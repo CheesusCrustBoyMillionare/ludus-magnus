@@ -665,10 +665,9 @@ const BACK_FEET = 0.7, HERO_CHASE = 10;
 const statOf = (f, k) => (f.g.stats && f.g.stats[k]) || 0;
 // The blows now on their way to the player's man.
 const tolds = B => B.me ? B.fighters.filter(o => o.team !== B.me.team && !out(o) && o.state === 'windup' && o.move === 'strike' && o.target === B.me) : [];
-// Where the ring over a man who has begun a blow at him is on the picture (1280 by 720), and how big: it is drawn
-// there, and the steward points at it the first time there is one (f_ring, main.js).
+// Position of an incoming attack ring in picture pixels. The arena canvas already has the camera transform.
 const TOLD_R = 5.2, TOLD_UP = 14;
-function toldAt(B, o) { const V = B.view || { z: 1, ox: 0, oy: 0 }; return { x: o.x * WORLD * V.z + V.ox, y: (o.y * WORLD - o.tall * FINE - TOLD_UP * SCALE) * V.z + V.oy, r: TOLD_R * SCALE * V.z }; }
+function toldAt(B, o) { const V = B && B.view || { z: 1, ox: 0, oy: 0 }; return { x: o.x * WORLD * V.z + V.ox, y: (o.y * WORLD - o.tall * FINE - TOLD_UP * SCALE) * V.z + V.oy, r: TOLD_R * SCALE * V.z }; }
 const KEY_HOLD = 0.25, CAST_HOLD = 0.5;      // a key pressed a moment too soon still counts, for this long
 // His own blow begins with a short step in (LUNGE), so that the press is seen at once.
 const LUNGE = 16;
@@ -5710,7 +5709,7 @@ function drawBattle(ctx, B) {
     };
     const over = (o, up) => o.y * Z - o.tall * FINE / SCALE - up;      // so far over a man's head (his height is in the pixels he is drawn with)
     for (const o of tolds(B)) {                   // a blow on its way to him: a ring over the man who has begun it, filling as his arm comes round
-      const x = o.x * Z, y = over(o, TOLD_UP), r = TOLD_R, k = clamp(1 - o.t / (o.t0 || 1), 0, 1), top = -Math.PI / 2;
+      const ring = toldAt(null, o), x = ring.x / SCALE, y = ring.y / SCALE, r = ring.r / SCALE, k = clamp(1 - o.t / (o.t0 || 1), 0, 1), top = -Math.PI / 2;
       ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(x, y, r + 1, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(255,90,74,.7)'; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, top, top + Math.PI * 2 * k); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = 'rgba(255,233,160,.8)'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();

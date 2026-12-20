@@ -1983,7 +1983,7 @@ test('a face in its place: a canvas with a place on the page has a whole number 
 });
 test('a window paints its faces once it is on the page, and a list the rows it turns a page to: an event\'s and a result\'s are fitted to the place they have there, which they have not while the window is put away, nor a row while another page is shown', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
-  slot = 1; newGame(); G.tut.on = false; G.tut.hints = false;
+  slot = 1; newGame(); G.tut.on = false;
   let seen = [];
   const ev = paintEventArt, rf = paintResultFaces;
   paintEventArt = function () { seen.push('event ' + $('#modal').hidden); return ev.apply(this, arguments); };
@@ -2003,7 +2003,7 @@ test('a window paints its faces once it is on the page, and a list the rows it t
 }));
 test('a figure in its place: a man as he stands on the sand keeps the dots he was written with, 48 by 56 and a beast of the encyclopedia 72 by 56, on a canvas with a whole number of its own pixels to the dot for the screen; painted again he is the same', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
-  slot = 1; newGame(); G.tut.on = false; G.tut.hints = false;
+  slot = 1; newGame(); G.tut.on = false;
   const g = G.roster[0], keepZ = ui.z;
   for (const [d, z] of [[1, 1], [1, 1.41], [1.5, 1], [2, 1]]) {
     devicePixelRatio = d; ui.z = z;
@@ -2119,7 +2119,7 @@ test('the faces of those who are no fighters: every other school, every power of
 
 test('the interface: what is raised or improved is shown in one way: a square over its picture, in which the picture as it was comes and goes six beats long and is then left as it is; nothing is shown of what was not done or has no picture, and the thing is done all the same', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
-  slot = 1; newGame(); G.tut.on = false; G.tut.hints = false; G.denarii = 0; ui.tab = 'ludus'; render();
+  slot = 1; newGame(); G.tut.on = false; G.denarii = 0; ui.tab = 'ludus'; render();
   const real = performance.now; let now = 1000; performance.now = () => now;
   try {
     const cv = document.createElement('canvas'); cv.width = 40; cv.height = 20; cv.offsetWidth = 40; cv.getBoundingClientRect = () => ({ left: 100, top: 50, width: 80, height: 40 });
@@ -2155,7 +2155,7 @@ test('the interface: what is raised or improved is shown in one way: a square ov
 
 test('the interface: those who are no fighters are seen by their faces: the card of a rival house has its lanista in the colours of his house, who scowls once the feud is open, and a patron\'s card whoever speaks for that power, pleased once they trust you; a post of the household has its holder or its bare wall, and whoever asks for a post the face he keeps when he is taken on and raised; a page paints each where it says he is, and nobody where it names nobody; and an event in which a lanista or one of the three powers speaks has him first among its people, with how he stands towards you', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
-  slot = 1; newGame(); G.tut.on = false; G.tut.hints = false; G.denarii = 50000; G.fac.barracks = 3; genMarket();
+  slot = 1; newGame(); G.tut.on = false; G.denarii = 50000; G.fac.barracks = 3; genMarket();
   const once = (html, said) => html.split('data-folk="' + said + '"').length === 2, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   // the other schools and the three powers
   for (const d of HOUSES) {
@@ -2847,7 +2847,7 @@ test('a man\'s row says his state in a word, which says the rest when it is poin
   assert(/\n\.lrow\.lud \.l2 \{[^}]*overflow: hidden;[^}]*mask-image: linear-gradient\(90deg, #000 calc\(100% - \d+px\), transparent\);[^}]*\}/.test(css), 'the line of a row is cut hard where it is too long');
   return wholeGame()(function () {
     for (const k in mem) delete mem[k];
-    slot = 1; newGame(); G.tut.on = false; G.tut.hints = false;
+    slot = 1; newGame(); G.tut.on = false;
     const g = G.roster[0]; g.foughtDay = G.day; g.fatigue = 90; g.injury = 3; g.perkPending = 1;
     const row = statusChips(g, true), page = statusChips(g), words = [['Fought', 'Fought this week'], ['Spent', 'Exhausted'], ['Hurt 3d', 'Injured 3d'], ['Perk', 'Perk to choose']];
     for (const [short, long] of words) {
@@ -4830,7 +4830,7 @@ test('the sand: the man the player fights as goes where he is sent, strikes, ans
   { const { D, a, b } = duel(); a.x = b.x - b.reach * 0.9; b.stun = 0; b.cd = 0;
     let n = 0; while (!tolds(D).length && n++ < 240) stepBattle(D, 1 / 60);
     assert(tolds(D)[0] === b, 'a blow begun at him is told');
-    { const p = toldAt(D, b); D.view = { z: 2, ox: -100, oy: -50 }; const q = toldAt(D, b); delete D.view;      // (the steward points at the first of them: f_ring, main.js)
+    { const p = toldAt(D, b); D.view = { z: 2, ox: -100, oy: -50 }; const q = toldAt(D, b); delete D.view;
       assert(p.x === b.x * WORLD && p.y < b.y * WORLD - b.tall * FINE && p.r > 0 && q.r === 2 * p.r && Math.abs(q.x - (2 * p.x - 100)) < 1e-9 && Math.abs(q.y - (2 * p.y - 50)) < 1e-9, 'the ring over the striker has a place on the picture, over his head, and goes with the view'); } }
 
   // left alone, his own feet do a little less for him than they would for a man fighting for himself
@@ -6351,38 +6351,17 @@ test('the town: the steward walks up from the Household, goes ahead to each door
   }.toString() + ')()', ctx);
 });
 
-// The tour itself (TUTORIAL, main.js): what he says has to fit a bubble, what he lights and where he leads have to be
-// there, and a tour begun in the old one of 21 longer steps is taken up at the step that says the same thing.
-test('the steward\'s tour: every line fits a bubble, he leads only where there is a door, and an old tour is taken up where it was', () => {
+// One short tutorial. The last two steps highlight the calendar and the way to the arena.
+test('the steward’s tour: one tutorial, short prompts and a clear way to the games', () => {
   const m = read('js/main.js'), css = read('css/style.css'), html = read('index.html'), v = read('js/village.js');
-  const cut = (a, b) => { const i = m.indexOf(a), j = m.indexOf(b, i); assert(i >= 0 && j > i, 'main.js has no ' + a); return m.slice(i + a.length, j); };
-  const TUT = eval('[' + cut('const TUTORIAL = [', '\n];') + ']'), WAS = eval('[' + cut('const TUT_WAS = [', '];') + ']');
-  assert(TUT.length >= 20, 'the tour is ' + TUT.length + ' steps');
-  const doors = ['ludus', 'contracts', 'market', 'facilities', 'smith', 'arena'];
-  TUT.forEach((s, i) => {
-    const said = s.text.replace(/<[^>]+>/g, '').replace(/&#?\w+;/g, '*');
-    assert(said.length >= 10 && said.length <= 215, 'step ' + (i + 1) + ' is ' + said.length + ' letters, which is no bubble: ' + said.slice(0, 50));
-    assert(!s.tab || doors.includes(s.tab), 'step ' + (i + 1) + ' is about a place that is not there: ' + s.tab);
-    assert(!s.go || (doors.includes(s.go) && typeof s.until === 'function' && !s.target), 'step ' + (i + 1) + ' leads somewhere, so it ends when you are there, and it is the town that is lit');
-    assert(!s.target || (s.target.match(/#[\w-]+|\.[\w-]+|data-act=\w+/g) || []).every(n => n[0] === '#' ? html.includes('id="' + n.slice(1) + '"') : n[0] === '.' ? m.includes(n.slice(1)) : m.includes(n.replace('=', '="'))), 'step ' + (i + 1) + ' lights something the page does not have: ' + s.target);
-  });
-  assert(!TUT[0].target && !TUT[0].until && !TUT[0].tab, 'he begins by greeting you, where you stand');
-  assert(!TUT[TUT.length - 1].until, 'and ends when you thank him');
-  // the old tour: which of its 21 steps were things to do
-  const did = [1, 4, 6, 8, 10, 12, 14, 16, 17], led = { 10: 'contracts', 12: 'market', 14: 'facilities', 17: 'arena' };
-  assert(WAS.length === 21 && WAS.every((n, i) => n < TUT.length && (!i || n >= WAS[i - 1])), 'each step of the old tour has its place in this one, in order');
-  for (const i of did) assert(typeof TUT[WAS[i]].until === 'function', 'old step ' + (i + 1) + ' was a thing to do, and is taken up at one');
-  for (const i in led) assert(TUT[WAS[i]].go === led[i], 'old step ' + (+i + 1) + ' led to ' + led[i]);
-  assert(m.includes('if (t.v !== 5) {') && m.includes('t.step = t.v === 4 ? v4(t.step) : t.v === 3 ? v4(v3(t.step)) : t.v === 2 ? v4(v3(t.step + (t.step > 2 ? 1 : 0))) : TUT_WAS[t.step] || 0;') && m.includes('t.v = 5;') && m.includes("G.tut = { step: 0, on: true, hints: true, seen: {}, v: 5 }") && TUT[6].town && TUT[6].target === '#yardOut .leave' && !TUT[6].tab && m.includes("sel: door ? '#yardOut .leave' : s.target || null"), 'a save says which tour its step is counted in, and a tour from his first day of walking makes room for the step about the town');
-  // his words stand beside the thing he is speaking of, with a tail to it: every step that speaks of something says what, and it is there
-  TUT.forEach((s, i) => assert(!s.side || (s.target && ['lefts', 'rights', 'above', 'under'].includes(s.side)), 'step ' + (i + 1) + ' asks for a side of nothing, or one there is not: ' + s.side));
-  assert(TUT.filter(s => s.target).length >= 18 && TUT.filter(s => /^(This|These|Here)\b/.test(s.text) && !s.target && !s.town).length === 0, 'a step that says "this" or "these" has something on the page to say it of');
+  assert(!/YARD_TOUR|FIGHT_HINTS|const HINTS =|fightTold\(|outsideTold\(/.test(m) && !/id="arena(Tip|Spot)"/.test(html), 'no second tour, briefings or automatic advice');
+  assert(m.includes('data-act="skipdays"') && m.includes('#yardOut .leave') && m.includes("villageWalkTo('arena')"), 'the calendar and the arena are reachable');
   assert(m.includes("const order = thing ? [aim.side, 'under', 'above', 'lefts', 'rights'].filter(Boolean) : ['above', 'under'];") && m.includes("for (const q of document.querySelectorAll(aim.sel))") && css.includes('#tutor.bubble.lefts::after { left: 100%; top: var(--tail, 40px);') && css.includes('#tutor.bubble.rights::after { left: 0; top: var(--tail, 40px);') && !css.includes('#tutor.aside'), 'the bubble stands under, over or beside the thing, wherever it fits, and all of a kind are lit as one');
   // the bubble at his head, and the light on what he speaks of
   assert(html.indexOf('<div id="spot" aria-hidden="true" hidden></div>') > 0 && html.indexOf('id="spot"') < html.indexOf('id="tutor"'), 'the veil lies under his words');
   assert(css.includes('#spot { position: fixed; inset: 0; z-index: 16; pointer-events: none;') && css.includes('#tutor.bubble { right: auto; bottom: auto;') && css.includes('#tutor.bubble button { pointer-events: auto; }') && /#tutor\.bubble \{[^}]*pointer-events: none;/.test(css), 'neither the veil nor the bubble takes a click meant for what is under it: only his buttons do');
   assert(v.includes("if (typeof tutorPlace === 'function') tutorPlace();") && m.includes("el.classList.toggle('bubble', on);"), 'his words go where he goes');
-  assert(m.includes('stewardTo(door ? (isOut(door) ? \'gate\' : door)') && m.includes('if (!t || !t.on || G.ruin) stewardHome();') && m.includes('ui.wayTo = door;'), 'he goes ahead to the door he wants you at, and home when the tour is over');
+  assert(m.includes("stewardTo('gate'") && m.includes('stewardHome();') && m.includes('ui.wayTo = door;'), 'the steward leads to the gate and goes home');
 });
 
 test('the town: an arena as great as the games, the doctore and the stables at the school, and the way out at every door', () => {
@@ -7929,7 +7908,7 @@ test('the pictures of the bar: each of its four figures has a canvas over it, pu
   assert(css.includes('#topbar .statpic { display: none; }') && /@container side \(min-height: 700px\) \{\s*#topbar \.stat \{[^}]*\}\s*#topbar \.statpic \{ display: block;/.test(css), 'the styles do not put the pictures away where the bar is low and bring them out where it is high');
   return wholeGame()(function () {
     for (const k in mem) delete mem[k];
-    slot = 1; newGame(); G.tut.on = false; G.tut.hints = false;
+    slot = 1; newGame(); G.tut.on = false;
     render();
     const bar = $('#topbar').innerHTML, at = k => bar.indexOf('<div class="statpic"><canvas data-side="' + k + '" aria-hidden="true"></canvas></div><b');
     assert(at('day') > 0 && at('day') < at('purse') && at('purse') < at('fame') && at('fame') < at('games'), 'the bar has not a picture over each of its four figures, in their order');
@@ -8020,7 +7999,7 @@ test('the pictures of the bar: each of its four figures has a canvas over it, pu
 // open the arena the same way, and what follows a fight or a week is shown the same way (openArena, showWhatCame).
 test('what players do is counted: nothing is sent without a key, from a developer\'s own machine or with the switch off; a man bought and a week ended are sent together with how the school stood, under a number that names nobody', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
-  slot = 1; newGame(); G.tut.on = false; G.tut.hints = false; G.denarii = 50000; G.fac.barracks = 3; genMarket();
+  slot = 1; newGame(); G.tut.on = false; G.denarii = 50000; G.fac.barracks = 3; genMarket();
   const sent = [], keepFetch = fetch, keepKey = PLAYTEST.key, keepAt = location.hostname;
   fetch = (url, o) => { sent.push({ url, o, body: JSON.parse(o.body) }); return Promise.resolve({ ok: true }); };
   const buyOne = () => { const m = G.market.find(x => !buyBlock(x)); assert(m, 'a man to buy'); ACTIONS.buy(m.id); return m; };
@@ -8090,48 +8069,81 @@ test('the exe ships its own WebView2 runtime for a Windows with none', () => {
 });
 test('the first lesson: watch or fight safely, set training, then follow the steward to the games', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
-  slot = 1; newGame(); ui.watch = false; ui.handsTold = false;
+  slot = 1; newGame(); ui.watch = false;
   const g = G.roster[1], day = G.day, purse = G.denarii, roster = JSON.stringify(G.roster);
-  introNotice(); ACTIONS.tutstart();
+  const short = html => {
+    const words = html.replace(/<[^>]*>/g, ' ').trim().split(/\s+/);
+    assert(words.length <= 40, 'too much to read in one prompt: ' + words.join(' '));
+  };
+  introNotice(); short(modalQueue[0]);
+  assert((modalQueue[0].match(/<button/g) || []).length === 2, 'only start and skip');
+  ACTIONS.close(); render();
+  assert(!G.tut.on && !modalQueue.length && $('#tutor').hidden, 'skipping at the start leaves no advice');
+  introNotice(); ACTIONS.tutstart(); short(modalQueue[0]);
   assert(G.roster.every(m => modalQueue[0].includes(m.name)), 'the steward shows both starters');
+  ACTIONS.lessonpick(String(g.id)); short(modalQueue[0]);
+  assert($('#tutor').hidden && modalQueue.length === 1 && G.tut.step === TUT.practice, 'only one practice prompt');
+  ACTIONS.lessonpick(); assert(G.tut.step === TUT.pick && !G.tut.id, 'back to the roster');
   ACTIONS.lessonpick(String(g.id));
   ACTIONS.lessonbout(String(g.id), 'watch');
   assert(fight && !fight.B.hands && fight.B.blunt && fight.practice === g.id && !ui.watch, 'watch without changing future fights');
   finishFight();
   assert(JSON.stringify(G.roster) === roster && G.day === day && G.denarii === purse, 'the exhibition changed the campaign');
   ACTIONS.leavearena();
+  short(modalQueue[0]);
   assert(!fight && modalQueue[0].includes('lessontrain'), 'the steward offers training');
   closeModal(); G = readSlot(slot); resume();
   assert(modalQueue[0].includes('lessontrain'), 'a saved lesson resumes at training');
   ACTIONS.lessontrain(String(g.id), 'agi');
   assert(byId(g.id).activity === 'agi' && ui.sel === g.id && G.day === day && readSlot(slot).roster[1].activity === 'agi', 'training saved without advancing');
-  assert(G.tut.on && tourSteps(G.tut)[G.tut.step].training, 'the steward shows the other man’s orders');
+  assert(G.tut.on && G.tut.step === TUT.games && !modalQueue.length && !$('#tutor').hidden, 'training leads directly to the calendar');
+  short($('#tutor').innerHTML);
   ACTIONS.activity(G.roster[0].id, 'str', document.createElement('button'));
-  assert(tourSteps(G.tut)[G.tut.step].firstGames && $('#topbar').innerHTML.includes('data-act="skipdays"'), 'the calendar shortcut is there even when market comes first');
+  assert($('#topbar').innerHTML.includes('data-act="skipdays"'), 'the calendar shortcut is there even when market comes first');
   G.day = GAMES_EVERY - 1; render();
   assert(!/data-act="skipdays"[^>]*disabled/.test($('#topbar').innerHTML), 'advance the last week');
   ACTIONS.skipdays();
-  assert(isGamesDay() && !tourSteps(G.tut)[G.tut.step].firstGames, 'the guide moves on at the games');
+  assert(isGamesDay() && G.tut.step === TUT.arena && ui.wayTo === 'arena', 'the guide moves on at the games');
+  short($('#tutor').innerHTML);
   modalQueue.length = 0; G.pendingEvent = null; G.eventQueue = [];
-  ACTIONS.tutoff(); ACTIONS.tuton();
-  assert(G.tut.step === 0 && G.tut.on, 'the long tour is still available');
-  ACTIONS.tutoff(); introNotice(); ACTIONS.tutstart(); ACTIONS.lessonpick(String(g.id));
-  ACTIONS.lessonbout(String(g.id), 'fight');
-  assert(!fight && modalQueue[0].includes('fightgo'), 'manual practice explains the controls');
-  ACTIONS.fightgo();
-  assert(fight && fight.B.hands && fight.B.blunt, 'manual practice');
+  ACTIONS.tutarena(); assert(vil.bound && vil.bound.key === 'arena', 'the last button walks to the arena');
+  villagePlace('arena'); ui.tab = 'arena'; render();
+  assert(!G.tut.on && !readSlot(slot).tut.on && $('#tutor').hidden && !ui.wayTo, 'entering the arena finishes the tutorial');
+  ACTIONS.help(); assert(modalQueue[0].includes('data-act="tutstart"'), 'Help replays the same tutorial');
+  ACTIONS.tutstart();
+  assert(G.tut.step === TUT.pick && G.tut.on && modalQueue[0].includes('lessonpick'), 'replay begins at the roster');
+  ACTIONS.lessonpick(String(g.id)); ACTIONS.lessonbout(String(g.id), 'fight');
+  assert(fight && fight.B.hands && fight.B.blunt && !modalQueue.length, 'manual practice starts with no briefing');
   finishFight(); ACTIONS.leavearena();
-  assert(modalQueue[0].includes('lessontrain'), 'the briefing kept the lesson');
-  ACTIONS.lessonskip();
-  assert(!modalQueue.length && !readSlot(slot).tut.lesson && !G.tut.on, 'dismissal persists');
-  G.tut = { on: true, step: 7, v: 5 };
-  const old = tutorState();
-  assert(old.step === 7 && !old.lesson && tourSteps(old) === TUTORIAL, 'existing tours retain their steps');
+  assert(modalQueue[0].includes('lessontrain'), 'manual practice leads to training');
+  ACTIONS.tutoff();
+  assert(!modalQueue.length && !readSlot(slot).tut.on && !G.tut.on && $('#tutor').hidden, 'dismissal persists');
+}));
+
+test('the first lesson: migrate both saved tours, unfinished lessons and dismissed hints', () => wholeGame()(function () {
+  slot = 1; newGame();
+  const id = G.roster[0].id;
+  for (const [old, step] of [
+    [{ v: 5, lesson: {} }, TUT.pick], [{ v: 5, lesson: { id } }, TUT.practice],
+    [{ v: 5, lesson: { id, train: true } }, TUT.train],
+    [{ v: 5, on: true, short: true, step: 2 }, TUT.games], [{ v: 5, on: true, step: 7 }, TUT.games],
+    [{ on: true, step: 16 }, TUT.games], [{ v: 2, on: true, step: 23 }, null],
+    [{ v: 3, on: true, step: 24 }, null], [{ v: 4, on: true, step: 26 }, null],
+    [{ v: 5, on: true, short: true, step: 4 }, null], [{ v: 5, on: false, hints: true }, null], [null, null]
+  ]) {
+    G.tut = old; migrate();
+    assert(G.tut.v === 6 && G.tut.on === (step !== null) && (!G.tut.on || G.tut.step === step), 'wrong tutorial step for ' + JSON.stringify(old));
+    if (old && old.lesson && old.lesson.id) assert(G.tut.id === id, 'lost the chosen fighter');
+    const was = JSON.stringify(G.tut); migrate();
+    assert(JSON.stringify(G.tut) === was, 'a second load changed the step');
+  }
+  G.tut = { v: 5, lesson: { id: -1, train: true } }; migrate(); resume();
+  assert(G.tut.step === TUT.pick && modalQueue[0].includes('lessonpick'), 'an unavailable fighter can be replaced');
 }));
 
 test('the interface: a week is ended from its button, and a practice bout is begun, fought out and left', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
-  slot = 1; newGame(); G.tut.on = false; G.tut.hints = false; ui.handsTold = true;
+  slot = 1; newGame(); G.tut.on = false;
   const day = G.day; ACTIONS.endday();
   assert(G.day === day + 1 && !fight, 'the week is not ended from its button: ' + G.day);
   closeModal(); G.pendingEvent = null; G.eventQueue = [];
@@ -8154,7 +8166,7 @@ test('the interface: a week is ended from its button, and a practice bout is beg
 
 test('the interface: a match with a friend is set up in its window, fought on the sand as a match, and comes to nothing in the campaign', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
-  slot = 1; newGame(); G.tut.on = false; G.tut.hints = false; ui.handsTold = true;
+  slot = 1; newGame(); G.tut.on = false;
   while (modalQueue.length) closeModal();
   const g = G.roster.find(m => !m.beast), wins = g.wins, purse = G.denarii;
   ACTIONS.netopen();
@@ -8188,7 +8200,7 @@ test('the interface: a match with a friend is set up in its window, fought on th
 // left out of one is found here.
 test('the town: every place of it, inside the walls or out, has its name, its screen, its picture, somebody who comes to it and what is said of it', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
-  slot = 1; newGame(); G.tut.on = false; G.tut.hints = false;
+  slot = 1; newGame(); G.tut.on = false;
   const all = PLACES.concat(OUT_PLACES).map(p => p.key);
   assert(all.length === 9 && new Set(all).size === 9, 'the places of the town: ' + all);
   for (const k of all) {
@@ -8372,7 +8384,7 @@ test('the interface: what the dealer, a patron, a rival house and the tavern ans
 
 // A fight takes the stake laid on it when it begins and gives it back with its result. Nothing may write the campaign
 // down between the two, or a game closed in the middle of the fight opens again with the stake gone and the bout
-// still to be fought: not the steward's word, read or silenced during it, nor the tour begun again from Help.
+// still to be fought. The tutorial cannot be started or dismissed in the middle of the fight.
 test('the interface: nothing is kept in the middle of a fight, whatever is pressed during it', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
   slot = 1; newGame(); G.tut.on = false;
@@ -8382,13 +8394,13 @@ test('the interface: nothing is kept in the middle of a fight, whatever is press
   ui.picks[b.id] = G.roster.filter(g => boutFit(b, g)).slice(0, b.size).map(g => g.id); G.denarii = Math.max(G.denarii, 200); ui.wagers[b.id] = 50; ui.watch = true;
   save();
   const kept = () => JSON.parse(mem[slotKey(slot)]), purse = G.denarii;
-  startFight(b.id); if (!fight) { assert(kept().denarii === purse, 'what is said before a first fight is said before the stake is laid'); startFight(b.id); }      // (the first time, how a fight is fought is told first)
+  startFight(b.id);
   assert(fight && !fight.finished && G.denarii === purse - 50 && kept().denarii === purse, 'the fight begins, the stake is laid, and the campaign as kept has not heard of it');
-  ACTIONS.fhintok('a_word'); assert(tutorState().seen.a_word && kept().denarii === purse, 'the steward\'s word, understood during a fight, wrote the campaign down with the stake gone');
-  ACTIONS.tutoff(); assert(G.tut.on === false && kept().denarii === purse, 'the steward silenced during a fight wrote the campaign down');
-  ACTIONS.helptut(); assert(!G.tut.on && kept().denarii === purse && fight && !fight.finished, 'the tour was begun again from Help in the middle of a fight');
-  assert(viewHelpHasTour(), 'Help offers the tour, and during a fight its button cannot be pressed');
-  function viewHelpHasTour() { ui.helpTab = 'fights'; const h = helpModal(); return /data-act="helptut" disabled/.test(h); }
+  assert(!modalQueue.length && $('#tutor').hidden, 'no extra briefing over a live fight');
+  ACTIONS.tutoff(); assert(G.tut.on === false && kept().denarii === purse, 'dismissal saved a live fight');
+  ACTIONS.tutstart(); assert(!G.tut.on && kept().denarii === purse && fight && !fight.finished, 'replay started during a fight');
+  ui.helpTab = 'fights';
+  assert(/data-act="tutstart" disabled/.test(helpModal()), 'Help disables replay in combat');
 }));
 
 // The saves window: the five slots down its side, each with the face of the best man of its save, and the one chosen

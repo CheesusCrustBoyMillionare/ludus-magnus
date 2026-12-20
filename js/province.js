@@ -7114,7 +7114,6 @@ function provFrame(ts) {
         if (ts - prov.mini > 400) {
           prov.mini = ts; const m = document.getElementById('wildMini'); if (m) drawMini(m);
           SFX.mood({ danger: wildTier(G.field.x, G.field.y) });
-          if (!busy && G.tut && G.tut.hints && !G.tut.on && document.getElementById('tutor').hidden) renderTutor();
           const cn = document.getElementById('campNow'); if (cn) { const h = campNowHtml(); if (cn.dataset.h !== h) { cn.innerHTML = h; cn.dataset.h = h; } }
           const ch = document.getElementById('campHere'); if (ch) { const h = hereHtml(); if (ch.dataset.h !== h) { ch.innerHTML = h; ch.dataset.h = h; } }
           const pl = document.getElementById('placeList'); if (pl) { const h = placesHtml(); if (pl.dataset.h !== h) { pl.innerHTML = h; pl.dataset.h = h; } }

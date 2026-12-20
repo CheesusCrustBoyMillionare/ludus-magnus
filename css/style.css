@@ -293,7 +293,7 @@ input[type=checkbox]:checked { background: #2c1e13 url("data:image/svg+xml,%3Csv
 .lessoncopy { display: block; font: 15px/1.3 Georgia, serif; letter-spacing: normal; text-transform: none; margin-top: 4px; }
 .lessonstars { color: #ffd582; margin-left: auto; font-size: 15px; }
 .lesson .row:last-child { justify-content: space-between; }
-.lesson [data-act=lessonskip] { margin-left: auto; }
+.lesson [data-act=tutoff] { margin-left: auto; }
 
 /* small floating pieces */
 #tip { background: #1a120d; border: 1px solid var(--edge); box-shadow: 0 0 0 1px var(--bronze), 0 4px 0 #000a; }
@@ -504,8 +504,7 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
   #tutor { right: 16px; }
 }
 
-/* the steward's panel: how far through his walk you are, and room for three buttons */
-#tutor .bar { height: 4px; margin: 5px 0 0; }
+/* the steward's panel: tutorial progress and actions */
 #tutor .row { flex-wrap: nowrap; gap: 6px; }
 #tutor .row button { padding: 4px 10px; font-size: 12px; white-space: nowrap; }
 #tutor { width: min(360px, calc(var(--vw, 100vw) - 32px)); }
@@ -789,7 +788,6 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 
 /* the steward comes out to the province, and a page of help */
 #tutor { z-index: 19; }
-#tutor.field { right: auto; left: 16px; }
 table.keys { width: 100%; border-collapse: collapse; font-size: 12px; margin: 2px 0 6px; }
 table.keys td { padding: 2px 6px 2px 0; border-bottom: 1px solid rgba(110, 72, 26, .2); vertical-align: top; }
 table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospace; }
@@ -1197,38 +1195,23 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 .visits textarea.code:focus { outline: 2px solid #2c1c10; outline-offset: 1px; }
 .visits .slotacts button { flex: none; white-space: nowrap; }
 
-/* ---- the steward on his tour: his words in a bubble at his head, and his place at your shoulder in a fight ---- */
+/* ---- the steward on the way to the games ---- */
 /* What he says is put beside the thing he is speaking of, with a tail to it, or at his own head, and goes with him
    (tutorPlace, main.js): over it (the tail at the foot of the bubble), under it (.under), or to the left or the right
    of it (.lefts, .rights: the tail on the side of the bubble). Only its buttons take the mouse: a click on the rest
    of it lands on whatever is beneath. */
-#arenaTip.bubble, #tutor.bubble { right: auto; bottom: auto; width: min(290px, calc(var(--vw, 100vw) - 24px)); padding: 8px 12px 10px; font-size: 13.5px; line-height: 1.38; color: #2c1c10;
+#tutor.bubble { right: auto; bottom: auto; width: min(290px, calc(var(--vw, 100vw) - 24px)); padding: 8px 12px 10px; font-size: 13.5px; line-height: 1.38; color: #2c1c10;
   background: #f4ecd8; border: 2px solid #2a1a0c; border-radius: 9px; box-shadow: 0 0 0 1px #c9a763 inset, 0 5px 0 #0009; pointer-events: none; }
-#arenaTip.bubble::after, #tutor.bubble::after { content: ''; position: absolute; left: var(--tail, 40px); top: 100%; width: 14px; height: 14px; margin: -7px 0 0 -7px; background: #f4ecd8; border: solid #2a1a0c; border-width: 0 2px 2px 0; transform: rotate(45deg); }
-#arenaTip.bubble.under::after, #tutor.bubble.under::after { top: 0; border-width: 2px 0 0 2px; }
-#arenaTip.bubble.lefts::after, #tutor.bubble.lefts::after { left: 100%; top: var(--tail, 40px); border-width: 2px 2px 0 0; }
-#arenaTip.bubble.rights::after, #tutor.bubble.rights::after { left: 0; top: var(--tail, 40px); border-width: 0 0 2px 2px; }
-#tutor.bubble.coming { visibility: hidden; }
-#arenaTip.bubble button, #tutor.bubble button { pointer-events: auto; }
-#arenaTip.bubble p, #tutor.bubble p { margin: 5px 0 8px; }
-#arenaTip.bubble b, #tutor.bubble b { color: #7a1f16; }
-#arenaTip.bubble .who, #tutor.bubble .who { display: none; }      /* (who is speaking can be seen) */
-#tutor.bubble .bar { margin: 2px 0 0; }
-#tutor.bubble .dim { color: #5a4830; }
+#tutor.bubble::after { content: ''; position: absolute; left: var(--tail, 40px); top: 100%; width: 14px; height: 14px; margin: -7px 0 0 -7px; background: #f4ecd8; border: solid #2a1a0c; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+#tutor.bubble.under::after { top: 0; border-width: 2px 0 0 2px; }
+#tutor.bubble.lefts::after { left: 100%; top: var(--tail, 40px); border-width: 2px 2px 0 0; }
+#tutor.bubble.rights::after { left: 0; top: var(--tail, 40px); border-width: 0 0 2px 2px; }
+#tutor.bubble button { pointer-events: auto; }
+#tutor.bubble p { margin: 5px 0 8px; }
+#tutor.bubble b { color: #7a1f16; }
+#tutor.bubble .who { color: #764213; font-weight: bold; }
 /* The light on what he is speaking of: a veil over the page, with holes cut in it over that and over himself. */
 #spot { position: fixed; inset: 0; z-index: 16; pointer-events: none; background: rgba(8, 5, 3, .42); }
-/* In a fight, what he says of a ring on the sand is the same bubble, and the same veil lies over the fight with a hole over the ring (fightTipPlace, main.js). */
-#arenaSpot { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: rgba(8, 5, 3, .42); }
-#arenaTip.bubble { width: min(340px, calc(var(--vw, 100vw) - 24px)); }      /* (wide enough for his two buttons side by side) */
-#arenaTip.bubble .wait { color: #5a4830; }
-#arenaTip { position: absolute; left: 16px; bottom: 132px; width: min(330px, 40%); z-index: 5; padding: 9px 12px 10px; border: 1px solid var(--edge); background: #33261d var(--grain); box-shadow: 0 0 0 2px var(--gold), 0 0 0 3px var(--edge), 0 6px 0 #000a; font-size: 13.5px; line-height: 1.4; }
-#arenaTip[hidden] { display: none; }
-#arenaTip.top { bottom: auto; top: 16px; left: 50%; transform: translateX(-50%); width: min(560px, 60%); }
-#arenaTip .who { font: 11px var(--display); text-transform: uppercase; letter-spacing: .1em; color: var(--gold); }
-#arenaTip p { margin: 4px 0 8px; }
-#arenaTip .row { display: flex; gap: 6px; }
-#arenaTip .row button { padding: 3px 10px; font-size: 12px; white-space: nowrap; }
-#modalBox .ev .evnote { margin: 0 24px 10px; padding: 6px 10px; font-size: 13px; line-height: 1.4; background: rgba(120, 80, 30, .14); border-left: 3px solid #b8862a; color: #3a2814; }
 
 /* ---- choosing a perk ---- */
 #modalBox.perkwide { max-width: 800px; }
@@ -1542,10 +1525,6 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
    long section does not make its column the height of the page; a table of keys runs on a row at a time, and its keys
    wrap in a narrow column of their own, so that a long key does not squeeze what it does into a ribbon of single words. */
 #modalBox .help .hsec h3 { break-after: avoid; }
-/* What a man is told before his first fight with the player's hands in it (toldModal): the controls, a key and what it does to a line. */
-#modalBox .told dl { display: grid; grid-template-columns: max-content 1fr; gap: 5px 16px; margin: 10px 0; }
-#modalBox .told dt { font-weight: bold; white-space: nowrap; }
-#modalBox .told dd { margin: 0; }
 #modalBox .help table.keys tr { break-inside: avoid; }
 #modalBox .help table.keys td { padding: 1px 6px 1px 0; line-height: 1.3; }
 #modalBox .help table.keys td:first-child { white-space: normal; width: 34%; }
@@ -2250,7 +2229,6 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 #arenaBar #skipBtn { margin-left: 0; }
 #arenaBar #arenaHand { flex: 1 1 auto; min-width: 0; border: 0; background: none; box-shadow: none; padding: 0; }
 @media (max-width: 1100px) { #arenaBar { flex-wrap: wrap; justify-content: center; } #arenaBar #arenaHand { order: -1; flex-basis: 100%; } }
-#arenaTip { bottom: calc(var(--arena-bar, 86px) + 46px); }
 /* the abilities to choose from when his charge is full: a card each */
 #arenaPick .abrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; }
 #arenaPick .abrow button { display: flex; flex-direction: column; gap: 3px; padding: 7px 9px 6px; border-top: 3px solid var(--sk, #e0aa3e); }
@@ -2275,8 +2253,6 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 #arena #arenaBar > #arenaHand .hme { min-height: 0; flex-wrap: nowrap; }
 #arena #arenaBar > #arenaHand .hface .mini { background-color: #1a120d; }
 #arena #arenaBar > #arenaHand .hkeys { font-size: 12px; gap: 2px 10px; color: #fff3d5; background: #1a120de8; padding: 4px 8px; border: 1px solid #bc9658; }
-#arenaTip .row .k { font: bold 10px Consolas, monospace; margin-left: 5px; padding: 0 4px; border: 1px solid currentColor; border-radius: 2px; opacity: .8; }
-#arenaTip .wait { margin: -3px 0 7px; font: italic 11.5px Georgia, serif; color: var(--dim); }
 /* the fight waiting to hear whom he fights as: a row of his men still standing, each a small face and his name */
 #arenaPick .ptake { margin: 0 0 7px; text-align: center; font: 12px Georgia, serif; color: #54401f; }
 #arenaPick .ptake b { display: block; font: 700 15px var(--display); letter-spacing: .14em; text-transform: uppercase; color: #7a1f16; }
