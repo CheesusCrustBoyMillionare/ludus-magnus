@@ -2253,7 +2253,7 @@ function sceneOver(cv, T, tab) {
     const h = sceneHit(m.x, m.y), walk = inside && (!h || h.low) && typeof sceneSpot === 'function' ? sceneSpot(tab, m.x, m.y) : null;
     if (walk) { ctx.globalAlpha = 0.3 + 0.15 * Math.sin(T * 6); R(walk.x - 4, walk.y - 1, 9, 2, '#f5d584'); R(walk.x - 2, walk.y - 2, 5, 4, '#f5d584'); ctx.globalAlpha = 1; }
     else if (h) {
-      cur = 'pointer';
+      cur = 'var(--cur-hand)';
       const x0 = Math.max(1, h.x0), y0 = Math.max(1, h.y0), x1 = Math.min(YARD.W - 1, h.x1), y1 = Math.min(YARD.H - 1, h.y1), c = '#f5d584';
       ctx.globalAlpha = 0.6 + 0.3 * Math.sin(T * 6);
       R(x0, y0, x1 - x0, 1, c); R(x0, y1 - 1, x1 - x0, 1, c); R(x0, y0, 1, y1 - y0, c); R(x1 - 1, y0, 1, y1 - y0, c); ctx.globalAlpha = 1;
