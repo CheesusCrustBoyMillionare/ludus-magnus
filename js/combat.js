@@ -38,7 +38,7 @@ function makeFighter(g, team, i, n, fld) {
   let dmg = c.dmg + s.str * 0.38 + gs.dmg;
   let atk = c.atkTime * (1.15 - s.agi * 0.012);
   let dodge = c.dodge + s.agi * 0.0065 + gs.dodge;
-  let block = c.shield ? c.block + s.skl * 0.0095 + gs.block : 0;
+  let block = c.shield ? c.block + s.skl * 0.0075 + gs.block : 0;      // (0.0095 a point once: the shields ran away from the rest above a budget of 60)
   let acc = 0.80 + s.skl * 0.0085, crit = (c.crit || 0.05) + s.skl * 0.006;
   let show = 1;
   if (has('brute')) { dmg *= 1.12; dodge -= 0.04; }
@@ -411,8 +411,10 @@ function wardFx(B, a, d, k) {
 // The figures of a plain blow, which the fight goes by (resolveAttack) and the card reads out to the player (blowRate):
 // what a wounded arm leaves of his blow; what is left of a shield against a man who strikes under it; what of a blow
 // comes through a shield, and what of the armour counts then; how much of his dodging and of his pace a hamstrung man
-// keeps; and how likely a blow is to be a telling one.
-const ARM_WOUND = 0.8, UNDER_SHIELD = 0.67, BLOCK_LETS = 0.25, BLOCK_ARMOR = 0.5, HAMSTRUNG_DODGE = 0.5, HAMSTRUNG_PACE = 0.6;
+// keeps; and how likely a blow is to be a telling one. What a man raises his shield with (Iron wall, Shield wall)
+// takes it to no more than BLOCK_MOST of the blows at it: raised to nine in ten, a Murmillo trained high was a wall that the twin
+// blades could not get through.
+const BLOCK_MOST = 0.6, ARM_WOUND = 0.8, UNDER_SHIELD = 0.67, BLOCK_LETS = 0.25, BLOCK_ARMOR = 0.5, HAMSTRUNG_DODGE = 0.5, HAMSTRUNG_PACE = 0.6;
 const critOdds = (a, d) => Math.max(0.01, a.crit - d.critRes);
 function resolveAttack(B, a, d, o) {
   o = o || {};
@@ -465,7 +467,7 @@ function resolveAttack(B, a, d, o) {
     B.exc += (0.025 + 0.03 * k) * d.show;
     return 'block';
   }
-  if (!o.unblockable && d.snare <= 0 && Math.random() < (d.block + (db.block || 0)) * own * wary * (flank ? 0.3 : 1) * (a.g.traits.includes('undershield') ? UNDER_SHIELD : 1) * (o.aim && o.aim.under ? o.aim.under : 1)) { blocked = true; dmg *= BLOCK_LETS; }
+  if (!o.unblockable && d.snare <= 0 && Math.random() < Math.min(Math.max(BLOCK_MOST, d.block), d.block + (db.block || 0)) * own * wary * (flank ? 0.3 : 1) * (a.g.traits.includes('undershield') ? UNDER_SHIELD : 1) * (o.aim && o.aim.under ? o.aim.under : 1)) { blocked = true; dmg *= BLOCK_LETS; }
   const armor = o.pierce ? 0 : d.armor * (blocked ? BLOCK_ARMOR : 1) * (1 - (o.aim && o.aim.pierce || 0));      // (an upward thrust goes in where his armour is not: AIMS)
   dmg = Math.max(1, Math.round(dmg - armor));
   d.hp -= dmg;

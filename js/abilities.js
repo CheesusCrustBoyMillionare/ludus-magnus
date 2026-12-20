@@ -80,22 +80,22 @@ const ABILITIES = {
       { name: 'Shield bash', desc: 'Slams his shield into a foe: little damage, but the foe is stunned and thrown back.', fx: { mult: 0.5, stun: 1.1, kb: 70 } },
       { name: 'Overhand chop', desc: 'A blow from above with his whole weight in it. Half again as hard on a man who is reeling.', fx: { mult: 1.75, kb: 50, vs: { reel: 1.5 } } },
       { name: 'Break the line', desc: 'Drives into the press: strikes every foe close by, staggering them.', fx: { mult: 1.25, aoe: 28, stun: 0.6, kb: 60 } },
-      { name: 'Bull\'s weight', desc: 'Drives his whole armoured weight through a foe: a heavy blow that stuns him and throws him back.', fx: { mult: 2.1, stun: 0.8, kb: 75 } },
+      { name: 'Bull\'s weight', desc: 'Drives his whole armoured weight through a foe: a heavy blow that stuns him and throws him back.', fx: { mult: 1.9, stun: 0.8, kb: 75 } },
       { name: 'Wreck the line', desc: 'Goes through the press like a ram: every foe close by is struck hard, stunned and thrown back.', fx: { mult: 1.6, aoe: 30, stun: 1.0, kb: 75 } },
     ],
     agi: [
       { name: 'Shield rush', desc: 'Crosses the sand at a run and hits shield-first.', fx: { mult: 1.0, lunge: true, kb: 65, stun: 0.3 } },
       { name: 'Light feet', desc: 'For five seconds he is much harder to hit, and attacks faster.', fx: { buff: { t: 5, dodge: 0.25, haste: 0.85 } } },
-      { name: 'Second wind', desc: 'Recovers about a fifth of his health, and shakes off bleeding and nets.', fx: { heal: 0.22, cleanse: true } },
+      { name: 'Second wind', desc: 'Recovers nearly a fifth of his health, and shakes off bleeding and nets.', fx: { heal: 0.18, cleanse: true } },
       { name: 'Turn the flank', desc: 'Runs round his guard and strikes from the side: the foe is left exposed, and for a while every blow on him lands harder.', fx: { mult: 1.4, lunge: true, expose: 4 } },
-      { name: 'Third wind', desc: 'Recovers about a third of his health, shakes off bleeding and nets, and for six seconds is quicker and harder to hit.', fx: { heal: 0.3, cleanse: true, buff: { t: 6, haste: 0.8, dodge: 0.15 } } },
+      { name: 'Third wind', desc: 'Recovers a quarter of his health, shakes off bleeding and nets, and for six seconds is quicker and harder to hit.', fx: { heal: 0.25, cleanse: true, buff: { t: 6, haste: 0.8, dodge: 0.15 } } },
     ],
     skl: [
       { name: 'Shield wall', desc: 'For six seconds he blocks far more and takes 25% less damage.', fx: { buff: { t: 6, block: 0.3, dr: 0.25 } } },
       { name: 'Counter-guard', desc: 'For six seconds he blocks more and hits 25% harder.', fx: { buff: { t: 6, block: 0.2, dmg: 0.25 } } },
       { name: 'Find the gap', desc: 'A thrust that ignores shield and armour, and leaves the foe exposed: for a while every blow on him lands harder.', fx: { mult: 1.6, pierce: true, unblockable: true, expose: 4 } },
       { name: 'Iron wall', desc: 'For seven seconds he blocks far more, takes 30% less damage and hits 15% harder.', fx: { buff: { t: 7, block: 0.35, dr: 0.3, dmg: 0.15 } } },
-      { name: 'Under the rim', desc: 'A thrust under the shield rim: always a critical hit, through shield and armour, and it leaves the foe exposed. Harder still on a man who is reeling.', fx: { mult: 1.7, pierce: true, unblockable: true, crit: true, expose: 4, vs: { reel: 1.4 } } },
+      { name: 'Under the rim', desc: 'A thrust under the shield rim: always a critical hit, through shield and armour, and it leaves the foe exposed. Harder still on a man who is reeling.', fx: { mult: 1.5, pierce: true, unblockable: true, crit: true, expose: 4, vs: { reel: 1.4 } } },
     ],
   },
   thraex: {
@@ -124,10 +124,10 @@ const ABILITIES = {
   retiarius: {
     str: [
       { name: 'Trident thrust', desc: 'All three points, driven home. Half again as hard on a man in the net.', fx: { mult: 1.5, kb: 55, vs: { net: 1.5 } } },
-      { name: 'Pin', desc: 'Pins the foe where he stands: stunned for a second, and his armour does not help.', fx: { mult: 1.1, pierce: true, stun: 1.0 } },
-      { name: 'Gaff', desc: 'Hooks and tears: a heavy wound that bleeds and throws him back. Harder on a man in the net.', fx: { mult: 1.8, pierce: true, bleed: true, kb: 70, vs: { net: 1.4 } } },
+      { name: 'Pin', desc: 'Pins the foe where he stands: stunned for most of a second, and his armour does not help.', fx: { mult: 1.1, pierce: true, stun: 0.8 } },
+      { name: 'Gaff', desc: 'Hooks and tears: a heavy wound that bleeds and throws him back. Harder on a man in the net.', fx: { mult: 1.8, pierce: true, bleed: true, kb: 70, vs: { net: 1.15 } } },
       { name: 'Spit', desc: 'Runs him through and holds him there: stunned, bleeding, and his armour no help to him.', fx: { mult: 1.6, pierce: true, stun: 1.3, bleed: true } },
-      { name: 'Fisherman\'s haul', desc: 'Hooks deep and tears free: a terrible wound that bleeds and throws him back, and worse for a man who is already badly hurt.', fx: { mult: 2.3, pierce: true, bleed: true, kb: 80, exec: 1.3 } },
+      { name: 'Fisherman\'s haul', desc: 'Hooks deep and tears free: a terrible wound that bleeds and throws him back, and worse for a man who is already badly hurt.', fx: { mult: 2.5, pierce: true, bleed: true, kb: 80, exec: 1.3 } },
     ],
     agi: [
       { name: 'Slip away', desc: 'Skips out of reach, and for five seconds is very hard to hit.', fx: { back: true, buff: { t: 5, dodge: 0.3 } } },
@@ -139,17 +139,17 @@ const ABILITIES = {
     skl: [
       { name: 'Cast net', desc: 'Nets a foe for three and a half seconds: he cannot dodge or block, and every blow hurts him more.', fx: { net: 3.5 } },
       { name: 'Tangle', desc: 'A net that also tangles the sword arm: he hits 30% softer.', fx: { net: 3, weak: { amt: 0.3, t: 5 } } },
-      { name: 'Drag down', desc: 'Nets him, hauls him off his feet, and strikes as he falls.', fx: { net: 3.5, mult: 1.4, stun: 0.8 } },
+      { name: 'Drag down', desc: 'Nets him for two seconds, jerks him off balance, and strikes as he stumbles.', fx: { net: 2, mult: 1.0, stun: 0.4 } },
       { name: 'Weighted cast', desc: 'Nets a foe for four and a half seconds and fouls his sword arm: he hits 35% softer.', fx: { net: 4.5, weak: { amt: 0.35, t: 6 } } },
-      { name: 'Land the catch', desc: 'Nets him, hauls him down, and drives the trident through his armour as he falls.', fx: { net: 4, mult: 1.9, pierce: true, stun: 1.0 } },
+      { name: 'Land the catch', desc: 'Nets him, hauls him down, and drives the trident through his armour as he falls.', fx: { net: 4, mult: 2.2, pierce: true, stun: 1.0 } },
     ],
   },
   hoplomachus: {
     str: [
       { name: 'Driving thrust', desc: 'The spear with his shoulder behind it. Half again as hard on a man who is reeling.', fx: { mult: 1.5, kb: 60, vs: { reel: 1.5 } } },
       { name: 'Shield slam', desc: 'The round shield in the face: stunned and thrown back.', fx: { mult: 0.6, stun: 1.0, kb: 65 } },
-      { name: 'Impale', desc: 'Through armour, and it bleeds.', fx: { mult: 2.0, pierce: true, bleed: true } },
-      { name: 'Shield and spear', desc: 'The shield in his face and the spear after it: a heavy blow that stuns him and throws him back.', fx: { mult: 1.7, stun: 1.0, kb: 70 } },
+      { name: 'Impale', desc: 'Through armour, and it bleeds.', fx: { mult: 2.2, pierce: true, bleed: true } },
+      { name: 'Shield and spear', desc: 'The shield in his face and the spear after it: a heavy blow that stuns him and throws him back.', fx: { mult: 1.9, stun: 1.0, kb: 70 } },
       { name: 'Skewer', desc: 'Clean through armour and out the other side: a terrible wound, with double bleeding.', fx: { mult: 2.3, pierce: true, bleed: 2 } },
     ],
     agi: [
@@ -162,7 +162,7 @@ const ABILITIES = {
     skl: [
       { name: 'Measured thrust', desc: 'Placed, not thrown: it cannot be blocked or dodged. Harder on a man who is bleeding.', fx: { mult: 1.2, unblockable: true, nodge: true, vs: { bleed: 1.35 } } },
       { name: 'Set spear', desc: 'For six seconds he takes 20% less damage and hits 20% harder.', fx: { buff: { t: 6, dr: 0.2, dmg: 0.2 } } },
-      { name: 'Heart-seeker', desc: 'Always a critical hit, and it ignores armour. Harder on a man who is reeling.', fx: { mult: 1.5, pierce: true, crit: true, vs: { reel: 1.4 } } },
+      { name: 'Heart-seeker', desc: 'Always a critical hit, and it ignores armour. Harder on a man who is reeling.', fx: { mult: 1.65, pierce: true, crit: true, vs: { reel: 1.4 } } },
       { name: 'Braced spear', desc: 'For seven seconds he takes 25% less damage and hits 30% harder.', fx: { buff: { t: 7, dr: 0.25, dmg: 0.3 } } },
       { name: 'Eye of the needle', desc: 'Placed exactly where he chose: always a critical hit, through armour, and it cannot be blocked or dodged.', fx: { mult: 1.6, pierce: true, crit: true, unblockable: true, nodge: true } },
     ],
@@ -172,22 +172,22 @@ const ABILITIES = {
       { name: 'Twin cleave', desc: 'Both blades, one after the other. Harder on a man who is bleeding.', fx: { mult: 0.98, n: 2, vs: { bleed: 1.35 } } },
       { name: 'Butcher\'s cross', desc: 'A crossing cut that opens a vein.', fx: { mult: 1.8, bleed: true } },
       { name: 'Frenzy', desc: 'For seven seconds he hits 35% harder, but takes 15% more damage.', fx: { buff: { t: 7, dmg: 0.35, dr: -0.15 } } },
-      { name: 'Shearing cross', desc: 'Two crossing cuts, each one opening a vein.', fx: { mult: 1.25, n: 2, bleed: true } },
-      { name: 'Blood rage', desc: 'For eight seconds he hits 50% harder and strikes faster, but takes 15% more damage.', fx: { buff: { t: 8, dmg: 0.5, haste: 0.85, dr: -0.15 } } },
+      { name: 'Shearing cross', desc: 'Two crossing cuts through armour, each one opening a vein.', fx: { mult: 1.4, n: 2, bleed: true, pierce: true } },
+      { name: 'Blood rage', desc: 'For eight seconds he hits 60% harder and strikes faster, but takes 15% more damage.', fx: { buff: { t: 8, dmg: 0.6, haste: 0.8, dr: -0.15 } } },
     ],
     agi: [
       { name: 'Flurry', desc: 'Three cuts in the time of one.', fx: { mult: 0.72, n: 3 } },
       { name: 'Blade storm', desc: 'Five cuts, faster than the eye follows. Harder on a man in the net.', fx: { mult: 0.66, n: 5, vs: { net: 1.3 } } },
       { name: 'Whirlwind', desc: 'Two cuts at every foe within reach.', fx: { mult: 0.8, n: 2, aoe: 26 } },
-      { name: 'Steel rain', desc: 'Six cuts, each on the heels of the last.', fx: { mult: 0.66, n: 6 } },
-      { name: 'Cyclone', desc: 'Three cuts at every foe within reach.', fx: { mult: 0.8, n: 3, aoe: 28 } },
+      { name: 'Steel rain', desc: 'Six cuts, each on the heels of the last, finding the gaps in his armour.', fx: { mult: 0.85, n: 6, pierce: true } },
+      { name: 'Cyclone', desc: 'Three cuts at every foe within reach.', fx: { mult: 1.0, n: 3, aoe: 28 } },
     ],
     skl: [
       { name: 'Feint and cut', desc: 'The false blade draws the guard; the true one cannot be blocked or dodged. Half again as hard on a man who is reeling.', fx: { mult: 1.2, unblockable: true, nodge: true, vs: { reel: 1.5 } } },
       { name: 'Crossed blades', desc: 'For five seconds he parries like a man with a shield, and dodges more.', fx: { buff: { t: 5, block: 0.28, dodge: 0.1 } } },
-      { name: 'Thousand cuts', desc: 'Four cuts through armour, every one of them bleeding.', fx: { mult: 0.6, n: 4, pierce: true, bleed: true } },
-      { name: 'Double feint', desc: 'Two cuts, each behind a false one: neither can be blocked or dodged.', fx: { mult: 1.0, n: 2, unblockable: true, nodge: true } },
-      { name: 'Flayer', desc: 'Six cuts through armour, every one of them bleeding.', fx: { mult: 0.6, n: 6, pierce: true, bleed: true } },
+      { name: 'Thousand cuts', desc: 'Four cuts through armour, every one of them bleeding.', fx: { mult: 0.7, n: 4, pierce: true, bleed: true } },
+      { name: 'Double feint', desc: 'Two cuts, each behind a false one: neither can be blocked or dodged.', fx: { mult: 1.2, n: 2, unblockable: true, nodge: true } },
+      { name: 'Flayer', desc: 'Six cuts through armour, every one of them bleeding.', fx: { mult: 0.8, n: 6, pierce: true, bleed: true } },
     ],
   },
 };
@@ -414,7 +414,7 @@ function castNow(B, f, ab) {
   f.facing = dx >= 0 ? 1 : -1;
   if (x.back) { fxDust(B, f.x, f.y, 5); f.x = clamp(f.x - dx / dist * 22, B.field.x0, B.field.x1); f.y = clamp(f.y - dy / dist * 10, B.field.y0, B.field.y1); vfx(B, { k: 'trail', under: true, x: x0, y: y0, x2: f.x, y2: f.y, col: B.col[f.team], dur: 0.35 }); pose('hop', 0.42, { fx: x0 - f.x, fy: y0 - f.y }); }
   if (!(x.mult || x.net || x.weak)) return;
-  // a net with no blow behind it is thrown: it flies, and may miss
+  // a net with no blow behind it is thrown: it flies, and may miss (as a net swung or hauled may: below)
   if (x.net && !x.mult) {
     const an = answerOf(f, t), hit = !slipped(an) && Math.random() < clamp(0.62 + f.g.stats.skl * 0.012 - t.g.stats.agi * 0.012, 0.25, 0.9);
     B.projs.push({ from: f, to: t, x: f.x, y: f.y, t: 0, dur: 0.35, hit, snare: x.net, weak: x.weak, ab });
@@ -439,8 +439,10 @@ function castNow(B, f, ab) {
   const foes = x.aoe ? B.fighters.filter(o => o.team !== f.team && !out(o) && Math.hypot(o.x - t.x, o.y - t.y) <= x.aoe) : [t];
   const was = foeStates(t);
   if (x.aoe) { vfx(B, { k: 'ring', under: true, x: t.x, y: t.y, r: x.aoe, r0: 5, col: '#f2e2b8', dur: 0.4, fill: true, w: 3 }); if ((x.mult || 0) >= 0.5) vfx(B, { k: 'cracks', under: true, x: t.x, y: t.y, r: x.aoe, dur: 0.9 }); }
-  if (x.net) for (const o of foes) {              // a net swung or hauled, with a blow to follow
-    const an = answerOf(f, o), got = !slipped(an) && (!x.aoe || Math.random() < clamp(0.62 + f.g.stats.skl * 0.012 - o.g.stats.agi * 0.012, 0.25, 0.9));
+  // a net swung or hauled, with a blow to follow: it catches by the same odds as one thrown. (When a hauled net caught for
+  // certain, a Retiarius of 20 in every skill won 80 duels in a hundred: Drag down held a man still for the Gaff after it.)
+  if (x.net) for (const o of foes) {
+    const an = answerOf(f, o), got = !slipped(an) && Math.random() < clamp(0.62 + f.g.stats.skl * 0.012 - o.g.stats.agi * 0.012, 0.25, 0.9);
     if (got) { o.snare = Math.max(o.snare, netHold(o, x.net)); fxText(B, o, 'netted', '#d8c79a'); snd(B, 'net', 1, o); if (o.state === 'windup') { o.state = 'ready'; o.move = null; } }
     else fxText(B, o, 'net misses', '#cfc6b4');
   }
