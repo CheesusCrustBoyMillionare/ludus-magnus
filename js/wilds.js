@@ -780,7 +780,7 @@ function wildFight(title, foes, backdrop, win, o) {
 // ---------- spoils ----------
 const RELICS = {
   crest:   { name: $t('wilds.RELICS.crest.the_centurions_crest'), slot: 'head', r: 5, note: $t('wilds.RELICS.crest.worn_by_the_last_officer_of_the'), add: z => { z.critRes += 0.15; } },
-  cuirass: { name: $t('wilds.RELICS.cuirass.a_legates_cuirass'), slot: 'chest', r: 6, note: $t('wilds.RELICS.cuirass.silvered_scale_made_for_a_man'), add: z => { z.armor += 1.5; } },
+  cuirass: { name: $t('wilds.RELICS.cuirass.a_legates_cuirass'), slot: 'chest', r: 6, note: $t('wilds.RELICS.cuirass.silvered_scale_made_for_a_man'), add: z => { z.ward += 0.08; } },
   pelt:    { name: $t('wilds.RELICS.pelt.pelt_of_the_fell_lion'), slot: 'shoulders', r: 5, note: $t('wilds.RELICS.pelt.lighter_than_any_pauldron_he'), add: z => { z.dodge += 0.046; } },
   greaves: { name: $t('wilds.RELICS.greaves.the_runners_greaves'), slot: 'legs', r: 5, note: $t('wilds.RELICS.greaves.bronze_beaten_thin_as_a_leaf_he'), add: z => { z.speed += 0.06; } },
   vambrace:{ name: $t('wilds.RELICS.vambrace.the_hill_kings_arm_ring'), slot: 'arms', r: 6, note: $t('wilds.RELICS.vambrace.gold_over_iron_a_further_6_block'), add: z => { z.block += 0.06; } },
@@ -1220,17 +1220,17 @@ const lower = s => s.charAt(0).toLowerCase() + s.slice(1);
 
 // ---------- unique pieces, each lying at one landmark until somebody is sent for it ----------
 Object.assign(RELICS, {
-  kingsblade: { quest: true, name: $t('wilds.kingsblade.name.the_barrow_kings_sword'), slot: 'weapon', r: 5, note: $t('wilds.kingsblade.note.forty_years_in_the_dark_and_it'), add: z => { z.dmg += 1.5; } },
+  kingsblade: { quest: true, name: $t('wilds.kingsblade.name.the_barrow_kings_sword'), slot: 'weapon', r: 5, note: $t('wilds.kingsblade.note.forty_years_in_the_dark_and_it'), add: z => { z.edge += 0.08; } },
   tidemask:   { quest: true, name: $t('wilds.tidemask.name.the_drowned_priests_mask'), slot: 'head', r: 5, note: $t('wilds.tidemask.note.bronze_green_with_the_marsh_with'), add: z => { z.stunRes += 0.2; } },
   wolfmantle: { quest: true, name: $t('wilds.wolfmantle.name.the_wolf_stone_mantle'), slot: 'shoulders', r: 5, note: $t('wilds.wolfmantle.note.a_grey_pelt_nobody_remembers'), add: z => { z.dodge += 0.046; z.bleedRes += 0.25; } },
-  colossus:   { quest: true, name: $t('wilds.colossus.name.the_colossuss_greaves'), slot: 'legs', r: 6, note: $t('wilds.colossus.note.cast_for_a_statue_not_a_man_they'), add: z => { z.armor += 1; z.hamRes += 0.5; } },
-  cutlass:    { quest: true, name: $t('wilds.cutlass.name.the_sea_captains_blade'), slot: 'weapon', r: 4, note: $t('wilds.cutlass.note.light_curved_and_quick_in_the'), add: z => { z.dmg += 1; z.speed += 0.04; } },
+  colossus:   { quest: true, name: $t('wilds.colossus.name.the_colossuss_greaves'), slot: 'legs', r: 6, note: $t('wilds.colossus.note.cast_for_a_statue_not_a_man_they'), add: z => { z.ward += 0.05; z.hamRes += 0.5; } },
+  cutlass:    { quest: true, name: $t('wilds.cutlass.name.the_sea_captains_blade'), slot: 'weapon', r: 4, note: $t('wilds.cutlass.note.light_curved_and_quick_in_the'), add: z => { z.edge += 0.05; z.speed += 0.04; } },
   oldhelm:    { quest: true, name: $t('wilds.oldhelm.name.the_first_champions_helm'), slot: 'head', r: 6, note: $t('wilds.oldhelm.note.the_crest_is_gone_the_dents_are'), add: z => { z.critRes += 0.14; } },
   eaglecrest: { quest: true, name: $t('wilds.eaglecrest.name.the_eagle_feather_crest'), slot: 'head', r: 4, note: $t('wilds.eaglecrest.note.three_feathers_from_the_nest_on'), add: z => { z.speed += 0.06; } },
   bracers:    { quest: true, name: $t('wilds.bracers.name.the_quarry_masters_bracers'), slot: 'arms', r: 5, note: $t('wilds.bracers.note.iron_bands_made_to_turn_a'), add: z => { z.block += 0.06; z.armRes += 0.4; } },
-  bogiron:    { quest: true, name: $t('wilds.bogiron.name.the_bog_iron_cuirass'), slot: 'chest', r: 5, note: $t('wilds.bogiron.note.black_pitted_and_harder_than'), add: z => { z.armor += 1.3; } },
+  bogiron:    { quest: true, name: $t('wilds.bogiron.name.the_bog_iron_cuirass'), slot: 'chest', r: 5, note: $t('wilds.bogiron.note.black_pitted_and_harder_than'), add: z => { z.ward += 0.07; } },
   girdle:     { quest: true, name: $t('wilds.girdle.name.the_girdle_of_the_grove'), slot: 'chest', r: 4, note: $t('wilds.girdle.note.oak_bark_and_silver_wire_blessed'), add: z => { z.dodge += 0.036; z.stunRes += 0.12; } },
-  gladius:    { quest: true, name: $t('wilds.gladius.name.a_centurions_gladius'), slot: 'weapon', r: 5, note: $t('wilds.gladius.note.given_not_found_the_fort_does'), add: z => { z.dmg += 1.2; } },
+  gladius:    { quest: true, name: $t('wilds.gladius.name.a_centurions_gladius'), slot: 'weapon', r: 5, note: $t('wilds.gladius.note.given_not_found_the_fort_does'), add: z => { z.edge += 0.06; } },
   vinestaff:  { quest: true, name: $t('wilds.vinestaff.name.the_old_doctores_greaves'), slot: 'legs', r: 4, note: $t('wilds.vinestaff.note.worn_by_the_man_who_trained_the'), add: z => { z.speed += 0.04; } },
 });
 

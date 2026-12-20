@@ -2533,6 +2533,8 @@ function gearBlock(g) {
   const spareOf = slot => G.armoury.filter(x => x.slot === slot && fits(x, g)).map(x => ({ x, dl: itemDelta(x, g) })).sort((a, b) => b.dl.d - a.dl.d);
   const smithOf = slot => G.smith.stock.filter(x => x.slot === slot && fits(x, g) && (!g.gear[slot] || x.r > g.gear[slot].r)).length;
   const slotBox = (slot, side) => {
+    if (slot !== 'weapon' && !wears(g.cls, slot)) return `<div class="dslot ${side} none"${tip(`No ${CLASSES[g.cls].name} wears ${SLOT_INFO[slot].piece === 'helm' ? $t('main.gearBlock.slotBox.a_helm') : $t('main.gearBlock.slotBox.the_piece', { piece: SLOT_INFO[slot].piece })}.`)}>
+      ${$t('main.gearBlock.slotBox.slotpic_name_not_worn_by_his', { slotPic: slotPic(null, slot), name: SLOT_INFO[slot].name })}</div>`;      // (STYLE_KIT: what his style wears)
     const it = g.gear[slot], sp = spareOf(slot), up = sp.length && sp[0].dl.d > 0.05, sm = smithOf(slot);
     return `<div class="dslot ${side} ${open === slot ? 'sel' : ''} ${it ? '' : 'bare'}" data-act="gearmore" data-v="${g.id}" data-w="${slot}" ${it ? `data-cmp="${it.id}"` : tip($t('main.gearBlock.slotBox.name_v_click_to_see_what_on_the', { name: SLOT_INFO[slot].name, v: slot === 'weapon' ? $t('main.gearBlock.slotBox.a_practice_weapon_names', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : $t('main.gearBlock.slotBox.nothing') })).trim()}>
       <span class="dpic">${slotPic(it, slot)}${up ? '<u class="up">&#9650;</u>' : ''}${sm ? '<u class="sm">&#9679;</u>' : ''}</span>
@@ -2548,8 +2550,8 @@ function gearBlock(g) {
         ${it ? `<button class="mini" data-act="unequip" data-v="${g.id}" data-w="${open}"${tip($t('main.gearBlock.take_it_off_him_it_goes_back_to'))}>${$t('main.gearBlock.take_off')}</button>` : ''}</div>
       <div class="dpicktiles" data-pg="spares" data-pg-min="1" data-pg-inline data-pg-name="the pieces that fit">${tiles || `<span class="dim">${$t('main.gearBlock.nothing_on_the_racks_fits_this', { v: open === 'weapon' ? $t('main.gearBlock.only_a_weapon_names_will_do_for', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : '' })}</span>`}</div></div>`;
   }
-  const gs = gearStats(g), bare = SLOTS.filter(k => !g.gear[k]).length;
-  return `<div class="today kitline"><span class="lbl">${$t('main.gearBlock.kit')}</span><div>${$t('main.gearBlock.tofixed_damage_on_every_blow', { toFixed: gs.dmg.toFixed(1), toFixed2: gs.armor.toFixed(1), v: gs.dodge < 0 ? ` ${$t('main.gearBlock.tofixed_dodge_for_the_weight', { toFixed: (gs.dodge * 100).toFixed(1) })}` : '', v2: bare ? $t('main.gearBlock.bare_of_6_slots_v_bare', { bare, v: bare === 1 ? $t('main.contractCard.is') : $t('main.contractCard.are') }) : '', v3: gs.full ? ` <span class="gold"${tip($t('main.gearBlock.all_five_pieces_of_armour_worn_8'))}>${gs.full === 2 ? $t('main.gearBlock.a_matched_harness_14') : $t('main.gearBlock.a_full_harness_8')}</span>` : '', v4: better.length ? `<button class="mini primary" data-act="wearbest" data-v="${g.id}" style="margin-left:6px"${tip($t('main.gearBlock.puts_on_the_best_spare_piece'))}>${$t('main.gearBlock.wear_the_best_from_the_racks', { length: better.length })}</button>` : '' })}</div></div>
+  const mine = ['weapon'].concat(STYLE_KIT[g.cls]), gs = gearStats(g), bare = mine.filter(k => !g.gear[k]).length;
+  return `<div class="today kitline"><span class="lbl">${$t('main.gearBlock.kit')}</span><div>${$t('main.gearBlock.tofixed_damage_on_every_blow', { toFixed: pc(gs.edge), toFixed2: pc(Math.min(WARD_MOST, gs.ward)), v: gs.dodge < 0 ? ` ${$t('main.gearBlock.tofixed_dodge_for_the_weight', { toFixed: (gs.dodge * 100).toFixed(1) })}` : '', v2: bare ? $t('main.gearBlock.bare_of_6_slots_v_bare', { bare, n: mine.length, v: bare === 1 ? $t('main.contractCard.is') : $t('main.contractCard.are') }) : '', v3: gs.full ? ` <span class="gold"${tip($t('main.gearBlock.all_five_pieces_of_armour_worn_8'))}>${gs.full === 2 ? $t('main.gearBlock.a_matched_harness_14') : $t('main.gearBlock.a_full_harness_8')}</span>` : '', v4: better.length ? `<button class="mini primary" data-act="wearbest" data-v="${g.id}" style="margin-left:6px"${tip($t('main.gearBlock.puts_on_the_best_spare_piece'))}>${$t('main.gearBlock.wear_the_best_from_the_racks', { length: better.length })}</button>` : '' })}</div></div>
     <div class="dollbox ${open && SLOT_INFO[open] ? 'open' : ''}"><div class="doll">
       <div class="dollcol">${['head', 'shoulders', 'chest'].map(s => slotBox(s, 'l')).join('')}</div>
       <canvas class="dollfig" width="192" height="224" data-figure="${g.id}"${tip($t('main.gearBlock.as_he_stands_on_the_sand_in_the'))}></canvas>
@@ -2559,12 +2561,13 @@ function gearBlock(g) {
 }
 
 // A piece in a few words, and what it would change for a man against what he wears now.
-const itemGist = it => it.slot === 'weapon' ? $t('main.itemGist.dmg_damage', { dmg: itemStats(it).dmg }) : $t('main.itemGist.tofixed_off_a_blow', { toFixed: itemStats(it).armor.toFixed(1) });
+const itemGist = it => it.slot === 'weapon' ? $t('main.itemGist.dmg_damage', { dmg: pc(itemStats(it).edge) }) : $t('main.itemGist.tofixed_off_a_blow', { toFixed: pc(itemStats(it).ward) });
 function itemDelta(it, g) {
   const cur = g.gear && g.gear[it.slot], a = itemStats(it), b = cur ? itemStats(cur) : null;
-  const d = it.slot === 'weapon' ? a.dmg - (b ? b.dmg : 0) : a.armor - (b ? b.armor : 0), unit = it.slot === 'weapon' ? 'damage' : $t('main.itemDelta.unit.off_a_blow');
+  // (in points of a hundred: of the blow he strikes for a weapon, of what is taken off a blow against him for armour)
+  const d = 100 * (it.slot === 'weapon' ? a.edge - (b ? b.edge : 0) : a.ward - (b ? b.ward : 0)), unit = it.slot === 'weapon' ? 'damage' : $t('main.itemDelta.unit.off_a_blow');
   const n = +Math.abs(d).toFixed(1);
-  return { d, short: Math.abs(d) < 0.05 ? '=' : `${d > 0 ? '+' : '&minus;'}${n}`, text: Math.abs(d) < 0.05 ? $t('main.itemDelta.text.no_change') : `${d > 0 ? '+' : '&minus;'}${n} ${unit}` };
+  return { d, short: Math.abs(d) < 0.05 ? '=' : `${d > 0 ? '+' : '&minus;'}${n}%`, text: Math.abs(d) < 0.05 ? $t('main.itemDelta.text.no_change') : `${d > 0 ? '+' : '&minus;'}${n}% ${unit}` };
 }
 
 function viewSmith() {
@@ -2589,7 +2592,7 @@ function viewSmith() {
   // every man's kit at a glance: one cell a slot
   const kit = G.roster.map(g => {
     const gs = gearStats(g);
-    return `<div class="kitrow"><span class="nm">${g.name}</span>${SLOTS.map(slot => { const x = g.gear && g.gear[slot]; return x ? `<span class="kc ${ui.isel === x.id ? 'sel' : ''}" data-act="rowsel" data-v="isel" data-w="${x.id}" data-cmp="${x.id}">${itemArt(x, kitSz)}</span>` : `<span class="kc"${tip(`${SLOT_INFO[slot].name}: ${slot === 'weapon' ? $t('main.gearBlock.slotBox.a_practice_weapon_names', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : 'nothing'}.`)}>${slotPic(null, slot, kitSz)}</span>`; }).join('')}<small class="num ${gs.full ? 'gold' : ''}"${gs.full ? tip(gs.full === 2 ? $t('main.viewSmith.kit.a_full_harness_all_of_one_grade') : $t('main.viewSmith.kit.a_full_harness_8_more_protection')) : ''}>${$t('main.viewSmith.kit.tofixed_dmg_tofixed2_off_v', { toFixed: gs.dmg.toFixed(0), toFixed2: gs.armor.toFixed(1), v: gs.full === 2 ? '+' : '' })}</small></div>`;
+    return `<div class="kitrow"><span class="nm">${g.name}</span>${SLOTS.map(slot => { const x = g.gear && g.gear[slot]; return x ? `<span class="kc ${ui.isel === x.id ? 'sel' : ''}" data-act="rowsel" data-v="isel" data-w="${x.id}" data-cmp="${x.id}">${itemArt(x, kitSz)}</span>` : `<span class="kc"${tip(`${SLOT_INFO[slot].name}: ${slot === 'weapon' ? $t('main.gearBlock.slotBox.a_practice_weapon_names', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : 'nothing'}.`)}>${slotPic(null, slot, kitSz)}</span>`; }).join('')}<small class="num ${gs.full ? 'gold' : ''}"${gs.full ? tip(gs.full === 2 ? $t('main.viewSmith.kit.a_full_harness_all_of_one_grade') : $t('main.viewSmith.kit.a_full_harness_8_more_protection')) : ''}>${$t('main.viewSmith.kit.tofixed_dmg_tofixed2_off_v', { toFixed: pc(gs.edge), toFixed2: pc(Math.min(WARD_MOST, gs.ward)), v: gs.full === 2 ? '+' : '' })}</small></div>`;
   }).join('');
   const side = ui.sside === 'racks' || ui.sside === 'forge' || (ui.sside === 'kit' && kit) ? ui.sside : 'stock';
   const kitHead = `<div class="kitrow head"><span class="nm"></span>${SLOTS.map(slot => `<span${tip(SLOT_INFO[slot].name)}>${ic('slot-' + slot)}</span>`).join('')}<small></small></div>`;

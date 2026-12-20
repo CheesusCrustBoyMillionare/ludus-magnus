@@ -1940,6 +1940,8 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 .dslot { display: flex; align-items: center; gap: 8px; padding: 2px; min-width: 0; cursor: pointer; border: 1px solid transparent; border-radius: 2px; }
 .dslot.l { flex-direction: row-reverse; text-align: right; }
 .dslot:hover { background: rgba(232, 194, 122, .07); }
+.dslot.none { cursor: default; opacity: .45; }
+.dslot.none:hover { background: none; }
 .dslot.sel { border-color: var(--gold); background: linear-gradient(90deg, rgba(227, 176, 74, .16), rgba(227, 176, 74, .04)); }
 .dslot.l.sel { background: linear-gradient(270deg, rgba(227, 176, 74, .16), rgba(227, 176, 74, .04)); }
 .dtxt { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; font-size: 12.5px; }

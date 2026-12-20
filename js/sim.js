@@ -587,9 +587,16 @@ function migrate() {
     if (g.gear) return;
     g.gear = emptyGear();
     if (g.weapon > 0) g.gear.weapon = makeItem('weapon', [0, 2, 4, 5][g.weapon], g.cls);
-    if (g.armor > 0) ARMOR_SLOTS.forEach(slot => { g.gear[slot] = makeItem(slot, [0, 2, 3, 5][g.armor]); });
+    if (g.armor > 0) STYLE_KIT[g.cls].forEach(slot => { g.gear[slot] = makeItem(slot, [0, 2, 3, 5][g.armor]); });
     g.weapon = 0; g.armor = 0;
   });
+  // saves from before each style wore only its own pieces (STYLE_KIT): what one of yours wears that his style does not goes back
+  // to the armoury, and a man for sale is offered without it
+  G.roster.concat(G.market).forEach(g => ARMOR_SLOTS.forEach(sl => {
+    if (!g.gear || !g.gear[sl] || wears(g.cls, sl)) return;
+    if (G.roster.includes(g)) G.armoury.push(g.gear[sl]);
+    g.gear[sl] = null;
+  }));
   if (!G.smith) { G.smith = { level: 0, stock: [] }; genSmith(); }
   G.roster.forEach(g => { if (!g.scars) { g.scars = []; for (let i = 0; i < Math.min(3, g.losses); i++) g.scars.push({ k: i ? 'cut' : 'deep', p: (g.id + i * 2) % 6 }); } });
   G.roster.concat(G.market).forEach(g => { if (!g.story) { g.story = []; g.wish = null; g.lostTo = null; g.promise = null; } });
@@ -729,7 +736,7 @@ function newGame(dynasty, carried) {
   G.roster.forEach(g => { welcome(g); addStory(g, D.gen > 1 ? $t('sim.newGame.bought_by_the_heir_to_begin') : $t('sim.newGame.came_to_you_with_the_ludus')); });
   const first = G.roster[0];
   if (has('veteran')) { first.xp = RANKS[1].xp; checkRank(first); }
-  if (has('panoply')) { first.gear.weapon = makeItem('weapon', 4, first.cls); G.armoury.push(makeItem('chest', 4)); }
+  if (has('panoply')) { first.gear.weapon = makeItem('weapon', 4, first.cls); const sl = STYLE_KIT[first.cls][0]; first.gear[sl] = makeItem(sl, 4); }
   else if (has('blade')) first.gear.weapon = makeItem('weapon', 3, first.cls);
   if (has('doctore')) G.staff.doctore = { name: $t('sim.newGame.name.old_pick', { pick: pick(STAFF_NAMES) }), skill: 1, wage: 0 };
   if (has('cook')) G.staff.cook = { name: pick(STAFF_NAMES), skill: 1, wage: 0 };
@@ -1120,7 +1127,7 @@ function takeRival(g) {
   delete g.house; delete g.vs; delete g.slew; delete g.exYours; delete g.outUntil;
   g.gear = null; welcome(g);
   if (w > 0) g.gear.weapon = makeItem('weapon', clamp(w, 0, 6), g.cls);
-  if (a > 0) g.gear.chest = makeItem('chest', clamp(a, 0, 6));
+  if (a > 0) g.gear[STYLE_KIT[g.cls][0]] = makeItem(STYLE_KIT[g.cls][0], clamp(a, 0, 6));      // (the first piece his style wears)
   g.weapon = 0; g.armor = 0; g.activity = 'rest'; g.foughtDay = -1; g.kills = g.kills || 0; g.fame = g.fame || 0;
   g.xp = Math.max(g.xp || 0, RANKS[g.rank || 0].xp); g.perkPending = 0; g.perkOffer = null;
   g.wish = null; g.lostTo = null; g.promise = null; g.story = []; g.hp = maxHp(g); g.injury = 0; g.fatigue = 0; g.morale = 55;
@@ -1380,27 +1387,34 @@ function itemName(it) { return it.relic ? RELICS[it.relic].name : (it.mw ? $t('s
 function itemPrice(it) { return Math.round(ITEM_PRICE[it.r] * SLOT_INFO[it.slot].price * (it.relic ? 2 : 1) * (it.fit ? 1.3 : 1) * (it.mw ? 1.25 : 1) / 5) * 5; }
 // what the blacksmith charges you; selling back is always half the full price
 function buyPrice(it) { return Math.round(itemPrice(it) * (boon('bargain') ? 0.85 : 1) * (it.pride ? 0.8 : 1) * (G.dynasty && G.dynasty.saga && G.dynasty.saga.steel ? 0.8 : 1) / 5) * 5; }      // (and House Aquila's armourers sell at cost once the note was sold to the Senator: saga.js)      // and the piece he is proudest of goes for a fifth less, to be seen worn
-function fits(it, g) { return it.slot !== 'weapon' || it.cls === g.cls; }
+function fits(it, g) { return it.slot === 'weapon' ? it.cls === g.cls : wears(g.cls, it.slot); }
+// Whether a man of that style wears that piece of armour (STYLE_KIT). A beast wears nothing.
+const wears = (cls, slot) => !!(STYLE_KIT[cls] && STYLE_KIT[cls].includes(slot));
+// What grade of kit stands for each of the levels (1 to 3) that the men of the arenas and the rival houses have for theirs.
+// (A grade or two better than the numbers they had once came to, so that the kit a careful school buys with the pay of
+// its contracts does not win it every campaign.)
+const LEVEL_GRADE = [-1, 3, 5, 6];
 const pc = v => Math.round(v * 100) + '%';
 
 // What one piece does, as numbers. Used for combat, tooltips and comparisons.
 function itemStats(it) {
-  const k = it.r + 1, z = { dmg: 0, armor: 0, dodge: 0, block: 0, speed: 0, stunRes: 0, critRes: 0, bleedRes: 0, hamRes: 0, armRes: 0 };
-  if (it.slot === 'weapon') { z.dmg = WEAPON_DMG[it.r] + (it.mw ? MASTER_DMG : 0); if (it.relic) RELICS[it.relic].add(z); if (it.fit && FITS[it.fit]) FITS[it.fit].add(z); return z; }
-  z.armor = ARMOR_TOTAL[it.r] * SLOT_INFO[it.slot].share * (it.mw ? MASTER_ARMOR : 1);
+  const k = it.r + 1, z = { edge: 0, ward: 0, dodge: 0, block: 0, speed: 0, stunRes: 0, critRes: 0, bleedRes: 0, hamRes: 0, armRes: 0 };
+  if (it.slot === 'weapon') { z.edge = WEAPON_EDGE[it.r] + (it.mw ? MASTER_EDGE : 0); if (it.relic) RELICS[it.relic].add(z); if (it.fit && FITS[it.fit]) FITS[it.fit].add(z); return z; }
+  z.ward = ARMOR_WARD[it.r] * SLOT_INFO[it.slot].share * (it.mw ? MASTER_ARMOR : 1);
   z.dodge = -0.006;                                           // every piece is weight to carry
   if (it.slot === 'head') { z.stunRes = 0.07 * k; z.critRes = 0.01 * k; }
+  if (it.slot === 'chest') { z.stunRes = 0.05 * k; z.critRes = 0.02 * k; }      // (it guards the vitals of the one man with no helmet to do it: STYLE_KIT)
   if (it.slot === 'legs') { z.hamRes = 0.11 * k; z.speed = 0.01 * k; z.dodge = 0; }
   if (it.slot === 'arms') { z.armRes = 0.11 * k; z.block = 0.006 * k; }
-  if (it.slot === 'shoulders') z.bleedRes = 0.11 * k;
+  if (it.slot === 'shoulders') { z.bleedRes = 0.11 * k; z.stunRes = 0.04 * k; }      // (the galerus stands up beside his head, where a retiarius has no helmet: STYLE_KIT)
   if (it.relic) RELICS[it.relic].add(z);                       // a piece out of the old stories (wilds.js)
   if (it.fit && FITS[it.fit]) FITS[it.fit].add(z);             // and what the smith has done to it since
   return z;
 }
 // A master-wrought piece: now and then the work goes better than the smith himself expected. It can come of a
-// commission or a reforging, never off the stall, and the better the forge the oftener. Half a point more on every
+// commission or a reforging, never off the stall, and the better the forge the oftener. Three in a hundred more on every
 // blow for a blade; a tenth more protection for armour. It keeps the mark through any reforging after.
-const MASTER_DMG = 0.5, MASTER_ARMOR = 1.1;
+const MASTER_EDGE = 0.03, MASTER_ARMOR = 1.1;
 const masterChance = how => (how === 'order' ? 0.1 : 0.06) + 0.04 * G.smith.level;
 // How many pieces he will reforge between one games and the next: a master armourer has journeymen to do the rough work.
 const reforgeLimit = () => (G.smith.level >= 3 ? 2 : 1);
@@ -1408,14 +1422,14 @@ const reforgesDone = () => (G.smith.reforged === dealCycle() ? G.smith.reforgeN 
 // ---- work the smith will do on a piece you own ----
 // A fitting: one to a piece, and for good. weapon: whether it is for blades or for armour.
 const FITS = {
-  weighted:  { name: $t('sim.FITS.weighted.weighted'), weapon: true,  what: $t('sim.FITS.weighted.0_8_damage_a_blow_but_1_less'), add: z => { z.dmg += 0.8; z.dodge -= 0.01; } },
+  weighted:  { name: $t('sim.FITS.weighted.weighted'), weapon: true,  what: $t('sim.FITS.weighted.0_8_damage_a_blow_but_1_less'), add: z => { z.edge += 0.05; z.dodge -= 0.01; } },
   balanced:  { name: $t('sim.FITS.balanced.balanced'), weapon: true,  what: $t('sim.FITS.balanced.2_block_and_1_dodge_it_comes'), add: z => { z.block += 0.02; z.dodge += 0.01; } },
-  studded:   { name: $t('sim.FITS.studded.studded'),  weapon: false, what: $t('sim.FITS.studded.takes_a_sixth_more_off_every'), add: z => { z.armor *= 7 / 6; } },
+  studded:   { name: $t('sim.FITS.studded.studded'),  weapon: false, what: $t('sim.FITS.studded.takes_a_sixth_more_off_every'), add: z => { z.ward *= 7 / 6; } },
   padded:    { name: $t('sim.FITS.padded.padded'),   weapon: false, what: $t('sim.FITS.padded.stuns_are_10_shorter_and'), add: z => { z.stunRes += 0.1; z.critRes += 0.02; } },
-  quick:     { name: $t('sim.FITS.quick.quick'),    weapon: true,  what: $t('sim.FITS.quick.ground_thin_and_light_in_the'), add: z => { z.speed += 0.03; z.dmg -= 0.3; } },
+  quick:     { name: $t('sim.FITS.quick.quick'),    weapon: true,  what: $t('sim.FITS.quick.ground_thin_and_light_in_the'), add: z => { z.speed += 0.03; z.edge -= 0.02; } },
   braced:    { name: $t('sim.FITS.braced.braced'),   weapon: false, what: $t('sim.FITS.braced.splints_at_the_joints_15_more'), add: z => { z.hamRes += 0.15; z.armRes += 0.15; } },
   lined:     { name: $t('sim.FITS.lined.lined'),    weapon: false, what: $t('sim.FITS.lined.oiled_leather_inside_bleeding_is'), add: z => { z.bleedRes += 0.2; } },
-  lightened: { name: $t('sim.FITS.lightened.lightened'), weapon: false, what: $t('sim.FITS.lightened.costs_no_dodge_to_wear_and_gives'), add: z => { z.dodge = Math.max(z.dodge, 0) + 0.004; z.armor *= 0.9; } },
+  lightened: { name: $t('sim.FITS.lightened.lightened'), weapon: false, what: $t('sim.FITS.lightened.costs_no_dodge_to_wear_and_gives'), add: z => { z.dodge = Math.max(z.dodge, 0) + 0.004; z.ward *= 0.9; } },
 };
 // The best grade this forge can make.
 const forgeMax = () => { let m = 0; SMITH_ODDS[G.smith.level].forEach((v, i) => { if (v > 0) m = i; }); return m; };
@@ -1488,7 +1502,7 @@ function orderItem(slot, cls) {
 }
 // Spare pieces that would better nobody you have, and are not the best of their kind on the racks.
 function outclassed() {
-  const gain = (x, g) => { const cur = g.gear && g.gear[x.slot]; return fits(x, g) && (!cur || itemStats(x).dmg + itemStats(x).armor > itemStats(cur).dmg + itemStats(cur).armor + 1e-9); };
+  const gain = (x, g) => { const cur = g.gear && g.gear[x.slot]; return fits(x, g) && (!cur || itemStats(x).edge + itemStats(x).ward > itemStats(cur).edge + itemStats(cur).ward + 1e-9); };
   return G.armoury.filter(x => !x.relic && !G.roster.some(g => gain(x, g)) && G.armoury.some(y => y !== x && y.slot === x.slot && y.cls === x.cls && (y.r > x.r || (y.r === x.r && y.id < x.id))));
 }
 function sellOutclassed() {
@@ -1499,53 +1513,55 @@ function sellOutclassed() {
 }
 function itemEffect(it) {
   const z = itemStats(it);
-  const fitted = (it.fit && FITS[it.fit] ? ` ${FITS[it.fit].name}: ${FITS[it.fit].what}` : '') + (it.mw ? (it.slot === 'weapon' ? $t('sim.itemEffect.fitted.master_wrought_master_dmg_of', { MASTER_DMG }) : $t('sim.itemEffect.fitted.master_wrought_10_more')) : '');
-  if (it.slot === 'weapon') return $t('sim.itemEffect.v_damage_on_every_blow_only_a', { v: +z.dmg.toFixed(1), name: CLASSES[it.cls].name, fitted });
-  const bits = [$t('sim.itemEffect.bits.takes_tofixed_damage_off_every', { toFixed: z.armor.toFixed(1) })];
+  const fitted = (it.fit && FITS[it.fit] ? ` ${FITS[it.fit].name}: ${FITS[it.fit].what}` : '') + (it.mw ? (it.slot === 'weapon' ? $t('sim.itemEffect.fitted.master_wrought_master_dmg_of', { MASTER_DMG: pc(MASTER_EDGE) }) : $t('sim.itemEffect.fitted.master_wrought_10_more')) : '');
+  if (it.slot === 'weapon') return $t('sim.itemEffect.v_damage_on_every_blow_only_a', { v: pc(z.edge), name: CLASSES[it.cls].name, fitted });
+  const bits = [$t('sim.itemEffect.bits.takes_tofixed_damage_off_every', { pc: pc(z.ward) })];
   if (it.slot === 'head') bits.push($t('sim.itemEffect.stuns_are_pc_shorter', { pc: pc(z.stunRes) }), $t('sim.itemEffect.critical_hits_against_him_pc', { pc: pc(z.critRes) }));
-  if (it.slot === 'chest') bits.push($t('sim.itemEffect.the_heaviest_protection_of_any'));
+  if (it.slot === 'chest') bits.push($t('sim.itemEffect.stuns_are_pc_shorter', { pc: pc(z.stunRes) }), $t('sim.itemEffect.critical_hits_against_him_pc', { pc: pc(z.critRes) }), $t('sim.itemEffect.the_heaviest_protection_of_any'));
   if (it.slot === 'legs') bits.push($t('sim.itemEffect.pc_chance_to_shrug_off_a', { pc: pc(z.hamRes) }), $t('sim.itemEffect.moves_pc_faster', { pc: pc(z.speed) }));
   if (it.slot === 'arms') bits.push($t('sim.itemEffect.pc_chance_to_shrug_off_an_arm', { pc: pc(z.armRes) }), $t('sim.itemEffect.tofixed_block_with_a_shield', { toFixed: (z.block * 100).toFixed(1) }));
-  if (it.slot === 'shoulders') bits.push($t('sim.itemEffect.pc_chance_to_shrug_off_a_2', { pc: pc(z.bleedRes) }));
+  if (it.slot === 'shoulders') bits.push($t('sim.itemEffect.pc_chance_to_shrug_off_a_2', { pc: pc(z.bleedRes) }), $t('sim.itemEffect.stuns_are_pc_shorter', { pc: pc(z.stunRes) }));
   return bits.join('; ') + '.' + (it.relic ? ' ' + RELICS[it.relic].note : '') + fitted;
 }
 
 // Everything a fighter's kit adds up to. Rivals and champions have no individual pieces:
 // their single weapon and armour level (0 to 3) stands for the whole kit.
 function gearStats(g) {
-  const s = { dmg: 0, armor: 0, dodge: 0, block: 0, speed: 1, stunRes: 0, critRes: 0, bleedRes: 0, hamRes: 0, armRes: 0 };
+  const s = { edge: 0, ward: 0, dodge: 0, block: 0, speed: 1, stunRes: 0, critRes: 0, bleedRes: 0, hamRes: 0, armRes: 0 };
   if (g.beast) return s;
   if (!g.gear) {
-    s.dmg = g.weapon * 2; s.armor = g.armor * 1.5; s.dodge = -g.armor * 0.015;
+    const w = clamp(g.weapon || 0, 0, 3), a = clamp(g.armor || 0, 0, 3);
+    s.edge = w ? WEAPON_EDGE[LEVEL_GRADE[w]] : 0; s.ward = a ? ARMOR_WARD[LEVEL_GRADE[a]] : 0; s.dodge = -g.armor * 0.015;
     s.stunRes = g.armor * 0.08; s.critRes = g.armor * 0.01; s.bleedRes = s.hamRes = s.armRes = g.armor * 0.1;
     return s;
   }
   for (const slot of SLOTS) {
     const it = g.gear[slot];
-    if (!it) continue;
+    if (!it || !fits(it, g)) continue;
     const z = itemStats(it);
-    s.dmg += z.dmg; s.armor += z.armor; s.dodge += z.dodge; s.block += z.block; s.speed += z.speed;
+    s.edge += z.edge; s.ward += z.ward; s.dodge += z.dodge; s.block += z.block; s.speed += z.speed;
     s.stunRes += z.stunRes; s.critRes += z.critRes; s.bleedRes += z.bleedRes; s.hamRes += z.hamRes; s.armRes += z.armRes;
   }
-  { const worn = ARMOR_SLOTS.map(a => g.gear[a]); if (worn.every(Boolean)) { s.armor *= worn.every(x => x.r === worn[0].r) ? 1.14 : 1.08; s.full = worn.every(x => x.r === worn[0].r) ? 2 : 1; } }      // a full harness, and a matched one
-  { const fb = staffLvl('faber'); if (fb && G.roster.includes(g)) { if (g.gear.weapon) s.dmg += 0.3 * fb; if (ARMOR_SLOTS.some(a => g.gear[a])) s.armor += 0.25 * fb; } }      // the armourer keeps what your men wear
+  { const worn = (STYLE_KIT[g.cls] || []).map(a => g.gear[a]); if (worn.length && worn.every(Boolean)) { s.ward *= worn.every(x => x.r === worn[0].r) ? 1.14 : 1.08; s.full = worn.every(x => x.r === worn[0].r) ? 2 : 1; } }      // a full harness of his style's pieces, and a matched one
+  { const fb = staffLvl('faber'); if (fb && G.roster.includes(g)) { if (g.gear.weapon) s.edge += 0.02 * fb; if (ARMOR_SLOTS.some(a => g.gear[a])) s.ward += 0.015 * fb; } }      // the armourer keeps what your men wear
   return s;
 }
-function gearPower(g) { const s = gearStats(g); return 1 + 0.07 * (s.dmg / 2) + 0.07 * (s.armor / 1.5); }
+function gearPower(g) { const s = gearStats(g); return 1 + 0.07 * (s.edge / 0.13) + 0.07 * (s.ward / 0.1); }
 // How the kit shows on a man: 0 to 3 for torso, blade and helmet; flags for the smaller pieces. (What each piece is
 // made of, for its colours, is asked of slotMat.)
 function gearLook(g) {
   if (g.beast) return { armor: 0, weapon: 0, head: 0, legs: false, arms: false, shoulders: false };
-  if (!g.gear) return { armor: g.armor, weapon: g.weapon, head: g.armor, legs: false, arms: g.armor >= 1, shoulders: false };
-  const t = it => (it ? (it.r <= 1 ? 1 : it.r <= 3 ? 2 : 3) : 0), x = g.gear;
+  if (!g.gear) { const on = sl => wears(g.cls, sl) && g.armor >= 1; return { armor: on('chest') ? g.armor : 0, weapon: g.weapon, head: on('head') ? g.armor : 0, legs: on('legs'), arms: on('arms'), shoulders: on('shoulders') }; }      // (a man of the arenas wears his style's pieces, at the level of his kit)
+  const x = {}; SLOTS.forEach(sl => { x[sl] = g.gear[sl] && fits(g.gear[sl], g) ? g.gear[sl] : null; });      // (only what he can wear is seen on him)
+  const t = it => (it ? (it.r <= 1 ? 1 : it.r <= 3 ? 2 : 3) : 0);
   return { armor: t(x.chest), weapon: t(x.weapon), head: t(x.head), legs: !!x.legs, arms: !!x.arms, shoulders: !!x.shoulders };
 }
 // The material of whatever fills a slot (ITEM_MAT): the item itself (a piece out of the old stories in the metal of its
 // picture, RELIC_MAT), or the old numbered tiers rivals still use. Nothing where the slot is empty. His portrait and the man
 // on the sand both ask this, and so are of the same stuff.
 function slotMat(g, slot, look) {
-  if (g.gear) { const it = g.gear[slot]; return it ? ITEM_MAT[it.relic && RELIC_MAT[it.relic] !== undefined ? RELIC_MAT[it.relic] : it.r] : null; }
-  const t = slot === 'weapon' ? look.weapon : slot === 'head' ? look.head : slot === 'chest' ? look.armor : slot === 'arms' ? (look.arms ? 1 : 0) : 0;
+  if (g.gear) { const it = g.gear[slot]; return it && fits(it, g) ? ITEM_MAT[it.relic && RELIC_MAT[it.relic] !== undefined ? RELIC_MAT[it.relic] : it.r] : null; }
+  const t = slot === 'weapon' ? look.weapon : slot === 'head' ? look.head : slot === 'chest' ? look.armor : look[slot] ? 1 : 0;
   return t ? ITEM_MAT[[0, 2, 3, 4][t]] : null;
 }
 
@@ -1576,8 +1592,8 @@ function genSmith() {
   for (let i = 0; i < 4 + S.level; i++) {
     let roll = Math.random() * 100, r = 0;
     while (r < 6 && roll >= odds[r]) { roll -= odds[r]; r++; }
-    const slot = chance(0.3) ? 'weapon' : pick(ARMOR_SLOTS);
-    // weapons usually suit a style you actually field
+    // and so does what he has, a weapon or a piece of armour, usually suit a style you field
+    const slot = chance(0.3) ? 'weapon' : styles.length && chance(0.75) ? pick(STYLE_KIT[pick(styles)]) : pick(ARMOR_SLOTS);
     const cls = slot === 'weapon' ? (styles.length && chance(0.75) ? pick(styles) : pick(Object.keys(CLASSES))) : null;
     S.stock.push(makeItem(slot, r, cls));
   }

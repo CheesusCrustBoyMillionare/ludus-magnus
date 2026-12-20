@@ -809,9 +809,9 @@ test('household: new buildings, new posts and the regimen each do what they say'
   const rest0 = restGain(g)[1]; G.staff.unctor = { name: 'U', skill: 2, wage: 5 };
   assert(restGain(g)[1] === rest0 + 10 && Math.abs(trainTire(g, false) - t1 * 0.88) < 1e-9, 'the unctor eases rest and drill');
   // the armourer: only worn kit, and only your own men's
-  g.gear.weapon = makeItem('weapon', 2, g.cls); g.gear.chest = makeItem('chest', 2); const s0 = gearStats(g);
-  G.staff.faber = { name: 'F', skill: 2, wage: 5 }; const s1 = gearStats(g), foe = G.houses[0].roster[0], e0 = gearStats(foe).dmg;
-  assert(Math.abs(s1.dmg - s0.dmg - 0.6) < 1e-9 && Math.abs(s1.armor - s0.armor - 0.5) < 1e-9 && gearStats(foe).dmg === e0, 'the armourer betters your kit and nobody else\'s');
+  const piece = STYLE_KIT[g.cls][0]; g.gear.weapon = makeItem('weapon', 2, g.cls); g.gear[piece] = makeItem(piece, 2); const s0 = gearStats(g);
+  G.staff.faber = { name: 'F', skill: 2, wage: 5 }; const s1 = gearStats(g), foe = G.houses[0].roster[0], e0 = gearStats(foe).edge;
+  assert(Math.abs(s1.edge - s0.edge - 0.04) < 1e-9 && Math.abs(s1.ward - s0.ward - 0.03) < 1e-9 && gearStats(foe).edge === e0, 'the armourer betters your kit and nobody else\'s');
   // stables: a longer day's march
   G.fac.stables = 0; const d0 = marchDay(); G.fac.stables = 2; assert(Math.abs(marchDay() - d0 * 1.24) < 1e-9, 'mules lengthen the march');
   // four faces in the hall; an old save gains the new buildings
@@ -962,7 +962,7 @@ test('the arena: the championship, novices, wagers, stakes, runs and a clean swe
 }));
 
 test('the smith: reforging, fittings, commissions, a full harness, and clearing the racks', () => game()(function () {
-  newGame(); G.denarii = 20000; const g = G.roster[0];
+  newGame(); G.denarii = 20000; const g = G.roster[0]; g.cls = 'murmillo';      // (who wears a helmet)
   // reforging: one grade, only as far as the forge can go, once between games
   const blade = makeItem('weapon', 1, g.cls); G.armoury.push(blade);
   assert(forgeMax() === 2 && reforgeCost(blade) > 0 && reforgeCost(blade) < itemPrice(makeItem('weapon', 2, g.cls)), 'reforging is cheaper than buying new');
@@ -974,21 +974,31 @@ test('the smith: reforging, fittings, commissions, a full harness, and clearing 
   const helm = makeItem('head', 2); g.gear.head = helm; G.smith.reforged = -1;
   assert(findItem(helm.id).g === g && reforge(helm.id) && helm.r === 3, 'a worn piece is reforged where it sits');
   // fittings: one to a piece, the right kind, and they change what it does and is called
-  const w0 = itemStats(blade).dmg;
-  assert(!fitItem(blade.id, 'padded') && fitItem(blade.id, 'weighted') && Math.abs(itemStats(blade).dmg - w0 - 0.8) < 1e-9 && /weighted/.test(itemName(blade)) && /Weighted/.test(itemEffect(blade)), 'a weighted blade');
+  const w0 = itemStats(blade).edge;
+  assert(!fitItem(blade.id, 'padded') && fitItem(blade.id, 'weighted') && Math.abs(itemStats(blade).edge - w0 - 0.05) < 1e-9 && /weighted/.test(itemName(blade)) && /Weighted/.test(itemEffect(blade)), 'a weighted blade');
   assert(!fitItem(blade.id, 'balanced'), 'one fitting to a piece');
-  const a0 = itemStats(helm).armor; assert(fitItem(helm.id, 'studded') && itemStats(helm).armor > a0 * 1.16 && /Studded/.test(itemEffect(helm)), 'a studded helm');
+  const a0 = itemStats(helm).ward; assert(fitItem(helm.id, 'studded') && itemStats(helm).ward > a0 * 1.16 && /Studded/.test(itemEffect(helm)), 'a studded helm');
   G.smith.level = 0; const cu = makeItem('chest', 1); G.armoury.push(cu); assert(!fitItem(cu.id, 'padded'), 'a village smith does no fittings'); G.smith.level = 4;
   // a commission is paid for now and delivered with the next stock
   const d1 = G.denarii, n = G.armoury.length;
   assert(orderItem('legs') && G.denarii === d1 - orderItemCost('legs') && !orderItem('arms') && G.smith.order, 'one commission at a time');
   genSmith(); assert(G.armoury.length === n + 1 && G.armoury[G.armoury.length - 1].slot === 'legs' && G.armoury[G.armoury.length - 1].r === 6 && !G.smith.order, 'and it comes with the next games');
-  // a full harness protects better than its pieces, and a matched one better still
-  const h = G.roster[1]; ARMOR_SLOTS.forEach((k, i) => { h.gear[k] = makeItem(k, i === 0 ? 3 : 2); });
-  const sum = ARMOR_SLOTS.reduce((t, k) => t + itemStats(h.gear[k]).armor, 0);
-  assert(Math.abs(gearStats(h).armor - sum * 1.08) < 1e-9 && gearStats(h).full === 1, 'a full harness');
-  h.gear.head = makeItem('head', 2); const sum2 = ARMOR_SLOTS.reduce((t, k) => t + itemStats(h.gear[k]).armor, 0);
-  assert(Math.abs(gearStats(h).armor - sum2 * 1.14) < 1e-9 && gearStats(h).full === 2, 'a matched harness');
+  // a full harness (every piece his style wears) protects better than its pieces, and a matched one better still
+  for (const cls in STYLE_KIT) {
+    const h = G.roster[1], kit = STYLE_KIT[cls]; h.cls = cls; h.gear = emptyGear();
+    kit.slice(1).forEach(k => { h.gear[k] = makeItem(k, 2); });
+    assert(!gearStats(h).full, cls + ': no harness while a piece of his is missing');
+    h.gear[kit[0]] = makeItem(kit[0], 3);
+    const sum = kit.reduce((t, k) => t + itemStats(h.gear[k]).ward, 0);
+    assert(Math.abs(gearStats(h).ward - sum * 1.08) < 1e-9 && gearStats(h).full === 1, cls + ': a full harness');
+    h.gear[kit[0]] = makeItem(kit[0], 2); const sum2 = kit.reduce((t, k) => t + itemStats(h.gear[k]).ward, 0);
+    assert(Math.abs(gearStats(h).ward - sum2 * 1.14) < 1e-9 && gearStats(h).full === 2, cls + ': a matched harness');
+    assert(Math.abs(kit.reduce((t, k) => t + SLOT_INFO[k].share, 0) - 1) < 1e-9, cls + ': a full kit of his is a whole kit');
+    const other = ARMOR_SLOTS.find(k => !kit.includes(k)), it = makeItem(other, 6); G.armoury.push(it);
+    assert(!fits(it, h) && !equip(h, it.id) && G.armoury.includes(it), cls + ': he cannot put on a piece his style does not wear');
+    h.gear[other] = it; assert(Math.abs(gearStats(h).ward - sum2 * 1.14) < 1e-9 && !gearLook(h)[other === 'chest' ? 'armor' : other] && !slotMat(h, other, gearLook(h)), cls + ': and one he has from before does nothing and is not seen on him');
+    G.armoury = G.armoury.filter(x => x !== it);
+  }
   // clearing the racks sells only what is outclassed
   G.armoury = [makeItem('arms', 5), makeItem('arms', 0), makeItem('arms', 0)]; G.roster.forEach(x => { x.gear.arms = makeItem('arms', 6); });
   const out = outclassed(), d2 = G.denarii, r = sellOutclassed();
@@ -1001,7 +1011,7 @@ test('the smith: reforging, fittings, commissions, a full harness, and clearing 
   // master-wrought: better than its grade, dearer, named for it, and it keeps the mark
   { newGame(); G.denarii = 50000; G.smith.level = 4; const g2 = G.roster[0];
     const plain = makeItem('weapon', 3, g2.cls), fine = Object.assign(makeItem('weapon', 3, g2.cls), { mw: true }), cu = makeItem('chest', 3), cuF = Object.assign(makeItem('chest', 3), { mw: true });
-    assert(Math.abs(itemStats(fine).dmg - itemStats(plain).dmg - 0.5) < 1e-9 && Math.abs(itemStats(cuF).armor - itemStats(cu).armor * 1.1) < 1e-9, 'half a point on a blade, a tenth on armour');
+    assert(Math.abs(itemStats(fine).edge - itemStats(plain).edge - 0.03) < 1e-9 && Math.abs(itemStats(cuF).ward - itemStats(cu).ward * 1.1) < 1e-9, 'three in a hundred more on a blade, a tenth on armour');
     assert(itemPrice(fine) > itemPrice(plain) && /^Master-wrought /.test(itemName(fine)) && /Master-wrought/.test(itemEffect(fine)) && /Master-wrought/.test(itemEffect(cuF)) && !/Master/.test(itemName(plain)), 'and it is known for what it is');
     G.armoury.push(fine); G.smith.reforged = -1; assert(reforge(fine.id) && fine.mw && fine.r === 4, 'reforged, it is master-wrought still');
     assert(masterChance('order') > masterChance('reforge') && masterChance('order') <= 0.3, 'a commission comes out so oftener than a reforging: ' + masterChance('order'));
@@ -1013,7 +1023,7 @@ test('the smith: reforging, fittings, commissions, a full harness, and clearing 
   { newGame(); G.denarii = 50000; G.smith.level = 4; const g3 = G.roster[0], sw = makeItem('weapon', 3, g3.cls), gr = makeItem('legs', 3), sh = makeItem('shoulders', 3); G.armoury.push(sw, gr, sh);
     assert(Object.keys(FITS).length === 8 && Object.keys(FITS).filter(k => FITS[k].weapon).length === 3, 'eight fittings: three for blades, five for armour');
     const s0 = itemStats(sw), l0 = itemStats(gr), b0 = itemStats(sh);
-    assert(fitItem(sw.id, 'quick') && Math.abs(itemStats(sw).speed - s0.speed - 0.03) < 1e-9 && Math.abs(itemStats(sw).dmg - s0.dmg + 0.3) < 1e-9, 'a quick blade');
+    assert(fitItem(sw.id, 'quick') && Math.abs(itemStats(sw).speed - s0.speed - 0.03) < 1e-9 && Math.abs(itemStats(sw).edge - s0.edge + 0.02) < 1e-9, 'a quick blade');
     assert(fitItem(gr.id, 'braced') && Math.abs(itemStats(gr).hamRes - l0.hamRes - 0.15) < 1e-9 && fitItem(sh.id, 'lined') && Math.abs(itemStats(sh).bleedRes - b0.bleedRes - 0.2) < 1e-9, 'braced greaves and lined shoulders');
     g3.gear.weapon = sw; G.armoury = G.armoury.filter(x => x !== sw); const base = gearStats(g3).speed; assert(base > 1.02, 'and a man is the faster for carrying it: ' + base);
     const d3 = G.denarii, sc = stripCost(sw); assert(sc > 0 && sc < fitCost(sw) && stripFit(sw.id) && !sw.fit && G.denarii === d3 - sc && !/quick/.test(itemName(sw)) && !stripFit(sw.id), 'struck off for half, once');
@@ -2132,6 +2142,7 @@ test('a likeness for a fight: a man\'s is his portrait without its wall, the sha
   const WALL = ['#55443b', '#4b3b33', '#4d3d34'];
   for (const cls of Object.keys(CLASSES)) for (const rank of [0, 2, 4]) {
     const g = makeGladiator(40, { cls }); g.rank = rank; g.gear = emptyGear(); g.gear.head = makeItem('head', 3, cls); g.gear.weapon = makeItem('weapon', 2, cls);
+    const helmed = wears(cls, 'head');      // (a man whose style wears no helmet is bare-headed whatever he owns: STYLE_KIT)
     const what = 'a ' + cls + ' of rank ' + rank, whole = paint(g), alone = paint(g, { alone: true });
     assert(WALL.some(c => whole[0].includes(c)) && whole[0].startsWith('0 0 48 56 '), what + ': his portrait begins with its wall (' + whole[0] + ')');
     assert(alone.length > 300 && alone.length < whole.length && within(alone, whole), what + ': alone, he is not his portrait with blocks left out (' + alone.length + ' blocks of ' + whole.length + ')');
@@ -2143,7 +2154,7 @@ test('a likeness for a fight: a man\'s is his portrait without its wall, the sha
     // his helmet struck off: he is the man he would be if he owned none
     const bare = paint(g, { alone: true, bare: true }), head = g.gear.head; g.gear.head = null;
     const none = paint(g, { alone: true }); g.gear.head = head;
-    assert(bare.join('|') === none.join('|') && bare.join('|') !== alone.join('|'), what + ': bare-headed, he is not painted as the same man without a helmet');
+    assert(bare.join('|') === none.join('|') && (bare.join('|') !== alone.join('|')) === helmed, what + ': bare-headed, he is not painted as the same man without a helmet');
     // one weapon of two
     const left = paint(g, { alone: true, left: true });
     if (cls === 'dimachaerus') assert(left.length < alone.length && within(left, alone), what + ': with another man close at his right he still holds both his weapons');
@@ -2495,16 +2506,18 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
     const M = s => ITEM_MAT[kit[s]], all = c => L.n(c, -99, 99);
     const head = L.n(M('head').m, -46 + dy, -30 + dy), chest = L.n(M('chest').m, -28 + dy, -19 + dy, -5, 4), legs = L.n(M('legs').m, -13, -1);
     const armC = mixHex(M('arms').m, M('arms').l, 0.4), arms = L.n(armC, -30 + dy, -6), sh = L.n(M('shoulders').m, -35 + dy, -26 + dy, -9, -1), blade = all(M('weapon').l);
-    assert(head >= 22, who + ': his helmet is not of its item\'s stuff (' + head + ' dots of it)');
-    assert(chest >= 8, who + ': his breastplate is not of its item\'s stuff (' + chest + ' dots of it)');
-    assert(legs >= 10, who + ': the greave on his near leg is not of its item\'s stuff (' + legs + ' dots of it)');
+    // (a piece his style does not wear is not seen on him at all: STYLE_KIT)
+    const W = s => wears(cls, s);
+    if (W('head')) assert(head >= 22, who + ': his helmet is not of its item\'s stuff (' + head + ' dots of it)');
+    if (W('chest')) assert(chest >= 8, who + ': his breastplate is not of its item\'s stuff (' + chest + ' dots of it)');
+    if (W('legs')) assert(legs >= 10, who + ': the greave on his near leg is not of its item\'s stuff (' + legs + ' dots of it)');
     assert(arms >= 6, who + ': his arm guard is not of its item\'s stuff (' + arms + ' dots of it)');
-    assert(sh >= (cls === 'retiarius' ? 12 : 4), who + ': the plate on his shoulder is not of its item\'s stuff (' + sh + ' dots of it)');
+    if (W('shoulders')) assert(sh >= 12, who + ': the galerus on his shoulder is not of its item\'s stuff (' + sh + ' dots of it)');
     assert(blade >= 3, who + ': his blade is not of its item\'s stuff (' + blade + ' dots of it)');
-    if (own(kit.head)) assert(all(M('head').m) === head, who + ': the stuff of his helmet is on him elsewhere');
-    if (own(kit.chest)) assert(all(M('chest').m) === chest, who + ': the stuff of his breastplate is on him elsewhere');
-    if (own(kit.legs)) assert(all(M('legs').m) === legs, who + ': the stuff of his greaves is on him elsewhere');
-    if (own(kit.shoulders)) assert(all(M('shoulders').m) === sh, who + ': the stuff of his shoulder plate is on him elsewhere');
+    if (own(kit.head)) assert(all(M('head').m) === (W('head') ? head : 0), who + ': the stuff of his helmet is on him elsewhere');
+    if (own(kit.chest)) assert(all(M('chest').m) === (W('chest') ? chest : 0), who + ': the stuff of his breastplate is on him elsewhere');
+    if (own(kit.legs)) assert(all(M('legs').m) === (W('legs') ? legs : 0), who + ': the stuff of his greaves is on him elsewhere');
+    if (own(kit.shoulders)) assert(all(M('shoulders').m) === (W('shoulders') ? sh : 0), who + ': the stuff of his shoulder plate is on him elsewhere');
     assert(all(armC) === arms, who + ': the stuff of his arm guard is on him elsewhere');
     const none = (rot + 6) % 7;      // the grade he has nothing of
     if (own(none)) assert(all(ITEM_MAT[none].m) === 0, who + ': he is painted in a stuff he has nothing of');
@@ -2517,14 +2530,15 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
   for (const cls of SCHOOLS) {
     const kit = { weapon: 0 }; for (const [s, k] of OLD) kit[s] = RELICS[k].r;
     const g = man(cls, kit), was = look(g), purple = ITEM_MAT[6].m;
-    for (const [s, k] of OLD) { g.gear[s].relic = k; assert(slotMat(g, s, gearLook(g)) === ITEM_MAT[RELIC_MAT[k]], 'the ' + k + ' is not said to be of the metal of its picture'); }
+    const W = s => wears(cls, s);
+    for (const [s, k] of OLD) { g.gear[s].relic = k; assert(slotMat(g, s, gearLook(g)) === (W(s) ? ITEM_MAT[RELIC_MAT[k]] : null), 'the ' + k + ' is not said to be of the metal of its picture, or is seen on a ' + cls + ', who does not wear it'); }
     const L = look(g), dy = L.dy, steel = ITEM_MAT[4].m, bronze = ITEM_MAT[2].m, ring = mixHex(ITEM_MAT[3].m, ITEM_MAT[3].l, 0.4); seen++;
-    assert(was.n(purple, -99, 99) >= 14 && L.n(purple, -99, 99) === 0, cls + ' in the legate\'s cuirass and the hill-king\'s arm-ring is painted in the purple of their grade (' + L.n(purple, -99, 99) + ' dots, and ' + was.n(purple, -99, 99) + ' in plain pieces of it)');
-    assert(L.n(steel, -46 + dy, -30 + dy) >= 22 && L.n(steel, -28 + dy, -19 + dy, -5, 4) >= 8, cls + ': the centurion\'s crest and the legate\'s cuirass are not steel on him');
-    assert(L.n(bronze, -13, -1) >= 10 && L.n(bronze, -35 + dy, -26 + dy, -9, -1) >= (cls === 'retiarius' ? 12 : 4), cls + ': the runner\'s greaves and the pelt of the fell lion are not bronze on him');
+    assert(was.n(purple, -99, 99) >= 6 && L.n(purple, -99, 99) === 0, cls + ' in the legate\'s cuirass and the hill-king\'s arm-ring is painted in the purple of their grade (' + L.n(purple, -99, 99) + ' dots, and ' + was.n(purple, -99, 99) + ' in plain pieces of it)');
+    assert((!W('head') || L.n(steel, -46 + dy, -30 + dy) >= 22) && (!W('chest') || L.n(steel, -28 + dy, -19 + dy, -5, 4) >= 8), cls + ': the centurion\'s crest and the legate\'s cuirass are not steel on him');
+    assert((!W('legs') || L.n(bronze, -13, -1) >= 10) && (!W('shoulders') || L.n(bronze, -35 + dy, -26 + dy, -9, -1) >= 12), cls + ': the runner\'s greaves and the pelt of the fell lion are not bronze on him');
     assert(L.n(ring, -30 + dy, -6) >= 6, cls + ': the hill-king\'s arm-ring is not iron on him');
     g.gear.head.relic = 'oldhelm'; g.gear.head.r = RELICS.oldhelm.r;      // (a piece with a story and no metal of its own)
-    assert(RELICS.oldhelm.slot === 'head' && slotMat(g, 'head', gearLook(g)) === ITEM_MAT[RELICS.oldhelm.r] && look(g).n(ITEM_MAT[RELICS.oldhelm.r].m, -46 + dy, -30 + dy) >= 22, 'the first champion\'s helm, which has no metal of its own, is not of its grade on a ' + cls);
+    if (W('head')) assert(RELICS.oldhelm.slot === 'head' && slotMat(g, 'head', gearLook(g)) === ITEM_MAT[RELICS.oldhelm.r] && look(g).n(ITEM_MAT[RELICS.oldhelm.r].m, -46 + dy, -30 + dy) >= 22, 'the first champion\'s helm, which has no metal of its own, is not of its grade on a ' + cls);
   }
 
   // ---- a man with nothing of his own: his skin, and what his school gives him ----
@@ -2545,16 +2559,20 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
     assert(L.n(HAIR, -40 + dy, -30 + dy) >= 6, cls + ', bareheaded, has no hair');
   }
   // a man of a rival house has no items, only how well he is armed and armoured: he is in the stuff his portrait gives him for that
-  for (const t of [1, 2, 3]) {
-    const g = man('murmillo'); delete g.gear; g.armor = t; g.weapon = t;
-    const L = look(g), dy = L.dy, M = ITEM_MAT[[0, 2, 3, 4][t]]; seen++;
-    assert(slotMat(g, 'head', gearLook(g)) === M && slotMat(g, 'chest', gearLook(g)) === M && slotMat(g, 'weapon', gearLook(g)) === M && slotMat(g, 'arms', gearLook(g)) === ITEM_MAT[2] && slotMat(g, 'legs', gearLook(g)) === null, 'a man with no items is not given the stuff of his grade');
-    assert(L.n(M.m, -46 + dy, -30 + dy) >= 22 && L.n(M.m, -28 + dy, -19 + dy, -5, 4) >= 8 && L.n(M.l, -99, 99) >= 3, 'a man with no items, armed and armoured ' + t + ', is not painted in ' + MATERIAL[[0, 2, 3, 4][t]].toLowerCase());
+  // (and only in the pieces his style wears: STYLE_KIT)
+  for (const cls of ['murmillo', 'dimachaerus', 'retiarius']) for (const t of [1, 2, 3]) {
+    const g = man(cls); delete g.gear; g.armor = t; g.weapon = t;
+    const L = look(g), dy = L.dy, M = ITEM_MAT[[0, 2, 3, 4][t]], W = s => wears(cls, s), on = (s, m) => slotMat(g, s, gearLook(g)) === (W(s) ? m : null); seen++;
+    assert(on('head', M) && on('chest', M) && slotMat(g, 'weapon', gearLook(g)) === M && on('arms', ITEM_MAT[2]) && on('legs', ITEM_MAT[2]) && on('shoulders', ITEM_MAT[2]), 'a ' + cls + ' with no items is not given the stuff of his grade in the pieces his style wears');
+    assert((!W('head') || L.n(M.m, -46 + dy, -30 + dy) >= 22) && (!W('chest') || L.n(M.m, -28 + dy, -19 + dy, -5, 4) >= 8) && L.n(M.l, -99, 99) >= 3, 'a ' + cls + ' with no items, armed and armoured ' + t + ', is not painted in ' + MATERIAL[[0, 2, 3, 4][t]].toLowerCase());
   }
 
   // ---- every school has a helmet of its own, and his face is seen under it ----
   const tops = {};
-  for (const cls of SCHOOLS) for (const r of [1, 3, 4, 6]) {
+  const HELMED = SCHOOLS.filter(c => wears(c, 'head'));
+  assert(HELMED.join() === 'murmillo,thraex,hoplomachus', 'the schools that wear a helmet are ' + HELMED);
+  for (const cls of SCHOOLS.filter(c => !wears(c, 'head'))) { const L = look(man(cls, { head: 4 })); assert(L.n(ITEM_MAT[4].m, -46 + L.dy, -30 + L.dy) === 0, 'a ' + cls + ' is painted in a helmet his school does not wear'); }
+  for (const cls of HELMED) for (const r of [1, 3, 4, 6]) {
     const g = man(cls, { head: r }), L = look(g), dy = L.dy, M = ITEM_MAT[r], team = TEAM_COL[0]; seen++;
     // (what stands over the brim of it, dot for dot, by which one school's is told from another's)
     const over = []; for (const [at, c] of L.dots) { const y = +at.split(',')[1]; if (y <= -36 + dy) over.push(at + c); }
@@ -2563,7 +2581,6 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
     if (cls === 'murmillo') assert(crest >= 12 && !feather && !metalUp, 'a murmillo has not his fin and horsehair (' + crest + ' dots of his side over his helmet)');
     else if (cls === 'thraex') assert(crest >= 8 && metalUp >= 6 && !feather, 'a thraex has not his plume and his griffin (' + crest + ' dots of his side, ' + metalUp + ' of the helmet\'s own)');
     else if (cls === 'hoplomachus') assert(feather >= 6 && crest >= 3 && crest <= 6 && !metalUp, 'a hoplomachus has not his feathers, tipped with his side\'s colour (' + feather + ' dots of feather, ' + crest + ' of his side)');
-    else assert(!crest && !feather && L.n(M.t, -40 + dy, -40 + dy) + L.n(M.l, -40 + dy, -40 + dy) === 2 && L.top === -40 + dy, 'a ' + cls + ' wears his helmet other than plain, with a knob on it');
     assert(brim === (cls === 'murmillo' || cls === 'thraex' ? 12 : 10), 'the brim of a ' + cls + '\'s helmet is ' + brim + ' dots');
     assert(L.n(M.t, -36 + dy, -36 + dy) === 8, 'a ' + cls + '\'s helmet has not the band of its trim round the brow');
     // his face under it: his eye in the shade of the brim, and his nose, his cheek and his jaw bare
@@ -2574,7 +2591,7 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
     assert(B.n(M.m, -46 + dy, -29 + dy) === 0 && B.n(HAIR, -40 + dy, -30 + dy) >= 6 && B.n(team, -46 + dy, -38 + dy) === 0, 'a ' + cls + ' whose helmet is struck off still wears some of it, or has no hair');
     assert((r >= 4) === (L.n(M.l, -39 + dy, -39 + dy) === 5), 'a ' + cls + '\'s helmet of ' + MATERIAL[r].toLowerCase() + (r >= 4 ? ' has no polished ridge' : ' has the ridge of a fine one'));
   }
-  assert(new Set(['murmillo', 'thraex', 'hoplomachus', 'retiarius'].map(c => tops[c])).size === 4 && tops.retiarius === tops.dimachaerus, 'two schools wear the same helmet that should not, or the two plain ones differ');
+  assert(new Set(HELMED.map(c => tops[c])).size === HELMED.length, 'two schools wear the same helmet');
   // worn long, a lock of his hair comes out from under it behind (face 2: long and hanging; face 20: drawn up in a knot, and none)
   assert(look(man('murmillo', { head: 3 }, 2)).n(HAIR, -32, -27, -6, -4) >= 3 && look(man('murmillo', { head: 3 }, 20)).n(HAIR, -46, -27, -6, -4) === 0 && look(man('murmillo', { head: 3 })).n(HAIR, -46, -27) === 0, 'long hair is not seen under a helmet, or short hair is, or hair drawn up in a knot');
 
@@ -2623,7 +2640,8 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
     }
     const D = look(g, { down: true }), all = c => D.n(c, -99, 99);
     assert(D.top >= -19 && D.x1 - D.x0 >= 34, cls + ' lying is ' + (-D.top) + ' high and ' + (D.x1 - D.x0) + ' long');
-    assert(all(ITEM_MAT[4].m) >= 16 && all(ITEM_MAT[3].m) >= 30 && all(ITEM_MAT[1].m) >= 5 && all(ITEM_MAT[5].l) >= 3 && (cls === 'retiarius' || all(ITEM_MAT[6].m) >= 3), cls + ' lying is not in the kit he stood in');
+    const W = s => wears(cls, s);      // (lying, the galerus of a retiarius is under him)
+    assert((W('head') ? all(ITEM_MAT[4].m) >= 16 : !all(ITEM_MAT[4].m)) && (W('chest') ? all(ITEM_MAT[3].m) >= 30 : !all(ITEM_MAT[3].m)) && (!W('legs') || all(ITEM_MAT[1].m) >= 5) && all(ITEM_MAT[5].l) >= 3 && (W('shoulders') || !all(ITEM_MAT[6].m)), cls + ' lying is not in the kit he stood in, or is in a piece his school does not wear');
     assert(look(g, { down: true, noHelm: true }).n(ITEM_MAT[4].m, -99, 99) === 0 && look(g, { down: true, noHelm: true }).n(HAIR, -99, 99) >= 6, cls + ' lying bareheaded has his helmet on, or no hair');
     assert(D.dots.get('13,-6') !== EYE && D.dots.has('13,-6'), cls + ' lies with his eye open');      // (his head is laid 11 on and 28 down: his eye is at 2, -34 as he stands)
     for (const pose of [{ engaged: 1 }, { down: true }, { yielded: true }]) {
@@ -2636,17 +2654,16 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
   // ---- a helmet struck off lies on the sand as the helmet he wore ----
   // (helmRects paints it for whoever gives it a brush: on his head, and on the sand in show.js. Given a brush that
   // writes dots down, it paints the dots he wears; and a heavy blow that takes it off leaves word of what it was.)
-  for (const cls of SCHOOLS) for (const r of [0, 3, 5]) {
+  for (const cls of SCHOOLS.filter(c => wears(c, 'head'))) for (const r of [0, 3, 5]) {
     const g = man(cls, { head: r }), L = look(g, { clock: 0.3 }), dy = L.dy, M = ITEM_MAT[r], p = sprPose({ g, clock: 0.3, facing: 1, team: 0 }), laid = new Map(), body = new Set(); seen++;
     helmRects((x, y, w, h, c, on) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = (Math.round(x) + i) + ',' + (y + j); laid.set(k, c); if (!on) body.add(k); } }, M, cls, TEAM_COL[0], TEAM_DARK[0], hexShade(TEAM_COL[0], 1.3), r >= 4, p.sway);
-    // (dot for dot, but for the back of a retiarius' helmet, which the tall plate of his shoulder stands before)
     assert(laid.size >= 40 && [...laid.keys()].every(k => +k.split(',')[1] <= -30 && +k.split(',')[1] >= -45), 'a ' + cls + '\'s helmet by itself is ' + laid.size + ' dots, or is not between the crown of his head and his chin');
     for (const [at] of L.dots) { const q = at.split(','); if (+q[1] <= -35 + dy && !laid.has(q[0] + ',' + (+q[1] - dy))) assert(false, 'a ' + cls + ' has something on his helmet that the helmet painted by itself has not, at ' + at); }
-    for (const [at, c] of laid) { const q = at.split(','), k = q[0] + ',' + (+q[1] + dy); if (cls === 'retiarius' && +q[0] <= -4) continue; assert(L.dots.get(k) === c && L.shape.has(k) === body.has(at), 'the helmet of a ' + cls + ' on his head is not the helmet painted by itself, at ' + at + ': ' + L.dots.get(k) + ' for ' + c); }
+    for (const [at, c] of laid) { const q = at.split(','), k = q[0] + ',' + (+q[1] + dy); assert(L.dots.get(k) === c && L.shape.has(k) === body.has(at), 'the helmet of a ' + cls + ' on his head is not the helmet painted by itself, at ' + at + ': ' + L.dots.get(k) + ' for ' + c); }
   }
   const dice = Math.random;
   try {
-    for (const cls of SCHOOLS) {
+    for (const cls of SCHOOLS.filter(c => wears(c, 'head'))) {
       const a = man('murmillo', full(3)), d = man(cls, { head: 4, chest: 2 }), B = createBattle([a], [d], { death: false }), fa = B.fighters[0], fd = B.fighters[1];
       fd.hp = fd.maxHp = 9999; Math.random = () => 0.1;
       resolveAttack(B, fa, fd, { crit: true, nodge: true, unblockable: true });
@@ -4063,7 +4080,7 @@ test('dynasty: debt, ruin, succession and what the family keeps', () => game()(f
     if (b === 'magistrate' || b === 'guild' || b === 'temple') assert(G.patrons[b] === (b === 'magistrate' ? 40 : 30), b + ': favour');
     if (b === 'grain') assert(foodCost() === 2 * (RATIONS[1].cost - 1), 'grain: cheaper rations');
     if (b === 'blade') assert(G.roster[0].gear.weapon.r === 3, 'blade: a C weapon');
-    if (b === 'panoply') assert(G.roster[0].gear.weapon.r === 4 && G.armoury.some(it => it.slot === 'chest' && it.r === 4), 'panoply: a B weapon and cuirass');
+    if (b === 'panoply') assert(G.roster[0].gear.weapon.r === 4 && G.roster[0].gear[STYLE_KIT[G.roster[0].cls][0]].r === 4, 'panoply: a B weapon and a B piece of his armour');
     if (b === 'veteran') assert(G.roster[0].rank === 1 && G.roster[0].perkPending === 1, 'veteran: a rank and a perk');
     if (b === 'bargain') { const it = makeItem('chest', 4); assert(buyPrice(it) < itemPrice(it) && buyPrice(it) >= itemPrice(it) * 0.8, 'bargain: cheaper forge'); }
     if (b === 'heirblood') { assert(G.roster.every(g => g.traits.includes('heirblood')), 'heirblood: starters'); const m = welcome(makeGladiator(20)); assert(m.traits.includes('heirblood') && m.hp === maxHp(m), 'heirblood: newcomers'); }
@@ -4093,7 +4110,7 @@ test('dynasty: debt, ruin, succession and what the family keeps', () => game()(f
 
 test('equipment: blacksmith, armoury, and what the pieces do', () => game()(function () {
   newGame();
-  const [a, b] = G.roster;
+  const [a, b] = G.roster; a.cls = 'murmillo';      // (who wears a helmet)
   assert(G.smith.level === 0 && G.smith.stock.length === 4 && G.armoury.length === 0 && SLOTS.every(s => a.gear[s] === null), 'a village smith with four pieces, and nobody wearing anything');
   assert(G.smith.stock.every(it => it.r <= 2), 'a village smith sells nothing better than D');
   // buying, equipping, swapping, selling
@@ -4108,14 +4125,24 @@ test('equipment: blacksmith, armoury, and what the pieces do', () => game()(func
   assert(equip(a, better.id) && a.gear.head === better && G.armoury.includes(helm), 'swapping returns the old piece');
   assert(!equip(a, wrong.id) && equip(a, blade.id), 'a weapon only fits its own fighting style');
   const f = createBattle([a], [b], { noIntro: true }).fighters[0];
-  assert(f.dmg > hp0.dmg + 4 && f.armor > hp0.armor && f.stunRes > 0.4 && f.critRes > 0.05 && power(a) > bare * 1.15, 'kit makes him hit harder and take less');
+  assert(f.dmg > hp0.dmg * 1.2 && f.ward > hp0.ward + 0.06 && f.stunRes > 0.4 && f.critRes > 0.05 && power(a) > bare * 1.15, 'kit makes him hit harder and take less');
   assert(unequip(a, 'head') && a.gear.head === null && G.armoury.includes(better), 'taking a piece off returns it');
   const m2 = G.denarii; assert(sellItem(helm.id) && G.denarii === m2 + Math.round(itemPrice(helm) / 2) && !G.armoury.includes(helm), 'selling back pays half');
   // every slot does what it says
-  for (const slot of ARMOR_SLOTS) { const z = itemStats(makeItem(slot, 6)), lo = itemStats(makeItem(slot, 0)); assert(z.armor > lo.armor && z.armor > 0, slot + ' protects, and more at S than F'); }
-  assert(itemStats(makeItem('chest', 4)).armor > itemStats(makeItem('head', 4)).armor * 1.9, 'the cuirass protects most');
+  for (const slot of ARMOR_SLOTS) { const z = itemStats(makeItem(slot, 6)), lo = itemStats(makeItem(slot, 0)); assert(z.ward > lo.ward && z.ward > 0, slot + ' protects, and more at S than F'); }
+  assert(itemStats(makeItem('shoulders', 4)).ward > itemStats(makeItem('arms', 4)).ward * 2, 'the galerus, all a retiarius wears beside his arm guard, protects most');
+  // a weapon adds its share to every blow, so the same grade adds as much a second to two blades as to the spear
+  for (const c in CLASSES) { const g = makeGladiator(40, { cls: c }), d0 = makeFighter(g, 0, 0, 1).dmg; g.gear = emptyGear(); g.gear.weapon = makeItem('weapon', 6, c);
+    assert(Math.abs(makeFighter(g, 0, 0, 1).dmg / d0 - 1 - WEAPON_EDGE[6]) < 0.02, c + ': an S weapon adds its share to his blow'); }
+  // a full kit of a grade takes off every style's blows alike, and is worth as much to every style
+  { const per = Object.keys(STYLE_KIT).map(c => STYLE_KIT[c].reduce((t, k) => t + itemStats(makeItem(k, 6)).ward, 0)); assert(per.every(w => Math.abs(w - ARMOR_WARD[6]) < 1e-9), 'every style\'s full kit guards alike'); }
   assert(itemStats(makeItem('legs', 6)).hamRes > 0.7 && itemStats(makeItem('arms', 6)).armRes > 0.7 && itemStats(makeItem('shoulders', 6)).bleedRes > 0.7, 'each small piece guards against its wound');
   assert(SLOTS.every(s => typeof itemEffect(makeItem(s, 3, a.cls)) === 'string' && !/NaN|undefined/.test(itemEffect(makeItem(s, 3, a.cls)))), 'every piece can describe itself');
+  // a save from before each style wore only its own pieces: what one of yours wears that his style does not goes back to the armoury
+  { const r = G.roster[1]; r.cls = 'retiarius'; const cu = makeItem('chest', 3), gal = makeItem('shoulders', 3); r.gear.chest = cu; r.gear.shoulders = gal;
+    const sale = G.market[0]; if (sale) { sale.cls = 'retiarius'; sale.gear = emptyGear(); sale.gear.head = makeItem('head', 2); }
+    const n0 = G.armoury.length; migrate();
+    assert(r.gear.chest === null && r.gear.shoulders === gal && G.armoury.includes(cu) && G.armoury.length === n0 + 1 && (!sale || sale.gear.head === null), 'an old save takes off what his style does not wear, into the armoury (and off a man for sale)'); }
   // gear comes home when a fighter leaves
   equip(a, better.id);
   const n = G.armoury.length;
@@ -7043,6 +7070,7 @@ test('the province: land, fog, days in the field, fights, spoils and the eagle',
   // relics are real gear with something extra
   newGame(); const it = wildRelic('crest'), plain = makeItem('head', 5);
   assert(it.relic === 'crest' && itemName(it) === RELICS.crest.name && itemStats(it).critRes > itemStats(plain).critRes + 0.1 && itemPrice(it) > itemPrice(plain) && /Seventeenth/.test(itemEffect(it)), 'a relic is named, stronger and dearer than its grade');
+  G.roster[0].cls = 'murmillo';      // (a helmet is for those who wear one: STYLE_KIT)
   assert(G.armoury.includes(it) && equip(G.roster[0], it.id) && gearStats(G.roster[0]).critRes > 0.15, 'and can be worn');
   // the eagle: five steps across the map, then a choice at home
   newGame(); G.tally.wins = 1; G.fac.barracks = 3; wildEnter();
@@ -7503,7 +7531,7 @@ test('saves: slots, backup, import, and upgrading old saves', () => game()(funct
   for (const k in mem) delete mem[k];
   mem['ludus-magnus-save-v1'] = JSON.stringify(legacy); G = null;
   assert(load() && slot === 1 && !('ludus-magnus-save-v1' in mem) && mem['ludus-magnus-slot-1'], 'old single save moves to slot 1');
-  assert(G.houses.length === 5 && G.festival && G.patrons && G.tut && Array.isArray(G.bonds) && G.dynasty.gen === 1 && G.tally.wins === 8 && Array.isArray(G.armoury) && G.smith.stock.length === 4 && G.roster[0].gear.weapon.r === 4 && ARMOR_SLOTS.every(sl => G.roster[0].gear[sl].r === 5) && G.roster[0].armor === 0 && SLOTS.every(sl => G.roster[1].gear[sl] === null) && G.roster.every(g => Array.isArray(g.story)) && G.roster.every(g => g.rank > 0 && g.perkPending > 0), 'old save gains the newer systems');
+  assert(G.houses.length === 5 && G.festival && G.patrons && G.tut && Array.isArray(G.bonds) && G.dynasty.gen === 1 && G.tally.wins === 8 && Array.isArray(G.armoury) && G.smith.stock.length === 4 && G.roster[0].gear.weapon.r === 4 && ARMOR_SLOTS.every(sl => wears(G.roster[0].cls, sl) ? G.roster[0].gear[sl].r === 5 : G.roster[0].gear[sl] === null) && G.roster[0].armor === 0 && SLOTS.every(sl => G.roster[1].gear[sl] === null) && G.roster.every(g => Array.isArray(g.story)) && G.roster.every(g => g.rank > 0 && g.perkPending > 0), 'old save gains the newer systems');
   for (let i = 0; i < 7; i++) { endDay(); G.pendingEvent = null; }
   assert(slotInfo(1).day === 8 && slotInfo(1, true).day === 5, 'autosave and games-day backup');
   assert(copyToSlot(3) && slotInfo(3).day === 8, 'copy to another slot');
