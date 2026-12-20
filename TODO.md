@@ -34,7 +34,7 @@ What is still to be done to the game, as its owner wrote it down. A thing that i
 - [ ] Main quest (begun: `js/saga.js`)
 - [ ] Combat
 - [ ] Menus
-- [ ] Maybe expand the map
+- [x] Maybe expand the map (PR 49: the silver mine, the posting station and the smugglers' cove, and the story that joins two of them)
 - [ ] Graphics
 - [ ] Steam SDK and multiplayer integration (begun: saves and achievements in `js/steam.js`; no multiplayer)
 - [ ] Mods and modding tool support (begun: data mods in `js/mods.js`, guide in `modding/`)
