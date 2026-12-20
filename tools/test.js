@@ -6414,6 +6414,51 @@ test('the province: a click on a place sends the column to it and in, and the wa
   assert(last.size > 0 && last.size < whole.size && [...last].every(d => whole.has(d)), 'and the one that has been walked over is gone, and the rest have not stirred');
   assert(dots(R => ctx.wayArrows(R, path.slice(-1), 2)).size === 0, 'and there is none on a way of one step');
 });
+// Whatever the column is sent to, from the map or from the list beside it, it goes to and in: and the list is a sending as a
+// click is. Sent from the list to where it stood it did nothing; the cellar under the colossus was gone into straight from
+// the road, past the way down in the colossus's picture, and the column that came up out of it was walked into that picture.
+test('the province: sent from the list to where it stands, the column goes in again, and the cellar under the colossus is gone down into from its picture', () => wholeGame()(function () {
+  newGame(); while (G.roster.length < 4) G.roster.push(makeGladiator(30)); G.tally.wins = 1; G.day = 8; G.pendingEvent = null;
+  wildEnter(); render();
+  const frames = (n, until) => { for (let i = 0; i < n; i++) { tally.now += 50; if (prov.scene) landStep(0.05); else provStep(0.05); if (until()) return true; } return false; };
+  const L = wildLand(), standNear = (x, y) => {
+    prov.scene = null; G.pendingEvent = null; prov.path = null; prov.bound = null; G.field.place = null; prov.night = -1e9;
+    for (const r of [60, 50, 70, 40, 90]) for (let a = 0; a < 16; a++) {
+      const q = reachNear(L, x + Math.cos(a / 16 * 6.28) * r, y + Math.sin(a / 16 * 6.28) * r);
+      if (q && Math.hypot(q.x - x, q.y - y) > 30 && !wildSites().some(s => Math.hypot(s.x - q.x, s.y - q.y) < 25) && !Object.values(landmarkSpots()).some(s => Math.hypot(s.x - q.x, s.y - q.y) < 30) && provPath(q.x, q.y, x, y)) {
+        Object.assign(G.field, { x: q.x, y: q.y, at: null, spot: null, packs: [], fight: null, march: 0, walked: 0, next: 1e9, armed: true }); wildReveal(x, y); return; }
+    }
+    assert(false, 'nowhere to stand near ' + x + ',' + y);
+  };
+  const out = () => { ACTIONS.landleave(); assert(frames(400, () => !prov.scene), 'the place is walked out of: ' + (prov.scene && prov.scene.name)); };
+  // a den, a camp, a ruin and a shrine: gone to from the list, left, and gone to again from where the column stands
+  for (const kind of ['lair', 'camp', 'ruin', 'shrine']) {
+    const s = wildSites().find(q => q.kind === kind); standNear(s.x, s.y); wildMap().marks[s.id] = 1;
+    ACTIONS.wildgo(s.id); assert(frames(400, () => G.pendingEvent), kind + ': sent from the list, the column meets what is there');
+    if (prov.scene) { frames(30, () => false); out(); } else G.pendingEvent = null;
+    assert(!frames(60, () => G.pendingEvent || prov.scene), kind + ': left, it is not met again by itself');
+    ACTIONS.wildgo(s.id); assert(frames(100, () => G.pendingEvent), kind + ': sent from the list to where it stands, the column meets it again');
+    if (prov.scene) { frames(30, () => false); out(); } G.pendingEvent = null;
+  }
+  // a story at a landmark: the landmark is gone up to again
+  const t = wildSites().find(s => s.kind === 'tale' && landSiteScene(s) && siteLive(s)), lm = landSiteScene(t);
+  standNear(t.x, t.y); ACTIONS.wildgo(t.id); assert(frames(400, () => prov.scene) && prov.scene.name === lm, 'sent to a story, the column goes up to ' + lm);
+  frames(30, () => false); out();
+  assert(!frames(60, () => prov.scene), 'come away from ' + lm + ', it does not go straight back');
+  ACTIONS.wildgo(t.id); assert(frames(100, () => prov.scene) && prov.scene.name === lm, 'sent from the list to the story it has come away from, it goes up to ' + lm + ' again');
+  ACTIONS.wildgo(t.id); assert(prov.scene && prov.scene.name === lm, 'sent to the story of the picture that is open, it stays in it');
+  out();
+  // the cellar under the colossus: the colossus's picture, its way down, the cellar, and out on the road
+  G.dynasty.saga = G.dynasty.saga || {}; G.dynasty.saga.ch = 10; wildMap().marks.vault = 1;
+  const v = siteById('vault'); assert(v && landSiteHere(v) === SAGA_VAULT, 'the cellar is met in the picture of ' + SAGA_VAULT);
+  assert(wildSites().filter(s => placeIs(s) && landSiteScene(s)).every(s => s.id === 'vault' || !landSiteHere(s)), 'a place with rooms of its own beside a landmark is gone into itself');
+  standNear(v.x, v.y); ACTIONS.wildgo('vault');
+  assert(frames(400, () => prov.scene) && prov.scene.name === SAGA_VAULT && !G.pendingEvent, 'sent to the cellar, the column goes up to the colossus and not straight down');
+  frames(30, () => false); assert(landSpots().some(s => s.id === 'vault'), 'and the way down is in its picture');
+  landSpot('vault'); assert(frames(300, () => roomOn()) && placeNow() && placeNow().sid === 'vault', 'the way down is the cellar');
+  frames(30, () => false); out();
+  assert(!placeNow() && !frames(80, () => prov.scene), 'come up out of the cellar, the column is on the road, and not walked into the colossus');
+}));
 test('the province: the rainbow stands still, and the one at the end of it runs for the trees', () => {
   const src = read('js/province.js');
   assert(src.includes('prov.bow || (prov.bow = bowPlace(camX, camY))') && src.includes('} else prov.bow = null;'), 'the bow is placed once when it shows, and forgotten when it has gone');
@@ -6904,7 +6949,7 @@ test('the province: an opening is walked to before it is taken, the way out is w
   const m = read('js/main.js'), p = read('js/province.js');
   assert(/\n  scout\(\) \{ if \(!G\.field \|\| placeNow\(\)\) return;/.test(m) && /\n  makecamp\(\) \{ if \(!G\.field \|\| placeNow\(\)\) return;/.test(m), 'the column can make camp or scout from inside a place');
   assert(/if \(typeof roomWalks === 'function' && roomWalks\(\+v\)\) return;/.test(m.slice(m.indexOf('\n  evopt(v) {'), m.indexOf('\n  evopt(v) {') + 600)), 'an answer of a place is given without walking to it');
-  assert(/!placeIs\(here\) \? landSiteScene\(here\)/.test(p), 'a place that stands at a landmark is met in the landmark\'s picture, and not in its own rooms');
+  assert(/const pictured = here && typeof landSiteHere === 'function' \? landSiteHere\(here\) : null;/.test(p), 'a place that stands at a landmark is met in its own rooms, unless the landmark\'s picture has the way into it');
   drawingGame()(function () {
     // the page's own answer to a matter (evopt, in main.js), as far as the rules of it go
     const given = [];

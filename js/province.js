@@ -5389,7 +5389,7 @@ function provClick(cv, e) {
   const F = G.field, on = provOn(x, y), site = on && !on.out && !on.home && !on.landmark ? on : null;
   let tx = x, ty = y, dest = null, land = null;
   if (on && on.home) { tx = WILD.TOWN.x + 12; ty = WILD.TOWN.y; dest = 'Home'; }
-  else if (site) { tx = site.x; ty = site.y; dest = site.name; land = typeof landSiteScene === 'function' && !placeIs(site) ? landSiteScene(site) : null; }      // (a lair, a camp or a bounty's ground beside a landmark is gone into itself, and not the landmark: as provStep has it)
+  else if (site) { tx = site.x; ty = site.y; dest = site.name; land = typeof landSiteHere === 'function' ? landSiteHere(site) : null; }      // (a lair, a camp or a bounty's ground beside a landmark is gone into itself, and not the landmark: as provStep has it)
   else if (on && on.landmark && !on.dw) {
     const sp = landmarkSpots()[on.name];
     if (sp && Math.hypot(sp.x - on.x, sp.y - on.y - 20) < 110) { tx = sp.x; ty = sp.y; dest = on.name; land = typeof LAND_SCENES !== 'undefined' && LAND_SCENES[on.name] ? on.name : null; }
@@ -5543,7 +5543,7 @@ function provStep(dt) {
   }
   const here = tied ? null : wildSites().find(s => Math.hypot(s.x - F.x, s.y - F.y) < 13);
   // (what waits at a landmark that has a picture of its own is not sprung on the column as it comes up: the place is gone up to, below, and whoever it is stands there with a mark over him until he is spoken to: lands.js)
-  const pictured = here && typeof landSiteScene === 'function' && !placeIs(here) ? landSiteScene(here) : null;      // (a lair, a camp or a ruin has pictures of its own, of its inside: rooms.js)
+  const pictured = here && typeof landSiteHere === 'function' ? landSiteHere(here) : null;      // (a lair, a camp or a ruin has pictures of its own, of its inside: rooms.js; unless the landmark it is at has the way into it in its picture)
   if (here && !pictured && F.at !== here.id) { F.at = here.id; if (wildVisit(here)) { villageStill(); save(); showEvent(); return; } }
   else if (!here) F.at = null;
   // A landmark that has a picture of its own (lands.js): the column stopping at it goes up to it, as it goes in at a
