@@ -7171,7 +7171,7 @@ test('the main story, Act III: Aquila\'s men come for the school, sooner if his 
   }
 }));
 
-test('the main story, Act IV and its endings: the Senator\'s table waits for the Great Arena and his man calls the school out, for twice the stakes if he was refused; the reckoning settles the note with the Magistrate, the goddess or the Senator, each only with what it asks, or waits; the rider from Rome takes what is still owed; the Emperor offers his boon; and an heir is brought the note, and Glycon', () => game()(function () {
+test('the main story, Act IV and its endings: the Senator\'s table waits for the Great Arena and his man calls the school out, for twice the stakes if he was refused; the reckoning settles the note with the Magistrate, the goddess or the Senator, each only with what it asks, or waits, and is not asked while none of the three can be had; the rider from Rome takes what is still owed; the Emperor offers his boon; and an heir is brought the note, and Glycon', () => game()(function () {
   // a week passes; anything the story is not waiting on is put aside unanswered
   const week = () => { endDay(); if (G.pendingEvent && !EVENTS[G.pendingEvent.id].saga) { G.pendingEvent = null; G.eventQueue = []; } return G.pendingEvent ? G.pendingEvent.id : null; };
   const until = (id, n) => { for (let i = 0; i < n; i++) { const got = week(); if (got) { assert(got === id, 'the story came to ' + got + ' where ' + id + ' was looked for'); return i; } } assert(false, id + ' was not told in ' + n + ' weeks'); };
@@ -7212,8 +7212,9 @@ test('the main story, Act IV and its endings: the Senator\'s table waits for the
   assert(S.path === 'bargain' && S.writ === 'sold', 'the account was not sold to the Senator at the reckoning');
   // nothing settled: the rider takes it, paid in full, or taken and the rest a debt on the house
   for (const rich of [true, false]) {
-    S = at12({ witness: null, writ: 'burned' }); table(S, 0); until('sagaReckon', 4);
-    assert(!EVENTS.sagaReckon.opts.slice(0, 3).some(o => o.ok({})), 'the note can be settled with nothing in hand'); answerEvent(3);
+    S = at12({ witness: null, writ: 'burned' }); table(S, 0);
+    assert(!EVENTS.sagaReckon.opts.slice(0, 3).some(o => o.ok({})), 'the note can be settled with nothing in hand');
+    for (let k = 0; k < 12; k++) assert(!week(), 'the reckoning was asked with nothing to choose but to put it off');
     G.fame = FINAL_FAME; until('sagaRider', 3); G.denarii = rich ? 8000 : 1000;
     assert(EVENTS.sagaRider.speaks === 'saga:phileros' && EVENTS.sagaRider.opts[0].ok({}) === rich, 'the note can be paid without the money');
     answerEvent(0);
@@ -7221,6 +7222,10 @@ test('the main story, Act IV and its endings: the Senator\'s table waits for the
     if (!rich) { for (let k = 0; k < graceDays() + 1 && !G.ruin; k++) { endDay(); G.pendingEvent = null; } assert(G.ruin, 'a debt the school cannot pay does not bring it down'); }
     else for (let k = 0; k < 8; k++) assert(!week(), 'the rider came twice');
   }
+  // nothing in hand: the reckoning is not asked until something is, and then it is
+  S = at12({ witness: null, writ: 'burned' }); table(S, 0);
+  for (let k = 0; k < 4; k++) assert(!week(), 'the reckoning was asked with nothing in hand');
+  S.writ = 'account'; until('sagaReckon', 2); answerEvent(3);
   // the rider before the story was ended: it is closed
   S = at12({ ch: 5 }); G.fame = FINAL_FAME; until('sagaRider', 3); answerEvent(0);
   assert(S.path === 'pay' && S.ch === 14 && S.note.state === 'paid', 'the rider did not close a story that was not ended');
