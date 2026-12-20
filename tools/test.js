@@ -6354,10 +6354,10 @@ test('the steward\'s tour: every line fits a bubble, he leads only where there i
   assert(!TUT[TUT.length - 1].until, 'and ends when you thank him');
   // the old tour: which of its 21 steps were things to do
   const did = [1, 4, 6, 8, 10, 12, 14, 16, 17], led = { 10: 'contracts', 12: 'market', 14: 'facilities', 17: 'arena' };
-  assert(WAS.length === 21 && WAS.every((n, i) => n < TUT.length && (!i || n > WAS[i - 1])), 'each step of the old tour has its place in this one, in order');
+  assert(WAS.length === 21 && WAS.every((n, i) => n < TUT.length && (!i || n >= WAS[i - 1])), 'each step of the old tour has its place in this one, in order');
   for (const i of did) assert(typeof TUT[WAS[i]].until === 'function', 'old step ' + (i + 1) + ' was a thing to do, and is taken up at one');
   for (const i in led) assert(TUT[WAS[i]].go === led[i], 'old step ' + (+i + 1) + ' led to ' + led[i]);
-  assert(m.includes('if (t.v !== 4) {') && m.includes('t.step = t.v === 3 ? v3(t.step) : t.v === 2 ? v3(t.step + (t.step > 2 ? 1 : 0)) : TUT_WAS[t.step] || 0;') && m.includes('t.v = 4;') && m.includes("G.tut = { step: 0, on: true, hints: true, seen: {}, v: 4 }") && TUT[6].town && TUT[6].target === '#yardOut .leave' && !TUT[6].tab && m.includes("sel: door ? '#yardOut .leave' : s.target || null"), 'a save says which tour its step is counted in, and a tour from his first day of walking makes room for the step about the town');
+  assert(m.includes('if (t.v !== 5) {') && m.includes('t.step = t.v === 4 ? v4(t.step) : t.v === 3 ? v4(v3(t.step)) : t.v === 2 ? v4(v3(t.step + (t.step > 2 ? 1 : 0))) : TUT_WAS[t.step] || 0;') && m.includes('t.v = 5;') && m.includes("G.tut = { step: 0, on: true, hints: true, seen: {}, v: 5 }") && TUT[6].town && TUT[6].target === '#yardOut .leave' && !TUT[6].tab && m.includes("sel: door ? '#yardOut .leave' : s.target || null"), 'a save says which tour its step is counted in, and a tour from his first day of walking makes room for the step about the town');
   // his words stand beside the thing he is speaking of, with a tail to it: every step that speaks of something says what, and it is there
   TUT.forEach((s, i) => assert(!s.side || (s.target && ['lefts', 'rights', 'above', 'under'].includes(s.side)), 'step ' + (i + 1) + ' asks for a side of nothing, or one there is not: ' + s.side));
   assert(TUT.filter(s => s.target).length >= 18 && TUT.filter(s => /^(This|These|Here)\b/.test(s.text) && !s.target && !s.town).length === 0, 'a step that says "this" or "these" has something on the page to say it of');
