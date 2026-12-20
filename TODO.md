@@ -13,7 +13,7 @@ What is still to be done to the game, as its owner wrote it down. A thing that i
       buildings and a piece the smith reforges).
 - [ ] Put that animation on the rest: the training ground, the shrine, the granary, the forge, and whatever else is unlocked.
 - [ ] Work on a storyline (begun: the main story in `js/saga.js`).
-- [ ] Look at the old battlefield scene for improvements, and give depth to where the debris lies.
+- [x] Look at the old battlefield scene for improvements, and give depth to where the debris lies.
 - [x] A bounty is not posted on top of a place that can be gone into (PR 7).
 - [ ] Say in the game what a gathered heavy blow is (it is the blow of a held left mouse button).
 - [ ] Model a place after Blackreach in Skyrim, or the caves of Avowed.
