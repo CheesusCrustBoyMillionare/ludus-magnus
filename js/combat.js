@@ -939,6 +939,7 @@ function fightAs(B, f) {
 // The player takes his hands out of the fight, or puts them back in. (Back in, the fight asks whom: stepBattle.)
 function setHands(B, on) {
   B.hands = !!on;
+  B.watching = null;
   if (!on) { fightAs(B, null); B.take = null; }
   return B.hands;
 }
@@ -3649,7 +3650,8 @@ function drawRose(ctx, B) {
   ctx.restore();
 }
 function drawHud(ctx, B) {
-  const many = B.fighters.length > 10, rh = many ? 6 : 8.5, T = B.clock, HEAD = 6.5, W = 74, plates = [];      // (kept small: whatever they cover is that much of the fight not seen)
+  const many = B.fighters.length > 10, rh = many ? 6 : 8.5, T = B.clock, HEAD = 6.5, W = many ? 74 : 94, plates = [];
+  B.hudRows = [];      // (kept small: whatever they cover is that much of the fight not seen)
   ctx.textBaseline = 'alphabetic';
   for (const t of [0, 1]) {
     const fs = B.fighters.filter(f => f.team === t), x = t ? 318 - W : 2, y0 = 2, H = HEAD + fs.length * rh, col = B.col[t], colD = B.colD[t];
@@ -3674,8 +3676,9 @@ function drawHud(ctx, B) {
       if (low) { ctx.fillStyle = 'rgba(200,30,20,' + (0.14 + 0.12 * Math.sin(T * 7)).toFixed(3) + ')'; ctx.fillRect(x + 0.5, y, W - 1, ih); }
       if (!gone && f.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,.26)'; ctx.fillRect(x + 0.5, y, W - 1, ih); }      // he has just been hit
       ctx.fillStyle = gone ? shade(col, 0.5) : col; ctx.fillRect(x + 0.5, y, 1.25, ih);
-      if (B.me === f) { ctx.fillStyle = '#ffd24a'; ctx.fillRect(x + 0.5, y, W - 1, 0.5); ctx.fillRect(x + 0.5, y + ih - 0.5, W - 1, 0.5); }      // the man the player is fighting as
-      const nx = many ? x + 4 : x + 11, bx = x + (many ? 34 : 39), bw = many ? 32 : 22;
+      B.hudRows.push({ f, x, y, w: W, h: rh });
+      if (B.me === f || B.watching === f) { ctx.fillStyle = '#ffd24a'; ctx.fillRect(x + 0.5, y, W - 1, 0.5); ctx.fillRect(x + 0.5, y + ih - 0.5, W - 1, 0.5); }      // the man the player is fighting as
+      const nx = many ? x + 4 : x + 11, bx = x + (many ? 34 : 39), bw = many ? 32 : 29;
       if (!many) hudFace(ctx, B, f, x + 2.75, y + 0.75, 6.5, 6.75, T, ready || B.me === f ? '#ffd24a' : null);
       const name = hudFit(ctx, String(f.g.name || ''), bx - nx - 1.5, many ? 4 : 4.25, 3.5, HUD_FONT);
       ctx.textAlign = 'left'; ctx.fillStyle = gone ? '#9c8f7a' : HUD_INK; ctx.fillText(name, nx, y + (many ? 4.4 : 4));
@@ -3692,8 +3695,10 @@ function drawHud(ctx, B) {
       hudGauge(ctx, bx, many ? y + 4 : y + 5.25, bw, many ? 1 : 1.5, f.charge / 100, ready ? '#fff0b0' : '#e0aa3e', { trough: '#2a2418', ticks: many ? 0 : 4 });
       if (!many) {
         // his health in figures, and READY when he is charged
-        ctx.font = 'bold 4.5px ' + HUD_NUM; ctx.textAlign = 'right'; ctx.fillStyle = low ? '#ff8a7a' : HUD_INK; ctx.fillText(Math.max(0, Math.ceil(f.hp)), x + W - 2, y + 4.4);
-        if (ready) { ctx.font = 'bold 3px ' + HUD_FONT; ctx.fillStyle = '#fff0b0'; ctx.fillText('READY', x + W - 2, y + 7.4); }
+        ctx.font = 'bold 4.25px ' + HUD_NUM; ctx.textAlign = 'right'; ctx.fillStyle = low ? '#ff8a7a' : HUD_INK;
+        ctx.fillText(Math.max(0, Math.ceil(f.hp)) + '/' + f.maxHp, x + W - 2, y + 4.4, 22);
+        ctx.font = 'bold 3.25px ' + HUD_NUM; ctx.fillStyle = ready ? '#fff0b0' : '#f6cc7b';
+        ctx.fillText(ready ? 'READY' : $t('combat.drawInspect.charge_charge', { charge: Math.floor(f.charge) }), x + W - 2, y + 7.8, 22);
         ctx.textAlign = 'left';
         hudMarks(f).slice(0, 6).forEach((k, j) => drawMark(ctx, k, nx + 5 + j * 3.6, y + 5.5, 0.45));      // what ails or aids him, under his name
       } else {
@@ -3703,6 +3708,15 @@ function drawHud(ctx, B) {
         if (f.buff) pip('#6aa8ff');
       }
     });
+  }
+  const focus = B.hands ? B.me && B.me.target : B.watching;
+  if (focus && !B.over && !B.cut && !B.fatal && B.intro <= 0 && !B.take) {
+    const name = focus.g.beast ? focus.c.name : focus.g.name;
+    const label = B.hands ? $t('combat.drawHud.target', { name }) : [name, focus.g.beast ? '' : focus.c.name, Math.max(0, Math.ceil(focus.hp)) + '/' + focus.maxHp].filter(Boolean).join(' · ');
+    hudPlate(ctx, 116, 2, 88, 10);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#ffe2a8';
+    ctx.fillText(hudFit(ctx, label, 83, 4.5, 3.5, HUD_FONT), 160, 8.6);
+    plates.push([116, 2, 204, 12]);
   }
   ctx.textAlign = 'left';
   return plates;
@@ -3793,8 +3807,8 @@ function hudWords(ctx, B, fixed, dt, shx, shy) {
     L.push({ o: v, kind: 'banner', str: v.text, x: mx + v.side * play, y: headOf(v.f) - 5 * cz - 5.5 - k * 2, w: v.w, h: 9, a: Math.min(1, (1 - k) * 4) * Math.min(1, k * 12 + 0.3), fx: 0, fy: 0, age: v.t, mx, lo: -play - v.side * play, hi: play - v.side * play, f: v.f, body: bodyOf(v.f) });
   }
   for (const t of B.texts) {
-    const kind = t.kind || 'word', thrown = kind === 'fig' || kind === 'quiet', size = kind === 'fig' ? (t.crit ? 8.5 : t.blk ? 4.75 : 6.5) : WORD_SIZE[kind] || 5;
-    const font = (kind === 'quiet' ? 'italic ' : '') + 'bold ', face = 'px ' + (kind === 'fig' && !t.crit && !t.blk ? HUD_NUM : HUD_FONT), str = kind === 'word' || t.blk ? t.str.toUpperCase() : t.str;
+    const kind = t.kind || 'word', thrown = kind === 'fig' || kind === 'quiet', size = kind === 'fig' ? (t.crit ? 8.5 : t.blk ? 4.5 : 6.25) : WORD_SIZE[kind] || 5;
+    const font = (kind === 'quiet' ? 'italic ' : '') + 'bold ', face = 'px ' + (kind === 'fig' && !t.crit && !t.blk ? HUD_NUM : HUD_FONT), str = kind === 'word' || t.blk || t.str === 'miss' || t.str === 'dodge' ? t.str.toUpperCase() : t.str;
     if (t.none) continue;
     if (t.w === undefined) { ctx.font = font + size + face; t.w = ctx.measureText(str).width + 1; }
     // (where a thrown one will come to rest: its way dies out of it, and a figure climbs until its own weight has it)
@@ -3885,7 +3899,12 @@ function hudWords(ctx, B, fixed, dt, shx, shy) {
     const t = l.o, pop = l.kind === 'quiet' ? 1 : 1 + (l.kind === 'fig' ? 0.55 : 0.22) * Math.max(0, 1 - l.age / 0.11), size = l.size * pop, y = l.y + size * 0.35;      // it lands large and settles to its size: a figure most, a word (which is long) a little
     ctx.font = l.font + size.toFixed(2) + l.face;
     if (t.crit) { const w = ctx.measureText(l.str).width; ctx.fillStyle = 'rgba(255,210,74,' + (0.35 * Math.max(0, 1 - l.age / 0.3)).toFixed(3) + ')'; ctx.fillRect(l.x - w / 2 - 3, y - size * 0.82, w + 6, size); }      // a telling blow: a flare behind the figure
-    edgedText(ctx, l.str, l.x, y, t.col, l.kind === 'big' ? 0.7 : l.kind === 'strong' ? 0.6 : l.kind === 'quiet' ? 0.35 : 0.5, '#000');
+    if (t.blk || t.str === 'miss' || t.str === 'dodge') {
+      const w = ctx.measureText(l.str).width;
+      ctx.fillStyle = t.blk ? '#183245' : '#342a21';
+      ctx.fillRect(l.x - w / 2 - 0.5, y - size * 0.83, w + 1, size);
+    }
+    edgedText(ctx, l.str, l.x, y, t.blk ? '#c0ecff' : t.col, l.kind === 'big' ? 0.7 : l.kind === 'strong' ? 0.6 : l.kind === 'quiet' ? 0.35 : 0.5, '#000');
   }
   ctx.globalAlpha = 1;
   B._words = L.filter(l => l.box && !l.o.none);
@@ -5355,16 +5374,27 @@ function drawBattle(ctx, B) {
   cam.z += (want - cam.z) * ck; if (Math.abs(cam.z - want) < 0.004) cam.z = want;
   if (cam.tx != null) { cam.x += (cam.tx - cam.x) * ck; cam.y += (cam.ty - cam.y) * ck; }
   const cz = cam.z + (finish ? 0 : Math.min(0.05, B.flashT * 0.45)), CW = 1280, CH = 720;      // and it starts forward at a heavy blow
-  // While the fight waits on a choice (whom to fight as next), the choices lie across the foot
+  // While the fight waits on a choice of fighter or ability, the choices lie across the foot
   // of the picture. The view is lifted by as much of the picture as they cover, so that every man stands clear above
   // them, even one at the near edge of the sand; and it comes down again as they are put away.
   let under = 0;
-  if (B.take && typeof document !== 'undefined') { const pk = document.getElementById('arenaPick'), cr = ctx.canvas.getBoundingClientRect(); if (pk && !pk.hidden && cr.height) under = clamp((cr.bottom - pk.getBoundingClientRect().top) / cr.height, 0, 0.6) * CH; }
+  if ((B.take || B.pick) && typeof document !== 'undefined') { const pk = document.getElementById('arenaPick'), cr = ctx.canvas.getBoundingClientRect(); if (pk && !pk.hidden && cr.height) under = clamp((cr.bottom - pk.getBoundingClientRect().top) / cr.height, 0, 0.6) * CH; }
+  const tray = B.pick ? under : 0;
+  if (B.pick) under = 0;
   B.under = (B.under || 0) + (under - (B.under || 0)) * (1 - Math.pow(0.002, cdt)); if (B.under < 0.5 && !under) B.under = 0;
   const uu = B.under;
   const cox = cz === 1 ? 0 : clamp(CW / 2 - cam.x * FINE * cz, CW - 428 * FINE * cz, 0), coy = cz === 1 && !uu ? 0 : clamp((CH - uu) / 2 - cam.y * FINE * cz, CH - 240 * FINE * cz - uu, 0);
-  B.view = { z: cz, ox: cox, oy: coy };       // for whatever needs to find a man on the screen, or the mouse on the sand
-  const view = unit => ctx.setTransform(unit * cz * K, 0, 0, unit * cz * K, (cox + shx) * K, (coy + shy) * K);
+  // A high pair may already be clear of the tray. Only lift them if their feet would be covered.
+  let lift = 0;
+  if (tray) {
+    const feet = Math.max(B.pick.y, B.pick.target ? B.pick.target.y : B.pick.y) * WORLD * cz;
+    lift = clamp(feet + coy + 20 - (CH - tray), 0, tray);
+  }
+  B.trayLift = (B.trayLift || 0) + (lift - (B.trayLift || 0)) * (1 - Math.pow(0.002, cdt));
+  if (B.trayLift < 0.5 && !lift) B.trayLift = 0;
+  const oy = coy - B.trayLift;
+  B.view = { z: cz, ox: cox, oy };       // for whatever needs to find a man on the screen, or the mouse on the sand
+  const view = unit => ctx.setTransform(unit * cz * K, 0, 0, unit * cz * K, (cox + shx) * K, (oy + shy) * K);
 
   // ---- sprite-pixel layer: backdrop, crowd, blood, fighters ----
   view(FINE);
@@ -5692,6 +5722,7 @@ function drawBattle(ctx, B) {
       }
     }
     { const M = B.moment || B.momentWas; if (M && B.intro <= 0 && !B.over) drawMoment(ctx, B, M); }
+    if (!B.hands && B.watching && !out(B.watching) && !B.over) bracket(B.watching, '#ffd24a', 8);
     if (aim) { ctx.globalAlpha = me.lock === aim ? 1 : 0.6; bracket(aim, me.lock === aim ? '#ffd24a' : '#f2e6cc', 8); ctx.globalAlpha = 1; }      // (gold once he has been told to face him; pale while it is only whoever is nearest)
     if (me) {                                     // and over his own head, a mark of gold, so that he is not lost in a press of men
       const x = me.x * Z, y = over(me, 12) + Math.sin(performance.now() / 240) * 1.2;

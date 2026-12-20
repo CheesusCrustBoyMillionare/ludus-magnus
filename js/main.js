@@ -3444,14 +3444,13 @@ function paintOrders() {
   // what lies across the foot of the picture while the fight waits: his abilities to choose from, or the men he may fight on as
   const el = $('#arenaPick');
   el.hidden = !take && !pick;
-  const side = (f, foe, word) => {
+  el.classList.toggle('choosing', !!pick);
+  const side = (f, foe) => {
       const st = [];
       if (f.stun > 0.3) st.push($t('main.paintOrders.side.stunned')); else if (f.reel > 0) st.push($t('main.paintOrders.side.reeling')); if (f.snare > 0) st.push($t('main.paintOrders.side.netted')); if (f.hamstrung) st.push($t('main.paintOrders.side.hamstrung')); if (f.armWound) st.push($t('main.paintOrders.side.arm_wounded'));
       if (f.bleed > 0) st.push($t('main.paintOrders.side.bleeding')); if (f.target && backToWall(B, f, f.target)) st.push($t('main.paintOrders.side.back_to_the_wall')); if (f.open > 0) st.push($t('main.paintOrders.side.exposed')); if (f.weakT > 0) st.push($t('main.paintOrders.side.weakened')); if (f.buff) st.push($t('main.paintOrders.side.roused')); if (f.state === 'windup') st.push($t('main.paintOrders.side.winding_up'));
-      return `<div class="pside${foe ? ' foe' : ''}"><canvas width="96" height="112" data-rface="${B.fighters.indexOf(f)}"></canvas>
-        <div><b>${f.g.beast ? $t('main.FIGHT_HINTS.text.the_name', { name: f.c.name.toLowerCase() }) : f.g.name}</b> ${f.g.beast ? '' : styleMark(f.g)}<small>${word || (foe ? $t('main.paintOrders.side.his_mark') : $t('main.paintOrders.side.is_charged'))}</small>
-        <div class="bar hp"><i style="width:${Math.round(clamp(f.hp / f.maxHp, 0, 1) * 100)}%"></i></div>
-        <div class="st"><span class="num">${Math.max(0, Math.round(f.hp))} / ${f.maxHp}</span>${st.map(w => `<span class="chip">${w}</span>`).join('')}</div></div></div>`;
+      return `<div class="pside${foe ? ' foe' : ''}"><b>${f.g.beast ? f.c.name : f.g.name}</b> ${f.g.beast ? '' : styleMark(f.g)}
+        <small>${st.join(' · ') || (foe ? $t('main.paintOrders.side.his_mark') : $t('main.paintOrders.side.is_charged'))}</small></div>`;
   };
   // His charge is full: his abilities, a card each, with what there is to say for and against each right now and
   // roughly what it would do to the man he faces; whom he faces, to change; and the choice of holding it.
@@ -3460,23 +3459,45 @@ function paintOrders() {
     const reads = pick.abl.map(a => abilityRead(B, pick, a)), bestI = reads.reduce((b, r, i) => r.score > reads[b].score ? i : b, 0);
     const foes = liveFoes(B, pick);
     const card = (a, i) => {
-      const r = reads[i], n = (pick.used && pick.used[a.name]) || 0, sug = i === bestI && pick.abl.length > 1;
-      return `<button data-act="abpick" data-v="${i}" class="${sug ? 'sug' : ''}" style="--sk:${a.skill ? STYLE_COL[a.skill] : '#e0aa3e'}">
-        <span class="key">${i + 1}</span>${sug ? `<span class="rib">${$t('main.paintOrders.card.suggested')}</span>` : ''}
-        <b>${a.skill ? ic(a.skill) : ''}${a.name}</b>
-        <span class="tags">${abilityTags(a, pick.g).map(t => `<i>${t}</i>`).join('')}</span>
-        <small>${a.desc}</small>
-        ${r.notes.map(([t, good]) => `<span class="note ${good ? 'good' : 'bad'}">${good ? '&#9650;' : '&#9660;'} ${t}</span>`).join('')}
-        <span class="foot"><span>${r.dmg ? `${$t('main.paintOrders.card.about_dmg_damage', { dmg: r.dmg })}` : '&nbsp;'}</span>${n ? `<em>${$t('main.paintOrders.card.used_v', { v: n === 1 ? $t('main.paintOrders.card.once') : n + ' times' })}</em>` : ''}</span></button>`;
+      const r = reads[i], sug = i === bestI && pick.abl.length > 1;
+      return `<button data-act="abpick" data-v="${i}" class="${sug ? 'sug' : ''}" aria-describedby="moveDetail${i}" style="--sk:${a.skill ? STYLE_COL[a.skill] : '#e0aa3e'}">
+        <span class="key">${i + 1}</span><b>${a.skill ? ic(a.skill) : ''}${a.name}</b>
+        <span class="moveEffect">${sug ? `<span class="rib">${$t('main.paintOrders.card.suggested')}</span>` : ''}
+        ${r.dmg ? $t('main.paintOrders.card.about_dmg_damage', { dmg: r.dmg }) : abilityTags(a, pick.g).slice(0, 2).join(' · ')}</span></button>`;
+    };
+    const detail = (a, i) => {
+      const n = pick.used && pick.used[a.name];
+      return `<div id="moveDetail${i}"><strong>${a.name}</strong> · ${a.desc}
+        ${abilityTags(a, pick.g).join(' · ')}
+        ${reads[i].notes.map(([t, good]) => `<span class="note ${good ? 'good' : 'bad'}">${good ? '&#9650;' : '&#9660;'} ${t}</span>`).join(' ')}
+        ${n ? $t('main.paintOrders.card.used_v', { v: n === 1 ? $t('main.paintOrders.card.once') : n + ' times' }) : ''}</div>`;
     };
     const chips = foes.length < 2 ? '' : foes.map(o => { const nm = o.g.beast ? $t('main.FIGHT_HINTS.text.the_name', { name: o.c.name.toLowerCase() }) : o.g.name, e = styleEdge(pick.style, o.style);
       return `<button class="tchip ${o === tg ? 'on' : ''}" data-act="abtarget" data-v="${B.fighters.indexOf(o)}"${tip(`${nm}: ${Math.max(0, Math.round(o.hp))} of ${o.maxHp} health.${o === tg ? $t('main.paintOrders.chips.the_ability_will_be_used_on_him') : $t('main.paintOrders.chips.click_to_face_him')}`)}>${o.g.beast ? '' : styleMark(o.g)}<b>${nm}</b><i class="bar hp"><i style="width:${Math.round(clamp(o.hp / o.maxHp, 0, 1) * 100)}%"></i></i>${e > 1 ? '<em class="good">&#9650;</em>' : e < 1 ? '<em class="bad">&#9660;</em>' : ''}</button>`; }).join('');
     el.innerHTML = `<div class="phead">${side(pick)}<div class="pmid">${$t('main.paintOrders.choose_v', { v: tg ? (edge > 1 ? `<span class="good">${$t('main.paintOrders.his_style_gives_way_to_yours')}</span>` : edge < 1 ? `<span class="bad">${$t('main.paintOrders.his_style_beats_yours')}</span>` : `<span>${$t('main.paintOrders.neither_style_has_the_edge')}</span>`) : `<span>${$t('main.paintOrders.no_one_in_front_of_him')}</span>` })}</div>${tg ? side(tg, true) : '<div class="pside foe"></div>'}</div>
       ${chips ? `<div class="ptargets">${$t('main.paintOrders.use_it_on_chips', { chips })}</div>` : ''}
+      <div class="moveDetails">${pick.abl.map(detail).join('')}</div>
       <div class="abrow">${pick.abl.map(card).join('')}</div>
       <div class="pfoot"><span>${$t('main.paintOrders.the_fight_waits_for_you_keys_1', { length: pick.abl.length, v: foes.length > 1 ? ` ${$t('main.paintOrders.tab_or_a_click_on_a_foe_changes')}` : '' })}</span>
         <button class="mini" data-act="abhold"${tip($t('main.paintOrders.hold_the_charge_he_fights_on'))}>${$t('main.paintOrders.hold_it_q')}</button></div>`;
-    paintResultFaces();
+    const cards = Array.from(el.querySelectorAll('.abrow button')), details = el.querySelector('.moveDetails').children;
+    const preview = i => cards.forEach((button, j) => {
+      button.classList.toggle('preview', i === j);
+      details[j].style.visibility = i === j ? 'visible' : 'hidden';
+    });
+    let armed = null;
+    cards.forEach((button, i) => {
+      button.onfocus = () => preview(i);
+      button.onpointerenter = e => { if (e.pointerType === 'mouse') preview(i); };
+      button.onclick = e => {
+        // Touch has no hover. The first tap reads the move, the second commits it.
+        if (e.pointerType === 'touch' && armed !== i) {
+          e.stopPropagation(); armed = i; preview(i);
+          el.querySelector('.pfoot span').textContent = $t('main.paintOrders.tap_again');
+        }
+      };
+    });
+    preview(bestI);
   }
   // His man is out of it (or he has only now put his hands in), and more than one of his is still standing: whom he
   // fights as. The fight waits for it. (With one man left it is that man, unasked: stepBattle.)
@@ -3664,10 +3685,19 @@ function finishFight() {
     const me = B.meWas || (f.lesson && mine[0]), won = B.winner === 0;
     if (f.lesson) { G.tut.lesson.train = true; save(); }
     SFX.play(won ? 'victory' : 'defeat'); SFX.music(null); fought('practice', won);
-    showModal(`<div class="res">${resultHead(B, won, won ? $t('main.finishFight.he_has_the_better_of_it') : $t('main.finishFight.he_is_put_down'), [
+    const pupil = me || mine[0], setup = pupil.abl.find(a => setsUp(pupil, a));
+    const advice = setup ? $t('main.finishFight.combo', { first: setup.name, next: setsUp(pupil, setup).ab.name }) : '';
+    const defence = [
         [$t('main.finishFight.stepped_clear_of'), me ? me.sides || 0 : 0, (me && me.sides) === 1 ? $t('main.finishFight.blow') : $t('main.finishFight.blows')],
         [$t('main.finishFight.turned_on_his_dome'), me ? me.turned || 0 : 0, (me && me.turned) === 1 ? $t('main.finishFight.blow') : $t('main.finishFight.blows')],
-        [$t('main.finishFight.abilities_answered'), me ? me.answers || 0 : 0, $t('main.finishFight.turned_on_his_dome_2')]])}
+        [$t('main.finishFight.abilities_answered'), me ? me.answers || 0 : 0, $t('main.finishFight.turned_on_his_dome_2')]];
+    showModal(`<div class="res practiceReport">${resultHead(B, won, won ? $t('main.finishFight.he_has_the_better_of_it', { name: pupil.g.name }) : $t('main.finishFight.he_is_put_down', { name: pupil.g.name }), [
+        [$t('main.finishFight.damage_dealt'), Math.round(pupil.dmgDealt)],
+        [$t('main.finishFight.damage_taken'), Math.round(pupil.dmgTaken)],
+        [$t('combat.drawOutro.stats.best_blow'), Math.round(pupil.best || 0)]])}
+      ${advice ? `<p class="nextMove">${advice}</p>` : ''}
+      <details class="reslog"><summary>${$t('main.finishFight.defence')}</summary>
+        ${defence.map(([key, value, note]) => `<div>${key} <b>${value}</b> ${note}</div>`).join('')}</details>
       <p class="dim">${$t('main.finishFight.blunted_swords_in_your_own_yard')}</p>
       ${fightReport(B)}
       <div class="row">${f.lesson ? `<button class="primary" data-act="leavearena">${$t('main.finishFight.choose_training')}</button>` : `<button data-act="practice" data-v="${f.practice}">${$t('main.finishFight.again')}</button><button class="primary" data-act="leavearena">${$t('main.finishFight.back_to_the_ludus')}</button>`}</div></div>`);
@@ -4442,6 +4472,12 @@ document.addEventListener('mousemove', e => {
 // A click on the sand while an ability is being announced cuts the announcement short.
 document.addEventListener('click', e => {
   if (!fight || !fight.B || e.target.id !== 'arenaCanvas') return;
+  const B = fight.B;
+  if (!B.hands && !B.over && !B.cut && !B.fatal && B.intro <= 0 && !fight.finished) {
+    const r = e.target.getBoundingClientRect(), x = (e.clientX - r.left) * 320 / r.width, y = (e.clientY - r.top) * 180 / r.height;
+    const row = (B.hudRows || []).find(q => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h);
+    if (row) { B.watching = B.watching === row.f ? null : row.f; return; }
+  }
   if (fight.B.pick && !fight.finished) { const o = fight.under; if (o && o.team !== 0 && !out(o)) ACTIONS.abtarget(fight.B.fighters.indexOf(o)); return; }      // choosing an ability: a click on a foe turns his man to face him
   if (fight.B.take && !fight.finished) { const o = fight.under; if (o && myMen(fight.B).includes(o)) ACTIONS.fme(fight.B.fighters.indexOf(o)); return; }      // the fight is asking whom he fights on as: a click on one of his own is the answer
   if (fight.B.fatal) { if (fight.B.fatal.t > 0.7) fight.B.fatal.t = fight.B.fatal.dur; }      // a click sends a death screen on, once the blow has fallen
