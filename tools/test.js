@@ -7539,6 +7539,40 @@ test('pictures: a colour made darker can be made darker again, or mixed, and is 
   assert(String(colourOf('rgb(1, 2, 3)')) === '1,2,3,1' && colourOf('rgb(1,2)') === null && colourOf(undefined) === null, 'a colour is read with or without spaces, and what is no colour is none');
 }));
 
+// In a browser, the graded sky is worked out a dot to the unit on a sheet and laid down at once, and a line of lettering
+// is written once on a slip and laid from there (sceneKeeps, in yard.js): the same dots as the blocks, in fewer. The
+// stand-in page is told the blocks, and here the sheet is set beside them dot for dot, and every slip is seen to be
+// big enough for its line. (tools/frames.js --dots holds the pictures of the browser against those of a commit.)
+test('pictures: the sky laid as one sheet is the same dots, in the same colours, as laid strip by strip; a line of lettering lies wholly on its slip', () => wholeGame()(function () {
+  let sd = 4242; const rn = n => { sd = (sd * 1103515245 + 12345) & 0x7fffffff; return sd % n; };
+  const hex = () => '#' + [0, 1, 2].map(() => rn(256).toString(16).padStart(2, '0')).join('');
+  const sheet = () => { const at = new Map(); return { at, ctx: { fillStyle: '', fillRect(x, y, w, h) { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) at.set(xx + ',' + yy, this.fillStyle); } } }; };
+  const cv = document.createElement('canvas');
+  assert(!sceneKeeps(cv.getContext('2d')), 'the stand-in page is not told the blocks of the sky and of the lettering');
+  for (let n = 0; n < 40; n++) {
+    const bands = [hex(), hex(), hex()], H = [76, 122, 190, 20, 47][n % 5] + (n > 4 ? rn(30) : 0), s = sheet();
+    skyBands(s.ctx, bands, H);
+    const cs = []; s.ctx.fillRect = function (x, y, w) { if (w === 590) cs.push(this.fillStyle); }; skyBands(s.ctx, bands, H);
+    const rows = Math.floor(19 * H / 20) + Math.ceil(H / 20) + 1, d = new Uint8ClampedArray(590 * rows * 4);
+    skyStrips(d, cs, H, rows);
+    let bad = '';
+    for (let y = 0; y < rows && !bad; y++) for (let x = 0; x < 590; x++) {
+      const q = (y * 590 + x) * 4, was = s.at.get(x + ',' + y), now = d[q + 3] ? '#' + [d[q], d[q + 1], d[q + 2]].map(v => v.toString(16).padStart(2, '0')).join('') : undefined;
+      if (was !== now) { bad = x + ',' + y + ': ' + was + ' strip by strip, ' + now + ' on the sheet'; break; }
+    }
+    assert(!bad, 'sky ' + n + ' (' + bands.join(' ') + ', down to ' + H + '): ' + bad);
+    assert(![...s.at.keys()].some(k => +k.split(',')[1] >= rows || +k.split(',')[1] < 0), 'sky ' + n + ': the strips go past the sheet');
+  }
+  const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ -\'MWN';
+  for (let n = 0; n < 300; n++) {
+    const hand = n % 3 ? 'small' : 'tall', o = n % 4 === 0 ? { k: 1 + rn(3), fat: rn(2), track: rn(3) } : n % 4 === 1 ? { k: 2 } : null, text = Array.from({ length: 1 + rn(14) }, () => ABC[rn(ABC.length)]).join('');
+    const L = LETTER[hand], k = (o && o.k) || 1, w = provTextW(text, hand, o), h = L.h * k, s = sheet();
+    provInk(s.ctx, L, text.toUpperCase(), 0, 0, k, (o && o.fat) || 0, L.gap + ((o && o.track) || 0));
+    const off = [...s.at.keys()].find(q => { const [x, y] = q.split(',').map(Number); return x < 0 || y < 0 || x >= w || y >= h; });
+    assert(!off, '"' + text + '" in the ' + hand + ' hand ' + JSON.stringify(o) + ': ink at ' + off + ', off its slip of ' + w + ' by ' + h);
+  }
+}));
+
 // The light on a body is laid along his edge. Where the dots of the picture are whole it is laid a run of dots at a
 // time, and that is to be the same picture as the dots one by one: each dot lit as often, in the same colours, in order.
 test('pictures: the light on a body laid a run at a time lights the same dots, in the same colours, as laid dot by dot', () => game()(function () {
