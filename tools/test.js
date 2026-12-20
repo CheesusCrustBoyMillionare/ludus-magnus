@@ -7485,6 +7485,15 @@ test('played from Steam, campaigns are kept in the files Steam Cloud carries and
   // and with no Steam, nothing of this is there
   assert(wholeGame()(function () { return steamStore === null && saveStore() === localStorage; }), 'in a browser the campaigns are where they were');
 });
+// The exe runs on the WebView2 runtime Windows has, and where there is none on the Fixed Version runtime build.ps1 puts beside it.
+test('the exe ships its own WebView2 runtime for a Windows with none', () => {
+  const cs = read('desktop/Program.cs'), ps = read('desktop/build.ps1');
+  assert(/CreateAsync\(Browser\.Folder\(\)/.test(cs) && cs.includes('"WebView2"') && cs.includes('GetAvailableBrowserVersionString(null)') && cs.includes('"--bundled-webview"'), 'the exe does not fall back on the runtime beside it');
+  assert(cs.includes('"S-1-15-2-1"') && cs.includes('"S-1-15-2-2"'), 'the runtime beside the exe is not opened to the app containers that draw its pages on Windows 10');
+  const v = /\$wvVersion = '(\d+\.\d+\.\d+\.\d+)'/.exec(ps), u = /\$wvUrl += '(https:\/\/[^']+)'/.exec(ps), h = /\$wvSha256 += '([0-9A-F]*)'/.exec(ps);
+  assert(v && u && u[1].endsWith('FixedVersionRuntime.' + v[1] + '.x64.cab'), 'build.ps1 does not say which Fixed Version runtime it ships, and where it is had');
+  assert(h && h[1].length === 64, 'build.ps1 does not pin the SHA-256 of the runtime it downloads');
+});
 test('the interface: a week is ended from its button, and a practice bout is begun, fought out and left', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
   slot = 1; newGame(); G.tut.on = false; G.tut.hints = false; ui.handsTold = true;
@@ -7904,6 +7913,10 @@ if (!noExe) {
   });
   test('exe launches and shows the game', () => {
     const r = spawnSync(process.execPath, [path.join(__dirname, 'check-exe.js')], { encoding: 'utf8', timeout: 90000 });
+    assert(r.status === 0, (r.stdout || r.stderr || 'no output').trim().slice(0, 300));
+  });
+  test('exe launches on the WebView2 runtime it ships with', () => {
+    const r = spawnSync(process.execPath, [path.join(__dirname, 'check-exe.js'), '--bundled'], { encoding: 'utf8', timeout: 90000 });
     assert(r.status === 0, (r.stdout || r.stderr || 'no output').trim().slice(0, 300));
   });
 }
