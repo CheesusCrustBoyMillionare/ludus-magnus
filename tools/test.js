@@ -1646,7 +1646,7 @@ test('the faces of those who are no fighters: every other school, every power of
   // those of the main story, by the same hand, in the colours of the house they serve, each somebody other than the eight
   assert(Object.keys(FOLK_SAGA).sort().join() === Object.keys(SAGA_PEOPLE).sort().join(), 'the faces of the main story are not those who speak in it, each once: ' + Object.keys(FOLK_SAGA));
   for (const k of Object.keys(FOLK_SAGA)) {
-    const P0 = SAGA_PEOPLE[k], d = houseDef(P0.house), P = paint(folkMan(FOLK_SAGA[k], P0.name), P0.name, d.col, d.colD);
+    const P0 = SAGA_PEOPLE[k], d = P0.house ? houseDef(P0.house) : P0, P = paint(folkMan(FOLK_SAGA[k], P0.name), P0.name, d.col, d.colD);
     assert(seated() && !P.includes('') && eyed(P), P0.name + ' does not sit before a fighter\'s wall with his eyes on a fighter\'s row (' + said.length + ' blocks)');
     for (const b of Object.keys(eight)) assert(other(P, eight[b]).length >= 300, P0.name + ' is all but the face of ' + b);
   }
@@ -6470,7 +6470,7 @@ test('the province: a save made when a place was one fight opens on the mouth of
 test('the province: every room of a place has its picture, three openings and ground to walk, and every place is rooms of its own kind from its mouth to its heart', () => drawingGame()(function () {
   newGame(); landmarkCache = {}; wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
   const keys = Object.keys(ROOMS), cv0 = document.createElement('canvas'); cv0.width = 1180; cv0.height = 380; cv0.offsetWidth = 1180;
-  assert(keys.length === 25, 'the rooms: ' + keys.join());
+  assert(keys.length === 26, 'the rooms: ' + keys.join());
   for (const key of keys) { const D = ROOMS[key], Sc = PLACE_SCENES[key], W = D.walk, bare = roomShown(key); assert(W.blocks === undefined, key + ': what stands on its ground is still written down by hand');
     yardForce = { weather: 'clear', u: 0.4 }; drawPlace(cv0, 7, key); const B = landBlocks(W);      // (what stands on its ground is what it said as it was painted)
     assert(Sc && Sc.wild && typeof Sc.draw === 'function', key + ': nothing paints it');
@@ -6486,9 +6486,9 @@ test('the province: every room of a place has its picture, three openings and gr
   // every place there is: each node of it is a room of its kind, the mouth first and the heart last, and no way on is without a look
   let places = 0; const used = new Set(), kinds = new Set();
   for (const seed of QUICK ? [1, 2] : [1, 2, 3, 4, 5, 6]) for (const hunted of ['beast', 'outlaws']) {
-    newGame(); landmarkCache = {}; wildMap().seed = seed * 7919; G.tally.wins = 1; G.day = 6; postBounty(); G.bounty.kind = hunted;
-    for (const s of wildSites().filter(placeIs)) { const kind = PLACE_KIND[s.kind], set = roomSetOf(kind), S = placeShape(s), heart = kind === 'hold' ? 'room_hold' : kind === 'barrow' ? 'room_barrow' : 'room_' + set + '_heart';
-      assert(set === (kind === 'hunt' ? (hunted === 'beast' ? 'cave' : 'camp') : { lair: 'cave', camp: 'camp', ruin: 'ruin', hold: 'camp', barrow: 'tomb' }[kind]), s.name + ': its pictures are of the wrong kind of place: ' + set);
+    newGame(); landmarkCache = {}; wildMap().seed = seed * 7919; G.tally.wins = 1; G.day = 6; postBounty(); G.bounty.kind = hunted; G.dynasty.saga.ch = 10; landmarkCache = { 'The fallen colossus': { x: 1500, y: 900 } };      // (and the cellar under the colossus, open while the main story stands there)
+    for (const s of wildSites().filter(placeIs)) { const kind = PLACE_KIND[s.kind], set = roomSetOf(kind), S = placeShape(s), heart = kind === 'hold' ? 'room_hold' : kind === 'barrow' ? 'room_barrow' : kind === 'vault' ? 'room_vault' : 'room_' + set + '_heart';
+      assert(set === (kind === 'hunt' ? (hunted === 'beast' ? 'cave' : 'camp') : { lair: 'cave', camp: 'camp', ruin: 'ruin', hold: 'camp', barrow: 'tomb', vault: 'ruin' }[kind]), s.name + ': its pictures are of the wrong kind of place: ' + set);
       for (let i = 0; i < S.n; i++) { const key = roomKey(kind, S, i), D = ROOMS[key], n = S.to[i].length;
         assert(D && D.set === set, s.name + ': node ' + i + ' has no room of its kind: ' + key);
         assert(key === (i === 0 ? 'room_' + set + '_mouth' : i === S.heart ? heart : 'room_' + set + '_' + S.look[i]), s.name + ': node ' + i + ' is the wrong room: ' + key);
@@ -6497,7 +6497,7 @@ test('the province: every room of a place has its picture, three openings and gr
       }
       places++; kinds.add(kind); }
   }
-  assert(places > 40 && kinds.size === 6, 'too few places were looked at: ' + places + ' of ' + [...kinds].join());
+  assert(places > 40 && kinds.size === 7, 'too few places were looked at: ' + places + ' of ' + [...kinds].join());
   for (const set in ROOM_WAY_SIZE) for (const look in ROOM_WAY_SIZE[set]) assert(used.has(set + ':' + look), 'an opening is painted that no place has: ' + set + ' ' + look);
 }));
 
@@ -7084,6 +7084,72 @@ test('the main story, Act II: Charun waits for the provincial arena; Brennus is 
     for (let i = 0; i < 30; i++) assert(!week(), 'a chapter of an act not yet written was told');
     const J = sagaJournal();
     assert(J.lines.length === 4 && S.told.every(x => x.ch >= 4) && /Magistrate/.test(J.next) && !badNumber(G), 'the record house does not show the second act as it was told');
+  }
+}));
+
+test('the main story, Act III: Aquila\'s men come for the school, sooner if his money was sent back; word from the Blackmere waits for the city arena; Glycon is fought for, bought or left at the causeway, and a fight lost there only sends him into the reeds for a week; where he is kept; the cellar under the colossus is a place with a way through it, open only then; and what is done with the account', () => game()(function () {
+  // a week passes; anything the story is not waiting on is put aside unanswered
+  const week = () => { endDay(); if (G.pendingEvent && !EVENTS[G.pendingEvent.id].saga) { G.pendingEvent = null; G.eventQueue = []; } return G.pendingEvent ? G.pendingEvent.id : null; };
+  const until = (id, n) => { for (let i = 0; i < n; i++) { const got = week(); if (got) { assert(got === id, 'the story came to ' + got + ' where ' + id + ' was looked for'); return i; } } assert(false, id + ' was not told in ' + n + ' weeks'); };
+  const home = () => { G.field = null; G.pendingEvent = null; G.eventQueue = []; };
+  for (const a of [0, 1, 2]) {
+    newGame(); G.denarii = 50000; G.tally.wins = 1; G.fac.barracks = 2;
+    const S = G.dynasty.saga; Object.assign(S, { ch: 7, at: G.day, said: { sagaBribe: ['took', 'refused', 'forum'][a] } });
+    // the Senator's men, in his colours, now and then: not at all while his money is kept, until the third act
+    let pressed = 0;
+    for (let i = 0; i < 400; i++) { G.pendingEvent = null; if (sagaTick()) { const pe = G.pendingEvent; assert(SAGA_PRESS.includes(pe.id) && pe.c.h === 'aquila' && EVENTS[pe.id].text(pe.c).includes(houseDef('aquila').name), 'Aquila\'s men came as ' + pe.id + ' in the colours of ' + pe.c.h); pressed++; } }
+    assert((pressed > 4) === (a !== 0) && pressed < 60, 'the Senator\'s men came ' + pressed + ' times in 400 weeks, his money ' + S.said.sagaBribe);
+    home();
+    for (let i = 0; i < 6; i++) assert(!week(), 'word came from the Blackmere before the school was known in the city');
+    G.fame = Math.max(G.fame, TIERS[2].fame);
+    until('sagaMarsh', 4);
+    const d0 = G.denarii; answerEvent(a);
+    assert(S.ch === 8 && S.said.sagaMarsh === ['sent', 'hid', 'guild'][a] && wildMap().marks.t_glycon && !!S.hid === (a === 1) && G.denarii === d0 - (a === 1 ? 40 : 0), 'the Blackmere did not send the school to the causeway as it was answered');
+    assert(sagaPressing(S), 'Aquila\'s men do not come in the third act');
+    // the causeway
+    assert(wildEnter(), 'the school marches out'); G.field.packs = [];
+    const meet = () => { const site = wildSites().find(s => s.tale === 'glycon'); assert(site && site.x === landmarkAt('The causeway').x && site.y === landmarkAt('The causeway').y, 'Glycon is not at the causeway'); G.pendingEvent = null; assert(wildVisit(site) && G.pendingEvent.id === 'wTale' && G.pendingEvent.c.tid === 'glycon', 'Glycon is not met'); };
+    meet();
+    if (a === 0) {
+      answerEvent(0); let F = G.field.fight;
+      assert(F && F.win === 'tale' && F.tid === 'glycon' && F.foes[0].name === 'Vettius' && F.foes.length === 1 + Math.max(1, wildCount(F.tier) - 2), 'Glycon is not fought for, against Vettius and his men');
+      const lost = WILD_LOSSES.tale(F); G.field.fight = null;
+      assert(/reeds/.test(lost) && taleOf('glycon').wait > G.day && !taleOf('glycon').done && S.ch === 8 && !wildSites().some(s => s.tale === 'glycon'), 'a fight lost at the causeway does not send Glycon into the reeds');
+      G.day += 7; meet(); answerEvent(0); F = G.field.fight; assert(F && F.tid === 'glycon', 'Glycon is not fought for a second time');
+      wonWild(); home();
+    } else { const d1 = G.denarii, cost = 100 * glyconTier('glycon'); answerEvent(a); home(); assert(G.denarii === d1 - (a === 1 ? cost : 0), 'the hired men were not paid what was said'); }
+    const t = taleOf('glycon');
+    assert(t.done && t.end === ['saved', 'bought', 'left'][a] && S.said.sagaCauseway === t.end && S.glycon === (a === 2 ? 'taken' : 'found') && S.ch === (a === 2 ? 10 : 9), 'the causeway did not end as it was answered: ' + JSON.stringify([t, S.ch, S.glycon]));
+    assert(!taleSites().some(s => s.tale === 'glycon') && taleLore('The causeway').length > 20, 'the causeway does not remember Glycon');
+    // where Glycon is kept
+    if (a !== 2) {
+      if (a === 0) G.staff.medicus = { name: 'Staff', skill: 1, wage: 3 };
+      until('sagaGlycon', 3);
+      assert(/between the fingers/.test(EVENTS.sagaGlycon.text({})) && EVENTS.sagaGlycon.speaks === 'saga:glycon', 'Glycon does not say where his account is');
+      const tp = G.patrons.temple, gp = G.patrons.guild; answerEvent(a);
+      assert(S.witness === ['school', 'temple', 'guild'][a] && S.ch === 10, 'Glycon is not kept where he was sent');
+      assert(a !== 0 || (G.staff.medicus.name === 'Glycon' && G.staff.medicus.skill === 3 && G.staff.medicus.saga === 'glycon' && staffLvl('medicus') === 3), 'Glycon is not the medicus');
+      assert(G.patrons.temple === clamp(tp + (a === 1 ? 6 : 0), 0, 100) && G.patrons.guild === clamp(gp + (a === 2 ? 6 : 0), 0, 100), 'where Glycon went did not please whom it said');
+    } else assert(!S.witness, 'Glycon is a witness after he was left to Aquila\'s men');
+    assert(wildMap().marks.vault, 'the colossus is not marked');
+    for (let i = 0; i < 6; i++) assert(!week(), 'the story went on without the school going to the colossus');
+    // the cellar under the colossus
+    assert(wildEnter(), 'the school marches out again'); G.field.packs = [];
+    const v = wildSites().find(s => s.id === 'vault');
+    assert(v && placeIs(v) && siteLive(v) && v.x === landmarkAt('The fallen colossus').x && v.y === landmarkAt('The fallen colossus').y && v.tier >= 3, 'the cellar is not under the colossus');
+    assert(placeShape(v).n === 3 && placeDeal(v).map(N => N.k).join() === 'mouth,fight,heart', 'the cellar is not the gap, the stair and the cellar');
+    G.pendingEvent = null; assert(wildVisit(v) && G.pendingEvent.id === 'wPlace', 'the cellar is not gone into');
+    throughPlace(); home();
+    assert(S.ch === 11 && S.said.sagaVault === 'found' && siteDone(v) && !siteLive(v) && !wildMap().marks.vault, 'the account was not taken from the cellar');
+    // the account
+    if (a === 0) G.patrons.guild = 60;
+    until('sagaAccount', 3);
+    const aq = houseOf('aquila').grudge; answerEvent(a);
+    assert(S.ch === 12 && S.writ === ['tablets', 'account', 'burned'][a] && houseOf('aquila').grudge === clamp(aq - (a === 2 ? 20 : 0), 0, 100), 'the account was not dealt with as it was answered');
+    assert(!sagaPressing(S), 'Aquila\'s men go on coming after the third act');
+    for (let i = 0; i < 30; i++) assert(!week(), 'a chapter of an act not yet written was told');
+    const J = sagaJournal();
+    assert(J.lines.length === (a === 2 ? 4 : 5) && /Great Arena/.test(J.next) && !badNumber(G), 'the record house does not show the third act as it was told');
   }
 }));
 

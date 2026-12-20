@@ -465,7 +465,8 @@ const SITE_NAMES = {
 let wildSiteCache = null;
 function wildSites() {
   const M = wildMap();
-  if (wildSiteCache && wildSiteCache.seed === M.seed) return (bountyLive() ? wildSiteCache.list.concat(bountySite()) : wildSiteCache.list).concat(errandSites());
+  const story = () => (typeof sagaSites === 'function' ? sagaSites() : []);      // (where the main story leads: saga.js)
+  if (wildSiteCache && wildSiteCache.seed === M.seed) return (bountyLive() ? wildSiteCache.list.concat(bountySite()) : wildSiteCache.list).concat(errandSites(), story());
   const rnd = wildRng(M.seed), deck = SITE_DECK.slice();
   for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
   const list = wildLand().sites.map((s, i) => {
@@ -474,7 +475,7 @@ function wildSites() {
   });
   for (const f of WILD_FIXED) list.push({ id: f.id, kind: f.kind, x: f.tx * 10 + 5, y: f.ty * 10 + 5, tier: wildTier(f.tx * 10, f.ty * 10), name: f.name, fixed: true });
   wildSiteCache = { seed: M.seed, list };
-  return (bountyLive() ? list.concat(bountySite()) : list).concat(errandSites());
+  return (bountyLive() ? list.concat(bountySite()) : list).concat(errandSites(), story());
 }
 // ---------- bounties: the Magistrate pays for a head, or a hide ----------
 const BOUNTY_NAMES = {
@@ -2943,7 +2944,7 @@ function placeStep(P, to) {
   return said;
 }
 // What a fight inside a place is fought on, and under what name.
-const placeGround = s => ({ lair: s.tier >= 3 ? 'rock' : 'forest', camp: 'camp', ruin: 'ruin', hunt: G.bounty && G.bounty.kind === 'beast' ? 'forest' : 'camp', hold: 'camp', barrow: 'rock' })[PLACE_KIND[s.kind]];
+const placeGround = s => ({ lair: s.tier >= 3 ? 'rock' : 'forest', camp: 'camp', ruin: 'ruin', hunt: G.bounty && G.bounty.kind === 'beast' ? 'forest' : 'camp', hold: 'camp', barrow: 'rock', vault: 'ruin' })[PLACE_KIND[s.kind]];
 const placeFight = (s, title, foes, o) => wildFight(title, foes, placeGround(s), 'place', Object.assign({ sid: s.id, day: false, tier: s.tier }, o || {}));
 // What a situation is told about: the visit, the place and its skulls, and the man it turns on, if it has one.
 const placeX = (P, s) => ({ P, s, t: clamp(s.tier, 1, 5), man: (P.man && byId(P.man)) || null });

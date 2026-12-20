@@ -1304,6 +1304,9 @@ const FOLK_SAGA = {
   // Phileros, steward to Senator Aquila: a Greek freedman in his master's blue, with the accounts on the wall behind him
   phileros: { skin: '#d6a47a', hair: '#2a1c14', str: 6, age: 1, jaw: 2, nose: 3, brow: 1, mouth: 1, eyes: 3, style: 0, line: 1, curly: true, beard: 3,
     dress: 'cloak', cloth: 'house', under: '#e2dccb', pin: '#e8b545', wall: 'tablets' },
+  // Glycon, who was physician to House Aquila: an old Greek gone grey in the marsh, in a cloak the colour of reeds, with the snake of his god
+  glycon: { skin: '#d9ae86', hair: '#c9c4b8', str: 3, age: 2, jaw: 0, nose: 2, brow: 2, mouth: 2, eyes: 1, style: 1, line: 3, beard: 4,
+    dress: 'drape', cloth: '#7d8a6a', under: '#d8d0b8', wall: 'snake' },
 };
 // The posts of the household: what the holder of each wears and carries, whoever he is, and what the post makes of
 // his face (own: f is his face as his name gave it, n(k) the next number out of his name, 0 to k - 1).

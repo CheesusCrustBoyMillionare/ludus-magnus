@@ -4791,8 +4791,8 @@ PLACE_SCENES.land_columns = { wild: true, draw(E) {
 const COLOSSUS = { name: 'The fallen colossus' };
 const COLOSSUS_DRILL = [[224, 178, 1], [246, 178, -1], [300, 185, 1], [322, 185, -1], [372, 178, 1], [394, 178, -1], [262, 188, 1], [284, 188, -1]];      // (who drills against whom, and where)
 function colossusFacts() {
-  const sites = landSites(COLOSSUS.name);
-  return { used: landUsed(COLOSSUS.name), ...landFolk(sites) };
+  const sites = landSites(COLOSSUS.name), S = G.dynasty && G.dynasty.saga;
+  return { used: landUsed(COLOSSUS.name), vault: sites.find(s => s.kind === 'vault') || null, dug: !!S && S.ch >= 10, ...landFolk(sites) };      // (vault: the way down to the cellar under it, of the main story, saga.js; dug: it has been dug open)
 }
 LAND_SCENES[COLOSSUS.name] = { key: 'land_colossus', facts: colossusFacts,
   // the grass before it
@@ -4802,6 +4802,8 @@ LAND_SCENES[COLOSSUS.name] = { key: 'land_colossus', facts: colossusFacts,
     const out = [];
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [470, 130, 560, 168] : [520, 130, 544, 170], at: f.errand.kind === 'errand_fight' ? [456, 180] : [508, 180], mark: f.errand.kind === 'errand_fight' ? [514, 122] : [532, 122], go: () => landMeet(f.errand) });
     out.push({ id: 'head', name: 'The head', box: [72, 52, 200, 150], at: [136, 178], look: 'An emperor, some say. Which one, nobody says. The crack runs from the hair to the lip, and a lizard lives in it.' });
+    if (f.vault) out.push({ id: 'vault', name: 'The way down between the fingers', box: [380, 140, 426, 166], at: [402, 178], mark: [404, 132], go: () => landMeet(f.vault) });
+    else if (f.dug) out.push({ id: 'dug', name: 'The hole between the fingers', box: [380, 146, 426, 166], at: [402, 178], look: 'Where Glycon buried his account, and Aquila\'s men dug for it. The stair goes down into the dark, and the cellar at the bottom of it is empty now.' });
     out.push({ id: 'hand', name: 'The hand', box: [352, 112, 420, 166], at: [386, 178], look: 'Open, palm up, as if it had been holding something out. Each finger is as long as a man. Children are put to sleep in the palm at haymaking.' });
     out.push({ id: 'robe', name: 'The folds of the robe', box: [244, 108, 350, 166], at: [296, 178], look: 'Cut to look like wool, and the lichen has made it look like wool that wants washing.' });
     out.push({ id: 'feet', name: 'Its feet, still on the plinth', box: [452, 54, 560, 110], look: 'Sandalled, to the ankle, and above that nothing. Whatever was written on the plinth has been cut away with care.' });
@@ -4849,6 +4851,7 @@ PLACE_SCENES.land_colossus = { wild: true, draw(E) {
   for (let q = 0; q < 8; q++) { const fx = 256 + q * 13, bend = Math.round(Math.sin(q * 0.9) * 4); for (let r = 0; r < 46; r += 2) R(fx + Math.round(Math.sin(r * 0.08 + q) * 3) + bend, 116 + r, 3, 2, S5); for (let r = 0; r < 46; r += 2) R(fx + 3 + Math.round(Math.sin(r * 0.08 + q) * 3) + bend, 116 + r, 2, 2, S2); }      // the folds, cut to look like wool
   R(352, 126, 28, 40, S1); R(352, 126, 28, 3, SL); R(352, 126, 4, 40, S2);                                                                                         // the palm
   for (let q = 0; q < 4; q++) { const fy = 126 + q * 10, fl = 44 - Math.abs(q - 1) * 6; R(380, fy, fl, 8, S1); R(380, fy, fl, 2, SL); R(380, fy + 6, fl, 2, S5); R(380 + Math.round(fl * 0.45), fy, 1, 8, S4); R(380 + Math.round(fl * 0.75), fy, 1, 8, S4); R(380 + fl - 5, fy + 1, 5, 4, S2); } R(356, 116, 22, 10, S1); R(356, 116, 22, 2, SL); R(372, 110, 8, 8, S3);      // the fingers, each as long as a man; and the thumb
+  if (f.dug) { R(382, 152, 34, 4, '#1a1612'); R(384, 151, 28, 1, '#2e2a24'); R(386, 156, 24, 1, '#3a342c'); R(382, 152, 1, 4, S5); R(388, 153, 6, 1, '#3a342c'); }      // (the hole dug down between two of them, to the stair under the statue: saga.js)
   for (let q = 0; q < 26; q++) { const lx = 252 + Math.round(wildHash(q, 5, 4505) * 164), ly = 116 + Math.round(wildHash(q, 6, 4506) * 44); R(lx, ly, 3 + (q % 3) * 2, 2, SE === 3 ? '#8a8a6a' : LI[q % 3]); }
   // a length of the shin, hollow, and green inside
   R(404, 166, 48, 2, 'rgba(0,0,0,.2)'); E.stands(166, { deep: 12 }); R(406, 144, 44, 22, S1); R(406, 144, 44, 3, SL); R(406, 163, 44, 3, S5); landBlob(R, 450, 155, 6, 10, S3); landBlob(R, 451, 155, 4, 7, '#3a5a4a'); landBlob(R, 452, 156, 2, 4, '#1c2a24'); E.stands();
@@ -4859,6 +4862,7 @@ PLACE_SCENES.land_colossus = { wild: true, draw(E) {
   // ---- the grass before it ----
   R(0, 168, 590, 22, grass); landFringe(E, 168, grassD, 4); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 171 + Math.round(wildHash(i, 8, 18) * 17), 3, 1, i % 3 ? grassD : grassL);
   if (drilling || f.used) E.bare(() => landBlob(R, 310, 180, 110, 6, shade(grass, 0.88)));      // (the grass trodden by the drill)
+  if (f.dug) E.bare(() => { landBlob(R, 404, 172, 24, 4, '#6a5a44'); landBlob(R, 402, 171, 16, 3, '#85725a'); landBlob(R, 400, 170, 8, 1, '#9a8668'); for (let q = 0; q < 6; q++) R(390 + q * 5, 172 + (q % 2), 2, 1, '#4a3c2c'); });      // (the spoil thrown out of it)
   landFoot(E, 168);
   E.wetOn(168);
   if (E.snow > 0.03) { landSnow(E, 168, 22); ctx.globalAlpha = 0.72 * E.snow; R(HX + 16, HY - 4, HW - 32, 4, '#eef3f9'); R(446, 102, 134, 3, '#eef3f9'); ctx.globalAlpha = 1; }
@@ -5200,6 +5204,7 @@ LAND_SCENES[CAUSEWAY.name] = { key: 'land_causeway', facts: causewayFacts,
   spots(f) {
     const out = [];
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [520, 134, 590, 189] : [548, 140, 572, 184], at: f.errand.kind === 'errand_fight' ? [506, 182] : [536, 183], mark: f.errand.kind === 'errand_fight' ? [548, 126] : [560, 134], go: () => landMeet(f.errand) });
+    if (f.tale) out.push({ id: 'tale', name: 'The Greek, and the men who have come for him', box: [404, 140, 476, 188], at: [392, 182], mark: [452, 132], go: () => landMeet(f.tale) });
     out.push({ id: 'stones', name: 'The stones', box: [150, 132, 440, 150], at: [296, 178], look: 'Each on four piles, and no two at one height. Keep to the stones. Men have not: the marsh has a hat of somebody\'s, there, by the third.' });
     out.push({ id: 'lamp', name: 'The lamp at the far end', box: [520, 92, 546, 132], look: 'Lit at dusk by whoever crosses last. It is a rule older than the stones, and it has not once been broken.' });
     out.push({ id: 'punt', name: 'The punt', box: [226, 152, 300, 166], at: [262, 178], look: 'Tied under the fourth stone, and nobody will say whose. The pole is worn smooth at two heights, by two different hands.' });
@@ -5266,6 +5271,11 @@ PLACE_SCENES.land_causeway = { wild: true, draw(E) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => landBand(E, [[544, 178], [562, 186], [580, 178]])]);      // men who take a toll that nobody set
     else people.push([180, () => { E.P(560, 180, -1, townsman(0)); }]);
   }
+  // Glycon, of the main story (saga.js), held between two of Senator Aquila's men in his blue, and Vettius before them with the writ
+  if (f.tale) { const blue = '#2f6db8', pull = Math.sin(T * 2.2) > 0.6 ? 1 : 0;
+    people.push([180, () => E.P(452, 180, -1, { staff: 1, tunic: '#7d8a6a', skin: '#d9ae86', hair: '#c9c4b8', item: 'bag', face: 'up', hand: [-6, -20], far: [5, -20] })],      // (his arms held out by the men either side)
+      [184, () => E.P(438, 184 - pull, 1, { staff: 1, tunic: blue, skin: '#c48a5e', hair: '#2a1c14', hand: [6, -21] })], [178, () => E.P(468, 178, -1, { staff: 1, tunic: blue, skin: '#b8805a', hair: '#3a2a1c', hand: [-6, -21] })],
+      [182, () => E.P(414, 182, -1, { staff: 1, tunic: blue, skin: '#a8724e', hair: '#1e1612', item: 'scroll', cloak: '#1d4577' })]); }      // (Vettius, with the Senator's writ)
   // the school; and, sat to their lines, a float out on the black water for each
   people.push(...landParty(E, { from: 0, mule: [22, 182], lanista: [70, 182],
     at: [[52, 181], [36, 187], [20, 181], [6, 188], [60, 189], [28, 177], [44, 176], [12, 178]], rest: f.used ? CAUSEWAY_LINES : null, sit: true,

@@ -2095,7 +2095,7 @@ function bookModal(msg) {
 }
 // Word of a place, bought of the old hunter at the tavern: every place on the family's map that has a way through it,
 // with its price; and under each he has told of already, the chart he drew of it.
-const WORD_KIND = { lair: 'a lair', camp: 'a camp', ruin: 'a ruin', bounty: 'the Magistrate\'s bounty', chief: 'the outlaws\' fort', barrow: 'a tomb of the old kings' };
+const WORD_KIND = { lair: 'a lair', camp: 'a camp', ruin: 'a ruin', bounty: 'the Magistrate\'s bounty', chief: 'the outlaws\' fort', barrow: 'a tomb of the old kings', vault: 'the cellar under the colossus' };
 function wordModal(msg) {
   const rows = placeWordList().map(({ s, cost, told }) => { const why = G.denarii < cost ? `It costs ${cost} denarii, and you have ${G.denarii}.` : '', t = clamp(s.tier, 1, 5);
     return `<div class="wplace${msg && msg.sid === s.id ? ' new' : ''}"><div class="wname"><b>${esc(s.name)}</b> <span class="skulls" role="img" aria-label="danger ${t} of 5">${'<i></i>'.repeat(t)}</span><small>${WORD_KIND[s.kind]}, ${rumourWay(s.x, s.y)} of the town in ${esc(rumourName(wildRegion(s.x, s.y)))}</small></div>
@@ -2861,9 +2861,9 @@ function folkSaid(said) {
   const [kind, key] = said.split(':');
   if (kind === 'house') { const d = houseDef(key), H = houseOf(key); return d && FOLK[key] ? [folkMan(FOLK[key], d.lanista, 0, H && H.grudge >= 40 ? 'angry' : ''), d.col, d.colD] : null; }
   if (kind === 'patron') return PATRONS[key] && FOLK[key] ? [folkMan(FOLK[key], PATRONS[key].name, 0, G.patrons[key] >= 60 ? 'proud' : '')] : null;
-  if (kind === 'post') { const st = G.staff[key]; return FOLK_POST[key] ? [st ? folkMan(folkFace(st.name, key), st.name, st.skill) : folkMan(folkVacant(key))] : null; }
+  if (kind === 'post') { const st = G.staff[key]; return FOLK_POST[key] ? [st ? folkMan(st.saga && FOLK_SAGA[st.saga] ? FOLK_SAGA[st.saga] : folkFace(st.name, key), st.name, st.skill) : folkMan(folkVacant(key))] : null; }      // (one of the main story who holds a post has his own face: saga.js)
   if (kind === 'hire') { const h = G.hires.find(x => x.id === +key); return h ? [folkMan(folkFace(h.name, h.role), h.name, h.skill)] : null; }
-  if (kind === 'saga') { const P = typeof SAGA_PEOPLE !== 'undefined' && SAGA_PEOPLE[key], d = P && houseDef(P.house); return P && FOLK_SAGA[key] ? [folkMan(FOLK_SAGA[key], P.name), d && d.col, d && d.colD] : null; }
+  if (kind === 'saga') { const P = typeof SAGA_PEOPLE !== 'undefined' && SAGA_PEOPLE[key], d = P && (P.house ? houseDef(P.house) : P); return P && FOLK_SAGA[key] ? [folkMan(FOLK_SAGA[key], P.name), d && d.col, d && d.colD] : null; }
   return null;
 }
 

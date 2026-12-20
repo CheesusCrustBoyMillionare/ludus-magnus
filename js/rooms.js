@@ -1122,6 +1122,36 @@ roomAdd('room_ruin_heart', 'ruin', { indoor: true, stone: '#9a9282', stand: [392
   if (V.tier >= 3) { for (const lx of [150, 452]) { R(lx - 1, 120, 2, 30, '#5a5a5a'); R(lx - 5, 148, 10, 2, '#5a5a5a'); R(lx - 4, 116, 8, 4, '#8a6a3a'); R(lx - 4, 116, 8, 1, '#b98a34'); E.lamp(lx, 114, 150); } }      // (robbers work by lamplight)
   else roomBones(E, 380, 152, 180, 8, 8, 1052);
 });
+// ---------- the cellar under the fallen colossus (the main story, saga.js) ----------
+// One long vault cut in the rock before the statue was set on it, and in its back wall the footing of the statue, the
+// bronze of its heel gone green; a niche low in the footing, broken open, where Glycon laid his account in lead; and
+// the floor before it dug up by lamplight, with a spade left in the spoil.
+roomAdd('room_vault', 'ruin', { indoor: true, stone: '#8a8070', stand: [420, 174] }, (E, Q) => {
+  const { R } = E, st = '#8a8070', stL = shade(st, 1.16), stD = shade(st, 0.76), stDD = shade(st, 0.52), br = ['#6aa088', '#4f8a72', '#3a6a58', '#2a4a40'], wood = '#6a4a2a', iron = '#3a3430';
+  const arch = x => { const d = (x - 295) / 300; return Math.round(14 + 40 * (1 - Math.sqrt(Math.max(0, 1 - d * d)))); };      // (the wall goes up into the one round of the vault)
+  const W = roomWall(0, 590, 150, arch, 1061, { ch: 10 });
+  landKept(E, 'vault', 0, 152, R => {
+    R(0, 0, 590, 152, '#15110e');
+    roomMasonry(R, W, { pal: st, sun: -1, green: 10, gone: 1 });
+    for (let x = 0; x < 590; x++) { const y = arch(x), v = Math.floor(x / 11) % 2; R(x, y - 3, 1, 7, v ? stL : st); R(x, y - 3, 1, 1, stDD); R(x, y + 4, 1, 1, stDD); if (x % 11 === 0) R(x, y - 2, 1, 6, stD); }      // the stones of the vault
+    R(250, 40, 90, 110, stD); R(250, 40, 90, 2, st); R(250, 40, 2, 110, st); R(338, 40, 2, 110, stDD);      // the footing, of the living rock
+    R(262, 54, 66, 40, br[2]); R(262, 54, 66, 3, br[0]); R(262, 57, 4, 37, br[1]); R(324, 57, 4, 37, br[3]); for (let q = 0; q < 5; q++) R(270 + q * 12, 62, 2, 28, br[3]); R(262, 92, 66, 2, br[3]);      // the heel of the sandal, and its straps
+    for (let q = 0; q < 9; q++) R(264 + q * 7, 94 + (q % 3), 2, 6 + (q * 5) % 9, br[1]);      // (the green run down the rock under it)
+    R(282, 120, 26, 18, '#0e0b09'); R(280, 118, 30, 2, stL); R(280, 138, 30, 2, stDD); for (let q = 0; q < 5; q++) R(276 + q * 9, 140 + (q % 2) * 3, 6, 3, '#d8d0bc');      // the niche, and the plaster broken out of it
+    roomWeb(R, 0, 54, 28, 26); roomWeb(R, 590, 54, -26, 24);
+    for (const hx of [120, 470]) { R(hx - 6, 96, 12, 3, iron); R(hx - 1, 99, 2, 8, iron); R(hx - 4, 88, 8, 8, '#2a2420'); }      // brackets for lamps that nobody had lit for thirty years
+  });
+  E.floor(150, '#7a7262', '#5f584a', 'flags');
+  Q.ways();
+  E.shut(250, 158, 340, 172);                      // (the hole they dug: nobody walks into it)
+  E.bare(() => {                                   // the floor taken up, and the earth thrown out of it
+    R(248, 156, 94, 18, '#5f584a'); R(250, 158, 90, 14, '#120e0b'); R(250, 158, 90, 3, '#4a3c2c'); R(250, 158, 90, 1, '#6b5a44'); R(248, 156, 94, 1, '#a39c8a'); R(248, 173, 94, 1, '#3a342c');
+    landBlob(R, 372, 166, 24, 6, '#5a4a36'); landBlob(R, 370, 165, 18, 4, '#6b5a44'); landBlob(R, 368, 163, 10, 2, '#85725a');
+    for (const lx of [234, 356]) { R(lx - 3, 156, 6, 2, '#6a5040'); R(lx - 2, 154, 4, 2, '#8a6a3a'); R(lx, 152, 1, 2, '#f5c04a'); }      // the lamps they dug by, on the floor at the edge of it
+  });
+  Q.people.push([167, () => { for (let k = 0; k < 24; k++) R(378 + Math.round(k * 0.25), 166 - k, 2, 1, wood); R(381, 166, 6, 5, iron); R(381, 166, 6, 1, '#6a6460'); }]);      // the spade, stuck in the spoil
+  for (const lx of [234, 356]) E.lamp(lx, 151, 157);
+});
 // ---------- the tomb of the hill-king: its mound, what stands about it, and what is under it ----------
 // The stone it is built of under the turf, from its light to its dark; the stone of it that stands out in the
 // weather; and the colours its people paint with.

@@ -15,6 +15,11 @@
 //   clues  what has been found out besides, by name
 //   told   what the record house shows, one line to each answer: { ch, d, t }
 //   brennus  'home' once Brennus has come home to the school (murmillones train faster: trainRate, sim.js)
+//   hid      the eel-men were paid to hide Glycon until the school came
+//   glycon   'found' (the school has him) or 'taken' (it left him to Aquila's men)
+//   witness  where Glycon is kept, the living half of the proof: 'school' (he is the medicus), 'temple' or 'guild'
+//   writ     the written half: 'tablets' (Glycon's account beside the Guild's copy of the wager tablets), 'account'
+//            (the account alone) or 'burned'
 //   bought   the Senator's money was taken
 
 // The sum Senator Aquila holds against the house, payable on the day the school is next summoned to Rome.
@@ -29,10 +34,11 @@ function sagaTell(id, ch, answer, line) {
   S.told.push({ ch, d: G.day, t: line });
   log(`What the uncle owed: ${line}`, 'gold');
 }
-// Who speaks in the story and is nobody else's: his name, the house whose colours he wears, and what is said of him
+// Who speaks in the story and is nobody else's: his name, the house whose colours he wears (or his own, col and colD), and what is said of him
 // under his face. (His face is in FOLK_SAGA, art.js.)
 const SAGA_PEOPLE = {
   phileros: { name: 'Phileros', house: 'aquila', note: 'Steward to Senator Aquila' },
+  glycon: { name: 'Glycon', col: '#7d8a6a', colD: '#4e5a40', note: 'Physician, once of House Aquila' },      // (nobody's man now: the colours are his own)
 };
 const sagaClue = k => { const S = sagaOf(); if (!S.clues.includes(k)) S.clues.push(k); };
 
@@ -48,14 +54,34 @@ const SAGA = [
   { id: 'sagaDis', when: S => S.ch === 3 && tier() >= 1 && G.day >= S.at + 2 },
   { id: 'sagaFeast', when: S => S.ch === 5 && G.day >= S.at + 2 },
   { id: 'sagaBribe', when: S => S.ch === 6 && G.day >= S.at + 1 },
+  // Act III, once the school is known in the city: word of Glycon from the Blackmere, and the school goes for him (a
+  // story of the place at the causeway, TALES.glycon, open while the chapter stands at 8); where Glycon is kept; the
+  // cellar under the fallen colossus (a place with a way through it, open while the chapter stands at 10); and what is
+  // done with the account found there. Aquila's men come for the school all the while (sagaPress).
+  { id: 'sagaMarsh', when: S => S.ch === 7 && tier() >= 2 && G.day >= S.at + 2 },
+  { id: 'sagaGlycon', when: S => S.ch === 9 && G.day >= S.at + 1 },
+  { id: 'sagaAccount', when: S => S.ch === 11 && G.day >= S.at + 1 },
 ];
 // Called at the end of each week (endDay, sim.js): the next chapter, if its moment has come and the school is at home
 // with nothing else waiting on it.
 function sagaTick() {
   if (G.over || G.ruin || G.won || G.field || G.pendingEvent || isGamesDay()) return false;
   const S = sagaOf(), C = SAGA.find(c => c.when(S));
-  if (!C) return false;
+  if (!C) return sagaPressing(S) && chance(SAGA_PRESS_ODDS) && sagaPress();
   raiseEvent(C.id, EVENTS[C.id].make());
+  return true;
+}
+// ---- 7. Aquila moves ----
+// While the third act lasts (and from the Senator's money on, if it was sent back), the Senator's men come for the
+// school now and then as a rival house's do, and in his house's colours: a spy, lies in the taverns, poison, fire.
+// They are the events a feud brings (sim.js), raised for House Aquila whatever the feuds stand at.
+const SAGA_PRESS = ['spy', 'slander', 'poison', 'arson'], SAGA_PRESS_ODDS = 0.05;
+const sagaPressing = S => S.note.state === 'owed' && (S.ch >= 8 ? S.ch < 12 : S.ch === 7 && S.said.sagaBribe !== 'took');
+function sagaPress() {
+  const ids = SAGA_PRESS.filter(id => EVENTS[id] && ((id !== 'spy' && id !== 'poison') || fit().length > 0));
+  if (!ids.length) return false;
+  const id = pick(ids);
+  raiseEvent(id, Object.assign(EVENTS[id].make(), { h: 'aquila' }));
   return true;
 }
 // The man of the school who stands highest, to be given something.
@@ -204,6 +230,128 @@ TALES.brennus = { name: 'The man on the temple steps', saga: 4,
       ] },
   ] };
 
+// ---- 8. the man in the marsh ----
+// The Senator's hired men at the causeway: a leader of a grade above the country there, and his men (fewer if the
+// school paid the eel-boy to hide Glycon until it came).
+const glyconTier = id => clamp(taleTier(id) + 1, 2, 5);
+const glyconFoes = id => { const t = glyconTier(id); return [questBoss(t, 'Vettius', { boost: 2 })].concat(wildMen(t, Math.max(1, wildCount(t) - (sagaOf().hid ? 3 : 2)))); };
+// Glycon is with the school, or Aquila's men have him: the chapter is told, and what comes next is marked.
+function glyconOut(end, line) {
+  const S = sagaOf(); S.glycon = end === 'left' ? 'taken' : 'found';
+  sagaTell('sagaCauseway', end === 'left' ? 10 : 9, end, line);
+  if (end === 'left' && typeof wildMark === 'function') wildMark('vault', 'tale');
+}
+TALES.glycon = { name: 'The man in the marsh', saga: 8,
+  lore: { saved: { 'The causeway': 'There is a hurdle nailed across the door of the Greek\'s hut. The eel-men leave it shut, and talk about the fight.' },
+    bought: { 'The causeway': 'The Greek\'s hut stands empty. The eel-men say the men in blue went home richer than they came.' },
+    left: { 'The causeway': 'The Greek\'s hut has been burned to the piles. Nobody on the causeway will say who did it.' } },
+  steps: [
+    { mark: 'The causeway', danger: true, who: 'A Greek, and the men who have come for him', title: 'The man in the marsh',
+      text: (t, id, c) => `Past the last stone of the causeway there is a hut on piles, and an old Greek in a physician's cloak is being dragged out of it by two men in blue. Six more stand on the causeway, and their leader, a scarred man called <b>Vettius</b>, has a writ with Senator Aquila's seal. The Greek sees you and stops struggling. "You are the old school," he says. "I am <b>Glycon</b>. I poured the cup." <span class="bad">${skulls(glyconTier(id))}</span>${sizeUp(c, () => glyconFoes(id))}`,
+      opts: [
+        { label: () => 'Fight them for him', ok: canFightNow, go: 'end', run: (t, id) => wildFight('Aquila\'s men at the causeway', glyconFoes(id), 'camp', 'tale', { tier: glyconTier(id), day: true }),
+          won: t => { t.end = 'saved'; glyconOut('saved', 'Aquila\'s men came for the Greek past the causeway on the same day as we did. We fought them for him. He is Glycon, who was physician to House Aquila, and he says he poured the cup.');
+            return 'Vettius goes into the marsh with his writ, and does not come up. The rest run for the causeway. Glycon picks up his bag of instruments, looks at your men, and starts to bind their cuts without being asked. He will come with you.'; },
+          lost: t => { t.wait = G.day + 6; return '<span class="dim">Aquila\'s men drive you back onto the causeway. In the confusion Glycon slips away into the reeds, where only the eel-men can follow. They say he will come back to his hut when it is safe, in a week or so.</span>'; } },
+        { label: (t, id) => `Pay the hired men more than the Senator does (${100 * glyconTier(id)} denarii)`, ok: (t, id) => G.denarii >= 100 * glyconTier(id), go: 'end', run: (t, id) => {
+          t.end = 'bought'; G.denarii -= 100 * glyconTier(id);
+          glyconOut('bought', 'Aquila\'s men came for the Greek past the causeway on the same day as we did. I paid them more than the Senator does, and they went home. He is Glycon, who was physician to House Aquila, and he says he poured the cup.');
+          return 'Vettius counts it twice. "The Senator pays by the day," he says, "and this is a great many days." He tears the writ in half and his men go back across the causeway. Glycon watches them go. "They will tell him," he says. "But not tonight." He will come with you.'; } },
+        { label: () => 'Leave him to them (no witness)', go: 'end', run: t => {
+          t.end = 'left';
+          glyconOut('left', 'Aquila\'s men took the Greek past the causeway. As they dragged him off he shouted to me: "Under the Emperor\'s hand! Between the fingers!"');
+          return 'You stand aside. Vettius nods to you, as one hired man to another. As they drag Glycon past you he twists round and shouts: "<b>Under the Emperor\'s hand! Between the fingers!</b>" Then somebody hits him, and he is quiet. The fallen colossus is marked on your map.'; } },
+      ] },
+  ] };
+
+// ---- 9. where Glycon is kept, and what he hid ----
+// The doctor's post filled by Glycon himself: a master of it, at a master's wage.
+const SAGA_MEDICUS = { name: 'Glycon', skill: 3, wage: 7, saga: 'glycon' };
+// Where Glycon is kept: the chapter is told, and the cellar under the colossus is marked.
+function glyconKept(answer, line) {
+  sagaOf().witness = answer;
+  sagaTell('sagaGlycon', 10, answer, line);
+  if (typeof wildMark === 'function') wildMark('vault', 'tale');
+}
+addEvents({
+  // ---- 8. word from the Blackmere ----
+  sagaMarsh: { title: 'Word from the Blackmere', can: () => true, make: () => ({}),
+    text: () => `A boy from the eel-men of the Blackmere is at your gate, black with mud to the knee. He has walked two days with a message from a Greek who sets bones past the causeway, and he says it exactly as he was told it: "Tell the lanista of the old school that the Senator's men have been asking for me. If he wants to know what was in the cup, he must come before they do."${sagaOf().clues.includes('blackmere') ? ' It is the Greek the Guild master told you of.' : ''} The causeway is marked on your map.`,
+    opts: [
+      { label: () => 'Send the boy home: you are coming', run: () => { sagaOut('sent', 'A boy came from the Blackmere with word from a Greek past the causeway: Aquila\'s men are looking for him, and he knows what was in the cup. I sent word that I am coming.'); return 'The boy eats everything your cook gives him and sets off home before dark. "Come soon," he says. "They are not patient men."'; } },
+      { label: () => 'Pay the boy to hide the Greek until you come (40 denarii)', ok: () => G.denarii >= 40, run: () => { G.denarii -= 40; sagaOf().hid = true; sagaOut('hid', 'A boy came from the Blackmere with word from a Greek past the causeway: Aquila\'s men are looking for him, and he knows what was in the cup. I paid the eel-men to hide him until I come.'); return 'The boy bites each coin. "The eel-men will hide him in the reeds," he says. "The Senator\'s men will not find more than a few of us to ask." Fewer of them will be waiting at the hut.'; } },
+      { label: () => 'Ask the Guild master what he knows of the Blackmere (Guild favour +2)', run: () => { favor('guild', 2); sagaClue('blackmere'); sagaOut('guild', 'A boy came from the Blackmere with word from a Greek past the causeway: Aquila\'s men are looking for him, and he knows what was in the cup. The Guild master says the Greek is Glycon.'); return 'The Guild master hears you out and shuts his eyes. "Glycon," he says. "So he is alive. Go quickly. And go armed." Guild favour +2.'; } },
+    ] },
+  // ---- 9. Glycon ----
+  sagaGlycon: { title: 'What was in the cup', speaks: 'saga:glycon', can: () => true, make: () => ({}),
+    text: () => `Glycon will not sit down until he has seen every injury in the school, and then he sits by your fire and talks until it goes out. Thirty-one years ago young <b>Marcus Aquila</b> paid him to put poppy in Brennus's cup at the feast: not enough to kill him, only enough to stop him walking out. "He staggered at the gate, and they said it was fever. Then the women of Nemesis took him, and the Senator sent me away with a purse." He has written it all down, he says, with the names and the sums, and sealed it in lead. "I buried it where nobody digs. <b>Under the hand of the old Emperor's statue, between the fingers.</b> Aquila's men will be looking for it now." Then he asks where he is to live.`,
+    opts: [
+      { label: () => G.staff.medicus && G.staff.medicus.saga !== 'glycon' ? `Keep him at the school as your medicus (a master of the post; ${G.staff.medicus.name} goes)` : 'Keep him at the school as your medicus (a master of the post)', run: () => {
+        const was = G.staff.medicus; G.staff.medicus = Object.assign({ since: G.day }, SAGA_MEDICUS);
+        glyconKept('school', 'Glycon told me everything: young Marcus Aquila paid him to put poppy in Brennus\'s cup. He buried his account under the hand of the fallen colossus. He is our medicus now.');
+        return `${was && was.saga !== 'glycon' ? `${was.name} packs his things with a good grace. ` : ''}Glycon moves into the infirmary and has it scrubbed out by nightfall. <b>He is your medicus, a master of the post.</b> The fallen colossus is marked on your map.`; } },
+      { label: () => 'Lodge him with the Temple of Nemesis (Temple favour +6)', run: () => {
+        favor('temple', 6);
+        glyconKept('temple', 'Glycon told me everything: young Marcus Aquila paid him to put poppy in Brennus\'s cup. He buried his account under the hand of the fallen colossus. The women of Nemesis keep him safe.');
+        return 'The priestess takes him in without a question. "The goddess has been waiting for this one," she says. Nobody will touch him in her temple. Temple favour +6. The fallen colossus is marked on your map.'; } },
+      { label: () => 'Send him to the Guild master (Guild favour +6)', run: () => {
+        favor('guild', 6);
+        glyconKept('guild', 'Glycon told me everything: young Marcus Aquila paid him to put poppy in Brennus\'s cup. He buried his account under the hand of the fallen colossus. The Guild master keeps him in his own house.');
+        return 'The two old men look at each other for a long time. Then the Guild master pours two cups of wine, and pushes one across. "You were at the feast," he says. "So was I." Guild favour +6. The fallen colossus is marked on your map.'; } },
+    ] },
+  // ---- 9, what was found under the hand ----
+  sagaAccount: { title: 'The account in lead', can: () => true, make: () => ({}),
+    text: () => `The lead box from under the colossus lies open on your table. Inside, in Glycon's small, careful hand, is the night before the old Emperor's final: who paid, how much, what was in the cup, and who was told to look the other way. Every page is signed. On its own it is the word of a runaway physician. Beside the Guild master's copy of the wager tablets, which shows young Aquila's fortune on the Emperor's men, it is a case a magistrate could not ignore.`,
+    opts: [
+      { label: () => 'Take it to the Guild master, to lie beside his copy of the tablets (Guild favour 50)', ok: () => G.patrons.guild >= 50, run: () => {
+        sagaOf().writ = 'tablets';
+        sagaTell('sagaAccount', 12, 'tablets', 'Glycon\'s account was under the hand of the colossus. The Guild master keeps it in his strongroom, beside his copy of the wager tablets: the written half of the proof, whole.');
+        return 'The Guild master reads it standing up, then unlocks a chest that has not been opened in thirty years and lays the account beside the tablets. "Now," he says, "now it is a case." <b>You hold the written half of the proof, whole.</b>'; } },
+      { label: () => 'Keep it in your own strongbox', run: () => {
+        sagaOf().writ = 'account';
+        sagaTell('sagaAccount', 12, 'account', 'Glycon\'s account was under the hand of the colossus. It is in my uncle\'s strongbox, with his ledger. Without the wager tablets it is half of half the proof.');
+        return 'It goes into your uncle\'s strongbox, beside the ledger with the year cut out of it. Whatever else happens, it is yours. <b>Without the Guild master\'s tablets it is only part of the written proof.</b>'; } },
+      { label: () => 'Burn it, and let the Senator hear that you did (feud with House Aquila -20)', run: () => {
+        sagaOf().writ = 'burned'; feud(houseOf('aquila'), -20);
+        sagaTell('sagaAccount', 12, 'burned', 'Glycon\'s account was under the hand of the colossus. I burned it, and made sure the Senator heard. The note is still owed.');
+        return 'It burns slowly: lead-sealed paper does not like to catch. By morning Phileros knows, and by noon so does his master. Nobody comes to the gate to thank you, and the note of debt is still owed. House Aquila\'s feud with you eases: -20.'; } },
+    ] },
+}, { auto: true, saga: true });
+// Chapter 8 told: the causeway is marked, and the story of the place there stands open.
+function sagaOut(answer, line) {
+  sagaTell('sagaMarsh', 8, answer, line);
+  if (typeof wildMark === 'function') wildMark('t_glycon', 'tale');
+}
+
+// ---- 9. the cellar under the fallen colossus: a place with a way through it ----
+// It stands at the colossus while the chapter stands at 10 (and is listed after, once broken open, as a place that is
+// done): the gap between the fingers, the stair, where Aquila's lookouts wait, and the cellar, where Vettius's men are
+// digging for the account. Its rooms are a ruin's, and the cellar is a room of its own (room_vault, rooms.js).
+const SAGA_VAULT = 'The fallen colossus';
+function sagaSites() {
+  const S = typeof G !== 'undefined' && G && G.dynasty && G.dynasty.saga, p = S && (S.ch === 10 || wildMap().done.vault) && landmarkAt(SAGA_VAULT);
+  return p ? [{ id: 'vault', kind: 'vault', x: p.x, y: p.y, tier: clamp(wildTier(p.x, p.y) + 1, 3, 5), name: 'The cellar under the colossus', fixed: true }] : [];
+}
+const vaultTier = () => { const s = sagaSites()[0]; return s ? s.tier : 3; };
+PLACE_KIND.vault = 'vault';
+PLACE_TITLE.vault = 'The cellar under the colossus';
+SITE_EVENT.vault = 'wPlace';
+PLACE_MADE.vault = { like: 'ruin', ground: 'ruin', look: [0, 1, 0],
+  to: [[1], [2], []], way: [['the gap between the fingers'], ['the stair down'], []], row: [0, 0, 0],
+  nodes: [
+    { k: 'mouth', mouth: 'The great hand of the colossus lies open on the grass. Somebody has been digging between two of its fingers, and the hole goes down into the dark: a stair, cut in the rock under the statue, older than the statue. There are fresh boot-prints in the spoil, and they do not come back out.' },
+    { k: 'fight', fight: 'Halfway down the stair, three of Aquila\'s men are waiting with a lamp shaded under a cloak. They were left to watch the way in.', on: 'The stair goes on down into the cold.', foes: () => wildMen(vaultTier(), 3) },
+    { k: 'heart', heart: 'A cellar with a barrel roof, dry and cold, under the old Emperor\'s own feet. Aquila\'s men have been digging up the floor by lamplight, and their leader has a lead box under his arm. He puts it down carefully, and draws.',
+      foes: () => { const t = vaultTier(); return [questBoss(t, 'Septimus', { boost: 3 })].concat(wildMen(t, Math.max(2, wildCount(t) - 2))); } },
+  ] };
+// The heart of it won: the account is the school's, and the next chapter is what is done with it.
+PLACE_PRIZE.vault = s => {
+  siteFinish(s.id);
+  sagaTell('sagaVault', 11, 'found', 'Glycon\'s account was under the hand of the fallen colossus, in a lead box. Aquila\'s men had nearly dug it up. It is mine now.');
+  const c = round5(coinFor(30, s.tier)); G.denarii += c;
+  return [`The lead box is sealed, and heavy, and Glycon's seal is on it. <b>His account is yours.</b>`, `Aquila's men were well paid: their purses hold <b class="gold num">${c}</b> denarii.`];
+};
+
 // Where the story stands, for the record house: each chapter's line, oldest first, and what is waited for now.
 function sagaJournal() {
   const S = sagaOf();
@@ -214,6 +362,11 @@ function sagaJournal() {
     : S.ch === 4 ? 'Brennus is at the white temple in the Quarry Hills. The school must march there.'
     : S.ch === 5 ? 'The master of the Grain Guild said he owed me the rest. He will send for me.'
     : S.ch === 6 ? 'Aquila will have heard by now that I have been asking.'
-    : 'To take this to the Magistrate I need proof he can hold in his hand. That will have to wait until the school is known in the city.';
+    : S.ch === 7 ? 'To take this to the Magistrate I need proof he can hold in his hand. That will have to wait until the school is known in the city.'
+    : S.ch === 8 ? 'A Greek who sets bones lives past the causeway, in the Blackmere. Aquila\'s men are looking for him too.'
+    : S.ch === 9 ? 'Glycon is with us. He has not yet said all he knows.'
+    : S.ch === 10 ? 'Glycon\'s account is buried under the hand of the fallen colossus. Aquila\'s men may be there before us.'
+    : S.ch === 11 ? 'Glycon\'s account is on my table. I must decide what to do with it.'
+    : 'The rest will be settled in the Great Arena, or in Rome.';
   return { lines: S.told.map(x => ({ d: x.d, t: x.t })), next, note: S.note };
 }
