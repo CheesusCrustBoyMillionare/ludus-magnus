@@ -471,8 +471,10 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 .grow-row { padding-top: 3px; padding-bottom: 3px; }
 .grow-row .chips { flex: none; max-width: 46%; text-align: right; }
 .grow-row .chips .chip { margin: 1px 0 1px 3px; }
-h2 .h2opt { float: right; font: 12px Georgia, serif; letter-spacing: 0; text-transform: none; color: var(--dim); display: flex; align-items: center; gap: 6px; text-shadow: none; cursor: pointer; }
-h2 .h2opt:hover { color: var(--text); }
+/* A rule that holds for the whole roster, set where the roster's other bulk controls are. */
+.schoolbar.rostbar { flex-wrap: wrap; row-gap: 3px; }
+.schoolbar .rule { order: 5; flex: 1 0 100%; font: 11px Georgia, serif; color: var(--dim); display: flex; align-items: center; gap: 5px; cursor: pointer; }
+.schoolbar .rule:hover { color: var(--text); }
 
 @media (max-width: 1000px) {
   #app { flex-direction: column-reverse; }
@@ -2244,7 +2246,6 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
   .threecol, .abcols, .perkcards, .resmen.two { grid-template-columns: minmax(0, 1fr); }
   .rankrow { display: flex; gap: 4px 8px; }
   .statrow { grid-template-columns: minmax(0, auto) 24px minmax(0, 1fr); } .statrow .stars { grid-column: 1 / -1; }
-  h2 .h2opt { float: none; margin-top: 4px; }
   button, .chip.pick, .lrow .t, .lrow small, .lrow .grow span { white-space: normal; }
   .lrow .grow { min-width: 0; flex: 1 1 60%; }
 }
