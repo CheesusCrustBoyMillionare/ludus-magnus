@@ -4075,6 +4075,7 @@ const ACTIONS = {
     if (free) { ACTIONS.slotnew(free); return; }
     ACTIONS.saves(); refreshSaves($t('main.ACTIONS.titlenew.every_slot_is_in_use_to_begin_a'), true);
   },
+  titlenews() { showModal(titleNews()); },
   titleset() { ui.menuPage = 'settings'; ui.menuMsg = ''; ui.exitArm = false; showModal(menuModal()); },
   titleexit() { window.close(); },      // (the exe: everything was saved before the menu came up)
   titlereport() { window.open(REPORT_URL, '_blank', 'noopener'); },      // (the page where a player writes down a bug or an idea, opened beside the game)
@@ -4207,7 +4208,7 @@ const CHANGES = {
 // (it makes its own sound, or the thing it starts does).
 const CLICK_SOUND = {
   cinenext: 'scroll', cineback: 'scroll', cineskip: 'tick', cinereplay: 'scroll',
-  titlego: 'gate', titlenew: 'scroll', titleset: 'scroll', titleexit: 'tick', titlereport: 'tick', titlelink: 'tick', mods: 'scroll', modadd: 'tick', modturn: 'tick', modremove: 'tick', modsreload: 'gate', modshelp: 'tick', menutitle: 'scroll', titlewalk: 'tick',
+  titlego: 'gate', titlenew: 'scroll', titlenews: 'scroll', titleset: 'scroll', titleexit: 'tick', titlereport: 'tick', titlelink: 'tick', mods: 'scroll', modadd: 'tick', modturn: 'tick', modremove: 'tick', modsreload: 'gate', modshelp: 'tick', menutitle: 'scroll', titlewalk: 'tick',
   sagaboon: 'gate', codex: 'scroll', menucodex: 'scroll', codexsec: 'tick', codexpick: 'tick', pgturn: 'scroll', panetab: 'tick', codexgo: 'tick', codexback: 'tick',
   visitcopy: '', visitadmit: '', visitgo: '',
   village: '', sel: 'tick', rowsel: 'tick', dtab: 'tick', rtab: 'tick', dossier: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', speed: 'tick',
@@ -5250,18 +5251,14 @@ addEventListener('change', e => {
 
 // ---------- the main menu ----------
 // The first thing on the screen when the game is opened, and where "Main menu" in the menu leads. The campaign last
-// played is already loaded under it: its picture is the yard of that school as it stands, at its own hour, with the name
-// of the game over it, and under the picture are the ways on, the lines of one tablet. The dark round both is the same
-// picture again, soft and dim. Saves and Settings are the game's own windows, opened over it. Nothing of the game is
-// said or asked (a report, an event, a fight still to be fought) until the player goes on.
+// played is already loaded under it. Its own yard stands at dusk behind the name, with two of its men sparring.
+// Nothing of the game is said or asked (a report, an event, a fight still to be fought) until the player goes on.
 
 let titleScreen = null;      // the main menu, while it is up: its element, its canvas, whether the house behind it has yet been begun, and when it was last saved
 const titleOn = () => !!titleScreen;
 // With no campaign kept, the house behind it is one founded only so that there is something to show: it is not kept until it is begun.
 const titleFresh = () => !!titleScreen && titleScreen.fresh;      // (unbegunHouse, in sim.js, founds it)
-// The news board, to the left of the main menu: what the last update brought, as the town's daily notice (the Acta Diurna) would
-// post it, with the version and its day at the foot and the way to the full notes on the website. A mock-up: the notes are
-// written here by hand for each update.
+// The notice at the foot of the menu opens the notes of the last update, with a way to the full list.
 function titleNews() {
   const notes = [
     [$t('main.titleNews.notes.two_players_one_sand'), $t('main.titleNews.notes.fight_a_friends_gladiator_from')],
@@ -5270,30 +5267,39 @@ function titleNews() {
     [$t('main.titleNews.notes.steam_cloud_and_achievements'), $t('main.titleNews.notes.campaigns_follow_you_between')],
   ];
   return `<div class="tnews" role="region" aria-label="${$t('main.titleNews.news_of_the_latest_update')}">
-    <h3>${$t('main.titleNews.acta_diurna_what_is_new')}</h3>
+    <h2>${$t('main.titleNews.acta_diurna_what_is_new')}</h2>
     <ul>${notes.map(([head, line]) => `<li><b>${head}</b><span>${line}</span></li>`).join('')}</ul>
-    <button class="titem tnewsmore" data-act="titlelink" data-v="site"><b>${$t('main.titleNews.all_the_notes_on_the_website')}</b></button>
-    <p class="tnewsfoot">${$t('main.titleNews.version_news_version_news_day', { NEWS_VERSION, NEWS_DAY })}</p>
+    <p class="dim">${$t('main.titleNews.version_news_version_news_day', { NEWS_VERSION, NEWS_DAY })}</p>
+    <div class="row"><button class="primary" data-act="close">${$t('main.helpModal.close')}</button>
+      <button data-act="titlelink" data-v="site">${$t('main.titleNews.all_the_notes_on_the_website')}</button></div>
   </div>`;
 }
 // What it offers. With every slot in use a new game has no room, and is sent to the saves to make some.
 function titleMenu() {
-  const fresh = titleScreen.fresh, item = (act, label, note, primary) => `<button class="titem${primary ? ' primary' : ''}" data-act="${act}"><b>${label}</b>${note ? `<small>${note}</small>` : ''}</button>`;
+  const fresh = titleScreen.fresh, item = (act, label, note) => `<button class="titem" data-act="${act}"${note ? tip(note) : ''}>${label}</button>`;
   let kept = 0, free = 0;
   for (let n = SLOT_COUNT; n >= 1; n--) { if (slotInfo(n)) kept++; else free = n; }
   // (a campaign that would not open is still kept: the menu says so, and what may be done about it)
   const shut = loadFailed && slotInfo(loadFailed) ? `<p class="tnote" role="status">${$t('main.titleMenu.shut.the_campaign_in_slot_loadfailed', { loadFailed })}</p>` : '';
   const say = { site: $t('main.titleMenu.say.website_the_home_of_ludus_magnus'), discord: $t('main.titleMenu.say.discord_join_the_players_ask_and'), steam: $t('main.titleMenu.say.steam_wishlist_the_game_or_leave'), x: $t('main.titleMenu.say.x_news_of_the_game_as_it_is_made'), bluesky: $t('main.titleMenu.say.bluesky_news_of_the_game_as_it'), youtube: $t('main.titleMenu.say.youtube_trailers_and_devlogs'), tiktok: $t('main.titleMenu.say.tiktok_short_clips_from_the'), reddit: $t('main.titleMenu.say.reddit_the_subreddit_for_stories') };      // (what each of the game's places elsewhere is for: SOCIAL)
-  const low = item('titlereport', $t('main.titleMenu.report_a_bug_or_idea'), '') + (canFull() ? item('fullscreen', isFull() ? $t('main.renderTop.leave_full_screen') : $t('main.renderTop.full_screen'), '') : '') + (DESKTOP ? item('titleexit', $t('main.menuModal.exit_the_game'), '') : '');      // (what is of the window and not of the game, and the way to tell of a bug, stands small, in one line at the foot)
-  return `${shut}${fresh ? '' : item('titlego', $t('main.okBtn.continue'), $t('main.titleMenu.v_week_day_name_saved_ago', { v: G.label ? esc(G.label) + ' &middot; ' : '', day: G.day, name: TIERS[tier()].name, ago: ago(titleScreen.at || G.savedAt) }), true)}
-    ${item('titlenew', $t('main.savesModal.free.new_game'), fresh && slot ? $t('main.titleMenu.a_school_two_men_and_a_leaking') : free ? $t('main.titleMenu.a_new_house_in_slot_free', { free }) : $t('main.titleMenu.every_slot_is_in_use'), fresh)}
-    ${item('saves', $t('main.renderTop.saves'), fresh ? (kept ? $t('main.titleMenu.load_one_or_bring_one_in_from_a') : $t('main.titleMenu.bring_a_campaign_in_from_a_file')) : kept > 1 ? $t('main.titleMenu.kept_campaigns_kept', { kept }) : $t('main.titleMenu.copy_export_or_bring_one_in_from'))}
-    ${item('titleset', $t('main.menuModal.settings'), $t('main.menuModal.sound_music_how_fights_are_shown'))}
-    ${item('codex', $t('main.menuModal.encyclopedia'), $t('main.menuModal.styles_abilities_traits_and_gear'))}
-    ${item('mods', $t('main.modsModal.mods'), MODS.some(M => M.on) ? $t('main.titleMenu.length_on_join', { length: MODS.filter(M => M.on).length, join: esc(MODS.filter(M => M.on).map(M => M.name).join(', ')) }) : $t('main.titleMenu.gladiators_events_and_portraits'))}
-    ${titleNews()}
-    <div class="tsocial">${Object.keys(SOCIAL).map(k => `<button class="titem tsoc" data-act="titlelink" data-v="${k}" aria-label="${say[k]}" data-tip="${say[k]}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SOCIAL[k][1]}"/></svg></button>`).join('')}</div>
-    ${low ? `<div class="tlow">${low}</div>` : ''}`;
+  const start = fresh && slot ? $t('main.titleMenu.a_school_two_men_and_a_leaking') : free ? $t('main.titleMenu.a_new_house_in_slot_free', { free }) : $t('main.titleMenu.every_slot_is_in_use');
+  const note = fresh ? start : $t('main.titleMenu.v_week_day_name_saved_ago', { v: G.label ? esc(G.label) + ' &middot; ' : '', day: G.day, name: TIERS[tier()].name, ago: ago(titleScreen.at || G.savedAt) });
+  return `${shut}<p id="titleNote">${note}</p>
+    <button class="titem primary" data-act="${fresh ? 'titlenew' : 'titlego'}" aria-describedby="titleNote">${fresh ? $t('main.savesModal.free.new_game') : $t('main.okBtn.continue')}</button>
+    <div class="tways">
+      ${fresh ? '' : item('titlenew', $t('main.savesModal.free.new_game'), start)}
+      ${item('saves', $t('main.renderTop.saves'), fresh ? (kept ? $t('main.titleMenu.load_one_or_bring_one_in_from_a') : $t('main.titleMenu.bring_a_campaign_in_from_a_file')) : kept > 1 ? $t('main.titleMenu.kept_campaigns_kept', { kept }) : $t('main.titleMenu.copy_export_or_bring_one_in_from'))}
+      ${item('titleset', $t('main.menuModal.settings'), $t('main.menuModal.sound_music_how_fights_are_shown'))}
+      ${item('codex', $t('main.menuModal.encyclopedia'), $t('main.menuModal.styles_abilities_traits_and_gear'))}
+      ${item('mods', $t('main.modsModal.mods'), MODS.some(M => M.on) ? $t('main.titleMenu.length_on_join', { length: MODS.filter(M => M.on).length, join: MODS.filter(M => M.on).map(M => M.name).join(', ') }) : $t('main.titleMenu.gladiators_events_and_portraits'))}
+    </div>
+    <div class="tfoot">
+      <button class="titem tnotice" data-act="titlenews">${$t('main.titleNews.acta_diurna_what_is_new')}<span>${$t('main.titleNews.version_news_version_news_day', { NEWS_VERSION, NEWS_DAY })}</span></button>
+      <div class="tsocial">${Object.keys(SOCIAL).map(k => `<button class="titem tsoc" data-act="titlelink" data-v="${k}" aria-label="${say[k]}" data-tip="${say[k]}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SOCIAL[k][1]}"/></svg></button>`).join('')}</div>
+      <div class="tlow">${item('titlereport', $t('main.titleMenu.report_a_bug_or_idea'))}
+        ${canFull() ? item('fullscreen', isFull() ? $t('main.renderTop.leave_full_screen') : $t('main.renderTop.full_screen')) : ''}
+        ${DESKTOP ? item('titleexit', $t('main.menuModal.exit_the_game')) : ''}</div>
+    </div>`;
 }
 // The buttons are written again when what they say has changed; the keyboard stays on the one it was on, and when the menu comes up it is on the first.
 function titleWrite(first) {
@@ -5312,9 +5318,16 @@ function titleFrame(ts) {
   const cv = T.cv, w = cv.getBoundingClientRect().width * (window.devicePixelRatio || 1);
   if (w > 8) { const k = Math.max(2, Math.min(6, Math.ceil(w / 590 - 0.04))); if (cv.width !== 590 * k) { cv.width = 590 * k; cv.height = 190 * k; } }
   T.last = ts;
-  try { drawYard(cv, ts / 1000); sceneShade(cv, cv.width / 590, true);      // (and the graphics card goes over it, as over the yard in the game: shade.js)
-    if (T.air && ts - T.aired > 500) { T.aired = ts; const a = T.air.getContext('2d'); a.imageSmoothingQuality = 'high'; a.drawImage(cv, 0, 0, T.air.width, T.air.height); } }      // twice a second the same picture small, for the dark round it to have the colours of the hour (#titleAir, which the stylesheet blurs)
+  try { drawYard(cv, ts / 1000); sceneShade(cv, cv.width / 590, true); }
   catch (e) { console.error(e); cancelAnimationFrame(T.raf); }      // a picture that cannot be painted leaves the menu standing over the dark
+}
+// One spray of laurel, reflected about the sword.
+function titleCrest() {
+  const spray = `<path d="M47 62 Q1 48 20 12" stroke="#bd9150" stroke-width="1.5" fill="none"/><path d="M19 16 Q18 8 26 3 Q26 12 19 16"/>
+    ${[[15, 25, 2], [15, 34, -14], [18, 43, -35], [24, 50, -55], [32, 56, -67], [41, 60, -79]].map(([x, y, angle]) => `<g transform="translate(${x} ${y}) rotate(${angle})"><path d="M0 0 Q-8 -3 -8 -13 Q-1 -8 0 0" fill="#d7a557"/><path d="M0 0 Q0 -7 8 -12 Q7 -4 0 0"/></g>`).join('')}`;
+  return `<svg viewBox="0 0 88 66" fill="#edc17b" aria-hidden="true">${spray}<g transform="translate(88 0) scale(-1 1)">${spray}</g>
+    <path d="M40 18 L48 18 48 37 44 49 40 37Z" fill="#ffe8ac"/><path d="M44 18 L48 18 48 37 44 49Z" fill="#be8444"/>
+    <path d="M34 17L37 14H51L54 17V19H34Z M42 13V5H46V13Z"/><circle cx="44" cy="4" r="3.5"/></svg>`;
 }
 // at: when the campaign behind it was last saved, where that is not what the campaign itself says (loading a campaign saves it again).
 function titleShow(fresh, at) {
@@ -5323,16 +5336,16 @@ function titleShow(fresh, at) {
   const el = document.createElement('div');
   el.id = 'title'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', $t('main.titleShow.ludus_magnus_the_main_menu'));
   el.className = 'dark';
-  el.innerHTML = `<div class="titleair" aria-hidden="true"><canvas id="titleAir" width="118" height="38"></canvas></div>
-    <div class="titlestage" data-act="titlewalk" role="img" aria-label="${$t('main.titleShow.the_yard_of_your_school_as_it')}">
-      <canvas id="titleCanvas" width="1180" height="380" aria-hidden="true"></canvas>
-      <div class="titlename" aria-hidden="true">${$t('main.titleShow.ludus_magnus')}</div>
-      <div class="titleshade"></div>
+  el.innerHTML = `<div class="titlehero">
+      <div class="titlestage" data-act="titlewalk" role="img" aria-label="${$t('main.titleShow.the_yard_of_your_school_as_it')}">
+        <canvas id="titleCanvas" width="1180" height="380" aria-hidden="true"></canvas>
+      </div>
+      <div class="titlename" aria-hidden="true"><i>${titleCrest()}</i><b>${$t('main.titleShow.ludus_magnus')}</b></div>
     </div>
     <div class="titlemenu"></div>`;
   document.body.appendChild(el);
   hideTip();
-  titleScreen = { el, cv: el.querySelector('#titleCanvas'), air: el.querySelector('#titleAir'), aired: 0, fresh: !!fresh, at: at || 0, last: 0, raf: 0 };
+  titleScreen = { el, cv: el.querySelector('#titleCanvas'), fresh: !!fresh, at: at || 0, last: 0, raf: 0 };
   titleWrite(true);
   titleScreen.raf = requestAnimationFrame(titleFrame);
   requestAnimationFrame(() => requestAnimationFrame(() => { if (titleScreen) titleScreen.el.classList.remove('dark'); }));      // it comes up out of the dark
