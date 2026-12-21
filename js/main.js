@@ -324,6 +324,12 @@ const guidedPractice = id => G.tut.on && G.tut.step === TUT.practice && G.tut.id
 const tutorialHeading = () => $t('main.tutorial.progress', { step: G.tut.step + 1, total: TUT.arena + 1 });
 const gamesBeforeMarket = weeks => weeks <= (daysToMarket() || MARKET_EVERY);
 
+// The tutorial can be resumed from an older save that has already forgotten the trainee.
+function lessonTrainee() {
+  const t = G.tut, g = t.on && t.step === TUT.games && byId(t.id);
+  return g && !g.away && !g.beast && !g.auto && (STATS.includes(g.activity) || g.activity === 'rest') ? g : null;
+}
+
 function beginTutorial() {
   if (!canBeginTutorial()) return;
   G.tut = tutorialState(true);
@@ -353,7 +359,7 @@ function renderTutor() {
   const step = atSchool ? t.step : games ? TUT.arena : TUT.games;
   if (t.step !== step) { t.step = step; SFX.ui('hint'); keepGame(); }
   const picking = step === TUT.pick || (step === TUT.practice && ui.sel !== t.id);
-  let sel, prompt, side = 'lefts';
+  let sel, prompt, rest = '', side = 'lefts';
   if (picking) {
     sel = '#view [data-pane="roster"] [data-act="sel"][data-trainable] > .grow';
     prompt = $t('main.tutorial.pick');
@@ -370,9 +376,18 @@ function renderTutor() {
   } else if (games) {
     sel = '#yardOut .leave'; prompt = $t('main.tutorial.arena');
   } else {
-    const skip = gamesBeforeMarket(daysToGames());
+    const weeks = daysToGames(), skip = gamesBeforeMarket(weeks), key = skip ? 'G' : 'E', man = weeks <= 2 && lessonTrainee();
     sel = skip ? '[data-act=skipdays]' : '[data-act=endday]';
-    prompt = $t('main.tutorial.games', { key: skip ? 'G' : 'E' });
+    prompt = $t('main.tutorial.games', { key });
+    if (man) {
+      const name = esc(man.name), fatigue = Math.round(man.fatigue), after = Math.max(0, Math.round(man.fatigue - weeks * restGain(man)[1]));
+      if (man.injury) prompt = $t('main.renderTutor.name_is_injured_and_rests', { name, key });
+      else if (man.activity === 'rest') prompt = $t('main.renderTutor.name_is_resting_fatigue_is', { name, fatigue, after, key });
+      else {
+        prompt = $t('main.renderTutor.name_has_fatigue_fatigue', { name, fatigue, after, key });
+        rest = `<button class="primary" data-act="activity" data-v="${man.id}" data-w="rest">${$t('main.ACT_BUTTONS.rest')}</button>`;
+      }
+    }
   }
   if (games) stewardTo('gate', false); else stewardHome();
   ui.wayTo = door;
@@ -384,7 +399,7 @@ function renderTutor() {
   if (!games && first) first.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   el.innerHTML = `<div class="who">${tutorialHeading()}</div>
     <p>${prompt}</p>
-    <div class="row">${games ? `<button class="primary" data-act="tutarena">${$t('main.tutorial.go')}</button>` : ''}
+    <div class="row">${rest}${games ? `<button class="primary" data-act="tutarena">${$t('main.tutorial.go')}</button>` : ''}
     ${step === TUT.practice ? `<button data-act="tutback">${$t('main.renderTutor.back')}</button>` : ''}
     <button data-act="tutoff">${$t('main.showLesson.end_lesson')}</button></div>`;
   el.hidden = false;
@@ -3021,6 +3036,7 @@ function startPractice(id, foeId, lesson) {
   if (!o) { b.id = -1; b.name = $t('main.startPractice.his_partner'); b.face = (g.face !== undefined ? g.face : g.id) + 13; }      // (his own likeness, with another man's face)
   const B = createBattle([a], [b], { hands: !watch, blunt: true, mercy: [0, 0], tier: 0, names: [$t('main.helpModal.pages.practice'), $t('main.startPractice.B.blunted_swords')] });
   openArena(B, { practice: g.id, lesson, foe: o ? o.id : 0 }, `<span style="color:${TEAM_COL[0]}">${g.name}</span> <span class="dim">${$t('main.startPractice.against')}</span> <span style="color:#6fa4e6">${o ? o.name : $t('main.startPractice.his_partner_2')}</span> ${$t('main.startPractice.practice_with_blunted_swords')}`);
+  if (lesson === 'fight') fight.coach = { result: '', time: 0 };
 }
 // The arena is opened on a fight that has been made. (more: what the screen keeps of this fight besides the fight
 // itself, as whose bout it is and what is staked on it; head: the line over the sand that says who meets whom.)
@@ -3251,6 +3267,46 @@ function paintSpeed() {
   $('#muteBtn').textContent = SFX.muted ? $t('main.paintSpeed.sound_off') : $t('main.paintSpeed.sound_on');
   $('#muteBtn').classList.toggle('off', !!SFX.muted);
 }
+// Only the guided bout gives extra time, and only until the player turns a blow.
+// The fight itself still judges the player's drag against the incoming swipe.
+function blockLesson(f, dt) {
+  const c = f.coach, B = f.B, el = $('#arenaCoach');
+  if (!B.hands || !B.me || B.over) { c.blow = null; c.time = 0; el.hidden = true; return; }
+  if (f.paused) return;
+  const M = B.moment;
+  if (c.blow && c.blow !== M) {
+    blockResult(c, c.blow.blows[0].met ? 'blocked' : c.blow.said ? 'wrong' : 'late');
+    c.blow = null;
+  }
+  if (M && M.mine && !M.said && c.blow !== M && c.result !== 'blocked') {
+    c.blow = M;
+    M.left = M.dur = 4;
+    const from = M.blows[0].from;
+    const way = [
+      $t('main.blockLesson.way.drag_right'), $t('main.blockLesson.way.drag_up_and_right'), $t('main.blockLesson.way.drag_up'), $t('main.blockLesson.way.drag_up_and_left'),
+      $t('main.blockLesson.way.drag_left'), $t('main.blockLesson.way.drag_down_and_left'), $t('main.blockLesson.way.drag_down'), $t('main.blockLesson.way.drag_down_and_right')
+    ][Math.round(from / 45) % 8];
+    el.innerHTML = `<i aria-hidden="true" style="transform:rotate(${-from}deg)"></i><div>${$t('main.blockLesson.way_hold_the_right_mouse_button', { way })}</div>`;
+  }
+  if (c.blow) el.style.setProperty('--time', M.left / M.dur);
+  else if (c.time > 0 && !B.pick) c.time -= dt;
+  el.classList.toggle('incoming', !!c.blow);
+  el.hidden = !!B.pick || (!c.blow && c.time <= 0);
+}
+
+function blockResult(c, result) {
+  c.result = result; c.time = 2;
+  $('#arenaCoach').innerHTML = blockFeedback(result);
+}
+
+function blockFeedback(result) {
+  if (result === 'blocked') return $t('main.blockFeedback.blocked_click_to_strike_back_the');
+  if (result === 'early') return $t('main.blockFeedback.too_early_wait_for_the_red_line');
+  if (result === 'wrong') return $t('main.blockFeedback.wrong_direction_drag_toward_the');
+  if (result === 'late') return $t('main.blockFeedback.time_ran_out_drag_as_soon_as_the');
+  return $t('main.blockFeedback.try_a_block_when_the_red_line');
+}
+
 function fightLoop(ts) {
   const f = fight;
   if (!f || f.finished) return;
@@ -3287,6 +3343,7 @@ function fightLoop(ts) {
   }
   f.B.snd.length = 0;
   SFX.crowd(f.B.exc + (f.B.over ? 0.3 : 0));
+  if (f.coach) blockLesson(f, dt);
   paintOrders(); paintHand(); paintFightLog();
   drawBattle($('#arenaCanvas').getContext('2d'), f.B);
   if (f.B.over && f.B.outro > f.B.outroEnd) { finishFight(); return; }
@@ -3355,6 +3412,7 @@ function finishFight() {
   const f = fight;
   if (!f || f.finished) return;
   f.finished = true;
+  $('#arenaCoach').hidden = true;
   cancelAnimationFrame(f.raf);
   if (f.net) { netFinish(f); return; }
   const hands = !!f.B.hands;
@@ -3380,6 +3438,7 @@ function finishFight() {
     if (f.lesson) { G.tut.step = TUT.train; save(); }
     SFX.play(won ? 'victory' : 'defeat'); SFX.music(null); fought('practice', won);
     const pupil = me || mine[0], setup = pupil.abl.find(a => setsUp(pupil, a));
+    const block = f.coach && (f.coach.result === 'blocked' ? $t('main.finishFight.block.you_blocked_an_attack_in_the') : blockFeedback(f.coach.result));
     const advice = setup ? $t('main.finishFight.combo', { first: setup.name, next: setsUp(pupil, setup).ab.name }) : '';
     const defence = [
         [$t('main.finishFight.stepped_clear_of'), me ? me.sides || 0 : 0, (me && me.sides) === 1 ? $t('main.finishFight.blow') : $t('main.finishFight.blows')],
@@ -3389,12 +3448,13 @@ function finishFight() {
         [$t('main.finishFight.damage_dealt'), Math.round(pupil.dmgDealt)],
         [$t('main.finishFight.damage_taken'), Math.round(pupil.dmgTaken)],
         [$t('combat.drawOutro.stats.best_blow'), Math.round(pupil.best || 0)]])}
+      ${block ? `<p class="nextMove">${block}</p>` : ''}
       ${advice ? `<p class="nextMove">${advice}</p>` : ''}
       <details class="reslog"><summary>${$t('main.finishFight.defence')}</summary>
         ${defence.map(([key, value, note]) => `<div>${key} <b>${value}</b> ${note}</div>`).join('')}</details>
       <p class="dim">${$t('main.finishFight.blunted_swords_in_your_own_yard')}</p>
       ${fightReport(B)}
-      <div class="row">${f.lesson ? `<button class="primary" data-act="leavearena">${$t('main.finishFight.choose_training')}</button>` : `<button data-act="practice" data-v="${f.practice}">${$t('main.finishFight.again')}</button><button class="primary" data-act="leavearena">${$t('main.finishFight.back_to_the_ludus')}</button>`}</div></div>`);
+      <div class="row">${f.lesson ? `<button data-act="practice" data-v="${f.practice}" data-w="retry">${$t('main.finishFight.practise_blocking')}</button><button class="primary" data-act="leavearena">${$t('main.finishFight.choose_training')}</button>` : `<button data-act="practice" data-v="${f.practice}">${$t('main.finishFight.again')}</button><button class="primary" data-act="leavearena">${$t('main.finishFight.back_to_the_ludus')}</button>`}</div></div>`);
     return;
   }
   if (f.wild) {
@@ -3451,7 +3511,7 @@ const ACTIONS = {
     const g = byId(v), t = G.tut;
     if (!g || el.classList.contains('off')) return;
     if (t.on && t.step === TUT.train && t.id === g.id && STATS.includes(w)) {
-      t.step = TUT.games; t.id = null; ui.dtab = 'stats';
+      t.step = TUT.games; ui.dtab = 'stats';
     }
     g.activity = w; g.auto = false; ui.sel = g.id; save(); render();
   },
@@ -3745,8 +3805,10 @@ const ACTIONS = {
   },
   skipdays() {
     if (G.over) { checkEnd(); return; }
+    const trainee = lessonTrainee();
     let n = 0;
-    do { endDay(); n++; } while (n < GAMES_EVERY && !isMarketDay() && !isGamesDay() && !G.over && !G.pendingEvent && !G.reports.length);
+    do { endDay(); n++; } while (n < GAMES_EVERY && !isMarketDay() && !isGamesDay() && !G.over && !G.pendingEvent && !G.reports.length &&
+      !(trainee && trainee.activity !== 'rest' && daysToGames() === 2));
     ui.turnAt = performance.now();
     render();
     SFX.ui(G.ruin ? 'thud' : isGamesDay() ? 'herald' : 'day');
@@ -3840,8 +3902,10 @@ const ACTIONS = {
 
   // a practice bout as this man (v), against the man chosen for it on his Orders page
   practice(v, w) {
+    const retry = w === 'retry' && fight && fight.finished && fight.lesson && fight.practice === +v;
     if (modalQueue.length) closeModal();
     if (fight && fight.finished) { $('#arena').hidden = true; fight = null; }
+    if (retry) { G.tut.step = TUT.practice; save(); }
     const lesson = guidedPractice(+v) ? (w === 'watch' ? 'watch' : 'fight') : null;
     startPractice(+v, (ui.pfoe || {})[+v], lesson);
   },
@@ -4238,9 +4302,12 @@ function wardAim(f) {
   if (!D) return;
   const M = B.moment && B.moment.mine ? B.moment : null;
   if (D.m !== M) { D.m = M; D.x = D.mx; D.y = D.my; handRose(B, { u: (D.x - D.l) / D.w, v: (D.y - D.t) / D.h, r: AIM_DRAG, ward: true }); }
-  if (!M || M.said) return;
   const dx = D.mx - D.x, dy = D.my - D.y;
-  if (Math.hypot(dx, dy) >= D.w * AIM_DRAG && handWard(B, mouseWay(dx, dy))) SFX.ui('tick');
+  if (Math.hypot(dx, dy) < D.w * AIM_DRAG) return;
+  if (M && !M.said && handWard(B, mouseWay(dx, dy))) SFX.ui('tick');
+  else if (!M && f.coach && !D.warned && f.coach.result !== 'blocked' && f.coach.time <= 0) {
+    D.warned = true; blockResult(f.coach, 'early');
+  }
 }
 // Where the mouse is over the sand, in the fight's own units, so that a man can be looked at.
 document.addEventListener('mousemove', e => {
@@ -4248,7 +4315,10 @@ document.addEventListener('mousemove', e => {
   const cv = $('#arenaCanvas'), r = cv.getBoundingClientRect();
   fight.mouse = e.target === cv ? { u: (e.clientX - r.left) / r.width, v: (e.clientY - r.top) / r.height } : null;
   if (fight.drag && !fight.finished) { const D = fight.drag, P = D.pts, now = performance.now(); P.push({ x: e.clientX, y: e.clientY, t: now }); while (P.length > 2 && now - P[0].t > AIM_SPAN) P.shift(); if (!D.up && D.path.length < 60) D.path.push([(e.clientX - D.x) / D.w, (e.clientY - D.y) / D.w]); }      // (where it has been lately, and the whole line of it: dragAim)
-  if (fight.ward) { fight.ward.mx = e.clientX; fight.ward.my = e.clientY; }
+  if (fight.ward) {
+    fight.ward.mx = e.clientX; fight.ward.my = e.clientY;
+    if (fight.coach && handsLive()) wardAim(fight);      // a quick flick may be over before the next frame
+  }
 });
 // The sliders for sound and music: heard as they are moved, and a note struck when one is let go, to judge it by.
 document.addEventListener('input', e => { const el = e.target.closest && e.target.closest('input[data-vol]'); if (el) setVol(el.dataset.vol, +el.value, el); });
