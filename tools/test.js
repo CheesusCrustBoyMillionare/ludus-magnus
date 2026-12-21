@@ -8709,6 +8709,42 @@ test('the interface: a campaign that cannot be saved says so until it can, its e
   } finally { localStorage.setItem = put; Blob = was.Blob; URL = was.URL; }
 }));
 
+test('the main menu: the first button follows the save, and the notice opens and closes over the menu', () => wholeGame()(function () {
+  const first = () => titleMenu().match(/<button[^>]*data-act="([^"]+)"/)[1];
+  assert(titleFresh() && first() === 'titlenew', 'a new player is not offered a new game first');
+  assert(titleMenu().includes(NEWS_VERSION) && titleMenu().includes('data-act="titlenews"'), 'the version or the notice is missing');
+  ACTIONS.titlenews();
+  assert(modalQueue.length === 1 && modalQueue[0].includes('data-act="close"') && modalQueue[0].includes('data-v="site"'), 'the notice cannot be closed or followed to the website');
+  ACTIONS.close();
+  assert(titleFresh() && !modalQueue.length, 'closing the notice left the main menu');
+  titleEnd(); save(); titleShow(false);
+  assert(first() === 'titlego' && titleMenu().includes('data-act="titlenew"'), 'a returning player cannot continue or start another game');
+}));
+
+test('the main menu: two fit men spar at dusk without changing their orders or the hour of the yard', () => wholeGame()(function () {
+  const cv = document.createElement('canvas'), draw = drawSprite, men = [];
+  cv.width = 1180; cv.height = 380;
+  drawSprite = (ctx, sp) => { if (!sp.lightOnly) men.push(sp); draw(ctx, sp); };
+  const frame = t => { men.length = 0; drawYard(cv, t); return men.filter(sp => sp.sparring); };
+  try {
+    const [a, b] = G.roster;
+    a.activity = 'str'; b.activity = 'agi';
+    const before = JSON.stringify(G);
+    for (const [t, attacker] of [[0.5, a], [1.9, b]]) {
+      const pair = frame(t);
+      assert(pair.length === 2 && men.length === 2 && pair.some(sp => sp.g === attacker && sp.atkAnim > 0) && pair.some(sp => sp.g !== attacker && sp.guarding), 'the two men are not taking turns');
+      assert(shadeHour.night > 0 && shadeHour.night < 1, 'the menu has lost the light of dusk');
+    }
+    assert(JSON.stringify(G) === before, 'sparring changed the campaign');
+    b.injury = 1;
+    assert(!frame(2).length && men.length === 2, 'an injured man spars or a man is missing');
+    b.injury = 0; b.away = true;
+    assert(!frame(3).length && men.length === 1, 'a man away from the school is on the sand');
+    b.away = false; titleEnd();
+    assert(!frame(4).length && men.length === 2 && men.some(sp => sp.g === b && sp.moving) && shadeHour.night === 0, 'the school has not gone back to its hour and its orders');
+  } finally { drawSprite = draw; }
+}));
+
 test('the main menu: the game opens on it, says nothing of the campaign until the player goes on, and keeps no house that was never begun', () => {
   const main = read('js/main.js'), boot = main.slice(main.indexOf('// ---------- boot ----------'));
   assert(boot.includes('titleShow(') && boot.includes('unbegunHouse()') && !boot.includes('showReports(') && !boot.includes('intro('), 'the game does not open on the main menu');

@@ -2575,75 +2575,89 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
   #wilds.scene #landPanel .rbody .lstory { grid-template-columns: minmax(0, 1fr) minmax(220px, 1fr); gap: 8px 16px; }      /* (the chart of a place stands at the left of both: rooms.js) */
 }
 
-/* ---------- the main menu: the yard, the name of the game over it, and the ways on under it (main.js) ---------- */
-/* It lies over the game and under the windows opened from it (saves, settings), and is enlarged with the rest. The yard
-   hangs in a frame of bronze with the name of the game in gold over its sky; the ways on are the lines of one tablet
-   under it; and the dark round both is the same picture again, small, blurred and dimmed (#titleAir), so that it has
-   the colours of the hour. */
-#title { position: fixed; left: 0; top: 0; z-index: 25; width: var(--vw, 100vw); height: var(--vh, 100vh); zoom: var(--z, 1); box-sizing: border-box; overflow: auto; background: #070504; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 22px; padding: 14px 0 16px; transition: opacity .45s ease; }
+/* ---------- the main menu: the yard at dusk, the name of the game over it and the ways on (main.js) ---------- */
+#title { position: fixed; left: 0; top: 0; z-index: 25; width: var(--vw, 100vw); height: var(--vh, 100vh); zoom: var(--z, 1); overflow: auto; container-type: size;
+  display: flex; flex-direction: column; justify-content: safe center; text-align: center; transition: opacity .45s ease;
+  background: var(--grain), radial-gradient(ellipse 60% 37% at 50% 57%, #49251e, transparent), linear-gradient(#16111b, #251c2a 40%, #221413 60%, #100c0e); }
 #title.gone { opacity: 0; pointer-events: none; }
-#title .titleair { position: fixed; left: 0; top: 0; z-index: -1; width: var(--vw, 100vw); height: var(--vh, 100vh); overflow: hidden; pointer-events: none; transition: opacity 1.6s ease .2s; }
-#title.dark .titleair { opacity: 0; }
-#titleAir { position: absolute; left: -8%; top: -8%; width: 116%; height: 116%; filter: blur(46px) saturate(1.6) brightness(.78); }
-#title .titleair::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 78% 68% at 50% 42%, rgba(7, 5, 4, 0) 0%, rgba(7, 5, 4, .45) 70%, rgba(7, 5, 4, .9) 100%), var(--grain); }
-#title .titlestage { position: relative; cursor: var(--cur-hand); flex: none; container-type: inline-size; width: min(var(--vw, 100vw) - 30px, max(330px, calc((var(--vh, 100vh) - 322px) * 59 / 19))); aspect-ratio: 59 / 19; overflow: hidden; background: #000; border: 1px solid var(--edge); box-shadow: 0 0 0 2px var(--bronze), 0 0 0 3px var(--edge), 0 0 0 4px rgba(232, 194, 122, .16), 0 22px 60px rgba(0, 0, 0, .7); }
-#title .titlestage::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(7, 5, 4, .4), rgba(7, 5, 4, 0) 38%), radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 62%, rgba(0, 0, 0, .3) 100%); }      /* (a little dark under the name, and in the corners) */
-#titleCanvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
-#title .titleshade { position: absolute; inset: 0; background: #070504; opacity: 0; transition: opacity .6s ease; pointer-events: none; }
-#title.dark .titleshade { opacity: 1; }
-#title .titlename { position: absolute; left: 0; right: 0; top: 4.2%; text-align: center; pointer-events: none; transition: opacity 1.2s ease .3s, transform 1.2s ease .3s; }
-#title.dark .titlename { opacity: 0; transform: translateY(8px); }
-/* the name: gold from pale at the head of the letters to deep at their foot, with a light that goes over it now and then */
-#title .titlename b { display: inline-block; padding-left: .16em; font-family: var(--display); font-weight: 700; font-size: clamp(24px, 6.3cqw, 112px); line-height: 1.1; letter-spacing: .16em; text-transform: uppercase; color: #f6e3b0;
-  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 44%, rgba(255, 255, 255, .9) 50%, rgba(255, 255, 255, 0) 56%) 150% 0 / 250% 100% no-repeat, linear-gradient(180deg, #fff8e0 10%, #f7dfa0 42%, #dcae55 66%, #a9772a 96%);
-  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 .03em 0 #3a1c0c) drop-shadow(0 .05em .04em rgba(0, 0, 0, .85)) drop-shadow(0 0 .4em rgba(0, 0, 0, .6)); animation: titleglint 12s ease-in-out 4s infinite; }
+#title.dark > div, #title.dark::before, #title.dark::after { opacity: 0; }
+
+/* The yard keeps its proportions in the space the buttons leave. The name hangs just over the skyline. */
+#title .titlehero { position: relative; flex: 1 0 192px; max-height: max(266px, 52cqw); container-type: size; transition: opacity .7s ease; }
+#title .titlestage { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: min(100cqw, 249cqh); aspect-ratio: 59 / 19; cursor: var(--cur-hand);
+  mask-image: linear-gradient(transparent, black 23%, black 89%, transparent); }
+#titleCanvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; filter: contrast(1.1) saturate(1.25); }
+#title .titlestage::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(#211a27, transparent 26%, transparent 87%, #201416bc), radial-gradient(ellipse 70% 68% at 50% 52%, transparent 46%, #150d15a6); }
+@container (aspect-ratio > 2.5) {
+  #titleCanvas { mask-image: linear-gradient(90deg, transparent, black 6%, black 94%, transparent); }
+}
+#title .titlename { position: absolute; inset: 0 0 min(26cqw, 65cqh); pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: min(.6cqw, 1.5cqh); }
+#title .titlename i { display: flex; align-items: center; justify-content: center; gap: 1.8cqw; filter: drop-shadow(0 2px 2px #0007); }
+#title .titlename svg { width: min(12cqh, 12cqw); }
+#title .titlename i::before, #title .titlename i::after { content: ''; width: min(18cqw, 45cqh); height: 1px; background: linear-gradient(to right, transparent, #c28f49); }
+#title .titlename i::after { transform: scaleX(-1); }
+#title .titlename b { padding-left: .145em; font: 700 min(6.7cqw, 16.6cqh)/1.1 var(--display); letter-spacing: .145em; text-transform: uppercase; color: #f6e3b0;
+  background: linear-gradient(100deg, transparent 44%, rgba(255, 255, 255, .9) 50%, transparent 56%) 150% 0 / 250% 100% no-repeat, linear-gradient(#fff8e0 10%, #f7dfa0 42%, #dcae55 66%, #a9772a 96%);
+  background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 .03em 0 #392017) drop-shadow(0 .04em .15em #050408); }
+@media (prefers-reduced-motion: no-preference) { #title .titlename b { animation: titleglint 12s ease-in-out 4s infinite; } }
 @keyframes titleglint { 0%, 80% { background-position: 150% 0, 0 0; } 100% { background-position: -50% 0, 0 0; } }
-/* and over it, where the sky is clear, a rule of gold parted about a lozenge */
-#title .titlename i { display: block; position: relative; width: min(46%, 560px); height: 9px; margin: 0 auto .15cqw; background: linear-gradient(90deg, rgba(232, 194, 122, 0), #e8c27a 30%, #e8c27a 46.5%, rgba(232, 194, 122, 0) 46.5%, rgba(232, 194, 122, 0) 53.5%, #e8c27a 53.5%, #e8c27a 70%, rgba(232, 194, 122, 0)) center / 100% 1px no-repeat; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .85)); }
-#title .titlename i::before { content: ''; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; transform: rotate(45deg); background: #e8c27a; }
 @media (forced-colors: active) { #title .titlename b { background: none; -webkit-text-fill-color: currentColor; } }
-/* the tablet: one plate of dark wood edged with bronze, the way the game is gone on with at its head and the rest in
-   lines under it, each with what it leads to at the right; what is of the window stands small at its foot */
-#title .titlemenu { flex: none; display: flex; flex-direction: column; width: min(520px, calc(var(--vw, 100vw) - 32px)); padding: 5px; background: linear-gradient(180deg, rgba(46, 33, 24, .92), rgba(22, 15, 11, .94)); border: 1px solid var(--edge); box-shadow: 0 0 0 1px var(--bronze-d), 0 0 0 2px var(--edge), inset 0 1px 0 rgba(232, 194, 122, .18), 0 18px 46px rgba(0, 0, 0, .6); transition: opacity .6s ease .25s, transform .6s ease .25s; }
-#title.dark .titlemenu { opacity: 0; transform: translateY(10px); }
-#title .tnote { margin: 0 0 5px; padding: 8px 12px; font-size: 13px; line-height: 1.4; color: #f3e6c8; background: rgba(20, 12, 8, .82); border-left: 3px solid var(--red); }
-#title .titem { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; width: 100%; text-align: left; padding: 10px 14px 10px 16px; color: #f1e2c0; background: none; border: 0; border-bottom: 1px solid rgba(92, 64, 32, .6); border-radius: 0; box-shadow: none; transition: background .15s ease, color .15s ease, box-shadow .15s ease; }
-#title .titem:hover:not(:disabled), #title .titem:focus-visible { color: #ffeab8; background: linear-gradient(90deg, rgba(227, 176, 74, .22), rgba(227, 176, 74, .03) 85%); box-shadow: inset 3px 0 0 var(--gold); }
-#title .titem:active:not(:disabled) { transform: none; background: rgba(227, 176, 74, .3); }
-#title .titlemenu > .titem:last-child { border-bottom: 0; }
-#title .titem.primary { margin-bottom: 5px; padding-top: 13px; padding-bottom: 13px; color: #fff1d6; border: 1px solid var(--edge); background: linear-gradient(180deg, #ac3327, #6c1c15); box-shadow: inset 0 1px 0 rgba(255, 175, 145, .5), inset 0 -2px 0 rgba(0, 0, 0, .4), 0 2px 0 #000a; }
-#title .titem.primary:hover:not(:disabled), #title .titem.primary:focus-visible { color: #fff8e6; background: linear-gradient(180deg, #c8402f, #82241a); box-shadow: inset 0 1px 0 rgba(255, 175, 145, .5), inset 0 -2px 0 rgba(0, 0, 0, .4), 0 2px 0 #000a, 0 0 20px rgba(200, 64, 47, .5); }
-#title .titem.primary b { font-size: 17px; }
-#title .titem b { font-weight: 600; white-space: nowrap; letter-spacing: .09em; }
-#title .titem small { font-size: 12px; text-align: right; color: #dccba6; }
-#title .titem.primary small { color: #f6dcc0; }
-#title .tlow { display: flex; }
-#title .tlow .titem { flex: 1; justify-content: center; padding: 7px 10px; border-bottom: 0; color: #cdb98f; }
-#title .tlow .titem + .titem { border-left: 1px solid rgba(92, 64, 32, .6); }
-#title .tlow .titem b { font-size: 12px; font-weight: 500; }
-/* the game's places elsewhere (SOCIAL in main.js): a tablet of their marks filling the dark to the right of the main menu, as tall
-   as the menu and out to the edge of the picture above, four to a row; on a screen with no room beside the menu, a row of them over its foot */
-#title .titlemenu { position: relative; }
-#title .tsocial { position: absolute; top: -1px; bottom: -1px; left: calc(100% + 18px); width: calc((var(--vw, 100vw) - 100%) / 2 - 30px); display: flex; flex-wrap: wrap; justify-content: center; align-content: stretch; gap: 4px; padding: 8px; background: linear-gradient(180deg, rgba(46, 33, 24, .92), rgba(22, 15, 11, .94)); border: 1px solid var(--edge); box-shadow: 0 0 0 1px var(--bronze-d), 0 0 0 2px var(--edge), inset 0 1px 0 rgba(232, 194, 122, .18), 0 18px 46px rgba(0, 0, 0, .6); }
-#title .tsocial .tsoc { flex: 0 0 calc(25% - 3px); width: auto; height: auto; padding: 0; justify-content: center; align-items: center; border: 0; color: #d8c49a; }
-#title .tsocial .tsoc svg { width: min(56%, 76px); height: auto; aspect-ratio: 1; fill: currentColor; }
-/* the news board (titleNews in main.js): the same tablet on the left of the menu, the latest update's notes in it as a notice is posted */
-#title .tnews { position: absolute; top: -1px; bottom: -1px; right: calc(100% + 18px); width: calc((var(--vw, 100vw) - 100%) / 2 - 30px); display: flex; flex-direction: column; padding: 10px 16px 6px; overflow: hidden; color: #dccba6; background: linear-gradient(180deg, rgba(46, 33, 24, .92), rgba(22, 15, 11, .94)); border: 1px solid var(--edge); box-shadow: 0 0 0 1px var(--bronze-d), 0 0 0 2px var(--edge), inset 0 1px 0 rgba(232, 194, 122, .18), 0 18px 46px rgba(0, 0, 0, .6); }
-#title .tnews h3 { margin: 0 0 6px; padding-bottom: 5px; font-size: 17px; font-weight: 600; letter-spacing: .09em; color: #f1e2c0; border-bottom: 1px solid rgba(92, 64, 32, .8); }
-#title .tnews h3 small { display: block; font-size: 11px; font-weight: 500; letter-spacing: .2em; color: var(--gold); }
-#title .tnews ul { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; overflow: auto; }
-#title .tnews li { position: relative; padding: 0 0 4px 14px; font-size: 12.5px; line-height: 1.28; color: #cdb98f; }
-#title .tnews li::before { content: ''; position: absolute; left: 2px; top: .5em; width: 5px; height: 5px; background: var(--gold); transform: rotate(45deg); }
-#title .tnews li b { display: block; font-weight: 600; color: #f1e2c0; }
-#title .tnews .tnewsmore { justify-content: center; padding: 5px 10px; border-top: 1px solid rgba(92, 64, 32, .6); border-bottom: 0; color: #cdb98f; }
-#title .tnews .tnewsmore b { font-size: 12px; font-weight: 500; }
-#title .tnewsfoot { margin: 2px 0 0; font-size: 11px; text-align: center; color: #a8946c; }
-@media (max-width: 1000px) {
-  #title .tnews { display: none; }
-  #title .tsocial { position: static; width: auto; display: flex; justify-content: center; flex-wrap: wrap; padding: 6px 8px 4px; background: none; border: 0; border-top: 1px solid rgba(92, 64, 32, .6); box-shadow: none; }
-  #title .tsocial .tsoc { flex: 0 0 auto; width: 46px; height: 42px; }
-  #title .tsocial .tsoc svg { width: 24px; height: 24px; }
+/* The two hanging standards. */
+#title::before, #title::after { content: '✦'; position: absolute; z-index: 1; pointer-events: none; top: 0; left: 5.2%; width: min(5.6cqw, 9cqh); aspect-ratio: 9 / 19; display: grid; place-items: center; transition: opacity .7s ease;
+  font: min(3cqw, 4.6cqh) Georgia, serif; color: #ecc382; text-shadow: 0 2px 0 #57130d; clip-path: polygon(0 0, 100% 0, 100% 85%, 50% 100%, 0 85%);
+  background: linear-gradient(90deg, transparent 7%, #d6a14a 8%, transparent 9% 91%, #d6a14a 92%, transparent 93%), linear-gradient(90deg, #5c171e, #922826 24%, #71191d 54%, #5f161a 76%, #81201f); }
+#title::after { left: auto; right: 5.2%; }
+
+/* The new house or the last save stands over the first button. The other ways on keep their explanations as tips. */
+#title .titlemenu { flex: none; padding: 0 2cqw; transition: opacity .5s ease .2s; }
+#title .tnote { max-width: 700px; margin: 6px auto; padding: 6px 12px; color: #f3e6c8; background: #140c08cf; border-left: 3px solid var(--red); }
+#titleNote { margin: 0 auto clamp(13px, 4cqh, 34px); color: #f3d2a3; font: italic clamp(16px, 2.2cqh, 19px)/1.35 Georgia, serif; overflow-wrap: anywhere; text-shadow: 0 1px 3px #140e09; }
+#title .titem { font: 500 16px/1.3 var(--display); letter-spacing: .09em; background: none; border: 0; border-radius: 0; box-shadow: none; color: #f6deb3; transition: color .15s ease, background-color .15s ease; }
+#title .titem:hover, #title .titem:focus-visible { color: #ffedbd; background-color: #f0b65a17; }
+#title .titem.primary { position: relative; font-size: clamp(18px, 2.8cqh, 24px); letter-spacing: .14em; font-weight: 600; color: #ffe9bc;
+  width: min(86%, 354px); padding: clamp(8px, 1.7cqh, 15px) 40px; background: var(--grain), linear-gradient(#ab3929, #731e19); border: 1px solid #e3a352;
+  box-shadow: inset 0 1px 0 #ee8058, 0 0 0 4px #281511, 0 0 0 5px #99663d, 0 7px 30px #06030380; }
+#title .titem.primary:hover { background: var(--grain), linear-gradient(#c8432e, #8f281e); }
+#title .titem.primary:focus-visible { outline-offset: 4px; }
+#title .titem.primary::before, #title .titem.primary::after { content: ''; position: absolute; top: 50%; left: 20px; width: 7px; height: 7px; transform: translateY(-50%) rotate(45deg); border: 1px solid #ffce79; background: #aa6129; }
+#title .titem.primary::after { left: auto; right: 20px; }
+#title .tways, #title .tlow, #title .tsocial { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; }
+#title .tways { margin: clamp(12px, 2.5cqh, 24px) auto clamp(12px, 4cqh, 34px); }
+#title .tways .titem { padding: 8px clamp(12px, 1.9cqw, 26px); }
+#title .tways .titem + .titem, #title .tlow .titem + .titem { border-left: 1px solid #9d73487a; }
+
+/* News, places elsewhere and the ways out, along the foot. */
+#title .tfoot { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; border-top: 1px solid #b07e4399; padding: clamp(8px, 1.9cqh, 17px) 0; }
+#title .tfoot::before { content: ''; position: absolute; left: calc(50% - 4px); top: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #dfa955; box-shadow: 0 0 0 5px #1c1211, 0 0 0 6px #ac703a; }
+#title .tfoot .titem { font-size: 12px; color: #ddc294; padding: 6px 9px; }
+#title .tfoot .tnotice { justify-self: start; text-align: left; font-size: 14px; }
+#title .tnotice small { color: inherit; font-size: inherit; }
+#title .tnotice small::after { content: '◆'; margin: 0 10px; font-size: 8px; vertical-align: middle; color: #be8751; }
+#title .tnotice span { display: block; margin-top: 3px; font: 13px Georgia, serif; letter-spacing: .05em; color: #bda487; }
+#title .tlow { justify-content: end; }
+#title .tsocial .tsoc { display: grid; place-items: center; padding: 7px; color: #c9b491; }
+#title .tsoc svg { width: 22px; height: 22px; fill: currentColor; }
+#title .tfoot .titem:hover, #title .tfoot .titem:focus-visible { color: #fff0c8; }
+.tnews h2 small { display: block; letter-spacing: .18em; font-size: 12px; }
+.tnews li { margin: 10px 0; }
+.tnews li b { display: block; }
+@container (max-width: 970px) {
+  #title .tfoot .titem { font-size: 11px; padding: 5px 6px; }
+  #title .tsoc svg { width: 20px; height: 20px; }
+  #title .tways .titem { font-size: 14px; }
+}
+@container (max-width: 815px) {
+  #title .tfoot { grid-template-columns: 1fr 1fr; }
+  #title .tsocial { grid-area: 2 / 1 / auto / -1; }
+}
+@container (max-width: 580px) {
+  #title .tfoot { display: flex; flex-direction: column; gap: 4px; }
+  #title .tfoot .tnotice { text-align: center; font-size: 14px; }
+  #title .tlow { justify-content: center; }
+  #title .tways .titem { padding: 10px 9px; }
+  #title .tways .titem + .titem { border: none; }
+  #title .tsocial .tsoc { padding: 8px; }
 }
 
 /* ---------- a man's page: one man over the whole screen, at the school or out in the province (manPage in main.js) ---------- */
