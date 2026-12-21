@@ -493,6 +493,11 @@ const BOUNTY_NAMES = {
   outlaws: [$t('wilds.BOUNTY_NAMES.outlaws.brennos_the_flayer'), $t('wilds.BOUNTY_NAMES.outlaws.the_widow_makers_band'), $t('wilds.BOUNTY_NAMES.outlaws.old_three_fingers'), $t('wilds.BOUNTY_NAMES.outlaws.the_marsh_wolves'), $t('wilds.BOUNTY_NAMES.outlaws.dumnorix_the_red'), $t('wilds.BOUNTY_NAMES.outlaws.the_tax_collectors_murderers'), $t('wilds.BOUNTY_NAMES.outlaws.the_ferrymen')],
   beast: [$t('wilds.BOUNTY_NAMES.beast.the_grey_bear_of_the_fells'), $t('wilds.BOUNTY_NAMES.beast.a_man_eating_lion'), $t('wilds.BOUNTY_NAMES.beast.the_great_boar_of_the_downs'), $t('wilds.BOUNTY_NAMES.beast.the_pack_that_took_the_shepherds')],
 };
+// A quest or bounty can still be finished in the week it falls due.
+function questTimeLeft(left) {
+  return left <= 0 ? $t('wilds.questTimeLeft.due_this_week') : $t('main.questsHtml.mine.left_week_v_left', { left, v: left === 1 ? '' : 's' });
+}
+
 const bountyLive = () => !!G.bounty && G.bounty.until >= G.day;
 const bountySite = () => ({ id: 'bounty', kind: 'bounty', x: G.bounty.x, y: G.bounty.y, tier: G.bounty.tier, name: G.bounty.name, fixed: true });
 // Whether a spot is too near a landmark for a place of its own to be set down there: within sixty paces of where the
@@ -1719,7 +1724,7 @@ const ERRAND_EVENTS = {
     title: $t('wilds.ERRAND_EVENTS.wErrandClue.a_witness_tells_you_where_to_go'), can: () => !!G.field, make: () => errandEnsure('clue'),
     text: c => { const q = errandC(c), T = ERRANDS[q.tpl]; return `<b>${T.title(q.mark)}</b>. ${T.at(q)} ${T.clue(q)}`; },
     opts: [
-      { label: c => $t('wilds.ERRAND_EVENTS.wErrandClue.go_after_them_to_lower', { lower: lower(errandC(c).mark2) }), ok: c => !errandC(c).gone, run: c => { const q = errandC(c); q.step = 1; wildMark('e' + q.id, 'quest'); return `${$t('wilds.ERRAND_EVENTS.wErrandClue.mark2_is_now_marked_on_your_map', { mark2: q.mark2, max: Math.max(0, q.until - G.day), name: q.giver.name })}`; } },
+      { label: c => $t('wilds.ERRAND_EVENTS.wErrandClue.go_after_them_to_lower', { lower: lower(errandC(c).mark2) }), ok: c => !errandC(c).gone, run: c => { const q = errandC(c); q.step = 1; wildMark('e' + q.id, 'quest'); return `${$t('wilds.ERRAND_EVENTS.wErrandClue.mark2_is_now_marked_on_your_map', { mark2: q.mark2, deadline: questTimeLeft(q.until - G.day), name: q.giver.name })}`; } },
       { label: () => $t('wilds.ERRAND_EVENTS.wErrandFight.not_this_week'), run: () => $t('wilds.ERRAND_EVENTS.wErrandClue.you_do_not_follow_the_trail_yet') },
     ],
   },

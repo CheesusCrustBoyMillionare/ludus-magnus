@@ -5791,6 +5791,16 @@ test('perks: new perks, a craft for each style, another three, and unlearning', 
   assert(!badNumber(G), 'perks left a bad number');
 }));
 
+test('bleeding counts as damage taken and dealt, including the last drop that puts a man down', () => game()(function () {
+  newGame();
+  const B = createBattle([G.roster[0]], [G.roster[1]], { noIntro: true }), [a, d] = B.fighters;
+  Object.assign(d, { hp: 1, bleed: 2, bleedT: 1, bleedBy: a, stun: 1 });
+  updateFighter(B, d, 0.25);
+  assert(d.hp === 0.5 && d.dmgTaken === 0.5 && a.dmgDealt === d.dmgTaken, 'the first half point of blood loss is counted on both sides');
+  updateFighter(B, d, 0.25);
+  assert(d.down && d.downedBy === a && d.dmgTaken === 1 && a.dmgDealt === d.dmgTaken, 'the last half point is counted before the man goes down');
+}));
+
 test('the wall: a man thrown onto it is broken against it, a man with his back to it has no room, and men keep off it', () => game()(function () {
   newGame();
   const pair = (opts) => {
@@ -7555,7 +7565,9 @@ test('quests: people at the fountain, landmarks, unique pieces, deadlines, and n
   { const q = errandNew('rescue'); errands().push(q); q.until = G.day + q.days;
     let st = wildSites().find(x => x.errand === q.id);
     assert(st.kind === 'errand_clue' && st.x === q.x && q.mark2 && q.mark2 !== q.mark, 'first, where he was last seen');
-    q.step = 1; st = wildSites().find(x => x.errand === q.id);
+    q.until = G.day + 1;
+    assert(EVENTS.wErrandClue.opts[0].run({ sid: st.id }).includes('1 week left'), 'the witness gives the time left on the original quest');
+    st = wildSites().find(x => x.errand === q.id);
     assert(st.kind === 'errand_fight' && st.x === q.x2 && st.y === q.y2 && st.name.includes(q.mark2.slice(1)), 'then, where they took him'); }
   // the difficulty follows the school's strength, not its name: a weak house is sent near, a strong one far
   { newGame(); G.tally.wins = 1; G.fame = FINAL_FAME; let lo = 0, hi = 0; const N = 60;
@@ -8475,6 +8487,40 @@ test('sound: every sound asked for by name is one there is', () => {
   assert(none.length === 1, 'asked for, and there is no such sound: ' + none.filter(n => n !== 'a sound there is none of').join(', '));
   return asked.ui.size + ' sounds of the interface and ' + asked.play.size + ' of the arena';
 });
+
+test('the journal and the province give the same weekly deadlines for a quest and a bounty', () => wholeGame()(function () {
+  newGame(); G.tally.wins = 1;
+  const q = errandNew('honey'), b = postBounty(true);
+  G.asks = [q]; assert(errandTake(q.id) && b && wildEnter(), 'the school sets out with a quest and a bounty');
+  for (const [quest, bounty] of [[15, 1], [1, 15], [0, 0]]) {
+    q.until = G.day + quest; b.until = G.day + bounty;
+    const rows = placeRows(), journal = questsPage();
+    for (const [id, kind, left] of [['e' + q.id, 'quest', quest], ['bounty', 'bounty', bounty]]) {
+      const when = left === 0 ? 'Due this week' : left === 1 ? '1 week left' : '15 weeks left';
+      const row = rows.find(r => r.st.id === id), card = journal.split('class="qcard ' + kind)[1];
+      assert(row && row.sub.includes(when), kind + ' on the map should say ' + when);
+      assert(card && card.split('class="qcard')[0].includes(when), kind + ' in the journal should say ' + when);
+      if (kind === 'quest') assert(questsHtml().includes(when), 'the quest on the contracts board should say ' + when);
+      else assert(viewContracts().includes(when + '. Take the school there.'), 'the bounty on the contracts board should say ' + when);
+    }
+  }
+}));
+
+test('the story journal acknowledges a first win or loss while another visitor waits', () => wholeGame()(function () {
+  newGame();
+  const story = () => journalStory(sagaJournal());
+  assert(story().includes('once the school has fought its first bout'), 'before a bout the journal points to the games');
+  G.pendingEvent = { id: 'feast', c: {} };
+  for (const result of ['wins', 'losses']) {
+    G.tally[result] = 1;
+    assert(!sagaTick() && story().includes('visitor at the school') && !story().includes('once the school has fought'), result + ' count even when the first chapter has to wait');
+    G.tally[result] = 0;
+  }
+  G.tally.losses = 1; G.pendingEvent = null;
+  assert(sagaTick() && G.pendingEvent.id === 'sagaScroll', 'the visitor comes when the school is free');
+  EVENTS.sagaScroll.opts[0].run(G.pendingEvent.c);
+  assert(story().includes(EVENTS.sagaScroll.title) && !story().includes('visitor at the school'), 'the chapter replaces the hint');
+}));
 
 // What is asked of somebody is answered on the screen for the rest of the week: the dealer's word on a haggle, a
 // patron's on a petition, a rival house's on an offer, what a night at the tavern came to. (Three of the four were
