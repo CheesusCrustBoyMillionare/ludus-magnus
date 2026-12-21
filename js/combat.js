@@ -5310,7 +5310,7 @@ function drawBattle(ctx, B) {
   // bunched and drawing back when they spread, in a few fixed steps so that the picture is not forever creeping. It
   // closes on the man the fight has stopped for, hard on the blow that ends it, gives a little at a heavy blow, and
   // stands back for the verdict and the reckoning.
-  const cam = B.cam || (B.cam = { z: 1, x: 214, y: 120, lv: 1, t: performance.now() });
+  let cam = B.cam || (B.cam = { z: 1, x: 214, y: 120, lv: 1, t: performance.now() });
   const now = performance.now(), cdt = Math.min(0.1, (now - cam.t) / 1000);
   cam.t = now;
   // (answering: an ability is coming at the player's man, and the moment is being held for his dome. The picture does
@@ -5337,9 +5337,12 @@ function drawBattle(ctx, B) {
   if (cam.tx != null) { cam.x += (cam.tx - cam.x) * ck; cam.y += (cam.ty - cam.y) * ck; }
   // Let the ordinary camera follow the field underneath. A skipped or finished close-up returns to it.
   const w = shot ? shot.weight : 0, CW = 1280, CH = 720;
-  const cx = w ? cam.x + ((shot.x + shot.ax) / 2 - cam.x) * w : cam.x;
-  const cy = w ? cam.y + (shot.y - 30 - cam.y) * w : cam.y;
-  const cz = shot ? cam.z + (2.36 - cam.z) * w : cam.z + (finish ? 0 : Math.min(0.05, B.flashT * 0.45));      // and it starts forward at a heavy blow
+  if (shot) cam = {
+    x: cam.x + ((shot.x + shot.ax) / 2 - cam.x) * w,
+    y: cam.y + (shot.y - 30 - cam.y) * w,
+    z: cam.z + (2.36 - cam.z) * w,
+  };
+  const cz = cam.z + (shot || finish ? 0 : Math.min(0.05, B.flashT * 0.45));      // and it starts forward at a heavy blow
   // While the fight waits on a choice of fighter or ability, the choices lie across the foot
   // of the picture. The view is lifted by as much of the picture as they cover, so that every man stands clear above
   // them, even one at the near edge of the sand; and it comes down again as they are put away.
@@ -5349,7 +5352,7 @@ function drawBattle(ctx, B) {
   if (B.pick) under = 0;
   B.under = (B.under || 0) + (under - (B.under || 0)) * (1 - Math.pow(0.002, cdt)); if (B.under < 0.5 && !under) B.under = 0;
   const uu = B.under;
-  const cox = cz === 1 ? 0 : clamp(CW / 2 - cx * FINE * cz, CW - 428 * FINE * cz, 0), coy = cz === 1 && !uu ? 0 : clamp((CH - uu) / 2 - cy * FINE * cz, CH - 240 * FINE * cz - uu, 0);
+  const cox = cz === 1 ? 0 : clamp(CW / 2 - cam.x * FINE * cz, CW - 428 * FINE * cz, 0), coy = cz === 1 && !uu ? 0 : clamp((CH - uu) / 2 - cam.y * FINE * cz, CH - 240 * FINE * cz - uu, 0);
   // A high pair may already be clear of the tray. Only lift them if their feet would be covered.
   let lift = 0;
   if (tray) {
