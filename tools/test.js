@@ -6469,6 +6469,31 @@ test('the steward’s tour: one tutorial, short prompts and a clear way to the g
   assert(m.includes("stewardTo('gate'") && m.includes('stewardHome();') && m.includes('ui.wayTo = door;'), 'the steward leads to the gate and goes home');
 });
 
+test('the school yard: the chosen name stays when the other labels are put away', () => wholeGame()(function () {
+  titleEnd();
+  vil.inside = 'ludus'; ui.sel = G.roster[0].id; render();
+  const cv = document.createElement('canvas'), sign = sceneSign, write = provText;
+  cv.width = 1180; cv.height = 380;
+  const words = new Set(), signs = [];
+  sceneSign = (ctx, x, y, text) => signs.push(text);
+  provText = (ctx, text) => words.add(text);
+  const frame = () => { words.clear(); signs.length = 0; drawYard(cv, 3); };
+  try {
+    const [a, b] = G.roster;
+    a.activity = 'str'; b.activity = 'agi';
+    frame();
+    assert($('#yardOut').innerHTML.includes('Show labels') && words.has(a.name) && !words.has(b.name), 'only the chosen name at first');
+    const hits = yardHits.map(h => h.fac || h.fighter).filter(Boolean).join();
+    ACTIONS.yardlabels(); frame();
+    assert($('#yardOut').innerHTML.includes('Hide labels') && words.has(b.name) && signs.length >= 6, 'the rest of the men and the buildings appear');
+    assert(hits && hits === yardHits.map(h => h.fac || h.fighter).filter(Boolean).join(), 'turning on labels changed what can be clicked');
+    ACTIONS.yardlabels(); frame();
+    assert(!signs.length && words.has(a.name) && !words.has(b.name), 'put the labels away');
+    vil.inside = 'market'; renderTabs();
+    assert(!$('#yardOut').innerHTML.includes('yardlabels') && $('#yardOut').innerHTML.includes('leave'), 'other scenes keep just their exit');
+  } finally { sceneSign = sign; provText = write; }
+}));
+
 test('the town: an arena as great as the games, the doctore and the stables at the school, and the way out at every door', () => {
   const v = read('js/village.js'), m = read('js/main.js'), p = read('js/province.js'), pl = read('js/places.js'), y = read('js/yard.js');
   const w = read('js/wilds.js');

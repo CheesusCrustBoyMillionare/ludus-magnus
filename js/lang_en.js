@@ -6695,6 +6695,8 @@ langAdd('en', {
 'main.volSlider.name_how_loud': '{name}: how loud',
 'main.volSlider.v_in_100': '{v} in 100',
 'main.setVol.now_in_100': '{now} in 100',
+'main.renderTabs.labels.hide_labels': 'Hide labels',
+'main.renderTabs.labels.show_labels': 'Show labels',
 'main.renderTabs.h.walks_out_of_what_by_the_foot_of': 'Walks out of {what} by the foot of the picture, onto the map of the province: the other places outside the walls and the town gate are a click away from there. W A S D does the same.',
 'main.renderTabs.h.walks_out_into_the_street_where': 'Walks out into the street, where the map of the town is: every other place is a click away from there. W A S D does the same.',
 'main.renderTabs.h.leave': 'Leave',

@@ -8,6 +8,7 @@ ui.watch = !!(window.matchMedia && matchMedia($t('main.top.hover_none_and_pointe
 try {
   const w = localStorage.getItem('ludus-magnus-watch'); if (w !== null) ui.watch = w === '1';
   ui.fspeed = +localStorage.getItem('ludus-magnus-fspeed') || 1;
+  ui.yardLabels = localStorage.getItem('ludus-magnus-yard-labels') === '1';
   ui.noCut = localStorage.getItem('ludus-magnus-cutins') === '0';
   // The old switch covered both. Keep a player's choice on the first visit after the split.
   const fatalities = localStorage.getItem('ludus-magnus-fatalities');
@@ -759,7 +760,8 @@ function renderTabs() {
   const app = $('#app');
   const street = !!(G && !G.field && typeof vil !== 'undefined' && !vil.inside && !vil.out), out = !street && typeof vil !== 'undefined' && !!vil.out;
   app.classList.toggle('street', street);
-  const h = street || (G && G.field) ? '' : `<button class="leave" data-act="goto" data-v="${out ? 'gate' : 'street'}"${tip(out ? $t('main.renderTabs.h.walks_out_of_what_by_the_foot_of', { what: outPlace(vil.out).what }) : $t('main.renderTabs.h.walks_out_into_the_street_where'))}>${$t('main.renderTabs.h.leave')}</button>`;
+  const labels = typeof vil !== 'undefined' && vil.inside === 'ludus' ? `<button data-act="yardlabels">${ui.yardLabels ? $t('main.renderTabs.labels.hide_labels') : $t('main.renderTabs.labels.show_labels')}</button>` : '';
+  const h = street || (G && G.field) ? '' : labels + `<button class="leave" data-act="goto" data-v="${out ? 'gate' : 'street'}"${tip(out ? $t('main.renderTabs.h.walks_out_of_what_by_the_foot_of', { what: outPlace(vil.out).what }) : $t('main.renderTabs.h.walks_out_into_the_street_where'))}>${$t('main.renderTabs.h.leave')}</button>`;
   sceneOutSet('yardOut', h);
 }
 // The way out of a scene is a button in the bottom right corner of its picture, and it is the same in every one of
@@ -3494,6 +3496,12 @@ function finishFight() {
 
 const ACTIONS = {
   village(v, w, el, e) { const k = villagePick(el, e); if (k) villageWalkTo(k); },
+  yardlabels() {
+    ui.yardLabels = !ui.yardLabels;
+    try { localStorage.setItem('ludus-magnus-yard-labels', ui.yardLabels ? '1' : '0'); } catch (e) { /* this session only */ }
+    renderTabs();
+    const b = $('#yardOut [data-act=yardlabels]'); if (b) b.focus({ preventScroll: true });
+  },
   yard(v, w, el, e) {                       // click a fighter to open his dossier, a building to go to its screen
     if (ui.tab === 'ludus' && typeof yardKick === 'function') { const p = scenePoint(el, e); if (yardKick(p.x, p.y)) return; }      // a hen of the school's: he goes over and kicks it, and nothing else
     const h = typeof yardPick === 'function' ? yardPick(el, e) : null;
@@ -4211,7 +4219,7 @@ const CLICK_SOUND = {
   titlego: 'gate', titlenew: 'scroll', titlenews: 'scroll', titleset: 'scroll', titleexit: 'tick', titlereport: 'tick', titlelink: 'tick', mods: 'scroll', modadd: 'tick', modturn: 'tick', modremove: 'tick', modsreload: 'gate', modshelp: 'tick', menutitle: 'scroll', titlewalk: 'tick',
   sagaboon: 'gate', codex: 'scroll', menucodex: 'scroll', codexsec: 'tick', codexpick: 'tick', pgturn: 'scroll', panetab: 'tick', codexgo: 'tick', codexback: 'tick',
   visitcopy: '', visitadmit: '', visitgo: '',
-  village: '', sel: 'tick', rowsel: 'tick', dtab: 'tick', rtab: 'tick', dossier: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', speed: 'tick',
+  village: '', sel: 'tick', rowsel: 'tick', dtab: 'tick', rtab: 'tick', dossier: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', yardlabels: 'tick', speed: 'tick',
   buy: 'coin', smithbuy: 'coin', smithgive: 'coin', smithsell: 'coin', smithup: 'coin', hire: 'coin', build: 'coin', gift: 'coin', sell: 'coin', tenter: 'coin',
   equip: 'gear', unequip: 'gear', pickperk: 'chime', free: 'chime', csend: 'gate',
   saveretry: 'tick', endday: '', forceend: '', makecamp: '', landuse: '', wildclick: '', landclick: '', landspot: '', landleave: '', landenter: '', landcont: 'tick', bigmap: 'scroll', wildgo: 'tick', manopen: 'tick', manback: 'tick', manturn: 'tick', skipdays: '', fight: '', tfight: '', order: '', pause: 'tick', actall: 'click', rsort: 'tick', help: 'scroll', bbest: 'tick', bfill: 'tick', bclear: 'tick', wagerset: 'tick', lfilter: 'tick', cbest: 'tick', msell: 'warn', fire: 'warn', slotdel: 'warn', slotcopy: 'tick', slotrestore: 'warn', slotload: 'chime', fme: '', fhands: 'click', cutins: 'click', abil: 'tick', mute: '', tutarena: 'tick', evopt: 'scroll', skip: '', leavearena: 'tick',
