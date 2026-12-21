@@ -93,6 +93,8 @@ function makeFighter(g, team, i, n, fld) {
     walk: Math.random() * 10, moving: false,
     bleed: 0, bleedT: 0, bleedBy: null, drip: 0, hamstrung: false, armWound: false,
     fallT: 0, guard: 0, hate: null, down: false, yielded: false, fate: null, dmgDealt: 0, dmgTaken: 0, best: 0, used: {}, downedBy: null,
+    // Counts for the reckoning. A critical or a counter is also one clean hit.
+    cleanHits: 0, critHits: 0, counters: 0, dodges: 0,
     // reading the other man: how long he is open, a riposte owed, and what the fight has done to his kit
     open: 0, riposte: false,
     flankT: 0, flourish: 0, shieldHits: 0, noHelm: false,
@@ -210,6 +212,7 @@ function fxText(B, f, str, col, how) {
   } else { t.x = f.x; t.y = f.y - (kind === 'big' ? 31 : 28); t.vx = 0; t.vy = -5.5; if (kind !== 'big') t.side = wordSide(B, f); }      // (a word: just over the bar that is over his head)
   t.f = f; t.from = [f.x, f.y];      // (whom it is said of, and where he stood: a word goes with him as he moves)
   B.texts.push(t);
+  return t;
 }
 // Blood is not all of a size: most of it is fine, some is heavy and falls short, and what a great blow throws goes far.
 const BLOOD_COL = ['#8e1b14', '#b3261c', '#c22a1e', '#a01f17'];
@@ -500,6 +503,7 @@ function resolveAttack(B, a, d, o) {
   const past = a === B.me && a.asked && !domed && !o.ability;      // (the player's blow was held for this man's answer, and has come in past his dome)
   const dodge = (o.nodge || domed || d.snare > 0 || d.stun > 0) ? 0 : (d.dodge + (db.dodge || 0)) * own * (d.hamstrung ? HAMSTRUNG_DODGE : 1) * wary * (flank ? 0.6 : 1) * (walled ? WALL_DODGE : 1) * (past ? PAST_DODGE : 1);
   if (Math.random() < dodge) {
+    d.dodges++;
     chargeUp(d, 5);
     d.kx = a.facing * 40; d.thrown = null;
     d.slipT = SLIP_TIME; d.slipD = a.facing;            // (he is seen to go, the way the blow was going: sprPose)
@@ -512,7 +516,8 @@ function resolveAttack(B, a, d, o) {
   let dmg = a.dmg * (a.armWound ? ARM_WOUND : 1) * (0.8 + Math.random() * 0.4) * (o.mult || 1);
   dmg *= styleEdge(a.style, d.style);                 // strength beats agility beats skill beats strength
   dmg *= (1 + (ab.dmg || 0)) * (a.weakT > 0 ? 1 - a.weakAmt : 1) * (1 - (db.dr || 0)) * (1 - (d.resist || 0));
-  if (a.riposte) { dmg *= 1.15; a.riposte = false; }
+  const counter = a.riposte;
+  if (counter) { dmg *= 1.15; a.riposte = false; }
   if (flank && !d.flankSaid) { d.flankSaid = true; feed(B, $t('combat.resolveAttack.name_takes_name2_from_behind', { name: a.g.name, name2: d.g.name }), a.team); }
   if (d.snare > 0) dmg *= 1.1;
   if (a.hate === d) dmg *= 1.15;        // a man facing the rival he has sworn to beat
@@ -579,7 +584,10 @@ function resolveAttack(B, a, d, o) {
       B.exc += 0.03;
     }
   } else {
-    fxText(B, d, (crit ? '!' : '') + dmg, crit ? '#ffd24a' : '#ffffff');
+    a.cleanHits++;
+    if (crit) a.critHits++;
+    if (counter) a.counters++;
+    fxText(B, d, (crit ? '!' : '') + dmg, crit ? '#ffd24a' : '#ffffff').counter = counter;
     fxBlood(B, d, crit ? 9 : 4, a.facing);
     snd(B, 'hit', crit ? 1.5 : clamp(0.75 + dmg / d.maxHp * 2.2, 0.75, 1.15), d, a.g.beast ? 'beast' : a.g.cls + (d.armor + (d.ward || 0) * 12 >= 3 ? ' armor' : ''));      // by what struck, what it struck, and how hard
     // a heavy blow to the head can tear a helmet off; it lies where it lands
