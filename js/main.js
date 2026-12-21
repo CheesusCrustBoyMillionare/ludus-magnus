@@ -1315,7 +1315,7 @@ function contractCard(c) {
 function questsHtml() {
   if (typeof errands !== 'function') return '';
   const mine = errands().map(q => { const T = ERRANDS[q.tpl], second = T.type === 'rescue' && q.step === 1, left = Math.max(0, q.until - G.day);
-    return prow(`<div class="grow"><span class="t">${T.title(second ? q.mark2 : q.mark)}</span><small>${$t('main.questsHtml.mine.for_name_v_wildregion_danger', { name: q.giver.name, v: second ? q.mark2 : q.mark, wildRegion: wildRegion(second ? q.x2 : q.x, second ? q.y2 : q.y), tier: q.tier })} <span class="${left <= 3 ? 'bad' : ''}">${$t('main.questsHtml.mine.left_week_v_left', { left, v: left === 1 ? '' : 's' })}</span>${goalHint(T) ? ` &middot; <span class="gold">${goalHint(T)}</span>` : ''}</small></div>
+    return prow(`<div class="grow"><span class="t">${T.title(second ? q.mark2 : q.mark)}</span><small>${$t('main.questsHtml.mine.for_name_v_wildregion_danger', { name: q.giver.name, v: second ? q.mark2 : q.mark, wildRegion: wildRegion(second ? q.x2 : q.x, second ? q.y2 : q.y), tier: q.tier })} <span class="${left <= 3 ? 'bad' : ''}">${questTimeLeft(left)}</span>${goalHint(T) ? ` &middot; <span class="gold">${goalHint(T)}</span>` : ''}</small></div>
       <span class="end">${q.relic ? `<span class="chip gold"${tip(RELICS[q.relic].note)}>${RELICS[q.relic].name}</span> ` : ''}<b class="gold num">${q.pay}</b></span>`); }).join('');
   const waiting = asksNow().map(q => prow(`<div class="grow">${$t('main.questsHtml.waiting.name_what_waiting_by_the', { name: q.giver.name, what: GIVERS[q.giver.kind].what, max: Math.max(1, q.leaves - G.day + 1), v: q.leaves - G.day + 1 === 1 ? '' : 's' })}</div><span class="end"><span class="chip gold">${$t('main.questsHtml.waiting.walk_to_the_fountain')}</span></span>`)).join('');
   const paying = owed().map(q => prow(`<div class="grow">${$t('main.questsHtml.paying.name_is_waiting_to_pay_you_title', { name: q.giver.name, title: ERRANDS[q.tpl].title(q.mark), v: ERRANDS[q.tpl].next ? $t('main.questsHtml.paying.and_has_more_to_say') : '' })}</div><span class="end"><b class="gold num">${q.owedPay}</b></span>`)).join('');
@@ -1350,7 +1350,7 @@ function viewContracts() {
         ${gone ? `<span class="gold">${$t('main.viewContracts.gone_away', { gone })}</span>` : ''}
         <span${tip($t('main.viewContracts.the_board_is_cleared_and_filled'))}>${$t('main.viewContracts.new_offers_v', { v: dm === 0 ? `<b>${$t('main.calendar.this_week')}</b>` : `${$t('main.viewContracts.in_dm_week_v', { dm, v: dm === 1 ? '' : 's' })}` })}</span>
         ${asked ? `<span class="gold"${tip('asked')}>${$t('main.viewContracts.name_asks_for_you_by_name', { name: PATRONS[asked.patron].name })}</span>` : ''}
-        ${bountyLive() ? `<span class="gold"${tip($t('main.viewContracts.the_magistrate_pays_pay_denarii', { pay: G.bounty.pay, name: G.bounty.name, region: G.bounty.region, tier: G.bounty.tier, v: G.bounty.until - G.day, v2: G.bounty.until - G.day === 1 ? '' : 's' }))}>${$t('main.viewContracts.bounty_pay_for_name', { pay: G.bounty.pay, name: G.bounty.name })}</span>` : ''}
+        ${bountyLive() ? `<span class="gold"${tip($t('main.viewContracts.the_magistrate_pays_pay_denarii', { pay: G.bounty.pay, name: G.bounty.name, region: G.bounty.region, tier: G.bounty.tier, deadline: questTimeLeft(G.bounty.until - G.day) }))}>${$t('main.viewContracts.bounty_pay_for_name', { pay: G.bounty.pay, name: G.bounty.name })}</span>` : ''}
         <span${tip($t('main.viewContracts.how_the_town_rates_your_houses', { workRep: Math.round(workRep()), v: Math.round((workPay(workRep()) - 1) * 100) }))}>${$t('main.viewContracts.name_for_work')} <b class="${workRep() >= 35 ? 'gold' : ''}">${workWord(workRep())}</b>${workRep() >= 1 ? ` <small class="num">${$t('main.viewContracts.v_pay', { v: Math.round((workPay(workRep()) - 1) * 100) })}</small>` : ''}</span></div>
       <div class="pane" data-pane="offers"><div class="panel list ${dense ? 'oneline' : ''}">${rows}</div>
         <div class="subhead"><span>${$t('main.viewContracts.away_from_the_ludus')}</span></div><div class="panel list oneline ${G.jobs.length > 2 ? 'twoup' : ''}">${away}</div>
@@ -2677,7 +2677,10 @@ function journalModal() {
 // The story page: each act with the chapters told in it, oldest first, and what is waited for now; an act not yet begun
 // says only which arena it waits for. Beside it the uncle's note, and the faces of those the story has brought.
 function journalStory(J) {
-  if (!J) return `<p class="dim jempty">${$t('main.journalStory.nothing_of_my_uncles_affairs_has')}</p>`;
+  if (!J) {
+    const hint = G.tally.wins + G.tally.losses > 0 ? $t('main.journalStory.hint.word_of_our_first_bout_is') : $t('main.journalStory.nothing_of_my_uncles_affairs_has');
+    return `<p class="dim jempty">${hint}</p>`;
+  }
   const acts = SAGA_ACTS.map((A, i) => {
     const lines = J.lines.filter(x => x.act === i), arena = TIERS[A.tier].name;
     if (!lines.length && i > J.act) return `<div class="jact shut"><h3>${$t('main.journalStory.acts.act_roman_arena', { ROMAN: ROMAN[i], arena })}</h3><div class="jwait">${tier() < A.tier ? $t('main.journalStory.acts.it_waits_until_the_school_is', { arena: arena.replace(/^The /, '') }) : $t('main.journalStory.acts.its_time_has_not_yet_come')}</div></div>`;

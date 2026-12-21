@@ -7061,7 +7061,8 @@ function placeRows() {
   return wildSites().filter(st => siteKnown(st) && !siteDone(st)).map(st => {
     const man = st.journey || QUEST_SITE[st.kind] ? questAt(st) : null, q = st.errand ? errandById(st.errand) : null;
     const tag = man ? $t('province.placeRows.tag.journey') : q ? $t('province.placeRows.tag.quest') : (st.kind === 'tale' && !st.waiting) || st.kind === 'vault' ? $t('province.placeRows.tag.story') : st.kind === 'bounty' ? $t('province.placeRows.tag.bounty') : ['deserter', 'battlefield', 'chief', 'barrow'].includes(st.kind) && M.marks[st.id] ? $t('province.placeRows.tag.eagle') : M.marks[st.id] ? $t('province.placeRows.tag.marked') : '';
-    const sub = q ? `<b class="gold num">${q.pay}</b> &middot; <span class="${q.until - G.day <= 3 ? 'bad' : ''}">${Math.max(0, q.until - G.day)}d left</span>` : st.kind === 'bounty' && G.bounty ? `<b class="gold num">${G.bounty.pay}</b> &middot; <span class="${G.bounty.until - G.day <= 3 ? 'bad' : ''}">${G.bounty.until - G.day}d left</span>` : '';
+    const task = q || (st.kind === 'bounty' && G.bounty), left = task && task.until - G.day;
+    const sub = task ? `<b class="gold num">${task.pay}</b> &middot; <span class="${left <= 3 ? 'bad' : ''}">${questTimeLeft(left)}</span>` : '';
     return { st, tag, sub, d: Math.hypot(st.x - F.x, st.y - F.y), name: man ? `${man.name}: ${lower(st.name)}` : st.name,
       what: man ? $t('province.placeRows.what.name_asked_to_be_brought_here', { name: man.name }) : q ? `For ${q.giver.name}. ${SITE_WHAT[st.kind] || $t('province.placeRows.what.somebody_in_town_asked_this_of')}` : st.kind === 'tale' && !st.waiting ? $t('province.hoverLines.name_the_story_leads_here', { name: TALES[st.tale].name }) : SITE_WHAT[st.kind] || '' };
   }).sort((x, y) => (!!y.tag - !!x.tag) || x.d - y.d);
@@ -7139,7 +7140,7 @@ function questsPage() {
   const chip = (txt, cls, t) => `<span class="qchip ${cls || ''}"${t ? tip(t) : ''}>${txt}</span>`;
   // time: what is left against what the road takes
   const clock = (left, n) => { const tight = n !== null && n >= left, close = n !== null && !tight && left - n <= 2;
-    return chip(`${dn(Math.max(0, left))} left`, tight ? 'bad' : close || left <= 3 ? 'warn' : '', tight ? $t('province.questsModal.clock.the_march_alone_takes_as_long_as') : close ? $t('province.questsModal.clock.there_is_little_time_to_spare') : $t('province.questsModal.clock.how_long_they_will_wait_for_word')); };
+    return chip(questTimeLeft(left), tight ? 'bad' : close || left <= 3 ? 'warn' : '', tight ? $t('province.questsModal.clock.the_march_alone_takes_as_long_as') : close ? $t('province.questsModal.clock.there_is_little_time_to_spare') : $t('province.questsModal.clock.how_long_they_will_wait_for_word')); };
   const card = (cls, title, sub, chips, body, btns, urgent) => `<div class="qcard ${cls}${urgent ? ' urgent' : ''}"><div class="qhead"><div class="qt"><b>${title}</b><small>${sub}</small></div><div class="qbtns">${btns || ''}</div></div><div class="qchips">${chips}${body ? `<details class="qmore"><summary>${$t('province.questsModal.card.what_was_said')}</summary><div class="qbody">${body}</div></details>` : ''}</div></div>`;
   const groups = [];
   // ---- from the town ----
