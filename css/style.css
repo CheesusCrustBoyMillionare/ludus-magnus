@@ -2244,6 +2244,21 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
    as between them, above the crowd (--arena-low: main.js measures where that is). */
 #arena { gap: 0; padding: 0; background: #000; }
 #arena #arenaCanvas { width: min(100%, calc(var(--vh, 100vh) * 16 / 9)); border: 0; box-shadow: none; }
+#arenaCoach {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--arena-low, 52px) + 44px);
+  width: min(388px, 92%); padding: 10px 14px 12px; pointer-events: none; text-align: center;
+  background: #21160ff5 var(--grain); color: #fff3d5; border: 1px solid #d2a458;
+  box-shadow: 0 0 0 3px #291b0d, 0 6px 14px #0009; font: 15px/1.28 Georgia, serif;
+}
+#arenaCoach b { display: block; margin-bottom: 3px; color: #ffda84; font: bold 17px var(--display); letter-spacing: .045em; }
+#arenaCoach.incoming:not([hidden]) { display: flex; align-items: center; gap: 14px; text-align: left; }
+#arenaCoach.incoming::after { content: ''; position: absolute; inset: auto 0 0; height: 3px; background: #86d9ff; transform-origin: left; transform: scaleX(var(--time)); }
+#arenaCoach i { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 2px solid #86d9ff; background: #122330; }
+#arenaCoach i::before { content: ''; width: 29px; height: 24px; background: #ffda84; clip-path: polygon(0 38%, 54% 38%, 54% 0, 100% 50%, 54% 100%, 54% 62%, 0 62%); }
+@media (max-height: 520px), (max-width: 600px) {
+  #arenaCoach { bottom: auto; top: 12%; padding: 5px 9px 7px; font-size: 13px; }
+  #arenaCoach b { font-size: 14px; } #arenaCoach i { width: 38px; height: 38px; }
+}
 #arena #arenaBar { position: absolute; inset: 0; width: auto; max-width: none; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; pointer-events: none; display: block; }
 #arena #arenaBar > * { position: absolute; pointer-events: auto; }
 #arena #arenaBar > #arenaOrders { left: 9px; bottom: 9px; }

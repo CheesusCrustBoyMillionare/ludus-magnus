@@ -8254,6 +8254,48 @@ test('the first lesson: watch or fight safely, set training, then follow the ste
     ($('#view').innerHTML.match(/data-act="practice"/g) || []).length === 1, 'skipping restores the regular practice button');
 }));
 
+test('the first lesson: practise a block with time to read the blow, then defend at normal speed', () => wholeGame()(function () {
+  slot = 1; newGame();
+  const g = G.roster[0], roster = JSON.stringify(G.roster), day = G.day, hint = $('#arenaCoach');
+  Object.assign(G.tut, { on: true, step: TUT.practice, id: g.id });
+  ACTIONS.practice(g.id, 'watch');
+  assert(!fight.coach && !fight.B.hands, 'watching has no drill');
+  finishFight();
+  assert(modalQueue[0].includes('data-w="retry"'), 'a spectator may try the block too');
+  ACTIONS.practice(g.id, 'retry');
+  const f = fight, B = f.B, [me, foe] = B.fighters;
+  assert(f.coach && B.hands && B.me === me && B.blunt && readSlot(slot).tut.step === TUT.practice, 'retry the same lesson in person');
+  B.intro = 0; me.x = 80; foe.x = 88; me.y = foe.y = 60; foe.target = me;
+  const cue = () => {
+    startMove(foe, 'strike', 1);
+    assert(askMoment(B, foe, me, 8), 'the blow waits for an answer');
+    blockLesson(f, 0); return B.moment;
+  };
+  const drag = way => {
+    const r = way * Math.PI / 180;
+    f.ward = { x: 0, y: 0, mx: 50 * Math.cos(r), my: -50 * Math.sin(r), w: 1000, m: B.moment };
+    wardAim(f); f.ward = null;
+  };
+  drag(90); blockLesson(f, 0);
+  assert(!hint.hidden && /Too early/.test(hint.innerHTML), 'wait for the line before dragging');
+  let M = cue();
+  assert(M.dur === 4 && M.left === 4 && !hint.hidden && hint.innerHTML.includes('rotate(' + -M.blows[0].from + 'deg)'), 'four seconds and an arrow pointing to the start of the swipe');
+  stepMoment(B, 1); blockLesson(f, 1); assert(M.left === 3, 'the extra time is granted once per blow');
+  stepMoment(B, 3.1); blockLesson(f, 0);
+  assert(!M.said && /Time ran out/.test(hint.innerHTML), 'no answer before the ring closed');
+  M = cue(); drag(M.blows[0].from + 180); stepMoment(B, MOMENT_BEAT); blockLesson(f, 0);
+  assert(!M.blows[0].met && /Wrong direction/.test(hint.innerHTML), 'the opposite drag misses');
+  M = cue(); drag(M.blows[0].from); stepMoment(B, MOMENT_BEAT); blockLesson(f, 0);
+  assert(M.blows[0].met && foe.domed === me && /Blocked/.test(hint.innerHTML), 'the fight itself accepted the drag');
+  M = cue(); assert(M.dur === momentTime(foe, me), 'normal timing after the first block');
+  finishFight();
+  assert(hint.hidden && /You blocked/.test(modalQueue[0]) && !/Click to strike/.test(modalQueue[0]), 'the result recaps the block');
+  ACTIONS.leavearena();
+  assert(G.tut.step === TUT.train && G.day === day && JSON.stringify(G.roster) === roster, 'retries cost no time or health');
+  ACTIONS.tutoff(); ACTIONS.practice(g.id);
+  assert(!fight.coach && fight.B.hands, 'ordinary practice has no drill');
+}));
+
 test('the first lesson: a fast forward stops for a choice of rest before the games', () => wholeGame()(function () {
   slot = 1; newGame(); G.day = GAMES_EVERY - 3;
   const g = G.roster[1], other = G.roster[0];
@@ -8273,7 +8315,7 @@ test('the first lesson: a fast forward stops for a choice of rest before the gam
   ACTIONS.activity(g.id, 'rest', document.createElement('button'));
   assert(!rest() && g.activity === 'rest' && other.activity === 'agi' && G.day === day && readSlot(slot).roster[1].activity === 'rest', 'the choice is saved for this man alone, without spending a week');
   ACTIONS.endday(); assert(g.fatigue < fatigue, 'a week of rest sheds fatigue');
-  newGame(); G.day = GAMES_EVERY - 3; G.roster[0].activity = 'skl';
+  modalQueue.length = 0; newGame(); G.day = GAMES_EVERY - 3; G.roster[0].activity = 'skl';
   ACTIONS.skipdays();
   assert(isGamesDay() || G.pendingEvent || G.reports.length || modalQueue.length, 'outside the tutorial the games shortcut does not stop for rest');
 }));
