@@ -111,8 +111,8 @@ const ACT_BUTTONS = [
   ['spar', $t('main.ACT_BUTTONS.all_spar'), $t('main.ACT_BUTTONS.spar_raises_all_three_skills_a')],
   ['teach', $t('main.ACT_BUTTONS.teach'), $t('main.ACT_BUTTONS.t_for_teach_he_trains_nothing')],
 ];
-// What the small button says for each assignment.
-const actLabel = k => STAT_NAMES[k] ? ic(k) : k === 'rest' ? $t('main.ACT_BUTTONS.rest') : k === 'teach' ? 'T' : $t('main.actLabel.all');
+// Only the three drills have a stat icon.
+const actLabel = (k, label) => STAT_NAMES[k] ? ic(k) : label;
 const actBlock = (g, k) => g.injury > 0 ? $t('main.actBlock.he_is_injured_and_can_only_rest') : k === 'spar' && !staffLvl('doctore') ? $t('main.actBlock.sparring_needs_a_doctore_hire')
   : k === 'teach' && !canTeach(g) ? $t('main.actBlock.only_a_name_or_better_has', { name: RANKS[TEACH_RANK].name }) : '';
 const esc = t => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
@@ -243,8 +243,8 @@ const onTip = t => !!(t && t.closest && t.closest('#tip'));
 // one open for something else goes when the button has none of its own, and the button's own is set clear of it.
 function tipOver(t, e) {
   const el = t.closest ? t.closest('[data-tip], [data-cmp]') : null, btn = t.closest ? t.closest(TIP_BTN) : null;
-  // A step can leave the pointer on the yard or calendar. Keep those descriptions clear of the next prompt.
-  if (el && !$('#tutor').hidden && el.closest('#yard, [data-act=skipdays], .tut-glow')) { hideTip(); return; }
+  // A step can leave the pointer on a fighter’s record, the yard or the calendar. Keep those descriptions clear of the next prompt.
+  if (el && !$('#tutor').hidden && el.closest('#yard, [data-act=skipdays], .rostercol .record, .tut-glow')) { hideTip(); return; }
   const box = $('#tip'), own = btn && el && btn.contains(el) ? btn : null;
   if (el === tipTarget) { if (el) { clearTimeout(tipGo); tipGo = 0; } else if (!tipGo && !clsTip && !box.hidden && box.dataset.by !== 'key') tipSoon(); }      // come off the explanation onto nothing: it goes
   else if (!el) { tipTarget = null; if (!clsTip && !box.hidden && box.dataset.by !== 'key') tipSoon(); }
@@ -970,7 +970,7 @@ function edgeMark(g, foe) {
 const ratingLine = (g, hide) => `<span${tip('rating')}>${$t('main.ratingLine.power_rating_potential_v', { rating: rating(g), v: hide ? '?' : potential(g) })}</span>`;
 
 // What is to be known of a man at a glance, as small plates. (short: for his row in the list, which has room for
-// a word after his three skills: each plate is the one word there, and says the rest when it is pointed at.)
+// a word after his record: each plate is the short form there, and says the rest when it is pointed at.)
 function statusChips(g, short) {
   let s = '';
   if (g.away) s += `<span class="chip gold"${tip('away')}>${$t('main.statusChips.away_daysleft_d', { daysLeft: daysLeft(jobOf(g)) })}</span>`;
@@ -984,26 +984,27 @@ function statusChips(g, short) {
   return s;
 }
 
-// This week's work for one man, as five small buttons and the doctore's. (keys: said of the row in the list, where 1 to 5 press them.)
+// This week's work for one man, as six orders and the doctore's. (keys: said of the row in the list, where 1 to 5 press them.)
 function workButtons(g, keys) {
   // a button that cannot be used stays hoverable so its tooltip can say why
   const actBtn = ([k, label, what], i) => {
-    const why = actBlock(g, k);
-    return `<button class="${g.activity === k && g.injury <= 0 ? 'on' : ''} ${why ? 'off' : ''} ${g.auto && g.activity === k ? 'byauto' : ''}" data-act="activity" data-v="${g.id}" data-w="${k}"${tip(why || `${what}${keys ? $t('main.workButtons.actBtn.key_v_for_whoever_is_chosen', { v: i + 1 }) : ''}`)}>${actLabel(k)}</button>`;
+    const why = actBlock(g, k), on = g.activity === k && g.injury <= 0;
+    return `<button class="${on ? 'on' : ''} ${why ? 'off' : ''} ${g.auto && g.activity === k ? 'byauto' : ''}" data-act="activity" data-v="${g.id}" data-w="${k}" aria-label="${label}" aria-pressed="${on}"${tip(why || `${what}${keys && i < 5 ? $t('main.workButtons.actBtn.key_v_for_whoever_is_chosen', { v: i + 1 }) : ''}`)}>${actLabel(k, label)}</button>`;
   };
   const noDoc = !staffLvl('doctore');
-  const autoBtn = `<button class="${g.auto ? 'on' : ''} ${noDoc ? 'off' : ''}" data-act="actauto" data-v="${g.id}"${tip(noDoc ? $t('main.workButtons.autoBtn.auto_needs_a_doctore_hire_one_at') : $t('main.workButtons.autoBtn.a_for_auto_the_doctore_sets_his', { v: g.auto ? $t('main.workButtons.autoBtn.today_the_doctore_has_him_v', { v: g.activity === 'rest' ? $t('main.workButtons.autoBtn.resting') : g.activity === 'spar' ? $t('main.workButtons.autoBtn.sparring') : g.activity === 'teach' ? $t('main.workButtons.autoBtn.teaching') : $t('main.workButtons.autoBtn.at_stat_names', { STAT_NAMES: STAT_NAMES[g.activity].toLowerCase() }) }) : '' }))}>A</button>`;
+  const autoBtn = `<button class="${g.auto ? 'on' : ''} ${noDoc ? 'off' : ''}" data-act="actauto" data-v="${g.id}" aria-pressed="${!!g.auto}"${tip(noDoc ? $t('main.workButtons.autoBtn.auto_needs_a_doctore_hire_one_at') : $t('main.workButtons.autoBtn.a_for_auto_the_doctore_sets_his', { v: g.auto ? $t('main.workButtons.autoBtn.today_the_doctore_has_him_v', { v: g.activity === 'rest' ? $t('main.workButtons.autoBtn.resting') : g.activity === 'spar' ? $t('main.workButtons.autoBtn.sparring') : g.activity === 'teach' ? $t('main.workButtons.autoBtn.teaching') : $t('main.workButtons.autoBtn.at_stat_names', { STAT_NAMES: STAT_NAMES[g.activity].toLowerCase() }) }) : '' }))}>${$t('main.ACT_BUTTONS.auto')}</button>`;
   return `<div class="acts mini">${ACT_BUTTONS.map(actBtn).join('')}${autoBtn}</div>`;
 }
-// One fighter on one row: face, name and standing, his three skills, the three gauges, and this week's work as five small buttons.
+// One fighter per row. Keep the rank and the exact drill figures in the tip on his record.
 function gladCard(g) {
   const J = jobOf(g);
   const work = J ? `<div class="awaynote">${$t('main.gladCard.work.away_jobtitle_back_backwhen', { jobTitle: jobTitle(J), backWhen: backWhen(J) })}</div>` : workButtons(g, true);
-  const skills = STATS.map(s => `<span class="sk ${trains(g, s) ? 'up' : ''}"${tip(`${STAT_NAMES[s]} ${g.stats[s]}${trains(g, s) ? $t('main.gladCard.skills.in_training') : ''}`)}>${ic(s)}<b class="num">${g.stats[s]}</b></span>`).join('');
+  const skills = STATS.map(s => `${STAT_NAMES[s]} ${g.stats[s]}${trains(g, s) ? $t('main.gladCard.skills.in_training') : ''}`).join(' · ');
+  const record = `${RANKS[g.rank].name} · ${skills}\n${TIPS.rating}`;
   return `<div class="lrow grow-row lud ${ui.sel === g.id ? 'sel' : ''} ${J ? 'away' : ''}" data-act="sel" data-v="${g.id}"${canTrainHere(g) ? ' data-trainable' : ''}>
-    <canvas width="48" height="56" style="width:34px;height:40px" data-portrait="${g.id}"></canvas>
-    <div class="grow"><span class="t">${g.name} ${styleMark(g)} <small class="inl">${RANKS[g.rank].name} &middot; ${CLASSES[g.cls].name} &middot; ${g.wins}W ${g.losses}L</small></span>
-      <div class="l2"><span class="sks"${tip('rating')}>${$t('main.gladCard.power_rating_skills', { rating: rating(g), skills })}</span>${statusChips(g, true)}</div></div>
+    <canvas width="48" height="56" data-portrait="${g.id}"></canvas>
+    <div class="grow"><span class="t">${g.name} <small class="inl">${CLASSES[g.cls].name}</small></span>
+      <div class="l2"><span class="record"${tip(record)}>${$t('main.gladCard.power_rating_wins_w_losses_l', { rating: rating(g), wins: g.wins, losses: g.losses })}</span>${statusChips(g, true)}</div></div>
     <div class="gauges"><div${tip(`Health ${Math.round(g.hp)} of ${maxHp(g)}.\n${TIPS.health}`)}>${bar('hp', g.hp, maxHp(g))}</div><div${tip($t('main.gladCard.fatigue_fatigue_of_100_fatigue2', { fatigue: Math.round(g.fatigue), fatigue2: TIPS.fatigue }))}>${bar('fat', g.fatigue, 100)}</div><div${tip($t('main.gladCard.morale_morale_of_100_morale2', { morale: Math.round(g.morale), morale2: TIPS.morale }))}>${bar('mor', g.morale, 100)}</div></div>
     ${work}
   </div>`;
@@ -1044,17 +1045,21 @@ function rosterSorted() {
   else if (ui.rsort === 'ready') r.sort((a, b) => fit(b) - fit(a));
   return r;
 }
-function schoolBar() {
+function schoolBar(flip) {
   const here = G.roster.filter(g => !g.away), fit = G.roster.filter(canFight).length, hurt = G.roster.filter(g => g.injury > 0).length, away = G.roster.length - here.length;
   const spent = here.filter(g => g.injury <= 0 && g.fatigue > 75).length, idle = here.filter(g => g.injury <= 0 && g.activity === 'rest' && g.hp >= maxHp(g) && g.fatigue <= 0).length;
   const bit = (n, word, cls, t) => n ? `<span class="${cls}"${tip(t)}><b class="num">${n}</b> ${word}</span>` : '';
   const all = ACT_BUTTONS.filter(([k]) => k !== 'teach').map(([k, label]) => {
     const off = k === 'spar' && !staffLvl('doctore');
-    return `<button class="${off ? 'off' : ''}" data-act="actall" data-w="${k}"${tip(off ? $t('main.actBlock.sparring_needs_a_doctore_hire') : $t('main.schoolBar.all.set_every_man_who_is_here_and', { label: label.toLowerCase() }))}>${actLabel(k)}</button>`;
-  }).join('') + `<button class="${staffLvl('doctore') ? '' : 'off'}" data-act="actall" data-w="auto"${tip(staffLvl('doctore') ? $t('main.schoolBar.all.a_for_auto_the_doctore_sets_the') : $t('main.workButtons.autoBtn.auto_needs_a_doctore_hire_one_at'))}>A</button>`;
-  return `<div class="panel schoolbar rostbar">
+    return `<button class="${off ? 'off' : ''}" data-act="actall" data-w="${k}" aria-label="${label}"${tip(off ? $t('main.actBlock.sparring_needs_a_doctore_hire') : $t('main.schoolBar.all.set_every_man_who_is_here_and', { label: label.toLowerCase() }))}>${actLabel(k, label)}</button>`;
+  }).join('') + `<button class="${staffLvl('doctore') ? '' : 'off'}" data-act="actall" data-w="auto"${tip(staffLvl('doctore') ? $t('main.schoolBar.all.a_for_auto_the_doctore_sets_the') : $t('main.workButtons.autoBtn.auto_needs_a_doctore_hire_one_at'))}>${$t('main.ACT_BUTTONS.auto')}</button>`;
+  return `<div class="schoolbar schoolhead">
+    <h2>${$t('main.schoolBar.gladiators_length_of_capacity', { length: G.roster.length, capacity: capacity() })}</h2>
     <div class="tally">${bit(fit, $t('main.schoolBar.fit_to_fight'), 'good', $t('main.schoolBar.uninjured_here_and_not_yet')) || `<span class="bad">${$t('main.schoolBar.no_one_fit_to_fight')}</span>`}${bit(hurt, 'injured', 'bad', $t('main.schoolBar.resting_until_they_heal_an'))}${bit(spent, 'exhausted', 'bad', TIPS.exhausted)}${bit(away, 'away', 'gold', TIPS.away)}${bit(idle, 'idle', 'bad', $t('main.schoolBar.resting_although_healthy_and_not'))}
       <span${tip($t('main.schoolBar.food_for_every_man_here_and_the'))}>${$t('main.schoolBar.upkeep_upkeep_a_week', { upkeep: upkeep() })}</span></div>
+    ${flip}
+  </div>
+  <div class="schoolbar rostbar">
     <label class="rule"${tip('autorest')}><input type="checkbox" data-chg="autorest" ${G.autoRest ? 'checked' : ''}> ${$t('main.viewLudus.left.the_exhausted_rest_on_their_own')}</label>
     <button class="mini" data-act="rsort"${tip($t('main.schoolBar.change_the_order_of_the_list_by'))}>${RSORTS.find(s => s[0] === (ui.rsort || 'cells'))[1]}</button>
     <div class="acts mini">${$t('main.schoolBar.everyone_all', { all })}</div>
@@ -1107,12 +1112,18 @@ function abilityBlock(g) {
 // A bout with blunted swords, to learn his keys and his abilities by: against another man of the yard, or (when he is the
 // only one) his own likeness. This is the choice of the other man, nearest his own worth first.
 function practiceFoe(g) {
-  const others = G.roster.filter(o => o !== g && !o.away && !o.beast).sort((a, b) => Math.abs(power(a) - power(g)) - Math.abs(power(b) - power(g))), cur = (ui.pfoe || {})[g.id];
-  return others.length ? `<label>${$t('main.practiceFoe.against')} <select data-chg="practicefoe" data-v="${g.id}" aria-label="${$t('main.practiceFoe.the_man_he_practises_against')}">${others.map(o => `<option value="${o.id}" ${o.id === cur ? 'selected' : ''}>${o.name}, ${CLASSES[o.cls].name.toLowerCase()} (${Math.round(statSum(o))})</option>`).join('')}</select></label>` : '';
+  const others = G.roster.filter(o => o !== g && !o.away && !o.beast).sort((a, b) => Math.abs(power(a) - power(g)) - Math.abs(power(b) - power(g)));
+  if (!others.length) return '';
+  const cur = others.find(o => o.id === (ui.pfoe || {})[g.id]) || others[0];
+  const choice = o => {
+    const sum = Math.round(statSum(o)), who = `${o.name}, ${CLASSES[o.cls].name.toLowerCase()} (${sum})`;
+    return `<button class="mini ${o === cur ? 'on' : ''}" data-act="practicefoe" data-v="${g.id}" data-w="${o.id}" aria-pressed="${o === cur}" aria-label="${esc(who)}"${tip(who)}>${o.name} &middot; ${sum}</button>`;
+  };
+  return `<div class="opponents" role="group" aria-label="${$t('main.practiceFoe.the_man_he_practises_against')}">${$t('main.practiceFoe.against')} ${others.map(choice).join('')}</div>`;
 }
 
 function gladDetail(g) {
-  const c = CLASSES[g.cls];
+  const c = CLASSES[g.cls], ep = epithetOf(g);
   if (!DTABS.some(t => t[0] === ui.dtab)) ui.dtab = 'stats';
   const pages = {
     stats: () => `<div class="today"><span class="lbl">${$t('main.gladDetail.pages.this_week')}</span><div>${todayNote(g)}</div></div>
@@ -1138,10 +1149,10 @@ function gladDetail(g) {
   return `<div class="panel dossier">
     <div class="dhead">
       <canvas class="portrait" width="192" height="224" data-portrait="${g.id}"${tip(faceTip(g))}></canvas>
-      <canvas class="portrait figure" width="192" height="224" data-figure="${g.id}"${tip($t('main.gladDetail.his_figures_in_a_fight_with_the'))}></canvas>
       <div class="dinfo">
-        <div class="dname"><h2>${g.name}</h2>${$t('main.gladDetail.v_wins_wins_losses_losses_kills', { v: epithetOf(g) ? `<i class="ep"${tip($t('main.gladDetail.a_nickname_the_yard_has_given'))}>${epithetOf(g)}</i>` : '', wins: g.wins, losses: g.losses, kills: g.kills })}</div>
+        <div class="dname"><h2>${g.name}</h2>${ep ? `<i class="ep"${tip($t('main.gladDetail.a_nickname_the_yard_has_given'))}>${ep}</i>` : ''}</div>
         <div class="dline">${$t('main.gladDetail.name_name2_of_origin_ratingline', { name: RANKS[g.rank].name, name2: c.name, origin: g.origin, ratingLine: ratingLine(g), styleMark: styleMark(g) })}</div>
+        <div class="record">${g.wins} ${g.wins === 1 ? $t('main.gladDetail.win') : $t('main.gladDetail.wins')} &middot; ${g.losses} ${g.losses === 1 ? $t('main.gladDetail.loss') : $t('main.gladDetail.losses')} &middot; ${g.kills} ${g.kills === 1 ? $t('main.vowNote.kill') : $t('main.gladDetail.kills')}</div>
         <div class="dchips">${statusChips(g)}${g.perkPending > 0 ? `<button class="primary mini" data-act="perk" data-v="${g.id}">${$t('main.gladDetail.choose_a_perk')}</button>` : ''}</div>
         <div class="vitals four">
           <div${tip('health')}><span>Health <b class="num">${Math.round(g.hp)}/${maxHp(g)}</b></span>${bar('hp', g.hp, maxHp(g))}</div>
@@ -1246,10 +1257,9 @@ function viewLudus() {
   if (G.roster.length && !byId(ui.sel)) ui.sel = G.roster[0].id;
   const left = ui.school
     ? `<div><h2>${$t('main.viewLudus.left.the_school_length_capacity_flip', { length: G.roster.length, capacity: capacity(), flip })}</h2>${schoolPanel()}</div>`
-    : `<div><h2>${$t('main.viewLudus.left.gladiators_length_capacity_flip', { length: G.roster.length, capacity: capacity(), flip })}</h2>
-      ${schoolBar()}
-      <div class="pane" data-pane="roster"><div class="panel list" data-pg="roster" data-pg-name="the men">${rosterSorted().map(gladCard).join('')}${capacity() > G.roster.length ? `<div class="lrow emptycell"><span class="dim">${$t('main.viewLudus.left.v_empty_cell_v2_the_slave_market', { v: capacity() - G.roster.length, v2: capacity() - G.roster.length === 1 ? '' : 's' })}</span></div>` : ''}</div></div></div>`;
-  return `<div class="fill">
+    : `<div class="rostercol">${schoolBar(flip)}
+      <div class="pane" data-pane="roster"><div class="list" data-pg="roster" data-pg-name="the men">${rosterSorted().map(gladCard).join('')}${capacity() > G.roster.length ? `<div class="lrow emptycell"><span class="dim">${$t('main.viewLudus.left.v_empty_cell_v2_the_slave_market', { v: capacity() - G.roster.length, v2: capacity() - G.roster.length === 1 ? '' : 's' })}</span></div>` : ''}</div></div></div>`;
+  return `<div class="fill ludus">
     ${left}
     <div class="mancol">${G.roster.length ? gladDetail(byId(ui.sel)) : ''}</div>
   </div>`;
@@ -3535,8 +3545,7 @@ const ACTIONS = {
     save(); render();
   },
   rsort() { const i = RSORTS.findIndex(s => s[0] === (ui.rsort || 'cells')); ui.rsort = RSORTS[(i + 1) % RSORTS.length][0]; render(); },
-  sel(v, w, el, e) {
-    if (e.target.closest('select')) return;
+  sel(v) {
     ui.sel = +v;
     const t = G.tut, g = byId(v);
     if (t.on && t.step <= TUT.practice && g && canTrainHere(g)) {
@@ -3908,6 +3917,12 @@ const ACTIONS = {
     G.tut = tutorialState(false); save(); render();
   },
 
+  practicefoe(v, w) {
+    (ui.pfoe = ui.pfoe || {})[v] = +w;
+    render();
+    const b = $(`${manOpen() ? '#man' : '#view'} [data-act=practicefoe][aria-pressed=true]`);
+    if (b) b.focus({ preventScroll: true });
+  },
   // a practice bout as this man (v), against the man chosen for it on his Orders page
   practice(v, w) {
     const retry = w === 'retry' && fight && fight.finished && fight.lesson && fight.practice === +v;
@@ -4206,7 +4221,6 @@ const ACTIONS = {
 
 const CHANGES = {
   wager(v, val) { ui.wagers[v] = +val; },
-  practicefoe(v, val) { (ui.pfoe = ui.pfoe || {})[+v] = +val || 0; },
   autorest(v, val, el) { G.autoRest = el.checked; save(); },
   slotname(v, val, el) { nameSlot(+v, el.value); },      // no redraw: a click that ended the typing must still land
   housename(v, val, el) { nameHouse(el.value); ui.visitCopied = null; const out = $('#visitOut'); if (out) out.value = houseCode(); },      // nor here: only the code is written again
@@ -4219,7 +4233,7 @@ const CLICK_SOUND = {
   titlego: 'gate', titlenew: 'scroll', titlenews: 'scroll', titleset: 'scroll', titleexit: 'tick', titlereport: 'tick', titlelink: 'tick', mods: 'scroll', modadd: 'tick', modturn: 'tick', modremove: 'tick', modsreload: 'gate', modshelp: 'tick', menutitle: 'scroll', titlewalk: 'tick',
   sagaboon: 'gate', codex: 'scroll', menucodex: 'scroll', codexsec: 'tick', codexpick: 'tick', pgturn: 'scroll', panetab: 'tick', codexgo: 'tick', codexback: 'tick',
   visitcopy: '', visitadmit: '', visitgo: '',
-  village: '', sel: 'tick', rowsel: 'tick', dtab: 'tick', rtab: 'tick', dossier: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', yardlabels: 'tick', speed: 'tick',
+  village: '', sel: 'tick', rowsel: 'tick', dtab: 'tick', rtab: 'tick', dossier: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', yardlabels: 'tick', practicefoe: 'tick', speed: 'tick',
   buy: 'coin', smithbuy: 'coin', smithgive: 'coin', smithsell: 'coin', smithup: 'coin', hire: 'coin', build: 'coin', gift: 'coin', sell: 'coin', tenter: 'coin',
   equip: 'gear', unequip: 'gear', pickperk: 'chime', free: 'chime', csend: 'gate',
   saveretry: 'tick', endday: '', forceend: '', makecamp: '', landuse: '', wildclick: '', landclick: '', landspot: '', landleave: '', landenter: '', landcont: 'tick', bigmap: 'scroll', wildgo: 'tick', manopen: 'tick', manback: 'tick', manturn: 'tick', skipdays: '', fight: '', tfight: '', order: '', pause: 'tick', actall: 'click', rsort: 'tick', help: 'scroll', bbest: 'tick', bfill: 'tick', bclear: 'tick', wagerset: 'tick', lfilter: 'tick', cbest: 'tick', msell: 'warn', fire: 'warn', slotdel: 'warn', slotcopy: 'tick', slotrestore: 'warn', slotload: 'chime', fme: '', fhands: 'click', cutins: 'click', abil: 'tick', mute: '', tutarena: 'tick', evopt: 'scroll', skip: '', leavearena: 'tick',
