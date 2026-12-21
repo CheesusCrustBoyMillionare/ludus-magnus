@@ -26,7 +26,7 @@ What is still to be done to the game, as its owner wrote it down. A thing that i
 ## Roadmap
 
 - [x] Tutorial rework (PR 72: choose a gladiator, fight or watch a safe bout, set training and follow the steward to the games).
-- [ ] Fatality rework
+- [x] Fatality rework (PR 81: finishing moves on the sand, with a separate switch for close-ups).
 - [x] Balance the weapons: dual blades very fast with a short reach, spears slow with a long reach and high damage (PR 13;
       the styles evened out at high budgets in PR 28)
 - [ ] Province UI

@@ -3976,6 +3976,75 @@ test('before a fight in the wild the enemy is counted, and those counted are tho
   Math.random = rnd;
 }));
 
+test('fatalities: the death stays on the sand, with one verdict and a blow for each style', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720; const ctx = cv.getContext('2d');
+  for (const cls of ['murmillo', 'thraex', 'retiarius', 'hoplomachus', 'dimachaerus', 'wolf', 'boar', 'lion']) {
+    const by = BEASTS[cls] ? makeBeast(cls, 26) : makeGladiator(26, { cls });
+    const B = createBattle([by], [makeEnemy(26, 1)], { noIntro: true, death: true, calm: true });
+    const [a, f] = B.fighters, right = cls === 'hoplomachus';
+    a.x = right ? 188 : 28; f.x = right ? 201 : 12; a.y = f.y = right ? 112 : 54;
+    a.facing = right ? 1 : -1; f.facing = -a.facing;
+    B.cutins = false; B.fatalities = true;
+    drawBattle(ctx, B); const sand = B._bg;
+    knockDown(B, f, a);
+    const where = () => B.fighters.map(o => [o.x, o.y, o.hp, o.facing]).join(), before = where();
+    assert(B.kill && B.kill.kind === (cls === 'lion' ? 'claw' : cls), cls + ' has its own finish');
+    let n = 0, shown = 0;
+    while ((B.kill || B.fatal) && n++ < 100) {
+      const c = B.kill || B.fatal;
+      if ((B.kill && n === 12) || (B.fatal && Math.abs(c.t - c.second - 0.16) < 0.017)) {
+        drawBattle(ctx, B); shown++;
+        const s = fatalFrame(B), V = B.view;
+        assert(B._bg === sand && V.z > 1.7 && where() === before && B.time === 0, 'the view moves, the fight waits');
+        for (const x of [s.x, s.ax]) assert(x * FINE * V.z + V.ox > 0 && x * FINE * V.z + V.ox < 1280, cls + ': cropped at the wall');
+        if (B.fatal) assert(B.show.lastFatal === c && fatalMotion(0.16) < 0.05, 'the crowd reacts on the slowed impact');
+      }
+      stepBattle(B, 1 / 30);
+    }
+    const count = name => B.snd.filter(s => s[0] === name).length;
+    assert(shown >= 2 && n < 80 && count('fatal') === 1 && count('ovation') === 1 && !f.killing, 'a short close-up and a single cheer');
+    assert(count('strike') === (['murmillo', 'dimachaerus'].includes(cls) ? 1 : 0), cls + ': the second beat');
+  }
+}));
+
+test('fatalities: turning off the camera or skipping never changes the verdict', () => game()(function () {
+  newGame();
+  for (const mode of ['off', 'before', 'during', 'on']) {
+    const B = createBattle([makeGladiator(26)], [makeEnemy(26, 1)], { noIntro: true });
+    B.cutins = true; B.fatalities = mode !== 'off';
+    const [a, f] = B.fighters;
+    f.yielded = true; f.downedBy = a; f.fate = 'dead'; B.over = true; B.winner = 0;
+    kill(B, f);
+    if (mode === 'off') assert(!B.kill && !B.fatal, 'ability banners do not imply a close-up');
+    if (mode === 'before') B.fatalities = false;
+    for (let n = 0; (B.kill || B.fatal) && n < 100; n++) {
+      stepBattle(B, 1 / 30);
+      if (mode === 'during' && B.fatal) B.fatal.t = B.fatal.dur;
+    }
+    assert(!B.kill && !B.fatal && !f.killing && f.revealed && f.down && f.fate === 'dead' && B.winner === 0, mode + ': verdict lost');
+    assert(B.log.filter(e => e.kind === 'dead').length === 1, 'the death is told once');
+  }
+}));
+
+test('fatalities: the same melee with and without close-ups has the same result', () => game()(function () {
+  const random = Math.random;
+  function play(seed, show) {
+    const death = seed % 2 === 0;
+    Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    newGame();
+    const B = createBattle([makeGladiator(26), makeGladiator(26)], [makeEnemy(26, 1), makeEnemy(26, 1)],
+      { noIntro: true, death, mercy: [-0.55, -0.55] });
+    B.fatalities = show; B.cutins = false;
+    for (let i = 0; i < 50000 && (!B.over || B.outro <= B.outroEnd); i++) stepBattle(B, 1 / 30);
+    assert(B.over && B.outro > B.outroEnd, 'the fight finished');
+    return JSON.stringify([B.winner, B.time, B.fighters.map(f => [f.hp, f.fate, f.dmgDealt])]);
+  }
+  try {
+    for (const seed of [1, 2, 5, 9, 12]) assert(play(seed, true) === play(seed, false), 'the close-up changed fight ' + seed);
+  } finally { Math.random = random; }
+}));
+
 test('a man who falls while the fight goes on is judged at once, and a killing is shown as it happens', () => game()(function () {
   let early = 0, zooms = 0, fatals = 0, deadEarly = 0;
   for (let i = 0; i < 60; i++) {
@@ -8181,6 +8250,16 @@ test('the first lesson: migrate both saved tours, unfinished lessons and dismiss
   }
   G.tut = { v: 5, lesson: { id: -1, train: true } }; migrate(); resume();
   assert(G.tut.step === TUT.pick && !modalQueue.length && ui.tutAim.sel.includes('[data-act="sel"]'), 'an unavailable fighter can be replaced');
+}));
+
+test('fatalities: close-ups and ability banners can be set independently', () => wholeGame()(function () {
+  slot = 1; newGame();
+  ACTIONS.fatalities();
+  const B = createBattle([G.roster[0]], [makeEnemy(26, 1)]);
+  fightBegin(B);
+  assert(!B.fatalities && B.cutins && localStorage.getItem('ludus-magnus-fatalities') === '0', 'only the close-ups are off');
+  ACTIONS.fatalities(); ACTIONS.cutins(); fightBegin(B);
+  assert(B.fatalities && !B.cutins && localStorage.getItem('ludus-magnus-fatalities') === '1', 'only the ability banners are off');
 }));
 
 test('the interface: a week is ended from its button, and a practice bout is begun, fought out and left', () => wholeGame()(function () {

@@ -4333,7 +4333,7 @@ langAdd('en', {
 'combat.drawFatal.nm.the_name': 'the {name}',
 'combat.drawFatal.line.is_slain_by': 'IS SLAIN BY',
 'combat.drawFatal.line.nm_is_dead': '{nm} IS DEAD',
-'combat.drawFatal.epi.kills_killed': '   -   {kills} KILLED',
+'combat.drawBattle.p_to_go_on': 'P TO GO ON',
 'combat.drawInspect.arm_wound': 'ARM WOUND',
 'combat.drawInspect.netted_tm': 'NETTED{tm}',
 'combat.drawInspect.stunned_tm': 'STUNNED{tm}',
@@ -4359,7 +4359,6 @@ langAdd('en', {
 'combat.drawBattle.ends_str': 'ENDS {str}',
 'combat.drawBattle.length_of_length2_standing': '{length} OF {length2} STANDING',
 'combat.drawBattle.sine_missione': 'SINE MISSIONE',
-'combat.drawBattle.p_to_go_on': 'P TO GO ON',
 // js/abilities.js
 'abilities.VS_NAMES.net.in_the_net': 'in the net',
 'abilities.VS_SAY.net.caught_in_the_net': 'caught in the net',
