@@ -3976,6 +3976,97 @@ test('before a fight in the wild the enemy is counted, and those counted are tho
   Math.random = rnd;
 }));
 
+test('fatalities: the death stays on the sand, with one verdict and a blow for each style', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720; const ctx = cv.getContext('2d');
+  for (const cls of ['murmillo', 'thraex', 'retiarius', 'hoplomachus', 'dimachaerus', 'wolf', 'boar', 'lion']) {
+    const by = BEASTS[cls] ? makeBeast(cls, 26) : makeGladiator(26, { cls });
+    const B = createBattle([by], [makeEnemy(26, 1)], { noIntro: true, death: true, calm: true });
+    const [a, f] = B.fighters, right = cls === 'hoplomachus';
+    a.x = right ? 188 : 28; f.x = right ? 201 : 12; a.y = f.y = right ? 112 : 54;
+    a.facing = right ? 1 : -1; f.facing = -a.facing;
+    B.cutins = false; B.fatalities = true;
+    drawBattle(ctx, B); const sand = B._bg;
+    knockDown(B, f, a);
+    const where = () => B.fighters.map(o => [o.x, o.y, o.hp, o.facing]).join(), before = where();
+    assert(B.kill && B.kill.kind === (cls === 'lion' ? 'claw' : cls), cls + ' has its own finish');
+    let n = 0, shown = 0;
+    while ((B.kill || B.fatal) && n++ < 100) {
+      const c = B.kill || B.fatal;
+      if ((B.kill && n === 12) || (B.fatal && Math.abs(c.t - c.second - 0.16) < 0.017)) {
+        drawBattle(ctx, B); shown++;
+        const s = fatalFrame(B), V = B.view;
+        assert(B._bg === sand && V.z > 1.7 && where() === before && B.time === 0, 'the view moves, the fight waits');
+        for (const x of [s.x, s.ax]) assert(x * FINE * V.z + V.ox > 0 && x * FINE * V.z + V.ox < 1280, cls + ': cropped at the wall');
+        if (B.fatal) {
+          assert(B.show.lastFatal === c && fatalMotion(0.04) === 0 && fatalMotion(0.16) < 0.05, 'the crowd reacts on the held impact');
+          assert(B.parts.some(p => p.spray && !p.spark && p.vx * s.dir > 0), cls + ': spray follows the blow');
+          assert(!B.snd.some(s => s[0] === 'bodyfall'), 'the body has yet to hit the sand');
+        }
+      }
+      stepBattle(B, 1 / 30);
+    }
+    const count = name => B.snd.filter(s => s[0] === name).length;
+    assert(shown >= 2 && n < 80 && count('fatal') === 1 && count('ovation') === 1 && !f.killing, 'a short close-up and a single cheer');
+    assert(count('strike') === (['murmillo', 'dimachaerus'].includes(cls) ? 1 : 0), cls + ': the second beat');
+    assert(count('bodyfall') === 1 && B.spatter.some(s => s.pool) && B.spatter.some(s => s.d), cls + ': one landing and marks on the sand');
+  }
+}));
+
+test('fatalities: the shield strikes before the blade and a man already down does not fall twice', () => game()(function () {
+  newGame();
+  const B = createBattle([makeGladiator(26, { cls: 'murmillo' })], [makeEnemy(26, 1)], { noIntro: true });
+  const [a, f] = B.fighters;
+  B.fatalities = true; a.x = f.x + 10; a.y = f.y;
+  f.down = true; f.fallT = 0; f.downedBy = a;
+  kill(B, f);
+  stepFatal(B, KILL_ZOOM);
+  assert(B.parts.some(p => p.spray && p.spark) && !B.parts.some(p => p.spray && !p.spark), 'sparks from the shield');
+  stepFatal(B, B.fatal.second);
+  assert(B.parts.some(p => p.spray && !p.spark && p.h < 6 && p.vx < 0), 'a thrust at ground level');
+  for (let i = 0; i < 50 && B.fatal; i++) stepFatal(B, 1 / 30);
+  assert(!B.fatal && !B.snd.some(s => s[0] === 'bodyfall') && B.spatter.some(s => s.pool), 'he stays on the sand');
+}));
+
+test('fatalities: turning off the camera or skipping never changes the verdict', () => game()(function () {
+  newGame();
+  for (const mode of ['off', 'before', 'during', 'on']) {
+    const B = createBattle([makeGladiator(26)], [makeEnemy(26, 1)], { noIntro: true });
+    B.cutins = true; B.fatalities = mode !== 'off';
+    const [a, f] = B.fighters;
+    f.yielded = true; f.downedBy = a; f.fate = 'dead'; B.over = true; B.winner = 0;
+    kill(B, f);
+    if (mode === 'off') assert(!B.kill && !B.fatal, 'ability banners do not imply a close-up');
+    if (mode === 'before') B.fatalities = false;
+    for (let n = 0; (B.kill || B.fatal) && n < 100; n++) {
+      stepBattle(B, 1 / 30);
+      if (mode === 'during' && B.fatal) B.fatal.t = B.fatal.dur;
+    }
+    assert(!B.kill && !B.fatal && !f.killing && f.revealed && f.down && f.fate === 'dead' && B.winner === 0, mode + ': verdict lost');
+    assert(B.log.filter(e => e.kind === 'dead').length === 1, 'the death is told once');
+    assert(B.snd.filter(s => s[0] === 'bodyfall').length === (mode === 'on' ? 1 : 0), mode + ': landing sound');
+    if (mode === 'off' || mode === 'before') assert(!B.spatter.length && !B.parts.some(p => p.spray), 'no close-up effects');
+  }
+}));
+
+test('fatalities: the same melee with and without close-ups has the same result', () => game()(function () {
+  const random = Math.random;
+  function play(seed, show) {
+    const death = seed % 2 === 0;
+    Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    newGame();
+    const B = createBattle([makeGladiator(26), makeGladiator(26)], [makeEnemy(26, 1), makeEnemy(26, 1)],
+      { noIntro: true, death, mercy: [-0.55, -0.55] });
+    B.fatalities = show; B.cutins = false;
+    for (let i = 0; i < 50000 && (!B.over || B.outro <= B.outroEnd); i++) stepBattle(B, 1 / 30);
+    assert(B.over && B.outro > B.outroEnd, 'the fight finished');
+    return JSON.stringify([B.winner, B.time, B.fighters.map(f => [f.hp, f.fate, f.dmgDealt])]);
+  }
+  try {
+    for (const seed of [1, 2, 5, 9, 12]) assert(play(seed, true) === play(seed, false), 'the close-up changed fight ' + seed);
+  } finally { Math.random = random; }
+}));
+
 test('a man who falls while the fight goes on is judged at once, and a killing is shown as it happens', () => game()(function () {
   let early = 0, zooms = 0, fatals = 0, deadEarly = 0;
   for (let i = 0; i < 60; i++) {
@@ -6455,10 +6546,10 @@ test('the town: an arena as great as the games, the doctore and the stables at t
   const s = read('js/sfx.js'), foot = m.slice(m.indexOf("$('#sidefoot').innerHTML"), m.indexOf('function volSlider'));
   assert(foot.length > 100 && foot.includes("volSlider('sound')") && foot.includes("volSlider('music')"), 'the sliders are not in the side bar');
   assert(m.includes('type="range" min="0" max="100"') && m.includes("addEventListener('input'") && s.includes('setVolume(v)') && s.includes('setMusicVolume(v)') && s.includes('get volume()') && s.includes('get musicVolume()'), 'a slider sets how loud, as it is moved');
-  // Settings: the sound, the music, the whole screen, who fights, the cut-ins, what the graphics card does to the pictures and whether what is done is counted, and nothing else. The picture of the yard is always
+  // Settings: the sound, the music, the whole screen, who fights, the cut-ins, the fatality close-ups, what the graphics card does to the pictures and whether what is done is counted, and nothing else. The picture of the yard is always
   // shown, the view of a fight follows the fighting, the keys are on, and the pictures are never held still.
   { const page = m.slice(m.indexOf("if (page === 'settings') {"), m.indexOf("if (page === 'shown')")), all = m + ['a11y', 'combat', 'shade', 'village', 'yard', 'places', 'province', 'lands', 'rooms', 'intro'].map(f => read('js/' + f + '.js')).join('') + read('css/style.css');
-    assert([...page.matchAll(/sw\('(\w+)'/g)].map(x => x[1]).join() === 'cutins,fullscreen,playtest,glow,bend,mirror,mood,smooth' && page.includes("{ v: 'fhands', cls: 'mchoice'") && page.includes("volSlider('sound')") && page.includes("volSlider('music')"), 'Settings has a switch it should not have, or lacks one');
+    assert([...page.matchAll(/sw\('(\w+)'/g)].map(x => x[1]).join() === 'cutins,fatalities,fullscreen,playtest,glow,bend,mirror,mood,smooth' && page.includes("{ v: 'fhands', cls: 'mchoice'") && page.includes("volSlider('sound')") && page.includes("volSlider('music')"), 'Settings has a switch it should not have, or lacks one');
     assert(all.includes("const shadeOn = { smooth: false, glow: true, bend: true, mood: true, mirror: true, asked: {} };") && all.includes(' shadeRead(); }') && ['smooth', 'glow', 'bend', 'mood', 'mirror'].every(k => all.includes('  ' + k + "() { shadeFlip('" + k + "'); },")) && all.includes("if (!shadeOn.asked.bend && typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) shadeOn.bend = false;"), 'the glow, the bending, the mood and the mirror are on until they are switched off, the smoothing off until it is asked for, each is kept, and whoever has asked for less movement has no bending');
     assert(all.includes("sceneShade(cv, cv.width / YARD.W, true);") && all.includes("if (cv.offsetWidth && typeof sceneShade === 'function') sceneShade(cv, cv.width / VILLAGE.W, true);") && all.split('sceneShade(cv, cv.width / 590, true);').length === 5 && all.includes("if (!prov.big && typeof sceneShade === 'function') sceneShade(cv, cv.width / PROV.VW);") && all.indexOf('sceneShade(ctx.canvas, FINE * K);') > 0 && all.indexOf('sceneShade(ctx.canvas, FINE * K);') < all.indexOf('  // ---- interface layer: bars, floating text ----') && all.includes("if (typeof shadeWord === 'function') shadeWord(ctx,"), 'the graphics card goes over the yard, the town, a place, the opening pictures, the menu, the country (not its chart) and the sand, before anything is written over the fight, and the words are left as written');
     assert(all.includes("if (shadeGL === false || typeof document === 'undefined' || !(unit >= 1) ||") && all.includes('failIfMajorPerformanceCaveat: true') && all.includes('if (shadeGL.soft) for (const k of SHADES) if (!shadeOn.asked[k]) shadeOn[k] = false;') && all.includes('} catch (e) { console.error(e); shadeGL = false; }'), 'a card that cannot do it leaves the pictures as painted, and one that is only a program is put to nothing that was not asked for');
@@ -8181,6 +8272,16 @@ test('the first lesson: migrate both saved tours, unfinished lessons and dismiss
   }
   G.tut = { v: 5, lesson: { id: -1, train: true } }; migrate(); resume();
   assert(G.tut.step === TUT.pick && !modalQueue.length && ui.tutAim.sel.includes('[data-act="sel"]'), 'an unavailable fighter can be replaced');
+}));
+
+test('fatalities: close-ups and ability banners can be set independently', () => wholeGame()(function () {
+  slot = 1; newGame();
+  ACTIONS.fatalities();
+  const B = createBattle([G.roster[0]], [makeEnemy(26, 1)]);
+  fightBegin(B);
+  assert(!B.fatalities && B.cutins && localStorage.getItem('ludus-magnus-fatalities') === '0', 'only the close-ups are off');
+  ACTIONS.fatalities(); ACTIONS.cutins(); fightBegin(B);
+  assert(B.fatalities && !B.cutins && localStorage.getItem('ludus-magnus-fatalities') === '1', 'only the ability banners are off');
 }));
 
 test('the interface: a week is ended from its button, and a practice bout is begun, fought out and left', () => wholeGame()(function () {

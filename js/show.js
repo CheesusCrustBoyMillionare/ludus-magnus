@@ -279,6 +279,13 @@ function showStep(B, T) {
   // when a fallen man's life is being asked for, they say which way they lean before the thumb turns
   const vd = showVerdict(B);
   if (vd && vd.begun && !vd.done && !S.said[B.fighters.indexOf(vd.f)]) { S.said[B.fighters.indexOf(vd.f)] = 1; cry(vd.f.fate === 'spared' ? 'MITTE!' : 'IUGULA!', -1, 4); cry(vd.f.fate === 'spared' ? 'IUGULA!' : 'MITTE!', vd.f.team === 0 ? 1 : 0, 1); }
+  // The cheer travels away from the blow, the losing side quiet among those getting to their feet.
+  const c = B.fatal;
+  if (c && !B.wild && c.t >= c.second + 0.09 && S.lastFatal !== c) {
+    S.lastFatal = c;
+    S.joy[1 - c.f.team] = 1;
+    cry(FATALS[c.kind].word, 1 - c.f.team, 1);
+  }
   // a fight that has kept them roaring sets a wave going round the stands
   S.hot = fighting && B.exc > 0.55 ? S.hot + dt : Math.max(0, S.hot - dt * 2);
   if (S.hot > 5 && !S.wave) { S.wave = { x: -20, dir: 1 }; S.hot = 0; }
@@ -716,7 +723,9 @@ function showBack(ctx, B, T) {
   if (bare && B.intro > 0 && B.crowd.length && typeof CanvasRenderingContext2D === 'function') { const k = Object.keys(CROWD_POSE).find(q => !poses[q]); if (k) poses[k] = crowdPose(B, k); }
   for (let i = 0; i < B.crowd.length; i++) {
     const p = B.crowd[i]; let pose = '';
-    if (v && v.begun && (v.done || v.k > p.h * 0.35)) {
+    if (B.fatal && B.fatal.t >= B.fatal.second + 0.09 + Math.abs(p.x - B.fatal.f.x * 2) / 520) {
+      pose = p.side === B.fatal.f.team ? 'slump' : Math.sin(T * 13 + p.ph) > 0 ? 'cheer1' : 'cheer0';
+    } else if (v && v.begun && (v.done || v.k > p.h * 0.35)) {
       // each of them votes: a waved cloth to spare him, a turned thumb for the sword
       const lean = v.f.fate === 'spared' ? 0.5 + 0.5 * v.k : 0.5 - 0.5 * v.k;
       const mercy = v.done ? v.f.fate === 'spared' : ((p.h * 7.3 + vi * 0.37) % 1) < lean;
@@ -796,7 +805,7 @@ function showBack(ctx, B, T) {
     ctx.fillStyle = 'rgba(255,238,196,.16)'; ctx.fillRect(x0 + 1, y, Math.max(0, len - 2), 1);
     if (c.wide) { ctx.fillStyle = 'rgba(96,66,30,.14)'; ctx.fillRect(x - len / 2, y - 3, len, 1); ctx.fillRect(x - len / 2 + 3, y + 3, len - 6, 1); ctx.fillStyle = 'rgba(255,238,196,.1)'; ctx.fillRect(x - len / 2 + 2, y - 2, len - 4, 1); }
   }
-  for (const s of B.stains) {
+  for (const marks of [B.stains, B.spatter || []]) for (const s of marks) {
     const age = T - (s.t || 0), x = Math.round(s.x * 2), y = Math.round(s.y * 2);
     // On snow it does not go brown, as it does where sand drinks it: it stays red, and what soaks out round it is pink.
     if (s.sn === undefined) s.sn = fightSnow(B, x, y) > 0.4 ? 1 : 0;

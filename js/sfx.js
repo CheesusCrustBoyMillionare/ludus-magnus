@@ -254,6 +254,11 @@ const SFX = (() => {
     },
     // the blow let go, in an ability's announcement: steel through air, the ring of it, and the weight behind it
     strike(v, pan, kind) {
+      if (kind === 'murmillo' || kind === 'dimachaerus') {
+        if (kind === 'murmillo') { drum(0.46, 0, pan); clang(310, 0.09, 0.34, pan, 0.4); }
+        else clang(1150, 0.08, 0.28, -pan, 0.4);
+        noise({ dur: 0.19, type: 'bandpass', f0: 1800, f1: 270, vol: 0.65, q: 0.7, attack: 0.002, pan, wet: 0.16 });
+      }
       if (kind === 'beast') { tone({ type: 'sawtooth', f0: 150, f1: 70, dur: 0.3, vol: 0.24, attack: 0.02, lp: 500, lp1: 1100, vib: 0.05, pan, wet: 0.5 }); noise({ dur: 0.25, f0: 900, f1: 260, vol: 0.3, attack: 0.02, pan, wet: 0.5 }); return; }
       noise({ dur: 0.13, type: 'bandpass', f0: 1100, f1: 5200, vol: 0.42, q: 2, attack: 0.02, pan, wet: 0.3 });
       clang(1500 * rnd(0.95, 1.05), 0.05, 0.4, pan, 0.5, 0.06);
@@ -278,8 +283,19 @@ const SFX = (() => {
       tone({ f0: 74, f1: 24, dur: 1.2, vol: 0.55, attack: 0.008, delay: 0.03, wet: 0.5 });
       noise({ dur: 0.5, f0: 420, f1: 70, vol: 0.4, delay: 0.03, wet: 0.45 });
       clang(196, 0.11, 1.9, 0, 0.6, 0.42); tone({ f0: 98, dur: 1.5, vol: 0.07, attack: 0.02, delay: 0.42, wet: 0.5 });
-      cheer(0.4);
+      // The crack and the low crunch arrive together, before the long ring of the iron.
+      noise({ dur: 0.055, type: 'highpass', f0: 1400, f1: 600, vol: 0.36, attack: 0.001, pan, wet: 0.12 });
+      noise({ dur: 0.18, type: 'bandpass', f0: 970, f1: 160, vol: 0.64, q: 0.8, delay: 0.024, pan, wet: 0.15 });
+      tone({ f0: 154, f1: 46, dur: 0.23, vol: 0.4, attack: 0.003, delay: 0.035, pan, wet: 0.35 });
     },
+    // A body hits the sand, then the loose iron rattles against it.
+    bodyfall(v, pan) {
+      tone({ f0: 106, f1: 32, dur: 0.35, vol: 0.62, attack: 0.003, pan, wet: 0.24 });
+      noise({ dur: 0.21, f0: 1350, f1: 155, vol: 0.65, attack: 0.002, pan, wet: 0.18 });
+      clang(365, 0.07, 0.29, pan, 0.25, 0.044);
+      noise({ dur: 0.27, type: 'bandpass', f0: 2900, f1: 490, vol: 0.26, delay: 0.07, pan, wet: 0.12 });
+    },
+    ovation() { cheer(0.84); },
     block(v, pan, kind) {
       const big = kind === 'big';
       clang((big ? 430 : 720) * rnd(0.92, 1.1), big ? 0.15 : 0.2, big ? 0.3 : 0.45, pan, 0.5);

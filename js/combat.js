@@ -136,7 +136,7 @@ function createBattle(teamA, teamB, opts) {
     intro: opts.noIntro ? 0 : 4.6, introDur: 4.6,
     theme: THEMES[clamp(opts.tier || 0, 0, 4)], names: opts.names || null, snd: [],
     col: [TEAM_COL[0], opts.foeCol || TEAM_COL[1]], colD: [TEAM_DARK[0], opts.foeColD || TEAM_DARK[1]],
-    parts: [], stains: [], scuffs: [], texts: [], projs: [], feed: [], log: [], crowd: [], specks: [], props: [], vfx: [],
+    parts: [], stains: [], spatter: [], scuffs: [], texts: [], projs: [], feed: [], log: [], crowd: [], specks: [], props: [], vfx: [],
     towel: false, lastDown: null, finish: null,
     // hands: the player is fighting as one of his own men, with his own hands; me: which man; inp: what his hands are
     // doing just now (handDown, handUp, handMove); take: that man is out of it, and the fight waits to be told who is next
@@ -213,10 +213,10 @@ function fxText(B, f, str, col, how) {
 }
 // Blood is not all of a size: most of it is fine, some is heavy and falls short, and what a great blow throws goes far.
 const BLOOD_COL = ['#8e1b14', '#b3261c', '#c22a1e', '#a01f17'];
-function fxBlood(B, f, n, dir) {
+function fxBlood(B, f, n, dir, low) {
   for (let i = 0; i < n; i++) {
     const s = chance(0.5) ? 1 : chance(0.72) ? 2 : 3, far = 1.25 - s * 0.2;
-    B.parts.push({ x: f.x, y: f.y + rand(-2, 2), h: rand(8, 15), vx: (dir * rand(5, 44) + rand(-12, 12)) * far, vh: rand(10, 48) * far, col: pick(BLOOD_COL), s });
+    B.parts.push({ x: f.x, y: f.y + rand(-2, 2), h: rand(8, 15) * (low ? 0.25 : 1), vx: (dir * rand(5, 44) + rand(-12, 12)) * far, vh: rand(10, 48) * far, col: pick(BLOOD_COL), s });
   }
 }
 // A pool of it, where a man lies or stands bleeding: it starts small and spreads to its size as the sand takes it.
@@ -274,18 +274,17 @@ function feed(B, str, team, kind) {
 
 // ---------- resolution ----------
 
-// Every kind of fighter kills in his own way, and the death screen shows it: the Murmillo's shield and the short thrust
-// after it, the Thraex's hooked blade from behind, the Retiarius's net and trident, the Hoplomachus's spear from
-// a length away, the Dimachaerus's two cuts crossing. Beasts have theirs too. `word` is what the crowd cries.
+// The cry in the stands, the telling of the death, and how the blow is struck.
+// Reach is in sprite pixels. The shield and the twin blades have a second beat.
 const FATALS = {
-  murmillo:    { word: $t('combat.FATALS.murmillo.hoc_habet'),     how: $t('combat.FATALS.murmillo.is_cut_down_behind_the_shield_of') },
-  thraex:      { word: 'IUGULA!',        how: $t('combat.FATALS.thraex.is_opened_by_the_hooked_blade_of') },
-  retiarius:   { word: $t('combat.FATALS.retiarius.peractum_est'),  how: $t('combat.FATALS.retiarius.is_netted_and_speared_by') },
-  hoplomachus: { word: $t('combat.FATALS.hoplomachus.ferrum_recipe'), how: $t('combat.FATALS.hoplomachus.is_run_through_by') },
-  dimachaerus: { word: $t('combat.FATALS.dimachaerus.bis_habet'),     how: $t('combat.FATALS.dimachaerus.is_cut_twice_by') },
-  claw:        { word: $t('combat.FATALS.claw.ad_bestias'),    how: $t('combat.FATALS.claw.is_torn_down_by') },
-  wolf:        { word: $t('combat.FATALS.claw.ad_bestias'),    how: $t('combat.FATALS.wolf.is_pulled_down_by') },
-  boar:        { word: $t('combat.FATALS.claw.ad_bestias'),    how: $t('combat.FATALS.boar.is_gored_by') },
+  murmillo:    { swing: 'thrust', reach: 20, second: 0.36, word: $t('combat.FATALS.murmillo.hoc_habet'),     how: $t('combat.FATALS.murmillo.is_cut_down_behind_the_shield_of') },
+  thraex:      { swing: 'hook', reach: 17, word: 'IUGULA!',        how: $t('combat.FATALS.thraex.is_opened_by_the_hooked_blade_of') },
+  retiarius:   { swing: 'rake', reach: 29, word: $t('combat.FATALS.retiarius.peractum_est'),  how: $t('combat.FATALS.retiarius.is_netted_and_speared_by') },
+  hoplomachus: { swing: 'over', reach: 32, word: $t('combat.FATALS.hoplomachus.ferrum_recipe'), how: $t('combat.FATALS.hoplomachus.is_run_through_by') },
+  dimachaerus: { swing: 'cut', reach: 19, second: 0.24, word: $t('combat.FATALS.dimachaerus.bis_habet'),     how: $t('combat.FATALS.dimachaerus.is_cut_twice_by') },
+  claw:        { reach: 24, word: $t('combat.FATALS.claw.ad_bestias'),    how: $t('combat.FATALS.claw.is_torn_down_by') },
+  wolf:        { reach: 21, word: $t('combat.FATALS.claw.ad_bestias'),    how: $t('combat.FATALS.wolf.is_pulled_down_by') },
+  boar:        { reach: 25, word: $t('combat.FATALS.claw.ad_bestias'),    how: $t('combat.FATALS.boar.is_gored_by') },
   none:        { word: $t('combat.FATALS.murmillo.hoc_habet'),     how: '' },
 };
 function fatalKind(by) {
@@ -293,16 +292,8 @@ function fatalKind(by) {
   if (by.g.beast) return by.g.cls === 'wolf' ? 'wolf' : by.g.cls === 'boar' ? 'boar' : 'claw';
   return FATALS[by.g.cls] ? by.g.cls : 'murmillo';
 }
-// A man has been killed: everything stops, and the death is shown on its own (drawFatal). Only where the fight is being
-// watched and such things are wanted (B.cutins), only for men, and in a crowd only for your own and for the first.
-function fatal(B, d, by) {
-  if (!B.cutins || B.fatal || d.g.beast) return;
-  if (B.fighters.length > 6 && d.team !== 0 && B.fatalSeen) return;
-  B.fatalSeen = true;
-  B.fatal = { f: d, by: by && by !== d ? by : null, t: 0, dur: 3.1 };
-  B.fatal.kind = fatalKind(B.fatal.by);
-  snd(B, 'cutin', 0.8, d);
-}
+// Unattended fights have neither close-ups nor ability banners. The page sets the two independently.
+const showFatalities = B => B.fatalities ?? B.cutins;
 // What becomes of a man who is out of it: the crowd's thumb in the arena, the handlers' speed in a hunt, his friends'
 // in the wild. Decided once, the moment it is asked.
 function fateOf(B, f) {
@@ -320,23 +311,97 @@ function spare(B, f) {
   feed(B, B.blunt ? $t('combat.spare.name_is_on_his_back', { name: f.g.name }) : B.wild ? $t('combat.spare.name_is_still_breathing', { name: f.g.name }) : B.hunt ? $t('combat.spare.name_is_dragged_clear_by_the', { name: f.g.name }) : $t('combat.spare.the_crowd_spares_name', { name: f.g.name }), f.team);
 }
 // A man is killed: the blow, the blood, and (where such things are shown) the death itself.
-function slay(B, f) {
+function slay(B, f, close) {
   f.fate = 'dead'; f.revealed = true; f.killing = false;
-  fxText(B, f, B.wild ? 'DEAD' : B.hunt ? 'MAULED' : 'IUGULA!', '#ff5a4a', true); snd(B, 'killed', 1, f); f.fall0 = f.down ? 0 : FALL_TIME; f.fallT = f.down ? FALL_LIE : FALL_TIME * 0.6;      // (on his knees, he goes over from there; on the sand already, he only stirs: fall0 nothing says he did not fall)
+  fxText(B, f, B.wild ? 'DEAD' : B.hunt ? 'MAULED' : 'IUGULA!', '#ff5a4a', true);
+  if (!close) snd(B, 'killed', 1, f);
+  f.fall0 = f.down ? 0 : FALL_TIME; f.fallT = f.down ? FALL_LIE : FALL_TIME * 0.6;      // (on his knees, he goes over from there; on the sand already, he only stirs: fall0 nothing says he did not fall)
   feed(B, B.wild ? $t('combat.slay.name_does_not_get_up', { name: f.g.name }) : B.hunt ? $t('combat.slay.the_handlers_are_too_late_for', { name: f.g.name }) : $t('combat.slay.thumbs_are_turned_name_dies', { name: f.g.name }), f.team);
   f.down = true; f.yielded = false; f.flash = 0.12; B.shake = 3;
-  fxBlood(B, f, 14, -f.facing);
-  for (let k = 0; k < 5; k++) B.stains.push({ x: f.x + rand(-8, 8), y: f.y + rand(-2, 3), w: rint(1, 3), t: B.clock });
-  fxPool(B, f.x - f.facing * 3, f.y + 1, rand(6, 8));
-  fatal(B, f, f.downedBy);
 }
-// The killing of a man is not left for the end of the fight, nor sprung on the eye: everything stops, the picture closes
-// on him and on whoever stands over him (B.kill, see the camera in drawBattle), and then it is done and shown.
-const KILL_ZOOM = 0.75;
+// Close on a man before the blow. In a large melee show the first death and those of your own men.
+// The verdict belongs to the fight. The camera and the poses never move a fighter on the field.
+const KILL_ZOOM = 0.52;
 function kill(B, f, done) {
-  if (!B.cutins || f.g.beast || B.kill) { if (!done) slay(B, f); else fatal(B, f, f.downedBy); return; }
+  // Roll the marks on the sand in the same order whether or not the camera holds the fight.
+  if (!done) {
+    fxBlood(B, f, 14, -f.facing, f.down && f.fallT <= FALL_LIE);
+    for (let k = 0; k < 5; k++) B.stains.push({ x: f.x + rand(-8, 8), y: f.y + rand(-2, 3), w: rint(1, 3), t: B.clock });
+    fxPool(B, f.x - f.facing * 3, f.y + 1, rand(6, 8));
+  }
+  if (!showFatalities(B) || f.g.beast || B.kill || B.fatal || (B.fighters.length > 6 && f.team !== 0 && B.fatalSeen)) {
+    if (!done) slay(B, f);
+    return;
+  }
+  const by = f.downedBy && f.downedBy !== f ? f.downedBy : null;
+  // A man who has fallen himself or gone on to fight far away cannot deliver another blow.
+  const near = by && !out(by) && Math.hypot(by.x - f.x, by.y - f.y) <= 42;
+  const kind = fatalKind(near ? by : null), second = FATALS[kind].second || 0;
+  let dir = near && by.x > f.x ? -1 : 1;
+  const ax = f.x * 2 - dir * (FATALS[kind].reach || 0);
+  if (ax < 14 || ax > 414) dir = -dir;      // leave room for the backswing by the wall
   f.killing = true;
-  B.kill = { f, by: f.downedBy && f.downedBy !== f ? f.downedBy : null, t: 0, done: !!done };
+  B.kill = { f, by, kind, second, dir, low: f.down && f.fallT <= FALL_LIE, knee: f.yielded,
+    t: 0, dur: 1.38 + second, done: !!done };
+  snd(B, 'cutin', 0.65, f);
+}
+// Hold the instant the steel bites, then let the stroke, the fall and the blood move together.
+// By the end of a quarter second the fighters have moved through a sixteenth of a second.
+const fatalMotion = t => t < 0 ? t : t < 0.25 ? Math.max(0, t - 0.05) * 0.3125 : t - 0.1875;
+const FATAL_FALL = 0.47, FALL_CONTACT = 0.66;      // from his knees, he hits the sand partway through the last pitch
+
+// The shield throws sparks, the edge cuts a fan, a point drives a narrow jet straight through.
+// Use the picture's noise for the spray. Neither the drops nor their marks spend a roll of the fight's dice.
+function fatalBurst(B, c, ground) {
+  const { f, kind, dir, low, knee } = c;
+  const first = c.t < c.second, bash = first && kind === 'murmillo';
+  const pierce = !first && (kind === 'hoplomachus' || kind === 'murmillo' || kind === 'retiarius');
+  const h = ground ? 1 : low ? 3 : knee ? 7 : bash ? 15 : kind === 'boar' || kind === 'wolf' ? 8 : pierce ? 10 : 13;
+  const n = ground ? 20 : bash ? 12 : first ? 18 : 32;
+  const x = f.x + (ground ? -dir * 4 : low ? f.facing * 2 : bash ? -dir * 3 : 0);
+  const roll = wildRng(Math.round(f.x * 100 + f.y * 10) + n);
+  for (let i = 0; i < n; i++) {
+    const r = roll(), u = roll(), w = roll();
+    const spark = bash || (ground && i % 2 === 0);
+    const side = ground ? (i % 4 < 2 ? -1 : 1) : dir * (i % 6 ? 1 : -0.45);
+    const vx = side * (ground ? 16 + 48 * r : 32 + 69 * r);
+    const vh = ground ? 7 + 24 * u : pierce ? (u - 0.35) * 48 : (u - 0.24) * 86;
+    const lead = ground ? 0 : 0.018 + w * 0.065;
+    B.parts.push({ spray: true, spark, x: x + vx * lead, y: f.y + (w - 0.4) * 5, h: h + vh * lead, vx, vh,
+      col: bash ? (r > 0.5 ? '#ffecb5' : '#ffac32') : spark ? '#dcb571' : BLOOD_COL[i % 4], s: spark || i % 3 ? 1 : r > 0.5 ? 2 : 3 });
+  }
+  if (ground || (low && !first)) B.spatter.push({ x, y: f.y + 1, t: B.clock, pool: 11, seed: f.x });
+}
+function stepFatal(B, dt) {
+  if (B.kill) {
+    const c = B.kill;
+    c.t += dt;
+    if (c.t < KILL_ZOOM && showFatalities(B)) { B.clock += dt; return true; }
+    B.kill = null;
+    if (c.done) c.f.killing = false; else slay(B, c.f, showFatalities(B));
+    if (!showFatalities(B)) return false;
+    c.t = 0; B.fatal = c; B.fatalSeen = true;
+    snd(B, 'fatal', 1, c.f, c.kind);
+    if (c.kind !== 'none') fatalBurst(B, c, false);
+    return true;
+  }
+  const c = B.fatal, was = c.t;
+  if (!showFatalities(B) || was >= c.dur) { B.fatal = null; return false; }
+  c.t = Math.min(c.dur, was + dt);
+  if (was < c.second && c.t >= c.second) {
+    snd(B, 'strike', 1, c.f, c.kind);
+    fatalBurst(B, c, false);
+  }
+  if (!B.wild && was < c.second + 0.09 && c.t >= c.second + 0.09) snd(B, 'ovation', 1, c.f);
+  const fall = fatalMotion(c.t - c.second), before = fatalMotion(was - c.second), elapsed = fall - before;
+  stepFx(B, elapsed);
+  const contact = FATAL_FALL + FALL_CONTACT * FALL_LIE;
+  if (!c.low && before < contact && fall >= contact) {
+    snd(B, 'bodyfall', 1, c.f);
+    fatalBurst(B, c, true);
+  }
+  c.f.flash = Math.max(0, c.f.flash - elapsed);
+  return true;
 }
 // Out of it while his side fights on: he does not lie there unjudged until the last of them is down.
 function verdictNow(B, f) {
@@ -1213,10 +1278,13 @@ function fighterAct(B, f, dt) {
 
 function stepFx(B, dt) {
   for (const p of B.parts) {
+    if (B.fatal && p.drip) continue;      // a drip may start a random pool, so it waits with the fight
     p.x += p.vx * dt; p.h += p.vh * dt; p.vh -= 160 * dt;
     if (p.h <= 0) {
       p.dead = true;
-      if (!p.spark) {                           // it lands: into a pool if one is there, which grows by it; or as a mark of its own
+      if (p.spray) {      // keep clear of the limit on ordinary stains, which decides whether a drip rolls a new pool
+        if (!p.spark && B.spatter.length < 400) B.spatter.push({ x: p.x, y: p.y, w: p.s, t: B.clock, d: Math.sign(p.vx) });
+      } else if (!p.spark) {                    // it lands: into a pool if one is there, which grows by it; or as a mark of its own
         const pool = p.drip && B.stains.find(q => q.pool && Math.abs(q.x - p.x) < 5 && Math.abs(q.y - p.y) < 2.5);
         if (pool) pool.pool = Math.min(5, pool.pool + 0.22);
         else if (p.drip && B.stains.length < 600) fxPool(B, p.x, p.y, 1.2);
@@ -1293,21 +1361,8 @@ function stepIntro(B, dt) {
 // wolf's are exactly this, so widening it by one would silence both; tools/test.js holds every reach to it.
 const BODY_GAP = 12;
 function stepBattle(B, dt) {
+  if ((B.kill || B.fatal) && stepFatal(B, dt)) return;
   if (B.momentWas && (B.momentWas.gone = (B.momentWas.gone || 0) + dt) >= MOMENT_FADE) B.momentWas = null;      // (the moment that is over is seen a little longer, and then is gone)
-  if (B.kill) {                               // the picture is closing on a man about to die: nothing moves until it has
-    B.kill.t += dt;
-    if (B.kill.t < KILL_ZOOM && B.cutins) { B.clock += dt; return; }
-    const k = B.kill; B.kill = null;
-    if (k.done) { k.f.killing = false; fatal(B, k.f, k.by); } else slay(B, k.f);
-  }
-  if (B.fatal) {                              // a death is being shown: nothing else moves until it has been
-    const was = B.fatal.t; B.fatal.t += dt;
-    if (was < 0.55 && B.fatal.t >= 0.55) snd(B, 'fatal', 1, B.fatal.f, B.fatal.kind);
-    const beat2 = B.fatal.kind === 'murmillo' ? 0.89 : B.fatal.kind === 'dimachaerus' ? 0.69 : 0;      // the second blow of it, where there is one
-    if (beat2 && was < beat2 && B.fatal.t >= beat2) snd(B, 'strike', 0.9, B.fatal.f);
-    if (B.fatal.t < B.fatal.dur && B.cutins) { B.clock += dt; return; }
-    B.fatal = null;
-  }
   const dt0 = dt;
   if (B.slowmo > 0) { B.slowmo -= dt; dt *= 0.25; }
   stepFx(B, B.moment ? dt * MOMENT_SLOW : dt);      // (while a blow or an ability is held for its answer, what is in the air all but stops)
@@ -2091,7 +2146,7 @@ function spriteRects(o) {
     // his hand goes out to the sand before him; he strikes it, is thrown up a little, and lies. Each part of him is cut
     // into columns, each as far up as he is at that place; his head comes down whole.)
     const up = o.settle ? 1.5 * o.settle * o.settle : 0, pa = o.pitch ? 1 - clamp(o.pitch, 0, 1) : 1;
-    const rise = pa < 0.66 ? 1 - (pa / 0.66) * (pa / 0.66) : pa < 1 ? 0.09 * Math.sin(Math.PI * (pa - 0.66) / 0.34) : 0, fwd = pa < 0.66 ? 4 * rise : 0;
+    const rise = pa < FALL_CONTACT ? 1 - (pa / FALL_CONTACT) ** 2 : pa < 1 ? 0.09 * Math.sin(Math.PI * (pa - FALL_CONTACT) / (1 - FALL_CONTACT)) : 0, fwd = pa < FALL_CONTACT ? 4 * rise : 0;
     const upAt = x => up + 15 * rise * clamp((x + 9) / 26, 0, 1);
     const cols = (B, x, y, w, h, col) => {
       if (!rise) return B(x, y - up, w, h, col);
@@ -3051,159 +3106,127 @@ function drawOutro(ctx, B, T) {
   ctx.restore();
 }
 
-// A death, shown for what it is. The day goes out of the picture and the sand turns the colour of blood; the two of them
-// stand against it as shadows, the blow falls, and the cry the crowd gave for a man who has taken his death-wound -
-// HOC HABET, he has it - comes down over them, running. Then who it was, and by whose hand.
-function drawFatal(ctx, B, T) {
-  const c = B.fatal, f = c.f, by = c.by, t = c.t, d = c.dur, cl = v => clamp(v, 0, 1);
-  const a = Math.min(cl(t / 0.12), cl((d - t) / 0.4)), hit = t - 0.55, slam = t - 0.95;
-  const jolt = (hit >= 0 && hit < 0.3 ? 1 - hit / 0.3 : 0) + (slam >= 0 && slam < 0.3 ? 1 - slam / 0.3 : 0);
-  const shx = Math.round(Math.sin(t * 97) * jolt * 3), shy = Math.round(Math.cos(t * 71) * jolt * 2);
-  const h = i => Math.abs(Math.sin(i * 127.1 + 311.7) * 43758.5453) % 1;
-  ctx.save(); ctx.globalAlpha = a;
-  // the field of it: black at the edges, blood at the heart, and rays turning slowly behind them
-  const g = ctx.createRadialGradient(160, 100, 10, 160, 100, 200); g.addColorStop(0, '#b0160e'); g.addColorStop(0.45, '#5a0806'); g.addColorStop(1, '#0a0202');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, 320, 180);
-  for (let i = 0; i < 14; i++) {
-    const an = i / 14 * 6.283 + T * 0.12, w = 0.085; ctx.fillStyle = i % 2 ? 'rgba(255,90,60,.10)' : 'rgba(0,0,0,.16)';
-    ctx.beginPath(); ctx.moveTo(160, 104); ctx.lineTo(160 + Math.cos(an - w) * 300, 104 + Math.sin(an - w) * 300); ctx.lineTo(160 + Math.cos(an + w) * 300, 104 + Math.sin(an + w) * 300); ctx.closePath(); ctx.fill();
+// The close-up is in the picture's own dots. Bring the attacker within reach and back again, keeping
+// the fallen man where he fell. On the rim, leave room behind the attacker for the backswing.
+function fatalFrame(B) {
+  const c = B.kill || B.fatal, f = c.f, a = c.kind === 'none' ? null : c.by, move = FATALS[c.kind];
+  const t = B.kill ? c.t - KILL_ZOOM : c.t, age = t - c.second;
+  const enter = poseEase(1 + t / KILL_ZOOM), leave = poseEase((c.dur - t) / 0.44), weight = enter * leave;
+  const x = f.x * 2, y = f.y * 2, dir = c.dir;
+  const reach = move.reach || 0;
+  const progress = poseEase((t + KILL_ZOOM) / 0.43) * leave;
+  const spring = t < 0 ? poseEase(-t / 0.24) : poseEase(fatalMotion(age) / 0.48);
+  const ax = a ? a.x * 2 + (x - dir * (reach + 5 * spring) - a.x * 2) * progress : x;
+  const ay = a ? a.y * 2 + (y - a.y * 2) * progress : y;
+  const fall = fatalMotion(age), since = age >= 0 ? age : t;
+  const slam = c.low ? 0 : clamp((fall - FATAL_FALL - FALL_CONTACT * FALL_LIE) / 0.16, 0, 1);
+  const impact = a && since > 0 ? poseEase(since / 0.055) * poseEase(1 - since / (age < 0 ? c.second : 0.52)) : 0;
+  const kick = !a || since < 0 ? 0 : Math.sin(since * 56) * Math.max(0, 1 - since / 0.22);
+  return { c, a, move, t, age, x, y, dir, ax, ay, weight, leave, kick, impact, fall, slam };
+}
+
+// Draw the same fighter, equipment and shadows as in the rest of the fight. Only these copies of
+// the drawing flags change. The next exchange starts from the actual positions on the sand.
+function drawFatalPair(ctx, shot, spr) {
+  const { c, a, move, t, age, dir, ax, ay, weight, leave, impact, fall } = shot;
+  const v = spr(c.f), down = c.low || fall >= FATAL_FALL;
+  // A man already on the ground stays there. One asking for mercy falls from his knees.
+  Object.assign(v, { down, falling: !down, yielded: c.knee && t < 0, facing: c.low || !a ? v.facing : -dir,
+    fallP: c.knee ? 0.52 + 0.48 * poseEase(fall / FATAL_FALL) : poseEase(fall / FATAL_FALL),
+    pitch: c.low ? 0 : clamp(1 - (fall - FATAL_FALL) / FALL_LIE, 0, 1), settle: c.low ? impact : 0,
+    flash: 0, cheer: 0, moving: false,
+    abil: null, windup: false, atkU: 1, hit: 0, guarding: false, guard: 0, gath: 0 });
+  if (c.kind === 'retiarius' && t > -0.14 && leave > 0.3) v.snare = leave;
+  v.pose = sprPose(v);
+  if (!down && a) {
+    // The blow snaps him back. A hook, the net or a wolf's jaws wrench him forward as the attacker pulls away.
+    const p = v.pose, haul = c.kind === 'thraex' || c.kind === 'retiarius' || c.kind === 'wolf';
+    const pull = haul ? Math.sin(Math.PI * clamp((fall - 0.055) / 0.31, 0, 1)) : 0;
+    const force = (c.knee ? 0.65 : 1) * impact;
+    p.px -= 2 * force; p.lean += 5 * pull - 5 * force; p.ht -= 2 * force; p.hx -= force;
+    p.sy += 5 * force; p.a1 += 28 * force; p.av += 36 * force; p.py += 3 * pull;
+    if (!c.knee && (c.kind === 'hoplomachus' || c.kind === 'boar')) p.lift += 5 * force;
   }
-  ctx.save(); ctx.translate(shx, shy);
-  // the ground they stand on, and what runs out over it once he is down
-  ctx.fillStyle = '#0a0202'; ctx.fillRect(-10, 136, 340, 50);
-  ctx.fillStyle = 'rgba(255,80,50,.35)'; ctx.fillRect(-10, 136, 340, 0.7);
-  const kind = c.kind || fatalKind(by), FK = FATALS[kind] || FATALS.none, pre = cl(t / 0.5), vx0 = by ? 196 : 160;
-  // where each of them stands, and how, through the scene: the common case first, then each killer's own way of it
-  let kx = 118 + (hit >= 0 ? Math.min(10, hit * 60) : -pre * 4), vx = vx0 + (hit >= 0 ? Math.min(6, hit * 30) : 0), lift = 0, fallAt = 0.22, spray = by ? 'fwd' : 'both';
-  let kPose = hit < 0 ? { windup: true, windP: pre } : { atkAnim: Math.max(0.6, 1 - hit) }, vSnare = 0;
-  if (kind === 'murmillo') {                    // the shield goes in first and throws him back; the sword follows him down
-    kx = 122 + (hit >= 0 ? Math.min(34, hit * 150) : -pre * 6); vx = vx0 + (hit >= 0 ? Math.min(24, hit * 120) : 0); fallAt = 0.3;
-    kPose = hit < 0 ? { windup: true, windP: pre } : hit < 0.3 ? { atkAnim: 0.2 } : { atkAnim: Math.max(0.55, 1 - (hit - 0.3) * 1.5) };
-  } else if (kind === 'thraex') {               // he goes past on the blind side, and the hooked blade comes back over the shoulder
-    kx = 118 + (hit >= 0 ? Math.min(112, hit * 460) : -pre * 6); spray = 'up'; fallAt = 0.34;
-    kPose = hit < 0 ? { windup: true, windP: pre } : { atkAnim: Math.max(0.5, 1 - hit * 1.4), moving: hit < 0.24, walk: t * 30 };
-  } else if (kind === 'retiarius') {            // the net first, from a distance; then three points together
-    kx = 100 + (hit >= 0 ? Math.min(20, hit * 110) : 0); vSnare = pre >= 0.8 ? 1 : 0; fallAt = 0.4;
-    kPose = hit < 0 ? (pre < 0.6 ? { atkAnim: 1 - pre / 0.6 } : { windup: true, windP: cl((pre - 0.6) / 0.4) }) : { atkAnim: Math.max(0.6, 1 - hit) };
-  } else if (kind === 'hoplomachus') {          // the whole length of the spear: he is held up on it, and falls when it comes out
-    kx = 92 + (hit >= 0 ? Math.min(18, hit * 110) : -pre * 5); vx = vx0 + (hit >= 0 ? Math.min(4, hit * 20) : 0); fallAt = 0.62; spray = 'flat';
-    kPose = hit < 0 ? { windup: true, windP: pre } : { atkAnim: hit < 0.6 ? 0.95 : Math.max(0.5, 1 - (hit - 0.6) * 2) };
-  } else if (kind === 'dimachaerus') {          // inside his guard, and two cuts that cross on him
-    kx = 138 + (hit >= 0 ? Math.min(22, hit * 110) : -pre * 5); spray = 'both'; fallAt = 0.36;
-    kPose = hit < 0 ? { windup: true, windP: pre } : hit < 0.14 ? { atkAnim: 1 - hit * 3 } : { atkAnim: Math.max(0.5, 1 - (hit - 0.14) * 2.2) };
-  } else if (kind === 'boar') {                 // under him and up: he is thrown, and comes down wrong
-    kx = 124 + (hit >= 0 ? Math.min(52, hit * 220) : -pre * 8); lift = hit >= 0 && hit < 0.5 ? Math.sin(hit / 0.5 * Math.PI) * 34 : 0; vx = vx0 + (hit >= 0 ? Math.min(20, hit * 60) : 0); fallAt = 0.5; spray = 'up';
-    kPose = hit < 0 ? { moving: true, walk: t * 30 } : { atkAnim: Math.max(0.6, 1 - hit) };
-  } else if (kind === 'wolf' || kind === 'claw') {
-    kx = 130 + (hit >= 0 ? Math.min(30, hit * 160) : -pre * 8); fallAt = 0.26;
-    kPose = hit < 0 ? { windup: true, windP: pre } : { atkAnim: Math.max(0.6, 1 - hit) };
-  }
-  const fallen = hit > fallAt;
-  if (hit > fallAt + 0.08) { const pw = Math.min(46, (hit - fallAt - 0.08) * 60); ctx.fillStyle = '#c2180e'; ctx.fillRect(vx - pw, 137, pw * 2, 2); ctx.fillStyle = '#7a0c08'; ctx.fillRect(vx - pw * 0.8, 139, pw * 1.6, 1.5); }
-  // the two of them, as shadows: he who struck, and he who took it
-  const shadow = (o, x, face, extra, up) => {
-    ctx.save(); ctx.translate(Math.round(x), 136 - Math.round(up || 0)); ctx.scale(1.9, 1.9);
-    drawSprite(ctx, Object.assign({ x: 0, y: 0, facing: face, g: o.g, team: o.team, col: '#000', colD: '#000', moving: false, walk: 0, clock: 0, atkAnim: 0, flash: 0, down: false, snare: 0, slash: 0, shadow: { len: 0, a: 0 }, noHelm: o.noHelm, solid: '#070202' }, extra));
-    ctx.restore();
-  };
-  if (by) shadow(by, kx, 1, kPose);
-  shadow(f, vx, by ? -1 : 1, hit < 0 ? {} : fallen ? { down: true } : { falling: true, recoil: 1 }, lift);
-  // a stroke of light that goes red as it fades: k runs 0 to 1 over the life of it
-  const stroke = (k, path, fat) => {
-    if (k < 0 || k >= 1) return;
-    for (const [w, col] of [[7, '#c2180e'], [3, k < 0.35 ? '#ffffff' : '#ff6a4a']]) { ctx.globalAlpha = a * (1 - k); ctx.strokeStyle = col; ctx.lineWidth = w * (fat || 1) * (1 - k * 0.5); ctx.lineCap = 'round'; ctx.beginPath(); path(); ctx.stroke(); }
-    ctx.globalAlpha = a;
-  };
-  const line = (x0, y0, x1, y1) => () => { ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); };
-  if (kind === 'murmillo') {
-    // the shield: a flat wall of light against him, and the shock going out from it
-    stroke(hit / 0.26, () => { ctx.moveTo(vx - 20, 74); ctx.lineTo(vx - 20, 132); }, 2.2);
-    if (hit >= 0 && hit < 0.26) for (let i = 0; i < 7; i++) { const yy = 78 + i * 8, ex = (hit / 0.26) * 26; ctx.fillStyle = `rgba(255,220,200,${(0.7 * (1 - hit / 0.26)).toFixed(3)})`; ctx.fillRect(vx - 14 + ex, yy, 10, 1); }
-    // then the short sword, straight down into a man on his back
-    stroke((hit - 0.34) / 0.4, line(vx - 26, 58, vx + 2, 134));
-  } else if (kind === 'thraex') {
-    // the sica: up from below, round, and down behind the shoulder
-    stroke(hit / 0.5, () => { ctx.moveTo(vx - 32, 126); ctx.bezierCurveTo(vx - 26, 46, vx + 44, 44, vx + 20, 104); });
-    if (hit >= 0.05 && hit < 0.5) { ctx.globalAlpha = a * (1 - hit / 0.5); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(vx + 20, 104); ctx.lineTo(vx + 30, 88); ctx.lineTo(vx + 14, 92); ctx.closePath(); ctx.fill(); ctx.globalAlpha = a; }      // the hook of it
-  } else if (kind === 'retiarius') {
-    // the net: thrown open in the air, then lying over him
-    const flying = pre < 0.8, nk = cl(pre / 0.8), nx = flying ? kx + 26 + (vx - kx - 26) * nk : vx, ny = flying ? 96 - Math.sin(nk * Math.PI) * 34 : 108 + (fallen ? 14 : 0), nr = flying ? 6 + nk * 20 : 22, nh = flying ? nr : (fallen ? 12 : 30);
-    ctx.save(); ctx.translate(nx, ny); if (flying) ctx.rotate(nk * 2.4);
-    ctx.strokeStyle = `rgba(255,150,120,${(0.75 * a).toFixed(3)})`; ctx.lineWidth = 0.7;
-    for (let q = -3; q <= 3; q++) { ctx.beginPath(); ctx.moveTo(q * nr / 3, -nh); ctx.lineTo(q * nr / 3 + nr / 3, nh); ctx.stroke(); ctx.beginPath(); ctx.moveTo(q * nr / 3, -nh); ctx.lineTo(q * nr / 3 - nr / 3, nh); ctx.stroke(); }
-    ctx.strokeStyle = `rgba(255,200,180,${(0.9 * a).toFixed(3)})`; ctx.lineWidth = 1; ctx.strokeRect(-nr, -nh, nr * 2, nh * 2);
-    for (const [wx, wy] of [[-nr, -nh], [nr, -nh], [-nr, nh], [nr, nh]]) { ctx.fillStyle = '#ffd0c0'; ctx.fillRect(wx - 1, wy - 1, 2.5, 2.5); }      // the weights at its corners
-    ctx.restore();
-    // the trident: three points, level, all the way through
-    for (const dy of [-7, 0, 7]) stroke(hit / 0.5, line(kx + 22, 102 + dy, vx + 30, 100 + dy), dy ? 0.7 : 1);
-  } else if (kind === 'hoplomachus') {
-    // the spear: one straight line from his hand to a long way past the man on it
-    stroke(hit / 0.75, line(kx + 20, 104, vx + 78, 96), 0.9);
-    if (hit >= 0 && hit < 0.62) { ctx.strokeStyle = '#000'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(kx + 20, 104); ctx.lineTo(vx + 40, 99); ctx.stroke(); ctx.fillStyle = '#ffe9dc'; ctx.beginPath(); ctx.moveTo(vx + 50, 98); ctx.lineTo(vx + 38, 95); ctx.lineTo(vx + 38, 102); ctx.closePath(); ctx.fill(); }      // the shaft, and the head standing out of his back
-  } else if (kind === 'dimachaerus') {
-    // one blade and then the other, crossing on him
-    stroke(hit / 0.4, line(vx - 34, 62, vx + 28, 132));
-    stroke((hit - 0.14) / 0.4, line(vx + 34, 62, vx - 28, 132));
-    if (hit >= 0.14 && hit < 0.34) { ctx.globalAlpha = a * (1 - (hit - 0.14) / 0.2); ctx.fillStyle = '#ffffff'; ctx.fillRect(vx - 5, 92, 10, 10); ctx.fillRect(vx - 2, 86, 4, 22); ctx.fillRect(vx - 11, 95, 22, 4); ctx.globalAlpha = a; }      // where they meet
-  } else if (kind === 'claw') {
-    for (let q = 0; q < 4; q++) stroke((hit - q * 0.02) / 0.42, line(vx - 30 + q * 9, 62 + q * 2, vx - 2 + q * 9, 130), 0.75);
-  } else if (kind === 'wolf') {
-    // the jaws: two rows of teeth that meet on him
-    if (hit >= -0.1 && hit < 0.5) { const k = cl((hit + 0.1) / 0.16), gap = 26 * (1 - k); ctx.globalAlpha = a * (hit < 0.2 ? 1 : 1 - (hit - 0.2) / 0.3); ctx.fillStyle = hit < 0.12 ? '#ffffff' : '#ff6a4a';
-      for (let q = 0; q < 6; q++) { const tx = vx - 24 + q * 9; ctx.beginPath(); ctx.moveTo(tx, 92 - gap - 12); ctx.lineTo(tx + 8, 92 - gap - 12); ctx.lineTo(tx + 4, 100 - gap); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.moveTo(tx + 4, 116 + gap + 12); ctx.lineTo(tx + 12, 116 + gap + 12); ctx.lineTo(tx + 8, 108 + gap); ctx.closePath(); ctx.fill(); }
-      ctx.globalAlpha = a; }
-  } else if (kind === 'boar') {
-    stroke(hit / 0.45, () => { ctx.moveTo(vx - 30, 134); ctx.quadraticCurveTo(vx - 4, 128, vx + 10, 64); });
-    stroke((hit - 0.03) / 0.45, () => { ctx.moveTo(vx - 22, 134); ctx.quadraticCurveTo(vx + 4, 128, vx + 18, 70); }, 0.7);
-  } else stroke(hit / 0.45, () => { ctx.moveTo(vx - 34, 62); ctx.quadraticCurveTo(vx + 6, 96, vx + 30, 134); });
-  // what the blow throws out of him, the way that blow throws it
-  if (hit >= 0) for (let i = 0; i < 34; i++) {
-    const r1 = h(i), r2 = h(i + 50), tt = hit - (kind === 'dimachaerus' && i % 2 ? 0.14 : kind === 'murmillo' ? 0.34 : 0);
-    if (tt < 0) continue;
-    const an = spray === 'fwd' ? -1.45 + r1 * 1.5 : spray === 'flat' ? -0.42 + r1 * 0.5 : spray === 'up' ? -2.25 + r1 * 1.35 : (i % 2 ? -1.35 + r1 * 1.1 : -2.9 + r1 * 1.1);
-    const sp = (spray === 'flat' ? 90 : 40) + r2 * 130, px = vx + Math.cos(an) * sp * tt, py = 100 - lift + (kind === 'retiarius' ? ((i % 3) - 1) * 7 : 0) + Math.sin(an) * sp * tt + 210 * tt * tt;
-    if (py > 137) continue;
-    ctx.fillStyle = i % 3 ? '#e02a1a' : '#ff6a4a'; ctx.fillRect(Math.round(px), Math.round(py), i % 4 ? 2 : 3, i % 4 ? 2 : 3);
-  }
-  ctx.restore();
-  // black above and below, and blood running down from the top of the picture
-  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 320, 12); ctx.fillRect(0, 168, 320, 12);
-  for (let i = 0; i < 22; i++) {
-    const x = Math.round(h(i + 9) * 316), len = Math.max(0, (t - h(i + 20) * 0.9) * (14 + h(i + 30) * 26)), w = 1 + Math.round(h(i + 40) * 2);
-    if (len <= 0) continue;
-    ctx.fillStyle = '#8e120a'; ctx.fillRect(x, 12, w, len); ctx.fillStyle = '#c2180e'; ctx.fillRect(x, 12 + len - 2, w, 2); ctx.fillRect(x - 0.5, 12 + len - 1, w + 1, 1.5);
-  }
-  ctx.fillStyle = '#8e120a'; ctx.fillRect(0, 12, 320, 1.5);
-  // the word of it, coming down hard, and running
-  if (slam >= 0) {
-    const k = cl(slam / 0.14), word = FK.word, sc = (2.6 - 1.6 * k) * (word.length > 11 ? 0.82 : 1);
-    ctx.save(); ctx.translate(160 + shx, 42 + shy); ctx.scale(sc, sc);
-    ctx.font = 'bold 27px Cinzel, Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = '#080101'; ctx.strokeText(word, 0, 0);
-    const tg = ctx.createLinearGradient(0, -20, 0, 2); tg.addColorStop(0, k < 1 ? '#ffffff' : '#ff5a3a'); tg.addColorStop(0.55, '#d81c10'); tg.addColorStop(1, '#7a0c08');
-    ctx.fillStyle = tg; ctx.fillText(word, 0, 0);
-    if (k >= 1) {                               // it runs from the foot of the letters
-      const w = ctx.measureText(word).width;
-      for (let i = 0; i < 9; i++) { const x = -w / 2 + 6 + h(i + 70) * (w - 12), len = Math.min(5 + h(i + 80) * 12, (slam - 0.14 - h(i + 90) * 0.5) * 16); if (len > 0) { ctx.fillStyle = '#b0160e'; ctx.fillRect(x, 0, 1.5, len); ctx.fillRect(x - 0.5, len - 1, 2.5, 1.5); } }
+  drawSprite(ctx, v);
+  if (!a) return;
+
+  const o = spr(a), twin = c.kind === 'dimachaerus', shield = c.kind === 'murmillo';
+  const second = twin && t > 0.08, swing = second ? 'left' : move.swing;
+  const beat = shield || second ? age : t;
+  const follow = fatalMotion(beat), loaded = poseEase((beat + (second ? 0.16 : 0.46)) / (second ? 0.16 : 0.46));
+  const original = o.pose;
+  Object.assign(o, { x: ax, y: ay, facing: dir, moving: false, cheer: 0, flash: 0, guard: 0, guarding: false,
+    beat: 0, hit: 0, recoil: 0, gath: 0, slip: 0, abil: null, engaged: 1, swingK: swing, swing: second ? 1 : 0,
+    windup: beat < 0, windP: loaded, atkU: clamp(follow / 0.48, 0, 1), atkAnim: clamp(1 - follow / 0.45, 0, 1) });
+  if (a.g.beast) {
+    const leap = Math.sin(Math.PI * clamp((t + 0.24) / 0.48, 0, 1));
+    o.y -= leap * (c.kind === 'boar' || c.low || c.knee ? 0 : c.kind === 'wolf' ? 6 : 4);
+    o.x += dir * impact * (c.kind === 'wolf' ? 3 : 6);
+    if (c.low || c.knee) {
+      // Lower the chest and muzzle together when the victim is already on the sand.
+      const dip = poseEase(1 + t / 0.16) * poseEase(1 - follow / 0.44) * (c.low ? 1 : 0.4);
+      o.falling = true; o.fallP = 0.55 * dip;
+      o.low = Math.round((c.kind === 'claw' ? 11 : 7) * dip);
     }
-    ctx.restore();
-    if (slam < 0.14) { ctx.fillStyle = `rgba(255,220,200,${(0.5 * (1 - k)).toFixed(3)})`; ctx.fillRect(0, 0, 320, 180); }
+  } else {
+    const p = o.pose = sprPose(o);
+    if (shield) {       // his shield goes first, and the short thrust comes from behind it
+      const push = poseEase(1 + t / 0.2) * poseEase(1 - t / 0.28);
+      p.sx += 7 * push; p.st -= 18 * push; p.lean += 4 * push; p.px += 3 * push; p.ffx += 4 * push;
+    }
+    // Drive the point home, then rip it free as his knees give.
+    const drive = (shield && age < 0 ? 0 : impact) * (c.low ? 0.5 : 1);
+    p.px += 2 * drive; p.lean += 2 * drive; p.ffx += 4 * drive;
+    if (c.kind === 'hoplomachus') p.av -= 11 * drive;
+    if (c.kind === 'thraex') { p.a2 += 14 * drive; p.av += 14 * drive; }
+    if (second) { p.b2 -= 15 * drive; p.bv -= 25 * drive; }
+    // Follow the target down with the point. A hooked blade comes over the top of the guard.
+    const low = (c.low ? 1 : c.knee ? 0.42 : 0) * poseEase(1 + beat / 0.17) * poseEase(1 - follow / 0.43);
+    p.py += 4 * low; p.lean += 3 * low;
+    if (second) { p.b1 += 23 * low; p.b2 += 30 * low; p.bv += 40 * low; }
+    else { p.a1 += 22 * low; p.a2 += 26 * low; p.av += (c.kind === 'thraex' ? 12 : 30) * low; }
+    if (original) poseMix(p, original, 1 - weight);
   }
-  // who, and by whose hand
-  const sa = cl((t - 1.35) / 0.3);
-  if (sa > 0) {
+  drawSprite(ctx, o);
+  if (c.kind === 'retiarius' && t < -0.14) {
+    drawNets(ctx, { projs: [{ from: { x: ax / 2, y: ay / 2, facing: dir }, to: c.f, hit: true, k: (t + KILL_ZOOM) / (KILL_ZOOM - 0.14) }] });
+  }
+  // The blade leaves the same trail as a normal swing, stretched in time around contact.
+  if (a.g.beast && follow >= 0 && follow < 0.26) {
+    drawVfx(ctx, { vfx: [{ k: 'maul', kind: a.g.cls, x: ax / 2, y: (ay + (o.low || 0)) / 2, dir, t: follow, dur: 0.26 }] }, false);
+  } else if (follow >= 0 && follow < 0.18 && swing) {
+    const sv = SWING[swing].vfx, lower = c.low ? 11 : c.knee ? 5 : 0;
+    drawVfx(ctx, { vfx: [{ ...sv, k: sv.jab ? 'jab' : 'swing', t: follow, dur: 0.18, dir,
+      x: ax / 2, y: (ay + lower) / 2, len: move.reach / 2, col: '#fff0cd' }] }, false);
+  }
+}
+
+// Keep the old account of the blow in a narrow band below the action. The ordinary plates,
+// the telling and the reckoning stay off the picture while the camera is close.
+function drawFatal(ctx, shot) {
+  const { c, t, weight, leave, move } = shot;
+  ctx.save();
+  const h = Math.round(13 * weight);
+  ctx.fillStyle = '#100b08'; ctx.fillRect(0, 0, 320, h); ctx.fillRect(0, 180 - h, 320, h);
+  ctx.fillStyle = '#956838'; ctx.fillRect(0, h, 320, 0.5); ctx.fillRect(0, 179.5 - h, 320, 0.5);
+  if (t >= 0 && h > 9) {
     const nm = o => (o.g.beast ? $t('combat.drawFatal.nm.the_name', { name: o.c.name }) : o.g.name).toUpperCase();
-    const line = by ? `${nm(f)}  ${FK.how || (by.g.beast ? $t('combat.FATALS.claw.is_torn_down_by') : $t('combat.drawFatal.line.is_slain_by'))}  ${nm(by)}` : $t('combat.drawFatal.line.nm_is_dead', { nm: nm(f) });
-    ctx.globalAlpha = a * sa; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    ctx.font = 'bold 8px Cinzel, Georgia, serif'; ctx.fillStyle = '#000'; ctx.fillText(line, 160.6, 156.6); ctx.fillStyle = '#ffe9dc'; ctx.fillText(line, 160, 156);
-    const w = ctx.measureText(line).width; ctx.fillStyle = '#c2180e'; ctx.fillRect(160 - w / 2 * sa, 158.5, w * sa, 0.8);
-    if (!f.g.beast) {                           // and what he was
-      const wins = f.g.wins || 0, epi = `${f.c.name.toUpperCase()}   -   ${wins} ${wins === 1 ? 'VICTORY' : 'VICTORIES'}${f.g.kills ? $t('combat.drawFatal.epi.kills_killed', { kills: f.g.kills }) : ''}`;
-      ctx.font = 'bold 4.5px Consolas, monospace'; edgedText(ctx, epi, 160, 165, f.team === 0 ? '#ffb0a2' : '#dcc4bc', 0.45);
+    const line = c.by ? nm(c.f) + '  ' + (move.how || $t('combat.drawFatal.line.is_slain_by')) + '  ' + nm(c.by)
+      : $t('combat.drawFatal.line.nm_is_dead', { nm: nm(c.f) });
+    ctx.globalAlpha = poseEase(t / 0.14) * poseEase((leave - 0.75) * 4);
+    ctx.font = 'bold 7px ' + HUD_FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffe7b4'; ctx.fillText(line, 160, 174, 280);
+    const end = Math.min(140, ctx.measureText(line).width / 2) + 5;
+    for (const sign of [-1, 1]) {
+      ctx.fillStyle = '#835423'; ctx.fillRect(160 + sign * end, 173.5, sign * (152 - end), 0.5);
+      ctx.fillStyle = '#dcac54'; ctx.fillRect(159 + sign * end, 172.75, 2, 2);
     }
   }
-  if (hit >= 0 && hit < 0.1) { ctx.globalAlpha = 1 - hit / 0.1; ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 320, 180); }
   ctx.restore();
+}
+
+function drawPaused(ctx) {
+  ctx.fillStyle = 'rgba(8,5,2,.28)'; ctx.fillRect(0, 0, 320, 180); hudPlate(ctx, 116, 77, 88, 19, { line: '#e0aa3e' }); ctx.fillStyle = 'rgba(232,194,122,.35)'; ctx.fillRect(120, 79.5, 80, 0.25); ctx.fillRect(120, 93.25, 80, 0.25); ctx.font = 'bold 11px Cinzel, Georgia, serif'; ctx.textAlign = 'center'; edgedText(ctx, 'PAUSED', 160, 90.4, '#f5d584', 0.4, '#000'); ctx.font = 'bold 4px ' + HUD_FONT; edgedText(ctx, $t('combat.drawBattle.p_to_go_on'), 160, 101, '#f2e6cc', 0.3, '#000');
 }
 
 // The card for the man the mouse is resting on. He is ringed on the sand and a line runs to the man he is fighting;
@@ -5339,23 +5362,23 @@ function drawBattle(ctx, B) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#1a1210'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   const K = ctx.canvas.width / 1280;          // how many canvas pixels to one of the arena's own (see fitScenes in main.js)
-  const shx = B.shake > 0.2 ? Math.round(rand(-1, 1) * B.shake) * SCALE : 0;
-  const shy = B.shake > 0.2 ? Math.round(rand(-1, 1) * B.shake * 0.6) * SCALE : 0;
+  const shot = B.kill || B.fatal ? fatalFrame(B) : null;
+  const shx = shot ? shot.kick * 15 * shot.dir : B.shake > 0.2 ? Math.round(rand(-1, 1) * B.shake) * SCALE : 0;
+  const shy = shot ? -Math.abs(shot.kick) * 10 + Math.sin(shot.slam * 2 * Math.PI) * (1 - shot.slam) * 13 : B.shake > 0.2 ? Math.round(rand(-1, 1) * B.shake * 0.6) * SCALE : 0;
 
   // The camera. While they fight it follows them: it frames the men still standing, coming closer when they are
   // bunched and drawing back when they spread, in a few fixed steps so that the picture is not forever creeping. It
   // closes on the man the fight has stopped for, hard on the blow that ends it, gives a little at a heavy blow, and
   // stands back for the verdict and the reckoning.
-  const cam = B.cam || (B.cam = { z: 1, x: 214, y: 120, lv: 1, t: performance.now() });
+  let cam = B.cam || (B.cam = { z: 1, x: 214, y: 120, lv: 1, t: performance.now() });
   const now = performance.now(), cdt = Math.min(0.1, (now - cam.t) / 1000);
   cam.t = now;
   // (answering: an ability is coming at the player's man, and the moment is being held for his dome. The picture does
   // not move for it as it does for a blow: the man with the ability may be a long way off.)
   const answering = B.moment && B.moment.cast && !out(B.moment.d) && !out(B.moment.cast.f) ? B.moment : null, finish = B.over && B.finish && B.outro < 0.55;
   let want = finish ? 1.5 : 1, slow = false;
-  const focus = finish ? B.finish : null, kz = B.kill, near = B.intro <= 0 && !B.over ? B.moment || B.momentWas : null;
-  if (kz) { want = 1.7; cam.tx = (kz.by ? (kz.f.x + kz.by.x) / 2 : kz.f.x) * 2; cam.ty = (kz.by ? (kz.f.y + kz.by.y) / 2 : kz.f.y) * 2 - 16; cam.lv = 1; }      // the slain and the slayer, close, the moment before
-  else if (focus) { cam.tx = focus.x * 2; cam.ty = focus.y * 2 - 16; cam.lv = 1; }
+  const focus = finish ? B.finish : null, near = B.intro <= 0 && !B.over ? B.moment || B.momentWas : null;
+  if (focus) { cam.tx = focus.x * 2; cam.ty = focus.y * 2 - 16; cam.lv = 1; }
   else if (near && !near.cast) { const a = near.blows[0].f, d = near.d; want = near.mine ? MOMENT_ZOOM : Math.max(cam.lv, MOMENT_ZOOM_OWN); cam.tx = a.x + d.x; cam.ty = a.y + d.y - 16; }      // a blow held for its answer (the moment): the two men, close
   else if (B.intro <= 0 && !B.over) {
     const live = B.fighters.filter(f => !out(f));
@@ -5369,10 +5392,17 @@ function drawBattle(ctx, B) {
     }
   } else cam.lv = 1;
   if (cam.z === 1 && cam.tx != null) { cam.x = cam.tx; cam.y = cam.ty; }
-  const ck = 1 - Math.pow(kz ? 0.0006 : near && !focus ? 0.00002 : slow ? 0.1 : 0.004, cdt);
+  const ck = 1 - Math.pow(near && !focus ? 0.00002 : slow ? 0.1 : 0.004, cdt);
   cam.z += (want - cam.z) * ck; if (Math.abs(cam.z - want) < 0.004) cam.z = want;
   if (cam.tx != null) { cam.x += (cam.tx - cam.x) * ck; cam.y += (cam.ty - cam.y) * ck; }
-  const cz = cam.z + (finish ? 0 : Math.min(0.05, B.flashT * 0.45)), CW = 1280, CH = 720;      // and it starts forward at a heavy blow
+  // Let the ordinary camera follow the field underneath. A skipped or finished close-up returns to it.
+  const w = shot ? shot.weight : 0, CW = 1280, CH = 720;
+  if (shot) cam = {
+    x: cam.x + ((shot.x + shot.ax) / 2 - cam.x) * w,
+    y: cam.y + (shot.y - 24 + (shot.c.low ? 8 : 8 * poseEase(shot.fall / 0.68)) - cam.y) * w,
+    z: cam.z + (2.64 + 0.38 * shot.impact - cam.z) * w,
+  };
+  const cz = cam.z + (shot || finish ? 0 : Math.min(0.05, B.flashT * 0.45));      // and it starts forward at a heavy blow
   // While the fight waits on a choice of fighter or ability, the choices lie across the foot
   // of the picture. The view is lifted by as much of the picture as they cover, so that every man stands clear above
   // them, even one at the near edge of the sand; and it comes down again as they are put away.
@@ -5512,16 +5542,17 @@ function drawBattle(ctx, B) {
     return la < 0.04 && ra < 0.04 && ta < 0.04 ? null : { la, lc, ra, rc, ta, tc };
   };
   const flat = f => f.down && f.fallT <= 0;
-  drawVfx(ctx, B, true);
+  if (!shot) drawVfx(ctx, B, true);
   // The man the player is fighting as stands in a ring of gold.
-  const me = B.me && !out(B.me) && B.intro <= 0 && !B.over ? B.me : null;
+  const me = !shot && B.me && !out(B.me) && B.intro <= 0 && !B.over ? B.me : null;
   if (me) {
     const mx = Math.round(me.x * 2), my = Math.round(me.y * 2) + 1;
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(20,12,6,.5)'; ctx.beginPath(); ctx.ellipse(mx, my, 14, 5, 0, 0, 7); ctx.stroke();
     ctx.lineWidth = 1.5; ctx.strokeStyle = `rgba(255,210,74,${(0.75 + 0.2 * Math.sin(T * 5)).toFixed(2)})`;
     ctx.beginPath(); ctx.ellipse(mx, my, 14, 5, 0, 0, 7); ctx.stroke();
   }
-  const sorted = B.fighters.slice().sort((a, b) => (flat(a) === flat(b) ? a.y - b.y : flat(a) ? -1 : 1));
+  const sorted = shot ? B.fighters.filter(f => f !== shot.c.f && f !== shot.a) : B.fighters.slice();
+  sorted.sort((a, b) => (flat(a) === flat(b) ? a.y - b.y : flat(a) ? -1 : 1));
   // What each man is doing, for the pose he is drawn in (sprPose): flags. And the men themselves, each in the pose
   // he has been carried to since the last frame (fightPoses): spr. (dark: for the pose alone, without the light on him.)
   const fighting = B.intro <= 0 && !B.over;
@@ -5596,8 +5627,17 @@ function drawBattle(ctx, B) {
     if (a) sceneBreath(ctx, x + d * (beastFore(a) + 1), y - a.lh - a.bh + a.hy + a.hh - 2, d, f.g.id * 37 + 11, rate, T);
     else { const q = o.pose; sceneBreath(ctx, x + d * (5 + (q ? q.px + q.lean * 1.1 + q.hx : 0)), y - 30 + (q ? q.py + q.bob + q.hy : f.yielded ? 8 : 0), d, f.g.id * 37 + 11, rate, T); }      // (his mouth: thirty pixels up as he stands, and wherever his pose has taken it)
   }
-  drawVfx(ctx, B, false);
-  drawAuras(ctx, B, T);
+  if (shot) {
+    const shadeX = (shot.x + shot.ax) / 2, shadeY = shot.y - 18;
+    const rim = ctx.createRadialGradient(shadeX, shadeY, 14, shadeX, shadeY, 98);
+    rim.addColorStop(0, 'rgba(23,10,4,' + (0.14 * w) + ')');
+    rim.addColorStop(1, 'rgba(16,7,3,' + (0.67 * w) + ')');
+    ctx.fillStyle = rim; ctx.fillRect(0, 0, 428, 240);
+    drawFatalPair(ctx, shot, spr);
+  } else {
+    drawVfx(ctx, B, false);
+    drawAuras(ctx, B, T);
+  }
   if (B.take) {                  // the fight is held: the sand dims, and the men the player may fight on as stand out
     ctx.fillStyle = 'rgba(8,5,2,.38)'; ctx.fillRect(0, 0, 428, 240 + (uu > 0 ? Math.ceil(uu / (FINE * cz)) + 2 : 0));
     for (const f of myMen(B)) {
@@ -5606,9 +5646,17 @@ function drawBattle(ctx, B) {
     }
   }
   // What is in the air: blood, dust, sparks off a shield. A drop of blood that is going fast is drawn out behind itself, darker, the way it came.
-  for (const p of B.parts) {
+  if (!B.kill) for (const p of B.parts) {
     const z = p.s || 2, px = Math.round(p.x * 2), py = Math.round((p.y - p.h) * 2);
-    if (!p.spark && !p.drip) { const ax = p.vx > 9 ? -1 : p.vx < -9 ? 1 : 0, ay = p.vh > 14 ? 1 : p.vh < -14 ? -1 : 0, tz = Math.max(1, z - 1); if (ax || ay) { ctx.fillStyle = '#7a1a12'; ctx.fillRect(ax < 0 ? px - tz : ax > 0 ? px + z : px, ay < 0 ? py - tz : ay > 0 ? py + z : py, tz, tz); } }
+    if (p.spray) {
+      // Draw a short, tapering streak along the flight of each drop.
+      const len = Math.ceil(Math.max(Math.abs(p.vx), Math.abs(p.vh)) * 0.075);
+      ctx.fillStyle = p.spark ? '#e39430' : '#72110f';
+      for (let i = 1; i <= len; i++) {
+        const k = i * 0.075 / len, size = i > len / 2 ? 1 : z;
+        ctx.fillRect(Math.round(px - p.vx * k), Math.round(py + p.vh * k), size, size);
+      }
+    } else if (!p.spark && !p.drip) { const ax = p.vx > 9 ? -1 : p.vx < -9 ? 1 : 0, ay = p.vh > 14 ? 1 : p.vh < -14 ? -1 : 0, tz = Math.max(1, z - 1); if (ax || ay) { ctx.fillStyle = '#7a1a12'; ctx.fillRect(ax < 0 ? px - tz : ax > 0 ? px + z : px, ay < 0 ? py - tz : ay > 0 ? py + z : py, tz, tz); } }
     ctx.fillStyle = p.col; ctx.fillRect(px, py, z, z);
     if (z === 3) { ctx.fillStyle = '#e8584a'; ctx.fillRect(px, py, 1, 1); }
   }
@@ -5663,7 +5711,7 @@ function drawBattle(ctx, B) {
     ctx.fillRect(0, 86, 14 - i * 3, 154); ctx.fillRect(428 - 14 + i * 3, 86, 14 - i * 3, 154); ctx.fillRect(0, 240 - 10 + i * 2, 428, 10 - i * 2);
   }
   if (typeof sceneVignette === 'function') sceneVignette(ctx, 428, 240, 0.22);
-  if (B.flashT > 0) { ctx.fillStyle = `rgba(255,250,235,${Math.min(0.2, B.flashT * 1.8).toFixed(3)})`; ctx.fillRect(0, 0, 428, 240); }
+  if (!shot && B.flashT > 0) { ctx.fillStyle = `rgba(255,250,235,${Math.min(0.2, B.flashT * 1.8).toFixed(3)})`; ctx.fillRect(0, 0, 428, 240); }
 
   // And the graphics card goes over the place and the men in it, before anything is written over them (shade.js): the
   // hour is the one the fight is lit by, and a bout to the death is fought in the half dark of its own low sun.
@@ -5671,6 +5719,13 @@ function drawBattle(ctx, B) {
     const sk = dusk ? null : B.wild && typeof provSky === 'function' && G && G.field ? provSky() : hr;
     shadeMood(dusk ? 0.5 : sk ? sk.night : 0, wxF ? wxF.over : 0, wxF ? wxF.rain : 0, wxF ? wxF.white : 0, typeof sceneSeason === 'function' ? sceneSeason() : 0, false);
     sceneShade(ctx.canvas, FINE * K);
+  }
+
+  if (shot) {
+    ctx.setTransform(SCALE * K, 0, 0, SCALE * K, 0, 0);
+    drawFatal(ctx, shot);
+    if (B.paused && !B.over) drawPaused(ctx);
+    return;
   }
 
   // ---- interface layer: bars, floating text ----
@@ -5798,8 +5853,7 @@ function drawBattle(ctx, B) {
   const who = B.inspect && B.fighters.includes(B.inspect) ? B.inspect : null;
   if (who && !answering && !B.over && B.intro <= 0 && !B.cut && !B.fatal) drawInspect(ctx, B, who, T);
   if (B.cut) drawCutIn(ctx, B, T);
-  if (B.fatal) drawFatal(ctx, B, T);
-  if (B.paused && !B.over) { ctx.fillStyle = 'rgba(8,5,2,.28)'; ctx.fillRect(0, 0, 320, 180); hudPlate(ctx, 116, 77, 88, 19, { line: '#e0aa3e' }); ctx.fillStyle = 'rgba(232,194,122,.35)'; ctx.fillRect(120, 79.5, 80, 0.25); ctx.fillRect(120, 93.25, 80, 0.25); ctx.font = 'bold 11px Cinzel, Georgia, serif'; ctx.textAlign = 'center'; edgedText(ctx, 'PAUSED', 160, 90.4, '#f5d584', 0.4, '#000'); ctx.font = 'bold 4px ' + HUD_FONT; edgedText(ctx, $t('combat.drawBattle.p_to_go_on'), 160, 101, '#f2e6cc', 0.3, '#000'); }      // (there is no button for it)
+  if (B.paused && !B.over) drawPaused(ctx);
 
   if (B.over) drawOutro(ctx, B, T);
 }

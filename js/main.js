@@ -5,7 +5,16 @@ const ui = { tab: 'ludus', sel: null, picks: {}, wagers: {}, cpicks: {}, cterms:
 // In a fight the player fights as one of his men with his own hands, unless he has said he would sooner watch (ui.watch).
 // That takes a keyboard: on a thing with only a finger to point with, watching is how it begins.
 ui.watch = !!(window.matchMedia && matchMedia($t('main.top.hover_none_and_pointer_coarse')).matches);
-try { { const w = localStorage.getItem('ludus-magnus-watch'); if (w !== null) ui.watch = w === '1'; } ui.fspeed = +localStorage.getItem('ludus-magnus-fspeed') || 1; ui.noCut = localStorage.getItem('ludus-magnus-cutins') === '0'; shadeRead(); } catch (e) { /* storage unavailable */ }
+try {
+  const w = localStorage.getItem('ludus-magnus-watch'); if (w !== null) ui.watch = w === '1';
+  ui.fspeed = +localStorage.getItem('ludus-magnus-fspeed') || 1;
+  ui.noCut = localStorage.getItem('ludus-magnus-cutins') === '0';
+  // The old switch covered both. Keep a player's choice on the first visit after the split.
+  const fatalities = localStorage.getItem('ludus-magnus-fatalities');
+  ui.noFatal = fatalities === null ? ui.noCut : fatalities === '0';
+  if (fatalities === null) localStorage.setItem('ludus-magnus-fatalities', ui.noFatal ? '0' : '1');
+} catch (e) { /* storage unavailable */ }
+try { shadeRead(); } catch (e) { /* storage unavailable */ }
 const $ = s => document.querySelector(s);
 // What somebody answered to the last thing asked of him this week (kind: mktMsg, the dealer to a haggle or a trial;
 // petMsg, a patron to a petition; dealMsg, a rival house to an offer; tavMsg, the tavern to a night in it): kept for
@@ -3078,6 +3087,7 @@ function villageLeft() {
 // the first of them. Nothing is asked before the first blow.
 function fightBegin(B) {
   B.cutins = B.duo ? true : !ui.noCut;        // abilities are announced with a band across the screen (in a match, in both games alike: net.js)
+  B.fatalities = !B.duo && !ui.noFatal;
   B.askAb = !B.duo;                           // (and when his own man's charge is full the fight stops and asks him which ability: combat.js. Not in a match, where both games would wait)
   if (B.hands && !B.duo) { const last = myMen(B).find(f => f.g.id === ui.meId); if (last) fightAs(B, last); }
   SFX.init(); SFX.play('horn'); SFX.music('arena');
@@ -3088,7 +3098,7 @@ const fightSpeed = B => B.hands ? Math.min(1, ui.fspeed || 1) : ui.fspeed || 1;
 // and what each does. Anything not here is left to the fight's other keys (the handler near the end of this file).
 const HAND_CODES = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' };      // (he strikes and answers a blow or an ability with the mouse: its two buttons)
 // His hands are in it just now: a man of his is up, the fight is running, and nothing is holding it.
-const handsLive = () => !!(fight && !fight.finished && !fight.paused && fight.B.me && !fight.B.over && fight.B.intro <= 0 && !fight.B.take && !fight.B.pick && $('#modal').hidden);
+const handsLive = () => !!(fight && !fight.finished && !fight.paused && fight.B.me && !fight.B.over && fight.B.intro <= 0 && !fight.B.take && !fight.B.pick && !fight.B.kill && !fight.B.fatal && $('#modal').hidden);
 // The fight has stopped for him to choose an ability.
 const picking = () => !!(fight && !fight.finished && !fight.paused && fight.B.pick && !fight.B.over && $('#modal').hidden);
 // Let go of everything: the fight has stopped for something, or the window has lost the keyboard.
@@ -3345,7 +3355,7 @@ function finishFight() {
   cancelAnimationFrame(f.raf);
   if (f.net) { netFinish(f); return; }
   const hands = !!f.B.hands;
-  setHands(f.B, false); f.B.cutins = false;             // nobody's hands are in it, and nothing is announced, while the rest is played out unseen
+  setHands(f.B, false); f.B.cutins = f.B.fatalities = false;             // nobody's hands are in it, and nothing is announced, while the rest is played out unseen
   $('#arenaPick').hidden = true; $('#arenaLog').hidden = true; $('#arenaHand').hidden = true;
   let guard = 0;
   while ((!f.B.over || f.B.outro <= f.B.outroEnd) && guard++ < 20000) stepBattle(f.B, 1 / 30);
@@ -3904,6 +3914,12 @@ const ACTIONS = {
   mirror() { shadeFlip('mirror'); },
   mood() { shadeFlip('mood'); },
   playtest() { playtestFlip(); },
+  fatalities() {
+    if (fight && fight.net) return;
+    ui.noFatal = !ui.noFatal;
+    try { localStorage.setItem('ludus-magnus-fatalities', ui.noFatal ? '0' : '1'); } catch (e) { /* storage unavailable */ }
+    if (fight && !fight.finished) fight.B.fatalities = !ui.noFatal;
+  },
   cutins() { if (fight && fight.net) return; ui.noCut = !ui.noCut; try { localStorage.setItem('ludus-magnus-cutins', ui.noCut ? '0' : '1'); } catch (e) { /* storage unavailable */ } if (fight) { fight.B.cutins = !ui.noCut; fight.ordState = ''; paintOrders(); } },
   abil(v, w) { const g = byId(v); if (g && toggleAbility(g, w)) { save(); render(); } },
   absig(v, w) { const g = byId(v); if (g && setSignature(g, w)) { SFX.ui('tick'); save(); render(); } },
@@ -4154,15 +4170,16 @@ document.addEventListener('mousemove', e => {
 document.addEventListener('click', e => {
   if (!fight || !fight.B || e.target.id !== 'arenaCanvas') return;
   const B = fight.B;
-  if (!B.hands && !B.over && !B.cut && !B.fatal && B.intro <= 0 && !fight.finished) {
+  if (B.kill) return;
+  if (B.fatal) { if (B.fatal.t > B.fatal.second + 0.12) B.fatal.t = B.fatal.dur; return; }
+  if (!B.hands && !B.over && !B.cut && B.intro <= 0 && !fight.finished) {
     const r = e.target.getBoundingClientRect(), x = (e.clientX - r.left) * 320 / r.width, y = (e.clientY - r.top) * 180 / r.height;
     const row = (B.hudRows || []).find(q => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h);
     if (row) { B.watching = B.watching === row.f ? null : row.f; return; }
   }
   if (fight.B.pick && !fight.finished) { const o = fight.under; if (o && o.team !== 0 && !out(o)) ACTIONS.abtarget(fight.B.fighters.indexOf(o)); return; }      // choosing an ability: a click on a foe turns his man to face him
   if (fight.B.take && !fight.finished) { const o = fight.under; if (o && myMen(fight.B).includes(o)) ACTIONS.fme(fight.B.fighters.indexOf(o)); return; }      // the fight is asking whom he fights on as: a click on one of his own is the answer
-  if (fight.B.fatal) { if (fight.B.fatal.t > 0.7) fight.B.fatal.t = fight.B.fatal.dur; }      // a click sends a death screen on, once the blow has fallen
-  else if (fight.B.cut) fight.B.cut.t = fight.B.cut.dur;
+  if (fight.B.cut) fight.B.cut.t = fight.B.cut.dur;
   else if (fight.B.intro > 0.5) fight.B.intro = 0.5;               // and one during the entrance sends the card away
   else if (fight.B.over && fight.B.outro > (fight.B.hands ? 1.6 : 0.8)) fight.B.outro = fight.B.outroEnd;      // and one when it is over goes on to the result (not the last blow of a man still striking)
 });
@@ -4557,6 +4574,7 @@ function menuModal() {
       ${item('menuset', $t('main.menuModal.language'), LANGS[LANG], { v: 'lang', cls: 'mchoice', off: !!(fight && !fight.finished) })}
       ${item('menuset', $t('main.helpModal.pages.in_a_fight'), hands ? $t('main.menuModal.you_fight_as_one_of_your_men') : $t('main.menuModal.you_watch_and_they_fight_for'), { v: 'fhands', cls: 'mchoice', pressed: hands })}
       ${sw('cutins', $t('main.menuModal.cut_ins_when_an_ability_is_used'), !ui.noCut)}
+      ${sw('fatalities', $t('main.menuModal.fatality_close_ups'), !ui.noFatal)}
       ${canFull() ? sw('fullscreen', $t('main.renderTop.full_screen'), isFull()) : ''}
       ${PLAYTEST.key ? sw('playtest', $t('main.menuModal.playtest_counts'), !playtest.off, $t('main.menuModal.on_what_is_done_in_the_game_is'), $t('main.menuModal.off_nothing_is_sent')) : ''}</div>
       <h3 class="mhead">${$t('main.menuModal.pictures')}</h3><div class="mlist two">
