@@ -1189,9 +1189,10 @@ function sceneAir(ctx, T, sky, wx, gy, splash) {
 // land in every scene (the lowest skyline anywhere is at 93, and the disc is 8 high above its middle), so that they
 // rise from behind the land and sink behind it whole, and are never put out while half of them still shows.
 const SKY_SET = 104;
-function yardSky(T) {
+function yardSky(T, hour) {
   let u = ((T / YARD_DAY) + 0.2) % 1;                         // begin in mid-morning
   if (typeof landHour === 'function') u = landHour(u);         // (at a place out in the province, the hour a day spent there has brought it to: lands.js)
+  if (hour != null) u = hour;
   if (yardForce && yardForce.u != null) u = yardForce.u;
   let i = 0; while (i < YARD_KEYS.length - 2 && u >= YARD_KEYS[i + 1].at) i++;
   const a = YARD_KEYS[i], b = YARD_KEYS[i + 1], t = (u - a.at) / (b.at - a.at);
@@ -1249,8 +1250,9 @@ function drawYard(cv, T) {
   // (They are set down together, when the rest is done, so that two that would lie one over the other can be moved
   // apart first: see signsApart.)
   const signs = [], sign = (x, y, text) => { if (bare) return; if (!signs.length) late.push(() => { signsApart(signs); for (const q of signs) sceneSign(ctx, q.x, q.y, q.text, false); }); signs.push({ x, y, text }); };
-  const sky = yardSky(T), lights = [], fires = [], perches = [], cats = [];      // (cats: where the granary's cat sits, which is painted with the things of the yard, once the buildings are up)
-  const wx = yardWeather(T);
+  // A clear dusk behind the main menu. Only the light holds still, so the fires, the men and the town clock go on.
+  const sky = yardSky(T, menu ? 0.694 : null), lights = [], fires = [], perches = [], cats = [];
+  const wx = yardWeather(menu ? 0 : T);
   if (typeof shadeMood === 'function') shadeMood(sky.night, wx.over, wx.rain, wx.white, sceneSeason(), false);      // (the hour and the weather of the picture, for the graphics card: shade.js)
   sceneCold = sceneSeason() === 3;      // (winter: everybody in the yard breathes a cloud: see sceneBreath)
   // Snow lying (wx.white: how much of it, 0 to 1). It lies on whatever has a top to hold it: snowOn lays it along one,
@@ -1805,10 +1807,10 @@ function drawYard(cv, T) {
     return la < 0.04 && ra < 0.04 && ta < 0.04 ? null : { la, lc, ra, rc, ta, tc };
   };
   const place = (g, x, y, o) => {
-    if (typeof ui !== 'undefined' && g.id === ui.sel) yardSel = { id: g.id, x, y };      // where the man being read stands, for his master to walk over to
+    if (!menu && typeof ui !== 'undefined' && g.id === ui.sel) yardSel = { id: g.id, x, y };      // where the man being read stands, for his master to walk over to
     things.push({ y, draw: () => {
       const sp = Object.assign({ x, y, facing: 1, g, team: 0, moving: false, walk: 0, clock: T + g.id, atkAnim: 0, flash: 0, down: false, snare: 0, shadow: manShadow, light: manSun }, o);
-      if (guestNear(x, y) && !sp.moving && !sp.down && !sp.falling && !sp.windup && !sp.atkAnim) sp.facing = yardGuest.x > x ? 1 : -1;      // a man with nothing in his hands turns to his master when he comes by
+      if (!sp.sparring && guestNear(x, y) && !sp.moving && !sp.down && !sp.falling && !sp.windup && !sp.atkAnim) sp.facing = yardGuest.x > x ? 1 : -1;      // a man with nothing in his hands turns to his master when he comes by
       drawSprite(ctx, sp); men.push(sp);
       // In the dry the sand comes up under them: behind a man who runs, and from under the foot that goes forward when one strikes
       if (dusty && !sp.down && !sp.falling) {
@@ -1816,6 +1818,7 @@ function drawYard(cv, T) {
         else if (sp.atkAnim > 0) { const k = 1 - sp.atkAnim; dustUp++; ctx.globalAlpha = 0.75 * (1 - k); R(x + sp.facing * (5 + k * 5), y - 1 - k * 4, 3 + Math.round(k * 4), 2 + Math.round(k), '#f8ecca'); R(x - sp.facing * (3 + k * 3), y - k * 2, 2 + Math.round(k * 2), 1, '#f8ecca'); ctx.globalAlpha = 1; }
       }
       if (sceneCold && !sp.down && !sp.falling && !g.beast) sceneBreath(ctx, x + sp.facing * 5, y - 30, sp.facing, g.id * 37 + 11, !!sp.moving || !!sp.atkAnim);      // and the men at their training
+      if (menu) return;
       if (g.id === ui.sel) { R(x - 2, y - 52, 5, 2, '#e8b545'); R(x - 1, y - 50, 3, 1, '#e8b545'); R(x, y - 49, 1, 1, '#e8b545'); }
       // a name is skipped when it would sit on top of one already drawn; the selected fighter always gets his
       const half = g.name.length * 1.9 + 2, clash = names.some(n => Math.abs(n.x - x) < n.half + half && Math.abs(n.y - y) < 8);
@@ -1825,7 +1828,17 @@ function drawYard(cv, T) {
   };
   const strike = (off, every) => { if ((T + off * 3) % 9 > 7.5) return {};      // a breather
     const p = ((T + off) / every) % 1; return { windup: p < 0.22, windP: Math.min(1, p / 0.22), atkAnim: p >= 0.22 && p < 0.6 ? 1 - (p - 0.22) / 0.38 : 0 }; };
-  const by = k => G.roster.filter(g => !g.away && (g.injury > 0 ? 'hurt' : g.activity) === k);
+  // On the title screen two fit men of this house take turns striking and catching a blow. The rest
+  // have finished for the evening. Nobody's orders for the week are changed.
+  const bout = menu ? G.roster.filter(g => !g.beast && canFight(g)).slice(0, 2) : [];
+  if (bout.length === 2) {
+    const turn = T / 1.4, side = Math.floor(turn) % 2, beat = turn % 1, d = side ? -1 : 1;
+    const blow = beat < 0.32 ? { windup: true, windP: beat / 0.32 } : { atkAnim: Math.max(0, 1 - (beat - 0.32) / 0.44) };
+    const guard = beat >= 0.32 ? Math.max(0, GUARD_JOLT - (beat - 0.32) * 1.4) : 0;
+    place(bout[side], 295 - 20 * d, 164, { facing: d, sparring: true, swing: Math.floor(turn / 2), ...blow });
+    place(bout[1 - side], 295 + 20 * d, 164, { facing: -d, sparring: true, guarding: beat > 0.12 && beat < 0.72, guard });
+  }
+  const by = k => G.roster.filter(g => !g.away && (g.injury > 0 ? 'hurt' : menu ? 'rest' : g.activity) === k && !(bout.length === 2 && bout.includes(g)));
   by('hurt').forEach((g, i) => place(g, 186 + i * 20, 141 + (i % 2) * 5, { falling: true, down: true }));
   by('str').concat(by('skl')).forEach((g, i) => {
     const p = posts[i % posts.length], right = Math.floor(i / posts.length) % 2;
