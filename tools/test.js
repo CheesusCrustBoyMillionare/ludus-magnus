@@ -5791,6 +5791,16 @@ test('perks: new perks, a craft for each style, another three, and unlearning', 
   assert(!badNumber(G), 'perks left a bad number');
 }));
 
+test('bleeding counts as damage taken and dealt, including the last drop that puts a man down', () => game()(function () {
+  newGame();
+  const B = createBattle([G.roster[0]], [G.roster[1]], { noIntro: true }), [a, d] = B.fighters;
+  Object.assign(d, { hp: 1, bleed: 2, bleedT: 1, bleedBy: a, stun: 1 });
+  updateFighter(B, d, 0.25);
+  assert(d.hp === 0.5 && d.dmgTaken === 0.5 && a.dmgDealt === d.dmgTaken, 'the first half point of blood loss is counted on both sides');
+  updateFighter(B, d, 0.25);
+  assert(d.down && d.downedBy === a && d.dmgTaken === 1 && a.dmgDealt === d.dmgTaken, 'the last half point is counted before the man goes down');
+}));
+
 test('the wall: a man thrown onto it is broken against it, a man with his back to it has no room, and men keep off it', () => game()(function () {
   newGame();
   const pair = (opts) => {

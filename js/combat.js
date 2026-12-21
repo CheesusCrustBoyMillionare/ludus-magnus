@@ -1204,7 +1204,7 @@ function updateFighter(B, f, dt) {
 function fighterAct(B, f, dt) {
   if (f.bleed > 0) {
     const d = f.bleed * dt;
-    f.hp -= d; f.bleedT -= dt; f.drip -= dt;
+    f.hp -= d; f.dmgTaken += d; f.bleedT -= dt; f.drip -= dt;
     if (f.bleedBy) f.bleedBy.dmgDealt += d;
     if (f.drip <= 0) { f.drip = 0.3; B.parts.push({ x: f.x + rand(-2, 2), y: f.y + rand(-1, 1), h: 9, vx: rand(-4, 4), vh: 0, col: '#b3261c', s: 2, drip: true }); }
     if (f.bleedT <= 0) f.bleed = 0;
