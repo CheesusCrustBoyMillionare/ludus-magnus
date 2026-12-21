@@ -324,6 +324,12 @@ const guidedPractice = id => G.tut.on && G.tut.step === TUT.practice && G.tut.id
 const tutorialHeading = () => $t('main.tutorial.progress', { step: G.tut.step + 1, total: TUT.arena + 1 });
 const gamesBeforeMarket = weeks => weeks <= (daysToMarket() || MARKET_EVERY);
 
+// The tutorial can be resumed from an older save that has already forgotten the trainee.
+function lessonTrainee() {
+  const t = G.tut, g = t.on && t.step === TUT.games && byId(t.id);
+  return g && !g.away && !g.beast && !g.auto && (STATS.includes(g.activity) || g.activity === 'rest') ? g : null;
+}
+
 function beginTutorial() {
   if (!canBeginTutorial()) return;
   G.tut = tutorialState(true);
@@ -353,7 +359,7 @@ function renderTutor() {
   const step = atSchool ? t.step : games ? TUT.arena : TUT.games;
   if (t.step !== step) { t.step = step; SFX.ui('hint'); keepGame(); }
   const picking = step === TUT.pick || (step === TUT.practice && ui.sel !== t.id);
-  let sel, prompt, side = 'lefts';
+  let sel, prompt, rest = '', side = 'lefts';
   if (picking) {
     sel = '#view [data-pane="roster"] [data-act="sel"][data-trainable] > .grow';
     prompt = $t('main.tutorial.pick');
@@ -370,9 +376,18 @@ function renderTutor() {
   } else if (games) {
     sel = '#yardOut .leave'; prompt = $t('main.tutorial.arena');
   } else {
-    const skip = gamesBeforeMarket(daysToGames());
+    const weeks = daysToGames(), skip = gamesBeforeMarket(weeks), key = skip ? 'G' : 'E', man = weeks <= 2 && lessonTrainee();
     sel = skip ? '[data-act=skipdays]' : '[data-act=endday]';
-    prompt = $t('main.tutorial.games', { key: skip ? 'G' : 'E' });
+    prompt = $t('main.tutorial.games', { key });
+    if (man) {
+      const name = esc(man.name), fatigue = Math.round(man.fatigue), after = Math.max(0, Math.round(man.fatigue - weeks * restGain(man)[1]));
+      if (man.injury) prompt = $t('main.renderTutor.name_is_injured_and_rests', { name, key });
+      else if (man.activity === 'rest') prompt = $t('main.renderTutor.name_is_resting_fatigue_is', { name, fatigue, after, key });
+      else {
+        prompt = $t('main.renderTutor.name_has_fatigue_fatigue', { name, fatigue, after, key });
+        rest = `<button class="primary" data-act="activity" data-v="${man.id}" data-w="rest">${$t('main.ACT_BUTTONS.rest')}</button>`;
+      }
+    }
   }
   if (games) stewardTo('gate', false); else stewardHome();
   ui.wayTo = door;
@@ -384,7 +399,7 @@ function renderTutor() {
   if (!games && first) first.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   el.innerHTML = `<div class="who">${tutorialHeading()}</div>
     <p>${prompt}</p>
-    <div class="row">${games ? `<button class="primary" data-act="tutarena">${$t('main.tutorial.go')}</button>` : ''}
+    <div class="row">${rest}${games ? `<button class="primary" data-act="tutarena">${$t('main.tutorial.go')}</button>` : ''}
     ${step === TUT.practice ? `<button data-act="tutback">${$t('main.renderTutor.back')}</button>` : ''}
     <button data-act="tutoff">${$t('main.showLesson.end_lesson')}</button></div>`;
   el.hidden = false;
@@ -3448,7 +3463,7 @@ const ACTIONS = {
     const g = byId(v), t = G.tut;
     if (!g || el.classList.contains('off')) return;
     if (t.on && t.step === TUT.train && t.id === g.id && STATS.includes(w)) {
-      t.step = TUT.games; t.id = null; ui.dtab = 'stats';
+      t.step = TUT.games; ui.dtab = 'stats';
     }
     g.activity = w; g.auto = false; ui.sel = g.id; save(); render();
   },
@@ -3743,7 +3758,8 @@ const ACTIONS = {
   skipdays() {
     if (G.over) { checkEnd(); return; }
     let n = 0;
-    do { endDay(); n++; } while (n < GAMES_EVERY && !isMarketDay() && !isGamesDay() && !G.over && !G.pendingEvent && !G.reports.length);
+    do { endDay(); n++; } while (n < GAMES_EVERY && !isMarketDay() && !isGamesDay() && !G.over && !G.pendingEvent && !G.reports.length &&
+      !(lessonTrainee() && daysToGames() === 2));
     ui.turnAt = performance.now();
     render();
     SFX.ui(G.ruin ? 'thud' : isGamesDay() ? 'herald' : 'day');

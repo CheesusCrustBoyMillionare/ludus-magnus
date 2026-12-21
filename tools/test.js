@@ -8219,6 +8219,7 @@ test('the first lesson: watch or fight safely, set training, then follow the ste
   ACTIONS.activity(String(g.id), 'agi', button);
   assert(byId(g.id).activity === 'agi' && ui.sel === g.id && G.day === day && readSlot(slot).roster[1].activity === 'agi', 'training saved without advancing');
   assert(G.tut.on && G.tut.step === TUT.games && !modalQueue.length && !$('#tutor').hidden, 'training leads directly to the calendar');
+  assert(readSlot(slot).tut.id === g.id, 'the calendar remembers whose training was chosen');
   short($('#tutor').innerHTML);
   ACTIONS.activity(G.roster[0].id, 'str', document.createElement('button'));
   assert(!$('#topbar').innerHTML.includes('data-act="skipdays"') && ui.tutAim.sel === '[data-act=endday]' &&
@@ -8251,6 +8252,30 @@ test('the first lesson: watch or fight safely, set training, then follow the ste
   ACTIONS.tutoff();
   assert(!readSlot(slot).tut.on && !$('#view').innerHTML.includes('data-w="watch"') &&
     ($('#view').innerHTML.match(/data-act="practice"/g) || []).length === 1, 'skipping restores the regular practice button');
+}));
+
+test('the first lesson: a fast forward stops for a choice of rest before the games', () => wholeGame()(function () {
+  slot = 1; newGame(); G.day = GAMES_EVERY - 3;
+  const g = G.roster[1], other = G.roster[0];
+  Object.assign(G.tut, { on: true, step: TUT.games, id: g.id });
+  g.activity = 'skl'; g.fatigue = 40; other.activity = 'agi';
+  ACTIONS.skipdays();
+  assert(daysToGames() === 2 && g.activity === 'skl', 'stop two weeks out without changing the order');
+  const prompt = () => $('#tutor').innerHTML;
+  const rest = () => prompt().includes('data-act="activity" data-v="' + g.id + '" data-w="rest"');
+  assert(rest() && prompt().includes(g.name) && prompt().includes(String(Math.round(g.fatigue))) && prompt().includes('75'), 'offer rest to the trainee with his fatigue and the risk of injury');
+  g.injury = 3; renderTutor();
+  assert(!rest() && /injured/.test(prompt()), 'an injured man is already resting');
+  g.injury = 0; g.away = true; renderTutor(); assert(!rest(), 'no orders for a man away');
+  g.away = false; G.tut.id = null; renderTutor(); assert(!rest(), 'older lessons with no fighter continue to the games');
+  G.tut.id = g.id; renderTutor();
+  const day = G.day, fatigue = g.fatigue;
+  ACTIONS.activity(g.id, 'rest', document.createElement('button'));
+  assert(!rest() && g.activity === 'rest' && other.activity === 'agi' && G.day === day && readSlot(slot).roster[1].activity === 'rest', 'the choice is saved for this man alone, without spending a week');
+  ACTIONS.endday(); assert(g.fatigue < fatigue, 'a week of rest sheds fatigue');
+  newGame(); G.day = GAMES_EVERY - 3; G.roster[0].activity = 'skl';
+  ACTIONS.skipdays();
+  assert(isGamesDay() || G.pendingEvent || G.reports.length || modalQueue.length, 'outside the tutorial the games shortcut does not stop for rest');
 }));
 
 test('the first lesson: migrate both saved tours, unfinished lessons and dismissed hints', () => wholeGame()(function () {
