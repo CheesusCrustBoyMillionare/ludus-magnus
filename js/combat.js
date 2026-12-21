@@ -93,8 +93,6 @@ function makeFighter(g, team, i, n, fld) {
     walk: Math.random() * 10, moving: false,
     bleed: 0, bleedT: 0, bleedBy: null, drip: 0, hamstrung: false, armWound: false,
     fallT: 0, guard: 0, hate: null, down: false, yielded: false, fate: null, dmgDealt: 0, dmgTaken: 0, best: 0, used: {}, downedBy: null,
-    // Counts for the reckoning. A critical or a counter is also one clean hit.
-    cleanHits: 0, critHits: 0, counters: 0, dodges: 0,
     // reading the other man: how long he is open, a riposte owed, and what the fight has done to his kit
     open: 0, riposte: false,
     flankT: 0, flourish: 0, shieldHits: 0, noHelm: false,
@@ -118,6 +116,7 @@ function makeFighter(g, team, i, n, fld) {
     coverSaid: false, flankSaid: false, wallSaid: false,
     // what is counted of him for the telling afterwards
     aims: null, paid: 0, answers: 0, broken: 0, backHits: 0, slams: 0, turned: 0, swings: 0,
+    cleanHits: 0, critHits: 0, counters: 0, dodges: 0, lateGuards: 0, wideGuards: 0,
     // the man the player fights as: how long his ability is held back, and how long his arm is seen to snap back; and
     // for any man, which way he is going along a wall and how long since his last footfall was heard
     holdT: 0, snapT: 0, wallDir: 0, stepT: 0,
@@ -792,6 +791,7 @@ const DOME_MIN = 30, DOME_MAX = 150, DOME_SHIELD = 100, MOMENT_SLOW = 0.12;
 const TURN_OFF = 2, TURN_OPEN = 3, TURN_STR = 0.05, TURN_SHIELD = 1.5, TURN_MOST = 4, TURN_REEL = 1.5, TURN_BACK = 1.1;
 const momentTime = (a, d) => clamp(MOMENT_TIME * (1 + (statOf(d, 'skl') - statOf(a, 'skl')) * MOMENT_SKL), MOMENT_MIN, MOMENT_MAX);
 const domeWidth = (d, k) => DOME_MIN + (DOME_MAX - DOME_MIN) * k + (d.block + (d.buff && d.buff.block || 0)) * DOME_SHIELD;
+const wardStrength = M => clamp(M.left / (M.dur * (1 - MOMENT_EASE)), 0, 1);
 const turnOff = (a, d, k) => TURN_OFF + (clamp(TURN_OPEN + (statOf(d, 'str') - statOf(a, 'str')) * TURN_STR + d.block * TURN_SHIELD, TURN_OFF, TURN_MOST) - TURN_OFF) * k;
 // Ways are in degrees round a man as the picture shows him: 0 on his right, 90 above him, 180 on his left, 270 below.
 // How far round it is from one to another; and whether a dome is in the way of a blow that comes in from there.
@@ -894,6 +894,11 @@ function stepMoment(B, dt) {
   const held = !out(M.d) && M.blows.some(b => !out(b.f)) && B.hands && !B.over && (M.mine ? B.me === M.d : B.me === M.blows[0].f);
   if (held) { if (M.said && M.mine) { M.shut -= dt; if (M.shut > 0) return true; } else { M.left -= dt; if (M.left > 0) return true; } }
   for (const b of M.blows) if (held && domeMeets(M.said, b.from)) { b.met = true; if (!M.cast) { b.f.domed = M.d; b.f.domeK = M.said.k; } }
+  // Count one chance to answer even if several blows came together. A cancelled exchange costs nothing.
+  if (held && M.mine) {
+    if (!M.said) M.d.lateGuards++;
+    else if (!M.blows.some(b => b.met)) M.d.wideGuards++;
+  }
   B.moment = null; B.momentWas = M;
   if (M.cast) castAnswered(B, M, held, !!M.blows[0].met);
   return false;
@@ -904,7 +909,7 @@ function giveUp(B, f) { if (f.state !== 'windup') return; f.state = 'ready'; f.m
 function handWard(B, way) {
   const M = B.moment, f = B.me; way = wayOf(way);
   if (!M || !M.mine || M.said || !f || way === null) return false;
-  const k = clamp(M.left / (M.dur * (1 - MOMENT_EASE)), 0, 1);
+  const k = wardStrength(M);
   M.said = { way, k, width: domeWidth(f, k) }; M.shut = MOMENT_BEAT;
   giveUp(B, f); f.snapT = 0.1; snd(B, 'dome', 0.7 + 0.5 * k, f, f.c.shield);
   return true;
@@ -1212,7 +1217,7 @@ function updateFighter(B, f, dt) {
 function fighterAct(B, f, dt) {
   if (f.bleed > 0) {
     const d = f.bleed * dt;
-    f.hp -= d; f.bleedT -= dt; f.drip -= dt;
+    f.hp -= d; f.dmgTaken += d; f.bleedT -= dt; f.drip -= dt;
     if (f.bleedBy) f.bleedBy.dmgDealt += d;
     if (f.drip <= 0) { f.drip = 0.3; B.parts.push({ x: f.x + rand(-2, 2), y: f.y + rand(-1, 1), h: 9, vx: rand(-4, 4), vh: 0, col: '#b3261c', s: 2, drip: true }); }
     if (f.bleedT <= 0) f.bleed = 0;
@@ -3614,7 +3619,7 @@ function drawMoment(ctx, B, M) {
   if (M.mine && !M.said && !over) {
     const k = clamp(M.left / M.dur, 0, 1), top = -Math.PI / 2;
     ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(cx, cy, DOME_R, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = k > 0.35 ? '#6fd3ff' : '#ff8a5a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx, cy, DOME_R, top, top + Math.PI * 2 * k); ctx.stroke();
+    ctx.strokeStyle = k > 0.35 ? 'rgba(255,237,185,.75)' : '#ff8a5a'; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.arc(cx, cy, DOME_R, top, top + Math.PI * 2 * k); ctx.stroke();
   }
   ctx.globalAlpha = al;
   for (const b of M.blows) {
@@ -3628,6 +3633,24 @@ function drawMoment(ctx, B, M) {
     if (upTo >= n && P.length > 1) {
       const q = P[P.length - 1], p = P[P.length - 2], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, ux = (q[0] - p[0]) / l, uy = (q[1] - p[1]) / l;
       ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(q[0] + ux * 1.5, q[1] + uy * 1.5); ctx.lineTo(q[0] - ux * 4 - uy * 2.8, q[1] - uy * 4 + ux * 2.8); ctx.lineTo(q[0] - ux * 4 + uy * 2.8, q[1] - uy * 4 - ux * 2.8); ctx.closePath(); ctx.fill();
+    }
+  }
+  // Mark the direction of the answering flick, even for a hooked swipe. The arc narrows with the real guard.
+  if (M.mine && !M.said && !over) {
+    const half = domeWidth(d, wardStrength(M)) * rad / 2, r = DOME_R + 2;
+    for (const b of M.blows) {
+      const a = -b.from * rad;
+      ctx.beginPath(); ctx.arc(cx, cy, r, a - half, a + half);
+      ctx.lineWidth = 1.7; ctx.strokeStyle = '#0b2438'; ctx.stroke();
+      ctx.lineWidth = 0.8; ctx.strokeStyle = '#83dcff'; ctx.stroke();
+    }
+    for (const b of M.blows) {
+      const a = -b.from * rad, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+      ctx.beginPath(); ctx.moveTo(x - 3, y - 2.8); ctx.lineTo(x + 3, y - 2.8);
+      ctx.lineTo(x + 2.6, y + 1.2); ctx.lineTo(x, y + 3.4); ctx.lineTo(x - 2.6, y + 1.2); ctx.closePath();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = '#0b1927'; ctx.stroke();
+      ctx.fillStyle = '#49b7f5'; ctx.fill(); ctx.lineWidth = 0.65; ctx.strokeStyle = '#e6fbff'; ctx.stroke();
+      ctx.fillStyle = '#e6fbff'; ctx.fillRect(x - 0.5, y - 1.8, 1, 3.6);
     }
   }
   const S = M.said, g = !S || S.step ? 0 : over ? 1 : clamp(M.mine ? (MOMENT_BEAT - M.shut) / 0.09 : (M.age - 0.1) / 0.09, 0, 1);
@@ -3680,7 +3703,11 @@ function drawRose(ctx, B) {
   ctx.restore();
 }
 function drawHud(ctx, B) {
-  const many = B.fighters.length > 10, rh = many ? 6 : 8.5, T = B.clock, HEAD = 6.5, W = many ? 74 : 94, plates = [];
+  const teams = B.fighters.length > 2, many = B.fighters.length > 10, rh = many ? 6 : 8.5, T = B.clock, HEAD = 6.5, W = many ? 76 : teams ? 82 : 94, plates = [];
+  const live = !B.over && !B.cut && !B.fatal && B.intro <= 0 && !B.take;
+  const guard = live && B.hands && B.moment && B.moment.mine ? B.moment : null;
+  const focus = B.hands ? B.me && B.me.target : B.watching;
+  const threats = guard ? guard.blows.map(b => b.f) : live && B.hands ? tolds(B) : [];
   B.hudRows = [];      // (kept small: whatever they cover is that much of the fight not seen)
   ctx.textBaseline = 'alphabetic';
   for (const t of [0, 1]) {
@@ -3694,10 +3721,15 @@ function drawHud(ctx, B) {
     ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(x + 0.5, y0 + HEAD - 2, W - 1, 1.5);
     ctx.fillStyle = HUD_BRONZE_L; ctx.fillRect(x + 0.5, y0 + HEAD - 0.5, W - 1, 0.25);
     ctx.fillStyle = HUD_EDGE; ctx.fillRect(x + 0.5, y0 + HEAD - 0.25, W - 1, 0.25);
-    const up = fs.filter(f => !out(f)).length, title = hudFit(ctx, String(B.names ? B.names[t] : t ? $t('combat.drawHud.title.their_side') : $t('combat.drawHud.title.your_side')).toUpperCase(), W - 20, 4.25, 3.5, HUD_FONT);
+    // Keep the side's remaining health beside the head count, clear of the action and the controls.
+    const up = fs.filter(f => !out(f)).length, title = hudFit(ctx, String(B.names ? B.names[t] : t ? $t('combat.drawHud.title.their_side') : $t('combat.drawHud.title.your_side')).toUpperCase(), W - (teams ? 41 : 20), 4.25, 3.5, HUD_FONT);
     ctx.textAlign = t ? 'right' : 'left'; edgedText(ctx, title, t ? x + W - 3 : x + 3, y0 + 4.9, '#fff6d8', 0.25, 'rgba(0,0,0,.55)');
     ctx.font = 'bold 4.25px ' + HUD_NUM; ctx.textAlign = t ? 'left' : 'right';
     if (fs.length > 1) edgedText(ctx, up + '/' + fs.length, t ? x + 3 : x + W - 3, y0 + 4.9, up ? '#fff6d8' : '#ffb0a4', 0.25, 'rgba(0,0,0,.55)');
+    if (teams) {
+      const total = fs.reduce((n, f) => n + f.maxHp, 0), left = fs.reduce((n, f) => n + (out(f) ? 0 : Math.max(0, f.hp)), 0);
+      hudGauge(ctx, t ? x + 17 : x + W - 36, y0 + 2, 19, 2.25, left / Math.max(1, total), '#ffdf90', { right: !!t, ticks: 4, trough: '#261812' });
+    }
     fs.forEach((f, i) => {
       const y = y0 + HEAD + i * rh, gone = out(f), ready = !gone && f.charge >= 100, frac = clamp(f.hp / f.maxHp, 0, 1), low = !gone && frac < 0.25, ih = rh - 0.5;
       if (i % 2) { ctx.fillStyle = 'rgba(255,240,210,.045)'; ctx.fillRect(x + 0.5, y, W - 1, ih); }
@@ -3705,10 +3737,21 @@ function drawHud(ctx, B) {
       if (ready) { ctx.fillStyle = 'rgba(255,210,74,' + (0.16 + 0.12 * Math.sin(T * 9)).toFixed(3) + ')'; ctx.fillRect(x + 0.5, y, W - 1, ih); }
       if (low) { ctx.fillStyle = 'rgba(200,30,20,' + (0.14 + 0.12 * Math.sin(T * 7)).toFixed(3) + ')'; ctx.fillRect(x + 0.5, y, W - 1, ih); }
       if (!gone && f.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,.26)'; ctx.fillRect(x + 0.5, y, W - 1, ih); }      // he has just been hit
-      ctx.fillStyle = gone ? shade(col, 0.5) : col; ctx.fillRect(x + 0.5, y, 1.25, ih);
+      const threat = threats.includes(f), chosen = live && !gone && (B.me === f || focus === f);
+      const accent = threat ? '#ff7962' : chosen ? '#ffd24a' : null;
+      if (accent) {
+        ctx.fillStyle = threat ? 'rgba(221,58,28,.33)' : 'rgba(255,210,74,.14)';
+        ctx.fillRect(x + 0.5, y, W - 1, ih);
+        ctx.fillStyle = accent;
+        ctx.fillRect(x + 0.5, y, W - 1, 0.4); ctx.fillRect(x + 0.5, y + ih - 0.4, W - 1, 0.4);
+        // The pointer stays outside the row so a long name cannot cover it.
+        const edge = t ? x : x + W, dir = t ? -1 : 1, mid = y + ih / 2;
+        ctx.beginPath(); ctx.moveTo(edge, mid); ctx.lineTo(edge + dir * 3, mid - 2.5); ctx.lineTo(edge + dir * 3, mid + 2.5); ctx.closePath();
+        ctx.strokeStyle = HUD_EDGE; ctx.lineWidth = 1; ctx.stroke(); ctx.fill();
+      }
+      ctx.fillStyle = accent || (gone ? shade(col, 0.5) : col); ctx.fillRect(x + 0.5, y, 1.25, ih);
       B.hudRows.push({ f, x, y, w: W, h: rh });
-      if (B.me === f || B.watching === f) { ctx.fillStyle = '#ffd24a'; ctx.fillRect(x + 0.5, y, W - 1, 0.5); ctx.fillRect(x + 0.5, y + ih - 0.5, W - 1, 0.5); }      // the man the player is fighting as
-      const nx = many ? x + 4 : x + 11, bx = x + (many ? 34 : 39), bw = many ? 32 : 29;
+      const nx = many ? x + 4 : x + 11, bx = x + (many ? 31 : teams ? 37 : 39), bw = teams ? 30 : 29;
       if (!many) hudFace(ctx, B, f, x + 2.75, y + 0.75, 6.5, 6.75, T, ready || B.me === f ? '#ffd24a' : null);
       const name = hudFit(ctx, String(f.g.name || ''), bx - nx - 1.5, many ? 4 : 4.25, 3.5, HUD_FONT);
       ctx.textAlign = 'left'; ctx.fillStyle = gone ? '#9c8f7a' : HUD_INK; ctx.fillText(name, nx, y + (many ? 4.4 : 4));
@@ -3723,24 +3766,22 @@ function drawHud(ctx, B) {
       const lag = clamp((f.hudHp === undefined ? f.hp : f.hudHp) / f.maxHp, 0, 1);
       hudGauge(ctx, bx, many ? y + 1 : y + 1.25, bw, many ? 2 : 3, frac, low && Math.sin(T * 7) > 0 ? shade(col, 1.35) : col, { lag });
       hudGauge(ctx, bx, many ? y + 4 : y + 5.25, bw, many ? 1 : 1.5, f.charge / 100, ready ? '#fff0b0' : '#e0aa3e', { trough: '#2a2418', ticks: many ? 0 : 4 });
+      ctx.font = 'bold ' + (many ? 3.75 : 4.25) + 'px ' + HUD_NUM; ctx.textAlign = 'right'; ctx.fillStyle = low ? '#ff8a7a' : HUD_INK;
+      const hp = Math.max(0, Math.ceil(f.hp));
+      ctx.fillText(teams ? String(hp) : hp + '/' + f.maxHp, x + W - 2, y + 4.4, teams ? 10 : 22);
       if (!many) {
-        // his health in figures, and READY when he is charged
-        ctx.font = 'bold 4.25px ' + HUD_NUM; ctx.textAlign = 'right'; ctx.fillStyle = low ? '#ff8a7a' : HUD_INK;
-        ctx.fillText(Math.max(0, Math.ceil(f.hp)) + '/' + f.maxHp, x + W - 2, y + 4.4, 22);
         ctx.font = 'bold 3.25px ' + HUD_NUM; ctx.fillStyle = ready ? '#fff0b0' : '#f6cc7b';
-        ctx.fillText(ready ? 'READY' : $t('combat.drawInspect.charge_charge', { charge: Math.floor(f.charge) }), x + W - 2, y + 7.8, 22);
+        ctx.fillText(ready ? 'READY' : teams ? Math.floor(f.charge) + '%' : $t('combat.drawInspect.charge_charge', { charge: Math.floor(f.charge) }), x + W - 2, y + 7.5, teams ? 12 : 22);
         ctx.textAlign = 'left';
         hudMarks(f).slice(0, 6).forEach((k, j) => drawMark(ctx, k, nx + 5 + j * 3.6, y + 5.5, 0.45));      // what ails or aids him, under his name
       } else {
-        let px = bx + bw + 1.25;
-        const pip = c => { ctx.fillStyle = c; ctx.fillRect(px, y + 1, 1.5, 3); px += 2; };
-        if (f.bleed > 0) pip('#ff3a2a');
-        if (f.buff) pip('#6aa8ff');
+        if (f.bleed > 0) { ctx.fillStyle = '#ff5141'; ctx.fillRect(bx + bw + 1, y + 1, 1.5, 1.5); }
+        if (f.buff) { ctx.fillStyle = '#8fc0ff'; ctx.fillRect(bx + bw + 1, y + 3.5, 1.5, 1.5); }
       }
     });
   }
-  const focus = B.hands ? B.me && B.me.target : B.watching;
-  if (focus && !B.over && !B.cut && !B.fatal && B.intro <= 0 && !B.take) {
+  if (guard) plates.push(drawAnswer(ctx, guard));
+  else if (live && focus && !out(focus)) {
     const name = focus.g.beast ? focus.c.name : focus.g.name;
     const label = B.hands ? $t('combat.drawHud.target', { name }) : [name, focus.g.beast ? '' : focus.c.name, Math.max(0, Math.ceil(focus.hp)) + '/' + focus.maxHp].filter(Boolean).join(' · ');
     hudPlate(ctx, 116, 2, 88, 10);
@@ -3821,7 +3862,7 @@ function hudTell(ctx, B, plates, dt) {
 // from the man it is said of it would say nothing: one with no room near him is left unsaid.
 // What was laid out is kept (B._words: each with its box) for whoever asks what is written where.
 const WORD_SIZE = { big: 8, strong: 6.25, word: 5, quiet: 4.25 }, WORD_FOOT = 167;      // (the foot of the picture has the interface's own plates)
-const WORD_REACH = { banner: [42, 30, 3], big: [30, 21, 9], strong: [15, 12, 3], word: [15, 12, 3], fig: [15, 14, 6], quiet: [12, 12, 6] };      // how far from its own place each may be put: to either side, up, down
+const WORD_REACH = { banner: [42, 30, 3], big: [30, 21, 9], strong: [15, 12, 3], word: [15, 12, 3], fig: [15, 14, 6], quiet: [18, 15, 9] };      // how far from its own place each may be put: to either side, up, down
 const WORD_WIDE = [60, 42, 30], WORD_FAR = [132, 60, 60], WORD_SEEN = 0.5, WORD_SOFT = { word: 1, strong: 1, quiet: 1 };      // (WORD_SOFT: the kinds another may take the place of)
 const WORD_BAR = 9, WORD_EDGE = 12;      // what it costs a plate to lie on the bar over another man (a row and a half); and how far out of the picture a thing's own place may be
 function hudWords(ctx, B, fixed, dt, shx, shy) {
@@ -3837,10 +3878,18 @@ function hudWords(ctx, B, fixed, dt, shx, shy) {
     L.push({ o: v, kind: 'banner', str: v.text, x: mx + v.side * play, y: headOf(v.f) - 5 * cz - 5.5 - k * 2, w: v.w, h: 9, a: Math.min(1, (1 - k) * 4) * Math.min(1, k * 12 + 0.3), fx: 0, fy: 0, age: v.t, mx, lo: -play - v.side * play, hi: play - v.side * play, f: v.f, body: bodyOf(v.f) });
   }
   for (const t of B.texts) {
-    const kind = t.kind || 'word', thrown = kind === 'fig' || kind === 'quiet', size = kind === 'fig' ? (t.crit ? 8.5 : t.blk ? 4.5 : 6.25) : WORD_SIZE[kind] || 5;
-    const font = (kind === 'quiet' ? 'italic ' : '') + 'bold ', face = 'px ' + (kind === 'fig' && !t.crit && !t.blk ? HUD_NUM : HUD_FONT), str = kind === 'word' || t.blk || t.str === 'miss' || t.str === 'dodge' ? t.str.toUpperCase() : t.str;
     if (t.none) continue;
-    if (t.w === undefined) { ctx.font = font + size + face; t.w = ctx.measureText(str).width + 1; }
+    const kind = t.kind || 'word', thrown = kind === 'fig' || kind === 'quiet';
+    // Keep a hit and its number in one place. Even a critical counter only occupies one slot.
+    const tag = t.counter && t.crit ? $t('combat.hudWords.criticalCounter', { n: t.str }) : t.counter ? $t('combat.hudWords.counter', { n: t.str }) : t.crit ? $t('combat.hudWords.critical', { n: t.str }) : '';
+    const str = tag || (t.blk ? $t('combat.hudWords.block', { n: t.str.slice(6) }) : t.str === 'dodge' ? $t('combat.hudWords.dodge')
+      : t.str === 'miss' ? $t('combat.hudWords.miss') : kind === 'word' ? t.str.toUpperCase() : t.str);
+    // In a melee give the other exchanges less space than the one the player is following.
+    const small = B.fighters.length >= 6 && t.f !== B.me && t.f !== B.watching && (!B.me || t.f !== B.me.target);
+    const size = tag ? (small ? 4.5 : 5) : kind === 'fig' ? (t.blk ? 4.5 : small ? 5 : 6.25)
+      : small && kind === 'word' ? 4.25 : WORD_SIZE[kind] || 5;
+    const font = (kind === 'quiet' ? 'italic ' : '') + 'bold ', face = 'px ' + (kind === 'fig' && !tag && !t.blk ? HUD_NUM : HUD_FONT);
+    if (t.size !== size) { t.size = size; ctx.font = font + size + face; t.w = ctx.measureText(str).width + (tag || t.str === 'dodge' ? 3 : 1); }
     // (where a thrown one will come to rest: its way dies out of it, and a figure climbs until its own weight has it)
     if (thrown && !t.end) t.end = [t.x + (t.vx || 0) * 0.36, kind === 'fig' ? t.y - (t.vy < 0 ? t.vy * t.vy / 92 : 0) + 0.7 : t.y + ((t.vy || 0) * t.life + 4 * t.life * t.life) / 2];
     const at = thrown ? t.end : t.f ? [t.x + t.f.x - t.from[0], t.y + t.f.y - t.from[1]] : [t.x, t.y], age = (t.life0 || 1.3) - t.life, play = thrown ? 0 : Math.max(0, t.w / 2 - 7), lean = (t.side || 0) * play;
@@ -3926,10 +3975,20 @@ function hudWords(ctx, B, fixed, dt, shx, shy) {
       ctx.fillStyle = '#fff6d8'; ctx.fillText(l.str, x, y);
       continue;
     }
-    const t = l.o, pop = l.kind === 'quiet' ? 1 : 1 + (l.kind === 'fig' ? 0.55 : 0.22) * Math.max(0, 1 - l.age / 0.11), size = l.size * pop, y = l.y + size * 0.35;      // it lands large and settles to its size: a figure most, a word (which is long) a little
+    const t = l.o, dodge = t.str === 'dodge', tag = t.counter || t.crit || dodge;
+    const pop = tag || l.kind === 'quiet' ? 1 : 1 + (l.kind === 'fig' ? 0.55 : 0.22) * Math.max(0, 1 - l.age / 0.11);
+    const size = l.size * pop, y = l.y + size * 0.35;
     ctx.font = l.font + size.toFixed(2) + l.face;
-    if (t.crit) { const w = ctx.measureText(l.str).width; ctx.fillStyle = 'rgba(255,210,74,' + (0.35 * Math.max(0, 1 - l.age / 0.3)).toFixed(3) + ')'; ctx.fillRect(l.x - w / 2 - 3, y - size * 0.82, w + 6, size); }      // a telling blow: a flare behind the figure
-    if (t.blk || t.str === 'miss' || t.str === 'dodge') {
+    if (tag) {
+      const ink = t.crit ? '#ffde78' : t.counter ? '#99ffca' : '#a4ebff';
+      const x = l.x - l.w / 2, top = l.y - size / 2;
+      ctx.fillStyle = t.crit ? '#51160f' : t.counter ? '#0d372c' : '#102e46';
+      ctx.fillRect(x, top, l.w, size);
+      ctx.fillStyle = ink; ctx.fillRect(x, top, 0.7, size); ctx.fillRect(x + l.w - 0.7, top, 0.7, size);
+      ctx.fillStyle = l.age < 0.1 ? '#ffffff' : ink; ctx.fillText(l.str, l.x, y);
+      continue;
+    }
+    if (t.blk || t.str === 'miss') {
       const w = ctx.measureText(l.str).width;
       ctx.fillStyle = t.blk ? '#183245' : '#342a21';
       ctx.fillRect(l.x - w / 2 - 0.5, y - size * 0.83, w + 1, size);
@@ -3940,16 +3999,24 @@ function hudWords(ctx, B, fixed, dt, shx, shy) {
   B._words = L.filter(l => l.box && !l.o.none);
 }
 
-// An ability is coming at the player's own man, and the moment is held for his dome (askCast). What is coming, about
-// what it would cost him, and what a dome raised against it does. (How long he has is the ring round him, as for a blow.)
-function drawAnswer(ctx, B, M) {
-  const x0 = 85, y0 = 136, W = 150, c = M.cast, hurt = abilityHurt(c.f, M.d, c.x);
-  hudPlate(ctx, x0, y0, W, 15, { line: '#ff5a4a' });
-  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center'; ctx.fillStyle = '#ff8a7a';
-  ctx.fillText(hudFit(ctx, $t('combat.drawAnswer.name_is_coming_at_name2_v', { name: c.ab.name.toUpperCase(), name2: M.d.g.name.toUpperCase(), v: hurt ? $t('combat.drawAnswer.about_hurt', { hurt }) : '' }), W - 8, 4.5, 3.5, HUD_FONT), 160, y0 + 6.2);
-  ctx.font = 'bold 3.25px ' + HUD_FONT; ctx.fillStyle = M.said ? '#bfe6ff' : '#ffd24a';
-  ctx.fillText(M.said ? $t('combat.drawAnswer.your_dome_is_up') : $t('combat.drawAnswer.right_drag_against_the_red_line'), 160, y0 + 11.7);
-  ctx.font = 'bold 5px ' + HUD_NUM;
+// Reuse the target plate for a live guard. No instruction before the flick can be accepted,
+// and no second prompt over the fighters when an ability is held instead of a plain blow.
+function drawAnswer(ctx, M) {
+  const c = M.cast, a = M.blows[0].f, n = M.blows.length, time = clamp(M.left / M.dur, 0, 1);
+  const hurt = c && abilityHurt(c.f, M.d, c.x);
+  const attack = c ? c.ab.name.toUpperCase() + (hurt ? $t('combat.drawAnswer.damage', { hurt }) : '')
+    : n > 1 ? $t('combat.drawAnswer.blows', { n }) : $t('combat.drawAnswer.incoming', { name: (a.g.beast ? a.c.name : a.g.name).toUpperCase() });
+  const met = M.said && M.blows.filter(b => domeMeets(M.said, b.from)).length;
+  const hint = !M.said ? $t('combat.drawAnswer.drag') : !met ? $t('combat.drawAnswer.wide')
+    : n > 1 ? $t('combat.drawAnswer.covered', { met, n }) : $t('combat.drawAnswer.aligned');
+  const ink = (M.said ? !met : time < 0.35) ? '#ff9875' : '#96e2ff';
+  hudPlate(ctx, 104, 2, 112, 15, { line: ink, top: '#2b2020', bot: '#111b26' });
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffb697';
+  ctx.fillText(hudFit(ctx, attack, 105, 4, 3.5, HUD_FONT), 160, 7);
+  ctx.fillStyle = ink;
+  ctx.fillText(hudFit(ctx, hint, 105, 4.75, 3.75, HUD_FONT), 160, 12.4);
+  hudGauge(ctx, 107, 14, 106, 1.5, M.said ? met / n : time, ink, { trough: '#172738' });
+  return [104, 2, 216, 17];
 }
 
 // ---- the crowd ----
@@ -5842,24 +5909,14 @@ function drawBattle(ctx, B) {
     if (left < 30) { ctx.fillStyle = Math.sin(T * 8) > 0 ? '#ff8a7a' : '#e2695c'; ctx.fillText(B.wild ? str : $t('combat.drawBattle.ends_str', { str }), B.wild ? 166 : 193.5, B.wild ? 175.3 : 173.6); }
     else { ctx.fillStyle = '#f2e6cc'; ctx.fillText(str, B.wild ? 166 : 193.5, B.wild ? 175.3 : 173.6); }
   }
-  if (live && B.fighters.length > 2) for (const t of [0, 1]) {      // how each side stands as a whole
-    const fs = B.fighters.filter(f => f.team === t), up = fs.filter(f => !out(f)), tot = fs.reduce((n, f) => n + f.maxHp, 0), has = up.reduce((n, f) => n + Math.max(0, f.hp), 0);
-    const x = t ? 202 : 74, w = 44, fr = clamp(has / Math.max(1, tot), 0, 1);
-    hudPlate(ctx, x - 3, 170, w + 6, 8);
-    ctx.fillStyle = B.col[t]; ctx.fillRect(t ? x + w + 1.25 : x - 2.5, 170.5, 1.25, 7);
-    hudGauge(ctx, x, 174.75, w, 2, fr, B.col[t], { right: !t });
-    ctx.font = 'bold 3.25px ' + HUD_FONT; ctx.textAlign = t ? 'left' : 'right'; ctx.fillStyle = HUD_INK; ctx.fillText($t('combat.drawBattle.length_of_length2_standing', { length: up.length, length2: fs.length }), t ? x : x + w, 173.6);
-    ctx.font = 'bold 5px ' + HUD_NUM;
-  }
   ctx.textAlign = 'center';
   if (B.death && live && !answering && !B.take) {             // no quarter in this one
     hudPlate(ctx, 136, 162, 48, 6.5, { line: '#a3261b', top: '#4a0f0a', bot: '#240604' }); ctx.font = 'bold 3.5px ' + HUD_FONT; ctx.fillStyle = '#ff8a7a'; ctx.fillText($t('combat.drawBattle.sine_missione'), 160, 166.6); ctx.font = 'bold 5px ' + HUD_NUM;
   }
-  if (answering) drawAnswer(ctx, B, answering);      // an ability is coming at the player's man: what it is, and what he may do about it
 
   // the man the mouse is on: what he is, how he stands, and what he carries
   const who = B.inspect && B.fighters.includes(B.inspect) ? B.inspect : null;
-  if (who && !answering && !B.over && B.intro <= 0 && !B.cut && !B.fatal) drawInspect(ctx, B, who, T);
+  if (who && !(B.moment && B.moment.mine) && !B.over && B.intro <= 0 && !B.cut && !B.fatal) drawInspect(ctx, B, who, T);
   if (B.cut) drawCutIn(ctx, B, T);
   if (B.paused && !B.over) drawPaused(ctx);
 

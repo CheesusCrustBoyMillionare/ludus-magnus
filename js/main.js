@@ -3336,12 +3336,48 @@ function fightReport(B) {
     <div class="resfoes"><div class="lbl">${$t('main.practiceFoe.against')}</div>${foes.slice(0, mine.length >= 5 ? 3 : 4).map(foe).join('')}${foes.length > (mine.length >= 5 ? 3 : 4) ? `<div class="dim" style="font-size:11px">${$t('main.fightReport.and_v_more_listed_in_the_full', { v: foes.length - (mine.length >= 5 ? 3 : 4) })}</div>` : ''}</div>
     ${B.log && B.log.length ? `<details class="reslog"><summary>${$t('main.fightReport.the_fight_line_by_line_length', { length: B.log.length })}</summary><div class="lb">${fightLogHtml(B)}</div></details>` : ''}`;
 }
+// Compare the whole field, including anyone left off the short list of foes. A block still
+// costs health. Count it apart from a blow turned outright and from a clean hit.
+function boutStats(B) {
+  const sides = [0, 1].map(t => B.fighters.filter(f => f.team === t));
+  const sum = key => sides.map(side => side.reduce((n, f) => n + f[key], 0));
+  const best = sides.map(side => Math.max(0, ...side.map(f => f.best)));
+  const rows = [
+    [$t('main.finishFight.damage_dealt'), sum('dmgDealt').map(Math.round)],
+    [$t('main.boutStats.hits'), sum('cleanHits')], [$t('main.boutStats.crits'), sum('critHits')],
+    [$t('main.boutStats.counters'), sum('counters')], [$t('main.boutStats.best'), best],
+    [$t('main.boutStats.blocks'), sum('shieldHits')], [$t('main.boutStats.dodges'), sum('dodges')],
+    [$t('main.boutStats.turned'), sum('turned')],
+    [$t('main.finishFight.abilities_answered'), sum('answers')]
+  ];
+  const won = B.winner, lost = 1 - won;
+  // Tell one difference in the winner's favour. A time limit is settled by health, even if
+  // the other side landed more blows. When the figures are even, say who was left standing.
+  const lead = rows.slice(1).find(([, v]) => v[won] > v[lost]);
+  let note;
+  if (B.decision) note = $t('main.boutStats.decision');
+  else if (lead) {
+    const [label, values] = lead;
+    note = $t('main.boutStats.lead', { side: won ? $t('main.boutStats.foes') : $t('main.boutStats.yours'), a: values[won], b: values[lost], label });
+  } else note = $t('main.boutStats.standing', { a: sides[0].filter(f => !out(f)).length, b: sides[1].filter(f => !out(f)).length });
+  const late = sum('lateGuards')[0], wide = sum('wideGuards')[0];
+  const tip = late || wide ? $t('main.boutStats.guards', { late, wide }) + ' ' +
+    (late >= wide ? $t('main.boutStats.early') : $t('main.boutStats.aim')) : '';
+  return `<details class="boutStats"><summary><span>${note}</span><b>${$t('main.boutStats.compare')}</b></summary>
+    <table><thead><tr><th>${$t('main.boutStats.yours')}</th><th></th><th>${$t('main.boutStats.foes')}</th></tr></thead>
+    <tbody>${rows.map(([label, [a, b]]) => {
+      const top = Math.max(a, b, 1);
+      return `<tr><td class="num">${a}<i style="--share:${a / top}"></i></td><th scope="row">${label}</th>
+        <td class="num"><i style="--share:${b / top}"></i>${b}</td></tr>`;
+    }).join('')}</tbody></table>${tip ? `<p>${tip}</p>` : ''}</details>`;
+}
 // The head of that screen, and the tiles of what it paid.
 function resultHead(B, win, title, tiles) {
   const secs = Math.round(B.time), how = B.endWord ? B.endWord[0] + B.endWord.slice(1).toLowerCase() : '';
   return `<div class="reshead ${win ? 'won' : 'lost'}"><h2 class="${win ? '' : 'bad'}">${title}</h2>
       <p>${[how, $t('main.resultHead.v_padstart_on_the_v2', { v: Math.floor(secs / 60), padStart: String(secs % 60).padStart(2, '0'), v2: B.wild ? $t('main.resultHead.field') : $t('main.resultHead.sand') })].filter(Boolean).join(' &middot; ')}</p></div>
-    <div class="kvs restiles">${tiles.map(([k, v, note, cls]) => `<div class="${cls || ''}"><span>${k}</span><b class="num">${v}</b>${note ? `<small>${note}</small>` : ''}</div>`).join('')}</div>`;
+    <div class="kvs restiles">${tiles.map(([k, v, note, cls]) => `<div class="${cls || ''}"><span>${k}</span><b class="num">${v}</b>${note ? `<small>${note}</small>` : ''}</div>`).join('')}</div>
+    ${boutStats(B)}`;
 }
 function paintResultFaces() {
   if (typeof fight === 'undefined' || !fight || !fight.B) return;
@@ -3378,17 +3414,11 @@ function finishFight() {
     SFX.play(won ? 'victory' : 'defeat'); SFX.music(null); fought('practice', won);
     const pupil = me || mine[0], setup = pupil.abl.find(a => setsUp(pupil, a));
     const advice = setup ? $t('main.finishFight.combo', { first: setup.name, next: setsUp(pupil, setup).ab.name }) : '';
-    const defence = [
-        [$t('main.finishFight.stepped_clear_of'), me ? me.sides || 0 : 0, (me && me.sides) === 1 ? $t('main.finishFight.blow') : $t('main.finishFight.blows')],
-        [$t('main.finishFight.turned_on_his_dome'), me ? me.turned || 0 : 0, (me && me.turned) === 1 ? $t('main.finishFight.blow') : $t('main.finishFight.blows')],
-        [$t('main.finishFight.abilities_answered'), me ? me.answers || 0 : 0, $t('main.finishFight.turned_on_his_dome_2')]];
     showModal(`<div class="res practiceReport">${resultHead(B, won, won ? $t('main.finishFight.he_has_the_better_of_it', { name: pupil.g.name }) : $t('main.finishFight.he_is_put_down', { name: pupil.g.name }), [
         [$t('main.finishFight.damage_dealt'), Math.round(pupil.dmgDealt)],
         [$t('main.finishFight.damage_taken'), Math.round(pupil.dmgTaken)],
         [$t('combat.drawOutro.stats.best_blow'), Math.round(pupil.best || 0)]])}
       ${advice ? `<p class="nextMove">${advice}</p>` : ''}
-      <details class="reslog"><summary>${$t('main.finishFight.defence')}</summary>
-        ${defence.map(([key, value, note]) => `<div>${key} <b>${value}</b> ${note}</div>`).join('')}</details>
       <p class="dim">${$t('main.finishFight.blunted_swords_in_your_own_yard')}</p>
       ${fightReport(B)}
       <div class="row">${f.lesson ? `<button class="primary" data-act="leavearena">${$t('main.finishFight.choose_training')}</button>` : `<button data-act="practice" data-v="${f.practice}">${$t('main.finishFight.again')}</button><button class="primary" data-act="leavearena">${$t('main.finishFight.back_to_the_ludus')}</button>`}</div></div>`);

@@ -866,6 +866,22 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 #arenaPick.choosing .tchip { background: #e4d3ad; }
 #arenaPick.choosing .tchip.on { background: #ffc963; box-shadow: 0 0 0 1px #ffce74; }
 #arena:has(#arenaPick.choosing:not([hidden])) #arenaHand { display: none; }
+.boutStats { margin: 6px 0 8px; border-block: 1px solid #724b2566; background: #ffefd844; }
+.boutStats summary { display: flex; align-items: center; gap: 8px; padding: 6px 9px; cursor: var(--cur-hand); font-weight: bold; }
+.boutStats summary:hover, .boutStats summary:focus-visible { background: #ffefd87a; }
+.boutStats summary b { margin-left: auto; color: #702618; font: 700 11px var(--display); white-space: nowrap; }
+.boutStats summary b::before { content: '▸ '; }
+.boutStats[open] summary b::before { content: '▾ '; }
+.boutStats table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
+.boutStats th, .boutStats td { text-align: center; padding: 3px 6px; overflow-wrap: anywhere; }
+.boutStats thead { font: 700 12px var(--display); color: #fff1cb; background: #412916; }
+.boutStats tbody tr:nth-child(even) { background: #683e1414; }
+.boutStats td { position: relative; text-align: left; }
+.boutStats td:last-child { text-align: right; }
+.boutStats td i { position: absolute; height: 6px; top: calc(50% - 3px); right: 0; width: calc((100% - 5ch - 8px) * var(--share)); background: #983327; }
+.boutStats td:last-child i { left: 0; background: #285681; }
+.boutStats p { padding: 4px 8px; }
+@media (max-width: 600px) { .boutStats td i { display: none; } .boutStats td.num { text-align: center; } }
 .practiceReport .nextMove { padding: 8px 12px; background: #60381512; border-left: 3px solid #92291d; }
 .practiceReport .restiles .num { font-size: 24px; }
 .practiceReport .resman .nums { display: none; }

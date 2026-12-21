@@ -44,6 +44,6 @@ What is still to be done to the game, as its owner wrote it down. A thing that i
 - [ ] A tool for making mods
 - [ ] Improve where wandering enemies stand and the paths they take
 - [ ] Cutscenes
-- [ ] Combat UI
+- [x] Combat UI (PR 73 for the controls and Watch, PR 82 for guard timing, hit labels, team panels and the fight report)
 - [ ] Lore and story journal
 - [ ] Quest log rework

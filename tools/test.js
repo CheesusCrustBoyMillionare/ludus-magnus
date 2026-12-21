@@ -5531,7 +5531,73 @@ test('the sand: a man can be drawn whatever he is doing, and a fight painted fro
   return poses + ' poses drawn, and ' + frames + ' moments of two fights';
 }));
 
-// The writing over a fight (hudTell and hudWords, in combat.js): the telling of it under the plate of each side, and
+test('combat feedback: the shield follows the incoming blows, and a missed guard is counted once per chance to answer', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), shown = [];
+  cv.width = 1280; cv.height = 720;
+  ctx.fillText = s => shown.push(String(s));
+  const B = createBattle([makeGladiator(40)], [makeGladiator(40), makeGladiator(40)], { noIntro: true, hands: true, calm: true });
+  const [d, a, b] = B.fighters;
+  fightAs(B, d); d.x = 98; d.y = 75; d.target = a;
+  const incoming = () => {
+    for (const f of [a, b]) {
+      f.target = d; f.x = 113; f.y = d.y;
+      startMove(f, 'strike', 0.6); sendBlow(f, 'over', false); f.bend = 24; f.t = 0.03;
+    }
+    assert(askMoment(B, a, d, 15) && B.moment.blows.length === 2, 'two close blows did not come together');
+    return B.moment;
+  };
+  const show = key => { shown.length = 0; drawBattle(ctx, B); return shown.includes($t(key)); };
+  const M = incoming();
+  M.left = M.dur / 2;
+  const arcs = [], arc = ctx.arc;
+  ctx.arc = function (x, y, r, start, end, ...rest) {
+    if (r === DOME_R + 2) arcs.push({ way: -(start + end) * 90 / Math.PI, width: (end - start) * 180 / Math.PI });
+    return arc.call(this, x, y, r, start, end, ...rest);
+  };
+  assert(show('combat.drawAnswer.drag') && B._hud.some(r => r[0] < 160 && r[2] > 160), 'the guard prompt has no place above the fighters');
+  assert(shown.includes($t('combat.drawAnswer.blows', { n: 2 })), 'the player cannot see how many blows are coming');
+  handWard(B, M.blows[0].from);
+  assert(M.said.width < domeWidth(d, 1) && arcs.some(q => roundFrom(q.way, M.said.way) < 0.001 && Math.abs(q.width - M.said.width) < 0.001), 'the arc is not the direction and width of the guard');
+  drawBattle(ctx, B);
+  assert(shown.includes($t('combat.drawAnswer.covered', { met: 2, n: 2 })), 'guard coverage missing');
+  stepMoment(B, MOMENT_BEAT + 0.01);
+  assert(a.domed === d && b.domed === d && !d.lateGuards && !d.wideGuards, 'a successful guard was counted as a miss');
+  const miss = incoming();
+  handWard(B, miss.blows[0].from + 180);
+  assert(show('combat.drawAnswer.wide'), 'no feedback on a guard facing away');
+  stepMoment(B, MOMENT_BEAT + 0.01);
+  stepMoment(B, incoming().dur + 0.01);
+  incoming(); setHands(B, false); stepMoment(B, 1);
+  assert(!show('combat.drawAnswer.drag') && d.lateGuards === 1 && d.wideGuards === 1, 'a grouped or cancelled guard inflated the totals');
+  setHands(B, true); fightAs(B, d);
+  const cast = { mult: 1.2 };
+  assert(askCast(B, a, { name: 'Lunge' }, d, cast) && show('combat.drawAnswer.drag'), 'no guard for an incoming ability');
+  assert(shown.some(s => s.includes('LUNGE') && s.includes($t('combat.drawAnswer.damage', { hurt: abilityHurt(a, d, cast) }))), 'lost the name or damage of the incoming ability');
+}));
+
+test('combat feedback: a clean counter, a shield block, a dodge and a turned blow are distinct in the fight report', () => wholeGame()(function () {
+  newGame();
+  const B = createBattle([makeGladiator(40), makeGladiator(40)], [makeGladiator(40)], { noIntro: true, hands: false });
+  const [a, ally, d] = B.fighters;
+  a.acc = 1; a.g.traits = []; d.target = a; d.hp = d.maxHp = 9999;
+  a.riposte = true; resolveAttack(B, a, d, { crit: true, nodge: true, unblockable: true });
+  assert(B.texts.filter(t => t.crit && t.counter).length === 1, 'a critical counter should have one label');
+  a.riposte = true; d.block = 1; resolveAttack(B, a, d, { nodge: true, nocrit: true });
+  d.stun = 0; d.dodge = 2; resolveAttack(B, a, d);
+  a.domed = d; resolveAttack(B, a, d);
+  assert(a.cleanHits === 1 && a.critHits === 1 && a.counters === 1, 'a blocked counter was credited');
+  assert(d.shieldHits === 1 && d.dodges === 1 && d.turned === 1, 'different defences were counted together');
+  d.bleed = 2; d.bleedT = 1; d.bleedBy = a;
+  fighterAct(B, d, 0.1);
+  assert(d.dmgTaken === a.dmgDealt, 'blood loss missing from damage taken');
+  ally.cleanHits = 2; ally.wideGuards = 1; B.winner = 0;
+  const html = boutStats(B);
+  assert(html.includes('3–0') && html.includes($t('main.boutStats.aim')) && !/NaN|undefined/.test(html), 'the comparison missed a teammate or the guard advice');
+  B.decision = true;
+  assert(boutStats(B).includes($t('main.boutStats.decision')), 'a decision on health was attributed to hits');
+}));
+
 test('arena focus follows a Watch row and clears on taking control', () => drawingGame()(function () {
   newGame();
   const cv = document.createElement('canvas'), ctx = cv.getContext('2d');
@@ -5546,6 +5612,7 @@ test('arena focus follows a Watch row and clears on taking control', () => drawi
   assert(!B.watching, 'Watch focus stayed on in Fight');
 }));
 
+// The writing over a fight (hudTell and hudWords, in combat.js): the telling of it under the plate of each side, and
 // the plates, words and figures over the men, laid out on the glass as the fight is drawn. Fights are set up and
 // drawn here with a brush that measures a word by its letters, and what was laid out is read back (B._hud, B._words).
 test('the writing over a fight: a word over a man is of one of five kinds by what it says and how it is said, and only a yielding and a verdict are great; the telling of the fight stands under the plate of the side it is told of, the newest lowest, as many lines as there is room for under that plate and none of them across the middle of the stands or on another, and a line is faint while a man stands under it; a plate and a word lean away from the man\'s neighbour and go with the man as he moves; nothing written over the sand lies on anything else written there, on the interface or outside the picture, nor is it put on the man it is written of, and a man has one plate; a word is no further from its man than the row over his plate unless the interface has its place; a newer word takes the place of one that has been read, and waits for one that has not; a quiet word with no room near its man is left unsaid; a great word has its place before a plate and is laid on over it, as a plate is over a word; what is thrown does not fly to its place across a plate; a plate lies on the bar over another man rather than go far from its own, and a word on no bar; where a man stands under the telling its lines go faint and what is written of him is by him still, on them but on no plate, and off them when they are bright again; what is written of a man the picture has left is not seen; and the crowd cries out from between the two plates', () => {
