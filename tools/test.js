@@ -3998,14 +3998,34 @@ test('fatalities: the death stays on the sand, with one verdict and a blow for e
         const s = fatalFrame(B), V = B.view;
         assert(B._bg === sand && V.z > 1.7 && where() === before && B.time === 0, 'the view moves, the fight waits');
         for (const x of [s.x, s.ax]) assert(x * FINE * V.z + V.ox > 0 && x * FINE * V.z + V.ox < 1280, cls + ': cropped at the wall');
-        if (B.fatal) assert(B.show.lastFatal === c && fatalMotion(0.16) < 0.05, 'the crowd reacts on the slowed impact');
+        if (B.fatal) {
+          assert(B.show.lastFatal === c && fatalMotion(0.04) === 0 && fatalMotion(0.16) < 0.05, 'the crowd reacts on the held impact');
+          assert(B.parts.some(p => p.spray && !p.spark && p.vx * s.dir > 0), cls + ': spray follows the blow');
+          assert(!B.snd.some(s => s[0] === 'bodyfall'), 'the body has yet to hit the sand');
+        }
       }
       stepBattle(B, 1 / 30);
     }
     const count = name => B.snd.filter(s => s[0] === name).length;
     assert(shown >= 2 && n < 80 && count('fatal') === 1 && count('ovation') === 1 && !f.killing, 'a short close-up and a single cheer');
     assert(count('strike') === (['murmillo', 'dimachaerus'].includes(cls) ? 1 : 0), cls + ': the second beat');
+    assert(count('bodyfall') === 1 && B.spatter.some(s => s.pool) && B.spatter.some(s => s.d), cls + ': one landing and marks on the sand');
   }
+}));
+
+test('fatalities: the shield strikes before the blade and a man already down does not fall twice', () => game()(function () {
+  newGame();
+  const B = createBattle([makeGladiator(26, { cls: 'murmillo' })], [makeEnemy(26, 1)], { noIntro: true });
+  const [a, f] = B.fighters;
+  B.fatalities = true; a.x = f.x + 10; a.y = f.y;
+  f.down = true; f.fallT = 0; f.downedBy = a;
+  kill(B, f);
+  stepFatal(B, KILL_ZOOM);
+  assert(B.parts.some(p => p.spray && p.spark) && !B.parts.some(p => p.spray && !p.spark), 'sparks from the shield');
+  stepFatal(B, B.fatal.second);
+  assert(B.parts.some(p => p.spray && !p.spark && p.h < 6 && p.vx < 0), 'a thrust at ground level');
+  for (let i = 0; i < 50 && B.fatal; i++) stepFatal(B, 1 / 30);
+  assert(!B.fatal && !B.snd.some(s => s[0] === 'bodyfall') && B.spatter.some(s => s.pool), 'he stays on the sand');
 }));
 
 test('fatalities: turning off the camera or skipping never changes the verdict', () => game()(function () {
@@ -4024,6 +4044,8 @@ test('fatalities: turning off the camera or skipping never changes the verdict',
     }
     assert(!B.kill && !B.fatal && !f.killing && f.revealed && f.down && f.fate === 'dead' && B.winner === 0, mode + ': verdict lost');
     assert(B.log.filter(e => e.kind === 'dead').length === 1, 'the death is told once');
+    assert(B.snd.filter(s => s[0] === 'bodyfall').length === (mode === 'on' ? 1 : 0), mode + ': landing sound');
+    if (mode === 'off' || mode === 'before') assert(!B.spatter.length && !B.parts.some(p => p.spray), 'no close-up effects');
   }
 }));
 

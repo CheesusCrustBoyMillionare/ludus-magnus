@@ -136,7 +136,7 @@ function createBattle(teamA, teamB, opts) {
     intro: opts.noIntro ? 0 : 4.6, introDur: 4.6,
     theme: THEMES[clamp(opts.tier || 0, 0, 4)], names: opts.names || null, snd: [],
     col: [TEAM_COL[0], opts.foeCol || TEAM_COL[1]], colD: [TEAM_DARK[0], opts.foeColD || TEAM_DARK[1]],
-    parts: [], stains: [], scuffs: [], texts: [], projs: [], feed: [], log: [], crowd: [], specks: [], props: [], vfx: [],
+    parts: [], stains: [], spatter: [], scuffs: [], texts: [], projs: [], feed: [], log: [], crowd: [], specks: [], props: [], vfx: [],
     towel: false, lastDown: null, finish: null,
     // hands: the player is fighting as one of his own men, with his own hands; me: which man; inp: what his hands are
     // doing just now (handDown, handUp, handMove); take: that man is out of it, and the fight waits to be told who is next
@@ -337,14 +337,41 @@ function kill(B, f, done) {
   // A man who has fallen himself or gone on to fight far away cannot deliver another blow.
   const near = by && !out(by) && Math.hypot(by.x - f.x, by.y - f.y) <= 42;
   const kind = fatalKind(near ? by : null), second = FATALS[kind].second || 0;
+  let dir = near && by.x > f.x ? -1 : 1;
+  const ax = f.x * 2 - dir * (FATALS[kind].reach || 0);
+  if (ax < 14 || ax > 414) dir = -dir;      // leave room for the backswing by the wall
   f.killing = true;
-  B.kill = { f, by, kind, second, low: f.down && f.fallT <= FALL_LIE, knee: f.yielded,
+  B.kill = { f, by, kind, second, dir, low: f.down && f.fallT <= FALL_LIE, knee: f.yielded,
     t: 0, dur: 1.38 + second, done: !!done };
   snd(B, 'cutin', 0.65, f);
 }
-// The first quarter second after the last blow passes at quarter speed. The same clock drives the
-// follow-through, the fall and the drops in the air. No combat time passes during a close-up.
-const fatalMotion = t => t - 0.75 * clamp(t, 0, 0.25);
+// Hold the instant the steel bites, then let the stroke, the fall and the blood move together.
+// By the end of a quarter second the fighters have moved through a sixteenth of a second.
+const fatalMotion = t => t < 0 ? t : t < 0.25 ? Math.max(0, t - 0.05) * 0.3125 : t - 0.1875;
+const FATAL_FALL = 0.47, FALL_CONTACT = 0.66;      // from his knees, he hits the sand partway through the last pitch
+
+// The shield throws sparks, the edge cuts a fan, a point drives a narrow jet straight through.
+// Use the picture's noise for the spray. Neither the drops nor their marks spend a roll of the fight's dice.
+function fatalBurst(B, c, ground) {
+  const { f, kind, dir, low, knee } = c;
+  const first = c.t < c.second, bash = first && kind === 'murmillo';
+  const pierce = !first && (kind === 'hoplomachus' || kind === 'murmillo' || kind === 'retiarius');
+  const h = ground ? 1 : low ? 3 : knee ? 7 : bash ? 15 : kind === 'boar' || kind === 'wolf' ? 8 : pierce ? 10 : 13;
+  const n = ground ? 20 : bash ? 12 : first ? 18 : 32;
+  const x = f.x + (ground ? -dir * 4 : low ? f.facing * 2 : bash ? -dir * 3 : 0);
+  const roll = wildRng(Math.round(f.x * 100 + f.y * 10) + n);
+  for (let i = 0; i < n; i++) {
+    const r = roll(), u = roll(), w = roll();
+    const spark = bash || (ground && i % 2 === 0);
+    const side = ground ? (i % 4 < 2 ? -1 : 1) : dir * (i % 6 ? 1 : -0.45);
+    const vx = side * (ground ? 16 + 48 * r : 32 + 69 * r);
+    const vh = ground ? 7 + 24 * u : pierce ? (u - 0.35) * 48 : (u - 0.24) * 86;
+    const lead = ground ? 0 : 0.018 + w * 0.065;
+    B.parts.push({ spray: true, spark, x: x + vx * lead, y: f.y + (w - 0.4) * 5, h: h + vh * lead, vx, vh,
+      col: bash ? (r > 0.5 ? '#ffecb5' : '#ffac32') : spark ? '#dcb571' : BLOOD_COL[i % 4], s: spark || i % 3 ? 1 : r > 0.5 ? 2 : 3 });
+  }
+  if (ground || (low && !first)) B.spatter.push({ x, y: f.y + 1, t: B.clock, pool: 11, seed: f.x });
+}
 function stepFatal(B, dt) {
   if (B.kill) {
     const c = B.kill;
@@ -355,15 +382,24 @@ function stepFatal(B, dt) {
     if (!showFatalities(B)) return false;
     c.t = 0; B.fatal = c; B.fatalSeen = true;
     snd(B, 'fatal', 1, c.f, c.kind);
+    if (c.kind !== 'none') fatalBurst(B, c, false);
     return true;
   }
   const c = B.fatal, was = c.t;
   if (!showFatalities(B) || was >= c.dur) { B.fatal = null; return false; }
   c.t = Math.min(c.dur, was + dt);
-  if (was < c.second && c.t >= c.second) snd(B, 'strike', 1, c.f, c.kind);
+  if (was < c.second && c.t >= c.second) {
+    snd(B, 'strike', 1, c.f, c.kind);
+    fatalBurst(B, c, false);
+  }
   if (!B.wild && was < c.second + 0.09 && c.t >= c.second + 0.09) snd(B, 'ovation', 1, c.f);
-  const elapsed = fatalMotion(c.t - c.second) - fatalMotion(was - c.second);
+  const fall = fatalMotion(c.t - c.second), before = fatalMotion(was - c.second), elapsed = fall - before;
   stepFx(B, elapsed);
+  const contact = FATAL_FALL + FALL_CONTACT * FALL_LIE;
+  if (!c.low && before < contact && fall >= contact) {
+    snd(B, 'bodyfall', 1, c.f);
+    fatalBurst(B, c, true);
+  }
   c.f.flash = Math.max(0, c.f.flash - elapsed);
   return true;
 }
@@ -1246,7 +1282,9 @@ function stepFx(B, dt) {
     p.x += p.vx * dt; p.h += p.vh * dt; p.vh -= 160 * dt;
     if (p.h <= 0) {
       p.dead = true;
-      if (!p.spark) {                           // it lands: into a pool if one is there, which grows by it; or as a mark of its own
+      if (p.spray) {      // keep clear of the limit on ordinary stains, which decides whether a drip rolls a new pool
+        if (!p.spark && B.spatter.length < 400) B.spatter.push({ x: p.x, y: p.y, w: p.s, t: B.clock, d: Math.sign(p.vx) });
+      } else if (!p.spark) {                    // it lands: into a pool if one is there, which grows by it; or as a mark of its own
         const pool = p.drip && B.stains.find(q => q.pool && Math.abs(q.x - p.x) < 5 && Math.abs(q.y - p.y) < 2.5);
         if (pool) pool.pool = Math.min(5, pool.pool + 0.22);
         else if (p.drip && B.stains.length < 600) fxPool(B, p.x, p.y, 1.2);
@@ -2108,7 +2146,7 @@ function spriteRects(o) {
     // his hand goes out to the sand before him; he strikes it, is thrown up a little, and lies. Each part of him is cut
     // into columns, each as far up as he is at that place; his head comes down whole.)
     const up = o.settle ? 1.5 * o.settle * o.settle : 0, pa = o.pitch ? 1 - clamp(o.pitch, 0, 1) : 1;
-    const rise = pa < 0.66 ? 1 - (pa / 0.66) * (pa / 0.66) : pa < 1 ? 0.09 * Math.sin(Math.PI * (pa - 0.66) / 0.34) : 0, fwd = pa < 0.66 ? 4 * rise : 0;
+    const rise = pa < FALL_CONTACT ? 1 - (pa / FALL_CONTACT) ** 2 : pa < 1 ? 0.09 * Math.sin(Math.PI * (pa - FALL_CONTACT) / (1 - FALL_CONTACT)) : 0, fwd = pa < FALL_CONTACT ? 4 * rise : 0;
     const upAt = x => up + 15 * rise * clamp((x + 9) / 26, 0, 1);
     const cols = (B, x, y, w, h, col) => {
       if (!rise) return B(x, y - up, w, h, col);
@@ -3074,32 +3112,41 @@ function fatalFrame(B) {
   const c = B.kill || B.fatal, f = c.f, a = c.kind === 'none' ? null : c.by, move = FATALS[c.kind];
   const t = B.kill ? c.t - KILL_ZOOM : c.t, age = t - c.second;
   const enter = poseEase(1 + t / KILL_ZOOM), leave = poseEase((c.dur - t) / 0.44), weight = enter * leave;
-  const x = f.x * 2, y = f.y * 2;
-  let dir = a && a.x > f.x ? -1 : 1;
+  const x = f.x * 2, y = f.y * 2, dir = c.dir;
   const reach = move.reach || 0;
-  if (x - dir * reach < 14 || x - dir * reach > 414) dir = -dir;
   const progress = poseEase((t + KILL_ZOOM) / 0.43) * leave;
   const spring = t < 0 ? poseEase(-t / 0.24) : poseEase(fatalMotion(age) / 0.48);
   const ax = a ? a.x * 2 + (x - dir * (reach + 5 * spring) - a.x * 2) * progress : x;
   const ay = a ? a.y * 2 + (y - a.y * 2) * progress : y;
-  const since = age >= 0 ? age : t;
-  const kick = since < 0 ? 0 : Math.sin(since * 48) * Math.max(0, 1 - since / 0.19);
-  return { c, a, move, t, age, x, y, dir, ax, ay, weight, leave, kick };
+  const fall = fatalMotion(age), since = age >= 0 ? age : t;
+  const slam = c.low ? 0 : clamp((fall - FATAL_FALL - FALL_CONTACT * FALL_LIE) / 0.16, 0, 1);
+  const impact = a && since > 0 ? poseEase(since / 0.055) * poseEase(1 - since / (age < 0 ? c.second : 0.52)) : 0;
+  const kick = !a || since < 0 ? 0 : Math.sin(since * 56) * Math.max(0, 1 - since / 0.22);
+  return { c, a, move, t, age, x, y, dir, ax, ay, weight, leave, kick, impact, fall, slam };
 }
 
 // Draw the same fighter, equipment and shadows as in the rest of the fight. Only these copies of
 // the drawing flags change. The next exchange starts from the actual positions on the sand.
 function drawFatalPair(ctx, shot, spr) {
-  const { c, a, move, t, age, x, y, dir, ax, ay, weight, leave, kick } = shot;
-  const v = spr(c.f), fall = fatalMotion(age), down = c.low || fall >= 0.47;
+  const { c, a, move, t, age, dir, ax, ay, weight, leave, impact, fall } = shot;
+  const v = spr(c.f), down = c.low || fall >= FATAL_FALL;
   // A man already on the ground stays there. One asking for mercy falls from his knees.
   Object.assign(v, { down, falling: !down, yielded: c.knee && t < 0, facing: c.low || !a ? v.facing : -dir,
-    fallP: c.knee ? 0.52 + 0.48 * poseEase(fall / 0.47) : poseEase(fall / 0.47),
-    pitch: c.low ? 0 : clamp(1 - (fall - 0.47) / FALL_LIE, 0, 1), flash: 0, cheer: 0, moving: false,
+    fallP: c.knee ? 0.52 + 0.48 * poseEase(fall / FATAL_FALL) : poseEase(fall / FATAL_FALL),
+    pitch: c.low ? 0 : clamp(1 - (fall - FATAL_FALL) / FALL_LIE, 0, 1), settle: c.low ? impact : 0,
+    flash: 0, cheer: 0, moving: false,
     abil: null, windup: false, atkU: 1, hit: 0, guarding: false, guard: 0, gath: 0 });
   if (c.kind === 'retiarius' && t > -0.14 && leave > 0.3) v.snare = leave;
   v.pose = sprPose(v);
-  if (!down) { v.pose.lean -= 3 * kick; v.pose.hx -= kick; }
+  if (!down && a) {
+    // The blow snaps him back. A hook, the net or a wolf's jaws wrench him forward as the attacker pulls away.
+    const p = v.pose, haul = c.kind === 'thraex' || c.kind === 'retiarius' || c.kind === 'wolf';
+    const pull = haul ? Math.sin(Math.PI * clamp((fall - 0.055) / 0.31, 0, 1)) : 0;
+    const force = (c.knee ? 0.65 : 1) * impact;
+    p.px -= 2 * force; p.lean += 5 * pull - 5 * force; p.ht -= 2 * force; p.hx -= force;
+    p.sy += 5 * force; p.a1 += 28 * force; p.av += 36 * force; p.py += 3 * pull;
+    if (!c.knee && (c.kind === 'hoplomachus' || c.kind === 'boar')) p.lift += 5 * force;
+  }
   drawSprite(ctx, v);
   if (!a) return;
 
@@ -3113,13 +3160,26 @@ function drawFatalPair(ctx, shot, spr) {
     windup: beat < 0, windP: loaded, atkU: clamp(follow / 0.48, 0, 1), atkAnim: clamp(1 - follow / 0.45, 0, 1) });
   if (a.g.beast) {
     const leap = Math.sin(Math.PI * clamp((t + 0.24) / 0.48, 0, 1));
-    o.y -= leap * (c.kind === 'boar' || c.low ? 0 : c.kind === 'wolf' ? 6 : 4);
+    o.y -= leap * (c.kind === 'boar' || c.low || c.knee ? 0 : c.kind === 'wolf' ? 6 : 4);
+    o.x += dir * impact * (c.kind === 'wolf' ? 3 : 6);
+    if (c.low || c.knee) {
+      // Lower the chest and muzzle together when the victim is already on the sand.
+      const dip = poseEase(1 + t / 0.16) * poseEase(1 - follow / 0.44) * (c.low ? 1 : 0.4);
+      o.falling = true; o.fallP = 0.55 * dip;
+      o.low = Math.round((c.kind === 'claw' ? 11 : 7) * dip);
+    }
   } else {
     const p = o.pose = sprPose(o);
     if (shield) {       // his shield goes first, and the short thrust comes from behind it
       const push = poseEase(1 + t / 0.2) * poseEase(1 - t / 0.28);
-      p.sx += 6 * push; p.st -= 12 * push; p.lean += 4 * push; p.px += 3 * push; p.ffx += 4 * push;
+      p.sx += 7 * push; p.st -= 18 * push; p.lean += 4 * push; p.px += 3 * push; p.ffx += 4 * push;
     }
+    // Drive the point home, then rip it free as his knees give.
+    const drive = (shield && age < 0 ? 0 : impact) * (c.low ? 0.5 : 1);
+    p.px += 2 * drive; p.lean += 2 * drive; p.ffx += 4 * drive;
+    if (c.kind === 'hoplomachus') p.av -= 11 * drive;
+    if (c.kind === 'thraex') { p.a2 += 14 * drive; p.av += 14 * drive; }
+    if (second) { p.b2 -= 15 * drive; p.bv -= 25 * drive; }
     // Follow the target down with the point. A hooked blade comes over the top of the guard.
     const low = (c.low ? 1 : c.knee ? 0.42 : 0) * poseEase(1 + beat / 0.17) * poseEase(1 - follow / 0.43);
     p.py += 4 * low; p.lean += 3 * low;
@@ -3133,7 +3193,7 @@ function drawFatalPair(ctx, shot, spr) {
   }
   // The blade leaves the same trail as a normal swing, stretched in time around contact.
   if (a.g.beast && follow >= 0 && follow < 0.26) {
-    drawVfx(ctx, { vfx: [{ k: 'maul', kind: a.g.cls, x: ax / 2, y: ay / 2, dir, t: follow, dur: 0.26 }] }, false);
+    drawVfx(ctx, { vfx: [{ k: 'maul', kind: a.g.cls, x: ax / 2, y: (ay + (o.low || 0)) / 2, dir, t: follow, dur: 0.26 }] }, false);
   } else if (follow >= 0 && follow < 0.18 && swing) {
     const sv = SWING[swing].vfx, lower = c.low ? 11 : c.knee ? 5 : 0;
     drawVfx(ctx, { vfx: [{ ...sv, k: sv.jab ? 'jab' : 'swing', t: follow, dur: 0.18, dir,
@@ -5303,8 +5363,8 @@ function drawBattle(ctx, B) {
   ctx.fillStyle = '#1a1210'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   const K = ctx.canvas.width / 1280;          // how many canvas pixels to one of the arena's own (see fitScenes in main.js)
   const shot = B.kill || B.fatal ? fatalFrame(B) : null;
-  const shx = shot ? shot.kick * 6 * shot.dir : B.shake > 0.2 ? Math.round(rand(-1, 1) * B.shake) * SCALE : 0;
-  const shy = shot ? -Math.abs(shot.kick) * 5 : B.shake > 0.2 ? Math.round(rand(-1, 1) * B.shake * 0.6) * SCALE : 0;
+  const shx = shot ? shot.kick * 15 * shot.dir : B.shake > 0.2 ? Math.round(rand(-1, 1) * B.shake) * SCALE : 0;
+  const shy = shot ? -Math.abs(shot.kick) * 10 + Math.sin(shot.slam * 2 * Math.PI) * (1 - shot.slam) * 13 : B.shake > 0.2 ? Math.round(rand(-1, 1) * B.shake * 0.6) * SCALE : 0;
 
   // The camera. While they fight it follows them: it frames the men still standing, coming closer when they are
   // bunched and drawing back when they spread, in a few fixed steps so that the picture is not forever creeping. It
@@ -5339,8 +5399,8 @@ function drawBattle(ctx, B) {
   const w = shot ? shot.weight : 0, CW = 1280, CH = 720;
   if (shot) cam = {
     x: cam.x + ((shot.x + shot.ax) / 2 - cam.x) * w,
-    y: cam.y + (shot.y - 30 - cam.y) * w,
-    z: cam.z + (2.36 - cam.z) * w,
+    y: cam.y + (shot.y - 24 + (shot.c.low ? 8 : 8 * poseEase(shot.fall / 0.68)) - cam.y) * w,
+    z: cam.z + (2.64 + 0.38 * shot.impact - cam.z) * w,
   };
   const cz = cam.z + (shot || finish ? 0 : Math.min(0.05, B.flashT * 0.45));      // and it starts forward at a heavy blow
   // While the fight waits on a choice of fighter or ability, the choices lie across the foot
@@ -5588,7 +5648,15 @@ function drawBattle(ctx, B) {
   // What is in the air: blood, dust, sparks off a shield. A drop of blood that is going fast is drawn out behind itself, darker, the way it came.
   if (!B.kill) for (const p of B.parts) {
     const z = p.s || 2, px = Math.round(p.x * 2), py = Math.round((p.y - p.h) * 2);
-    if (!p.spark && !p.drip) { const ax = p.vx > 9 ? -1 : p.vx < -9 ? 1 : 0, ay = p.vh > 14 ? 1 : p.vh < -14 ? -1 : 0, tz = Math.max(1, z - 1); if (ax || ay) { ctx.fillStyle = '#7a1a12'; ctx.fillRect(ax < 0 ? px - tz : ax > 0 ? px + z : px, ay < 0 ? py - tz : ay > 0 ? py + z : py, tz, tz); } }
+    if (p.spray) {
+      // Draw a short, tapering streak along the flight of each drop.
+      const len = Math.ceil(Math.max(Math.abs(p.vx), Math.abs(p.vh)) * 0.075);
+      ctx.fillStyle = p.spark ? '#e39430' : '#72110f';
+      for (let i = 1; i <= len; i++) {
+        const k = i * 0.075 / len, size = i > len / 2 ? 1 : z;
+        ctx.fillRect(Math.round(px - p.vx * k), Math.round(py + p.vh * k), size, size);
+      }
+    } else if (!p.spark && !p.drip) { const ax = p.vx > 9 ? -1 : p.vx < -9 ? 1 : 0, ay = p.vh > 14 ? 1 : p.vh < -14 ? -1 : 0, tz = Math.max(1, z - 1); if (ax || ay) { ctx.fillStyle = '#7a1a12'; ctx.fillRect(ax < 0 ? px - tz : ax > 0 ? px + z : px, ay < 0 ? py - tz : ay > 0 ? py + z : py, tz, tz); } }
     ctx.fillStyle = p.col; ctx.fillRect(px, py, z, z);
     if (z === 3) { ctx.fillStyle = '#e8584a'; ctx.fillRect(px, py, 1, 1); }
   }

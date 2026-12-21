@@ -805,7 +805,7 @@ function showBack(ctx, B, T) {
     ctx.fillStyle = 'rgba(255,238,196,.16)'; ctx.fillRect(x0 + 1, y, Math.max(0, len - 2), 1);
     if (c.wide) { ctx.fillStyle = 'rgba(96,66,30,.14)'; ctx.fillRect(x - len / 2, y - 3, len, 1); ctx.fillRect(x - len / 2 + 3, y + 3, len - 6, 1); ctx.fillStyle = 'rgba(255,238,196,.1)'; ctx.fillRect(x - len / 2 + 2, y - 2, len - 4, 1); }
   }
-  for (const s of B.stains) {
+  for (const marks of [B.stains, B.spatter || []]) for (const s of marks) {
     const age = T - (s.t || 0), x = Math.round(s.x * 2), y = Math.round(s.y * 2);
     // On snow it does not go brown, as it does where sand drinks it: it stays red, and what soaks out round it is pink.
     if (s.sn === undefined) s.sn = fightSnow(B, x, y) > 0.4 ? 1 : 0;
