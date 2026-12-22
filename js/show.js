@@ -641,8 +641,40 @@ function showSway(ctx, B, T) {
   }
 }
 
-function showBanner(ctx, x, c, cD, T, blow) {
+// A house hangs its colours from a bronze rod. As the hem lifts in the wind the
+// crest stays on the taut part of the cloth, and the fringe follows the gust.
+function showBanner(ctx, x, c, cD, T, blow, house) {
   const R = (bx, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(bx, y, w, h); };
+  if (house !== undefined) {
+    const mid = x + 6, glint = '#ffd379', gold = '#ca892e', fold = shade(c, 0.8);
+    // A fold is one band of cloth until the wind moves the next row another pixel.
+    const wave = j => Math.round((Math.sin(T * 2.6 + j * 0.26 + x) * (0.6 + blow) + blow * 6) * (j / 42) ** 2);
+    for (let j = 0, h; j < 42; j += h) {
+      const off = wave(j), w = j < 36 ? 10 : Math.round((42 - j) * 1.7), left = mid + off - w, y = 54 + j;
+      h = 1; while (j + h < 33 && wave(j + h) === off) h++;
+      R(left - 1, y + 2, w * 2 + 2, h, '#32111880');
+      R(left, y, w * 2 + 1, h, cD); R(left + 1, y, w * 2 - 1, h, fold);
+      if (j < 36) {
+        R(left + 2, y, 1, h, gold); R(left + 18, y, 1, h, gold);
+        R(left + 4, y, 2, h, c); R(left + 6, y, 2, h, '#24102246'); R(left + 14, y, 2, h, c);
+      }
+      if (j >= 33) for (const sign of [-1, 1]) {
+        const tip = mid + off + w * sign;
+        R(tip, y, 1, 1, gold); R(tip, y + 3, 1, 2, glint);
+      }
+    }
+    R(mid - 14, 52, 29, 2, '#46201a'); R(mid - 14, 52, 29, 1, gold);
+    for (const side of [-1, 1]) {
+      R(mid + 14 * side - 1, 51, 3, 3, gold); R(mid + 14 * side - 1, 51, 2, 2, glint);
+      for (let j = 0; j < 5; j++) {
+        const k = mid + (6 - j) * side; R(k, 71 + j, 1, 3, gold); R(k + side, 71 + j, 1, 2, glint);
+      }
+    }
+    R(mid, 65, 1, 10, glint);
+    if (house) for (let j = 0; j < 4; j++) R(mid - 5 + j, 66 + j, 11 - j * 2, 1, glint);
+    else R(mid - 3, 71, 7, 1, glint);
+    return;
+  }
   R(x - 1, 68, 14, 2, '#3a2a1c');
   for (let j = 0; j < 13; j++) {
     // (it sways as cloth does that hangs, and a gust has the foot of it out downwind, and shaking)
@@ -766,7 +798,10 @@ function showBack(ctx, B, T) {
       if (c.t < 0) continue;
       const k = c.t / c.dur, x = clamp(c.x, 20, 408), y = c.y - k * 7, w = ctx.measureText(c.word).width;
       // (not where it would lie under a plate of the interface or a line of the telling: B._hud, which drawBattle keeps, has where those are on the glass)
-      { const V = B.view || { z: 1, ox: 0, oy: 0 }, gx = v => (v * FINE * V.z + V.ox) / SCALE, gy = v => (v * FINE * V.z + V.oy) / SCALE, b = [gx(x - w / 2 - 2), gy(y - 5), gx(x + w / 2 + 2), gy(y + 3)]; if ((B._hud || []).some(p => b[0] < p[2] && p[0] < b[2] && b[1] < p[3] && p[1] < b[3])) continue; }
+      { const V = B.view || { z: 1, ox: 0, oy: 0 }, gx = v => (v * FINE * V.z + V.ox) / SCALE, gy = v => (v * FINE * V.z + V.oy) / SCALE, b = [gx(x - w / 2 - 2), gy(y - 5), gx(x + w / 2 + 2), gy(y + 3)];
+        if (B._clock && b[0] < B._clock[2] && B._clock[0] < b[2] && b[1] < B._clock[3] && B._clock[1] < b[3]) continue;
+        if ((B._hud || []).some(p => b[0] < p[2] && p[0] < b[2] && b[1] < p[3] && p[1] < b[3])) continue;
+      }
       ctx.globalAlpha = Math.min(1, k * 8) * Math.min(1, (1 - k) * 3);
       ctx.fillStyle = 'rgba(12,8,5,.78)'; ctx.fillRect(x - w / 2 - 2, y - 5, w + 4, 7); ctx.fillRect(x - 1, y + 2, 2, 1);
       ctx.fillStyle = c.side >= 0 ? shade(B.col[c.side], 1.5) : '#fff0c8'; ctx.fillText(c.word, x, y);
@@ -776,12 +811,29 @@ function showBack(ctx, B, T) {
   if (B.wild) showWild(ctx, B, T);
   if (!B.wild) {                      // the editor, the banners and the pennants belong to an arena
   showEditor(ctx, B, T);
+  // heat: by day the foot of the wall and the far sand swim a little. Not after dark, nor under cloud, nor in winter,
+  // nor while snow lies (the rows are bare sand, and would show through it).
+  let hot = true;
+  if (typeof yardSky === 'function' && typeof yardWeather === 'function' && typeof sceneClock === 'function') { const sky = yardSky(sceneClock()), wx = yardWeather(sceneClock()); hot = !!sky.sun && sky.night < 0.15 && !(wx.over > 0.5) && !(wx.white > 0.02) && !(typeof sceneSeason === 'function' && sceneSeason() === 3); }
+  if (hot && !B.wild && B.light !== 'dusk' && B.shake <= 0.2 && (!B.cam || B.cam.z === 1)) {
+    // The rows are taken from the painted backdrop, not from the picture as it stands: drawing a canvas onto itself
+    // makes the browser copy the whole of it first, every time, and at twenty rows a frame that was most of the cost
+    // of a frame whenever the view was drawn back (the entrance, the verdict, and a fixed view throughout).
+    const bg = B._bg;
+    if (bg) for (let y = 80; y < 100; y++) {
+      const a = Math.sin(T * 3.1 + y * 0.83) * (1 - (y - 80) / 26);
+      if (Math.abs(a) > 0.62) ctx.drawImage(bg, 0, y, 428, 1, a > 0 ? 1 : -1, y, 428, 1);
+    }
+  }
   // (each of them by the wind where it hangs: so a gust is seen to cross the arena, one banner after the next)
-  // (a banner hangs in the middle of a bay of the wall, twenty-four dots on from its pier: each side's own in the
-  // outermost bay of its end, and in a greater arena one of gold in every bay between them but the gate's)
+  // A banner hangs twenty-four dots on from its pier. In a greater arena
+  // each house flanks the gate as well, with a pennant of gold between its two standards.
   { const bay = i => ARENA_PIERS[i] + 24;
-    showBanner(ctx, bay(0), B.col[0], B.colD[0], T, showWind(B, bay(0), 76, T)); showBanner(ctx, bay(6), B.col[1], B.colD[1], T + 2, showWind(B, bay(6), 76, T));
-    if (th.banners) for (const i of [1, 2, 4, 5]) showBanner(ctx, bay(i), '#d9a441', '#a87a26', T + bay(i), showWind(B, bay(i), 76, T)); }
+    for (const i of th.banners ? [0, 1, 2, 4, 5, 6] : [0, 6]) {
+      const t = i > 3 ? 1 : 0, gold = i === 1 || i === 5;
+      showBanner(ctx, bay(i), gold ? '#d9a441' : B.col[t], gold ? '#a87a26' : B.colD[t], T + bay(i), showWind(B, bay(i), 76, T), gold || th.planks ? undefined : t);
+    }
+  }
   // The awning of a great arena: its hem hangs in a row of tongues, one to each stripe (arenaAwning paints the
   // stripes), and where a gust is on it they lift and belly by turns, the ripple of it running along the cloth.
   // Still, they hang as they were cut; and with snow lying on it, it does not stir.
@@ -855,20 +907,6 @@ function showBack(ctx, B, T) {
     if (q >= 1) R(x - 6, y - 1, 13, 2, 'rgba(0,0,0,.2)');
     lay(true); R(x + 1, y - 5, 3, 4, '#1c1310'); lay(false);
   }
-  // heat: by day the foot of the wall and the far sand swim a little. Not after dark, nor under cloud, nor in winter,
-  // nor while snow lies (the rows are bare sand, and would show through it).
-  let hot = true;
-  if (typeof yardSky === 'function' && typeof yardWeather === 'function' && typeof sceneClock === 'function') { const sky = yardSky(sceneClock()), wx = yardWeather(sceneClock()); hot = !!sky.sun && sky.night < 0.15 && !(wx.over > 0.5) && !(wx.white > 0.02) && !(typeof sceneSeason === 'function' && sceneSeason() === 3); }
-  if (hot && !B.wild && B.light !== 'dusk' && B.shake <= 0.2 && (!B.cam || B.cam.z === 1)) {
-    // The rows are taken from the painted backdrop, not from the picture as it stands: drawing a canvas onto itself
-    // makes the browser copy the whole of it first, every time, and at twenty rows a frame that was most of the cost
-    // of a frame whenever the view was drawn back (the entrance, the verdict, and a fixed view throughout).
-    const bg = B._bg;
-    if (bg) for (let y = 80; y < 100; y++) {
-      const a = Math.sin(T * 3.1 + y * 0.83) * (1 - (y - 80) / 26);
-      if (Math.abs(a) > 0.62) ctx.drawImage(bg, 0, y, 428, 1, a > 0 ? 1 : -1, y, 428, 1);
-    }
-  }
   showBlown(ctx, B, T);       // what the wind takes off the ground
   showShade(ctx, B);          // and the shadows of the clouds going over it
 }
@@ -883,7 +921,23 @@ function showFront(ctx, B, T) {
     const x = Math.round(p.x) - r, y = Math.round(p.y - (1 - k) * 7) - r, cap = r > 2 ? 2 : 1;
     ctx.fillStyle = `rgba(${D.soft},${(0.42 * D.a * k).toFixed(3)})`;
     ctx.fillRect(x + cap, y, r * 2 - cap * 2, 1); ctx.fillRect(x, y + 1, r * 2, r - 1); ctx.fillRect(x + 1, y + r, r * 2 - 2, 1);
+    if (!B.wild && D === DUST_SAND) {
+      ctx.fillStyle = 'rgba(255,221,145,' + 0.23 * k + ')'; ctx.fillRect(x - 2, y - 1, r * 2 + 4, r + 2);
+      ctx.fillStyle = 'rgba(255,243,196,' + 0.8 * k + ')'; ctx.fillRect(x + r, y - 2, 1, 1); ctx.fillRect(x + r * 2 + 1, y + r, 1, 1);
+    }
     if (r > 2) { ctx.fillStyle = `rgba(255,255,255,${(0.1 * D.a * k).toFixed(3)})`; ctx.fillRect(x + cap, y, r, 1); }
+  }
+  // When the crowd has a victor, petals drift in from the seats. Use the
+  // ceremony clock, so that a pause holds them still along with the fighters.
+  if (B.over && B.winner === 0 && B.outro > 0.7 && !B.wild && !B.blunt) {
+    const t = B.outro - 0.7;
+    for (let i = 0; i < 160; i++) {
+      const y = Math.round((t * (35 + i % 27) + 227 - (i * 83 % 227)) % 227);
+      if (y > t * (35 + i % 27)) continue;
+      const x = Math.round((i * 113) % 428 + Math.sin(i + t * 2.7) * 9);
+      ctx.fillStyle = SHOW_PETALS[i % SHOW_PETALS.length]; ctx.fillRect(x, y, 1 + (Math.sin(i + t * 6) > 0 ? 2 : 0), 2);
+      ctx.fillStyle = '#ffdf8888'; ctx.fillRect(x, y, 2, 1);
+    }
   }
   for (const o of S.thrown) {
     const x = o.x0 + (o.x1 - o.x0) * o.t, y = o.y0 + (o.y1 - o.y0) * o.t - Math.sin(o.t * Math.PI) * o.arc;
