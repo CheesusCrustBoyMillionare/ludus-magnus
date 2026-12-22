@@ -7575,6 +7575,19 @@ function campRow(g) {
     <div class="gauges"><div${tip('health')}>${bar('hp', g.hp, maxHp(g))}</div><div${tip('fatigue')}>${bar('fat', g.fatigue, 100)}</div><div${tip('morale')}>${bar('mor', g.morale, 100)}</div></div>
   </div>`;
 }
+// A gold eagle between two sprays of laurel on the expedition's standard.
+function campStandard() {
+  const leaf = '<path d="M0 0Q-6 -6 0 -15Q5 -6 0 0M0 -1Q-1 -5 0 -10Q1 -5 0 -1" fill-rule="evenodd"/>';
+  const half = '<path d="M55 94Q13 82 15 43Q15 24 34 9Q17 24 17 43Q16 80 56 91Z"/>' + Array.from({ length: 9 }, (_, i) => {
+    const a = (115 + i * 13) * Math.PI / 180;
+    return `<g transform="translate(${Math.round(57 + 41 * Math.cos(a))} ${Math.round(47 + 44 * Math.sin(a))}) rotate(${-65 + i * 13})"><g transform="rotate(-38)">${leaf}</g><g transform="rotate(33) scale(.85)">${leaf}</g></g>`;
+  }).join('') + '<g transform="translate(30 15) rotate(43)">' + leaf + '</g><path d="M50 45L39 38L16 27L19 34L33 43L20 39L25 47L36 50L25 50L32 56L41 55L33 59L39 62L46 57L41 68L38 67L37 71L43 72L46 66L43 77L49 74L50 62Z"/>';
+  return `<div class="campflag"><svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">${half}<g transform="translate(100) scale(-1 1)">${half}</g><path d="M43 45L49 35L45 34L42 36L42 31L54 30L59 48L52 65L52 79L48 79L47 65Z"/></svg></div>`;
+}
+function campHeading(days) {
+  return `<div class="campheading"${tip('day')}>${campStandard()}<div><h1>${$t('province.campHeading.expedition')}</h1>
+    <div>${$t('province.campHeading.week_day_v', { day: G.day, v: days === 1 ? $t('province.campHeading.1_week_out') : $t('province.campHeading.days_weeks_out', { days }) })}</div></div></div>`;
+}
 function renderWilds() {
   const el = $('#wilds');
   if (!el) return;
@@ -7586,7 +7599,7 @@ function renderWilds() {
   const unseen = men.filter(g => g.quest && QUESTS[g.quest.id] && !wildSites().some(st => (st.journey || QUEST_SITE[st.kind]) && questAt(st) === g && siteKnown(st)));      // a journey whose place is not yet on the list below
   const journeys = unseen.map(g => `<div><b>${g.name}</b>: ${questWhere(g)}.</div>`).join('');
   const lead = eagleLead();
-  const head = `<div class="camphead"><div class="title"><span>${$t('province.renderWilds.head.the_province')}</span><span class="hbtns"><button class="mini ${errands().length || owed().length || bountyLive() || talesOpen().length || G.roster.some(g => g.quest) ? 'primary' : ''}" data-act="quests"${tip($t('province.renderWilds.head.everything_the_school_has_been'))}>${$t('province.renderWilds.head.quests')}</button><button class="mini" data-act="help"${tip($t('province.renderWilds.head.help_how_the_game_works_and_the'))}>${$t('province.renderWilds.head.help')}</button><button class="mini" data-act="menu"${tip($t('province.renderWilds.head.settings_saves_statistics_of', { v: typeof escFree === 'function' && !escFree() ? '' : $t('province.renderWilds.head.key_esc') }))}>${$t('province.renderWilds.head.menu')}</button></span></div>
+  const head = `${campHeading(F.days)}<div class="camphead"><div class="title"><span class="hbtns"><button class="mini ${errands().length || owed().length || bountyLive() || talesOpen().length || G.roster.some(g => g.quest) ? 'primary' : ''}" data-act="quests"${tip($t('province.renderWilds.head.everything_the_school_has_been'))}>${$t('province.renderWilds.head.quests')}</button><button class="mini" data-act="help"${tip($t('province.renderWilds.head.help_how_the_game_works_and_the'))}>${$t('province.renderWilds.head.help')}</button><button class="mini" data-act="menu"${tip($t('province.renderWilds.head.settings_saves_statistics_of', { v: typeof escFree === 'function' && !escFree() ? '' : $t('province.renderWilds.head.key_esc') }))}>${$t('province.renderWilds.head.menu')}</button></span></div>
       <div class="stat"${tip('day')}>${$t('province.renderWilds.head.ic_day_week_days_out', { ic: ic('day'), day: G.day, days: F.days })}</div>
       <div class="stat"${tip('denarii')}><b class="${G.denarii < 0 ? 'bad' : 'gold'}">${ic('coin')}${G.denarii}</b><span>${$t('province.renderWilds.head.v_v2_a_week', { v: stipend() - upkeep() >= 0 ? '+' : '', v2: stipend() - upkeep() })}</span></div>
       <div class="stat games"${tip('awaygames')}><b>${ic('games')}${dg === 0 ? $t('province.renderWilds.head.this_week') : dg + (dg === 1 ? ' week' : ' weeks')}</b><span>${dg === 0 ? $t('province.renderWilds.head.games_at_the_arena') : $t('province.renderWilds.head.games_at_the_arena_2')}</span></div></div>`;
