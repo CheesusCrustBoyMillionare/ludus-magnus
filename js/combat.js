@@ -5471,13 +5471,13 @@ function arenaLight(ctx, B, sky, over, dusk) {
   // when the sun reaches another pixel or the cloud cover changes.
   const sun = dusk ? 322 : sky && sky.sun ? Math.round(214 + (sky.sun[0] - 295) * 0.48) : null;
   const light = sun === null ? 0 : Math.round(64 * clamp(1 - over * 1.3, 0, 1) * (dusk ? 0.65 : clamp(1 - sky.night * 3, 0, 1))) / 64;
-  const cv = B._rays || (B._rays = Object.assign(document.createElement('canvas'), { width: 428, height: 150 }));
-  if (cv.sun !== sun || cv.light !== light) {
-    cv.sun = sun; cv.light = light;
-    const g = cv.getContext('2d'); g.clearRect(0, 0, 428, 150);
+  const rays = B._rays || (B._rays = Object.assign(document.createElement('canvas'), { width: 428, height: 150 }));
+  if (rays.sun !== sun || rays.light !== light) {
+    rays.sun = sun; rays.light = light;
+    const g = rays.getContext('2d'); g.clearRect(0, 0, 428, 150);
     arenaRays(g, sun, light);
   }
-  ctx.drawImage(cv, 0, 0);
+  ctx.drawImage(rays, 0, 0);
 }
 function arenaRays(ctx, x, light) {
   const shade = ctx.createLinearGradient(0, 0, 0, 86);
