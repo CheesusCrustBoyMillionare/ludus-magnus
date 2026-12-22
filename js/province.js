@@ -30,9 +30,21 @@ const prov = { land: null, raf: 0, last: 0, prev: 0, path: null, trail: [], face
 function provMarks(setDown, { R, sh2, tree, house }, { on, GR, HL, SD, MS, FO, byRoad, byWater, tx0, ty0, wet, at }) {
   // -- the Home Fields --
   setDown(1, on(GR, $t('province.provMarks.the_home_fields')), 20, $t('province.provMarks.the_great_oak'), (x, y) => {
-    sh2(x - 1, y + 10, 32); R(x + 13, y - 2, 4, 12, '#4a3320'); R(x + 11, y + 8, 8, 2, '#4a3320'); R(x + 13, y - 2, 1, 12, '#6b4f2c');
-    R(x + 2, y - 22, 26, 16, '#35602b'); R(x + 5, y - 26, 20, 4, '#35602b'); R(x, y - 18, 30, 9, '#35602b'); R(x + 8, y - 28, 12, 2, '#35602b');
-    R(x + 4, y - 24, 11, 7, '#4c7f38'); R(x + 1, y - 18, 9, 5, '#4c7f38'); R(x + 8, y - 27, 7, 2, '#69a04a'); R(x + 5, y - 23, 5, 2, '#69a04a'); R(x + 20, y - 12, 8, 3, '#274a20');
+    sh2(x - 1, y + 10, 32);
+    for (let q = 0; q < 12; q++) R(x + 12 + q * 2, y + 7 + q, 31 - Math.abs(6 - q) * 3, 1, 'rgba(16,43,40,.36)');
+    // The limbs fork out low above the roots. Leave the right one clear for the swing.
+    for (let j = 0; j < 22; j++) {
+      const a = Math.round(1.3 * Math.sin(j * 0.29)), w = j < 3 ? 8 - j : 5;
+      for (const d of [-1, 1]) {
+        const u = x + 15 + a + d * Math.max(0, j - 9), v = y + 9 - j;
+        R(u - w + 2, v, w + 1, 1, '#36201b'); R(u - w + 2, v, 2, 1, '#9f5832'); R(u - 1, v, 1, 1, '#6a3425');
+      }
+    }
+    for (const [u, v, r] of [[8,-12,9],[22,-12,9],[0,-16,8],[30,-16,8],[14,-16,10],[5,-21,8],[24,-21,9],[15,-25,8]]) {
+      provBough(R, x + u, y + v, r, ['#163b21', '#366627', '#82a626', '#ffda55']);
+      provBough(R, x + u - 3, y + v - 1, 4, ['#294e21', '#638521', '#bec638', '#fff398']);
+    }
+
     R(x + 24, y - 6, 1, 9, '#c9b890'); R(x + 27, y - 6, 1, 9, '#c9b890'); R(x + 24, y + 3, 4, 1, '#6b4f2c');      // a swing
   });
   setDown(2, on(GR, $t('province.provMarks.the_home_fields')), 22, $t('province.provMarks.a_villa_in_its_garden'), (x, y) => {
@@ -43,6 +55,19 @@ function provMarks(setDown, { R, sh2, tree, house }, { on, GR, HL, SD, MS, FO, b
   });
   setDown(3, (tx, ty) => on(GR, $t('province.provMarks.the_home_fields'))(tx, ty) && byRoad(tx, ty), 16, $t('province.provMarks.the_old_arch'), (x, y) => {
     sh2(x - 1, y + 10, 26); for (const px of [0, 17]) { R(x + px, y - 14, 6, 24, '#d8d2c0'); R(x + px, y - 14, 1, 24, '#f0e8d6'); R(x + px + 5, y - 14, 1, 24, '#b5aa94'); }
+    for (const u of [x, x + 17]) {
+      R(u + 5, y - 14, 2, 22, '#854323'); R(u + 4, y - 14, 1, 22, '#cb9055');
+      R(u, y - 14, 1, 22, '#fff2c4'); R(u + 1, y - 14, 1, 22, '#c89662');
+      for (let j = -9; j < 8; j += 4) R(u, y + j, 6, 1, '#ac7958');
+      R(u - 1, y - 9, 8, 2, '#ffe1a0'); R(u - 1, y - 7, 8, 1, '#754122');
+    }
+    for (let i = -5; i <= 5; i++) {
+      const rise = Math.round(Math.sqrt(30 - i * i));
+      R(x + 11 + i, y - 14, 1, 10 - rise, '#78442b');
+      R(x + 11 + i, y - 14, 1, 8 - rise, '#e5b476');
+      R(x + 11 + i, y - 7 - rise, 1, 1, '#fff0bc');
+    }
+    R(x - 2, y - 21, 28, 7, '#854424');
     R(x - 1, y - 21, 25, 7, '#d8d2c0'); R(x - 1, y - 21, 25, 1, '#f0e8d6'); R(x + 3, y - 18, 17, 1, '#8f8876'); R(x + 6, y - 14, 11, 2, '#c9c2ae'); R(x + 9, y - 25, 5, 4, '#b98a34'); R(x + 10, y - 27, 3, 2, '#dcae48');
   });
   setDown(4, on(GR, $t('province.provMarks.the_home_fields')), 16, $t('province.provMarks.the_wine_press'), (x, y) => {
@@ -390,8 +415,7 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
     'The great oak': {
       u: (x, y) => { lmSoft(x + 18, y + 10, 21, 4, 'rgba(20,40,10,.16)', 5); lmDab(x - 2, y + 7, 36, 6, 9, ['#8a6a3a', '#b89040', '#6b4f2c'], 6); },
       o: (x, y) => {
-        lmDab(x + 4, y - 24, 20, 14, 16, ['#4c7f38', '#274a20', '#69a04a', '#2d5524'], 7); R(x + 4, y - 7, 22, 1, '#274a20'); R(x + 2, y - 21, 1, 8, '#69a04a'); R(x + 9, y - 28, 6, 1, '#86b860');
-        R(x + 21, y - 22, 6, 12, 'rgba(10,30,10,.18)'); R(x + 10, y + 9, 3, 1, '#4a3320'); R(x + 18, y + 9, 4, 1, '#3a2818'); R(x + 14, y + 1, 1, 6, '#3a2818'); R(x + 15, y - 4, 2, 2, '#2a1c14');      // roots, the grain of the bark, a hollow
+        R(x + 10, y + 9, 3, 1, '#4a3320'); R(x + 18, y + 9, 4, 1, '#3a2818'); R(x + 14, y + 1, 1, 6, '#3a2818'); R(x + 15, y - 4, 2, 2, '#2a1c14');      // roots, the grain of the bark, a hollow
         R(x + 12, y - 5, 2, 4, '#4a3320'); R(x + 17, y - 6, 3, 2, '#4a3320'); R(x + 19, y - 8, 2, 2, '#4a3320');                                                                                   // the boughs going up into it
         R(x + 4, y + 6, 8, 1, '#a8834a'); R(x + 4, y + 7, 1, 2, '#6b4f2c'); R(x + 11, y + 7, 1, 2, '#6b4f2c');                                                                                      // a bench in its shade
       } },
@@ -765,6 +789,157 @@ function provGreater({ R, house, lmSoft, lmDab, lmRock }) {
 
 // ---------- the country, painted once ----------
 const TILE_COL = ['#7e9a4b', '#5d7f3f', '#93985c', '#5f7a4c', '#d8c48a', '#cdae78', '#8a6a3a', '#86a250', '#4f8fb8', '#8a8478'];      // in the order of the T_ kinds in wilds.js
+// One bough, dark underneath, with broken edges where the light catches it. The same little clusters must
+// come back when the tree is reflected or a traveller walks behind it, so their shape goes by the spot.
+function provBough(R, x, y, r, tones) {
+  const ry = Math.max(2, Math.round(r * 0.78));
+  for (let j = -ry; j <= ry; j++) {
+    const width = Math.round(r * Math.sqrt(1 - j * j / ((ry + 0.35) ** 2)));
+    const edge = wildHash(x, y + j, 2931), left = x - width + (edge < 0.24 ? 1 : 0), right = x + width - (edge > 0.74 ? 1 : 0);
+    const end = Math.min(right, Math.round(x + width * (0.42 - j / ry) + edge * 3 - 1));
+    R(left, y + j, right - left + 1, 1, tones[0]);
+    if (end >= left) R(left, y + j, end - left + 1, 1, tones[1]);
+    if (j <= 0) {
+      const sun = Math.max(1, Math.round((end - left) * (0.45 - j / ry * 0.25)));
+      R(left, y + j, sun, 1, tones[2]);
+      if (edge > 0.3) R(left + Math.floor(sun * edge), y + j, 1, 1, j < -ry * 0.4 ? tones[3] : tones[1]);
+    }
+    if (edge < 0.55) R(right, y + j, 1, 1, tones[j < 0 ? 1 : 0]);
+    if (j < ry) {
+      R(x + Math.floor(width * (edge * 2 - 1)), y + j, 1, 1, tones[j < 0 ? 3 : 2]);
+      if (r > 4) R(left + Math.floor(width * edge), y + j, 2, 1, tones[j < 0 ? 1 : 2]);
+    }
+  }
+}
+
+
+// The stone spans carry a pale coping on either side. For a bridge seen broadside, build each vault down
+// from the deck to the water. Keep the dark underside blue so the reflected light runs under the arch.
+function provSpan(R, x, y, i, length, wide) {
+  const arches = Math.max(1, Math.round(length / 15)), span = length / arches;
+  const offset = Math.abs(i - Math.round(i / span) * span), pier = offset < 1.45, edge = i === 0 || i === length;
+  if (wide) {
+    const rise = Math.sqrt(Math.max(0, offset * (span - offset)));
+    const depth = pier ? 12 : Math.round(12 - rise * 16 / span);
+    R(x, y + 5, 1, 13, 'rgba(0,34,52,.55)');
+    R(x, y + 5, 1, depth, '#603723');
+    R(x, y + 6, 1, depth - 2, i % 4 === 0 ? '#af7548' : '#d99d60');
+    R(x, y + 3 + depth, 1, 1, '#ffdc98');
+    if (pier) {
+      R(x, y + 6, 1, 10, offset < 0.6 ? '#ffd089' : '#a8673a');
+      R(x, y + 13, 1, 1, '#f6cd93');
+      R(x - 1, y + 17, 3, 1, '#91e7d9');
+    }
+  }
+  const block = (a, b, w, h, c) => wide ? R(x + a, y + b, w, h, c) : R(x + b, y + a, h, w, c);
+  block(0, -7, 1, 14, '#683c25');
+  block(0, -6, 1, 12, i % 5 === 0 ? '#d8a867' : '#f5c784');
+  for (const side of [-6, 4]) {
+    block(0, side, 1, 1, i % 4 === 0 ? '#d39c66' : '#ffebba');
+    block(0, side + 1, 1, 1, '#a2623a');
+    if (pier || edge) {
+      block(0, side - 2, 1, 4, offset < 0.6 ? '#edb574' : '#72442a');
+      block(0, side - 2, 1, 1, '#fff1b8');
+    }
+  }
+}
+
+
+// Broken limestone on the edge of the river. For each stone find the bank as it was painted, including
+// its bends within a tile. Leave both approaches to a bridge clear, and let the trees grow over the stones.
+function provBanks(R, at, lie) {
+  const river = wildFlow();
+  for (const index of river.keys()) {
+    const tx = index % WILD.TW, ty = (index - tx) / WILD.TW;
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      const land = at(tx + dx, ty + dy);
+      if (land === T_WATER || land === T_BRIDGE || land === T_ROAD || land === T_MARSH) continue;
+      for (let j = 0; j < 3; j++) {
+        const f = wildHash(tx + dx, ty + dy, j + 2920);
+        if (f < 0.27) continue;
+        const along = 3 * j - 3, cx = tx * 10 + 5 + dy * along, cy = ty * 10 + 5 + dx * along;
+        let n = 0;
+        while (n < 10 && lie(cx + dx * n + 0.5, cy + dy * n + 0.5) > 0) n++;
+        if (!n || n === 10) continue;
+        const x = cx + dx * n, y = cy + dy * n, r = 1 + Math.round(f * 3);
+        R(x - r, y, 2 * r + 2, 2, '#174047');
+        R(x - r, y + 1, r, 1, '#bcf1e4');
+        for (let k = 0; k <= r; k++) {
+          const w = r - Math.floor(k * 0.53);
+          R(x - w, y - k, w * 2 + 1, 1, '#514037');
+          R(x - w, y - k, w + 1, 1, k === r ? '#ffe3a3' : k >= r - 1 ? '#dcaa70' : '#95674a');
+          if (k > 0) R(x - w, y - k, 1, 1, '#f4ce8f');
+        }
+      }
+    }
+  }
+}
+
+
+// A second, finer pass over the turf, paving and water, before anything stands on them. The big patches of
+// sunlight break up into smaller drifts of grass and flowers. Work in strips like the snow, once a season.
+function* provGround(land, band, se) {
+  const ctx = land.getContext('2d'), W = land.width, H = land.height, rows = 60, strip = document.createElement('canvas');
+  strip.width = W; strip.height = rows;
+  const brush = strip.getContext('2d', { willReadFrequently: true });
+  // Two rows of the light at a time. Interpolate along them once, then down between them for each blade of grass.
+  const row = (y, step) => {
+    const a = new Float32Array(W);
+    for (let x = 0; x < W; x += step) {
+      const l = wildHash(x, y, 2951 + step), r = wildHash(x + step, y, 2951 + step);
+      for (let j = 0; j < step && x + j < W; j++) a[x + j] = l + (r - l) * j / step;
+    }
+    return a;
+  };
+  const drift = step => {
+    let a, b = row(0, step);
+    return y => {
+      const v = y % step;
+      if (!v) { a = b; b = row(y + step, step); }
+      const f = v / step;
+      return x => a[x] + (b[x] - a[x]) * f;
+    };
+  };
+  const field = drift(40), patch = drift(11), tuft = drift(4);
+  for (let top = 0; top < H; top += rows) {
+    const hh = Math.min(rows, H - top);
+    brush.drawImage(land, 0, top, W, hh, 0, 0, W, hh);
+    const slab = brush.getImageData(0, 0, W, hh), d = slab.data;
+    for (let y = top; y < top + hh; y++) {
+      const light = field(y), leaf = patch(y), tip = tuft(y);
+      for (let x = 0, i = (y - top) * W * 4; x < W; x++, i += 4) {
+        if (!d[i + 3]) continue;
+        const r = d[i], g = d[i + 1], b = d[i + 2], way = band[y * W + x];
+        const grain = wildHash(x, y, 2910);
+        if (way && r > g && g > b && r > 108) {
+          // Stagger the joints of the flagstones. The narrower lanes are still beaten earth.
+          const edge = way === 1 && (!band[y * W + x - 1] || !band[y * W + x + 1] || !band[(y - 1) * W + x] || !band[(y + 1) * W + x]);
+          const joint = (x + 2 * Math.floor(y / 3)) % 5 === 0 || y % 3 === 0;
+          const l = edge ? -41 : way === 2 ? 0 : joint ? -13 : y % 3 === 1 ? 33 : 15;
+          d[i] = r + l + grain * 15; d[i + 1] = g + l + grain * 19; d[i + 2] = b + l * 0.8 + grain * 14;
+        } else if (g > b + 24 && g > 78 && g > r - 9) {
+          const sun = (light(x) - 0.5) * 1.4 + (leaf(x) - 0.5) * 0.66 + (tip(x) - 0.5) * 0.42;
+          const blade = grain > 0.94 ? 37 : grain < 0.08 ? -31 : (grain - 0.5) * 23;
+          const a = se === 3 ? 0.42 : 1, warm = Math.max(0, sun);
+          d[i] = r + (sun * 92 + warm * 36 + blade + 4) * a;
+          d[i + 1] = g + (sun * 72 + blade * 0.86 + 12) * a;
+          d[i + 2] = b + (blade * 0.32 - sun * 24 - 12) * a;
+          if (se < 2 && g > 130 && leaf(x) > 0.58 && tip(x) > 0.45 && grain < 0.095) {
+            const red = light(x) + grain * 3 > 0.62;
+            d[i] = 255; d[i + 1] = red ? 52 : 244; d[i + 2] = red ? 26 : grain < 0.04 ? 82 : 204;
+          }
+        } else if (b > r + 30 && g > r + 35 && b >= g - 14) {
+          const shine = (light(x) - 0.5) * 68 + (leaf(x) - 0.5) * 36 + (grain - 0.5) * 17;
+          d[i] = r + shine * 0.28; d[i + 1] = g + shine; d[i + 2] = Math.max(d[i + 1] - 13, b + shine * 0.74);      // keep the shallows in the range provWet reads
+        }
+      }
+    }
+    ctx.putImageData(slab, 0, top);
+    yield;
+  }
+}
+
+
 // Painting it is a second's work. Done all at once, at the gate or the first time anybody at home asked where a
 // landmark stands, that was a second in which nothing moved. So it is a job that can be put down and taken up again:
 // it stops at each "yield" below, which is at the head of every row of the long loops and before each shorter piece.
@@ -790,7 +965,7 @@ function* provLandSteps(fresh, se) {
     let r, g, b, al = null;
     if (c[0] === '#') { const n = parseInt(c.length === 4 ? c[1] + c[1] + c[2] + c[2] + c[3] + c[3] : c.slice(1), 16); r = n >> 16; g = (n >> 8) & 255; b = n & 255; }
     else { const m = /rgba?\(([^)]+)\)/.exec(c); if (!m) return (seasonOf[c] = c); const q = m[1].split(','); r = +q[0]; g = +q[1]; b = +q[2]; al = q.length > 3 ? q[3].trim() : null; }
-    const green = Math.max(0, Math.min(1, (g - Math.max(r, b)) / 40));
+    const green = Math.max(0, Math.min(1, (g - Math.max(r, b)) / (se === 3 && g > b + 55 ? 10 : 40)));
     if (!green || b > r + 20) return (seasonOf[c] = c);      // not green; or the green of water
     const to = SEASON_TO[se], f = to[3] * green, ch = (v, t) => Math.max(0, Math.min(255, Math.round(v + (t - v) * f)));
     r = ch(r, to[0]); g = ch(g, to[1]); b = ch(b, to[2]);
@@ -860,6 +1035,7 @@ function* provLandSteps(fresh, se) {
     const todo = [[tx, ty]], got = []; let x0 = tx, x1 = tx, y0 = ty, y1 = ty;
     while (todo.length) { const [cx, cy] = todo.pop(), key = cy * TW + cx; if (span[key] || at(cx, cy) !== T_BRIDGE) continue; span[key] = 1; got.push(key); x0 = Math.min(x0, cx); x1 = Math.max(x1, cx); y0 = Math.min(y0, cy); y1 = Math.max(y1, cy); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) todo.push([cx + dx, cy + dy]); }
     const info = { style: Math.floor(h(x0, y0, 600) * 4), across: x1 - x0 >= y1 - y0 };
+    if (info.style === 0 && got.length >= 4) info.style = 1;      // masonry carries the long roads over the river
     if (info.style === 3 && got.length > 5) info.style = got.length > 12 ? 0 : 1;      // nobody fords a lake: a long crossing is built
     for (const key of got) span[key] = info;
     info.tiles = got.map(key => [key % TW, (key - key % TW) / TW]); crossings.push(info);
@@ -1162,7 +1338,7 @@ function* provLandSteps(fresh, se) {
   { const PW = TW * 10, PH = TH * 10, band = roadBand = new Uint8Array(PW * PH);      // every pixel the roads cover: 1 a road, 2 a lane
     let thin = false;
     const px1 = (x, y, w, hh, c) => { R(x, y, w, hh, c); const v = thin ? 2 : 1; for (let yy = Math.max(0, y); yy < Math.min(PH, y + hh); yy++) for (let xx = Math.max(0, x); xx < Math.min(PW, x + w); xx++) band[yy * PW + xx] = v; };
-    const stamp = (px, py, c) => { if (thin) { px1(px - 1, py - 2, 3, 4, c); px1(px - 2, py - 1, 4, 3, c); } else { px1(px - 2, py - 3, 4, 6, c); px1(px - 3, py - 2, 6, 4, c); } };
+    const stamp = (px, py, c) => { if (thin) { px1(px - 1, py - 2, 3, 4, c); px1(px - 2, py - 1, 4, 3, c); } else { px1(px - 3, py - 5, 6, 10, c); px1(px - 5, py - 3, 10, 6, c); } };
     const run = (ax, ay, bx, by, c1, c2) => { const n = Math.max(Math.abs(bx - ax), Math.abs(by - ay), 1); for (let i = 0; i <= n; i++) stamp(Math.round(ax + (bx - ax) * i / n), Math.round(ay + (by - ay) * i / n), i * 2 < n ? c1 : c2); };
     const shade = (tx, ty) => isLane(tx, ty) ? tint(roadCol(tx, ty), 0.92) : roadCol(tx, ty);
     for (let ty = 0; ty < TH; ty++) { yield; for (let tx = 0; tx < TW; tx++) {
@@ -1913,13 +2089,14 @@ function* provLandSteps(fresh, se) {
     if (straight === 'h') { A = [Math.min(...bxs) - 1, bys[0]]; Z = [Math.max(...bxs) + 1, bys[0]]; }
     else if (straight === 'v') { A = [bxs[0], Math.min(...bys) - 1]; Z = [bxs[0], Math.max(...bys) + 1]; }
     const legs = [[A, Z]]; if (!straight) for (const e of ends) if (e !== A && e !== Z && Math.min(Math.hypot(e[0] - A[0], e[1] - A[1]), Math.hypot(e[0] - Z[0], e[1] - Z[1])) > 2) legs.push([e, [Math.round((A[0] + Z[0]) / 2), Math.round((A[1] + Z[1]) / 2)]]);      // a third road coming onto it: a spur to the middle
-    const ST = [{ deck: '#8a6a3a', line: '#77592e', rail: '#5f4622', lit: '#a8834a', post: '#4a3620' }, { deck: '#b5ad9c', line: '#a39a8a', rail: '#8f8676', lit: '#cfc8b6', post: '#7d7566' }, { deck: '#6b4f2c', line: '#5a4326', rail: '#3a2a1c', lit: '#7a5a34', post: '#3a2a1c' }][B.style] || null;
+    const ST = [{ deck: '#8a6a3a', line: '#77592e', rail: '#5f4622', lit: '#a8834a', post: '#4a3620' }, null, { deck: '#6b4f2c', line: '#5a4326', rail: '#3a2a1c', lit: '#7a5a34', post: '#3a2a1c' }][B.style] || null;
     for (const [P, Q] of legs) {
       // from the edge of the one road tile to the edge of the other, so that it stands on both banks
       const ax = P[0] * 10 + 5, ay = P[1] * 10 + 5, zx = Q[0] * 10 + 5, zy = Q[1] * 10 + 5, wide = Math.abs(zx - ax) >= Math.abs(zy - ay), n = Math.max(Math.abs(zx - ax), Math.abs(zy - ay)), sx = Math.sign(zx - ax), sy = Math.sign(zy - ay);
       feats.push({ y: Math.min(ay, zy) - 6, d: () => {
         for (let i = 3; i <= n - 3; i++) {
           const u = wide ? ax + sx * i : Math.round(ax + (zx - ax) * i / n), v = wide ? Math.round(ay + (zy - ay) * i / n) : ay + sy * i, over = wet(at(Math.floor(u / 10), Math.floor(v / 10))) || at(Math.floor(u / 10), Math.floor(v / 10)) === T_BRIDGE;
+          if (B.style === 1) { provSpan(R, u, v, i - 3, n - 6, wide); continue; }
           if (!ST) {                           // a ford: flat stones set in the shallows, one after another
             if (!over) continue;
             if (i % 4 === 0) { const off = Math.floor(h(u, v, 601) * 5) - 2, sw = 3 + Math.floor(h(u, v, 609) * 2), px = wide ? u : u + off - 1, py = wide ? v + off - 1 : v; R(px - 1, py + 2, sw + 2, 2, 'rgba(230,243,250,.45)'); R(px, py, sw, 3, i % 8 ? '#a39a8a' : '#b5ad9c'); R(px, py, sw, 1, '#d0c8b6'); R(px, py + 3, sw, 1, 'rgba(0,30,60,.3)'); }
@@ -1930,11 +2107,11 @@ function* provLandSteps(fresh, se) {
           if (wide) {
             if (over) R(u, v + 5, 1, 2, 'rgba(0,20,40,.28)');
             if (over && i % 10 === 5) R(u, v + 4, 2, 3, ST.post);                                              // a trestle, or a pier, standing in the water
-            R(u, v - 4, 1, 9, plank); R(u, v - 4, 1, 1, ST.rail); R(u, v + 4, 1, 1, ST.rail); if (B.style === 1) R(u, v - 3, 1, 1, ST.lit);
+            R(u, v - 4, 1, 9, plank); R(u, v - 4, 1, 1, ST.rail); R(u, v + 4, 1, 1, ST.rail);
             if (i % 10 === 5) { R(u, v - 5, 1, 2, ST.post); R(u, v + 3, 1, 2, ST.post); }                        // the posts of the rail
           } else {
             if (over) R(u + 5, v, 2, 1, 'rgba(0,20,40,.28)');
-            R(u - 4, v, 9, 1, plank); R(u - 4, v, 1, 1, ST.rail); R(u + 4, v, 1, 1, ST.rail); if (B.style === 1) R(u - 3, v, 1, 1, ST.lit);
+            R(u - 4, v, 9, 1, plank); R(u - 4, v, 1, 1, ST.rail); R(u + 4, v, 1, 1, ST.rail);
             if (i % 10 === 5) { R(u - 5, v, 2, 1, ST.post); R(u + 4, v, 2, 1, ST.post); }
           }
         }
@@ -1946,7 +2123,7 @@ function* provLandSteps(fresh, se) {
   fresh.wood = WOOD;
   const peakDepth = (tx, ty) => { for (let r = 1; r <= 4; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && at(tx + dx, ty + dy) !== T_PEAK) return r; return 5; };
   // a tree: its kind, its size, and a shade of its own
-  const LEAF = { oak: ['#35602b', '#4c7f38', '#69a04a'], beech: ['#3f7032', '#5f9a46', '#7fb85a'], chestnut: ['#4a6a2a', '#7a9a3a', '#69a04a'], blossom: ['#4c7f38', '#69a04a', '#69a04a'],
+  const LEAF = { oak: ['#143820', '#337034', '#94ad31'], beech: ['#0d462f', '#548826', '#b4c23a'], chestnut: ['#263f24', '#647824', '#b8a439'], blossom: ['#4c7f38', '#69a04a', '#69a04a'],
     olive: ['#557a50', '#74986a', '#90b084'], yew: ['#21402a', '#2d5236', '#3a6442'], gold: ['#b0842a', '#d4a43a', '#ecc85c'], russet: ['#8f4422', '#b45f2c', '#cf8040'] };
   const tree = (cx, cy, kind, sz, f) => { const stood = firmK; firmK = 2; try { treeOne(cx, cy, kind, sz, f); } finally { firmK = stood; } };      // (a tree, and nothing that stands firm: see firm)
   const treeOne = (cx, cy, kind, sz, f) => {
@@ -1956,7 +2133,7 @@ function* provLandSteps(fresh, se) {
     // so that they are seen through the leaves and never lost in a wood.
     if (!solid) {
       const spire = kind === 'cypress' || kind === 'poplar', needle = kind === 'pine' || kind === 'fir' || kind === 'larch', bare = kind === 'dead' || kind === 'burnt', broad = !spire && !needle && !bare && kind !== 'stone' && kind !== 'birch' && kind !== 'willow';
-      const wd = spire ? 1 : bare ? 3 : broad ? Math.ceil(sz * 1.7) : sz + 1, up = spire ? sz * 2 + 8 : needle ? 6 + (2 + Math.floor(sz / 2)) * 2 : broad ? 4 + Math.ceil(sz * 1.8) : sz + 6;
+      const wd = spire ? 2 : bare ? 3 : broad ? Math.ceil(sz * 1.7) : sz + 1, up = spire ? sz * 2 + 8 : needle ? 6 + (2 + Math.floor(sz / 2)) * 2 : broad ? 5 + Math.ceil(sz * 1.8) : sz + 6;
       overs.push({ x0: cx - wd, x1: cx + wd + 1, y0: cy - up, base: cy + 1, tree: true, soft: true, d: () => tree(cx, cy, kind, sz, f) });
       if (se === 2 && kind === 'blossom' && h(cx, cy, 2403) > 0.78) fresh.work.push({ x0: cx, x1: cx, y: cy + 1, kind: 'ladder', seed: cx * 31 + cy, wd, up });      // (a fruit tree, picked from a ladder)
       { const sheds = !['pine', 'fir', 'yew', 'cypress', 'stone', 'olive', 'dead', 'burnt', 'gold', 'russet'].includes(kind), tn = h(cx, cy, 2401);      // (as below: what has a leaf to lose, and how far it has turned)
@@ -1981,7 +2158,13 @@ function* provLandSteps(fresh, se) {
     }
     const fall = se === 2 && leafy ? (kind === 'birch' || kind === 'poplar' || kind === 'larch' ? ['#b89a2a', '#d8bc3e', '#ecd45c'] : turn < 0.3 ? null : turn < 0.58 ? LEAF.gold : turn < 0.84 ? LEAF.russet : ['#8a5a22', '#b07a2e', '#c8963e']) : null;
     const fresh2 = se === 0 && leafy ? 1.06 : 1;      // (and in spring their leaf is new)
-    R(cx - sz - 1, cy + 1, sz * 2 + 3, 2, 'rgba(0,0,0,.2)');
+    if (!solid) {
+      for (let j = 0; j < sz; j++) {
+        const w = sz * 2 - Math.abs(sz - 2 * j);
+        R(cx - (w >> 1) + 2 * j, cy + j, w + 2, 1, 'rgba(9,34,42,.36)');
+      }
+      R(cx - sz, cy + 1, sz * 2 + 1, 1, 'rgba(14,26,28,.4)');
+    }
     if (kind === 'pine' || kind === 'fir' || kind === 'larch') {
       const dk = fall ? fall[0] : kind === 'fir' ? '#27483a' : kind === 'larch' ? '#5a7a34' : '#2c5230', lt = fall ? fall[1] : kind === 'fir' ? '#3c6450' : kind === 'larch' ? '#84a04c' : '#437046', tiers = 2 + Math.floor(sz / 2);
       R(cx, cy - 1, 1, 3, '#4a3320');
@@ -1996,7 +2179,12 @@ function* provLandSteps(fresh, se) {
     } else if (kind === 'cypress' || kind === 'poplar') {      // a dark spire, or the tall pale one that stands by water and road
       const pop = kind === 'poplar', top = sz * 2 + (pop ? 6 : 3);
       R(cx, cy - 1, 1, 3, '#4a3320');
-      for (let q = 0; q < top; q++) { const w = q < 2 || q > top - 3 ? 0 : 1; R(cx - w, cy - 2 - q, w * 2 + 1, 1, C(pop ? (fall ? (q % 3 ? fall[0] : fall[1]) : q % 3 ? '#4f8a3a' : '#74ac50') : (q % 3 ? '#2f5234' : '#3f6844'))); if (pop && w && q % 2) R(cx - 1, cy - 2 - q, 1, 1, C(fall ? fall[2] : '#8cc062')); }
+      const tones = (pop ? fall || ['#275b2e', '#6c9b27', '#b3c851'] : ['#112e1c', '#245126', '#70912b']).map(C);
+      for (let q = 0; q < top; q++) {
+        const w = q < 1 || q > top - 3 ? 0 : q < 3 || q > top - 6 ? 1 : 2;
+        R(cx - w, cy - 2 - q, w * 2 + 1, 1, tones[0]);
+        R(cx - w, cy - 2 - q, Math.max(1, w + q % 2), 1, tones[q % 3 === 1 || q >= top - 2 ? 2 : 1]);
+      }
     } else if (kind === 'willow') {              // over water: a low wide head, and the withies hanging
       R(cx, cy - 2, 1, 4, '#4a4030');
       const wl = fall ? ['#9a8e3e', '#b8aa52', '#a89a46'] : ['#5f7f4a', '#7f9f62', '#6f8f56'];
@@ -2007,10 +2195,19 @@ function* provLandSteps(fresh, se) {
       R(cx, cy - sz - 3, 1, sz + 5, dc); R(cx - 2, cy - sz - 1, 2, 1, dc); R(cx - 3, cy - sz - 2, 1, 1, dc); R(cx + 1, cy - sz, 2, 1, dc); R(cx + 3, cy - sz - 1, 1, 1, dc); R(cx + 1, cy - sz - 4, 1, 2, dc);
     } else {                                     // broadleaf: a crown built of two or three lobes, so that no two have one outline
       const [dk, lt, hi] = fall || LEAF[kind] || LEAF.oak;
-      R(cx, cy - 2, 1, 4, kind === 'olive' ? '#6a5a44' : '#4a3320'); if (kind === 'olive') R(cx - 1, cy, 1, 2, '#6a5a44');
-      const lobes = 2 + Math.floor(h(cx, cy, 190) * 2);
-      for (let q = 0; q < lobes; q++) { const ox = Math.round((h(cx + q, cy, 191) - 0.5) * sz * 1.4), oy = -Math.round(h(cx, cy + q, 192) * sz * 0.8), r = Math.max(2, sz - q);
-        R(cx + ox - r, cy - 3 - r + oy, r * 2 + 1, r + 1, C(dk)); R(cx + ox - r + 1, cy - 4 - r + oy, Math.max(1, r * 2 - 1), 1, C(dk)); R(cx + ox - r, cy - 3 - r + oy, r, Math.max(1, r - 1), C(lt)); R(cx + ox - r + 1, cy - 4 - r + oy, Math.max(1, r - 1), 1, C(hi)); }
+      const tones = [C(dk), C(lt), C(hi), C(fall ? '#ffd57c' : kind === 'olive' ? '#c4cc8c' : '#e7dc5e')];
+      const trunk = kind === 'olive' ? '#604836' : '#44221a';
+      R(cx, cy - sz, 1, sz + 2, trunk);
+      if (sz >= 5) {
+        R(cx - 1, cy - sz, 1, sz + 1, '#a46032');
+        R(cx - 2, cy, 5, 1, trunk);
+        for (let j = 1; j <= sz; j++) { R(cx - j, cy - j - 1, 2, 1, trunk); R(cx + j - 1, cy - j - 2, 2, 1, trunk); }
+      }
+      const r = Math.ceil(sz * 0.76), arm = Math.round(sz * 0.73);
+      for (const d of [-1, 1]) provBough(R, cx + d * arm, cy - sz - 1 - Math.floor(h(cx + d, cy, 191) * 3), r, tones);
+      provBough(R, cx, cy - sz - 3, r + 1, tones);
+      if (sz >= 5) provBough(R, cx - 2, cy - sz + 1, r - 1, tones);
+
       if (kind === 'blossom' && se === 0) for (let q = 0; q < 4; q++) R(cx - sz + Math.floor(h(cx, cy, 193 + q) * sz * 2), cy - 3 - Math.floor(h(cx, cy, 197 + q) * sz), 1, 1, q % 2 ? '#f4d0d8' : '#ffffff');      // (blossom is for the spring)
     }
     keep = was;
@@ -2370,7 +2567,20 @@ function* provLandSteps(fresh, se) {
     [4, $t('province.provLandSteps.DWELL.a_field_barn'), inReg(GR, [$t('province.provMarks.the_long_meadows'), $t('province.provMarks.the_home_fields'), $t('province.provMarks.the_barrow_downs')]), (x, y, P, v) => { const c = cot(P, v, x + 1, y + 1, { w: 12 + Math.floor(v(1) * 4), h: 6, roof: v(2) > 0.5 ? 'thatch' : 'shingle', wall: v(3) > 0.5 ? '#8a6a3a' : '#b8ab94', smoke: false }); P(x + 4, y + 3, 4, 4, '#3a2416'); P(x + 5, y + 3, 1, 4, '#5a4326'); const rx = x + 4 + c.w; if (v(4) > 0.5) { P(rx, y + 3, 6, 5, '#d9c070'); P(rx + 1, y + 2, 4, 1, '#e6d088'); P(rx, y + 8, 7, 1, 'rgba(0,0,0,.18)'); } else { P(rx, y + 5, 7, 2, '#8a6a3a'); P(rx + 7, y + 6, 3, 1, '#6b4f2c'); P(rx + 1, y + 7, 2, 2, '#3a2a1c'); P(rx + 4, y + 7, 2, 2, '#3a2a1c'); P(rx + 1, y + 3, 5, 2, '#d9c070'); } }],
     [3, $t('province.provLandSteps.DWELL.a_peat_cutters_hut'), inReg(MS, [$t('province.provMarks.blackmere')]), (x, y, P, v) => { cot(P, v, x + 1, y + 2, { w: 6, h: 4, roof: 'turf', wall: '#6a5a44' }); const px = x + 10; P(px, y + 6, 9 + Math.floor(v(1) * 4), 3, '#241c16'); P(px + 1, y + 7, 6, 1, '#3d5a52'); for (let q = 0; q < 2 + Math.floor(v(2) * 3); q++) { P(px + q * 4, y + 1, 3, 4, '#3a2e24'); P(px + q * 4, y + 1, 3, 1, '#5a4a3a'); P(px + q * 4, y + 3, 3, 1, '#2a2018'); } }],
     [3, $t('province.provLandSteps.DWELL.a_lime_kiln'), inReg(HL, [$t('province.provMarks.the_quarry_hills')]), (x, y, P, v) => { P(x + 1, y + 9, 12, 2, 'rgba(0,0,0,.22)'); house(y + 9); P(x + 2, y - 1, 9, 10, '#b8b0a0'); P(x + 2, y - 1, 2, 10, '#d0c8b8'); P(x + 3, y - 2, 7, 1, '#8f8876'); P(x + 5, y + 5, 3, 4, '#2a1c14'); P(x + 5, y + 7, 3, 2, '#e2702a'); P(x + 6, y + 6, 1, 1, '#f0c040'); house(); if (!solid) fresh.smokes.push({ x: P.at(x + 6), y: y - 3 }); for (let q = 0; q < 2 + Math.floor(v(1) * 3); q++) { P(x + 13 + q * 3, y + 6 - (q % 2) * 2, 3, 3, '#f0ece0'); P(x + 13 + q * 3, y + 8 - (q % 2) * 2, 3, 1, '#c8c2b2'); } if (v(2) > 0.5) cot(P, v, x + 14, y - 4, { w: 6, h: 4, roof: 'slate', wall: '#b8ab94', smoke: false }); }],
-    [4, $t('province.provLandSteps.DWELL.a_wayside_inn'), (tx, ty) => on(GR)(tx, ty) && byRoad(tx, ty), (x, y, P, v) => { const c = cot(P, v, x + 1, y - 2, { w: 10 + Math.floor(v(1) * 4), h: 9, roof: v(2) > 0.5 ? 'tile' : 'slate' }); P(x + 3, y, 2, 2, '#3a2a1c'); P(x + 7, y, 2, 2, '#e8c060'); const sx = x + 3 + c.w; P(sx, y - 3, 1, 10, '#5a4326'); P(sx, y - 3, 5, 1, '#5a4326'); P(sx + 2, y - 2, 3, 3, ['#c23b2e', '#3a6ea8', '#c9a21e', '#35602b'][Math.floor(v(3) * 4)]); P(sx + 3, y - 1, 1, 1, '#f1ead8'); P(sx + 2, y + 6, 6, 2, '#6b4f2c'); P(sx + 3, y + 6, 4, 1, '#6fa8c8'); if (v(4) > 0.5) { P(sx + 9, y + 3, 5, 3, '#7a5234'); P(sx + 13, y + 1, 2, 3, '#7a5234'); P(sx + 9, y + 6, 1, 2, '#5a3a24'); P(sx + 13, y + 6, 1, 2, '#5a3a24'); } }],
+    [4, $t('province.provLandSteps.DWELL.a_wayside_inn'), (tx, ty) => on(GR)(tx, ty) && byRoad(tx, ty), (x, y, P, v) => {
+      const c = cot(P, v, x - 4, y - 6, { w: 21, h: 13, roof: 'tile', wall: '#ffdc9d' });
+      house(y + 7);
+      for (let i = 0; i < 5; i++) {
+        const u = x - 5 + i * 5;
+        P(u, y - 10, 4, 4, '#b53415'); P(u, y - 10, 1, 4, '#f57821');
+        P(u, y - 10, 4, 1, '#ffb749'); P(u, y - 6, 5, 1, '#713321');
+        P(u + 1, y - 4, 2, 3, '#412419'); P(u, y - 1, 4, 1, '#cd915a');
+        P(u, y + 1, 5, 6, '#401d13'); P(u, y + 2, 1, 5, '#ffcf80');
+        P(u, y, 5, 2, i % 2 ? '#98201a' : '#cf321c'); P(u, y + 2, 5, 1, '#ff8542');
+      }
+      P(x - 6, y + 7, 26, 1, '#ebbf83');
+      house();
+      const sx = x + 3 + c.w; P(sx, y - 3, 1, 10, '#5a4326'); P(sx, y - 3, 5, 1, '#5a4326'); P(sx + 2, y - 2, 3, 3, ['#c23b2e', '#3a6ea8', '#c9a21e', '#35602b'][Math.floor(v(3) * 4)]); P(sx + 3, y - 1, 1, 1, '#f1ead8'); P(sx + 2, y + 6, 6, 2, '#6b4f2c'); P(sx + 3, y + 6, 4, 1, '#6fa8c8'); if (v(4) > 0.5) { P(sx + 9, y + 3, 5, 3, '#7a5234'); P(sx + 13, y + 1, 2, 3, '#7a5234'); P(sx + 9, y + 6, 1, 2, '#5a3a24'); P(sx + 13, y + 6, 1, 2, '#5a3a24'); } }],
     [2, $t('province.provLandSteps.DWELL.a_hermits_cell'), (tx, ty) => on([T_HILL, T_GRASS])(tx, ty) && [[0, -2], [1, -2], [2, -2], [1, -3]].some(([dx, dy]) => at(tx + dx, ty + dy) === T_PEAK) && ![1, 2, 3, 4].some(dy => [-2, -1, 0, 1, 2, 3, 4].some(dx => at(tx + dx, ty + dy) === T_PEAK)), (x, y, P, v) => { const c = cot(P, v, x + 3, y + 3, { w: 5, h: 4, roof: 'slate', wall: '#a8a090', smoke: false }); P(x + 5, y - 3 - c.rh + 3, 1, 3, '#d8d2c0'); P(x + 4, y - 2 - c.rh + 3, 3, 1, '#d8d2c0'); P(x + 10, y + 5, 6, 4, '#6a5a3a'); for (let q = 0; q < 3; q++) P(x + 11 + q * 2, y + 6 + (q % 2), 1, 2, '#55803a'); P(x + 17, y + 7, 2, 2, '#8a8478'); }],
     [3, $t('province.provLandSteps.DWELL.a_beekeepers_cottage'), (tx, ty) => on([T_MEADOW, T_GRASS])(tx, ty) && at(tx, ty) === T_MEADOW, (x, y, P, v) => { const c = cot(P, v, x + 1, y + 1, { roof: 'thatch' }); const bx = x + 4 + c.w; for (let q = 0; q < 3 + Math.floor(v(1) * 3); q++) { P(bx + q * 4, y + 5, 3, 4, '#c9a763'); P(bx + q * 4 + 1, y + 4, 1, 1, '#c9a763'); P(bx + q * 4, y + 6, 3, 1, '#a8853f'); P(bx + q * 4 + 1, y + 8, 1, 1, '#2a1c14'); } P(bx, y + 9, 16, 1, '#8a6a3a'); for (let q = 0; q < 4; q++) P(bx + Math.floor(v(5 + q) * 14), y + Math.floor(v(9 + q) * 4), 1, 1, '#2a1c14'); }],
     [3, $t('province.provLandSteps.DWELL.a_vineyard_house'), inReg(GR, [$t('province.provMarks.the_salt_shore'), $t('province.provMarks.the_quarry_hills'), $t('province.provMarks.the_home_fields')]), (x, y, P, v) => { const c = cot(P, v, x + 1, y, { roof: 'tile', wall: '#f0e8d6' }); const vx = x + 4 + c.w; for (let r0 = 0; r0 < 3; r0++) { P(vx, y + 1 + r0 * 4, 14, 1, '#6b4f2c'); for (let q = 0; q < 14; q += 3) { P(vx + q, y - 1 + r0 * 4, 2, 2, '#4f7a3a'); if (v(q + r0 * 5) > 0.5) P(vx + q + 1, y + 1 + r0 * 4, 1, 1, '#6a3a7a'); } } if (v(2) > 0.5) { P(x + 2, y + 8, 4, 3, '#8a5a34'); P(x + 2, y + 9, 4, 1, '#5a3a24'); } }],
@@ -2690,12 +2900,12 @@ function* provLandSteps(fresh, se) {
     const reg = wildRegion(x + 5, y + 5), n = h(tx, ty, 1602) > 0.72 ? 2 : 1;
     for (let q = 0; q < n; q++) {
       let kind = species(tx, ty, reg, h(tx, ty, 1603 + q)); if (kind === 'dead' && h(tx, ty, 1606 + q) > 0.25) kind = reg === 'Blackmere' ? 'willow' : 'oak';
-      const sz = (k === T_HILL ? 2 : 3) + Math.floor(h(tx, ty, 1609 + q) * 3), f = 0.88 + h(tx, ty, 1612 + q) * 0.24, cx = x + 2 + Math.floor(h(tx, ty, 1615 + q) * 6) + q * 5, cy = y + 6 + Math.floor(h(tx, ty, 1618 + q) * 3) - q * 2;
+      const sz = (k === T_HILL ? 3 : 5) + Math.floor(h(tx, ty, 1609 + q) * 4), f = 0.88 + h(tx, ty, 1612 + q) * 0.24, cx = x + 2 + Math.floor(h(tx, ty, 1615 + q) * 6) + q * 5, cy = y + 6 + Math.floor(h(tx, ty, 1618 + q) * 3) - q * 2;
       feats.push({ y: cy, d: () => tree(cx, cy, kind, sz, f) });
     }
   } }
   for (const [tx, ty] of lone) {
-    const x = tx * 10, y = ty * 10, reg = wildRegion(x + 5, y + 5), kind = species(tx, ty, reg, h(tx, ty, 101)), sz = 2 + Math.floor(h(tx, ty, 102) * 3), f = 0.88 + h(tx, ty, 103) * 0.24, cx = x + 2 + Math.floor(h(tx, ty, 104) * 6), cy = y + 7;
+    const x = tx * 10, y = ty * 10, reg = wildRegion(x + 5, y + 5), kind = species(tx, ty, reg, h(tx, ty, 101)), sz = 4 + Math.floor(h(tx, ty, 102) * 5), f = 0.88 + h(tx, ty, 103) * 0.24, cx = x + 2 + Math.floor(h(tx, ty, 104) * 6), cy = y + 7;
     feats.push({ y: cy, d: () => tree(cx, cy, kind === 'dead' && h(tx, ty, 105) > 0.3 ? 'oak' : kind, sz, f) });
   }
   // No kind of ground stops dead at the edge of its tile. Saplings and brush stand out from a wood, foothills run
@@ -2766,6 +2976,8 @@ function* provLandSteps(fresh, se) {
     }
   } }
   yield;
+  yield* provGround(cv, roadBand, se);
+  provBanks(R, at, fresh.wetLie);
   feats.sort((p1, p2) => p1.y - p2.y);
   { let n = 0; for (const ft of feats) {
     firmK = ft.flat ? 0 : 1; firmBuf.length = 0; firmTop = 1e9; firmFoot = -1e9; ft.d(); firmK = 0;      // (flat: ground, or what grows low on it)
@@ -5420,6 +5632,7 @@ function provClick(cv, e) {
   let tx = x, ty = y, dest = null, land = null;
   if (on && on.home) { tx = WILD.TOWN.x + 12; ty = WILD.TOWN.y; dest = 'Home'; }
   else if (site) { tx = site.x; ty = site.y; dest = site.name; land = typeof landSiteHere === 'function' ? landSiteHere(site) : null; }      // (a lair, a camp or a bounty's ground beside a landmark is gone into itself, and not the landmark: as provStep has it)
+  else if (on && on.dw && on.foot) { tx = on.x; ty = on.foot; dest = on.name; }
   else if (on && on.landmark && !on.dw) {
     const sp = landmarkSpots()[on.name];
     if (sp && Math.hypot(sp.x - on.x, sp.y - on.y - 20) < 110) { tx = sp.x; ty = sp.y; dest = on.name; land = typeof LAND_SCENES !== 'undefined' && LAND_SCENES[on.name] ? on.name : null; }
@@ -5650,11 +5863,97 @@ const hourWord = () => HOURS.find(h => dayPart() < h[0])[1];
 // again in the short night when camp is made.
 function provDark() { return Math.max(provSky().night * 2.4, campNight()); }
 function provSky() { return yardSky((((0.05 + dayPart() * 0.6) - 0.2 + 1) % 1) * YARD_DAY); }
+// The same edge for names, the week and the word of the march. Keep the gold still over running water.
+function provPlate(ctx, x, y, w, h, bg, rim) {
+  provDry(ctx, x, y, w, h);
+  ctx.fillStyle = '#291509'; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = rim || '#b38346'; ctx.fillRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  ctx.fillStyle = bg || '#21160f'; ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+  ctx.fillStyle = '#ffda88';
+  for (const u of [x + 1, x + w - 2]) for (const v of [y + 1, y + h - 2]) ctx.fillRect(u, v, 1, 1);
+}
+
+// A brass wind rose in the corner, with a red point to the north. It stays the same at every hour.
+function provRose(ctx, x, y) {
+  if (!prov.rose) {
+    const cv = prov.rose = document.createElement('canvas'); cv.width = cv.height = 39;
+    const c = cv.getContext('2d');
+    c.translate(19.5, 19.5);
+    for (const [r, col] of [[17, '#23140b'], [16, '#d8a963'], [15, '#291910']]) {
+      c.fillStyle = col; c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fill();
+    }
+    c.fillStyle = '#af8245';
+    for (let i = 0; i < 32; i++) { c.fillRect(-0.5, -14, 1, i % 4 ? 1 : 5); c.rotate(Math.PI / 16); }
+    for (let i = 0; i < 4; i++) {
+      for (const d of [-1, 1]) {
+        c.fillStyle = i ? d < 0 ? '#ffe397' : '#b6823d' : d < 0 ? '#ffac67' : '#d64525';
+        c.beginPath(); c.moveTo(0, -19); c.lineTo(d * 4, -4); c.lineTo(0, 0); c.fill();
+      }
+      c.rotate(Math.PI / 2);
+    }
+    c.fillStyle = '#fff3b0'; c.fillRect(-1.5, -1.5, 3, 3);
+  }
+  provDry(ctx, x, y, 39, 39); ctx.drawImage(prov.rose, x, y);
+}
+
+
+// A small standard to pick the lanista out among the trees. His figure, and the men walking behind him,
+// stay where they are. The crossbar is fixed, but the tail of the cloth goes with the same wind as the trees.
+function provStandard(ctx, R, F, T) {
+  const x = Math.round(F.x), y = Math.round(F.y), flap = provFlap(x, y, T);
+  provDry(ctx, x - 9, y - 39, 19, 23);
+  R(x - 1, y - 36, 3, 20, '#421d0a'); R(x, y - 38, 1, 22, '#ffd773');
+  R(x - 1, y - 37, 3, 2, '#ffe9a0'); R(x - 9, y - 34, 19, 3, '#48220d');
+  R(x - 9, y - 34, 19, 1, '#ffdc83');
+  for (let j = -7; j <= 7; j++) {
+    const h = 15 - Math.round(Math.abs(j) * 0.5) + (j > 2 ? flap : 0);
+    R(x + j, y - 32, 1, h + 1, '#4f1509'); R(x + j, y - 32, 1, h, '#f6b74a');
+    if (Math.abs(j) < 7) R(x + j, y - 32, 1, h - 1, j % 4 ? '#ac2413' : '#8b130b');
+  }
+  for (const d of [-1, 1]) for (let j = 1; j <= 5; j++) R(x + j * d, y - 27 - Math.floor(j / 2), 1, 5 - Math.floor(j / 2), '#ffdf85');
+  R(x - 1, y - 29, 2, 1, '#fff3b0'); R(x, y - 28, 1, 8, '#ffe79a');
+}
+
+// Light scattered across the slopes in the direction of the sun. Let the shafts go away under cloud,
+// in camp and after dark. They drift slowly with the sky.
+function provDaylight(ctx, T, camX, camY, sky, wx) {
+  const sun = (1 - Math.min(1, provGloom(sky) * 3)) * (1 - (wx.over || 0));
+  if (!sky.sun || sun <= 0.03) return;
+  // A broad wash, at half the resolution of the land. Keep it as the camera moves, until either the
+  // direction of the light changes or the cloud has had time to drift another fraction of a dot.
+  const w = PROV.VW, h = PROV.VH, lean = Math.round(295 - sky.sun[0]) / 255, time = Math.floor(T * 8) / 8;
+  const rays = prov.rays || (prov.rays = { cv: Object.assign(document.createElement('canvas'), { width: w / 2, height: h / 2 }) });
+  if (rays.time !== time || rays.lean !== lean) {
+    rays.time = time; rays.lean = lean;
+    const brush = rays.cv.getContext('2d');
+    brush.setTransform(0.5, 0, 0, 0.5, 0, 0); brush.clearRect(0, 0, w, h);
+    const light = brush.createLinearGradient(0, 0, 0, h);
+    light.addColorStop(0, '#ffda80'); light.addColorStop(0.76, 'rgba(255,201,75,0)');
+    brush.globalCompositeOperation = 'lighter'; brush.fillStyle = light;
+    for (let i = 0; i < 7; i++) {
+      const x = -78 + i * 102 + 40 * Math.sin(i * 19 + time * 0.045);
+      const b = 5 + 19 * wildHash(i, 7, 2972), foot = x + lean * 524;
+      brush.globalAlpha = (0.041 + 0.046 * Math.sin(time * 0.32 + i) ** 2) * Math.min(1, Math.abs(lean) + 0.35);
+      for (let n = 0; n <= 12; n += 4) {
+        brush.beginPath(); brush.moveTo(x - n, 0); brush.lineTo(x + b + n, 0);
+        brush.lineTo(foot + b + 24 + n * 2, h); brush.lineTo(foot - 24 - n * 2, h); brush.fill();
+      }
+    }
+    brush.globalAlpha = 1;
+    brush.globalCompositeOperation = 'source-over';
+    const shade = brush.createRadialGradient(w / 2, h / 2, 132, w / 2, h / 2, 303);
+    shade.addColorStop(0, 'rgba(9,24,23,0)'); shade.addColorStop(1, 'rgba(6,18,21,.44)');
+    brush.fillStyle = shade; brush.fillRect(0, 0, w, h);
+  }
+  ctx.save(); ctx.globalAlpha = sun;
+  ctx.drawImage(rays.cv, camX, camY, w, h);
+  ctx.restore();
+}
+
 // The dial: the sun on its arc as the week goes by, how far on the week is in a word, the week, and what is left of its march.
 function provDial(ctx, x, y) {
   const p = dayPart(), camped = performance.now() - (prov.night || -1e9) < CAMP_MS - 300;
-  ctx.fillStyle = 'rgba(24,16,10,.82)'; ctx.fillRect(x, y, 96, 27); provDry(ctx, x, y, 96, 27);
-  ctx.fillStyle = '#e0aa3e'; ctx.fillRect(x, y, 96, 0.5);
+  provPlate(ctx, x, y, 96, 27);
   // the sky's arc, with the ground under it
   const cx = x + 20, cy = y + 20, r = 14;
   ctx.fillStyle = '#6b5f50'; ctx.fillRect(x + 4, cy, 32, 1);
@@ -5675,7 +5974,9 @@ function provPeek() {
   const now = performance.now();
   if (!prov.peek || now - prov.peek.at > 220 || prov.peek.big !== prov.big) {
     const x = prov.big ? m.u * WILD.W : prov.camX + m.u * PROV.VW, y = prov.big ? m.v * WILD.H : prov.camY + m.v * PROV.VH;
-    const path = provPath(F.x, F.y, x, y);
+    const sign = provSignAt(x, y);
+    const aim = sign && sign.landmark && !sign.dw ? landmarkSpots()[sign.name] : sign;
+    const path = aim ? provPath(F.x, F.y, aim.x, aim.foot || aim.y) : provPath(F.x, F.y, x, y);
     prov.peek = { at: now, big: prov.big, days: path ? marchDays(pathCost(F.x, F.y, path)) : -1 };
   }
   return prov.peek;
@@ -5695,8 +5996,47 @@ function provHover() {
   if (!m) { const st = prov.listed && siteById(prov.listed); return st && siteKnown(st) ? st : null; }
   return provOn(prov.big ? m.u * WILD.W : prov.camX + m.u * PROV.VW, prov.big ? m.v * WILD.H : prov.camY + m.v * PROV.VH);
 }
+// Only name a handful of landmarks at once. Keep a clear space round the party and the town, and never
+// uncover the name of a place hidden on the chart. A click on a name goes to the place it belongs to.
+function provSigns(F, sites, u, tag) {
+  const boards = prov.signs = [], path = prov.path, end = path && path[path.length - 1];
+  const visible = (x, y) => x > prov.camX && y > prov.camY && x < prov.camX + PROV.VW && y < prov.camY + PROV.VH;
+  const local = sites.filter(s => visible(s.x, s.y) && siteKnown(s));
+  const place = (target, x, y, pips, selected) => {
+    const half = (provTextW(target.name) + 12 + (pips ? pips * 5 + 2 : 0)) * u / 2, x0 = x - half, x1 = x + half, y0 = y - 10 * u, y1 = y + 5 * u;
+    const close = (px, py, w, h) => px + w >= x0 && px - w <= x1 && py + h >= y0 && py - h <= y1;
+    if (x0 < prov.camX + 4 || x1 > prov.camX + PROV.VW - 4 || y0 < prov.camY + 4 || y1 > prov.camY + PROV.VH - 36 * u) return;
+    if (x0 < prov.camX + 140 * u && y0 < prov.camY + 48 * u) return;
+    if (x1 > prov.camX + PROV.VW - 50 && y0 < prov.camY + 50) return;
+    if (close(F.x, F.y - 15, 14, 26) || close(WILD.TOWN.x, WILD.TOWN.y, 75, 52)) return;
+    if (OUT_PLACES.some(p => close(p.x, p.y, 56 * u, p.h + 20)) || local.some(s => s !== target && close(s.x, s.y, 40 * u, 20 * u))) return;
+    if (boards.some(b => x0 < b.x1 + 6 && x1 > b.x0 - 6 && y0 < b.y1 + 4 && y1 > b.y0 - 4)) return;
+    boards.push({ x0, x1, y0, y1, target });
+    tag(x, y, target.name.toUpperCase(), selected ? '#ffdf84' : '#ffe8bd', selected ? '#711f10' : null, pips);
+  };
+  if (end) {
+    const s = local.find(q => q.x === end.x && q.y === end.y);
+    if (s && wildSeen(s.x, s.y) && !siteDone(s) && !wildMap().marks[s.id] && Math.hypot(s.x - F.x, s.y - F.y) >= 90) place(s, s.x, s.y - 23, siteDanger(s), true);
+  }
+  const inn = $t('province.provLandSteps.DWELL.a_wayside_inn');
+  for (const m of prov.marks || []) {
+    if (boards.length >= 4) break;
+    if (m.dw && m.name !== inn) continue;
+    const x = m.x + m.r;
+    if (!visible(x, m.y) || !wildSeen(x, m.y)) continue;
+    place({ landmark: true, name: m.name, dw: m.dw, x, y: m.y - 6, foot: m.y + 8 }, x, m.y + 17 + 9 * u, 0, end && prov.dest === m.name);
+  }
+}
+
+function provSignAt(x, y) {
+  if (prov.big || !prov.signs) return null;
+  const hit = prov.signs.find(b => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1);
+  return hit ? hit.target : null;
+}
+
 // And whatever stands at a spot of the map: what the mouse is told of, and what a click there sends the column to.
 function provOn(x, y) {
+  const sign = provSignAt(x, y); if (sign) return sign;
   const reach = prov.big ? 46 : 15;
   if (!prov.big) { const op = outAt(x, y, 0); if (op) return { out: op, x: op.x, y: op.y }; }
   let best = null, bd = reach;
@@ -5809,8 +6149,17 @@ function provIcon(ctx, s, T, done) {
   else if (k === 'battlefield') { R(-6, -6, 3, 9, '#c9c3ae'); R(-7, -7, 5, 1, '#e4dfcd'); R(1, -2, 3, 5, '#c9c3ae'); R(5, -4, 3, 7, '#b5af9b'); R(-2, 2, 6, 2, '#b5af9b'); R(-1, -10, 1, 9, '#5a4326'); R(0, -10, 4, 3, '#7e241c'); R(-5, 4, 3, 1, '#efe8d8'); }
   else if (k === 'barrow') { for (let i = 0; i < 6; i++) R(-9 + i, -1 - i, 18 - i * 2, 1, i < 2 ? '#5f7f3f' : '#6f8f48'); R(-9, 0, 18, 3, '#5f7f3f'); R(-2, -1, 4, 4, '#1a1410'); R(-3, -2, 6, 1, '#c9c3ae'); for (const ox of [-11, -7, 7, 10]) R(ox, 1, 2, 4, '#a8a290'); }
   else if (k === 'shrine' || k === 'vow') {
-    const fl = pick(1, ['#e2702a', '#f0e0a0', '#7fd0c8']), cols = v(2) > 0.5 ? [-4, 2] : [-5, -1, 3];
-    R(-6, 1, 12, 3, '#d6d0bd'); for (const cx of cols) { R(cx, -5, 2, 6, '#f1ecdc'); R(cx, -5, 1, 6, '#ffffff'); } R(-6, -7, 12, 2, '#d9d2bd'); if (v(3) > 0.5) for (let q = 0; q < 3; q++) R(-4 + q, -8 - q, 8 - q * 2, 1, '#d9d2bd');
+    const fl = pick(1, ['#e2702a', '#f0e0a0', '#7fd0c8']);
+    R(-8, -8, 16, 10, '#744633'); R(-3, -6, 6, 8, '#432419');
+    for (const u of [-8, -4, 2, 6]) {
+      R(u, -8, 2, 10, '#d09c67'); R(u, -8, 1, 10, '#fff5cf');
+      R(u - 1, -8, 4, 1, '#ffdf9a'); R(u - 1, 1, 4, 1, '#ffe9b1');
+    }
+    for (let j = 0; j < 3; j++) R(-8 - j, 2 + j, 16 + j * 2, 1, j === 1 ? '#a8734c' : '#ffefbe');
+    for (let j = 0; j < 5; j++) {
+      R(-10 + j * 2, -10 - j, 20 - j * 4, 2, '#bc3818');
+      R(-9 + j * 2, -9 - j, 18 - j * 4, 1, '#ffc769');
+    }
     R(-1, -1, 2, 2, fl); R(-1, -2, 1, 1, '#f5c04a'); if (k === 'vow') R(5, -1, 2, 2, '#8a2a20');
   }
   else if (k === 'hamlet') {
@@ -6433,7 +6782,7 @@ function drawProvince(cv, T) {
   provLandAhead();      // (the season may have turned: the land is painted again for it, behind this one)
   (prov.lit || (prov.lit = [])).length = 0;      // the lights of this frame: see provNight
   prov.washed = false;                           // (and no water handed to the graphics card yet: see provWash)
-  if (prov.big) return drawOverview(cv, T);
+  if (prov.big) { prov.signs = null; return drawOverview(cv, T); }
   const F = G.field, ctx = cv.getContext('2d'), S = PROV.S = cv.width / PROV.VW;      // a whole number, chosen for the screen (see fitScenes in main.js)
   const camX = prov.camX = clamp(Math.round(F.x - PROV.VW / 2), 0, WILD.W - PROV.VW), camY = prov.camY = clamp(Math.round(F.y - PROV.VH / 2), 0, WILD.H - PROV.VH);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
@@ -6520,9 +6869,20 @@ function drawProvince(cv, T) {
     for (let ty = Math.floor(camY / 10) - 1; ty <= Math.floor((camY + PROV.VH) / 10) + 1; ty++) for (let tx = Math.floor(camX / 10) - 1; tx <= Math.floor((camX + PROV.VW) / 10) + 1; tx++) {
       const dir = flow.get(ty * TWf + tx); if (!dir || !wildSeen(tx * 10 + 5, ty * 10 + 5)) continue;
       const [ux, uy] = dir, flat = Math.abs(ux) > Math.abs(uy), narrow = !flow.has(ty * TWf + tx - 1) || !flow.has(ty * TWf + tx + 1), sp = narrow ? 0.85 : 0.6;
-      for (let q = 0; q < 3; q++) {
+      for (let q = 0; q < 4; q++) {
         const h1 = wildHash(tx, ty, 1750 + q), h2 = wildHash(ty, tx, 1760 + q), p = (T * sp * (0.8 + h2 * 0.4) + h1) % 1, a = Math.sin(p * Math.PI);
         const cx = tx * 10 + 5 + (p - 0.5) * 10 * ux + (h2 - 0.5) * 7 * -uy, cy = ty * 10 + 5 + (p - 0.5) * 10 * uy + (h2 - 0.5) * 7 * ux;
+        const j = Math.round(cy) * WILD.W + Math.round(cx);
+        if (prov.wash && !prov.wash[j]) continue;      // let the stream run between the piers and stones
+        if (q === 3) {
+          const sparkle = Math.max(0, 1 - Math.abs(p - 0.5) * 5);
+          if (sparkle > 0) {
+            ctx.globalAlpha = sparkle;
+            R(cx - 2, cy, 5, 1, '#dfedb3'); R(cx, cy - 1, 1, 3, '#fffacd');
+            ctx.globalAlpha = 1;
+          }
+          continue;
+        }
         if (q === 2) { R(cx, cy, flat ? 3 : 1, flat ? 1 : 3, 'rgba(24,66,112,' + (a * 0.3).toFixed(3) + ')'); continue; }                 // the darker thread
         R(cx, cy, flat ? 2 : 1, flat ? 1 : 2, 'rgba(226,242,252,' + (a * 0.62).toFixed(3) + ')');
         if (a > 0.85) R(cx + ux * 2, cy + uy * 2, 1, 1, 'rgba(255,255,255,' + (a * 0.5).toFixed(3) + ')');                               // the glint at its head
@@ -6604,7 +6964,13 @@ function drawProvince(cv, T) {
   drawAmbient(ctx, T, R, camX, camY, false);
   // the morning's mist over the low ground: most in autumn and least in summer, and none in wind or rain
   provMist(ctx, T, camX, camY, clamp(1 - dayPart() / 0.22, 0, 1) * [0.8, 0.45, 1, 0.9][typeof sceneSeason === 'function' ? sceneSeason() : 0] * (1 - (wx.gust || 0)) * (1 - (wx.rain || 0)) * (1 - (wx.snow || 0) * 0.6));
-  if (prov.path && prov.path.length) {         // the way he means to go, in arrows, and a mark where it ends
+  if (prov.path && prov.path.length) {         // alternate the arrows with gold studs, counted from the destination
+    for (let i = prov.path.length - 2; i >= 0; i -= 2) {
+      const a = prov.path[i];
+      if (!inView(a.x, a.y, 4) || Math.hypot(a.x - F.x, a.y - F.y) < 7) continue;
+      R(a.x - 2, a.y - 1, 5, 3, '#57230b'); R(a.x - 1, a.y - 2, 3, 5, '#57230b');
+      R(a.x - 1, a.y - 1, 3, 3, '#ffcd50'); R(a.x - 1, a.y - 1, 2, 2, '#fff6b3');
+    }
     const e = prov.path[prov.path.length - 1];
     wayArrows(R, prov.path, 2);
     ctx.globalAlpha = 0.5 + 0.4 * Math.sin(T * 6); R(e.x - 3, e.y - 1, 7, 2, '#f5d584'); R(e.x - 1, e.y - 3, 2, 7, '#f5d584'); ctx.globalAlpha = 1;
@@ -6640,6 +7006,7 @@ function drawProvince(cv, T) {
     if (inView(bx, by, 20)) { const flap = Math.sin(T * 9 + i) > 0 ? 1 : 0; R(bx - 3, by - flap, 3, 1, '#2a2118'); R(bx + 1, by - flap, 3, 1, '#2a2118'); R(bx, by + 1 - flap, 1, 1, '#2a2118'); }
   }
 
+  provDaylight(ctx, T, camX, camY, sky, wx);
   // Fog. Over whatever you have not walked lies what the old maps say of it: the chart of the province itself (provChart),
   // close to and faint, where there used to be the same few marks set out in rows. At the edge of what you have walked it
   // frays: each quarter of a square is whole, half or nearly gone. The shape of it is laid down first on a sheet of its
@@ -6698,9 +7065,10 @@ function drawProvince(cv, T) {
   if (lamps && !camped) { const fk = PROV.FIG, bx = F.x + (prov.face === 'left' ? -1 : 1) * Math.round(5 * fk); ctx.globalAlpha = lamps; R(bx, F.y - Math.round(13 * fk) - fl, 2, 3 + fl, '#e2702a'); R(bx, F.y - Math.round(10 * fk), 1, Math.round(4 * fk), '#3a2a1c'); ctx.globalAlpha = 1; }
   ctx.save(); ctx.translate(camX, camY); provRain(ctx, camX, camY, T, wx.rain, wx.gust || 0); if (typeof sceneSnow === 'function') { sceneSnow(ctx, PROV.VW, PROV.VH, T, wx.snow, 140); sceneStorm(ctx, PROV.VW, PROV.VH, T, wx); } sceneVignette(ctx, PROV.VW, PROV.VH, 0.26); ctx.restore();
 
+  if (!camped && F.y > camY + 44) provStandard(ctx, R, F, T);
   // names, and marks that show even through the fog
   // a name on the map, with a red pip for each skull of danger
-  const tag0 = (x, y, text, col, bg, pips) => { const tw = provTextW(text), w = tw + 6 + (pips ? pips * 5 + 2 : 0), x0 = Math.round(x - w / 2); x = x0 + w / 2; R(x0, y - 7, w, 9, bg || 'rgba(24,16,10,.82)'); provDry(ctx, x0, y - 7, w, 9); provText(ctx, text, x0 + 3, y - 5, col || '#f2e6cc'); for (let i = 0; i < (pips || 0); i++) { R(x - w / 2 + tw + 6 + i * 5, y - 5, 4, 4, '#e2695c'); R(x - w / 2 + tw + 7 + i * 5, y - 2, 2, 2, '#e2695c'); R(x - w / 2 + tw + 7 + i * 5, y - 4, 1, 1, '#2a1a0c'); R(x - w / 2 + tw + 9 + i * 5, y - 4, 1, 1, '#2a1a0c'); } };
+  const tag0 = (x, y, text, col, bg, pips) => { const tw = provTextW(text), w = tw + 6 + (pips ? pips * 5 + 2 : 0), x0 = Math.round(x - w / 2); x = x0 + w / 2; provPlate(ctx, x0 - 2, y - 9, w + 4, 13, bg); provText(ctx, text, x0 + 3, y - 5, col || '#f2e6cc'); for (let i = 0; i < (pips || 0); i++) { R(x - w / 2 + tw + 6 + i * 5, y - 5, 4, 4, '#e2695c'); R(x - w / 2 + tw + 7 + i * 5, y - 2, 2, 2, '#e2695c'); R(x - w / 2 + tw + 7 + i * 5, y - 4, 1, 1, '#2a1a0c'); R(x - w / 2 + tw + 9 + i * 5, y - 4, 1, 1, '#2a1a0c'); } };
   const tag = (x, y, ...rest) => { if (LU <= 1) return tag0(x, y, ...rest); ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(LU, LU); tag0(0, 0, ...rest); ctx.restore(); };      // the same, grown about the spot it names
   if (inView(tx, ty, 70)) tag(tx - 12, ty - 38, 'HOME', '#2a1a0c', '#f5d584');
   // The places under the walls are always named, as the doors of the town are: the arena with the day of its games,
@@ -6725,18 +7093,20 @@ function drawProvince(cv, T) {
     if (siteDone(s)) { if (near) tag(s.x, s.y + 16, s.name.toUpperCase() + '  -  ' + doneWord(s).toUpperCase(), SITE_GONE.includes(s.kind) ? '#a8947a' : '#c9b47e'); continue; }
     if (near || mark) tag(s.x, s.y + 16, s.name.toUpperCase(), mark ? '#f5d584' : '#f2e6cc', null, siteDanger(s));
   }
+  provSigns(F, sites, LU, tag);
   // the regions' names, written across the country in old ink
   // ink with a pale edge, so a name reads over forest and fell as it does over open ground
   for (const r of WILD_REGIONS) if (inView(r.x, r.y, 120)) { const nm = r.name.toUpperCase(), nx = Math.round(r.x - provTextW(nm, 'tall') / 2), ny = Math.round(r.y) - 7, dim = 1 - 0.8 * Math.min(1, provGloom(sky)); ctx.globalAlpha = dim * 0.5; for (const [ox, oy] of [[-1, 0], [2, 0], [0, -1], [1, -1], [0, 1], [1, 1]]) provText(ctx, nm, nx + ox, ny + oy, '#ecdcb4', 'tall'); ctx.globalAlpha = dim * 0.92; provText(ctx, nm, nx, ny, '#3a2610', 'tall'); provText(ctx, nm, nx + 1, ny, '#3a2610', 'tall'); ctx.globalAlpha = 1; }      // (each stroke two dots thick, as ink is; and the pale edge round it)
 
   // on the glass: where you are, and how to move
   ctx.setTransform(S * LU, 0, 0, S * LU, 0, 0);
-  const where = wildRegion(F.x, F.y).toUpperCase(), ww = provTextW(where), danger = wildTier(F.x, F.y);
-  ctx.fillStyle = 'rgba(24,16,10,.8)'; ctx.fillRect(4, 4, ww + 14 + danger * 6, 12); provDry(ctx, 4, 4, ww + 14 + danger * 6, 12);
-  provText(ctx, where, 9, 8, '#f2e6cc');
+  const where = wildRegion(F.x, F.y).toUpperCase(), ww = provTextW(where, 'tall', { track: -2 }), danger = wildTier(F.x, F.y);
+  provPlate(ctx, 4, 4, Math.max(96, ww + 14 + danger * 6), 14, '#381a11', '#f7cf78');
+  provText(ctx, where, 9, 7, '#ffe7ad', 'tall', { track: -2 });
   for (let i = 0; i < danger; i++) { ctx.fillStyle = '#e2695c'; ctx.fillRect(ww + 14 + i * 6, 7, 5, 4); ctx.fillRect(ww + 15 + i * 6, 11, 3, 2); ctx.fillStyle = '#2a1a0c'; ctx.fillRect(ww + 15 + i * 6, 8, 1, 1); ctx.fillRect(ww + 17 + i * 6, 8, 1, 1); }
   provDial(ctx, 4, 18);
   ctx.setTransform(S, 0, 0, S, 0, 0);
+  if (LU <= 1.25 && (F.x - camX < PROV.VW - 55 || F.y - camY > 90)) provRose(ctx, PROV.VW - 46, 7);
   // at the edge of the view: which way home is, and which way to anything a clue has marked
   const point = (wx, wy, label, col, bg) => {
     if (wx > camX + 10 && wx < camX + PROV.VW - 10 && wy > camY + 10 && wy < camY + PROV.VH - 10) return;
@@ -6795,7 +7165,7 @@ function drawProvince(cv, T) {
   // the two lines along the foot, grown about the middle of the foot (but never wider than the map); a line of words
   // on a dark slip, its middle at the middle of the foot and its top at y
   const foot = (w, f) => { const s = Math.min(LU, (PROV.VW - 8) / w); if (s === 1) return f(); ctx.save(); ctx.translate(PROV.VW / 2, PROV.VH); ctx.scale(s, s); ctx.translate(-PROV.VW / 2, -PROV.VH); f(); ctx.restore(); };
-  const slip = (text, y, col, bg) => { const w = provTextW(text) + 12, x0 = Math.round(PROV.VW / 2 - w / 2); foot(w, () => { ctx.fillStyle = bg; ctx.fillRect(x0, y, w, 11); provDry(ctx, x0, y, w, 11); provText(ctx, text, x0 + 6, y + 3, col); }); };
+  const slip = (text, y, col, bg) => { const w = provTextW(text) + 12, x0 = Math.round(PROV.VW / 2 - w / 2); foot(w, () => { provPlate(ctx, x0, y - 1, w, 13, bg); provText(ctx, text, x0 + 6, y + 3, col); }); };
   if (mw) slip(mw.text, PROV.VH - 31, mw.miss ? '#f08a7c' : '#f5d584', 'rgba(24,16,10,.88)');
   if (pk && prov.mouse) {                    // by the mouse: what the march there would take
     const t = daysWord(pk.days).toUpperCase(), w = provTextW(t) + 8, mx = Math.round(clamp(prov.mouse.u * PROV.VW + 8, 2, PROV.VW - w - 2)), my = Math.round(clamp(prov.mouse.v * PROV.VH + (hv ? 16 : 10), 12, PROV.VH - 36));
