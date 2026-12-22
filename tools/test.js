@@ -8678,6 +8678,66 @@ test('sound: every sound asked for by name is one there is', () => {
   return asked.ui.size + ' sounds of the interface and ' + asked.play.size + ' of the arena';
 });
 
+test('the village street offers every walk and leaves the last shop behind', () => wholeGame()(function () {
+  newGame(); G.tut.on = false;
+  villagePlace('market'); ui.tab = 'market'; render();
+  const view = () => $('#view').innerHTML;
+  assert(view().includes('data-pane="market"'), 'at the market');
+  vil.inside = null; sceneFit();
+  const street = view();
+  assert(!street.includes('data-pane="market"') && !/<(select|details)\b|aria-haspopup/.test(street), 'no shop controls or dropdowns in the street');
+  for (const key of [...PLACES, ...OUT_PLACES].map(p => p.key).concat('gate')) {
+    assert(street.includes('data-act="goto" data-v="' + key + '"'), 'missing walk to ' + key);
+  }
+  ACTIONS.goto('arena');
+  assert(villageDestination() === 'arena' && vil.bound.key === 'arena' && vil.path.length && !G.field, 'the walk to the arena still goes through the gate');
+  ACTIONS.goto('facilities');
+  const door = placeOf('facilities'), end = vil.path[vil.path.length - 1];
+  assert(villageDestination() === door.key && !vil.bound && end.x === door.dx && end.y === door.dy, 'can change direction in town');
+  G.owed = [{ giver: { name: 'Celer' } }]; G.asks = [{ giver: { name: 'Dama' } }];
+  renderView();
+  assert(/data-v="giver0".*Celer.*data-v="giver1".*Dama/.test(view()), 'payment and work at the fountain are separate walks');
+  ACTIONS.goto('giver1');
+  assert(villageDestination() === 'giver1', 'walk to the visitor who was chosen');
+  villagePlace('market'); sceneFit();
+  assert(view().includes('data-pane="market"'), 'walking back into the same shop restores it');
+}));
+
+test('the village household pairs applicants with posts and previews the food bill', () => wholeGame()(function () {
+  newGame(); G.tut.on = false;
+  villagePlace('facilities'); ui.tab = 'facilities';
+  const makeHire = role => ({ id: ++G.nextId, role, skill: 1, name: 'Celer', fee: 40, wage: 3 });
+  const cook = makeHire('cook');
+  G.hires = [cook, makeHire('doctore'), makeHire('faber')];
+  G.roster[0].away = true; G.fac.stores = 2;
+  const before = G.ration, h = viewFacilities();
+  assert(!/<(select|details)\b|aria-haspopup/.test(h) && h.includes('data-act="build" data-v="stores"'), 'direct household controls');
+  assert(h.split('postrow').some(row => row.includes('post:cook') && row.includes('hire:' + cook.id)), 'the cook is beside the kitchen post');
+  assert(h.includes('data-v="ludus" data-w="school"') && h.includes('data-act="goto" data-v="smith"') && !h.includes('post:doctore') && !h.includes('post:faber'), 'walk to the other two posts');
+  assert(G.ration === before && foodCost() === foodCost(before), 'looking at the prices did not change the rations');
+  RATIONS.forEach((r, i) => {
+    const cost = Math.round((G.roster.length - 1) * r.cost * 0.8);
+    assert(h.includes('data-act="ration" data-v="' + i + '" aria-pressed="' + (i === before) + '"') && foodCost(i) === cost && h.includes(cost + ' denarii a week'), 'the price of ' + r.name + ' with one man away and a granary');
+  });
+  G.grainUntil = G.day + 1;
+  assert(RATIONS.every((r, i) => foodCost(i) === 0), 'the Guild is paying for every choice');
+  const money = G.denarii;
+  ACTIONS.hire(String(cook.id));
+  assert(G.denarii === money - cook.fee && G.staff.cook.wage === cook.wage && !viewFacilities().includes('hire:' + cook.id), 'hiring still charges the fee once and adds the wage');
+  ACTIONS.fire('cook'); assert(G.staff.cook, 'dismissing still asks twice');
+  vil.inside = null; sceneFit();
+  assert(!ui.fireArm, 'leaving the house cancels an unfinished dismissal');
+  ACTIONS.goto('smith', 'forge');
+  assert(villageDestination() === 'smith' && ui.sside !== 'forge', 'the shortcut waits for the walk');
+  ACTIONS.goto('ludus', 'school');
+  for (let i = 0; i < 100 && !vil.inside; i++) { villageStep(.05, false); sceneFit(); }
+  assert(vil.inside === 'ludus' && ui.school && ui.sside !== 'forge', 'a change of course opens only the school');
+  ACTIONS.goto('smith', 'forge');
+  for (let i = 0; i < 120 && vil.inside !== 'smith'; i++) { villageStep(.05, false); sceneFit(); }
+  assert(vil.inside === 'smith' && ui.sside === 'forge' && $('#view').innerHTML.includes('post:faber'), 'the armourer shortcut opens the forge');
+  for (const v of [viewSmith, viewContracts, viewMarket]) assert(!/<(select|details)\b|aria-haspopup/.test(v()), 'no dropdowns at ' + v.name);
+}));
+
 test('the province expedition has direct orders, a live march gauge and one destination among places with the same name', () => wholeGame()(function () {
   newGame(); G.tally.wins = 1; wildEnter();
   while (G.roster.length < 8) G.roster.push(welcome(makeGladiator(400)));

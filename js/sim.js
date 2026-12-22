@@ -731,7 +731,7 @@ function shutAhead() {
 // The seasons, three months to each, for the look of the town and nothing else: the year begins in spring.
 const SEASONS = [$t('sim.SEASONS.spring'), $t('sim.SEASONS.summer'), $t('sim.SEASONS.autumn'), $t('sim.SEASONS.winter')];
 const seasonNo = d => Math.floor(((Math.max(1, d) - 1) % (SEASON * 4)) / SEASON);
-function foodCost() { return G.grainUntil && G.grainUntil > G.day ? 0 : Math.round(G.roster.filter(g => !g.away).length * Math.max(1, RATIONS[G.ration].cost - (boon('grain') ? 1 : 0)) * (1 - 0.1 * facLvl('stores'))); }
+function foodCost(ration = G.ration) { return G.grainUntil && G.grainUntil > G.day ? 0 : Math.round(G.roster.filter(g => !g.away).length * Math.max(1, RATIONS[ration].cost - (boon('grain') ? 1 : 0)) * (1 - 0.1 * facLvl('stores'))); }
 // What the dispensator saves on the day's outgoings.
 function thrift() { return Math.round((foodCost() + wages()) * 0.06 * staffLvl('dispensator')); }
 function upkeep() { return foodCost() + wages() - thrift(); }

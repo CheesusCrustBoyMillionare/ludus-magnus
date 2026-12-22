@@ -129,6 +129,18 @@ function villagePlace(key) {
 // Where those who have come with work stand in the square, and where the lanista stops to hear each of them.
 const GIVER_AT = [[276, 138], [316, 140], [296, 146]], GIVER_STAND = [[286, 141], [306, 143], [296, 153]];
 const giverOf = key => typeof key === 'string' && key.startsWith('giver') ? +key.slice(5) : -1;
+// Read the end of the walk itself, so a new click or steering by hand changes both the label and the guide.
+function villageDestination() {
+  if (vil.bound) return vil.bound.key;
+  if (vil.enter) return vil.enter.key;
+  const end = vil.path && vil.path[vil.path.length - 1];
+  if (!end) return null;
+  if (end.x === VIL_GATE.x && end.y === VIL_GATE.y) return 'gate';
+  const p = PLACES.find(p => p.dx === end.x && p.dy === end.y);
+  if (p) return p.key;
+  const i = GIVER_STAND.findIndex(([x, y]) => x === end.x && y === end.y);
+  return i < 0 ? null : 'giver' + i;
+}
 // Not everywhere is to be had in one walk. A place outside the walls is reached by the east gate and the ground beyond
 // it; and from such a place, anywhere in the town is reached by that ground and the gate. He is sent the first part of
 // the way, and where he is bound in the end is kept (vil.bound: its key, and what to do there): the gate reads it when
@@ -966,8 +978,8 @@ function drawVillage(cv, T) {
     const jobs = [[['barracks', 'infirmary', 'baths'], lu.x, lu.y, lu.w, lu.h], [['ground'], lu.x + 16, lu.y + 8, lu.w - 32, 18], [['stables', 'eagle'], VIL_STABLE.x, VIL_STABLE.y - 4, VIL_STABLE.w, VIL_STABLE.h + 4], [['stores'], 88, 46, 20, 24], [['smith'], sm.x, sm.y, sm.w, sm.h]];
     for (const [keys, bx, by, bw, bh] of jobs) { if (worksOn(keys)) sceneScaffold(ctx, T, bx, by, bw, bh, keys[0] === 'ground' ? { men: 1 } : null); const dp = dustOn(keys); if (dp >= 0) sceneDust(ctx, dp, bx, by, bw, bh); }
   }
-  // the doorstep of the screen now open, and of wherever the steward is sending you
-  const cur = PLACES.find(p => p.key === ui.tab);
+  // The doorstep he is heading for.
+  const to = villageDestination(), cur = PLACES.find(p => p.key === to);
   if (cur) { ctx.globalAlpha = 0.5 + 0.3 * Math.sin(T * 4); R(cur.dx - 6, cur.dy - 4, 12, 5, '#f5d584'); ctx.globalAlpha = 1; }
 
   // people, the nearer drawn over the farther. By night most of the town is indoors: and they are seen to go there. As the
@@ -1311,11 +1323,11 @@ function drawVillage(cv, T) {
   // The gate says what lies beyond it that will not wait: games this week (and how many bouts are still to fight).
   const gateLabel = games ? (tight ? $t('village.drawVillage.gateLabel.gate_games') : $t('village.drawVillage.gateLabel.gate_games_this_week')) : 'GATE';
   const labelOf = p => p.name.toUpperCase();
-  const say = !vil.hover ? '' : heard ? $t('village.drawVillage.say.the_talk_of_the_town_what_these') : hov === 'gate' ? $t('village.drawVillage.say.the_east_gate_out_to_the_arena', { v: open ? $t('village.drawVillage.say.and_the_province_beyond') : $t('village.drawVillage.say.the_roads_beyond_them_open_after') }) : hg >= 0 && fountainFolk()[hg] ? (fountainFolk()[hg].owed ? $t('village.drawVillage.say.name_what_has_come_to_pay_what', { name: fountainFolk()[hg].q.giver.name.toUpperCase(), what: GIVERS[fountainFolk()[hg].q.giver.kind].what.toUpperCase() }) : $t('village.drawVillage.say.name_what_has_work_for_you_click', { name: fountainFolk()[hg].q.giver.name.toUpperCase(), what: GIVERS[fountainFolk()[hg].q.giver.kind].what.toUpperCase() })) : hov ? PLACE_INFO[hov].split(':')[0] + ': ' + (typeof villageStatus === 'function' ? villageStatus(hov) : PLACE_INFO[hov].split(': ')[1]) + (hov === ui.tab ? $t('village.drawVillage.say.open_now') : $t('village.drawVillage.say.click_to_walk_there')) : $t('village.drawVillage.say.v_w_a_s_d_to_walk_click_a', { v: fountainFolk().length ? $t('village.drawVillage.say.click_anyone_waiting_by_the') : '' });
+  const say = !vil.hover ? '' : heard ? $t('village.drawVillage.say.the_talk_of_the_town_what_these') : hov === 'gate' ? $t('village.drawVillage.say.the_east_gate_out_to_the_arena', { v: open ? $t('village.drawVillage.say.and_the_province_beyond') : $t('village.drawVillage.say.the_roads_beyond_them_open_after') }) : hg >= 0 && fountainFolk()[hg] ? (fountainFolk()[hg].owed ? $t('village.drawVillage.say.name_what_has_come_to_pay_what', { name: fountainFolk()[hg].q.giver.name.toUpperCase(), what: GIVERS[fountainFolk()[hg].q.giver.kind].what.toUpperCase() }) : $t('village.drawVillage.say.name_what_has_work_for_you_click', { name: fountainFolk()[hg].q.giver.name.toUpperCase(), what: GIVERS[fountainFolk()[hg].q.giver.kind].what.toUpperCase() })) : hov ? PLACE_INFO[hov].split(':')[0] + ': ' + (typeof villageStatus === 'function' ? villageStatus(hov) : PLACE_INFO[hov].split(': ')[1]) + (hov === vil.inside ? $t('village.drawVillage.say.open_now') : $t('village.drawVillage.say.click_to_walk_there')) : $t('village.drawVillage.say.v_w_a_s_d_to_walk_click_a', { v: fountainFolk().length ? $t('village.drawVillage.say.click_anyone_waiting_by_the') : '' });
   const rumour = heard ? (list => list.length ? list[(vilWord(heard.id) + G.day * 5) % list.length] : '')(typeof townRumours === 'function' ? townRumours() : []) : '';
   const frame = (x, y, w, h) => { ctx.globalAlpha = 0.65 + 0.35 * Math.sin(T * 6); R(x, y, w, 2, '#f5d584'); R(x, y + h - 2, w, 2, '#f5d584'); R(x, y, 2, h, '#f5d584'); R(x + w - 2, y, 2, h, '#f5d584'); ctx.globalAlpha = 1; };
   if (ui.wayTo === 'gate' || isOut(ui.wayTo)) frame(564, VIL_GATE.y - 27, 26, 48);      // the gate, when the steward is taking you out at it
-  for (const p of PLACES) if (ui.wayTo === p.key && p.key !== ui.tab) {      // where the steward is taking you: a gold frame round it, and his arrow over its door
+  for (const p of PLACES) if (ui.wayTo === p.key && p.key !== to) {      // where the steward is taking you: a gold frame round it, and his arrow over its door
     frame(p.x - 4, p.y - 4, p.w + 8, p.h + 14);
     const ay = p.dy - 20 + Math.round(Math.sin(T * 6) * 2);
     R(p.dx - 1, ay, 3, 6, '#f5d584'); R(p.dx - 3, ay + 6, 7, 1, '#f5d584'); R(p.dx - 2, ay + 7, 5, 1, '#f5d584'); R(p.dx - 1, ay + 8, 3, 1, '#f5d584'); R(p.dx, ay + 9, 1, 1, '#f5d584');
@@ -1324,7 +1336,7 @@ function drawVillage(cv, T) {
   else {
     { const w = provTextW(gateLabel) + 6; R(590 - w - 1, VIL_GATE.y + 23, w, 8, 'rgba(24,16,10,.82)'); provText(ctx, gateLabel, 590 - w + 2, VIL_GATE.y + 24, '#f5d584'); if (marks.arena) { R(590 - w - 10, VIL_GATE.y + 23, 8, 8, '#c23b2e'); provText(ctx, String(marks.arena), 590 - w - 6 - Math.floor(provTextW(String(marks.arena)) / 2), VIL_GATE.y + 24, '#fff'); } }
     for (const p of PLACES) {
-      const label = labelOf(p), on = p.key === ui.tab, w = provTextW(label) + 6, lx = p.dx - Math.floor(w / 2), ly = Math.max(1, p.y - 8);
+      const label = labelOf(p), on = p.key === to, w = provTextW(label) + 6, lx = p.dx - Math.floor(w / 2), ly = Math.max(1, p.y - 8);
       R(lx, ly, w, 8, on ? '#f5d584' : 'rgba(24,16,10,.82)'); R(lx, ly + 7, w, 1, on ? '#b6832c' : '#000');
       provText(ctx, label, lx + 3, ly + 1, on ? '#2a1a0c' : '#f2e6cc');
       if (marks[p.key]) { R(lx + w + 1, ly, 8, 8, marks[p.key] === '!' ? '#e8b545' : '#c23b2e'); provText(ctx, String(marks[p.key]), lx + w + 5 - Math.floor(provTextW(String(marks[p.key])) / 2), ly + 1, marks[p.key] === '!' ? '#2a1a0c' : '#fff'); }
@@ -1348,10 +1360,10 @@ function villageLabels(ov, cv, sc, L) {
   // page, which is narrower.
   const can = typeof provTextW === 'function', wide = t => provTextW(t) * 2;
   const set = can ? vilSetOut(PLACES.map(p => { const t = L.labelOf(p), m = L.marks[p.key], ly = Math.max(1, p.y - 8); return { key: p.key, bw: wide(t) + 8 + (m ? wide(String(m)) + 7 : 0), cx: px(p.dx), top: Math.max(0, px(ly + 8) - H) }; }), w) : null;
-  const cut = !!set, word = t => cut ? vilLetters(t) : esc(t);
+  const to = villageDestination(), cut = !!set, word = t => cut ? vilLetters(t) : esc(t);
   let html = '';
   for (const p of PLACES) {
-    const on = p.key === ui.tab, ly = Math.max(1, p.y - 8), m = L.marks[p.key], at = set && set.find(q => q.key === p.key);
+    const on = p.key === to, ly = Math.max(1, p.y - 8), m = L.marks[p.key], at = set && set.find(q => q.key === p.key);
     html += '<span class="vl' + (cut ? ' cut' : '') + (on ? ' on' : '') + '" style="' + (at ? 'transform:none;left:' + at.x0 + 'px;top:' + at.top : 'left:' + px(p.dx) + 'px;top:' + Math.max(0, px(ly + 8) - H)) + 'px">' + word(L.labelOf(p)) + (m ? '<i class="vm' + (m === '!' ? ' new' : '') + '">' + word(m) + '</i>' : '') + '</span>';
   }
   html += '<span class="vl gate' + (cut ? ' cut' : '') + $t('village.villageLabels.gold_style_top') + px(VIL_GATE.y + 23) + 'px">' + word(L.gate) + (L.marks.arena ? '<i class="vm">' + word(L.marks.arena) + '</i>' : '') + '</span>';
