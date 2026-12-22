@@ -8678,6 +8678,26 @@ test('sound: every sound asked for by name is one there is', () => {
   return asked.ui.size + ' sounds of the interface and ' + asked.play.size + ' of the arena';
 });
 
+test('the village street offers every walk and leaves the last shop behind', () => wholeGame()(function () {
+  newGame(); G.tut.on = false;
+  villagePlace('market'); ui.tab = 'market'; render();
+  const view = () => $('#view').innerHTML;
+  assert(view().includes('data-pane="market"'), 'at the market');
+  vil.inside = null; sceneFit();
+  const street = view();
+  assert(!street.includes('data-pane="market"') && !/<(select|details)\b|aria-haspopup/.test(street), 'no shop controls or dropdowns in the street');
+  for (const key of [...PLACES, ...OUT_PLACES].map(p => p.key).concat('gate')) {
+    assert(street.includes('data-act="goto" data-v="' + key + '"'), 'missing walk to ' + key);
+  }
+  ACTIONS.goto('arena');
+  assert(vil.bound.key === 'arena' && vil.path.length && !G.field, 'the walk to the arena still goes through the gate');
+  ACTIONS.goto('facilities');
+  const door = placeOf('facilities'), end = vil.path[vil.path.length - 1];
+  assert(!vil.bound && end.x === door.dx && end.y === door.dy, 'can change direction in town');
+  villagePlace('market'); sceneFit();
+  assert(view().includes('data-pane="market"'), 'walking back into the same shop restores it');
+}));
+
 test('the province expedition has direct orders, a live march gauge and one destination among places with the same name', () => wholeGame()(function () {
   newGame(); G.tally.wins = 1; wildEnter();
   while (G.roster.length < 8) G.roster.push(welcome(makeGladiator(400)));
