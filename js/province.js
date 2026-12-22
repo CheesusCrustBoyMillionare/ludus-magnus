@@ -872,7 +872,7 @@ function* provLandSteps(fresh, se) {
   const REG_NAMES = WILD_REGIONS.map(q => q.name), regT = new Uint8Array(TW * TH);
   for (let ty = 0; ty < TH; ty++) { if (!(ty & 15)) yield; for (let tx = 0; tx < TW; tx++) regT[ty * TW + tx] = REG_NAMES.indexOf(wildRegion(tx * 10 + 5 + (wildNoise(tx / 6, ty / 6, 801) - 0.5) * 220 + (wildNoise(tx / 2, ty / 2, 803) - 0.5) * 70 + (h(tx, ty, 805) - 0.5) * 50, ty * 10 + 5 + (wildNoise(tx / 6, ty / 6, 802) - 0.5) * 220 + (wildNoise(tx / 2, ty / 2, 804) - 0.5) * 70 + (h(ty, tx, 806) - 0.5) * 50)); }
   const GROUND = {
-    'The Home Fields': ['#84a04e', '#8caa54', '#5d7f3f', '#8c9854'], 'The Long Meadows': ['#7aa64e', '#84b056', '#588040', '#869a52'], 'The Salt Shore': ['#909a52', '#9aa45a', '#647a40', '#9a965c'],
+    'The Home Fields': ['#a3ad42', '#b4bb52', '#446438', '#a29c54'], 'The Long Meadows': ['#91b43e', '#aac94a', '#336341', '#98a044'], 'The Salt Shore': ['#b1ad52', '#bec263', '#546f3b', '#baa15c'],
     'Greywood': ['#74905a', '#7e9a62', '#52705a', '#88925f'], 'The Quarry Hills': ['#8c9a50', '#96a458', '#627a3e', '#9b9865'], 'The High Fells': ['#7c9462', '#869e6a', '#4f7448', '#868e61'],
     'The Barrow Downs': ['#6c9246', '#769c4e', '#4c7238', '#819253'], 'Blackmere': ['#6a8a52', '#74945a', '#4a6a48', '#848e59'],
   };
@@ -1124,8 +1124,8 @@ function* provLandSteps(fresh, se) {
   // ground, from none to all: see shareOf. The peat hides the bottom. stained: with the two of them laid on as well; where
   // a whole tile of water is painted they are laid over it afterwards.)
   const waterRGB = (depth, sea, pe, co, stained) => {
-    const dt = Math.max(0, Math.min(1, (depth - 1.7) / 2.4)), c = [90 - 27 * dt, 156 - 31 * dt, 198 - 27 * dt], mix = (r, g, b2, f) => { c[0] += (r - c[0]) * f; c[1] += (g - c[1]) * f; c[2] += (b2 - c[2]) * f; };
-    if (depth < 1.6) { const f = Math.min(1, (1.6 - depth) / 1.2) * (sea ? 0.22 : 0.14) * (1 - pe); if (sea) mix(130, 228, 206, f); else mix(170, 218, 200, f); }
+    const dt = Math.max(0, Math.min(1, (depth - 1.7) / 2.4)), c = sea ? [34 - 19 * dt, 156 - 66 * dt, 182 - 40 * dt] : [15 - 7 * dt, 151 - 68 * dt, 150 - 46 * dt], mix = (r, g, b2, f) => { c[0] += (r - c[0]) * f; c[1] += (g - c[1]) * f; c[2] += (b2 - c[2]) * f; };
+    if (depth < 1.6) { const f = Math.min(1, (1.6 - depth) / 1.2) * (sea ? 0.56 : 0.45) * (1 - pe); mix(108, 236, 212, f); }
     else if (depth > 2.6) mix(8, 24, 70, Math.min(0.26, (depth - 2.6) * 0.05));
     if (stained) { mix(58, 62, 28, 0.32 * pe); if (!sea) mix(214, 228, 242, 0.14 * co); }
     return c;
@@ -1138,7 +1138,7 @@ function* provLandSteps(fresh, se) {
   // climbing across the grain of the map runs straight up the slant instead of in steps, and a corner is rounded; then
   // the whole is laid as one band of even width, with a darker verge where the wheels have not been.
   const isRd = k => k === T_ROAD || k === T_BRIDGE;
-  const ROAD_REG = { 'The Quarry Hills': '#d0c8b0', 'The High Fells': '#a89c88', 'Blackmere': '#8a7350', 'The Salt Shore': '#dcc890', 'Greywood': '#9a8058', 'The Long Meadows': '#c2a674', 'The Barrow Downs': '#c4b890' };
+  const ROAD_REG = { 'The Quarry Hills': '#e2cda3', 'The High Fells': '#b99d80', 'Blackmere': '#987750', 'The Salt Shore': '#ebc789', 'Greywood': '#b88552', 'The Long Meadows': '#e9aa61', 'The Barrow Downs': '#dbb178' };
   const roadCol = (tx, ty) => { const dT = Math.hypot(tx - tx0, ty - ty0), rr = REG_NAMES[regT[ty * TW + tx]]; return at(tx, ty) === T_BRIDGE ? '#8a6a3a' : dT < 9 ? '#c4bca6' : ROAD_REG[rr] ? tint(ROAD_REG[rr], 0.97 + h(tx, ty, 1081) * 0.06) : dT > 70 ? '#c2a674' : '#cdae78'; };
   const midCache = new Map();
   const roadMid = (tx, ty) => {
