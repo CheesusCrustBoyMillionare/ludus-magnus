@@ -1240,16 +1240,17 @@ function drawYard(cv, T) {
   const late = [];
   // (Every word in the picture is in the letters the map of the province is written in: see LETTER, in province.js.)
   const menu = typeof titleOn === 'function' && titleOn(), bare = menu || (typeof cineOn === 'function' && cineOn());      // shown in the opening (intro.js) or behind the main menu (main.js): the picture alone, with no names or signs written over it
+  const showLabels = typeof ui !== 'undefined' && ui.yardLabels;
   const label = (x, y, text) => !bare && late.push(() => {
     // a name over a man's head stands on bare sand or a wall: a dark edge all round it, so it reads on either
     const lx = Math.round(x - provTextW(text) / 2), ly = Math.round(y) - 5;
     for (const [ox, oy] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]) provText(ctx, text, lx + ox, ly + oy, '#0c0704');
     provText(ctx, text, lx, ly, '#f2e6cc');
   });
-  // building names sit on a dark plaque so they read against any wall
+  // Building names are optional. The notice of games or a festival stays at the gate.
   // (They are set down together, when the rest is done, so that two that would lie one over the other can be moved
   // apart first: see signsApart.)
-  const signs = [], sign = (x, y, text) => { if (bare) return; if (!signs.length) late.push(() => { signsApart(signs); for (const q of signs) sceneSign(ctx, q.x, q.y, q.text, false); }); signs.push({ x, y, text }); };
+  const signs = [], sign = (x, y, text, notice) => { if (bare || (!showLabels && !notice)) return; if (!signs.length) late.push(() => { signsApart(signs); for (const q of signs) sceneSign(ctx, q.x, q.y, q.text, false); }); signs.push({ x, y, text }); };
   // A clear dusk behind the main menu. Only the light holds still, so the fires, the men and the town clock go on.
   const sky = yardSky(T, menu ? 0.694 : null), lights = [], fires = [], perches = [], cats = [];
   const wx = yardWeather(menu ? 0 : T);
@@ -1582,8 +1583,8 @@ function drawYard(cv, T) {
     { const n = Math.min(5, typeof trophies === 'function' ? trophies() : 0);      // festival crowns, hung under the porch
       for (let i = 0; i < n; i++) { const wx0 = x + 15 + i * 7, wy = GY - 46; R(wx0, wy, 4, 1, '#6f8f48'); R(wx0 - 1, wy + 1, 1, 3, '#6f8f48'); R(wx0 + 4, wy + 1, 1, 3, '#6f8f48'); R(wx0, wy + 4, 4, 1, '#5d7f3f'); R(wx0 + 1, wy + 5, 2, 1, '#a02d22'); } }
     const sy = GY - 84 + (t >= 2 || champ ? 0 : 10); sign(x + 31, sy, $t('yard.drawYard.the_street_gate'));      // (and what the week is, on a second plate under it, clear of the people in the gate)
-    if (isGamesDay() && G.bouts) sign(x + 31, sy + 9, G.bouts.some(b => !b.done) ? $t('yard.drawYard.games_this_week') : $t('yard.drawYard.the_games_are_over'));
-    else if (G.festival && G.festival.day > G.day && G.festival.day - G.day <= 5) sign(x + 31, sy + 9, $t('yard.drawYard.festival_in_v_week_v2', { v: G.festival.day - G.day, v2: G.festival.day - G.day === 1 ? '' : 'S' }));
+    if (isGamesDay() && G.bouts) sign(x + 31, sy + 9, G.bouts.some(b => !b.done) ? $t('yard.drawYard.games_this_week') : $t('yard.drawYard.the_games_are_over'), true);
+    else if (G.festival && G.festival.day > G.day && G.festival.day - G.day <= 5) sign(x + 31, sy + 9, $t('yard.drawYard.festival_in_v_week_v2', { v: G.festival.day - G.day, v2: G.festival.day - G.day === 1 ? '' : 'S' }), true);
     perches.push([x + 20, GY - 66], [150, t === 0 ? 68 : t >= 2 ? 69 : 74], [470, t === 0 ? 68 : t >= 2 ? 69 : 74], [300, GY + 12, 1], [356, GY + 17, 1], [132, GY + 18, 1]);
   }
 
@@ -1822,7 +1823,7 @@ function drawYard(cv, T) {
       if (g.id === ui.sel) { R(x - 2, y - 52, 5, 2, '#e8b545'); R(x - 1, y - 50, 3, 1, '#e8b545'); R(x, y - 49, 1, 1, '#e8b545'); }
       // a name is skipped when it would sit on top of one already drawn; the selected fighter always gets his
       const half = g.name.length * 1.9 + 2, clash = names.some(n => Math.abs(n.x - x) < n.half + half && Math.abs(n.y - y) < 8);
-      if (g.id === ui.sel || !clash) { label(x, y + 9, g.name); names.push({ x, y, half }); }
+      if (g.id === ui.sel || (showLabels && !clash)) { label(x, y + 9, g.name); names.push({ x, y, half }); }
     } });
     hit(x - 10, y - 46, x + 10, y + 10, { fighter: g.id });
   };

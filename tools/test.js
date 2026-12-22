@@ -2839,7 +2839,35 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
   return seen + ' pictures of five schools; a man is ' + Math.round(blocks / (SCHOOLS.length * 4 * 4 * poses.length)) + ' blocks, and ' + most + ' at the most';
 }));
 
-// A man's row in the list of the school has room for a word after his three skills, and his state was written there
+test('the school roster: direct orders for one or everyone and a practice opponent for each man', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad();
+  vil.inside = 'ludus'; G.tut.on = false;
+  const [a, b] = G.roster, c = welcome(makeGladiator(700)), button = document.createElement('button');
+  G.roster.push(c); ui.sel = a.id; ui.dtab = 'orders'; render();
+  const view = () => $('#view').innerHTML;
+  assert(!view().includes('<select') && !manPage(a).includes('<select'), 'a choice is hidden in a menu');
+  for (const k of ['rest', 'str', 'agi', 'skl', 'spar', 'teach']) {
+    assert(gladCard(a).includes(`data-act="activity" data-v="${a.id}" data-w="${k}"`), 'missing order for a fighter: ' + k);
+    assert(view().includes(`data-act="actall" data-w="${k}"`) === (k !== 'teach'), 'wrong group orders: ' + k);
+  }
+  assert(view().includes('data-act="actauto"') && view().includes('data-act="actall" data-w="auto"'), 'the doctore has no buttons');
+  b.injury = 2; b.activity = 'rest';
+  ACTIONS.actall(null, 'agi', button);
+  assert(a.activity === 'agi' && b.activity === 'rest' && c.activity === 'agi', 'only the uninjured take the order');
+  ACTIONS.activity(c.id, 'str', button);
+  assert(ui.sel === c.id && c.activity === 'str' && a.activity === 'agi', 'an order for one changed the others');
+  const chosen = (g, o) => practiceFoe(g).includes(`data-w="${o.id}" aria-pressed="true"`);
+  const near = Math.abs(power(a) - power(b)) <= Math.abs(power(a) - power(c)) ? b : c, far = near === b ? c : b;
+  assert(chosen(a, near), 'the closest match should be selected first');
+  ACTIONS.practicefoe(a.id, far.id); ACTIONS.practicefoe(b.id, a.id);
+  assert(chosen(a, far) && chosen(b, a) && manPage(a).includes(practiceFoe(a)), 'practice choices should follow the fighter across both views');
+  far.away = true;
+  assert(chosen(a, near) && !practiceFoe(a).includes(`data-w="${far.id}"`), 'a man away from the school cannot practise');
+  near.away = true;
+  assert(!practiceFoe(a), 'a lone fighter has no opponent to choose');
+}));
+
+// A man's row in the list of the school has room for a word after his record, and his state was written there
 // whole and cut through a letter. The row says it in a word; and the one tick box of the page is the page's own.
 test('a man\'s row says his state in a word, which says the rest when it is pointed at, and his own page says it whole; the line ends softly where it is too long, and a tick box is drawn by the page', () => {
   const css = read('css/style.css');
@@ -6468,6 +6496,31 @@ test('the steward’s tour: one tutorial, short prompts and a clear way to the g
   assert(v.includes("if (typeof tutorPlace === 'function') tutorPlace();") && m.includes("el.classList.toggle('bubble', on);"), 'his words go where he goes');
   assert(m.includes("stewardTo('gate'") && m.includes('stewardHome();') && m.includes('ui.wayTo = door;'), 'the steward leads to the gate and goes home');
 });
+
+test('the school yard: the chosen name stays when the other labels are put away', () => wholeGame()(function () {
+  titleEnd();
+  vil.inside = 'ludus'; ui.sel = G.roster[0].id; render();
+  const cv = document.createElement('canvas'), sign = sceneSign, write = provText;
+  cv.width = 1180; cv.height = 380;
+  const words = new Set(), signs = [];
+  sceneSign = (ctx, x, y, text) => signs.push(text);
+  provText = (ctx, text) => words.add(text);
+  const frame = () => { words.clear(); signs.length = 0; drawYard(cv, 3); };
+  try {
+    const [a, b] = G.roster;
+    a.activity = 'str'; b.activity = 'agi';
+    frame();
+    assert($('#yardOut').innerHTML.includes('Show labels') && words.has(a.name) && !words.has(b.name), 'only the chosen name at first');
+    const hits = yardHits.map(h => h.fac || h.fighter).filter(Boolean).join();
+    ACTIONS.yardlabels(); frame();
+    assert($('#yardOut').innerHTML.includes('Hide labels') && words.has(b.name) && signs.length >= 6, 'the rest of the men and the buildings appear');
+    assert(hits && hits === yardHits.map(h => h.fac || h.fighter).filter(Boolean).join(), 'turning on labels changed what can be clicked');
+    ACTIONS.yardlabels(); frame();
+    assert(!signs.length && words.has(a.name) && !words.has(b.name), 'put the labels away');
+    vil.inside = 'market'; renderTabs();
+    assert(!$('#yardOut').innerHTML.includes('yardlabels') && $('#yardOut').innerHTML.includes('leave'), 'other scenes keep just their exit');
+  } finally { sceneSign = sign; provText = write; }
+}));
 
 test('the town: an arena as great as the games, the doctore and the stables at the school, and the way out at every door', () => {
   const v = read('js/village.js'), m = read('js/main.js'), p = read('js/province.js'), pl = read('js/places.js'), y = read('js/yard.js');
