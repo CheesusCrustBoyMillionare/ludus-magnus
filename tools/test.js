@@ -1369,6 +1369,7 @@ test('every event and every choice runs', () => game()(function () {
       // something out in the province: the school in the field, a journey to end there, the eagle in the baggage
       if (EVENTS[id].wild || id === 'eagleHome') { G.tally.wins = 1; G.roster[1].quest = { id: 'village', since: 1 }; assert(wildEnter(), 'the school marches out for ' + id); if (id === 'eagleHome') wildMap().story = 5; }
       G.houses.forEach(h => { h.grudge = 50; });
+      if (id === 'wAmbush') G.roster.forEach(g => { g.stats.str = g.stats.agi = g.stats.skl = 1; });      // (nobody lies in wait for a company stronger than he is)
       assert(EVENTS[id].can(), id + ' should be possible in the test setup');
       G.pendingEvent = { id, c: EVENTS[id].make() };
       const out = answerEvent(i);
@@ -6558,7 +6559,7 @@ test('the town: an arena as great as the games, the doctore and the stables at t
     assert(m.includes("app.classList.toggle('street', street);") && css0.includes('#app.street #yard, #app:not(.street) #village, #app:not(.street) #vlabels { display: none; }') && css0.includes('#app #yard, #app #village { left: 3px; right: 3px; margin: 0 auto;') && html.includes('<div id="yardOut" class="sceneout" hidden></div>') && html.includes('<div id="landOut" class="sceneout" hidden></div>') && !html.includes('outbar') && m.includes("sceneOutSet('yardOut', h);") && m.includes("for (const [id, of] of [['yardOut', 'yard'], ['landOut', 'landCanvas']]) {") && read('js/lands.js').includes("sceneOutSet('landOut', landOutHtml());") && read('js/rooms.js').includes('function roomOutHtml() {') && !/lhead[^\n]*data-act=\"land(leave|spot)/.test(read('js/lands.js') + read('js/rooms.js')) && read('css/style.css').includes('.sceneout { position: absolute; z-index: 6; left: 0; top: 0; display: flex; }') && m.includes("data-v=\"${out ? 'gate' : 'street'}\"") && v.includes("if (key === 'street') {") && v.includes('if (!cv.offsetWidth) return;') && v.includes("if (typeof sceneFit === 'function') sceneFit();"), 'one picture at a time stands over the screen: the map of the town in the street, the picture of a place inside it, and Leave is the way out of every place');
   { const m = read('js/main.js'); assert(m.includes("const z = free ? 1 : ui.z || 1, ox = free ? -window.scrollX : q.left,") && m.includes("b.style.left = Math.round((r.right - ox) / z - ix - b.offsetWidth - gap) + 'px';") && m.includes("fitScreen(); fitArena(); if (typeof sceneOutPlace === 'function') sceneOutPlace(); });"), 'in a window bigger than the interface was drawn for, where the whole of it is enlarged, the way out of a scene is put somewhere other than the corner of its picture'); }
     assert(css0.includes('--ph: calc((var(--W) - 152px) * 19 / 59);') && css0.includes('#view { margin-right: 146px; }') && css0.includes('#side { position: absolute; right: 12px; bottom: 4px; top: 4px; }') && css0.includes('--top: calc(var(--ph) + 10px); }') && !/#app\.out\b/.test(css0), 'the picture of the town or of a place in it is as wide as the screen under it, and the bar has the whole height of the window beside them'); }
-  assert(p.includes('const tied = !wildFree()') && p.includes('function provTied()') && p.includes('&& !homeGround(F.x, F.y) && Math.hypot(p.x - p.hx, p.y - p.hy) < PACK.leash;      // (under the walls of the town nobody is hunted') && p.includes('if (moved > 0 && !homeGround(F.x, F.y) && wildMarched('), 'a school that may not yet march is held to the home ground, nothing hunts it there, and no walk there uses up the day');
+  assert(p.includes('const tied = !wildFree()') && p.includes('function provTied()') && p.includes('&& !homeGround(F.x, F.y) && Math.hypot(p.x - p.hx, p.y - p.hy) < PACK.leash && packDares(p);      // (under the walls of the town nobody is hunted') && p.includes('if (moved > 0 && !homeGround(F.x, F.y) && wildMarched('), 'a school that may not yet march is held to the home ground, nothing hunts it there, and no walk there uses up the day');
   assert(p.includes('band = roadBand = new Uint8Array(PW * PH)') && p.includes('way = tk0 === T_BRIDGE || (roadBand ? roadBand[Y * W + X] > 0 : tk0 === T_ROAD)') && p.includes('d = way ? 0.34 :') && p.includes('ground(k === T_ROAD ? roadUnder(tx, ty) : k, tx, ty)'), 'snow lies thin where a road runs, and not over the whole of every square a slanting road is reckoned in');
   assert(m.includes("LUDUS_POSTS = ['doctore']") && m.includes("SCHOOL_FACS = ['barracks', 'ground', 'infirmary', 'baths', 'stables', 'eagle']") && !m.includes('Hire one under Household'), 'the doctore and the stables are at the school');
   game()(function () { newGame(); G.denarii = 9999; G.fac.stables = 0; assert(facNeed('eagle') && !buildUp('eagle') && !G.fac.eagle && G.denarii === 9999, 'an eagle was bought with no mews to keep it in'); G.fac.stables = 1; assert(!facNeed('eagle') && buildUp('eagle') && G.fac.eagle === 1, 'with the stables standing, the eagle is bought'); });
@@ -7523,6 +7524,31 @@ test('the province: roaming bands keep ground of their own (wolves a wood or the
   const g = packGoal(p);
   assert(g && g.home && g.x === hx && g.y === hy, 'a band led off its ground by a chase goes back to it');
 }));
+test('the province: a band weaker than the company lets it be, and no ambush is laid for it, though the column may still go for the band', () => wholeGame()(function () {
+  newGame(); G.day = 7; assert(wildEnter(), 'the school marches out');
+  const F = G.field, at = landmarkSpots()['The great oak'];
+  F.x = at.x; F.y = at.y; F.armed = true;
+  const band = { id: ++G.nextId, kind: 'patrol', x: F.x + 40, y: F.y, hx: F.x + 40, hy: F.y, tx: F.x + 40, ty: F.y, wait: 9, tier: 1 };
+  F.packs = [band]; G.pendingEvent = null;
+  band.might = yours() - 1; prov.path = null; prov.hunt = null;
+  provStep(0.05);
+  assert(!packDares(band) && !packMind(band).chasing, 'a weaker band does not come after the column');
+  band.x = F.x + 5; band.y = F.y; provStep(0.05);
+  assert(!F.fight, 'nor set on it, though they meet');
+  prov.hunt = band.id; prov.path = [{ x: F.x + 5, y: F.y }]; startWildFight = () => {}; provStep(0.05);
+  assert(F.fight && F.fight.pack === band.id, 'the column sent after it has its fight');
+  F.fight = null; prov.hunt = null; prov.path = null; band.might = yours(); band.x = F.x + 40; band.y = F.y;
+  provStep(0.05);
+  assert(packDares(band) && packMind(band).chasing, 'a band as strong comes on');
+  // on the road: nobody who is weaker lies in wait
+  G.roster.forEach(g => { g.stats.str = g.stats.agi = g.stats.skl = 90; });
+  assert(!EVENTS.wAmbush.can(), 'no ambush for a company that outmatches whoever is here');
+  G.roster.forEach(g => { g.stats.str = g.stats.agi = g.stats.skl = 1; });
+  assert(EVENTS.wAmbush.can(), 'and one for a company that does not');
+  const c = EVENTS.wAmbush.make();
+  assert(c._foes.length && strength(c._foes) >= yours(), 'those who step out are no weaker');
+}));
+
 test('the province: a day passes for each day\'s march', () => game()(function () {
   newGame();
   G.day = 7; assert(wildEnter(), 'the gate opens after the first games');
@@ -7679,6 +7705,7 @@ test('quests: people at the fountain, landmarks, unique pieces, deadlines, and n
   assert(errands().length === 2 && !errands().includes(late) && G.fame === 9 && !wildMap().marks['e' + late.id], 'a quest left too long is lost, and costs a little fame');
   // on the road: eleven things can stop the column, and the same one never twice running
   newGame(); G.tally.wins = 1; assert(wildEnter(), 'out through the gate');
+  G.roster.forEach(g => { g.stats.str = g.stats.agi = g.stats.skl = 1; });      // (a company weak enough to be lain in wait for)
   { const seen = new Set(); let last = null, rep = 0; for (let i = 0; i < 300; i++) { const id = roadEventId(); assert(EVENTS[id] && EVENTS[id].wild, id + ' is a matter of the road'); if (id === last) rep++; last = id; seen.add(id); }
     assert(seen.size === 11 && rep === 0, 'eleven things on the road, none twice running: ' + seen.size + ', ' + rep); }
   assert(!badNumber(G), 'no bad numbers');
@@ -8650,6 +8677,31 @@ test('sound: every sound asked for by name is one there is', () => {
   assert(none.length === 1, 'asked for, and there is no such sound: ' + none.filter(n => n !== 'a sound there is none of').join(', '));
   return asked.ui.size + ' sounds of the interface and ' + asked.play.size + ' of the arena';
 });
+
+test('the province expedition has direct orders, a live march gauge and one destination among places with the same name', () => wholeGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  while (G.roster.length < 8) G.roster.push(welcome(makeGladiator(400)));
+  const men = G.roster;
+  men[0].injury = 2; men[1].away = true;
+  const sites = wildSites().filter(s => s.kind === 'ruin').slice(0, 2);
+  for (const st of sites) { st.name = 'The same tomb'; wildMap().marks[st.id] = true; }
+  G.field.march = marchDay() * .32;
+  renderWilds();
+  const camp = $('#camp').innerHTML, map = $('#mapOrder').innerHTML, places = $('#placeList').innerHTML;
+  assert(!/<(select|details)\b|aria-haspopup/.test(camp + places + map), 'the expedition has no dropdowns');
+  for (const act of ['makecamp', 'scout', 'quests', 'help', 'menu', 'campturn']) assert(camp.includes('data-act="' + act + '"'), 'no direct ' + act);
+  assert(camp.includes('data-act="wildgo" data-v="home"') && map.includes('data-act="bigmap"') && map.includes('id="wildMini"'), 'go home and the map');
+  for (const g of men) assert(camp.includes('data-portrait="' + g.id + '"') === !g.away, 'the portraits include everyone here, even the wounded');
+  assert($('#campNow').innerHTML.includes('68% left'), 'march still to go');
+  for (const { st } of placeRows()) assert(places.includes('data-act="wildgo" data-v="' + st.id + '"'), 'missing place ' + st.id);
+  prov.hunt = G.field.packs[0].id;
+  ACTIONS.wildgo(sites[1].id);
+  assert(prov.hunt == null, 'choosing a place ends the pursuit of a band');
+  const chosen = $('#placeList').innerHTML.match(/<button [^>]*aria-current="true"[^>]*>/g);
+  assert(chosen && chosen.length === 1 && chosen[0].includes('data-v="' + sites[1].id + '"'), 'only the tomb at the end of the route is lit');
+  G.field.march = marchDay() * .95; prov.path = null; campUpdate();
+  assert($('#campNow').innerHTML.includes('5% left') && $('#campNow').innerHTML.includes('marchbar low') && !$('#placeList').innerHTML.includes('aria-current'), 'a short march left and the route cancelled');
+}));
 
 test('the journal and the province give the same weekly deadlines for a quest and a bounty', () => wholeGame()(function () {
   newGame(); G.tally.wins = 1;
