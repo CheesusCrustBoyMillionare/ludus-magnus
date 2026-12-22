@@ -4034,7 +4034,17 @@ const ACTIONS = {
     SFX.stop(); SFX.music(G.field ? 'wild' : 'ludus'); $('#arena').hidden = true; fight = null; closeModal(); nextEvent(); render(); showWhatCame();
     if (lesson) showLesson();
   },
-  wildclick(v, w, el, e) { provClick(el, e); },
+  wildclick(v, w, el, e) {
+    const big = prov.big;
+    provClick(el, e);
+    if (big && !prov.big) renderWilds(); else campUpdate();
+  },
+  campturn(v) {
+    const strip = $('#camp .campmen');
+    if (!strip || strip.children.length <= 5) return;
+    const end = strip.scrollWidth - strip.clientWidth, step = strip.children[5].offsetLeft - strip.children[0].offsetLeft;
+    strip.scrollLeft = +v > 0 && strip.scrollLeft >= end - 1 ? 0 : +v < 0 && strip.scrollLeft < 1 ? end : strip.scrollLeft + step * +v;
+  },
   quests() { ACTIONS.journal('quests'); },
   // the journal (journalModal): opened at a page, or where it was left; asked for again while it is up, it is shut
   journal(v) {
@@ -4064,7 +4074,7 @@ const ACTIONS = {
     prov.path = path; prov.dest = v === 'home' ? 'Home' : to.name; prov.bound = land ? { land } : null;
     if (v === 'home') F.armed = true;
     if (st && !land && F.at === st.id) F.at = null;
-    if (prov.big) { prov.big = false; render(); }
+    if (prov.big) { prov.big = false; render(); } else campUpdate();
   },
   bigmap() { if (!G.field || (prov.scene && !landLeave())) return; prov.big = !prov.big; prov.path = prov.big ? prov.path : prov.path; render(); },
   scout() { if (!G.field || placeNow()) return; prov.big = false; prov.night = performance.now(); campScout(); SFX.ui('discover'); fieldDayDone(); },
@@ -4245,7 +4255,7 @@ const CLICK_SOUND = {
   village: '', sel: 'tick', rowsel: 'tick', dtab: 'tick', rtab: 'tick', dossier: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', yardlabels: 'tick', practicefoe: 'tick', speed: 'tick',
   buy: 'coin', smithbuy: 'coin', smithgive: 'coin', smithsell: 'coin', smithup: 'coin', hire: 'coin', build: 'coin', gift: 'coin', sell: 'coin', tenter: 'coin',
   equip: 'gear', unequip: 'gear', pickperk: 'chime', free: 'chime', csend: 'gate',
-  saveretry: 'tick', endday: '', forceend: '', makecamp: '', landuse: '', wildclick: '', landclick: '', landspot: '', landleave: '', landenter: '', landcont: 'tick', bigmap: 'scroll', wildgo: 'tick', manopen: 'tick', manback: 'tick', manturn: 'tick', skipdays: '', fight: '', tfight: '', order: '', pause: 'tick', actall: 'click', rsort: 'tick', help: 'scroll', bbest: 'tick', bfill: 'tick', bclear: 'tick', wagerset: 'tick', lfilter: 'tick', cbest: 'tick', msell: 'warn', fire: 'warn', slotdel: 'warn', slotcopy: 'tick', slotrestore: 'warn', slotload: 'chime', fme: '', fhands: 'click', cutins: 'click', abil: 'tick', mute: '', tutarena: 'tick', evopt: 'scroll', skip: '', leavearena: 'tick',
+  saveretry: 'tick', endday: '', forceend: '', makecamp: '', landuse: '', wildclick: '', landclick: '', landspot: '', landleave: '', landenter: '', landcont: 'tick', bigmap: 'scroll', campturn: 'scroll', wildgo: 'tick', manopen: 'tick', manback: 'tick', manturn: 'tick', skipdays: '', fight: '', tfight: '', order: '', pause: 'tick', actall: 'click', rsort: 'tick', help: 'scroll', bbest: 'tick', bfill: 'tick', bclear: 'tick', wagerset: 'tick', lfilter: 'tick', cbest: 'tick', msell: 'warn', fire: 'warn', slotdel: 'warn', slotcopy: 'tick', slotrestore: 'warn', slotload: 'chime', fme: '', fhands: 'click', cutins: 'click', abil: 'tick', mute: '', tutarena: 'tick', evopt: 'scroll', skip: '', leavearena: 'tick',
 };
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');

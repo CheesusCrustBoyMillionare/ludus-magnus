@@ -8651,6 +8651,29 @@ test('sound: every sound asked for by name is one there is', () => {
   return asked.ui.size + ' sounds of the interface and ' + asked.play.size + ' of the arena';
 });
 
+test('the province expedition has direct orders, a live march gauge and one destination among places with the same name', () => wholeGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  while (G.roster.length < 8) G.roster.push(welcome(makeGladiator(400)));
+  const men = G.roster;
+  men[0].injury = 2; men[1].away = true;
+  const sites = wildSites().filter(s => s.kind === 'ruin').slice(0, 2);
+  for (const st of sites) { st.name = 'The same tomb'; wildMap().marks[st.id] = true; }
+  G.field.march = marchDay() * .32;
+  renderWilds();
+  const camp = $('#camp').innerHTML, map = $('#mapOrder').innerHTML, places = $('#placeList').innerHTML;
+  assert(!/<(select|details)\b|aria-haspopup/.test(camp + places + map), 'the expedition has no dropdowns');
+  for (const act of ['makecamp', 'scout', 'quests', 'help', 'menu', 'campturn']) assert(camp.includes('data-act="' + act + '"'), 'no direct ' + act);
+  assert(camp.includes('data-act="wildgo" data-v="home"') && map.includes('data-act="bigmap"') && map.includes('id="wildMini"'), 'go home and the map');
+  for (const g of men) assert(camp.includes('data-portrait="' + g.id + '"') === !g.away, 'the portraits include everyone here, even the wounded');
+  assert($('#campNow').innerHTML.includes('68% left'), 'march still to go');
+  for (const { st } of placeRows()) assert(places.includes('data-act="wildgo" data-v="' + st.id + '"'), 'missing place ' + st.id);
+  ACTIONS.wildgo(sites[1].id);
+  const chosen = $('#placeList').innerHTML.match(/<button [^>]*aria-current="true"[^>]*>/g);
+  assert(chosen && chosen.length === 1 && chosen[0].includes('data-v="' + sites[1].id + '"'), 'only the tomb at the end of the route is lit');
+  G.field.march = marchDay() * .95; prov.path = null; campUpdate();
+  assert($('#campNow').innerHTML.includes('5% left') && $('#campNow').innerHTML.includes('marchbar low') && !$('#placeList').innerHTML.includes('aria-current'), 'a short march left and the route cancelled');
+}));
+
 test('the journal and the province give the same weekly deadlines for a quest and a bounty', () => wholeGame()(function () {
   newGame(); G.tally.wins = 1;
   const q = errandNew('honey'), b = postBounty(true);

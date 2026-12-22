@@ -545,34 +545,166 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
    with the camp in a column beside it.
    ===================================================================================== */
 #wilds { position: fixed; left: 0; top: 0; z-index: 18; width: var(--vw, 100vw); height: var(--vh, 100vh); zoom: var(--z, 1);
-  display: flex; gap: 12px; padding: 8px 12px 8px 10px; background: #17110e var(--grain); }
-#wildCanvas { flex: none; height: 100%; width: auto; aspect-ratio: 4 / 3; max-width: calc(100% - 300px); image-rendering: pixelated; cursor: var(--cur); background: #d7c59c;
-  border: 1px solid var(--edge); box-shadow: 0 0 0 2px var(--bronze), 0 0 0 3px var(--edge); }
-#camp { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  display: flex; background: #17110e var(--grain); }
+#provinceMap { position: relative; flex: 1; min-width: 0; }
+#wildCanvas { display: block; height: 100%; width: 100%; cursor: var(--cur); background: #d7c59c; }
+#mapOrder { position: absolute; bottom: 16px; left: 16px; width: clamp(138px, 17%, 185px); }
+#mapOrder button { width: 100%; padding: 4px; background: linear-gradient(#422b19, #1a110c); border: 1px solid #c99a59; box-shadow: inset 0 0 0 2px #231508, 0 0 0 2px #311e11, 0 3px 8px #180d09ad; }
+#mapOrder button > span { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 26px; font: 600 13px var(--display); letter-spacing: .035em; }
+@media (max-width: 1100px) { #mapOrder button > span { gap: 5px; font-size: 12px; } }
+#mapOrder button:hover { border-color: #ffe099; filter: brightness(1.13); }
+#wildMini { display: block; width: 100%; height: auto; margin-bottom: 3px; aspect-ratio: 4 / 3; image-rendering: pixelated; border: 1px solid #976b36; }
+#wilds button .key { display: inline-grid; place-items: center; min-width: 18px; height: 19px; padding: 0 3px; font: 12px Georgia, serif; color: #ffdc95; background: #120b0899; border: 1px solid #9d7746; box-shadow: 0 1px 2px #0008; border-radius: 2px; }
+#camp { --ink: #f7e7ca; --rule: linear-gradient(90deg, transparent, #785734 8%, #b68948 50%, #785734 92%, transparent);
+  --book: Georgia, 'Liberation Serif', serif; flex: none; width: clamp(326px, 26.67%, 448px); min-height: 0; position: relative;
+  container: expedition / size; display: flex; flex-direction: column; padding: 0 17px 0 24px; overflow: auto; scrollbar-width: thin;
+  background: linear-gradient(90deg, #311909, #c89753 17%, #77502b 35%, #29180d 44% 66%, #b28143 83%, #201308) left / 7px 100% no-repeat,
+    var(--grain), radial-gradient(ellipse 380px 380px at 40% -8%, #503320, transparent 86%), radial-gradient(ellipse 600px 700px at 50% 35%, #291c14, #160f0c 62%, #100c09);
+  box-shadow: inset 8px 0 40px #0b0706ac, -6px 0 20px #10080191; color: var(--ink); text-shadow: 0 2px 3px #080402; }
+#camp > * { flex: none; }
+#camp svg, #mapOrder svg { flex: none; width: 19px; color: #eac076; filter: drop-shadow(0 1px 1px #150b04); }
+#camp h2 { display: flex; align-items: center; gap: 9px; margin: 0; padding: 0; border: 0; box-shadow: none; font: 630 16.5px/23px var(--display); text-transform: none; letter-spacing: .045em; color: #f4d397; }
+#camp h2 span { margin-left: auto; display: flex; gap: 8px; align-items: center; color: #f9e5bd; font: 17px var(--book); letter-spacing: 0; }
+#camp h2 em { font: 15px var(--book); letter-spacing: 0; color: #cfb897; }
+#camp h2 em::before { content: ''; display: inline-block; width: 5px; height: 5px; margin: 0 9px 3px 0; transform: rotate(45deg); background: #bd8e4c; }
+#camp .campfunds { display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 12px 0; background: #0002; border-block: 1px solid #64492d; }
+#camp .campfunds > div { display: flex; align-items: center; gap: 8px; padding-left: 4px; font: 15px/1.3 var(--book); color: #ffe3a5; }
+#camp .campfunds > div + div { padding-left: 13px; border-left: 1px solid #64492d; }
+#camp .campfunds svg { width: 34px; color: #dec39f; }
+#camp .campfunds strong { font: 660 20px/1.2 var(--display); font-variant-numeric: lining-nums; }
+#camp .campfunds small { display: block; color: #cfb897; font: 14.5px/1.4 var(--book); }
+#campNow { padding: 12px 0 18px; }
+#camp .marchbar { position: relative; height: 10px; margin-top: 9px; background: #150f0b; padding: 1px; border: 1px solid #9c753d; box-shadow: 0 2px 2px #000b; }
+#camp .marchbar i { display: block; height: 100%; background: linear-gradient(#ffe89b, #dc9d3a 68%, #925019); }
+#camp .marchbar::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), #331a0ebb calc(10% - 2px) 10%); }
+#camp .campparty, #camp .campplaces, #camp .campfoot { background: var(--rule) top / 100% 1px no-repeat; }
+#camp .campparty { padding: 12px 0 14px; }
+#camp .campstatus { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #edc680; }
+#camp .campstrip { display: flex; gap: 4px; margin-top: 9px; }
+#camp .campstrip > button { flex: 0 0 20px; padding: 0; background: #382415; border: 1px solid #765330; color: #f1cd93; font: 23px var(--book); }
+#camp .campstrip > button:hover { background: #603c1f; border-color: var(--gold); }
+#camp .campmen { display: flex; flex: 1; min-width: 0; gap: 7px; overflow-x: auto; scrollbar-width: thin; scroll-snap-type: x proximity; }
+#camp .campfighter { flex: 0 0 calc((100% - 28px) / 5); min-width: 0; scroll-snap-align: start; background: none; padding: 0; color: var(--ink); border: 0; box-shadow: none; }
+#camp .campface { display: block; position: relative; height: 61px; overflow: hidden; background: #36251b; border: 1px solid #b78c54; box-shadow: 0 1px 4px #0009; }
+#camp .campface canvas { position: absolute; width: 72px; height: 84px; left: 50%; margin-left: -36px; top: -7px; filter: saturate(1.2) sepia(.12); }
+#camp .campface::before, #camp .campface::after { position: absolute; z-index: 1; content: ''; width: 7px; height: 7px; top: -1px; left: -1px; border: solid #f6d089; border-width: 2px 0 0 2px; }
+#camp .campface::after { left: auto; right: -1px; transform: rotate(90deg); }
+#camp .campface small { position: absolute; bottom: 0; left: 0; right: 0; background: #100907e6; font: bold 11px/1.3 var(--book); }
+#camp .camplife { display: block; height: 7px; margin: 3px 0 1px; background: #0a0605; border: 1px solid #674530; }
+#camp .camplife i, #camp .marchbar.low i { display: block; height: 100%; background: linear-gradient(#fb8061, #c33826 68%, #7e291a); }
+#camp .campname { display: block; font: 14px/22px var(--book); letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#camp .campfighter:hover .campface, #camp .campfighter:focus-visible .campface { filter: brightness(1.18); border-color: #ffe4ac; }
+#camp .campfighter:focus-visible, #camp .place:focus-visible { outline-offset: -2px; }
+#camp .campnotes { flex: 0 1 auto; max-height: 175px; overflow: auto; scrollbar-width: thin; }
+#camp .campnotes:has(.here) { min-height: 92px; }
+#camp .lead { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 3px 8px; margin-bottom: 5px; font: 13px/1.35 var(--book); background: #1c140f; border: 1px solid var(--bronze-d); }
+#camp .listnote { padding: 5px 8px; font-size: 13px; }
+#camp .campplaces { flex: 1; min-height: 86px; display: flex; flex-direction: column; container: routes / size; }
+#placeList { flex: 1; min-height: 0; display: grid; align-content: start; grid-auto-rows: clamp(40px, 25%, 54px); overflow-y: auto; }
+#placeList::-webkit-scrollbar { width: 5px; }
+#placeList::-webkit-scrollbar-thumb { background: #93693d; }
+#placeList::-webkit-scrollbar-track { background: #160e0b; }
+@container routes (max-height: 201px) { #placeList { grid-auto-rows: max(40px, 33.333%); } }
+@container routes (max-height: 161px) { #placeList { grid-auto-rows: max(40px, 50%); } }
+@container routes (max-height: 121px) { #placeList { grid-auto-rows: 40px; } }
+#camp #placesTitle { padding: 10px 0 8px; }
+#camp #placesTitle span { color: #d2b995; font: italic 15px var(--book); }
+#placeList .listnote { grid-row: span 2; }
+#camp .place { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 38px; padding: 3px 12px; background: none; border: 1px solid transparent; border-bottom-color: #c3a55e26; border-radius: 0; box-shadow: none; text-align: left; font: 17px/1.12 var(--book); letter-spacing: 0; color: var(--ink); }
+#camp .placeword { flex: 1; min-width: 0; }
+#camp .placeword > * { display: block; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+#camp .place small { color: #d1b794; font-size: 12.5px; }
+#camp .needle { flex: none; width: 11px; height: 13px; background: #c5a067; clip-path: polygon(0 100%, 50% 0, 100% 100%, 50% 74%); }
+#camp .place[aria-current] { color: #ffe3a1; border-color: #d7a45886; background: linear-gradient(to right, #6a401c99, #5d381b55); box-shadow: inset 3px 0 #eebd68; }
+#camp .place[aria-current] .needle { background: #ffdc83; }
+#camp .place:hover, #camp .place:focus-visible { background-color: #ad773539; color: #fff2d4; }
+#camp .campbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 0 17px; }
+#camp .campbtns button, #camp .campfoot button { display: flex; align-items: center; justify-content: center; gap: 9px; padding: 0; font: 600 15px var(--display); }
+#camp .campbtns button { min-height: 40px; color: #ffe6b5; background: linear-gradient(#423022, #271a12); border: 1px solid #946944; border-radius: 0; box-shadow: inset 0 0 0 2px #180c07, inset 0 0 0 3px #a1804b55, 0 2px 4px #0008; }
+#camp .campbtns button.primary { grid-column: 1 / -1; min-height: 48px; color: #fff1ce; font-size: 18px; letter-spacing: .045em; background: radial-gradient(ellipse at 50% 5%, #b63b20, transparent 87%), linear-gradient(#84200f, #5e160d); border-color: #d2a161; box-shadow: inset 0 0 0 2px #431206, inset 0 0 0 3px #d896535c, 0 2px 3px #000a; }
+#camp .campbtns .primary svg { width: 23px; color: #ffe3a1; }
+#camp .campbtns button:hover:not(:disabled) { filter: brightness(1.22); border-color: #ffe3ac; }
+#camp .campfoot { display: flex; justify-content: space-between; }
+#camp .campfoot button { flex: 1; height: 51px; background: none; border: 0; box-shadow: none; color: #dbc4a5; font-size: 13px; gap: 7px; }
+#camp .campfoot svg { width: 16px; color: #cfa970; }
+#camp .campfoot i { width: 6px; height: 6px; background: #ffbb54; transform: rotate(45deg); box-shadow: 0 0 6px #fc932f; }
+#camp .campfoot button:hover { color: #ffe199; background: #ad773522; }
 #camp .campheading { display: flex; align-items: center; gap: 18px; padding-bottom: 10px; color: #d9c19d; font: 17px/1.3 Georgia, 'Liberation Serif', serif; text-shadow: 0 2px 3px #080402; }
 #camp .campheading h1 { margin: 0; color: #ffe6af; font: 650 29px/1.34 var(--display); letter-spacing: .04em; }
 #camp .campheading i { display: inline-block; width: 5px; height: 5px; margin: 0 12px 3px; transform: rotate(45deg); background: #bd8e4c; }
 #camp .campflag { position: relative; flex: none; width: 64px; aspect-ratio: 64 / 83; color: #ffda86; filter: drop-shadow(2px 3px 3px #000); }
 #camp .campflag::before, #camp .campflag::after { content: ''; position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 100% 81%, 50% 100%, 0 81%); background: linear-gradient(90deg, #7a5025, #ffdf89 27%, #df9d46 70%, #fff5ac); }
 #camp .campflag::after { inset: 0 2px 3px; background: linear-gradient(#2302008c, transparent 28%, #40070542), linear-gradient(90deg, #570e09, #922316 8%, #601410 20%, #9c2011 45%, #791b0b 81%, #b02d12 95%, #590f05); }
-#camp .campflag svg { position: absolute; z-index: 1; width: 86%; left: 7%; top: 13%; filter: drop-shadow(0 1px 1px #340800); }
-#camp > * { flex: none; }
-#camp > .pane { flex: 1 1 auto; min-height: 0; overflow: auto; }
-#camp .camphead { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; margin-bottom: 8px; }
-#camp .camphead .title { grid-column: 1 / -1; font: 700 15px var(--display); letter-spacing: .12em; color: var(--gold); text-shadow: 0 2px 0 #000; }
-#camp .stat { display: flex; flex-direction: column; padding: 2px 6px; background: #1c140f; border: 1px solid var(--bronze-d); line-height: 1.2; }
-#camp .stat b { font: bold 15px Consolas, monospace; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
-#camp .stat span { font: 9px var(--display); letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
-#camp .stat .ic { width: 16px; height: 16px; }
-#camp .games b { color: var(--red); }
-#wildMini { width: 74%; margin: 0 auto; height: auto; aspect-ratio: 4 / 3; image-rendering: pixelated; border: 1px solid var(--edge); box-shadow: 0 0 0 1px var(--bronze-d); display: block; }
-#camp .lead { font-size: 12px; line-height: 1.35; padding: 5px 8px; margin-bottom: 6px; background: #1c140f; border: 1px solid var(--bronze-d); }
-#camp button .key { margin-left: 8px; font: 10px Consolas, monospace; opacity: .5; }
-#camp .grow-row .gauges { width: 62px; }
-#camp h2 { margin-top: 4px; }
-@media (max-width: 1000px) { #wilds { flex-direction: column; overflow: auto; } #wildCanvas { height: auto; width: 100%; max-width: none; } }
-#camp .lrow { min-height: 0; padding-top: 2px; padding-bottom: 2px; }
-#camp .listnote { padding: 5px 8px; font-size: 12px; }
+#camp .campflag svg { position: absolute; z-index: 1; color: #ffda86; width: 86%; left: 7%; top: 13%; filter: drop-shadow(0 1px 1px #340800); }
+@container expedition (max-width: 303px) {
+  #camp .campfunds > div { gap: 5px; font-size: 13px; }
+  #camp .campfunds strong { font-size: 17px; }
+  #camp .campfunds svg { width: 27px; }
+  #camp .campname { font-size: 13px; }
+  #camp .campstrip:has(> button) .campname { font-size: 12px; }
+  #camp .campbtns button { gap: 6px; font-size: 13px; }
+  #camp .campheading h1 { font-size: 25px; }
+}
+@container expedition (max-height: 729px) {
+  #camp .campflag { width: 54px; }
+  #camp .campheading { padding-bottom: 7px; }
+  #camp .campfunds { padding: 8px 0; }
+  #campNow, #camp .campparty, #camp .campbtns { padding: 9px 0 11px; }
+  #camp .campfoot button { height: 43px; }
+}
+@container expedition (max-height: 650px) {
+  #camp .campflag { width: 41px; }
+  #camp .campheading { gap: 10px; padding-bottom: 4px; font-size: 14px; }
+  #camp .campheading h1 { font-size: 22px; }
+  #camp .campfunds { padding: 5px 0; }
+  #camp .campfunds strong { font-size: 16px; }
+  #camp .campfunds small { font-size: 13px; }
+  #campNow, #camp .campparty, #camp .campbtns { padding: 6px 0 8px; }
+  #camp .campstrip, #camp .marchbar { margin-top: 4px; }
+  #camp .campface { height: 48px; }
+  #camp .campface canvas { transform: scale(.82); top: -13px; }
+  #camp .campbtns button, #camp .campbtns button.primary { min-height: 34px; }
+  #camp .campfoot button { height: 34px; }
+}
+@media (max-height: 499px) and (min-width: 821px) {
+  #wilds:not(.scene) #camp .campbtns:not(.four) { grid-template-columns: 1fr .75fr 1fr; }
+  #wilds:not(.scene) #camp .campbtns button { grid-column: auto; font-size: 12px; gap: 4px; }
+  #wilds:not(.scene) #camp .campbtns svg { display: none; }
+  #wilds:not(.scene) #camp .campplaces { min-height: 71px; }
+}
+#wilds.scene { padding: 4px 8px 4px 6px; gap: 10px; }
+#wilds.scene #camp { flex: 1; width: auto; padding: 0 10px 0 14px; }
+#camp .campbtns.four button.primary { grid-column: auto; font-size: 13px; }
+#wilds.scene #campNow, #wilds.scene .campnotes { display: none; }
+@container expedition (max-height: 400px) {
+  #camp h2 { font-size: 14px; }
+  #camp .campheading { font-size: 13px; padding: 0; }
+  #camp .campheading > div:last-child { display: flex; align-items: baseline; gap: 12px; }
+  #camp .campheading h1 { font-size: 16px; }
+  #camp .campheading i { margin: 0 6px 2px; }
+  #camp .campflag { width: 28px; }
+  #camp .campfunds svg, #camp .campbtns button svg { width: 18px; }
+  #camp .campfunds, #camp .campparty, #camp .campbtns { padding: 3px 0; }
+  #camp .campface { height: 44px; }
+  #camp .campface canvas { transform: scale(.75); top: -14px; }
+  #camp #placesTitle { padding: 4px 0; }
+  #camp .campbtns { gap: 4px; margin-top: auto; }
+  #camp .campbtns button, #camp .campbtns button.primary { min-height: 30px; font-size: 13px; }
+  #camp .campfoot button { height: 30px; }
+}
+@media (max-width: 820px) {
+  #wilds { flex-direction: column; overflow: auto; }
+  #provinceMap { flex: none; width: 100%; aspect-ratio: 4 / 3; }
+  #camp, #wilds.scene #camp { width: 100%; height: clamp(532px, 100vh - 75vw, 720px); flex: none; padding: 0 14px 0 20px; }
+  #wilds.scene #camp { height: 346px; }
+  #mapOrder { left: 8px; bottom: 8px; }
+  #camp .campmen { max-width: 360px; }
+}
+@media (max-width: 605px), (min-width: 821px) and (max-width: 959px), (max-height: 500px) {
+  #wildMini { display: none; }
+  #mapOrder { bottom: 20%; left: 7px; width: auto; }
+  #mapOrder button > span { padding: 0 4px; font-size: 0; gap: 3px; }
+}
 
 /* styles, abilities, and the choice the fight stops for */
 .stylemark { display: inline-flex; align-items: center; vertical-align: middle; }
@@ -760,10 +892,6 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 #modalBox button.danger { background: linear-gradient(180deg, #c8463a, #8e1b14); color: #fff; border-color: #5c120d; }
 .slothead .when { color: #4a3a22; }
 
-/* the province: the places you know of, as a list to set out from */
-#camp .place { min-height: 0; padding: 2px 8px; }
-#camp .place small { font-size: 11px; }
-#camp .place .t.gold { color: var(--gold); }
 .skulls { flex: none; display: inline-flex; gap: 2px; }
 .skulls i { width: 7px; height: 8px; background: #e2695c; border-radius: 2px 2px 1px 1px; box-shadow: inset 0 -2px 0 #9a3a30; }
 
@@ -798,7 +926,6 @@ table.keys { width: 100%; border-collapse: collapse; font-size: 12px; margin: 2p
 table.keys td { padding: 2px 6px 2px 0; border-bottom: 1px solid rgba(110, 72, 26, .2); vertical-align: top; }
 table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospace; }
 #sidefoot .wide + .wide { margin-top: 3px; }
-#camp .row button { white-space: nowrap; }
 
 /* the four scenes are drawn at a whole-number scale at or above what the screen shows (fitScenes in main.js),
    so they are only ever shrunk a little: smoothly, not by dropping rows of pixels */
@@ -998,17 +1125,6 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 [data-pane="smith"] .twoup .lrow { min-height: 34px; }
 [data-pane^="house-"] .lrow { min-height: 40px; padding-top: 2px; padding-bottom: 2px; }
 [data-pane^="house-"] .lrow canvas { width: 30px !important; height: 35px !important; }
-
-/* the province's side panel: places a line each, and a large party two abreast */
-#camp .place .grow { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-#camp .place .grow small { flex: none; }
-#camp .place .t { min-width: 0; }
-#camp .panel.list.dense .lrow { gap: 6px; padding: 2px 6px; }
-#camp .panel.list.dense .lrow .grow small, #camp .panel.list.dense .lrow .chips { display: none; }
-#camp .panel.list.dense .lrow .gauges { width: 38px; }
-#camp .panel.list.dense .lrow canvas { width: 20px !important; height: 23px !important; }
-#camp .lrow.hurt .t { color: #f08a7c; } #camp .lrow.perk .t { color: var(--gold); }
-#camp #wildMini { max-height: 126px; width: auto; align-self: center; }
 
 /* a result with many men in it: smaller cards, and what followed in two columns, so the whole of it is on the page */
 .resmen.compact { gap: 5px 8px; }
@@ -1463,36 +1579,6 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
 [data-pane="staff"] .htile .hh b { min-width: 0; overflow: hidden; text-overflow: ellipsis; } [data-pane="staff"] .htile { padding: 4px 9px 5px; }
 [data-pane="staff"] .htiles.brief .htile small { -webkit-line-clamp: 1; min-height: 0; }
 [data-pane="staff"] .subhead { margin-top: 6px; }
-/* The province's camp, read whole beside the map: the four orders stand in one row, a lead is one line (all of it on
-   the tip), a place and a man are a line each, and a man's own card is laid over the map's edge at the school's width. */
-#camp .campbtns.four { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-bottom: 6px; }
-#camp .campbtns.four button { padding: 5px 1px; font-size: 10.5px; letter-spacing: 0; overflow: hidden; } #camp .campbtns.four button .key { margin-left: 3px; font-size: 9px; }
-#camp .lead.one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 3px 8px; margin-bottom: 5px; cursor: var(--cur); }
-#camp .here .hhead small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-#camp .subhead { margin: 4px 0 3px; } #camp [data-pane="camp"] > .subhead:first-child { margin-top: 0; }
-/* A place known is two lines: what it is and what it pays or asks above, and how long it will wait and where it lies
-   under that, between the compass (the way to it, and the weeks' march) and the danger. */
-#camp .lrow.place { padding: 3px 6px; min-height: 0; height: 36px; gap: 8px; }
-#camp .place .pdanger { flex-direction: column; align-items: flex-end; justify-content: center; gap: 2px; min-width: 46px; }
-#camp .lrow.place .grow { flex-direction: column; align-items: stretch; justify-content: center; gap: 1px; } #camp .lrow.place .grow .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#camp .lrow.place .grow small { max-width: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); }
-#camp .lrow.place:hover, #camp .lrow.place:focus-visible { background: #2a1d14; box-shadow: inset 3px 0 0 var(--gold); }
-/* The camp's pane fills what is left of the height: the places scroll in what the men and the tally at the foot leave
-   them, so that every place is there to be found, and none is left to the whole map. */
-#camp > .pane[data-pane="camp"] { display: flex; flex-direction: column; overflow: hidden; }
-#camp [data-pane="camp"] > * { flex: none; }
-#camp [data-pane="camp"] > #placeList { flex: 0 1 auto; min-height: 80px; overflow-y: auto; scrollbar-width: thin; }
-#camp [data-pane="camp"] > .listnote:last-child { margin-top: auto; padding-top: 6px; border-top: 1px solid rgba(110, 72, 26, .45); }
-#camp .subhead small span { font: inherit; letter-spacing: inherit; text-transform: none; color: inherit; } #camp .subhead small .bad { color: #f08a7c; } #camp .subhead small .gold { color: var(--gold); }
-#camp .camphead .title > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-/* In a narrow window the camp stands under the map and the window scrolls: the pane is as tall as what is in it, the
-   places scroll in a part of the window's height, and the little map is no wider than it is at the side. */
-@media (max-width: 1000px) {
-  #camp > .pane[data-pane="camp"] { flex: none; overflow: visible; } #camp [data-pane="camp"] > #placeList { max-height: 55vh; }
-  #camp .campnow { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); }
-}
-#camp #placeList .listnote, #camp [data-pane="camp"] > .listnote { padding: 2px 6px; font-size: 11.5px; }
-#camp .panel.list.dense .lrow { height: 26px; }
 /* The sheet after a fight is read whole. When the fight's own lines are opened they take the room of the lists under
    them (the foes, and what followed), which come back when they are shut. */
 .res:has(.reslog[open]) .resfoes, .res:has(.reslog[open]) .resthen { display: none; }
@@ -1566,7 +1652,7 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
   .subhead { flex-wrap: wrap; } .subhead small { white-space: normal; }
   [data-pane^="house-"] .panel.list.twoup { grid-template-columns: minmax(0, 1fr); } [data-pane^="house-"] .housecard .deals { flex-wrap: wrap; }
   .panel.list.fourup { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #view [data-pane="market"] .lrow.lud .l2 { flex-wrap: wrap; height: auto; }
-  .panel.list.sellmen .lrow { height: auto; min-height: 24px; } #modalBox .ledgrid { grid-template-columns: minmax(0, 1fr); } #modalBox .menu .mlist.two { grid-template-columns: minmax(0, 1fr); } #modalBox .help .hpage, #modalBox .help .hpage.keys { column-count: 1; } #modalBox .quests .qlist { grid-template-columns: minmax(0, 1fr); max-height: none; } #camp .lrow.place { flex-wrap: nowrap; } #camp .panel.list.dense .lrow { height: auto; } [data-pane="staff"] .stewsays { display: block; } [data-pane="staff"] .htiles.brief .htile small { -webkit-line-clamp: 2; } [data-pane="offers"] .panel.list.oneline .lrow { height: auto; padding-top: 3px; padding-bottom: 3px; } [data-pane="offers"] .panel.list.oneline .lrow .grow { display: block; } [data-pane="offers"] .panel.list.oneline .lrow .grow .t { max-width: none; } [data-pane="offers"] .panel.list.oneline.twoup { grid-template-columns: minmax(0, 1fr); } [data-pane="offers"] .panel.list.oneline.twoup .grow > small { display: block; } h2 .h2btn[data-act="caround"] { float: none; margin-left: 8px; }
+  .panel.list.sellmen .lrow { height: auto; min-height: 24px; } #modalBox .ledgrid { grid-template-columns: minmax(0, 1fr); } #modalBox .menu .mlist.two { grid-template-columns: minmax(0, 1fr); } #modalBox .help .hpage, #modalBox .help .hpage.keys { column-count: 1; } #modalBox .quests .qlist { grid-template-columns: minmax(0, 1fr); max-height: none; } [data-pane="staff"] .stewsays { display: block; } [data-pane="staff"] .htiles.brief .htile small { -webkit-line-clamp: 2; } [data-pane="offers"] .panel.list.oneline .lrow { height: auto; padding-top: 3px; padding-bottom: 3px; } [data-pane="offers"] .panel.list.oneline .lrow .grow { display: block; } [data-pane="offers"] .panel.list.oneline .lrow .grow .t { max-width: none; } [data-pane="offers"] .panel.list.oneline.twoup { grid-template-columns: minmax(0, 1fr); } [data-pane="offers"] .panel.list.oneline.twoup .grow > small { display: block; } h2 .h2btn[data-act="caround"] { float: none; margin-left: 8px; }
   #view .panel.list.stall.row8 { grid-template-columns: repeat(4, minmax(0, 1fr)); } #view [data-pane="smith"] .panel.kit.two, #view [data-pane="piece"] .wearers.twoup { grid-template-columns: minmax(0, 1fr); } #view [data-pane="smith"] .panel.kit .kitrow { grid-template-columns: minmax(40px, 1fr) repeat(6, var(--kc, 36px)); } #view [data-pane="smith"] .panel.kit .kitrow small { grid-column: 1 / -1; text-align: left; }
   [data-pane="market"] .panel.list.dense .lrow.lud { height: auto; padding-top: 2px; padding-bottom: 2px; } [data-pane="market"] .panel.list.dense .lrow.lud .grow { display: block; }
   [data-pane="market"] .panel.list.dense .lrow.lud canvas { width: 30px !important; height: 35px !important; } [data-pane="market"] .panel.list.dense .l2 .chip:not(.gold) { display: inline-block; } [data-pane="market"] .panel.list.dense .end.price small { display: block; }
@@ -1827,37 +1913,6 @@ h2 .h2btn { margin-left: 10px; vertical-align: 2px; padding: 1px 9px; font-size:
 .workrow .portrait { width: 34px; height: 40px; margin: 3px 3px 5px 5px; }
 .workrow .lbl + .portrait { width: 48px; height: 56px; margin: 3px 6px 5px 3px; }
 
-/* the province panel, reworked: the map and what matters now side by side, four equal orders, and a list that says what each place is */
-#camp .camphead .title { display: flex; justify-content: space-between; align-items: center; }
-#camp .camphead .title .hbtns { display: flex; gap: 4px; }
-#camp .camphead .title button.mini { font: 10px var(--display); letter-spacing: .08em; padding: 1px 8px; text-shadow: none; }
-#camp .campnow { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 8px; align-items: stretch; margin-bottom: 6px; }
-#camp .campnow #wildMini { width: 100%; max-height: none; height: auto; margin: 0; align-self: start; }
-#camp .nowlist { display: flex; flex-direction: column; justify-content: space-between; gap: 3px; }
-#camp .nowlist > div { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 2px 8px; background: #1c140f; border: 1px solid var(--bronze-d); line-height: 1.2; min-width: 0; }
-#camp .nowlist span { font: 9px var(--display); letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
-#camp .nowlist b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#camp .nowlist .skulls { display: inline-flex; vertical-align: middle; min-width: 0; }
-#camp .campbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 0 0 8px; }
-#camp .campbtns button { white-space: nowrap; padding-left: 6px; padding-right: 6px; }
-#camp .place { align-items: center; gap: 7px; }
-#camp .place .skulls { min-width: 43px; justify-content: flex-end; }
-#camp .ptag { flex: none; width: 52px; text-align: center; font: 8.5px var(--display); letter-spacing: .08em; text-transform: uppercase; padding: 1px 0; border: 1px solid var(--bronze-d); color: var(--gold); background: #1c140f; }
-#camp .ptag.none { border-color: transparent; background: none; }
-#camp .ptag.journey { color: #f5d584; border-color: #8a6a1e; }
-#camp .ptag.quest { color: #e8c46a; }
-#camp .ptag.bounty { color: #f08a7c; border-color: #7a2a20; }
-#camp .ptag.eagle { color: #fff0b0; border-color: #c9a21e; }
-#camp .place .grow { min-width: 0; }
-#camp .place .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-/* a place takes two short lines, so its name is never squeezed out by how far away it is */
-#camp .place .grow { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0; }
-#camp .place .grow small { flex: none; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#camp .place .t { line-height: 1.2; }
-#camp .place { padding-top: 3px; padding-bottom: 3px; }
-#camp .nowlist b small { font-size: 10px; opacity: .7; font-weight: 400; }
-
 /* rivals: who is rising and who is falling */
 .standing .end .trend { display: block; font-size: 9px; line-height: 1; letter-spacing: 0; }
 .standing .end .trend.up { color: #9fce86; } .standing .end .trend.down { color: #f08a7c; }
@@ -1870,8 +1925,6 @@ h2 .h2btn { margin-left: 10px; vertical-align: 2px; padding: 1px 9px; font-size:
 .quests .qcard.bounty { border-left-color: #a3261b; } .quests .qcard.journey { border-left-color: #7a2a8a; } .quests .qcard.eagle { border-left-color: #c9a21e; } .quests .qcard.done { border-left-color: #3a7226; } .quests .qcard.asking { border-left-color: #6b573c; }
 .quests .qhead { display: flex; align-items: center; gap: 8px; }
 .quests .qhead b { flex: 1; font: 700 15px var(--display); letter-spacing: .04em; color: #2c1c10; }
-.quests .ptag { flex: none; font: 9px var(--display); letter-spacing: .08em; text-transform: uppercase; padding: 1px 6px; border: 1px solid #8a5a10; color: #6b4410; background: rgba(255, 255, 255, .3); }
-.quests .ptag.bounty { border-color: #a3261b; color: #a3261b; } .quests .ptag.journey { border-color: #7a2a8a; color: #5a1e68; } .quests .ptag.done { border-color: #3a7226; color: #2e5a1e; }
 .quests .qbody { font-size: 13.5px; line-height: 1.4; margin-top: 5px; }
 .quests .qnote { margin-top: 4px; font-size: 12.5px; color: #5a4628; }
 .quests .qcard button.mini { flex: none; }
@@ -1968,29 +2021,7 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 .foughtbox small { display: block; margin-top: 3px; }
 .lrow.done .end .good, .lrow.done .end .bad, .lrow.done .end .gold { opacity: 1; }
 
-/* the province panel: tags beside the names, danger in a word, and the close list of men still saying something */
-#camp .place .t .ptag { display: inline-block; width: auto; padding: 0 5px; margin-right: 6px; vertical-align: 1px; }
-#camp .pdanger { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; min-width: 46px; }
-#camp .pdanger small { font-size: 9.5px; line-height: 1; color: #c98a80; }
-#camp .pdanger small.safe { color: #9fce86; }
-#camp .place .pdanger .skulls { min-width: 0; }
-#camp .nowlist .marchbar { display: block; height: 3px; margin-top: 2px; background: #0e0906; border: 1px solid var(--bronze-d); }
-#camp .nowlist .marchbar i { display: block; height: 100%; background: var(--gold); }
-#camp .nowlist .marchbar.low i { background: #e2695c; }
-#camp .nowlist b small i { font-style: normal; }
-#camp .stylemark.none { display: none; }
-#camp .grow-row .grow small.brief { display: none; }
-#camp .panel.list.dense .lrow .grow { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
-#camp .panel.list.dense .lrow .grow .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#camp .panel.list.dense .lrow .grow small.brief { display: block; flex: none; font-size: 10.5px; white-space: nowrap; }
-#camp .panel.list.dense .lrow .grow small.brief b { color: var(--dim); font-weight: 400; }
-#camp .panel.list.dense .lrow .grow small.brief i { font-style: normal; }
-#camp .panel.list.dense .lrow .grow .t { flex: 1 1 auto; }
-#camp .panel.list.dense .lrow.hurt .gauges, #camp .panel.list.dense .lrow.perk .gauges { width: 30px; }
-
 /* stories of the places */
-#camp .ptag.story { color: #b4d6ea; border-color: #3a5a8a; }
-.quests .ptag.story { border-color: #3a5a8a; color: #2a4a7a; }
 .quests .qcard.tale { border-left-color: #4a7ab8; }
 
 /* the landmark the column stands at, and what it is good for */
@@ -1999,24 +2030,18 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 #camp .here .hhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-bottom: 3px; }
 #camp .here .hhead b { color: var(--gold); font-family: var(--display); letter-spacing: .04em; }
 #camp .here .hhead small { color: var(--dim); font-size: 11px; font-style: italic; }
-#camp .here .hbody { display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
-#camp .here .hbody > span { min-width: 0; }
+#camp .here .hbody { display: flex; flex-wrap: wrap; gap: 5px; }
+#camp .here .hbody > span { flex: 0 0 100%; min-width: 0; }
 #camp .here .hbody i { color: var(--dim); font-style: normal; }
-#camp .here .hbody button { align-self: flex-start; white-space: nowrap; }
+#camp .here .hbody button { align-self: flex-start; }
+#camp .here button .key { margin-left: 6px; }
+#camp:has(.here) .campheading { padding-bottom: 5px; }
+#camp:has(.here) .campflag { width: 47px; }
+#camp:has(.here) .campparty, #camp:has(.here) #campNow { padding: 6px 0 9px; }
 #camp .here .hwhy { display: block; margin-top: 2px; color: #f08a7c; font-size: 11px; }
 #modal { inset: auto; left: 0; top: 0; width: var(--vw, 100vw); height: var(--vh, 100vh); box-sizing: border-box; }      /* measured in enlarged pixels, like the rest */
 #modal { display: block; padding: 0; }
 #modalBox { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: calc(100% - 32px); }      /* centred on itself, whatever the enlargement */
-
-/* the compass on each place: which way, and how many days */
-#camp .pcomp { flex: none; display: grid; grid-template-columns: 20px auto; grid-template-rows: auto auto; column-gap: 4px; align-items: center; min-width: 46px; }
-#camp .pcomp .ring { grid-row: 1 / 3; position: relative; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--bronze); background: radial-gradient(circle at 50% 50%, #2a1e15 0 55%, #1c140f 56%); box-shadow: inset 0 0 0 1px #0e0906; }
-#camp .pcomp .ring::after { content: ''; position: absolute; left: 50%; top: 50%; width: 2px; height: 2px; margin: -1px 0 0 -1px; background: var(--gold); border-radius: 50%; }
-#camp .pcomp .ring i { position: absolute; left: 50%; top: 50%; width: 0; height: 0; margin: -9px 0 0 -3px; border-left: 3px solid transparent; border-right: 3px solid transparent; border-bottom: 9px solid #e2695c; transform-origin: 3px 9px; }
-#camp .pcomp .ring i::after { content: ''; position: absolute; left: -2px; top: 9px; border-left: 2px solid transparent; border-right: 2px solid transparent; border-top: 6px solid #8f8876; }
-#camp .pcomp b { font-size: 13px; line-height: 1; color: var(--text); align-self: end; }
-#camp .pcomp small { font-size: 8.5px !important; line-height: 1; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; align-self: start; }
-#camp .pcomp.here .ring { border-color: var(--gold); }
 
 /* the tavern's own strip on the rivals page, and its two tables */
 .panel.tavbar { padding: 3px 9px 4px; margin-bottom: 4px; display: grid; gap: 4px; }
@@ -2328,8 +2353,8 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 /* contrast: every word at 4.5 to 1 or better against what it is written on */
 :root { --dim: #bca98c; }
 .bad { color: #ee8274; }
-#topbar .games b, #camp .games b { color: #f08a7c; }
-#topbar button .key, #camp button .key, #arenaPick button .key { opacity: 1; }
+#topbar .games b { color: #f08a7c; }
+#topbar button .key, #arenaPick button .key { opacity: 1; }
 #modalBox .dim, #modalBox small { color: #5a4830; }
 #modalBox .gold, #modalBox .pips { color: #6f4708; }
 #modalBox .chip.gold { color: #5e3c06; border-color: #6f4708; }
@@ -2342,7 +2367,7 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 .ab.locked { opacity: 1; border-style: dashed; filter: saturate(.35); }
 .ab.locked b { color: var(--dim); }
 .htile.vacant { opacity: 1; }
-.logtabs .num, .rations .ration span, #camp .nowlist b small { opacity: 1; }
+.logtabs .num, .rations .ration span { opacity: 1; }
 .ab .sig { color: rgba(240, 220, 170, .62); }
 .facbtn .pips { color: #f5d584; }
 
@@ -2407,8 +2432,8 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 @supports (content: 'x' / '') { #arenaBar button[data-key]::after { content: attr(data-key) / ''; } }
 
 /* A place of the province, gone up to (lands.js): its picture where the map was, and under it what is to be done there. */
-#wilds.scene #wildCanvas, #wilds.scene #whereabouts { display: none; }
-#land { flex: none; height: 100%; aspect-ratio: 4 / 3; max-width: calc(100% - 300px); display: flex; flex-direction: column; min-width: 0; background: #17100c; box-shadow: 0 0 0 1px var(--edge), 0 0 0 3px var(--bronze-d); }
+#wilds.scene #provinceMap, #wilds.scene #whereabouts { display: none; }
+#land { flex: none; height: 100%; aspect-ratio: 4 / 3; max-width: calc(100% - 310px); display: flex; flex-direction: column; min-width: 0; background: #17100c; box-shadow: 0 0 0 1px var(--edge), 0 0 0 3px var(--bronze-d); }
 #land[hidden] { display: none; }
 #landCanvas { flex: none; display: block; width: 100%; height: auto; aspect-ratio: 590 / 190; image-rendering: auto; border-bottom: 2px solid var(--bronze-d); }
 #landPanel { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 10px 16px 12px; display: flex; flex-direction: column; gap: 8px; }
@@ -2459,7 +2484,7 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 .rkey { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 11px; color: var(--dim); }
 .rkey span { display: inline-flex; align-items: center; gap: 4px; }
 .rkey svg { width: 14px; height: 14px; overflow: visible; }
-@media (max-width: 1000px) { #land { height: auto; width: 100%; max-width: none; aspect-ratio: auto; } }
+@media (max-width: 820px) { #land { height: auto; width: 100%; max-width: none; aspect-ratio: auto; } }
 #landPanel .luse.spent { color: var(--dim); border-left-color: var(--bronze-d); }
 
 /* ---------- the opening: five pictures and a line under each (intro.js) ---------- */
@@ -2579,8 +2604,6 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
    kept the width it has at the side, and stood as a thin column with nothing beside it, a third of the window high.) */
 @media (max-width: 1000px) { #side { width: auto; } }
 
-/* The province: the map and the camp stand nearer the edges of the window. */
-#wilds { padding: 4px 8px 4px 6px; gap: 10px; }
 /* A place of the province, gone up to: its picture has the width of the whole window, as tall as leaves room under it for
    what is to be read there. The story of the place is under it at the left, and the camp at the right, with only what
    is of use at a place (the map, and the list of places to march to, wait until the column is back on the road). */
@@ -2590,8 +2613,6 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
   #wilds.scene #landCanvas { grid-column: 1 / -1; grid-row: 1; justify-self: center; width: min(100% - 6px, (var(--vh, 100vh) - 342px) * 59 / 19); margin: 3px 0; border: 1px solid var(--edge); box-shadow: 0 0 0 2px var(--bronze), 0 0 0 3px var(--edge); }
   #wilds.scene #landPanel { grid-column: 1; grid-row: 2; margin: 0 0 3px 3px; background: #17100c; box-shadow: 0 0 0 1px var(--edge), 0 0 0 3px var(--bronze-d); }
   #wilds.scene #camp { grid-column: 2; grid-row: 2; }
-  #wilds.scene #camp .campnow, #wilds.scene #camp .lead, #wilds.scene #camp [data-pane="camp"] > .subhead:first-child, #wilds.scene #placeList, #wilds.scene #camp [data-pane="camp"] > .listnote { display: none; }
-  #wilds.scene #camp .camphead { margin-bottom: 6px; } #wilds.scene #camp .campbtns.four { margin-bottom: 5px; }
   /* what is told at the left, and what may be answered beside it: the whole of it read without scrolling */
   #wilds.scene #landPanel .lstory { max-width: none; display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap: 8px 22px; align-content: start; }
   #wilds.scene #landPanel .lstory > * { grid-column: 1; }
