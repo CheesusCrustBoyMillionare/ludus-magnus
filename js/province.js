@@ -7169,9 +7169,12 @@ function drawProvince(cv, T) {
     ctx.globalAlpha = 1;
   }
   const mw = marchWord(), pk = hv && hv.out ? null : !hv && !mw ? provPeek() : (hv ? provPeek() : null);      // (a place under the walls says for itself that it costs no time)
-  // the two lines along the foot, grown about the middle of the foot (but never wider than the map); a line of words
-  // on a dark slip, its middle at the middle of the foot and its top at y
-  const foot = (w, f) => { const s = Math.min(LU, (PROV.VW - 8) / w); if (s === 1) return f(); ctx.save(); ctx.translate(PROV.VW / 2, PROV.VH); ctx.scale(s, s); ctx.translate(-PROV.VW / 2, -PROV.VH); f(); ctx.restore(); };
+  // Keep the words at the foot centred where they fit, shifting a long line clear of the little map at the left.
+  const foot = (w, f) => {
+    const left = PROV.VW / 4, s = Math.min(LU, (PROV.VW - left - 6) / w);
+    const x = Math.max(PROV.VW / 2, left + w * s / 2);
+    ctx.save(); ctx.translate(x, PROV.VH); ctx.scale(s, s); ctx.translate(-PROV.VW / 2, -PROV.VH); f(); ctx.restore();
+  };
   const slip = (text, y, col, bg) => { const w = provTextW(text) + 12, x0 = Math.round(PROV.VW / 2 - w / 2); foot(w, () => { provPlate(ctx, x0, y - 1, w, 13, bg); provText(ctx, text, x0 + 6, y + 3, col); }); };
   if (mw) slip(mw.text, PROV.VH - 31, mw.miss ? '#f08a7c' : '#f5d584', 'rgba(24,16,10,.88)');
   if (pk && prov.mouse) {                    // by the mouse: what the march there would take
@@ -7444,28 +7447,90 @@ function placeRows() {
       what: man ? $t('province.placeRows.what.name_asked_to_be_brought_here', { name: man.name }) : q ? `For ${q.giver.name}. ${SITE_WHAT[st.kind] || $t('province.placeRows.what.somebody_in_town_asked_this_of')}` : st.kind === 'tale' && !st.waiting ? $t('province.hoverLines.name_the_story_leads_here', { name: TALES[st.tale].name }) : SITE_WHAT[st.kind] || '' };
   }).sort((x, y) => (!!y.tag - !!x.tag) || x.d - y.d);
 }
-// A little compass for a place: the needle lies the way it is from where the column stands, and the figure is the days' march.
-function compassHtml(x, y) {
-  const F = G.field, d = Math.hypot(x - F.x, y - F.y), n = marchDays(d), near = d < 40, deg = Math.round((Math.atan2(y - F.y, x - F.x) * 180 / Math.PI + 90) / 5) * 5;
-  return `<span class="pcomp ${near ? 'here' : ''}"${tip(near ? $t('province.compassHtml.you_are_standing_at_it') : wayTo(x, y).replace(/^./, c => c.toUpperCase()) + '.')}><span class="ring">${near ? '' : `<i style="transform:rotate(${deg}deg)"></i>`}</span><b class="num">${near ? '&middot;' : n === 0 ? '&lt;1' : n}</b><small>${near ? $t('province.compassHtml.here') : n <= 1 ? $t('province.compassHtml.week') : $t('province.compassHtml.weeks')}</small></span>`;
+// Small gilt signs on the expedition panel. Each stands beside the words it illustrates.
+const CAMP_SIGNS = {
+  temple: '<path fill-rule="evenodd" d="M0 7 12 1 24 7V8H0ZM7 6H17L12 3.4ZM2 9H22V10H2ZM3 10H6V18H3ZM8 10H11V18H8ZM13 10H16V18H13ZM18 10H21V18H18ZM2 19H22V20H2ZM0 21H24V23H0Z"/>',
+  oak: '<path d="M11 2Q15-1 17 4Q21 3 21 9Q26 11 22 14L18 15L15 14L13 17L14 21L18 23H6L10 21L11 16L7 14Q0 17 1 11L3 9Q1 4 7 4Q8 2 11 2M12 15L18 9L13 12L13 6L11 12L6 9Z" fill-rule="evenodd"/>',
+  arch: '<path d="M2 22V6h20V22h-6v-8a4 4 0 0 0-8 0v8ZM0 5V2H24V5ZM0 23V21H9V23ZM15 23V21H24V23Z" fill-rule="evenodd"/><path d="M3 8h4m10 0h4M4 14v5m15-5v5" stroke="#543524"/>',
+  map: '<g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M1.5 5.5 8.5 3 15.5 5.5 22.5 3V18.5L15.5 21 8.5 18.5 1.5 21ZM8.5 3v15.5m7-13V21"/></g>',
+  home: '<path d="M0 11 12 1 24 11 22 13 12 5 2 13ZM4 13 12 7 20 13V22H14V16H10V22H4Z"/>',
+  book: '<g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M12 6q-4-3-10-2v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15M5 8l4 .7m6 0 4-.7M5 12l4 .7m6 0 4-.7"/></g>',
+  camp: '<path d="M1 22 10.3 6 7.9 2.2 9.8 1 12 4.6 14.2 1 16.1 2.2 13.7 6 23 22H15L12 11 9 22ZM0 21H8V23H0ZM16 21H24V23H16Z"/>',
+  eye: '<g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M1 12Q12 -2 23 12Q12 26 1 12Z"/><circle cx="12" cy="12" r="3.6" fill="currentColor"/></g>',
+  menu: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 5h20M2 12h20M2 19h20"/></g>',
+  help: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9 9a3.2 3.2 0 1 1 4.6 3q-1.6.5-1.6 2M12 17v.4"/></g>',
+  route: '<g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M6 19h11a4 4 0 0 0 0-8H7a3 3 0 0 1 0-6h5m0-3 4 3-4 3"/><circle cx="4" cy="19" r="2.5" fill="currentColor"/></g>',
+  boot: '<path d="M1 16 5 3 15 5 13 10Q17 15 22 16L23 19H11L7 16L6 18ZM1 18 6 20 5 22 0 20ZM10 20H23L22 22H11Z"/><path d="M11 6.5 14 7M10 9 14 10M11 12 14 11.5M13 14.5l2-2" stroke="#372512"/>',
+  coin: '<defs><linearGradient id="au" x1=".25" y1="0" x2=".8" y2="1"><stop stop-color="#fff4af"/><stop offset=".36" stop-color="#efb94e"/><stop offset=".7" stop-color="#a65b20"/><stop offset="1" stop-color="#ffca69"/></linearGradient></defs><circle cx="18" cy="19" r="16" stroke="#672b11" stroke-width="1" fill="#9d5724"/><circle cx="17" cy="17" r="15.5" fill="url(#au)" stroke="#f9d683"/><circle cx="17" cy="17" r="12.5" stroke="#834513" stroke-width="2" stroke-dasharray="1.2 1.7" fill="#b67226"/><path d="M9 26 14 21 11 17 10 12 14 7 20 7 23 11 22 13 25 17 23 17 23 20 19 20 19 22 22 25 16 27Z" fill="url(#au)" stroke="#93551e"/><path d="M11 19Q7 13 16 9L10 13 8 10 8 16Z" fill="#fff0aa"/>',
+  arena: '<path d="M2 12L15 3 24 2 24 11 35 13V30Q21 37 2 31Z" fill="#97643a"/><path d="M2 12 15 3 24 2V6L15 7 2 15ZM2 17 15 11 24 10 35 13V15L24 13 15 14 2 19ZM2 21 15 17 25 17 35 18V31L26 33H15L2 31Z" fill="currentColor"/><path stroke="#604125" stroke-width="3.1" fill="none" d="M5 30v-4m5 5v-6m5 7V22m6 10V21m6 11v-9m5 8v-7M8 20v-3m5 2v-4m5 2v-3m5 3v-3m5 3v-2"/>',
+  swords: '<path d="M2 1L6 3L18 16L21 13L23 15L20 18L23 21L21 23L18 20L15 23L13 21L16 18L3 6ZM22 1L21 6L15 12L12 9L18 3ZM9 12L12 15L8 18L11 21L9 23L6 20L3 23L1 21L4 18L1 15L3 13L6 16Z"/>',
+  purse: '<path d="M6 2Q9 0 12 2T18 2L15 7H9ZM8 8H16V10H8ZM8 11H16Q28 23 12 23Q-4 23 8 11"/><circle fill="#392514" cx="12" cy="17" r="3"/>',
+  paw: '<ellipse cx="4" cy="10" rx="2.5" ry="3.5"/><ellipse cx="9" cy="6" rx="2.5" ry="4"/><ellipse cx="15" cy="6" rx="2.5" ry="4"/><ellipse cx="20" cy="10" rx="2.5" ry="3.5"/><path d="M4 18Q12 4 20 18Q22 24 12 21Q2 24 4 18"/>',
+  pin: '<path fill-rule="evenodd" d="M12 23Q4 15 4 9a8 8 0 0 1 16 0Q20 15 12 23M12 5a4 4 0 0 0 0 8a4 4 0 0 0 0-8"/>'
+};
+function campSign(kind) {
+  const side = kind === 'coin' || kind === 'arena' ? 36 : 24;
+  return `<svg aria-hidden="true" viewBox="0 0 ${side} ${side}" fill="currentColor">${CAMP_SIGNS[kind]}</svg>`;
 }
+const SITE_SIGN = { shrine: 'temple', vow: 'temple', lair: 'paw', ruin: 'arch', vault: 'arch', barrow: 'arch', hamlet: 'home', hermit: 'home', master: 'home', healer: 'home', merchant: 'purse', camp: 'camp', chief: 'camp', slavers: 'camp', herb: 'oak', tale: 'book', bounty: 'swords', battlefield: 'swords', deserter: 'swords', cache: 'map' };
+// The needle points from the column to the place. The distance is an estimate until the road is chosen.
+function compassHtml(x, y, d) {
+  if (d < 40) return `<small>${$t('province.compassHtml.here')}</small>`;
+  const F = G.field, deg = Math.round((Math.atan2(y - F.y, x - F.x) * 180 / Math.PI + 90) / 5) * 5;
+  return `<i class="needle" aria-hidden="true" style="transform:rotate(${deg}deg)"></i>`;
+}
+const campWeeks = n => `${n} ${n === 1 ? $t('province.compassHtml.week') : $t('province.compassHtml.weeks')}`;
 function placesHtml() {
-  const all = placeRows();
-  if (!all.length) return `<div class="listnote">${$t('province.placesHtml.no_place_is_known_yet_walk_on_or')}</div>`;
-  return all.map(({ st, tag, sub, name, what }) => { const dz = siteDanger(st);
-    return `<div class="lrow place" data-act="wildgo" data-v="${st.id}"${tip($t('province.placesHtml.v_v2_click_to_set_out_for_it', { v: what ? what + '\n' : '', v2: dz ? $t('province.placesHtml.danger_dz_of_5', { dz }) : $t('province.placesHtml.no_danger_known') }))}>
-      ${compassHtml(st.x, st.y)}
-      <div class="grow"><span class="t ${tag ? 'gold' : ''}">${tag ? `<span class="ptag ${tag.toLowerCase()}">${tag}</span>` : ''}${name}</span><small>${sub ? sub + ' &middot; ' : ''}${wildRegion(st.x, st.y)}</small></div>
-      ${dz ? `<span class="pdanger"><span class="skulls">${'<i></i>'.repeat(dz)}</span><small>${TIER_WORD[dz - 1]}</small></span>` : `<span class="pdanger"><small class="safe">${$t('province.placesHtml.no_fight_known')}</small></span>`}</div>`; }).join('');
+  const all = placeRows(), F = G.field, end = prov.path && prov.path[prov.path.length - 1];
+  const destination = end && all.find(r => r.st.x === end.x && r.st.y === end.y);
+  const weeks = destination && marchDays(pathCost(F.x, F.y, prov.path));
+  const when = !destination ? all.length : weeks === 0 ? $t('province.placesHtml.when.this_week') : campWeeks(weeks);
+  const count = destination && all.length > 4 ? `<em>${all.length}</em>` : '';
+  const heading = $t('province.placesHtml.head.known_places_when', { count, when });
+  if (!all.length) return { heading, rows: `<div class="listnote">${$t('province.placesHtml.no_place_is_known_yet_walk_on_or')}</div>` };
+  const names = new Set(), same = new Set();
+  for (const r of all) { if (names.has(r.name)) same.add(r.name); names.add(r.name); }
+  const rows = all.map(row => {
+    const { st, tag, sub, name, what, d } = row, dz = siteDanger(st), chosen = destination === row;
+    const region = wildRegion(st.x, st.y), n = chosen ? weeks : marchDays(d);
+    const time = !chosen && n > 0 ? campWeeks(n) : '';
+    const info = [tag, sub, same.has(name) ? region : '', time].filter(Boolean).join(' &middot; ');
+    const danger = dz ? $t('province.placesHtml.danger_dz_of_5', { dz }) : $t('province.placesHtml.no_danger_known');
+    const where = `${name} · ${region} · ${wayTo(st.x, st.y)}`;
+    const note = $t('province.placesHtml.v_v2_click_to_set_out_for_it', { v: what ? what + '\n' : '', v2: danger });
+    return `<button class="place" data-act="wildgo" data-v="${st.id}" aria-description="${esc(where)}"${chosen ? ' aria-current="true"' : ''}${tip(where + '\n' + note)}>
+      ${campSign(SITE_SIGN[st.kind] || (tag ? 'route' : 'pin'))}<span class="placeword"><span>${name}</span>${info ? `<small>${info}</small>` : ''}</span>
+      ${dz ? `<span class="skulls" role="img" aria-label="${esc(danger)}">${'<i></i>'.repeat(dz)}</span>` : ''}${compassHtml(st.x, st.y, d)}</button>`;
+  }).join('');
+  return { heading, rows };
 }
-// Where the column stands just now: what it could bring to a fight, the ground it is on, and the way home.
 function campNowHtml() {
-  const F = G.field, t = wildTier(F.x, F.y), left = clamp(1 - ((F.march || 0) / marchDay()), 0, 1), fit = fieldParty().length;
-  const hurt = G.roster.filter(g => !g.away && g.injury > 0).length;
-  return `<div${tip($t('province.campNowHtml.the_combined_strength_of_your'))}>${$t('province.campNowHtml.strength_yours_fit_fit_v', { yours: yours(), fit, v: hurt ? ` ${$t('province.campNowHtml.hurt_hurt', { hurt })}` : '' })}</div>
-    <div${tip($t('province.campNowHtml.how_dangerous_this_region_is'))}>${$t('province.campNowHtml.wildregion_repeat_v_danger', { wildRegion: wildRegion(F.x, F.y), repeat: '<i></i>'.repeat(t), v: TIER_WORD[t - 1] || $t('province.campNowHtml.no') })}</div>
-    <div${tip($t('province.campNowHtml.how_much_of_this_weeks_march_is'))}><span>${$t('province.campNowHtml.weeks_march')}</span><b class="num ${left < 0.2 ? 'bad' : ''}">${Math.round(left * 100)}% left</b><i class="marchbar ${left < 0.2 ? 'low' : ''}"><i style="width:${Math.round(left * 100)}%"></i></i></div>
-    <div${tip($t('province.campNowHtml.the_way_back_to_the_town_gate'))}><span>Home</span><b>${wayTo(WILD.TOWN.x, WILD.TOWN.y)}</b></div>`;
+  const F = G.field, allowance = marchDay(), left = pct(allowance - (F.march || 0), allowance);
+  return `<h2${tip($t('province.campNowHtml.how_much_of_this_weeks_march_is'))}>${campSign('boot')}${$t('province.campNowHtml.weeks_march')}<span>${$t('province.campNowHtml.left_percent_left', { left })}</span></h2>
+    <div class="marchbar${left < 20 ? ' low' : ''}"><i style="width:${left}%"></i></div>`;
+}
+
+// Refresh just the parts that change as the column walks. Keep the keyboard on the same destination as the list reorders.
+function campUpdate() {
+  const update = (id, html) => {
+    const el = document.getElementById(id);
+    if (!el || el.dataset.h === html) return;
+    const focus = document.activeElement, keep = focus && focus.parentNode === el && focus.dataset.v;
+    el.innerHTML = html; el.dataset.h = html;
+    if (keep) { const row = Array.from(el.children).find(b => b.dataset.v === keep); if (row) row.focus({ preventScroll: true }); }
+  };
+  update('campNow', campNowHtml());
+  update('campHere', hereHtml());
+  if (!prov.scene) {
+    const { heading, rows } = placesHtml();
+    update('placesTitle', heading);
+    update('placeList', rows);
+  }
+  const home = document.getElementById('campHome'), way = wayTo(WILD.TOWN.x, WILD.TOWN.y);
+  if (home && home.dataset.way !== way) {
+    home.dataset.way = way;
+    home.dataset.tip = way + '\n' + $t('province.renderWilds.body.sends_the_column_back_to_the');
+  }
 }
 
 // The landmark the column has walked up to: what it is, what a story has made of it, and what can be had there.
@@ -7492,9 +7557,7 @@ function provFrame(ts) {
         if (ts - prov.mini > 400) {
           prov.mini = ts; const m = document.getElementById('wildMini'); if (m) drawMini(m);
           SFX.mood({ danger: wildTier(G.field.x, G.field.y) });
-          const cn = document.getElementById('campNow'); if (cn) { const h = campNowHtml(); if (cn.dataset.h !== h) { cn.innerHTML = h; cn.dataset.h = h; } }
-          const ch = document.getElementById('campHere'); if (ch) { const h = hereHtml(); if (ch.dataset.h !== h) { ch.innerHTML = h; ch.dataset.h = h; } }
-          const pl = document.getElementById('placeList'); if (pl) { const h = placesHtml(); if (pl.dataset.h !== h) { pl.innerHTML = h; pl.dataset.h = h; } }
+          campUpdate();
         }
         if (ts - prov.saved > 6000 && !busy) { prov.saved = ts; save(); }
       }
@@ -7573,14 +7636,67 @@ const questsInHand = () => errands().length + owed().length + (bountyLive() ? 1 
 
 // ---------- the camp: who is with you, and what can be done without going home ----------
 function campRow(g) {
-  const state = g.injury > 0 ? `<span class="chip red">${$t('province.campRow.state.wounded_injury_d', { injury: g.injury })}</span>` : g.fatigue > 75 ? `<span class="chip red">${$t('province.campRow.state.exhausted')}</span>` : g.perkPending > 0 ? `<span class="chip gold">${$t('province.campRow.state.perk')}</span>` : '';
-  const short = g.injury > 0 ? `<i class="bad">${g.injury}d</i>` : g.fatigue > 75 ? `<i class="bad">${$t('province.campRow.short.spent')}</i>` : '';
-  return `<div class="lrow grow-row ${g.injury > 0 || g.fatigue > 75 ? 'hurt' : g.perkPending > 0 ? 'perk' : ''}" data-act="manopen" data-v="${g.id}"${tip($t('province.campRow.name_name2_power_rating_v_health', { name: g.name, name2: CLASSES[g.cls].name, rating: rating(g), v: g.injury > 0 ? $t('province.campRow.wounded_for_injury_more_week_v', { injury: g.injury, v: g.injury === 1 ? '' : 's' }) : g.fatigue > 75 ? $t('province.campRow.exhausted') : g.perkPending > 0 ? $t('province.campRow.has_a_perk_to_choose') : '', hp: Math.round(g.hp), maxHp: maxHp(g), fatigue: Math.round(g.fatigue), morale: Math.round(g.morale) }))}>
-    <canvas width="48" height="56" style="width:25px;height:29px" data-portrait="${g.id}"></canvas>
-    <div class="grow">${$t('province.campRow.name_stylemark_name2_power', { name: g.name, styleMark: styleMark(g), name2: CLASSES[g.cls].name, rating: rating(g), v: short ? `<small class="brief">${short}</small>` : '' })}</div>
-    <div class="chips">${state}</div>
-    <div class="gauges"><div${tip('health')}>${bar('hp', g.hp, maxHp(g))}</div><div${tip('fatigue')}>${bar('fat', g.fatigue, 100)}</div><div${tip('morale')}>${bar('mor', g.morale, 100)}</div></div>
+  const injury = g.injury > 0, tired = g.fatigue > 75, perk = g.perkPending > 0;
+  const state = injury ? campWeeks(g.injury) : tired ? $t('province.campRow.short.spent') : perk ? $t('province.campRow.state.perk') : '';
+  const note = $t('province.campRow.name_name2_power_rating_v_health', { name: g.name, name2: CLASSES[g.cls].name, rating: rating(g), v: injury ? $t('province.campRow.wounded_for_injury_more_week_v', { injury: g.injury, v: g.injury === 1 ? '' : 's' }) : tired ? $t('province.campRow.exhausted') : perk ? $t('province.campRow.has_a_perk_to_choose') : '', hp: Math.round(g.hp), maxHp: maxHp(g), fatigue: Math.round(g.fatigue), morale: Math.round(g.morale) });
+  return `<button class="campfighter" data-act="manopen" data-v="${g.id}"${tip(note)} aria-label="${esc(note.split('\n').slice(0, 2).join(' '))}">
+    <span class="campface"><canvas width="48" height="56" data-portrait="${g.id}"></canvas>${state ? `<small class="${injury || tired ? 'bad' : 'gold'}">${state}</small>` : ''}</span>
+    <span class="camplife"><i style="width:${pct(g.hp, maxHp(g))}%"></i></span><span class="campname">${esc(g.name)}</span>
+  </button>`;
+}
+function campParty(men) {
+  const fit = fieldParty().length, hurt = men.filter(g => g.injury > 0).length, perks = men.filter(g => g.perkPending > 0).length;
+  const status = [hurt ? $t('province.renderWilds.body.length_hurt', { length: hurt }) : '', perks === 1 ? $t('province.renderWilds.body.perk_name', { name: men.find(g => g.perkPending > 0).name }) : perks ? $t('province.renderWilds.body.length_perks_to_choose', { length: perks }) : ''].filter(Boolean).join(' · ');
+  return `<div class="campparty">
+    <h2${tip($t('province.campNowHtml.the_combined_strength_of_your'))}>${$t('province.campParty.gladiators_fit_fit_campsign', { fit, campSign: campSign('swords'), yours: yours() })}</h2>
+    ${status ? `<div class="campstatus">${status}</div>` : ''}
+    <div class="campstrip">
+      ${men.length > 5 ? `<button data-act="campturn" data-v="-1" aria-label="${$t('province.campParty.previous_gladiators')}">‹</button>` : ''}
+      <div class="campmen">${men.map(campRow).join('') || `<div class="listnote">${$t('province.renderWilds.body.nobody_is_with_you')}</div>`}</div>
+      ${men.length > 5 ? `<button data-act="campturn" data-v="1" aria-label="${$t('province.campParty.next_gladiators')}">›</button>` : ''}
+    </div>
   </div>`;
+}
+// A gold eagle between two sprays of laurel on the expedition's standard.
+function campStandard() {
+  const leaf = '<path d="M0 0Q-6 -6 0 -15Q5 -6 0 0M0 -1Q-1 -5 0 -10Q1 -5 0 -1" fill-rule="evenodd"/>';
+  const half = '<path d="M55 94Q13 82 15 43Q15 24 34 9Q17 24 17 43Q16 80 56 91Z"/>' + Array.from({ length: 9 }, (_, i) => {
+    const a = (115 + i * 13) * Math.PI / 180;
+    return `<g transform="translate(${Math.round(57 + 41 * Math.cos(a))} ${Math.round(47 + 44 * Math.sin(a))}) rotate(${-65 + i * 13})"><g transform="rotate(-38)">${leaf}</g><g transform="rotate(33) scale(.85)">${leaf}</g></g>`;
+  }).join('') + '<g transform="translate(30 15) rotate(43)">' + leaf + '</g><path d="M50 45L39 38L16 27L19 34L33 43L20 39L25 47L36 50L25 50L32 56L41 55L33 59L39 62L46 57L41 68L38 67L37 71L43 72L46 66L43 77L49 74L50 62Z"/>';
+  return `<div class="campflag"><svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">${half}<g transform="translate(100) scale(-1 1)">${half}</g><path d="M43 45L49 35L45 34L42 36L42 31L54 30L59 48L52 65L52 79L48 79L47 65Z"/></svg></div>`;
+}
+function campHeading(days) {
+  return `<div class="campheading"${tip('day')}>${campStandard()}<div><h1>${$t('province.campHeading.expedition')}</h1>
+    <div>${$t('province.campHeading.week_day_v', { day: G.day, v: days === 1 ? $t('province.campHeading.1_week_out') : $t('province.campHeading.days_weeks_out', { days }) })}</div></div></div>`;
+}
+function campFunds() {
+  const dg = daysToGames(), net = stipend() - upkeep(), amount = G.denarii.toLocaleString(LANG);
+  const games = dg === 0 ? $t('province.renderWilds.head.this_week') : `<strong>${dg}</strong> ${dg === 1 ? $t('province.compassHtml.week') : $t('province.compassHtml.weeks')}`;
+  return `<div class="campfunds">
+    <div${tip('denarii')}>${campSign('coin')}<div><strong class="${G.denarii < 0 ? 'bad' : ''}">${amount}</strong> ${$t('province.campFunds.denarii_v_net_per_week', { v: net >= 0 ? '+' : '', net })}</div></div>
+    <div${tip('awaygames')}>${campSign('arena')}<div class="${dg <= 1 ? 'bad' : ''}">${games}<small>${dg === 0 ? $t('province.renderWilds.head.games_at_the_arena') : $t('province.campFunds.until_the_games')}</small></div></div>
+  </div>`;
+}
+function campOrders() {
+  const inside = placeNow(), lock = inside ? ' disabled' : '';
+  return `<div class="campbtns${prov.scene || prov.big ? ' four' : ''}">
+    <button class="primary" data-act="makecamp"${lock}${tip(inside ? $t('province.renderWilds.body.not_inside_a_place_the_column') : 'makecamp')}>${campSign('camp')}${$t('province.renderWilds.body.make_camp_e')}</button>
+    <button data-act="scout"${lock}${tip($t('province.renderWilds.body.spend_the_week_scouting_from', { v: staffLvl('scout') ? $t('province.renderWilds.body.further_for_your_scout') : $t('province.renderWilds.body.a_scout_would_see_further') }))}>${campSign('eye')}${$t('province.renderWilds.body.scout')}</button>
+    <button id="campHome" data-act="wildgo" data-v="home"${lock}>${campSign('home')}${$t('province.renderWilds.body.go_home_r')}</button>
+    ${prov.scene || prov.big ? `<button data-act="bigmap"${lock}${tip('bigmap')}>${campSign('map')}${prov.big ? $t('province.renderWilds.body.close_map') : $t('province.renderWilds.body.whole_map')}<span class="key">M</span></button>` : ''}
+  </div>
+  <div class="campfoot">
+    <button data-act="quests"${tip($t('province.renderWilds.head.everything_the_school_has_been'))}>${campSign('book')}${$t('province.renderWilds.head.quests')}${questsInHand() ? '<i></i>' : ''}</button>
+    <button data-act="help"${tip($t('province.renderWilds.head.help_how_the_game_works_and_the'))}>${campSign('help')}${$t('province.renderWilds.head.help')}</button>
+    <button data-act="menu"${tip($t('province.renderWilds.head.settings_saves_statistics_of', { v: typeof escFree === 'function' && !escFree() ? '' : $t('province.renderWilds.head.key_esc') }))}>${campSign('menu')}${$t('province.renderWilds.head.menu')}</button>
+  </div>`;
+}
+function campMap() {
+  return `<button data-act="bigmap"${placeNow() ? ' disabled' : ''}${tip('bigmap')}>
+    <canvas id="wildMini" width="240" height="180"${tip('minimap')}></canvas>
+    <span>${campSign('map')}${$t('province.renderWilds.body.whole_map')}<span class="key">M</span></span>
+  </button>`;
 }
 function renderWilds() {
   const el = $('#wilds');
@@ -7589,28 +7705,27 @@ function renderWilds() {
   el.hidden = !out;
   provLandAhead();
   if (!out) return;
-  const F = G.field, M = wildMap(), dg = daysToGames(), men = G.roster.filter(g => !g.away);
+  const F = G.field, M = wildMap(), men = G.roster.filter(g => !g.away);
   const unseen = men.filter(g => g.quest && QUESTS[g.quest.id] && !wildSites().some(st => (st.journey || QUEST_SITE[st.kind]) && questAt(st) === g && siteKnown(st)));      // a journey whose place is not yet on the list below
-  const journeys = unseen.map(g => `<div><b>${g.name}</b>: ${questWhere(g)}.</div>`).join('');
   const lead = eagleLead();
-  const head = `<div class="camphead"><div class="title"><span>${$t('province.renderWilds.head.the_province')}</span><span class="hbtns"><button class="mini ${errands().length || owed().length || bountyLive() || talesOpen().length || G.roster.some(g => g.quest) ? 'primary' : ''}" data-act="quests"${tip($t('province.renderWilds.head.everything_the_school_has_been'))}>${$t('province.renderWilds.head.quests')}</button><button class="mini" data-act="help"${tip($t('province.renderWilds.head.help_how_the_game_works_and_the'))}>${$t('province.renderWilds.head.help')}</button><button class="mini" data-act="menu"${tip($t('province.renderWilds.head.settings_saves_statistics_of', { v: typeof escFree === 'function' && !escFree() ? '' : $t('province.renderWilds.head.key_esc') }))}>${$t('province.renderWilds.head.menu')}</button></span></div>
-      <div class="stat"${tip('day')}>${$t('province.renderWilds.head.ic_day_week_days_out', { ic: ic('day'), day: G.day, days: F.days })}</div>
-      <div class="stat"${tip('denarii')}><b class="${G.denarii < 0 ? 'bad' : 'gold'}">${ic('coin')}${G.denarii}</b><span>${$t('province.renderWilds.head.v_v2_a_week', { v: stipend() - upkeep() >= 0 ? '+' : '', v2: stipend() - upkeep() })}</span></div>
-      <div class="stat games"${tip('awaygames')}><b>${ic('games')}${dg === 0 ? $t('province.renderWilds.head.this_week') : dg + (dg === 1 ? ' week' : ' weeks')}</b><span>${dg === 0 ? $t('province.renderWilds.head.games_at_the_arena') : $t('province.renderWilds.head.games_at_the_arena_2')}</span></div></div>`;
-  // (a man of the school clicked has a page of his own over the whole screen: manPage in main.js)
-  const body = `<div class="campnow"><canvas id="wildMini" width="240" height="180" data-act="bigmap"${tip('minimap')} style="cursor:var(--cur-hand)"></canvas><div class="nowlist" id="campNow">${campNowHtml()}</div></div>
-      <div class="campbtns four"><button class="primary" data-act="makecamp"${placeNow() ? ' disabled' : ''}${tip(placeNow() ? $t('province.renderWilds.body.not_inside_a_place_the_column') : 'makecamp')}>${$t('province.renderWilds.body.make_camp_e')}</button>
-        <button data-act="scout"${placeNow() ? ' disabled' : ''}${tip($t('province.renderWilds.body.spend_the_week_scouting_from', { v: staffLvl('scout') ? $t('province.renderWilds.body.further_for_your_scout') : $t('province.renderWilds.body.a_scout_would_see_further') }))}>${$t('province.renderWilds.body.scout')}</button>
-        <button data-act="wildgo" data-v="home"${placeNow() ? ' disabled' : ''}${tip($t('province.renderWilds.body.sends_the_column_back_to_the'))}>${$t('province.renderWilds.body.go_home_r')}</button><button data-act="bigmap"${placeNow() ? ' disabled' : ''}${tip('bigmap')}>${prov.big ? $t('province.renderWilds.body.close_map') : $t('province.renderWilds.body.whole_map')}<span class="key">M</span></button></div>
+  const map = $('#mapOrder');
+  if (map) map.innerHTML = prov.scene || prov.big ? '' : campMap();
+  const panel = $('#camp'), strip = panel.querySelector('.campmen'), scroll = strip ? strip.scrollLeft : 0;
+  const places = panel.querySelector('#placeList'), top = places ? places.scrollTop : 0;
+  panel.innerHTML = `${campHeading(F.days)}${campFunds()}
+    <div id="campNow"></div>${campParty(men)}
+    <div class="campnotes">
+      <div id="campHere"></div>
       ${F.note && F.note.day === G.day && !prov.scene ? `<div class="dealmsg ${F.note.ok ? '' : 'bad'}" style="margin:0 0 6px">${F.note.text}</div>` : ''}
-      ${lead && M.story < 6 ? `<div class="lead one"${tip(`${lead}\n${TIPS.eagle || ''}`)}>${$t('province.renderWilds.body.the_eagle_lead', { lead })}</div>` : ''}
-      ${journeys ? `<div class="lead one"${tip($t('province.renderWilds.body.a_journey_you_promised_one_of', { join: unseen.map(g => `${g.name}: ${questWhere(g)}.`).join('\n') }))}>${$t('province.renderWilds.body.promised_join', { join: unseen.map(g => `<b>${g.name}</b>: ${questWhere(g)}.`).join(' ') })}</div>` : ''}
-      <div id="campHere">${hereHtml()}</div>
-      <div class="pane" data-pane="camp"><div class="subhead">${$t('province.renderWilds.body.places_known_click_to_go')}</div><div class="panel list" id="placeList">${placesHtml()}</div>
-      <div class="subhead">${$t('province.renderWilds.body.your_gladiators_length_of', { length: fieldParty().length, length2: men.length, v: men.some(g => g.injury > 0) ? ` ${$t('province.renderWilds.body.length_hurt', { length: men.filter(g => g.injury > 0).length })}` : '', v2: men.some(g => g.perkPending > 0) ? ` &middot; <span class="gold">${men.filter(g => g.perkPending > 0).length === 1 ? $t('province.renderWilds.body.perk_name', { name: men.find(g => g.perkPending > 0).name }) : $t('province.renderWilds.body.length_perks_to_choose', { length: men.filter(g => g.perkPending > 0).length })}</span>` : '' })}</div>
-      <div class="panel list ${men.length > 2 ? 'twoup dense' : ''}">${men.map(campRow).join('') || `<div class="listnote">${$t('province.renderWilds.body.nobody_is_with_you')}</div>`}</div>
-      <div class="listnote"${tip('fieldrules')}>${$t('province.renderWilds.body.v_walked_cleared_places_dealt', { v: Math.round(wildExplored() * 100), cleared: M.cleared })} <span class="${safeRegions().length ? 'gold' : ''}"${tip($t('province.renderWilds.body.a_region_is_safe_when_every_lair', { SAFE_TOLL, join: Object.entries(regionTally()).map(([r, t]) => `${r}: ${t.done} of ${t.n}${t.done >= t.n ? ' - safe' : ''}`).join('\n') }))}>${$t('province.renderWilds.body.length_of_length2_regions_safe_v', { length: safeRegions().length, length2: Object.keys(regionTally()).length, v: safeRegions().length ? $t('province.renderWilds.body.v_a_week', { v: SAFE_TOLL * safeRegions().length }) : '' })}</span>${M.bounties ? $t('province.renderWilds.body.bounties_bount_v_taken', { bounties: M.bounties, v: M.bounties === 1 ? 'y' : $t('province.renderWilds.body.ies') }) : ''}</div></div>`;
-  $('#camp').innerHTML = head + body;
+      ${lead && M.story < 6 ? `<div class="lead"${tip(`${lead}\n${TIPS.eagle || ''}`)}>${$t('province.renderWilds.body.the_eagle_lead', { lead })}</div>` : ''}
+      ${unseen.length ? `<div class="lead"${tip($t('province.renderWilds.body.a_journey_you_promised_one_of', { join: unseen.map(g => `${g.name}: ${questWhere(g)}.`).join('\n') }))}>${$t('province.renderWilds.body.promised_join', { join: unseen.map(g => `<b>${g.name}</b>: ${questWhere(g)}.`).join(' ') })}</div>` : ''}
+      ${prov.big ? `<div class="listnote"${tip('fieldrules')}>${$t('province.renderWilds.body.v_walked_cleared_places_dealt', { v: Math.round(wildExplored() * 100), cleared: M.cleared })} <span class="${safeRegions().length ? 'gold' : ''}"${tip($t('province.renderWilds.body.a_region_is_safe_when_every_lair', { SAFE_TOLL, join: Object.entries(regionTally()).map(([r, t]) => `${r}: ${t.done} of ${t.n}${t.done >= t.n ? ' - safe' : ''}`).join('\n') }))}>${$t('province.renderWilds.body.length_of_length2_regions_safe_v', { length: safeRegions().length, length2: Object.keys(regionTally()).length, v: safeRegions().length ? $t('province.renderWilds.body.v_a_week', { v: SAFE_TOLL * safeRegions().length }) : '' })}</span>${M.bounties ? $t('province.renderWilds.body.bounties_bount_v_taken', { bounties: M.bounties, v: M.bounties === 1 ? 'y' : $t('province.renderWilds.body.ies') }) : ''}</div>` : ''}
+    </div>
+    ${prov.scene ? '' : '<div class="campplaces"><h2 id="placesTitle"></h2><div id="placeList"></div></div>'}
+    ${campOrders()}`;
+  if (scroll) panel.querySelector('.campmen').scrollLeft = scroll;
+  campUpdate();
+  if (top && !prov.scene) panel.querySelector('#placeList').scrollTop = top;
   if (typeof landRender === 'function') landRender();      // the place the column has gone up to, if it has: its picture, and what is to be done there
   if (!prov.raf) { prov.last = 0; prov.prev = 0; prov.raf = requestAnimationFrame(provFrame); }
   const m = document.getElementById('wildMini'); if (m) drawMini(m);
