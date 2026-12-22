@@ -802,6 +802,20 @@ const wildCount = tier => [2, 3, 5, 6, 8][tier - 1];
 const packBeasts = p => beastKinds(Math.min(p.tier, 2), p.tier > 2 ? ['wolf', 'wolf'] : []);
 const packSize = p => p.kind === 'wolves' ? packBeasts(p).length : Math.max(2, wildCount(p.tier) - 2);
 const packFoes = p => p.kind === 'wolves' ? packBeasts(p).map(k => makeBeast(k, WILD_BUDGET[Math.min(p.tier, 2) - 1])) : wildMen(p.tier, packSize(p));
+// Whoever is weaker than the company in the field leaves it be: a roaming band does not come after it or set on it (the
+// column may still go for them: provStep), and no ambush is laid for it on the road. A band is judged once and remembered.
+const packMight = p => p.might || (p.might = strength(packFoes(p)));
+const packDares = p => packMight(p) >= yours();
+// Who would set on the column where it walks: robbers or beasts no weaker than it is, or nobody (null).
+let lurking = null;
+function ambushHere() {
+  const t = wildTier(G.field.x, G.field.y), mine = yours(), first = chance(0.4);
+  for (const beasts of [first, !first]) {
+    const foes = beasts ? wildBeasts(t) : wildMen(t, Math.max(2, wildCount(t) - 1));
+    if (strength(foes) >= mine) return { tier: t, beasts, toll: 20 + 20 * t, _foes: foes };
+  }
+  return null;
+}
 // Sets a fight waiting; the map screen starts it. `win` names what victory brings (see WILD_WINS).
 // How likely the school is to learn what it faces before it commits: a scout counts heads, and an eagle sees over walls.
 const seeOdds = () => clamp(0.5 + 0.1 * staffLvl('scout') + 0.15 * facLvl('eagle'), 0, 0.95);
@@ -1129,7 +1143,7 @@ const WILD_EVENTS = {
   },
   // ---- on the road ----
   wAmbush: {
-    title: $t('wilds.WILD_EVENTS.wAmbush.an_ambush_on_the_road'), can: () => !!G.field, make: () => ({ tier: wildTier(G.field.x, G.field.y), beasts: chance(0.4), toll: 20 + 20 * wildTier(G.field.x, G.field.y) }),
+    title: $t('wilds.WILD_EVENTS.wAmbush.an_ambush_on_the_road'), can: () => !!G.field && !!(lurking = ambushHere()), make: () => { const c = lurking || { tier: wildTier(G.field.x, G.field.y), beasts: chance(0.4), toll: 20 + 20 * wildTier(G.field.x, G.field.y) }; lurking = null; return c; },
     text: c => c.beasts ? `${$t('wilds.WILD_EVENTS.wAmbush.wild_animals_have_been_following', { skulls: skulls(c.tier) })}` : `${$t('wilds.WILD_EVENTS.wAmbush.armed_robbers_step_out_on_both', { skulls: skulls(c.tier), toll: c.toll })}`,
     opts: [
       { label: () => $t('wilds.WILD_EVENTS.wAmbush.fight'), ok: canFightNow, run: c => wildFight(c.beasts ? $t('wilds.WILD_EVENTS.wAmbush.beasts_on_the_road') : $t('wilds.WILD_EVENTS.wAmbush.an_ambush_on_the_road'), c.beasts ? wildBeasts(c.tier) : wildMen(c.tier, Math.max(2, wildCount(c.tier) - 1)), 'forest', 'pack', { tier: c.tier }) },
@@ -1879,7 +1893,8 @@ const ROAD_EVENTS = {
 addEvents(ROAD_EVENTS, { auto: true, wild: true });
 // What stops the column on the road: one of eleven things, and never the same one twice running.
 function roadEventId() {
-  const all = ['wAmbush', 'wAmbush', 'wTraveller', 'wFind', 'wFireside', 'wFireside'].concat(Object.keys(ROAD_EVENTS)).filter(id => EVENTS[id] && EVENTS[id].can());
+  const open = {}, can = id => id in open ? open[id] : (open[id] = !!(EVENTS[id] && EVENTS[id].can()));      // (asked once each: who lies in wait is rolled as it is asked)
+  const all = ['wAmbush', 'wAmbush', 'wTraveller', 'wFind', 'wFireside', 'wFireside'].concat(Object.keys(ROAD_EVENTS)).filter(can);
   const seen = G.field.roadSeen || (G.field.roadSeen = []), fresh = all.filter(id => !seen.includes(id));
   const id = pick(fresh.length ? fresh : all);
   seen.push(id); if (seen.length > 5) seen.shift();

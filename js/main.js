@@ -4071,7 +4071,7 @@ const ACTIONS = {
     prov.bound = null;
     const path = provPath(F.x, F.y, to.x, to.y) || (v === 'home' ? provPath(F.x, F.y, WILD.TOWN.x + 22, WILD.TOWN.y) : null);
     if (!path) { prov.hint = performance.now() + 1600; return; }
-    prov.path = path; prov.dest = v === 'home' ? 'Home' : to.name; prov.bound = land ? { land } : null;
+    prov.path = path; prov.dest = v === 'home' ? 'Home' : to.name; prov.bound = land ? { land } : null; prov.hunt = null;
     if (v === 'home') F.armed = true;
     if (st && !land && F.at === st.id) F.at = null;
     if (prov.big) { prov.big = false; render(); } else campUpdate();
