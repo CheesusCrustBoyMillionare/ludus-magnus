@@ -8978,6 +8978,10 @@ test('the pause menu and settings keep direct controls, remember where Back goes
   const before = ui.noFatal;
   ACTIONS.menuset('fatalities');
   assert(!!ui.noFatal !== !!before && page() !== settings, 'changing a switch should show its new state immediately');
+  for (const mode of ['watch', 'watch', 'fight', 'fight']) {
+    ACTIONS.menuset('fhands', mode);
+    assert(!!ui.watch === (mode === 'watch') && page().includes('data-w="' + mode + '" data-toggle aria-pressed="true"'), 'selecting ' + mode + ' should keep that mode');
+  }
   ACTIONS.menupage('main');
   assert(titleOn() && !modalQueue.length, 'Back from title settings left the title screen');
   titleEnd(); ACTIONS.menu();
@@ -8996,6 +9000,9 @@ test('the pause menu and settings keep direct controls, remember where Back goes
     assert(new RegExp('data-act="' + a + '"[^>]*disabled').test(page()), a + ' is available during a fight');
   ACTIONS.menupage('settings');
   assert(/data-v="lang"[^>]*disabled/.test(page()), 'a language change could reload a live fight');
+  fight.net = {}; repaintMenu();
+  for (const k of ['fhands', 'cutins', 'fatalities'])
+    assert(new RegExp('data-v="' + k + '"[^>]*disabled').test(page()), 'the match does not allow changes to ' + k);
 }));
 
 test('the main menu: the first button follows the save, and the notice opens and closes over the menu', () => wholeGame()(function () {

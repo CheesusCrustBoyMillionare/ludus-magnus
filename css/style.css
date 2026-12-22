@@ -470,10 +470,6 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 .vol.off input[type=range]::-webkit-slider-thumb { background: linear-gradient(#a8947a, #6b5a44); }
 .vol.off input[type=range]::-moz-range-thumb { background: linear-gradient(#a8947a, #6b5a44); }
 .vol input[type=range]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.menu .mitem.mvol { display: block; padding: 7px 13px; border: 1px solid var(--edge); background: var(--panel); color: #ecdcbb; }
-.menu .mitem.mvol .vol { font-size: 13px; letter-spacing: 0; text-transform: none; color: inherit; grid-template-columns: 5em minmax(0, 1fr) 2.6em; gap: 12px; font-weight: 600; }
-.menu .mitem.mvol .vol b.num { font-size: 13px; }
-.menu .mitem.mvol .vol span { color: #ecdcbb; } .menu .mitem.mvol .vol.off span { color: #a8947a; }
 #topbar .stat.games.shut b { color: #c9b890; }
 
 /* dialogs open beside the bar, a short reach from End week, and the steward keeps clear of it */
@@ -1248,7 +1244,7 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
   .codex .ctop input { width: 150px; }
 }
 /* ---- saves ---- */
-#modal #modalBox.savebox {
+#modal #modalBox.savebox, #modal #modalBox.menubox {
   width: calc(100% - 24px); max-width: 1020px; max-height: calc(var(--vh, 100vh) - 26px); padding: 14px 20px;
   color: #ffefd1; background: var(--grain), radial-gradient(ellipse at top, #503121, #251712 78%);
   border-color: #d7a656; box-shadow: 0 0 0 3px #502f1c, 0 0 0 4px #c18c43, inset 0 0 0 4px #1a0d09, inset 0 0 0 5px #83582d, 0 18px 52px #000c;
@@ -1684,24 +1680,6 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
 #modalBox .help table.keys tr { break-inside: avoid; }
 #modalBox .help table.keys td { padding: 1px 6px 1px 0; line-height: 1.3; }
 #modalBox .help table.keys td:first-child { white-space: normal; width: 34%; }
-/* The menu, read whole: its page of settings stands two abreast in a wider sheet (in one column it was within a line
-   of the window's height), in groups under small heads, and the way back has a row of its own. */
-#modal #modalBox.menubox:has(.mlist.two) { max-width: 780px; }
-#modalBox .menu .mlist.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; margin-top: 6px; }
-#modalBox .menu .mhead { margin: 14px 0 0; padding-bottom: 3px; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: #7a4a1c; border-bottom: 1px solid rgba(110, 72, 26, .3); }
-#modalBox .menu .mlist.two + .mlist { margin-top: 16px; }
-#modalBox .menu .mlist:not(.two) > [data-act="menupage"][data-v="main"] { justify-content: center; }
-/* A switch: its name and its state in a row, and under them in small what that state does. A choice says what it is set to. */
-#modalBox .menu .mitem.mswitch { display: block; }
-#modalBox .menu .mswitch .mtop { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-#modalBox .menu .mswitch b { white-space: normal; }
-#modalBox .menu .mitem.mswitch small { display: block; margin-top: 3px; text-align: left; font-size: 12px; opacity: .85; }
-#modalBox .menu .mpill { flex: none; min-width: 3.4em; padding: 1px 8px; font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-align: center; text-transform: uppercase; border-radius: 9px; color: #d6c4a2; background: rgba(0, 0, 0, .35); box-shadow: inset 0 0 0 1px rgba(214, 196, 162, .35); }
-#modalBox .menu .mswitch.sw1 .mpill { color: #1f1405; background: linear-gradient(180deg, #f0c766, #c48f2a); box-shadow: inset 0 1px 0 rgba(255, 240, 200, .6), 0 0 6px rgba(240, 199, 102, .35); }
-#modalBox .menu .mswitch.sw0 b { color: #d6c4a2; }
-#modalBox .menu .mitem.mchoice small { color: #f0c766; font-weight: 600; }
-/* The menu's own page: its buttons in three groups (the campaign, what may be looked at, the ways out) with a line between. */
-#modalBox .menu .mgap { width: 100%; height: 0; margin: 4px 0; border: 0; border-top: 1px solid rgba(110, 72, 26, .35); }
 /* The window for houses from other provinces: wide enough, with its code boxes five lines tall, that the code of a
    full house is seen whole and the box has nothing to scroll. */
 #modal #modalBox:has(.visits) { max-width: 920px; }
@@ -1720,7 +1698,7 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
   .subhead { flex-wrap: wrap; } .subhead small { white-space: normal; }
   [data-pane^="house-"] .panel.list.twoup { grid-template-columns: minmax(0, 1fr); } [data-pane^="house-"] .housecard .deals { flex-wrap: wrap; }
   .panel.list.fourup { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #view [data-pane="market"] .lrow.lud .l2 { flex-wrap: wrap; height: auto; }
-  .panel.list.sellmen .lrow { height: auto; min-height: 24px; } #modalBox .ledgrid { grid-template-columns: minmax(0, 1fr); } #modalBox .menu .mlist.two { grid-template-columns: minmax(0, 1fr); } #modalBox .help .hpage, #modalBox .help .hpage.keys { column-count: 1; } #modalBox .quests .qlist { grid-template-columns: minmax(0, 1fr); max-height: none; } [data-pane="offers"] .panel.list.oneline .lrow { height: auto; padding-top: 3px; padding-bottom: 3px; } [data-pane="offers"] .panel.list.oneline .lrow .grow { display: block; } [data-pane="offers"] .panel.list.oneline .lrow .grow .t { max-width: none; } [data-pane="offers"] .panel.list.oneline.twoup { grid-template-columns: minmax(0, 1fr); } [data-pane="offers"] .panel.list.oneline.twoup .grow > small { display: block; } h2 .h2btn[data-act="caround"] { float: none; margin-left: 8px; }
+  .panel.list.sellmen .lrow { height: auto; min-height: 24px; } #modalBox .ledgrid { grid-template-columns: minmax(0, 1fr); } #modalBox .help .hpage, #modalBox .help .hpage.keys { column-count: 1; } #modalBox .quests .qlist { grid-template-columns: minmax(0, 1fr); max-height: none; } [data-pane="offers"] .panel.list.oneline .lrow { height: auto; padding-top: 3px; padding-bottom: 3px; } [data-pane="offers"] .panel.list.oneline .lrow .grow { display: block; } [data-pane="offers"] .panel.list.oneline .lrow .grow .t { max-width: none; } [data-pane="offers"] .panel.list.oneline.twoup { grid-template-columns: minmax(0, 1fr); } [data-pane="offers"] .panel.list.oneline.twoup .grow > small { display: block; } h2 .h2btn[data-act="caround"] { float: none; margin-left: 8px; }
   #view .panel.list.stall.row8 { grid-template-columns: repeat(4, minmax(0, 1fr)); } #view [data-pane="smith"] .panel.kit.two, #view [data-pane="piece"] .wearers.twoup { grid-template-columns: minmax(0, 1fr); } #view [data-pane="smith"] .panel.kit .kitrow { grid-template-columns: minmax(40px, 1fr) repeat(6, var(--kc, 36px)); } #view [data-pane="smith"] .panel.kit .kitrow small { grid-column: 1 / -1; text-align: left; }
   [data-pane="market"] .panel.list.dense .lrow.lud { height: auto; padding-top: 2px; padding-bottom: 2px; } [data-pane="market"] .panel.list.dense .lrow.lud .grow { display: block; }
   [data-pane="market"] .panel.list.dense .lrow.lud canvas { width: 30px !important; height: 35px !important; } [data-pane="market"] .panel.list.dense .l2 .chip:not(.gold) { display: inline-block; } [data-pane="market"] .panel.list.dense .end.price small { display: block; }
@@ -1919,18 +1897,120 @@ h2 .h2btn { margin-left: 10px; vertical-align: 2px; padding: 1px 9px; font-size:
 #arenaPick .tchip.on { background: #f5d584; border-color: #7a1f16; box-shadow: 0 0 0 1px #7a1f16; }
 #arenaPick .pfoot { gap: 6px; }
 
-/* the menu (Esc) */
-#modalBox.menubox { max-width: 520px; }
-.menu h2 { text-align: center; }
-.menu .mlist { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
-.menu .mitem { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; width: 100%; text-align: left; padding: 9px 13px; }
-.menu .mitem b { font-weight: 600; white-space: nowrap; }
-#modalBox .menu .mitem small { color: inherit; opacity: .72; font-size: 12px; text-align: right; }
-.menu .mitem.warn { outline: 2px solid #a3261b; }
-.menu .mnote { font-size: 12px; text-align: center; margin-top: 12px; }
-.menu .mstats { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
-.menu .mstats td { padding: 5px 2px; border-bottom: 1px solid rgba(110, 72, 26, .3); }
-.menu .mstats td:last-child { text-align: right; font-weight: 600; }
+/* The Esc menu and Settings share the frame of the saved campaigns window. */
+#modal #modalBox.menubox { max-width: 858px; padding: 20px 22px; }
+#modal #modalBox.menubox:has(.mstats, .mreplays) { max-width: 610px; }
+.menu { --rim: #895c32; --lit: #f3ca82; --line: #79512c; }
+.menu .mhero, .menu .mbar, .menu .mhead, .menu button, .menu .mmode, .menu .mfoot { display: flex; align-items: center; gap: 12px; }
+#modalBox .menu h2 { margin: 0; padding: 0; border: 0; color: #ffe5b2; font: 700 26px/1.25 var(--display); letter-spacing: .035em; text-shadow: 0 2px 2px #140906; }
+.menu .mhero { position: relative; min-height: 115px; background: linear-gradient(110deg, #571d15, #301312 65%); border: 1px solid #b58141; padding: 10px 16px; }
+.menu .mhero canvas { position: absolute; right: 0; max-width: 57%; height: 100%; mask-image: linear-gradient(90deg, transparent, black 40%); image-rendering: pixelated; }
+.menu .mhero > div { position: relative; width: 55%; text-shadow: 0 1px 3px #1c0b05; }
+.menu .mhero svg { width: 83px; height: 65px; }
+#modalBox .menu .mhero small { display: block; color: var(--lit); font: 700 12px/1.4 var(--display); letter-spacing: .16em; text-transform: uppercase; }
+#modalBox .menu .mhero h2 { margin: 4px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu .mhero span { font-size: 15px; color: #f3dabb; }
+.menu .mbar > svg { width: 56px; height: 42px; }
+.menu .mbar h2 { display: flex; flex: 1; align-items: center; gap: 14px; }
+.menu .mbar h2::after, .menu .mhead::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, #bc8a46, #ac773539); }
+.menu .mcolumns, .menu .maudio { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.menu section { display: flex; flex-direction: column; }
+#modalBox .menu .mhead { margin: 16px 0 9px; color: var(--lit); font: 700 13px/1.3 var(--display); letter-spacing: .12em; text-transform: uppercase; }
+.menu .mhead svg { width: 21px; height: 21px; }
+.menu .mlist { flex: 1; display: grid; grid-auto-rows: 1fr; gap: 7px; }
+.menu button { margin: 0; padding: 10px 15px; color: #fff0d1; text-align: left; text-transform: none; letter-spacing: normal; border: 1px solid var(--rim); border-radius: 2px;
+  background: linear-gradient(110deg, #492e1d, #2d1a12); box-shadow: inset 0 0 0 3px #170b074d, inset 0 1px #cd995345, 0 2px 3px #140a0777; }
+.menu button:hover:not(:disabled) { border-color: #efb963; background: linear-gradient(110deg, #634128, #422719); }
+.menu button:focus-visible, .menu input:focus-visible { outline: 2px solid #ffd785; outline-offset: 2px; }
+.menu button:disabled { opacity: 1; background: #241811; border-color: #64442b; color: #c7ad89; }
+.menu button:disabled svg { color: #aa8655; }
+.menu button svg { flex: none; width: 24px; height: 24px; color: var(--lit); }
+.menu button b, .menu .mmode > b { font: 700 15px/1.3 var(--display); letter-spacing: .025em; }
+#modalBox .menu button small { display: block; margin-top: 2px; font: 14px/1.25 Georgia, serif; color: #e0c6a4; }
+.menu kbd { margin-left: auto; min-width: 23px; text-align: center; padding: 2px 5px; font: 700 12px/1.25 var(--display); color: #ffe0a5; background: #190e0a88; border: 1px solid #ad7f43; border-radius: 3px; }
+.menu .primary, .menu .mchoice[aria-pressed=true] { background: linear-gradient(110deg, #8c3023, #5b1e16); border-color: #f0ae59; box-shadow: inset 0 0 0 3px #3d130f, inset 0 0 0 4px #b3793b, 0 2px 4px #0008; }
+.menu .primary:hover:not(:disabled), .menu .mchoice[aria-pressed=true]:hover:not(:disabled) { background: #953b29; }
+.menu .primary b { font-size: 17px; }
+.menu .primary svg { fill: #ffda89; }
+.menu .warn { border-color: #df7956; color: #ffbca5; }
+.menu .mfoot { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 16px; }
+.menu .mfoot button { min-height: 49px; padding: 7px 14px; }
+.menu .mfoot button:first-child { margin-right: auto; }
+.menu .mfoot svg, .menu .mbar button svg { width: 19px; height: 19px; }
+.menu .mfoot b, .menu .mbar button b { font-size: 14px; }
+#modalBox .menu .mfoot small { font-size: 13px; }
+.menu .mreplays { margin-top: 18px; }
+.menu .mstats { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 15px; color: #f1dfc0; background: #1d110db3; }
+.menu .mstats td { padding: 6px 10px; border-bottom: 1px solid #684323; }
+.menu .mstats td:last-child { text-align: right; font-weight: 600; color: #f7cf89; }
+
+/* Settings stay visible together. The word and the position of the switch both show its state. */
+.menu .maudio, .menu .msettings .mlist { border: 1px solid var(--rim); background: #170d09b8; box-shadow: inset 0 0 15px #0004; }
+.menu .maudio { gap: 0; padding: 10px 0; }
+.menu .vol { grid-template-columns: 4.5em minmax(0, 1fr) 2.5em; padding: 0 15px; gap: 8px; font: 700 14px var(--display); letter-spacing: .03em; color: #ffebc7; text-transform: none; }
+.menu .vol + .vol { border-left: 1px solid var(--line); }
+.menu .vol b.num { color: var(--lit); font-size: 15px; }
+.menu .vol.off span, .menu .vol.off b.num { color: #d0b794; }
+.menu .vol input[type=range] { height: 26px; }
+.menu .vol input[type=range]::-webkit-slider-runnable-track { background: #100805; height: 6px; border: 1px solid #8d6338; }
+.menu .vol input[type=range]::-webkit-slider-thumb { height: 18px; width: 13px; margin-top: -7px; border: 1px solid #4b280f; box-shadow: 0 0 0 1px #dfaf65; }
+.menu .msettings .mlist { gap: 0; grid-auto-rows: auto; }
+.menu .msettings .mlist > * { min-height: 46px; padding: 8px 14px; border: none; border-radius: 0; box-shadow: none; background: transparent; }
+.menu .msettings .mlist > * + * { border-top: 1px solid #644126; }
+.menu .msettings .mlist > button:hover:not(:disabled) { background: #52311d; }
+.menu .msettings b { font-size: 14px; }
+#modalBox .menu .msettings small { font-size: 13px; }
+.menu .mlang span { width: 100%; display: flex; align-items: center; justify-content: space-between; }
+#modalBox .menu .mlang small { color: var(--lit); font-weight: bold; font-size: 15px; margin: 0; }
+.menu .mmode { gap: 6px; }
+.menu .mmode > b { margin-right: auto; font-size: 14px; }
+.menu .mchoice { justify-content: center; min-width: 76px; padding: 8px 10px; }
+.menu .mchoice b { font-size: 13px; }
+.menu .mswitch { justify-content: space-between; }
+.menu .mswitch i { display: flex; align-items: center; justify-content: space-between; flex: none; gap: 4px; min-width: 65px; padding: 3px 5px; border: 1px solid #a17b4d; border-radius: 14px; background: #180e0a; color: #e1c7a2; font: 700 11px/1.4 var(--display); letter-spacing: .04em; }
+.menu .mswitch i::before { content: ''; width: 14px; height: 14px; border-radius: 50%; background: linear-gradient(#decca5, #937457); box-shadow: inset 0 0 0 1px #ffedc980, 0 1px 2px #0006; }
+.menu .mswitch[aria-pressed=true] i { color: #301708; background: linear-gradient(#ffda8c, #d79a43); border-color: #f0bc63; text-shadow: none; }
+.menu .mswitch[aria-pressed=true] i::before { order: 1; background: #502114; }
+#modalBox .menu .mnote { color: #dec5a0; text-align: center; font-size: 14px; margin: 14px 0 0; }
+@media (max-height: 660px), (max-width: 820px) {
+  #modal #modalBox.menubox { padding: 14px; }
+  .menu .mhero { min-height: 92px; padding: 7px 12px; }
+  .menu .mhero svg { width: 64px; height: 50px; }
+  #modalBox .menu h2 { font-size: 21px; }
+  .menu .mcolumns { gap: 10px; }
+  .menu button { padding: 7px 10px; gap: 9px; }
+  .menu button b, .menu .primary b { font-size: 14px; }
+  #modalBox .menu button small { font-size: 13px; }
+  #modalBox .menu .mhead { margin: 10px 0 6px; }
+  .menu .msettings .mlist > * { padding: 6px 10px; min-height: 41px; }
+  .menu .mchoice { min-width: 65px; }
+  .menu .mfoot { margin-top: 10px; padding-top: 10px; }
+}
+@media (max-width: 690px) {
+  .menu .mcolumns, .menu .maudio { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .menu .vol + .vol { border: 0; margin-top: 6px; }
+  .menu .mlist { grid-auto-rows: auto; gap: 5px; }
+  .menu .mfoot { flex-wrap: wrap; gap: 6px; }
+  .menu .mfoot button { flex: 1; min-width: 120px; padding: 7px; }
+  .menu .mbar > svg, .menu .mhero svg { display: none; }
+  .menu .mhero > div { width: 78%; }
+  .menu .mhero canvas { mask-image: linear-gradient(90deg, transparent, #0005 38%, black 95%); }
+  .menu .mhero span, .menu .msettings b, .menu .mmode > b, .menu .mfoot b { font-size: 13px; }
+  .menu .mbar { position: sticky; top: -10px; z-index: 1; padding: 3px 0 7px; background: #301c13; border-bottom: 1px solid var(--line); }
+  .menu .msettings button, .menu .vol input { scroll-margin-top: 60px; }
+  .menu .mbar h2 { gap: 6px; }
+  #modalBox .menu .mnote { margin-top: 8px; font-size: 13px; }
+  .menu .mstats { font-size: 13px; }
+}
+@media (max-width: 400px) {
+  .menu .mfoot svg { display: none; }
+  .menu .mchoice { min-width: 0; padding: 8px; }
+  .menu .mchoice b { font-size: 12px; }
+  #modalBox .menu h2 { font-size: 18px; }
+  .menu .mhero span { font-size: 12px; }
+  .menu .msettings .mlist > * { padding: 5px 8px; }
+  .menu .maudio { padding: 6px 0; }
+}
 
 /* the market's row of dealings wraps when the card is narrow, so no button is cut off */
 .dossier .buyrow { flex-wrap: wrap; row-gap: 6px; }
@@ -2429,7 +2509,6 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 #modalBox .panel .dim, #modalBox .panel small { color: var(--dim); }
 #modalBox .panel .gold, #modalBox .panel .pips, #modalBox .panel .chip.gold { color: var(--gold); }
 #modalBox .panel .bad { color: #ee8274; }
-#modalBox .menu .mitem small { opacity: 1; color: #ecdcbb; }
 #sidefoot button.off, #arenaBar #muteBtn.off { opacity: 1; color: #d6c4a2; text-decoration: line-through; }
 .patron .gives li.off { opacity: 1; }
 .ab.locked { opacity: 1; border-style: dashed; filter: saturate(.35); }
