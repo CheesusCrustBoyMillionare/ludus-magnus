@@ -353,7 +353,7 @@ function renderTutor() {
   el.hidden = true;
   const atSchool = t && t.step < TUT.games;
   if (!t || !t.on || G.ruin || G.over || G.field || fight ||
-      (atSchool && (ui.tab !== 'ludus' || ui.school || manOpen()))) {
+      (atSchool && (onStreet() || ui.tab !== 'ludus' || ui.school || manOpen()))) {
     stewardHome(); tutorPlace(); return;
   }
   const games = !atSchool && isGamesDay(), door = games ? 'arena' : null;
@@ -759,13 +759,27 @@ function setVol(kind, v, from) {
 // onto the map of the province before it. (W A S D walks out too.)
 // sceneFit is asked at every frame of the map (villageFrame), since he comes out into the street without the page
 // being written again.
+const onStreet = () => !!(G && !G.field && typeof vil !== 'undefined' && !vil.inside && !vil.out);
 function sceneFit() {
   const app = $('#app'); if (!app || !G || typeof vil === 'undefined') return;
-  if (app.classList.contains('street') !== (!G.field && !vil.inside && !vil.out)) renderTabs();
+  const street = onStreet();
+  if ((ui.shown === 'street') !== street) {
+    renderTabs(); renderView(); paintPortraits(); renderTutor();
+  }
+  if (street) {
+    const to = villageDestination();
+    if (to !== ui.walkingTo) {
+      ui.walkingTo = to;
+      for (const b of app.querySelectorAll('#view [data-act="goto"]')) {
+        if (b.dataset.v === to) b.setAttribute('aria-current', 'location');
+        else b.removeAttribute('aria-current');
+      }
+    }
+  }
 }
 function renderTabs() {
   const app = $('#app');
-  const street = !!(G && !G.field && typeof vil !== 'undefined' && !vil.inside && !vil.out), out = !street && typeof vil !== 'undefined' && !!vil.out;
+  const street = onStreet(), out = !street && typeof vil !== 'undefined' && !!vil.out;
   app.classList.toggle('street', street);
   const labels = typeof vil !== 'undefined' && vil.inside === 'ludus' ? `<button data-act="yardlabels">${ui.yardLabels ? $t('main.renderTabs.labels.hide_labels') : $t('main.renderTabs.labels.show_labels')}</button>` : '';
   const h = street || (G && G.field) ? '' : labels + `<button class="leave" data-act="goto" data-v="${out ? 'gate' : 'street'}"${tip(out ? $t('main.renderTabs.h.walks_out_of_what_by_the_foot_of', { what: outPlace(vil.out).what }) : $t('main.renderTabs.h.walks_out_into_the_street_where'))}>${$t('main.renderTabs.h.leave')}</button>`;
@@ -797,7 +811,7 @@ function sceneOutPlace() {
 // Called by the village when the lanista steps onto a doorstep.
 function villageEnter(key) { if (ui.tab === key) return; ui.tab = key; SFX.ui('door'); render(); }
 // The screens of the arena, the temple, the record house and the tavern are to be had only in them. Wherever else he
-// is (in the street, at the gate, home from the province), the screen shown is the school's. And if the screen has
+// is, the school is his home tab. The street has its own view over it. And if the screen has
 // been changed under him while he was in one of them (another campaign opened), he is
 // wherever that screen is.
 function tabHome() {
@@ -821,17 +835,67 @@ function villageMarks() {
   return m;
 }
 
+// The street has its own page. A button gives the same walking order as a click on the map.
+function viewStreet() {
+  const marks = villageMarks(), folk = fountainFolk(), net = stipend() - upkeep(), dm = daysToMarket(), dg = daysToGames();
+  const fit = G.roster.filter(canFight).length, free = Math.max(0, capacity() - G.roster.length);
+  const waiting = G.hires.filter(h => !AWAY_POSTS.includes(h.role)).length;
+  const signs = { facilities: 'home', ludus: 'swords', contracts: 'purse', arena: 'arena', patrons: 'temple', chronicle: 'book', gate: 'arch' };
+  const icons = {
+    market: 'M4 3h16l3 7q-2 4-5.5 1-2.5 3-5.5 0-3 3-5.5 0Q3 14 1 10Zm0 11h2v3h12v-3h2v7H4Z',
+    smith: 'M1 7h8V5h14v4l-5 2q-4 1-3 5l4 2v2H5v-2l4-2v-4Q3 12 1 7Z',
+    rivals: 'M2 2h9v12l-4.5-3L2 14Zm11 3h9v12l-4.5-3-4.5 3ZM5 14h3v8H5Zm11 3h3v5h-3Z',
+  };
+  const notes = {
+    facilities: waiting ? $t('main.viewStreet.notes.hiring_hall_waiting_seeking_work', { waiting }) : $t('main.viewStreet.notes.staff_food_and_accounts'),
+    ludus: $t('main.viewStreet.notes.training_fit_fit_to_fight', { fit }),
+    market: $t('main.viewStreet.notes.length_for_sale_free_free_cell_v', { length: G.market.length, free, v: free === 1 ? '' : 's' }),
+    smith: $t('main.viewStreet.notes.gear_length_for_sale', { length: G.smith.stock.length }),
+    contracts: $t('main.viewStreet.notes.paid_work_length_offer_v', { length: G.contracts.length, v: G.contracts.length === 1 ? '' : 's' }),
+    arena: arenaShut() ? $t('main.viewStreet.notes.closed_for_building') : dg ? $t('main.viewStreet.notes.games_in_dg_week_v', { dg, v: dg === 1 ? '' : 's' }) : $t('main.devPanel.games_this_week'),
+    patrons: $t('main.viewStreet.notes.favour_gifts_and_the_shrine'),
+    chronicle: $t('main.viewStreet.notes.records_wins_won_losses_lost', { wins: G.tally.wins, losses: G.tally.losses }),
+    rivals: $t('main.viewStreet.notes.rival_houses_ordinal_of_v', { ordinal: ordinal(G.houses.filter(h => h.prestige > G.fame).length + 1), v: G.houses.length + 1 }),
+    gate: gateOpen() ? $t('main.viewStreet.notes.march_into_the_province') : $t('main.viewStreet.notes.local_roads_until_the_first'),
+  };
+  const door = key => {
+    const sign = icons[key] ? `<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="${icons[key]}"/></svg>` : campSign(signs[key]);
+    const mark = marks[key], name = key === 'gate' ? $t('main.viewStreet.door.east_gate') : TAB_NAMES[key];
+    return `<button class="walk" data-act="goto" data-v="${key}"${tip(key === 'gate' ? notes.gate : PLACE_INFO[key] + '\n' + villageStatus(key))}>
+      <span class="seal">${sign}</span><span><b>${name}</b><small>${notes[key]}</small></span>
+      ${mark ? `<strong>${mark === '!' ? $t('main.viewStreet.door.new') : mark}</strong>` : ''}</button>`;
+  };
+  const visitors = folk.map(({ q, owed }, i) => `<button class="visitor" data-act="goto" data-v="giver${i}"><b>${esc(q.giver.name)}</b><span>${owed ? $t('main.viewStreet.visitors.collect_payment') : $t('main.viewStreet.visitors.hear_offer')}</span></button>`).join('');
+  return `<div class="fill one"><div><div class="pane" data-pane="street"><div class="streetguide">
+    <section><h2>${$t('main.viewStreet.the_village')}</h2>${PLACES.map(p => door(p.key)).join('')}</section>
+    <section><h2>${$t('main.viewStreet.beyond_the_walls')}</h2>${OUT_PLACES.map(p => door(p.key)).join('')}${door('gate')}</section>
+    <section class="townweek"><h2>${$t('main.viewStreet.week_day_seasons', { day: G.day, SEASONS: SEASONS[seasonNo(G.day)] })}</h2>
+      <div class="townfigures">
+        <div>${$t('main.viewStreet.fit_to_fight_fit_of_length', { fit, length: G.roster.length })}</div>
+        <div>${$t('main.viewStreet.market_day_v', { v: dm ? $t('main.viewStreet.in_dm_week_v', { dm, v: dm === 1 ? '' : 's' }) : $t('main.calendar.this_week') })}</div>
+        <div${tip('denarii')}>${$t('main.viewStreet.weekly_balance')} <b class="${net < 0 ? 'bad' : 'good'}">${$t('main.viewStreet.v_net_denarii', { v: net > 0 ? '+' : '', net })}</b></div>
+      </div>
+      <h3>${$t('main.viewStreet.at_the_fountain')}</h3>${visitors || `<p>${$t('main.viewStreet.no_one_is_waiting_for_you')}</p>`}
+    </section>
+  </div></div></div></div>`;
+}
+
+
 // The view is rebuilt after every action, so each scrolling pane is put back where the player left it.
 function renderView() {
   const v = { ludus: viewLudus, arena: viewArena, contracts: viewContracts, market: viewMarket, smith: viewSmith, rivals: viewRivals, facilities: viewFacilities, patrons: viewPatrons, chronicle: viewChronicle }[ui.tab];
-  const el = $('#view'), keep = {};
-  if (ui.shown !== ui.tab) { ui.sellArm = ui.fireArm = null; ui.school = ui.tab === 'ludus' && !!ui.schoolNext; ui.schoolNext = false; }       // a sale half-agreed is forgotten when you walk away
-  if (ui.shown === ui.tab) el.querySelectorAll('[data-pane]').forEach(p => { keep[p.dataset.pane] = p.scrollTop; });
-  el.innerHTML = v();
-  if (ui.tab === 'chronicle') logFit(el, v);
+  const el = $('#view'), keep = {}, page = onStreet() ? 'street' : ui.tab;
+  if (ui.shown !== page) {
+    ui.sellArm = ui.fireArm = null;      // a sale half-agreed is forgotten when you walk away
+    if (page !== 'street') { ui.school = page === 'ludus' && !!ui.schoolNext; ui.schoolNext = false; }
+  }
+  if (ui.shown === page) el.querySelectorAll('[data-pane]').forEach(p => { keep[p.dataset.pane] = p.scrollTop; });
+  ui.walkingTo = null;
+  el.innerHTML = page === 'street' ? viewStreet() : v();
+  if (page === 'chronicle') logFit(el, v);
   pageFit(el);
   el.querySelectorAll('[data-pane]').forEach(p => { if (keep[p.dataset.pane]) p.scrollTop = keep[p.dataset.pane]; });
-  ui.shown = ui.tab;
+  ui.shown = page;
 }
 
 // The chronicle's pages are cut to the room its pane has in this window: reckoned from the pane's height, and cut again,
@@ -1377,7 +1441,7 @@ function viewContracts() {
   const nq = typeof errands === 'function' ? errands().length + asksNow().length + owed().length : 0, nw = G.roster.filter(g => g.quest && QUESTS[g.quest.id]).length;
   const below = 34 + Math.max(1, G.jobs.length > 2 ? Math.ceil(G.jobs.length / 2) : G.jobs.length) * 26 + (nw ? 34 + (nw > 2 ? Math.ceil(nw / 2) : nw) * 26 : 0) + (nq ? 34 + nq * 26 : 0);
   const dense = G.contracts.length * 46 + 8 + below > 478;
-  return `<div class="fill even">
+  return `<div class="fill even trade">
     <div><h2>${$t('main.viewContracts.work_on_offer_until_the_next', { v: (why => `<button class="mini h2btn" data-act="caround" ${why ? 'disabled' : ''}${tip($t('main.viewContracts.pay_to_find_one_more_offer_of', { v: why ? '\n' + why : '' }))}>${$t('main.viewContracts.ask_around_askaroundcost', { askAroundCost: askAroundCost() })}</button>`)(askAroundBlock()) })}</h2>
       <div class="daymore mkt">
         <span class="${free ? '' : 'bad'}">${$t('main.viewContracts.free_free_to_send', { free })}</span>
@@ -1648,7 +1712,7 @@ function viewMarket() {
         ${scout || g.tried ? '' : `<div class="dim" style="font-size:12px;margin-top:2px"${tip($t('main.viewMarket.card.you_cannot_judge_how_fast_he'))}>${$t('main.viewMarket.card.the_stars_are_hidden_it_takes_a')}</div>`}`}
       </div>
     </div>` : '';
-  return `<div class="fill even">
+  return `<div class="fill even trade">
     <div><h2>${$t('main.viewMarket.the_slave_market_length_for_sale', { length: G.market.length })}</h2>
       <div class="daymore mkt">
         <span class="${free > 0 ? '' : 'bad'}"${tip($t('main.viewMarket.each_man_needs_a_cell_each'))}>${$t('main.viewMarket.max_cell_v_free', { max: Math.max(0, free), v: free === 1 ? '' : 's' })}</span>
@@ -1685,15 +1749,18 @@ function staffTile(k) {
         <small class="num">${st.wage ? $t('main.staffTile.wage_a_week', { wage: st.wage }) : $t('main.staffTile.no_wage')}</small>
         <div class="hbtns">${st.skill < staffMax(k) ? `<button class="mini ${raiseBlock(k) ? '' : 'primary'}" data-act="raise" data-v="${k}" ${raiseBlock(k) ? 'disabled' : ''}${tip($t('main.staffTile.raise_him_to_staff_grades_desc', { STAFF_GRADES: STAFF_GRADES[st.skill + 1].toLowerCase(), desc: r.desc(st.skill + 1), v: st.wage ? $t('main.staffTile.and_his_wage_goes_to_v_a_week', { v: 1 + 2 * (st.skill + 1) }) : '', raiseDays: raiseDays(st), v2: raiseBlock(k) ? '\n' + raiseBlock(k) : '' }))}>${$t('main.staffTile.raise_raisecost', { raiseCost: raiseCost(st) })}</button>` : ''}<button class="mini ${armed ? 'primary' : ''}" data-act="fire" data-v="${k}"${tip($t('main.staffTile.dismissing_him_saves_his_wage'))}>${armed ? $t('main.viewMarket.mine.sure') : $t('main.staffTile.dismiss')}</button></div></div>`
     : `<div class="htile vacant faced"${tip($t('main.staffTile.a_journeyman_would_give_desc', { desc: r.desc(1) }))}>${face}<div class="hh"><b>${r.name}</b></div>
-        <small>${offers ? `<span class="gold">${LUDUS_POSTS.includes(k) ? $t('main.staffTile.one_is_at_the_gate') : $t('main.staffTile.one_in_the_hall')}</span> ` : ''}${r.desc(1)}</small>
+        <small>${offers && LUDUS_POSTS.includes(k) ? `<span class="gold">${$t('main.staffTile.one_is_at_the_gate')}</span> ` : ''}${r.desc(1)}</small>
         ${offers ? '' : `<div class="hbtns"><button class="mini" data-act="seek" data-v="${k}" ${seekBlock(k) ? 'disabled' : ''}${tip($t('main.staffTile.pay_to_send_for_one_a_name_will', { name: r.name.toLowerCase(), v: LUDUS_POSTS.includes(k) ? $t('main.staffTile.at_the_gate_of_the_school') : $t('main.staffTile.in_the_hall'), v2: seekBlock(k) ? '\n' + seekBlock(k) : '' }))}>${G.hireOrder === k ? $t('main.viewMarket.rows.sent_for') : $t('main.staffTile.send_for_one_seekcost', { seekCost: seekCost() })}</button></div>`}</div>`;
 }
 // A man looking for a place: what he would give, against whoever holds the post now.
 function hireTile(h) {
   const cur = G.staff[h.role], better = cur && h.skill > cur.skill, worse = cur && h.skill < cur.skill, dw = cur ? h.wage - cur.wage : h.wage;
   const note = cur ? `${better ? $t('main.hireTile.note.better') : worse ? $t('main.hireTile.note.worse') : $t('main.hireTile.note.no_better')} than ${cur.name}, your ${STAFF_GRADES[cur.skill].toLowerCase()}; wages ${dw > 0 ? $t('main.hireTile.note.rise_by_dw', { dw }) : dw < 0 ? $t('main.hireTile.note.fall_by_v', { v: -dw }) : $t('main.hireTile.note.stay_the_same')}.` : $t('main.hireTile.note.fills_an_empty_post');
-  return `<div class="htile hire faced"${tip(`${STAFF_ROLES[h.role].desc(h.skill)}\n${note}`)}><canvas class="portrait" width="48" height="46" data-folk="hire:${h.id}"></canvas><div class="hh">${$t('main.hireTile.name_grade_wage_a_week', { name: STAFF_ROLES[h.role].name, grade: grade(h.skill), wage: h.wage })}</div>
-    <small><b>${h.name}</b>${h.sought ? $t('main.hireTile.who_came_because_you_sent_for') : ''}. <span class="${cur ? (better ? 'good' : worse ? 'bad' : '') : 'good'}">${note}</span></small>
+  const details = LUDUS_POSTS.includes(h.role)
+    ? `<div class="hh">${$t('main.hireTile.name_grade_wage_a_week', { name: STAFF_ROLES[h.role].name, grade: grade(h.skill), wage: h.wage })}</div>
+      <small><b>${esc(h.name)}</b>${h.sought ? $t('main.hireTile.who_came_because_you_sent_for') : ''}. <span class="${cur ? (better ? 'good' : worse ? 'bad' : '') : 'good'}">${note}</span></small>`
+    : `<div class="hh"><b>${esc(h.name)}</b>${grade(h.skill)}</div><small>${$t('main.staffTile.wage_a_week', { wage: h.wage })}${h.sought ? ` · ${$t('main.viewMarket.rows.sent_for')}` : ''}</small>`;
+  return `<div class="htile hire faced"${tip(`${STAFF_ROLES[h.role].desc(h.skill)}\n${note}`)}><canvas class="portrait" width="48" height="46" data-folk="hire:${h.id}"></canvas>${details}
     <button class="mini ${worse ? '' : 'primary'}" data-act="hire" data-v="${h.id}" ${G.denarii < h.fee ? 'disabled' : ''}>${cur ? $t('main.hireTile.replace') : $t('main.hireTile.hire')} &mdash; ${h.fee}</button></div>`;
 }
 // Buildings that stand somewhere else in town, the post that goes with the forge, and the one kept at the school.
@@ -1735,33 +1802,52 @@ function schoolPanel() {
 
 function viewFacilities() {
   const dg = daysToGames(), dm = daysToMarket(), net = stipend() - upkeep(), fed = G.roster.filter(g => !g.away).length;
-  // the household: a tile to each post, filled or vacant
-  const staff = Object.keys(STAFF_ROLES).filter(k => !AWAY_POSTS.includes(k)).map(staffTile).join('');
-  const hallMen = G.hires.filter(h => !AWAY_POSTS.includes(h.role)), askLudus = G.hires.some(h => LUDUS_POSTS.includes(h.role)), askSmith = G.hires.some(h => SMITH_POSTS.includes(h.role));
-  const hall = hallMen.map(hireTile).join('') || `<div class="listnote">${$t('main.viewFacilities.hall.no_one_is_looking_for_work')}</div>`;
-  const lack = staffLack();
-  // the steward's word is one line, and the whole of it is under the mouse
-  const stew = lack ? $t('main.viewFacilities.stew.we_have_no_name_dominus_lack_v', { name: STAFF_ROLES[lack[0]].name.toLowerCase(), lack: lack[1], v: LUDUS_POSTS.includes(lack[0]) ? $t('main.viewFacilities.stew.he_is_hired_at_the_ludus_press') : SMITH_POSTS.includes(lack[0]) ? $t('main.viewFacilities.stew.he_is_hired_at_the_blacksmith') : '', v2: G.hireOrder ? $t('main.viewFacilities.stew.word_is_out_for_a_name', { name: STAFF_ROLES[G.hireOrder].name.toLowerCase() }) : '' }) : '';
+  // A post and everyone asking for it stay together. The doctore and armourer are hired where they work.
+  const posts = Object.keys(STAFF_ROLES).filter(k => !AWAY_POSTS.includes(k));
+  const staff = posts.map(k => {
+    const offers = G.hires.filter(h => h.role === k);
+    return `<div class="htiles brief postrow">${staffTile(k)}${offers.map(hireTile).join('')}</div>`;
+  }).join('');
+  const lack = staffLack(), waiting = G.hires.filter(h => posts.includes(h.role)).length;
+  const advice = lack ? `<span>${$t('main.viewFacilities.advice', { post: STAFF_ROLES[lack[0]].name.toLowerCase(), why: lack[1] })}</span>` : '';
+  const elsewhere = AWAY_POSTS.filter(k => G.hires.some(h => h.role === k) || (lack && lack[0] === k)).map(k => {
+    const school = LUDUS_POSTS.includes(k), key = school ? 'ludus' : 'smith';
+    return `<button class="mini" data-act="goto" data-v="${key}" data-w="${school ? 'school' : 'forge'}">${STAFF_ROLES[k].name} &rarr; ${TAB_NAMES[key]}</button>`;
+  }).join('');
   const fac = Object.keys(FACILITIES).filter(k => !SCHOOL_FACS.includes(k) && !ELSEWHERE_FACS[k]).map(facTile).join('');
   const avg = fed ? Math.round(G.roster.filter(g => !g.away).reduce((n, g) => n + g.morale, 0) / fed) : 0;
   const rations = RATIONS.map((r, i) => {
     const each = Math.max(1, r.cost - (boon('grain') ? 1 : 0)), on = G.ration === i;
-    return `<button class="ration ${on ? 'primary' : ''}" data-act="ration" data-v="${i}"${tip($t('main.viewFacilities.rations.each_denarii_a_man_each_week', { each, moraleAt: Math.round(moraleAt(i)) }))}>${$t('main.viewFacilities.rations.name_morale_to_moraleat', { name: r.name, moraleAt: Math.round(moraleAt(i)) })}</button>`;
+    return `<button class="ration ${on ? 'on' : ''}" data-act="ration" data-v="${i}" aria-pressed="${on}"${tip($t('main.viewFacilities.rations.each_denarii_a_man_each_week', { each, moraleAt: Math.round(moraleAt(i)) }))}>${$t('main.viewFacilities.rations.name_foodcost_denarii_a_week', { name: r.name, foodCost: foodCost(i), moraleAt: Math.round(moraleAt(i)) })}</button>`;
   }).join('');
   const last = net < 0 ? Math.floor(Math.max(0, G.denarii) / -net) : -1;
-  return `<div class="fill even">
-    <div><h2>${$t('main.viewFacilities.household_the_fee_once_the_wage')}</h2>
-      <div class="daymore mkt">
-        <span${tip('denarii')}>${$t('main.viewMarket.purse_denarii', { denarii: G.denarii })}</span>
-        <span class="${net < 0 ? 'bad' : 'good'}"${tip($t('main.viewFacilities.the_guild_stipend_minus_food_and'))}>${$t('main.viewFacilities.v_net_a_week', { v: net > 0 ? '+' : '', net })}</span>
-        ${last >= 0 ? `<span class="${last < dg ? 'bad' : ''}"${tip($t('main.viewFacilities.how_long_your_money_lasts_at'))}>${$t('main.viewFacilities.purse_lasts_last_week_v', { last, v: last === 1 ? '' : 's' })}</span>` : ''}
-        <span${tip($t('main.viewFacilities.new_applicants_come_to_the'))}>${$t('main.viewFacilities.new_applicants_v', { v: dm === 0 ? `<b>${$t('main.calendar.this_week')}</b>` : `${$t('main.viewContracts.in_dm_week_v', { dm, v: dm === 1 ? '' : 's' })}` })}</span></div>
-      <div class="pane" data-pane="staff">${stew ? `<div class="listnote stewsays"${tip($t('main.viewFacilities.your_steward_stew', { stew }))}>${$t('main.viewFacilities.your_steward_stew_2', { stew })}</div>` : ''}<div class="htiles">${staff}</div>
-      <div class="subhead">${$t('main.viewFacilities.hiring_hall_length_looking_for', { length: hallMen.length, v: askLudus ? $t('main.viewFacilities.a_doctore_is_asking_at_the_ludus') : '', v2: askSmith ? $t('main.viewFacilities.an_armourer_is_asking_at_the') : '' })}</div><div class="htiles hall ${hallMen.length > 2 ? 'brief' : ''}">${hall}</div></div></div>
-    <div><h2>${$t('main.viewFacilities.the_house')} <small${tip($t('main.viewFacilities.the_barracks_training_ground'))}>${$t('main.viewFacilities.other_buildings_are_at_the')}</small></h2><div class="pane" data-pane="fac"><div class="htiles solo">${fac}</div>
-      <h2${tip('rations')}>${$t('main.viewFacilities.rations_fed_at_table_morale_avg', { fed, avg })}</h2><div class="rations">${rations}</div>
-      ${ledger()}</div></div>
+  return `<div class="fill household">
+    <div><h2>${$t('main.viewFacilities.household_length_of_length2', { length: posts.filter(k => G.staff[k]).length, length2: posts.length })}</h2>
+      <div class="pane" data-pane="staff">
+        <div class="halltitle"><b>${$t('main.viewStreet.notes.hiring_hall_waiting_seeking_work', { waiting })}</b>
+          <span${tip($t('main.viewFacilities.new_applicants_come_to_the'))}>${$t('main.viewFacilities.new_applicants_v', { v: dm === 0 ? `<b>${$t('main.calendar.this_week')}</b>` : `${$t('main.viewContracts.in_dm_week_v', { dm, v: dm === 1 ? '' : 's' })}` })}</span></div>
+        ${staff}
+        ${advice || elsewhere ? `<div class="stewsays">${advice}${elsewhere}</div>` : ''}
+      </div></div>
+    <div><h2${tip('rations')}>${$t('main.viewFacilities.rations_fed_at_table_morale_avg', { fed, avg })}</h2>
+      <div class="pane" data-pane="fac">
+        <div class="rations">${rations}</div>
+        <div class="htiles solo"${tip($t('main.viewFacilities.the_barracks_training_ground'))}>${fac}</div>
+        <h2>${$t('main.viewFacilities.weekly_ledger_before_prizes_and')}</h2>
+        <div class="cashline">
+          <span${tip('denarii')}>${$t('main.viewMarket.purse_denarii', { denarii: G.denarii })}</span>
+          ${purseHistory()}
+          ${last >= 0 ? `<span class="${last < dg ? 'bad' : ''}"${tip($t('main.viewFacilities.how_long_your_money_lasts_at'))}>${$t('main.viewFacilities.purse_lasts_last_week_v', { last, v: last === 1 ? '' : 's' })}</span>` : ''}
+        </div>
+        ${ledger()}
+      </div></div>
   </div>`;
+}
+
+function purseHistory() {
+  // the purse over the last days, as bars
+  const P = (G.purseLog || []).slice(-24), hi = Math.max(1, ...P.map(Math.abs));
+  return P.length > 1 ? `<div class="spark"${tip($t('main.ledger.spark.the_purse_at_each_weeks_end_over', { length: P.length, P: P[0], P2: P[P.length - 1] }))}>${P.map(v => `<i class="${v < 0 ? 'neg' : ''}" style="height:${Math.max(6, Math.round(Math.abs(v) / hi * 100))}%"></i>`).join('')}</div>` : '';
 }
 
 function ledger() {
@@ -1770,13 +1856,9 @@ function ledger() {
   const who = Object.entries(G.staff).filter(([, st]) => st.wage).map(([k, st]) => `${STAFF_ROLES[k].name.toLowerCase()} ${st.wage}`).join(', ');
   const rows = [[$t('main.ledger.rows.food'), $t('main.ledger.rows.fed_at_table_each_each_v_v2', { fed, each, v: facLvl('stores') ? $t('main.ledger.rows.less_v', { v: 10 * facLvl('stores') }) : '', v2: G.grainUntil > G.day ? $t('main.ledger.rows.at_the_guilds_cost') : '' }), -foodCost()], [$t('main.ledger.rows.wages'), who || $t('main.ledger.rows.no_one_on_wages'), -wages()]];
   if (thrift()) rows.push([$t('main.ledger.thrift'), $t('main.ledger.the_dispensators_books'), thrift()]);
-  rows.push([$t('main.ledger.guild_stipend'), $t('main.ledger.favour_guild', { guild: Math.round(G.patrons.guild) }), stipend()]);
-  // the purse over the last days, as bars
-  const P = (G.purseLog || []).slice(-24), hi = Math.max(1, ...P.map(Math.abs));
-  const spark = P.length > 1 ? `<div class="spark"${tip($t('main.ledger.spark.the_purse_at_each_weeks_end_over', { length: P.length, P: P[0], P2: P[P.length - 1] }))}>${P.map(v => `<i class="${v < 0 ? 'neg' : ''}" style="height:${Math.max(6, Math.round(Math.abs(v) / hi * 100))}%"></i>`).join('')}</div>` : '';
-  return `<h2>${$t('main.ledger.weekly_ledger_purses_wagers_and')}</h2>
-    <div class="panel ledger n${rows.length + 1}">${rows.map(([n, why, v]) => `<div><span>${n}</span> ${cell(v)}<small>${why}</small></div>`).join('')}
-      <div class="net">${$t('main.ledger.each_week_cell_on_a_week_without', { cell: cell(stipend() - upkeep()) })}</div></div>${spark}`;
+  rows.push([$t('main.ledger.stipend'), $t('main.ledger.favour_guild', { guild: Math.round(G.patrons.guild) }), stipend()]);
+  return `<div class="panel ledger n${rows.length + 1}">${rows.map(([n, why, v]) => `<div${tip(why)}><span>${n}</span> ${cell(v)}<small class="sr">${why}</small></div>`).join('')}
+      <div class="net"${tip($t('main.viewFacilities.the_guild_stipend_minus_food_and'))}>${$t('main.ledger.balance_cell', { cell: cell(stipend() - upkeep()) })}</div></div>`;
 }
 
 // How a patron stands towards you, in a word.
@@ -2575,8 +2657,8 @@ function viewSmith() {
     ${outclassed().length ? `<div class="workrow"><span class="lbl">${$t('main.viewSmith.forge.racks')}</span><button class="mini ${ui.clearArm ? 'primary' : ''}" data-act="smithclear"${tip($t('main.viewSmith.forge.sells_the_length_spare_piece_v', { length: outclassed().length, v: outclassed().length === 1 ? '' : 's', join: outclassed().map(x => RARITY[x.r] + ' ' + itemName(x)).join(', ') }))}>${$t('main.viewSmith.forge.v_sell_what_no_one_needs_reduce', { v: ui.clearArm ? $t('main.viewMarket.card.sure') : '', reduce: outclassed().reduce((n, x) => n + Math.round(itemPrice(x) / 2), 0) })}</button></div>` : ''}
     ${armourerRow()}
     </div>`;
-  return `<div class="fill even">
-    <div><h2>${$t('main.viewSmith.for_sale_length_piece_v', { length: S.stock.length, v: S.stock.length === 1 ? '' : 's' })}</h2>
+  return `<div class="fill even trade">
+    <div><h2>${$t('main.viewSmith.smith_length_piece_v_for_sale', { smith: TAB_NAMES.smith, length: S.stock.length, v: S.stock.length === 1 ? '' : 's' })}</h2>
       <div class="daymore mkt">
         <span${tip('denarii')}>${$t('main.viewMarket.purse_denarii', { denarii: G.denarii })}</span>
         <span${tip($t('main.viewSmith.the_smith_lays_out_new_pieces'))}>${$t('main.viewSmith.new_stock_v', { v: dg === 0 ? `<b>${$t('main.calendar.this_week')}</b>` : `${$t('main.viewMarket.in_dg_week_v', { dg, v: dg === 1 ? '' : 's' })}` })}</span>
@@ -4604,7 +4686,7 @@ document.addEventListener('keydown', e => {
   if (k === 'b' && ui.tab === 'contracts') return press($('#view [data-act=cbest]'));
   if (/^[1-5]$/.test(k) && ui.tab === 'ludus') return press($(`#view .lrow.sel .acts button:nth-child(${k})`));
   if (k === 'f' && ui.tab === 'ludus') return press($('#view .dossier [data-act=manopen]'));
-  if ((k === 'ArrowLeft' || k === 'ArrowRight') && ui.tab === 'ludus') {
+  if ((k === 'ArrowLeft' || k === 'ArrowRight') && ui.tab === 'ludus' && !onStreet()) {
     const i = DTABS.findIndex(t => t[0] === ui.dtab) + (k === 'ArrowRight' ? 1 : -1);
     if (DTABS[i]) { e.preventDefault(); SFX.ui('tick'); ACTIONS.dtab(DTABS[i][0]); }
   }
@@ -4743,7 +4825,12 @@ Object.assign(ACTIONS, {
   // out in the province: the surroundings, in words (a11y.js listens for this and says them)
   lookabout() { document.dispatchEvent(new CustomEvent('lookabout')); },
   // the list of places, for a keyboard: he walks there as he would for a click on the building
-  goto(v) { villageWalkTo(v); },
+  goto(v, w) {
+    // Apply the steward's shortcut on arrival. Changing course on the way cancels it.
+    if (v === 'ludus' && w === 'school') villageWalkTo(v, () => { ui.schoolNext = true; });
+    else if (v === 'smith' && w === 'forge') villageWalkTo(v, () => { ui.sside = 'forge'; });
+    else villageWalkTo(v);
+  },
   menusave() { if (fight && !fight.finished) return; save(); ui.menuMsg = $t('main.menusave.saved_to_slot_slot_just_now', { slot }); ui.exitArm = false; SFX.ui('coin'); repaintMenu(); },
   menusaves() { closeModal(); ACTIONS.saves(); },
   menuhelp() { closeModal(); ACTIONS.help(); },

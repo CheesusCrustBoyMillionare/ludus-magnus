@@ -1573,12 +1573,7 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
 [data-pane="offers"] .listnote { padding: 5px 4px; font-size: 12px; }
 /* The household, read whole: the day's figures are a line under the heading, the steward's word keeps to two lines,
    and when more than four are looking for work each says his piece in one line (the rest is on the tile's tip). */
-[data-pane="staff"], [data-pane="fac"] { margin-top: 6px; }
-[data-pane="staff"] .stewsays { margin: 0 0 4px; padding: 0 2px; font-size: 12.5px; line-height: 1.3; cursor: var(--cur); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
-[data-pane="staff"] .htiles { gap: 4px; grid-template-columns: repeat(3, minmax(0, 1fr)); }      /* the five posts in two rows (the hall has two to a row: see the faces) */
-[data-pane="staff"] .htile .hh b { min-width: 0; overflow: hidden; text-overflow: ellipsis; } [data-pane="staff"] .htile { padding: 4px 9px 5px; }
-[data-pane="staff"] .htiles.brief .htile small { -webkit-line-clamp: 1; min-height: 0; }
-[data-pane="staff"] .subhead { margin-top: 6px; }
+
 /* The sheet after a fight is read whole. When the fight's own lines are opened they take the room of the lists under
    them (the foes, and what followed), which come back when they are shut. */
 .res:has(.reslog[open]) .resfoes, .res:has(.reslog[open]) .resthen { display: none; }
@@ -1652,7 +1647,7 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
   .subhead { flex-wrap: wrap; } .subhead small { white-space: normal; }
   [data-pane^="house-"] .panel.list.twoup { grid-template-columns: minmax(0, 1fr); } [data-pane^="house-"] .housecard .deals { flex-wrap: wrap; }
   .panel.list.fourup { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #view [data-pane="market"] .lrow.lud .l2 { flex-wrap: wrap; height: auto; }
-  .panel.list.sellmen .lrow { height: auto; min-height: 24px; } #modalBox .ledgrid { grid-template-columns: minmax(0, 1fr); } #modalBox .menu .mlist.two { grid-template-columns: minmax(0, 1fr); } #modalBox .help .hpage, #modalBox .help .hpage.keys { column-count: 1; } #modalBox .quests .qlist { grid-template-columns: minmax(0, 1fr); max-height: none; } [data-pane="staff"] .stewsays { display: block; } [data-pane="staff"] .htiles.brief .htile small { -webkit-line-clamp: 2; } [data-pane="offers"] .panel.list.oneline .lrow { height: auto; padding-top: 3px; padding-bottom: 3px; } [data-pane="offers"] .panel.list.oneline .lrow .grow { display: block; } [data-pane="offers"] .panel.list.oneline .lrow .grow .t { max-width: none; } [data-pane="offers"] .panel.list.oneline.twoup { grid-template-columns: minmax(0, 1fr); } [data-pane="offers"] .panel.list.oneline.twoup .grow > small { display: block; } h2 .h2btn[data-act="caround"] { float: none; margin-left: 8px; }
+  .panel.list.sellmen .lrow { height: auto; min-height: 24px; } #modalBox .ledgrid { grid-template-columns: minmax(0, 1fr); } #modalBox .menu .mlist.two { grid-template-columns: minmax(0, 1fr); } #modalBox .help .hpage, #modalBox .help .hpage.keys { column-count: 1; } #modalBox .quests .qlist { grid-template-columns: minmax(0, 1fr); max-height: none; } [data-pane="offers"] .panel.list.oneline .lrow { height: auto; padding-top: 3px; padding-bottom: 3px; } [data-pane="offers"] .panel.list.oneline .lrow .grow { display: block; } [data-pane="offers"] .panel.list.oneline .lrow .grow .t { max-width: none; } [data-pane="offers"] .panel.list.oneline.twoup { grid-template-columns: minmax(0, 1fr); } [data-pane="offers"] .panel.list.oneline.twoup .grow > small { display: block; } h2 .h2btn[data-act="caround"] { float: none; margin-left: 8px; }
   #view .panel.list.stall.row8 { grid-template-columns: repeat(4, minmax(0, 1fr)); } #view [data-pane="smith"] .panel.kit.two, #view [data-pane="piece"] .wearers.twoup { grid-template-columns: minmax(0, 1fr); } #view [data-pane="smith"] .panel.kit .kitrow { grid-template-columns: minmax(40px, 1fr) repeat(6, var(--kc, 36px)); } #view [data-pane="smith"] .panel.kit .kitrow small { grid-column: 1 / -1; text-align: left; }
   [data-pane="market"] .panel.list.dense .lrow.lud { height: auto; padding-top: 2px; padding-bottom: 2px; } [data-pane="market"] .panel.list.dense .lrow.lud .grow { display: block; }
   [data-pane="market"] .panel.list.dense .lrow.lud canvas { width: 30px !important; height: 35px !important; } [data-pane="market"] .panel.list.dense .l2 .chip:not(.gold) { display: inline-block; } [data-pane="market"] .panel.list.dense .end.price small { display: block; }
@@ -1686,7 +1681,7 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
 .htile .done { font-size: 10.5px; color: var(--dim); white-space: nowrap; align-self: end; }
 .htile.vacant { opacity: .78; border-style: dashed; }
 .htile.hire { border-left: 3px solid var(--gold); }
-[data-pane="staff"] > h2, [data-pane="fac"] h2 { margin-top: 8px; }
+
 .ledger.n5 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .spark { display: flex; align-items: flex-end; gap: 2px; height: 26px; margin-top: 5px; padding: 0 2px; border-bottom: 1px solid var(--bronze-d); }
 .spark i { flex: 1; background: linear-gradient(180deg, #e0aa3e, #8a5a10); min-width: 2px; }
@@ -1901,8 +1896,8 @@ h2 .h2btn { margin-left: 10px; vertical-align: 2px; padding: 1px 9px; font-size:
 .htile.hire.faced > .portrait { grid-row: 1 / span 2; }
 .htile.hire.faced > .hh { grid-column: 2 / -1; }
 .htile.hire.faced > button { grid-column: 3; }
-/* (the hall has two to a row, and with more than two in it each shows his head on one line) */
-[data-pane="staff"] .htiles.hall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* A smaller portrait leaves room for the fee beside each applicant in the hall. */
+
 .htiles.brief .htile.hire.faced { align-items: center; padding-top: 1px; padding-bottom: 1px; }
 .htiles.brief .htile.hire.faced > .portrait { width: 34px; height: 40px; margin: 0; }
 .htiles.brief .htile.hire.faced > button { align-self: center; }
@@ -2824,9 +2819,9 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 /* The ludus. Keep the list and the open page level with one another under the yard. */
 .ludus { --dim: #c3ad92; --text: #f8eace; --gold: #edba60; }
 #app:has(#yardOut [data-act=yardlabels]) #yard { filter: saturate(1.16) contrast(1.06); }
-#app:has(.rostercol) #side .stat, #app:has(.rostercol) #sidefoot button { background: none; border-color: transparent; box-shadow: none; }
-#app:has(.rostercol) #sidefoot button { color: #ddbc8d; }
-#app:has(.rostercol) #sidefoot button:hover { color: #fff1cb; background: #35271f; }
+#app:has(.rostercol, .streetguide, .household, .trade) #side .stat, #app:has(.rostercol, .streetguide, .household, .trade) #sidefoot button { background: none; border-color: transparent; box-shadow: none; }
+#app:has(.rostercol, .streetguide, .household, .trade) #sidefoot button { color: #ddbc8d; }
+#app:has(.rostercol, .streetguide, .household, .trade) #sidefoot button:hover { color: #fff1cb; background: #35271f; }
 .rostercol { container: school / inline-size; }
 .rostercol .schoolbar { flex-wrap: wrap; gap: 4px 9px; margin: 0; padding: 4px 0 6px; font: 14px Georgia, serif; }
 .rostercol .schoolhead { border-bottom: 1px solid var(--bronze-d); }
@@ -2841,7 +2836,7 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 .rostbar .acts .lbl { font: 14px Georgia, serif; color: #dbc7a9; margin-right: 10px; text-transform: none; letter-spacing: 0; }
 .rostercol .list { padding: 0; }
 .rostercol .lrow.lud { gap: 9px; padding: 5px 8px; min-height: 60px; border-bottom: 1px solid #90755240; }
-.rostercol .lrow.sel { background: linear-gradient(90deg, #743128, #42221e 60%, #311d19); box-shadow: inset 3px 0 #eebd66, inset 0 1px #b37c4d77, inset 0 -1px #b37c4d77; }
+.rostercol .lrow.sel, .trade .lrow.sel { background: linear-gradient(90deg, #743128, #42221e 60%, #311d19); box-shadow: inset 3px 0 #eebd66, inset 0 1px #b37c4d77, inset 0 -1px #b37c4d77; }
 .rostercol .lrow canvas { width: 40px; height: 46px; box-shadow: 0 0 0 1px #94643f; }
 .rostercol .lrow .t { color: #f7e5bf; font: 600 15px var(--display); letter-spacing: .03em; }
 .rostercol .lrow small.inl { font: italic 13px Georgia, serif; color: #d8bf9e; letter-spacing: 0; margin-left: 1px; }
@@ -2873,9 +2868,9 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 .mancol .vitals span { font-size: 10px; color: #e7cda4; }
 .mancol .vitals span b { font-size: 13px; }
 #view .mancol > .dossier .subtabs { border-bottom: 1px solid #ba8a4c55; gap: 13px; margin: 9px 0 4px; flex-wrap: wrap; }
-.mancol .dossier .subtabs button { padding: 7px 5px; font: 600 13px var(--display); letter-spacing: .06em; background: none; box-shadow: none; border: 0; color: #d6b58d; }
-.mancol .subtabs button:hover { color: #fff1cb; }
-.mancol .subtabs button.on { color: #f9d482; box-shadow: inset 0 -2px #ebb457; }
+.mancol .dossier .subtabs button, .trade .panetabs button { padding: 7px 5px; font: 600 13px var(--display); letter-spacing: .06em; background: none; box-shadow: none; border: 0; color: #d6b58d; }
+.mancol .subtabs button:hover, .trade .panetabs button:hover { color: #fff1cb; }
+.mancol .subtabs button.on, .trade .panetabs button.on { color: #f9d482; box-shadow: inset 0 -2px #ebb457; }
 .mancol .dbody .today { margin: 3px 0 9px; background: #93663b29; padding: 7px 10px; border-left: 2px solid #bd8a4b; font-size: 14px; }
 .mancol .dbody .statrow { min-height: 34px; align-items: center; gap: 12px; font-size: 16px; }
 .mancol .statrow .bar { height: 5px; }
@@ -3056,3 +3051,163 @@ input[type=text], input[type=search], input[type=number], textarea { cursor: tex
 .tipspark i:nth-child(odd) { background: #fff; }
 @keyframes tipspark { 0% { opacity: 1; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)); } }
 @media (prefers-reduced-motion: reduce) { .tipspark { display: none; } }
+
+/* Village. One scrolling sheet below the moving map, with the two walks side by side. */
+#app.street #places { display: none; }
+#view [data-pane=street] { padding: 0; container: street / inline-size; }
+.streetguide, .household, .trade { --dim: #cfb597; --gold: #efbb63; --text: #faeacf; }
+.streetguide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, .86fr); gap: 18px; height: 100%; }
+.streetguide section { display: flex; flex-direction: column; gap: 4px; }
+.streetguide h2, .household h2, .trade > div > h2 {
+  display: flex; align-items: center; gap: 11px; margin: 0 0 3px; padding: 6px 0 5px;
+  border: 0; box-shadow: none; color: #f6d797; font-size: 19px; letter-spacing: .08em;
+}
+.streetguide h2::after, .household h2::after, .trade > div > h2::after, .townweek h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, #c79853ad, #92633b36); }
+.streetguide h2 small, .household h2 small, .trade > div > h2 small { order: 1; font: italic 15px Georgia, serif; letter-spacing: 0; color: var(--dim); text-transform: none; }
+.streetguide button {
+  display: flex; align-items: center; gap: 13px; text-align: left; padding: 6px 13px 6px 10px; box-shadow: none;
+  background: linear-gradient(100deg, #392822bf, #24191680); border: 1px solid #b48a5433; border-left: 2px solid #99683894;
+  font: 15px/1.2 Georgia, serif; color: #f8e5c0; letter-spacing: 0; text-transform: none;
+}
+.streetguide button::after { content: ""; margin-left: auto; width: 7px; height: 7px; flex: none; border: solid #d7ac6eaa; border-width: 1px 1px 0 0; transform: rotate(45deg); }
+.streetguide .walk { flex: 1 0 auto; min-height: 52px; max-height: 85px; }
+.walk b, .townweek h3 { font: 700 14px var(--display); text-transform: uppercase; letter-spacing: .075em; }
+.walk small { display: block; font-size: 14px; margin-top: 3px; }
+.walk .seal {
+  width: 38px; height: 38px; flex: none; display: grid; place-items: center; color: #ecc27b;
+  background: linear-gradient(145deg, #78352b, #371b19); border: 1px solid #af7f47a6; box-shadow: inset 0 0 0 2px #200e0da3;
+}
+.streetguide section:nth-child(2) .seal { background: linear-gradient(145deg, #454540, #212522); }
+.walk .seal svg { width: 23px; height: 23px; filter: drop-shadow(0 2px 0 #140b0a94); }
+.walk[data-v=arena] svg { width: 30px; height: 30px; }
+.walk strong { padding: 2px 6px; background: #882d20; border: 1px solid #d5834bb8; text-align: center; min-width: 22px; color: #ffe7aa; font-size: 13px; margin-left: auto; }
+.streetguide .walk:has(strong)::after { margin-left: 0; }
+.streetguide button:is(:hover, :focus-visible, [aria-current]) { background: linear-gradient(100deg, #693025, #39211b); border-color: #c58c50; }
+.streetguide button[aria-current] { border-left-color: #ffda77; box-shadow: inset 3px 0 #ffc968; }
+.streetguide .townweek { padding: 0 16px 7px 18px; border-left: 1px solid #ad7d4969; background: linear-gradient(136deg, #3a2723b3, #20171666); }
+.townfigures > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px; padding: 8px 0; color: #ddc7a9; border-bottom: 1px solid #b6895636; font-size: 15px; }
+.townfigures b { color: #fff0cd; font-variant-numeric: tabular-nums; }
+.townfigures .bad { color: #fc937e; }
+.townfigures .good { color: #acd57c; }
+.townweek h3 { display: flex; align-items: center; gap: 10px; margin: 11px 0 4px; color: #ddb77c; }
+.townweek p { margin: 0; font-style: italic; color: var(--dim); }
+.townweek button { min-height: 37px; flex-wrap: wrap; gap: 4px 8px; }
+.townweek button span { color: var(--gold); font-size: 14px; }
+@container street (max-width: 950px) {
+  .streetguide { gap: 9px; }
+  .streetguide button { gap: 8px; padding: 4px 7px; }
+  .streetguide .walk { min-height: 48px; }
+  .streetguide .townweek { padding: 0 9px 7px; }
+  .streetguide h2 { font-size: 16px; }
+  .walk small, .walk b { font-size: 13px; }
+  .walk .seal { width: 32px; height: 32px; }
+  .townfigures > div { padding: 5px 0; font-size: 14px; }
+}
+@container street (max-width: 790px) {
+  .streetguide { grid-template-columns: repeat(2, minmax(0, 1fr)); height: auto; }
+  .streetguide .townweek { grid-column: 1 / -1; }
+}
+@container street (max-width: 530px) {
+  .streetguide { grid-template-columns: minmax(0, 1fr); }
+}
+
+
+/* Household. Each applicant stands beside the post he is asking for. */
+.fill.household { grid-template-columns: minmax(0, 56fr) minmax(0, 44fr); gap: 17px; }
+.household > div { container: house / inline-size; }
+#view .household .pane { padding: 0; margin: 0; }
+.household .halltitle, .household .cashline, .household .stewsays { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--dim); font-size: 14px; line-height: 1.2; }
+.household .halltitle { justify-content: space-between; margin-bottom: 4px; }
+.household .halltitle b, .household .stewsays b { color: #eac388; font-weight: normal; }
+.household .postrow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin-bottom: 2px; background: linear-gradient(106deg, #36241fc4, #281c1980); border-left: 2px solid #a37043a6; }
+.household .postrow:has(.hire) { grid-template-columns: minmax(0, 1fr) minmax(235px, 39%); }
+.household .htile { border: 0; box-shadow: none; background: none; padding: 2px 8px 2px 5px; }
+.household .htile.faced { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 9px; align-items: center; }
+.household .htile.faced > .hh { grid-column: 2; align-self: end; }
+.household .htile.faced > small { align-self: start; min-height: 0; font-size: 13px; line-height: 1.18; }
+.household .htile.faced > .hbtns, .household .htile.hire.faced > button { grid-column: 3; grid-row: 1 / 4; align-self: center; }
+.household .htile .hbtns { flex-wrap: wrap; justify-content: flex-end; }
+.household button.mini { padding: 5px 8px; font-size: 11px; letter-spacing: .035em; box-shadow: none; }
+.household .htile .hh b { font-size: 13px; color: #f3d5a5; }
+.household .htile .hsub { font-size: 14px; }
+.household .htile.faced:not(.hire, .vacant) > .hh { grid-row: 1; }
+.household .htile.faced:not(.hire, .vacant) > .hsub { grid-row: 2; }
+.household .htile.faced:not(.hire, .vacant) > small { grid-row: 3; font: 13px Georgia, serif; }
+.household .postrow:has(.hire) .hbtns { flex-direction: column; }
+.household .postrow:has(.hire) .hbtns button { padding-block: 2px; width: 100%; }
+.household .postrow .hire { background: linear-gradient(105deg, #7052323b, #55302647); border-left: 1px solid #b88c5759; padding-left: 8px; }
+.household .hire .hh { flex-wrap: wrap; gap: 1px 5px; }
+.household .hire .hh b { font: bold 15px Georgia, serif; text-transform: none; letter-spacing: 0; }
+.household .stewsays { padding: 2px 0 0; }
+.household .stewsays b { margin-right: 5px; font: 700 11px var(--display); letter-spacing: .05em; text-transform: uppercase; }
+.stewsays > span { flex: 1 1 220px; font-style: italic; }
+.household [data-pane=fac] { background: linear-gradient(125deg, #362420ad, #21161338); border-left: 1px solid #a16e4269; }
+#view .household [data-pane=fac] { padding: 10px 12px; }
+.household .rations .ration { padding: 8px 2px; box-shadow: none; border: 1px solid #9a704580; background: linear-gradient(#463329, #291e19); color: #edd3a6; }
+.household .ration:hover { border-color: #ffd285; }
+.household .ration[aria-pressed=true] { border-color: #edbd6b; box-shadow: inset 0 -3px #edbd6b; background: linear-gradient(#943c29, #592219); color: #fff0cb; }
+.household .ration b { margin-bottom: 3px; font-size: 13px; }
+.household .ration span { font-size: 13px; }
+.household .htiles.solo { margin: 6px 0 2px; }
+.household .solo .htile { padding: 7px 0 10px; border-bottom: 1px solid #ba8a4c55; }
+.household .solo .hh { grid-column: 1; }
+.household .solo small { min-height: 0; font-size: 14px; }
+.household .solo .htile > :last-child { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+.household .cashline { justify-content: space-between; padding: 1px 0 7px; }
+.household .cashline b { font-size: 16px; }
+.household .bad { color: #ff9580; }
+.household .ledger { padding: 9px 0; gap: 7px; box-shadow: none; background: none; border: solid #b7874c47; border-width: 1px 0; }
+.household .cashline .spark { flex: 1 1 70px; height: 23px; margin: 0 8px; }
+.household .ledger span { display: block; font-size: 11px; }
+.household .ledger b { font-size: 18px; }
+@container house (max-width: 600px) {
+  .household .postrow:has(.hire) { grid-template-columns: minmax(0, 1fr) 214px; }
+  .household .htile.faced { gap: 0 5px; }
+  .household .postrow button.mini { padding-inline: 4px; }
+  .household .postrow .hh { flex-wrap: wrap; gap: 0 4px; }
+  .household .hire .hh b { font-size: 14px; }
+  .household .rations .ration b { font-size: 12px; }
+}
+@container house (max-width: 490px) {
+  .household .postrow:has(.hire) { grid-template-columns: minmax(0, 1fr); }
+  .household .postrow { margin-bottom: 8px; }
+  .household .htile.faced > small { display: block; overflow: visible; }
+  .household .postrow .hire { border-left: none; }
+  .household .htiles.brief .hire { padding: 4px 7px; }
+  .household .hbtns { flex-direction: column; }
+  .household .cashline .spark { order: 1; flex-basis: 100%; margin: 3px 0; }
+  .household h2 { font-size: 16px; }
+  .household h2 small { font-size: 13px; }
+}
+@container house (max-width: 429px) {
+  .household .ledger, .household .ledger.n5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .household .ledger .net { border: 0; padding: 0; }
+  .household .rations { grid-template-columns: 1fr; }
+  .household .rations .ration { grid-template-columns: 1.4fr 1fr 1fr; align-items: center; text-align: left; gap: 4px; padding: 8px; }
+  .household .ration b { margin: 0; }
+}
+@media (max-width: 720px) {
+  .fill.household { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* The stalls, the forge and the forum share the roster's gold tabs and red selection. */
+.trade > div > h2 { padding-block: 2px 3px; flex-wrap: wrap; }
+.trade > div > h2 .h2btn { order: 2; margin: 0; padding: 4px 8px; }
+.trade .daymore.mkt { font-size: 13px; color: #dbc4a6; gap: 3px 12px; }
+.trade .panetabs { flex-wrap: wrap; gap: 2px 10px; border-color: #bb8a4c55; margin-top: 2px; }
+.trade .panetabs button { padding: 5px 4px; font-size: 12px; }
+.trade .pane > .panel { border: 0; border-left: 1px solid #ac774954; box-shadow: none; background: linear-gradient(125deg, #362420c7, #20171564); }
+.trade .pane > .panel.list { border: 0; padding: 0; background: #402c252e; }
+.trade .lrow { border-color: #b6895636; }
+.trade .lrow.lud { padding: 5px 8px; gap: 9px; }
+.trade .lrow .t { color: #f8e5c0; font: 600 14px var(--display); letter-spacing: .035em; }
+.trade .lrow small.inl { font: italic 13px Georgia, serif; color: #d8bf9e; letter-spacing: 0; }
+.trade .stall .stile { background-color: #3929217d; border-color: #ac774954; }
+.trade .stall .stile.sel { border-color: #e4a852; }
+.trade .listnote { color: var(--dim); }
+@container (max-width: 950px) {
+  .trade > div > h2 { gap: 5px; font-size: 16px; }
+  .trade > div > h2 small { font-size: 13px; }
+  .trade .panetabs { gap: 2px 4px; }
+  .trade .panetabs button { font-size: 11px; }
+}

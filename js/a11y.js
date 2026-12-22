@@ -189,11 +189,13 @@
     }
 
     // a new screen says its name, and the page takes it for a title
-    if (st.tab !== ui.tab && typeof TAB_NAMES !== 'undefined') {
-      if (st.tab !== null) say(TAB_NAMES[ui.tab] || ui.tab);
-      st.tab = ui.tab;
+    const tab = ui.shown === 'street' ? 'street' : ui.tab;
+    const page = tab === 'street' ? $t('main.viewStreet.the_village') : (typeof TAB_NAMES !== 'undefined' && TAB_NAMES[tab]) || '';
+    if (st.tab !== tab && typeof TAB_NAMES !== 'undefined') {
+      if (st.tab !== null) say(page || tab);
+      st.tab = tab;
     }
-    { const where = typeof fight !== 'undefined' && fight && !fight.finished ? $t('a11y.pass.where.the_arena') : typeof G !== 'undefined' && G && G.field ? $t('a11y.pass.where.the_province') : (typeof TAB_NAMES !== 'undefined' && TAB_NAMES[ui.tab]) || '', t = $t('a11y.pass.t.v_ludus_magnus', { v: where ? where + ' – ' : '' }); if (doc.title !== t) doc.title = t; }
+    { const where = typeof fight !== 'undefined' && fight && !fight.finished ? $t('a11y.pass.where.the_arena') : typeof G !== 'undefined' && G && G.field ? $t('a11y.pass.where.the_province') : page, t = $t('a11y.pass.t.v_ludus_magnus', { v: where ? where + ' – ' : '' }); if (doc.title !== t) doc.title = t; }
     // the steward, when he has something new to say
     {
       const el = doc.getElementById('tutor'), p = el && !el.hidden ? el.querySelector('p') : null, text = p ? p.textContent.trim() : '';
