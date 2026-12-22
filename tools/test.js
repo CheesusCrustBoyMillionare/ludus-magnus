@@ -3598,6 +3598,28 @@ test('the bee garden is first seen on a fair evening, and watching the sun go do
 // some sites are at landmarks, whose places are the map's to give. That asking once began the painting again from
 // nothing, and was let off only where the whole thing took under a second: on a slower machine a campaign left out in
 // the province hung the page as it opened. (The clock here is made to run two seconds at every look, as on such a machine.)
+test('the province map names only seen landmarks, keeps their plates apart and lets a click find the right place', () => drawingGame()(function () {
+  newGame(); const M = wildMap(), F = { x: 1440, y: 1080 };
+  prov.camX = F.x - PROV.VW / 2; prov.camY = F.y - PROV.VH / 2;
+  const arch = { x: F.x - 138, y: F.y - 28, r: 16, name: 'The old arch' };
+  prov.marks = [arch, { ...arch, name: 'The great oak', x: arch.x + 7 }, { ...arch, name: 'The mill', x: F.x - 16 }, { ...arch, x: F.x + 126, name: 'The wine press' }];
+  const drawn = [], paint = u => { drawn.length = 0; provSigns(F, [], u, (x, y, name) => drawn.push(name)); };
+  M.fog.fill(0); paint(1);
+  assert(!drawn.length && !prov.signs.length, 'nothing under the fog has a name to click');
+  M.fog.fill(255);
+  for (const u of [1, 1.6, 2]) {
+    paint(u);
+    assert(drawn.join('|') === 'THE OLD ARCH|THE WINE PRESS', 'two names, clear of one another and the party at scale ' + u + ': ' + drawn);
+    for (const b of prov.signs) {
+      const hit = provOn((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2);
+      assert(hit === b.target && hit.landmark && hit.y === arch.y - 6, 'the plate points back to its landmark');
+      assert(b.x0 >= prov.camX && b.x1 <= prov.camX + PROV.VW, 'a plate crosses the edge of the view');
+    }
+  }
+  prov.camX += PROV.VW; paint(1);
+  assert(!drawn.length && !prov.signs.length, 'the names and their targets go away together');
+}));
+
 let paintedLand = null;      // (the game this leaves, with the land painted: it is nine seconds' work, and the next check looks at the same land)
 test('the province map is painted once however long it takes: asked where the landmarks are while it is at work, it is not begun again', () => (paintedLand = drawingGame())(function () {
   newGame(); wildMap();
@@ -3657,8 +3679,8 @@ test('the province: every cottage, mill, kiln, lodge and standing stone says whe
 test('the province: the map keeps a sheet of its water, and hands the graphics card what of it is in view and has been seen', () => (paintedLand || drawingGame())(function () {
   if (!prov.land) { newGame(); wildMap(); provLand(); }
   const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
-  for (const c of ['#5a9cc6', '#3f7dab', '#35709c', '#8fc3e0', '#e6f3fa', '#3d5a52', '#7a9a98', '#6a8a82']) assert(provWet(...rgb(c), false), 'the colour of water: ' + c);
-  for (const c of ['#7d7a72', '#a8a498', '#d2c08a', '#8a9a4a', '#5f8f4a', '#6b4f2c', '#f4f4f0', '#4c7f38', '#3a342e']) assert(!provWet(...rgb(c), false) && !provWet(...rgb(c), true), 'a rock, sand, a reed, a lily, a plank and a gull are not the colour of water: ' + c);
+  for (const c of ['#5a9cc6', '#3f7dab', '#35709c', '#8fc3e0', '#e6f3fa', '#3d5a52', '#7a9a98', '#6a8a82', '#0f9796', '#085368', '#229cb6', '#91e7d9']) assert(provWet(...rgb(c), false), 'the colour of water: ' + c);
+  for (const c of ['#7d7a72', '#a8a498', '#d2c08a', '#8a9a4a', '#5f8f4a', '#6b4f2c', '#f4f4f0', '#4c7f38', '#3a342e', '#143820', '#112e1c', '#ffdc98', '#854323']) assert(!provWet(...rgb(c), false) && !provWet(...rgb(c), true), 'a rock, sand, a reed, a lily, a plank and a gull are not the colour of water: ' + c);
   assert(provWet(60, 100, 78, true) && !provWet(60, 100, 78, false), 'the green of a weedy pool is water in the marsh and nowhere else');
   const W = WILD.W, H = WILD.H, VW = PROV.VW, VH = PROV.VH, Fg = WILD.FOG;
   assert(prov.wash && prov.wash.length === W * H, 'the land keeps a sheet of its water, a dot to a dot');
