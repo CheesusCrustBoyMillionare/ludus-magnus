@@ -885,7 +885,6 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 .slot { border: 1px solid rgba(90, 60, 20, .55); background: rgba(120, 80, 30, .1); border-radius: 2px; padding: 7px 10px; margin: 6px 0; }
 .slothead { display: flex; align-items: center; gap: 8px; }
 .slothead .when { flex: none; font-size: 11px; color: #5a4830; }
-.slot .sp { flex: 1; }
 .slotacts { display: flex; align-items: center; gap: 6px; }
 .slotacts .dim { font-size: 12px; color: #5a4830; }
 #modalBox button.mini { padding: 2px 9px; font-size: 11px; }
@@ -1249,62 +1248,136 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
   .codex .ctop input { width: 150px; }
 }
 /* ---- saves ---- */
-#modalBox .saves .savenow { margin: 0 0 6px; font-size: 13px; color: #54401f; }
-/* The five slots down the left, each a button with the face of its best man, and the one chosen whole on the right. */
-#modal #modalBox.savebox { max-width: 880px; padding-top: 16px; padding-bottom: 16px; }
-#modalBox .saves .savemsg { margin: 0 0 6px; font-size: 13px; }
-.savegrid { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 12px; align-items: stretch; }
-.savelist { display: flex; flex-direction: column; gap: 5px; }
-#modalBox .savetile { position: relative; display: flex; align-items: center; gap: 9px; width: 100%; min-height: 66px; margin: 0; padding: 5px 8px 5px 5px; text-align: left; text-transform: none; letter-spacing: 0; font: inherit; color: #2c1c10; text-shadow: none; background: rgba(120, 80, 30, .1); border: 1px solid rgba(90, 60, 20, .55); border-radius: 2px; box-shadow: none; cursor: var(--cur-hand); }
-#modalBox .savetile:hover { background: rgba(182, 131, 44, .16); }
-#modalBox .savetile.on { background: rgba(182, 131, 44, .28); border-color: #6f4708; box-shadow: inset 4px 0 0 #b6832c; }
-#modalBox .savetile.empty { background: none; border-style: dashed; }
-#modalBox .savetile.empty.on { background: rgba(182, 131, 44, .12); }
-.savetile .sn { position: absolute; left: 3px; top: 3px; z-index: 1; min-width: 14px; height: 14px; font: 700 10px/14px var(--display); text-align: center; color: #f2e6cc; background: #4a3214; border-radius: 1px; }
-.savetile .portrait, .savetile .nobody { flex: none; width: 48px; height: 56px; }
-.savetile .nobody { box-sizing: border-box; border: 1px dashed rgba(90, 60, 20, .5); background: rgba(90, 60, 20, .08); }
-.savetile .st { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
-.savetile .st b { font: 700 14px var(--display); letter-spacing: .03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#modalBox .savetile .st .bad { color: #a3261b; }
-.savetile .st small { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.savedetail { display: flex; flex-direction: column; gap: 9px; min-width: 0; padding: 10px 12px; background: rgba(120, 80, 30, .1); border: 1px solid rgba(90, 60, 20, .55); border-radius: 2px; }
-.savedetail.empty { border-style: dashed; background: none; }
-.savedetail h3 { margin: 0; font: 700 15px var(--display); letter-spacing: .06em; color: #2c1c10; }
-.savehead { display: flex; gap: 12px; align-items: flex-start; }
-.savehead .portrait.big { flex: none; width: 96px; height: 112px; }
-.savetitle { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.savename { width: 100%; box-sizing: border-box; font: 700 19px var(--display); letter-spacing: .04em; color: #2c1c10; background: transparent; border: 0; border-bottom: 1px dashed rgba(90, 60, 20, .5); padding: 1px 2px; }
-.savename::placeholder { color: rgba(60, 40, 20, .55); font-weight: normal; }
-.savename:focus { outline: 2px solid #2c1c10; outline-offset: 1px; border-bottom-color: #8a5a10; background: rgba(255, 255, 255, .25); }
-.savetitle .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.savetitle .when { font-size: 12px; color: #4a3a22; }
-.saveway { position: relative; height: 7px; margin-top: 2px; background: rgba(60, 36, 12, .25); border-radius: 1px; }
-.saveway i { display: block; height: 100%; background: linear-gradient(90deg, #8a5a10, #e0aa3e); border-radius: 1px; }
-.saveway u { position: absolute; top: -3px; width: 2px; height: 13px; margin-left: -1px; background: rgba(60, 36, 12, .7); }
-#modalBox .savefacts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; }
-#modalBox .savefacts span { display: block; font: 10px var(--display); letter-spacing: .08em; text-transform: uppercase; color: #4a3a22; }
-#modalBox .savefacts b { font-size: 16px; }
-#modalBox .savefacts b.bad { color: #a3261b; }
-.savemen .lbl, .savedetail .lbl { display: block; margin-bottom: 4px; font: 700 10px var(--display); letter-spacing: .1em; text-transform: uppercase; color: #4a3a22; }
-.savemen > div { display: flex; gap: 8px; flex-wrap: wrap; }
-.saveman { display: flex; flex-direction: column; align-items: center; width: 64px; }
-.saveman .portrait { width: 48px; height: 56px; }
-.saveman b { max-width: 100%; margin-top: 3px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.saveman small { font-size: 11px; }
-.saveback { display: flex; align-items: center; gap: 8px; padding: 5px 8px; background: rgba(60, 36, 12, .08); border-left: 3px solid rgba(90, 60, 20, .5); }
-.saveback > span { flex: 1; min-width: 0; font-size: 13px; }
-.saveacts { margin-top: auto; flex-wrap: wrap; }
-.saveacts .sp { flex: 1; }
-.saveways { display: grid; gap: 6px; }
-#modalBox .saveway2 { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; margin: 0; padding: 9px 12px; text-align: left; }
-#modalBox .saveway2 b { font: 700 14px var(--display); letter-spacing: .05em; }
-#modalBox .saveway2 small { font: 13px/1.35 Georgia, 'Times New Roman', serif; letter-spacing: 0; color: #ecdcbb; }
-#modalBox .saves .savewhere { margin: 8px 0 0; font-size: 12px; color: #4a3a22; }
-.savewhere .cloud::before { content: ''; display: inline-block; width: 14px; height: 9px; margin-right: 6px; vertical-align: -1px; background: #4a3214; border-radius: 5px 5px 2px 2px; box-shadow: 3px -3px 0 -1px #4a3214; }
+#modal #modalBox.savebox {
+  width: calc(100% - 24px); max-width: 1020px; max-height: calc(var(--vh, 100vh) - 26px); padding: 14px 20px;
+  color: #ffefd1; background: var(--grain), radial-gradient(ellipse at top, #503121, #251712 78%);
+  border-color: #d7a656; box-shadow: 0 0 0 3px #502f1c, 0 0 0 4px #c18c43, inset 0 0 0 4px #1a0d09, inset 0 0 0 5px #83582d, 0 18px 52px #000c;
+}
+#modalBox .saves small { color: #ddc5a0; font: 13px/1.3 Georgia, serif; letter-spacing: 0; }
+#modalBox .saves .gold { color: #ffda7c; }
+#modalBox .saves .bad { color: #ffac99; }
+#modalBox .saves .good { color: #c4e7a0; }
+#modalBox .saves .savemsg { margin: 0 0 8px; font-size: 14px; }
+.savebar, .saveacts, .saveback { display: flex; align-items: center; gap: 10px; }
+.savebar { margin-bottom: 12px; }
+.savebar svg { width: 56px; height: 42px; }
+#modalBox .savebar h2 { margin: 0; padding: 0; border: 0; font: 700 25px/1.2 var(--display); letter-spacing: .045em; color: #ffe1a3; text-shadow: 0 2px #160c08; }
+.savebar::before, .savemen h3::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, #bf8d45, #99663255); }
+.savebar::before { order: 1; }
+.savebar small, .savebar button { order: 2; }
+#modalBox .saves button { font-size: 13px; padding: 8px 13px; margin: 0; }
+#modalBox .saves button:focus-visible, .savename:focus-visible { outline: 2px solid #ffdb84; outline-offset: 2px; }
+
+/* The school seal or leading fighter identifies each slot. A bright rim marks the one being inspected. */
+.savegrid { display: grid; grid-template-columns: 30% minmax(0, 1fr); gap: 14px; }
+.savelist { display: grid; grid-template-rows: repeat(5, 1fr); gap: 7px; }
+#modalBox .saves .savetile, #modalBox .saves .savechoice {
+  position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 12px; min-width: 0;
+  color: #ffefd1; text-align: left; text-transform: none; letter-spacing: 0; font: inherit;
+  background: linear-gradient(110deg, #462c1c, #2c1b13); border: 1px solid #865d33; box-shadow: inset 0 0 0 3px #1d100a80, 0 2px 3px #0005;
+}
+#modalBox .saves .savetile.empty { border-style: dashed; background: #1c100c66; }
+#modalBox .saves .savetile:hover, #modalBox .saves .savechoice:hover { background: #513324; border-color: #d59d4d; }
+#modalBox .saves .savetile.on { background: linear-gradient(110deg, #772b20, #481c16); border: 1px solid #ffc665; box-shadow: inset 0 0 0 3px #3d130f, inset 0 0 0 4px #ae6b32, 0 2px 4px #0008; }
+.savebrief { display: none; }
+.savetile .sn { color: #f7cc80; font: 700 15px var(--display); }
+.savetile .portrait, .savetile .vacancy { flex: none; width: 48px; height: 56px; }
+.vacancy { display: grid; place-items: center; border: 1px solid #90663d; background: #1c0e0b88; color: #e6bb74; font: 27px Georgia, serif; }
+.vacancy svg { width: 40px; height: 34px; }
+.savetile .st, .savechoice span { display: grid; min-width: 0; gap: 3px; }
+.savetile b, .savechoice b, .saveback b { font: 700 15px/1.25 var(--display); letter-spacing: .02em; }
+.savetile b, .savetile small, .saveman b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#modalBox .saves .when { color: #cdb190; }
+
+/* The painting follows the selected campaign's arena, including when another school is running. */
+.savedetail { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 0 18px 16px; border: 1px solid #a3753e; background: #180e0bc9; box-shadow: inset 0 0 24px #0005; }
+.savehead { position: relative; display: flex; align-items: center; margin: 0 -18px; padding: 12px 18px; min-height: 104px; background: linear-gradient(110deg, #431915, #321817 62%, #72351e); border-bottom: 1px solid #ae7740; }
+.savearena { position: absolute; right: 0; height: 100%; max-width: 65%; image-rendering: pixelated; mask-image: linear-gradient(90deg, transparent, #000 35%); }
+.savetitle { position: relative; width: 58%; text-shadow: 0 1px 2px #100703; }
+.saveplace, .savefacts span, #modalBox .savemen h3 { color: #edc581; font: 700 12px/1.3 var(--display); text-transform: uppercase; letter-spacing: .1em; }
+.saveplace strong { margin-left: 10px; color: #fff1c9; }
+.saveedit { display: flex; align-items: center; gap: 8px; margin: 2px 0 5px; border-bottom: 1px solid #d7a85199; color: #f3cc83; cursor: text; }
+.saveedit svg { flex: none; width: 15px; height: 15px; }
+.savename, #modalBox .savetitle h3 { margin: 0; padding: 0; color: #fff0ce; font: 700 24px/1.4 var(--display); text-shadow: 0 2px 2px #190b06; }
+.savename { width: 100%; min-width: 0; border: none; background: transparent; text-overflow: ellipsis; }
+.savename::placeholder { color: inherit; opacity: 1; }
+.savename:focus { background: #28120f; }
+.savefacts { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; }
+.savefacts > div + div { border-left: 1px solid #795333; }
+.savefacts span { display: block; font-size: 11px; }
+.savefacts b { font-size: 20px; }
+.savefame > div:first-child { display: flex; align-items: center; gap: 4px; color: #ffda7c; }
+.savefame span { margin-left: auto; color: #f0d9b6; font-size: 14px; text-align: right; }
+.saveway { height: 8px; margin-top: 4px; border: 1px solid #8a6337; background: #0f0908; }
+.saveway i { display: block; height: 100%; background: linear-gradient(90deg, #b97427, #ffdc76); box-shadow: inset 0 1px #fff1b999; }
+.savemen { flex: 1; }
+#modalBox .savemen h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
+.savemen > div { display: flex; justify-content: space-evenly; gap: 8px; }
+.saveman { display: flex; flex-direction: column; align-items: center; width: 18%; min-width: 0; }
+.saveman .portrait { width: min(96px, 100%); height: auto; }
+.saveman b { max-width: 100%; font-size: 15px; margin-top: 6px; }
+.saveback { padding: 8px 12px; border: 1px solid #735130; background: #3e2c1c99; }
+.saveback svg, .savechoice svg { flex: none; width: 28px; height: 28px; color: #e9bc6b; }
+.saveback span, .saveacts.confirm span { flex: 1; }
+.saveback small { display: block; }
+.saveacts { flex-wrap: wrap; gap: 7px; }
+#modalBox .saves .saveacts .erase { margin-left: auto; color: #ffb39f; background: #321511; border-color: #a25b46; }
+#modalBox .saves .saveacts .erase:hover { background: #82241a; }
+.saveacts.confirm { color: #ffd1ae; font-size: 15px; }
+.savedetail.empty { min-height: 534px; }
+.savedetail.empty .savehead { min-height: 140px; }
+.saveways { flex: 1; display: grid; gap: 12px; align-content: center; padding: 4% 6%; }
+#modalBox .saves .savechoice { gap: 18px; padding: 18px; }
+.savechoice b { color: #ffdc94; font-size: 17px; }
+#modalBox .saves .savewhere { margin: 10px 0 0; color: #dac09b; font-size: 13px; text-align: center; }
+@media (max-height: 740px), (max-width: 930px) {
+  #modal #modalBox.savebox { padding: 10px 14px; }
+  .savebar { margin-bottom: 8px; }
+  .savebar svg { width: 46px; height: 35px; }
+  .savegrid { gap: 10px; }
+  .savedetail { padding: 0 12px 12px; gap: 9px; }
+  .savehead { margin: 0 -12px; padding: 9px 12px; min-height: 92px; }
+  .savedetail.empty { min-height: 474px; }
+  .saveman .portrait { width: min(78px, 100%); }
+  #modalBox .saves button { font-size: 12px; padding: 8px 9px; }
+  #modalBox .saves .savetile { gap: 8px; padding: 8px; }
+  .savetile b { font-size: 13px; }
+  .savename, #modalBox .savetitle h3 { font-size: 20px; }
+}
 @media (max-width: 760px) {
   .savegrid { grid-template-columns: minmax(0, 1fr); }
-  #modalBox .savefacts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .savelist { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: auto; gap: 5px; }
+  #modalBox .saves .savetile { flex-direction: column; gap: 5px; padding: 7px 4px; }
+  .savetile .sn { position: absolute; top: 2px; left: 2px; width: 17px; background: #2b150c; font-size: 12px; text-align: center; }
+  .savebrief { display: block; font: bold 12px/1.2 Georgia, serif; }
+  .savetile .st { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; }
+  .savetile.cur .sn { background: #f2c070; color: #28110c; text-shadow: none; }
+  #modalBox .savebar h2 { font-size: 19px; }
+  .savebar { flex-wrap: wrap; gap: 5px; }
+  .savebar small { order: 3; flex-basis: 100%; text-align: center; }
+  .savedetail.empty { min-height: 0; }
+  .saveways { padding: 4px; }
 }
+@media (max-width: 510px) {
+  #modal #modalBox.savebox { padding: 12px; }
+  .savebar svg, .saveback svg { display: none; }
+  #modalBox .savebar h2 { font-size: clamp(14px, 4.5vw, 19px); }
+  .savetile .portrait, .savetile .vacancy { width: min(48px, 100%); height: auto; aspect-ratio: 6/7; }
+  #modalBox .saves .saveman small, .savefacts span { font-size: 11px; }
+  .savetitle { width: 75%; }
+  .savename { font-size: clamp(16px, 5vw, 20px); }
+  .savearena { mask-image: linear-gradient(90deg, transparent, #0005 45%, #000 90%); }
+  .savedetail.empty .savehead { min-height: 96px; }
+  .savefacts b { font-size: 16px; }
+  .savefame, .savefame span, .saveman b, .saveback b { font-size: 13px; }
+  .savemen > div { gap: 5px; }
+  .saveback { padding: 7px; gap: 5px; }
+  .saveback button { max-width: 45%; }
+  .saveacts.confirm span { flex-basis: 100%; }
+  .saveacts.confirm { justify-content: flex-end; }
+  #modalBox .saves .savewhere { font-size: 12px; }
+}
+
 /* ---- visiting houses: the dialogue where codes change hands, and their list among the rivals ---- */
 #modalBox .visits .savenow { margin: 0 0 6px; font-size: 13px; color: #54401f; }
 .visits .slot .lbl { flex: none; font: 700 10px var(--display); letter-spacing: .1em; text-transform: uppercase; color: #5a4830; }

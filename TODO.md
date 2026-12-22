@@ -30,7 +30,7 @@ What is still to be done to the game, as its owner wrote it down. A thing that i
 - [x] Balance the weapons: dual blades very fast with a short reach, spears slow with a long reach and high damage (PR 13;
       the styles evened out at high budgets in PR 28)
 - [x] Province UI (PR 88 for the map and PR 89 for the expedition panel)
-- [ ] Save menu overhaul
+- [x] Save menu overhaul (PR 93)
 - [x] The village's various UI: clean up, and move each to the most sensible place (PR 92)
 - [ ] Content
 - [x] Main quest (PR 14)

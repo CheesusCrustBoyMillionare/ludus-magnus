@@ -8914,6 +8914,27 @@ test('the saves window compares the selected campaign and protects its backup wi
   closeModal();
 }));
 
+test('the saves window keeps an import into the first free slot safe from the unstarted house', () => wholeGame()(function () {
+  const first = slot, file = JSON.stringify({ ...G, day: 17, label: 'The Red House' }), create = document.createElement;
+  assert(titleFresh() && first && !slotInfo(first), 'there should only be the house behind the main menu');
+  ACTIONS.saves();
+  try {
+    document.createElement = tag => tag !== 'input' ? create(tag) : {
+      files: [{ text: () => ({ then: done => done(file) }) }], click() { this.onchange(); }
+    };
+    ACTIONS.slotimport(String(first));
+  } finally { document.createElement = create; }
+  assert(modalQueue[0].includes('data-act="slotload"') && slotInfo(first).day === 17, 'the import cannot be opened from the menu');
+  nameSlot(first, 'The New House');
+  ACTIONS.close();
+  const play = cinePlay;
+  let scene;
+  try { cinePlay = key => { scene = key; }; ACTIONS.titlenew(); }
+  finally { cinePlay = play; }
+  assert(scene === 'opening' && slotInfo(slot).day === 1, 'a new game was not started');
+  assert(slot !== first && slotInfo(first).day === 17 && slotInfo(first).label === 'The New House', 'renaming the import or starting a campaign replaced it');
+}));
+
 // A campaign that cannot be saved says so over the screen until it can (unsavedPaint), with since when and the two ways
 // out of it; its export is the game as it stands, not as it was last kept; and the saves window offers a morning copy
 // of the same week as one of this morning.
