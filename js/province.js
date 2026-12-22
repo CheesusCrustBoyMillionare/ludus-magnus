@@ -5641,6 +5641,7 @@ function provClick(cv, e) {
   const p = provPath(F.x, F.y, tx, ty) || (on && on.home ? provPath(F.x, F.y, WILD.TOWN.x + 22, WILD.TOWN.y) : null);
   if (!p) { prov.hint = performance.now() + 1600; return; }
   prov.path = p; prov.dest = dest; prov.bound = land ? { land } : null; prov.big = false;
+  { const band = !on && F.packs.find(k => wildSeen(k.x, k.y) && Math.hypot(k.x - x, k.y - y) < 24); prov.hunt = band ? band.id : null; }      // a click on a band: after it
   if (on && on.home) F.armed = true;
   if (site && !land && F.at === site.id) F.at = null;
 }
@@ -5654,7 +5655,7 @@ function provBound(key, then) {
   const p = outPlace(key), gx = p ? p.x : WILD.TOWN.x + 12, gy = p ? p.y : WILD.TOWN.y;
   const path = provPath(F.x, F.y, gx, gy) || (p ? null : provPath(F.x, F.y, WILD.TOWN.x + 22, WILD.TOWN.y));
   if (!path) { prov.hint = performance.now() + 1600; return; }
-  prov.path = path; prov.dest = p ? p.what : 'Home'; prov.bound = { key, then: then || null };
+  prov.path = path; prov.dest = p ? p.what : 'Home'; prov.bound = { key, then: then || null }; prov.hunt = null;
 }
 // A school that may not yet march where it likes (wildFree, in wilds.js) is turned back at the edge of the home ground.
 function provTied() { prov.path = null; prov.tied = performance.now() + 3200; }
@@ -5688,7 +5689,7 @@ function packMind(p) {
   return m;
 }
 function packStep(p, dt) {
-  const F = G.field, m = packMind(p), near = Math.hypot(p.x - F.x, p.y - F.y), chase = p.kind === 'patrol' && near < PACK.near && !homeGround(F.x, F.y) && Math.hypot(p.x - p.hx, p.y - p.hy) < PACK.leash;      // (under the walls of the town nobody is hunted, and nobody is followed far from where the band keeps)
+  const F = G.field, m = packMind(p), near = Math.hypot(p.x - F.x, p.y - F.y), chase = p.kind === 'patrol' && near < PACK.near && !homeGround(F.x, F.y) && Math.hypot(p.x - p.hx, p.y - p.hy) < PACK.leash && packDares(p);      // (under the walls of the town nobody is hunted, nobody is followed far from where the band keeps, and a weaker band lets you be)
   m.moving = false;
   if (chase) {                                 // after you: and the way is looked at again as you move
     p.wait = 0; m.plan -= dt;
@@ -5771,8 +5772,12 @@ function provStep(dt) {
       if (!was || Math.hypot(was.x - F.x, was.y - F.y) > 4) { tk.push({ x: F.x, y: F.y, t: performance.now(), snow: (prov.white || 0) > 0.2, wet: (prov.wetNow || 0) > 0.3 }); if (tk.length > 520) tk.shift(); } }
     prov.flushIn = (prov.flushIn === undefined ? 30 : prov.flushIn) - moved; if (prov.flushIn <= 0) { prov.flushIn = 50 + Math.random() * 70; provFlush(F.x, F.y); }      // every so often it puts something up
   }
-  // roaming bands: they wander their own ground; outlaws come for you if you stray close
+  // roaming bands: they wander their own ground; outlaws stronger than the column come for it if it strays close
   for (const p of F.packs) packStep(p, dt);
+  // a band the column was sent after (provClick) is followed as it moves, until the way there is given up
+  const hunted = prov.hunt && F.packs.find(p => p.id === prov.hunt);
+  if (kx || ky) prov.hunt = null;
+  else if (hunted && prov.path) { const end = prov.path[prov.path.length - 1]; if (Math.hypot(end.x - hunted.x, end.y - hunted.y) > 8) prov.path = provPath(F.x, F.y, hunted.x, hunted.y) || prov.path; }
   if (G.pendingEvent || F.fight) return;
   const town = Math.hypot(F.x - WILD.TOWN.x, F.y - WILD.TOWN.y);
   if (town > 44) F.armed = true;
@@ -5782,12 +5787,14 @@ function provStep(dt) {
   { const dp = OUT_PLACES.find(p => Math.hypot(p.x - F.x, p.y - F.y) < DOOR_REACH), sent = dp && prov.bound && prov.bound.key === dp.key;
     if (!dp) F.door = null;
     else if (!prov.path && (sent || (F.door !== dp.key && (kx || ky ? ky < 0 : true)))) { provDoor(dp); return; } }
-  const pack = F.packs.find(p => Math.hypot(p.x - F.x, p.y - F.y) < 12);
+  // (a weaker band is fought only if the column goes for it: sent after it, or walked into it by the keys)
+  const pack = F.packs.find(p => Math.hypot(p.x - F.x, p.y - F.y) < 12 && (packDares(p) || p.id === prov.hunt || ((kx || ky) && prov.moving)));
   if (pack && fieldParty().length && !homeGround(F.x, F.y)) {
     wildFight(pack.kind === 'wolves' ? $t('province.provStep.a_wolf_pack') : $t('province.provStep.an_outlaw_patrol'), packFoes(pack), 'forest', 'pack', { tier: pack.tier, pack: pack.id });
     villageStill(); startWildFight();      // the way it was going is kept: it goes on when the fight is done
     return;
   }
+  if (!prov.path) prov.hunt = null;
   const here = tied ? null : wildSites().find(s => Math.hypot(s.x - F.x, s.y - F.y) < 13);
   // (what waits at a landmark that has a picture of its own is not sprung on the column as it comes up: the place is gone up to, below, and whoever it is stands there with a mark over him until he is spoken to: lands.js)
   const pictured = here && typeof landSiteHere === 'function' ? landSiteHere(here) : null;      // (a lair, a camp or a ruin has pictures of its own, of its inside: rooms.js; unless the landmark it is at has the way into it in its picture)
