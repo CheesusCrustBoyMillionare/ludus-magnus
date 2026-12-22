@@ -3075,7 +3075,7 @@ function drawIntro(ctx, B, T) {
       const mine = STYLE_BEATS[a.style] === b.style, theirs = STYLE_BEATS[b.style] === a.style;
       if (mine || theirs) { const w = mine ? a.style : b.style, l = mine ? b.style : a.style; word = $t('combat.drawIntro.stat_names_beats_stat_names2', { STAT_NAMES: STAT_NAMES[w].toUpperCase(), STAT_NAMES2: STAT_NAMES[l].toUpperCase() }); wc = mine ? '#ff9a8a' : '#9cc4ff'; }
     }
-    if (word) arenaLabel(ctx, word, mid, B.hands ? 135 : 162, 100, 4.5, wc, true);
+    if (word) arenaLabel(ctx, word, mid, 162, 100, 4.5, wc, true);
     if (B.death) arenaLabel(ctx, $t('combat.drawIntro.str.sine_missione_to_the_death'), mid, 38, 146, 4.5, '#ffa68c', true);
     ctx.globalAlpha = 1;
   }
@@ -3137,7 +3137,7 @@ function drawOutro(ctx, B, ca) {
 
   if (ca > 0) {
     ctx.globalAlpha = ca;
-    const cy = (B.hands ? 121 : 125) + (1 - ca) * 60, k = cl((o - B.cardAt - 0.3) / 0.7);
+    const cy = 125 + (1 - ca) * 60, k = cl((o - B.cardAt - 0.3) / 0.7);
     arenaWash(ctx, 0, cy - 19, 320, 74, ['#15070900', '#130709dd', '#10090afa', '#10090afa']);
     for (const y of [cy, cy + 32]) arenaRule(ctx, 26, y, 268);
     const hb = closeUp(B, h), x = 39;
@@ -3166,10 +3166,8 @@ function drawOutro(ctx, B, ca) {
     const avg = B.time > 0 ? B.excSum / B.time : 0, parts = [`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`];
     if (mine.length > 1) parts.push($t('combat.drawOutro.up_of_length_of_yours_standing', { up, length: mine.length }));
     if (!B.wild && !B.hunt) parts.push(avg > 0.55 ? $t('combat.drawOutro.the_crowd_roars') : avg > 0.3 ? $t('combat.drawOutro.the_crowd_is_pleased') : $t('combat.drawOutro.the_crowd_wanted_more'));
-    // In Fight mode the keys still occupy the strip above the foot of the picture.
-    const foot = cy + (B.hands ? 51.5 : 44);
-    arenaLabel(ctx, parts.join('   ·   '), 160, foot, 176, 3.75, '#ffdd9a', true);
-    if (o > B.cardAt + 1) arenaLabel(ctx, $t('combat.drawOutro.click_to_go_on'), 160, foot + (B.hands ? 5 : 7), 84, 3.5);
+    arenaLabel(ctx, parts.join('   ·   '), 160, cy + 44, 176, 3.75, '#ffdd9a', true);
+    if (o > B.cardAt + 1) arenaLabel(ctx, $t('combat.drawOutro.click_to_go_on'), 160, cy + 51, 84, 3.5);
   }
   ctx.restore();
 }
@@ -3805,7 +3803,7 @@ function drawHud(ctx, B) {
       label = B.hands ? $t('combat.drawHud.target', { name }) : [name, focus.g.beast ? '' : focus.c.name, Math.max(0, Math.ceil(focus.hp)) + '/' + focus.maxHp].filter(Boolean).join(' · ');
     }
     const left = 150 - B.time, secs = Math.floor(left < 30 ? Math.max(0, left) : B.time), str = Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0');
-    const clock = [121, 1, 199, 20];
+    const clock = [121, 1, 199, B.death ? 27 : 20];
     if (focus) plates.push(clock); else B._clock = clock;
     arenaWash(ctx, 111, 0, 98, 20, ['#13090b00', '#13090b7a', '#13090b9c', '#13090b7a', '#13090b00'], true);
     arenaLabel(ctx, label, 160, 7, 76, 4, '#ffdb93', true);
@@ -5993,15 +5991,15 @@ function drawBattle(ctx, B) {
     if (!B.wild) {
       const e = clamp(B.exc, 0, 1), word = e > 0.55 ? $t('main.finishFight.mood.roaring') : e > 0.3 ? $t('main.finishFight.mood.pleased') : $t('main.finishFight.mood.restless');
       const hot = e > 0.55 ? (Math.sin(T * 10) > 0 ? '#ffe27a' : '#ffd24a') : '#e0aa3e';
-      arenaLabel(ctx, $t('main.PERK_KIND.showy.the_crowd') + ' · ' + word, 160, 171.5, B.death && B.hands ? 64 : 79, 4, hot, true);
+      arenaLabel(ctx, $t('main.PERK_KIND.showy.the_crowd') + ' · ' + word, 160, 171.5, 79, 4, hot, true);
       hudGauge(ctx, 135, 174, 50, 1.5, e, hot, { ticks: 20, trough: '#483327' });
       for (const v of [0.3, 0.55]) { ctx.fillStyle = '#ffdf9b'; ctx.fillRect(135 + 50 * v - 0.2, 173.5, 0.4, 2.5); }
     }
   }
   ctx.textAlign = 'center';
-  if (B.death && live && !answering && !B.take) {             // no quarter in this one
-    const x = B.hands ? 219 : 160, y = B.hands ? 169 : 162;
-    hudPlate(ctx, x - 24, y, 48, 6.5, { line: '#a3261b', top: '#4a0f0a', bot: '#240604' }); ctx.font = 'bold 3.5px ' + HUD_FONT; ctx.fillStyle = '#ff8a7a'; ctx.fillText($t('combat.drawBattle.sine_missione'), x, y + 4.6); ctx.font = 'bold 5px ' + HUD_NUM;
+  if (B.death && live && !answering && !B.take && !B.cut) {      // no quarter, written under the clock
+    hudPlate(ctx, 136, 20, 48, 6.5, { line: '#a3261b', top: '#4a0f0a', bot: '#240604' });
+    ctx.font = 'bold 3.5px ' + HUD_FONT; ctx.fillStyle = '#ff8a7a'; ctx.fillText($t('combat.drawBattle.sine_missione'), 160, 24.6); ctx.font = 'bold 5px ' + HUD_NUM;
   }
   if (answering) drawAnswer(ctx, B, answering);      // an ability is coming at the player's man: what it is, and what he may do about it
 

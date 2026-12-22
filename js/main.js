@@ -168,10 +168,7 @@ function fitScreen() {
   ui.z = z;
   st.setProperty('--z', z); st.setProperty('--vw', innerWidth / z + 'px'); st.setProperty('--vh', innerHeight / z + 'px');
 }
-// The picture of a fight takes what height its heading and its controls leave. Those are measured, not assumed: the
-// controls run to two or three rows depending on the window, and a picture sized for one row pushed the heading off
-// the top of the screen and the last row of buttons off the bottom. Everything is measured the same way and only
-// the proportion used, so it does not matter how the browser counts a zoomed box.
+// Leave room for the controls at either end of the sand, however many rows they take.
 function fitArena() {
   const a = document.getElementById('arena'), head = document.getElementById('arenaHead'), bar = document.getElementById('arenaBar');
   if (!a || a.hidden || !head || !bar) return;
@@ -182,10 +179,20 @@ function fitArena() {
   // or a man, the log) begins above the highest of them that is showing.
   const ar = a.getBoundingClientRect(), cv = document.getElementById('arenaCanvas').getBoundingClientRect();
   const k = (innerHeight / (ui.z || 1)) / ah, st = document.documentElement.style;
-  st.setProperty('--arena-low', Math.ceil((ar.bottom - cv.bottom + cv.height * 0.068) * k) + 'px');
+  const hand = document.getElementById('arenaHand');
   let top = ar.bottom;
-  for (const el of bar.children) { if (el.hidden) continue; const r = el.getBoundingClientRect(); if (r.height) top = Math.min(top, r.top); }
-  const barH = (ar.bottom - top) * k;
+  for (const el of bar.children) {
+    if (el === hand || el.hidden) continue;
+    const r = el.getBoundingClientRect();
+    if (r.height) top = Math.min(top, r.top);
+  }
+  // Use the empty margin under the picture when the whole strip fits there.
+  // Otherwise keep it above both the buttons and the meter drawn on the sand.
+  const handH = hand && !hand.hidden ? hand.getBoundingClientRect().height * k : 0;
+  const rail = (ar.bottom - top) * k, gap = (ar.bottom - cv.bottom) * k;
+  const low = Math.ceil(gap >= rail + handH + 10 ? rail + 5 : Math.max(rail + 5, gap + cv.height * 0.068 * k));
+  st.setProperty('--arena-low', low + 'px');
+  const barH = handH ? low + handH : rail;
   // What lies over the picture is placed by the same measure: the choice of abilities sits on top of the controls and
   // not across them, and the log of the fight stops short of the choice while there is one to make.
   const pick = document.getElementById('arenaPick'), ph = pick && !pick.hidden ? pick.getBoundingClientRect().height * k : 0;
@@ -203,7 +210,7 @@ addEventListener('resize', () => { clearTimeout(smallAgain); smallAgain = setTim
 fitScreen();
 if (typeof ResizeObserver !== 'undefined') {
   const watch = new ResizeObserver(fitArena);
-  for (const id of ['arenaHead', 'arenaBar', 'arenaPick', 'arenaHand']) { const el = document.getElementById(id); if (el) watch.observe(el); }
+  for (const id of ['arenaHead', 'arenaBar', 'arenaPick', 'arenaHand', 'arenaOrders', 'arenaCtl']) { const el = document.getElementById(id); if (el) watch.observe(el); }
 }
 
 // Each scene is drawn at a whole number of canvas pixels to one of its own units: the smallest whole number that is
@@ -3157,10 +3164,12 @@ function paintOrders() {
   const state = [pick ? 'pick' + B.fighters.indexOf(pick) + '.' + (pick.target ? B.fighters.indexOf(pick.target) : -1) : '', take ? 'take' + take.map(f => B.fighters.indexOf(f)).join('.') : '', canOrder(B, 'yield'), B.hands, B.me ? B.fighters.indexOf(B.me) : -1, B.over, !!ui.noCut].join();
   if (state === fight.ordState) return;
   fight.ordState = state;
+  $('#arenaBar').classList.toggle('settled', !!B.over);
   $('#ordYield').disabled = !canOrder(B, 'yield');
   $('#ordYield').style.display = B.hunt ? 'none' : '';
   $('#handsBtn').textContent = B.hands ? $t('main.paintOrders.you_fighting') : $t('main.paintOrders.you_watching');
   $('#handsBtn').classList.toggle('on', !!B.hands);
+  $('#cutBtn').classList.toggle('on', !ui.noCut);
   $('#cutBtn').textContent = ui.noCut ? $t('main.paintOrders.cut_ins_off') : $t('main.paintOrders.cut_ins_on');
   paintSpeed();
   // what lies across the foot of the picture while the fight waits: his abilities to choose from, or the men he may fight on as
@@ -3238,25 +3247,25 @@ function paintOrders() {
 function paintHand() {
   const el = $('#arenaHand');
   if (!el || !fight || fight.finished) return;
-  const B = fight.B, show = !!B.hands;
+  const B = fight.B, show = !!B.hands && B.intro <= 0 && !B.over;
   if (el.hidden === show) { el.hidden = !show; fight.handSig = fight.faceSig = ''; fitArena(); }
   if (!show) return;
   const f = B.me && !out(B.me) ? B.me : null, nm = q => q.g.beast ? $t('main.paintHand.nm.the_name', { name: q.c.name.toLowerCase() }) : q.g.name;
   if (!el.firstChild) el.innerHTML = '<div class="hme"></div><div class="hface"></div><div class="hkeys"></div>';
-  const sig = [f ? B.fighters.indexOf(f) : -1, f ? f.abl.map(a => a.id).join('.') : '', !!B.take, B.over].join();
+  const sig = [f ? B.fighters.indexOf(f) : -1, f ? f.abl.map(a => a.id).join('.') : '', !!B.take].join();
   if (sig !== fight.handSig) {
     fight.handSig = sig;
-    el.querySelector('.hme').innerHTML = !f ? `<span class="gl">${B.over ? $t('main.paintHand.it_is_over') : B.take ? $t('main.paintHand.choose_your_man') : $t('main.paintHand.no_man_of_yours_to_fight_as')}</span>`
+    el.querySelector('.hme').innerHTML = !f ? `<span class="gl">${B.take ? $t('main.paintHand.choose_your_man') : $t('main.paintHand.no_man_of_yours_to_fight_as')}</span>`
       : '';
     el.querySelector('.hkeys').innerHTML = B.duo ? `${$t('main.paintHand.w_a_s_d_move_click_strike_drag_2')}`      // (a match: there is no dome, and nothing stops for an ability: net.js)
       : `${$t('main.paintHand.w_a_s_d_move_click_strike_drag')}`;
   }
   const t = f && f.target && !out(f.target) ? f.target : null;
   const swap = maySwap(B) ? myMen(B).filter(m => m !== f) : [];
-  const fsig = [swap.map(m => B.fighters.indexOf(m)).join('.'), f ? 1 : 0, t ? B.fighters.indexOf(t) : -1, !!(f && t && f.lock === t), B.over].join();
+  const fsig = [swap.map(m => B.fighters.indexOf(m)).join('.'), f ? 1 : 0, t ? B.fighters.indexOf(t) : -1, !!(f && t && f.lock === t)].join();
   if (fsig !== fight.faceSig) {
     fight.faceSig = fsig;
-    el.querySelector('.hface').innerHTML = !f || B.over ? '' : `${swap.length ? `${$t('main.paintHand.or_fight_as_join', { join: swap.map(m => `<button class="mini" data-act="fme" data-v="${B.fighters.indexOf(m)}"${tip($t('main.paintHand.fight_as_name_instead_only_for', { name: m.g.name }))}>${m.g.name}</button>`).join('') })}` : ''}<span class="gl">${t && f.lock === t ? $t('main.paintHand.set_on') : $t('main.paintHand.faces')}</span><b>${t ? nm(t) : $t('main.paintHand.no_one')}</b>`;
+    el.querySelector('.hface').innerHTML = !f ? '' : `${swap.length ? `${$t('main.paintHand.or_fight_as_join', { join: swap.map(m => `<button class="mini" data-act="fme" data-v="${B.fighters.indexOf(m)}"${tip($t('main.paintHand.fight_as_name_instead_only_for', { name: m.g.name }))}>${m.g.name}</button>`).join('') })}` : ''}<span class="gl">${t && f.lock === t ? $t('main.paintHand.set_on') : $t('main.paintHand.faces')}</span><b>${t ? nm(t) : $t('main.paintHand.no_one')}</b>`;
   }
 }
 // The whole telling of a fight, as lines: when, whose, and what.

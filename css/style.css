@@ -2177,7 +2177,6 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
   #arenaBar .grp button[data-act=speed] { font-size: 13.5px; min-width: 38px; padding: 7px 8px; }
 }
 #arenaOrders button { min-width: 0; }
-#arenaBar #skipBtn { margin-left: 6px; }
 @media (max-width: 900px) { #arenaBar .grp { padding: 0 6px; } }
 
 /* ---- the strip between the sand and the rail, while the player's hands are in the fight: the man he fights as, that
@@ -2198,18 +2197,26 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 #arenaHand .hkeys span { white-space: nowrap; }
 #arenaHand kbd { display: inline-block; min-width: 16px; margin-right: 2px; padding: 0 4px; font: bold 10px/15px Consolas, monospace; text-align: center; color: #f2e6cc; background: #3a2a20; border: 1px solid #6b5138; border-bottom-width: 2px; border-radius: 3px; }
 @media (max-width: 900px) { #arenaHand .hkeys { display: none; } }
-/* The bar under the sand is one row: the few buttons that are left at its two ends, and between them the man he
-   fights as. Nothing is written over the sand: the sand has the room of it. */
+/* Keep the controls at the ends of the sand, leaving the middle for the crowd. */
 #arenaHead { display: none; }
-#arenaBar { flex-wrap: nowrap; justify-content: space-between; gap: 0 10px; width: 100%; padding: 3px 8px; }
-#arenaBar > .grp { flex: none; display: grid; gap: 3px; border: 0 !important; box-shadow: none !important; padding: 0; }      /* (stood two deep, to leave the middle its width) */
-#arenaBar > .grp { grid-auto-flow: row; grid-template-rows: none; }
+#arenaBar > .grp { display: grid; grid-auto-flow: row; grid-template-rows: none; gap: 3px; padding: 0; bottom: 9px; max-width: 35%; }
 #arenaBar > .grp button { grid-row: auto; }
 #arenaBar > #arenaCtl { grid-template-columns: auto auto; }
-#arenaBar .grp button { font-size: 11px; padding: 4px 8px; }
+#arenaBar > #arenaOrders { grid-template-columns: minmax(0, 1fr); }
+#arenaBar.settled > #arenaOrders, #arenaBar.settled #cutBtn, #arenaBar.settled #keysBtn { display: none; }
+#arenaBar .grp button { min-width: 0; min-height: 27px; padding: 5px 8px; }
+#arenaBar .grp button:not(.armed) {
+  background: #1c0e0de6; color: #ffedcd; border: 1px solid #b27b436e;
+  box-shadow: inset 0 1px #ffeab116, 0 1px 3px #0d050799;
+}
+#arenaBar #handsBtn { color: #ffda8c; }
+#arenaBar #handsBtn.on { background: linear-gradient(#7b2a1b, #451412); border-color: #cf8353; color: #fff2ca; }
+#arenaBar #ordYield { white-space: normal; overflow-wrap: anywhere; }
+#arenaBar #skipBtn:not(.armed) { color: #ffe4a2; border-color: #d4a259; background: linear-gradient(#56341bdd, #2f190fe6); }
+#arenaBar :is(#arenaOrders, #arenaCtl) button:not(.armed):is(:hover, :focus-visible):not(:disabled) { color: #fff8da; background: #603517; border-color: #ffda90; }
+#arenaBar button[data-key]::after { padding: 1px 4px; color: #ffe3a4; border-color: #daa459b3; opacity: 1; }
 #arenaBar #arenaHand .hme { flex: 0 0 100%; justify-content: center; }
 #arenaBar #arenaHand .hkeys { flex: 0 1 auto; }
-#arenaBar #skipBtn { margin-left: 0; }
 #arenaBar #arenaHand { flex: 1 1 auto; min-width: 0; border: 0; background: none; box-shadow: none; padding: 0; }
 @media (max-width: 1100px) { #arenaBar { flex-wrap: wrap; justify-content: center; } #arenaBar #arenaHand { order: -1; flex-basis: 100%; } }
 /* the abilities to choose from when his charge is full: a card each */
@@ -2244,12 +2251,41 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 }
 #arena #arenaBar { position: absolute; inset: 0; width: auto; max-width: none; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; pointer-events: none; display: block; }
 #arena #arenaBar > * { position: absolute; pointer-events: auto; }
-#arena #arenaBar > #arenaOrders { left: 9px; bottom: 9px; }
-#arena #arenaBar > #arenaCtl { right: 9px; bottom: 9px; }
-#arena #arenaBar > .grp button { background-color: #1a120d; }
-#arena #arenaBar > #arenaHand { left: 50%; transform: translateX(-50%); bottom: var(--arena-low, 52px); width: max-content; max-width: 70%; gap: 2px 14px; padding: 0; background: none; text-shadow: 0 1px 0 #000, 0 0 3px #000, 0 0 5px #000; }
+#arenaBar > #arenaOrders { left: 12px; }
+#arenaBar > #arenaCtl { right: 12px; }
+@media (min-width: 1150px) and (min-height: 610px) {
+  #arenaBar:not(.settled) > .grp { display: flex; align-items: center; gap: 4px; bottom: 12px; }
+  #arenaBar:not(.settled) > .grp::before { content: ''; position: absolute; left: 0; right: 0; top: -10px; height: 1px;
+    background: linear-gradient(to right, #dca75f, #bb885b00); }
+  #arenaBar:not(.settled) > #arenaCtl::before { transform: scaleX(-1); }
+  #arenaBar:not(.settled) > .grp button { min-height: 34px; padding-inline: 7px; }
+  #arenaBar:not(.settled) .grp button:not(.armed) { background: #180c0b80; border-color: transparent; box-shadow: none; }
+  #arenaBar #handsBtn { flex: none; }
+  #arenaBar #handsBtn:not(.on) { border-right-color: #d6a26270; }
+  #arenaBar #handsBtn::before, #arenaBar #ordYield::before, #arenaBar #muteBtn::before, #arenaBar #cutBtn::before {
+    content: ''; display: inline-block; width: 17px; height: 17px; vertical-align: -4px; margin-right: 5px;
+    background-color: #f5c778; mask: var(--sign) center / contain no-repeat;
+  }
+  #handsBtn { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M1 12Q12 -4 23 12Q12 28 1 12Z' fill='none' stroke='black' stroke-width='1.8'/%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3C/svg%3E"); }
+  #handsBtn.on { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 2L7 3L18 15L21 12L23 14L19 18L23 22L21 24L17 20L14 23L12 21L15 18L3 7ZM22 2L21 7L15 13L12 10L17 3ZM8 14L11 17L9 19L12 22L10 24L7 21L4 24L2 22L5 19L2 16L4 14L7 17Z'/%3E%3C/svg%3E"); }
+  #ordYield { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 22V2H6V4C10 -1 14 7 21 3V13C14 17 10 9 6 14V22Z'/%3E%3C/svg%3E"); }
+  #cutBtn { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 4H22V20H2ZM5 7V17H19V7Z' fill-rule='evenodd'/%3E%3Cpath d='M10 8L16 12L10 16Z'/%3E%3C/svg%3E"); }
+  #muteBtn { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9H7L12 4V20L7 15H3Z'/%3E%3Cpath d='M15 8Q19 12 15 16M18 5Q25 12 18 19' stroke='black' fill='none' stroke-width='2'/%3E%3C/svg%3E"); }
+}
+@media (max-width: 720px) {
+  #arenaBar > #arenaOrders { left: 4px; }
+  #arenaBar > #arenaCtl { right: 4px; }
+  #arenaBar > .grp { bottom: 4px; }
+  #arenaBar .grp button { padding: 3px; letter-spacing: 0; font-size: 10px; }
+}
+@media (max-width: 510px) {
+  #arenaBar > .grp { max-width: 48%; }
+  #arenaBar .grp button { white-space: normal; }
+}
+#arena #arenaBar > #arenaHand { left: 50%; transform: translateX(-50%); bottom: var(--arena-low, 52px); width: max-content; max-width: 96%; gap: 2px 14px; padding: 0; background: none; text-shadow: 0 1px 0 #000, 0 0 3px #000, 0 0 5px #000; }
 #arena #arenaBar > #arenaHand .hme { min-height: 0; flex-wrap: nowrap; }
-#arena #arenaBar > #arenaHand .hface .mini { background-color: #1a120d; }
+#arenaHand .hface { flex-wrap: wrap; justify-content: center; max-width: 100%; }
+#arena #arenaBar > #arenaHand .hface .mini { background-color: #1a120d; max-width: 100%; overflow-wrap: anywhere; }
 #arena #arenaBar > #arenaHand .hkeys { font-size: 12px; gap: 2px 10px; color: #fff3d5; background: #1a120de8; padding: 4px 8px; border: 1px solid #bc9658; }
 /* the fight waiting to hear whom he fights as: a row of his men still standing, each a small face and his name */
 #arenaPick .ptake { margin: 0 0 7px; text-align: center; font: 12px Georgia, serif; color: #54401f; }

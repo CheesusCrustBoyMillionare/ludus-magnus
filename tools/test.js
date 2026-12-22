@@ -8416,6 +8416,27 @@ test('fatalities: close-ups and ability banners can be set independently', () =>
   assert(B.fatalities && !B.cutins && localStorage.getItem('ludus-magnus-fatalities') === '1', 'only the ability banners are off');
 }));
 
+test('the arena controls: the keys follow the man fought as, and one press of the cloth or skip can still be taken back', () => wholeGame()(function () {
+  slot = 1; newGame(); G.tut.on = false;
+  ACTIONS.practice(String(G.roster[0].id));
+  const B = fight.B, hand = $('#arenaHand');
+  assert(B.intro > 0 && B.hands && hand.hidden && $('#ordYield').disabled, 'the keys cover the entrance or the cloth can be thrown before the fight');
+  B.intro = 0; paintHand(); paintOrders();
+  assert(!hand.hidden && !$('#ordYield').disabled, 'the controls are missing when the fight begins');
+  ACTIONS.order('yield');
+  assert(fight.armed === 'yield' && !B.towel && !B.over, 'the first press throws the cloth');
+  fight.armT -= 3100; paintOrders();
+  assert(!fight.armed && !B.towel, 'the order has not expired');
+  ACTIONS.fhands();
+  assert(!B.hands && hand.hidden, 'the keys are still there while watching');
+  ACTIONS.skip();
+  assert(fight.armed === 'skip' && !fight.finished, 'the first press skips the fight');
+  fight.armT -= 3100; paintOrders(); ACTIONS.fhands();
+  assert(!fight.armed && B.hands && !hand.hidden, 'the choice to skip survives or the keys are missing on returning to the fight');
+  B.over = true; paintHand(); paintOrders();
+  assert(hand.hidden && $('#ordYield').disabled, 'orders or keys are still offered at the salute');
+}));
+
 test('the interface: a week is ended from its button, and a practice bout is begun, fought out and left', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
   slot = 1; newGame(); G.tut.on = false;
