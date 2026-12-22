@@ -2345,72 +2345,128 @@ function ago(t) {
   if (m < 60 * 24) { const h = Math.round(m / 60); return $t('main.ago.h_hour_v_ago', { h, v: h === 1 ? '' : 's' }); }
   return $t('main.ago.on_tolocaledatestring', { toLocaleDateString: new Date(t).toLocaleDateString([], { dateStyle: 'medium' }) });
 }
-// The saves window: the five slots down the left, each with the face of its best man, and the one chosen whole on the
-// right, with what can be done with it. The slot being played is chosen as it opens, so that it is one click to go on.
-// (Opened from the main menu before any campaign has been begun, no slot is the one being played, and there is no game to copy.)
-function savesModal() {
-  const fresh = titleFresh();
+// A slot is a campaign, not a request to load it. Looking through the five cards never touches the game.
+function saveName(i, n) {
+  return i.label || (i.gen > 1 ? $t('main.savesModal.cap1_generation', { cap1: cap1(ordinal(i.gen)) }) : cap1($t('main.savesModal.slot_slot', { slot: n })));
+}
+
+function saveCard(i, n, on, playing) {
+  const face = i && i.men.length ? `<canvas class="portrait" width="96" height="112" data-sface="${n}:0"></canvas>`
+    : `<span class="vacancy" aria-hidden="true">${i ? titleCrest() : '+'}</span>`;
+  const status = playing ? `<span class="gold">${$t('main.savesModal.playing_now')}</span>`
+    : i && i.won ? `<span class="gold">${$t('main.savesModal.state.victor')}</span>`
+    : i && i.over ? `<span class="bad">${$t('main.savesModal.state.fallen')}</span>` : '';
+  const words = i ? $t('main.savesModal.named_week_day_tier_v', { named: esc(saveName(i, n)), day: i.day, tier: i.tier, v: status || ago(i.savedAt) })
+    : $t('main.saveCard.words.empty_slot_start_or_import_a');
+  const brief = i ? $t('main.saveCard.brief.week_day', { day: i.day }) : $t('main.saveCard.brief.empty');
+  return `<button class="savetile ${on ? 'on' : ''} ${i ? '' : 'empty'} ${playing ? 'cur' : ''}" data-act="slotpick" data-v="${n}" aria-pressed="${on}">
+    <span class="sn">${n}</span>${face}<span class="st">${words}</span><span class="savebrief" aria-hidden="true">${brief}</span></button>`;
+}
+
+// Only the fame earned since the current arena counts towards the next one. A full bar ends the climb.
+function saveFame(i) {
+  const next = TIERS.find(t => t.fame > i.fame), target = next ? next.fame : FINAL_FAME;
+  const from = TIERS[Math.max(0, (next ? TIERS.indexOf(next) : TIERS.length) - 1)].fame;
+  const value = clamp(i.fame, from, target), part = Math.round((value - from) / (target - from) * 100);
+  const goal = i.won ? $t('main.savesModal.the_great_arena_is_won') : next ? $t('main.saveFame.next', { more: target - value, name: next.name })
+    : value < target ? $t('main.saveFame.goal.v_to_the_final_games', { v: target - value }) : $t('main.saveFame.goal.final_games_unlocked');
+  return `<div class="savefame"><div>${$t('main.saveFame.ic_fame_fame_goal', { ic: ic('fame'), fame: i.fame, goal })}</div>
+    <div class="saveway" role="progressbar" aria-label="${$t('main.finishFight.fame')}" aria-valuemin="${from}" aria-valuemax="${target}" aria-valuenow="${value}" aria-valuetext="${esc(goal)}"><i style="width:${part}%"></i></div></div>`;
+}
+
+function saveActions(n, cur, fresh, back) {
+  const del = ui.confirmSlot === 'del' + n, copy = ui.confirmSlot === 'copy' + n, restore = back && ui.confirmSlot === 'restore' + n;
+  if (del || copy || restore) {
+    const what = del ? $t('main.saveActions.what.delete_slot_n_and_its_backup', { n }) : copy ? $t('main.saveActions.what.replace_slot_n_and_its_backup', { n })
+      : $t('main.saveActions.what.restore_slot_n_to_week_day_later', { n, day: back.day });
+    const act = del ? 'slotdel' : copy ? 'slotcopy' : 'slotrestore';
+    return `<div class="saveacts confirm"><span role="alert">${what}</span>
+      <button class="danger" data-act="${act}" data-v="${n}">${del ? $t('main.savesModal.delete') : copy ? $t('main.saveActions.overwrite') : $t('main.saveActions.restore')}</button>
+      <button data-act="slotcancel">${$t('main.saveActions.cancel')}</button></div>`;
+  }
+  const resume = cur ? (titleOn() ? `<button class="primary" data-act="titlego">${$t('main.okBtn.continue')}</button>`
+    : `<button class="primary" data-act="close">${$t('main.saveActions.resume.return_to_game')}</button>`)
+    : `<button class="primary" data-act="slotload" data-v="${n}">${$t('main.saveActions.resume.load_campaign')}</button>`;
+  return `<div class="saveacts">${resume}
+    <button data-act="slotexport" data-v="${n}"${tip($t('main.savesModal.writes_this_save_to_a_file_you'))}>${$t('main.savesModal.export')}</button>
+    ${cur || fresh ? '' : `<button data-act="slotcopy" data-v="${n}"${tip($t('main.savesModal.replaces_this_save_with_the_game'))}>${$t('main.savesModal.overwrite_with_current')}</button>`}
+    <button class="erase" data-act="slotdel" data-v="${n}">${$t('main.savesModal.delete')}</button></div>`;
+}
+
+function saveDetail(info, sel, cur, fresh, bak) {
   const exact = t => t ? new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '';
-  const infos = [null];
+  const back = bak && backupDiffers(sel) ? bak : null;
+  const state = info.won ? $t('main.savesModal.state.victor') : info.over ? $t('main.savesModal.state.fallen') : '';
+  const men = info.men.map((g, k) => `<div class="saveman"><canvas class="portrait" width="96" height="112" data-sface="${sel}:${k}"></canvas>
+    ${$t('main.saveDetail.men.name_power_powers', { name: esc(String(g && g.name || '')), powers: info.powers[k] })}</div>`).join('');
+  const tier = info.fame >= FINAL_FAME ? TIERS.length : Math.max(0, TIERS.findIndex(t => t.name === info.tier));
+  return `<div class="savedetail">
+    <div class="savehead">
+      <canvas class="savearena" width="112" height="40" data-tier="${tier}" aria-hidden="true"></canvas>
+      <div class="savetitle">
+        <div class="saveplace">${info.tier} ${state ? `<strong>${state}</strong>` : ''}</div>
+        <label class="saveedit"><input class="savename" type="text" maxlength="28" value="${esc(info.label)}" placeholder="${esc(saveName(info, sel))}" data-chg="slotname" data-v="${sel}" aria-label="${$t('main.savesModal.name_of_the_campaign_in_slot_n', { n: sel })}"${tip($t('main.savesModal.a_name_of_your_own_for_this_save'))}>
+          <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor"><path d="M2 14 13 3l4 4L6 18l-5 1zM14 2l1-1q1-1 2 0l2 2q1 1 0 2l-1 1z"/></svg></label>
+        <small title="${exact(info.savedAt)}">${info.gen > 1 ? `${$t('main.savesModal.cap1_generation', { cap1: cap1(ordinal(info.gen)) })} · ` : ''}${$t('main.savesModal.saved_ago', { ago: ago(info.savedAt) })}</small>
+      </div>
+    </div>
+    <div class="savefacts">
+      <div>${$t('main.savesModal.week_day', { day: info.day })}</div>
+      <div><span>${$t('main.savesModal.purse')}</span><b class="${info.denarii < 0 ? 'bad' : 'gold'}">${ic('coin')}${info.denarii}</b></div>
+      <div>${$t('main.savesModal.bouts_wins_losses', { wins: info.wins, losses: info.losses })}</div>
+      <div>${$t('main.saveDetail.roster_roster', { roster: info.roster })}</div>
+    </div>
+    ${saveFame(info)}
+    <div class="savemen"><h3>${$t('main.saveDetail.leading_gladiators')}</h3>${men ? `<div>${men}</div>` : `<p>${$t('main.saveDetail.no_gladiators_in_this_school')}</p>`}</div>
+    <div class="saveback">${$t('main.saveDetail.campsign_morning_backup_v_v2', { campSign: campSign('book'), v: back ? $t('main.saveDetail.week_day_exact', { day: back.day, exact: exact(back.savedAt) }) : $t('main.saveDetail.no_earlier_copy_to_restore'), v2: back && !ui.confirmSlot ? `<button data-act="slotrestore" data-v="${sel}"${tip($t('main.savesModal.a_copy_from_the_morning_of_the', { exact: exact(back.savedAt) }))}>${back.day === info.day ? $t('main.savesModal.back_to_this_morning') : $t('main.savesModal.back_to_week_day', { day: back.day })}</button>` : '' })}</div>
+    ${saveActions(sel, cur, fresh, back)}
+  </div>`;
+}
+
+function emptySave(sel, fresh) {
+  const way = (act, sign, title, what) => `<button class="savechoice" data-act="${act}" data-v="${sel}">${campSign(sign)}<span><b>${title}</b><small>${what}</small></span></button>`;
+  return `<div class="savedetail empty">
+    <div class="savehead"><canvas class="savearena" width="112" height="40" data-tier="0" aria-hidden="true"></canvas>
+      <div class="savetitle"><div class="saveplace">${$t('main.savesModal.slot_slot', { slot: sel })}</div><h3>${$t('main.emptySave.begin_a_campaign')}</h3></div></div>
+    <div class="saveways">
+      ${way('slotnew', 'swords', $t('main.savesModal.free.new_game'), $t('main.emptySave.found_a_new_gladiator_school_in'))}
+      ${fresh ? '' : way('slotcopy', 'book', $t('main.savesModal.free.copy_current'), $t('main.emptySave.keep_a_separate_copy_of_your'))}
+      ${way('slotimport', 'arch', $t('main.savesModal.free.import'), $t('main.emptySave.open_a_campaign_from_an_exported'))}
+    </div></div>`;
+}
+
+function savesModal() {
+  const fresh = titleFresh(), infos = [null], backups = [null];
   let used = 0;
-  for (let n = 1; n <= SLOT_COUNT; n++) { const i = slotInfo(n), b = slotInfo(n, true); infos.push(i); used += (i ? i.size : 0) + (b ? b.size : 0); }
-  const count = infos.filter(Boolean).length;
-  if (!(ui.saveSel >= 1 && ui.saveSel <= SLOT_COUNT)) ui.saveSel = !fresh && infos[slot] ? slot : infos.findIndex(Boolean) > 0 ? infos.findIndex(Boolean) : 1;
-  const sel = ui.saveSel, info = infos[sel], cur = sel === slot && !!info && !fresh;
-  const named = (i, n) => esc(i.label) || (i.gen > 1 ? $t('main.savesModal.cap1_generation', { cap1: cap1(ordinal(i.gen)) }) : cap1($t('main.savesModal.slot_slot', { slot: n })));
-  const tiles = [];
   for (let n = 1; n <= SLOT_COUNT; n++) {
-    const i = infos[n], on = n === sel, playing = n === slot && !!i && !fresh;
-    tiles.push(`<button class="savetile ${on ? 'on' : ''} ${i ? '' : 'empty'} ${playing ? 'cur' : ''}" data-act="slotpick" data-v="${n}" aria-pressed="${on}">
-      <span class="sn">${n}</span>${i ? `<canvas class="portrait" width="96" height="112" data-sface="${n}:0"></canvas>` : '<span class="nobody"></span>'}
-      <span class="st">${i ? `${$t('main.savesModal.named_week_day_tier_v', { named: named(i, n), day: i.day, tier: i.tier, v: playing ? `<span class="gold">${$t('main.savesModal.playing_now')}</span>` : i.won ? `<span class="gold">${$t('main.savesModal.state.victor')}</span> &middot; ${ago(i.savedAt)}` : i.over ? `<span class="bad">${$t('main.savesModal.state.fallen')}</span> &middot; ${ago(i.savedAt)}` : ago(i.savedAt) })}` : `${$t('main.savesModal.empty_slot_a_new_ludus_a_copy_or')}`}</span></button>`);
+    const i = slotInfo(n), b = slotInfo(n, true);
+    infos.push(i); backups.push(b); used += (i ? i.size : 0) + (b ? b.size : 0);
   }
-  let detail;
-  if (info) {
-    const bak = slotInfo(sel, true), back = bak && backupDiffers(sel), today = back && bak.day === info.day;
-    const next = TIERS.find(t => t.fame > info.fame);
-    const ticks = TIERS.slice(1).map(t => `<u style="left:${Math.round(t.fame / FINAL_FAME * 100)}%"${tip(t.name)}></u>`).join('');
-    const men = info.men.map((g, k) => `<div class="saveman"><canvas class="portrait" width="96" height="112" data-sface="${sel}:${k}"></canvas><b>${esc(g.name)}</b><small class="num">${info.powers[k]}</small></div>`).join('');
-    detail = `<div class="savedetail">
-      <div class="savehead"><canvas class="portrait big" width="96" height="112" data-sface="${sel}:0"></canvas>
-        <div class="savetitle"><input class="savename" type="text" maxlength="28" value="${esc(info.label)}" placeholder="${info.gen > 1 ? $t('main.savesModal.cap1_generation', { cap1: cap1(ordinal(info.gen)) }) : $t('main.savesModal.name_this_campaign')}" data-chg="slotname" data-v="${sel}" aria-label="${$t('main.savesModal.name_of_the_campaign_in_slot_n', { n: sel })}"${tip($t('main.savesModal.a_name_of_your_own_for_this_save'))}>
-          <div class="chips">${cur ? `<span class="chip gold">${$t('main.savesModal.playing_now')}</span>` : ''}${info.won ? `<span class="chip gold">${$t('main.savesModal.state.victor')}</span>` : info.over ? `<span class="chip red">${$t('main.savesModal.state.fallen')}</span>` : ''}${info.gen > 1 ? `<span class="chip"${tip($t('main.savesModal.an_heirs_campaign_the_family_has'))}>${$t('main.savesModal.cap1_generation', { cap1: cap1(ordinal(info.gen)) })}</span>` : ''}<span class="when" title="${exact(info.savedAt)}">${$t('main.savesModal.saved_ago', { ago: ago(info.savedAt) })}</span></div>
-          <div class="saveway"${tip(info.won ? $t('main.savesModal.the_great_arena_is_won') : $t('main.savesModal.fame_of_the_final_fame_fame_that', { fame: info.fame, FINAL_FAME }))}><i style="width:${Math.round(clamp(info.fame / FINAL_FAME, 0, 1) * 100)}%"></i>${ticks}</div>
-          <small class="dim">${next ? $t('main.savesModal.tier_fame_fame_next_name_more', { tier: info.tier, fame: info.fame, name: next.name, more: next.fame - info.fame }) : $t('main.savesModal.tier_fame_fame_of_the_final_fame', { tier: info.tier, fame: info.fame, FINAL_FAME })}</small></div></div>
-      <div class="kvs savefacts">
-        <div>${$t('main.savesModal.week_day', { day: info.day })}</div>
-        <div><span>${$t('main.savesModal.purse')}</span><b class="num ${info.denarii < 0 ? 'bad' : ''}">${info.denarii}</b></div>
-        <div>${$t('main.savesModal.bouts_wins_losses', { wins: info.wins, losses: info.losses })}</div>
-        <div>${$t('main.savesModal.men_in_the_school_roster', { roster: info.roster })}</div></div>
-      ${men ? `<div class="savemen"><span class="lbl">${$t('main.savesModal.the_best_of_them')}</span><div>${men}</div></div>` : ''}
-      ${back ? `<div class="saveback"><span>${$t('main.savesModal.morning_copy_week_day_kept_exact', { day: bak.day, exact: exact(bak.savedAt) })}</span><button class="mini" data-act="slotrestore" data-v="${sel}"${tip($t('main.savesModal.a_copy_from_the_morning_of_the', { exact: exact(bak.savedAt) }))}>${ui.confirmSlot === 'restore' + sel ? (today ? $t('main.savesModal.go_back_to_this_morning') : $t('main.savesModal.go_back_to_week_day', { day: bak.day })) : today ? $t('main.savesModal.back_to_this_morning') : $t('main.savesModal.back_to_week_day', { day: bak.day })}</button></div>` : ''}
-      <div class="slotacts saveacts">
-        ${cur ? (titleOn() ? `<button class="primary" data-act="titlego">${$t('main.okBtn.continue')}</button>` : saveFailed ? `<span class="bad">${G.savedAt ? $t('main.savesModal.not_saved_since_clockat', { clockAt: clockAt(G.savedAt) }) : $t('main.savesModal.not_saved_yet')}</span>` : `<span class="dim">${$t('main.savesModal.it_saves_itself_after_everything')}</span>`) : `<button class="primary" data-act="slotload" data-v="${sel}">${$t('main.savesModal.load')}</button>${fresh ? '' : `<button class="mini ${ui.confirmSlot === 'copy' + sel ? 'danger' : ''}" data-act="slotcopy" data-v="${sel}"${tip($t('main.savesModal.replaces_this_save_with_the_game'))}>${ui.confirmSlot === 'copy' + sel ? $t('main.savesModal.overwrite_it') : $t('main.savesModal.overwrite_with_current')}</button>`}`}
-        <span class="sp"></span>
-        <button class="mini" data-act="slotexport" data-v="${sel}"${tip($t('main.savesModal.writes_this_save_to_a_file_you'))}>${$t('main.savesModal.export')}</button>
-        <button class="mini ${ui.confirmSlot === 'del' + sel ? 'danger' : ''}" data-act="slotdel" data-v="${sel}">${ui.confirmSlot === 'del' + sel ? $t('main.savesModal.really_delete') : $t('main.savesModal.delete')}</button>
-      </div></div>`;
-  } else {
-    const way = (act, title, what) => `<button class="saveway2" data-act="${act}" data-v="${sel}"><b>${title}</b><small>${what}</small></button>`;
-    detail = `<div class="savedetail empty"><h3>${$t('main.savesModal.slot_sel_is_empty', { sel })}</h3>
-      <div class="saveways">${way('slotnew', $t('main.savesModal.free.new_game'), $t('main.savesModal.free.begin_a_new_ludus_here_the_game'))}
-        ${fresh ? '' : way('slotcopy', $t('main.savesModal.free.copy_current'), $t('main.savesModal.free.puts_a_copy_of_the_game_you_are'))}
-        ${way('slotimport', $t('main.savesModal.free.import'), $t('main.savesModal.free.reads_a_file_written_by_export'))}</div></div>`;
-  }
+  const count = infos.filter(Boolean).length;
+  if (!(ui.saveSel >= 1 && ui.saveSel <= SLOT_COUNT)) ui.saveSel = !fresh && infos[slot] ? slot : Math.max(1, infos.findIndex(Boolean));
+  const sel = ui.saveSel, info = infos[sel], cur = sel === slot && !!info && !fresh;
+  const tiles = infos.slice(1).map((i, k) => saveCard(i, k + 1, k + 1 === sel, !!i && k + 1 === slot && !fresh));
   const where = typeof steamStore !== 'undefined' && steamStore ? $t('main.savesModal.where.kept_by_steam_cloud_a_file_to_a')
     : typeof location !== 'undefined' && /^https?:$/.test(location.protocol) ? $t('main.savesModal.where.kept_in_this_browser_on_this')
     : $t('main.savesModal.where.kept_in_the_programs_own_folder');
-  const now = fresh ? null : infos[slot];
-  return `<div class="saves"><h2>${$t('main.renderTop.saves')}</h2>
-    <p class="savenow">${now && saveFailed ? `${$t('main.savesModal.you_are_playing_v_week_day', { v: esc(G.label || '') || $t('main.savesModal.slot_slot', { slot }), day: G.day, unsavedSince: unsavedSince() })}` : now ? `${$t('main.savesModal.you_are_playing_v_week_day_tier', { v: esc(now.label) || $t('main.savesModal.slot_slot', { slot }), day: now.day, tier: now.tier, ago: ago(now.savedAt) })}` : $t('main.savesModal.the_game_saves_itself_after')}</p>
-    ${ui.saveMsg ? `<p class="savemsg ${ui.saveErr ? 'bad' : 'good'}">${ui.saveMsg}</p>` : ''}
-    <div class="savegrid"><div class="savelist">${tiles.join('')}</div>${detail}</div>
-    <p class="savewhere"><span class="${typeof steamStore !== 'undefined' && steamStore ? 'cloud' : ''}">${where}</span> <small>${$t('main.savesModal.count_of_slot_count_slots_in_use', { count, SLOT_COUNT, v: used ? $t('main.savesModal.about_max_kb', { max: Math.max(1, Math.round(used / 1024)) }) : '' })}</small></p>
-    <div class="row"><button class="primary" data-act="close">${$t('main.visitModal.done')}</button></div></div>`;
+  return `<div class="saves">
+    <div class="savebar">${titleCrest()}<h2>${$t('main.savesModal.saved_campaigns')}</h2>
+      <small>${$t('main.savesModal.count_of_slot_count_slots_in_use', { count, SLOT_COUNT, v: used ? $t('main.savesModal.about_max_kb', { max: Math.max(1, Math.round(used / 1024)) }) : '' })}</small>
+      <button data-act="close">${$t('main.visitModal.done')}</button></div>
+    ${!fresh && saveFailed ? `<p class="savemsg bad" role="alert">${$t('main.savesModal.you_are_playing_v_week_day', { v: esc(G.label || '') || $t('main.savesModal.slot_slot', { slot }), day: G.day, unsavedSince: unsavedSince() })}</p>` : ''}
+    ${ui.saveMsg ? `<p class="savemsg ${ui.saveErr ? 'bad' : 'good'}" role="status">${ui.saveMsg}</p>` : ''}
+    <div class="savegrid"><div class="savelist">${tiles.join('')}</div>${info ? saveDetail(info, sel, cur, fresh, backups[sel]) : emptySave(sel, fresh)}</div>
+    <p class="savewhere">${$t('main.savesModal.the_game_saves_itself_after')} ${where}</p>
+  </div>`;
 }
 // The faces of a saves window, each of the man of its save that it asks for ("slot:place", the best first): painted
 // once the window is shown, from the save as it is kept. A save the portrait painter cannot read is left without them.
 function paintSaveFaces() {
+  // The small arena picture belongs to the selected save, even while a different school is being played.
+  document.querySelectorAll('#modalBox .savearena').forEach(cv => {
+    const air = { sky: yardSky(0, 0.69), wx: yardWeather(0) };
+    sidePic(cv.getContext('2d'), 'games', cv.width, cv.height, 0, { tier: +cv.dataset.tier, dg: 4, air });
+  });
   const kept = {};
   document.querySelectorAll('#modalBox [data-sface]').forEach(cv => {
     const [n, k] = cv.dataset.sface.split(':').map(Number);
@@ -2435,7 +2491,11 @@ function afterLoad() {
 // A destructive button must be pressed twice; the first press only relabels it.
 function confirmSlot(key) {
   if (ui.confirmSlot === key) { ui.confirmSlot = null; return true; }
-  ui.confirmSlot = key; refreshSaves(); return false;
+  ui.confirmSlot = key; refreshSaves();
+  // Keep the question in sight on short screens. A second press of Enter should be safe.
+  const cancel = $('#modalBox [data-act="slotcancel"]');
+  if (cancel && cancel.focus) cancel.focus();
+  return false;
 }
 
 function vowNote(e) {
@@ -3930,6 +3990,7 @@ const ACTIONS = {
   twatch() { if (!ui.watchArm) { ui.watchArm = true; render(); return; } ui.watchArm = false; if (watchTourney()) { SFX.ui('gate'); save(); } render(); },
   tfight() { if (G.tourney && G.tourney.bout) startFight(null, G.tourney.bout); },
   saves() { ui.confirmSlot = null; ui.saveMsg = ''; ui.saveSel = 0; showModal(savesModal()); },
+  slotcancel() { ui.confirmSlot = null; refreshSaves(); },
   slotpick(v) { ui.saveSel = +v; ui.confirmSlot = null; refreshSaves(); },
   help(v) {                                  // opened at the page for where you are, unless one is asked for
     if (modalQueue.length) return;
@@ -3942,7 +4003,8 @@ const ACTIONS = {
   slotload(v) { if (!titleFresh()) save(); if (loadSlot(+v)) afterLoad(); else refreshSaves($t('main.ACTIONS.slotload.that_campaign_could_not_be'), true); },
   slotcopy(v) {
     if (slotInfo(+v) && !confirmSlot('copy' + v)) return;
-    refreshSaves(copyToSlot(+v) ? $t('main.ACTIONS.slotcopy.current_game_copied_to_slot_v', { v }) : $t('main.ACTIONS.slotcopy.there_is_no_room_left_to_store'), false);
+    const copied = copyToSlot(+v);
+    refreshSaves(copied ? $t('main.ACTIONS.slotcopy.current_game_copied_to_slot_v', { v }) : $t('main.ACTIONS.slotcopy.there_is_no_room_left_to_store'), !copied);
   },
   slotnew(v) { if (!titleFresh()) save(); slot = +v; newGame(); playtestSaw('campaign begun'); afterLoad(); intro(); },
   slotdel(v) {
@@ -3966,8 +4028,10 @@ const ACTIONS = {
   },
   slotrestore(v) {
     if (!confirmSlot('restore' + v)) return;
-    if (+v === slot) { if (loadSlot(+v, true)) afterLoad(); return; }
-    refreshSaves(restoreSlot(+v) ? $t('main.ACTIONS.slotrestore.slot_v_put_back_to_its_backup', { v }) : $t('main.ACTIONS.slotrestore.slot_v_could_not_be_put_back_to', { v }));
+    const live = +v === slot && !titleFresh();
+    const restored = live ? loadSlot(+v, true) : restoreSlot(+v);
+    if (live && restored) { afterLoad(); return; }
+    refreshSaves(restored ? $t('main.ACTIONS.slotrestore.slot_v_put_back_to_its_backup', { v }) : $t('main.ACTIONS.slotrestore.slot_v_could_not_be_put_back_to', { v }), !restored);
   },
   // A save written to a file. The campaign being played is written as it is now, kept or not, unless a fight is under way
   // (a fight is never kept in the middle: the file is then the campaign as it was last kept); any other as it is kept.
@@ -3989,7 +4053,12 @@ const ACTIONS = {
     inp.type = 'file'; inp.accept = '.json,application/json';
     inp.onchange = () => {
       const f = inp.files && inp.files[0]; if (!f) return;
-      f.text().then(t => { const err = importSave(t, +v); refreshSaves(err || $t('main.ACTIONS.slotimport.imported_into_slot_v_press_load', { v }), !!err); });
+      f.text().then(t => {
+        const err = importSave(t, +v);
+        // The unstarted house on the title screen can no longer claim the slot we just filled.
+        if (!err && titleFresh() && slot === +v) slot = 0;
+        refreshSaves(err || $t('main.ACTIONS.slotimport.imported_into_slot_v_press_load', { v }), !!err);
+      });
     };
     inp.click();
   },
@@ -4323,7 +4392,12 @@ const ACTIONS = {
 const CHANGES = {
   wager(v, val) { ui.wagers[v] = +val; },
   autorest(v, val, el) { G.autoRest = el.checked; save(); },
-  slotname(v, val, el) { nameSlot(+v, el.value); },      // no redraw: a click that ended the typing must still land
+  slotname(v, val, el) {
+    // Update just the text. Redrawing would swallow the click that ended the edit.
+    nameSlot(+v, el.value);
+    const i = slotInfo(+v), label = $(`#modalBox .savetile[data-v="${v}"] .st b`);
+    if (i && label) { el.value = i.label; label.textContent = el.placeholder = saveName(i, +v); }
+  },
   housename(v, val, el) { nameHouse(el.value); ui.visitCopied = null; const out = $('#visitOut'); if (out) out.value = houseCode(); },      // nor here: only the code is written again
 };
 
@@ -4337,7 +4411,7 @@ const CLICK_SOUND = {
   village: '', sel: 'tick', rowsel: 'tick', dtab: 'tick', rtab: 'tick', dossier: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', yardlabels: 'tick', practicefoe: 'tick', speed: 'tick',
   buy: 'coin', smithbuy: 'coin', smithgive: 'coin', smithsell: 'coin', smithup: 'coin', hire: 'coin', build: 'coin', gift: 'coin', sell: 'coin', tenter: 'coin',
   equip: 'gear', unequip: 'gear', pickperk: 'chime', free: 'chime', csend: 'gate',
-  saveretry: 'tick', endday: '', forceend: '', makecamp: '', landuse: '', wildclick: '', landclick: '', landspot: '', landleave: '', landenter: '', landcont: 'tick', bigmap: 'scroll', campturn: 'scroll', wildgo: 'tick', manopen: 'tick', manback: 'tick', manturn: 'tick', skipdays: '', fight: '', tfight: '', order: '', pause: 'tick', actall: 'click', rsort: 'tick', help: 'scroll', bbest: 'tick', bfill: 'tick', bclear: 'tick', wagerset: 'tick', lfilter: 'tick', cbest: 'tick', msell: 'warn', fire: 'warn', slotdel: 'warn', slotcopy: 'tick', slotrestore: 'warn', slotload: 'chime', fme: '', fhands: 'click', cutins: 'click', abil: 'tick', mute: '', tutarena: 'tick', evopt: 'scroll', skip: '', leavearena: 'tick',
+  saveretry: 'tick', endday: '', forceend: '', makecamp: '', landuse: '', wildclick: '', landclick: '', landspot: '', landleave: '', landenter: '', landcont: 'tick', bigmap: 'scroll', campturn: 'scroll', wildgo: 'tick', manopen: 'tick', manback: 'tick', manturn: 'tick', skipdays: '', fight: '', tfight: '', order: '', pause: 'tick', actall: 'click', rsort: 'tick', help: 'scroll', bbest: 'tick', bfill: 'tick', bclear: 'tick', wagerset: 'tick', lfilter: 'tick', cbest: 'tick', msell: 'warn', fire: 'warn', slotcancel: 'tick', slotdel: 'warn', slotcopy: 'tick', slotrestore: 'warn', slotload: 'chime', fme: '', fhands: 'click', cutins: 'click', abil: 'tick', mute: '', tutarena: 'tick', evopt: 'scroll', skip: '', leavearena: 'tick',
 };
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');

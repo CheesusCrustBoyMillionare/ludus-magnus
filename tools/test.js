@@ -8888,6 +8888,53 @@ test('the interface: the saves window shows every slot, opens on the one being p
   closeModal();
 }));
 
+test('the saves window compares the selected campaign and protects its backup with direct controls', () => wholeGame()(function () {
+  for (const k in mem) delete mem[k];
+  slot = 2; newGame(); G.tut.on = false; G.fame = TIERS[1].fame + 30; G.day = 10; save(); backupSlot();
+  G.day = 12; save();
+  slot = 1; newGame(); G.tut.on = false; save(); titleEnd();
+  const check = () => {
+    const h = modalQueue[0];
+    assert(!/<(select|details|datalist)\b|aria-haspopup/.test(h), 'the save menu has no dropdowns');
+    return h;
+  };
+  ACTIONS.saves(); check();
+  ACTIONS.slotpick('2'); const picked = check();
+  assert(picked.includes('role="progressbar"') && picked.includes('aria-valuenow="' + (TIERS[1].fame + 30) + '"') &&
+    picked.includes('aria-valuemax="' + TIERS[2].fame + '"'), 'fame to the next arena comes from the selected slot');
+  for (const act of ['slotrestore', 'slotcopy', 'slotdel']) {
+    const before = JSON.stringify(mem);
+    ACTIONS[act]('2');
+    assert(check().includes('data-act="slotcancel"') && ui.confirmSlot, act + ' asks for confirmation and offers a way back');
+    ACTIONS.slotcancel();
+    assert(!ui.confirmSlot && JSON.stringify(mem) === before, 'cancelling ' + act + ' leaves the campaign and its backup intact');
+  }
+  ACTIONS.slotpick('3'); const empty = check();
+  assert(!empty.includes('slotdel') && !empty.includes('slotrestore'), 'no destructive controls in an empty slot');
+  closeModal();
+}));
+
+test('the saves window keeps an import into the first free slot safe from the unstarted house', () => wholeGame()(function () {
+  const first = slot, file = JSON.stringify({ ...G, day: 17, label: 'The Red House' }), create = document.createElement;
+  assert(titleFresh() && first && !slotInfo(first), 'there should only be the house behind the main menu');
+  ACTIONS.saves();
+  try {
+    document.createElement = tag => tag !== 'input' ? create(tag) : {
+      files: [{ text: () => ({ then: done => done(file) }) }], click() { this.onchange(); }
+    };
+    ACTIONS.slotimport(String(first));
+  } finally { document.createElement = create; }
+  assert(modalQueue[0].includes('data-act="slotload"') && slotInfo(first).day === 17, 'the import cannot be opened from the menu');
+  nameSlot(first, 'The New House');
+  ACTIONS.close();
+  const play = cinePlay;
+  let scene;
+  try { cinePlay = key => { scene = key; }; ACTIONS.titlenew(); }
+  finally { cinePlay = play; }
+  assert(scene === 'opening' && slotInfo(slot).day === 1, 'a new game was not started');
+  assert(slot !== first && slotInfo(first).day === 17 && slotInfo(first).label === 'The New House', 'renaming the import or starting a campaign replaced it');
+}));
+
 // A campaign that cannot be saved says so over the screen until it can (unsavedPaint), with since when and the two ways
 // out of it; its export is the game as it stands, not as it was last kept; and the saves window offers a morning copy
 // of the same week as one of this morning.
