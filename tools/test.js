@@ -8964,6 +8964,40 @@ test('the interface: a campaign that cannot be saved says so until it can, its e
   } finally { localStorage.setItem = put; Blob = was.Blob; URL = was.URL; }
 }));
 
+test('the pause menu and settings keep direct controls, remember where Back goes and protect a live fight', () => wholeGame()(function () {
+  const page = () => {
+    const html = modalQueue[0];
+    assert(menuOpen() && !/<(select|details|datalist)\b|aria-haspopup/.test(html), 'the menu should offer its controls without dropdowns');
+    return html;
+  };
+  ACTIONS.titleset();
+  const settings = page();
+  for (const k of ['sound', 'music']) assert(settings.includes('data-vol="' + k + '"'), k + ' has no slider');
+  for (const k of ['lang', 'fhands', 'cutins', 'fatalities', 'glow', 'bend', 'mirror', 'mood', 'smooth'])
+    assert(settings.includes('data-act="menuset" data-v="' + k + '"'), 'no direct setting for ' + k);
+  const before = ui.noFatal;
+  ACTIONS.menuset('fatalities');
+  assert(!!ui.noFatal !== !!before && page() !== settings, 'changing a switch should show its new state immediately');
+  ACTIONS.menupage('main');
+  assert(titleOn() && !modalQueue.length, 'Back from title settings left the title screen');
+  titleEnd(); ACTIONS.menu();
+  for (const a of ['close', 'menusave', 'menusaves', 'menuhelp', 'menujournal', 'menucodex', 'menutitle'])
+    assert(page().includes('data-act="' + a + '"'), 'missing pause action ' + a);
+  for (const k of ['settings', 'stats', 'shown']) {
+    ACTIONS.menupage(k);
+    assert(page().includes('data-act="menupage" data-v="main"'), k + ' has no way back');
+    ACTIONS.menupage('main');
+    assert(page().includes('data-act="menusave"'), 'Back should return to the campaign menu');
+  }
+  closeModal(); fight = { B: { hands: true }, paused: false, finished: false };
+  ACTIONS.menu();
+  assert(fight.paused, 'opening the menu should pause the fight');
+  for (const a of ['menusave', 'menusaves', 'menutitle'])
+    assert(new RegExp('data-act="' + a + '"[^>]*disabled').test(page()), a + ' is available during a fight');
+  ACTIONS.menupage('settings');
+  assert(/data-v="lang"[^>]*disabled/.test(page()), 'a language change could reload a live fight');
+}));
+
 test('the main menu: the first button follows the save, and the notice opens and closes over the menu', () => wholeGame()(function () {
   const first = () => titleMenu().match(/<button[^>]*data-act="([^"]+)"/)[1];
   assert(titleFresh() && first() === 'titlenew', 'a new player is not offered a new game first');
