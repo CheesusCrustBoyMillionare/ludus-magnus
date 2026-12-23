@@ -48,21 +48,7 @@ What is still to be done to the game, as its owner wrote it down. A thing that i
 - [x] Lore and story journal (PR 97)
 - [x] Quest log rework (PR 95)
 
-## Recommended remaining roadmap
+## References
 
-The remaining UI work is listed in priority order.
-
-- [x] **1. Arena booking** — Bout selection, wagers, tournaments, standings ([PR 100](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/100))
-- [ ] **2. Combat reports** — Victory, defeat, practice results, combat logs
-- [ ] **3. Gladiator profiles** — Stats, abilities, equipment, history, perks
-- [ ] **4. School management** — Buildings, staffing, training intensity
-- [ ] **5. Trade and contracts** — Market, auctions, blacksmith, forge, assignments
-- [ ] **6. Patrons and rivals** — Favours, rival houses, tavern, gambling
-- [ ] **7. Chronicle** — Annals, achievements, records, fallen fighters, dynasty
-- [ ] **8. Events** — Story decisions, dialogue, consequences and rewards
-- [ ] **9. Expedition interiors** — Landmarks, ruins, exploration controls, expanded map
-- [ ] **10. Campaign progression** — Tutorial, cinematics, succession, defeat and victory
-- [ ] **11. Multiplayer** — Visiting houses, invitations, matchmaking
-- [ ] **12. Mods** — Mod management and Mod Maker
-- [ ] **13. Shared interface** — Sidebar, tooltips, notifications and confirmations
-- [ ] **14. Final consistency pass** — Typography, spacing, colours, navigation and accessibility
+- [UI audit](docs/ui-audit.md) — Coverage after PR 99. PR 100 completed arena booking (entries 01–03).
+- [Pixel art inventory](docs/art-checklist/Ludus-Magnus-Art.md) — 455 entries in 22 sections for the art passes after the UI work.
