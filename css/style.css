@@ -1244,7 +1244,7 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
   .codex .ctop input { width: 150px; }
 }
 /* ---- saves ---- */
-#modal #modalBox.savebox, #modal #modalBox.menubox {
+#modal #modalBox.savebox, #modal #modalBox.menubox, #modal #modalBox.questbox:has(.jpquests) {
   width: calc(100% - 24px); max-width: 1020px; max-height: calc(var(--vh, 100vh) - 26px); padding: 14px 20px;
   color: #ffefd1; background: var(--grain), radial-gradient(ellipse at top, #503121, #251712 78%);
   border-color: #d7a656; box-shadow: 0 0 0 3px #502f1c, 0 0 0 4px #c18c43, inset 0 0 0 4px #1a0d09, inset 0 0 0 5px #83582d, 0 18px 52px #000c;
@@ -1654,19 +1654,7 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
 .res.side > .resthen { grid-column: 2; grid-row: span 2; }
 .res.side .resthen.pair ul { grid-template-columns: minmax(0, 1fr); }
 .res .reslog[open] .lb { max-height: 230px; }
-/* The quests window, read whole: it is as wide as the screen allows, its cards stand two abreast, 'What was said'
-   sits with a card's chips until it is opened, and when there is too much for one sheet each group has a tab. */
 #modal #modalBox.questbox { max-width: 1120px; padding-top: 16px; padding-bottom: 16px; }
-#modalBox .quests .qlist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; align-items: start; max-height: calc(var(--vh, 100vh) * .66); }
-#modalBox .quests .qlist h3 { grid-column: 1 / -1; margin: 4px 0 -1px; }
-#modalBox .quests .qcard { padding: 6px 10px 7px; }
-#modalBox .quests .qchips { margin-top: 5px; align-items: center; }
-#modalBox .quests .qchips .qmore { margin: 0 0 0 2px; }
-#modalBox .quests .qchips .qmore[open] { flex: 1 0 100%; margin: 3px 0 0; }
-#modalBox .quests .qtabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; border-bottom: 1px solid rgba(110, 72, 26, .45); }
-#modalBox .quests .qtabs button { padding: 3px 11px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; border-bottom: 0; border-radius: 2px 2px 0 0; }
-#modalBox .quests .qtabs button.on { background: linear-gradient(180deg, #f5d584, #b6832c); color: #2a1a0c; text-shadow: none; }
-#modalBox .quests .qtabs .num { opacity: .8; font-size: 10px; margin-left: 3px; }
 /* The help window, read whole: a page's sections run down two columns of even length, not in rows that left the
    shorter of each pair standing over a gap, and the window is a little wider. */
 #modal #modalBox.helpbox { max-width: 1080px; }
@@ -1698,7 +1686,7 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
   .subhead { flex-wrap: wrap; } .subhead small { white-space: normal; }
   [data-pane^="house-"] .panel.list.twoup { grid-template-columns: minmax(0, 1fr); } [data-pane^="house-"] .housecard .deals { flex-wrap: wrap; }
   .panel.list.fourup { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #view [data-pane="market"] .lrow.lud .l2 { flex-wrap: wrap; height: auto; }
-  .panel.list.sellmen .lrow { height: auto; min-height: 24px; } #modalBox .ledgrid { grid-template-columns: minmax(0, 1fr); } #modalBox .help .hpage, #modalBox .help .hpage.keys { column-count: 1; } #modalBox .quests .qlist { grid-template-columns: minmax(0, 1fr); max-height: none; } [data-pane="offers"] .panel.list.oneline .lrow { height: auto; padding-top: 3px; padding-bottom: 3px; } [data-pane="offers"] .panel.list.oneline .lrow .grow { display: block; } [data-pane="offers"] .panel.list.oneline .lrow .grow .t { max-width: none; } [data-pane="offers"] .panel.list.oneline.twoup { grid-template-columns: minmax(0, 1fr); } [data-pane="offers"] .panel.list.oneline.twoup .grow > small { display: block; } h2 .h2btn[data-act="caround"] { float: none; margin-left: 8px; }
+  .panel.list.sellmen .lrow { height: auto; min-height: 24px; } #modalBox .ledgrid { grid-template-columns: minmax(0, 1fr); } #modalBox .help .hpage, #modalBox .help .hpage.keys { column-count: 1; } [data-pane="offers"] .panel.list.oneline .lrow { height: auto; padding-top: 3px; padding-bottom: 3px; } [data-pane="offers"] .panel.list.oneline .lrow .grow { display: block; } [data-pane="offers"] .panel.list.oneline .lrow .grow .t { max-width: none; } [data-pane="offers"] .panel.list.oneline.twoup { grid-template-columns: minmax(0, 1fr); } [data-pane="offers"] .panel.list.oneline.twoup .grow > small { display: block; } h2 .h2btn[data-act="caround"] { float: none; margin-left: 8px; }
   #view .panel.list.stall.row8 { grid-template-columns: repeat(4, minmax(0, 1fr)); } #view [data-pane="smith"] .panel.kit.two, #view [data-pane="piece"] .wearers.twoup { grid-template-columns: minmax(0, 1fr); } #view [data-pane="smith"] .panel.kit .kitrow { grid-template-columns: minmax(40px, 1fr) repeat(6, var(--kc, 36px)); } #view [data-pane="smith"] .panel.kit .kitrow small { grid-column: 1 / -1; text-align: left; }
   [data-pane="market"] .panel.list.dense .lrow.lud { height: auto; padding-top: 2px; padding-bottom: 2px; } [data-pane="market"] .panel.list.dense .lrow.lud .grow { display: block; }
   [data-pane="market"] .panel.list.dense .lrow.lud canvas { width: 30px !important; height: 35px !important; } [data-pane="market"] .panel.list.dense .l2 .chip:not(.gold) { display: inline-block; } [data-pane="market"] .panel.list.dense .end.price small { display: block; }
@@ -2068,14 +2056,6 @@ h2 .h2btn { margin-left: 10px; vertical-align: 2px; padding: 1px 9px; font-size:
 /* the quests window */
 #modalBox.questbox { max-width: 720px; }
 .quests h2 { margin-bottom: 8px; }
-.quests .qlist { display: flex; flex-direction: column; gap: 8px; max-height: 62vh; overflow: auto; padding-right: 4px; }
-.quests .qcard { border: 1px solid rgba(110, 72, 26, .45); border-left: 4px solid #8a5a10; background: rgba(255, 248, 226, .35); padding: 7px 10px 8px; }
-.quests .qcard.bounty { border-left-color: #a3261b; } .quests .qcard.journey { border-left-color: #7a2a8a; } .quests .qcard.eagle { border-left-color: #c9a21e; } .quests .qcard.done { border-left-color: #3a7226; } .quests .qcard.asking { border-left-color: #6b573c; }
-.quests .qhead { display: flex; align-items: center; gap: 8px; }
-.quests .qhead b { flex: 1; font: 700 15px var(--display); letter-spacing: .04em; color: #2c1c10; }
-.quests .qbody { font-size: 13.5px; line-height: 1.4; margin-top: 5px; }
-.quests .qnote { margin-top: 4px; font-size: 12.5px; color: #5a4628; }
-.quests .qcard button.mini { flex: none; }
 
 /* setting out for a journey, from beside its chip */
 button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vertical-align: top; }
@@ -2085,26 +2065,7 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 .logtabs.about button { font-size: 10.5px; padding-top: 2px; padding-bottom: 2px; }
 .logtabs.about .copy { margin-left: auto; }
 
-/* the quests window, second pass: groups, chips, what presses, and the story folded away */
-.quests .qsum { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; padding: 5px 9px; margin-bottom: 8px; background: rgba(255, 248, 226, .4); border: 1px solid rgba(110, 72, 26, .35); }
-.quests .qsum .bad { color: #a3261b; } .quests .qsum .gold { color: #6f4708; }
-.quests .qlist h3 { font: 700 11px var(--display); letter-spacing: .12em; text-transform: uppercase; color: #6b4410; margin: 6px 0 -2px; border-bottom: 1px solid rgba(110, 72, 26, .35); padding-bottom: 2px; }
-.quests .qlist h3 small { font-weight: 400; letter-spacing: .04em; text-transform: none; color: #5a4830; margin-left: 6px; }
-.quests .qlist h3:first-child { margin-top: 0; }
-.quests .qcard.urgent { box-shadow: inset 0 0 0 1px rgba(163, 38, 27, .55); }
-.quests .qhead { align-items: flex-start; }
-.quests .qt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.quests .qt b { font: 700 15px var(--display); letter-spacing: .04em; color: #2c1c10; }
-.quests .qt small { font-size: 12.5px; color: #5a4628; }
-.quests .qbtns { display: flex; gap: 4px; flex: none; }
-.quests .qchips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-.quests .qchip { font-size: 11.5px; padding: 1px 7px; border: 1px solid rgba(110, 72, 26, .4); background: rgba(255, 255, 255, .35); color: #3a2a18; white-space: nowrap; }
-.quests .qchip.gold { border-color: #8a5a10; color: #6b4410; background: rgba(232, 181, 69, .16); }
-.quests .qchip.warn { border-color: #b0701a; color: #8a4e0c; background: rgba(226, 150, 40, .16); }
-.quests .qchip.bad { border-color: #a3261b; color: #a3261b; background: rgba(163, 38, 27, .1); font-weight: 700; }
-.quests .qchip.plain { background: none; border-color: transparent; padding-left: 2px; padding-right: 2px; }
 /* the journal: the quests window with two pages more, the main story and the lore (journalModal in main.js) */
-.quests .qchip.good { border-color: #3a7226; color: #2e5a1e; background: rgba(58, 114, 38, .1); }
 .quests .jhead { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid rgba(110, 72, 26, .55); margin-bottom: 10px; }
 .quests .jhead h2 { flex: 1; margin: 0; padding-bottom: 6px; border-bottom: 0; }
 .quests .jhead h2 small { font: 400 13px var(--body, inherit); letter-spacing: .02em; text-transform: none; color: #5a4830; margin-left: 8px; }
@@ -2112,7 +2073,6 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 .quests .jtabs button { padding: 5px 14px 4px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; border-bottom: 0; border-radius: 3px 3px 0 0; }
 .quests .jtabs button.on { background: linear-gradient(180deg, #f5d584, #b6832c); color: #2a1a0c; text-shadow: none; }
 .quests .jtabs .num { opacity: .8; font-size: 10px; margin-left: 3px; }
-.quests .qfoot { display: block; margin-top: 8px; }
 .quests .jempty { margin: 18px 4px; }
 .quests .jpage h3 { font: 700 11px var(--display); letter-spacing: .12em; text-transform: uppercase; color: #6b4410; margin: 10px 0 5px; border-bottom: 1px solid rgba(110, 72, 26, .35); padding-bottom: 2px; }
 .quests .jpage h3 small { font-weight: 400; letter-spacing: .04em; text-transform: none; color: #5a4830; margin-left: 6px; }
@@ -2148,29 +2108,99 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 .quests .jlore { border: 1px solid rgba(110, 72, 26, .4); border-left: 4px solid #8a7a5c; background: rgba(255, 248, 226, .3); padding: 5px 10px 7px; }
 .quests .jlore.changed { border-left-color: #8a5a10; }
 .quests .jlore.relic, .quests .jlore.eagle { border-left-color: #c9a21e; }
-/* what has been finished with */
-.quests .qpastlist { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; }
-.quests .qpast { display: flex; align-items: center; gap: 6px; padding: 3px 8px; border: 1px solid rgba(110, 72, 26, .3); background: rgba(255, 248, 226, .22); }
-.quests .qpast .qt b { font-size: 13px; }
-.quests .qpast .qt small { font-size: 11.5px; }
 @media (max-width: 860px) {
   .quests .jpstory { grid-template-columns: minmax(0, 1fr); }
-  .quests .jlist, .quests .qpastlist { grid-template-columns: minmax(0, 1fr); }
+  .quests .jlist { grid-template-columns: minmax(0, 1fr); }
   .quests .jacts, .quests .jside, .quests .jplore { max-height: none; }
 }
-.quests .qchip .skulls { display: inline-flex; vertical-align: middle; }
-.quests .qmore { margin-top: 5px; }
-.quests .qmore summary { font-size: 11.5px; color: #6b4410; cursor: var(--cur-hand); letter-spacing: .04em; }
-.quests .qmore .qbody { margin-top: 3px; }
+
+/* The quest log. Its list and the current assignment share one page of the journal. */
+#modalBox .quests:has(.jpquests) .jhead { align-items: center; padding-bottom: 10px; border-color: #a7743f; }
+#modalBox .quests .jhead svg { width: 54px; height: 40px; }
+#modalBox .quests:has(.jpquests) h2 { padding: 0; color: #ffe1a3; font: 700 25px/1.16 var(--display); letter-spacing: .05em; text-shadow: 0 2px #160c08; }
+#modalBox .quests:has(.jpquests) .jhead h2 small { display: block; margin: 2px 0 0; color: #e1c3a1; font: 13px/1.25 Georgia, serif; letter-spacing: .02em; }
+.quests:has(.jpquests) .jtabs button, .quests:has(.jpquests) .jhead > button { min-height: 35px; border: 1px solid #a5723a; border-radius: 2px; }
+.quests:has(.jpquests) .jtabs .num { opacity: 1; font-size: 12px; }
+.jpquests { font: 15px/1.38 Georgia, serif; overflow-wrap: anywhere; }
+#modalBox .jpquests small { color: #e4c9a3; font: 13px/1.26 Georgia, serif; letter-spacing: 0; }
+#modalBox .jpquests .gold { color: #ffda7c; }
+#modalBox .jpquests .bad, #modalBox .jpquests .urgent small { color: #ffb4a1; }
+#modalBox .jpquests .good { color: #c4e7a0; }
+.qtabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+.qtabs button { min-height: 34px; padding: 5px; background: #241611; border: 1px solid #88582e; font-size: 13px; }
+.qtabs button:disabled { opacity: 1; color: #b59b7e; border-color: #634128; }
+.qtabs .num { padding-left: 4px; font-size: 12px; }
+.qtabs button.on, .qtabs button.on:hover:not(:disabled) { background: linear-gradient(#ffe1a0, #c18e45); color: #2a170a; text-shadow: 0 1px #fff4; border-color: #ffd27e; }
+.qsum { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 10px 2px; color: #ebd4ae; font-size: 14px; }
+.qsum span + span { border-left: 1px solid #a17845; padding-left: 20px; }
+.qsum .num { font-size: 15px; }
+.qboard { display: grid; grid-template-columns: minmax(0, 35fr) minmax(0, 65fr); gap: 14px; }
+.qlist { position: relative; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; padding: 2px 5px 3px 2px; scrollbar-color: #bd884a #180f0d; max-height: clamp(320px, calc(var(--vh, 100vh) - 245px), 480px); }
+.qcard { flex: none; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 63px; padding: 9px 12px; text-align: left; text-transform: none;
+  border: 1px solid #80542f; background: linear-gradient(105deg, #442b1e, #271711); box-shadow: inset 0 0 0 2px #210f09, 0 2px 0 #140a07; }
+.qcard:hover:not(:disabled) { border-color: #e5b76b; background: linear-gradient(105deg, #633b25, #341f14); }
+.qcard.on, .qcard.on:hover:not(:disabled) { background: var(--grain), linear-gradient(110deg, #8b3027, #471718); border-color: #f7c272; box-shadow: inset 4px 0 #f2bd66, inset 0 0 0 2px #42170e, 0 0 0 1px #a6753b; }
+.qcard b:not(.num) { display: block; color: #ffeac1; font: 700 15px/1.26 var(--display); letter-spacing: .025em; }
+.qcard small { display: block; margin-top: 3px; }
+.qcard small .num { font-size: 13px; }
+.qseal { flex: none; display: grid; place-items: center; width: 37px; height: 37px; border: 1px solid #af8043; border-radius: 50%; color: #f6c36d;
+  background: radial-gradient(#53351d, #1c0f0a 80%); box-shadow: inset 0 0 0 2px #291508, inset 0 0 0 3px #876131, 0 2px 2px #0008; }
+.qseal svg { width: 20px; height: 20px; }
+.qpast b { color: #e2c8a3; }
+.qdetail, .qempty { min-width: 0; align-self: start; background: var(--grain), linear-gradient(115deg, #3b261a, #251611); border: 1px solid #c89751; box-shadow: 0 4px 6px #0c0605a8, inset 0 0 0 3px #190e08; padding: 5px 5px 14px; }
+.qview { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: clamp(154px, 25vh, 197px); background: #27130d; border-bottom: 1px solid #bf8e4a; }
+.qview canvas, .qview::after { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; z-index: -2; }
+.qview::after { content: ''; background: linear-gradient(0deg, #150a06 0%, #190a07d9 21%, transparent 69%); z-index: -1; }
+.qcaption { padding: 36px 15px 12px; color: #ffd27b; font: 700 12px/1.35 var(--display); letter-spacing: .1em; text-transform: uppercase; text-shadow: 0 1px 2px #000; }
+#modalBox .qcaption small { margin-left: 6px; text-transform: none; }
+#modalBox .qdetail .qcaption h3 { margin: 4px 0 0; border: 0; padding: 0; font: 700 24px/1.14 var(--display); letter-spacing: .035em; color: #fff1cd; text-transform: none; }
+.qsub, .qchips, .qbody, .qbtns { margin: 12px 14px 0; }
+.qsub { color: #f4d5a0; }
+.qchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.qchip { display: inline-flex; gap: 6px; align-items: center; border: 1px solid #795431; background: #1d120e; color: #ffe8bd; padding: 4px 8px; font-size: 14px; }
+.qchip svg { width: 16px; height: 16px; flex: none; color: #efbc73; }
+.qchip.gold, .qchip.warn { color: #ffd487; background: #482e13; border-color: #ad7d38; }
+.qchip.bad, .qchip.risk { background: #431e18; border-color: #a65542; }
+.qchip.risk svg { color: #ff9984; }
+.qbody { line-height: 1.45; }
+.qnote { color: #ffdfa0; margin-top: 10px; padding-left: 10px; border-left: 3px solid #d39743; }
+.qbtns { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid #785330; }
+.qbtns button { min-height: 37px; padding: 7px 18px; font-size: 14px; }
+.qbtns .bad { margin-right: auto; }
+.qbtns [data-act="questgo"] { min-width: 140px; }
+#modalBox .jpquests .qfoot { display: block; margin: 12px 0 0; text-align: center; font-style: italic; }
+.qempty { margin: 14px auto 2px; max-width: 640px; }
+.qempty canvas { display: block; width: 100%; }
+#modalBox .qempty p { margin: 15px 18px 4px; line-height: 1.55; }
+@media (max-width: 760px) {
+  #modal #modalBox.questbox:has(.jpquests) { padding: 12px; }
+  #modalBox .quests:has(.jpquests) .jhead { gap: 6px; padding-bottom: 6px; margin-bottom: 6px; }
+  #modalBox .quests:has(.jpquests) h2 { font-size: 20px; }
+  #modalBox .quests .jhead svg { width: 40px; height: 33px; }
+  .quests:has(.jpquests) .jtabs { order: 1; width: 100%; }
+  .quests:has(.jpquests) .jtabs button { flex: 1; padding: 4px 2px; }
+  .qtabs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .qtabs button { font-size: 12px; padding: 4px 1px; }
+  .qsum { gap: 3px 12px; margin: 7px 0; font-size: 13px; }
+  .qsum span + span { border: 0; padding: 0; }
+  .qboard { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .qlist { max-height: 115px; gap: 4px; }
+  .qcard { min-height: 52px; padding: 6px 10px; }
+  .qcard b:not(.num) { font-size: 14px; }
+  .qview { min-height: 110px; }
+  .qcaption { padding: 25px 10px 8px; }
+  #modalBox .qdetail .qcaption h3 { font-size: 19px; }
+  .qsub, .qchips, .qbody, .qbtns { margin: 8px 7px 0; }
+  .qbody { font-size: 14px; line-height: 1.38; }
+  .qchip { padding: 3px 6px; font-size: 13px; }
+  .qbtns button { flex: auto; padding: 7px 12px; }
+}
 
 /* the arena: what a bout and a card came to */
 .lrow.gres .end { font-size: 12px; white-space: nowrap; }
 .lrow.gres.old { opacity: .75; }
 .foughtbox small { display: block; margin-top: 3px; }
 .lrow.done .end .good, .lrow.done .end .bad, .lrow.done .end .gold { opacity: 1; }
-
-/* stories of the places */
-.quests .qcard.tale { border-left-color: #4a7ab8; }
 
 /* the landmark the column stands at, and what it is good for */
 #camp .here { margin: 0 0 6px; padding: 5px 8px 6px; background: #1c140f; border: 1px solid var(--bronze-d); border-left: 3px solid var(--bronze); font-size: 12px; line-height: 1.35; }

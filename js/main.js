@@ -2800,11 +2800,21 @@ function ruinModal() {
     <div class="row"><button class="primary" data-act="ruinstart">${$t('main.ruinModal.begin_as_the_heir')}</button></div>`;
 }
 // The journal written again where it stands, with its faces.
-function journalPaint() { if (journalUp()) { modalQueue[0] = journalModal(); paintModal(); journalFit(); } }
+function journalPaint() {
+  if (!journalUp()) return;
+  const list = $('#modalBox .qlist'), top = list ? list.scrollTop : 0;
+  modalQueue[0] = journalModal(); paintModal(); journalFit(top);
+}
 // Its faces painted once it is on the page, and the story turned to the act it stands in.
-function journalFit() {
+function journalFit(top = 0) {
   const box = $('#modalBox'); if (!box) return;
   paintPortraits(box);
+  const list = box.querySelector('.qlist'), pick = box.querySelector('.qcard[aria-pressed="true"]');
+  if (list && pick) {
+    list.scrollTop = top;
+    if (pick.offsetTop < list.scrollTop) list.scrollTop = pick.offsetTop;
+    else if (pick.offsetTop + pick.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = pick.offsetTop + pick.offsetHeight - list.clientHeight;
+  }
   const acts = box.querySelector('.jacts'), now = box.querySelector('.jact.now');
   if (acts && now) acts.scrollTop = now.offsetTop;      // (.jacts is the parent its acts are measured from)
 }
@@ -2846,14 +2856,15 @@ const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
 function journalModal() {
   const at = JOURNAL_TABS.includes(ui.jtab) ? ui.jtab : 'quests', F = G.field;
   const J = typeof sagaJournal === 'function' && sagaJournal(), lore = journalLore();
-  const n = { quests: typeof questsInHand === 'function' ? questsInHand() : 0, story: J ? J.lines.length : 0, lore: lore.n };
+  const n = { quests: at !== 'quests' && typeof questsInHand === 'function' ? questsInHand() : 0, story: J ? J.lines.length : 0, lore: lore.n };
   const names = { quests: $t('main.journalModal.names.quests'), story: $t('main.journalModal.names.the_story'), lore: $t('main.journalModal.names.lore') };
   const tabs = JOURNAL_TABS.map(k => `<button class="${k === at ? 'on' : ''}" data-act="jtab" data-v="${k}" role="tab" aria-selected="${k === at}">${names[k]}${n[k] ? ` <span class="num">${n[k]}</span>` : ''}</button>`).join('');
   const where = at === 'quests' ? `<small>${F ? $t('main.journalModal.where.from_where_the_column_stands') : $t('main.journalModal.where.from_the_town_gate')}</small>` : at === 'story' ? `<small>${$t('main.journalModal.where.what_my_uncle_owed')}</small>` : `<small>${$t('main.journalModal.where.what_the_house_has_learned_of')}</small>`;
   const page = at === 'quests' ? (typeof questsPage === 'function' ? questsPage() : '') : at === 'story' ? journalStory(J) : lore.html;
-  return `<div class="quests"><div class="jhead"><h2>${$t('main.journalModal.journal_where', { where })}</h2><div class="jtabs" role="tablist">${tabs}</div></div>
+  const close = `<button class="primary" data-act="close">${$t('main.journalModal.close_j')}</button>`;
+  return `<div class="quests"><div class="jhead">${at === 'quests' ? titleCrest() : ''}<h2>${$t('main.journalModal.journal_where', { where })}</h2><div class="jtabs" role="tablist">${tabs}</div>${at === 'quests' ? close : ''}</div>
     <div class="jpage ${at === 'story' ? 'jpstory' : at === 'lore' ? 'jplore' : 'jpquests'}">${page}</div>
-    <div class="row"><button class="primary" data-act="close">${$t('main.journalModal.close_j')}</button></div></div>`;
+    ${at === 'quests' ? '' : `<div class="row">${close}</div>`}</div>`;
 }
 // The story page: each act with the chapters told in it, oldest first, and what is waited for now; an act not yet begun
 // says only which arena it waits for. Beside it the uncle's note, and the faces of those the story has brought.
@@ -3060,7 +3071,17 @@ const eventArt = id => { const sc = eventScene(id), y = $('#yard'); return sc ? 
 function paintEventArt() {
   document.querySelectorAll('[data-evface]').forEach(cv => { const g = evFaces[+cv.dataset.evface]; if (g) try { if (g.speaks) drawPortrait(cv, g.speaks[0], 1, g.speaks[1], g.speaks[2]); else drawPortrait(cv, g, 0); } catch (e) { cv.style.display = 'none'; } });
   document.querySelectorAll('[data-evart]').forEach(cv => {
-    try { const T = performance.now() / 1000; if (cv.dataset.evart === 'ludus') drawYard(cv, T); else drawPlace(cv, T, cv.dataset.evart); sceneShade(cv, cv.width / 590, true); } catch (e) { cv.style.display = 'none'; }
+    try {
+      const T = performance.now() / 1000, scene = cv.dataset.evart;
+      if (scene === 'ludus') drawYard(cv, T);
+      else if (scene === 'square') {
+        // Frame the fountain using the still layer. Drawing the live village would also move its people.
+        const town = villageLayer(), scale = town.width / VILLAGE.W, c = cv.getContext('2d');
+        c.imageSmoothingEnabled = false;
+        c.drawImage(town, 148 * scale, 72 * scale, 295 * scale, 95 * scale, 0, 0, cv.width, cv.height);
+      } else drawPlace(cv, T, scene);
+      sceneShade(cv, cv.width / 590, true);
+    } catch (e) { cv.style.display = 'none'; }
   });
 }
 // How things stood before an answer was given, and what the answer changed: shown under the outcome so that nobody has
@@ -4206,12 +4227,14 @@ const ACTIONS = {
   journal(v) {
     if (modalQueue.length) { if (journalUp()) closeModal(); return; }
     if (JOURNAL_TABS.includes(v)) ui.jtab = v;
-    ui.dropArm = null; SFX.ui('scroll'); showModal(journalModal()); journalFit();
+    ui.qtab = 'all'; ui.qpick = null; ui.dropArm = null; SFX.ui('scroll'); showModal(journalModal()); journalFit();
   },
   menujournal() { closeModal(); ACTIONS.journal(); },
   jtab(v) { ui.jtab = v; ui.dropArm = null; SFX.ui('tick'); journalPaint(); const b = $('#modalBox'); if (b) b.scrollTop = 0; },
   questdrop(v) { if (ui.dropArm !== +v) { ui.dropArm = +v; SFX.ui('warn'); } else { ui.dropArm = null; if (errandDrop(+v)) { SFX.ui('thud'); save(); render(); } } journalPaint(); },
-  qtab(v) { ui.qtab = +v; ui.dropArm = null; SFX.ui('tick'); journalPaint(); },
+  qtab(v) { ui.qtab = v; ui.qpick = null; ui.dropArm = null; SFX.ui('tick'); journalPaint(); },
+  qpick(v) { ui.qpick = v; ui.dropArm = null; SFX.ui('tick'); journalPaint(); },
+  qcancel() { ui.dropArm = null; SFX.ui('tick'); journalPaint(); },
   questgo(v) { if (modalQueue.length) closeModal(); if (ui.man) ACTIONS.manback(); ACTIONS.wildgo(v); },
   wildgo(v) {
     // A sending, as a click on the map is (provClick): to a landmark where whatever it is waits in the picture, and up to
