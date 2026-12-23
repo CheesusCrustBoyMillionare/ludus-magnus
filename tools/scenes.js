@@ -200,17 +200,19 @@ function sceneAudit(asked) {
     const merge = (key, list, state) => { const had = all[key] || (all[key] = []), seen = new Set(had.map(f => f.kind + ' ' + f.at)); for (const f of list) if (!seen.has(f.kind + ' ' + f.at)) { seen.add(f.kind + ' ' + f.at); had.push(state ? Object.assign(f, { note: f.note + ' (' + state + ')' }) : f); } };
     for (const name of Object.keys(LAND_SCENES)) { const L = LAND_SCENES[name], W = L.walk, id = taleOf[name], states = [[null, null, false]];
       if (id) { for (const tale of [{ step: 0 }, { step: 1 }, { step: 1, help: true, asked: true, paid: true, proof: true, seen: true, child: true, tasted: true, bought: true }, { step: 2 }]) states.push([tale, null, false]); for (const e of endsOf[id]) states.push([{ step: 2, done: day0, end: e }, null, false]); }
+      // (and with a story that follows on another standing there: what is written down of both, at each step of the second and after each of its ends)
+      for (const next in TALES) { const T = TALES[next]; if (T.after && T.steps.some(S => S.mark === name)) for (const st of T.steps.map((S, step) => ({ step, grave: true })).concat(Object.keys(T.lore).map(end => ({ step: 3, done: day0, end, grave: true })))) states.push([{ step: 0, then: { [T.after.tale]: { step: 2, done: day0, end: T.after.end }, [next]: st } }, null, false]); }
       for (const wait of ['tale', 'errand_fetch', 'errand_fight', 'errand_give']) states.push([null, wait, false]);
       states.push([null, null, true]);
       for (const [tale, wait, used] of states) { let B = null;
-        if (id) { if (tale) M.tales[id] = JSON.parse(JSON.stringify(tale)); else delete M.tales[id]; }
+        if (id) { if (tale) M.tales[id] = JSON.parse(JSON.stringify(tale)); else delete M.tales[id]; } for (const next in TALES) if (TALES[next].after) delete M.tales[next]; if (tale && tale.then) Object.assign(M.tales, JSON.parse(JSON.stringify(tale.then)));
         if (used) M.used[name] = G.day; else delete M.used[name];
         waits = wait === 'tale' ? [{ kind: 'tale', name: 'Somebody', x: 0, y: 0 }] : wait ? [{ kind: wait, errand: true, name: 'Somebody waiting', x: 0, y: 0 }] : [];
         yardForce = { weather: 'clear', u: 0.3 };
         prov.scene = { name, t0: performance.now() - 5000, told: null, look: '', hover: null };      // (walked about, as wildEnter puts the school there)
         for (let i = 0; i < 6; i++) landStep(0.05);
-        merge(L.key, faults(L.key, (x, y) => landIn(W, B || (B = landBlocks(W)), x, y), W.top, W.foot), (tale ? 'story at ' + (tale.end || 'step ' + tale.step + (tale.help ? ', helped' : '')) : '') + (wait ? 'with ' + wait + ' waiting' : '') + (used ? 'the school resting' : '')); }
-      if (id) delete M.tales[id]; delete M.used[name]; }
+        merge(L.key, faults(L.key, (x, y) => landIn(W, B || (B = landBlocks(W)), x, y), W.top, W.foot), (tale ? 'story at ' + (tale.then ? JSON.stringify(tale.then) : tale.end || 'step ' + tale.step + (tale.help ? ', helped' : '')) : '') + (wait ? 'with ' + wait + ' waiting' : '') + (used ? 'the school resting' : '')); }
+      if (id) delete M.tales[id]; for (const next in TALES) if (TALES[next].after) delete M.tales[next]; delete M.used[name]; }
     prov.scene = null; waits = [];
     // A room is looked at as it is seen from outside, with nobody in it; with everything that can bar the way stood in
     // it, and a find; with the column resting at its fire; and, if ways lead on out of it, with every look of opening

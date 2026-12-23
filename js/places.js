@@ -897,7 +897,9 @@ const PLACE_SCENES = {
     E.stands(141); R(138, 128, 2, 13, '#4a3520'); R(154, 128, 2, 13, '#4a3520'); R(134, 127, 26, 2, '#5e4426'); R(124, 123, 12, 2, '#55504a'); R(124, 123, 12, 1, '#6f7478'); R(134, 124, 26, 3, '#6b4526'); R(134, 124, 26, 1, '#8a6230');
     for (let c = 0; c < 13; c++) { const x = 134 + c * 2; pole = 122 - Math.round((1 + 9 * open) * (c + 1) / 13); R(x, pole + 2, 2, 122 - pole, c % 2 ? '#2a1f18' : '#3f2f22'); R(x, pole, 2, 2, '#7a5530'); R(x, pole, 2, 1, '#9a7038'); }
     R(160, pole, 7, 2, '#6b4f2c'); R(160, pole, 7, 1, '#8a6a3a'); E.stands();
-    E.P(171, 143, -1, { tunic: '#7a6a4a', hair: '#6a4a2a', skin: '#d9a57c', hand: [5, pole - 143] });
+    const miller = taleEnd('widower') === 'smith';      // (the boy, or Gnaeus the miller, if his wife would not have him back: TALES.widower in wilds.js)
+    E.P(171, 143, -1, Object.assign({ hand: [5, pole - 143] }, miller ? { staff: 1, tunic: '#b8a888', apron: '#3a2a1c', hair: '#8a8a8a', skin: '#c9966c' } : { tunic: '#7a6a4a', hair: '#6a4a2a', skin: '#d9a57c' }));
+    if (miller) E.sign(170, 92, $t('places.PLACE_SCENES.smith.gnaeus_5_off'), true);
     for (let i = 0; i < 9; i++) { const p = (T * 0.22 + i / 9) % 1, ex = 52 + (i * 13) % 48 + Math.sin(p * 7 + i) * 4 + p * 14, ey = 116 - p * (40 + (i % 3) * 16); E.ctx().globalAlpha = (1 - p) * 0.9; R(ex, ey, 1, 1, i % 3 ? '#ffb060' : '#ffe9a0'); } E.ctx().globalAlpha = 1;      // embers going up out of it
     // a small barred window over the tools, for the day to come in at
     R(138, 22, 30, 26, '#241a14'); R(140, 24, 26, 22, E.night > 0.6 ? '#1a2234' : '#9fc4dc'); R(140, 24, 26, 3, E.night > 0.6 ? '#141a28' : '#c4dcea'); for (let x = 146; x < 166; x += 7) R(x, 24, 1, 22, '#3a2a1c'); R(136, 48, 34, 2, '#55402a');

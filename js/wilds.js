@@ -459,7 +459,7 @@ function wildHeir(shift) {
   if (!M || !shift) return;
   for (const o of [M.done, M.safe || {}]) for (const k in o) if (typeof o[k] === 'number') o[k] = Math.max(1, o[k] - shift);
   for (const k in M.used || {}) M.used[k] -= shift;
-  for (const id in M.tales || {}) { const t = M.tales[id]; if (t.wait) t.wait -= shift; if (typeof t.done === 'number') t.done = Math.max(1, t.done - shift); }
+  for (const id in M.tales || {}) { const t = M.tales[id]; if (t.wait) t.wait -= shift; if (t.due !== undefined) t.due -= shift; if (typeof t.done === 'number') t.done = Math.max(1, t.done - shift); }
 }
 const fogAt = (fx, fy) => { if (fx < 0 || fy < 0 || fx >= WILD.FW || fy >= WILD.FH) return false; const i = fy * WILD.FW + fx; return (wildMap().fog[i >> 3] & (1 << (i & 7))) !== 0; };
 const wildSeen = (x, y) => fogAt(Math.floor(x / WILD.FOG), Math.floor(y / WILD.FOG));
@@ -2132,11 +2132,50 @@ function columnLost(t, id, F) {
   return $t('wilds.columnLost.v_is_on_his_back_among_the', { v: by ? by.name : $t('wilds.taleLead.name.your_man') });
 }
 
+// THE MILLER COMES HOME (TALES.widower). A mermaid lives five years, and the miller who stayed with one at the hot
+// spring did not know it. Two years to three after he stayed (WIDOW_WEEKS; the week is written down with his story as
+// due) she is dead and he is on the bank, and his story says so (talesAge); the second one stands open from then.
+const WIDOW_WEEKS = [104, 156];
+const widowerDebt = id => 30 * taleTier(id);      // what he owes the charcoal burners
+// Has the miller left his mill? (He went to the water and stayed there, and he has not been taken back since.)
+const millerGone = () => ['stayed', 'widowed'].includes(taleEnd('miller')) && taleEnd('widower') !== 'taken';
+// Where the second story stands: { step, end, done, ... }, or null while the miller is not on the bank yet.
+const widowerTale = () => (taleEnd('miller') === 'widowed' ? wildMap().tales.widower || { step: 0 } : null);
+// How it ends, and the telling of it (how: he asked her himself, the school gave its word for him, or he was taken
+// away). She has him back if he has done enough about it himself; for one the school answers for, half as much will do.
+function widowerEnds(t, id, how) {
+  const good = t.good || 0, out = [];
+  t.end = (how === 'asked' && good >= 2) || (how === 'pledged' && good >= 1) ? 'taken' : 'smith';
+  if (t.end === 'taken') {
+    out.push(how === 'pledged' ? $t('wilds.widowerEnds.you_tell_her_that_your_school') : $t('wilds.widowerEnds.he_does_not_make_a_speech_of_it'));
+    out.push($t('wilds.widowerEnds.the_mill_is_mine_varia_says_it'));
+    const n = taleCoin(id, 30); favor('guild', 2); if (how === 'asked') G.fame += 2;
+    out.push(`${$t('wilds.widowerEnds.she_pays_you_n_denarii_for_your', { n, v: how === 'asked' ? ', fame +2' : '' })}`);
+  } else {
+    out.push(how === 'left' ? (t.step > 1 ? $t('wilds.widowerEnds.you_put_a_hand_on_his_shoulder') : $t('wilds.widowerEnds.gnaeus_looks_at_the_wheel_which'))
+      : how === 'pledged' ? $t('wilds.widowerEnds.you_tell_her_that_your_school_2')
+      : $t('wilds.widowerEnds.he_says_that_he_was_a_fool_that'));
+    out.push($t('wilds.widowerEnds.you_take_him_on_to_the_town_the'));
+  }
+  if (t.debt !== 'comb') { const n = taleCoin(id, 34); out.push(`${$t('wilds.widowerEnds.before_you_go_gnaeus_gives_you', { n })}`); }
+  return out.join(' ');
+}
+// What time does to a story that is over: called as each week begins (endDay, sim.js).
+function talesAge() {
+  const t = ((G.dynasty && G.dynasty.map && G.dynasty.map.tales) || {}).miller;
+  if (!t || !t.done || t.end !== 'stayed') return;
+  if (t.due === undefined) t.due = t.done + rint(WIDOW_WEEKS[0], WIDOW_WEEKS[1]);
+  if (G.day < t.due) return;
+  t.end = 'widowed';
+  log($t('wilds.talesAge.carters_from_the_hills_say_that'), 'gold');
+}
+
 const TALES = {
   // ---- the mill, and the hot spring ----
   miller: { name: $t('wilds.TALES.miller.the_millers_wife'),
     lore: { stayed: { 'The mill': $t('wilds.TALES.miller.the_millers_wife_runs_the_mill'), 'The hot spring': $t('wilds.TALES.miller.the_miller_is_still_here_sitting') },
-      dragged: { 'The mill': $t('wilds.TALES.miller.the_miller_is_home_again_he_will') }, home: { 'The mill': $t('wilds.TALES.miller.the_miller_is_home_again_and') } },
+      dragged: { 'The mill': $t('wilds.TALES.miller.the_miller_is_home_again_he_will') }, home: { 'The mill': $t('wilds.TALES.miller.the_miller_is_home_again_and') },
+      widowed: { 'The mill': $t('wilds.TALES.miller.the_millers_wife_runs_the_mill'), 'The hot spring': $t('wilds.TALES.miller.the_miller_sits_on_the_bank_now') } },      // (what "stayed" comes to in two years or three: talesAge)
     steps: [
       { mark: $t('wilds.LANDMARKS.the_mill'), who: $t('wilds.TALES.miller.the_millers_wife'), title: $t('wilds.TALES.miller.the_miller_is_missing'),
         text: () => `${$t('wilds.TALES.miller.a_woman_comes_out_of_the_mill')}`,
@@ -2566,6 +2605,44 @@ const TALES = {
             favor('magistrate', 3); return $t('wilds.TALES.runaway.you_will_not_be_paid_for'); } },
         ] },
     ] },
+
+  // ---- the hot spring again, two years on or three: the miller out of it, and what becomes of him ----
+  // Whether Varia has him back goes by what he has done about it himself, and not by what was done for him (t.good):
+  // the grave he dug, the sacks he carried, the debt he worked off or gave up the last of Thalna to pay. Whoever
+  // pays it for him saves a week, and does him no good at all with her. Otherwise he goes to the blacksmith.
+  widower: { name: $t('wilds.TALES.widower.the_miller_comes_home'), after: { tale: 'miller', end: 'widowed' },
+    lore: { taken: { 'The mill': $t('wilds.TALES.widower.varia_has_the_mill_and_gnaeus'), 'The hot spring': $t('wilds.TALES.widower.somebody_leaves_a_small_loaf_on') },
+      smith: { 'The mill': $t('wilds.TALES.widower.varia_runs_the_mill_alone_her'), 'The hot spring': $t('wilds.TALES.widower.nobody_sits_on_the_bank_now_and') } },
+    steps: [
+      { mark: $t('wilds.LANDMARKS.the_hot_spring'), who: $t('wilds.TALES.widower.the_miller_on_the_bank'), title: $t('wilds.TALES.widower.the_miller_out_of_the_water'),
+        text: () => $t('wilds.TALES.widower.gnaeus_the_miller_is_out_of_the'),
+        opts: [
+          { label: () => $t('wilds.TALES.widower.walk_him_down_to_the_mill'), run: () => $t('wilds.TALES.widower.he_has_to_look_for_his_boots') },
+          { label: () => $t('wilds.TALES.widower.help_him_bury_her_first_tiring'), run: t => { t.good = 1; t.grave = true; taleTire(6); return $t('wilds.TALES.widower.she_weighs_no_more_than_a_child'); } },
+          { label: () => $t('wilds.TOWN_EVENTS.physician.refuse'), go: 'wait', run: () => $t('wilds.TALES.widower.he_nods_as_if_he_had_expected_it') },
+        ] },
+      { mark: $t('wilds.LANDMARKS.the_mill'), title: $t('wilds.TALES.widower.gnaeus_at_his_own_gate'),
+        text: () => $t('wilds.TALES.widower.varia_sees_him_from_the_oven_she'),
+        opts: [
+          { label: () => $t('wilds.TALES.widower.take_him_to_the_charcoal_burners'), run: () => $t('wilds.TALES.widower.gnaeus_knows_the_way_he_says') },
+          { label: () => $t('wilds.TALES.widower.have_him_carry_her_sacks_in'), run: t => { t.good = (t.good || 0) + 1; taleTire(6); return $t('wilds.TALES.widower.your_men_start_on_the_stack_and'); } },
+          { label: () => $t('wilds.TALES.widower.tell_him_to_give_it_up_and_take'), go: 'end', run: (t, id) => widowerEnds(t, id, 'left') },
+        ] },
+      { mark: $t('wilds.LANDMARKS.the_charcoal_burners'), title: $t('wilds.TALES.widower.two_winters_of_charcoal'),
+        text: (t, id) => `${$t('wilds.TALES.widower.the_burners_know_gnaeus_at_once', { widowerDebt: widowerDebt(id) })}`,
+        opts: [
+          { label: () => $t('wilds.TALES.widower.work_it_off_with_him_a_week'), run: t => { t.good = (t.good || 0) + 2; t.debt = 'worked'; taleTire(8); fieldDay('forage'); return $t('wilds.TALES.widower.it_takes_the_week_your_men_cut'); } },
+          { label: (t, id) => $t('wilds.TALES.widower.pay_it_for_him_widowerdebt', { widowerDebt: widowerDebt(id) }), ok: (t, id) => G.denarii >= widowerDebt(id), run: (t, id) => { G.denarii -= widowerDebt(id); t.debt = 'paid'; return $t('wilds.TALES.widower.you_count_it_out_and_the_old_man'); } },
+          { label: () => $t('wilds.TALES.widower.tell_him_to_sell_the_comb'), run: t => { t.good = (t.good || 0) + 2; t.debt = 'comb'; return $t('wilds.TALES.widower.he_is_a_long_time_about_it_then'); } },
+        ] },
+      { mark: $t('wilds.LANDMARKS.the_mill'), title: $t('wilds.TALES.widower.varias_answer'),
+        text: t => $t('wilds.TALES.widower.the_charcoal_has_come_before_you', { v: t.debt === 'worked' ? $t('wilds.TALES.widower.varia_looks_at_gnaeuss_hands') : t.debt === 'comb' ? $t('wilds.TALES.widower.you_had_a_comb_varia_says_the') : $t('wilds.TALES.widower.and_who_paid_for_it_varia_says'), v2: (t.good || 0) >= 2 ? $t('wilds.TALES.widower.the_gate_is_open_she_has_taken') : (t.good || 0) === 1 ? $t('wilds.TALES.widower.the_gate_is_open_but_she_is') : $t('wilds.TALES.widower.the_gate_is_shut_she_has_not_put') }),
+        opts: [
+          { label: () => $t('wilds.TALES.widower.let_him_ask_her_himself'), go: 'end', run: (t, id) => widowerEnds(t, id, 'asked') },
+          { label: () => $t('wilds.TALES.widower.give_her_your_own_word_for_him'), go: 'end', run: (t, id) => { G.fame = Math.max(0, G.fame - 2); return widowerEnds(t, id, 'pledged'); } },
+          { label: () => $t('wilds.TALES.widower.take_him_to_the_blacksmith'), go: 'end', run: (t, id) => widowerEnds(t, id, 'left') },
+        ] },
+    ] },
 };
 
 // The places where a story stands just now: somebody waiting, or the next place it leads.
@@ -2575,6 +2652,7 @@ function taleSites() {
   for (const id in TALES) {
     const t = B[id] || { step: 0 };
     if (t.done || (t.wait && t.wait > G.day)) continue;
+    if (TALES[id].after && taleEnd(TALES[id].after.tale) !== TALES[id].after.end) continue;      // (a story that follows on another stands open only once that one has ended so)
     if (TALES[id].saga && !(G.dynasty.saga && G.dynasty.saga.ch === TALES[id].saga)) continue;      // (a story of the main story stands open only at its chapter: saga.js)
     const S = TALES[id].steps[t.step], p = S && landmarkAt(S.mark);
     if (!p) continue;
@@ -2587,9 +2665,9 @@ const talesOpen = () => Object.keys(TALES).filter(id => { const t = taleBook()[i
 // What a landmark has to say for itself once a story has ended there.
 function taleLore(name) {
   if (typeof G === 'undefined' || !G || !G.dynasty) return '';
-  const B = taleBook();
-  for (const id in TALES) { const t = B[id], L = t && t.done && TALES[id].lore && TALES[id].lore[t.end]; if (L && L[name]) return L[name]; }
-  return '';
+  const B = taleBook(); let said = '';
+  for (const id in TALES) { const t = B[id], L = t && t.done && TALES[id].lore && TALES[id].lore[t.end]; if (L && L[name] && (!said || TALES[id].after)) said = L[name]; }      // (one that follows on another has the last word)
+  return said;
 }
 // Moves a story on: to its next place, to its end, or aside for a few days if the school would not hear it.
 function taleMove(id, go) {
@@ -2657,7 +2735,8 @@ const LAND_USE = {
   'The bee garden': { verb: $t('wilds.LAND_USE.verb.buy_honey_for_the_wounds'), cost: 15, cool: 3, what: $t('wilds.LAND_USE.what.nothing_closes_a_cut_like_it_the'), fx: { heal: 0.1, mend: 1 },
     alt: { 'vintner.supper': { cost: 10, what: $t('wilds.LAND_USE.alt.albia_is_in_a_generous_temper'), fx: { heal: 0.12, mend: 1 } } } },
   'The mill': { verb: $t('wilds.LAND_USE.verb.buy_bread'), cost: 10, what: $t('wilds.LAND_USE.what.new_bread_from_the_mill_oven'), fx: { rest: 12, cheer: 3 },
-    alt: { 'miller.stayed': { cost: 5, what: $t('wilds.LAND_USE.alt.varia_runs_it_alone_now_and_the'), fx: { rest: 15, cheer: 4 } },
+    alt: { 'widower.taken': { cost: 0, what: $t('wilds.LAND_USE.alt.gnaeus_carries_it_out_to_you_and'), fx: { rest: 15, cheer: 5 } },      // (a story that follows on another before that one: the first that fits is taken)
+      'miller.stayed': { cost: 5, what: $t('wilds.LAND_USE.alt.varia_runs_it_alone_now_and_the'), fx: { rest: 15, cheer: 4 } }, 'miller.widowed': { cost: 5, what: $t('wilds.LAND_USE.alt.varia_runs_it_alone_now_and_the'), fx: { rest: 15, cheer: 4 } },
       'miller.dragged': { cost: 5, what: $t('wilds.LAND_USE.alt.gnaeus_serves_you_himself_at'), fx: { rest: 12, cheer: 3 } }, 'miller.home': { cost: 5, what: $t('wilds.LAND_USE.alt.gnaeus_serves_you_himself_at_2'), fx: { rest: 12, cheer: 4 } } } },
   'A wreck on the strand': { verb: $t('wilds.LAND_USE.verb.pick_over_the_wreck'), cool: 6, what: $t('wilds.LAND_USE.what.the_sea_brings_something_in_on'), fx: { coin: [3, 12] },
     alt: { 'beacon.dark': { what: $t('wilds.LAND_USE.alt.there_are_two_hulks_now_and_the'), fx: { coin: [10, 30], cheer: -3 } }, 'beacon.lit': { what: $t('wilds.LAND_USE.alt.with_the_beacon_lit_little_comes'), fx: { coin: [1, 5] } } } },
@@ -3779,6 +3858,8 @@ function townRumours() {
   // a man worth going out for, for as long as he is still out there
   { const t = (wildMap().tales || {}).column, spot = !(t && t.done) && (typeof document === 'undefined' || landmarkCache) ? landmarkAt($t('wilds.LANDMARKS.the_unfinished_columns')) : null;
     if (spot) say($t('wilds.townRumours.there_is_a_man_up_at_the', { at: at(spot) })); }
+  // the miller on the bank of the hot spring, until somebody walks him down from it
+  { const w = widowerTale(); if (w && !w.step) say($t('wilds.townRumours.the_miller_has_come_out_of_the')); }
   // the Magistrate's bounty, the worst of the regions, and the ones the school has made safe
   if (bountyLive()) { const left = G.bounty.until - G.day; say($t('wilds.townRumours.the_magistrate_will_pay_for', { rumourName: rumourName(G.bounty.name), rumourName2: rumourName(G.bounty.region), rumourWay: rumourWay(G.bounty.x, G.bounty.y), v: left > 0 ? $t('wilds.townRumours.left_more_week_v_and_the_offer', { left, v: left === 1 ? '' : 's' }) : $t('wilds.townRumours.the_offer_ends_this_week') })); }
   { const tally = regionTally(), worst = Object.keys(tally).map(r => ({ r, left: tally[r].n - tally[r].done })).filter(o => o.left >= 2).sort((a, b) => b.left - a.left)[0];
