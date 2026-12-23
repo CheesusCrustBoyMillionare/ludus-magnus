@@ -2900,6 +2900,63 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
   return seen + ' pictures of five schools; a man is ' + Math.round(blocks / (SCHOOLS.length * 4 * 4 * poses.length)) + ' blocks, and ' + most + ' at the most';
 }));
 
+test('gladiator profiles: leaving a fighter or his tab cancels a half-confirmed order', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad(); vil.inside = 'ludus'; G.tut.on = false;
+  const [a, b] = G.roster;
+  a.traits = ['ironlungs']; G.denarii = 600;
+  ACTIONS.sel(a.id); ACTIONS.dtab('orders'); ACTIONS.msell(a.id);
+  assert(ui.sellArm === a.id, 'the first press should ask for confirmation');
+  ACTIONS.sel(b.id); ACTIONS.sel(a.id); ACTIONS.msell(a.id);
+  assert(byId(a.id) === a && ui.sellArm === a.id, 'a sale survived a change of fighter');
+  ACTIONS.dtab('stats'); ACTIONS.forget(a.id, 'ironlungs');
+  assert(!ui.sellArm && ui.forgetArm, 'wrong confirmation on the stats tab');
+  ACTIONS.dtab('gear'); ACTIONS.dtab('stats'); ACTIONS.forget(a.id, 'ironlungs');
+  assert(a.traits.includes('ironlungs') && G.denarii === 600, 'a charge survived a change of tab');
+  ACTIONS.forget(a.id, 'ironlungs');
+  assert(!a.traits.includes('ironlungs') && G.denarii === 600 - forgetCost(a), 'two presses did not unlearn the perk');
+}));
+
+test('gladiator profiles: five roster tabs and the full page share moves, equipment and the whole story', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad(); vil.inside = 'ludus'; G.tut.on = false;
+  const [g, other] = G.roster, direct = html => !/<(?:details|summary|select|datalist)\b|aria-haspopup|role="(?:combobox|listbox)"/.test(html);
+  ui.sel = g.id; g.stats = { str: 3, agi: 3, skl: 3 }; g.abil = [];
+  assert(!abilityBlock(g).includes('data-act="absig"'), 'the fallback blow cannot be a signature');
+  g.stats = { str: 17, agi: 12, skl: 14 };
+  const known = abilitiesKnown(g), carried = abilitiesOf(g), reserve = known.find(x => !carried.includes(x));
+  const first = carried[0], last = carried[carried.length - 1];
+  const better = makeItem('weapon', 4, g.cls), weaker = makeItem('weapon', 1, g.cls);
+  g.gear.weapon = makeItem('weapon', 2, g.cls); G.armoury = [weaker, better];
+  g.quest = { id: 'brother', since: G.day }; g.perkPending = 1;
+  G.bonds = []; makeBond(g, other, 'friend');
+  for (let n = 1; n <= 12; n++) addStory(g, 'Bout number ' + n + '.');
+  const tabs = ['stats', 'abil', 'gear', 'story', 'orders'];
+  for (const k of tabs) {
+    ACTIONS.dtab(k);
+    const html = gladDetail(g);
+    assert(direct(html) && (html.match(/data-act="dtab"/g) || []).length === 5 && html.includes('data-v="' + k + '" aria-pressed="true"'), 'hidden choices or wrong page for ' + k);
+    assert(html.includes('data-act="manopen"') && html.includes('data-act="perk"'), 'the profile or perk cannot be reached');
+  }
+  const moves = abilityBlock(g);
+  assert((moves.match(/data-act="absig"/g) || []).length === ABILITY_CARRY && known.every(a => moves.includes(a.desc)), 'incomplete moves or stars');
+  ACTIONS.absig(g.id, first.id); ACTIONS.abil(g.id, reserve.id);
+  assert(signatureOf(g) === first && abilitiesOf(g).includes(reserve) && !abilitiesOf(g).includes(last), 'the wrong move was replaced');
+  const kit = gearBlock(g);
+  assert(kit.includes(itemName(better)) && kit.indexOf(itemName(better)) < kit.indexOf(itemName(weaker)) && kit.includes(itemDelta(better, g).text), 'the best fitting piece and its gain should be visible first');
+  ACTIONS.equip(g.id, better.id);
+  assert(g.gear.weapon === better && gearBlock(g).includes('data-act="unequip"'), 'the weapon was not equipped');
+  ACTIONS.unequip(g.id, 'weapon');
+  assert(!g.gear.weapon && G.armoury.includes(better), 'the weapon was not returned');
+  ACTIONS.manopen(g.id);
+  const page = manPage(g);
+  assert(direct(page) && !page.includes('data-act="dtab"') && page.includes('data-act="activity"'), 'school page is missing work or hides choices');
+  assert(page.includes('data-act="dossier"') && page.indexOf(QUESTS.brother.name) >= 0 && page.indexOf(QUESTS.brother.name) < page.indexOf('Bout number 12.') && page.indexOf('Bout number 12.') < page.indexOf('Bout number 1.'), 'lost a friendship, quest or earlier bout');
+  ACTIONS.manturn(1); assert(ui.man === other.id, 'next fighter');
+  ACTIONS.manback(); assert(!manOpen() && ui.sel === other.id, 'the roster did not follow him');
+  g.activity = 'agi'; wildEnter(); ACTIONS.manopen(g.id);
+  const camp = manPage(g);
+  assert(direct(camp) && !trains(g, 'agi') && !camp.includes('data-act="activity"') && camp.includes('data-act="questgo"') && camp.includes('data-act="gearmore"'), 'camp should have his journey and gear but no drills');
+}));
+
 test('the school roster: direct orders for one or everyone and a practice opponent for each man', () => wholeGame()(function () {
   titleEnd(); newGame(); afterLoad();
   vil.inside = 'ludus'; G.tut.on = false;

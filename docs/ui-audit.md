@@ -1,6 +1,6 @@
 # Ludus Magnus · UI audit
 
-**34 open** · [15 completed](#completed)
+**32 open** · [17 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
@@ -17,16 +17,6 @@ The art checklist from #91, developer panel, operating system file pickers, desk
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
 
 ## School and fighters
-
-- [ ] **07 · Fighter details in the roster** — Partial or earlier
-  - Ludus → select a fighter
-  - Review all five tabs together. Stats, abilities, learning and forgetting, equipment and comparisons, personal history, bonds and individual quests still use dense older panels. The weekly orders and practice controls already received a pass.
-  - [main.js L1225](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1225) · [main.js L1172](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1172) · [main.js L1199](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1199) · [main.js L2643](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2643) · [main.js L2559](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2559) · [main.js L1499](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1499) · [#86](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/86)
-
-- [ ] **08 · Full fighter profile** — Partial or earlier
-  - Open a fighter from school or camp
-  - The full-page portrait, fighter switcher, vitals, talents, gear, history and context-specific actions sit in a separate layout. It shares the updated work controls. Check both the school and travelling states.
-  - [main.js L1277](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1277) · [main.js L1326](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1326) · [#86](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/86) · [#89](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/89)
 
 - [ ] **09 · The School management panel** — Partial or earlier
   - Ludus → The School
@@ -239,6 +229,18 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - School → Practice → finish
   - The practice report shows defensive actions and coaching alongside the fighters, with direct controls to retry or move on.
   - [main.js L3689](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3689) · [main.js L3725](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3725) · [main.js L3731](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3731) · [#83](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/83) · [#84](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/84)
+
+### School and fighters
+
+- [x] **07 · Fighter details in the roster** — [PR 105](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/105)
+  - Ludus → select a fighter
+  - All five tabs keep vitals and rank progress in view. Compare gear by slot, choose a signature, swap moves or give orders directly. Personal quests sit above bonds and the full history.
+  - [main.js L1225](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1225) · [main.js L1172](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1172) · [main.js L1199](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1199) · [main.js L2643](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2643) · [main.js L2559](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2559) · [main.js L1499](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1499) · [#86](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/86)
+
+- [x] **08 · Full fighter profile** — [PR 105](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/105)
+  - Open a fighter from school or camp
+  - Switch fighters by portrait or arrow key. Skills, abilities, gear and story share one page, with section shortcuts on small screens. The school offers training orders and camp offers directions to a quest.
+  - [main.js L1277](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1277) · [main.js L1326](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1326) · [#86](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/86) · [#89](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/89)
 
 ### Already redesigned
 
