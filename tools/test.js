@@ -829,6 +829,19 @@ test('events: a new lot is put into the table with what all of it is besides, an
   assert(Object.keys(EVENTS).every(id => typeof EVENTS[id].title === 'string' || Object.getOwnPropertyDescriptor(EVENTS[id], 'title').get), 'an event has no title');
 }));
 
+test('wooden sword: the morale preview matches the actual gains for friends, rivals and fighters at the cap', () => game()(function () {
+  newGame();
+  G.roster.push(welcome(makeGladiator(30)), welcome(makeGladiator(30)), welcome(makeGladiator(30)));
+  const [g, friend, rival] = G.roster;
+  g.wins = FREE_WINS; G.bonds = []; makeBond(g, friend, 'friend'); makeBond(g, rival, 'rival');
+  G.roster.forEach((x, i) => { x.morale = [70, 48, 61, 87, 100][i]; });
+  const before = JSON.stringify(G), rows = freedomWitnesses(g);
+  assert(JSON.stringify(G) === before && rows.map(r => r.before).join() === '48,61,87,100', 'a preview must leave the school untouched and exclude the departing fighter');
+  assert(rows.filter(r => r.friend).length === 1 && rows[0].friend && rows.map(r => r.after).join() === '78,81,100,100', 'missing friendship bonus or morale cap');
+  freeMan(g);
+  assert(rows.every(r => r.man.morale === r.after) && !G.bonds.length, 'morale after departure differs from the preview');
+}));
+
 // What the lanista does with his own hand is a rule like any other, and is done the same way by whoever does it: the
 // button on the page, a check, or a campaign played with no page at all.
 test('the lanista\'s own hand: a man bought, sold or freed, a building raised, a post filled and emptied, a gift sent, each done whole or not at all', () => game()(function () {
