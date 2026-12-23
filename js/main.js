@@ -620,6 +620,11 @@ function paintModal() {
   if (typeof paintEventArt === 'function') paintEventArt();
   if (typeof paintResultFaces === 'function') paintResultFaces();
   if (modalQueue[0].startsWith('<div class="saves">')) paintSaveFaces();
+  if (menuOpen()) document.querySelectorAll('#modalBox .mhero canvas').forEach(cv => {
+    const games = sideState(0).games;
+    games.air.sky = yardSky(0, 0.68);
+    sidePic(cv.getContext('2d'), 'games', cv.width, cv.height, 0, games);
+  });
 }
 // A fight's result that is taller than the window (a whole column's worth of men, and much that followed) puts those
 // they fought and what followed side by side.
@@ -4670,6 +4675,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keydown', e => {
   if (!fight || fight.finished || e.ctrlKey || e.altKey || e.metaKey || $('#arena').hidden) return;
   if (!$('#modal').hidden) {                  // the book is open over the fight: Esc or Enter shuts it, and nothing else reaches the sand
+    if (menuOpen() && document.activeElement && document.activeElement.tagName === 'BUTTON') return;
     if (!e.repeat && (e.key === 'Escape' || e.key === 'Enter') && $('#modalBox [data-act=close]')) { e.preventDefault(); $('#modalBox [data-act=close]').click(); }
     return;
   }
@@ -4820,7 +4826,7 @@ function menuStats() {
   add($t('main.menuStats.bouts_won_and_lost'), $t('main.menuStats.num_and_num2_v', { num: num(w), num2: num(l), v: w + l ? $t('main.menuStats.v_won', { v: Math.round(100 * w / (w + l)) }) : '' }));
   add($t('main.menuStats.fighters_in_the_school'), $t('main.menuStats.length_of_capacity', { length: men.length, capacity: capacity() }));
   add($t('main.menuStats.kills_by_the_men_you_have_now'), num(men.reduce((n, g) => n + (g.kills || 0), 0)));
-  if (best && best.wins) add($t('main.viewChronicle.honours.most_victories'), `${best.name}, ${best.wins}`);
+  if (best && best.wins) add($t('main.viewChronicle.honours.most_victories'), `${esc(best.name)}, ${best.wins}`);
   add($t('main.menuStats.men_lost_on_the_sand'), num((G.fallen || []).length));
   add($t('main.menuStats.quests_done_for_the_town'), num(G.questsDone || 0));
   add($t('main.menuStats.journeys_seen_through'), num(men.filter(g => QUESTS[g.questDone]).length));
@@ -4828,72 +4834,122 @@ function menuStats() {
   try { add($t('main.menuStats.legacy'), num(legacyScore())); } catch (e) { /* not reckoned yet */ }
   return `<table class="mstats">${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`;
 }
+// Gilt marks beside the actions. The campaign, archive and replay pages share the same buttons.
+function menuSign(kind) {
+  const lines = {
+    resume: 'M6 3L20 12 6 21Z',
+    save: 'M3 3H17L21 7V21H3ZM8 3V10H16V3M8 21V15H16V21',
+    saves: 'M3 6H21V12H3ZM3 15H21V21H3ZM7 9H9M7 18H9M5 3H19',
+    settings: 'M2 6H7M11 6H22M2 12H14M18 12H22M2 18H6M10 18H22M7 4H11V8H7ZM14 10H18V14H14ZM6 16H10V20H6Z',
+    stats: 'M2 21H22M4 18V12H7V18M10.5 18V4H13.5V18M17 18V8H20V18',
+    back: 'M11 5L4 12 11 19M4 12H21',
+    exit: 'M12 4H4V20H12M10 12H22M17 7L22 12 17 17',
+    sound: 'M3 9H7L12 4V20L7 15H3ZM16 8Q20 12 16 16M19 5Q26 12 19 19',
+  };
+  return lines[kind] ? `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${lines[kind]}"/></svg>` : campSign(kind);
+}
+const menuHands = () => fight && !fight.finished ? !!fight.B.hands : !ui.watch;
 function menuModal() {
   const page = ui.menuPage || 'main', inFight = !!(fight && !fight.finished);
-  const item = (act, label, note, o) => `<button class="mitem${o && o.cls ? ' ' + o.cls : ''}" data-act="${act}"${o && o.v ? ` data-v="${o.v}"` : ''}${o && o.off ? ' disabled' : ''}${o && o.pressed !== undefined ? ` data-toggle aria-pressed="${!!o.pressed}"` : ''}><b>${label}</b>${note ? `<small>${note}</small>` : ''}</button>`;
-  const back = item('menupage', $t('main.renderTutor.back'), '', { v: 'main' });
+  const item = (act, label, note, o = {}) => `<button class="mitem${o.cls ? ' ' + o.cls : ''}" data-act="${act}"${o.v ? ` data-v="${o.v}"` : ''}${o.w ? ` data-w="${o.w}"` : ''}${o.off ? ' disabled' : ''}${o.pressed !== undefined ? ` data-toggle aria-pressed="${!!o.pressed}"` : ''}>
+    ${o.icon ? menuSign(o.icon) : ''}<span><b>${label}</b>${note ? `<small>${note}</small>` : ''}</span>${o.key ? `<kbd>${o.key}</kbd>` : ''}</button>`;
+  const back = item('menupage', $t('main.renderTutor.back'), '', { v: 'main', icon: 'back' });
+  const bar = name => `<div class="mbar">${titleCrest()}<h2>${name}</h2>${back}</div>`;
   if (page === 'settings') {
-    // a switch says its state on its right, and under its name what that state does; a choice (the language, who fights) says what it is set to
-    const sw = (act, label, on, yes, no) => `<button class="mitem mswitch sw${+!!on}" data-act="menuset" data-v="${act}" data-toggle aria-pressed="${!!on}"><span class="mtop"><b>${label}</b><i class="mpill">${on ? $t('main.menuModal.sw.on') : $t('main.menuModal.sw.off')}</i></span>${yes ? `<small>${on ? yes : no}</small>` : ''}</button>`;
-    const hands = !(fight && !fight.finished ? !fight.B.hands : ui.watch);
-    // in three groups, each two abreast: what is heard, how the game is played, how its pictures are painted
-    return `<div class="menu"><h2>${$t('main.menuModal.settings')}</h2>
-      <h3 class="mhead">${$t('main.volSlider.name.sound')}</h3><div class="mlist two">
-      <div class="mitem mvol">${volSlider('sound')}</div>
-      <div class="mitem mvol">${volSlider('music')}</div></div>
-      <h3 class="mhead">${$t('main.menuModal.play')}</h3><div class="mlist two">
-      ${item('menuset', $t('main.menuModal.language'), LANGS[LANG], { v: 'lang', cls: 'mchoice', off: !!(fight && !fight.finished) })}
-      ${item('menuset', $t('main.helpModal.pages.in_a_fight'), hands ? $t('main.menuModal.you_fight_as_one_of_your_men') : $t('main.menuModal.you_watch_and_they_fight_for'), { v: 'fhands', cls: 'mchoice', pressed: hands })}
-      ${sw('cutins', $t('main.menuModal.cut_ins_when_an_ability_is_used'), !ui.noCut)}
-      ${sw('fatalities', $t('main.menuModal.fatality_close_ups'), !ui.noFatal)}
-      ${canFull() ? sw('fullscreen', $t('main.renderTop.full_screen'), isFull()) : ''}
-      ${PLAYTEST.key ? sw('playtest', $t('main.menuModal.playtest_counts'), !playtest.off, $t('main.menuModal.on_what_is_done_in_the_game_is'), $t('main.menuModal.off_nothing_is_sent')) : ''}</div>
-      <h3 class="mhead">${$t('main.menuModal.pictures')}</h3><div class="mlist two">
-      ${sw('glow', $t('main.menuModal.light_that_glows_in_the_pictures'), shadeOn.glow, $t('main.menuModal.on_a_flame_lights_the_air_round'), $t('main.menuModal.off_light_stays_where_it_is'))}
-      ${sw('bend', $t('main.menuModal.heat_and_water_that_move'), shadeOn.bend, $t('main.menuModal.on_the_air_swims_over_a_fire'), $t('main.menuModal.off_the_picture_holds_still'))}
-      ${sw('mirror', $t('main.menuModal.water_that_mirrors'), shadeOn.mirror, $t('main.menuModal.on_what_stands_in_water_or_by_it'), $t('main.menuModal.off_water_as_it_is_painted'))}
-      ${sw('mood', $t('main.menuModal.the_colour_of_the_hour'), shadeOn.mood, $t('main.menuModal.on_colours_turn_with_the_hour'), $t('main.menuModal.off_colours_as_they_are_painted'))}
-      ${sw('smooth', $t('main.menuModal.smoothed_edges_in_the_pictures'), shadeOn.smooth, $t('main.menuModal.on_slopes_are_drawn_as_lines'), $t('main.menuModal.off_every_dot_is_square'))}</div>
-      <div class="mlist">${back}</div><p class="dim mnote">${$t('main.menuModal.these_are_kept_on_this_v_for', { v: DESKTOP ? $t('main.menuModal.computer') : $t('main.menuModal.browser') })}</p></div>`;
+    const net = !!(fight && fight.net), hands = menuHands();
+    const sw = (act, label, on, yes, no) => {
+      const lock = net && (act === 'cutins' || act === 'fatalities') ? ' disabled=""' : '';
+      return `<button class="mswitch" data-act="menuset" data-v="${act}" data-toggle aria-pressed="${!!on}"${lock}>
+        <span><b>${label}</b>${yes ? `<small>${on ? yes : no}</small>` : ''}</span>
+        <i aria-hidden="true">${on ? $t('main.menuModal.sw.on') : $t('main.menuModal.sw.off')}</i></button>`;
+    };
+    return `<div class="menu">${bar($t('main.menuModal.settings'))}
+      <h3 class="mhead">${$t('main.menuModal.menusign_audio', { menuSign: menuSign('sound') })}</h3>
+      <div class="maudio">${volSlider('sound')}${volSlider('music')}</div>
+      <div class="mcolumns msettings">
+        <section><h3 class="mhead">${campSign('swords')}${$t('main.menuModal.play')}</h3><div class="mlist">
+          ${item('menuset', $t('main.menuModal.language'), LANGS[LANG], { v: 'lang', cls: 'mlang', off: inFight || Object.keys(LANGS).length < 2 })}
+          <div class="mmode" role="group" aria-labelledby="modeLabel"><b id="modeLabel">${$t('main.helpModal.pages.in_a_fight')}</b>
+            ${item('menuset', $t('main.menuModal.fight'), '', { v: 'fhands', cls: 'mchoice', w: 'fight', pressed: hands, off: net })}
+            ${item('menuset', $t('main.tutorial.watch'), '', { v: 'fhands', cls: 'mchoice', w: 'watch', pressed: !hands, off: net })}</div>
+          ${sw('cutins', $t('main.menuModal.cut_ins_when_an_ability_is_used'), !ui.noCut)}
+          ${sw('fatalities', $t('main.menuModal.fatality_close_ups'), !ui.noFatal)}
+          ${canFull() ? sw('fullscreen', $t('main.renderTop.full_screen'), isFull()) : ''}
+          ${PLAYTEST.key ? sw('playtest', $t('main.menuModal.playtest_counts'), !playtest.off, $t('main.menuModal.on_what_is_done_in_the_game_is'), $t('main.menuModal.off_nothing_is_sent')) : ''}
+        </div></section>
+        <section><h3 class="mhead">${campSign('eye')}${$t('main.menuModal.pictures')}</h3><div class="mlist">
+          ${sw('glow', $t('main.menuModal.light_that_glows_in_the_pictures'), shadeOn.glow, $t('main.menuModal.on_a_flame_lights_the_air_round'), $t('main.menuModal.off_light_stays_where_it_is'))}
+          ${sw('bend', $t('main.menuModal.heat_and_water_that_move'), shadeOn.bend, $t('main.menuModal.on_the_air_swims_over_a_fire'), $t('main.menuModal.off_the_picture_holds_still'))}
+          ${sw('mirror', $t('main.menuModal.water_that_mirrors'), shadeOn.mirror, $t('main.menuModal.on_what_stands_in_water_or_by_it'), $t('main.menuModal.off_water_as_it_is_painted'))}
+          ${sw('mood', $t('main.menuModal.the_colour_of_the_hour'), shadeOn.mood, $t('main.menuModal.on_colours_turn_with_the_hour'), $t('main.menuModal.off_colours_as_they_are_painted'))}
+          ${sw('smooth', $t('main.menuModal.smoothed_edges_in_the_pictures'), shadeOn.smooth, $t('main.menuModal.on_slopes_are_drawn_as_lines'), $t('main.menuModal.off_every_dot_is_square'))}
+        </div></section>
+      </div>
+      <p class="mnote">${$t('main.menuModal.these_are_kept_on_this_v_for', { v: DESKTOP ? $t('main.menuModal.computer') : $t('main.menuModal.browser') })}</p></div>`;
   }
-  if (page === 'shown') {      // the runs of pictures (intro.js): the opening always, the others once they have been shown
+  if (page === 'shown') {
     const seen = (G.dynasty && G.dynasty.cines) || {};
-    return `<div class="menu"><h2>${$t('main.menuModal.what_you_were_shown')}</h2><div class="mlist">
-      ${item('cinereplay', $t('main.menuModal.the_opening'), $t('main.menuModal.how_the_school_came_to_you'), { v: 'opening' })}
-      ${seen.arena ? item('cinereplay', $t('main.menuModal.the_arena'), $t('main.menuModal.the_first_sight_of_it'), { v: 'arena' }) : ''}
-      ${seen.summons ? item('cinereplay', $t('main.menuModal.the_summons'), $t('main.menuModal.the_emperor_sends_for_the_school'), { v: 'summons' }) : ''}
-      ${seen.loss ? item('cinereplay', $t('main.menuModal.the_first_man_you_lost'), G.dynasty.lost ? esc(G.dynasty.lost.name) : '', { v: 'loss' }) : ''}
-      ${seen.fall ? item('cinereplay', $t('main.menuModal.the_fall_of_the_house'), $t('main.menuModal.and_the_heir_who_began_again'), { v: 'fall' }) : ''}
-      ${back}</div></div>`;
+    return `<div class="menu">${bar($t('main.menuModal.what_you_were_shown'))}<div class="mlist mreplays">
+      ${item('cinereplay', $t('main.menuModal.the_opening'), $t('main.menuModal.how_the_school_came_to_you'), { v: 'opening', icon: 'home' })}
+      ${seen.arena ? item('cinereplay', $t('main.menuModal.the_arena'), $t('main.menuModal.the_first_sight_of_it'), { v: 'arena', icon: 'arch' }) : ''}
+      ${seen.summons ? item('cinereplay', $t('main.menuModal.the_summons'), $t('main.menuModal.the_emperor_sends_for_the_school'), { v: 'summons', icon: 'temple' }) : ''}
+      ${seen.loss ? item('cinereplay', $t('main.menuModal.the_first_man_you_lost'), G.dynasty.lost ? esc(G.dynasty.lost.name) : '', { v: 'loss', icon: 'swords' }) : ''}
+      ${seen.fall ? item('cinereplay', $t('main.menuModal.the_fall_of_the_house'), $t('main.menuModal.and_the_heir_who_began_again'), { v: 'fall', icon: 'oak' }) : ''}
+      </div></div>`;
   }
-  if (page === 'stats') return `<div class="menu"><h2>${$t('main.menuModal.the_house_in_figures')}</h2>${menuStats()}<div class="mlist">${back}</div></div>`;
-  const info = slotInfo(slot);
-  return `<div class="menu"><h2>${$t('main.introNotice.ludus_magnus')}</h2><div class="mlist">
-    ${item('close', $t('main.menuModal.back_to_the_game'), escFree() ? 'Esc' : '')}
-    ${item('menusave', $t('main.menuModal.save_now'), inFight ? $t('main.menuModal.not_while_a_fight_is_on') : ui.menuMsg || $t('main.menuModal.slot_slot_v_kept_at_every_step', { slot, v: info && info.label ? ', ' + esc(info.label) : '' }), { off: inFight })}
-    ${item('menusaves', $t('main.renderTop.saves'), inFight ? $t('main.menuModal.not_while_a_fight_is_on') : $t('main.menuModal.load_copy_or_begin_another'), { off: inFight })}
-    <hr class="mgap">
-    ${item('menupage', $t('main.menuModal.settings'), $t('main.menuModal.sound_music_how_fights_are_shown'), { v: 'settings' })}
-    ${item('menupage', $t('main.menuModal.the_house_in_figures'), $t('main.menuModal.week_day_wins_won', { day: G.day, wins: G.tally.wins }), { v: 'stats' })}
-    ${item('menuhelp', $t('main.menuModal.help_and_keys'), 'H')}
-    ${item('menujournal', $t('main.sagaPanel.journal'), $t('main.menuModal.quests_the_story_so_far_and_what'))}
-    ${item('menucodex', $t('main.menuModal.encyclopedia'), $t('main.menuModal.styles_abilities_traits_and_gear'))}
-    ${typeof cinePlay === 'function' ? item('menupage', $t('main.menuModal.what_you_were_shown'), inFight ? $t('main.menuModal.not_while_a_fight_is_on') : $t('main.menuModal.the_opening_and_the_rest_again'), { v: 'shown', off: inFight }) : ''}
-    <hr class="mgap">
-    ${item('menutitle', $t('main.menuModal.main_menu'), inFight ? $t('main.menuModal.not_while_a_fight_is_on') : $t('main.menuModal.your_campaign_is_saved_first'), { off: inFight })}
-    ${DESKTOP ? item('menuexit', ui.exitArm ? $t('main.menuModal.press_again_to_leave') : $t('main.menuModal.exit_the_game'), ui.exitArm ? (inFight ? $t('main.menuModal.this_fight_will_be_lost_as_it') : $t('main.menuModal.your_campaign_is_saved_first')) : '', { cls: ui.exitArm ? 'warn' : '' }) : ''}
+  if (page === 'stats') return `<div class="menu">${bar($t('main.menuModal.the_house_in_figures'))}${menuStats()}</div>`;
+  const locked = inFight ? $t('main.menuModal.not_while_a_fight_is_on') : '';
+  const paused = inFight && !fight.net && fight.paused;
+  const saved = saveFailed ? unsavedSince() : ui.menuMsg || $t('main.menuModal.slot_slot_v_kept_at_every_step', { slot });
+  return `<div class="menu">
+    <div class="mhero"><canvas width="152" height="42" aria-hidden="true"></canvas>${titleCrest()}
+      <div><small>${paused ? $t('main.menuModal.fight_paused') : $t('main.menuModal.game_menu')}</small>
+        <h2>${esc(G.label || '') || $t('main.introNotice.ludus_magnus')}</h2>
+        <span>${$t('main.menuModal.week_day_name_fame_fame', { day: G.day, name: TIERS[tier()].name, fame: G.fame })}</span></div></div>
+    <div class="mcolumns">
+      <section><h3 class="mhead">${$t('main.menuModal.campaign')}</h3><div class="mlist">
+        ${item('close', $t('main.menuModal.back_to_the_game'), paused ? $t('main.menuModal.press_p_on_the_sand_to_resume') : '', { icon: 'resume', cls: 'primary', key: escFree() ? 'Esc' : '' })}
+        ${item('menusave', $t('main.menuModal.save_now'), locked || saved, { icon: 'save', off: inFight, cls: saveFailed ? 'warn' : '' })}
+        ${item('menusaves', $t('main.renderTop.saves'), locked || $t('main.menuModal.load_copy_or_begin_another'), { icon: 'saves', off: inFight })}
+        ${item('menupage', $t('main.menuModal.settings'), $t('main.menuModal.sound_music_how_fights_are_shown'), { v: 'settings', icon: 'settings' })}
+      </div></section>
+      <section><h3 class="mhead">${$t('main.viewChronicle.tabs.records')}</h3><div class="mlist">
+        ${item('menujournal', $t('main.sagaPanel.journal'), $t('main.menuModal.quests_the_story_so_far_and_what'), { icon: 'book', key: 'J' })}
+        ${item('menupage', $t('main.menuModal.the_house_in_figures'), $t('main.menuModal.week_day_wins_won', { wins: G.tally.wins, losses: G.tally.losses }), { v: 'stats', icon: 'stats' })}
+        ${item('menucodex', $t('main.menuModal.encyclopedia'), $t('main.menuModal.styles_abilities_traits_and_gear'), { icon: 'temple' })}
+        ${typeof cinePlay === 'function' ? item('menupage', $t('main.menuModal.what_you_were_shown'), locked || $t('main.menuModal.the_opening_and_the_rest_again'), { v: 'shown', icon: 'eye', off: inFight }) : ''}
+      </div></section>
+    </div>
+    <div class="mfoot">
+      ${item('menuhelp', $t('main.menuModal.help_and_keys'), '', { icon: 'help', key: 'H' })}
+      ${item('menutitle', $t('main.menuModal.main_menu'), locked || $t('main.menuModal.your_campaign_is_saved_first'), { icon: 'arch', off: inFight })}
+      ${DESKTOP ? item('menuexit', ui.exitArm ? $t('main.menuModal.press_again_to_leave') : $t('main.menuModal.exit_the_game'), ui.exitArm ? (inFight ? $t('main.menuModal.this_fight_will_be_lost_as_it') : $t('main.menuModal.your_campaign_is_saved_first')) : '', { icon: 'exit', cls: ui.exitArm ? 'warn' : '' }) : ''}
     </div></div>`;
 }
-function repaintMenu() { if (menuOpen()) { modalQueue[0] = menuModal(); paintModal(); } }
+function repaintMenu() {
+  if (!menuOpen()) return;
+  const at = document.activeElement;
+  modalQueue[0] = menuModal(); paintModal();
+  // Arrow keys work even before Tab has been used. Keep the active setting through a redraw.
+  if (at && at.dataset && at.dataset.act === 'menuset') {
+    const b = $(`#modalBox [data-act="menuset"][data-v="${at.dataset.v}"]${at.dataset.w ? `[data-w="${at.dataset.w}"]` : ''}`);
+    if (b && !b.disabled) b.focus({ preventScroll: true });
+  }
+}
 Object.assign(ACTIONS, {
   menu() {
     if (modalQueue.length) return;
     ui.menuPage = 'main'; ui.menuMsg = ''; ui.exitArm = false;
-    if (fight && !fight.finished && !fight.B.over && !fight.paused) { fight.paused = true; paintSpeed(); }      // the sand waits
+    if (fight && !fight.net && !fight.finished && !fight.B.over && !fight.paused) { fight.paused = true; paintSpeed(); }      // the sand waits
     SFX.ui('scroll'); showModal(menuModal());
   },
-  menupage(v) { if (v === 'main' && titleOn()) { closeModal(); return; } ui.menuPage = v; ui.exitArm = false; repaintMenu(); },      // (Settings opened from the main menu has only that to go back to)
-  menuset(v) { if (ACTIONS[v]) ACTIONS[v](); repaintMenu(); },
+  menupage(v) { if (v === 'main' && titleOn()) { closeModal(); return; } ui.menuPage = v; ui.exitArm = false; repaintMenu(); $('#modalBox').scrollTop = 0; },      // (Settings opened from the main menu has only that to go back to)
+  menuset(v, w) {
+    // Fight and Watch both use the existing switch. Choosing the current mode leaves it alone.
+    if (v === 'fhands' && w && (w === 'fight') === menuHands()) return;
+    if (ACTIONS[v]) ACTIONS[v]();
+    repaintMenu();
+  },
   // the next language there are words for; the page is loaded again in it (never in the middle of a fight, which is not kept)
   lang() { if (fight && !fight.finished) return; const all = Object.keys(LANGS); langSet(all[(all.indexOf(LANG) + 1) % all.length]); },
   // out in the province: the surroundings, in words (a11y.js listens for this and says them)
@@ -4905,7 +4961,12 @@ Object.assign(ACTIONS, {
     else if (v === 'smith' && w === 'forge') villageWalkTo(v, () => { ui.sside = 'forge'; });
     else villageWalkTo(v);
   },
-  menusave() { if (fight && !fight.finished) return; save(); ui.menuMsg = $t('main.menusave.saved_to_slot_slot_just_now', { slot }); ui.exitArm = false; SFX.ui('coin'); repaintMenu(); },
+  menusave() {
+    if (fight && !fight.finished) return;
+    const kept = save();
+    ui.menuMsg = kept ? $t('main.menusave.saved_to_slot_slot_just_now', { slot }) : '';
+    ui.exitArm = false; SFX.ui(kept ? 'coin' : 'warn'); repaintMenu();
+  },
   menusaves() { closeModal(); ACTIONS.saves(); },
   menuhelp() { closeModal(); ACTIONS.help(); },
   menuexit() {            // (the exe only: a tab in a browser is the player's own to close, and the main menu is where he leaves from)
@@ -4928,7 +4989,7 @@ document.addEventListener('keydown', e => {
   { const tb = $('#tip'); if (tb && !tb.hidden) { const byKey = tb.dataset.by === 'key'; hideTip(); if (byKey) { e.preventDefault(); e.stopPropagation(); return; } } }
   if (menuOpen()) {                           // in the menu, Esc goes back a page, and from the first page back to the game
     e.preventDefault(); e.stopPropagation();
-    if (ui.menuPage && ui.menuPage !== 'main' && $('#modalBox .mlist')) ACTIONS.menupage('main'); else ACTIONS.close();
+    if (ui.menuPage && ui.menuPage !== 'main') ACTIONS.menupage('main'); else ACTIONS.close();
     return;
   }
   if (!$('#modal').hidden || modalQueue.length || titleOn()) return;      // (the main menu is not left by Esc, and has no menu over it)
@@ -4941,7 +5002,14 @@ document.addEventListener('keydown', e => {
 
 // In the menu the arrows go up and down its buttons and sliders, round from the last to the first; left and right are left to a slider.
 document.addEventListener('keydown', e => {
-  if ((e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || e.ctrlKey || e.altKey || e.metaKey || !menuOpen()) return;
+  if (e.ctrlKey || e.altKey || e.metaKey || !menuOpen()) return;
+  const key = e.key.toLowerCase();
+  if (ui.menuPage === 'main' && (key === 'j' || key === 'h')) {
+    e.preventDefault(); e.stopPropagation();
+    if (!e.repeat) { if (key === 'j') ACTIONS.menujournal(); else ACTIONS.menuhelp(); }
+    return;
+  }
+  if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
   const all = [...document.querySelectorAll('#modalBox .menu button:not(:disabled), #modalBox .menu input[type=range]')];
   if (!all.length) return;
   e.preventDefault(); e.stopPropagation();
