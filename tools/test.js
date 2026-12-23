@@ -5916,6 +5916,25 @@ test('the writing over a fight: a word over a man is of one of five kinds by wha
 });
 });
 
+test('rank-up and perks: switching cards, deferring and rerolling never confirm a pending choice', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad(); G.tut.on = false; G.denarii = 500;
+  const g = G.roster[0]; g.traits = []; g.xp = RANKS[2].xp; checkRank(g);
+  g.perkOffer = ['brute', 'quick', 'guarded'];
+  ACTIONS.perk(g.id); ACTIONS.pickperk(g.id, 'brute'); ACTIONS.pickperk(g.id, 'quick');
+  assert(ui.perkArm === g.id + ':quick' && !g.traits.length && g.perkPending === 2, 'changing cards must not teach the first perk');
+  ACTIONS.close();
+  assert(!ui.perkArm && !modalQueue.length && g.perkOffer.join() === 'brute,quick,guarded', 'deciding later must keep the offer alone');
+  ACTIONS.perk(g.id); ACTIONS.pickperk(g.id, 'quick'); ACTIONS.perkreroll(g.id);
+  const money = 500 - perkRerollCost(g), first = g.perkOffer[0];
+  assert(!ui.perkArm && !g.traits.length && G.denarii === money && !g.perkOffer.includes('quick'), 'a new offer must clear the confirmation');
+  ACTIONS.pickperk(g.id, 'quick'); ACTIONS.perkreroll(g.id);
+  assert(!ui.perkArm && G.denarii === money && g.perkOffer[0] === first, 'an old card or a second reroll changed the offer');
+  ACTIONS.pickperk(g.id, first); ACTIONS.pickperk(g.id, first);
+  assert(g.traits.join() === first && g.perkPending === 1 && !ui.perkArm && !g.perkRerolled && modalQueue.length === 1, 'the next choice needs a fresh confirmation');
+  const last = g.perkOffer[0]; ACTIONS.pickperk(g.id, last); ACTIONS.pickperk(g.id, last);
+  assert(!g.perkPending && !modalQueue.length && g.traits.join() === first + ',' + last, 'each rank should teach one perk');
+}));
+
 test('perks: new perks, a craft for each style, another three, and unlearning', () => game()(function () {
   newGame(); G.denarii = 5000; const g = G.roster[0]; g.traits = []; g.rank = 0;
   // the pool: the common perks for anyone, the craft of his style only from Veteranus

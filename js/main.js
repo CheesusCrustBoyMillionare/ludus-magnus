@@ -646,7 +646,11 @@ function paintModal() {
     sidePic(cv.getContext('2d'), 'games', cv.width, cv.height, 0, games);
   });
 }
-function closeModal() { modalQueue.shift(); paintModal(); if (!modalQueue.length && titleScreen) { titleScreen.el.inert = false; titleWrite(true); } }      // (a window shut over the main menu: the menu can be reached again, says what is so now, and has the keyboard)
+function closeModal() {
+  if (modalQueue[0] && modalQueue[0].startsWith('<div class="perkbox">')) ui.perkArm = null;
+  modalQueue.shift(); paintModal();
+  if (!modalQueue.length && titleScreen) { titleScreen.el.inert = false; titleWrite(true); }      // (a window shut over the main menu: the menu can be reached again, says what is so now, and has the keyboard)
+}
 const okBtn = (label) => `<div class="row"><button class="primary" data-act="close">${label || $t('main.okBtn.continue')}</button></div>`;
 
 // ---------- rendering ----------
@@ -4283,7 +4287,6 @@ const ACTIONS = {
     perkOffer(g); save(); ui.perkArm = null;
     showModal(perkModal(g)); paintPortraits();
   },
-  // A perk is for good, so the first press on one only asks; the second takes it.
   perkreroll(v) { const g = byId(v); if (g && rerollPerk(g)) { ui.perkArm = null; SFX.ui('coin'); save(); modalQueue[0] = perkModal(g); paintModal(); paintPortraits(); } },
   forget(v, w) {
     const g = byId(v); if (!g) return;
@@ -4292,9 +4295,11 @@ const ACTIONS = {
     if (forgetPerk(g, w)) { SFX.ui('gear'); save(); }
     render();
   },
+  // Only the second press on the same offer teaches it and plays the chime.
   pickperk(v, w) {
     const g = byId(v); if (!g) { closeModal(); return; }
-    if (ui.perkArm !== v + ':' + w) { ui.perkArm = v + ':' + w; modalQueue[0] = perkModal(g); paintModal(); paintPortraits(); return; }
+    if (!g.perkPending || !g.perkOffer || !g.perkOffer.includes(w)) return;
+    if (ui.perkArm !== v + ':' + w) { ui.perkArm = v + ':' + w; SFX.ui('tick'); modalQueue[0] = perkModal(g); paintModal(); paintPortraits(); return; }
     ui.perkArm = null; choosePerk(g, w); save(); SFX.ui('chime');
     if (g.perkPending > 0) { perkOffer(g); save(); modalQueue[0] = perkModal(g); paintModal(); render(); paintPortraits(); }
     else { closeModal(); render(); }
@@ -4752,7 +4757,7 @@ const CLICK_SOUND = {
   visitcopy: '', visitadmit: '', visitgo: '',
   village: '', school: 'tick', regimen: 'tick', keepstaff: 'tick', sel: 'tick', rowsel: 'tick', dtab: 'tick', rtab: 'tick', dossier: 'tick', manjump: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', yardlabels: 'tick', practicefoe: 'tick', speed: 'tick',
   buy: 'coin', smithbuy: 'coin', smithgive: 'coin', smithsell: 'coin', smithup: 'coin', hire: 'coin', build: 'coin', gift: 'coin', sell: 'coin', tenter: 'coin',
-  equip: 'gear', unequip: 'gear', pickperk: 'chime', free: 'chime', csend: 'gate',
+  equip: 'gear', unequip: 'gear', pickperk: '', perkreroll: '', free: 'chime', csend: 'gate',
   saveretry: 'tick', endday: '', forceend: '', makecamp: '', landuse: '', wildclick: '', landclick: '', landspot: '', landleave: '', landenter: '', landcont: 'tick', bigmap: 'scroll', campturn: 'scroll', wildgo: 'tick', manopen: 'tick', manback: 'tick', manturn: 'tick', skipdays: '', fight: '', tfight: '', order: '', pause: 'tick', actall: 'click', rsort: 'tick', help: 'scroll', bbest: 'tick', bfill: 'tick', bclear: 'tick', wagerset: 'tick', lfilter: 'tick', cbest: 'tick', msell: 'warn', fire: 'warn', slotcancel: 'tick', slotdel: 'warn', slotcopy: 'tick', slotrestore: 'warn', slotload: 'chime', fme: '', fhands: 'click', cutins: 'click', abil: 'tick', mute: '', tutarena: 'tick', evopt: 'scroll', skip: '', leavearena: 'tick',
 };
 document.addEventListener('click', e => {
@@ -5064,7 +5069,10 @@ document.addEventListener('keydown', e => {
   // twice, nor a second man bought, nor a notice sent away unread, because a finger rested on the key.
   const held = e.repeat && !/^Arrow/.test(k);
   if (!$('#modal').hidden) {
-    if (held) return;
+    if (held) {
+      if (k === 'Enter' && at.closest('.perkbox')) e.preventDefault();      // Enter also presses a focused button by default
+      return;
+    }
     const btns = [...document.querySelectorAll('#modalBox button:not(:disabled)')], opts = [...document.querySelectorAll('#modalBox [data-act=evopt]')];
     if ((k === 'q' || k === 'j') && journalUp()) { e.preventDefault(); closeModal(); }
     else if ((k === 'Enter' || k === ' ' || k === 'Escape') && at.tagName !== 'BUTTON' && !at.closest('.lb') && $('#modalBox .res:not(.practiceReport)')) press($('#modalBox [data-act=leavearena]'));
