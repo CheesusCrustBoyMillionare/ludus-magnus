@@ -8763,6 +8763,25 @@ test('the province expedition has direct orders, a live march gauge and one dest
   assert($('#campNow').innerHTML.includes('5% left') && $('#campNow').innerHTML.includes('marchbar low') && !$('#placeList').innerHTML.includes('aria-current'), 'a short march left and the route cancelled');
 }));
 
+test('the quest journal shows one destination at a time and cancels giving up on a change of selection', () => wholeGame()(function () {
+  newGame(); G.tally.wins = 1;
+  const q = errandNew('honey'), b = postBounty(true), page = () => modalQueue[0] || '';
+  G.asks = [q]; assert(errandTake(q.id) && b && wildEnter(), 'a quest and a bounty in the field');
+  const id = 'e' + q.id, target = v => page().includes('data-act="questgo" data-v="' + v + '"');
+  ACTIONS.quests();
+  assert(!/<(select|details|summary|datalist)\b|aria-haspopup/.test(page()), 'no dropdowns or hidden dialogue');
+  ACTIONS.qpick(id);
+  assert(target(id) && !target('bounty') && page().includes(ERRANDS.honey.ask(q)), 'the chosen quest has its directions and dialogue in view');
+  ACTIONS.questdrop(q.id); ACTIONS.qcancel();
+  assert(ui.dropArm == null && errands().includes(q), 'cancelling keeps the quest');
+  ACTIONS.questdrop(q.id); ACTIONS.qpick('bounty');
+  assert(target('bounty') && !target(id) && ui.dropArm == null, 'changing destination cancels confirmation');
+  ACTIONS.qtab('town');
+  assert(target(id) && !page().includes('class="qcard bounty'), 'the town tab selects its own first entry');
+  ACTIONS.questdrop(q.id); ACTIONS.qtab('all');
+  assert(ui.dropArm == null && errands().includes(q) && page().includes('class="qcard bounty'), 'changing categories keeps the quest');
+}));
+
 test('the journal and the province give the same weekly deadlines for a quest and a bounty', () => wholeGame()(function () {
   newGame(); G.tally.wins = 1;
   const q = errandNew('honey'), b = postBounty(true);
