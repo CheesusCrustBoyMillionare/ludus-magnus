@@ -4455,10 +4455,11 @@ function drawMarks(ctx, T, R, inView, night, smoke, light) {
   };
   // What a story left behind it: drawn where the school stood when it ended, a little to one side.
   const AFTER = {
-    'The hot spring': (sx, sy, m) => { if (taleEnd('miller') !== 'stayed') return; const bob = Math.sin(T * 0.9) > 0 ? 1 : 0, up = (T * 0.06) % 1;
+    'The hot spring': (sx, sy, m) => { const w = widowerTale(); if (w && !w.step) man(m.x + 2, m.y + 11, { face: 'right', moving: false, tunic: '#b8a888', hair: '#8a8a8a' });      // (out of it, years on, and on the bank by himself)
+      if (taleEnd('miller') !== 'stayed') return; const bob = Math.sin(T * 0.9) > 0 ? 1 : 0, up = (T * 0.06) % 1;
       R(m.x + 13, m.y + 4 + bob, 2, 2, '#e8a58c'); R(m.x + 13, m.y + 3 + bob, 2, 1, '#f0c0a8');                                        // the miller, to his chin
       if (up < 0.22) { R(m.x + 17, m.y + 2, 2, 2, '#d8e6da'); R(m.x + 16, m.y + 1, 4, 1, '#6f9a8a'); R(m.x + 16, m.y + 2, 1, 2, '#6f9a8a'); R(m.x + 19, m.y + 2, 1, 3, '#6f9a8a'); } },      // and now and then, somebody else
-    'The mill': (sx, sy) => { if (taleEnd('miller') !== 'stayed') return; R(sx - 13, sy - 4, 1, 7, '#6b4f2c'); R(sx - 12, sy - 3 + (Math.sin(T * 2) > 0.6 ? 1 : 0), 3, 4, '#f1ead8'); R(sx - 12, sy - 3, 3, 1, '#d8d2c0'); },      // his apron on the fence, for the birds
+    'The mill': (sx, sy) => { if (!millerGone()) return; R(sx - 13, sy - 4, 1, 7, '#6b4f2c'); R(sx - 12, sy - 3 + (Math.sin(T * 2) > 0.6 ? 1 : 0), 3, 4, '#f1ead8'); R(sx - 12, sy - 3, 3, 1, '#d8d2c0'); },      // his apron on the fence, for the birds
     'The beacon': (sx, sy, m) => { if (taleEnd('beacon') !== 'lit') return; R(m.x + 25, m.y - 6 - fl, 3, 3 + fl, '#f5a040'); R(m.x + 26, m.y - 7 - fl, 1, 2, '#fff0b0'); glow(m.x + 26, m.y - 5, lit ? 22 : 9, '255,170,80', lit ? 0.1 : 0.05); },
     'The great oak': (sx, sy) => { if (taleEnd('oak') !== 'stands') return; const wv = provFlap(sx, sy, T); R(sx - 12, sy - 1, 4, 1, 'rgba(0,0,0,.2)'); R(sx - 11, sy - 5, 3, 4, '#7a9a5a'); R(sx - 11, sy - 8, 3, 3, '#d9a57c'); R(sx - 11, sy - 9, 3, 1, '#6a4a2a'); R(sx - 8, sy - 6, 2 + wv, 1, '#c23b2e'); R(sx - 7 + wv, sy - 5, 1, 2, '#c23b2e'); },      // Senna, with her ribbon
     'A burnt village': (sx, sy) => { const e = taleEnd('watch'); if (e !== 'back' && e !== 'oath') return; R(sx + 8, sy, 8, 2, '#5a4a3a'); R(sx + 9, sy - 1, 6, 1, '#6a5a48'); R(sx + 11, sy - 5, 3, 5, '#b8b0a0'); R(sx + 11, sy - 5, 3, 1, '#d8d2c0'); R(sx + 9, sy - 1, 1, 1, '#e8c040'); R(sx + 15, sy, 1, 1, '#f1ead8'); },      // one grave with a stone on it

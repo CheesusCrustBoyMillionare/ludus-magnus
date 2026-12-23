@@ -1432,7 +1432,7 @@ function makeItem(slot, r, cls) { return { id: ++G.nextId, slot, r, cls: slot ==
 function itemName(it) { return it.relic ? RELICS[it.relic].name : (it.mw ? $t('sim.itemName.master_wrought_material', { MATERIAL: MATERIAL[it.r].toLowerCase() }) : MATERIAL[it.r]) + ' ' + (it.slot === 'weapon' ? WEAPON_NAMES[it.cls] : SLOT_INFO[it.slot].piece) + (it.fit && FITS[it.fit] ? ', ' + FITS[it.fit].name.toLowerCase() : ''); }
 function itemPrice(it) { return Math.round(ITEM_PRICE[it.r] * SLOT_INFO[it.slot].price * (it.relic ? 2 : 1) * (it.fit ? 1.3 : 1) * (it.mw ? 1.25 : 1) / 5) * 5; }
 // what the blacksmith charges you; selling back is always half the full price
-function buyPrice(it) { return Math.round(itemPrice(it) * (boon('bargain') ? 0.85 : 1) * (it.pride ? 0.8 : 1) * (G.dynasty && G.dynasty.saga && G.dynasty.saga.steel ? 0.8 : 1) / 5) * 5; }      // (and House Aquila's armourers sell at cost once the note was sold to the Senator: saga.js)      // and the piece he is proudest of goes for a fifth less, to be seen worn
+function buyPrice(it) { return Math.round(itemPrice(it) * (boon('bargain') ? 0.85 : 1) * (it.pride ? 0.8 : 1) * (G.dynasty && G.dynasty.saga && G.dynasty.saga.steel ? 0.8 : 1) * (typeof taleEnd === 'function' && taleEnd('widower') === 'smith' ? 0.95 : 1) / 5) * 5; }      // (a little less once the miller is at his bellows: TALES.widower, wilds.js)      // (and House Aquila's armourers sell at cost once the note was sold to the Senator: saga.js)      // and the piece he is proudest of goes for a fifth less, to be seen worn
 function fits(it, g) { return it.slot === 'weapon' ? it.cls === g.cls : wears(g.cls, it.slot); }
 // Whether a man of that style wears that piece of armour (STYLE_KIT). A beast wears nothing.
 const wears = (cls, slot) => !!(STYLE_KIT[cls] && STYLE_KIT[cls].includes(slot));
@@ -2512,6 +2512,7 @@ function endDay() {
   G.day++;
   if (G.festival.day < G.day) scheduleFestival();
   if (typeof rollAsks === 'function') rollAsks();      // somebody new at the fountain, perhaps (wilds.js)
+  if (typeof talesAge === 'function') talesAge();      // and what the years have done to a story of the province (wilds.js)
   if (G.festival.day - G.day === 5) log($t('sim.endDay.heralds_cry_it_through_the_town', { name: FESTIVALS[G.festival.type].name }), 'gold');
   // Every fifth week is market week; every thirteenth, unless the arena is shut for building, a games week.
   if (isMarketDay()) for (const k in G.patrons) G.patrons[k] = Math.max(0, G.patrons[k] - 1);

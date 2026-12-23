@@ -1233,12 +1233,14 @@ PLACE_SCENES.land_grove = { wild: true, draw(E) {
 // turns it, and the oven at the end of the house where the bread is sold. Bread bought here is eaten sitting on the
 // wall of the race. Who is at the mill is how the story of the miller's wife stands: Varia alone with sacks too heavy
 // for her until it is settled; then Varia in the miller's place, with his apron left on the fence for the birds, if
-// he stayed at the hot spring; or Gnaeus back at the oven, if he came home, whichever way he came.
+// he stayed at the hot spring; or Gnaeus back at the oven, if he came home, whichever way he came. And years on, if the
+// school brings him down from there (TALES.widower): Gnaeus in the yard while she has not answered him, and then
+// carrying the sacks, with the oven hers, if she has him back.
 // =====================================================================================================
 const MILL = { name: $t('lands.MILL.name.the_mill') };
 function millFacts() {
-  const { t, end, sites } = landStory(MILL.name, 'miller'), back = !t.done && t.step >= 2 && (t.end === 'dragged' || t.end === 'home');
-  return { t, end, open: !t.done, stayed: end === 'stayed', home: end === 'dragged' || end === 'home', back, used: landUsed(MILL.name),
+  const { t, end, sites } = landStory(MILL.name, 'miller'), back = !t.done && t.step >= 2 && (t.end === 'dragged' || t.end === 'home'), w = widowerTale();
+  return { t, end, open: !t.done, stayed: millerGone(), suitor: !!w && !w.done && (w.step === 1 || w.step === 3), taken: taleEnd('widower') === 'taken', sent: taleEnd('widower') === 'smith', home: end === 'dragged' || end === 'home', back, used: landUsed(MILL.name),
     ...landFolk(sites) };
 }
 const MILL_SEATS = [176, 150, 124, 98, 202, 72, 46, 222];      // where along the wall each man sits to his bread
@@ -1261,18 +1263,23 @@ function millFolk(f, T) {
   const c = live ? (T * 0.07) % 1 : 0;
   if (f.home) { out.V = turn(P(340, 156, -1, { apron: '#e8e2d2' })); out.Gn = turn(oven(c), f.end === 'dragged'); }
   else if (f.stayed) out.V = turn(oven(c));
+  else if (f.taken) { const c2 = live ? (T * 0.075) % 1 : 0.95, a = [374, 162], b = [326, 162]; out.V = turn(oven(c));      // (the oven is hers, and the sacks are his)
+    out.Gn = c2 < 0.36 ? go(a, b, c2 / 0.36, { item: 'sack' }) : c2 < 0.5 ? P(b[0], b[1], -1) : c2 < 0.86 ? go(b, a, (c2 - 0.5) / 0.36) : turn(P(a[0], a[1], -1)); }
   else if (f.t.step === 0) { const tug = live && Math.sin(T * 1.7) > 0.25 ? 1 : 0; out.V = turn(P(318 + tug * 2, 170, -1)); out.sack = [300 + tug, 172]; }      // heaving at it, and gaining nothing
   else if (f.t.step === 1) { const c2 = live ? (T * 0.075) % 1 : 0.95, a = [374, 160], b = [326, 160];
     out.V = c2 < 0.36 ? go(a, b, c2 / 0.36, { item: 'sack' }) : c2 < 0.5 ? P(b[0], b[1], -1) : c2 < 0.86 ? go(b, a, (c2 - 0.5) / 0.36) : turn(P(a[0], a[1], -1)); }
   else out.V = turn(P(340, 158, -1));
   if (f.back) out.Gn = turn(P(250, 186, 1), f.t.end === 'dragged');
+  if (f.suitor) out.Gn = P(250, 186, 1);      // (he has eyes for nobody but her)
   if (!live) return out;
   if (scn.endT !== undefined) { const u = T - scn.endT;      // the story has just ended here
     if (f.home && u < 5.2) { out.Gn = go([250, 186], [504, 178], u / 5.2); }
     if (f.stayed) { const a = [340, 158], fence = [546, 162]; out.apron = u > 4.6;
       if (u < 4.2) out.V = go(a, fence, u / 4.2, { item: 'bag' }); else if (u < 5.6) out.V = P(fence[0], fence[1], 1, u < 4.6 ? { item: 'bag' } : {}); else if (u < 7.2) out.V = go(fence, [504, 176], (u - 5.6) / 1.6); } }
+  if (scn.answerT !== undefined) { const u = T - scn.answerT;      // (Varia has just answered him: he goes to the sacks, or away down the road to the town)
+    if (f.taken && u < 3.2) out.Gn = go([250, 186], [374, 162], u / 3.2); else if (f.sent && u < 6) out.Gn = go([250, 186], [-24, 187], u / 6); }
   if (scn.breadT !== undefined) { const u = T - scn.breadT, who = f.home ? $t('lands.millFolk.who.gn') : 'V', p = out[who], at = [472, 180];      // bread is being bought: whoever sells it is at the board
-    if (u < 10 && p) { if (f.home || f.stayed) { if (u < 7) out[who] = P(486, 174, -1, { item: 'basket', apron: '#f1ead8' }); }
+    if (u < 10 && p) { if (f.home || f.stayed || f.taken) { if (u < 7) out[who] = P(486, 174, -1, { item: 'basket', apron: '#f1ead8' }); }
       else { const from = [p.x, p.y]; out.V = u < 2.6 ? go(from, at, u / 2.6) : u < 7.4 ? P(at[0], at[1], -1, { item: 'basket' }) : go(at, from, (u - 7.4) / 2.6); out.sack = f.t.step === 0 ? [300, 172] : null; } } }
   return out;
 }
@@ -1286,8 +1293,9 @@ LAND_SCENES[MILL.name] = { key: 'land_mill', facts: millFacts,
     const out = [], st = landUseState(MILL.name), F = millFolk(f, sceneClock()), V = F.V, Gn = F.Gn, box = p => [Math.round(p.x) - 13, Math.round(p.y) - 40, Math.round(p.x) + 13, Math.round(p.y) + 2], vb = box(V);
     if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_the_millers_wife'), box: vb, at: [Math.round(V.x) - 22, Math.min(186, Math.round(V.y) + 6)], mark: [Math.round(V.x), Math.round(V.y) - 46], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fetch' ? [392, 150, 428, 176] : [540, 140, 580, 184], at: f.errand.kind === 'errand_fetch' ? [384, 180] : [528, 184], mark: f.errand.kind === 'errand_fetch' ? [410, 150] : f.errand.kind === 'errand_fight' ? [560, 154] : [560, 134], go: () => landMeet(f.errand) });
-    if (!f.tale) out.push({ id: 'varia', name: f.open && f.t.step === 0 ? $t('lands.spots.name.the_millers_wife') : $t('lands.spots.name.varia'), box: vb, look: f.stayed ? $t('lands.spots.look.she_has_his_apron_off_its_nail') : f.home ? $t('lands.spots.look.she_watches_the_oven_from_the') : f.t.step > 0 ? $t('lands.spots.look.varia_has_the_mill_the_oven_and') : $t('lands.spots.look.flour_to_the_elbows_and_a_sack') });
+    if (!f.tale) out.push({ id: 'varia', name: f.open && f.t.step === 0 ? $t('lands.spots.name.the_millers_wife') : $t('lands.spots.name.varia'), box: vb, look: f.taken ? $t('lands.spots.look.varia_has_the_oven_and_the') : f.stayed ? $t('lands.spots.look.she_has_his_apron_off_its_nail') : f.home ? $t('lands.spots.look.she_watches_the_oven_from_the') : f.t.step > 0 ? $t('lands.spots.look.varia_has_the_mill_the_oven_and') : $t('lands.spots.look.flour_to_the_elbows_and_a_sack') });
     if (f.home) out.push({ id: 'gnaeus', name: $t('lands.spots.name.gnaeus_the_miller'), box: box(Gn), look: f.end === 'dragged' ? $t('lands.spots.look.he_serves_the_bread_and_looks_at') : $t('lands.spots.look.he_is_back_at_his_oven_he_asks') });
+    if (f.suitor || f.taken) out.push({ id: 'gnaeus', name: $t('lands.spots.name.gnaeus_the_miller'), box: box(Gn), look: f.taken ? $t('lands.spots.look.he_carries_the_sacks_from_the') : $t('lands.spots.look.he_stands_where_the_yard_begins') });
     if (f.back) out.push({ id: 'gnaeus', name: $t('lands.spots.name.gnaeus_the_miller'), box: box(Gn), look: f.t.end === 'dragged' ? $t('lands.spots.look.he_has_stopped_crying_he_is') : $t('lands.spots.look.he_stands_in_his_own_yard_with') });
     if (st) out.push({ id: 'oven', name: $t('lands.spots.name.the_oven'), box: [478, 120, 536, 154], look: $t('lands.spots.look.it_has_not_been_let_go_out_since') });      // (the bread itself is asked for beside the picture)
     if (f.stayed) out.push({ id: 'apron', name: $t('lands.spots.name.the_apron'), box: [548, 128, 572, 156], look: $t('lands.spots.look.his_apron_on_the_fence_the') });
@@ -1302,8 +1310,8 @@ PLACE_SCENES.land_mill = { wild: true, draw(E) {
   const gust = wx.gust || 0, sway = i => Math.round(Math.sin(T * 0.7 + sceneRun('gust', T, gust) * 1.6 + i * 1.9) * (0.7 + gust * 2.2)), frozen = bare && E.snow > 0.5;
   // who is where, for whatever takes notice; and what the place remembers while it is looked at: bread just bought, the sacks just asked for, the story just ended
   const { scn, me, nearTo } = landHere(MILL.name);
-  if (scn) { if (scn.usedWas === false && f.used) scn.breadT = T; if (scn.kindWas === false && f.t.kind) scn.kindT = T; if (scn.openWas === true && !f.open) scn.endT = T; }
-  if (scn) { scn.usedWas = !!f.used; scn.kindWas = !!f.t.kind; scn.openWas = !!f.open; }
+  if (scn) { if (scn.usedWas === false && f.used) scn.breadT = T; if (scn.kindWas === false && f.t.kind) scn.kindT = T; if (scn.openWas === true && !f.open) scn.endT = T; if (scn.suitorWas === true && (f.taken || f.sent)) scn.answerT = T; }
+  if (scn) { scn.suitorWas = f.suitor; scn.usedWas = !!f.used; scn.kindWas = !!f.t.kind; scn.openWas = !!f.open; }
   const folk = millFolk(f, T), carryU = scn && scn.kindT !== undefined ? T - scn.kindT : 99, carrying = carryU < 9.5, gone = scn && scn.kindT !== undefined && carryU > 4.5, seated = !!scn && !!scn.party && f.used && !carrying && Object.values(scn.party.men).some(m => m.pose);
   const grass = ['#7fa24a', '#8c9a46', '#8d8644', '#7d7c58'][SE], grassD = shade(grass, 0.8), grassL = shade(grass, 1.16), water = frozen ? '#9fb8c8' : '#3d6d92', waterL = frozen ? '#dfeaf2' : '#8fc3e0', waterD = frozen ? '#8aa4b6' : '#2f5878';
   const stone = '#b5aa94', stoneD = '#8f8676', stoneL = '#d2c8b2', wood = '#7a5a34', woodD = '#5e4426', woodL = '#94703f';
@@ -1347,7 +1355,7 @@ PLACE_SCENES.land_mill = { wild: true, draw(E) {
   for (let q = 0; q < 7; q++) { const u = (T * 0.1 + q * 0.143) % 1; ctx.globalAlpha = 0.5 * (1 - u); R(434 + Math.round(u * 16 * (1 + gust * 3) + Math.sin(u * 6 + q) * 3), 30 - Math.round(u * 30), 3 + Math.round(u * 5), 3, '#e8e2d8'); } ctx.globalAlpha = 1;
   R(326, 116, 24, 36, woodD); R(328, 118, 20, 34, '#2a1c14'); R(326, 116, 24, 2, woodL); R(322, 152, 32, 2, stoneL); if (night > 0.45) { ctx.globalAlpha = 0.55; R(330, 120, 16, 32, '#f0c060'); ctx.globalAlpha = 1; E.glow(338, 136, 16); }                                        // the door, standing open
   for (const wx2 of [280, 384]) { R(wx2, 120, 14, 14, woodD); R(wx2 + 2, 122, 10, 10, night > 0.4 ? '#f5c04a' : '#3a2a1c'); R(wx2 + 6, 122, 1, 10, woodD); }
-  R(292, 78, 20, 26, woodD); R(294, 80, 16, 24, '#2a1c14'); R(300, 70, 3, 10, woodD); R(288, 68, 40, 3, woodD); { const hands = f.home || f.stayed || (f.open && f.t.step === 1), hk = hands ? (Math.sin(T * 0.45) + 1) / 2 : 0, hy = Math.round(98 - hk * 16); R(322, 71, 1, hy - 81, '#c9b48a'); E.sack(322, hy); }      // the door of the loft, the hoist over it, and a sack on its way up
+  R(292, 78, 20, 26, woodD); R(294, 80, 16, 24, '#2a1c14'); R(300, 70, 3, 10, woodD); R(288, 68, 40, 3, woodD); { const hands = f.home || f.stayed || f.taken || (f.open && f.t.step === 1), hk = hands ? (Math.sin(T * 0.45) + 1) / 2 : 0, hy = Math.round(98 - hk * 16); R(322, 71, 1, hy - 81, '#c9b48a'); E.sack(322, hy); }      // the door of the loft, the hoist over it, and a sack on its way up
   for (const wx2 of [404, 448]) { R(wx2, 84, 10, 12, woodD); R(wx2 + 2, 86, 6, 8, '#3a2a1c'); }
   if (!gone) { E.sack(362, 152); E.sack(372, 152); E.sack(367, 145); } E.sack(410, 152, '#d8cfc0');
   { const cx = gone ? 356 : 367, cy = gone ? 152 : 135, up = nearTo(cx, 172, 70) || carrying;      // the mill cat: asleep on the sacks, and sitting up to look when anybody comes near (or on the step, when its sacks have been taken from under it)
@@ -1404,13 +1412,15 @@ PLACE_SCENES.land_mill = { wild: true, draw(E) {
 // white crust, stained where it runs over. People come a long way to sit in it, and a soak takes the rest of the day:
 // the men are in it to their necks, their tunics in a heap on the bank. The miller is in it from the first day
 // anybody looks, since that is where he went; and he is in it for good if that is how his story ended. What keeps
-// him there is at the far side, in the steam, and is not often seen.
+// him there is at the far side, in the steam, and is not often seen. Two years on or three she is seen no more, and he
+// sits on the bank, out of the water, until the school walks him down from it (TALES.widower): and if it helped him
+// bury her first, there are stones over her where the ground is warm.
 // =====================================================================================================
 const SPRING_BANK = [[190, 181, 1], [206, 186, 1], [222, 181, 1], [174, 186, 1], [238, 186, 1], [158, 181, 1], [254, 181, 1], [142, 186, 1]];      // (where on the bank each man stands to get out of his tunic)
 const SPRING = { name: $t('lands.SPRING.name.the_hot_spring') }, SPRING_BATHE = [[330, 158], [356, 154], [264, 159], [376, 160], [322, 149], [258, 148], [346, 163], [278, 163]];      // (where in the basin each man soaks)
 function springFacts() {
-  const t = (wildMap().tales || {}).miller || { step: 0 }, end = t.end || '', sites = landSites(SPRING.name), gone = end === 'dragged' || end === 'home';
-  return { t, miller: !gone, known: t.step > 0, stayed: !!t.done && end === 'stayed', used: landUsed(SPRING.name),
+  const t = (wildMap().tales || {}).miller || { step: 0 }, end = t.end || '', sites = landSites(SPRING.name), w = widowerTale(), gone = end === 'dragged' || end === 'home' || !!w;
+  return { t, miller: !gone, bank: !!w && !w.step, led: !!w && w.step > 0, grave: !!w && !!w.grave, taken: taleEnd('widower') === 'taken', known: t.step > 0, stayed: !!t.done && end === 'stayed', used: landUsed(SPRING.name),
     ...landFolk(sites) };
 }
 LAND_SCENES[SPRING.name] = { key: 'land_spring', facts: springFacts,
@@ -1422,11 +1432,13 @@ LAND_SCENES[SPRING.name] = { key: 'land_spring', facts: springFacts,
       return SPRING_BATHE.map(([x, y], i) => [x, y, i % 2 ? -1 : 1]); } },
   spots(f) {
     const out = [], st = landUseState(SPRING.name);
-    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_the_miller'), box: [284, 136, 314, 160], at: [266, 171], mark: [299, 132], go: () => landMeet(f.tale) });
+    if (f.tale) out.push(Object.assign({ id: 'tale', name: $t('lands.spots.name.speak_to_the_miller'), go: () => landMeet(f.tale) }, f.bank ? { box: [278, 146, 306, 176], at: [262, 178], mark: [292, 142] } : { box: [284, 136, 314, 160], at: [266, 171], mark: [299, 132] }));
+    if (f.bank && !f.tale) out.push({ id: 'miller', name: $t('lands.spots.name.gnaeus_the_miller'), box: [278, 146, 306, 176], look: $t('lands.spots.look.gnaeus_on_the_bank_with_his_feet') });
+    if (f.grave) out.push({ id: 'grave', name: $t('lands.spots.name.the_warm_stones'), box: [402, 156, 434, 176], look: f.taken ? $t('lands.spots.look.where_thalna_is_buried_no_snow') : $t('lands.spots.look.where_thalna_is_buried_the') });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [58, 70, 112, 98] : [470, 152, 516, 184], at: f.errand.kind === 'errand_fight' ? [110, 172] : [462, 184], mark: f.errand.kind === 'errand_fight' ? [84, 72] : f.errand.kind === 'errand_fetch' ? [490, 152] : [494, 134], go: () => landMeet(f.errand) });
     if (f.miller && !f.tale) out.push({ id: 'miller', name: f.known ? $t('lands.spots.name.gnaeus_the_miller') : $t('lands.spots.name.the_man_in_the_water'), box: [284, 136, 314, 160], look: f.stayed ? $t('lands.spots.look.gnaeus_to_his_chin_he_opens_one') : f.known ? $t('lands.spots.look.gnaeus_the_miller_three_weeks') : $t('lands.spots.look.a_man_up_to_his_chin_with_his') });
     out.push({ id: 'old', name: $t('lands.spots.name.the_old_man'), box: [224, 142, 250, 162], look: $t('lands.spots.look.he_comes_down_from_the_fells_for') });
-    out.push({ id: 'far', name: $t('lands.spots.name.the_far_side'), box: [384, 126, 432, 150], look: f.stayed || (f.known && f.miller) ? $t('lands.spots.look.steam_and_a_ripple_that_goes') : $t('lands.spots.look.the_steam_is_thickest_there') });
+    out.push({ id: 'far', name: $t('lands.spots.name.the_far_side'), box: [384, 126, 432, 150], look: f.bank || f.led ? $t('lands.spots.look.steam_and_flat_water_under_it') : f.stayed || (f.known && f.miller) ? $t('lands.spots.look.steam_and_a_ripple_that_goes') : $t('lands.spots.look.the_steam_is_thickest_there') });
     out.push({ id: 'altar', name: $t('lands.spots.name.the_little_altar'), box: [140, 150, 164, 172], look: $t('lands.spots.look.to_whoever_has_the_spring_in_her') });
     out.push({ id: 'crust', name: $t('lands.spots.name.the_upper_basin'), box: [436, 106, 530, 138], look: $t('lands.spots.look.it_comes_up_there_too_hot_to') });
     if (st) out.push({ id: 'pool', name: $t('lands.spots.name.the_basin'), box: [320, 144, 384, 164], look: $t('lands.spots.look.as_hot_as_a_man_can_bear_at_this') });      // (the soak itself is asked for beside the picture)
@@ -1442,6 +1454,7 @@ PLACE_SCENES.land_spring = { wild: true, draw(E) {
   const { scn, me, nearTo } = landHere(SPRING.name);
   if (scn && scn.stepWas === 1 && f.t.step === 2 && scn.endT === undefined) { scn.endT = T; scn.endKind = f.t.end || 'stayed'; scn.pearl = !!(scn.told && /pearl/.test(scn.told.html)); }
   if (scn) scn.stepWas = f.t.step;
+  if (scn && f.bank) scn.bankWas = true;      // (he was on the bank as the school came: once they have spoken he is on his feet and ready to go, for as long as the place is looked at)
   // a soak asked for while the place is looked at (soakT): they go to the bank, and when they are all there (stripT) the tunics come off over their heads, on to a heap, and they go in
   if (scn && scn.usedWas === false && f.used) { scn.soakT = T; scn.stripT = undefined; }
   if (scn) scn.usedWas = !!f.used;
@@ -1505,6 +1518,11 @@ PLACE_SCENES.land_spring = { wild: true, draw(E) {
   // ---- whoever is here ----
   const people = [];
   people.push([174, () => { R(196, 172, 16, 5, rockM); R(196, 172, 16, 1, rockL); R(198, 168, 10, 4, '#b8a888'); R(198, 168, 10, 1, '#d8c8a8'); R(210, 175, 5, 2, '#6b4526'); if (heap) E.bare(() => { R(118, 176, 24, 5, '#8a3a2e'); R(118, 176, 24, 1, '#a84a3a'); R(124, 172, 12, 4, '#7a2e24'); R(124, 172, 12, 1, '#a84a3a'); R(142, 179, 6, 2, '#6b4526'); R(112, 180, 5, 2, '#6b4526'); }); }]);      // clothes on a stone; and the school's, in a heap, when the school is in the water (theirs, and stepped over)
+  // the miller on the bank, years on: his arms round his knees, and in his hand what she wore in her hair; and on his feet, once he is asked to come
+  { const look = { staff: 1, tunic: '#b8a888', skin: '#c9966c', hair: '#8a8a8a' }, comb = (P, A) => { P(8, -11, 3, 3, '#f1ead8'); A(8, -9, 1, 1, '#b8b0a0'); A(10, -9, 1, 1, '#b8b0a0'); };
+    if (f.bank) people.push([174, () => landSitter(R, 292, 174, 1, Object.assign({ face: 'down', hand: [7, -10], on: comb }, look))]);
+    else if (f.led && scn && scn.bankWas) people.push([176, () => E.P(280, 176, me && me.x > 280 ? 1 : -1, look)]); }
+  if (f.grave) people.push([174, () => { for (const [gx, gy, w] of [[404, 174, 9], [414, 175, 10], [425, 174, 8], [409, 170, 10], [419, 170, 9], [414, 166, 8]]) { R(gx, gy - 5, w, 5, rockM); R(gx, gy - 5, w, 1, rockL); R(gx + w - 2, gy - 4, 2, 4, rockD); } if (f.taken) { R(415, 157, 7, 4, '#c08a44'); R(415, 157, 7, 1, '#e0b060'); } }, { deep: 8 }]);      // (and the stones over her, with a loaf on them when he has bread to bring)
   if (leaving && endU >= outAt) { const k = clamp((endU - outAt) / 3.4, 0, 1), from = [298, 168], to = endKind === 'dragged' ? [226, 182] : [214, 180], gx = Math.round(from[0] + (to[0] - from[0]) * k), gy = Math.round(from[1] + (to[1] - from[1]) * k), mv = k < 1;      // the miller, out of it: hauled by two of the school, or on his own feet, and standing on the bank in a cloth, running with water
     people.push([gy, () => E.P(gx, gy, mv ? -1 : nearTo(gx, gy, 200) && me.x > gx ? 1 : -1, { staff: 1, tunic: '#e8e2d2', skin: '#e8a58c', hair: '#8a8a8a', moving: mv, walk: T * 9, on: endU < outAt + 14 ? (P, A) => { const run = 'rgba(' + colourOf(hotL).slice(0, 3).join(',') + ',.9)'; for (let q = 0; q < 3; q++) { const u = (T * 1.6 + q * 0.33) % 1; A(-4 + q * 4, -10 + Math.round(u * 9), 1, 2, run); } } : undefined })]); }      // (the water that runs off him is his, and is seen through)
   if (f.errand && !landWaiting(E, people, f.errand)) {
@@ -5323,8 +5341,8 @@ PLACE_SCENES.land_causeway = { wild: true, draw(E) {
 const CHARCOAL = { name: $t('lands.CHARCOAL.name.the_charcoal_burners') };
 const CHARCOAL_SEATS = [[358, 178, 1], [370, 187, 1], [344, 187, 1], [424, 178, -1], [412, 187, -1], [438, 187, -1], [332, 178, 1], [450, 178, -1]];      // (where at their fire each man sits)
 function charcoalFacts() {
-  const sites = landSites(CHARCOAL.name);
-  return { used: landUsed(CHARCOAL.name), ...landFolk(sites) };
+  const sites = landSites(CHARCOAL.name), w = widowerTale();
+  return { miller: !!w && !w.done && w.step === 2, used: landUsed(CHARCOAL.name), ...landFolk(sites) };
 }
 LAND_SCENES[CHARCOAL.name] = { key: 'land_charcoal', facts: charcoalFacts,
   // the black ground before the clamp
@@ -5334,6 +5352,7 @@ LAND_SCENES[CHARCOAL.name] = { key: 'land_charcoal', facts: charcoalFacts,
     const out = [];
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [526, 122, 590, 162] : [552, 138, 576, 182], at: f.errand.kind === 'errand_fight' ? [508, 180] : [540, 182], mark: f.errand.kind === 'errand_fight' ? [560, 114] : [564, 132], go: () => landMeet(f.errand) });
     if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_the_old_burner_by_the'), box: [360, 148, 384, 174], at: [352, 180], mark: [372, 142], go: () => landMeet(f.tale) });
+    if (f.miller) out.push({ id: 'gnaeus', name: $t('lands.spots.name.gnaeus_the_miller'), box: [277, 142, 303, 184], look: $t('lands.spots.look.gnaeus_with_his_hand_on') });
     out.push({ id: 'clamp', name: $t('lands.spots.name.the_clamp'), box: [196, 96, 318, 150], at: [258, 178], look: $t('lands.spots.look.a_stack_of_cordwood_the_height') });
     out.push({ id: 'burner', name: $t('lands.spots.name.the_burner_with_the_rake'), box: [316, 130, 350, 170], at: [306, 180], look: $t('lands.spots.look.black_to_the_eyes_where_the_turf') });
     out.push({ id: 'wood', name: $t('lands.spots.name.the_cordwood'), box: [70, 128, 162, 166], at: [116, 178], look: $t('lands.spots.look.oak_and_beech_cut_to_a_length') });
@@ -5383,6 +5402,8 @@ PLACE_SCENES.land_charcoal = { wild: true, draw(E) {
   const people = [], sooty = { tunic: '#3a342c', skin: '#5a4a3e', hair: '#1c1612' };
   // the burner with the rake: round the clamp, stopping where it smokes
   people.push([168, () => { const near = nearTo(336, 180, 60), u = (T * 0.03) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, bx = near ? 336 : Math.round(332 + tri * 26), d = near ? (me.x > bx ? 1 : -1) : -1, work = !near && Math.sin(T * 2.4) > 0; E.P(bx, 168, d, Object.assign({ moving: false, hand: [3, work ? -20 : -23], on: (P, A) => { const y = work ? -19 : -22; P(5, y, 18, 1, '#6b4f2c'); P(22, y - 2, 4, 6, '#8f8a84'); A(22, y - 2, 4, 1, '#b4aea6'); A(1, -33, 1, 1, '#e8e2d2'); } }, sooty)); }]);      // (and the whites of his eyes)
+  if (scn && f.miller) scn.millerWas = true;
+  if (f.miller || (scn && scn.millerWas)) people.push([183, () => E.P(290, 183, 1, { staff: 1, tunic: '#b8a888', skin: '#c9966c', hair: '#8a8a8a', face: f.miller ? 'down' : undefined })]);      // the miller, come to settle what he owes (TALES.widower)
   // their fire, and the one who sits at it; and a black dog
   people.push([181, () => { for (let q = 0; q < 8; q++) { const an = q / 8 * Math.PI * 2; R(Math.round(391 + Math.cos(an) * 9), Math.round(180 + Math.sin(an) * 3), 3, 2, '#6a655c'); } R(385, 179, 13, 2, C3); R(388, 177, 7, 2, woodD); for (const tx of [382, 400]) R(tx, 160, 1, 20, woodD); R(382, 160, 19, 1, woodD); R(391, 161, 1, 8, '#3a3f48'); R(386, 168, 11, 8, '#3a3f48'); R(385, 167, 13, 1, '#5a5f68'); E.flame(391, 180, 6); E.fire(391, 175, lit ? 26 : 12); }]);
   if (!f.used || f.tale) people.push([172, () => landSitter(R, 372, 172, 1, Object.assign({ turn: false }, sooty))]);      // (old Carbo, when there is a story to be had of him: he keeps his place by the fire whoever sits down at it)
