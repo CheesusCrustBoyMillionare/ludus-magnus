@@ -528,6 +528,20 @@ function perkModal(g) {
 
 // The book of the trade: a page to each part of it, opened at the page for wherever you are standing.
 const HELP_TABS = [['basics', $t('main.HELP_TABS.the_week')], ['fighters', $t('main.HELP_TABS.fighters')], ['fights', $t('main.HELP_TABS.the_sand')], ['hands', $t('main.HELP_TABS.your_hands')], ['town', $t('main.HELP_TABS.the_town')], ['province', $t('main.HELP_TABS.the_province')], ['legend', $t('main.HELP_TABS.marks')], ['keys', $t('main.HELP_TABS.keys')], ['fkeys', $t('main.HELP_TABS.fight_keys')]];
+// Both books use the same gilt signs as the journal. Only the open page paints its scene.
+const GUIDE_ART = {
+  basics: ['home', 'ludus'], fighters: ['swords', 'market'], fights: ['arena', 'arena'], hands: ['boot', 'arena'],
+  town: ['temple', 'square'], province: ['map', 'fields'], legend: ['eye', 'smith'], keys: ['book', 'chronicle'], fkeys: ['arch', 'arena'],
+  trade: ['book', 'ludus'], styles: ['swords', 'arena'], abil: ['boot', 'arena'], traits: ['eye', 'market'], gear: ['purse', 'smith'],
+  school: ['home', 'facilities'], arena: ['arena', 'arena'], prov: ['map', 'fields'], house: ['arch', 'chronicle']
+};
+function guideHead(title, search = '') {
+  return `<div class="guidehead">${titleCrest()}<h2>${title}</h2>${search}<button class="primary" data-act="close">${$t('main.helpModal.close')}</button></div>`;
+}
+function guideTopics(tabs, act, selected) {
+  return tabs.map(([k, n]) => `<button class="${act === 'helptab' ? 'qcard ' : ''}${k === selected ? 'on' : ''}" data-act="${act}" data-v="${k}" aria-pressed="${k === selected}">
+    <span class="qseal">${campSign(GUIDE_ART[k][0])}</span><b>${n}</b></button>`).join('');
+}
 function helpModal() {
   if (!HELP_TABS.some(t => t[0] === ui.helpTab)) ui.helpTab = 'basics';
   const sec = (h, body) => `<div class="hsec"><h3>${h}</h3><p>${body}</p></div>`;
@@ -574,8 +588,8 @@ function helpModal() {
       + sec($t('main.helpModal.pages.fights_in_the_wild'), $t('main.helpModal.pages.there_is_no_crowd_and_no_mercy'))
       + sec('Home', `${$t('main.helpModal.pages.while_the_arena_is_open_games')}`)
       + sec($t('main.helpModal.pages.the_eagle'), $t('main.helpModal.pages.there_is_an_old_story_in_the')),
-    legend: () => `<div class="hsec wide"><h3>${$t('main.helpModal.pages.styles')}</h3><div class="tri">${$t('main.helpModal.pages.ic_strength_beats_ic2_agility', { ic: ic('str'), ic2: ic('agi'), ic3: ic('skl'), ic4: ic('str') })}</div></div>
-      <div class="hsec wide"><h3>${$t('main.helpModal.pages.grades_of_steel')}</h3><div class="grades">${RARITY.map((r, i) => `<span><span class="rar r${i}">${r}</span> ${MATERIAL[i]}</span>`).join('')}</div></div>
+    legend: () => `<div class="hsec"><h3>${$t('main.helpModal.pages.styles')}</h3><div class="tri">${$t('main.helpModal.pages.ic_strength_beats_ic2_agility', { ic: ic('str'), ic2: ic('agi'), ic3: ic('skl'), ic4: ic('str') })}</div></div>
+      <div class="hsec"><h3>${$t('main.helpModal.pages.grades_of_steel')}</h3><div class="grades">${RARITY.map((r, i) => `<span><span class="rar r${i}">${r}</span> ${MATERIAL[i]}</span>`).join('')}</div></div>
       <div class="hsec"><h3>${$t('main.helpModal.pages.bars')}</h3><div class="legbars">${$t('main.helpModal.pages.bar_health_bar2_fatigue_lower_is', { bar: bar('hp', 7, 10), bar2: bar('fat', 6, 10), bar3: bar('mor', 7, 10), bar4: bar('prog', 5, 10) })}</div></div>
       <div class="hsec"><h3>${$t('main.helpModal.pages.in_a_fight')}</h3><div class="marks">${[['bleed', $t('main.helpModal.pages.bleeding_loses_health_as_he')], ['ham', $t('main.helpModal.pages.hamstrung_slowed_dodges_half_as')], ['arm', $t('main.helpModal.pages.arm_wounded_hits_softer')], ['net', $t('main.helpModal.pages.netted_cannot_dodge_or_block')], ['stun', $t('main.helpModal.pages.stunned_cannot_act')], ['weak', $t('main.helpModal.pages.weakened_hits_softer_for_a_time')], ['open', $t('main.helpModal.pages.exposed_every_blow_on_him_lands')], ['buff', $t('main.helpModal.pages.roused_guarding_hasty_or_in_a')]].map(([k, t]) => `<span><canvas width="14" height="14" data-hmark="${k}"></canvas>${t}</span>`).join('')}</div></div>
       <div class="hsec"><h3>${$t('main.helpModal.pages.on_a_fighters_card')}</h3><p>${$t('main.helpModal.pages.injured_2d_out_until_healed')}</p></div>
@@ -586,10 +600,17 @@ function helpModal() {
     fkeys: () => keys($t('main.helpModal.pages.in_a_fight_as_your_man'), [['W A S D', $t('main.helpModal.pages.move_him_the_arrow_keys_too')], [$t('main.helpModal.pages.left_click'), $t('main.helpModal.pages.a_blow_at_the_man_he_faces_held')], [$t('main.helpModal.pages.left_button_held_and_the_mouse'), $t('main.helpModal.pages.towards_his_man_a_thrust_may')], [$t('main.helpModal.pages.right_button_held_and_the_mouse'), $t('main.helpModal.pages.when_a_blow_or_an_ability_is')], ['1 to 5', $t('main.helpModal.pages.choose_an_ability_when_his')], ['Q', $t('main.helpModal.pages.hold_the_charge_instead_and_be')], [$t('main.helpModal.pages.tab_or_click_a_foe'), $t('main.helpModal.pages.face_the_next_foe_shift_the_one')]])
       + keys($t('main.helpModal.pages.in_any_fight'), [['P', $t('main.helpModal.pages.pause_space_too_while_you_are')], ['.', $t('main.helpModal.pages.step_a_tenth_of_a_second')], ['[ and ]', $t('main.helpModal.pages.slower_and_faster')], ['L', $t('main.helpModal.pages.the_log_of_the_fight')], [$t('main.helpModal.pages.c_twice'), $t('main.helpModal.pages.throw_in_the_cloth')], ['1 to 9', $t('main.helpModal.pages.when_your_man_is_down_the_man_to')], [$t('main.helpModal.pages.h_or_f1'), $t('main.helpModal.pages.this_help')], ['Esc', $t('main.helpModal.pages.the_menu')], [$t('main.helpModal.pages.click_the_sand'), $t('main.helpModal.pages.skip_an_entrance_an_announcement')]])
   };
-  return `<div class="help"><h2>${$t('main.helpModal.how_to_run_a_ludus')}</h2>
-    <div class="subtabs helptabs">${HELP_TABS.map(([k, n]) => `<button class="${ui.helpTab === k ? 'on' : ''}" data-act="helptab" data-v="${k}">${n}</button>`).join('')}</div>
-    <div class="hpage ${ui.helpTab}">${pages[ui.helpTab]()}</div>
-    <div class="row"><button class="primary" data-act="close">${$t('main.helpModal.close')}</button><button data-act="tutstart"${canBeginTutorial() ? '' : ' disabled'}${tip('steward')}>${$t('main.helpModal.restart_the_tutorial')}</button><span class="dim" style="font-size:12px;margin-left:auto">${$t('main.helpModal.left_and_right_turn_the_pages')}</span></div></div>`;
+  const at = HELP_TABS.findIndex(([k]) => k === ui.helpTab);
+  return `<div class="help">${guideHead($t('main.helpModal.how_to_run_a_ludus'))}
+    <div class="hbody">
+      <div class="helptabs">${guideTopics(HELP_TABS, 'helptab', ui.helpTab)}</div>
+      <article class="hpage qdetail" tabindex="0" aria-label="${HELP_TABS[at][1]}">
+        ${journalView(GUIDE_ART[ui.helpTab][1], `${at + 1} / ${HELP_TABS.length}`, HELP_TABS[at][1])}
+        <div class="guidetext">${pages[ui.helpTab]()}</div>
+      </article>
+    </div>
+    <div class="guidefoot"><button data-act="tutstart"${canBeginTutorial() ? '' : ' disabled'}${tip('steward')}>${$t('main.helpModal.restart_the_tutorial')}</button>
+      <button data-act="menucodex">${$t('main.menuModal.encyclopedia')}</button><small>${$t('main.helpModal.left_and_right_turn_the_pages')}</small></div></div>`;
 }
 function paintHelpMarks() {
   document.querySelectorAll('[data-hmark]').forEach(cv => { const c = cv.getContext('2d'); c.clearRect(0, 0, 14, 14); try { drawMark(c, cv.dataset.hmark, 2, 2, 2); } catch (e) { /* the fight's code is not loaded */ } });
@@ -996,6 +1017,7 @@ function pagePane(p) {
     const it = l._items, least = Math.min(it.length, +l.dataset.pgMin || PG_MIN);
     if (it.length <= least) continue;
     pgBar(l, 0, 2);
+    if (l.id === 'codexList') { l._pages = codexRanges(l, it); break; }
     const n = pgMost(p, l, it, 0, least);
     if (n >= it.length) { l._pgbar.remove(); l._pgbar = null; continue; }
     l._pages = [[0, n]];
@@ -1005,8 +1027,10 @@ function pagePane(p) {
   for (const l of lists) {
     if (!l._pages) continue;
     const it = l._items;
-    const first = l._pages[0][1], tight = (pgShow(l, it, 0, first), !pgFits(p));      // (a pane with no room even for the fewest rows keeps that many to a page)
-    for (let s = first; s < it.length;) { const n = pgMost(p, l, it, s, tight ? first : 1); l._pages.push([s, s + n]); s += n; }
+    if (l._pages.length === 1) {
+      const first = l._pages[0][1], tight = (pgShow(l, it, 0, first), !pgFits(p));      // (a pane with no room even for the fewest rows keeps that many to a page)
+      for (let s = first; s < it.length;) { const n = pgMost(p, l, it, s, tight ? first : 1); l._pages.push([s, s + n]); s += n; }
+    }
     const on = it.findIndex(x => x.matches(l.dataset.pgFollow || '.sel, [aria-current="true"]')), id = on < 0 ? null : it[on].dataset.w || it[on].dataset.v || on, k = l.dataset.pg;
     if (on >= 0 && was[k] !== id) pg[k] = l._pages.findIndex(([a, b]) => on >= a && on < b);
     was[k] = id;
@@ -3132,6 +3156,13 @@ function paintEventArt() {
     try {
       const T = performance.now() / 1000, scene = cv.dataset.evart;
       if (scene === 'ludus') drawYard(cv, T);
+      else if (scene === 'fields') {
+        // The season picture shows open country without consulting a landmark or creating a province map.
+        const c = cv.getContext('2d'), scale = cv.width / 118;
+        c.save(); c.setTransform(-scale, 0, 0, scale, cv.width, 0);
+        sidePic(c, 'day', 118, 38, T, sideState(T).day);
+        c.restore();
+      }
       else if (scene === 'square') {
         // Frame the fountain using the still layer. Drawing the live village would also move its people.
         const town = villageLayer(), scale = town.width / VILLAGE.W, c = cv.getContext('2d');
@@ -4453,15 +4484,15 @@ const ACTIONS = {
   },
   menucodex() { closeModal(); ACTIONS.codex(); },
   codexsec(v) { const C = codexAt(), box = $('#codexFind'); C.sec = v; C.id = ''; C.find = ''; if (box) box.value = ''; codexPaint(); },
-  codexpick(v) { codexAt().id = v; codexPaint(true); },
+  codexpick(v) { codexAt().id = v; codexPaint(); },
   // a name in a page: on to that thing's own page, and the page left is remembered for Back
   codexgo(v) {
     const C = codexAt(), to = C.all.find(e => e.id === v), now = codexNow();
     if (!to) return;
-    if (now && now !== to) { C.back.push(now.id); if (C.back.length > 40) C.back.shift(); }
+    if (now && now !== to) { C.back.push({ id: now.id, find: C.find }); if (C.back.length > 40) C.back.shift(); }
     codexTo(to);
   },
-  codexback() { const C = codexAt(), id = C.back.pop(), to = C.all.find(e => e.id === id); if (to) codexTo(to); },
+  codexback() { const C = codexAt(), prev = C.back.pop(), to = prev && C.all.find(e => e.id === prev.id); if (to) codexTo(to, prev.find); },
   askreset() {
     showModal(`<h2>${$t('main.ACTIONS.askreset.abandon_the_ludus')}</h2><p>${$t('main.ACTIONS.askreset.your_current_game_will_be_lost')}</p>
       <div class="row"><button data-act="close">${$t('main.ACTIONS.askreset.keep_playing')}</button><button class="primary" data-act="reset">${$t('main.ACTIONS.askreset.start_anew')}</button></div>`);
@@ -5113,15 +5144,23 @@ document.addEventListener('keydown', e => {
 const codexOpen = () => modalQueue.length > 0 && modalQueue[0].startsWith('<div class="codex">');
 const codexAt = () => ui.codex || (ui.codex = { sec: CODEX_SECTIONS[0][0], id: '', find: '', back: [], all: [] });
 const codexSec = k => (CODEX_SECTIONS.find(s => s[0] === k) || CODEX_SECTIONS[0])[1];
-// The pages the list holds now: those found, when something is looked for, and otherwise those of the open section.
+// Search the open book only (a relic still to be found has no page). Prefer a full title, then the start
+// of one, then a title with all the words in any order. Ties keep their place in the book.
+const codexFold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 function codexShown() {
-  const C = codexAt(), words = C.find.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return C.all.filter(e => e.sec === C.sec);
-  const named = e => words.every(w => e.name.toLowerCase().includes(w)) ? 1 : 0;
-  return C.all.filter(e => words.every(w => e.words.includes(w))).sort((a, b) => named(b) - named(a));
+  const C = codexAt(), query = codexFold(C.find).trim().replace(/\s+/g, ' ');
+  if (!query) return C.all.filter(e => e.sec === C.sec);
+  const words = query.split(' '), ranks = [[], [], [], []];
+  for (const e of C.all) {
+    const text = codexFold(e.words);
+    if (!words.every(w => text.includes(w))) continue;
+    const name = codexFold(e.name);
+    ranks[name === query ? 0 : name.startsWith(query) ? 1 : words.every(w => name.includes(w)) ? 2 : 3].push(e);
+  }
+  return ranks.flat();
 }
 // The page that is open: the one chosen, if the list holds it, and otherwise the first of the list.
-function codexNow() { const C = codexAt(), L = codexShown(); return L.find(e => e.id === C.id) || L[0] || null; }
+function codexNow(L = codexShown()) { const C = codexAt(); return L.find(e => e.id === C.id) || L[0] || null; }
 // What is painted beside a page. A way of fighting, a beast and a rival house's man are shown as the arena draws them.
 function codexPic(p) {
   if (!p) return '';
@@ -5138,15 +5177,26 @@ function codexMan(k) {
   g.hp = maxHp(g);
   return g;
 }
-// A page too long for its pane runs down two columns, so that it is read whole without scrolling.
-function codexFit() {
-  const page = $('#codexPage'); if (!page) return;
-  page.classList.remove('two');
-  if (page.scrollHeight > page.clientHeight + 1) page.classList.add('two');
+// The book has its own pane with stacked rows. Measure them once per search, including the section
+// heading again at each page break. Trying each fit in turn takes hundreds of layouts on a small screen.
+function codexRanges(list, items) {
+  const room = list.clientHeight - list._pgbar.offsetHeight, ranges = [];
+  let start = 0, used = 0, heading = 0;
+  items.forEach((row, i) => {
+    const prev = row.previousElementSibling, group = prev && prev.matches('h4');
+    if (group) heading = prev.offsetHeight;
+    const height = row.offsetHeight;
+    if (i > start && used + height + (group ? heading : 0) > room) {
+      ranges.push([start, i]); start = i; used = 0;
+    }
+    used += height + (group || i === start ? heading : 0);
+  });
+  ranges.push([start, items.length]);
+  return ranges;
 }
 function codexPics() {
+  if (ui.pgSel) delete ui.pgSel.codex;      // find the chosen row again after a search or a change of window size
   pageFit($('#codexList'));
-  codexFit();
   document.querySelectorAll('#codexPage [data-item]').forEach(paintItem);
   paintHelpMarks();
   document.querySelectorAll('[data-codexfig]').forEach(cv => {      // (a rival house's man is one of each way of fighting in turn, in the colours of his house)
@@ -5154,48 +5204,84 @@ function codexPics() {
     try { paintFigure(cv, codexMan(H ? Object.keys(CLASSES)[n % 5] : cv.dataset.codexfig), H); } catch (e) { /* the fight's code is not loaded */ }
   });
 }
-const codexTabs = () => { const C = codexAt(), finding = !!C.find.trim(); return CODEX_SECTIONS.map(([k, n]) => `<button class="${!finding && C.sec === k ? 'on' : ''}" data-act="codexsec" data-v="${k}">${n}</button>`).join(''); };
-function codexList() {
-  const C = codexAt(), L = codexShown(), now = codexNow(), finding = !!C.find.trim();
-  if (!L.length) return `<p class="dim">${$t('main.codexList.no_page_of_the_encyclopedia_says')}</p>`;
-  let last = null, html = finding ? `<h4>${$t('main.codexList.html.length_page_v_found', { length: L.length, v: L.length === 1 ? '' : 's' })}</h4>` : '';
+function codexList(L, now) {
+  if (!L.length) return `<p role="status">${$t('main.codexList.no_page_of_the_encyclopedia_says')}</p>`;
+  const finding = !!codexAt().find.trim();
+  let last = null, html = finding ? `<h4 role="status">${$t('main.codexList.html.length_page_v_found', { length: L.length, v: L.length === 1 ? '' : 's' })}</h4>` : '';
   for (const e of L) {
     if (!finding && e.group !== last) { html += `<h4>${e.group}</h4>`; last = e.group; }
     html += `<button class="citem${e === now ? ' on' : ''}" data-act="codexpick" data-v="${e.id}"${e === now ? ' aria-current="true"' : ''}><b>${e.name}</b>${finding ? `<small>${codexSec(e.sec)}</small>` : ''}</button>`;
   }
   return html;
 }
-function codexPage() {
-  const e = codexNow();
-  if (!e) return `<p class="dim">${$t('main.codexPage.try_another_word_or_choose_a')}</p>`;
-  return `<div class="chd">${codexPic(e.pic)}<div class="cwho"><small>${codexSec(e.sec)} &middot; ${e.tag}</small><h3>${e.name}</h3></div></div>${e.html}`;
+function codexPage(e) {
+  if (!e) return journalView('chronicle', '', $t('main.codexPage.try_another_word_or_choose_a'));
+  const scene = e.id.startsWith('job.') ? 'contracts' : GUIDE_ART[e.sec][1];
+  return `<div class="chd">${journalView(scene, `${codexSec(e.sec)} &middot; ${e.tag}`, e.name)}${codexPic(e.pic)}</div>
+    <div class="guidetext">${e.html}</div>`;
 }
-function codexModal() {
+function codexParts() {
+  const C = codexAt(), L = codexShown(), now = codexNow(L);
+  return { tabs: guideTopics(CODEX_SECTIONS, 'codexsec', C.find.trim() ? '' : C.sec), list: codexList(L, now), page: codexPage(now) };
+}
+function codexModal(parts = codexParts()) {
   const C = codexAt();
-  return `<div class="codex"><div class="ctop"><h2>${$t('main.menuModal.encyclopedia')}</h2><input type="search" id="codexFind" value="${esc(C.find)}" placeholder="${$t('main.codexModal.look_for_a_word')}" aria-label="${$t('main.codexModal.look_for_a_word_in_every_page')}" autocomplete="off" spellcheck="false"></div>
-    <div class="subtabs ctabs" id="codexTabs">${codexTabs()}</div>
-    <div class="cbody"><div class="clist" id="codexList" role="group" aria-label="${$t('main.codexModal.the_pages')}" data-pg="codex" data-pg-items=".citem" data-pg-heads="h4" data-pg-name="the list of pages">${codexList()}</div><div class="cpage" id="codexPage" tabindex="0" role="group" aria-label="${$t('main.codexModal.the_page')}">${codexPage()}</div></div>
-    <div class="row"><button class="primary" data-act="close">${$t('main.helpModal.close')}</button><button id="codexBack" data-act="codexback"${C.back.length ? '' : ' disabled'}${tip($t('main.codexModal.back_to_the_page_you_came_from'))}>${$t('main.renderTutor.back')}</button><span class="dim" style="font-size:12px;margin-left:auto">${$t('main.codexModal.length_pages_up_and_down_go', { length: C.all.length })}</span></div></div>`;
+  const search = `<label class="csearch">${campSign('eye')}<input type="search" id="codexFind" value="${esc(C.find)}" placeholder="${$t('main.codexModal.look_for_a_word')}" aria-label="${$t('main.codexModal.look_for_a_word_in_every_page')}" autocomplete="off" spellcheck="false"></label>`;
+  return `<div class="codex">${guideHead($t('main.menuModal.encyclopedia'), search)}
+    <div class="ctabs qtabs" id="codexTabs">${parts.tabs}</div>
+    <div class="cbody">
+      <div class="clist" id="codexList" role="group" aria-label="${$t('main.codexModal.the_pages')}" data-pg="codex" data-pg-items=".citem" data-pg-heads="h4" data-pg-min="1" data-pg-name="${$t('main.codexModal.the_pages')}">${parts.list}</div>
+      <article class="cpage qdetail" id="codexPage" tabindex="0" aria-label="${$t('main.codexModal.the_page')}">${parts.page}</article>
+    </div>
+    <div class="guidefoot"><button id="codexBack" data-act="codexback"${C.back.length ? '' : ' disabled'}${tip($t('main.codexModal.back_to_the_page_you_came_from'))}>${$t('main.renderTutor.back')}</button>
+      ${titleScreen ? '' : `<button data-act="menuhelp">${$t('main.renderTop.help')}</button>`}
+      <small>${$t('main.codexModal.length_pages_up_and_down_go', { length: C.all.length })}</small></div></div>`;
 }
-// What has changed is written again part by part, so that the box being typed in is left alone, with the keyboard in it.
-// keep: the list stays where it was scrolled to (a page of it was chosen, and nothing else about it changed).
-function codexPaint(keep) {
+// Mark only the page's words. A search must never change a link's destination or be read as markup.
+function codexHighlight(page) {
+  const words = codexFold(codexAt().find).trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return;
+  const nodes = [...page.childNodes];
+  for (const node of nodes) {
+    if (node.nodeType !== 3) { nodes.push(...node.childNodes); continue; }
+    const text = node.data, lower = codexFold(text);
+    let from = 0;
+    while (from < text.length) {
+      let start = text.length, end = start;
+      for (const w of words) {
+        const i = lower.indexOf(w, from);
+        if (i >= 0 && (i < start || (i === start && i + w.length > end))) { start = i; end = i + w.length; }
+      }
+      if (start === text.length) break;
+      const mark = document.createElement('mark');
+      mark.textContent = text.slice(start, end);
+      node.before(text.slice(from, start), mark);
+      from = end;
+    }
+    if (from) node.data = text.slice(from);
+  }
+}
+// Keep the search field and its caret in place, and reuse the painted scene while reading the same section.
+function codexPaint() {
   if (!codexOpen()) return;
-  modalQueue[0] = codexModal();      // (the window as it would be painted whole, should anything ask for that: paintModal)
+  const parts = codexParts();
+  modalQueue[0] = codexModal(parts);
   const list = $('#codexList'), page = $('#codexPage');
   if (!list || !page) { paintModal(); codexPics(); return; }
-  const top = list.scrollTop;
-  $('#codexTabs').innerHTML = codexTabs(); list.innerHTML = codexList(); page.innerHTML = codexPage(); page.scrollTop = 0;
+  const old = page.querySelector('[data-evart]');
+  $('#codexTabs').innerHTML = parts.tabs;
+  list.innerHTML = parts.list; page.innerHTML = parts.page; page.scrollTop = 0;
   $('#codexBack').disabled = !codexAt().back.length;
-  const on = list.querySelector('.citem.on');
-  list.scrollTop = keep ? top : on ? Math.max(0, on.offsetTop - list.offsetTop - (list.clientHeight - on.offsetHeight) / 2) : 0;      // (a page come to from elsewhere stands in the middle of the list)
-  if (keep && on) on.scrollIntoView({ block: 'nearest' });
+  const scene = page.querySelector('[data-evart]');
+  if (old && scene && old.dataset.evart && old.dataset.evart === scene.dataset.evart) scene.replaceWith(old);
+  else paintEventArt();
+  codexHighlight(page);
   codexPics();
 }
-// To a page, wherever it is filed: its section is opened, and nothing is looked for any longer.
-function codexTo(e) {
+// Back also restores the search which led to the link.
+function codexTo(e, find = '') {
   const C = codexAt(), box = $('#codexFind');
-  C.sec = e.sec; C.id = e.id; C.find = ''; if (box) box.value = '';
+  C.sec = e.sec; C.id = e.id; C.find = find; if (box) box.value = find;
   codexPaint();
 }
 // Typing in its box looks at once. When the box is emptied the page that was open stays open, in its own section.
@@ -5212,9 +5298,9 @@ document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.altKey || e.metaKey || !codexOpen() || $('#modal').hidden) return;
   const C = codexAt(), box = $('#codexFind'), at = document.activeElement, typing = at === box, took = () => { e.preventDefault(); e.stopPropagation(); };
   if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && at !== $('#codexPage')) {      // (on the page itself they scroll it)
-    const L = codexShown(), to = L[L.indexOf(codexNow()) + (e.key === 'ArrowDown' ? 1 : -1)];
+    const L = codexShown(), to = L[L.indexOf(codexNow(L)) + (e.key === 'ArrowDown' ? 1 : -1)];
     took();
-    if (to) { C.id = to.id; codexPaint(true); }
+    if (to) { C.id = to.id; codexPaint(); }
   } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !typing) {
     const i = CODEX_SECTIONS.findIndex(s => s[0] === C.sec), n = CODEX_SECTIONS.length;
     took(); SFX.ui('tick'); ACTIONS.codexsec(CODEX_SECTIONS[(i + (e.key === 'ArrowRight' ? 1 : n - 1)) % n][0]);

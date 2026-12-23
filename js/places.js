@@ -897,7 +897,7 @@ const PLACE_SCENES = {
     E.stands(141); R(138, 128, 2, 13, '#4a3520'); R(154, 128, 2, 13, '#4a3520'); R(134, 127, 26, 2, '#5e4426'); R(124, 123, 12, 2, '#55504a'); R(124, 123, 12, 1, '#6f7478'); R(134, 124, 26, 3, '#6b4526'); R(134, 124, 26, 1, '#8a6230');
     for (let c = 0; c < 13; c++) { const x = 134 + c * 2; pole = 122 - Math.round((1 + 9 * open) * (c + 1) / 13); R(x, pole + 2, 2, 122 - pole, c % 2 ? '#2a1f18' : '#3f2f22'); R(x, pole, 2, 2, '#7a5530'); R(x, pole, 2, 1, '#9a7038'); }
     R(160, pole, 7, 2, '#6b4f2c'); R(160, pole, 7, 1, '#8a6a3a'); E.stands();
-    const miller = taleEnd('widower') === 'smith';      // (the boy, or Gnaeus the miller, if his wife would not have him back: TALES.widower in wilds.js)
+    const miller = mapOf().tales && taleEnd('widower') === 'smith';      // (the boy, or Gnaeus the miller, if his wife would not have him back: TALES.widower in wilds.js)
     E.P(171, 143, -1, Object.assign({ hand: [5, pole - 143] }, miller ? { staff: 1, tunic: '#b8a888', apron: '#3a2a1c', hair: '#8a8a8a', skin: '#c9966c' } : { tunic: '#7a6a4a', hair: '#6a4a2a', skin: '#d9a57c' }));
     if (miller) E.sign(170, 92, $t('places.PLACE_SCENES.smith.gnaeus_5_off'), true);
     for (let i = 0; i < 9; i++) { const p = (T * 0.22 + i / 9) % 1, ex = 52 + (i * 13) % 48 + Math.sin(p * 7 + i) * 4 + p * 14, ey = 116 - p * (40 + (i % 3) * 16); E.ctx().globalAlpha = (1 - p) * 0.9; R(ex, ey, 1, 1, i % 3 ? '#ffb060' : '#ffe9a0'); } E.ctx().globalAlpha = 1;      // embers going up out of it
@@ -1873,7 +1873,8 @@ const PLACE_SCENES = {
     { const mine = (G.laurels || []).filter(x => !x.hid).length; for (let i = 0; i < Math.min(4, mine); i++) E.wreath(424 + i * 10, 96, '#a8c860'); if (mine) E.sign(440, 110, $t('places.PLACE_SCENES.chronicle.mine_laurel_v', { mine, v: mine === 1 ? '' : 'S' }), true); }      // the laurels your men have taken
     // on the far wall a map of the province, coloured in as far as you have walked it: the sea down one side of it, the
     // town a red dot, and the country green outward from there
-    { const seen = typeof wildExplored === 'function' ? wildExplored() : 0;
+    // This picture also appears in the guides. Reading them before the first expedition must not create a map.
+    { const seen = mapOf().fog && typeof wildExplored === 'function' ? wildExplored() : 0;
       R(524, 92, 56, 42, DEEP); R(524, 92, 56, 1, LIGHT); R(524, 92, 1, 42, LIGHT); R(527, 95, 50, 36, '#d7c59c'); R(527, 95, 50, 1, '#e8dab4'); for (const [cx, cy] of [[524, 92], [578, 92], [524, 132], [578, 132]]) R(cx, cy, 2, 2, GILT);
       for (let y = 0; y < 36; y++) { const w = 7 + Math.round(Math.sin(y * 0.5) * 2 + Math.sin(y * 0.21 + 1) * 3); R(527, 95 + y, w, 1, '#8fb4c4'); R(527 + w, 95 + y, 1, 1, '#f1e8cc'); }
       for (let i = 0; i < 60; i++) { const a = i * 2.4, r = Math.sqrt(i + 0.5) * 3.4, mx = Math.round(550 + Math.cos(a) * r * 1.25), my = Math.round(112 + Math.sin(a) * r * 0.85); if (mx < 540 || mx > 573 || my < 96 || my > 127) continue; if (i / 60 < seen) R(mx, my, 4, 3, i % 3 ? '#7e9a4b' : '#5d7f3f'); else R(mx + 1, my + 1, 1, 1, 'rgba(90,70,40,.3)'); }
