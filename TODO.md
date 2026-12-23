@@ -50,5 +50,5 @@ What is still to be done to the game, as its owner wrote it down. A thing that i
 
 ## References
 
-- [UI audit](docs/ui-audit.md) — Coverage after PR 99. PR 100 completed arena booking (entries 01–03).
+- [UI audit](docs/ui-audit.md) — Arena booking (01–03, PR 100) and combat decisions and reports (04–06, PR 103) are complete.
 - [Pixel art inventory](docs/art-checklist/Ludus-Magnus-Art.md) — 455 entries in 22 sections for the art passes after the UI work.

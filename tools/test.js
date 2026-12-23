@@ -8596,6 +8596,48 @@ test('the arena controls: the keys follow the man fought as, and one press of th
   assert(hand.hidden && $('#ordYield').disabled, 'orders or keys are still offered at the salute');
 }));
 
+test('the arena controls: the cloth can only be confirmed for the same fighter', () => wholeGame()(function () {
+  slot = 1; newGame(); G.tut.on = false;
+  const B = createBattle(G.roster.slice(0, 2), [makeGladiator(40)], { noIntro: true, blunt: true });
+  openArena(B, {}, '');
+  const [a, b] = B.fighters;
+  a.hp = a.maxHp / 2;
+  ACTIONS.order('yield');
+  b.hp = b.maxHp / 4;
+  ACTIONS.order('yield');
+  assert(!B.towel && fight.armMan === b && $('#ordYield').textContent.includes(b.g.name), 'the cloth went to a different man');
+  ACTIONS.order('yield');
+  assert(B.towel, 'confirming the same fighter did not throw the cloth');
+  ACTIONS.skip(); fight.armT -= 3100; ACTIONS.skip();
+  assert(!fight.finished, 'an expired skip was confirmed between frames');
+}));
+
+test('combat reports show the full log, both sides and the defence from a watched practice', () => wholeGame()(function () {
+  slot = 1; newGame(); G.tut.on = false;
+  const original = JSON.stringify(G.roster);
+  startPractice(G.roster[0].id, G.roster[1].id, 'watch');
+  const B = fight.B, [pupil, foe] = B.fighters;
+  B.intro = 0;
+  const dodge = pupil.dodge, acc = foe.acc;
+  pupil.dodge = 10; foe.acc = 1;
+  assert(resolveAttack(B, foe, pupil) === 'dodge' && pupil.dodges === 1, 'a dodge went uncounted');
+  pupil.dodge = dodge; foe.acc = acc;
+  feed(B, 'First entry', 0, 'note'); ACTIONS.flog();
+  const live = $('#arenaLog');
+  assert(!live.hidden && live.innerHTML.includes('First entry'), 'no live log');
+  ACTIONS.flog(); assert(live.hidden, 'the log did not close');
+  finishFight();
+  const html = modalQueue[0];
+  assert(!/<(details|summary|select|datalist)\b|aria-haspopup/.test(html), 'a folded control in the debrief');
+  assert(html.includes('First entry') && (html.match(/class="ll /g) || []).length === B.log.length && (html.match(/data-act="logjump"/g) || []).length === 2, 'a line or a navigation button is missing');
+  assert(html.includes('Blows dodged</span><b class="num">' + pupil.dodges + '</b>') && (html.match(/class="defrow"/g) || []).length === 3, 'the pupil’s defence was lost');
+  assert(html.includes('data-act="practice"') && html.includes('data-act="leavearena"') && JSON.stringify(G.roster) === original, 'missing retry, return or a change to the real fighters');
+  const many = createBattle([makeGladiator(40)], Array.from({ length: 6 }, () => makeGladiator(30)), { noIntro: true });
+  many.fighters[0].g.injury = 2; many.fighters[6].fate = 'dead';
+  const cards = fightReport(many);
+  assert((cards.match(/data-rface=/g) || []).length === 7 && cards.includes('2 weeks') && cards.includes('Dead') && !cards.includes('NaN'), 'missing fighter, injury or fate');
+}));
+
 test('arena booking keeps the card, the chosen men and the price of the wager together', () => wholeGame()(function () {
   slot = 1; newGame(); G.tut.on = false; G.denarii = 800;
   const page = () => {
