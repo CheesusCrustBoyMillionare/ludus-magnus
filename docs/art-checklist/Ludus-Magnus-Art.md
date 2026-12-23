@@ -1,6 +1,6 @@
 # Ludus Magnus · Pixel art inventory
 
-**455 entries in 22 sections** · [Source snapshot 2912005](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/2912005d401363054ccd2beb2058181b8ba5b667)
+**455 entries in 22 sections** · [Completed](#completed) · [Source snapshot 2912005](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/2912005d401363054ccd2beb2058181b8ba5b667)
 
 This snapshot covers Ludus Magnus on main at 2912005, including the arena and province changes through PR #88. PR #89 is listed separately in U05 because its expedition interface is still outside main.
 
@@ -39,7 +39,7 @@ Use one or more IDs to define a future pass. For example, “L30 only, the great
 
 Most pictures are drawn in code. Still frames show examples from a test campaign with optional graphics filters disabled. Faces, equipment, weather, story progress and time of day change what you see. Reference images include the supplied icons and modding examples. Links point to the relevant source or shared drawing function at the pinned revision.
 
-The last section flags interface reuse and adjacent vector or CSS elements. Audio, fonts, documentation screenshots and unused concepts are outside the inventory.
+Section U flags interface reuse and adjacent vector or CSS elements. Audio, fonts, documentation screenshots and unused concepts are outside the inventory.
 
 ## Y · School & title
 
@@ -605,3 +605,7 @@ These are checks for screens that display graphics found above. They also identi
 - [ ] **U08 · Help, tutorial & Codex** — Class and beast illustrations, gear, role portraits and icons reused in references and tutorial callouts. [js/main.js · 4822](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/main.js#L4822)
 - [ ] **U09 · Multiplayer & custom characters** — Other players’ fighters, battle sprites and house colours, plus faces imported through mods and the mod maker. [js/main.js · 2080](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/main.js#L2080)
 - [ ] **U10 · Adjacent vector and CSS artwork** — Title sword and laurels, social and menu symbols, panel edges, grain, controls, badges, check marks, arena command buttons and the room route diagram. These are neighbouring styles to consider separately. [js/main.js · 5356](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/main.js#L5356)
+
+## Completed
+
+_No art passes completed yet._
