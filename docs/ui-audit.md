@@ -1,6 +1,6 @@
 # Ludus Magnus · UI audit
 
-**30 open** · [19 completed](#completed)
+**29 open** · [20 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
@@ -15,13 +15,6 @@ The 78 captures show staged game states in Chromium at 1366 × 768 using isolate
 The art checklist from #91, developer panel, operating system file pickers, desktop startup errors and external links are outside the player UI count.
 
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
-
-## School and fighters
-
-- [ ] **11 · Giving a fighter freedom** — No dedicated pass
-  - Eligible fighter → award the wooden sword
-  - The freedom announcement, fame gain and morale feedback use a small standalone dialog. The sale confirmation belongs to the Market.
-  - [main.js L3987](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3987)
 
 ## Trade and assignments
 
@@ -241,6 +234,11 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - Fighter → choose a perk
   - Compare the offered perks with the fighter’s rank, traits and stat changes in view. Select a card or its number twice to confirm, decide later or reroll once per choice. The cost, balance and any reason a reroll is unavailable are shown beside the controls.
   - [main.js L506](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L506) · [main.js L4071](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4071)
+
+- [x] **11 · Giving a fighter freedom** — [PR 108](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/108)
+  - Orders or full profile → award the wooden sword
+  - Review the permanent departure, equipment return, school fame and individual morale changes. Cancel or grant freedom directly. The ceremony shows the departing fighter and the actual gains, including friendship bonuses and the morale cap.
+  - [main.js L3987](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3987)
 
 ### Already redesigned
 

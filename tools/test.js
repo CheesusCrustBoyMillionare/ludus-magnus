@@ -829,6 +829,32 @@ test('events: a new lot is put into the table with what all of it is besides, an
   assert(Object.keys(EVENTS).every(id => typeof EVENTS[id].title === 'string' || Object.getOwnPropertyDescriptor(EVENTS[id], 'title').get), 'an event has no title');
 }));
 
+test('wooden sword: only confirming the displayed fighter grants freedom, returns equipment and awards fame once', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad(); G.tut.on = false;
+  const [g, other] = G.roster, fame = G.fame, item = makeItem('weapon', 1, g.cls);
+  g.gear.weapon = item; g.wins = FREE_WINS - 1; other.wins = FREE_WINS; other.morale = 92;
+  ACTIONS.free(g.id); assert(!modalQueue.length, 'a win short');
+  g.wins++; g.away = true;
+  ACTIONS.free(g.id); assert(!modalQueue.length, 'away from the school');
+  g.away = false; ui.dtab = 'orders';
+  assert([gladDetail(g), manPage(g)].every(s => s.includes('data-act="free"')), 'missing from Orders or the full profile');
+  const start = JSON.stringify(G);
+  ACTIONS.free(g.id);
+  const ask = modalQueue[0];
+  assert(ask.includes(g.name) && ask.includes('leave your school for good') && ask.includes('data-act="grantfree"') && ask.includes('Cancel') && !/<(select|details|summary)\b/.test(ask), 'the permanent decision needs two direct controls');
+  assert(ask.includes('92 &rarr; 100') && ask.includes('+8</b>') && ask.includes('+' + freeFame(g)) && ask.includes('return to the armoury'), 'show the capped gain, fame and equipment before the grant');
+  ACTIONS.grantfree(other.id); ACTIONS.close(); ACTIONS.grantfree(g.id);
+  assert(!modalQueue.length && JSON.stringify(G) === start, 'a mismatched or cancelled grant changed the school');
+  ACTIONS.free(g.id); ACTIONS.grantfree(g.id); ACTIONS.grantfree(g.id);
+  const done = modalQueue[0];
+  assert(modalQueue.length === 1 && done.includes(g.name) && done.includes('Freedom granted') && done.includes('92 &rarr; 100') && done.includes('back in the armoury') && !done.includes('grantfree'), 'the ceremony must show the result once');
+  assert(!byId(g.id) && G.fame === fame + freeFame(g) && other.morale === 100 && G.armoury.includes(item) && G.alumni.filter(x => x.why === 'freed').length === 1, 'a single award should free one fighter');
+  ACTIONS.close(); ACTIONS.free(other.id);
+  assert(modalQueue[0].includes('last fighter') && !modalQueue[0].includes('return to the armoury'), 'warn before freeing the last fighter without promising equipment he lacks');
+  ACTIONS.grantfree(other.id);
+  assert(!G.roster.length && modalQueue[0].includes('no fighters left'), 'do not claim morale for an empty roster');
+}));
+
 test('wooden sword: the morale preview matches the actual gains for friends, rivals and fighters at the cap', () => game()(function () {
   newGame();
   G.roster.push(welcome(makeGladiator(30)), welcome(makeGladiator(30)), welcome(makeGladiator(30)));
