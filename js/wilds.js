@@ -1820,87 +1820,8 @@ function fountainTalk(i) {
 const fountainFolk = () => owed().map(q => ({ q, owed: true })).concat(asksNow().map(q => ({ q, owed: false }))).slice(0, 3);
 
 // =====================================================================================================
-// MORE THAT CAN HAPPEN: on the road, and at home
+// MORE THAT CAN HAPPEN: at home (what stops the column on the road is in road.js)
 // =====================================================================================================
-const ROAD_EVENTS = {
-  wPedlar: {
-    title: $t('wilds.ROAD_EVENTS.wPedlar.a_pedlar_on_the_road'), can: () => !!G.field, make: () => ({ cost: 25 + 15 * wildTier(G.field.x, G.field.y) }),
-    text: c => $t('wilds.ROAD_EVENTS.wPedlar.a_pedlar_with_a_loaded_mule_has'),
-    opts: [
-      { label: c => $t('wilds.ROAD_EVENTS.wPedlar.buy_ointment_for_every_man_cost', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; fieldParty().forEach(g => { g.hp = Math.min(maxHp(g), g.hp + maxHp(g) * 0.25); }); return $t('wilds.ROAD_EVENTS.wPedlar.the_ointment_smells_terrible_but'); } },
-      { label: c => $t('wilds.ROAD_EVENTS.wPedlar.buy_a_lucky_charm_v_denarii', { v: Math.round(c.cost / 2) }), ok: c => G.denarii >= Math.round(c.cost / 2), run: c => { G.denarii -= Math.round(c.cost / 2); fieldParty().forEach(g => evMor(g, 6)); return $t('wilds.ROAD_EVENTS.wPedlar.you_buy_a_bronze_charm_for_luck'); } },
-      { label: () => $t('wilds.WILD_EVENTS.wMerchant.buy_nothing'), run: () => $t('wilds.ROAD_EVENTS.wPedlar.you_buy_nothing_and_march_on') },
-    ],
-  },
-  wStorm: {
-    title: $t('wilds.ROAD_EVENTS.wStorm.a_storm_is_coming'), can: () => !!G.field, make: () => ({}),
-    text: () => $t('wilds.ROAD_EVENTS.wStorm.a_heavy_storm_is_coming_in_from'),
-    opts: [
-      { label: () => $t('wilds.ROAD_EVENTS.wStorm.take_shelter_loses_the_rest_of'), run: () => { aDay(); fieldParty().forEach(g => { g.fatigue = clamp(g.fatigue - 10, 0, 100); }); return $t('wilds.ROAD_EVENTS.wStorm.you_wait_out_the_storm_under'); } },
-      { label: () => $t('wilds.ROAD_EVENTS.wStorm.march_through_it_no_time_lost'), run: () => { fieldParty().forEach(g => { g.fatigue = clamp(g.fatigue + 14, 0, 100); evMor(g, -3); }); return $t('wilds.ROAD_EVENTS.wStorm.you_march_on_through_the_storm'); } },
-    ],
-  },
-  wShepherdBoy: {
-    title: $t('wilds.ROAD_EVENTS.wShepherdBoy.a_boy_offers_to_show_you_a_short'), can: () => !!G.field, make: () => ({}),
-    text: () => $t('wilds.ROAD_EVENTS.wShepherdBoy.a_shepherd_boy_has_been_watching'),
-    opts: [
-      { label: () => $t('wilds.ROAD_EVENTS.wShepherdBoy.pay_him_five_denarii_usually'), ok: () => G.denarii >= 5, run: () => { G.denarii -= 5; if (chance(0.8)) { G.field.march = Math.max(0, (G.field.march || 0) - marchDay() * 0.4); return $t('wilds.ROAD_EVENTS.wShepherdBoy.the_short_cut_is_real_and_better'); } fieldParty().forEach(g => { g.fatigue = clamp(g.fatigue + 8, 0, 100); }); return $t('wilds.ROAD_EVENTS.wShepherdBoy.the_path_ends_at_a_marsh_and_the'); } },
-      { label: () => $t('wilds.ROAD_EVENTS.wShepherdBoy.stay_on_the_road'), run: () => $t('wilds.ROAD_EVENTS.wShepherdBoy.you_stay_on_the_road_and_the_boy') },
-    ],
-  },
-  wDeadMule: {
-    title: $t('wilds.ROAD_EVENTS.wDeadMule.an_abandoned_cart_with_its_load'), can: () => !!G.field, make: () => ({ tier: wildTier(G.field.x, G.field.y) }),
-    text: () => $t('wilds.ROAD_EVENTS.wDeadMule.a_cart_stands_in_the_road_with'),
-    opts: [
-      { label: () => $t('wilds.ROAD_EVENTS.wDeadMule.take_the_load_coin_it_may_be_a'), run: c => { if (chance(0.3) && canFightNow()) return wildFight($t('wilds.ROAD_EVENTS.wDeadMule.the_men_who_left_the_cart'), wildMen(c.tier, Math.max(2, wildCount(c.tier) - 2)), 'camp', 'ambush', { tier: c.tier }); const n = coinFor(18, c.tier); G.denarii += n; return `${$t('wilds.ROAD_EVENTS.wDeadMule.the_load_is_jars_of_oil_you_sell', { n })}`; } },
-      { label: () => $t('wilds.ROAD_EVENTS.wDeadMule.find_the_driver_and_bury_him'), run: () => { fieldParty().forEach(g => evMor(g, 4)); G.fame += 1; return $t('wilds.ROAD_EVENTS.wDeadMule.you_find_the_driver_dead_in_the'); } },
-      { label: () => $t('wilds.ROAD_EVENTS.wDeadMule.leave_it_alone'), run: () => $t('wilds.ROAD_EVENTS.wDeadMule.you_leave_the_cart_alone_and') },
-    ],
-  },
-  wOldSoldier: {
-    title: $t('wilds.ROAD_EVENTS.wOldSoldier.an_old_soldier_offers_advice'), can: () => !!G.field && fieldParty().length > 0, make: () => ({ g: pick(fieldParty()).id }),
-    text: c => `${$t('wilds.ROAD_EVENTS.wOldSoldier.an_old_soldier_is_sitting_by_the', { name: gn(c.g) })}`,
-    opts: [
-      { label: () => $t('wilds.ROAD_EVENTS.wOldSoldier.stop_and_let_him_teach_loses_the'), run: c => { const g = byId(c.g); aDay(); if (g) addProg(g, 'skl', 2); return $t('wilds.ROAD_EVENTS.wOldSoldier.the_lesson_takes_the_rest_of_the', { name: gn(c.g) }); } },
-      { label: () => $t('wilds.ROAD_EVENTS.wOldSoldier.give_him_some_bread_and_march_on'), run: () => { fieldParty().forEach(g => evMor(g, 2)); return $t('wilds.ROAD_EVENTS.wOldSoldier.you_give_the_old_man_some_bread'); } },
-    ],
-  },
-  wWedding: {
-    title: $t('wilds.ROAD_EVENTS.wWedding.a_village_wedding'), can: () => !!G.field, make: () => ({}),
-    text: () => $t('wilds.ROAD_EVENTS.wWedding.a_village_on_your_road_is'),
-    opts: [
-      { label: () => $t('wilds.ROAD_EVENTS.wWedding.stay_for_the_feast_loses_the'), run: () => { aDay(); fieldParty().forEach(g => { evMor(g, 10); g.hp = Math.min(maxHp(g), g.hp + maxHp(g) * 0.1); }); return $t('wilds.ROAD_EVENTS.wWedding.your_men_eat_drink_and_dance_for'); } },
-      { label: () => $t('wilds.ROAD_EVENTS.wWedding.have_one_drink_and_march_on'), run: () => { fieldParty().forEach(g => evMor(g, 3)); return $t('wilds.ROAD_EVENTS.wWedding.your_men_have_one_cup_of_wine'); } },
-    ],
-  },
-  wSpring: {
-    title: $t('wilds.ROAD_EVENTS.wSpring.a_spring_of_clean_water'), can: () => !!G.field, make: () => ({}),
-    text: () => $t('wilds.ROAD_EVENTS.wSpring.a_spring_of_cold_clean_water'),
-    opts: [
-      { label: () => $t('wilds.ROAD_EVENTS.wSpring.stop_to_drink_and_wash_less'), run: () => { fieldParty().forEach(g => { g.fatigue = clamp(g.fatigue - 12, 0, 100); g.hp = Math.min(maxHp(g), g.hp + maxHp(g) * 0.08); }); return $t('wilds.ROAD_EVENTS.wSpring.your_men_stop_to_drink_wash_and'); } },
-      { label: () => $t('wilds.ROAD_EVENTS.wSpring.march_on_without_stopping'), run: () => $t('wilds.ROAD_EVENTS.wSpring.you_take_a_quick_drink_and_march') },
-    ],
-  },
-  wToll: {
-    title: $t('wilds.ROAD_EVENTS.wToll.men_demand_a_toll_at_a_bridge'), can: () => !!G.field, make: () => ({ toll: 15 + 10 * wildTier(G.field.x, G.field.y), tier: wildTier(G.field.x, G.field.y) }),
-    text: c => `${$t('wilds.ROAD_EVENTS.wToll.a_chain_has_been_stretched', { toll: c.toll })}`,
-    opts: [
-      { label: c => $t('wilds.ROAD_EVENTS.wToll.pay_the_toll_toll_denarii', { toll: c.toll }), ok: c => G.denarii >= c.toll, run: c => { G.denarii -= c.toll; return $t('wilds.ROAD_EVENTS.wToll.you_pay_the_toll_denarii_and', { toll: c.toll }); } },
-      { label: () => $t('wilds.ROAD_EVENTS.wToll.refuse_and_threaten_them_they'), run: c => { if (chance(0.6)) { fieldParty().forEach(g => evMor(g, 4)); return $t('wilds.ROAD_EVENTS.wToll.the_four_men_look_at_your'); } return wildFight($t('wilds.ROAD_EVENTS.wToll.the_toll_men'), wildMen(c.tier, Math.max(2, wildCount(c.tier) - 2)), 'camp', 'ambush', { tier: c.tier }); } },
-    ],
-  },
-};
-addEvents(ROAD_EVENTS, { auto: true, wild: true });
-// What stops the column on the road: one of eleven things, and never the same one twice running.
-function roadEventId() {
-  const open = {}, can = id => id in open ? open[id] : (open[id] = !!(EVENTS[id] && EVENTS[id].can()));      // (asked once each: who lies in wait is rolled as it is asked)
-  const all = ['wAmbush', 'wAmbush', 'wTraveller', 'wFind', 'wFireside', 'wFireside'].concat(Object.keys(ROAD_EVENTS)).filter(can);
-  const seen = G.field.roadSeen || (G.field.roadSeen = []), fresh = all.filter(id => !seen.includes(id));
-  const id = pick(fresh.length ? fresh : all);
-  seen.push(id); if (seen.length > 5) seen.shift();
-  return id;
-}
-
 const TOWN_EVENTS = {
   wallName: {
     title: $t('wilds.TOWN_EVENTS.wallName.a_fighters_name_painted_on_a'), can: () => G.roster.some(g => g.wins >= 2), make: () => ({ g: pick(G.roster.filter(g => g.wins >= 2)).id }),

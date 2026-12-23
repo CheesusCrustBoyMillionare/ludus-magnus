@@ -604,6 +604,7 @@ function migrate() {
   if (G.field && G.field.fight) (G.field.fight.foes || []).forEach(g => { fixSkills(g); unorder(g); });
   if (G.tourney === undefined) G.tourney = null;
   if (!G.bonds) G.bonds = [];
+  if (!G.road && typeof newRoad === 'function') G.road = newRoad();      // a save from before the road remembered whom the school had met on it
   if (!G.armoury) G.armoury = [];
   if (!G.dynasty) G.dynasty = newDynasty();
   if (!G.dynasty.saga && typeof newSaga === 'function') G.dynasty.saga = newSaga();      // a save from before the main story: it begins at its first chapter
@@ -761,7 +762,7 @@ function newGame(dynasty, carried) {
     roster: [], market: [], bouts: null, log: [],
     fac: { barracks: lv('cells'), ground: lv('yard'), infirmary: 0, baths: 0, shrine: 0, stores: 0, stables: 0, eagle: 0 }, regimen: 1,
     ration: 1, pendingEvent: null, won: false, over: false, fallen: [],
-    staff: {}, hires: [], autoRest: true, fix: null, tourney: null, festival: null, tut: tutorialState(false), bonds: [],
+    staff: {}, hires: [], autoRest: true, fix: null, tourney: null, festival: null, tut: tutorialState(false), bonds: [], road: typeof newRoad === 'function' ? newRoad() : null,
     armoury: [], smith: { level: lv('forge'), stock: [] }, contracts: [], jobs: [], reports: [], eventQueue: [],
     patrons: { magistrate: 20 + (has('magistrate') ? 20 : 0), guild: 10 + (has('guild') ? 20 : 0), temple: 10 + (has('temple') ? 20 : 0) },
     gifts: { magistrate: 0, guild: 0, temple: 0 },

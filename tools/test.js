@@ -99,6 +99,25 @@ function game(more) {
 }
 // Helpers available inside the game context.
 const HELPERS = `
+function roadStage(id) {              // a school out in the province where and when that event of the road may happen (road.js), with everything it may ask for
+  const E = ROAD_EVENTS[id], L = wildLand();
+  G.tally.wins = 1; G.fac.barracks = 3; G.denarii = 5000; G.fame = 500; G.houses.forEach(h => { h.grudge = 50; });
+  while (G.roster.length < 6) G.roster.push(welcome(makeGladiator(24)));
+  G.roster.forEach((g, i) => { g.wins = i * 2; g.morale = 40; g.fatigue = 50; g.hp = maxHp(g) / 2; g.injury = i === 5 ? 3 : 0; });
+  for (const k in G.patrons) G.patrons[k] = 50;
+  G.bonds = [{ a: G.roster[0].id, b: G.roster[1].id, type: 'rival' }];
+  G.day = 1 + (E.se ? E.se[0] : 0) * SEASON; G.road = newRoad();
+  if (E.after) { roadKeep(E.after[0]); G.day += E.after[1]; }
+  assert(wildEnter(), 'the school marches out for ' + id);
+  let found = false;
+  for (let i = 0; i < L.t.length && !found; i++) {
+    const k = i * 7919 % L.t.length; if (!L.reach[k]) continue;
+    G.field.x = (k % WILD.TW) * 10 + 5; G.field.y = Math.floor(k / WILD.TW) * 10 + 5;
+    found = !homeGround(G.field.x, G.field.y) && !(E.deep && roadTier() < E.deep) && !(E.on && ![].concat(E.on).some(x => roadLand()[x]));
+  }
+  assert(found, 'there is nowhere in the province for ' + id);
+  G.field.packs = [{ id: ++G.nextId, kind: 'patrol', x: G.field.x + 60, y: G.field.y, hx: G.field.x + 60, hy: G.field.y, tx: 0, ty: 0, wait: 0, tier: 1 }];
+}
 function badNumber(o, p) {            // path of the first NaN or infinite number in a structure
   p = p || 'G';
   if (typeof o === 'number') return Number.isFinite(o) ? null : p;
@@ -478,7 +497,7 @@ test('events: no two tables of events use the same name', () => {
   // every table is poured into EVENTS, where a second event of the same name silently replaces the first: three of the
   // school's events were lost that way to three of the road's
   const keys = (f, start) => { const s = read('js/' + f), a = s.indexOf(start), b = s.indexOf('\n};', a); assert(a >= 0 && b > a, 'table not found: ' + start); return [...s.slice(a, b).matchAll(/^  ([a-zA-Z_]+): \{/gm)].map(x => x[1]); };
-  const sets = { school: keys('sim.js', 'const EVENTS = {'), work: keys('jobs.js', 'const FIELD_EVENTS = {'), wild: keys('wilds.js', 'const WILD_EVENTS = {'), errand: keys('wilds.js', 'const ERRAND_EVENTS = {'), road: keys('wilds.js', 'const ROAD_EVENTS = {'), town: keys('wilds.js', 'const TOWN_EVENTS = {') }, seen = {};
+  const sets = { school: keys('sim.js', 'const EVENTS = {'), work: keys('jobs.js', 'const FIELD_EVENTS = {'), wild: keys('wilds.js', 'const WILD_EVENTS = {'), errand: keys('wilds.js', 'const ERRAND_EVENTS = {'), road: keys('road.js', 'const ROAD_EVENTS = {'), town: keys('wilds.js', 'const TOWN_EVENTS = {') }, seen = {};
   for (const k in sets) { assert(sets[k].length >= 5, 'too few events read from ' + k); for (const id of sets[k]) (seen[id] = seen[id] || []).push(k); }
   const twice = Object.keys(seen).filter(id => seen[id].length > 1);
   assert(!twice.length, 'the same name in two tables: ' + twice.map(id => id + ' (' + seen[id].join(', ') + ')').join('; '));
@@ -1377,7 +1396,8 @@ test('every event and every choice runs', () => game()(function () {
       if (EVENTS[id].field) assert(sendContract(G.contracts[0].id, [G.roster[2].id]), 'contract for ' + id);
       for (const q in QUESTS) if (QUESTS[q].finale === id) G.roster[1].quest = { id: q, since: 1 };
       // something out in the province: the school in the field, a journey to end there, the eagle in the baggage
-      if (EVENTS[id].wild || id === 'eagleHome') { G.tally.wins = 1; G.roster[1].quest = { id: 'village', since: 1 }; assert(wildEnter(), 'the school marches out for ' + id); if (id === 'eagleHome') wildMap().story = 5; }
+      if (ROAD_EVENTS[id]) roadStage(id);
+      else if (EVENTS[id].wild || id === 'eagleHome') { G.tally.wins = 1; G.roster[1].quest = { id: 'village', since: 1 }; assert(wildEnter(), 'the school marches out for ' + id); if (id === 'eagleHome') wildMap().story = 5; }
       G.houses.forEach(h => { h.grudge = 50; });
       if (id === 'wAmbush') G.roster.forEach(g => { g.stats.str = g.stats.agi = g.stats.skl = 1; });      // (nobody lies in wait for a company stronger than he is)
       assert(EVENTS[id].can(), id + ' should be possible in the test setup');
@@ -1388,7 +1408,7 @@ test('every event and every choice runs', () => game()(function () {
       n++;
     }
   }
-  assert(n >= 228, 'expected at least 228 event choices, ran ' + n);
+  assert(n >= 460, 'expected at least 460 event choices, ran ' + n);
   // an event at the ludus must not share its name with one from the road or the province, or one of the two is lost
   for (const id of ['editorsEar', 'diceGame', 'foundersDay', 'slander', 'arson', 'defector']) assert(EVENTS[id] && !EVENTS[id].field && !EVENTS[id].wild, id + ' is a ludus event of its own');
 }));
@@ -7745,11 +7765,47 @@ test('quests: people at the fountain, landmarks, unique pieces, deadlines, and n
   assert(errands().length === 3 && asksNow().length === 1, 'a fourth is not taken while three are in hand');
   const late = errands()[0]; late.until = G.day - 1; G.day++; rollAsks();
   assert(errands().length === 2 && !errands().includes(late) && G.fame === 9 && !wildMap().marks['e' + late.id], 'a quest left too long is lost, and costs a little fame');
-  // on the road: eleven things can stop the column, and the same one never twice running
+  // on the road: an ambush keeps its share however many other things there are, and nothing comes twice running
   newGame(); G.tally.wins = 1; assert(wildEnter(), 'out through the gate');
   G.roster.forEach(g => { g.stats.str = g.stats.agi = g.stats.skl = 1; });      // (a company weak enough to be lain in wait for)
-  { const seen = new Set(); let last = null, rep = 0; for (let i = 0; i < 300; i++) { const id = roadEventId(); assert(EVENTS[id] && EVENTS[id].wild, id + ' is a matter of the road'); if (id === last) rep++; last = id; seen.add(id); }
-    assert(seen.size === 11 && rep === 0, 'eleven things on the road, none twice running: ' + seen.size + ', ' + rep); }
+  { const n = {}; let last = null, rep = 0; for (let i = 0; i < 1500; i++) { const id = roadEventId(); assert(EVENTS[id] && EVENTS[id].wild, id + ' is a matter of the road'); if (id === last) rep++; last = id; n[id] = (n[id] || 0) + 1; }
+    assert(rep === 0 && Object.keys(n).length >= 25 && n.wAmbush > 110 && n.wAmbush < 240, 'many things on the road, none twice running, and an ambush about one time in nine: ' + Object.keys(n).length + ', ' + rep + ', ' + n.wAmbush); }
+  assert(!badNumber(G), 'no bad numbers');
+}));
+test('the road: an event happens only where and when it says, does what it says it does, and what was done comes back', () => game()(function () {
+  const ids = Object.keys(ROAD_EVENTS), plain = s => s.replace(/<[^>]+>/g, '');
+  assert(ids.length >= 85, 'there are few events on the road: ' + ids.length);
+  // each needs what it says it needs
+  for (const id of ids) {
+    const E = ROAD_EVENTS[id]; newGame(); roadStage(id); assert(E.can(), id + ' does not happen where and when it should');
+    if (E.se) { const d = G.day; G.day = 1 + [0, 1, 2, 3].find(s => !E.se.includes(s)) * SEASON; assert(!E.can(), id + ' happens out of its season'); G.day = d; }
+    if (E.deep) { const p = [G.field.x, G.field.y]; G.field.x = WILD.TOWN.x + 30; G.field.y = WILD.TOWN.y; assert(!E.can(), id + ' happens under the walls'); G.field.x = p[0]; G.field.y = p[1]; }
+    if (E.after) { G.day -= 1; assert(!E.can(), id + ' comes too soon'); G.day += 1; delete G.road.kept[E.after[0]]; assert(!E.can(), id + ' comes of nothing'); }
+    G.roster.forEach(g => { g.injury = 2; }); assert(!E.can(), id + ' happens to a column with nobody fit in it');
+  }
+  // what an answer says it changed is what it changed, and what it changed it says
+  for (const id of ids) for (let o = 0; o < ROAD_EVENTS[id].opts.length; o++) for (let n = 0; n < 5; n++) {
+    newGame(); roadStage(id);
+    const E = ROAD_EVENTS[id], c = E.make(), O = E.opts[o], what = id + ', answer ' + o; G.pendingEvent = { id, c };
+    const asked = plain(E.text(c) + ' ' + O.label(c)); assert(!/undefined|NaN|someone/.test(asked), what + ' asks: ' + asked); assert(!O.ok || O.ok(c), what + ' cannot be given');
+    const men = G.roster.map(g => [g, g.morale]), day = G.day, fame = G.fame, den = G.denarii, pat = Object.assign({}, G.patrons), said = plain(O.run(c));
+    if (G.field.fight) { const F = G.field.fight, lines = WILD_WINS[F.win](F).join(' '); assert(!F.won || ROAD_WON[F.won], what + ': winning brings nothing it knows of, ' + F.won); assert(!/undefined|NaN/.test(lines), what + ' is won with: ' + lines); continue; }
+    if (G.day !== day) continue;      // (a week has gone by, and has done things of its own)
+    const spirits = men.filter(([g]) => G.roster.includes(g)).map(([g, m]) => Math.round(g.morale - m)), powers = Object.keys(pat).map(k => Math.round(G.patrons[k] - pat[k])), feuds = G.houses.map(h => h.grudge - 50), all = spirits.concat(powers, feuds, G.fame - fame);
+    for (const m of said.match(/[+-]\d+/g) || []) assert(all.includes(+m), what + ' says ' + m + ', and nothing changed by that: ' + said);
+    const sg = v => (v > 0 ? '+' : '-') + Math.abs(v);
+    for (const v of all) assert(!v || said.includes(sg(v)), what + ' changed something by ' + sg(v) + ' and does not say so: ' + said);
+    const d = Math.abs(G.denarii - den); assert(!d || (said + O.label(c)).includes(String(d)) || d === 10 || d === 5, what + ' moved ' + d + ' denarii without a word: ' + said);
+  }
+  // something begun is ended once, however it is answered; the loan is paid back out of what was lent
+  { newGame(); roadStage('wSeedCorn'); const E = ROAD_EVENTS.wSeedCorn, c = E.make(); E.opts[0].run(c); assert(G.road.kept.seed === G.day && !E.can() && !ROAD_EVENTS.wSeedPaid.can(), 'a loan is out, and is not asked for twice');
+    G.day += 20; const P = ROAD_EVENTS.wSeedPaid; assert(P.can(), 'the farmer comes back'); const e = P.make(), den = G.denarii; assert(e.loan === c.loan, 'with what he was lent'); P.opts[0].run(e); assert(G.denarii > den && !G.road.kept.seed && !P.can(), 'and pays once'); }
+  // nothing comes round again while there is something here that has not happened yet
+  { newGame(); roadStage('wLetter'); const here = ROAD_REST.filter(id => EVENTS[id].can()).length, seen = new Set(); let n = 0;
+    for (; n < 400; n++) { const id = roadEventId(); if (ROAD_FIRST.includes(id)) continue; if (seen.has(id)) break; seen.add(id); }
+    assert(here >= 25 && seen.size >= here, 'one of them came round again after ' + seen.size + ' of ' + here); }
+  // a save from before the road remembered anything
+  { newGame(); delete G.road; migrate(); assert(G.road && G.road.met.length === 0 && roadPast() === G.road, 'an old save is given a road to remember'); }
   assert(!badNumber(G), 'no bad numbers');
 }));
 test('quests: a quest from an older save, with no leader named, still gives everyone in the fight a name', () => game()(function () {
