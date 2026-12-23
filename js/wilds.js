@@ -803,19 +803,9 @@ const packBeasts = p => beastKinds(Math.min(p.tier, 2), p.tier > 2 ? ['wolf', 'w
 const packSize = p => p.kind === 'wolves' ? packBeasts(p).length : Math.max(2, wildCount(p.tier) - 2);
 const packFoes = p => p.kind === 'wolves' ? packBeasts(p).map(k => makeBeast(k, WILD_BUDGET[Math.min(p.tier, 2) - 1])) : wildMen(p.tier, packSize(p));
 // Whoever is weaker than the company in the field leaves it be: a roaming band does not come after it or set on it (the
-// column may still go for them: provStep), and no ambush is laid for it on the road. A band is judged once and remembered.
+// column may still go for them: provStep). A band is judged once and remembered.
 const packMight = p => p.might || (p.might = strength(packFoes(p)));
 const packDares = p => packMight(p) >= yours();
-// Who would set on the column where it walks: robbers or beasts no weaker than it is, or nobody (null).
-let lurking = null;
-function ambushHere() {
-  const t = wildTier(G.field.x, G.field.y), mine = yours(), first = chance(0.4);
-  for (const beasts of [first, !first]) {
-    const foes = beasts ? wildBeasts(t) : wildMen(t, Math.max(2, wildCount(t) - 1));
-    if (strength(foes) >= mine) return { tier: t, beasts, toll: 20 + 20 * t, _foes: foes };
-  }
-  return null;
-}
 // Sets a fight waiting; the map screen starts it. `win` names what victory brings (see WILD_WINS).
 // How likely the school is to learn what it faces before it commits: a scout counts heads, and an eagle sees over walls.
 const seeOdds = () => clamp(0.5 + 0.1 * staffLvl('scout') + 0.15 * facLvl('eagle'), 0, 0.95);
@@ -1141,35 +1131,6 @@ const WILD_EVENTS = {
       { label: () => $t('wilds.WILD_EVENTS.wJourney.not_yet'), run: () => $t('wilds.WILD_EVENTS.wJourney.you_march_on_without_stopping_he') },
     ],
   },
-  // ---- on the road ----
-  wAmbush: {
-    title: $t('wilds.WILD_EVENTS.wAmbush.an_ambush_on_the_road'), can: () => !!G.field && !!(lurking = ambushHere()), make: () => { const c = lurking || { tier: wildTier(G.field.x, G.field.y), beasts: chance(0.4), toll: 20 + 20 * wildTier(G.field.x, G.field.y) }; lurking = null; return c; },
-    text: c => c.beasts ? `${$t('wilds.WILD_EVENTS.wAmbush.wild_animals_have_been_following', { skulls: skulls(c.tier) })}` : `${$t('wilds.WILD_EVENTS.wAmbush.armed_robbers_step_out_on_both', { skulls: skulls(c.tier), toll: c.toll })}`,
-    opts: [
-      { label: () => $t('wilds.WILD_EVENTS.wAmbush.fight'), ok: canFightNow, run: c => wildFight(c.beasts ? $t('wilds.WILD_EVENTS.wAmbush.beasts_on_the_road') : $t('wilds.WILD_EVENTS.wAmbush.an_ambush_on_the_road'), c.beasts ? wildBeasts(c.tier) : wildMen(c.tier, Math.max(2, wildCount(c.tier) - 1)), 'forest', 'pack', { tier: c.tier }) },
-      { label: c => c.beasts ? $t('wilds.WILD_EVENTS.wAmbush.run_for_it_a_man_may_be_hurt') : $t('wilds.WILD_EVENTS.wAmbush.pay_them_toll_denarii', { toll: c.toll }), run: c => {
-        if (!c.beasts) { G.denarii -= c.toll; return $t('wilds.WILD_EVENTS.wAmbush.you_pay_the_toll_denarii_and_the', { toll: c.toll }); }
-        const g = pick(G.roster.filter(x => !x.away));
-        if (g && chance(0.5)) { g.injury = Math.max(g.injury, rint(2, 3)); addScar(g, 'claw'); return `${$t('wilds.WILD_EVENTS.wAmbush.you_get_away_but_one_of_the', { name: g.name, injury: g.injury })}`; }
-        return $t('wilds.WILD_EVENTS.wAmbush.you_run_for_a_mile_and_the');
-      } },
-    ],
-  },
-  wTraveller: {
-    title: $t('wilds.WILD_EVENTS.wTraveller.a_travelling_pedlar'), can: () => !!G.field, make: () => ({ sid: (wildSites().filter(s => !siteDone(s) && !s.fixed && !wildMap().seen[s.id]).sort((a, b) => Math.hypot(a.x - G.field.x, a.y - G.field.y) - Math.hypot(b.x - G.field.x, b.y - G.field.y))[0] || { id: null }).id, cost: 15 }),
-    text: c => $t('wilds.WILD_EVENTS.wTraveller.you_meet_a_pedlar_travelling_the', { cost: c.cost }),
-    opts: [
-      { label: c => $t('wilds.WILD_EVENTS.wTraveller.pay_him_cost_denarii_a_new_place', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { const s = siteById(c.sid); G.denarii -= c.cost; if (!s) return $t('wilds.WILD_EVENTS.wTraveller.you_pay_him_but_he_has_nothing'); wildMark(s.id, 'told'); return `${$t('wilds.WILD_EVENTS.wTraveller.he_tells_you_where_to_find_name', { name: s.name.toLowerCase(), wildRegion: wildRegion(s.x, s.y) })}`; } },
-      { label: () => $t('wilds.WILD_EVENTS.wTraveller.share_a_meal_with_him_and_ask'), run: () => { G.roster.forEach(g => { if (!g.away) g.morale = clamp(g.morale + 2, 0, 100); }); return $t('wilds.WILD_EVENTS.wTraveller.you_share_your_food_with_him_and'); } },
-    ],
-  },
-  wFind: {
-    title: $t('wilds.WILD_EVENTS.wFind.an_abandoned_cart'), can: () => !!G.field, make: () => ({ coin: round5(12 * wildTier(G.field.x, G.field.y) * rand(0.8, 1.6)) }),
-    text: () => $t('wilds.WILD_EVENTS.wFind.an_abandoned_cart_lies_on_its'),
-    opts: [
-      { label: () => $t('wilds.WILD_EVENTS.wFind.have_your_men_search_it'), run: c => { G.denarii += c.coin; return `${$t('wilds.WILD_EVENTS.wFind.your_men_find_a_hidden', { coin: c.coin })}`; } },
-    ],
-  },
   wCaptive: {
     title: $t('wilds.WILD_EVENTS.wCaptive.one_of_the_outlaws_is_still'), auto: true, can: () => !!G.field, make: () => ({ g: wildMen(1, 1)[0] }),
     text: c => `${$t('wilds.WILD_EVENTS.wCaptive.after_the_fight_your_men_find', { name: c.g.name, origin: c.g.origin, name2: CLASSES[c.g.cls].name })}`,
@@ -1183,7 +1144,7 @@ const WILD_EVENTS = {
 // ---- the night before: he says what it is, if he is asked ----
 const firesideMan = () => G.roster.find(g => questDef(g) && !g.away && !g.quest.talked) || null;
 WILD_EVENTS.wFireside = {
-  title: $t('wilds.title.a_fighter_sits_alone_by_the_fire'), can: () => !!G.field && !!firesideMan(), make: () => ({ g: firesideMan().id }),
+  title: $t('wilds.title.a_fighter_sits_alone_by_the_fire'), ahead: true, odds: 12, can: () => !!G.field && !!firesideMan(), make: () => ({ g: firesideMan().id }),
   text: c => `${$t('wilds.text.your_men_have_made_camp_for_the', { name: gn(c.g) })}`,
   opts: [
     { label: () => $t('wilds.opts.label.sit_with_him_and_ask_what'), run: c => { const g = byId(c.g), Q = questDef(g); if (!Q) return $t('wilds.opts.run.he_is_asleep_or_seems_to_be'); g.quest.talked = true; g.quest.heard = true; evMor(g, 8); return $t('wilds.opts.run.after_a_long_silence_he_tells', { v: Q.fire ? Q.fire(g) : $t('wilds.opts.run.it_is_nothing_it_is_just_a_thing') }); } },
@@ -1215,6 +1176,7 @@ function wildWalked(d) {
   F.walked = 0; F.next = 600 + Math.random() * 700;
   if (Math.hypot(F.x - WILD.TOWN.x, F.y - WILD.TOWN.y) < 220) return false;
   const id = roadEventId();
+  if (!id) return false;      // (all that may happen here has, and too lately to happen again)
   raiseEvent(id, EVENTS[id].make());
   return true;
 }
@@ -1700,7 +1662,7 @@ const ERRAND_EVENTS = {
     title: $t('wilds.ERRAND_EVENTS.wErrandFight.you_have_reached_your_quest'), can: () => !!G.field, make: () => errandEnsure('fight'),
     text: c => { const q = errandC(c), T = ERRANDS[q.tpl]; return `${$t('wilds.ERRAND_EVENTS.wErrandFight.title_skulls_v_v2_sizeup_the', { title: T.title(T.type === 'rescue' ? q.mark2 : q.mark), skulls: skulls(q.tier), v: T.type === 'rescue' ? T.at2(q) : T.at(q), v2: T.lead && q.boss ? ' ' + T.lead(q) : '', sizeUp: sizeUp(c, () => T.foes(q)) })}`; },
     opts: [
-      { label: () => $t('wilds.WILD_EVENTS.wAmbush.fight'), ok: c => canFightNow() && !errandC(c).gone, run: c => { const q = errandC(c), T = ERRANDS[q.tpl]; return wildFight(T.title(T.type === 'rescue' ? q.mark2 : q.mark), T.foes(q), T.bg || 'forest', 'errand', { eid: q.id, tier: q.tier, day: true }); } },
+      { label: () => $t('wilds.ERRAND_EVENTS.wErrandFight.fight'), ok: c => canFightNow() && !errandC(c).gone, run: c => { const q = errandC(c), T = ERRANDS[q.tpl]; return wildFight(T.title(T.type === 'rescue' ? q.mark2 : q.mark), T.foes(q), T.bg || 'forest', 'errand', { eid: q.id, tier: q.tier, day: true }); } },
       { label: () => $t('wilds.ERRAND_EVENTS.wErrandFight.not_this_week'), run: () => $t('wilds.ERRAND_EVENTS.wErrandFight.you_pull_back_without_fighting') },
     ],
   },

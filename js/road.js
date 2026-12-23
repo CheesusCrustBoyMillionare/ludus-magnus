@@ -2,44 +2,64 @@
 // its own men get up to, and what comes back to it of something it did before. Rules only (no page). An event says for
 // itself where and when it may happen, beside its words and its choices:
 //
-//   on      the land it needs about it: 'wood', 'hill', 'marsh', 'shore', 'meadow' or 'water', or a list of them (roadLand)
+//   on      the land it needs about it, by its name in roadLand; of a list, any one of them will do
+//   by      the same, but of a list it needs every one ('road': whatever is told of a road happens beside one)
+//   off     land it does not happen in, or a list of such
 //   se      the seasons it happens in, as numbers (0 spring, 1 summer, 2 autumn, 3 winter)
 //   deep    how far out it begins to happen (one of the five bands of wildTier)
+//   near    how far out it still happens: where there are farms and villages, say
 //   when    anything else it needs
 //   after   it comes of an earlier one: [what was kept of that one (roadKeep), how many weeks must have gone by]
+//   odds    how likely it is beside the others that may happen there (ROAD_OFTEN, ROAD_SELDOM; most say nothing)
+//   ahead   it does not wait its turn (roadEventId)
 //
 // `c.tier` is how dangerous the country is, and is in every event without being asked for.
 
 // ---------- where the column is ----------
 const ROAD_NEAR = 4;      // how many tiles about the column count as the land it is walking through
-const ROAD_SHARE = { wood: [[T_FOREST], 0.2], hill: [[T_HILL], 0.2], marsh: [[T_MARSH], 0.12], shore: [[T_SAND], 0.1], meadow: [[T_MEADOW], 0.2], water: [[T_WATER, T_BRIDGE], 0.06] };      // how much of it must be so
+const ROAD_SHARE = { wood: [[T_FOREST], 0.2], hill: [[T_HILL], 0.2], marsh: [[T_MARSH], 0.12], shore: [[T_SAND], 0.1], meadow: [[T_MEADOW], 0.2], field: [[T_GRASS, T_MEADOW], 0.5], water: [[T_WATER], 0.04] };      // how much of it must be so
+const ROAD_BESIDE = 3;    // and within how many tiles of it a road or a bridge is one it is walking on, or beside
 let roadLandKept = null;
-// The kinds of land about the column, as { wood: true, ... }. (Kept for the spot, since every event asks.)
+// The kinds of land about the column, as { wood: true, ... }: those of ROAD_SHARE (sand lies along the sea and nowhere
+// else, so 'shore' is the coast; 'field' is open ground; 'water' is any water, salt or fresh), the 'river', and a 'road'
+// or a 'bridge' beside it. (Kept for the spot, since every event asks.)
 function roadLand() {
   const F = G.field, tx = Math.floor(F.x / 10), ty = Math.floor(F.y / 10), seed = wildLand();
   if (roadLandKept && roadLandKept.tx === tx && roadLandKept.ty === ty && roadLandKept.seed === seed) return roadLandKept.land;
-  const n = {}, land = {}, all = (ROAD_NEAR * 2 + 1) ** 2;
-  for (let dy = -ROAD_NEAR; dy <= ROAD_NEAR; dy++) for (let dx = -ROAD_NEAR; dx <= ROAD_NEAR; dx++) { const k = wildTile((tx + dx) * 10 + 5, (ty + dy) * 10 + 5); n[k] = (n[k] || 0) + 1; }
+  const n = {}, land = {}, all = (ROAD_NEAR * 2 + 1) ** 2, flow = wildFlow();
+  let river = 0;
+  for (let dy = -ROAD_NEAR; dy <= ROAD_NEAR; dy++) for (let dx = -ROAD_NEAR; dx <= ROAD_NEAR; dx++) {
+    const k = wildTile((tx + dx) * 10 + 5, (ty + dy) * 10 + 5), beside = Math.max(Math.abs(dx), Math.abs(dy)) <= ROAD_BESIDE;
+    n[k] = (n[k] || 0) + 1;
+    if (flow.has((ty + dy) * WILD.TW + tx + dx)) river++;
+    if (beside && (k === T_ROAD || k === T_BRIDGE)) land.road = true;
+    if (beside && k === T_BRIDGE) land.bridge = true;
+  }
   for (const k in ROAD_SHARE) if (ROAD_SHARE[k][0].reduce((s, t) => s + (n[t] || 0), 0) / all >= ROAD_SHARE[k][1]) land[k] = true;
+  if (river >= 4) land.river = true;
   roadLandKept = { tx, ty, seed, land };
   return land;
+}
+// Whether the land about the column is what an event asks for.
+function roadPlace(E) {
+  const land = roadLand(), list = k => k ? [].concat(k) : [], t = roadTier();
+  return !(E.deep && t < E.deep) && !(E.near && t > E.near) && (!E.on || list(E.on).some(k => land[k])) && list(E.by).every(k => land[k]) && !list(E.off).some(k => land[k]);
 }
 const roadTier = () => wildTier(G.field.x, G.field.y);
 // Whether an event may happen to the column where it is, on this day.
 function roadFits(E) {
   if (!G.field || !fieldParty().length) return false;
   const P = roadPast();
-  if (E.deep && roadTier() < E.deep) return false;
   if (E.se && !E.se.includes(seasonNo(G.day))) return false;
   if (E.after && !(P.kept[E.after[0]] && G.day - P.kept[E.after[0]] >= E.after[1])) return false;
-  if (E.on) { const land = roadLand(); if (![].concat(E.on).some(k => land[k])) return false; }
-  return !E.when || !!E.when();
+  return roadPlace(E) && (!E.when || !!E.when());
 }
 
 // ---------- what is remembered of the road ----------
-// met: what has stopped the column, the last of it last; kept: what may yet come of it, by name,
-// and the week it was done (and what a farmer was lent: seedLoan).
-const newRoad = () => ({ met: [], kept: {} });
+// met: each thing that has stopped the column, by its name, with the week it last did (d) and the round it was in (n:
+// see roadEventId); kept: what may yet come of something, by name, and the week it was done (and what a farmer was
+// lent: seedLoan).
+const newRoad = () => ({ met: {}, kept: {} });
 const roadPast = () => G.road || (G.road = newRoad());
 const roadKeep = k => { roadPast().kept[k] = G.day; };
 
@@ -88,10 +108,12 @@ const ROAD_WON = {
 };
 WILD_WINS.road = F => WILD_WINS.pack(F).concat(ROAD_WON[F.won] ? ROAD_WON[F.won](F) : []);
 
+// How likely an event is to be the one, beside the others that may happen where the column is.
+const ROAD_OFTEN = 6, ROAD_ODDS = 3, ROAD_SELDOM = 1;
 const ROAD_EVENTS = {
   // ---- whom you may meet on any road ----
   wPedlar: {
-    title: $t('road.ROAD_EVENTS.wPedlar.a_pedlar_on_the_road'), make: () => ({ cost: 25 + 15 * wildTier(G.field.x, G.field.y) }),
+    title: $t('road.ROAD_EVENTS.wPedlar.a_pedlar_on_the_road'), by: 'road', odds: ROAD_OFTEN, make: () => ({ cost: 25 + 15 * wildTier(G.field.x, G.field.y) }),
     text: c => $t('road.ROAD_EVENTS.wPedlar.a_pedlar_with_a_loaded_mule_has'),
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wPedlar.buy_ointment_for_every_man_cost', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; fieldParty().forEach(g => { g.hp = Math.min(maxHp(g), g.hp + maxHp(g) * 0.25); }); return $t('road.ROAD_EVENTS.wPedlar.the_ointment_smells_terrible_but'); } },
@@ -99,8 +121,23 @@ const ROAD_EVENTS = {
       { label: () => $t('wilds.WILD_EVENTS.wMerchant.buy_nothing'), run: () => $t('road.ROAD_EVENTS.wPedlar.you_buy_nothing_and_march_on') },
     ],
   },
+  wTraveller: {
+    title: $t('road.ROAD_EVENTS.wTraveller.a_travelling_pedlar'), by: 'road', odds: ROAD_OFTEN, make: () => ({ sid: (wildSites().filter(s => !siteDone(s) && !s.fixed && !wildMap().seen[s.id]).sort((a, b) => Math.hypot(a.x - G.field.x, a.y - G.field.y) - Math.hypot(b.x - G.field.x, b.y - G.field.y))[0] || { id: null }).id, cost: 15 }),
+    text: c => $t('road.ROAD_EVENTS.wTraveller.you_meet_a_pedlar_travelling_the', { cost: c.cost }),
+    opts: [
+      { label: c => $t('road.ROAD_EVENTS.wTraveller.pay_him_cost_denarii_a_new_place', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { const s = siteById(c.sid); G.denarii -= c.cost; if (!s) return $t('road.ROAD_EVENTS.wTraveller.you_pay_him_but_he_has_nothing'); wildMark(s.id, 'told'); return `${$t('road.ROAD_EVENTS.wTraveller.he_tells_you_where_to_find_name', { name: s.name.toLowerCase(), wildRegion: wildRegion(s.x, s.y) })}`; } },
+      { label: () => $t('road.ROAD_EVENTS.wTraveller.share_a_meal_with_him_and_ask'), run: () => { G.roster.forEach(g => { if (!g.away) g.morale = clamp(g.morale + 2, 0, 100); }); return $t('road.ROAD_EVENTS.wTraveller.you_share_your_food_with_him_and'); } },
+    ],
+  },
+  wFind: {
+    title: $t('road.ROAD_EVENTS.wFind.an_abandoned_cart'), by: 'road', odds: ROAD_OFTEN, make: () => ({ coin: round5(12 * wildTier(G.field.x, G.field.y) * rand(0.8, 1.6)) }),
+    text: () => $t('road.ROAD_EVENTS.wFind.an_abandoned_cart_lies_on_its'),
+    opts: [
+      { label: () => $t('road.ROAD_EVENTS.wFind.have_your_men_search_it'), run: c => { G.denarii += c.coin; return `${$t('road.ROAD_EVENTS.wFind.your_men_find_a_hidden', { coin: c.coin })}`; } },
+    ],
+  },
   wStorm: {
-    title: $t('road.ROAD_EVENTS.wStorm.a_storm_is_coming'), make: () => ({}),
+    title: $t('road.ROAD_EVENTS.wStorm.a_storm_is_coming'), odds: ROAD_OFTEN, make: () => ({}),
     text: () => $t('road.ROAD_EVENTS.wStorm.a_heavy_storm_is_coming_in_from'),
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wStorm.take_shelter_loses_the_rest_of'), run: () => { aDay(); fieldParty().forEach(g => { g.fatigue = clamp(g.fatigue - 10, 0, 100); }); return $t('road.ROAD_EVENTS.wStorm.you_wait_out_the_storm_under'); } },
@@ -108,7 +145,7 @@ const ROAD_EVENTS = {
     ],
   },
   wShepherdBoy: {
-    title: $t('road.ROAD_EVENTS.wShepherdBoy.a_boy_offers_to_show_you_a_short'), make: () => ({}),
+    title: $t('road.ROAD_EVENTS.wShepherdBoy.a_boy_offers_to_show_you_a_short'), on: ['hill', 'meadow', 'field'], by: 'road', make: () => ({}),
     text: () => $t('road.ROAD_EVENTS.wShepherdBoy.a_shepherd_boy_has_been_watching'),
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wShepherdBoy.pay_him_five_denarii_usually'), ok: () => G.denarii >= 5, run: () => { G.denarii -= 5; if (chance(0.8)) { G.field.march = Math.max(0, (G.field.march || 0) - marchDay() * 0.4); return $t('road.ROAD_EVENTS.wShepherdBoy.the_short_cut_is_real_and_better'); } fieldParty().forEach(g => { g.fatigue = clamp(g.fatigue + 8, 0, 100); }); return $t('road.ROAD_EVENTS.wShepherdBoy.the_path_ends_at_a_marsh_and_the'); } },
@@ -116,7 +153,7 @@ const ROAD_EVENTS = {
     ],
   },
   wDeadMule: {
-    title: $t('road.ROAD_EVENTS.wDeadMule.an_abandoned_cart_with_its_load'), make: () => ({ tier: wildTier(G.field.x, G.field.y) }),
+    title: $t('road.ROAD_EVENTS.wDeadMule.an_abandoned_cart_with_its_load'), by: 'road', odds: ROAD_OFTEN, make: () => ({ tier: wildTier(G.field.x, G.field.y) }),
     text: () => $t('road.ROAD_EVENTS.wDeadMule.a_cart_stands_in_the_road_with'),
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wDeadMule.take_the_load_coin_it_may_be_a'), run: c => { if (chance(0.3) && canFightNow()) return wildFight($t('road.ROAD_EVENTS.wDeadMule.the_men_who_left_the_cart'), wildMen(c.tier, Math.max(2, wildCount(c.tier) - 2)), 'camp', 'ambush', { tier: c.tier }); const n = coinFor(18, c.tier); G.denarii += n; return `${$t('road.ROAD_EVENTS.wDeadMule.the_load_is_jars_of_oil_you_sell', { n })}`; } },
@@ -125,7 +162,7 @@ const ROAD_EVENTS = {
     ],
   },
   wOldSoldier: {
-    title: $t('road.ROAD_EVENTS.wOldSoldier.an_old_soldier_offers_advice'), make: () => ({ g: pick(fieldParty()).id }),
+    title: $t('road.ROAD_EVENTS.wOldSoldier.an_old_soldier_offers_advice'), by: 'road', make: () => ({ g: pick(fieldParty()).id }),
     text: c => `${$t('road.ROAD_EVENTS.wOldSoldier.an_old_soldier_is_sitting_by_the', { name: gn(c.g) })}`,
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wOldSoldier.stop_and_let_him_teach_loses_the'), run: c => { const g = byId(c.g); aDay(); if (g) addProg(g, 'skl', 2); return $t('road.ROAD_EVENTS.wOldSoldier.the_lesson_takes_the_rest_of_the', { name: gn(c.g) }); } },
@@ -133,7 +170,7 @@ const ROAD_EVENTS = {
     ],
   },
   wWedding: {
-    title: $t('road.ROAD_EVENTS.wWedding.a_village_wedding'), make: () => ({}),
+    title: $t('road.ROAD_EVENTS.wWedding.a_village_wedding'), on: 'field', by: 'road', near: 4, make: () => ({}),
     text: () => $t('road.ROAD_EVENTS.wWedding.a_village_on_your_road_is'),
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wWedding.stay_for_the_feast_loses_the'), run: () => { aDay(); fieldParty().forEach(g => { evMor(g, 10); g.hp = Math.min(maxHp(g), g.hp + maxHp(g) * 0.1); }); return $t('road.ROAD_EVENTS.wWedding.your_men_eat_drink_and_dance_for'); } },
@@ -141,7 +178,7 @@ const ROAD_EVENTS = {
     ],
   },
   wSpring: {
-    title: $t('road.ROAD_EVENTS.wSpring.a_spring_of_clean_water'), make: () => ({}),
+    title: $t('road.ROAD_EVENTS.wSpring.a_spring_of_clean_water'), on: ['hill', 'wood'], odds: ROAD_OFTEN, make: () => ({}),
     text: () => $t('road.ROAD_EVENTS.wSpring.a_spring_of_cold_clean_water'),
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wSpring.stop_to_drink_and_wash_less'), run: () => { fieldParty().forEach(g => { g.fatigue = clamp(g.fatigue - 12, 0, 100); g.hp = Math.min(maxHp(g), g.hp + maxHp(g) * 0.08); }); return $t('road.ROAD_EVENTS.wSpring.your_men_stop_to_drink_wash_and'); } },
@@ -149,7 +186,7 @@ const ROAD_EVENTS = {
     ],
   },
   wToll: {
-    title: $t('road.ROAD_EVENTS.wToll.men_demand_a_toll_at_a_bridge'), on: 'water', make: () => ({ toll: 15 + 10 * wildTier(G.field.x, G.field.y), tier: wildTier(G.field.x, G.field.y) }),
+    title: $t('road.ROAD_EVENTS.wToll.men_demand_a_toll_at_a_bridge'), by: ['road', 'bridge'], odds: ROAD_OFTEN, make: () => ({ toll: 15 + 10 * wildTier(G.field.x, G.field.y), tier: wildTier(G.field.x, G.field.y) }),
     text: c => `${$t('road.ROAD_EVENTS.wToll.a_chain_has_been_stretched', { toll: c.toll })}`,
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wToll.pay_the_toll_toll_denarii', { toll: c.toll }), ok: c => G.denarii >= c.toll, run: c => { G.denarii -= c.toll; return $t('road.ROAD_EVENTS.wToll.you_pay_the_toll_denarii_and', { toll: c.toll }); } },
@@ -157,7 +194,7 @@ const ROAD_EVENTS = {
     ],
   },
   wLetter: {
-    title: $t('road.ROAD_EVENTS.wLetter.a_soldier_with_a_letter'), make: () => ({ bad: chance(0.5) }),
+    title: $t('road.ROAD_EVENTS.wLetter.a_soldier_with_a_letter'), by: 'road', odds: ROAD_SELDOM, make: () => ({ bad: chance(0.5) }),
     text: () => $t('road.ROAD_EVENTS.wLetter.a_young_soldier_is_walking_home'),
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wLetter.read_it_to_him_exactly_as_it_is'), run: c => { if (c.bad) { roadMen(-2); favor('magistrate', 3); return $t('road.ROAD_EVENTS.wLetter.the_letter_says_that_his_mother'); } roadMen(5); return $t('road.ROAD_EVENTS.wLetter.the_letter_says_that_he_has_a'); } },
@@ -166,7 +203,7 @@ const ROAD_EVENTS = {
     ],
   },
   wFuneral: {
-    title: $t('road.ROAD_EVENTS.wFuneral.a_funeral_on_the_road'), make: () => ({}),
+    title: $t('road.ROAD_EVENTS.wFuneral.a_funeral_on_the_road'), on: 'field', by: 'road', near: 3, make: () => ({}),
     text: () => $t('road.ROAD_EVENTS.wFuneral.a_funeral_is_coming_slowly'),
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wFuneral.have_your_men_carry_the_bier'), run: () => { roadTire(6); favor('temple', 5); G.fame += 1; return $t('road.ROAD_EVENTS.wFuneral.six_gladiators_carry_a_miller_to'); } },
@@ -175,7 +212,7 @@ const ROAD_EVENTS = {
     ],
   },
   wPlayers: {
-    title: $t('road.ROAD_EVENTS.wPlayers.a_company_of_actors'), make: () => { const g = evBest(fieldParty(), x => x.wins * 3 + evPower(x)); return { g: g.id, cost: 20 + 10 * tier() }; },
+    title: $t('road.ROAD_EVENTS.wPlayers.a_company_of_actors'), off: 'shore', odds: ROAD_SELDOM, make: () => { const g = evBest(fieldParty(), x => x.wins * 3 + evPower(x)); return { g: g.id, cost: 20 + 10 * tier() }; },
     text: c => `${$t('road.ROAD_EVENTS.wPlayers.a_company_of_travelling_actors', { name: gn(c.g), cost: c.cost })}`,
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wPlayers.pay_for_the_play_cost_denarii', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { roadPay(c.cost); G.fame += 5; evMor(byId(c.g), 8); return $t('road.ROAD_EVENTS.wPlayers.they_act_the_first_scene_that', { name: gn(c.g) }); } },
@@ -184,7 +221,7 @@ const ROAD_EVENTS = {
     ],
   },
   wTaxCart: {
-    title: $t('road.ROAD_EVENTS.wTaxCart.the_tax_cart_is_stuck'), make: () => ({ pay: roadCost(10, 6) }),
+    title: $t('road.ROAD_EVENTS.wTaxCart.the_tax_cart_is_stuck'), by: 'road', near: 4, make: () => ({ pay: roadCost(10, 6) }),
     text: () => $t('road.ROAD_EVENTS.wTaxCart.the_magistrates_tax_collector'),
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wTaxCart.pull_it_out_for_him_tiring'), run: () => { roadTire(8); favor('magistrate', 5); return $t('road.ROAD_EVENTS.wTaxCart.your_men_lift_the_cart_out'); } },
@@ -193,7 +230,7 @@ const ROAD_EVENTS = {
     ],
   },
   wCoffle: {
-    title: $t('road.ROAD_EVENTS.wCoffle.a_slave_dealer_on_the_road'), make: () => { const t = roadTier(); return { g: makeGladiator(WILD_RECRUIT[t - 1]), fee: 60 + 45 * t }; },
+    title: $t('road.ROAD_EVENTS.wCoffle.a_slave_dealer_on_the_road'), by: 'road', off: 'shore', make: () => { const t = roadTier(); return { g: makeGladiator(WILD_RECRUIT[t - 1]), fee: 60 + 45 * t }; },
     text: c => `${$t('road.ROAD_EVENTS.wCoffle.a_dealer_is_driving_twenty', { sizeUp: sizeUp(c, () => roadFoes(c)), roadDanger: roadDanger(c), name: c.g.name, origin: c.g.origin, name2: CLASSES[c.g.cls].name, fee: c.fee })}`,
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wCoffle.buy_him_fee_denarii_he_joins', { fee: c.fee }), ok: c => G.denarii >= c.fee && G.roster.length < capacity(), run: c => { roadPay(c.fee); roadJoin(c.g, 60, $t('road.ROAD_EVENTS.wCoffle.was_bought_out_of_a_slave')); return $t('road.ROAD_EVENTS.wCoffle.you_pay_and_the_dealer_strikes', { name: c.g.name }); } },
@@ -202,7 +239,7 @@ const ROAD_EVENTS = {
     ],
   },
   wShells: {
-    title: $t('road.ROAD_EVENTS.wShells.a_man_with_three_cups'), make: () => ({ bet: roadCost(10, 10), g: roadBest('skl').id }),
+    title: $t('road.ROAD_EVENTS.wShells.a_man_with_three_cups'), by: 'road', near: 4, make: () => ({ bet: roadCost(10, 10), g: roadBest('skl').id }),
     text: c => `${$t('road.ROAD_EVENTS.wShells.a_cheerful_man_has_set_up_a', { bet: c.bet, name: gn(c.g) })}`,
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wShells.play_bet_denarii_double_or', { bet: c.bet }), ok: c => G.denarii >= c.bet, run: c => { if (chance(0.4)) { G.denarii += c.bet; return $t('road.ROAD_EVENTS.wShells.you_point_to_the_middle_cup_and', { bet: c.bet }); } roadPay(c.bet); return $t('road.ROAD_EVENTS.wShells.you_point_to_the_middle_cup_and_2', { bet: c.bet }); } },
@@ -211,7 +248,7 @@ const ROAD_EVENTS = {
     ],
   },
   wSurgeon: {
-    title: $t('road.ROAD_EVENTS.wSurgeon.an_army_surgeon_slightly_drunk'), when: () => home().some(g => g.injury >= 2), make: () => { const g = evBest(home(), x => x.injury); return { g: g.id, cost: roadCost(10, 10) }; },
+    title: $t('road.ROAD_EVENTS.wSurgeon.an_army_surgeon_slightly_drunk'), by: 'road', odds: ROAD_OFTEN, when: () => home().some(g => g.injury >= 2), make: () => { const g = evBest(home(), x => x.injury); return { g: g.id, cost: roadCost(10, 10) }; },
     text: c => `${$t('road.ROAD_EVENTS.wSurgeon.an_old_army_surgeon_is_sleeping', { name: gn(c.g), cost: c.cost })}`,
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wSurgeon.let_him_try_cost_denarii', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { const g = byId(c.g); roadPay(c.cost); if (!g) return $t('road.ROAD_EVENTS.wSurgeon.there_is_nobody_here_for_him_to'); if (chance(0.75)) { g.injury = Math.max(1, g.injury - 2); evMor(g, 4); return $t('road.ROAD_EVENTS.wSurgeon.as_soon_as_he_picks_up_the', { name: g.name }); } g.injury += 1; evMor(g, -6); return $t('road.ROAD_EVENTS.wSurgeon.his_hands_do_not_stop_shaking', { name: g.name }); } },
@@ -220,7 +257,7 @@ const ROAD_EVENTS = {
     ],
   },
   wPhilosopher: {
-    title: $t('road.ROAD_EVENTS.wPhilosopher.a_philosopher_going_your_way'), make: () => ({ g: pick(fieldParty()).id }),
+    title: $t('road.ROAD_EVENTS.wPhilosopher.a_philosopher_going_your_way'), odds: ROAD_SELDOM, make: () => ({ g: pick(fieldParty()).id }),
     text: c => `${$t('road.ROAD_EVENTS.wPhilosopher.a_philosopher_with_bare_feet_has', { name: gn(c.g) })}`,
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wPhilosopher.let_him_talk_it_may_lift_them_or'), run: c => { if (chance(0.65)) { roadMen(6); return $t('road.ROAD_EVENTS.wPhilosopher.he_talks_until_dark_by_then_your'); } roadMen(-4); evMor(byId(c.g), -4); return $t('road.ROAD_EVENTS.wPhilosopher.he_talks_until_dark_by_then_name', { name: gn(c.g) }); } },
@@ -229,7 +266,7 @@ const ROAD_EVENTS = {
     ],
   },
   wWoodenSword: {
-    title: $t('road.ROAD_EVENTS.wWoodenSword.a_man_with_a_wooden_sword'), make: () => { const g = evBest(fieldParty(), evPower), p = roadOdds(g, 'skl', roadTier()); return { g: g.id, p, cost: roadCost(5, 5) }; },
+    title: $t('road.ROAD_EVENTS.wWoodenSword.a_man_with_a_wooden_sword'), by: 'road', odds: ROAD_SELDOM, make: () => { const g = evBest(fieldParty(), evPower), p = roadOdds(g, 'skl', roadTier()); return { g: g.id, p, cost: roadCost(5, 5) }; },
     text: c => `${$t('road.ROAD_EVENTS.wWoodenSword.a_grey_haired_man_is_waiting_at', { name: gn(c.g) })}`,
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wWoodenSword.accept_roadchance', { roadChance: roadChance(c.p) }), run: c => { const g = byId(c.g); if (!g) return $t('road.ROAD_EVENTS.wWoodenSword.he_waits_a_while_and_then_he'); evTire(g, 10); addProg(g, 'skl', 1.2); if (chance(c.p)) { G.fame += 3; evMor(g, 8); return $t('road.ROAD_EVENTS.wWoodenSword.name_beats_him_but_it_takes_a', { name: g.name }); } evMor(g, -5); return $t('road.ROAD_EVENTS.wWoodenSword.the_old_man_has_still_got_it', { name: g.name }); } },
@@ -238,7 +275,7 @@ const ROAD_EVENTS = {
     ],
   },
   wLostChild: {
-    title: $t('road.ROAD_EVENTS.wLostChild.a_lost_child'), make: () => ({ g: pick(fieldParty()).id }),
+    title: $t('road.ROAD_EVENTS.wLostChild.a_lost_child'), by: 'road', near: 3, odds: ROAD_SELDOM, make: () => ({ g: pick(fieldParty()).id }),
     text: c => `${$t('road.ROAD_EVENTS.wLostChild.a_small_girl_is_sitting_on_a', { name: gn(c.g) })}`,
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wLostChild.take_her_home_loses_nearly_half'), run: c => { roadLose(0.4); roadMen(6); G.fame += 3; return $t('road.ROAD_EVENTS.wLostChild.she_rides_on_name_s_shoulders', { name: gn(c.g) }); } },
@@ -247,7 +284,7 @@ const ROAD_EVENTS = {
     ],
   },
   wBride: {
-    title: $t('road.ROAD_EVENTS.wBride.a_bride_running_away'), make: () => ({}),
+    title: $t('road.ROAD_EVENTS.wBride.a_bride_running_away'), on: 'wood', by: 'road', make: () => ({}),
     text: c => $t('road.ROAD_EVENTS.wBride.a_girl_in_a_wedding_veil_runs', { roadDanger: roadDanger(c) }),
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wBride.say_that_you_have_seen_nobody'), run: c => { if (chance(0.65)) { roadMen(4); G.fame += 1; return $t('road.ROAD_EVENTS.wBride.they_believe_you_or_they_count'); } return roadFight($t('road.ROAD_EVENTS.wBride.the_brothers_of_the_bride'), c, 'forest', 'brothers'); } },
@@ -256,7 +293,7 @@ const ROAD_EVENTS = {
     ],
   },
   wBoundary: {
-    title: $t('road.ROAD_EVENTS.wBoundary.two_farmers_and_a_stone'), make: () => { const g = roadBest('str'); return { g: g.id, bribe: roadCost(8, 6) }; },
+    title: $t('road.ROAD_EVENTS.wBoundary.two_farmers_and_a_stone'), on: 'field', near: 3, odds: ROAD_SELDOM, make: () => { const g = roadBest('str'); return { g: g.id, bribe: roadCost(8, 6) }; },
     text: () => $t('road.ROAD_EVENTS.wBoundary.two_farmers_are_shouting_at_each'),
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wBoundary.hear_them_both_out_and_judge'), run: () => { roadLose(0.12); if (chance(0.6)) { G.fame += 2; favor('magistrate', 2); return $t('road.ROAD_EVENTS.wBoundary.you_find_the_old_hole_in_the'); } return $t('road.ROAD_EVENTS.wBoundary.you_find_in_favour_of_the_man_on'); } },
@@ -265,7 +302,7 @@ const ROAD_EVENTS = {
     ],
   },
   wCourier: {
-    title: $t('road.ROAD_EVENTS.wCourier.the_emperors_courier'), make: () => ({ cost: roadCost(20, 10), g: roadBest('agi').id }),
+    title: $t('road.ROAD_EVENTS.wCourier.the_emperors_courier'), by: 'road', odds: ROAD_SELDOM, make: () => ({ cost: roadCost(20, 10), g: roadBest('agi').id }),
     text: c => $t('road.ROAD_EVENTS.wCourier.an_imperial_courier_is_standing', { cost: c.cost }),
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wCourier.give_him_a_mule_cost_denarii', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { roadPay(c.cost); favor('magistrate', 7); return $t('road.ROAD_EVENTS.wCourier.he_is_gone_before_you_have'); } },
@@ -274,7 +311,7 @@ const ROAD_EVENTS = {
     ],
   },
   wBeggars: {
-    title: $t('road.ROAD_EVENTS.wBeggars.people_who_have_nothing'), make: () => ({ cost: 5 + 5 * tier() }),
+    title: $t('road.ROAD_EVENTS.wBeggars.people_who_have_nothing'), by: 'road', near: 4, make: () => ({ cost: 5 + 5 * tier() }),
     text: c => $t('road.ROAD_EVENTS.wBeggars.a_family_of_beggars_is_sitting', { cost: c.cost }),
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wBeggars.feed_them_all_cost_denarii', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { roadPay(c.cost); roadMen(3); favor('temple', 3); return $t('road.ROAD_EVENTS.wBeggars.they_eat_slowly_like_people_who'); } },
@@ -283,7 +320,7 @@ const ROAD_EVENTS = {
     ],
   },
   wGrainCarts: {
-    title: $t('road.ROAD_EVENTS.wGrainCarts.the_guilds_grain_has_stopped'), make: () => ({}),
+    title: $t('road.ROAD_EVENTS.wGrainCarts.the_guilds_grain_has_stopped'), by: 'road', near: 4, make: () => ({}),
     text: () => $t('road.ROAD_EVENTS.wGrainCarts.four_carts_of_the_grain_guild'),
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wGrainCarts.lift_the_cart_and_mend_the_axle'), run: () => { roadTire(8); favor('guild', 6); return $t('road.ROAD_EVENTS.wGrainCarts.your_men_hold_the_cart_up_while'); } },
@@ -292,7 +329,7 @@ const ROAD_EVENTS = {
     ],
   },
   wBundle: {
-    title: $t('road.ROAD_EVENTS.wBundle.something_long_wrapped_in'), make: () => ({ cost: roadCost(20, 25) }),
+    title: $t('road.ROAD_EVENTS.wBundle.something_long_wrapped_in'), by: 'road', make: () => ({ cost: roadCost(20, 25) }),
     text: c => $t('road.ROAD_EVENTS.wBundle.a_nervous_man_wants_to_sell_you', { cost: c.cost }),
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wBundle.buy_it_unseen_cost_denarii', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { roadPay(c.cost); const r = clamp(c.tier + pick([-1, -1, 0, 1, 1, 2]), 0, 6), it = makeItem(pick(SLOTS), r, pick(G.roster).cls); G.armoury.push(it); return `${$t('road.ROAD_EVENTS.wBundle.you_unwrap_it_when_he_has_gone', { itemName: itemName(it), RARITY: RARITY[r], v: r <= c.tier - 1 ? $t('road.ROAD_EVENTS.wBundle.you_have_been_cheated') : r > c.tier ? $t('road.ROAD_EVENTS.wBundle.it_is_worth_more_than_you_paid') : $t('road.ROAD_EVENTS.wBundle.it_is_worth_about_what_you_paid') })}`; } },
@@ -301,7 +338,7 @@ const ROAD_EVENTS = {
     ],
   },
   wBoysPlay: {
-    title: $t('road.ROAD_EVENTS.wBoysPlay.two_boys_playing_gladiators'), when: () => fieldParty().some(g => g.wins >= 3), make: () => ({ g: evBest(fieldParty(), x => x.wins).id }),
+    title: $t('road.ROAD_EVENTS.wBoysPlay.two_boys_playing_gladiators'), by: 'road', near: 3, odds: ROAD_SELDOM, when: () => fieldParty().some(g => g.wins >= 3), make: () => ({ g: evBest(fieldParty(), x => x.wins).id }),
     text: c => `${$t('road.ROAD_EVENTS.wBoysPlay.two_boys_are_fighting_in_the', { name: gn(c.g), name2: gn(c.g) })}`,
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wBoysPlay.send_name_over_to_show_them_how', { name: gn(c.g) }), run: c => { evMor(byId(c.g), 12); G.fame += 2; return $t('road.ROAD_EVENTS.wBoysPlay.name_picks_up_the_pot_lid_and', { name: gn(c.g) }); } },
@@ -309,7 +346,7 @@ const ROAD_EVENTS = {
     ],
   },
   wReader: {
-    title: $t('road.ROAD_EVENTS.wReader.a_woman_who_reads_the_future'), make: () => ({ g: evBest(fieldParty(), x => -x.morale).id, cost: roadCost(5, 4) }),
+    title: $t('road.ROAD_EVENTS.wReader.a_woman_who_reads_the_future'), odds: ROAD_SELDOM, make: () => ({ g: evBest(fieldParty(), x => -x.morale).id, cost: roadCost(5, 4) }),
     text: c => `${$t('road.ROAD_EVENTS.wReader.an_old_woman_offers_to_read_the', { cost: c.cost, name: gn(c.g) })}`,
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wReader.pay_for_him_to_hear_it_cost', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { if (chance(0.7)) { roadPay(c.cost); evMor(byId(c.g), 16); return $t('road.ROAD_EVENTS.wReader.she_looks_into_the_bowl_for_a', { name: gn(c.g) }); } evMor(byId(c.g), -8); return $t('road.ROAD_EVENTS.wReader.she_looks_into_the_bowl_and', { name: gn(c.g) }); } },
@@ -318,7 +355,7 @@ const ROAD_EVENTS = {
     ],
   },
   wRivalWell: {
-    title: $t('road.ROAD_EVENTS.wRivalWell.another_school_at_the_well'), when: () => G.houses.some(H => H.roster.length), make: () => { const H = pick(G.houses.filter(h => h.roster.length)), r = pick(H.roster), g = evBest(fieldParty(), evPower); return { h: H.id, r: r.id, g: g.id, p: clamp(0.5 + (evPower(g) - evPower(r)) * 0.02, 0.2, 0.85) }; },
+    title: $t('road.ROAD_EVENTS.wRivalWell.another_school_at_the_well'), by: 'road', off: 'marsh', when: () => G.houses.some(H => H.roster.length), make: () => { const H = pick(G.houses.filter(h => h.roster.length)), r = pick(H.roster), g = evBest(fieldParty(), evPower); return { h: H.id, r: r.id, g: g.id, p: clamp(0.5 + (evPower(g) - evPower(r)) * 0.02, 0.2, 0.85) }; },
     text: c => `${$t('road.ROAD_EVENTS.wRivalWell.there_are_men_at_the_well', { name: houseDef(c.h).name })}`,
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wRivalWell.share_your_fire_with_them_feud_6'), run: c => { feud(houseOf(c.h), -6); roadMen(2); return $t('road.ROAD_EVENTS.wRivalWell.they_are_tired_men_a_long_way', { name: houseDef(c.h).name }); } },
@@ -327,7 +364,7 @@ const ROAD_EVENTS = {
     ],
   },
   wRivalCart: {
-    title: $t('road.ROAD_EVENTS.wRivalCart.a_lanista_in_a_ditch'), speaks: 'house', make: () => ({ h: pick(G.houses).id }),
+    title: $t('road.ROAD_EVENTS.wRivalCart.a_lanista_in_a_ditch'), by: 'road', odds: ROAD_SELDOM, speaks: 'house', make: () => ({ h: pick(G.houses).id }),
     text: c => `${$t('road.ROAD_EVENTS.wRivalCart.the_travelling_carriage_of_name', { name: houseDef(c.h).name, lanista: houseDef(c.h).lanista })}`,
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wRivalCart.set_the_carriage_back_on_its'), run: c => { roadTire(6); feud(houseOf(c.h), -12); return $t('road.ROAD_EVENTS.wRivalCart.your_men_lift_it_out_and_find', { lanista: houseDef(c.h).lanista, name: houseDef(c.h).name }); } },
@@ -336,7 +373,7 @@ const ROAD_EVENTS = {
     ],
   },
   wPatrol: {
-    title: $t('road.ROAD_EVENTS.wPatrol.a_patrol_of_soldiers'), when: () => !!roadBand('patrol'), make: () => ({ pack: roadBand('patrol').id, pay: roadCost(10, 8) }),
+    title: $t('road.ROAD_EVENTS.wPatrol.a_patrol_of_soldiers'), odds: ROAD_OFTEN, when: () => !!roadBand('patrol'), make: () => ({ pack: roadBand('patrol').id, pay: roadCost(10, 8) }),
     text: c => $t('road.ROAD_EVENTS.wPatrol.a_centurion_and_thirty_tired', { pay: c.pay }),
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wPatrol.tell_him_where_they_are_pay', { pay: c.pay }), run: c => { G.denarii += c.pay; G.field.packs = G.field.packs.filter(p => p.id !== c.pack); favor('magistrate', 2); return $t('road.ROAD_EVENTS.wPatrol.he_pays_you_pay_denarii_before', { pay: c.pay }); } },
@@ -345,7 +382,7 @@ const ROAD_EVENTS = {
     ],
   },
   wMapSeller: {
-    title: $t('road.ROAD_EVENTS.wMapSeller.a_man_who_sells_maps'), when: () => !!roadUnseen(), make: () => ({ cost: roadCost(15, 10), real: chance(0.7) }),
+    title: $t('road.ROAD_EVENTS.wMapSeller.a_man_who_sells_maps'), by: 'road', when: () => !!roadUnseen(), make: () => ({ cost: roadCost(15, 10), real: chance(0.7) }),
     text: c => $t('road.ROAD_EVENTS.wMapSeller.a_man_at_the_roadside_has_a_tray', { cost: c.cost }),
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wMapSeller.buy_it_cost_denarii', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { roadPay(c.cost); if (!c.real) { roadMen(1); return $t('road.ROAD_EVENTS.wMapSeller.the_first_thing_it_shows_is_a'); } return $t('road.ROAD_EVENTS.wMapSeller.it_is_a_good_map_once_you_turn', { roadTold: roadTold(), roadTold2: roadTold() }); } },
@@ -382,7 +419,7 @@ const ROAD_EVENTS = {
     ],
   },
   wStag: {
-    title: $t('road.ROAD_EVENTS.wStag.a_stag_on_the_path'), on: ['wood', 'meadow'], make: () => { const g = roadBest('agi'); return { g: g.id, p: roadOdds(g, 'agi', roadTier()) }; },
+    title: $t('road.ROAD_EVENTS.wStag.a_stag_on_the_path'), on: ['wood', 'meadow'], odds: ROAD_OFTEN, make: () => { const g = roadBest('agi'); return { g: g.id, p: roadOdds(g, 'agi', roadTier()) }; },
     text: c => `${$t('road.ROAD_EVENTS.wStag.a_great_stag_is_standing_in_the', { name: gn(c.g) })}`,
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wStag.send_name_after_it_roadchance', { name: gn(c.g), roadChance: roadChance(c.p) }), run: c => { const g = byId(c.g); evTire(g, 8); if (chance(c.p)) { roadHeal(0.12); roadMen(5); evMor(g, 4); return $t('road.ROAD_EVENTS.wStag.he_gets_within_ten_steps_of_it', { name: gn(c.g) }); } evMor(g, -3); return $t('road.ROAD_EVENTS.wStag.he_steps_on_a_stick_the_stag'); } },
@@ -391,7 +428,7 @@ const ROAD_EVENTS = {
     ],
   },
   wOfferings: {
-    title: $t('road.ROAD_EVENTS.wOfferings.a_tree_hung_with_offerings'), on: ['wood', 'meadow'], make: () => ({ cost: roadCost(5, 5) }),
+    title: $t('road.ROAD_EVENTS.wOfferings.a_tree_hung_with_offerings'), on: ['wood', 'meadow'], by: 'road', make: () => ({ cost: roadCost(5, 5) }),
     text: () => $t('road.ROAD_EVENTS.wOfferings.an_old_oak_stands_alone_in_the'),
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wOfferings.hang_up_an_offering_of_your_own', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { roadPay(c.cost); roadMen(5); favor('temple', 3); return $t('road.ROAD_EVENTS.wOfferings.each_man_ties_something_to_the'); } },
@@ -400,7 +437,7 @@ const ROAD_EVENTS = {
     ],
   },
   wLostWood: {
-    title: $t('road.ROAD_EVENTS.wLostWood.lost_among_the_trees'), on: 'wood', deep: 2, make: () => { const g = roadBest('agi'); return { g: g.id, p: roadOdds(g, 'agi', roadTier()) }; },
+    title: $t('road.ROAD_EVENTS.wLostWood.lost_among_the_trees'), on: 'wood', off: 'road', deep: 2, make: () => { const g = roadBest('agi'); return { g: g.id, p: roadOdds(g, 'agi', roadTier()) }; },
     text: () => $t('road.ROAD_EVENTS.wLostWood.you_have_passed_the_same_fallen'),
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wLostWood.send_name_up_the_tallest_tree', { name: gn(c.g), roadChance: roadChance(c.p) }), run: c => { const g = byId(c.g); if (chance(c.p)) { evMor(g, 5); return $t('road.ROAD_EVENTS.wLostWood.name_shouts_down_that_he_can_see', { name: gn(c.g), roadTold: roadTold() }); } roadLame(g, 1); roadLose(0.2); return $t('road.ROAD_EVENTS.wLostWood.he_can_see_the_road_from_up', { name: gn(c.g) }); } },
@@ -420,7 +457,7 @@ const ROAD_EVENTS = {
 
   // ---- the hills ----
   wRockfall: {
-    title: $t('road.ROAD_EVENTS.wRockfall.rocks_across_the_road'), on: 'hill', make: () => { const g = pick(fieldParty()); return { g: g.id }; },
+    title: $t('road.ROAD_EVENTS.wRockfall.rocks_across_the_road'), on: 'hill', by: 'road', make: () => { const g = pick(fieldParty()); return { g: g.id }; },
     text: () => $t('road.ROAD_EVENTS.wRockfall.part_of_the_hillside_has_come'),
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wRockfall.clear_the_road_loses_half_a_week'), run: () => { roadLose(0.5); fieldParty().forEach(g => addProg(g, 'str', 0.9)); favor('guild', 4); G.fame += 2; return $t('road.ROAD_EVENTS.wRockfall.it_takes_your_men_half_a_week'); } },
@@ -447,7 +484,7 @@ const ROAD_EVENTS = {
     ],
   },
   wCave: {
-    title: $t('road.ROAD_EVENTS.wCave.a_dry_cave_for_the_night'), on: 'hill', make: () => ({ what: pick(['bear', 'coin', 'coin', 'dry', 'dry', 'dry']) }),
+    title: $t('road.ROAD_EVENTS.wCave.a_dry_cave_for_the_night'), on: 'hill', odds: ROAD_OFTEN, make: () => ({ what: pick(['bear', 'coin', 'coin', 'dry', 'dry', 'dry']) }),
     text: c => $t('road.ROAD_EVENTS.wCave.it_is_getting_dark_it_is', { roadDanger: roadDanger(c) }),
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wCave.take_torches_and_see_how_far'), run: c => { if (c.what === 'bear' && canFightNow()) return roadFight($t('road.ROAD_EVENTS.wCave.what_lived_in_the_cave'), c, 'rock', 'cave', wildBeasts(c.tier)); if (c.what === 'coin') { const n = coinFor(15, c.tier); G.denarii += n; return `${$t('road.ROAD_EVENTS.wCave.somebody_hid_here_once_and_did', { n })}`; } roadTire(-10); return $t('road.ROAD_EVENTS.wCave.the_smell_is_bats_and_there_are'); } },
@@ -456,7 +493,7 @@ const ROAD_EVENTS = {
     ],
   },
   wHighPlace: {
-    title: $t('road.ROAD_EVENTS.wHighPlace.a_hill_with_a_view'), on: 'hill', make: () => ({}),
+    title: $t('road.ROAD_EVENTS.wHighPlace.a_hill_with_a_view'), on: 'hill', by: 'road', odds: ROAD_OFTEN, make: () => ({}),
     text: () => $t('road.ROAD_EVENTS.wHighPlace.the_hill_beside_the_road_is'),
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wHighPlace.climb_it_tiring_uncovers_the'), run: () => { roadTire(6); const F = G.field, r = 170; for (let i = 0; i < 8; i++) wildReveal(F.x + Math.cos(i * Math.PI / 4) * r, F.y + Math.sin(i * Math.PI / 4) * r); return `${$t('road.ROAD_EVENTS.wHighPlace.the_whole_country_lies_below_you')}`; } },
@@ -464,7 +501,7 @@ const ROAD_EVENTS = {
     ],
   },
   wSnowPass: {
-    title: $t('road.ROAD_EVENTS.wSnowPass.the_road_is_full_of_snow'), on: 'hill', se: [3], make: () => ({}),
+    title: $t('road.ROAD_EVENTS.wSnowPass.the_road_is_full_of_snow'), on: 'hill', by: 'road', se: [3], make: () => ({}),
     text: () => $t('road.ROAD_EVENTS.wSnowPass.the_road_ahead_goes_over_a_pass'),
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wSnowPass.dig_a_way_through_very_tiring'), run: () => { roadTire(17); return $t('road.ROAD_EVENTS.wSnowPass.your_men_dig_all_day_in_turns'); } },
@@ -475,7 +512,7 @@ const ROAD_EVENTS = {
 
   // ---- the marsh ----
   wFever: {
-    title: $t('road.ROAD_EVENTS.wFever.bad_air'), on: 'marsh', make: () => ({ g: evBest(fieldParty(), x => -x.hp).id, cost: roadCost(8, 7) }),
+    title: $t('road.ROAD_EVENTS.wFever.bad_air'), on: 'marsh', se: [0, 1, 2], odds: ROAD_OFTEN, make: () => ({ g: evBest(fieldParty(), x => -x.hp).id, cost: roadCost(8, 7) }),
     text: c => `${$t('road.ROAD_EVENTS.wFever.the_mist_has_not_lifted_for_two', { name: gn(c.g), cost: c.cost })}`,
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wFever.buy_enough_for_everybody_cost', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { roadPay(c.cost); return $t('road.ROAD_EVENTS.wFever.it_is_the_worst_thing_that_any', { name: gn(c.g) }); } },
@@ -493,7 +530,7 @@ const ROAD_EVENTS = {
     ],
   },
   wBogBody: {
-    title: $t('road.ROAD_EVENTS.wBogBody.a_man_in_the_peat'), on: 'marsh', deep: 2, make: () => ({}),
+    title: $t('road.ROAD_EVENTS.wBogBody.a_man_in_the_peat'), on: 'marsh', odds: ROAD_SELDOM, deep: 2, make: () => ({}),
     text: () => $t('road.ROAD_EVENTS.wBogBody.one_of_your_men_has_put_his_foot'),
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wBogBody.take_the_gold_coin_morale_8'), run: c => { const n = coinFor(30, c.tier); G.denarii += n; roadMen(-8); return `${$t('road.ROAD_EVENTS.wBogBody.it_comes_away_easily_a_dealer', { n })}`; } },
@@ -502,7 +539,7 @@ const ROAD_EVENTS = {
     ],
   },
   wSinking: {
-    title: $t('road.ROAD_EVENTS.wSinking.a_mule_is_sinking'), on: 'marsh', make: () => { const g = roadBest('str'); return { g: g.id, p: roadOdds(g, 'str', roadTier()), load: roadCost(10, 12) }; },
+    title: $t('road.ROAD_EVENTS.wSinking.a_mule_is_sinking'), on: 'marsh', odds: ROAD_OFTEN, make: () => { const g = roadBest('str'); return { g: g.id, p: roadOdds(g, 'str', roadTier()), load: roadCost(10, 12) }; },
     text: c => `${$t('road.ROAD_EVENTS.wSinking.the_last_mule_has_stepped_off', { load: c.load, name: gn(c.g) })}`,
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wSinking.let_name_pull_it_out_by_himself', { name: gn(c.g), roadChance: roadChance(c.p) }), run: c => { const g = byId(c.g); evTire(g, 14); if (chance(c.p)) { evMor(g, 8); return $t('road.ROAD_EVENTS.wSinking.he_pulls_and_the_marsh_pulls_and', { name: gn(c.g) }); } const n = Math.min(Math.max(0, G.denarii), c.load); roadPay(n); return $t('road.ROAD_EVENTS.wSinking.he_gets_the_mule_out_but_not_the', { n }); } },
@@ -531,7 +568,7 @@ const ROAD_EVENTS = {
     ],
   },
   wNets: {
-    title: $t('road.ROAD_EVENTS.wNets.a_very_full_net'), on: ['shore', 'water'], make: () => ({}),
+    title: $t('road.ROAD_EVENTS.wNets.a_very_full_net'), on: 'shore', make: () => ({}),
     text: () => $t('road.ROAD_EVENTS.wNets.some_fishermen_have_caught_more'),
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wNets.get_in_and_pull_tiring_strength'), run: () => { roadTire(7); fieldParty().forEach(g => addProg(g, 'str', 0.5)); roadHeal(0.1); roadMen(3); return $t('road.ROAD_EVENTS.wNets.it_takes_all_of_you_to_get_it_up'); } },
@@ -548,7 +585,7 @@ const ROAD_EVENTS = {
     ],
   },
   wSwim: {
-    title: $t('road.ROAD_EVENTS.wSwim.the_water_looks_good'), on: ['shore', 'water'], se: [1], make: () => ({}),
+    title: $t('road.ROAD_EVENTS.wSwim.the_water_looks_good'), on: ['shore', 'river'], by: 'road', se: [1], make: () => ({}),
     text: () => $t('road.ROAD_EVENTS.wSwim.it_is_the_hottest_day_of_the'),
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wSwim.give_them_the_afternoon_loses_a'), run: () => { roadLose(0.2); roadTire(-16); roadMen(6); return $t('road.ROAD_EVENTS.wSwim.they_run_in_with_their_sandals'); } },
@@ -558,7 +595,7 @@ const ROAD_EVENTS = {
 
   // ---- rivers and bridges ----
   wFlood: {
-    title: $t('road.ROAD_EVENTS.wFlood.the_river_is_over_its_banks'), on: 'water', se: [0, 2, 3], make: () => { const g = roadBest('agi'); return { g: g.id, p: roadOdds(g, 'agi', roadTier()), cost: roadCost(8, 7) }; },
+    title: $t('road.ROAD_EVENTS.wFlood.the_river_is_over_its_banks'), on: 'river', by: 'road', odds: ROAD_OFTEN, se: [0, 2, 3], make: () => { const g = roadBest('agi'); return { g: g.id, p: roadOdds(g, 'agi', roadTier()), cost: roadCost(8, 7) }; },
     text: c => $t('road.ROAD_EVENTS.wFlood.it_has_rained_in_the_hills_and', { cost: c.cost }),
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wFlood.send_name_across_with_a_rope', { name: gn(c.g), roadChance: roadChance(c.p) }), run: c => { const g = byId(c.g); if (chance(c.p)) { evMor(g, 6); addProg(g || fieldParty()[0], 'agi', 0.6); return $t('road.ROAD_EVENTS.wFlood.he_goes_under_twice_and_comes_up'); } roadHurt(g, 0.25); roadLose(0.2); return $t('road.ROAD_EVENTS.wFlood.the_river_takes_him_half_a_mile'); } },
@@ -567,7 +604,7 @@ const ROAD_EVENTS = {
     ],
   },
   wDrowning: {
-    title: $t('road.ROAD_EVENTS.wDrowning.a_boy_in_the_river'), on: 'water', make: () => ({ g: roadBest('agi').id }),
+    title: $t('road.ROAD_EVENTS.wDrowning.a_boy_in_the_river'), on: 'river', near: 4, make: () => ({ g: roadBest('agi').id }),
     text: c => `${$t('road.ROAD_EVENTS.wDrowning.there_is_a_scream_from_the_bank', { name: gn(c.g) })}`,
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wDrowning.let_name_go_in_after_him', { name: gn(c.g) }), run: c => { const g = byId(c.g); evMor(g, 12); G.fame += 4; roadMen(3); if (chance(0.3)) { roadLame(g, 1); return $t('road.ROAD_EVENTS.wDrowning.he_brings_the_boy_out_by_the', { name: gn(c.g) }); } return $t('road.ROAD_EVENTS.wDrowning.he_brings_the_boy_out_by_the_2', { name: gn(c.g) }); } },
@@ -575,7 +612,7 @@ const ROAD_EVENTS = {
     ],
   },
   wWasherwomen: {
-    title: $t('road.ROAD_EVENTS.wWasherwomen.the_washerwomen'), on: 'water', make: () => ({ g: pick(fieldParty()).id }),
+    title: $t('road.ROAD_EVENTS.wWasherwomen.the_washerwomen'), on: 'river', near: 4, se: [0, 1, 2], make: () => ({ g: pick(fieldParty()).id }),
     text: c => `${$t('road.ROAD_EVENTS.wWasherwomen.twenty_women_are_washing_clothes', { name: gn(c.g) })}`,
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wWasherwomen.pay_them_8_denarii_morale_5'), ok: () => G.denarii >= 8, run: c => { roadPay(8); roadMen(5); return $t('road.ROAD_EVENTS.wWasherwomen.your_men_stand_in_the_reeds_in', { name: gn(c.g) }); } },
@@ -586,7 +623,7 @@ const ROAD_EVENTS = {
 
   // ---- open country ----
   wHerd: {
-    title: $t('road.ROAD_EVENTS.wHerd.six_hundred_sheep'), on: ['meadow', 'hill'], make: () => ({ cost: roadCost(8, 4) }),
+    title: $t('road.ROAD_EVENTS.wHerd.six_hundred_sheep'), on: ['meadow', 'hill', 'field'], by: 'road', odds: ROAD_OFTEN, make: () => ({ cost: roadCost(8, 4) }),
     text: () => $t('road.ROAD_EVENTS.wHerd.the_road_is_full_of_sheep_from'),
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wHerd.sit_down_and_wait_loses_a_little'), run: () => { roadLose(0.2); roadTire(-8); return $t('road.ROAD_EVENTS.wHerd.you_sit_on_a_wall_while_six'); } },
@@ -595,7 +632,7 @@ const ROAD_EVENTS = {
     ],
   },
   wHarvest: {
-    title: $t('road.ROAD_EVENTS.wHarvest.rain_is_coming_and_the_corn_is'), on: ['meadow', 'water'], se: [1, 2], make: () => ({ pay: roadCost(14, 12) }),
+    title: $t('road.ROAD_EVENTS.wHarvest.rain_is_coming_and_the_corn_is'), on: 'field', near: 4, se: [1, 2], make: () => ({ pay: roadCost(14, 12) }),
     text: c => $t('road.ROAD_EVENTS.wHarvest.a_farmer_runs_across_his_field', { pay: c.pay }),
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wHarvest.bring_in_his_harvest_loses_the', { pay: c.pay }), run: c => { aDay(); G.denarii += c.pay; roadMen(4); fieldParty().forEach(g => addProg(g, 'str', 0.5)); return $t('road.ROAD_EVENTS.wHarvest.your_men_work_until_they_can', { pay: c.pay }); } },
@@ -604,7 +641,7 @@ const ROAD_EVENTS = {
     ],
   },
   wBull: {
-    title: $t('road.ROAD_EVENTS.wBull.a_bull_in_the_road'), on: 'meadow', make: () => { const g = roadBest('agi'); return { g: g.id, p: roadOdds(g, 'agi', roadTier()) }; },
+    title: $t('road.ROAD_EVENTS.wBull.a_bull_in_the_road'), on: ['meadow', 'field'], by: 'road', near: 4, make: () => { const g = roadBest('agi'); return { g: g.id, p: roadOdds(g, 'agi', roadTier()) }; },
     text: c => `${$t('road.ROAD_EVENTS.wBull.a_bull_has_broken_its_rope_and', { name: gn(c.g) })}`,
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wBull.let_name_show_them_something', { name: gn(c.g), roadChance: roadChance(c.p) }), run: c => { const g = byId(c.g); evTire(g, 8); if (chance(c.p)) { G.fame += 4; evMor(g, 10); addProg(g || fieldParty()[0], 'agi', 0.6); return $t('road.ROAD_EVENTS.wBull.it_goes_past_him_so_close_that', { name: gn(c.g) }); } roadHurt(g, 0.3); G.fame += 1; return $t('road.ROAD_EVENTS.wBull.the_bull_has_seen_a_cloak_before', { name: gn(c.g) }); } },
@@ -613,7 +650,7 @@ const ROAD_EVENTS = {
     ],
   },
   wBreaker: {
-    title: $t('road.ROAD_EVENTS.wBreaker.a_horse_that_nobody_can_ride'), on: 'meadow', make: () => { const g = roadBest('agi'); return { g: g.id, p: roadOdds(g, 'agi', roadTier()), bet: roadCost(12, 12) }; },
+    title: $t('road.ROAD_EVENTS.wBreaker.a_horse_that_nobody_can_ride'), on: ['meadow', 'field'], near: 4, odds: ROAD_SELDOM, make: () => { const g = roadBest('agi'); return { g: g.id, p: roadOdds(g, 'agi', roadTier()), bet: roadCost(12, 12) }; },
     text: c => $t('road.ROAD_EVENTS.wBreaker.a_horse_breeder_has_a_black', { bet: c.bet }),
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wBreaker.bet_on_name_bet_denarii', { name: gn(c.g), bet: c.bet, roadChance: roadChance(c.p) }), ok: c => G.denarii >= c.bet, run: c => { const g = byId(c.g); if (chance(c.p)) { G.denarii += c.bet; evMor(g, 8); return $t('road.ROAD_EVENTS.wBreaker.the_breeder_counts_slower_and', { bet: c.bet }); } roadPay(c.bet); roadHurt(g, 0.12); return $t('road.ROAD_EVENTS.wBreaker.he_gets_as_far_as_seven_name', { name: gn(c.g), bet: c.bet }); } },
@@ -624,7 +661,7 @@ const ROAD_EVENTS = {
 
   // ---- the time of year ----
   wFlora: {
-    title: $t('road.ROAD_EVENTS.wFlora.the_feast_of_flora'), se: [0], make: () => ({ g: evBest(fieldParty(), x => x.wins + Math.random()).id }),
+    title: $t('road.ROAD_EVENTS.wFlora.the_feast_of_flora'), on: 'field', by: 'road', near: 4, se: [0], make: () => ({ g: evBest(fieldParty(), x => x.wins + Math.random()).id }),
     text: c => `${$t('road.ROAD_EVENTS.wFlora.the_next_village_is_covered_in', { name: gn(c.g) })}`,
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wFlora.let_them_have_him_for_the_day'), run: c => { roadLose(0.2); roadMen(5); evMor(byId(c.g), 7); return $t('road.ROAD_EVENTS.wFlora.he_walks_through_the_village', { name: gn(c.g) }); } },
@@ -632,7 +669,7 @@ const ROAD_EVENTS = {
     ],
   },
   wDryWell: {
-    title: $t('road.ROAD_EVENTS.wDryWell.the_wells_are_dry'), se: [1], make: () => ({ cost: roadCost(6, 5) }),
+    title: $t('road.ROAD_EVENTS.wDryWell.the_wells_are_dry'), off: ['marsh', 'water'], se: [1], make: () => ({ cost: roadCost(6, 5) }),
     text: c => $t('road.ROAD_EVENTS.wDryWell.it_has_not_rained_for_two_months', { cost: c.cost }),
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wDryWell.pay_for_the_water_cost_denarii', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { roadPay(c.cost); roadTire(-5); return $t('road.ROAD_EVENTS.wDryWell.you_pay_and_everybody_drinks_and'); } },
@@ -641,7 +678,7 @@ const ROAD_EVENTS = {
     ],
   },
   wVintage: {
-    title: $t('road.ROAD_EVENTS.wVintage.the_grape_harvest'), se: [2], make: () => ({}),
+    title: $t('road.ROAD_EVENTS.wVintage.the_grape_harvest'), on: ['field', 'hill'], by: 'road', near: 4, se: [2], make: () => ({}),
     text: () => $t('road.ROAD_EVENTS.wVintage.the_whole_valley_is_bringing_in'),
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wVintage.tread_grapes_until_dark_loses_a'), run: () => { roadLose(0.2); roadTire(5); roadMen(8); return $t('road.ROAD_EVENTS.wVintage.your_men_are_purple_to_the_thigh'); } },
@@ -659,7 +696,7 @@ const ROAD_EVENTS = {
     ],
   },
   wFrozen: {
-    title: $t('road.ROAD_EVENTS.wFrozen.a_man_in_the_snow'), se: [3], make: () => ({ rich: chance(0.4) }),
+    title: $t('road.ROAD_EVENTS.wFrozen.a_man_in_the_snow'), by: 'road', se: [3], make: () => ({ rich: chance(0.4) }),
     text: () => $t('road.ROAD_EVENTS.wFrozen.what_looked_like_a_sack_beside'),
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wFrozen.make_a_fire_and_stay_until_he'), run: c => { roadLose(0.35); roadMen(4); G.fame += 2; if (c.rich) { const n = coinFor(14, c.tier); G.denarii += n; return `${$t('road.ROAD_EVENTS.wFrozen.by_morning_he_can_feel_his_feet', { n })}`; } return $t('road.ROAD_EVENTS.wFrozen.by_morning_he_can_feel_his_feet_2'); } },
@@ -668,7 +705,7 @@ const ROAD_EVENTS = {
     ],
   },
   wWinterWolves: {
-    title: $t('road.ROAD_EVENTS.wWinterWolves.eyes_round_the_fire'), se: [3], on: ['wood', 'hill'], make: () => ({ cost: roadCost(8, 6) }),
+    title: $t('road.ROAD_EVENTS.wWinterWolves.eyes_round_the_fire'), on: ['wood', 'hill'], se: [3], make: () => ({ cost: roadCost(8, 6) }),
     text: c => $t('road.ROAD_EVENTS.wWinterWolves.the_wolves_are_hungry_this', { roadDanger: roadDanger(c), sizeUp: sizeUp(c, () => wildBeasts(c.tier)) }),
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wWinterWolves.go_out_and_fight_them'), ok: canFightNow, run: c => roadFight($t('road.ROAD_EVENTS.wWinterWolves.the_hungry_wolves'), c, 'forest', 'wolves', wildBeasts(c.tier)) },
@@ -679,7 +716,7 @@ const ROAD_EVENTS = {
 
   // ---- the deep country ----
   wBurntFarm: {
-    title: $t('road.ROAD_EVENTS.wBurntFarm.a_farm_still_burning'), deep: 3, make: () => ({ cost: roadCost(10, 8) }),
+    title: $t('road.ROAD_EVENTS.wBurntFarm.a_farm_still_burning'), on: 'field', deep: 3, make: () => ({ cost: roadCost(10, 8) }),
     text: c => $t('road.ROAD_EVENTS.wBurntFarm.the_roof_has_fallen_in_and_it_is', { roadDanger: roadDanger(c), sizeUp: sizeUp(c, () => roadFoes(c)) }),
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wBurntFarm.go_after_them'), ok: canFightNow, run: c => roadFight($t('road.ROAD_EVENTS.wBurntFarm.the_men_who_burned_the_farm'), c, 'camp', 'farm') },
@@ -689,7 +726,7 @@ const ROAD_EVENTS = {
     ],
   },
   wGraveThieves: {
-    title: $t('road.ROAD_EVENTS.wGraveThieves.men_with_spades_at_night'), deep: 3, make: () => ({}),
+    title: $t('road.ROAD_EVENTS.wGraveThieves.men_with_spades_at_night'), on: 'hill', deep: 3, make: () => ({}),
     text: c => $t('road.ROAD_EVENTS.wGraveThieves.there_is_a_lantern_on_the_hill', { roadDanger: roadDanger(c), sizeUp: sizeUp(c, () => roadFoes(c)) }),
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wGraveThieves.attack_them'), ok: canFightNow, run: c => roadFight($t('road.ROAD_EVENTS.wGraveThieves.the_grave_robbers'), c, 'ruin', 'graves') },
@@ -698,7 +735,7 @@ const ROAD_EVENTS = {
     ],
   },
   wChieftain: {
-    title: $t('road.ROAD_EVENTS.wChieftain.the_chief_of_the_hill_people'), deep: 4, make: () => { const g = roadBest('str'); return { g: g.id, p: roadOdds(g, 'str', roadTier()), gift: roadCost(20, 10) }; },
+    title: $t('road.ROAD_EVENTS.wChieftain.the_chief_of_the_hill_people'), on: 'hill', by: 'road', deep: 4, make: () => { const g = roadBest('str'); return { g: g.id, p: roadOdds(g, 'str', roadTier()), gift: roadCost(20, 10) }; },
     text: c => $t('road.ROAD_EVENTS.wChieftain.a_chief_with_a_grey_plait_is'),
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wChieftain.let_name_wrestle_with_him', { name: gn(c.g), roadChance: roadChance(c.p) }), run: c => { const g = byId(c.g); evTire(g, 14); addProg(g || fieldParty()[0], 'str', 1); if (chance(c.p)) { const it = wildGear(c.tier); G.fame += 5; evMor(g, 10); return `${$t('road.ROAD_EVENTS.wChieftain.they_are_at_it_until_the_sun_has', { name: gn(c.g), itemName: itemName(it) })}`; } roadHurt(g, 0.2); G.fame += 1; return $t('road.ROAD_EVENTS.wChieftain.the_son_picks_him_up_and_puts', { name: gn(c.g) }); } },
@@ -707,7 +744,7 @@ const ROAD_EVENTS = {
     ],
   },
   wDeserters: {
-    title: $t('road.ROAD_EVENTS.wDeserters.six_men_without_a_legion'), deep: 2, make: () => { const it = makeItem(pick(SLOTS), clamp(roadTier() + 1, 1, 6), pick(G.roster).cls); return { it, food: Math.round(buyPrice(it) * 0.45 / 5) * 5 + 5 }; },
+    title: $t('road.ROAD_EVENTS.wDeserters.six_men_without_a_legion'), by: 'road', deep: 2, make: () => { const it = makeItem(pick(SLOTS), clamp(roadTier() + 1, 1, 6), pick(G.roster).cls); return { it, food: Math.round(buyPrice(it) * 0.45 / 5) * 5 + 5 }; },
     text: c => `${$t('road.ROAD_EVENTS.wDeserters.six_men_are_standing_at_the_edge', { itemName: itemName(c.it), RARITY: RARITY[c.it.r], food: c.food })}`,
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wDeserters.trade_with_them_food_denarii', { food: c.food }), ok: c => G.denarii >= c.food, run: c => { roadPay(c.food); G.armoury.push(c.it); return $t('road.ROAD_EVENTS.wDeserters.they_eat_it_standing_up_itemname', { itemName: itemName(c.it) }); } },
@@ -718,7 +755,7 @@ const ROAD_EVENTS = {
 
   // ---- your own men ----
   wCountryman: {
-    title: $t('road.ROAD_EVENTS.wCountryman.a_song_from_home'), make: () => { const g = pick(fieldParty()); return { g: g.id, cost: roadCost(8, 5) }; },
+    title: $t('road.ROAD_EVENTS.wCountryman.a_song_from_home'), by: 'road', make: () => { const g = pick(fieldParty()); return { g: g.id, cost: roadCost(8, 5) }; },
     text: c => { const g = byId(c.g); return `${$t('road.ROAD_EVENTS.wCountryman.a_trader_is_mending_his_wheel', { name: gn(c.g), v: g ? g.origin : $t('road.ROAD_EVENTS.wCountryman.his_own_country') })}`; },
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wCountryman.make_camp_here_tonight_and_let'), run: c => { roadLose(0.2); evMor(byId(c.g), 15); return $t('road.ROAD_EVENTS.wCountryman.they_talk_until_the_fire_is_out', { name: gn(c.g) }); } },
@@ -727,7 +764,7 @@ const ROAD_EVENTS = {
     ],
   },
   wSitDown: {
-    title: $t('road.ROAD_EVENTS.wSitDown.your_men_sit_down'), when: () => fieldParty().reduce((n, g) => n + g.morale, 0) / fieldParty().length < 50, make: () => ({ g: evBest(fieldParty(), x => -x.morale).id, cost: roadCost(12, 8) }),
+    title: $t('road.ROAD_EVENTS.wSitDown.your_men_sit_down'), odds: ROAD_OFTEN, when: () => fieldParty().reduce((n, g) => n + g.morale, 0) / fieldParty().length < 50, make: () => ({ g: evBest(fieldParty(), x => -x.morale).id, cost: roadCost(12, 8) }),
     text: c => `${$t('road.ROAD_EVENTS.wSitDown.your_men_have_sat_down_in_the', { name: gn(c.g) })}`,
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wSitDown.sit_down_with_them_and_tell_them'), run: () => { roadLose(0.15); if (chance(0.75)) { roadMen(10); return $t('road.ROAD_EVENTS.wSitDown.you_sit_down_in_the_road_and'); } roadMen(3); return $t('road.ROAD_EVENTS.wSitDown.you_sit_down_in_the_road_and_2'); } },
@@ -736,7 +773,7 @@ const ROAD_EVENTS = {
     ],
   },
   wBlisters: {
-    title: $t('road.ROAD_EVENTS.wBlisters.worn_out_sandals'), when: () => fieldParty().reduce((n, g) => n + g.fatigue, 0) / fieldParty().length > 40, make: () => ({ cost: roadCost(10, 6) }),
+    title: $t('road.ROAD_EVENTS.wBlisters.worn_out_sandals'), odds: ROAD_OFTEN, when: () => fieldParty().reduce((n, g) => n + g.fatigue, 0) / fieldParty().length > 40, make: () => ({ cost: roadCost(10, 6) }),
     text: c => $t('road.ROAD_EVENTS.wBlisters.your_men_are_leaving_red', { cost: c.cost }),
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wBlisters.have_them_all_mended_cost', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { roadPay(c.cost); roadTire(-16); return $t('road.ROAD_EVENTS.wBlisters.he_works_all_night_with_his'); } },
@@ -745,7 +782,7 @@ const ROAD_EVENTS = {
     ],
   },
   wLedge: {
-    title: $t('road.ROAD_EVENTS.wLedge.a_hand_on_a_wet_rope'), on: ['hill', 'water', 'marsh'], when: () => !!roadPair(null), make: () => { const [a, b] = roadPair(null) || fieldParty(); return { a: a.id, b: (b || a).id }; },
+    title: $t('road.ROAD_EVENTS.wLedge.a_hand_on_a_wet_rope'), on: 'hill', when: () => !!roadPair(null), make: () => { const [a, b] = roadPair(null) || fieldParty(); return { a: a.id, b: (b || a).id }; },
     text: c => `${$t('road.ROAD_EVENTS.wLedge.the_path_is_wet_and_name_goes', { name: gn(c.a), name2: gn(c.b), name3: gn(c.b) })}`,
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wLedge.leave_the_two_of_them_to_talk'), run: c => { const a = byId(c.a), b = byId(c.b); evMor(a, 6); evMor(b, 6); if (a && b && a !== b && makeBond(a, b, 'friend')) return `${$t('road.ROAD_EVENTS.wLedge.that_night_they_share_one', { name: a.name, name2: b.name })}`; return $t('road.ROAD_EVENTS.wLedge.they_do_not_talk_about_it_but'); } },
@@ -770,7 +807,7 @@ const ROAD_EVENTS = {
     ],
   },
   wCantKeepUp: {
-    title: $t('road.ROAD_EVENTS.wCantKeepUp.one_man_cannot_keep_up'), when: () => home().some(g => g.injury > 0), make: () => ({ g: evBest(home(), x => x.injury).id, cost: roadCost(8, 6) }),
+    title: $t('road.ROAD_EVENTS.wCantKeepUp.one_man_cannot_keep_up'), odds: ROAD_OFTEN, when: () => home().some(g => g.injury > 0), make: () => ({ g: evBest(home(), x => x.injury).id, cost: roadCost(8, 6) }),
     text: c => `${$t('road.ROAD_EVENTS.wCantKeepUp.name_has_been_falling_further', { name: gn(c.g) })}`,
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wCantKeepUp.carry_him_in_turns_tiring_his'), run: c => { roadTire(7); roadMen(3); evMor(byId(c.g), 7); return $t('road.ROAD_EVENTS.wCantKeepUp.they_carry_him_for_the_rest_of', { name: gn(c.g) }); } },
@@ -781,7 +818,7 @@ const ROAD_EVENTS = {
 
   // ---- the town and its powers, met out here ----
   wInn: {
-    title: $t('road.ROAD_EVENTS.wInn.an_inn_that_knows_your_name'), when: () => G.fame >= 150, make: () => ({ g: evBest(fieldParty(), x => x.fame || 0).id, cost: roadCost(12, 6) }),
+    title: $t('road.ROAD_EVENTS.wInn.an_inn_that_knows_your_name'), by: 'road', near: 4, odds: ROAD_SELDOM, when: () => G.fame >= 150, make: () => ({ g: evBest(fieldParty(), x => x.fame || 0).id, cost: roadCost(12, 6) }),
     text: c => `${$t('road.ROAD_EVENTS.wInn.the_wall_of_the_inn_is_painted', { name: gn(c.g) })}`,
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wInn.let_him_give_you_all_beds_for'), run: () => { roadLose(0.15); roadTire(-14); roadHeal(0.08); return $t('road.ROAD_EVENTS.wInn.he_will_not_take_any_money_he'); } },
@@ -790,7 +827,7 @@ const ROAD_EVENTS = {
     ],
   },
   wHuntParty: {
-    title: $t('road.ROAD_EVENTS.wHuntParty.the_magistrate_goes_hunting'), speaks: 'patron:magistrate', on: ['wood', 'hill', 'meadow'], when: () => G.patrons.magistrate >= 25, make: () => ({}),
+    title: $t('road.ROAD_EVENTS.wHuntParty.the_magistrate_goes_hunting'), on: ['wood', 'hill', 'meadow'], odds: ROAD_SELDOM, speaks: 'patron:magistrate', when: () => G.patrons.magistrate >= 25, make: () => ({}),
     text: () => $t('road.ROAD_EVENTS.wHuntParty.there_are_horns_and_a_great_many'),
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wHuntParty.drive_the_game_for_him_loses_a'), run: () => { roadLose(0.2); roadTire(8); favor('magistrate', 8); return $t('road.ROAD_EVENTS.wHuntParty.your_men_walk_through_the_bushes'); } },
@@ -799,7 +836,7 @@ const ROAD_EVENTS = {
     ],
   },
   wGoddess: {
-    title: $t('road.ROAD_EVENTS.wGoddess.the_goddess_has_no_mule'), speaks: 'patron:temple', make: () => ({}),
+    title: $t('road.ROAD_EVENTS.wGoddess.the_goddess_has_no_mule'), by: 'road', near: 4, odds: ROAD_SELDOM, speaks: 'patron:temple', make: () => ({}),
     text: () => $t('road.ROAD_EVENTS.wGoddess.the_priests_of_nemesis_are'),
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wGoddess.have_your_men_carry_her_to_the'), run: () => { roadTire(10); favor('temple', 8); roadMen(3); return $t('road.ROAD_EVENTS.wGoddess.eight_gladiators_carry_the'); } },
@@ -808,7 +845,7 @@ const ROAD_EVENTS = {
     ],
   },
   wGuildMan: {
-    title: $t('road.ROAD_EVENTS.wGuildMan.a_merchant_without_a_guard'), speaks: 'patron:guild', deep: 2, make: () => ({ pay: roadCost(12, 11) }),
+    title: $t('road.ROAD_EVENTS.wGuildMan.a_merchant_without_a_guard'), by: 'road', speaks: 'patron:guild', deep: 2, make: () => ({ pay: roadCost(12, 11) }),
     text: c => $t('road.ROAD_EVENTS.wGuildMan.a_merchant_of_the_grain_guild', { pay: c.pay }),
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wGuildMan.take_him_along_pay_denarii_you', { pay: c.pay }), run: c => { if (chance(0.3) && canFightNow()) { G.denarii += c.pay; return roadFight($t('road.ROAD_EVENTS.wGuildMan.the_merchants_old_guards'), c, 'camp', 'guard'); } G.denarii += c.pay; favor('guild', 2); return $t('road.ROAD_EVENTS.wGuildMan.he_talks_about_the_price_of', { pay: c.pay }); } },
@@ -828,7 +865,7 @@ const ROAD_EVENTS = {
     ],
   },
   wRunawayBack: {
-    title: $t('road.ROAD_EVENTS.wRunawayBack.somebody_remembers_your_name'), after: ['runaway', 10], make: () => ({}),
+    title: $t('road.ROAD_EVENTS.wRunawayBack.somebody_remembers_your_name'), by: 'road', after: ['runaway', 10], make: () => ({}),
     text: () => $t('road.ROAD_EVENTS.wRunawayBack.a_young_man_steps_out_into_the'),
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wRunawayBack.eat_with_them_loses_a_little'), run: () => { roadLose(0.2); roadHeal(0.2); roadTire(-12); roadMen(8); return $t('road.ROAD_EVENTS.wRunawayBack.they_have_cooked_everything_that'); } },
@@ -836,7 +873,7 @@ const ROAD_EVENTS = {
     ],
   },
   wSeedCorn: {
-    title: $t('road.ROAD_EVENTS.wSeedCorn.a_farmer_who_needs_seed'), se: [0, 3], when: () => !roadPast().kept.seed, make: () => ({ loan: roadCost(25, 10) }),
+    title: $t('road.ROAD_EVENTS.wSeedCorn.a_farmer_who_needs_seed'), on: 'field', near: 4, se: [0, 3], when: () => !roadPast().kept.seed, make: () => ({ loan: roadCost(25, 10) }),
     text: c => $t('road.ROAD_EVENTS.wSeedCorn.a_farmer_has_eaten_his_seed_corn', { loan: c.loan }),
     opts: [
       { label: c => $t('road.ROAD_EVENTS.wSeedCorn.shake_his_hand_and_lend_it_to', { loan: c.loan }), ok: c => G.denarii >= c.loan, run: c => { roadPay(c.loan); roadPast().kept.seedLoan = c.loan; roadKeep('seed'); roadMen(3); return $t('road.ROAD_EVENTS.wSeedCorn.he_holds_your_hand_for_rather_a'); } },
@@ -845,7 +882,7 @@ const ROAD_EVENTS = {
     ],
   },
   wSeedPaid: {
-    title: $t('road.ROAD_EVENTS.wSeedPaid.the_farmer_who_shook_your_hand'), after: ['seed', 20], make: () => ({ loan: roadPast().kept.seedLoan || 40, good: chance(0.8) }),
+    title: $t('road.ROAD_EVENTS.wSeedPaid.the_farmer_who_shook_your_hand'), by: 'road', after: ['seed', 20], make: () => ({ loan: roadPast().kept.seedLoan || 40, good: chance(0.8) }),
     text: c => c.good ? $t('road.ROAD_EVENTS.wSeedPaid.you_know_the_face_but_not_the') : $t('road.ROAD_EVENTS.wSeedPaid.you_know_the_face_it_is_the'),
     opts: [
       { label: c => c.good ? $t('road.ROAD_EVENTS.wSeedPaid.take_what_he_owes_you_and_what', { v: Math.round(c.loan * 1.6) }) : $t('road.ROAD_EVENTS.wSeedPaid.take_what_he_has_v_denarii', { v: Math.round(c.loan * 0.4) }), run: c => { const n = Math.round(c.loan * (c.good ? 1.6 : 0.4)); G.denarii += n; if (c.good) { roadMen(3); return $t('road.ROAD_EVENTS.wSeedPaid.he_counts_n_denarii_into_your', { n }); } roadMen(-2); return $t('road.ROAD_EVENTS.wSeedPaid.he_gives_you_n_denarii_and_it_is', { n }); } },
@@ -870,7 +907,7 @@ const ROAD_EVENTS = {
     ],
   },
   wRobberHurt: {
-    title: $t('road.ROAD_EVENTS.wRobberHurt.an_outlaw_in_the_ditch'), deep: 2, when: () => !roadPast().kept.robber, make: () => ({ pay: roadCost(15, 5) }),
+    title: $t('road.ROAD_EVENTS.wRobberHurt.an_outlaw_in_the_ditch'), by: 'road', deep: 2, when: () => !roadPast().kept.robber, make: () => ({ pay: roadCost(15, 5) }),
     text: () => $t('road.ROAD_EVENTS.wRobberHurt.a_man_is_lying_in_the_ditch_with'),
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wRobberHurt.take_out_the_arrow_and_bind_it'), run: () => { roadLose(0.12); roadKeep('robber'); return $t('road.ROAD_EVENTS.wRobberHurt.he_does_not_make_a_sound_until'); } },
@@ -879,7 +916,7 @@ const ROAD_EVENTS = {
     ],
   },
   wRedScarf: {
-    title: $t('road.ROAD_EVENTS.wRedScarf.the_men_with_red_scarves'), deep: 2, after: ['robber', 8], make: () => ({}),
+    title: $t('road.ROAD_EVENTS.wRedScarf.the_men_with_red_scarves'), by: 'road', deep: 2, after: ['robber', 8], make: () => ({}),
     text: c => $t('road.ROAD_EVENTS.wRedScarf.there_are_men_on_both_sides_of'),
     opts: [
       { label: () => $t('road.ROAD_EVENTS.wRedScarf.ask_what_they_have_to_sell'), run: c => { const it = wildGear(c.tier); return `${$t('road.ROAD_EVENTS.wRedScarf.he_will_not_sell_you_anything_he', { itemName: itemName(it) })}`; } },
@@ -894,22 +931,26 @@ for (const E of Object.values(ROAD_EVENTS)) {
   const make = E.make, own = E.can;
   E.can = () => roadFits(E) && (!own || own());
   E.make = () => Object.assign({ tier: roadTier() }, make());
+  if (E.after) { E.ahead = true; E.odds = ROAD_OFTEN * 4; }
   if (E.after) for (const o of E.opts) { const run = o.run; o.run = c => { const said = run(c); delete roadPast().kept[E.after[0]]; return said; }; }
 }
 addEvents(ROAD_EVENTS, { auto: true, wild: true });
 
-// What stops the column on the road. An ambush (by whoever is strong enough to dare it) and a man alone by the fire each
-// come about one time in nine while they can happen at all, however many other things there are; the end of something
-// begun earlier comes soon after its time; and of everything else that fits the place and the season, whatever has not
-// happened yet comes before whatever has.
-const ROAD_FIRST = ['wAmbush', 'wFireside'], ROAD_REST = ['wTraveller', 'wFind'].concat(Object.keys(ROAD_EVENTS));
+// What stops the column on the road, or null where nothing may just now. A thing that has happened does not happen again
+// for ROAD_REST weeks, and not before everything else that may happen where the column is has happened too: they go in
+// rounds. Of those whose turn it is, the likelier come sooner (odds). A thing met in a country seldom walked is counted
+// with the round the rest are in, or it would come again and again until it had caught up with them. Two kinds do not
+// wait for a round, being a matter of their own each time (ahead): the end of something begun earlier, and a man with
+// something on his mind, alone by the fire.
+const ROAD_REST = 10, ROAD_ALL = Object.keys(ROAD_EVENTS).concat('wFireside');
 function roadEventId() {
-  const P = roadPast(), met = P.met;
-  let id = ROAD_FIRST.find(x => !met.slice(-5).includes(x) && chance(0.27) && EVENTS[x].can());
-  if (!id) {
-    const all = ROAD_REST.filter(x => x !== met[met.length - 1] && EVENTS[x].can()), due = all.filter(x => EVENTS[x].after), fresh = all.filter(x => !met.includes(x));
-    id = due.length && chance(0.4) ? pick(due) : fresh.length ? pick(fresh) : all.sort((a, b) => met.lastIndexOf(a) - met.lastIndexOf(b))[0];
-  }
-  P.met = met.filter(x => x !== id).concat(id);
+  const met = roadPast().met, round = id => met[id] ? met[id].n : 0;
+  const fit = ROAD_ALL.filter(id => EVENTS[id].can()), may = fit.filter(id => !met[id] || G.day - met[id].d >= ROAD_REST);
+  const waits = may.filter(id => !EVENTS[id].ahead), now = Math.min(...waits.map(round)), due = may.filter(id => EVENTS[id].ahead || round(id) === now);
+  if (!due.length) return null;
+  const odds = id => EVENTS[id].odds || ROAD_ODDS;
+  let r = Math.random() * due.reduce((s, id) => s + odds(id), 0);
+  const id = due.find(x => (r -= odds(x)) < 0) || due[due.length - 1];
+  met[id] = { d: G.day, n: EVENTS[id].ahead ? 0 : Math.max(now + 1, ...fit.map(round)) };
   return id;
 }

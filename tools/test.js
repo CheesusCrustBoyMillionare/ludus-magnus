@@ -113,7 +113,7 @@ function roadStage(id) {              // a school out in the province where and 
   for (let i = 0; i < L.t.length && !found; i++) {
     const k = i * 7919 % L.t.length; if (!L.reach[k]) continue;
     G.field.x = (k % WILD.TW) * 10 + 5; G.field.y = Math.floor(k / WILD.TW) * 10 + 5;
-    found = !homeGround(G.field.x, G.field.y) && !(E.deep && roadTier() < E.deep) && !(E.on && ![].concat(E.on).some(x => roadLand()[x]));
+    found = !homeGround(G.field.x, G.field.y) && roadPlace(E);
   }
   assert(found, 'there is nowhere in the province for ' + id);
   G.field.packs = [{ id: ++G.nextId, kind: 'patrol', x: G.field.x + 60, y: G.field.y, hx: G.field.x + 60, hy: G.field.y, tx: 0, ty: 0, wait: 0, tier: 1 }];
@@ -1399,7 +1399,6 @@ test('every event and every choice runs', () => game()(function () {
       if (ROAD_EVENTS[id]) roadStage(id);
       else if (EVENTS[id].wild || id === 'eagleHome') { G.tally.wins = 1; G.roster[1].quest = { id: 'village', since: 1 }; assert(wildEnter(), 'the school marches out for ' + id); if (id === 'eagleHome') wildMap().story = 5; }
       G.houses.forEach(h => { h.grudge = 50; });
-      if (id === 'wAmbush') G.roster.forEach(g => { g.stats.str = g.stats.agi = g.stats.skl = 1; });      // (nobody lies in wait for a company stronger than he is)
       assert(EVENTS[id].can(), id + ' should be possible in the test setup');
       G.pendingEvent = { id, c: EVENTS[id].make() };
       const out = answerEvent(i);
@@ -6230,7 +6229,7 @@ test('the province: every fight that can be started has an ending when it is won
   const names = new Set(); let src = '';
   for (const id in EVENTS) for (const o of EVENTS[id].opts) src += o.run.toString() + ' ; ';
   src.replace(new RegExp("wildFight\\((?:[^;]*?), '(\\w+)', \\{", 'g'), (m, w) => { names.add(w); return m; });
-  assert(names.size >= 8 && names.has('ambush') && names.has('errand') && names.has('journey'), 'the fights were found: ' + [...names]);
+  assert(names.size >= 7 && names.has('ambush') && names.has('errand') && names.has('journey'), 'the fights were found: ' + [...names]);
   assert(/wildFight\([^;]*'place'/.test(placeFight.toString()), 'a fight inside a place is started as "place"'); names.add('place');
   for (const w of names) assert(typeof WILD_WINS[w] === 'function', 'a fight is started as "' + w + '", and winning it has no ending');
   // the two that froze: won, they pay like any other brush on the road
@@ -7586,7 +7585,7 @@ test('the province: roaming bands keep ground of their own (wolves a wood or the
   const g = packGoal(p);
   assert(g && g.home && g.x === hx && g.y === hy, 'a band led off its ground by a chase goes back to it');
 }));
-test('the province: a band weaker than the company lets it be, and no ambush is laid for it, though the column may still go for the band', () => wholeGame()(function () {
+test('the province: a band weaker than the company lets it be, though the column may still go for the band', () => wholeGame()(function () {
   newGame(); G.day = 7; assert(wildEnter(), 'the school marches out');
   const F = G.field, at = landmarkSpots()['The great oak'];
   F.x = at.x; F.y = at.y; F.armed = true;
@@ -7602,13 +7601,6 @@ test('the province: a band weaker than the company lets it be, and no ambush is 
   F.fight = null; prov.hunt = null; prov.path = null; band.might = yours(); band.x = F.x + 40; band.y = F.y;
   provStep(0.05);
   assert(packDares(band) && packMind(band).chasing, 'a band as strong comes on');
-  // on the road: nobody who is weaker lies in wait
-  G.roster.forEach(g => { g.stats.str = g.stats.agi = g.stats.skl = 90; });
-  assert(!EVENTS.wAmbush.can(), 'no ambush for a company that outmatches whoever is here');
-  G.roster.forEach(g => { g.stats.str = g.stats.agi = g.stats.skl = 1; });
-  assert(EVENTS.wAmbush.can(), 'and one for a company that does not');
-  const c = EVENTS.wAmbush.make();
-  assert(c._foes.length && strength(c._foes) >= yours(), 'those who step out are no weaker');
 }));
 
 test('the province: a day passes for each day\'s march', () => game()(function () {
@@ -7765,21 +7757,20 @@ test('quests: people at the fountain, landmarks, unique pieces, deadlines, and n
   assert(errands().length === 3 && asksNow().length === 1, 'a fourth is not taken while three are in hand');
   const late = errands()[0]; late.until = G.day - 1; G.day++; rollAsks();
   assert(errands().length === 2 && !errands().includes(late) && G.fame === 9 && !wildMap().marks['e' + late.id], 'a quest left too long is lost, and costs a little fame');
-  // on the road: an ambush keeps its share however many other things there are, and nothing comes twice running
-  newGame(); G.tally.wins = 1; assert(wildEnter(), 'out through the gate');
-  G.roster.forEach(g => { g.stats.str = g.stats.agi = g.stats.skl = 1; });      // (a company weak enough to be lain in wait for)
-  { const n = {}; let last = null, rep = 0; for (let i = 0; i < 1500; i++) { const id = roadEventId(); assert(EVENTS[id] && EVENTS[id].wild, id + ' is a matter of the road'); if (id === last) rep++; last = id; n[id] = (n[id] || 0) + 1; }
-    assert(rep === 0 && Object.keys(n).length >= 25 && n.wAmbush > 110 && n.wAmbush < 240, 'many things on the road, none twice running, and an ambush about one time in nine: ' + Object.keys(n).length + ', ' + rep + ', ' + n.wAmbush); }
   assert(!badNumber(G), 'no bad numbers');
 }));
 test('the road: an event happens only where and when it says, does what it says it does, and what was done comes back', () => game()(function () {
   const ids = Object.keys(ROAD_EVENTS), plain = s => s.replace(/<[^>]+>/g, '');
-  assert(ids.length >= 85, 'there are few events on the road: ' + ids.length);
+  assert(ids.length >= 90, 'there are few events on the road: ' + ids.length);
   // each needs what it says it needs
   for (const id of ids) {
     const E = ROAD_EVENTS[id]; newGame(); roadStage(id); assert(E.can(), id + ' does not happen where and when it should');
     if (E.se) { const d = G.day; G.day = 1 + [0, 1, 2, 3].find(s => !E.se.includes(s)) * SEASON; assert(!E.can(), id + ' happens out of its season'); G.day = d; }
-    if (E.deep) { const p = [G.field.x, G.field.y]; G.field.x = WILD.TOWN.x + 30; G.field.y = WILD.TOWN.y; assert(!E.can(), id + ' happens under the walls'); G.field.x = p[0]; G.field.y = p[1]; }
+    if (E.on || E.by || E.off || E.deep || E.near) {      // (and nowhere that is not such a place)
+      const p = [G.field.x, G.field.y], L = wildLand(); let out = false;
+      for (let i = 0; i < L.t.length && !out; i++) { const k = i * 7919 % L.t.length; if (!L.reach[k]) continue; G.field.x = (k % WILD.TW) * 10 + 5; G.field.y = Math.floor(k / WILD.TW) * 10 + 5; out = !roadPlace(E); }
+      assert(out && !E.can(), id + ' happens where it should not'); G.field.x = p[0]; G.field.y = p[1];
+    }
     if (E.after) { G.day -= 1; assert(!E.can(), id + ' comes too soon'); G.day += 1; delete G.road.kept[E.after[0]]; assert(!E.can(), id + ' comes of nothing'); }
     G.roster.forEach(g => { g.injury = 2; }); assert(!E.can(), id + ' happens to a column with nobody fit in it');
   }
@@ -7799,13 +7790,34 @@ test('the road: an event happens only where and when it says, does what it says 
   }
   // something begun is ended once, however it is answered; the loan is paid back out of what was lent
   { newGame(); roadStage('wSeedCorn'); const E = ROAD_EVENTS.wSeedCorn, c = E.make(); E.opts[0].run(c); assert(G.road.kept.seed === G.day && !E.can() && !ROAD_EVENTS.wSeedPaid.can(), 'a loan is out, and is not asked for twice');
-    G.day += 20; const P = ROAD_EVENTS.wSeedPaid; assert(P.can(), 'the farmer comes back'); const e = P.make(), den = G.denarii; assert(e.loan === c.loan, 'with what he was lent'); P.opts[0].run(e); assert(G.denarii > den && !G.road.kept.seed && !P.can(), 'and pays once'); }
-  // nothing comes round again while there is something here that has not happened yet
-  { newGame(); roadStage('wLetter'); const here = ROAD_REST.filter(id => EVENTS[id].can()).length, seen = new Set(); let n = 0;
-    for (; n < 400; n++) { const id = roadEventId(); if (ROAD_FIRST.includes(id)) continue; if (seen.has(id)) break; seen.add(id); }
-    assert(here >= 25 && seen.size >= here, 'one of them came round again after ' + seen.size + ' of ' + here); }
+    const kept = G.road.kept; roadStage('wSeedPaid'); G.road.kept = kept; G.day = kept.seed + 20; const P = ROAD_EVENTS.wSeedPaid; assert(P.can(), 'the farmer comes back'); const e = P.make(), den = G.denarii; assert(e.loan === c.loan, 'with what he was lent'); P.opts[0].run(e); assert(G.denarii > den && !G.road.kept.seed && !P.can(), 'and pays once'); }
+  // the land is what it is called: the shore is the sea's, the river is not the sea, and a thing of the coast or the road keeps to it
+  { newGame(); roadStage('wLetter'); const L = wildLand(), flow = wildFlow(), near = (k, r, is) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (is(k + dy * WILD.TW + dx)) return true; return false; }; let shore = 0, road = 0;
+    for (let k = 0; k < L.t.length; k += 17) { const x = k % WILD.TW, y = Math.floor(k / WILD.TW); if (!L.reach[k] || x < 8 || y < 8 || x > WILD.TW - 9 || y > WILD.TH - 9) continue;
+      G.field.x = x * 10 + 5; G.field.y = y * 10 + 5; const land = roadLand();
+      if (land.shore) { shore++; assert(near(k, 7, q => L.t[q] === T_WATER && !flow.has(q)), 'a shore with no sea by it, at ' + x + ', ' + y); }
+      else for (const id of ['wStrangeShip', 'wWreck', 'wNets']) assert(!roadPlace(ROAD_EVENTS[id]), id + ' away from the coast, at ' + x + ', ' + y);
+      if (land.road) { road++; assert(near(k, 3, q => L.t[q] === T_ROAD || L.t[q] === T_BRIDGE), 'a road where there is none, at ' + x + ', ' + y); }
+      if (!land.bridge) assert(!roadPlace(ROAD_EVENTS.wToll), 'a toll with no bridge, at ' + x + ', ' + y);
+      if (land.river) assert(near(k, 4, q => flow.has(q)), 'a river where there is none, at ' + x + ', ' + y); }
+    assert(shore > 50 && road > 200, 'few places of either: ' + shore + ', ' + road);
+    // whatever tells of a road, a bridge or a ditch beside it happens where there is one
+    for (const id of ids) { const E = ROAD_EVENTS[id], t = plain(E.title + ' ' + (newGame(), roadStage(id), E.text(E.make()))); if (/\b(in|beside|by|on|of|across) the (road|ditch)\b|roadside|milestone/.test(t)) assert([].concat(E.by || []).includes('road'), id + ' tells of a road, and may happen far from one: ' + t); } }
+  // nothing comes again within ten weeks, nor while something that may happen here has not; then they come round again
+  { newGame(); roadStage('wLetter'); const here = ROAD_ALL.filter(id => EVENTS[id].can()), seen = {}; let n = 0, again = null;
+    for (; n < 400 && !again; n++) { const id = roadEventId(); assert(EVENTS[id] && EVENTS[id].wild, id + ' is a matter of the road'); if (seen[id]) again = id; else seen[id] = G.day; if (Object.keys(seen).length === here.length) break; }
+    assert(here.length >= 25 && !again, again + ' came round again after ' + n + ' of ' + here.length);
+    const day = G.day; assert(roadEventId() === null, 'all of it has happened this week, and something happens again'); G.day = day + ROAD_REST - 1; roadLandKept = null;
+    assert(ROAD_ALL.filter(id => EVENTS[id].can()).every(id => !G.road.met[id] || id !== roadEventId()), 'something came again before its ten weeks were out');
+    for (const id of ROAD_ALL) if (EVENTS[id].can() && !G.road.met[id]) G.road.met[id] = { d: day, n: 1 };
+    G.day = day + ROAD_REST; assert(roadEventId() !== null, 'after ten weeks nothing comes round again'); }
+  // the likelier come sooner
+  { newGame(); roadStage('wLetter'); const n = {}; for (let i = 0; i < 3000; i++) { G.road.met = {}; const id = roadEventId(); n[id] = (n[id] || 0) + 1; }
+    assert(n.wPedlar > (n.wLetter || 0) * 2.5 && n.wPedlar > n.wOldSoldier && n.wOldSoldier > n.wLetter, 'often, now and then, seldom: ' + [n.wPedlar, n.wOldSoldier, n.wLetter]); }
+  // what is met for the first time late on does not then come again and again until it has caught up
+  { newGame(); roadStage('wLetter'); for (const id of ROAD_ALL) G.road.met[id] = { d: G.day - 30, n: 3 }; delete G.road.met.wLetter; assert(roadEventId() === 'wLetter' && G.road.met.wLetter.n === 3, 'a thing not met yet comes first, and joins the round the rest are in'); }
   // a save from before the road remembered anything
-  { newGame(); delete G.road; migrate(); assert(G.road && G.road.met.length === 0 && roadPast() === G.road, 'an old save is given a road to remember'); }
+  { newGame(); delete G.road; migrate(); assert(G.road && !Object.keys(G.road.met).length && roadPast() === G.road, 'an old save is given a road to remember'); G.road = { met: ['wLetter'], kept: { pup: 3 } }; migrate(); assert(!Array.isArray(G.road.met) && G.road.kept.pup === 3 && (roadStage('wLetter'), roadEventId()), 'and one that kept only the names begins them anew'); }
   assert(!badNumber(G), 'no bad numbers');
 }));
 test('quests: a quest from an older save, with no leader named, still gives everyone in the fight a name', () => game()(function () {

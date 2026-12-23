@@ -605,6 +605,7 @@ function migrate() {
   if (G.tourney === undefined) G.tourney = null;
   if (!G.bonds) G.bonds = [];
   if (!G.road && typeof newRoad === 'function') G.road = newRoad();      // a save from before the road remembered whom the school had met on it
+  if (G.road && Array.isArray(G.road.met)) G.road.met = {};      // (nor when, which it once kept as a bare list of names)
   if (!G.armoury) G.armoury = [];
   if (!G.dynasty) G.dynasty = newDynasty();
   if (!G.dynasty.saga && typeof newSaga === 'function') G.dynasty.saga = newSaga();      // a save from before the main story: it begins at its first chapter
