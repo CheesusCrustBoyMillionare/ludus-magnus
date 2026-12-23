@@ -5113,12 +5113,20 @@ document.addEventListener('keydown', e => {
 const codexOpen = () => modalQueue.length > 0 && modalQueue[0].startsWith('<div class="codex">');
 const codexAt = () => ui.codex || (ui.codex = { sec: CODEX_SECTIONS[0][0], id: '', find: '', back: [], all: [] });
 const codexSec = k => (CODEX_SECTIONS.find(s => s[0] === k) || CODEX_SECTIONS[0])[1];
-// The pages the list holds now: those found, when something is looked for, and otherwise those of the open section.
+// Search the open book only (a relic still to be found has no page). Prefer a full title, then the start
+// of one, then a title with all the words in any order. Ties keep their place in the book.
+const codexFold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 function codexShown() {
-  const C = codexAt(), words = C.find.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return C.all.filter(e => e.sec === C.sec);
-  const named = e => words.every(w => e.name.toLowerCase().includes(w)) ? 1 : 0;
-  return C.all.filter(e => words.every(w => e.words.includes(w))).sort((a, b) => named(b) - named(a));
+  const C = codexAt(), query = codexFold(C.find).trim().replace(/\s+/g, ' ');
+  if (!query) return C.all.filter(e => e.sec === C.sec);
+  const words = query.split(' '), ranks = [[], [], [], []];
+  for (const e of C.all) {
+    const text = codexFold(e.words);
+    if (!words.every(w => text.includes(w))) continue;
+    const name = codexFold(e.name);
+    ranks[name === query ? 0 : name.startsWith(query) ? 1 : words.every(w => name.includes(w)) ? 2 : 3].push(e);
+  }
+  return ranks.flat();
 }
 // The page that is open: the one chosen, if the list holds it, and otherwise the first of the list.
 function codexNow() { const C = codexAt(), L = codexShown(); return L.find(e => e.id === C.id) || L[0] || null; }
