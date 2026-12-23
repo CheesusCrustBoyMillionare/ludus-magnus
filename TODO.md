@@ -18,7 +18,7 @@ What is still to be done to the game, as its owner wrote it down. See [Completed
 
 ## References
 
-- [UI audit](docs/ui-audit.md) — Arena booking (01–03, PR 100), combat decisions and reports (04–06, PR 103), gladiator profiles (07–08, PR 105) and school management (09, PR 106) are complete.
+- [UI audit](docs/ui-audit.md) — Arena booking (01–03, PR 100), combat decisions and reports (04–06, PR 103), gladiator profiles (07–08, PR 105), school management (09, PR 106) and rank-up and perks (10, PR 107) are complete.
 - [Pixel art inventory](docs/art-checklist/Ludus-Magnus-Art.md) — 455 entries in 22 sections for the art passes after the UI work.
 
 ## Completed
