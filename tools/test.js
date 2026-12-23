@@ -8829,6 +8829,8 @@ test('the journal lets the player revisit acts and browse only discovered lore w
   assert(page().includes('A visit to the school.') && !page().includes('A rival comes to call.'), 'an earlier act can be read on its own');
   ACTIONS.jtab('lore');
   assert(direct() && page().includes('data-act="loretab"') && !page().includes(RELICS.pelt.name), 'only known relics can be read');
+  ACTIONS.lorepick('r_crest');
+  assert(page().includes('<h3>' + RELICS.crest.name + '</h3>') && page().includes('class="jturn"'), 'choosing the crest opens it in the reader with the other discoveries still in reach');
   ACTIONS.loretab('relics');
   assert(page().includes(RELICS.crest.name) && page().includes(RELICS.crest.note) && page().includes(':crest:') && !page().includes(eagleLead()), 'a found relic has its own picture and account');
   ACTIONS.loretab('eagle');

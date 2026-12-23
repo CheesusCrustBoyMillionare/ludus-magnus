@@ -2805,7 +2805,7 @@ function journalPaint() {
   const list = $('#modalBox .qlist'), top = list ? list.scrollTop : 0;
   modalQueue[0] = journalModal(); paintModal(); journalFit(top);
 }
-// Its faces painted once it is on the page, and the story turned to the act it stands in.
+// Paint after layout and keep the selected quest or discovery in view when the list is redrawn.
 function journalFit(top = 0) {
   const box = $('#modalBox'); if (!box) return;
   paintPortraits(box);
@@ -2815,8 +2815,6 @@ function journalFit(top = 0) {
     if (pick.offsetTop < list.scrollTop) list.scrollTop = pick.offsetTop;
     else if (pick.offsetTop + pick.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = pick.offsetTop + pick.offsetHeight - list.clientHeight;
   }
-  const acts = box.querySelector('.jacts'), now = box.querySelector('.jact.now');
-  if (acts && now) acts.scrollTop = now.offsetTop;      // (.jacts is the parent its acts are measured from)
 }
 function refreshRuin() { modalQueue[0] = ruinModal(); paintModal(); }
 
@@ -2855,51 +2853,111 @@ const journalUp = () => modalQueue.length > 0 && modalQueue[0].startsWith('<div 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
 function journalModal() {
   const at = JOURNAL_TABS.includes(ui.jtab) ? ui.jtab : 'quests', F = G.field;
-  const J = typeof sagaJournal === 'function' && sagaJournal(), lore = journalLore();
+  const J = typeof sagaJournal === 'function' && sagaJournal(), lore = journalLore(at === 'lore');
   const n = { quests: at !== 'quests' && typeof questsInHand === 'function' ? questsInHand() : 0, story: J ? J.lines.length : 0, lore: lore.n };
   const names = { quests: $t('main.journalModal.names.quests'), story: $t('main.journalModal.names.the_story'), lore: $t('main.journalModal.names.lore') };
   const tabs = JOURNAL_TABS.map(k => `<button class="${k === at ? 'on' : ''}" data-act="jtab" data-v="${k}" role="tab" aria-selected="${k === at}">${names[k]}${n[k] ? ` <span class="num">${n[k]}</span>` : ''}</button>`).join('');
   const where = at === 'quests' ? `<small>${F ? $t('main.journalModal.where.from_where_the_column_stands') : $t('main.journalModal.where.from_the_town_gate')}</small>` : at === 'story' ? `<small>${$t('main.journalModal.where.what_my_uncle_owed')}</small>` : `<small>${$t('main.journalModal.where.what_the_house_has_learned_of')}</small>`;
   const page = at === 'quests' ? (typeof questsPage === 'function' ? questsPage() : '') : at === 'story' ? journalStory(J) : lore.html;
   const close = `<button class="primary" data-act="close">${$t('main.journalModal.close_j')}</button>`;
-  return `<div class="quests"><div class="jhead">${at === 'quests' ? titleCrest() : ''}<h2>${$t('main.journalModal.journal_where', { where })}</h2><div class="jtabs" role="tablist">${tabs}</div>${at === 'quests' ? close : ''}</div>
-    <div class="jpage ${at === 'story' ? 'jpstory' : at === 'lore' ? 'jplore' : 'jpquests'}">${page}</div>
-    ${at === 'quests' ? '' : `<div class="row">${close}</div>`}</div>`;
+  return `<div class="quests"><div class="jhead">${titleCrest()}<h2>${$t('main.journalModal.journal_where', { where })}</h2><div class="jtabs" role="tablist">${tabs}</div>${close}</div>
+    <div class="jpage ${at === 'story' ? 'jpstory' : at === 'lore' ? 'jplore' : 'jpquests'}">${page}</div></div>`;
 }
-// The story page: each act with the chapters told in it, oldest first, and what is waited for now; an act not yet begun
-// says only which arena it waits for. Beside it the uncle's note, and the faces of those the story has brought.
+// The same illustration frame for a chapter and a discovery. Only the open entry asks for a picture.
+function journalView(scene, heading, title, relic) {
+  return `<div class="qview"><canvas aria-hidden="true" data-evart="${scene}" width="590" height="190"></canvas>
+    <div class="qcaption"><div>${heading}</div><h3>${title}</h3></div>
+    ${relic ? `<div class="jrelic">${itemArt({ ...RELICS[relic], relic }, 112)}</div>` : ''}</div>`;
+}
+function journalEmpty(scene, title, hint) {
+  return `<div class="qempty qdetail jempty">${journalView(scene, '', title)}<p>${hint}</p></div>`;
+}
+// Each act opens on its own timeline. The arena is known from the start, the name of the act only when it begins.
 function journalStory(J) {
   if (!J) {
     const hint = G.tally.wins + G.tally.losses > 0 ? $t('main.journalStory.hint.word_of_our_first_bout_is') : $t('main.journalStory.nothing_of_my_uncles_affairs_has');
-    return `<p class="dim jempty">${hint}</p>`;
+    return journalEmpty('ludus', $t('main.journalModal.names.the_story'), hint);
   }
+  const at = J.lines.some(x => x.act === ui.jact) ? ui.jact : J.act;
   const acts = SAGA_ACTS.map((A, i) => {
-    const lines = J.lines.filter(x => x.act === i), arena = TIERS[A.tier].name;
-    if (!lines.length && i > J.act) return `<div class="jact shut"><h3>${$t('main.journalStory.acts.act_roman_arena', { ROMAN: ROMAN[i], arena })}</h3><div class="jwait">${tier() < A.tier ? $t('main.journalStory.acts.it_waits_until_the_school_is', { arena: arena.replace(/^The /, '') }) : $t('main.journalStory.acts.its_time_has_not_yet_come')}</div></div>`;
-    const rows = lines.map(x => `<div class="jch"><div class="jchh">${$t('main.journalStory.acts.v_week_d', { v: x.title || $t('main.journalStory.acts.chapter_ch', { ch: x.ch }), d: x.d })}</div><p>${x.t}</p></div>`).join('');
-    const here = i === J.act;
-    return `<div class="jact${here && !J.done ? ' now' : ''}"><h3>Act ${ROMAN[i]}: ${A.name} <small>${arena}</small></h3>${rows}${here ? `<div class="jnext${J.done ? ' end' : ''}">${J.next}</div>` : ''}</div>`;
+    const arena = TIERS[A.tier].name, shut = i !== J.act && !J.lines.some(x => x.act === i);
+    const wait = shut ? (tier() < A.tier ? $t('main.journalStory.acts.it_waits_until_the_school_is', { arena: arena.replace(/^The /, '') }) : $t('main.journalStory.acts.its_time_has_not_yet_come')) : '';
+    return `<button class="jact${shut ? ' shut' : i === J.act && !J.done ? ' now' : ''}${i === at ? ' on' : ''}" data-act="jact" data-v="${i}" aria-pressed="${i === at}"${shut ? ' disabled' + tip(wait) : ''}>
+      ${$t('main.journalStory.acts.act_roman_arena', { ROMAN: ROMAN[i], arena })}</button>`;
   }).join('');
-  const N = J.note, note = N.state === 'owed' ? `${$t('main.journalStory.note.tolocalestring_denarii_owed_to', { toLocaleString: N.sum.toLocaleString('en') })}` : N.state === 'paid' ? `<b class="good">${$t('main.journalStory.note.the_note_is_paid')}</b>` : N.state === 'void' ? `<b class="good">${$t('main.journalStory.note.the_note_is_void')}</b>` : `<b class="bad">${$t('main.journalStory.note.the_note_was_called_in')}</b>`;
-  const cast = sagaCast().map(c => `<div class="jwho"><canvas class="portrait" width="48" height="56" data-folk="${c.folk}"></canvas><div><b>${c.name()}</b><small>${c.note()}</small></div></div>`).join('');
-  return `<div class="jacts">${acts}</div><div class="jside"><h3>${$t('main.journalStory.the_note')}</h3><div class="jnote">${note}</div><h3>${$t('main.journalStory.those_it_has_brought_to_my_door')}</h3>${cast}</div>`;
+  const lines = J.lines.filter(x => x.act === at);
+  const chapters = lines.map(x => `<li><div class="jchh">${$t('main.journalStory.acts.v_week_d', { v: x.title || $t('main.journalStory.acts.chapter_ch', { ch: x.ch }), d: x.d })}</div><p>${x.t}</p></li>`).join('');
+  // Use the setting of the last chapter actually told, including the chapters played out at landmarks.
+  const last = sagaOf().told.filter(x => sagaAct(x.ch) === at).pop(), id = last && last.id;
+  const mark = id === 'sagaTemple' ? TALES.brennus.steps[0].mark : id === 'sagaCauseway' ? TALES.glycon.steps[0].mark : id === 'sagaVault' ? SAGA_VAULT : '';
+  const place = mark && LAND_SCENES[mark], scene = place ? place.key : (EVENTS[id] && eventScene(id)) || 'chronicle';
+  const N = J.note, note = N.state === 'owed' ? $t('main.journalStory.note.tolocalestring_denarii_owed_to', { toLocaleString: N.sum.toLocaleString('en') }) : N.state === 'paid' ? `<b class="good">${$t('main.journalStory.note.the_note_is_paid')}</b>` : N.state === 'void' ? `<b class="good">${$t('main.journalStory.note.the_note_is_void')}</b>` : `<b class="bad">${$t('main.journalStory.note.the_note_was_called_in')}</b>`;
+  const cast = sagaCast().map(c => `<div class="jwho"><canvas class="portrait" width="96" height="112" data-folk="${c.folk}" aria-hidden="true"></canvas><div><b>${c.name()}</b><small>${c.note()}</small></div></div>`).join('');
+  const lead = at === J.act ? `<div class="jnext${J.done ? ' end' : ''}"><b>${J.done ? $t('main.journalStory.outcome') : $t('main.journalStory.next')}</b> ${J.next}</div>` : '';
+  return `<div class="qtabs jacts">${acts}</div>
+    <div class="jbook">
+      <section class="qdetail">${journalView(scene, $t('main.journalStory.act', { n: ROMAN[at] }), SAGA_ACTS[at].name)}
+        ${lead}<ol class="jtimeline" tabindex="0">${chapters}</ol></section>
+      <aside class="jside"><div class="jnote">${campSign('purse')}<div><b>${$t('main.journalStory.the_note')}</b>${note}</div></div>
+        <h3>${$t('main.journalStory.those_it_has_brought_to_my_door')}</h3>
+        <div class="jcast" tabindex="0">${cast}</div></aside>
+    </div>`;
 }
-// The lore page: what the house has gathered out in the province, each part only once there is something in it: the
-// stories of the province that have ended and how, the hunt for the eagle, the relics found, and what is said of each
-// landmark the school has seen. Returns the page and how many entries are on it.
-function journalLore() {
+
+// Build the index only from the school's discoveries. A story supplies its actual ending, and a place
+// whose story has ended speaks of what changed there. Nothing here adds to the map or the campaign.
+function journalLore(open = true) {
   if (typeof wildMap !== 'function' || !G.dynasty) return { html: '', n: 0 };
-  const M = wildMap(), B = M.tales || {}, parts = [], entry = (name, small, text, cls) => `<div class="jlore${cls ? ' ' + cls : ''}"><div class="jchh"><b>${name}</b>${small ? `<small>${small}</small>` : ''}</div><p>${text}</p></div>`;
-  let n = 0;
+  const M = wildMap(), B = M.tales || {}, entries = [];
   const told = Object.keys(TALES).filter(id => B[id] && typeof B[id].done === 'number').sort((a, b) => B[a].done - B[b].done);
-  if (told.length) { n += told.length; parts.push([`${$t('main.journalLore.stories_of_the_province_length', { length: told.length, length2: Object.keys(TALES).length })}`, told.map(id => { const L = (TALES[id].lore && TALES[id].lore[B[id].end]) || {};
-    return entry(TALES[id].name, $t('main.journalLore.ended_week_done', { done: B[id].done }), Object.keys(L).map(k => `<i>${k}.</i> ${L[k]}`).join(' ') || $t('main.journalLore.it_began_at_lower_with_lower2', { lower: lower(TALES[id].steps[0].mark), lower2: lower(TALES[id].steps[0].who) })); }).join('')]); }
-  if (M.story) { n++; parts.push([$t('main.journalLore.the_lost_eagle'), entry($t('main.journalLore.the_eagle_of_the_seventeenth'), M.story < 6 ? $t('main.journalLore.step_min_of_5', { min: Math.min(5, M.story) }) : $t('main.journalLore.the_hunt_is_over'), eagleLead(), 'eagle')]); }
-  if (M.relics.length) { n += M.relics.length; parts.push([`${$t('main.journalLore.relics_length_of_length2_found', { length: M.relics.length, length2: Object.keys(RELICS).length })}`, M.relics.filter(k => RELICS[k]).map(k => entry(RELICS[k].name, '', RELICS[k].note, 'relic')).join('')]); }
-  const seen = LANDMARKS.filter(k => { const p = landmarkAt(k); return p && wildSeen(p.x, p.y) && (LORE[k] || taleLore(k)); });
-  if (seen.length) { n += seen.length; parts.push([`${$t('main.journalLore.landmarks_length_of_length2_seen', { length: seen.length, length2: LANDMARKS.length })}`, seen.map(k => entry(k, taleLore(k) ? $t('main.journalLore.since_the_story_ended_there') : '', taleLore(k) || LORE[k], taleLore(k) ? 'changed' : '')).join('')]); }
-  if (!parts.length) return { html: `<p class="dim jempty">${$t('main.journalLore.html.nothing_has_been_learned_of_the')}</p>`, n: 0 };
-  return { html: parts.map(([h, body]) => `<h3>${h}</h3><div class="jlist">${body}</div>`).join(''), n };
+  for (const id of told) {
+    const T = TALES[id], L = (T.lore && T.lore[B[id].end]) || {}, first = T.steps[0];
+    const text = Object.keys(L).map(k => `<i>${k}.</i> ${L[k]}`).join(' ') || $t('main.journalLore.it_began_at_lower_with_lower2', { lower: lower(first.mark), lower2: lower(first.who) });
+    entries.push({ key: 't_' + id, group: 'tales', title: T.name, sub: $t('main.journalLore.ended_week_done', { done: B[id].done }), text, icon: 'book', mark: first.mark });
+  }
+  if (M.story) entries.push({ key: 'eagle', group: 'eagle', title: $t('main.journalLore.the_eagle_of_the_seventeenth'), icon: 'temple',
+    sub: M.story < 6 ? $t('main.journalLore.step_min_of_5', { min: Math.min(5, M.story) }) : $t('main.journalLore.the_hunt_is_over'), text: eagleLead() });
+  for (const k of M.relics) {
+    const R = RELICS[k];
+    if (R) entries.push({ key: 'r_' + k, group: 'relics', title: R.name, text: R.note, relic: k });
+  }
+  LANDMARKS.forEach((mark, i) => {
+    const p = landmarkAt(mark);
+    if (!p || !wildSeen(p.x, p.y)) return;
+    const changed = taleLore(mark), text = changed || LORE[mark];
+    if (text) entries.push({ key: 'm' + i, group: 'places', title: mark, mark, icon: changed ? 'oak' : 'pin', text,
+      sub: changed ? $t('main.journalLore.since_the_story_ended_there') : wildRegion(p.x, p.y) });
+  });
+  const n = entries.length;
+  if (!open) return { n };
+  if (!n) return { n, html: journalEmpty('chronicle', $t('main.journalModal.names.lore'), $t('main.journalLore.html.nothing_has_been_learned_of_the')) };
+
+  const tabs = { all: $t('province.questsPage.all'), tales: $t('province.questsPage.tales'), eagle: $t('main.journalLore.the_lost_eagle'),
+    relics: $t('main.journalLore.relics'), places: $t('main.journalLore.landmarks') };
+  const at = entries.some(r => r.group === ui.loretab) ? ui.loretab : 'all';
+  const rows = at === 'all' ? entries : entries.filter(r => r.group === at);
+  const pos = Math.max(0, rows.findIndex(r => r.key === ui.lorepick)), pick = rows[pos];
+  const counts = { all: n, tales: 0, eagle: 0, relics: 0, places: 0 };
+  for (const r of entries) counts[r.group]++;
+  const filters = Object.keys(tabs).map(k => {
+    const count = counts[k];
+    return `<button class="${k === at ? 'on' : ''}" data-act="loretab" data-v="${k}" aria-pressed="${k === at}"${count ? '' : ' disabled'}>${tabs[k]}${k === 'eagle' ? '' : ` <span class="num">${count}</span>`}</button>`;
+  }).join('');
+  const list = rows.map(r => `<button class="qcard${r === pick ? ' on' : ''}" data-act="lorepick" data-v="${r.key}" aria-pressed="${r === pick}">
+    ${r.relic ? itemArt({ ...RELICS[r.relic], relic: r.relic }, 38) : `<span class="qseal">${campSign(r.icon)}</span>`}
+    <span class="jbrief"><b>${r.title}</b><small>${r.text}</small></span></button>`).join('');
+  const heading = pick.group === 'tales' ? $t('main.journalLore.stories_of_the_province_length', { length: counts.tales, length2: Object.keys(TALES).length })
+    : pick.group === 'relics' ? $t('main.journalLore.relics_length_of_length2_found', { length: counts.relics, length2: Object.keys(RELICS).length })
+    : pick.group === 'places' ? $t('main.journalLore.landmarks_length_of_length2_seen', { length: counts.places, length2: LANDMARKS.length }) : tabs.eagle;
+  const turn = (row, label) => `<button data-act="lorepick"${row ? ` data-v="${row.key}"` : ' disabled'}>${label}</button>`;
+  const pages = rows.length > 1 ? `<div class="jturn">${turn(rows[pos - 1], $t('main.journalLore.previous'))}
+    <small>${$t('main.journalLore.position', { index: pos + 1, total: rows.length })}</small>${turn(rows[pos + 1], $t('main.journalLore.next'))}</div>` : '';
+  const place = pick.mark && LAND_SCENES[pick.mark];
+  return { n, html: `<div class="qtabs jfilters">${filters}</div>
+    <div class="qboard"><div class="qlist">${list}</div>
+      <article class="qdetail" aria-live="polite">${journalView(place ? place.key : 'chronicle', heading, pick.title, pick.relic)}
+        ${pick.sub ? `<div class="qsub">${pick.sub}</div>` : ''}<div class="qbody">${pick.text}</div>${pages}
+      </article></div>` };
 }
 
 const LOG_FILTERS = [['all', $t('main.LOG_FILTERS.everything')], ['gold', $t('main.LOG_FILTERS.great_weeks')], ['good', $t('main.LOG_FILTERS.good_news')], ['bad', $t('main.LOG_FILTERS.bad_news')]];
@@ -4227,10 +4285,14 @@ const ACTIONS = {
   journal(v) {
     if (modalQueue.length) { if (journalUp()) closeModal(); return; }
     if (JOURNAL_TABS.includes(v)) ui.jtab = v;
+    ui.jact = null; ui.loretab = 'all'; ui.lorepick = null;
     ui.qtab = 'all'; ui.qpick = null; ui.dropArm = null; SFX.ui('scroll'); showModal(journalModal()); journalFit();
   },
   menujournal() { closeModal(); ACTIONS.journal(); },
   jtab(v) { ui.jtab = v; ui.dropArm = null; SFX.ui('tick'); journalPaint(); const b = $('#modalBox'); if (b) b.scrollTop = 0; },
+  jact(v) { ui.jact = +v; journalPaint(); },
+  loretab(v) { ui.loretab = v; ui.lorepick = null; journalPaint(); },
+  lorepick(v) { ui.lorepick = v; journalPaint(); },
   questdrop(v) { if (ui.dropArm !== +v) { ui.dropArm = +v; SFX.ui('warn'); } else { ui.dropArm = null; if (errandDrop(+v)) { SFX.ui('thud'); save(); render(); } } journalPaint(); },
   qtab(v) { ui.qtab = v; ui.qpick = null; ui.dropArm = null; SFX.ui('tick'); journalPaint(); },
   qpick(v) { ui.qpick = v; ui.dropArm = null; SFX.ui('tick'); journalPaint(); },
@@ -4432,6 +4494,7 @@ const CHANGES = {
 // What each kind of click sounds like. Anything not named here makes the plain click; '' is silent
 // (it makes its own sound, or the thing it starts does).
 const CLICK_SOUND = {
+  jact: 'scroll', loretab: 'tick', lorepick: 'tick',
   cinenext: 'scroll', cineback: 'scroll', cineskip: 'tick', cinereplay: 'scroll',
   titlego: 'gate', titlenew: 'scroll', titlenews: 'scroll', titleset: 'scroll', titleexit: 'tick', titlereport: 'tick', titlelink: 'tick', mods: 'scroll', modadd: 'tick', modturn: 'tick', modremove: 'tick', modsreload: 'gate', modshelp: 'tick', menutitle: 'scroll', titlewalk: 'tick',
   sagaboon: 'gate', codex: 'scroll', menucodex: 'scroll', codexsec: 'tick', codexpick: 'tick', pgturn: 'scroll', panetab: 'tick', codexgo: 'tick', codexback: 'tick',
