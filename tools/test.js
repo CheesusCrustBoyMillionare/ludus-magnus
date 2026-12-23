@@ -8780,6 +8780,22 @@ test('the quest journal shows one destination at a time and cancels giving up on
   assert(target(id) && !page().includes('class="qcard bounty'), 'the town tab selects its own first entry');
   ACTIONS.questdrop(q.id); ACTIONS.qtab('all');
   assert(ui.dropArm == null && errands().includes(q) && page().includes('class="qcard bounty'), 'changing categories keeps the quest');
+  ACTIONS.qpick(id); ACTIONS.questdrop(q.id); ACTIONS.questdrop(q.id);
+  assert(!errands().includes(q) && !target(id) && questsPast().slice(-1)[0].end === 'dropped', 'only confirming gives up the quest');
+  ACTIONS.qtab('history');
+  assert(page().includes(ERRANDS.honey.title(q.mark)) && !page().includes('data-act="questgo"'), 'past work cannot send the column out');
+}));
+
+test('the quest journal follows a rescue to its second landmark without giving orders in town', () => wholeGame()(function () {
+  newGame();
+  const q = errandNew('rescue');
+  G.asks = [q]; assert(errandTake(q.id), 'the rescue is accepted');
+  for (const mark of [q.mark, q.mark2]) {
+    const page = questsPage();
+    assert(page.includes('data-evart="' + LAND_SCENES[mark].key + '"') && page.includes(ERRANDS.rescue.title(mark)), 'the picture and title point to ' + mark);
+    assert(!page.includes('data-act="questgo"'), 'travel starts outside the gate');
+    q.step = 1;
+  }
 }));
 
 test('the journal and the province give the same weekly deadlines for a quest and a bounty', () => wholeGame()(function () {

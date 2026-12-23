@@ -7575,61 +7575,98 @@ function questsPage() {
   // how long the march is, by the way the column would actually take
   const march = (x, y) => { const path = wildRoute(from[0], from[1], x, y); return path ? marchDays(pathCost(from[0], from[1], path)) : null; };
   const far = (x, y, n) => { const dir = F ? wayTo(x, y).replace(/^(this week|about \d+ weeks?) ?/, '') : ''; return n === null ? $t('province.questsModal.far.no_way_there_on_foot') : `${n === 0 ? $t('province.daysWord.there_this_week') : n === 1 ? $t('province.questsModal.far.a_week_s_march') : $t('province.questsModal.far.n_weeks_march', { n })}${dir && dir !== 'close by' ? ' ' + dir : ''}${F ? '' : $t('province.questsModal.far.from_the_gate')}`; };
-  const go = (id, label) => F && siteById(id) ? `<button class="mini primary" data-act="questgo" data-v="${id}">${label || $t('province.questsModal.go.set_out')}</button>` : '';
-  const sk = t => t ? `<span class="skulls"${tip($t('province.questsModal.sk.danger_t_of_5', { t }))}>${'<i></i>'.repeat(t)}</span>` : '';
+  const go = id => F && siteById(id) ? `<button class="primary" data-act="questgo" data-v="${id}">${$t('province.questsModal.go.set_out')}</button>` : '';
   const chip = (txt, cls, t) => `<span class="qchip ${cls || ''}"${t ? tip(t) : ''}>${txt}</span>`;
+  const danger = t => t ? chip(campSign('swords') + $t('province.questsModal.sk.danger_t_of_5', { t }), 'risk') : '';
+  const travel = (x, y, n) => chip(campSign('boot') + far(x, y, n));
   // time: what is left against what the road takes
   const clock = (left, n) => { const tight = n !== null && n >= left, close = n !== null && !tight && left - n <= 2;
     return chip(questTimeLeft(left), tight ? 'bad' : close || left <= 3 ? 'warn' : '', tight ? $t('province.questsModal.clock.the_march_alone_takes_as_long_as') : close ? $t('province.questsModal.clock.there_is_little_time_to_spare') : $t('province.questsModal.clock.how_long_they_will_wait_for_word')); };
-  const card = (cls, title, sub, chips, body, btns, urgent) => `<div class="qcard ${cls}${urgent ? ' urgent' : ''}"><div class="qhead"><div class="qt"><b>${title}</b><small>${sub}</small></div><div class="qbtns">${btns || ''}</div></div><div class="qchips">${chips}${body ? `<details class="qmore"><summary>${$t('province.questsModal.card.what_was_said')}</summary><div class="qbody">${body}</div></details>` : ''}</div></div>`;
+  const drop = (q, armed) => armed
+    ? `<span class="bad">${$t('province.questsPage.forfeit')}</span><button class="primary" data-act="questdrop" data-v="${q.id}">${$t('province.questsPage.confirm')}</button><button data-act="qcancel">${$t('main.saveActions.cancel')}</button>`
+    : `<button data-act="questdrop" data-v="${q.id}"${tip($t('province.questsModal.rows.give_up_this_quest_you_lose_1'))}>${$t('province.questsModal.rows.give_it_up')}</button>`;
+  const card = (cls, title, sub, chips, body, btns, info) => ({ cls, title, sub, chips, body, btns, ...info });
   const groups = [];
   // ---- from the town ----
   { const rows = errands().map(q => {
       const T = ERRANDS[q.tpl], second = T.type === 'rescue' && q.step === 1, mark = second ? q.mark2 : q.mark, x = second ? q.x2 : q.x, y = second ? q.y2 : q.y, left = Math.max(0, q.until - G.day), n = march(x, y), hint = goalHint(T), armed = ui.dropArm === q.id;
       const what = T.type === 'rescue' ? (second ? $t('province.questsModal.rows.the_trail_leads_here_there_will') : $t('province.questsModal.rows.ask_here_which_way_they_were')) : T.type === 'fight' ? $t('province.questsModal.rows.there_will_be_a_fight') : T.type === 'fetch' ? $t('province.questsModal.rows.search_for_v_v2', { v: T.thing || $t('province.questsModal.rows.what_was_lost'), v2: q.tries ? $t('province.questsModal.rows.looked_v_already', { v: q.tries === 1 ? $t('province.questsModal.rows.once') : q.tries + ' times' }) : '' }) : T.cost ? $t('province.questsModal.rows.carry_the_offering_there_and_add', { cost: T.cost }) : T.day ? $t('province.questsModal.rows.it_will_take_a_week_there') : $t('province.questsModal.rows.carry_it_there');
-      const chips = clock(left, n) + chip(far(x, y, n)) + (q.tier ? chip(sk(q.tier), 'plain') : '') + chip(`${$t('province.questsModal.rows.pay_denarii', { pay: q.pay })}`, 'gold', $t('province.questsModal.rows.paid_at_the_fountain_in_the')) + (q.fame ? chip($t('province.questsModal.rows.fame_fame', { fame: q.fame })) : '') + (T.favor ? chip(`${PATRONS[T.favor[0]].name.replace(/^The /, '')} +${T.favor[1]}`, '', $t('province.questsModal.rows.favour_when_it_is_paid')) : '')
+      const chips = clock(left, n) + travel(x, y, n) + danger(q.tier) + chip(campSign('purse') + $t('province.questsModal.rows.pay_denarii', { pay: q.pay }), 'gold', $t('province.questsModal.rows.paid_at_the_fountain_in_the')) + (q.fame ? chip($t('province.questsModal.rows.fame_fame', { fame: q.fame })) : '') + (T.favor ? chip(`${PATRONS[T.favor[0]].name.replace(/^The /, '')} +${T.favor[1]}`, '', $t('province.questsModal.rows.favour_when_it_is_paid')) : '')
         + (q.relic ? chip(RELICS[q.relic].name, 'gold', RELICS[q.relic].note) : '') + (hint ? chip(hint, 'gold', $t('province.questsModal.rows.doing_it_this_way_earns_extra')) : '') + (T.type === 'rescue' ? chip(second ? $t('province.questsModal.rows.second_of_two_places') : $t('province.questsModal.rows.first_of_two_places')) : '');
-      return { left, html: card('quest', T.title(mark), $t('province.questsModal.rows.for_name_what_mark_wildregion', { name: q.giver.name, what: GIVERS[q.giver.kind].what, mark, wildRegion: wildRegion(x, y) }), chips, `${T.ask(q)}<div class="qnote">${what}${q.boss && T.lead ? ' ' + T.lead(q) : ''}</div>`,
-        go('e' + q.id) + `<button class="mini ${armed ? 'primary' : ''}" data-act="questdrop" data-v="${q.id}"${tip($t('province.questsModal.rows.give_up_this_quest_you_lose_1'))}>${armed ? $t('province.questsModal.rows.sure') : $t('province.questsModal.rows.give_it_up')}</button>`, left <= 3 || (n !== null && n >= left)) }; }).sort((u, v) => u.left - v.left);
-    const owe = owed().map(q => card('done', ERRANDS[q.tpl].title(q.mark), $t('province.questsModal.owe.name_is_waiting_at_the_fountain', { name: q.giver.name }), chip(`${$t('province.questsModal.owe.owedpay_denarii_to_collect', { owedPay: q.owedPay })}`, 'gold') + (q.owedFame ? chip($t('province.questsModal.owe.owedfame_fame', { owedFame: q.owedFame })) : '') + (q.well ? chip($t('province.questsModal.owe.done_well'), 'gold') : '') + (ERRANDS[q.tpl].next ? chip($t('province.questsModal.owe.has_more_to_say'), 'warn', $t('province.questsModal.owe.the_same_person_has_something')) : '') + chip($t('province.questsModal.owe.sends_it_round_in_dn', { dn: dn(Math.max(0, 30 - (G.day - q.done))) }), '', $t('province.questsModal.owe.if_you_do_not_collect_it_within')), '', F ? `<button class="mini" data-act="questgo" data-v="home">${$t('province.questsModal.owe.go_home')}</button>` : ''));
-    const ask = asksNow().map(q => card('asking', q.giver.name, $t('province.questsModal.ask.what_waiting_by_the_fountain_in', { what: GIVERS[q.giver.kind].what }), chip($t('province.questsModal.ask.waits_dn_more', { dn: dn(Math.max(1, q.leaves - G.day + 1)) }), q.leaves - G.day <= 0 ? 'warn' : '') + chip($t('province.questsModal.ask.walk_up_to_the_fountain_to_hear')), '', ''));
-    if (rows.length || owe.length || ask.length) groups.push([`${$t('province.questsModal.from_the_town_length_of_3_in', { length: errands().length })}`, owe.concat(rows.map(r => r.html), ask)]); }
+      return card('quest', T.title(mark), $t('province.questsModal.rows.for_name_what_mark_wildregion', { name: q.giver.name, what: GIVERS[q.giver.kind].what, mark, wildRegion: wildRegion(x, y) }), chips, `${T.ask(q)}<div class="qnote">${what}${q.boss && T.lead ? ' ' + T.lead(q) : ''}</div>`,
+        (armed ? '' : go('e' + q.id)) + drop(q, armed),
+        { id: 'e' + q.id, mark, left, pay: q.pay, urgent: left <= 3 || (n !== null && n >= left), brief: questTimeLeft(left), icon: T.type === 'fight' ? 'swords' : T.type === 'rescue' ? 'eye' : 'route' });
+    }).sort((u, v) => u.left - v.left);
+    const owe = owed().map(q => card('done', ERRANDS[q.tpl].title(q.mark), $t('province.questsModal.owe.name_is_waiting_at_the_fountain', { name: q.giver.name }), chip(`${$t('province.questsModal.owe.owedpay_denarii_to_collect', { owedPay: q.owedPay })}`, 'gold') + (q.owedFame ? chip($t('province.questsModal.owe.owedfame_fame', { owedFame: q.owedFame })) : '') + (q.well ? chip($t('province.questsModal.owe.done_well'), 'gold') : '') + (ERRANDS[q.tpl].next ? chip($t('province.questsModal.owe.has_more_to_say'), 'warn', $t('province.questsModal.owe.the_same_person_has_something')) : '') + chip($t('province.questsModal.owe.sends_it_round_in_dn', { dn: dn(Math.max(0, 30 - (G.day - q.done))) }), '', $t('province.questsModal.owe.if_you_do_not_collect_it_within')), '', F ? `<button class="primary" data-act="questgo" data-v="home">${$t('province.questsModal.owe.go_home')}</button>` : '',
+      { id: 'due' + q.id, scene: 'square', icon: 'purse', brief: $t('province.questsModal.owe.owedpay_denarii_to_collect', { owedPay: q.owedPay }) }));
+    const ask = asksNow().map(q => card('asking', q.giver.name, $t('province.questsModal.ask.what_waiting_by_the_fountain_in', { what: GIVERS[q.giver.kind].what }), chip($t('province.questsModal.ask.waits_dn_more', { dn: dn(Math.max(1, q.leaves - G.day + 1)) }), q.leaves - G.day <= 0 ? 'warn' : '') + chip($t('province.questsModal.ask.walk_up_to_the_fountain_to_hear')), '', '',
+      { id: 'ask' + q.id, scene: 'square', icon: 'home', brief: $t('province.questsPage.at_fountain') }));
+    if (rows.length || owe.length || ask.length) groups.push(['town', $t('province.questsModal.from_the_town_length_of_3_in', { length: rows.length }), rows.concat(owe, ask)]); }
   // ---- the Magistrate's bounty ----
   if (bountyLive()) { const b = G.bounty, n = march(b.x, b.y), left = b.until - G.day;
-    groups.push([$t('province.questsModal.the_magistrate'), [card('bounty', b.name, $t('province.questsModal.a_price_on_their_heads_region', { region: b.region }), clock(left, n) + chip(far(b.x, b.y, n)) + chip(sk(b.tier), 'plain') + chip(`${$t('province.questsModal.rows.pay_denarii', { pay: b.pay })}`, 'gold', $t('province.questsModal.paid_by_the_magistrate_when_it')), $t('province.questsModal.take_the_school_there_and_deal'), go('bounty'), left <= 3 || (n !== null && n >= left))]]); }
+    groups.push(['bounty', $t('province.questsModal.the_magistrate'), [card('bounty', b.name, $t('province.questsModal.a_price_on_their_heads_region', { region: b.region }), clock(left, n) + travel(b.x, b.y, n) + danger(b.tier) + chip(campSign('purse') + $t('province.questsModal.rows.pay_denarii', { pay: b.pay }), 'gold', $t('province.questsModal.paid_by_the_magistrate_when_it')), $t('province.questsModal.take_the_school_there_and_deal'), go('bounty'),
+      { id: 'bounty', pay: b.pay, brief: questTimeLeft(left), urgent: left <= 3 || (n !== null && n >= left), icon: 'swords' })]]); }
   // ---- journeys promised to your own men ----
   { const rows = G.roster.filter(x => x.quest && QUESTS[x.quest.id]).map(g => { const Q = QUESTS[g.quest.id], id = questMarkId(g), st = siteById(id), waited = G.day - g.quest.since, n = st ? march(st.x, st.y) : null, next = 15 - (waited % 15);
-      return card('journey', `${g.name}: ${lower(Q.name)}`, questWhere(g), chip($t('province.questsModal.rows.promised_dn_ago', { dn: dn(waited) }), waited >= 10 ? 'warn' : '') + (st ? chip(far(st.x, st.y, n)) + (siteDanger(st) ? chip(sk(siteDanger(st)), 'plain') : chip($t('province.questsModal.rows.no_fight_expected'))) : chip($t('province.questsModal.rows.the_place_is_not_yet_found'), 'warn')) + chip($t('province.questsModal.rows.loses_heart_in_dn', { dn: dn(next) }), next <= 3 ? 'warn' : '', $t('province.questsModal.rows.every_fifteen_weeks_he_is_kept')) + (g.quest.heard ? chip($t('province.questsModal.rows.he_has_told_you_what_it_is'), 'gold', $t('province.questsModal.rows.every_cost_at_the_end_of_his')) : '') + (g.away ? chip($t('province.questsModal.rows.away_on_contract'), 'bad') : '') + chip($t('province.questsModal.rows.never_deserts_once_it_is_done'), 'gold'),
-        Q.ask(g, g.quest.mark || $t('province.questsModal.rows.the_place')), st && !g.away ? go(id) : '', waited >= 12); });
-    if (rows.length) groups.push([$t('province.questsModal.promised_to_your_men'), rows]); }
+      return card('journey', `${g.name}: ${lower(Q.name)}`, questWhere(g), chip($t('province.questsModal.rows.promised_dn_ago', { dn: dn(waited) }), waited >= 10 ? 'warn' : '') + (st ? travel(st.x, st.y, n) + (siteDanger(st) ? danger(siteDanger(st)) : chip($t('province.questsModal.rows.no_fight_expected'))) : chip($t('province.questsModal.rows.the_place_is_not_yet_found'), 'warn')) + chip($t('province.questsModal.rows.loses_heart_in_dn', { dn: dn(next) }), next <= 3 ? 'warn' : '', $t('province.questsModal.rows.every_fifteen_weeks_he_is_kept')) + (g.quest.heard ? chip($t('province.questsModal.rows.he_has_told_you_what_it_is'), 'gold', $t('province.questsModal.rows.every_cost_at_the_end_of_his')) : '') + (g.away ? chip($t('province.questsModal.rows.away_on_contract'), 'bad') : '') + chip($t('province.questsModal.rows.never_deserts_once_it_is_done'), 'gold'),
+        Q.ask(g, g.quest.mark || $t('province.questsModal.rows.the_place')), st && !g.away ? go(id) : '',
+        { id: 'j' + g.id, mark: g.quest.mark, brief: $t('province.questsModal.rows.loses_heart_in_dn', { dn: dn(next) }), urgent: next <= 3, icon: 'boot', scene: 'ludus' }); });
+    if (rows.length) groups.push(['journey', $t('province.questsModal.promised_to_your_men'), rows]); }
   // ---- stories of the places ----
   { const rows = talesOpen().map(id => { const T = TALES[id], t = taleOf(id), S = T.steps[t.step], st = siteById('t_' + id), n = st ? march(st.x, st.y) : null, dz = st ? siteDanger(st) : 0;
-      return card('tale', T.name, st ? `${S.mark}, ${wildRegion(st.x, st.y)}` : S.mark, (st ? chip(far(st.x, st.y, n)) : '') + (dz ? chip(sk(dz), 'plain') : chip($t('province.questsModal.rows.no_fight_looked_for'))) + chip($t('province.questsModal.rows.part_v_of_length', { v: t.step + 1, length: T.steps.length })) + chip($t('province.questsModal.rows.no_time_limit')),
-        `${$t('province.questsModal.rows.it_began_at_lower_with_lower2', { lower: lower(T.steps[0].mark), lower2: lower(T.steps[0].who) })}<div class="qnote">${$t('province.questsModal.rows.the_story_leads_to_lower_walk_up', { lower: lower(S.mark) })}</div>`, st ? go('t_' + id) : ''); });
+      return card('tale', T.name, st ? `${S.mark}, ${wildRegion(st.x, st.y)}` : S.mark, (st ? travel(st.x, st.y, n) : '') + (dz ? danger(dz) : chip($t('province.questsModal.rows.no_fight_looked_for'))) + chip($t('province.questsModal.rows.part_v_of_length', { v: t.step + 1, length: T.steps.length })) + chip($t('province.questsModal.rows.no_time_limit')),
+        `${$t('province.questsModal.rows.it_began_at_lower_with_lower2', { lower: lower(T.steps[0].mark), lower2: lower(T.steps[0].who) })}<div class="qnote">${$t('province.questsModal.rows.the_story_leads_to_lower_walk_up', { lower: lower(S.mark) })}</div>`, st ? go('t_' + id) : '',
+        { id: 't_' + id, mark: S.mark, brief: S.mark, icon: 'oak' }); });
     const told = Object.keys(TALES).filter(id => taleOf(id).done).length;
-    if (rows.length) groups.push([`${$t('province.questsModal.stories_of_the_province_told_of', { told, length: Object.keys(TALES).length })}`, rows]); }
+    if (rows.length) groups.push(['tales', $t('province.questsModal.stories_of_the_province_told_of', { told, length: Object.keys(TALES).length }), rows]); }
   // ---- the eagle ----
   { const lead = eagleLead(); if (lead) { const st = wildSites().find(s => ['deserter', 'battlefield', 'chief', 'barrow'].includes(s.kind) && siteLive(s) && M.marks[s.id]), n = st ? march(st.x, st.y) : null;
-      groups.push([$t('province.questsModal.the_lost_eagle'), [card('eagle', $t('province.questsModal.the_eagle_of_the_seventeenth'), st ? `${st.name}, ${wildRegion(st.x, st.y)}` : $t('province.questsModal.the_trail_of_a_lost_legion'), (st ? chip(far(st.x, st.y, n)) + (siteDanger(st) ? chip(sk(siteDanger(st)), 'plain') : '') : '') + chip($t('province.questsModal.step_min_of_5', { min: Math.min(5, M.story) })) + chip($t('province.questsModal.rows.no_time_limit')), lead, st ? go(st.id) : '')]]); } }
+      groups.push(['tales', $t('province.questsModal.the_lost_eagle'), [card('eagle', $t('province.questsModal.the_eagle_of_the_seventeenth'), st ? `${st.name}, ${wildRegion(st.x, st.y)}` : $t('province.questsModal.the_trail_of_a_lost_legion'), (st ? travel(st.x, st.y, n) + danger(siteDanger(st)) : '') + chip($t('province.questsModal.step_min_of_5', { min: Math.min(5, M.story) })) + chip($t('province.questsModal.rows.no_time_limit')), lead, st ? go(st.id) : '',
+        { id: 'eagle', brief: $t('province.questsModal.step_min_of_5', { min: Math.min(5, M.story) }), icon: 'temple', scene: 'chronicle' })]]); } }
   // ---- what has been finished with, newest first ----
-  { const P = (G.questsPast || []).slice().reverse(), END = { done: ['done', 'good'], well: [$t('province.questsModal.owe.done_well'), 'gold'], failed: ['failed', 'bad'], dropped: [$t('province.questsPage.END.given_up'), 'bad'], lapsed: [$t('province.questsPage.END.let_lapse'), 'bad'] },
+  { const P = (G.questsPast || []).slice().reverse(), END = { done: [$t('province.questsPage.done'), 'good'], well: [$t('province.questsModal.owe.done_well'), 'gold'], failed: [$t('province.questsPage.failed'), 'bad'], dropped: [$t('province.questsPage.END.given_up'), 'bad'], lapsed: [$t('province.questsPage.END.let_lapse'), 'bad'] },
       KIND = { town: $t('province.questsPage.KIND.for_the_town'), bounty: $t('province.questsPage.KIND.a_bounty'), journey: $t('province.questsPage.KIND.a_journey'), tale: $t('province.questsPage.KIND.a_story_of_the_province'), eagle: $t('province.questsPage.KIND.the_lost_eagle') };
-    const rows = P.map(x => { const E = END[x.end] || END.done;
-      return `<div class="qpast"><div class="qt">${$t('province.questsPage.rows.t_v_v2_week_d', { t: x.t, v: x.who ? `${x.who} &middot; ` : '', v2: KIND[x.k] || '', d: x.d })}</div>${x.pay ? chip($t('province.questsPage.rows.pay_denarii', { pay: x.pay }), 'gold') : ''}${chip(E[0], E[1])}</div>`; });
-    if (rows.length) groups.push([`${$t('province.questsPage.finished_the_last_length', { length: rows.length })}`, [`<div class="qpastlist">${rows.join('')}</div>`], 30 + 34 * Math.ceil(rows.length / 2)]); }
+    const rows = P.map((x, i) => {
+      const E = END[x.end] || END.done, week = $t('province.questsPage.week', { d: x.d });
+      const sub = [x.who, KIND[x.k], week].filter(Boolean).join(' &middot; ');
+      return card('past', x.t, sub, chip(E[0], E[1]) + (x.pay ? chip($t('province.questsPage.rows.pay_denarii', { pay: x.pay }), 'gold') : ''), '', '',
+        { id: 'past' + i, pay: x.pay, brief: `${E[0]} &middot; ${week}`, icon: 'book', scene: 'chronicle' });
+    });
+    if (rows.length) groups.push(['history', $t('province.questsPage.finished_the_last_length', { length: rows.length }), rows]); }
   // ---- the head of it: what presses ----
   const urgent = errands().filter(q => q.until - G.day <= 3).length + (bountyLive() && G.bounty.until - G.day <= 3 ? 1 : 0), toCollect = owed().reduce((s2, q) => s2 + q.owedPay, 0), promised = errands().reduce((s2, q) => s2 + q.pay, 0) + (bountyLive() ? G.bounty.pay : 0);
   const head = `<div class="qsum">${$t('province.questsModal.head.v_v2_v3_v4_done_so_far', { v: urgent ? `<span class="bad">${$t('province.questsModal.head.urgent_will_not_wait_three_weeks', { urgent })}</span>` : `<span>${$t('province.questsModal.head.nothing_presses')}</span>`, v2: promised ? `<span>${$t('province.questsModal.head.promised_denarii_promised_for', { promised })}</span>` : '', v3: toCollect ? `<span class="gold">${$t('province.questsModal.head.tocollect_waiting_at_the', { toCollect })}</span>` : '', v4: G.questsDone || 0 })}</div>`;
-  return `${head}
-    ${groups.length ? (() => {
-      // The window is read whole: its cards stand two abreast, and when even so they would not fit (about five rows of
-      // them, with a heading to a group), each group has a tab of its own and one is shown at a time.
-      const tall = groups.reduce((n, g) => n + (g[2] || Math.ceil(g[1].length / 2) * 104), 0), tabbed = groups.length > 1 && tall + groups.length * 24 > 500;
-      if (!tabbed) return `<div class="qlist">${groups.map(([h2, cards]) => `<h3>${h2}</h3>${cards.join('')}`).join('')}</div>`;
-      const at = clamp(ui.qtab || 0, 0, groups.length - 1);
-      return `<div class="qtabs">${groups.map(([h2, cards], i) => `<button class="${i === at ? 'on' : ''}" data-act="qtab" data-v="${i}">${h2.replace(/<small>.*<\/small>/, '').trim()} <span class="num">${cards.length}</span></button>`).join('')}</div>
-        <div class="qlist"><h3>${groups[at][0]}</h3>${groups[at][1].join('')}</div>`; })() :`<p class="dim">${$t('province.questsModal.you_have_no_quests_at_the_moment')}</p>`}
-    ${F ? '' : `<small class="dim qfoot">${$t('province.questsModal.once_you_are_out_through_the')}</small>`}`;
+  // Keep the choices in sight, even when all the work fits on one page. The selection belongs to the
+  // journal only: picking a destination must never change the column's orders.
+  const tabs = { all: $t('province.questsPage.all'), town: $t('province.questsPage.town'), bounty: $t('province.placeRows.tag.bounty'),
+    journey: $t('province.questsPage.journeys'), tales: $t('province.questsPage.tales'), history: $t('province.questsPage.history') };
+  const entries = groups.flatMap(([tab, heading, rows]) => rows.map(r => ({ ...r, tab, heading })));
+  const at = entries.some(r => r.tab === ui.qtab) ? ui.qtab : 'all';
+  const rows = at === 'all' ? entries : entries.filter(r => r.tab === at);
+  const pick = rows.find(r => r.id === ui.qpick) || rows[0];
+  const filters = Object.keys(tabs).map(k => {
+    const count = k === 'all' ? entries.length : entries.filter(r => r.tab === k).length;
+    return `<button class="${at === k ? 'on' : ''}" data-act="qtab" data-v="${k}" aria-pressed="${at === k}"${!count && k !== 'all' ? ' disabled' : ''}>${tabs[k]} <span class="num">${count}</span></button>`;
+  }).join('');
+  const art = scene => `<canvas aria-hidden="true" data-evart="${scene}" width="590" height="190"></canvas>`;
+  if (!pick) return `<div class="qempty">${art('square')}<p>${$t('province.questsModal.you_have_no_quests_at_the_moment')}</p></div>`;
+
+  const list = rows.map(r => `<button class="qcard ${r.cls}${r === pick ? ' on' : ''}${r.urgent ? ' urgent' : ''}" data-act="qpick" data-v="${r.id}" aria-pressed="${r === pick}">
+    <span class="qseal">${campSign(r.icon)}</span><span class="${r.cls === 'past' ? 'qpast' : 'qt'}"><b>${r.title}</b><small>${r.brief}${r.pay ? ` &middot; <span class="gold">${$t('province.questsModal.rows.pay_denarii', { pay: r.pay })}</span>` : ''}</small></span></button>`).join('');
+  const place = pick.mark && typeof LAND_SCENES !== 'undefined' && LAND_SCENES[pick.mark];
+  const scene = place ? place.key : pick.scene || 'contracts';
+  return `<div class="qtabs">${filters}</div>${head}
+    <div class="qboard">
+      <div class="qlist">${list}</div>
+      <section class="qdetail">
+        <div class="qview">${art(scene)}<div class="qcaption"><div>${pick.heading}</div><h3>${pick.title}</h3></div></div>
+        <div class="qsub">${pick.sub}</div>
+        <div class="qchips">${pick.chips}</div>
+        ${pick.body ? `<div class="qbody">${pick.body}</div>` : ''}
+        ${pick.btns ? `<div class="qbtns">${pick.btns}</div>` : ''}
+      </section>
+    </div>
+    ${F || pick.cls === 'past' || pick.cls === 'asking' ? '' : `<small class="qfoot">${$t('province.questsModal.once_you_are_out_through_the')}</small>`}`;
 }
 // How many matters are in hand, for the tab of the journal that lists them.
 const questsInHand = () => errands().length + owed().length + (bountyLive() ? 1 : 0) + talesOpen().length + G.roster.filter(g => g.quest && QUESTS[g.quest.id]).length + (eagleLead() && wildMap().story < 6 ? 1 : 0);
