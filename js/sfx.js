@@ -109,6 +109,7 @@ const SFX = (() => {
     march: 'audio/march.mp3', coin: 'audio/coin.mp3', door: 'audio/door.mp3', gate: 'audio/gate.mp3', gear: 'audio/gear.mp3', scroll: 'audio/scroll.mp3',
   }, rec = {};
   const ROAR_LEVEL = 6, REC_LEVEL = 0.5, UNDER = 0.35;
+  const REC_SOFT = { march: 0.25 };                       // recordings played under the rest: the march is heard three times a second for as long as the column walks
   const SONG_LEVEL = { arena: 0.8, ludus: 0.4, wild: 0.65 };      // the three were recorded at different strengths, and the house is the quietest
   let under = 1;                                         // how much of a synthesized voice is let through: less while a recording of its sound plays
   // The recording of a sound, as hard as the sound is asked for and never quite at the same pitch twice. Says how far
@@ -116,7 +117,7 @@ const SFX = (() => {
   function played(name, v, pan) {
     const src = ctx.createBufferSource(), g = ctx.createGain(), now = ctx.currentTime;
     src.buffer = rec[name]; src.playbackRate.value = rnd(0.95, 1.06);
-    g.gain.value = REC_LEVEL * Math.max(0.5, Math.min(1.4, 0.6 + 0.4 * v));
+    g.gain.value = REC_LEVEL * (REC_SOFT[name] || 1) * Math.max(0.5, Math.min(1.4, 0.6 + 0.4 * v));
     src.connect(g); out(g, pan, 0.2);
     src.start(now); track(src, now + rec[name].duration / 0.95 + 0.05);
     return UNDER;
@@ -409,7 +410,7 @@ const SFX = (() => {
     thud() { tone({ f0: 95, f1: 45, dur: 0.2, vol: 0.14, attack: 0.003 }); tone({ f0: 85, f1: 40, dur: 0.25, vol: 0.14, attack: 0.003, delay: 0.16 }); },
     door() { tone({ f0: 210, f1: 150, dur: 0.07, vol: 0.12, attack: 0.002 }); noise({ dur: 0.16, type: 'bandpass', f0: 340, f1: 620, vol: 0.07, q: 3, attack: 0.05, delay: 0.04 }); },      // a latch, and the hinge
     step() { noise({ dur: 0.05, type: 'bandpass', f0: 700 * rnd(0.8, 1.25), f1: 300, vol: 0.3, q: 0.9, attack: 0.004 }); },                                                              // one foot on a dirt street
-    march() { noise({ dur: 0.07, f0: 520 * rnd(0.85, 1.2), f1: 160, vol: 0.25, attack: 0.004 }); noise({ dur: 0.05, f0: 420, f1: 150, vol: 0.14, attack: 0.004, delay: 0.09 }); },         // many feet, not in step
+    march() { noise({ dur: 0.07, f0: 520 * rnd(0.85, 1.2), f1: 160, vol: 0.07, attack: 0.004 }); noise({ dur: 0.05, f0: 420, f1: 150, vol: 0.04, attack: 0.004, delay: 0.09 }); },         // many feet, not in step
     discover() { [587, 784].forEach((f, i) => tone({ type: 'triangle', f0: f, dur: 0.45, vol: 0.05, attack: 0.006, delay: i * 0.12, wet: 0.4 })); },                                       // something new on the map
     camp() { tone({ f0: 98, dur: 1.0, vol: 0.06, attack: 0.02, wet: 0.5 }); for (let i = 0; i < 9; i++) noise({ dur: 0.03, type: 'highpass', f0: rnd(1800, 4200), vol: rnd(0.03, 0.08), attack: 0.002, delay: 1.9 + i * rnd(0.09, 0.17) }); },     // night comes down, and when the camp is pitched a fire catches
     warn() { tone({ type: 'triangle', f0: 196, f1: 185, dur: 0.12, vol: 0.1, attack: 0.004 }); tone({ type: 'triangle', f0: 196, f1: 185, dur: 0.16, vol: 0.1, attack: 0.004, delay: 0.14 }); },                                                // are you sure?
