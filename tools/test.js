@@ -8543,9 +8543,35 @@ test('arena booking keeps the card, the chosen men and the price of the wager to
   assert(!ui.picks[a.id].length && ui.picks[b.id][0] === g.id, 'one fighter can be booked twice');
   ACTIONS.bclear(); assert(!ui.picks[b.id].length, 'the card did not clear');
   ACTIONS.bbest(b.id); ACTIONS.wagerset(b.id, '50'); ACTIONS.wkind(b.id, 'swift');
-  assert(page().includes('data-act="fight"') && ui.picks[b.id].length === 1 && G.denarii === 800, 'the wager was taken before the bout');
+  G.patrons.guild = 80; G.bookUntil = G.day;
+  const pay = winOdds(ui.picks[b.id].map(byId), boutEnemies(b)).pay;
+  const payout = Math.round(50 * pay * WAGER_KINDS.swift.mult * 1.2 * 1.5), h = page();
+  assert(h.includes('data-act="fight"') && ui.picks[b.id].length === 1 && G.denarii === 800, 'the wager was taken before the bout');
+  assert(h.includes('pays <b class="gold num">' + payout + '</b>') && wagerReturn(50, pay, 'swift') === payout, 'the preview missed a favour or rounded too early');
+  assert(/<button[^>]*aria-pressed="true"[^>]*data-act="pick"/.test(h) && /aria-pressed="true" data-act="wkind"[^>]*data-w="swift"/.test(h), 'the choices are not marked');
   ACTIONS.fight(b.id);
   assert(fight && fight.bout === b && fight.wager === 50 && fight.wkind === 'swift' && G.denarii === 750, 'the selected bout or wager changed on the way to the sand');
+  finishFight();
+  assert(ui.bsel === a.id && b.done, 'the next open bout was not selected');
+  ACTIONS.leavearena(); ACTIONS.rowsel('bsel', String(b.id));
+  assert(page().includes('foughtbox') && !page().includes('data-act="fight"'), 'a finished bout cannot be inspected safely');
+}));
+
+test('arena booking keeps a tournament bet separate from the champion and his round wager', () => wholeGame()(function () {
+  slot = 1; newGame(); G.tut.on = false; G.day = GAMES_EVERY; G.denarii = 1600;
+  genBouts(); genTourney(tier(), new Set());
+  const T = G.tourney, g = G.roster[0], b = G.bouts.find(x => boutFit(x, g));
+  ACTIONS.pick(b.id, g.id); ACTIONS.rowsel('bsel', 'lists');
+  const h = viewArena();
+  assert(!/<(select|details|summary|datalist)\b|aria-haspopup/.test(h) && (h.match(/data-act="tbetpick"/g) || []).length === 7, 'the open draw needs seven direct prices');
+  ACTIONS.twatch(); ACTIONS.rowsel('bsel', String(b.id)); ACTIONS.rowsel('bsel', 'lists');
+  assert(!ui.watchArm && T.state === 'open', 'leaving a half-confirmed decision to watch carried it over');
+  ACTIONS.tpick(g.id); ACTIONS.tenter();
+  assert(viewArena().includes('data-act="tfight"') && !ui.picks[b.id].length && T.entrant === g.id, 'the tournament entrant is still booked on the card');
+  ACTIONS.tbetpick('you'); ACTIONS.tbet(25); ACTIONS.wagerset(T.bout.id, 50);
+  assert(T.bet.key === 'you' && T.bet.stake === 25 && !viewArena().includes('data-act="tbetpick"'), 'another wager on the laurel is offered');
+  ACTIONS.tfight();
+  assert(fight.bout === T.bout && fight.wager === 50 && G.denarii === 1600 - T.fee - 25 - 50, 'wrong tournament charge');
 }));
 
 test('the interface: a week is ended from its button, and a practice bout is begun, fought out and left', () => wholeGame()(function () {
