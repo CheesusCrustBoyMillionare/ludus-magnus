@@ -1,0 +1,286 @@
+# Ludus Magnus · UI coverage after #99
+
+**24 areas with no dedicated pass · 16 partial or earlier · 9 covered groups**
+
+Start with arena booking. Players choose a bout and place a wager in the older layout, fight in the redesigned arena, then land on a parchment report. Follow booking with a separate pass on results and practice. Both can use visible tabs and buttons.
+
+All nine native dropdown field types are in Mod Maker. Gladiators has four. Events and effects have five, including the conditional recruit field. Some repeat per event choice. The combat log, practice defence, mod problems and project validation are four expandable sections, counted separately.
+
+[Dropdown generator](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5439) · [Fight log](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3675) · [Defence](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3731) · [Mod issues](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5331) · [Project validation](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5578)
+
+Compared the game at 048352a with the merged UI changes from #85 through #99 and earlier work on training and reports. Each entry groups related decisions or views. An area can have bug fixes, new content or shared styling without a dedicated redesign.
+
+The 78 captures show staged game states in Chromium at 1366 × 768 using isolated saves. Related variations share one entry. Multiplayer beyond setup, some endings, conditional choices, errors and rare variants were traced in source. There was no live match, Windows build or full campaign playthrough.
+
+The art checklist from #91, developer panel, operating system file pickers, desktop startup errors and external links are outside the player UI count. This inventory records the current build. It changes no game files.
+
+Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
+
+## Arena and combat
+
+- [ ] **01 · The arena between games** — No dedicated pass
+  - Arena → a quiet week
+  - Readiness, the last card, standings, the road to Rome, festivals and sponsorship information still share the old two-column layout. This is the first arena screen many players see.
+  - [main.js L1597](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1597) · [main.js L1526](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1526) · [main.js L1653](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1653) · [main.js L2284](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2284)
+
+- [ ] **02 · Bout selection and wagers** — No dedicated pass
+  - Arena → a games week
+  - The bout list, opponent and style comparison, team selection, best team, clear, stakes, wager and start controls. Include novice, team, hunt, death, title and final bouts, plus the warning when leaving games unfinished.
+  - [main.js L1537](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1537) · [main.js L1620](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1620) · [main.js L3823](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3823)
+
+- [ ] **03 · Tournament bracket** — No dedicated pass
+  - Arena → The lists
+  - Champion selection, bracket rounds, odds, backing a fighter, watching, advancing and claiming rewards. The bracket and its decisions sit outside the redesigned live fight.
+  - [main.js L2302](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2302) · [main.js L1597](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1597)
+
+- [ ] **04 · Combat decisions and live log** — Partial or earlier
+  - During a fight → charge, take control or open log
+  - Review the move information and target buttons, choosing who to control after a fall, the scrolling fight log and two-press yield or skip states. The live bar and manual-control hints already received work.
+  - [main.js L3402](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3402) · [main.js L3465](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3465) · [main.js L3493](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3493) · [main.js L3504](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3504) · [main.js L3533](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3533) · [#73](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/73) · [#87](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/87)
+
+- [ ] **05 · Arena and expedition results** — Partial or earlier
+  - Finish a bout or a fight on the road
+  - The parchment report still carries the verdict, fighter comparisons, injuries or deaths, rewards and next actions. Check tournament advancement, final games, wilderness loot and loss variants. The action log expands below the report.
+  - [main.js L3645](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3645) · [main.js L3675](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3675) · [main.js L3749](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3749) · [main.js L3765](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3765) · [#83](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/83)
+
+- [ ] **06 · Practice debrief** — Partial or earlier
+  - School → Practice → finish
+  - The coaching summary, defence breakdown, shared fight log, retry and return actions are a second report layout. Earlier coaching work left two expandable sections here.
+  - [main.js L3689](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3689) · [main.js L3725](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3725) · [main.js L3731](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3731) · [#83](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/83) · [#84](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/84)
+
+## School and fighters
+
+- [ ] **07 · Fighter details in the roster** — Partial or earlier
+  - Ludus → select a fighter
+  - Review all five tabs together. Stats, abilities, learning and forgetting, equipment and comparisons, personal history, bonds and individual quests still use dense older panels. The weekly orders and practice controls already received a pass.
+  - [main.js L1225](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1225) · [main.js L1172](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1172) · [main.js L1199](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1199) · [main.js L2643](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2643) · [main.js L2559](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2559) · [main.js L1499](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1499) · [#86](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/86)
+
+- [ ] **08 · Full fighter profile** — Partial or earlier
+  - Open a fighter from school or camp
+  - The full-page portrait, fighter switcher, vitals, talents, gear, history and context-specific actions sit in a separate layout. It shares the updated work controls. Check both the school and travelling states.
+  - [main.js L1277](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1277) · [main.js L1326](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1326) · [#86](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/86) · [#89](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/89)
+
+- [ ] **09 · The School management panel** — Partial or earlier
+  - Ludus → The School
+  - Capacity, building upgrades, staff posts, applicants, pay and dismissal, and training intensity. It shares some staff tiles with Household, while its own layout is older.
+  - [main.js L1814](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1814) · [main.js L1773](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1773) · [main.js L1785](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1785) · [#86](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/86) · [#92](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/92)
+
+- [ ] **10 · Rank-up and perks** — No dedicated pass
+  - Fighter → choose a perk
+  - The rank-up dialog has its own comparison cards and actions for choosing, rerolling or deferring a perk. Check unavailable choices too.
+  - [main.js L506](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L506) · [main.js L4071](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4071)
+
+- [ ] **11 · Giving a fighter freedom** — No dedicated pass
+  - Eligible fighter → award the wooden sword
+  - The freedom announcement, fame gain and morale feedback use a small standalone dialog. The sale confirmation belongs to the Market.
+  - [main.js L3987](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3987)
+
+## Trade and assignments
+
+- [ ] **12 · Market and auction** — Partial or earlier
+  - Village → Market → buy or sell
+  - Recruit stats, past and traits, abilities, comparison with your school, requesting a style, trying out, holding, haggling, buying and confirming a sale. Include the auction lot, bid confirmation and sold or outbid notice. The common shop frame changed in #92.
+  - [main.js L1685](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1685) · [main.js L1734](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1734) · [main.js L4000](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4000) · [main.js L4010](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4010) · [style.css L3447](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/css/style.css#L3447) · [#92](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/92)
+
+- [ ] **13 · Blacksmith and forge** — Partial or earlier
+  - Village → Blacksmith
+  - Stock, owned and worn equipment, comparisons, fitting, buying, selling, reforging, commissioning and the armourer post. The header and list treatment already match the other shops.
+  - [main.js L2687](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2687) · [main.js L2625](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2625) · [main.js L1802](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1802) · [style.css L3447](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/css/style.css#L3447) · [#92](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/92)
+
+- [ ] **14 · Contracts and journeys** — Partial or earlier
+  - Village → Contracts or a fighter’s journey
+  - Offers, requests by name, terms, risk and reward, team selection, best team, dispatch and jobs on the road. Include the personal journey controls shared with a fighter’s story.
+  - [main.js L1400](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1400) · [main.js L1452](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1452) · [main.js L1499](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1499) · [jobs.js L340](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/jobs.js#L340) · [#92](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/92)
+
+- [ ] **15 · Return from an assignment** — No dedicated pass
+  - A job ends → queued report
+  - The title, results, consequences and dismissal of each contract or journey report use a separate dialog. Multiple completed jobs can arrive together.
+  - [main.js L1507](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1507) · [jobs.js L399](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/jobs.js#L399) · [jobs.js L479](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/jobs.js#L479)
+
+## Patrons, rivals and friends
+
+- [ ] **16 · Patrons and favours** — No dedicated pass
+  - Temple of Nemesis → Patrons
+  - The three powers, standing and decay, requests, gifts, petitions, tithes, boons and stipends. Check the costs and locked reasons alongside each action.
+  - [main.js L1922](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1922) · [main.js L1941](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1941)
+
+- [ ] **17 · Rival houses** — No dedicated pass
+  - The Crossed Swords → Standing
+  - Standings, rival profile and fighters, form, feud, news, current card, buy offers and dealings. Include training, gifts, challenges, sabotage and the weekly response.
+  - [main.js L2211](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2211) · [main.js L2241](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2241)
+
+- [ ] **18 · Tavern activities** — No dedicated pass
+  - The Crossed Swords → activities
+  - The night out and gossip actions sit next to three smaller windows. Review the betting book, Dice and Word of a Place, including limits, payouts and no leads available.
+  - [main.js L2018](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2018) · [main.js L2029](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2029) · [main.js L2060](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2060) · [main.js L2047](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2047)
+
+- [ ] **19 · Visiting houses** — No dedicated pass
+  - Rivals → Houses from other provinces
+  - Sharing a house code, naming and pasting a visitor, checking errors, viewing a visiting team, and removing it. This is the offline sharing flow.
+  - [main.js L2102](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2102) · [main.js L2076](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2076) · [main.js L3906](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3906)
+
+- [ ] **20 · A match with a friend** — No dedicated pass
+  - Rivals → friend match
+  - Invitation and answer codes, waiting, connecting, lobby, choosing a man, ready state, result, rematch, leaving and connection errors. Only the start and answer screens were staged. No session was connected.
+  - [main.js L2130](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2130) · [main.js L2186](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2186) · [main.js L3633](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3633) · [main.js L3869](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3869)
+
+## Chronicle and story
+
+- [ ] **21 · Chronicle and Annals** — No dedicated pass
+  - Record house → The House
+  - The house overview, past years, debt and province summaries, the running Annals, subject and good or bad news filters, copy and pagination. The Journal redesign concerned a separate window.
+  - [main.js L2989](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2989) · [main.js L2854](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2854) · [main.js L2862](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2862) · [main.js L3921](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3921)
+
+- [ ] **22 · Deeds, Records, Men and Dynasty** — No dedicated pass
+  - Record house → switch tabs
+  - Achievement progress, best results and totals, honours, fallen and departed fighters, family tree, boons and past generations. Dynasty appears once there is family history to show.
+  - [main.js L3029](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3029) · [main.js L3047](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3047) · [main.js L2769](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2769)
+
+- [ ] **23 · Event choices and replies** — No dedicated pass
+  - A story, town, school or travel event triggers
+  - The common illustrated question, speakers and portraits, options, costs, blocked choices and purse. Follow through to the response, gains or losses and next decision. Count this as one reusable layout across the many stories.
+  - [main.js L3141](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3141) · [main.js L3209](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3209) · [main.js L3183](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3183) · [main.js L3839](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3839)
+
+## Province and interiors
+
+- [ ] **24 · Full map and inset map** — Partial or earlier
+  - Expedition → open the province chart
+  - The expedition panel and map button were updated. Review the full chart, symbols, selection, routes, overview hints and inset map together. The drawn terrain is tracked separately.
+  - [province.js L7199](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/province.js#L7199) · [province.js L7339](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/province.js#L7339) · [province.js L7425](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/province.js#L7425) · [province.js L7733](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/province.js#L7733) · [#88](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/88) · [#89](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/89)
+
+- [ ] **25 · Local arrival and landmark panels** — Partial or earlier
+  - Province → arrive at a landmark
+  - The expedition framing, current location card and exit placement share newer work. The landmark’s text, choices, interaction points, replies and return control still need a close look.
+  - [province.js L7538](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/province.js#L7538) · [lands.js L134](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/lands.js#L134) · [lands.js L165](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/lands.js#L165) · [main.js L821](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L821) · [#89](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/89)
+
+- [ ] **26 · Room exploration** — No dedicated pass
+  - Enter a ruin, camp, tomb or other interior
+  - The small route chart, explored and available rooms, what the party carries, current choices, outcomes and way out use their own panel. The room scenes share these controls.
+  - [rooms.js L141](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/rooms.js#L141) · [rooms.js L157](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/rooms.js#L157) · [rooms.js L172](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/rooms.js#L172)
+
+## Opening, endings and succession
+
+- [ ] **27 · Welcome and steward tour** — Partial or earlier
+  - Start a school or replay the tutorial
+  - The welcome notice, invitation to the tour, steward messages, spotlight, training prompts, first games and in-fight coaching predate this design series. Review the transitions between them.
+  - [main.js L4666](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4666) · [main.js L349](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L349) · [main.js L419](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L419) · [main.js L3550](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3550) · [#74](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/74) · [#77](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/77) · [#80](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/80) · [#84](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/84)
+
+- [ ] **28 · Cinematic playback** — No dedicated pass
+  - Opening, campaign milestones or replay
+  - Captions, progress dots, back, skip, next, end and return controls over the cinematic scenes. The pause menu contains the updated replay picker. The player itself is separate.
+  - [intro.js L571](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/intro.js#L571) · [intro.js L598](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/intro.js#L598)
+
+- [ ] **29 · House collapse and inheritance** — No dedicated pass
+  - Lose the house → continue as the heir
+  - The reason for collapse, fighter to retain, family boon, legacy spending and confirmation each use a separate step. Include the welcome that introduces the next generation.
+  - [main.js L2780](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2780) · [main.js L2845](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2845) · [main.js L3224](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3224)
+
+- [ ] **30 · Victory and the Emperor’s reward** — No dedicated pass
+  - Win the Emperor’s Games
+  - The campaign outcome, ending text, choice of boon and follow-up notice are separate from the victory presentation on the sand. The illustrated example shows the victory notice.
+  - [main.js L3223](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3223) · [main.js L3233](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3233) · [main.js L4500](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4500)
+
+- [ ] **31 · Final defeat and starting over** — No dedicated pass
+  - End of a run or Chronicle → abandon
+  - Check the terminal loss and begin-again fallback, plus the separate voluntary abandonment warning. These are distinct from deleting a save slot. Only the abandonment prompt is pictured.
+  - [main.js L3229](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3229) · [main.js L4497](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4497)
+
+## Mods and Mod Maker
+
+- [ ] **32 · Installed mods** — No dedicated pass
+  - Title → Mods
+  - Folder loading, installed entries, on or off, edit, removal, reported problems, reload and the route to the authoring help. The problems list can expand.
+  - [main.js L5318](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5318) · [main.js L5331](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5331)
+
+- [ ] **33 · Mod project and origins** — No dedicated pass
+  - Mods → Mod Maker → The mod or Origins
+  - Project metadata, open and new, install locally, ZIP export, reload, validation and discard controls. Include origin creation and list editing. Validation messages can expand.
+  - [main.js L5581](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5581) · [main.js L5524](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5524) · [main.js L5574](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5574)
+
+- [ ] **34 · Gladiator editor** — No dedicated pass
+  - Mod Maker → Gladiators
+  - Portrait and colour controls, traits, stats and kit. Four native dropdowns select style, origin, starting weapon grade and the school tier required for availability.
+  - [main.js L5498](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5498) · [main.js L5511](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5511) · [main.js L5515](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5515) · [main.js L5516](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5516)
+
+- [ ] **35 · Event and effect editor** — No dedicated pass
+  - Mod Maker → Events
+  - Choice, text and effect editing. Five native dropdown types select the subject, scene, speaker, trait and a conditional recruit. Traits and recruits can repeat for each choice.
+  - [main.js L5547](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5547) · [main.js L5563](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5563) · [main.js L5535](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5535) · [main.js L5545](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5545)
+
+## Shared controls and alerts
+
+- [ ] **36 · Persistent campaign sidebar** — Partial or earlier
+  - Right edge of the school and town screens
+  - End Week, season, purse and income, fame, games countdown, skip, shortcuts, fullscreen and audio controls. The new destinations still open from this older strip. Review it on wide and short displays.
+  - [main.js L746](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L746) · [main.js L765](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L765) · [main.js L713](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L713) · [#89](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/89)
+
+- [ ] **37 · Tooltips and comparison cards** — Partial or earlier
+  - Hover or focus a fighter, item, ability or control
+  - General help bubbles, class and portrait previews, yard fighter card, item comparisons, disabled reasons and keyboard equivalents. The example shows a basic tooltip.
+  - [main.js L124](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L124) · [main.js L251](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L251) · [main.js L282](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L282) · [main.js L1189](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1189) · [main.js L2625](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2625) · [yard.js L2210](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/yard.js#L2210) · [#86](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/86)
+
+- [ ] **38 · Navigation and focus** — Partial or earlier
+  - Keyboard → tab through the game
+  - Check the focus-only Walk to shortcuts, scene exits, Describe where we are button, combat announcements, focus restoration, Escape and keyboard activation. Preserve nonvisual feedback.
+  - [a11y.js L89](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/a11y.js#L89) · [a11y.js L115](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/a11y.js#L115) · [a11y.js L226](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/a11y.js#L226) · [a11y.js L249](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/a11y.js#L249) · [main.js L821](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L821) · [#92](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/92) · [#94](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/94)
+
+- [ ] **39 · Save failure and update banners** — No dedicated pass
+  - During play → storage warning or new version
+  - Persistent unsaved warning, retry and export, plus the reload now or later notice. Both are outside the saves modal and the title news window. Both were simulated locally.
+  - [main.js L5843](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5843) · [main.js L5857](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5857)
+
+- [ ] **40 · Reusable dialogs and feedback** — Partial or earlier
+  - Across all routes
+  - Check dialog sizing and scroll, close and back actions, state changes, pagination, confirmation buttons, badges, cost and stat changes, click feedback and upgrade previews. This is a cross-screen review for the eventual consistency pass.
+  - [main.js L623](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L623) · [main.js L700](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L700) · [main.js L1000](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1000) · [main.js L1074](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1074) · [main.js L3250](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3250) · [main.js L4584](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4584) · [#86](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/86) · [#94](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/94) · [#99](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/99)
+
+## Already redesigned
+
+- [x] **41 · Title and news** — Covered
+  - Launch the game
+  - Dusk menu, crest, primary actions and version notes. Mods and the cinematic player have their own entries above.
+  - [main.js L5720](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5720) · [main.js L5704](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5704) · [#85](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/85)
+
+- [x] **42 · Roster, training and practice setup** — Covered
+  - Ludus → roster
+  - Fighter cards, sorting, group orders, weekly work, practice opponent and yard labels. Review deeper fighter details separately.
+  - [main.js L1354](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1354) · [main.js L1099](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1099) · [main.js L1088](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1088) · [main.js L806](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L806) · [#86](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/86)
+
+- [x] **43 · Live arena presentation** — Covered
+  - Start or watch a fight
+  - Fight entrance, fighter plates, crowd, gauges, timing, controls and on-sand finish. Selection and post-fight reports have separate entries.
+  - [combat.js L3740](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/combat.js#L3740) · [combat.js L5500](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/combat.js#L5500) · [main.js L3544](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3544) · [main.js L3504](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3504) · [#87](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/87)
+
+- [x] **44 · Province travel and expedition panel** — Covered
+  - East gate → travel
+  - Landscape labels, travel, march progress, party, camp, known places and orders. The expanded chart and interiors are separate.
+  - [province.js L6009](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/province.js#L6009) · [province.js L7508](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/province.js#L7508) · [province.js L7739](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/province.js#L7739) · [#88](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/88) · [#89](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/89)
+
+- [x] **45 · Village street and Household** — Covered
+  - Walk outside or open Household
+  - Street navigation, signs, destinations, staff and hiring, rations, works, weekly ledger and spending history.
+  - [main.js L865](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L865) · [main.js L1832](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1832) · [village.js L1394](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/village.js#L1394) · [#92](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/92)
+
+- [x] **46 · Saved campaigns** — Covered
+  - Menu or title → Saves
+  - Slot list and detail, new and load, rename, import and export, copy, restore and destructive confirmations.
+  - [main.js L2467](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2467) · [main.js L2382](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2382) · [#93](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/93)
+
+- [x] **47 · Pause menu and settings** — Covered
+  - Open the in-game menu
+  - Campaign actions, statistics, replay selection and settings for audio, gameplay and visual effects.
+  - [main.js L4969](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4969) · [main.js L4937](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4937) · [#94](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/94)
+
+- [x] **48 · Journal** — Covered
+  - Journal → Quests, Story or Lore
+  - Quest tracking, details, story chapters and lore reading. The record house and live choices remain separate.
+  - [main.js L2878](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2878) · [province.js L7574](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/province.js#L7574) · [main.js L2900](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2900) · [main.js L2933](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2933) · [#95](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/95) · [#97](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/97)
+
+- [x] **49 · Help and Encyclopedia** — Covered
+  - Open Help or the Encyclopedia
+  - Help topics and pages, search, categories, entries, illustrations and reference links.
+  - [main.js L545](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L545) · [main.js L5217](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5217) · [main.js L5227](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5227) · [#99](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/99)
+
+## Scope references
+
+[Art inventory](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/91) · [Developer screen](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4740) · [Desktop launcher](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/desktop/Program.cs#L45)

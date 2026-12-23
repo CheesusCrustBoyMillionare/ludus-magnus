@@ -47,3 +47,8 @@ What is still to be done to the game, as its owner wrote it down. A thing that i
 - [x] Combat UI (PR 87: house standards and portraits at the entrance, team panels and a crowd gauge during the fight, and a salute to the victor).
 - [x] Lore and story journal (PR 97)
 - [x] Quest log rework (PR 95)
+
+## References
+
+- [UI audit](docs/ui-audit.md) — Coverage after PR 99. PR 100 completed arena booking (entries 01–03).
+- [Pixel art inventory](docs/art-checklist/Ludus-Magnus-Art.md) — 455 entries in 22 sections for the art passes after the UI work.
