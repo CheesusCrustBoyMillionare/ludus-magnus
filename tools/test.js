@@ -8958,6 +8958,22 @@ test('the village street offers every walk and leaves the last shop behind', () 
   assert(view().includes('data-pane="market"'), 'walking back into the same shop restores it');
 }));
 
+test('school management: a dismissal belongs to the current doctore and ends on leaving the school panel', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad(); vil.inside = 'ludus'; G.tut.on = false;
+  const g = G.roster[0], h = { id: ++G.nextId, role: 'doctore', name: 'Celer', skill: 2, wage: 5, fee: 80 };
+  G.staff.doctore = { name: 'Marcus', skill: 1, wage: 3, since: 1 };
+  G.hires = [h]; G.denarii = 500;
+  ACTIONS.sel(g.id); ACTIONS.dtab('orders'); ACTIONS.msell(g.id); ACTIONS.school();
+  assert(ui.school && !ui.sellArm, 'a sale survived the move to the school');
+  ACTIONS.fire('doctore'); assert(ui.fireArm && G.staff.doctore.name === 'Marcus', 'the first press should only ask');
+  ACTIONS.hire(h.id); ACTIONS.fire('doctore');
+  assert(G.staff.doctore && G.staff.doctore.name === h.name && G.denarii === 420, 'the replacement inherited the dismissal');
+  ACTIONS.school();
+  assert(!ui.school && !ui.fireArm && ui.sel === g.id && ui.dtab === 'orders', 'return to the same fighter without a pending dismissal');
+  ACTIONS.school(); ACTIONS.fire('doctore'); assert(G.staff.doctore, 'first press after returning');
+  ACTIONS.fire('doctore'); assert(!G.staff.doctore && G.denarii === 420, 'second press dismisses without a refund');
+}));
+
 test('the village household pairs applicants with posts and previews the food bill', () => wholeGame()(function () {
   newGame(); G.tut.on = false;
   villagePlace('facilities'); ui.tab = 'facilities';

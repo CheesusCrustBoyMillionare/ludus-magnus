@@ -909,8 +909,9 @@ function renderView() {
   }
   // A second press only confirms while the same fighter and action are still in view.
   if (page === 'ludus' && !manOpen()) {
-    if (ui.dtab !== 'orders' || ui.sellArm !== ui.sel) ui.sellArm = null;
-    if (ui.dtab !== 'stats' || (ui.forgetArm && !ui.forgetArm.startsWith(ui.sel + ':'))) ui.forgetArm = null;
+    if (!ui.school) ui.fireArm = null;
+    if (ui.school || ui.dtab !== 'orders' || ui.sellArm !== ui.sel) ui.sellArm = null;
+    if (ui.school || ui.dtab !== 'stats' || (ui.forgetArm && !ui.forgetArm.startsWith(ui.sel + ':'))) ui.forgetArm = null;
   }
   if (ui.shown === page) el.querySelectorAll('[data-pane]').forEach(p => { keep[p.dataset.pane] = p.scrollTop; });
   ui.walkingTo = null;
@@ -4172,8 +4173,8 @@ const ACTIONS = {
   wkind(v, w) { (ui.wkind = ui.wkind || {})[v] = w; render(); },
   stakes(v) { if (ui.stakeArm !== +v) { ui.stakeArm = +v; render(); return; } ui.stakeArm = null; if (raiseStakes(v)) { SFX.ui('gate'); save(); } render(); },
   fight(v) { startFight(v); },
-  hire(v) { const h = G.hires.find(x => x.id === +v); if (h && upgradeShow(postLook(h.role), () => hireStaff(h))) { playtestSaw('staff hired', { post: h.role, fee: h.fee }); save(); render(); } },
-  raise(v) { if (upgradeShow(postLook(v), () => raiseStaff(v))) { SFX.ui('coin'); save(); render(); } },
+  hire(v) { const h = G.hires.find(x => x.id === +v); if (h && upgradeShow(postLook(h.role), () => hireStaff(h))) { ui.fireArm = null; playtestSaw('staff hired', { post: h.role, fee: h.fee }); save(); render(); } },
+  raise(v) { if (upgradeShow(postLook(v), () => raiseStaff(v))) { ui.fireArm = null; SFX.ui('coin'); save(); render(); } },
   seek(v) { if (seekStaff(v)) { SFX.ui('coin'); save(); render(); } },
   fire(v) {
     if (!G.staff[v]) return;
