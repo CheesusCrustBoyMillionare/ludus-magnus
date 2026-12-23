@@ -904,8 +904,13 @@ function renderView() {
   const el = $('#view'), keep = {}, page = onStreet() ? 'street' : ui.tab;
   if (ui.shown !== page) {
     ui.stakeArm = null; ui.watchArm = false;
-    ui.sellArm = ui.fireArm = null;      // a sale half-agreed is forgotten when you walk away
+    ui.sellArm = ui.fireArm = ui.forgetArm = null;
     if (page !== 'street') { ui.school = page === 'ludus' && !!ui.schoolNext; ui.schoolNext = false; }
+  }
+  // A second press only confirms while the same fighter and action are still in view.
+  if (page === 'ludus' && !manOpen()) {
+    if (ui.dtab !== 'orders' || ui.sellArm !== ui.sel) ui.sellArm = null;
+    if (ui.dtab !== 'stats' || (ui.forgetArm && !ui.forgetArm.startsWith(ui.sel + ':'))) ui.forgetArm = null;
   }
   if (ui.shown === page) el.querySelectorAll('[data-pane]').forEach(p => { keep[p.dataset.pane] = p.scrollTop; });
   ui.walkingTo = null;

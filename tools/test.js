@@ -2900,6 +2900,22 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
   return seen + ' pictures of five schools; a man is ' + Math.round(blocks / (SCHOOLS.length * 4 * 4 * poses.length)) + ' blocks, and ' + most + ' at the most';
 }));
 
+test('gladiator profiles: leaving a fighter or his tab cancels a half-confirmed order', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad(); vil.inside = 'ludus'; G.tut.on = false;
+  const [a, b] = G.roster;
+  a.traits = ['ironlungs']; G.denarii = 600;
+  ACTIONS.sel(a.id); ACTIONS.dtab('orders'); ACTIONS.msell(a.id);
+  assert(ui.sellArm === a.id, 'the first press should ask for confirmation');
+  ACTIONS.sel(b.id); ACTIONS.sel(a.id); ACTIONS.msell(a.id);
+  assert(byId(a.id) === a && ui.sellArm === a.id, 'a sale survived a change of fighter');
+  ACTIONS.dtab('stats'); ACTIONS.forget(a.id, 'ironlungs');
+  assert(!ui.sellArm && ui.forgetArm, 'wrong confirmation on the stats tab');
+  ACTIONS.dtab('gear'); ACTIONS.dtab('stats'); ACTIONS.forget(a.id, 'ironlungs');
+  assert(a.traits.includes('ironlungs') && G.denarii === 600, 'a charge survived a change of tab');
+  ACTIONS.forget(a.id, 'ironlungs');
+  assert(!a.traits.includes('ironlungs') && G.denarii === 600 - forgetCost(a), 'two presses did not unlearn the perk');
+}));
+
 test('the school roster: direct orders for one or everyone and a practice opponent for each man', () => wholeGame()(function () {
   titleEnd(); newGame(); afterLoad();
   vil.inside = 'ludus'; G.tut.on = false;
