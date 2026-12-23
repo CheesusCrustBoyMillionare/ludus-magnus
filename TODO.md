@@ -1,8 +1,29 @@
 # To do
 
-What is still to be done to the game, as its owner wrote it down. A thing that is done is ticked and says where.
+What is still to be done to the game, as its owner wrote it down. See [Completed](#completed) for finished items and their pull requests.
 
 ## Game notes
+
+- [ ] Model a place after Blackreach in Skyrim, or the caves of Avowed.
+
+## Roadmap
+
+- [ ] Content
+- [ ] Combat
+- [ ] Graphics
+- [ ] Multiplayer (begun: a live match between two players, joined by codes, in `js/net.js`; not yet through Steam)
+- [ ] A tool for making mods
+- [ ] Improve where wandering enemies stand and the paths they take
+- [ ] Cutscenes
+
+## References
+
+- [UI audit](docs/ui-audit.md) — Arena booking (01–03, PR 100) and combat decisions and reports (04–06, PR 103) are complete.
+- [Pixel art inventory](docs/art-checklist/Ludus-Magnus-Art.md) — 455 entries in 22 sections for the art passes after the UI work.
+
+## Completed
+
+### Game notes
 
 - [x] Cut the guide before a first fight down to the controls (PR 7).
 - [x] Say how what that guide no longer explains is to be taught (the steward's fight hints in `FIGHT_HINTS`, `js/main.js`).
@@ -15,7 +36,6 @@ What is still to be done to the game, as its owner wrote it down. A thing that i
 - [x] Look at the old battlefield scene for improvements, and give depth to where the debris lies.
 - [x] A bounty is not posted on top of a place that can be gone into (PR 7).
 - [x] Say in the game what a gathered heavy blow is (PR 10 took the heavy blow out of the fight).
-- [ ] Model a place after Blackreach in Skyrim, or the caves of Avowed.
 - [x] A gladiator's journey marked on the map led to a landmark with nothing of the journey in it (PR 7).
 - [x] Find and fix the other bugs with going into locations (PR 44: every place of the province, the town's places outside
       the walls and home were gone into by a click, from the list and by the landmark's button, left and gone into again;
@@ -23,7 +43,7 @@ What is still to be done to the game, as its owner wrote it down. A thing that i
 - [x] Rework the equipment: revise the stats of armour and weapons now that combat has changed, and have each kind of
       gladiator wear only the kinds of armour his kind normally wears (PR 51).
 
-## Roadmap
+### Roadmap
 
 - [x] Tutorial rework (PR 72: choose a gladiator, fight or watch a safe bout, set training and follow the steward to the games).
 - [x] Fatality rework (PR 81: finishing moves on the sand, with a separate switch for close-ups).
@@ -32,23 +52,11 @@ What is still to be done to the game, as its owner wrote it down. A thing that i
 - [x] Province UI (PR 88 for the map and PR 89 for the expedition panel)
 - [x] Save menu overhaul (PR 93)
 - [x] The village's various UI: clean up, and move each to the most sensible place (PR 92)
-- [ ] Content
 - [x] Main quest (PR 14)
-- [ ] Combat
 - [x] Menus (PR 85 for the title screen, PR 93 for saves and PR 94 for the pause menu and settings)
 - [x] Maybe expand the map (PR 49: the silver mine, the posting station and the smugglers' cove, and the story that joins two of them)
-- [ ] Graphics
 - [x] Steam SDK: achievements and Steam Cloud saves (PR 16), and the WebView2 runtime shipped with the game (PR 27)
-- [ ] Multiplayer (begun: a live match between two players, joined by codes, in `js/net.js`; not yet through Steam)
 - [x] Mods: gladiators, origins, events and portraits from mod folders, with a guide in `modding/` (PR 25)
-- [ ] A tool for making mods
-- [ ] Improve where wandering enemies stand and the paths they take
-- [ ] Cutscenes
 - [x] Combat UI (PR 87: house standards and portraits at the entrance, team panels and a crowd gauge during the fight, and a salute to the victor).
 - [x] Lore and story journal (PR 97)
 - [x] Quest log rework (PR 95)
-
-## References
-
-- [UI audit](docs/ui-audit.md) — Arena booking (01–03, PR 100) and combat decisions and reports (04–06, PR 103) are complete.
-- [Pixel art inventory](docs/art-checklist/Ludus-Magnus-Art.md) — 455 entries in 22 sections for the art passes after the UI work.
