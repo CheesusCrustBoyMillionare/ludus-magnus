@@ -8974,6 +8974,48 @@ test('school management: a dismissal belongs to the current doctore and ends on 
   ACTIONS.fire('doctore'); assert(!G.staff.doctore && G.denarii === 420, 'second press dismisses without a refund');
 }));
 
+test('school management: direct improvements, vacancies and training previews match the yard', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad(); vil.inside = 'ludus'; G.tut.on = false;
+  G.staff = {}; G.hires = []; G.denarii = 3000;
+  ACTIONS.school();
+  const page = viewLudus(), button = (html, act, k) => html.split('<button ').slice(1).map(s => s.split('</button>')[0]).find(s => s.includes('data-act="' + act + '" data-v="' + k + '"'));
+  assert(!/<(?:select|details|summary|datalist)\b|aria-haspopup|role="(?:combobox|listbox)"/.test(page) && !page.includes('data-act="dtab"'), 'management should have no dropdowns or fighter tabs');
+  assert(SCHOOL_FACS.every(k => button(page, 'build', k)) && !button(page, 'build', 'stores') && !button(page, 'build', 'shrine'), 'the six improvements at the school');
+  assert(button(page, 'build', 'eagle').includes('disabled') && page.includes('Needs stables'), 'the mews needs a stable');
+  ACTIONS.build('stables'); ACTIONS.build('eagle'); ACTIONS.build('barracks');
+  assert(capacity() === 5 && G.fac.eagle === 1 && G.denarii === 3000 - 3 * FAC_COST[0] && schoolPanel().includes('<b>2 / 5</b> cells'), 'costs and capacity should update immediately');
+  G.fac.ground = 3; G.denarii = FAC_COST[3] - 1;
+  assert(button(schoolPanel(), 'build', 'ground').includes('disabled') && facTile('ground').includes('1 short'), 'cannot pay for the fourth level');
+  G.denarii++; ACTIONS.build('ground');
+  assert(!button(schoolPanel(), 'build', 'ground') && G.fac.ground === 4 && G.denarii === 0, 'no fifth level');
+  G.denarii = 1000; const fee = seekCost();
+  ACTIONS.seek('doctore');
+  assert(G.hireOrder === 'doctore' && G.denarii === 1000 - fee && button(schoolPanel(), 'seek', 'doctore').includes('disabled'), 'one fee to send for a doctore');
+  G.hireOrder = null;
+  const h = { id: ++G.nextId, role: 'doctore', name: 'Celer', skill: 1, wage: 3, fee: 40 };
+  G.hires = [h]; G.denarii = h.fee - 1;
+  assert(button(schoolPanel(), 'hire', h.id).includes('disabled') && !button(schoolPanel(), 'seek', 'doctore'), 'cannot afford the man at the gate');
+  G.denarii = 1000; ACTIONS.hire(h.id);
+  const st = G.staff.doctore, cost = raiseCost(st);
+  assert(button(schoolPanel(), 'raise', 'doctore').includes('disabled') && schoolPanel().includes(raiseBlock('doctore')), 'explain the wait to raise him');
+  G.day += raiseDays(st); ACTIONS.raise('doctore');
+  assert(st.skill === 2 && st.wage === 5 && G.denarii === 1000 - h.fee - cost, 'the new wage and grade');
+  ACTIONS.fire('doctore'); ACTIONS.keepstaff();
+  assert(G.staff.doctore === st && !ui.fireArm, 'cancel keeps the doctore');
+  const g = G.roster[0], old = G.regimen, preview = schoolPanel();
+  assert(G.regimen === old && (preview.match(/data-act="regimen"/g) || []).length === 3, 'previewing should not change his orders');
+  // Hold this fighter steady so the changes in the rules come solely from his regimen.
+  ACTIONS.regimen(1); const usual = trainRate(g), tired = trainTire(g, false), morale = moraleBase(G.ration);
+  REGIMENS.forEach((r, i) => {
+    ACTIONS.regimen(i);
+    const row = button(schoolPanel(), 'regimen', i), rate = Math.round(1.8 * 1.3 * trainRate(g) / usual * 100);
+    const fatigue = Math.round(trainTire(g, false) / tired * 100), shift = moraleBase(G.ration) - morale;
+    assert(row.includes('aria-pressed="true"') && row.includes('class="drillchoice on"') && (schoolPanel().match(/aria-pressed="true"/g) || []).length === 1, 'the selected regimen must remain marked');
+    assert(button(preview, 'regimen', i).includes('Learning ' + rate + '% · Fatigue ' + fatigue + '% · Morale ' + (shift > 0 ? '+' : '') + shift), 'wrong forecast for ' + r.name);
+  });
+}));
+
+
 test('the village household pairs applicants with posts and previews the food bill', () => wholeGame()(function () {
   newGame(); G.tut.on = false;
   villagePlace('facilities'); ui.tab = 'facilities';

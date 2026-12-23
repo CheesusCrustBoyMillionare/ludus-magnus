@@ -1,6 +1,6 @@
 # Ludus Magnus · UI audit
 
-**32 open** · [17 completed](#completed)
+**31 open** · [18 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
@@ -17,11 +17,6 @@ The art checklist from #91, developer panel, operating system file pickers, desk
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
 
 ## School and fighters
-
-- [ ] **09 · The School management panel** — Partial or earlier
-  - Ludus → The School
-  - Capacity, building upgrades, staff posts, applicants, pay and dismissal, and training intensity. It shares some staff tiles with Household, while its own layout is older.
-  - [main.js L1814](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1814) · [main.js L1773](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1773) · [main.js L1785](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1785) · [#86](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/86) · [#92](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/92)
 
 - [ ] **10 · Rank-up and perks** — No dedicated pass
   - Fighter → choose a perk
@@ -241,6 +236,11 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - Open a fighter from school or camp
   - Switch fighters by portrait or arrow key. Skills, abilities, gear and story share one page, with section shortcuts on small screens. The school offers training orders and camp offers directions to a quest.
   - [main.js L1277](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1277) · [main.js L1326](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1326) · [#86](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/86) · [#89](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/89)
+
+- [x] **09 · The School management panel** — [PR 106](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/106)
+  - Ludus → The School
+  - Compare all six improvements, the doctore and applicants, and the three training intensities below the yard. The school shows fees, wages, upgrade requirements and the effect of each regimen before you choose.
+  - [main.js L1814](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1814) · [main.js L1773](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1773) · [main.js L1785](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1785) · [#86](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/86) · [#92](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/92)
 
 ### Already redesigned
 
