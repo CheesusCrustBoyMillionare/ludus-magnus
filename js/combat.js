@@ -446,9 +446,12 @@ function canOrder(B, kind) {
   if (B.over || B.intro > 0 || kind !== 'yield') return false;
   return !B.death && !B.hunt && !B.towel && B.fighters.some(f => f.team === 0 && !out(f));
 }
+function clothFighter(B) {
+  return B.fighters.filter(x => x.team === 0 && !out(x)).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+}
 function giveOrder(B, kind) {
   if (!canOrder(B, kind)) return false;
-  const f = B.fighters.filter(x => x.team === 0 && !out(x)).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+  const f = clothFighter(B);
   B.towel = true;
   if (f.g.traits.includes('lionheart')) { fxText(B, f, $t('combat.giveOrder.will_not_yield'), '#ffd24a', true); feed(B, $t('combat.giveOrder.name_sees_the_cloth_and_fights', { name: f.g.name }), 0); return true; }
   f.yielded = true; f.downedBy = f.target; f.state = 'ready'; f.snare = 0; B.lastDown = null;
@@ -501,6 +504,7 @@ function resolveAttack(B, a, d, o) {
   const past = a === B.me && a.asked && !domed && !o.ability;      // (the player's blow was held for this man's answer, and has come in past his dome)
   const dodge = (o.nodge || domed || d.snare > 0 || d.stun > 0) ? 0 : (d.dodge + (db.dodge || 0)) * own * (d.hamstrung ? HAMSTRUNG_DODGE : 1) * wary * (flank ? 0.6 : 1) * (walled ? WALL_DODGE : 1) * (past ? PAST_DODGE : 1);
   if (Math.random() < dodge) {
+    d.dodges = (d.dodges || 0) + 1;
     chargeUp(d, 5);
     d.kx = a.facing * 40; d.thrown = null;
     d.slipT = SLIP_TIME; d.slipD = a.facing;            // (he is seen to go, the way the blow was going: sprPose)

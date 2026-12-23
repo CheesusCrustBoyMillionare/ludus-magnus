@@ -1,10 +1,10 @@
-# Ludus Magnus · UI coverage after #99
+# Ludus Magnus · UI audit
 
-**24 areas with no dedicated pass · 16 partial or earlier · 9 covered groups**
+**15 covered · 34 open**
 
-Start with arena booking. Players choose a bout and place a wager in the older layout, fight in the redesigned arena, then land on a parchment report. Follow booking with a separate pass on results and practice. Both can use visible tabs and buttons.
+Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
-All nine native dropdown field types are in Mod Maker. Gladiators has four. Events and effects have five, including the conditional recruit field. Some repeat per event choice. The combat log, practice defence, mod problems and project validation are four expandable sections, counted separately.
+All nine native dropdown field types are in Mod Maker. Gladiators has four. Events and effects have five, including the conditional recruit field. Some repeat per event choice. The combat log and practice defence are now visible directly. Mod problems and project validation still use expandable sections.
 
 [Dropdown generator](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5439) · [Fight log](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3675) · [Defence](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3731) · [Mod issues](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5331) · [Project validation](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5578)
 
@@ -12,40 +12,40 @@ Compared the game at 048352a with the merged UI changes from #85 through #99 and
 
 The 78 captures show staged game states in Chromium at 1366 × 768 using isolated saves. Related variations share one entry. Multiplayer beyond setup, some endings, conditional choices, errors and rare variants were traced in source. There was no live match, Windows build or full campaign playthrough.
 
-The art checklist from #91, developer panel, operating system file pickers, desktop startup errors and external links are outside the player UI count. This inventory records the current build. It changes no game files.
+The art checklist from #91, developer panel, operating system file pickers, desktop startup errors and external links are outside the player UI count.
 
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
 
 ## Arena and combat
 
-- [ ] **01 · The arena between games** — No dedicated pass
+- [x] **01 · The arena between games** — [PR 100](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/100)
   - Arena → a quiet week
-  - Readiness, the last card, standings, the road to Rome, festivals and sponsorship information still share the old two-column layout. This is the first arena screen many players see.
+  - The quiet week shows readiness and recent games beside the road to Rome, upcoming festivals and standings.
   - [main.js L1597](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1597) · [main.js L1526](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1526) · [main.js L1653](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1653) · [main.js L2284](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2284)
 
-- [ ] **02 · Bout selection and wagers** — No dedicated pass
+- [x] **02 · Bout selection and wagers** — [PR 100](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/100)
   - Arena → a games week
-  - The bout list, opponent and style comparison, team selection, best team, clear, stakes, wager and start controls. Include novice, team, hunt, death, title and final bouts, plus the warning when leaving games unfinished.
+  - The weekly card compares both sides. Direct controls select fighters, stakes and wagers with the same bonuses used at settlement.
   - [main.js L1537](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1537) · [main.js L1620](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1620) · [main.js L3823](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3823)
 
-- [ ] **03 · Tournament bracket** — No dedicated pass
+- [x] **03 · Tournament bracket** — [PR 100](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/100)
   - Arena → The lists
-  - Champion selection, bracket rounds, odds, backing a fighter, watching, advancing and claiming rewards. The bracket and its decisions sit outside the redesigned live fight.
+  - The bracket shows the draw, prices, champion selection, round care and results.
   - [main.js L2302](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2302) · [main.js L1597](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1597)
 
-- [ ] **04 · Combat decisions and live log** — Partial or earlier
+- [x] **04 · Combat decisions and live log** — [PR 103](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/103)
   - During a fight → charge, take control or open log
-  - Review the move information and target buttons, choosing who to control after a fall, the scrolling fight log and two-press yield or skip states. The live bar and manual-control hints already received work.
+  - The choice of move shows both fighters and their health. Choose a target or the next fighter directly. The live log keeps your place. Yield and skip require two presses.
   - [main.js L3402](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3402) · [main.js L3465](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3465) · [main.js L3493](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3493) · [main.js L3504](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3504) · [main.js L3533](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3533) · [#73](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/73) · [#87](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/87)
 
-- [ ] **05 · Arena and expedition results** — Partial or earlier
+- [x] **05 · Arena and expedition results** — [PR 103](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/103)
   - Finish a bout or a fight on the road
-  - The parchment report still carries the verdict, fighter comparisons, injuries or deaths, rewards and next actions. Check tournament advancement, final games, wilderness loot and loss variants. The action log expands below the report.
+  - The verdict and rewards sit above both teams, injuries, consequences and the fight log. Start and Latest jump to either end of the log.
   - [main.js L3645](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3645) · [main.js L3675](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3675) · [main.js L3749](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3749) · [main.js L3765](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3765) · [#83](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/83)
 
-- [ ] **06 · Practice debrief** — Partial or earlier
+- [x] **06 · Practice debrief** — [PR 103](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/103)
   - School → Practice → finish
-  - The coaching summary, defence breakdown, shared fight log, retry and return actions are a second report layout. Earlier coaching work left two expandable sections here.
+  - The practice report shows defensive actions and coaching alongside the fighters, with direct controls to retry or move on.
   - [main.js L3689](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3689) · [main.js L3725](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3725) · [main.js L3731](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3731) · [#83](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/83) · [#84](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/84)
 
 ## School and fighters
