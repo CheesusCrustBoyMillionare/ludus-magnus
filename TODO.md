@@ -45,5 +45,5 @@ What is still to be done to the game, as its owner wrote it down. A thing that i
 - [ ] Improve where wandering enemies stand and the paths they take
 - [ ] Cutscenes
 - [x] Combat UI (PR 87: house standards and portraits at the entrance, team panels and a crowd gauge during the fight, and a salute to the victor).
-- [ ] Lore and story journal
+- [x] Lore and story journal (PR 97)
 - [x] Quest log rework (PR 95)

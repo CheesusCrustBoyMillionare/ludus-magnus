@@ -8858,6 +8858,29 @@ test('the journal and the province give the same weekly deadlines for a quest an
   }
 }));
 
+test('the journal lets the player revisit acts and browse only discovered lore with direct buttons', () => wholeGame()(function () {
+  newGame(); G.tut.on = false;
+  const page = () => modalQueue[0] || '', direct = () => !/<(select|details|summary|datalist)\b|aria-haspopup/.test(page());
+  sagaTell('sagaScroll', 1, 'mark', 'A visit to the school.');
+  sagaTell('sagaDis', 4, 'heard', 'A rival comes to call.');
+  const M = wildMap(); M.relics.push('crest'); M.story = 2;
+  ACTIONS.journal('story');
+  assert(direct() && page().includes(SAGA_ACTS[1].name) && page().includes('A rival comes to call.'), 'the journal opens at the current act');
+  assert(!page().includes(SAGA_ACTS[2].name) && !page().includes('data-folk="saga:glycon"'), 'later acts and faces stay unknown');
+  ACTIONS.jact('0');
+  assert(page().includes('A visit to the school.') && !page().includes('A rival comes to call.'), 'an earlier act can be read on its own');
+  ACTIONS.jtab('lore');
+  assert(direct() && page().includes('data-act="loretab"') && !page().includes(RELICS.pelt.name), 'only known relics can be read');
+  ACTIONS.lorepick('r_crest');
+  assert(page().includes('<h3>' + RELICS.crest.name + '</h3>') && page().includes('class="jturn"'), 'choosing the crest opens it in the reader with the other discoveries still in reach');
+  ACTIONS.loretab('relics');
+  assert(page().includes(RELICS.crest.name) && page().includes(RELICS.crest.note) && page().includes(':crest:') && !page().includes(eagleLead()), 'a found relic has its own picture and account');
+  ACTIONS.loretab('eagle');
+  assert(page().includes(eagleLead()) && !page().includes(RELICS.crest.note), 'the eagle has a page of its own');
+  closeModal(); ACTIONS.journal('story');
+  assert(page().includes('A rival comes to call.') && sagaOf().ch === 4 && M.story === 2, 'reopening returns to the current act without advancing the story');
+}));
+
 test('the story journal acknowledges a first win or loss while another visitor waits', () => wholeGame()(function () {
   newGame();
   const story = () => journalStory(sagaJournal());
