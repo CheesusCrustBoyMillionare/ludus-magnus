@@ -624,7 +624,7 @@ function paintModal() {
   const m = $('#modal');
   if (!modalQueue.length) { m.hidden = true; return; }
   $('#modalBox').innerHTML = modalQueue[0];
-  $('#modalBox').classList.toggle('wide', modalQueue[0].startsWith('<div class="res">'));
+  $('#modalBox').classList.toggle('reportbox', /^<div class="res[ "]/.test(modalQueue[0]));
   $('#modalBox').classList.toggle('evbox', modalQueue[0].startsWith('<div class="ev">'));
   $('#modalBox').classList.toggle('helpbox', modalQueue[0].startsWith('<div class="help">'));
   $('#modalBox').classList.toggle('perkwide', modalQueue[0].startsWith('<div class="perkbox">'));
@@ -636,7 +636,6 @@ function paintModal() {
   $('#modalBox').classList.toggle('makerbox', modalQueue[0].startsWith('<div class="maker">'));
   paintHelpMarks();
   m.hidden = false;
-  resultFit();
   // (its pictures are painted once the window is on the page and a result has been fitted into it: a face is fitted to the place it has there)
   if (typeof paintEventArt === 'function') paintEventArt();
   if (typeof paintResultFaces === 'function') paintResultFaces();
@@ -646,14 +645,6 @@ function paintModal() {
     games.air.sky = yardSky(0, 0.68);
     sidePic(cv.getContext('2d'), 'games', cv.width, cv.height, 0, games);
   });
-}
-// A fight's result that is taller than the window (a whole column's worth of men, and much that followed) puts those
-// they fought and what followed side by side.
-function resultFit() {
-  const box = $('#modalBox'), r = box.querySelector(':scope > .res');
-  if (!r) return;
-  r.classList.remove('side');
-  if (box.scrollHeight > box.clientHeight && r.querySelector(':scope > .resfoes') && r.querySelector(':scope > .resthen')) r.classList.add('side');
 }
 function closeModal() { modalQueue.shift(); paintModal(); if (!modalQueue.length && titleScreen) { titleScreen.el.inert = false; titleWrite(true); } }      // (a window shut over the main menu: the menu can be reached again, says what is so now, and has the keyboard)
 const okBtn = (label) => `<div class="row"><button class="primary" data-act="close">${label || $t('main.okBtn.continue')}</button></div>`;
@@ -3371,7 +3362,7 @@ function openArena(B, more, head) {
   $('#arenaHead').innerHTML = head;
   $('#arena').hidden = false;
   if (ui.tutAim) renderTutor();
-  paintSpeed(); paintOrders(); paintHand(); fitArena();
+  paintSpeed(); paintOrders(); paintHand(); paintFightLog(); fitArena();
   drawBattle($('#arenaCanvas').getContext('2d'), B);
   fight.raf = requestAnimationFrame(fightLoop);
 }
@@ -3493,12 +3484,15 @@ function paintOrders() {
   const el = $('#arenaPick');
   el.hidden = !take && !pick;
   el.classList.toggle('choosing', !!pick);
+  const face = f => `<canvas width="96" height="112" data-rface="${B.fighters.indexOf(f)}"></canvas>`;
+  const health = f => `<i class="bar hp"><i style="width:${Math.round(clamp(f.hp / f.maxHp, 0, 1) * 100)}%"></i></i>`;
   const side = (f, foe) => {
       const st = [];
       if (f.stun > 0.3) st.push($t('main.paintOrders.side.stunned')); else if (f.reel > 0) st.push($t('main.paintOrders.side.reeling')); if (f.snare > 0) st.push($t('main.paintOrders.side.netted')); if (f.hamstrung) st.push($t('main.paintOrders.side.hamstrung')); if (f.armWound) st.push($t('main.paintOrders.side.arm_wounded'));
       if (f.bleed > 0) st.push($t('main.paintOrders.side.bleeding')); if (f.target && backToWall(B, f, f.target)) st.push($t('main.paintOrders.side.back_to_the_wall')); if (f.open > 0) st.push($t('main.paintOrders.side.exposed')); if (f.weakT > 0) st.push($t('main.paintOrders.side.weakened')); if (f.buff) st.push($t('main.paintOrders.side.roused')); if (f.state === 'windup') st.push($t('main.paintOrders.side.winding_up'));
-      return `<div class="pside${foe ? ' foe' : ''}"><b>${f.g.beast ? f.c.name : f.g.name}</b> ${f.g.beast ? '' : styleMark(f.g)}
-        <small>${st.join(' · ') || (foe ? $t('main.paintOrders.side.his_mark') : $t('main.paintOrders.side.is_charged'))}</small></div>`;
+      return `<div class="pside${foe ? ' foe' : ''}">${face(f)}<div><b>${f.g.beast ? f.c.name : f.g.name}</b> ${f.g.beast ? '' : styleMark(f.g)}
+        <small>${st.join(' · ') || (foe ? $t('main.paintOrders.side.his_mark') : $t('main.paintOrders.side.is_charged'))}</small>
+        <span class="pickhp">${health(f)} ${Math.max(0, Math.round(f.hp))}/${f.maxHp}</span></div></div>`;
   };
   // His charge is full: his abilities, a card each, with what there is to say for and against each right now and
   // roughly what it would do to the man he faces; whom he faces, to change; and the choice of holding it.
@@ -3521,7 +3515,7 @@ function paintOrders() {
         ${n ? $t('main.paintOrders.card.used_v', { v: n === 1 ? $t('main.paintOrders.card.once') : n + ' times' }) : ''}</div>`;
     };
     const chips = foes.length < 2 ? '' : foes.map(o => { const nm = o.g.beast ? $t('main.paintOrders.the_name', { name: o.c.name.toLowerCase() }) : o.g.name, e = styleEdge(pick.style, o.style);
-      return `<button class="tchip ${o === tg ? 'on' : ''}" data-act="abtarget" data-v="${B.fighters.indexOf(o)}"${tip(`${nm}: ${Math.max(0, Math.round(o.hp))} of ${o.maxHp} health.${o === tg ? $t('main.paintOrders.chips.the_ability_will_be_used_on_him') : $t('main.paintOrders.chips.click_to_face_him')}`)}>${o.g.beast ? '' : styleMark(o.g)}<b>${nm}</b><i class="bar hp"><i style="width:${Math.round(clamp(o.hp / o.maxHp, 0, 1) * 100)}%"></i></i>${e > 1 ? '<em class="good">&#9650;</em>' : e < 1 ? '<em class="bad">&#9660;</em>' : ''}</button>`; }).join('');
+      return `<button class="tchip ${o === tg ? 'on' : ''}" aria-pressed="${o === tg}" data-act="abtarget" data-v="${B.fighters.indexOf(o)}"${tip(`${nm}: ${Math.max(0, Math.round(o.hp))} of ${o.maxHp} health.${o === tg ? $t('main.paintOrders.chips.the_ability_will_be_used_on_him') : $t('main.paintOrders.chips.click_to_face_him')}`)}>${o.g.beast ? '' : styleMark(o.g)}<b>${nm}</b>${health(o)}<span class="num">${Math.max(0, Math.round(o.hp))}/${o.maxHp}</span>${e > 1 ? '<em class="good">&#9650;</em>' : e < 1 ? '<em class="bad">&#9660;</em>' : ''}</button>`; }).join('');
     el.innerHTML = `<div class="phead">${side(pick)}<div class="pmid">${$t('main.paintOrders.choose_v', { v: tg ? (edge > 1 ? `<span class="good">${$t('main.paintOrders.his_style_gives_way_to_yours')}</span>` : edge < 1 ? `<span class="bad">${$t('main.paintOrders.his_style_beats_yours')}</span>` : `<span>${$t('main.paintOrders.neither_style_has_the_edge')}</span>`) : `<span>${$t('main.paintOrders.no_one_in_front_of_him')}</span>` })}</div>${tg ? side(tg, true) : '<div class="pside foe"></div>'}</div>
       ${chips ? `<div class="ptargets">${$t('main.paintOrders.use_it_on_chips', { chips })}</div>` : ''}
       <div class="moveDetails">${pick.abl.map(detail).join('')}</div>
@@ -3546,12 +3540,13 @@ function paintOrders() {
       };
     });
     preview(bestI);
+    paintResultFaces();
   }
   // His man is out of it (or he has only now put his hands in), and more than one of his is still standing: whom he
   // fights as. The fight waits for it. (With one man left it is that man, unasked: stepBattle.)
   if (take) {
     el.innerHTML = `<div class="ptake">${$t('main.paintOrders.v_the_fight_waits_for_you_click', { v: B.fell ? $t('main.paintOrders.who_do_you_fight_on_as') : $t('main.paintOrders.who_do_you_fight_as') })}</div>
-      <div class="pmen">${take.map((m, i) => `<button class="pman" data-act="fme" data-v="${B.fighters.indexOf(m)}"${tip($t('main.paintOrders.fight_on_as_name_from_where_he', { name: m.g.name }))}><span class="key">${i < 9 ? i + 1 : ''}</span><canvas width="96" height="112" data-rface="${B.fighters.indexOf(m)}"></canvas><span>${$t('main.paintOrders.name_v_max_of_maxhp_health_v2', { name: m.g.name, v: CLASSES[m.g.cls] ? CLASSES[m.g.cls].name : '', max: Math.max(0, Math.round(m.hp)), maxHp: m.maxHp, v2: m.charge >= 100 ? $t('main.paintOrders.charged') : '' })}</span></button>`).join('')}</div>
+      <div class="pmen">${take.map((m, i) => `<button class="pman" data-act="fme" data-v="${B.fighters.indexOf(m)}"${tip($t('main.paintOrders.fight_on_as_name_from_where_he', { name: m.g.name }))}><span class="key">${i < 9 ? i + 1 : ''}</span>${face(m)}<span>${$t('main.paintOrders.name_v_max_of_maxhp_health_v2', { name: m.g.name, v: CLASSES[m.g.cls] ? CLASSES[m.g.cls].name : '', max: Math.max(0, Math.round(m.hp)), maxHp: m.maxHp, v2: m.charge >= 100 ? $t('main.paintOrders.charged') : '' })}${health(m)}</span></button>`).join('')}</div>
       <div class="pfoot"><span>${$t('main.paintOrders.he_takes_it_up_where_he_stands')}</span>
         <button class="mini" data-act="fme" data-v="watch"${tip($t('main.paintOrders.every_man_of_yours_fights_for'))}>${$t('main.paintOrders.let_them_fight_for_themselves')}</button></div>`;
     paintResultFaces();
@@ -3585,21 +3580,42 @@ function paintHand() {
     el.querySelector('.hface').innerHTML = !f ? '' : `${swap.length ? `${$t('main.paintHand.or_fight_as_join', { join: swap.map(m => `<button class="mini" data-act="fme" data-v="${B.fighters.indexOf(m)}"${tip($t('main.paintHand.fight_as_name_instead_only_for', { name: m.g.name }))}>${m.g.name}</button>`).join('') })}` : ''}<span class="gl">${t && f.lock === t ? $t('main.paintHand.set_on') : $t('main.paintHand.faces')}</span><b>${t ? nm(t) : $t('main.paintHand.no_one')}</b>`;
   }
 }
-// The whole telling of a fight, as lines: when, whose, and what.
-function fightLogHtml(B) {
+// Use the same time, team colours and navigation on the sand and in the report.
+function fightLogHtml(lines) {
   const tm = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-  return B.log.map(l => `<div class="ll t${l.team} k-${l.kind}"><span class="tm">${tm(l.t)}</span><span>${l.str}</span></div>`).join('') || `<div class="dim">${$t('main.fightLogHtml.nothing_yet')}</div>`;
+  return lines.map(l => `<div class="ll t${l.team} k-${l.kind}"><span class="tm">${tm(l.t)}</span><span>${l.str}</span></div>`).join('') || `<div class="dim">${$t('main.fightLogHtml.nothing_yet')}</div>`;
+}
+function fightLogPanel(B, live) {
+  const title = live ? $t('main.paintFightLog.the_fight_so_far') : $t('main.report.log');
+  return `<div class="battlelog">
+    <div class="lh"><strong>${title}</strong>
+      <button class="mini" data-act="logjump" data-v="first">${$t('main.report.start')}</button>
+      <button class="mini" data-act="logjump" data-v="last">${$t('main.report.latest')}</button>
+      ${live ? `<button class="mini" data-act="flog" aria-label="${$t('main.helpModal.close')}">&times;</button>` : ''}</div>
+    <div class="lb" tabindex="0" role="region" aria-label="${title}">${fightLogHtml(B.log)}</div></div>`;
 }
 function paintFightLog() {
-  const el = $('#arenaLog');
-  if (!fight || !ui.flog) { el.hidden = true; return; }
-  const B = fight.B, sig = B.log.length + '|' + B.log.slice(-3).map(l => l.str).join('|');
-  if (!el.hidden && sig === fight.logSig) return;
-  fight.logSig = sig;
-  const stick = el.hidden || el.scrollTop + el.clientHeight >= el.scrollHeight - 12;       // stay at the foot unless he has scrolled back to read
-  el.innerHTML = `<div class="lh">${$t('main.paintFightLog.the_fight_so_far')} <button class="mini" data-act="flog">${$t('main.helpModal.close')}</button></div><div class="lb">${fightLogHtml(B)}</div>`;
-  el.hidden = false;
-  const lb = el.querySelector('.lb'); if (stick) lb.scrollTop = lb.scrollHeight;
+  const el = $('#arenaLog'), open = !!(fight && !fight.finished && ui.flog);
+  if (el.hidden === open) {
+    $('#logBtn').classList.toggle('on', open);
+    $('#logBtn').setAttribute('aria-pressed', String(open));
+    el.hidden = !open;
+  }
+  if (!open) return;
+  const B = fight.B, n = B.log.length;
+  if (fight.logCount === n) return;
+  // Only append new lines. A reader who went back keeps both the scroll position and keyboard focus.
+  if (fight.logCount == null || n < fight.logCount) {
+    el.innerHTML = fightLogPanel(B, true);
+    const list = el.querySelector('.lb');
+    list.scrollTop = list.scrollHeight;
+  } else {
+    const list = el.querySelector('.lb'), following = list.scrollTop + list.clientHeight >= list.scrollHeight - 12;
+    if (!fight.logCount) list.innerHTML = '';
+    list.insertAdjacentHTML('beforeend', fightLogHtml(B.log.slice(fight.logCount)));
+    if (following) list.scrollTop = list.scrollHeight;
+  }
+  fight.logCount = n;
 }
 function paintSpeed() {
   $('#muteBtn').textContent = SFX.muted ? $t('main.paintSpeed.sound_off') : $t('main.paintSpeed.sound_on');
@@ -3702,44 +3718,46 @@ function netFinish(f) {
 }
 // What is shown when a fight is done: the word of it and how it went, what it paid, each of your men with how he came
 // out of it and what he did, the other side more briefly, and then whatever followed from it.
-function fightReport(B) {
+function fightReport(B, after = '') {
   const top = Math.max(1, ...B.fighters.map(f => f.dmgDealt)), mine = B.fighters.filter(f => f.team === 0);
   const foes = B.fighters.filter(f => f.team === 1).sort((a, b) => b.dmgDealt - a.dmgDealt);
   const best = mine.length > 1 ? mine.slice().sort((a, b) => b.dmgDealt - a.dmgDealt)[0] : null;
   const state = f => {
     const g = f.g;
-    if (f.fate === 'dead') return ['Dead', 'red'];
+    if (f.fate === 'dead') return [$t('main.report.dead'), 'red'];
     if (f.team === 1) return out(f) ? [f.yielded ? $t('main.fightReport.state.yielded') : $t('main.fightReport.state.down_spared'), ''] : [$t('main.viewRivals.standing'), ''];
-    const days = g.injury > 0 ? ` &middot; ${g.injury} week${g.injury === 1 ? '' : 's'}` : '';
+    const days = g.injury > 0 ? ` &middot; ${g.injury === 1 ? $t('main.report.week') : $t('main.report.weeks', { n: g.injury })}` : '';
     if (f.fate) return [(f.yielded || f.hp > 0 ? $t('main.fightReport.state.yielded') : B.blunt ? $t('main.fightReport.state.put_down') : $t('main.fightReport.state.carried_off')) + days, 'red'];
     return g.injury > 0 ? [$t('main.fightReport.state.wounded') + days, 'red'] : [$t('main.fightReport.state.unhurt'), 'ok'];
   };
   const used = f => Object.entries(f.used).map(([n, c]) => `<span class="chip">${n}${c > 1 ? ' &times;' + c : ''}</span>`).join('');
-  const face = (f, w, h) => `<canvas width="96" height="112" style="width:${w}px;height:${h}px" data-rface="${B.fighters.indexOf(f)}"></canvas>`;
-  const man = f => {
-    const [word, cls] = state(f), g = f.g, dead = f.fate === 'dead', hp = dead ? 0 : clamp(g.hp / maxHp(g), 0, 1);
-    return `<div class="resman${dead ? ' dead' : ''}">${mine.length >= 3 ? face(f, 36, 42) : face(f, 48, 56)}
-      <div class="who"><b>${g.name}</b> <small>${f.c.name}</small>${f === best && f.dmgDealt > 0 ? ` <span class="chip gold">${$t('main.fightReport.man.best_of_yours')}</span>` : ''}<span class="chip st ${cls}">${word}</span></div>
-      <div class="bar hp"${tip(dead ? $t('main.fightReport.man.he_did_not_leave_the_sand') : $t('main.fightReport.man.health_after_the_fight_hp_of', { hp: Math.round(g.hp), maxHp: maxHp(g) }))}><i style="width:${Math.round(hp * 100)}%"></i></div>
+  const card = f => {
+    const [word, cls] = state(f), g = f.g, dead = f.fate === 'dead';
+    const home = !f.team && !B.blunt && !dead, moves = used(f);
+    const hp = dead ? 0 : Math.max(0, Math.round(home ? g.hp : f.hp)), full = home ? maxHp(g) : f.maxHp;
+    const health = home
+      ? $t('main.fightReport.man.health_after_the_fight_hp_of', { hp, maxHp: full })
+      : dead ? $t('main.fightReport.man.he_did_not_leave_the_sand') : $t('main.report.health');
+    return `<div class="resman${dead ? ' dead' : ''}">
+      <canvas width="96" height="112" data-rface="${B.fighters.indexOf(f)}"></canvas>
+      <div class="who"><b>${g.beast ? f.c.name : g.name}</b>${g.beast ? '' : `<small>${f.c.name}</small>`}
+        ${f === best && f.dmgDealt > 0 ? `<span class="chip gold">${$t('main.fightReport.man.best_of_yours')}</span>` : ''}<span class="fate ${cls}">${word}</span></div>
+      <div class="reshealth"${tip(health)}><i class="bar hp"><i style="width:${100 * clamp(hp / full, 0, 1)}%"></i></i><span class="num">${hp}/${full}</span></div>
       <div class="nums">${$t('main.fightReport.man.dmgdealt_dealt_dmgtaken_taken_v', { dmgDealt: Math.round(f.dmgDealt), dmgTaken: Math.round(f.dmgTaken), v: f.best ? Math.round(f.best) : '&ndash;' })}</div>
       <div class="bar dealt"><i style="width:${Math.round(f.dmgDealt / top * 100)}%"></i></div>
-      ${used(f) ? `<div class="used">${used(f)}</div>` : ''}</div>`;
+      ${moves ? `<div class="used">${moves}</div>` : ''}</div>`;
   };
-  const foe = f => {
-    const [word, cls] = state(f);
-    return `<div class="resfoe">${face(f, 24, 28)}<span class="nm">${f.g.beast ? f.c.name : f.g.name} <small class="${cls}">${word}</small></span>
-      <span class="bar dealt"><i style="width:${Math.round(f.dmgDealt / top * 100)}%"></i></span>${$t('main.fightReport.foe.dmgdealt_dealt_dmgtaken_taken', { dmgDealt: Math.round(f.dmgDealt), dmgTaken: Math.round(f.dmgTaken) })}</div>`;
-  };
-  return `<div class="resmen${mine.length > 1 ? ' two' : ''}${mine.length >= 3 ? ' compact' : ''}${mine.length >= 5 ? ' three' : ''}">${mine.map(man).join('')}</div>
-    <div class="resfoes"><div class="lbl">${$t('main.practiceFoe.against')}</div>${foes.slice(0, mine.length >= 5 ? 3 : 4).map(foe).join('')}${foes.length > (mine.length >= 5 ? 3 : 4) ? `<div class="dim" style="font-size:11px">${$t('main.fightReport.and_v_more_listed_in_the_full', { v: foes.length - (mine.length >= 5 ? 3 : 4) })}</div>` : ''}</div>
-    ${B.log && B.log.length ? `<details class="reslog"><summary>${$t('main.fightReport.the_fight_line_by_line_length', { length: B.log.length })}</summary><div class="lb">${fightLogHtml(B)}</div></details>` : ''}`;
+  const team = (men, label) => `<section class="reportteam"><h3>${label} <span class="num">${men.length}</span></h3>${men.map(card).join('')}</section>`;
+  return `<div class="reportgrid">
+    <div class="reportmen">${team(mine, $t('main.booking.your_side'))}${team(foes, $t('main.booking.opposition'))}</div>
+    <div class="reportnotes">${after}${fightLogPanel(B, false)}</div></div>`;
 }
 // The head of that screen, and the tiles of what it paid.
 function resultHead(B, win, title, tiles) {
   const secs = Math.round(B.time), how = B.endWord ? B.endWord[0] + B.endWord.slice(1).toLowerCase() : '';
-  return `<div class="reshead ${win ? 'won' : 'lost'}"><h2 class="${win ? '' : 'bad'}">${title}</h2>
-      <p>${[how, $t('main.resultHead.v_padstart_on_the_v2', { v: Math.floor(secs / 60), padStart: String(secs % 60).padStart(2, '0'), v2: B.wild ? $t('main.resultHead.field') : $t('main.resultHead.sand') })].filter(Boolean).join(' &middot; ')}</p></div>
-    <div class="kvs restiles">${tiles.map(([k, v, note, cls]) => `<div class="${cls || ''}"><span>${k}</span><b class="num">${v}</b>${note ? `<small>${note}</small>` : ''}</div>`).join('')}</div>`;
+  return `<div class="verdict ${win ? 'won' : 'lost'}">${titleCrest()}<div><h2>${title}</h2>
+      <p>${[how, $t('main.resultHead.v_padstart_on_the_v2', { v: Math.floor(secs / 60), padStart: String(secs % 60).padStart(2, '0'), v2: B.wild ? $t('main.resultHead.field') : $t('main.resultHead.sand') })].filter(Boolean).join(' &middot; ')}</p></div></div>
+    <div class="restiles">${tiles.map(([k, v, note, cls]) => `<div class="${cls || ''}"><span>${k}</span><b class="num">${v}</b>${note ? `<small>${note}</small>` : ''}</div>`).join('')}</div>`;
 }
 function paintResultFaces() {
   if (typeof fight === 'undefined' || !fight || !fight.B) return;
@@ -3770,7 +3788,7 @@ function finishFight() {
       [/^<span class="gold">A deed for the annals: (<b>.+<\/b>)\.<\/span>$/, n => `<span class="gold">${$t('main.finishFight.told.v_for_the_annals_list', { v: n.length > 1 ? $t('main.viewChronicle.deeds') : $t('main.finishFight.told.a_deed'), list: list(n) })}</span>`]];
     for (const l of lines) { const k = kinds.findIndex(([re]) => re.test(l)); if (k < 0) { out.push(l); continue; } const m = kinds[k][0].exec(l)[1]; if (at[k] === undefined) { at[k] = out.length; out.push([m]); } else out[at[k]].push(m); }
     return out.map((l, i) => Array.isArray(l) ? kinds[Object.keys(at).find(k => at[k] === i)][1](l) : l); };
-  const then = raw => { const lines = told(raw || []); return lines.length ? `<div class="resthen${lines.length > 4 ? ' pair' : ''}"><div class="lbl">${$t('main.finishFight.then.what_followed')}</div><ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul></div>` : ''; };
+  const then = raw => { const lines = told(raw || []); return lines.length ? `<div class="resthen"><h3>${$t('main.finishFight.then.what_followed')}</h3><ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul></div>` : ''; };
   if (f.practice) {                           // blunted swords in his own yard: it comes to nothing, and the sheet says so
     const me = B.meWas || (f.lesson && mine[0]), won = B.winner === 0;
     if (f.lesson) { G.tut.step = TUT.train; save(); }
@@ -3779,19 +3797,19 @@ function finishFight() {
     const block = f.coach && (f.coach.result === 'blocked' ? $t('main.finishFight.block.you_blocked_an_attack_in_the') : blockFeedback(f.coach.result));
     const advice = setup ? $t('main.finishFight.combo', { first: setup.name, next: setsUp(pupil, setup).ab.name }) : '';
     const defence = [
-        [$t('main.finishFight.stepped_clear_of'), me ? me.sides || 0 : 0, (me && me.sides) === 1 ? $t('main.finishFight.blow') : $t('main.finishFight.blows')],
-        [$t('main.finishFight.turned_on_his_dome'), me ? me.turned || 0 : 0, (me && me.turned) === 1 ? $t('main.finishFight.blow') : $t('main.finishFight.blows')],
-        [$t('main.finishFight.abilities_answered'), me ? me.answers || 0 : 0, $t('main.finishFight.turned_on_his_dome_2')]];
+      [$t('main.report.dodged'), pupil.dodges || 0],
+      [$t('main.report.blocked'), pupil.turned || 0],
+      [$t('main.finishFight.abilities_answered'), pupil.answers || 0]];
+    const coaching = `<div class="resthen"><h3>${$t('main.finishFight.defence')}</h3>
+      ${defence.map(([key, value]) => `<div class="defrow"><span>${key}</span><b class="num">${value}</b></div>`).join('')}
+      ${block ? `<p class="nextMove">${block}</p>` : ''}
+      ${advice ? `<p class="nextMove">${advice}</p>` : ''}
+      <p class="dim">${$t('main.finishFight.blunted_swords_in_your_own_yard')}</p></div>`;
     showModal(`<div class="res practiceReport">${resultHead(B, won, won ? $t('main.finishFight.he_has_the_better_of_it', { name: pupil.g.name }) : $t('main.finishFight.he_is_put_down', { name: pupil.g.name }), [
         [$t('main.finishFight.damage_dealt'), Math.round(pupil.dmgDealt)],
         [$t('main.finishFight.damage_taken'), Math.round(pupil.dmgTaken)],
         [$t('combat.drawOutro.stats.best_blow'), Math.round(pupil.best || 0)]])}
-      ${block ? `<p class="nextMove">${block}</p>` : ''}
-      ${advice ? `<p class="nextMove">${advice}</p>` : ''}
-      <details class="reslog"><summary>${$t('main.finishFight.defence')}</summary>
-        ${defence.map(([key, value, note]) => `<div>${key} <b>${value}</b> ${note}</div>`).join('')}</details>
-      <p class="dim">${$t('main.finishFight.blunted_swords_in_your_own_yard')}</p>
-      ${fightReport(B)}
+      ${fightReport(B, coaching)}
       <div class="row">${f.lesson ? `<button data-act="practice" data-v="${f.practice}" data-w="retry">${$t('main.finishFight.practise_blocking')}</button><button class="primary" data-act="leavearena">${$t('main.finishFight.choose_training')}</button>` : `<button data-act="practice" data-v="${f.practice}">${$t('main.finishFight.again')}</button><button class="primary" data-act="leavearena">${$t('main.finishFight.back_to_the_ludus')}</button>`}</div></div>`);
     return;
   }
@@ -3809,7 +3827,7 @@ function finishFight() {
     showModal(`<div class="res">${resultHead(B, w.win, w.win ? $t('main.finishFight.the_field_is_yours') : $t('main.finishFight.driven_off'), [
         [$t('main.finishFight.yours_standing'), standing[0], standing[1], standing[2]],
         [$t('main.finishFight.foes_felled'), $t('main.finishFight.standing.length_of_length2', { length: foes.filter(out).length, length2: foes.length }), $t('main.finishFight.standing.length_dead', { length: foes.filter(x => x.fate === 'dead').length })]])}
-      ${fightReport(B)}${then(w.lines)}
+      ${fightReport(B, then(w.lines))}
       <div class="row"><button class="primary" data-act="leavearena">${$t('main.finishFight.back_to_the_column')}</button></div></div>`);
     return;
   }
@@ -3828,7 +3846,7 @@ function finishFight() {
   if (mine.length > 1) tiles.push([$t('main.finishFight.yours_standing'), standing[0], standing[1], standing[2]]);
   showModal(`<div class="res">${resultHead(B, r.win, r.win ? $t('main.finishFight.victory') : $t('main.finishFight.defeat'), tiles)}
     ${B.decision ? `<p class="dim">${$t('main.finishFight.the_fight_dragged_on_and_the')}</p>` : ''}
-    ${fightReport(B)}${then(r.lines)}
+    ${fightReport(B, then(r.lines))}
     <div class="row"><button class="primary" data-act="leavearena">${$t('main.finishFight.return_to_the_ludus')}</button></div></div>`);
 }
 
@@ -4312,7 +4330,11 @@ const ACTIONS = {
     if (!fight || fight.finished || !canOrder(fight.B, v)) return;
     if (confirmOrder(v, clothFighter(fight.B)) && giveOrder(fight.B, v)) paintOrders();
   },
-  flog() { ui.flog = !ui.flog; if (fight) fight.logSig = ''; paintFightLog(); paintSpeed(); },
+  flog() { ui.flog = !ui.flog; if (fight) fight.logCount = null; paintFightLog(); },
+  logjump(v, w, el) {
+    const list = el.closest('.battlelog').querySelector('.lb');
+    list.scrollTop = v === 'first' ? 0 : list.scrollHeight;
+  },
   // The man he fights as: one of his still standing (v, his place among the fighters), or nobody ('watch'). It is said
   // for this fight when the fight asks, or early in it while his man is untouched (maySwap); after that, while his man
   // stands, there is no changing him.
@@ -4913,6 +4935,7 @@ document.addEventListener('keydown', e => {
     if (held) return;
     const btns = [...document.querySelectorAll('#modalBox button:not(:disabled)')], opts = [...document.querySelectorAll('#modalBox [data-act=evopt]')];
     if ((k === 'q' || k === 'j') && journalUp()) { e.preventDefault(); closeModal(); }
+    else if ((k === 'Enter' || k === ' ' || k === 'Escape') && at.tagName !== 'BUTTON' && !at.closest('.lb') && $('#modalBox .res:not(.practiceReport)')) press($('#modalBox [data-act=leavearena]'));
     else if ((k === 'Enter' || k === ' ' || k === 'Escape') && btns.length === 1 && at.tagName !== 'BUTTON' && at.tagName !== 'SUMMARY') press(btns[0]);
     else if (k === 'Escape') press($('#modalBox [data-act=close]'));
     else if (/^[1-9]$/.test(k) && opts[+k - 1]) press(opts[+k - 1]);
