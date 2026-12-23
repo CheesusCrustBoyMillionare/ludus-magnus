@@ -8528,6 +8528,26 @@ test('the arena controls: the keys follow the man fought as, and one press of th
   assert(hand.hidden && $('#ordYield').disabled, 'orders or keys are still offered at the salute');
 }));
 
+test('arena booking keeps the card, the chosen men and the price of the wager together', () => wholeGame()(function () {
+  slot = 1; newGame(); G.tut.on = false; G.denarii = 800;
+  const page = () => {
+    const html = viewArena();
+    assert(!/<(select|details|summary|datalist)\b|aria-haspopup/.test(html), 'booking has a hidden menu');
+    return html;
+  };
+  assert(page().includes(G.roster[0].name), 'no readiness list before the games');
+  G.day = GAMES_EVERY; genBouts();
+  const [a, b] = G.bouts.filter(x => x.size === 1 && G.roster.every(g => boutFit(x, g))), g = G.roster[0];
+  ACTIONS.rowsel('bsel', String(a.id)); ACTIONS.pick(a.id, g.id);
+  ACTIONS.rowsel('bsel', String(b.id)); ACTIONS.pick(b.id, g.id);
+  assert(!ui.picks[a.id].length && ui.picks[b.id][0] === g.id, 'one fighter can be booked twice');
+  ACTIONS.bclear(); assert(!ui.picks[b.id].length, 'the card did not clear');
+  ACTIONS.bbest(b.id); ACTIONS.wagerset(b.id, '50'); ACTIONS.wkind(b.id, 'swift');
+  assert(page().includes('data-act="fight"') && ui.picks[b.id].length === 1 && G.denarii === 800, 'the wager was taken before the bout');
+  ACTIONS.fight(b.id);
+  assert(fight && fight.bout === b && fight.wager === 50 && fight.wkind === 'swift' && G.denarii === 750, 'the selected bout or wager changed on the way to the sand');
+}));
+
 test('the interface: a week is ended from its button, and a practice bout is begun, fought out and left', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
   slot = 1; newGame(); G.tut.on = false;
