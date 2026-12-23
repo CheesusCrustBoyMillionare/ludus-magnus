@@ -5916,6 +5916,49 @@ test('the writing over a fight: a word over a man is of one of five kinds by wha
 });
 });
 
+test('rank-up and perks: compare real offers, including tradeoffs, limited choices and unavailable rerolls', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad(); G.tut.on = false;
+  const g = G.roster[0]; g.rank = 3; g.xp = RANKS[3].xp; g.perkPending = 2; g.traits = [];
+  g.stats = { str: 17, agi: 13, skl: 11 }; g.perkOffer = ['brute', classPerk(g), 'quickstudy'];
+  G.denarii = perkRerollCost(g) - 1;
+  const cards = html => (html.match(/data-act="pickperk"/g) || []).length;
+  const blocked = html => /data-act="perkreroll"[^>]*disabled/.test(html) && html.includes(perkRerollBlock(g));
+  let html = perkModal(g);
+  assert(cards(html) === 3 && !/<(select|details|summary)\b/.test(html) && g.perkOffer.every(t => html.includes(TRAITS[t].name)), 'each offer should be a visible choice');
+  assert(html.includes(RANKS[3].name) && html.includes(RANKS[4].name) && html.includes('2 to choose') && html.includes('Suits his strength style'), 'missing rank, pending count or style advice');
+  assert(/Damage per blow.*?class="good".*?Dodge.*?class="bad"/.test(html) && !g.traits.length, 'Brute should show both the gain and the cost without granting it');
+  assert(blocked(html) && html.includes('Reroll for ' + perkRerollCost(g)) && html.includes(G.denarii + ' denarii'), 'show cost, purse and shortfall');
+  G.denarii = 999; g.perkRerolled = true;
+  assert(blocked(perkModal(g)), 'the used reroll should be explained');
+  g.rank = RANKS.length - 1; g.xp = RANKS[g.rank].xp; g.perkPending = 1; g.perkRerolled = false;
+  for (const n of [2, 1, 0]) {
+    g.traits = []; g.traits = perkPool(g).slice(n); g.perkOffer = null;
+    html = perkModal(g);
+    assert(cards(html) === n && blocked(html) && html.includes('Highest rank') && !html.includes('to choose'), 'wrong choices at the highest rank with ' + n + ' left');
+    assert(html.includes('No perks left to learn.') === !n && html.includes('data-act="close"'), 'an empty offer must explain itself and allow a return');
+  }
+}));
+
+test('rank-up and perks: switching cards, deferring and rerolling never confirm a pending choice', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad(); G.tut.on = false; G.denarii = 500;
+  const g = G.roster[0]; g.traits = []; g.xp = RANKS[2].xp; checkRank(g);
+  g.perkOffer = ['brute', 'quick', 'guarded'];
+  ACTIONS.perk(g.id); ACTIONS.pickperk(g.id, 'brute'); ACTIONS.pickperk(g.id, 'quick');
+  assert(ui.perkArm === g.id + ':quick' && !g.traits.length && g.perkPending === 2, 'changing cards must not teach the first perk');
+  ACTIONS.close();
+  assert(!ui.perkArm && !modalQueue.length && g.perkOffer.join() === 'brute,quick,guarded', 'deciding later must keep the offer alone');
+  ACTIONS.perk(g.id); ACTIONS.pickperk(g.id, 'quick'); ACTIONS.perkreroll(g.id);
+  const money = 500 - perkRerollCost(g), first = g.perkOffer[0];
+  assert(!ui.perkArm && !g.traits.length && G.denarii === money && !g.perkOffer.includes('quick'), 'a new offer must clear the confirmation');
+  assert(TICK.den.to === money, 'the sidebar purse must include the reroll even if the choice is deferred');
+  ACTIONS.pickperk(g.id, 'quick'); ACTIONS.perkreroll(g.id);
+  assert(!ui.perkArm && G.denarii === money && g.perkOffer[0] === first, 'an old card or a second reroll changed the offer');
+  ACTIONS.pickperk(g.id, first); ACTIONS.pickperk(g.id, first);
+  assert(g.traits.join() === first && g.perkPending === 1 && !ui.perkArm && !g.perkRerolled && modalQueue.length === 1, 'the next choice needs a fresh confirmation');
+  const last = g.perkOffer[0]; ACTIONS.pickperk(g.id, last); ACTIONS.pickperk(g.id, last);
+  assert(!g.perkPending && !modalQueue.length && g.traits.join() === first + ',' + last, 'each rank should teach one perk');
+}));
+
 test('perks: new perks, a craft for each style, another three, and unlearning', () => game()(function () {
   newGame(); G.denarii = 5000; const g = G.roster[0]; g.traits = []; g.rank = 0;
   // the pool: the common perks for anyone, the craft of his style only from Veteranus

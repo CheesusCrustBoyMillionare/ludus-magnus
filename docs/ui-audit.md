@@ -1,6 +1,6 @@
 # Ludus Magnus · UI audit
 
-**31 open** · [18 completed](#completed)
+**30 open** · [19 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
@@ -17,11 +17,6 @@ The art checklist from #91, developer panel, operating system file pickers, desk
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
 
 ## School and fighters
-
-- [ ] **10 · Rank-up and perks** — No dedicated pass
-  - Fighter → choose a perk
-  - The rank-up dialog has its own comparison cards and actions for choosing, rerolling or deferring a perk. Check unavailable choices too.
-  - [main.js L506](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L506) · [main.js L4071](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4071)
 
 - [ ] **11 · Giving a fighter freedom** — No dedicated pass
   - Eligible fighter → award the wooden sword
@@ -241,6 +236,11 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - Ludus → The School
   - Compare all six improvements, the doctore and applicants, and the three training intensities below the yard. The school shows fees, wages, upgrade requirements and the effect of each regimen before you choose.
   - [main.js L1814](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1814) · [main.js L1773](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1773) · [main.js L1785](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1785) · [#86](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/86) · [#92](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/92)
+
+- [x] **10 · Rank-up and perks** — [PR 107](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/107)
+  - Fighter → choose a perk
+  - Compare the offered perks with the fighter’s rank, traits and stat changes in view. Select a card or its number twice to confirm, decide later or reroll once per choice. The cost, balance and any reason a reroll is unavailable are shown beside the controls.
+  - [main.js L506](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L506) · [main.js L4071](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4071)
 
 ### Already redesigned
 

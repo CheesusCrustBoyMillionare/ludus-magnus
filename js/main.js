@@ -482,13 +482,13 @@ function perkEffect(g, t) {
     g.traits.push(t);
     let b, b3, r1, t1, h1;
     try { b = makeFighter(g, 0, 0, 1); b3 = makeFighter(g, 0, 0, 3); r1 = trainRate(g); t1 = trainTire(g, false); h1 = restGain(g)[0]; } finally { g.traits.pop(); }
-    const add = (lab, x, y, fmt, lowGood) => { if (Math.abs(y - x) > 1e-6) rows.push(`<div><span>${lab}</span><b>${fmt(x)}</b><i>&rarr;</i><b class="${(y > x) !== !!lowGood ? 'good' : 'bad'}">${fmt(y)}</b></div>`); };
+    const add = (lab, x, y, fmt, lowGood) => { if (Math.abs(y - x) > 1e-6) rows.push(`<span class="change"><span>${lab}</span><b>${fmt(x)}</b><i>&rarr;</i><b class="${(y > x) !== !!lowGood ? 'good' : 'bad'}">${fmt(y)}</b></span>`); };
     const pc = v => Math.round(v * 100) + '%', f1 = v => v.toFixed(1);
     add($t('main.perkEffect.damage_per_blow'), a.dmg, b.dmg, f1);
     add($t('main.perkEffect.seconds_between_blows'), a.atkTime, b.atkTime, v => v.toFixed(2), true);
     add($t('main.BAR_NAMES.hp.health'), a.maxHp, b.maxHp, v => Math.round(v));
     add($t('main.perkEffect.armour'), a.armor, b.armor, f1);
-    add($t('main.perkEffect.dodge'), a.dodge, b.dodge, pc); add('Block', a.block, b.block, pc);
+    add($t('main.perkEffect.dodge'), a.dodge, b.dodge, pc); add($t('main.perkEffect.block'), a.block, b.block, pc);
     add($t('main.perkEffect.accuracy'), a.acc, b.acc, pc); add($t('main.perkEffect.critical_hit_chance'), a.crit, b.crit, pc);
     add($t('main.perkEffect.critical_hit_damage'), a.critMult, b.critMult, v => '&times;' + v.toFixed(1));
     add($t('main.perkEffect.crowd_appeal'), a.show, b.show, pc);
@@ -504,26 +504,52 @@ function perkEffect(g, t) {
   return rows.join('');
 }
 function perkModal(g) {
-  const offer = perkOffer(g), st = styleOf(g), c = CLASSES[g.cls];
+  const offer = perkOffer(g), st = styleOf(g), rank = RANKS[g.rank], next = RANKS[g.rank + 1], why = perkRerollBlock(g);
   const cards = offer.map((t, i) => {
     const T = TRAITS[t], armed = ui.perkArm === g.id + ':' + t, suits = st && PERK_SUITS[st].includes(t), fx = perkEffect(g, t);
-    return `<button class="perkcard ${armed ? 'armed' : ''} ${T.cls ? 'craft' : ''}" data-act="pickperk" data-v="${g.id}" data-w="${t}">
-      <span class="k">${i + 1}</span><span class="kind">${PERK_KIND[t] || $t('main.perkModal.cards.perk')}</span>
+    return `<button class="perkcard${armed ? ' on' : ''}${T.cls ? ' craft' : ''}" data-act="pickperk" data-v="${g.id}" data-w="${t}" aria-pressed="${armed}" aria-keyshortcuts="${i + 1}">
+      <span class="kind">${T.cls ? titleCrest() : ''}${PERK_KIND[t] || $t('main.perkModal.cards.perk')}<span class="k" aria-hidden="true">${i + 1}</span></span>
       <b>${T.name}</b>
       <span class="desc">${T.desc}</span>
-      ${fx ? `<span class="fx">${$t('main.perkModal.cards.for_name_fx', { name: g.name, fx })}</span>` : `<span class="fx none">${$t('main.perkModal.cards.its_effect_depends_on_the')}</span>`}
+      ${fx ? `<span class="fx">${fx}</span>` : `<span class="fx none">${$t('main.perkModal.no_change')}</span>`}
       ${suits ? `<span class="suits">${$t('main.perkModal.cards.ic_suits_his_stat_names_style', { ic: ic(st), STAT_NAMES: STAT_NAMES[st].toLowerCase() })}</span>` : ''}
-      <span class="take">${armed ? $t('main.perkModal.cards.sure_this_is_permanent_press') : $t('main.perkModal.cards.choose')}</span></button>`;
+      <span class="take">${armed ? $t('main.perkModal.confirm', { name: T.name }) : $t('main.perkModal.cards.choose')}</span>
+    </button>`;
   }).join('');
-  return `<div class="perkbox"><div class="perkhead"><canvas class="portrait" width="192" height="224" data-portrait="${g.id}"></canvas>
-      <div><div class="rise">${$t('main.perkModal.rises_to_name', { name: RANKS[g.rank].name })}</div><h2>${g.name}</h2>
-        <div class="dline">${$t('main.perkModal.name_of_origin_ratingline', { name: c.name, origin: g.origin, ratingLine: ratingLine(g), styleMark: styleMark(g), wins: g.wins, losses: g.losses })}</div>
-        <div class="has">${g.traits.length ? g.traits.map(t => TRAITS[t] ? `<span class="chip ${TRAITS[t].good ? '' : 'red'}"${tip(TRAITS[t].desc)}>${TRAITS[t].name}</span>` : '').join('') : `<span class="dim">${$t('main.perkModal.no_traits_yet')}</span>`}</div></div></div>
-    <p class="perklead">${$t('main.perkModal.choose_what_the_arena_has_taught', { v: g.perkPending > 1 ? ` ${$t('main.perkModal.he_has_perkpending_to_choose', { perkPending: g.perkPending })}` : '' })}</p>
-    <div class="perkcards">${cards}</div>
-    <div class="row"><button data-act="close">${$t('main.perkModal.decide_later')}</button>
-      ${(why => `<button data-act="perkreroll" data-v="${g.id}" ${why ? 'disabled' : ''}${tip($t('main.perkModal.pay_to_be_offered_three', { v: why ? '\n' + why : '' }))}>${$t('main.perkModal.another_three_perkrerollcost', { perkRerollCost: perkRerollCost(g) })}</button>`)(perkRerollBlock(g))}
-      <span class="dim" style="font-size:12px;margin-left:auto">${$t('main.perkModal.keys_1_length_twice_to_confirm', { length: offer.length })}</span></div></div>`;
+  const traits = g.traits.filter(t => TRAITS[t]).map(t => `<span class="chip${TRAITS[t].good ? '' : ' red'}"${tip(TRAITS[t].desc)}>${TRAITS[t].name}</span>`).join('');
+  return `<div class="perkbox"><div class="perkbody">
+    <div class="perkhead">
+      <canvas class="portrait" width="192" height="224" data-portrait="${g.id}" aria-hidden="true"></canvas>
+      <div class="perkwho"><h2>${g.name}</h2>
+        <div>${$t('main.perkModal.record', { name: CLASSES[g.cls].name, origin: g.origin, wins: g.wins, losses: g.losses })}</div>
+        <div>${ratingLine(g)} ${styleMark(g)}</div>
+      </div>
+      <div class="perkhas">${traits || $t('main.perkModal.no_traits_yet')}</div>
+      <div class="perkrank">${titleCrest()}<b>${rank.name}</b>
+        ${next ? `${bar('prog', g.xp - rank.xp, next.xp - rank.xp)}${$t('main.perkModal.next', { xp: Math.max(0, Math.round(next.xp - g.xp)), rank: next.name })}` : $t('main.gladDetail.highest_rank')}
+      </div>
+    </div>
+    ${cards ? `<div class="perklead"><h3>${$t('main.gladDetail.choose_a_perk')}</h3>
+      ${g.perkPending > 1 ? `<b>${$t('main.perkModal.pending', { count: g.perkPending })}</b>` : ''}
+      <span>${$t('main.perkModal.how')}</span></div>
+      <div class="perkcards">${cards}</div>` : `<p>${$t('main.perkModal.empty')}</p>`}
+    </div><div class="perkfoot">
+      <button data-act="close">${$t('main.perkModal.decide_later')} <span class="key">Esc</span></button>
+      <span class="perkpurse">${campSign('purse')}${$t('main.perkModal.purse', { n: G.denarii })}</span>
+      <span id="perkReason"${why ? ' class="bad"' : ''}>${why || $t('main.perkModal.once')}</span>
+      <button data-act="perkreroll" data-v="${g.id}" aria-describedby="perkReason"${why ? ' disabled' : ''}>${$t('main.perkModal.reroll', { n: perkRerollCost(g) })}</button>
+    </div>
+  </div>`;
+}
+
+// Follow a numbered choice even when the cards stack. A fresh offer starts at the top.
+function repaintPerks(g) {
+  modalQueue[0] = perkModal(g); paintModal(); paintPortraits();
+  const card = $('#modalBox .perkcard.on');
+  if (card && card.scrollIntoView) {
+    card.focus({ preventScroll: true });
+    card.scrollIntoView({ block: 'nearest' });
+  } else $('#modalBox').scrollTop = 0;
 }
 
 // The book of the trade: a page to each part of it, opened at the page for wherever you are standing.
@@ -646,7 +672,11 @@ function paintModal() {
     sidePic(cv.getContext('2d'), 'games', cv.width, cv.height, 0, games);
   });
 }
-function closeModal() { modalQueue.shift(); paintModal(); if (!modalQueue.length && titleScreen) { titleScreen.el.inert = false; titleWrite(true); } }      // (a window shut over the main menu: the menu can be reached again, says what is so now, and has the keyboard)
+function closeModal() {
+  if (modalQueue[0] && modalQueue[0].startsWith('<div class="perkbox">')) ui.perkArm = null;
+  modalQueue.shift(); paintModal();
+  if (!modalQueue.length && titleScreen) { titleScreen.el.inert = false; titleWrite(true); }      // (a window shut over the main menu: the menu can be reached again, says what is so now, and has the keyboard)
+}
 const okBtn = (label) => `<div class="row"><button class="primary" data-act="close">${label || $t('main.okBtn.continue')}</button></div>`;
 
 // ---------- rendering ----------
@@ -4283,8 +4313,10 @@ const ACTIONS = {
     perkOffer(g); save(); ui.perkArm = null;
     showModal(perkModal(g)); paintPortraits();
   },
-  // A perk is for good, so the first press on one only asks; the second takes it.
-  perkreroll(v) { const g = byId(v); if (g && rerollPerk(g)) { ui.perkArm = null; SFX.ui('coin'); save(); modalQueue[0] = perkModal(g); paintModal(); paintPortraits(); } },
+  perkreroll(v) {
+    const g = byId(v); if (!g || !rerollPerk(g)) return;
+    ui.perkArm = null; SFX.ui('coin'); save(); render(); repaintPerks(g);
+  },
   forget(v, w) {
     const g = byId(v); if (!g) return;
     if (ui.forgetArm !== v + ':' + w) { ui.forgetArm = v + ':' + w; render(); return; }
@@ -4292,11 +4324,13 @@ const ACTIONS = {
     if (forgetPerk(g, w)) { SFX.ui('gear'); save(); }
     render();
   },
+  // Only the second press on the same offer teaches it and plays the chime.
   pickperk(v, w) {
     const g = byId(v); if (!g) { closeModal(); return; }
-    if (ui.perkArm !== v + ':' + w) { ui.perkArm = v + ':' + w; modalQueue[0] = perkModal(g); paintModal(); paintPortraits(); return; }
+    if (!g.perkPending || !g.perkOffer || !g.perkOffer.includes(w)) return;
+    if (ui.perkArm !== v + ':' + w) { ui.perkArm = v + ':' + w; SFX.ui('tick'); repaintPerks(g); return; }
     ui.perkArm = null; choosePerk(g, w); save(); SFX.ui('chime');
-    if (g.perkPending > 0) { perkOffer(g); save(); modalQueue[0] = perkModal(g); paintModal(); render(); paintPortraits(); }
+    if (g.perkPending > 0) { perkOffer(g); save(); render(); repaintPerks(g); }
     else { closeModal(); render(); }
   },
   skipdays() {
@@ -4752,7 +4786,7 @@ const CLICK_SOUND = {
   visitcopy: '', visitadmit: '', visitgo: '',
   village: '', school: 'tick', regimen: 'tick', keepstaff: 'tick', sel: 'tick', rowsel: 'tick', dtab: 'tick', rtab: 'tick', dossier: 'tick', manjump: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', yardlabels: 'tick', practicefoe: 'tick', speed: 'tick',
   buy: 'coin', smithbuy: 'coin', smithgive: 'coin', smithsell: 'coin', smithup: 'coin', hire: 'coin', build: 'coin', gift: 'coin', sell: 'coin', tenter: 'coin',
-  equip: 'gear', unequip: 'gear', pickperk: 'chime', free: 'chime', csend: 'gate',
+  equip: 'gear', unequip: 'gear', pickperk: '', perkreroll: '', free: 'chime', csend: 'gate',
   saveretry: 'tick', endday: '', forceend: '', makecamp: '', landuse: '', wildclick: '', landclick: '', landspot: '', landleave: '', landenter: '', landcont: 'tick', bigmap: 'scroll', campturn: 'scroll', wildgo: 'tick', manopen: 'tick', manback: 'tick', manturn: 'tick', skipdays: '', fight: '', tfight: '', order: '', pause: 'tick', actall: 'click', rsort: 'tick', help: 'scroll', bbest: 'tick', bfill: 'tick', bclear: 'tick', wagerset: 'tick', lfilter: 'tick', cbest: 'tick', msell: 'warn', fire: 'warn', slotcancel: 'tick', slotdel: 'warn', slotcopy: 'tick', slotrestore: 'warn', slotload: 'chime', fme: '', fhands: 'click', cutins: 'click', abil: 'tick', mute: '', tutarena: 'tick', evopt: 'scroll', skip: '', leavearena: 'tick',
 };
 document.addEventListener('click', e => {
@@ -5064,7 +5098,10 @@ document.addEventListener('keydown', e => {
   // twice, nor a second man bought, nor a notice sent away unread, because a finger rested on the key.
   const held = e.repeat && !/^Arrow/.test(k);
   if (!$('#modal').hidden) {
-    if (held) return;
+    if (held) {
+      if (k === 'Enter' && at.closest('.perkbox')) e.preventDefault();      // Enter also presses a focused button by default
+      return;
+    }
     const btns = [...document.querySelectorAll('#modalBox button:not(:disabled)')], opts = [...document.querySelectorAll('#modalBox [data-act=evopt]')];
     if ((k === 'q' || k === 'j') && journalUp()) { e.preventDefault(); closeModal(); }
     else if ((k === 'Enter' || k === ' ' || k === 'Escape') && at.tagName !== 'BUTTON' && !at.closest('.lb') && $('#modalBox .res:not(.practiceReport)')) press($('#modalBox [data-act=leavearena]'));
