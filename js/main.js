@@ -912,6 +912,7 @@ function renderView() {
   const v = { ludus: viewLudus, arena: viewArena, contracts: viewContracts, market: viewMarket, smith: viewSmith, rivals: viewRivals, facilities: viewFacilities, patrons: viewPatrons, chronicle: viewChronicle }[ui.tab];
   const el = $('#view'), keep = {}, page = onStreet() ? 'street' : ui.tab;
   if (ui.shown !== page) {
+    ui.stakeArm = null; ui.watchArm = false;
     ui.sellArm = ui.fireArm = null;      // a sale half-agreed is forgotten when you walk away
     if (page !== 'street') { ui.school = page === 'ludus' && !!ui.schoolNext; ui.schoolNext = false; }
   }
@@ -1520,113 +1521,146 @@ function boutResLine(r) {
 function cardLine(s) {
   return `${$t('main.cardLine.w_won_l_lost_v_v2_denarii_fame', { w: s.w, l: s.l, v: s.purse + s.bet >= 0 ? '+' : '&minus;', v2: Math.abs(s.purse + s.bet), fame: s.fame, v3: s.dead ? ` ${$t('main.cardLine.dead_dead', { dead: s.dead })}` : '' })}`;
 }
-// The last games, a line to a bout, and the ones before in a line each: as many as the room under the arena's picture
-// holds without scrolling (seven lines; past seven bouts they stand two abreast). Who fought, who died and how the
-// crowd took it are told when the mouse rests on a bout.
+// The last card and the recent history of the school. The full account of each bout is on its tip.
 function lastGames() {
   const L = G.cardLog || []; if (!L.length) return '';
-  const C = L[0], s = cardSum(C.rows), two = C.rows.length > 7, lines = two ? Math.ceil(C.rows.length / 2) : C.rows.length;
-  const rows = C.rows.map(r => `<div class="lrow gres" style="cursor:var(--cur)"${tip($t('main.lastGames.rows.t_against_house_join_fought_it_v', { t: r.t, house: r.house, join: r.men.join(', '), v: r.dead.length ? $t('main.lastGames.rows.join_died', { join: r.dead.join(' and ') }) : '', v2: r.kills ? $t('main.lastGames.rows.kills_slain', { kills: r.kills }) : '', v3: r.exc > 55 ? $t('main.lastGames.rows.roared') : r.exc > 30 ? $t('main.lastGames.rows.was_pleased') : $t('main.lastGames.rows.was_restless') }))}><div class="grow"><span class="t">${r.t}${r.death ? ` <span class="chip red">${$t('main.lastGames.rows.to_the_death')}</span>` : ''} <small class="inl">${two ? '' : $t('main.lastGames.rows.vs_swatch_house', { swatch: swatch(r.houseId), house: r.house })}${r.men.join(', ')}${r.dead.length ? ` ${$t('main.lastGames.rows.join_died_2', { join: r.dead.join(' and ') })}` : ''}</small></span></div><span class="end">${boutResLine(r)}</span></div>`).join('');
-  const older = L.slice(1, 1 + clamp(7 - Math.max(1, lines), 0, 3)).map(c => `<div class="lrow gres old" style="cursor:var(--cur)"><div class="grow"><span class="t">${$t('main.lastGames.older.week_day_arena', { day: c.day, arena: c.arena })}</span></div><span class="end">${c.rows.length ? cardLine(cardSum(c.rows)) : '<span class="dim">' + (c.away ? $t('main.lastGames.older.the_school_was_away') : $t('main.lastGames.older.no_bout_fought')) + '</span>'}</span></div>`).join('');
+  const C = L[0], s = cardSum(C.rows);
+  const rows = C.rows.map(r => `<div class="lrow gres" style="cursor:var(--cur)"${tip($t('main.lastGames.rows.t_against_house_join_fought_it_v', { t: r.t, house: r.house, join: r.men.join(', '), v: r.dead.length ? $t('main.lastGames.rows.join_died', { join: r.dead.join(' and ') }) : '', v2: r.kills ? $t('main.lastGames.rows.kills_slain', { kills: r.kills }) : '', v3: r.exc > 55 ? $t('main.lastGames.rows.roared') : r.exc > 30 ? $t('main.lastGames.rows.was_pleased') : $t('main.lastGames.rows.was_restless') }))}><div class="grow"><span class="t">${r.t}${r.death ? ` <span class="chip red">${$t('main.lastGames.rows.to_the_death')}</span>` : ''} <small class="inl">${$t('main.lastGames.rows.vs_swatch_house', { swatch: swatch(r.houseId), house: r.house })}${r.men.join(', ')}${r.dead.length ? ` ${$t('main.lastGames.rows.join_died_2', { join: r.dead.join(' and ') })}` : ''}</small></span></div><span class="end">${boutResLine(r)}</span></div>`).join('');
+  const older = L.slice(1, 4).map(c => `<div class="lrow gres old" style="cursor:var(--cur)"><div class="grow"><span class="t">${$t('main.lastGames.older.week_day_arena', { day: c.day, arena: c.arena })}</span></div><span class="end">${c.rows.length ? cardLine(cardSum(c.rows)) : '<span class="dim">' + (c.away ? $t('main.lastGames.older.the_school_was_away') : $t('main.lastGames.older.no_bout_fought')) + '</span>'}</span></div>`).join('');
   return `<div class="subhead">${$t('main.lastGames.the_last_games_week_day_arena_v', { day: C.day, arena: C.arena, v: C.rows.length ? ` &middot; ${cardLine(s)}${C.passed ? $t('main.lastGames.passed_let_pass', { passed: C.passed }) : ''}` : '' })}</div><div class="panel list tight lastgames">
-    ${C.rows.length ? `<div class="gresrows ${two ? 'two' : ''}">${rows}</div>` : `<div class="listnote">${C.away ? $t('main.lastGames.the_school_was_on_the_road_and') : $t('main.lastGames.you_sent_no_one_to_the_sand')}</div>`}
+    ${C.rows.length ? `<div class="gresrows">${rows}</div>` : `<div class="listnote">${C.away ? $t('main.lastGames.the_school_was_on_the_road_and') : $t('main.lastGames.you_sent_no_one_to_the_sand')}</div>`}
     ${older}</div>`;
 }
 const might = g => Math.round(power(g));
 
+function bookingFace(g) {
+  return `<canvas width="48" height="56" data-portrait="${g.id}"></canvas>`;
+}
+// A bet can only cost what is left after other bouts and the tournament fee.
+function boutStake(b) {
+  return Math.min(ui.wagers[b.id] || 0, Math.max(0, G.denarii));
+}
+function wagerButtons(b) {
+  const wager = boutStake(b);
+  const stakes = [0, 25, 50, 100, 250, 500].filter(w => w <= Math.max(0, G.denarii));
+  if (!stakes.includes(wager)) stakes.push(wager);      // the purse has fallen below what he chose
+  return stakes.map(w => `<button class="mini ${w === wager ? 'on' : ''}" aria-pressed="${w === wager}" data-act="wagerset" data-v="${b.id}" data-w="${w}">${w || $t('main.booking.none')}</button>`).join('');
+}
 function boutCard(b) {
   const them = boutEnemies(b).slice().sort((x, y) => power(y) - power(x)), one = them.length === 1 && !them[0].beast ? them[0] : null;
+  const face = e => `<canvas width="48" height="56" ${!b.enemies && (b.houseId || b.visitId) ? `data-rportrait="${b.houseId || b.visitId}:${e.id}"` : `data-opponent="${b.id}:${e.id}"`}></canvas>`;
   const foes = them.map(e => e.beast
-    ? `<div class="lrow foe" style="cursor:var(--cur)"><div class="grow">${$t('main.boutCard.foes.name_a_beast_it_never_yields_and', { name: e.name })}</div><span class="end num"${tip('power')}>${might(e)}</span></div>`
+    ? `<div class="lrow foe" style="cursor:var(--cur)">${face(e)}<div class="grow">${$t('main.boutCard.foes.name_a_beast_it_never_yields_and', { name: e.name })}</div><span class="end num"${tip('power')}>${might(e)}</span></div>`
     : `<div class="lrow lud foe" style="cursor:var(--cur)"${tip(`${e.name} carries ${abilitiesOf(e).map(a => a.name).join(', ') || $t('main.boutCard.foes.no_abilities')}.${e.traits.length ? '\n' + e.traits.map(t => TRAITS[t].name + ': ' + TRAITS[t].desc).join('\n') : ''}`)}>
-        ${b.houseId || b.visitId ? `<canvas width="48" height="56" style="width:30px;height:35px" data-rportrait="${b.houseId || b.visitId}:${e.id}"></canvas>` : ''}
-        <div class="grow"><span class="t">${e.name} ${styleMark(e)} <small class="inl">${RANKS[e.rank] ? RANKS[e.rank].name + ' &middot; ' : ''}${CLASSES[e.cls].name}${e.wins !== undefined ? ` &middot; ${e.wins}W ${e.losses}L` : ''}</small></span>
+        ${face(e)}
+        <div class="grow"><span class="t">${e.name} ${styleMark(e)} <small class="inl">${RANKS[e.rank] ? RANKS[e.rank].name + ' &middot; ' : ''}${CLASSES[e.cls].name}${!e.vs && e.wins !== undefined ? ` &middot; ${e.wins}W ${e.losses}L` : ''}</small></span>
           <div class="l2"><span class="sks">${STATS.map(k => `<span class="sk">${ic(k)}<b class="num">${e.stats[k]}</b></span>`).join('')}</span><small class="notes">${rivalNote(e)}${vowNote(e)}</small></div></div>
         <span class="end num"${tip('power')}>${might(e)}</span></div>`).join('');
-  let body;
+  let body, lineup = '';
   if (b.done) body = b.res ? `<div class="oddsbox foughtbox"><div>${boutResLine(b.res)}</div><small class="dim">${$t('main.boutCard.join_fought_it_v', { join: b.res.men.join(', '), v: b.res.dead.length ? `${$t('main.boutCard.join_did_not_come_back', { join: b.res.dead.join(' and ') })}` : '' })}</small></div>` : `<div class="dim">${$t('main.boutCard.this_bout_has_been_fought')}</div>`;
   else {
-    const picks = (ui.picks[b.id] || []).filter(id => byId(id) && boutFit(b, byId(id)));
-    ui.picks[b.id] = picks;
+    const picks = ui.picks[b.id] || [];
     const avail = G.roster.filter(g => boutFit(b, g)).sort((x, y) => power(y) - power(x));
     const elsewhere = id => Object.keys(ui.picks).some(k => +k !== b.id && (ui.picks[k] || []).includes(id));
     const chips = avail.length
       ? avail.map(g => {
         const worn = g.hp < maxHp(g) * 0.7 || g.fatigue > 60;
-        return `<span class="chip pick ${picks.includes(g.id) ? 'on' : ''} ${worn ? 'red' : ''}" data-act="pick" data-v="${b.id}" data-w="${g.id}"${tip(`${g.name}: might ${might(g)}. Health ${Math.round(g.hp)} of ${maxHp(g)}, fatigue ${Math.round(g.fatigue)}, morale ${Math.round(g.morale)}.${worn ? $t('main.boutCard.chips.he_is_not_at_his_best_this_week') : ''}${elsewhere(g.id) ? $t('main.boutCard.chips.he_is_already_entered_in_another') : ''}`)}>${g.name} <span class="num">${might(g)}</span>${one ? edgeMark(g, one) : ''}${elsewhere(g.id) ? ` <small>${$t('main.boutCard.chips.busy')}</small>` : ''}</span>`;
+        const selected = picks.includes(g.id);
+        return `<button class="entrant ${selected ? 'on' : ''} ${worn ? 'worn' : ''}" aria-pressed="${selected}" data-act="pick" data-v="${b.id}" data-w="${g.id}"${tip(`${g.name}: might ${might(g)}. Health ${Math.round(g.hp)} of ${maxHp(g)}, fatigue ${Math.round(g.fatigue)}, morale ${Math.round(g.morale)}.${worn ? $t('main.boutCard.chips.he_is_not_at_his_best_this_week') : ''}${elsewhere(g.id) ? $t('main.boutCard.chips.he_is_already_entered_in_another') : ''}`)}>
+          ${bookingFace(g)}<span class="identity"><b>${g.name}</b><small>${CLASSES[g.cls].name}${elsewhere(g.id) ? ` · ${$t('main.boutCard.chips.busy')}` : ''}</small></span>
+          <span class="num">${one ? edgeMark(g, one) : ''} ${might(g)}</span><i aria-hidden="true">${selected ? '&#10003;' : '+'}</i></button>`;
       }).join('')
       : `<span class="dim">${b.defence ? $t('main.boutCard.chips.name_cannot_fight_this_week_if', { name: G.title.name }) : b.novice ? $t('main.boutCard.chips.you_have_no_tiro_or_gregarius') : b.style ? $t('main.boutCard.chips.you_have_no_one_fit_who_fights', { STAT_NAMES: STAT_NAMES[b.style].toLowerCase() }) : $t('main.boutCard.chips.no_one_is_fit_to_fight')}</span>`;
     const mine = picks.map(byId);
     const odds = winOdds(mine, boutEnemies(b));
     const ready = picks.length === b.size, best = bestBoutTeam(b), isBest = ready && best && Math.abs(best.p - odds.p) < 0.001;
-    const wager = Math.min(ui.wagers[b.id] || 0, Math.max(0, G.denarii));
-    const wopts = [0, 25, 50, 100, 250, 500].filter(w => w <= Math.max(0, G.denarii))
-      .map(w => `<button class="mini ${w === wager ? 'on' : ''}" data-act="wagerset" data-v="${b.id}" data-w="${w}">${w || 'None'}</button>`).join('');
+    const wager = boutStake(b);
     const sums = $t('main.boutCard.sums.reduce_against_reduce2', { reduce: mine.reduce((n, g) => n + might(g), 0), reduce2: them.reduce((n, e) => n + might(e), 0) });
-    const wk = (ui.wkind = ui.wkind || {})[b.id] || 'win', W = WAGER_KINDS[wk], wpay = Math.round(odds.pay * W.mult * 10) / 10;
-    const kinds = Object.keys(WAGER_KINDS).map(k => `<button class="mini ${k === wk ? 'on' : ''}" data-act="wkind" data-v="${b.id}" data-w="${k}"${tip(WAGER_KINDS[k].what)}>${WAGER_KINDS[k].name}</button>`).join('');
+    const wk = (ui.wkind = ui.wkind || {})[b.id] || 'win', W = WAGER_KINDS[wk], wpay = wagerReturn(100, odds.pay, wk) / 100;
+    const kinds = Object.keys(WAGER_KINDS).map(k => `<button class="mini ${k === wk ? 'on' : ''}" aria-pressed="${k === wk}" data-act="wkind" data-v="${b.id}" data-w="${k}"${tip(WAGER_KINDS[k].what)}>${WAGER_KINDS[k].name}</button>`).join('');
     const sb = stakesBlock(b), armed = ui.stakeArm === b.id;
-    // Whom to send, the men to choose from and 'Pick the best' are one run of chips; the chance is one line under it.
     const sendTip = b.defence ? $t('main.boutCard.sendTip.only_the_champion_may_answer') : b.novice ? $t('main.boutCard.sendTip.send_a_tiro_or_a_gregarius') : b.style ? $t('main.boutCard.sendTip.send_a_man_who_fights_in_the', { STAT_NAMES: STAT_NAMES[b.style].toLowerCase() }) : $t('main.boutCard.sendTip.send_v_the_strongest_are_named', { v: b.size === 1 ? $t('main.boutCard.sendTip.one_fighter') : $t('main.boutCard.sendTip.size_fighters', { size: b.size }) });
-    body = `<div class="sendmen ${avail.length > 8 ? 'lots' : ''}"><span class="lbl"${tip(sendTip)}>${$t('main.contractCard.send_v', { v: b.size === 1 ? $t('main.boutCard.one') : b.size })}</span>${chips}
+    lineup = `<section class="fieldside"><div class="sidehead"><strong${tip(sendTip)}>${$t('main.booking.your_side')} <b class="num">${picks.length}/${b.size}</b></strong>
         ${best ? `<button class="mini" data-act="bbest" data-v="${b.id}" ${isBest ? 'disabled' : ''}${tip($t('main.boutCard.picks_the_fit_men_who_give_the'))}>${isBest ? $t('main.contractCard.best_chosen') : $t('main.contractCard.pick_the_best_aspct', { asPct: asPct(best.p) })}</button>` : ''}</div>
+      <div class="lineup ${avail.length > 4 ? 'crowded' : ''}" data-pane="picks-${b.id}" data-pg="arenaMen" data-pg-min="1" data-pg-name="${$t('main.booking.your_side')}">${chips}</div></section>`;
+    body = `<div class="bookingfoot">
       ${ready ? `<div class="oddsline"${tip($t('main.boutCard.the_bookmakers_estimate_from'))}><span>${$t('main.boutCard.chance_of_victory')} <b class="num ${odds.p >= 0.5 ? 'good' : 'bad'}">${asPct(odds.p)}</b> <span class="dim">${$t('main.boutCard.might_sums', { sums })}</span></span>${oddsBar(odds.p)}</div>`
         : `<div class="oddsline dim">${avail.length < b.size ? $t('main.boutCard.it_needs_size_and_only_length_v', { size: b.size, length: avail.length, v: avail.length === 1 ? $t('main.contractCard.is') : $t('main.contractCard.are') }) : $t('main.contractCard.choose_v_more', { v: b.size - picks.length })}</div>`}
-      <div class="wagerrow"><span class="lbl"${tip('wager')}>${$t('main.boutCard.wager')}</span><div class="acts mini">${wopts}</div><div class="acts mini kinds"${tip($t('main.boutCard.what_you_are_betting_will_happen'))}>${kinds}</div></div>
-      <div class="row fightrow"><button class="primary" data-act="fight" data-v="${b.id}" ${ready ? '' : 'disabled'}${tip($t('main.boutCard.key_enter'))}>${$t('main.boutCard.to_the_sand')}</button>
+      <div class="wagerrow"><span class="lbl"${tip('wager')}>${$t('main.boutCard.wager')}</span><div class="acts mini">${wagerButtons(b)}</div><div class="acts mini kinds"${tip($t('main.boutCard.what_you_are_betting_will_happen'))}>${kinds}</div></div>
+      <div class="fightrow">
         ${sb ? '' : `<button class="mini ${armed ? 'primary' : ''}" data-act="stakes" data-v="${b.id}"${tip($t('main.boutCard.offer_to_fight_it_sine_missione'))}>${armed ? $t('main.boutCard.sure_to_the_death') : $t('main.boutCard.raise_the_stakes')}</button>`}
-        <small class="wagernote dim">${ready ? (wager ? `${$t('main.boutCard.pays_v_at_x_wpay_v2', { v: Math.round(wager * wpay), wpay, v2: wk === 'win' ? $t('main.boutCard.if_you_win') : wk === 'clean' ? $t('main.boutCard.if_you_win_barely_touched') : $t('main.boutCard.if_you_win_inside_swift_time', { SWIFT_TIME }) })}` : $t('main.boutCard.the_bookmakers_pay_x_wpay_on_you', { wpay, v: wk === 'win' ? '' : ', ' + W.name.toLowerCase() })) : ''}</small></div>`;
+        <small class="wagernote dim">${ready ? (wager ? `${$t('main.boutCard.pays_v_at_x_wpay_v2', { v: wagerReturn(wager, odds.pay, wk), wpay, v2: wk === 'win' ? $t('main.boutCard.if_you_win') : wk === 'clean' ? $t('main.boutCard.if_you_win_barely_touched') : $t('main.boutCard.if_you_win_inside_swift_time', { SWIFT_TIME }) })}` : $t('main.boutCard.the_bookmakers_pay_x_wpay_on_you', { wpay, v: wk === 'win' ? '' : ', ' + W.name.toLowerCase() })) : ''}</small><button class="primary" data-act="fight" data-v="${b.id}" ${ready ? '' : 'disabled'}${tip($t('main.boutCard.key_enter'))}>${$t('main.boutCard.to_the_sand')}</button></div></div>`;
   }
   const H = b.houseId && houseOf(b.houseId), above = H && H.prestige > G.fame;
   // What is particular to this bout, if anything is: said once, on the line with the warnings.
   const cond = b.style ? $t('main.boutCard.cond.stat_names_fighters_only', { STAT_NAMES: STAT_NAMES[b.style].toLowerCase() }) : b.captive ? $t('main.boutCard.cond.they_have_nothing_left_to_lose') : b.defence ? $t('main.boutCard.cond.v_s_title_is_staked', { v: G.title ? G.title.name : $t('main.boutCard.cond.your_man') }) : b.title ? $t('main.boutCard.cond.beat_him_and_the_title_is_yours') : b.novice ? $t('main.boutCard.cond.a_tiro_or_a_gregarius_only') : b.grudge ? $t('main.boutCard.cond.win_or_lose_the_feud_cools') : b.called ? $t('main.boutCard.cond.you_challenged_them_be_sure_to') : H && H.grudge >= 25 ? $t('main.boutCard.cond.feudword_between_you', { feudWord: feudWord(H.grudge).toLowerCase() }) : '';
   const warns = [b.death ? `<span>${$t('main.boutCard.warns.v_sine_missione_to_the_death', { v: b.funeral ? $t('main.boutCard.warns.funeral_games') : b.captive ? $t('main.boutCard.warns.the_triumph') : b.raised ? $t('main.boutCard.warns.at_your_asking') : '' })}</span>` : '', b.hunt ? `<span>${$t('main.boutCard.warns.beasts_give_no_quarter')}</span>` : '',
     b.final ? `<span${tip($t('main.boutCard.warns.win_and_you_win_the_campaign', { FINAL_LOSS, FINAL_WAIT }))}>${$t('main.boutCard.warns.lose_before_the_emperor_final', { FINAL_LOSS, FINAL_WAIT })}</span>` : ''].filter(Boolean).join('');
-  // The card is read whole in the room under the arena's picture: the purse and the fame stand in its heading, and
-  // nothing in it takes two lines that can be said in one.
-  return `<div class="panel bout ${b.done ? 'done' : ''} ${them.length > 2 || (b.death && them.length > 1) ? 'many' : ''}">
+  return `<div class="booking bout ${b.done ? 'done' : ''}">
     <h3><span class="bt"${tip('bout')}>${$t('main.boutCard.bouttitle_vs_swatch_house', { boutTitle: boutTitle(b), swatch: swatch(b.houseId || b.visitId), house: b.house })}</span>
       <span class="stakes"><span${tip('purse')}>${$t('main.boutCard.purse_purse', { purse: b.purse })}</span><span${tip($t('main.boutCard.fame_if_you_win_the_more_excited', { v: above ? $t('main.boutCard.and_this_house_stands_above') : '' }))}>${$t('main.boutCard.fame_fame_v', { fame: b.fame, v: above ? '<i class="gold">&#9650;</i>' : '' })}</span></span></h3>
     ${warns || cond ? `<div class="death boutnote">${warns}${cond ? `<small>${cond}</small>` : ''}</div>` : ''}
-    <div class="list foelist ${them.length > 2 ? 'tight3' : ''} ${them.length > 1 ? 'grid2' : ''}">${foes}</div>
+    <div class="matchup${b.done ? ' settled' : ''}">
+      <section class="fieldside"><div class="sidehead"><strong>${$t('main.booking.opposition')}</strong><span${tip('power')}>${$t('main.booking.might')}</span></div>
+        <div class="foelist ${them.length === 1 ? 'duel' : ''}" data-pane="foes-${b.id}">${foes}</div></section>
+      ${lineup}
+    </div>
     ${body}
   </div>`;
 }
 
-
 function viewArena() {
-  const t = tier(), dg = daysToGames();
-  const road = `<div class="strip"${tip('fame')}>${TIERS.map((x, i) => `<span class="${i === t ? 'cur' : i < t ? 'past' : ''}">${x.name} <b class="num">${x.fame}</b></span>`).join('&rsaquo;')}</div>`;      // (the Emperor's Games, the last step, are named in the heading over it: with them the strip ran to a second line)
+  return `<div class="fill one"><div>${arenaBooking()}</div></div>`;
+}
+function arenaBooking() {
   if (!G.bouts) {
-    // between games: who will be ready when they come, each man a chip that says what is wrong with him if anything is
+    const t = tier(), dg = daysToGames();
+    ui.stakeArm = null; ui.watchArm = false;
+    const target = TIERS[t + 1] ? TIERS[t + 1].fame : FINAL_FAME;
+    const progress = clamp((G.fame - TIERS[t].fame) / (target - TIERS[t].fame), 0, 1);
+    const road = TIERS.map((x, i) => `<li class="${i === t ? 'cur' : i < t ? 'past' : ''}"${i === t ? ' aria-current="step"' : ''}>
+      <span>${x.name}</span><b class="num">${x.fame}</b>
+      ${i === t ? `<i class="tierfill"><i style="width:${100 * progress}%"></i></i>` : ''}</li>`).join('');
     let fitN = 0;
     const ready = G.roster.map(g => {
       const J = jobOf(g), back = J ? J.end - G.day : 0;
-      const [word, cls, short] = J ? (back <= dg ? [$t('main.viewArena.ready.away_back_in_back_week_v', { back, v: back === 1 ? '' : 's' }), 'gold', $t('main.viewArena.ready.back_in_back', { back })] : [$t('main.viewArena.ready.away_over_the_games'), 'bad', 'away'])
+      const [word, cls, short] = J ? (back <= dg ? [$t('main.viewArena.ready.away_back_in_back_week_v', { back, v: back === 1 ? '' : 's' }), 'gold', $t('main.viewArena.ready.back_in_back', { back })] : [$t('main.viewArena.ready.away_over_the_games'), 'bad', $t('main.booking.away')])
         : g.injury > dg ? [$t('main.viewArena.ready.injured_injury_weeks_he_will', { injury: g.injury }), 'bad', $t('main.viewArena.ready.injured_injury_d', { injury: g.injury })] : g.injury > 0 ? [$t('main.viewArena.ready.injured_injury_week_v_healed_in', { injury: g.injury, v: g.injury === 1 ? '' : 's' }), 'gold', $t('main.viewArena.ready.mending_injury_d', { injury: g.injury })]
-        : g.fatigue > 60 ? [$t('main.viewArena.ready.tired_rest_him_before_the_games'), 'bad', 'tired'] : g.hp < maxHp(g) * 0.7 ? [$t('main.viewArena.ready.hurt_rest_will_mend_him'), 'gold', 'hurt'] : ['ready', 'good', ''];
+        : g.fatigue > 60 ? [$t('main.viewArena.ready.tired_rest_him_before_the_games'), 'bad', $t('main.booking.tired')] : g.hp < maxHp(g) * 0.7 ? [$t('main.viewArena.ready.hurt_rest_will_mend_him'), 'gold', $t('main.booking.hurt')] : [$t('main.booking.ready'), 'good', ''];
       if (cls !== 'bad') fitN++;
-      return `<span class="chip rdy ${cls}"${tip(`${g.name}, ${CLASSES[g.cls].name}, might ${might(g)}: ${word}.`)}>${g.name} <span class="num">${might(g)}</span>${short ? ` <small>${short}</small>` : ''}</span>`;
+      return `<div class="readyline"${tip(`${g.name}, ${CLASSES[g.cls].name}, might ${might(g)}: ${word}.`)}>${bookingFace(g)}
+        <span class="identity"><b>${g.name}</b><small>${CLASSES[g.cls].name} · ${might(g)}</small></span>
+        <small class="${cls}">${short || word}</small></div>`;
     }).join('');
     const wait = shutAhead(), shut = arenaShut(), soon = !shut && !!wait;
-    return `<div class="fill even">
-    <div><h2>${shut ? $t('main.viewArena.the_arena_is_shut') : $t('main.viewArena.the_arena_is_quiet')} <small>${shut ? $t('main.viewArena.it_opens_in_v_week_v2', { v: wait.left, v2: wait.left === 1 ? '' : 's' }) : $t('main.viewArena.the_next_games_are_in_dg_week_v', { dg, v: dg === 1 ? '' : 's' })}</small></h2><div class="pane" data-pane="quiet">
-      <div class="quietnote">${shut ? `${$t('main.viewArena.a_greater_arena_is_being_built', { dg })}` : $t('main.viewArena.train_rest_and_arm_your_fighters', { v: soon ? $t('main.viewArena.from_next_week_the_arena_is_shut') : '' })}</div>
-      <div class="subhead">${$t('main.viewArena.who_will_be_ready_v', { v: G.roster.length ? $t('main.viewArena.fitn_of_length_as_things_stand', { fitN, length: G.roster.length }) : '' })}</div>
-      <div class="readymen">${ready || `<span class="dim">${$t('main.viewArena.you_have_no_fighters')}</span>`}</div>${lastGames()}</div></div>
-    <div><h2>${$t('main.viewArena.the_road_to_rome')} <small${tip($t('main.viewArena.fame_opens_greater_arenas_with'))}>${$t('main.viewArena.fame_fame_v', { fame: G.fame, v: G.fame < FINAL_FAME ? $t('main.viewArena.the_emperor_summons_at_final', { FINAL_FAME }) : `<span class="gold">${$t('main.viewArena.the_emperor_summons_you')}</span>` })}</small></h2><div class="pane" data-pane="road">${road}${festivalNote()}${arenaStandings()}</div></div>
-  </div>`;
+    return `<div class="bookinggrid waiting">
+      <div class="booking preparation" data-pane="quiet">
+        <h2>${campSign('arena')}<span>${shut ? $t('main.viewArena.the_arena_is_shut') : $t('main.viewArena.the_arena_is_quiet')} <small>${shut ? $t('main.viewArena.it_opens_in_v_week_v2', { v: wait.left, v2: wait.left === 1 ? '' : 's' }) : $t('main.viewArena.the_next_games_are_in_dg_week_v', { dg, v: dg === 1 ? '' : 's' })}</small></span></h2>
+        <div class="quietnote">${shut ? `${$t('main.viewArena.a_greater_arena_is_being_built', { dg })}` : $t('main.viewArena.train_rest_and_arm_your_fighters', { v: soon ? $t('main.viewArena.from_next_week_the_arena_is_shut') : '' })}</div>
+        <div class="subhead">${$t('main.viewArena.who_will_be_ready_v', { v: G.roster.length ? $t('main.viewArena.fitn_of_length_as_things_stand', { fitN, length: G.roster.length }) : '' })}</div>
+        <div class="readymen ${G.roster.length > 4 ? 'crowded' : ''}">${ready || `<span class="dim">${$t('main.viewArena.you_have_no_fighters')}</span>`}</div>
+        ${lastGames()}
+      </div>
+      <div class="booking road" data-pane="road">
+        <h2>${titleCrest()}${$t('main.viewArena.the_road_to_rome')}</h2>
+        <ol class="tiers"${tip('fame')}>${road}</ol>
+        <small${tip($t('main.viewArena.fame_opens_greater_arenas_with'))}>${$t('main.viewArena.fame_fame_v', { fame: G.fame, v: G.fame < FINAL_FAME ? $t('main.viewArena.the_emperor_summons_at_final', { FINAL_FAME }) : `<span class="gold">${$t('main.viewArena.the_emperor_summons_you')}</span>` })}</small>
+        ${festivalNote()}
+      </div>
+      ${arenaStandings()}
+    </div>`;
   }
+  // A fighter entered in the tournament is no longer available on any line of the card.
+  for (const b of G.bouts) if (!b.done && ui.picks[b.id]) ui.picks[b.id] = ui.picks[b.id].filter(id => byId(id) && boutFit(b, byId(id)));
   const items = (G.tourney ? [{ id: 'lists' }] : []).concat(G.bouts);
-  let cur = keepSel('bsel', items);
-  if (cur && cur.done && G.bouts.some(b => !b.done)) { cur = G.bouts.find(b => !b.done); ui.bsel = cur.id; }   // move on to the next bout still to fight
-  const rows = items.map(b => {
-    if (b.id === 'lists') return lrow('bsel', 'lists', `<div class="grow">${$t('main.viewArena.rows.the_lists_name_eight_fighters', { name: FESTIVALS.tourney.name })}</div>`);
+  const cur = keepSel('bsel', items);
+  const rows = items.map((b, i) => {
+    if (b.id === 'lists') return lrow('bsel', 'lists', `${titleCrest()}<div class="grow">${$t('main.viewArena.rows.the_lists_name_eight_fighters', { name: FESTIVALS.tourney.name })}</div>`);
     const bt = b.done ? null : bestBoutTeam(b), chosen = (ui.picks[b.id] || []).map(byId).filter(Boolean);
-    return lrow('bsel', b.id, `<div class="grow"><span class="t ${b.title ? 'gold' : ''}">${boutTitle(b)}${b.death || b.hunt ? ` <span class="chip red">${$t('main.lastGames.rows.to_the_death')}</span>` : ''}${b.fest ? ` <span class="chip gold"${tip($t('main.viewArena.rows.one_of_the_festivals_own_bouts'))}>${$t('main.viewArena.rows.festival')}</span>` : ''}</span>
+    return lrow('bsel', b.id, `<span class="boutno" aria-hidden="true">${String(i + (G.tourney ? 0 : 1)).padStart(2, '0')}</span><div class="grow"><span class="t ${b.title ? 'gold' : ''}">${boutTitle(b)}${b.death || b.hunt ? ` <span class="chip red">${$t('main.lastGames.rows.to_the_death')}</span>` : ''}${b.fest ? ` <span class="chip gold"${tip($t('main.viewArena.rows.one_of_the_festivals_own_bouts'))}>${$t('main.viewArena.rows.festival')}</span>` : ''}</span>
         <small>${$t('main.viewArena.rows.vs_swatch_house_might_join_v', { swatch: swatch(b.houseId || b.visitId), house: b.house, join: boutEnemies(b).map(might).join(' + '), v: chosen.length ? ` &middot; <span class="gold">${namesOf(chosen)}</span>` : '' })}</small></div>
         ${b.done ? '' : `<div class="bestodds"${tip(bt ? $t('main.viewArena.rows.the_best_you_could_send_namesof', { namesOf: namesOf(bt.men) }) : $t('main.viewArena.rows.you_have_too_few_men_fit_to'))}>${bt ? `${$t('main.viewContracts.rows.oddsbar_at_best_aspct', { oddsBar: oddsBar(bt.p), asPct: asPct(bt.p) })}` : `<small class="bad">${$t('main.viewArena.rows.too_few_fit')}</small>`}</div>`}
-        <span class="end">${b.done ? (b.res ? boutResLine(b.res) : `<span class="dim">${$t('main.viewArena.rows.fought')}</span>`) : `<b class="gold num">${b.purse}</b> <span class="num dim">+${b.fame}</span>`}</span>`, b.done ? 'done' : '');
+        <span class="end">${b.done ? (b.res ? boutResLine(b.res) : `<span class="dim">${$t('main.viewArena.rows.fought')}</span>`) : `<b class="gold num"${tip('purse')}>${ic('coin')} ${b.purse}</b><small class="num"${tip('fame')}>+${b.fame}</small>`}</span>`, b.done ? 'done' : '');
   }).join('');
   const left = G.bouts.filter(b => !b.done), fit = G.roster.filter(canFight).length, purse = left.reduce((n, b) => n + b.purse, 0);
   const fought = G.bouts.filter(b => b.res).map(b => b.res), CP = left.length ? cardPlan() : null;
@@ -1637,15 +1671,16 @@ function viewArena() {
   const more = `${(G.streak || 0) >= 2 ? `<span class="gold"${tip($t('main.viewArena.more.a_run_of_victories_draws_the', { v: G.bestStreak || 0 }))}>${$t('main.viewArena.more.streak_won_running_v_fame', { streak: G.streak, v: Math.round(streakBonus() * 100) })}</span>` : ''}
 ${titleYours() ? `<span class="gold"${tip($t('main.viewArena.more.your_man_holds_the_championship'))}>${$t('main.viewArena.more.name_is_champion', { name: G.title.name })}</span>` : ''}
 ${G.fix ? `<span class="bad"><b>${$t('main.viewArena.more.you_have_agreed_to_lose_your')}</b></span>` : ''}${fought.length ? `<span${tip($t('main.viewArena.more.this_weeks_total_so_far_money'))}>${$t('main.viewArena.more.so_far_cardline', { cardLine: cardLine(cardSum(fought)) })}</span>` : ''}`.trim();
-  return `<div class="fill even">
-    <div><div class="schoolbar phead"><h2>${$t('main.viewArena.this_weeks_games')}</h2><div class="tally">
+  return `<div class="bookinggrid">
+    <div class="booking gamecard"><div class="billhead"><h2>${titleCrest()}${$t('main.viewArena.this_weeks_games')}</h2>
+        <div class="billcount">
         <span class="${left.length ? 'gold' : ''}">${$t('main.viewArena.length_to_fight', { length: left.length })}</span>
         <span class="${fit ? '' : 'bad'}"${tip($t('main.viewArena.a_man_fights_once_a_week_whoever'))}>${$t('main.viewArena.fit_fit', { fit })}</span>
         ${left.length ? `<span${tip('purse')}>${$t('main.viewArena.purses_purse', { purse })}</span>` : `<span>${$t('main.viewArena.the_games_are_done')}</span>`}</div>
-        ${left.length > 1 ? `<div class="acts mini"><button class="mini" data-act="bfill" ${planned.length && !same ? '' : 'disabled'}${tip(planned.length ? $t('main.viewArena.enters_men_in_v_at_once_the', { v: planned.length === left.length ? $t('main.viewArena.every_bout') : $t('main.viewArena.length_of_the_length2_bouts', { length: planned.length, length2: left.length }), v2: CP.skipped.length ? $t('main.viewArena.a_bout_your_best_men_would') : '' }) : $t('main.viewArena.there_is_no_bout_here_that_your'))}>${same && planned.length ? $t('main.viewArena.card_filled') : $t('main.viewArena.fill_the_card')}</button>${anyPick ? `<button class="mini" data-act="bclear"${tip($t('main.viewArena.take_every_man_off_the_card_and'))}>${$t('main.viewArena.clear')}</button>` : ''}</div>` : ''}</div>
+        ${left.length > 1 ? `<div class="acts mini"><button class="mini" data-act="bfill" ${planned.length && !same ? '' : 'disabled'}${tip(planned.length ? $t('main.viewArena.enters_men_in_v_at_once_the', { v: planned.length === left.length ? $t('main.viewArena.every_bout') : $t('main.viewArena.length_of_the_length2_bouts', { length: planned.length, length2: left.length }), v2: CP.skipped.length ? $t('main.viewArena.a_bout_your_best_men_would') : '' }) : $t('main.viewArena.there_is_no_bout_here_that_your'))}>${same && planned.length ? $t('main.viewArena.card_filled') : $t('main.viewArena.fill_the_card')}</button><button class="mini" data-act="bclear" ${anyPick ? '' : 'disabled'}${tip($t('main.viewArena.take_every_man_off_the_card_and'))}>${$t('main.viewArena.clear')}</button></div>` : ''}</div>
       ${more ? `<div class="daymore">${more}</div>` : ''}
-      <div class="pane" data-pane="bouts"><div class="panel list ${items.length > 6 ? $t('main.viewArena.longcard_oneline') : items.length > 5 ? 'longcard' : ''}">${rows}</div></div></div>
-    <div><div class="pane" data-pane="bout">${festivalNote(true)}${cur ? (cur.id === 'lists' ? tourneyPanel() : boutCard(cur)) : ''}</div></div>
+      <div class="billrows${items.length > 4 ? ' longbill' : ''}" data-pane="bouts" data-pg="bouts" data-pg-min="1" data-pg-name="${$t('main.viewArena.this_weeks_games')}">${rows}</div>${festivalNote(true)}</div>
+    <div class="bookingdetail" data-pane="booking-${cur ? cur.id : 0}">${cur ? (cur.id === 'lists' ? tourneyPanel() : boutCard(cur)) : ''}</div>
   </div>`;
 }
 
@@ -1653,7 +1688,9 @@ ${G.fix ? `<span class="bad"><b>${$t('main.viewArena.more.you_have_agreed_to_los
 function arenaStandings() {
   const T = G.title, holder = titleHolder(), W = G.tally.wins, L = G.tally.losses;
   const ranks = arenaRanks(7).map((x, n) => `<div class="rankrow ${x.h === null ? 'yours' : ''}"><b class="num">${n + 1}</b><span class="nm">${x.h === null ? '' : swatch(x.h)}${x.g.name}${holder === x.g ? ` <span class="chip gold"${tip($t('main.arenaStandings.ranks.he_holds_the_championship_of_the'))}>${$t('main.arenaStandings.ranks.champion')}</span>` : ''}</span><small>${x.h === null ? $t('main.arenaStandings.ranks.yours') : houseDef(x.h).name}</small><small class="num">${x.g.wins || 0}W ${x.g.losses || 0}L</small><b class="num"${tip('power')}>${might(x.g)}</b></div>`).join('');
-  return `<div class="panel standings"><div class="kvs three">
+  return `<div class="booking standings" data-pane="standings">
+    <h2>${campSign('swords')}${$t('main.booking.standings')}</h2>
+    <div class="kvs three">
       <div>${$t('main.arenaStandings.record_w_l', { W, L })}<small${tip($t('main.arenaStandings.festival_crowns_held_by_the', { v: Object.keys(G.trophies || {}).map(k => `${FESTIVALS[k].name} \u00d7${G.trophies[k]}`).join(', ') || $t('main.arenaStandings.none_yet') }))}>${W + L ? Math.round(W / (W + L) * 100) + '%' + (trophies() ? '' : ' won') : $t('main.arenaStandings.no_bout_fought_yet')}${trophies() ? ` &middot; <i class="gold" style="font-style:normal">${trophies()} crown${trophies() === 1 ? '' : 's'}</i>` : ''}</small></div>
       <div${tip($t('main.arenaStandings.each_win_in_a_row_adds_2_to_the'))}><span>${$t('main.arenaStandings.won_running')}</span><b class="num ${(G.streak || 0) >= 2 ? 'gold' : ''}">${G.streak || 0}</b><small>${$t('main.arenaStandings.longest_v', { v: G.bestStreak || 0 })}</small></div>
       <div${tip($t('main.arenaStandings.from_the_second_arena_up_there'))}><span>${$t('main.arenaStandings.ranks.champion')}</span><b class="${T && T.house === null ? 'gold' : ''}" style="font-size:15px">${holder ? holder.name : '&mdash;'}</b><small>${!holder ? (tier() < 1 ? $t('main.arenaStandings.the_pits_crown_no_one') : $t('main.arenaStandings.the_title_stands_empty')) : T.house === null ? $t('main.arenaStandings.yours_defences_defence_v', { defences: T.defences, v: T.defences === 1 ? '' : 's' }) : houseDef(T.house).name}</small></div>
@@ -2314,10 +2351,17 @@ function tourneyPanel() {
     const what = e.you ? (me ? `${me.name}, yours: ${CLASSES[me.cls].name}, might ${might(me)}.` : $t('main.tourneyPanel.ent.the_place_kept_for_your_man_if'))
       : g ? `${e.name} of ${houseDef(e.hid).name}: ${CLASSES[g.cls].name}, might ${might(g)}, ${g.wins}W ${g.losses}L.${T.state === 'running' && !outNow && tHealth(g) < 0.995 ? $t('main.tourneyPanel.ent.what_the_rounds_have_cost_him_he', { v: Math.round(tHealth(g) * 100) }) : ''}` : `${e.name} of ${houseDef(e.hid).name}.`;
     const held = !e.you && G.laurels && G.laurels.length && G.laurels[G.laurels.length - 1].gid === e.gid && G.laurels[G.laurels.length - 1].day !== G.day;
-    return `<div class="bent ${e.you ? 'you' : ''} ${outNow ? 'out' : ''} ${canBet && ui.tbet === key ? 'sel' : ''}" ${canBet && o ? `data-act="tbetpick" data-v="${key}"` : ''}${tip(what + (held ? $t('main.tourneyPanel.ent.he_took_the_laurel_last_time') : '') + (o && r === 0 && T.state !== 'done' ? $t('main.tourneyPanel.ent.the_bookmakers_give_him_aspct', { asPct: asPct(o.p), pay: o.pay, v: canBet ? $t('main.tourneyPanel.ent.click_to_back_him') : '' }) : ''))}>${e.you ? '' : swatch(e.hid)}<span>${name}</span>${held ? '<i>&#9733;</i>' : ''}${g && r === 0 ? `<b class="num">${might(g)}</b>` : ''}</div>`;
+    const bettable = canBet && o, tag = bettable ? 'button' : 'div';
+    return `<${tag} class="bent ${e.you ? 'you' : ''} ${outNow ? 'out' : ''} ${bettable && ui.tbet === key ? 'on' : ''}" ${bettable ? `data-act="tbetpick" data-v="${key}" aria-pressed="${ui.tbet === key}"` : ''}${tip(what + (held ? $t('main.tourneyPanel.ent.he_took_the_laurel_last_time') : '') + (o && r === 0 && T.state !== 'done' ? $t('main.tourneyPanel.ent.the_bookmakers_give_him_aspct', { asPct: asPct(o.p), pay: o.pay, v: canBet ? $t('main.tourneyPanel.ent.click_to_back_him') : '' }) : ''))}>${e.you ? '' : swatch(e.hid)}<span>${name}</span>${held ? '<i>&#9733;</i>' : ''}${bettable ? `<small class="price">×${o.pay}</small>` : ''}${g && r === 0 ? `<b class="num">${might(g)}</b>` : ''}</${tag}>`;
   };
-  const heads = ['Quarter-finals', 'Semi-finals', $t('main.tourneyPanel.heads.final'), $t('main.tourneyPanel.heads.laurel')];
-  const bracket = `<div class="bracket">${[0, 1, 2, 3].map(r => `<div class="bcol"><div class="bhead">${cols[0].length < 8 && r === 0 ? $t('main.tourneyPanel.bracket.the_field') : heads[r]}</div><div class="bents">${(cols[r] || []).map(e => ent(e, r)).join('')}</div></div>`).join('')}</div>`;
+  const heads = [$t('main.booking.quarters'), $t('main.booking.semis'), $t('main.tourneyPanel.heads.final'), $t('main.tourneyPanel.heads.laurel')];
+  // Draw the paths for a full field. Watching without entering leaves a bye in the first round.
+  const bracket = `<div class="bracket">${heads.map((heading, r) => {
+    const slots = cols[r] ? cols[r].map(e => ent(e, r)).join('') : r === 3 ? titleCrest()
+      : Array.from({ length: 8 >> r }, () => '<i class="vacancy" aria-hidden="true"></i>').join('');
+    const pairs = r < 3 && cols[0].length === 8 ? `<div class="paths" aria-hidden="true">${'<i></i>'.repeat(4 >> r)}</div>` : '';
+    return `<div class="bcol"><div class="bhead">${cols[0].length < 8 && r === 0 ? $t('main.tourneyPanel.bracket.the_field') : heading}</div><div class="bents">${slots}${pairs}</div></div>`;
+  }).join('')}</div>`;
   // the bet on the laurel
   let bet = '';
   if (T.bet) bet = `<div class="tbet">${$t('main.tourneyPanel.your_bet_stake_on_name_at_x_pay', { stake: T.bet.stake, name: T.bet.name, pay: T.bet.pay, v: T.bet.settled ? (T.bet.won ? `${$t('main.tourneyPanel.it_pays_gain', { gain: T.bet.gain })}` : `${$t('main.tourneyPanel.lost')}`) : `${$t('main.tourneyPanel.to_pay_v', { v: Math.round(T.bet.stake * T.bet.pay) })}` })}</div>`;
@@ -2333,29 +2377,29 @@ function tourneyPanel() {
   if (open) {
     const avail = G.roster.filter(canFight);
     if (!avail.some(g => g.id === ui.tpick)) ui.tpick = null;
-    const chips = avail.map(g => `<span class="chip pick ${ui.tpick === g.id ? 'on' : ''}" data-act="tpick" data-v="${g.id}">${g.name} <span class="num">${might(g)}</span></span>`).join('')
+    const chips = avail.map(g => `<button class="mini ${ui.tpick === g.id ? 'on' : ''}" aria-pressed="${ui.tpick === g.id}" data-act="tpick" data-v="${g.id}">${g.name} <span class="num">${might(g)}</span></button>`).join('')
       || `<span class="dim">${$t('main.tourneyPanel.chips.no_one_is_fit_to_enter')}</span>`;
-    body = `<div class="sendmen ${avail.length > 8 ? 'lots' : ''}"><span class="lbl"${tip($t('main.tourneyPanel.choose_a_champion_he_may_fight'))}>${$t('main.tourneyPanel.your_champion')}</span>${chips}</div>
+    body = `<div class="sendmen acts mini"><span class="lbl"${tip($t('main.tourneyPanel.choose_a_champion_he_may_fight'))}>${$t('main.tourneyPanel.your_champion')}</span>${chips}</div>
       <div class="row fightrow"><button class="primary" data-act="tenter" ${ui.tpick && G.denarii >= T.fee ? '' : 'disabled'}${tip(G.denarii < T.fee ? $t('main.tourneyPanel.the_entry_fee_is_fee_denarii_and', { fee: T.fee }) : $t('main.tourneyPanel.he_is_entered_and_the_draw_is'))}>${$t('main.tourneyPanel.enter_the_lists_fee', { fee: T.fee })}</button>
         <button class="mini ${ui.watchArm ? 'primary' : ''}" data-act="twatch"${tip($t('main.tourneyPanel.enter_nobody_and_watch_it_fought'))}>${ui.watchArm ? $t('main.tourneyPanel.sure_watch') : $t('main.tourneyPanel.watch_from_the_stands')}</button>${pastRow.replace('class="tpast"', 'class="tpast inrow"')}</div>`;
   } else if (T.state === 'running' && T.bout && me) {
     const o = winOdds([me], boutEnemies(T.bout)), foe = boutEnemies(T.bout)[0], tb = tendBlock();
-    const wager = Math.min(ui.wagers[T.bout.id] || 0, Math.max(0, G.denarii));
+    const wager = boutStake(T.bout);
     const tend = T.round === 0 ? '' : `<div class="tbet"><span class="lbl"${tip($t('main.tourneyPanel.tend.between_rounds_he_gets_a_little'))}>${$t('main.tourneyPanel.tend.between_rounds')}</span>${T.tended
       ? `<span class="gold">${TENDS[T.tended].name}</span>`
       : Object.keys(TENDS).map(k => `<button class="mini" data-act="ttend" data-v="${k}" ${tb ? 'disabled' : ''}${tip(TENDS[k].what)}>${TENDS[k].name}</button>`).join('')}</div>`;
     body = `<div class="kvs three">
         <div><span>${ROUND_NAMES[T.round]}</span><b style="font-size:15px">${foe ? foe.name : '&mdash;'}</b><small>${foe ? $t('main.tourneyPanel.name_might_might', { name: CLASSES[foe.cls].name, might: might(foe) }) : ''}</small></div>
         <div><span>${me.name}</span><b class="num ${me.hp < maxHp(me) * 0.5 ? 'bad' : ''}">${Math.round(me.hp)}/${maxHp(me)}</b><small>${$t('main.tourneyPanel.health_might_might_v', { might: might(me), v: me.whet ? $t('main.tourneyPanel.blade_whetted') : '' })}</small></div>
-        <div><span>${$t('main.tourneyPanel.chance')}</span><b class="num ${o.p >= 0.5 ? 'good' : 'bad'}">${asPct(o.p)}</b><small>${$t('main.tourneyPanel.the_bookmakers_pay_x_pay', { pay: o.pay })}</small></div></div>
+        <div><span>${$t('main.tourneyPanel.chance')}</span><b class="num ${o.p >= 0.5 ? 'good' : 'bad'}">${asPct(o.p)}</b><small>${$t('main.tourneyPanel.the_bookmakers_pay_x_pay', { pay: wagerReturn(100, o.pay, 'win') / 100 })}</small></div></div>
       ${tend}
-      <div class="wagerrow"><span class="lbl"${tip('wager')}>${$t('main.boutCard.wager')}</span><div class="acts mini">${[0, 25, 50, 100, 250, 500].filter(w => w <= Math.max(0, G.denarii)).map(w => `<button class="mini ${w === wager ? 'on' : ''}" data-act="wagerset" data-v="${T.bout.id}" data-w="${w}">${w || 'None'}</button>`).join('')}</div>
-        <small class="dim" style="margin-left:8px;flex:1">${wager ? $t('main.tourneyPanel.pays_v_if_he_wins', { v: Math.round(wager * o.pay) }) : ''}</small>
+      <div class="wagerrow"><span class="lbl"${tip('wager')}>${$t('main.boutCard.wager')}</span><div class="acts mini">${wagerButtons(T.bout)}</div>
+        <small class="dim" style="margin-left:8px;flex:1">${wager ? $t('main.tourneyPanel.pays_v_if_he_wins', { v: wagerReturn(wager, o.pay, 'win') }) : ''}</small>
         <button class="primary" data-act="tfight"${tip($t('main.boutCard.key_enter'))}>${$t('main.boutCard.to_the_sand')}</button></div>`;
   } else {
     body = T.champion === 'you' ? `<b class="gold">${$t('main.tourneyPanel.your_man_wears_the_laurel')}</b>` : `<span>${$t('main.tourneyPanel.v_v2_takes_the_laurel', { v: T.champion || $t('main.tourneyPanel.a_rival'), v2: T.championHouse ? $t('main.tourneyPanel.of_name', { name: houseDef(T.championHouse).name }) : '' })}</span>`;
   }
-  return `<div class="panel bout lists"><h3>${$t('main.tourneyPanel.the_lists_prizes', { prizes })}</h3>
+  return `<div class="booking bout lists"><h3>${$t('main.tourneyPanel.the_lists_prizes', { prizes })}</h3>
     ${bracket}
     ${T.state === 'done' && T.log.length ? `<div class="dim tlog">${T.log.slice(-2).join('<br>')}</div>` : ''}
     ${bet}
@@ -3095,6 +3139,11 @@ function paintPortraits(root) {
     const V = visitorOf(hid), g = (V ? V.men : houseOf(hid).roster).find(x => x.id === +gid), d = V || houseDef(hid);
     if (g) drawPortrait(cv, g, 1, d.col, d.colD);
   });
+  R.querySelectorAll('[data-opponent]').forEach(cv => {
+    const [id, gid] = cv.dataset.opponent.split(':'), b = (G.bouts || []).find(x => x.id === +id);
+    const g = b && boutEnemies(b).find(x => x.id === +gid);
+    if (g) drawPortrait(cv, g, 1);
+  });
   R.querySelectorAll('[data-mportrait]').forEach(cv => { const g = G.market.find(m => m.id === +cv.dataset.mportrait) || (G.auction && G.auction.g.id === +cv.dataset.mportrait ? G.auction.g : null); if (g) drawPortrait(cv, g, 0); });
   R.querySelectorAll('[data-folk]').forEach(cv => { const who = folkSaid(cv.dataset.folk); if (who) drawPortrait(cv, who[0], 1, who[1], who[2]); });
 }
@@ -3332,7 +3381,7 @@ function startFight(boutId, tourneyBout) {
   if (!b || b.done) return;
   const picks = tourneyBout ? [byId(G.tourney.entrant)].filter(Boolean) : (ui.picks[b.id] || []).map(byId).filter(g => g && boutFit(b, g));
   if (picks.length !== b.size) return;
-  const wager = Math.min(ui.wagers[b.id] || 0, Math.max(0, G.denarii));
+  const wager = boutStake(b);
   const odds = winOdds(picks, boutEnemies(b));
   G.denarii -= wager;
   const side = b.houseId ? houseDef(b.houseId) : b.visitId ? visitorOf(b.visitId) : null;      // whose colours the other side wears
@@ -3754,6 +3803,10 @@ function finishFight() {
     return;
   }
   const r = applyBoutResult(f.bout, B, f.wager, f.pay, f.wkind);
+  if (ui.bsel === f.bout.id) {
+    const next = G.bouts.find(b => !b.done);
+    if (next) ui.bsel = next.id;
+  }
   fought(f.bout.death ? $t('main.finishFight.to_the_death') : f.bout.hunt ? 'hunt' : 'bout', r.win, { purse: r.purse, wager: r.wager, paid: r.wagerGain || 0 });
   SFX.play(r.win ? 'victory' : 'defeat'); SFX.music(null);          // the fanfare has the floor
   const mood = r.avgExc > 0.55 ? [$t('main.finishFight.mood.roaring'), $t('main.finishFight.mood.on_its_feet')] : r.avgExc > 0.3 ? [$t('main.finishFight.mood.pleased'), $t('main.finishFight.mood.a_good_showing')] : [$t('main.finishFight.mood.restless'), $t('main.finishFight.mood.it_wanted_more')];
@@ -3824,8 +3877,8 @@ const ACTIONS = {
     if (G.over) { checkEnd(); return; }
     const open = G.bouts ? G.bouts.filter(b => !b.done).length : 0;
     if (open && G.roster.some(canFight) && !ui.confirmSkip) {      // asked every time: to stay is not to have been asked (forceend is the answer that ends it)
-      showModal(`<h2>${$t('main.ACTIONS.endday.leave_the_games')}</h2><p>${$t('main.ACTIONS.endday.there_v_to_be_fought_this_week', { v: open === 1 ? $t('main.ACTIONS.endday.is_still_a_bout') : $t('main.ACTIONS.endday.are_still_open_bouts', { open }) })}</p>
-        <div class="row"><button data-act="close">${$t('main.ACTIONS.endday.stay')}</button><button class="primary" data-act="forceend">${$t('main.ACTIONS.endday.end_the_week')}</button></div>`);
+      showModal(`<div class="leavegames"><h2>${campSign('swords')}${$t('main.ACTIONS.endday.leave_the_games')}</h2><p>${$t('main.ACTIONS.endday.there_v_to_be_fought_this_week', { v: open === 1 ? $t('main.ACTIONS.endday.is_still_a_bout') : $t('main.ACTIONS.endday.are_still_open_bouts', { open }) })}</p>
+        <div class="row"><button data-act="close">${$t('main.ACTIONS.endday.stay')}</button><button class="primary" data-act="forceend">${$t('main.ACTIONS.endday.end_the_week')}</button></div></div>`);
       return;
     }
     ui.confirmSkip = false;
@@ -3854,7 +3907,10 @@ const ACTIONS = {
     if (G.pendingEvent) showEvent();          // another matter is waiting behind this one
   },
   dossier(v) { if (manOpen()) return ACTIONS.manopen(v); ui.sel = +v; villageWalkTo('ludus'); render(); },      // (a friend or a rival clicked in a man's story: on his page, the page turns to that man)
-  rowsel(v, w) { ui[v] = /^\d+$/.test(w) ? +w : w; render(); },
+  rowsel(v, w) {
+    if (v === 'bsel' && String(ui.bsel) !== String(w)) { ui.stakeArm = null; ui.watchArm = false; }
+    ui[v] = /^\d+$/.test(w) ? +w : w; render();
+  },
   dtab(v) { ui.dtab = v; render(); },
   rtab(v) { ui.rtab = v; render(); },
   panetab(v, w) { ui[v] = w; render(); },
@@ -4097,7 +4153,7 @@ const ACTIONS = {
     SFX.ui(G.ruin ? 'thud' : isGamesDay() ? 'herald' : 'day');
     showWhatCame();
   },
-  tpick(v) { ui.tpick = +v; render(); },
+  tpick(v) { ui.watchArm = false; ui.tpick = +v; render(); },
   tenter() { if (enterTourney(ui.tpick)) { ui.tpick = null; render(); } },
   tbetpick(v) { ui.tbet = ui.tbet === v ? null : v; render(); },
   tbet(v) { if (ui.tbet && tourneyBet(ui.tbet, +v)) { ui.tbet = null; SFX.ui('coin'); save(); } render(); },
@@ -4877,7 +4933,7 @@ document.addEventListener('keydown', e => {
   }
   if (ui.tab === 'arena' && k === 'b') return press($('#view [data-act=bbest]'));
   if (ui.tab === 'arena' && k === 'f') return press($('#view [data-act=bfill]'));
-  if (ui.tab === 'arena' && k === 'Enter' && at.tagName !== 'BUTTON') return press($('#view [data-act=fight]'));
+  if (ui.tab === 'arena' && k === 'Enter' && at.tagName !== 'BUTTON') return press($('#view [data-act=fight], #view [data-act=tfight]'));
   if (k === 'b' && ui.tab === 'market') return press($('#view [data-act=buy]'));
   if (k === 'b' && ui.tab === 'smith') return press($('#view [data-act=smithbuy]'));
   if (k === 'b' && ui.tab === 'contracts') return press($('#view [data-act=cbest]'));

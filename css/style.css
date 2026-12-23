@@ -85,8 +85,6 @@ select { padding: 4px 6px; max-width: 100%; }
 
 .pips { letter-spacing: 3px; color: var(--gold); }
 
-.bout .foes { margin: 8px 0; font-size: 14px; }
-.bout.done { opacity: .5; }
 .death { color: #f08a7c; text-transform: uppercase; letter-spacing: .08em; font-size: 12px; }
 
 .log { max-height: 60vh; overflow: auto; font-size: 14px; }
@@ -378,10 +376,6 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 .dossier .dbody { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 8px 4px 0 0; }
 .statrow { margin: 2px 0; }
 .sep { margin: 8px 0; }
-.strip { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; font-size: 12px; margin-bottom: 8px; color: var(--dim); }
-.strip span { padding: 1px 8px; border: 1px solid var(--bronze-d); background: #1c140f; }
-.strip .cur { color: var(--gold); border-color: var(--gold); }
-.strip .past { opacity: .55; }
 .threecol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .log { max-height: none; }
 
@@ -890,18 +884,7 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 .skulls { flex: none; display: inline-flex; gap: 2px; }
 .skulls i { width: 7px; height: 8px; background: #e2695c; border-radius: 2px 2px 1px 1px; box-shadow: inset 0 -2px 0 #9a3a30; }
 
-/* the arena screen: who you face, who should go, and what the bookmakers think */
-.bout { display: grid; gap: 7px; }
-.bout h3 { margin: 0; }
-.foelist { border-top: 1px solid rgba(110, 72, 26, .45); border-bottom: 1px solid rgba(110, 72, 26, .45); }
-.lrow.foe { min-height: 38px; padding: 3px 2px; }
-.lrow.foe .end { font-size: 15px; width: 34px; color: #f08a7c; }
-.lrow.foe .notes { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 .chip.pick small { font-size: 9px; opacity: .7; text-transform: uppercase; letter-spacing: .05em; }
-.wagerrow { display: flex; align-items: center; gap: 8px; }
-.wagerrow .lbl { font: 10px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
-.wagerrow small { font-size: 12px; }
-.wagerrow .acts.mini button { min-width: 34px; font-size: 11px; }
 .lrow .end.good { color: #9fce86; font-size: 12px; } .lrow .end.bad { color: #f08a7c; font-size: 12px; }
 
 /* the dossier's other pages: kit, orders and his story */
@@ -1557,53 +1540,12 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 .patron .buyrow small { font-size: 11.5px; line-height: 1.2; }
 [data-pane="patrons"] .threecol { min-height: 100%; }      /* what height is left over goes into the cards, above the gift */
 
-/* The arena's screen is read whole too. On a games week the heading and the day's figures share a line, the list of
-   bouts closes up as it grows, and the bout's card says each thing on one line. */
-.daymore { display: flex; flex-wrap: wrap; gap: 1px 14px; padding: 3px 2px 0; font-size: 12px; color: var(--dim); }
-.daymore .gold { color: var(--gold); } .daymore .bad { color: #f08a7c; } .daymore b { color: var(--text); }
-.schoolbar.phead .acts.mini { align-self: center; }
-[data-pane="bouts"], [data-pane="bout"] { margin-top: 6px; }
-[data-pane="bout"] .festline { margin-bottom: 6px; }
 .panel.list.oneline .lrow { min-height: 0; height: 26px; padding-top: 0; padding-bottom: 0; }
-.panel.bout { gap: 6px; padding: 9px 13px; }
-.bout h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.bout h3 .bt { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bout h3 .stakes { flex: none; display: flex; gap: 12px; font: normal 12px Georgia, serif; letter-spacing: 0; text-transform: none; color: var(--dim); }
-.bout h3 .stakes b { font-size: 15px; } .bout h3 .stakes i { font-style: normal; font-size: 9px; margin-left: 2px; }
-.death.boutnote { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; }
-.boutnote small { font: 12px Georgia, serif; letter-spacing: 0; text-transform: none; color: var(--dim); }
-.sendmen { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.sendmen .lbl { font: 10px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); margin-right: 4px; cursor: var(--cur); }
-.sendmen .chip { margin: 0; padding: 2px 8px; }
-.sendmen button.mini { margin-left: auto; }
-.sendmen.lots { gap: 3px; } .sendmen.lots .chip { padding: 1px 6px; font-size: 12px; }      /* a big school's men still stand in two rows */
-.oddsline { display: flex; align-items: center; gap: 10px; font-size: 13px; line-height: 1.3; }
-.oddsline .bar { flex: 1; min-width: 60px; height: 8px; margin: 0; }
-.bout .fightrow { margin: 0; align-items: center; flex-wrap: nowrap; } .bout .fightrow > button { flex: none; }
-.bout .fightrow button.primary { padding: 5px 16px; }
-.foelist.tight3 .lrow.lud canvas { width: 26px !important; height: 30px !important; }
-.foelist.tight3 .lrow.lud .t { line-height: 1.2; } .foelist.tight3 .lrow.lud .l2 { height: 17px; margin-top: 0; }
-.bout.lists .bracket { margin: 0; } .bout.lists .bent { line-height: 13px; } .bout.lists .bents .bent:nth-child(even) { margin-bottom: 2px; }
-.bout.lists .tbet, .bout.lists .tpast { margin-top: 0; } .panel.bout.lists { gap: 5px; padding: 8px 13px; } .panel.bout.many { gap: 5px; } .bout.lists .wagerrow button.primary { padding: 4px 14px; }
-/* Between games: who will be ready is a run of chips, the last games a line to a bout, and the road to Rome a strip,
-   the festival in two lines and the standings closed up. */
 .quietnote { font-size: 13px; line-height: 1.35; color: var(--dim); } .quietnote b { color: var(--gold); font-weight: normal; }
 .subhead { display: flex; align-items: baseline; gap: 10px; margin: 8px 0 4px; padding-bottom: 2px; border-bottom: 1px solid rgba(110, 72, 26, .45); }
 .subhead span { flex: none; font: 700 12px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
 .subhead small { min-width: 0; font-size: 12px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.readymen { display: flex; flex-wrap: wrap; gap: 4px; }
-.chip.rdy { margin: 0; padding: 2px 8px; font: 13px Georgia, serif; text-transform: none; letter-spacing: 0; cursor: var(--cur); }
-.chip.rdy.good { border-color: #5f9a48; } .chip.rdy.gold { color: var(--text); } .chip.rdy.bad { border-color: var(--red); }
-.chip.rdy small { font-size: 10.5px; margin-left: 2px; } .chip.rdy.gold small { color: var(--gold); } .chip.rdy.bad small { color: #f08a7c; }
-.panel.list.lastgames .lrow { min-height: 0; height: 24px; padding-top: 0; padding-bottom: 0; }
-.gresrows.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px; }
 .lastgames .gresrows .lrow:last-child { border-bottom: 1px solid rgba(18, 11, 8, .8); } .lastgames .gresrows:last-child .lrow:last-child { border-bottom: 0; }
-[data-pane="quiet"] > :first-child, [data-pane="road"] > :first-child { margin-top: 0; }
-[data-pane="road"] .strip { margin-bottom: 4px; gap: 3px 4px; font-size: 11.5px; } [data-pane="road"] .strip span { padding: 0 6px; }
-[data-pane="road"] .festcard { padding: 6px 12px 7px; margin-bottom: 4px; } [data-pane="road"] .festmeta { margin-top: 2px; }
-.festcard h3 span { cursor: var(--cur); }
-[data-pane="road"] .standings { margin-bottom: 0; padding: 6px 12px; }
-[data-pane="road"] .rankrow { padding-top: 1px; padding-bottom: 1px; }
 /* The tavern's screen, read whole: a house takes one line of the standing, a visiting house is a chip, and a house's
    own card says each thing on one line, with its men two abreast when there are more than four. */
 [data-pane="houses"], [data-pane^="house-"] { margin-top: 6px; }
@@ -1725,10 +1667,7 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
 #modalBox .ledgrid > .panel > .row { flex-wrap: nowrap; align-items: center; } #modalBox .ledgrid > .panel > .row > div { min-width: 0 !important; }
 #modalBox .ledgrid > .panel button { flex: none; white-space: nowrap; }
 @media (max-width: 720px) {      /* on a phone the page scrolls anyway: what was closed up to one line folds again */
-  .bout h3 { flex-wrap: wrap; } .bout h3 .bt { white-space: normal; }
-  .panel.bout { grid-template-columns: minmax(0, 1fr); } .panel.bout .foelist.grid2, .lastgames .gresrows.two { grid-template-columns: minmax(0, 1fr); }
   .panel.list.oneline .lrow, .panel.list.lastgames .lrow { height: auto; padding-top: 2px; padding-bottom: 2px; }
-  .bout .fightrow, .panel.bout .wagerrow { flex-wrap: wrap; } .panel.bout .wagerrow .kinds { margin-left: 0; }
   .subhead { flex-wrap: wrap; } .subhead small { white-space: normal; }
   [data-pane^="house-"] .panel.list.twoup { grid-template-columns: minmax(0, 1fr); } [data-pane^="house-"] .housecard .deals { flex-wrap: wrap; }
   .panel.list.fourup { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #view [data-pane="market"] .lrow.lud .l2 { flex-wrap: wrap; height: auto; }
@@ -1814,30 +1753,19 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
 .wearers.twoup .lrow .end { grid-column: 1; grid-row: 2; justify-self: start; margin: 0; font-size: 11.5px; line-height: 1.2; white-space: nowrap; }
 .wearers.twoup .lrow button { grid-column: 2; grid-row: 1 / span 2; }
 
-/* ---- the arena: wagers, stakes, standings ---- */
-.wagerrow { flex-wrap: nowrap; }
-.wagerrow button.mini { padding-left: 6px; padding-right: 6px; }
-.wagerrow .kinds { margin-left: auto; }
-.wagernote { font-size: 12px; flex: 1; min-width: 0; }
-.standings { margin-bottom: 10px; }
 .ranks { display: grid; gap: 1px; }
-.rankrow { display: grid; grid-template-columns: 20px minmax(0, 1fr) 150px 70px 34px; gap: 8px; align-items: center; padding: 3px 4px; border-bottom: 1px solid rgba(110, 72, 26, .3); font-size: 13px; }
+.rankrow { display: grid; grid-template-columns: 16px minmax(0, 1.1fr) minmax(0, 1fr) 52px 26px; gap: 5px; align-items: center; padding: 4px 2px; border-bottom: 1px solid rgba(110, 72, 26, .3); font-size: 13px; }
 .rankrow:last-child { border-bottom: 0; }
 .rankrow > b:first-child { color: var(--dim); }
 .rankrow .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rankrow small { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rankrow > b:last-child { text-align: right; }
+.rankrow small { font-size: 12px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rankrow > b:last-child { text-align: right; color: var(--gold); }
 .rankrow.yours { background: rgba(214, 170, 80, .1); }
 .rankrow.yours .nm { color: var(--gold); }
-.festline { border-color: var(--gold); margin-bottom: 8px; padding: 4px 10px; font-size: 13px; }
 .festline b { font-family: var(--display); letter-spacing: .06em; color: var(--gold); }
-.festline small { color: var(--dim); margin-left: 6px; }
-.foelist.tight3 .lrow { padding-top: 2px; padding-bottom: 2px; min-height: 0; }
-.panel.bout.many .kvs small { display: none; }
-.panel.list.longcard .lrow { padding-top: 3px; padding-bottom: 3px; min-height: 0; }
+.festline small { color: var(--dim); font-size: 12px; }
 
 /* ---- festivals: the card, the crown, the calendar ---- */
-.festline { display: flex; align-items: center; gap: 4px; }
 .festline button.mini, .festline .chip { margin-left: auto; padding-top: 0; padding-bottom: 0; }
 .festcard { border-color: var(--gold); margin-bottom: 10px; }
 .festcard h3 { display: flex; align-items: baseline; gap: 8px; }
@@ -1850,34 +1778,250 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
 .panel.list.oneline .lrow .grow > small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .panel.list.oneline .lrow { padding-top: 2px; padding-bottom: 2px; }
 .panel.list.oneline .bestodds small { display: none; }
-.foelist.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px; }
-.foelist.grid2.tight3 .l2 .notes { display: none; }
-.standings .kvs small { white-space: nowrap; }
 
 /* ---- the tournament: prizes, bracket, bets ---- */
-.panel.bout.lists { border-color: var(--gold); }
 .tprizes { display: inline-flex; gap: 12px; font: normal 12.5px Georgia, serif; letter-spacing: 0; text-transform: none; margin-left: 10px; }
 .tpast.inrow { margin: 0 0 0 auto; flex-wrap: nowrap; min-width: 0; overflow: hidden; white-space: nowrap; }
 .tprizes small { color: var(--dim); }
-.bracket { display: grid; grid-template-columns: 1.25fr 1.1fr 1fr 1fr; gap: 8px; margin: 6px 0 4px; }
+.bracket { --path: 16px; display: grid; grid-template-columns: 1.32fr 1.09fr 1fr 1fr; flex: 1 0 auto; margin: 0 9px; gap: var(--path); }
 .bcol { display: flex; flex-direction: column; min-width: 0; }
-.bhead { font: 10px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); margin-bottom: 2px; }
-.bents { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 1px; }
-.bent { display: flex; align-items: center; gap: 4px; font-size: 12px; line-height: 14px; padding: 0 5px; border: 1px solid rgba(110, 72, 26, .55); background: rgba(0, 0, 0, .18); min-width: 0; }
-.bent span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bhead { text-align: center; font: 600 11px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); margin-bottom: 2px; }
+.bents { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: space-around; }
+.bent { gap: 4px; padding: 0 5px; min-width: 0; }
+.bent span:not(.swatch) { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bent b { color: var(--dim); font-weight: normal; }
 .bent i { font-style: normal; color: var(--gold); font-size: 10px; }
-.bent.you { border-color: var(--gold); color: var(--gold); }
-.bent.out { opacity: .45; }
 .bent.out span { text-decoration: line-through; }
-.bent[data-act] { cursor: var(--cur-hand); }
-.bent[data-act]:hover, .bent.sel { background: rgba(214, 170, 80, .16); border-color: var(--gold); }
-.bents .bent:nth-child(even) { margin-bottom: 3px; }
+.bent[data-act]:hover { border-color: var(--gold); }
 .tbet, .tpast { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12.5px; margin-top: 4px; }
 .tbet .lbl, .tpast .lbl { font: 10px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
 .tbet button.mini { padding: 1px 8px; font-size: 10.5px; }
 .tpast small { color: var(--dim); }
 .tlog { font-size: 12px; margin-top: 2px; }
+
+/* The arena under the moving picture. Keep the odds and the invitation to fight in
+   sight while choosing from a large school or a long card. */
+.fill > div > .bookinggrid {
+  flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 35fr) minmax(0, 65fr);
+  gap: 10px; padding: 4px 2px 1px; --dim: #cbb697; --gold: #f2cb80; font: 14px/1.3 Georgia, serif;
+}
+.fill > div > .bookinggrid.waiting { grid-template-columns: minmax(0, 34fr) minmax(0, 28fr) minmax(0, 38fr); }
+.bookinggrid > * { min-width: 0; min-height: 0; overflow: auto; }
+.booking {
+  border: 1px solid #926334; box-shadow: inset 0 0 0 2px #130d09, inset 0 0 0 3px #51361f;
+  background: var(--grain), linear-gradient(120deg, #291d16, #19120f 80%); padding: 3px;
+}
+.booking h2, .booking.bout h3 {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 3px 9px; margin: 0; padding: 7px 12px;
+  font: 650 16px/1.25 var(--display); color: #fbe1ab; letter-spacing: .065em; border-bottom: 1px solid #966334;
+  background: var(--grain), linear-gradient(110deg, #6c281e, #3a1915 75%); text-shadow: 0 2px 1px #100906;
+}
+.booking h2 svg, .billrows svg, .leavegames svg { width: 33px; height: 25px; flex: none; color: var(--gold); }
+.booking h2 small { color: #efd8b6; font-size: 13px; letter-spacing: .01em; }
+.booking .num { font-variant-numeric: tabular-nums; }
+.booking button.mini { font-weight: 600; font-size: 11px; min-height: 25px; }
+.booking button:disabled { opacity: .65; }
+.booking .good { color: #b7d990; }
+.booking .bad { color: #ff9880; }
+.gamecard, .booking.bout, .road { display: flex; flex-direction: column; }
+.gamecard > *, .booking.bout > * { flex: none; }
+.billhead { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  background: var(--grain), linear-gradient(110deg, #6c281e, #3a1915 75%); }
+.billhead h2 { gap: 6px; padding-right: 0; font-size: 15px; letter-spacing: .04em; border: none; background: none; box-shadow: none; }
+.billhead .billcount { grid-area: 2/1/3/3; border-top: 1px solid #966334; }
+.billhead .acts { grid-area: 1/2; padding-right: 7px; flex-wrap: wrap; justify-content: end; }
+.billcount, .daymore, .booking .festline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 6px 11px; font-size: 13px; }
+.billcount { justify-content: space-between; border-bottom: 1px solid #664825; color: var(--dim); background: #17100d; }
+.billcount b { color: var(--gold); font-size: 14px; }
+.daymore { color: var(--dim); border-bottom: 1px solid #5c4226; }
+.gamecard .billrows { flex: 1 0 60px; overflow: auto; }
+.booking .pgbar { grid-column: 1/-1; margin: 2px 0; }
+.booking .pgbar button { min-height: 22px; }
+.billrows .lrow { min-height: 55px; gap: 8px; padding: 7px 10px; border-bottom: 1px solid #473320; }
+.longbill .lrow { min-height: 0; padding-block: 2px; }
+.longbill .t { font-size: 13px; }
+.longbill .boutno { line-height: 24px; }
+.billrows .lrow.sel { background: linear-gradient(100deg, #694320, #392310); box-shadow: inset 4px 0 var(--gold), inset 0 1px #97703b, inset 0 -1px #835a2d; }
+.billrows .lrow.done { opacity: .82; }
+.billrows .done .end { max-width: 43%; font-size: 12px; }
+.billrows .t { font: 600 14px/1.4 var(--display); color: #fae2b7; }
+.billrows .t .chip { font: bold 10px Georgia, serif; }
+.billrows .t .chip.red { color: #ffb19c; background: #511611; }
+.billrows small { color: var(--dim); }
+.billrows .bestodds { width: 64px; }
+.billrows .end { font-size: 14px; }
+.billrows .end .ic { width: 13px; height: 13px; }
+.boutno { width: 26px; line-height: 30px; align-self: start; text-align: center; font-family: var(--display); font-weight: 700; color: #e8c284; background: #45281c; clip-path: polygon(0 0,100% 0,100% 100%,50% 80%,0 100%); padding-bottom: 5px; }
+.sel .boutno { background: #872d21; color: #ffe6b5; }
+.booking .festline { margin: 0; border: 0; border-top: 1px solid #78532e; box-shadow: none; gap: 1px 6px; background: #2e2115; }
+
+.booking.bout { height: 100%; }
+.booking.lists { height: auto; min-height: 100%; }
+.bout h3 .stakes { margin-left: auto; display: flex; gap: 16px; font: 13px Georgia, serif; color: #ecd4b5; letter-spacing: 0; text-transform: none; }
+.bout h3 .stakes b { font-size: 16px; }
+.bout h3 .stakes i { font-style: normal; font-size: 9px; }
+.bout .bt small { font-size: 14px; text-transform: none; color: #efd7ba; }
+.bout .boutnote { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 5px 13px; font-size: 12px; color: #ffad95; background: #351510; }
+.boutnote small { font: 13px Georgia, serif; text-transform: none; color: #f0ca9c; letter-spacing: 0; }
+.booking.bout .matchup { flex: 1 0 98px; min-height: 0; display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); }
+.bout .matchup.settled { grid-template-columns: minmax(0, 1fr); }
+.fieldside { display: flex; flex-direction: column; min-height: 0; padding: 0 11px 6px; }
+.fieldside + .fieldside { background: #0f0c0990; border-left: 1px solid #684626; }
+.sidehead { min-height: 36px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; color: var(--dim); font-size: 12px; padding: 5px 0; border-bottom: 1px solid #563c25; }
+.sidehead strong, .sendmen .lbl { color: var(--gold); font: 600 12px var(--display); letter-spacing: .09em; }
+.sidehead strong b { margin-left: 6px; color: #fce5b7; }
+.foelist, .lineup { overflow: auto; min-height: 0; }
+.booking canvas { border: none; box-shadow: 0 0 0 1px #b58747, 0 2px 4px #000a; width: 32px; height: 37px; image-rendering: pixelated; flex: none; }
+.booking .lrow.foe { padding: 5px 2px; min-height: 0; gap: 8px; }
+.booking .lrow.foe .end { width: auto; color: #ffac8b; }
+.foelist.duel { margin: auto 0; }
+.duel .lrow.foe canvas { width: 66px; height: 77px; }
+.duel .lrow.foe .t { font-size: 18px; white-space: normal; color: #ffdfab; }
+.duel .lrow.foe .t small { display: block; font-size: 13px; margin: 2px 0; }
+.duel .lrow.foe .grow > small { white-space: normal; }
+.duel .lrow.foe .end { font-size: 21px; }
+.foe .notes { font-size: 11px; }
+.readymen, .lineup { display: grid; align-content: start; gap: 4px; padding: 6px 1px 2px; }
+.crowded { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.readyline, button.entrant { display: flex; align-items: center; gap: 9px; min-width: 0; }
+
+button.entrant { background: var(--grain), linear-gradient(95deg, #3f3020, #261c14); box-shadow: inset 0 1px #6b503030; border: 1px solid #785431; text-align: left;
+  font: 15px/1.18 Georgia, serif; text-transform: none; letter-spacing: 0; padding: 5px 9px 5px 6px; }
+.entrant i { border: 1px solid #947145; width: 20px; text-align: center; color: #f8dca0; font: 18px/18px Georgia, serif; }
+.entrant .num { color: #f2d79e; }
+button.entrant.worn { border-color: #cd5d44; }
+button.entrant.on, button.entrant.on:hover { background: linear-gradient(100deg, #594124, #413018); border-color: #ffce71; box-shadow: inset 3px 0 #ffcf75; }
+.entrant.on i { background: #f7cf80; color: #2b1808; text-shadow: none; }
+.booking .identity { min-width: 0; flex: 1; }
+.booking .identity > * { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.booking .identity small { color: var(--dim); font-size: 12px; }
+.crowded .entrant, .crowded .readyline { gap: 5px; padding: 4px; font-size: 13px; }
+.crowded canvas { width: 24px; height: 28px; }
+.crowded .entrant i { font-size: 14px; width: 16px; line-height: 15px; }
+.bookingfoot { background: #1d150f; }
+.booking .oddsline { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 15px; font-size: 14px; min-height: 32px; padding: 5px 12px; background: #342618; border-block: 1px solid #684525; }
+.booking .oddsline .num { margin: 0 8px; }
+.oddsline .bar { flex: 1; min-width: 70px; height: 9px; margin: 0; }
+.booking .wagerrow, .booking .fightrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 7px 11px; }
+.booking .fightrow { padding-top: 2px; }
+.booking .fightrow [data-act=fight], .booking .wagerrow .primary { margin-left: auto; padding: 6px 20px; }
+.booking .wagerrow .acts { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+.booking .wagerrow .lbl { font: 600 12px var(--display); color: var(--gold); letter-spacing: .09em; }
+.booking .wagerrow button.mini { min-width: 32px; height: 28px; padding: 2px 8px; }
+.booking .wagerrow .kinds { margin-left: auto; }
+.wagernote { font-size: 13px; }
+.booking .foughtbox { padding: 12px; }
+.leavegames h2 { display: flex; align-items: center; gap: 9px; }
+.leavegames svg { color: #893e21; }
+
+/* Off weeks */
+.preparation h2 small { display: block; }
+.preparation .quietnote { padding: 9px 12px 1px; }
+.preparation .subhead { margin: 10px 12px 0; flex-wrap: wrap; gap: 2px 8px; }
+.preparation .subhead small { white-space: normal; }
+.preparation .readymen { padding: 6px 11px; }
+.readyline { padding: 6px; background: #0c080643; border-bottom: 1px solid #4a3420; }
+.readyline > small { font-size: 13px; }
+.preparation .lastgames { margin: 5px 10px; }
+.preparation .lastgames .lrow { height: auto; min-height: 26px; flex-wrap: wrap; gap: 2px; }
+.preparation .lastgames .grow { flex: 1 1 150px; }
+.preparation .lastgames .t, .preparation .lastgames .end { white-space: normal; overflow-wrap: anywhere; }
+.preparation .lastgames .end { max-width: 100%; margin-left: auto; font-size: 12px; }
+.road > * { flex: none; }
+.road > small { margin: 0 14px 12px; color: var(--dim); font-size: 13px; }
+.tiers { margin: 9px 14px; padding: 0; list-style: none; display: grid; flex: 1 0 auto; }
+.tiers li { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 5px; padding: 7px 6px 7px 26px; color: var(--dim); }
+.tiers li::before, .tiers li::after { position: absolute; content: ''; background: #8f663e; }
+.tiers li::before { width: 1px; left: 10px; top: 0; bottom: 0; }
+.tiers li:first-child::before { top: 50%; }
+.tiers li:last-child::before { bottom: 50%; }
+.tiers li::after { left: 6px; width: 7px; height: 7px; transform: rotate(45deg); border: 1px solid #c69a57; background: #25170b; }
+.tiers li.past::after, .tiers li.cur::after { background: var(--gold); }
+.tiers li.cur { background: linear-gradient(90deg, #72512550, #392410); color: var(--gold); font-weight: 700; }
+.tierfill { position: absolute; left: 26px; right: 6px; height: 3px; bottom: 3px; background: #130d09; }
+.tierfill i { display: block; height: 100%; background: linear-gradient(90deg, #a66027, #eac579); }
+.road .festcard { margin: 0 8px 8px; padding: 8px 11px; background-color: #362716; }
+.road .festmeta .lbl { margin: 0; }
+.road .festcard h3 { flex-wrap: wrap; gap: 3px 8px; font-size: 14px; }
+.booking.standings .kvs { padding: 12px; background: #130e0a77; }
+.booking.standings .kvs small { white-space: normal; }
+.booking.standings .sendhead { margin: 9px 11px 4px; }
+.booking .ranks { margin: 0 10px; }
+
+
+/* Tournament */
+.booking.lists { gap: 5px; }
+.lists .bents > svg { align-self: center; width: 65%; max-height: 80px; }
+.lists .bent, .lists .vacancy { height: 18px; margin-block: .5px; display: flex; align-items: center; border: 1px solid #624329; background: #21170f; }
+.lists .bent { border-radius: 0; box-shadow: none; text-shadow: none; color: var(--text); font: 13px/1 Georgia, serif; text-align: left; letter-spacing: 0; text-transform: none; }
+.lists .bent.you, .lists .bent.on { color: var(--gold); border-color: var(--gold); background: #54391e; }
+.lists .bent.on { box-shadow: inset 3px 0 var(--gold); }
+.lists .bent.out { opacity: .72; }
+.lists .vacancy { border-style: dashed; background: #160f0a55; }
+.bents .paths { position: absolute; inset: 0 calc(-1 * var(--path)) 0 auto; width: var(--path); display: grid; pointer-events: none; }
+.paths i { align-self: center; position: relative; height: 50%; width: 50%; border: 1px solid #946834; border-left: none; }
+.paths i::after { content: ''; position: absolute; top: 50%; left: 100%; width: 100%; border-bottom: 1px solid #946834; }
+.bent .price { color: #f4cd7e; font-size: 12px; margin-right: 3px; }
+.lists .sendmen button { gap: 6px; }
+.lists .tbet, .lists .tpast, .lists .tlog, .lists .kvs, .lists .sendmen, .lists > b, .lists > span { margin: 0 10px; }
+.lists .tbet { border-block: 1px solid #573a21; padding: 4px 2px; gap: 4px 10px; }
+.lists .sendmen { flex-wrap: wrap; gap: 4px; align-items: center; }
+.lists .sendmen .lbl { margin-right: 6px; }
+.lists .fightrow .primary { margin: 0; }
+.lists .wagerrow { padding-block: 0 3px; }
+@media (max-width: 1150px), (max-height: 720px) {
+  .booking h2, .booking.bout h3 { font-size: 14px; padding: 5px 8px; }
+  .billrows .lrow { padding: 4px 8px; gap: 5px; min-height: 45px; }
+  .billrows .t { font-size: 13px; }
+  .longbill .lrow { min-height: 0; padding-block: 2px; }
+  .billrows .bestodds { width: 55px; }
+  .booking button.mini { font-size: 10.5px; }
+  .booking .wagerrow button.mini { padding: 1px 5px; min-width: 26px; }
+  .booking .wagerrow, .booking .fightrow { gap: 3px 6px; padding: 4px 7px; }
+  .booking .fightrow [data-act=fight] { padding: 4px 11px; }
+  .lists .bent, .lists .vacancy { height: 16px; margin-block: .5px; }
+  .lists .bent { font-size: 12px; }
+  .lists .bracket { --path: 10px; }
+  .booking .rankrow { padding-block: 2px; }
+  .lists .bhead { letter-spacing: 0; }
+}
+@media (max-width: 1150px) {
+  .booking .billhead { display: flex; flex-wrap: wrap; background: #1b120e; }
+  .booking .billhead h2 { flex: 1 0 100%; padding-right: 8px; background: linear-gradient(110deg, #6c281e, #3a1915 75%); }
+  .booking .billcount { flex: 1; gap: 4px; padding: 5px 8px; font-size: 12px; border: 0; }
+  .booking .billhead .acts { padding: 3px; }
+  .booking .crowded { grid-template-columns: minmax(0, 1fr); }
+  .booking .fieldside { padding-inline: 6px; }
+  .booking .duel canvas { width: 44px; height: 51px; }
+  .booking .foe .t { font-size: 14px; }
+}
+@media (max-width: 1000px) {
+  .fill:has(.bookinggrid) { height: auto; }
+  .fill > div > .bookinggrid, .fill > div > .bookinggrid.waiting { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .bookinggrid > *, .booking .matchup, .booking .foelist, .booking .lineup { overflow: visible; }
+  .booking.bout { height: auto; min-height: 0; }
+  .gamecard .billrows, .booking.bout .matchup { flex-basis: auto; }
+  .booking .crowded { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .booking .billcount { padding: 7px; }
+}
+@media (max-width: 620px) {
+  .booking.bout .matchup, .lists .bracket { grid-template-columns: minmax(0, 1fr); }
+  .fieldside + .fieldside { border: 0; }
+  .booking .wagerrow .kinds { margin: 0; }
+  .booking .crowded { grid-template-columns: minmax(0, 1fr); }
+  .lists .bracket { gap: 6px; }
+  .booking .wagerrow button.mini, .booking button.mini { min-height: 33px; }
+  .booking .tprizes { flex-wrap: wrap; margin: 0; gap: 3px 9px; }
+  .lists .bents .bent { height: auto; min-height: 28px; }
+  .lists .bcol:has(.vacancy), .lists .bcol:has(.bents > svg), .bents .paths { display: none; }
+  .lists .tpast.inrow { flex-wrap: wrap; white-space: normal; }
+  .lists .tbet .acts { flex-wrap: wrap; }
+  .booking .rankrow { grid-template-columns: 14px minmax(0, 1fr) minmax(0, .9fr) 47px 23px; }
+  .booking .boutno { display: none; }
+  .booking .wagerrow .primary { margin: 0; }
+  .booking .fightrow > button.primary { min-height: 36px; }
+}
+
 
 /* ---- the Ludus: the men, or the school ---- */
 h2 .h2btn { margin-left: 10px; vertical-align: 2px; padding: 1px 9px; font-size: 10.5px; }
@@ -2269,7 +2413,6 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 }
 
 /* the arena: what a bout and a card came to */
-.lrow.gres .end { font-size: 12px; white-space: nowrap; }
 .lrow.gres.old { opacity: .75; }
 .foughtbox small { display: block; margin-top: 3px; }
 .lrow.done .end .good, .lrow.done .end .bad, .lrow.done .end .gold { opacity: 1; }

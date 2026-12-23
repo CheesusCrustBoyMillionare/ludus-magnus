@@ -2186,6 +2186,10 @@ const WAGER_KINDS = {
   swift: { name: $t('sim.WAGER_KINDS.swift.swiftly'), mult: 1.8, what: $t('sim.WAGER_KINDS.swift.your_side_wins_inside_12_seconds') },
 };
 const SWIFT_TIME = 12;
+// The price shown on the card includes the same favours as the money paid at the end.
+function wagerReturn(wager, pay, kind) {
+  return Math.round(wager * pay * (WAGER_KINDS[kind] || WAGER_KINDS.win).mult * (G.patrons.guild >= 80 ? 1.2 : 1) * (G.bookUntil && G.bookUntil >= G.day ? 1.5 : 1));
+}
 function wagerWon(kind, B, win) {
   if (!win) return false;
   if (kind === 'clean') return B.fighters.filter(f => f.team === 0).every(f => !f.fate && f.hp >= f.maxHp / 3);
@@ -2875,7 +2879,7 @@ function applyBoutResult(bout, B, wager, pay, kind) {
     purse = boon('laurel') ? Math.round(bout.purse * 1.1 / 5) * 5 : bout.purse;
     fameGain = Math.round((bout.fame * (0.8 + 0.7 * avgExc) + kills * 2) * (boon('crowd') ? 1.1 : 1) * (G.patrons.magistrate >= 80 ? 1.1 : 1) * (1 + streakBonus()) * (titleYours() ? 1.1 : 1) * (1 + trophyBonus()) * (1 + 0.2 * mine.filter(f => f.g.traits.includes('darling')).length / Math.max(1, mine.length)) * ((bout.fest || bout.tourney) && G.festival && G.festival.sponsor && G.festival.day === G.day ? 1.25 : 1));
     mine.forEach(f => { f.g.fame += Math.round(fameGain / mine.length); });
-    if (wager && wagerWon(kind, B, win)) wagerGain = Math.round(wager * pay * (WAGER_KINDS[kind] || WAGER_KINDS.win).mult * (G.patrons.guild >= 80 ? 1.2 : 1) * (G.bookUntil && G.bookUntil >= G.day ? 1.5 : 1));
+    if (wager && wagerWon(kind, B, win)) wagerGain = wagerReturn(wager, pay, kind);
     log($t('sim.applyBoutResult.victory_over_house_purse_denarii', { house: bout.house, purse, fameGain }), 'good');
   } else {
     purse = bout.death ? 0 : Math.round(bout.purse * 0.15 / 5) * 5;
