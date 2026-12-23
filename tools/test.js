@@ -131,6 +131,15 @@ function taleEnds() {                 // which story each landmark is part of, b
   for (const id in TALES) { const t = TALES[id], ends = new Set(); for (const st of t.steps) { if (st.mark && !taleOf[st.mark]) taleOf[st.mark] = id; for (const o of st.opts || []) for (const fn of [o.run, o.won, o.lost]) if (fn) for (const m of fn.toString().matchAll(/t\\.end = (?:[^;']*\\? )?'(\\w+)'(?: : '(\\w+)')?/g)) { ends.add(m[1]); if (m[2]) ends.add(m[2]); } } for (const k in (t.lore || {})) ends.add(k); endsOf[id] = [...ends]; }
   return { taleOf, endsOf };
 }
+function taleThen(name) {              // the states of a landmark while a story that follows on another (after) stands at it, at every step and after each end: { step, then: what is written down of the two stories, sc: what the picture keeps as somebody looks at it }
+  const out = [];
+  for (const id in TALES) { const T = TALES[id]; if (!T.after || !T.steps.some(S => S.mark === name)) continue;
+    const add = (st, sc) => out.push({ step: 0, sc, then: { [T.after.tale]: { step: 2, done: G.day, end: T.after.end }, [id]: st } });
+    T.steps.forEach((S, step) => { add({ step }); if (step) add({ step, good: 2, grave: true, debt: 'comb' }, { bankWas: true, millerWas: true }); });
+    for (const end in T.lore) { add({ step: 3, done: G.day, end }); for (const answerT of [99, 97, 95]) add({ step: 3, done: G.day, end, grave: true }, { answerT, bankWas: true }); } }
+  return out;
+}
+const setThen = tale => { const W = wildMap().tales; for (const id in TALES) if (TALES[id].after) delete W[id]; if (tale && tale.then) Object.assign(W, JSON.parse(JSON.stringify(tale.then))); };      // (writes one of those down; put away again by the next that is none)
 function standAt(s, i) {              // sets the column down inside a place, before whatever waits at node i
   placeOpen(s); const P = placeNow(), N = placeDeal(s)[i]; P.at = i; P.path = [0, i]; P.met = N.k !== 'fight' && N.k !== 'heart' && !PLACE_SITS[N.id]; G.pendingEvent = null; G.eventQueue = []; placeRaise(P);      // (where nothing waits, it is met as it is stepped into)
   return P;
@@ -168,17 +177,18 @@ function everyScene(cv, paint) {       // paints every scene there is, handing p
       G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
       for (const name of Object.keys(LAND_SCENES)) { const key = LAND_SCENES[name].key, id = taleOf[name], states = [null];
         if (id) { states.push({ step: 0 }, { step: 1 }, { step: 1, help: true, asked: true, paid: true, proof: true, seen: true, child: true, tasted: true, bought: true, kind: true, tries: 1 }, { step: 2 }); for (const e of endsOf[id]) states.push({ step: 2, done: G.day, end: e }); }
+        states.push(...taleThen(name));
         for (const tale of states) { const told = tale ? JSON.stringify(tale) : 'before its story'; for (const used of [false, true]) { const wait = waits[turn++ % 4];
-          if (id) { if (tale) W.tales[id] = JSON.parse(JSON.stringify(tale)); else delete W.tales[id]; }
+          if (id) { if (tale) W.tales[id] = JSON.parse(JSON.stringify(tale)); else delete W.tales[id]; } setThen(tale);
           if (used) W.used[name] = G.day; else delete W.used[name];
           landSites = () => (wait === 'tale' ? [{ kind: 'tale', name: 'Somebody', x: 0, y: 0 }] : wait ? [{ kind: wait, errand: true, name: 'Somebody waiting', x: 0, y: 0 }] : []);
-          yardForce = { weather: 'clear', u: turn % 5 ? 0.4 : 0.9 }; prov.scene = { name, t0: performance.now() - 5000, told: null, look: '', hover: null };
+          yardForce = { weather: 'clear', u: turn % 5 ? 0.4 : 0.9 }; prov.scene = Object.assign({ name, t0: performance.now() - 5000, told: null, look: '', hover: null }, tale && tale.sc);
           paint(key + ', ' + told + (used ? ', the school at its ease' : '') + (wait ? ', with ' + wait : ''), () => drawPlace(cv, 100, key)); }
           // (and each state once after dark with nobody waiting: what is lit there, and whatever comes out when nobody is about)
-          if (id && tale) W.tales[id] = JSON.parse(told); delete W.used[name]; landSites = () => [];
+          if (id && tale) W.tales[id] = JSON.parse(told); setThen(tale); delete W.used[name]; landSites = () => [];
           yardForce = { weather: 'clear', u: 0.85 }; prov.scene = { name, t0: performance.now() - 5000, told: null, look: '', hover: null };
           paint(key + ', ' + told + ', after dark', () => drawPlace(cv, 100, key)); }
-        if (id) delete W.tales[id]; delete W.used[name]; }
+        if (id) delete W.tales[id]; setThen(null); delete W.used[name]; }
       // and whatever a quest sets waiting at a landmark: every quest there is, where it is fought for and where it is brought or found, small and great, each at a landmark in its turn
       { const names = Object.keys(LAND_SCENES); let at = 0; G.errands = G.errands || [];
         for (const tpl of Object.keys(ERRANDS)) for (const type of ['fight', 'give']) for (let tier = 1; tier <= 4; tier++) { const name = names[at++ % names.length], key = LAND_SCENES[name].key;
@@ -1697,6 +1707,7 @@ test('stories of the places: every step and every answer of every story runs, an
     // every way through it: at each step each of the three answers in turn
     const walk = (path, depth) => {
       newGame(); G.denarii = 5000; G.tally.wins = 1; G.fac.barracks = 2; if (T.saga) G.dynasty.saga.ch = T.saga;      // (one of the main story stands open only at its chapter)
+      if (T.after) { assert(!wildSites().some(s => s.tale === id), id + ' stands open before the story it follows on has ended'); wildMap().tales = { [T.after.tale]: { step: 1, done: 1, end: T.after.end } }; }      // (and one that follows on another only once that has ended so)
       assert(wildEnter(), 'the school marches out');
       G.field.packs = [];
       let guard = 0;
@@ -1734,6 +1745,36 @@ test('stories of the places: every step and every answer of every story runs, an
   newGame(); wildMap().tales = { miller: { step: 2, done: 3, end: 'stayed' } };
   assert(/miller/.test(taleLore('The hot spring')) && /wife/.test(taleLore('The mill')) && taleLore('The beacon') === '', 'what the places say afterwards');
   assert(runs > 60 && Object.keys(ends).length >= 14, 'too little was tried: ' + runs + ' answers, ' + Object.keys(ends).length + ' endings');
+}));
+
+test('the miller comes home: two years to three after he stayed at the hot spring, and never before or if he was brought home, he is on its bank; Varia has him back or the blacksmith has him by what he did about it himself; and the mill and the smithy are changed by it', () => game()(function () {
+  const start = tales => { newGame(); G.denarii = 5000; G.tally.wins = 1; wildMap().tales = tales; };
+  const open = () => wildSites().find(s => s.tale === 'widower');
+  // when it opens
+  for (const end of ['dragged', 'home']) { start({ miller: { step: 2, done: 1, end } }); G.day = 900; talesAge(); assert(taleEnd('miller') === end && !open(), 'he is on the bank, though he went home'); }
+  const dues = new Set();
+  for (let i = 0; i < 60; i++) { start({ miller: { step: 2, done: 40, end: 'stayed' } }); G.day = 41; talesAge(); const due = taleOf('miller').due; dues.add(due); assert(due >= 40 + 2 * 52 && due <= 40 + 3 * 52, 'not two years to three: ' + (due - 40));
+    G.day = due - 1; talesAge(); assert(taleEnd('miller') === 'stayed' && !open() && !widowerTale(), 'she is dead a week early');
+    const said = G.log.length; G.day = due; talesAge(); assert(taleEnd('miller') === 'widowed' && open() && open().waiting && G.log.length === said + 1, 'he is not on the bank when it is time'); talesAge(); assert(G.log.length === said + 1, 'it is told twice'); }
+  assert(dues.size > 10, 'it is always the same week');
+  assert(open().name === TALES.widower.steps[0].who && /bank/.test(taleLore('The hot spring')) && townRumours().some(r => /miller/.test(r)), 'nobody has heard of it');
+  // the week comes round by itself, and an heir waits only for what was left of the years
+  start({ miller: { step: 2, done: 1, end: 'stayed', due: 2 } }); endDay(); assert(taleEnd('miller') === 'widowed', 'the weeks go by and nothing comes of it');
+  start({ miller: { step: 2, done: 200, end: 'stayed', due: 320 } }); G.day = 300; wildHeir(299); assert(taleOf('miller').due === 21, 'an heir waits out the years again');
+  // how it ends: [what is answered at each step, how]
+  const run = answers => { start({ miller: { step: 2, done: 1, end: 'widowed' } }); wildEnter(); G.field.packs = []; let out = '';
+    for (const i of answers) { G.pendingEvent = null; assert(wildVisit(open()), 'he cannot be walked up to'); const c = G.pendingEvent.c, o = EVENTS.wTale.opts[i]; assert(o.ok(c), 'that cannot be answered'); out = o.run(c); }
+    G.pendingEvent = null; assert(taleOf('widower').done && !open(), 'it did not end'); return [taleEnd('widower'), out]; };
+  for (const [answers, end] of [[[0, 0, 0, 0], 'taken'], [[0, 0, 2, 0], 'taken'], [[1, 1, 1, 0], 'taken'], [[1, 0, 1, 1], 'taken'], [[0, 1, 1, 1], 'taken'],
+    [[1, 0, 1, 0], 'smith'], [[0, 0, 1, 0], 'smith'], [[0, 0, 1, 1], 'smith'], [[1, 1, 0, 2], 'smith'], [[0, 2], 'smith'], [[1, 2], 'smith']]) {
+    const [was, out] = run(answers); assert(was === end, 'answered ' + answers + ' it ended ' + was);
+    assert(/comb/.test(out) === (answers[2] !== 2), 'the comb is given twice, or not at all: ' + answers);
+    assert(taleLore('The mill') === TALES.widower.lore[end]['The mill'] && taleLore('The hot spring') === TALES.widower.lore[end]['The hot spring'], 'the places do not say how it ended');
+    assert((landUse('The mill').cost === 0) === (end === 'taken') && millerGone() === (end === 'smith'), 'the bread costs what it did, or his apron is on the fence and on him');
+    const it = { slot: 'chest', r: 4 }, now = buyPrice(it); delete wildMap().tales.widower; const full = buyPrice(it); assert(end === 'smith' ? now < full && now >= full * 0.93 : now === full, 'the blacksmith asks ' + now + ' for ' + full); }
+  // a debt paid costs what it says
+  start({ miller: { step: 2, done: 1, end: 'widowed' }, widower: { step: 2 } }); wildEnter(); G.field.packs = []; wildVisit(open()); G.denarii = widowerDebt('widower') - 1; const c = G.pendingEvent.c; assert(!EVENTS.wTale.opts[1].ok(c), 'paid with money he has not got');
+  G.denarii++; EVENTS.wTale.opts[1].run(c); assert(G.denarii === 0, 'the debt was not what it was said to be');
 }));
 
 test('landmarks: every one is good for something, the use can be had and had again, and a story changes it', () => game()(function () {
@@ -3848,7 +3889,7 @@ test('the places of the province: every landmark has its picture, and it can be 
   const realSites = landSites; let fake = null; landSites = n => (fake ? fake(n) : realSites(n));
   const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
   const W = wildMap(), day0 = G.day; W.tales = W.tales || {};
-  const set = (name, o) => { const id = taleOf[name]; if (id) { if (o.tale) W.tales[id] = JSON.parse(JSON.stringify(o.tale)); else delete W.tales[id]; }
+  const set = (name, o) => { const id = taleOf[name]; if (id) { if (o.tale) W.tales[id] = JSON.parse(JSON.stringify(o.tale)); else delete W.tales[id]; } setThen(o.tale);
     W.used = W.used || {}; if (o.used) W.used[name] = G.day; else delete W.used[name];
     fake = o.wait === 'tale' ? (() => [{ kind: 'tale', name: 'Somebody', x: 0, y: 0 }]) : o.wait ? (() => [{ kind: o.wait, errand: true, name: 'Somebody waiting', x: 0, y: 0 }]) : (() => []);
     yardForce = { weather: o.weather || 'clear', u: o.u };
@@ -3857,9 +3898,10 @@ test('the places of the province: every landmark has its picture, and it can be 
   for (const name of names) {
     const L = LAND_SCENES[name], Wk = L.walk, id = taleOf[name], states = [null];
     if (id) { states.push({ step: 0 }, { step: 1 }, { step: 1, help: true, asked: true, paid: true, proof: true, seen: true, child: true, tasted: true, bought: true }, { step: 2 }); for (const e of endsOf[id]) states.push({ step: 2, done: day0, end: e }); }
+    states.push(...taleThen(name).filter(s => !s.sc));      // (and with a story that follows on another standing there)
     // (the quick run looks at each state by day walked about and by night from the road, with nobody waiting and with a fight waiting; the full run at every hour, used and not, and with whoever might wait)
     for (const tale of states) for (const wait of QUICK ? [null, 'errand_fight'] : [null, 'tale', 'errand_fight', 'errand_give']) {
-      const tag = `${name} [${tale ? tale.end || 'step ' + tale.step : 'no story'}${wait ? ', ' + wait : ''}]`;
+      const tag = `${name} [${tale ? tale.then ? JSON.stringify(tale.then) : tale.end || 'step ' + tale.step : 'no story'}${wait ? ', ' + wait : ''}]`;
       // ---- it paints: at every hour, used or not, looked at from the road or walked about in; and in rain
       for (const [u, used, live] of QUICK ? (wait ? [[0.3, false, true]] : [[0.3, false, true], [0.85, true, false]]) : [[0.3, false, false], [0.3, true, false], [0.3, false, true], [0.3, true, true], [0.68, true, true], [0.85, false, false], [0.85, true, true]]) {
         tally.what = tag + (used ? ' used' : '') + (live ? ' walked' : '') + ' at ' + u;
