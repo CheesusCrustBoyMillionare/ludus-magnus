@@ -8596,6 +8596,22 @@ test('the arena controls: the keys follow the man fought as, and one press of th
   assert(hand.hidden && $('#ordYield').disabled, 'orders or keys are still offered at the salute');
 }));
 
+test('the arena controls: the cloth can only be confirmed for the same fighter', () => wholeGame()(function () {
+  slot = 1; newGame(); G.tut.on = false;
+  const B = createBattle(G.roster.slice(0, 2), [makeGladiator(40)], { noIntro: true, blunt: true });
+  openArena(B, {}, '');
+  const [a, b] = B.fighters;
+  a.hp = a.maxHp / 2;
+  ACTIONS.order('yield');
+  b.hp = b.maxHp / 4;
+  ACTIONS.order('yield');
+  assert(!B.towel && fight.armMan === b && $('#ordYield').textContent.includes(b.g.name), 'the cloth went to a different man');
+  ACTIONS.order('yield');
+  assert(B.towel, 'confirming the same fighter did not throw the cloth');
+  ACTIONS.skip(); fight.armT -= 3100; ACTIONS.skip();
+  assert(!fight.finished, 'an expired skip was confirmed between frames');
+}));
+
 test('arena booking keeps the card, the chosen men and the price of the wager together', () => wholeGame()(function () {
   slot = 1; newGame(); G.tut.on = false; G.denarii = 800;
   const page = () => {

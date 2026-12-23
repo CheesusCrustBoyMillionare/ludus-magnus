@@ -3448,12 +3448,23 @@ const picking = () => !!(fight && !fight.finished && !fight.paused && fight.B.pi
 // Let go of everything: the fight has stopped for something, or the window has lost the keyboard.
 function handsOff() { if (fight) { fight.keys = {}; fight.drag = null; fight.ward = null; handUp(fight.B); } }
 // The order buttons: greyed while your voice recovers, with the seconds left on them.
+// The fight can move on between presses. Never confirm a different man's surrender.
+function confirmOrder(kind, man = null) {
+  const now = performance.now();
+  if (fight.armed === kind && fight.armMan === man && now - fight.armT <= 3000) {
+    fight.armed = null;
+    return true;
+  }
+  fight.armed = kind; fight.armMan = man; fight.armT = now;
+  SFX.ui('warn'); paintOrders();
+  return false;
+}
 function paintOrders() {
   if (!fight) return;
   const B = fight.B;
   // the cloth and the skip cannot be taken back, so each is armed by one press and done by a second within three seconds
-  if (fight.armed && performance.now() - fight.armT > 3000) fight.armed = null;
-  const can = canOrder(B, 'yield'), worst = can ? B.fighters.filter(x => x.team === 0 && !out(x)).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0] : null;
+  const can = canOrder(B, 'yield'), worst = can ? clothFighter(B) : null;
+  if (fight.armed && (B.over || performance.now() - fight.armT > 3000 || (fight.armed === 'yield' && fight.armMan !== worst))) fight.armed = null;
   const sig = [can, worst ? worst.g.id : 0, fight.armed || '', B.towel, B.over].join();
   if (sig !== fight.armSig) {
     fight.armSig = sig;
@@ -4299,8 +4310,7 @@ const ACTIONS = {
   },
   order(v) { if (fight && fight.net) return;
     if (!fight || fight.finished || !canOrder(fight.B, v)) return;
-    if (fight.armed !== v) { fight.armed = v; fight.armT = performance.now(); SFX.ui('warn'); paintOrders(); return; }
-    fight.armed = null; if (giveOrder(fight.B, v)) paintOrders();
+    if (confirmOrder(v, clothFighter(fight.B)) && giveOrder(fight.B, v)) paintOrders();
   },
   flog() { ui.flog = !ui.flog; if (fight) fight.logSig = ''; paintFightLog(); paintSpeed(); },
   // The man he fights as: one of his still standing (v, his place among the fighters), or nobody ('watch'). It is said
@@ -4346,7 +4356,7 @@ const ACTIONS = {
   absig(v, w) { const g = byId(v); if (g && setSignature(g, w)) { SFX.ui('tick'); save(); render(); } },
   skip() { if (fight && fight.net) return;
     if (!fight || fight.finished) return;
-    if (!fight.B.over && fight.armed !== 'skip') { fight.armed = 'skip'; fight.armT = performance.now(); paintOrders(); return; }
+    if (!fight.B.over && !confirmOrder('skip')) return;
     fight.skipped = !fight.B.over;
     finishFight();
   },
