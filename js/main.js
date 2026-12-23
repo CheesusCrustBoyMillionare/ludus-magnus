@@ -1164,12 +1164,13 @@ function schoolBar(flip) {
 }
 
 // Is this one of your fighters, currently set to train this stat?
-function trains(g, s) { return G.roster.includes(g) && g.injury <= 0 && !g.away && (g.activity === s || g.activity === 'spar'); }
+function trains(g, s) { return !G.field && G.roster.includes(g) && g.injury <= 0 && !g.away && (g.activity === s || g.activity === 'spar'); }
 
 function statRows(g, hide) {
+  const pupil = G.roster.includes(g);
   return STATS.map(s => `<div class="statrow"${tip(s)}>
       <span class="statname ${trains(g, s) ? 'gold' : ''}">${ic(s)} ${STAT_NAMES[s]}${trains(g, s) ? `<small class="gold">${$t('main.statRows.training')}</small>` : ''}</span><b class="num">${g.stats[s]}</b>
-      <div class="progcell">${bar('prog', g.prog[s], needProg(g.stats[s]))}${(a => g.beast || !ABILITIES[g.cls] ? '' : a ? `<small>${$t('main.statRows.name_at_at', { name: a.name, at: a.at })}</small>` : `<small>${$t('main.statRows.nothing_more_to_learn')}</small>`)(g.beast || !ABILITIES[g.cls] ? null : abilityNext(g, s))}</div>
+      <div class="progcell">${pupil ? `<span class="point num">${pct(g.prog[s], needProg(g.stats[s])) + '%'}</span>` : ''}${bar('prog', g.prog[s], needProg(g.stats[s]))}${(a => g.beast || !ABILITIES[g.cls] ? '' : a ? `<small>${$t('main.statRows.name_at_at', { name: a.name, at: a.at })}</small>` : `<small>${$t('main.statRows.nothing_more_to_learn')}</small>`)(g.beast || !ABILITIES[g.cls] ? null : abilityNext(g, s))}</div>
       <span class="stars" role="img" aria-label="${hide ? $t('main.statRows.talent_unknown') : $t('main.statRows.talent_stars_of_5', { stars: stars(g.pot[s]) })}"${tip(hide ? 'hidden' : 'talent')}>${hide ? '? ? ?' : '★'.repeat(stars(g.pot[s])) + '☆'.repeat(5 - stars(g.pot[s]))}</span>
     </div>`).join('');
 }
@@ -1178,7 +1179,7 @@ function traitList(g) {
   return g.traits.length
     ? g.traits.map(t => {
       const can = mine && perkLearnable(t), why = can ? forgetBlock(g, t) : '', armed = ui.forgetArm === g.id + ':' + t;
-      return `<div class="trait"><b class="${TRAITS[t].good ? 'good' : 'bad'}">${TRAITS[t].name}</b> <span class="dim">${TRAITS[t].desc}</span>${can ? `<button class="mini unlearn ${armed ? 'primary' : ''}" data-act="forget" data-v="${g.id}" data-w="${t}" ${why ? 'disabled' : ''}${tip($t('main.traitList.pay_forgetcost_denarii_to_remove', { forgetCost: forgetCost(g), v: why ? '\n' + why : '' }))}>${armed ? $t('main.traitList.sure_forgetcost', { forgetCost: forgetCost(g) }) : $t('main.traitList.unlearn')}</button>` : ''}</div>`; }).join('')
+      return `<div class="trait"><b class="${TRAITS[t].good ? 'good' : 'bad'}">${TRAITS[t].name}</b> <span class="dim">${TRAITS[t].desc}</span>${why ? `<small class="why">${why}</small>` : ''}${can ? `<button class="mini unlearn ${armed ? 'primary' : ''}" data-act="forget" data-v="${g.id}" data-w="${t}" ${why ? 'disabled' : ''}${tip($t('main.traitList.pay_forgetcost_denarii_to_remove', { forgetCost: forgetCost(g), v: why ? '\n' + why : '' }))}>${armed ? $t('main.traitList.sure_forgetcost', { forgetCost: forgetCost(g) }) : $t('main.profile.unlearn', { cost: forgetCost(g) })}</button>` : ''}</div>`; }).join('')
     : `<div class="dim">${$t('main.traitList.no_notable_traits')}</div>`;
 }
 
@@ -1192,18 +1193,35 @@ function faceTip(g) {
 // The dossier of a man for sale, in tabs as a man's of the school is.
 const RTABS = [['stats', $t('main.RTABS.stats')], ['traits', $t('main.RTABS.past_and_traits')], ['abil', $t('main.PERK_KIND.ironlungs.abilities')]];
 const DTABS = [['stats', $t('main.RTABS.stats')], ['abil', $t('main.PERK_KIND.ironlungs.abilities')], ['gear', $t('main.DTABS.gear')], ['story', $t('main.DTABS.story')], ['orders', $t('main.DTABS.orders')]];
-// Everything his fighting style can learn, skill by skill: what he carries, what he knows, what is still locked.
+// Show what he takes into the arena first. Swapping a move and choosing a signature are separate actions.
 function abilityBlock(g) {
-  const known = abilitiesKnown(g), carried = abilitiesOf(g), choose = known.length > ABILITY_CARRY, sigA = signatureOf(g);
+  const known = abilitiesKnown(g), carried = known.length ? abilitiesOf(g) : [], sig = signatureOf(g);
+  const spare = known.filter(a => !carried.includes(a));
   const pace = Math.round((g.traits.includes('ironlungs') ? 1.25 : 1) * (1 - g.fatigue / 250) * 100);
-  const rows = STATS.map(k => `<div class="abgroup"><div class="abhead">${ic(k)} ${STAT_NAMES[k]} <b class="num">${g.stats[k]}</b>${(a => a ? `<small>${$t('main.abilityBlock.rows.v_to_go', { v: a.at - g.stats[k] })}</small>` : `<small>${$t('main.abilityBlock.rows.all_learned')}</small>`)(abilityNext(g, k))}</div>${ABILITIES[g.cls][k].map(a => {
-    const has = known.includes(a), on = carried.includes(a), mr = masteryRank(g, a.id), uses = masteryUses(g, a.id), sig = sigA === a;
-    const mast = has ? `<span class="mast r${mr}"${tip($t('main.abilityBlock.rows.v_used_uses_time_v2_in_fights', { v: mr ? MAST_NAMES[mr] + '. ' : '', uses, v2: uses === 1 ? '' : 's', v3: mr < 3 ? ` ${MAST_NAMES[mr + 1]} at ${MAST_AT[mr]}.` : '', MAST_AT: MAST_AT[0], MAST_AT2: MAST_AT[1], MAST_AT3: MAST_AT[2], v4: Math.round(MAST_STEP * 100), v5: mr ? `\nNow: ${abilityTags(a, g).join(', ')}.` : '' }))}>${'●'.repeat(mr)}${'○'.repeat(3 - mr)}</span>` : '';
-    const star = has && on ? `<span class="sig ${sig ? 'on' : ''}" data-act="absig" data-v="${g.id}" data-w="${a.id}"${tip(sig ? $t('main.abilityBlock.rows.his_signature_after_he_uses_it') : $t('main.abilityBlock.rows.make_this_his_signature_after_he'))}>&#9733;</span>` : '';
-    return `<div class="ab ${has ? (on ? 'on' : 'known') : 'locked'} ${sig ? 'sigd' : ''}" ${has && choose ? `data-act="abil" data-v="${g.id}" data-w="${a.id}"` : ''}>
-      <b>${a.name}</b> ${mast}<small>${has ? (on ? $t('main.abilityBlock.rows.carried') : $t('main.abilityBlock.rows.known')) : $t('main.abilityBlock.rows.at_stat_names_at', { STAT_NAMES: STAT_NAMES[k], at: a.at })}</small>${star}<div class="dim"${tip(a.desc)}>${a.desc}</div></div>`;
-  }).join('')}</div>`).join('');
-  return `<div${tip('abilities')} style="font-size:13px;margin-bottom:6px">${known.length ? `${$t('main.abilityBlock.he_knows_length_and_carries', { length: known.length, length2: carried.length, v: choose ? $t('main.abilityBlock.click_an_ability_to_add_it_to') : '', v2: sigA ? `${$t('main.abilityBlock.his_signature_is_name', { name: sigA.name })}` : $t('main.abilityBlock.star_one_he_carries_to_make_it') })}` : $t('main.abilityBlock.he_has_no_abilities_yet_the')} <span${tip($t('main.abilityBlock.how_fast_his_gold_bar_fills_in_a'))} class="${pace < 85 ? 'bad' : 'dim'}">${$t('main.abilityBlock.his_charge_fills_at_pace_of_full', { pace, v: pace < 85 ? $t('main.abilityBlock.he_is_tired') : '' })}</span></div><div class="abcols" data-pg="abil" data-pg-items=".ab" data-pg-across data-pg-min="3" data-pg-name="his abilities">${rows}</div>`;
+  const move = a => {
+    const on = carried.includes(a), marked = a === sig, mr = masteryRank(g, a.id), uses = masteryUses(g, a.id);
+    const mastery = `<span class="mast r${mr}"${tip($t('main.abilityBlock.rows.v_used_uses_time_v2_in_fights', { v: mr ? MAST_NAMES[mr] + '. ' : '', uses, v2: uses === 1 ? '' : 's', v3: mr < 3 ? ` ${MAST_NAMES[mr + 1]} at ${MAST_AT[mr]}.` : '', MAST_AT: MAST_AT[0], MAST_AT2: MAST_AT[1], MAST_AT3: MAST_AT[2], v4: Math.round(MAST_STEP * 100), v5: mr ? `
+Now: ${abilityTags(a, g).join(', ')}.` : '' }))}>${'●'.repeat(mr)}${'○'.repeat(3 - mr)} ${mr ? MAST_NAMES[mr] : ''} ${uses}${mr < 3 ? '/' + MAST_AT[mr] : ''}</span>`;
+    const star = on ? `<button class="sig${marked ? ' on' : ''}" data-act="absig" data-v="${g.id}" data-w="${a.id}" aria-pressed="${marked}" aria-label="${esc($t('main.profile.signature', { name: a.name }))}"${tip(marked ? $t('main.abilityBlock.rows.his_signature_after_he_uses_it') : $t('main.abilityBlock.rows.make_this_his_signature_after_he'))}>${marked ? '★' : '☆'}</button>` : '';
+    const swap = spare.length ? `<button class="mini swapmove" data-act="abil" data-v="${g.id}" data-w="${a.id}">${on ? $t('main.profile.swap', { name: spare[0].name }) : $t('main.profile.replace', { name: carried[carried.length - 1].name })}</button>` : '';
+    return `<div class="ab${on ? ' on' : ''}${marked ? ' sigd' : ''}">
+      <div><b>${a.name}</b> ${mastery}<div class="movedesc">${a.desc}</div>${swap}</div>${star}</div>`;
+  };
+  const later = STATS.map(k => {
+    const left = ABILITIES[g.cls][k].filter(a => !known.includes(a));
+    if (!left.length) return '';
+    return `<div class="abgroup"><div class="abhead">${ic(k)} ${STAT_NAMES[k]} <b class="num">${g.stats[k]}</b>
+      <small>${$t('main.abilityBlock.rows.v_to_go', { v: left[0].at - g.stats[k] })}</small></div>
+      ${left.map(a => `<div class="futuremove"><span class="num">${a.at}</span><div><b>${a.name}</b> ${a.desc}</div></div>`).join('')}</div>`;
+  }).join('');
+  return `<div class="moves">
+    <div class="movetally"><b${tip('abilities')}>${$t('main.profile.carried', { n: carried.length, max: ABILITY_CARRY })}</b>
+      <span class="${pace < 85 ? 'bad' : ''}"${tip($t('main.abilityBlock.how_fast_his_gold_bar_fills_in_a'))}>${$t('main.profile.charge', { pace })}</span></div>
+    <div class="movehint">${known.length ? (sig ? $t('main.abilityBlock.his_signature_is_name', { name: sig.name }) : $t('main.abilityBlock.star_one_he_carries_to_make_it')) : $t('main.abilityBlock.he_has_no_abilities_yet_the')}</div>
+    <div class="movegrid">${carried.map(move).join('')}</div>
+    ${spare.length ? `<h4>${$t('main.profile.reserve')}</h4><div class="movegrid">${spare.map(move).join('')}</div>` : ''}
+    ${later ? `<h4>${$t('main.profile.unlocks')}</h4><div class="abcols">${later}</div>` : ''}
+  </div>`;
 }
 
 // A bout with blunted swords, to learn his keys and his abilities by: against another man of the yard, or (when he is the
@@ -1219,17 +1237,28 @@ function practiceFoe(g) {
   return `<div class="opponents" role="group" aria-label="${$t('main.practiceFoe.the_man_he_practises_against')}">${$t('main.practiceFoe.against')} ${others.map(choice).join('')}</div>`;
 }
 
+function fighterVitals(g) {
+  const next = RANKS[g.rank + 1];
+  const meter = (key, label, kind, n, max, value, warn) => `<div${tip(key)}><span>${label} <b class="num${warn ? ' bad' : ''}">${value}</b></span>${bar(kind, n, max)}</div>`;
+  return `<div class="vitals four">
+    ${meter('health', BAR_NAMES.hp, 'hp', g.hp, maxHp(g), Math.round(g.hp) + '/' + maxHp(g))}
+    ${meter('fatigue', BAR_NAMES.fat, 'fat', g.fatigue, 100, Math.round(g.fatigue), g.fatigue > 75)}
+    ${meter('morale', BAR_NAMES.mor, 'mor', g.morale, 100, Math.round(g.morale), g.morale < 30)}
+    ${next ? meter('rank', next.name, 'prog', g.xp - RANKS[g.rank].xp, next.xp - RANKS[g.rank].xp, $t('main.profile.xp', { n: Math.max(0, Math.round(next.xp - g.xp)) })) : `<div><span>${$t('main.gladDetail.highest_rank')}</span></div>`}
+  </div>`;
+}
+
 function gladDetail(g) {
   const c = CLASSES[g.cls], ep = epithetOf(g);
   if (!DTABS.some(t => t[0] === ui.dtab)) ui.dtab = 'stats';
   const pages = {
     stats: () => `<div class="today"><span class="lbl">${$t('main.gladDetail.pages.this_week')}</span><div>${todayNote(g)}</div></div>
-      ${statRows(g)}<hr class="sep">${traitList(g)}<hr class="sep">
-      <div class="dim" style="font-size:13px">${c.desc}</div>
-      <div class="dim" style="font-size:13px;margin-top:4px">${$t('main.gladDetail.pages.worth_about_value_denarii', { value: value(g) })}</div>`,
+      <div class="traininglines">${statRows(g)}</div>
+      <div class="mtraits">${traitList(g)}</div>
+      <div class="stylebrief"><b>${c.name}</b> ${c.desc} <span>${$t('main.gladDetail.pages.worth_about_value_denarii', { value: value(g) })}</span></div>`,
     abil: () => abilityBlock(g),
     gear: () => gearBlock(g),
-    story: () => storyBlock(g) + questBlock(g),
+    story: () => questBlock(g) + storyBlock(g),
     orders: () => `
       ${g.away ? `<small>${$t('main.gladDetail.pages.he_is_away_from_the_ludus', { jobTitle: jobTitle(jobOf(g)).toLowerCase(), backWhen: backWhen(jobOf(g)) })}</small>` : `
       ${(foe => `<div class="partings practice"><div><b${tip($t('main.gladDetail.pages.you_fight_as_him_with_your_own', { v: foe ? $t('main.gladDetail.pages.against_another_of_your_men') : $t('main.gladDetail.pages.against_a_partner_of_his_own') }))}>${$t('main.gladDetail.pages.practice_on_the_sand_nobody_is')}</b>
@@ -1243,7 +1272,7 @@ function gladDetail(g) {
       </div>`}`,
   };
   const mark = { story: g.quest && QUESTS[g.quest.id] ? '!' : '' };
-  return `<div class="panel dossier">
+  return `<div class="panel dossier" data-pane="fighter-${g.id}">
     <div class="dhead">
       <canvas class="portrait" width="192" height="224" data-portrait="${g.id}"${tip(faceTip(g))}></canvas>
       <div class="dinfo">
@@ -1251,15 +1280,11 @@ function gladDetail(g) {
         <div class="dline">${$t('main.gladDetail.name_name2_of_origin_ratingline', { name: RANKS[g.rank].name, name2: c.name, origin: g.origin, ratingLine: ratingLine(g), styleMark: styleMark(g) })}</div>
         <div class="record">${g.wins} ${g.wins === 1 ? $t('main.gladDetail.win') : $t('main.gladDetail.wins')} &middot; ${g.losses} ${g.losses === 1 ? $t('main.gladDetail.loss') : $t('main.gladDetail.losses')} &middot; ${g.kills} ${g.kills === 1 ? $t('main.vowNote.kill') : $t('main.gladDetail.kills')}</div>
         <div class="dchips">${statusChips(g)}${g.perkPending > 0 ? `<button class="primary mini" data-act="perk" data-v="${g.id}">${$t('main.gladDetail.choose_a_perk')}</button>` : ''}</div>
-        <div class="vitals four">
-          <div${tip('health')}><span>Health <b class="num">${Math.round(g.hp)}/${maxHp(g)}</b></span>${bar('hp', g.hp, maxHp(g))}</div>
-          <div${tip('fatigue')}><span>${$t('main.BAR_NAMES.fat.fatigue')} <b class="num ${g.fatigue > 75 ? 'bad' : ''}">${Math.round(g.fatigue)}</b></span>${bar('fat', g.fatigue, 100)}</div>
-          <div${tip('morale')}><span>${$t('main.BAR_NAMES.mor.morale')} <b class="num ${g.morale < 30 ? 'bad' : ''}">${Math.round(g.morale)}</b></span>${bar('mor', g.morale, 100)}</div>
-          ${g.rank < RANKS.length - 1 ? `<div${tip('rank')}><span>To ${RANKS[g.rank + 1].name}</span>${bar('prog', g.xp - RANKS[g.rank].xp, RANKS[g.rank + 1].xp - RANKS[g.rank].xp)}</div>` : `<div><span>${$t('main.gladDetail.highest_rank')}</span></div>`}
-        </div>
+        ${fighterVitals(g)}
       </div>
+      <button class="whole" data-act="manopen" data-v="${g.id}"${tip($t('main.gladDetail.everything_about_him_on_one'))}>${titleCrest()}${$t('main.gladDetail.whole_page')} <span class="key">F</span></button>
     </div>
-    <div class="subtabs">${DTABS.map(([k, n]) => `<button class="${ui.dtab === k ? 'on' : ''}" data-act="dtab" data-v="${k}">${n}${mark[k] ? `<span class="badge">${mark[k]}</span>` : ''}</button>`).join('')}${G.roster.includes(g) ? `<button class="mini whole" data-act="manopen" data-v="${g.id}"${tip($t('main.gladDetail.everything_about_him_on_one'))}>${$t('main.gladDetail.whole_page')}</button>` : ''}</div>
+    <div class="subtabs">${DTABS.map(([k, n]) => `<button class="${ui.dtab === k ? 'on' : ''}" data-act="dtab" data-v="${k}" aria-pressed="${ui.dtab === k}">${n}${mark[k] ? `<span class="badge">${mark[k]}</span>` : ''}</button>`).join('')}</div>
     <div class="dbody" data-pane="dossier-${g.id}-${ui.dtab}">${pages[ui.dtab]()}</div>
   </div>`;
 }
@@ -1272,31 +1297,31 @@ function gladDetail(g) {
 const manOpen = () => !!(G && ui.man && byId(ui.man));
 const manMen = () => G.field ? G.roster.filter(g => !g.away || g.id === ui.man) : rosterSorted();      // the men who can be turned to: those with the column, or at home the whole list in the order it is shown in
 function manPage(g) {
-  const c = CLASSES[g.cls], men = manMen(), ep = epithetOf(g), next = g.rank < RANKS.length - 1 ? RANKS[g.rank + 1] : null;
+  const c = CLASSES[g.cls], men = manMen(), ep = epithetOf(g);
   const tile = (n, label, k) => `<div class="mtile"${k ? tip(k) : ''}><b class="num">${n}</b><span>${label}</span></div>`;
   const face = o => `<button class="mface ${o === g ? 'on' : ''}" data-act="manopen" data-v="${o.id}" aria-pressed="${o === g}"${tip(`${o.name}, ${CLASSES[o.cls].name}, power ${rating(o)}.${o.injury > 0 ? $t('main.manPage.face.wounded') : o.fatigue > 75 ? $t('main.manPage.face.exhausted') : ''}${o.perkPending > 0 ? $t('main.manPage.face.has_a_perk_to_choose') : ''}`)}><canvas width="48" height="56" data-portrait="${o.id}"></canvas><span>${o.name}</span>${o.injury > 0 || o.fatigue > 75 ? '<i class="bad">&#9679;</i>' : o.perkPending > 0 ? '<i class="gold">&#9679;</i>' : ''}</button>`;
   const turn = (d, sign) => `<button class="mini" data-act="manturn" data-v="${d}" ${men.length > 1 ? '' : 'disabled'}${tip(`The ${d < 0 ? $t('main.manPage.turn.man_before_him') : $t('main.manPage.turn.next_man')}. Key: ${d < 0 ? 'left' : 'right'} arrow`)} aria-label="${d < 0 ? $t('main.manPage.turn.the_man_before_him') : $t('main.manPage.turn.the_next_man')}">${sign}</button>`;
   const foe = g.away ? '' : practiceFoe(g);
+  const index = [['who', $t('main.profile.overview')], ['skills', $t('main.RTABS.stats')], ['moves', $t('main.PERK_KIND.ironlungs.abilities')], ['kit', $t('main.DTABS.gear')], ['past', $t('main.DTABS.story')]];
+  const heading = (id, icon, words) => `<h3 class="foliohead" data-section="${id}" tabindex="-1">${campSign(icon)}${words}</h3>`;
   return `<div class="mbar">
       <button data-act="manback"${tip(G.field ? $t('main.manPage.back_to_the_map_and_the_camp') : $t('main.manPage.back_to_the_school_and_its_list'))}>${$t('main.manPage.back_to_the_v_v2', { v: G.field ? $t('main.manPage.province') : $t('main.manPage.school'), v2: escFree() ? '<span class="key">Esc</span>' : '' })}</button>
       <div class="mfaces">${men.map(face).join('')}</div>
       <span class="mturn">${turn(-1, '&lsaquo;')}<small class="num">${men.indexOf(g) + 1} / ${men.length}</small>${turn(1, '&rsaquo;')}</span>
     </div>
+    <div class="mindex">${index.filter(([k]) => (k !== 'kit' || g.gear) && (k !== 'moves' || ABILITIES[g.cls])).map(([k,n]) => `<button class="mini" data-act="manjump" data-v="${k}">${n}</button>`).join('')}</div>
     <div class="mgrid" data-pane="man">
       <section class="mcol who" data-pane="man-who" aria-label="${$t('main.manPage.who_he_is')}">
+        <div class="midentity" data-section="who" tabindex="-1">${titleCrest()}<div>
+        <div class="dname"><h2>${g.name}</h2>${ep ? `<i class="ep"${tip($t('main.gladDetail.a_nickname_the_yard_has_given'))}>${ep}</i>` : ''}</div>
+        <div class="dline">${RANKS[g.rank].name} &middot; <span${tip(c.desc)}>${c.name}</span> ${$t('main.manPage.of_origin_stylemark', { origin: g.origin, styleMark: styleMark(g) })}</div>
+        </div></div>
         <div class="mhero">
           <canvas class="portrait" width="192" height="224" data-portrait="${g.id}"${tip(faceTip(g))}></canvas>
           <div class="mtiles">${tile(rating(g), $t('main.manPage.power'), 'rating')}${tile(potential(g), $t('main.manPage.potential'), 'rating')}${tile(g.wins, g.wins === 1 ? $t('main.manPage.win') : $t('main.manPage.wins'))}${tile(g.losses, g.losses === 1 ? $t('main.manPage.loss') : $t('main.manPage.losses'))}${tile(g.kills, g.kills === 1 ? $t('main.manPage.kill') : $t('main.manPage.kills'))}${tile(value(g), $t('main.manPage.denarii'), $t('main.manPage.what_he_would_fetch_at_market'))}</div>
         </div>
-        <div class="dname"><h2>${g.name}</h2>${ep ? `<i class="ep"${tip($t('main.gladDetail.a_nickname_the_yard_has_given'))}>${ep}</i>` : ''}</div>
-        <div class="dline">${RANKS[g.rank].name} &middot; <span${tip(c.desc)}>${c.name}</span> ${$t('main.manPage.of_origin_stylemark', { origin: g.origin, styleMark: styleMark(g) })}</div>
         <div class="dchips">${statusChips(g)}${g.perkPending > 0 ? `<button class="primary mini" data-act="perk" data-v="${g.id}">${$t('main.gladDetail.choose_a_perk')}</button>` : ''}</div>
-        <div class="vitals">
-          <div${tip('health')}><span>Health</span>${bar('hp', g.hp, maxHp(g))}<b class="num">${Math.round(g.hp)}/${maxHp(g)}</b></div>
-          <div${tip('fatigue')}>${$t('main.manPage.fatigue_bar', { bar: bar('fat', g.fatigue, 100) })}<b class="num ${g.fatigue > 75 ? 'bad' : ''}">${Math.round(g.fatigue)}</b></div>
-          <div${tip('morale')}>${$t('main.manPage.morale_bar', { bar: bar('mor', g.morale, 100) })}<b class="num ${g.morale < 30 ? 'bad' : ''}">${Math.round(g.morale)}</b></div>
-          ${next ? `<div${tip('rank')}><span>To ${next.name}</span>${bar('prog', g.xp - RANKS[g.rank].xp, next.xp - RANKS[g.rank].xp)}<b class="num">${Math.max(0, Math.round(next.xp - g.xp))}</b></div>` : `<div>${$t('main.manPage.rank_highest')}</div>`}
-        </div>
+        ${fighterVitals(g)}
         <div class="today"><span class="lbl">${$t('main.gladDetail.pages.this_week')}</span><div>${G.field && !g.away && g.injury <= 0 ? $t('main.manPage.with_the_column_nobody_trains') : todayNote(g)}</div></div>
         ${G.field || g.away ? '' : `<div class="mwork">${$t('main.manPage.his_work_workbuttons', { workButtons: workButtons(g) })}</div>`}
         ${g.away ? `<div class="mnote">${$t('main.gladDetail.pages.he_is_away_from_the_ludus', { jobTitle: jobTitle(jobOf(g)).toLowerCase(), backWhen: backWhen(jobOf(g)) })}</div>` : `<div class="mdo">
@@ -1306,16 +1331,16 @@ function manPage(g) {
         </div>`}
       </section>
       <section class="mcol can" data-pane="man-can" aria-label="${$t('main.manPage.what_he_can_do')}">
-        <div class="subhead first">${$t('main.manPage.skills_the_bar_is_his_progress')}</div>
-        ${statRows(g)}
+        ${heading('skills', 'arena', $t('main.manPage.skills_the_bar_is_his_progress'))}
+        <div class="traininglines">${statRows(g)}</div>
         <div class="subhead">${$t('main.manPage.traits_v', { v: g.traits.length ? $t('main.manPage.length_for_him_length2_against', { length: g.traits.filter(t => TRAITS[t].good).length, length2: g.traits.filter(t => !TRAITS[t].good).length }) : '' })}</div>
         <div class="mtraits">${traitList(g)}</div>
-        ${ABILITIES[g.cls] ? `<div class="subhead">${$t('main.manPage.abilities_the_five_he_carries')}</div>${abilityBlock(g)}` : ''}
+        ${ABILITIES[g.cls] ? `${heading('moves', 'swords', $t('main.PERK_KIND.ironlungs.abilities'))}${abilityBlock(g)}` : ''}
       </section>
       <section class="mcol has" data-pane="man-has" aria-label="${$t('main.manPage.what_he_wears_and_his_story')}">
-        ${g.gear ? `<div class="subhead first">${$t('main.manPage.equipment_click_a_slot_to_change')}</div>${gearBlock(g)}` : ''}
-        <div class="subhead ${g.gear ? '' : 'first'}">${$t('main.manPage.story_v', { v: g.quest && QUESTS[g.quest.id] ? `<small class="gold">${$t('main.manPage.a_journey_is_promised_him')}</small>` : '' })}</div>
-        ${storyBlock(g)}${questBlock(g)}
+        ${g.gear ? `${heading('kit', 'swords', $t('main.manPage.equipment_click_a_slot_to_change'))}${gearBlock(g)}` : ''}
+        ${heading('past', 'book', $t('main.manPage.story_v', { v: g.quest && QUESTS[g.quest.id] ? `<small class="gold">${$t('main.manPage.a_journey_is_promised_him')}</small>` : '' }))}
+        ${questBlock(g)}${storyBlock(g)}
       </section>
     </div>`;
 }
@@ -1329,7 +1354,8 @@ function renderMan() {
   if (+el.dataset.man === g.id) el.querySelectorAll('[data-pane]').forEach(p => { keep[p.dataset.pane] = p.scrollTop; });
   el.hidden = false; el.dataset.man = g.id; el.setAttribute('aria-label', `${g.name}, ${CLASSES[g.cls].name}`);
   el.innerHTML = manPage(g);
-  pageFit(el);
+  const chosen = el.querySelector('.mface.on');
+  if (chosen) chosen.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   el.querySelectorAll('[data-pane]').forEach(p => { if (keep[p.dataset.pane]) p.scrollTop = keep[p.dataset.pane]; });
 }
 
@@ -1496,8 +1522,8 @@ function journeyGo(g, label) {
 function questBlock(g) {
   if (!g.quest || !QUESTS[g.quest.id]) return '';
   const Q = QUESTS[g.quest.id], waited = G.day - g.quest.since;
-  return `<hr class="sep"><div${tip('quest')}><b class="gold">${Q.name}</b></div>
-    <div style="font-size:13px">${$t('main.questBlock.you_gave_him_your_word_the_place', { questWhere: questWhere(g), v: g.quest.heard ? $t('main.questBlock.he_has_told_you_what_is_waiting') : '', v2: waited >= 10 ? ` <span class="bad">${$t('main.questBlock.he_has_waited_waited_weeks', { waited })}</span>` : '' })}</div>${journeyGo(g, $t('main.questBlock.set_out_for_it')) ? `<div class="row" style="margin-top:6px">${journeyGo(g, $t('main.questBlock.set_out_for_it'))}</div>` : ''}`;
+  return `<div class="journeycard"${tip('quest')}>${campSign('map')}<div><b class="gold">${Q.name}</b>
+    <div style="font-size:13px">${$t('main.questBlock.you_gave_him_your_word_the_place', { questWhere: questWhere(g), v: g.quest.heard ? $t('main.questBlock.he_has_told_you_what_is_waiting') : '', v2: waited >= 10 ? ` <span class="bad">${$t('main.questBlock.he_has_waited_waited_weeks', { waited })}</span>` : '' })}</div>${journeyGo(g, $t('main.questBlock.set_out_for_it')) ? `<div class="row" style="margin-top:6px">${journeyGo(g, $t('main.questBlock.set_out_for_it'))}</div>` : ''}</div></div>`;
 }
 
 // What came of the outings that ended this morning.
@@ -2612,14 +2638,10 @@ function storyBlock(g) {
   if (g.wish) vows.push(`<div class="svow bad"${tip('vow')}><small>${g.wish.type === 'avenge' ? $t('main.storyBlock.sworn_to_kill') : $t('main.storyBlock.wants_again')}</small><b>${g.wish.name}</b>${g.wish.for ? `<span>${$t('main.storyBlock.for_for', { for: g.wish.for })}</span>` : ''}</div>`);
   if (g.promise) { const left = Math.max(0, g.promise.at - g.wins); vows.push(`<div class="svow gold"${tip('promise')}>${$t('main.storyBlock.promised_his_freedom_v_bar', { v: left ? plural(left, $t('main.storyBlock.more_victory'), $t('main.storyBlock.more_victories')) : $t('main.storyBlock.it_is_owed_him_now'), bar: bar('prog', Math.max(0, 3 - left), 3) })}</div>`); }
   if (!g.promise && !g.away && canFree(g)) vows.push(`<div class="svow gold"${tip('free')}>${$t('main.storyBlock.has_earned_the_wooden_sword_on')}</div>`);
-  // his history, newest first: the last eight unless more are asked for, or fewer when they are long ones, so that the
-  // page is read without scrolling. They stand two abreast, at about thirty-six letters to a line, and a row is as tall
-  // as the longer of its two: fifteen lines of rows is what the page holds.
-  const all = story.slice().reverse(), open = ui.storyAll === g.id, room = (() => { const L = x => Math.max(1, Math.ceil(String(x.t).replace(/<[^>]+>/g, '').length / 36)); let n = 0, used = 0; while (n < 8 && n < all.length) { const h = Math.max(L(all[n]), all[n + 1] ? L(all[n + 1]) : 0); if (used + h > 15 && n) break; used += h; n += 2; } return Math.max(1, Math.min(n, all.length)); })(), shown = open ? all : all.slice(0, room);
-  const lines = shown.map(x => `<div class="sline ${storyKind(x.t)}">${$t('main.storyBlock.lines.week_d_t', { d: x.d, t: x.t })}</div>`).join('');
+  const lines = story.slice().reverse().map(x => `<div class="sline ${storyKind(x.t)}">${$t('main.storyBlock.lines.week_d_t', { d: x.d, t: x.t })}</div>`).join('');
   return `<p class="sbio">${bio}</p>
     ${people || vows.length ? `<div class="sties">${people}${vows.join('')}</div>` : ''}
-    <div class="shead">${$t('main.storyBlock.his_story_v', { v: all.length > room ? `<button class="mini" data-act="storyall" data-v="${g.id}">${open ? $t('main.storyBlock.latest_only') : $t('main.storyBlock.all_length', { length: all.length })}</button>` : '' })}</div>
+    <div class="shead">${$t('main.storyBlock.his_story_v', { v: `<b class="num">${story.length}</b>` })}</div>
     ${lines ? `<div class="slines">${lines}</div>` : `<div class="dim" style="font-size:13px">${$t('main.storyBlock.nothing_worth_telling_of_him_yet')}</div>`}`;
 }
 
@@ -2683,34 +2705,42 @@ function cmpCard(id, gid) {
 function gearBlock(g) {
   if (!g.gear) return '';
   noteItems();
-  const better = bestSpares(g), open = ui.gearOpen && String(ui.gearOpen).startsWith(g.id + ':') ? ui.gearOpen.split(':')[1] : null;
+  const better = bestSpares(g), choice = ui.gearOpen && String(ui.gearOpen).startsWith(g.id + ':') ? ui.gearOpen.split(':')[1] : null;
+  const mine = ['weapon'].concat(STYLE_KIT[g.cls]);
+  const open = mine.includes(choice) ? choice : better.length ? better[0].slot : 'weapon';
   const spareOf = slot => G.armoury.filter(x => x.slot === slot && fits(x, g)).map(x => ({ x, dl: itemDelta(x, g) })).sort((a, b) => b.dl.d - a.dl.d);
   const smithOf = slot => G.smith.stock.filter(x => x.slot === slot && fits(x, g) && (!g.gear[slot] || x.r > g.gear[slot].r)).length;
   const slotBox = (slot, side) => {
     if (slot !== 'weapon' && !wears(g.cls, slot)) return `<div class="dslot ${side} none"${tip(`No ${CLASSES[g.cls].name} wears ${SLOT_INFO[slot].piece === 'helm' ? $t('main.gearBlock.slotBox.a_helm') : $t('main.gearBlock.slotBox.the_piece', { piece: SLOT_INFO[slot].piece })}.`)}>
-      ${$t('main.gearBlock.slotBox.slotpic_name_not_worn_by_his', { slotPic: slotPic(null, slot), name: SLOT_INFO[slot].name })}</div>`;      // (STYLE_KIT: what his style wears)
+      ${$t('main.gearBlock.slotBox.slotpic_name_not_worn_by_his', { slotPic: slotPic(null, slot, 36), name: SLOT_INFO[slot].name })}</div>`;      // (STYLE_KIT: what his style wears)
     const it = g.gear[slot], sp = spareOf(slot), up = sp.length && sp[0].dl.d > 0.05, sm = smithOf(slot);
-    return `<div class="dslot ${side} ${open === slot ? 'sel' : ''} ${it ? '' : 'bare'}" data-act="gearmore" data-v="${g.id}" data-w="${slot}" ${it ? `data-cmp="${it.id}"` : tip($t('main.gearBlock.slotBox.name_v_click_to_see_what_on_the', { name: SLOT_INFO[slot].name, v: slot === 'weapon' ? $t('main.gearBlock.slotBox.a_practice_weapon_names', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : $t('main.gearBlock.slotBox.nothing') })).trim()}>
-      <span class="dpic">${slotPic(it, slot)}${up ? '<u class="up">&#9650;</u>' : ''}${sm ? '<u class="sm">&#9679;</u>' : ''}</span>
-      <span class="dtxt"><small>${SLOT_INFO[slot].name}</small><b>${it ? `<span class="rar r${it.r}">${RARITY[it.r]}</span> ${itemName(it)}` : `<span class="dim">${slot === 'weapon' ? $t('main.gearBlock.slotBox.practice_weapon_names', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : $t('main.cmpCard.side.nothing')}</span>`}</b><i>${it ? itemGist(it) : sp.length ? $t('main.gearBlock.slotBox.length_on_the_racks', { length: sp.length }) : ''}</i></span></div>`;
+    return `<button class="dslot ${side}${open === slot ? ' on' : ''}" aria-pressed="${open === slot}" data-act="gearmore" data-v="${g.id}" data-w="${slot}" ${it ? `data-cmp="${it.id}"` : tip($t('main.gearBlock.slotBox.name_v_click_to_see_what_on_the', { name: SLOT_INFO[slot].name, v: slot === 'weapon' ? $t('main.gearBlock.slotBox.a_practice_weapon_names', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : $t('main.gearBlock.slotBox.nothing') })).trim()}>
+      <span class="dpic">${slotPic(it, slot, 36)}${up ? '<u class="up">&#9650;</u>' : ''}${sm ? '<u class="sm">&#9679;</u>' : ''}</span>
+      <span class="dtxt"><small>${SLOT_INFO[slot].name}</small><b>${it ? `<span class="rar r${it.r}">${RARITY[it.r]}</span> ${itemName(it)}` : `<span class="dim">${slot === 'weapon' ? $t('main.gearBlock.slotBox.practice_weapon_names', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : $t('main.cmpCard.side.nothing')}</span>`}</b><i>${it ? itemGist(it) : sp.length ? $t('main.gearBlock.slotBox.length_on_the_racks', { length: sp.length }) : ''}</i></span></button>`;
   };
-  let pick = `<div class="dpick hint"${tip($t('main.gearBlock.pick.click_a_slot_to_change_what_he'))}><span class="dim">${$t('main.gearBlock.pick.click_a_slot_to_change_it_better')}</span></div>`;
-  if (open && SLOT_INFO[open]) {
-    const it = g.gear[open], sp = spareOf(open), sm = smithOf(open);
-    const tiles = sp.map(({ x, dl }) => `<button ${tileLook(x, $t('main.gearBlock.tiles.rtile_big_v', { v: dl.d > 0.05 ? $t('main.gearBlock.tiles.gain') : '' }))} data-act="equip" data-v="${g.id}" data-w="${x.id}" data-cmp="${x.id}:${g.id}">${itemArt(x, 72)}<em class="${dl.d > 0.05 ? 'good' : dl.d < -0.05 ? 'bad' : 'dim'}">${dl.short}</em></button>`).join('');
-    pick = `<div class="dpick"><div class="dpickhead"><span class="lbl">${SLOT_INFO[open].name}</span>
+  const it = g.gear[open], sp = spareOf(open), sm = smithOf(open);
+  const tiles = sp.map(({ x, dl }) => `<button ${tileLook(x, 'sparepiece')} data-act="equip" data-v="${g.id}" data-w="${x.id}" data-cmp="${x.id}:${g.id}">
+    ${itemArt(x, 36)}<span><b>${itemName(x)}</b><small class="${dl.d > 0.05 ? 'good' : dl.d < -0.05 ? 'bad' : 'dim'}">${dl.text}</small></span>
+    <em>${$t('main.profile.equip')}</em></button>`).join('');
+  const pick = `<div class="dpick"><div class="dpickhead"><span class="lbl">${SLOT_INFO[open].name}</span>
         <span class="grow">${it ? `${itemName(it)} <small class="dim">${itemGist(it)}</small>` : `<span class="dim">${open === 'weapon' ? $t('main.cmpCard.side.a_practice_weapon_names', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : $t('main.gearBlock.nothing_worn')}</span>`}</span>
         ${sm ? `<small class="gold"${tip($t('main.gearBlock.the_blacksmith_has_something'))}>${$t('main.gearBlock.smith_sm_better', { sm })}</small>` : ''}
         ${it ? `<button class="mini" data-act="unequip" data-v="${g.id}" data-w="${open}"${tip($t('main.gearBlock.take_it_off_him_it_goes_back_to'))}>${$t('main.gearBlock.take_off')}</button>` : ''}</div>
-      <div class="dpicktiles" data-pg="spares" data-pg-min="1" data-pg-inline data-pg-name="the pieces that fit">${tiles || `<span class="dim">${$t('main.gearBlock.nothing_on_the_racks_fits_this', { v: open === 'weapon' ? $t('main.gearBlock.only_a_weapon_names_will_do_for', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : '' })}</span>`}</div></div>`;
-  }
-  const mine = ['weapon'].concat(STYLE_KIT[g.cls]), gs = gearStats(g), bare = mine.filter(k => !g.gear[k]).length;
-  return `<div class="today kitline"><span class="lbl">${$t('main.gearBlock.kit')}</span><div>${$t('main.gearBlock.tofixed_damage_on_every_blow', { toFixed: pc(gs.edge), toFixed2: pc(Math.min(WARD_MOST, gs.ward)), v: gs.dodge < 0 ? ` ${$t('main.gearBlock.tofixed_dodge_for_the_weight', { toFixed: (gs.dodge * 100).toFixed(1) })}` : '', v2: bare ? $t('main.gearBlock.bare_of_6_slots_v_bare', { bare, n: mine.length, v: bare === 1 ? $t('main.contractCard.is') : $t('main.contractCard.are') }) : '', v3: gs.full ? ` <span class="gold"${tip($t('main.gearBlock.all_five_pieces_of_armour_worn_8'))}>${gs.full === 2 ? $t('main.gearBlock.a_matched_harness_14') : $t('main.gearBlock.a_full_harness_8')}</span>` : '', v4: better.length ? `<button class="mini primary" data-act="wearbest" data-v="${g.id}" style="margin-left:6px"${tip($t('main.gearBlock.puts_on_the_best_spare_piece'))}>${$t('main.gearBlock.wear_the_best_from_the_racks', { length: better.length })}</button>` : '' })}</div></div>
-    <div class="dollbox ${open && SLOT_INFO[open] ? 'open' : ''}"><div class="doll">
+      <div class="dpicktiles">${tiles || `<span class="dim">${$t('main.gearBlock.nothing_on_the_racks_fits_this', { v: open === 'weapon' ? $t('main.gearBlock.only_a_weapon_names_will_do_for', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : '' })}</span>`}</div></div>`;
+  const gs = gearStats(g), worn = mine.filter(k => g.gear[k]).length;
+  return `<div class="kitline"${tip($t('main.gearBlock.pick.click_a_slot_to_change_what_he'))}>
+      <span>${$t('main.profile.damage')} <b>+${pc(gs.edge)}</b></span>
+      <span>${$t('main.profile.protection')} <b>${pc(Math.min(WARD_MOST, gs.ward))}</b></span>
+      <span>${$t('main.profile.dodge')} <b class="${gs.dodge < 0 ? 'bad' : ''}">${+(gs.dodge * 100).toFixed(1)}%</b></span>
+      <span>${$t('main.profile.worn')} <b>${worn}/${mine.length}</b></span>
+    </div>
+    ${gs.full ? `<span class="gold"${tip($t('main.gearBlock.all_five_pieces_of_armour_worn_8'))}>${gs.full === 2 ? $t('main.gearBlock.a_matched_harness_14') : $t('main.gearBlock.a_full_harness_8')}</span>` : ''}
+    <div class="dollbox"><div class="doll">
       <div class="dollcol">${['head', 'shoulders', 'chest'].map(s => slotBox(s, 'l')).join('')}</div>
       <canvas class="dollfig" width="192" height="224" data-figure="${g.id}"${tip($t('main.gearBlock.as_he_stands_on_the_sand_in_the'))}></canvas>
       <div class="dollcol">${['weapon', 'arms', 'legs'].map(s => slotBox(s, 'r')).join('')}</div>
     </div></div>
+    ${better.length ? `<button class="mini primary wearbest" data-act="wearbest" data-v="${g.id}"${tip($t('main.gearBlock.puts_on_the_best_spare_piece'))}>${$t('main.gearBlock.wear_the_best_from_the_racks', { length: better.length })}</button>` : ''}
     ${pick}`;
 }
 
@@ -3335,7 +3365,7 @@ function yardLook(k) {
 }
 // The face of whoever holds a post of the household (hired or raised), and the figure of a man on the gear tab (what he is given to wear).
 const postLook = k => () => { const cv = [...document.querySelectorAll('canvas[data-folk="post:' + k + '"]')].find(c => c.offsetWidth > 0); return cv ? { cv } : null; };
-const dollLook = g => () => { const cv = document.querySelector('canvas.dollfig[data-figure="' + g.id + '"]'); return cv ? { cv } : null; };
+const dollLook = g => () => { const cv = document.querySelector((manOpen() ? '#man ' : '#view ') + 'canvas.dollfig[data-figure="' + g.id + '"]'); return cv ? { cv } : null; };
 const pieceLook = () => { const cv = document.querySelector('.panel.item .itemhead canvas.itemart'); return cv ? { cv } : null; };
 
 // ---------- arena overlay ----------
@@ -3945,7 +3975,12 @@ const ACTIONS = {
     if (v === 'bsel' && String(ui.bsel) !== String(w)) { ui.stakeArm = null; ui.watchArm = false; }
     ui[v] = /^\d+$/.test(w) ? +w : w; render();
   },
-  dtab(v) { ui.dtab = v; render(); },
+  dtab(v) {
+    ui.dtab = v; render();
+    // In a short window the whole dossier scrolls. Show the new page just below its tabs.
+    const panel = $('#view .ludus .dossier');
+    if (panel && panel.scrollHeight > panel.clientHeight) panel.scrollTop = panel.querySelector('.dhead').offsetHeight;
+  },
   rtab(v) { ui.rtab = v; render(); },
   panetab(v, w) { ui[v] = w; render(); },
   lfilter(v) { ui.lfilter = v; ui.lpage = 0; render(); },
@@ -4011,7 +4046,6 @@ const ACTIONS = {
   ctab(v) { ui.ctab = v; render(); },
   pgturn(v, w) { const l = [...document.querySelectorAll(`[data-pg="${v}"]`)].find(x => x._pages); if (l) pgTurn(+w, l); },
   lpage(v) { ui.lpage = Math.max(0, (ui.lpage || 0) + (+v)); render(); },
-  storyall(v) { ui.storyAll = ui.storyAll === +v ? null : +v; render(); },
   // A dealing with a house: those that cannot be taken back are asked twice.
   tbook() { bookModal(); },
   bkbet(v, w) { const r = bookBet(v, +w); SFX.ui(r.ok ? 'coin' : 'thud'); save(); render(); bookModal(r); },
@@ -4038,7 +4072,7 @@ const ACTIONS = {
     SFX.ui(r.ok ? (kind === 'buy' ? 'coin' : 'chime') : 'thud');
     save(); render();
   },
-  gearmore(v, w) { const k = v + ':' + w; ui.gearOpen = ui.gearOpen === k ? null : k; render(); },
+  gearmore(v, w) { ui.gearOpen = v + ':' + w; render(); },
   cpick(v, w) {
     const c = G.contracts.find(x => x.id === +v); if (!c) return;
     const id = +w;
@@ -4070,8 +4104,11 @@ const ACTIONS = {
   smithorder(v, w) { if (orderItem(v, w)) { SFX.ui('coin'); save(); render(); } },
   smithclear() { if (!ui.clearArm) { ui.clearArm = true; render(); return; } ui.clearArm = false; const r = sellOutclassed(); if (r.n) { SFX.ui('coin'); log($t('main.ACTIONS.smithclear.n_spare_piece_v_sold_back_to_the', { n: r.n, v: r.n === 1 ? '' : 's', sum: r.sum })); } save(); render(); },
   wearbest(v) { const g = byId(v); if (!g) return; upgradeShow(dollLook(g), () => { let n = 0; for (const it of bestSpares(g)) if (equip(g, it.id)) n++; return n > 0; }); save(); render(); },
-  equip(v, w) { const g = byId(v); if (g && upgradeShow(dollLook(g), () => equip(g, w))) { save(); render(); } },
-  unequip(v, w) { const g = byId(v); if (g && unequip(g, w)) { save(); render(); } },
+  equip(v, w) {
+    const g = byId(v), it = G.armoury.find(x => x.id === +w);
+    if (g && it && upgradeShow(dollLook(g), () => equip(g, w))) { ui.gearOpen = g.id + ':' + it.slot; save(); render(); }
+  },
+  unequip(v, w) { const g = byId(v); if (g && unequip(g, w)) { ui.gearOpen = g.id + ':' + w; save(); render(); } },
   // (What each of these does to the school is a rule, and is in sim.js: here are only the sounds and the screen.)
   sell(v) { const g = byId(v); if (!g) return; playtestSaw('man sold', { type: g.cls, price: sellMan(g), wins: g.wins }); save(); render(); },
   free(v) {
@@ -4462,6 +4499,10 @@ const ACTIONS = {
   // a man of the camp clicked, or "Whole page" on a dossier at the school: his page, over the whole screen (and from his page, another man's)
   manopen(v) { if (!byId(v)) return; if (ui.man !== +v) { ui.gearOpen = null; ui.sellArm = null; ui.forgetArm = null; } ui.man = +v; render(); },
   manback() { if (byId(ui.man)) ui.sel = ui.man; ui.man = null; ui.sellArm = null; ui.forgetArm = null; render(); },      // (at the school, the list is left on the man last looked at)
+  manjump(v) {
+    const part = $(`#man [data-section="${v}"]`);
+    if (part) { part.focus({ preventScroll: true }); part.scrollIntoView({ block: 'start' }); }
+  },
   manturn(v) { const men = manMen(), i = men.findIndex(g => g.id === ui.man); if (i >= 0 && men.length > 1) ACTIONS.manopen(men[(i + +v + men.length) % men.length].id); },
   cinenext() { if (cineOn()) cineGo(cine.i + 1); },
   cineback() { if (cineOn()) cineGo(cine.i - 1); },
@@ -4623,7 +4664,7 @@ const CLICK_SOUND = {
   titlego: 'gate', titlenew: 'scroll', titlenews: 'scroll', titleset: 'scroll', titleexit: 'tick', titlereport: 'tick', titlelink: 'tick', mods: 'scroll', modadd: 'tick', modturn: 'tick', modremove: 'tick', modsreload: 'gate', modshelp: 'tick', menutitle: 'scroll', titlewalk: 'tick',
   sagaboon: 'gate', codex: 'scroll', menucodex: 'scroll', codexsec: 'tick', codexpick: 'tick', pgturn: 'scroll', panetab: 'tick', codexgo: 'tick', codexback: 'tick',
   visitcopy: '', visitadmit: '', visitgo: '',
-  village: '', sel: 'tick', rowsel: 'tick', dtab: 'tick', rtab: 'tick', dossier: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', yardlabels: 'tick', practicefoe: 'tick', speed: 'tick',
+  village: '', sel: 'tick', rowsel: 'tick', dtab: 'tick', rtab: 'tick', dossier: 'tick', manjump: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', yardlabels: 'tick', practicefoe: 'tick', speed: 'tick',
   buy: 'coin', smithbuy: 'coin', smithgive: 'coin', smithsell: 'coin', smithup: 'coin', hire: 'coin', build: 'coin', gift: 'coin', sell: 'coin', tenter: 'coin',
   equip: 'gear', unequip: 'gear', pickperk: 'chime', free: 'chime', csend: 'gate',
   saveretry: 'tick', endday: '', forceend: '', makecamp: '', landuse: '', wildclick: '', landclick: '', landspot: '', landleave: '', landenter: '', landcont: 'tick', bigmap: 'scroll', campturn: 'scroll', wildgo: 'tick', manopen: 'tick', manback: 'tick', manturn: 'tick', skipdays: '', fight: '', tfight: '', order: '', pause: 'tick', actall: 'click', rsort: 'tick', help: 'scroll', bbest: 'tick', bfill: 'tick', bclear: 'tick', wagerset: 'tick', lfilter: 'tick', cbest: 'tick', msell: 'warn', fire: 'warn', slotcancel: 'tick', slotdel: 'warn', slotcopy: 'tick', slotrestore: 'warn', slotload: 'chime', fme: '', fhands: 'click', cutins: 'click', abil: 'tick', mute: '', tutarena: 'tick', evopt: 'scroll', skip: '', leavearena: 'tick',
