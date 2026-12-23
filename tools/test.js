@@ -9225,6 +9225,41 @@ test('saves: a campaign that cannot be opened is left exactly as it is kept, wit
 });
 
 // The encyclopedia (codex.js writes its pages out of the game's tables; codexModal, in main.js, is the window).
+test('Help and the encyclopedia have illustrated pages and direct buttons, with the search kept on going Back', () => wholeGame()(function () {
+  newGame(); G.tut.on = false;
+  const before = JSON.stringify(G);
+  const direct = (act, tabs) => {
+    const html = modalQueue[0];
+    assert(!/<(select|details|summary|datalist)\b|aria-haspopup/.test(html), 'a guide uses a dropdown');
+    for (const [k] of tabs) assert(html.includes('data-act="' + act + '" data-v="' + k + '"'), k + ' has no button');
+    assert((html.match(/data-evart=/g) || []).length === 1 && !html.includes('undefined'), 'only the open page should ask for a scene');
+  };
+  ACTIONS.help('basics');
+  for (const [k, name] of HELP_TABS) {
+    ACTIONS.helptab(k); direct('helptab', HELP_TABS);
+    assert(modalQueue[0].includes('<h3>' + name + '</h3>') && modalQueue[0].includes('data-act="tutstart"'), 'missing guide or replay for ' + k);
+  }
+  ACTIONS.menucodex();
+  const C = codexAt();
+  for (const [k] of CODEX_SECTIONS) {
+    ACTIONS.codexsec(k); direct('codexsec', CODEX_SECTIONS);
+    assert(codexNow().sec === k && modalQueue[0].includes(codexNow().html), 'wrong entry in ' + k);
+  }
+  C.find = '  Stréngth  '; C.id = '';
+  assert(codexNow().id === 'skill.str', 'a title should come before a mention of the skill');
+  ACTIONS.codexgo('skill.agi');
+  assert(!C.find && codexNow().id === 'skill.agi', 'a link should open its own entry');
+  ACTIONS.codexback();
+  assert(C.find === '  Stréngth  ' && codexNow().id === 'skill.str' && !C.back.length, 'Back lost the original search');
+  C.find = 'wedding swords';
+  assert(codexNow().name === 'Swords at a wedding', 'words in another order did not find the contract');
+  C.find = '<none>"';
+  assert(!codexNow() && !codexModal().includes('<none>') && !codexModal().includes('data-act="codexpick"'), 'an empty search left a result or unescaped text');
+  ACTIONS.codexsec('styles');
+  assert(!C.find && codexNow().sec === 'styles', 'a topic did not clear the empty search');
+  assert(JSON.stringify(G) === before, 'reading the guides changed a fresh campaign');
+}));
+
 test('the encyclopedia: everything the game names has a page, every name in a page leads to one, a unique piece is named only once it is found, and it is in the menu and the main menu', () => {
   const main = read('js/main.js'), html = read('index.html'), css = read('css/style.css');
   assert(html.indexOf('js/codex.js') > html.indexOf('js/abilities.js') && html.indexOf('js/codex.js') < html.indexOf('js/main.js'), 'the page does not load the encyclopedia after the rules and before the interface');

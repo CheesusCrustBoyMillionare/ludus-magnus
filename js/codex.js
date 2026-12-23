@@ -246,7 +246,7 @@ function codexEntries() {
     p(FITS[f].what) + rows([[$t('codex.codexEntries.where'), $t('codex.codexEntries.done_at_the_link_once_the_forge', { link: link('gear.smith', 'blacksmith') })], [$t('codex.codexEntries.one_to_a_piece'), $t('codex.codexEntries.a_piece_that_has_been_worked_on')]]));
   {
     // the unique pieces: each is named once the house has found it, and not before
-    let have = []; try { have = (wildMap().relics || []).filter(r => RELICS[r]); } catch (e) { /* no house yet */ }
+    const have = ((G && mapOf().relics) || []).filter(r => RELICS[r]);
     add('gear', $t('codex.codexEntries.unique_pieces'), 'gear.relics', $t('codex.codexEntries.unique_pieces'), $t('codex.codexEntries.one_of_each_and_no_smith_can'),
       p($t('codex.codexEntries.out_in_the_province_there_are'))
       + rows([[$t('codex.codexEntries.found_by_this_house'), $t('codex.codexEntries.length_of_length2', { length: have.length, length2: Object.keys(RELICS).length })], have.length ? [$t('codex.codexEntries.they_are'), list(have.map(r => link('relic.' + r, RELICS[r].name)))] : null]));
