@@ -1216,7 +1216,7 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 
 /* ---- saves ---- */
 #modal #modalBox.helpbox, #modal #modalBox.codexbox, #modal #modalBox.perkwide, #modal #modalBox.freebox, #modal #modalBox.marketbox,
-#modal #modalBox.savebox, #modal #modalBox.menubox, #modal #modalBox.questbox, #modal #modalBox.assignmentbox {
+#modal #modalBox.savebox, #modal #modalBox.menubox, #modal #modalBox.questbox, #modal #modalBox.assignmentbox, #modal #modalBox.tavernbox {
   width: calc(100% - 24px); max-width: 1020px; max-height: calc(var(--vh, 100vh) - 26px); padding: 14px 20px;
   color: #ffefd1; background: var(--grain), radial-gradient(ellipse at top, #503121, #251712 78%);
   border-color: #d7a656; box-shadow: 0 0 0 3px #502f1c, 0 0 0 4px #c18c43, inset 0 0 0 4px #1a0d09, inset 0 0 0 5px #83582d, 0 18px 52px #000c;
@@ -1623,9 +1623,6 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 .subhead span { flex: none; font: 700 12px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
 .subhead small { min-width: 0; font-size: 12px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lastgames .gresrows .lrow:last-child { border-bottom: 1px solid rgba(18, 11, 8, .8); } .lastgames .gresrows:last-child .lrow:last-child { border-bottom: 0; }
-.tavbar .keeper { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: var(--cur); }
-.tavbar .deals { flex-wrap: nowrap; gap: 4px; } .tavbar .deals .lbl { white-space: nowrap; letter-spacing: .04em; }
-.tavbar .deals button { padding: 2px 5px; font-size: 10.5px; letter-spacing: .03em; white-space: nowrap; }
 .subhead button.mini { flex: none; margin-left: auto; align-self: center; padding: 0 8px; font-size: 10.5px; }
 .chip.pick.vis { margin: 0; padding: 2px 8px; } .chip.pick.vis small { text-transform: none; letter-spacing: 0; font-size: 10.5px; opacity: .8; }
 .chip.pick.vis .swatch { margin-right: 5px; }
@@ -1681,7 +1678,6 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
   [data-pane^="house-"] .panel.list.twoup { grid-template-columns: minmax(0, 1fr); } [data-pane^="house-"] .housecard .deals { flex-wrap: wrap; }
   #modalBox .ledgrid { grid-template-columns: minmax(0, 1fr); }
   .chead { flex-wrap: wrap; } .chead .subtabs { margin-left: 0; } [data-pane^="annals-"] .deeds { grid-template-columns: minmax(0, 1fr); } [data-pane^="annals-"] .deed { height: auto; } .panel.list.menlist { grid-template-columns: minmax(0, 1fr); } .dline { white-space: normal; }
-  .tavbar .keeper { white-space: normal; }
 }
 
 /* ---- the household: a tile to each post and each building ---- */
@@ -2352,27 +2348,155 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 #modal { display: block; padding: 0; }
 #modalBox { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: calc(100% - 32px); }      /* centred on itself, whatever the enlargement */
 
-/* the tavern's own strip on the rivals page, and its two tables */
-.panel.tavbar { padding: 3px 9px 4px; margin-bottom: 4px; display: grid; gap: 4px; }
-.tavbar .keeper { font: italic 12.5px/1.35 Georgia, serif; color: var(--dim); }
-.bpair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; margin: 8px 0; }
-.bpair .bvs { font: 10px var(--display); letter-spacing: .1em; text-transform: uppercase; color: #5a4830; }
-.bside { padding: 6px 9px; background: rgba(120, 80, 30, .12); display: grid; gap: 2px; font-size: 13px; min-height: 92px; align-content: start; }
-.bside .bprice b { font-size: 16px; color: #7a1f16; }
-.bside .bstakes { display: flex; gap: 5px; align-items: center; min-height: 22px; font-size: 12px; }
-/* word of a place, bought at the tavern: each place on the map with its price, and under one that has been told the chart of it */
-.wplace { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; padding: 6px 9px; margin: 6px 0; background: rgba(120, 80, 30, .12); font-size: 13px; }
-.wplace .wname small { display: block; }
-.wplace .rchart { grid-column: 1 / -1; justify-self: start; max-width: 100%; }
-#modalBox .wplace .wsaid { grid-column: 1 / -1; margin: 0; font-style: italic; }
-.dice { display: grid; gap: 4px; margin: 10px 0 4px; }
-.dice > div { display: grid; grid-template-columns: 90px 1fr 40px; align-items: center; padding: 2px 10px; background: rgba(120, 80, 30, .12); border-left: 4px solid transparent; }
-.dice > div.won { border-left-color: #b8862a; background: rgba(184, 134, 42, .22); }
-.dice > div { padding: 5px 10px; }
-.dice .throw { display: flex; gap: 7px; }
-.die { display: grid; grid-template-columns: repeat(3, 6px); grid-auto-rows: 6px; gap: 2px; padding: 4px; background: #f3ead2; border: 1px solid #6b573c; border-radius: 4px; box-shadow: 0 2px 0 rgba(60, 40, 15, .45); }
-.die i { border-radius: 50%; } .die i.on { background: #2c1c10; }
-.dice .num { font-size: 18px; text-align: right; }
+/* The four tables at the Crossed Swords share a purse, a way out and the keeper's news. */
+.tavbar, .tavbar strong, .tavbar button, .tavseats button, .tavhead, .tavhead strong, .tavintro, .tavbill { display: flex; align-items: center; gap: 7px; }
+.tavbar { flex-wrap: wrap; padding-top: 5px; border-top: 1px solid #a77b41; }
+.tavbar strong { color: #efc478; margin-right: 6px; font: 600 12px var(--display); letter-spacing: .06em; }
+.tavbar svg, .tavseats svg, .tavhead strong svg { width: 20px; flex: none; color: #f5c571; }
+.tavbar button { padding: 4px 9px; justify-content: center; font-size: 12px; }
+.tavbar button svg { width: 16px; }
+.tavbar .keeper, .tavbar .dealmsg { flex: 1 1 160px; min-width: 0; margin-left: 5px; }
+.tavbar .keeper { font: italic 13px/1.3 Georgia,serif; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@container houses (max-width: 970px) {
+  .tavbar { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: stretch; }
+  .tavbar > :is(strong,.keeper,.dealmsg) { grid-column: 1 / -1; white-space: normal; margin: 0; }
+  .tavbar button { padding: 8px 4px; }
+}
+
+#modal #modalBox.tavernbox { max-width: 880px; padding: 16px 19px; container: tavern / inline-size; }
+.taproom {
+  display: flex; flex-direction: column; gap: 12px; max-height: calc(var(--vh,100vh) - 66px);
+  font: 16px/1.35 Georgia,serif; overflow-wrap: anywhere; --gold: #ffda8f; --dim: #e1c49c;
+}
+.taproom > :not(article) { flex: none; }
+.taproom article { overflow: auto; scrollbar-width: thin; scrollbar-color: #ac7f45 #180e0c; }
+.taproom article:focus-visible { outline-offset: -3px; }
+#modalBox .taproom .good { color: #bfe79f; }
+#modalBox .taproom .bad { color: #ffad9a; }
+#modalBox .taproom small { color: var(--dim); display: block; font: 14px/1.3 Georgia,serif; letter-spacing: 0; text-transform: none; }
+.taproom button { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.taproom button:disabled { opacity: 1; filter: none; color: #d8bc9b; background: #261b16; box-shadow: none; border-color: #705035; }
+.tavhead { gap: 9px; flex-wrap: wrap; }
+.tavhead > svg { width: 46px; overflow: visible; }
+#modalBox .tavhead h2 { margin: 0; padding: 0; border: 0; color: #ffe3a3; font: 600 24px/1.16 var(--display); letter-spacing: .055em; }
+.tavhead > span { color: var(--dim); padding-left: 11px; border-left: 1px solid #c18744; }
+.tavhead strong { margin-left: auto; color: var(--gold); }
+.tavhead button { font-size: 13px; padding: 6px 13px; margin-left: 5px; }
+.tavseats { display: grid; grid-template-columns: 1fr .9fr 1.25fr 1.2fr; gap: 1px; background: #986631; border: 1px solid #b98946; }
+.tavseats button { padding: 10px 3px; border: 0; border-radius: 0; background: linear-gradient(#442e21,#281811); box-shadow: none; justify-content: center; font-size: 14px; letter-spacing: .045em; }
+.tavseats button:hover { background: #673b21; }
+.tavseats button.on { color: #30170b; text-shadow: none; background: linear-gradient(#ffe2a3,#ce9445); box-shadow: inset 0 0 0 2px #f4c47a; }
+.tavseats .on svg { color: currentColor; }
+.tavintro { flex-wrap: wrap; gap: 5px 17px; color: #edd4b1; font-size: 15px; margin: 2px 1px 12px; }
+#modalBox .tavintro h3 { margin: 0; color: var(--gold); font: 600 17px/1.25 var(--display); }
+.tavintro span { flex: 1 1 380px; }
+.tavtalk, .lastbet { color: var(--dim); font: italic 15px/1.32 Georgia,serif; }
+.tavtalk { border-top: 1px solid #a17543a1; text-align: center; padding: 10px 8px 1px; }
+.lastbet { margin-top: 10px; }
+.tavempty { text-align: center; padding: 25px 15%; background: #20100869; border: 1px solid #ab78484d; }
+.tavempty > svg { width: 48px; color: #efc579; margin: auto; display: block; }
+.tavempty > strong { display: block; color: var(--gold); margin: 10px 0 5px; font: 600 19px var(--display); letter-spacing: .04em; }
+.tavbill { padding: 11px 14px; gap: 14px; background: linear-gradient(100deg,#522320,#2d1814); border: 1px solid #a66c42; }
+.tavbill b { display: block; color: #ffdf9d; }
+.tavbill > div { flex: 1; }
+.tavbill button { max-width: 40%; margin-left: auto; font-size: 14px; }
+.tavbill + .tavbill, .tavempty + .tavbill { margin-top: 10px; }
+.tavstakes { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px; margin-block: 12px; }
+.tavstakes button { padding: 8px 6px; font: 16px/1.3 Georgia,serif; text-transform: none; letter-spacing: 0; }
+.tavstakes button b { color: var(--gold); }
+.tavstakes button.on, .taproom .bookside.on { background: linear-gradient(115deg,#743228,#402118); border-color: #ffcf75; box-shadow: inset 0 0 0 2px #381909,inset 0 0 0 3px #cd914d; }
+.tavstakes button:disabled b { color: #d1bca4; }
+.tavstakes:last-child { margin-bottom: 0; }
+
+.bookpair { display: grid; grid-template-columns: minmax(0,1fr) 38px minmax(0,1fr); align-items: stretch; margin-bottom: 8px; }
+.bookpair > span { align-self: center; color: #eabe77; font: 600 13px var(--display); text-align: center; }
+.taproom .bookside {
+  display: flex; align-items: center; gap: 10px; text-align: left; font: 14px/1.3 Georgia,serif; letter-spacing: 0; text-transform: none;
+  background: var(--grain),linear-gradient(110deg,#402a1e,#221610); border: 1px solid #896138; box-shadow: inset 0 0 16px #10080766; padding: 11px 12px; color: #f7e3c6;
+}
+.taproom .bookside:hover:enabled { border-color: #ffdb86; }
+.bookside canvas, .nightman canvas { flex: none; width: 48px; height: 56px; box-shadow: 0 0 0 1px #180d08,0 0 0 2px #c69b59; image-rendering: pixelated; }
+.bookside canvas { box-shadow: 0 0 0 1px #110c09,0 0 0 3px var(--house); }
+.bookside b { font: bold 17px Georgia,serif; color: #ffdf9c; display: block; }
+#modalBox .bookside small { font-size: 13px; }
+.bookodds { margin-left: auto; flex: none; color: var(--dim); text-align: right; font-size: 13px; }
+.bookodds b { font-size: 23px; font-variant-numeric: tabular-nums; }
+
+.dicetray {
+  padding: 20px; text-align: center; border: 1px solid #c28c46; background: var(--grain),radial-gradient(ellipse,#375340,#192c24 74%);
+  box-shadow: inset 0 0 0 4px #361e10,inset 0 0 0 5px #af763a,inset 0 0 35px #050e09;
+}
+.dicetray .tavempty { background: none; padding: 6px 15%; border: 0; }
+.dice { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); margin-bottom: 12px; gap: 14px; }
+.dice > div { padding: 10px; border: 1px solid #bfa8786b; background: #0e1c1680; }
+.dice > .won { background: #a88c3752; border-color: #ffdc85; color: #ffe39b; }
+.dice strong { font: 600 16px var(--display); letter-spacing: .07em; }
+.dice .num { display: block; font-size: 22px; }
+.dice .throw { display: flex; justify-content: center; gap: 9px; margin: 10px 0; }
+.die { display: grid; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(3,1fr); width: 44px; aspect-ratio: 1; gap: 2px; padding: 6px; background: linear-gradient(145deg,#fffae8,#d9be8d); border: 1px solid #f9dc9f; border-radius: 7px; box-shadow: 0 3px #85623e, 1px 6px 8px #0f090799; }
+.die i.on { border-radius: 50%; background: #391a10; box-shadow: inset 0 1px 2px black; }
+
+.wplace, .nightman { padding: 11px 13px; background: #201510a6; border: 1px solid #855934; }
+.nightlist { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+.nightlist:not(:empty) { margin-bottom: 12px; }
+.nightman { display: flex; gap: 12px; align-items: center; }
+.nightman strong, .wname b { color: var(--gold); font-size: 17px; }
+.nightman span { display: block; color: var(--dim); font-size: 14px; }
+.nightman span b { color: #ffeccc; }
+.wplace { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 9px; }
+.wplace + .wplace { margin-top: 8px; }
+.wplace.new { border-color: #efbd63; }
+.wplace .skulls { margin-left: 6px; }
+.wplace .rchart, .wplace .wsaid { grid-column: 1 / -1; }
+.wplace .rchart { padding: 8px 12px; background: #1a120f; }
+.wplace .rchart .gl { font-size: 12px; color: var(--gold); }
+.wplace .rkey { justify-content: center; font-size: 13px; }
+.wordprice { text-align: right; }
+.wordprice button { font-size: 14px; }
+@container tavern (max-width: 720px) {
+  .tavhead > span { display: none; }
+  #modalBox .tavhead h2 { font-size: 19px; }
+  .tavseats button { font-size: 12px; }
+  .nightlist { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .bookpair { grid-template-columns: minmax(0,1fr) 24px minmax(0,1fr); }
+  .taproom .bookside { display: grid; grid-template-columns: auto minmax(0,1fr); padding: 9px; gap: 5px 10px; }
+  .bookside canvas { width: 36px; height: 42px; }
+  .bookodds { grid-column: 1 / -1; display: flex; align-items: center; gap: 7px; margin: 0; }
+  .bookodds b { font-size: 18px; }
+}
+@container tavern (max-width: 535px) {
+  .taproom { font-size: 15px; gap: 8px; }
+  .tavhead { gap: 5px; }
+  .tavhead > svg { width: 34px; }
+  #modalBox .tavhead h2 { flex: 1 0 75%; font-size: 17px; }
+  .tavhead strong { margin-left: 0; }
+  .tavhead button { margin-left: auto; }
+  .tavseats, .dice { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .tavseats button { padding: 8px 3px; }
+  .tavintro { font-size: 14px; }
+  .tavintro span { flex-basis: 100%; }
+  .nightlist, .bookpair, .tavstakes, .wplace { grid-template-columns: minmax(0,1fr); }
+  .taproom .bookside { grid-template-columns: auto minmax(0,1fr) auto; }
+  .bookodds { grid-column: auto; display: block; }
+  .bookpair { gap: 3px; margin-bottom: 12px; }
+  .bookside b { font-size: 15px; }
+  .tavstakes { gap: 5px; }
+  .tavstakes button { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px; padding: 9px; }
+  .tavbill { flex-wrap: wrap; gap: 7px; }
+  .tavbill button { max-width: 100%; width: 100%; }
+  .wordprice { text-align: left; }
+  .tavtalk { font-size: 13px; padding: 6px 2px; }
+  .dicetray { padding: 12px; }
+  .dicetray .tavempty { padding: 6px; }
+  .dice { gap: 6px; }
+  .dice > div { padding: 8px 2px; }
+  .die { width: min(40px,11cqi); padding: 4px; gap: 1px; }
+  .dice .throw { gap: 4px; flex-wrap: wrap; }
+}
+@container tavern (max-width: 380px) { .tavseats svg { display: none; } }
+@media (max-height: 540px) {
+  .taproom { max-height: none; }
+}
 
 /* ---------- equipment in pictures: the outfitting figure, tiles for the stall and the racks, and the card under the mouse ---------- */
 .itemart.none { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; background: #1c140f; border: 1px dashed #5a4334; box-shadow: none; }
@@ -3433,10 +3557,6 @@ button.dslot:hover, .dslot.on { background: #512c1b; border-color: #edba67; }
 .houseman:has(.armed) { flex-wrap: wrap; }
 .houseman .houseoffer.armed { flex: 1 0 100%; max-width: none; flex-direction: row; padding: 7px; text-align: left; }
 .houseman .armed .houseacts { display: flex; flex-wrap: wrap; max-width: 50%; }
-.rivalsdesk .tavbar { display: flex; align-items: center; flex-wrap: wrap; margin: 0; gap: 4px 12px; }
-.rivalsdesk .tavbar .deals { flex-wrap: wrap; }
-.rivalsdesk .tavbar .deals button { padding: 4px 8px; font-size: 12px; }
-.rivalsdesk .tavbar .keeper, .rivalsdesk .tavbar .dealmsg { flex: 1 1 230px; min-width: 0; }
 @container houses (max-width: 1020px) {
   .fill > .rivalsdesk > .rivalgrid { flex: none; grid-template-columns: minmax(0,2fr) minmax(0,3fr); grid-template-rows: auto; }
   .rivalgrid [data-pane] { overflow: visible; }
@@ -3448,7 +3568,6 @@ button.dslot:hover, .dslot.on { background: #512c1b; border-color: #edba67; }
   .fill > .rivalsdesk > .rivalgrid, .termslist { grid-template-columns: minmax(0,1fr); }
   .guestbook { grid-column: 1; }
   .rivalsdesk .marketbar > :last-child { margin-left: 0; }
-  .rivalsdesk .tavbar .keeper { white-space: normal; }
 }
 @container houses (max-width: 455px) {
   .rivalstats { grid-template-columns: 1fr 1fr; }

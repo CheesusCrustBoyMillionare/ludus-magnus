@@ -1,6 +1,6 @@
 # Ludus Magnus · UI audit
 
-**23 open** · [26 completed](#completed)
+**22 open** · [27 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
@@ -17,11 +17,6 @@ The art checklist from #91, developer panel, operating system file pickers, desk
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
 
 ## Patrons, rivals and friends
-
-- [ ] **18 · Tavern activities** — No dedicated pass
-  - The Crossed Swords → activities
-  - The night out and gossip actions sit next to three smaller windows. Review the betting book, Dice and Word of a Place, including limits, payouts and no leads available.
-  - [main.js L2018](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2018) · [main.js L2029](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2029) · [main.js L2060](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2060) · [main.js L2047](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2047)
 
 - [ ] **19 · Visiting houses** — No dedicated pass
   - Rivals → Houses from other provinces
@@ -241,6 +236,11 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - The Crossed Swords → Standing
   - Switch between standings and news while studying a house’s form, feud, fighters and current bouts. Review buy offers, training, gifts, challenges and sabotage with prices, consequences and each house’s reply for the week. No dropdowns.
   - [main.js L2211](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2211) · [main.js L2241](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2241)
+
+- [x] **18 · Tavern activities** — [PR 115](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/115)
+  - The Crossed Swords → activities
+  - Choose a table without dropdowns. Compare champions and wager returns, see both dice rolls and the weekly limit, preview a night out for the fit fighters, or buy a chart from the hunter. Costs, reset weeks and the reason for an empty map appear alongside the choices.
+  - [main.js L2018](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2018) · [main.js L2029](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2029) · [main.js L2060](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2060) · [main.js L2047](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2047)
 
 ### Already redesigned
 
