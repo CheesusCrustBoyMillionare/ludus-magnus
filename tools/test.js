@@ -902,6 +902,57 @@ test('the lanista\'s own hand: a man bought, sold or freed, a building raised, a
   assert(!badNumber(G), 'a bad number is left');
 }));
 
+test('patrons: compare the three powers and preview all nine petitions without dropdowns', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad();
+  villagePlace('patrons'); ui.tab = 'patrons'; G.day = 5; G.denarii = 900;
+  const c = makeContract('debts', 0); c.asked = true; G.contracts = [c];
+  const first = viewPatrons();
+  assert(first.includes('data-v="guild" aria-pressed="true"') && first.includes(CONTRACTS.debts.name) && first.includes('3 favour'), 'a named offer leads to the right patron and shows the cost of ignoring it');
+  assert(first.includes('−1 favour in week 10') && first.includes('data-act="build" data-v="shrine"'), 'market morning shows the next decay and keeps shrine access');
+  for (const k of PATRON_ORDER) {
+    G.patrons[k] = 0; ACTIONS.patron(k);
+    const html = viewPatrons();
+    assert(!/<select|<details|<summary|role="(combobox|listbox)"/.test(html) && (html.match(/data-act="patron"/g) || []).length === 3, 'three direct choices');
+    assert(html.includes(`class="patron on" data-act="patron" data-v="${k}" aria-pressed="true"`) && (html.match(/data-act="petition"/g) || []).length === 3, 'selection survives the accessibility pass, with three visible petitions');
+    for (const P of PETITIONS[k]) {
+      const piece = patronPetition(k, P);
+      assert(piece.includes(P.name) && piece.includes(typeof P.desc === 'function' ? P.desc() : P.desc) && piece.includes('disabled'), 'full terms for ' + P.id);
+      assert(piece.includes('−' + P.cost + ' favour') && piece.includes('Needs ' + P.need + ' favour'), 'threshold and price are separate for ' + P.id);
+    }
+  }
+  G.patrons.temple = 65; ACTIONS.patron('temple');
+  assert(viewPatrons().includes('Nobody here needs it'), 'the priests explain a blocked healing');
+  G.roster[0].injury = 3;
+  ACTIONS.petition('temple', 'heal');
+  assert(viewPatrons().includes('53 favour left') && viewPatrons().includes('data-act="petcancel"'), 'quote the remaining favour and allow cancellation');
+  ACTIONS.petcancel(); assert(!ui.petArm && G.roster[0].injury === 3, 'cancel does not spend favour or heal');
+  ACTIONS.petition('temple', 'heal'); ACTIONS.patron('guild'); ACTIONS.patron('temple');
+  assert(!ui.petArm, 'changing patrons clears a pending confirmation');
+  ACTIONS.petition('temple', 'heal'); ACTIONS.petition('temple', 'heal');
+  assert(G.roster[0].injury === 1 && G.patrons.temple === 53 && viewPatrons().includes('Again in week 10'), 'one healing, then a visible reset date');
+}));
+
+test('patrons: gifts, offerings, active boons and the fate of a request', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad();
+  villagePlace('patrons'); ui.tab = 'patrons'; G.day = 13; G.denarii = 20;
+  G.request = { patron: 'temple', type: 'tithe', cost: 30, day: G.day, favor: 9, pay: 0 };
+  G.patrons.temple = 50; G.patrons.guild = 97;
+  assert(viewPatrons().includes('data-v="temple" aria-pressed="true"') && patronRequest().includes('10 short') && patronRequest().includes('disabled'), 'priority and exact shortfall for an offering');
+  ACTIONS.patron('guild');
+  assert(viewPatrons().includes('data-act="tithe"') && viewPatrons().includes('+3 favour') && viewPatrons().includes('denarii short'), 'switching keeps the request and caps the gift preview');
+  G.denarii = 900; const cost = giftCost('guild'), honourGift = 100 * (1 + tier());
+  ACTIONS.gift('guild');
+  assert(G.patrons.guild === 100 && G.denarii === 900 - cost + honourGift && patronGift('guild', 100).includes('disabled') && viewPatrons().includes('Week 13'), 'maximum favour, one-time honour and receipt');
+  const coins = G.denarii; ACTIONS.tithe(); ACTIONS.tithe();
+  assert(G.denarii === coins - 30 && G.patrons.temple === 59 && !patronRequest().includes('data-act="tithe"'), 'a tithe can be paid only once');
+  G.request = { patron: 'magistrate', type: 'wins', need: 2, got: 1, day: G.day, favor: 8, pay: 45 };
+  assert(patronRequest().includes('1 so far') && patronRequest().includes('45 denarii'), 'progress and reward');
+  G.day++; assert(patronRequest().includes('Request missed') && patronRequest().includes('week 26'), 'missed work shows when it costs favour');
+  G.grainUntil = G.day + 2; G.richCard = G.blessed = G.bookUntil = G.rigged = nextGames(); G.fix = { pay: 124 };
+  const h = viewPatrons();
+  assert(h.includes('2 more weeks') && h.includes('124 denarii') && h.includes('50% more') && !/undefined|NaN/.test(h), 'boons and obligations are listed together');
+}));
+
 test('patrons: a petition can only confirm the current offer on this visit', () => wholeGame()(function () {
   titleEnd(); newGame(); G.tut.on = false; afterLoad();
   villagePlace('patrons'); ui.tab = 'patrons'; render();

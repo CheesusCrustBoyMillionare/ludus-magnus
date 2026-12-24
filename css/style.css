@@ -374,7 +374,6 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 .dossier .dbody { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 8px 4px 0 0; }
 .statrow { margin: 2px 0; }
 .sep { margin: 8px 0; }
-.threecol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .log { max-height: none; }
 
 /* Everything is enlarged together to fill a big window (--z, --vw and --vh are set by fitScreen in main.js;
@@ -741,9 +740,6 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 .statrow { grid-template-columns: 112px 24px minmax(30px, 1fr) auto; align-items: start; }
 .statrow .statname small { display: block; line-height: 1; margin: 0 0 2px 22px; }
 
-.buyrow { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
-.buyrow small { font-size: 12px; line-height: 1.25; }
-.buyrow small.bad { color: #f08a7c; }
 .panel.list.tight .lrow { min-height: 28px; padding-top: 2px; padding-bottom: 2px; }
 .panel.list.tight small.inl { display: inline; font-size: 11px; color: var(--dim); margin-left: 4px; }
 
@@ -763,24 +759,6 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 .ledger .net { border-left: 1px solid var(--bronze-d); padding-left: 10px; }
 .ledger .net span { color: var(--gold); }
 
-/* the patrons: where you stand with each, what it gives, and what moves it */
-.patron { display: flex; flex-direction: column; gap: 5px; }
-.patron h3 { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.patron h3 small { font: 11px var(--display); letter-spacing: .08em; text-transform: uppercase; }
-.patron .favour { display: grid; grid-template-columns: auto 1fr 26px; gap: 8px; align-items: center; margin-top: 3px; }
-.patron .favour span { font: 10px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
-.patron .favour .bar { height: 11px; margin: 0; }
-.patron .favour .bar u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: #7d6a4c; }
-.patron .favour .bar u.got { background: #fff0b0; }
-.patron .favour b { text-align: right; }
-.patron .gives { list-style: none; margin: 3px 0 0; padding: 0; font-size: 13px; line-height: 1.4; }
-.patron .gives li { padding-left: 16px; position: relative; }
-.patron .gives li::before { content: '\25C6'; position: absolute; left: 1px; font-size: 9px; top: 3px; color: var(--gold); }
-.patron .gives li.off { color: var(--dim); opacity: .7; } .patron .gives li.off::before { content: '\25C7'; color: var(--dim); }
-.patron .ways { font-size: 12px; line-height: 1.35; color: var(--dim); border-top: 1px solid rgba(110, 72, 26, .45); padding-top: 5px; display: grid; gap: 3px; }
-.patron .ways b.good { color: #9fce86; font-weight: normal; } .patron .ways b.bad { color: #f08a7c; font-weight: normal; }
-.patron .buyrow { margin-top: auto; padding-top: 4px; }
-.buyrow button { flex: none; white-space: nowrap; }
 
 /* the rivals: the table of houses, and what each one is and sends against you */
 .standing .rk { flex: none; width: 16px; text-align: center; font: 700 13px var(--display); color: var(--dim); }
@@ -1654,38 +1632,6 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 
 [data-pane="houses"] > h2 { margin-top: 6px; } .panel.rnews { padding: 4px 10px; }
 
-/* ---- patrons: what you may ask, and what is asked of you ---- */
-.patron .asks { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; border-top: 1px solid rgba(110, 72, 26, .45); padding-top: 5px; }
-.patron .asks .lbl { font: 10px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
-.patron .asks .askhead { flex: 0 0 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }      /* the label and 'what moves him?' share a line; the buttons start on the next */
-.patron .asks button { padding: 1px 5px; font-size: 10.5px; }
-.patron .asks button small { opacity: .75; font: bold 10px Consolas, monospace; margin-left: 3px; }
-.patron .asks .moves { flex: none; font-size: 11px; line-height: 1.2; color: var(--dim); text-decoration: underline dotted; cursor: var(--cur); }
-.today.preq { display: block; margin: 6px 0 0; padding: 3px 9px; line-height: 1.3; }      /* its parts run on like a sentence, and fold like one */
-.today.preq .seg + .seg { margin-left: 14px; }
-.today.preq .seg .lbl { margin-right: 8px; }
-.today.preq .seg.no { color: #f0b0a4; }
-[data-pane="patrons"] { margin-top: 6px; }
-.patron { gap: 3px; }
-
-/* The temple's screen is meant to be read whole, without scrolling, in the room its picture leaves (about 390px of a
-   768px window). So its heading and the day's figures share one line, and a card says each thing once and on one line. */
-.schoolbar.phead { align-items: baseline; padding: 0 0 3px; margin-bottom: 0; border-bottom: 1px solid var(--bronze-d); box-shadow: 0 1px 0 rgba(232, 194, 122, .12); }
-.schoolbar.phead h2 { flex: none; margin: 0; padding: 0; border: 0; box-shadow: none; }
-.schoolbar.phead .tally { flex: 1 1 250px; justify-content: flex-end; }      /* (on a phone, where the bar folds, the figures take a line of their own) */
-.schoolbar.phead .facbtn { align-self: center; }
-.panel.patron { padding: 8px 13px; }
-.patron h3 span { cursor: var(--cur); }
-.patron .favour { grid-template-columns: auto 1fr 26px auto; margin-top: 1px; }
-.patron .favour small { font-size: 11.5px; color: var(--dim); white-space: nowrap; }
-.patron .gives { margin-top: 2px; line-height: 1.25; }
-.patron .gives li::before { top: 2px; }
-.patron .gives li.ask { color: var(--gold); }
-.patron .buyrow { padding-top: 1px; }
-.patron .buyrow button { padding: 3px 10px; font-size: 12px; }
-.patron .buyrow small { font-size: 11.5px; line-height: 1.2; }
-[data-pane="patrons"] .threecol { min-height: 100%; }      /* what height is left over goes into the cards, above the gift */
-
 .panel.list.oneline .lrow { min-height: 0; height: 26px; padding-top: 0; padding-bottom: 0; }
 .quietnote { font-size: 13px; line-height: 1.35; color: var(--dim); } .quietnote b { color: var(--gold); font-weight: normal; }
 .subhead { display: flex; align-items: baseline; gap: 10px; margin: 8px 0 4px; padding-bottom: 2px; border-bottom: 1px solid rgba(110, 72, 26, .45); }
@@ -1701,7 +1647,6 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 .tavbar .deals button { padding: 2px 5px; font-size: 10.5px; letter-spacing: .03em; white-space: nowrap; }
 .panel.list.standing.oneline .lrow { height: 25px; } .standing.oneline .end { width: 62px; white-space: nowrap; } .standing.oneline .end .trend { display: inline; margin-left: 4px; font-size: 9.5px; }
 .standing.oneline .lrow .grow > small { font-size: 11.5px; } .standing.oneline .lrow .grow .t { flex: none; }
-.schoolbar.phead .tally { row-gap: 0; }
 .subhead button.mini { flex: none; margin-left: auto; align-self: center; padding: 0 8px; font-size: 10.5px; }
 .chip.pick.vis { margin: 0; padding: 2px 8px; } .chip.pick.vis small { text-transform: none; letter-spacing: 0; font-size: 10.5px; opacity: .8; }
 .chip.pick.vis .swatch { margin-right: 5px; }
@@ -1785,7 +1730,6 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 .spark i { flex: 1; background: linear-gradient(180deg, #e0aa3e, #8a5a10); min-width: 2px; }
 .spark i.neg { background: linear-gradient(180deg, #c8463a, #7e1b14); }
 
-.buyrow button.mini { padding: 2px 8px; font-size: 11px; }
 
 
 .ranks { display: grid; gap: 1px; }
@@ -2062,7 +2006,6 @@ button.entrant.on, button.entrant.on:hover { background: linear-gradient(100deg,
 h2 .h2btn { margin-left: 10px; vertical-align: 2px; padding: 1px 9px; font-size: 10.5px; }
 
 /* ---- buildings and posts kept at other screens ---- */
-.schoolbar .facbtn { white-space: nowrap; margin-left: 6px; }
 .facbtn .pips { font-size: 8px; letter-spacing: 1px; color: var(--gold); vertical-align: 1px; }
 .htiles.solo { grid-template-columns: 1fr; }
 
@@ -2230,9 +2173,7 @@ h2 .h2btn { margin-left: 10px; vertical-align: 2px; padding: 1px 9px; font-size:
 /* (the four figures beside him have less room than they had under him: the two that say least give some of theirs
    to the two that say most) */
 @media (min-width: 721px) { .housecard .faced .kvs { grid-template-columns: minmax(0, .8fr) minmax(0, .8fr) minmax(0, 1.15fr) minmax(0, 1.25fr); gap: 6px; } }
-.patron .pbody { display: flow-root; min-width: 0; }
-.patron .pbody > .portrait { float: right; width: 48px; height: 56px; margin: 3px 2px 0 10px; }
-.patron .pbody > .gives { margin-top: 5px; }
+.patron .pbody > .portrait { width: 48px; height: 56px; }
 .htile.faced { grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; align-items: start; }
 .htile.faced > .portrait { grid-row: 1 / span 3; width: 48px; height: 46px; margin: 1px 0; }
 .htile.faced > .hh, .htile.faced > .hsub, .htile.faced > small { grid-column: 2; }
@@ -2726,7 +2667,6 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 #modalBox .panel .gold, #modalBox .panel .pips, #modalBox .panel .chip.gold { color: var(--gold); }
 #modalBox .panel .bad { color: #ee8274; }
 #sidefoot button.off, #arenaBar #muteBtn.off { opacity: 1; color: #d6c4a2; text-decoration: line-through; }
-.patron .gives li.off { opacity: 1; }
 .htile.vacant { opacity: 1; }
 .logtabs .num, .rations .ration span { opacity: 1; }
 .facbtn .pips { color: #f5d584; }
@@ -2768,12 +2708,11 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
   #places { position: static; margin-bottom: 6px; }
   #places:not(:focus-within) { position: absolute; }
   /* rows that were laid out for a wide column fold instead of running off the edge */
-  .schoolbar, .subtabs, .lrow, .lrow .acts, .tally, .row, .buyrow, .deals, .asks, .festmeta, .dhead, .rankrow, .hh, .logtabs { flex-wrap: wrap; }
+  .schoolbar, .subtabs, .lrow, .lrow .acts, .tally, .row, .deals, .festmeta, .dhead, .rankrow, .hh, .logtabs { flex-wrap: wrap; }
   .schoolbar .acts, .lrow .acts { display: flex; margin-left: 0; }
   .lrow { height: auto; min-height: 0; row-gap: 4px; }
   .lrow .end, .lrow .gauges { margin-left: auto; }
-  .vitals.four, .kvs, .kvs.three, .threecol, .htiles, .ledger, .rankrow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .threecol { grid-template-columns: minmax(0, 1fr); }
+  .vitals.four, .kvs, .kvs.three, .htiles, .ledger, .rankrow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .rankrow { display: flex; gap: 4px 8px; }
   .statrow { grid-template-columns: minmax(0, auto) 24px minmax(0, 1fr); } .statrow .stars { grid-column: 1 / -1; }
   button, .chip.pick, .lrow .t, .lrow small, .lrow .grow span { white-space: normal; }
@@ -3443,6 +3382,99 @@ button.dslot:hover, .dslot.on { background: #512c1b; border-color: #edba67; }
 .trade .panetabs button { padding: 7px 5px; font: 600 13px var(--display); letter-spacing: .06em; background: none; box-shadow: none; border: 0; color: #d6b58d; }
 .trade .panetabs button:hover { color: #fff1cb; }
 .trade .panetabs button.on { color: #f9d482; box-shadow: inset 0 -2px #ebb457; }
+
+/* The three fires in the temple courtyard, with the selected patron's terms below. */
+.powers { container: temple / inline-size; color: #f7e4c6; font: 14px/1.26 Georgia, serif; --dim: #d7bd9e; --gold: #ffd584; }
+.powers button { overflow-wrap: anywhere; white-space: normal; }
+.powers button:disabled { opacity: 1; filter: none; color: #d7bfa2; background: #2a1e17; border-color: #755534; box-shadow: none; }
+.powers .bad { color: #ffab98; }
+.powers .good { color: #bddd9d; }
+.powerseats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin-block: 7px; }
+.powers .patron {
+  --dye: #593353; padding: 7px 12px; color: #f7e4c6; font: 14px/1.18 Georgia,serif;
+  text-align: left; text-transform: none; letter-spacing: 0; border-color: #835b36;
+  background: var(--grain), linear-gradient(105deg, var(--dye), #281b16 76%); box-shadow: inset 0 0 0 2px #170c0ab0;
+}
+.powers .patron[data-v=temple] { --dye: #7b2a25; }
+.powers .patron[data-v=guild] { --dye: #79511b; }
+.powers .patron:hover { border-color: #f9d899; }
+.powers .patron[aria-pressed=true] { position: relative; border-color: #ffce74; box-shadow: inset 0 0 0 2px #281107, inset 0 0 0 3px #c28947, inset 0 -28px 40px #bc5d274d; }
+.patron[aria-pressed=true]::after { content: ""; position: absolute; bottom: -7px; left: 50%; border: 7px solid transparent; border-bottom: 0; border-top-color: #ffce74; }
+.patron .pbody { display: flex; align-items: center; gap: 13px; min-width: 0; }
+.patron .portrait { box-shadow: 0 0 0 1px #180e0c, 0 0 0 2px #d3a457; flex: none; }
+.powername { display: grid; gap: 2px; flex: 1; min-width: 0; color: #e4c8a8; }
+.powername strong { color: #ffdfa0; font: 600 16px/1.2 var(--display); letter-spacing: .045em; }
+.powername em { color: #ffdc85; }
+.powername .bar { height: 8px; margin: 3px 0 0; }
+.powername .bar i { background: linear-gradient(90deg,#be7530,#ffce69); }
+.powername .bar u { position: absolute; inset-block: 0; width: 2px; background: #997651; }
+.powername .bar .got { background: #fff3c2; }
+.powerlevel { font: 600 11px var(--display); text-transform: uppercase; letter-spacing: .06em; color: #e6c79c; text-align: center; }
+.powerlevel b { display: block; font: 700 24px/1.2 Georgia,serif; color: #ffdc8f; }
+.fill > .powers > .powergrid {
+  flex: 1; display: grid; grid-template-columns: minmax(0,29fr) minmax(0,43fr) minmax(0,28fr);
+  grid-template-rows: minmax(0,1fr); gap: 10px; min-height: 218px;
+}
+.powergrid section { display: flex; flex-direction: column; min-height: 0; border: 1px solid #88613a; background: #1a100ddd; overflow-wrap: anywhere; }
+.powergrid [data-pane] { min-height: 0; flex: 1; overflow-y: auto; }
+.powergrid [data-pane]:focus-visible { outline-offset: -2px; }
+.powergrid h3 { display: flex; align-items: center; gap: 8px; margin: 0; padding: 7px 10px; border-bottom: 1px solid #906335; background: linear-gradient(100deg,#543019,#2a1c14); color: var(--gold); font: 600 14px/1.2 var(--display); letter-spacing: .06em; text-transform: uppercase; }
+.powergrid h3 svg { width: 18px; flex: none; }
+.powergrid h3 span { margin-left: auto; font: 13px/1.2 Georgia,serif; letter-spacing: 0; text-transform: none; text-align: right; color: #edd1af; }
+.powerperks ul { padding: 5px 10px; margin: 0; list-style: none; }
+.powerperks li { display: flex; gap: 7px; padding: 2px 0; color: var(--dim); }
+.powerperks li > b { flex: 0 0 25px; font: 600 13px/1.32 Georgia,serif; color: #e8c995; background: #3b291e; text-align: center; align-self: start; }
+.powerperks .earned { color: #fff1cf; }
+.powerperks .earned > b { background: #785023; color: #ffe89c; }
+.powergift, .petition, .powerwork { display: flex; align-items: center; gap: 9px; }
+.powergift { padding: 8px; border-top: 1px solid #78532d; background: #3b211790; font-size: 13px; }
+.powergift button, .petcost button, .powerwork button { font-size: 12px; min-height: 30px; padding: 5px 8px; }
+.powergift button, .powerwork button { flex: none; max-width: 50%; }
+.petlist { display: flex; flex-direction: column; }
+.petition { padding: 4px 10px; flex: 1 0 auto; line-height: 1.2; justify-content: space-between; color: #eedac1; }
+.petition + .petition, .powerway + .powerway { border-top: 1px solid #76543394; }
+.petition:nth-child(odd) { background: #64412a30; }
+.petition.armed { box-shadow: inset 3px 0 #ffc966; background: #5f301d; }
+.petition b { font-size: 15px; color: #ffda8e; }
+.petcost { flex: 0 0 112px; display: grid; gap: 3px; text-align: center; font-size: 13px; }
+.petcost .locked { color: #f7c294; }
+.powernews > div { padding: 0 10px; }
+.powernote { display: block; padding: 5px 0; border-bottom: 1px solid #85572e; }
+.powernote > span:first-child, .powernote .lbl, .powerway b { display: block; margin: 0 0 2px; font: 600 13px/1.2 var(--display); letter-spacing: .04em; color: var(--gold); }
+.powernote.request b { color: #ffe8bc; }
+.powernote.request button { min-height: 30px; margin: 5px 6px 0 0; }
+.powerwork { padding: 5px 0; justify-content: space-between; color: #e9cead; }
+.powerway { padding: 3px 0; }
+.powerway b { display: inline; margin-right: 3px; }
+@container temple (max-width: 1030px) {
+  .fill > .powers > .powergrid { min-height: 278px; }
+  .powers .marketbar { gap: 4px 10px; }
+  .powers .patron { padding-inline: 8px; }
+  .patron .pbody { gap: 8px; }
+  .powername strong { font-size: 14px; letter-spacing: .01em; }
+  .powergrid h3 { flex-wrap: wrap; gap: 3px 6px; }
+  .powergift { flex-wrap: wrap; gap: 4px; }
+  .powergift button { max-width: 100%; }
+}
+@container temple (max-width: 895px) {
+  .fill > .powers > .powergrid { flex: none; grid-template-columns: minmax(0,4fr) minmax(0,6fr); grid-template-rows: auto; }
+  .powergrid [data-pane] { flex: auto; overflow: visible; }
+  .powernews { grid-column: 1 / -1; }
+  .powerseats { gap: 6px; }
+  .powerlevel { font-size: 10px; }
+  .powerlevel b { font-size: 18px; }
+}
+@container temple (max-width: 690px) {
+  .fill > .powers > .powergrid { grid-template-columns: minmax(0,1fr); }
+  .powerseats { grid-template-columns: minmax(0,1fr); }
+  .powers .patron { padding: 6px 11px; }
+  .patron .pbody { gap: 12px; }
+  .powergift { flex-wrap: nowrap; gap: 9px; }
+  .powergift button { max-width: 50%; }
+  .petcost { flex-basis: min(110px,42%); }
+  .powers .marketbar > :last-child { margin-left: 0; }
+}
+
 
 /* The Forum. Keep the written terms beside the party and its chances. */
 .contractdesk { container: forum / inline-size; color: #f5e5ca; }
