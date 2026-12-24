@@ -4119,10 +4119,17 @@ function journalLore(open = true) {
 
 const LOG_FILTERS = [['all', $t('main.LOG_FILTERS.everything')], ['gold', $t('main.LOG_FILTERS.great_weeks')], ['good', $t('main.LOG_FILTERS.good_news')], ['bad', $t('main.LOG_FILTERS.bad_news')]];
 const LOG_ABOUT = [['all', $t('main.LOG_ABOUT.any_matter')], ['sand', $t('main.HELP_TABS.the_sand')], ['road', $t('main.LOG_ABOUT.the_road')], ['house', $t('main.viewFacilities.the_house')], ['men', $t('main.viewLudus.flip.the_men')]];
-function viewChronicle() {
+// Each row of filters counts only entries that match the other row.
+function chronicleSelection() {
   const f = LOG_FILTERS.some(x => x[0] === ui.lfilter) ? ui.lfilter : 'all';
   const topic = LOG_ABOUT.some(x => x[0] === ui.ltopic) ? ui.ltopic : 'all';
-  const shown = G.log.filter(e => (f === 'all' || e.k === f) && logTopic(e, topic));
+  const news = G.log.filter(e => f === 'all' || e.k === f);
+  const subject = G.log.filter(e => logTopic(e, topic));
+  const shown = news.filter(e => logTopic(e, topic));
+  return { f, topic, shown, news, subject };
+}
+function viewChronicle() {
+  const { f, topic, shown, news, subject } = chronicleSelection();
   // the days, newest first, each under its own heading
   // A page holds what the pane can show without scrolling. It is reckoned in pixels: a day's heading, and each entry by
   // the lines it will fold to (about 76 letters to a line of this column), against the room under the record house's picture
@@ -4136,9 +4143,9 @@ function viewChronicle() {
       rows += `<div class="dayhead">${$t('main.viewChronicle.week_d_v_v2_v3', { d: e.d, v: ago === 0 ? $t('main.calendar.this_week') : ago === 1 ? $t('main.viewChronicle.last_week') : $t('main.viewChronicle.ago_weeks_ago', { ago }), v2: gamesOn(e.d) ? $t('main.viewChronicle.a_games_week') : e.d > 0 && e.d % MARKET_EVERY === 0 ? $t('main.viewChronicle.market_week') : '', v3: net !== null ? ` &middot; <b class="num ${net < 0 ? 'bad' : net > 0 ? 'good' : 'dim'}"${tip($t('main.viewChronicle.what_the_purse_gained_or_lost'))}>${net > 0 ? '+' : ''}${net}</b> ${$t('main.viewChronicle.denarii')}` : '' })}</div>`; }
     rows += `<div class="entry ${e.k}">${e.t}</div>`;
   }
-  const count = k => G.log.filter(e => e.k === k).length;
+  const count = k => subject.filter(e => e.k === k).length;
   const filters = LOG_FILTERS.map(([k, n]) => `<button class="${f === k ? 'on' : ''}" data-act="lfilter" data-v="${k}">${n}${k === 'all' ? '' : ` <span class="num">${count(k)}</span>`}</button>`).join('');
-  const abouts = LOG_ABOUT.map(([k, n]) => `<button class="${topic === k ? 'on' : ''}" data-act="ltopic" data-v="${k}"${k === 'all' ? '' : tip($t('main.viewChronicle.abouts.only_what_concerns_n_picked_out', { n: n.toLowerCase() }))}>${n}${k === 'all' ? '' : ` <span class="num">${G.log.filter(e => (f === 'all' || e.k === f) && logTopic(e, k)).length}</span>`}</button>`).join('');
+  const abouts = LOG_ABOUT.map(([k, n]) => `<button class="${topic === k ? 'on' : ''}" data-act="ltopic" data-v="${k}"${k === 'all' ? '' : tip($t('main.viewChronicle.abouts.only_what_concerns_n_picked_out', { n: n.toLowerCase() }))}>${n}${k === 'all' ? '' : ` <span class="num">${news.filter(e => logTopic(e, k)).length}</span>`}</button>`).join('');
   // where the house stands
   const t = tier(), nextFame = t < TIERS.length - 1 ? TIERS[t + 1].fame : FINAL_FAME, base = TIERS[t].fame, T = G.tally, fought = T.wins + T.losses;
   const place = G.houses.filter(H => H.prestige > G.fame).length + 1;
@@ -5062,7 +5069,8 @@ const ACTIONS = {
   lfilter(v) { ui.lfilter = v; ui.lpage = 0; render(); },
   ltopic(v) { ui.ltopic = v; ui.lpage = 0; render(); },
   lcopy() {
-    const f = ui.lfilter || 'all', topic = ui.ltopic || 'all', shown = G.log.filter(e => (f === 'all' || e.k === f) && logTopic(e, topic));
+    const { shown } = chronicleSelection();
+    if (!shown.length) return;
     const text = $t('main.ACTIONS.lcopy.ludus_magnus_the_chronicle_of', { day: G.day, logText: logText(shown) });
     copyText(text, () => { ui.lcopied = G.day + ':' + shown.length; SFX.ui('scroll'); render(); });
   },

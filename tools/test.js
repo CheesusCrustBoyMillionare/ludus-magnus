@@ -6895,6 +6895,21 @@ test('training: teachers, sparring partners, the doctore\'s choice, and great da
   assert(!badNumber(G), 'training left a bad number');
 }));
 
+test('the chronicle: each filter counts just the news left by the other', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad();
+  villagePlace('chronicle'); ui.tab = 'chronicle';
+  G.log = [];
+  log('A victory in the arena.', 'good'); log('A victory on the road.', 'good');
+  log('A contract went wrong.', 'bad'); log('Defeat at the games.', 'bad');
+  ACTIONS.ltopic('road'); ACTIONS.lfilter('good');
+  const { news, subject, shown } = chronicleSelection();
+  assert(news.length === 2 && subject.length === 2 && shown.length === 1 && shown[0] === G.log[1], 'the copy and the screen use the intersection');
+  const html = viewChronicle();
+  assert(html.includes(G.log[1].t) && !html.includes(G.log[0].t) && !html.includes(G.log[2].t), 'the right entry is on the page');
+  ACTIONS.ltopic('all');
+  assert(chronicleSelection().shown.length === 2 && !ui.lpage, 'clear one filter while keeping the other');
+}));
+
 test('the chronicle: what each entry is about, what each day brought, and the whole of it as plain words', () => game()(function () {
   newGame();
   const E = (t2, k) => ({ d: 3, t: t2, k: k || '' });
