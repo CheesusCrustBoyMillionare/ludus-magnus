@@ -703,6 +703,7 @@ function paintHelpMarks() {
 // ---------- modal queue ----------
 
 const modalQueue = [];
+const isAssignmentReport = html => !!html && html.startsWith('<div class="assignment"');
 function showModal(html) { modalQueue.push(html); if (modalQueue.length === 1) paintModal(); }
 function paintModal() {
   const m = $('#modal');
@@ -734,6 +735,7 @@ function paintModal() {
 }
 function closeModal() {
   if (modalQueue[0] && modalQueue[0].startsWith('<div class="perkbox">')) ui.perkArm = null;
+  if (isAssignmentReport(modalQueue[0])) { G.reports.shift(); save(); }
   modalQueue.shift(); paintModal();
   if (!modalQueue.length && titleScreen) { titleScreen.el.inert = false; titleWrite(true); }      // (a window shut over the main menu: the menu can be reached again, says what is so now, and has the keyboard)
 }
@@ -1720,10 +1722,10 @@ function questBlock(g) {
 
 // What came of the outings that ended this morning.
 function showReports() {
-  if (!G.reports || !G.reports.length) return;
-  G.reports.splice(0).forEach(r => showModal(`<h2>${r.title}</h2>${r.html}${okBtn()}`));
+  if (!G.reports || !G.reports.length || modalQueue.some(isAssignmentReport)) return;
+  // Save each dismissal separately so a reload between returns keeps the unread ones.
+  G.reports.forEach(r => showModal(`<div class="assignment"><h2>${esc(r.title)}</h2>${r.html}${okBtn()}</div>`));
   SFX.ui('gate');
-  save();
 }
 
 const bestBoutTeam = b => bestTeamOf(b);
@@ -3790,6 +3792,7 @@ function showEvent() {
 const sagaBoonRow = ks => `<p>${$t('main.sagaBoonRow.the_emperor_beckons_you_up_to')}</p><div class="row">${ks.map(k => `<button class="primary" data-act="sagaboon" data-v="${k}"${tip(SAGA_BOONS[k].what())}>${SAGA_BOONS[k].label}</button>`).join('')}</div>`;
 function checkEnd() {
   if (titleOn()) return;      // (not over the main menu: it is said when the player goes on)
+  if (G.ruin && modalQueue.some(isAssignmentReport)) return;      // let the player read how the last men were lost
   if (G.ruin && !ui.ruinShown) { ui.ruinShown = true; modalQueue.length = 0; showModal(ruinModal()); return; }
   if (G.over && !ui.overShown) {
     ui.overShown = true;
@@ -5563,7 +5566,7 @@ document.addEventListener('keydown', e => {
   const held = e.repeat && !/^Arrow/.test(k);
   if (!$('#modal').hidden) {
     if (held) {
-      if (k === 'Enter' && at.closest('.perkbox, .freedom, .marketdialog')) e.preventDefault();      // Enter also presses a focused button by default
+      if (k === 'Enter' && at.closest('.perkbox, .freedom, .marketdialog, .assignment')) e.preventDefault();      // Enter also presses a focused button by default
       return;
     }
     const btns = [...document.querySelectorAll('#modalBox button:not(:disabled)')], opts = [...document.querySelectorAll('#modalBox [data-act=evopt]')];

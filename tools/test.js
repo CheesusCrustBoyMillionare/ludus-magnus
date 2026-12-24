@@ -4824,6 +4824,20 @@ test('fighter stories: bonds, grief, vows and promises', () => game()(function (
   assert(Object.keys(EVENTS).every(id => !EVENTS[id].auto || id === 'promiseDue' || id === 'quest' || id === 'errandOffer' || id === 'errandThanks' || id === 'magistrateHoney' || EVENTS[id].field || EVENTS[id].wild || EVENTS[id].saga || id === 'eagleHome' || Object.values(QUESTS).some(Q => Q.finale === id)) && !badNumber(G), 'only promises, the chapters of the main story and matters from the road are raised outside the weekly roll');
 }));
 
+test('assignment reports: dismiss one return at a time and resume with the unread ones', () => wholeGame()(function () {
+  titleEnd(); slot = 1; newGame(); G.tut.on = false; afterLoad();
+  G.reports = [{ title: 'First', html: '<p>One</p>' }, { title: 'Second', html: '<p>Two</p>' }];
+  save(); showReports(); showReports();
+  assert(modalQueue.length === 2 && modalQueue[0].includes('First') && G.reports.length === 2, 'opening twice neither duplicates nor consumes a report');
+  ACTIONS.close();
+  G = readSlot(slot);
+  assert(G.reports.length === 1 && G.reports[0].title === 'Second', 'the save retains only the unread report');
+  afterLoad(); showModal('<h2>Another notice</h2>');
+  assert(modalQueue.length === 2 && modalQueue[0].includes('<p>Two</p>'), 'reload resumes at the next report');
+  ACTIONS.close();
+  assert(!readSlot(slot).reports.length && modalQueue[0] === '<h2>Another notice</h2>', 'the next notice still follows the last report');
+}));
+
 test('contracts and journeys: the risk preview separates wounds from deaths', () => wholeGame()(function () {
   newGame();
   const close = (a, b) => Math.abs(a - b) < 1e-9;
