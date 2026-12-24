@@ -504,6 +504,22 @@ test('events: no two tables of events use the same name', () => {
   assert(sets.school.includes('thief') && sets.school.includes('omen') && sets.school.includes('brawl') && sets.work.includes('jobThief'), 'the school keeps its three, and the road has its own');
 });
 
+test('rival houses: the week keeps a separate reply from each lanista', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad();
+  villagePlace('rivals'); ui.tab = 'rivals'; G.denarii = 1000;
+  const [a, b] = G.houses;
+  a.grudge = b.grudge = 30;
+  ACTIONS.rowsel('hsel', a.id); ACTIONS.hdeal(a.id, 'gift');
+  const first = ui.dealMsg.text;
+  ACTIONS.rowsel('hsel', b.id); ACTIONS.hdeal(b.id, 'gift');
+  const second = ui.dealMsg.text;
+  assert(first !== second && viewRivals().includes(second), 'the second house answers in its own name');
+  ACTIONS.rowsel('hsel', a.id);
+  assert(viewRivals().includes(first) && !viewRivals().includes(second), 'the first reply is still with that house');
+  G.day++;
+  assert(!viewRivals().includes(first), 'a new week clears the old answers');
+}));
+
 test('rival houses: dealings, challenges, and the houses fighting each other', () => game()(function () {
   newGame(); G.denarii = 5000; G.fac.barracks = 1;
   const H = G.houses[0];

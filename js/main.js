@@ -2771,7 +2771,8 @@ function viewRivals() {
     const card = today.filter(b => b.houseId === H.id);
     const form = (H.form || []).map(r => `<i class="${r === 'W' ? 'w' : 'l'}">${r}</i>`).join('') || `<span class="dim">${$t('main.viewRivals.form.no_word_yet')}</span>`;
     const deal = (kind, label, what) => { const why = dealBlock(H, kind), cost = dealCost(kind), armed = ui.dealArm === H.id + ':' + kind; return `<button class="${armed ? 'primary' : ''}" data-act="hdeal" data-v="${H.id}" data-w="${kind}" ${why ? 'disabled' : ''}${tip(why ? `${what}\n${why}` : what)}>${armed ? $t('main.viewMarket.mine.sure') : label}${cost && !armed ? ` &mdash; ${cost}` : ''}</button>`; };
-    const dm = saidThisWeek('dealMsg'), said = dm && dm.hid === H.id ? `<div class="dealmsg ${dm.ok ? 'good' : 'bad'}">${dm.text}</div>` : '';
+    const messages = saidThisWeek('dealMsg'), dm = messages && messages.replies[H.id];
+    const said = dm ? `<div class="dealmsg ${dm.ok ? 'good' : 'bad'}">${dm.text}</div>` : '';
     const deals = `<div class="deals"><span class="lbl"${tip($t('main.viewRivals.deals.you_may_deal_with_each_house'))}>${$t('main.viewRivals.deals.dealings')}</span>
         ${deal('spar', $t('main.viewRivals.deals.train_against_them'), $t('main.viewRivals.deals.a_week_in_their_yard_for_every', { STAT_NAMES: STAT_NAMES[sparStat(H)].toLowerCase(), SPAR_FEUD }))}
         ${deal('gift', $t('main.viewRivals.deals.send_a_gift'), $t('main.viewRivals.deals.wine_and_hounds_for_their'))}
@@ -3054,6 +3055,7 @@ function afterLoad() {
   ui.sside = 'stock'; ui.smithtool = 'give'; ui.isel = ui.smithman = null;
   ui.marketReceipt = ui.mktMsg = ui.mseller = ui.msel = null; ui.mside = 'buy'; ui.rtab = 'stats';
   ui.petSel = ui.petArm = ui.petMsg = null;
+  ui.hsel = ui.dealArm = ui.dealMsg = null;
   ui.sel = null; ui.picks = {}; ui.wagers = {}; ui.tpick = null; ui.overShown = false; ui.ruinShown = false; ui.confirmSlot = null; ui.saveMsg = ''; ui.tab = 'ludus';
   render();
   showWhatCame(); showLesson();
@@ -4682,7 +4684,10 @@ const ACTIONS = {
     if (kind !== 'gift' && ui.dealArm !== key) { ui.dealArm = key; SFX.ui('warn'); render(); return; }
     ui.dealArm = null;
     const r = houseDeal(H, kind, id ? +id : 0);
-    weekSaid('dealMsg', { hid: v, ok: r.ok, text: r.text });
+    // One reply per house. Speaking to another lanista does not erase the first answer.
+    const prior = saidThisWeek('dealMsg'), replies = prior ? prior.replies : {};
+    replies[v] = r;
+    weekSaid('dealMsg', { hid: v, ok: r.ok, text: r.text, replies });
     SFX.ui(r.ok ? (kind === 'buy' ? 'coin' : 'chime') : 'thud');
     save(); render();
   },
