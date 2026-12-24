@@ -713,6 +713,7 @@ function paintModal() {
   $('#modalBox').classList.toggle('evbox', modalQueue[0].startsWith('<div class="ev">'));
   $('#modalBox').classList.toggle('helpbox', modalQueue[0].startsWith('<div class="help">'));
   $('#modalBox').classList.toggle('freebox', modalQueue[0].startsWith('<div class="freedom"'));
+  $('#modalBox').classList.toggle('assignmentbox', isAssignmentReport(modalQueue[0]));
   $('#modalBox').classList.toggle('marketbox', modalQueue[0].startsWith('<div class="marketdialog"'));
   $('#modalBox').classList.toggle('perkwide', modalQueue[0].startsWith('<div class="perkbox">'));
   $('#modalBox').classList.toggle('savebox', modalQueue[0].startsWith('<div class="saves">'));
@@ -726,6 +727,7 @@ function paintModal() {
   // (its pictures are painted once the window is on the page and a result has been fitted into it: a face is fitted to the place it has there)
   if (typeof paintEventArt === 'function') paintEventArt();
   if (typeof paintResultFaces === 'function') paintResultFaces();
+  if (isAssignmentReport(modalQueue[0])) paintPortraits($('#modalBox'));
   if (modalQueue[0].startsWith('<div class="saves">')) paintSaveFaces();
   if (menuOpen()) document.querySelectorAll('#modalBox .mhero canvas').forEach(cv => {
     const games = sideState(0).games;
@@ -1721,10 +1723,51 @@ function questBlock(g) {
 
 
 // What came of the outings that ended this morning.
+function assignmentParty(men) {
+  return `<section class="returnmen"><h3>${campSign('swords')}${$t('main.contracts.fighters')}</h3>${men.map(g => {
+    const home = g.state === 'returned', gone = g.state === 'deserted' || g.state === 'fallen';
+    const status = home ? $t('main.assignment.returned') : g.state === 'wounded' ? $t('main.assignment.rest', { time: contractWeeks(g.injury) })
+      : g.state === 'deserted' ? $t('main.assignment.deserted') : $t('main.assignment.fallen');
+    const face = !gone && byId(g.id) ? contractPortrait(g) : campSign(g.state === 'deserted' ? 'boot' : 'swords');
+    return `<div class="returnman">${face}<div><b>${esc(g.name)}</b>
+      <div class="${home ? 'good' : 'bad'}">${status}</div>${gone ? '' : `<small>${$t('main.assignment.fatigue', { n: g.fatigue })}</small>`}</div></div>`;
+  }).join('')}</section>`;
+}
+function assignmentTotals(r) {
+  const stat = (icon, label, n) => `<div>${icon}<div>${label}<b class="${!n ? 'dim' : n < 0 ? 'bad' : 'good'}">${n > 0 ? '+' : ''}${n}</b></div></div>`;
+  return `<div class="settlement">
+    <div>${campSign('purse')}<div>${$t('main.assignment.paid')}<b class="gold">${$t('main.market.denarii', { n: r.paid })}</b></div></div>
+    ${stat(campSign('temple'), $t('main.assignment.favour'), r.favor)}
+    ${stat(campSign('arch'), $t('main.assignment.reputation'), r.rep)}
+    ${stat(titleCrest(), $t('main.assignment.fame'), r.fame)}</div>`;
+}
+function assignmentReport(report, n, count) {
+  const r = report.result, title = esc(report.title);
+  const outcomes = {
+    exceptional: $t('main.assignment.exceptional'), success: $t('main.contracts.success'), partial: $t('main.assignment.partial'),
+    failed: $t('main.assignment.failed'), recalled: $t('main.assignment.recalled'),
+  };
+  const progress = count > 1 ? $t('main.assignment.progress', { n, count }) : $t('main.assignment.report');
+  return `<div class="assignment">
+    <article tabindex="0" aria-label="${title}">
+      <header class="freehero">
+        <canvas data-evart="fields" width="590" height="190" aria-hidden="true"></canvas>
+        ${r ? `<canvas class="portrait" data-folk="patron:${r.patron}" width="96" height="112" aria-hidden="true"></canvas>` : titleCrest()}
+        <div><span>${r ? outcomes[r.outcome] : $t('main.assignment.report')}</span><h2>${title}</h2>
+          ${r ? `${PATRONS[r.patron].name} · ${TERMS[r.terms].name}` : ''}</div>
+      </header>
+      ${r ? assignmentTotals(r) : ''}
+      <div class="returnbody"><section class="dispatch"><h3>${campSign('map')}${$t('main.assignment.dispatch')}</h3>
+        ${report.html}</section>${r ? assignmentParty(r.men) : ''}</div>
+    </article>
+    <footer><div>${progress}${r ? ` · ${$t('main.assignment.week', { n: r.week })}` : ''}</div>
+      <button class="primary" data-act="close">${n < count ? $t('main.assignment.next') : $t('main.okBtn.continue')}</button></footer>
+  </div>`;
+}
 function showReports() {
   if (!G.reports || !G.reports.length || modalQueue.some(isAssignmentReport)) return;
   // Save each dismissal separately so a reload between returns keeps the unread ones.
-  G.reports.forEach(r => showModal(`<div class="assignment"><h2>${esc(r.title)}</h2>${r.html}${okBtn()}</div>`));
+  G.reports.forEach((r, i) => showModal(assignmentReport(r, i + 1, G.reports.length)));
   SFX.ui('gate');
 }
 

@@ -1244,7 +1244,7 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 
 /* ---- saves ---- */
 #modal #modalBox.helpbox, #modal #modalBox.codexbox, #modal #modalBox.perkwide, #modal #modalBox.freebox, #modal #modalBox.marketbox,
-#modal #modalBox.savebox, #modal #modalBox.menubox, #modal #modalBox.questbox {
+#modal #modalBox.savebox, #modal #modalBox.menubox, #modal #modalBox.questbox, #modal #modalBox.assignmentbox {
   width: calc(100% - 24px); max-width: 1020px; max-height: calc(var(--vh, 100vh) - 26px); padding: 14px 20px;
   color: #ffefd1; background: var(--grain), radial-gradient(ellipse at top, #503121, #251712 78%);
   border-color: #d7a656; box-shadow: 0 0 0 3px #502f1c, 0 0 0 4px #c18c43, inset 0 0 0 4px #1a0d09, inset 0 0 0 5px #83582d, 0 18px 52px #000c;
@@ -1399,6 +1399,59 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 #tutor.bubble .who { color: #764213; font-weight: bold; }
 /* The light on what he is speaking of: a veil over the page, with holes cut in it over that and over himself. */
 #spot { position: fixed; inset: 0; z-index: 16; pointer-events: none; background: rgba(8, 5, 3, .42); }
+
+/* ---- returns from the road ---- */
+#modal #modalBox.assignmentbox { max-width: 800px; padding: 14px; container: ceremony / inline-size; }
+.assignment { display: flex; flex-direction: column; max-height: calc(var(--vh, 100vh) - 62px); font: 16px/1.4 Georgia, serif; overflow-wrap: anywhere; }
+.assignment article { overflow-y: auto; }
+.assignment article:focus-visible { outline-offset: -3px; }
+.assignment .freehero > svg { flex: none; width: 15%; }
+.assignment .freehero .portrait { width: 72px; height: 84px; }
+.settlement { display: grid; grid-template-columns: 1.2fr 1fr 1.15fr .85fr; gap: 1px; border: 1px solid #906132; border-top: 0; background: #724b29; }
+.settlement > div { display: flex; align-items: center; gap: 10px; padding: 11px 14px; background: linear-gradient(#3c2718, #21150f); color: #e4c99e; font-size: 14px; }
+.settlement svg { width: 28px; flex: none; color: #dfaf5e; }
+.settlement b { display: block; font: bold 19px/1.25 Georgia, serif; font-variant-numeric: tabular-nums; }
+#modalBox .settlement .gold { color: #ffdc89; }
+#modalBox .settlement .dim, #modalBox .returnman small { color: #dcc29f; }
+#modalBox .assignment :is(.settlement,.returnman) .bad { color: #ffa18e; }
+#modalBox .assignment :is(.settlement,.returnman) .good { color: #c4e7a0; }
+.returnbody { display: flex; gap: 12px; margin-top: 12px; }
+.returnbody section { min-width: 0; border: 1px solid #986631; }
+.dispatch { flex: 1; background: linear-gradient(#f6e6bf77, #f6e6bf77), #edddb8 var(--grain); box-shadow: inset 0 0 28px #874a1647; color: #311e10; padding: 0 16px 6px; }
+#modalBox .dispatch .gold { color: #653b05; }
+#modalBox .dispatch .bad { color: #8c2017; }
+#modalBox .returnbody h3 { display: flex; gap: 9px; align-items: center; margin: 0; padding: 10px 0; font: bold 15px/1.2 var(--display); letter-spacing: .07em; text-transform: uppercase; border-bottom: 1px solid #966b39; color: #74241a; }
+.returnbody h3 svg { width: 20px; flex: none; }
+.returnmen { flex: 0 0 35%; background: #1d120daa; padding: 0 12px; }
+#modalBox .returnmen h3 { color: #f7d08a; }
+.returnman { display: flex; gap: 12px; align-items: center; padding: 11px 0; font: 15px/1.25 Georgia, serif; }
+.returnman + .returnman { border-top: 1px solid #74502e; }
+.returnman b { font-size: 17px; }
+.returnman canvas, .returnman > svg { flex: none; width: 48px; height: 56px; box-shadow: 0 0 0 1px #b48849; image-rendering: pixelated; }
+.returnman > svg { padding: 9px; color: #d39b77; }
+.assignment footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 13px; color: #e7c995; font-size: 15px; }
+.assignment footer button { min-height: 40px; min-width: min(160px, 45%); white-space: normal; }
+@container ceremony (max-width: 645px) {
+  .settlement { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settlement > div { padding: 6px 9px; gap: 7px; }
+  .settlement svg { width: 21px; }
+  .settlement b { font-size: 16px; }
+  .returnbody { flex-direction: column; gap: 8px; margin-top: 8px; }
+  .returnmen { flex: auto; }
+  .assignment footer { padding-top: 8px; font-size: 14px; }
+  .assignment footer button { padding-inline: 8px; }
+}
+@container ceremony (max-width: 360px) {
+  .settlement svg, .assignment .freehero .portrait { display: none; }
+  .dispatch { padding-inline: 10px; }
+}
+@media (max-height: 420px) {
+  .assignment .freehero { padding: 6px 12px; font-size: 14px; }
+  .assignment .freehero .portrait { width: 48px; height: 56px; }
+  #modalBox .assignment .freehero h2 { font-size: 19px; }
+  .assignment .settlement > div { padding-block: 3px; }
+  .assignment footer { padding-top: 6px; }
+}
 
 /* ---- the wooden sword ---- */
 #modal #modalBox.freebox { max-width: 740px; padding: 16px; container: ceremony / inline-size; }

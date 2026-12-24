@@ -408,11 +408,15 @@ function finishJob(J) {
   const half = !win && !J.abandon && roll < p + 0.12;            // and a near thing is not a whole failure
   const top = STATS.slice().sort((a, b) => (D.w[b] || 0) - (D.w[a] || 0))[0];
   const days = Math.max(1, J.end - J.start);
-  let back = [];
+  const back = [], fled = new Set();
+  // Snapshot this job's settlement. Another party can change the same standings this morning.
+  const before = { favor: G.patrons[J.patron], fame: G.fame, rep: workRep() };
+  let paid = 0;
 
   for (const g of all) {
     if (J.flight === g.id || (flightRisk(g) && chance(g.traits.includes('embittered') ? 0.35 : 0.25))) {
       lines.push(`<span class="bad">${$t('jobs.finishJob.name_slipped_away_on_the_road', { name: g.name })}</span>`);
+      fled.add(g);
       deserts(g);
       continue;
     }
@@ -439,16 +443,21 @@ function finishJob(J) {
 
   if (J.abandon) {
     lines.unshift($t('jobs.finishJob.names_v_called_home_before_the', { names, v: all.length > 1 ? $t('jobs.finishJob.were') : $t('jobs.finishJob.was') }));
-    favor(J.patron, -3); workMove(-4); lines.push($t('jobs.finishJob.name_is_not_pleased_favour_3', { name: PATRONS[J.patron].name }));
+    favor(J.patron, -3); workMove(-4); lines.push($t('jobs.finishJob.recalled', { name: PATRONS[J.patron].name }));
   } else {
     lines.unshift((win ? D.win : D.fail)(names, J));
     if (win) {
       if (well) { const more = Math.max(5, round5(J.pay * JOB_WELL)); J.pay += more; J.favor += 1; lines.push(`<span class="gold">${$t('jobs.finishJob.it_was_better_done_than_was', { more })}</span>`); }
-      G.denarii += J.pay; favor(J.patron, J.favor); workMove((J.asked ? 6 : 4) + (well ? 1 : 0));
-      let gain = `<b class="gold">+${J.pay} denarii.</b> ${PATRONS[J.patron].name}: favour +${J.favor}.`;
-      if (D.fame) { const f = contractFame(D); G.fame += f; back.forEach(g => { g.fame += Math.round(f / back.length); }); gain += ` Fame +${f}.`; }
-      for (const k in (D.anger || {})) { favor(k, D.anger[k]); gain += ` ${PATRONS[k].name}: favour ${D.anger[k]}.`; }
-      lines.push(gain);
+      paid = J.pay;
+      G.denarii += paid; favor(J.patron, J.favor); workMove((J.asked ? 6 : 4) + (well ? 1 : 0));
+      lines.push($t('jobs.finishJob.paid', { name: PATRONS[J.patron].name, paid }));
+      if (D.fame) { const f = contractFame(D); G.fame += f; back.forEach(g => { g.fame += Math.round(f / back.length); }); }
+      for (const k in (D.anger || {})) {
+        const was = G.patrons[k];
+        favor(k, D.anger[k]);
+        const loss = was - G.patrons[k], name = PATRONS[k].name;
+        lines.push(loss ? $t('jobs.finishJob.anger', { name, loss }) : $t('jobs.finishJob.objects', { name }));
+      }
       if (D.feud) { const H = pick(G.houses); feud(H, D.feud); lines.push(`<span class="dim">${$t('jobs.finishJob.name_had_a_man_in_the_same_pit', { name: houseDef(H.id).name })}</span>`); }
       for (const g of back) {
         addStory(g, $t('jobs.finishJob.did_good_service_on_contract', { name: D.name }));
@@ -457,26 +466,39 @@ function finishJob(J) {
           lines.push(`${$t('jobs.finishJob.name_has_learned_something_out', { name: g.name, name2: TRAITS[D.trait].name, desc: TRAITS[D.trait].desc })}`);
         }
       }
-      log($t('jobs.finishJob.names_v_from_contract_name_pay', { names, v: back.length === 1 ? $t('jobs.finishJob.returns') : $t('jobs.finishJob.return'), name: D.name, pay: J.pay }), 'good');
     } else if (half) {
-      const part = round5(J.pay * 0.5);
-      G.denarii += part; workMove(-2);
-      lines.push(`${$t('jobs.finishJob.it_was_not_all_lost_name_pays', { name: PATRONS[J.patron].name, part })}`);
+      paid = round5(J.pay * 0.5);
+      G.denarii += paid; workMove(-2);
+      lines.push($t('jobs.finishJob.it_was_not_all_lost_name_pays', { name: PATRONS[J.patron].name, part: paid }));
       back.forEach(g => addStory(g, $t('jobs.finishJob.half_did_the_work_on_contract', { name: D.name })));
-      log($t('jobs.finishJob.names_v_from_contract_name_with', { names, v: back.length === 1 ? $t('jobs.finishJob.returns') : $t('jobs.finishJob.return'), name: D.name, part }));
     } else {
       const loss = (J.asked || J.bribed ? 6 : 4) + (J.terms === 'advance' ? 2 : 0);
       favor(J.patron, -loss); workMove(-6);
-      lines.push($t('jobs.finishJob.no_pay_name_favour_loss', { name: PATRONS[J.patron].name, loss }));
+      lines.push($t('jobs.finishJob.unpaid', { name: PATRONS[J.patron].name }));
       back.forEach(g => addStory(g, $t('jobs.finishJob.failed_on_contract_name', { name: D.name })));
       log($t('jobs.finishJob.the_contract_failed_name', { name: D.name }), 'bad');
+    }
+    if (win || half) {
+      const v = back.length === 1 ? $t('jobs.finishJob.returns') : $t('jobs.finishJob.return');
+      if (!back.length) log($t('jobs.finishJob.none', { name: D.name, paid }), 'bad');
+      else if (win) log($t('jobs.finishJob.names_v_from_contract_name_pay', { names: namesOf(back), v, name: D.name, pay: paid }), 'good');
+      else log($t('jobs.finishJob.names_v_from_contract_name_with', { names: namesOf(back), v, name: D.name, part: paid }));
     }
     roadBonds(back, win, lines);
   }
   for (const g of back) {
     if (checkRank(g)) { addStory(g, $t('jobs.finishJob.rose_to_the_rank_of_name', { name: RANKS[g.rank].name })); lines.push(`<span class="gold">${$t('jobs.finishJob.name_rises_to_the_rank_of_name2', { name: g.name, name2: RANKS[g.rank].name })}</span>`); }
   }
-  G.reports.push({ title, html: lines.map(l => `<p>${l}</p>`).join('') });
+  const result = {
+    week: G.day, patron: J.patron, terms: J.terms || 'standard',
+    outcome: J.abandon ? 'recalled' : well ? 'exceptional' : win ? 'success' : half ? 'partial' : 'failed',
+    paid, favor: G.patrons[J.patron] - before.favor, fame: G.fame - before.fame, rep: workRep() - before.rep,
+    men: all.map(g => ({
+      id: g.id, name: g.name, injury: g.injury, fatigue: Math.round(g.fatigue),
+      state: fled.has(g) ? 'deserted' : !back.includes(g) ? 'fallen' : g.injury ? 'wounded' : 'returned',
+    })),
+  };
+  G.reports.push({ title, html: lines.map(l => `<p>${l}</p>`).join(''), result });
 }
 
 // Called each morning: road events fall due, and men come home.
