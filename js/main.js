@@ -715,6 +715,7 @@ function paintModal() {
   $('#modalBox').classList.toggle('freebox', modalQueue[0].startsWith('<div class="freedom"'));
   $('#modalBox').classList.toggle('assignmentbox', isAssignmentReport(modalQueue[0]));
   $('#modalBox').classList.toggle('marketbox', modalQueue[0].startsWith('<div class="marketdialog"'));
+  $('#modalBox').classList.toggle('tavernbox', atTable());
   $('#modalBox').classList.toggle('perkwide', modalQueue[0].startsWith('<div class="perkbox">'));
   $('#modalBox').classList.toggle('savebox', modalQueue[0].startsWith('<div class="saves">'));
   $('#modalBox').classList.toggle('menubox', modalQueue[0].startsWith('<div class="menu">'));
@@ -727,7 +728,7 @@ function paintModal() {
   // (its pictures are painted once the window is on the page and a result has been fitted into it: a face is fitted to the place it has there)
   if (typeof paintEventArt === 'function') paintEventArt();
   if (typeof paintResultFaces === 'function') paintResultFaces();
-  if (isAssignmentReport(modalQueue[0])) paintPortraits($('#modalBox'));
+  if (isAssignmentReport(modalQueue[0]) || atTable()) paintPortraits($('#modalBox'));
   if (modalQueue[0].startsWith('<div class="saves">')) paintSaveFaces();
   if (menuOpen()) document.querySelectorAll('#modalBox .mhero canvas').forEach(cv => {
     const games = sideState(0).games;
@@ -2546,56 +2547,163 @@ function tavernTalk() {
   says.push($t('main.tavernTalk.the_dice_in_the_corner_are_bone'));
   return says[G.day % says.length];
 }
+// The same four seats are within reach from the tavern wall and from each table.
+function tavernSign(page) {
+  if (page === 'book' || page === 'word') return campSign(page === 'book' ? 'book' : 'route');
+  const mark = page === 'dice'
+    ? '<rect x="3" y="3" width="18" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="8" r="1.6"/><circle cx="16" cy="8" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="8" cy="16" r="1.6"/><circle cx="16" cy="16" r="1.6"/>'
+    : '<path d="M5 4H19L18 10Q17 14 13 15V19L18 20V22H6V20L11 19V15Q7 14 6 10Z"/><path d="M6 6H1Q2 13 8 12M18 6H23Q22 13 16 12" fill="none" stroke="currentColor" stroke-width="1.8"/>';
+  return `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${mark}</svg>`;
+}
 function tavernHtml() {
-  const t = G.tavern || {}, nwhy = nightBlock(), armed = ui.dealArm === 'night';
-  const tm = saidThisWeek('tavMsg'), said = tm ? `<div class="dealmsg ${tm.ok ? 'good' : 'bad'}">${tm.text}</div>` : '';
-  return `<div class="panel tavbar"><div class="deals"><span class="lbl">${$t('main.tavernHtml.the_crossed_swords')}</span>
-      <button data-act="tbook"${tip($t('main.tavernHtml.a_bookmaker_by_the_hearth_takes', { v: t.bet ? $t('main.tavernHtml.you_have_stake_on_name', { stake: t.bet.stake, name: houseDef(t.bet.on).name }) : '' }))}>${$t('main.tavernHtml.the_book_v', { v: t.bet ? $t('main.tavernHtml.stake_down', { stake: t.bet.stake }) : '' })}</button>
-      <button data-act="tdice"${tip($t('main.tavernHtml.three_dice_each_the_higher_throw', { diceLeft: diceLeft(), DICE_THROWS }))}>${$t('main.tavernHtml.dice_diceleft', { diceLeft: diceLeft() })}</button>
-      <button class="${armed ? 'primary' : ''}" data-act="tnight" ${nwhy ? 'disabled' : ''}${tip($t('main.tavernHtml.buy_every_fit_man_at_home_a', { v: nwhy ? '\n' + nwhy : '' }))}>${armed ? $t('main.viewMarket.mine.sure') : $t('main.tavernHtml.a_night_for_the_men_v', { v: nwhy ? '' : ` &mdash; ${nightCost()}` })}</button>
-      <button data-act="tword"${tip($t('main.tavernHtml.an_old_hunter_drinks_by_the_door', { v: placeWordList().length ? '' : $t('main.tavernHtml.there_is_nothing_on_your_map_yet') }))}>${$t('main.tavernHtml.word_of_a_place')}</button></div>
-    ${said || `<div class="keeper"${tip(tavernTalk())}>${tavernTalk()}</div>`}</div>`;
+  const bet = tavern().bet, tm = saidThisWeek('tavMsg'), talk = tavernTalk();
+  const night = tavern().night === dealCycle() ? $t('main.tav.again', { week: nextMarket() }) : $t('main.market.denarii', { n: nightCost() });
+  return `<div class="tavbar">
+    <strong>${campSign('swords')}${$t('main.tavernHtml.the_crossed_swords')}</strong>
+    <button data-act="tbook">${tavernSign('book')}${$t('main.tavernHtml.the_book_v', { v: bet ? $t('main.tavernHtml.stake_down', { stake: bet.stake }) : '' })}</button>
+    <button data-act="tdice">${tavernSign('dice')}${$t('main.tavernHtml.dice_diceleft', { diceLeft: diceLeft() })}</button>
+    <button data-act="tnight">${tavernSign('night')}${$t('main.tavernHtml.a_night_for_the_men_v', { v: ' · ' + night })}</button>
+    <button data-act="tword">${tavernSign('word')}${$t('main.tavernHtml.word_of_a_place')}</button>
+    ${tm ? `<div class="dealmsg ${tm.ok ? 'good' : 'bad'}">${tm.text}</div>` : `<div class="keeper"${tip(talk)}>${talk}</div>`}
+  </div>`;
 }
-function bookModal(msg) {
-  const t = G.tavern || {}, days = daysToGames(), bet = t.bet;
-  const side = (H, O, price, p) => { const c = houseChampion(H);
-    return `<div class="bside" style="border-left:5px solid ${houseDef(H.id).col}"><div>${$t('main.bookModal.side.name_renown_prestige', { name: houseDef(H.id).name, prestige: H.prestige })}</div>
-      <div class="dim">${c ? $t('main.bookModal.side.name_name2_power_rating', { name: c.name, name2: CLASSES[c.cls].name, rating: rating(c) }) : $t('main.bookModal.side.no_champion')}</div>
-      <div class="bprice"${tip($t('main.bookModal.side.the_bookmaker_puts_this_at_about', { v: Math.round(p * 100), v2: Math.round(10 * price) }))}>${$t('main.bookModal.side.pays_tofixed', { toFixed: price.toFixed(2) })}</div>
-      <div class="bstakes">${bet ? (bet.on === H.id ? `<span class="gold">${$t('main.bookModal.side.your_stake_is_here_returns_v', { stake: bet.stake, v: Math.round(bet.stake * bet.price) })}</span>` : '') : BOOK_STAKES.map(s => { const st = tavernStake(s), why = bookBlock(st); return `<button class="mini" data-act="bkbet" data-v="${H.id}" data-w="${st}" ${why ? 'disabled' : ''}${tip(why || $t('main.bookModal.side.st_on_name_v_back_if_they_win', { st, name: houseDef(H.id).name, v: Math.round(st * price) }))}>${st}</button>`; }).join('')}</div></div>`; };
-  const pairs = houseCard().map(({ A, B }) => { const q = bookQuote(A, B); return `<div class="bpair">${$t('main.bookModal.pairs.side_against_side2', { side: side(A, B, q.a, q.p), side2: side(B, A, q.b, 1 - q.p) })}</div>`; }).join('');
-  const last = t.last ? `<p class="dim">${$t('main.bookModal.last.last_time_v', { v: t.last.off ? $t('main.bookModal.last.the_bout_was_never_fought_and', { stake: t.last.stake }) : $t('main.bookModal.last.stake_on_name_against_name2_and', { stake: t.last.stake, name: houseDef(t.last.on).name, name2: houseDef(t.last.vs).name, v: t.last.win ? $t('main.bookModal.last.won_the_book_paid_pay', { pay: t.last.pay }) : $t('main.bookModal.last.lost') }) })}</p>` : '';
-  if (modalQueue.length) closeModal();
-  showModal(`<h2>${$t('main.bookModal.the_book_v', { v: days ? $t('main.bookModal.the_games_are_in_days_week_v', { days, v: days === 1 ? '' : 's' }) : $t('main.bookModal.for_the_games_after_these') })}</h2>
-    <p>${$t('main.bookModal.at_every_games_the_rival_houses')}</p>
-    ${pairs}${msg ? `<p class="${msg.ok ? 'good' : 'bad'}">${msg.text}</p>` : ''}${last}
-    <div class="row"><button data-act="close">${bet ? $t('main.bookModal.leave_it_to_the_sand') : $t('main.bookModal.keep_your_money')}</button></div>`);
+
+const atTable = page => !!modalQueue[0] && modalQueue[0].startsWith(page ? `<div class="taproom" data-table="${page}"` : '<div class="taproom"');
+function tavernWindow(page, body) {
+  ui.dealArm = null;
+  const tab = (k, label) => `<button class="${page === k ? 'on' : ''}" aria-pressed="${page === k}" data-act="tseat" data-v="${k}">${tavernSign(k)}${label}</button>`;
+  const html = `<div class="taproom" data-table="${page}">
+    <div class="tavhead">
+      ${titleCrest()}<h2>${$t('main.tavernHtml.the_crossed_swords')}</h2>
+      <span>${$t('main.assignment.week', { n: G.day })}</span>
+      <strong>${campSign('purse')}${$t('main.market.denarii', { n: G.denarii })}</strong>
+      <button data-act="close">${$t('main.helpModal.close')}</button>
+    </div>
+    <div class="tavseats">${tab('book', $t('main.tavernHtml.the_book_v', { v: '' }))}${tab('dice', $t('main.tav.dice'))}
+      ${tab('night', $t('main.tavernHtml.a_night_for_the_men_v', { v: '' }))}${tab('word', $t('main.tavernHtml.word_of_a_place'))}</div>
+    <article tabindex="0">${body}</article>
+    <div class="tavtalk">${tavernTalk()}</div>
+  </div>`;
+  // Moving chairs or refreshing a price must not dismiss another notice waiting behind the tavern.
+  if (atTable()) {
+    const pane = atTable(page) && $('#modalBox .taproom article'), top = pane && pane.scrollTop;
+    modalQueue[0] = html; paintModal();
+    if (top) $('#modalBox .taproom article').scrollTop = top;
+  }
+  else showModal(html);
 }
+
+// A price is quoted for the whole return, including the stake. A bet keeps its own price.
+function bookModal(msg, pick, stake) {
+  const { bet, last } = tavern(), pairs = houseCard(), stakes = BOOK_STAKES.map(tavernStake);
+  const selected = bet ? bet.on : pick || pairs[0].A.id, amount = bet ? bet.stake : stake || stakes[0];
+  const side = (H, price, chance) => {
+    const c = houseChampion(H), d = houseDef(H.id), on = selected === H.id;
+    return `<button class="bookside${on ? ' on' : ''}" data-act="bkpick" data-v="${H.id}" data-w="${amount}" aria-pressed="${on}" style="--house:${d.col}" ${bet ? 'disabled' : ''}>
+      ${c ? `<canvas width="48" height="56" data-rportrait="${H.id}:${c.id}" aria-hidden="true"></canvas>` : ''}
+      <span>${$t('main.bookModal.side.name_renown_prestige', { name: d.name, prestige: H.prestige })}
+        <span>${c ? $t('main.bookModal.side.name_name2_power_rating', { name: c.name, name2: CLASSES[c.cls].name, rating: rating(c) }) : $t('main.bookModal.side.no_champion')}</span></span>
+      <span class="bookodds"><b>×${(on && bet ? bet.price : price).toFixed(2)}</b>${$t('main.tav.odds', { n: chance / 10 })}</span>
+    </button>`;
+  };
+  const bouts = pairs.map(({ A, B }) => {
+    const q = bookQuote(A, B), chance = Math.round(q.p * 1000);
+    return `<div class="bookpair">${side(A, q.a, chance)}<span>${$t('main.tav.versus')}</span>${side(B, q.b, 1000 - chance)}</div>`;
+  }).join('');
+  const receipt = last ? `<div class="lastbet">${$t('main.bookModal.last.last_time_v', { v: last.off ? $t('main.bookModal.last.the_bout_was_never_fought_and', { stake: last.stake }) : $t('main.bookModal.last.stake_on_name_against_name2_and', { stake: last.stake, name: houseDef(last.on).name, name2: houseDef(last.vs).name, v: last.win ? $t('main.bookModal.last.won_the_book_paid_pay', { pay: last.pay }) : $t('main.bookModal.last.lost') }) })}</div>` : '';
+  const { A, B } = pairs.find(p => p.A.id === selected || p.B.id === selected);
+  const odds = bookQuote(A, B), price = bet ? bet.price : selected === A.id ? odds.a : odds.b;
+  const name = houseDef(selected).name;
+  const pay = Math.round(amount * price);
+  const options = bet ? '' : stakes.map(n => {
+    const why = bookBlock(n), on = n === amount;
+    return `<button class="${on ? 'on' : ''}" data-act="bkstake" data-v="${n}" data-w="${selected}" aria-pressed="${on}" ${why ? 'disabled' : ''}>
+      <b>${$t('main.market.denarii', { n })}</b><small>${why || $t('main.tav.returns', { pay: Math.round(n * price) })}</small></button>`;
+  }).join('');
+  const terms = $t('main.tav.ticket', { amount, name, price: price.toFixed(2), pay, gain: pay - amount });
+  tavernWindow('book', `<div class="tavintro"><h3>${$t('main.tav.next', { week: nextGames() })}</h3>
+    <span>${bet ? $t('main.tav.held') : $t('main.tav.bookRule')}</span></div>
+    ${bouts}
+    ${bet ? '' : `<div class="tavstakes">${options}</div>`}
+    <div class="tavbill" role="status">
+      <div><b>${bet ? $t('main.tav.placed') : $t('main.tav.slip')}</b> ${terms}
+        ${msg ? `<div class="${msg.ok ? 'good' : 'bad'}">${msg.text}</div>` : ''}</div>
+      ${bet ? '' : `<button class="primary" data-act="bkbet" data-v="${selected}" data-w="${amount}" ${bookBlock(amount) ? 'disabled' : ''}>${$t('main.tav.back', { name })}</button>`}
+    </div>${receipt}`);
+}
+
 // Word of a place, bought of the old hunter at the tavern: every place on the family's map that has a way through it,
 // with its price; and under each he has told of already, the chart he drew of it.
 const WORD_KIND = { lair: $t('main.WORD_KIND.lair.a_lair'), camp: $t('main.WORD_KIND.camp.a_camp'), ruin: $t('main.WORD_KIND.ruin.a_ruin'), bounty: $t('main.WORD_KIND.bounty.the_magistrates_bounty'), chief: $t('main.WORD_KIND.chief.the_outlaws_fort'), barrow: $t('main.WORD_KIND.barrow.a_tomb_of_the_old_kings'), vault: $t('main.WORD_KIND.vault.the_cellar_under_the_colossus') };
 function wordModal(msg) {
-  const rows = placeWordList().map(({ s, cost, told }) => { const why = G.denarii < cost ? $t('main.wordModal.rows.it_costs_cost_denarii_and_you', { cost, denarii: G.denarii }) : '', t = clamp(s.tier, 1, 5);
-    return `<div class="wplace${msg && msg.sid === s.id ? ' new' : ''}"><div class="wname"><b>${esc(s.name)}</b> <span class="skulls" role="img" aria-label="${$t('main.wordModal.rows.danger_t_of_5', { t })}">${'<i></i>'.repeat(t)}</span><small>${$t('main.wordModal.rows.word_kind_rumourway_of_the_town', { WORD_KIND: WORD_KIND[s.kind], rumourWay: rumourWay(s.x, s.y), rumourName: esc(rumourName(wildRegion(s.x, s.y))) })}</small></div>
-      ${told ? `<span class="gold">${$t('main.wordModal.rows.told')}</span>` : `<button class="mini" data-act="twbuy" data-v="${s.id}" ${why ? 'disabled' : ''}${tip(why || $t('main.wordModal.rows.he_tells_you_every_room_of_it', { cost }))}>${$t('main.wordModal.rows.ask_him_cost', { cost })}</button>`}
-      ${msg && msg.sid === s.id ? `<p class="wsaid">${msg.text}</p>` : ''}${told ? roomChartHtml(placeChartOf(s), true) : ''}</div>`; }).join('');
-  if (modalQueue.length) closeModal();
-  showModal(`<h2>${$t('main.wordModal.word_of_a_place_your_purse', { denarii: G.denarii })}</h2>
-    <p>${$t('main.wordModal.an_old_hunter_drinks_by_the_door')}</p>
-    <p class="dim">${$t('main.wordModal.what_he_tells_holds_until_the')}</p>
-    ${msg && !msg.sid ? `<p class="bad">${msg.text}</p>` : ''}${rows || `<p>${$t('main.wordModal.there_is_no_lair_camp_or_ruin_on')}</p>`}
-    <div class="row"><button data-act="close">${$t('main.wordModal.leave_him_to_his_cup')}</button></div>`);
-  const fresh = $('#modalBox .wplace.new'); if (fresh) fresh.scrollIntoView({ block: 'nearest' });      // (the place just told of, and its chart, are brought into view)
+  // An empty map has no leads. There is no need to generate the province just to say so.
+  const map = wildMap(), mapped = Object.keys(map.seen).length || Object.keys(map.marks).length;
+  const rows = !mapped ? '' : placeWordList().map(({ s, cost, told }) => {
+    const short = cost > G.denarii, t = clamp(s.tier, 1, 5), fresh = msg && msg.sid === s.id;
+    return `<div class="wplace${fresh ? ' new' : ''}">
+      <div class="wname"><b>${esc(s.name)}</b> <span class="skulls" role="img" aria-label="${$t('main.wordModal.rows.danger_t_of_5', { t })}">${'<i></i>'.repeat(t)}</span>
+        <small>${$t('main.wordModal.rows.word_kind_rumourway_of_the_town', { WORD_KIND: WORD_KIND[s.kind], rumourWay: rumourWay(s.x, s.y), rumourName: esc(rumourName(wildRegion(s.x, s.y))) })}</small>
+      </div>
+      ${told ? `<strong class="good">${$t('main.tav.chart')}</strong>` :
+        `<div class="wordprice"><button data-act="twbuy" data-v="${s.id}" aria-label="${esc($t('main.tav.ask', { name: s.name, cost }))}" ${short ? 'disabled' : ''}>${$t('main.wordModal.rows.ask_him_cost', { cost })}</button>
+          ${short ? `<small class="bad">${$t('sim.raiseBlock.you_are_v_denarii_short', { v: cost - G.denarii })}</small>` : ''}</div>`}
+      ${fresh ? `<div class="wsaid good" role="status">${msg.text}</div>` : ''}
+      ${told ? roomChartHtml(placeChartOf(s), true) : ''}
+    </div>`;
+  }).join('');
+  tavernWindow('word', `<div class="tavintro"><h3>${$t('main.tav.hunter')}</h3>
+    <span>${$t('main.tav.wordRule')}</span></div>
+    ${msg && !msg.sid ? `<p role="status" class="bad">${msg.text}</p>` : ''}
+    ${rows || `<div class="tavempty">${tavernSign('word')}<strong>${$t('main.tav.empty')}</strong>${$t('main.wordModal.there_is_no_lair_camp_or_ruin_on')}</div>`}`);
+  const fresh = $('#modalBox .wplace.new');
+  if (fresh && fresh.scrollIntoView) fresh.scrollIntoView({ block: 'nearest' });
 }
+
 function diceModal(res) {
-  const left = diceLeft(), sum = a => a[0] + a[1] + a[2], row = (who, a, won) => `<div class="${won ? 'won' : ''}"><span>${who}</span><span class="throw">${a.map(DIE).join('')}</span><b class="num">${sum(a)}</b></div>`;
-  const out = res && res.ok ? `<div class="dice">${row($t('main.diceModal.out.you'), res.mine, res.win)}${row($t('main.diceModal.out.the_table'), res.theirs, !res.win)}</div>
-    <p class="${res.win ? 'good' : 'bad'}">${res.venus ? $t('main.diceModal.out.three_sixes_the_venus_the_whole', { gain: res.gain }) : res.win ? $t('main.diceModal.out.yours_gain_denarii_come_across', { gain: res.gain }) : res.tie ? $t('main.diceModal.out.a_tie_and_the_table_wins_a_tie', { stake: res.stake }) : sum(res.mine) === 3 ? $t('main.diceModal.out.three_ones_the_dogs_your_stake', { stake: res.stake }) : $t('main.diceModal.out.theirs_your_stake_denarii_go', { stake: res.stake })}</p>` : res ? `<p class="bad">${res.text}</p>` : '';
-  if (modalQueue.length) closeModal();
-  showModal(`<h2>${$t('main.diceModal.dice_v', { v: left ? $t('main.diceModal.left_throw_v_left_this_week', { left, v: left === 1 ? '' : 's' }) : $t('main.diceModal.no_more_this_week') })}</h2>
-    <p>${$t('main.diceModal.a_mule_driver_a_cooper_and_a_man')}</p>
-    ${out}
-    <div class="row">${DICE_STAKES.map(s => { const st = tavernStake(s), why = diceBlock(st); return `<button class="${s === DICE_STAKES[0] ? 'primary' : ''}" data-act="tdice" data-v="${st}" ${why ? 'disabled' : ''}${why ? tip(why) : ''}>${$t('main.diceModal.throw_for_st', { st })}</button>`; }).join('')}<button data-act="close">${res ? $t('main.diceModal.get_up_from_the_table') : $t('main.diceModal.not_this_week')}</button></div>`);
+  const left = diceLeft(), roll = saidThisWeek('tavRoll'), sum = a => a[0] + a[1] + a[2];
+  const row = (who, a, won) => `<div class="${won ? 'won' : ''}">
+    <strong>${who}</strong><span class="throw" role="img" aria-label="${a.join(', ')}">${a.map(DIE).join('')}</span>
+    <b class="num">${sum(a)}</b></div>`;
+  const result = r => r.venus ? $t('main.diceModal.out.three_sixes_the_venus_the_whole', { gain: r.gain }) :
+    r.win ? $t('main.diceModal.out.yours_gain_denarii_come_across', { gain: r.gain }) :
+    r.tie ? $t('main.diceModal.out.a_tie_and_the_table_wins_a_tie', { stake: r.stake }) :
+    sum(r.mine) === 3 ? $t('main.diceModal.out.three_ones_the_dogs_your_stake', { stake: r.stake }) :
+    $t('main.diceModal.out.theirs_your_stake_denarii_go', { stake: r.stake });
+  const buttons = DICE_STAKES.map(tavernStake).map(st => {
+    const why = diceBlock(st);
+    return `<button data-act="tdice" data-v="${st}" ${why ? 'disabled' : ''}>
+      <b>${$t('main.diceModal.throw_for_st', { st })}</b><small>${left && why ? why : $t('main.tav.prizes', { n: st, extra: st * 2 })}</small></button>`;
+  }).join('');
+  tavernWindow('dice', `<div class="tavintro"><h3>${$t('main.tav.throws', { left, max: DICE_THROWS })}</h3>
+    <span>${$t('main.tav.diceRule')}</span></div>
+    <div class="dicetray" role="status">
+      ${roll ? `<div class="dice">${row($t('main.diceModal.out.you'), roll.mine, roll.win)}${row($t('main.diceModal.out.the_table'), roll.theirs, !roll.win)}</div>
+        <div class="${roll.win ? 'good' : 'bad'}">${result(roll)}</div>` :
+        `<div class="tavempty">${tavernSign('dice')}<strong>${$t('main.tav.corner')}</strong>${$t('main.tav.company')}</div>`}
+    </div>
+    <div class="tavstakes">${buttons}</div>
+    ${!left ? `<div class="tavbill">${$t('main.tav.out', { week: G.day + 1 })}</div>` : res && !res.ok ? `<p class="bad" role="status">${res.text}</p>` : ''}`);
+}
+
+// A new week or a different party needs a fresh invitation.
+const nightQuote = () => [G.day, nightCost(), ...nightMen().map(g => g.id)].join(':');
+function nightModal() {
+  const men = nightMen(), cost = nightCost(), why = nightBlock(), msg = saidThisWeek('tavMsg');
+  ui.nightOffer = why ? null : nightQuote();
+  const used = tavern().night === dealCycle();
+  const stat = (label, v, add) => `<span>${label} <b>${v} → ${Math.min(100, v + add)}</b></span>`;
+  const guests = men.map(g => `<div class="nightman">
+    <canvas data-portrait="${g.id}" width="48" height="56" aria-hidden="true"></canvas>
+    <div><strong>${g.name}</strong>${stat($t('main.BAR_NAMES.mor.morale'), g.morale, 10)}${stat($t('main.BAR_NAMES.fat.fatigue'), g.fatigue, 8)}</div>
+  </div>`).join('');
+  tavernWindow('night', `<div class="tavintro"><h3>${$t('main.tav.night')}</h3>
+    <span>${$t('main.tav.nightRule')}</span></div>
+    ${used || !men.length ? `<div class="tavempty">${tavernSign('night')}<strong>${used ? $t('main.tav.again', { week: nextMarket() }) : $t('main.tav.noMen')}</strong>${why}</div>` :
+      `<div class="nightlist">${guests}</div>
+      <div class="tavbill"><div><b>${$t('main.tav.bill', { n: men.length, price: NIGHT_HEAD + 4 * tier(), cost })}</b>
+        ${why ? `<span class="bad">${why}</span>` : $t('main.tav.left', { n: G.denarii - cost })}</div>
+        <button class="primary" data-act="tnight" ${why ? 'disabled' : ''}>${$t('main.tav.buyNight', { cost })}</button></div>`}
+    ${msg ? `<div role="status" class="tavbill ${msg.ok ? 'good' : 'bad'}">${msg.text}</div>` : ''}`);
 }
 
 // ---- visiting houses: another player's school, brought in by a code (the rules are in sim.js) ----
@@ -3146,6 +3254,7 @@ function afterLoad() {
   ui.marketReceipt = ui.mktMsg = ui.mseller = ui.msel = null; ui.mside = 'buy'; ui.rtab = 'stats';
   ui.petSel = ui.petArm = ui.petMsg = null;
   ui.hsel = ui.dealArm = ui.dealMsg = null; ui.houseNews = false;
+  ui.tavMsg = ui.tavRoll = ui.nightOffer = null;
   ui.sel = null; ui.picks = {}; ui.wagers = {}; ui.tpick = null; ui.overShown = false; ui.ruinShown = false; ui.confirmSlot = null; ui.saveMsg = ''; ui.tab = 'ludus';
   render();
   showWhatCame(); showLesson();
@@ -4753,22 +4862,31 @@ const ACTIONS = {
   ctab(v) { ui.ctab = v; render(); },
   pgturn(v, w) { const l = [...document.querySelectorAll(`[data-pg="${v}"]`)].find(x => x._pages); if (l) pgTurn(+w, l); },
   lpage(v) { ui.lpage = Math.max(0, (ui.lpage || 0) + (+v)); render(); },
-  // A dealing with a house: those that cannot be taken back are asked twice.
+  // Changing tables never puts money down.
+  tseat(v) { ({ book: bookModal, dice: diceModal, night: nightModal, word: wordModal })[v](); },
   tbook() { bookModal(); },
-  bkbet(v, w) { const r = bookBet(v, +w); SFX.ui(r.ok ? 'coin' : 'thud'); save(); render(); bookModal(r); },
+  bkpick(v, w) { bookModal(null, v, +w); },
+  bkstake(v, w) { bookModal(null, w, +v); },
+  bkbet(v, w) {
+    if (!atTable('book') || !BOOK_STAKES.map(tavernStake).includes(+w)) return;
+    const r = bookBet(v, +w); SFX.ui(r.ok ? 'coin' : 'thud'); save(); render(); bookModal(r);
+  },
   tword() { wordModal(); },
   twbuy(v) { const s = siteById(v), ok = !!s && placeWord(s); SFX.ui(ok ? 'coin' : 'thud'); save(); render();
     wordModal(ok ? { sid: s.id, text: $t('main.ACTIONS.twbuy.he_draws_it_on_the_table_with_a', { n: placeShape(s).n }) } : { text: $t('main.ACTIONS.twbuy.he_has_nothing_to_tell_you_of') }); },
   tdice(v) {
     if (!v) { diceModal(); return; }
-    const r = tavernDice(+v); SFX.ui(!r.ok ? 'thud' : r.win ? 'coin' : 'warn'); save(); render(); diceModal(r);
+    if (!atTable('dice') || !DICE_STAKES.map(tavernStake).includes(+v)) return;
+    const r = tavernDice(+v);
+    if (r.ok) weekSaid('tavRoll', r);
+    SFX.ui(!r.ok ? 'thud' : r.win ? 'coin' : 'warn'); save(); render(); diceModal(r);
   },
   tnight() {
-    if (ui.dealArm !== 'night') { ui.dealArm = 'night'; SFX.ui('warn'); render(); return; }
-    ui.dealArm = null;
+    if (!atTable('night') || ui.nightOffer !== nightQuote() || nightBlock()) { nightModal(); return; }
     const r = tavernNight(); weekSaid('tavMsg', { ok: r.ok && r.kind !== 'brawl', text: r.text });
-    SFX.ui(r.ok ? 'chime' : 'thud'); save(); render();
+    SFX.ui(r.ok ? 'chime' : 'thud'); save(); render(); nightModal();
   },
+  // A dealing with a house: those that cannot be taken back are asked twice.
   hpage(v) { ui.houseNews = v === 'news'; ui.dealArm = null; render(); },
   hcancel() { ui.dealArm = null; render(); },
   hdeal(v, w) {
@@ -5783,7 +5901,7 @@ document.addEventListener('keydown', e => {
   const held = e.repeat && !/^Arrow/.test(k);
   if (!$('#modal').hidden) {
     if (held) {
-      if (k === 'Enter' && at.closest('.perkbox, .freedom, .marketdialog, .assignment')) e.preventDefault();      // Enter also presses a focused button by default
+      if (k === 'Enter' && at.closest('.perkbox, .freedom, .marketdialog, .assignment, .taproom')) e.preventDefault();      // Enter also presses a focused button by default
       return;
     }
     const btns = [...document.querySelectorAll('#modalBox button:not(:disabled)')], opts = [...document.querySelectorAll('#modalBox [data-act=evopt]')];

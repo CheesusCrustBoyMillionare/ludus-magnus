@@ -453,7 +453,7 @@ test('200 days of play keep the books straight', () => game()(function () {
   assert(G.houses.every(h => h.roster.length >= 3 && h.roster.length <= 9), 'rival rosters stay stocked');
 }));
 
-test('the tavern: the hunter explains an empty map without charging for a lead', () => wholeGame()(function () {
+test('the tavern: the hunter explains an empty map and shows only charts that have been bought', () => wholeGame()(function () {
   titleEnd(); newGame(); G.tut.on = false; afterLoad();
   villagePlace('rivals'); ui.tab = 'rivals';
   const purse = G.denarii, entry = tavernHtml().match(/<button data-act="tword"[^>]*>/);
@@ -461,6 +461,56 @@ test('the tavern: the hunter explains an empty map without charging for a lead',
   ACTIONS.tword();
   assert(modalQueue[0].includes($t('main.wordModal.there_is_no_lair_camp_or_ruin_on')) && !modalQueue[0].includes('data-act="twbuy"'), 'no undiscovered place or buy button is offered');
   assert(G.denarii === purse, 'asking what the hunter knows is free');
+  G.tally.wins = 1;
+  const s = wildSites().find(s => s.kind === 'lair'), cost = placeWordCost(s);
+  wildMap().seen[s.id] = 1; G.denarii = cost - 1; ACTIONS.tword();
+  assert(/data-act="twbuy"[^>]*disabled/.test(modalQueue[0]) && !modalQueue[0].includes('class="rchart"'), 'an unaffordable lead gives nothing away');
+  G.denarii = cost; ACTIONS.tword(); ACTIONS.twbuy(s.id);
+  assert(!G.denarii && placeHeard(s) && modalQueue[0].includes('class="rchart"') && !modalQueue[0].includes('data-act="twbuy"'), 'one payment shows the chart and removes its buy button');
+}));
+
+test('the tavern: the four seats, quoted return, fixed price and refund', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad();
+  villagePlace('rivals'); ui.tab = 'rivals'; G.denarii = 500;
+  ACTIONS.tbook();
+  for (const k of ['word', 'dice', 'night', 'book']) {
+    ACTIONS.tseat(k);
+    assert(atTable(k) && modalQueue.length === 1 && (modalQueue[0].match(/data-act="tseat"/g) || []).length === 4, 'each activity is a direct choice at ' + k);
+    assert(!/<(?:select|details)\b|role="(?:combobox|listbox)"/i.test(modalQueue[0]) && G.denarii === 500, 'changing seats is free and has no dropdowns');
+  }
+  const { A, B } = houseCard()[0], amount = tavernStake(BOOK_STAKES[1]);
+  A.prestige = B.prestige + 1;
+  const price = bookQuote(A, B).b, pay = Math.round(amount * price);
+  ACTIONS.bkstake(amount, A.id); ACTIONS.bkpick(B.id, amount);
+  const odds = [...modalQueue[0].matchAll(/([\d.]+)% chance/g)].map(m => +m[1]);
+  assert(odds.length === 4 && odds[0] + odds[1] === 100 && odds[2] + odds[3] === 100, 'the displayed chances add up to 100 for each bout');
+  const quote = $t('main.tav.ticket', { amount, name: houseDef(B.id).name, price: price.toFixed(2), pay, gain: pay - amount });
+  assert(!tavern().bet && G.denarii === 500 && modalQueue[0].includes(quote), 'return and profit are visible before placing the wager');
+  ACTIONS.bkbet(B.id, amount);
+  B.prestige += 2000; ACTIONS.tbook();
+  assert(G.denarii === 500 - amount && modalQueue[0].includes(quote) && !modalQueue[0].includes('data-act="bkbet"'), 'there is only one bet and it keeps its original odds');
+  bookSettle(null, null); ACTIONS.tbook();
+  assert(G.denarii === 500 && modalQueue[0].includes($t('main.bookModal.last.the_bout_was_never_fought_and', { stake: amount })), 'a cancelled bout shows the refund');
+}));
+
+test('the tavern: the last throw, weekly limit and night out for the men who can go', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad();
+  villagePlace('rivals'); ui.tab = 'rivals'; G.denarii = 0; ACTIONS.tdice();
+  const stake = tavernStake(DICE_STAKES[0]);
+  assert(modalQueue[0].includes(diceBlock(stake)), 'a short purse says how much more is needed');
+  G.denarii = 500;
+  for (let i = 0; i < DICE_THROWS; i++) ACTIONS.tdice(stake);
+  const purse = G.denarii;
+  ACTIONS.tdice(stake); ACTIONS.tseat('book'); ACTIONS.tseat('dice');
+  assert(!diceLeft() && purse === G.denarii && (modalQueue[0].match(/class="die"/g) || []).length === 6 && modalQueue[0].includes($t('main.tav.out', { week: G.day + 1 })), 'no extra throw and both hands still visible');
+  G.day++; ACTIONS.tdice();
+  assert(diceLeft() === DICE_THROWS && !modalQueue[0].includes('class="die"'), 'a new week clears the old throw');
+  const [a, b] = G.roster;
+  a.morale = 98; a.fatigue = 96; ACTIONS.tseat('night');
+  b.injury = 1; ACTIONS.tnight();
+  assert(G.denarii === purse && !modalQueue[0].includes('data-portrait="' + b.id + '"') && modalQueue[0].includes('98 → 100') && modalQueue[0].includes('96 → 100'), 'a changed party is quoted again with capped gains and fit men only');
+  const cost = nightCost(); ACTIONS.tnight(); ACTIONS.tnight();
+  assert(G.denarii === purse - cost && a.morale === 100 && a.fatigue === 100 && modalQueue[0].includes(ui.tavMsg.text) && modalQueue[0].includes($t('main.tav.again', { week: nextMarket() })), 'one payment, a reply and the correct reset week');
 }));
 
 test('the tavern: the book on the houses, the dice, and a night for the men', () => game()(function () {
