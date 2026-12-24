@@ -997,6 +997,7 @@ function renderView() {
   const v = { ludus: viewLudus, arena: viewArena, contracts: viewContracts, market: viewMarket, smith: viewSmith, rivals: viewRivals, facilities: viewFacilities, patrons: viewPatrons, chronicle: viewChronicle }[ui.tab];
   const el = $('#view'), keep = {}, page = onStreet() ? 'street' : ui.tab;
   if (ui.shown !== page) {
+    if (ui.shown === 'patrons') ui.petArm = null;
     ui.stakeArm = null; ui.watchArm = false; ui.marketReceipt = null;
     if (page === 'contracts') ui.cside = 'offers';
     ui.sellArm = ui.fireArm = ui.forgetArm = null;
@@ -2404,6 +2405,10 @@ function patronBoons() {
   if (G.fix) b.push(`<span class="bad">${$t('main.patronBoons.you_have_agreed_to_lose_your', { pay: G.fix.pay })}</span>`);
   return b.length ? `<span class="seg">${$t('main.patronBoons.in_force_join', { join: b.join(' &middot; ') })}</span>` : '';
 }
+function petitionArmed(k, id) {
+  const a = saidThisWeek('petArm');
+  return a && a.k === k && a.id === id && a.favor === G.patrons[k];
+}
 function viewPatrons() {
   const dg = daysToMarket();      // favour fades on market week
   const him = k => k === 'guild' ? 'them' : k === 'temple' ? 'her' : 'him', his = k => k === 'guild' ? 'their' : k === 'temple' ? 'her' : 'his';
@@ -2417,7 +2422,7 @@ function viewPatrons() {
 ${board}`)}>${asked ? $t('main.viewPatrons.cards.on_the_board_now_work_that_asks') : BY_NAME}</li>`;
     const gives = PATRON_GIVES[k](f).map(([t, on]) => t === BY_NAME ? byName : `<li class="${on ? 'on' : 'off'}">${t}</li>`).join('');
     const why = f >= 100 ? $t('main.viewPatrons.cards.favour_could_go_no_higher') : G.denarii < cost ? $t('main.viewPatrons.cards.you_are_v_denarii_short', { v: cost - G.denarii }) : '';
-    const asks = PETITIONS[k].map(P => { const no = petitionBlock(k, P), armed = ui.petArm === k + ':' + P.id, what = typeof P.desc === 'function' ? P.desc() : P.desc;
+    const asks = PETITIONS[k].map(P => { const no = petitionBlock(k, P), armed = petitionArmed(k, P.id), what = typeof P.desc === 'function' ? P.desc() : P.desc;
       return `<button class="${armed ? 'primary' : ''}" data-act="petition" data-v="${k}" data-w="${P.id}" ${no ? 'disabled' : ''}${tip($t('main.viewPatrons.cards.what_it_costs_cost_favour_and', { what, cost: P.cost, need: P.need, v: no ? '\n' + no : '' }))}>${armed ? $t('main.viewMarket.mine.sure') : P.name} <small>&minus;${P.cost}</small></button>`; }).join('');
     const ways = PATRON_WAYS[k].map(([c, t]) => `${c === 'good' ? $t('main.viewPatrons.cards.pleased_by') : $t('main.viewPatrons.cards.angered_by')}: ${t}`).join('\n');
     return `<div class="panel patron">
@@ -2989,6 +2994,7 @@ function afterLoad() {
   ui.cside = 'offers'; ui.csel = ui.roadJob = ui.promise = null; ui.cpicks = {}; ui.cterms = {};
   ui.sside = 'stock'; ui.smithtool = 'give'; ui.isel = ui.smithman = null;
   ui.marketReceipt = ui.mktMsg = ui.mseller = ui.msel = null; ui.mside = 'buy'; ui.rtab = 'stats';
+  ui.petArm = ui.petMsg = null;
   ui.sel = null; ui.picks = {}; ui.wagers = {}; ui.tpick = null; ui.overShown = false; ui.ruinShown = false; ui.confirmSlot = null; ui.saveMsg = ''; ui.tab = 'ludus';
   render();
   showWhatCame(); showLesson();
@@ -4808,15 +4814,16 @@ const ACTIONS = {
   },
   // A petition spends favour, so it is asked twice.
   petition(v, w) {
-    const key = v + ':' + w;
-    if (ui.petArm !== key) { ui.petArm = key; SFX.ui('warn'); render(); return; }
+    const P = (PETITIONS[v] || []).find(p => p.id === w);
+    if (!P || petitionBlock(v, P)) { ui.petArm = null; return; }
+    if (!petitionArmed(v, w)) { weekSaid('petArm', { k: v, id: w, favor: G.patrons[v] }); SFX.ui('warn'); render(); return; }
     ui.petArm = null;
     const r = petition(v, w);
     weekSaid('petMsg', { k: v, ok: r.ok, text: r.text });
     SFX.ui(r.ok ? 'chime' : 'thud'); save(); render();
   },
-  tithe() { if (payTithe()) { SFX.ui('coin'); save(); render(); } },
-  gift(v) { if (sendGift(v)) { save(); render(); } },
+  tithe() { if (payTithe()) { ui.petArm = null; SFX.ui('coin'); save(); render(); } },
+  gift(v) { if (sendGift(v)) { ui.petArm = null; save(); render(); } },
   perk(v) {
     const g = byId(v); if (!g || g.perkPending <= 0) return;
     perkOffer(g); save(); ui.perkArm = null;

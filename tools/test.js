@@ -902,6 +902,24 @@ test('the lanista\'s own hand: a man bought, sold or freed, a building raised, a
   assert(!badNumber(G), 'a bad number is left');
 }));
 
+test('patrons: a petition can only confirm the current offer on this visit', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad();
+  villagePlace('patrons'); ui.tab = 'patrons'; render();
+  G.patrons.guild = 10; G.denarii = 900;
+  const ask = () => ACTIONS.petition('guild', 'advance');
+  ask(); assert(!ui.petArm, 'a locked petition cannot be armed');
+  G.patrons.guild = 40; ask(); G.day++; ask();
+  assert(!ui.petMsg && G.patrons.guild === 40, 'a new week needs a fresh confirmation');
+  ACTIONS.gift('guild'); ask();
+  assert(!ui.petMsg && G.patrons.guild === 50, 'a gift changes the terms of the advance');
+  villagePlace('ludus'); ui.tab = 'ludus'; render();
+  villagePlace('patrons'); ui.tab = 'patrons'; render(); ask();
+  assert(!ui.petMsg && petitionArmed('guild', 'advance'), 'leaving the temple cancels the old confirmation');
+  const due = guildAdvance(), purse = G.denarii;
+  ask(); ask();
+  assert(G.patrons.guild === 42 && G.denarii === purse + due && !ui.petArm, 'one advance at the quoted amount');
+}));
+
 test('patrons: petitions spend favour, requests are asked and settled', () => game()(function () {
   newGame(); G.denarii = 1000; G.day = 2;
   // a stranger is not listened to
