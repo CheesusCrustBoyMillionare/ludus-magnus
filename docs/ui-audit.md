@@ -1,6 +1,6 @@
 # Ludus Magnus · UI audit
 
-**27 open** · [22 completed](#completed)
+**26 open** · [23 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
@@ -17,11 +17,6 @@ The art checklist from #91, developer panel, operating system file pickers, desk
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
 
 ## Trade and assignments
-
-- [ ] **14 · Contracts and journeys** — Partial or earlier
-  - Village → Contracts or a fighter’s journey
-  - Offers, requests by name, terms, risk and reward, team selection, best team, dispatch and jobs on the road. Include the personal journey controls shared with a fighter’s story.
-  - [main.js L1400](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1400) · [main.js L1452](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1452) · [main.js L1499](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1499) · [jobs.js L340](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/jobs.js#L340) · [#92](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/92)
 
 - [ ] **15 · Return from an assignment** — No dedicated pass
   - A job ends → queued report
@@ -241,6 +236,11 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - Village → Blacksmith
   - Browse stock, racks and worn equipment. Compare a piece with each eligible fighter’s current gear, buy or equip it, and review individual or surplus sales. Reforge pieces, add or remove fittings, commission equipment, upgrade the forge and manage the armourer with tabs and buttons.
   - [main.js L2687](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2687) · [main.js L2625](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2625) · [main.js L1802](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1802) · [style.css L3447](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/css/style.css#L3447) · [#92](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/92)
+
+- [x] **14 · Contracts and journeys** — [PR 111](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/111)
+  - Village → Contracts or a fighter’s journey
+  - Compare named requests, terms, pay, risk and missed games. Pick fighters or the best team and follow dispatched parties on the road. Promised journeys link to the fighter’s story, quest log and travel controls in the province. All choices use tabs or direct buttons.
+  - [main.js L1400](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1400) · [main.js L1452](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1452) · [main.js L1499](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1499) · [jobs.js L340](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/jobs.js#L340) · [#92](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/92)
 
 ### Already redesigned
 

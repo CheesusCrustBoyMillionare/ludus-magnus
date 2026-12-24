@@ -994,6 +994,7 @@ function renderView() {
   const el = $('#view'), keep = {}, page = onStreet() ? 'street' : ui.tab;
   if (ui.shown !== page) {
     ui.stakeArm = null; ui.watchArm = false; ui.marketReceipt = null;
+    if (page === 'contracts') ui.cside = 'offers';
     ui.sellArm = ui.fireArm = ui.forgetArm = null;
     if (page !== 'street') { ui.school = page === 'ludus' && !!ui.schoolNext; ui.schoolNext = false; }
   }
@@ -1397,8 +1398,11 @@ function manPage(g) {
   const foe = g.away ? '' : practiceFoe(g);
   const index = [['who', $t('main.profile.overview')], ['skills', $t('main.RTABS.stats')], ['moves', $t('main.PERK_KIND.ironlungs.abilities')], ['kit', $t('main.DTABS.gear')], ['past', $t('main.DTABS.story')]];
   const heading = (id, icon, words) => `<h3 class="foliohead" data-section="${id}" tabindex="-1">${campSign(icon)}${words}</h3>`;
+  const forum = !G.field && ui.tab === 'contracts';
+  const back = G.field ? $t('main.manPage.province') : forum ? $t('main.contracts.board') : $t('main.manPage.school');
+  const backTip = G.field ? $t('main.manPage.back_to_the_map_and_the_camp') : forum ? $t('main.contracts.backTip') : $t('main.manPage.back_to_the_school_and_its_list');
   return `<div class="mbar">
-      <button data-act="manback"${tip(G.field ? $t('main.manPage.back_to_the_map_and_the_camp') : $t('main.manPage.back_to_the_school_and_its_list'))}>${$t('main.manPage.back_to_the_v_v2', { v: G.field ? $t('main.manPage.province') : $t('main.manPage.school'), v2: escFree() ? '<span class="key">Esc</span>' : '' })}</button>
+      <button data-act="manback"${tip(backTip)}>${$t('main.manPage.back_to_the_v_v2', { v: back, v2: escFree() ? '<span class="key">Esc</span>' : '' })}</button>
       <div class="mfaces">${men.map(face).join('')}</div>
       <span class="mturn">${turn(-1, '&lsaquo;')}<small class="num">${men.indexOf(g) + 1} / ${men.length}</small>${turn(1, '&rsaquo;')}</span>
     </div>
@@ -1487,10 +1491,8 @@ const backWhen = J => { const n = daysLeft(J); return n === 1 ? $t('main.calenda
 const asPct = p => Math.round(p * 100) + '%';
 function suitTip(g, D, need, land) {
   const a = aptitude(g, D, land), p = jobOdds(D, need, [g], 0, land);
-  return `${g.name}: ${oddsWord(p).toLowerCase()} (${asPct(p)} alone).${a.why.length ? '\n' + cap1(a.why.join(', ')) + '.' : ''}${flightRisk(g) ? $t('main.suitTip.he_may_not_come_back') : ''}`;
+  return $t('main.contracts.alone', { name: g.name, odds: asPct(p) }) + ' · ' + oddsWord(p) + (a.why.length ? '\n' + cap1(a.why.join(', ')) + '.' : '') + (flightRisk(g) ? $t('main.suitTip.he_may_not_come_back') : '');
 }
-const pickChip = (act, v, g, on, D, need, land) =>
-  `<span class="chip pick ${on ? 'on' : ''} ${flightRisk(g) ? 'red' : ''}" data-act="${act}" data-v="${v}" data-w="${g.id}"${tip(suitTip(g, D, need, land))}>${g.name} <span class="num">${asPct(jobOdds(D, need, [g], 0, land))}</span></span>`;
 
 // The men who would do this work best together, from those free to go: every team is tried, bonds and all.
 function bestTeam(c) {
@@ -1512,46 +1514,120 @@ function roadRisk(D, p) {
 }
 const oddsBar = p => `<div class="bar odds"><i class="${p >= 0.75 ? 'hi' : p >= 0.5 ? 'mid' : 'lo'}" style="width:${Math.round(p * 100)}%"></i><u style="left:50%"></u></div>`;
 
-function contractCard(c) {
+const contractWeeks = n => n === 1 ? $t('main.contracts.week') : $t('main.contracts.weeks', { n });
+const contractChance = (p, edge) => clamp(p + (edge || 0), 0, 1);
+const contractPortrait = g => `<canvas width="48" height="56" data-portrait="${g.id}"></canvas>`;
+
+// The offer and the order on the road share the patron's seal and the date the men are due home.
+function contractHead(c, end) {
   const D = CONTRACTS[c.type];
-  const picks = ui.cpicks[c.id] = (ui.cpicks[c.id] || []).filter(id => canSend(byId(id)));
-  const avail = G.roster.filter(canSend).sort((a, b) => aptitude(b, D, c.land).score - aptitude(a, D, c.land).score), men = picks.map(byId), ready = men.length === c.size;
-  const chips = avail.length ? avail.map(g => pickChip('cpick', c.id, g, picks.includes(g.id), D, c.need, c.land)).join('') : `<span class="dim">${$t('main.contractCard.chips.nobody_is_free_to_send')}</span>`;
-  if (!TERMS[ui.cterms[c.id]] || (ui.cterms[c.id] === 'hazard' && D.danger < 0.5)) ui.cterms[c.id] = 'standard';
-  const terms = ui.cterms[c.id], T = contractTerms(c, terms);
-  const best = bestTeam(c), p0 = ready ? contractOdds(c, men) : 0, p = ready ? Math.min(0.99, p0 + T.edge) : 0, isBest = ready && best && Math.abs(best.p - p0) < 0.001;
-  const termChips = Object.keys(TERMS).filter(k => k !== 'hazard' || D.danger >= 0.5).map(k => `<span class="chip pick ${terms === k ? 'on' : ''}" data-act="cterms" data-v="${c.id}" data-w="${k}"${tip(TERMS[k].what)}>${TERMS[k].name}</span>`).join('');
-  const termLine = terms === 'advance' ? `${$t('main.contractCard.termLine.now_now_and_pay_on_success_of', { now: T.now, pay: T.pay, pay2: c.pay })}` : terms === 'provision' ? `${$t('main.contractCard.termLine.costs')} <b class="num ${T.cost > G.denarii ? 'bad' : ''}">${T.cost}</b> ${$t('main.contractCard.termLine.now_the_chance_is_8_points')}` : terms === 'hazard' ? `${$t('main.contractCard.termLine.pay_on_success_favour_favor_only', { pay: T.pay, favor: T.favor })}` : `${$t('main.contractCard.termLine.pay_on_success', { pay: c.pay })}`;
-  const suits = D.cls.map(k => CLASSES[k].name).concat(D.likes.slice(0, 3).map(t => TRAITS[t].name.toLowerCase())).join(', ');
-  const stat = STATS.filter(k => D.w[k] >= 0.3).sort((a, b) => D.w[b] - D.w[a]).map(k => `${ic(k)} ${STAT_NAMES[k]}`).join(' &nbsp; ');
-  const runners = men.filter(flightRisk), lose = c.asked ? 6 : 4;
-  const [wound, death] = roadRisk(D, ready ? p : best ? best.p : 0.5);
-  const gamesDay = (() => { for (let d = G.day; d < G.day + c.days; d++) if (gamesOn(d)) return d; return 0; })();
-  const pct1 = x => x < 0.005 ? 'none' : x < 0.01 ? 'under 1%' : asPct(x);
-  return `<div class="panel offer">
-    <h3>${D.name} <small>${PATRONS[c.patron].name}</small>${c.asked ? ` <span class="chip gold"${tip('asked')} style="vertical-align:2px;margin:0 0 0 6px">${$t('main.contractCard.asked_of_you_by_name')}</span>` : ''}</h3>
-    <p class="otext"${tip(D.text(c).replace(/<[^>]+>/g, ''))}>${D.text(c)}</p>
-    <div class="kvs">
-      <div${tip('contract')}>${$t('main.contractCard.pay_pay_v_a_man_a_week', { pay: c.pay, v: Math.round(c.pay / c.size / c.days) })}</div>
-      <div>${$t('main.contractCard.away_days_week_v', { days: c.days, v: c.days === 1 ? '' : 's' })}<small class="${gamesDay ? 'bad' : 'good'}">${gamesDay ? $t('main.contractCard.misses_the_games_on_week', { gamesDay }) : $t('main.contractCard.back_before_the_games')}</small></div>
-      <div${tip('danger')}><span>${$t('main.contractCard.risk')}</span><b class="${D.danger >= 0.65 ? 'bad' : ''}">${DANGER_WORD(D.danger)}</b><small>${$t('main.contractCard.wound_pct1_v_a_man', { pct1: pct1(wound), v: death >= 0.005 ? $t('main.contractCard.death_pct1', { pct1: pct1(death) }) : '' })}</small></div>
-      <div${tip($t('main.contractCard.suits') + suits + '.')}>${$t('main.contractCard.calls_for_stat_suits', { stat, suits })}</div>
-    </div>
-    <div class="outcomes"${tip($t('main.contractCard.either_way_they_learn_on_the'))}>
-      <div>${$t('main.contractCard.if_it_goes_well_pay_denarii', { pay: c.pay, replace: PATRONS[c.patron].name.replace(/^The /, 'the '), favor: c.favor, v: D.fame ? $t('main.contractCard.fame_contractfame', { contractFame: contractFame(D) }) : '', v2: D.trait ? ` ${$t('main.contractCard.a_man_may_come_home')} <u class="trt"${tip(`${TRAITS[D.trait].name}: ${TRAITS[D.trait].desc}`)}>${TRAITS[D.trait].name.toLowerCase()}</u>.` : '', v3: D.feud ? $t('main.contractCard.it_will_make_an_enemy_among_the') : '' })}</div>
-      <div${D.danger >= 0.5 ? tip($t('main.contractCard.on_work_this_dangerous_a_man_may')) : ''}>${$t('main.contractCard.if_it_goes_badly_no_pay_and', { lose, v: D.danger >= 0.5 ? ` <span class="bad">${$t('main.contractCard.a_man_may_die')}</span>` : '' })}</div>
-    </div>
-    <div class="termrow"><span class="lbl"${tip($t('main.contractCard.the_terms_of_the_contract_choose'))}>${$t('main.contractCard.terms')}</span>${termChips}<small>${termLine}</small></div>
-    <div class="cpicks" data-pg="cpick" data-pg-items=".chip" data-pg-inline data-pg-min="1" data-pg-follow=".on" data-pg-name="the men who could go"><span class="lbl"${tip($t('main.contractCard.the_men_free_to_go_those_best'))}>${$t('main.contractCard.send_v', { v: c.size === 1 ? $t('main.contractCard.one_man') : $t('main.contractCard.size_men', { size: c.size }) })}</span>${chips}</div>
-    <div class="sendrow">
-      <button class="primary" data-act="csend" data-v="${c.id}" ${ready && T.cost <= G.denarii ? '' : 'disabled'}>${$t('main.contractCard.send_v', { v: ready ? namesOf(men) : '' })}</button>
-      ${best ? `<button class="mini" data-act="cbest" data-v="${c.id}" ${isBest ? 'disabled' : ''}${tip($t('main.contractCard.picks_the_available_men_who'))}>${isBest ? $t('main.contractCard.best_chosen') : $t('main.contractCard.pick_the_best_aspct', { asPct: asPct(best.p) })}</button>` : ''}
-      ${ready ? `<div class="oddsbox"${tip($t('main.contractCard.odds_chance_of_success_aspct', { odds: TIPS.odds, asPct: asPct(p), oddsWord: oddsWord(p).toLowerCase(), v: Math.round(T.now - T.cost + T.pay * p) }))}><div>${$t('main.contractCard.chance_of_success')} <b class="num ${p >= 0.5 ? 'good' : 'bad'}">${asPct(p)}</b> <span class="dim">${$t('main.contractCard.oddsword_worth_about_v_on', { oddsWord: oddsWord(p).toLowerCase(), v: Math.round(T.now - T.cost + T.pay * p) })}</span></div>${oddsBar(p)}</div>`
-        : `<span class="dim">${avail.length < c.size ? $t('main.contractCard.it_needs_size_and_only_length_v', { size: c.size, length: avail.length, v: avail.length === 1 ? $t('main.contractCard.is') : $t('main.contractCard.are') }) : $t('main.contractCard.choose_v_more', { v: c.size - men.length })}</span>`}
-    </div>
-    ${runners.length ? `<div class="bad" style="font-size:13px;margin-top:4px"${tip('flight')}>${$t('main.contractCard.namesof_may_not_come_back', { namesOf: namesOf(runners) })}</div>` : ''}
+  return `<div class="writhead">
+    <canvas class="portrait" width="48" height="56" data-folk="patron:${c.patron}"></canvas>
+    <div><small>${PATRONS[c.patron].name}${c.asked ? ` · <b class="gold"${tip('asked')}>${$t('main.viewContracts.rows.asked_by_name')}</b>` : ''}</small>
+      <h3>${D.name}</h3><small>${$t('main.contracts.return', { end })} · ${DANGER_WORD(D.danger)}</small></div>
   </div>`;
 }
+
+function contractList(c, best) {
+  const list = G.contracts.map(x => {
+    const D = CONTRACTS[x.type], b = x === c ? best : bestTeam(x);
+    const size = x.size === 1 ? $t('main.contractCard.one_man') : $t('main.contractCard.size_men', { size: x.size });
+    const terms = contractTerms(x, ui.cterms[x.id]), net = terms.now + terms.pay - terms.cost;
+    const odds = b ? $t('main.contracts.best', { odds: asPct(contractChance(b.p, terms.edge)) }) : $t('main.viewContracts.rows.too_few_free');
+    const hint = b ? $t('main.viewContracts.rows.the_best_you_could_send_this', { namesOf: namesOf(b.men) }) : $t('main.viewContracts.rows.you_have_too_few_men_free_for');
+    return lrow('csel', x.id, `<div class="grow"><span class="t">${D.name}</span>
+      <small>${PATRONS[x.patron].name}${x.asked ? ` · <b class="gold"${tip('asked')}>${$t('main.viewContracts.rows.asked_by_name')}</b>` : ''}</small>
+      <small>${size} · ${contractWeeks(x.days)} · <span class="${missesGames(x.days) ? 'bad' : ''}">${missesGames(x.days) ? $t('main.viewContracts.rows.over_the_games') : DANGER_WORD(D.danger)}</span></small></div>
+      <div class="writprice"${tip($t('main.contracts.netHint', { n: Math.round(net / x.size / x.days) }) + ' ' + hint)}><b>${$t('main.contracts.net', { net })}</b><small>${odds}</small></div>`);
+  }).join('');
+  const why = askAroundBlock(), dm = daysToMarket() || MARKET_EVERY;
+  return `<section class="writlist">
+    <div class="writbar"><h3>${$t('main.contracts.offers')}</h3><small${tip($t('main.viewContracts.the_board_is_cleared_and_filled'))}>${$t('main.contracts.refresh', { n: contractWeeks(dm) })}</small></div>
+    <div class="pane" data-pane="offers"><div data-pg="offers" data-pg-name="${$t('main.contracts.offers')}" data-pg-min="1">${list}</div></div>
+    <div class="writfoot"><button data-act="caround"${why ? ' disabled' : ''}${tip($t('main.viewContracts.pay_to_find_one_more_offer_of', { v: '' }))}>${$t('main.viewContracts.ask_around_askaroundcost', { askAroundCost: askAroundCost() })}</button>
+      ${why ? `<small>${why}</small>` : ''}</div>
+  </section>`;
+}
+
+// Each term states what changes at signing. The settlement below it uses that term's pay and favour.
+function contractOffer(c, terms, T) {
+  const D = CONTRACTS[c.type], stats = STATS.filter(k => D.w[k] >= 0.3).sort((a,b) => D.w[b] - D.w[a]);
+  const suits = D.cls.map(k => CLASSES[k].name).concat(D.likes.map(t => TRAITS[t].name.toLowerCase())).join(', ');
+  const buttons = Object.keys(TERMS).filter(k => k !== 'hazard' || D.danger >= 0.5).map(k => {
+    const t = contractTerms(c, k);
+    const note = k === 'advance' ? $t('main.contracts.advance', { now: t.now, pay: t.pay })
+      : k === 'provision' ? $t('main.contracts.provision', { cost: t.cost, edge: Math.round(t.edge * 100) })
+      : k === 'hazard' ? $t('main.contracts.hazard', { pay: t.pay }) : $t('main.contracts.standard', { pay: t.pay });
+    return `<button class="${terms === k ? 'on' : ''}" data-act="cterms" data-v="${c.id}" data-w="${k}" aria-pressed="${terms === k}"${tip(TERMS[k].what)}>${TERMS[k].name}<small>${note}</small></button>`;
+  }).join('');
+  const gains = [$t('main.contracts.reward', { pay: T.pay, favor: T.favor })];
+  if (D.fame) gains.push($t('main.contracts.fame', { n: contractFame(D) }));
+  for (const k in D.anger) gains.push(PATRONS[k].name + ' ' + D.anger[k]);
+  if (D.trait) gains.push(`<span${tip(TRAITS[D.trait].desc)}>${$t('main.contracts.trait', { name: TRAITS[D.trait].name })}</span>`);
+  if (D.feud) gains.push($t('main.contractCard.it_will_make_an_enemy_among_the'));
+  const loss = (c.asked ? 6 : 4) + (terms === 'advance' ? 2 : 0);
+  return `<section class="writdetail pane" data-pane="contract-${c.id}">
+    ${contractHead(c, G.day + c.days)}
+    <div class="writbody"><p>${D.text(c)}</p>
+      <div class="writstats"${tip($t('main.contractCard.suits') + suits + '.')}>${stats.map(k => `<span>${ic(k)} ${STAT_NAMES[k]}</span>`).join('')}
+        <span class="${missesGames(c.days) ? 'bad' : 'good'}">${missesGames(c.days) ? $t('main.contractCard.misses_the_games_on_week', { gamesDay: G.day + daysToGames() }) : $t('main.contractCard.back_before_the_games')}</span></div>
+      <div class="writterms" role="group" aria-label="${$t('main.contractCard.terms')}">${buttons}</div>
+      <div class="writresult" aria-live="polite"${tip($t('main.contractCard.either_way_they_learn_on_the'))}>
+        <div><b class="good">${$t('main.contracts.success')}</b> ${gains.join(' · ')}</div>
+        <div><b class="bad">${$t('main.contracts.failure')}</b> ${$t('main.contracts.loss', { loss })}${terms === 'advance' ? ' ' + $t('main.contracts.keep') : ''}</div>
+        ${c.asked ? `<div class="gold">${$t('main.contracts.ignore')}</div>` : ''}
+      </div>
+    </div>
+  </section>`;
+}
+
+function contractRisk(D, p, preview, terms) {
+  const [wound, death] = roadRisk(D, p);
+  const pct = n => n > 0 && n < 0.01 ? $t('main.contracts.under') : asPct(n);
+  const about = terms ? $t('main.contracts.estimate', { n: Math.round(terms.now - terms.cost + terms.pay * p) }) : '';
+  return `<div class="writodds"${tip(TIPS.odds + about)}>
+    <div>${preview ? $t('main.contracts.bestOdds') : $t('main.contractCard.chance_of_success')} <b class="${p >= 0.5 ? 'good' : 'bad'}">${asPct(p)}</b></div>${oddsBar(p)}
+    <small${tip('danger')}>${!D.danger ? DANGER_WORD(0) : $t('main.contracts.risk', { wound: pct(wound), death: pct(death) })}</small>
+  </div>`;
+}
+
+function contractTeam(c, T, best) {
+  const D = CONTRACTS[c.type], available = G.roster.filter(canSend).sort((a,b) => aptitude(b, D, c.land).score - aptitude(a, D, c.land).score);
+  const picks = ui.cpicks[c.id] = (ui.cpicks[c.id] || []).filter(id => canSend(byId(id)));
+  const men = picks.map(byId), ready = men.length === c.size, runners = men.filter(flightRisk);
+  const base = ready ? contractOdds(c, men) : best && best.p;
+  const p = contractChance(base, T.edge), isBest = ready && best && Math.abs(best.p - base) < 0.001;
+  const rows = available.map(g => {
+    const on = picks.includes(g.id), score = asPct(contractOdds(c, [g]));
+    return `<button class="writman${on ? ' on' : ''}" data-act="cpick" data-v="${c.id}" data-w="${g.id}" aria-pressed="${on}"${tip(suitTip(g, D, c.need, c.land))}>
+      ${contractPortrait(g)}<span>${esc(g.name)}<small>${CLASSES[g.cls].name}${flightRisk(g) ? ` · <span class="bad">${$t('main.contracts.flight')}</span>` : ''}</small></span>
+      <span class="writscore">${score}<small>${$t('main.contracts.solo')}</small></span><i aria-hidden="true">${on ? '✓' : '+'}</i></button>`;
+  }).join('');
+  const busy = G.roster.filter(g => !canSend(g)).map(g => `<div class="writman busy">${contractPortrait(g)}<span>${esc(g.name)}<small>${g.away ? $t('main.contracts.away') : g.injury > 0 ? $t('main.statusChips.injured') : $t('main.contracts.tourney')}</small></span></div>`).join('');
+  const short = T.cost > G.denarii;
+  const send = ready ? $t('main.contractCard.send_v', { v: esc(namesOf(men)) }) : !best ? $t('main.contracts.shortTeam', { n: c.size }) : $t('main.contractCard.choose_v_more', { v: c.size - men.length });
+  return `<section class="writteam">
+    <div class="writbar"><h3>${$t('main.contracts.team', { n: men.length, size: c.size })}</h3>
+      <button class="mini" data-act="cbest" data-v="${c.id}" aria-keyshortcuts="B"${!best || isBest ? ' disabled' : ''}${tip($t('main.contractCard.picks_the_available_men_who'))}>${isBest ? $t('main.contractCard.best_chosen') : $t('main.contracts.pick')} <span class="key">B</span></button></div>
+    <div class="pane" data-pane="team-${c.id}"><div data-pg="cpick" data-pg-min="1" data-pg-name="${$t('main.contracts.fighters')}" data-pg-follow="[aria-pressed=true]">${rows}${busy}</div></div>
+    <div class="writfoot" aria-live="polite">
+      ${best ? contractRisk(D, p, !ready, T) : `<small class="bad">${$t('main.viewContracts.rows.you_have_too_few_men_free_for')}</small>`}
+      ${runners.length ? `<small class="bad">${$t('main.contractCard.namesof_may_not_come_back', { namesOf: esc(namesOf(runners)) })}</small>` : ''}
+      ${short ? `<small class="bad">${$t('sim.raiseBlock.you_are_v_denarii_short', { v: T.cost - G.denarii })}</small>` : ''}
+      <button class="primary" data-act="csend" data-v="${c.id}"${ready && !short ? '' : ' disabled'}>${send}</button>
+    </div>
+  </section>`;
+}
+
+function contractBoard() {
+  const c = keepSel('csel', G.contracts), best = c && bestTeam(c);
+  const list = contractList(c, best);
+  if (!c) return list + `<section class="writblank">${campSign('purse')}${$t('main.viewContracts.rows.nobody_in_town_has_work_for_your')}</section>`;
+  if (!TERMS[ui.cterms[c.id]] || (ui.cterms[c.id] === 'hazard' && CONTRACTS[c.type].danger < 0.5)) ui.cterms[c.id] = 'standard';
+  const terms = ui.cterms[c.id], T = contractTerms(c, terms);
+  return list + contractOffer(c, terms, T) + contractTeam(c, T, best);
+}
+
 
 // The quests taken from people at the fountain, and who is waiting there now.
 function questsHtml() {
@@ -1562,46 +1638,61 @@ function questsHtml() {
   const waiting = asksNow().map(q => prow(`<div class="grow">${$t('main.questsHtml.waiting.name_what_waiting_by_the', { name: q.giver.name, what: GIVERS[q.giver.kind].what, max: Math.max(1, q.leaves - G.day + 1), v: q.leaves - G.day + 1 === 1 ? '' : 's' })}</div><span class="end"><span class="chip gold">${$t('main.questsHtml.waiting.walk_to_the_fountain')}</span></span>`)).join('');
   const paying = owed().map(q => prow(`<div class="grow">${$t('main.questsHtml.paying.name_is_waiting_to_pay_you_title', { name: q.giver.name, title: ERRANDS[q.tpl].title(q.mark), v: ERRANDS[q.tpl].next ? $t('main.questsHtml.paying.and_has_more_to_say') : '' })}</div><span class="end"><b class="gold num">${q.owedPay}</b></span>`)).join('');
   if (!mine && !waiting && !paying) return '';
-  return `<div class="subhead"${tip($t('main.questsHtml.townspeople_with_work_of_their'))}>${$t('main.questsHtml.quests_length_of_3_taken_on_v', { length: errands().length, v: G.questsDone ? $t('main.questsHtml.questsdone_done', { questsDone: G.questsDone }) : '' })}<button class="mini" data-act="quests">${$t('main.questsHtml.open_the_quests_window')}</button></div><div class="panel list oneline">${paying}${mine}${waiting}</div>`;
+  return `<div class="subhead"${tip($t('main.questsHtml.townspeople_with_work_of_their'))}>${$t('main.questsHtml.quests_length_of_3_taken_on_v', { length: errands().length, v: G.questsDone ? $t('main.questsHtml.questsdone_done', { questsDone: G.questsDone }) : '' })}</div><div class="panel list">${paying}${mine}${waiting}</div>`;
 }
+// A dispatched party keeps the terms it signed. Events on the road can change its pay, outlook or date of return.
+function contractsAway() {
+  const job = keepSel('roadJob', G.jobs);
+  if (!job) return `<section class="writblank whole">${campSign('swords')}${$t('main.viewContracts.away.every_man_is_in_the_yard')}</section>`;
+  const rows = G.jobs.map(j => lrow('roadJob', j.id, `<div class="grow"><span class="t">${jobTitle(j)}</span>
+    <small>${esc(jn(j))} · ${$t('main.contracts.back', { when: backWhen(j) })}</small>
+    ${bar('prog', G.day - j.start, Math.max(1, j.end - j.start))}</div>`)).join('');
+  const men = jobMen(job), D = jobDef(job), chance = contractChance(contractOdds(job, men), job.edge);
+  const name = $t('main.contracts.road');
+  return `<section class="writlist"><div class="writbar"><h3>${name}</h3></div>
+    <div class="pane" data-pane="road"><div data-pg="road" data-pg-name="${name}" data-pg-min="1">${rows}</div></div></section>
+    <section class="writdetail pane" data-pane="road-${job.id}">
+      ${contractHead(job, job.end)}
+      <div class="writbody"><p>${D.text(job)}</p>
+        <div class="writresult">${$t('main.contracts.departed', { start: job.start, when: backWhen(job) })}</div>
+        ${job.abandon ? `<p class="bad">${$t('main.contracts.recalled')}</p>` : `<p><b class="gold">${(TERMS[job.terms] || TERMS.standard).name}</b> · ${$t('main.contracts.reward', { pay: job.pay, favor: job.favor })} ${$t('main.contracts.ifSuccessful')}</p>${contractRisk(D, chance, false)}`}
+      </div></section>
+    <section><div class="writbar"><h3>${$t('main.contracts.fighters')}</h3></div>
+      <div class="pane" data-pane="away-${job.id}">${men.map(g => `<button class="writman" data-act="manopen" data-v="${g.id}">${contractPortrait(g)}
+        <span>${esc(g.name)}<small>${CLASSES[g.cls].name}</small></span><small>${$t('main.contracts.profile')}</small></button>`).join('')}</div></section>`;
+}
+
+function contractJourneys(promises) {
+  const g = keepSel('promise', promises), title = $t('main.viewContracts.journeys_promised');
+  const rows = promises.map(m => lrow('promise', m.id, `${contractPortrait(m)}<div class="grow"><span class="t">${esc(m.name)}</span>
+    <small>${questDef(m).name}</small></div>`)).join('');
+  const promise = g ? `<section class="writlist"><div class="writbar"><h3>${title}</h3></div>
+      <div class="pane" data-pane="promises"><div data-pg="promises" data-pg-name="${title}" data-pg-min="1">${rows}</div></div></section>
+    <section class="writdetail pane" data-pane="promise-${g.id}">
+      <div class="writbar"><h3>${esc(g.name)}</h3><button class="mini" data-act="cstory" data-v="${g.id}">${$t('main.contracts.story')}</button></div>
+      ${questBlock(g)}<div class="writbody">${questDef(g).ask(g, g.quest.mark || $t('province.questsModal.rows.the_place'))}</div></section>`
+    : `<section class="writblank pair">${campSign('map')}${$t('main.contracts.noPromises')}</section>`;
+  return promise + `<section class="writtown">
+    <div class="writbar"><h3>${$t('main.contracts.town')}</h3><button class="mini" data-act="quests">${$t('main.contracts.log')}</button></div>
+    <div class="pane" data-pane="townWork">${questsHtml() || `<p>${$t('main.contracts.fountain')}</p>`}</div>
+  </section>`;
+}
+
 function viewContracts() {
-  const c = keepSel('csel', G.contracts), dm = daysToMarket(), free = G.roster.filter(canSend).length, gone = G.roster.filter(g => g.away).length, asked = G.contracts.find(x => x.asked);
-  const rows = G.contracts.map(x => {
-    const D = CONTRACTS[x.type], b = bestTeam(x);
-    return lrow('csel', x.id,
-    `<div class="grow"><span class="t">${D.name}${x.asked ? ` <span class="chip gold"${tip('asked')}>${$t('main.viewContracts.rows.asked_by_name')}</span>` : ''}</span>
-      <small>${PATRONS[x.patron].name} &middot; ${x.size === 1 ? $t('main.contractCard.one_man') : $t('main.contractCard.size_men', { size: x.size })} &middot; ${x.days} week${x.days === 1 ? '' : 's'}${missesGames(x.days) ? ` <span class="bad">${$t('main.viewContracts.rows.over_the_games')}</span>` : ''} &middot; <span class="${D.danger >= 0.65 ? 'bad' : ''}">${DANGER_WORD(D.danger).toLowerCase()}</span></small></div>
-     <div class="bestodds"${tip(b ? $t('main.viewContracts.rows.the_best_you_could_send_this', { namesOf: namesOf(b.men) }) : $t('main.viewContracts.rows.you_have_too_few_men_free_for'))}>${b ? `${$t('main.viewContracts.rows.oddsbar_at_best_aspct', { oddsBar: oddsBar(b.p), asPct: asPct(b.p) })}` : `<small class="bad">${$t('main.viewContracts.rows.too_few_free')}</small>`}</div>
-     <span class="end"><b class="gold num">${x.pay}</b></span>`); }).join('')
-    || `<div class="listnote">${$t('main.viewContracts.rows.nobody_in_town_has_work_for_your')}</div>`;
-  const away = G.jobs.map(J => { const len = Math.max(1, J.end - J.start); return prow(`<div class="grow"${tip($t('main.viewContracts.away.jobtitle_name_pay_denarii_if_it', { jobTitle: jobTitle(J), name: PATRONS[J.patron].name, pay: J.pay, min: Math.min(len, G.day - J.start), len }))}>${$t('main.viewContracts.away.jobtitle_name_pay_denarii_if_it_2', { jobTitle: jobTitle(J), name: PATRONS[J.patron].name, pay: J.pay, backWhen: backWhen(J) })}</div>
-      <div class="bestodds"${tip(`Week ${Math.min(len, G.day - J.start)} of ${len}.`)}>${bar('prog', G.day - J.start, len)}</div>
-      <span class="end">${jobMen(J).map(g => `<span class="chip pick" data-act="dossier" data-v="${g.id}">${g.name}</span>`).join('')}</span>`); }).join('')
-    || `<div class="listnote">${$t('main.viewContracts.away.every_man_is_in_the_yard')}</div>`;
-  const waiting = G.roster.filter(g => g.quest && QUESTS[g.quest.id]).map(g => prow(`<div class="grow">${$t('main.viewContracts.waiting.name_questwhere_take_the_school', { name: QUESTS[g.quest.id].name, questWhere: questWhere(g) })}</div>
-      <span class="end"><span class="chip pick" data-act="dossier" data-v="${g.id}">${g.name}</span></span>`)).join('');
-  // The board is read whole in the room under its picture. An offer keeps its two lines while there is room for them
-  // (dense, when there is not); the men away and the journeys promised are a line each, two abreast past two.
-  const nq = typeof errands === 'function' ? errands().length + asksNow().length + owed().length : 0, nw = G.roster.filter(g => g.quest && QUESTS[g.quest.id]).length;
-  const below = 34 + Math.max(1, G.jobs.length > 2 ? Math.ceil(G.jobs.length / 2) : G.jobs.length) * 26 + (nw ? 34 + (nw > 2 ? Math.ceil(nw / 2) : nw) * 26 : 0) + (nq ? 34 + nq * 26 : 0);
-  const dense = G.contracts.length * 46 + 8 + below > 478;
-  return `<div class="fill even trade">
-    <div><h2>${$t('main.viewContracts.work_on_offer_until_the_next', { v: (why => `<button class="mini h2btn" data-act="caround" ${why ? 'disabled' : ''}${tip($t('main.viewContracts.pay_to_find_one_more_offer_of', { v: why ? '\n' + why : '' }))}>${$t('main.viewContracts.ask_around_askaroundcost', { askAroundCost: askAroundCost() })}</button>`)(askAroundBlock()) })}</h2>
-      <div class="daymore mkt">
-        <span class="${free ? '' : 'bad'}">${$t('main.viewContracts.free_free_to_send', { free })}</span>
-        ${gone ? `<span class="gold">${$t('main.viewContracts.gone_away', { gone })}</span>` : ''}
-        <span${tip($t('main.viewContracts.the_board_is_cleared_and_filled'))}>${$t('main.viewContracts.new_offers_v', { v: dm === 0 ? `<b>${$t('main.calendar.this_week')}</b>` : `${$t('main.viewContracts.in_dm_week_v', { dm, v: dm === 1 ? '' : 's' })}` })}</span>
-        ${asked ? `<span class="gold"${tip('asked')}>${$t('main.viewContracts.name_asks_for_you_by_name', { name: PATRONS[asked.patron].name })}</span>` : ''}
-        ${bountyLive() ? `<span class="gold"${tip($t('main.viewContracts.the_magistrate_pays_pay_denarii', { pay: G.bounty.pay, name: G.bounty.name, region: G.bounty.region, tier: G.bounty.tier, deadline: questTimeLeft(G.bounty.until - G.day) }))}>${$t('main.viewContracts.bounty_pay_for_name', { pay: G.bounty.pay, name: G.bounty.name })}</span>` : ''}
-        <span${tip($t('main.viewContracts.how_the_town_rates_your_houses', { workRep: Math.round(workRep()), v: Math.round((workPay(workRep()) - 1) * 100) }))}>${$t('main.viewContracts.name_for_work')} <b class="${workRep() >= 35 ? 'gold' : ''}">${workWord(workRep())}</b>${workRep() >= 1 ? ` <small class="num">${$t('main.viewContracts.v_pay', { v: Math.round((workPay(workRep()) - 1) * 100) })}</small>` : ''}</span></div>
-      <div class="pane" data-pane="offers"><div class="panel list ${dense ? 'oneline' : ''}">${rows}</div>
-        <div class="subhead"><span>${$t('main.viewContracts.away_from_the_ludus')}</span></div><div class="panel list oneline ${G.jobs.length > 2 ? 'twoup' : ''}">${away}</div>
-        ${waiting ? `<div class="subhead"><span>${$t('main.viewContracts.journeys_promised')}</span></div><div class="panel list oneline ${nw > 2 ? 'twoup' : ''}">${waiting}</div>` : ''}
-        ${questsHtml()}
-        ${!dense && G.contracts.length * 46 + below < 400 ? `<div class="listnote">${$t('main.viewContracts.contracts_pay_less_than_a')}</div>` : ''}</div></div>
-    <div><h2>${c ? $t('main.viewContracts.the_offer') : $t('main.TAB_NAMES.contracts.contracts')}</h2><div class="pane" data-pane="offer">${c ? contractCard(c) : ''}</div></div>
-  </div>`;
+  const promises = G.roster.filter(questDef), free = G.roster.filter(canSend).length;
+  const tabs = [['offers', $t('main.contracts.offers'), G.contracts.length], ['road', $t('main.contracts.road'), G.jobs.length], ['journeys', $t('province.questsPage.journeys'), promises.length]];
+  const rep = Math.round((workPay(workRep()) - 1) * 100);
+  const bounty = bountyLive() ? `<button class="mini" data-act="quests" data-v="bounty"${tip($t('main.viewContracts.the_magistrate_pays_pay_denarii', { pay: G.bounty.pay, name: G.bounty.name, region: G.bounty.region, tier: G.bounty.tier, deadline: questTimeLeft(G.bounty.until - G.day) }))}>${$t('main.viewContracts.bounty_pay_for_name', { pay: G.bounty.pay, name: G.bounty.name })}</button>` : '';
+  const body = ui.cside === 'journeys' ? contractJourneys(promises) : ui.cside === 'road' ? contractsAway() : contractBoard();
+  return `<div class="fill one"><div class="trade contractdesk">
+    <div class="marketbar"><h2>${titleCrest()}${TAB_NAMES.contracts}</h2>
+      <span${tip('denarii')}>${campSign('purse')}<b>${$t('main.market.denarii', { n: G.denarii })}</b></span>
+      <span class="${free ? '' : 'bad'}">${$t('main.viewContracts.free_free_to_send', { free })}</span>
+      <span class="writrep"${tip($t('main.viewContracts.how_the_town_rates_your_houses', { workRep: Math.round(workRep()), v: rep }))}>${workWord(workRep())}${rep ? ` <b>${$t('main.viewContracts.v_pay', { v: rep })}</b>` : ''}</span>
+      ${bounty}${paneTabs('cside', tabs)}</div>
+    <div class="writgrid">${body}</div></div></div>`;
 }
+
 
 // A fighter's own journey, in his dossier: what you promised him, and where it is.
 // Out in the province, a man's promised journey can be set out for from wherever it is named: the way is laid to the
@@ -1612,11 +1703,20 @@ function journeyGo(g, label) {
   return `<button class="mini primary jgo" data-act="questgo" data-v="${id}"${tip($t('main.journeyGo.sends_the_column_to_questwhere', { questWhere: questWhere(g), wayTo: wayTo(st.x, st.y) }))}>${label || $t('main.journeyGo.set_out')}</button>`;
 }
 function questBlock(g) {
-  if (!g.quest || !QUESTS[g.quest.id]) return '';
-  const Q = QUESTS[g.quest.id], waited = G.day - g.quest.since;
-  return `<div class="journeycard"${tip('quest')}>${campSign('map')}<div><b class="gold">${Q.name}</b>
-    <div style="font-size:13px">${$t('main.questBlock.you_gave_him_your_word_the_place', { questWhere: questWhere(g), v: g.quest.heard ? $t('main.questBlock.he_has_told_you_what_is_waiting') : '', v2: waited >= 10 ? ` <span class="bad">${$t('main.questBlock.he_has_waited_waited_weeks', { waited })}</span>` : '' })}</div>${journeyGo(g, $t('main.questBlock.set_out_for_it')) ? `<div class="row" style="margin-top:6px">${journeyGo(g, $t('main.questBlock.set_out_for_it'))}</div>` : ''}</div></div>`;
+  const Q = questDef(g);
+  if (!Q) return '';
+  const waited = Math.max(0, G.day - g.quest.since), next = 15 - waited % 15;
+  const route = journeyGo(g, $t('main.questBlock.set_out_for_it'));
+  const where = g.away ? $t('main.contracts.waitHome') : !G.field ? $t('main.contracts.gate') : '';
+  return `<div class="journeycard">
+    <div>${campSign('map')}<b>${Q.name}</b></div>
+    <p>${questWhere(g)}</p>
+    <small>${where}${g.quest.heard ? $t('main.questBlock.he_has_told_you_what_is_waiting') : ''}</small>
+    <small class="${!g.away && next <= 3 ? 'bad' : ''}">${$t('main.contracts.promised', { week: g.quest.since })}${g.away ? '' : ' · ' + $t('main.contracts.morale', { time: contractWeeks(next) })}</small>
+    ${route}<button class="mini" data-act="quests" data-v="${g.id}">${$t('main.contracts.inLog')}</button>
+  </div>`;
 }
+
 
 // What came of the outings that ended this morning.
 function showReports() {
@@ -2841,6 +2941,7 @@ function refreshSaves(msg, err) {
 function afterLoad() {
   titleEnd();
   modalQueue.length = 0; paintModal();
+  ui.cside = 'offers'; ui.csel = ui.roadJob = ui.promise = null; ui.cpicks = {}; ui.cterms = {};
   ui.sside = 'stock'; ui.smithtool = 'give'; ui.isel = ui.smithman = null;
   ui.marketReceipt = ui.mktMsg = ui.mseller = ui.msel = null; ui.mside = 'buy'; ui.rtab = 'stats';
   ui.sel = null; ui.picks = {}; ui.wagers = {}; ui.tpick = null; ui.overShown = false; ui.ruinShown = false; ui.confirmSlot = null; ui.saveMsg = ''; ui.tab = 'ludus';
@@ -4293,7 +4394,7 @@ const ACTIONS = {
     if (!h || h.low) { const p = typeof scenePoint === 'function' ? scenePoint(el, e) : null; if (p && typeof sceneWalk === 'function' && sceneWalk(ui.tab, p.x, p.y)) { SFX.ui('tick'); return; } if (!h) return; }
     if (h.house) { ui.hsel = h.house; ui.dealArm = null; SFX.ui('scroll'); render(); return; }      // a shield on the tavern wall: that house is the one read
     if (h.tavern) { ACTIONS[h.tavern === 'dice' ? 'tdice' : 'tbook'](); return; }                    // the dicers' corner, and the man with the book
-    if (h.offer) { ui.csel = h.offer; SFX.ui('scroll'); render(); const row = document.querySelector('#view .lrow.sel'); if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' }); return; }      // a tablet on the board of work: that offer is the one read
+    if (h.offer) { ui.cside = 'offers'; ui.csel = h.offer; SFX.ui('scroll'); render(); const row = document.querySelector('#view .lrow.sel'); if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' }); return; }      // a tablet on the board of work: that offer is the one read
     if (h.fighter) { ui.sel = h.fighter; ui.school = false; ui.schoolNext = false; villageWalkTo('ludus'); }
     else if (h.school) { if (ui.tab === 'ludus') ui.school = true; else ui.schoolNext = true; villageWalkTo('ludus'); }      // the school's own walls are seen to at the school
     else villageWalkTo(h.tab);       // he walks there; nothing opens until he arrives
@@ -4365,6 +4466,10 @@ const ACTIONS = {
   rowsel(v, w) {
     if (v === 'bsel' && String(ui.bsel) !== String(w)) { ui.stakeArm = null; ui.watchArm = false; }
     ui[v] = /^\d+$/.test(w) ? +w : w; render();
+    if (['csel', 'roadJob', 'promise'].includes(v)) {
+      const detail = $('#view .writdetail');
+      if (detail && detail.parentElement && detail.offsetWidth === detail.parentElement.clientWidth) detail.scrollIntoView({ block: 'start' });
+    }
     if (v === 'msel' || v === 'mseller' || v === 'isel') {
       const detail = $(v === 'isel' ? '#view .smithpiece' : '#view .marketdetail');
       if (detail && detail.parentElement && detail.offsetWidth === detail.parentElement.clientWidth) detail.scrollIntoView({ block: v === 'isel' ? 'start' : 'nearest' });
@@ -4471,9 +4576,10 @@ const ACTIONS = {
     save(); render();
   },
   gearmore(v, w) { ui.gearOpen = v + ':' + w; render(); },
+  cstory(v) { if (byId(v)) { ACTIONS.manopen(v); ACTIONS.manjump('past'); } },
   cpick(v, w) {
     const c = G.contracts.find(x => x.id === +v); if (!c) return;
-    const id = +w;
+    const id = +w; if (!canSend(byId(id))) return;
     let p = ui.cpicks[c.id] || [];
     if (p.includes(id)) p = p.filter(x => x !== id);
     else {
@@ -4489,9 +4595,13 @@ const ACTIONS = {
     for (const k in ui.cpicks) ui.cpicks[k] = ui.cpicks[k].filter(x => !ids.includes(x));
     ui.cpicks[c.id] = ids; render();
   },
-  csend(v) { if (sendContract(v, ui.cpicks[v] || [], ui.cterms[v])) { delete ui.cpicks[v]; delete ui.cterms[v]; render(); } },
+  csend(v) {
+    if (!sendContract(v, ui.cpicks[v] || [], ui.cterms[v])) return;
+    delete ui.cpicks[v]; delete ui.cterms[v];
+    ui.cside = 'road'; ui.roadJob = G.jobs[G.jobs.length - 1].id; render();
+  },
   cterms(v, w) { ui.cterms[v] = w; render(); },
-  caround() { const c = askAround(); if (c) { ui.csel = c.id; SFX.ui('coin'); save(); render(); } },
+  caround() { const c = askAround(); if (c) { ui.cside = 'offers'; ui.csel = c.id; SFX.ui('coin'); save(); render(); } },
   smithbuy(v) {
     if (!buyItem(v)) return;
     ui.isel = +v; ui.sside = 'racks'; ui.smithtool = 'give'; save(); render();
@@ -4914,13 +5024,13 @@ const ACTIONS = {
     const end = strip.scrollWidth - strip.clientWidth, step = strip.children[5].offsetLeft - strip.children[0].offsetLeft;
     strip.scrollLeft = +v > 0 && strip.scrollLeft >= end - 1 ? 0 : +v < 0 && strip.scrollLeft < 1 ? end : strip.scrollLeft + step * +v;
   },
-  quests() { ACTIONS.journal('quests'); },
+  quests(v) { ACTIONS.journal('quests', v === 'bounty' ? v : v && questDef(byId(v)) ? 'j' + v : null); },
   // the journal (journalModal): opened at a page, or where it was left; asked for again while it is up, it is shut
-  journal(v) {
+  journal(v, entry) {
     if (modalQueue.length) { if (journalUp()) closeModal(); return; }
     if (JOURNAL_TABS.includes(v)) ui.jtab = v;
     ui.jact = null; ui.loretab = 'all'; ui.lorepick = null;
-    ui.qtab = 'all'; ui.qpick = null; ui.dropArm = null; SFX.ui('scroll'); showModal(journalModal()); journalFit();
+    ui.qtab = 'all'; ui.qpick = entry || null; ui.dropArm = null; SFX.ui('scroll'); showModal(journalModal()); journalFit();
   },
   menujournal() { closeModal(); ACTIONS.journal(); },
   jtab(v) { ui.jtab = v; ui.dropArm = null; SFX.ui('tick'); journalPaint(); const b = $('#modalBox'); if (b) b.scrollTop = 0; },
@@ -5137,7 +5247,7 @@ const CLICK_SOUND = {
   titlego: 'gate', titlenew: 'scroll', titlenews: 'scroll', titleset: 'scroll', titleexit: 'tick', titlereport: 'tick', titlelink: 'tick', mods: 'scroll', modadd: 'tick', modturn: 'tick', modremove: 'tick', modsreload: 'gate', modshelp: 'tick', menutitle: 'scroll', titlewalk: 'tick',
   sagaboon: 'gate', codex: 'scroll', menucodex: 'scroll', codexsec: 'tick', codexpick: 'tick', pgturn: 'scroll', panetab: 'tick', codexgo: 'tick', codexback: 'tick',
   visitcopy: '', visitadmit: '', visitgo: '',
-  village: '', school: 'tick', regimen: 'tick', keepstaff: 'tick', sel: 'tick', rowsel: 'tick', dtab: 'tick', rtab: 'tick', dossier: 'tick', manjump: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', yardlabels: 'tick', practicefoe: 'tick', speed: 'tick',
+  village: '', school: 'tick', regimen: 'tick', keepstaff: 'tick', sel: 'tick', rowsel: 'tick', dtab: 'tick', rtab: 'tick', dossier: 'tick', manjump: 'tick', pick: 'tick', cpick: 'tick', cstory: 'scroll', cterms: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', yardlabels: 'tick', practicefoe: 'tick', speed: 'tick',
   mbid: 'warn', mplacebid: '', msale: 'warn', mconfirmsale: '', mhold: '', mhaggle: '', mtry: '', morder: '',
   buy: 'coin', smithbuy: 'coin', smithgive: 'coin', smithsell: 'warn', smithclear: 'warn', smithconfirm: '', smithup: 'coin', smithorder: '', reforge: '', fit: '', strip: '', hire: 'coin', build: 'coin', gift: 'coin', sell: 'coin', tenter: 'coin',
   equip: 'gear', unequip: 'gear', pickperk: '', perkreroll: '', free: 'tick', grantfree: '', csend: 'gate',

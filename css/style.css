@@ -805,18 +805,7 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 .bestodds { flex: none; width: 86px; text-align: right; }
 .bestodds .bar { height: 7px; margin: 0 0 1px; }
 .bestodds small { font-size: 10px; color: var(--dim); }
-.offer { display: grid; gap: 7px; }
-.offer h3 { margin: 0; }
-.offer .kvs b { font-size: 14px; } .offer .kvs b.calls { font: 12px Georgia, serif; display: block; white-space: nowrap; }
-.offer .kvs b.calls .ic { width: 13px; height: 13px; vertical-align: -2px; }
-.offer .kvs small.bad { color: #f08a7c; } .offer .kvs small.good { color: #9fce86; }
-.outcomes { display: grid; gap: 3px; font-size: 13px; line-height: 1.35; padding: 5px 9px; background: rgba(0, 0, 0, .18); border-left: 3px solid var(--bronze-d); }
-.outcomes b { font-weight: normal; margin-right: 3px; } .outcomes b.good { color: #9fce86; } .outcomes b.bad { color: #f08a7c; }
 .sendhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
-.sendrow { display: flex; align-items: center; gap: 12px; }
-.sendrow button { flex: none; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cpicks { display: flex; flex-wrap: wrap; align-items: center; gap: 0; margin-top: 4px; }
-.cpicks .lbl { font: 10px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); margin-right: 6px; }
 .oddsbox { flex: 1; min-width: 0; font-size: 13px; }
 .oddsbox .bar { height: 8px; margin: 3px 0 0; }
 
@@ -1702,15 +1691,6 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 .dline { font-size: 13px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .dline .pips { color: var(--gold); font-size: 9px; letter-spacing: 2px; }
 .daymore.mkt { padding: 0 2px; }
 .mancol > .dossier { flex: 1 1 auto; min-height: 0; }
-/* The contract board, read whole: the day's figures are a line under the heading, an offer goes to one line when two
-   would not fit, and the men away, the journeys promised and the quests are a line each. */
-[data-pane="offers"], [data-pane="offer"] { margin-top: 6px; }
-h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus has a button in its heading too, and that one stays beside the words) */
-[data-pane="offers"] .subhead { margin-top: 6px; }
-[data-pane="offers"] .panel.list.oneline .lrow .end { display: flex; gap: 3px; align-items: center; } [data-pane="offers"] .panel.list.oneline .lrow .end .chip { margin: 0; padding: 0 6px; font-size: 12px; }
-[data-pane="offers"] .panel.list.oneline .bestodds { width: 70px; } [data-pane="offers"] .panel.list.oneline .lrow .grow .t { flex: none; max-width: 62%; }
-[data-pane="offers"] .panel.list.oneline.twoup .bestodds, [data-pane="offers"] .panel.list.oneline.twoup .grow > small { display: none; }
-[data-pane="offers"] .listnote { padding: 5px 4px; font-size: 12px; }
 /* The household, read whole: the day's figures are a line under the heading, the steward's word keeps to two lines,
    and when more than four are looking for work each says his piece in one line (the rest is on the tile's tip). */
 
@@ -1728,23 +1708,10 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
   .panel.list.oneline .lrow, .panel.list.lastgames .lrow { height: auto; padding-top: 2px; padding-bottom: 2px; }
   .subhead { flex-wrap: wrap; } .subhead small { white-space: normal; }
   [data-pane^="house-"] .panel.list.twoup { grid-template-columns: minmax(0, 1fr); } [data-pane^="house-"] .housecard .deals { flex-wrap: wrap; }
-  #modalBox .ledgrid { grid-template-columns: minmax(0, 1fr); } [data-pane="offers"] .panel.list.oneline .lrow { height: auto; padding-top: 3px; padding-bottom: 3px; } [data-pane="offers"] .panel.list.oneline .lrow .grow { display: block; } [data-pane="offers"] .panel.list.oneline .lrow .grow .t { max-width: none; } [data-pane="offers"] .panel.list.oneline.twoup { grid-template-columns: minmax(0, 1fr); } [data-pane="offers"] .panel.list.oneline.twoup .grow > small { display: block; } h2 .h2btn[data-act="caround"] { float: none; margin-left: 8px; }
+  #modalBox .ledgrid { grid-template-columns: minmax(0, 1fr); }
   .chead { flex-wrap: wrap; } .chead .subtabs { margin-left: 0; } [data-pane^="annals-"] .deeds { grid-template-columns: minmax(0, 1fr); } [data-pane^="annals-"] .deed { height: auto; } .panel.list.menlist { grid-template-columns: minmax(0, 1fr); } .dline { white-space: normal; }
   .panel.list.standing.oneline .lrow { height: auto; } .tavbar .keeper { white-space: normal; }
 }
-
-/* ---- contracts: the terms men are sent on ---- */
-.termrow { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 6px 0 2px; }
-.termrow .lbl { font: 10px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); margin-right: 3px; }
-.termrow .chip.pick { font-size: 12px; padding: 1px 8px; margin: 0; }
-.termrow small { font-size: 12px; color: var(--dim); margin-left: 6px; }
-[data-pane="offer"] .outcomes { font-size: 12.5px; line-height: 1.33; }
-[data-pane="offer"] .termrow { margin: 4px 0 0; }
-[data-pane="offer"] .offer > p { font-size: 13.5px; line-height: 1.38; }
-[data-pane="offers"] .lrow { min-height: 38px; padding-top: 3px; padding-bottom: 3px; }
-[data-pane="offers"] > h2 { margin-top: 8px; }
-[data-pane="offer"] .offer .kvs { gap: 6px; }
-[data-pane="offer"] .offer .sendrow { margin-top: 4px; }
 
 /* ---- the household: a tile to each post and each building ---- */
 .htiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
@@ -2481,9 +2448,6 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 .cmpnote { margin-top: 6px; font-size: 12px; line-height: 1.35; color: var(--dim); }
 
 /* ---------- narrow windows: the roster and a contract ---------- */
-/* a contract: the skills it calls for get the room they need, and break between skills if they must */
-.offer .kvs { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr); }
-.offer .kvs b.calls { white-space: normal; }
 
 /* ---------- the fight: the picture takes the height its heading and controls leave (measured in fitArena) ---------- */
 #arenaCanvas { width: min(100%, max(320px, calc((var(--vh, 100vh) - var(--arena-chrome, 130px)) * 16 / 9))); }
@@ -2751,11 +2715,11 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
   #places { position: static; margin-bottom: 6px; }
   #places:not(:focus-within) { position: absolute; }
   /* rows that were laid out for a wide column fold instead of running off the edge */
-  .schoolbar, .subtabs, .lrow, .lrow .acts, .tally, .row, .sendrow, .buyrow, .termrow, .deals, .asks, .festmeta, .dhead, .rankrow, .hh, .logtabs { flex-wrap: wrap; }
+  .schoolbar, .subtabs, .lrow, .lrow .acts, .tally, .row, .buyrow, .deals, .asks, .festmeta, .dhead, .rankrow, .hh, .logtabs { flex-wrap: wrap; }
   .schoolbar .acts, .lrow .acts { display: flex; margin-left: 0; }
   .lrow { height: auto; min-height: 0; row-gap: 4px; }
   .lrow .end, .lrow .gauges { margin-left: auto; }
-  .vitals.four, .kvs, .kvs.three, .threecol, .htiles, .ledger, .outcomes, .rankrow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .vitals.four, .kvs, .kvs.three, .threecol, .htiles, .ledger, .rankrow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .threecol { grid-template-columns: minmax(0, 1fr); }
   .rankrow { display: flex; gap: 4px 8px; }
   .statrow { grid-template-columns: minmax(0, auto) 24px minmax(0, 1fr); } .statrow .stars { grid-column: 1 / -1; }
@@ -3130,13 +3094,6 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
   #man .mhero .portrait { width: 120px; height: 140px; }
 }
 
-/* the offer of a contract is read whole: its figures one line each (the whole of each under the mouse), and the pages of the men to send at the end of their row */
-[data-pane="offer"] .offer .kvs small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-[data-pane="offer"] .panel.offer { padding-top: 9px; padding-bottom: 9px; }
-.cpicks .pgbar { margin: 0 0 0 auto; gap: 6px; }
-[data-pane="offer"] .offer h3 { margin-bottom: 1px; } [data-pane="offer"] .offer .outcomes { padding-top: 3px; padding-bottom: 3px; }
-[data-pane="offer"] .offer .termrow, [data-pane="offer"] .offer .cpicks, [data-pane="offer"] .offer .sendrow { margin-top: 2px; }
-[data-pane="offer"] .offer .sendrow button.primary { padding-top: 3px; padding-bottom: 3px; }
 .sendhead .pgbar { margin: 0; gap: 6px; }
 .dossier .partings b small { font-size: 11px; color: var(--dim); margin-left: 4px; font-weight: normal; }
 /* The ludus. Keep the list and the open page level with one another under the yard. */
@@ -3426,8 +3383,6 @@ button.dslot:hover, .dslot.on { background: #512c1b; border-color: #edba67; }
 .sparepiece { display: grid; grid-template-columns: auto 1fr auto; align-items: center; text-align: left; gap: 5px; padding: 4px; border-left: 3px solid var(--rc); background: #3c2a1d; white-space: normal; font: 13px Georgia,serif; text-transform: none; letter-spacing: 0; }
 .sparepiece em { font: 11px var(--display); color: #fadc9e; text-transform: uppercase; }
 .sparepiece small { display: block; font-size: 12px; }
-.journeycard { display: flex; gap: 8px; align-items: flex-start; padding: 8px; margin-bottom: 6px; background: #483019; border-left: 2px solid #efb554; }
-.journeycard svg { flex: none; width: 26px; color: var(--gold); }
 .slines { display: grid; gap: 3px; }
 .sline { display: grid; grid-template-columns: 56px minmax(0,1fr); gap: 8px; padding: 5px 8px; border-left: 2px solid #957047; background: #34241985; font-size: 14px; line-height: 1.35; }
 .sline .d { font: 12px Consolas,monospace; color: var(--dim); padding-top: 2px; }
@@ -3436,16 +3391,130 @@ button.dslot:hover, .dslot.on { background: #512c1b; border-color: #edba67; }
 .trade .panetabs button:hover { color: #fff1cb; }
 .trade .panetabs button.on { color: #f9d482; box-shadow: inset 0 -2px #ebb457; }
 
+/* The Forum. Keep the written terms beside the party and its chances. */
+.contractdesk { container: forum / inline-size; color: #f5e5ca; }
+.contractdesk .marketbar { gap: 4px 13px; }
+.fill > .contractdesk > .writgrid {
+  flex: 1; min-height: 265px; padding-top: 7px; display: grid; gap: 9px;
+  grid-template-columns: minmax(0,28fr) minmax(0,42fr) minmax(0,30fr); grid-template-rows: minmax(0,1fr);
+}
+.writgrid section { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: #180f0ddd; border: 1px solid #865e38; overflow-wrap: anywhere; }
+.writgrid .pane { min-height: 0; overflow: auto; flex: 1; }
+.writgrid button { white-space: normal; overflow-wrap: anywhere; }
+.writgrid button:disabled { opacity: .8; filter: saturate(.4); }
+.writgrid .bad { color: #ffac95; }
+.writblank { grid-column: 2 / -1; padding: 18px; gap: 10px; align-items: center; justify-content: center; text-align: center; }
+.writblank svg { width: 44px; color: var(--gold); }
+.writblank.whole { grid-column: 1 / -1; }
+.writblank.pair { grid-column: 1 / 3; }
+.writbar, .writhead { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #895f36; }
+.writbar { justify-content: space-between; padding: 5px 9px; min-height: 36px; background: linear-gradient(105deg,#50301e,#291914); }
+.writbar h3, .writhead h3 { margin: 0; color: #ffdda0; font: 600 14px/1.2 var(--display); letter-spacing: .05em; }
+.writbar small, .writgrid .lrow small, .writfoot small, .writman small, .writhead small { display: block; font: 13px/1.25 Georgia,serif; letter-spacing: 0; color: #e0c397; text-transform: none; }
+.writbar .key { margin-left: 4px; border: 1px solid #ddb769; padding: 0 3px; color: #ffdf94; font: bold 12px Consolas, monospace; }
+.writgrid .lrow { display: flex; gap: 8px; flex-wrap: nowrap; align-items: center; padding: 8px 10px; background-color: #402b2266; }
+.writgrid .lrow:hover { background-color: #5b351f; }
+.writgrid .lrow .t { color: #ffe0ab; font: 600 14px/1.25 var(--display); white-space: normal; letter-spacing: .035em; }
+.writgrid .lrow small { margin-top: 2px; }
+.writgrid .lrow .bar { margin: 5px 0 0; height: 6px; }
+.writprice { text-align: right; }
+.writprice b, .writscore { color: #ffdb8b; font: bold 17px Georgia,serif; }
+.writfoot { padding: 7px 10px; background: #40261980; border-top: 1px solid #865e38; }
+.writfoot > button { width: 100%; padding: 7px; font-size: 14px; }
+.writfoot > small { text-align: center; margin: 4px 0; }
+.writhead { padding: 8px 12px; gap: 12px; background: linear-gradient(110deg,#7c3326,#461f19 60%,#281614); }
+.writhead .portrait { width: 48px; height: 56px; flex: none; }
+.writhead h3 { font-size: 19px; margin: 2px 0; }
+.writhead small { color: #f5dabe; }
+.writbody { padding: 8px 11px; font: 14px/1.32 Georgia,serif; }
+.writbody p, .writtown p { margin: 0 0 6px; }
+.writstats { display: flex; gap: 3px 10px; align-items: center; flex-wrap: wrap; margin-bottom: 7px; color: #ffda92; font-size: 13px; }
+.writstats .ic { width: 15px; height: 15px; vertical-align: -3px; }
+.writstats span:last-child { margin-left: auto; }
+.writterms { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; }
+.writterms button {
+  padding: 5px 8px; color: #ffe1a4; font: 600 13px/1.2 var(--display); letter-spacing: .04em;
+  border-color: #896137; background: linear-gradient(115deg,#51331c,#332018); text-align: left;
+}
+.writterms button:first-child:nth-last-child(3) { grid-column: 1 / -1; }
+.writterms button:hover { background: #704529; border-color: #e5a84f; }
+.writterms small { display: block; font: 13px/1.25 Georgia,serif; color: inherit; text-transform: none; letter-spacing: 0; }
+.writterms button[aria-pressed=true] { color: #31190a; background: linear-gradient(105deg,#fce2a6,#d3a15c); border-color: #ffda8d; text-shadow: none; }
+.writresult { padding: 6px 0 0; font-size: 13px; line-height: 1.4; }
+.writresult b { margin-right: 4px; }
+.writman { display: grid; grid-template-columns: auto minmax(0,1fr) auto auto; gap: 9px; width: 100%; align-items: center; padding: 5px 9px; text-align: left; }
+button.writman, .writman.busy { background: #39251c7d; color: #ffe5bc; box-shadow: none; border: none; border-bottom: 1px solid #875d3d70; font: 600 14px/1.3 var(--display); letter-spacing: .04em; }
+.writman.busy { color: #cbad89; background: #1d1513; }
+.writman.busy canvas { filter: saturate(.25); }
+.writman canvas, .writlist .lrow canvas { width: 36px; height: 42px; flex: none; }
+.writman .writscore { text-align: right; letter-spacing: 0; font-size: 15px; }
+.writman i { width: 20px; border: 1px solid #a77e4d; color: #e6c085; text-align: center; font: 16px/18px Georgia,serif; }
+button.writman:hover { background: #55311e; }
+button.writman[aria-pressed=true] { background: linear-gradient(95deg,#6c3024,#351f18); box-shadow: inset 3px 0 #efb35a; }
+.writman[aria-pressed=true] i { color: #21130b; background: #edc57e; text-shadow: none; }
+.writodds { font-size: 14px; margin-bottom: 6px; }
+.writodds > div:first-child { display: flex; justify-content: space-between; }
+.writodds .bar { height: 7px; margin: 4px 0; }
+.writodds small { color: #f0d6aa; font-size: 13px; }
+.writtown .pane { padding: 7px 10px; font-size: 14px; }
+.writtown .subhead { margin-top: 0; }
+.writtown .panel.list .lrow { padding: 7px 3px; }
+.writtown .lrow .grow { display: block; }
+.writtown .lrow small { white-space: normal; }
+.journeycard { padding: 10px 12px; margin-bottom: 7px; border: 1px solid #a97943; background: linear-gradient(105deg,#502719,#211511); color: #f8e5c1; font: 14px/1.4 Georgia,serif; overflow-wrap: anywhere; }
+.journeycard > div { display: flex; gap: 8px; align-items: center; color: #ffda92; font: 600 16px/1.2 var(--display); }
+.journeycard svg { width: 25px; flex: none; }
+.journeycard p { margin: 5px 0 2px; }
+.journeycard small { display: block; font-size: 13px; }
+.journeycard button { margin: 7px 6px 0 0; white-space: normal; }
+.writgrid .journeycard { border: 0; border-bottom: 1px solid #865e38; margin: 0; }
+@container forum (max-width: 1260px) {
+  .contractdesk [data-v=bounty] span { display: none; }
+}
+@container forum (min-width: 901px) and (max-width: 1000px) {
+  .contractdesk .marketbar:has([data-v=bounty]) .writrep { display: none; }
+}
+@container forum (max-width: 1070px) {
+  #view .contractdesk .panetabs button { font-size: 11px; letter-spacing: .03em; padding: 8px; }
+  .contractdesk .marketbar { font-size: 13px; gap: 4px 9px; }
+  .writgrid .lrow, .writman { padding: 6px; gap: 6px; }
+  .writhead, .writbody { padding: 7px 8px; }
+  .writbar { flex-wrap: wrap; gap: 4px; }
+  .writstats span:last-child { margin-left: 0; }
+}
+@container forum (max-width: 900px) {
+  #view .contractdesk .marketbar .panetabs { flex: 1 0 100%; }
+  .fill > .contractdesk > .writgrid { grid-template-columns: minmax(0,2fr) minmax(0,3fr); grid-template-rows: auto; flex: none; }
+  .writgrid section:nth-child(3), .writtown { grid-column: 1 / -1; }
+  .writgrid .pane { flex: none; }
+  .writlist .pane, .writteam .pane { max-height: 280px; }
+}
+@container forum (max-width: 630px) {
+  .fill > .contractdesk > .writgrid { grid-template-columns: minmax(0,1fr); }
+  .writgrid .writblank { grid-column: 1 / -1; }
+  .writlist .pane { max-height: 215px; }
+  .writbar button, .writfoot button, .journeycard button { min-height: 40px; }
+  .writgrid .lrow { padding: 8px; }
+  #view .contractdesk .panetabs button { padding: 9px 4px; letter-spacing: 0; }
+}
+@media (max-width: 1080px), (max-height: 620px) {
+  .fill:has(.contractdesk) { height: auto; }
+  .fill > .contractdesk > .writgrid { flex: none; grid-template-rows: auto; }
+  .writgrid .pane { flex: none; }
+  .writlist .pane, .writteam .pane { max-height: 270px; }
+}
+
+
 /* Blacksmith. The current piece stays between its source and the fighters or work it can take. */
 .smithdesk { container: smith / inline-size; color: var(--text); }
 .smithdesk .marketbar { gap: 4px 14px; padding-bottom: 5px; }
-#view .smithdesk .panetabs { container-type: normal; margin: 0 0 0 auto; gap: 0; flex-wrap: nowrap; background: #221511; border: 1px solid #996837; }
-#view .smithdesk .panetabs button {
+#view :is(.smithdesk,.contractdesk) .panetabs { container-type: normal; margin: 0 0 0 auto; gap: 0; flex-wrap: nowrap; background: #221511; border: 1px solid #996837; }
+#view :is(.smithdesk,.contractdesk) .panetabs button {
   flex: 1 1 auto; border-radius: 0; padding: 8px 13px; color: #f5dbaa; font: 600 12px var(--display);
   letter-spacing: .06em; background: none; border: none; box-shadow: none; white-space: normal;
 }
-#view .smithdesk .panetabs button:hover { background: #58331d; }
-#view .smithdesk .panetabs button.on { background: linear-gradient(#f3d495,#c9974a); color: #311909; text-shadow: none; }
+#view :is(.smithdesk,.contractdesk) .panetabs button:hover { background: #58331d; }
+#view :is(.smithdesk,.contractdesk) .panetabs button.on { background: linear-gradient(#f3d495,#c9974a); color: #311909; text-shadow: none; }
 .fill > .smithdesk > :is(.smithfloor,.smithforge) {
   display: grid; grid-template-columns: minmax(0,30fr) minmax(0,39fr) minmax(0,31fr); grid-template-rows: minmax(0,1fr);
   gap: 9px; padding-top: 7px; flex: 1; min-height: 260px;
@@ -3706,11 +3775,6 @@ button.dslot:hover, .dslot.on { background: #512c1b; border-color: #edba67; }
   .rostercol .lrow canvas { width: 36px; height: 42px; }
   .rostercol .schoolbar { padding-block: 3px; }
 }
-
-[data-pane="offer"] .panel.offer { row-gap: 3px; }
-.outcomes u.trt { text-decoration: underline dotted; text-underline-offset: 2px; cursor: var(--cur); }
-.offer .otext { margin: 1px 0; font-size: 12.5px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-[data-pane="offer"] .oddsbox { min-width: 0; flex: 1; } [data-pane="offer"] .oddsbox > div:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* What has just been raised, improved or unlocked (upgradeShow): a square with a white line laid over its picture, and in it the picture as it was, shown and hidden by turns. */
 .upshow { position: fixed; z-index: 60; box-sizing: border-box; pointer-events: none; outline: 2px solid #fff; box-shadow: 0 0 0 3px rgba(0,0,0,.5); background: transparent; }
