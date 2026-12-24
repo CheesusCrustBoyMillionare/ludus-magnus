@@ -1,6 +1,6 @@
 # Ludus Magnus · UI audit
 
-**24 open** · [25 completed](#completed)
+**23 open** · [26 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
@@ -17,11 +17,6 @@ The art checklist from #91, developer panel, operating system file pickers, desk
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
 
 ## Patrons, rivals and friends
-
-- [ ] **17 · Rival houses** — No dedicated pass
-  - The Crossed Swords → Standing
-  - Standings, rival profile and fighters, form, feud, news, current card, buy offers and dealings. Include training, gifts, challenges, sabotage and the weekly response.
-  - [main.js L2211](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2211) · [main.js L2241](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2241)
 
 - [ ] **18 · Tavern activities** — No dedicated pass
   - The Crossed Swords → activities
@@ -241,6 +236,11 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - Temple of Nemesis → Patrons
   - Compare the three patrons by portrait. Check standing, benefits, stipends and the next loss of favour. Preview gifts and petitions with costs and lock reasons, confirm or cancel directly, and track requests, offerings, contracts and active boons without dropdowns.
   - [main.js L1922](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1922) · [main.js L1941](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1941)
+
+- [x] **17 · Rival houses** — [PR 114](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/114)
+  - The Crossed Swords → Standing
+  - Switch between standings and news while studying a house’s form, feud, fighters and current bouts. Review buy offers, training, gifts, challenges and sabotage with prices, consequences and each house’s reply for the week. No dropdowns.
+  - [main.js L2211](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2211) · [main.js L2241](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2241)
 
 ### Already redesigned
 

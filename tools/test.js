@@ -504,6 +504,79 @@ test('events: no two tables of events use the same name', () => {
   assert(sets.school.includes('thief') && sets.school.includes('omen') && sets.school.includes('brawl') && sets.work.includes('jobThief'), 'the school keeps its three, and the road has its own');
 });
 
+test('rival houses: the standing, card and all the news can be read even with visitors and a tavern reply', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad();
+  villagePlace('rivals'); ui.tab = 'rivals';
+  const [H, B] = G.houses, c = houseChampion(H);
+  H.grudge = 40; H.form = ['L', 'W', 'L', 'W', 'W'];
+  G.bouts = [{ houseId: H.id, house: houseDef(H.id).name, enemyIds: [c.id], grudge: true, size: 1, death: true }];
+  const guest = admitHouse(houseCode());
+  assert(guest.ok, 'the visiting school is admitted');
+  G.rivalMoves = Array.from({ length: 6 }, (_, i) => ({ d: i + 1, h: B.id, text: 'report' + i }));
+  G.rivalNews = Array.from({ length: 8 }, (_, i) => ({ d: i + 1, w: H.id, l: B.id, by: 'winner' + i }));
+  weekSaid('tavMsg', { ok: true, text: 'the keeper answers' });
+  ACTIONS.rowsel('hsel', H.id);
+  const main = viewRivals();
+  assert(main.includes('data-w="' + guest.id + '"') && main.includes('the keeper answers'), 'both the visiting school and the keeper are here');
+  assert(main.includes('40/100') && main.includes($t('main.viewRivals.a_grudge_match')) && main.includes($t('main.viewRivals.to_the_death')), 'the feud and the deadly grudge match are visible');
+  assert((main.match(/data-rportrait=/g) || []).length === H.roster.length && (main.match(/<i class="[wl]">/g) || []).length === 5, 'all fighters and all five results');
+  assert(!main.includes('data-w="buy:' + c.id + '"') && main.includes(dealBlock(H, 'spar')), 'the champion is kept and a refused training visit has a reason');
+  for (const kind of ['spar', 'gift', 'challenge', 'sabotage']) assert(main.includes('data-w="' + kind + '"'), kind + ' has a direct button');
+  ACTIONS.hpage('news');
+  const news = viewRivals();
+  assert(G.rivalMoves.every(x => news.includes(x.text)) && G.rivalNews.every(x => news.includes(x.by)), 'no report is lost');
+  assert(news.indexOf('winner7') < news.indexOf('report5') && news.indexOf('report5') < news.indexOf('winner5'), 'newest first, with moves before matches that week');
+  assert(ui.hsel === H.id && news.includes('data-folk="house:' + H.id + '"'), 'news leaves the selected house in sight');
+  ACTIONS.hpage('table'); ACTIONS.rowsel('hsel', guest.id);
+  const away = viewRivals();
+  assert(away.includes('data-act="visitgo"') && !away.includes('data-act="hdeal"'), 'a visitor has its own card and no local deals');
+  assert(!/<(?:select|details)\b|role="(?:combobox|listbox)"/i.test(main + news + away), 'no dropdowns');
+}));
+
+test('rival houses: a confirmation belongs to this offer, price, week and house', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad();
+  villagePlace('rivals'); ui.tab = 'rivals'; G.fac.barracks = 2; G.denarii = 5000;
+  const [H, B] = G.houses;
+  H.roster.push(makeRival(H, 42, 1));      // keep the recruit well below the champion when his price rises
+  const man = H.roster.find(g => !dealBlock(H, 'buy', g)), buy = 'buy:' + man.id;
+  ACTIONS.rowsel('hsel', H.id);
+  ACTIONS.hdeal(H.id, 'spar');
+  assert(viewRivals().includes('data-act="hcancel"') && G.denarii === 5000, 'training waits for confirmation');
+  ACTIONS.hcancel(); assert(!ui.dealArm && G.denarii === 5000, 'cancel spends nothing');
+  ACTIONS.hdeal(H.id, 'challenge'); ACTIONS.rowsel('hsel', B.id); ACTIONS.hdeal(H.id, 'challenge');
+  assert(!H.called && !ui.dealArm, 'a click from the old house cannot issue a challenge');
+  ACTIONS.rowsel('hsel', H.id); ACTIONS.hdeal(H.id, 'sabotage'); ACTIONS.hpage('news');
+  assert(!ui.dealArm && G.denarii === 5000, 'reading news cancels sabotage');
+  ACTIONS.hpage('table'); ACTIONS.hdeal(H.id, buy);
+  G.day++; ACTIONS.hdeal(H.id, buy);
+  assert(H.roster.includes(man) && ui.dealArm.week === G.day, 'last week’s offer is asked again');
+  const old = dealCost('buy', man);
+  man.stats.str += 4;
+  const price = dealCost('buy', man);
+  assert(price !== old && man !== houseChampion(H), 'the price has changed and he is still for sale');
+  ACTIONS.hdeal(H.id, buy);
+  assert(G.denarii === 5000 && viewRivals().includes($t('main.market.denarii', { n: price })), 'the new price must be confirmed');
+  ACTIONS.hdeal(H.id, buy);
+  assert(G.roster.includes(man) && !H.roster.includes(man) && G.denarii === 5000 - price, 'only the confirmed price is paid');
+  assert(viewRivals().includes($t('main.houses.again', { week: nextMarket() })) && !ui.dealArm, 'the next market week is shown');
+}));
+
+test('rival houses: the week keeps a separate reply from each lanista', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad();
+  villagePlace('rivals'); ui.tab = 'rivals'; G.denarii = 1000;
+  const [a, b] = G.houses;
+  a.grudge = b.grudge = 30;
+  ACTIONS.rowsel('hsel', a.id); ACTIONS.hdeal(a.id, 'gift');
+  const first = ui.dealMsg.text;
+  ACTIONS.rowsel('hsel', b.id); ACTIONS.hdeal(b.id, 'gift');
+  const second = ui.dealMsg.text;
+  assert(first !== second && viewRivals().includes(second), 'the second house answers in its own name');
+  ACTIONS.rowsel('hsel', a.id);
+  assert(viewRivals().includes(first) && !viewRivals().includes(second), 'the first reply is still with that house');
+  G.day++;
+  assert(!viewRivals().includes(first), 'a new week clears the old answers');
+}));
+
 test('rival houses: dealings, challenges, and the houses fighting each other', () => game()(function () {
   newGame(); G.denarii = 5000; G.fac.barracks = 1;
   const H = G.houses[0];
