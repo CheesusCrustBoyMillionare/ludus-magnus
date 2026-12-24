@@ -1830,6 +1830,22 @@ function fitNotes(m) {
   return out;
 }
 
+// A bid and a sale are final. Only the matching review can commit the displayed amount.
+const marketReview = (act, id, amount) => `<div class="marketdialog" data-review="${act}-${id}-${amount}">`;
+function marketDialog(g, title, text, figures, act = '', amount = 0, label = '') {
+  showModal(`${marketReview(act, g.id, amount)}
+    <div class="lothead"><canvas class="portrait" width="192" height="224" aria-hidden="true"></canvas>
+      <div><h2>${title}</h2><b>${esc(g.name)}</b><div>${$t('main.viewMarket.card.name_of_origin', { name: CLASSES[g.cls].name, origin: g.origin })}</div></div>
+    </div>
+    <p>${text}</p>
+    <div class="lotfigures">${figures.map(([name, value]) => `<div>${name}<b>${value}</b></div>`).join('')}</div>
+    <div class="lotactions">${act ? `<button data-act="close">${$t('main.saveActions.cancel')} <span class="key">Esc</span></button>
+      <button class="primary" data-act="${act}" data-v="${g.id}" data-w="${amount}">${label}</button>` : `<button class="primary" data-act="close">${$t('main.okBtn.continue')}</button>`}</div>
+  </div>`);
+  const face = $('#modalBox .lothead .portrait');
+  if (face && face.getContext) drawPortrait(face, g, 0);
+}
+
 function viewMarket() {
   const A = G.auction && !G.auction.won ? G.auction : null, lot = A && !A.done ? A.g : null;
   const g = keepSel('msel', (lot ? [lot] : []).concat(G.market)), scout = staffLvl('scout'), dg = daysToMarket(), free = capacity() - G.roster.length;
@@ -1869,7 +1885,7 @@ function viewMarket() {
           <div>${$t('main.viewMarket.card.name_of_origin', { name: CLASSES[g.cls].name, origin: g.origin })}</div>
           <div>${ratingLine(g, !scout && !g.tried)} &middot; ${styleMark(g)}</div>
           <div class="num dim" style="font-size:13px">${$t('main.viewMarket.card.health_maxhp_v', { maxHp: maxHp(g), v: g.gear && g.gear.weapon ? $t('main.viewMarket.card.comes_with_itemtag', { itemTag: itemTag(g.gear.weapon) }) : '' })}</div>
-          ${g === lot ? `<div class="bidrow"><span class="lbl"${tip($t('main.viewMarket.card.an_auction_against_lanista_of', { lanista: houseDef(A.h).lanista, name: houseDef(A.h).name }))}>${$t('main.viewMarket.card.one_bid')}</span>${auctionBids(A).map((b, n) => { const no = auctionBlock(b), armed = ui.bidArm === b; return `<button class="${armed ? 'primary' : ''}" data-act="mbid" data-v="${b}" ${no ? 'disabled' : ''}${tip(no || [$t('main.viewMarket.card.about_his_value_rarely_enough'), $t('main.viewMarket.card.a_quarter_over_his_value_enough'), $t('main.viewMarket.card.one_and_a_half_times_his_value')][n])}>${armed ? $t('main.viewMarket.card.sure') : ''}${b}</button>`; }).join('')}</div>
+          ${g === lot ? `<div class="bidrow"><span class="lbl"${tip($t('main.viewMarket.card.an_auction_against_lanista_of', { lanista: houseDef(A.h).lanista, name: houseDef(A.h).name }))}>${$t('main.viewMarket.card.one_bid')}</span>${auctionBids(A).map((b, n) => { const no = auctionBlock(b); return `<button data-act="mbid" data-v="${b}" data-w="${g.id}" ${no ? 'disabled' : ''}${tip(no || [$t('main.viewMarket.card.about_his_value_rarely_enough'), $t('main.viewMarket.card.a_quarter_over_his_value_enough'), $t('main.viewMarket.card.one_and_a_half_times_his_value')][n])}>${b}</button>`; }).join('')}</div>
             <small class="dim">${$t('main.viewMarket.card.worth_about_worth_name_wants_him', { worth: A.worth, name: houseDef(A.h).name, v: dealer() >= 15 ? ` <span class="gold">${$t('main.viewMarket.card.the_dealer_behind_his_hand_they', { v: Math.round(A.cap / 25) * 25 })}</span>` : '' })}</small>`
           : `<div class="buyrow"><button class="primary" data-act="buy" data-v="${g.id}" ${why ? 'disabled' : ''}${tip($t('main.viewMarket.card.buy_him_and_put_him_in_a_cell'))}>${$t('main.viewMarket.card.buy_price_denarii', { price: g.price })}</button>
             <button class="mini" data-act="mhaggle" data-v="${g.id}" ${g.haggled ? 'disabled' : ''}${tip(g.haggled ? $t('main.viewMarket.card.you_have_already_haggled_over') : $t('main.viewMarket.card.one_try_per_man_there_is_about_a', { v: Math.round(haggleChance() * 100) }))}>${$t('main.viewMarket.card.haggle')}</button>
@@ -4303,15 +4319,25 @@ const ACTIONS = {
   mhold(v) { if (holdMan(G.market.find(x => x.id === +v))) { SFX.ui('coin'); save(); render(); } },
   mtry(v) { const r = tryMan(G.market.find(x => x.id === +v)); if (r) { weekSaid('mktMsg', { id: +v, ok: r.ok, text: r.text }); SFX.ui('thud'); save(); render(); } },
   morder(v) { if (orderMan(v)) { SFX.ui('coin'); save(); render(); } },
-  mbid(v) {                                    // one bid, and it cannot be taken back: asked twice
-    if (ui.bidArm !== +v) { ui.bidArm = +v; SFX.ui('warn'); render(); return; }
-    ui.bidArm = null;
-    const id = G.auction ? G.auction.g.id : 0, r = auctionBid(+v);
+  mbid(v, w) {
+    const A = G.auction, amount = +v;
+    if (modalQueue.length || !A || A.g.id !== +w || !auctionBids(A).includes(amount) || auctionBlock(amount)) return;
+    marketDialog(A.g, $t('main.market.bid_title'), $t('main.market.bid_terms', { house: houseDef(A.h).name }),
+      [[$t('main.market.worth'), A.worth], [$t('main.market.your_bid'), amount], [$t('main.market.if_won'), G.denarii - amount]],
+      'mplacebid', amount, $t('main.market.bid_now', { amount }));
+  },
+  mplacebid(v, w) {
+    if (!modalQueue[0] || !modalQueue[0].startsWith(marketReview('mplacebid', v, w))) return;
+    closeModal();
+    const A = G.auction, amount = +w;
+    if (!A || A.g.id !== +v || !auctionBids(A).includes(amount)) return;
+    const r = auctionBid(amount);
     if (!r) return;
     SFX.ui(r.ok ? 'chime' : 'thud');
-    if (r.ok) { ui.sel = id; }
+    if (r.ok) ui.sel = A.g.id;
     save(); render();
-    showModal(`<h2>${r.ok ? $t('main.ACTIONS.mbid.sold_to_you') : $t('main.ACTIONS.mbid.outbid')}</h2><p>${r.text}</p>${okBtn()}`);
+    marketDialog(A.g, r.ok ? $t('main.ACTIONS.mbid.sold_to_you') : $t('main.ACTIONS.mbid.outbid'), r.text,
+      [[$t('main.market.your_bid'), amount], [$t('main.market.paid'), r.ok ? amount : 0], [$t('main.market.purse'), G.denarii]]);
   },
   msell(v) {                                   // from the market: asked twice, since it cannot be undone
     if (ui.sellArm !== +v) { ui.sellArm = +v; render(); return; }
@@ -4850,7 +4876,7 @@ const CLICK_SOUND = {
   visitcopy: '', visitadmit: '', visitgo: '',
   village: '', school: 'tick', regimen: 'tick', keepstaff: 'tick', sel: 'tick', rowsel: 'tick', dtab: 'tick', rtab: 'tick', dossier: 'tick', manjump: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', yardlabels: 'tick', practicefoe: 'tick', speed: 'tick',
   buy: 'coin', smithbuy: 'coin', smithgive: 'coin', smithsell: 'coin', smithup: 'coin', hire: 'coin', build: 'coin', gift: 'coin', sell: 'coin', tenter: 'coin',
-  equip: 'gear', unequip: 'gear', pickperk: '', perkreroll: '', free: 'tick', grantfree: '', csend: 'gate',
+  equip: 'gear', unequip: 'gear', pickperk: '', perkreroll: '', mbid: 'warn', mplacebid: '', free: 'tick', grantfree: '', csend: 'gate',
   saveretry: 'tick', endday: '', forceend: '', makecamp: '', landuse: '', wildclick: '', landclick: '', landspot: '', landleave: '', landenter: '', landcont: 'tick', bigmap: 'scroll', campturn: 'scroll', wildgo: 'tick', manopen: 'tick', manback: 'tick', manturn: 'tick', skipdays: '', fight: '', tfight: '', order: '', pause: 'tick', actall: 'click', rsort: 'tick', help: 'scroll', bbest: 'tick', bfill: 'tick', bclear: 'tick', wagerset: 'tick', lfilter: 'tick', cbest: 'tick', msell: 'warn', fire: 'warn', slotcancel: 'tick', slotdel: 'warn', slotcopy: 'tick', slotrestore: 'warn', slotload: 'chime', fme: '', fhands: 'click', cutins: 'click', abil: 'tick', mute: '', tutarena: 'tick', evopt: 'scroll', skip: '', leavearena: 'tick',
 };
 document.addEventListener('click', e => {
@@ -5163,7 +5189,7 @@ document.addEventListener('keydown', e => {
   const held = e.repeat && !/^Arrow/.test(k);
   if (!$('#modal').hidden) {
     if (held) {
-      if (k === 'Enter' && at.closest('.perkbox, .freedom')) e.preventDefault();      // Enter also presses a focused button by default
+      if (k === 'Enter' && at.closest('.perkbox, .freedom, .marketdialog')) e.preventDefault();      // Enter also presses a focused button by default
       return;
     }
     const btns = [...document.querySelectorAll('#modalBox button:not(:disabled)')], opts = [...document.querySelectorAll('#modalBox [data-act=evopt]')];

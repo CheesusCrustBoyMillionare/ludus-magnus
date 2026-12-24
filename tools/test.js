@@ -1020,6 +1020,30 @@ test('household: new buildings, new posts and the regimen each do what they say'
   endDay(); assert(G.purseLog && G.purseLog.length === 1 && !badNumber(G), 'the purse is written down each day');
 }));
 
+test('market and auction: a bid needs a matching review and resolves just once', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad(); G.tut.on = false; G.denarii = 900;
+  villagePlace('market'); ui.tab = 'market';
+  const lot = () => ({ g: welcome(makeGladiator(30)), h: G.houses[0].id, worth: 200, cap: 230, done: false, won: false });
+  const old = G.auction = lot(), won = lot(), n = G.roster.length;
+  ACTIONS.mbid(200, old.g.id);
+  assert(modalQueue[0].includes('mplacebid') && !old.done && G.denarii === 900, 'selecting a bid should just review it');
+  ACTIONS.close(); ACTIONS.mplacebid(old.g.id, 200);
+  assert(!old.done && G.roster.length === n, 'cancel must discard a bid');
+  ACTIONS.mbid(200, old.g.id); G.auction = won; ACTIONS.mplacebid(old.g.id, 200);
+  assert(!modalQueue.length && !won.done, 'a new lot cannot inherit a bid');
+  ACTIONS.mbid(75, won.g.id); assert(!modalQueue.length, 'only the three offers may be bid');
+  ACTIONS.mbid(250, won.g.id); ACTIONS.mplacebid(won.g.id, 300);
+  assert(!won.done, 'a different amount must not be charged');
+  ACTIONS.mplacebid(won.g.id, 250); ACTIONS.mplacebid(won.g.id, 250);
+  assert(won.won && G.roster.includes(won.g) && G.denarii === 650 && modalQueue[0].includes('Sold to you'), 'the winner pays once and takes the fighter');
+  ACTIONS.close();
+  const lost = G.auction = lot();
+  ACTIONS.mbid(200, lost.g.id); assert(!modalQueue.length, 'no room to bid');
+  G.fac.barracks = 1; G.denarii = 199; ACTIONS.mbid(200, lost.g.id); assert(!modalQueue.length, 'no funds to bid');
+  G.denarii = 650; ACTIONS.mbid(200, lost.g.id); ACTIONS.mplacebid(lost.g.id, 200);
+  assert(!lost.won && lost.done && G.denarii === 650 && G.houses[0].roster.includes(lost.g) && modalQueue[0].includes('Outbid'), 'an outbid school pays nothing');
+}));
+
 test('the market: backgrounds, haggling, holding, sending for a man, and the auction', () => game()(function () {
   newGame(); G.denarii = 5000; G.fac.barracks = 3;
   // every man on the block has a background that left him sane
