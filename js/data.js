@@ -251,7 +251,7 @@ const STAFF_ROLES = {
   scout:   { name: $t('data.STAFF_ROLES.scout.scout'),   desc: s => $t('data.STAFF_ROLES.scout.reveals_a_recruits_talent_before', { v: s >= 2 ? $t('data.STAFF_ROLES.scout.finds_an_extra_recruit') : '', v2: s >= 3 ? $t('data.STAFF_ROLES.scout.haggles_prices_down_10') : '' }) },
   unctor:  { name: $t('data.STAFF_ROLES.unctor.unctor'),  desc: s => $t('data.STAFF_ROLES.unctor.a_weeks_rest_sheds_v_more', { v: 5 * s, v2: 6 * s }) },
   dispensator: { name: $t('data.STAFF_ROLES.dispensator.dispensator'), desc: s => $t('data.STAFF_ROLES.dispensator.keeps_the_books_food_and_wages', { v: 6 * s }) },
-  faber:   { name: $t('data.SMITH_NAMES.armourer'), desc: s => $t('data.STAFF_ROLES.faber.blades_he_keeps_do_tofixed_more', { toFixed: (0.3 * s).toFixed(1), toFixed2: (0.25 * s).toFixed(2) }) },
+  faber:   { name: $t('data.SMITH_NAMES.armourer'), desc: s => $t('data.STAFF_ROLES.faber.blades_he_keeps_do_tofixed_more', { toFixed: 2 * s, toFixed2: 1.5 * s }) },
 };
 const STAFF_GRADES = ['', $t('data.STAFF_GRADES.journeyman'), $t('data.STAFF_GRADES.seasoned'), $t('data.STAFF_GRADES.master'), $t('data.STAFF_GRADES.magister')];
 // How far a man can be raised in his post: a master, but for the doctore, who has a grade above it. Nobody of that

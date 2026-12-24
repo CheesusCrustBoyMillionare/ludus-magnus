@@ -1,6 +1,6 @@
 # Ludus Magnus · UI audit
 
-**28 open** · [21 completed](#completed)
+**27 open** · [22 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
@@ -17,11 +17,6 @@ The art checklist from #91, developer panel, operating system file pickers, desk
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
 
 ## Trade and assignments
-
-- [ ] **13 · Blacksmith and forge** — Partial or earlier
-  - Village → Blacksmith
-  - Stock, owned and worn equipment, comparisons, fitting, buying, selling, reforging, commissioning and the armourer post. The header and list treatment already match the other shops.
-  - [main.js L2687](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2687) · [main.js L2625](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2625) · [main.js L1802](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1802) · [style.css L3447](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/css/style.css#L3447) · [#92](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/92)
 
 - [ ] **14 · Contracts and journeys** — Partial or earlier
   - Village → Contracts or a fighter’s journey
@@ -241,6 +236,11 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - Village → Market → buy or sell
   - Compare a recruit with the school, inspect his stats, past and abilities, request a style, pay for a trial, haggle, hold or buy. Review the fighter and purse before a sale or one of three bids. Wins and losses show the amount paid. All choices use tabs or buttons.
   - [main.js L1685](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1685) · [main.js L1734](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1734) · [main.js L4000](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4000) · [main.js L4010](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4010) · [style.css L3447](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/css/style.css#L3447) · [#92](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/92)
+
+- [x] **13 · Blacksmith and forge** — [PR 110](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/110)
+  - Village → Blacksmith
+  - Browse stock, racks and worn equipment. Compare a piece with each eligible fighter’s current gear, buy or equip it, and review individual or surplus sales. Reforge pieces, add or remove fittings, commission equipment, upgrade the forge and manage the armourer with tabs and buttons.
+  - [main.js L2687](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2687) · [main.js L2625](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2625) · [main.js L1802](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1802) · [style.css L3447](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/css/style.css#L3447) · [#92](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/92)
 
 ### Already redesigned
 

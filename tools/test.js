@@ -1209,6 +1209,83 @@ test('blacksmith and forge: comparisons include damage, protection and the diffe
   assert(armour.includes('Taken off a blow') && armour.includes(piecePercent(itemStats(plate).ward)) && !armour.includes('NaN'), 'show protection even without a wearer');
 }));
 
+test('blacksmith and forge: stock, racks and worn pieces follow the selection without dropdowns', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad(); G.tut.on = false; villagePlace('smith'); ui.tab = 'smith';
+  const [a, b] = G.roster, spare = makeItem('arms', 1), stock = makeItem('arms', 2), old = makeItem('arms', 0);
+  const blade = makeItem('weapon', 1, Object.keys(CLASSES).find(k => !G.roster.some(g => g.cls === k)));
+  G.armoury = [spare]; G.smith.stock = [stock, blade]; b.gear.arms = old;
+  const check = () => {
+    const html = viewSmith();
+    assert(!/<(select|details)\b|aria-haspopup|undefined|NaN/.test(html), 'direct controls with valid figures on ' + ui.sside);
+    return html;
+  };
+  G.denarii = 0;
+  assert(check().includes('data-act="smithbuy"') && ui.isel === stock.id, 'show stock first');
+  ACTIONS.smithgive(stock.id, b.id);
+  assert(b.gear.arms === old && G.smith.stock.includes(stock), 'no charge or swap without funds');
+  G.denarii = 4000;
+  ACTIONS.rowsel('isel', blade.id); ACTIONS.smithgive(blade.id, a.id);
+  assert(!check().includes('data-act="smithgive"') && G.denarii === 4000 && G.smith.stock.includes(blade), 'no fighter can use this blade');
+  ACTIONS.rowsel('isel', stock.id); ACTIONS.rowsel('smithman', b.id);
+  assert(check().includes('data-w="' + b.id + '"') && check().includes('cmprows'), 'compare with a chosen fighter');
+  const price = buyPrice(stock);
+  ACTIONS.smithgive(stock.id, b.id); ACTIONS.smithgive(stock.id, b.id);
+  assert(ui.sside === 'kit' && b.gear.arms === stock && G.armoury.includes(old) && G.denarii === 4000 - price, 'buy and equip once');
+  const kit = check();
+  assert(kit.includes('data-w="' + b.id + '" aria-current="true"') && kit.includes(piecePercent(gearStats(b).ward) + ' off'), 'follow the wearer to his page and show fractional protection');
+  assert(ui.isel === stock.id && kit.includes('data-act="unequip"') && !kit.includes('data-act="smithbuy"') && !kit.includes('data-act="smithsell"'), 'no trade in a worn piece');
+  ACTIONS.unequip(b.id, 'arms');
+  assert(ui.sside === 'racks' && ui.isel === stock.id && G.armoury.includes(stock), 'follow it back to the racks');
+  ACTIONS.rowsel('isel', spare.id); ACTIONS.equip(a.id, spare.id);
+  assert(ui.sside === 'kit' && ui.isel === spare.id && a.gear.arms === spare, 'give a spare from the racks');
+  ACTIONS.panetab('sside', 'stock'); ACTIONS.smithbuy(blade.id);
+  assert(ui.sside === 'racks' && ui.isel === blade.id && G.armoury.includes(blade), 'a purchase can wait on the racks');
+  ACTIONS.panetab('sside', 'stock');
+  assert(!check().includes('data-act="smithbuy"') && ui.isel === null, 'the empty stall has no stale action');
+  ACTIONS.panetab('sside', 'racks'); ACTIONS.rowsel('isel', stock.id); ACTIONS.panetab('smithtool', 'work');
+  assert(check().includes('data-act="fit"') && check().includes(fitBlock(stock, 'padded')), 'show the reason the village smith cannot fit it');
+  G.smith.level = 3;
+  assert(smithFit(stock, 'lightened').includes('+1% dodge') && smithFit(makeItem('legs', 2), 'lightened').includes('+0.4% dodge'), 'lightening saves the weight of the actual piece');
+  const fee = fitCost(stock), money = G.denarii;
+  ACTIONS.fit(stock.id, 'padded'); ACTIONS.fit(stock.id, 'studded');
+  assert(G.denarii === money - fee && stock.fit === 'padded' && check().includes('data-act="strip"'), 'one fitting per piece');
+  const strip = stripCost(stock); ACTIONS.strip(stock.id);
+  const forge = reforgeCost(stock); ACTIONS.reforge(stock.id);
+  assert(!stock.fit && stock.r === 3 && G.denarii === money - fee - strip - forge && ui.isel === stock.id, 'remove and reforge the same piece');
+}));
+
+test('blacksmith and forge: review the exact sale, commission a piece and manage the armourer', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad(); G.tut.on = false; villagePlace('smith'); ui.tab = 'smith'; G.denarii = 5000;
+  const weak = makeItem('arms', 0), better = makeItem('arms', 1), best = makeItem('arms', 3);
+  G.armoury = [weak, better, best]; G.roster.forEach(g => { g.gear.arms = makeItem('arms', 4); });
+  ACTIONS.panetab('sside', 'racks'); ACTIONS.smithsell(weak.id);
+  assert(modalQueue[0].includes(itemName(weak)) && !modalQueue[0].includes(itemName(best)), 'review the indicated piece');
+  ACTIONS.close(); ACTIONS.smithconfirm(weak.id);
+  assert(G.armoury.length === 3 && G.denarii === 5000, 'cancel discards the offer');
+  ACTIONS.smithclear();
+  assert(modalQueue[0].includes(itemName(weak)) && modalQueue[0].includes(itemName(better)) && !modalQueue[0].includes(itemName(best)), 'list only the surplus');
+  G.armoury.pop(); ACTIONS.smithconfirm('all');
+  assert(G.denarii === 5000 && G.armoury.includes(weak), 'a changed list needs another review');
+  ACTIONS.close(); G.armoury.push(best); ACTIONS.smithclear(); ACTIONS.smithconfirm('all'); ACTIONS.smithconfirm('all');
+  assert(G.armoury.length === 1 && G.armoury[0] === best && G.denarii === 5000 + smithOffer(weak) + smithOffer(better), 'clear once and retain the best');
+  ACTIONS.smithsell(best.id); ACTIONS.smithconfirm(best.id);
+  assert(!G.armoury.length && !viewSmith().includes('data-act="smithbuy"'), 'empty racks do not expose stock purchases');
+  ACTIONS.panetab('sside', 'forge');
+  const html = viewSmith(), cls = G.roster[0].cls;
+  assert(!/<(select|details)\b|aria-haspopup|data-act="smithbuy"/.test(html) && html.includes('post:faber') && ARMOR_SLOTS.every(k => html.includes('data-act="smithorder" data-v="' + k + '"')), 'forge controls are direct');
+  const money = G.denarii, price = orderItemCost('weapon');
+  ACTIONS.smithorder('weapon', cls); ACTIONS.smithorder('head');
+  assert(G.smith.order.cls === cls && G.denarii === money - price && !viewSmith().includes('data-act="smithorder"'), 'one commission at its quoted price');
+  genSmith(); assert(!G.smith.order && G.armoury[0].cls === cls, 'commission delivered');
+  const h = { id: ++G.nextId, role: 'faber', skill: 2, fee: 150, wage: 5, name: 'Faustus' };
+  G.hires = [h]; ACTIONS.hire(h.id);
+  assert(G.staff.faber && viewSmith().includes('4%') && viewSmith().includes('3%'), 'armourer bonuses use the percentages on the kit');
+  ACTIONS.fire('faber'); ACTIONS.panetab('sside', 'stock'); ACTIONS.panetab('sside', 'forge');
+  assert(G.staff.faber && !ui.fireArm, 'leaving the forge cancels an unfinished dismissal');
+  ACTIONS.fire('faber'); ACTIONS.fire('faber');
+  assert(!G.staff.faber && viewSmith().includes('data-act="seek"'), 'a vacant post can send for a new applicant');
+}));
+
 test('the smith: reforging, fittings, commissions, a full harness, and clearing the racks', () => game()(function () {
   newGame(); G.denarii = 20000; const g = G.roster[0]; g.cls = 'murmillo';      // (who wears a helmet)
   // reforging: one grade, only as far as the forge can go, once between games
@@ -2081,9 +2158,9 @@ test('a face in its place: a canvas with a place on the page has a whole number 
   }
   assert(!/border(-width)?:/.test(rule('.portrait')) && css.split('\n.portrait {').length === 3, 'a portrait has a border, which is taken out of the size written for the picture (or its two rules are no longer two)');
   // those who are no fighters, where there is less room: a dot of the picture to a pixel of the page, the bust whole
-  // (a patron's card, the post at the forge), down to the chest (a tile of the household) or the head (many who ask),
+  // (a patron's card, the holder and applicants at the forge and school), down to the chest (a tile of the household) or the head (many who ask),
   // each a place that a face is fitted to below
-  for (const [sel, w, h] of [['.patron .pbody > .portrait', 48, 56], ['.workrow .lbl + .portrait', 48, 56], ['.htile.faced > .portrait', 48, 46], ['.htiles.brief .htile.hire.faced > .portrait', 34, 40], ['.workrow .portrait', 34, 40]]) {
+  for (const [sel, w, h] of [['.patron .pbody > .portrait', 48, 56], ['.schoolperson .portrait', 48, 56], ['.htile.faced > .portrait', 48, 46], ['.htiles.brief .htile.hire.faced > .portrait', 34, 40]]) {
     const r = rule(sel);
     assert(+(/width: (\d+)px/.exec(r) || [])[1] === w && +(/height: (\d+)px/.exec(r) || [])[1] === h && !/border(-width)?:/.test(r), sel + ' is not a place of ' + w + ' by ' + h + ' with no border taken out of it');
   }
@@ -2353,7 +2430,7 @@ test('the interface: those who are no fighters are seen by their faces: the card
   }
   // the household: a post that nobody holds is its wall, and whoever asks for it has the face he keeps in it
   G.staff = {}; G.hires = [];
-  const posts = Object.keys(STAFF_ROLES), page = { [SMITH_POSTS[0]]: armourerRow, [LUDUS_POSTS[0]]: schoolPanel };
+  const posts = Object.keys(STAFF_ROLES), page = { [SMITH_POSTS[0]]: smithForge, [LUDUS_POSTS[0]]: schoolPanel };
   assert(AWAY_POSTS.length === 2 && AWAY_POSTS.every(k => page[k]), 'a post is kept somewhere this test does not know of: ' + AWAY_POSTS);
   posts.forEach((k, i) => {
     const where = page[k] || viewFacilities, none = folkSaid('post:' + k);
@@ -2362,6 +2439,9 @@ test('the interface: those who are no fighters are seen by their faces: the card
     // one comes and asks for it
     const h = { id: ++G.nextId, role: k, skill: 1 + i % 2, name: STAFF_NAMES[i * 5 % STAFF_NAMES.length], fee: 40, wage: 3 }; G.hires = [h];
     const asks = folkSaid('hire:' + h.id);
+    if (page[k]) {
+      for (const face of ['post:' + k, 'hire:' + h.id]) assert(where().includes('<div class="schoolperson"><canvas class="portrait" width="48" height="56" data-folk="' + face + '"'), face + ' needs the full portrait at the post');
+    }
     assert(asks && asks.length === 1 && asks[0].name === h.name && asks[0].rank === h.skill && same(asks[0].folk, folkFace(h.name, k)) && once(where(), 'hire:' + h.id), h.name + ', who asks for the post of ' + k + ', is not shown by the face of his name and that post, with his grade, where the post is kept');
     assert(folkSaid('post:' + k)[0].folk.empty, 'the post of ' + k + ' is shown as held while a man only asks for it');
     // he is taken on, and raised

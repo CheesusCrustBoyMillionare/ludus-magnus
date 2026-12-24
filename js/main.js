@@ -2075,18 +2075,7 @@ function facButton(k) {
   const f = FACILITIES[k], l = G.fac[k] || 0, cost = FAC_COST[l], top = facMax(k), short = l < top && G.denarii < cost;
   return `<button class="mini facbtn" data-act="build" data-v="${k}" ${l >= top || short ? 'disabled' : ''}${tip(`${f.name}: ${f.desc}\nNow: ${f.effect(l)}.${l < top ? `\nNext, for ${cost} denarii: ${f.effect(l + 1)}.${short ? $t('main.facButton.you_are_v_denarii_short', { v: cost - G.denarii }) : ''}` : $t('main.facButton.fully_built')}`)}>${f.name.split(' ')[0]} ${grade(l, top)}${l < top ? ` &mdash; ${cost}` : ''}</button>`;
 }
-// The armourer's post, kept at the forge: who holds it, or who would take it.
-function armourerRow() {
-  const k = 'faber', r = STAFF_ROLES[k], st = G.staff[k], armed = ui.fireArm === k;
-  const offers = G.hires.filter(h => h.role === k).map(h => {
-    const better = st && h.skill > st.skill, worse = st && h.skill < st.skill;
-    return `<span class="asker"><canvas class="portrait" width="34" height="40" data-folk="hire:${h.id}"></canvas><button class="mini ${worse ? '' : 'primary'}" data-act="hire" data-v="${h.id}" ${G.denarii < h.fee ? 'disabled' : ''}${tip($t('main.armourerRow.offers.name_staff_grades_desc_fee', { name: h.name, STAFF_GRADES: STAFF_GRADES[h.skill].toLowerCase(), desc: r.desc(h.skill), fee: h.fee, wage: h.wage, v: st ? `\n${better ? $t('main.hireTile.note.better') : worse ? $t('main.hireTile.note.worse') : $t('main.hireTile.note.no_better')} than ${st.name}.` : '' }))}>${st ? $t('main.armourerRow.offers.replace_with') : $t('main.hireTile.hire')} ${h.name} ${grade(h.skill)} &mdash; ${h.fee}</button></span>`;
-  }).join('');
-  return `<div class="workrow" style="margin-top:4px"><span class="lbl"${tip($t('main.armourerRow.a_man_of_your_own_at_the_forge', { desc: r.desc(1) }))}>${$t('main.armourerRow.armourer')}</span><canvas class="portrait" width="48" height="56" data-folk="post:${k}"></canvas>
-    ${st ? `<span${tip(r.desc(st.skill))}><b>${st.name}</b> ${grade(st.skill)} <small class="dim num">${st.wage ? $t('main.staffTile.wage_a_week', { wage: st.wage }) : $t('main.staffTile.no_wage')}</small></span><button class="mini ${armed ? 'primary' : ''}" data-act="fire" data-v="${k}"${tip($t('main.staffTile.dismissing_him_saves_his_wage'))}>${armed ? $t('main.viewMarket.mine.sure') : $t('main.staffTile.dismiss')}</button>` : ''}
-    ${offers || (st ? '' : `<small class="dim">${$t('main.armourerRow.post_vacant_and_nobody_is')}</small>`)}</div>`;
-}
-// A doctore is hired here, with his fee, his weekly wage and his effect on the yard side by side.
+// The doctore and armourer each show their fee, wage and effect where they work.
 function schoolPost(k) {
   const role = STAFF_ROLES[k], st = G.staff[k], offers = G.hires.filter(h => h.role === k);
   const face = `<canvas class="portrait" width="48" height="56" data-folk="post:${k}"></canvas>`;
@@ -2095,7 +2084,7 @@ function schoolPost(k) {
     <div>${STAFF_GRADES[man.skill]} · ${wage(man.wage)}</div><small>${role.desc(man.skill)}</small></div></div>`;
   const next = st && st.skill < staffMax(k) ? st.skill + 1 : 0;
   const why = next ? raiseBlock(k) : '', seek = !st && !offers.length ? seekBlock(k) : '';
-  const empty = st ? '' : `<div class="schoolperson">${face}<div><b>${$t('main.schoolPost.empty.post_vacant')}</b><div>${$t('main.schoolPost.empty.hire_a_doctore_to_unlock')}</div></div></div>
+  const empty = st ? '' : `<div class="schoolperson">${face}<div><b>${$t('main.schoolPost.empty.post_vacant')}</b><div>${k === 'faber' ? role.desc(1) : $t('main.schoolPost.empty.hire_a_doctore_to_unlock')}</div></div></div>
     ${offers.length ? '' : `<div class="schoolactions"><button class="mini" data-act="seek" data-v="${k}" ${seek ? 'disabled' : ''}>${G.hireOrder === k ? $t('main.viewMarket.rows.sent_for') : $t('main.staffTile.send_for_one_seekcost', { seekCost: seekCost() })}</button>
       <small>${G.hireOrder === k || !seek ? $t('main.schoolPost.empty.arrives_next_market_week') : seek}</small></div>`}`;
   const held = st ? `${identity(face, st)}
@@ -2113,7 +2102,7 @@ function schoolPost(k) {
       ${change ? `<small>${change}</small>` : ''}${short ? `<small class="bad">${$t('main.school.short', { n: h.fee - G.denarii })}</small>` : ''}${h.sought ? `<small>${$t('main.viewMarket.rows.sent_for')}</small>` : ''}</div></div>`;
   }).join('');
   return `<section class="schoolpost" data-pane="school-${k}">
-    <h3${tip($t('main.schoolPanel.the_doctore_trains_the_men'))}>${campSign('swords')}${role.name}</h3>
+    <h3${tip(k === 'faber' ? $t('main.armourerRow.a_man_of_your_own_at_the_forge', { desc: role.desc(1) }) : $t('main.schoolPanel.the_doctore_trains_the_men'))}>${campSign('swords')}${role.name}</h3>
     <div class="schoolholder">${held || empty}</div>
     <h4>${$t('main.schoolPost.applicants_length', { length: offers.length })}</h4>
     ${asking || `<div class="schoolnone">${$t('main.schoolPost.no_applicants_at_the_gate')}</div>`}
@@ -2852,6 +2841,7 @@ function refreshSaves(msg, err) {
 function afterLoad() {
   titleEnd();
   modalQueue.length = 0; paintModal();
+  ui.sside = 'stock'; ui.smithtool = 'give'; ui.isel = ui.smithman = null;
   ui.marketReceipt = ui.mktMsg = ui.mseller = ui.msel = null; ui.mside = 'buy'; ui.rtab = 'stats';
   ui.sel = null; ui.picks = {}; ui.wagers = {}; ui.tpick = null; ui.overShown = false; ui.ruinShown = false; ui.confirmSlot = null; ui.saveMsg = ''; ui.tab = 'ludus';
   render();
@@ -3023,7 +3013,7 @@ function gearBlock(g) {
 }
 
 // A piece in a few words, and what it would change for a man against what he wears now.
-const itemGist = it => it.slot === 'weapon' ? $t('main.itemGist.dmg_damage', { dmg: pc(itemStats(it).edge) }) : $t('main.itemGist.tofixed_off_a_blow', { toFixed: pc(itemStats(it).ward) });
+const itemGist = it => it.slot === 'weapon' ? $t('main.itemGist.dmg_damage', { dmg: piecePercent(itemStats(it).edge) }) : $t('main.itemGist.tofixed_off_a_blow', { toFixed: piecePercent(itemStats(it).ward) });
 function itemDelta(it, g) {
   const cur = g.gear && g.gear[it.slot], a = itemStats(it), b = cur ? itemStats(cur) : null;
   // (in points of a hundred: of the blow he strikes for a weapon, of what is taken off a blow against him for armour)
@@ -3032,81 +3022,204 @@ function itemDelta(it, g) {
   return { d, short: Math.abs(d) < 0.05 ? '=' : `${d > 0 ? '+' : '&minus;'}${n}%`, text: Math.abs(d) < 0.05 ? $t('main.itemDelta.text.no_change') : `${d > 0 ? '+' : '&minus;'}${n}% ${unit}` };
 }
 
-function viewSmith() {
-  const S = G.smith, lv = S.level, odds = SMITH_ODDS[lv], dg = daysToMarket();
-  const range = RARITY.filter((_, i) => odds[i] > 0);
-  const best = it => G.roster.filter(g => fits(it, g) && (!g.gear[it.slot] || g.gear[it.slot].r < it.r)).map(g => g.name);
-  const mine = G.armoury.slice().sort((a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot) || b.r - a.r);
-  const wornAll = G.roster.flatMap(g => SLOTS.map(k => g.gear && g.gear[k]).filter(Boolean));
-  const it = keepSel('isel', S.stock.concat(mine, wornAll)), own = !!it && G.armoury.includes(it), wearer = it ? G.roster.find(g => SLOTS.some(k => g.gear && g.gear[k] === it)) : null, yours = own || !!wearer;
-  noteItems();
-  // The forge is read whole in the room under its picture, so the pictures are as big as the room allows: the stall in
-  // one row (smaller past five pieces), the racks in one or two, and a line to a man in the table of what they wear.
-  const stallSz = S.stock.length > 5 ? 48 : 72, rackSz = mine.length > 10 ? 36 : mine.length > 7 ? 48 : 72, kitSz = G.roster.length > 8 ? 20 : G.roster.length > 4 ? 24 : 36;
-  // the stall: a tile to a piece, with its picture, what it is, who it would better, and its price
-  const row = x => lrow('isel', x.id, `<span class="dpic" data-cmp="${x.id}">${itemArt(x, stallSz)}${best(x).length ? `<u class="up">&#9650;</u>` : ''}${x.pride ? `<u class="pride">&#9733;</u>` : ''}</span>
-      <span class="nm"><span class="rar r${x.r}">${RARITY[x.r]}</span> ${x.slot === 'weapon' ? WEAPON_NAMES[x.cls] : SLOT_INFO[x.slot].piece}</span>
-      <small${best(x).length ? tip($t('main.viewSmith.row.better_than_what_they_wear_now', { join: best(x).join(', ') })) : x.pride ? tip($t('main.viewSmith.row.the_smith_is_proudest_of_this')) : ''}>${best(x).length ? `<span class="good">${$t('main.viewSmith.row.for_v', { v: best(x).length === 1 ? best(x)[0] : $t('main.visitorRows.length_men', { length: best(x).length }) })}</span>` : x.slot === 'weapon' && !G.roster.some(g => g.cls === x.cls) ? `<span class="dim">${$t('main.viewSmith.row.no_one_can_use_it')}</span>` : `<span class="dim">${itemGist(x)}</span>`}</small>
-      <b class="num ${G.denarii < buyPrice(x) ? 'bad' : 'gold'}">${buyPrice(x)}</b>`, 'stile');
-  const stock = S.stock.map(x => row(x)).join('') || `<div class="listnote">${$t('main.viewSmith.stock.he_has_sold_everything_he_had')}</div>`;
-  const tile = x => `<button ${tileLook(x, $t('main.gearBlock.tiles.rtile_big_v', { v: ui.isel === x.id ? $t('main.viewSmith.tile.sel') : '' }))} data-act="rowsel" data-v="isel" data-w="${x.id}" data-cmp="${x.id}">${itemArt(x, rackSz)}${best(x).length ? '<u>&#9650;</u>' : ''}</button>`;
-  const racks = mine.length ? mine.map(tile).join('') : `<div class="listnote">${$t('main.viewSmith.racks.the_racks_are_empty_a_piece_you')}</div>`;
-  // every man's kit at a glance: one cell a slot
-  const kit = G.roster.map(g => {
-    const gs = gearStats(g);
-    return `<div class="kitrow"><span class="nm">${g.name}</span>${SLOTS.map(slot => { const x = g.gear && g.gear[slot]; return x ? `<span class="kc ${ui.isel === x.id ? 'sel' : ''}" data-act="rowsel" data-v="isel" data-w="${x.id}" data-cmp="${x.id}">${itemArt(x, kitSz)}</span>` : `<span class="kc"${tip(`${SLOT_INFO[slot].name}: ${slot === 'weapon' ? $t('main.gearBlock.slotBox.a_practice_weapon_names', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : 'nothing'}.`)}>${slotPic(null, slot, kitSz)}</span>`; }).join('')}<small class="num ${gs.full ? 'gold' : ''}"${gs.full ? tip(gs.full === 2 ? $t('main.viewSmith.kit.a_full_harness_all_of_one_grade') : $t('main.viewSmith.kit.a_full_harness_8_more_protection')) : ''}>${$t('main.viewSmith.kit.tofixed_dmg_tofixed2_off_v', { toFixed: pc(gs.edge), toFixed2: pc(Math.min(WARD_MOST, gs.ward)), v: gs.full === 2 ? '+' : '' })}</small></div>`;
+// The highlighted piece also lights up on the smith's wall.
+const smithOffer = it => Math.round(itemPrice(it) / 2);
+function smithList(list, stock) {
+  const rows = list.map(it => {
+    const usable = G.roster.filter(g => fits(it, g)), better = usable.filter(g => itemDelta(it, g).d > 0.05);
+    const price = stock ? buyPrice(it) : smithOffer(it);
+    const note = better.length ? `<span class="good">${$t('main.smith.gain', { n: better.length })}</span>` : usable.length ? itemGist(it) : $t('main.viewSmith.row.no_one_can_use_it');
+    return lrow('isel', it.id, `<span data-cmp="${it.id}" ${stock ? 'class="smithicon"' : tileLook(it, 'smithicon')}>${itemArt(it, 48)}</span>
+      <div class="grow"><span class="t">${itemTag(it)}</span><small>${note}${it.pride ? ` · <b class="gold">${$t('main.smith.discount')}</b>` : ''}</small></div>
+      <b class="${stock && price > G.denarii ? 'bad' : 'gold'}">${price}</b>`);
   }).join('');
-  const side = ui.sside === 'racks' || ui.sside === 'forge' || (ui.sside === 'kit' && kit) ? ui.sside : 'stock';
-  const kitHead = `<div class="kitrow head"><span class="nm"></span>${SLOTS.map(slot => `<span${tip(SLOT_INFO[slot].name)}>${ic('slot-' + slot)}</span>`).join('')}<small></small></div>`;
-  let card = '';
-  if (it) {
-    const price = buyPrice(it), short = !yours && G.denarii < price;
-    const wearers = G.roster.filter(g => fits(it, g)).map(g => ({ g, dl: itemDelta(it, g) })).sort((a, b) => b.dl.d - a.dl.d).map(({ g, dl }) => {
-      const cur = g.gear[it.slot];
-      return `<div class="lrow wearer" style="cursor:var(--cur)"${tip(`${g.name}, ${CLASSES[g.cls].name}, power ${rating(g)}. Now: ${cur ? RARITY[cur.r] + ' ' + itemName(cur) : 'nothing'}.`)}><div class="grow">${$t('main.viewSmith.wearers.name_name2_power_rating_now_v', { name: g.name, name2: CLASSES[g.cls].name, rating: rating(g), v: cur ? `${RARITY[cur.r]} ${itemName(cur)}` : it.slot === 'weapon' ? $t('main.gearBlock.slotBox.a_practice_weapon_names', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : $t('main.gearBlock.slotBox.nothing') })}</div>
-        <span class="end num ${dl.d > 0.05 ? 'good' : dl.d < -0.05 ? 'bad' : 'dim'}">${dl.text}</span>
-        ${wearer ? '' : own ? `<button class="mini ${dl.d > 0.05 ? 'primary' : ''}" data-act="equip" data-v="${g.id}" data-w="${it.id}">${$t('main.viewSmith.wearers.give_him')}</button>`
-              : `<button class="mini ${dl.d > 0.05 ? 'primary' : ''}" data-act="smithgive" data-v="${it.id}" data-w="${g.id}" ${short ? 'disabled' : ''}>${$t('main.viewSmith.wearers.buy_for_him')}</button>`}</div>`;
-    }).join('');
-    card = `<div class="panel item"><div class="itemhead">${itemArt(it, 72)}<div style="flex:1"><h3>${itemTag(it)}</h3>
-      <div class="dim" style="font-size:12px;text-transform:uppercase;letter-spacing:.06em">${SLOT_INFO[it.slot].name}${it.slot === 'weapon' ? ' &middot; ' + CLASSES[it.cls].name : ''}</div>
-      <div style="font-size:13px;margin-top:3px">${itemEffect(it)}</div></div></div>
-      ${yours ? (() => {
-        const rb = reforgeBlock(it), work = Object.keys(FITS).filter(k => FITS[k].weapon === (it.slot === 'weapon'));
-        return `<div class="workrow"><span class="lbl"${tip($t('main.viewSmith.work_the_smith_will_do_on_a'))}>${$t('main.viewSmith.smiths_work')}</span>
-          <button class="mini" data-act="reforge" data-v="${it.id}" ${rb ? 'disabled' : ''}${tip($t('main.viewSmith.takes_it_up_one_grade_to_v_for', { v: it.r < 6 ? RARITY[it.r + 1] : RARITY[6], v2: reforgeLimit() > 1 ? $t('main.viewSmith.two_pieces') : $t('main.viewSmith.one_piece'), reforgesDone: reforgesDone(), v3: Math.round(masterChance('reforge') * 100), v4: rb ? '\n' + rb : '' }))}>Reforge${it.r < 6 ? ` to ${RARITY[it.r + 1]} &mdash; ${reforgeCost(it)}` : ''}</button>
-          ${it.fit ? `<span class="chip gold"${tip(FITS[it.fit].what)}>${FITS[it.fit].name}</span><button class="mini" data-act="strip" data-v="${it.id}" ${stripBlock(it) ? 'disabled' : ''}${tip($t('main.viewSmith.removes_the_fitting_so_that', { v: stripBlock(it) ? '\n' + stripBlock(it) : '' }))}>${$t('main.viewSmith.strip_it_stripcost', { stripCost: stripCost(it) })}</button>` : work.map(k => { const fb = fitBlock(it, k); return `<button class="mini" data-act="fit" data-v="${it.id}" data-w="${k}" ${fb ? 'disabled' : ''}${tip($t('main.viewSmith.what_one_fitting_per_piece_it', { what: FITS[k].what, v: fb ? '\n' + fb : '' }))}>${FITS[k].name}</button>`; }).join('') + `<small class="dim num">${fitCost(it)}</small>`}</div>`; })() : ''}
-      <div class="buyrow" style="margin:0 0 6px">${wearer ? `<small class="dim">${$t('main.viewSmith.worn_by_name_take_it_off_him_in', { name: wearer.name })}</small>` : own ? `<button data-act="smithsell" data-v="${it.id}"${tip($t('main.viewSmith.he_buys_back_at_half_the_full'))}>${$t('main.viewSmith.sell_back_v', { v: Math.round(itemPrice(it) / 2) })}</button><small class="dim">${$t('main.viewSmith.it_is_on_your_racks_give_it_to_a')}</small>`
-            : `<button data-act="smithbuy" data-v="${it.id}" ${short ? 'disabled' : ''}${tip($t('main.viewSmith.buy_it_for_the_racks_to_give_out'))}>${$t('main.viewSmith.buy_for_the_racks_price', { price })}</button><small class="${short ? 'bad' : 'dim'}">${short ? $t('main.viewPatrons.cards.you_are_v_denarii_short', { v: price - G.denarii }) : $t('main.viewSmith.leaves_you_v_or_buy_it_straight', { v: G.denarii - price })}</small>`}</div>
-      ${wearer ? '' : wearers ? `<div class="sendhead wearhead"><span>${$t('main.viewSmith.who_could_wear_it_best_gain')}</span></div><div class="list wearers ${G.roster.filter(g => fits(it, g)).length > 4 ? 'twoup' : ''}" data-pg="wearers" data-pg-at=".wearhead" data-pg-min="2" data-pg-name="the men who could wear it">${wearers}</div>` : `<div class="dim" style="font-size:13px">${it.slot === 'weapon' ? $t('main.viewSmith.only_a_name_can_use_it_and_you', { name: CLASSES[it.cls].name }) : $t('main.viewSmith.you_have_no_one_to_wear_it')}</div>`}
-    </div>`;
-  }
-  const up = lv < 4 ? SMITH_COST[lv] : 0;
-  const forge = `<div class="panel forge"><div class="row">
-      <div style="flex:1;min-width:200px"><h3${tip('smithlevel')}>${SMITH_NAMES[lv]} <span class="pips">${'●'.repeat(lv)}${'○'.repeat(4 - lv)}</span></h3>
-      <div class="dim forgesays">${$t('main.viewSmith.forge.offers_v_pieces_each_market_week', { v: 4 + lv, range: range[0], range2: range[range.length - 1], v2: lv < 4 ? ` <span class="gold">Improved: ${5 + lv} pieces, graded ${RARITY.filter((_, i) => SMITH_ODDS[lv + 1][i] > 0)[0]} to ${RARITY.filter((_, i) => SMITH_ODDS[lv + 1][i] > 0).slice(-1)[0]}.</span>` : $t('main.viewSmith.forge.there_is_no_finer_forge_in_the') })}</div></div>
-      ${lv < 4 ? `<div style="text-align:right"><button data-act="smithup" ${G.denarii < up ? 'disabled' : ''}>${$t('main.viewSmith.forge.improve_the_forge_up', { up })}</button>${G.denarii < up ? `<small class="bad" style="display:block;font-size:11px">${$t('main.viewSmith.forge.short_by_v', { v: up - G.denarii })}</small>` : ''}</div>` : ''}
+  const label = stock ? $t('main.viewMarket.for_sale') : $t('main.viewSmith.your_armoury');
+  return `<section class="smithlist"><h3>${label}<small>${stock ? $t('main.smith.price') : $t('main.smith.offer')}</small></h3>
+    <div class="pane" data-pane="smith"><div data-pg="${stock ? 'stock' : 'racks'}" data-pg-name="${label}" data-pg-min="1">${rows}</div></div>
+    ${stock ? '' : smithSurplus()}</section>`;
+}
+
+// Keep all six slots visible, even when a fighter has nothing in them.
+function smithKit() {
+  const rows = G.roster.map(g => {
+    const gs = gearStats(g);
+    const chosen = SLOTS.some(k => g.gear && g.gear[k] && g.gear[k].id === ui.isel);
+    return `<div class="smithkit" data-w="${g.id}"${chosen ? ' aria-current="true"' : ''}><div><b>${esc(g.name)}</b>
+      <small class="${gs.full ? 'gold' : ''}"${gs.full ? tip(gs.full === 2 ? $t('main.viewSmith.kit.a_full_harness_all_of_one_grade') : $t('main.viewSmith.kit.a_full_harness_8_more_protection')) : ''}>${$t('main.viewSmith.kit.tofixed_dmg_tofixed2_off_v', { toFixed: piecePercent(gs.edge), toFixed2: piecePercent(Math.min(WARD_MOST, gs.ward)), v: gs.full === 2 ? '+' : '' })}</small></div>
+      <div class="smithslots">${SLOTS.map(k => {
+        const it = g.gear && g.gear[k], name = SLOT_INFO[k].name;
+        return it ? `<button class="${ui.isel === it.id ? 'on' : ''}" data-act="rowsel" data-v="isel" data-w="${it.id}" data-cmp="${it.id}" aria-label="${esc(g.name + ' · ' + name + ' · ' + itemName(it))}">${itemArt(it, 36)}</button>`
+          : `<span${tip(name)}>${ic('slot-' + k)}<span class="sr">${name} · ${$t('main.gearBlock.slotBox.nothing')}</span></span>`;
+      }).join('')}</div></div>`;
+  }).join('');
+  return `<section class="smithlist"><h3>${$t('main.viewSmith.what_your_men_wear')}</h3>
+    <div class="pane" data-pane="smith"><div data-pg="kit" data-pg-name="${$t('main.viewSmith.what_your_men_wear')}" data-pg-min="1">${rows}</div></div></section>`;
+}
+
+function smithCurrent(g, slot) {
+  return g.gear[slot] ? itemTag(g.gear[slot]) : slot === 'weapon' ? $t('main.gearBlock.slotBox.a_practice_weapon_names', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : $t('main.smith.empty');
+}
+
+function smithPiece(it, stock, wearer, g) {
+  const price = buyPrice(it), short = stock && price > G.denarii;
+  const slot = it.slot === 'weapon' ? CLASSES[it.cls].name : SLOT_INFO[it.slot].name;
+  const now = g ? `<div class="smithvs">${$t('main.smith.current', { name: esc(g.name), slot: SLOT_INFO[it.slot].name })} <b>${smithCurrent(g, it.slot)}</b></div>` : '';
+  const info = [it.pride ? $t('main.viewSmith.row.the_smith_is_proudest_of_this') : '', it.relic ? RELICS[it.relic].note : '',
+    it.mw ? $t('main.cmpCard.notes.master_wrought_better_than_its') : '', it.fit ? FITS[it.fit].what : ''].filter(Boolean);
+  return `<section class="smithpiece">
+    <div class="smithface"${tip(itemEffect(it))}>${itemArt(it, 72)}<div>
+      <small>${slot} · ${wearer ? $t('main.smith.wornBy', { name: esc(wearer.name) }) : stock ? $t('main.viewMarket.for_sale') : $t('main.viewSmith.forge.racks')}</small>
+      <h4>${itemTag(it)}</h4><b>${itemGist(it)}</b>
+    </div></div>
+    <div class="smithstats pane" data-pane="piece-${it.id}-${g ? g.id : 0}">
+      ${now}${pieceComparison(it, g && g.gear[it.slot], !!g)}
+      ${info.length ? `<p>${info.join(' ')}</p>` : ''}
     </div>
-    <div class="workrow"><span class="lbl"${tip($t('main.viewSmith.forge.pay_now_20_over_the_usual_price', { RARITY: RARITY[forgeMax()], v: Math.round(masterChance('order') * 100) }))}>${$t('main.viewSmith.forge.commission')}</span>
-      ${S.order ? `${$t('main.viewSmith.forge.rarity_v_ready_on_the_next', { RARITY: RARITY[S.order.r], v: S.order.slot === 'weapon' ? WEAPON_NAMES[S.order.cls] : SLOT_INFO[S.order.slot].piece })}`
-        : [...new Set(G.roster.map(g => g.cls))].map(k => `<button class="mini" data-act="smithorder" data-v="weapon" data-w="${k}" ${orderItemBlock('weapon') ? 'disabled' : ''}${tip(`A grade ${RARITY[forgeMax()]} ${WEAPON_NAMES[k]} for ${orderItemCost('weapon')}.`)}>${WEAPON_NAMES[k]}</button>`).join('')
-          + ARMOR_SLOTS.map(k => `<button class="mini" data-act="smithorder" data-v="${k}" ${orderItemBlock(k) ? 'disabled' : ''}${tip(`A grade ${RARITY[forgeMax()]} ${SLOT_INFO[k].piece} for ${orderItemCost(k)}.`)}>${SLOT_INFO[k].piece}</button>`).join('')}</div>
-    ${outclassed().length ? `<div class="workrow"><span class="lbl">${$t('main.viewSmith.forge.racks')}</span><button class="mini ${ui.clearArm ? 'primary' : ''}" data-act="smithclear"${tip($t('main.viewSmith.forge.sells_the_length_spare_piece_v', { length: outclassed().length, v: outclassed().length === 1 ? '' : 's', join: outclassed().map(x => RARITY[x.r] + ' ' + itemName(x)).join(', ') }))}>${$t('main.viewSmith.forge.v_sell_what_no_one_needs_reduce', { v: ui.clearArm ? $t('main.viewMarket.card.sure') : '', reduce: outclassed().reduce((n, x) => n + Math.round(itemPrice(x) / 2), 0) })}</button></div>` : ''}
-    ${armourerRow()}
-    </div>`;
-  return `<div class="fill even trade">
-    <div><h2>${$t('main.viewSmith.smith_length_piece_v_for_sale', { smith: TAB_NAMES.smith, length: S.stock.length, v: S.stock.length === 1 ? '' : 's' })}</h2>
-      <div class="daymore mkt">
-        <span${tip('denarii')}>${$t('main.viewMarket.purse_denarii', { denarii: G.denarii })}</span>
-        <span${tip($t('main.viewSmith.the_smith_lays_out_new_pieces'))}>${$t('main.viewSmith.new_stock_v', { v: dg === 0 ? `<b>${$t('main.calendar.this_week')}</b>` : `${$t('main.viewMarket.in_dg_week_v', { dg, v: dg === 1 ? '' : 's' })}` })}</span>
-        <span${tip('armoury')}>${$t('main.viewSmith.length_spare_on_your_racks', { length: G.armoury.length })}</span>
-        <span${tip('rarity')}>${$t('main.viewSmith.grades_join', { join: RARITY.map((r, k) => `<span class="rar r${k}">${r}</span>`).join('') })}</span></div>
-      ${paneTabs('sside', [['stock', $t('main.viewMarket.for_sale'), S.stock.length], ['racks', $t('main.viewSmith.your_armoury'), G.armoury.length, $t('main.viewSmith.armoury_marks_a_gain_for_one_of', { armoury: TIPS.armoury })], ...(kit ? [['kit', $t('main.viewSmith.what_your_men_wear'), 0, $t('main.viewSmith.every_mans_kit_a_piece_to_a_slot')]] : []), ['forge', $t('main.viewSmith.the_forge'), 0, $t('main.viewSmith.the_smiths_forge_and_what_he', { v: lv < 4 ? $t('main.viewSmith.it_can_be_improved') : '' })]])}
-      <div class="pane" data-pane="smith">${side === 'forge' ? forge : side === 'racks' ? `<div class="panel racks" data-pg="racks" data-pg-name="your racks">${racks}</div>`
-        : side === 'kit' ? `<div class="panel kit ${G.roster.length > 4 ? 'two' : ''}" style="--kc:${kitSz}px" data-pg="kit" data-pg-items=".kitrow:not(.head)" data-pg-name="what your men wear">${kitHead}${G.roster.length > 4 ? kitHead : ''}${kit}</div>`
-        : `<div class="panel list stall ${S.stock.length > 5 ? 'row8' : ''}" data-pg="stock" data-pg-name="the pieces for sale">${stock}</div>`}</div></div>
-    <div><div class="pane" data-pane="piece">${card || `<div class="listnote">${$t('main.viewSmith.nothing_is_for_sale_on_your')}</div>`}</div></div>
+    <div class="smithpay">${stock ? `<button data-act="smithbuy" data-v="${it.id}" aria-keyshortcuts="B"${short ? ' disabled' : ''}>${$t('main.viewSmith.buy_for_the_racks_price', { price })} <span class="key">B</span></button>
+      <small class="${short ? 'bad' : ''}">${short ? $t('sim.raiseBlock.you_are_v_denarii_short', { v: price - G.denarii }) : $t('main.market.left', { n: G.denarii - price })}</small>`
+      : wearer ? `<button data-act="unequip" data-v="${wearer.id}" data-w="${it.slot}">${$t('main.smith.return')}</button>`
+      : `<button data-act="smithsell" data-v="${it.id}">${$t('main.viewSmith.sell_back_v', { v: smithOffer(it) })}</button><small>${$t('main.viewSmith.he_buys_back_at_half_the_full')}</small>`}</div>
+  </section>`;
+}
+
+function smithFighters(it, stock, men, g) {
+  if (!g) return `<p class="smithnote">${it.slot === 'weapon' ? $t('main.viewSmith.only_a_name_can_use_it_and_you', { name: CLASSES[it.cls].name }) : $t('main.viewSmith.you_have_no_one_to_wear_it')}</p>`;
+  const rows = men.map(m => {
+    const dl = itemDelta(it, m);
+    return lrow('smithman', m.id, `<canvas width="96" height="112" data-portrait="${m.id}"></canvas>
+      <div class="grow"><span class="t">${esc(m.name)} <em>${CLASSES[m.cls].name}</em></span>
+        <small>${smithCurrent(m, it.slot)}</small></div>
+      <b class="${dl.d > 0.05 ? 'good' : dl.d < -0.05 ? 'bad' : 'dim'}">${dl.short}</b>`);
+  }).join('');
+  const price = buyPrice(it);
+  return `<div class="pane" data-pane="smithmen-${it.id}"><div data-pg="wearers" data-pg-min="1" data-pg-name="${$t('main.smith.compare')}">${rows}</div></div>
+    <div class="smithpay">${stock ? `<button class="primary" data-act="smithgive" data-v="${it.id}" data-w="${g.id}"${price > G.denarii ? ' disabled' : ''}>${$t('main.smith.buyFor', { name: esc(g.name), price })}</button>`
+      : `<button class="primary" data-act="equip" data-v="${g.id}" data-w="${it.id}">${$t('main.smith.equip', { name: esc(g.name) })}</button>`}
+    ${g.gear[it.slot] ? `<small>${$t('main.smith.swap', { piece: itemName(g.gear[it.slot]) })}</small>` : ''}</div>`;
+}
+
+// Show the change to this piece, including the weight saved by lightening it.
+function smithFit(it, k) {
+  const before = itemStats(it), after = itemStats({ ...it, fit: k });
+  const diff = key => piecePercent(Math.abs(after[key] - before[key]));
+  switch (k) {
+    case 'weighted': return $t('main.smith.weighted', { edge: diff('edge'), dodge: diff('dodge') });
+    case 'balanced': return $t('main.smith.balanced', { block: diff('block'), dodge: diff('dodge') });
+    case 'quick': return $t('main.smith.quick', { speed: diff('speed'), edge: diff('edge') });
+    case 'studded': return $t('main.smith.studded', { ward: diff('ward') });
+    case 'padded': return $t('main.smith.padded', { stun: diff('stunRes'), crit: diff('critRes') });
+    case 'braced': return $t('main.smith.braced', { resist: diff('hamRes') });
+    case 'lined': return $t('main.smith.lined', { resist: diff('bleedRes') });
+    case 'lightened': return $t('main.smith.lightened', { dodge: diff('dodge'), ward: diff('ward') });
+    default: return FITS[k].what;
+  }
+}
+
+function smithWork(it) {
+  const why = reforgeBlock(it), work = Object.keys(FITS).filter(k => FITS[k].weapon === (it.slot === 'weapon'));
+  const blocked = it.fit ? stripBlock(it) : fitBlock(it, work[0]);
+  const refit = it.fit ? `<button data-act="strip" data-v="${it.id}"${blocked ? ' disabled' : ''}>${$t('main.smith.remove', { name: FITS[it.fit].name, n: stripCost(it) })}</button>`
+    : work.map(k => `<button data-act="fit" data-v="${it.id}" data-w="${k}"${blocked ? ' disabled' : ''}${tip(FITS[k].what)}><b>${FITS[k].name}</b><small>${smithFit(it, k)}</small></button>`).join('');
+  const left = $t('main.smith.remaining', { n: reforgeLimit() - reforgesDone() });
+  const odds = it.mw ? '' : $t('main.smith.odds', { chance: Math.round(masterChance('reforge') * 100) });
+  return `<div class="smithwork pane" data-pane="smithwork-${it.id}">
+    <button class="primary" data-act="reforge" data-v="${it.id}"${why ? ' disabled' : ''}>${it.r < 6 ? $t('main.smith.up', { grade: RARITY[it.r + 1], n: reforgeCost(it) }) : $t('main.smith.reforge')}</button>
+    <small class="${why ? 'bad' : ''}">${why || left + ' ' + odds}</small>
+    <h4>${it.fit ? $t('main.smith.fitted') : $t('main.smith.chooseFit', { n: fitCost(it) })}</h4>
+    ${blocked ? `<small class="bad">${blocked}</small>` : ''}${refit}
   </div>`;
+}
+
+function smithSurplus() {
+  const spare = outclassed();
+  return spare.length ? `<button class="smithclear" data-act="smithclear">${$t('main.smith.surplus', { count: spare.length, n: spare.reduce((sum, it) => sum + smithOffer(it), 0) })}</button>` : '';
+}
+
+// Confirm just the pieces shown, at the stated price. A change on the racks invalidates the offer.
+function smithSale(id, confirm) {
+  const all = id === 'all', list = all ? outclassed() : G.armoury.filter(it => it.id === +id);
+  const total = list.reduce((sum, it) => sum + smithOffer(it), 0);
+  const head = `<div class="marketdialog" data-sale="${id}-${list.map(it => it.id + '-' + smithOffer(it)).join('-')}">`;
+  if (confirm) {
+    if (!modalQueue[0] || !modalQueue[0].startsWith(head) || !list.length) return;
+    closeModal();
+    if (all) {
+      const r = sellOutclassed();
+      log($t('main.ACTIONS.smithclear.n_spare_piece_v_sold_back_to_the', { n: r.n, v: r.n === 1 ? '' : 's', sum: r.sum }));
+    } else if (!sellItem(id)) return;
+    SFX.ui('coin'); save(); render();
+    return;
+  }
+  if (!list.length || modalQueue.length) return;
+  showModal(`${head}<h2>${$t('main.market.sale_title')}</h2>
+    <p>${all ? $t('main.smith.surplusHint') : $t('main.viewSmith.he_buys_back_at_half_the_full')}</p>
+    <div class="smithsale">${list.map(it => `<div>${itemArt(it, 36)}<span>${itemTag(it)}</span><b>${smithOffer(it)}</b></div>`).join('')}</div>
+    <p>${$t('main.market.after_sale', { n: G.denarii + total })}</p>
+    <div class="lotactions"><button data-act="close">${$t('main.saveActions.cancel')} <span class="key">Esc</span></button>
+      <button class="primary" data-act="smithconfirm" data-v="${id}">${$t('main.market.sell_now', { n: total })}</button></div></div>`);
+  paintPortraits($('#modalBox'));
+}
+
+function smithForge() {
+  const lv = G.smith.level, order = G.smith.order, top = lv === SMITH_COST.length, cost = SMITH_COST[lv];
+  const range = n => {
+    const grades = RARITY.filter((_, i) => SMITH_ODDS[n][i] > 0);
+    return $t('main.smith.range', { count: 4 + n, low: grades[0], high: grades[grades.length - 1] });
+  };
+  const choice = (slot, cls) => {
+    const price = orderItemCost(slot), why = orderItemBlock(slot);
+    return `<button data-act="smithorder" data-v="${slot}"${cls ? ` data-w="${cls}"` : ''}${why ? ` disabled${tip(why)}` : ''}>
+      ${ic('slot-' + slot)}<span>${cls ? WEAPON_NAMES[cls] : SLOT_INFO[slot].piece}${cls ? `<small>${CLASSES[cls].name}</small>` : ''}</span><b>${price}</b></button>`;
+  };
+  const styles = [...new Set(G.roster.map(g => g.cls))];
+  return `<div class="schoolgrid smithforge">
+    <section data-pane="improve"><h3>${campSign('temple')}${$t('main.viewSmith.the_forge')}</h3>
+      <div class="smithlevel"><b>${SMITH_NAMES[lv]}</b><span class="pips">${'●'.repeat(lv)}${'○'.repeat(4 - lv)}</span>
+        <p>${range(lv)}</p>
+        ${top ? `<p class="gold">${$t('main.viewSmith.forge.there_is_no_finer_forge_in_the')}</p>` : `<div class="marketfit"><b>${SMITH_NAMES[lv + 1]}</b><p>${range(lv + 1)}</p></div>
+          <button class="primary" data-act="smithup"${G.denarii < cost ? ' disabled' : ''}>${$t('main.viewSmith.forge.improve_the_forge_up', { up: cost })}</button>
+          ${G.denarii < cost ? `<small class="bad">${$t('sim.raiseBlock.you_are_v_denarii_short', { v: cost - G.denarii })}</small>` : ''}`}
+        ${smithSurplus()}</div>
+    </section>
+    <section data-pane="commission"><h3>${campSign('purse')}${$t('main.viewSmith.forge.commission')}</h3>
+      ${order ? `<div class="smithorder">${itemArt(order, 72)}<div>${$t('main.viewSmith.forge.rarity_v_ready_on_the_next', { RARITY: RARITY[order.r], v: order.slot === 'weapon' ? WEAPON_NAMES[order.cls] : SLOT_INFO[order.slot].piece })}</div></div>`
+        : `<p class="smithnote">${$t('main.smith.order', { grade: RARITY[forgeMax()], chance: Math.round(masterChance('order') * 100) })}</p>
+          <div class="smithchoices">${styles.map(k => choice('weapon', k)).join('')}${ARMOR_SLOTS.map(k => choice(k)).join('')}</div>`}
+    </section>
+    ${schoolPost('faber')}
+  </div>`;
+}
+
+function viewSmith() {
+  noteItems();
+  const stock = G.smith.stock, rack = G.armoury.slice().sort((a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot) || b.r - a.r);
+  const worn = G.roster.flatMap(g => SLOTS.map(k => g.gear && g.gear[k]).filter(Boolean));
+  const side = ['racks', 'kit', 'forge'].includes(ui.sside) ? ui.sside : 'stock', buying = side === 'stock';
+  const tabs = [['stock', $t('main.smith.stock'), stock.length], ['racks', $t('main.viewSmith.forge.racks'), rack.length], ['kit', $t('main.smith.worn'), worn.length], ['forge', $t('main.smith.forge')]];
+  const weeks = daysToMarket() || MARKET_EVERY;
+  const bar = `<div class="marketbar"><h2>${titleCrest()}${TAB_NAMES.smith}</h2>
+    <span${tip('denarii')}>${campSign('purse')}<b>${$t('main.market.denarii', { n: G.denarii })}</b></span>
+    <span${tip($t('main.viewSmith.the_smith_lays_out_new_pieces'))}>${weeks === 1 ? $t('main.market.stock_one') : $t('main.market.stock', { n: weeks })}</span>
+    <span${tip('rarity')}>${$t('main.viewSmith.grades_join', { join: RARITY.map((r, k) => `<span class="rar r${k}">${r}</span>`).join('') })}</span>
+    ${paneTabs('sside', tabs)}</div>`;
+  if (side === 'forge') return `<div class="fill one"><div class="trade smithdesk">${bar}${smithForge()}</div></div>`;
+  const list = buying ? stock : side === 'racks' ? rack : worn, it = keepSel('isel', list);
+  const left = side === 'kit' ? smithKit() : smithList(list, buying);
+  let detail;
+  if (it) {
+    const wearer = side === 'kit' ? findItem(it.id).g : null;
+    const men = wearer ? [] : G.roster.filter(g => fits(it, g)).sort((a, b) => itemDelta(it, b).d - itemDelta(it, a).d);
+    const g = keepSel('smithman', men);
+    const work = !!wearer || (!buying && ui.smithtool === 'work');
+    const compare = $t('main.smith.compare'), craft = $t('main.viewSmith.smiths_work');
+    const head = buying || wearer ? `<h3>${wearer ? craft : compare}</h3>` : paneTabs('smithtool', [['give', compare], ['work', craft]]);
+    detail = `${smithPiece(it, buying, wearer, g)}
+      <section class="smithtools">${head}${work ? smithWork(it) : smithFighters(it, buying, men, g)}</section>`;
+  } else {
+    const empty = buying ? $t('main.viewSmith.stock.he_has_sold_everything_he_had') : side === 'racks' ? $t('main.viewSmith.racks.the_racks_are_empty_a_piece_you') : $t('main.smith.unarmed');
+    detail = `<section class="smithempty">${campSign('purse')}<p>${empty}</p></section>`;
+  }
+  return `<div class="fill one"><div class="trade smithdesk">${bar}<div class="smithfloor">${left}${detail}</div></div></div>`;
 }
 
 // ---------- the dynasty ----------
@@ -3644,7 +3757,7 @@ function yardLook(k) {
 // The face of whoever holds a post of the household (hired or raised), and the figure of a man on the gear tab (what he is given to wear).
 const postLook = k => () => { const cv = [...document.querySelectorAll('canvas[data-folk="post:' + k + '"]')].find(c => c.offsetWidth > 0); return cv ? { cv } : null; };
 const dollLook = g => () => { const cv = document.querySelector((manOpen() ? '#man ' : '#view ') + 'canvas.dollfig[data-figure="' + g.id + '"]'); return cv ? { cv } : null; };
-const pieceLook = () => { const cv = document.querySelector('.panel.item .itemhead canvas.itemart'); return cv ? { cv } : null; };
+const pieceLook = () => { const cv = document.querySelector('.smithface canvas.itemart'); return cv ? { cv } : null; };
 
 // ---------- arena overlay ----------
 
@@ -4252,9 +4365,9 @@ const ACTIONS = {
   rowsel(v, w) {
     if (v === 'bsel' && String(ui.bsel) !== String(w)) { ui.stakeArm = null; ui.watchArm = false; }
     ui[v] = /^\d+$/.test(w) ? +w : w; render();
-    if (v === 'msel' || v === 'mseller') {
-      const detail = $('#view .marketdetail');
-      if (detail && detail.parentElement && detail.offsetWidth === detail.parentElement.clientWidth) detail.scrollIntoView({ block: 'nearest' });
+    if (v === 'msel' || v === 'mseller' || v === 'isel') {
+      const detail = $(v === 'isel' ? '#view .smithpiece' : '#view .marketdetail');
+      if (detail && detail.parentElement && detail.offsetWidth === detail.parentElement.clientWidth) detail.scrollIntoView({ block: v === 'isel' ? 'start' : 'nearest' });
     }
   },
   dtab(v) {
@@ -4264,7 +4377,10 @@ const ACTIONS = {
     if (panel && panel.scrollHeight > panel.clientHeight) panel.scrollTop = panel.querySelector('.dhead').offsetHeight;
   },
   rtab(v) { ui.rtab = v; render(); },
-  panetab(v, w) { ui[v] = w; render(); },
+  panetab(v, w) {
+    if (v === 'sside' && ui.sside !== w) { ui.fireArm = null; ui.smithtool = 'give'; }
+    ui[v] = w; render();
+  },
   lfilter(v) { ui.lfilter = v; ui.lpage = 0; render(); },
   ltopic(v) { ui.ltopic = v; ui.lpage = 0; render(); },
   lcopy() {
@@ -4376,21 +4492,38 @@ const ACTIONS = {
   csend(v) { if (sendContract(v, ui.cpicks[v] || [], ui.cterms[v])) { delete ui.cpicks[v]; delete ui.cterms[v]; render(); } },
   cterms(v, w) { ui.cterms[v] = w; render(); },
   caround() { const c = askAround(); if (c) { ui.csel = c.id; SFX.ui('coin'); save(); render(); } },
-  smithbuy(v) { if (buyItem(v)) { save(); render(); } },
-  smithgive(v, w) { const g = byId(w); if (g && buyItem(v)) { upgradeShow(dollLook(g), () => equip(g, v)); save(); render(); } },      // bought and straight onto a man
-  smithsell(v) { if (sellItem(v)) { save(); render(); } },
+  smithbuy(v) {
+    if (!buyItem(v)) return;
+    ui.isel = +v; ui.sside = 'racks'; ui.smithtool = 'give'; save(); render();
+  },
+  smithgive(v, w) {
+    const g = byId(w), it = G.smith.stock.find(x => x.id === +v);
+    if (!g || !g.gear || !it || !fits(it, g) || !buyItem(v)) return;
+    upgradeShow(dollLook(g), () => equip(g, v));
+    ui.isel = it.id; ui.sside = 'kit'; save(); render();
+  },
+  smithsell(v) { smithSale(v, false); },
+  smithclear() { smithSale('all', false); },
+  smithconfirm(v) { smithSale(v, true); },
   smithup() { if (upgradeShow(() => yardLook('smith'), upgradeSmith)) { (G.works = G.works || {}).smith = G.day; save(); render(); } },
   reforge(v) { if (upgradeShow(pieceLook, () => reforge(v))) { SFX.ui('gear'); save(); render(); } },
   fit(v, w) { if (upgradeShow(pieceLook, () => fitItem(v, w))) { SFX.ui('gear'); save(); render(); } },
   strip(v) { if (stripFit(v)) { SFX.ui('gear'); save(); render(); } },
   smithorder(v, w) { if (orderItem(v, w)) { SFX.ui('coin'); save(); render(); } },
-  smithclear() { if (!ui.clearArm) { ui.clearArm = true; render(); return; } ui.clearArm = false; const r = sellOutclassed(); if (r.n) { SFX.ui('coin'); log($t('main.ACTIONS.smithclear.n_spare_piece_v_sold_back_to_the', { n: r.n, v: r.n === 1 ? '' : 's', sum: r.sum })); } save(); render(); },
   wearbest(v) { const g = byId(v); if (!g) return; upgradeShow(dollLook(g), () => { let n = 0; for (const it of bestSpares(g)) if (equip(g, it.id)) n++; return n > 0; }); save(); render(); },
   equip(v, w) {
     const g = byId(v), it = G.armoury.find(x => x.id === +w);
-    if (g && it && upgradeShow(dollLook(g), () => equip(g, w))) { ui.gearOpen = g.id + ':' + it.slot; save(); render(); }
+    if (g && it && upgradeShow(dollLook(g), () => equip(g, w))) {
+      if (ui.tab === 'smith' && !manOpen()) { ui.sside = 'kit'; ui.isel = it.id; }
+      ui.gearOpen = g.id + ':' + it.slot; save(); render();
+    }
   },
-  unequip(v, w) { const g = byId(v); if (g && unequip(g, w)) { ui.gearOpen = g.id + ':' + w; save(); render(); } },
+  unequip(v, w) {
+    const g = byId(v), it = g && g.gear && g.gear[w];
+    if (!it || !unequip(g, w)) return;
+    if (ui.tab === 'smith' && !manOpen()) { ui.sside = 'racks'; ui.isel = it.id; ui.smithtool = 'give'; }
+    ui.gearOpen = g.id + ':' + w; save(); render();
+  },
   // (What each of these does to the school is a rule, and is in sim.js: here are only the sounds and the screen.)
   sell(v) { const g = byId(v); if (!g) return; playtestSaw('man sold', { type: g.cls, price: sellMan(g), wins: g.wins }); save(); render(); },
   free(v) {
@@ -5006,7 +5139,7 @@ const CLICK_SOUND = {
   visitcopy: '', visitadmit: '', visitgo: '',
   village: '', school: 'tick', regimen: 'tick', keepstaff: 'tick', sel: 'tick', rowsel: 'tick', dtab: 'tick', rtab: 'tick', dossier: 'tick', manjump: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', yardlabels: 'tick', practicefoe: 'tick', speed: 'tick',
   mbid: 'warn', mplacebid: '', msale: 'warn', mconfirmsale: '', mhold: '', mhaggle: '', mtry: '', morder: '',
-  buy: 'coin', smithbuy: 'coin', smithgive: 'coin', smithsell: 'coin', smithup: 'coin', hire: 'coin', build: 'coin', gift: 'coin', sell: 'coin', tenter: 'coin',
+  buy: 'coin', smithbuy: 'coin', smithgive: 'coin', smithsell: 'warn', smithclear: 'warn', smithconfirm: '', smithup: 'coin', smithorder: '', reforge: '', fit: '', strip: '', hire: 'coin', build: 'coin', gift: 'coin', sell: 'coin', tenter: 'coin',
   equip: 'gear', unequip: 'gear', pickperk: '', perkreroll: '', free: 'tick', grantfree: '', csend: 'gate',
   saveretry: 'tick', endday: '', forceend: '', makecamp: '', landuse: '', wildclick: '', landclick: '', landspot: '', landleave: '', landenter: '', landcont: 'tick', bigmap: 'scroll', campturn: 'scroll', wildgo: 'tick', manopen: 'tick', manback: 'tick', manturn: 'tick', skipdays: '', fight: '', tfight: '', order: '', pause: 'tick', actall: 'click', rsort: 'tick', help: 'scroll', bbest: 'tick', bfill: 'tick', bclear: 'tick', wagerset: 'tick', lfilter: 'tick', cbest: 'tick', msell: 'warn', fire: 'warn', slotcancel: 'tick', slotdel: 'warn', slotcopy: 'tick', slotrestore: 'warn', slotload: 'chime', fme: '', fhands: 'click', cutins: 'click', abil: 'tick', mute: '', tutarena: 'tick', evopt: 'scroll', skip: '', leavearena: 'tick',
 };
