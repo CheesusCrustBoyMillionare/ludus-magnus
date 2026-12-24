@@ -1504,11 +1504,11 @@ function bestTeam(c) {
   go(0, []);
   return { men: best, p: bp };
 }
-// What the road is likely to cost each man sent: [chance of a wound, chance of death], given the chance of success.
+// For each man who stays with the party, finishJob rolls for harm, then for a fatal wound on failure.
 function roadRisk(D, p) {
-  const wound = D.danger * (p * 0.18 + (1 - p) * 0.55);
-  const death = D.danger >= 0.5 ? (1 - p) * D.danger * 0.55 * clamp(D.danger * 0.25 - mercyBonus(), 0.02, 0.3) : 0;
-  return [wound, death];
+  const failure = (1 - p) * D.danger * 0.6;
+  const death = D.danger >= 0.5 ? failure * clamp(D.danger * 0.25 - mercyBonus(), 0.02, 0.3) : 0;
+  return [p * D.danger * 0.28 + failure - death, death];
 }
 const oddsBar = p => `<div class="bar odds"><i class="${p >= 0.75 ? 'hi' : p >= 0.5 ? 'mid' : 'lo'}" style="width:${Math.round(p * 100)}%"></i><u style="left:50%"></u></div>`;
 

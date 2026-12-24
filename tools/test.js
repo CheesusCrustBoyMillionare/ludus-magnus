@@ -4824,6 +4824,16 @@ test('fighter stories: bonds, grief, vows and promises', () => game()(function (
   assert(Object.keys(EVENTS).every(id => !EVENTS[id].auto || id === 'promiseDue' || id === 'quest' || id === 'errandOffer' || id === 'errandThanks' || id === 'magistrateHoney' || EVENTS[id].field || EVENTS[id].wild || EVENTS[id].saga || id === 'eagleHome' || Object.values(QUESTS).some(Q => Q.finale === id)) && !badNumber(G), 'only promises, the chapters of the main story and matters from the road are raised outside the weekly roll');
 }));
 
+test('contracts and journeys: the risk preview separates wounds from deaths', () => wholeGame()(function () {
+  newGame();
+  const close = (a, b) => Math.abs(a - b) < 1e-9;
+  const [light, safe] = roadRisk({ danger: 0.4 }, 0.5);
+  assert(close(light, 0.4 * (0.28 + 0.6) / 2) && !safe, 'light work can wound but never kill');
+  const [hurt, lost] = roadRisk({ danger: 0.8 }, 0.75);
+  assert(close(lost, 0.25 * 0.8 * 0.6 * clamp(0.2 - mercyBonus(), 0.02, 0.3)), 'only failure can kill');
+  assert(close(hurt + lost, 0.8 * (0.75 * 0.28 + 0.25 * 0.6)), 'fatal wounds are counted once');
+}));
+
 test('contracts: terms, a name for good work, and asking around', () => game()(function () {
   newGame(); G.denarii = 500;
   assert(Object.keys(CONTRACTS).length >= 18, 'eighteen kinds of work');
