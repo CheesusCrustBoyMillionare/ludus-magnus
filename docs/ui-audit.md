@@ -1,6 +1,6 @@
 # Ludus Magnus · UI audit
 
-**29 open** · [20 completed](#completed)
+**28 open** · [21 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
@@ -17,11 +17,6 @@ The art checklist from #91, developer panel, operating system file pickers, desk
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
 
 ## Trade and assignments
-
-- [ ] **12 · Market and auction** — Partial or earlier
-  - Village → Market → buy or sell
-  - Recruit stats, past and traits, abilities, comparison with your school, requesting a style, trying out, holding, haggling, buying and confirming a sale. Include the auction lot, bid confirmation and sold or outbid notice. The common shop frame changed in #92.
-  - [main.js L1685](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1685) · [main.js L1734](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1734) · [main.js L4000](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4000) · [main.js L4010](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4010) · [style.css L3447](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/css/style.css#L3447) · [#92](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/92)
 
 - [ ] **13 · Blacksmith and forge** — Partial or earlier
   - Village → Blacksmith
@@ -239,6 +234,13 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - Orders or full profile → award the wooden sword
   - Review the permanent departure, equipment return, school fame and individual morale changes. Cancel or grant freedom directly. The ceremony shows the departing fighter and the actual gains, including friendship bonuses and the morale cap.
   - [main.js L3987](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3987)
+
+### Trade and assignments
+
+- [x] **12 · Market and auction** — [PR 109](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/109)
+  - Village → Market → buy or sell
+  - Compare a recruit with the school, inspect his stats, past and abilities, request a style, pay for a trial, haggle, hold or buy. Review the fighter and purse before a sale or one of three bids. Wins and losses show the amount paid. All choices use tabs or buttons.
+  - [main.js L1685](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1685) · [main.js L1734](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1734) · [main.js L4000](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4000) · [main.js L4010](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4010) · [style.css L3447](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/css/style.css#L3447) · [#92](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/92)
 
 ### Already redesigned
 
