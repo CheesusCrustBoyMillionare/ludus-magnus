@@ -9433,6 +9433,30 @@ test('the interface: a week is ended from its button, and a practice bout is beg
   assert(fight && fight.wild === true && fight.bout === null && fight.B.wild === 'forest' && $('#arena').hidden === false && /Some wolves/.test($('#arenaHead').innerHTML), 'a fight in the province does not open the arena');
 }));
 
+test('a match with a friend: a rematch from the other game replaces the result and a restart leaves the arena', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad();
+  ACTIONS.netopen();
+  const link = { send() {}, close() {} };
+  netJoin(link, true);
+  const S = ui.net.S;
+  link.opened();
+  link.heard(JSON.stringify({ k: 'hello', v: NET.VERSION, rules: netRules(), house: 'Scipio' }));
+  ACTIONS.netman(G.roster[0].id);
+  link.heard(JSON.stringify({ k: 'man', code: netManCode(G.roster[1]) }));
+  const ready = () => { link.heard(JSON.stringify({ k: 'ready', on: true })); ACTIONS.netready(); };
+  ready();
+  fight.B.over = true; fight.B.winner = S.side; finishFight();
+  assert(fight.finished && S.won[0] === 1, 'the result is in');
+  link.heard(JSON.stringify({ k: 'again' }));
+  assert(!fight && $('#arena').hidden && S.stage === 'lobby' && !S.me.ready && !S.them.ready, 'both go back to the lobby');
+  assert(modalQueue.length === 1 && modalQueue[0].includes('data-act="netready"') && !modalQueue[0].includes('data-act="netagain"'), 'one lobby, no result left under it');
+  ready();
+  link.closed(); finishFight(); ACTIONS.netopen('new');
+  assert(!fight && $('#arena').hidden && modalQueue.length === 1 && modalQueue[0].includes('data-act="netinvite"'), 'start again leaves the old arena');
+  ACTIONS.netleave();
+  assert(!modalQueue.length && !ui.net, 'close returns to the game');
+}));
+
 test('the interface: a match with a friend is set up in its window, fought on the sand as a match, and comes to nothing in the campaign', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
   slot = 1; newGame(); G.tut.on = false;

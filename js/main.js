@@ -2924,8 +2924,10 @@ function netJoin(link, host) {
   const S = netSession(link, host);
   ui.net.S = S;
   S.told = () => {
+    if (!ui.net || ui.net.S !== S) return;
     if (S.stage === 'fight' && !(fight && fight.net === S)) { netArenaShut(); while (modalQueue.length) closeModal(); netFight(S); return; }
-    if (S.stage === 'lobby' && fight && fight.net === S && fight.finished) { netArenaShut(); showModal(netModal()); return; }
+    // Either player can ask for another bout. Replace the result in the same window.
+    if (S.stage === 'lobby' && fight && fight.net === S && fight.finished) netArenaShut();
     refreshNet();
   };
 }
@@ -4920,11 +4922,17 @@ const ACTIONS = {
     copyText(text, () => { ui.lcopied = G.day + ':' + shown.length; SFX.ui('scroll'); render(); });
   },
   // A match with a friend: its window, the two codes, the man each brings and the word that he is ready (net.js).
-  netopen(v) { if (!ui.net || v === 'new' || !ui.net.S || ui.net.S.stage === 'gone') ui.net = { step: 'start' }; if (modalQueue.length && modalQueue[0].startsWith('<div class="visits netm">')) refreshNet(); else showModal(netModal()); },
+  netopen(v) {
+    if (!ui.net || v === 'new' || !ui.net.S || ui.net.S.stage === 'gone') {
+      if (ui.net && ui.net.S) ui.net.S.link.close();
+      netArenaShut(); ui.net = { step: 'start' };
+    }
+    if (modalQueue.length && modalQueue[0].startsWith('<div class="visits netm">')) refreshNet(); else showModal(netModal());
+  },
   netinvite() { (async () => {
-    ui.net = { step: 'invite' }; refreshNet();
-    try { const I = await netInvite(); if (!ui.net || ui.net.step !== 'invite') { I.link.close(); return; } ui.net.inv = I; ui.net.code = I.code; netJoin(I.link, true); }
-    catch (e) { if (ui.net) { ui.net.msg = $t('main.ACTIONS.netinvite.your_game_could_not_make_an'); ui.net.err = true; } }
+    const N = ui.net = { step: 'invite' }; refreshNet();
+    try { const I = await netInvite(); if (ui.net !== N) { I.link.close(); return; } N.inv = I; N.code = I.code; netJoin(I.link, true); }
+    catch (e) { if (ui.net !== N) return; N.msg = $t('main.ACTIONS.netinvite.your_game_could_not_make_an'); N.err = true; }
     refreshNet();
   })(); },
   netconnect() { (async () => {
@@ -4949,7 +4957,7 @@ const ACTIONS = {
   netcopy() { const N = ui.net; if (N && N.code) copyText(N.code, () => { N.copied = true; SFX.ui('scroll'); refreshNet(); }); },
   netman(v) { const S = ui.net && ui.net.S, g = byId(v); if (S && g && !g.away && !g.beast && netChoose(S, g)) SFX.ui('tick'); },
   netready() { const S = ui.net && ui.net.S; if (S && netSetReady(S, !S.me.ready)) SFX.ui(S.me.ready ? 'chime' : 'tick'); },
-  netagain() { const S = ui.net && ui.net.S; if (S && netAgain(S, true)) { netArenaShut(); while (modalQueue.length) closeModal(); showModal(netModal()); } },
+  netagain() { const S = ui.net && ui.net.S; if (S) netAgain(S, true); },
   netleave() {
     const S = ui.net && ui.net.S;
     if (S && S.stage !== 'gone') netLeave(S); else if (ui.net && ui.net.inv) ui.net.inv.link.close();
