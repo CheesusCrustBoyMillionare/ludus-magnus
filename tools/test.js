@@ -4824,6 +4824,88 @@ test('fighter stories: bonds, grief, vows and promises', () => game()(function (
   assert(Object.keys(EVENTS).every(id => !EVENTS[id].auto || id === 'promiseDue' || id === 'quest' || id === 'errandOffer' || id === 'errandThanks' || id === 'magistrateHoney' || EVENTS[id].field || EVENTS[id].wild || EVENTS[id].saga || id === 'eagleHome' || Object.values(QUESTS).some(Q => Q.finale === id)) && !badNumber(G), 'only promises, the chapters of the main story and matters from the road are raised outside the weekly roll');
 }));
 
+test('assignment reports: dismiss one return at a time and resume with the unread ones', () => wholeGame()(function () {
+  titleEnd(); slot = 1; newGame(); G.tut.on = false; afterLoad();
+  G.reports = [{ title: 'First', html: '<p>One</p>' }, { title: 'Second', html: '<p>Two</p>' }];
+  migrate(); save(); showReports(); showReports();
+  assert(G.reports[0].result === null && !modalQueue[0].includes('class="settlement"'), 'a legacy report keeps its prose without invented figures');
+  assert(modalQueue.length === 2 && modalQueue[0].includes('First') && G.reports.length === 2, 'opening twice neither duplicates nor consumes a report');
+  assert(modalQueue[0].includes('Report 1 of 2') && modalQueue[0].includes('Next report') && modalQueue[1].includes('Continue'), 'progress and one direct action');
+  ACTIONS.close();
+  G = readSlot(slot);
+  assert(G.reports.length === 1 && G.reports[0].title === 'Second', 'the save retains only the unread report');
+  afterLoad(); showModal('<h2>Another notice</h2>');
+  assert(modalQueue.length === 2 && modalQueue[0].includes('<p>Two</p>'), 'reload resumes at the next report');
+  ACTIONS.close();
+  assert(!readSlot(slot).reports.length && modalQueue[0] === '<h2>Another notice</h2>', 'the next notice still follows the last report');
+}));
+
+test('assignment reports: the settlement is for this job alone, after costs, advances and caps', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad();
+  const g = G.roster[0];
+  G.workRep = G.patrons.magistrate = 99; G.honoured = { magistrate: 1 };
+  function settle(terms, edge, roll, abandon) {
+    const c = makeContract('tutor', 0);
+    G.contracts = [c]; c.pay = 150; c.favor = 4; c.need = 1;
+    assert(sendContract(c.id, [g.id], terms), 'dispatch');
+    const J = G.jobs[0], coin = G.denarii, random = Math.random;
+    G.day = J.end; J.edge = edge; J.abandon = abandon;
+    try { Math.random = () => roll; finishJob(J); } finally { Math.random = random; }
+    const r = G.reports[G.reports.length - 1].result;
+    assert(r.paid === G.denarii - coin && r.terms === terms && r.week === G.day, 'only coins paid on return are shown');
+    return r;
+  }
+  const a = settle('advance', 9, .8), b = settle('provision', 9, .1);
+  assert(a.outcome === 'success' && a.paid === 50 && a.rep === 1 && a.favor === 1, 'the advance was already paid and gains stop at 100');
+  assert(b.outcome === 'exceptional' && b.paid > 150 && !b.rep && !b.favor, 'the bonus is included in pay');
+  const half = settle('standard', -jobOdds(CONTRACTS.tutor, 1, [g]), .07);
+  assert(half.outcome === 'partial' && half.paid === 75 && half.rep === -2, 'half pay');
+  const recall = settle('standard', 9, .1, true);
+  assert(recall.outcome === 'recalled' && !recall.paid && recall.favor === -3, 'called home');
+  save(); G = readSlot(slot); migrate(); showReports();
+  assert(G.reports[0].result.rep === 1 && modalQueue[0].includes('50 denarii') && modalQueue[0].includes(`data-portrait="${g.id}"`), 'a saved report retains its own amounts and party');
+  assert(modalQueue.every(h => !/<select|<details|<summary/.test(h) && (h.match(/data-act="close"/g) || []).length === 1), 'one action with no dropdown or hidden consequences');
+}));
+
+test('assignment reports: a patron can pay even when nobody returns', () => game()(function () {
+  newGame();
+  const [a, b] = G.roster, c = makeContract('debts', 0), d = makeContract('procession', 0);
+  G.contracts = [c, d]; G.patrons.magistrate = 1;
+  assert(sendContract(c.id, [a.id]) && sendContract(d.id, [b.id]), 'two parties dispatched');
+  const [first, second] = G.jobs, fame = G.fame;
+  first.edge = second.edge = 9; first.flight = a.id;
+  finishJob(first);
+  assert(G.reports[0].result.paid > 0 && G.reports[0].result.men[0].state === 'deserted', 'a deserter is still named');
+  assert(G.log[G.log.length - 1].t.includes('No one returned') && G.reports[0].html.includes('lost 1 favour'), 'the log and the other patron’s actual loss agree with the outcome');
+  finishJob(second);
+  assert(!G.reports[0].result.fame && G.reports[1].result.fame > 0 && G.reports[1].result.fame === G.fame - fame, 'fame belongs to the procession alone');
+}));
+
+test('assignment reports: wounded and missing men, then the fall of the house', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad();
+  const [a, b] = G.roster;
+  function caravan(edge, flight) {
+    const c = makeContract('caravan', 0);
+    G.contracts = [c]; assert(sendContract(c.id, [a.id, b.id]), 'two men on the road');
+    const J = G.jobs[0], random = Math.random;
+    J.edge = edge; J.flight = flight;
+    try { Math.random = () => 0; finishJob(J); } finally { Math.random = random; }
+    return G.reports[G.reports.length - 1].result;
+  }
+  const won = caravan(9);
+  assert(won.men.every(m => m.state === 'wounded' && m.injury > 0), 'even success can wound');
+  a.injury = b.injury = 0;
+  const lost = caravan(-9, b.id);
+  assert(lost.outcome === 'failed' && !lost.paid && lost.men[0].state === 'fallen' && lost.men[1].state === 'deserted', 'account for both missing men');
+  assert(!G.reports[1].html.includes('came home with the rest'), 'the story does not claim the lost guards returned');
+  beginRuin('empty'); showWhatCame();
+  assert(isAssignmentReport(modalQueue[0]) && !ui.ruinShown, 'the end of the campaign waits for the reports');
+  ACTIONS.close();
+  assert(modalQueue[0].includes('Fallen') && modalQueue[0].includes('Deserted') && !modalQueue[0].includes('data-portrait'), 'departed men still have names and fates');
+  ACTIONS.close();
+  assert(ui.ruinShown && !G.reports.length && modalQueue.length === 1, 'the fall of the house follows immediately');
+}));
+
 test('contracts and journeys: the risk preview separates wounds from deaths', () => wholeGame()(function () {
   newGame();
   const close = (a, b) => Math.abs(a - b) < 1e-9;

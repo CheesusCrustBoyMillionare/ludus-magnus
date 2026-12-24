@@ -652,6 +652,7 @@ function migrate() {
   if (!G.hires.length && !Object.keys(G.staff).length) genHires();
   if (!G.jobs) G.jobs = [];
   if (!G.reports) G.reports = [];
+  for (const r of G.reports) if (r.result === undefined) r.result = null;      // older reports kept only the title and prose
   if (!G.eventQueue) G.eventQueue = [];
   if (!G.contracts) { G.contracts = []; genContracts(); }
   // journeys are places on the map now: anyone who was away on one alone is brought home, and his place marked
