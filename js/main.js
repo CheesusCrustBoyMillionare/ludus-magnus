@@ -997,6 +997,7 @@ function renderView() {
   const v = { ludus: viewLudus, arena: viewArena, contracts: viewContracts, market: viewMarket, smith: viewSmith, rivals: viewRivals, facilities: viewFacilities, patrons: viewPatrons, chronicle: viewChronicle }[ui.tab];
   const el = $('#view'), keep = {}, page = onStreet() ? 'street' : ui.tab;
   if (ui.shown !== page) {
+    if (ui.shown === 'patrons') ui.petSel = ui.petArm = null;
     ui.stakeArm = null; ui.watchArm = false; ui.marketReceipt = null;
     if (page === 'contracts') ui.cside = 'offers';
     ui.sellArm = ui.fireArm = ui.forgetArm = null;
@@ -2218,7 +2219,7 @@ function hireTile(h) {
 const ELSEWHERE_FACS = { shrine: $t('main.TAB_NAMES.patrons.patrons') }, SMITH_POSTS = ['faber'], LUDUS_POSTS = ['doctore'], AWAY_POSTS = SMITH_POSTS.concat(LUDUS_POSTS);
 function facButton(k) {
   const f = FACILITIES[k], l = G.fac[k] || 0, cost = FAC_COST[l], top = facMax(k), short = l < top && G.denarii < cost;
-  return `<button class="mini facbtn" data-act="build" data-v="${k}" ${l >= top || short ? 'disabled' : ''}${tip(`${f.name}: ${f.desc}\nNow: ${f.effect(l)}.${l < top ? `\nNext, for ${cost} denarii: ${f.effect(l + 1)}.${short ? $t('main.facButton.you_are_v_denarii_short', { v: cost - G.denarii }) : ''}` : $t('main.facButton.fully_built')}`)}>${f.name.split(' ')[0]} ${grade(l, top)}${l < top ? ` &mdash; ${cost}` : ''}</button>`;
+  return `<button class="mini facbtn" data-act="build" data-v="${k}" ${l >= top || short ? 'disabled' : ''}${tip(`${f.name}: ${f.desc}\nNow: ${f.effect(l)}.${l < top ? `\nNext, for ${cost} denarii: ${f.effect(l + 1)}.${short ? $t('main.facButton.you_are_v_denarii_short', { v: cost - G.denarii }) : ''}` : $t('main.facButton.fully_built')}`)}>${f.name} ${grade(l, top)} · ${l >= top ? $t('main.facTile.fully_built') : $t('main.market.denarii', { n: cost })}${short ? ` · ${$t('main.school.short', { n: cost - G.denarii })}` : ''}</button>`;
 }
 // The doctore and armourer each show their fee, wage and effect where they work.
 function schoolPost(k) {
@@ -2358,17 +2359,23 @@ function ledger() {
 
 // How a patron stands towards you, in a word.
 const STANDING = [[80, $t('main.STANDING.devoted')], [60, $t('main.STANDING.trusted')], [35, $t('main.STANDING.friendly')], [15, $t('main.STANDING.known')], [0, $t('main.STANDING.a_stranger')]];
-// What each patron gives at a given favour, as lines: [what, whether you have it]. No line is longer than a card is
-// wide: the whole screen is meant to be read without scrolling, and a line that folds costs every card a line.
-const BY_NAME = $t('main.BY_NAME.offers_of_work_that_ask_for_you');
-const PATRON_GIVES = {
-  magistrate: f => [[`${$t('main.PATRON_GIVES.magistrate.purses_v', { v: Math.round(f * 0.3) })}`, f > 0], [BY_NAME, f >= 35], [$t('main.PATRON_GIVES.magistrate.you_may_accuse_a_rival_school'), f >= 40], [$t('main.PATRON_GIVES.magistrate.an_extra_bout_at_every_games'), f >= 60], [`${$t('main.PATRON_GIVES.magistrate.fame_from_every_bout_10')}`, f >= 80]],
-  guild: f => [[`${$t('main.PATRON_GIVES.guild.a_stipend_of_v_denarii_a_week', { v: Math.round(f / 10 * (1 + tier())) })}`, f >= 5], [BY_NAME, f >= 35], [`${$t('main.PATRON_GIVES.guild.wagers_won_pay_20_more')}`, f >= 80]],
-  temple: f => [[`${$t('main.PATRON_GIVES.temple.morale_settles_v_higher', { v: Math.round(f / 10) })}`, f >= 5], [`${$t('main.PATRON_GIVES.temple.the_fallen_are_spared_v_more', { v: Math.round(f * 0.1) })}`, f >= 5], [BY_NAME, f >= 35], [$t('main.PATRON_GIVES.temple.wounds_from_the_arena_mend_a'), f >= 80]],
-};
-// The cards stand in the order of the three fires in the picture above them, each under its own.
+// The order follows the three fires in the temple above. A zero threshold marks a continuous benefit.
 const PATRON_ORDER = ['magistrate', 'temple', 'guild'];
 const PATRON_MARKS = { magistrate: [35, 40, 60, 80], guild: [20, 35, 60, 80], temple: [20, 35, 60, 80] };
+function patronBenefits(k, f) {
+  const granted = (G.honoured || {})[k], lines = [];
+  if (k === 'magistrate') lines.push([0, $t('main.PATRON_GIVES.magistrate.purses_v', { v: Math.round(f * 0.3) })]);
+  if (k === 'guild') lines.push([0, $t('main.PATRON_GIVES.guild.a_stipend_of_v_denarii_a_week', { v: Math.round(f / 10 * (1 + tier())) })]);
+  if (k === 'temple') lines.push([0, $t('main.PATRON_GIVES.temple.morale_settles_v_higher', { v: Math.round(f / 10) })],
+    [0, $t('main.PATRON_GIVES.temple.the_fallen_are_spared_v_more', { v: Math.round(f / 10) })]);
+  lines.push([35, $t('main.BY_NAME.offers_of_work_that_ask_for_you')]);
+  if (k === 'magistrate') lines.push([40, $t('main.PATRON_GIVES.magistrate.you_may_accuse_a_rival_school')], [60, $t('main.PATRON_GIVES.magistrate.an_extra_bout_at_every_games')]);
+  lines.push([HONOUR_AT, granted ? $t('main.powers.honoured', { week: granted, gift: HONOURS[k] }) : $t('main.powers.once', { gift: HONOURS[k] }), !!granted]);
+  lines.push([80, k === 'magistrate' ? $t('main.PATRON_GIVES.magistrate.fame_from_every_bout_10') : k === 'guild' ? $t('main.PATRON_GIVES.guild.wagers_won_pay_20_more') : $t('main.PATRON_GIVES.temple.wounds_from_the_arena_mend_a')]);
+  return lines.map(([at, text, on = f >= at]) => `<li class="${on ? 'earned' : ''}"><b>${at || '◆'}</b><span>${text}</span></li>`).join('');
+}
+
+
 // What moves each patron, as the rules have it.
 const PATRON_WAYS = {
   magistrate: [['good', $t('main.PATRON_WAYS.magistrate.every_bout_won_more_if_to_the')], ['bad', $t('main.PATRON_WAYS.magistrate.ducking_a_grudge_bout_staying')]],
@@ -2379,20 +2386,30 @@ const PATRON_WAYS = {
 function giftGain(k, f) {
   const to = Math.min(100, f + 10);
   if (k === 'magistrate') return $t('main.giftGain.purses_v_v2', { v: Math.round(to * 0.3) - Math.round(f * 0.3), v2: f < 60 && to >= 60 ? $t('main.giftGain.the_extra_bout') : f < 40 && to >= 40 ? $t('main.giftGain.accusing_rivals') : '' });
-  if (k === 'guild') { const d = Math.round(to / 10 * (1 + tier())) - Math.round(f / 10 * (1 + tier())); return d > 0 ? $t('main.giftGain.d_a_week_repaid_in_v_weeks', { d, v: Math.ceil(giftCost(k) / d) }) : $t('main.giftGain.nothing_more_a_week_yet'); }
+  if (k === 'guild') { const d = Math.round(to / 10 * (1 + tier())) - Math.round(f / 10 * (1 + tier())); return d > 0 ? $t('main.powers.stipend', { d }) : $t('main.giftGain.nothing_more_a_week_yet'); }
   return $t('main.giftGain.morale_v_v2_more_spared', { v: Math.round(to / 10) - Math.round(f / 10), v2: Math.round(to * 0.1) - Math.round(f * 0.1) });
 }
 
-// What a patron has asked of you, if anything, and how it stands. (This, what is in force and what was last answered
-// are the parts of one strip above the cards, run on like a sentence: side by side in boxes they folded, and cost a line each.)
+// A request stays in view whichever patron is selected. Only an offering can be made after games week.
 function patronRequest() {
   const r = G.request; if (!r) return '';
-  const P = PATRONS[r.patron], reward = $t('main.patronRequest.reward.favour_favor_v_left_undone', { favor: r.favor, v: r.pay ? $t('main.calendar.and_pay_denarii', { pay: r.pay }) : '' });
-  if (r.done) return `<span class="seg">${$t('main.patronRequest.asked_of_you_name_got_what_they', { name: P.name })}</span>`;
-  const stale = r.type !== 'tithe' && r.day !== G.day;
-  const what = r.type === 'wins' ? `${$t('main.patronRequest.what.win_need_bouts_at_v_got_so_far', { need: r.need, v: stale ? $t('main.patronRequest.what.the_games_just_gone') : $t('main.patronRequest.what.this_weeks_games'), got: r.got })}` : r.type === 'show' ? $t('main.patronRequest.what.win_a_bout_v_with_the_crowd_on', { v: stale ? $t('main.patronRequest.what.at_the_games_just_gone') : $t('main.calendar.this_week') }) : r.type === 'stake' ? `${$t('main.patronRequest.what.put_need_denarii_or_more_on_a', { need: r.need, v: stale ? $t('main.patronRequest.what.at_the_games_just_gone') : $t('main.calendar.this_week') })}` : `${$t('main.patronRequest.what.an_offering_of_cost_denarii', { cost: r.cost })}`;
-  return `<span class="seg">${$t('main.patronRequest.asked_of_you_name_ask_v_what_v2', { name: P.name, v: r.patron === 'guild' ? '' : 's', what, v2: stale ? $t('main.patronRequest.the_week_has_passed_it_will_be') : '', reward, v3: r.type === 'tithe' ? `<button class="mini primary" data-act="tithe" ${G.denarii < r.cost ? 'disabled' : ''} style="margin-left:6px">${$t('main.patronRequest.make_the_offering_cost', { cost: r.cost })}</button>` : '' })}</span>`;
+  const name = PATRONS[r.patron].name;
+  if (r.done) return `<div class="powernote good">${$t('main.powers.fulfilled', { name })}</div>`;
+  const tithe = r.type === 'tithe', missed = !tithe && r.day !== G.day;
+  const task = r.type === 'wins' ? $t('main.powers.wins', { need: r.need, got: r.got })
+    : r.type === 'show' ? $t('main.powers.show') : r.type === 'stake' ? $t('main.powers.stake', { need: r.need })
+    : $t('main.powers.offering', { cost: r.cost, week: nextGames() });
+  const reward = $t('main.powers.reward', { favor: r.favor, pay: r.pay ? $t('main.calendar.and_pay_denarii', { pay: r.pay }) : '' });
+  const short = tithe && G.denarii < r.cost;
+  return `<div class="powernote request">
+    <b>${name} · ${missed ? $t('main.powers.missed') : tithe ? $t('main.powers.tithe') : $t('main.calendar.this_week')}</b>
+    <div>${task}</div><div class="${missed ? 'bad' : 'gold'}">${missed ? $t('main.powers.overdue', { week: nextGames() }) : reward}</div>
+    ${tithe ? `<button class="mini primary" data-act="tithe" ${short ? 'disabled' : ''}>${$t('main.patronRequest.make_the_offering_cost', { cost: r.cost })}</button>
+      ${short ? `<span class="bad">${$t('main.school.short', { n: r.cost - G.denarii })}</span>` : ''}` : ''}
+  </div>`;
 }
+
+
 // What has been granted and is still running.
 function patronBoons() {
   const b = [];
@@ -2404,43 +2421,90 @@ function patronBoons() {
   if (G.fix) b.push(`<span class="bad">${$t('main.patronBoons.you_have_agreed_to_lose_your', { pay: G.fix.pay })}</span>`);
   return b.length ? `<span class="seg">${$t('main.patronBoons.in_force_join', { join: b.join(' &middot; ') })}</span>` : '';
 }
-function viewPatrons() {
-  const dg = daysToMarket();      // favour fades on market week
-  const him = k => k === 'guild' ? 'them' : k === 'temple' ? 'her' : 'him', his = k => k === 'guild' ? 'their' : k === 'temple' ? 'her' : 'his';
-  const cards = PATRON_ORDER.map(k => {
-    const p = PATRONS[k], f = G.patrons[k], cost = giftCost(k), stand = STANDING.find(x => f >= x[0])[1], next = PATRON_MARKS[k].find(m => m > f);
-    const work = (G.contracts || []).filter(c => c.patron === k), asked = work.some(c => c.asked), out = (G.jobs || []).filter(J => J.patron === k).length;
-    // What is doing with this patron on the contract board is told by the line of the list that is about that work:
-    // in gold when he has asked for you by name, which is the part that costs favour to miss; the rest when the mouse rests on it.
-    const board = `${work.length ? $t('main.viewPatrons.cards.on_the_contract_board_now_length', { length: work.length, v: work.length === 1 ? '' : 's', him: him(k) }) : $t('main.viewPatrons.cards.nothing_on_the_contract_board', { him: him(k) })}${out ? $t('main.viewPatrons.cards.out_of_your_outings_v_in_his', { out, v: out === 1 ? $t('main.contractCard.is') : $t('main.contractCard.are'), his: his(k) }) : ''}`;
-    const byName = `<li class="${asked ? $t('main.viewPatrons.cards.on_ask') : f >= 35 ? 'on' : 'off'}"${tip(`${asked ? TIPS.asked : $t('main.viewPatrons.cards.from_35_favour_some_of_the')}
-${board}`)}>${asked ? $t('main.viewPatrons.cards.on_the_board_now_work_that_asks') : BY_NAME}</li>`;
-    const gives = PATRON_GIVES[k](f).map(([t, on]) => t === BY_NAME ? byName : `<li class="${on ? 'on' : 'off'}">${t}</li>`).join('');
-    const why = f >= 100 ? $t('main.viewPatrons.cards.favour_could_go_no_higher') : G.denarii < cost ? $t('main.viewPatrons.cards.you_are_v_denarii_short', { v: cost - G.denarii }) : '';
-    const asks = PETITIONS[k].map(P => { const no = petitionBlock(k, P), armed = ui.petArm === k + ':' + P.id, what = typeof P.desc === 'function' ? P.desc() : P.desc;
-      return `<button class="${armed ? 'primary' : ''}" data-act="petition" data-v="${k}" data-w="${P.id}" ${no ? 'disabled' : ''}${tip($t('main.viewPatrons.cards.what_it_costs_cost_favour_and', { what, cost: P.cost, need: P.need, v: no ? '\n' + no : '' }))}>${armed ? $t('main.viewMarket.mine.sure') : P.name} <small>&minus;${P.cost}</small></button>`; }).join('');
-    const ways = PATRON_WAYS[k].map(([c, t]) => `${c === 'good' ? $t('main.viewPatrons.cards.pleased_by') : $t('main.viewPatrons.cards.angered_by')}: ${t}`).join('\n');
-    return `<div class="panel patron">
-      <h3><span${tip(p.desc)}>${p.name}</span> <small class="${f >= 60 ? 'gold' : f < 15 ? 'dim' : ''}">${stand}</small></h3>
-      <div class="pbody"><canvas class="portrait" width="48" height="56" data-folk="patron:${k}"></canvas>
-      <div class="favour"${tip('favour')}><span>${$t('main.viewPatrons.cards.favour')}</span><div class="bar prog"><i style="width:${pct(f, 100)}%"></i>${PATRON_MARKS[k].map(m => `<u class="${f >= m ? 'got' : ''}" style="left:${m}%"></u>`).join('')}</div><b class="num">${Math.round(f)}</b><small>${next ? $t('main.viewPatrons.cards.v_to_the_next_mark', { v: Math.ceil(next - f) }) : $t('main.viewPatrons.cards.every_mark_reached')}</small></div>
-      <ul class="gives">${gives}<li class="${(G.honoured || {})[k] ? 'on' : 'off'}"${tip($t('main.viewPatrons.cards.the_first_time_a_patron_reaches'))}>${(G.honoured || {})[k] ? $t('main.viewPatrons.cards.given_on_week_honoured_honours', { honoured: G.honoured[k], HONOURS: HONOURS[k] }) : $t('main.viewPatrons.cards.at_60_once_honours', { HONOURS: HONOURS[k] })}</li></ul></div>
-      <div class="asks"><div class="askhead"><span class="lbl"${tip($t('main.viewPatrons.cards.spend_favour_to_get_something'))}>${$t('main.viewPatrons.cards.ask_of_him', { him: him(k) })}</span><span class="moves"${tip(ways)}>${$t('main.viewPatrons.cards.what_moves_him', { him: him(k) })}</span></div>${asks}</div>
-      <div class="buyrow"><button class="primary" data-act="gift" data-v="${k}" ${why ? 'disabled' : ''}${tip($t('main.viewPatrons.cards.favour_10_each_gift_to_the_same'))}>${$t('main.viewPatrons.cards.send_a_gift_cost', { cost })}</button>
-        <small class="${why ? 'bad' : 'dim'}">${why || $t('main.viewPatrons.cards.10_favour_giftgain', { giftGain: giftGain(k, f) })}</small></div>
-    </div>`;
-  }).join('');
-  // what was answered to the last thing asked this week is said across the whole width, where it takes a line and not five
-  const pm = saidThisWeek('petMsg'), m = pm && PATRONS[pm.k] ? pm : null;
-  const news = [m ? `<span class="seg ${m.ok ? '' : 'no'}"><span class="lbl">${PATRONS[m.k].name}</span>${m.text}</span>` : '', patronRequest(), patronBoons()].filter(Boolean).join(' ');
-  return `<div class="fill one"><div><div class="schoolbar phead"><h2>${$t('main.viewPatrons.patrons_the_three_powers_of_the')}</h2><div class="tally">
-      <span${tip('denarii')}>${$t('main.viewMarket.purse_denarii', { denarii: G.denarii })}</span>
-      <span class="good"${tip($t('main.viewPatrons.what_the_guild_pays_you_every'))}>${$t('main.viewPatrons.stipend_stipend_a_week', { stipend: stipend() })}</span>
-      <span${tip('favour')}>${$t('main.viewPatrons.favour_fades_by_one_v', { v: dg === 0 ? `<b>${$t('main.calendar.this_week')}</b>` : `${$t('main.viewMarket.in_dg_week_v', { dg, v: dg === 1 ? '' : 's' })}` })}</span></div>
-      ${facButton('shrine')}</div>
-    ${news ? `<div class="today preq">${news}</div>` : ''}
-    <div class="pane" data-pane="patrons"><div class="threecol">${cards}</div></div></div></div>`;
+function petitionArmed(k, id) {
+  const a = saidThisWeek('petArm');
+  return a && a.k === k && a.id === id && a.favor === G.patrons[k];
 }
+function patronSeat(k, selected) {
+  const p = PATRONS[k], f = G.patrons[k], stand = STANDING.find(x => f >= x[0])[1];
+  const requested = G.request && !G.request.done && G.request.patron === k;
+  const asked = G.contracts.some(c => c.asked && c.patron === k);
+  return `<button class="patron${k === selected ? ' on' : ''}" data-act="patron" data-v="${k}" aria-pressed="${k === selected}"${tip(p.desc)}>
+    <span class="pbody"><canvas class="portrait" width="48" height="56" data-folk="patron:${k}" aria-hidden="true"></canvas>
+      <span class="powername"><strong>${p.name}</strong><span>${stand}${requested || asked ? ` · <em>${requested ? $t('main.powers.request') : $t('main.powers.named')}</em>` : ''}</span>
+        <span class="bar prog" aria-hidden="true"><i style="width:${pct(f, 100)}%"></i>${PATRON_MARKS[k].map(m => `<u class="${f >= m ? 'got' : ''}" style="left:${m}%"></u>`).join('')}</span></span>
+      <span class="powerlevel"><b>${Math.round(f)}</b>${$t('main.viewPatrons.cards.favour')}</span>
+    </span></button>`;
+}
+
+function patronGift(k, f) {
+  const cost = giftCost(k), gain = Math.min(10, 100 - f);
+  const why = !gain ? $t('main.viewPatrons.cards.favour_could_go_no_higher') : G.denarii < cost ? $t('main.viewPatrons.cards.you_are_v_denarii_short', { v: cost - G.denarii }) : '';
+  return `<div class="powergift">
+    <button class="primary" data-act="gift" data-v="${k}" ${why ? 'disabled' : ''}${tip($t('main.powers.dearer'))}>${$t('main.powers.send', { cost })}</button>
+    <div>${gain ? `<b class="gold">${$t('main.powers.gain', { gain })}</b> · ${giftGain(k, f)}` : ''}
+    ${why ? `<div class="bad">${why}</div>` : ''}</div></div>`;
+}
+
+function patronPetition(k, P) {
+  const why = petitionBlock(k, P), armed = !why && petitionArmed(k, P.id);
+  const what = typeof P.desc === 'function' ? P.desc() : P.desc;
+  const used = (G.petitioned || {})[k] === dealCycle(), f = G.patrons[k];
+  const reason = used ? $t('main.powers.used', { week: nextMarket() }) : f < P.need ? $t('main.powers.need', { n: P.need }) : '';
+  const cost = $t('main.powers.spend', { cost: P.cost });
+  const left = $t('main.powers.left', { n: f - P.cost });
+  return `<div class="petition${armed ? ' armed' : ''}">
+    <div><b>${P.name}</b><div>${what}</div>${why && !reason ? `<div class="bad">${why}</div>` : ''}${armed ? `<div class="good">${left}</div>` : ''}</div>
+    <div class="petcost">
+      <button data-act="petition" data-v="${k}" data-w="${P.id}" class="${armed ? 'primary' : ''}" ${why ? 'disabled' : ''}
+        aria-label="${esc($t('main.powers.ask', { name: P.name, cost, confirm: armed ? $t('main.powers.confirm') : '' }))}">
+        ${armed ? $t('main.powers.confirmCost', { cost: P.cost }) : cost}</button>
+      ${armed ? `<button class="mini" data-act="petcancel">${$t('main.saveActions.cancel')}</button>`
+        : `<span class="${why ? 'locked' : 'good'}">${why ? reason || $t('main.powers.blocked') : left}</span>`}
+    </div></div>`;
+}
+
+function patronNews(k) {
+  const pm = saidThisWeek('petMsg'), boons = patronBoons();
+  const offers = G.contracts.filter(c => c.patron === k), asked = offers.find(c => c.asked);
+  const work = $t('main.powers.work', { offers: offers.length, away: G.jobs.filter(j => j.patron === k).length });
+  return `${pm && PATRONS[pm.k] ? `<span class="powernote ${pm.ok ? 'good' : 'bad'}" role="status"><span>${PATRONS[pm.k].name}</span>${pm.text}</span>` : ''}
+    ${patronRequest()}
+    ${boons ? `<div class="powernote">${boons}</div>` : ''}
+    <div class="powerwork"><button class="mini" data-act="goto" data-v="contracts">${$t('main.powers.board')} &rarr;</button>${work}</div>
+    ${asked ? `<div class="powernote gold">${$t('main.powers.named')} · ${CONTRACTS[asked.type].name}. ${$t('main.contracts.ignore')}</div>` : ''}
+    ${PATRON_WAYS[k].map(([c, t]) => `<div class="powerway"><b class="${c}">${c === 'good' ? $t('main.viewPatrons.cards.pleased_by') : $t('main.viewPatrons.cards.angered_by')}</b> ${t}</div>`).join('')}`;
+}
+
+function viewPatrons() {
+  const named = G.contracts.find(c => c.asked);
+  const k = ui.petSel || (G.request && !G.request.done && G.request.patron) || (named && named.patron) || PATRON_ORDER[0];
+  const f = G.patrons[k], next = PATRON_MARKS[k].find(m => m > f);
+  const head = (icon, title, note = '') => `<h3>${campSign(icon)}${title}${note ? `<span>${note}</span>` : ''}</h3>`;
+  return `<div class="fill one"><div class="trade powers">
+    <div class="marketbar"><h2>${titleCrest()}${TAB_NAMES.patrons}</h2>
+      <span>${campSign('purse')}<b>${$t('main.market.denarii', { n: G.denarii })}</b></span>
+      <span${tip($t('main.viewPatrons.what_the_guild_pays_you_every'))}>${$t('main.viewPatrons.stipend_stipend_a_week', { stipend: stipend() })}</span>
+      <span${tip('favour')}>${$t('main.powers.decay', { week: nextMarket() })}</span>
+      ${facButton('shrine')}</div>
+    <div class="powerseats">${PATRON_ORDER.map(id => patronSeat(id, k)).join('')}</div>
+    <div class="powergrid">
+      <section class="powerperks">
+        ${head('temple', $t('main.powers.benefits'), next ? $t('main.powers.next', { n: Math.ceil(next - f) }) : $t('main.viewPatrons.cards.every_mark_reached'))}
+        <ul tabindex="0" data-pane="benefits-${k}">${patronBenefits(k, f)}</ul>${patronGift(k, f)}
+      </section>
+      <section class="powerasks">
+        ${head('book', $t('main.powers.petitions'), $t('main.powers.limit'))}
+        <div class="petlist" tabindex="0" data-pane="petitions-${k}">${PETITIONS[k].map(P => patronPetition(k, P)).join('')}</div>
+      </section>
+      <section class="powernews">
+        ${head('map', $t('main.powers.news'))}
+        <div tabindex="0" data-pane="news-${k}-${saidThisWeek('petMsg') ? ui.petMsg.k : ''}-${G.day}">${patronNews(k)}</div>
+      </section>
+    </div>
+  </div></div>`;
+}
+
 
 function swatch(id) {
   const d = id && (houseDef(id) || visitorOf(id));
@@ -2989,6 +3053,7 @@ function afterLoad() {
   ui.cside = 'offers'; ui.csel = ui.roadJob = ui.promise = null; ui.cpicks = {}; ui.cterms = {};
   ui.sside = 'stock'; ui.smithtool = 'give'; ui.isel = ui.smithman = null;
   ui.marketReceipt = ui.mktMsg = ui.mseller = ui.msel = null; ui.mside = 'buy'; ui.rtab = 'stats';
+  ui.petSel = ui.petArm = ui.petMsg = null;
   ui.sel = null; ui.picks = {}; ui.wagers = {}; ui.tpick = null; ui.overShown = false; ui.ruinShown = false; ui.confirmSlot = null; ui.saveMsg = ''; ui.tab = 'ludus';
   render();
   showWhatCame(); showLesson();
@@ -4806,17 +4871,21 @@ const ACTIONS = {
     ui.fireArm = null;
     dismissStaff(v); save(); render();
   },
+  patron(v) { ui.petSel = v; ui.petArm = null; render(); },
+  petcancel() { ui.petArm = null; render(); },
   // A petition spends favour, so it is asked twice.
   petition(v, w) {
-    const key = v + ':' + w;
-    if (ui.petArm !== key) { ui.petArm = key; SFX.ui('warn'); render(); return; }
+    const P = (PETITIONS[v] || []).find(p => p.id === w);
+    if (!P || petitionBlock(v, P)) { ui.petArm = null; return; }
+    ui.petSel = v;
+    if (!petitionArmed(v, w)) { weekSaid('petArm', { k: v, id: w, favor: G.patrons[v] }); SFX.ui('warn'); render(); return; }
     ui.petArm = null;
     const r = petition(v, w);
     weekSaid('petMsg', { k: v, ok: r.ok, text: r.text });
     SFX.ui(r.ok ? 'chime' : 'thud'); save(); render();
   },
-  tithe() { if (payTithe()) { SFX.ui('coin'); save(); render(); } },
-  gift(v) { if (sendGift(v)) { save(); render(); } },
+  tithe() { if (payTithe()) { ui.petSel = ui.petSel || G.request.patron; ui.petArm = null; SFX.ui('coin'); save(); render(); } },
+  gift(v) { if (sendGift(v)) { ui.petArm = null; save(); render(); } },
   perk(v) {
     const g = byId(v); if (!g || g.perkPending <= 0) return;
     perkOffer(g); save(); ui.perkArm = null;
@@ -5628,6 +5697,7 @@ document.addEventListener('keydown', e => {
     else if (k === 'h' || k === 'F1') { e.preventDefault(); SFX.ui('scroll'); ACTIONS.help(); }
     return;
   }
+  if (held && k === 'Enter' && at.closest('.powers')) { e.preventDefault(); return; }
   if (villageKey(e, true)) { e.preventDefault(); return; }
   if (held) return;
   if (k === 'h' || k === 'F1') { e.preventDefault(); SFX.ui('scroll'); ACTIONS.help(); return; }
@@ -5879,6 +5949,9 @@ document.addEventListener('keydown', e => {
   }
   if (!$('#modal').hidden || modalQueue.length || titleOn()) return;      // (the main menu is not left by Esc, and has no menu over it)
   if (manOpen() && $('#arena').hidden) return;      // a man's page is up: Esc shuts it
+  if (!G.field && $('#arena').hidden && $('#view [data-act=petcancel]')) {
+    e.preventDefault(); e.stopPropagation(); ACTIONS.petcancel(); return;
+  }
   if (G.field && $('#arena').hidden && typeof prov !== 'undefined' && prov.big) return;      // the whole map is up: Esc folds it
   if (G.field && $('#arena').hidden && typeof landIdle === 'function' && landIdle()) return;      // a place is being looked at, and nothing there waits on an answer: Esc goes back to the road
   e.preventDefault(); e.stopPropagation();

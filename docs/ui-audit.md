@@ -1,6 +1,6 @@
 # Ludus Magnus · UI audit
 
-**25 open** · [24 completed](#completed)
+**24 open** · [25 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
@@ -17,11 +17,6 @@ The art checklist from #91, developer panel, operating system file pickers, desk
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
 
 ## Patrons, rivals and friends
-
-- [ ] **16 · Patrons and favours** — No dedicated pass
-  - Temple of Nemesis → Patrons
-  - The three powers, standing and decay, requests, gifts, petitions, tithes, boons and stipends. Check the costs and locked reasons alongside each action.
-  - [main.js L1922](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1922) · [main.js L1941](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1941)
 
 - [ ] **17 · Rival houses** — No dedicated pass
   - The Crossed Swords → Standing
@@ -239,6 +234,13 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - A job ends → queued report
   - Read the outcome, pay on return, changes in favour, work reputation and fame, and each fighter’s condition without dropdowns. Step through simultaneous reports with Next report or Continue. Unread reports survive a reload and older reports keep their original text.
   - [main.js L1507](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1507) · [jobs.js L399](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/jobs.js#L399) · [jobs.js L479](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/jobs.js#L479)
+
+### Patrons, rivals and friends
+
+- [x] **16 · Patrons and favours** — [PR 113](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/113)
+  - Temple of Nemesis → Patrons
+  - Compare the three patrons by portrait. Check standing, benefits, stipends and the next loss of favour. Preview gifts and petitions with costs and lock reasons, confirm or cancel directly, and track requests, offerings, contracts and active boons without dropdowns.
+  - [main.js L1922](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1922) · [main.js L1941](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1941)
 
 ### Already redesigned
 
