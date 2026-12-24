@@ -683,6 +683,21 @@ test('rival houses: dealings, challenges, and the houses fighting each other', (
   assert(G.fame < f0 + 1, 'ducking your own challenge costs fame');
 }));
 
+test('visiting houses: sending a visitor home needs a fresh decision after switching houses or weeks', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad();
+  villagePlace('rivals'); ui.tab = 'rivals';
+  const { id } = admitHouse(houseCode());
+  ACTIONS.rowsel('hsel', id); ACTIONS.visitgo(id);
+  assert(visitorOf(id) && visitRemovalArmed(id), 'the first press only asks');
+  ACTIONS.rowsel('hsel', G.houses[0].id); ACTIONS.visitgo(id);
+  ACTIONS.rowsel('hsel', id); ACTIONS.visitgo(id);
+  assert(visitorOf(id) && visitRemovalArmed(id), 'coming back to the visitor asks again');
+  G.day++; ACTIONS.visitgo(id);
+  assert(visitorOf(id) && visitRemovalArmed(id), 'the new week needs its own confirmation');
+  ACTIONS.visitgo(id);
+  assert(!visitorOf(id) && !ui.visitArm, 'a confirmed departure clears the question');
+}));
+
 test('visiting houses: a house goes into a code and comes out of it the same, and a bad code is refused', () => game()(function () {
   newGame();
   for (let i = 0; i < 9; i++) { const g = welcome(makeGladiator(26 + i * 3)); G.roster.push(g); }

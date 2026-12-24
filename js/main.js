@@ -999,7 +999,7 @@ function renderView() {
   const el = $('#view'), keep = {}, page = onStreet() ? 'street' : ui.tab;
   if (ui.shown !== page) {
     if (ui.shown === 'patrons') ui.petSel = ui.petArm = null;
-    if (ui.shown === 'rivals') { ui.dealArm = null; ui.houseNews = false; }
+    if (ui.shown === 'rivals') { ui.dealArm = ui.visitArm = null; ui.houseNews = false; }
     ui.stakeArm = null; ui.watchArm = false; ui.marketReceipt = null;
     if (page === 'contracts') ui.cside = 'offers';
     ui.sellArm = ui.fireArm = ui.forgetArm = null;
@@ -2711,10 +2711,14 @@ function visitorRows() {
   const today = (G.bouts || []).filter(b => !b.done && b.visitId);
   return (G.visitors || []).map(X => `<span class="chip pick vis ${ui.hsel === X.id ? 'on' : ''}" data-act="rowsel" data-v="hsel" data-w="${X.id}"${tip($t('main.visitorRows.name_v_v2_as_they_stood_on_their', { name: X.name, v: X.won + X.lost ? $t('main.visitorRows.lost_to_you_won_to_them', { lost: X.lost, won: X.won }) : $t('main.visitorRows.never_met'), v2: X.men.length ? `${X.men.length} ${X.men.length === 1 ? 'man' : 'men'}` : $t('main.visitorRows.no_man_left'), day: X.day, v3: today.some(b => b.visitId === X.id) ? $t('main.visitorRows.on_this_weeks_card') : '' }))}>${swatch(X.id)}${X.name} <small>${X.won + X.lost ? `${X.lost}&ndash;${X.won}` : X.men.length ? $t('main.visitorRows.length_men', { length: X.men.length }) : 'none left'}${today.some(b => b.visitId === X.id) ? $t('main.visitorRows.this_week') : ''}</small></span>`).join('');
 }
+function visitRemovalArmed(id) {
+  const a = saidThisWeek('visitArm');
+  return a && a.id === id && ui.hsel === id;
+}
 function visitorDetail(X) {
   const men = X.men.slice().sort((a, b) => rating(b) - rating(a)), best = G.roster.slice().sort((a, b) => rating(b) - rating(a))[0];
   const styles = STATS.map(k => [k, men.filter(e => styleOf(e) === k).length]).filter(x => x[1]).map(([k, n]) => `<span class="sk">${ic(k)}<b class="num">${n}</b></span>`).join('');
-  const card = (G.bouts || []).filter(b => !b.done && b.visitId === X.id), armed = ui.visitArm === X.id;
+  const card = (G.bouts || []).filter(b => !b.done && b.visitId === X.id), armed = visitRemovalArmed(X.id);
   let home = 0;
   TIERS.forEach((t, i) => { if (X.fame >= t.fame) home = i; });
   const list = men.map(e => `<div class="lrow lud rivalrow" style="cursor:var(--cur)"${tip(`${e.name} carries ${abilitiesOf(e).map(a => a.name).join(', ') || $t('main.boutCard.foes.no_abilities')}.${e.traits.length ? '\n' + e.traits.map(t => TRAITS[t].name + ': ' + TRAITS[t].desc).join('\n') : ''}`)}>
@@ -3253,7 +3257,7 @@ function afterLoad() {
   ui.sside = 'stock'; ui.smithtool = 'give'; ui.isel = ui.smithman = null;
   ui.marketReceipt = ui.mktMsg = ui.mseller = ui.msel = null; ui.mside = 'buy'; ui.rtab = 'stats';
   ui.petSel = ui.petArm = ui.petMsg = null;
-  ui.hsel = ui.dealArm = ui.dealMsg = null; ui.houseNews = false;
+  ui.hsel = ui.visitArm = ui.dealArm = ui.dealMsg = null; ui.houseNews = false;
   ui.tavMsg = ui.tavRoll = ui.nightOffer = null;
   ui.sel = null; ui.picks = {}; ui.wagers = {}; ui.tpick = null; ui.overShown = false; ui.ruinShown = false; ui.confirmSlot = null; ui.saveMsg = ''; ui.tab = 'ludus';
   render();
@@ -4776,7 +4780,7 @@ const ACTIONS = {
   },
   dossier(v) { if (manOpen()) return ACTIONS.manopen(v); ui.sel = +v; villageWalkTo('ludus'); render(); },      // (a friend or a rival clicked in a man's story: on his page, the page turns to that man)
   rowsel(v, w) {
-    if (v === 'hsel') { ui.dealArm = null; ui.houseNews = false; }
+    if (v === 'hsel') { ui.dealArm = ui.visitArm = null; ui.houseNews = false; }
     if (v === 'bsel' && String(ui.bsel) !== String(w)) { ui.stakeArm = null; ui.watchArm = false; }
     ui[v] = /^\d+$/.test(w) ? +w : w; render();
     if (['csel', 'roadJob', 'promise', 'hsel'].includes(v)) {
@@ -4854,7 +4858,8 @@ const ACTIONS = {
     refreshVisit(false); render();
   },
   visitgo(v) {
-    if (ui.visitArm !== v) { ui.visitArm = v; SFX.ui('warn'); render(); return; }
+    if (ui.hsel !== v || !visitorOf(v)) return;
+    if (!visitRemovalArmed(v)) { weekSaid('visitArm', { id: v }); SFX.ui('warn'); render(); return; }
     ui.visitArm = null;
     if (dismissVisitor(v)) { prunePicks(); SFX.ui('gate'); }
     render();
@@ -4887,7 +4892,7 @@ const ACTIONS = {
     SFX.ui(r.ok ? 'chime' : 'thud'); save(); render(); nightModal();
   },
   // A dealing with a house: those that cannot be taken back are asked twice.
-  hpage(v) { ui.houseNews = v === 'news'; ui.dealArm = null; render(); },
+  hpage(v) { ui.houseNews = v === 'news'; ui.dealArm = ui.visitArm = null; render(); },
   hcancel() { ui.dealArm = null; render(); },
   hdeal(v, w) {
     const H = houseOf(v); if (!H || ui.hsel !== v) return;
