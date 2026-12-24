@@ -381,9 +381,9 @@ test('interface wiring: every button, field and tooltip has a handler', () => {
   assert(main.includes('  menu() {') && main.includes("e.key !== 'Escape'") && !html.includes('data-act="menu"') && read('desktop/Program.cs').includes('WindowCloseRequested'), 'the menu is wired to Esc and to the window');
   for (const act of ['menupage', 'menuset', 'menusave', 'menusaves', 'menuhelp', 'menuexit', 'fullscreen']) assert(main.includes('  ' + act + '('), 'the menu has no ' + act);
   // the quests window: a button in the province, a key, and a way to set out from it
-  { const pv = read('js/province.js'); assert(pv.includes('function questsPage()') && main.includes('function journalModal()') && pv.includes('data-act="quests"') && pv.includes('data-act="questgo"') && main.includes('  quests() {') && main.includes('  questgo(v) {') && main.includes("if (k === 'q') { e.preventDefault(); ACTIONS.quests(); }"), 'the quests window is not wired to its button, its key and its way out');
+  { const pv = read('js/province.js'); assert(pv.includes('function questsPage()') && main.includes('function journalModal()') && pv.includes('data-act="quests"') && pv.includes('data-act="questgo"') && main.includes('  quests(v) {') && main.includes('  questgo(v) {') && main.includes("if (k === 'q') { e.preventDefault(); ACTIONS.quests(); }"), 'the quests window is not wired to its button, its key and its way out');
     for (const kind of ['quest', 'done', 'asking', 'bounty', 'journey', 'eagle']) assert(pv.includes("card('" + kind + "'"), 'the quests window leaves out: ' + kind);
-    assert(main.includes('  questdrop(v) {') && pv.includes('data-act="questdrop"') && main.includes('Open the quests window'), 'a quest cannot be given up from the window, or the window cannot be opened from the town');
+    assert(main.includes('  questdrop(v) {') && pv.includes('data-act="questdrop"') && main.includes('data-act="quests">Quest log</button>'), 'a quest cannot be given up from the window, or the window cannot be opened from the town');
     // the journal it is a page of: J anywhere, Q out in the province, either shuts it; a button in the side bar, the menu and the record house
     assert(main.includes("if (k === 'j') { e.preventDefault(); ACTIONS.journal(); return; }") && main.includes("if ((k === 'q' || k === 'j') && journalUp()) { e.preventDefault(); closeModal(); }") && /\$\('#sidefoot'\)\.innerHTML = `<button class="wide half" data-act="journal"/.test(main) && main.includes('data-act="journal" data-v="story"'), 'the journal is not wired to its keys, the side bar and the record house'); }
   assert(main.includes('>Journey promised</span>${journeyGo(g)}') && main.includes('function journeyGo(g, label) {') && main.includes("if (!G.field || !g.quest"), 'a promised journey has no way to set out for it from where it is named');
@@ -4823,6 +4823,82 @@ test('fighter stories: bonds, grief, vows and promises', () => game()(function (
   assert(G.roster.length === n - 1 && G.fame > fame && !G.roster.includes(c), 'keeping your word frees him and earns fame');
   assert(Object.keys(EVENTS).every(id => !EVENTS[id].auto || id === 'promiseDue' || id === 'quest' || id === 'errandOffer' || id === 'errandThanks' || id === 'magistrateHoney' || EVENTS[id].field || EVENTS[id].wild || EVENTS[id].saga || id === 'eagleHome' || Object.values(QUESTS).some(Q => Q.finale === id)) && !badNumber(G), 'only promises, the chapters of the main story and matters from the road are raised outside the weekly roll');
 }));
+
+test('contracts and journeys: the risk preview separates wounds from deaths', () => wholeGame()(function () {
+  newGame();
+  const close = (a, b) => Math.abs(a - b) < 1e-9;
+  const [light, safe] = roadRisk({ danger: 0.4 }, 0.5);
+  assert(close(light, 0.4 * (0.28 + 0.6) / 2) && !safe, 'light work can wound but never kill');
+  const [hurt, lost] = roadRisk({ danger: 0.8 }, 0.75);
+  assert(close(lost, 0.25 * 0.8 * 0.6 * clamp(0.2 - mercyBonus(), 0.02, 0.3)), 'only failure can kill');
+  assert(close(hurt + lost, 0.8 * (0.75 * 0.28 + 0.25 * 0.6)), 'fatal wounds are counted once');
+}));
+
+test('contracts and journeys: each offer quotes its own terms, team and consequences before dispatch', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad(); G.tut.on = false; villagePlace('contracts'); ui.tab = 'contracts';
+  const [a, b] = G.roster, c = makeContract('caravan', 1), light = makeContract('tutor', 1);
+  G.contracts = [c, light]; G.day = 12; G.denarii = 0;
+  Object.assign(c, { days: 4, asked: true, pay: 150, favor: 4 });
+  const board = () => {
+    const html = viewContracts();
+    assert(!/<(select|details|summary|datalist)\b|aria-haspopup|undefined|NaN/.test(html), 'visible choices with valid figures on ' + ui.cside);
+    return html;
+  };
+  const first = board();
+  assert(first.includes('Asked by name') && first.includes('3 favour') && first.includes('misses the games on week 13'), 'the patron and the games matter');
+  assert(first.includes('data-w="standard" aria-pressed="true"') && first.includes('data-act="cbest"') && first.includes('data-w="hazard"'), 'all terms and best team available');
+  ACTIONS.cpick(c.id, a.id); ACTIONS.cpick(c.id, a.id);
+  assert(!ui.cpicks[c.id].length, 'select and clear a man');
+  b.injury = 2; ACTIONS.cpick(c.id, b.id); ACTIONS.cbest(c.id);
+  assert(!ui.cpicks[c.id].length && board().includes('Injured'), 'an injured man cannot make up the numbers');
+  b.injury = 0; b.morale = 10; ACTIONS.cbest(c.id); ACTIONS.cterms(c.id, 'advance');
+  const advance = board();
+  assert(advance.includes('100 net') && advance.includes('50 now') && advance.includes('50 denarii · +4 favour') && advance.includes('−8 favour') && advance.includes('may not come back'), 'an advance changes pay and failure, a man may desert');
+  ACTIONS.cterms(c.id, 'hazard');
+  const hazard = board();
+  assert(hazard.includes('195 denarii · +2 favour') && hazard.includes('−1 favour now') && hazard.includes('−6 favour'), 'hazard affects the offer before signing');
+  ACTIONS.cterms(c.id, 'provision');
+  assert(board().includes('data-act="csend" data-v="' + c.id + '" disabled'), 'provisions require money in hand');
+  ACTIONS.csend(c.id);
+  assert(!G.jobs.length && G.contracts.includes(c), 'no dispatch on credit');
+  ACTIONS.rowsel('csel', light.id); ACTIONS.cpick(light.id, b.id);
+  assert(!board().includes('data-w="hazard"') && !ui.cpicks[c.id].includes(b.id), 'light work has no hazard pay and a man is picked only once');
+  ACTIONS.rowsel('csel', c.id); ACTIONS.cbest(c.id); G.denarii = 300;
+  const odds = asPct(Math.min(1, contractOdds(c, [a, b]) + 0.08));
+  assert(board().includes('data-w="provision" aria-pressed="true"') && board().includes('>' + odds + '</b>'), 'the chosen terms survive changing offers and improve team odds');
+  ACTIONS.csend(c.id); ACTIONS.csend(c.id);
+  const j = G.jobs[0], road = board();
+  assert(G.jobs.length === 1 && j.terms === 'provision' && j.edge === 0.08 && G.denarii === 270 && a.away === j.id && b.away === j.id, 'dispatch and charge exactly once');
+  assert(ui.cside === 'road' && ui.roadJob === j.id && road.includes('Provisioned') && road.includes('Back in week 16') && road.includes('data-act="manopen"'), 'follow the party and its terms');
+  j.abandon = true;
+  assert(board().includes('Called home early') && !board().includes('Chance of success'), 'a recalled party has no promised pay');
+  ACTIONS.panetab('cside', 'offers'); G.contracts = [];
+  assert(!board().includes('data-act="csend"') && board().includes('data-act="caround"'), 'an empty board can still ask around');
+  const coins = G.denarii; ACTIONS.caround(); ACTIONS.caround();
+  assert(G.contracts.length === 1 && G.denarii === coins - askAroundCost() && ui.csel === G.contracts[0].id, 'one new offer for one fee');
+  afterLoad();
+  assert(!Object.keys(ui.cpicks).length && !Object.keys(ui.cterms).length && ui.cside === 'offers', 'no drafts carry into another campaign');
+}));
+
+test('contracts and journeys: personal promises open the matching story and journal, with travel only in the province', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad(); G.tut.on = false; villagePlace('contracts'); ui.tab = 'contracts';
+  const [a, b] = G.roster;
+  G.day = 14; G.tally.wins = 1;
+  a.quest = { id: 'village', since: 1 }; b.quest = { id: 'brother', since: 2, heard: true };
+  render(); ACTIONS.panetab('cside', 'journeys'); ACTIONS.rowsel('promise', b.id);
+  const page = viewContracts(), card = questBlock(b);
+  assert(page.includes(card) && manPage(b).includes(card) && manPage(b).includes('Back to the contract board'), 'the board and story share the selected journey and a way back');
+  assert(card.includes(questWhere(b)) && card.includes('−8 morale in 3 weeks'), 'show the destination and time until the next loss of morale');
+  assert(!page.includes('data-act="questgo"') && !/<(select|details)\b|aria-haspopup/.test(page), 'at the school, there are no travel orders or dropdowns');
+  ACTIONS.quests(b.id);
+  assert(ui.qpick === 'j' + b.id && modalQueue[0].includes(QUESTS.brother.name.toLowerCase()) && !modalQueue[0].includes('data-act="questgo"'), 'the chosen journey is selected in the journal');
+  closeModal();
+  assert(wildEnter(), 'the school leaves town');
+  assert(questBlock(b).includes('data-act="questgo" data-v="' + questMarkId(b) + '"'), 'set out for the actual destination');
+  b.away = 123;
+  assert(!questBlock(b).includes('data-act="questgo"') && !questBlock(b).includes('−8 morale'), 'wait until he is back with the school');
+}));
+
 
 test('contracts: terms, a name for good work, and asking around', () => game()(function () {
   newGame(); G.denarii = 500;
