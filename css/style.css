@@ -1290,7 +1290,7 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 }
 
 /* ---- saves ---- */
-#modal #modalBox.helpbox, #modal #modalBox.codexbox, #modal #modalBox.perkwide,
+#modal #modalBox.helpbox, #modal #modalBox.codexbox, #modal #modalBox.perkwide, #modal #modalBox.freebox,
 #modal #modalBox.savebox, #modal #modalBox.menubox, #modal #modalBox.questbox {
   width: calc(100% - 24px); max-width: 1020px; max-height: calc(var(--vh, 100vh) - 26px); padding: 14px 20px;
   color: #ffefd1; background: var(--grain), radial-gradient(ellipse at top, #503121, #251712 78%);
@@ -1446,6 +1446,78 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 #tutor.bubble .who { color: #764213; font-weight: bold; }
 /* The light on what he is speaking of: a veil over the page, with holes cut in it over that and over himself. */
 #spot { position: fixed; inset: 0; z-index: 16; pointer-events: none; background: rgba(8, 5, 3, .42); }
+
+/* ---- the wooden sword ---- */
+#modal #modalBox.freebox { max-width: 740px; padding: 16px; container: ceremony / inline-size; }
+.freedom { display: flex; flex-direction: column; max-height: calc(var(--vh, 100vh) - 60px); font: 16px/1.38 Georgia, serif; text-align: center; overflow-wrap: anywhere; }
+.freedom > .pane { overflow-y: auto; }
+.freehero {
+  position: relative; isolation: isolate; display: flex; align-items: center; gap: 20px; padding: 16px 24px;
+  color: #ffedd1; text-align: left; border: 1px solid #c18e51; background: #481916; text-shadow: 0 2px 3px #140906;
+}
+.freehero [data-evart], .freehero::after { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.freehero [data-evart] { object-fit: cover; object-position: center 55%; image-rendering: pixelated; }
+.freehero::after { content: ""; background: var(--grain), linear-gradient(95deg, #30110f 5%, #651e18 28%, #390e0cdb 46%, #33121122 77%); box-shadow: inset 0 0 0 3px #250f0c55, inset 0 -12px 24px #18080688; }
+.freehero .portrait { flex: none; width: 96px; height: 112px; box-shadow: 0 0 0 2px #271008, 0 0 0 3px #daab61, 0 6px 12px #150805b3; }
+.freehero > div { min-width: 0; max-width: 52%; }
+.freehero span, .freedom h4 { font: 700 13px/1.25 var(--display); color: #ffdb8d; letter-spacing: .12em; text-transform: uppercase; }
+#modalBox .freehero h2 { margin: 1px 0 3px; padding: 0; border: 0; color: #ffe6b5; font: 700 28px/1.15 var(--display); letter-spacing: .055em; text-shadow: 0 2px #250b06; }
+.freerecord { margin-top: 4px; font-size: 14px; }
+.freerecord b { font: bold 16px Consolas, monospace; color: #ffda87; }
+.freerecord b + b { margin-left: 12px; }
+.rudis { display: flex; gap: 15px; align-items: center; margin: 12px 0 3px; }
+.rudis::before, .rudis::after { content: ""; flex: 1; height: 1px; background: linear-gradient(to right, transparent, #cc9b5b); }
+.rudis::after { transform: scaleX(-1); }
+.rudis svg { width: min(218px, 68%); filter: drop-shadow(0 3px 2px #100705); }
+#modalBox .freedom h3 { margin: 0; color: #ffdc92; font: 700 24px/1.25 var(--display); text-transform: uppercase; letter-spacing: .075em; }
+#modalBox .freedom p { margin: 6px auto 0; max-width: 54ch; text-wrap: pretty; }
+.freekit { margin-top: 4px; color: #e5cba6; font-size: 14px; font-style: italic; }
+.freeimpact { margin: 16px 0; display: grid; grid-template-columns: minmax(150px, 30%) minmax(0, 1fr); gap: 10px; }
+.freeimpact > div { padding: 14px 18px; background: #190e09a1; border: 1px solid #94683e; box-shadow: inset 0 0 0 3px #0c040548; }
+.freedom h4 { margin: 0; }
+.freeimpact .freefame { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: var(--grain), radial-gradient(ellipse at top, #693122, #2d1410); }
+.freefame svg { width: 52px; }
+.freefame b { color: #ffdc92; font: 700 27px/1.2 var(--display); text-shadow: 0 2px #250c04; }
+.freefame span, .freemorale li > span + span { font: 15px Consolas, monospace; color: #f4dec1; }
+.freemorale { align-content: center; text-align: left; }
+#modalBox .freemorale ul { margin: 7px 0 0; padding: 0; }
+.freemorale li { display: grid; grid-template-columns: minmax(0, 1fr) auto 48px; gap: 12px; padding: 6px 0; border-top: 1px solid #ae7e454d; align-items: center; }
+.freemorale li:last-child { padding-bottom: 0; }
+#modalBox .freemorale small { display: inline-block; font: italic 14px Georgia, serif; color: #ffcb81; margin-left: 4px; }
+.freemorale li b { text-align: right; color: #bce996; font: bold 15px Consolas, monospace; }
+.freeactions { flex: none; display: flex; justify-content: center; gap: 12px; padding-top: 13px; border-top: 1px solid #a57643; }
+.freeactions button { min-width: min(32%, 160px); min-height: 42px; white-space: normal; }
+.freeactions .key { font: bold 12px Consolas, monospace; border: 1px solid #d3ac73; color: #ffda92; margin-left: 5px; padding: 1px 4px; }
+@container ceremony (max-width: 545px) {
+  .freedom { font-size: 15px; }
+  .freehero { gap: 13px; padding: 12px; font-size: 14px; }
+  .freehero::after { background: linear-gradient(95deg, #4a1514, #44130fec 42%, #260d0a80); }
+  .freehero .portrait { width: 72px; height: 84px; }
+  .freehero > div { max-width: none; }
+  #modalBox .freehero h2 { font-size: 21px; }
+  .freehero span, .freedom h4 { font-size: 12px; }
+  .rudis { margin-top: 8px; }
+  .rudis svg { width: min(165px, 64%); }
+  #modalBox .freedom h3 { font-size: 19px; }
+  .freeimpact { margin: 11px 0; grid-template-columns: minmax(0, 1fr); gap: 7px; }
+  .freeimpact > div { padding: 10px 12px; }
+  .freeimpact .freefame { flex-direction: row; flex-wrap: wrap; gap: 2px 9px; }
+  .freefame svg { width: 32px; }
+  .freefame b { font-size: 20px; }
+  .freemorale li { gap: 6px; grid-template-columns: minmax(0, 1fr) auto 38px; }
+  .freemorale li > span + span, .freemorale li b, .freefame span { font-size: 14px; }
+  .freeactions { padding-top: 10px; gap: 8px; }
+  .freeactions button { padding: 7px; font-size: 13px; }
+  .freeactions .key { display: none; }
+}
+@media (max-width: 600px), (max-height: 600px) { #modal #modalBox.freebox { padding: 12px; } }
+@media (max-height: 600px) {
+  .freedom { max-height: calc(var(--vh, 100vh) - 52px); }
+  .freehero { padding: 9px 12px; }
+  .freehero .portrait { width: 72px; height: 84px; }
+  .freeimpact { margin: 9px 0; }
+  .freemorale li { padding: 4px 0; }
+}
 
 /* ---- choosing a perk ---- */
 #modal #modalBox.perkwide { container: perks / inline-size; padding: 16px; }

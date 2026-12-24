@@ -936,14 +936,21 @@ function buyMan(g) {
 // The wooden sword. A man who has won this many times may be given it for the asking; one who was promised it has it
 // when the promise falls due, whatever he has won. He leaves for good, the city hears of it, and every man left in
 // the yard is the better for having seen it. Returns the fame of it (whoever gives it says so in the log).
-const FREE_WINS = 8;
+const FREE_WINS = 8, FREE_MORALE = 20, FREE_FRIEND = 10;
 const canFree = g => g.wins >= FREE_WINS;
 const freeFame = g => 40 + g.wins * 5;
+// Keep the names and starting morale for the ceremony. Leaving the school dissolves the bonds.
+function freedomWitnesses(g) {
+  return G.roster.filter(x => x !== g).map(man => {
+    const bond = bondBetween(g, man), friend = !!bond && bond.type === 'friend';
+    return { man, friend, before: man.morale, after: clamp(man.morale + FREE_MORALE + (friend ? FREE_FRIEND : 0), 0, 100) };
+  });
+}
 function freeMan(g) {
   const gain = freeFame(g);
   G.roster = G.roster.filter(x => x !== g); departed(g, 'freed');
   G.fame += gain;
-  G.roster.forEach(x => { x.morale = clamp(x.morale + 20, 0, 100); });
+  G.roster.forEach(x => { x.morale = clamp(x.morale + FREE_MORALE, 0, 100); });
   return gain;
 }
 // What a building must have standing before it can be begun ('' if nothing).
@@ -1722,7 +1729,7 @@ function departed(g, why, killer) {
     } else if (b.type === 'friend' && why === 'sold') {
       o.morale = clamp(o.morale - 12, 0, 100); addStory(o, $t('sim.departed.watched_his_friend_name_sold', { name: g.name }));
     } else if (b.type === 'friend') {
-      o.morale = clamp(o.morale + 10, 0, 100); addStory(o, $t('sim.departed.saw_his_friend_name_walk_free', { name: g.name }));
+      o.morale = clamp(o.morale + FREE_FRIEND, 0, 100); addStory(o, $t('sim.departed.saw_his_friend_name_walk_free', { name: g.name }));
     } else if (why === 'dead') {
       o.morale = clamp(o.morale - 5, 0, 100); addStory(o, $t('sim.departed.found_the_yard_too_quiet_without', { name: g.name }));
     }

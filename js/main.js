@@ -467,6 +467,64 @@ function showWhatCame() { showReports(); if (G.pendingEvent) showEvent(); checkE
 function fieldDayDone() { render(); showWhatCame(); }
 
 // ---------- help: the keys and the rules of the trade, in one place ----------
+// The rudis, a wooden sword given to a fighter on his release.
+function woodenSword() {
+  return `<svg viewBox="0 0 248 40" aria-hidden="true">
+    <path fill="#532712" stroke="#f1c078" d="M57 9L211 11 245 20 211 29 57 31Z"/>
+    <path fill="#dda15a" d="M58 10L211 12 241 20H58Z"/><path fill="#a15a29" d="M58 20H241L211 28 58 30Z"/>
+    <path fill="#ffe0a0" d="M58 10L211 12 240 20 209 15 58 14Z"/><path fill="#7b3c1b" d="M58 30L211 28 240 20 209 25 58 26Z"/>
+    <path fill="none" stroke="#7c381c" d="M61 17Q86 19 108 17T177 18M78 23Q103 21 144 24T208 23M187 17L211 18"/>
+    <path fill="#f1ba6b" d="M60 19L231 20 60 21Z"/>
+    <path fill="#85351e" stroke="#edbb72" d="M10 14H53V26H10Z"/>
+    <path stroke="#e09a54" stroke-width="2" d="M17 14L21 26M23 14L27 26M29 14L33 26M35 14L39 26M41 14L45 26"/>
+    <path fill="#bd7939" stroke="#ffdd95" stroke-width="1.5" d="M47 5Q47 2 51 2L62 5V35L51 38Q47 38 47 35Z"/>
+    <path fill="#75341c" d="M50 5L55 6V34L50 35Z"/><circle cx="11" cy="20" r="9" fill="#ad6029" stroke="#fbd389" stroke-width="2"/>
+    <path fill="#ffda87" d="M11 14L15 20 11 26 7 20Z M56 13L60 20 56 27 52 20Z"/>
+  </svg>`;
+}
+
+// Only the review has a live grant. The receipt cannot be used for a second fighter.
+const freedomHead = id => `<div class="freedom" data-grant="${id}">`;
+// Only the first page projects morale. Read the actual totals once he has left.
+function showFreedom(g, men, kit, gain) {
+  const done = gain !== undefined, fame = done ? G.fame - gain : G.fame, amount = done ? gain : freeFame(g);
+  const rows = men.map(({ man, friend, before, after }) => {
+    const end = done ? man.morale : after, change = Math.round(end) - Math.round(before);
+    return `<li><span>${esc(man.name)}${friend ? ` <small>${$t('main.storyBlock.people.friend')}</small>` : ''}</span>
+      <span>${Math.round(before)} &rarr; ${Math.round(end)}</span><b>${change ? '+' + change : $t('main.freedom.full')}</b></li>`;
+  }).join('');
+  const title = done ? $t('main.freedom.granted') : $t('main.ACTIONS.free.the_wooden_sword');
+  const html = `${freedomHead(done ? '' : g.id)}<div class="pane">
+    <div class="freehero">
+      <canvas data-evart="fields" width="590" height="190" aria-hidden="true"></canvas>
+      <canvas class="portrait" width="192" height="224" aria-hidden="true"></canvas>
+      <div><span>${RANKS[g.rank].name}</span><h2>${esc(g.name)}<span class="sr"> · ${title}</span></h2>
+        <div>${$t('main.freedom.origin', { name: CLASSES[g.cls].name, origin: g.origin })}</div>
+        <div class="freerecord"><b>${g.wins}</b> ${$t('main.manPage.wins')} <b>${g.losses}</b> ${g.losses === 1 ? $t('main.manPage.loss') : $t('main.manPage.losses')}</div>
+      </div>
+    </div>
+    <div class="rudis">${woodenSword()}</div>
+    <h3>${title}</h3>
+    <p>${done ? $t('main.freedom.farewell', { name: esc(g.name) }) : $t('main.freedom.ask', { name: esc(g.name) })}</p>
+    ${kit ? `<div class="freekit">${done ? $t('main.freedom.returned') : $t('main.freedom.returns')}</div>` : ''}
+    <div class="freeimpact">
+      <div class="freefame">${titleCrest()}<h4>${$t('main.freedom.school_fame')}</h4>
+        <b>+${amount}</b><span>${fame} &rarr; ${fame + amount}</span></div>
+      <div class="freemorale"><h4>${$t('main.freedom.morale')}</h4>
+        ${rows ? `<ul>${rows}</ul>` : `<p>${done ? $t('main.freedom.empty') : $t('main.freedom.last')}</p>`}
+      </div>
+    </div>
+    </div><div class="freeactions">${done ? `<button class="primary" data-act="close">${$t('main.okBtn.continue')}</button>` :
+      `<button data-act="close">${$t('main.saveActions.cancel')} <span class="key">Esc</span></button>
+      <button class="primary" data-act="grantfree" data-v="${g.id}">${$t('main.freedom.grant')}</button>`}</div>
+  </div>`;
+  if (done) { modalQueue[0] = html; paintModal(); } else showModal(html);
+  // His portrait can no longer be looked up by roster id after the grant.
+  const face = $('#modalBox .freehero .portrait');
+  if (face && face.getContext) drawPortrait(face, g, 0);
+  $('#modalBox').scrollTop = 0;
+}
+
 // ---- choosing a perk ----
 // Which perks sit well with which style of fighting: no more than a word of advice.
 const PERK_SUITS = { str: ['brute', 'bloodthirsty', 'lionheart', 'ironhide', 'thickskin', 'killer', 'finisher', 'shieldmate', 'testudo', 'longreach'], agi: ['quick', 'guarded', 'ironlungs', 'tireless', 'showy', 'fleet', 'duelist', 'opener', 'twinfury', 'longnet'], skl: ['keen', 'killer', 'guarded', 'disciplined', 'steady', 'duelist', 'quickstudy', 'undershield', 'ironwill'] };
@@ -653,6 +711,7 @@ function paintModal() {
   $('#modalBox').classList.toggle('reportbox', /^<div class="res[ "]/.test(modalQueue[0]));
   $('#modalBox').classList.toggle('evbox', modalQueue[0].startsWith('<div class="ev">'));
   $('#modalBox').classList.toggle('helpbox', modalQueue[0].startsWith('<div class="help">'));
+  $('#modalBox').classList.toggle('freebox', modalQueue[0].startsWith('<div class="freedom"'));
   $('#modalBox').classList.toggle('perkwide', modalQueue[0].startsWith('<div class="perkbox">'));
   $('#modalBox').classList.toggle('savebox', modalQueue[0].startsWith('<div class="saves">'));
   $('#modalBox').classList.toggle('menubox', modalQueue[0].startsWith('<div class="menu">'));
@@ -4227,12 +4286,17 @@ const ACTIONS = {
   // (What each of these does to the school is a rule, and is in sim.js: here are only the sounds and the screen.)
   sell(v) { const g = byId(v); if (!g) return; playtestSaw('man sold', { type: g.cls, price: sellMan(g), wins: g.wins }); save(); render(); },
   free(v) {
-    const g = byId(v); if (!g || !canFree(g)) return;
-    const gain = freeMan(g);
+    const g = byId(v); if (!g || g.away || !canFree(g) || modalQueue.length) return;
+    showFreedom(g, freedomWitnesses(g), g.gear && SLOTS.some(s => g.gear[s]));
+  },
+  grantfree(v) {
+    const g = byId(v);
+    if (!g || g.away || !canFree(g) || !modalQueue[0] || !modalQueue[0].startsWith(freedomHead(g.id))) return;
+    const men = freedomWitnesses(g), armoury = G.armoury.length, gain = freeMan(g);
     playtestSaw('man freed', { type: g.cls, wins: g.wins });
     log($t('main.ACTIONS.free.name_is_given_the_wooden_sword', { name: g.name, gain }), 'gold');
-    save(); render();
-    showModal(`<h2>${$t('main.ACTIONS.free.the_wooden_sword')}</h2><p>${$t('main.ACTIONS.free.name_takes_the_rudis_from_your', { name: g.name })}</p><p>${$t('main.ACTIONS.free.fame_gain_morale_rises_across', { gain })}</p>${okBtn()}`);
+    SFX.ui('chime'); save(); render();
+    showFreedom(g, men, G.armoury.length > armoury, gain);
   },
   buy(v) { const g = G.market.find(m => m.id === +v), price = g && g.price; if (!buyMan(g)) return; playtestSaw('man bought', { type: g.cls, people: g.origin, price, power: Math.round(power(g)) }); ui.sel = g.id; save(); render(); },
   mhaggle(v) { const m = G.market.find(x => x.id === +v), r = haggle(m); if (r) { weekSaid('mktMsg', { id: +v, ok: r.ok, text: r.text }); SFX.ui(r.ok ? 'coin' : 'thud'); save(); render(); } },
@@ -4786,7 +4850,7 @@ const CLICK_SOUND = {
   visitcopy: '', visitadmit: '', visitgo: '',
   village: '', school: 'tick', regimen: 'tick', keepstaff: 'tick', sel: 'tick', rowsel: 'tick', dtab: 'tick', rtab: 'tick', dossier: 'tick', manjump: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', yardlabels: 'tick', practicefoe: 'tick', speed: 'tick',
   buy: 'coin', smithbuy: 'coin', smithgive: 'coin', smithsell: 'coin', smithup: 'coin', hire: 'coin', build: 'coin', gift: 'coin', sell: 'coin', tenter: 'coin',
-  equip: 'gear', unequip: 'gear', pickperk: '', perkreroll: '', free: 'chime', csend: 'gate',
+  equip: 'gear', unequip: 'gear', pickperk: '', perkreroll: '', free: 'tick', grantfree: '', csend: 'gate',
   saveretry: 'tick', endday: '', forceend: '', makecamp: '', landuse: '', wildclick: '', landclick: '', landspot: '', landleave: '', landenter: '', landcont: 'tick', bigmap: 'scroll', campturn: 'scroll', wildgo: 'tick', manopen: 'tick', manback: 'tick', manturn: 'tick', skipdays: '', fight: '', tfight: '', order: '', pause: 'tick', actall: 'click', rsort: 'tick', help: 'scroll', bbest: 'tick', bfill: 'tick', bclear: 'tick', wagerset: 'tick', lfilter: 'tick', cbest: 'tick', msell: 'warn', fire: 'warn', slotcancel: 'tick', slotdel: 'warn', slotcopy: 'tick', slotrestore: 'warn', slotload: 'chime', fme: '', fhands: 'click', cutins: 'click', abil: 'tick', mute: '', tutarena: 'tick', evopt: 'scroll', skip: '', leavearena: 'tick',
 };
 document.addEventListener('click', e => {
@@ -5099,7 +5163,7 @@ document.addEventListener('keydown', e => {
   const held = e.repeat && !/^Arrow/.test(k);
   if (!$('#modal').hidden) {
     if (held) {
-      if (k === 'Enter' && at.closest('.perkbox')) e.preventDefault();      // Enter also presses a focused button by default
+      if (k === 'Enter' && at.closest('.perkbox, .freedom')) e.preventDefault();      // Enter also presses a focused button by default
       return;
     }
     const btns = [...document.querySelectorAll('#modalBox button:not(:disabled)')], opts = [...document.querySelectorAll('#modalBox [data-act=evopt]')];
