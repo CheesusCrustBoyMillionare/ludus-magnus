@@ -998,6 +998,7 @@ function renderView() {
   const el = $('#view'), keep = {}, page = onStreet() ? 'street' : ui.tab;
   if (ui.shown !== page) {
     if (ui.shown === 'patrons') ui.petSel = ui.petArm = null;
+    if (ui.shown === 'rivals') { ui.dealArm = null; ui.houseNews = false; }
     ui.stakeArm = null; ui.watchArm = false; ui.marketReceipt = null;
     if (page === 'contracts') ui.cside = 'offers';
     ui.sellArm = ui.fireArm = ui.forgetArm = null;
@@ -2738,78 +2739,168 @@ function copyText(text, done) {
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, old); else old();
 }
 
-function viewRivals() {
-  const S = keepSel('hsel', G.houses.concat(G.visitors || [])), X = S && S.men ? S : null, H = X ? null : S, d = H && houseDef(H.id);
-  const rows = G.houses.map(X => ({ id: X.id, name: houseDef(X.id).name, p: X.prestige, H: X }))
-    .concat([{ name: $t('main.viewRivals.rows.your_ludus'), p: G.fame, you: true }]).sort((a, b) => b.p - a.p);
-  const top = Math.max(1, rows[0].p), mine = rows.findIndex(r => r.you), above = rows[mine - 1], below = rows[mine + 1];
-  const today = (G.bouts || []).filter(b => !b.done && b.houseId);
-  const table = rows.map((r, i) => r.you
-    ? prow(`<span class="rk gold">${i + 1}</span><div class="grow">${$t('main.viewRivals.table.your_ludus_v_v2', { v: above ? $t('main.viewRivals.table.v_behind_name', { v: above.p - r.p, name: above.name }) : $t('main.viewRivals.table.first_in_the_province'), v2: below ? $t('main.viewRivals.table.v_ahead_of_name', { v: r.p - below.p, name: below.name }) : '' })}</div>
-        <div class="ren"${tip($t('main.viewRivals.table.your_renown_is_your_fame'))}>${bar('prog', r.p, top)}</div><span class="end num gold">${r.p}</span>`)
-    : lrow('hsel', r.id, `<span class="rk">${i + 1}</span><div class="grow"><span class="t">${swatch(r.id)}${r.name}</span>
-        <small>${r.H.won + r.H.lost ? $t('main.viewRivals.table.lost_won_to_you', { lost: r.H.lost, won: r.H.won }) : $t('main.visitorRows.never_met')} &middot; <span class="${r.H.grudge >= 40 ? 'bad' : ''}">${feudWord(r.H.grudge).toLowerCase()}</span>${today.some(b => b.houseId === r.id) ? ` ${$t('main.viewRivals.table.on_this_weeks_card')}` : ''}</small></div>
-        <div class="feudbar"${tip($t('main.viewRivals.table.feud_grudge_of_100_feud', { grudge: Math.round(r.H.grudge), feud: TIPS.feud }))}><div class="bar hp"><i style="width:${pct(r.H.grudge, 100)}%"></i><u style="left:40%"></u></div></div>
-        <div class="ren"${tip($t('main.viewRivals.table.renown_p_v_a_house_gains_about', { p: r.p, v: r.H.was != null && r.H.was !== r.p ? $t('main.viewRivals.table.v_v2_since_the_games_before_last', { v: r.p > r.H.was ? $t('main.viewRivals.table.up') : $t('main.viewRivals.table.down'), v2: Math.abs(r.p - r.H.was) }) : '', rate: houseDef(r.id).rate }))}>${bar('prog', r.p, top)}</div><span class="end num">${r.p}${r.H.was != null && r.H.was !== r.p ? `<small class="trend ${r.p > r.H.was ? 'up' : 'down'}">${r.p > r.H.was ? '&#9650;' : '&#9660;'}${Math.abs(r.p - r.H.was)}</small>` : ''}</span>`)).join('');
-  const hot = G.houses.slice().sort((a, b) => b.grudge - a.grudge)[0], call = (G.bouts || []).find(b => b.grudge && !b.done);
-  let detail = '';
-  if (H) {
-    const men = H.roster.slice().sort((a, b) => rating(b) - rating(a)), way = HOUSE_WAYS[d.trait], best = G.roster.slice().sort((a, b) => rating(b) - rating(a))[0];
-    const styles = STATS.map(k => [k, men.filter(e => styleOf(e) === k).length]).filter(x => x[1]).map(([k, n]) => `<span class="sk">${ic(k)}<b class="num">${n}</b></span>`).join('');
-    const mineBeat = k => G.roster.filter(g => styleOf(g) === STYLE_LOSES[k]).length;
-    const lead = men.length ? STATS.map(k => [k, men.filter(e => styleOf(e) === k).length]).sort((a, b) => b[1] - a[1])[0] : null;
-    const list = men.map((e, n) => {
-      const sworn = G.roster.find(g => g.wish && g.wish.gid === e.id), lost = G.roster.filter(g => g.lostTo && g.lostTo.gid === e.id);
-      return `<div class="lrow lud rivalrow" style="cursor:var(--cur)"${tip(`${e.name} carries ${abilitiesOf(e).map(a => a.name).join(', ') || $t('main.boutCard.foes.no_abilities')}.${e.traits.length ? '\n' + e.traits.map(t => TRAITS[t].name + ': ' + TRAITS[t].desc).join('\n') : ''}`)}>
-        <canvas width="48" height="56" style="width:34px;height:40px" data-rportrait="${H.id}:${e.id}"></canvas>
-        <div class="grow"><span class="t">${e.name} ${styleMark(e)} <small class="inl">${RANKS[e.rank].name} &middot; ${CLASSES[e.cls].name} &middot; ${e.wins}W ${e.losses}L</small></span>
-          <div class="l2">${$t('main.viewRivals.list.power_rating_join_v_v2_v3_v4_v5', { rating: rating(e), join: STATS.map(k => `<span class="sk">${ic(k)}<b class="num">${e.stats[k]}</b></span>`).join(''), v: n === 0 ? `<span class="chip gold">${$t('main.arenaStandings.ranks.champion')}</span>` : '', v2: e.vs.w || e.vs.l ? `<span class="chip">${$t('main.visitorDetail.list.w_l_against_you', { w: e.vs.w, l: e.vs.l })}</span>` : '', v3: e.exYours ? `<span class="chip gold">${$t('main.viewRivals.list.once_yours')}</span>` : '', v4: e.slew.length ? `<span class="chip red">${$t('main.visitorDetail.list.slew_join', { join: e.slew.join(', ') })}</span>` : '', v5: sworn ? `<span class="chip red">${$t('main.viewRivals.list.name_has_sworn_to_face_him', { name: sworn.name })}</span>` : lost.length ? `<span class="chip">${$t('main.viewRivals.list.beat_join', { join: lost.map(g => g.name).join(', ') })}</span>` : '' })}</div></div>
-        ${best ? `<span class="end num ${rating(e) > rating(best) ? 'bad' : 'dim'}"${tip($t('main.visitorDetail.list.against_name_your_strongest_at', { name: best.name, rating: rating(best) }))}>${rating(e) > rating(best) ? '+' : ''}${rating(e) - rating(best) || '='}</span>` : ''}
-        ${n === 0 ? '' : (why => `<button class="mini ${ui.dealArm === H.id + ':buy:' + e.id ? 'primary' : ''}" data-act="hdeal" data-v="${H.id}" data-w="buy:${e.id}" ${why ? 'disabled' : ''}${tip(why ? $t('main.viewRivals.list.buy_him_out_of_his_house_why', { why }) : $t('main.viewRivals.list.buy_him_out_of_name_for_dealcost', { name: d.name, dealCost: dealCost('buy', e) }))}>${ui.dealArm === H.id + ':buy:' + e.id ? $t('main.viewMarket.mine.sure') : $t('main.viewRivals.list.buy_dealcost', { dealCost: dealCost('buy', e) })}</button>`)(dealBlock(H, 'buy', e))}
-      </div>`;
-    }).join('');
-    const card = today.filter(b => b.houseId === H.id);
-    const form = (H.form || []).map(r => `<i class="${r === 'W' ? 'w' : 'l'}">${r}</i>`).join('') || `<span class="dim">${$t('main.viewRivals.form.no_word_yet')}</span>`;
-    const deal = (kind, label, what) => { const why = dealBlock(H, kind), cost = dealCost(kind), armed = ui.dealArm === H.id + ':' + kind; return `<button class="${armed ? 'primary' : ''}" data-act="hdeal" data-v="${H.id}" data-w="${kind}" ${why ? 'disabled' : ''}${tip(why ? `${what}\n${why}` : what)}>${armed ? $t('main.viewMarket.mine.sure') : label}${cost && !armed ? ` &mdash; ${cost}` : ''}</button>`; };
-    const messages = saidThisWeek('dealMsg'), dm = messages && messages.replies[H.id];
-    const said = dm ? `<div class="dealmsg ${dm.ok ? 'good' : 'bad'}">${dm.text}</div>` : '';
-    const deals = `<div class="deals"><span class="lbl"${tip($t('main.viewRivals.deals.you_may_deal_with_each_house'))}>${$t('main.viewRivals.deals.dealings')}</span>
-        ${deal('spar', $t('main.viewRivals.deals.train_against_them'), $t('main.viewRivals.deals.a_week_in_their_yard_for_every', { STAT_NAMES: STAT_NAMES[sparStat(H)].toLowerCase(), SPAR_FEUD }))}
-        ${deal('gift', $t('main.viewRivals.deals.send_a_gift'), $t('main.viewRivals.deals.wine_and_hounds_for_their'))}
-        ${deal('challenge', H.called ? $t('main.viewRivals.deals.called_out') : $t('main.viewRivals.deals.call_them_out'), $t('main.viewRivals.deals.their_champion_against_a_man_of'))}
-        ${deal('sabotage', $t('main.viewRivals.deals.sabotage'), $t('main.viewRivals.deals.a_two_in_three_chance_that_their'))}</div>`;
-    // what came of this week's dealing with them is said where their way of fighting is told, for the day
-    const head = said || `<div class="today"><span class="lbl">${$t('main.viewRivals.head.their_way')}</span><div>${typeof way === 'function' ? way() : way}</div></div>`;
-    detail = `<div class="panel housecard" style="border-left:6px solid ${d.col}">
-        <div class="faced"><canvas class="portrait" width="96" height="112" data-folk="house:${H.id}"></canvas><div>
-        ${head}
-        <div class="kvs">
-          <div>${$t('main.viewRivals.renown_prestige', { prestige: H.prestige })}<small${H.prestige > G.fame ? tip($t('main.viewRivals.beating_a_house_that_stands')) : ''}>${H.prestige > G.fame ? $t('main.viewRivals.v_above_you', { v: H.prestige - G.fame }) : $t('main.viewRivals.v_below_you', { v: G.fame - H.prestige })}</small></div>
-          <div>${$t('main.viewRivals.against_you_won_lost', { won: H.won, lost: H.lost })}<small class="form"${tip($t('main.viewRivals.their_last_five_results_against'))}>${form}</small></div>
-          <div><span>${$t('main.viewRivals.feud')}</span><b class="num ${H.grudge >= 40 ? 'bad' : ''}">${Math.round(H.grudge)}</b><small${tip(`${H.grudge >= 40 ? $t('main.viewRivals.their_champion_will_call_you_out') : $t('main.viewRivals.v_short_of_the_mark_at_which', { v: Math.ceil(40 - H.grudge) })}\n${TIPS.feud}`)}>${feudWord(H.grudge)}${H.grudge >= 40 ? $t('main.viewRivals.a_challenge') : $t('main.viewRivals.v_short', { v: Math.ceil(40 - H.grudge) })}</small></div>
-          <div>${$t('main.viewRivals.styles_v', { v: styles || '&ndash;' })}<small${lead && lead[1] ? tip(mineBeat(lead[0]) ? $t('main.viewRivals.minebeat_of_your_men_fight_in', { mineBeat: mineBeat(lead[0]), STAT_NAMES: STAT_NAMES[lead[0]].toLowerCase() }) : $t('main.viewRivals.none_of_your_men_fights_in_the', { STAT_NAMES: STAT_NAMES[lead[0]].toLowerCase(), STAT_NAMES2: STAT_NAMES[STYLE_LOSES[lead[0]]].toLowerCase() })) : ''}>${lead && lead[1] ? (mineBeat(lead[0]) ? $t('main.viewRivals.minebeat_of_yours_beat_stat', { mineBeat: mineBeat(lead[0]), STAT_NAMES: STAT_NAMES[lead[0]].toLowerCase() }) : `<span class="bad">${$t('main.viewRivals.none_of_yours_beats_stat_names', { STAT_NAMES: STAT_NAMES[lead[0]].toLowerCase() })}</span>`) : ''}</small></div>
-        </div></div></div>
-        ${deals}
-        ${card.length ? `<div class="gold oncard">${$t('main.visitorDetail.on_this_weeks_card_join', { join: card.map(b => `${b.grudge ? $t('main.viewRivals.a_grudge_match') : b.called ? $t('main.viewRivals.your_challenge') : b.size === 1 ? $t('main.visitorDetail.a_duel') : $t('main.visitorDetail.size_a_side', { size: b.size })}${b.death ? $t('main.viewRivals.to_the_death') : ''}`).join('; ') })}</div>` : ''}
-      </div>
-      <div class="panel list ${men.length > 4 ? 'twoup' : ''}">${list}</div>`;
-  } else if (X) detail = visitorDetail(X);
-  // The left column is read whole in the room under the tavern's picture: the heading and where you stand share a line,
-  // a house takes one line of the table, a visiting house is a chip, and the word from the other schools has what lines
-  // are left (four, fewer as the visitors' chips take a row or two, or the tavern has something to say).
-  const vis = (G.visitors || []).length, news = (G.rivalMoves || []).map(x => ({ d: x.d + 0.5, x })).concat((G.rivalNews || []).map(x => ({ d: x.d, x }))).sort((a, b) => b.d - a.d)
-    .slice(0, Math.max(0, 4 - (vis > 3 ? 3 : vis > 2 ? 2 : vis ? 1 : 0) - (saidThisWeek('tavMsg') ? 2 : 0)));
-  return `<div class="fill even">
-    <div><div class="schoolbar phead"><h2${tip($t('main.viewRivals.renown_and_the_feud_with_each'))}>${$t('main.viewRivals.standing')}</h2><div class="tally">
-        <span class="${mine === 0 ? 'gold' : ''}">${$t('main.viewRivals.ordinal_of_length', { ordinal: ordinal(mine + 1), length: rows.length })}</span>
-        ${above ? `<span${tip($t('main.viewRivals.renown_comes_from_fame_win_bouts'))}>${$t('main.viewRivals.v_fame_to_pass_name', { v: above.p - G.fame + 1, name: above.name })}</span>` : `<span class="gold">${$t('main.viewRivals.no_one_stands_above_you')}</span>`}
-        ${call ? `<span class="bad"${tip($t('main.viewRivals.leave_it_unanswered_and_it_costs'))}><b>${$t('main.viewRivals.house_calls_you_out_this_week', { house: call.house })}</b></span>` : hot && hot.grudge >= 25 ? `<span class="${hot.grudge >= 40 ? 'bad' : ''}"${tip('feud')}>${$t('main.viewRivals.feudword_with_name', { feudWord: feudWord(hot.grudge).toLowerCase(), name: houseDef(hot.id).name })}</span>` : `<span>${$t('main.viewRivals.no_feud_worth_the_name')}</span>`}</div></div>
-      <div class="pane" data-pane="houses">${tavernHtml()}<div class="panel list standing oneline">${table}</div>
-      <div class="subhead">${$t('main.viewRivals.visiting_houses_other_players')}<button class="mini" data-act="visitopen"${tip($t('main.viewRivals.a_friend_who_plays_can_send_you'))}>${$t('main.viewRivals.exchange_codes')}</button><button class="mini" data-act="netopen"${tip($t('main.viewRivals.fight_a_friend_now_their_game'))}>${$t('main.viewRivals.fight_a_friend_now')}</button></div>
-      ${vis ? `<div class="readymen">${visitorRows()}</div>` : ''}
-      ${news.length ? `<div class="subhead"><span>${$t('main.viewRivals.word_from_the_other_schools')}</span></div><div class="rnews">${news.map(({ x }) => x.text ? `<div><span class="d">Week ${x.d}</span><span>${swatch(x.h)}<b>${houseDef(x.h).name}</b> ${x.text}.</span></div>` : `<div>${$t('main.viewRivals.week_d_swatch_name_beat_swatch2', { d: x.d, swatch: swatch(x.w), name: houseDef(x.w).name, swatch2: swatch(x.l), name2: houseDef(x.l).name, by: x.by })}</div>`).join('')}</div>` : ''}</div></div>
-    <div><h2>${d ? d.name : X ? X.name : $t('main.helpModal.pages.rival_houses')} <small${d ? tip(d.blurb) : ''}>${H ? $t('main.viewRivals.lanista_length_fighters', { lanista: d.lanista, length: H.roster.length }) : X ? $t('main.viewRivals.length_fighters_from_another', { length: X.men.length }) : ''}</small></h2><div class="pane" data-pane="house-${S ? S.id : ''}">${detail}</div></div>
+// The Crossed Swords. Keep the standings and reports independent of the house being studied.
+function rivalTable(rows, today) {
+  const top = Math.max(rows[0].p, 1);
+  return rows.map(({ H, name, p }, i) => {
+    const me = !H, on = H && ui.hsel === H.id, change = H && H.was != null ? p - H.was : 0;
+    const record = me ? $t('main.viewRivals.table.your_renown_is_your_fame') : H.won + H.lost
+      ? $t('main.viewRivals.table.lost_won_to_you', { lost: H.lost, won: H.won }) : $t('main.visitorRows.never_met');
+    const trend = change ? $t('main.viewRivals.table.v_v2_since_the_games_before_last', { v: change > 0 ? $t('main.viewRivals.table.up') : $t('main.viewRivals.table.down'), v2: Math.abs(change) }) : '';
+    const what = H && $t('main.viewRivals.table.renown_p_v_a_house_gains_about', { p, rate: houseDef(H.id).rate, v: trend });
+    const row = `<b class="rk">${i + 1}</b><span class="leaguename">
+        <strong>${me ? '' : swatch(H.id)}${name}${H && today.some(b => b.houseId === H.id) ? campSign('swords') : ''}</strong>
+        <span>${record}${me ? '' : ` · <span class="${H.grudge >= 40 ? 'bad' : ''}">${feudWord(H.grudge)}${H.grudge ? ' ' + Math.round(H.grudge) : ''}</span>`}</span></span>
+      <span class="leaguepoints"><b>${p}</b>${change ? `<small class="${change > 0 ? 'good' : 'bad'}">${change > 0 ? '▲' : '▼'}${Math.abs(change)}</small>` : ''}<span class="bar prog"><i style="width:${pct(p, top)}%"></i></span></span>`;
+    return me ? `<div class="leaguehome">${row}</div>` :
+      `<button class="lrow${on ? ' sel' : ''}${on ? ' on' : ''}" data-act="rowsel" data-v="hsel" data-w="${H.id}" aria-pressed="${on}"${tip(what)}>${row}</button>`;
+  }).join('');
+}
+
+function rivalStandings(rows, today) {
+  const news = (G.rivalMoves || []).map(x => ({ d: x.d + 0.5, x })).concat((G.rivalNews || []).map(x => ({ d: x.d, x }))).sort((a, b) => b.d - a.d);
+  const log = ui.houseNews;
+  const tab = (k, label, on) => `<button class="${on ? 'on' : ''}" data-act="hpage" data-v="${k}" aria-pressed="${!!on}">${label}</button>`;
+  const stories = () => news.map(({ x }) => `<div>${x.text
+    ? $t('main.houses.move', { week: x.d, mark: swatch(x.h), name: houseDef(x.h).name, text: x.text })
+    : $t('main.viewRivals.week_d_swatch_name_beat_swatch2', { d: x.d, swatch: swatch(x.w), name: houseDef(x.w).name, swatch2: swatch(x.l), name2: houseDef(x.l).name, by: x.by })}</div>`).join('');
+  return `<section class="league">
+    <div class="panetabs">${tab('table', $t('main.viewRivals.standing'), !log)}${tab('news', $t('main.houses.news', { n: news.length }), log)}</div>
+    ${log ? `<div class="rnews" tabindex="0" data-pane="rivalnews">${news.length ? stories() : `<p>${$t('main.houses.quiet')}</p>`}</div>`
+      : `<div class="standing" data-pane="houses">${rivalTable(rows, today)}
+        ${(G.visitors || []).length ? `<div class="guestrows"><b>${$t('main.houses.guests')}</b>${visitorRows()}</div>` : ''}</div>`}
+  </section>`;
+}
+
+// Only confirm an offer still on the screen, at the price the player saw.
+function rivalArmed(H, action, cost) {
+  const a = ui.dealArm;
+  return a && a.house === H.id && a.action === action && a.cost === cost && a.week === G.day;
+}
+
+function rivalOffer(H, kind, label, effect, man) {
+  const action = man ? 'buy:' + man.id : kind, cost = dealCost(kind, man);
+  const why = dealBlock(H, kind, man), armed = !why && rivalArmed(H, action, cost);
+  const price = cost ? $t('main.market.denarii', { n: cost }) : $t('main.houses.call');
+  const reason = H.dealt === dealCycle() || (kind === 'gift' && !H.grudge) ? '' : why;
+  const quote = man ? $t('main.houses.buy', { name: man.name }) : label;
+  const button = armed ? $t('main.houses.confirm') : man ? $t('main.viewRivals.list.buy_dealcost', { dealCost: cost }) : price;
+  return `<div class="houseoffer${armed ? ' armed' : ''}">
+    ${man && !armed ? '' : `<div class="terms"><b>${armed ? `${quote} · ${price}` : label}</b>${effect}
+      ${!man && reason ? `<div class="bad">${reason}</div>` : ''}</div>`}
+    <div class="houseacts">
+      <button class="${armed ? 'primary' : ''}" data-act="hdeal" data-v="${H.id}" data-w="${action}" ${why ? 'disabled' : ''}
+        aria-label="${esc(`${armed ? button + ' · ' : ''}${quote} · ${price}`)}">${button}</button>
+      ${armed ? `<button data-act="hcancel">${$t('main.saveActions.cancel')}</button>` : ''}
+    </div>
+    ${man && reason ? `<small>${reason}</small>` : ''}
   </div>`;
+}
+
+function rivalDeals(H) {
+  const messages = saidThisWeek('dealMsg'), dm = messages && messages.replies[H.id];
+  const used = H.dealt === dealCycle();
+  const deadline = used ? $t('main.houses.again', { week: nextMarket() }) : $t('main.houses.limit');
+  return `<section class="negotiations">
+    <h3>${campSign('purse')}${$t('main.viewRivals.deals.dealings')}<small>${deadline}</small></h3>
+    <div class="termslist" tabindex="0" data-pane="terms-${H.id}-${used}-${G.day}">
+      ${dm ? `<div role="status" class="dealmsg ${dm.ok ? 'good' : 'bad'}">${dm.text}</div>` : ''}
+      ${rivalOffer(H, 'spar', $t('main.viewRivals.deals.train_against_them'), $t('main.houses.spar', { stat: STAT_NAMES[sparStat(H)].toLowerCase(), limit: SPAR_FEUD }))}
+      ${rivalOffer(H, 'gift', $t('main.viewRivals.deals.send_a_gift'), H.grudge ? $t('main.houses.gift', { n: Math.min(20, Math.round(H.grudge)) }) : $t('main.houses.peace'))}
+      ${rivalOffer(H, 'challenge', H.called ? $t('main.viewRivals.deals.called_out') : $t('main.viewRivals.deals.call_them_out'), $t('main.houses.challenge', { week: nextGames() }))}
+      ${rivalOffer(H, 'sabotage', $t('main.viewRivals.deals.sabotage'), $t('main.houses.sabotage', { n: 20 + tier() * 10 }))}
+    </div>
+  </section>`;
+}
+
+function rivalFighter(H, e, champion, best, card) {
+  const vow = vowNote(e), lost = G.roster.filter(g => g.lostTo && g.lostTo.gid === e.id);
+  const gear = $t('main.houses.carries', { name: e.name, kit: abilitiesOf(e).map(a => a.name).join(', ') || $t('main.boutCard.foes.no_abilities') });
+  const past = !vow && lost.length ? ` <span class="bad">${$t('main.viewRivals.list.beat_join', { join: lost.map(g => g.name).join(', ') })}</span>` : vow;
+  const delta = best && rating(e) - rating(best);
+  const booked = card.some(b => b.enemyIds && b.enemyIds.includes(e.id));
+  return `<div class="houseman">
+      <canvas width="48" height="56" data-rportrait="${H.id}:${e.id}" aria-hidden="true"></canvas>
+      <div class="fighterinfo"${tip([gear, ...e.traits.map(t => TRAITS[t].name + ': ' + TRAITS[t].desc)].join('\n'))}>
+        <strong>${e.name} ${styleMark(e)}</strong> ${RANKS[e.rank].name} &middot; ${CLASSES[e.cls].name}
+        ${champion ? `<span class="chip gold">${$t('main.arenaStandings.ranks.champion')}</span>` : ''}
+        ${booked ? `<span class="gold">${$t('main.viewRivals.table.on_this_weeks_card')}</span>` : ''}
+        <div>${rivalNote(e)}${past}</div>
+        <div class="sks"><b class="gold num">${$t('main.houses.power', { n: rating(e) })}</b>
+          ${STATS.map(k => `<span class="sk">${ic(k)}<b class="num">${e.stats[k]}</b></span>`).join('')}
+          ${best ? `<span class="${delta > 0 ? 'bad' : 'dim'}"${tip($t('main.visitorDetail.list.against_name_your_strongest_at', { name: best.name, rating: rating(best) }))}>${$t('main.houses.against', { n: delta > 0 ? '+' + delta : delta, name: best.name })}</span>` : ''}
+        </div>
+      </div>
+      ${champion ? '' : rivalOffer(H, 'buy', '', $t('main.houses.kit'), e)}
+    </div>`;
+}
+
+function rivalProfile(H, card) {
+  const d = houseDef(H.id), way = HOUSE_WAYS[d.trait];
+  const men = H.roster.slice().sort((a, b) => rating(b) - rating(a)), best = G.roster.slice().sort((a, b) => rating(b) - rating(a))[0];
+  const styles = STATS.map(k => [k, men.filter(e => styleOf(e) === k).length]).filter(x => x[1]);
+  const lead = styles.slice().sort((a, b) => b[1] - a[1])[0];
+  const counters = lead && G.roster.filter(g => styleOf(g) === STYLE_LOSES[lead[0]]).length;
+  const advice = !lead ? '' : counters
+    ? $t('main.houses.counter', { n: counters, style: STAT_NAMES[lead[0]].toLowerCase(), beats: STAT_NAMES[STYLE_LOSES[lead[0]]] })
+    : $t('main.houses.train', { style: STAT_NAMES[lead[0]].toLowerCase(), beats: STAT_NAMES[STYLE_LOSES[lead[0]]].toLowerCase() });
+  const form = (H.form || []).map(r => `<i class="${r === 'W' ? 'w' : 'l'}">${r}</i>`).join('') || $t('main.viewRivals.form.no_word_yet');
+  const gap = H.prestige - G.fame, feud = Math.round(H.grudge);
+  const bouts = card.map(b => {
+    const match = b.grudge ? $t('main.viewRivals.a_grudge_match') : b.called ? $t('main.viewRivals.your_challenge') :
+      b.size === 1 ? $t('main.visitorDetail.a_duel') : $t('main.visitorDetail.size_a_side', { size: b.size });
+    return match + (b.death ? $t('main.viewRivals.to_the_death') : '');
+  });
+  return `<section class="housecard" tabindex="0" data-pane="rival-${H.id}" style="--house:${d.col}">
+    <div class="faced">
+      <canvas class="portrait" width="96" height="112" data-folk="house:${H.id}" aria-hidden="true"></canvas>
+      <div><h3${tip(d.blurb)}>${d.name}<small>${$t('main.viewRivals.lanista_length_fighters', { lanista: d.lanista, length: men.length })}</small></h3>
+        <div>${typeof way === 'function' ? way() : way}</div>
+        <div class="houseways">${styles.map(([k, n]) => `<span class="sk">${ic(k)}<b class="num">${n}</b></span>`).join('')} <span>${advice}</span></div>
+      </div>
+    </div>
+    <div class="rivalstats">
+      <div${gap > 0 ? tip($t('main.viewRivals.beating_a_house_that_stands')) : ''}>${$t('main.viewRivals.renown_prestige', { prestige: H.prestige })}
+        <small>${gap > 0 ? $t('main.viewRivals.v_above_you', { v: gap }) : gap < 0 ? $t('main.viewRivals.v_below_you', { v: -gap }) : $t('main.houses.level')}</small></div>
+      <div${tip($t('main.viewRivals.their_last_five_results_against'))}>${$t('main.viewRivals.against_you_won_lost', { won: H.won, lost: H.lost })}<small class="form">${form}</small></div>
+      <div${tip('feud')}><span>${$t('main.viewRivals.feud')}</span> <b class="num ${feud >= 40 ? 'bad' : ''}">${feud}/100</b>
+        <small>${feudWord(H.grudge)} · ${H.grudge >= 40 ? $t('main.houses.grudge') : $t('main.houses.short', { n: Math.ceil(40 - H.grudge) })}</small>
+        <div class="bar hp"><i style="width:${pct(feud, 100)}%"></i><u style="left:40%"></u></div></div>
+    </div>
+    ${bouts.length ? `<div class="gold oncard">${campSign('swords')}${$t('main.visitorDetail.on_this_weeks_card_join', { join: bouts.join('; ') })}</div>` : ''}
+    ${H.called ? `<div class="gold oncard">${$t('main.houses.pending', { week: nextGames() })}</div>` : ''}
+    ${men.map((e, i) => rivalFighter(H, e, i === 0, best, card)).join('')}
+  </section>`;
+}
+
+function viewRivals() {
+  const S = keepSel('hsel', G.houses.concat(G.visitors || [])), X = S && S.men ? S : null, H = X ? null : S;
+  const rows = G.houses.map(h => ({ name: houseDef(h.id).name, p: h.prestige, H: h }))
+    .concat([{ name: $t('main.viewRivals.rows.your_ludus'), p: G.fame }]).sort((a, b) => b.p - a.p);
+  const mine = rows.findIndex(r => !r.H), above = rows[mine - 1], below = rows[mine + 1];
+  const today = (G.bouts || []).filter(b => !b.done && b.houseId);
+  const hot = G.houses.slice().sort((a, b) => b.grudge - a.grudge)[0], call = today.find(b => b.grudge);
+  const rank = above ? $t('main.viewRivals.v_fame_to_pass_name', { v: above.p - G.fame + 1, name: above.name })
+    : below ? $t('main.houses.lead', { n: G.fame - below.p, name: below.name }) : $t('main.viewRivals.no_one_stands_above_you');
+  return `<div class="fill one"><div class="trade rivalsdesk">
+    <div class="marketbar">
+      <h2>${titleCrest()}${$t('main.helpModal.pages.rival_houses')}</h2>
+      <span>${campSign('purse')}<b>${$t('main.market.denarii', { n: G.denarii })}</b></span>
+      <span${tip($t('main.viewRivals.renown_comes_from_fame_win_bouts'))}>${$t('main.viewRivals.ordinal_of_length', { ordinal: ordinal(mine + 1), length: rows.length })} · ${rank}</span>
+      ${call ? `<span class="bad"${tip($t('main.viewRivals.leave_it_unanswered_and_it_costs'))}><b>${$t('main.viewRivals.house_calls_you_out_this_week', { house: call.house })}</b></span>` :
+        hot && hot.grudge >= 25 ? `<span class="${hot.grudge >= 40 ? 'bad' : ''}"${tip('feud')}>${$t('main.viewRivals.feudword_with_name', { feudWord: feudWord(hot.grudge), name: houseDef(hot.id).name })}</span>` : ''}
+      <div class="guestacts">
+        <button data-act="visitopen"${tip($t('main.viewRivals.a_friend_who_plays_can_send_you'))}>${$t('main.viewRivals.exchange_codes')}</button>
+        <button data-act="netopen"${tip($t('main.viewRivals.fight_a_friend_now_their_game'))}>${$t('main.viewRivals.fight_a_friend_now')}</button>
+      </div>
+    </div>
+    <div class="rivalgrid">
+      ${rivalStandings(rows, today)}
+      ${H ? rivalProfile(H, today.filter(b => b.houseId === H.id)) + rivalDeals(H) :
+        X ? `<section class="guestbook pane" data-pane="house-${X.id}"><h3>${X.name}<small>${$t('main.viewRivals.length_fighters_from_another', { length: X.men.length })}</small></h3>${visitorDetail(X)}</section>` : ''}
+    </div>
+    ${tavernHtml()}
+  </div></div>`;
 }
 
 function festivalNote(brief) {
@@ -3055,7 +3146,7 @@ function afterLoad() {
   ui.sside = 'stock'; ui.smithtool = 'give'; ui.isel = ui.smithman = null;
   ui.marketReceipt = ui.mktMsg = ui.mseller = ui.msel = null; ui.mside = 'buy'; ui.rtab = 'stats';
   ui.petSel = ui.petArm = ui.petMsg = null;
-  ui.hsel = ui.dealArm = ui.dealMsg = null;
+  ui.hsel = ui.dealArm = ui.dealMsg = null; ui.houseNews = false;
   ui.sel = null; ui.picks = {}; ui.wagers = {}; ui.tpick = null; ui.overShown = false; ui.ruinShown = false; ui.confirmSlot = null; ui.saveMsg = ''; ui.tab = 'ludus';
   render();
   showWhatCame(); showLesson();
@@ -4505,7 +4596,7 @@ const ACTIONS = {
     const h = typeof yardPick === 'function' ? yardPick(el, e) : null;
     // nothing there to click, or only the open ground of the yard: you walk to the spot, if you are in the place
     if (!h || h.low) { const p = typeof scenePoint === 'function' ? scenePoint(el, e) : null; if (p && typeof sceneWalk === 'function' && sceneWalk(ui.tab, p.x, p.y)) { SFX.ui('tick'); return; } if (!h) return; }
-    if (h.house) { ui.hsel = h.house; ui.dealArm = null; SFX.ui('scroll'); render(); return; }      // a shield on the tavern wall: that house is the one read
+    if (h.house) { SFX.ui('scroll'); ACTIONS.rowsel('hsel', h.house); return; }      // the shield on the tavern wall selects that house
     if (h.tavern) { ACTIONS[h.tavern === 'dice' ? 'tdice' : 'tbook'](); return; }                    // the dicers' corner, and the man with the book
     if (h.offer) { ui.cside = 'offers'; ui.csel = h.offer; SFX.ui('scroll'); render(); const row = document.querySelector('#view .lrow.sel'); if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' }); return; }      // a tablet on the board of work: that offer is the one read
     if (h.fighter) { ui.sel = h.fighter; ui.school = false; ui.schoolNext = false; villageWalkTo('ludus'); }
@@ -4577,10 +4668,11 @@ const ACTIONS = {
   },
   dossier(v) { if (manOpen()) return ACTIONS.manopen(v); ui.sel = +v; villageWalkTo('ludus'); render(); },      // (a friend or a rival clicked in a man's story: on his page, the page turns to that man)
   rowsel(v, w) {
+    if (v === 'hsel') { ui.dealArm = null; ui.houseNews = false; }
     if (v === 'bsel' && String(ui.bsel) !== String(w)) { ui.stakeArm = null; ui.watchArm = false; }
     ui[v] = /^\d+$/.test(w) ? +w : w; render();
-    if (['csel', 'roadJob', 'promise'].includes(v)) {
-      const detail = $('#view .writdetail');
+    if (['csel', 'roadJob', 'promise', 'hsel'].includes(v)) {
+      const detail = $(v === 'hsel' ? '#view .rivalgrid > :nth-child(2)' : '#view .writdetail');
       if (detail && detail.parentElement && detail.offsetWidth === detail.parentElement.clientWidth) detail.scrollIntoView({ block: 'start' });
     }
     if (v === 'msel' || v === 'mseller' || v === 'isel') {
@@ -4649,7 +4741,7 @@ const ACTIONS = {
   visitadmit() {
     const el = $('#visitIn'), r = admitHouse(el ? el.value : '');
     ui.visitMsg = r.text; ui.visitErr = !r.ok; ui.visitIn = r.ok || !el ? '' : el.value;
-    if (r.ok) { ui.hsel = r.id; prunePicks(); }
+    if (r.ok) { ui.hsel = r.id; ui.houseNews = false; ui.dealArm = null; prunePicks(); }
     SFX.ui(r.ok ? 'chime' : 'thud');
     refreshVisit(false); render();
   },
@@ -4678,10 +4770,19 @@ const ACTIONS = {
     const r = tavernNight(); weekSaid('tavMsg', { ok: r.ok && r.kind !== 'brawl', text: r.text });
     SFX.ui(r.ok ? 'chime' : 'thud'); save(); render();
   },
+  hpage(v) { ui.houseNews = v === 'news'; ui.dealArm = null; render(); },
+  hcancel() { ui.dealArm = null; render(); },
   hdeal(v, w) {
-    const H = houseOf(v); if (!H) return;
-    const [kind, id] = w.split(':'), key = v + ':' + w;
-    if (kind !== 'gift' && ui.dealArm !== key) { ui.dealArm = key; SFX.ui('warn'); render(); return; }
+    const H = houseOf(v); if (!H || ui.hsel !== v) return;
+    const [kind, id] = w.split(':'), man = id && H.roster.find(g => g.id === +id);
+    if (!['spar', 'gift', 'challenge', 'sabotage', 'buy'].includes(kind) || (kind === 'buy' && !man)) return;
+    const cost = dealCost(kind, man);
+    if (kind !== 'gift' && !dealBlock(H, kind, man) && !rivalArmed(H, w, cost)) {
+      ui.dealArm = { house: v, action: w, week: G.day, cost }; SFX.ui('warn'); render();
+      const offer = $('#view .houseoffer.armed');
+      if (offer && offer.scrollIntoView) offer.scrollIntoView({ block: 'nearest' });
+      return;
+    }
     ui.dealArm = null;
     const r = houseDeal(H, kind, id ? +id : 0);
     // One reply per house. Speaking to another lanista does not erase the first answer.
@@ -5702,7 +5803,7 @@ document.addEventListener('keydown', e => {
     else if (k === 'h' || k === 'F1') { e.preventDefault(); SFX.ui('scroll'); ACTIONS.help(); }
     return;
   }
-  if (held && k === 'Enter' && at.closest('.powers')) { e.preventDefault(); return; }
+  if (held && k === 'Enter' && at.closest('.powers, .rivalsdesk')) { e.preventDefault(); return; }
   if (villageKey(e, true)) { e.preventDefault(); return; }
   if (held) return;
   if (k === 'h' || k === 'F1') { e.preventDefault(); SFX.ui('scroll'); ACTIONS.help(); return; }
@@ -5954,6 +6055,9 @@ document.addEventListener('keydown', e => {
   }
   if (!$('#modal').hidden || modalQueue.length || titleOn()) return;      // (the main menu is not left by Esc, and has no menu over it)
   if (manOpen() && $('#arena').hidden) return;      // a man's page is up: Esc shuts it
+  if (!G.field && $('#arena').hidden && $('#view [data-act=hcancel]')) {
+    e.preventDefault(); e.stopPropagation(); ACTIONS.hcancel(); return;
+  }
   if (!G.field && $('#arena').hidden && $('#view [data-act=petcancel]')) {
     e.preventDefault(); e.stopPropagation(); ACTIONS.petcancel(); return;
   }
