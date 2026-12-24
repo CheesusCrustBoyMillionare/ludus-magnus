@@ -716,6 +716,7 @@ function paintModal() {
   $('#modalBox').classList.toggle('assignmentbox', isAssignmentReport(modalQueue[0]));
   $('#modalBox').classList.toggle('marketbox', modalQueue[0].startsWith('<div class="marketdialog"'));
   $('#modalBox').classList.toggle('tavernbox', atTable());
+  $('#modalBox').classList.toggle('exchangebox', atExchange());
   $('#modalBox').classList.toggle('perkwide', modalQueue[0].startsWith('<div class="perkbox">'));
   $('#modalBox').classList.toggle('savebox', modalQueue[0].startsWith('<div class="saves">'));
   $('#modalBox').classList.toggle('menubox', modalQueue[0].startsWith('<div class="menu">'));
@@ -728,7 +729,7 @@ function paintModal() {
   // (its pictures are painted once the window is on the page and a result has been fitted into it: a face is fitted to the place it has there)
   if (typeof paintEventArt === 'function') paintEventArt();
   if (typeof paintResultFaces === 'function') paintResultFaces();
-  if (isAssignmentReport(modalQueue[0]) || atTable()) paintPortraits($('#modalBox'));
+  if (isAssignmentReport(modalQueue[0]) || atTable() || atExchange()) paintPortraits($('#modalBox'));
   if (modalQueue[0].startsWith('<div class="saves">')) paintSaveFaces();
   if (menuOpen()) document.querySelectorAll('#modalBox .mhero canvas').forEach(cv => {
     const games = sideState(0).games;
@@ -737,6 +738,7 @@ function paintModal() {
   });
 }
 function closeModal() {
+  if (atExchange()) ui.visitTarget = ui.visitCheck = null;
   if (modalQueue[0] && modalQueue[0].startsWith('<div class="perkbox">')) ui.perkArm = null;
   if (isAssignmentReport(modalQueue[0])) { G.reports.shift(); save(); }
   modalQueue.shift(); paintModal();
@@ -999,7 +1001,7 @@ function renderView() {
   const el = $('#view'), keep = {}, page = onStreet() ? 'street' : ui.tab;
   if (ui.shown !== page) {
     if (ui.shown === 'patrons') ui.petSel = ui.petArm = null;
-    if (ui.shown === 'rivals') { ui.dealArm = null; ui.houseNews = false; }
+    if (ui.shown === 'rivals') { ui.dealArm = ui.visitArm = null; ui.houseNews = false; }
     ui.stakeArm = null; ui.watchArm = false; ui.marketReceipt = null;
     if (page === 'contracts') ui.cside = 'offers';
     ui.sellArm = ui.fireArm = ui.forgetArm = null;
@@ -2569,8 +2571,13 @@ function tavernHtml() {
 }
 
 const atTable = page => !!modalQueue[0] && modalQueue[0].startsWith(page ? `<div class="taproom" data-table="${page}"` : '<div class="taproom"');
+function clearHouseOffer() {
+  if (!ui.dealArm && !ui.visitArm) return;
+  ui.dealArm = ui.visitArm = null;
+  render();      // closing the window must not uncover an old confirmation
+}
 function tavernWindow(page, body) {
-  ui.dealArm = null;
+  clearHouseOffer();
   const tab = (k, label) => `<button class="${page === k ? 'on' : ''}" aria-pressed="${page === k}" data-act="tseat" data-v="${k}">${tavernSign(k)}${label}</button>`;
   const html = `<div class="taproom" data-table="${page}">
     <div class="tavhead">
@@ -2707,60 +2714,157 @@ function nightModal() {
 }
 
 // ---- visiting houses: another player's school, brought in by a code (the rules are in sim.js) ----
+const visitCard = id => (G.bouts || []).filter(b => !b.done && b.visitId === id);
+const visitCount = n => n === 1 ? $t('main.guest.one') : $t('main.guest.count', { n });
+
 function visitorRows() {
-  const today = (G.bouts || []).filter(b => !b.done && b.visitId);
-  return (G.visitors || []).map(X => `<span class="chip pick vis ${ui.hsel === X.id ? 'on' : ''}" data-act="rowsel" data-v="hsel" data-w="${X.id}"${tip($t('main.visitorRows.name_v_v2_as_they_stood_on_their', { name: X.name, v: X.won + X.lost ? $t('main.visitorRows.lost_to_you_won_to_them', { lost: X.lost, won: X.won }) : $t('main.visitorRows.never_met'), v2: X.men.length ? `${X.men.length} ${X.men.length === 1 ? 'man' : 'men'}` : $t('main.visitorRows.no_man_left'), day: X.day, v3: today.some(b => b.visitId === X.id) ? $t('main.visitorRows.on_this_weeks_card') : '' }))}>${swatch(X.id)}${X.name} <small>${X.won + X.lost ? `${X.lost}&ndash;${X.won}` : X.men.length ? $t('main.visitorRows.length_men', { length: X.men.length }) : 'none left'}${today.some(b => b.visitId === X.id) ? $t('main.visitorRows.this_week') : ''}</small></span>`).join('');
+  return G.visitors.map(X => {
+    const on = ui.hsel === X.id;
+    const record = X.won + X.lost ? $t('main.visitorRows.lost_to_you_won_to_them', { lost: X.lost, won: X.won }) : $t('main.visitorRows.never_met');
+    return `<button class="lrow${on ? ' sel' : ''}${on ? ' on' : ''}" data-act="rowsel" data-v="hsel" data-w="${X.id}" aria-pressed="${on}" style="--house:${X.col}">
+      ${guestShield(X)}<span class="leaguename"><strong>${esc(X.name)}${visitCard(X.id).length ? campSign('swords') : ''}</strong>
+        ${visitCount(X.men.length)} · ${record}</span></button>`;
+  }).join('');
 }
+
+function guestShield(X) {
+  return `<svg class="guestshield" viewBox="0 0 40 46" aria-hidden="true">
+    <path d="M2 4L20 1L38 4V23Q38 35 20 45Q2 35 2 23Z" fill="${X.colD}" stroke="#edbe70" stroke-width="2"/>
+    <path d="M6 8L20 5L34 8V22Q34 32 20 40Q6 32 6 22Z" fill="${X.col}"/>
+    <path d="M20 5L34 8V22Q34 32 20 40Z" fill="#100706" opacity=".18"/>
+    <path d="M20 10L23 18L30 21L23 24L20 33L17 24L10 21L17 18Z" fill="#ffe4a2" stroke="#60341f"/>
+  </svg>`;
+}
+
+function visitRemovalArmed(id) {
+  const a = saidThisWeek('visitArm');
+  return a && a.id === id && ui.hsel === id;
+}
+
 function visitorDetail(X) {
   const men = X.men.slice().sort((a, b) => rating(b) - rating(a)), best = G.roster.slice().sort((a, b) => rating(b) - rating(a))[0];
   const styles = STATS.map(k => [k, men.filter(e => styleOf(e) === k).length]).filter(x => x[1]).map(([k, n]) => `<span class="sk">${ic(k)}<b class="num">${n}</b></span>`).join('');
-  const card = (G.bouts || []).filter(b => !b.done && b.visitId === X.id), armed = ui.visitArm === X.id;
+  const card = visitCard(X.id), armed = visitRemovalArmed(X.id);
   let home = 0;
   TIERS.forEach((t, i) => { if (X.fame >= t.fame) home = i; });
-  const list = men.map(e => `<div class="lrow lud rivalrow" style="cursor:var(--cur)"${tip(`${e.name} carries ${abilitiesOf(e).map(a => a.name).join(', ') || $t('main.boutCard.foes.no_abilities')}.${e.traits.length ? '\n' + e.traits.map(t => TRAITS[t].name + ': ' + TRAITS[t].desc).join('\n') : ''}`)}>
-      <canvas width="48" height="56" style="width:34px;height:40px" data-rportrait="${X.id}:${e.id}"></canvas>
-      <div class="grow"><span class="t">${e.name} ${styleMark(e)} <small class="inl">${RANKS[e.rank].name} &middot; ${CLASSES[e.cls].name} &middot; ${e.wins}W ${e.losses}L</small></span>
-        <div class="l2">${$t('main.visitorDetail.list.power_rating_join_v_v2', { rating: rating(e), join: STATS.map(k => `<span class="sk">${ic(k)}<b class="num">${e.stats[k]}</b></span>`).join(''), v: e.vs.w || e.vs.l ? `<span class="chip">${$t('main.visitorDetail.list.w_l_against_you', { w: e.vs.w, l: e.vs.l })}</span>` : '', v2: e.slew.length ? `<span class="chip red">${$t('main.visitorDetail.list.slew_join', { join: e.slew.join(', ') })}</span>` : '' })}</div></div>
-      ${best ? `<span class="end num ${rating(e) > rating(best) ? 'bad' : 'dim'}"${tip($t('main.visitorDetail.list.against_name_your_strongest_at', { name: best.name, rating: rating(best) }))}>${rating(e) > rating(best) ? '+' : ''}${rating(e) - rating(best) || '='}</span>` : ''}
-    </div>`).join('');
-  return `<div class="panel housecard" style="border-left:6px solid ${X.col}">
-      <div class="kvs">
-        <div>${$t('main.visitorDetail.against_you_won_lost_v', { won: X.won, lost: X.lost, v: X.won + X.lost ? $t('main.visitorDetail.bouts_they_won_then_bouts_you') : $t('main.visitorRows.never_met') })}</div>
-        <div>${$t('main.visitorDetail.at_home_fame_fame_the_name', { fame: X.fame, name: TIERS[home].name })}</div>
-        <div>${$t('main.visitorDetail.slain_here_length_v', { length: X.slain.length, v: X.slain.length ? X.slain.slice(-3).join(', ') : $t('main.visitorDetail.none_of_them') })}</div>
-        <div>${$t('main.visitorDetail.styles_v_length_v2_in_town', { v: styles || '&ndash;', length: men.length, v2: men.length === 1 ? $t('main.visitorDetail.man') : $t('main.visitorDetail.men') })}</div>
-      </div>
-      <div class="deals"><span class="lbl"${tip($t('main.visitorDetail.these_are_another_players_men_as', { day: X.day }))}>${$t('main.visitorDetail.from_another_province')}</span>
-        <button data-act="visitopen"${tip($t('main.visitorDetail.a_newer_code_from_the_same'))}>${$t('main.visitorDetail.bring_a_newer_code')}</button>
-        <button class="${armed ? 'primary' : ''}" data-act="visitgo" data-v="${X.id}"${tip($t('main.visitorDetail.the_house_leaves_town_and_its'))}>${armed ? $t('main.viewMarket.mine.sure') : $t('main.visitorDetail.send_them_home')}</button>
-        ${card.length ? `<span class="gold">${$t('main.visitorDetail.on_this_weeks_card_join', { join: card.map(b => b.size === 1 ? $t('main.visitorDetail.a_duel') : $t('main.visitorDetail.size_a_side', { size: b.size })).join('; ') })}</span>` : men.length ? '' : `<span class="bad">${$t('main.visitorDetail.no_man_of_theirs_is_left_alive')}</span>`}</div>
+  return `<section class="guestbook" style="--house:${X.col}" data-pane="guest-${X.id}-${!!armed}" tabindex="0">
+    <div class="guesthead">
+      ${guestShield(X)}<div><h3>${esc(X.name)}</h3>${$t('main.guest.from', { day: X.day, fighters: visitCount(men.length) })}</div>
+      ${armed ? '' : `<div class="guestacts">
+        <button data-act="visitopen" data-v="${X.id}"${tip($t('main.visitorDetail.a_newer_code_from_the_same'))}>${$t('main.visitorDetail.bring_a_newer_code')}</button>
+        <button data-act="visitgo" data-v="${X.id}">${$t('main.visitorDetail.send_them_home')}</button>
+      </div>`}
     </div>
-    <div class="panel list ${men.length > 4 ? 'twoup' : ''}">${list}</div>`;
+    ${armed ? `<div class="departure"><div role="alert"><b>${$t('main.guest.remove', { name: esc(X.name) })}</b>
+      ${$t('main.guest.forget')} ${card.length ? $t('main.guest.drop') : ''}</div>
+      <button data-act="visitcancel">${$t('main.saveActions.cancel')}</button>
+      <button class="primary" data-act="visitgo" data-v="${X.id}">${$t('main.guest.confirm')}</button>
+    </div>` : ''}
+    <div class="gueststats">
+      <div>${$t('main.visitorDetail.against_you_won_lost_v', { won: X.won, lost: X.lost, v: X.won + X.lost ? $t('main.guest.record') : $t('main.visitorRows.never_met') })}</div>
+      <div>${$t('main.visitorDetail.at_home_fame_fame_the_name', { fame: X.fame, name: TIERS[home].name })}</div>
+      <div>${$t('main.visitorDetail.slain_here_length_v', { length: X.slain.length, v: X.slain.length ? X.slain.join(', ') : $t('main.visitorDetail.none_of_them') })}</div>
+      <div>${$t('main.visitorDetail.styles_v_length_v2_in_town', { v: styles || '&ndash;', length: men.length, v2: men.length === 1 ? $t('main.visitorDetail.man') : $t('main.visitorDetail.men') })}</div>
+    </div>
+    ${card.length ? `<div class="gold oncard">${campSign('swords')}${$t('main.visitorDetail.on_this_weeks_card_join', { join: card.map(b => b.size === 1 ? $t('main.visitorDetail.a_duel') : $t('main.visitorDetail.size_a_side', { size: b.size })).join('; ') })}</div>` : ''}
+    ${men.length ? `<div class="guestteam">${men.map(e => rivalFighter(X, e, false, best, card)).join('')}</div>` :
+      `<div class="bad oncard">${$t('main.visitorDetail.no_man_of_theirs_is_left_alive')}</div>`}
+  </section>`;
 }
+
+// A preview only borrows the IDs that readHouseCode assigns to men and kit.
+// The actual admission reads the same text again and gives them permanent IDs.
+function checkVisit(text) {
+  const before = G.nextId;
+  let r;
+  try { r = readHouseCode(text); } finally { G.nextId = before; }
+  if (!r.ok) return r;
+  const id = 'visit-' + r.house.uid, old = visitorOf(id);
+  if (ui.visitTarget && ui.visitTarget !== id) return { ok: false, text: $t('main.guest.mismatch', { name: visitorOf(ui.visitTarget).name }) };
+  if (!old && G.visitors.length >= VISIT.HOUSES) return { ok: false, text: $t('sim.admitHouse.text.the_town_has_lodgings_for_houses', { HOUSES: VISIT.HOUSES }) };
+  return { ok: true, id, house: r.house, code: text };
+}
+
+function codeFighters(men, incoming) {
+  return `<div class="codeteam">${men.map((g, i) => `<div>
+    <canvas width="48" height="56" aria-hidden="true" ${incoming ? `data-guestface="${i}"` : `data-portrait="${g.id}"`}></canvas>
+    <span><strong>${esc(g.name)}</strong><small>${CLASSES[g.cls].name} · ${$t('main.market.power', { n: rating(g) })}</small></span>
+  </div>`).join('')}</div>`;
+}
+
+function visitPreview() {
+  const r = ui.visitCheck;
+  if (!r) return '';
+  if (!r.ok) return `<div class="visitnotice bad" role="alert">${r.text}</div>`;
+  if (!r.house) return `<div class="visitnotice good" role="status">${r.text}
+    <button data-act="visitview" data-v="${r.id}">${$t('main.guest.view')}</button></div>`;
+  const h = r.house, old = visitorOf(r.id);
+  return `<div class="arrival">
+    <div role="status"><h3>${esc(h.name)}</h3>${$t('main.guest.summary', { day: h.day, fame: h.fame, fighters: visitCount(h.men.length) })}</div>
+    ${codeFighters(h.men, true)}
+    ${old ? `<div class="visitnotice">${$t('main.guest.update', { name: esc(old.name), day: old.day })}
+      ${h.day < old.day ? `<span class="bad">${$t('main.guest.older')}</span>` : ''}
+      ${visitCard(r.id).length ? `<span class="bad">${$t('main.guest.drop')}</span>` : ''}
+    </div>` : ''}
+    <button class="primary" data-act="visitadmit">${old ? $t('main.guest.replace') : $t('main.visitModal.bring_them_to_town')}</button>
+  </div>`;
+}
+
+const atExchange = () => !!modalQueue[0] && modalQueue[0].startsWith('<div class="exchange">');
 function visitModal() {
-  const code = houseCode(), n = codeMen().length, full = (G.visitors || []).length;
-  return `<div class="visits"><h2>${$t('main.visitModal.houses_from_other_provinces')}</h2>
-    <p class="savenow">${$t('main.visitModal.a_code_carries_your_house_as_it', { MEN: VISIT.MEN })}</p>
-    <div class="slot"><div class="slothead"><span class="lbl">${$t('main.visitModal.your_house')}</span>
-      <input type="text" maxlength="${VISIT.NAME}" value="${esc(G.dynasty.house || '')}" placeholder="${esc(houseName())}" data-chg="housename" aria-label="${$t('main.visitModal.the_name_your_house_goes_by_in')}"${tip($t('main.visitModal.the_name_your_house_goes_by_in_2'))}></div>
-      ${code ? `<textarea class="code" id="visitOut" readonly rows="5" aria-label="${$t('main.visitModal.your_houses_code')}">${code}</textarea>
-      <div class="slotacts"><button class="primary" data-act="visitcopy">${ui.visitCopied === code ? $t('main.visitModal.copied') : $t('main.visitModal.copy_the_code')}</button><span class="dim">${$t('main.visitModal.n_v_length_characters_your_house', { n, v: n === 1 ? $t('main.visitorDetail.man') : $t('main.visitorDetail.men'), length: code.length })}</span></div>`
-        : `<p class="dim" style="margin:6px 0 0">${$t('main.visitModal.you_have_nobody_to_send')}</p>`}
+  const men = codeMen(), code = houseCode(men), guests = G.visitors, target = visitorOf(ui.visitTarget);
+  const title = target ? $t('main.guest.newCode', { name: esc(target.name) }) : $t('main.visitModal.a_friends_house');
+  return `<div class="exchange">
+    <div class="exchangehead">${titleCrest()}<h2>${$t('main.houses.guests')}</h2>
+      <span>${$t('main.visitModal.full_of_houses_lodgings_taken', { full: guests.length, HOUSES: VISIT.HOUSES })}</span>
+      <button data-act="close">${$t('main.visitModal.done')}</button>
     </div>
-    <div class="slot"><div class="slothead"><span class="lbl">${$t('main.visitModal.a_friends_house')}</span></div>
-      <textarea class="code" id="visitIn" rows="5" placeholder="${$t('main.visitModal.paste_their_code_here')}" aria-label="${$t('main.visitModal.a_friends_code')}" spellcheck="false">${esc(ui.visitIn || '')}</textarea>
-      ${ui.visitMsg ? `<p class="${ui.visitErr ? 'bad' : 'good'}" style="margin:4px 0">${ui.visitMsg}</p>` : ''}
-      <div class="slotacts"><button class="primary" data-act="visitadmit">${$t('main.visitModal.bring_them_to_town')}</button><span class="dim">${$t('main.visitModal.full_of_houses_lodgings_taken', { full, HOUSES: VISIT.HOUSES })}</span></div>
+    <div class="exchangepages" tabindex="0">
+      <div class="codepair">
+        <section class="sending"><h3>${campSign('book')}${$t('main.visitModal.your_house')}</h3>
+          <label for="visitName">${$t('main.visitModal.the_name_your_house_goes_by_in')}</label>
+          <input type="text" id="visitName" maxlength="${VISIT.NAME}" value="${esc(G.dynasty.house || '')}" placeholder="${esc(houseName())}" data-chg="housename" autocomplete="off">
+          ${code ? `<textarea id="visitOut" readonly rows="4" spellcheck="false" aria-label="${$t('main.visitModal.your_houses_code')}">${code}</textarea>
+            <div class="exchangeacts"><button class="primary" data-act="visitcopy">${$t('main.visitModal.copy_the_code')}</button>
+              <span role="status" id="visitCopyStatus">${$t('main.guest.sent', { day: G.day, fighters: visitCount(men.length) })}</span></div>
+            ${codeFighters(men, false)}
+            <div class="exchangehelp">${$t('main.guest.share', { n: VISIT.MEN })}</div>` : `<div class="visitnotice">${$t('main.visitModal.you_have_nobody_to_send')}</div>`}
+        </section>
+        <section class="receiving"><h3>${campSign('route')}${title}</h3>
+          <label for="visitIn">${$t('main.guest.checkFirst')}</label>
+          <textarea id="visitIn" rows="4" placeholder="${$t('main.visitModal.paste_their_code_here')}" spellcheck="false" autocomplete="off" autocapitalize="none" aria-describedby="visitResult"></textarea>
+          <div class="exchangeacts">
+            <button data-act="visitcheck">${$t('main.guest.check')}</button>
+            <button data-act="visitclear">${$t('main.guest.clear')}</button>
+          </div>
+          <div id="visitResult">${visitPreview()}</div>
+          <div class="exchangehelp">${$t('main.guest.how')}</div>
+        </section>
+      </div>
+      ${guests.length ? `<div class="lodgings"><h3>${$t('main.guest.inTown')}</h3>
+        <div>${guests.map(X => `<button data-act="visitview" data-v="${X.id}">${guestShield(X)}<span>${esc(X.name)}<small>${visitCount(X.men.length)}</small></span></button>`).join('')}</div>
+      </div>` : ''}
     </div>
-    <div class="row"><button data-act="close">${$t('main.visitModal.done')}</button></div></div>`;
+  </div>`;
 }
-// Draws the dialogue again, keeping whatever has been pasted into it.
-function refreshVisit(keep) {
-  if (!modalQueue.length || !modalQueue[0].startsWith('<div class="visits">')) return;
-  const el = $('#visitIn');
-  if (keep !== false && el) ui.visitIn = el.value;
-  modalQueue[0] = visitModal(); paintModal();
+
+function paintVisitFaces() {
+  const r = ui.visitCheck;
+  if (!r || !r.house) return;
+  const old = visitorOf(r.id), col = old ? [old.col, old.colD] : VISIT_COLS.find(c => !G.visitors.some(x => x.col === c[0])) || VISIT_COLS[0];
+  document.querySelectorAll('#visitResult [data-guestface]').forEach(cv => drawPortrait(cv, r.house.men[+cv.dataset.guestface], 1, col[0], col[1]));
 }
+
+// Leave both fields and the clipboard selection alone while checking what was pasted.
+function showVisitCheck(r) {
+  ui.visitCheck = r;
+  const el = $('#visitResult');
+  el.innerHTML = visitPreview();
+  $('#visitIn').setAttribute('aria-invalid', String(!!r && !r.ok));
+  paintVisitFaces();
+  if (r && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+}
+
 // A match with a friend (net.js): the window it is set up in. Until the two games are joined it is the codes (ui.net.step:
 // 'start', then 'invite' for the one who invites and 'answer' for the one who answers); after that it is what the
 // session has come to (its stage): the lobby, where each chooses his man and says he is ready, the word after a fight,
@@ -2841,8 +2945,16 @@ function netArenaShut() {
 // A bout that has left the card takes with it the men who were entered for it.
 function prunePicks() { Object.keys(ui.picks).forEach(k => { if (!(G.bouts || []).some(b => b.id === +k)) delete ui.picks[k]; }); }
 // Puts text on the clipboard, by the new way or the old, and says when it is there.
-function copyText(text, done) {
-  const old = () => { const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;left:-999px;top:0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { /* nothing more to try */ } ta.remove(); };
+function copyText(text, done, failed) {
+  const old = () => {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.cssText = 'position:fixed;left:-999px;top:0';
+    document.body.appendChild(ta); ta.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch (e) { /* clipboard unavailable */ }
+    ta.remove();
+    if (copied) done(); else if (failed) failed();
+  };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, old); else old();
 }
 
@@ -2866,16 +2978,17 @@ function rivalTable(rows, today) {
 
 function rivalStandings(rows, today) {
   const news = (G.rivalMoves || []).map(x => ({ d: x.d + 0.5, x })).concat((G.rivalNews || []).map(x => ({ d: x.d, x }))).sort((a, b) => b.d - a.d);
-  const log = ui.houseNews;
+  const log = ui.houseNews, guests = G.visitors || [], guest = visitorOf(ui.hsel);
+  const visiting = guests.length ? `<button class="${guest && !log ? 'on' : ''}" data-act="hpage" data-v="visitors" data-w="${(guest || guests[0]).id}" aria-pressed="${!!guest && !log}">${$t('main.guest.visitors', { n: guests.length })}</button>` : '';
   const tab = (k, label, on) => `<button class="${on ? 'on' : ''}" data-act="hpage" data-v="${k}" aria-pressed="${!!on}">${label}</button>`;
   const stories = () => news.map(({ x }) => `<div>${x.text
     ? $t('main.houses.move', { week: x.d, mark: swatch(x.h), name: houseDef(x.h).name, text: x.text })
     : $t('main.viewRivals.week_d_swatch_name_beat_swatch2', { d: x.d, swatch: swatch(x.w), name: houseDef(x.w).name, swatch2: swatch(x.l), name2: houseDef(x.l).name, by: x.by })}</div>`).join('');
   return `<section class="league">
-    <div class="panetabs">${tab('table', $t('main.viewRivals.standing'), !log)}${tab('news', $t('main.houses.news', { n: news.length }), log)}</div>
+    <div class="panetabs">${tab('table', $t('main.viewRivals.standing'), !log && !guest)}${visiting}${tab('news', $t('main.houses.news', { n: news.length }), log)}</div>
     ${log ? `<div class="rnews" tabindex="0" data-pane="rivalnews">${news.length ? stories() : `<p>${$t('main.houses.quiet')}</p>`}</div>`
-      : `<div class="standing" data-pane="houses">${rivalTable(rows, today)}
-        ${(G.visitors || []).length ? `<div class="guestrows"><b>${$t('main.houses.guests')}</b>${visitorRows()}</div>` : ''}</div>`}
+      : guest ? `<div class="guestrows" data-pane="visitors">${visitorRows()}</div>`
+      : `<div class="standing" data-pane="houses">${rivalTable(rows, today)}</div>`}
   </section>`;
 }
 
@@ -2938,7 +3051,7 @@ function rivalFighter(H, e, champion, best, card) {
           ${best ? `<span class="${delta > 0 ? 'bad' : 'dim'}"${tip($t('main.visitorDetail.list.against_name_your_strongest_at', { name: best.name, rating: rating(best) }))}>${$t('main.houses.against', { n: delta > 0 ? '+' + delta : delta, name: best.name })}</span>` : ''}
         </div>
       </div>
-      ${champion ? '' : rivalOffer(H, 'buy', '', $t('main.houses.kit'), e)}
+      ${champion || H.men ? '' : rivalOffer(H, 'buy', '', $t('main.houses.kit'), e)}
     </div>`;
 }
 
@@ -3004,7 +3117,7 @@ function viewRivals() {
     <div class="rivalgrid">
       ${rivalStandings(rows, today)}
       ${H ? rivalProfile(H, today.filter(b => b.houseId === H.id)) + rivalDeals(H) :
-        X ? `<section class="guestbook pane" data-pane="house-${X.id}"><h3>${X.name}<small>${$t('main.viewRivals.length_fighters_from_another', { length: X.men.length })}</small></h3>${visitorDetail(X)}</section>` : ''}
+        X ? visitorDetail(X) : ''}
     </div>
     ${tavernHtml()}
   </div></div>`;
@@ -3253,7 +3366,7 @@ function afterLoad() {
   ui.sside = 'stock'; ui.smithtool = 'give'; ui.isel = ui.smithman = null;
   ui.marketReceipt = ui.mktMsg = ui.mseller = ui.msel = null; ui.mside = 'buy'; ui.rtab = 'stats';
   ui.petSel = ui.petArm = ui.petMsg = null;
-  ui.hsel = ui.dealArm = ui.dealMsg = null; ui.houseNews = false;
+  ui.hsel = ui.visitArm = ui.dealArm = ui.dealMsg = null; ui.houseNews = false;
   ui.tavMsg = ui.tavRoll = ui.nightOffer = null;
   ui.sel = null; ui.picks = {}; ui.wagers = {}; ui.tpick = null; ui.overShown = false; ui.ruinShown = false; ui.confirmSlot = null; ui.saveMsg = ''; ui.tab = 'ludus';
   render();
@@ -4776,7 +4889,7 @@ const ACTIONS = {
   },
   dossier(v) { if (manOpen()) return ACTIONS.manopen(v); ui.sel = +v; villageWalkTo('ludus'); render(); },      // (a friend or a rival clicked in a man's story: on his page, the page turns to that man)
   rowsel(v, w) {
-    if (v === 'hsel') { ui.dealArm = null; ui.houseNews = false; }
+    if (v === 'hsel') { ui.dealArm = ui.visitArm = null; ui.houseNews = false; }
     if (v === 'bsel' && String(ui.bsel) !== String(w)) { ui.stakeArm = null; ui.watchArm = false; }
     ui[v] = /^\d+$/.test(w) ? +w : w; render();
     if (['csel', 'roadJob', 'promise', 'hsel'].includes(v)) {
@@ -4843,20 +4956,58 @@ const ACTIONS = {
     ui.net = null; netArenaShut();
     if (modalQueue.length && modalQueue[0].startsWith('<div class="visits netm">')) closeModal();
   },
-  // Visiting houses: the dialogue where codes change hands, and sending a house home (asked twice).
-  visitopen() { ui.visitMsg = ''; ui.visitIn = ''; ui.visitArm = null; showModal(visitModal()); },
-  visitcopy() { const code = houseCode(); if (code) copyText(code, () => { ui.visitCopied = code; SFX.ui('scroll'); refreshVisit(); }); },
-  visitadmit() {
-    const el = $('#visitIn'), r = admitHouse(el ? el.value : '');
-    ui.visitMsg = r.text; ui.visitErr = !r.ok; ui.visitIn = r.ok || !el ? '' : el.value;
-    if (r.ok) { ui.hsel = r.id; ui.houseNews = false; ui.dealArm = null; prunePicks(); }
-    SFX.ui(r.ok ? 'chime' : 'thud');
-    refreshVisit(false); render();
+  // Visiting houses. An admission always belongs to the exact code that was checked.
+  visitopen(v) {
+    clearHouseOffer();
+    ui.visitTarget = visitorOf(v) ? v : null;
+    ui.visitCheck = null;
+    showModal(visitModal());
+    if (ui.visitTarget && atExchange()) $('#modalBox .receiving').scrollIntoView({ block: 'start' });
   },
+  visitcopy() {
+    const out = $('#visitOut');
+    if (!atExchange() || !out || !out.value) return;
+    const code = out.value;
+    function report(ok) {
+      if (!atExchange() || $('#visitOut') !== out || out.value !== code) return;
+      $('#visitCopyStatus').textContent = ok ? $t('main.visitModal.copied') : $t('main.guest.manual');
+      if (ok) SFX.ui('scroll');
+      else { out.focus(); out.select(); }
+    }
+    copyText(code, () => report(true), () => report(false));
+  },
+  visitcheck() {
+    if (!atExchange()) return;
+    const r = checkVisit($('#visitIn').value);
+    showVisitCheck(r);
+    SFX.ui(r.ok ? 'scroll' : 'thud');
+  },
+  visitclear() {
+    const el = $('#visitIn');
+    el.value = ''; showVisitCheck(null); el.focus();
+  },
+  visitadmit() {
+    if (!atExchange() || !ui.visitCheck || !ui.visitCheck.house) return;
+    const text = $('#visitIn').value;
+    if (text !== ui.visitCheck.code) return ACTIONS.visitcheck();
+    const r = admitHouse(text);
+    if (!r.ok) { SFX.ui('thud'); showVisitCheck(r); return; }
+    ui.hsel = r.id; ui.houseNews = false; ui.visitTarget = null;
+    prunePicks(); SFX.ui('chime'); render();
+    ui.visitCheck = r;
+    modalQueue[0] = visitModal(); paintModal();
+    const view = $('#visitResult button');
+    if (view) view.focus();
+  },
+  visitview(v) {
+    if (atExchange() && visitorOf(v)) { closeModal(); ACTIONS.rowsel('hsel', v); }
+  },
+  visitcancel() { ui.visitArm = null; render(); },
   visitgo(v) {
-    if (ui.visitArm !== v) { ui.visitArm = v; SFX.ui('warn'); render(); return; }
+    if (ui.hsel !== v || !visitorOf(v)) return;
+    if (!visitRemovalArmed(v)) { weekSaid('visitArm', { id: v }); SFX.ui('warn'); render(); return; }
     ui.visitArm = null;
-    if (dismissVisitor(v)) { prunePicks(); SFX.ui('gate'); }
+    if (dismissVisitor(v)) { ui.hsel = G.visitors.length ? G.visitors[0].id : null; prunePicks(); SFX.ui('gate'); }
     render();
   },
   ctab(v) { ui.ctab = v; render(); },
@@ -4887,7 +5038,11 @@ const ACTIONS = {
     SFX.ui(r.ok ? 'chime' : 'thud'); save(); render(); nightModal();
   },
   // A dealing with a house: those that cannot be taken back are asked twice.
-  hpage(v) { ui.houseNews = v === 'news'; ui.dealArm = null; render(); },
+  hpage(v, w) {
+    if (v === 'visitors' && visitorOf(w)) ui.hsel = w;
+    if (v === 'table' && visitorOf(ui.hsel)) ui.hsel = null;
+    ui.houseNews = v === 'news'; ui.dealArm = ui.visitArm = null; render();
+  },
   hcancel() { ui.dealArm = null; render(); },
   hdeal(v, w) {
     const H = houseOf(v); if (!H || ui.hsel !== v) return;
@@ -5574,7 +5729,11 @@ const CHANGES = {
     const i = slotInfo(+v), label = $(`#modalBox .savetile[data-v="${v}"] .st b`);
     if (i && label) { el.value = i.label; label.textContent = el.placeholder = saveName(i, +v); }
   },
-  housename(v, val, el) { nameHouse(el.value); ui.visitCopied = null; const out = $('#visitOut'); if (out) out.value = houseCode(); },      // nor here: only the code is written again
+  housename(v, val, el) {
+    nameHouse(el.value); el.value = G.dynasty.house;
+    const out = $('#visitOut');
+    if (out) { out.value = houseCode(); $('#visitCopyStatus').textContent = $t('main.guest.changed'); }
+  },
 };
 
 // What each kind of click sounds like. Anything not named here makes the plain click; '' is silent
@@ -5584,7 +5743,7 @@ const CLICK_SOUND = {
   cinenext: 'scroll', cineback: 'scroll', cineskip: 'tick', cinereplay: 'scroll',
   titlego: 'gate', titlenew: 'scroll', titlenews: 'scroll', titleset: 'scroll', titleexit: 'tick', titlereport: 'tick', titlelink: 'tick', mods: 'scroll', modadd: 'tick', modturn: 'tick', modremove: 'tick', modsreload: 'gate', modshelp: 'tick', menutitle: 'scroll', titlewalk: 'tick',
   sagaboon: 'gate', codex: 'scroll', menucodex: 'scroll', codexsec: 'tick', codexpick: 'tick', pgturn: 'scroll', panetab: 'tick', codexgo: 'tick', codexback: 'tick',
-  visitcopy: '', visitadmit: '', visitgo: '',
+  visitcopy: '', visitcheck: '', visitadmit: '', visitgo: '',
   village: '', school: 'tick', regimen: 'tick', keepstaff: 'tick', sel: 'tick', rowsel: 'tick', dtab: 'tick', rtab: 'tick', dossier: 'tick', manjump: 'tick', pick: 'tick', cpick: 'tick', cstory: 'scroll', cterms: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', yardlabels: 'tick', practicefoe: 'tick', speed: 'tick',
   mbid: 'warn', mplacebid: '', msale: 'warn', mconfirmsale: '', mhold: '', mhaggle: '', mtry: '', morder: '',
   buy: 'coin', smithbuy: 'coin', smithgive: 'coin', smithsell: 'warn', smithclear: 'warn', smithconfirm: '', smithup: 'coin', smithorder: '', reforge: '', fit: '', strip: '', hire: 'coin', build: 'coin', gift: 'coin', sell: 'coin', tenter: 'coin',
@@ -5698,6 +5857,7 @@ document.addEventListener('mousemove', e => {
 });
 // The sliders for sound and music: heard as they are moved, and a note struck when one is let go, to judge it by.
 document.addEventListener('input', e => { const el = e.target.closest && e.target.closest('input[data-vol]'); if (el) setVol(el.dataset.vol, +el.value, el); });
+document.addEventListener('input', e => { if (e.target.id === 'visitIn' && ui.visitCheck) showVisitCheck(null); });
 document.addEventListener('change', e => {
   const sl = e.target.closest('input[data-vol]');
   if (sl) { SFX.init(); if (!ui.musicBegun) { ui.musicBegun = true; if (!fight) SFX.music(G && G.field ? 'wild' : 'ludus'); } setVol(sl.dataset.vol, +sl.value, sl); if (sl.dataset.vol !== 'music') SFX.ui('tick'); return; }
@@ -5893,6 +6053,9 @@ document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || !G) return;
   if (!$('#arena').hidden && ($('#modal').hidden || (fight && !fight.finished))) return;       // a fight has its own keys; its result, once it is over, is a notice like any other
   const at = document.activeElement || document.body;
+  if (e.key === 'Escape' && !e.isComposing && atExchange() && /^(INPUT|TEXTAREA)$/.test(at.tagName)) {
+    e.preventDefault(); at.blur(); closeModal(); return;
+  }
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName) && at.type !== 'checkbox') return;
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   const press = el => { if (el && !el.disabled) { e.preventDefault(); el.click(); } };
@@ -5901,7 +6064,7 @@ document.addEventListener('keydown', e => {
   const held = e.repeat && !/^Arrow/.test(k);
   if (!$('#modal').hidden) {
     if (held) {
-      if (k === 'Enter' && at.closest('.perkbox, .freedom, .marketdialog, .assignment, .taproom')) e.preventDefault();      // Enter also presses a focused button by default
+      if (k === 'Enter' && at.closest('.perkbox, .freedom, .marketdialog, .assignment, .taproom, .exchange')) e.preventDefault();      // Enter also presses a focused button by default
       return;
     }
     const btns = [...document.querySelectorAll('#modalBox button:not(:disabled)')], opts = [...document.querySelectorAll('#modalBox [data-act=evopt]')];
@@ -6172,6 +6335,9 @@ document.addEventListener('keydown', e => {
   }
   if (!$('#modal').hidden || modalQueue.length || titleOn()) return;      // (the main menu is not left by Esc, and has no menu over it)
   if (manOpen() && $('#arena').hidden) return;      // a man's page is up: Esc shuts it
+  if (!G.field && $('#arena').hidden && $('#view [data-act=visitcancel]')) {
+    e.preventDefault(); e.stopPropagation(); ACTIONS.visitcancel(); return;
+  }
   if (!G.field && $('#arena').hidden && $('#view [data-act=hcancel]')) {
     e.preventDefault(); e.stopPropagation(); ACTIONS.hcancel(); return;
   }

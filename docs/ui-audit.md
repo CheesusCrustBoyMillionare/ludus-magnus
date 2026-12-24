@@ -1,6 +1,6 @@
 # Ludus Magnus · UI audit
 
-**22 open** · [27 completed](#completed)
+**21 open** · [28 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
@@ -17,11 +17,6 @@ The art checklist from #91, developer panel, operating system file pickers, desk
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
 
 ## Patrons, rivals and friends
-
-- [ ] **19 · Visiting houses** — No dedicated pass
-  - Rivals → Houses from other provinces
-  - Sharing a house code, naming and pasting a visitor, checking errors, viewing a visiting team, and removing it. This is the offline sharing flow.
-  - [main.js L2102](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2102) · [main.js L2076](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2076) · [main.js L3906](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3906)
 
 - [ ] **20 · A match with a friend** — No dedicated pass
   - Rivals → friend match
@@ -241,6 +236,11 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - The Crossed Swords → activities
   - Choose a table without dropdowns. Compare champions and wager returns, see both dice rolls and the weekly limit, preview a night out for the fit fighters, or buy a chart from the hunter. Costs, reset weeks and the reason for an empty map appear alongside the choices.
   - [main.js L2018](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2018) · [main.js L2029](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2029) · [main.js L2060](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2060) · [main.js L2047](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2047)
+
+- [x] **19 · Visiting houses** — [PR 116](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/116)
+  - The Crossed Swords → Exchange codes and Visitors
+  - Name your house, copy its code and inspect a visiting team before admitting it. Direct buttons open each roster, check a replacement code or send the house home. Updates and departures warn about canceled bouts and explain what happens to the house record.
+  - [main.js L2102](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2102) · [main.js L2076](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2076) · [main.js L3906](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3906)
 
 ### Already redesigned
 

@@ -683,6 +683,72 @@ test('rival houses: dealings, challenges, and the houses fighting each other', (
   assert(G.fame < f0 + 1, 'ducking your own challenge costs fame');
 }));
 
+test('visiting houses: check the roster before admitting the exact code, even at full lodgings', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad();
+  villagePlace('rivals'); ui.tab = 'rivals';
+  const other = houseCode();
+  G.dynasty.uid = 'guest001';
+  ACTIONS.visitopen();
+  const field = $('#visitIn'), result = $('#visitResult'), name = $('#visitName');
+  field.value = 'bad'; name.value = '  The <Eagles>  '; CHANGES.housename(null, null, name);
+  const code = $('#visitOut').value, before = G.nextId;
+  assert(name.value === 'The Eagles' && code === houseCode() && field.value === 'bad', 'renaming only changes the outgoing code');
+  ACTIONS.visitcheck();
+  assert(result.innerHTML.includes('role="alert"') && !result.innerHTML.includes('visitadmit'), 'an error has no admission button');
+  ACTIONS.visitclear();
+  assert(!field.value && !result.innerHTML, 'clear both the code and its error');
+  field.value = code; ACTIONS.visitcheck();
+  const preview = result.innerHTML;
+  assert(preview.includes(name.value) && codeMen().every(g => preview.includes(g.name)) && preview.includes('visitadmit'), 'the entire visiting team is shown');
+  assert(!G.visitors.length && G.nextId === before, 'inspection spends no fighter or item IDs and takes no lodgings');
+  field.value = other; ACTIONS.visitadmit();
+  assert(!G.visitors.length && ui.visitCheck.code === other, 'changed text must be checked again');
+  field.value = code; ACTIONS.visitcheck(); ACTIONS.visitadmit();
+  const id = ui.hsel, X = visitorOf(id);
+  assert(X && X.name === name.value && modalQueue[0].includes('visitview'), 'admission leads to this team');
+  assert(!/<(?:select|details)\b|role="(?:combobox|listbox)"/i.test(preview + modalQueue[0]), 'no dropdowns');
+  ACTIONS.visitview(id);
+  assert(!modalQueue.length && !ui.visitCheck && viewRivals().includes('data-pane="visitors"'), 'go straight to the visiting team');
+  X.won = 3; X.slain.push('Florus'); X.day++;
+  for (let i = 1; i < VISIT.HOUSES; i++) { G.dynasty.uid = 'another' + i; admitHouse(houseCode()); }
+  G.bouts = [{ id: 77, size: 1, visitId: id, enemyIds: [X.men[0].id] }, { id: 78, visitId: id, done: true }];
+  ui.picks[77] = [G.roster[0].id];
+  ACTIONS.visitopen(id);
+  field.value = other; ACTIONS.visitcheck();
+  assert(result.innerHTML.includes($t('main.guest.mismatch', { name: X.name })), 'a targeted update refuses another school');
+  closeModal(); ACTIONS.visitopen();
+  ACTIONS.visitcheck();
+  assert(!ui.visitCheck.ok && result.innerHTML.includes($t('sim.admitHouse.text.the_town_has_lodgings_for_houses', { HOUSES: VISIT.HOUSES })), 'no room for a new house');
+  field.value = code; ACTIONS.visitcheck();
+  assert(result.innerHTML.includes($t('main.guest.older')) && result.innerHTML.includes($t('main.guest.drop')), 'an older roster and an unfought bout are called out');
+  assert(G.bouts.length === 2 && ui.picks[77] && visitorOf(id) === X, 'checking leaves the card alone');
+  ACTIONS.visitadmit(); ACTIONS.visitview(id);
+  assert(visitorOf(id) !== X && visitorOf(id).won === 3 && visitorOf(id).slain[0] === 'Florus', 'a full town still admits an update and keeps its history');
+  assert(!ui.picks[77] && G.bouts.length === 1 && G.bouts[0].done, 'only the unfought bout and its picks are gone');
+  ACTIONS.hpage('table');
+  assert(!visitorOf(ui.hsel) && viewRivals().includes('data-act="hdeal"'), 'return to local houses');
+  ACTIONS.hpage('visitors', id); ACTIONS.visitgo(id); ACTIONS.visitopen(); closeModal();
+  assert(ui.hsel === id && !$('#view').innerHTML.includes('data-act="visitcancel"') && !ui.visitArm, 'opening the exchange cancels a departure on the page behind it');
+}));
+
+test('visiting houses: sending a visitor home needs a fresh decision after switching houses or weeks', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad();
+  villagePlace('rivals'); ui.tab = 'rivals';
+  const { id } = admitHouse(houseCode());
+  ACTIONS.rowsel('hsel', id); ACTIONS.visitgo(id);
+  assert(visitorOf(id) && visitRemovalArmed(id), 'the first press only asks');
+  ACTIONS.visitcancel();
+  assert(visitorOf(id) && !visitRemovalArmed(id), 'cancel leaves the house in town');
+  ACTIONS.visitgo(id);
+  ACTIONS.rowsel('hsel', G.houses[0].id); ACTIONS.visitgo(id);
+  ACTIONS.rowsel('hsel', id); ACTIONS.visitgo(id);
+  assert(visitorOf(id) && visitRemovalArmed(id), 'coming back to the visitor asks again');
+  G.day++; ACTIONS.visitgo(id);
+  assert(visitorOf(id) && visitRemovalArmed(id), 'the new week needs its own confirmation');
+  ACTIONS.visitgo(id);
+  assert(!visitorOf(id) && !ui.visitArm, 'a confirmed departure clears the question');
+}));
+
 test('visiting houses: a house goes into a code and comes out of it the same, and a bad code is refused', () => game()(function () {
   newGame();
   for (let i = 0; i < 9; i++) { const g = welcome(makeGladiator(26 + i * 3)); G.roster.push(g); }
