@@ -453,6 +453,16 @@ test('200 days of play keep the books straight', () => game()(function () {
   assert(G.houses.every(h => h.roster.length >= 3 && h.roster.length <= 9), 'rival rosters stay stocked');
 }));
 
+test('the tavern: the hunter explains an empty map without charging for a lead', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad();
+  villagePlace('rivals'); ui.tab = 'rivals';
+  const purse = G.denarii, entry = tavernHtml().match(/<button data-act="tword"[^>]*>/);
+  assert(entry && !entry[0].includes('disabled'), 'the hunter can still be asked when the map is empty');
+  ACTIONS.tword();
+  assert(modalQueue[0].includes($t('main.wordModal.there_is_no_lair_camp_or_ruin_on')) && !modalQueue[0].includes('data-act="twbuy"'), 'no undiscovered place or buy button is offered');
+  assert(G.denarii === purse, 'asking what the hunter knows is free');
+}));
+
 test('the tavern: the book on the houses, the dice, and a night for the men', () => game()(function () {
   newGame(); G.denarii = 1000; G.day = 1;
   // the card is posted before it is fought, and the book's price leaves it a margin whichever way the money goes

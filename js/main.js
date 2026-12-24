@@ -2548,13 +2548,12 @@ function tavernTalk() {
 }
 function tavernHtml() {
   const t = G.tavern || {}, nwhy = nightBlock(), armed = ui.dealArm === 'night';
-  const mapped = Object.keys(wildMap().seen).length + Object.keys(wildMap().marks).length > 0;      // (whether the map has anything on it at all: which of it he can tell of is only worked out when he is asked)
   const tm = saidThisWeek('tavMsg'), said = tm ? `<div class="dealmsg ${tm.ok ? 'good' : 'bad'}">${tm.text}</div>` : '';
   return `<div class="panel tavbar"><div class="deals"><span class="lbl">${$t('main.tavernHtml.the_crossed_swords')}</span>
       <button data-act="tbook"${tip($t('main.tavernHtml.a_bookmaker_by_the_hearth_takes', { v: t.bet ? $t('main.tavernHtml.you_have_stake_on_name', { stake: t.bet.stake, name: houseDef(t.bet.on).name }) : '' }))}>${$t('main.tavernHtml.the_book_v', { v: t.bet ? $t('main.tavernHtml.stake_down', { stake: t.bet.stake }) : '' })}</button>
       <button data-act="tdice"${tip($t('main.tavernHtml.three_dice_each_the_higher_throw', { diceLeft: diceLeft(), DICE_THROWS }))}>${$t('main.tavernHtml.dice_diceleft', { diceLeft: diceLeft() })}</button>
       <button class="${armed ? 'primary' : ''}" data-act="tnight" ${nwhy ? 'disabled' : ''}${tip($t('main.tavernHtml.buy_every_fit_man_at_home_a', { v: nwhy ? '\n' + nwhy : '' }))}>${armed ? $t('main.viewMarket.mine.sure') : $t('main.tavernHtml.a_night_for_the_men_v', { v: nwhy ? '' : ` &mdash; ${nightCost()}` })}</button>
-      <button data-act="tword" ${mapped ? '' : 'disabled'}${tip($t('main.tavernHtml.an_old_hunter_drinks_by_the_door', { v: mapped ? '' : $t('main.tavernHtml.there_is_nothing_on_your_map_yet') }))}>${$t('main.tavernHtml.word_of_a_place')}</button></div>
+      <button data-act="tword"${tip($t('main.tavernHtml.an_old_hunter_drinks_by_the_door', { v: placeWordList().length ? '' : $t('main.tavernHtml.there_is_nothing_on_your_map_yet') }))}>${$t('main.tavernHtml.word_of_a_place')}</button></div>
     ${said || `<div class="keeper"${tip(tavernTalk())}>${tavernTalk()}</div>`}</div>`;
 }
 function bookModal(msg) {
