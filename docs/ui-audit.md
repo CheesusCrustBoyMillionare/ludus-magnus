@@ -1,6 +1,6 @@
 # Ludus Magnus · UI audit
 
-**21 open** · [28 completed](#completed)
+**20 open** · [29 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
@@ -15,13 +15,6 @@ The 78 captures show staged game states in Chromium at 1366 × 768 using isolate
 The art checklist from #91, developer panel, operating system file pickers, desktop startup errors and external links are outside the player UI count.
 
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
-
-## Patrons, rivals and friends
-
-- [ ] **20 · A match with a friend** — No dedicated pass
-  - Rivals → friend match
-  - Invitation and answer codes, waiting, connecting, lobby, choosing a man, ready state, result, rematch, leaving and connection errors. Only the start and answer screens were staged. No session was connected.
-  - [main.js L2130](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2130) · [main.js L2186](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2186) · [main.js L3633](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3633) · [main.js L3869](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3869)
 
 ## Chronicle and story
 
@@ -241,6 +234,11 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - The Crossed Swords → Exchange codes and Visitors
   - Name your house, copy its code and inspect a visiting team before admitting it. Direct buttons open each roster, check a replacement code or send the house home. Updates and departures warn about canceled bouts and explain what happens to the house record.
   - [main.js L2102](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2102) · [main.js L2076](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2076) · [main.js L3906](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3906)
+
+- [x] **20 · A match with a friend** — [PR 117](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/117)
+  - The Crossed Swords → Fight a friend now
+  - Invite or answer with two code panels, compare both fighters and choose from the roster without dropdowns. See readiness, damage and the running score. Both players return to one lobby for a rematch. Leaving asks for confirmation, and a broken connection offers a fresh start.
+  - [main.js L2130](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2130) · [main.js L2186](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2186) · [main.js L3633](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3633) · [main.js L3869](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3869)
 
 ### Already redesigned
 

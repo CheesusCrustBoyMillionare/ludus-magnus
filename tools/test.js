@@ -9433,6 +9433,54 @@ test('the interface: a week is ended from its button, and a practice bout is beg
   assert(fight && fight.wild === true && fight.bout === null && fight.B.wild === 'forest' && $('#arena').hidden === false && /Some wolves/.test($('#arenaHead').innerHTML), 'a fight in the province does not open the arena');
 }));
 
+test('a match with a friend: two code paths, direct fighter choices, leaving and an interrupted bout', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad();
+  ACTIONS.netopen();
+  const pages = [modalQueue[0]];
+  ACTIONS.netanswer();
+  pages.push(modalQueue[0]);
+  assert(modalQueue[0].includes('data-act="netmake"') && !modalQueue[0].includes('data-act="netconnect"'), 'answering starts with their invitation');
+  ui.net.paste = '</textarea><b>mistake</b>'; ui.net.msg = 'wrong code'; refreshNet();
+  assert(modalQueue[0].includes('aria-invalid="true"') && !modalQueue[0].includes('<b>mistake</b>'), 'a bad code stays inside its field');
+  ACTIONS.netclear();
+  assert(!ui.net.paste && !ui.net.msg, 'clearing the code clears the error');
+  ACTIONS.netback();
+  assert(ui.net.step === 'start' && modalQueue.length === 1, 'back stays in the match window');
+  ui.net = { step: 'invite', code: 'LMM1.x.', waiting: true };
+  const link = { send() {}, close() {} };
+  netJoin(link, false); refreshNet();
+  pages.push(modalQueue[0]);
+  assert(!modalQueue[0].includes('data-act="netconnect"'), 'the answer is submitted once');
+  const S = ui.net.S, [first, second] = G.roster;
+  link.opened();
+  pages.push(modalQueue[0]);
+  const away = makeGladiator(23), beast = makeBeast('lion', 23);
+  away.away = true; G.roster.push(away, beast);
+  link.heard(JSON.stringify({ k: 'hello', v: NET.VERSION, rules: netRules(), house: 'Scipio' }));
+  const pick = g => 'data-act="netman" data-v="' + g.id + '"';
+  assert(modalQueue[0].includes(pick(first)) && !modalQueue[0].includes(pick(away)) && !modalQueue[0].includes(pick(beast)), 'only eligible fighters have buttons');
+  G.roster.splice(-2);
+  ACTIONS.netready(); assert(!S.me.ready, 'no ready signal without a fighter');
+  ACTIONS.netman(first.id); ACTIONS.netready(); ACTIONS.netman(second.id);
+  assert(S.me.g === second && !S.me.ready, 'changing fighters withdraws readiness');
+  ACTIONS.netready(); ACTIONS.netback();
+  assert(!S.me.ready && modalQueue[0].includes('data-act="netstay"'), 'leaving first withdraws readiness and asks');
+  ACTIONS.netstay();
+  assert(S.me.g === second && !ui.net.leaving && S.stage === 'lobby', 'cancel keeps the selection and the line');
+  pages.push(modalQueue[0]);
+  link.heard(JSON.stringify({ k: 'man', code: netManCode(first) }));
+  ACTIONS.netready(); link.heard(JSON.stringify({ k: 'ready', on: true }));
+  link.heard(JSON.stringify({ k: 'go', seed: [1, 2, 3, 4] }));
+  fight.net.match.off = 'step'; finishFight();
+  pages.push(modalQueue[0]);
+  assert(!S.won[0] && !S.won[1] && modalQueue[0].includes($t('main.netModal.why.the_two_games_stopped_showing')) && !modalQueue[0].includes($t('main.netModal.after.you_are_put_down')), 'a canceled bout is not a defeat');
+  ACTIONS.netagain();
+  assert(!fight && S.stage === 'lobby' && !S.me.ready && !S.them.ready, 'another bout needs two fresh ready signals');
+  link.closed(); pages.push(modalQueue[0]);
+  assert(!/<(?:select|details)\b|role="(?:combobox|listbox)"/i.test(pages.join('')), 'no dropdowns');
+  ACTIONS.netleave();
+}));
+
 test('a match with a friend: a rematch from the other game replaces the result and a restart leaves the arena', () => wholeGame()(function () {
   titleEnd(); newGame(); G.tut.on = false; afterLoad();
   ACTIONS.netopen();
