@@ -87,9 +87,6 @@ select { padding: 4px 6px; max-width: 100%; }
 
 .death { color: #f08a7c; text-transform: uppercase; letter-spacing: .08em; font-size: 12px; }
 
-.log { max-height: 60vh; overflow: auto; font-size: 14px; }
-.log div { padding: 3px 0; border-bottom: 1px dotted #3d2e25; }
-.log .d { color: var(--dim); font-family: Consolas, monospace; margin-right: 8px; }
 
 .ladder div { padding: 6px 10px; border-left: 4px solid var(--line); margin: 4px 0; }
 .ladder .cur { border-color: var(--gold); background: var(--panel2); }
@@ -295,7 +292,6 @@ input[type=checkbox]:checked { background: #2c1e13 url("data:image/svg+xml,%3Csv
 #tutor { border: 1px solid var(--edge); background: #33261d var(--grain); box-shadow: 0 0 0 2px var(--gold), 0 0 0 3px var(--edge), 0 6px 0 #000a; }
 #arenaCanvas { border: 1px solid var(--edge); box-shadow: 0 0 0 3px var(--bronze), 0 0 0 4px var(--edge); }
 #arenaHead { font-weight: 700; letter-spacing: .14em; }
-.log div { border-bottom: 1px solid rgba(92, 64, 32, .35); }
 ::-webkit-scrollbar { width: 12px; height: 12px; }
 ::-webkit-scrollbar-track { background: #0f0a07; }
 ::-webkit-scrollbar-thumb { background: linear-gradient(90deg, #6d4e2b, #45301a); border: 1px solid var(--edge); }
@@ -374,7 +370,6 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 .dossier .dbody { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 8px 4px 0 0; }
 .statrow { margin: 2px 0; }
 .sep { margin: 8px 0; }
-.log { max-height: none; }
 
 /* Everything is enlarged together to fill a big window (--z, --vw and --vh are set by fitScreen in main.js;
    --vw and --vh are the window's size measured in enlarged pixels). */
@@ -782,19 +777,6 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 .schoolbar .rar { min-width: 13px; padding: 0 2px; font-size: 10px; margin-left: 2px; }
 .rar.none { background: #241913; color: #5a4830; }
 
-/* the chronicle: the days under their own headings, and where the house stands */
-.logtabs { margin: 0 0 6px; }
-.logtabs .num { opacity: .7; font-size: 10px; }
-.log .dayhead { display: flex; justify-content: space-between; align-items: baseline; padding: 7px 0 2px; border-bottom: 1px solid var(--bronze-d); }
-.log .dayhead:first-child { padding-top: 0; }
-.log .dayhead b { font: 700 11px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
-.log .dayhead span { font-size: 11px; color: var(--dim); }
-.log .entry { padding: 3px 0 3px 10px; border-left: 3px solid transparent; font-size: 13px; line-height: 1.35; }
-.log .entry.good { border-left-color: #5f9a48; } .log .entry.bad { border-left-color: #b93a2e; } .log .entry.gold { border-left-color: var(--gold); }
-.housestand { display: grid; gap: 7px; }
-.famerow { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; }
-.famerow span { font: 10px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
-.famerow .bar { margin: 0; }
 .kvs.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .kvs.three b { font-size: 14px; }
 
@@ -1029,13 +1011,10 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 .dossier .dbody hr.sep { margin: 3px 0; }
 .dossier .dbody .trait { margin: 0; font-size: 13px; }
 .dossier .dbody .statrow { margin: 0; }
-/* the chronicle's pages */
-.pager { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 6px; font-size: 12px; color: var(--dim); }
 /* a list cut into pages (pageFit in main.js): the rows of the other pages, and the buttons that turn them */
 .pgoff { display: none !important; }
 .pgbar { margin: 3px 0 0; gap: 10px; }
 .pgbar .mini { padding: 0 9px; }
-.log .entry { padding-top: 2px; padding-bottom: 2px; }
 
 .dossier .dinfo { container: dinfo / inline-size; }
 @container dinfo (max-width: 350px) {
@@ -1599,23 +1578,111 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 .subhead small { min-width: 0; font-size: 12px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lastgames .gresrows .lrow:last-child { border-bottom: 1px solid rgba(18, 11, 8, .8); } .lastgames .gresrows:last-child .lrow:last-child { border-bottom: 0; }
 .subhead button.mini { flex: none; margin-left: auto; align-self: center; padding: 0 8px; font-size: 10.5px; }
-/* The record house's screen, read whole: each column's heading shares a line with its tabs, a page of the log is as
-   long as the room, and every page of the annals is closed up to fit it. */
-.chead { display: flex; align-items: flex-end; gap: 14px; border-bottom: 1px solid var(--bronze-d); }
-.chead h2 { flex: none; margin: 0; padding: 0 0 3px; border: 0; box-shadow: none; }
-.chead { gap: 8px; } .chead .subtabs { margin: 0 0 0 auto; border: 0; min-width: 0; gap: 2px; container-type: normal; }      /* (not a container of its own, whose width would be nothing beside a title: .subtabs below) */ .chead .subtabs button { padding: 3px 6px; letter-spacing: .05em; }
-.logtabs.about .pager { margin: 0 0 0 auto; gap: 5px; font-size: 11px; white-space: nowrap; align-self: center; } .logtabs button { white-space: nowrap; }
-.chead .subtabs .copy { margin-left: 4px; font-size: 10px; }
-.chead, .chead .subtabs, .logtabs.about { flex-wrap: wrap; row-gap: 2px; }      /* in a narrower window they fold; they never run into the next column */
-.logtabs.about button { padding-left: 8px; padding-right: 8px; }
-.logtabs.about .pager button { padding: 0 7px; font-size: 12px; line-height: 1.3; border-radius: 2px; border-bottom: 1px solid var(--edge); }
-[data-pane^="log-"], [data-pane^="annals-"] { margin-top: 6px; }
-[data-pane^="log-"] .panel.log { padding: 8px 12px; } [data-pane^="log-"] .log .entry { padding-top: 1px; padding-bottom: 1px; }
-[data-pane^="log-"] .log .dayhead { padding: 5px 0 1px; } [data-pane^="log-"] .log .dayhead:first-child { padding-top: 0; }
+/* Record House. Keep the controls in view while each side of the book scrolls. */
+.archive {
+  container: archive / inline-size; font: 14px/1.3 Georgia,serif; overflow-wrap: anywhere;
+  --gold: #ffd584; --dim: #dbc2a1; color: #f7e4c6;
+}
+.fill > .archive > .recordleaves {
+  flex: 1; min-height: 294px; display: grid; gap: 10px;
+  grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-rows: minmax(0,1fr);
+}
+.recordleaf {
+  min-width: 0; min-height: 0; display: flex; flex-direction: column;
+  border: 1px solid #976634; background: var(--grain), linear-gradient(130deg,#362319,#1b120e 80%);
+  box-shadow: inset 0 0 16px #10070360;
+}
+.recordleaf > * { flex: none; }
+.recordleaf > .pane { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: #ad7e45 #180e0c; padding: 8px 11px; }
+.recordleaf :focus-visible { outline-offset: -3px; }
+.recordleaf button { padding: 4px 10px; min-width: 0; white-space: normal; overflow-wrap: anywhere; font-size: 13px; letter-spacing: .025em; }
+.recordhead, .recordhead h2, .yearshead, .recordnote h3, .pager { display: flex; align-items: center; gap: 9px; }
+.recordhead { min-height: 39px; padding: 4px 11px; background: var(--grain), linear-gradient(105deg,#682a1e,#351812); border-bottom: 1px solid #ad743c; }
+.houseleaf .recordhead { background: var(--grain), linear-gradient(105deg,#2f4b40,#182621); }
+.recordhead h2 { margin: 0 auto 0 0; padding: 0; color: #ffe2a3; border: 0; box-shadow: none; font: 600 19px/1.1 var(--display); letter-spacing: .06em; }
+.recordhead svg { width: 24px; flex: none; }
+.houseleaf .recordhead svg { width: 32px; }
+.recordhead > span { text-align: right; color: #f4debd; }
+.recordtabs { display: flex; background: #170e0bb0; border-bottom: 1px solid #926436; }
+.recordtabs button {
+  flex: 1 1 auto; padding: 6px 4px; font: 600 13px/1.22 var(--display);
+  background: none; box-shadow: none; border: 0; border-radius: 0; color: #f4dbb4;
+}
+.recordtabs button + button { border-left: 1px solid #77533675; }
+.recordtabs button span { font: 12px Consolas,monospace; color: var(--gold); }
+.recordtabs.topics button { font: 14px/1.1 Georgia,serif; letter-spacing: 0; }
+.recordtabs button:hover:not(:disabled) { background: #52331f; color: #fff0cd; }
+.recordtabs button.on, .recordtabs button.on:hover { background: linear-gradient(110deg,#f2d090,#d39c52); color: #311707; text-shadow: none; }
+.recordtabs button.on span { color: #552c11; }
+.log .dayhead { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: center; padding: 9px 0 3px; border-bottom: 1px solid #a97740a6; font-size: 13px; color: var(--dim); }
+.log .dayhead:first-child { padding-top: 0; }
+.log .dayhead b { font: 600 14px var(--display); letter-spacing: .06em; color: var(--gold); }
+.log .weekpurse { margin-left: auto; display: flex; align-items: center; gap: 5px; }
+.weekpurse svg { width: 15px; }
+.log .entry { display: grid; grid-template-columns: 19px 1fr; padding: 5px 0; border-bottom: 1px dotted #96694159; font-size: 15px; }
+.log .entry > span { text-align: center; font-weight: bold; margin-right: 5px; }
+.recordleaf .bad { color: #ff9c8b; }
+.recordleaf .good { color: #b8dd91; }
+.logempty { display: grid; justify-items: center; gap: 10px; padding: 20px 6px; color: var(--dim); text-align: center; }
+.pager { justify-content: center; color: var(--dim); padding: 5px; background: #170e0b88; border-top: 1px solid #936337; }
+.pager span { text-align: center; min-width: 7em; }
+.housestand { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); text-align: center; padding: 5px 0; background: #140e0a80; }
+.housestand > div { display: grid; align-content: start; padding: 0 4px; }
+.housestand > div + div { border-left: 1px solid #84593694; }
+.housestand span { font: 600 13px var(--display); letter-spacing: .04em; }
+.housestand b { color: var(--gold); font-size: 19px; line-height: 1.24; }
+.housestand small { color: var(--dim); font-size: 13px; }
+.housefame { padding: 7px 2px; }
+.famerow { display: grid; grid-template-columns: auto 1fr auto; gap: 9px; align-items: center; color: var(--gold); }
+.famerow .bar { margin: 0; }
+.yearsbox, .recordnote, .firstmarket, .annacts { border-top: 1px solid #a9774099; padding: 7px 2px; }
+.yearshead h3, .recordnote h3 { margin: 0; color: var(--gold); font: 600 16px/1.15 var(--display); letter-spacing: .045em; }
+.yearshead span { color: var(--dim); font-size: 13px; margin-right: auto; }
+.yearshead button { padding: 0 10px; font: bold 20px/1.1 Georgia,serif; }
+.yearplot { position: relative; display: flex; height: 46px; margin: 5px 0 21px; background: #150c0a77; border-bottom: 1px solid #986b3e; }
+.yearplot u { position: absolute; left: 0; right: 0; border-top: 1px dashed #fff2c758; pointer-events: none; }
+.yearplot button {
+  position: relative; display: flex; align-items: flex-end; flex: 1 1 0; max-width: 72px; padding: 0 3px;
+  background: none; box-shadow: none; border: 0; border-radius: 0; color: var(--dim);
+}
+.yearplot button i { width: 100%; background: linear-gradient(#ba884a,#684125); border-top: 1px solid #e0ae6d; }
+.yearplot button span { position: absolute; width: 100%; top: 100%; left: 0; font: 12px/1.55 Consolas,monospace; }
+.yearplot button.on i, .yearplot button:hover i { background: linear-gradient(#ffe7a1,#c68434); }
+.yearplot button.on span { background: #ffda8d; color: #29170d; text-shadow: none; font-weight: bold; }
+.yearread { color: #ffe3ab; }
+.recordnote h3 { flex-wrap: wrap; margin-bottom: 5px; }
+.recordnote svg { width: 19px; }
+.recordnote button { margin-left: auto; }
+.recordnote div + div { margin-top: 4px; }
+.recordnote b { color: var(--gold); }
+.annacts { display: flex; flex-wrap: wrap; gap: 7px; justify-content: space-between; padding-bottom: 0; }
+.annacts button[data-act=askreset] { color: #ffb4a1; border-color: #8c4a37; background: #411c15; }
+.exchange.logcopy textarea { word-break: normal; }
+@container archive (max-width: 935px) {
+  .fill > .archive > .recordleaves { flex: none; grid-template-columns: minmax(0,1fr); grid-template-rows: auto; }
+  .recordleaf > .pane { overflow: visible; flex: none; }
+  .newsleaf > .log { max-height: 340px; overflow: auto; }
+}
+@container archive (max-width: 540px) {
+  .recordleaf > .pane { padding: 7px; }
+  .recordhead { gap: 5px; padding: 5px 7px; }
+  .recordhead h2 { font-size: 16px; gap: 6px; }
+  .recordhead > span, .pager { font-size: 13px; }
+  .recordtabs { flex-wrap: wrap; }
+  .recordtabs button { flex: 1 1 30%; padding-block: 8px; border-bottom: 1px solid #77533675; }
+  .newsleaf .recordtabs:not(.topics) button { flex-basis: 50%; }
+  .houseleaf .recordtabs:has(> :nth-child(4):last-child) button { flex-basis: 50%; }
+  .pager { gap: 4px; }
+  .pager button { padding: 6px; }
+  .pager span { min-width: 0; }
+  .housestand { grid-template-columns: repeat(2,minmax(0,1fr)); row-gap: 9px; }
+  .housestand > div:nth-child(3) { border-left: 0; }
+  .yearshead { gap: 5px; }
+  .yearplot button { padding: 0 1px; }
+  .yearplot button span { font-size: 11px; }
+}
+
 [data-pane^="annals-"] > :first-child { margin-top: 0; }
-[data-pane^="annals-"] .panel.housestand { padding: 8px 12px; gap: 5px; }
-.yearsbox { padding: 0 2px; } [data-pane^="annals-"] .spark.years { height: 54px; margin-top: 2px; }
-.annacts { margin-top: 10px; }
 [data-pane^="annals-"] .deeds { gap: 1px 6px; }
 [data-pane^="annals-"] .deed { padding: 0 7px; height: 20px; align-items: center; } [data-pane^="annals-"] .deed b { font-size: 11px; }
 .panel.recbox { padding: 7px 12px; } .recbox .kvs.recs { row-gap: 5px; }
@@ -1637,7 +1704,7 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
   .panel.list.lastgames .lrow { height: auto; padding-top: 2px; padding-bottom: 2px; }
   .subhead { flex-wrap: wrap; } .subhead small { white-space: normal; }
   #modalBox .ledgrid { grid-template-columns: minmax(0, 1fr); }
-  .chead { flex-wrap: wrap; } .chead .subtabs { margin-left: 0; } [data-pane^="annals-"] .deeds { grid-template-columns: minmax(0, 1fr); } [data-pane^="annals-"] .deed { height: auto; } .panel.list.menlist { grid-template-columns: minmax(0, 1fr); } .dline { white-space: normal; }
+  [data-pane^="annals-"] .deeds { grid-template-columns: minmax(0, 1fr); } [data-pane^="annals-"] .deed { height: auto; } .panel.list.menlist { grid-template-columns: minmax(0, 1fr); } .dline { white-space: normal; }
 }
 
 /* ---- the household: a tile to each post and each building ---- */
@@ -1943,8 +2010,6 @@ h2 .h2btn { margin-left: 10px; vertical-align: 2px; padding: 1px 9px; font-size:
 .deed.done b, .deed.done span { color: var(--gold); }
 .kvs.recs { row-gap: 8px; }
 .kvs.recs small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.spark.years { height: 64px; position: relative; }
-.spark.years u { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed rgba(240, 220, 170, .35); pointer-events: none; }
 
 /* ---- training: the doctore's choice ---- */
 .acts.mini button.byauto.on { box-shadow: inset 0 0 0 1px #9fce86; }
@@ -2119,11 +2184,6 @@ h2 .h2btn { margin-left: 10px; vertical-align: 2px; padding: 1px 9px; font-size:
 
 /* setting out for a journey, from beside its chip */
 button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vertical-align: top; }
-
-/* the chronicle: a second row to choose the matter, and the copy button at its end */
-.logtabs.about { margin-top: 3px; }
-.logtabs.about button { font-size: 10.5px; padding-top: 2px; padding-bottom: 2px; }
-.logtabs.about .copy { margin-left: auto; }
 
 /* the journal: the quests window with two pages more, the main story and the lore (journalModal in main.js) */
 .quests .jhead { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
@@ -2847,7 +2907,7 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 #modalBox .panel .bad { color: #ee8274; }
 #sidefoot button.off, #arenaBar #muteBtn.off { opacity: 1; color: #d6c4a2; text-decoration: line-through; }
 .htile.vacant { opacity: 1; }
-.logtabs .num, .rations .ration span { opacity: 1; }
+.rations .ration span { opacity: 1; }
 .facbtn .pips { color: #f5d584; }
 
 /* movement: whatever loops stops when the system asks for less motion */
@@ -2887,7 +2947,7 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
   #places { position: static; margin-bottom: 6px; }
   #places:not(:focus-within) { position: absolute; }
   /* rows that were laid out for a wide column fold instead of running off the edge */
-  .schoolbar, .subtabs, .lrow, .lrow .acts, .tally, .row, .festmeta, .dhead, .rankrow, .hh, .logtabs { flex-wrap: wrap; }
+  .schoolbar, .subtabs, .lrow, .lrow .acts, .tally, .row, .festmeta, .dhead, .rankrow, .hh { flex-wrap: wrap; }
   .schoolbar .acts, .lrow .acts { display: flex; margin-left: 0; }
   .lrow { height: auto; min-height: 0; row-gap: 4px; }
   .lrow .end, .lrow .gauges { margin-left: auto; }

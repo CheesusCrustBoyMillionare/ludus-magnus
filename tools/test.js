@@ -6906,8 +6906,59 @@ test('the chronicle: each filter counts just the news left by the other', () => 
   assert(news.length === 2 && subject.length === 2 && shown.length === 1 && shown[0] === G.log[1], 'the copy and the screen use the intersection');
   const html = viewChronicle();
   assert(html.includes(G.log[1].t) && !html.includes(G.log[0].t) && !html.includes(G.log[2].t), 'the right entry is on the page');
+  assert(/data-act="lfilter" data-v="bad"[^>]*>Bad news <span>1</.test(html) && /data-act="ltopic" data-v="sand"[^>]*>The sand <span>2</.test(html), 'both rows show counts for the current choices');
   ACTIONS.ltopic('all');
   assert(chronicleSelection().shown.length === 2 && !ui.lpage, 'clear one filter while keeping the other');
+  ACTIONS.lfilter('gold'); ACTIONS.ltopic('men');
+  assert(/data-act="lcopy"[^>]*disabled/.test(viewChronicle()) && viewChronicle().includes('data-act="lclear"'), 'no empty copy and a way back from an empty pair');
+  ACTIONS.lclear();
+  assert(chronicleSelection().shown.length === 4, 'clear both filters');
+}));
+
+test('the chronicle: turn a page in either direction and copy all matching weeks', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad();
+  villagePlace('chronicle'); ui.tab = 'chronicle';
+  G.day = 65; G.dayPurse = { 63: 75, 64: 95, 65: 80 }; G.log = [];
+  for (let i = 1; i <= 23; i++) G.log.push({ d: i > 10 ? 65 : 64, t: 'On the road (' + i + ').', k: 'good' });
+  log('A contract went wrong.', 'bad');
+  ACTIONS.lfilter('good');
+  const page = () => chroniclePages();
+  assert(page().includes('Page 1 of 3') && page().includes('a games week') && page().includes('market week') && page().includes('-15 denarii'), 'week and purse above the latest entries');
+  const newest = page();
+  ACTIONS.lpage('last');
+  const oldest = page();
+  assert(oldest.includes('Page 3 of 3') && oldest.includes('+20 denarii') && !oldest.includes('Week 65'), 'oldest week');
+  ACTIONS.lpage('-1');
+  assert(page().includes('Week 65') && page().includes('Week 64'), 'the heading follows a week across pages');
+  const entries = (newest + page() + oldest).match(/On the road \(\d+\)/g);
+  assert(entries.length === 23 && entries.every((x, i) => x === 'On the road (' + (23 - i) + ')'), 'no missing or repeated entries');
+  let copied;
+  copyText = text => { copied = text; };
+  ACTIONS.lcopy();
+  assert(copied.includes('(23)') && copied.includes('(1)') && !copied.includes('wrong'), 'copy spans the filtered pages');
+  ACTIONS.lpage('first'); assert(ui.lpage === 0, 'back to the newest page');
+}));
+
+test('the annals: read the whole market history, the note and the province from the house', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad();
+  villagePlace('chronicle'); ui.tab = 'chronicle';
+  assert(viewChronicle().includes('week 5') && !viewChronicle().includes('data-act="recordweek"'), 'before the first market');
+  G.day = 401;
+  G.annals = Array.from({ length: 80 }, (_, i) => ({ d: (i + 1) * 5, f: i * 3, c: 75 - i, w: i, l: 0 }));
+  assert(viewChronicle().includes('Week 400 · 237 fame · 79 won, 0 lost · -4 denarii'), 'most recent week by default');
+  for (let d = 350; d >= 50; d -= 50) {
+    assert(annalsYears().includes('data-v="' + d + '" aria-label="Earlier market weeks"'), 'a way back to week ' + d);
+    ACTIONS.recordweek(String(d));
+  }
+  ACTIONS.recordweek('5');
+  assert(annalsYears().includes('role="status">Week 5 · 0 fame · 0 won, 0 lost · 75 denarii') && annalsYears().includes('data-v="55" aria-label="Later market weeks"'), 'read even the oldest record without hovering and turn forwards');
+  sagaOf().ch = 1; wildMap().cleared = 2; wildMap().relics = Object.keys(RELICS).slice(0, 3);
+  ACTIONS.ctab('records'); ACTIONS.ctab('house');
+  const html = viewChronicle();
+  assert(ui.recordWeek === 5 && html.includes('Senator Aquila') && html.includes('data-act="journal"') && wildMap().relics.every(k => html.includes(RELICS[k].name)), 'past years, debt, journal and finds stay in reach');
+  assert(!/<select|<details|role="(combobox|listbox)"/.test(html), 'direct controls on both sides');
+  afterLoad();
+  assert(ui.recordWeek === null && ui.ctab === 'house' && !ui.lpage && ui.lfilter === 'all' && ui.ltopic === 'all', 'a newly loaded house starts at its own latest news and market');
 }));
 
 test('the chronicle: what each entry is about, what each day brought, and the whole of it as plain words', () => game()(function () {
