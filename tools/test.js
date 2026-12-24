@@ -1200,6 +1200,15 @@ test('the arena: the championship, novices, wagers, stakes, runs and a clean swe
   assert(!badNumber(G), 'the arena left a bad number');
 }));
 
+test('blacksmith and forge: comparisons include damage, protection and the difference from worn gear', () => wholeGame()(function () {
+  newGame();
+  const g = G.roster[0], blade = makeItem('weapon', 2, g.cls), plate = makeItem('chest', 2);
+  G.smith.stock = [blade, plate]; g.gear.weapon = makeItem('weapon', 0, g.cls);
+  const weapon = cmpCard(blade.id, g.id), armour = cmpCard(plate.id);
+  assert(weapon.includes('Damage on a blow') && weapon.includes('16%') && weapon.includes('+9%'), 'compare the damage bonus to his current blade');
+  assert(armour.includes('Taken off a blow') && armour.includes(piecePercent(itemStats(plate).ward)) && !armour.includes('NaN'), 'show protection even without a wearer');
+}));
+
 test('the smith: reforging, fittings, commissions, a full harness, and clearing the racks', () => game()(function () {
   newGame(); G.denarii = 20000; const g = G.roster[0]; g.cls = 'murmillo';      // (who wears a helmet)
   // reforging: one grade, only as far as the forge can go, once between games

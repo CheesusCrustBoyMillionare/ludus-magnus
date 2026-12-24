@@ -2951,26 +2951,30 @@ function noteItems() {      // everything owned when the game is opened is old n
   for (const x of G.armoury) ui.seenItems.set(x.id, 0);
 }
 
-// What a piece does, line by line, and against what a man wears in that slot now: the card under the mouse.
+// The forge and the comparison under the mouse use the same percentages.
+const piecePercent = v => +((v * 100).toFixed(1)) + '%';
 const CMP_ROWS = [
-  ['dmg', $t('main.CMP_ROWS.damage_on_a_blow'), v => v.toFixed(1)], ['armor', $t('main.CMP_ROWS.taken_off_a_blow'), v => v.toFixed(2)],
-  ['block', 'Block', v => (v * 100).toFixed(1) + '%'], ['dodge', $t('main.perkEffect.dodge'), v => (v * 100).toFixed(1) + '%'], ['speed', $t('main.CMP_ROWS.speed'), v => Math.round(v * 100) + '%'],
+  ['edge', $t('main.CMP_ROWS.damage_on_a_blow'), piecePercent], ['ward', $t('main.CMP_ROWS.taken_off_a_blow'), piecePercent],
+  ['block', $t('main.perkEffect.block'), v => (v * 100).toFixed(1) + '%'], ['dodge', $t('main.perkEffect.dodge'), v => (v * 100).toFixed(1) + '%'], ['speed', $t('main.CMP_ROWS.speed'), v => Math.round(v * 100) + '%'],
   ['stunRes', $t('main.CMP_ROWS.stuns_shorter'), v => Math.round(v * 100) + '%'], ['critRes', $t('main.CMP_ROWS.fewer_critical_hits_taken'), v => Math.round(v * 100) + '%'],
   ['bleedRes', $t('main.CMP_ROWS.shrugs_off_bleeding'), v => Math.round(v * 100) + '%'], ['hamRes', $t('main.CMP_ROWS.shrugs_off_a_hamstring'), v => Math.round(v * 100) + '%'], ['armRes', $t('main.CMP_ROWS.shrugs_off_an_arm_wound'), v => Math.round(v * 100) + '%'],
 ];
-function cmpCard(id, gid) {
-  const it = anyItem(id);
-  if (!it) return '';
-  const g = gid ? byId(gid) : null, cur = g && g.gear ? g.gear[it.slot] : null, vs = !!g && cur !== it;
+function pieceComparison(it, cur, vs) {
   const a = itemStats(it), b = vs && cur ? itemStats(cur) : null;
-  const side = (x, lbl) => `<div class="cmpside">${slotPic(x, it.slot)}<div><small>${lbl}</small><b>${x ? `<span class="rar r${x.r}">${RARITY[x.r]}</span> ${itemName(x)}` : it.slot === 'weapon' ? $t('main.cmpCard.side.a_practice_weapon_names', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : $t('main.cmpCard.side.nothing')}</b></div></div>`;
   const rows = CMP_ROWS.filter(([k]) => Math.abs(a[k]) > 1e-9 || (b && Math.abs(b[k]) > 1e-9)).map(([k, name, fmt]) => {
     const d = a[k] - (b ? b[k] : 0), flat = Math.abs(d) < 1e-9;
     return `<div class="cmprow"><span>${name}</span><b class="num">${a[k] < -1e-9 ? '&minus;' : ''}${fmt(Math.abs(a[k]))}</b>${vs ? `<i class="num ${flat ? 'dim' : d > 0 ? 'good' : 'bad'}">${flat ? '=' : (d > 0 ? '+' : '&minus;') + fmt(Math.abs(d))}</i>` : ''}</div>`;
   }).join('');
+  return `<div class="cmprows">${vs ? `<div class="cmprow head">${$t('main.cmpCard.this_change')}</div>` : ''}${rows}</div>`;
+}
+function cmpCard(id, gid) {
+  const it = anyItem(id);
+  if (!it) return '';
+  const g = gid ? byId(gid) : null, cur = g && g.gear ? g.gear[it.slot] : null, vs = !!g && cur !== it;
+  const side = (x, lbl) => `<div class="cmpside">${slotPic(x, it.slot)}<div><small>${lbl}</small><b>${x ? `<span class="rar r${x.r}">${RARITY[x.r]}</span> ${itemName(x)}` : it.slot === 'weapon' ? $t('main.cmpCard.side.a_practice_weapon_names', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : $t('main.cmpCard.side.nothing')}</b></div></div>`;
   const notes = [it.relic ? RELICS[it.relic].note : '', it.fit && FITS[it.fit] ? `${FITS[it.fit].name}: ${FITS[it.fit].what}` : '', it.mw ? $t('main.cmpCard.notes.master_wrought_better_than_its') : '', it.slot === 'weapon' ? $t('main.cmpCard.notes.only_a_name_can_use_it', { name: CLASSES[it.cls].name }) : ''].filter(Boolean);
   return `<div class="cmp">${side(it, vs ? $t('main.cmpCard.this') : SLOT_INFO[it.slot].name)}${vs ? side(cur, $t('main.cmpCard.name_wears', { name: g.name })) : ''}</div>
-    <div class="cmprows">${vs ? `<div class="cmprow head">${$t('main.cmpCard.this_change')}</div>` : ''}${rows}</div>
+    ${pieceComparison(it, cur, vs)}
     ${notes.length ? `<div class="cmpnote">${notes.join('<br>')}</div>` : ''}`;
 }
 
