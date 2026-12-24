@@ -837,10 +837,6 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 #yard, #village, #wildCanvas, #arenaCanvas { image-rendering: auto; }
 
 /* ---- the result of a fight ---- */
-.reshead { text-align: center; margin-bottom: 10px; }
-.reshead h2 { font-size: 30px; letter-spacing: .14em; text-transform: uppercase; margin: 0; padding-bottom: 6px; }
-.reshead.won h2 { color: #6f4708; }
-.reshead p { margin: 6px 0 0; font-size: 13px; color: #5a4830; }
 #modalBox .chip.gold { color: #6f4708; border-color: #b8862a; }
 /* The report keeps the verdict, earnings and route back in view as the two sides are read. */
 #modalBox.reportbox {
@@ -1010,8 +1006,6 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 #arenaBar #muteBtn.off { opacity: .6; }
 /* a match with a friend (net.js): neither player may stop, slow, skip or watch it, and nobody throws in the cloth */
 #arena.net #arenaOrders, #arena.net #cutBtn, #arena.net #skipBtn { display: none; }
-.netm .netmen { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 4px; }
-.netm .netmen button small { color: inherit; opacity: .75; font-size: 11px; }
 #arenaBar #keysBtn { cursor: var(--cur); }
 #arenaOrders button { min-width: 150px; }
 @media (max-width: 900px) { #arenaBar .grp .gl { display: none; } #arenaBar button[data-key]::after { display: none; } }
@@ -1339,14 +1333,6 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
   #modalBox .saves .savewhere { font-size: 12px; }
 }
 
-/* ---- visiting houses: the dialogue where codes change hands, and their list among the rivals ---- */
-#modalBox .visits .savenow { margin: 0 0 6px; font-size: 13px; color: #54401f; }
-.visits .slot .lbl { flex: none; font: 700 10px var(--display); letter-spacing: .1em; text-transform: uppercase; color: #5a4830; }
-.visits textarea.code { display: block; width: 100%; box-sizing: border-box; margin: 6px 0 5px; padding: 5px 7px; font: 11px/1.35 Consolas, ui-monospace, monospace; color: #2c1c10; background: rgba(255, 255, 255, .3); border: 1px solid rgba(90, 60, 20, .5); border-radius: 2px; resize: none; word-break: break-all; }
-.visits textarea.code::placeholder { color: rgba(60, 40, 20, .6); }
-.visits textarea.code:focus { outline: 2px solid #2c1c10; outline-offset: 1px; }
-.visits .slotacts button { flex: none; white-space: nowrap; }
-
 /* ---- the steward on the way to the games ---- */
 /* What he says is put beside the thing he is speaking of, with a tail to it, or at his own head, and goes with him
    (tutorPlace, main.js): over it (the tail at the foot of the bubble), under it (.under), or to the left or the right
@@ -1640,9 +1626,6 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 /* The household, read whole: the day's figures are a line under the heading, the steward's word keeps to two lines,
    and when more than four are looking for work each says his piece in one line (the rest is on the tile's tip). */
 
-/* The window for houses from other provinces: wide enough, with its code boxes five lines tall, that the code of a
-   full house is seen whole and the box has nothing to scroll. */
-#modal #modalBox:has(.visits) { max-width: 920px; }
 /* The succession, read whole: the family ledger, its last page, lists what legacy buys two abreast in a wider sheet
    (seven of them one under another ran past a 768px window). */
 #modal #modalBox:has(.ledgrid) { max-width: 980px; }
@@ -2402,6 +2385,76 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 @media (max-height: 540px) {
   .exchange { max-height: none; }
   .exchangepages { overflow: visible; }
+}
+
+/* A friendly bout uses the same writing desk as visiting houses. */
+.netm .matchintro, .matchfoot, .matchfighter, .matchstats, .netmen button, .matchscore, .matchwait { display: flex; align-items: center; gap: 10px; }
+.matchintro { background: #160e0b80; padding: 10px 14px; border-block: 1px solid #ab773977; margin-bottom: 12px; }
+.matchintro svg, .matchwait svg { width: 31px; flex: none; color: var(--gold); }
+.netm .matchchoices section { text-align: center; padding: 12px 20px 18px; }
+.netm .matchletter { display: block; width: 104px; margin: 0 auto 6px; filter: drop-shadow(0 4px 5px #16090599); }
+.netm .matchchoices button { width: 100%; font-size: 16px; padding: 10px; margin-bottom: 10px; }
+.matchchoices .receiving button { background: linear-gradient(#396658,#214136); color: #e0ffde; border-color: #8bb299; }
+.matchchoices .receiving button:hover { background: linear-gradient(#487965,#2b5449); }
+.matchhint { text-align: center; color: var(--dim); margin: 12px 0 3px; }
+.matchwait { min-height: 104px; justify-content: center; flex-direction: column; color: var(--dim); text-align: center; }
+.netm .bad[role="alert"] { padding: 8px 10px; margin: 8px 0; background: #240f0b80; border-left: 2px solid #f48c74; }
+.netm button:disabled { opacity: 1; filter: none; color: #d9bfa0; border-color: #865c3a; background: #2c1b13; }
+.matchfoot { flex: none; flex-wrap: wrap; justify-content: center; border-top: 1px solid #946539; padding-top: 10px; }
+.matchfoot > div { flex: 1 1 210px; color: var(--dim); }
+.matchfoot > div[role="alert"] { color: #ffbea4; }
+.matchfoot button.primary { min-width: min(145px,100%); }
+.matchresult { text-align: center; font: 600 22px/1.2 var(--display); letter-spacing: .05em; }
+.matchscore { justify-content: center; padding: 4px 0 12px; gap: 16px; font: 600 14px/1.2 var(--display); color: var(--gold); }
+.matchscore::before, .matchscore::after { content: ''; height: 1px; flex: 1; background: #b37e41a6; }
+.matchscore > b { font: 600 26px/1 Consolas,monospace; color: #fff1ce; }
+.matchscore > span:nth-of-type(2) { text-align: center; font: 13px/1 Georgia,serif; color: var(--dim); }
+.matchscore svg { display: block; width: 23px; margin: 0 auto 4px; color: var(--gold); }
+#modalBox .netm h3 { flex-wrap: wrap; }
+.netm h3 span { margin-left: auto; font: 14px Georgia,serif; text-transform: none; color: var(--dim); letter-spacing: 0; }
+.matchfighter { gap: 14px; min-height: 104px; }
+.matchfighter canvas, .netmen canvas { flex: none; width: 84px; height: 98px; image-rendering: pixelated; box-shadow: 0 0 0 1px #c5904b, 0 0 0 3px #160d09; }
+.matchfighter strong { color: #ffe5ac; font: bold 22px/1.2 Georgia,serif; }
+.matchstats { flex-wrap: wrap; gap: 3px 10px; font-size: 14px; margin-top: 7px; color: var(--dim); }
+.matchstats b { color: #fff1ce; }
+.reportline { border-top: 1px solid #a4794f80; padding-top: 7px; }
+.netmen { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; }
+.netmen button { padding: 7px 9px; background: #271910; color: #ffe6c6; text-align: left; text-transform: none; letter-spacing: 0; font: bold 15px/1.3 Georgia,serif; }
+.netmen button:hover { background: #51331c; }
+.netmen button.on { background: linear-gradient(105deg,#743224,#401c16); box-shadow: inset 3px 0 var(--gold); border-color: var(--gold); color: #ffe3a3; }
+.netmen button:focus-visible { outline-offset: -3px; }
+.netmen canvas { width: 36px; height: 42px; }
+@container exchange (max-width: 825px) {
+  .netmen { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@container exchange (min-width: 540px) and (max-width: 720px) {
+  .netm .codepair { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .matchfighter canvas { width: 60px; height: 70px; }
+}
+@container exchange (max-width: 665px) {
+  .netmen { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .netm .matchchoices section { padding: 8px 10px 10px; }
+  .netm .matchchoices button { font-size: 14px; }
+  .matchfighter { gap: 10px; }
+  .matchfighter strong { font-size: 18px; }
+  .matchfoot { gap: 6px; font-size: 14px; }
+  .matchfoot > div { flex-basis: 100%; }
+}
+@container exchange (max-width: 540px) {
+  .netm .codepair { gap: 8px; }
+  .netm .matchchoices svg { width: 74px; }
+  .matchwait { min-height: 64px; }
+  .matchfighter { min-height: 76px; }
+  .matchfighter canvas { width: 60px; height: 70px; }
+  .matchscore { gap: 8px; font-size: 13px; }
+  .matchscore b { font-size: 21px; }
+  .netm .exchangehead > span { display: none; }
+  #modalBox .netm .exchangehead h2 { flex: 1 1 125px; }
+  #modalBox .netm h3 { font-size: 15px; gap: 4px 8px; margin-bottom: 6px; padding: 7px 0; }
+}
+@container exchange (max-width: 395px) {
+  .netmen { grid-template-columns: minmax(0,1fr); }
+  .matchscore::before, .matchscore::after { display: none; }
 }
 
 #modal #modalBox.tavernbox { max-width: 880px; padding: 16px 19px; container: tavern / inline-size; }

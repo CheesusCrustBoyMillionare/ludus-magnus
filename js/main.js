@@ -716,7 +716,7 @@ function paintModal() {
   $('#modalBox').classList.toggle('assignmentbox', isAssignmentReport(modalQueue[0]));
   $('#modalBox').classList.toggle('marketbox', modalQueue[0].startsWith('<div class="marketdialog"'));
   $('#modalBox').classList.toggle('tavernbox', atTable());
-  $('#modalBox').classList.toggle('exchangebox', atExchange());
+  $('#modalBox').classList.toggle('exchangebox', atExchange() || atFriend());
   $('#modalBox').classList.toggle('perkwide', modalQueue[0].startsWith('<div class="perkbox">'));
   $('#modalBox').classList.toggle('savebox', modalQueue[0].startsWith('<div class="saves">'));
   $('#modalBox').classList.toggle('menubox', modalQueue[0].startsWith('<div class="menu">'));
@@ -729,7 +729,8 @@ function paintModal() {
   // (its pictures are painted once the window is on the page and a result has been fitted into it: a face is fitted to the place it has there)
   if (typeof paintEventArt === 'function') paintEventArt();
   if (typeof paintResultFaces === 'function') paintResultFaces();
-  if (isAssignmentReport(modalQueue[0]) || atTable() || atExchange()) paintPortraits($('#modalBox'));
+  if (isAssignmentReport(modalQueue[0]) || atTable() || atExchange() || atFriend()) paintPortraits($('#modalBox'));
+  if (atFriend()) paintMatchFaces();
   if (modalQueue[0].startsWith('<div class="saves">')) paintSaveFaces();
   if (menuOpen()) document.querySelectorAll('#modalBox .mhero canvas').forEach(cv => {
     const games = sideState(0).games;
@@ -2865,67 +2866,213 @@ function showVisitCheck(r) {
   if (r && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
 }
 
-// A match with a friend (net.js): the window it is set up in. Until the two games are joined it is the codes (ui.net.step:
-// 'start', then 'invite' for the one who invites and 'answer' for the one who answers); after that it is what the
-// session has come to (its stage): the lobby, where each chooses his man and says he is ready, the word after a fight,
-// and the end of it. ui.net.S is the session, kept while the window is shut and the fight is on.
-function netModal() {
-  const N = ui.net || { step: 'start' }, S = N.S, stage = S && (S.open || S.stage === 'gone') ? S.stage : N.step;      // (until the line is open, the codes that open it)
-  const head = `<h2>${$t('main.netModal.head.a_match_with_a_friend')}</h2>`, msg = N.msg ? `<p class="${N.err ? 'bad' : 'good'}" style="margin:4px 0">${N.msg}</p>` : '';
-  const leave = `<div class="row"><button data-act="netleave">${S && S.stage !== 'gone' ? $t('main.netModal.leave.leave_the_match') : $t('main.helpModal.close')}</button></div>`;
-  const codeBox = (code, label) => `<textarea class="code" readonly rows="4" aria-label="${label}">${code}</textarea>`;
-  if (stage === 'start') return `<div class="visits netm">${head}
-    <p class="savenow">${$t('main.netModal.two_lanistas_a_man_each_each')}</p>
-    <p class="dim">${$t('main.netModal.your_game_joins_straight_to_your')}</p>
-    <div class="row"><button class="primary" data-act="netinvite">${$t('main.netModal.invite_a_friend')}</button><button data-act="netanswer">${$t('main.netModal.answer_an_invitation')}</button><button data-act="netleave">${$t('main.helpModal.close')}</button></div></div>`;
-  if (stage === 'invite') return `<div class="visits netm">${head}
-    <div class="slot"><div class="slothead"><span class="lbl">${$t('main.netModal.1_your_invitation')}</span></div>
-      ${N.code ? `${codeBox(N.code, $t('main.netModal.your_invitation'))}<div class="slotacts"><button class="primary" data-act="netcopy">${N.copied ? $t('main.visitModal.copied') : $t('main.netModal.copy_the_invitation')}</button><span class="dim">${$t('main.netModal.send_it_to_your_friend')}</span></div>` : `<p class="dim">${$t('main.netModal.making_the_invitation')}</p>`}</div>
-    <div class="slot"><div class="slothead"><span class="lbl">${$t('main.netModal.2_their_answer')}</span></div>
-      <textarea class="code" id="netIn" rows="4" placeholder="${$t('main.netModal.paste_their_answer_here')}" aria-label="${$t('main.netModal.their_answer')}" spellcheck="false">${esc(N.paste || '')}</textarea>
-      <div class="slotacts"><button class="primary" data-act="netconnect"${N.code ? '' : ' disabled'}>${$t('main.netModal.connect')}</button>${N.waiting ? `<span class="dim">${$t('main.netModal.connecting')}</span>` : ''}</div></div>
-    ${msg}${leave}</div>`;
-  if (stage === 'answer') return `<div class="visits netm">${head}
-    <div class="slot"><div class="slothead"><span class="lbl">${$t('main.netModal.1_their_invitation')}</span></div>
-      <textarea class="code" id="netIn" rows="4" placeholder="${$t('main.netModal.paste_their_invitation_here')}" aria-label="${$t('main.netModal.their_invitation')}" spellcheck="false"${N.code ? ' readonly' : ''}>${esc(N.paste || '')}</textarea>
-      ${N.code ? '' : `<div class="slotacts"><button class="primary" data-act="netmake">${$t('main.netModal.make_my_answer')}</button></div>`}</div>
-    ${N.code ? `<div class="slot"><div class="slothead"><span class="lbl">${$t('main.netModal.2_your_answer')}</span></div>${codeBox(N.code, $t('main.netModal.your_answer'))}
-      <div class="slotacts"><button class="primary" data-act="netcopy">${N.copied ? $t('main.visitModal.copied') : $t('main.netModal.copy_the_answer')}</button><span class="dim">${$t('main.netModal.send_it_back_the_match_opens')}</span></div></div>` : ''}
-    ${msg}${leave}</div>`;
-  if (stage === 'hello') return `<div class="visits netm">${head}<p class="dim">${$t('main.netModal.joined_waiting_for_their_game_to')}</p>${leave}</div>`;
-  if (stage === 'gone') {
-    const why = { version: $t('main.netModal.why.their_game_is_not_the_same'), left: $t('main.netModal.why.they_have_left_the_match'), closed: $t('main.netModal.why.the_line_to_their_game_has_gone'), step: $t('main.netModal.why.the_two_games_stopped_showing') }[S ? S.why : ''] || $t('main.netModal.why.the_match_is_over');
-    return `<div class="visits netm">${head}<p>${why}</p>${netScore(S)}<div class="row"><button class="primary" data-act="netopen" data-v="new">${$t('main.netModal.start_again')}</button><button data-act="netleave">${$t('main.helpModal.close')}</button></div></div>`;
-  }
-  // the lobby, and the word after a fight
-  const T = S.them, man = g => g ? `${$t('main.netModal.man.name_name2_strength_str_agility', { name: esc(g.name), name2: CLASSES[g.cls].name, str: g.stats.str, agi: g.stats.agi, skl: g.stats.skl })}` : '';
-  const mine = G.roster.filter(g => !g.away && !g.beast);
-  const after = stage === 'after' && S.match ? (() => { const won = !S.match.off && S.match.B.winner === S.side; return `<div class="reshead ${won ? 'won' : 'lost'}"><h2 class="${won ? '' : 'bad'}">${won ? $t('main.netModal.after.you_have_the_better_of_it') : $t('main.netModal.after.you_are_put_down')}</h2></div>`; })() : '';
-  return `<div class="visits netm">${head}${after}
-    <p class="savenow">${$t('main.netModal.housename_against_house', { houseName: esc(houseName()), house: esc(T.house) })}</p>${netScore(S)}
-    ${stage === 'lobby' ? `<div class="slot"><div class="slothead"><span class="lbl">${$t('main.netModal.your_man')}</span></div>
-      <div class="netmen">${mine.map(g => `<button data-act="netman" data-v="${g.id}" class="${S.me.g === g ? 'primary' : ''}">${esc(g.name)} <small>${CLASSES[g.cls].name}</small></button>`).join('') || `<p class="dim">${$t('main.netModal.nobody_of_yours_is_home_to_go')}</p>`}</div></div>
-    <div class="slot"><div class="slothead"><span class="lbl">${$t('main.netModal.theirs')}</span></div><p style="margin:4px 0">${T.g ? man(T.g) : `<span class="dim">${$t('main.netModal.choosing')}</span>`}${T.ready ? ` <span class="chip gold">${$t('main.netModal.ready')}</span>` : ''}</p></div>
-    <div class="row"><button class="primary" data-act="netready"${S.me.g ? '' : ' disabled'}>${S.me.ready ? $t('main.netModal.not_ready_after_all') : $t('main.netModal.ready_2')}</button><button data-act="netleave">${$t('main.netModal.leave.leave_the_match')}</button></div>
-    <p class="dim">${$t('main.netModal.when_both_of_you_are_ready_the')}</p></div>`
-    : `<div class="row"><button class="primary" data-act="netagain">${$t('main.netModal.another_bout')}</button><button data-act="netleave">${$t('main.netModal.leave.leave_the_match')}</button></div></div>`}`;
+// A match with a friend. Until the channel opens, each player sees the two codes in the order they need them.
+const atFriend = () => !!modalQueue[0] && modalQueue[0].startsWith('<div class="exchange netm"');
+const netPage = N => N.S && (N.S.open || N.S.stage === 'gone') ? N.S.stage : N.step;
+
+function matchLetter(answer) {
+  return `<svg class="matchletter" viewBox="0 0 108 70" aria-hidden="true">
+    <path fill="#160b0866" d="M16 17H92V59H16Z"/>
+    <g stroke="#713e20" stroke-linejoin="round">
+      <path fill="#dba665" d="M19 13H89V55H19Z"/>
+      <path fill="#f4ce8b" d="M19 55L54 27L89 55Z"/>
+      <path fill="#ffe0a0" d="M19 13L54 40L89 13Z"/>
+      <circle cx="54" cy="38" r="11" fill="${answer ? '#317364' : '#972f20'}" stroke="#e9aa56" stroke-width="2"/>
+      <path fill="#ffdb83" d="M54 30L56 36L61 38L56 40L54 46L52 40L47 38L52 36Z"/>
+    </g>
+    <g transform="${answer ? 'translate(108 0) scale(-1 1)' : ''}" fill="none">
+      <path d="M5 34H30M22 27L30 34L22 41" stroke="#542d16" stroke-width="6"/>
+      <path d="M5 34H30M22 27L30 34L22 41" stroke="#ffdf91" stroke-width="3"/>
+    </g>
+  </svg>`;
 }
-// The bouts each has won since the two games were joined.
-const netScore = S => S && S.won[0] + S.won[1] ? `<p class="dim" style="margin:2px 0">${$t('main.netScore.bouts_won_you_won_they_won2', { won: S.won[0], won2: S.won[1] })}</p>` : '';
-// Draws the window again, where it is showing, keeping whatever has been pasted into it.
+
+function matchStart() {
+  return `<div class="matchintro">${campSign('swords')}${$t('main.friend.rules')}</div>
+    <div class="codepair matchchoices">
+      <section class="sending">${matchLetter(false)}
+        <button class="primary" data-act="netinvite">${$t('main.netModal.invite_a_friend')}</button>
+        <div>${$t('main.friend.host')}</div>
+      </section>
+      <section class="receiving">${matchLetter(true)}
+        <button data-act="netanswer">${$t('main.netModal.answer_an_invitation')}</button>
+        <div>${$t('main.friend.join')}</div>
+      </section>
+    </div>
+    <div class="matchhint">${$t('main.friend.direct')}</div>`;
+}
+
+function matchCodes(N) {
+  const host = N.step === 'invite', locked = N.busy || N.waiting || (!host && N.code);
+  const making = host ? $t('main.netModal.making_the_invitation') : $t('main.friend.making');
+  const sent = host ? $t('main.netModal.send_it_to_your_friend') : $t('main.netModal.send_it_back_the_match_opens');
+  const outgoing = `<section class="sending">
+    <h3>${campSign('book')}${host ? $t('main.netModal.1_your_invitation') : $t('main.netModal.2_your_answer')}</h3>
+    ${N.code ? `<textarea readonly rows="5" id="netOut" spellcheck="false" aria-label="${host ? $t('main.netModal.your_invitation') : $t('main.netModal.your_answer')}">${esc(N.code)}</textarea>
+      <div class="exchangeacts"><button class="primary" data-act="netcopy">${host ? $t('main.netModal.copy_the_invitation') : $t('main.netModal.copy_the_answer')}</button>
+        <span id="netCopied" role="status"></span></div>
+      <div class="exchangehelp">${sent}</div>`
+      : host && N.msg ? `<div class="bad" role="alert">${N.msg}</div><button data-act="netinvite">${$t('main.unsavedPaint.html.try_again')}</button>`
+      : `<div class="matchwait" role="status">${matchLetter(!host)}${host || N.busy ? making : $t('main.friend.needInvite')}</div>`}
+    </section>`;
+  const incoming = `<section class="receiving">
+    <h3><label for="netIn">${host ? $t('main.netModal.2_their_answer') : $t('main.netModal.1_their_invitation')}</label></h3>
+    <textarea id="netIn" rows="5" spellcheck="false" autocomplete="off" autocapitalize="none" placeholder="${host ? $t('main.netModal.paste_their_answer_here') : $t('main.netModal.paste_their_invitation_here')}"${locked ? ' readonly' : ''}${N.msg && (!host || N.code) ? ' aria-invalid="true" aria-describedby="netError"' : ''}>${esc(N.paste || '')}</textarea>
+    ${locked ? `<div role="status">${host ? $t('main.netModal.connecting') : N.busy ? making : $t('main.friend.accepted')}</div>` :
+      `<div class="exchangeacts">
+        ${host ? `<button class="primary" data-act="netconnect"${N.code ? '' : ' disabled'}>${$t('main.netModal.connect')}</button>` : `<button class="primary" data-act="netmake">${$t('main.netModal.make_my_answer')}</button>`}
+        <button data-act="netclear">${$t('main.guest.clear')}</button>
+      </div>`}
+    ${N.msg && (!host || N.code) ? `<div class="bad" id="netError" role="alert">${N.msg}</div>` : ''}
+    </section>`;
+  return `<div class="codepair">${host ? outgoing + incoming : incoming + outgoing}</div>
+    <div class="matchhint">${N.waiting || (!host && N.code) ? $t('main.friend.stalled') : $t('main.friend.direct')}</div>`;
+}
+
+const matchEligible = g => !g.away && !g.beast;
+function matchSide(S, mine) {
+  const p = mine ? S.me : S.them, g = p.g, house = mine ? houseName() : p.house;
+  const lobby = S.stage === 'lobby', side = mine ? S.side : 1 - S.side;
+  const f = !lobby && S.match && !S.match.off && S.match.B.fighters.find(x => x.team === side);
+  const state = p.ready ? $t('main.netModal.ready_2') : g ? $t('main.friend.picked') : $t('main.netModal.choosing');
+  return `<section class="${mine ? 'sending' : 'receiving'}">
+    <h3>${esc(house)}${lobby ? `<span class="${p.ready ? 'good' : ''}" role="status">${state}</span>` : ''}</h3>
+    ${g ? `<div class="matchfighter">
+      <canvas width="96" height="112" data-matchface="${mine ? 'me' : 'them'}" aria-hidden="true"></canvas>
+      <div><strong>${esc(g.name)}</strong>
+        <div>${CLASSES[g.cls].name} · ${$t('main.market.power', { n: rating(g) })}</div>
+        <div class="matchstats">${STATS.map(k => `<span>${STAT_NAMES[k]} <b>${g.stats[k]}</b></span>`).join('')}</div>
+      </div></div>` : lobby ? `<div class="matchwait">${campSign('swords')}${!mine ? $t('main.friend.wait') : G.roster.some(matchEligible) ? $t('main.friend.pick') : $t('main.netModal.nobody_of_yours_is_home_to_go')}</div>` : ''}
+    ${f ? `<div class="matchstats reportline"><span>${$t('main.finishFight.damage_dealt')} <b>${Math.round(f.dmgDealt)}</b></span><span>${$t('main.finishFight.damage_taken')} <b>${Math.round(f.dmgTaken)}</b></span></div>` : ''}
+    </section>`;
+}
+
+function matchRoster(S) {
+  const men = G.roster.filter(matchEligible);
+  if (!men.length) return '';
+  return `<h3>${$t('main.friend.fighters')}</h3><div class="netmen">${men.map(g => {
+    const on = S.me.g === g;
+    return `<button data-act="netman" data-v="${g.id}" class="${on ? 'on' : ''}" aria-pressed="${on}"${ui.net.leaving ? ' disabled' : ''}>
+      <canvas width="48" height="56" data-portrait="${g.id}" aria-hidden="true"></canvas>
+      <span>${esc(g.name)}<small>${CLASSES[g.cls].name} · ${$t('main.market.power', { n: rating(g) })}</small></span>
+    </button>`;
+  }).join('')}</div>`;
+}
+
+function matchBoard(S) {
+  let result = '';
+  if (S.stage === 'after') {
+    const won = !S.match.off && S.match.B.winner === S.side;
+    result = S.match.off ? `<div class="bad matchhint" role="alert">${$t('main.netModal.why.the_two_games_stopped_showing')}</div>`
+      : `<div class="matchresult ${won ? 'good' : 'bad'}" role="status">${won ? $t('main.netModal.after.you_have_the_better_of_it') : $t('main.netModal.after.you_are_put_down')}</div>`;
+  }
+  if (S.stage === 'gone') {
+    const why = { version: $t('main.netModal.why.their_game_is_not_the_same'), left: $t('main.netModal.why.they_have_left_the_match'), closed: $t('main.netModal.why.the_line_to_their_game_has_gone') }[S.why] || $t('main.netModal.why.the_match_is_over');
+    result = `<div class="matchhint" role="alert">${why}</div>`;
+  }
+  if (!S.them.house) return result;
+  return `${result}<div class="matchscore">
+      <span>${$t('main.friend.you')}</span><b>${S.won[0]}</b>
+      <span>${campSign('swords')}${$t('main.friend.score')}</span>
+      <b>${S.won[1]}</b><span>${$t('main.friend.friend')}</span>
+    </div>
+    <div class="codepair">${matchSide(S, true)}${matchSide(S, false)}</div>
+    ${S.stage === 'lobby' ? matchRoster(S) : ''}`;
+}
+
+function netModal() {
+  const N = ui.net, S = N.S, stage = netPage(N), playing = stage === 'lobby' || stage === 'after';
+  const codes = stage === 'invite' || stage === 'answer', back = codes || stage === 'hello';
+  const close = playing ? $t('main.renderTabs.h.leave') : back ? $t('main.renderTutor.back') : $t('main.helpModal.close');
+  const state = stage === 'lobby' ? $t('main.friend.lobby') : stage === 'after' ? $t('main.friend.result') : '';
+  let foot = '';
+  if (N.leaving && playing) foot = `<div role="alert">${$t('main.friend.end')}</div>
+    <button data-act="netstay">${$t('main.saveActions.cancel')}</button><button class="primary" data-act="netleave">${$t('main.netModal.leave.leave_the_match')}</button>`;
+  else if (stage === 'lobby') foot = `<div>${S.me.ready ? $t('main.friend.waitReady') : $t('main.friend.ready')}</div>
+    <button class="primary" data-act="netready"${S.me.g ? '' : ' disabled'}>${S.me.ready ? $t('main.netModal.not_ready_after_all') : $t('main.netModal.ready_2')}</button>`;
+  else if (stage === 'after') foot = `<div>${$t('main.friend.rematch')}</div><button class="primary" data-act="netagain">${$t('main.netModal.another_bout')}</button>`;
+  else if (stage === 'gone') foot = `<button class="primary" data-act="netopen" data-v="new">${$t('main.netModal.start_again')}</button>`;
+  return `<div class="exchange netm" data-stage="${stage}">
+    <div class="exchangehead">${titleCrest()}<h2>${$t('main.netModal.head.a_match_with_a_friend')}</h2>
+      ${state ? `<span>${state}</span>` : ''}
+      ${N.leaving && playing ? '' : `<button data-act="netback">${close}</button>`}
+    </div>
+    <div class="exchangepages" tabindex="0">${stage === 'start' ? matchStart() : codes ? matchCodes(N) :
+      stage === 'hello' ? `<div class="matchwait" role="status">${campSign('swords')}${$t('main.netModal.joined_waiting_for_their_game_to')}</div>` : matchBoard(S)}</div>
+    ${foot ? `<div class="matchfoot">${foot}</div>` : ''}
+  </div>`;
+}
+
+function paintMatchFaces() {
+  const S = ui.net.S;
+  document.querySelectorAll('#modalBox [data-matchface]').forEach(cv => {
+    const mine = cv.dataset.matchface === 'me';
+    drawPortrait(cv, mine ? S.me.g : S.them.g, mine ? 0 : 1);
+  });
+}
+
+// Keep the roster in place as the other player makes a choice or changes their mind.
 function refreshNet() {
-  if (!modalQueue.length || !modalQueue[0].startsWith('<div class="visits netm">')) return;
-  const el = $('#netIn');
-  if (el && ui.net && !el.readOnly) ui.net.paste = el.value;
+  if (!atFriend()) return;
+  const pane = $('#modalBox .exchangepages'), same = $('#modalBox .netm').dataset.stage === netPage(ui.net);
+  const top = same && pane.scrollTop;
   modalQueue[0] = netModal(); paintModal();
+  if (top) $('#modalBox .exchangepages').scrollTop = top;
+}
+
+function clearNetError(el) {
+  const N = ui.net;
+  N.paste = el.value;
+  const error = $('#netError');
+  if (!error) return;
+  N.msg = ''; error.remove();
+  el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby');
+}
+document.addEventListener('input', e => { if (e.target.id === 'netIn' && ui.net) clearNetError(e.target); });
+
+async function makeInvitation() {
+  const N = ui.net = { step: 'invite' }; refreshNet();
+  try {
+    const I = await netInvite();
+    if (ui.net !== N) { I.link.close(); return; }
+    N.inv = I; N.code = I.code; netJoin(I.link, true);
+  } catch (e) { if (ui.net !== N) return; N.msg = $t('main.ACTIONS.netinvite.your_game_could_not_make_an'); }
+  refreshNet();
+}
+async function acceptAnswer() {
+  const N = ui.net;
+  if (!N || !N.inv || N.busy || N.waiting) return;
+  N.paste = $('#netIn').value; N.busy = true; N.msg = ''; refreshNet();
+  let ok = false;
+  try { ok = await N.inv.answer(N.paste); } catch (e) { /* a damaged answer */ }
+  if (ui.net !== N || netPage(N) !== 'invite') return;
+  N.busy = false; N.waiting = ok;
+  if (!ok) N.msg = $t('main.ACTIONS.netconnect.that_is_not_an_answer_to_this');
+  SFX.ui(ok ? 'tick' : 'thud'); refreshNet();
+}
+async function makeAnswer() {
+  const N = ui.net;
+  if (!N || N.step !== 'answer' || N.busy || N.code) return;
+  N.paste = $('#netIn').value; N.busy = true; N.msg = ''; refreshNet();
+  let A = null;
+  try { A = await netAnswer(N.paste); } catch (e) { N.msg = $t('main.friend.failed'); }
+  if (ui.net !== N) { if (A) A.link.close(); return; }
+  N.busy = false;
+  if (!A) { N.msg = N.msg || $t('main.ACTIONS.netmake.that_is_not_an_invitation_paste'); SFX.ui('thud'); refreshNet(); return; }
+  N.code = A.code; netJoin(A.link, false);
+  SFX.ui('tick'); refreshNet();
+  $('#netOut').scrollIntoView({ block: 'center' });
 }
 // The line to the other game is open: the session begins, and whatever it says is shown.
 function netJoin(link, host) {
   const S = netSession(link, host);
   ui.net.S = S;
   S.told = () => {
+    if (!ui.net || ui.net.S !== S) return;
+    if (S.stage === 'gone') ui.net.leaving = false;
     if (S.stage === 'fight' && !(fight && fight.net === S)) { netArenaShut(); while (modalQueue.length) closeModal(); netFight(S); return; }
-    if (S.stage === 'lobby' && fight && fight.net === S && fight.finished) { netArenaShut(); showModal(netModal()); return; }
+    // Either player can ask for another bout. Replace the result in the same window.
+    if (S.stage === 'lobby' && fight && fight.net === S && fight.finished) netArenaShut();
     refreshNet();
   };
 }
@@ -4919,42 +5066,51 @@ const ACTIONS = {
     const text = $t('main.ACTIONS.lcopy.ludus_magnus_the_chronicle_of', { day: G.day, logText: logText(shown) });
     copyText(text, () => { ui.lcopied = G.day + ':' + shown.length; SFX.ui('scroll'); render(); });
   },
-  // A match with a friend: its window, the two codes, the man each brings and the word that he is ready (net.js).
-  netopen(v) { if (!ui.net || v === 'new' || !ui.net.S || ui.net.S.stage === 'gone') ui.net = { step: 'start' }; if (modalQueue.length && modalQueue[0].startsWith('<div class="visits netm">')) refreshNet(); else showModal(netModal()); },
-  netinvite() { (async () => {
-    ui.net = { step: 'invite' }; refreshNet();
-    try { const I = await netInvite(); if (!ui.net || ui.net.step !== 'invite') { I.link.close(); return; } ui.net.inv = I; ui.net.code = I.code; netJoin(I.link, true); }
-    catch (e) { if (ui.net) { ui.net.msg = $t('main.ACTIONS.netinvite.your_game_could_not_make_an'); ui.net.err = true; } }
-    refreshNet();
-  })(); },
-  netconnect() { (async () => {
-    const N = ui.net, el = $('#netIn'); if (!N || !N.inv || !el) return;
-    N.paste = el.value;
-    let ok = false;
-    try { ok = await N.inv.answer(el.value); } catch (e) { ok = false; }
-    N.msg = ok ? '' : $t('main.ACTIONS.netconnect.that_is_not_an_answer_to_this'); N.err = !ok; N.waiting = ok;
-    SFX.ui(ok ? 'tick' : 'thud'); refreshNet();
-  })(); },
-  netanswer() { ui.net = { step: 'answer' }; refreshNet(); },
-  netmake() { (async () => {
-    const N = ui.net, el = $('#netIn'); if (!N || !el) return;
-    N.paste = el.value;
-    let A = null;
-    try { A = await netAnswer(el.value); } catch (e) { A = null; }
-    if (ui.net !== N) { if (A) A.link.close(); return; }
-    if (!A) { N.msg = $t('main.ACTIONS.netmake.that_is_not_an_invitation_paste'); N.err = true; SFX.ui('thud'); refreshNet(); return; }
-    N.msg = ''; N.code = A.code; netJoin(A.link, false);
-    SFX.ui('tick'); refreshNet();
-  })(); },
-  netcopy() { const N = ui.net; if (N && N.code) copyText(N.code, () => { N.copied = true; SFX.ui('scroll'); refreshNet(); }); },
-  netman(v) { const S = ui.net && ui.net.S, g = byId(v); if (S && g && !g.away && !g.beast && netChoose(S, g)) SFX.ui('tick'); },
-  netready() { const S = ui.net && ui.net.S; if (S && netSetReady(S, !S.me.ready)) SFX.ui(S.me.ready ? 'chime' : 'tick'); },
-  netagain() { const S = ui.net && ui.net.S; if (S && netAgain(S, true)) { netArenaShut(); while (modalQueue.length) closeModal(); showModal(netModal()); } },
+  // Set up a match or return to the two choices. A new attempt owns its own connection and codes.
+  netopen(v) {
+    if (!ui.net || v === 'new' || !ui.net.S || ui.net.S.stage === 'gone') {
+      const S = ui.net && ui.net.S;
+      if (S) S.link.close();
+      netArenaShut(); clearHouseOffer(); ui.net = { step: 'start' };
+    }
+    if (atFriend()) refreshNet(); else showModal(netModal());
+  },
+  netback() {
+    const N = ui.net, S = N.S;
+    if (N.leaving) return ACTIONS.netstay();
+    if (S && (S.stage === 'lobby' || S.stage === 'after')) {
+      N.leaving = true;
+      if (S.me.ready && S.stage === 'lobby') netSetReady(S, false); else refreshNet();
+    } else if (N.step === 'start' || (S && S.stage === 'gone')) ACTIONS.netleave();
+    else ACTIONS.netopen('new');
+  },
+  netstay() { ui.net.leaving = false; refreshNet(); },
+  netinvite() { return makeInvitation(); },
+  netanswer() { ui.net = { step: 'answer' }; refreshNet(); $('#netIn').focus(); },
+  netclear() {
+    const el = $('#netIn');
+    el.value = ''; el.focus(); clearNetError(el);
+  },
+  netconnect() { return acceptAnswer(); },
+  netmake() { return makeAnswer(); },
+  netcopy() {
+    const N = ui.net, out = $('#netOut');
+    if (!N || !N.code || !out) return;
+    function report(ok) {
+      if (ui.net !== N || $('#netOut') !== out) return;
+      $('#netCopied').textContent = ok ? $t('main.visitModal.copied') : $t('main.guest.manual');
+      if (ok) SFX.ui('scroll'); else { out.focus(); out.select(); }
+    }
+    copyText(N.code, () => report(true), () => report(false));
+  },
+  netman(v) { const S = ui.net && ui.net.S, g = byId(v); if (S && !ui.net.leaving && g && g !== S.me.g && matchEligible(g) && netChoose(S, g)) SFX.ui('tick'); },
+  netready() { const S = ui.net && ui.net.S; if (S && !ui.net.leaving && netSetReady(S, !S.me.ready)) SFX.ui(S.me.ready ? 'chime' : 'tick'); },
+  netagain() { const S = ui.net && ui.net.S; if (S) netAgain(S, true); },
   netleave() {
     const S = ui.net && ui.net.S;
-    if (S && S.stage !== 'gone') netLeave(S); else if (ui.net && ui.net.inv) ui.net.inv.link.close();
+    if (S && S.stage !== 'gone') netLeave(S); else if (S) S.link.close();
     ui.net = null; netArenaShut();
-    if (modalQueue.length && modalQueue[0].startsWith('<div class="visits netm">')) closeModal();
+    if (atFriend()) closeModal();
   },
   // Visiting houses. An admission always belongs to the exact code that was checked.
   visitopen(v) {
@@ -5744,6 +5900,7 @@ const CLICK_SOUND = {
   titlego: 'gate', titlenew: 'scroll', titlenews: 'scroll', titleset: 'scroll', titleexit: 'tick', titlereport: 'tick', titlelink: 'tick', mods: 'scroll', modadd: 'tick', modturn: 'tick', modremove: 'tick', modsreload: 'gate', modshelp: 'tick', menutitle: 'scroll', titlewalk: 'tick',
   sagaboon: 'gate', codex: 'scroll', menucodex: 'scroll', codexsec: 'tick', codexpick: 'tick', pgturn: 'scroll', panetab: 'tick', codexgo: 'tick', codexback: 'tick',
   visitcopy: '', visitcheck: '', visitadmit: '', visitgo: '',
+  netcopy: '', netconnect: '', netmake: '', netman: '', netready: '',
   village: '', school: 'tick', regimen: 'tick', keepstaff: 'tick', sel: 'tick', rowsel: 'tick', dtab: 'tick', rtab: 'tick', dossier: 'tick', manjump: 'tick', pick: 'tick', cpick: 'tick', cstory: 'scroll', cterms: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', yardlabels: 'tick', practicefoe: 'tick', speed: 'tick',
   mbid: 'warn', mplacebid: '', msale: 'warn', mconfirmsale: '', mhold: '', mhaggle: '', mtry: '', morder: '',
   buy: 'coin', smithbuy: 'coin', smithgive: 'coin', smithsell: 'warn', smithclear: 'warn', smithconfirm: '', smithup: 'coin', smithorder: '', reforge: '', fit: '', strip: '', hire: 'coin', build: 'coin', gift: 'coin', sell: 'coin', tenter: 'coin',
@@ -6053,6 +6210,9 @@ document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || !G) return;
   if (!$('#arena').hidden && ($('#modal').hidden || (fight && !fight.finished))) return;       // a fight has its own keys; its result, once it is over, is a notice like any other
   const at = document.activeElement || document.body;
+  if (e.key === 'Escape' && !e.isComposing && atFriend()) {
+    e.preventDefault(); ACTIONS.netback(); return;
+  }
   if (e.key === 'Escape' && !e.isComposing && atExchange() && /^(INPUT|TEXTAREA)$/.test(at.tagName)) {
     e.preventDefault(); at.blur(); closeModal(); return;
   }
