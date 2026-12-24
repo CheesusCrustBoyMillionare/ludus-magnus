@@ -712,6 +712,7 @@ function paintModal() {
   $('#modalBox').classList.toggle('evbox', modalQueue[0].startsWith('<div class="ev">'));
   $('#modalBox').classList.toggle('helpbox', modalQueue[0].startsWith('<div class="help">'));
   $('#modalBox').classList.toggle('freebox', modalQueue[0].startsWith('<div class="freedom"'));
+  $('#modalBox').classList.toggle('marketbox', modalQueue[0].startsWith('<div class="marketdialog"'));
   $('#modalBox').classList.toggle('perkwide', modalQueue[0].startsWith('<div class="perkbox">'));
   $('#modalBox').classList.toggle('savebox', modalQueue[0].startsWith('<div class="saves">'));
   $('#modalBox').classList.toggle('menubox', modalQueue[0].startsWith('<div class="menu">'));
@@ -992,7 +993,7 @@ function renderView() {
   const v = { ludus: viewLudus, arena: viewArena, contracts: viewContracts, market: viewMarket, smith: viewSmith, rivals: viewRivals, facilities: viewFacilities, patrons: viewPatrons, chronicle: viewChronicle }[ui.tab];
   const el = $('#view'), keep = {}, page = onStreet() ? 'street' : ui.tab;
   if (ui.shown !== page) {
-    ui.stakeArm = null; ui.watchArm = false;
+    ui.stakeArm = null; ui.watchArm = false; ui.marketReceipt = null;
     ui.sellArm = ui.fireArm = ui.forgetArm = null;
     if (page !== 'street') { ui.school = page === 'ludus' && !!ui.schoolNext; ui.schoolNext = false; }
   }
@@ -1256,11 +1257,13 @@ function schoolBar(flip) {
 // Is this one of your fighters, currently set to train this stat?
 function trains(g, s) { return !G.field && G.roster.includes(g) && g.injury <= 0 && !g.away && (g.activity === s || g.activity === 'spar'); }
 
-function statRows(g, hide) {
-  const pupil = G.roster.includes(g);
+function statRows(g, hide, market = false) {
+  const pupil = !market && G.roster.includes(g);
+  // At market the bars compare current skill. In the school they track the next point of training.
+  const meter = s => market ? `<div class="bar prog" aria-hidden="true"><i style="width:${pct(g.stats[s], STAT_CAP)}%"></i></div>` : bar('prog', g.prog[s], needProg(g.stats[s]));
   return STATS.map(s => `<div class="statrow"${tip(s)}>
       <span class="statname ${trains(g, s) ? 'gold' : ''}">${ic(s)} ${STAT_NAMES[s]}${trains(g, s) ? `<small class="gold">${$t('main.statRows.training')}</small>` : ''}</span><b class="num">${g.stats[s]}</b>
-      <div class="progcell">${pupil ? `<span class="point num">${pct(g.prog[s], needProg(g.stats[s])) + '%'}</span>` : ''}${bar('prog', g.prog[s], needProg(g.stats[s]))}${(a => g.beast || !ABILITIES[g.cls] ? '' : a ? `<small>${$t('main.statRows.name_at_at', { name: a.name, at: a.at })}</small>` : `<small>${$t('main.statRows.nothing_more_to_learn')}</small>`)(g.beast || !ABILITIES[g.cls] ? null : abilityNext(g, s))}</div>
+      <div class="progcell">${pupil ? `<span class="point num">${pct(g.prog[s], needProg(g.stats[s])) + '%'}</span>` : ''}${meter(s)}${(a => g.beast || !ABILITIES[g.cls] ? '' : a ? `<small>${$t('main.statRows.name_at_at', { name: a.name, at: a.at })}</small>` : `<small>${$t('main.statRows.nothing_more_to_learn')}</small>`)(g.beast || !ABILITIES[g.cls] ? null : abilityNext(g, s))}</div>
       <span class="stars" role="img" aria-label="${hide ? $t('main.statRows.talent_unknown') : $t('main.statRows.talent_stars_of_5', { stars: stars(g.pot[s]) })}"${tip(hide ? 'hidden' : 'talent')}>${hide ? '? ? ?' : '★'.repeat(stars(g.pot[s])) + '☆'.repeat(5 - stars(g.pot[s]))}</span>
     </div>`).join('');
 }
@@ -1281,7 +1284,7 @@ function faceTip(g) {
 }
 
 // The dossier of a man for sale, in tabs as a man's of the school is.
-const RTABS = [['stats', $t('main.RTABS.stats')], ['traits', $t('main.RTABS.past_and_traits')], ['abil', $t('main.PERK_KIND.ironlungs.abilities')]];
+const RTABS = [['stats', $t('main.RTABS.stats')], ['traits', $t('main.RTABS.past_and_traits')], ['abil', $t('main.PERK_KIND.ironlungs.abilities')], ['compare', $t('main.market.compare')]];
 const DTABS = [['stats', $t('main.RTABS.stats')], ['abil', $t('main.PERK_KIND.ironlungs.abilities')], ['gear', $t('main.DTABS.gear')], ['story', $t('main.DTABS.story')], ['orders', $t('main.DTABS.orders')]];
 // Show what he takes into the arena first. Swapping a move and choosing a signature are separate actions.
 function abilityBlock(g) {
@@ -1814,13 +1817,13 @@ function dealOf(m) {
   const r = m.price / Math.max(1, value(m) + (m.gear && m.gear.weapon ? itemPrice(m.gear.weapon) * 0.6 : 0));
   return r < 1.07 ? ['good', $t('main.dealOf.fair_price'), $t('main.dealOf.your_scout_says_the_dealer_is')] : r > 1.17 ? ['bad', $t('main.dealOf.dear'), $t('main.dealOf.your_scout_says_the_dealer_is_2')] : null;
 }
-// Why he cannot be bought, or nothing.
 // How he would sit among the men you have.
 function fitNotes(m) {
   const mine = G.roster, out = [], st = styleOf(m);
   if (!mine.length) return [$t('main.fitNotes.he_would_be_your_first_fighter')];
   const weaker = mine.filter(g => rating(g) < rating(m)).length;
-  out.push(weaker === mine.length ? `<b class="good">${$t('main.fitNotes.stronger_than_every_man_you_have')}</b>` : weaker ? $t('main.fitNotes.stronger_than_weaker_of_your', { weaker, length: mine.length }) : $t('main.fitNotes.weaker_than_every_man_you_have_v', { v: mine.length === 1 ? '' : $t('main.fitNotes.this_week') }));
+  const tied = !weaker && mine.some(g => rating(g) === rating(m));
+  out.push(weaker === mine.length ? `<b class="good">${$t('main.fitNotes.stronger_than_every_man_you_have')}</b>` : weaker ? $t('main.fitNotes.stronger_than_weaker_of_your', { weaker, length: mine.length }) : tied ? $t('main.market.tie') : $t('main.fitNotes.weaker_than_every_man_you_have_v', { v: mine.length === 1 ? '' : $t('main.fitNotes.this_week') }));
   const same = mine.filter(g => g.cls === m.cls).length;
   out.push(same ? $t('main.fitNotes.you_have_same_name_v_already', { same, name: CLASSES[m.cls].name, v: same === 1 ? '' : $t('main.fitNotes.fighters') }) : `<b class="good">${$t('main.fitNotes.your_first_name', { name: CLASSES[m.cls].name })}</b>`);
   if (st) {
@@ -1830,78 +1833,174 @@ function fitNotes(m) {
   return out;
 }
 
+// A bid and a sale are final. Only the matching review can commit the displayed amount.
+const marketReview = (act, id, amount) => `<div class="marketdialog" data-review="${act}-${id}-${amount}">`;
+function marketDialog(g, title, text, figures, act = '', amount = 0, label = '') {
+  showModal(`${marketReview(act, g.id, amount)}
+    <div class="lothead"><canvas class="portrait" width="192" height="224" aria-hidden="true"></canvas>
+      <div><h2>${title}</h2><b>${esc(g.name)}</b><div>${$t('main.viewMarket.card.name_of_origin', { name: CLASSES[g.cls].name, origin: g.origin })}</div></div>
+    </div>
+    <p>${text}</p>
+    <div class="lotfigures">${figures.map(([name, value]) => `<div>${name}<b>${value}</b></div>`).join('')}</div>
+    <div class="lotactions">${act ? `<button data-act="close">${$t('main.saveActions.cancel')} <span class="key">Esc</span></button>
+      <button class="primary" data-act="${act}" data-v="${g.id}" data-w="${amount}">${label}</button>` : `<button class="primary" data-act="close">${$t('main.okBtn.continue')}</button>`}</div>
+  </div>`);
+  const face = $('#modalBox .lothead .portrait');
+  if (face && face.getContext) drawPortrait(face, g, 0);
+}
+
+// The market keeps a separate selection for each side of the counter.
+function marketRow(m, selling, lot, scout) {
+  const deal = !selling && !lot && scout && dealOf(m);
+  const marks = [];
+  if (selling && m.away) marks.push($t('main.viewMarket.mine.away'));
+  if (lot) marks.push($t('main.market.auction'));
+  if (!selling && !lot) {
+    if (m.held) marks.push($t('main.viewMarket.rows.held'));
+    if (m.kept) marks.push($t('main.viewMarket.rows.kept_for_you'));
+    if (m.ordered) marks.push($t('main.viewMarket.rows.sent_for'));
+    if (m.levy) marks.push($t('main.viewMarket.rows.from_the_magistrate'));
+    if (m.spoils) marks.push($t('main.viewMarket.rows.spoils'));
+    if (m.tried) marks.push($t('main.viewMarket.card.tried'));
+  }
+  const price = selling ? sellPrice(m) : lot ? lot.worth : m.price, why = selling ? '' : lot ? auctionBlock(price) : buyBlock(m);
+  return lrow(selling ? 'mseller' : 'msel', m.id, `<canvas width="96" height="112" ${selling ? 'data-portrait' : 'data-mportrait'}="${m.id}" aria-hidden="true"></canvas>
+    <div class="grow"><span class="t">${esc(m.name)} <em>${CLASSES[m.cls].name}</em></span>
+      <div class="marketmarks"><b${tip('rating')}>${$t('main.market.power', { n: rating(m) })}</b>
+        ${STATS.map(k => `<span${tip(k)}>${ic(k)}${m.stats[k]}</span>`).join('')}
+        ${!selling && (scout || m.tried) ? `<span${tip('talent')}>${$t('main.market.potential', { n: potential(m) })}</span>` : ''}
+        ${marks.map(mark => `<strong>${mark}</strong>`).join('')}</div></div>
+    <div class="marketprice"${why ? tip(why) : ''}><b class="${why ? 'bad' : 'gold'}">${lot ? $t('main.market.bid') : $t('main.viewMarket.rows.price_price', { price })}</b>
+      ${lot ? `<small>${$t('main.market.worth_n', { n: price })}</small>` : deal ? `<small class="${deal[0]}"${tip(deal[2])}>${deal[1]}</small>` : ''}</div>`, lot ? 'prizelot' : '');
+}
+
+function marketCompare(g, selling) {
+  const others = G.roster.filter(m => m !== g);
+  if (!others.length) return `<p>${selling ? $t('main.market.only') : $t('main.fitNotes.he_would_be_your_first_fighter')}</p>`;
+  const row = m => `<tr><th scope="row">${esc(m.name)} <em>${CLASSES[m.cls].name}</em></th><td>${rating(m)}</td>
+    ${STATS.map(k => `<td>${m.stats[k]}</td>`).join('')}</tr>`;
+  return `${selling ? '' : `<div class="marketfit">${fitNotes(g).join(' ')}</div>`}
+    <table class="markettotals"><thead><tr><th>${$t('main.market.fighter')}</th><th>${$t('main.manPage.power')}</th>
+      ${STATS.map(k => `<th${tip(k)}>${ic(k)}<span class="sr">${STAT_NAMES[k]}</span></th>`).join('')}</tr></thead>
+    <tbody>${row(g)}${others.sort((a, b) => rating(b) - rating(a)).map(row).join('')}</tbody></table>`;
+}
+
+function marketFacts(g, tab, selling, lot, hidden) {
+  if (tab === 'compare') return marketCompare(g, selling);
+  if (tab === 'traits') {
+    const bg = BACKGROUNDS[g.bg];
+    return `<div class="marketfit"><b>${CLASSES[g.cls].name}</b> ${CLASSES[g.cls].desc}</div>
+      ${bg && bg.name ? `<p><b>${bg.name}</b> ${bg.desc}</p>` : ''}
+      ${g.traits.map(t => `<p><b class="${TRAITS[t].good ? 'good' : 'bad'}">${TRAITS[t].name}</b> ${TRAITS[t].desc}</p>`).join('') || $t('main.traitList.no_notable_traits')}`;
+  }
+  if (tab === 'abil') {
+    const known = abilitiesKnown(g), next = STATS.map(k => {
+      const a = abilityNext(g, k);
+      return a ? `<p>${ic(k)} <b>${$t('main.market.unlock', { skill: STAT_NAMES[k], n: a.at, name: a.name })}</b> ${a.desc}</p>` : '';
+    }).join('');
+    return `${known.map(a => `<p><b class="good">${a.name}</b> ${a.desc}</p>`).join('') || $t('main.viewMarket.card.knows_no_abilities_yet_a_skill')}
+      ${next ? `<h4>${$t('main.market.next')}</h4>${next}` : ''}`;
+  }
+  return `<div class="traininglines">${statRows(g, hidden, true)}</div>
+    ${hidden ? `<div class="marketnote">${lot ? $t('main.market.lot_hidden') : $t('main.market.talent_hidden')}</div>` : ''}
+    ${selling ? '' : `<div class="marketfit">${fitNotes(g).slice(0, 2).join(' ')}</div>`}`;
+}
+
+function marketCard(g, selling, lot, scout) {
+  const tab = RTABS.some(t => t[0] === ui.rtab) ? ui.rtab : 'stats', hidden = !selling && !scout && !g.tried;
+  return `<div class="marketcard">
+    <div class="marketface">
+      <canvas class="portrait" width="192" height="224" ${selling ? 'data-portrait' : 'data-mportrait'}="${g.id}" aria-hidden="true"></canvas>
+      <div><h3>${esc(g.name)} ${styleMark(g)}</h3>
+        <div>${$t('main.viewMarket.card.name_of_origin', { name: CLASSES[g.cls].name, origin: g.origin })} &middot; ${$t('main.market.record', { w: g.wins, l: g.losses })}</div>
+        <div>${ratingLine(g, hidden)} &middot; ${$t('main.market.health', { n: maxHp(g) })}</div>
+        ${g.gear && g.gear.weapon ? `<div>${itemTag(g.gear.weapon)}</div>` : ''}
+      </div>
+    </div>
+    <div class="markettabs">${RTABS.map(([k, n]) => `<button class="${k === tab ? 'on' : ''}" data-act="rtab" data-v="${k}" aria-pressed="${k === tab}">${n}</button>`).join('')}</div>
+    <div class="marketfacts pane" data-pane="recruit-${g.id}-${tab}">${marketFacts(g, tab, selling, lot, hidden)}</div>
+  </div>`;
+}
+
+// The price on a held recruit already includes the deposit.
+function marketBuy(g, scout) {
+  const why = buyBlock(g), deal = scout && dealOf(g), cost = holdCost(g), trial = tryCost();
+  const action = (act, label, note, blocked) => `<button data-act="${act}" data-v="${g.id}"${blocked ? ' disabled' : ''}>${label}<small>${note}</small></button>`;
+  return `<div class="mktcost"><h4>${$t('main.market.asking')}</h4><b>${$t('main.market.denarii', { n: g.price })}</b></div>
+    <div class="mktterms">${$t('main.viewMarket.rows.v_a_point', { v: Math.round(g.price / rating(g)) })}${deal ? ` &middot; <b class="${deal[0]}"${tip(deal[2])}>${deal[1]}</b>` : ''}</div>
+    <button class="primary mktbuy" data-act="buy" data-v="${g.id}" aria-keyshortcuts="B"${why ? ' disabled' : ''}>${$t('main.market.buy', { name: esc(g.name) })} <span class="key">B</span></button>
+    <div class="mktterms${why ? ' bad' : ''}">${why || $t('main.market.left', { n: G.denarii - g.price })}</div>
+    <div class="mktoptions">
+      ${action('mhaggle', $t('main.viewMarket.card.haggle'), g.haggled ? $t('main.market.haggled') : $t('main.market.odds', { n: Math.round(haggleChance() * 100) }), g.haggled)}
+      ${action('mhold', g.held ? $t('main.viewMarket.rows.held') : g.kept ? $t('main.viewMarket.rows.kept_for_you') : $t('main.viewMarket.card.hold_holdcost', { holdCost: cost }),
+        g.held ? $t('main.market.held') : g.kept ? $t('main.market.kept') : G.denarii < cost ? $t('sim.raiseBlock.you_are_v_denarii_short', { v: cost - G.denarii }) : $t('main.market.deposit'), g.held || g.kept || G.denarii < cost)}
+      ${scout ? '' : action('mtry', g.tried ? $t('main.viewMarket.card.tried') : $t('main.market.trial', { n: trial }),
+        g.tried ? $t('main.market.revealed') : G.denarii < trial ? $t('sim.raiseBlock.you_are_v_denarii_short', { v: trial - G.denarii }) : $t('main.market.trial_hint'), g.tried || G.denarii < trial)}
+    </div>`;
+}
+
+function marketLot(A) {
+  const H = houseDef(A.h), full = G.roster.length >= capacity();
+  const notes = [$t('main.market.at_value'), $t('main.market.above'), $t('main.market.top')];
+  return `<div class="mktcost"><h4>${$t('main.market.auction')}</h4><b>${$t('main.market.worth_n', { n: A.worth })}</b></div>
+    <p>${$t('main.market.against', { lanista: H.lanista, house: H.name })}</p>
+    ${full ? `<p class="bad">${auctionBlock(A.worth)}</p>` : ''}
+    <div class="mktoptions">${auctionBids(A).map((amount, i) => {
+      const why = auctionBlock(amount);
+      return `<button data-act="mbid" data-v="${amount}" data-w="${A.g.id}"${why ? ' disabled' : ''}>
+        ${$t('main.market.bid_n', { n: amount })}<small>${full ? notes[i] : why || notes[i]}</small></button>`;
+    }).join('')}</div>
+    ${dealer() >= 15 ? `<div class="dealmsg">${$t('main.viewMarket.card.the_dealer_behind_his_hand_they', { v: Math.round(A.cap / 25) * 25 })}</div>` : ''}
+    ${full ? '' : `<div class="mktterms">${$t('main.market.one_bid')}</div>`}`;
+}
+
+function marketSale(g) {
+  const friends = bondsOf(g).filter(b => b.type === 'friend'), kit = SLOTS.filter(k => g.gear && g.gear[k]);
+  return `<div class="mktcost"><h4>${$t('main.market.offer')}</h4><b>${$t('main.market.denarii', { n: sellPrice(g) })}</b></div>
+    <div class="mktterms">${$t('main.market.cut', { percent: dealer() >= 15 ? 60 : 50, n: value(g) })}</div>
+    <button class="primary mktbuy" data-act="msale" data-v="${g.id}"${g.away ? ' disabled' : ''}>${$t('main.market.sell', { name: esc(g.name) })}</button>
+    ${g.away ? `<p class="bad">${$t('main.market.away')}</p>` : `<div class="mktterms">${$t('main.market.after_sale', { n: G.denarii + sellPrice(g) })}</div>`}
+    ${G.roster.length === 1 ? `<p class="bad">${$t('main.market.only')}</p>` : ''}
+    ${friends.length ? `<p>${$t('main.market.friends', { names: friends.map(b => esc(b.other.name)).join(', ') })}</p>` : ''}
+    ${kit.length ? `<p>${$t('main.market.kit', { items: kit.map(k => itemName(g.gear[k])).join(', ') })}</p>` : ''}`;
+}
+
 function viewMarket() {
-  const A = G.auction && !G.auction.won ? G.auction : null, lot = A && !A.done ? A.g : null;
-  const g = keepSel('msel', (lot ? [lot] : []).concat(G.market)), scout = staffLvl('scout'), dg = daysToMarket(), free = capacity() - G.roster.length;
-  const bgChip = m => m.bg && BACKGROUNDS[m.bg] && BACKGROUNDS[m.bg].name ? `<span class="chip"${tip(BACKGROUNDS[m.bg].desc)}>${BACKGROUNDS[m.bg].name}</span>` : '';
-  const skills = m => STATS.map(k => `<span class="sk"${tip(`${STAT_NAMES[k]} ${m.stats[k]}`)}>${ic(k)}<b class="num">${m.stats[k]}</b></span>`).join('');
-  const rows = G.market.map(m => {
-    const deal = scout ? dealOf(m) : null, why = buyBlock(m);
-    return lrow('msel', m.id, `<canvas width="48" height="56" style="width:34px;height:40px" data-mportrait="${m.id}"></canvas>
-      <div class="grow"><span class="t">${$t('main.viewMarket.rows.name_stylemark_name2_of_origin', { name: m.name, styleMark: styleMark(m), name2: CLASSES[m.cls].name, origin: m.origin })}</span>
-        <div class="l2"><span class="sks"${tip('rating')}>${$t('main.gladCard.power_rating_skills', { rating: rating(m), skills: skills(m) })}</span>${bgChip(m)}${m.held ? `<span class="chip gold"${tip($t('main.viewMarket.rows.you_have_paid_the_dealer_to_keep'))}>${$t('main.viewMarket.rows.held')}</span>` : m.kept ? `<span class="chip gold"${tip($t('main.viewMarket.rows.kept_back_for_you_from_the_last'))}>${$t('main.viewMarket.rows.kept_for_you')}</span>` : ''}${m.ordered ? `<span class="chip gold"${tip($t('main.viewMarket.rows.the_kind_of_man_you_sent_the'))}>${$t('main.viewMarket.rows.sent_for')}</span>` : ''}${m.levy ? `<span class="chip gold"${tip($t('main.viewMarket.rows.taken_out_of_a_file_of_prisoners'))}>${$t('main.viewMarket.rows.from_the_magistrate')}</span>` : ''}${m.spoils ? `<span class="chip gold"${tip($t('main.viewMarket.rows.brought_home_in_the_generals'))}>${$t('main.viewMarket.rows.spoils')}</span>` : ''}${scout ? `<span class="chip gold"${tip('talent')}>${$t('main.viewMarket.rows.potential_potential', { potential: potential(m) })}</span>` : ''}${m.gear && m.gear.weapon ? `<span class="chip"${tip($t('main.viewMarket.rows.he_comes_with_his_own_weapon_and'))}>${$t('main.viewMarket.rows.armed')}</span>` : ''}${m.traits.map(t => `<span class="chip ${TRAITS[t].good ? '' : 'red'}"${tip(TRAITS[t].desc)}>${TRAITS[t].name}</span>`).join('')}${deal ? `<span class="chip ${deal[0] === 'good' ? 'gold' : 'red'}"${tip(deal[2])}>${deal[1]}</span>` : ''}</div></div>
-      <span class="end price"${why ? tip(why) : ''}><b class="num ${why ? 'bad' : 'gold'}">${$t('main.viewMarket.rows.price_price', { price: m.price })}</b><small>${$t('main.viewMarket.rows.v_a_point', { v: Math.round(m.price / rating(m)) })}</small></span>`, 'lud');
-  }).join('') || `<div class="listnote">${$t('main.viewMarket.rows.the_dealer_has_nothing_left')}</div>`;
-  const lotRow = lot ? lrow('msel', lot.id, `<canvas width="48" height="56" style="width:34px;height:40px" data-mportrait="${lot.id}"></canvas>
-      <div class="grow"><span class="t gold">${$t('main.viewMarket.rows.name_stylemark_name2_of_origin', { name: lot.name, styleMark: styleMark(lot), name2: CLASSES[lot.cls].name, origin: lot.origin })}</span>
-        <div class="l2">${$t('main.viewMarket.lotRow.power_rating_skills_the_prize', { rating: rating(lot), skills: skills(lot), bgChip: bgChip(lot) })}</div></div>
-      <span class="end price">${$t('main.viewMarket.lotRow.bid_against_name', { name: houseDef(A.h).name })}</span>`, $t('main.viewMarket.lotRow.lud_lot')) : '';
-  const lotNote = A && A.done ? `<div class="listnote bad">${$t('main.viewMarket.lotNote.name_the_prize_lot_went_to_name2', { name: A.g.name, name2: houseDef(A.h).name, cap: A.cap, bid: A.bid })}</div>` : '';
-  const orders = `<div class="orderrow"><span class="lbl"${tip($t('main.viewMarket.orders.pay_the_dealer_ordercost_denarii', { orderCost: orderCost() }))}>${$t('main.viewMarket.orders.send_for_a')}</span>${G.marketOrder ? `${$t('main.viewMarket.orders.name_at_the_next_market', { name: CLASSES[G.marketOrder].name })}` : Object.keys(CLASSES).map(k => `<button class="mini" data-act="morder" data-v="${k}" ${G.denarii < orderCost() ? 'disabled' : ''}>${CLASSES[k].name}</button>`).join('') + `<small class="dim num">${orderCost()}</small>`}</div>`;
-  const many = G.roster.length > 6;            // a full barracks is listed three abreast (four past twelve men), by name, with the rest on the tip
-  // The stall is read whole: when two lines a man would not fit the room left over the men you might sell, each takes one
-  // line of it (his marks are on his card beside it).
-  const sellRows = Math.ceil(G.roster.length / (G.roster.length > 12 ? 4 : many ? 3 : 2)), dense = (G.market.length + (lot ? 1 : 0)) * 40 > 445 - (sellRows ? 34 + sellRows * 24 : 0);
-  const mine = G.roster.map(r => {
-    const armed = ui.sellArm === r.id, what = $t('main.viewMarket.mine.name_power_rating_wins_w_losses', { name: CLASSES[r.cls].name, rating: rating(r), wins: r.wins, losses: r.losses, value: value(r), v: dealer() >= 15 ? $t('main.viewMarket.mine.60_of_that') : $t('main.viewMarket.mine.half') });
-    return many
-      ? `<div class="lrow" style="cursor:var(--cur)"${tip(what)}><div class="grow"><span class="t">${r.name} ${styleMark(r)}</span></div>
-          ${r.away ? `<span class="end dim">${$t('main.viewMarket.mine.away')}</span>` : `<button class="mini ${armed ? 'primary' : ''}" data-act="msell" data-v="${r.id}">${armed ? $t('main.viewMarket.mine.sure') : $t('main.viewMarket.mine.sell')} ${sellPrice(r)}</button>`}</div>`
-      : prow(`<div class="grow"><span class="t">${$t('main.viewMarket.mine.name_stylemark_name2_power', { name: r.name, styleMark: styleMark(r), name2: CLASSES[r.cls].name, rating: rating(r), wins: r.wins, losses: r.losses })}</span></div>
-      ${r.away ? `<span class="end dim">${$t('main.viewMarket.mine.away')}</span>` : `<button class="mini ${armed ? 'primary' : ''}" data-act="msell" data-v="${r.id}"${tip('sell')}>${armed ? $t('main.viewMarket.mine.sure_sell') : $t('main.viewMarket.mine.sell')} &mdash; ${sellPrice(r)}</button>`}`);
-  }).join('');
-  const rtab = RTABS.some(t => t[0] === ui.rtab) ? ui.rtab : 'stats';
-  const why = g ? buyBlock(g) : '', side = mine && ui.mside === 'sell' ? 'sell' : 'buy';
-  const card = g ? `<div class="panel dossier">
-      <div class="dhead">
-        <canvas class="portrait" width="96" height="112" data-mportrait="${g.id}"></canvas>
-        <div style="flex:1"><h2>${g.name}</h2>
-          <div>${$t('main.viewMarket.card.name_of_origin', { name: CLASSES[g.cls].name, origin: g.origin })}</div>
-          <div>${ratingLine(g, !scout && !g.tried)} &middot; ${styleMark(g)}</div>
-          <div class="num dim" style="font-size:13px">${$t('main.viewMarket.card.health_maxhp_v', { maxHp: maxHp(g), v: g.gear && g.gear.weapon ? $t('main.viewMarket.card.comes_with_itemtag', { itemTag: itemTag(g.gear.weapon) }) : '' })}</div>
-          ${g === lot ? `<div class="bidrow"><span class="lbl"${tip($t('main.viewMarket.card.an_auction_against_lanista_of', { lanista: houseDef(A.h).lanista, name: houseDef(A.h).name }))}>${$t('main.viewMarket.card.one_bid')}</span>${auctionBids(A).map((b, n) => { const no = auctionBlock(b), armed = ui.bidArm === b; return `<button class="${armed ? 'primary' : ''}" data-act="mbid" data-v="${b}" ${no ? 'disabled' : ''}${tip(no || [$t('main.viewMarket.card.about_his_value_rarely_enough'), $t('main.viewMarket.card.a_quarter_over_his_value_enough'), $t('main.viewMarket.card.one_and_a_half_times_his_value')][n])}>${armed ? $t('main.viewMarket.card.sure') : ''}${b}</button>`; }).join('')}</div>
-            <small class="dim">${$t('main.viewMarket.card.worth_about_worth_name_wants_him', { worth: A.worth, name: houseDef(A.h).name, v: dealer() >= 15 ? ` <span class="gold">${$t('main.viewMarket.card.the_dealer_behind_his_hand_they', { v: Math.round(A.cap / 25) * 25 })}</span>` : '' })}</small>`
-          : `<div class="buyrow"><button class="primary" data-act="buy" data-v="${g.id}" ${why ? 'disabled' : ''}${tip($t('main.viewMarket.card.buy_him_and_put_him_in_a_cell'))}>${$t('main.viewMarket.card.buy_price_denarii', { price: g.price })}</button>
-            <button class="mini" data-act="mhaggle" data-v="${g.id}" ${g.haggled ? 'disabled' : ''}${tip(g.haggled ? $t('main.viewMarket.card.you_have_already_haggled_over') : $t('main.viewMarket.card.one_try_per_man_there_is_about_a', { v: Math.round(haggleChance() * 100) }))}>${$t('main.viewMarket.card.haggle')}</button>
-            <button class="mini" data-act="mhold" data-v="${g.id}" ${g.held || g.kept || G.denarii < holdCost(g) ? 'disabled' : ''}${tip(g.held ? $t('main.viewMarket.card.he_is_being_held_for_you') : g.kept ? $t('main.viewMarket.card.he_has_been_kept_back_once') : $t('main.viewMarket.card.pay_holdcost_now_taken_off_his', { holdCost: holdCost(g) }))}>${g.held ? $t('main.viewMarket.rows.held') : $t('main.viewMarket.card.hold_holdcost', { holdCost: holdCost(g) })}</button>
-            ${scout ? '' : `<button class="mini" data-act="mtry" data-v="${g.id}" ${g.tried || G.denarii < tryCost() ? 'disabled' : ''}${tip(g.tried ? $t('main.viewMarket.card.he_has_been_tried_his_stars_are') : $t('main.viewMarket.card.pay_trycost_for_a_trial_bout', { tryCost: tryCost() }))}>${g.tried ? $t('main.viewMarket.card.tried') : $t('main.viewMarket.card.try_him_trycost', { tryCost: tryCost() })}</button>`}
-            <small class="${why ? 'bad' : 'dim'}">${why || $t('main.viewMarket.card.leaves_you_v', { v: G.denarii - g.price })}</small></div>`}
-          ${(m => (m && m.id === g.id ? `<div class="dealmsg ${m.ok ? '' : 'bad'}">${m.text}</div>` : ''))(saidThisWeek('mktMsg'))}
+  const A = G.auction, lot = A && !A.done ? A : null, scout = staffLvl('scout');
+  const stock = lot ? [lot.g, ...G.market] : G.market, free = Math.max(0, capacity() - G.roster.length), dg = daysToMarket() || MARKET_EVERY;
+  const restock = dg === 1 ? $t('main.market.stock_one') : $t('main.market.stock', { n: dg });
+  if (!G.roster.length) ui.mside = 'buy';
+  const selling = ui.mside === 'sell', list = selling ? G.roster : stock;
+  const g = keepSel(selling ? 'mseller' : 'msel', list), auction = lot && g === lot.g;
+  const msg = saidThisWeek('mktMsg'), note = !selling && g && msg && msg.id === g.id ? msg : saidThisWeek('marketReceipt');
+  return `<div class="fill one"><div class="trade marketdesk">
+    <div class="marketbar"><h2>${titleCrest()}${$t('main.market.title')}</h2>
+      <span${tip('denarii')}>${campSign('purse')}<b>${$t('main.market.denarii', { n: G.denarii })}</b></span>
+      <span class="${free ? '' : 'bad'}"${tip($t('main.viewMarket.each_man_needs_a_cell_each'))}>${$t('main.viewMarket.max_cell_v_free', { max: free, v: free === 1 ? '' : 's' })}</span>
+      <span${tip($t('main.viewMarket.the_dealer_brings_new_men_every'))}>${restock}</span>
+      <span${tip($t('main.viewMarket.your_standing_with_the_dealer', { dealer: dealer(), v: dealerNext(dealer()) ? $t('main.viewMarket.dealernext_more_to_the_next', { dealerNext: dealerNext(dealer()) }) : '' }))}>${$t('main.market.standing', { name: dealerWord(dealer()) })}</span>
+      <span${tip(scout ? $t('main.viewMarket.your_scout_shows_each_mans') : TIPS.hidden)}>${campSign('eye')}${scout ? $t('main.market.scout') : $t('main.market.no_scout')}</span>
+      ${G.marketOrder ? `<strong>${$t('main.market.ordered', { name: CLASSES[G.marketOrder].name })}</strong>` :
+        `<button data-act="mrequest">${$t('main.market.request', { n: orderCost() })}</button>`}
+    </div>
+    <div class="marketfloor">
+      <div class="marketlist">
+        ${G.roster.length ? paneTabs('mside', [['buy', $t('main.viewMarket.for_sale'), stock.length], ['sell', $t('main.market.sell_tab'), G.roster.length, $t('main.viewMarket.what_the_dealer_would_pay_for')]]) : ''}
+        ${note ? `<div role="status" class="dealmsg${note.ok === false ? ' bad' : ''}">${note.text}</div>` : ''}
+        <div class="pane" data-pane="market">
+          <div data-pg="${selling ? 'sellmen' : 'market'}" data-pg-min="1" data-pg-name="${selling ? $t('main.viewMarket.your_men') : $t('main.viewMarket.for_sale')}">
+            ${list.map(m => marketRow(m, selling, lot && m === lot.g ? lot : null, scout)).join('')}
+          </div>
+          ${!selling && A && A.done ? `<div class="dealmsg">${A.won ? $t('main.market.won', { name: esc(A.g.name), amount: A.bid }) : $t('main.viewMarket.lotNote.name_the_prize_lot_went_to_name2', { name: esc(A.g.name), name2: houseDef(A.h).name, cap: A.cap, bid: A.bid })}</div>` : ''}
         </div>
       </div>
-      <div class="subtabs">${RTABS.map(([k, n]) => `<button class="${rtab === k ? 'on' : ''}" data-act="rtab" data-v="${k}">${n}</button>`).join('')}</div>
-      <div class="dbody" data-pane="recruit-${rtab}">
-        ${rtab === 'traits' ? `${g.bg && BACKGROUNDS[g.bg] && BACKGROUNDS[g.bg].name ? `<div style="font-size:13px;margin-bottom:4px"><b>${BACKGROUNDS[g.bg].name}.</b> ${BACKGROUNDS[g.bg].desc}</div>` : ''}${traitList(g)}<hr class="sep"><div class="dim" style="font-size:13px">${CLASSES[g.cls].desc}</div>`
-          : rtab === 'abil' ? `<div style="font-size:13px">${abilitiesKnown(g).length ? `Knows ${abilitiesKnown(g).map(a => `<b${tip(a.desc)}>${a.name}</b>`).join(', ')}.` : $t('main.viewMarket.card.knows_no_abilities_yet_a_skill')}</div>
-            <div class="dim" style="font-size:13px;margin-top:4px">${STATS.map(k => (a => a ? `${$t('main.viewMarket.card.stat_names_at_teaches', { STAT_NAMES: STAT_NAMES[k], at: a.at })} <b${tip(a.desc)}>${a.name}</b>` : '')(abilityNext(g, k))).filter(Boolean).join(' &middot; ')}</div>`
-          : `<div class="today"><span class="lbl">${$t('main.viewMarket.card.in_your_school')}</span><div>${fitNotes(g).join(' ')}${g.wins ? $t('main.viewMarket.card.he_has_fought_v_times_and_won', { v: g.wins + g.losses, wins: g.wins }) : ''}</div></div>
-        ${statRows(g, !scout && !g.tried)}
-        ${scout || g.tried ? '' : `<div class="dim" style="font-size:12px;margin-top:2px"${tip($t('main.viewMarket.card.you_cannot_judge_how_fast_he'))}>${$t('main.viewMarket.card.the_stars_are_hidden_it_takes_a')}</div>`}`}
-      </div>
-    </div>` : '';
-  return `<div class="fill even trade">
-    <div><h2>${$t('main.viewMarket.the_slave_market_length_for_sale', { length: G.market.length })}</h2>
-      <div class="daymore mkt">
-        <span class="${free > 0 ? '' : 'bad'}"${tip($t('main.viewMarket.each_man_needs_a_cell_each'))}>${$t('main.viewMarket.max_cell_v_free', { max: Math.max(0, free), v: free === 1 ? '' : 's' })}</span>
-        <span${tip('denarii')}>${$t('main.viewMarket.purse_denarii', { denarii: G.denarii })}</span>
-        <span${tip($t('main.viewMarket.the_dealer_brings_new_men_every'))}>${$t('main.viewMarket.fresh_stock_v', { v: dg === 0 ? `<b>${$t('main.calendar.this_week')}</b>` : `${$t('main.viewMarket.in_dg_week_v', { dg, v: dg === 1 ? '' : 's' })}` })}</span>
-        <span class="${dealer() >= 3 ? 'gold' : ''}"${tip($t('main.viewMarket.your_standing_with_the_dealer', { dealer: dealer(), v: dealerNext(dealer()) ? $t('main.viewMarket.dealernext_more_to_the_next', { dealerNext: dealerNext(dealer()) }) : '' }))}>${$t('main.viewMarket.the_dealer_dealerword', { dealerWord: dealerWord(dealer()).toLowerCase() })}</span>
-        <span class="${scout ? 'gold' : ''}"${tip(scout ? $t('main.viewMarket.your_scout_shows_each_mans') : TIPS.hidden)}>${scout ? $t('main.viewMarket.scout_at_your_side') : $t('main.viewMarket.no_scout_talent_hidden')}</span></div>
-      ${mine ? paneTabs('mside', [['buy', $t('main.viewMarket.for_sale'), G.market.length + (lot ? 1 : 0)], ['sell', $t('main.viewMarket.your_men'), G.roster.length, $t('main.viewMarket.what_the_dealer_would_pay_for')]]) : ''}
-      <div class="pane" data-pane="market">${side === 'sell' ? `<div data-pg="sellmen" data-pg-name="your men" class="panel list tight sellmen ${G.roster.length > 12 ? 'fourup' : many ? 'threeup' : 'twoup'}">${mine}</div>`
-        : `<div class="panel list ${dense ? 'dense' : ''}" data-pg="market" data-pg-name="the men for sale">${lotRow}${rows}</div>${lotNote}${orders}`}</div></div>
-    <div class="mancol">${card}</div>
-  </div>`;
+      ${g ? `<div class="marketdetail" data-pane="trade-${g.id}">
+        ${marketCard(g, selling, auction, scout)}
+        <div class="marketdeal pane" data-pane="deal-${g.id}">${selling ? marketSale(g) : auction ? marketLot(lot) : marketBuy(g, scout)}</div>
+      </div>` : `<div class="marketempty">${campSign('purse')}<h3>${$t('main.viewMarket.rows.the_dealer_has_nothing_left')}</h3>
+        <p>${restock}</p></div>`}
+    </div>
+  </div></div>`;
 }
 
 // Where morale settles on these rations, with the cook and the Temple counted in.
@@ -2753,6 +2852,7 @@ function refreshSaves(msg, err) {
 function afterLoad() {
   titleEnd();
   modalQueue.length = 0; paintModal();
+  ui.marketReceipt = ui.mktMsg = ui.mseller = ui.msel = null; ui.mside = 'buy'; ui.rtab = 'stats';
   ui.sel = null; ui.picks = {}; ui.wagers = {}; ui.tpick = null; ui.overShown = false; ui.ruinShown = false; ui.confirmSlot = null; ui.saveMsg = ''; ui.tab = 'ludus';
   render();
   showWhatCame(); showLesson();
@@ -4148,6 +4248,10 @@ const ACTIONS = {
   rowsel(v, w) {
     if (v === 'bsel' && String(ui.bsel) !== String(w)) { ui.stakeArm = null; ui.watchArm = false; }
     ui[v] = /^\d+$/.test(w) ? +w : w; render();
+    if (v === 'msel' || v === 'mseller') {
+      const detail = $('#view .marketdetail');
+      if (detail && detail.parentElement && detail.offsetWidth === detail.parentElement.clientWidth) detail.scrollIntoView({ block: 'nearest' });
+    }
   },
   dtab(v) {
     ui.dtab = v; render();
@@ -4298,22 +4402,70 @@ const ACTIONS = {
     SFX.ui('chime'); save(); render();
     showFreedom(g, men, G.armoury.length > armoury, gain);
   },
-  buy(v) { const g = G.market.find(m => m.id === +v), price = g && g.price; if (!buyMan(g)) return; playtestSaw('man bought', { type: g.cls, people: g.origin, price, power: Math.round(power(g)) }); ui.sel = g.id; save(); render(); },
+  buy(v) {
+    const g = G.market.find(m => m.id === +v), price = g && g.price;
+    if (!buyMan(g)) return;
+    playtestSaw('man bought', { type: g.cls, people: g.origin, price, power: Math.round(power(g)) });
+    weekSaid('marketReceipt', { text: $t('main.market.bought', { name: esc(g.name), n: price }) });
+    ui.sel = g.id; save(); render();
+  },
   mhaggle(v) { const m = G.market.find(x => x.id === +v), r = haggle(m); if (r) { weekSaid('mktMsg', { id: +v, ok: r.ok, text: r.text }); SFX.ui(r.ok ? 'coin' : 'thud'); save(); render(); } },
   mhold(v) { if (holdMan(G.market.find(x => x.id === +v))) { SFX.ui('coin'); save(); render(); } },
-  mtry(v) { const r = tryMan(G.market.find(x => x.id === +v)); if (r) { weekSaid('mktMsg', { id: +v, ok: r.ok, text: r.text }); SFX.ui('thud'); save(); render(); } },
-  morder(v) { if (orderMan(v)) { SFX.ui('coin'); save(); render(); } },
-  mbid(v) {                                    // one bid, and it cannot be taken back: asked twice
-    if (ui.bidArm !== +v) { ui.bidArm = +v; SFX.ui('warn'); render(); return; }
-    ui.bidArm = null;
-    const id = G.auction ? G.auction.g.id : 0, r = auctionBid(+v);
+  mtry(v) { const r = tryMan(G.market.find(x => x.id === +v)); if (r) { ui.rtab = 'stats'; weekSaid('mktMsg', { id: +v, ok: r.ok, text: r.text }); SFX.ui('thud'); save(); render(); } },
+  mrequest() {
+    if (modalQueue.length || G.marketOrder) return;
+    const cost = orderCost(), short = cost - G.denarii;
+    showModal(`<div class="marketdialog" data-order>
+      <h2>${$t('main.market.request', { n: cost })}</h2>
+      <p>${$t('main.viewMarket.orders.pay_the_dealer_ordercost_denarii', { orderCost: cost })}</p>
+      ${short > 0 ? `<p class="bad">${$t('sim.raiseBlock.you_are_v_denarii_short', { v: short })}</p>` : ''}
+      <div class="orderchoices">${Object.entries(CLASSES).map(([k, c]) => `<button data-act="morder" data-v="${k}"${short > 0 ? ' disabled' : ''}>
+        ${c.name}<small>${c.desc}</small></button>`).join('')}</div>
+      <div class="lotactions"><button data-act="close">${$t('main.saveActions.cancel')} <span class="key">Esc</span></button></div>
+    </div>`);
+  },
+  morder(v) {
+    if (!modalQueue[0] || !modalQueue[0].startsWith('<div class="marketdialog" data-order>') || !orderMan(v)) return;
+    closeModal(); SFX.ui('coin'); save(); render();
+  },
+  msale(v) {
+    const g = byId(v);
+    if (modalQueue.length || !g || g.away) return;
+    const price = sellPrice(g), last = G.roster.length === 1 ? ` <b class="bad">${$t('main.market.only')}</b>` : '';
+    marketDialog(g, $t('main.market.sale_title'), $t('main.market.sale_terms') + last,
+      [[$t('main.market.worth'), value(g)], [$t('main.market.offer'), price], [$t('main.market.balance'), G.denarii + price]],
+      'mconfirmsale', price, $t('main.market.sell_now', { n: price }));
+  },
+  mconfirmsale(v, w) {
+    if (!modalQueue[0] || !modalQueue[0].startsWith(marketReview('mconfirmsale', v, w))) return;
+    closeModal();
+    const g = byId(v);
+    if (!g || g.away || sellPrice(g) !== +w) return;
+    weekSaid('marketReceipt', { text: $t('main.market.sold', { name: esc(g.name), n: +w }) });
+    SFX.ui('coin'); ACTIONS.sell(v);
+  },
+  mbid(v, w) {
+    const A = G.auction, amount = +v;
+    if (modalQueue.length || !A || A.g.id !== +w || !auctionBids(A).includes(amount) || auctionBlock(amount)) return;
+    marketDialog(A.g, $t('main.market.bid_title'), $t('main.market.bid_terms', { house: houseDef(A.h).name }),
+      [[$t('main.market.worth'), A.worth], [$t('main.market.your_bid'), amount], [$t('main.market.if_won'), G.denarii - amount]],
+      'mplacebid', amount, $t('main.market.bid_now', { amount }));
+  },
+  mplacebid(v, w) {
+    if (!modalQueue[0] || !modalQueue[0].startsWith(marketReview('mplacebid', v, w))) return;
+    closeModal();
+    const A = G.auction, amount = +w;
+    if (!A || A.g.id !== +v || !auctionBids(A).includes(amount)) return;
+    const r = auctionBid(amount);
     if (!r) return;
     SFX.ui(r.ok ? 'chime' : 'thud');
-    if (r.ok) { ui.sel = id; }
+    ui.marketReceipt = null;
+    if (r.ok) ui.sel = A.g.id;
     save(); render();
-    showModal(`<h2>${r.ok ? $t('main.ACTIONS.mbid.sold_to_you') : $t('main.ACTIONS.mbid.outbid')}</h2><p>${r.text}</p>${okBtn()}`);
+    marketDialog(A.g, r.ok ? $t('main.ACTIONS.mbid.sold_to_you') : $t('main.ACTIONS.mbid.outbid'), r.text,
+      [[$t('main.market.your_bid'), amount], [$t('main.market.paid'), r.ok ? amount : 0], [$t('main.market.purse'), G.denarii]]);
   },
-  msell(v) {                                   // from the market: asked twice, since it cannot be undone
+  msell(v) {                                   // from a fighter's orders: asked twice, since it cannot be undone
     if (ui.sellArm !== +v) { ui.sellArm = +v; render(); return; }
     ui.sellArm = null; SFX.ui('coin'); ACTIONS.sell(v);
   },
@@ -4849,6 +5001,7 @@ const CLICK_SOUND = {
   sagaboon: 'gate', codex: 'scroll', menucodex: 'scroll', codexsec: 'tick', codexpick: 'tick', pgturn: 'scroll', panetab: 'tick', codexgo: 'tick', codexback: 'tick',
   visitcopy: '', visitadmit: '', visitgo: '',
   village: '', school: 'tick', regimen: 'tick', keepstaff: 'tick', sel: 'tick', rowsel: 'tick', dtab: 'tick', rtab: 'tick', dossier: 'tick', manjump: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', yardlabels: 'tick', practicefoe: 'tick', speed: 'tick',
+  mbid: 'warn', mplacebid: '', msale: 'warn', mconfirmsale: '', mhold: '', mhaggle: '', mtry: '', morder: '',
   buy: 'coin', smithbuy: 'coin', smithgive: 'coin', smithsell: 'coin', smithup: 'coin', hire: 'coin', build: 'coin', gift: 'coin', sell: 'coin', tenter: 'coin',
   equip: 'gear', unequip: 'gear', pickperk: '', perkreroll: '', free: 'tick', grantfree: '', csend: 'gate',
   saveretry: 'tick', endday: '', forceend: '', makecamp: '', landuse: '', wildclick: '', landclick: '', landspot: '', landleave: '', landenter: '', landcont: 'tick', bigmap: 'scroll', campturn: 'scroll', wildgo: 'tick', manopen: 'tick', manback: 'tick', manturn: 'tick', skipdays: '', fight: '', tfight: '', order: '', pause: 'tick', actall: 'click', rsort: 'tick', help: 'scroll', bbest: 'tick', bfill: 'tick', bclear: 'tick', wagerset: 'tick', lfilter: 'tick', cbest: 'tick', msell: 'warn', fire: 'warn', slotcancel: 'tick', slotdel: 'warn', slotcopy: 'tick', slotrestore: 'warn', slotload: 'chime', fme: '', fhands: 'click', cutins: 'click', abil: 'tick', mute: '', tutarena: 'tick', evopt: 'scroll', skip: '', leavearena: 'tick',
@@ -5163,7 +5316,7 @@ document.addEventListener('keydown', e => {
   const held = e.repeat && !/^Arrow/.test(k);
   if (!$('#modal').hidden) {
     if (held) {
-      if (k === 'Enter' && at.closest('.perkbox, .freedom')) e.preventDefault();      // Enter also presses a focused button by default
+      if (k === 'Enter' && at.closest('.perkbox, .freedom, .marketdialog')) e.preventDefault();      // Enter also presses a focused button by default
       return;
     }
     const btns = [...document.querySelectorAll('#modalBox button:not(:disabled)')], opts = [...document.querySelectorAll('#modalBox [data-act=evopt]')];

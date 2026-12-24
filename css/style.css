@@ -743,10 +743,6 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 .statrow { grid-template-columns: 112px 24px minmax(30px, 1fr) auto; align-items: start; }
 .statrow .statname small { display: block; line-height: 1; margin: 0 0 2px 22px; }
 
-/* the market: what he costs, what he is, and where he would stand among your own */
-.lrow .end.price { line-height: 1.1; }
-.lrow .end.price b { font-size: 15px; }
-.lrow .end.price small { font-size: 10px; color: var(--dim); }
 .buyrow { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
 .buyrow small { font-size: 12px; line-height: 1.25; }
 .buyrow small.bad { color: #f08a7c; }
@@ -1290,7 +1286,7 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 }
 
 /* ---- saves ---- */
-#modal #modalBox.helpbox, #modal #modalBox.codexbox, #modal #modalBox.perkwide, #modal #modalBox.freebox,
+#modal #modalBox.helpbox, #modal #modalBox.codexbox, #modal #modalBox.perkwide, #modal #modalBox.freebox, #modal #modalBox.marketbox,
 #modal #modalBox.savebox, #modal #modalBox.menubox, #modal #modalBox.questbox {
   width: calc(100% - 24px); max-width: 1020px; max-height: calc(var(--vh, 100vh) - 26px); padding: 14px 20px;
   color: #ffefd1; background: var(--grain), radial-gradient(ellipse at top, #503121, #251712 78%);
@@ -1736,18 +1732,7 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 .panel.recbox { padding: 7px 12px; } .recbox .kvs.recs { row-gap: 5px; }
 .panel.list.menlist { grid-template-columns: repeat(3, minmax(0, 1fr)); } .panel.list.menlist .lrow { min-height: 0; height: 23px; padding: 0 6px; } .panel.list.menlist .lrow .end { font-size: 11px; }
 .dline { font-size: 13px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .dline .pips { color: var(--gold); font-size: 9px; letter-spacing: 2px; }
-/* The slave market, read whole: the day's figures are a line under the heading, a man on the block keeps to two lines
-   (one, past eight of them), the men you might sell stand three or four abreast, and the man's card has the whole column. */
-.daymore.mkt { padding: 0 2px; } [data-pane="market"] { margin-top: 6px; }
-#view [data-pane="market"] .lrow.lud .l2 { flex-wrap: nowrap; height: 17px; min-height: 0; overflow: hidden; }
-[data-pane="market"] .panel.list.dense .lrow.lud { height: 27px; padding-top: 0; padding-bottom: 0; }
-[data-pane="market"] .panel.list.dense .lrow.lud canvas { width: 20px !important; height: 23px !important; }
-[data-pane="market"] .panel.list.dense .lrow.lud .grow { display: flex; align-items: center; gap: 8px; }
-[data-pane="market"] .panel.list.dense .lrow.lud .t { flex: 1; min-width: 0; } [data-pane="market"] .panel.list.dense .lrow.lud .l2 { flex: none; }
-[data-pane="market"] .panel.list.dense .l2 .chip:not(.gold), [data-pane="market"] .panel.list.dense .end.price small { display: none; }
-[data-pane="market"] .orderrow { margin-top: 5px; } [data-pane="market"] .subhead { margin-top: 6px; }
-.panel.list.sellmen .lrow { min-height: 0; height: 24px; padding: 0 6px; gap: 5px; } .panel.list.sellmen .lrow button { padding: 0 6px; font-size: 10px; }
-.panel.list.fourup { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 6px; }
+.daymore.mkt { padding: 0 2px; }
 .mancol > .dossier { flex: 1 1 auto; min-height: 0; }
 /* The forge, read whole: the stall is one row of tiles, the racks one or two, a man takes a line of the table of what
    they wear, and the piece's card (with who could wear it, a line each) and the forge's own panel share the other column. */
@@ -1799,11 +1784,8 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
   .panel.list.oneline .lrow, .panel.list.lastgames .lrow { height: auto; padding-top: 2px; padding-bottom: 2px; }
   .subhead { flex-wrap: wrap; } .subhead small { white-space: normal; }
   [data-pane^="house-"] .panel.list.twoup { grid-template-columns: minmax(0, 1fr); } [data-pane^="house-"] .housecard .deals { flex-wrap: wrap; }
-  .panel.list.fourup { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #view [data-pane="market"] .lrow.lud .l2 { flex-wrap: wrap; height: auto; }
-  .panel.list.sellmen .lrow { height: auto; min-height: 24px; } #modalBox .ledgrid { grid-template-columns: minmax(0, 1fr); } [data-pane="offers"] .panel.list.oneline .lrow { height: auto; padding-top: 3px; padding-bottom: 3px; } [data-pane="offers"] .panel.list.oneline .lrow .grow { display: block; } [data-pane="offers"] .panel.list.oneline .lrow .grow .t { max-width: none; } [data-pane="offers"] .panel.list.oneline.twoup { grid-template-columns: minmax(0, 1fr); } [data-pane="offers"] .panel.list.oneline.twoup .grow > small { display: block; } h2 .h2btn[data-act="caround"] { float: none; margin-left: 8px; }
+  #modalBox .ledgrid { grid-template-columns: minmax(0, 1fr); } [data-pane="offers"] .panel.list.oneline .lrow { height: auto; padding-top: 3px; padding-bottom: 3px; } [data-pane="offers"] .panel.list.oneline .lrow .grow { display: block; } [data-pane="offers"] .panel.list.oneline .lrow .grow .t { max-width: none; } [data-pane="offers"] .panel.list.oneline.twoup { grid-template-columns: minmax(0, 1fr); } [data-pane="offers"] .panel.list.oneline.twoup .grow > small { display: block; } h2 .h2btn[data-act="caround"] { float: none; margin-left: 8px; }
   #view .panel.list.stall.row8 { grid-template-columns: repeat(4, minmax(0, 1fr)); } #view [data-pane="smith"] .panel.kit.two, #view [data-pane="piece"] .wearers.twoup { grid-template-columns: minmax(0, 1fr); } #view [data-pane="smith"] .panel.kit .kitrow { grid-template-columns: minmax(40px, 1fr) repeat(6, var(--kc, 36px)); } #view [data-pane="smith"] .panel.kit .kitrow small { grid-column: 1 / -1; text-align: left; }
-  [data-pane="market"] .panel.list.dense .lrow.lud { height: auto; padding-top: 2px; padding-bottom: 2px; } [data-pane="market"] .panel.list.dense .lrow.lud .grow { display: block; }
-  [data-pane="market"] .panel.list.dense .lrow.lud canvas { width: 30px !important; height: 35px !important; } [data-pane="market"] .panel.list.dense .l2 .chip:not(.gold) { display: inline-block; } [data-pane="market"] .panel.list.dense .end.price small { display: block; }
   .chead { flex-wrap: wrap; } .chead .subtabs { margin-left: 0; } [data-pane^="annals-"] .deeds { grid-template-columns: minmax(0, 1fr); } [data-pane^="annals-"] .deed { height: auto; } .panel.list.menlist { grid-template-columns: minmax(0, 1fr); } .dline { white-space: normal; }
   .panel.list.standing.oneline .lrow { height: auto; } .tavbar .keeper { white-space: normal; }
 }
@@ -1840,26 +1822,7 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
 .spark i { flex: 1; background: linear-gradient(180deg, #e0aa3e, #8a5a10); min-width: 2px; }
 .spark i.neg { background: linear-gradient(180deg, #c8463a, #7e1b14); }
 
-/* ---- the market: the prize lot, haggling, and sending for a man ---- */
-.lrow.lot { box-shadow: inset 3px 0 0 var(--gold); background: rgba(227, 176, 74, .08); }
-.bidrow { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 4px; }
-.bidrow .lbl, .orderrow .lbl { font: 10px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); margin-right: 3px; }
-.bidrow button { padding: 3px 12px; font: bold 13px Consolas, monospace; }
-.orderrow { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 6px 0 0; font-size: 12px; }
-.orderrow button { padding: 1px 7px; font-size: 10.5px; }
 .buyrow button.mini { padding: 2px 8px; font-size: 11px; }
-[data-pane="market"] .lrow.lud { min-height: 39px; padding-top: 2px; padding-bottom: 2px; }
-[data-pane="market"] > h2 { margin-top: 7px; }
-[data-pane="market"] .lrow.lud canvas { width: 30px !important; height: 35px !important; }
-[data-pane="market"] .listnote.bad { color: #f0a090; }
-
-.panel.list.threeup { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 8px; }
-.panel.list.threeup .lrow { min-height: 26px; padding: 1px 6px; gap: 5px; }
-.panel.list.threeup .lrow button { padding: 0 6px; font-size: 10px; }
-[data-pane="market"] .lrow.lud { min-height: 0; padding: 2px 9px; }
-[data-pane="market"] .lrow.lud .l2 { height: 17px; margin-top: 0; }
-[data-pane="market"] .lrow.lud .t { line-height: 1.2; }
-[data-pane="market"] .lrow.lud .chip { font-size: 9.5px; padding: 0 5px; }
 
 /* ---- the smith's work ---- */
 .workrow { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 0 0 6px; }
@@ -2306,10 +2269,7 @@ h2 .h2btn { margin-left: 10px; vertical-align: 2px; padding: 1px 9px; font-size:
   .menu .maudio { padding: 6px 0; }
 }
 
-/* the market's row of dealings wraps when the card is narrow, so no button is cut off */
-.dossier .buyrow { flex-wrap: wrap; row-gap: 6px; }
 .dossier .dhead > div { min-width: 0; }
-.dossier .dealmsg { overflow-wrap: anywhere; }
 
 /* the household: a post's buttons sit side by side */
 .htile .hbtns { display: flex; gap: 3px; }
@@ -2642,11 +2602,7 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 .panel.racks { display: flex; flex-wrap: wrap; gap: 5px; padding: 8px; }
 .panel.racks .listnote { flex: 1 1 100%; padding: 2px; }
 
-/* ---------- narrow windows: the roster, the market and a contract ---------- */
-/* the market: what is known of a man for sale runs on to a second line where one will not hold it, and the list
-   of your own men takes as many columns as there is room for */
-[data-pane="market"] .lrow.lud .l2 { flex-wrap: wrap; height: auto; min-height: 17px; row-gap: 2px; overflow: visible; }
-.panel.list.threeup { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+/* ---------- narrow windows: the roster and a contract ---------- */
 /* a contract: the skills it calls for get the room they need, and break between skills if they must */
 .offer .kvs { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr); }
 .offer .kvs b.calls { white-space: normal; }
@@ -3598,44 +3554,125 @@ button.dslot:hover, .dslot.on { background: #512c1b; border-color: #edba67; }
 .sline { display: grid; grid-template-columns: 56px minmax(0,1fr); gap: 8px; padding: 5px 8px; border-left: 2px solid #957047; background: #34241985; font-size: 14px; line-height: 1.35; }
 .sline .d { font: 12px Consolas,monospace; color: var(--dim); padding-top: 2px; }
 
-/* The market has a separate three-tab recruit card. */
-#view .trade .mancol > .dossier { background: linear-gradient(125deg, #312221a1, transparent 70%); border: 0; border-left: 1px solid #92694769; box-shadow: none; padding: 14px 14px 0 19px; }
-.trade .mancol .dossier .dhead { gap: 17px; align-items: center; flex-wrap: nowrap; }
-.trade .mancol .dhead .portrait { width: 96px; height: 112px; box-shadow: 0 0 0 2px #1c120e, 0 0 0 3px #966d37; }
-#view .trade .mancol > .dossier .subtabs { border-bottom: 1px solid #ba8a4c55; gap: 13px; margin: 9px 0 4px; flex-wrap: wrap; }
-.trade .mancol .dossier .subtabs button, .trade .panetabs button { padding: 7px 5px; font: 600 13px var(--display); letter-spacing: .06em; background: none; box-shadow: none; border: 0; color: #d6b58d; }
-.trade .mancol .subtabs button:hover, .trade .panetabs button:hover { color: #fff1cb; }
-.trade .mancol .subtabs button.on, .trade .panetabs button.on { color: #f9d482; box-shadow: inset 0 -2px #ebb457; }
-.trade .mancol .dbody .today { margin: 3px 0 9px; background: #93663b29; padding: 7px 10px; border-left: 2px solid #bd8a4b; font-size: 14px; }
-.trade .mancol .dbody .statrow { min-height: 34px; align-items: center; gap: 12px; font-size: 16px; }
-.trade .mancol .statrow .bar { height: 5px; }
-.trade .mancol .statrow .progcell small { font-size: 12px; line-height: 1.1; }
-.trade .mancol .dbody .trait { font-size: 15px; }
-.trade .mancol .dbody hr.sep { margin: 4px 0; }
-@container fighter (max-width: 565px) {
-  #view .trade .mancol > .dossier { padding: 8px 8px 0 12px; }
-  .trade .mancol .dossier .dhead { gap: 12px; }
-  .trade .mancol .dhead .portrait { width: 72px; height: 84px; }
-  #view .trade .mancol > .dossier .subtabs { margin: 5px 0 3px; gap: 5px; }
-  .trade .mancol .dossier .subtabs button { padding: 6px 4px; font-size: 12px; }
-  .trade .mancol .dbody .today { font-size: 13px; padding: 4px 7px; margin: 3px 0 6px; }
-  .trade .mancol .dbody .statrow { min-height: 27px; gap: 6px; font-size: 14px; }
+.trade .panetabs button { padding: 7px 5px; font: 600 13px var(--display); letter-spacing: .06em; background: none; box-shadow: none; border: 0; color: #d6b58d; }
+.trade .panetabs button:hover { color: #fff1cb; }
+.trade .panetabs button.on { color: #f9d482; box-shadow: inset 0 -2px #ebb457; }
+
+/* The market. Keep the selected fighter and the terms of the deal together. */
+.marketdesk { container: bazaar / inline-size; color: #f9e8cb; }
+.marketbar, .marketbar > span, .marketmarks, .marketface, .mktcost, .lothead, .lotactions { display: flex; align-items: center; gap: 6px; }
+.marketbar { flex-wrap: wrap; gap: 4px 16px; padding: 2px 0 6px; font-size: 14px; border-bottom: 1px solid #b4844b85; }
+#view .marketbar h2 { margin: 0; padding: 0; font-size: 21px; gap: 7px; }
+.marketbar h2 svg, .marketempty svg { width: 38px; }
+.marketbar > span { gap: 4px; color: #ebd1ac; }
+.marketbar svg { width: 21px; color: var(--gold); }
+.marketbar b, .marketbar strong, .marketfacts h4, .marketfacts th, .marketmarks b { color: #ffda90; }
+.marketbar > :last-child { margin-left: auto; }
+.marketbar button { padding: 6px 12px; font-size: 13px; }
+.marketfloor, .marketdetail { min-height: 0; display: grid; grid-template: minmax(0,1fr) / 32% minmax(0,1fr); gap: 9px; }
+.fill > .marketdesk > .marketfloor { flex: 1; min-height: 215px; padding-top: 7px; }
+.marketdetail { grid-template-columns: minmax(0,1fr) 37%; }
+.marketlist, .marketcard, .marketdeal, .marketempty { min-height: 0; min-width: 0; border: 1px solid #815933; background: #160e0bc7; }
+.marketlist, .marketcard { display: flex; flex-direction: column; }
+.marketdesk .pane { min-height: 0; flex: 1; overflow: auto; overflow-wrap: anywhere; }
+#view .marketlist .panetabs, .markettabs { display: flex; gap: 0; margin: 0; background: #291913; border-block: 1px solid #9c6e37; }
+#view .marketlist .panetabs { border-top: 0; }
+#view .marketlist .panetabs button, .markettabs button {
+  flex: 1 1 auto; color: #efd4a6; padding: 7px 4px; border: 0; border-radius: 0; box-shadow: none;
+  background: none; font: 600 12px var(--display); text-transform: uppercase; letter-spacing: .04em;
 }
-@container fighter (max-width: 420px) {
-  #view .trade .mancol > .dossier .subtabs { gap: 2px; }
-  .trade .mancol .dossier .subtabs button { font-size: 11px; letter-spacing: 0; }
-  .trade .mancol .dhead .portrait { width: 60px; height: 70px; }
-  .trade .mancol .dbody .statrow { grid-template-columns: 94px 22px minmax(30px, 1fr) auto; }
+#view .marketlist .panetabs button:hover, .markettabs button:hover { background: #54311d; }
+#view .marketlist .panetabs button.on, .markettabs button.on { color: #2d160b; background: linear-gradient(#f3d495,#c9974a); text-shadow: none; }
+.marketlist .lrow { flex-wrap: nowrap; padding: 5px 8px; gap: 9px; background-color: #39261d80; }
+.marketlist .lrow canvas { width: 36px; height: 42px; }
+.marketlist .lrow.prizelot:not(.sel) { background-color: #553916; box-shadow: inset 3px 0 #d3a24a; }
+.marketlist em, .markettotals em { color: #e0c09a; font: italic 13px Georgia,serif; letter-spacing: 0; }
+.marketmarks { font-size: 13px; gap: 3px 8px; flex-wrap: wrap; margin-top: 2px; }
+.marketmarks span { display: inline-flex; gap: 2px; align-items: center; }
+.marketmarks strong { font: 600 11px var(--display); color: #ffc572; text-transform: uppercase; }
+.marketprice { text-align: right; font: 18px var(--display); }
+.marketprice small { color: #efc786; font: 12px Georgia,serif; }
+.marketface, .lothead { gap: 14px; padding: 10px 14px; background: linear-gradient(115deg,#76332a,#47221b 47%,#241613); }
+.marketface { line-height: 1.4; overflow-wrap: anywhere; font-size: 14px; }
+.marketface h3, .marketempty h3 { margin: 0; color: #ffdfa4; font: 600 22px/1.2 var(--display); letter-spacing: .05em; }
+.marketface .portrait, .lothead .portrait { width: 72px; height: 84px; flex: none; box-shadow: 0 0 0 2px #1c120e, 0 0 0 3px #c19355, 0 3px 7px #000b; }
+.marketfacts { padding: 5px 10px 8px; font: 14px/1.35 Georgia,serif; }
+.marketfacts h4, .marketfacts p, .marketdeal p { margin: 5px 0; }
+.marketfit, .marketnote { padding: 4px 7px; margin-top: 4px; background: #92663829; border-left: 2px solid #c59554; }
+.marketnote { background: none; border: none; font-style: italic; color: #e7c395; padding: 0; }
+.markettotals { width: 100%; border-collapse: collapse; margin-top: 5px; }
+.markettotals :is(td,th) { padding: 5px; border-bottom: 1px solid #82542e62; text-align: center; }
+.markettotals th:first-child { text-align: left; }
+.markettotals tbody tr:first-child { background: #59291e; }
+.marketdeal { padding: 10px 12px; background: linear-gradient(135deg,#49301c,#211410 72%); font: 14px/1.3 Georgia,serif; }
+.mktcost { justify-content: space-between; color: #ffdf93; font: 600 20px var(--display); flex-wrap: wrap; }
+.mktcost h4 { font: 600 13px var(--display); margin: 0; color: #ebc594; text-transform: uppercase; letter-spacing: .05em; }
+.mktterms { font-size: 13px; line-height: 1.25; color: #e2c3a0; margin-top: 3px; }
+.mktbuy .key, .lotactions .key { margin-left: 5px; padding: 1px 4px; font: bold 12px Consolas,monospace; color: #ffda92; border: 1px solid #d3ac73; }
+.marketdeal .mktbuy { width: 100%; padding: 7px 4px; margin: 7px 0 2px; font-size: 15px; white-space: normal; }
+.mktoptions, .orderchoices { display: grid; gap: 5px; margin: 9px 0 6px; }
+.mktoptions button, #modalBox .orderchoices button {
+  display: grid; grid-template-columns: 36% 1fr; align-items: center; text-align: left; gap: 7px; padding: 5px 8px; min-height: 44px;
+  font-size: 13px; letter-spacing: .02em; color: #ffe2a1; white-space: normal; background: linear-gradient(110deg,#654322,#372316); border-color: #9b6836;
 }
-@container fighter (max-height: 410px) {
-  .trade .mancol .dbody hr.sep { margin: 2px 0; }
-  #view .trade .mancol > .dossier { padding-top: 8px; }
-  .trade .mancol .dhead .portrait { width: 78px; height: 91px; }
-  #view .trade .mancol > .dossier .subtabs { margin: 4px 0 1px; }
-  .trade .mancol .dossier .subtabs button { padding-block: 5px; }
-  .trade .mancol .dbody .today { font-size: 13px; padding: 4px 7px; margin: 3px 0; }
-  .trade .mancol .dbody .statrow { min-height: 27px; gap: 6px; font-size: 14px; }
+.mktoptions button:hover:not(:disabled), #modalBox .orderchoices button:hover:not(:disabled) { background: #694420; border-color: var(--gold); }
+.marketdesk button:disabled, #modalBox .orderchoices button:disabled { filter: saturate(.38); opacity: .8; }
+.mktoptions small, #modalBox .orderchoices small { font: 13px/1.2 Georgia,serif; color: #fae4c5; letter-spacing: 0; text-transform: none; }
+.marketdesk .bad, .marketbar .bad b, #modalBox .marketdialog .bad { color: #ffac94; }
+.marketempty { display: grid; justify-items: center; place-content: center; gap: 8px; padding: 15px; text-align: center; }
+.marketempty p { margin: 0; }
+#modal #modalBox.marketbox { max-width: 595px; padding: 18px; }
+#modalBox .marketdialog { font: 16px/1.4 Georgia,serif; overflow-wrap: anywhere; }
+#modalBox .marketdialog h2 { margin: 0 0 6px; color: #ffdb94; font: 600 23px/1.2 var(--display); }
+#modalBox .marketdialog p { margin: 12px 0; color: #ffefd1; }
+#modalBox .lothead { border: 1px solid #996835; padding: 14px; }
+#modalBox .lothead b { font-size: 19px; }
+.lotfigures { display: grid; grid-template-columns: repeat(3,1fr); text-align: center; gap: 2px; font-size: 14px; }
+.lotfigures > div { background: #21130caa; padding: 8px 4px; border-top: 1px solid #916333; }
+.lotfigures b { display: block; color: #ffdc90; font: 600 22px var(--display); }
+.lotactions { justify-content: flex-end; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+#modalBox .orderchoices button { grid-template-columns: 27% 1fr; padding: 8px 12px; }
+#modalBox .orderchoices small { font-size: 14px; }
+@container bazaar (max-width: 1060px) {
+  .marketbar { font-size: 13px; gap: 4px 10px; }
+  .marketfloor, .marketdetail { gap: 6px; }
+  .marketdetail { grid-template-columns: minmax(0,1fr) 40%; }
+  .marketface { font-size: 13px; padding: 8px 10px; gap: 10px; }
+  .marketface .portrait { width: 60px; height: 70px; }
+  .marketface h3 { font-size: 19px; }
+  .markettabs button { font-size: 11px; letter-spacing: 0; padding: 7px 2px; }
+  .marketlist .lrow { gap: 6px; padding: 5px; }
+  .marketmarks { gap: 2px 6px; }
+  .marketfacts { padding-inline: 6px; }
+  .marketdeal { padding: 7px; }
+  .mktcost { font-size: 17px; }
+  .mktoptions button { padding: 5px; gap: 4px; }
 }
+@container bazaar (max-width: 830px) {
+  .marketfloor { grid-template-columns: 38% minmax(0,1fr); }
+  .marketdetail { grid-template: max-content max-content / minmax(0,1fr); overflow: auto; }
+  .marketcard .marketfacts, .marketdetail .marketdeal { overflow: visible; flex: none; }
+}
+@container bazaar (max-width: 680px) {
+  .fill > .marketdesk > .marketfloor { display: flex; flex-direction: column; flex: none; }
+  .marketlist .pane { max-height: 222px; flex: none; }
+  .marketdetail { overflow: visible; }
+  .marketbar > :last-child { margin-left: 0; }
+  .marketbar button { flex: auto; }
+  .markettabs button { padding-block: 9px; }
+}
+@media (max-width: 860px) {
+  .fill:has(.marketdesk) { height: auto; }
+  .fill > .marketdesk > .marketfloor { flex: none; }
+}
+@media (max-width: 520px) {
+  #modal #modalBox.marketbox { padding: 13px; }
+  #modalBox .lothead { gap: 9px; padding: 10px; }
+  #modalBox .marketdialog h2 { font-size: 19px; }
+  #modalBox .orderchoices button { grid-template-columns: 1fr; gap: 3px; padding: 7px; }
+  .lotactions button { flex: auto; }
+}
+
 
 @container school (max-width: 585px) {
   .schoolhead h2 { font-size: 17px; }
