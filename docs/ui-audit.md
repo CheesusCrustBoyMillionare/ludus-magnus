@@ -235,6 +235,8 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - Invite or answer with two code panels, compare both fighters and choose from the roster without dropdowns. See readiness, damage and the running score. Both players return to one lobby for a rematch. Leaving asks for confirmation, and a broken connection offers a fresh start.
   - [main.js L2130](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2130) · [main.js L2186](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2186) · [main.js L3633](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3633) · [main.js L3869](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3869)
 
+### Record House
+
 - [x] **21 · Chronicle and Annals** — [PR 118](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/118)
   - Record house → The House
   - Filter weekly news by kind and subject, turn pages and copy all matching entries. The House shows standings, arena progress, debt and province discoveries. Select any saved market week to read its fame, purse and bout record. All choices use direct buttons.
