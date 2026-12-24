@@ -716,7 +716,7 @@ function paintModal() {
   $('#modalBox').classList.toggle('assignmentbox', isAssignmentReport(modalQueue[0]));
   $('#modalBox').classList.toggle('marketbox', modalQueue[0].startsWith('<div class="marketdialog"'));
   $('#modalBox').classList.toggle('tavernbox', atTable());
-  $('#modalBox').classList.toggle('exchangebox', atExchange() || atFriend());
+  $('#modalBox').classList.toggle('exchangebox', modalQueue[0].startsWith('<div class="exchange'));
   $('#modalBox').classList.toggle('perkwide', modalQueue[0].startsWith('<div class="perkbox">'));
   $('#modalBox').classList.toggle('savebox', modalQueue[0].startsWith('<div class="saves">'));
   $('#modalBox').classList.toggle('menubox', modalQueue[0].startsWith('<div class="menu">'));
@@ -1017,19 +1017,9 @@ function renderView() {
   if (ui.shown === page) el.querySelectorAll('[data-pane]').forEach(p => { keep[p.dataset.pane] = p.scrollTop; });
   ui.walkingTo = null;
   el.innerHTML = page === 'street' ? viewStreet() : v();
-  if (page === 'chronicle') logFit(el, v);
   pageFit(el);
   el.querySelectorAll('[data-pane]').forEach(p => { if (keep[p.dataset.pane]) p.scrollTop = keep[p.dataset.pane]; });
   ui.shown = page;
-}
-
-// The chronicle's pages are cut to the room its pane has in this window: reckoned from the pane's height, and cut again,
-// smaller, while a page still runs over the bottom of it (the letters to a line are only a guess).
-function logFit(el, v) {
-  const pane = () => el.querySelector('[data-pane^="log-"]');
-  let p = pane(); if (!p || !p.clientHeight) return;
-  if (ui.logH !== p.clientHeight) { ui.logH = p.clientHeight; ui.logRoom = p.clientHeight - 6; el.innerHTML = v(); }      // (the window has changed)
-  for (let n = 0; n < 3 && (p = pane()) && p.scrollHeight > p.clientHeight; n++) { ui.logRoom = Math.max(80, ui.logRoom - (p.scrollHeight - p.clientHeight) - 4); el.innerHTML = v(); }
 }
 
 // ---------- lists and what is chosen in them ----------
@@ -3515,6 +3505,7 @@ function afterLoad() {
   ui.petSel = ui.petArm = ui.petMsg = null;
   ui.hsel = ui.visitArm = ui.dealArm = ui.dealMsg = null; ui.houseNews = false;
   ui.tavMsg = ui.tavRoll = ui.nightOffer = null;
+  ui.lfilter = ui.ltopic = 'all'; ui.lpage = 0; ui.ctab = 'house'; ui.recordWeek = null;
   ui.sel = null; ui.picks = {}; ui.wagers = {}; ui.tpick = null; ui.overShown = false; ui.ruinShown = false; ui.confirmSlot = null; ui.saveMsg = ''; ui.tab = 'ludus';
   render();
   showWhatCame(); showLesson();
@@ -3987,8 +3978,12 @@ function heirIntro() {
 function provincePanel() {
   const M = wildMap(), relics = M.relics.map(k => RELICS[k].name).join(', '), lead = eagleLead();
   if (!M.cleared && !M.story && wildExplored() < 0.005) return '';
-  return `<div class="subhead">${$t('main.provincePanel.the_province_v_of_the_country', { v: Math.round(wildExplored() * 100), cleared: M.cleared, v2: relics ? $t('main.provincePanel.found_relics', { relics }) : '' })}</div>
-    ${lead ? `<div class="quietnote">${$t('main.provincePanel.the_eagle_of_the_seventeenth', { lead })}</div>` : ''}`;
+  return `<section class="recordnote">
+    <h3>${campSign('route')}${$t('main.ledger.province')}</h3>
+    <div>${$t('main.ledger.travel', { percent: Math.round(wildExplored() * 100), n: M.cleared })}</div>
+    ${relics ? `<div>${$t('main.ledger.found', { relics })}</div>` : ''}
+    ${lead ? `<div>${$t('main.provincePanel.the_eagle_of_the_seventeenth', { lead })}</div>` : ''}
+  </section>`;
 }
 
 // The main story as the house has written it down: a line for each chapter told, the uncle's note, and what is waited for.
@@ -3996,9 +3991,13 @@ function sagaPanel() {
   const J = typeof sagaJournal === 'function' && sagaJournal();
   if (!J) return '';
   const owed = J.note.state === 'owed';
-  return `<div class="subhead">${$t('main.sagaPanel.what_the_uncle_owed_v', { v: owed ? `${$t('main.sagaPanel.owed_to_senator_aquila', { toLocaleString: J.note.sum.toLocaleString('en') })}` : J.note.state === 'paid' ? $t('main.sagaPanel.the_note_is_paid') : $t('main.sagaPanel.the_note_is_void') })}<button class="mini" data-act="journal" data-v="story"${tip($t('main.sagaPanel.the_whole_story_so_far_act_by'))}>${$t('main.sagaPanel.journal')}</button></div>
-    ${J.lines.map(x => `<div class="quietnote"><b>Week ${x.d}.</b> ${x.t}</div>`).join('')}
-    <div class="quietnote dim">${J.next}</div>`;
+  const note = owed ? $t('main.ledger.owed', { sum: J.note.sum.toLocaleString('en') }) : J.note.state === 'paid' ? $t('main.sagaPanel.the_note_is_paid') : $t('main.sagaPanel.the_note_is_void');
+  return `<section class="recordnote">
+    <h3>${campSign('purse')}${$t('main.ledger.note')}<button data-act="journal" data-v="story"${tip($t('main.sagaPanel.the_whole_story_so_far_act_by'))}>${$t('main.sagaPanel.journal')}</button></h3>
+    <div class="${owed ? 'gold' : 'good'}">${note}</div>
+    ${J.lines.map(x => `<div><b>${$t('main.assignment.week', { n: x.d })}</b> · ${x.t}</div>`).join('')}
+    <div>${J.next}</div>
+  </section>`;
 }
 
 // ---------- the journal: the quests, the main story and what has been learned, in one window ----------
@@ -4119,47 +4118,116 @@ function journalLore(open = true) {
 
 const LOG_FILTERS = [['all', $t('main.LOG_FILTERS.everything')], ['gold', $t('main.LOG_FILTERS.great_weeks')], ['good', $t('main.LOG_FILTERS.good_news')], ['bad', $t('main.LOG_FILTERS.bad_news')]];
 const LOG_ABOUT = [['all', $t('main.LOG_ABOUT.any_matter')], ['sand', $t('main.HELP_TABS.the_sand')], ['road', $t('main.LOG_ABOUT.the_road')], ['house', $t('main.viewFacilities.the_house')], ['men', $t('main.viewLudus.flip.the_men')]];
-function viewChronicle() {
+// Each row of filters counts only entries that match the other row.
+function chronicleSelection() {
   const f = LOG_FILTERS.some(x => x[0] === ui.lfilter) ? ui.lfilter : 'all';
   const topic = LOG_ABOUT.some(x => x[0] === ui.ltopic) ? ui.ltopic : 'all';
-  const shown = G.log.filter(e => (f === 'all' || e.k === f) && logTopic(e, topic));
-  // the days, newest first, each under its own heading
-  // A page holds what the pane can show without scrolling. It is reckoned in pixels: a day's heading, and each entry by
-  // the lines it will fold to (about 76 letters to a line of this column), against the room under the record house's picture
-  // (as the pane was last measured: logFit).
-  const LOG_ROOM = ui.logRoom || 308, pages = [[]]; { let used = 0, d0 = null; for (const e of shown.slice().reverse()) { const cost = (e.d !== d0 ? 22 : 0) + 3 + 17.6 * Math.max(1, Math.ceil(String(e.t).replace(/<[^>]+>/g, '').length / 76)); if (used + cost > LOG_ROOM && pages[pages.length - 1].length) { pages.push([]); used = 0; d0 = null; } used += cost + (e.d !== d0 && !used ? -5 : 0); d0 = e.d; pages[pages.length - 1].push(e); } }
-  const pg = clamp(ui.lpage || 0, 0, pages.length - 1); ui.lpage = pg;
-  const pager = pages.length > 1 ? `<span class="pager"><button class="mini" data-act="lpage" data-v="-1" ${pg === 0 ? 'disabled' : ''}${tip($t('main.viewChronicle.pager.the_page_of_newer_entries'))} aria-label="${$t('main.viewChronicle.pager.newer')}">&lsaquo;</button><span${tip($t('main.viewChronicle.pager.page_v_of_length_length2_of_the', { v: pg + 1, length: pages.length, length2: shown.length, length3: G.log.length }))}>${pg + 1} / ${pages.length}</span><button class="mini" data-act="lpage" data-v="1" ${pg >= pages.length - 1 ? 'disabled' : ''}${tip($t('main.viewChronicle.pager.the_page_of_older_entries'))} aria-label="${$t('main.viewChronicle.pager.older')}">&rsaquo;</button></span>` : '';
+  const news = G.log.filter(e => f === 'all' || e.k === f);
+  const subject = G.log.filter(e => logTopic(e, topic));
+  const shown = news.filter(e => logTopic(e, topic));
+  return { f, topic, shown, news, subject };
+}
+
+// Keep page boundaries steady when the window changes size or a long entry wraps.
+const LOG_PAGE = 10;
+function chronicleWeek(day) {
+  const ago = G.day - day, P = G.dayPurse || {};
+  const net = P[day] !== undefined && P[day - 1] !== undefined ? P[day] - P[day - 1] : null;
+  const age = !ago ? $t('main.calendar.this_week') : ago === 1 ? $t('main.viewChronicle.last_week') : $t('main.viewChronicle.ago_weeks_ago', { ago });
+  const games = gamesOn(day) ? $t('main.viewChronicle.a_games_week') : '';
+  const market = day > 0 && day % MARKET_EVERY === 0 ? $t('main.viewChronicle.market_week') : '';
+  const purse = net === null ? '' : `<span class="weekpurse ${net < 0 ? 'bad' : net > 0 ? 'good' : ''}"${tip($t('main.viewChronicle.what_the_purse_gained_or_lost'))}>${campSign('purse')}${$t('main.market.denarii', { n: net > 0 ? '+' + net : net })}</span>`;
+  return `<div class="dayhead"><b>${$t('main.assignment.week', { n: day })}</b><span>${age}${games}${market}</span>${purse}</div>`;
+}
+
+function chroniclePages() {
+  const { f, topic, shown, news, subject } = chronicleSelection();
+  const pages = Math.max(1, Math.ceil(shown.length / LOG_PAGE));
+  const pg = ui.lpage = clamp(ui.lpage || 0, 0, pages - 1);
+  const end = shown.length - pg * LOG_PAGE;
   let rows = '', day = null;
-  for (const e of pages[pg]) {
-    if (e.d !== day) { day = e.d; const ago = G.day - e.d, P = G.dayPurse || {}, net = P[e.d] !== undefined && P[e.d - 1] !== undefined ? P[e.d] - P[e.d - 1] : null;
-      rows += `<div class="dayhead">${$t('main.viewChronicle.week_d_v_v2_v3', { d: e.d, v: ago === 0 ? $t('main.calendar.this_week') : ago === 1 ? $t('main.viewChronicle.last_week') : $t('main.viewChronicle.ago_weeks_ago', { ago }), v2: gamesOn(e.d) ? $t('main.viewChronicle.a_games_week') : e.d > 0 && e.d % MARKET_EVERY === 0 ? $t('main.viewChronicle.market_week') : '', v3: net !== null ? ` &middot; <b class="num ${net < 0 ? 'bad' : net > 0 ? 'good' : 'dim'}"${tip($t('main.viewChronicle.what_the_purse_gained_or_lost'))}>${net > 0 ? '+' : ''}${net}</b> ${$t('main.viewChronicle.denarii')}` : '' })}</div>`; }
-    rows += `<div class="entry ${e.k}">${e.t}</div>`;
+  const marks = { gold: '★', good: '+', bad: '−' };
+  for (const e of shown.slice(Math.max(0, end - LOG_PAGE), end).reverse()) {
+    if (day !== e.d) { day = e.d; rows += chronicleWeek(day); }
+    rows += `<div class="entry ${e.k}"><span aria-hidden="true">${marks[e.k] || '·'}</span><div>${e.t}</div></div>`;
   }
-  const count = k => G.log.filter(e => e.k === k).length;
-  const filters = LOG_FILTERS.map(([k, n]) => `<button class="${f === k ? 'on' : ''}" data-act="lfilter" data-v="${k}">${n}${k === 'all' ? '' : ` <span class="num">${count(k)}</span>`}</button>`).join('');
-  const abouts = LOG_ABOUT.map(([k, n]) => `<button class="${topic === k ? 'on' : ''}" data-act="ltopic" data-v="${k}"${k === 'all' ? '' : tip($t('main.viewChronicle.abouts.only_what_concerns_n_picked_out', { n: n.toLowerCase() }))}>${n}${k === 'all' ? '' : ` <span class="num">${G.log.filter(e => (f === 'all' || e.k === f) && logTopic(e, k)).length}</span>`}</button>`).join('');
-  // where the house stands
-  const t = tier(), nextFame = t < TIERS.length - 1 ? TIERS[t + 1].fame : FINAL_FAME, base = TIERS[t].fame, T = G.tally, fought = T.wins + T.losses;
-  const place = G.houses.filter(H => H.prestige > G.fame).length + 1;
-  const standing = `<div class="panel housestand">
-      <div class="kvs">
-        <div>${$t('main.viewChronicle.standing.week_day_v', { day: G.day, v: G.dynasty.gen > 1 ? $t('main.renderTop.ordinal_generation', { ordinal: ordinal(G.dynasty.gen) }) : $t('main.viewChronicle.standing.of_this_ludus') })}</div>
-        <div>${$t('main.viewChronicle.standing.bouts_wins_losses_v', { wins: T.wins, losses: T.losses, v: fought ? $t('main.viewChronicle.standing.v_won', { v: Math.round(T.wins / fought * 100) }) : $t('main.viewChronicle.standing.none_fought_yet') })}</div>
-        <div>${$t('main.viewChronicle.standing.standing_cap1_of_v_schools', { cap1: cap1(ordinal(place)), v: G.houses.length + 1 })}</div>
-        <div><span>${$t('main.savesModal.state.fallen')}</span><b class="num ${G.fallen.length ? 'bad' : ''}">${G.fallen.length}</b><small>${$t('main.viewChronicle.standing.length_in_the_cells_now', { length: G.roster.length })}</small></div>
-      </div>
-      <div class="famerow"${tip('fame')}><span>${TIERS[t].name}</span>${bar('prog', G.fame - base, nextFame - base)}<b class="num">${G.fame}</b></div>
-      <div class="dim" style="font-size:12px">${G.won ? $t('main.viewChronicle.standing.the_great_arena_is_won') : t < TIERS.length - 1 ? $t('main.viewChronicle.standing.v_more_fame_opens_the_name', { v: nextFame - G.fame, name: TIERS[t + 1].name }) : $t('main.viewChronicle.standing.max_more_fame_brings_the_final', { max: Math.max(0, nextFame - G.fame) })}</div>
-    </div>`;
+  const filters = LOG_FILTERS.map(([k, n]) => {
+    const total = k === 'all' ? subject.length : subject.filter(e => e.k === k).length;
+    return `<button class="${f === k ? 'on' : ''}" data-act="lfilter" data-v="${k}" aria-pressed="${f === k}">${n} <span>${total}</span></button>`;
+  }).join('');
+  const abouts = LOG_ABOUT.map(([k, n]) => {
+    const total = k === 'all' ? news.length : news.filter(e => logTopic(e, k)).length;
+    const hint = k === 'all' ? '' : tip($t('main.viewChronicle.abouts.only_what_concerns_n_picked_out', { n: n.toLowerCase() }));
+    return `<button class="${topic === k ? 'on' : ''}" data-act="ltopic" data-v="${k}" aria-pressed="${topic === k}"${hint}>${n} <span>${total}</span></button>`;
+  }).join('');
+  const pager = pages > 1 ? `<div class="pager">
+    <button data-act="lpage" data-v="first"${pg ? '' : ' disabled'} aria-label="${$t('main.ledger.newest')}">&laquo;</button>
+    <button data-act="lpage" data-v="-1"${pg ? '' : ' disabled'}>${$t('main.viewChronicle.pager.newer')}</button>
+    <span role="status">${$t('main.ledger.page', { n: pg + 1, pages })}</span>
+    <button data-act="lpage" data-v="1"${pg < pages - 1 ? '' : ' disabled'}>${$t('main.viewChronicle.pager.older')}</button>
+    <button data-act="lpage" data-v="last"${pg < pages - 1 ? '' : ' disabled'} aria-label="${$t('main.ledger.oldest')}">&raquo;</button>
+  </div>` : '';
+  const empty = `<div class="logempty">${$t('main.viewChronicle.nothing_of_that_kind_has')}
+    ${f !== 'all' || topic !== 'all' ? `<button data-act="lclear">${$t('main.ledger.clear')}</button>` : ''}</div>`;
+  return `<section class="recordleaf newsleaf">
+    <div class="recordhead"><h2>${campSign('book')}${TAB_NAMES.chronicle}</h2>
+      <span role="status">${$t('main.ledger.entries', { n: shown.length, total: G.log.length })}</span>
+      <button data-act="lcopy" aria-live="polite"${shown.length ? '' : ' disabled'}${tip($t('main.viewChronicle.copies_what_is_listed_here_every'))}>${$t('main.viewChronicle.copy')}</button>
+    </div>
+    <div class="recordtabs" role="group" aria-label="${$t('main.ledger.news')}">${filters}</div>
+    <div class="recordtabs topics" role="group" aria-label="${$t('main.ledger.subject')}">${abouts}</div>
+    <div class="pane log" data-pane="log-${f}-${topic}-${pg}" aria-label="${TAB_NAMES.chronicle}">${rows || empty}</div>
+    ${pager}
+  </section>`;
+}
+
+// All saved market weeks can be read, including the ones before the most recent run of bars.
+function annalsYears() {
+  const A = G.annals || [];
+  if (!A.length) return `<div class="firstmarket">${$t('main.ledger.firstMarket', { n: G.day + MARKET_EVERY - G.day % MARKET_EVERY })}</div>`;
+  const picked = A.find(x => x.d === ui.recordWeek) || A[A.length - 1];
+  const size = 10, end = A.length - size * Math.floor((A.length - 1 - A.indexOf(picked)) / size);
+  const start = Math.max(0, end - size), weeks = A.slice(start, end);
+  const top = Math.max(1, ...A.map(x => x.f));
+  const label = x => $t('main.viewChronicle.years.week_d_f_fame_w_won_and_l_lost_c', { d: x.d, f: x.f, w: x.w, l: x.l, c: x.c });
+  const turn = (week, title, arrow) => `<button data-act="recordweek" data-v="${week ? week.d : ''}" aria-label="${title}"${week ? '' : ' disabled'}>${arrow}</button>`;
+  const bars = weeks.map(x => `<button class="${picked === x ? 'on' : ''}" data-act="recordweek" data-v="${x.d}" aria-label="${label(x)}" aria-pressed="${picked === x}"${tip(label(x))}>
+    <i style="height:${Math.max(4, Math.round(x.f / top * 100))}%"></i><span>${x.d}</span></button>`).join('');
+  const lines = TIERS.filter(x => x.fame > 0 && x.fame < top).map(x => `<u style="bottom:${Math.round(x.fame / top * 100)}%"></u>`).join('');
+  return `<section class="yearsbox">
+    <div class="yearshead"><h3>${$t('main.ledger.years')}</h3><span${tip($t('main.ledger.marks'))}>${$t('main.ledger.marketFame')}</span>
+      ${A.length > size ? turn(A[start - 1], $t('main.ledger.earlier'), '&lsaquo;') + turn(A[end], $t('main.ledger.later'), '&rsaquo;') : ''}
+    </div>
+    <div class="yearplot" role="group" aria-label="${$t('main.ledger.marketFame')}">${bars}${lines}</div>
+    <div class="yearread" role="status">${label(picked)}</div>
+  </section>`;
+}
+
+function houseAnnals() {
+  const t = tier(), nextFame = t < TIERS.length - 1 ? TIERS[t + 1].fame : FINAL_FAME, base = TIERS[t].fame;
+  const T = G.tally, fought = T.wins + T.losses, place = G.houses.filter(H => H.prestige > G.fame).length + 1;
+  const next = G.won ? $t('main.viewChronicle.standing.the_great_arena_is_won') : t < TIERS.length - 1 ? $t('main.viewChronicle.standing.v_more_fame_opens_the_name', { v: nextFame - G.fame, name: TIERS[t + 1].name }) : $t('main.viewChronicle.standing.max_more_fame_brings_the_final', { max: Math.max(0, nextFame - G.fame) });
+  return `<div class="housestand">
+      <div>${$t('main.viewChronicle.standing.week_day_v', { day: G.day, v: G.dynasty.gen > 1 ? $t('main.renderTop.ordinal_generation', { ordinal: ordinal(G.dynasty.gen) }) : $t('main.viewChronicle.standing.of_this_ludus') })}</div>
+      <div>${$t('main.viewChronicle.standing.bouts_wins_losses_v', { wins: T.wins, losses: T.losses, v: fought ? $t('main.viewChronicle.standing.v_won', { v: Math.round(T.wins / fought * 100) }) : $t('main.viewChronicle.standing.none_fought_yet') })}</div>
+      <div>${$t('main.viewChronicle.standing.standing_cap1_of_v_schools', { cap1: cap1(ordinal(place)), v: G.houses.length + 1 })}</div>
+      <div><span>${$t('main.savesModal.state.fallen')}</span><b class="num ${G.fallen.length ? 'bad' : ''}">${G.fallen.length}</b><small>${$t('main.viewChronicle.standing.length_in_the_cells_now', { length: G.roster.length })}</small></div>
+    </div>
+    <div class="housefame"${tip('fame')}>
+      <div class="famerow"><b>${TIERS[t].name}</b>${bar('prog', G.fame - base, nextFame - base)}<b>${$t('main.ledger.fame', { n: G.fame })}</b></div>
+      <div>${next}</div>
+    </div>
+    ${annalsYears()}${sagaPanel()}${provincePanel()}
+    <div class="annacts"><button data-act="tutstart"${canBeginTutorial() ? '' : ' disabled'}${tip('steward')}>${$t('main.helpModal.restart_the_tutorial')}</button>
+      <button data-act="askreset">${$t('main.viewChronicle.abandon_this_ludus_and_start')}</button></div>`;
+}
+
+function viewChronicle() {
   // the men who have done most for it
   const lead = (label, key, unit) => { const g = G.roster.slice().sort((a, b) => b[key] - a[key])[0]; return g && g[key] > 0 ? `<div><span>${label}</span><b>${g.name}</b><small>${g[key]} ${unit}${g[key] === 1 ? '' : 's'}</small></div>` : ''; };
   const honours = lead($t('main.viewChronicle.honours.most_victories'), 'wins', 'win') + lead($t('main.viewChronicle.honours.most_kills'), 'kills', 'kill') + lead($t('main.viewChronicle.honours.most_famous'), 'fame', 'fame');
-  // the years: where the house stood on each games week
-  const A = (G.annals || []).slice(-40), top = Math.max(1, ...A.map(x => x.f));
-  const years = A.length > 1 ? `<div class="subhead">${$t('main.viewChronicle.years.the_years_fame_on_each_market')}</div><div class="yearsbox"><div class="spark years"${tip($t('main.viewChronicle.years.fame_at_each_market_week_from', { d: A[0].d, d2: A[A.length - 1].d, f: A[0].f, f2: A[A.length - 1].f }))}>${A.map(x => `<i style="height:${Math.max(4, Math.round(x.f / top * 100))}%"${tip($t('main.viewChronicle.years.week_d_f_fame_w_won_and_l_lost_c', { d: x.d, f: x.f, w: x.w, l: x.l, c: x.c }))}></i>`).join('')}${TIERS.filter(x => x.fame > 0 && x.fame < top).map(x => `<u style="bottom:${Math.round(x.fame / top * 100)}%"></u>`).join('')}</div></div>` : '';
   const dyn = dynastyPanel();
-  const tabs = [['house', $t('main.viewFacilities.the_house')], ['deeds', `Deeds <span class="num">${deedCount()}/${DEEDS.length}</span>`], ['records', $t('main.viewChronicle.tabs.records')], ['men', `${$t('main.viewChronicle.tabs.the_men_v', { v: G.fallen.length + (G.alumni || []).length })}`]].concat(dyn ? [['dynasty', $t('main.viewChronicle.tabs.dynasty')]] : []);
+  const tabs = [['house', $t('main.viewFacilities.the_house')], ['deeds', `${$t('main.viewChronicle.deeds')} <span class="num">${deedCount()}/${DEEDS.length}</span>`], ['records', $t('main.viewChronicle.tabs.records')], ['men', `${$t('main.viewChronicle.tabs.the_men_v', { v: G.fallen.length + (G.alumni || []).length })}`]].concat(dyn ? [['dynasty', $t('main.viewChronicle.tabs.dynasty')]] : []);
   const ct = tabs.some(x => x[0] === ui.ctab) ? ui.ctab : 'house';
   let right;
   if (ct === 'deeds') {
@@ -4186,18 +4254,19 @@ function viewChronicle() {
   } else if (ct === 'dynasty') {
     right = dyn;
   } else {
-    right = `${standing}${years}${sagaPanel()}${provincePanel()}
-      <div class="row annacts"><button class="mini" data-act="tutstart"${canBeginTutorial() ? '' : ' disabled'}${tip('steward')}>${$t('main.helpModal.restart_the_tutorial')}</button><button class="mini" data-act="askreset">${$t('main.viewChronicle.abandon_this_ludus_and_start')}</button></div>`;
+    right = houseAnnals();
   }
-  // Each column's heading shares a line with its tabs, and the pager stands with the second row of them: the room under
-  // the picture goes to the log and the annals.
-  return `<div class="fill">
-    <div><div class="chead"><h2${tip($t('main.viewChronicle.length_of_the_last_length2', { length: shown.length, length2: G.log.length }))}>${$t('main.TAB_NAMES.chronicle.chronicle')}</h2><div class="subtabs logtabs">${filters}<button class="copy" data-act="lcopy" ${shown.length ? '' : 'disabled'}${tip($t('main.viewChronicle.copies_what_is_listed_here_every'))}>${ui.lcopied === G.day + ':' + shown.length ? $t('main.visitModal.copied') : $t('main.viewChronicle.copy')}</button></div></div>
-      <div class="subtabs logtabs about">${abouts}${pager}</div>
-      <div class="pane" data-pane="log-${f}-${topic}-${pg}"><div class="panel log">${rows || `<div class="dim">${$t('main.viewChronicle.nothing_of_that_kind_has')}</div>`}</div></div></div>
-    <div><div class="chead"><h2>${$t('main.viewChronicle.annals')}</h2><div class="subtabs logtabs">${tabs.map(([k, n]) => `<button class="${ct === k ? 'on' : ''}" data-act="ctab" data-v="${k}"${k === 'deeds' ? tip($t('main.viewChronicle.achievements_of_the_house_each')) : ''}>${n}</button>`).join('')}</div></div>
-      <div class="pane" data-pane="annals-${ct}">${right}</div></div>
-  </div>`;
+  const nav = tabs.map(([k, n]) => `<button class="${ct === k ? 'on' : ''}" data-act="ctab" data-v="${k}" aria-pressed="${ct === k}"${k === 'deeds' ? tip($t('main.viewChronicle.achievements_of_the_house_each')) : ''}>${n}</button>`).join('');
+  return `<div class="fill one"><div class="archive">
+    <div class="recordleaves">
+      ${chroniclePages()}
+      <section class="recordleaf houseleaf">
+        <div class="recordhead"><h2>${titleCrest()}${$t('main.viewChronicle.annals')}</h2><span>${esc(houseName())}</span></div>
+        <div class="recordtabs" role="group" aria-label="${$t('main.viewChronicle.annals')}">${nav}</div>
+        <div class="pane" data-pane="annals-${ct}">${right}</div>
+      </section>
+    </div>
+  </div></div>`;
 }
 
 // The whole man as the arena draws him, in what he wears now, against the arena's wall and sand. (house: a rival
@@ -5061,10 +5130,30 @@ const ACTIONS = {
   },
   lfilter(v) { ui.lfilter = v; ui.lpage = 0; render(); },
   ltopic(v) { ui.ltopic = v; ui.lpage = 0; render(); },
+  lclear() { ui.lfilter = ui.ltopic = 'all'; ui.lpage = 0; render(); },
+  lpage(v) {
+    ui.lpage = v === 'first' ? 0 : v === 'last' ? Math.ceil(chronicleSelection().shown.length / LOG_PAGE) - 1 : ui.lpage + (+v);
+    render();
+    const leaf = $('#view .newsleaf');
+    if (leaf && leaf.getBoundingClientRect().top < 0) leaf.scrollIntoView({ block: 'start' });
+  },
   lcopy() {
-    const f = ui.lfilter || 'all', topic = ui.ltopic || 'all', shown = G.log.filter(e => (f === 'all' || e.k === f) && logTopic(e, topic));
+    const { shown } = chronicleSelection(), button = $('#view [data-act=lcopy]');
+    if (!shown.length) return;
     const text = $t('main.ACTIONS.lcopy.ludus_magnus_the_chronicle_of', { day: G.day, logText: logText(shown) });
-    copyText(text, () => { ui.lcopied = G.day + ':' + shown.length; SFX.ui('scroll'); render(); });
+    // A different filter or campaign may have replaced this button before the clipboard answers.
+    copyText(text, () => {
+      if (!button.isConnected) return;
+      button.textContent = $t('main.visitModal.copied'); SFX.ui('scroll');
+    }, () => {
+      if (!button.isConnected || modalQueue.length) return;
+      showModal(`<div class="exchange logcopy">
+        <div class="exchangehead">${titleCrest()}<h2>${TAB_NAMES.chronicle}</h2><button data-act="close">${$t('main.helpModal.close')}</button></div>
+        <label for="logText">${$t('main.ledger.manual')}</label>
+        <textarea readonly id="logText" rows="12" spellcheck="false">${esc(text)}</textarea>
+      </div>`);
+      $('#logText').focus(); $('#logText').select();
+    });
   },
   // Set up a match or return to the two choices. A new attempt owns its own connection and codes.
   netopen(v) {
@@ -5168,7 +5257,7 @@ const ACTIONS = {
   },
   ctab(v) { ui.ctab = v; render(); },
   pgturn(v, w) { const l = [...document.querySelectorAll(`[data-pg="${v}"]`)].find(x => x._pages); if (l) pgTurn(+w, l); },
-  lpage(v) { ui.lpage = Math.max(0, (ui.lpage || 0) + (+v)); render(); },
+  recordweek(v) { ui.recordWeek = +v; render(); },
   // Changing tables never puts money down.
   tseat(v) { ({ book: bookModal, dice: diceModal, night: nightModal, word: wordModal })[v](); },
   tbook() { bookModal(); },
@@ -6213,7 +6302,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !e.isComposing && atFriend()) {
     e.preventDefault(); ACTIONS.netback(); return;
   }
-  if (e.key === 'Escape' && !e.isComposing && atExchange() && /^(INPUT|TEXTAREA)$/.test(at.tagName)) {
+  if (e.key === 'Escape' && !e.isComposing && (atExchange() || at.id === 'logText') && /^(INPUT|TEXTAREA)$/.test(at.tagName)) {
     e.preventDefault(); at.blur(); closeModal(); return;
   }
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName) && at.type !== 'checkbox') return;
