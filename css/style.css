@@ -3310,25 +3310,100 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 .rkey svg { width: 14px; height: 14px; overflow: visible; }
 @media (max-width: 820px) { #land { height: auto; width: 100%; max-width: none; aspect-ratio: auto; } }
 
-/* ---------- the opening: five pictures and a line under each (intro.js) ---------- */
-#cine { position: fixed; inset: 0; z-index: 40; background: #070504; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(10px, 2.2vh, 26px); padding: 12px 0 16px; transition: opacity .7s ease; }
+/* ---------- the opening and the campaign pictures (intro.js) ---------- */
+html:has(#cine) { overflow: hidden; }
+#cine {
+  position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; overflow: auto; overscroll-behavior: contain;
+  background: var(--grain), radial-gradient(ellipse at center, #311d10, #100c09 74%, #090706);
+  color: #faebca; transition: opacity .7s ease;
+}
 #cine.gone { opacity: 0; pointer-events: none; }
 #cine [hidden] { display: none; }
-#cine .cinestage { position: relative; flex: none; width: min(100vw, calc((100vh - 15em) * 59 / 19)); aspect-ratio: 59 / 19; overflow: hidden; cursor: var(--cur-hand); background: #000; box-shadow: 0 -3px 0 #2a1c12, 0 3px 0 #2a1c12; }
+.cinebook {
+  flex: none; margin: auto; width: min(100%, max(560px, (100vh - clamp(246px, 33vh, 490px)) * 59 / 19));
+  container: cinema / inline-size; padding-block: clamp(10px, 1.7vh, 30px);
+}
+.cinehead, .cinebar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; margin: 0 auto; width: 93%; }
+.cinehead { padding: 0 0 clamp(12px, 2vh, 28px); font-size: clamp(14px, 1.1cqw, 22px); grid-template-rows: minmax(2.45em, auto); }
+.cinekind { display: inline-flex; align-items: center; gap: 9px; color: #deb16e; font: 600 clamp(14px, 1.12cqw, 24px) var(--display); letter-spacing: .12em; text-transform: uppercase; }
+.cinekind svg { width: 1.4em; height: 1.4em; }
+#cine .cinehead h2 { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 0; margin: 0; border: 0; box-shadow: none; color: #f5d496; text-align: center; text-wrap: balance; font: 600 clamp(18px, 1.65cqw, 36px)/1.2 var(--display); letter-spacing: .055em; }
+#cine .cinehead h2::before, #cine .cinehead h2::after { content: ''; display: block; position: static; width: 6px; height: 6px; background: #ae7940; box-shadow: none; transform: rotate(45deg); }
+#cine .cinestage {
+  position: relative; width: 100%; aspect-ratio: 59 / 19; overflow: hidden; cursor: var(--cur-hand); background: #000;
+  box-shadow: 0 -1px #916434, 0 1px #c89856, 0 5px #160f09, 0 6px #63401f, 0 10px 28px #0009;
+}
 #cineCanvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 #cine .cineshade { position: absolute; inset: 0; background: #070504; opacity: 0; transition: opacity .52s ease; pointer-events: none; }
 #cine.dark .cineshade { opacity: 1; }
-#cine .cinetitle { position: absolute; left: 0; right: 0; top: 12%; text-align: center; font-family: var(--display); font-weight: 700; font-size: clamp(26px, 6vw, 110px); letter-spacing: .14em; text-transform: uppercase; color: #f6e3b0; text-shadow: 0 2px 0 #3a1c0c, 0 0 6px rgba(0, 0, 0, .8), 0 0 30px rgba(0, 0, 0, .75); opacity: 0; transform: translateY(8px); transition: opacity 1.6s ease .3s, transform 1.6s ease .3s; pointer-events: none; }
+#cine .cinetitle { position: absolute; inset: 12% 0 auto; text-align: center; font: 700 6cqw/1.08 var(--display); letter-spacing: .14em; text-transform: uppercase; color: #f6e3b0; text-shadow: 0 2px 0 #3a1c0c, 0 0 6px rgba(0, 0, 0, .8), 0 0 30px rgba(0, 0, 0, .75); opacity: 0; transform: translateY(8px); transition: opacity 1.6s ease .3s, transform 1.6s ease .3s; pointer-events: none; }
 #cine .cinetitle.on { opacity: 1; transform: none; }
-#cineText { margin: 0; padding: 0 20px; max-width: 46em; min-height: 3.1em; text-align: center; font: clamp(16px, 1.55vw, 25px)/1.5 Georgia, 'Palatino Linotype', serif; color: var(--text); text-wrap: balance; transition: opacity .5s ease; }
-#cine.dark #cineText, #cine.turn #cineText, #cine.out .cinebar { opacity: 0; }
+/* Reserve three lines, so that a short caption doesn't move the picture or the controls. */
+#cineText {
+  width: min(90%, 43em); min-height: 4.35em; margin: clamp(14px, 2.2vh, 34px) auto clamp(10px, 1.7vh, 28px);
+  display: grid; align-items: center; font: clamp(18px, 1.7cqw, 38px)/1.45 Georgia, 'Palatino Linotype', serif;
+  text-align: center; text-wrap: balance; overflow-wrap: anywhere; color: #fff1d3; text-shadow: 0 2px #000; transition: opacity .5s ease;
+}
+#cine.dark #cineText, #cine.turn #cineText, #cine.out .cinebar, #cine.out .cinehead { opacity: 0; }
 #cine.turn #cineText { transition-duration: .25s; }
-#cine .cinebar { display: flex; align-items: center; gap: 10px; transition: opacity .4s ease; }
-#cine .cinepips { display: flex; gap: 7px; margin: 0 14px; }
-#cine .cinepips i { width: 8px; height: 8px; transform: rotate(45deg); border: 1px solid var(--bronze); }
-#cine .cinepips i.done { background: var(--bronze-d); }
-#cine .cinepips i.on { background: var(--gold); border-color: var(--gold); }
-#cine button .k { margin-left: 8px; font: bold 10px Consolas, monospace; opacity: .6; border: 1px solid currentColor; border-radius: 2px; padding: 0 4px; }
+.cinebar, .cinehead { transition: opacity .4s ease; }
+.cinebar { border-top: 1px solid #8c653e88; padding: clamp(12px, 1.9vh, 28px) 0 4px; }
+.cineprogress { display: grid; justify-items: center; gap: 8px; color: #ebc791; font: clamp(14px, 1.14cqw, 24px)/1.15 Georgia, serif; font-variant-numeric: tabular-nums; }
+.cinepips { display: flex; align-items: center; gap: .85em; height: 1em; padding-inline: .25em; }
+.cinepips i { width: .57em; height: .57em; transform: rotate(45deg); background: #1c130c; border: 1px solid #ba9059; }
+.cinepips i.done { background: #c28d48; }
+.cinepips i.on { background: #fff2c2; box-shadow: 0 0 0 2px #241408, 0 0 0 3px #edb454, 0 0 12px #ffb445aa; border-color: #ffdc8e; }
+#cine button { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 2.65em; padding: .48em 1.05em; font-size: clamp(16px, 1.26cqw, 26px); letter-spacing: .04em; line-height: 1.18; }
+#cine button:focus-visible { outline: 2px solid #ffdf8d; outline-offset: 3px; }
+#cine button .k { padding: 3px 6px; line-height: 1; color: #ffe4ad; border: 1px solid #dab17899; background: #170e0c8c; border-radius: 3px; font: 600 .77em/1 Consolas, monospace; letter-spacing: normal; text-transform: none; }
+#cine [data-act=cineback] { justify-self: start; }
+#cine [data-act=cineback] .k { font-size: 1em; }
+#cine [data-act=cineskip] { justify-self: end; font-size: inherit; background: #21160d; color: #ebd2aa; border-color: #83613d; min-height: 2.45em; padding: .35em .72em; box-shadow: none; }
+#cine [data-act=cineskip]:hover { background: #412a19; border-color: #d6a763; }
+#cine button.primary { justify-self: end; min-width: 11em; border-color: #e69b65; }
+@container cinema (min-width: 731px) and (max-width: 820px) {
+  #cine [data-act=cineskip] .k { display: none; }
+}
+@container cinema (max-width: 730px) {
+  .cinehead { grid-template-columns: 1fr auto; gap: 12px; }
+  #cine .cinehead h2 { grid-column: 1 / -1; grid-row: 2; gap: 9px; }
+  #cineText { font-size: 17px; min-height: 5.8em; }
+  #cine button { gap: 7px; padding-inline: 10px; }
+  #cine button.primary { min-width: auto; }
+}
+@container cinema (max-width: 535px) {
+  #cineText { min-height: 8.7em; margin: 15px auto 12px; }
+  .cinebar { grid-template-columns: auto 1fr; gap: 15px 8px; }
+  .cineprogress { grid-area: 1 / 1 / 2 / -1; display: flex; justify-content: center; gap: 16px; }
+  #cine button { font-size: 15px; min-height: 44px; }
+  #cine button .k { display: none; }
+  #cine button.primary { width: 100%; }
+  #cine [data-act=cineback] { min-width: 5em; }
+}
+@media (max-height: 555px) and (min-width: 460px) {
+  .cinebook { --stage: max(310px, (100vh - 178px) * 59 / 19); width: min(100%, max(600px, var(--stage))); padding-block: 6px; }
+  #cine .cinestage { width: min(100%, var(--stage)); margin-inline: auto; }
+  .cinehead, .cinebar { width: 96%; grid-template-columns: 1fr auto 1fr; gap: 6px; }
+  .cinehead { padding-bottom: 8px; grid-template-rows: minmax(34px, auto); }
+  .cinekind { font-size: 13px; gap: 5px; }
+  #cine .cinehead h2 { font-size: clamp(13px, 2.75cqw, 16px); grid-area: 1 / 2; }
+  #cine .cinehead h2::before, #cine .cinehead h2::after, #cine button .k { display: none; }
+  #cineText { font-size: 15px; line-height: 1.3; min-height: 3.9em; margin: 10px auto 6px; width: 96%; }
+  .cinebar { padding: 7px 0 2px; }
+  .cineprogress { grid-area: auto; display: flex; gap: 14px; }
+  #cine button { font-size: 14px; min-height: 34px; padding: 6px 10px; }
+  #cine [data-act=cineskip] { font-size: 13px; min-height: 34px; padding-inline: 6px; }
+  #cine button.primary { width: auto; min-width: 0; }
+}
+@media (max-height: 555px) and (min-width: 460px) and (max-width: 535px) {
+  .cinebook { --stage: max(310px, (100vh - 201px) * 59 / 19); }
+  #cineText { min-height: 5.2em; }
+  #cine button.primary { font-size: 13px; padding-inline: 5px; }
+  .cinepips { gap: .65em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #cine, #cine .cineshade, #cine .cinetitle, #cineText, .cinehead, .cinebar { transition: none; }
+}
 
 /* Leave: the way out of a scene, a button in the bottom right corner of its picture, the same over a place of the town
    and over one of the province (it is put there by sceneOutPlace, in main.js, which measures the picture) */

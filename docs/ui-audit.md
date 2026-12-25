@@ -1,6 +1,6 @@
 # Ludus Magnus · UI audit
 
-**13 open** · [36 completed](#completed)
+**12 open** · [37 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
@@ -17,11 +17,6 @@ The art checklist from #91, developer panel, operating system file pickers, desk
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
 
 ## Opening, endings and succession
-
-- [ ] **28 · Cinematic playback** — No dedicated pass
-  - Opening, campaign milestones or replay from the pause menu
-  - Captions, progress dots, back, skip, next, end and return controls over the cinematic scenes. The pause menu contains the updated replay picker. The player itself is separate.
-  - [intro.js L571](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/intro.js#L571) · [intro.js L598](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/intro.js#L598)
 
 - [ ] **29 · House collapse and inheritance** — No dedicated pass
   - Lose the house → continue as the heir
@@ -247,6 +242,13 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - Start a school or replay the tutorial from Help
   - The welcome shows the school and five stops on the way to the games. The steward highlights the next control, explains blocking during practice and points from the report to the three training orders. The calendar shows time to the games, offers rest and guides the player to the arena.
   - [main.js L4666](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4666) · [main.js L349](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L349) · [main.js L419](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L419) · [main.js L3550](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3550) · [#74](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/74) · [#77](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/77) · [#80](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/80) · [#84](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/84)
+
+### Cinematic playback
+
+- [x] **28 · Cinematic playback** — [PR 126](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/126)
+  - Opening, campaign milestones or replay from the pause menu
+  - The player names each story and distinguishes a replay. Captions sit below the picture with a count and progress marks. Back, Continue and Skip stay clear of the artwork. The last button names the next campaign action or returns to the game after a replay.
+  - [intro.js L571](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/intro.js#L571) · [intro.js L598](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/intro.js#L598)
 
 ### Already redesigned
 

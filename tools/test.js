@@ -9305,6 +9305,48 @@ test('the exe ships its own WebView2 runtime for a Windows with none', () => {
   assert(v && u && u[1].endsWith('FixedVersionRuntime.' + v[1] + '.x64.cab'), 'build.ps1 does not say which Fixed Version runtime it ships, and where it is had');
   assert(h && h[1].length === 64, 'build.ps1 does not pin the SHA-256 of the runtime it downloads');
 });
+test('cinematic playback follows each caption and returns from a replay without changing the campaign', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad();
+  const state = () => JSON.stringify([G.day, G.denarii, G.fame, G.won, G.shuts, G.roster, G.dynasty]);
+  const before = state(), sky = yardForce;
+  for (const [key, story] of Object.entries(CINES)) for (const replay of [false, true]) {
+    let ended = 0;
+    cinePlay(key, () => ended++, replay);
+    const c = cine, el = c.el, find = sel => el.querySelector(sel), n = c.list.length;
+    c.still = true;      // take the same steps without waiting for fades
+    assert(el.innerHTML.includes(story.name) && el.innerHTML.includes(replay ? 'End replay' : 'Skip'), 'name and way out of ' + key);
+    const check = i => {
+      const last = i === n - 1, marks = find('.cinepips').innerHTML;
+      assert(c.i === i && find('#cineText').textContent === c.list[i].text(), key + ' caption ' + i);
+      assert(find('#cineCount').textContent === (i + 1) + ' of ' + n && (marks.match(/<i /g) || []).length === n &&
+        (marks.match(/class="done"/g) || []).length === i && (marks.match(/class="on"/g) || []).length === 1, 'progress follows the caption');
+      assert(find('[data-act=cineback]').disabled === (i === 0) && find('[data-act=cineskip]').hidden === last, 'only valid orders appear');
+      assert(find('.cineverb').textContent === (last ? (replay ? 'Back to the game' : story.end) : 'Continue'), 'the last order depends on how the picture was opened');
+    };
+    ACTIONS.cineback(); check(0);
+    for (let i = 1; i < n; i++) { ACTIONS.cinenext(); check(i); }
+    ACTIONS.cineback(); check(n - 2); ACTIONS.cinenext(); check(n - 1);
+    ACTIONS.cinenext(); ACTIONS.cineskip();
+    assert(!cine && ended === 1 && yardForce === sky && state() === before, 'one return to the same game after ' + key);
+  }
+}));
+
+test('cinematic playback ignores a pending change of picture after Skip', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad();
+  let ended = 0;
+  cinePlay('opening', () => ended++);
+  const c = cine, later = [], timer = setTimeout;
+  try {
+    setTimeout = fn => later.push(fn);
+    ACTIONS.cinenext(); ACTIONS.cinenext(); ACTIONS.cineskip(); ACTIONS.cineskip();
+    assert(later.length === 2 && c.ending, 'only one advance and one exit are queued');
+    later.shift()();
+    assert(c.i === 0 && c.ending && c.busy, 'a late fade cannot reopen the controls');
+    later.shift()();
+    assert(ended === 1 && !cine, 'the opening hands off once');
+  } finally { setTimeout = timer; }
+}));
+
 test('the steward carries the same five steps through practice, training and the calendar', () => wholeGame()(function () {
   titleEnd(); slot = 1; newGame(); afterLoad(); G.dynasty.house = 'Aquila & Sons';
   const g = G.roster[1], day = G.day, prompt = () => $('#tutor').innerHTML;

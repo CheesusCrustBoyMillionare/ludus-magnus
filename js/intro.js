@@ -560,65 +560,78 @@ function cinePaint(T) {
 function cineFrame(ts) {
   if (!cine) return;
   cine.raf = requestAnimationFrame(cineFrame);
-  if (cine.hold || ts - cine.last < 30) return;
+  if (ts - cine.last < 30) return;
   cineFit();
   cine.last = ts;
   try {
     cinePaint(ts / 1000);
   } catch (e) { console.error(e); cineEnd(true); }      // a picture that cannot be painted does not keep anybody from the game
 }
-// The line under the picture, the marks that say how far through it is, and the name of the game on the last.
+// The count follows the caption. Two consecutive lines can belong to the same picture.
 function cineWrite() {
-  const sc = cine.list[cine.i], el = cine.el;
+  const { list, i, el, replay, end } = cine, sc = list[i], last = i === list.length - 1;
+  const back = el.querySelector('[data-act=cineback]'), skip = el.querySelector('[data-act=cineskip]'), go = el.querySelector('[data-act=cinenext].primary');
   el.querySelector('#cineText').textContent = sc.text();
   el.querySelector('.cinestage').setAttribute('aria-label', sc.alt);
   el.querySelector('.cinetitle').classList.toggle('on', !!sc.title);
-  el.querySelector('.cinepips').innerHTML = cine.list.map((s, i) => `<i class="${i === cine.i ? 'on' : i < cine.i ? 'done' : ''}"></i>`).join('');
-  const last = cine.i === cine.list.length - 1, go = el.querySelector('[data-act=cinenext].primary');
-  go.firstChild.textContent = last ? (cine.replay ? $t('intro.cineWrite.back_to_the_game') : cine.end) : $t('intro.cineWrite.continue');
-  el.querySelector('[data-act=cineskip]').hidden = last;
-  el.querySelector('[data-act=cineback]').disabled = cine.i === 0;
+  el.querySelector('.cinepips').innerHTML = list.map((_, n) => `<i class="${n === i ? 'on' : n < i ? 'done' : ''}"></i>`).join('');
+  el.querySelector('#cineCount').textContent = $t('intro.player.count', { at: i + 1, total: list.length });
+  el.querySelector('.cineverb').textContent = last ? (replay ? $t('intro.cineWrite.back_to_the_game') : end) : $t('intro.cineWrite.continue');
+  // Left and Right work from any button. Don't strand focus on a hidden Skip or a disabled Back.
+  if ((last && document.activeElement === skip) || (!i && document.activeElement === back)) go.focus({ preventScroll: true });
+  skip.hidden = last;
+  back.disabled = i === 0;
 }
 // To picture i. The one showing goes dark first, unless the same picture stays and only the line under it changes.
 function cineGo(i) {
-  if (!cine || cine.busy || i < 0) return;
-  const L = cine.list;
+  const c = cine;
+  if (!c || c.busy || i < 0 || i === c.i) return;
+  const L = c.list;
   if (i >= L.length) return cineEnd();
-  const el = cine.el, same = L[i].key === L[cine.i].key && (L[i].same || L[cine.i].same);
-  const swap = () => { if (!cine) return; cine.i = i; cine.t0 = performance.now() / 1000; cineWrite(); cine.hold = false; };
-  cine.busy = true;
-  el.classList.add(same ? 'turn' : 'dark');
-  setTimeout(() => {
-    if (!cine) return;
-    cine.hold = !same; swap();
+  const el = c.el, same = L[i].key === L[c.i].key && (L[i].same || L[c.i].same);
+  const swap = () => {
+    if (cine !== c || c.ending) return;      // Escape can end the sequence during a fade
+    c.i = i;
+    if (!same) c.t0 = performance.now() / 1000;
+    cineWrite();
     if (!same) { try { cinePaint(performance.now() / 1000); } catch (e) { /* the next frame says so */ } }
-    el.classList.remove('dark', 'turn'); cine.busy = false;
-  }, same ? 260 : CINE_FADE);
+    el.classList.remove('dark', 'turn'); c.busy = false;
+  };
+  c.busy = true;
+  if (c.still) return swap();
+  el.classList.add(same ? 'turn' : 'dark');
+  setTimeout(swap, same ? 260 : CINE_FADE);
 }
 function cinePlay(name, done, replay) {
   const C = CINES[name];
   if (!C || cine || typeof document === 'undefined' || typeof PLACE_SCENES === 'undefined' || typeof drawPlace !== 'function') { if (done) done(); return; }
-  const el = document.createElement('div');
+  const el = document.createElement('div'), still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   el.id = 'cine'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', C.name);
   el.className = 'dark';
-  el.innerHTML = `<div class="cinestage" data-act="cinenext" role="img">
+  el.innerHTML = `<div class="cinebook">
+    <header class="cinehead">
+      <span class="cinekind">${campSign(replay ? 'eye' : 'book')}${replay ? $t('intro.player.replay') : $t('intro.player.story')}</span>
+      <h2>${C.name}</h2>
+      <button data-act="cineskip" aria-keyshortcuts="Escape">${replay ? $t('intro.player.end_replay') : $t('intro.player.skip')}<span class="k" aria-hidden="true">Esc</span></button>
+    </header>
+    <div class="cinestage" data-act="cinenext" data-a11y="1" role="img">
       <canvas id="cineCanvas" width="1180" height="380" aria-hidden="true"></canvas>
       <div class="cinetitle" aria-hidden="true">${$t('intro.cinePlay.ludus_magnus')}</div>
       <div class="cineshade"></div>
     </div>
-    <p id="cineText" aria-live="polite"></p>
+    <p id="cineText" aria-live="polite" aria-atomic="true"></p>
     <div class="cinebar">
-      <button data-act="cineback" aria-label="${$t('intro.cinePlay.the_picture_before')}">${$t('intro.cinePlay.back')}</button>
-      <span class="cinepips" aria-hidden="true"></span>
-      <button data-act="cineskip">${$t('intro.cinePlay.skip_esc')}</button>
-      <button class="primary" data-act="cinenext">${$t('intro.cinePlay.continue_enter')}</button>
-    </div>`;
+      <button data-act="cineback" aria-keyshortcuts="ArrowLeft"><span class="k" aria-hidden="true">←</span>${$t('intro.cinePlay.back')}</button>
+      <div class="cineprogress"><span class="cinepips" aria-hidden="true"></span><span id="cineCount"></span></div>
+      <button class="primary" data-act="cinenext" aria-keyshortcuts="Enter Space ArrowRight" aria-describedby="cineCount"><span class="cineverb"></span><span class="k" aria-hidden="true">Enter</span></button>
+    </div>
+  </div>`;
   document.body.appendChild(el);
-  cine = { list: typeof C.list === 'function' ? C.list() : C.list, end: C.end, el, cv: el.querySelector('#cineCanvas'), i: 0, t0: performance.now() / 1000, done: done || null, replay: !!replay, last: 0, busy: false, hold: false, raf: 0, was: yardForce };
+  cine = { list: typeof C.list === 'function' ? C.list() : C.list, end: C.end, el, cv: el.querySelector('#cineCanvas'), i: 0, t0: performance.now() / 1000, done: done || null, replay: !!replay, last: 0, busy: false, still, raf: 0, was: yardForce };
   cineWrite(); cineFit();
   cine.raf = requestAnimationFrame(cineFrame);
-  requestAnimationFrame(() => requestAnimationFrame(() => { if (cine) cine.el.classList.remove('dark'); }));      // it comes up out of the dark
-  const go = el.querySelector('[data-act=cinenext].primary'); if (go) go.focus({ preventScroll: true });
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (cine && cine.el === el && !cine.busy) el.classList.remove('dark'); }));
+  el.querySelector('[data-act=cinenext].primary').focus({ preventScroll: true });
 }
 // Over, or skipped: the dark comes down, the game is put back as it was under it, and the dark lifts.
 function cineEnd(now) {
@@ -626,12 +639,20 @@ function cineEnd(now) {
   const c = cine, el = c.el; c.ending = true; c.busy = true;
   const finish = () => {
     cancelAnimationFrame(c.raf); cine = null; yardForce = c.was || null;
-    el.classList.add('gone');
-    setTimeout(() => el.remove(), now ? 0 : 700);
+    el.inert = true; el.classList.add('gone');
+    setTimeout(() => {
+      el.remove();
+      // A replay has closed its picker. Wait until the page underneath is no longer inert.
+      if (c.replay) requestAnimationFrame(() => {
+        if (cine || document.activeElement !== document.body) return;
+        const menu = [...document.querySelectorAll('[data-act=menu]')].find(b => b.offsetWidth);
+        if (menu) menu.focus({ preventScroll: true });
+      });
+    }, now || c.still ? 0 : 700);
     if (typeof startYard === 'function') startYard();
     if (c.done) c.done();
   };
-  if (now) { finish(); return; }
+  if (now || c.still) { finish(); return; }
   el.classList.add('dark', 'out');
   setTimeout(finish, CINE_FADE);
 }
@@ -644,13 +665,14 @@ if (typeof document !== 'undefined') document.addEventListener('keydown', e => {
   const at = document.activeElement, onBtn = !!at && at.tagName === 'BUTTON' && cine.el.contains(at);
   if (e.key === 'Tab') {
     const btns = [...cine.el.querySelectorAll('button:not(:disabled):not([hidden])')], i = btns.indexOf(at);
-    e.preventDefault(); e.stopPropagation();
-    if (btns.length) btns[(i + (e.shiftKey ? btns.length - 1 : 1) + btns.length) % btns.length].focus();
+    e.preventDefault(); e.stopImmediatePropagation();
+    const next = e.shiftKey ? (i <= 0 ? btns.length - 1 : i - 1) : (i + 1) % btns.length;
+    if (btns.length) btns[next].focus();
     return;
   }
   e.stopImmediatePropagation();      // (this file is read before main.js, so this is heard first: not even the menu's Escape, which listens where this does, hears it)
+  if (e.repeat || cine.ending) { e.preventDefault(); return; }
   if ((e.key === 'Enter' || e.key === ' ') && onBtn) return;      // the button he is on takes it
-  if (e.repeat) { e.preventDefault(); return; }
   if (e.key === 'Escape') { e.preventDefault(); cineEnd(); }
   else if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); cineGo(cine.i + 1); }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); cineGo(cine.i - 1); }
