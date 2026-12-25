@@ -5622,15 +5622,16 @@ function provClick(cv, e) {
   if (!G.field) return;
   const r = cv.getBoundingClientRect(), u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height;
   const x = prov.big ? u * WILD.W : prov.camX + u * PROV.VW, y = prov.big ? v * WILD.H : prov.camY + v * PROV.VH;
-  if (prov.big) { prov.plan = provOrder(x, y, provOn(x, y)); return; }
-  const door = outAt(x, y);
+  const door = !prov.big && outAt(x, y);
   if (door) { provBound(door.key); return; }
-  provMarch(provOrder(x, y, provOn(x, y)));
+  const F = G.field, on = provOn(x, y), order = provOrder(F, x, y, on);
+  if (prov.big) prov.plan = order;
+  else provMarch(order);
 }
 
 // The chart can try a march without giving the order. Only the close view shows the individual doors by the gate.
-function provOrder(x, y, on) {
-  const F = G.field, home = !!(on && on.home), site = on && !on.out && !home && !on.landmark ? on : null;
+function provOrder(F, x, y, on) {
+  const home = !!(on && on.home), site = on && !on.out && !home && !on.landmark ? on : null;
   const band = !on && F.packs.find(k => wildSeen(k.x, k.y) && Math.hypot(k.x - x, k.y - y) < 24);
   let tx = x, ty = y, dest = null, land = null;
   if (home) { tx = WILD.TOWN.x + 12; ty = WILD.TOWN.y; dest = 'Home'; }
@@ -5643,16 +5644,16 @@ function provOrder(x, y, on) {
   }
   const tied = !wildFree() && !homeGround(tx, ty);
   const path = tied ? null : provPath(F.x, F.y, tx, ty) || (home ? provPath(F.x, F.y, WILD.TOWN.x + 22, WILD.TOWN.y) : null);
-  return { x: tx, y: ty, site, home, band, land, dest, path, tied };
+  return { x: tx, y: ty, on, site, home, band, land, dest, path, tied };
 }
 function provMarch(order) {
-  const { site, home, band, land, dest, path, tied } = order;
+  const F = G.field, { on, site, band, land, dest, path, tied } = order;
   if (tied) { provTied(); return; }
   if (!path) { prov.hint = performance.now() + 1600; return; }
   prov.path = path; prov.dest = dest; prov.bound = land ? { land } : null; prov.hunt = band ? band.id : null;
   // Go in even if the column has only just come out, or stands on the very place chosen.
-  if (home) G.field.armed = true;
-  if (site && !land && G.field.at === site.id) G.field.at = null;
+  if (on && on.home) F.armed = true;
+  if (site && !land && F.at === site.id) F.at = null;
 }
 // Which of the places outside the walls stands at a spot on the map (m: how much room to give a careless hand).
 function outAt(x, y, m) { m = m || 0; return OUT_PLACES.find(p => x > p.x - p.w / 2 - m && x < p.x + p.w / 2 + m && y > p.y - p.h - m && y < p.y + 6 + m) || null; }
@@ -7394,7 +7395,9 @@ function drawOverview(cv, T) {
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(prov.namesCv, 0, 0); ctx.restore();
   const plan = prov.plan, path = plan ? plan.path : prov.path;
   chartRoad(ctx, path, 7);
-  if (path && path.length) wayArrows(R, path, 7, 3);
+  // Widely spaced arrows for a proposal, the close-set ones for a march already under way.
+  if (plan && plan.path) wayArrows(R, plan.path, 7, 3);
+  else if (!plan && prov.path && prov.path.length) wayArrows(R, prov.path, 2, 3);
   // how far from home the country turns worse: a dotted ring for each skull
   const tx = WILD.TOWN.x, ty = WILD.TOWN.y;
   [330, 600, 900, 1250].forEach((rad, n) => {

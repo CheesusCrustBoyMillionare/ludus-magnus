@@ -5890,7 +5890,7 @@ const ACTIONS = {
     if (!G.field || !prov.big) return;
     const target = v === 'home' ? { ...WILD.TOWN, home: true } : siteById(v);
     if (!target || (!target.home && !siteKnown(target))) return;
-    prov.plan = provOrder(target.x, target.y, target);
+    prov.plan = provOrder(G.field, target.x, target.y, target);
     campUpdate();
   },
   chartmarch() {
@@ -5933,7 +5933,7 @@ const ACTIONS = {
     if (outPlace(v)) { provBound(v); if (prov.big) ACTIONS.bigmap(); return; }      // one of the places under the walls: to its door, and in
     const target = v === 'home' ? { ...WILD.TOWN, home: true } : st;
     if (!target) return;
-    const order = provOrder(target.x, target.y, target);
+    const order = provOrder(F, target.x, target.y, target);
     provMarch(order);
     if (order.path && prov.big) ACTIONS.bigmap(); else campUpdate();
   },
