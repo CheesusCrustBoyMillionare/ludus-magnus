@@ -1228,6 +1228,99 @@ function skyDull(sky, wx) {
   return sky;
 }
 
+// The arches and the chalk do not move. Keep just their two small sheets at the current scale.
+const titleSheets = new Map();
+function titleStill(ctx, draw, x, y, w, h) {
+  const S = sceneKeeps(ctx);
+  let sheet = titleSheets.get(draw);
+  if (!S || !sheet || sheet.width !== w * S) {
+    const [cv, c] = S ? sceneKeep(w, h, S, y) : [null, ctx];
+    if (S) c.translate(-x, 0);
+    draw((px, py, width, height, col) => { c.fillStyle = col; c.fillRect(Math.round(px), Math.round(py), width, height); });
+    if (!S) return;
+    sheet = cv; titleSheets.set(draw, sheet);
+  }
+  sceneLay(ctx, sheet, x, y, S);
+}
+
+// From the main menu the last of the sun is still above the ridge. The arches catch it along
+// their eastern lip. Keep the piers on the far hillside, behind the cypresses and the school.
+function titleAqueduct(R) {
+  const stone = '#694461', dark = '#493754', edge = '#da8766';
+  R(61, 48, 173, 4, stone); R(61, 48, 173, 1, '#f8ac76'); R(61, 50, 173, 1, dark);
+  for (let i = 0; i <= 12; i++) {
+    const x = 62 + i * 14;
+    R(x, 52, 3, 21, dark); R(x + 2, 52, 1, 18, stone); R(x + 3, 57, 1, 10, edge);
+    R(x - 1, 57, 5, 2, stone); R(x, 57, 4, 1, '#926071');
+    if (i % 4 === 0) { R(x - 1, 46, 5, 11, stone); R(x - 2, 46, 7, 1, edge); R(x + 3, 47, 1, 9, '#bc7763'); }
+    if (i === 12) break;
+    R(x + 3, 52, 3, 1, dark); R(x + 3, 53, 1, 2, dark);
+    R(x + 11, 52, 3, 1, dark); R(x + 13, 53, 1, 2, dark);
+    R(x + 3, 55, 1, 2, edge); R(x + 4, 53, 1, 2, '#b66c64');
+    R(x + 6, 49, 1, 1, '#503854'); R(x + 11, 49, 1, 1, '#503854');
+  }
+}
+
+// A few torn streaks of cloud across the setting sun, and swifts going home over the wall.
+function titleAfterglow(R, T, sun) {
+  const [x, y] = sun;
+  for (const [dx, dy, w] of [[-46, -5, 18], [-35, -6, 12], [-27, -3, 15], [-20, 2, 17], [4, 0, 21], [17, -1, 16], [38, -5, 8]]) {
+    R(x + dx, y + dy, w, 1, '#ffbc7aad'); R(x + dx + 4, y + dy + 1, w - 6, 1, '#e2826cb0');
+  }
+  const flight = (T + 4) % 23;
+  if (flight > 16) return;
+  const flock = [1, -3, 4, 0, 7];
+  for (let i = 0; i < flock.length; i++) {
+    const bx = 602 - flight * 41 + i * 8, by = 38 + Math.sin(flight * 0.8 + i * 0.3) * 4 + flock[i];
+    const wing = Math.sin(T * 13 + i * 2) > 0.4 ? 1 : -1;
+    R(bx, by, 2, 1, '#35253c'); R(bx - 2, by + wing, 2, 1, '#35253c'); R(bx + 2, by + wing, 2, 1, '#35253c');
+  }
+}
+
+// The evening practice circle. Feet have worn through the chalk at both ends.
+function titleCircle(R) {
+  for (let q = 0; q < 84; q++) {
+    const a = q * Math.PI / 42, x = 295 + 66 * Math.cos(a), y = 161 + 13 * Math.sin(a);
+    if (q % 13 < 2 || q % 21 === 2) continue;
+    const w = 1 + Math.round(Math.abs(Math.sin(a)) * 4);
+    R(x - w / 2, y + 1, w, 1, '#632e2355'); R(x - w / 2, y, w, 1, q % 3 ? '#fff4c59e' : '#ffe7ac70');
+  }
+  for (const d of [-1, 1]) for (let k = 0; k < 12; k++) {
+    const x = 295 + d * (9 + k * 11 % 39), y = 157 + k * 7 % 13;
+    R(x, y, 3 + k % 4, 1, '#8a492c60'); R(x + 1, y + 1, 2, 1, '#ffe09f90');
+  }
+}
+
+// The distance, in the dots of the picture, at which each stroke in SWINGS meets a guard.
+const TITLE_REACH = { hack: 39, thrust: 43, hook: 34, rise: 34, under: 53, rake: 45, over: 51, cut: 34, left: 43 };
+
+// Bronze fire bowls stand at the back of the ring. Their flames join the other lights of
+// the yard, so that the sand, the men and everyone who walks past take the light in turn.
+function titleBrazier(ctx, R, T, x, y, wx, fires) {
+  const black = '#28191d', bronze = '#9c542d', gold = '#ffc060';
+  R(x - 10, y, 21, 2, '#3b192568'); R(x - 7, y + 2, 14, 1, '#50232c55');
+  R(x - 1, y - 15, 3, 15, black); R(x, y - 14, 1, 11, bronze);
+  for (const d of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      const px = x + d * (3 + i);
+      R(px - 1, y - 15 + i * 4, 3, 4, black); R(px - d, y - 15 + i * 4, 1, 3, i < 2 ? gold : bronze);
+    }
+    R(x + d * 6 - 2, y, 5, 1, black);
+  }
+  R(x - 5, y - 7, 11, 2, black); R(x - 4, y - 7, 9, 1, bronze);
+  R(x - 8, y - 20, 17, 4, black); R(x - 6, y - 16, 13, 2, black);
+  R(x - 5, y - 15, 11, 1, bronze); R(x - 7, y - 19, 15, 2, bronze);
+  for (let i = -6; i <= 6; i += 3) R(x + i, y - 19, 1, 2, gold);
+  R(x - 9, y - 21, 19, 2, black); R(x - 8, y - 21, 17, 1, gold);
+  R(x - 6, y - 22, 13, 1, '#ff742f');
+  for (let i = -5; i <= 5; i += 2) {
+    const h = Math.round(3 + 2 * Math.sin(T * 8 + i * 4 + x));
+    R(x + i, y - 22 - h, 2, h, '#f17a24'); R(x + i, y - 23, 1, 1, '#ffdb76');
+  }
+  sceneFlame(ctx, T, x, y - 22, 12, null, wx);
+  fires.push([x, y - 25, 28]);
+}
+
 function drawYard(cv, T) {
   YARD.S = cv.width / 590;                    // whatever whole number of canvas pixels to the unit the screen calls for (see fitScenes in main.js)
   const main = cv.getContext('2d'), GY = YARD.GY, F = G.fac, t = tier();
@@ -1254,6 +1347,11 @@ function drawYard(cv, T) {
   // A clear dusk behind the main menu. Only the light holds still, so the fires, the men and the town clock go on.
   const sky = yardSky(T, menu ? 0.694 : null), lights = [], fires = [], perches = [], cats = [];
   const wx = yardWeather(menu ? 0 : T);
+  const sunset = menu && sky.sun && !yardForce;
+  if (sunset) {
+    sky.sun = [351, 54]; sky.sunCol = '#ffda87'; sky.up = 0.33;
+    sky.bands = ['#312855', '#925074', '#fba657']; sky.tint = '#9890bb';
+  }
   if (typeof shadeMood === 'function') shadeMood(sky.night, wx.over, wx.rain, wx.white, sceneSeason(), false);      // (the hour and the weather of the picture, for the graphics card: shade.js)
   sceneCold = sceneSeason() === 3;      // (winter: everybody in the yard breathes a cloud: see sceneBreath)
   // Snow lying (wx.white: how much of it, 0 to 1). It lies on whatever has a top to hold it: snowOn lays it along one,
@@ -1284,6 +1382,7 @@ function drawYard(cv, T) {
 
   // ---- sky, hills, sun ----
   sceneSkyDraw(ctx, T, sky, wx, 76);
+  if (sunset) titleAfterglow(R, T, sky.sun);
   if (sky.night < 0.3 && wx.rain < 0.2) {        // now and then a skein of birds crosses the sky
     const q = (T % 48) / 10;
     if (q < 1) for (let i = 0; i < 5; i++) {
@@ -1302,6 +1401,7 @@ function drawYard(cv, T) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
   ctx.setTransform(YARD.S, 0, 0, YARD.S, 0, 0); ctx.imageSmoothingEnabled = false;
   sceneHills(ctx, 75, sky, 3, 1, T);
+  if (menu) titleStill(ctx, titleAqueduct, 58, 44, 180, 32);
   if (snowK > 0.03) { ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = 'rgba(240,245,251,' + (0.5 * snowK).toFixed(3) + ')'; ctx.fillRect(0, 0, 590, 80); ctx.globalCompositeOperation = 'source-over'; }      // snow on the hills: laid on what has been painted here so far, which is the hills and nothing else
   for (const [cx, ch] of [[36, 30], [164, 24], [232, 34], [306, 26], [444, 32], [462, 22], [488, 28]]) {      // cypresses beyond the wall
     R(cx, 78 - ch + 4, 2, ch, '#3a2a1c');
@@ -1650,6 +1750,7 @@ function drawYard(cv, T) {
       R(150, 176, 300, 9, 'rgba(255,244,205,.10)'); for (let x = 154; x < 448; x += 9) R(x + (x % 4), 177 + (x * 7) % 7, 2, 1, 'rgba(90,60,25,.2)'); }
     if (bare) { R(24, 170, 76, 15, '#e6d2a0'); for (let y = 172; y < 185; y += 3) R(26, y, 72, 1, 'rgba(150,110,60,.22)'); worn(52, 178, 9, 2, 'rgba(120,85,40,.16)'); worn(78, 176, 6, 2, 'rgba(120,85,40,.13)'); R(66, 181, 24, 1, '#7a5a2a'); R(90, 179, 1, 5, '#5e4426'); for (let q = 0; q < 3; q++) R(91, 179 + q * 2, 2, 1, '#5e4426'); }      // (and the rake it is raked with, left lying in it)
     R(22, 168, 80, 2, '#7a5a2a'); R(22, 168, 80, 1, '#94703f'); R(22, 185, 80, 2, '#5e4426'); R(22, 168, 2, 19, '#7a5a2a'); R(100, 168, 2, 19, '#5e4426'); }
+  if (menu && snowK <= 0.3) titleStill(ctx, titleCircle, 224, 146, 142, 31);
   const drawPost = ([px, py]) => { thrown(px - 2, py, 4, 34); R(px - 2, py - 34, 4, 34, '#7a5a2a'); R(px - 2, py - 34, 1, 34, '#5e4426'); R(px - 6, py - 26, 12, 2, '#7a5a2a'); R(px - 2, py - 36, 4, 2, '#94703f'); if (gl >= 2) { R(px - 3, py - 20, 6, 8, '#a8452e'); R(px - 2, py - 18, 4, 4, '#e8b545'); } };
   if (gl >= 3) { R(476, GY - 6, 14, 6, '#c9c0aa'); R(479, GY - 30, 8, 24, '#d6ccb8'); R(480, GY - 37, 6, 7, '#d6ccb8'); R(479, GY - 30, 2, 24, '#b5aa94'); R(488, GY - 40, 1, 34, '#b5aa94'); R(480, GY - 39, 6, 2, '#a8452e'); }
   sign(300, YARD.H - 4, $t('yard.drawYard.training_ground_pips_v', { pips: pips(gl, facMax('ground')), v: typeof regimen === 'function' && G.regimen !== undefined && G.regimen !== 1 ? $t('yard.drawYard.name_regimen', { name: REGIMENS[G.regimen].name.toUpperCase() }) : '' }));
@@ -1660,6 +1761,10 @@ function drawYard(cv, T) {
   const things = posts.map(p => ({ y: p[1], draw: () => drawPost(p) }));
   const solid = [], stands = (x0, x1, y) => { solid.push([x0, y - 3, x1, y + 2]); };      // (a thing whose feet are at y, from x0 to x1)
   for (const p of posts) stands(p[0] - 1, p[0] + 1, p[1]);
+  if (menu) for (const x of [241, 349]) {
+    stands(x - 7, x + 7, 149);
+    things.push({ y: 149, draw: () => titleBrazier(ctx, R, T, x, 149, wx, fires) });
+  }
   // the rack of arms: it stands on the sand, behind whoever is nearer than its feet and in front of whoever is further (and is walked round, as everything that stands in the yard is)
   if (gl >= 1) stands(452, 472, 170);
   if (gl >= 1) things.push({ y: 170, draw: () => { thrown(452, 170, 20, 30); R(452, 148, 2, 22, '#5e4426'); R(470, 148, 2, 22, '#5e4426'); R(450, 152, 24, 2, '#7a5a2a'); for (let i = 0; i < 4; i++) R(455 + i * 5, 136, 1, 18, i % 2 ? '#c1c7cc' : '#7a5a2a'); } });
@@ -1836,8 +1941,15 @@ function drawYard(cv, T) {
     const turn = T / 1.4, side = Math.floor(turn) % 2, beat = turn % 1, d = side ? -1 : 1;
     const blow = beat < 0.32 ? { windup: true, windP: beat / 0.32 } : { atkAnim: Math.max(0, 1 - (beat - 0.32) / 0.44) };
     const guard = beat >= 0.32 ? Math.max(0, GUARD_JOLT - (beat - 0.32) * 1.4) : 0;
-    place(bout[side], 295 - 20 * d, 164, { facing: d, sparring: true, swing: Math.floor(turn / 2), ...blow });
-    place(bout[1 - side], 295 + 20 * d, 164, { facing: -d, sparring: true, guarding: beat > 0.12 && beat < 0.72, guard });
+    // A short hook needs a step in where a thrust with a spear needs room. Crossed blades
+    // are held nearer the body than a shield. Both men come back to their marks after the blow.
+    const swing = Math.floor(turn / 2), stroke = (SWINGS[bout[side].cls] || SWINGS.murmillo)[swing % 2];
+    const meet = (TITLE_REACH[stroke] || 40) - (bout[1 - side].cls === 'dimachaerus' ? 4 : 0);
+    const step = poseEase(beat / 0.32) * poseEase((0.85 - beat) / 0.45);
+    const gap = 22 + (meet / 2 - 22) * step, advance = step * 2;
+    const stance = { sparring: true, engaged: 1, shadow: { sil: true, dir: -1, len: 8, a: 0.3 } };
+    place(bout[side], 295 - (gap - advance) * d, 164, { facing: d, ...stance, swing, ...blow });
+    place(bout[1 - side], 295 + (gap + advance) * d, 164, { facing: -d, ...stance, guarding: beat > 0.12 && beat < 0.72, guard });
   }
   const by = k => G.roster.filter(g => !g.away && (g.injury > 0 ? 'hurt' : menu ? 'rest' : g.activity) === k && !(bout.length === 2 && bout.includes(g)));
   by('hurt').forEach((g, i) => place(g, 186 + i * 20, 141 + (i % 2) * 5, { falling: true, down: true }));
