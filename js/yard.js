@@ -2335,6 +2335,75 @@ function stableTack(P, A, top) {
   for (const u of [-4, 2]) { A(u, top - 4, 1, 9, '#55311f'); A(u, top + 2, 1, 1, '#f3ba4a'); }
 }
 
+// The temple has the family's altar. Here in the yard a little lamp burns on a shelf
+// between the granary and the stalls. The house gods are carved in relief above it.
+const SHRINE_X = 397, SHRINE_ROOF = [0, 86, 82, 78];
+function yardShrine(R, lv) {
+  const x = SHRINE_X, r = 6 + lv * 2, stone = lv > 1, gilt = lv === 3;
+  const peak = SHRINE_ROOF[lv], top = peak + (stone ? 3 + r / 2 : 5);
+  const dark = '#392218', side = stone ? '#ae9270' : '#794027', face = stone ? '#ead8b4' : '#b56a37';
+  const edge = stone ? '#fff3d5' : '#e7a159', gold = '#ecad38', sun = '#ffe697', red = '#a63c24';
+  R(x - r + 1, top - 1, r * 2 - 1, 111 - top, dark);
+  R(x - r + 2, top, r * 2 - 3, 106 - top, gilt ? '#1d2b41' : '#52261d');
+  R(x - r + 3, top + 2, r * 2 - 5, 102 - top, gilt ? '#294763' : '#823422');
+
+  // The profiles face the flame. One in baked clay at first, then a pair in pale stone and finally gold.
+  const relief = (cx, d) => {
+    const P = (u, y, w, h, c) => R(cx + (d > 0 ? u : 1 - w - u), stone ? y : y - 2, w, h, c);
+    const c = gilt ? gold : stone ? '#e7d3b0' : '#e5aa72', light = gilt ? sun : '#fff0ca', low = gilt ? '#ab621d' : '#ad7849';
+    P(-2, 94, 4, 4, low); P(-1, 93, 3, 5, c); P(-2, 94, 4, 1, light);
+    P(-2, 95, 1, 1, c); P(0, 95, 1, 1, dark); P(2, 96, 1, 1, light); P(1, 97, 1, 1, light);
+    P(-1, 98, 2, 2, c); P(-2, 99, 4, 1, light); P(-2, 100, 5, 2, low); P(-2, 100, 4, 1, c);
+    P(-1, 101, 2, 1, light); P(-2, 102, 5, 1, dark);
+  };
+  if (stone) {
+    const gap = gilt ? 5 : 3;
+    relief(x - gap, 1); relief(x + gap, -1);
+    // Laurel tied up under the lintel.
+    for (const d of [-1, 1]) for (let i = 0; i < 4; i++) {
+      const u = x + d * (2 + i * 2), y = 92 - Math.floor(i / 2) - (gilt ? i : 0);
+      R(u - 1, y, 3, 1, '#416032'); R(u, y - 1, 1, 1, '#a4b94d');
+    }
+    R(x - 1, 91, 3, 2, red); R(x, 91, 1, 1, sun);
+  } else relief(x, 1);
+
+  // A pair of uprights and a deep sill. The richest shrine has fluted columns with bronze feet.
+  for (const d of [-1, 1]) {
+    const u = x + d * (r - 2);
+    R(u - 1, top, 3, 107 - top, side); R(u, top, 2, 107 - top, face); R(u, top, 1, 107 - top, edge);
+    if (gilt) R(u + 1, top + 3, 1, 13, '#c4ad8e');
+    for (const y of [top, 104]) {
+      R(u - 2, y, 5, 2, gilt ? '#ab621d' : side); R(u - 2, y, 5, 1, gilt ? gold : edge);
+    }
+  }
+  R(x - r, 106, r * 2 + 1, 3, dark); R(x - r, 106, r * 2 + 1, 1, edge);
+  R(x - r + 1, 107, r * 2 - 1, 1, face); R(x - r + 2, 108, r * 2 - 3, 1, side);
+  if (gilt) for (const d of [-1, 1]) {
+    const u = x + d * 6;
+    R(u - 2, 104, 5, 1, sun); R(u - 1, 105, 3, 1, gold);
+    R(u - 1, 103, 2, 1, '#dc6035'); R(u + 1, 103, 1, 1, '#b4c355');
+  }
+  R(x - 3, 104, 7, 1, gilt ? gold : '#d17b33'); R(x - 2, 105, 5, 1, gilt ? '#c37d22' : '#ac4e25');
+  R(x - 2, 104, 4, 1, sun); R(x + 2, 103, 2, 1, gold);
+
+  // The tile cap gives way to a pediment. A winged wheel stands for Nemesis.
+  R(x - r, top - 3, r * 2 + 1, 3, dark); R(x - r, top - 3, r * 2 + 1, 1, edge);
+  R(x - r + 1, top - 2, r * 2 - 1, 1, gilt ? gold : red);
+  if (!stone) {
+    R(x - 7, peak, 15, 3, red);
+    for (let u = x - 7; u <= x + 7; u += 3) { R(u, peak, 2, 3, '#7c2e20'); R(u, peak, 1, 2, '#ec8951'); }
+  } else {
+    for (let j = 0; j < r / 2; j++) {
+      const n = 2 * j + 1, y = peak + j;
+      R(x - n, y, n * 2 + 1, 1, edge); if (n > 1) R(x - n + 2, y, n * 2 - 3, 1, red);
+    }
+    if (gilt) {
+      for (const d of [-1, 1]) for (let i = 0; i < 3; i++) R(x + d * (3 + i), 82 - (i >> 1), 1, 2, gold);
+      R(x - 1, 79, 3, 5, gold); R(x - 2, 80, 5, 3, sun); R(x - 1, 80, 3, 3, '#9f3623'); R(x, 81, 1, 1, sun);
+    } else R(x - 1, 84, 3, 3, gold);
+  }
+}
+
 // The same posts take the blows, wear down the sand and leave a ring of footprints in snow.
 // The last improvement gives all four helmeted heads.
 function trainingPosts(level) {
@@ -3105,8 +3174,24 @@ function drawYard(cv, T) {
       for (let i = tens ? 10 : 0; i < (tens ? 10 : 0) + ones; i++) R(471 + (i % 10) * 2 + Math.floor((i % 10) / 5) * 2, GY - 43 + Math.floor(i / 10) * 4, 1, 3, '#a8261c');
       for (let i = 0; i < Math.min(8, G.tally.losses); i++) R(471 + i * 2, GY - 35, 1, 2, '#2a1c14');
       if ((G.streak || 0) >= 2) { R(497, GY - 43, 1, 10, '#5d7f3f'); for (let q = 0; q < 4; q++) { R(495, GY - 43 + q * 2, 2, 1, '#6f8f48'); R(498, GY - 42 + q * 2, 2, 1, '#6f8f48'); } } } });
-    // the house gods in their niche on the wall, lit once you have built them a shrine
-    if ((G.fac.shrine || 0) >= 1) { things.push({ y: GY, draw: () => { R(398, GY - 34, 12, 16, OUT); R(399, GY - 33, 10, 14, '#d8cdb6'); R(401, GY - 30, 6, 9, '#3a2a1c'); R(403, GY - 28, 2, 5, '#e8e2d2'); R(399, GY - 36, 10, 3, '#b8553a'); R(402, GY - 22, 4, 2, '#e8b545'); } }); fires.push([404, GY - 24, 8]); }
+    // The little roof keeps the lamp alight even in the rain.
+    if ((F.shrine | 0) >= 1) {
+      const lv = F.shrine, x = SHRINE_X;
+      fires.push([x, 103, 6 + lv * 2]);
+      things.push({ y: GY, draw: () => {
+        yardStill(ctx, yardShrine, x - 12, 78, 25, 32, lv);
+        if (lv === 1) snowOn(x - 7, SHRINE_ROOF[lv] - 1, 15, 1, 1);
+        else for (let i = 0; i < 3 + lv; i++) {
+          const y = SHRINE_ROOF[lv] - 1 + i;
+          snowOn(x - 2 * i - 1, y, 3, 1, 0);
+          if (i) snowOn(x + 2 * i - 1, y, 3, 1, 0);
+        }
+        const tip = Math.round(Math.sin(T * 7)), h = Math.sin(T * 11) > 0 ? 3 : 2;
+        R(x - 1, 102, 3, 2, '#ed6c20'); R(x, 104 - h, 1, h, '#ffcb40');
+        R(x + tip, 103 - h, 1, 1, '#ff9431'); R(x, 103, 1, 1, '#fff8c0');
+        if (typeof shadeHeat === 'function') shadeHeat(ctx, x, 104, 7, 16, 0.08);
+      } });
+    }
     // a well in the corner of the yard
     solid.push([540, 167, 562, 178]);
     things.push({ y: 176, draw: () => { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(538, 175, 26, 2); R(540, 166, 22, 10, '#b5aa94'); R(540, 166, 22, 2, '#d6ccb8'); R(543, 168, 16, 3, '#2a3a44'); for (let q = 0; q < 4; q++) R(541 + q * 6, 171, 1, 5, '#9a8e7c'); R(541, 150, 2, 16, '#6b4f2c'); R(559, 150, 2, 16, '#6b4f2c'); R(539, 148, 24, 3, '#7a5a34'); R(550, 151, 1, 10, '#c9b890'); R(548, 160, 5, 5, '#7a5a2a'); R(548, 160, 5, 1, '#5aa0d0'); } });
