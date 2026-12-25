@@ -19,7 +19,7 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
 ## Opening, endings and succession
 
 - [ ] **30 · Victory and the Emperor’s reward** — No dedicated pass
-  - Win the Emperor’s Games
+  - Win the Emperor’s Games → hear the verdict and claim a boon if offered
   - The campaign outcome, ending text, choice of boon and follow-up notice are separate from the victory presentation on the sand. The illustrated example shows the victory notice.
   - [main.js L3223](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3223) · [main.js L3233](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3233) · [main.js L4500](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4500)
 
