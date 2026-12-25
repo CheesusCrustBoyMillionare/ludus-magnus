@@ -19,7 +19,7 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
 ## Shared controls and alerts
 
 - [ ] **37 · Tooltips and comparison cards** — Partial or earlier
-  - Hover or focus a fighter, item, ability or control
+  - School, yard, market or arena → Hover or focus a fighter, item, ability or control
   - General help bubbles, class and portrait previews, yard fighter card, item comparisons, disabled reasons and keyboard equivalents. The example shows a basic tooltip.
   - [main.js L124](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L124) · [main.js L251](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L251) · [main.js L282](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L282) · [main.js L1189](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1189) · [main.js L2625](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2625) · [yard.js L2210](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/yard.js#L2210) · [#86](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/86)
 
