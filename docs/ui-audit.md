@@ -1,6 +1,6 @@
 # Ludus Magnus · UI audit
 
-**5 open** · [44 completed](#completed)
+**4 open** · [45 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
@@ -17,11 +17,6 @@ The art checklist from #91, developer panel, operating system file pickers, desk
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
 
 ## Shared controls and alerts
-
-- [ ] **36 · Persistent campaign sidebar** — Partial or earlier
-  - Right edge of the school and town screens
-  - End Week, season, purse and income, fame, games countdown, skip, shortcuts, fullscreen and audio controls. The new destinations still open from this older strip. Review it on wide and short displays.
-  - [main.js L746](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L746) · [main.js L765](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L765) · [main.js L713](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L713) · [#89](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/89)
 
 - [ ] **37 · Tooltips and comparison cards** — Partial or earlier
   - Hover or focus a fighter, item, ability or control
@@ -259,6 +254,13 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - Title → Mods → Make a mod → Events
   - The story has a live preview and buttons to insert names and prices. Scene, subject, speaker, trait and recruit use visible choices. Each answer keeps its own price, text and effects, with separate success and failure outcomes for gambles.
   - [main.js L5547](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5547) · [main.js L5563](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5563) · [main.js L5535](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5535) · [main.js L5545](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5545)
+
+### Persistent campaign sidebar
+
+- [x] **36 · Persistent campaign sidebar** — [PR 134](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/134)
+  - Campaign → School or town → Right sidebar on wide screens, top bar on smaller screens
+  - The week, season, purse, weekly balance, fame progress and games countdown share the same controls in school and town. End Week and skip show available keys. Short windows use two columns, and the journal, menu, help, saves, fullscreen and volume controls stay together.
+  - [main.js L746](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L746) · [main.js L765](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L765) · [main.js L713](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L713) · [#89](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/89)
 
 ### Already redesigned
 

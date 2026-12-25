@@ -9126,6 +9126,45 @@ test('rival houses: the men of an arena are better as the school\'s fame grows t
   assert(late > early + (ENEMY_BUDGET[1] - ENEMY_BUDGET[0]) * 0.5, 'an even match late in the village pits is against better men than early: ' + early.toFixed(1) + ' and ' + late.toFixed(1));
 }));
 
+test('campaign sidebar shows the current season, weekly balance, fame and arena schedule on the street and in school', () => wholeGame()(function () {
+  newGame(); G.tut.on = false; villagePlace('ludus'); ui.tab = 'ludus';
+  const bar = () => $('#topbar').innerHTML;
+  G.day = 1; G.fame = 250; G.denarii = 120; G.patrons.guild = 0; G.shuts = [];
+  render();
+  assert(bar().includes('Week 1, Spring') && bar().includes('120 denarii, ' + (stipend() - upkeep()) + ' a week') &&
+    bar().includes('Income ' + stipend() + ' · Upkeep ' + upkeep()) && bar().includes('data-balance="loss"'), 'show the normal weekly change and its components');
+  assert(bar().includes('250 of 500 fame, ' + TIERS[0].name) && bar().includes('--fame:50%') &&
+    bar().includes('Next games, 12 weeks'), 'first arena and time until the games');
+  assert((bar().match(/role="img" tabindex="0" aria-label=/g) || []).length === 4, 'all four illustrated figures are named and reachable');
+  vil.inside = null; G.day = 30; G.fame = TIERS[2].fame; G.arenaBuilt = 2; G.shuts = [[30, 60]]; G.denarii = -100; G.patrons.guild = 100;
+  render();
+  assert(onStreet() && bar().includes('Week 30, ' + SEASONS[seasonNo(30)]) && bar().includes('data-debt') &&
+    bar().includes('data-balance="gain"') && bar().includes('+' + (stipend() - upkeep()) + ' a week'), 'debt and positive income are independent');
+  assert(bar().includes('data-shut') && bar().includes('Arena shut · Next games, ' + daysToGames() + ' weeks') &&
+    bar().includes(TIERS[2].name) && bar().includes('--fame:0%'), 'use the reopening calendar and start progress at the current tier');
+  G.fame = FINAL_FAME + 1; G.denarii = 1234567; G.dynasty.gen = 2; renderTop();
+  assert(bar().includes('--fame:100%') && bar().includes('1234567 denarii') && bar().includes('id="tkDen" class="compact"') &&
+    bar().includes('generation'), 'cap the progress strip and show the actual purse even as its digits roll');
+}));
+
+test('campaign sidebar offers the correct weekly action, shortcuts and both volume controls', () => wholeGame()(function () {
+  newGame(); G.tut.on = false; G.shuts = [];
+  const show = day => { G.day = day; renderTop(); return $('#topbar').innerHTML; };
+  const first = show(1), foot = $('#sidefoot').innerHTML;
+  assert(first.includes('data-act="endday"') && first.includes('class="key">E') && !first.includes('data-act="skipdays"'), 'no skip past a market');
+  for (const act of ['journal', 'menu', 'help', 'saves']) assert(foot.includes(`data-act="${act}"`), act);
+  for (const key of ['J', 'Esc', 'H']) assert(foot.includes(`class="key">${key}</span>`), key);
+  for (const kind of ['sound', 'music']) assert(foot.includes(`data-vol="${kind}"`) && foot.includes(`data-tip="${esc(TIPS[kind])}"`), kind);
+  const ready = show(GAMES_EVERY - 2);
+  assert(ready.includes('data-act="skipdays"') && ready.includes('class="key">G') && !ready.includes('disabled'), 'two weeks remain');
+  const last = show(GAMES_EVERY - 1);
+  assert(last.includes('Next games, 1 week') && last.includes('Use End week') && last.includes('disabled') && !last.includes('class="key">G'), 'explain the last week');
+  G.tut.on = true; G.tut.step = TUT.games;
+  assert(show(GAMES_EVERY - 1).includes('class="key">G'), 'the steward can still guide the final week');
+  const games = show(GAMES_EVERY);
+  assert(games.includes('data-today') && games.includes('Games, This week') && games.includes('disabled') && !games.includes('class="key">G'), 'the current games are distinct from a countdown');
+}));
+
 // Each of the four figures of the bar at the side has a small picture over it (sidePic, in art.js; what the campaign
 // has it show and the painting of it are sideState and sidePaint, in main.js). Nobody wipes the canvas of one between
 // two frames, so a picture has to cover its whole frame every time it is painted, whatever it shows and whatever
