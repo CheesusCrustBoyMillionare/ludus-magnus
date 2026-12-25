@@ -19,7 +19,7 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
 ## Province and interiors
 
 - [ ] **24 · Full map and inset map** — Partial or earlier
-  - Expedition → open the province chart
+  - Expedition → inset map → Whole map (M)
   - The expedition panel and map button were updated. Review the full chart, symbols, selection, routes, overview hints and inset map together. The drawn terrain is tracked separately.
   - [province.js L7199](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/province.js#L7199) · [province.js L7339](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/province.js#L7339) · [province.js L7425](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/province.js#L7425) · [province.js L7733](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/province.js#L7733) · [#88](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/88) · [#89](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/89)
 
