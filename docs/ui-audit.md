@@ -19,7 +19,7 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
 ## Opening, endings and succession
 
 - [ ] **28 · Cinematic playback** — No dedicated pass
-  - Opening, campaign milestones or replay
+  - Opening, campaign milestones or replay from the pause menu
   - Captions, progress dots, back, skip, next, end and return controls over the cinematic scenes. The pause menu contains the updated replay picker. The player itself is separate.
   - [intro.js L571](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/intro.js#L571) · [intro.js L598](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/intro.js#L598)
 
