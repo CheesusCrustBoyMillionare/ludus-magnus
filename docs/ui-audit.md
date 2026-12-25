@@ -19,7 +19,7 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
 ## Shared controls and alerts
 
 - [ ] **39 · Save failure and update banners** — No dedicated pass
-  - During play → storage warning or new version
+  - During play → storage warning, new version or both at once
   - Persistent unsaved warning, retry and export, plus the reload now or later notice. Both are outside the saves modal and the title news window. Both were simulated locally.
   - [main.js L5843](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5843) · [main.js L5857](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5857)
 
