@@ -1,6 +1,6 @@
 # Ludus Magnus · UI audit
 
-**4 open** · [45 completed](#completed)
+**3 open** · [46 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
@@ -17,11 +17,6 @@ The art checklist from #91, developer panel, operating system file pickers, desk
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
 
 ## Shared controls and alerts
-
-- [ ] **37 · Tooltips and comparison cards** — Partial or earlier
-  - School, yard, market or arena → Hover or focus a fighter, item, ability or control
-  - General help bubbles, class and portrait previews, yard fighter card, item comparisons, disabled reasons and keyboard equivalents. The example shows a basic tooltip.
-  - [main.js L124](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L124) · [main.js L251](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L251) · [main.js L282](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L282) · [main.js L1189](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1189) · [main.js L2625](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2625) · [yard.js L2210](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/yard.js#L2210) · [#86](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/86)
 
 - [ ] **38 · Navigation and focus** — Partial or earlier
   - Keyboard → tab through the game
@@ -261,6 +256,13 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - Campaign → School or town → Right sidebar on wide screens, top bar on smaller screens
   - The week, season, purse, weekly balance, fame progress and games countdown share the same controls in school and town. End Week and skip show available keys. Short windows use two columns, and the journal, menu, help, saves, fullscreen and volume controls stay together.
   - [main.js L746](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L746) · [main.js L765](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L765) · [main.js L713](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L713) · [#89](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/89)
+
+### Tooltips and comparison cards
+
+- [x] **37 · Tooltips and comparison cards** — [PR 135](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/135)
+  - School, yard, smith or arena → Hover or focus a fighter, item, ability or control
+  - The yard and roster share a fighter card. Portraits explain mood and scars, classes show combat figures and favoured skills, and moves show effects and mastery. Equipment previews put worn and new bonuses beside the change. Tab reaches explanations for unavailable actions, Page Up and Page Down scroll long cards, and Escape dismisses keyboard help.
+  - [main.js L124](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L124) · [main.js L251](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L251) · [main.js L282](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L282) · [main.js L1189](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1189) · [main.js L2625](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2625) · [yard.js L2210](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/yard.js#L2210) · [#86](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/86)
 
 ### Already redesigned
 

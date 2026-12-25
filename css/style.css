@@ -100,9 +100,30 @@ select { padding: 4px 6px; max-width: 100%; }
 .rival { display: grid; grid-template-columns: 48px 1fr; gap: 10px; align-items: center; margin: 6px 0; font-size: 14px; }
 .rival canvas { image-rendering: pixelated; border: 1px solid var(--line); display: block; }
 
-/* tooltips */
-#tip { position: fixed; z-index: 60; max-width: 300px; background: #120c0a; color: var(--text); border: 1px solid var(--gold);
-  padding: 8px 10px; font-size: 13px; line-height: 1.4; white-space: pre-line; pointer-events: none; box-shadow: 0 4px 0 #000a; }
+/* Explanations share a frame with the short record over a fighter in the yard. */
+#tip, #ycard { color: #f4e3c3; background: linear-gradient(120deg, #322117, #1c120e 70%); border: 1px solid #c39455;
+  box-shadow: inset 0 2px #efbe6e42, 0 0 0 2px #170e0b, 0 4px 9px #0009; padding: 10px 12px;
+  font: 14px/1.4 Georgia, serif; overflow-wrap: anywhere; }
+#tip { position: fixed; z-index: 60; width: max-content; max-width: min(336px, var(--vw, 100vw) - 16px);
+  max-height: calc(var(--vh, 100vh) - 16px); overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; cursor: var(--cur); }
+#tip.rich { width: min(336px, var(--vw, 100vw) - 16px); }
+#tip .tiphead { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 5px;
+  border-bottom: 1px solid #90693f; margin-bottom: 6px; font: bold 15px/1.25 var(--display); color: #ffda86; }
+#tip .tiphead small, #tip kbd { font: 13px Georgia, serif; color: #ffe9bc; }
+#tip kbd { padding: 1px 5px; border: 1px solid #b38656; background: #1b0e09; font: bold 12px Consolas, monospace; }
+#tip .tipcopy { white-space: pre-line; }
+#tip:has(.blocked) { border-color: #eb9365; }
+#tip:has(.blocked) .tiphead { color: #ffaf88; border-color: #a25738; }
+#tip .classfacts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 3px; margin: 8px 0; }
+#tip .classfacts div { background: #120a0770; padding: 4px 6px; color: #dec59f; display: flex; justify-content: space-between; gap: 4px; }
+#tip .classfacts b { color: #ffdf98; }
+#tip .classlean, #tip .classlean span { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+#tip .classlean span { margin-left: 3px; color: #ffda86; }
+#tip .classlean .ic { width: 17px; height: 17px; }
+.classlabel, .mast[data-move-tip] { text-decoration: underline dotted #d5ae74; text-underline-offset: 3px; }
+.tipreason { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; overflow: hidden; clip-path: inset(50%); pointer-events: none; }
+.tabbing button:has(+ .tipreason:focus), .tabbing :is(.classlabel, .portrait, .mast[data-move-tip]):focus {
+  outline: 2px solid #fff1b3; outline-offset: -2px; opacity: 1; }
 
 /* the steward (tutorial) */
 #tutor { position: fixed; right: 16px; bottom: 16px; width: min(340px, calc(100vw - 32px)); z-index: 15;
@@ -291,7 +312,7 @@ input[type=checkbox]:checked { background: #2c1e13 url("data:image/svg+xml,%3Csv
 @media (max-height: 570px) { .tourstart canvas { max-height: 19vh; object-fit: cover; object-position: center 65%; } }
 
 /* small floating pieces */
-#tip { background: #1a120d; border: 1px solid var(--edge); box-shadow: 0 0 0 1px var(--bronze), 0 4px 0 #000a; }
+
 #tutor { border: 1px solid var(--edge); background: #33261d var(--grain); box-shadow: 0 0 0 2px var(--gold), 0 0 0 3px var(--edge), 0 6px 0 #000a; }
 #arenaCanvas { border: 1px solid var(--edge); box-shadow: 0 0 0 3px var(--bronze), 0 0 0 4px var(--edge); }
 #arenaHead { font-weight: 700; letter-spacing: .14em; }
@@ -413,19 +434,26 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 .tkf.up { color: #f5d584; } .tkf.down { color: #f08a7c; } .tkf.fame.up { color: #c8e6a8; }
 @keyframes tkf { 0% { opacity: 0; transform: translateY(4px); } 12% { opacity: 1; transform: translateY(0); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-16px); } }
 @media (prefers-reduced-motion: reduce) { .tkf { animation-duration: .01s; } }
-/* the card for the fighter the mouse rests on in the yard (fighterCard in yard.js) */
-#ycard { position: absolute; z-index: 4; pointer-events: none; transform: translate(-50%, -100%); width: 150px; padding: 5px 8px 6px; background: rgba(24,16,10,.95); border: 1px solid var(--bronze, #8a6a3a); box-shadow: 0 3px 0 #0008; color: #ecdcbb; font-size: 11px; line-height: 1.25; }
-#ycard.below { transform: translate(-50%, 0); }
-#ycard b { display: block; font: 700 12px var(--display, serif); letter-spacing: .06em; text-transform: uppercase; color: #f5d584; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#ycard small { display: block; margin: 0 0 4px; font-size: 10.5px; color: #c9b890; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#ycard .yb { display: grid; grid-template-columns: 3.6em minmax(0, 1fr) 3.4em; align-items: center; gap: 5px; margin: 2px 0; }
-#ycard .yb i { font-style: normal; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: #a8947a; }
-#ycard .yb u { display: block; height: 5px; background: #120c08; border: 1px solid #3a2a1c; text-decoration: none; }
-#ycard .yb s { display: block; height: 100%; text-decoration: none; }
-#ycard .yb s.hp { background: #c23b2e; } #ycard .yb s.ft { background: #c9a21e; } #ycard .yb s.mo { background: #5f9a4a; }
-#ycard .yb em { font: bold 10.5px Consolas, monospace; font-style: normal; text-align: right; color: #f2e6cc; }
-#ycard p { margin: 4px 0 0; font-size: 11px; color: #ecdcbb; }
-#ycard .gold { color: #f5d584; }
+/* The same brief is shown when the roster name has the keyboard. */
+#ycard { position: absolute; z-index: 4; pointer-events: none; width: min(234px, 100% - 8px); padding: 7px 10px; }
+#tip:has(.fighterbrief) { width: min(254px, var(--vw, 100vw) - 16px); }
+.fighterbrief { font: 13px/1.2 Georgia, serif; color: #f7e4be; }
+.fighterbrief > b { display: block; font: bold 15px/1.2 var(--display); color: #ffda89; letter-spacing: .04em; }
+.fighterbrief small { display: block; font-size: 12.5px; color: #e4c69d; margin-bottom: 6px; }
+#tip .yb, #ycard .yb { display: grid; grid-template-columns: 45px minmax(0,1fr) 53px; align-items: center; gap: 6px; margin: 3px 0; }
+.fighterbrief .yb i { font-style: normal; }
+.fighterbrief .yb u { height: 7px; background: #120b08; box-shadow: 0 0 0 1px #775131; }
+.fighterbrief .yb s { display: block; height: 100%; background: #e06d4e; }
+.fighterbrief .yb s.ft { background: #e6af52; }
+.fighterbrief .yb s.mo { background: #95bc72; }
+.fighterbrief .yb em { font: bold 12px Consolas, monospace; text-align: right; }
+.fighterbrief p { border-top: 1px solid #875c36; margin: 6px 0 0; padding-top: 5px; color: #ffc96c; }
+@media (max-height: 440px), (max-width: 520px) {
+  #ycard { padding: 5px 8px; width: min(207px, 100% - 8px); }
+  #ycard .yb { margin: 1px 0; }
+  #ycard p { padding-top: 2px; margin-top: 3px; }
+}
+
 /* how loud: a slider each for the sound and the music, in the side bar and under Settings */
 .vol { display: grid; grid-template-columns: 3.4em minmax(0, 1fr) 2.2em; align-items: center; gap: 6px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); cursor: var(--cur-hand); }
 .vol b.num { text-align: right; font: bold 11px Consolas, monospace; color: var(--gold); letter-spacing: 0; }
@@ -2039,8 +2067,6 @@ body:has(#modal:not([hidden]) .evbox) .tkf { z-index: 29; }
 .spark i { flex: 1; background: linear-gradient(180deg, #e0aa3e, #8a5a10); min-width: 2px; }
 .spark i.neg { background: linear-gradient(180deg, #c8463a, #7e1b14); }
 
-
-
 .ranks { display: grid; gap: 1px; }
 .rankrow { display: grid; grid-template-columns: 16px minmax(0, 1.1fr) minmax(0, 1fr) 52px 26px; gap: 5px; align-items: center; padding: 4px 2px; border-bottom: 1px solid rgba(110, 72, 26, .3); font-size: 13px; }
 .rankrow:last-child { border-bottom: 0; }
@@ -3038,21 +3064,37 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 .smithicon.fresh::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 35%, rgba(255, 246, 216, .55) 50%, transparent 65%); background-size: 300% 100%; animation: glint 1.5s linear 4 both; animation-delay: var(--age, 0ms); }
 .smithicon.fresh { box-shadow: 0 0 0 1px #fff6d8, 0 0 8px rgba(251, 224, 138, .5); }
 @keyframes glint { from { background-position: 150% 0; } to { background-position: -50% 0; } }
-/* the card under the mouse */
-#tip.rich { max-width: 380px; padding: 8px 10px; white-space: normal; }
-.cmp { display: flex; gap: 12px; }
-.cmpside { display: flex; gap: 8px; align-items: center; flex: 1; min-width: 0; }
-.cmpside canvas, .cmpside .itemart { flex: none; }
-.cmpside small { display: block; font: 9px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
-.cmpside b { font-weight: normal; font-size: 12.5px; line-height: 1.2; }
-.cmpside .rar { min-width: 13px; padding: 0 2px; font-size: 10px; }
+/* The worn item and the new one follow the same order as the figures below them. */
+#tip:has(.cmp) { width: min(420px, var(--vw, 100vw) - 16px); max-width: calc(var(--vw, 100vw) - 16px); }
+.cmp { display: flex; gap: 6px; }
+.cmpside { flex: 1; display: flex; min-width: 0; align-items: center; gap: 7px; padding: 5px; background: #0d07055e; }
+.cmpside:last-child { background: #9f6e302b; }
+.cmpside small { display: block; font: 12px/1.3 var(--display); color: #ffd389; }
+.cmpside b { font-weight: normal; font-size: 14px; line-height: 1.2; }
+.cmpside .rar { min-width: 13px; padding: 0 2px; font-size: 11px; }
+#tip .cmprows { border-top: 1px solid #8f6a41; margin-top: 7px; }
+#tip .cmprow { grid-template-columns: minmax(0,1fr) 58px; gap: 4px; padding: 4px 1px; font-size: 14px; align-items: center; line-height: 1.22; }
+#tip .versus .cmprow { grid-template-columns: minmax(0,1fr) repeat(3,55px); }
+#tip .cmprow:nth-child(even) { background: #11090554; }
+#tip .cmprow .worn { color: #dac7ae; }
+#tip .cmprow.head :is(b,i) { font: bold 12px Georgia, serif; color: #f9d193; letter-spacing: 0; text-transform: none; }
+#tip .cmprow i { font-weight: bold; }
+#tip .cmprow i.good { color: #b8e388; }
+#tip .cmprow i.bad { color: #ffa087; }
+.cmpnote { margin-top: 6px; padding-top: 6px; border-top: 1px solid #875c36; font-size: 13px; line-height: 1.35; color: #ebcda5; }
+@media (max-width: 430px) {
+  .cmp { flex-direction: column; }
+  #tip .versus .cmprow { grid-template-columns: minmax(0,1fr) repeat(3,48px); }
+  #tip .cmprow, #tip .cmprow .num { font-size: 12.5px; }
+}
+
 .cmprows { margin-top: 7px; border-top: 1px solid rgba(92, 64, 32, .6); padding-top: 4px; }
 .cmprow { display: grid; grid-template-columns: 1fr 58px 58px; gap: 6px; font-size: 12.5px; line-height: 1.45; }
 .cmprow b { font-weight: normal; text-align: right; color: var(--gold); }
 .cmprow i { font-style: normal; text-align: right; }
 .cmprow i.good { color: #9fce86; } .cmprow i.bad { color: #f08a7c; } .cmprow i.dim { color: var(--dim); }
 .cmprow.head b, .cmprow.head i { font: 9px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
-.cmpnote { margin-top: 6px; font-size: 12px; line-height: 1.35; color: var(--dim); }
+
 
 /* ---------- narrow windows: the roster and a contract ---------- */
 
@@ -3318,7 +3360,7 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
   #modal { padding: 8px; align-items: flex-start; overflow: auto; }
   #modalBox { padding: 14px 12px; max-height: none; }
   #tutor:not(.bubble) { position: static; width: auto; margin: 0 8px 12px; }
-  #tip { max-width: min(300px, calc(100vw - 16px)); }
+
   #places { position: static; margin-bottom: 6px; }
   #places:not(:focus-within) { position: absolute; }
   /* rows that were laid out for a wide column fold instead of running off the edge */
@@ -3334,8 +3376,6 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 }
 @media (max-width: 720px) { .vitals.four { grid-template-columns: minmax(0, 1fr); } }
 
-/* an explanation can be pointed at: it stays while the mouse is on it, and a click puts it away */
-#tip { pointer-events: auto; cursor: var(--cur); }
 /* out in the province: a button that has the surroundings said aloud, out of sight until the keyboard reaches it */
 #whereabouts { position: absolute; left: 14px; top: 12px; z-index: 5; padding: 5px 7px; background: #1a120d; border: 1px solid var(--edge); box-shadow: 0 0 0 1px var(--bronze), 0 4px 0 #000a; }
 #whereabouts:not(:focus-within) { width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); border: 0; box-shadow: none; }

@@ -118,15 +118,44 @@ const actBlock = (g, k) => g.injury > 0 ? $t('main.actBlock.he_is_injured_and_ca
 const esc = t => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const tip = k => ` data-tip="${esc(TIPS[k] || k)}"`;
 
-let tipTarget = null;
-// Most tooltips are a line or two of words. A thing marked data-cmp="item" or "item:fighter" gets a card instead:
-// the piece's picture and what it does, and beside it what that man wears in the slot now (see cmpCard).
+// The keyboard and mouse read the same card. Only the markup built here is HTML.
+// A data-tip can include a name supplied by the player, so its words stay plain text.
+let tipTarget = null, tipReader = null;
+const TIP_SOURCE = '[data-tip], [data-cmp], [data-fighter-tip]';
+const tipHeading = (title, badge = '') => `<div class="tiphead"><strong>${esc(title)}</strong>${badge}</div>`;
+function tipCopy(el) {
+  const { tip: text, portrait, moveTip } = el.dataset;
+  if (!text) return '';
+  const g = portrait && byId(portrait);
+  const locked = el.disabled || el.getAttribute('aria-disabled') === 'true';
+  const shortcut = !locked && el.getAttribute('aria-keyshortcuts');
+  const mark = shortcut && el.querySelector('.key, .k');
+  const key = (mark && mark.textContent.trim()) || shortcut;
+  const name = el.getAttribute('aria-label') || (el.textContent || '').trim().split('\n')[0];
+  const title = g ? g.name : moveTip || (locked ? $t('main.events.unavailable') : '');
+  const badge = g ? `<small>${esc(CLASSES[g.cls].name)}</small>` : key ? `<kbd>${esc(key)}</kbd>` : '';
+  const label = mark && key && name.endsWith(key) ? name.slice(0, -key.length).trim() : name;
+  const head = title || (key && label.length <= 32 && label !== text ? label : '');
+  return `${head ? tipHeading(head, badge) : ''}<div class="tipcopy${locked ? ' blocked' : ''}">${esc(text)}</div>`;
+}
 function fillTip(box, el) {
-  const card = el.dataset.cmp ? cmpCard(...el.dataset.cmp.split(':')) : '';
+  const d = el.dataset, g = d.fighterTip && byId(d.fighterTip);
+  const card = d.cmp ? cmpCard(...d.cmp.split(':')) : d.classTip ? classTip(d.classTip) : g ? fighterBrief(g) : '';
   box.classList.toggle('rich', !!card);
-  if (card) box.innerHTML = card; else box.textContent = el.dataset.tip || '';
-  box.hidden = !card && !el.dataset.tip;
-  if (card) box.querySelectorAll('[data-item]').forEach(paintItem);      // (once the card is on the page: a piece is fitted to the place it has there)
+  box.innerHTML = card || tipCopy(el);
+  box.hidden = !box.innerHTML;
+  box.scrollTop = 0;
+  if (d.cmp && card) box.querySelectorAll('[data-item]').forEach(paintItem);
+}
+// Keep any description the control already has, including the details of an arena move.
+function readTip(el) {
+  if (tipReader) {
+    const ids = (tipReader.getAttribute('aria-describedby') || '').split(/\s+/).filter(id => id && id !== 'tip');
+    if (ids.length) tipReader.setAttribute('aria-describedby', ids.join(' '));
+    else tipReader.removeAttribute('aria-describedby');
+  }
+  tipReader = el;
+  if (el) el.setAttribute('aria-describedby', [el.getAttribute('aria-describedby'), 'tip'].filter(Boolean).join(' '));
 }
 // An explanation is set down once, beside where the mouse came onto the thing it explains, and stays there: so the
 // mouse can be moved onto it, to read it under a magnifier or to keep it up. Over something big (the picture of the
@@ -140,25 +169,34 @@ function tipSpot(e, btn, w, h, pad) {
   const spots = [[cx, b.bottom + 6], [cx, b.top - h - 6], [b.right + 6, cy], [b.left - w - 6, cy]]
     .filter(([x, y]) => x >= 6 && y >= 6 && x + w <= innerWidth - 6 && y + h <= innerHeight - 6)
     .map(([x, y]) => ({ left: x, top: y, right: x + w, bottom: y + h }));
-  if (spots.length < 2) return spots[0];
+  if (spots.length < 2 || !btn.matches(TIP_BTN)) return spots[0];
   // a button counts only if it can be seen and pressed where it is: not one behind a veil
   const seen = o => { const r = o.getBoundingClientRect(); if (!r.width || !r.height) return null; const top = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2).find(x => !onTip(x)); return top && (o.contains(top) || top.contains(o)) ? r : null; };
   const others = [...document.querySelectorAll(TIP_BTN)].filter(o => o !== btn && !o.contains(btn) && !btn.contains(o)).map(seen).filter(Boolean);
   return spots.find(sp => !others.some(o => tipHits(sp, o))) || spots[0];
 }
 function placeTip(e, of, btn) {
-  // the tooltip is scaled with the rest of the interface, so its position is set in scaled units
-  const el = $('#tip'), pad = 14, r = el.getBoundingClientRect(), z = ui.z || 1;
+  const el = $('#tip'), pad = 14, z = ui.z || 1;
+  if (el.hidden) return;
+  el.style.maxHeight = '';
+  const r = el.getBoundingClientRect(), anchor = btn || of;
+  const spot = anchor && tipSpot(e, anchor, r.width, r.height, pad);
+  const fit = (v, size, room) => Math.max(6, Math.min(v, room - 6 - size));
   let x = e.clientX + pad, y = e.clientY + pad;
-  const spot = btn ? tipSpot(e, btn, r.width, r.height, pad) : null;
-  if (spot) { el.style.left = spot.left / z + 'px'; el.style.top = spot.top / z + 'px'; return; }
-  const big = of && of.getBoundingClientRect ? of.getBoundingClientRect() : null;
-  if (big && big.width > 260 && big.height > 110) { y = big.bottom + 4; if (y + r.height > innerHeight - 6) y = big.top - r.height - 4; x = e.clientX - r.width / 2; if (x + r.width > innerWidth - 6) x = innerWidth - 6 - r.width; }
+  if (spot) { x = spot.left; y = spot.top; }
   else {
-  if (x + r.width > innerWidth - 6) x = e.clientX - r.width - pad;
-  if (y + r.height > innerHeight - 6) y = e.clientY - r.height - pad;
+    // A very short window may have no room for the whole explanation on either side.
+    // Give the card the larger space and let the player scroll it without losing focus.
+    const b = anchor && anchor.getBoundingClientRect();
+    const above = b && b.top - 12, below = b && innerHeight - b.bottom - 12;
+    if (b && Math.max(above, below) >= 84) {
+      el.style.maxHeight = Math.max(above, below) / z + 'px';
+      y = above > below ? 6 : b.bottom + 6;
+    } else if (y + r.height > innerHeight - 6) y = e.clientY - r.height - pad;
+    if (x + r.width > innerWidth - 6) x = e.clientX - r.width - pad;
   }
-  el.style.left = Math.max(6, x) / z + 'px'; el.style.top = Math.max(6, y) / z + 'px';
+  el.style.left = fit(x, r.width, innerWidth) / z + 'px';
+  el.style.top = fit(y, el.getBoundingClientRect().height, innerHeight) / z + 'px';
 }
 
 // The interface is drawn for a window of about 1366 by 768 and enlarged as a whole to fill anything bigger,
@@ -243,22 +281,53 @@ function fitScenes() {
 }
 fitScenes();
 let tipGo = 0;                    // the moment's grace between leaving a thing and its explanation going: time to reach the explanation
-function hideTip() { clearTimeout(tipGo); tipGo = 0; tipTarget = null; clsTip = null; const el = $('#tip'); if (el) { el.hidden = true; delete el.dataset.by; } }
+function hideTip() {
+  readTip(null); clearTimeout(tipGo);
+  tipGo = 0; tipTarget = null; clsTip = null;
+  const el = $('#tip');
+  if (el) { el.hidden = true; delete el.dataset.by; }
+}
 const tipSoon = () => { clearTimeout(tipGo); tipGo = setTimeout(hideTip, 220); };
 const onTip = t => !!(t && t.closest && t.closest('#tip'));
+function tutorTip(el) {
+  return !$('#tutor').hidden && el.closest('#yard, [data-act=skipdays], .rostercol .record, .tut-glow, [data-fighter-tip]');
+}
+function keyTip(el, source) {
+  hideTip();
+  if (!source || tutorTip(source)) return;
+  const box = $('#tip');
+  fillTip(box, source);
+  if (box.hidden) return;
+  tipTarget = source;
+  box.dataset.by = 'key';
+  readTip(el);
+  const r = source.getBoundingClientRect();
+  placeTip({ clientX: r.left - 6, clientY: r.bottom - 8 }, source, source.closest(TIP_BTN));
+}
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+  const box = $('#tip');
+  if (box.hidden || box.dataset.by !== 'key') return;
+  if (e.key === 'Escape') hideTip();
+  else if ((e.key === 'PageDown' || e.key === 'PageUp') && box.scrollHeight > box.clientHeight) {
+    box.scrollTop += (e.key === 'PageDown' ? 1 : -1) * (box.clientHeight - 20);
+  } else return;
+  e.preventDefault(); e.stopImmediatePropagation();
+}, true);
+addEventListener('resize', hideTip);
 // What the mouse has come onto. A button is never left under an explanation: one lying over the button goes at once,
 // one open for something else goes when the button has none of its own, and the button's own is set clear of it.
 function tipOver(t, e) {
-  const el = t.closest ? t.closest('[data-tip], [data-cmp]') : null, btn = t.closest ? t.closest(TIP_BTN) : null;
+  const el = t.closest ? t.closest(TIP_SOURCE) : null, btn = t.closest ? t.closest(TIP_BTN) : null;
   // A step can leave the pointer on a fighter’s record, the yard or the calendar. Keep those descriptions clear of the next prompt.
-  if (el && !$('#tutor').hidden && el.closest('#yard, [data-act=skipdays], .rostercol .record, .tut-glow')) { hideTip(); return; }
+  if (el && tutorTip(el)) { hideTip(); return; }
   const box = $('#tip'), own = btn && el && btn.contains(el) ? btn : null;
   if (el === tipTarget) { if (el) { clearTimeout(tipGo); tipGo = 0; } else if (!tipGo && !clsTip && !box.hidden && box.dataset.by !== 'key') tipSoon(); }      // come off the explanation onto nothing: it goes
   else if (!el) { tipTarget = null; if (!clsTip && !box.hidden && box.dataset.by !== 'key') tipSoon(); }
   else {
     clearTimeout(tipGo); tipGo = 0;
     tipTarget = el;
-    if (!clsTip) { delete box.dataset.by; fillTip(box, el); placeTip(e, el, own); }      // (a type's name under the mouse is being explained instead)
+    if (!clsTip) { readTip(null); delete box.dataset.by; fillTip(box, el); placeTip(e, el, own); }      // (a type's name under the mouse is being explained instead)
   }
   if (!btn || box.hidden || clsTip) return;
   if (!el) hideTip();
@@ -272,7 +341,10 @@ document.addEventListener('mouseover', e => {
 // stayed where it was put is never in the way of the next thing to be pressed.
 document.addEventListener('click', e => {
   if (!onTip(e.target)) return;
-  e.stopPropagation(); hideTip();
+  e.stopPropagation();
+  const box = $('#tip');
+  if (box.scrollHeight > box.clientHeight) return;
+  hideTip();
   const under = document.elementFromPoint(e.clientX, e.clientY);
   if (under && !onTip(under)) under.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: e.clientX, clientY: e.clientY }));
 }, true);
@@ -280,8 +352,22 @@ document.addEventListener('click', e => {
 // The word under the mouse is read from the page, so nothing that prints a type's name has to say so.
 const CLASS_WORDS = (() => { const o = {}; for (const k in CLASSES) { const n = CLASSES[k].name.toLowerCase(); o[n] = k; o[n + 's'] = k; } return Object.assign(o, { murmillones: 'murmillo', thraeces: 'thraex', retiarii: 'retiarius', hoplomachi: 'hoplomachus', dimachaeri: 'dimachaerus' }); })();
 function classTip(k) {
-  const c = CLASSES[k], pc = v => Math.round(v * 100) + '%', lean = Object.keys(c.bias).sort((a, b) => c.bias[b] - c.bias[a])[0];
-  return $t('main.classTip.name_desc_v_dodges_pc_armour', { name: c.name, desc: c.desc, v: c.shield ? $t('main.classTip.blocks_pc', { pc: pc(c.block) }) : $t('main.classTip.no_shield'), pc: pc(c.dodge), armor: c.armor, reach: c.reach, STAT_NAMES: STAT_NAMES[lean].toLowerCase() });
+  const c = CLASSES[k];
+  if (!c || !c.bias) return '';
+  const lean = Math.max(...Object.values(c.bias)), best = STATS.filter(s => c.bias[s] === lean);
+  const stat = (label, value) => `<div>${label}<b>${value}</b></div>`;
+  return `${tipHeading(c.name)}<div class="tipcopy">${esc(c.desc)}</div>
+    <div class="classfacts">
+      ${stat($t('main.perkEffect.block'), c.shield ? Math.round(c.block * 100) + '%' : $t('main.classTip.no_shield'))}
+      ${stat($t('main.perkEffect.dodge'), Math.round(c.dodge * 100) + '%')}
+      ${stat($t('main.perkEffect.armour'), c.armor)}
+      ${stat($t('main.perkEffect.reach'), c.reach)}
+    </div>
+    <div class="classlean">${$t('main.tips.favours')} ${best.map(s => `<span>${ic(s)}${STAT_NAMES[s]}</span>`).join(' ')}</div>`;
+}
+function classLabel(k) {
+  const c = CLASSES[k];
+  return `<span class="classlabel" data-class-tip="${k}" tabindex="0"${tip(c.desc)}>${c.name}</span>`;
 }
 function classAt(e) {
   const t = e.target;
@@ -295,7 +381,7 @@ function classAt(e) {
   while (a > 0 && letter(s[a - 1])) a--;
   while (b < s.length && letter(s[b])) b++;
   const k = CLASS_WORDS[s.slice(a, b).toLowerCase()];
-  if (!k) return null;
+  if (!k || !Object.hasOwn(CLASSES, k)) return null;
   // the caret snaps to the nearest letter even from the empty end of a line: the mouse must really be on the word
   const rg = document.createRange(); rg.setStart(node, a); rg.setEnd(node, b);
   const z = ui.z || 1, on = (r, m) => e.clientX >= r.left * m - 1 && e.clientX <= r.right * m + 1 && e.clientY >= r.top * m - 1 && e.clientY <= r.bottom * m + 1;
@@ -311,11 +397,17 @@ document.addEventListener('mousemove', e => {
     tipMove = null;
     if (onTip(ev.target)) {                               // reading the explanation: nothing changes, unless it lies over a button
       const under = document.elementsFromPoint(ev.clientX, ev.clientY).find(x => !onTip(x)), b = under && under.closest(TIP_BTN);
-      if (b && b !== tipTarget && !b.contains(tipTarget)) tipOver(under, ev);
+      if (box.scrollHeight <= box.clientHeight && b && b !== tipTarget && !b.contains(tipTarget)) tipOver(under, ev);
       return;
     }
     if (hit && hit.el !== tipTarget) {                    // unless the word is itself a thing with a tooltip of its own
-      if (clsTip !== hit.k) { clsTip = hit.k; clearTimeout(tipGo); tipGo = 0; delete box.dataset.by; box.classList.remove('rich'); box.textContent = classTip(hit.k); box.hidden = false; placeTip(ev); }
+      if (clsTip !== hit.k) {
+        clsTip = hit.k; clearTimeout(tipGo); tipGo = 0;
+        readTip(null); delete box.dataset.by;
+        box.classList.add('rich'); box.innerHTML = classTip(hit.k);
+        box.scrollTop = 0; box.hidden = false;
+        placeTip(ev, hit.el, hit.el.closest(TIP_BTN));
+      }
     } else if (clsTip) {
       clsTip = null;
       if (tipTarget && tipTarget.isConnected) { fillTip(box, tipTarget); placeTip(ev, tipTarget); } else tipSoon();
@@ -1250,7 +1342,7 @@ function gladCard(g) {
   const record = `${RANKS[g.rank].name} · ${skills}\n${TIPS.rating}`;
   return `<div class="lrow grow-row lud ${ui.sel === g.id ? 'sel' : ''} ${J ? 'away' : ''}" data-act="sel" data-v="${g.id}"${canTrainHere(g) ? ' data-trainable' : ''}>
     <canvas width="48" height="56" data-portrait="${g.id}"></canvas>
-    <div class="grow"><span class="t">${g.name} <small class="inl">${CLASSES[g.cls].name}</small></span>
+    <div class="grow"><span class="t" data-fighter-tip="${g.id}">${g.name} <small class="inl">${CLASSES[g.cls].name}</small></span>
       <div class="l2"><span class="record"${tip(record)}>${$t('main.gladCard.power_rating_wins_w_losses_l', { rating: rating(g), wins: g.wins, losses: g.losses })}</span>${statusChips(g, true)}</div></div>
     <div class="gauges"><div${tip(`Health ${Math.round(g.hp)} of ${maxHp(g)}.\n${TIPS.health}`)}>${bar('hp', g.hp, maxHp(g))}</div><div${tip($t('main.gladCard.fatigue_fatigue_of_100_fatigue2', { fatigue: Math.round(g.fatigue), fatigue2: TIPS.fatigue }))}>${bar('fat', g.fatigue, 100)}</div><div${tip($t('main.gladCard.morale_morale_of_100_morale2', { morale: Math.round(g.morale), morale2: TIPS.morale }))}>${bar('mor', g.morale, 100)}</div></div>
     ${work}
@@ -1352,8 +1444,7 @@ function abilityBlock(g) {
   const pace = Math.round((g.traits.includes('ironlungs') ? 1.25 : 1) * (1 - g.fatigue / 250) * 100);
   const move = a => {
     const on = carried.includes(a), marked = a === sig, mr = masteryRank(g, a.id), uses = masteryUses(g, a.id);
-    const mastery = `<span class="mast r${mr}"${tip($t('main.abilityBlock.rows.v_used_uses_time_v2_in_fights', { v: mr ? MAST_NAMES[mr] + '. ' : '', uses, v2: uses === 1 ? '' : 's', v3: mr < 3 ? ` ${MAST_NAMES[mr + 1]} at ${MAST_AT[mr]}.` : '', MAST_AT: MAST_AT[0], MAST_AT2: MAST_AT[1], MAST_AT3: MAST_AT[2], v4: Math.round(MAST_STEP * 100), v5: mr ? `
-Now: ${abilityTags(a, g).join(', ')}.` : '' }))}>${'●'.repeat(mr)}${'○'.repeat(3 - mr)} ${mr ? MAST_NAMES[mr] : ''} ${uses}${mr < 3 ? '/' + MAST_AT[mr] : ''}</span>`;
+    const mastery = `<span class="mast r${mr}" tabindex="0" data-move-tip="${esc(a.name)}"${tip(abilityTags(a, g).join(' · ') + '\n' + $t('main.abilityBlock.rows.v_used_uses_time_v2_in_fights', { v: mr ? MAST_NAMES[mr] + '. ' : '', uses, v2: uses === 1 ? '' : 's', MAST_AT: MAST_AT[0], MAST_AT2: MAST_AT[1], MAST_AT3: MAST_AT[2], v4: Math.round(MAST_STEP * 100) }))}>${'●'.repeat(mr)}${'○'.repeat(3 - mr)} ${mr ? MAST_NAMES[mr] : ''} ${uses}${mr < 3 ? '/' + MAST_AT[mr] : ''}</span>`;
     const star = on ? `<button class="sig${marked ? ' on' : ''}" data-act="absig" data-v="${g.id}" data-w="${a.id}" aria-pressed="${marked}" aria-label="${esc($t('main.profile.signature', { name: a.name }))}"${tip(marked ? $t('main.abilityBlock.rows.his_signature_after_he_uses_it') : $t('main.abilityBlock.rows.make_this_his_signature_after_he'))}>${marked ? '★' : '☆'}</button>` : '';
     const swap = spare.length ? `<button class="mini swapmove" data-act="abil" data-v="${g.id}" data-w="${a.id}">${on ? $t('main.profile.swap', { name: spare[0].name }) : $t('main.profile.replace', { name: carried[carried.length - 1].name })}</button>` : '';
     return `<div class="ab${on ? ' on' : ''}${marked ? ' sigd' : ''}">
@@ -1426,10 +1517,10 @@ function gladDetail(g) {
   const mark = { story: g.quest && QUESTS[g.quest.id] ? '!' : '' };
   return `<div class="panel dossier" data-pane="fighter-${g.id}">
     <div class="dhead">
-      <canvas class="portrait" width="192" height="224" data-portrait="${g.id}"${tip(faceTip(g))}></canvas>
+      <canvas class="portrait" width="192" height="224" data-portrait="${g.id}" role="img" tabindex="0" aria-label="${esc(g.name)}"${tip(faceTip(g))}></canvas>
       <div class="dinfo">
         <div class="dname"><h2>${g.name}</h2>${ep ? `<i class="ep"${tip($t('main.gladDetail.a_nickname_the_yard_has_given'))}>${ep}</i>` : ''}</div>
-        <div class="dline">${$t('main.gladDetail.name_name2_of_origin_ratingline', { name: RANKS[g.rank].name, name2: c.name, origin: g.origin, ratingLine: ratingLine(g), styleMark: styleMark(g) })}</div>
+        <div class="dline">${$t('main.gladDetail.name_name2_of_origin_ratingline', { name: RANKS[g.rank].name, name2: classLabel(g.cls), origin: g.origin, ratingLine: ratingLine(g), styleMark: styleMark(g) })}</div>
         <div class="record">${g.wins} ${g.wins === 1 ? $t('main.gladDetail.win') : $t('main.gladDetail.wins')} &middot; ${g.losses} ${g.losses === 1 ? $t('main.gladDetail.loss') : $t('main.gladDetail.losses')} &middot; ${g.kills} ${g.kills === 1 ? $t('main.vowNote.kill') : $t('main.gladDetail.kills')}</div>
         <div class="dchips">${statusChips(g)}${g.perkPending > 0 ? `<button class="primary mini" data-act="perk" data-v="${g.id}">${$t('main.gladDetail.choose_a_perk')}</button>` : ''}</div>
         ${fighterVitals(g)}
@@ -1449,7 +1540,7 @@ function gladDetail(g) {
 const manOpen = () => !!(G && ui.man && byId(ui.man));
 const manMen = () => G.field ? G.roster.filter(g => !g.away || g.id === ui.man) : rosterSorted();      // the men who can be turned to: those with the column, or at home the whole list in the order it is shown in
 function manPage(g) {
-  const c = CLASSES[g.cls], men = manMen(), ep = epithetOf(g);
+  const men = manMen(), ep = epithetOf(g);
   const tile = (n, label, k) => `<div class="mtile"${k ? tip(k) : ''}><b class="num">${n}</b><span>${label}</span></div>`;
   const face = o => `<button class="mface ${o === g ? 'on' : ''}" data-act="manopen" data-v="${o.id}" aria-pressed="${o === g}"${tip(`${o.name}, ${CLASSES[o.cls].name}, power ${rating(o)}.${o.injury > 0 ? $t('main.manPage.face.wounded') : o.fatigue > 75 ? $t('main.manPage.face.exhausted') : ''}${o.perkPending > 0 ? $t('main.manPage.face.has_a_perk_to_choose') : ''}`)}><canvas width="48" height="56" data-portrait="${o.id}"></canvas><span>${o.name}</span>${o.injury > 0 || o.fatigue > 75 ? '<i class="bad">&#9679;</i>' : o.perkPending > 0 ? '<i class="gold">&#9679;</i>' : ''}</button>`;
   const turn = (d, sign) => `<button class="mini" data-act="manturn" data-v="${d}" ${men.length > 1 ? '' : 'disabled'}${tip(`The ${d < 0 ? $t('main.manPage.turn.man_before_him') : $t('main.manPage.turn.next_man')}. Key: ${d < 0 ? 'left' : 'right'} arrow`)} aria-label="${d < 0 ? $t('main.manPage.turn.the_man_before_him') : $t('main.manPage.turn.the_next_man')}">${sign}</button>`;
@@ -1469,10 +1560,10 @@ function manPage(g) {
       <section class="mcol who" data-pane="man-who" aria-label="${$t('main.manPage.who_he_is')}">
         <div class="midentity" data-section="who" tabindex="-1">${titleCrest()}<div>
         <div class="dname"><h2>${g.name}</h2>${ep ? `<i class="ep"${tip($t('main.gladDetail.a_nickname_the_yard_has_given'))}>${ep}</i>` : ''}</div>
-        <div class="dline">${RANKS[g.rank].name} &middot; <span${tip(c.desc)}>${c.name}</span> ${$t('main.manPage.of_origin_stylemark', { origin: g.origin, styleMark: styleMark(g) })}</div>
+        <div class="dline">${RANKS[g.rank].name} &middot; ${classLabel(g.cls)} ${$t('main.manPage.of_origin_stylemark', { origin: g.origin, styleMark: styleMark(g) })}</div>
         </div></div>
         <div class="mhero">
-          <canvas class="portrait" width="192" height="224" data-portrait="${g.id}"${tip(faceTip(g))}></canvas>
+          <canvas class="portrait" width="192" height="224" data-portrait="${g.id}" role="img" tabindex="0" aria-label="${esc(g.name)}"${tip(faceTip(g))}></canvas>
           <div class="mtiles">${tile(rating(g), $t('main.manPage.power'), 'rating')}${tile(potential(g), $t('main.manPage.potential'), 'rating')}${tile(g.wins, g.wins === 1 ? $t('main.manPage.win') : $t('main.manPage.wins'))}${tile(g.losses, g.losses === 1 ? $t('main.manPage.loss') : $t('main.manPage.losses'))}${tile(g.kills, g.kills === 1 ? $t('main.manPage.kill') : $t('main.manPage.kills'))}${tile(value(g), $t('main.manPage.denarii'), $t('main.manPage.what_he_would_fetch_at_market'))}</div>
         </div>
         <div class="dchips">${statusChips(g)}${g.perkPending > 0 ? `<button class="primary mini" data-act="perk" data-v="${g.id}">${$t('main.gladDetail.choose_a_perk')}</button>` : ''}</div>
@@ -1602,7 +1693,7 @@ function contractList(c, best) {
   return `<section class="writlist">
     <div class="writbar"><h3>${$t('main.contracts.offers')}</h3><small${tip($t('main.viewContracts.the_board_is_cleared_and_filled'))}>${$t('main.contracts.refresh', { n: contractWeeks(dm) })}</small></div>
     <div class="pane" data-pane="offers"><div data-pg="offers" data-pg-name="${$t('main.contracts.offers')}" data-pg-min="1">${list}</div></div>
-    <div class="writfoot"><button data-act="caround"${why ? ' disabled' : ''}${tip($t('main.viewContracts.pay_to_find_one_more_offer_of', { v: '' }))}>${$t('main.viewContracts.ask_around_askaroundcost', { askAroundCost: askAroundCost() })}</button>
+    <div class="writfoot"><button data-act="caround"${why ? ' disabled' : ''}${tip(why || $t('main.viewContracts.pay_to_find_one_more_offer_of', { v: '' }))}>${$t('main.viewContracts.ask_around_askaroundcost', { askAroundCost: askAroundCost() })}</button>
       ${why ? `<small>${why}</small>` : ''}</div>
   </section>`;
 }
@@ -1887,6 +1978,7 @@ function boutCard(b) {
     const mine = picks.map(byId);
     const odds = winOdds(mine, boutEnemies(b));
     const ready = picks.length === b.size, best = bestBoutTeam(b), isBest = ready && best && Math.abs(best.p - odds.p) < 0.001;
+    const need = ready ? '' : avail.length < b.size ? $t('main.boutCard.it_needs_size_and_only_length_v', { size: b.size, length: avail.length, v: avail.length === 1 ? $t('main.contractCard.is') : $t('main.contractCard.are') }) : $t('main.contractCard.choose_v_more', { v: b.size - picks.length });
     const wager = boutStake(b);
     const sums = $t('main.boutCard.sums.reduce_against_reduce2', { reduce: mine.reduce((n, g) => n + might(g), 0), reduce2: them.reduce((n, e) => n + might(e), 0) });
     const wk = (ui.wkind = ui.wkind || {})[b.id] || 'win', W = WAGER_KINDS[wk], wpay = wagerReturn(100, odds.pay, wk) / 100;
@@ -1898,11 +1990,11 @@ function boutCard(b) {
       <div class="lineup ${avail.length > 4 ? 'crowded' : ''}" data-pane="picks-${b.id}" data-pg="arenaMen" data-pg-min="1" data-pg-name="${$t('main.booking.your_side')}">${chips}</div></section>`;
     body = `<div class="bookingfoot">
       ${ready ? `<div class="oddsline"${tip($t('main.boutCard.the_bookmakers_estimate_from'))}><span>${$t('main.boutCard.chance_of_victory')} <b class="num ${odds.p >= 0.5 ? 'good' : 'bad'}">${asPct(odds.p)}</b> <span class="dim">${$t('main.boutCard.might_sums', { sums })}</span></span>${oddsBar(odds.p)}</div>`
-        : `<div class="oddsline dim">${avail.length < b.size ? $t('main.boutCard.it_needs_size_and_only_length_v', { size: b.size, length: avail.length, v: avail.length === 1 ? $t('main.contractCard.is') : $t('main.contractCard.are') }) : $t('main.contractCard.choose_v_more', { v: b.size - picks.length })}</div>`}
+        : `<div class="oddsline dim">${need}</div>`}
       <div class="wagerrow"><span class="lbl"${tip('wager')}>${$t('main.boutCard.wager')}</span><div class="acts mini">${wagerButtons(b)}</div><div class="acts mini kinds"${tip($t('main.boutCard.what_you_are_betting_will_happen'))}>${kinds}</div></div>
       <div class="fightrow">
         ${sb ? '' : `<button class="mini ${armed ? 'primary' : ''}" data-act="stakes" data-v="${b.id}"${tip($t('main.boutCard.offer_to_fight_it_sine_missione'))}>${armed ? $t('main.boutCard.sure_to_the_death') : $t('main.boutCard.raise_the_stakes')}</button>`}
-        <small class="wagernote dim">${ready ? (wager ? `${$t('main.boutCard.pays_v_at_x_wpay_v2', { v: wagerReturn(wager, odds.pay, wk), wpay, v2: wk === 'win' ? $t('main.boutCard.if_you_win') : wk === 'clean' ? $t('main.boutCard.if_you_win_barely_touched') : $t('main.boutCard.if_you_win_inside_swift_time', { SWIFT_TIME }) })}` : $t('main.boutCard.the_bookmakers_pay_x_wpay_on_you', { wpay, v: wk === 'win' ? '' : ', ' + W.name.toLowerCase() })) : ''}</small><button class="primary" data-act="fight" data-v="${b.id}" ${ready ? '' : 'disabled'}${tip($t('main.boutCard.key_enter'))}>${$t('main.boutCard.to_the_sand')}</button></div></div>`;
+        <small class="wagernote dim">${ready ? (wager ? `${$t('main.boutCard.pays_v_at_x_wpay_v2', { v: wagerReturn(wager, odds.pay, wk), wpay, v2: wk === 'win' ? $t('main.boutCard.if_you_win') : wk === 'clean' ? $t('main.boutCard.if_you_win_barely_touched') : $t('main.boutCard.if_you_win_inside_swift_time', { SWIFT_TIME }) })}` : $t('main.boutCard.the_bookmakers_pay_x_wpay_on_you', { wpay, v: wk === 'win' ? '' : ', ' + W.name.toLowerCase() })) : ''}</small><button class="primary" data-act="fight" data-v="${b.id}" ${ready ? '' : 'disabled'}${tip(need || $t('main.boutCard.key_enter'))}>${$t('main.boutCard.to_the_sand')}</button></div></div>`;
   }
   const H = b.houseId && houseOf(b.houseId), above = H && H.prestige > G.fame;
   // What is particular to this bout, if anything is: said once, on the line with the warnings.
@@ -2127,7 +2219,7 @@ function marketBuy(g, scout) {
   const action = (act, label, note, blocked) => `<button data-act="${act}" data-v="${g.id}"${blocked ? ' disabled' : ''}>${label}<small>${note}</small></button>`;
   return `<div class="mktcost"><h4>${$t('main.market.asking')}</h4><b>${$t('main.market.denarii', { n: g.price })}</b></div>
     <div class="mktterms">${$t('main.viewMarket.rows.v_a_point', { v: Math.round(g.price / rating(g)) })}${deal ? ` &middot; <b class="${deal[0]}"${tip(deal[2])}>${deal[1]}</b>` : ''}</div>
-    <button class="primary mktbuy" data-act="buy" data-v="${g.id}" aria-keyshortcuts="B"${why ? ' disabled' : ''}>${$t('main.market.buy', { name: esc(g.name) })} <span class="key">B</span></button>
+    <button class="primary mktbuy" data-act="buy" data-v="${g.id}" aria-keyshortcuts="B"${why ? ` disabled${tip(why)}` : ''}>${$t('main.market.buy', { name: esc(g.name) })} <span class="key">B</span></button>
     <div class="mktterms${why ? ' bad' : ''}">${why || $t('main.market.left', { n: G.denarii - g.price })}</div>
     <div class="mktoptions">
       ${action('mhaggle', $t('main.viewMarket.card.haggle'), g.haggled ? $t('main.market.haggled') : $t('main.market.odds', { n: Math.round(haggleChance() * 100) }), g.haggled)}
@@ -2290,7 +2382,7 @@ function schoolPost(k) {
     ${next ? `<div class="postraise">${$t('main.school.raise', { grade: STAFF_GRADES[next], wage: wage(st.wage ? 1 + 2 * next : 0) })}${why ? `<small>${why}</small>` : ''}</div>` : ''}
     <div class="schoolactions">${ui.fireArm === k
       ? `<button class="mini primary" data-act="fire" data-v="${k}">${$t('main.school.confirm', { name: esc(st.name) })}</button><button class="mini" data-act="keepstaff">${$t('main.saveActions.cancel')}</button>`
-      : `${next ? `<button class="mini" data-act="raise" data-v="${k}" ${why ? 'disabled' : ''}${tip(role.desc(next))}>${$t('main.staffTile.raise_raisecost', { raiseCost: raiseCost(st) })}</button>` : ''}
+      : `${next ? `<button class="mini" data-act="raise" data-v="${k}" ${why ? 'disabled' : ''}${tip(why || role.desc(next))}>${$t('main.staffTile.raise_raisecost', { raiseCost: raiseCost(st) })}</button>` : ''}
         <button class="mini" data-act="fire" data-v="${k}"${tip($t('main.staffTile.dismissing_him_saves_his_wage'))}>${$t('main.staffTile.dismiss')}</button>`}</div>` : '';
   const asking = offers.map(h => {
     const diff = st ? h.wage - st.wage : 0, short = h.fee > G.denarii;
@@ -2494,7 +2586,7 @@ function patronGift(k, f) {
   const cost = giftCost(k), gain = Math.min(10, 100 - f);
   const why = !gain ? $t('main.viewPatrons.cards.favour_could_go_no_higher') : G.denarii < cost ? $t('main.viewPatrons.cards.you_are_v_denarii_short', { v: cost - G.denarii }) : '';
   return `<div class="powergift">
-    <button class="primary" data-act="gift" data-v="${k}" ${why ? 'disabled' : ''}${tip($t('main.powers.dearer'))}>${$t('main.powers.send', { cost })}</button>
+    <button class="primary" data-act="gift" data-v="${k}" ${why ? 'disabled' : ''}${tip(why || $t('main.powers.dearer'))}>${$t('main.powers.send', { cost })}</button>
     <div>${gain ? `<b class="gold">${$t('main.powers.gain', { gain })}</b> · ${giftGain(k, f)}` : ''}
     ${why ? `<div class="bad">${why}</div>` : ''}</div></div>`;
 }
@@ -3387,7 +3479,7 @@ function tourneyPanel() {
     const wager = boutStake(T.bout);
     const tend = T.round === 0 ? '' : `<div class="tbet"><span class="lbl"${tip($t('main.tourneyPanel.tend.between_rounds_he_gets_a_little'))}>${$t('main.tourneyPanel.tend.between_rounds')}</span>${T.tended
       ? `<span class="gold">${TENDS[T.tended].name}</span>`
-      : Object.keys(TENDS).map(k => `<button class="mini" data-act="ttend" data-v="${k}" ${tb ? 'disabled' : ''}${tip(TENDS[k].what)}>${TENDS[k].name}</button>`).join('')}</div>`;
+      : Object.keys(TENDS).map(k => `<button class="mini" data-act="ttend" data-v="${k}" ${tb ? 'disabled' : ''}${tip(tb || TENDS[k].what)}>${TENDS[k].name}</button>`).join('')}</div>`;
     body = `<div class="kvs three">
         <div><span>${ROUND_NAMES[T.round]}</span><b style="font-size:15px">${foe ? foe.name : '&mdash;'}</b><small>${foe ? $t('main.tourneyPanel.name_might_might', { name: CLASSES[foe.cls].name, might: might(foe) }) : ''}</small></div>
         <div><span>${me.name}</span><b class="num ${me.hp < maxHp(me) * 0.5 ? 'bad' : ''}">${Math.round(me.hp)}/${maxHp(me)}</b><small>${$t('main.tourneyPanel.health_might_might_v', { might: might(me), v: me.whet ? $t('main.tourneyPanel.blade_whetted') : '' })}</small></div>
@@ -3673,22 +3765,25 @@ const CMP_ROWS = [
   ['stunRes', $t('main.CMP_ROWS.stuns_shorter'), v => Math.round(v * 100) + '%'], ['critRes', $t('main.CMP_ROWS.fewer_critical_hits_taken'), v => Math.round(v * 100) + '%'],
   ['bleedRes', $t('main.CMP_ROWS.shrugs_off_bleeding'), v => Math.round(v * 100) + '%'], ['hamRes', $t('main.CMP_ROWS.shrugs_off_a_hamstring'), v => Math.round(v * 100) + '%'], ['armRes', $t('main.CMP_ROWS.shrugs_off_an_arm_wound'), v => Math.round(v * 100) + '%'],
 ];
-function pieceComparison(it, cur, vs) {
+function pieceComparison(it, cur, vs, preview = false) {
   const a = itemStats(it), b = vs && cur ? itemStats(cur) : null;
   const rows = CMP_ROWS.filter(([k]) => Math.abs(a[k]) > 1e-9 || (b && Math.abs(b[k]) > 1e-9)).map(([k, name, fmt]) => {
     const d = a[k] - (b ? b[k] : 0), flat = Math.abs(d) < 1e-9;
-    return `<div class="cmprow"><span>${name}</span><b class="num">${a[k] < -1e-9 ? '&minus;' : ''}${fmt(Math.abs(a[k]))}</b>${vs ? `<i class="num ${flat ? 'dim' : d > 0 ? 'good' : 'bad'}">${flat ? '=' : (d > 0 ? '+' : '&minus;') + fmt(Math.abs(d))}</i>` : ''}</div>`;
+    const value = v => (v < -1e-9 ? '&minus;' : '') + fmt(Math.abs(v));
+    const worn = vs && preview ? `<b class="num worn">${value(b ? b[k] : 0)}</b>` : '';
+    return `<div class="cmprow"><span>${name}</span>${worn}<b class="num">${value(a[k])}</b>${vs ? `<i class="num ${flat ? 'dim' : d > 0 ? 'good' : 'bad'}">${flat ? '=' : (d > 0 ? '+' : '&minus;') + fmt(Math.abs(d))}</i>` : ''}</div>`;
   }).join('');
-  return `<div class="cmprows">${vs ? `<div class="cmprow head">${$t('main.cmpCard.this_change')}</div>` : ''}${rows}</div>`;
+  const head = !vs ? '' : preview ? `<span></span><b>${$t('main.profile.worn')}</b><b>${$t('main.tips.new')}</b><i>${$t('main.tips.change')}</i>` : $t('main.cmpCard.this_change');
+  return `<div class="cmprows${vs && preview ? ' versus' : ''}">${vs ? `<div class="cmprow head">${head}</div>` : ''}${rows}</div>`;
 }
 function cmpCard(id, gid) {
   const it = anyItem(id);
   if (!it) return '';
   const g = gid ? byId(gid) : null, cur = g && g.gear ? g.gear[it.slot] : null, vs = !!g && cur !== it;
-  const side = (x, lbl) => `<div class="cmpside">${slotPic(x, it.slot)}<div><small>${lbl}</small><b>${x ? `<span class="rar r${x.r}">${RARITY[x.r]}</span> ${itemName(x)}` : it.slot === 'weapon' ? $t('main.cmpCard.side.a_practice_weapon_names', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : $t('main.cmpCard.side.nothing')}</b></div></div>`;
+  const side = (x, lbl) => `<div class="cmpside">${slotPic(x, it.slot, 36)}<div><small>${esc(lbl)}</small><b>${x ? `<span class="rar r${x.r}">${RARITY[x.r]}</span> ${esc(itemName(x))}` : it.slot === 'weapon' ? $t('main.cmpCard.side.a_practice_weapon_names', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : $t('main.cmpCard.side.nothing')}</b></div></div>`;
   const notes = [it.relic ? RELICS[it.relic].note : '', it.fit && FITS[it.fit] ? `${FITS[it.fit].name}: ${FITS[it.fit].what}` : '', it.mw ? $t('main.cmpCard.notes.master_wrought_better_than_its') : '', it.slot === 'weapon' ? $t('main.cmpCard.notes.only_a_name_can_use_it', { name: CLASSES[it.cls].name }) : ''].filter(Boolean);
-  return `<div class="cmp">${side(it, vs ? $t('main.cmpCard.this') : SLOT_INFO[it.slot].name)}${vs ? side(cur, $t('main.cmpCard.name_wears', { name: g.name })) : ''}</div>
-    ${pieceComparison(it, cur, vs)}
+  return `<div class="cmp">${vs ? side(cur, $t('main.cmpCard.name_wears', { name: g.name })) : ''}${side(it, vs ? $t('main.tips.new') : SLOT_INFO[it.slot].name)}</div>
+    ${pieceComparison(it, cur, vs, true)}
     ${notes.length ? `<div class="cmpnote">${notes.join('<br>')}</div>` : ''}`;
 }
 
@@ -3842,12 +3937,12 @@ function smithFit(it, k) {
 function smithWork(it) {
   const why = reforgeBlock(it), work = Object.keys(FITS).filter(k => FITS[k].weapon === (it.slot === 'weapon'));
   const blocked = it.fit ? stripBlock(it) : fitBlock(it, work[0]);
-  const refit = it.fit ? `<button data-act="strip" data-v="${it.id}"${blocked ? ' disabled' : ''}>${$t('main.smith.remove', { name: FITS[it.fit].name, n: stripCost(it) })}</button>`
-    : work.map(k => `<button data-act="fit" data-v="${it.id}" data-w="${k}"${blocked ? ' disabled' : ''}${tip(FITS[k].what)}><b>${FITS[k].name}</b><small>${smithFit(it, k)}</small></button>`).join('');
+  const refit = it.fit ? `<button data-act="strip" data-v="${it.id}"${blocked ? ` disabled${tip(blocked)}` : ''}>${$t('main.smith.remove', { name: FITS[it.fit].name, n: stripCost(it) })}</button>`
+    : work.map(k => `<button data-act="fit" data-v="${it.id}" data-w="${k}"${blocked ? ' disabled' : ''}${tip(blocked || FITS[k].what)}><b>${FITS[k].name}</b><small>${smithFit(it, k)}</small></button>`).join('');
   const left = $t('main.smith.remaining', { n: reforgeLimit() - reforgesDone() });
   const odds = it.mw ? '' : $t('main.smith.odds', { chance: Math.round(masterChance('reforge') * 100) });
   return `<div class="smithwork pane" data-pane="smithwork-${it.id}">
-    <button class="primary" data-act="reforge" data-v="${it.id}"${why ? ' disabled' : ''}>${it.r < 6 ? $t('main.smith.up', { grade: RARITY[it.r + 1], n: reforgeCost(it) }) : $t('main.smith.reforge')}</button>
+    <button class="primary" data-act="reforge" data-v="${it.id}"${why ? ` disabled${tip(why)}` : ''}>${it.r < 6 ? $t('main.smith.up', { grade: RARITY[it.r + 1], n: reforgeCost(it) }) : $t('main.smith.reforge')}</button>
     <small class="${why ? 'bad' : ''}">${why || left + ' ' + odds}</small>
     <h4>${it.fit ? $t('main.smith.fitted') : $t('main.smith.chooseFit', { n: fitCost(it) })}</h4>
     ${blocked ? `<small class="bad">${blocked}</small>` : ''}${refit}
@@ -7051,7 +7146,7 @@ document.addEventListener('fullscreenchange', () => { if (G) { renderTop(); if (
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || !G) return;
   if (e.repeat) { e.preventDefault(); e.stopPropagation(); return; }      // held down, it would open the menu and shut it again for as long as it was held
-  { const tb = $('#tip'); if (tb && !tb.hidden) { const byKey = tb.dataset.by === 'key'; hideTip(); if (byKey) { e.preventDefault(); e.stopPropagation(); return; } } }
+  if (!$('#tip').hidden) hideTip();
   if (menuOpen()) {                           // in the menu, Esc goes back a page, and from the first page back to the game
     e.preventDefault(); e.stopPropagation();
     if (ui.menuPage && ui.menuPage !== 'main') ACTIONS.menupage('main'); else ACTIONS.close();

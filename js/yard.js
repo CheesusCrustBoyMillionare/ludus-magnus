@@ -2205,23 +2205,49 @@ function sceneDust(ctx, p, x, y, w, h) {
     ctx.fillStyle = 'rgba(214,196,160,' + (0.62 * (1 - p)).toFixed(3) + ')'; for (let dy = -r; dy <= r; dy++) { const hw = Math.round(Math.sqrt(r * r - dy * dy)); ctx.fillRect(Math.round(cx - hw), Math.round(cy + dy), hw * 2 + 1, 1); } }
 }
 
-// A card for the fighter the mouse is resting on in the yard: who he is, how he stands this week, and what he is set to.
-// Written as text of the page beside him, so that it can be read at any size of picture.
+// The fighter in the yard and his name in the roster show the same weekly figures.
+function fighterBrief(g) {
+  const safe = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const hp = typeof maxHp === 'function' ? maxHp(g) : g.hp;
+  const bar = (label, v, max, cls, word) => `<div class="yb"><i>${label}</i><u><s class="${cls}" style="width:${clamp(Math.round(v / max * 100), 0, 100)}%"></s></u><em>${word}</em></div>`;
+  const doing = g.away && typeof todayNote === 'function' ? todayNote(g)
+    : g.injury > 0 ? $t('yard.fighterCard.doing.injured_injury_week_v_to_mend', { injury: g.injury, v: g.injury === 1 ? '' : 's' })
+    : ({ rest: $t('yard.fighterCard.doing.resting'), str: $t('yard.fighterCard.doing.drilling_strength'), agi: $t('yard.fighterCard.doing.drilling_agility'), skl: $t('yard.fighterCard.doing.drilling_skill'), spar: $t('yard.fighterCard.doing.sparring'), teach: $t('yard.fighterCard.doing.teaching_the_others') }[g.activity] || $t('yard.fighterCard.doing.resting')) + (g.auto ? $t('yard.fighterCard.doing.the_doctores_choice') : '');
+  const who = [typeof RANKS !== 'undefined' && RANKS[g.rank] && RANKS[g.rank].name, typeof CLASSES !== 'undefined' && CLASSES[g.cls] && CLASSES[g.cls].name].filter(Boolean);
+  return `<div class="fighterbrief">
+    <b>${safe(g.name)}</b><small>${safe(who.join(' · '))}${typeof rating === 'function' ? $t('yard.fighterCard.html.power_rating', { rating: rating(g) }) : ''}</small>
+    ${bar($t('yard.fighterCard.html.health'), g.hp, hp, 'hp', Math.round(g.hp) + '/' + hp)}
+    ${bar($t('yard.fighterCard.html.fatigue'), g.fatigue, 100, 'ft', Math.round(g.fatigue))}
+    ${bar($t('yard.fighterCard.html.morale'), g.morale, 100, 'mo', Math.round(g.morale))}
+    <p>${safe(doing)}${g.perkPending > 0 ? ` ${$t('yard.fighterCard.html.a_perk_to_choose')}` : ''}</p>
+  </div>`;
+}
 function fighterCard(cv, h) {
   let el = document.getElementById('ycard');
   const g = h && h.fighter && typeof byId === 'function' ? byId(h.fighter) : null;
   if (!g) { if (el && !el.hidden) el.hidden = true; return; }
+  if (typeof tipTarget !== 'undefined' && tipTarget === cv) hideTip();
   if (!el) { if (!cv.parentNode) return; el = document.createElement('div'); el.id = 'ycard'; el.setAttribute('aria-hidden', 'true'); cv.parentNode.insertBefore(el, cv.nextSibling); }
-  const sc = cv.clientWidth / YARD.W, cx = cv.offsetLeft + cv.clientLeft + (h.x0 + h.x1) / 2 * sc, top = cv.offsetTop + cv.clientTop + h.y0 * sc, below = h.y0 * sc < 96;
-  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'), mhp = typeof maxHp === 'function' ? maxHp(g) : g.hp, bar = (label, v, max, cls, word) => '<div class="yb"><i>' + label + '</i><u><s class="' + cls + '" style="width:' + clamp(Math.round(v / max * 100), 0, 100) + '%"></s></u><em>' + word + '</em></div>';
-  const doing = g.injury > 0 ? $t('yard.fighterCard.doing.injured_injury_week_v_to_mend', { injury: g.injury, v: g.injury === 1 ? '' : 's' }) : ({ rest: $t('yard.fighterCard.doing.resting'), str: $t('yard.fighterCard.doing.drilling_strength'), agi: $t('yard.fighterCard.doing.drilling_agility'), skl: $t('yard.fighterCard.doing.drilling_skill'), spar: $t('yard.fighterCard.doing.sparring'), teach: $t('yard.fighterCard.doing.teaching_the_others') }[g.activity] || $t('yard.fighterCard.doing.resting')) + (g.auto ? $t('yard.fighterCard.doing.the_doctores_choice') : '');
-  const html = '<b>' + esc(g.name) + '</b><small>' + esc((typeof RANKS !== 'undefined' && RANKS[g.rank] ? RANKS[g.rank].name + ' &middot; ' : '') + (typeof CLASSES !== 'undefined' && CLASSES[g.cls] ? CLASSES[g.cls].name : '')).replace('&amp;middot;', '&middot;') + (typeof rating === 'function' ? $t('yard.fighterCard.html.power_rating', { rating: rating(g) }) : '') + '</small>'
-    + bar($t('yard.fighterCard.html.health'), g.hp, mhp, 'hp', Math.round(g.hp) + '/' + mhp) + bar($t('yard.fighterCard.html.fatigue'), g.fatigue, 100, 'ft', Math.round(g.fatigue)) + bar($t('yard.fighterCard.html.morale'), g.morale, 100, 'mo', Math.round(g.morale))
-    + '<p>' + esc(doing) + (g.perkPending > 0 ? ` ${$t('yard.fighterCard.html.a_perk_to_choose')}` : '') + '</p>';
+  const html = fighterBrief(g);
   if (el._html !== html) { el._html = html; el.innerHTML = html; }
-  const left = clamp(Math.round(cx), cv.offsetLeft + 78, cv.offsetLeft + cv.clientWidth - 78), y = Math.round(below ? cv.offsetTop + cv.clientTop + h.y1 * sc + 14 : top - 6), pos = left + ',' + y + ',' + below;
-  if (el._pos !== pos) { el._pos = pos; el.style.left = left + 'px'; el.style.top = y + 'px'; el.className = below ? 'below' : ''; }
   if (el.hidden) el.hidden = false;
+  // Use the room over or under him. In a shallow yard the card can stand to his side instead.
+  const w = el.offsetWidth, height = el.offsetHeight, sc = cv.clientWidth / YARD.W;
+  const top = h.y0 * sc, foot = h.y1 * sc, cx = (h.x0 + h.x1) / 2 * sc;
+  let x = cx - w / 2, y;
+  if (top >= height + 8) y = top - height - 6;
+  else if (cv.clientHeight - foot >= height + 8) y = foot + 6;
+  else {
+    x = cx < cv.clientWidth / 2 ? h.x1 * sc + 6 : h.x0 * sc - w - 6;
+    y = (top + foot - height) / 2;
+  }
+  // A landscape phone can show only part of the yard below the controls.
+  const rect = cv.getBoundingClientRect(), zoom = rect.width / cv.offsetWidth || 1;
+  const first = (4 - rect.top) / zoom, last = (innerHeight - 4 - rect.top) / zoom - height;
+  const left = Math.round(cv.offsetLeft + cv.clientLeft + clamp(x, 2, Math.max(2, cv.clientWidth - w - 2)));
+  y = Math.round(cv.offsetTop + cv.clientTop + clamp(clamp(y, 2, Math.max(2, cv.clientHeight - height - 2)), first, last));
+  const pos = left + ',' + y;
+  if (el._pos !== pos) { el._pos = pos; el.style.left = left + 'px'; el.style.top = y + 'px'; }
 }
 
 // ---------- over either picture: what the mouse is on, the doors of a place just come into, the half light of one just left ----------
@@ -2281,7 +2307,7 @@ function sceneOver(cv, T, tab) {
   }
   // what the mouse is on: a gold line round anything that can be clicked, with a word about it along the foot; and on the
   // open floor of a place he is in, a faint mark where a click would send him
-  const m = F.hover; let cur = '';
+  const m = F.hover; let cur = '', fighter = null;
   if (m && F.wipe < 0) {
     const h = sceneHit(m.x, m.y), walk = inside && (!h || h.low) && typeof sceneSpot === 'function' ? sceneSpot(tab, m.x, m.y) : null;
     if (walk) { ctx.globalAlpha = 0.3 + 0.15 * Math.sin(T * 6); R(walk.x - 4, walk.y - 1, 9, 2, '#f5d584'); R(walk.x - 2, walk.y - 2, 5, 4, '#f5d584'); ctx.globalAlpha = 1; }
@@ -2290,13 +2316,13 @@ function sceneOver(cv, T, tab) {
       const x0 = Math.max(1, h.x0), y0 = Math.max(1, h.y0), x1 = Math.min(YARD.W - 1, h.x1), y1 = Math.min(YARD.H - 1, h.y1), c = '#f5d584';
       ctx.globalAlpha = 0.6 + 0.3 * Math.sin(T * 6);
       R(x0, y0, x1 - x0, 1, c); R(x0, y1 - 1, x1 - x0, 1, c); R(x0, y0, 1, y1 - y0, c); R(x1 - 1, y0, 1, y1 - y0, c); ctx.globalAlpha = 1;
-      fighterCard(cv, h);
+      if (h.fighter) fighter = h;
       const say = sceneWord(h);
       if (say) { const w = provTextW(say) + 10, x0 = Math.round(YARD.W / 2 - w / 2); R(x0, 178, w, 10, 'rgba(24,16,10,.9)'); provText(ctx, say, x0 + 5, 180, c); }
     }
   }
   if (cv.style.cursor !== cur) cv.style.cursor = cur;
-  if (cur !== 'pointer') fighterCard(cv, null);
+  fighterCard(cv, fighter);
   dayTurn(ctx, YARD.W, YARD.H);
 }
 // Where the mouse is over the picture, kept for the line round what it is on (sceneOver).

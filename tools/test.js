@@ -1468,6 +1468,63 @@ test('the arena: the championship, novices, wagers, stakes, runs and a clean swe
   assert(!badNumber(G), 'the arena left a bad number');
 }));
 
+test('shared tooltips keep the keyboard description, plain text and the reason a control is unavailable', () => wholeGame()(function () {
+  newGame(); G.tut.on = false; $('#tutor').hidden = true;
+  const el = document.createElement('button'), box = $('#tip'), attrs = { 'aria-describedby': 'moveDetail1' };
+  el.getAttribute = k => attrs[k] || null;
+  el.setAttribute = (k, v) => { attrs[k] = v; };
+  el.removeAttribute = k => { delete attrs[k]; };
+  el.getBoundingClientRect = () => ({ left: 30, top: 40, width: 100, height: 24, bottom: 64, right: 130 });
+  el.dataset.tip = 'Wait for <Marcus> & Lucius.\nTwo more weeks.';
+  el.textContent = 'Wait'; attrs['aria-keyshortcuts'] = 'W';
+  keyTip(el, el);
+  assert(!box.hidden && box.dataset.by === 'key' && box.innerHTML.includes('<kbd>W</kbd>') &&
+    box.innerHTML.includes('&lt;Marcus> &amp; Lucius.\nTwo more weeks.'), 'preserve plain words and the active key');
+  assert(attrs['aria-describedby'] === 'moveDetail1 tip', 'retain the control’s existing explanation');
+  hideTip();
+  assert(box.hidden && attrs['aria-describedby'] === 'moveDetail1', 'dismissal restores the original description');
+  el.disabled = true; keyTip(el, el);
+  assert(box.innerHTML.includes('Unavailable') && box.innerHTML.includes('Two more weeks') && !box.innerHTML.includes('<kbd>'), 'a disabled action has a reason in place of a key');
+  el.disabled = false; attrs['aria-disabled'] = 'true';
+  assert(tipCopy(el).includes('Unavailable'), 'the same treatment for a blocked order that can still take focus');
+  hideTip();
+}));
+
+test('shared tooltips give the yard and roster the same vitals, with class, portrait and mastery details on focus', () => wholeGame()(function () {
+  newGame(); G.tut.on = false;
+  const g = G.roster[0], box = $('#tip'), el = document.createElement('span');
+  g.name = 'A & B'; g.hp = 32; g.fatigue = 48; g.morale = 73; g.injury = 2; g.perkPending = 1;
+  g.stats = { str: 17, agi: 12, skl: 14 };
+  el.dataset.fighterTip = String(g.id); fillTip(box, el);
+  const card = fighterBrief(g);
+  assert(card === box.innerHTML && ['A &amp; B', '32/' + maxHp(g), '48', '73', '2 weeks to mend', 'a perk to choose'].every(s => card.includes(s)), 'same fighter and weekly orders');
+  assert(gladCard(g).includes(`data-fighter-tip="${g.id}"`), 'his roster name is the keyboard equivalent');
+  const detail = gladDetail(g);
+  assert(detail.includes(classLabel(g.cls)) && detail.includes(`data-portrait="${g.id}" role="img" tabindex="0"`) && detail.includes(esc(faceTip(g))), 'portrait and class can be reached');
+  el.dataset = { portrait: String(g.id), tip: faceTip(g) }; fillTip(box, el);
+  assert(box.innerHTML.includes('A &amp; B') && box.innerHTML.includes('Bandaged') && box.innerHTML.includes(CLASSES[g.cls].name), 'who the mood and scars belong to');
+  const c = classTip('retiarius');
+  assert(['No shield', '23%', 'Reach', '22', 'Agility', 'Skill'].every(s => c.includes(s)) && classTip('unknown') === '', 'show both equally favoured skills and no invented shield');
+  const a = abilitiesKnown(g)[0], moves = abilityBlock(g);
+  assert(moves.includes(`tabindex="0" data-move-tip="${esc(a.name)}"`) && moves.includes(esc(abilityTags(a, g).join(' · '))), 'the ability’s effects are available before its first use');
+}));
+
+test('shared tooltips compare worn, new and changed bonuses, including empty slots and stale items', () => wholeGame()(function () {
+  newGame();
+  const g = G.roster[0], spare = makeItem('weapon', 2, g.cls), arm = makeItem('arms', 1);
+  G.armoury = [spare, arm]; g.name = 'A & B'; g.gear.weapon = makeItem('weapon', 0, g.cls);
+  const card = cmpCard(spare.id, g.id);
+  assert(card.includes('A &amp; B wears') && card.includes('Worn') && card.includes('New') && card.includes('Change'), 'name both pieces and all columns');
+  assert(card.includes('>7%</b><b class="num">16%</b>') && card.includes('+9%'), 'show the old value, the proposed one and the gain');
+  g.gear.arms = makeItem('arms', 2);
+  const lower = cmpCard(arm.id, g.id);
+  assert(lower.includes('num bad') && lower.includes('&minus;') && lower.includes('num dim">='), 'negative and unchanged figures are distinct without colour');
+  delete g.gear.weapon;
+  const empty = cmpCard(spare.id, g.id);
+  assert(empty.includes('practice') && empty.includes('>0%</b>') && empty.includes('+16%'), 'compare to a practice weapon when nothing is worn');
+  assert(!cmpCard(spare.id).includes('Change') && !cmpCard(99999999, g.id), 'single pieces and missing pieces have no misleading comparison');
+}));
+
 test('blacksmith and forge: comparisons include damage, protection and the difference from worn gear', () => wholeGame()(function () {
   newGame();
   const g = G.roster[0], blade = makeItem('weapon', 2, g.cls), plate = makeItem('chest', 2);

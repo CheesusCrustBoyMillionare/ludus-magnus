@@ -67,14 +67,35 @@
   // ---------- explanations for the keyboard ----------
   function showTipFor(el) {
     if (!st.tabbing || !el.closest) return;
-    const t = el.closest('[data-tip], [data-cmp]'), box = q('#tip');
-    if (!t || !box || t.tagName === 'CANVAS') return;
-    fillTip(box, t);
-    if (box.hidden) return;
-    box.dataset.by = 'key';
-    const r = t.getBoundingClientRect();
-    placeTip({ clientX: r.left - 6, clientY: r.bottom - 8 }, null, t.matches(TIP_BTN) ? t : null);          // under it, and clear of it
+    let src = el.closest(TIP_SOURCE);
+    if (el.matches('.tipreason')) {
+      src = el.previousElementSibling;
+      if (src) src.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    } else if (!src && el.matches('.smithlist [data-act=rowsel]')) src = el.querySelector('[data-cmp]');
+    keyTip(el, src);
   }
+
+  // Keep native disabled buttons disabled. A separate stop lets a keyboard reader find
+  // their explanations without making the action (or an enclosing clickable row) fire.
+  function reasons() {
+    for (const t of qa('.tipreason')) {
+      const b = t.previousElementSibling;
+      if (!b || !b.matches('button:disabled[data-tip]')) t.remove();
+    }
+    for (const b of qa('button:disabled[data-tip]')) {
+      if (!b.dataset.tip || (b.nextElementSibling && b.nextElementSibling.matches('.tipreason'))) continue;
+      const t = doc.createElement('span');
+      t.className = 'tipreason'; t.tabIndex = 0;
+      t.setAttribute('role', 'note');
+      t.setAttribute('aria-label', b.getAttribute('aria-label') || b.textContent.trim() || $t('main.events.unavailable'));
+      b.after(t);
+    }
+  }
+  doc.addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.tipreason')) {
+      e.preventDefault(); e.stopImmediatePropagation();
+    }
+  }, true);
 
   // ---------- Enter and Space on what is not a real button ----------
   doc.addEventListener('keydown', e => {
@@ -167,7 +188,7 @@
     for (const l of qa('.lbl:not([data-a11y]), .gl:not([data-a11y])')) { l.dataset.a11y = '1'; const p = l.parentElement, t = (l.textContent || '').trim(); if (p && t && !p.hasAttribute('role') && p.querySelector('button, [role=button], [data-act]')) { p.setAttribute('role', 'group'); p.setAttribute('aria-label', t); } }
     { const mb = q('#muteBtn'); if (mb) { const on = !mb.classList.contains('off'); if (mb.getAttribute('aria-pressed') !== String(on)) mb.setAttribute('aria-pressed', on); } }
     // pictures: a face beside its owner's name says nothing; an icon that stands alone for a word says the word
-    for (const cv of qa('canvas:not(#yard):not(#village):not(#wildCanvas):not(#arenaCanvas):not(#wildMini):not([aria-hidden]), i.ic:not([aria-hidden])')) cv.setAttribute('aria-hidden', 'true');
+    for (const cv of qa('canvas:not(#yard):not(#village):not(#wildCanvas):not(#arenaCanvas):not(#wildMini):not([tabindex]):not([aria-hidden]), i.ic:not([aria-hidden])')) cv.setAttribute('aria-hidden', 'true');
     { const mm = doc.getElementById('wildMini'); if (mm && !mm.hasAttribute('role')) { mm.setAttribute('role', 'img'); mm.setAttribute('aria-label', $t('a11y.pass.a_small_map_of_the_province')); } }
     for (const el of qa('.stylemark:not([role]), .sk:not([role])')) { const t = first(el.dataset.tip); if (t) { el.setAttribute('role', 'img'); el.setAttribute('aria-label', t); } }
     for (const el of qa('.pips:not([role])')) { const s = el.textContent || '', n = (s.match(/●/g) || []).length; el.setAttribute('role', 'img'); el.setAttribute('aria-label', $t('a11y.pass.n_of_length', { n, length: s.trim().length })); }
@@ -177,6 +198,7 @@
     // explanations are read out with the buttons they belong to
     for (const el of qa('button[data-tip]:not([aria-description]), [role=button][data-tip]:not([aria-description])')) { const t = (el.dataset.tip || '').replace(/\n/g, ' '); if (t && t !== el.getAttribute('aria-label')) el.setAttribute('aria-description', t); }
 
+    reasons();
     tendModal();
 
     // the keyboard goes back where it was
@@ -218,7 +240,7 @@
     { const dm = q('#dev .devmsg'); if (dm && dm.textContent !== st.devMsg) { st.devMsg = dm.textContent; say(st.devMsg); } }
   }
   function queue() { if (st.queued) return; st.queued = true; Promise.resolve().then(pass); }
-  new MutationObserver(queue).observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+  new MutationObserver(queue).observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'disabled'] });
 
   // ---------- a fight, read out ----------
   // The sand is a picture. Two things are said of it. Each new line of its log (the same lines the Log button shows).
