@@ -819,15 +819,17 @@ const modalQueue = [];
 const isAssignmentReport = html => !!html && html.startsWith('<div class="assignment"');
 const isTriumph = html => !!html && html.startsWith('<div class="triumph">');
 const isRestart = html => !!html && html.startsWith('<div class="restart">');
-function showModal(html) { modalQueue.push(html); if (modalQueue.length === 1) paintModal(); }
-function paintModal() {
-  const m = $('#modal');
+function showModal(html) { modalQueue.push(html); if (modalQueue.length === 1) paintModal(true); }
+function paintModal(fresh = false) {
+  const m = $('#modal'), box = $('#modalBox');
   if (!modalQueue.length) { m.hidden = true; return; }
-  $('#modalBox').innerHTML = modalQueue[0];
+  upgradeEnd();
+  const previous = box.className;
+  box.innerHTML = modalQueue[0];
+  box.classList.toggle('noticebox', /^<div class="(tnews|leavegames)"/.test(modalQueue[0]));
   $('#modalBox').classList.toggle('reportbox', /^<div class="res[ "]/.test(modalQueue[0]));
   const event = modalQueue[0].startsWith('<div class="ev">');
   $('#modalBox').classList.toggle('evbox', event);
-  if (event) $('#modalBox').scrollTop = 0;
   $('#modalBox').classList.toggle('helpbox', modalQueue[0].startsWith('<div class="help">'));
   $('#modalBox').classList.toggle('freebox', modalQueue[0].startsWith('<div class="freedom"'));
   $('#modalBox').classList.toggle('assignmentbox', isAssignmentReport(modalQueue[0]));
@@ -846,6 +848,9 @@ function paintModal() {
   $('#modalBox').classList.toggle('triumphbox', triumph);
   const restart = isRestart(modalQueue[0]);
   $('#modalBox').classList.toggle('restartbox', restart);
+  // Refreshing a panel keeps its place. The next notice starts at its own heading.
+  box._fresh = fresh || m.hidden || previous !== box.className;
+  if (event || box._fresh) m.scrollTop = box.scrollTop = 0;
   paintHelpMarks();
   m.hidden = false;
   if (heir || triumph || restart || modsOpen() || makerOpen()) {
@@ -865,11 +870,13 @@ function paintModal() {
   });
 }
 function closeModal() {
+  if (modalQueue[0]?.startsWith('<div class="saves">')) ui.confirmSlot = null;
+  if (journalUp()) ui.dropArm = null;
   if (isRestart(modalQueue[0])) ui.restart = null;
   if (atExchange()) ui.visitTarget = ui.visitCheck = null;
   if (modalQueue[0] && modalQueue[0].startsWith('<div class="perkbox">')) ui.perkArm = null;
   if (isAssignmentReport(modalQueue[0])) { G.reports.shift(); save(); }
-  modalQueue.shift(); paintModal();
+  modalQueue.shift(); paintModal(true);
   if (!modalQueue.length && titleScreen) { titleScreen.el.inert = false; titleWrite(true); }      // (a window shut over the main menu: the menu can be reached again, says what is so now, and has the keyboard)
 }
 const okBtn = (label) => `<div class="row"><button class="primary" data-act="close">${label || $t('main.okBtn.continue')}</button></div>`;
@@ -897,14 +904,22 @@ function render() {
 // The bar down the right-hand side: the day's figures and the two buttons that move time on,
 // then (from renderTabs) the screens, and at the foot the saves and the small switches.
 // The purse and the fame in the bar at the side are seen to move: when either changes, the figure runs from what it was to
-// what it is over most of a second, and what was gained or lost rises beside it and fades. (Not when the pictures are held
-// still; and not when another campaign has been opened, or an heir has taken over, when the figures are simply different.)
-const TICK = { den: null, fame: null, key: '', week: 0, raf: 0 };
+// what it is over most of a second. With reduced motion, just show the new figure and its signed change.
+const TICK = { den: null, fame: null, key: '', day: 0, raf: 0, tags: {} };
+const motionOff = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const tickAt = (t, now) => { const p = clamp((now - t.t0) / 700, 0, 1), e = 1 - Math.pow(1 - p, 3); return Math.round(t.from + (t.to - t.from) * e); };
 function tickNum(k, v) {
   const now = performance.now(), key = slot + ':' + (G.dynasty ? G.dynasty.gen : 0), other = TICK.key !== key || G.day < TICK.day, t = TICK[k];
-  if (other || !t) { TICK[k] = { from: v, to: v, t0: 0 }; return v; }
-  if (t.to !== v) { const d = v - t.to; TICK[k] = { from: tickAt(t, now), to: v, t0: now }; tickFloat(k, d); if (!TICK.raf) TICK.raf = requestAnimationFrame(tickRun); setTimeout(tickRun, 760); }      // (and once more when it should be done, in case no frame came)
+  if (other || !t) {
+    TICK.tags[k]?.remove(); delete TICK.tags[k];
+    TICK[k] = { from: v, to: v, t0: 0 }; return v;
+  }
+  if (t.to !== v) {
+    const still = motionOff();
+    TICK[k] = { from: still ? v : tickAt(t, now), to: v, t0: now };
+    tickFloat(k, v - t.to);
+    if (!still && !TICK.raf) TICK.raf = requestAnimationFrame(tickRun);
+  }
   return tickAt(TICK[k], now);
 }
 function tickRun() {
@@ -912,13 +927,26 @@ function tickRun() {
   for (const [k, id] of [['den', 'tkDen'], ['fame', 'tkFame']]) { const t = TICK[k], el = document.getElementById(id); if (!t) continue; const v = tickAt(t, now); if (el && el.textContent !== String(v)) el.textContent = v; if (now - t.t0 < 700) going = true; }
   TICK.raf = going ? requestAnimationFrame(tickRun) : 0;
 }
-// What was gained or lost, rising beside the figure. Kept outside the bar, which is written afresh after every action.
+// The bar is replaced after every action. Keep one change per figure outside it, in viewport pixels.
 function tickFloat(k, d) {
-  const at = document.getElementById(k === 'den' ? 'tkDen' : 'tkFame'); if (!at || !d) return;
-  const r = at.getBoundingClientRect(); if (!r.width) return;
+  if (!d) return;
+  const change = (d > 0 ? '+' : '\u2212') + Math.abs(d);
+  const text = k === 'den' ? $t('main.feedback.purse', { change }) : $t('main.feedback.fame', { change });
+  feedback(text);
+  TICK.tags[k]?.remove();
+  const at = document.getElementById(k === 'den' ? 'tkDen' : 'tkFame'); if (!at) return;
+  const r = at.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top >= innerHeight) return;
   const el = document.createElement('i'); el.className = 'tkf ' + (d > 0 ? 'up' : 'down') + (k === 'fame' ? ' fame' : ''); el.setAttribute('aria-hidden', 'true');
-  el.textContent = (d > 0 ? '+' : '\u2212') + Math.abs(d); el.style.left = Math.round(Math.min(r.right + 4, innerWidth - el.textContent.length * 8 - 6)) + 'px'; el.style.top = Math.round(r.top + (document.querySelectorAll('.tkf').length % 3) * 9) + 'px';
-  document.body.appendChild(el); setTimeout(() => el.remove(), 1500);
+  el.textContent = text; document.body.appendChild(el); TICK.tags[k] = el;
+  const { width, height } = el.getBoundingClientRect(), low = innerHeight - height - 6;
+  const left = clamp(r.left - width - 24, 6, innerWidth - width - 6);
+  let top = clamp(r.top + (r.height - height) / 2, 6, low);
+  const other = TICK.tags[k === 'den' ? 'fame' : 'den']?.getBoundingClientRect();
+  if (other && top < other.bottom + 4 && top + height > other.top - 4 && left < other.right && left + width > other.left) {
+    top = other.bottom + 4 <= low ? other.bottom + 4 : Math.max(6, other.top - height - 4);
+  }
+  el.style.left = Math.round(left) + 'px'; el.style.top = Math.round(top) + 'px';
+  setTimeout(() => { el.remove(); if (TICK.tags[k] === el) delete TICK.tags[k]; }, 1500);
 }
 // Over each of the four figures of the bar there is a small picture of what it counts (sidePic, in art.js), where the
 // bar has the height for one: the styles put it away where it has not. What each is to show is read off the campaign
@@ -1236,11 +1264,22 @@ function pgMost(p, l, items, start, least) {
   pgShow(l, items, start, start + lo);
   return lo;
 }
+function feedback(detail) { document.dispatchEvent(new CustomEvent('feedback', { detail })); }
 function pgBar(l, pg, n) {
   if (l._pgbar) l._pgbar.remove();
   const k = l.dataset.pg, b = document.createElement('div');
-  b.className = 'pager pgbar'; b.setAttribute('role', 'group'); b.setAttribute('aria-label', $t('main.pgBar.pages_of_v', { v: l.dataset.pgName || $t('main.pgBar.the_list') }));
-  b.innerHTML = `<button class="mini" data-act="pgturn" data-v="${k}" data-w="-1" ${pg > 0 ? '' : 'disabled'}${tip($t('main.pgBar.the_page_before_key_pageup'))} aria-label="${$t('main.pgBar.the_page_before')}">&lsaquo;</button><span>${pg + 1} / ${n}</span><button class="mini" data-act="pgturn" data-v="${k}" data-w="1" ${pg < n - 1 ? '' : 'disabled'}${tip($t('main.pgBar.the_next_page_key_pagedown'))} aria-label="${$t('main.pgBar.the_next_page')}">&rsaquo;</button>`;
+  const title = $t('main.pgBar.pages_of_v', { v: l.dataset.pgName || $t('main.pgBar.the_list') });
+  const page = $t('main.pgBar.page', { page: pg + 1, total: n });
+  // The first bar reserves its height while the rows are being fitted.
+  const rows = l._pages && l._pages[pg];
+  const range = rows ? $t('main.pgBar.range', { start: rows[0] + 1, end: rows[1], count: l._items.length }) : '';
+  b.className = 'pager pgbar'; b.setAttribute('role', 'group'); b.setAttribute('aria-label', title);
+  b.style.setProperty('--progress', (pg + 1) / n * 100 + '%');
+  b._summary = [title, page, range].join('. ');
+  const turn = (d, key, disabled, hint, label) => `<button class="mini" data-act="pgturn" data-v="${esc(k)}" data-w="${d}"${disabled ? ' disabled' : tip(hint)} aria-label="${esc(label)}" aria-keyshortcuts="${key}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d < 0 ? 'M11 2 5 8l6 6' : 'M5 2l6 6-6 6'}"/></svg></button>`;
+  b.innerHTML = turn(-1, 'PageUp', pg === 0, $t('main.pgBar.the_page_before_key_pageup'), $t('main.pgBar.the_page_before'))
+    + `<span>${esc(page)} <small>${esc(range)}</small></span>`
+    + turn(1, 'PageDown', pg === n - 1, $t('main.pgBar.the_next_page_key_pagedown'), $t('main.pgBar.the_next_page'));
   const at = l.dataset.pgAt && pgPane(l).querySelector(l.dataset.pgAt);
   if (at) at.append(b); else if (pgPane(l) === l || l.hasAttribute('data-pg-inline')) l.append(b); else l.after(b);
   l._pgbar = b;
@@ -1281,16 +1320,25 @@ function pagePane(p) {
 // The list a page is turned in by a key: the one the keyboard is in, or else the one with the chosen row, or else the first.
 function pgTurn(d, l) {
   const top = !$('#modal').hidden ? $('#modalBox') : manOpen() ? $('#man') : $('#view');
-  const paged = top ? [...top.querySelectorAll('[data-pg]')].filter(x => x._pages) : [];
-  l = l || paged.find(x => x.contains(document.activeElement) || (x._pgbar && x._pgbar.contains(document.activeElement))) || paged.find(x => x.querySelector('.sel, [aria-current="true"]')) || paged[0];
+  const active = document.activeElement;
+  if (!l && top) {
+    const paged = [...top.querySelectorAll('[data-pg]')].filter(x => x._pages && x.getClientRects().length && !x.closest('[inert]'));
+    l = paged.find(x => x.contains(active) || x._pgbar?.contains(active)) || paged.find(x => x.querySelector('.sel, [aria-current="true"]')) || paged[0];
+  }
   if (!l || !l._pages) return false;
   const k = l.dataset.pg, to = clamp((ui.pg[k] || 0) + d, 0, l._pages.length - 1);
   if (to === ui.pg[k]) return true;
-  const byKey = l._pgbar && l._pgbar.contains(document.activeElement) ? document.activeElement.dataset.w : null;
+  const byKey = l._pgbar?.contains(active) ? active.dataset.w : active && l.contains?.(active) ? d : null;
   ui.pg[k] = to;
   pagePane(pgPane(l));
   paintPortraits(pgPane(l));      // (the rows turned to were put away when the screen was painted, and a face or a piece is fitted to the place it has: dotFit in art.js)
-  if (byKey && l._pgbar) { const b = l._pgbar.querySelector(`[data-w="${byKey}"]`); const to = b && !b.disabled ? b : l._pgbar.querySelector('button:not(:disabled)'); if (to) to.focus(); }
+  if (l._pgbar) {
+    if (byKey) {
+      const next = l._pgbar.querySelector(`[data-w="${byKey}"]:not(:disabled)`) || l._pgbar.querySelector('button:not(:disabled)');
+      if (next) { next.focus({ preventScroll: true }); next.scrollIntoView({ block: 'nearest' }); }
+    }
+    feedback(l._pgbar._summary);
+  }
   return true;
 }
 
@@ -3648,6 +3696,8 @@ function refreshSaves(msg, err) {
 // After the game in memory has been replaced: forget selections and redraw everything.
 function afterLoad() {
   titleEnd();
+  upgradeEnd();
+  TICK.key = '';
   ui.failedSlot = 0;
   noticeWrite('saveok', '');
   ui.restart = null;
@@ -4862,19 +4912,24 @@ function upgradeShow(find, change) {
   let was = null;
   try { const a = find(); if (a && a.cv && a.cv.width && a.cv.offsetWidth) { was = document.createElement('canvas'); was.width = a.cv.width; was.height = a.cv.height; was.getContext('2d').drawImage(a.cv, 0, 0); } } catch (e) { was = null; }
   const done = change();
-  if (!done || !was) return done;
+  if (!done) return done;
   upgradeEnd();
-  ui.upshow = { find, was, asked: performance.now(), t0: 0, el: null, old: null, still: typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches };
-  requestAnimationFrame(upgradeStep);
+  if (!was) return done;
+  ui.upshow = { find, was, asked: performance.now(), t0: 0, el: null, old: null, still: motionOff(), tab: ui.tab, man: ui.man };
+  ui.upshow.raf = requestAnimationFrame(upgradeStep);
   return done;
 }
-function upgradeEnd() { const u = ui.upshow; if (u && u.el) u.el.remove(); ui.upshow = null; }
+function upgradeEnd() {
+  const u = ui.upshow; if (!u) return;
+  cancelAnimationFrame(u.raf); u.el?.remove(); ui.upshow = null;
+}
 function upgradeStep() {
   const u = ui.upshow; if (!u) return;
+  if (u.tab !== ui.tab || u.man !== ui.man) { upgradeEnd(); return; }
   const now = performance.now(); let a = null;
   try { a = u.find(); } catch (e) { a = null; }
   const there = a && a.cv && a.cv.offsetWidth > 0 && (a.box || !a.part);
-  if (!there) { if (u.t0 || now - u.asked > UPSHOW.wait) upgradeEnd(); else requestAnimationFrame(upgradeStep); return; }      // (its picture is not yet on the page again; or it has been taken off it)
+  if (!there) { if (u.t0 || now - u.asked > UPSHOW.wait) upgradeEnd(); else u.raf = requestAnimationFrame(upgradeStep); return; }      // (its picture is not yet on the page again; or it has been taken off it)
   const b = a.box || [0, 0, 1, 1], r = a.cv.getBoundingClientRect();
   if (!u.el) {
     const sx = Math.round(b[0] * u.was.width), sy = Math.round(b[1] * u.was.height), sw = Math.max(1, Math.round((b[2] - b[0]) * u.was.width)), sh = Math.max(1, Math.round((b[3] - b[1]) * u.was.height));
@@ -4886,7 +4941,7 @@ function upgradeStep() {
   if (beat >= UPSHOW.beats) { upgradeEnd(); return; }
   Object.assign(u.el.style, { left: r.left + b[0] * r.width + 'px', top: r.top + b[1] * r.height + 'px', width: (b[2] - b[0]) * r.width + 'px', height: (b[3] - b[1]) * r.height + 'px' });
   u.old.style.visibility = !u.still && beat % 2 === 0 ? 'visible' : 'hidden';      // what it was, then what it is, three times over; and it is left as it is
-  requestAnimationFrame(upgradeStep);
+  u.raf = requestAnimationFrame(upgradeStep);
 }
 // Where in the picture of the screen each is that is not one of the buildings the yard has a box for: the tab it is on, and its box in
 // the picture's own dots (x0, y0, x1, y1): the training ground's sand with its posts; the shrine, the granary and the forge, in the place of the town they are improved in.
@@ -5672,7 +5727,10 @@ const ACTIONS = {
   ctab(v) { ui.ctab = v; render(); },
   deedfilter(v) { ui.deedFilter = v; render(); },
   menfilter(v) { ui.menFilter = v; render(); },
-  pgturn(v, w) { const l = [...document.querySelectorAll(`[data-pg="${v}"]`)].find(x => x._pages); if (l) pgTurn(+w, l); },
+  pgturn(v, w, el) {
+    const l = [...document.querySelectorAll(`[data-pg="${v}"]`)].find(x => x._pages && (!el || x._pgbar?.contains(el)));
+    if (l) pgTurn(+w, l);
+  },
   recordweek(v) { ui.recordWeek = +v; render(); },
   // Changing tables never puts money down.
   tseat(v) { ({ book: bookModal, dice: diceModal, night: nightModal, word: wordModal })[v](); },
@@ -5969,7 +6027,11 @@ const ACTIONS = {
   twatch() { if (!ui.watchArm) { ui.watchArm = true; render(); return; } ui.watchArm = false; if (watchTourney()) { SFX.ui('gate'); save(); } render(); },
   tfight() { if (G.tourney && G.tourney.bout) startFight(null, G.tourney.bout); },
   saves() { ui.confirmSlot = null; ui.saveMsg = ''; ui.saveSel = 0; showModal(savesModal()); },
-  slotcancel() { ui.confirmSlot = null; refreshSaves(); },
+  slotcancel() {
+    const old = ui.confirmSlot?.match(/^(del|copy|restore)(\d+)$/);
+    ui.confirmSlot = null; refreshSaves();
+    if (old) $(`#modalBox [data-act="slot${old[1]}"][data-v="${old[2]}"]`)?.focus();
+  },
   slotpick(v) { ui.saveSel = +v; ui.confirmSlot = null; refreshSaves(); },
   help(v) {                                  // opened at the page for where you are, unless one is asked for
     if (modalQueue.length) return;
@@ -6242,10 +6304,19 @@ const ACTIONS = {
   jact(v) { ui.jact = +v; journalPaint(); },
   loretab(v) { ui.loretab = v; ui.lorepick = null; journalPaint(); },
   lorepick(v) { ui.lorepick = v; journalPaint(); },
-  questdrop(v) { if (ui.dropArm !== +v) { ui.dropArm = +v; SFX.ui('warn'); } else { ui.dropArm = null; if (errandDrop(+v)) { SFX.ui('thud'); save(); render(); } } journalPaint(); },
+  questdrop(v) {
+    if (ui.dropArm !== +v) { ui.dropArm = +v; SFX.ui('warn'); }
+    else { ui.dropArm = null; if (errandDrop(+v)) { SFX.ui('thud'); save(); render(); } }
+    journalPaint();
+    if (ui.dropArm === +v) $('#modalBox [data-act=qcancel]')?.focus();
+  },
   qtab(v) { ui.qtab = v; ui.qpick = null; ui.dropArm = null; SFX.ui('tick'); journalPaint(); },
   qpick(v) { ui.qpick = v; ui.dropArm = null; SFX.ui('tick'); journalPaint(); },
-  qcancel() { ui.dropArm = null; SFX.ui('tick'); journalPaint(); },
+  qcancel() {
+    const id = ui.dropArm;
+    ui.dropArm = null; SFX.ui('tick'); journalPaint();
+    $(`#modalBox [data-act=questdrop][data-v="${id}"]`)?.focus();
+  },
   questgo(v) { if (modalQueue.length) closeModal(); if (ui.man) ACTIONS.manback(); ACTIONS.wildgo(v); },
   wildgo(v) {
     // A sending, as a click on the map is (provClick): to a landmark where whatever it is waits in the picture, and up to
@@ -6623,11 +6694,11 @@ document.addEventListener('click', e => {
 // The sword that is the pointer is thrust forward on a click, and strikes sparks off its tip.
 let swordJab = 0;
 document.addEventListener('mousedown', e => {
-  if (e.button !== 0 || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  if (e.button !== 0 || e.defaultPrevented || motionOff() || e.target.closest?.('button:disabled, [aria-disabled="true"], .tipreason, [inert]')) return;
   const root = document.documentElement, at = ++swordJab;
   [['jab1', 0], ['jab2', 60], ['jab3', 120]].forEach(([c, t]) => setTimeout(() => { if (at === swordJab) { root.classList.remove('jab1', 'jab2', 'jab3'); root.classList.add(c); } }, t));
   setTimeout(() => { if (at === swordJab) root.classList.remove('jab1', 'jab2', 'jab3'); }, 200);
-  const sp = document.createElement('div'); sp.className = 'tipspark'; sp.style.left = e.clientX + 'px'; sp.style.top = e.clientY + 'px';
+  const sp = document.createElement('div'); sp.className = 'tipspark'; sp.setAttribute('aria-hidden', 'true'); sp.style.left = e.clientX + 'px'; sp.style.top = e.clientY + 'px';
   for (let k = 0; k < 7; k++) { const a = -Math.PI * 0.75 + (k - 3) * 0.55, r = 10 + (k % 3) * 5, d = document.createElement('i'); d.style.setProperty('--dx', Math.round(Math.cos(a) * r) + 'px'); d.style.setProperty('--dy', Math.round(Math.sin(a) * r) + 'px'); sp.appendChild(d); }
   document.body.appendChild(sp); setTimeout(() => sp.remove(), 400);
 });
@@ -6913,6 +6984,10 @@ document.addEventListener('keydown', e => {
       return;
     }
     if (k === 'Escape' && modsOpen() && ui.modAsk) { press($('.modask [data-act=modcancel]')); return; }
+    if (k === 'Escape' && !e.isComposing) {
+      const back = $('#modalBox [data-act=slotcancel], #modalBox [data-act=qcancel], #modalBox .res [data-act=leavearena]');
+      if (back) { press(back); return; }
+    }
     // A lone Begin again button must never be pressed by a key meant to dismiss a notice.
     if (isRestart(modalQueue[0])) {
       if (k === 'Escape') press($('#modalBox .restartsafe'));
@@ -6920,8 +6995,8 @@ document.addEventListener('keydown', e => {
     }
     const btns = [...document.querySelectorAll('#modalBox button:not(:disabled)')], opts = [...document.querySelectorAll('#modalBox [data-act=evopt]')];
     if ((k === 'q' || k === 'j') && journalUp()) { e.preventDefault(); closeModal(); }
-    else if ((k === 'Enter' || k === ' ' || k === 'Escape') && at.tagName !== 'BUTTON' && !at.closest('.lb') && $('#modalBox .res:not(.practiceReport)')) press($('#modalBox [data-act=leavearena]'));
-    else if ((k === 'Enter' || k === ' ' || k === 'Escape') && !opts.length && btns.length === 1 && at.tagName !== 'BUTTON' && at.tagName !== 'SUMMARY') press(btns[0]);
+    else if ((k === 'Enter' || k === ' ') && at.tagName !== 'BUTTON' && !at.closest('.lb') && $('#modalBox .res:not(.practiceReport)')) press($('#modalBox [data-act=leavearena]'));
+    else if ((k === 'Enter' || k === ' ') && !opts.length && btns.length === 1 && btns[0].dataset.act === 'close' && at.tagName !== 'BUTTON' && at.tagName !== 'SUMMARY') press(btns[0]);
     else if (k === 'Escape') press($('#modalBox [data-act=close]'));
     else if (/^[1-9]$/.test(k) && opts[+k - 1]) press(opts[+k - 1]);
     else if (/^[1-3]$/.test(k) && document.querySelectorAll('#modalBox .perkcard')[+k - 1]) press(document.querySelectorAll('#modalBox .perkcard')[+k - 1]);
@@ -6970,7 +7045,8 @@ document.addEventListener('keydown', e => {
 // PageUp and PageDown turn the pages of a list, wherever one is up (pgTurn says which).
 document.addEventListener('keydown', e => {
   if ((e.key !== 'PageUp' && e.key !== 'PageDown') || e.ctrlKey || e.altKey || e.metaKey || !G) return;
-  if (/^(TEXTAREA|SELECT)$/.test((document.activeElement || document.body).tagName)) return;
+  const at = document.activeElement || document.body;
+  if (e.defaultPrevented || /^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName) || at.closest('#codexPage, #notices, [contenteditable]')) return;
   if (pgTurn(e.key === 'PageDown' ? 1 : -1)) { e.preventDefault(); SFX.ui('scroll'); }
 });
 document.addEventListener('keyup', e => { villageKey(e, false); });

@@ -1,6 +1,6 @@
 # Ludus Magnus · UI audit
 
-**1 open** · [48 completed](#completed)
+**0 open** · [49 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
@@ -14,14 +14,7 @@ The 78 captures show staged game states in Chromium at 1366 × 768 using isolate
 
 The art checklist from #91, developer panel, operating system file pickers, desktop startup errors and external links are outside the player UI count.
 
-Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
-
-## Shared controls and alerts
-
-- [ ] **40 · Reusable dialogs and feedback** — Partial or earlier
-  - Across all routes
-  - Check dialog sizing and scroll, close and back actions, state changes, pagination, confirmation buttons, badges, cost and stat changes, click feedback and upgrade previews. This is a cross-screen review for the eventual consistency pass.
-  - [main.js L623](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L623) · [main.js L700](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L700) · [main.js L1000](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1000) · [main.js L1074](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1074) · [main.js L3250](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3250) · [main.js L4584](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4584) · [#86](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/86) · [#94](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/94) · [#99](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/99)
+Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery.
 
 ## Scope references
 
@@ -267,6 +260,13 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - During play → storage warning, new version or both at once
   - Notices leave room for the game below. A failed save shows the slot, week, last successful save if any, retry and file export. The warning stays until a save succeeds. A new version waits behind it. Reload now saves first and stops if the write fails. Later defers that build for the session.
   - [main.js L5843](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5843) · [main.js L5857](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5857)
+
+### Reusable dialogs and feedback
+
+- [x] **40 · Reusable dialogs and feedback** — [PR 138](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/138)
+  - Shared controls → dialogs, paged lists, choices and upgrade previews across routes
+  - Notices fit short screens and queued dialogs start at the top. Escape cancels a save or quest confirmation before it closes the panel. Paged lists show the visible range, keep keyboard focus and announce changes. Status badges distinguish warnings and rewards. Money and fame changes stay legible with reduced motion. Disabled controls skip click sparks and upgrade previews end when the player changes screens.
+  - [main.js L623](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L623) · [main.js L700](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L700) · [main.js L1000](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1000) · [main.js L1074](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1074) · [main.js L3250](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3250) · [main.js L4584](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4584) · [#86](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/86) · [#94](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/94) · [#99](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/99)
 
 ### Already redesigned
 
