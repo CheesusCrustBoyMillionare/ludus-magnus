@@ -748,7 +748,7 @@ function paintModal() {
   $('#modalBox').classList.toggle('codexbox', modalQueue[0].startsWith('<div class="codex">'));
   $('#modalBox').classList.toggle('questbox', modalQueue[0].startsWith('<div class="quests">'));
   $('#modalBox').classList.toggle('modsbox', modsOpen());
-  $('#modalBox').classList.toggle('makerbox', modalQueue[0].startsWith('<div class="maker">'));
+  $('#modalBox').classList.toggle('makerbox', makerOpen());
   const heir = modalQueue[0].startsWith('<div class="inheritance">'), triumph = isTriumph(modalQueue[0]);
   $('#modalBox').classList.toggle('heirbox', heir);
   $('#modalBox').classList.toggle('triumphbox', triumph);
@@ -756,8 +756,8 @@ function paintModal() {
   $('#modalBox').classList.toggle('restartbox', restart);
   paintHelpMarks();
   m.hidden = false;
-  if (heir || triumph || restart || modsOpen()) {
-    const body = $('#modalBox .heirbody, #modalBox .triumphbody, #modalBox .restartbody, #modalBox .modsbody');
+  if (heir || triumph || restart || modsOpen() || makerOpen()) {
+    const body = $('#modalBox .heirbody, #modalBox .triumphbody, #modalBox .restartbody, #modalBox .modsbody, #modalBox .mkpages, #modalBox .mkask');
     if (body.scrollHeight > body.clientHeight) body.tabIndex = 0;
   }
   // (its pictures are painted once the window is on the page and a result has been fitted into it: a face is fitted to the place it has there)
@@ -6200,7 +6200,11 @@ const ACTIONS = {
     const M = readMod(kept.splice(at, 1)[0]);
     modsPaint(modsStore(kept, [M.id]) || $t('main.mods.removed', { name: esc(M.name) }));
   },
-  modsreload() { if (G && !titleFresh()) save(); location.reload(); },
+  modsreload(v, w, el, e) {
+    if (makerOpen() && makerAt().temporary && makerAt().D.dirty && makerAsk('modsreload', e)) return;
+    if (G && !titleFresh()) save();
+    location.reload();
+  },
   modshelp() { window.open(MODDING_URL, '_blank', 'noopener'); },      // (the guide for those who make them, modding/README.md, opened beside the game)
   // The maker takes the place of the Mods window. Ask before putting aside a draft with unsaved changes.
   modmake() { if (!modsOpen()) return; makerAt().msg = ''; modalQueue[0] = makerModal(); paintModal(); makerPics(); },
@@ -6212,18 +6216,37 @@ const ACTIONS = {
     makerTake(src, $t('main.ACTIONS.modedit.name_is_open_in_the_maker_put_it', { name: esc(M.name) }));
     modalQueue[0] = makerModal(); paintModal(); makerPics();
   },
-  makerback() { if (!makerOpen()) return; makerAt().arm = ''; modalQueue[0] = modsModal(); paintModal(); },
-  makertab(k) { const M = makerAt(); M.tab = k; M.arm = ''; M.msg = ''; makerPaint(); },
-  makerpick(i) { const M = makerAt(); M.at[M.tab] = +i; M.arm = ''; M.msg = ''; makerPaint(); },
-  makeradd() { const M = makerAt(); M.at[M.tab] = makerAdd(M.D, M.tab); M.D.dirty = true; M.arm = ''; makerKeep(); makerPaint(); },
-  makerdrop() {
+  makerback() { if (!makerOpen()) return; makerAt().arm = ''; makerAt().reading = null; modalQueue[0] = modsModal(); paintModal(); },
+  makertab(k) { const M = makerAt(); M.tab = k; M.msg = ''; makerPaint(`[data-act=makertab][data-v="${k}"]`); },
+  makerpick(i) { const M = makerAt(); M.at[M.tab] = +i; M.msg = ''; makerPaint(M.tab === 'origins' ? '#makerForm input' : ''); },
+  makeradd() {
     const M = makerAt();
-    if (!makerNow()) return;
-    if (M.arm !== 'drop') { M.arm = 'drop'; makerPaint(); return; }
-    M.D[M.tab].splice(M.at[M.tab], 1); M.D.dirty = true; M.arm = ''; makerKeep(); makerPaint();
+    if (M.tab === 'origins' && M.D.origins.length >= MOD_LIMIT.origins) return;
+    M.at[M.tab] = makerAdd(M.D, M.tab); M.D.dirty = true; makerKeep();
+    makerPaint(M.tab === 'origins' ? '#makerForm input' : '');
   },
-  makerclear(path) { const M = makerAt(); makerSet(M.D, path, undefined); M.D.dirty = true; makerKeep(); makerPaint(); },
-  makerhair(path) { const M = makerAt(), L = makerGet(M.D, path); makerSet(M.D, path, (Array.isArray(L) ? L : []).concat('#5a3a22')); M.D.dirty = true; makerKeep(); makerPaint(); },
+  makercancel() {
+    const M = makerAt(), act = M.arm;
+    if (!act) return;
+    M.arm = ''; makerPaint(`[data-act="${act}"]`);
+  },
+  makerdrop(v, w, el, e) {
+    const M = makerAt();
+    if (!makerNow() || makerAsk('makerdrop', e)) return;
+    M.D[M.tab].splice(M.at[M.tab], 1); M.D.dirty = true; makerKeep();
+    makerPaint(M.D[M.tab].length ? '.mkitem.on' : '[data-act=makeradd]');
+  },
+  makerclear(path) {
+    const M = makerAt();
+    makerSet(M.D, path, undefined); M.D.dirty = true; makerKeep();
+    makerPaint(M.tab !== 'origins' ? '' : path.endsWith('.skin') ? '.mkskin input' : '[data-act=makerhair]');
+  },
+  makerhair(path) {
+    const M = makerAt(), L = makerGet(M.D, path), hair = Array.isArray(L) ? L : [];
+    if (hair.length >= 8) return;
+    makerSet(M.D, path, hair.concat('#5a3a22')); M.D.dirty = true; makerKeep();
+    makerPaint(`[data-mk="${path}.${hair.length}"]`);
+  },
   makerfaceroll() { const M = makerAt(), now = makerNow(); if (!now) return; now.d.face = ((modNum(now.d.face, 0, 96) ? Math.round(now.d.face) : 0) + rint(1, 96)) % 97; M.D.dirty = true; makerKeep(); makerPaint(); },
   makerface(v) {
     const now = makerNow();
@@ -6240,30 +6263,31 @@ const ACTIONS = {
     if (o.odds !== undefined) { delete o.odds; delete o.otherwise; } else { o.odds = 0.5; o.otherwise = {}; }
     M.D.dirty = true; makerKeep(); makerPaint();
   },
-  makergame() {
-    const M = makerAt(), src = makerSource(M.D), R = readMod(Object.assign({ from: 'added' }, src)), no = modsKeep(src);
-    if (!no) { M.D.dirty = false; makerKeep(); }
+  makergame(v, w, el, e) {
+    const M = makerAt(), src = makerSource(M.D), R = readMod(src);
+    if (modsKept().some(s => readMod(s).id === R.id) && makerAsk('makergame', e)) return;
     M.arm = '';
-    M.msg = no || `${$t('main.ACTIONS.makergame.name_is_kept_in_this_browsers', { name: esc(R.name), v: R.problems.length ? $t('main.ACTIONS.makergame.with_what_is_wrong_with_it_left') : '' })}`;
-    makerPaint();
+    const no = modsKeep(src);
+    if (!no) { M.D.dirty = false; makerKeep(); }
+    M.msg = no || $t('main.project.installed', { name: esc(R.name) });
+    makerPaint('#makerNote');
   },
   makerzip() {
     const M = makerAt(), src = makerSource(M.D);
     makerDownload(new Blob([makerZip(src)], { type: 'application/zip' }), src.dir + '.zip');
-    M.D.dirty = false; M.arm = ''; makerKeep();
-    M.msg = `${$t('main.ACTIONS.makerzip.saved_as_dir_zip_where_this', { dir: esc(src.dir), dir2: esc(src.dir) })}`;
-    makerPaint();
+    M.D.dirty = false; makerKeep();
+    M.msg = $t('main.project.exported', { dir: esc(src.dir) });
+    makerPaint('#makerNote');
   },
-  makerload() {
-    const M = makerAt();
-    if (M.D.dirty && M.arm !== 'load') { M.arm = 'load'; M.msg = $t('main.ACTIONS.makerload.this_mod_has_changes_that_are'); makerPaint(); return; }
-    M.arm = ''; const p = $('#makerDirPick'); if (p) p.click();
+  makerload(v, w, el, e) {
+    if (makerAt().D.dirty && makerAsk('makerload', e)) return;
+    makerPaint('[data-act=makerload]');
+    $('#makerDirPick').click();
   },
-  makernew() {
-    const M = makerAt();
-    if (M.D.dirty && M.arm !== 'new') { M.arm = 'new'; M.msg = ''; makerPaint(); return; }
+  makernew(v, w, el, e) {
+    if (makerAt().D.dirty && makerAsk('makernew', e)) return;
     makerTake({ files: { 'mod.json': JSON.stringify(makerBlank().head) } }, '');
-    makerPaint();
+    makerPaint('[data-mk="head.name"]');
   },
   menutitle() { if (fight && !fight.finished) return; save(); closeModal(); titleShow(); },
   // the encyclopedia (further down): opened from the menu and from the main menu, its sections, its pages, and the names in a page that lead to another
@@ -6653,6 +6677,11 @@ document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || !G) return;
   if (!$('#arena').hidden && ($('#modal').hidden || (fight && !fight.finished))) return;       // a fight has its own keys; its result, once it is over, is a notice like any other
   const at = document.activeElement || document.body;
+  if (e.key === 'Escape' && !e.isComposing && makerOpen()) {
+    e.preventDefault();
+    if (!e.repeat) { if (makerAt().arm) ACTIONS.makercancel(); else ACTIONS.makerback(); }
+    return;
+  }
   if (e.key === 'Escape' && !e.isComposing && atFriend()) {
     e.preventDefault(); ACTIONS.netback(); return;
   }
@@ -6668,7 +6697,7 @@ document.addEventListener('keydown', e => {
   if (!$('#modal').hidden) {
     if (k === ' ' && at.matches('.heirbody, .triumphbody, .restartbody, .modsbody')) return;
     if (held) {
-      if (k === 'Enter' && at.closest('.perkbox, .freedom, .marketdialog, .assignment, .taproom, .exchange, .inheritance, .triumph, .restart, .mods, .ev')) e.preventDefault();      // Enter also presses a focused button by default
+      if (k === 'Enter' && at.closest('.perkbox, .freedom, .marketdialog, .assignment, .taproom, .exchange, .inheritance, .triumph, .restart, .mods, .maker, .ev')) e.preventDefault();      // Enter also presses a focused button by default
       return;
     }
     if (k === 'Escape' && modsOpen() && ui.modAsk) { press($('.modask [data-act=modcancel]')); return; }
@@ -7158,6 +7187,13 @@ document.addEventListener('keydown', e => {
 // The Mods window, from the main menu: every mod there is (mods.js), what it adds and what is wrong with it, with a
 // switch for each. In a browser, where there is no mods folder, a folder of the player's is read and kept in its storage
 // (modsAdd). What is changed here is so once the page is loaded again, which the window offers to do.
+function modAdds(M) {
+  return [
+    M.men.length && (M.men.length === 1 ? $t('main.mods.man') : $t('main.mods.men', { n: M.men.length })),
+    M.events.length && (M.events.length === 1 ? $t('main.mods.event') : $t('main.mods.events', { n: M.events.length })),
+    M.origins.length && (M.origins.length === 1 ? $t('main.mods.origin') : $t('main.mods.origins', { n: M.origins.length }))
+  ].filter(Boolean).join(' &middot; ');
+}
 function modsModal(msg = '', ask = '') {
   ui.modAsk = ask;
   const off = modsOff(), taken = new Set();
@@ -7177,11 +7213,7 @@ function modsModal(msg = '', ask = '') {
     const state = M.bad ? $t('main.mods.unreadable') : clash ? $t('main.mods.conflict') :
       now && !want ? $t('main.mods.turningOff') : !now && want ? $t('main.mods.turningOn') :
       now && updated ? $t('main.mods.replacing') : now ? $t('main.modsModal.rows.in_play') : $t('main.modsModal.rows.off');
-    const adds = [
-      M.men.length && (M.men.length === 1 ? $t('main.mods.man') : $t('main.mods.men', { n: M.men.length })),
-      M.events.length && (M.events.length === 1 ? $t('main.mods.event') : $t('main.mods.events', { n: M.events.length })),
-      M.origins.length && (M.origins.length === 1 ? $t('main.mods.origin') : $t('main.mods.origins', { n: M.origins.length }))
-    ].filter(Boolean);
+    const adds = modAdds(M);
     const tone = M.bad || clash ? 'missed' : now && want && !updated ? 'playing' : want || now ? 'pending' : '';
     const meta = [M.version && esc(M.version), M.author && $t('main.mods.by', { author: esc(M.author) }),
       local ? $t('main.mods.copy') : $t('main.mods.folder', { dir: esc(M.dir) })].filter(Boolean);
@@ -7189,7 +7221,7 @@ function modsModal(msg = '', ask = '') {
       <div class="modhead"><h4 id="modname${i}">${esc(M.name)}</h4><span class="modstate ${tone}">${state}</span></div>
       <div class="modmeta">${meta.join(' &middot; ')}</div>
       ${M.about ? `<p>${esc(M.about)}</p>` : ''}
-      ${adds.length ? `<div class="modadds">${adds.join(' &middot; ')}</div>` : ''}
+      ${adds ? `<div class="modadds">${adds}</div>` : ''}
       ${problems.length ? `<details class="modbad" data-mod="${key}:${i}"><summary>${problems.length === 1 ? $t('main.mods.problem') : $t('main.mods.problems', { n: problems.length })}</summary>
         <ul>${problems.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}
       ${modControls(M, key, i, want, ask)}
@@ -7312,7 +7344,12 @@ function makerAt() {
   }
   return ui.maker;
 }
-function makerKeep() { try { localStorage.setItem(MAKER_KEY, JSON.stringify(makerAt().D)); } catch (e) { /* storage full or unavailable: the draft lives in the window alone */ } }
+function makerKeep() {
+  const M = makerAt();
+  M.msg = ''; M.reading = null;
+  try { localStorage.setItem(MAKER_KEY, JSON.stringify(M.D)); M.temporary = false; }
+  catch (e) { M.temporary = true; }
+}
 // The thing of the open list that is chosen, and where it is in the draft.
 function makerNow() {
   const M = makerAt(), L = M.D[M.tab];
@@ -7373,19 +7410,30 @@ function makerField(el) {
 }
 
 // ---- its tabs ----
-function makerHead() {
-  return `<div class="mkgrid">${makerBox('head.name', $t('main.makerHead.name'), 'text', { wide: true, ph: $t('main.makerHead.ph.the_sons_of_scythia') })}
-    ${makerBox('head.id', $t('main.makerHead.id'), 'text', { tip: $t('main.makerHead.tip.the_mods_name_for_the_game') })}
-    ${makerBox('head.version', $t('main.makerHead.version'), 'text', { short: true })}${makerBox('head.author', $t('main.makerHead.author'), 'text')}
-    ${makerBox('head.about', $t('main.makerHead.what_it_is'), 'long', { wide: true, rows: 3, ph: $t('main.makerHead.ph.one_or_two_sentences_shown_in') })}</div>
-    <p class="dim mkhint">${$t('main.makerHead.a_mod_adds_gladiators_to_the')}</p>`;
+function makerPreview(R) {
+  const meta = [R.version && esc(R.version), R.author && $t('main.mods.by', { author: esc(R.author) })].filter(Boolean);
+  return `<h4>${esc(R.name)}</h4>${meta.length ? `<div>${meta.join(' &middot; ')}</div>` : ''}
+    <p>${esc(R.about) || $t('main.project.describe')}</p>
+    <code>${esc(R.id)}.zip</code>`;
+}
+function makerHead(R) {
+  return `<section class="mkproject">
+    <div class="mkgrid">
+      ${makerBox('head.name', $t('main.makerHead.name'), 'text', { wide: true, ph: $t('main.makerHead.ph.the_sons_of_scythia') })}
+      ${makerBox('head.author', $t('main.makerHead.author'), 'text')}${makerBox('head.version', $t('main.makerHead.version'), 'text')}
+      ${makerBox('head.id', $t('main.project.id'), 'text', { wide: true })}
+      <p class="wide">${$t('main.project.identity')}</p>
+      ${makerBox('head.about', $t('main.project.description'), 'long', { wide: true, rows: 4, ph: $t('main.makerHead.ph.one_or_two_sentences_shown_in') })}
+    </div>
+    <aside>${journalView('chronicle', '', $t('main.project.preview'))}<div id="makerPreview">${makerPreview(R)}</div></aside>
+  </section>`;
 }
 // The list of a tab down the left: each thing by its name (a gladiator by his face too), and a new one added at its foot.
 function makerList() {
   const M = makerAt(), L = M.D[M.tab], at = M.at[M.tab];
-  const name = (d, i) => M.tab === 'gladiators' ? modWord(d.name) || d.id || '?' : M.tab === 'origins' ? modWord(d.name) || '?' : modWord(d.title) || d.id || '?';
-  const add = { gladiators: $t('main.makerList.add.add_a_gladiator'), origins: $t('main.makerList.add.add_an_origin'), events: $t('main.makerList.add.add_an_event') }[M.tab];
-  return L.map((d, i) => `<button class="mkitem${i === at ? ' on' : ''}" data-act="makerpick" data-v="${i}"${i === at ? ' aria-current="true"' : ''}>${M.tab === 'gladiators' ? `<canvas width="48" height="56" data-mkman="${i}" aria-hidden="true"></canvas>` : ''}<b>${esc(name(d, i))}</b></button>`).join('')
+  const name = d => modWord(M.tab === 'gladiators' ? d.name : d.title) || String(d.id || '?');
+  const add = { gladiators: $t('main.makerList.add.add_a_gladiator'), events: $t('main.makerList.add.add_an_event') }[M.tab];
+  return L.map((d, i) => `<button class="mkitem${i === at ? ' on' : ''}" data-act="makerpick" data-v="${i}"${i === at ? ' aria-current="true"' : ''}>${M.tab === 'gladiators' ? `<canvas width="48" height="56" data-mkman="${i}" aria-hidden="true"></canvas>` : ''}<b>${esc(name(d))}</b></button>`).join('')
     + `<button class="mkadd" data-act="makeradd">+ ${add}</button>`;
 }
 // What the market and the events can name a gladiator's origin: the game's own, and the mod's.
@@ -7419,14 +7467,42 @@ function makerGladiator(n) {
       <fieldset class="mktraits wide"><legend>${$t('main.makerGladiator.traits_he_is_born_with')}</legend>${traits.map(k => `<label class="mkt"${tip(TRAITS[k].desc)}><input type="checkbox" data-mk="${path}.traits" data-mk-as="each" value="${k}"${has.includes(k) ? ' checked' : ''}><span>${TRAITS[k].name}</span></label>`).join('')}</fieldset>
     </div></div>`;
 }
+function makerOriginList() {
+  const M = makerAt();
+  return M.D.origins.map((o, i) => {
+    const selected = i === M.at.origins, name = modWord(o.name) || $t('main.project.unnamed');
+    return `<button class="mkitem${selected ? ' on' : ''}" data-act="makerpick" data-v="${i}"${selected ? ' aria-current="true"' : ''}>
+      <span>${i + 1}</span><b>${esc(name)}</b></button>`;
+  }).join('');
+}
+function makerSkin({ d, path }) {
+  const name = cleanName(modWord(d.name), 24);
+  if (ORIGINS.some(o => !o.mod && o.name === name)) return `<p>${$t('main.project.extend', { name: esc(name) })}</p>`;
+  const has = modHex(d.skin);
+  return `<label>${$t('main.makerGladiator.skin')}<input type="color" data-mk="${path}.skin" value="${has ? d.skin : '#c89a74'}"></label>
+    ${has ? `<button class="mkx" data-act="makerclear" data-v="${path}.skin" aria-label="${$t('main.project.clearSkin')}">&times;</button>` : `<span>${$t('main.project.chooseSkin')}</span>`}`;
+}
 function makerOrigin(n) {
-  const { d, path } = n, name = modWord(d.name), was = ORIGINS.some(o => o.name === name && !o.mod);
-  const hair = Array.isArray(d.hair) ? d.hair : [];
-  return `<div class="mkgrid">${makerBox(path + '.name', $t('main.makerHead.name'), 'text', { ph: $t('main.makerOrigin.ph.scythia') })}
-    ${was ? `<p class="mkhint wide">${$t('main.makerOrigin.the_game_already_has_name_the', { name: esc(name) })}</p>` : makerColour(path + '.skin', $t('main.makerGladiator.skin'), '#c89a74')}
-    <div class="mkhairs wide">${$t('main.makerOrigin.hair_colours_join_v', { join: hair.map((h, i) => `<label class="mkc"><input type="color" data-mk="${path}.hair.${i}" data-mk-as="text" value="${modHex(h) ? h : '#000000'}" aria-label="${$t('main.makerOrigin.hair_colour_v', { v: i + 1 })}"><button class="mkx" data-act="makerclear" data-v="${path}.hair.${i}" aria-label="${$t('main.makerColour.take_this_colour_away')}">&times;</button></label>`).join(''), v: hair.length < 8 ? `<button data-act="makerhair" data-v="${path}.hair">${$t('main.makerOrigin.a_colour')}</button>` : '' })}</div>
-    ${makerBox(path + '.names', $t('main.makerOrigin.names_for_its_men_with_commas'), 'names', { wide: true, rows: 3, ph: $t('main.makerOrigin.ph.skilouros_palakos_saulios') })}
-    <p class="dim mkhint wide">${was ? '' : $t('main.makerOrigin.a_new_origin_needs_a_skin_colour')}</p></div>`;
+  const { d, path } = n, hair = Array.isArray(d.hair) ? d.hair : [];
+  return `<div class="mkgrid">
+    ${makerBox(path + '.name', $t('main.project.originName'), 'text', { ph: $t('main.makerOrigin.ph.scythia') })}
+    <div class="mkskin" id="makerSkin">${makerSkin(n)}</div>
+    <fieldset class="mkhairs"><legend>${$t('main.project.colours', { n: hair.length })}</legend>
+      ${hair.map((h, i) => `<div><input type="color" data-mk="${path}.hair.${i}" value="${modHex(h) ? h : '#000000'}" aria-label="${$t('main.makerOrigin.hair_colour_v', { v: i + 1 })}">
+        <button class="mkx" data-act="makerclear" data-v="${path}.hair.${i}" aria-label="${$t('main.project.clearHair', { n: i + 1 })}">&times;</button></div>`).join('')}
+      ${hair.length < 8 ? `<button data-act="makerhair" data-v="${path}.hair">${$t('main.project.addColour')}</button>` : ''}</fieldset>
+    ${makerBox(path + '.names', $t('main.project.names'), 'names', { wide: true, rows: 3, ph: $t('main.makerOrigin.ph.skilouros_palakos_saulios') })}
+    <p class="wide">${$t('main.project.originHint')}</p>
+    </div><button class="mkremove" data-act="makerdrop">${$t('main.project.removeOrigin')}</button>`;
+}
+function makerOriginsPage(now) {
+  const n = makerAt().D.origins.length;
+  return `<section class="mkorigins">
+    <aside><button data-act="makeradd"${n >= MOD_LIMIT.origins ? ' disabled' : ''}>+ ${$t('main.makerList.add.add_an_origin')}</button>
+      <span>${$t('main.project.capacity', { n, max: MOD_LIMIT.origins })}</span>
+      <div id="makerList" class="mklist">${makerOriginList()}</div></aside>
+    <div id="makerForm">${now ? makerOrigin(now) : `<div class="mkempty">${campSign('map')}<h4>${$t('main.project.noOrigins')}</h4><p>${$t('main.project.originsIntro')}</p></div>`}</div>
+    </section>`;
 }
 // An answer's effects, or what a gamble does when it goes wrong: only those that the event can do (to a man, a rival
 // house) are offered.
@@ -7468,44 +7544,91 @@ function makerEvent(n) {
     ${opts.map(opt).join('')}
     ${opts.length < MOD_LIMIT.opts ? `<div class="row mkrow"><button data-act="makeropt" data-v="">${$t('main.makerEvent.another_answer')}</button></div>` : ''}`;
 }
-// What the game makes of the mod as it stands: what it adds, or what is wrong with it.
-function makerCheck() {
-  const R = makerRead(makerAt().D), n = (k, one) => k ? `${k} ${one}${k === 1 ? '' : 's'}` : '';
-  const adds = [n(R.men.length, 'gladiator'), n(R.events.length, 'event'), n(R.origins.length, 'origin')].filter(Boolean).join(', ');
-  return R.problems.length
-    ? `<details class="modbad"${R.problems.length < 4 ? ' open' : ''}><summary>${$t('main.makerCheck.length_thing_v_the_game_will', { length: R.problems.length, v: R.problems.length === 1 ? '' : 's' })}</summary><ul>${R.problems.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>`
-    : `<p class="good">${$t('main.makerCheck.nothing_wrong_with_it_it_adds', { adds })}</p>`;
+// The check uses the same reader as the installed list. Keep an expanded report open while a field changes.
+function makerCheck(R, open) {
+  if (R.problems.length) {
+    const D = makerAt().D, empty = !D.gladiators.length && !D.origins.length && !D.events.length, n = R.problems.length;
+    const summary = empty ? $t('main.project.start') : n === 1 ? $t('main.mods.problem') : $t('main.mods.problems', { n });
+    return `<details class="${empty ? 'mkstart' : 'modbad'}"${(open === undefined ? !empty && n <= 3 : open) ? ' open' : ''}><summary>${summary}</summary>
+      <ul>${R.problems.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>`;
+  }
+  return `<p class="mkready">${$t('main.project.ready', { adds: modAdds(R) })}</p>`;
 }
-function makerModal() {
+// Confirm a particular change with the keyboard on Cancel. Nothing in the draft is editable behind the question.
+function makerAsk(act, e) {
+  const M = makerAt();
+  if (e && e.detail > 1) return true;
+  if (M.arm === act) { M.arm = ''; return false; }
+  M.arm = act; makerPaint('[data-act=makercancel]'); return true;
+}
+function makerQuestion(M, R, now) {
+  const name = esc(R.name), item = now && esc(modWord(now.d.name || now.d.title) || $t('main.project.unnamed'));
+  const [question, detail, yes] = {
+    makernew: [$t('main.project.newQuestion'), $t('main.project.lose', { name }), $t('main.makerModal.new_mod')],
+    makerload: [$t('main.project.openQuestion'), $t('main.project.lose', { name }), $t('main.project.choose')],
+    makerdrop: [$t('main.project.removeQuestion', { item }), $t('main.project.onlyDraft'), $t('main.devPanel.remove')],
+    makergame: [$t('main.project.overwrite'), $t('main.project.sameId', { name, id: esc(R.id) }), $t('main.project.replace')],
+    modsreload: [$t('main.project.reloadQuestion'), $t('main.project.temporary'), $t('main.project.reload')]
+  }[M.arm];
+  return `<div class="maker"><section class="mkask"><h2>${question}</h2><p id="makerWarning">${detail}</p>
+    <div><button data-act="makercancel" aria-describedby="makerWarning">${$t('main.saveActions.cancel')}</button>
+    <button class="danger" data-act="${M.arm}" aria-describedby="makerWarning">${yes}</button></div></section></div>`;
+}
+function makerTitle(M, R) {
+  const note = M.temporary ? $t('main.project.temporary') : M.D.dirty ? $t('main.project.saved') : '';
+  return `<strong>${esc(R.name)}</strong>${note ? ' &middot; ' + note : ''}`;
+}
+function makerModal(R = makerRead(makerAt().D)) {
   const M = makerAt(), D = M.D, now = makerNow();
-  const tabs = [['head', $t('main.makerModal.tabs.the_mod')], ['gladiators', $t('main.makerModal.tabs.gladiators_length', { length: D.gladiators.length })], ['origins', $t('main.makerModal.tabs.origins_length', { length: D.origins.length })], ['events', $t('main.makerModal.tabs.events_length', { length: D.events.length })]];
-  const body = M.tab === 'head' ? makerHead()
+  if (M.arm) return makerQuestion(M, R, now);
+  const tabs = [['head', 'book', $t('main.makerModal.tabs.the_mod')], ['gladiators', 'swords', $t('main.makerModal.tabs.gladiators_length', { length: D.gladiators.length })],
+    ['origins', 'map', $t('main.makerModal.tabs.origins_length', { length: D.origins.length })], ['events', 'temple', $t('main.makerModal.tabs.events_length', { length: D.events.length })]];
+  const body = M.tab === 'head' ? makerHead(R) : M.tab === 'origins' ? makerOriginsPage(now)
     : `<div class="mkbody"><div class="mklist" id="makerList">${makerList()}</div><div class="mkform" id="makerForm">${!now ? `<p class="dim">${$t('main.makerModal.body.nothing_here_yet')}</p>`
-      : (M.tab === 'gladiators' ? makerGladiator(now) : M.tab === 'origins' ? makerOrigin(now) : makerEvent(now)) + `<div class="row mkrow"><button data-act="makerdrop">${M.arm === 'drop' ? $t('main.makerModal.body.press_again_to_take_it_away') : { gladiators: $t('main.makerModal.body.take_this_gladiator_away'), origins: $t('main.makerModal.body.take_this_origin_away'), events: $t('main.makerModal.body.take_this_event_away') }[M.tab]}</button></div>`}</div></div>`;
-  return `<div class="maker"><h2>${$t('main.makerModal.mod_maker_v', { v: esc(modWord(D.head.name) || D.head.id || '') })}</h2>
-    <div class="subtabs">${tabs.map(([k, n]) => `<button class="${M.tab === k ? 'on' : ''}" data-act="makertab" data-v="${k}">${n}</button>`).join('')}</div>
-    ${body}
-    <div class="mkcheck" id="makerCheck" role="status">${makerCheck()}</div>
-    ${M.msg ? `<p class="modsmsg" role="status">${M.msg}</p>` : ''}
+      : (M.tab === 'gladiators' ? makerGladiator(now) : makerEvent(now)) + `<div class="row mkrow"><button data-act="makerdrop">${M.tab === 'gladiators' ? $t('main.makerModal.body.take_this_gladiator_away') : $t('main.makerModal.body.take_this_event_away')}</button></div>`}</div></div>`;
+  return `<div class="maker"><div class="mkpages">
+    <header class="mktop">${titleCrest()}<div><h2>${$t('main.project.maker')}</h2><div id="makerTitle">${makerTitle(M, R)}</div></div>
+      <button data-act="makerload" title="${esc($t('main.makerModal.opens_a_mods_folder_in_the_maker'))}">${$t('main.makerModal.open_a_mod')}</button>
+      <button data-act="makernew">${$t('main.makerModal.new_mod')}</button></header>
+    <div class="mktabs">${tabs.map(([k, icon, label]) => `<button data-act="makertab" data-v="${k}" data-toggle aria-pressed="${M.tab === k}">${campSign(icon)}${label}</button>`).join('')}</div>
+    ${body}</div>
+    <div class="mkcheck" role="status" tabindex="0"><div id="makerNote" tabindex="-1"${M.msg ? '' : ' hidden'}>${M.msg}</div><div id="makerCheck">${makerCheck(R)}</div></div>
     <input type="file" id="makerPicPick" accept="image/png,.png" hidden><input type="file" id="makerDirPick" webkitdirectory multiple hidden>
-    <div class="row"><button data-act="makerback">${$t('main.makerModal.back_to_the_mods')}</button><button class="primary" data-act="makergame"${tip($t('main.makerModal.keeps_it_in_this_browser_as_the'))}>${$t('main.makerModal.put_it_in_the_game')}</button><button data-act="makerzip"${tip($t('main.makerModal.saves_the_mods_folder_as_a_zip'))}>${$t('main.makerModal.save_as_a_zip')}</button>${ui.modsChanged ? `<button data-act="modsreload">${$t('main.modsModal.load_the_game_again_to_apply')}</button>` : ''}
-      <span style="margin-left:auto"></span><button data-act="makerload"${tip($t('main.makerModal.opens_a_mods_folder_in_the_maker'))}>${$t('main.makerModal.open_a_mod')}</button><button data-act="makernew">${M.arm === 'new' ? $t('main.makerModal.press_again_this_one_is_not_kept') : $t('main.makerModal.new_mod')}</button></div></div>`;
+    <div class="mkfoot"><button data-act="makerback">${$t('main.makerModal.back_to_the_mods')}</button>
+      <button data-act="makerzip" title="${esc($t('main.makerModal.saves_the_mods_folder_as_a_zip'))}">${$t('main.makerModal.save_as_a_zip')}</button>
+      <button class="primary" data-act="makergame" title="${esc($t('main.makerModal.keeps_it_in_this_browser_as_the'))}">${$t('main.makerModal.put_it_in_the_game')}</button>
+      ${ui.modsChanged ? `<button data-act="modsreload">${$t('main.project.reload')}</button>` : ''}</div></div>`;
 }
-// The window painted whole again, where it was scrolled to, with its pictures.
-function makerPaint() {
+function makerPaint(focus) {
   if (!makerOpen()) return;
-  const box = $('#modalBox'), form = $('#makerForm'), top = box.scrollTop, ftop = form ? form.scrollTop : 0;
+  const pages = $('.mkpages'), list = $('#makerList'), form = $('#makerForm');
+  const top = pages && pages.scrollTop, left = list && list.scrollTop, right = form && form.scrollTop;
   modalQueue[0] = makerModal(); paintModal();
-  box.scrollTop = top; if ($('#makerForm')) $('#makerForm').scrollTop = ftop;
-  makerPics();
+  if (!makerAt().arm) {
+    if (top && !focus) $('.mkpages').scrollTop = top;
+    if (left && $('#makerList')) $('#makerList').scrollTop = left;
+    if (right && !focus && $('#makerForm')) $('#makerForm').scrollTop = right;
+    const pick = $('.mkorigins .mkitem.on');
+    if (pick) pick.scrollIntoView({ block: 'nearest' });
+    makerPics();
+  }
+  const target = focus && $(`#modalBox ${focus}`);
+  if (target) { target.focus({ preventScroll: true }); target.scrollIntoView({ block: focus === '#makerForm input' ? 'center' : 'nearest' }); }
 }
-// After a field is typed in, what it changes is written again (the list, the check, the pictures), and the fields are
-// left alone, with the keyboard in the one being typed in.
-function makerFresh() {
-  modalQueue[0] = makerModal();
-  const list = $('#makerList'), check = $('#makerCheck');
-  if (list) list.innerHTML = makerList();
-  if (check) check.innerHTML = makerCheck();
+// Only refresh the preview, list and check while typing. Keep the field and its text selection in place.
+function makerFresh(path) {
+  const M = makerAt(), R = makerRead(M.D), list = $('#makerList'), report = $('#makerCheck details');
+  modalQueue[0] = makerModal(R);
+  $('#makerTitle').innerHTML = makerTitle(M, R);
+  $('#makerNote').hidden = true;
+  $('#makerCheck').innerHTML = makerCheck(R, report ? report.open : undefined);
+  if (M.tab === 'head') $('#makerPreview').innerHTML = makerPreview(R);
+  else if (list) {
+    const top = list.scrollTop;
+    list.innerHTML = M.tab === 'origins' ? makerOriginList() : makerList();
+    list.scrollTop = top;
+    if (M.tab === 'origins' && path.endsWith('.name')) $('#makerSkin').innerHTML = makerSkin(makerNow());
+  }
   makerPics();
 }
 // A gladiator of the draft as the game would paint him: he is nobody's, and is not kept. bare: he is painted without the
@@ -7546,9 +7669,9 @@ function makerDownload(blob, name) {
 function makerTake(src, said) {
   const M = makerAt();
   M.D = makerDraft(src); M.tab = 'head'; M.at = { gladiators: 0, origins: 0, events: 0 }; M.arm = '';
-  M.msg = said + (M.D.lost ? $t('main.makerTake.join_could_not_be_read_it_is_not', { join: esc(M.D.lost.join(', ')) }) : '');
+  const msg = said + (M.D.lost ? $t('main.makerTake.join_could_not_be_read_it_is_not', { join: esc(M.D.lost.join(', ')) }) : '');
   delete M.D.lost;
-  makerKeep();
+  makerKeep(); M.msg = msg;
 }
 // A portrait picked for a gladiator (makerpic): a PNG of the size a portrait is, kept in the draft beside his id.
 async function makerPicAdd(file) {
@@ -7570,23 +7693,32 @@ addEventListener('input', e => {
   if (!el || !el.dataset || el.dataset.mk === undefined || el.tagName === 'SELECT' || el.type === 'checkbox' || !makerOpen()) return;
   makerField(el);
   if (el.type === 'range') { const s = el.closest('label').querySelector('span'); if (s) s.textContent = $t('main.top.face_value_of_96', { value: el.value }); }
-  makerFresh();
+  makerFresh(el.dataset.mk);
 });
 addEventListener('change', e => {
   const el = e.target;
   if (!el || !makerOpen()) return;
   if (el.id === 'makerPicPick') { makerPicAdd(el.files && el.files[0]).catch(err => { makerAt().msg = esc(String(err && err.message || err)); makerPaint(); }); el.value = ''; return; }
   if (el.id === 'makerDirPick') {
-    modsRead(el.files).then(srcs => {
-      if (!srcs.length) makerAt().msg = $t('main.modsAdd.there_is_no_mod_json_in_that');
-      else makerTake(srcs[0], $t('main.top.name_is_open_in_the_maker_v', { name: esc(readMod(srcs[0]).name), v: srcs.length > 1 ? $t('main.top.that_folder_holds_length_mods', { length: srcs.length }) : '' }));
-      makerPaint();
-    }).catch(err => { makerAt().msg = $t('main.top.that_folder_could_not_be_read_v', { v: esc(String(err && err.message || err)) }); makerPaint(); });
+    if (!el.files.length) return;
+    // Keep the current draft until a readable folder arrives. Editing in the meantime cancels the request.
+    const M = makerAt(), reading = M.reading = modsRead(el.files);
+    reading.then(srcs => {
+      if (M.reading !== reading || !makerOpen() || M.arm) return;
+      const R = srcs.length && readMod(srcs[0]);
+      if (!R) M.msg = $t('main.modsAdd.there_is_no_mod_json_in_that');
+      else if (R.bad) M.msg = esc(R.problems[0]);
+      else makerTake(srcs[0], $t('main.top.name_is_open_in_the_maker_v', { name: esc(R.name), v: srcs.length > 1 ? $t('main.top.that_folder_holds_length_mods', { length: srcs.length }) : '' }));
+      makerPaint('#makerNote');
+    }).catch(err => {
+      if (M.reading !== reading || !makerOpen() || M.arm) return;
+      M.msg = $t('main.top.that_folder_could_not_be_read_v', { v: esc(String(err && err.message || err)) }); makerPaint('#makerNote');
+    });
     el.value = ''; return;
   }
   if (el.dataset.mk === undefined || !(el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'color')) return;      // (a box typed in has said what it holds already, as it was typed)
   if (el.type !== 'color') makerField(el);
-  makerPaint();
+  makerPaint(el.type === 'color' && makerAt().tab === 'origins' ? `[data-mk="${el.dataset.mk}"]` : '');
 });
 
 // ---------- the main menu ----------

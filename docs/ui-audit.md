@@ -1,6 +1,6 @@
 # Ludus Magnus · UI audit
 
-**8 open** · [41 completed](#completed)
+**7 open** · [42 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
@@ -17,11 +17,6 @@ The art checklist from #91, developer panel, operating system file pickers, desk
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
 
 ## Mods and Mod Maker
-
-- [ ] **33 · Mod project and origins** — No dedicated pass
-  - Title → Mods → Make a mod → The mod or Origins
-  - Project metadata, open and new, install locally, ZIP export, reload, validation and discard controls. Include origin creation and list editing. Validation messages can expand.
-  - [main.js L5581](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5581) · [main.js L5524](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5524) · [main.js L5574](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5574)
 
 - [ ] **34 · Gladiator editor** — No dedicated pass
   - Mod Maker → Gladiators
@@ -255,6 +250,13 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - Title → Mods → manage installed folders
   - The folder picker, Mod Maker and authoring guide sit beside the installed list. Each entry shows its source, contents, problems and what will change on reload. Removing a local copy or replacing an unfinished draft takes confirmation.
   - [main.js L5318](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5318) · [main.js L5331](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5331)
+
+### Mod project and origins
+
+- [x] **33 · Mod project and origins** — [PR 131](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/131)
+  - Title → Mods → Make a mod → The mod or Origins
+  - The project previews the name, version, author, description and ZIP filename. The origins list edits names and colours with live validation. Draft replacement, entry removal and overwriting an installed copy have separate confirmations. Local install, ZIP export and reload remain distinct actions.
+  - [main.js L5581](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5581) · [main.js L5524](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5524) · [main.js L5574](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5574)
 
 ### Already redesigned
 
