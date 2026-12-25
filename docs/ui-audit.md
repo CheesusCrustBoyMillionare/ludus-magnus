@@ -19,7 +19,7 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
 ## Chronicle and story
 
 - [ ] **23 · Event choices and replies** — No dedicated pass
-  - A story, town, school or travel event triggers
+  - Story, town, school or travel event → choose an answer → read the reply
   - The common illustrated question, speakers and portraits, options, costs, blocked choices and purse. Follow through to the response, gains or losses and next decision. Count this as one reusable layout across the many stories.
   - [main.js L3141](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3141) · [main.js L3209](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3209) · [main.js L3183](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3183) · [main.js L3839](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3839)
 
