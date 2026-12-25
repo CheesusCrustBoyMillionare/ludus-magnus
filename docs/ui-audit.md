@@ -1,6 +1,6 @@
 # Ludus Magnus · UI audit
 
-**9 open** · [40 completed](#completed)
+**8 open** · [41 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
@@ -17,11 +17,6 @@ The art checklist from #91, developer panel, operating system file pickers, desk
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
 
 ## Mods and Mod Maker
-
-- [ ] **32 · Installed mods** — No dedicated pass
-  - Title → Mods → manage installed folders
-  - Folder loading, installed entries, on or off, edit, removal, reported problems, reload and the route to the authoring help. The problems list can expand.
-  - [main.js L5318](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5318) · [main.js L5331](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5331)
 
 - [ ] **33 · Mod project and origins** — No dedicated pass
   - Mods → Mod Maker → The mod or Origins
@@ -253,6 +248,13 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - Terminal loss → begin again, or Chronicle → abandon the ludus
   - The terminal fallback shows the final record before asking about a fresh start. The Chronicle offers Keep playing instead. Both warnings identify the campaign and slot being replaced. A new dynasty starts in the same slot, separate from succession and save deletion.
   - [main.js L3229](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3229) · [main.js L4497](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4497)
+
+### Installed mods
+
+- [x] **32 · Installed mods** — [PR 130](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/130)
+  - Title → Mods → manage installed folders
+  - The folder picker, Mod Maker and authoring guide sit beside the installed list. Each entry shows its source, contents, problems and what will change on reload. Removing a local copy or replacing an unfinished draft takes confirmation.
+  - [main.js L5318](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5318) · [main.js L5331](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5331)
 
 ### Already redesigned
 

@@ -747,7 +747,7 @@ function paintModal() {
   $('#modalBox').classList.toggle('menubox', modalQueue[0].startsWith('<div class="menu">'));
   $('#modalBox').classList.toggle('codexbox', modalQueue[0].startsWith('<div class="codex">'));
   $('#modalBox').classList.toggle('questbox', modalQueue[0].startsWith('<div class="quests">'));
-  $('#modalBox').classList.toggle('modsbox', modalQueue[0].startsWith('<div class="mods">'));
+  $('#modalBox').classList.toggle('modsbox', modsOpen());
   $('#modalBox').classList.toggle('makerbox', modalQueue[0].startsWith('<div class="maker">'));
   const heir = modalQueue[0].startsWith('<div class="inheritance">'), triumph = isTriumph(modalQueue[0]);
   $('#modalBox').classList.toggle('heirbox', heir);
@@ -756,8 +756,8 @@ function paintModal() {
   $('#modalBox').classList.toggle('restartbox', restart);
   paintHelpMarks();
   m.hidden = false;
-  if (heir || triumph || restart) {
-    const body = $('#modalBox .heirbody, #modalBox .triumphbody, #modalBox .restartbody');
+  if (heir || triumph || restart || modsOpen()) {
+    const body = $('#modalBox .heirbody, #modalBox .triumphbody, #modalBox .restartbody, #modalBox .modsbody');
     if (body.scrollHeight > body.clientHeight) body.tabIndex = 0;
   }
   // (its pictures are painted once the window is on the page and a result has been fitted into it: a face is fitted to the place it has there)
@@ -6175,32 +6175,44 @@ const ACTIONS = {
   titlereport() { window.open(REPORT_URL, '_blank', 'noopener'); },      // (the page where a player writes down a bug or an idea, opened beside the game)
   titlelink(v) { if (SOCIAL[v]) window.open(SOCIAL[v][0], '_blank', 'noopener'); },      // (one of the game's places elsewhere, beside the game)
   // the Mods window (mods): its switches, a folder added, one taken away, and the page loaded again for them to take effect
-  mods() { if (modalQueue.length) return; ui.modsMsg = ''; showModal(modsModal()); },
+  mods() { if (!modalQueue.length) showModal(modsModal()); },
   modadd() { const p = $('#modPick'); if (p) p.click(); },
-  modturn(key) {
-    const off = modsOff(), i = off.indexOf(key);
-    if (i >= 0) off.splice(i, 1); else off.push(key);
-    try { localStorage.setItem(MODS_OFF_KEY, JSON.stringify(off)); } catch (e) { /* storage unavailable: nothing is kept */ }
-    modsPaint('');
+  modturn(key, i) {
+    if (!modsOpen()) return;
+    const off = modsOff(), at = off.indexOf(key);
+    if (at >= 0) off.splice(at, 1); else off.push(key);
+    try { localStorage.setItem(MODS_OFF_KEY, JSON.stringify(off)); } catch (e) { modsPaint($t('main.mods.failed')); return; }
+    modsPaint();
+    const button = $(`.modacts [data-act=modturn][data-w="${i}"]`);
+    if (button) button.scrollIntoView({ block: 'nearest' });
   },
-  modremove(key) {
-    try { localStorage.setItem(MODS_KEY, JSON.stringify(modsKept().filter(k => readMod(Object.assign({}, k, { from: 'added' })).id + ':added' !== key))); } catch (e) { /* storage unavailable */ }
-    ui.modsChanged = true; modsPaint('');
+  modcancel(i, act) {
+    if (!modsOpen()) return;
+    modsPaint();
+    const back = $(`.modacts [data-act="${act}"][data-w="${i}"]`);
+    if (back) back.focus();
+  },
+  modremove(key, i, el, e) {
+    if (!modsOpen() || (e && e.detail > 1)) return;
+    const kept = modsKept(), at = kept.findIndex(k => readMod(k).id + ':added' === key);
+    if (at < 0) return;
+    if (ui.modAsk !== 'remove:' + key) { modsPaint('', 'remove:' + key); return; }
+    const M = readMod(kept.splice(at, 1)[0]);
+    modsPaint(modsStore(kept, [M.id]) || $t('main.mods.removed', { name: esc(M.name) }));
   },
   modsreload() { if (G && !titleFresh()) save(); location.reload(); },
   modshelp() { window.open(MODDING_URL, '_blank', 'noopener'); },      // (the guide for those who make them, modding/README.md, opened beside the game)
-  // the mod maker (further down): opened from the Mods window in its place, or with one of its mods in it, and back to it;
-  // its tabs and lists, the fields that are more than a box, and the ways on. A mod with changes that are kept nowhere is
-  // not put out of the maker by another at the first press (arm).
+  // The maker takes the place of the Mods window. Ask before putting aside a draft with unsaved changes.
   modmake() { if (!modsOpen()) return; makerAt().msg = ''; modalQueue[0] = makerModal(); paintModal(); makerPics(); },
-  modedit(key) {
-    const src = modSources().find(s => { const M = readMod(s); return M.id + ':' + M.from === key; }), M = makerAt();
-    if (!src || !modsOpen()) return;
-    if (M.D.dirty && M.arm !== 'edit:' + key) { M.arm = 'edit:' + key; modsPaint($t('main.ACTIONS.modedit.the_mod_maker_holds_a_mod_with')); return; }
-    makerTake(src, $t('main.ACTIONS.modedit.name_is_open_in_the_maker_put_it', { name: esc(readMod(src).name) }));
+  modedit(key, i, el, e) {
+    if (!modsOpen() || (e && e.detail > 1)) return;
+    const src = modSources()[i], M = src && readMod(src);
+    if (!M || M.bad || M.id + ':' + M.from !== key) return;
+    if (makerAt().D.dirty && ui.modAsk !== 'edit:' + i) { modsPaint('', 'edit:' + i); return; }
+    makerTake(src, $t('main.ACTIONS.modedit.name_is_open_in_the_maker_put_it', { name: esc(M.name) }));
     modalQueue[0] = makerModal(); paintModal(); makerPics();
   },
-  makerback() { if (!makerOpen()) return; makerAt().arm = ''; ui.modsMsg = ''; modalQueue[0] = modsModal(); paintModal(); },
+  makerback() { if (!makerOpen()) return; makerAt().arm = ''; modalQueue[0] = modsModal(); paintModal(); },
   makertab(k) { const M = makerAt(); M.tab = k; M.arm = ''; M.msg = ''; makerPaint(); },
   makerpick(i) { const M = makerAt(); M.at[M.tab] = +i; M.arm = ''; M.msg = ''; makerPaint(); },
   makeradd() { const M = makerAt(); M.at[M.tab] = makerAdd(M.D, M.tab); M.D.dirty = true; M.arm = ''; makerKeep(); makerPaint(); },
@@ -6654,11 +6666,12 @@ document.addEventListener('keydown', e => {
   // twice, nor a second man bought, nor a notice sent away unread, because a finger rested on the key.
   const held = e.repeat && !/^Arrow/.test(k);
   if (!$('#modal').hidden) {
-    if (k === ' ' && at.matches('.heirbody, .triumphbody, .restartbody')) return;
+    if (k === ' ' && at.matches('.heirbody, .triumphbody, .restartbody, .modsbody')) return;
     if (held) {
-      if (k === 'Enter' && at.closest('.perkbox, .freedom, .marketdialog, .assignment, .taproom, .exchange, .inheritance, .triumph, .restart, .ev')) e.preventDefault();      // Enter also presses a focused button by default
+      if (k === 'Enter' && at.closest('.perkbox, .freedom, .marketdialog, .assignment, .taproom, .exchange, .inheritance, .triumph, .restart, .mods, .ev')) e.preventDefault();      // Enter also presses a focused button by default
       return;
     }
+    if (k === 'Escape' && modsOpen() && ui.modAsk) { press($('.modask [data-act=modcancel]')); return; }
     // A lone Begin again button must never be pressed by a key meant to dismiss a notice.
     if (isRestart(modalQueue[0])) {
       if (k === 'Escape') press($('#modalBox .restartsafe'));
@@ -7145,33 +7158,84 @@ document.addEventListener('keydown', e => {
 // The Mods window, from the main menu: every mod there is (mods.js), what it adds and what is wrong with it, with a
 // switch for each. In a browser, where there is no mods folder, a folder of the player's is read and kept in its storage
 // (modsAdd). What is changed here is so once the page is loaded again, which the window offers to do.
-function modsModal() {
-  const off = modsOff();
+function modsModal(msg = '', ask = '') {
+  ui.modAsk = ask;
+  const off = modsOff(), taken = new Set();
   let changed = !!ui.modsChanged;
-  const n = (k, one) => k ? `${k} ${one}${k === 1 ? '' : 's'}` : '';
-  const rows = modSources().map(src => {
-    const M = readMod(src), key = M.id + ':' + M.from, was = MODS.find(x => x.id === M.id && x.from === M.from), want = !M.bad && !off.includes(key), now = !!was && was.on;
-    if (want !== now && !(was && was.clash)) changed = true;
-    const bad = (was || M).problems, adds = [n(M.men.length, 'gladiator'), n(M.events.length, 'event'), n(M.origins.length, 'origin')].filter(Boolean).join(', ') || 'nothing';
-    return `<div class="slot${want ? '' : ' modoff'}">
-      <div class="slothead"><b class="modname">${esc(M.name)}</b>${M.version ? `<span class="chip">${esc(M.version)}</span>` : ''}${now ? `<span class="chip gold">${$t('main.modsModal.rows.in_play')}</span>` : ''}
-        <span class="when">${M.from === 'added' ? $t('main.modsModal.rows.added_in_this_browser') : $t('main.modsModal.rows.from_the_mods_folder')}</span></div>
-      ${M.about ? `<p class="modabout">${esc(M.about)}</p>` : ''}
-      <p class="modadds">${$t('main.modsModal.rows.adds_adds_v', { adds, v: M.author ? $t('main.modsModal.rows.by_author', { author: esc(M.author) }) : '' })}</p>
-      ${bad.length ? `<details class="modbad"><summary>${$t('main.modsModal.rows.n_with_it', { n: n(bad.length, 'problem') })}</summary><ul>${bad.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}
-      <div class="slotacts">${M.bad ? '' : `<button data-act="modturn" data-v="${esc(key)}" data-toggle aria-pressed="${want}">${want ? $t('main.modsModal.rows.on') : $t('main.modsModal.rows.off')}</button>`}${M.bad ? '' : `<button data-act="modedit" data-v="${esc(key)}"${tip($t('main.modsModal.rows.opens_it_in_the_mod_maker_to'))}>${$t('main.modsModal.rows.edit')}</button>`}${M.from === 'added' ? `<button data-act="modremove" data-v="${esc(key)}">${$t('main.devPanel.remove')}</button>` : ''}</div>
-    </div>`;
+  const rows = modSources().map((src, i) => {
+    const M = readMod(src), key = M.id + ':' + M.from, local = M.from === 'added';
+    // Folder order is fixed at launch. A local copy may have moved, changed or replaced one with the same id.
+    const loaded = local ? MODS.find(x => x.id === M.id && x.from === M.from) : MODS[i];
+    const was = loaded && loaded.id === M.id && loaded.from === M.from ? loaded : null;
+    const updated = local && ui.modsChanged && ui.modsChanged.has(M.id), now = !!was && was.on;
+    const want = !M.bad && !off.includes(key), clash = want && taken.has(M.id);
+    if (want) taken.add(M.id);
+    if ((want && !clash) !== now) changed = true;
+    // modLay puts an id conflict first. Recheck it against the switches for the next launch.
+    const problems = was && !updated ? was.problems.slice(was.clash ? 1 : 0) : M.problems.slice();
+    if (clash) problems.unshift($t('mods.modLay.another_mod_already_has_the_id', { id: M.id }));
+    const state = M.bad ? $t('main.mods.unreadable') : clash ? $t('main.mods.conflict') :
+      now && !want ? $t('main.mods.turningOff') : !now && want ? $t('main.mods.turningOn') :
+      now && updated ? $t('main.mods.replacing') : now ? $t('main.modsModal.rows.in_play') : $t('main.modsModal.rows.off');
+    const adds = [
+      M.men.length && (M.men.length === 1 ? $t('main.mods.man') : $t('main.mods.men', { n: M.men.length })),
+      M.events.length && (M.events.length === 1 ? $t('main.mods.event') : $t('main.mods.events', { n: M.events.length })),
+      M.origins.length && (M.origins.length === 1 ? $t('main.mods.origin') : $t('main.mods.origins', { n: M.origins.length }))
+    ].filter(Boolean);
+    const tone = M.bad || clash ? 'missed' : now && want && !updated ? 'playing' : want || now ? 'pending' : '';
+    const meta = [M.version && esc(M.version), M.author && $t('main.mods.by', { author: esc(M.author) }),
+      local ? $t('main.mods.copy') : $t('main.mods.folder', { dir: esc(M.dir) })].filter(Boolean);
+    return `<article aria-labelledby="modname${i}">
+      <div class="modhead"><h4 id="modname${i}">${esc(M.name)}</h4><span class="modstate ${tone}">${state}</span></div>
+      <div class="modmeta">${meta.join(' &middot; ')}</div>
+      ${M.about ? `<p>${esc(M.about)}</p>` : ''}
+      ${adds.length ? `<div class="modadds">${adds.join(' &middot; ')}</div>` : ''}
+      ${problems.length ? `<details class="modbad" data-mod="${key}:${i}"><summary>${problems.length === 1 ? $t('main.mods.problem') : $t('main.mods.problems', { n: problems.length })}</summary>
+        <ul>${problems.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}
+      ${modControls(M, key, i, want, ask)}
+    </article>`;
   });
-  const where = DESKTOP ? `${$t('main.modsModal.where.a_mod_is_a_folder_in_the_mods')}` : $t('main.modsModal.where.pick_a_mods_folder_or_a_folder');
-  return `<div class="mods"><h2>${$t('main.modsModal.mods')}</h2>
-    <p class="modsnow">${$t('main.modsModal.mods_add_gladiators_to_the', { where })}</p>
-    ${rows.join('') || `<p class="dim">${$t('main.modsModal.no_mods_yet')}</p>`}
-    ${ui.modsMsg ? `<p class="modsmsg" role="status">${ui.modsMsg}</p>` : ''}
-    <input type="file" id="modPick" webkitdirectory multiple hidden>
-    <div class="row"><button class="primary" data-act="close">${$t('main.helpModal.close')}</button><button data-act="modadd">${$t('main.modsModal.add_a_mod_folder')}</button><button data-act="modmake"${tip($t('main.modsModal.make_a_mod_of_your_own_in_the'))}>${$t('main.modsModal.make_a_mod')}</button>${changed ? `<button data-act="modsreload">${$t('main.modsModal.load_the_game_again_to_apply')}</button>` : ''}<button data-act="modshelp" style="margin-left:auto">${$t('main.modsModal.how_to_make_a_mod')}</button></div></div>`;
+  return `<div class="mods"><div class="modsbody">
+    <div class="modtools">${journalView('smith', '', $t('main.modsModal.mods'))}
+      <input type="file" id="modPick" webkitdirectory multiple hidden>
+      <button class="primary" data-act="modadd">${$t('main.modsModal.add_a_mod_folder')}</button>
+      <p>${DESKTOP ? $t('main.mods.desktop') : $t('main.mods.browser')}</p>
+      <button data-act="modmake" title="${esc($t('main.modsModal.make_a_mod_of_your_own_in_the'))}">${$t('main.modsModal.make_a_mod')}</button>
+      <button data-act="modshelp">${campSign('book')}${$t('main.modsModal.how_to_make_a_mod')} <span aria-hidden="true">↗</span></button>
+    </div>
+    <section class="modlist"><header><h4>${$t('main.mods.installed', { n: rows.length })}</h4><span>${$t('main.mods.active', { n: MODS.filter(M => M.on).length })}</span></header>
+      ${msg ? `<div class="modsmsg" role="status" tabindex="-1">${msg}</div>` : ''}
+      ${rows.join('') || `<div class="modempty">${titleCrest()}<h4>${$t('main.modsModal.no_mods_yet')}</h4><p>${$t('main.mods.empty')}</p></div>`}
+    </section></div>
+    <div class="modsfoot"><span role="status">${changed ? $t('main.mods.pending') : $t('main.mods.data')}</span>
+      ${changed ? `<button class="primary" data-act="modsreload">${$t('main.modsModal.load_the_game_again_to_apply')}</button>` : ''}
+      <button data-act="close">${$t('main.helpModal.close')}</button></div></div>`;
+}
+function modControls(M, key, i, want, ask) {
+  const name = esc(M.name), editing = ask === 'edit:' + i;
+  if (editing || ask === 'remove:' + key) {
+    const act = editing ? 'modedit' : 'modremove';
+    return `<div class="modask"><p id="modquestion">${editing ? $t('main.mods.replaceDraft', { name }) : $t('main.mods.removeCopy', { name })}</p>
+      <button data-act="modcancel" data-v="${i}" data-w="${act}" aria-describedby="modquestion">${$t('main.saveActions.cancel')}</button>
+      <button class="danger" data-act="${act}" data-v="${key}" data-w="${i}" aria-describedby="modquestion">${editing ? $t('main.mods.replace') : $t('main.mods.remove')}</button></div>`;
+  }
+  if (M.bad && M.from !== 'added') return '';
+  return `<div class="modacts">
+    ${M.bad ? '' : `<button data-act="modturn" data-v="${key}" data-w="${i}" data-toggle aria-pressed="${want}" aria-label="${$t('main.mods.enable', { name })}">${want ? $t('main.modsModal.rows.on') : $t('main.modsModal.rows.off')}</button>
+    <button data-act="modedit" data-v="${key}" data-w="${i}" aria-describedby="modname${i}" title="${esc($t('main.modsModal.rows.opens_it_in_the_mod_maker_to'))}">${$t('main.modsModal.rows.edit')}</button>`}
+    ${M.from === 'added' ? `<button data-act="modremove" data-v="${key}" data-w="${i}" aria-describedby="modname${i}">${$t('main.devPanel.remove')}</button>` : ''}</div>`;
 }
 const modsOpen = () => modalQueue.length > 0 && modalQueue[0].startsWith('<div class="mods">');
-function modsPaint(msg) { if (msg !== undefined) ui.modsMsg = msg; if (modsOpen()) { modalQueue[0] = modsModal(); paintModal(); } }
+function modsPaint(msg, ask) {
+  if (!modsOpen()) return;
+  const top = $('.modsbody').scrollTop;
+  const open = [...document.querySelectorAll('.modbad[open]')].map(el => el.dataset.mod);
+  modalQueue[0] = modsModal(msg, ask); paintModal();
+  for (const el of document.querySelectorAll('.modbad')) el.open = open.includes(el.dataset.mod);
+  $('.modsbody').scrollTop = top;
+  const to = ask ? $('.modask button') : msg ? $('.modsmsg') : null;
+  if (to) { to.focus({ preventScroll: true }); (to.closest('.modask') || to).scrollIntoView({ block: 'nearest' }); }
+}
 // A folder the player picked, read as the exe reads its mods folder: each folder in it with a mod.json is a mod, its
 // JSON files as text and its PNG pictures as they are (each { dir, files, pics }). The Mods window adds them, and the mod
 // maker opens one.
@@ -7194,36 +7258,40 @@ async function modsRead(list) {
   return out;
 }
 // The mods this browser keeps, written down again: nothing is said if they were, and otherwise what stopped it.
-function modsStore(kept) {
+function modsStore(kept, ids) {
   const text = JSON.stringify(kept);
   if (text.length > MOD_LIMIT.kept) return $t('main.modsAdd.that_is_more_than_this_browser', { v: Math.round(MOD_LIMIT.kept / 1048576) });
-  try { localStorage.setItem(MODS_KEY, text); } catch (e) { return $t('main.modsAdd.this_browser_has_no_room_left_to'); }
-  ui.modsChanged = true;
+  try { localStorage.setItem(MODS_KEY, text); } catch (e) { return $t('main.mods.storage'); }
+  if (!ui.modsChanged) ui.modsChanged = new Set();
+  ids.forEach(id => ui.modsChanged.add(id));
   return '';
 }
 // A mod kept in this browser in the place of the one of its id there, or with the others: '' if it is, or what stopped it.
 function modsKeep(src) {
   const kept = modsKept(), id = readMod(src).id, at = kept.findIndex(k => readMod(k).id === id);
   if (at >= 0) kept[at] = src; else kept.push(src);
-  return modsStore(kept);
+  return modsStore(kept, [id]);
 }
 // The folders picked in the Mods window, kept in the browser's storage if they can be read and there is room.
 async function modsAdd(list) {
   const srcs = await modsRead(list);
   if (!srcs.length) { modsPaint($t('main.modsAdd.there_is_no_mod_json_in_that')); return; }
-  const kept = modsKept(), said = [];
+  const kept = modsKept(), said = [], ids = [];
   for (const src of srcs) {
     const M = readMod(Object.assign({ from: 'added' }, src));
-    if (M.bad) { said.push(`${esc(src.dir)}: ${esc(M.problems[0])}`); continue; }
+    if (M.bad) { said.push(`${esc(src.dir)} — ${esc(M.problems[0])}`); continue; }
+    ids.push(M.id);
     const at = kept.findIndex(k => readMod(k).id === M.id);
     if (at >= 0) kept[at] = src; else kept.push(src);
-    said.push(`${$t('main.modsAdd.name_is_added_v', { name: esc(M.name), v: M.problems.length ? $t('main.modsAdd.with_length_problem_v', { length: M.problems.length, v: M.problems.length === 1 ? '' : 's' }) : '' })}`);
+    const name = esc(M.name);
+    said.push(at >= 0 ? $t('main.mods.updated', { name }) : $t('main.mods.added', { name }));
   }
-  const no = modsStore(kept);
-  modsPaint(no || said.join(' '));
+  const no = ids.length && modsStore(kept, ids);
+  modsPaint(no || said.join('<br>'));
 }
 addEventListener('change', e => {
   if (!e.target || e.target.id !== 'modPick') return;
+  if (!e.target.files.length) return;
   modsAdd(e.target.files).catch(err => modsPaint($t('main.top.that_folder_could_not_be_read_v', { v: esc(String(err && err.message || err)) })));
   e.target.value = '';
 });
