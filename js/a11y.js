@@ -25,13 +25,21 @@
     if (e.key !== 'Tab' || e.ctrlKey || e.metaKey || e.altKey) return;
     st.tabbing = true; root.classList.add('tabbing');
     const box = q('#modalBox');
-    if (q('#modal').hidden || !box.contains(e.target)) return;
+    if (q('#modal').hidden) return;
+    // The save warning stays above a dialog. Its two actions follow the dialog's
+    // own controls in the Tab order, even though it precedes the game in the page.
+    const recovery = qa('#unsaved button').filter(usable);
+    if (!box.contains(e.target) && !recovery.includes(e.target)) return;
     const stops = qa('[tabindex],button,input,select,textarea,summary,a[href]', box).filter(el => el.tabIndex >= 0 && usable(el));
     const first = stops[0], last = stops[stops.length - 1];
-    if (!first || (e.shiftKey ? e.target === first || e.target === box : e.target === last)) {
-      e.preventDefault();
-      putFocus((e.shiftKey ? last : first) || box);
+    let to;
+    if (recovery.includes(e.target)) {
+      if (e.shiftKey && e.target === recovery[0]) to = last || box;
+      if (!e.shiftKey && e.target === recovery[recovery.length - 1]) to = first || box;
+    } else if (!first || (e.shiftKey ? e.target === first || e.target === box : e.target === last)) {
+      to = e.shiftKey ? recovery[recovery.length - 1] || last || box : recovery[0] || first || box;
     }
+    if (to) { e.preventDefault(); putFocus(to); }
   }, true);
   doc.addEventListener('mousedown', () => { st.tabbing = false; root.classList.remove('tabbing'); }, true);
 
@@ -109,7 +117,12 @@
       }
       else if (!up && id in st.back) { back = st.back[id]; delete st.back[id]; }
     }
-    if (!st.tabbing || !q('#modal').hidden || q('#cine') || q('#title:not(.gone)')) return;
+    if (!st.tabbing || !q('#modal').hidden || q('#cine')) return;
+    if (lost() && st.last && (st.last.host === 'unsaved' || st.last.host === 'updatebar')) {
+      const back = findAgain(st.last) || q('#unsaved [data-act=saveretry]') || q('#title:not(.gone) button');
+      if (usable(back)) { putFocus(back); return; }
+    }
+    if (q('#title:not(.gone)')) return;
     if (enteredLand && usable(q('#landPanel'))) {
       putFocus([q('#landOut button'), q('#landPanel')].find(usable));
       return;
@@ -182,14 +195,17 @@
     // what lies under something else cannot be reached, by Tab or by a screen reader
     const cineUp = !!doc.getElementById('cine');      // the opening (intro.js) is over everything
     const titleUp = !!doc.querySelector('#title:not(.gone)');      // the main menu (main.js) is over the game, and under a window opened from it
+    const title = q('#title');
+    if (title) { if (titleUp && !open) title.setAttribute('aria-owns', 'notices'); else title.removeAttribute('aria-owns'); }
+    if (open) box.setAttribute('aria-owns', 'notices'); else box.removeAttribute('aria-owns');
     const behind = { app: open || fightOn || away || manUp || cineUp || titleUp, wilds: open || fightOn || manUp || cineUp || titleUp, man: open || fightOn || cineUp || titleUp, arena: open || cineUp || titleUp, tutor: open || fightOn || manUp || away || cineUp || titleUp, title: open || cineUp || !titleUp, dev: open || cineUp };
     for (const id in behind) { const el = doc.getElementById(id); if (el && el.inert !== behind[id]) el.inert = behind[id]; }
     if (open) {
       const h = box.querySelector('h2, h3, .who, b');
       if (h) { if (!h.id) h.id = 'modalTitle'; box.setAttribute('aria-labelledby', h.id); } else box.removeAttribute('aria-labelledby');
       if (!st.modalWas && !st.opener) st.opener = st.last;                 // where to go back to when it shuts
-      if (!box.contains(doc.activeElement)) {
-        const again = st.tabbing && st.last && st.last.host === 'modalBox' ? findAgain(st.last) : null;
+      if (!box.contains(doc.activeElement) && !(st.modalWas && q('#unsaved')?.contains(doc.activeElement))) {
+        const again = st.tabbing && st.last && (st.last.host === 'modalBox' || (st.modalWas && st.last.host === 'unsaved')) ? findAgain(st.last) : null;
         // Remember the Chronicle opener before placing the keyboard on Keep playing or Back.
         (box.querySelector('.restartsafe') || again || box).focus({ preventScroll: true });
       }

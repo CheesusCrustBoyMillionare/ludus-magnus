@@ -3648,6 +3648,8 @@ function refreshSaves(msg, err) {
 // After the game in memory has been replaced: forget selections and redraw everything.
 function afterLoad() {
   titleEnd();
+  ui.failedSlot = 0;
+  noticeWrite('saveok', '');
   ui.restart = null;
   modalQueue.length = 0; paintModal();
   prov.plan = null; prov.big = false;
@@ -6014,17 +6016,37 @@ const ACTIONS = {
   // (a fight is never kept in the middle: the file is then the campaign as it was last kept); any other as it is kept.
   slotexport(v) {
     const live = +v === slot && !titleFresh() && !(fight && !fight.finished);
-    if (live) save();
+    if (live) { save(); repaintMenu(); }
     const d = live ? G : readSlot(+v); if (!d) return;
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(d)], { type: 'application/json' }));
-    a.download = `ludus-magnus-slot${v}-week${d.day}.json`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    try {
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(d)], { type: 'application/json' }));
+      a.download = `ludus-magnus-slot${v}-week${d.day}.json`;
+      document.body.appendChild(a); a.click();
+    } catch (e) {
+      const msg = $t('main.notice.export_failed');
+      if (live && saveFailed) { ui.exportError = msg; unsavedPaint(); }
+      refreshSaves(msg, true); SFX.ui('warn'); return;
+    } finally {
+      a.remove();
+      if (a.href) setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+    if (live) ui.exportError = '';
     if (live && saveFailed) { ui.unsavedOut = Date.now(); unsavedPaint(); refreshSaves($t('main.ACTIONS.slotexport.slot_v_exported_as_download_the', { v, download: a.download })); }
     else refreshSaves($t('main.ACTIONS.slotexport.slot_v_exported_as_download', { v, download: a.download }));
   },
-  saveretry() { if (titleFresh() || (fight && !fight.finished)) return; if (!save()) SFX.ui('warn'); refreshSaves(); },
+  saveretry() {
+    if (!saveFailed || !G || !slot || titleFresh() || (fight && !fight.finished)) return;
+    if (!save()) {
+      ui.saveTries = (ui.saveTries || 0) + 1;
+      unsavedPaint(); SFX.ui('warn');
+    } else if (!ui.updateBuild) {
+      noticeWrite('saveok', $t('main.menusave.saved_to_slot_slot_just_now', { slot }));
+      clearTimeout(ui.receiptTimer);
+      ui.receiptTimer = setTimeout(() => noticeWrite('saveok', ''), 3000);
+    }
+    refreshSaves(); repaintMenu();
+  },
   slotimport(v) {
     const inp = document.createElement('input');
     inp.type = 'file'; inp.accept = '.json,application/json';
@@ -6103,8 +6125,18 @@ const ACTIONS = {
     checkEnd();
     renderDev();
   },
-  reload() { save(); location.reload(); },
-  updatelater() { const el = document.getElementById('updatebar'); if (el) el.remove(); },
+  reload() {
+    if (!ui.updateBuild || modalQueue.length || fight) return;
+    // The house behind a fresh title has no save. Never write it into an empty slot.
+    if (G && !titleFresh() && (saveFailed || !save())) { unsavedPaint(); SFX.ui('warn'); return; }
+    location.reload();
+  },
+  updatelater() {
+    if (!ui.updateBuild) return;
+    ui.laterBuild = ui.updateBuild; ui.updateBuild = '';
+    unsavedPaint();
+    if (titleOn()) titleWrite(true);
+  },
   mute() { SFX.toggle(); paintSpeed(); renderTop(); SFX.ui('click'); },
   speed(v) { if (fight && !fight.net && !(fight.B.hands && +v > 1)) { fight.speed = +v; ui.fspeed = +v; try { localStorage.setItem('ludus-magnus-fspeed', v); } catch (e) { /* storage unavailable */ } if (fight.paused) fight.paused = false; paintSpeed(); } },
   fstep() {                                   // stop it, or if it is stopped move it on a tenth of a second
@@ -8143,6 +8175,7 @@ function titleShow(fresh, at) {
   document.body.appendChild(el);
   hideTip();
   titleScreen = { el, cv: el.querySelector('#titleCanvas'), fresh: !!fresh, at: at || 0, last: 0, raf: 0 };
+  unsavedPaint();
   titleWrite(true);
   titleScreen.raf = requestAnimationFrame(titleFrame);
   requestAnimationFrame(() => requestAnimationFrame(() => { if (titleScreen) titleScreen.el.classList.remove('dark'); }));      // it comes up out of the dark
@@ -8153,6 +8186,7 @@ function titleEnd() {
   if (!T) return;
   cancelAnimationFrame(T.raf); titleScreen = null;
   T.el.classList.add('gone'); T.el.inert = true;
+  unsavedPaint();
   setTimeout(() => T.el.remove(), 500);
   if (typeof startYard === 'function') startYard();
 }
@@ -8170,7 +8204,7 @@ document.addEventListener('keydown', e => {
   if (!titleScreen || modalQueue.length) return;
   if (e.key === 'Tab') e.stopPropagation(); else e.stopImmediatePropagation();      // (Tab is still heard by a11y.js, which notes that the keyboard is in use)
   if (e.ctrlKey || e.altKey || e.metaKey) return;
-  const btns = [...titleScreen.el.querySelectorAll('button:not(:disabled)')], i = btns.indexOf(document.activeElement);
+  const btns = [...titleScreen.el.querySelectorAll('button:not(:disabled)'), ...document.querySelectorAll('#notices button:not(:disabled)')], i = btns.indexOf(document.activeElement);
   const step = e.key === 'ArrowDown' || e.key === 'ArrowRight' || (e.key === 'Tab' && !e.shiftKey) ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === 'Tab' ? -1 : 0;
   if (step) { e.preventDefault(); if (btns.length) btns[i < 0 ? 0 : (i + step + btns.length) % btns.length].focus(); }
   else if (e.key === 'Escape') e.preventDefault();
@@ -8189,32 +8223,82 @@ function checkForUpdate() {
   updateChecked = Date.now();
   fetch('index.html?check=' + updateChecked, { cache: 'no-store' }).then(r => (r.ok ? r.text() : '')).then(html => {
     const theirs = buildOf(html);
-    if (theirs && theirs !== mine) showUpdateBar();
+    if (theirs) showUpdateBar(theirs === mine ? '' : theirs);
   }).catch(() => { /* offline, or served from inside the exe: nothing to do */ });
 }
-// The word that the campaign could not be saved: a bar over every screen but a fight's, for as long as that lasts, with
-// how long it has been and the two ways out of it, to try again and to take the game away in a file. save() (sim.js)
-// asks for it when a write first fails and when one goes through again; render() asks for it too.
+// Only one notice at a time. A new build can wait behind a failed save, including
+// a save that failed when the player asked to reload. Never reload on recovery.
+function showUpdateBar(build = 'new') {
+  ui.updateBuild = build !== ui.laterBuild ? build : '';
+  unsavedPaint();
+}
+function noticeWrite(id, html) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (el.hidden !== !html) el.hidden = !html;
+  if (html !== el.said) { el.said = html; el.innerHTML = html; }      // keep focus and quiet live regions through repaints
+}
+function noticeSign(kind) {
+  const path = {
+    warning: 'M12 2L23 21H1ZM12 9V14M12 17V17.5',
+    retry: 'M4 4V10H10M4 10A9 9 0 1 1 5 18',
+    export: 'M12 2V15M6 9L12 15L18 9M3 15V21H21V15',
+    update: 'M12 16V3M5 10L12 3L19 10M4 21H20',
+    later: 'M21 12A9 9 0 1 1 3 12A9 9 0 0 1 21 12M12 7V12L16 14',
+  }[kind];
+  return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="${path}"/></svg>`;
+}
+// save() tells us when a write first fails and when one succeeds again. Render
+// keeps the slot and week current even if every write since then has failed.
 function unsavedPaint() {
-  const on = !!saveFailed && !!G && !!slot && !titleFresh();
-  let el = document.getElementById('unsaved');
-  if (!on) { if (el) el.hidden = true; ui.unsavedOut = 0; return; }
-  if (!el) { el = document.createElement('div'); el.id = 'unsaved'; el.setAttribute('role', 'alert'); document.body.appendChild(el); }
-  el.hidden = false;
-  const html = `${$t('main.unsavedPaint.html.not_saved_unsavedsince_v', { unsavedSince: unsavedSince(), v: ui.unsavedOut ? $t('main.unsavedPaint.html.it_was_exported_to_a_file_at', { clockAt: clockAt(ui.unsavedOut) }) : '' })} <button class="primary" data-act="saveretry">${$t('main.unsavedPaint.html.try_again')}</button> <button data-act="slotexport" data-v="${slot}">${$t('main.unsavedPaint.html.export_to_a_file')}</button>`;
-  if (el.said !== html) { el.said = html; el.innerHTML = html; }      // (written again only when it says something else, so that a button in it keeps the keyboard)
+  const failed = !!saveFailed && !!G && !!slot && !titleFresh();
+  // A retry count or the time of a file copy belongs only to this campaign.
+  if (!failed || ui.failedSlot !== slot) {
+    ui.failedSlot = failed ? slot : 0;
+    ui.unsavedOut = ui.saveTries = 0; ui.exportError = '';
+  }
+  let warning = '', update = '';
+  if (failed) {
+    const exported = ui.unsavedOut ? $t('main.unsavedPaint.html.it_was_exported_to_a_file_at', { clockAt: clockAt(ui.unsavedOut) }) : '';
+    const detail = ui.exportError || exported || $t('main.notice.keep_copy');
+    warning = `<div class="noticeRow">
+      <div class="noticeHead">${noticeSign('warning')}<div><b>${ui.saveTries ? $t('main.notice.retry_failed', { count: ui.saveTries }) : $t('main.notice.failed')}</b>
+        <small>${$t('main.notice.slot', { slot, week: G.day })}</small></div></div>
+      <div class="noticeText">${unsavedSince()}<small>${detail}${ui.updateBuild ? ` <strong>${$t('main.notice.waiting')}</strong>` : ''}</small></div>
+      <div class="noticeActions"><button class="primary" data-act="saveretry">${noticeSign('retry')}${$t('main.unsavedPaint.html.try_again')}</button>
+        <button data-act="slotexport" data-v="${slot}">${noticeSign('export')}${$t('main.unsavedPaint.html.export_to_a_file')}</button></div>
+    </div>`;
+  } else {
+    if (ui.updateBuild) {
+      update = `<div class="noticeRow">
+        <div class="noticeHead">${noticeSign('update')}<b>${$t('main.notice.ready')}</b></div>
+        <div class="noticeText">${$t('main.showUpdateBar.a_newer_version_of_ludus_magnus')}${!titleFresh() && G && slot ? `<small>${$t('main.notice.before_reload', { slot })}</small>` : ''}</div>
+        <div class="noticeActions"><button class="primary" data-act="reload">${noticeSign('retry')}${$t('main.showUpdateBar.reload_now')}</button>
+          <button data-act="updatelater">${noticeSign('later')}${$t('main.showUpdateBar.later')}</button></div>
+      </div>`;
+    }
+  }
+  if (warning || update) noticeWrite('saveok', '');
+  noticeWrite('unsaved', warning);
+  noticeWrite('updatebar', update);
 }
 const clockAt = t => new Date(t).toLocaleTimeString([], { timeStyle: 'short' });
 // Since when the campaign being played has gone unsaved, said for the bar and for the saves window.
 function unsavedSince() {
   return G.savedAt ? $t('main.unsavedSince.nothing_done_since_clockat_is', { clockAt: clockAt(G.savedAt) }) : $t('main.unsavedSince.nothing_of_this_campaign_is_kept');
 }
-function showUpdateBar() {
-  if (document.getElementById('updatebar')) return;
-  const el = document.createElement('div');
-  el.id = 'updatebar'; el.setAttribute('role', 'status');
-  el.innerHTML = `${$t('main.showUpdateBar.a_newer_version_of_ludus_magnus')} <button class="primary" data-act="reload">${$t('main.showUpdateBar.reload_now')}</button> <button data-act="updatelater">${$t('main.showUpdateBar.later')}</button>`;
-  document.body.appendChild(el);
+
+// Make room above the game even when the words wrap or the interface is enlarged.
+// The bar is out of the way during combat and cinematics, and comes back afterwards.
+if (typeof ResizeObserver === 'function' && $('#notices')) {
+  new ResizeObserver(() => {
+    const height = Math.ceil($('#notices').getBoundingClientRect().height / (ui.z || 1));
+    if (height === (ui.noticeHeight || 0)) return;
+    ui.noticeHeight = height;
+    document.documentElement.style.setProperty('--notice-h', height + 'px');
+    sceneOutPlace();
+    for (const q of ['#view', '#man', '#codexList']) pageFit($(q));
+  }).observe($('#notices'));
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdate(); });
 setInterval(checkForUpdate, 10 * 60 * 1000);

@@ -167,12 +167,67 @@ button.mini.better { border-color: var(--green); }
 #dev .devmsg { margin-top: 8px; padding: 6px 8px; border: 1px solid var(--line); background: #241a16; color: var(--text); }
 
 /* shown when a newer version has been published while the game is open */
-#updatebar { position: fixed; left: 0; right: 0; top: 0; z-index: 50; background: #3a2a14; border-bottom: 2px solid var(--gold); padding: 8px 14px; text-align: center; font-size: 14px; box-shadow: 0 4px 0 #0008; }
-#updatebar button { margin-left: 8px; padding: 2px 10px; }
-#unsaved { position: fixed; left: 0; right: 0; top: 0; z-index: 51; background: #4a1a14; border-bottom: 2px solid var(--red); padding: 8px 14px; text-align: center; font-size: 14px; box-shadow: 0 4px 0 #0008; }      /* the campaign could not be saved (unsavedPaint) */
-#unsaved > b { color: #ffb4a8; }
-#unsaved button { margin-left: 8px; padding: 2px 10px; }
-#arena:not([hidden]) ~ #unsaved { display: none; }      /* (nothing is saved in the middle of a fight: the bar is back after it) */
+/* Campaign notices. A warning has priority over an update. Leave room for its
+   measured height so that even on a narrow screen it covers no part of a scene. */
+#notices { position: fixed; top: 0; left: 0; right: 0; z-index: 50; zoom: var(--z, 1);
+  max-height: calc(var(--vh, 100vh) * .44); overflow: auto; scrollbar-width: thin; }
+body:has(> #arena:not([hidden]), > #cine) #notices,
+body:has(> #modal:not([hidden])) #updatebar { display: none; }
+body { --notice-room: calc(var(--vh, 100vh) - var(--notice-h, 0px)); }
+html { scroll-padding-top: calc(var(--notice-h, 0px) * var(--z, 1)); }
+#notices ~ :is(#app,#wilds,#man,#title,#modal) { --vh: var(--notice-room); }
+#notices ~ #app { margin-top: var(--notice-h, 0px); }
+#notices ~ :is(#wilds,#man,#title,#modal) { top: var(--notice-h, 0px); }
+#notices ~ #app #places, #notices ~ #wilds #whereabouts { top: calc(12px + var(--notice-h, 0px)); }
+#unsaved, #updatebar, #saveok { --ink: #ffdb92; --rule: #bf8746; --band: #52351c;
+  background: var(--grain), linear-gradient(105deg, var(--band), #261b14 63%, #352518);
+  border-block: 1px solid var(--rule); box-shadow: inset 0 0 0 3px #170e09, inset 0 0 0 4px #dcac6744;
+  color: #fff1d6; }
+#unsaved { --ink: #ffcc9a; --rule: #d6804e; --band: #712719; }
+#saveok { --band: #244330; --rule: #86a569; text-align: center; padding: 10px; color: #d1efac; }
+.noticeRow { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center;
+  max-width: 1280px; margin: auto; padding: 10px 20px; gap: 16px; }
+.noticeHead, .noticeActions, #notices button { display: flex; align-items: center; gap: 8px; }
+.noticeHead { color: var(--ink); gap: 12px; }
+.noticeHead > svg { background: #180f0bc9; padding: 7px; width: 42px; height: 42px; flex: none;
+  border: 1px solid var(--rule); box-shadow: inset 0 0 0 2px #21130b, inset 0 0 0 3px #dfa65a66;
+  clip-path: polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px); }
+.noticeHead b { font: bold 18px/1.2 var(--display); letter-spacing: .05em; color: #ffe4a8; text-shadow: 0 2px #190e08; }
+.noticeHead small { display: block; color: var(--ink); font: bold 12px/1.5 Consolas,monospace; }
+.noticeText { border-left: 1px solid var(--rule); padding: 1px 0 1px 16px; font: 15px/1.3 Georgia,serif; overflow-wrap: anywhere; }
+.noticeText small { display: block; margin-top: 2px; font-size: 14px; color: #f3d7b8; }
+.noticeText strong { color: #ffdf93; }
+#notices button { min-height: 36px; padding: 6px 12px; margin: 0; justify-content: center; color: #ffe7b5; font-size: 14px;
+  border: 1px solid #ce9758; background: linear-gradient(#674128,#362216); box-shadow: inset 0 0 0 2px #27150f, 0 2px 0 #130b06; }
+#notices button svg { width: 16px; height: 16px; flex: none; }
+#notices button.primary { background: linear-gradient(#ffe3a0,#dfa04a); color: #311908; text-shadow: none;
+  font-weight: bold; border-color: #ffdb88; box-shadow: inset 0 0 0 2px #8c4b22, 0 2px 0 #130b06; }
+#notices button:hover { filter: brightness(1.15); }
+#notices button:focus-visible { outline: 2px solid #fff5c7; outline-offset: 2px; }
+#notices button:active { transform: translateY(1px); }
+@media (max-width: 1040px), (max-height: 520px) {
+  .noticeRow { gap: 10px; padding: 9px 12px; }
+  .noticeText { padding-left: 10px; font-size: 14px; }
+  .noticeHead { gap: 7px; }
+  .noticeHead b { font-size: 16px; }
+  .noticeHead > svg { width: 32px; height: 32px; padding: 5px; }
+  .noticeText small { font-size: 13px; }
+  #notices button { padding: 5px 9px; font-size: 13px; gap: 6px; }
+}
+@media (max-width: 800px) {
+  .noticeRow { grid-template-columns: minmax(0,1fr) auto; gap: 5px 10px; }
+  .noticeText { border-left: 0; padding: 0; }
+  .noticeHead > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+  .noticeHead > svg { width: 20px; height: 20px; padding: 0; border: 0; background: none; box-shadow: none; clip-path: none; }
+  .noticeActions { grid-column: 2; grid-row: 1 / 3; flex-direction: column; align-items: stretch; gap: 6px; }
+  #notices button { min-height: 32px; }
+}
+@media (max-width: 510px) {
+  .noticeRow { display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
+  .noticeActions { flex-direction: row; margin-top: 2px; }
+  #notices button { flex: 1 0 auto; min-height: 36px; padding-inline: 7px; }
+  .noticeText small { margin: 1px 0 0; }
+}
 
 /* =====================================================================================
    Roman theme: an inscription typeface, stone slabs framed in bronze, bronze buttons,
@@ -394,7 +449,7 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 
 /* Everything is enlarged together to fill a big window (--z, --vw and --vh are set by fitScreen in main.js;
    --vw and --vh are the window's size measured in enlarged pixels). */
-#app, #arena, #modal, #tutor, #tip, #dev, #updatebar, #unsaved { zoom: var(--z, 1); }      /* the whole veil is enlarged, not the box in it: a box enlarged inside a centring veil is centred as if it were still small, and lands to the right */
+#app, #arena, #modal, #tutor, #tip, #dev { zoom: var(--z, 1); }      /* the whole veil is enlarged, not the box in it: a box enlarged inside a centring veil is centred as if it were still small, and lands to the right */
 #app { height: var(--vh, 100vh); }
 #arenaCanvas { width: min(100%, calc((var(--vh, 100vh) - 130px) * 16 / 9)); max-width: none; }
 #modalBox { max-height: calc(var(--vh, 100vh) * .9); }
