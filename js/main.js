@@ -3501,6 +3501,7 @@ function refreshSaves(msg, err) {
 function afterLoad() {
   titleEnd();
   modalQueue.length = 0; paintModal();
+  prov.plan = null; prov.big = false;
   ui.cside = 'offers'; ui.csel = ui.roadJob = ui.promise = null; ui.cpicks = {}; ui.cterms = {};
   ui.sside = 'stock'; ui.smithtool = 'give'; ui.isel = ui.smithman = null;
   ui.marketReceipt = ui.mktMsg = ui.mseller = ui.msel = null; ui.mside = 'buy'; ui.rtab = 'stats';
@@ -5882,9 +5883,20 @@ const ACTIONS = {
     if (lesson) showLesson();
   },
   wildclick(v, w, el, e) {
-    const big = prov.big;
     provClick(el, e);
-    if (big && !prov.big) renderWilds(); else campUpdate();
+    campUpdate();
+  },
+  chartpick(v) {
+    if (!G.field || !prov.big) return;
+    const target = v === 'home' ? { ...WILD.TOWN, home: true } : siteById(v);
+    if (!target || (!target.home && !siteKnown(target))) return;
+    prov.plan = provOrder(target.x, target.y, target);
+    campUpdate();
+  },
+  chartmarch() {
+    if (!G.field || !prov.big || !prov.plan || !prov.plan.path) return;
+    provMarch(prov.plan);
+    ACTIONS.bigmap();
   },
   campturn(v) {
     const strip = $('#camp .campmen');
@@ -5918,18 +5930,20 @@ const ACTIONS = {
     const st = v === 'home' || outPlace(v) ? null : siteById(v), land = st && typeof landSiteHere === 'function' ? landSiteHere(st) : null;
     if (land && prov.scene && prov.scene.name === land) return;      // (sent to what waits in the picture that is open: it is here)
     if (prov.scene && !landLeave()) return;      // sent somewhere from a place that is being looked at: away from it first (unless something there waits on an answer)
-    if (outPlace(v)) { provBound(v); if (prov.big) { prov.big = false; render(); } return; }      // one of the places under the walls: to its door, and in
-    const to = v === 'home' ? { x: WILD.TOWN.x + 12, y: WILD.TOWN.y } : st; if (!to) return;      // home: right up to the gate, so that arriving takes you in
-    if (v !== 'home' && !wildFree() && !homeGround(to.x, to.y)) { provTied(); return; }
-    prov.bound = null;
-    const path = provPath(F.x, F.y, to.x, to.y) || (v === 'home' ? provPath(F.x, F.y, WILD.TOWN.x + 22, WILD.TOWN.y) : null);
-    if (!path) { prov.hint = performance.now() + 1600; return; }
-    prov.path = path; prov.dest = v === 'home' ? 'Home' : to.name; prov.bound = land ? { land } : null; prov.hunt = null;
-    if (v === 'home') F.armed = true;
-    if (st && !land && F.at === st.id) F.at = null;
-    if (prov.big) { prov.big = false; render(); } else campUpdate();
+    if (outPlace(v)) { provBound(v); if (prov.big) ACTIONS.bigmap(); return; }      // one of the places under the walls: to its door, and in
+    const target = v === 'home' ? { ...WILD.TOWN, home: true } : st;
+    if (!target) return;
+    const order = provOrder(target.x, target.y, target);
+    provMarch(order);
+    if (order.path && prov.big) ACTIONS.bigmap(); else campUpdate();
   },
-  bigmap() { if (!G.field || (prov.scene && !landLeave())) return; prov.big = !prov.big; prov.path = prov.big ? prov.path : prov.path; render(); },
+  bigmap() {
+    if (!G.field || (prov.scene && !landLeave())) return;
+    prov.big = !prov.big; prov.plan = prov.mouse = prov.listed = prov.peek = prov.labels = null;
+    render();
+    const button = $(prov.big ? '#camp [data-act=bigmap]' : '#mapOrder button');
+    if (button && button.focus) button.focus({ preventScroll: true });
+  },
   scout() { if (!G.field || placeNow()) return; prov.big = false; prov.night = performance.now(); campScout(); SFX.ui('discover'); fieldDayDone(); },
   makecamp() { if (!G.field || placeNow()) return; prov.big = false; prov.night = performance.now(); G.field.march = 0; fieldDay('camp'); SFX.ui('camp'); fieldDayDone(); },      // a rested column starts next week with a whole day's march
   landuse() {
@@ -6124,7 +6138,7 @@ const CLICK_SOUND = {
   mbid: 'warn', mplacebid: '', msale: 'warn', mconfirmsale: '', mhold: '', mhaggle: '', mtry: '', morder: '',
   buy: 'coin', smithbuy: 'coin', smithgive: 'coin', smithsell: 'warn', smithclear: 'warn', smithconfirm: '', smithup: 'coin', smithorder: '', reforge: '', fit: '', strip: '', hire: 'coin', build: 'coin', gift: 'coin', sell: 'coin', tenter: 'coin',
   equip: 'gear', unequip: 'gear', pickperk: '', perkreroll: '', free: 'tick', grantfree: '', csend: 'gate',
-  saveretry: 'tick', endday: '', forceend: '', makecamp: '', landuse: '', wildclick: '', landclick: '', landspot: '', landleave: '', landenter: '', landcont: 'tick', bigmap: 'scroll', campturn: 'scroll', wildgo: 'tick', manopen: 'tick', manback: 'tick', manturn: 'tick', skipdays: '', fight: '', tfight: '', order: '', pause: 'tick', actall: 'click', rsort: 'tick', help: 'scroll', bbest: 'tick', bfill: 'tick', bclear: 'tick', wagerset: 'tick', lfilter: 'tick', cbest: 'tick', msell: 'warn', fire: 'warn', slotcancel: 'tick', slotdel: 'warn', slotcopy: 'tick', slotrestore: 'warn', slotload: 'chime', fme: '', fhands: 'click', cutins: 'click', abil: 'tick', mute: '', tutarena: 'tick', evopt: 'scroll', skip: '', leavearena: 'tick',
+  saveretry: 'tick', endday: '', forceend: '', makecamp: '', landuse: '', wildclick: '', landclick: '', landspot: '', landleave: '', landenter: '', landcont: 'tick', bigmap: 'scroll', campturn: 'scroll', wildgo: 'tick', chartpick: 'tick', chartmarch: 'scroll', manopen: 'tick', manback: 'tick', manturn: 'tick', skipdays: '', fight: '', tfight: '', order: '', pause: 'tick', actall: 'click', rsort: 'tick', help: 'scroll', bbest: 'tick', bfill: 'tick', bclear: 'tick', wagerset: 'tick', lfilter: 'tick', cbest: 'tick', msell: 'warn', fire: 'warn', slotcancel: 'tick', slotdel: 'warn', slotcopy: 'tick', slotrestore: 'warn', slotload: 'chime', fme: '', fhands: 'click', cutins: 'click', abil: 'tick', mute: '', tutarena: 'tick', evopt: 'scroll', skip: '', leavearena: 'tick',
 };
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
@@ -6467,7 +6481,7 @@ document.addEventListener('keydown', e => {
   if (held) return;
   if (k === 'h' || k === 'F1') { e.preventDefault(); SFX.ui('scroll'); ACTIONS.help(); return; }
   if (k === 'j') { e.preventDefault(); ACTIONS.journal(); return; }
-  if (G.field) { if (k === 'q') { e.preventDefault(); ACTIONS.quests(); } else if (k === 'e') press($('#camp [data-act=makecamp]')); else if (k === 'f') press($('#wilds [data-act=landuse]')); else if (k === 'v') press($('#camp [data-act=landenter]')); else if (prov.scene && /^[1-9]$/.test(k)) press(document.querySelectorAll('#landPanel [data-act=evopt]')[+k - 1]); else if (prov.scene && (k === 'Enter' || k === ' ') && at.tagName !== 'BUTTON') press($('#landPanel [data-act=landcont]')); else if (prov.scene && k === 'Escape') press($('#landOut [data-act=landleave]')); else if (k === 'm') { e.preventDefault(); SFX.ui('scroll'); ACTIONS.bigmap(); } else if (k === 'r') { e.preventDefault(); SFX.ui('tick'); ACTIONS.wildgo('home'); } else if (k === 'Escape' && prov.big) ACTIONS.bigmap(); return; }           // out in the country, E makes camp
+  if (G.field) { if (k === 'q') { e.preventDefault(); ACTIONS.quests(); } else if (k === 'e') press($('#camp [data-act=makecamp]')); else if (k === 'f') press($('#wilds [data-act=landuse]')); else if (k === 'v') press($('#camp [data-act=landenter]')); else if (prov.scene && /^[1-9]$/.test(k)) press(document.querySelectorAll('#landPanel [data-act=evopt]')[+k - 1]); else if (prov.scene && (k === 'Enter' || k === ' ') && at.tagName !== 'BUTTON') press($('#landPanel [data-act=landcont]')); else if (prov.scene && k === 'Escape') press($('#landOut [data-act=landleave]')); else if (k === 'm') { e.preventDefault(); SFX.ui('scroll'); ACTIONS.bigmap(); } else if (k === 'r') { e.preventDefault(); SFX.ui('tick'); if (prov.big) ACTIONS.chartpick('home'); else ACTIONS.wildgo('home'); } else if (k === 'Escape' && prov.big) ACTIONS.bigmap(); return; }           // out in the country, E makes camp
   if (k === 'e') return press($('[data-act=endday]'));
   if (k === 'g') return press($('[data-act=skipdays]'));
   if (k === 'ArrowUp' || k === 'ArrowDown') {

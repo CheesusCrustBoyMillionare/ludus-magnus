@@ -582,7 +582,7 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 #camp .lead { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 3px 8px; margin-bottom: 5px; font: 13px/1.35 var(--book); background: #1c140f; border: 1px solid var(--bronze-d); }
 #camp .listnote { padding: 5px 8px; font-size: 13px; }
 #camp .campplaces { flex: 1; min-height: 86px; display: flex; flex-direction: column; container: routes / size; }
-#placeList { flex: 1; min-height: 0; display: grid; align-content: start; grid-auto-rows: clamp(40px, 25%, 54px); overflow-y: auto; }
+#placeList { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; grid-auto-rows: clamp(40px, 25%, 54px); overflow-y: auto; }
 #placeList::-webkit-scrollbar { width: 5px; }
 #placeList::-webkit-scrollbar-thumb { background: #93693d; }
 #placeList::-webkit-scrollbar-track { background: #160e0b; }
@@ -654,6 +654,36 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
   #wilds:not(.scene) #camp .campbtns svg { display: none; }
   #wilds:not(.scene) #camp .campplaces { min-height: 71px; }
 }
+/* The chart keeps the key and the orders off the country they explain. */
+#camp .charthead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 20px 0 8px; }
+#camp .charthead h1 { color: #ffe6af; margin: 0; font: 650 clamp(20px, 7cqw, 28px)/1.15 var(--display); }
+#camp .chartweek { color: #d7b67e; font: 12px/1.35 var(--book); letter-spacing: .1em; }
+#camp .charthead button { display: flex; white-space: nowrap; align-items: center; gap: 7px; padding: 6px 8px; color: #f6dcab; font: 14px var(--book); }
+#chartRoute { background: linear-gradient(105deg, #5d372358, transparent), #150e09; border: 1px solid #916539; border-left: 3px solid #e1ad59; padding: 12px 15px; font: 15px/1.4 var(--book); color: #e0caab; overflow-wrap: anywhere; }
+#camp #chartRoute h2 { text-transform: uppercase; letter-spacing: .09em; font-size: 13px; color: #d2a769; }
+#chartRoute strong { display: block; margin: 4px 0; font: 600 20px/1.25 var(--display); color: #fff0c8; }
+#camp .chartorders { padding-bottom: 8px; }
+#wilds #camp .chartorders + .campplaces { min-height: 106px; }
+#camp .chartorders button.primary { grid-column: auto; min-height: 42px; }
+#camp .chartorders button:disabled { background: #251a14; border-color: #684c31; color: #d2b994; opacity: .7; }
+#camp .chartkey { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 6px; padding: 15px 4px; background: var(--rule) top / 100% 1px no-repeat; color: #f0dcb9; font: 14px/1.2 var(--book); }
+#camp .chartkey > span { display: flex; align-items: center; gap: 9px; }
+#camp .chartkey svg { color: #ee7256; width: 18px; }
+#camp .chartkey .skulls { width: 18px; justify-content: center; transform: scale(1.5); }
+#camp .chartkey > span > i { width: 14px; height: 14px; margin: 0 2px; }
+#camp .chartkey .standard { border-left: 2px solid #f8e6c5; background: linear-gradient(#ae53ce 68%, transparent 68%); }
+#camp .chartkey .enemy { background: linear-gradient(#d94834 68%, transparent 68%); }
+#camp .chartkey .marked { border: 2px solid #f5d584; background: linear-gradient(45deg, transparent 42%, #e26c50 42% 58%, transparent 58%), linear-gradient(-45deg, transparent 42%, #e26c50 42% 58%, transparent 58%); }
+#camp .chartkey .settled { background: #ada798; border: 2px solid #130c09; }
+#camp .chartkey + .listnote { margin-bottom: 14px; color: #d8bc98; line-height: 1.4; }
+@container expedition (max-height: 685px) {
+  #camp .charthead { padding: 8px 0 0; }
+  #camp .chartkey { gap: 6px; padding: 9px 4px; font-size: 13px; }
+  #camp .chartkey + .listnote { margin-bottom: 5px; }
+  #camp #chartRoute { padding: 6px 10px; font-size: 14px; }
+  #chartRoute strong { margin: 1px 0; font-size: 17px; }
+}
+
 #wilds.scene { padding: 4px 8px 4px 6px; gap: 10px; }
 #wilds.scene #camp { flex: 1; width: auto; padding: 0 10px 0 14px; }
 #camp .campbtns.four button.primary { grid-column: auto; font-size: 13px; }
