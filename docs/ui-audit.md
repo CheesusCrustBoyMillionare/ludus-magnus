@@ -19,7 +19,7 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
 ## Mods and Mod Maker
 
 - [ ] **35 · Event and effect editor** — No dedicated pass
-  - Mod Maker → Events
+  - Title → Mods → Make a mod → Events
   - Choice, text and effect editing. Five native dropdown types select the subject, scene, speaker, trait and a conditional recruit. Traits and recruits can repeat for each choice.
   - [main.js L5547](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5547) · [main.js L5563](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5563) · [main.js L5535](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5535) · [main.js L5545](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5545)
 
