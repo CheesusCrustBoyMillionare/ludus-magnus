@@ -1293,6 +1293,8 @@ function titleCircle(R) {
 
 // The distance, in the dots of the picture, at which each stroke in SWINGS meets a guard.
 const TITLE_REACH = { hack: 39, thrust: 43, hook: 34, rise: 34, under: 53, rake: 45, over: 51, cut: 34, left: 43 };
+// The height of the point or edge at the end of the stroke, for the chips off a post.
+const YARD_HIT = { hack: 18, thrust: 21, hook: 14, rise: 30, under: 21, rake: 14, over: 20, cut: 16, left: 23 };
 
 // Bronze fire bowls stand at the back of the ring. Their flames join the other lights of
 // the yard, so that the sand, the men and everyone who walks past take the light in turn.
@@ -2630,6 +2632,96 @@ function trainingTrough(R, T, level, snow) {
   R(188, 150, 5, 3, '#674929'); R(188, 150, 5, 1, '#ddba73'); R(189, 151, 3, 1, '#89c2d0');
 }
 
+// The cup, the lifting stone and the teacher's rod are drawn by the hand that
+// holds them. Even a man who has put down his arms keeps his own face and kit.
+function yardCup(P, A, x, y) {
+  P(x - 2, y - 3, 5, 4, '#914326'); P(x - 3, y - 3, 7, 1, '#f5b467');
+  A(x - 2, y - 3, 5, 1, '#8cd0e4'); A(x - 2, y - 2, 1, 2, '#ea9552');
+  P(x + 3, y - 2, 1, 2, '#c8753a'); P(x + 2, y, 1, 1, '#c8753a');
+}
+
+function yardWeight(P, A, x, y) {
+  P(x - 4, y, 9, 1, '#cf9950');
+  for (const dx of [-5, 2]) {
+    P(x + dx, y - 3, 3, 7, '#706254'); A(x + dx, y - 3, 2, 6, '#ac9882');
+    A(x + dx, y - 3, 2, 1, '#ebd7ad'); A(x + dx, y, 3, 1, '#594d43');
+  }
+}
+
+function yardRod(P, A, x, y) {
+  for (let i = -1; i <= 6; i++) P(x + i * 2, y - i, 2, 1, '#e9b35e');
+  P(x + 11, y - 6, 3, 2, '#ac3925'); A(x + 11, y - 6, 2, 1, '#ffc974');
+}
+
+function yardUnarmed(sp, T) {
+  const p = sp.pose = sprPose(sp), task = sp.task, t = T + sp.g.id;
+  sp.unarmed = sp.noHelm = true;
+  const swing = sp.moving ? -Math.cos(sp.ph) : Math.sin(t * 1.5) * 0.09, run = task === 'run';
+  Object.assign(p, { a1: 108 + swing * 38, a2: (run ? -34 : 54) + swing * 43, b1: 75 - swing * 38, b2: (run ? -34 : 54) - swing * 43, r1: 6, r2: 5, q1: 6, q2: 5 });
+  if (task === 'press') {
+    // Bend the knees under the stone, drive up and hold it, then let it down slowly.
+    const u = (t % 2.8) / 2.8, k = poseEase((u - 0.14) / 0.28) * poseEase((1 - u) / 0.4);
+    Object.assign(p, { py: 3.5 - 3 * k, lean: 1.8 - 2 * k, ffx: 2, bfx: -2, a1: 68 - 92 * k, a2: 40 - 111 * k, r1: 6.5, r2: 6.5, b1: 65 - 90 * k, b2: 58 - 128 * k });
+    sp.handItem = yardWeight;
+  } else if (task === 'drink') {
+    const sip = poseEase(0.65 + 0.75 * Math.sin(t * 2.2));
+    Object.assign(p, { a1: 62 - 43 * sip, a2: 24 - 99 * sip, r1: 6.5, r2: 5.5, ht: -sip, hy: -0.5 * sip });
+    sp.handItem = yardCup;
+  } else if (task === 'nap') {
+    sp.asleep = true;
+    Object.assign(p, { py: 10, lean: 2, ht: 1.5, hy: 1.5, ffx: 8, bfx: 6, a1: 74, a2: 30, b1: 55, b2: 55 });
+  } else if (task === 'teach') {
+    const point = poseEase(0.45 + Math.sin(t * 2.8));
+    Object.assign(p, { a1: 75 - 45 * point, a2: 14 - 47 * point, lean: 1 + point });
+    sp.handItem = yardRod;
+  } else if (task === 'watch') {
+    Object.assign(p, { a1: -16, a2: -85, r2: 7, lean: 1.2 });
+  } else if (task === 'chat' && sp.speaking) {
+    const tell = Math.sin(t * 8);
+    Object.assign(p, { a1: 65, a2: -40 + 24 * tell, ht: 0.6 * tell });
+  }
+}
+
+// A small sign of the work beside his name. The chosen man has first claim on
+// the room, even when everyone else's name has been put away.
+const YARD_WORK = {
+  str:   ['       ', ' #   # ', '##   ##', '#######', '##   ##', ' #   # '],
+  skl:   ['  ###  ', ' #   # ', '#     #', '#  #  #', '#     #', ' #   # ', '  ###  '],
+  agi:   [' #  #  ', '  #  # ', '#  #  #', '  #  # ', ' #  #  '],
+  spar:  ['#     #', '##   ##', '  # #  ', '   #   ', '# # # #', ' #   # ', '# # # #'],
+  teach: ['     ##', '    ## ', '   ##  ', '  ##   ', ' ##    ', ' #     ', '###    '],
+  rest:  ['  ###  ', ' ###   ', '###    ', '###    ', '###   #', ' ##### ', '  ###  '],
+  hurt:  ['  ###  ', '  ###  ', '#######', '#######', '#######', '  ###  ', '  ###  ']
+};
+function yardNames(ctx, R, men, signs, sel, show) {
+  const order = men.filter(sp => show || sp.g.id === sel).sort((a, b) => (b.g.id === sel) - (a.g.id === sel));
+  const taken = signs.map(q => ({ x: q.x, y: q.y - 3, half: provTextW(q.text) / 2 + 6 }));
+  for (const sp of order) {
+    const g = sp.g, chosen = g.id === sel, tw = provTextW(g.name), half = Math.ceil(tw / 2) + (chosen ? 9 : 3);
+    const x = clamp(Math.round(sp.x), half + 2, YARD.W - half - 2), foot = Math.round(sp.y);
+    const above = foot - (sp.task === 'chat' ? 59 : sp.falling ? 42 : sp.unarmed ? 49 : 53), below = foot + 8;
+    const free = y => y <= YARD.H - 6 && !taken.some(a => Math.abs(a.x - x) < a.half + half + 2 && Math.abs(a.y - y) < 13)
+      && !men.some(m => m !== sp && Math.abs(m.x - x) < half + 7 && m.y >= y - 5 && m.y - 43 <= y + 5);
+    const y = (chosen ? [above, above - 13, below] : [below, above]).find(free) || (chosen ? above : 0);
+    if (!y) continue;
+    const box = { x, y, half };
+    taken.push(box);
+    yardHits.find(h => h.fighter === g.id).nameBox = box;
+    const l = x - half, w = half * 2;
+    R(l, y - 4, w, 9, chosen ? '#381d12' : 'rgba(29,17,11,.86)');
+    if (chosen) {
+      const gold = '#ffc353', cx = clamp(Math.round(sp.x), l + 3, l + w - 4), d = y < foot ? 1 : -1;
+      R(l, y - 5, w, 1, '#ffe098'); R(l, y + 5, w, 1, '#cb8536');
+      for (const u of [l - 1, l + w]) R(u, y - 4, 1, 9, gold);
+      for (let i = 0; i < 3; i++) R(cx - 2 + i, y + (6 + i) * d, 5 - i * 2, 1, gold);
+      const mark = g.injury > 0 ? YARD_WORK.hurt : YARD_WORK[g.activity] || YARD_WORK.rest;
+      mark.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') R(l + 2 + i, y - (mark.length >> 1) + j, 1, 1, gold); });
+      R(l + 10, y - 3, 1, 7, '#a86932');
+    }
+    provText(ctx, g.name, l + (chosen ? 14 : 3), y - 2, chosen ? '#ffe9a0' : '#f2e6cc');
+  }
+}
+
 function drawYard(cv, T) {
   YARD.S = cv.width / 590;                    // whatever whole number of canvas pixels to the unit the screen calls for (see fitScenes in main.js)
   const main = cv.getContext('2d'), GY = YARD.GY, F = G.fac, t = tier();
@@ -3085,7 +3177,7 @@ function drawYard(cv, T) {
   hit(190, GY + 8, 420, YARD.H, { tab: 'ludus', school: true, low: true });
 
   // ---- who is where ----
-  const names = [], dusty = !(wx.wet > 0.05) && wx.rain < 0.1 && snowK <= 0.3; let dustUp = 0;
+  const dusty = !(wx.wet > 0.05) && wx.rain < 0.1 && snowK <= 0.3; let dustUp = 0;
   const things = posts.map(p => ({ y: p[1], draw: () => drawPost(p) }));
   const solid = [], stands = (x0, x1, y) => { solid.push([x0, y - 3, x1, y + 2]); };      // (a thing whose feet are at y, from x0 to x1)
   for (const p of posts) stands(p[0] - 1, p[0] + 1, p[1]);
@@ -3286,58 +3378,89 @@ function drawYard(cv, T) {
     if (!menu && typeof ui !== 'undefined' && g.id === ui.sel) yardSel = { id: g.id, x, y };      // where the man being read stands, for his master to walk over to
     things.push({ y, draw: () => {
       const sp = Object.assign({ x, y, facing: 1, g, team: 0, moving: false, walk: 0, clock: T + g.id, atkAnim: 0, flash: 0, down: false, snare: 0, shadow: manShadow, light: manSun }, o);
-      if (!sp.sparring && guestNear(x, y) && !sp.moving && !sp.down && !sp.falling && !sp.windup && !sp.atkAnim) sp.facing = yardGuest.x > x ? 1 : -1;      // a man with nothing in his hands turns to his master when he comes by
+      if (!sp.sparring && !sp.engaged && (!sp.task || sp.task === 'idle') && guestNear(x, y) && !sp.moving && !sp.down && !sp.falling && !sp.windup && !sp.atkAnim) sp.facing = yardGuest.x > x ? 1 : -1;      // a man with nothing in his hands turns to his master when he comes by
+      if (sp.task && !g.beast) yardUnarmed(sp, T);
+      if (!bare && g.id === ui.sel) {
+        for (const s of [-1, 1]) {
+          R(x + s * 10 - 3, y, 7, 3, '#6f3916'); R(x + s * 10 - 3, y + 1, 7, 1, '#ffd066');
+          R(x + s * 13, y - 1, 1, 3, '#ffe8a4');
+        }
+      }
       drawSprite(ctx, sp); men.push(sp);
       // In the dry the sand comes up under them: behind a man who runs, and from under the foot that goes forward when one strikes
       if (dusty && !sp.down && !sp.falling) {
-        if (sp.moving) { dustUp++; for (let q = 0; q < 3; q++) { const k = (T * 2.2 + q / 3 + g.id * 0.17) % 1; ctx.globalAlpha = 0.75 * (1 - k); R(x - sp.facing * (5 + k * 12), y - 1 - k * 5, 2 + Math.round(k * 3), 1 + Math.round(k * 2), '#f8ecca'); } ctx.globalAlpha = 1; }
+        if (sp.task === 'run') { dustUp++; for (let q = 0; q < 3; q++) { const k = (T * 2.2 + q / 3 + g.id * 0.17) % 1; ctx.globalAlpha = 0.75 * (1 - k); R(x - sp.facing * (5 + k * 12), y - 1 - k * 5, 2 + Math.round(k * 3), 1 + Math.round(k * 2), '#f8ecca'); } ctx.globalAlpha = 1; }
         else if (sp.atkAnim > 0) { const k = 1 - sp.atkAnim; dustUp++; ctx.globalAlpha = 0.75 * (1 - k); R(x + sp.facing * (5 + k * 5), y - 1 - k * 4, 3 + Math.round(k * 4), 2 + Math.round(k), '#f8ecca'); R(x - sp.facing * (3 + k * 3), y - k * 2, 2 + Math.round(k * 2), 1, '#f8ecca'); ctx.globalAlpha = 1; }
       }
-      if (sceneCold && !sp.down && !sp.falling && !g.beast) sceneBreath(ctx, x + sp.facing * 5, y - 30, sp.facing, g.id * 37 + 11, !!sp.moving || !!sp.atkAnim);      // and the men at their training
-      if (menu) return;
-      if (g.id === ui.sel) { R(x - 2, y - 52, 5, 2, '#e8b545'); R(x - 1, y - 50, 3, 1, '#e8b545'); R(x, y - 49, 1, 1, '#e8b545'); }
-      // a name is skipped when it would sit on top of one already drawn; the selected fighter always gets his
-      const half = g.name.length * 1.9 + 2, clash = names.some(n => Math.abs(n.x - x) < n.half + half && Math.abs(n.y - y) < 8);
-      if (g.id === ui.sel || (showLabels && !clash)) { label(x, y + 9, g.name); names.push({ x, y, half }); }
+      if (sceneCold && !sp.down && !sp.falling && !g.beast) sceneBreath(ctx, x + sp.facing * 5, y - (sp.asleep ? 18 : 30), sp.facing, g.id * 37 + 11, !!sp.moving || !!sp.atkAnim);      // and the men at their training
     } });
     hit(x - 10, y - 46, x + 10, y + 10, { fighter: g.id });
   };
-  const strike = (off, every) => { if ((T + off * 3) % 9 > 7.5) return {};      // a breather
-    const p = ((T + off) / every) % 1; return { windup: p < 0.22, windP: Math.min(1, p / 0.22), atkAnim: p >= 0.22 && p < 0.6 ? 1 - (p - 0.22) / 0.38 : 0 }; };
-  // On the title screen two fit men of this house take turns striking and catching a blow. The rest
-  // have finished for the evening. Nobody's orders for the week are changed.
-  const bout = menu ? G.roster.filter(g => !g.beast && canFight(g)).slice(0, 2) : [];
-  if (bout.length === 2) {
-    const turn = T / 1.4, side = Math.floor(turn) % 2, beat = turn % 1, d = side ? -1 : 1;
+  // A few splinters from a struck post, or a glint as a partner catches the blow.
+  const contact = (x, y, d, stroke, phase, post) => {
+    if (phase < 0 || phase >= 1) return;
+    things.push({ y: y + 0.1, draw: () => {
+      const h = y - (YARD_HIT[stroke] || 21);
+      if (phase < 0.35) { R(x - 2, h, 5, 1, '#fff5bc'); R(x, h - 2, 1, 5, '#fff5bc'); }
+      for (let i = 0; i < 4; i++) {
+        const r = 2 + phase * (6 + i * 2);
+        R(x - d * r * (i % 2 ? 0.4 : 0.9), h - r * (i < 2 ? 1 : 0.3) + 7 * phase * phase, phase < 0.6 ? 2 : 1, 1, post ? '#f7cb76' : '#fff0bd');
+      }
+    } });
+  };
+  const sparPair = (pair, cx, y, turn) => {
+    const side = Math.floor(turn) % 2, beat = turn % 1, d = side ? -1 : 1;
     const blow = beat < 0.32 ? { windup: true, windP: beat / 0.32 } : { atkAnim: Math.max(0, 1 - (beat - 0.32) / 0.44) };
     const guard = beat >= 0.32 ? Math.max(0, GUARD_JOLT - (beat - 0.32) * 1.4) : 0;
     // A short hook needs a step in where a thrust with a spear needs room. Crossed blades
     // are held nearer the body than a shield. Both men come back to their marks after the blow.
-    const swing = Math.floor(turn / 2), stroke = (SWINGS[bout[side].cls] || SWINGS.murmillo)[swing % 2];
-    const meet = (TITLE_REACH[stroke] || 40) - (bout[1 - side].cls === 'dimachaerus' ? 4 : 0);
+    const swing = Math.floor(turn / 2), stroke = (SWINGS[pair[side].cls] || SWINGS.murmillo)[swing % 2];
+    const meet = (TITLE_REACH[stroke] || 40) - (pair[1 - side].cls === 'dimachaerus' ? 4 : 0);
     const step = poseEase(beat / 0.32) * poseEase((0.85 - beat) / 0.45);
     const gap = 22 + (meet / 2 - 22) * step, advance = step * 2;
-    const stance = { sparring: true, engaged: 1, shadow: { sil: true, dir: -1, len: 8, a: 0.3 } };
-    place(bout[side], 295 - (gap - advance) * d, 164, { facing: d, ...stance, swing, ...blow });
-    place(bout[1 - side], 295 + (gap + advance) * d, 164, { facing: -d, ...stance, guarding: beat > 0.12 && beat < 0.72, guard });
-  }
+    const stance = { sparring: true, engaged: 1 };
+    if (menu) stance.shadow = { sil: true, dir: -1, len: 8, a: 0.3 };
+    const guardX = cx + (gap + advance) * d;
+    place(pair[side], cx - (gap - advance) * d, y, { facing: d, ...stance, swing, ...blow });
+    place(pair[1 - side], guardX, y, { facing: -d, ...stance, guarding: beat > 0.12 && beat < 0.72, guard });
+    if (!menu) contact(guardX - d * (pair[1 - side].cls === 'dimachaerus' ? 10 : 14), y, d, stroke, (beat - 0.32) / 0.15, false);
+  };
+  // On the title screen two fit men of this house take turns striking and catching a blow. The rest
+  // have finished for the evening. Nobody's orders for the week are changed.
+  const bout = menu ? G.roster.filter(g => !g.beast && canFight(g)).slice(0, 2) : [];
+  if (bout.length === 2) sparPair(bout, 295, 164, T / 1.4);
   const by = k => G.roster.filter(g => !g.away && (g.injury > 0 ? 'hurt' : menu ? 'rest' : g.activity) === k && !(bout.length === 2 && bout.includes(g)));
-  by('hurt').forEach((g, i) => place(g, 186 + i * 20, 141 + (i % 2) * 5, { falling: true, down: true }));
-  by('str').concat(by('skl')).forEach((g, i) => {
-    const p = posts[i % posts.length], right = Math.floor(i / posts.length) % 2;
-    place(g, p[0] + (right ? 13 : -13), p[1] + 1, Object.assign({ facing: right ? -1 : 1 }, strike(g.id * 0.37, g.activity === 'str' ? 1.5 : 1.0)));
+  const hurt = by('hurt');
+  hurt.forEach((g, i) => place(g, 186 + i * 20, 141 + (i % 2) * 5, { falling: true, down: true }));
+  // Sixteen strides from flag to flag. They come back on the near side of the track.
+  const runners = by('agi');
+  runners.forEach((g, i) => {
+    const p = ((T * 0.11 + i / runners.length + 0.13) % 1) * 2, f = p < 1 ? p : 2 - p;
+    const lane = poseEase(0.5 - 4 * Math.sin(p * Math.PI));
+    place(g, 150 + f * 300, 174 + lane * 8, { task: 'run', facing: p < 1 ? 1 : -1, moving: true, ph: p * 32 * Math.PI, amp: 300 * 0.46 / 32, beta: 0.46 });
   });
-  by('agi').forEach((g, i) => {
-    const p = ((T * 0.11 + i * 0.31 + g.id * 0.13) % 1) * 2, f = p < 1 ? p : 2 - p;
-    place(g, 150 + f * 300, 176 + (i % 2) * 6, { facing: p < 1 ? 1 : -1, moving: true, walk: T * 9 + g.id });
+  by('teach').forEach((g, i) => {
+    const row = Math.floor(i / 5), p = (T * 0.09 + (i % 5) * 0.08) % 1, f = p < 0.5 ? p * 2 : 2 - p * 2;
+    place(g, 412 - 60 * (i % 5) - row * 30 - 38 * f, 160 + row * 14, { task: 'teach', facing: p < 0.5 ? -1 : 1, moving: true, ph: p * 16 * Math.PI });
   });
-  by('end').forEach((g, i) => place(g, 444 + (i % 3) * 22 - Math.floor(i / 3) * 10, 168 + Math.floor(i / 3) * 10, { cheer: Math.sin(T * 2.2 + g.id) > 0 ? T + g.id : 0 }));
-  by('teach').forEach((g, i) => { const p = posts[i % posts.length]; place(g, p[0] + (i % 2 ? 26 : -26), p[1] + 8, { facing: i % 2 ? -1 : 1, cheer: Math.sin(T * 1.6 + g.id) > 0.4 ? T + g.id : 0 }); });
-  const sp = by('spar');
-  sp.forEach((g, i) => {
-    const pair = Math.floor(i / 2), left = i % 2 === 0, cx = 250 + pair * 84, alone = left && i === sp.length - 1;
-    place(g, cx + (left ? -12 : 12), 170 + (pair % 2) * 6, Object.assign({ facing: left ? 1 : -1 }, alone ? strike(g.id, 1.4) : strike(pair * 0.5 + (left ? 0 : 0.6), 1.2)));
-  });
+  // One man to a post. Whoever has no post or partner works through his two strokes
+  // on the open sand. The first three lifting stones are over by the pit.
+  const clear = posts.filter(([x]) => !hurt.length || x - 42 > 186 + (hurt.length - 1) * 20 + 12);
+  const sp = by('spar'), pairs = Math.floor(sp.length / 2), skill = by('skl'), solo = skill.slice(clear.length).concat(sp.slice(pairs * 2));
+  const lifting = by('str'), start = 298 + Math.max(0, lifting.length - 3) * 20 - 45 * pairs - 23 * solo.length;
+  lifting.forEach((g, i) => place(g, i < 3 ? 134 - i * 40 : start - (lifting.length - i - 0.5) * 40, 173, { task: 'press' }));
+  for (let i = 0; i < pairs; i++) sparPair(sp.slice(2 * i, 2 * i + 2), start + 45 + i * 90, 170 + (i % 2) * 5, T / 1.4 + i * 0.47);
+  const drill = (g, index, post) => {
+    const turn = T / 1.24 + g.id * 0.37, p = turn % 1, swing = Math.floor(turn);
+    const stroke = (SWINGS[g.cls] || SWINGS.murmillo)[swing % 2], reach = (TITLE_REACH[stroke] || 40) - 15;
+    const y = post ? post[1] + 1 : 171, reachOut = poseEase(p / 0.28) * poseEase((0.82 - p) / 0.42);
+    const x = post ? post[0] - 31 + (31 - reach) * reachOut : start + pairs * 90 + index * 46 + 23;
+    const blow = p < 0.28 ? { windup: true, windP: p / 0.28 } : { atkAnim: Math.max(0, 1 - (p - 0.28) / 0.45) };
+    place(g, x, y, { facing: post || x < 300 ? 1 : -1, engaged: 1, swing, ...blow });
+    if (post) contact(post[0] - 2, y, 1, stroke, (p - 0.28) / 0.18, true);
+  };
+  skill.slice(0, clear.length).forEach((g, i) => drill(g, i, clear[i]));
+  solo.forEach((g, i) => drill(g, i));
 
     // The porter stands at the other post when the mule is at its trough.
     { const left = F.stables >= 1, px = left ? 513 : sky.night > 0.5 ? 560 : 556, py = GY + 3; stands(px - 1, px + 1, py);
@@ -3442,12 +3565,15 @@ function drawYard(cv, T) {
     }
     folk.push(a);
     const x = Math.round(a.x), y = Math.round(a.y), toMate = a.mate ? (a.mate.x > a.x ? 1 : -1) : 1;
-    const o = a.moving ? { facing: a.face, moving: true, walk: a.walk } : a.act === 'nap' ? { falling: true, down: true }
-      : a.act === 'watch' ? { cheer: Math.sin(T * 1.3 + g.id) > 0.6 ? T + g.id : 0 } : a.act === 'chat' ? { facing: toMate } : {};
-    place(g, x, y, o);
-    if (!a.moving && a.act === 'nap') late.push(() => { const p = (T * 0.7 + g.id * 0.3) % 1; ctx.globalAlpha = 1 - p; provText(ctx, 'Z', x + 11 + p * 5, y - 17 - p * 12, '#f2e6cc'); ctx.globalAlpha = 1; });
-    if (!a.moving && a.act === 'chat' && (Math.floor(T * 0.8) + (a.mate && a.mate.x > a.x ? 1 : 0)) % 2) things.push({ y: y + 1, draw: () => { R(x + toMate * 3 - 4, y - 53, 9, 6, '#1c1310'); R(x + toMate * 3 - 3, y - 52, 7, 4, '#f2e6cc'); R(x + toMate * 3, y - 47, 1, 2, '#f2e6cc'); for (let k = 0; k < 3; k++) R(x + toMate * 3 - 2 + k * 2, y - 51, 1, 1, '#5a4334'); } });
-    if (!a.moving && a.act === 'drink') things.push({ y: y + 1, draw: () => { R(x + 5, y - 34, 3, 3, '#7a5a2a'); R(x + 5, y - 34, 3, 1, '#5aa0d0'); } });
+    const speaking = !a.moving && a.act === 'chat' && (Math.floor(T * 0.8) + (toMate === 1 ? 1 : 0)) % 2;
+    if (a.moving) place(g, x, y, { task: 'walk', facing: a.face, moving: true, ph: a.walk * 0.98 });
+    else place(g, x, y, { task: a.act, facing: toMate, speaking });
+    if (!a.moving && a.act === 'nap') late.push(() => { const p = (T * 0.7 + g.id * 0.3) % 1; ctx.globalAlpha = 1 - p; provText(ctx, 'Z', x + 9 + p * 5, y - 30 - p * 10, '#f2e6cc'); ctx.globalAlpha = 1; });
+    if (speaking) things.push({ y: y + 1, draw: () => {
+      const u = x + toMate * 4;
+      R(u - 5, y - 49, 11, 7, '#271812'); R(u - 4, y - 48, 9, 5, '#ffeeca'); R(u, y - 43, 2, 2, '#ffeeca');
+      for (let k = 0; k < 3; k++) R(u - 3 + k * 3, y - 45 - (Math.floor(T * 5) % 3 === k ? 1 : 0), 1, 1, '#5a351c');
+    } });
   });
   // Only a resting fighter has a cell to go home to. The groom also starts with g and must finish his round.
   for (const k of Object.keys(yardAgents)) if (yardAgents[k].home && !seen[k]) delete yardAgents[k];
@@ -3621,6 +3747,7 @@ function drawYard(cv, T) {
   if (typeof isGamesDay === 'function' && isGamesDay()) sceneBunting(ctx, T, 168, 500, 60, wx);
   sceneGrade(ctx, sky, wx);
   { const bodies = sceneBodies || []; sceneBodies = null; ctx = signsBegin(main); late.forEach(f => f()); ctx = signsEnd(main, ctx, bodies); }      // (what is written over the yard, behind whoever stands in it)
+  if (!bare) yardNames(ctx, R, men, signs, ui.sel, showLabels);
   sceneVignette(ctx, 590, 190, 0.3);
 }
 
@@ -3743,9 +3870,11 @@ function fighterCard(cv, h) {
 const sceneFx = { hover: null, tab: null, wipe: -1, dim: 0, t: 0 };
 // What opens on the picture of a place when it is come into: plank doors unless it has something of its own.
 const SCENE_DOORS = { market: 'curtain', contracts: 'linen', patrons: 'bronze', chronicle: 'bronze', facilities: 'red', arena: 'portcullis' };
-// Which thing in the picture a point is on: a fighter first (the nearest the front), then anything else that is not
+// A name opens the same dossier as its man. Under the names it is a fighter first (the nearest the front), then anything else that is not
 // merely open ground, then that.
 function sceneHit(x, y) {
+  const name = yardHits.find(h => h.nameBox && Math.abs(x - h.nameBox.x) <= h.nameBox.half && Math.abs(y - h.nameBox.y) <= 5);
+  if (name) return name;
   const hits = yardHits.filter(h => x >= h.x0 && x <= h.x1 && y >= h.y0 && y <= h.y1);
   return hits.filter(h => h.fighter).sort((a, b) => b.y1 - a.y1)[0] || hits.filter(h => !h.low)[0] || hits[0] || null;
 }
