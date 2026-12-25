@@ -19,7 +19,7 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
 ## Mods and Mod Maker
 
 - [ ] **32 · Installed mods** — No dedicated pass
-  - Title → Mods
+  - Title → Mods → manage installed folders
   - Folder loading, installed entries, on or off, edit, removal, reported problems, reload and the route to the authoring help. The problems list can expand.
   - [main.js L5318](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5318) · [main.js L5331](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5331)
 
