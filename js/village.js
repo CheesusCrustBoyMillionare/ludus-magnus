@@ -460,11 +460,63 @@ function vilErrandAt(i, T) { return vilRoundAt(VIL_ERRANDS[i].P, T * 30 + i * 51
 const VIL_WALL_TORCHES = [[70, 12], [190, 12], [310, 12], [430, 12], [540, 12], [70, 186], [190, 186], [310, 186], [430, 186], [540, 186], [7, 95]];
 const VIL_WALL_WALK = [[15, 189], [575, 189]];
 
+// A breadth of dyed cloth, a breadth of linen. Each hangs a little lower in the middle between the ties.
+// The snow lies on the slope, leaving the scallops and their braid in sight.
+function vilMarketAwning(R, x, y, w, dye, mark) {
+  R(x, y + 8, w, 4, '#493123');
+  for (let i = 0; i < w; i += 4) {
+    const a = x + i, c = i % 8 ? '#efe2bf' : dye, left = i === 0 ? 1 : 0, right = i === w - 4 ? 1 : 0;
+    R(a + left, y, 4 - left - right, 5, c); R(a, y + 5, 4, 4, c);
+    R(a + left, y, 4 - left - right, 1, shade(c, 0.72));
+    R(a + 1, y + 1, 2, 1, shade(c, 1.28)); R(a + 1, y + 2, 1, 3, shade(c, 1.16));
+    R(a + 3 - right, y + 1, 1, 4, shade(c, 0.84)); R(a + 3, y + 5, 1, 3, shade(c, 0.84));
+    R(a, y + 8, 4, 1, shade(c, 1.18));
+    R(a, y + 9, 4, 2, shade(c, 0.77)); R(a + 1, y + 10, 2, 2, c);
+    R(a + 1, y + 11, 2, 1, i % 8 ? '#c19451' : '#efbc5a');
+  }
+  mark(x + 1, y, w - 2, 5, 3); mark(x, y + 5, w, 4, 3);
+}
+
+// The potter has set the big two-eared jar at the end of his counter, the glazed ware beside it and bowls in a stack.
+function vilPotter(R, x, y) {
+  R(x, y - 1, 22, 13, '#4a3020'); R(x + 1, y + 1, 20, 5, '#725036');
+  for (const a of [x, x + 20]) { R(a, y - 1, 1, 12, '#b58750'); R(a, y + 1, 2, 1, '#deb564'); }
+  R(x, y + 6, 22, 1, '#ebc482'); R(x + 1, y + 8, 19, 3, '#956238');
+  for (const a of [x + 2, x + 9, x + 16]) { R(a, y + 8, 1, 3, '#614027'); R(a + 1, y + 8, 1, 3, '#c79757'); }
+  R(x + 2, y + 1, 7, 1, '#e48a4e'); R(x + 2, y + 2, 1, 2, '#c46537'); R(x + 8, y + 2, 1, 2, '#c46537');
+  R(x + 3, y + 3, 5, 2, '#a04426'); R(x + 4, y, 3, 6, '#cf6430');
+  R(x + 4, y, 3, 1, '#f6b469'); R(x + 3, y + 4, 5, 1, '#562b22'); R(x + 4, y + 2, 1, 2, '#ffbe77');
+  R(x + 10, y + 3, 4, 2, '#28595a'); R(x + 11, y + 1, 2, 5, '#398484');
+  R(x + 11, y + 1, 2, 1, '#edc979'); R(x + 11, y + 3, 1, 2, '#a4dfc8');
+  for (const b of [y + 2, y + 4]) { R(x + 15, b, 5, 1, '#f5b267'); R(x + 16, b + 1, 3, 1, '#b3502c'); }
+}
+
+// What is in season is heaped up in three panniers. The fruit and the barrow stand in front of the seller.
+function vilFruitBarrow(R, x, y, season) {
+  const red = '#c23b2e', gold = '#e3a73a', green = '#7a9a36', plum = '#754478';
+  const fruit = [[red, green, gold], [gold, red, plum], [plum, gold, green], [green, red, red]][season];
+  R(x + 1, y + 6, 18, 1, '#523423'); R(x + 12, y + 7, 2, 3, '#5b4027');
+  for (let i = 0; i < 3; i++) {
+    const a = x + i * 5, c = fruit[i];
+    R(a, y + 3, 5, 4, '#5a3a20'); R(a + 1, y + 5, 4, 1, '#bc8342');
+    R(a + 1, y + 1, 3, 3, shade(c, 0.7)); R(a + 2, y, 2, 1, '#48622a');
+    for (const [u, v] of [[1, 1], [0, 2], [3, 2]]) { R(a + u, y + v, 2, 2, c); R(a + u, y + v, 1, 1, shade(c, 1.35)); }
+    R(a, y + 4, 5, 1, '#e5b660');
+  }
+  R(x + 4, y + 6, 5, 3, '#41291c'); R(x + 5, y + 5, 3, 5, '#41291c');
+  R(x + 5, y + 6, 3, 3, '#a57540'); R(x + 6, y + 7, 1, 1, '#efd18e');
+}
+
 // The bars of the market's pen, and the gate in the middle of them: painted on the map of the town (villageLayer), and
 // again over whoever is shut in it that week (drawVillage).
 function vilPenBars(R, x, y) {
-  for (let xx = x; xx < x + 24; xx += 3) R(xx, y, 1, 12, '#8a6a3a');
-  R(x, y, 24, 1, '#6b4f2c'); R(x, y + 5, 24, 1, '#6b4f2c'); R(x, y + 11, 24, 1, '#6b4f2c'); R(x + 9, y, 1, 12, '#5e4426'); R(x + 15, y, 1, 12, '#5e4426'); R(x + 14, y + 6, 1, 2, '#c1c7cc');
+  for (let xx = x; xx < x + 24; xx += 3) R(xx, y, 1, 12, '#987340');
+  for (const b of [y, y + 5, y + 11]) R(x, b, 24, 1, '#6b4f2c');
+  for (const a of [x, x + 9, x + 15, x + 23]) {
+    R(a, y, 1, 12, '#593b23'); R(a, y + 1, 1, 4, '#b4844b'); R(a, y + 6, 1, 5, '#976637');
+    R(a, y + 5, 1, 1, '#e5b665');
+  }
+  R(x + 13, y + 5, 2, 2, '#40372d'); R(x + 14, y + 5, 1, 2, '#c1c7cc');
 }
 
 // The door of a shop stands to the right of its counter.
@@ -1087,29 +1139,61 @@ function villageLayer() {
       R(x, y + 6, w, 4, '#7a5a34'); R(x, y + 6, w, 1, '#94703f'); for (let xx = x + 2; xx < x + w; xx += 5) R(xx, y + 7, 1, 3, '#5e4426');
       R(x, y + 10, w, h - 10, '#c9aa74'); for (let i = 0; i < 90; i++) R(x + rnd(i + 2100, w - 2), y + 10 + rnd(i + 2200, h - 11), 2, 1, i % 2 ? '#bb9c66' : '#d6ba86');
       for (let yy = y + 29; yy < y + h - 1; yy += 5) for (let xx = x + 24 + (((yy - y - 29) / 5) % 2 ? 0 : 4); xx < x + 72; xx += 8) R(xx, yy, Math.min(7, x + 72 - xx), 4, (xx + yy) % 3 ? '#c9c3ae' : '#b9b29c');
-      const awning = (ax, aw, c) => { for (let i = 0; i < aw; i += 4) { R(ax + i, y, 2, 12, c); R(ax + i + 2, y, 2, 12, '#efe6cf'); } R(ax, y, aw, 1, 'rgba(255,255,255,.25)'); R(ax, y + 11, aw, 2, shade(c, 0.7)); mark(ax, y, aw, 11, 3); };
-      // the potter's stall: his pots in a row along the counter
-      awning(x + 1, 24, '#2f6db8'); R(x + 2, y + 13, 1, 10, '#5a4326'); R(x + 23, y + 13, 1, 10, '#5a4326'); R(x + 3, y + 13, 20, 3, 'rgba(0,0,0,.22)');
-      R(x + 3, y + 18, 20, 5, '#a8834a'); R(x + 3, y + 18, 20, 1, '#c9a25a'); R(x + 4, y + 23, 22, 2, 'rgba(0,0,0,.18)');
-      for (let q = 0; q < 5; q++) { const jx = x + 4 + q * 4; R(jx, y + 15, 3, 3, q % 2 ? '#c06a3a' : '#a8522a'); R(jx + 1, y + 14, 1, 1, '#7a3a1c'); R(jx, y + 15, 1, 1, '#d88a5a'); }
-      // the block: dressed stone, long enough for four men and the dealer, under his awning, with two steps down the front of it
-      awning(x + 28, 40, '#b93a2e');
-      R(x + 28, y + 13, 40, 17, '#cfc8b2'); for (let xx = x + 36; xx < x + 68; xx += 8) R(xx, y + 13, 1, 17, '#bdb6a0'); R(x + 28, y + 21, 40, 1, '#bdb6a0'); R(x + 28, y + 13, 40, 5, 'rgba(0,0,0,.2)');
-      R(x + 29, y + 13, 1, 11, '#5a4326'); R(x + 66, y + 13, 1, 11, '#5a4326');
-      R(x + 28, y + 30, 40, 5, '#a39d8a'); R(x + 28, y + 30, 40, 1, '#e4dcc8'); R(x + 28, y + 34, 40, 1, '#8f8872'); for (let xx = x + 33; xx < x + 68; xx += 10) R(xx, y + 31, 1, 3, '#8f8872');
-      R(x + 31, y + 35, 40, 2, 'rgba(0,0,0,.2)'); R(p.dx - 6, y + 32, 12, 3, '#b5ae9a'); R(p.dx - 6, y + 32, 12, 1, '#e4dcc8'); R(p.dx - 7, y + 35, 14, 2, '#b5ae9a'); R(p.dx - 7, y + 35, 14, 1, '#d8d2bf');
-      // the pen: a cage of timber under a roof of boards, with straw on its floor (who is in it is painted as the week has it: drawVillage)
-      R(x + 71, y + 3, 26, 9, '#7a5a34'); for (let xx = x + 75; xx < x + 97; xx += 5) R(xx, y + 3, 1, 9, '#5e4426'); R(x + 71, y + 3, 26, 1, '#94703f'); R(x + 71, y + 11, 26, 1, '#4a3520'); mark(x + 71, y + 3, 26, 9, 1);
+      // The posts take the torches at night. The dealer and his men stand clear of the hanging cloth.
+      cur = 2;
+      const awning = (ax, aw, c) => vilMarketAwning(R, ax, y, aw, c, mark);
+      R(x + 4, y + 25, 22, 2, 'rgba(0,0,0,.18)');
+      foot = y + 26; vilPotter(R, x + 2, y + 13); foot = 0;
+      awning(x + 1, 24, '#3476af');
+      // The block is long enough for four men and the dealer. A strip of red runs down the two steps facing the street.
+      R(x + 28, y + 12, 40, 18, '#aca898');
+      for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) {
+        const a = x + 28 + i * 8, b = y + 12 + j * 6;
+        R(a, b, 7, 5, (i + j) % 3 ? '#d0cbb9' : '#c7c4b7'); R(a + 1, b, 6, 1, '#ded9c5');
+      }
+      R(x + 28, y + 12, 40, 15, 'rgba(37,30,39,.24)'); R(x + 28, y + 12, 40, 3, 'rgba(48,23,13,.22)');
+      for (const a of [x + 29, x + 66]) {
+        R(a - 1, y + 12, 2, 16, '#573520'); R(a - 1, y + 12, 1, 15, '#a37242');
+        for (const b of [y + 13, y + 25]) R(a - 1, b, 2, 1, '#e0ab54');
+        R(a - 1, y + 27, 2, 2, '#74634e');
+      }
+      awning(x + 28, 40, '#bd3f30');
+      R(x + 31, y + 35, 39, 2, 'rgba(0,0,0,.2)');
+      R(x + 28, y + 30, 40, 5, '#776854'); R(x + 28, y + 30, 40, 1, '#f1e4c9');
+      for (let a = x + 28; a < x + 68; a += 8) {
+        R(a, y + 31, 7, 3, '#a79980'); R(a + 1, y + 31, 6, 1, '#bfb093');
+      }
+      for (let i = 0; i < 2; i++) {
+        const b = y + 32 + i * 3;
+        R(p.dx - 6 - i, b, 12 + i * 2, 3, '#958773'); R(p.dx - 6 - i, b, 12 + i * 2, 1, '#e5d9c0');
+      }
+      R(p.dx - 3, y + 29, 6, 9, '#9a3024');
+      for (const b of [y + 30, y + 32, y + 35]) R(p.dx - 3, b, 6, 1, '#cf583b');
+      for (const a of [p.dx - 3, p.dx + 2]) R(a, y + 29, 1, 9, '#e1ab55');
+      // The timber pen. The bars are laid on again over whoever is in it this week (drawVillage).
+      R(x + 71, y + 3, 26, 9, '#4a3520');
+      for (let a = x + 72; a < x + 97; a += 5) {
+        R(a, y + 3, 4, 7, '#886136'); R(a, y + 4, 1, 6, '#b08950');
+        R(a + 2, y + 5 + (a % 3), 1, 3, '#77512f');
+      }
+      R(x + 71, y + 3, 26, 1, '#c39856'); R(x + 71, y + 10, 26, 1, '#a27644'); mark(x + 71, y + 3, 26, 8, 1);
       R(x + 72, y + 12, 24, 12, '#2a1c14'); R(x + 72, y + 21, 24, 3, '#7a6a3a'); for (let q = 0; q < 6; q++) R(x + 73 + q * 4 + (q % 2), y + 22, 2, 1, '#d8c070'); vilPenBars(R, x + 72, y + 12);
       R(x + 74, y + 24, 24, 2, 'rgba(0,0,0,.2)');
-      // the fruit seller's barrow, heaped (she stands behind it by day)
-      foot = y + 42; R(x + 3, y + 35, 15, 4, '#8a6a3a'); R(x + 3, y + 35, 15, 1, '#a8834a'); R(x + 5, y + 38, 3, 3, '#3a2a1c'); R(x + 6, y + 39, 1, 1, '#6b4f2c'); R(x + 18, y + 36, 4, 1, '#5a4326'); R(x + 15, y + 39, 1, 2, '#5a4326');
-      for (let q = 0; q < 7; q++) R(x + 4 + q * 2, y + 33 - (q % 3 === 1 ? 1 : 0), 2, 2, ['#c23b2e', '#e3b04a', '#6f9a3a', '#d9642e'][q % 4]); foot = 0;
-      R(x + 4, y + 41, 16, 1, 'rgba(0,0,0,.18)');
-      // crates of what has come in, and the brazier by the steps, which is lit when the light goes (drawVillage)
-      foot = y + 42; R(x + 70, y + 33, 9, 8, '#a8834a'); R(x + 70, y + 33, 9, 1, '#c9a25a'); R(x + 70, y + 37, 9, 1, '#8a6a3a'); R(x + 74, y + 33, 1, 8, '#8a6a3a'); R(x + 80, y + 36, 6, 5, '#9a7a44'); R(x + 80, y + 36, 6, 1, '#c9a25a'); foot = 0;
-      R(x + 72, y + 41, 16, 1, 'rgba(0,0,0,.18)');
+      R(x + 4, y + 41, 16, 1, 'rgba(0,0,0,.18)'); R(x + 72, y + 41, 16, 1, 'rgba(0,0,0,.18)');
+      foot = y + 42; vilFruitBarrow(R, x + 3, y + 31, SE);
+      // Folded cloth bound for the draper, on a crate beside a wicker hamper.
+      R(x + 70, y + 33, 10, 8, '#5d3d26');
+      for (const b of [y + 33, y + 36, y + 39]) { R(x + 70, b, 9, 2, '#a6753a'); R(x + 71, b, 7, 1, '#c69551'); }
+      for (const a of [x + 71, x + 77]) R(a, y + 34, 1, 7, '#78542e');
+      for (const [i, c] of ['#476a8a', '#f4deac', '#994259'].entries()) {
+        R(x + 71, y + 31 - i * 2, 8, 2, shade(c, 0.7)); R(x + 71, y + 31 - i * 2, 7, 1, c);
+      }
+      R(x + 76, y + 27, 1, 6, '#d09a4d');
+      R(x + 80, y + 35, 6, 6, '#80532b'); R(x + 79, y + 34, 8, 2, '#533820'); R(x + 79, y + 34, 8, 1, '#f0bd6a');
+      for (const b of [y + 36, y + 38]) { R(x + 80, b, 5, 1, '#cd934b'); R(x + 81, b, 1, 1, '#e7bb78'); }
+      // The brazier is lit when the light goes (drawVillage).
       foot = y + 43; R(x + 58, y + 37, 5, 2, '#4a423a'); R(x + 58, y + 37, 5, 1, '#6a6058'); R(x + 59, y + 39, 1, 3, '#3a342e'); R(x + 61, y + 39, 1, 3, '#3a342e'); R(x + 58, y + 36, 5, 1, '#7a2414'); foot = 0;
+      cur = 0;
       // the rail along the street, and the step at the way in through it
       foot = y + h + 1; for (const [f0, f1] of [[x, p.dx - 9], [p.dx + 9, x + w]]) { R(f0, y + h - 4, f1 - f0, 1, '#7a5a34'); for (let xx = f0; xx < f1 - 1; xx += 6) R(xx, y + h - 6, 1, 6, '#5e4426'); R(f1 - 1, y + h - 6, 1, 6, '#5e4426'); } foot = 0;
       R(p.dx - 5, y + h, 10, 2, '#b8a888');

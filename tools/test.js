@@ -8106,6 +8106,56 @@ test('Ludus exterior: the lamps stay in the barracks, the gate stays clear and w
   } finally { can.fillRect = fill; vilSchoolDrill = drill; yardForce = force; }
 }));
 
+test('Market exterior: both striped awnings take snow on top and leave the dealer and the men on the block in sight', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const p = placeOf('market'), awning = vilMarketAwning, cloth = [];
+  vilMarketAwning = (R, ax, ay, width, dye, mark) => {
+    const stripes = [], snow = [];
+    awning((x, y, w, h, c) => {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && x >= ax && x + w <= ax + width && y >= p.y && y + h <= p.y + 12, 'cloth off the stall or over a head');
+      if (y <= ay + 5 && y + h > ay + 5) for (let u = x; u < x + w; u++) stripes[u - ax] = c;
+      R(x, y, w, h, c);
+    }, ax, ay, width, dye, (x, y, w, h, v) => {
+      if (v === 3) {
+        assert(y + h < ay + 12, 'the snow buries the hanging edge');
+        for (let u = x; u < x + w; u++) snow[u - ax] = true;
+      }
+      mark(x, y, w, h, v);
+    });
+    assert(snow.filter(Boolean).length === width && stripes.filter(c => c === dye).length >= width / 4 && stripes.some(c => c !== dye), 'missing snow or stripes');
+    cloth.push(dye);
+  };
+  try {
+    G.day = 1 + SEASON * 3; vil.layer = null; villageLayer();
+    assert(vil.snow && cloth.length === 2 && cloth[0] !== cloth[1], 'the potter and the dealer need their own colours under the snow');
+  } finally { vilMarketAwning = awning; }
+}));
+
+test('Market exterior: the barrow changes with the season and stands in front of its seller, with the way to the steps open', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; villagePlace('ludus'); vil.inside = null; ui.tab = 'ludus';
+  const p = placeOf('market'), barrow = vilFruitBarrow, fruit = [], at = (x, y) => vil.stands[(p.y + y) * VILLAGE.W + p.x + x];
+  vilFruitBarrow = (R, x, y, season) => {
+    const colours = [];
+    barrow((a, b, w, h, c) => { colours.push(c); R(a, b, w, h, c); }, x, y, season);
+    fruit.push(colours.join());
+  };
+  try {
+    vil.layer = null;
+    for (let i = 0; i < 4; i++) {
+      G.day = 1 + i * SEASON;
+      const layer = villageLayer();
+      assert(at(10, 34) > p.y + 37 && at(73, 31) === at(10, 34) && at(7, 19) === p.y + 26, 'the barrow, cloth or counter lost its foot');
+      assert(!at(p.dx - p.x, 40) && !vilBlocked(p.dx, p.dy), 'the goods block the way in');
+      assert(villageLayer() === layer && fruit.length === i + 1, 'the fruit is repainted before the season turns');
+    }
+    assert(new Set(fruit).size === 4, 'the fruit never changes with the season');
+  } finally { vilFruitBarrow = barrow; }
+  for (const [x, y] of [[12, 5], [10, 34], [48, 6], [49, 34], [84, 18]]) assert(villageAt(p.x + x, p.y + y) === p.key, 'part of the market cannot be picked');
+  villageWalkTo(p.key);
+  for (let i = 0; i < 120 && !vil.inside; i++) villageStep(1 / 30, false);
+  assert(vil.inside === p.key && ui.tab === p.key && vil.x === p.dx && vil.y === p.dy, 'he did not go in through the market rail');
+}));
+
 test('the town: an arena as great as the games, the doctore and the stables at the school, and the way out at every door', () => {
   const v = read('js/village.js'), m = read('js/main.js'), p = read('js/province.js'), pl = read('js/places.js'), y = read('js/yard.js');
   const w = read('js/wilds.js');
