@@ -663,6 +663,50 @@ function vilLongShadows(R, sky, wx) {
   }
 }
 
+// The court of the Household seen from the street. The same box beds, bronze mask and walk of
+// mosaic are in the picture inside the house, beyond the two leaves of the door.
+function vilVillaCourt(R, p, season, mark) {
+  const { dx, y } = p, frost = season === 3, left = dx - 22;
+  R(left, y + 5, 44, 18, '#66321f');
+  R(left + 1, y + 6, 42, 16, '#ceb78f'); R(left + 1, y + 6, 42, 5, '#703828');
+  R(left + 1, y + 6, 42, 2, '#442516'); R(left + 1, y + 11, 42, 2, '#b09876');
+  for (const u of [dx - 20, dx - 13, dx - 5, dx + 3, dx + 11, dx + 18]) {
+    R(u, y + 7, 2, 5, '#e2cfac'); R(u - 1, y + 7, 4, 1, '#fff1cc'); R(u + 1, y + 8, 1, 4, '#b89c76');
+    R(u - 1, y + 11, 4, 1, '#eee0bf'); R(u + 1, y + 12, 2, 1, '#987e55');
+  }
+  R(left, y + 5, 44, 1, '#e48a57'); R(left, y + 22, 44, 1, '#7c3920');
+  // Dark joints and a border of red tesserae around the pool.
+  R(dx - 8, y + 12, 16, 10, '#f2e2ba');
+  for (let u = dx - 8; u < dx + 8; u += 2) R(u, y + 20 + (u & 2 ? 1 : 0), 2, 1, '#a54b33');
+  for (const u of [dx - 8, dx + 7]) for (let v = y + 13; v < y + 20; v += 2) R(u, v, 1, 1, '#854b35');
+  for (const u of [dx - 20, dx + 9]) {
+    R(u + 1, y + 15, 11, 6, '#91794c'); R(u, y + 13, 11, 7, '#364d2b');
+    R(u, y + 13, 11, 1, '#91a947'); R(u + 1, y + 14, 9, 4, '#568037'); R(u + 1, y + 18, 9, 1, '#789640');
+    for (let i = 0; i < 4; i++) {
+      const x = u + 2 + i * 2, v = y + 14 + ((i + u) & 1) * 2;
+      R(x, v + 1, 1, 1, '#304626');
+      if (!frost) R(x, v, 1, 1, i === 1 ? '#fff3c9' : ['#ff9692', '#f65141', '#ffb443'][season]);
+    }
+    mark(u, y + 13, 11, 7, 4);
+  }
+  R(dx - 6, y + 12, 12, 8, '#ae9673'); R(dx - 6, y + 12, 12, 7, '#fff1d2');
+  R(dx - 5, y + 13, 10, 5, frost ? '#c6dfeb' : '#4898af');
+  R(dx - 5, y + 13, 10, 1, frost ? '#9cbcd0' : '#326b81');
+  R(dx - 4, y + 17, 8, 1, frost ? '#eef6fe' : '#82c6ce');
+  if (frost) { R(dx + 1, y + 15, 3, 1, '#f6fbff'); R(dx - 3, y + 16, 2, 1, '#f6fbff'); }
+  R(dx - 2, y + 9, 4, 5, '#bfaa86'); R(dx - 3, y + 9, 6, 1, '#f7e5bd');
+  R(dx - 2, y + 10, 4, 3, '#9a6123'); R(dx - 1, y + 10, 2, 2, '#d5a341');
+  R(dx - 2, y + 11, 1, 1, '#55371d'); R(dx + 1, y + 11, 1, 1, '#55371d'); R(dx - 1, y + 12, 2, 1, '#53371e');
+}
+
+// The stream breaks into drops and a ring opens where it falls. In winter the basin is ice.
+function vilVillaWater(R, p, T) {
+  const x = p.dx, y = p.y + 13, phase = Math.floor(T * 7) % 4;
+  R(x - 1, y, 2, 2, '#82cfda'); R(x - 1, y + phase, 1, 1, '#e4faff');
+  R(x - 1 - phase, y + 3, phase ? 2 : 1, 1, '#d7f6ff'); R(x + phase, y + 3, 1, 1, '#bceafa');
+  if (phase > 1) R(x - 1, y + 4, 3, 1, '#bceafa');
+}
+
 // Everything that does not move, drawn once.
 function villageLayer() {
   // What you have built shows on the map, so the map is painted again whenever a level changes.
@@ -799,10 +843,60 @@ function villageLayer() {
   for (const p of PLACES) {
     const { x, y, w, h } = p;
     if (p.kind !== 'market') shadow(p);      // (the market is open ground, and throws no shade but that of what stands on it)
-    if (p.kind === 'villa') {                 // your own house: tiled, with an open court and a garden in it
-      tiles(x, y, w, 30, '#b5522e'); R(x + 26, y + 8, 26, 14, '#5a2a18'); R(x + 27, y + 9, 24, 12, '#6f9a4a'); R(x + 36, y + 13, 6, 4, '#6fb0d0'); R(x + 30, y + 11, 2, 2, '#3f6a2a'); R(x + 46, y + 17, 2, 2, '#3f6a2a');
-      wall(x + 2, y + 30, w - 4, 16, '#ead9b4'); for (const cx of [x + 8, x + 18, x + w - 21, x + w - 11]) win(cx, y + 35);
-      R(p.dx - 9, y + 31, 2, 15, '#f4ecd8'); R(p.dx + 7, y + 31, 2, 15, '#f4ecd8'); door(p, 8, 11);
+    if (p.kind === 'villa') {
+      const dx = p.dx, base = y + h, plaster = '#e8dcc0', light = '#fff2d7', stone = '#cfc3a4';
+      tiles(x, y, w, 30, '#b5522e');
+      vilVillaCourt(R, p, SE, mark);
+      // A wing to either side. Red at the foot of the plaster, painted shutters folded back at the windows.
+      cur = 2;
+      wall(x + 2, y + 30, w - 4, 16, plaster);
+      R(x + 2, base - 4, w - 4, 4, '#a4573f'); R(x + 2, base - 4, w - 4, 1, '#c87658'); R(x + 2, base - 1, w - 4, 1, '#763b29');
+      for (const u of [x + 2, x + w - 5]) {
+        R(u, y + 31, 3, 15, stone); R(u, y + 32, 1, 13, light);
+        for (let v = y + 34; v < base; v += 4) R(u, v, 3, 1, '#ab9779');
+      }
+      for (const u of [x + 9, x + 18, x + w - 21, x + w - 12]) {
+        const v = base - 11;
+        R(u - 2, v - 1, 7, 1, stone); win(u, v);
+        for (const a of [u - 2, u + 3]) {
+          R(a, v, 2, 4, '#4f7f78'); R(a, v, 1, 3, '#6a9990'); R(a, v + 3, 2, 1, '#34574e');
+        }
+        R(u - 2, v + 5, 7, 1, '#b49c79'); R(u - 2, v + 4, 7, 1, light);
+      }
+      // The gallery stands higher than the wings. Its little tiled roof shades a lattice of oak.
+      R(dx - 12, y + 25, 24, 21, '#c5af8e'); R(dx - 11, y + 25, 22, 7, '#6b3528');
+      for (let u = dx - 9; u <= dx + 5; u += 7) {
+        R(u, y + 26, 4, 4, '#44251c'); R(u, y + 27, 4, 2, '#98503a');
+        R(u - 2, y + 26, 1, 5, light); R(u + 4, y + 26, 1, 5, stone);
+      }
+      R(dx - 11, y + 29, 22, 2, '#6a3e23');
+      for (let u = dx - 10; u < dx + 10; u += 4) { R(u, y + 29, 1, 1, '#d09a57'); R(u + 1, y + 30, 2, 1, '#d09a57'); R(u + 3, y + 29, 1, 1, '#d09a57'); }
+      R(dx - 13, y + 31, 26, 2, stone); R(dx - 13, y + 31, 26, 1, light); R(dx - 12, y + 33, 24, 1, '#977e5d');
+      tiles(dx - 13, y + 21, 26, 5, '#b5522e');
+      cur = 5;
+      for (let u = dx - 11; u < dx + 12; u += 4) { R(u, y + 24, 2, 1, '#d57148'); R(u, y + 25, 2, 1, '#874127'); }
+      cur = 2;
+      // Bronze handles on the two open leaves. The worn step leads straight through to the court.
+      R(dx - 11, y + 34, 22, 2, '#b39c77');
+      door(p, 12, 11, '#2c1b14');
+      for (const u of [dx - 6, dx + 3]) {
+        R(u, base - 10, 3, 10, '#764225'); R(u, base - 10, 1, 9, '#a26939');
+        R(u, base - 6, 3, 1, '#4a2e1e'); R(u + 1, base - 6, 1, 2, '#e5b759');
+      }
+      R(dx - 8, base, 16, 1, '#e6dcc2'); R(dx - 7, base + 1, 14, 1, '#b3a584');
+      R(dx - 3, base + 1, 6, 1, '#d4c6a8');
+      // A pair of columns and the clipped bays in their pots stand forward of the door.
+      foot = base + 2;
+      for (const u of [dx - 10, dx + 7]) {
+        R(u + 2, base - 11, 2, 11, '#9e8767'); R(u, base - 12, 3, 12, stone); R(u, base - 11, 2, 10, light);
+        R(u - 1, base - 12, 5, 1, light); R(u - 1, base - 1, 5, 1, '#f0e1c1');
+      }
+      for (const u of [dx - 14, dx + 13]) {
+        R(u - 1, base - 3, 3, 3, '#924328'); R(u - 2, base - 3, 5, 1, '#e28a55'); R(u, base - 6, 1, 3, '#5b3d24');
+        cur = 4; R(u - 2, base - 8, 5, 3, '#325436'); R(u - 1, base - 9, 3, 5, '#426b37');
+        R(u - 1, base - 9, 2, 2, '#749647'); R(u - 2, base - 8, 1, 2, '#67823c'); cur = 2;
+        }
+      foot = 0; cur = 0;
     } else if (p.kind === 'ludus') {          // the school: barracks round a sanded yard, and everything you have built there
       const bl = F.barracks | 0, gl = F.ground | 0, il = F.infirmary | 0, wl = F.baths | 0, ch = bl >= 2 ? 17 : 20;
       tiles(x, y, w, 32, bl >= 1 ? '#a8482a' : '#9a7a42');                               // thatch until the barracks are built up; tile after
@@ -1013,7 +1107,14 @@ function villageLayer() {
   // itself from this, a dot or two downwind (drawVillage). Not in winter, when they are bare.
   vil.crowns = null;
   if (SE !== 3) { const cr = document.createElement('canvas'), map = ctx, keep = cover.slice(); cr.width = cv.width; cr.height = cv.height; ctx = cr.getContext('2d'); ctx.setTransform(VILLAGE.S, 0, 0, VILLAGE.S, 0, 0); ctx.imageSmoothingEnabled = false; VIL_TREES.forEach(tree); ctx = map; cover.set(keep); vil.crowns = cr; }
-  if (SE === 3) for (const p of VIL_DOORS) { if (p.kind === 'market') continue; for (let q = 0, n = Math.floor(p.w / 5); q < n; q++) R(p.x + 2 + rnd(q + p.x, p.w - 6), p.y + 1 + rnd(q + p.y + 9, 11), 3, 1, 'rgba(250,252,255,.42)'); }      // frost on the far slope of every roof
+  // Frost on the far slope of every roof. Leave the open court and its shaded walk clear.
+  if (SE === 3) for (const p of VIL_DOORS) { if (p.kind === 'market') continue;
+    for (let q = 0, n = Math.floor(p.w / 5); q < n; q++) {
+      const x = p.x + 2 + Math.round(rnd(q + p.x, p.w - 6)), y = p.y + 1 + Math.round(rnd(q + p.y + 9, 11)), i = y * VILLAGE.W + x;
+      if (p.kind === 'villa' && (cover[i] !== 1 || cover[i + 2] !== 1)) continue;
+      R(x, y, 3, 1, 'rgba(250,252,255,.42)');
+    }
+  }
   // Snow, for when it lies (vil.snow: a sheet of its own, laid over the map by how much of it there is: see drawVillage).
   // It lies by what is under it. Deep on a roof, whiter on the slope that has the light, with a tile showing here and
   // there and along the eave; on the grass everywhere, and blue where a house or a tree throws its shade; thin and
@@ -1116,6 +1217,8 @@ function drawVillage(cv, T) {
 
   // the pond: two ducks about their business, and a ring where one has just dabbled
   const iced = (typeof seasonNo === 'function' ? seasonNo(G.day) : 0) === 3;      // (in winter the pond and the fountain are frozen: see villageLayer. The ducks stand about on the ice, and no water moves.)
+  const villa = placeOf('facilities');
+  if (!iced) vilVillaWater(R, villa, T);
   if (!iced && typeof shadeWater === 'function') shadeWater(ctx, 366, 173, 30, 8, true, 0.7);      // (and while it is open the graphics card has it move a little: shade.js)
   for (let i = 0; i < 2; i++) {
     const a = T * 0.22 + i * 3.3, dx = 381 + Math.cos(a) * (9 - i * 3), dy = 177 + Math.sin(a) * 2.5, fwd = -Math.sin(a) > 0 ? 1 : -1, still = night > 0.6 || iced;
@@ -1163,7 +1266,7 @@ function drawVillage(cv, T) {
     R(bx, by, 6, 1, '#4a6a2a'); R(bx + 2, by + 1, 2, 2, ['#e3b04a', '#c23b2e', '#f1ead8'][i % 3]);
   }
   // hearth smoke: from your own house, and from every other chimney of the east quarter
-  for (const [sx, sy, box] of [[placeOf('facilities').x + 62, placeOf('facilities').y, true]].concat(VIL_HOUSES.filter((p, i) => p.cx !== undefined && i % 2 === 0).map(p => [p.cx, p.y + 6, false]))) {
+  for (const [sx, sy, box] of [[villa.x + 62, villa.y, true]].concat(VIL_HOUSES.filter((p, i) => p.cx !== undefined && i % 2 === 0).map(p => [p.cx, p.y + 6, false]))) {
     if (box) { R(sx, sy - 3, 4, 5, '#8f8a84'); R(sx, sy - 3, 4, 1, '#b5b0a8'); }
     for (let i = 0; i < 3; i++) { const q = (T * 0.3 + i / 3 + sx) % 1; ctx.globalAlpha = 0.45 * (1 - q); R(sx + Math.sin(q * 5 + i) * 2 + q * (4 + wx.gust * 20), sy - 5 - q * 14, 3 + Math.round(q * 3), 2 + Math.round(q * 2), '#d8d4cc'); }
     ctx.globalAlpha = 1;
@@ -1242,6 +1345,7 @@ function drawVillage(cv, T) {
     for (const [wx2, wy, ft] of wins) { lit.push([wx2 + 1.5, wy + 2, 7, 0.5, 1]); lit.push([wx2 + 1.5, ft + 3, 9, 0.45, 0.55]); }      // round a lit window, and on the ground under it
     lit.push([mk.x + 60, mk.y + 36, 21 + Math.sin(T * 6), 0.88, 0.8]);                           // the brazier by the market's steps
     for (const lx of [fm.dx - 20, fm.dx + 19]) lit.push([lx + 0.5, fm.y + 29, 17, 0.85, 0.9]);  // the lamps on the columns of the forum's porch
+    lit.push([villa.dx, villa.y + 27, 10, 0.7, 0.85]);
     lit.push([fm.dx, fm.y + fm.h + 4, 18, 0.5, 0.6]);                                           // (and what falls out of the porch onto the street)
     lit.push([f.x + 14, f.y + 42, 14, 0.6, 0.75]);                                             // the forge's fire, through its window
     if (!vil.inside) lit.push([vil.x + (vil.face === 'left' ? -5 : 5), vil.y - 6, 23, 0.9, 0.8]);      // and the brand the master carries
@@ -1294,7 +1398,7 @@ function drawVillage(cv, T) {
       still(m.x + 90, m.y + 37, { tunic: '#a02d22', hair: '#b4bec8', skin: '#d9a57c' }); if (!homeK) folk.push({ y: m.y + 37.1, draw: () => { R(m.x + 94, m.y + 20, 1, 17, '#5a4326'); R(m.x + 94, m.y + 18, 1, 2, '#c1c7cc'); } });
       if (lot.length) still(m.x + 38, m.y + 42, { tunic: '#6a4a7a', hair: '#8a8a8a', skin: '#e3b48f', face: 'up' }); }
     // the town knows how your house stands, and shows it at the doors
-    const hh = placeOf('facilities'), forum = placeOf('contracts');
+    const hh = villa, forum = placeOf('contracts');
     if (G.denarii < 0) {                                                  // creditors at your own door
       still(hh.dx - 10, hh.dy + 3, { tunic: '#3a3a44', hair: '#2a1c14', face: 'up' }); still(hh.dx + 9, hh.dy + 4, { tunic: '#4a3a3a', hair: '#8a8a8a', face: 'up' });
       notes.push([hh.dx, hh.dy - 19, '#c23b2e']);
@@ -1478,6 +1582,9 @@ function drawVillage(cv, T) {
     for (const p of VIL_DOORS) if (p.kind !== 'market') { ctx.fillStyle = `rgba(170,190,255,${(0.22 * la).toFixed(3)})`; ctx.fillRect(p.x, p.y, p.w, 1); ctx.fillRect(p.x, p.y, 1, 14); ctx.fillStyle = `rgba(170,190,255,${(0.1 * la).toFixed(3)})`; ctx.fillRect(p.x, p.y + 1, p.w, 2); }      // PASS 31: the moon along the ridges and gable ends of the roofs
     ctx.globalAlpha = la;
     for (const [wx2, wy] of wins) { R(wx2, wy, 3, 4, '#ffd98a'); R(wx2, wy, 3, 1, '#fff0c0'); }
+    // A lamp in the gallery over the Household door, behind the lattice.
+    R(villa.dx - 2, villa.y + 26, 4, 3, '#b8743a'); R(villa.dx - 1, villa.y + 27, 2, 2, '#ffd482');
+    R(villa.dx, villa.y + 27, 1, 1, Math.sin(T * 7) > 0 ? '#fff5c0' : '#ffe399');
     ctx.globalAlpha = 1; for (const pl of PLACES) if (pl.kind !== 'market' && pl.kind !== 'forum') glow(pl.dx, pl.y + pl.h + 1, 11, 0.26); ctx.globalAlpha = la;
     for (const [lx, ly] of torches) {
       const ln = typeof sceneLeanOf === 'function' ? sceneLeanOf(T, lx, wx) : 0, low = wx.rain > 0.3 ? 1 : 0;      // laid over in a wind, and low in the rain

@@ -7989,6 +7989,53 @@ test('walled town: shadows turn with the sun, shorten under cloud and go at nigh
   assert(!dawn.some(d => d[1] === market.y + market.h && d[2] === market.w), 'the open market casts a solid shadow');
 }));
 
+test('Household exterior: the court changes with the season and only the running water moves', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const p = placeOf('facilities'), cv = document.createElement('canvas');
+  cv.width = cv.offsetWidth = VILLAGE.W * 2; cv.height = VILLAGE.H * 2;
+  const court = vilVillaCourt, stream = vilVillaWater, beds = [], pools = [];
+  let drops = [];
+  vilVillaCourt = (R, house, season, mark) => {
+    const bed = [], pool = [];
+    court((x, y, w, h, c) => {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && x >= p.x && x + w <= p.x + p.w && y >= p.y && y + h <= p.y + 30, 'the garden reaches beyond its roof');
+      if (x >= p.dx - 20 && x < p.dx - 9 && y >= p.y + 13 && y < p.y + 20) bed.push(c);
+      if (x <= p.dx && x + w > p.dx && y <= p.y + 15 && y + h > p.y + 15) pool.push(c);
+      R(x, y, w, h, c);
+    }, house, season, mark);
+    beds.push(bed.join()); pools.push(pool.pop());
+  };
+  vilVillaWater = (R, house, t) => stream((x, y, w, h, c) => {
+    assert(x >= p.dx - 5 && x + w <= p.dx + 5 && y >= p.y + 13 && y + h <= p.y + 18, 'water on the mosaic');
+    drops.push([x, y, w, h, c]); R(x, y, w, h, c);
+  }, house, t);
+  try {
+    vil.layer = null;
+    const frame = t => { drops = []; drawVillage(cv, t); return String(drops); };
+    for (let season = 0; season < 4; season++) {
+      G.day = 1 + season * SEASON;
+      const a = frame(30), layer = vil.layer, b = frame(30.25);
+      assert(layer === vil.layer && beds.length === season + 1, 'the court is painted again with each drop');
+      assert(season === 3 ? !a && !b && vil.snow : a && b && a !== b, 'the stream must run until the pool freezes');
+    }
+    assert(new Set(beds).size === 4 && pools[0] && pools[0] === pools[2] && pools[2] !== pools[3], 'the beds should turn with the seasons and the water turn to ice');
+  } finally { vilVillaCourt = court; vilVillaWater = stream; }
+}));
+
+test('Household exterior: both wings, the pool and the open leaves lead to the same doorstep between the columns', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; villagePlace('ludus'); vil.inside = null; ui.tab = 'ludus';
+  const p = placeOf('facilities'), base = p.y + p.h, at = x => vil.stands[(base - 6) * VILLAGE.W + x];
+  villageLayer();
+  for (const x of [p.dx - 14, p.dx - 9, p.dx + 8, p.dx + 13]) assert(at(x) === base + 2, 'a bay or a column lost its foot');
+  assert(!at(p.dx) && !vilBlocked(p.dx, p.dy), 'the porch bars the door');
+  for (const [x, y] of [[p.x + 4, base - 4], [p.x + p.w - 4, base - 4], [p.dx, p.y + 15], [p.dx, base - 5]]) {
+    assert(villageAt(x, y) === p.key, 'the picture does not pick the Household');
+  }
+  villageWalkTo(p.key);
+  for (let i = 0; i < 120 && !vil.inside; i++) villageStep(1 / 30, false);
+  assert(vil.inside === p.key && ui.tab === p.key && vil.x === p.dx && vil.y === p.dy, 'he did not go in at the Household door');
+}));
+
 test('the town: an arena as great as the games, the doctore and the stables at the school, and the way out at every door', () => {
   const v = read('js/village.js'), m = read('js/main.js'), p = read('js/province.js'), pl = read('js/places.js'), y = read('js/yard.js');
   const w = read('js/wilds.js');
