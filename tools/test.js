@@ -4570,6 +4570,49 @@ test('the province: the map keeps a sheet of its water, and hands the graphics c
   yardForce = null;
 }));
 
+test('the hunting eagle: a wider circle, a higher flight, a moving shadow and no bird on the chart', () => (paintedLand || drawingGame())(function () {
+  if (!prov.land) { newGame(); wildMap(); provLand(); }
+  const cv = document.createElement('canvas'), fly = eagleFlight, prev = prov.eagleAt;
+  const field = G.field, level = G.fac.eagle;
+  cv.width = PROV.VW * 2; cv.height = PROV.VH * 2;
+  let bird;
+  eagleFlight = (R, x, ground, el, d, beat, going, bank) => {
+    const dots = [], shade = [];
+    fly((u, v, w, h, c) => {
+      assert([u, v, w, h].every(Number.isInteger) && w > 0 && h > 0 && u >= 0 && v >= 0 && u + w <= WILD.W && v + h <= WILD.H, 'the bird or its shadow left the province');
+      (c.startsWith('rgba') ? shade : dots).push([u - x, v - ground, w, h, c]);
+      R(u, v, w, h, c);
+    }, x, ground, el, d, beat, going, bank);
+    assert(shade.some(([u, v, w]) => u <= 6 && u + w > 6 && v === 4), 'the shadow has left its bird');
+    bird = { x, ground, d, going, dots: JSON.stringify(dots), height: -Math.max(...dots.map(a => a[1] + a[3])) };
+  };
+  try {
+    wildEnter();
+    let last = 0, high = 0;
+    for (const lv of [0, 1, 2, 3]) {
+      G.fac.eagle = lv; prov.eagleAt = bird = null;
+      drawProvince(cv, 0);
+      assert(!!bird === !!lv, 'an eagle was seen before it was bought or is missing from the march');
+      if (!lv) continue;
+      assert(bird.x > last && bird.height > high && bird.height > 39, 'training did not lift the bird clear of the standard and widen the circle');
+      last = bird.x; high = bird.height;
+      assert(bird.dots.includes(EAGLE_COAT.red) === (lv === 3), 'red jesses are for the fully trained bird');
+    }
+    prov.big = true; bird = null; drawProvince(cv, 1); prov.big = false;
+    assert(!bird, 'the hunting eagle flies over the chart');
+    const F = { x: 1200, y: 900 }, frame = t => provEagle(() => {}, F, t, 3);
+    frame(0); const start = bird;
+    for (let i = 1; i <= 10; i++) frame(i / 10);
+    assert(bird.d === -1 && bird.ground > start.ground && bird.dots !== start.dots, 'the eagle failed to turn and beat her wings');
+    for (let i = 11; i <= 40; i++) { F.x += 7; frame(i / 10); }
+    assert(bird.d === 1 && bird.going > 0.5 && bird.x < F.x, 'the bird did not follow the moving column at a distance');
+    for (const x of [15, WILD.W - 15]) for (const y of [15, WILD.H - 15]) {
+      F.x = x; F.y = y;
+      for (let i = 0; i < 160; i++) frame(5 + i / 10);
+    }
+  } finally { G.field = field; G.fac.eagle = level; prov.big = false; prov.eagleAt = prev; eagleFlight = fly; }
+}));
+
 // The shadows of the clouds on the map. The sky is one sheet of cloud that runs on into itself at its edges, so that it
 // can be laid beside itself with no seam as it goes over; a shadow is cut out of it by how much of the sky is to be
 // cloud; and it is laid over the whole of the view, each dot of the land under the square of the sky that is over it
@@ -11304,6 +11347,57 @@ test('the household shrine: three niches in the school wall and a sheltered lamp
   } finally {
     yardForce = force; yardStill = still; shadeHeat = heat; sceneGlow = glow;
   }
+}));
+
+test('the hunting eagle: the mews fills the spare stall and the groom steps aside for it', () => wholeGame()(function () {
+  titleEnd();
+  const cv = document.createElement('canvas'), still = yardStill, force = yardForce;
+  cv.width = 1180; cv.height = 380;
+  let mews;
+  yardStill = (ctx, draw, x, y, w, h, variant) => {
+    if (draw === stableMews) {
+      const dots = [];
+      draw((u, v, a, b, c) => {
+        assert(a > 0 && b > 0 && c && u >= x && v >= y && u + a <= x + w && v + b <= y + h, 'a piece of the mews is cut off');
+        assert(u >= x + 2 + stallWidth(G.fac.stables) * G.fac.stables, 'the mews has taken a horse stall');
+        dots.push([u, v, a, b, c]);
+      }, variant);
+      mews = JSON.stringify(dots);
+    }
+    still(ctx, draw, x, y, w, h, variant);
+  };
+  const frame = (t, u) => {
+    yardForce = { u, weather: 'clear' }; mews = null;
+    const state = JSON.stringify(G);
+    drawYard(cv, t);
+    assert(state === JSON.stringify(G), 'painting the mews changed the school');
+    assert(!!mews === !!(G.fac.stables && G.fac.eagle), 'a perch before there are stables or a missing eagle');
+    return mews;
+  };
+  try {
+    for (const lv of [1, 2, 3]) {
+      G.fac.stables = lv;
+      const stages = new Set();
+      for (const el of [0, 1, 2, 3]) {
+        G.fac.eagle = el;
+        const left = frame(5, 0.3);
+        if (!el) continue;
+        stages.add(left);
+        const right = frame(6, 0.3), asleep = frame(6, 0.89);
+        assert(new Set([left, right, asleep]).size === 3, 'the eagle never looks round or roosts');
+        const stable = yardLook('stables');
+        assert(stable.box.join() === yardLook('eagle').box.join(), 'the mews lost its shared preview');
+        const groom = yardAgents.groom;
+        if (!groom.n) assert(groom.tx > STABLE_X + STABLES[lv].w, 'the groom waits in front of the bird');
+      }
+      assert(stages.size === 3, 'training left the same mews over the door');
+    }
+    G.tally.wins = 1; wildEnter();
+    assert(!frame(7, 0.3).includes(EAGLE_COAT.neck), 'the bird on the march is still in her mews');
+    wildLeave();
+    assert(frame(7, 0.3).includes(EAGLE_COAT.neck), 'the bird did not return to her perch');
+    G.fac.eagle = 0; frame(7, 0.3);
+  } finally { yardStill = still; yardForce = force; }
 }));
 
 test('the school stables: one more head at each level, a cart for the road and water for the mule', () => wholeGame()(function () {
