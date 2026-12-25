@@ -56,6 +56,8 @@
     sayT = setTimeout(() => { sayT = 0; live.textContent = sayQ.splice(0).map(t => (/[.!?]$/.test(t) ? t : t + '.')).join(' '); }, 120);     // one breath for everything that changed together
   }
 
+  doc.addEventListener('feedback', e => say(e.detail));
+
   // ---------- one thing the keyboard can be put back on ----------
   const HOSTS = '#modalBox, #arenaPick, #arenaLog, #arenaHand, #arenaBar, #camp, #mapOrder, #whereabouts, #landOut, #landPanel, #man, #title, #tutor, #yardOut, #places, #topbar, #sidefoot, #view, #dev, #updatebar, #unsaved';
   function keyOf(el) {
@@ -205,10 +207,11 @@
       if (h) { if (!h.id) h.id = 'modalTitle'; box.setAttribute('aria-labelledby', h.id); } else box.removeAttribute('aria-labelledby');
       if (!st.modalWas && !st.opener) st.opener = st.last;                 // where to go back to when it shuts
       if (!box.contains(doc.activeElement) && !(st.modalWas && q('#unsaved')?.contains(doc.activeElement))) {
-        const again = st.tabbing && st.last && (st.last.host === 'modalBox' || (st.modalWas && st.last.host === 'unsaved')) ? findAgain(st.last) : null;
+        const again = !box._fresh && st.tabbing && st.last && (st.last.host === 'modalBox' || (st.modalWas && st.last.host === 'unsaved')) ? findAgain(st.last) : null;
         // Remember the Chronicle opener before placing the keyboard on Keep playing or Back.
         (box.querySelector('.restartsafe') || again || box).focus({ preventScroll: true });
       }
+      box._fresh = false;
     } else if (st.modalWas) {
       const back = st.tabbing ? findAgain(st.opener) : null;
       st.opener = null;

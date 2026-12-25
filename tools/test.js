@@ -2837,6 +2837,71 @@ test('the faces of those who are no fighters: every other school, every power of
   return STAFF_NAMES.length * posts.length + ' of the household and 8 designed, which differ in ' + least + ' dots at the least; a mood moves ' + Math.min(...mooded) + ' to ' + Math.max(...mooded) + ' dots, a tool is ' + Math.min(...tools) + ' to ' + Math.max(...tools);
 }));
 
+test('shared feedback: a new notice starts at the top and closing a confirmation disarms it', () => wholeGame()(function () {
+  slot = 1; newGame(); G.tut.on = false;
+  modalQueue.length = 0; paintModal();
+  const box = $('#modalBox');
+  showModal(titleNews()); box.scrollTop = 217;
+  paintModal();
+  assert(box.scrollTop === 217, 'refreshing the same notice loses its place');
+  showModal(titleNews());
+  assert(box.scrollTop === 217, 'adding to the queue moves the open notice');
+  closeModal();
+  assert(box.scrollTop === 0 && box._fresh && !$('#modal').hidden, 'the next notice inherits focus or scrolling');
+  closeModal(); ACTIONS.saves();
+  const before = JSON.stringify(mem);
+  ACTIONS.slotdel('1');
+  assert(ui.confirmSlot === 'del1', 'first press asks about the selected slot');
+  closeModal();
+  assert(!ui.confirmSlot && JSON.stringify(mem) === before, 'leaving the dialog forgets the question and keeps the slot');
+  ACTIONS.quests(); ui.dropArm = 1; closeModal();
+  assert(ui.dropArm == null, 'leaving the journal forgets a pending forfeit');
+}));
+
+test('shared feedback: page numbers, row ranges and arrow keys follow the fitted rows', () => wholeGame()(function () {
+  const l = document.createElement('div');
+  l.dataset.pg = 'roster'; l.dataset.pgName = 'Gladiators'; l._items = Array(9);
+  const bar = n => { pgBar(l, n, 3); return l._pgbar.innerHTML; };
+  assert(!bar(0).includes('undefined'), 'a bar used for measuring has no spurious range');
+  l._pages = [[0, 4], [4, 7], [7, 9]];
+  assert(bar(0).includes('data-w="-1" disabled') && !bar(0).includes('data-w="1" disabled'), 'only the next page is available');
+  const middle = bar(1);
+  assert(middle.includes('Page 2 / 3') && middle.includes('5–7 of 9') && !middle.includes(' disabled'), 'range follows the actual row heights');
+  assert(middle.includes('aria-keyshortcuts="PageUp"') && middle.includes('aria-keyshortcuts="PageDown"'), 'both shortcuts are named');
+  assert(bar(2).includes('data-w="1" disabled') && l._pgbar._summary === 'Pages of Gladiators. Page 3 / 3. 8–9 of 9', 'last page is announced and cannot advance');
+}));
+
+test('shared feedback: signed changes stay distinct, use final figures with reduced motion and clear on load', () => wholeGame()(function () {
+  slot = 1; newGame(); G.tut.on = false;
+  matchMedia = () => ({ matches: true });
+  TICK.key = ''; G.denarii = 100; G.fame = 8; renderTop();
+  assert(!TICK.tags.den && !TICK.tags.fame, 'no purchase on opening a game');
+  G.denarii -= 30; G.fame += 2; renderTop();
+  const first = TICK.tags.den;
+  assert(first.textContent === '−30 denarii' && TICK.tags.fame.textContent === '+2 fame', 'money and fame have their own signs and units');
+  assert(TICK.den.from === 70 && TICK.fame.from === 10, 'a held picture goes straight to the new total');
+  let removed = false; first.remove = () => { removed = true; };
+  G.denarii += 4; renderTop();
+  assert(removed && TICK.tags.den.textContent === '+4 denarii', 'a second change replaces the first');
+  G.denarii = 100; afterLoad();
+  assert(!TICK.tags.den && !TICK.tags.fame, 'loading the same slot on the same day is not a gain');
+}));
+
+test('shared feedback: a new upgrade, navigation or a notice retires the preceding preview', () => wholeGame()(function () {
+  newGame(); G.tut.on = false;
+  const cv = document.createElement('canvas'), show = () => upgradeShow(() => ({ cv }), () => true);
+  let serial = 0; const cancelled = [];
+  requestAnimationFrame = () => ++serial; cancelAnimationFrame = n => cancelled.push(n);
+  show(); const first = ui.upshow.raf; show();
+  assert(cancelled.includes(first) && first !== ui.upshow.raf, 'a rapid second upgrade leaves a second loop');
+  ui.tab = 'smith'; upgradeStep();
+  assert(!ui.upshow, 'a preview outlives its screen');
+  show(); ui.upshow.still = true; upgradeStep();
+  assert(ui.upshow.old.style.visibility === 'hidden', 'the old picture flashes under reduced motion');
+  modalQueue.length = 0; showModal(titleNews());
+  assert(!ui.upshow, 'a preview covers the next notice');
+}));
+
 test('the interface: what is raised or improved is shown in one way: a square over its picture, in which the picture as it was comes and goes six beats long and is then left as it is; nothing is shown of what was not done or has no picture, and the thing is done all the same', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
   slot = 1; newGame(); G.tut.on = false; G.denarii = 0; ui.tab = 'ludus'; render();

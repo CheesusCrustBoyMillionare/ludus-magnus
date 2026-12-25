@@ -452,7 +452,7 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 #app, #arena, #modal, #tutor, #tip, #dev { zoom: var(--z, 1); }      /* the whole veil is enlarged, not the box in it: a box enlarged inside a centring veil is centred as if it were still small, and lands to the right */
 #app { height: var(--vh, 100vh); }
 #arenaCanvas { width: min(100%, calc((var(--vh, 100vh) - 130px) * 16 / 9)); max-width: none; }
-#modalBox { max-height: calc(var(--vh, 100vh) * .9); }
+#modalBox { max-height: calc(var(--vh, 100vh) * .9); overscroll-behavior: contain; }
 #tutor { width: min(340px, calc(var(--vw, 100vw) - 32px)); }
 
 /* =====================================================================================
@@ -485,10 +485,12 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 #vlabels .ln { display: block; } #vlabels .ln + .ln { margin-top: 4px; } #vlabels .vfoot.cut .ln { text-align: center; }
 #vlabels .vsay.cut { transform: none; max-width: none; line-height: 0; } #vlabels .vsay.cut b { margin-bottom: 3px; padding-bottom: 3px; }
 /* what the purse or the fame has just gained or lost, rising beside the figure (tickFloat in main.js) */
-.tkf { position: fixed; z-index: 60; pointer-events: none; font: bold 13px Consolas, monospace; font-style: normal; text-shadow: 0 1px 0 #000, 0 0 4px #000; animation: tkf 1.4s ease-out forwards; }
-.tkf.up { color: #f5d584; } .tkf.down { color: #f08a7c; } .tkf.fame.up { color: #c8e6a8; }
-@keyframes tkf { 0% { opacity: 0; transform: translateY(4px); } 12% { opacity: 1; transform: translateY(0); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-16px); } }
-@media (prefers-reduced-motion: reduce) { .tkf { animation-duration: .01s; } }
+.tkf { position: fixed; z-index: 14; pointer-events: none; width: max-content; max-width: calc(100vw - 12px); overflow-wrap: anywhere;
+  padding: 4px 9px; border: 1px solid currentColor; border-radius: 3px; background: #1d110b; box-shadow: 0 2px 6px #000c;
+  font: bold 14px/1.2 Georgia,serif; font-variant-numeric: tabular-nums; animation: tkf 1.45s ease-out forwards; }
+.tkf.up { color: #ffda81; } .tkf.down { color: #ffac96; } .tkf.fame.up { color: #caeea3; }
+@keyframes tkf { 0% { opacity: 0; transform: translateY(4px); } 12%, 74% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .tkf { animation: none !important; } }
 /* The same brief is shown when the roster name has the keyboard. */
 #ycard { position: absolute; z-index: 4; pointer-events: none; width: min(234px, 100% - 8px); padding: 7px 10px; }
 #tip:has(.fighterbrief) { width: min(254px, var(--vw, 100vw) - 16px); }
@@ -1071,6 +1073,9 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 .dossier .dline { font-size: 13px; line-height: 1.3; }
 .dossier .dchips { margin-top: 2px; min-height: 18px; }
 .dossier .dchips .chip { margin-bottom: 1px; }
+:is(.dchips, .lrow.lud .l2) .chip { background: #251a12; color: #efdab8; border-color: #986f47; font-weight: bold; line-height: 1.3; }
+:is(.dchips, .lrow.lud .l2) .chip.gold { color: #ffda80; border-color: #bd8a3b; background: #38260f; }
+:is(.dchips, .lrow.lud .l2) .chip.red { color: #ffb5a1; border-color: #bd654c; background: #401b13; }
 .vitals.four { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; max-width: none; margin-top: 2px; }
 .vitals.four > div { display: block; }
 .vitals.four span { display: flex; justify-content: space-between; align-items: baseline; white-space: nowrap; }
@@ -1084,8 +1089,6 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 .dossier .dbody .statrow { margin: 0; }
 /* a list cut into pages (pageFit in main.js): the rows of the other pages, and the buttons that turn them */
 .pgoff { display: none !important; }
-.pgbar { margin: 3px 0 0; gap: 10px; }
-.pgbar .mini { padding: 0 9px; }
 
 .dossier .dinfo { container: dinfo / inline-size; }
 @container dinfo (max-width: 350px) {
@@ -1116,7 +1119,6 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 #modalBox .evfx .chip.red { color: #a3271b; border-color: #a3271b; background: rgba(160, 40, 30, .08); }
 #modalBox .evfx .chip.gold { color: #6f4708; border-color: #b8862a; background: rgba(184, 134, 42, .12); }
 /* The question stays on the parchment. The purse, answers and the account of the result share the other leaf. */
-body:has(#modal:not([hidden]) .evbox) .tkf { z-index: 29; }
 #modal #modalBox.evbox {
   width: calc(100% - 28px); max-width: 862px; max-height: calc(var(--vh,100vh) - 28px);
   padding: 0; container: matter / inline-size; scrollbar-width: thin; scrollbar-color: #ad7e45 #231610;
@@ -1192,8 +1194,8 @@ body:has(#modal:not([hidden]) .evbox) .tkf { z-index: 29; }
 .guidefoot { margin-top: 12px; flex-wrap: wrap; }
 #modalBox .guidefoot small { margin-left: auto; color: #e7ceaa; font: 13px/1.3 Georgia, serif; }
 .guidehead button, .guidefoot button { min-height: 35px; margin: 0; }
-.guidefoot button:hover:not(:disabled), .clist .pgbar button:hover:not(:disabled), .ctabs button:not(.on):hover:not(:disabled) { color: #fff0ce; background: #59371e; border-color: #edb959; }
-.guidefoot button:disabled, .clist .pgbar button:disabled { opacity: 1; color: #bca486; background: #241611; }
+.guidefoot button:hover:not(:disabled), .ctabs button:not(.on):hover:not(:disabled) { color: #fff0ce; background: #59371e; border-color: #edb959; }
+.guidefoot button:disabled { opacity: 1; color: #bca486; background: #241611; }
 .hbody, .cbody { display: grid; grid-template-columns: minmax(0, 26fr) minmax(0, 74fr); gap: 14px; margin-top: 12px; }
 .hbody { height: clamp(410px, calc(var(--vh, 100vh) - 182px), 580px); }
 .cbody { grid-template-columns: minmax(0, 31fr) minmax(0, 69fr); height: clamp(310px, calc(var(--vh, 100vh) - 266px), 540px); }
@@ -1245,8 +1247,7 @@ body:has(#modal:not([hidden]) .evbox) .tkf { z-index: 29; }
 .ctabs .on .qseal { color: inherit; }
 .clist { padding: 0 3px; }
 .clist h4 { margin: 0; padding: 7px 3px 5px; font-size: 12px; line-height: 16px; }
-.clist .pgbar { color: #edcf9d; margin: 0; padding-top: 8px; }
-#modalBox .clist .pgbar button { min-height: 30px; padding: 3px 14px; }
+.clist .pager.pgbar { margin: 0; }
 .citem { display: flex; width: 100%; justify-content: space-between; align-items: baseline; gap: 8px; padding: 7px 10px; margin: 0; text-align: left;
   color: #ffebc8; background: #25161099; border: 1px solid transparent; border-bottom-color: #c9965133; text-transform: none; box-shadow: none; }
 .citem b { font: 15px/1.2 Georgia, serif; letter-spacing: 0; }
@@ -1311,7 +1312,7 @@ body:has(#modal:not([hidden]) .evbox) .tkf { z-index: 29; }
 }
 
 /* ---- saves ---- */
-#modal #modalBox.helpbox, #modal #modalBox.codexbox, #modal #modalBox.perkwide, #modal #modalBox.freebox, #modal #modalBox.marketbox,
+#modal #modalBox.noticebox, #modal #modalBox.helpbox, #modal #modalBox.codexbox, #modal #modalBox.perkwide, #modal #modalBox.freebox, #modal #modalBox.marketbox,
 #modal #modalBox.savebox, #modal #modalBox.menubox, #modal #modalBox.questbox, #modal #modalBox.assignmentbox, #modal #modalBox.tavernbox, #modal #modalBox.exchangebox, #modal #modalBox.heirbox, #modal #modalBox.triumphbox, #modal #modalBox.restartbox, #modal #modalBox.modsbox, #modal #modalBox.makerbox {
   width: calc(100% - 24px); max-width: 1020px; max-height: calc(var(--vh, 100vh) - 26px); padding: 14px 20px;
   color: #ffefd1; background: var(--grain), radial-gradient(ellipse at top, #503121, #251712 78%);
@@ -1782,6 +1783,17 @@ body:has(#modal:not([hidden]) .evbox) .tkf { z-index: 29; }
 .logempty { display: grid; justify-items: center; gap: 10px; padding: 20px 6px; color: var(--dim); text-align: center; }
 .pager { justify-content: center; color: var(--dim); padding: 5px; background: #170e0b88; border-top: 1px solid #936337; }
 .pager span { text-align: center; min-width: 7em; }
+.pager.pgbar { position: relative; flex: none; gap: 6px; margin-top: 3px; padding: 3px 4px 5px; border-top: 1px solid #966c40;
+  background: #1e130ed9; color: #ffdfa2; font: bold 14px/1.2 Georgia,serif; font-variant-numeric: tabular-nums; }
+.pager.pgbar::after { content: ''; position: absolute; inset: auto 0 0; height: 2px; background: linear-gradient(90deg,#e8b354 var(--progress),#5c4027 var(--progress)); }
+.pager.pgbar > span { flex: 0 1 204px; min-width: 0; container: pagecount / inline-size; }
+.pager.pgbar small, #modalBox .pgbar small { font: 13px/1.2 Georgia,serif; margin-left: 10px; padding-left: 10px; border-left: 1px solid #957149; color: #e6c9a3; }
+@container pagecount (max-width: 173px) { .pgbar small { display: none; } }
+.pager.pgbar button.mini, #modalBox .pgbar button.mini { display: grid; place-items: center; flex: none; padding: 0; min-width: 36px; min-height: 28px;
+  color: #ffda8f; background: #442a19; border: 1px solid #b5864d; box-shadow: inset 0 1px 0 #ffc77644; }
+.pager.pgbar button.mini:disabled, #modalBox .pgbar button.mini:disabled { opacity: 1; color: #ac9373; border-color: #63462d; background: #251913; box-shadow: none; }
+.pager.pgbar button.mini:hover:enabled, #modalBox .pgbar button.mini:hover:enabled { color: #fff0ce; border-color: #f7ce82; background: #6c4020; }
+.pager.pgbar button.mini svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.5; }
 .housestand { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); text-align: center; padding: 5px 0; background: #140e0a80; }
 .housestand > div { display: grid; align-content: start; padding: 0 4px; }
 .housestand > div + div { border-left: 1px solid #84593694; }
@@ -2200,7 +2212,6 @@ body:has(#modal:not([hidden]) .evbox) .tkf { z-index: 29; }
 .daymore { color: var(--dim); border-bottom: 1px solid #5c4226; }
 .gamecard .billrows { flex: 1 0 60px; overflow: auto; }
 .booking .pgbar { grid-column: 1/-1; margin: 2px 0; }
-.booking .pgbar button { min-height: 22px; }
 .billrows .lrow { min-height: 55px; gap: 8px; padding: 7px 10px; border-bottom: 1px solid #473320; }
 .longbill .lrow { min-height: 0; padding-block: 2px; }
 .longbill .t { font-size: 13px; }
@@ -2276,7 +2287,6 @@ button.entrant.on, button.entrant.on:hover { background: linear-gradient(100deg,
 .wagernote { font-size: 13px; }
 .booking .foughtbox { padding: 12px; }
 .leavegames h2 { display: flex; align-items: center; gap: 9px; }
-.leavegames svg { color: #893e21; }
 
 /* Off weeks */
 .preparation h2 small { display: block; }
@@ -3449,7 +3459,7 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
   .fill, .fill.even, .fill.one { grid-template-columns: minmax(0, 1fr); height: auto; }
   .fill > div > .pane { overflow: visible; flex: none; }
   #modal { padding: 8px; align-items: flex-start; overflow: auto; }
-  #modalBox { padding: 14px 12px; max-height: none; }
+  #modalBox { padding: 14px 12px; max-height: calc(var(--vh, 100vh) - 24px); }
   #tutor:not(.bubble) { position: static; width: auto; margin: 0 8px 12px; }
 
   /* rows that were laid out for a wide column fold instead of running off the edge */
@@ -3886,9 +3896,27 @@ html:has(#cine) { overflow: hidden; }
 #title .tsocial .tsoc { display: grid; place-items: center; padding: 7px; color: #c9b491; }
 #title .tsoc svg { width: 22px; height: 22px; fill: currentColor; }
 #title .tfoot .titem:hover, #title .tfoot .titem:focus-visible { color: #fff0c8; }
-.tnews h2 small { display: block; letter-spacing: .18em; font-size: 12px; }
-.tnews li { margin: 10px 0; }
-.tnews li b { display: block; }
+/* Short notices share the gilt rim of the book. Leave the actions within reach as the text scrolls. */
+#modal #modalBox.noticebox { max-width: 628px; padding: 6px; overflow-wrap: anywhere; }
+#modal #modalBox.noticebox:has(.leavegames) { max-width: 480px; }
+#modalBox.noticebox h2 { font-size: 22px; letter-spacing: .06em; color: #ffda87; border-bottom: 1px solid #b48447; margin: 0;
+  padding: 14px 18px; background: linear-gradient(90deg,#391d13a8,transparent); }
+#modalBox .tnews h2 small { display: block; color: #e6c39b; letter-spacing: .2em; font: bold 12px Georgia,serif; margin-bottom: 4px; }
+.tnews ul { list-style: none; padding: 0 18px; margin: 0; }
+.tnews li { position: relative; padding: 10px 0 10px 19px; font: 15px/1.35 Georgia,serif; border-bottom: 1px solid #ba8e514d; }
+.tnews li::before { content: ''; position: absolute; left: 2px; top: 18px; background: #e4b772; width: 6px; height: 6px; transform: rotate(45deg); }
+.tnews li b { display: block; color: #ffda91; font-size: 16px; }
+#modalBox .tnews .dim { font: 13px Georgia,serif; margin: 10px 18px; color: #e3c7a1; }
+#modalBox .leavegames p { margin: 16px 18px; font: 17px/1.45 Georgia,serif; }
+#modalBox.noticebox .row { position: sticky; bottom: -1px; margin: 0; border-top: 1px solid #986835; background: #23140e var(--grain); padding: 10px 14px; justify-content: space-between; }
+#modalBox.noticebox button { min-height: 36px; min-width: 106px; border-color: #c69753; font-size: 15px; }
+@media (max-width: 440px) {
+  #modalBox.noticebox h2 { font-size: 18px; padding: 10px; }
+  #modalBox.noticebox .row { padding: 8px; }
+  #modalBox.noticebox button { flex: auto; min-width: 0; padding-inline: 8px; font-size: 14px; }
+  .tnews ul { padding-inline: 10px; }
+}
+@media (max-height: 250px) { #modalBox.noticebox .row { position: static; } }
 @container (max-width: 970px) {
   #title .tfoot .titem { font-size: 11px; padding: 5px 6px; }
   #title .tsoc svg { width: 20px; height: 20px; }
@@ -4887,7 +4915,7 @@ button.writman[aria-pressed=true] { background: linear-gradient(95deg,#6c3024,#3
 }
 
 /* What has just been raised, improved or unlocked (upgradeShow): a square with a white line laid over its picture, and in it the picture as it was, shown and hidden by turns. */
-.upshow { position: fixed; z-index: 60; box-sizing: border-box; pointer-events: none; outline: 2px solid #fff; box-shadow: 0 0 0 3px rgba(0,0,0,.5); background: transparent; }
+.upshow { position: fixed; z-index: 19; box-sizing: border-box; pointer-events: none; outline: 2px solid #fff; box-shadow: 0 0 0 3px rgba(0,0,0,.5); background: transparent; }
 .upshow canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 
 /* ---- the Mods window (main.js: modsModal) ---- */
