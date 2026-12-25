@@ -11697,6 +11697,100 @@ test('the school stables: one more head at each level, a cart for the road and w
   }
 }));
 
+test('yard birds: the low sun at the main menu leaves the hens out, real night sends them in', () => wholeGame()(function () {
+  const cv = document.createElement('canvas'), force = yardForce;
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  try {
+    drawYard(cv, 1);
+    const h = yardHens[2];
+    assert(yardHens.every(q => q.box && q.box[0] > 356), 'a hen feeds behind the brazier');
+    assert(titleOn() && h.box && yardKick(h.hx, h.by - 4) && yardGuest.kick.hen === 2, 'the hens cannot be reached behind the menu');
+    titleEnd(); yardForce = { u: 0.85, weather: 'clear' }; drawYard(cv, 2);
+    assert(yardHens.every(q => !q.box) && !yardKick(h.hx, h.by - 4), 'a hen is still out in the dark');
+  } finally { yardForce = force; }
+}));
+
+test('yard birds: a hen stops to peck at the barley and fits her click through every turn', () => wholeGame()(function () {
+  const seen = new Set();
+  for (let i = 0; i < 3; i++) {
+    const sides = new Set();
+    for (let j = 0; j <= 180; j++) {
+      const T = j / 20, grain = [], bird = [], r = henRound(i, T, (...a) => grain.push(a));
+      const h = { hx: Math.round(r.x), by: Math.round(r.y), col: '#f1ead8', walking: r.walking };
+      yardHen((...a) => bird.push(a), h, i, r.d, r.dip, T);
+      if (r.dip === 2) {
+        const [x, y, , height] = bird.find(a => a[4] === '#e88115');
+        assert(!r.walking && grain.some(a => a[0] === x && a[1] === y + height - 1), 'the hen pecks at empty sand');
+        sides.add(r.d);
+      }
+    }
+    assert(sides.size === 2, 'a hen feeds at only one end of her round');
+    for (const d of [-1, 1]) for (let turn = 0; turn < 4; turn++) for (let beat = 0; beat < 8; beat++) {
+      const h = { hx: 0, by: 0, col: '#f1ead8', kick: true, spin: turn * Math.PI / 2 };
+      const picture = [];
+      yardHen((x, y, w, height, c) => {
+        assert([x, y, w, height].every(Number.isInteger) && w > 0 && height > 0 && c, 'a feather is between dots');
+        assert(x >= -6 && x + w <= 6 && y >= -10 && y + height <= 2, 'a wing is outside the click on a hen');
+        picture.push([x, y, w, height]);
+      }, h, i, d, 0, (beat + 0.1) / 43);
+      if (!turn && !i && d === 1) seen.add(String(picture));
+    }
+  }
+  assert(seen.size >= 6, 'the flutter has lost its upstroke or downstroke');
+}));
+
+test('yard birds: the master scatters the hens, follows the one clicked and leaves feathers on the sand', () => wholeGame()(function () {
+  titleEnd();
+  const cv = document.createElement('canvas'), force = yardForce, clock = tally.now;
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  let time = 2;
+  const frame = () => { tally.now += 100; time += 0.1; drawYard(cv, time); };
+  try {
+    vil.inside = 'ludus'; ui.tab = 'ludus'; ui.school = true;
+    yardForce = { u: 0.32, weather: 'clear' }; frame();
+    const [white, red] = yardHens, before = JSON.stringify(G);
+    yardGuest.x = white.hx + 12; yardGuest.y = white.hy;
+    assert(yardKick(red.hx, red.by - 5) && yardGuest.kick.hen === 1, 'the wrong hen was clicked');
+    frame();
+    assert(white.fly > 0 && white.vx < 0 && white.by < white.hy && !red.fly, 'a nearby hen stayed or the one clicked fled');
+    for (let j = 0; j < 30 && !red.kick; j++) frame();
+    assert(red.kick && yardFeathers.list.length === 5, 'no flutter at the boot');
+    frame();
+    assert(red.by < red.hy && red.spin && yardFeathers.list.every(f => f.z > 0), 'the hen or her feathers did not rise');
+    for (let j = 0; j < 20; j++) frame();
+    assert(!red.kick && !red.spin && yardFeathers.list.some(f => !f.z), 'the hen or the loose feathers have not come down');
+    for (let j = 0; j < 7; j++) frame();
+    assert(!yardFeathers.list.length && JSON.stringify(G) === before, 'the feathers stayed or following a hen changed the campaign');
+    assert(yardKick(white.hx, white.by - 4), 'the hen cannot be clicked again');
+    yardForce.weather = 'rain'; frame();
+    assert(!yardGuest.kick && !yardKick(white.hx, white.by - 4) && yardHens.every(h => !h.box), 'the master can still kick a hen that went indoors');
+  } finally { yardForce = force; tally.now = clock; }
+}));
+
+test('yard birds: pigeons leave the sand, reserve separate roofs and turn away from the storm', () => wholeGame()(function () {
+  const old = yardBirds, perches = [[150, 68], null, [254, 76], [176, 150, 1], [230, 145, 1]];
+  const paint = (near, wet) => {
+    const things = [], blocks = [];
+    yardFlock((...a) => blocks.push(a), things, 4, 0.1, perches, wet, () => near);
+    things.forEach(o => o.draw());
+    return blocks;
+  };
+  try {
+    yardBirds = [3, 4].map(p => ({ x: perches[p][0], y: perches[p][1], p, state: 'sit', wait: 8, d: 1 }));
+    assert(paint(false, false).length && yardBirds.every(b => b.state === 'sit'), 'the birds never fed');
+    paint(true, false);
+    assert(yardBirds[0].p !== yardBirds[1].p && yardBirds.every(b => b.state === 'fly' && b.y < b.fy && !perches[b.p][2] && b.d === Math.sign(b.tx - b.fx)), 'a bird flies backwards, into company or back to the sand');
+    for (let j = 0; j < 14; j++) paint(false, false);
+    assert(yardBirds.every(b => b.state === 'sit' && b.x === perches[b.p][0] && b.y === perches[b.p][1]), 'a pigeon missed its roof');
+    perches[0][1] -= 20; paint(false, false);
+    assert(yardBirds.some(b => b.state === 'fly'), 'the pigeon jumped with the new roof');
+    paint(false, true);
+    assert(yardBirds.every(b => b.p === -1 && b.ty < 0), 'a pigeon still heads for a perch in bad weather');
+    for (let j = 0; j < 30; j++) paint(false, true);
+    assert(!paint(false, true).length && yardBirds.every(b => b.state === 'away'), 'a bird still flies in the storm');
+  } finally { yardBirds = old; }
+}));
+
 test('the school granary: the beds turn with the year and the hens go in before dark', () => wholeGame()(function () {
   titleEnd();
   const cv = document.createElement('canvas'), force = yardForce, still = yardStill, animal = yardAnimal, hen = yardHen;
