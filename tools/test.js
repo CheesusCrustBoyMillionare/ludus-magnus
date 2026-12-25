@@ -9305,6 +9305,67 @@ test('the exe ships its own WebView2 runtime for a Windows with none', () => {
   assert(v && u && u[1].endsWith('FixedVersionRuntime.' + v[1] + '.x64.cab'), 'build.ps1 does not say which Fixed Version runtime it ships, and where it is had');
   assert(h && h[1].length === 64, 'build.ps1 does not pin the SHA-256 of the runtime it downloads');
 });
+test('mod project previews the draft, protects replacements and distinguishes local installation from editing', () => wholeGame()(function () {
+  ACTIONS.mods(); ACTIONS.modmake();
+  const page = () => modalQueue[0], edit = (mk, value) => { makerField({ dataset: { mk }, value }); makerFresh(mk); };
+  assert(makerOpen() && page().includes('makerPreview') && page().includes('Add a gladiator, origin or event') &&
+    ['makerload', 'makernew', 'makerzip', 'makergame', 'makerback'].every(k => page().includes(`data-act="${k}"`)), 'start with an empty project and its file actions');
+  edit('head.name', 'Sons <of> Rome'); edit('head.author', 'Marcia & Co.'); edit('head.version', '2.3');
+  edit('head.id', 'Sons of ROME'); edit('head.about', 'The "iron" cohort');
+  assert(page().includes('Sons &lt;of> Rome') && page().includes('Marcia &amp; Co.') && page().includes('2.3') &&
+    page().includes('&quot;iron&quot;') && page().includes('sons-of-rome.zip') && !page().includes('<of>'), 'the preview escapes text and shows the actual export name');
+  assert(!modsKept().length && JSON.parse(mem[MAKER_KEY]).dirty, 'writing the draft does not install it');
+  ACTIONS.makerback(); ui.maker = null; ACTIONS.modmake();
+  const M = makerAt(), draft = M.D;
+  assert(draft.head.name === 'Sons <of> Rome' && draft.dirty, 'the unfinished project survives a visit');
+  ACTIONS.makerload();
+  assert(M.arm === 'makerload' && page().includes('makercancel') && !page().includes('data-mk='), 'ask before replacing a draft from a folder');
+  ACTIONS.makercancel(); ACTIONS.makernew(); ACTIONS.makernew(null, null, null, { detail: 2 });
+  assert(M.D === draft && M.arm === 'makernew', 'a double click cannot discard a project');
+  ACTIONS.makercancel(); ACTIONS.makertab('origins'); ACTIONS.makeradd(); edit('origins.0.name', 'Thrace');
+  ACTIONS.makergame();
+  assert(modsKept().length === 1 && readMod(modsKept()[0]).id === 'sons-of-rome' && !draft.dirty && page().includes('modsreload'), 'installation and reload are separate');
+  ACTIONS.makertab('head'); edit('head.name', 'A revision'); ACTIONS.makergame();
+  assert(M.arm === 'makergame' && page().includes('sons-of-rome') && readMod(modsKept()[0]).name === 'Sons <of> Rome', 'the same id asks before overwriting');
+  ACTIONS.makercancel(); ACTIONS.makergame(); ACTIONS.makergame();
+  assert(modsKept().length === 1 && readMod(modsKept()[0]).name === 'A revision' && !draft.dirty, 'replace one local copy');
+  const write = localStorage.setItem;
+  localStorage.setItem = () => { throw new Error('no room'); };
+  edit('head.name', 'No room'); ACTIONS.makergame(); ACTIONS.makergame();
+  assert(draft.dirty && page().includes('only in memory') && readMod(modsKept()[0]).name === 'A revision', 'a failed write leaves a warning and the old copy');
+  ACTIONS.modsreload(); assert(M.arm === 'modsreload', 'warn before losing changes that could not be stored');
+  ACTIONS.makercancel(); localStorage.setItem = write; ACTIONS.makernew(); ACTIONS.makernew();
+  assert(!M.D.dirty && !M.D.origins.length && M.tab === 'head' && modsKept().length === 1, 'a new draft leaves installed mods alone');
+}));
+
+test('mod project origins update the selected entry, its colours and the live validation report', () => wholeGame()(function (example) {
+  ACTIONS.mods(); ACTIONS.modmake(); ACTIONS.makertab('origins');
+  const M = makerAt(), page = () => modalQueue[0];
+  const edit = (mk, value, mkAs) => { makerField({ dataset: { mk, mkAs }, value }); makerFresh(mk); };
+  assert(page().includes('No origins yet'), 'empty list');
+  ACTIONS.makeradd(); edit('origins.0.name', 'North'); edit('origins.0.names', 'Gunnar, Erik, , Finn', 'names');
+  const first = M.D.origins[0];
+  assert(first.names.join('|') === 'Gunnar|Erik|Finn' && !makerRead(M.D).problems.length && page().includes('1 origin'), 'a valid new origin');
+  ACTIONS.makerclear('origins.0.hair.0');
+  assert(page().includes('<details') && page().includes('at least one') && !makerRead(M.D).origins.length, 'missing hair appears in the report');
+  ACTIONS.makerhair('origins.0.hair'); edit('origins.0.hair.0', '#abc123'); edit('origins.0.skin', '#abc234');
+  assert(!makerRead(M.D).problems.length && page().includes('#abc123'), 'a repaired palette clears the warning');
+  ACTIONS.makeradd(); edit('origins.1.name', 'Thrace');
+  assert(page().includes('join those of Thrace') && !page().includes('data-mk="origins.1.skin"'), 'extending an existing people uses their skin');
+  edit('origins.1.name', 'New shore');
+  assert(page().includes('data-mk="origins.1.skin"') && page().includes('New shore'), 'changing the name updates both panes');
+  ACTIONS.makerpick('0'); ACTIONS.makerdrop(); ACTIONS.makercancel();
+  assert(makerNow().d === first && M.D.origins.length === 2, 'cancel keeps the selection');
+  ACTIONS.makerpick('1'); ACTIONS.makerdrop(); assert(page().includes('Remove New shore?'), 'name the item being removed');
+  ACTIONS.makerdrop(); assert(M.D.origins.length === 1 && makerNow().d === first && makerRead(M.D).origins[0].skin === '#abc234', 'remove just the selected row');
+  for (let i = 0; i < 9; i++) ACTIONS.makerhair('origins.0.hair');
+  assert(first.hair.length === 8 && !page().includes('data-act="makerhair"'), 'the colour controls stop at eight');
+  for (let i = 0; i < MOD_LIMIT.origins; i++) ACTIONS.makeradd();
+  assert(M.D.origins.length === MOD_LIMIT.origins && page().includes('data-act="makeradd" disabled'), 'stop at the reader’s origin limit');
+  makerTake(example, ''); makerPaint();
+  assert(M.tab === 'head' && page().includes('2 gladiators &middot; 3 events &middot; 2 origins') && !M.D.dirty, 'opening an existing project refreshes the whole report');
+}, modFolder(EXAMPLE_MOD)));
+
 test('installed mods distinguish folder and local copies, switches, conflicts and current play', () => wholeGame()(function (example) {
   const page = () => $('#modalBox').innerHTML, reload = () => page().includes('data-act="modsreload"');
   ACTIONS.mods();

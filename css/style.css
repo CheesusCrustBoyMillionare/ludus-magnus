@@ -1285,7 +1285,7 @@ body:has(#modal:not([hidden]) .evbox) .tkf { z-index: 29; }
 
 /* ---- saves ---- */
 #modal #modalBox.helpbox, #modal #modalBox.codexbox, #modal #modalBox.perkwide, #modal #modalBox.freebox, #modal #modalBox.marketbox,
-#modal #modalBox.savebox, #modal #modalBox.menubox, #modal #modalBox.questbox, #modal #modalBox.assignmentbox, #modal #modalBox.tavernbox, #modal #modalBox.exchangebox, #modal #modalBox.heirbox, #modal #modalBox.triumphbox, #modal #modalBox.restartbox, #modal #modalBox.modsbox {
+#modal #modalBox.savebox, #modal #modalBox.menubox, #modal #modalBox.questbox, #modal #modalBox.assignmentbox, #modal #modalBox.tavernbox, #modal #modalBox.exchangebox, #modal #modalBox.heirbox, #modal #modalBox.triumphbox, #modal #modalBox.restartbox, #modal #modalBox.modsbox, #modal #modalBox.makerbox {
   width: calc(100% - 24px); max-width: 1020px; max-height: calc(var(--vh, 100vh) - 26px); padding: 14px 20px;
   color: #ffefd1; background: var(--grain), radial-gradient(ellipse at top, #503121, #251712 78%);
   border-color: #d7a656; box-shadow: 0 0 0 3px #502f1c, 0 0 0 4px #c18c43, inset 0 0 0 4px #1a0d09, inset 0 0 0 5px #83582d, 0 18px 52px #000c;
@@ -4851,10 +4851,112 @@ button.writman[aria-pressed=true] { background: linear-gradient(95deg,#6c3024,#3
   .modsfoot { padding-block: 7px; }
   .modsfoot:has([data-act=modsreload]) span { display: none; }
 }
-/* the mod maker: its tabs, a list down the left and the thing chosen beside it, fields in a grid of two, and what the game makes of the mod under them */
-#modalBox.makerbox { max-width: 1040px; }
-.maker h2 small { font: 400 13px Georgia, serif; color: #5a4830; margin-left: 8px; letter-spacing: 0; text-transform: none; }
-.maker .mkbody { display: flex; gap: 12px; margin-top: 10px; height: min(560px, calc(var(--vh, 100vh) * .9 - 250px)); min-height: 260px; }
+/* Mod Maker. Keep the project actions and the reader's verdict in reach as the editor scrolls. */
+#modal #modalBox.makerbox { max-width: 1030px; padding: 7px; overflow: hidden; container: maker / inline-size; }
+#modal #modalBox.makerbox:has(.mkask) { max-width: 520px; }
+.maker { display: flex; flex-direction: column; max-height: calc(var(--vh,100vh) - 44px); overflow-wrap: anywhere; font: 15px/1.4 Georgia,serif; }
+.mkpages, .mkask { overflow: auto; overscroll-behavior: contain; }
+.mktop, .mkfoot, .mkask > div, .mktabs button { display: flex; align-items: center; gap: 10px; }
+.mktop { padding: 12px 18px; background: var(--grain),linear-gradient(105deg,#58341e,#28150f); }
+.mktop > div { flex: 1; min-width: 0; color: #e8ca9e; }
+.mktop > svg { width: 64px; }
+#modalBox .mktop h2, #modalBox .mkask h2 { margin: 0; padding: 0; border: 0; color: #ffdf99; font: 700 24px/1.2 var(--display); letter-spacing: .035em; text-shadow: 0 2px 2px #160804; }
+#makerTitle strong { color: #fff0d5; }
+.mktop button, .mktabs button, .mkfoot button, .mkask button, .mkorigins button { padding: 7px 14px; min-height: 38px; font-size: 13px; white-space: normal; }
+.mktabs { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 1px; padding-block: 1px; background: #a77b42; }
+.mktabs button { justify-content: center; border: 0; border-radius: 0; box-shadow: none; min-height: 42px; background: #2a1910; }
+.mktabs svg { width: 22px; flex: none; }
+.mktabs [aria-pressed=true], .mktabs [aria-pressed=true]:hover { color: #2c180c; background: linear-gradient(#ffe4a0,#cd9846); text-shadow: none; }
+.maker .mkbody, .mkproject, .mkorigins { color: #321f12; background: #e7d6ad var(--grain); }
+.mkproject, .mkorigins { display: grid; grid-template-columns: minmax(0,1.65fr) minmax(0,1fr); }
+.mkproject > .mkgrid, .mkorigins #makerForm { padding: 18px 22px; }
+.maker :is(.mkproject,.mkorigins) .mkgrid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 15px; align-content: start; margin: 0; }
+.maker :is(.mkproject,.mkorigins) .mkf, .mkskin label { font-size: 15px; font-weight: bold; color: #442212; gap: 4px; }
+#modalBox :is(.mkproject,.mkorigins) .mkf input[type=text], #modalBox :is(.mkproject,.mkorigins) .mkf textarea {
+  padding: 8px 10px; font: 16px/1.3 Georgia,serif; border-color: #9a7446; background: #fff6dcba; box-shadow: inset 0 2px 3px #4823091f; }
+.mkproject ::placeholder, .mkorigins ::placeholder { color: #71604b; }
+#modalBox .maker .mkgrid > p.wide:not(.mkhint) { margin: -5px 0 0; color: #634326; font-size: 14px; }
+.mkproject aside, .mkorigins aside { background: var(--grain),linear-gradient(125deg,#42291b,#21130e); color: #f0d7b5; }
+.mkproject .qview { min-height: 126px; }
+.mkproject .qcaption { padding: 30px 18px 10px; }
+#modalBox .mkproject .qcaption h3 { margin: 0; padding: 0; color: #ffdc90; font: 600 15px var(--display); }
+#makerPreview { padding: 17px 19px; }
+#makerPreview h4, .mkempty h4 { font: 700 20px/1.25 var(--display); margin: 0 0 5px; color: #ffebc1; }
+#modalBox #makerPreview p { margin: 11px 0 16px; color: #fff1d8; }
+#makerPreview code { display: block; border-top: 1px solid #9f7441; padding-top: 10px; color: #ffda86; font-size: 14px; }
+.mkorigins { grid-template-columns: minmax(0,27%) minmax(0,1fr); min-height: 330px; }
+.mkorigins aside { padding: 15px; }
+.mkorigins aside > button { width: 100%; }
+.mkorigins aside > span { display: block; margin: 12px 0 6px; font-size: 14px; }
+.maker .mkorigins .mklist { width: auto; max-height: 280px; padding: 3px; gap: 6px; }
+.mkorigins .mkitem { flex: none; }
+.mkorigins .mkitem span { font: 15px Georgia,serif; color: #ffd782; min-width: 24px; }
+.mkorigins .mkitem.on span { color: #633517; }
+.maker .mkorigins .mkitem b { white-space: normal; }
+.mkempty { max-width: 390px; margin: 52px auto; text-align: center; text-wrap: balance; font-size: 16px; }
+.mkempty svg { width: 54px; color: #8b3821; }
+.mkempty h4 { color: #612716; }
+.mkskin, .mkskin label, .maker .mkhairs, .mkhairs > div { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.mkskin label { gap: 12px; }
+#modalBox .mkskin p { color: #593817; margin: 0; }
+.maker .mkhairs { border-color: #a57c49; margin: 0; padding: 7px 10px 10px; gap: 10px; }
+.maker .mkhairs legend { font-size: 13px; color: #68291a; }
+.mkhairs > div { gap: 3px; }
+.mkorigins input[type=color] { cursor: var(--cur-hand); background: #ffefc8; border: 1px solid #815425; height: 36px; width: 49px; padding: 0 2px; }
+.maker .mkorigins .mkx { padding: 2px 7px; font: 20px Georgia,serif; min-height: 33px; }
+.mkorigins .mkremove { margin-top: 12px; background: linear-gradient(#883c28,#582015); }
+.mkcheck { flex: none; background: #2b180e; padding: 9px 17px; border-top: 1px solid #996938; max-height: min(143px,21vh); overflow: auto; }
+#modalBox .mkready { color: #c5e99c; margin: 0; }
+.mkcheck .modbad { margin: 0; }
+.mkcheck .mkstart { color: #ffda92; }
+.mkstart summary { cursor: var(--cur-hand); }
+.mkpages :is(input,textarea,button) { scroll-margin-block: 8px; }
+#makerNote { margin: 3px 0 8px; color: #ffda92; }
+.mkfoot { flex: none; background: #1f110c; padding: 12px 17px; border-top: 1px solid #896135; flex-wrap: wrap; }
+.mkfoot [data-act=makerback] { margin-right: auto; }
+.mkask { padding: 22px; }
+#modalBox .mkask p { font-size: 16px; margin: 12px 0 19px; }
+.mkask > div { justify-content: space-between; flex-wrap: wrap; }
+#modalBox .maker :focus-visible { outline: 2px solid #fff0b4; outline-offset: 2px; }
+#modalBox .maker :is(.mkpages,.mkcheck,.mktabs button):focus-visible { outline-offset: -3px; }
+#modalBox .maker :is(.mkproject,.mkorigins #makerForm,.mkbody) :focus-visible { outline-color: #68231a; }
+@container maker (max-width: 765px) {
+  .mktop { padding: 10px 12px; }
+  .mktop > svg, .mktabs svg { display: none; }
+  .mkproject > .mkgrid, .mkorigins #makerForm { padding: 13px; }
+  .mkproject { grid-template-columns: 1fr; }
+  .mkproject .qview { min-height: 94px; }
+  .mkorigins { grid-template-columns: minmax(0,31%) minmax(0,1fr); }
+  .mkorigins aside { padding: 10px; }
+  .mktabs button, .mktop button, .mkfoot button, .mkorigins button { font-size: 12px; padding: 5px 8px; }
+  .mkfoot { padding: 9px; gap: 8px; }
+  .mkcheck { padding: 7px 10px; }
+}
+@container maker (max-width: 600px) {
+  .mktop { flex-wrap: wrap; gap: 8px; }
+  .mktop > div { flex-basis: 100%; }
+  .mktop button { flex: 1; }
+  .mktabs, .mkfoot { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .mktabs button { min-height: 36px; }
+  .mkfoot [data-act=makerback] { margin: 0; }
+  .mkfoot [data-act=makergame]:last-child { grid-column: 1 / -1; }
+  .mkorigins { display: block; min-height: 0; }
+  .maker .mkorigins .mklist { max-height: 135px; }
+  .mkorigins aside > span { margin: 7px 3px 2px; }
+  .mkempty { margin: 14px auto; }
+  .maker .mkorigins .mkgrid { grid-template-columns: 1fr; }
+  .mkask { padding: 16px; }
+}
+@container maker (max-width: 420px) {
+  .maker .mkproject .mkgrid { grid-template-columns: 1fr; }
+}
+@media (max-height: 490px) {
+  .mkcheck { max-height: 65px; padding-block: 4px; }
+  .mkfoot { padding-block: 7px; }
+  .mkfoot button { min-height: 33px; padding-block: 4px; }
+}
+/* Fields shared with the gladiator and event editors. */
+.maker .mkbody { display: flex; gap: 12px; padding: 12px; height: min(560px, calc(var(--vh, 100vh) * .9 - 250px)); min-height: 260px; }
 .maker .mklist { flex: none; width: 190px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; padding-right: 3px; }
 .maker .mkitem { display: flex; align-items: center; gap: 7px; text-align: left; padding: 3px 8px; font-size: 13px; }
 .maker .mkitem b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
@@ -4880,9 +4982,6 @@ button.writman[aria-pressed=true] { background: linear-gradient(95deg,#6c3024,#3
 .maker .mkc.unset input[type=color] { opacity: .45; }
 .maker .mkc.unset > span::after { content: ' (from the origin)'; color: #7a6a50; }
 .maker .mkx { padding: 0 7px; font-size: 14px; line-height: 20px; }
-.maker .mkhairs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: #54401f; }
-.maker .mkhairs > span { flex: 1 0 100%; }
-.maker .mkhairs .mkc { display: inline-flex; gap: 2px; }
 .maker fieldset { border: 1px solid rgba(110, 72, 26, .45); border-radius: 2px; padding: 4px 9px 8px; margin: 8px 0 0; min-width: 0; }
 .maker legend { font: 700 12px var(--display); letter-spacing: .06em; color: #7a1f16; padding: 0 4px; }
 .maker .mktraits { display: flex; flex-wrap: wrap; gap: 5px 14px; }
@@ -4911,9 +5010,6 @@ button.writman[aria-pressed=true] { background: linear-gradient(95deg,#6c3024,#3
 .maker .mkpic button { font-size: 11px; padding: 2px 7px; }
 .maker .mkman > .mkgrid { flex: 1; min-width: 0; }
 .maker .mkhint { font-size: 12px; margin: 4px 0 0 !important; }
-.maker .mkcheck { margin-top: 10px; padding-top: 6px; border-top: 1px solid rgba(110, 72, 26, .45); font-size: 13px; max-height: 120px; overflow-y: auto; }
-.maker .mkcheck p { margin: 0 !important; }
-.maker .mkcheck .modbad { margin: 0; }
 @media (max-width: 760px) { .maker .mkman { flex-direction: column; } .maker .mkgrid, .maker .mkfx { grid-template-columns: 1fr 1fr; } .maker .mklist { width: 130px; } }
 
 /* The mouse cursor is a sword: plain for the arrow, with a gold edge over what can be pressed. It is painted
