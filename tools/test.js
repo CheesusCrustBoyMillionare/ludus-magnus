@@ -11222,6 +11222,44 @@ test('the main menu: the first button follows the save, and the notice opens and
   assert(first() === 'titlego' && titleMenu().includes('data-act="titlenew"'), 'a returning player cannot continue or start another game');
 }));
 
+test('the training ground: the men can walk around the equipment at every level and the trough freezes over', () => wholeGame()(function () {
+  titleEnd();
+  const cv = document.createElement('canvas'), still = yardStill, force = yardForce, painted = [];
+  cv.width = 1180; cv.height = 380;
+  yardStill = (ctx, draw, x, y, w, h, level) => {
+    if (level === G.fac.ground) painted.push(draw);
+    still(ctx, draw, x, y, w, h, level);
+  };
+  try {
+    yardForce = { u: 0.3, weather: 'clear' };
+    for (const lv of [0, 1, 2, 3, 4, 0]) {
+      G.fac.ground = lv;
+      painted.length = 0;
+      const before = JSON.stringify(G);
+      drawYard(cv, 5);
+      assert(before === JSON.stringify(G), 'painting the training ground changed the school');
+      const hit = yardHits.find(h => h.school && h.low);
+      assert(hit && hit.x0 === 190 && hit.y0 === 136 && hit.x1 === 420 && hit.y1 === 190, 'the ground no longer opens the school');
+      assert(painted.includes(trainingSand) && painted.includes(trainingWeights) && painted.includes(trainingRing) === (lv >= 2), 'the ground has lost its markings or weights');
+      assert(painted.includes(trainingRack) === !!lv && painted.includes(trainingStand) === !!lv, 'the rack and the stand do not follow the first improvement');
+      const posts = [[214, 150], [274, 152], [334, 150], [394, 153]].slice(0, lv + 1);
+      assert(painted.filter(draw => draw === drillPost).length === posts.length, 'a drill post is missing or left over');
+      const gear = [[445, 170], [462, 170], [479, 170], [424, 149]];
+      for (const [x, y] of posts.concat([[180, 167], [110, 185], [139, 185]], lv ? gear : [])) {
+        const goal = sceneSpot('ludus', x, y);
+        assert(guestIn(yardSolid, x, y) && !guestIn(yardSolid, goal.x, goal.y), 'the master can walk through the equipment');
+      }
+      if (!lv) for (const [x, y] of gear) assert(!guestIn(yardSolid, x, y), 'invisible equipment blocks the yard');
+    }
+    const water = (t, frozen) => {
+      const dots = [];
+      trainingTrough((...r) => dots.push(r), t, 4, frozen);
+      return JSON.stringify(dots);
+    };
+    assert(water(0, false) !== water(0.5, false) && water(0, true) === water(0.5, true), 'only unfrozen water should move');
+  } finally { yardStill = still; yardForce = force; }
+}));
+
 test('the barracks: a cell for every place, a lamp for each man at home and shutters against the rain', () => wholeGame()(function () {
   titleEnd();
   const cv = document.createElement('canvas'), glow = sceneGlow, force = yardForce;
