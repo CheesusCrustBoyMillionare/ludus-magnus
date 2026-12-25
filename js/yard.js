@@ -1716,6 +1716,194 @@ function barracksWindow(R, win, cx, g, closed) {
   if (cloth) { R(cx - 4, 63, 8, 5, cloth); R(cx - 4, 66, 8, 1, '#f3ce89'); }
 }
 
+// The same posts take the blows, wear down the sand and leave a ring of footprints in snow.
+// The last improvement gives all four helmeted heads.
+function trainingPosts(level) {
+  return [[214, 150], [274, 152], [334, 150], [394, 153]].slice(0, level + 1);
+}
+
+// The rake has missed two hollows where the wrestlers fell. The drills turn up darker sand under the top layer.
+function trainingSand(R, level) {
+  const posts = trainingPosts(level);
+  const worn = (cx, cy, rx, ry, c) => {
+    for (let dy = -ry; dy <= ry; dy++) {
+      const w = Math.round(rx * Math.sqrt(1 - dy * dy / (ry * ry + 0.5)));
+      R(cx - w, cy + dy, w * 2, 1, c);
+    }
+  };
+  worn(300, 162, 104, 13, 'rgba(120,85,40,.10)');
+  for (const x of [250, 334]) {
+    worn(x, 164, 36, 8, 'rgba(124,75,29,.10)');
+    for (let i = 0; i < 20; i++) {
+      const dx = x - 30 + Math.floor(wildHash(x, i, 1542) * 57), y = 159 + i * 7 % 11;
+      R(dx, y, 2 + i % 4, 1, 'rgba(112,65,21,.23)'); R(dx + 1, y + 1, 2, 1, 'rgba(255,230,166,.45)');
+    }
+  }
+  for (const [px, py] of posts) worn(px, py + 1, 17, 4, 'rgba(110,75,35,.17)');
+  for (const [px, py] of posts) {
+    worn(px, py, 7, 2, 'rgba(92,60,23,.24)');
+    for (let i = 0; i < 8; i++) {
+      const x = px + (i % 2 ? -1 : 1) * (8 + (i * 7) % 9);
+      R(x, py - 1 + i % 5, i % 3 + 1, 1, i % 3 ? '#a87940' : '#e9c68a');
+    }
+  }
+  // Worn parallel tracks, with a heel and a toe showing here and there. The end marks are renewed in chalk.
+  R(150, 175, 300, 10, 'rgba(255,244,205,.14)');
+  for (const y of [176, 182]) {
+    R(150, y, 300, 3, 'rgba(162,100,43,.12)');
+    for (let i = 0; i < 32; i++) {
+      const x = 154 + 9 * i + Math.floor(wildHash(i, y, 1543) * 4), row = y + (i % 2) * 2;
+      R(x, row, 2 + i % 3, 1, 'rgba(119,71,25,.22)'); R(x - 2, row, 1, 1, 'rgba(119,71,25,.17)');
+    }
+  }
+  if (level >= 1) for (const x of [153, 444]) {
+    R(x, 175, 2, 10, '#f5dca7'); R(x, 179, 2, 2, '#b87848');
+  }
+  if (level >= 2) for (let x = 160; x < 443; x += 10) {
+    R(x, 180, level === 4 ? 7 : 4, 1, 'rgba(255,240,187,.69)');
+    if (level >= 3 && x % 30 === 0) for (const y of [175, 184]) R(x, y, 4, 1, '#bd6639');
+  }
+  R(24, 170, 76, 15, '#e6d2a0'); R(24, 170, 76, 2, '#b29963'); R(24, 172, 2, 13, '#c5a775');
+  for (let y = 173; y < 185; y += 3) {
+    R(27, y, 71, 1, '#d0b57e'); R(28, y + 1, 69, 1, '#f5e2b0');
+  }
+  for (const x of [49, 74]) {
+    worn(x, 178, 10, 3, '#d4b87e'); worn(x, 178, 7, 2, '#c9a96d');
+    R(x - 6, 180, 9, 1, '#edd499'); R(x + 6, 176, 3, 1, '#ae8e55');
+  }
+  R(66, 182, 26, 1, '#bd9964'); R(66, 181, 24, 1, '#80522b'); R(90, 178, 2, 7, '#5e4426');
+  for (let q = 0; q < 4; q++) R(92, 178 + q * 2, 3, 1, '#845a31');
+}
+
+// An ellipse scratched into the packed sand, with a little of the line kicked away. A second course of red ochre
+// and the four points picked out in white mark the ground of a fully equipped school.
+function trainingRing(R, level) {
+  for (let i = 0; i < 124; i++) {
+    const a = i * Math.PI / 62, dx = Math.cos(a), dy = Math.sin(a), w = 1 + Math.round(5 * Math.abs(dy));
+    if (i % 23 === 4 || (level === 2 && i % 5 < 2)) continue;
+    const x = 300 + dx * 102 - w / 2, y = 161 + dy * 12;
+    R(x, y + 1, w, 1, 'rgba(103,61,22,.23)'); R(x, y, w, 1, i % 4 ? '#f5dea8' : '#e7c98a');
+    if (level === 4) R(x + dx * 5, y + dy * 2, w, 1, '#ac5735');
+  }
+  if (level === 4) for (const [x, y] of [[195, 161], [405, 161], [300, 148], [300, 174]]) {
+    R(x - 4, y, 9, 1, '#ffebc0'); R(x - 2, y - 1, 5, 3, '#ffebc0'); R(x - 1, y, 3, 1, '#a73f28');
+  }
+}
+
+// The foot of a post is the origin. The head is a bundle of straw until the bronze cap goes over it.
+function drillPost(R, level) {
+  const trim = level === 4 ? '#efbd54' : '#c59b61', leather = level >= 3 ? '#943326' : '#824c2a';
+  R(-2, -35, 4, 35, '#472d1b'); R(-1, -34, 2, 34, '#966039'); R(-1, -34, 1, 32, '#bb8953');
+  R(-3, -4, 6, 4, '#694626'); R(-3, -4, 6, 1, '#a9834c');
+  R(-7, -26, 14, 3, '#54351e'); R(-7, -26, 14, 1, '#bf8751');
+  R(-2, -36, 4, 2, '#d6aa68');
+  for (const y of [-28, -26, -24, -10, -8]) R(-2, y, 4, 1, '#684323');
+  if (!level) { R(-1, -19, 2, 1, '#edc387'); R(0, -18, 2, 1, '#e4b372'); return; }
+  R(-3, -35, 6, 7, '#704324'); R(-2, -36, 4, 7, '#c28e4e'); R(-2, -35, 2, 5, '#e6b968');
+  R(-3, -31, 6, 1, '#80502d');
+  R(-4, -26, 8, 15, '#4c291a'); R(-3, -26, 6, 14, leather);
+  for (const y of [-25, -23, -14, -12]) { R(-4, y, 8, 1, trim); R(-3, y, 2, 1, '#f0d9a3'); }
+  if (level >= 2) {
+    R(-5, -22, 10, 7, '#56291a'); R(-4, -23, 8, 9, '#742618'); R(-4, -22, 8, 7, '#bc472b');
+    R(-3, -21, 6, 5, '#e9ad49'); R(-2, -20, 4, 3, '#9c3021'); R(-1, -19, 2, 1, '#fff1ac');
+  }
+  if (level >= 3) for (const x of [-8, 4]) {
+    R(x, -27, 4, 5, '#56291a'); R(x, -27, 4, 3, leather); R(x, -27, 4, 1, trim); R(x + 1, -26, 1, 3, '#d97e45');
+  }
+  if (level === 4) {
+    R(-3, -41, 7, 3, '#89271e'); R(-2, -42, 5, 2, '#ce482d'); R(-1, -38, 2, 3, '#bd7e31');
+    R(-4, -36, 8, 5, '#714220'); R(-3, -37, 6, 4, '#d79739'); R(-2, -37, 2, 4, '#ffe291');
+    R(-4, -32, 8, 1, '#482419'); R(-5, -34, 10, 1, trim); R(-1, -33, 2, 4, '#efbd54');
+  }
+}
+
+// The arms are laid on the rack point up, with the hilts below its crosspiece. The two practice shields lean
+// against the feet, one in each colour of the sand.
+function trainingRack(R, level) {
+  const oak = '#8d5730', dark = '#452c1a', edge = '#be8a50', brass = '#e7ad45';
+  for (const x of [451, 470]) {
+    R(x, 143, 3, 27, dark); R(x, 144, 2, 24, oak); R(x, 144, 1, 22, edge);
+    R(x, 142, 3, 2, level >= 3 ? brass : edge);
+  }
+  R(453, 161, 18, 4, dark); R(453, 161, 18, 1, edge); R(453, 162, 18, 1, oak);
+  // A spear, a wooden sword, a fork and a short blade. The first rack has a second spear in place of the fork.
+  for (const x of [455, 460, 465, 469]) {
+    const spear = x === 455 || x === 465, fork = x === 465 && level >= 2;
+    const steel = level >= 3 || spear, light = steel ? '#e1e2d6' : '#e4b376', mid = steel ? '#929ba3' : edge;
+    R(x, 139, 1, 24, dark); R(x, 140, 1, 19, oak);
+    if (fork) {
+      R(x - 2, 136, 5, 2, '#45434b');
+      for (let dx = -2; dx <= 2; dx += 2) { R(x + dx, 130, 1, 7, '#525563'); R(x + dx, 129, 1, 3, light); }
+      R(x, 137, 1, 5, '#66391f'); R(x, 139, 1, 2, brass);
+    } else if (spear) {
+      R(x, 128, 1, 13, '#653f20'); R(x - 1, 131, 3, 6, '#565964');
+      R(x, 128, 1, 8, light); R(x + 1, 131, 1, 4, mid); R(x - 1, 137, 3, 1, brass);
+    } else {
+      const y = x === 460 ? 134 : 137;
+      R(x - 1, y + 2, 3, 152 - y, dark); R(x - 1, y + 2, 2, 149 - y, mid); R(x, y, 1, 153 - y, light);
+      R(x - 2, 155, 5, 2, '#57351c'); R(x - 2, 155, 5, 1, brass); R(x - 1, 160, 3, 2, brass);
+    }
+  }
+  R(450, 150, 24, 5, dark); R(450, 150, 24, 3, oak); R(450, 150, 24, 1, edge);
+  if (level === 4) { R(450, 151, 24, 2, '#ab3524'); R(450, 153, 24, 1, brass); }
+  for (const x of [452, 470]) R(x, 151, 1, 1, '#ffe6a8');
+  for (const [x, c, light] of [[449, '#a73524', '#dd5c33'], [475, '#365589', '#5387ba']]) {
+    R(x - 5, 156, 11, 12, dark); R(x - 3, 154, 7, 16, dark);
+    R(x - 4, 156, 9, 12, c); R(x - 3, 155, 7, 14, c); R(x - 4, 157, 2, 10, light);
+    R(x - 3, 155, 7, 1, brass); R(x - 3, 168, 7, 1, '#c48b34');
+    if (level >= 3) for (const d of [-1, 1]) for (let i = 0; i < 3; i++) {
+      R(x - 3 + i, 162 + d * (4 - i), 1, 2, brass); R(x + 3 - i, 162 + d * (4 - i), 1, 2, brass);
+    }
+    R(x - 2, 160, 5, 5, '#56351a'); R(x - 1, 160, 3, 4, brass); R(x - 1, 161, 2, 1, '#fff1af');
+  }
+}
+
+function trainingStand(R, level) {
+  const stone = level === 4, trim = stone ? '#e7b355' : '#ba8a50';
+  R(418, 143, 22, 6, '#4d301e'); R(418, 144, 22, 4, stone ? '#bca784' : '#87572e');
+  for (let x = 420; x < 440; x += 6) { R(x, 144, 1, 4, stone ? '#877254' : '#5e4426'); R(x + 1, 145, 1, 1, '#ddbd82'); }
+  R(417, 142, 24, 2, stone ? '#eee4bf' : '#c19356');
+  // The stool folds on two crossed legs and a bronze pin.
+  for (let j = 0; j < 6; j++) { R(421 + j, 137 + j, 2, 1, '#663d26'); R(426 - j, 137 + j, 2, 1, '#916039'); }
+  R(424, 139, 1, 1, '#ffd779'); R(419, 135, 11, 2, '#532d1a'); R(420, 134, 9, 2, level >= 3 ? '#a73524' : '#ab7139');
+  R(420, 134, 9, 1, trim);
+  R(435, 128, 3, 14, '#57341c'); R(435, 129, 1, 12, '#976437');
+  R(429, 119, 15, 14, '#442917'); R(430, 120, 13, 12, trim); R(431, 121, 11, 10, '#353337');
+  for (let q = 0; q < Math.min(4, 1 + level); q++) R(433 + q * 2, 123, 1, 4, '#e8e2d2');
+  if (level === 4) for (let j = 0; j < 4; j++) R(432 + j * 2, 126 - j, 3, 1, '#fcd673');
+  R(432, 129, 7, 1, '#e8e2d2'); R(437, 131, 4, 1, '#fff5dc');
+}
+
+// The stones lie with the log that is lifted by its middle. After the last improvement it has iron collars.
+function trainingWeights(R, level) {
+  for (const [x, h] of [[107, 7], [116, 9]]) {
+    R(x, 188 - h, 8, h - 3, '#625241'); R(x + 1, 186 - h, 6, h - 2, '#988673');
+    R(x + 2, 185 - h, 4, 2, '#c1ad88'); R(x + 1, 188 - h, 2, h - 5, '#b5a282'); R(x + 6, 189 - h, 1, 3, '#79634c');
+  }
+  R(125, 178, 17, 7, '#4b2d19'); R(126, 178, 15, 5, '#926035'); R(126, 178, 15, 1, '#c28a50');
+  R(125, 179, 3, 5, '#c79355'); R(126, 180, 1, 3, '#946634');
+  for (const x of [128, 137]) {
+    R(x, 178, 2, 7, '#593b27'); R(x, 179, 1, 4, '#e3c281');
+    if (level === 4) { R(x, 176, 3, 9, '#4b4140'); R(x, 177, 2, 6, '#83838a'); R(x, 177, 2, 1, '#d3cebc'); }
+  }
+}
+
+// The ladle rests against the rim. A little reflected sky runs along the water until it ices over.
+function trainingTrough(R, T, level, snow) {
+  const stone = level >= 3, rim = stone ? '#e5d5ad' : '#bc8c56';
+  R(169, 163, 3, 4, '#553721'); R(186, 163, 3, 4, '#553721');
+  R(167, 156, 24, 8, '#493424'); R(168, 156, 22, 7, stone ? '#ad9a7e' : '#875633');
+  R(167, 156, 24, 1, rim); R(167, 161, 24, 1, rim);
+  for (const x of [170, 186]) { R(x, 161, 2, 4, stone ? '#796957' : '#42373a'); R(x, 161, 1, 2, '#b6a078'); }
+  R(169, 157, 20, 4, snow ? '#c6d9e6' : '#396884'); R(169, 159, 20, 2, snow ? '#eef4f6' : '#579ec0');
+  if (!snow) {
+    const x = Math.round(177 + 6 * Math.sin(T * 2.2));
+    R(x, 158, 4, 1, '#a6e2ed'); R(357 - x, 160, 2, 1, '#d3eeee');
+  }
+  R(190, 151, 2, 11, '#5e391f'); R(190, 151, 1, 8, '#c28a50');
+  R(188, 150, 5, 3, '#674929'); R(188, 150, 5, 1, '#ddba73'); R(189, 151, 3, 1, '#89c2d0');
+}
+
 function drawYard(cv, T) {
   YARD.S = cv.width / 590;                    // whatever whole number of canvas pixels to the unit the screen calls for (see fitScenes in main.js)
   const main = cv.getContext('2d'), GY = YARD.GY, F = G.fac, t = tier();
@@ -2126,12 +2314,16 @@ function drawYard(cv, T) {
     if (sl >= 1) for (let q = 0, sw2 = [0, 38, 46, 52][sl]; q < sw2 / 2; q++) R(416 + Math.floor(wildHash(q, 5, 1530) * (sw2 - 4)), GY + 1 + Math.floor(wildHash(5, q, 1531) * 6), 2 + (q % 2), 1, q % 3 ? '#d9c070' : '#b89a4a');
     for (let q = 0; q < 9; q++) R((gv ? 326 + [0, 38, 46, 54][gv] - 18 : 362) + Math.floor(wildHash(q, 9, 1532) * 14), GY + 1 + Math.floor(wildHash(9, q, 1533) * 4), 1, 1, q % 2 ? '#e6c98a' : '#f0dca8');
     if (bl >= 1) { const dx0 = 244 + [0, 46, 58, 70][bl] - 4; for (let q = 0; q < 9; q++) R(dx0 + q * 2, GY + q, 5 - (q >> 2), 1, 'rgba(70,45,20,.22)'); for (let q = 1; q < 8; q += 2) R(dx0 + q * 2 + 1, GY + q, 2, 1, 'rgba(200,232,248,.45)'); } }
+  const gl = F.ground, posts = trainingPosts(gl);
+  yardStill(ctx, trainingSand, 22, 138, 436, 50, gl);
+  if (gl >= 2 && !menu) yardStill(ctx, trainingRing, 182, 145, 236, 32, gl);
   yardSnow(ctx, R, GY, YARD.H - GY, snowK);
   if (snowK > 0.3) {      // and the snow is trodden where the men go: along the doors, out to the trough and the pot, and round each post
     const tr = 'rgba(138,154,184,.34)', fp = 'rgba(96,110,142,.4)';
     for (let x = 12; x < 500; x += 5) R(x + (x % 3), GY + 8 + Math.floor(wildHash(x, 2, 1534) * 4), 4, 2, tr);
     for (let q = 0; q < 9; q++) { R(120 + q * 6, GY + 14 + q * 3, 4, 2, tr); R(122 + q * 6, GY + 13 + q * 3, 2, 1, fp); }
-    for (const [px, py] of [[214, 150], [274, 152], [334, 150], [394, 153]].slice(0, F.ground + 1)) for (let q = 0; q < 10; q++) { const a = q / 10 * Math.PI * 2; R(Math.round(px + Math.cos(a) * 13), Math.round(py + 1 + Math.sin(a) * 3), 3, 1, q % 2 ? tr : fp); }
+    for (const [px, py] of posts) for (let q = 0; q < 10; q++) { const a = q / 10 * Math.PI * 2; R(Math.round(px + Math.cos(a) * 13), Math.round(py + 1 + Math.sin(a) * 3), 3, 1, q % 2 ? tr : fp); }
+    for (let q = 0; q < 36; q++) R(153 + q * 8, 176 + (q % 2) * 6, 3, 1, q % 3 ? tr : fp);
   }
   if (wx.wet > 0) {
     R(0, GY, 590, YARD.H - GY, `rgba(70,45,20,${(0.22 * wx.wet).toFixed(3)})`);
@@ -2150,20 +2342,20 @@ function drawYard(cv, T) {
   }
   sceneWetGround(ctx, T, sky, wx, GY, false);      // the sheen of the wet, on the sand and under the men
   sceneRain(ctx, 590, 190, T, wx.rain, 170, { gy: GY + 4, bottom: YARD.H - 2, part: 2 });      // and where the rain is striking it (the streaks of the same rain: below, last)
-  const gl = F.ground;
-  if (gl >= 2) { for (let i = 0; i < 44; i++) { const a = i / 44 * Math.PI * 2; R(300 + Math.cos(a) * 130, 160 + Math.sin(a) * 20, 3, 1, '#f0dca8'); } }
-  const posts = [[214, 150], [274, 152], [334, 150], [394, 153]].slice(0, gl + 1);
-  // The ground the men train on is worn by it: scuffed in the middle, where they spar, and trodden dark round each post;
-  // the track of the runners along the foot of the yard; and a pit of raked sand, edged with timber, for the wrestlers.
-  // (Under snow the snow lies on all of it but the pit's timbers.)
-  { const worn = (cx, cy, rx, ry, c) => { for (let dy = -ry; dy <= ry; dy++) { const w = Math.round(rx * Math.sqrt(1 - dy * dy / (ry * ry + 0.5))); R(cx - w, cy + dy, w * 2, 1, c); } }, bare = snowK <= 0.3;
-    if (bare) { worn(300, 164, 96, 13, 'rgba(120,85,40,.10)'); worn(300, 164, 58, 8, 'rgba(120,85,40,.09)'); for (const [px, py] of posts) worn(px, py + 1, 17, 4, 'rgba(110,75,35,.17)');
-      for (let q = 0; q < 28; q++) R(214 + (q * 47) % 172, 156 + (q * 29) % 17, 2, 1, q % 3 ? 'rgba(90,60,25,.22)' : 'rgba(255,244,205,.25)');
-      R(150, 176, 300, 9, 'rgba(255,244,205,.10)'); for (let x = 154; x < 448; x += 9) R(x + (x % 4), 177 + (x * 7) % 7, 2, 1, 'rgba(90,60,25,.2)'); }
-    if (bare) { R(24, 170, 76, 15, '#e6d2a0'); for (let y = 172; y < 185; y += 3) R(26, y, 72, 1, 'rgba(150,110,60,.22)'); worn(52, 178, 9, 2, 'rgba(120,85,40,.16)'); worn(78, 176, 6, 2, 'rgba(120,85,40,.13)'); R(66, 181, 24, 1, '#7a5a2a'); R(90, 179, 1, 5, '#5e4426'); for (let q = 0; q < 3; q++) R(91, 179 + q * 2, 2, 1, '#5e4426'); }      // (and the rake it is raked with, left lying in it)
-    R(22, 168, 80, 2, '#7a5a2a'); R(22, 168, 80, 1, '#94703f'); R(22, 185, 80, 2, '#5e4426'); R(22, 168, 2, 19, '#7a5a2a'); R(100, 168, 2, 19, '#5e4426'); }
+  // The wrestlers' pit is dug into the ground. Its timbers show through even when snow covers the sand.
+  R(22, 168, 2, 19, '#7a5a2a'); R(100, 168, 2, 19, '#5e4426');
+  for (const y of [168, 185]) {
+    R(22, y, 80, 2, '#5e3922'); R(22, y, 80, 1, '#ad7843');
+    for (const x of [22, 47, 74, 99]) { R(x, y - 1, 3, 3, '#65452e'); R(x + 1, y, 1, 1, '#e5c597'); }
+    snowOn(22, y - 1, 80, 1, 1);
+  }
   if (menu && snowK <= 0.3) yardStill(ctx, titleCircle, 224, 146, 142, 31);
-  const drawPost = ([px, py]) => { thrown(px - 2, py, 4, 34); R(px - 2, py - 34, 4, 34, '#7a5a2a'); R(px - 2, py - 34, 1, 34, '#5e4426'); R(px - 6, py - 26, 12, 2, '#7a5a2a'); R(px - 2, py - 36, 4, 2, '#94703f'); if (gl >= 2) { R(px - 3, py - 20, 6, 8, '#a8452e'); R(px - 2, py - 18, 4, 4, '#e8b545'); } };
+  const drawPost = ([px, py]) => {
+    thrown(px - 2, py, 4, 34);
+    ctx.save(); ctx.translate(px, py); yardStill(ctx, drillPost, -8, -42, 17, 42, gl); ctx.restore();
+    snowOn(px - 2, py - (gl === 4 ? 43 : 37), 4, 1, 1);
+    if (gl >= 3) for (const dx of [-8, 4]) snowOn(px + dx, py - 28, 4, 1, 1);
+  };
   if (gl >= 3) { R(476, GY - 6, 14, 6, '#c9c0aa'); R(479, GY - 30, 8, 24, '#d6ccb8'); R(480, GY - 37, 6, 7, '#d6ccb8'); R(479, GY - 30, 2, 24, '#b5aa94'); R(488, GY - 40, 1, 34, '#b5aa94'); R(480, GY - 39, 6, 2, '#a8452e'); }
   sign(300, YARD.H - 4, $t('yard.drawYard.training_ground_pips_v', { pips: pips(gl, facMax('ground')), v: typeof regimen === 'function' && G.regimen !== undefined && G.regimen !== 1 ? $t('yard.drawYard.name_regimen', { name: REGIMENS[G.regimen].name.toUpperCase() }) : '' }));
   hit(190, GY + 8, 420, YARD.H, { tab: 'ludus', school: true, low: true });
@@ -2178,24 +2370,40 @@ function drawYard(cv, T) {
     things.push({ y: 149, draw: () => titleBrazier(ctx, R, T, x, 149, wx, fires) });
   }
   // the rack of arms: it stands on the sand, behind whoever is nearer than its feet and in front of whoever is further (and is walked round, as everything that stands in the yard is)
-  if (gl >= 1) stands(452, 472, 170);
-  if (gl >= 1) things.push({ y: 170, draw: () => { thrown(452, 170, 20, 30); R(452, 148, 2, 22, '#5e4426'); R(470, 148, 2, 22, '#5e4426'); R(450, 152, 24, 2, '#7a5a2a'); for (let i = 0; i < 4; i++) R(455 + i * 5, 136, 1, 18, i % 2 ? '#c1c7cc' : '#7a5a2a'); } });
-  if (gl >= 1) things.push({ y: 170.1, draw: () => { R(445, 160, 6, 10, '#a8452e'); R(445, 160, 1, 10, '#c9684a'); R(447, 164, 2, 2, '#e8b545'); R(474, 161, 6, 9, '#2f6db8'); R(474, 161, 1, 9, '#5a8fd0'); R(476, 165, 2, 2, '#e8b545'); } });      // (and two of the wicker shields leaning on it)
-  // the trough the men drink at, with its ladle; a stake with a rag at each end of the runners' track; the stones and the
-  // log that are lifted for strength; and, when the ground has been improved, the stand the doctore watches from, with
-  // his stool on it and the slate he keeps his tally on
+  if (gl >= 1) { stands(452, 472, 170); stands(444, 454, 170); stands(470, 480, 170); }
+  if (gl >= 1) things.push({ y: 170, draw: () => {
+    thrown(452, 170, 20, 30);
+    yardStill(ctx, trainingRack, 444, 128, 37, 42, gl);
+    snowOn(450, 149, 24, 1, 1); snowOn(446, 153, 7, 1, 1); snowOn(472, 153, 7, 1, 1);
+  } });
   // the cook's pot on its tripod before the barracks, over its embers, with a jar beside it: it steams by day, and the
   // embers show and light the sand about them when the light goes
   stands(106, 118, 162);
   things.push({ y: 162, draw: () => { const em = sky.night > 0.25; thrown(107, 162, 10, 14); R(107, 148, 1, 14, '#3a2a1c'); R(116, 148, 1, 14, '#3a2a1c'); R(108, 147, 8, 1, '#3a2a1c'); R(111, 145, 2, 3, '#3a2a1c'); R(112, 148, 1, 5, '#5a5a60'); R(108, 153, 8, 5, '#3a3a40'); R(108, 153, 8, 1, '#5a5a60'); R(109, 154, 1, 3, '#55555c');
     R(109, 159, 6, 2, '#5a3a24'); R(110, 159, 4, 1, em ? '#f5a03a' : '#a8452e'); if (em) fires.push([112, 158, 11]); else if (wx.rain < 0.3) smoke(112, 151, 1, '#e8e4dc'); R(121, 157, 4, 5, '#b5653a'); R(121, 157, 4, 1, '#d98a5a'); R(122, 155, 2, 2, '#b5653a'); } });
   stands(168, 190, 167);
-  things.push({ y: 167, draw: () => { thrown(168, 167, 22, 9); R(169, 163, 2, 4, '#5e4426'); R(187, 163, 2, 4, '#5e4426'); R(168, 158, 22, 6, '#6b4f2c'); R(168, 158, 22, 1, '#94703f'); R(169, 159, 20, 2, snowK > 0.3 ? '#c6d9e6' : '#4f8fb8'); R(168, 163, 22, 1, '#52391f'); R(191, 152, 1, 9, '#5e4426'); R(190, 152, 3, 2, '#8d9094'); if (snowK <= 0.3) R(172 + Math.floor(T * 1.5) % 12, 159, 3, 1, '#9cc4dc'); } });
-  for (const [sx, sy] of [[147, 185], [453, 186]]) things.push({ y: sy, draw: () => { thrown(sx, sy, 1, 9); R(sx, sy - 9, 1, 9, '#5e4426'); const fl = Math.sin(T * 4 + sx) * (0.4 + (wx.gust || 0)) > 0.2 ? 1 : 0; R(sx + 1, sy - 9, 3 + fl, 2, '#c23b2e'); R(sx + 1, sy - 7, 2, 1, '#a02d22'); } });
-  things.push({ y: 185, draw: () => { R(497, 184, 34, 2, 'rgba(0,0,0,.18)'); R(498, 179, 7, 6, '#9a9080'); R(498, 179, 7, 1, '#b8ae9c'); R(499, 181, 2, 1, '#7a7264'); R(507, 181, 5, 4, '#8a8274'); R(507, 181, 5, 1, '#a89e8c'); R(514, 180, 16, 5, '#7a5a2a'); R(514, 180, 16, 1, '#94703f'); R(514, 181, 2, 3, '#c9a878'); R(528, 181, 2, 3, '#5e4426'); R(519, 180, 1, 5, '#3a2a1c'); R(524, 180, 1, 5, '#3a2a1c'); } });
+  things.push({ y: 167, draw: () => {
+    thrown(168, 167, 22, 9); trainingTrough(R, T, gl, snowK > 0.3); snowOn(167, 155, 24, 1, 1);
+  } });
+  for (const [sx, sy] of [[147, 185], [453, 186]]) things.push({ y: sy, draw: () => {
+    thrown(sx, sy, 1, 9);
+    R(sx, sy - 11, 2, 11, '#69462a'); R(sx, sy - 11, 1, 9, '#ad8050'); R(sx - 1, sy - 12, 4, 2, gl >= 3 ? '#edc163' : '#815730');
+    const sw = sceneSwing(T, sx, wx.gust, 0.7), top = sy - 10;
+    sceneCloth(ctx, sx + 2, top, 5, 3, '#b33324', sw, top); sceneCloth(ctx, sx + 2, top + 3, 3, 1, '#80261c', sw, top);
+    sceneCloth(ctx, sx + 2, top, 5, 1, gl === 4 ? '#f4c65d' : '#e26739', sw, top);
+  } });
+  // The weights lie beside the pit, clear of the buttons at the other end of the track.
+  stands(107, 142, 185);
+  things.push({ y: 185, draw: () => {
+    thrown(107, 185, 35, 8); yardStill(ctx, trainingWeights, 107, 176, 35, 9, gl);
+    snowOn(109, 177, 4, 1, 1); snowOn(118, 175, 4, 1, 1); snowOn(126, 177, 15, 1, 1);
+  } });
   if (gl >= 1) { stands(418, 440, 149);
-    things.push({ y: 149, draw: () => { thrown(418, 149, 22, 12); R(418, 144, 22, 5, '#7a5a2a'); R(418, 144, 22, 1, '#94703f'); R(418, 148, 22, 1, '#52391f'); for (let q = 0; q < 3; q++) R(424 + q * 6, 145, 1, 3, '#5e4426'); R(421, 139, 7, 2, '#94703f'); R(422, 141, 1, 3, '#5e4426'); R(426, 141, 1, 3, '#5e4426');
-      R(436, 124, 1, 20, '#5e4426'); R(430, 122, 13, 10, '#4a3520'); R(431, 123, 11, 8, '#3a3a40'); for (let q = 0; q < Math.min(4, 1 + gl); q++) R(432 + q * 2, 124, 1, 4, '#e8e2d2'); R(432, 129, 7, 1, '#e8e2d2'); } }); }
+    things.push({ y: 149, draw: () => {
+      thrown(418, 149, 22, 12); yardStill(ctx, trainingStand, 417, 119, 27, 30, gl);
+      snowOn(429, 118, 15, 1, 1); snowOn(420, 133, 9, 1, 1); snowOn(417, 141, 24, 1, 1);
+    } });
+  }
   {
     const shadow = (x, y, w) => { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(x - 1, y - 1, w + 2 + Math.round(sky.shadow.len / 3), 2); };
     const jar = (x, y, c) => { R(x - 2, y - 9, 5, 8, c); R(x - 1, y - 12, 3, 3, c); R(x - 3, y - 11, 1, 3, shade(c, 0.7)); R(x + 3, y - 11, 1, 3, shade(c, 0.7)); R(x - 2, y - 9, 1, 8, shade(c, 0.8)); R(x - 1, y - 1, 3, 1, shade(c, 0.6)); };
