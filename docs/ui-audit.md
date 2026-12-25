@@ -19,7 +19,7 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
 ## Shared controls and alerts
 
 - [ ] **40 · Reusable dialogs and feedback** — Partial or earlier
-  - Across all routes
+  - Shared controls → dialogs, paged lists, choices and upgrade previews across routes
   - Check dialog sizing and scroll, close and back actions, state changes, pagination, confirmation buttons, badges, cost and stat changes, click feedback and upgrade previews. This is a cross-screen review for the eventual consistency pass.
   - [main.js L623](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L623) · [main.js L700](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L700) · [main.js L1000](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1000) · [main.js L1074](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1074) · [main.js L3250](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3250) · [main.js L4584](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4584) · [#86](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/86) · [#94](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/94) · [#99](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/99)
 
