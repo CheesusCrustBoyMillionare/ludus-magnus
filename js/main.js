@@ -747,12 +747,18 @@ function paintModal() {
   $('#modalBox').classList.toggle('questbox', modalQueue[0].startsWith('<div class="quests">'));
   $('#modalBox').classList.toggle('modsbox', modalQueue[0].startsWith('<div class="mods">'));
   $('#modalBox').classList.toggle('makerbox', modalQueue[0].startsWith('<div class="maker">'));
+  const heir = modalQueue[0].startsWith('<div class="inheritance">');
+  $('#modalBox').classList.toggle('heirbox', heir);
   paintHelpMarks();
   m.hidden = false;
+  if (heir) {
+    const body = $('#modalBox .heirbody');
+    if (body.scrollHeight > body.clientHeight) body.tabIndex = 0;
+  }
   // (its pictures are painted once the window is on the page and a result has been fitted into it: a face is fitted to the place it has there)
   if (typeof paintEventArt === 'function') paintEventArt();
   if (typeof paintResultFaces === 'function') paintResultFaces();
-  if (isAssignmentReport(modalQueue[0]) || atTable() || atExchange() || atFriend()) paintPortraits($('#modalBox'));
+  if (heir || isAssignmentReport(modalQueue[0]) || atTable() || atExchange() || atFriend()) paintPortraits($('#modalBox'));
   if (atFriend()) paintMatchFaces();
   if (modalQueue[0].startsWith('<div class="saves">')) paintSaveFaces();
   if (menuOpen()) document.querySelectorAll('#modalBox .mhero canvas').forEach(cv => {
@@ -3939,52 +3945,88 @@ function dynastyPanel() {
     ${past ? `<h3 class="rollhead">${$t('main.annals.generations')} <small>${D.history.length}</small></h3><ol class="lineage">${past}</ol>` : ''}`;
 }
 
-// The succession, shown when debt has taken the ludus or its cells stand empty. Four steps; it cannot be closed.
+// Keep the step numbers of a succession saved partway through. A house with no men or no boons left to
+// draw goes straight past that choice, in either direction. Only the last page can begin a new house.
+function heirSteps() {
+  return [0, ...(G.roster.length ? [1] : []), ...(G.ruin.offers.length ? [2] : []), 3, 4];
+}
+
+function heirFighter(g, review) {
+  return `<canvas width="48" height="56" data-portrait="${g.id}" aria-hidden="true"></canvas>
+    <span><strong>${esc(g.name)}</strong>${RANKS[g.rank].name} · ${CLASSES[g.cls].name}
+      <span>${review ? $t('main.heir.unarmed') : `${annalsWins(g.wins)} · ${$t('main.booking.might')} ${Math.round(power(g))}`}</span></span>`;
+}
+
+function heirLedger() {
+  const D = G.dynasty;
+  return Object.entries(LEGACY_TREE).map(([k, item]) => {
+    const level = D.tree[k] || 0, cost = legacyCost(k);
+    const effect = level ? `<div>${item.desc(level)}</div>` : '';
+    const next = cost === null ? '' : `<div>${$t('main.heir.next', { effect: item.desc(level + 1) })}</div>`;
+    return `<div class="heirentry"><div id="inherit-${k}"><strong>${item.name}</strong> <span class="num">${level}/${item.cost.length}</span>${effect}${next}</div>
+      ${cost === null ? `<em>${$t('main.ruinModal.rows.complete')}</em>` : `<button data-act="ruinbuy" data-v="${k}" aria-describedby="inherit-${k}"${D.points < cost ? ' disabled' : ''}>
+        ${$t('main.heir.spend', { cost })}</button>`}</div>`;
+  }).join('');
+}
+
+// Show the family's holdings both before the seal is set and when the new yard opens.
+function heirHoldings(boons) {
+  const kept = boons.map(b => `<div><strong>${BOONS[b].name}</strong>${BOONS[b].desc}</div>`).join('');
+  const tree = Object.entries(LEGACY_TREE).map(([k, item]) => {
+    const level = G.dynasty.tree[k];
+    return level ? `<div><strong>${item.name}</strong>${item.desc(level)}</div>` : '';
+  }).join('');
+  return kept || tree ? `<div class="heirkept">${kept}${tree}</div>` : '';
+}
+
 function ruinModal() {
-  const R = G.ruin, D = G.dynasty;
-  const steps = `<div class="dim" style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px">${$t('main.ruinModal.steps.the_succession_v_of_4', { v: R.step + 1 })}</div>`;
+  const R = G.ruin, D = G.dynasty, path = heirSteps(), at = path.indexOf(R.step);
+  const labels = [$t('main.heir.fall'), $t('main.heir.fighter'), $t('main.heir.boon'), $t('main.menuStats.legacy'), $t('main.heir.confirm')];
+  const signs = ['arch', 'swords', 'oak', 'purse', 'book'];
+  const steps = path.map((step, i) => `<li${i === at ? ' aria-current="step"' : ''}>${campSign(signs[step])}<span>${labels[step]}</span></li>`).join('');
+  const back = at > 0 ? `<button data-act="ruinstep" data-v="${path[at - 1]}">${$t('main.renderTutor.back')}</button>` : '';
+  const advance = R.step === 4 ? `<button class="primary" data-act="ruinstart">${$t('main.ruinModal.begin_as_the_heir')}</button>`
+    : `<button class="primary" data-act="ruinstep" data-v="${path[at + 1]}"${R.step === 2 && !R.boon ? ' disabled' : ''}>${
+      R.step === 0 ? $t('main.ruinModal.send_for_your_heir') : R.step === 3 ? $t('main.heir.review') : $t('main.okBtn.continue')}</button>`;
+  const page = (body, note = '') => `<div class="inheritance"><ol class="heirsteps">${steps}</ol>
+    <div class="heirbody">${body}</div><div class="heirfoot">${back}<span role="status">${note}</span>${advance}</div></div>`;
+  const balance = $t('main.annals.unspent', { n: D.points });
   if (R.step === 0) {
     const h = D.history[D.history.length - 1];
-    const fall = R.why === 'field'
-      ? `<h2>${$t('main.ruinModal.fall.nobody_comes_home')}</h2><p>${$t('main.ruinModal.fall.the_last_of_the_men_you_marched')}</p>`
+    const [scene, title, fall] = R.why === 'field'
+      ? ['cine_road', $t('main.ruinModal.fall.nobody_comes_home'), $t('main.ruinModal.fall.the_last_of_the_men_you_marched')]
       : R.why === 'empty'
-      ? `<h2>${$t('main.ruinModal.fall.the_gates_are_chained')}</h2><p>${$t('main.ruinModal.fall.your_cells_are_empty_and_your')}</p>`
-      : `<h2>${$t('main.ruinModal.fall.the_creditors_come')}</h2><p>${$t('main.ruinModal.fall.the_weeks_of_grace_are_spent_and')}</p>`;
-    return `${steps}${fall}
-      <p>${$t('main.ruinModal.but_a_house_is_more_than_its')}</p>
-      <ul><li>${$t('main.ruinModal.lasted_days_weeks', { days: h.days })}</li><li>${$t('main.ruinModal.reached_the_tier_with_fame_fame', { tier: h.tier, fame: h.fame })}</li><li>${$t('main.ruinModal.won_wins_bouts', { wins: h.wins })}</li></ul>
-      <p>${$t('main.ruinModal.the_house_earns_earned_legacy_v', { earned: R.earned, v: D.points > R.earned ? `${$t('main.ruinModal.and_holds_points_in_all', { points: D.points })}` : '' })}</p>
-      <div class="row"><button class="primary" data-act="ruinstep" data-v="${G.roster.length ? 1 : R.offers.length ? 2 : 3}">${$t('main.ruinModal.send_for_your_heir')}</button></div>`;      // with nobody left to smuggle out, that step is passed over
+      ? ['cine_gate_empty', $t('main.ruinModal.fall.the_gates_are_chained'), $t('main.ruinModal.fall.your_cells_are_empty_and_your')]
+      : ['cine_gate_debt', $t('main.ruinModal.fall.the_creditors_come'), $t('main.ruinModal.fall.the_weeks_of_grace_are_spent_and')];
+    return page(`${journalView(scene, $t('main.savesModal.cap1_generation', { cap1: cap1(ordinal(h.gen)) }), title)}
+      <p>${fall}</p><div class="heirtally"><strong>${esc(h.tier)}</strong><span>${campWeeks(h.days)}</span>
+        <span>${$t('main.ledger.fame', { n: h.fame })}</span><span>${annalsWins(h.wins)}</span></div>
+      <p>${$t('main.ruinModal.but_a_house_is_more_than_its')}</p>`, $t('main.annals.earnedLegacy', { n: R.earned }) + ' · ' + balance);
   }
+  const fighter = R.fighter && byId(R.fighter);
   if (R.step === 1) {
-    const men = G.roster.map(g => `<p><button class="${R.fighter === g.id ? 'primary' : ''}" data-act="ruinpick" data-v="${g.id}">${g.name}</button>
-      <span class="dim">${$t('main.ruinModal.men.name_name2_wins_victories_might', { name: RANKS[g.rank].name, name2: CLASSES[g.cls].name, wins: g.wins, power: Math.round(power(g)) })}</span></p>`).join('');
-    return `${steps}<h2>${$t('main.ruinModal.one_man_goes_with_him')}</h2>
-      <p>${$t('main.ruinModal.there_is_time_to_get_one_fighter')}</p>
-      ${men || `<p class="dim">${$t('main.ruinModal.there_is_nobody_left_to_send')}</p>`}
-      <p><button class="${R.fighter === null ? 'primary' : ''}" data-act="ruinpick" data-v="0">${$t('main.ruinModal.send_no_one')}</button></p>
-      <div class="row"><button class="primary" data-act="ruinstep" data-v="${R.offers.length ? 2 : 3}">${$t('main.okBtn.continue')}</button></div>`;
+    const men = G.roster.map(g => `<button data-toggle data-act="ruinpick" data-v="${g.id}" aria-pressed="${g === fighter}">${heirFighter(g)}</button>`).join('');
+    return page(`<h2>${$t('main.heir.send')}</h2><p>${$t('main.heir.road')}</p>
+      <div class="heirmen">${men}<button data-toggle data-act="ruinpick" data-v="0" aria-pressed="${!fighter}">${campSign('route')}
+        <strong>${$t('main.ruinModal.send_no_one')}</strong></button></div>`, fighter ? esc(fighter.name) : $t('main.heir.alone'));
   }
   if (R.step === 2) {
-    const cards = R.offers.map(b => `<div class="panel" style="margin:8px 0;padding:10px;${R.boon === b ? 'border-color:var(--gold)' : ''}">
-      <b class="gold">${BOONS[b].name}</b> <span class="chip">${['', $t('main.ruinModal.cards.common'), $t('main.ruinModal.cards.uncommon'), $t('main.ruinModal.cards.rare')][BOONS[b].tier]}</span>
-      <div style="margin:4px 0 8px">${BOONS[b].desc}</div>
-      <button class="${R.boon === b ? 'primary' : ''}" data-act="ruinboon" data-v="${b}">${R.boon === b ? $t('main.ruinModal.cards.chosen') : $t('main.ruinModal.cards.keep_this')}</button></div>`).join('');
-    return `${steps}<h2>${$t('main.ruinModal.what_the_family_keeps')}</h2>
-      <p>${$t('main.ruinModal.not_everything_can_be_carried')}</p>
-      ${cards}
-      <div class="row"><button class="primary" data-act="ruinstep" data-v="3" ${R.boon ? '' : 'disabled'}>${$t('main.okBtn.continue')}</button></div>`;
+    const rarity = ['', $t('main.ruinModal.cards.common'), $t('main.ruinModal.cards.uncommon'), $t('main.ruinModal.cards.rare')];
+    const cards = R.offers.map(b => `<button data-toggle data-act="ruinboon" data-v="${b}" aria-pressed="${R.boon === b}">
+      <em>${rarity[BOONS[b].tier]}</em><strong>${BOONS[b].name}</strong><span>${BOONS[b].desc}</span>
+      <em>${R.boon === b ? $t('main.ruinModal.cards.chosen') : $t('main.ruinModal.cards.keep_this')}</em></button>`).join('');
+    return page(`<h2>${$t('main.ruinModal.what_the_family_keeps')}</h2><p>${$t('main.heir.keep')}</p>
+      <div class="heirboons">${cards}</div>`, R.boon ? BOONS[R.boon].name : $t('main.heir.choose'));
   }
-  const rows = Object.keys(LEGACY_TREE).map(k => {
-    const T = LEGACY_TREE[k], l = D.tree[k] || 0, c = legacyCost(k);
-    return `<div class="panel"><div class="row"><div style="flex:1;min-width:200px"><b>${T.name}</b> <span class="pips">${'●'.repeat(l)}${'○'.repeat(T.cost.length - l)}</span>
-      <div class="dim" style="font-size:13px">${c === null ? T.desc(l) : (l ? $t('main.ruinModal.rows.desc_next', { desc: T.desc(l) }) : '') + T.desc(l + 1)}</div></div>
-      ${c === null ? `<span class="dim">${$t('main.ruinModal.rows.complete')}</span>` : `<button data-act="ruinbuy" data-v="${k}" ${D.points < c ? 'disabled' : ''}>${$t('main.ruinModal.rows.c_legacy', { c })}</button>`}</div></div>`;
-  }).join('');
-  return `${steps}<h2>${$t('main.ruinModal.the_family_ledger')}</h2>
-    <p>${$t('main.ruinModal.legacy_buys_lasting_advantages', { points: D.points })}</p>
-    <div class="ledgrid">${rows}</div>
-    <div class="row"><button class="primary" data-act="ruinstart">${$t('main.ruinModal.begin_as_the_heir')}</button></div>`;
+  if (R.step === 3) {
+    return page(`<h2>${$t('main.ruinModal.the_family_ledger')}</h2><p>${$t('main.heir.purchases')}</p>
+      <div class="heirgrid">${heirLedger()}</div>`, balance);
+  }
+  return page(`<h2>${$t('main.heir.seal', { ordinal: ordinal(D.gen + 1) })}</h2>
+    <p>${$t('main.heir.final')}</p>
+    <div class="heirreview"><div>${fighter ? heirFighter(fighter, true) : campSign('route') + $t('main.heir.alone')}</div>
+      <div>${campSign('oak')}<span>${R.boon ? `<strong>${BOONS[R.boon].name}</strong>${BOONS[R.boon].desc}` : $t('main.heir.all')}</span></div></div>
+    ${heirHoldings(D.boons)}`, balance);
 }
 // The journal written again where it stands, with its faces.
 function journalPaint() {
@@ -4003,15 +4045,22 @@ function journalFit(top = 0) {
     else if (pick.offsetTop + pick.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = pick.offsetTop + pick.offsetHeight - list.clientHeight;
   }
 }
-function refreshRuin() { modalQueue[0] = ruinModal(); paintModal(); }
+function refreshRuin(turn) {
+  const top = turn ? 0 : $('#modalBox .heirbody').scrollTop;
+  modalQueue[0] = ruinModal(); paintModal();
+  $('#modalBox .heirbody').scrollTop = top;
+  if (turn) $('#modalBox').focus({ preventScroll: true });
+}
 
 function heirIntro() {
-  const D = G.dynasty, kept = D.boons.map(b => `<li><b>${BOONS[b].name}.</b> ${BOONS[b].desc}</li>`).join('');
-  const tree = Object.keys(D.tree).filter(k => D.tree[k]).map(k => `<li><b>${LEGACY_TREE[k].name}.</b> ${LEGACY_TREE[k].desc(D.tree[k])}</li>`).join('');
-  showModal(`<h2>${$t('main.heirIntro.the_ordinal_generation', { ordinal: ordinal(D.gen) })}</h2>
-    <p>${$t('main.heirIntro.the_old_ludus_is_sealed_and_sold', { length: G.roster.length, denarii: G.denarii })}</p>
-    ${kept || tree ? `<p>${$t('main.heirIntro.what_the_family_kept')}</p><ul>${kept}${tree}</ul>` : ''}
-    ${okBtn($t('main.heirIntro.open_the_gates'))}`);
+  const D = G.dynasty, man = D.fell && D.fell.man;
+  showModal(`<div class="inheritance"><div class="heirbody">
+    ${journalView('ludus', $t('main.heir.newYard'), $t('main.heirIntro.the_ordinal_generation', { ordinal: ordinal(D.gen) }))}
+    <p>${man ? $t('main.heir.arrived', { name: esc(man) }) : $t('main.heir.welcome')}</p>
+    <div class="heirtally"><strong>${$t('main.boutCard.sendTip.size_fighters', { size: G.roster.length })}</strong>
+      <span>${$t('main.market.denarii', { n: G.denarii })}</span><span>${$t('main.ledger.fame', { n: G.fame })}</span>
+      <span>${$t('main.annals.unspent', { n: D.points })}</span></div>
+    ${heirHoldings(D.boons)}</div><div class="heirfoot">${okBtn($t('main.heirIntro.open_the_gates'))}</div></div>`);
 }
 
 function provincePanel() {
@@ -5824,13 +5873,23 @@ const ACTIONS = {
     const lesson = guidedPractice(+v) ? (w === 'watch' ? 'watch' : 'fight') : null;
     startPractice(+v, (ui.pfoe || {})[+v], lesson);
   },
-  ruinstep(v) { G.ruin.step = +v; save(); refreshRuin(); },
+  ruinstep(v) {
+    const path = heirSteps(), at = path.indexOf(G.ruin.step), to = path.indexOf(+v);
+    if (to < 0 || Math.abs(to - at) !== 1 || (to > at && G.ruin.step === 2 && !G.ruin.boon)) return;
+    G.ruin.step = +v; save(); refreshRuin(true);
+  },
   ruinpick(v) { ruinFighter(+v || null); save(); refreshRuin(); },
   ruinboon(v) { ruinBoon(v); save(); refreshRuin(); },
-  ruinbuy(v) { if (buyLegacy(v)) { save(); refreshRuin(); } },
-  ruinstart() {
+  // On a short screen a double click can land on the next purchase or on the heir's seal.
+  ruinbuy(v, w, el, e) {
+    if (G.ruin && G.ruin.step === 3 && !(e && e.detail > 1) && buyLegacy(v)) { save(); refreshRuin(); }
+  },
+  ruinstart(v, w, el, e) {
+    if (!G.ruin || G.ruin.step !== 4 || (G.ruin.offers.length && !G.ruin.boon) || (e && e.detail > 1)) return;
     // how it fell, and who was got out: kept with the family, for the pictures of it (intro.js)
-    if (G.ruin) { const got = G.ruin.fighter ? byId(G.ruin.fighter) : null; G.dynasty.fell = { why: G.ruin.why, man: got ? got.name : null }; (G.dynasty.cines = G.dynasty.cines || {}).fall = 1; }
+    const got = G.ruin.fighter ? byId(G.ruin.fighter) : null;
+    G.dynasty.fell = { why: G.ruin.why, man: got ? got.name : null };
+    (G.dynasty.cines = G.dynasty.cines || {}).fall = 1;
     if (!startHeir()) return;
     playtestSaw('heir begun');
     modalQueue.length = 0; paintModal();
@@ -6505,8 +6564,9 @@ document.addEventListener('keydown', e => {
   // twice, nor a second man bought, nor a notice sent away unread, because a finger rested on the key.
   const held = e.repeat && !/^Arrow/.test(k);
   if (!$('#modal').hidden) {
+    if (k === ' ' && at.classList.contains('heirbody')) return;
     if (held) {
-      if (k === 'Enter' && at.closest('.perkbox, .freedom, .marketdialog, .assignment, .taproom, .exchange, .ev')) e.preventDefault();      // Enter also presses a focused button by default
+      if (k === 'Enter' && at.closest('.perkbox, .freedom, .marketdialog, .assignment, .taproom, .exchange, .inheritance, .ev')) e.preventDefault();      // Enter also presses a focused button by default
       return;
     }
     const btns = [...document.querySelectorAll('#modalBox button:not(:disabled)')], opts = [...document.querySelectorAll('#modalBox [data-act=evopt]')];
