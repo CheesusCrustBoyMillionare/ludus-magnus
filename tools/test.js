@@ -11425,6 +11425,82 @@ test('the main menu: the first button follows the save, and the notice opens and
   assert(first() === 'titlego' && titleMenu().includes('data-act="titlenew"'), 'a returning player cannot continue or start another game');
 }));
 
+test('construction: the school and the town share one week of work and one reveal', () => wholeGame()(function () {
+  titleEnd();
+  const cv = document.createElement('canvas'), force = yardForce, clock = tally.now;
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  const scaffold = sceneScaffold, post = workPost, dust = sceneDust;
+  let sites, sand, clouds;
+  sceneScaffold = (ctx, R, t, x, y, w, h, ...rest) => { sites.push([x, y, w, h]); scaffold(ctx, R, t, x, y, w, h, ...rest); };
+  workPost = (...args) => { sand++; post(...args); };
+  sceneDust = (R, p, ...rest) => { clouds.push(p); dust(R, p, ...rest); };
+  const frame = paint => { sites = []; sand = 0; clouds = []; paint(cv, 4); };
+  try {
+    G.denarii = 99999; yardForce = { u: 0.3, weather: 'clear' };
+    const jobs = ['barracks', 'baths', 'infirmary', 'stores', 'shrine', 'stables', 'eagle', 'ground'];
+    for (const k of jobs) assert(buildUp(k), 'cannot start work on ' + k);
+    const before = JSON.stringify(G);
+    ui.upshow = {}; frame(drawYard);
+    assert(!sites.length && !sand && !clouds.length, 'a crew covers the comparison of old and new');
+    ui.upshow = null; frame(drawYard);
+    assert(JSON.stringify(G) === before && sites.length === 6 && sand === 1 && !clouds.length, 'the work changed the school or the mews got a second scaffold');
+    for (const h of yardHits.filter(h => h.fac)) {
+      assert(sites.some(([x, y, w, height]) => x === h.x0 && w === h.x1 - h.x0 && y === h.y0 && y + height === YARD.GY), 'the scaffold misses the ' + h.fac);
+    }
+    assert(sites.some(([x]) => x === SHRINE_X - 12) && guestIn(yardSolid, 309, 148), 'the shrine is bare or the wood can be walked through');
+    G.works.smith = G.day;
+    frame(drawVillage);
+    assert(sites.length === 4 && sand === 1 && !clouds.length, 'the map missed the smith or counted a building twice');
+    G.day++; frame(drawVillage);
+    assert(!Object.keys(G.works).length && clouds.length === 5 && clouds.every(p => p === 0), 'the village did not take the poles down at the turn of the week');
+    tally.now += 780; frame(drawYard);
+    assert(!sites.length && !sand && !guestIn(yardSolid, 309, 148), 'the boards still stand or the sand is still closed');
+    assert(clouds.length === 7 && clouds.every(p => Math.abs(p - 0.6) < 0.001), 'walking in through the gate lost or restarted the dust');
+    assert(buildUp('eagle'), 'cannot raise the mews again');
+    frame(drawYard);
+    assert(sites.length === 1 && sites[0][0] === STABLE_X && clouds.length === 6, 'the new work is hidden under the old dust');
+    tally.now += 521; frame(drawYard);
+    assert(sites.length === 1 && !clouds.length && !Object.keys(ui.dust).length, 'dust remains over the finished work');
+  } finally { sceneScaffold = scaffold; workPost = post; sceneDust = dust; yardForce = force; tally.now = clock; ui.upshow = null; }
+}));
+
+test('construction: the hammer meets the beam, the load follows the rope and the dust clears', () => wholeGame()(function () {
+  titleEnd();
+  const clock = tally.now, media = matchMedia;
+  let blocks, crew;
+  const ctx = { fillRect(x, y, w, h) {
+    assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && this.fillStyle, 'the work strays between dots');
+    blocks.push([x, y, w, h, this.fillStyle]);
+  } };
+  const frame = t => {
+    blocks = []; crew = [];
+    sceneWork(ctx, t, ['baths'], 0, 40, 70, 88, { person: (x, y, d, o) => crew.push({ x, y, o }), gust: 0.7 });
+    return JSON.stringify([blocks, crew]);
+  };
+  try {
+    G.works = { baths: G.day };
+    frame(0);
+    const hand = crew.find(c => c.o.hand), load = () => blocks.find(b => b[2] === 13 && b[3] === 1 && b[4] === '#d19a56')[1], down = load();
+    assert(crew.length === 2 && crew.every(c => c.o.aloft && blocks.some(([x, y, w]) => y === c.y && x <= c.x && x + w > c.x)), 'a worker has no plank under his feet');
+    frame(Math.PI / 1.7);
+    assert(load() < down && crew.find(c => c.o.hand).o.hand[1] > hand.o.hand[1], 'the tiles did not rise as the rope was pulled down');
+    frame(0.5 / 1.65);
+    const m = crew.find(c => c.o.item === 'hammer'), [dx, dy] = m.o.hit;
+    assert(m.o.swing === 0.5 && blocks.some(([x, y, w]) => x <= m.x + dx && x + w > m.x + dx && y === m.y + dy), 'the hammer strikes empty air');
+    window.matchMedia = () => ({ matches: true });
+    assert(frame(0) === frame(1), 'the work moves with reduced motion');
+    G.day++; worksTick(); frame(0);
+    assert(!blocks.length && !crew.length, 'dust with reduced motion');
+    window.matchMedia = media;
+    tally.now += 400; frame(0);
+    assert(!crew.length && blocks.some(b => b[4].startsWith('rgba(')), 'the crew did not leave or the dust did not rise');
+    tally.now += 650; frame(0);
+    assert(blocks.some(b => b[4] === '#fffef4'), 'no glint on the new work');
+    tally.now += 250; frame(0);
+    assert(!blocks.length && !crew.length, 'the new building is still covered');
+  } finally { window.matchMedia = media; tally.now = clock; }
+}));
+
 test('the training ground: the men can walk around the equipment at every level and the trough freezes over', () => wholeGame()(function () {
   titleEnd();
   const cv = document.createElement('canvas'), still = yardStill, force = yardForce, painted = [];

@@ -976,7 +976,7 @@ function drawVillage(cv, T) {
     arenaRaised();
     worksTick();
     const jobs = [[['barracks', 'infirmary', 'baths'], lu.x, lu.y, lu.w, lu.h], [['ground'], lu.x + 16, lu.y + 8, lu.w - 32, 18], [['stables', 'eagle'], VIL_STABLE.x, VIL_STABLE.y - 4, VIL_STABLE.w, VIL_STABLE.h + 4], [['stores'], 88, 46, 20, 24], [['smith'], sm.x, sm.y, sm.w, sm.h]];
-    for (const [keys, bx, by, bw, bh] of jobs) { if (worksOn(keys)) sceneScaffold(ctx, T, bx, by, bw, bh, keys[0] === 'ground' ? { men: 1 } : null); const dp = dustOn(keys); if (dp >= 0) sceneDust(ctx, dp, bx, by, bw, bh); }
+    for (const [keys, bx, by, bw, bh] of jobs) sceneWork(ctx, T, keys, bx, by, bw, bh, { ground: keys[0] === 'ground', gust: wx.gust });
   }
   // The doorstep he is heading for.
   const to = villageDestination(), cur = PLACES.find(p => p.key === to);
