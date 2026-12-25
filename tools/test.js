@@ -9305,6 +9305,64 @@ test('the exe ships its own WebView2 runtime for a Windows with none', () => {
   assert(v && u && u[1].endsWith('FixedVersionRuntime.' + v[1] + '.x64.cab'), 'build.ps1 does not say which Fixed Version runtime it ships, and where it is had');
   assert(h && h[1].length === 64, 'build.ps1 does not pin the SHA-256 of the runtime it downloads');
 });
+test('installed mods distinguish folder and local copies, switches, conflicts and current play', () => wholeGame()(function (example) {
+  const page = () => $('#modalBox').innerHTML, reload = () => page().includes('data-act="modsreload"');
+  ACTIONS.mods();
+  assert(modsOpen() && page().includes('No mods yet') && ['modadd', 'modmake', 'modshelp', 'close'].every(a => page().includes(`data-act="${a}"`)) && !reload(), 'empty window offers both routes and the guide');
+  ACTIONS.close();
+  window.modsSaid = [example, { dir: '<broken>', files: { 'mod.json': '?' } }];
+  mem[MODS_KEY] = JSON.stringify([{ dir: 'copy', files: { 'mod.json': JSON.stringify({ id: 'sons-of-scythia', name: 'Local <Scythia>', author: 'A & B' }) } }]);
+  for (const src of modSources()) {
+    const M = readMod(src);
+    M.on = !M.bad;
+    if (M.on) modLay(M);
+    MODS.push(M);
+  }
+  ACTIONS.mods();
+  const folder = 'sons-of-scythia:folder', copy = 'sons-of-scythia:added';
+  assert(page().includes('Installed · 3') && page().includes('1 in play') && page().includes('2 gladiators &middot; 3 events &middot; 2 origins'), 'active total and contents');
+  assert(page().includes('Local &lt;Scythia>') && page().includes('A &amp; B') && page().includes('&lt;broken>') && page().includes('Cannot load'), 'untrusted text and a broken manifest');
+  assert((page().match(/data-act="modremove"/g) || []).length === 1 && (page().match(/data-act="modturn"/g) || []).length === 2, 'only local copies can be removed and broken mods have no switch');
+  assert(!reload() && page().includes('ID conflict') && page().includes('<details') && page().includes('Another mod already has'), 'a conflict at launch needs attention, not a pointless reload');
+  ACTIONS.modturn(folder);
+  assert(modsOff()[0] === folder && page().includes('Off after reload') && page().includes('On after reload') && !page().includes('ID conflict') && reload(), 'next launch gives the id to the local copy');
+  assert(MODS[0].on && !MODS[2].on && page().includes('aria-pressed="false"'), 'current play is untouched');
+  ACTIONS.modturn(folder);
+  assert(!reload() && page().includes('ID conflict'), 'undoing the switch cancels the pending change');
+  ACTIONS.modedit(copy, '2');
+  assert(makerOpen() && makerAt().D.head.name === 'Local <Scythia>', 'Edit opens the right source');
+  makerAt().D.dirty = true; ACTIONS.makerback(); ACTIONS.modedit(folder, '0');
+  assert(modsOpen() && page().includes('Replace draft') && page().includes('Cancel'), 'protect a work in progress');
+  ACTIONS.modcancel('0', 'modedit'); ACTIONS.modedit(folder, '0');
+  assert(modsOpen() && makerAt().D.head.name === 'Local <Scythia>', 'a cancelled answer cannot replace a draft');
+  ACTIONS.modedit(folder, '0');
+  assert(makerOpen() && makerAt().D.head.name === 'The Sons of Scythia', 'explicit confirmation opens the folder');
+}, modFolder(EXAMPLE_MOD)));
+
+test('installed mods keep removal separate from play and show storage errors and fresh reports', () => wholeGame()(function (example) {
+  const key = 'sons-of-scythia:added', page = () => $('#modalBox').innerHTML, remove = () => ACTIONS.modremove(key);
+  mem[MODS_KEY] = JSON.stringify([example]);
+  MODS.push(readMod(modSources()[0]));
+  ACTIONS.mods(); remove();
+  assert(page().includes('Remove copy') && page().includes('original folder') && modsKept().length === 1, 'name the copy before removing it');
+  ACTIONS.modremove(key, '0', null, { detail: 2 });
+  assert(modsKept().length === 1, 'a double click is harmless');
+  ACTIONS.modcancel('0', 'modremove'); remove(); ACTIONS.close(); ACTIONS.mods();
+  assert(!ui.modAsk && modsKept().length === 1, 'closing forgets a pending question');
+  const write = localStorage.setItem;
+  localStorage.setItem = () => { throw new Error('no space'); };
+  ACTIONS.modturn(key);
+  assert(page().includes('could not save') && !modsOff().length && !page().includes('modsreload'), 'failed switch stays as it was');
+  remove(); remove();
+  assert(modsKept().length === 1 && page().includes('role="status"') && !page().includes('modsreload'), 'failed removal keeps the copy');
+  localStorage.setItem = write;
+  assert(!modsKeep({ dir: 'new', files: { 'mod.json': '{"id":"sons-of-scythia","name":"New <mod>"}' } }), 'replace local copy');
+  modsPaint();
+  assert(page().includes('New &lt;mod>') && page().includes('1 problem') && page().includes('Update on reload'), 'show problems from the new version');
+  remove(); remove();
+  assert(!modsKept().length && MODS[0].on && page().includes('Removed the local copy') && page().includes('modsreload'), 'remove storage only until reload');
+}, modFolder(EXAMPLE_MOD)));
+
 test('campaign restart from the Chronicle names the save, cancels safely and replaces only that campaign', () => wholeGame()(function () {
   titleEnd(); slot = 3; newGame(); afterLoad();
   G.label = 'Lucius <the Elder>'; G.dynasty.gen = 3; G.dynasty.boons = ['cook']; G.dynasty.points = 75;
