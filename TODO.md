@@ -18,7 +18,7 @@ What is still to be done to the game, as its owner wrote it down. See [Completed
 
 ## References
 
-- [UI audit](docs/ui-audit.md) — Arena booking (01–03, PR 100), combat decisions and reports (04–06, PR 103), gladiator profiles (07–08, PR 105), school management (09, PR 106), rank-up and perks (10, PR 107), giving a fighter freedom (11, PR 108), market and auction (12, PR 109), blacksmith and forge (13, PR 110), contracts and journeys (14, PR 111), assignment returns (15, PR 112), patrons and favours (16, PR 113), rival houses (17, PR 114), tavern activities (18, PR 115), visiting houses (19, PR 116), a match with a friend (20, PR 117), Chronicle and Annals (21, PR 118), Deeds, Records, Men and Dynasty (22, PR 119), event choices and replies (23, PR 120) and the full map and inset map (24, PR 121) are complete.
+- [UI audit](docs/ui-audit.md) — Arena booking (01–03, PR 100), combat decisions and reports (04–06, PR 103), gladiator profiles (07–08, PR 105), school management (09, PR 106), rank-up and perks (10, PR 107), giving a fighter freedom (11, PR 108), market and auction (12, PR 109), blacksmith and forge (13, PR 110), contracts and journeys (14, PR 111), assignment returns (15, PR 112), patrons and favours (16, PR 113), rival houses (17, PR 114), tavern activities (18, PR 115), visiting houses (19, PR 116), a match with a friend (20, PR 117), Chronicle and Annals (21, PR 118), Deeds, Records, Men and Dynasty (22, PR 119), event choices and replies (23, PR 120), the full map and inset map (24, PR 121) and local arrival and landmark panels (25, PR 122) are complete.
 - [Pixel art inventory](docs/art-checklist/Ludus-Magnus-Art.md) — 455 entries in 22 sections for the art passes after the UI work.
 
 ## Completed

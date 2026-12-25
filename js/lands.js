@@ -72,10 +72,14 @@ function landEnter(name, quiet) {
 // places of the town are left: GUEST_OFF, in places.js.) Asked for while a story is being read, or where
 // the place cannot be walked about, it is simply left.
 const LAND_OUT = [0, 182, 590, 190], LAND_OFF = 236;
+function landNeedsAnswer() {
+  const sc = landOn();
+  return sc && G.pendingEvent && (landShows(G.pendingEvent) || (sc.told && !roomOn()));
+}
 function landOut() {
   const sc = landOn(); if (!sc) return false;
   if (roomOn()) return roomOut();      // (out of a place is one of its answers, and may cost weeks: rooms.js)
-  if (G.pendingEvent && landShows(G.pendingEvent)) return false;
+  if (landNeedsAnswer()) return false;
   const W = landWalkOf(), P = sc.party;
   if (!W || !P || !landIdle()) return landLeave();
   if (P.leaving) return true;
@@ -85,14 +89,18 @@ function landOut() {
 // Back to the road. Not while something is waiting on an answer.
 function landLeave() {
   const sc = landOn(); if (!sc) return false;
-  if (G.pendingEvent && landShows(G.pendingEvent)) return false;
+  if (landNeedsAnswer()) return false;
   prov.scene = null; villageStill();
   render();
   return true;
 }
 // What an answer came to (evopt, in main.js): read beside the picture, and sent away with Continue.
-function landTold(title, html, diff) { const sc = landOn(); if (sc) { sc.told = { title, html, diff: diff || '' }; sc.look = ''; } }
-function landCont() { const sc = landOn(); if (!sc) return; sc.told = null; render(); if (G.pendingEvent) showEvent(); checkEnd(); }
+function landTold(title, html, diff, answer, den) {
+  const sc = landOn(); if (!sc) return;
+  sc.told = { title, html, diff: diff || '', answer, den };
+  sc.look = ''; sc.hover = null;
+}
+function landCont() { const sc = landOn(); if (!sc || !sc.told) return; sc.told = null; render(); if (G.pendingEvent) showEvent(); checkEnd(); }
 // The things in the picture, as it stands now.
 function landSpots() {
   const sc = landOn(), L = sc && landScene(sc.name); if (!L) return [];
@@ -109,7 +117,13 @@ function landSpot(id) {
   // the nearest ground under it; and only when he is there is it spoken to, or looked at and described.
   const W = landWalkOf(), P = sc.party, cx = (s.box[0] + s.box[2]) / 2;
   if (s.go) sc.metAt = s.box;      // (whoever is spoken to stands here: and if he joins the school, it is from here that he walks to it)
-  const act = s.go || (() => { if (landOn() !== sc) return; if (P && Math.abs(cx - P.me.x) > 2) P.me.d = cx > P.me.x ? 1 : -1; sc.look = `<b>${s.name}.</b> ${s.look}`; if (s.on) s.on(); SFX.ui('tick'); landPaintPanel(); });
+  const act = s.go || (() => {
+    if (landOn() !== sc) return;
+    if (P && Math.abs(cx - P.me.x) > 2) P.me.d = cx > P.me.x ? 1 : -1;
+    sc.look = { id, html: `<b>${s.name}.</b> ${s.look}` };
+    if (s.on) s.on();
+    SFX.ui('tick'); landPaintPanel();
+  });
   if (W && P) { const B = landBlocks(W), g = landNear(W, B, P.me.x, P.me.y, s.at ? landFree(W, B, s.at[0], s.at[1]) : landBeside(W, B, s.box, P.me.x));
     if (g && Math.hypot(g.x - P.me.x, g.y - P.me.y) > 3) { P.goal = g; P.then = act; P.stuck = 0; return; } }
   act();
@@ -132,42 +146,65 @@ function landClick(cv, e) {
 
 // ---------- beside the picture ----------
 function landPanelHtml() {
-  if (roomOn()) return roomPanelHtml();      // (the inside of a place: its chart, and what the room asks)
-  const sc = landOn(), n = sc.name, pe = G.pendingEvent, staged = !!pe && landShows(pe) && !!EVENTS[pe.id], lore = taleLore(n) || LORE[n] || '';
-  let body;
-  if (staged) {
-    const E = EVENTS[pe.id];
-    const btns = E.opts.map((o, i) => { const ok = !o.ok || o.ok(pe.c); return `<button class="evopt" data-act="evopt" data-v="${i}" ${ok ? '' : 'disabled'}><span class="k">${i + 1}</span><span>${o.label(pe.c)}</span>${ok ? '' : `<small>${$t('lands.landPanelHtml.btns.not_possible_now')}</small>`}</button>`; }).join('');
-    body = `<div class="lstory"><h3>${E.title}</h3>${eventPeople(pe.c)}<p class="evtext">${E.text(pe.c)}</p><div class="evopts">${btns}</div>
-      <div class="lfoot"><span>${$t('lands.landPanelHtml.your_purse')} <b class="num ${G.denarii < 0 ? 'bad' : ''}">${G.denarii}</b> ${$t('lands.landPanelHtml.denarii')}</span><span>${$t('lands.landPanelHtml.keys_1_length_answer', { length: E.opts.length })}</span></div></div>`;
-  } else if (sc.told) {
-    body = `<div class="lstory"><h3>${sc.told.title}</h3><p class="evtext">${sc.told.html}</p>${sc.told.diff}<div class="row"><button class="primary" data-act="landcont">${$t('lands.landPanelHtml.continue_enter')}</button></div></div>`;
-  } else {
-    const st = landUseState(n), u = st && st.u, words = u ? landUseWords(u) : '', note = G.field.note && G.field.note.day === G.day && String(G.field.note.text).startsWith(`<b>${n}.`) ? G.field.note : null;      // (what was had here this week; not what was had at some other place this morning)
-    const things = landSpots().filter(s => s.id !== 'use' && s.id !== 'leave');
-    body = `<div class="lidle">
-      ${note ? `<div class="dealmsg ${note.ok ? '' : 'bad'}">${note.text}</div>` : ''}
-      ${sc.look ? `<p class="llook">${sc.look}</p>` : ''}
-      ${u && st.wait && !u.off ? `<div class="luse spent"><span>${u.verb}: ${st.why.charAt(0).toLowerCase() + st.why.slice(1)}</span></div>` : u ? `<div class="luse ${u.changed ? 'changed' : ''}"><span>${u.off ? u.off : u.what}${!u.off && words ? ` <i>${words.charAt(0).toUpperCase() + words.slice(1)}.</i>` : ''}</span>
-        ${u.off ? '' : `<button class="${st.why ? '' : 'primary'}" data-act="landuse" ${st.why ? 'disabled' : ''}${tip(st.why || (u.cool > 1 ? $t('lands.landPanelHtml.you_can_use_it_again_after_cool', { cool: u.cool }) : $t('lands.landPanelHtml.you_can_use_it_once_a_week')))}>${u.verb}${st.cost ? ` &middot; ${st.cost}` : ''}<span class="key">F</span></button>`}
-        ${st.why && !u.off ? `<small class="hwhy">${st.why}</small>` : ''}</div>` : ''}
-      ${things.length ? `<div class="lspots">${$t('lands.landPanelHtml.here_join', { join: things.map(s => `<button class="mini ${s.go ? 'primary' : ''}" data-act="landspot" data-v="${s.id}">${s.name}</button>`).join('') })}</div>` : ''}</div>`;
+  if (roomOn()) return roomPanelHtml();
+  const sc = landOn(), n = sc.name, pe = G.pendingEvent, told = sc.told;
+  const E = pe && landShows(pe) && EVENTS[pe.id], lore = taleLore(n) || LORE[n];
+  const heading = `<header>${campSign('pin')}<h2>${n}</h2>${eventPurse(told ? told.den : undefined)}</header>`;
+  if (told || E) {
+    const next = told && pe && EVENTS[pe.id];
+    const actions = told ? `<h3>${$t('main.events.answer')}</h3><div class="evchosen">${told.answer}</div>${told.diff}
+      ${next ? `<div>${$t('main.events.next', { title: next.title })}</div>` : ''}
+      <button class="primary" data-act="landcont" aria-keyshortcuts="Enter">${$t('lands.landPanelHtml.continue_enter')}</button>` : eventAnswers(pe);
+    return `<div class="landmark">${heading}<div class="landcols">
+      <div class="landwords"><h3>${told ? told.title : E.title}</h3>
+        ${told ? '' : eventPeople(pe.c, pe.id)}<div class="evtext">${told ? told.html : E.text(pe.c)}</div></div>
+      <div class="evpanel">${actions}</div></div></div>`;
   }
-  return `<div class="lhead"><div class="lt"><b>${n}</b><small>${lore}</small></div></div>${body}`;
+  const note = G.field.note, here = note && note.day === G.day && String(note.text).startsWith(`<b>${n}.`);
+  const spots = landSpots().filter(s => s.id !== 'use' && s.id !== 'leave');
+  const buttons = spots.map(s => `<button data-act="landspot" data-v="${s.id}"${sc.look && sc.look.id === s.id ? ' aria-current="true"' : ''} class="${s.go ? 'primary' : ''}${sc.hover === s.id ? ' lit' : ''}">
+    ${s.go ? '<i aria-hidden="true">!</i>' : campSign('eye')}${s.name}</button>`).join('');
+  return `<div class="landmark">${heading}<div class="landcols">
+    <div class="landwords">${lore ? `<p>${lore}</p>` : ''}
+      ${here ? `<div class="dealmsg${note.ok ? '' : ' bad'}" role="status">${note.text}</div>` : ''}
+      ${landOffer(landUseState(n))}</div>
+    ${buttons ? `<div class="landpoints"><h3>${$t('lands.panel.explore')}</h3>
+      <div class="lspots">${buttons}</div>
+      <div class="llook" role="status">${sc.look ? sc.look.html : $t('lands.panel.point')}</div></div>` : ''}</div></div>`;
 }
-// The way out, for the bottom right corner of the picture (sceneOutSet, in main.js): back to the road from a landmark,
-// once whatever is being asked there has been answered; and from the inside of a place, what its room allows (roomOutHtml).
+// A question can follow a reply. Finish reading the reply before taking the next decision.
 function landOutHtml() {
   if (roomOn()) return roomOutHtml();
-  const pe = G.pendingEvent, staged = !!pe && landShows(pe) && !!EVENTS[pe.id];
-  return `<button class="leave" data-act="landleave" ${staged ? 'disabled' : ''}${tip(staged ? $t('lands.landOutHtml.this_must_be_answered_first') : $t('lands.landOutHtml.back_to_the_road_the_map_of_the'))}>${$t('lands.landOutHtml.leave_esc')}</button>`;
+  const blocked = landNeedsAnswer();
+  const hint = blocked ? $t('lands.landOutHtml.this_must_be_answered_first') : $t('lands.landOutHtml.back_to_the_road_the_map_of_the');
+  const back = `<span class="roadlong">${$t('lands.landWayOut.name.back_to_the_road')}</span><span class="roadshort">${$t('lands.panel.leave')}</span>`;
+  return `<button class="leave" data-act="landleave"${blocked ? ' disabled' : ' aria-keyshortcuts="Escape"'}${tip(hint)}>${campSign('route')}${back}${blocked ? '' : '<span class="key">Esc</span>'}</button>`;
 }
 function landPaintPanel() {
   const el = document.getElementById('landPanel'); if (!el || !landOn()) return;
+  const active = document.activeElement, keep = active && active.dataset && active.dataset.act === 'landspot' && active.dataset.v;
   el.innerHTML = landPanelHtml();
   if (typeof sceneOutSet === 'function') sceneOutSet('landOut', landOutHtml());
   if (typeof paintEventArt === 'function') paintEventArt();
+  if (roomOn()) return;
+  if (keep && landIdle()) {
+    const row = Array.from(el.querySelectorAll('[data-act="landspot"]')).find(b => b.dataset.v === keep);
+    if (row) row.focus({ preventScroll: true });
+  }
+  if (!landIdle()) el.scrollTop = 0;
 }
+// Pointing at a name or reaching it with Tab picks out the same thing as pointing at the picture.
+function landLight(id) {
+  const sc = landOn(); if (!sc || sc.hover === id) return;
+  sc.hover = id;
+  if (!roomOn()) for (const row of document.querySelectorAll('#landPanel [data-act="landspot"]')) row.classList.toggle('lit', row.dataset.v === id);
+}
+function landPointName(e) {
+  const sc = landOn(); if (!sc || roomOn()) return;
+  const row = e.target.closest('[data-act="landspot"]');
+  landLight(row ? row.dataset.v : null);
+}
+
 // Called whenever the province is laid out afresh (renderWilds, in province.js).
 function landRender() {
   const box = document.getElementById('land'), wilds = document.getElementById('wilds'), sc = landOn(); if (!box || !wilds) return;
@@ -175,11 +212,20 @@ function landRender() {
   const on = !!landOn();
   wilds.classList.toggle('scene', on); box.hidden = !on;
   if (!on) return;
+  const panel = document.getElementById('landPanel');
+  if (panel && !panel._wired) {
+    panel._wired = true;
+    panel.addEventListener('mouseover', landPointName);
+    panel.addEventListener('focusin', landPointName);
+    const clear = () => { if (!roomOn()) landLight(null); };
+    panel.addEventListener('mouseleave', clear);
+    panel.addEventListener('focusout', clear);
+  }
   const cv = document.getElementById('landCanvas');
   if (cv && !cv._wired) {
     cv._wired = true;
-    cv.addEventListener('mousemove', e => { const s2 = landOn(); if (!s2) return; const p = landPoint(cv, e), s = landIdle() ? landAt(p.x, p.y) : null; s2.hover = s ? s.id : null; cv.style.cursor = s ? 'var(--cur-hand)' : ''; });
-    cv.addEventListener('mouseleave', () => { const s2 = landOn(); if (s2) s2.hover = null; });
+    cv.addEventListener('mousemove', e => { const s2 = landOn(); if (!s2) return; const p = landPoint(cv, e), s = landIdle() ? landAt(p.x, p.y) : null; landLight(s ? s.id : null); cv.style.cursor = s ? 'var(--cur-hand)' : ''; });
+    cv.addEventListener('mouseleave', () => landLight(null));
   }
   if (cv) cv.setAttribute('aria-label', $t('lands.landRender.v_a_picture_of_the_place', { v: roomOn() ? roomTitle() : sc.name }));
   landPaintPanel();

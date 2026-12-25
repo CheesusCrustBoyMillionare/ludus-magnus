@@ -4520,13 +4520,22 @@ function eventChoices(pe) {
   }).join('');
 }
 
+function eventPurse(den) {
+  const previous = den !== undefined && den !== G.denarii ? `<span>${$t('main.events.before', { n: den })}</span>` : '';
+  return `<div class="evpurse">${campSign('purse')}<span>${$t('main.market.purse')}</span>${previous}
+    <b class="num${G.denarii < 0 ? ' bad' : ''}">${$t('main.market.denarii', { n: G.denarii })}</b></div>`;
+}
+function eventAnswers(pe) {
+  const E = EVENTS[pe.id];
+  const keys = E.opts.length === 1 ? '1' : '1–' + Math.min(9, E.opts.length);
+  return `<h3>${$t('main.events.choose')}<span>${$t('main.events.keys', { keys })}</span></h3><div class="evopts">${eventChoices(pe)}</div>`;
+}
+
 // A decision and its reply share the same place, title and purse. Remember the words chosen before
 // the answer changes the school, and show the actual changes separately from what was offered.
 function eventWindow(pe, text, answer, before) {
   const E = EVENTS[pe.id], reply = !!before;
-  const previous = reply && before.den !== G.denarii ? `<span>${$t('main.events.before', { n: before.den })}</span>` : '';
-  const purse = `<div class="evpurse">${campSign('purse')}<span>${$t('main.market.purse')}</span>${previous}
-    <b class="num${G.denarii < 0 ? ' bad' : ''}">${$t('main.market.denarii', { n: G.denarii })}</b></div>`;
+  const purse = eventPurse(reply ? before.den : undefined);
   let panel;
   if (reply) {
     const next = modalQueue.length === 1 && G.pendingEvent && EVENTS[G.pendingEvent.id];
@@ -4534,10 +4543,7 @@ function eventWindow(pe, text, answer, before) {
       ${eventDiff(before)}
       <div class="evcontinue">${next ? `<div>${$t('main.events.next', { title: next.title })}</div>` : ''}
         <button class="primary" data-act="close" aria-keyshortcuts="Enter">${$t('main.ACTIONS.evopt.continue_enter')}</button></div>`;
-  } else {
-    const keys = E.opts.length === 1 ? '1' : '1–' + Math.min(9, E.opts.length);
-    panel = `<h3>${$t('main.events.choose')}<span>${$t('main.events.keys', { keys })}</span></h3><div class="evopts">${eventChoices(pe)}</div>`;
-  }
+  } else panel = eventAnswers(pe);
   return `<div class="ev">
     <header><h2>${E.title}</h2><span>${$t('main.assignment.week', { n: G.day })}</span></header>
     <div class="evstory">${eventArt(pe.id)}${reply ? '' : eventPeople(pe.c, pe.id)}<div class="evtext">${text}</div></div>
@@ -5221,13 +5227,21 @@ const ACTIONS = {
     if (typeof roomWalks === 'function' && roomWalks(+v)) return;      // (in the room of a place he walks over to an opening before he takes it: rooms.js)
     const inLand = typeof landShows === 'function' && landShows(pe);      // answered beside the picture of a place, not in a window
     if (!inLand && !modalQueue[0]?.includes('data-act="evopt"')) return;      // the next question may still be behind a reply
-    const before = eventSnap(), answer = inLand ? '' : option.label(pe.c);
+    if (inLand && landOn().told) return;
+    const room = inLand && roomOn();
+    const before = eventSnap(), answer = room ? '' : option.label(pe.c);
     const res = option.run(pe.c);
     if (G.field && G.field.fight) { G.pendingEvent = null; save(); if (!inLand) closeModal(); startWildFight(); return; }       // it has come to blows
     log(`${E.title}: ${res}`);
     const title = E.title;
     G.pendingEvent = null; nextEvent(); save();
-    if (inLand) { landTold(title, res, eventDiff(before)); render(); if (G.pendingEvent) showEvent(); return; }
+    if (inLand) {
+      landTold(title, res, eventDiff(before), answer, before.den);
+      render();
+      // A room prepares its next opening immediately. At a landmark, Continue brings up the next question.
+      if (G.pendingEvent && (room || !landOn())) showEvent();
+      return;
+    }
     modalQueue[0] = eventWindow(pe, res, answer, before);
     paintModal(); render();
     if (G.pendingEvent) showEvent();          // another matter is waiting behind this one
@@ -5944,8 +5958,8 @@ const ACTIONS = {
     const button = $(prov.big ? '#camp [data-act=bigmap]' : '#mapOrder button');
     if (button && button.focus) button.focus({ preventScroll: true });
   },
-  scout() { if (!G.field || placeNow()) return; prov.big = false; prov.night = performance.now(); campScout(); SFX.ui('discover'); fieldDayDone(); },
-  makecamp() { if (!G.field || placeNow()) return; prov.big = false; prov.night = performance.now(); G.field.march = 0; fieldDay('camp'); SFX.ui('camp'); fieldDayDone(); },      // a rested column starts next week with a whole day's march
+  scout() { if (!G.field || placeNow() || (prov.scene && landNeedsAnswer())) return; prov.big = false; prov.night = performance.now(); campScout(); SFX.ui('discover'); fieldDayDone(); },
+  makecamp() { if (!G.field || placeNow() || (prov.scene && landNeedsAnswer())) return; prov.big = false; prov.night = performance.now(); G.field.march = 0; fieldDay('camp'); SFX.ui('camp'); fieldDayDone(); },      // a rested column starts next week with a whole day's march
   landuse() {
     if (!G.field || G.pendingEvent) return;
     const n = landmarkHere(), st = n && landUseState(n); if (!st || st.why) return;
@@ -6738,7 +6752,7 @@ document.addEventListener('keydown', e => {
     e.preventDefault(); e.stopPropagation(); ACTIONS.petcancel(); return;
   }
   if (G.field && $('#arena').hidden && typeof prov !== 'undefined' && prov.big) return;      // the whole map is up: Esc folds it
-  if (G.field && $('#arena').hidden && typeof landIdle === 'function' && landIdle()) return;      // a place is being looked at, and nothing there waits on an answer: Esc goes back to the road
+  if (G.field && $('#arena').hidden && typeof landIdle === 'function' && (landIdle() || (landOn() && !roomOn()))) return;      // in a landmark Esc follows the return button, including when an answer is needed
   e.preventDefault(); e.stopPropagation();
   ACTIONS.menu();
 }, true);

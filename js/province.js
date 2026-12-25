@@ -7597,19 +7597,35 @@ function campUpdate() {
     update('placeList', rows);
   }
   const home = document.getElementById('campHome'), way = wayTo(WILD.TOWN.x, WILD.TOWN.y);
-  if (home && home.dataset.way !== way) {
+  if (home && !home.disabled && home.dataset.way !== way) {
     home.dataset.way = way;
     home.dataset.tip = way + '\n' + $t('province.renderWilds.body.sends_the_column_back_to_the');
   }
 }
 
-// The landmark the column has walked up to: what it is, what a story has made of it, and what can be had there.
+// At the roadside or inside the picture, an action has the same price, effects and reason for waiting.
+function landOffer(st, brief) {
+  if (!st) return '';
+  const { u, cost, why } = st;
+  if (u.off) return `<div class="landwhy">${u.off}</div>`;
+  const words = landUseWords(u), price = cost ? `<span class="num">${$t('main.market.denarii', { n: cost })}</span>` : '';
+  const hint = why || (u.cool > 1 ? $t('province.hereHtml.you_can_use_it_again_after_cool', { cool: u.cool }) : $t('province.hereHtml.you_can_use_it_once_a_week'));
+  return `<div class="landoffer${u.changed ? ' changed' : ''}">
+    ${brief ? '' : `<div>${u.what}</div>`}${words ? `<div class="landgain">${words.charAt(0).toUpperCase() + words.slice(1)}.</div>` : ''}
+    <button data-act="landuse" aria-keyshortcuts="F" class="primary"${why ? ' disabled' : ''}${tip(hint)}>${u.verb}${price}<span class="key">F</span></button>
+    ${why ? `<div class="landwhy">${why}</div>` : ''}</div>`;
+}
 function hereHtml() {
-  const n = landmarkHere(), st = n && landUseState(n); if (!st || prov.scene) return '';      // (while the place itself is being looked at, all this is beside its picture)
-  const { u, cost, why } = st, words = landUseWords(u), told = taleLore(n), pic = typeof LAND_SCENES !== 'undefined' && !!LAND_SCENES[n];
-  return `<div class="here ${u.changed ? 'changed' : ''}"><div class="hhead"><b>${n}</b><small>${told || LORE[n] || ''}</small></div>
-    <div class="hbody"><span>${u.off ? u.off : u.what}${!u.off && words ? ` <i>${words.charAt(0).toUpperCase() + words.slice(1)}.</i>` : ''}</span>
-    ${u.off ? '' : `<button class="mini ${why ? '' : 'primary'}" data-act="landuse" ${why ? 'disabled' : ''}${tip(why || (u.cool > 1 ? $t('province.hereHtml.you_can_use_it_again_after_cool', { cool: u.cool }) : $t('province.hereHtml.you_can_use_it_once_a_week')))}>${u.verb}${cost ? ` &middot; ${cost}` : ''}<span class="key">F</span></button>`}${pic ? `<button class="mini" data-act="landenter"${tip($t('province.hereHtml.go_up_to_it_the_place_itself_and'))}>${$t('province.hereHtml.go_up_to_it_v')}</button>` : ''}</div>${why && !u.off ? `<small class="hwhy">${why}</small>` : ''}</div>`;
+  const n = !prov.scene && landmarkHere();
+  if (!n) return '';
+  const st = landUseState(n), pic = typeof LAND_SCENES !== 'undefined' && !!LAND_SCENES[n];
+  if (!st && !pic) return '';
+  const lore = taleLore(n) || LORE[n];
+  return `<div class="here">
+    <div class="heretop"><h2>${campSign('pin')}${n}</h2>
+      ${pic ? `<button class="landvisit" data-act="landenter" aria-keyshortcuts="V"${tip($t('province.hereHtml.go_up_to_it_the_place_itself_and'))}>${$t('province.hereHtml.go_up_to_it_v')}</button>` : ''}</div>
+    ${lore ? `<div class="herelore">${lore}</div>` : ''}
+    ${landOffer(st, pic)}</div>`;
 }
 
 function provFrame(ts) {
@@ -7833,12 +7849,13 @@ function chartPanel(places) {
 }
 
 function campOrders() {
-  const inside = placeNow(), lock = inside ? ' disabled' : '';
+  const inside = placeNow(), waiting = prov.scene && !inside && landNeedsAnswer(), lock = inside || waiting ? ' disabled' : '';
+  const why = waiting && $t('lands.landOutHtml.this_must_be_answered_first');
   return `<div class="campbtns${prov.scene ? ' four' : ''}">
-    <button class="primary" data-act="makecamp"${lock}${tip(inside ? $t('province.renderWilds.body.not_inside_a_place_the_column') : 'makecamp')}>${campSign('camp')}${$t('province.renderWilds.body.make_camp_e')}</button>
-    <button data-act="scout"${lock}${tip($t('province.renderWilds.body.spend_the_week_scouting_from', { v: staffLvl('scout') ? $t('province.renderWilds.body.further_for_your_scout') : $t('province.renderWilds.body.a_scout_would_see_further') }))}>${campSign('eye')}${$t('province.renderWilds.body.scout')}</button>
-    <button id="campHome" data-act="wildgo" data-v="home"${lock}>${campSign('home')}${$t('province.renderWilds.body.go_home_r')}</button>
-    ${prov.scene ? `<button data-act="bigmap"${lock}${tip('bigmap')}>${campSign('map')}${$t('province.renderWilds.body.whole_map')}<span class="key">M</span></button>` : ''}
+    <button class="primary" data-act="makecamp"${lock}${tip(why || (inside ? $t('province.renderWilds.body.not_inside_a_place_the_column') : 'makecamp'))}>${campSign('camp')}${$t('province.renderWilds.body.make_camp_e')}</button>
+    <button data-act="scout"${lock}${tip(why || $t('province.renderWilds.body.spend_the_week_scouting_from', { v: staffLvl('scout') ? $t('province.renderWilds.body.further_for_your_scout') : $t('province.renderWilds.body.a_scout_would_see_further') }))}>${campSign('eye')}${$t('province.renderWilds.body.scout')}</button>
+    <button id="campHome" data-act="wildgo" data-v="home"${lock}${why ? tip(why) : ''}>${campSign('home')}${$t('province.renderWilds.body.go_home_r')}</button>
+    ${prov.scene ? `<button data-act="bigmap"${lock}${tip(why || 'bigmap')}>${campSign('map')}${$t('province.renderWilds.body.whole_map')}<span class="key">M</span></button>` : ''}
   </div>
   <div class="campfoot">
     <button data-act="quests"${tip($t('province.renderWilds.head.everything_the_school_has_been'))}>${campSign('book')}${$t('province.renderWilds.head.quests')}${questsInHand() ? '<i></i>' : ''}</button>

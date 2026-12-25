@@ -578,7 +578,6 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 #camp .campfighter:hover .campface, #camp .campfighter:focus-visible .campface { filter: brightness(1.18); border-color: #ffe4ac; }
 #camp .campfighter:focus-visible, #camp .place:focus-visible { outline-offset: -2px; }
 #camp .campnotes { flex: 0 1 auto; max-height: 175px; overflow: auto; scrollbar-width: thin; }
-#camp .campnotes:has(.here) { min-height: 92px; }
 #camp .lead { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 3px 8px; margin-bottom: 5px; font: 13px/1.35 var(--book); background: #1c140f; border: 1px solid var(--bronze-d); }
 #camp .listnote { padding: 5px 8px; font-size: 13px; }
 #camp .campplaces { flex: 1; min-height: 86px; display: flex; flex-direction: column; container: routes / size; }
@@ -2470,20 +2469,92 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 .lrow.done .end .good, .lrow.done .end .bad, .lrow.done .end .gold { opacity: 1; }
 
 /* the landmark the column stands at, and what it is good for */
-#camp .here { margin: 0 0 6px; padding: 5px 8px 6px; background: #1c140f; border: 1px solid var(--bronze-d); border-left: 3px solid var(--bronze); font-size: 12px; line-height: 1.35; }
-#camp .here.changed { border-left-color: #4a7ab8; }
-#camp .here .hhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-bottom: 3px; }
-#camp .here .hhead b { color: var(--gold); font-family: var(--display); letter-spacing: .04em; }
-#camp .here .hhead small { color: var(--dim); font-size: 11px; font-style: italic; }
-#camp .here .hbody { display: flex; flex-wrap: wrap; gap: 5px; }
-#camp .here .hbody > span { flex: 0 0 100%; min-width: 0; }
-#camp .here .hbody i { color: var(--dim); font-style: normal; }
-#camp .here .hbody button { align-self: flex-start; }
-#camp .here button .key { margin-left: 6px; }
+/* The landmark and the road share one offer, with the price and the reason for waiting in view. */
+#camp .here { margin: 0 0 6px; padding: 9px 12px; background: linear-gradient(105deg,#412a19,#1c130e); border: 1px solid #845932; border-left: 3px solid #d19d52; font: 14px/1.35 var(--book); }
+#camp .herelore { color: #e5c8a5; margin: 4px 0; font-style: italic; }
+#camp .campnotes:has(.here) { min-height: 122px; max-height: 36%; }
+#camp .landvisit, .landoffer button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 34px; max-width: 100%; margin: 7px 0 0; padding: 6px 12px; font: 600 14px/1.24 var(--display); letter-spacing: .02em; white-space: normal; }
+#camp .heretop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px; }
+#camp .landvisit { font-size: 12px; margin: 0; min-height: 29px; padding: 3px 7px; }
+#camp .landoffer { padding-top: 3px; margin-top: 4px; }
+#camp .landoffer button { width: 100%; margin-top: 4px; }
+#camp .heretop h2 { font-size: 15px; gap: 6px; }
+.landoffer { margin-top: 9px; padding-top: 9px; border-top: 1px solid #96643888; }
+.landoffer.changed { border-color: #8fabce; }
+.landoffer .num { font: 15px Georgia, serif; letter-spacing: 0; color: #ffde95; }
+.landoffer button:disabled { opacity: 1; background: #2f231a; color: #cfb899; border: 1px solid #87633c; box-shadow: none; }
+.landgain { color: #ffda91; margin-top: 3px; }
+.landwhy { color: #ffb395; margin-top: 4px; }
+#landPanel:has(.landmark) { container: landmark / inline-size; padding: 0; scrollbar-width: thin; background: var(--grain), linear-gradient(110deg,#382315,#190f0a 55%); }
+#landPanel .landmark { flex: none; padding: 0 18px 10px; color: #f8e7cc; font: 16px/1.44 Georgia, 'Liberation Serif', serif; overflow-wrap: anywhere; }
+.landmark header { display: flex; align-items: center; gap: 8px 12px; padding: 10px 0; border-bottom: 1px solid #a77846; }
+.landmark header > svg { width: 22px; flex: none; color: #e5b76c; }
+#landPanel .landmark h2::before, #landPanel .landmark h2::after { display: none; }
+#landPanel .landmark h2 { flex: 1; margin: 0; padding: 0; border: 0; color: #ffdf9d; font: 650 23px/1.16 var(--display); letter-spacing: .05em; }
+.landmark .evpurse { padding: 0; border: 0; font-size: 15px; }
+.landmark .evpurse b.bad { color: #ffa895; }
+.landcols { display: grid; grid-template-columns: minmax(0, 1.13fr) minmax(0, 1fr); gap: 20px; align-items: start; padding-top: 13px; }
+.landwords:only-child { grid-column: 1 / -1; }
+.landwords > p { margin: 0 0 8px; color: #ecd3ae; font-style: italic; }
+#landPanel .landmark h3 { font-size: 17px; color: #ffdfaa; margin: 0 0 7px; }
+#landPanel .landmark .evtext { font: inherit; }
+#landPanel .landmark .evpanel, .landpoints { padding: 0 0 0 17px; border-left: 1px solid #966438a8; background: none; gap: 7px; }
+#landPanel .landmark .evpanel h3 { margin: 0; }
+.landmark .evopts { gap: 6px; }
+.landmark .evopt { padding: 8px 9px; gap: 8px; font-size: 15px; }
+.landmark .evopt small { display: block; font: 14px/1.25 Georgia, serif; color: #f6d199; }
+.landmark .evopt strong { margin-top: 2px; }
+.landmark .evpanel .chip { margin: 0; font: 14px/1.25 Georgia, serif; letter-spacing: 0; text-transform: none; }
+.landmark .evpanel .chip.good { color: #c8ed99; }
+.landmark .evpanel .chip.red { color: #ffa791; }
+.landmark .evpanel .chip.gold { color: #ffdf93; }
+.landmark .evpanel .evfx .lbl { color: #fce2b5; font-size: 13px; }
+.landmark .evpanel button.primary { font-size: 15px; min-height: 37px; }
+.landmark .lspots { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+.landmark .lspots button { display: flex; align-items: center; gap: 9px; min-width: 0; text-align: left; min-height: 36px; padding: 6px 9px; font: 15px/1.25 Georgia, serif; letter-spacing: 0; }
+.landmark .lspots button.primary { grid-column: 1 / -1; font-weight: 700; }
+.lspots svg, .lspots i { flex: none; color: #f3cb7e; width: 17px; }
+.lspots i { background: #ffdb85; color: #2e180c; text-shadow: none; text-align: center; font: bold 15px/18px Georgia,serif; }
+.lspots [aria-current], .lspots button.lit, .lspots button:focus-visible { border-color: #f4c575; background: #65411f; box-shadow: inset 3px 0 #ebbb64; }
+#landPanel .llook { margin: 10px 0 0; color: #ebd3b0; font-size: 15px; line-height: 1.38; }
+#landPanel .llook b { color: #ffde96; }
+#landOut button[data-act="landleave"] { display: flex; align-items: center; gap: 7px; min-height: 34px; background: #28190ff5; color: #ffe0a3; border: 1px solid #e1ad62; }
+#landOut button[data-act="landleave"]:disabled { opacity: 1; background: #30271e; color: #c6b599; border-color: #937956; }
+#landOut button[data-act="landleave"]:enabled:hover { background: #59381c; }
+#landOut svg { width: 17px; }
+#landOut .roadshort { display: none; }
+@media (max-width: 1199px), (max-height: 650px) {
+  #landOut .roadshort { display: inline; }
+  #landOut .roadlong { display: none; }
+}
+@container landmark (min-width: 628px) and (max-width: 820px) {
+  #landPanel .landmark { padding: 0 12px 9px; font-size: 14px; line-height: 1.34; }
+  .landcols { gap: 13px; padding-top: 10px; }
+  .landmark header { padding: 9px 0; }
+  #landPanel .landmark h2 { font-size: 19px; }
+  #landPanel .landmark h3 { font-size: 15px; }
+  #landPanel .landmark .evpanel, .landpoints { padding-left: 12px; }
+  .landmark .evopt, .landmark .lspots button { padding: 6px; font-size: 14px; }
+}
+@container landmark (max-width: 627px) {
+  #landPanel .landmark { padding: 0 12px 12px; font-size: 15px; }
+  .landmark header { flex-wrap: wrap; padding: 10px 0; gap: 5px 9px; }
+  #landPanel .landmark h2 { font-size: 19px; }
+  .landcols { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  #landPanel .landmark .evpanel, .landpoints { border: 0; border-top: 1px solid #a77846; padding: 10px 0 0; }
+}
+@container landmark (max-width: 480px) {
+  .landmark .evpurse { flex-basis: 100%; }
+}
+@media (max-width: 820px) {
+  #landPanel:has(.landmark) { flex: none; overflow: visible; }
+  #landOut button[data-act="landleave"] { min-height: 26px; padding: 2px 6px; font-size: 11px; letter-spacing: 0; }
+  #landOut button[data-act="landleave"] svg { display: none; }
+}
+
 #camp:has(.here) .campheading { padding-bottom: 5px; }
 #camp:has(.here) .campflag { width: 47px; }
 #camp:has(.here) .campparty, #camp:has(.here) #campNow { padding: 6px 0 9px; }
-#camp .here .hwhy { display: block; margin-top: 2px; color: #f08a7c; font-size: 11px; }
 #modal { inset: auto; left: 0; top: 0; width: var(--vw, 100vw); height: var(--vh, 100vh); box-sizing: border-box; }      /* measured in enlarged pixels, like the rest */
 #modal { display: block; padding: 0; }
 #modalBox { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: calc(100% - 32px); }      /* centred on itself, whatever the enlargement */
@@ -3100,20 +3171,10 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 #landPanel .lhead small { color: var(--dim); font-size: 13px; font-style: italic; }
 #landPanel button .key { margin-left: 8px; font: 10px Consolas, monospace; }
 #landPanel h3 { margin: 0 0 4px; font: 700 15px var(--display); letter-spacing: .06em; color: var(--text); }
-#landPanel .lstory, #landPanel .lidle { max-width: 760px; display: flex; flex-direction: column; gap: 8px; }
+#landPanel .lstory { max-width: 760px; display: flex; flex-direction: column; gap: 8px; }
 #landPanel .evtext { margin: 0; font-size: 15px; line-height: 1.5; }
-#landPanel .llook { margin: 0; font-size: 14px; line-height: 1.45; }
-#landPanel .llook b { color: var(--gold); font-family: var(--display); letter-spacing: .04em; }
 #landPanel .lfoot { display: flex; justify-content: space-between; font-size: 12px; color: var(--dim); }
 #landPanel .lfoot b { color: var(--text); } #landPanel .lfoot b.bad { color: #f08a7c; }
-#landPanel .luse { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 7px 10px; background: #1c140f; border: 1px solid var(--bronze-d); border-left: 3px solid var(--bronze); font-size: 14px; line-height: 1.4; }
-#landPanel .luse.changed { border-left-color: #4a7ab8; }
-#landPanel .luse > span { flex: 1 1 320px; min-width: 0; }
-#landPanel .luse i { color: var(--dim); font-style: normal; }
-#landPanel .luse button { flex: none; white-space: nowrap; }
-#landPanel .luse .hwhy { flex-basis: 100%; color: #f08a7c; font-size: 12px; }
-#landPanel .lspots { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
-#landPanel .lspots .gl { font: 9px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); margin-right: 4px; }
 #landPanel .dealmsg { margin: 0; }
 #landPanel .row { margin: 0; }
 /* The inside of a place (rooms.js): the family's chart of it, beside what the room asks. */
@@ -3142,7 +3203,6 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 .rkey span { display: inline-flex; align-items: center; gap: 4px; }
 .rkey svg { width: 14px; height: 14px; overflow: visible; }
 @media (max-width: 820px) { #land { height: auto; width: 100%; max-width: none; aspect-ratio: auto; } }
-#landPanel .luse.spent { color: var(--dim); border-left-color: var(--bronze-d); }
 
 /* ---------- the opening: five pictures and a line under each (intro.js) ---------- */
 #cine { position: fixed; inset: 0; z-index: 40; background: #070504; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(10px, 2.2vh, 26px); padding: 12px 0 16px; transition: opacity .7s ease; }
@@ -3276,7 +3336,6 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
   #wilds.scene #landPanel .lstory > .evopts { grid-column: 2; grid-row: 1 / span 3; align-content: start; }
   #wilds.scene #landPanel .lstory > .lfoot { grid-column: 2; grid-row: 4; }
   #wilds.scene #landPanel .lstory > .row { grid-column: 2; grid-row: 1 / span 3; align-self: start; }
-  #wilds.scene #landPanel .lidle { max-width: none; }
   #wilds.scene #landPanel .rbody .lstory { grid-template-columns: minmax(0, 1fr) minmax(220px, 1fr); gap: 8px 16px; }      /* (the chart of a place stands at the left of both: rooms.js) */
 }
 

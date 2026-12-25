@@ -1,6 +1,6 @@
 # Ludus Magnus · UI audit
 
-**16 open** · [33 completed](#completed)
+**15 open** · [34 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
@@ -17,11 +17,6 @@ The art checklist from #91, developer panel, operating system file pickers, desk
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
 
 ## Province and interiors
-
-- [ ] **25 · Local arrival and landmark panels** — Partial or earlier
-  - Province → arrive at a landmark → Go up to it (V)
-  - The expedition framing, current location card and exit placement share newer work. The landmark’s text, choices, interaction points, replies and return control still need a close look.
-  - [province.js L7538](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/province.js#L7538) · [lands.js L134](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/lands.js#L134) · [lands.js L165](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/lands.js#L165) · [main.js L821](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L821) · [#89](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/89)
 
 - [ ] **26 · Room exploration** — No dedicated pass
   - Enter a ruin, camp, tomb or other interior
@@ -243,6 +238,13 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - Expedition → inset map → Whole map (M)
   - The chart puts the key, march allowance, explored ground and known places beside the map. Pick a place or a point to see the road, danger, arrival week and any warning about the Games. Set out confirms the order. Closing keeps the previous march. The inset follows the same road and shows the column, home, known places and visible bands. Drawn terrain is tracked separately.
   - [province.js L7199](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/province.js#L7199) · [province.js L7339](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/province.js#L7339) · [province.js L7425](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/province.js#L7425) · [province.js L7733](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/province.js#L7733) · [#88](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/88) · [#89](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/89)
+
+### Landmark arrivals and interactions
+
+- [x] **25 · Local arrival and landmark panels** — [PR 122](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/122)
+  - Province → arrive at a landmark → Go up to it (V)
+  - The arrival card and landmark show the same action, price, effects and wait. Each named point connects to its place in the picture. A question shows the purse and numbered choices. The reply keeps the chosen answer, changes and balance in view until Continue. The return to the road waits for an answer.
+  - [province.js L7538](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/province.js#L7538) · [lands.js L134](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/lands.js#L134) · [lands.js L165](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/lands.js#L165) · [main.js L821](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L821) · [#89](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/89)
 
 ### Already redesigned
 
