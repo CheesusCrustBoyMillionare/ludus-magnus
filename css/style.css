@@ -1292,7 +1292,7 @@ body:has(#modal:not([hidden]) .evbox) .tkf { z-index: 29; }
 
 /* ---- saves ---- */
 #modal #modalBox.helpbox, #modal #modalBox.codexbox, #modal #modalBox.perkwide, #modal #modalBox.freebox, #modal #modalBox.marketbox,
-#modal #modalBox.savebox, #modal #modalBox.menubox, #modal #modalBox.questbox, #modal #modalBox.assignmentbox, #modal #modalBox.tavernbox, #modal #modalBox.exchangebox, #modal #modalBox.heirbox {
+#modal #modalBox.savebox, #modal #modalBox.menubox, #modal #modalBox.questbox, #modal #modalBox.assignmentbox, #modal #modalBox.tavernbox, #modal #modalBox.exchangebox, #modal #modalBox.heirbox, #modal #modalBox.triumphbox {
   width: calc(100% - 24px); max-width: 1020px; max-height: calc(var(--vh, 100vh) - 26px); padding: 14px 20px;
   color: #ffefd1; background: var(--grain), radial-gradient(ellipse at top, #503121, #251712 78%);
   border-color: #d7a656; box-shadow: 0 0 0 3px #502f1c, 0 0 0 4px #c18c43, inset 0 0 0 4px #1a0d09, inset 0 0 0 5px #83582d, 0 18px 52px #000c;
@@ -1870,6 +1870,87 @@ body:has(#modal:not([hidden]) .evbox) .tkf { z-index: 29; }
 .mancol > .dossier { flex: 1 1 auto; min-height: 0; }
 /* The household, read whole: the day's figures are a line under the heading, the steward's word keeps to two lines,
    and when more than four are looking for work each says his piece in one line (the rest is on the tile's tip). */
+
+/* Back from the Emperor's Games. The purple and gold of the imperial box follow the house off the sand. */
+#modal #modalBox.triumphbox { max-width: 808px; overflow: hidden; padding: 7px; container: triumph / inline-size;
+  background: var(--grain), radial-gradient(ellipse at top,#4b2644,#25151b 78%); }
+.triumph { display: flex; flex-direction: column; max-height: calc(var(--vh, 100vh) - 44px); font: 16px/1.45 Georgia,serif; overflow-wrap: anywhere; }
+.triumphbody { overflow: auto; overscroll-behavior: contain; padding: 18px 21px; }
+.triumph .qview { margin: -18px -21px 14px; min-height: clamp(145px,27vh,222px); }
+.triumph .qview::after { background: linear-gradient(0deg,#1e0d18 0%,#1e0d18ce 20%,transparent 65%); }
+.triumph .qcaption { padding: 42px 21px 13px; }
+#modalBox .triumph h2, #modalBox .triumph .qcaption h3 { margin: 3px 0 0; padding: 0; border: 0;
+  color: #ffe7ad; font: 600 27px/1.2 var(--display); letter-spacing: .04em; text-shadow: 0 2px 3px #110911; }
+.triumphroll, .triumphask, .triumphnote, .triumphfoot { display: flex; align-items: center; gap: 14px; }
+.triumphroll, .triumphask { margin: -18px -21px 15px; padding: 12px 21px; border-bottom: 1px solid #a57840;
+  background: linear-gradient(100deg,#592d55,#392038 63%,#291722); color: #f8dfc3; }
+.triumphroll { margin-top: -14px; padding-block: 10px; }
+.triumphroll svg, .triumphask svg { flex: none; width: 68px; filter: drop-shadow(0 2px 2px #190c10); }
+.triumph strong { display: block; font: 700 18px/1.25 Georgia,serif; color: #ffdb8c; margin-bottom: 3px; }
+.triumphnote, #modalBox .triumphlast { background: #140a0cb0; padding: 12px 15px; border-left: 3px solid #cd9851; margin: 15px 0 0; color: #f4dec5; }
+.triumphnote svg { width: 30px; flex: none; color: #ecc47d; }
+#modalBox .triumphbody > p:last-child, #modalBox .triumphask p { margin-bottom: 0; }
+#modalBox .triumphlast { font-style: italic; }
+.triumphgifts { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,205px),1fr)); gap: 11px; }
+.triumphgifts button { display: flex; flex-direction: column; align-items: center; padding: 16px; gap: 9px;
+  font: 15px/1.38 Georgia,serif; color: #fae5c8; letter-spacing: 0; text-transform: none; text-align: left;
+  border: 1px solid #936638; background: linear-gradient(145deg,#4b2e22,#25150f); box-shadow: inset 0 1px #ffc97738; }
+.triumphgifts button:hover:not(:disabled) { background: #58352a; border-color: #e9b571; }
+.triumphgifts button[aria-pressed=true], .triumphgifts button[aria-pressed=true]:hover:not(:disabled) {
+  background: linear-gradient(150deg,#663855,#391e33); border-color: #ffd283; box-shadow: inset 0 -4px #f6c982; }
+.triumphgifts svg { width: 32px; height: 32px; color: #f6c777; }
+.triumphgifts strong { text-align: center; }
+.triumphgifts span { flex: 1; width: 100%; }
+.triumphgifts em { border-top: 1px solid #bd8e58; width: 100%; text-align: center; padding-top: 9px; margin-top: 6px;
+  font: 600 13px/1.2 var(--display); letter-spacing: .05em; color: #ffda91; }
+.triumphgifts [aria-pressed=true] em::before { content: '✓ '; }
+.triumphfoot { padding: 12px 17px; border-top: 1px solid #a57840; justify-content: flex-end; background: #170d10; }
+.triumphfoot span { flex: 1; color: #ffdf96; text-align: center; }
+.triumphfoot button { min-height: 38px; padding: 7px 15px; }
+.triumphfoot button:disabled { filter: saturate(.3); opacity: .7; }
+#modalBox .triumphfoot .row { margin: 0; }
+#modalBox .triumph button:focus-visible { outline: 2px solid #fff1c2; outline-offset: 2px; }
+@container triumph (max-width: 700px) {
+  .triumphbody { padding: 12px; }
+  .triumph .qview { margin: -12px -12px 12px; min-height: 145px; }
+  .triumph .qcaption { padding: 28px 12px 9px; }
+  .triumphroll, .triumphask { margin: -12px -12px 12px; padding: 10px 12px; gap: 9px; }
+  .triumphroll svg, .triumphask svg { width: 48px; }
+  .triumphroll { font-size: 14px; }
+  #modalBox .triumph h2, #modalBox .triumph .qcaption h3 { font-size: 21px; }
+  .triumphgifts { grid-template-columns: minmax(0,1fr); gap: 8px; }
+  .triumphgifts button { display: grid; grid-template-columns: 24px 1fr auto; gap: 5px 9px; padding: 10px 12px; }
+  .triumphgifts strong { font-size: 16px; text-align: left; margin: 0; }
+  .triumphgifts svg { width: 23px; height: 23px; }
+  .triumphgifts span { grid-column: 1 / -1; grid-row: 2; }
+  .triumphgifts em { grid-column: 3; grid-row: 1; min-width: 70px; border: 0; padding: 0; margin: 0; font-size: 12px; }
+  .triumphfoot { font-size: 14px; padding: 9px; gap: 7px; }
+  .triumphfoot button { font-size: 13px; padding: 6px 10px; }
+}
+@container triumph (max-width: 490px) {
+  .triumphfoot { flex-wrap: wrap; justify-content: space-between; }
+  .triumphfoot span { flex-basis: 100%; order: -1; }
+  .triumphfoot > :last-child { margin-left: auto; }
+  #modalBox .triumphfoot .row { justify-content: flex-end; }
+  .triumphnote { display: block; }
+  .triumphnote svg { float: left; margin-right: 8px; width: 22px; }
+}
+@container triumph (max-width: 340px) {
+  .triumphgifts button { grid-template-columns: 1fr auto; padding: 9px; }
+  .triumphgifts svg { display: none; }
+  .triumphgifts em { grid-column: 2; }
+}
+@media (max-height: 470px) {
+  .triumph .qview { min-height: 100px; }
+  .triumphask, .triumphroll { padding-block: 6px; margin-bottom: 9px; }
+  .triumphask svg, .triumphroll svg { width: 45px; }
+  #modalBox .triumphask p { margin-top: 4px; }
+  #modalBox .triumph h2, #modalBox .triumph .qcaption h3 { font-size: 19px; }
+  .triumphgifts button { padding: 9px 11px; gap: 5px; }
+  .triumphgifts svg { width: 23px; height: 23px; }
+  .triumphgifts strong { font-size: 16px; }
+  .triumphfoot { padding-block: 8px; }
+}
 
 /* The succession. Keep the steps, balance and way forward in sight while the roster or ledger scrolls. */
 #modal #modalBox.heirbox { max-width: 844px; padding: 7px; container: succession / inline-size; overflow: hidden; }

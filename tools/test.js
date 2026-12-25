@@ -9305,6 +9305,66 @@ test('the exe ships its own WebView2 runtime for a Windows with none', () => {
   assert(v && u && u[1].endsWith('FixedVersionRuntime.' + v[1] + '.x64.cab'), 'build.ps1 does not say which Fixed Version runtime it ships, and where it is had');
   assert(h && h[1].length === 64, 'build.ps1 does not pin the SHA-256 of the runtime it downloads');
 });
+test('campaign victory records the finalists, keeps the offer through a reload and saves one confirmed boon', () => wholeGame()(function () {
+  titleEnd(); slot = 1; newGame(); afterLoad();
+  const html = () => $('#modalBox').innerHTML, reload = () => { G = readSlot(slot); migrate(); afterLoad(); };
+  G.day = GAMES_EVERY * 40; G.fame = FINAL_FAME; G.arenaBuilt = tier(); G.summoned = true;
+  Object.assign(sagaOf(), { ch: 14, path: 'justice', brennus: 'home' });
+  while (G.roster.length < 3) G.roster.push(welcome(makeGladiator(44)));
+  G.roster[0].name = 'Aulus <the Elder>';
+  genBouts();
+  const b = G.bouts.find(x => x.final), B = createBattle(G.roster.slice(0, 3), boutEnemies(b), { noIntro: true });
+  B.winner = 0; B.time = 19; B.excSum = 13;
+  applyBoutResult(b, B, 0, 1);
+  const fame = G.fame;
+  showModal('earlier notice'); checkEnd(); checkEnd();
+  assert(html() === 'earlier notice' && modalQueue.length === 2 && readSlot(slot).wonShown, 'only one victory, after any existing report');
+  ACTIONS.close();
+  assert(isTriumph(html()) && html().includes('data-evart="arena"') && html().includes('Aulus &lt;the Elder>') &&
+    html().includes(SAGA_PATHS.justice.after) && html().includes('week ' + G.day) && html().includes(fame + ' fame'), 'winning card, week and story on the announcement');
+  ACTIONS.sagareward();
+  assert(Object.values(SAGA_BOONS).every(B => html().includes(B.what())) && html().includes('data-act="sagaboon" disabled'), 'all available effects are visible before choosing');
+  ACTIONS.sagareward('free'); ACTIONS.sagareward('name');
+  assert(html().includes('data-act="sagaboon" data-v="name"') && !sagaOf().boon && G.fame === fame, 'changing the request spends nothing');
+  ACTIONS.sagavictory();
+  assert(html().includes('Ave, lanista') && !sagaOf().boon, 'return to the record before asking');
+  reload(); checkEnd();
+  assert(modalQueue.length === 1 && html().includes('triumphgifts') && !sagaOf().boon, 'a recorded victory still owes its unclaimed boon');
+  showModal('later notice');
+  ACTIONS.sagareward('name'); ACTIONS.sagaboon('name', null, null, { detail: 2 });
+  assert(!sagaOf().boon && G.fame === fame, 'the second click of a double click does not commit a request');
+  ACTIONS.sagaboon('name'); ACTIONS.sagaboon('purse');
+  assert(html().includes(SAGA_PATHS.justice.end) && html().includes(SAGA_BOONS.name.what()) && html().includes('Boon granted') && modalQueue.length === 2, 'the grant and final words precede the next notice');
+  ACTIONS.close(); assert(html() === 'later notice', 'the rest of the queue is preserved');
+  reload();
+  assert(sagaOf().boon === 'name' && G.fame === fame + 400 && !modalQueue.length, 'the reward is saved immediately and never offered twice');
+}));
+
+test('campaign victory honours each ending, a missing chapter, past rewards and unavailable boons', () => wholeGame()(function () {
+  titleEnd(); slot = 1;
+  const html = () => $('#modalBox').innerHTML;
+  for (const path of Object.keys(SAGA_PATHS)) {
+    newGame(); G.won = true; G.day = 507;
+    const gone = path === 'bargain';
+    Object.assign(sagaOf(), { ch: 14, path, brennus: gone ? 'gone' : 'home' });
+    afterLoad();
+    assert(html().includes(SAGA_PATHS[path].after) && !html().includes(SAGA_PATHS[path].end), path + ' opens with the house record');
+    ACTIONS.sagareward();
+    assert(html().includes('data-v="free"') === !gone && html().includes(SAGA_BOONS.name.what()), 'only eligible boons, with the right fame');
+    if (gone) { ACTIONS.sagaboon('free'); assert(!sagaOf().boon, 'Brennus has left'); }
+    const k = gone ? 'purse' : 'free';
+    ACTIONS.sagareward(k); ACTIONS.sagaboon(k);
+    const saved = readSlot(slot).dynasty.saga;
+    assert(saved.boon === k && (!gone || saved.boonAt === G.day) && html().includes(SAGA_PATHS[path].end), path + ' has its own ending');
+    ACTIONS.close(); assert(!modalQueue.length, 'the school can go on');
+  }
+  newGame(); G.won = true; afterLoad();
+  assert(html().includes('Ave, lanista') && !html().includes('sagareward') && html().includes('data-act="close"'), 'no offer before the story begins');
+  ACTIONS.close(); assert(!modalQueue.length, 'no repeated notice');
+  newGame(); G.won = true; Object.assign(sagaOf(), { ch: 14, path: 'pay', boon: 'free' }); afterLoad();
+  assert(html().includes(SAGA_PATHS.pay.end) && !html().includes('sagareward'), 'an heir who already holds a boon gets the last line on the announcement');
+}));
+
 test('house inheritance keeps purchases and choices through a reload and needs a separate confirmation', () => wholeGame()(function () {
   titleEnd(); slot = 1; newGame(); afterLoad();
   const html = () => $('#modalBox').innerHTML, turn = n => ACTIONS.ruinstep(String(n));

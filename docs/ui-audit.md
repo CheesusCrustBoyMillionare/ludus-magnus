@@ -1,6 +1,6 @@
 # Ludus Magnus · UI audit
 
-**11 open** · [38 completed](#completed)
+**10 open** · [39 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
@@ -17,11 +17,6 @@ The art checklist from #91, developer panel, operating system file pickers, desk
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
 
 ## Opening, endings and succession
-
-- [ ] **30 · Victory and the Emperor’s reward** — No dedicated pass
-  - Win the Emperor’s Games
-  - The campaign outcome, ending text, choice of boon and follow-up notice are separate from the victory presentation on the sand. The illustrated example shows the victory notice.
-  - [main.js L3223](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3223) · [main.js L3233](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3233) · [main.js L4500](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4500)
 
 - [ ] **31 · Final defeat and starting over** — No dedicated pass
   - End of a run or Chronicle → abandon
@@ -251,6 +246,13 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - Lose the house in debt, with empty cells or in the field → continue as the heir
   - The fall shows the cause and the house record. Choose a surviving fighter and a family boon when available, spend legacy, then review the inheritance before taking the keys. The welcome shows the new yard, fighters, funds and lasting benefits.
   - [main.js L2780](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2780) · [main.js L2845](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2845) · [main.js L3224](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3224)
+
+### Victory and the Emperor’s reward
+
+- [x] **30 · Victory and the Emperor’s reward** — [PR 128](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/128)
+  - Win the Emperor’s Games → hear the verdict and claim a boon if offered
+  - The victory notice names the finalists and shows the house record and story. Compare the effects of eligible boons before asking for one. The grant includes the closing lines of the story. Reopening a save restores an outstanding offer and keeps a confirmed reward.
+  - [main.js L3223](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3223) · [main.js L3233](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3233) · [main.js L4500](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4500)
 
 ### Already redesigned
 
