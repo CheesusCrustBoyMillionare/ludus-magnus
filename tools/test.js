@@ -10086,6 +10086,32 @@ test('landmark panels keep an answer and its changes ahead of the next question'
   assert(landIdle() && !landOutHtml().includes('disabled') && landLeave(), 'the road opens again');
 }));
 
+test('room exploration numbers only available passages and keeps finds separate until the walk out', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad(); G.tally.wins = 1; G.denarii = 5000; wildEnter();
+  const s = wildSites().find(x => x.kind === 'ruin' && siteLive(x)), S = placeShape(s);
+  Object.assign(G.field, { x: s.x, y: s.y, at: s.id, armed: true, packs: [] });
+  placeOpen(s); const P = placeNow(); placeRaise(P); showEvent();
+  const page = () => $('#landPanel').innerHTML, numbers = () => (page().match(/data-exit=/g) || []).length;
+  assert(page().includes('1 visited · 1 mapped') && page().includes('class="rstub"') && !page().includes('class="rstr"'), 'unknown openings have no preview of their contents');
+  assert(numbers() === S.to[0].length && roomView().ways.every(w => page().includes('data-exit="' + w.i + '"') && page().includes('aria-keyshortcuts="' + (w.i + 1) + '"')), 'each opening has its answer key');
+  assert(roomOutHtml().includes('aria-keyshortcuts="Escape"') && page().includes('Nothing collected yet.'), 'the school can leave the entrance freely');
+  const answer = EVENTS.wPlace.opts[0].label(G.pendingEvent.c);
+  ACTIONS.evopt('0');
+  assert(P.at === S.to[0][0] && page().includes('2 visited') && page().includes('class="evchosen">' + answer) && page().includes('data-act="landcont"'), 'the chosen path stays with the outcome');
+  assert(!numbers() && !roomOutHtml() && !page().includes('data-act="evopt"'), 'the next orders wait for Continue');
+  const it = wildPiece(2);
+  P.met = true; P.carried = [{ coin: 10 }, { coin: 25 }, { it }, { favor: ['temple', 3] }];
+  placeWord(s); const purse = G.denarii;
+  landCont();
+  assert(page().includes('2 visited · ' + S.n + ' mapped') && !page().includes('class="rstub"') && numbers() === S.to[P.at].length, 'bought word fills the chart without marking every room as visited');
+  assert(page().includes('35 denarii') && page().includes(esc(itemName(it))) && page().includes('favour +3') && page().includes(purse + ' denarii') && !G.armoury.includes(it), 'the pending finds and the purse are separate');
+  const out = roomView().out, day = G.day;
+  assert(!roomOut() && roomOutHtml().includes('Turn back · 1 week') && roomOutHtml().includes('aria-keyshortcuts="' + (out + 1) + '"'), 'return time and key match the order');
+  ACTIONS.evopt(out);
+  assert(!placeNow() && G.day === day + 1 && G.armoury.includes(it) && page().includes('Route taken') && !numbers() && !roomOutHtml() && !page().includes(' here walked'), 'the final route and reply show no live position or exits');
+  landCont(); assert(!roomOn(), 'Continue returns to the province');
+}));
+
 test('the quest journal shows one destination at a time and cancels giving up on a change of selection', () => wholeGame()(function () {
   newGame(); G.tally.wins = 1;
   const q = errandNew('honey'), b = postBounty(true), page = () => modalQueue[0] || '';

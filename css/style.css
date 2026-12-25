@@ -3165,22 +3165,71 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 #land[hidden] { display: none; }
 #landCanvas { flex: none; display: block; width: 100%; height: auto; aspect-ratio: 590 / 190; image-rendering: auto; border-bottom: 2px solid var(--bronze-d); }
 #landPanel { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 10px 16px 12px; display: flex; flex-direction: column; gap: 8px; }
-#landPanel .lhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 7px; border-bottom: 1px solid var(--bronze-d); }
-#landPanel .lhead .lt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-width: 0; }
-#landPanel .lhead b { font: 700 17px var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--gold); text-shadow: 0 2px 0 #000; }
-#landPanel .lhead small { color: var(--dim); font-size: 13px; font-style: italic; }
 #landPanel button .key { margin-left: 8px; font: 10px Consolas, monospace; }
 #landPanel h3 { margin: 0 0 4px; font: 700 15px var(--display); letter-spacing: .06em; color: var(--text); }
-#landPanel .lstory { max-width: 760px; display: flex; flex-direction: column; gap: 8px; }
 #landPanel .evtext { margin: 0; font-size: 15px; line-height: 1.5; }
-#landPanel .lfoot { display: flex; justify-content: space-between; font-size: 12px; color: var(--dim); }
-#landPanel .lfoot b { color: var(--text); } #landPanel .lfoot b.bad { color: #f08a7c; }
 #landPanel .dealmsg { margin: 0; }
 #landPanel .row { margin: 0; }
+/* The numbered passages match the picture above and the answers at the right. */
+#landPanel .roompanel { padding: 0 14px 10px; font-size: 15px; line-height: 1.36; }
+#landPanel .roompanel h2 { font-size: 20px; }
+.roompanel header { flex-wrap: wrap; padding: 9px 0; }
+.roompanel header > span { color: #f6d195; border-right: 1px solid #966438; padding-right: 14px; }
+.roomcols { display: grid; grid-template-columns: 25% minmax(0, 1fr) 34%; align-items: start; gap: 16px; padding-top: 11px; }
+#landPanel .roompanel h3 { font-size: 15px; }
+#landPanel .roompanel .evpanel { padding-left: 14px; min-width: 0; }
+.roompanel .evopt { padding: 6px 8px; font-size: 15px; line-height: 1.23; min-width: 0; }
+.roompanel .evopt.lit { background: #704422; box-shadow: inset 3px 0 #f0bc60; border-color: #ffd790; }
+.roompanel .evpanel .evopt strong { font-size: 13px; }
+.roomwords .dim { color: #d6ba94; }
+.roomload { padding-top: 8px; margin-top: 10px; border-top: 1px solid #af824963; }
+.roomload h4 { display: flex; align-items: center; gap: 7px; margin: 0; font: 620 14px/1.32 var(--display); color: #f5d397; }
+.roomload h4 svg { width: 17px; }
+.roomload ul { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; padding: 0; margin: 5px 0; }
+.roomload li { padding: 3px 7px; border: 1px solid #917041; background: #150e08; color: #ffe1a5; font-size: 14px; }
+.roomload small { display: block; color: #d2b999; margin-top: 3px; font-size: 13px; }
+#landPanel .rchart { min-width: 0; gap: 4px; color: #f6d79d; background: radial-gradient(ellipse at top, #372614, #160f09); border: 1px solid #835f34; }
+.roompanel .rchart .gl { font: 600 14px/1.3 var(--display); color: #f7d79f; letter-spacing: .035em; text-transform: none; }
+.roompanel .rchart > svg { width: 100%; height: 96px; }
+.roompanel .rchart .rway { stroke: #ae8961; }
+.roompanel .rchart .rway.walked { stroke: #ffcf6b; stroke-width: 3; }
+.roompanel .rnode.here > circle:first-of-type { stroke: #fff1ba; fill: #8a3020; stroke-width: 3; }
+.roompanel .rnode.walked:not(.here) > circle:first-of-type { stroke: #f0b95f; fill: #583f21; }
+.roompanel .rnode .rstr { font: bold 10px Consolas, monospace; fill: #ffd69c; }
+.roompanel .rnumber rect { fill: #4b2b15; stroke: #e3b668; stroke-width: 1; }
+.roompanel .rnumber text { font: bold 12px Consolas, monospace; fill: #ffe3a6; text-anchor: middle; }
+.roompanel .rnumber.lit rect { fill: #ffdc84; stroke: #fff4c3; }
+.roompanel .rnumber.lit text { fill: #241308; }
+.rcount { text-align: center; font-size: 13px; color: #f4d493; }
+.roompanel .rkey { padding-top: 6px; margin-top: 2px; border-top: 1px solid #856035; color: #e1cbaa; font: 13px/1.2 Georgia,serif; gap: 3px 9px; }
+.roompanel .rkey svg { flex: none; }
+#landOut button.roomturn { display: flex; align-items: center; gap: 7px; min-height: 33px; color: #ffdda0; border: 1px solid #dea85f; background: #28190ff5; letter-spacing: .03em; }
+#landOut button.roomturn:hover { background: #58381c; }
+@container landmark (max-width: 854px) {
+  .roomcols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .roomcols .rchart { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .roompanel .rchart > svg { grid-column: 1; grid-row: 2 / 4; }
+  .roompanel .rchart .rkey { grid-column: 2; grid-row: 1 / 4; align-content: center; margin: 0; padding: 0; border: 0; }
+  .roompanel .rchart .gl { display: none; }
+  .roompanel .rcount { grid-column: 1; grid-row: 1; }
+  #landPanel .roompanel { padding-inline: 10px; font-size: 14px; }
+  #landPanel .roompanel h2 { font-size: 17px; }
+  .roompanel header { gap: 6px 9px; }
+}
+@container landmark (max-width: 627px) {
+  .roomcols { grid-template-columns: minmax(0, 1fr); }
+  .roomcols .rchart { grid-row: auto; }
+  .roompanel .roomwords { grid-row: 1; }
+  #landPanel .roompanel .evpanel { padding-left: 0; }
+  .roompanel header > span { order: 3; flex-basis: 100%; border: 0; }
+  .roompanel .rchart > svg { height: 90px; }
+}
+@media (max-width: 820px) {
+  #landOut button.roomturn { min-height: 26px; padding: 2px 6px; font-size: 11px; }
+  #landOut .roomturn svg { display: none; }
+}
+
 /* The inside of a place (rooms.js): the family's chart of it, beside what the room asks. */
-#landPanel .rbody { display: flex; gap: 18px; align-items: flex-start; min-height: 0; }
-#landPanel .rbody .lstory { flex: 1 1 0; min-width: 0; }
-#landPanel .rchart { flex: 0 1 auto; width: min-content; min-width: 150px; max-width: 38%; }
 .rchart { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; background: #1c140f; border: 1px solid var(--bronze-d); color: var(--dim); }
 .rchart .gl { font: 9px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
 .rchart > svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
@@ -3330,13 +3379,6 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
   #wilds.scene #landCanvas { grid-column: 1 / -1; grid-row: 1; justify-self: center; width: min(100% - 6px, (var(--vh, 100vh) - 342px) * 59 / 19); margin: 3px 0; border: 1px solid var(--edge); box-shadow: 0 0 0 2px var(--bronze), 0 0 0 3px var(--edge); }
   #wilds.scene #landPanel { grid-column: 1; grid-row: 2; margin: 0 0 3px 3px; background: #17100c; box-shadow: 0 0 0 1px var(--edge), 0 0 0 3px var(--bronze-d); }
   #wilds.scene #camp { grid-column: 2; grid-row: 2; }
-  /* what is told at the left, and what may be answered beside it: the whole of it read without scrolling */
-  #wilds.scene #landPanel .lstory { max-width: none; display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap: 8px 22px; align-content: start; }
-  #wilds.scene #landPanel .lstory > * { grid-column: 1; }
-  #wilds.scene #landPanel .lstory > .evopts { grid-column: 2; grid-row: 1 / span 3; align-content: start; }
-  #wilds.scene #landPanel .lstory > .lfoot { grid-column: 2; grid-row: 4; }
-  #wilds.scene #landPanel .lstory > .row { grid-column: 2; grid-row: 1 / span 3; align-self: start; }
-  #wilds.scene #landPanel .rbody .lstory { grid-template-columns: minmax(0, 1fr) minmax(220px, 1fr); gap: 8px 16px; }      /* (the chart of a place stands at the left of both: rooms.js) */
 }
 
 /* ---------- the main menu: the yard at dusk, the name of the game over it and the ways on (main.js) ---------- */

@@ -4525,10 +4525,10 @@ function eventPurse(den) {
   return `<div class="evpurse">${campSign('purse')}<span>${$t('main.market.purse')}</span>${previous}
     <b class="num${G.denarii < 0 ? ' bad' : ''}">${$t('main.market.denarii', { n: G.denarii })}</b></div>`;
 }
-function eventAnswers(pe) {
+function eventAnswers(pe, title) {
   const E = EVENTS[pe.id];
   const keys = E.opts.length === 1 ? '1' : '1–' + Math.min(9, E.opts.length);
-  return `<h3>${$t('main.events.choose')}<span>${$t('main.events.keys', { keys })}</span></h3><div class="evopts">${eventChoices(pe)}</div>`;
+  return `<h3>${title || $t('main.events.choose')}<span>${$t('main.events.keys', { keys })}</span></h3><div class="evopts">${eventChoices(pe)}</div>`;
 }
 
 // A decision and its reply share the same place, title and purse. Remember the words chosen before
@@ -5229,7 +5229,7 @@ const ACTIONS = {
     if (!inLand && !modalQueue[0]?.includes('data-act="evopt"')) return;      // the next question may still be behind a reply
     if (inLand && landOn().told) return;
     const room = inLand && roomOn();
-    const before = eventSnap(), answer = room ? '' : option.label(pe.c);
+    const before = eventSnap(), answer = option.label(pe.c);
     const res = option.run(pe.c);
     if (G.field && G.field.fight) { G.pendingEvent = null; save(); if (!inLand) closeModal(); startWildFight(); return; }       // it has come to blows
     log(`${E.title}: ${res}`);

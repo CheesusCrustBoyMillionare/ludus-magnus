@@ -1,6 +1,6 @@
 # Ludus Magnus · UI audit
 
-**15 open** · [34 completed](#completed)
+**14 open** · [35 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
@@ -15,13 +15,6 @@ The 78 captures show staged game states in Chromium at 1366 × 768 using isolate
 The art checklist from #91, developer panel, operating system file pickers, desktop startup errors and external links are outside the player UI count.
 
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
-
-## Province and interiors
-
-- [ ] **26 · Room exploration** — No dedicated pass
-  - Enter a ruin, camp, tomb or other interior
-  - The small route chart, explored and available rooms, what the party carries, current choices, outcomes and way out use their own panel. The room scenes share these controls.
-  - [rooms.js L141](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/rooms.js#L141) · [rooms.js L157](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/rooms.js#L157) · [rooms.js L172](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/rooms.js#L172)
 
 ## Opening, endings and succession
 
@@ -245,6 +238,13 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - Province → arrive at a landmark → Go up to it (V)
   - The arrival card and landmark show the same action, price, effects and wait. Each named point connects to its place in the picture. A question shows the purse and numbered choices. The reply keeps the chosen answer, changes and balance in view until Continue. The return to the road waits for an answer.
   - [province.js L7538](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/province.js#L7538) · [lands.js L134](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/lands.js#L134) · [lands.js L165](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/lands.js#L165) · [main.js L821](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L821) · [#89](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/89)
+
+### Room exploration
+
+- [x] **26 · Room exploration** — [PR 124](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/124)
+  - Province → enter a ruin, camp, tomb or other interior
+  - The room picture, route chart and choices share passage numbers. The chart shows where the party has been and which paths are still unknown. Carried finds stay separate from the purse until the party returns. The exit shows the time back, and the reply keeps the chosen order and its effects in view.
+  - [rooms.js L141](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/rooms.js#L141) · [rooms.js L157](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/rooms.js#L157) · [rooms.js L172](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/rooms.js#L172)
 
 ### Already redesigned
 
