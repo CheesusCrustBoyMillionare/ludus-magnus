@@ -19,7 +19,7 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
 ## Province and interiors
 
 - [ ] **26 · Room exploration** — No dedicated pass
-  - Enter a ruin, camp, tomb or other interior
+  - Province → enter a ruin, camp, tomb or other interior
   - The small route chart, explored and available rooms, what the party carries, current choices, outcomes and way out use their own panel. The room scenes share these controls.
   - [rooms.js L141](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/rooms.js#L141) · [rooms.js L157](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/rooms.js#L157) · [rooms.js L172](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/rooms.js#L172)
 
