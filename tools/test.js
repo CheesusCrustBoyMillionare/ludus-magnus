@@ -11260,6 +11260,49 @@ test('the training ground: the men can walk around the equipment at every level 
   } finally { yardStill = still; yardForce = force; }
 }));
 
+test('the infirmary: linen and lamplight for the hurt at home, shutters against the rain', () => wholeGame()(function () {
+  titleEnd();
+  const cv = document.createElement('canvas'), force = yardForce, glow = sceneGlow, cloth = sceneCloth;
+  cv.width = 1180; cv.height = 380;
+  let lamps, windows, linen;
+  sceneGlow = (ctx, x, y, r, ...rest) => {
+    if (x > 172 && x < 230 && y === 107 && r === 11) lamps++;
+    if (x > 172 && x < 230 && y === 101 && r === 12) windows++;
+    glow(ctx, x, y, r, ...rest);
+  };
+  sceneCloth = (ctx, x, y, w, h, ...rest) => {
+    if (x > 172 && x < 230 && y === 116 && w === 3 && h === 9) linen++;
+    cloth(ctx, x, y, w, h, ...rest);
+  };
+  const frame = (u, weather) => {
+    lamps = windows = linen = 0;
+    yardForce = { u, weather };
+    const before = JSON.stringify(G);
+    drawYard(cv, 5);
+    assert(before === JSON.stringify(G), 'painting the infirmary changed the school');
+  };
+  try {
+    const g = G.roster[0];
+    for (const man of G.roster) man.injury = 0;
+    for (const lv of [0, 1, 2, 3, 0]) {
+      G.fac.infirmary = lv;
+      g.away = false; g.injury = 3;
+      frame(0.3, 'clear');
+      const hit = yardHits.find(h => h.fac === 'infirmary');
+      assert(hit && hit.school && hit.x0 === 172 && hit.x1 === [208, 216, 224, 230][lv] && hit.y0 === [78, 68, 58, 50][lv] && hit.y1 === YARD.GY, 'the upgrade or click misses the infirmary');
+      assert(linen === 1 && !lamps && yardHits.some(h => h.fighter === g.id), 'the injured man or his dressing is missing in daylight');
+      frame(0.86, 'clear');
+      assert(lamps === 1 && windows === Math.min(lv, 2) && linen === 1, 'the ward is not lit for a patient');
+      frame(0.86, 'rain');
+      assert(lamps === 1 && !windows, 'the shutters must close without putting out the lamp');
+      g.away = true; frame(0.86, 'clear');
+      assert(!lamps && !windows && !linen && !yardHits.some(h => h.fighter === g.id), 'a man away is being tended at home');
+      g.away = false; g.injury = 0; frame(0.86, 'clear');
+      assert(!lamps && !windows && !linen, 'the ward is still in use after recovery');
+    }
+  } finally { sceneGlow = glow; sceneCloth = cloth; yardForce = force; }
+}));
+
 test('the barracks: a cell for every place, a lamp for each man at home and shutters against the rain', () => wholeGame()(function () {
   titleEnd();
   const cv = document.createElement('canvas'), glow = sceneGlow, force = yardForce;

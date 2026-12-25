@@ -1716,6 +1716,141 @@ function barracksWindow(R, win, cx, g, closed) {
   if (cloth) { R(cx - 4, 63, 8, 5, cloth); R(cx - 4, 66, 8, 1, '#f3ce89'); }
 }
 
+// The opening of the canvas shelter becomes the door of the hut and then of the stone ward.
+// The same cot and lamp can be seen through it at every level.
+const INFIRMARY_X = 172, INFIRMARY = [
+  { w: 36, h: 38, pot: 202 }, { w: 44, h: 48, pot: 210 }, { w: 52, h: 58, pot: 218 }, { w: 58, h: 66, pot: 221 }
+];
+function infirmaryFront(R, lv) {
+  const { w, h, pot } = INFIRMARY[lv], x = INFIRMARY_X, y = YARD.GY - h, cx = x + w / 2;
+  const wood = '#794927', dark = '#432a1d', green = '#39704c', leaf = '#579451', flax = '#eee0bf';
+  if (!lv) {
+    // The canvas is tied back against the poles. Each stripe widens towards the scalloped hem.
+    R(x - 1, y + 6, w + 2, h - 6, dark); R(x, y + 6, w, h - 6, '#35231e');
+    for (const d of [-1, 1]) {
+      const pole = cx + d * 17;
+      R(pole - 1, y - 2, 3, h + 2, dark); R(pole, y - 2, 1, h + 2, '#ae7540');
+      R(pole - 1, y - 3, 3, 2, '#c99755'); R(pole, y - 3, 1, 1, flax);
+      for (let j = 0; j < 30; j++) {
+        const n = 4 + Math.floor(Math.abs(j - 15) / 3), l = d < 0 ? pole + 1 : pole - n;
+        R(l, 98 + j, n, 1, '#ab936f'); R(l + 1, 98 + j, n - 2, 1, flax);
+        R(l + (d < 0 ? 1 : n - 2), 98 + j, 1, 1, '#fff5de');
+      }
+      R(pole + (d < 0 ? 0 : -5), 112, 6, 2, green);
+    }
+    for (let i = 0; i < 5; i++) {
+      const l = x - i, b = y - 2 + i;
+      R(l - 1, b, w + 2 * i + 2, 1, dark); R(l, b, w + 2 * i, 1, flax);
+      for (let j = -2; j <= 2; j++) R(cx - 2 + j * (8 + i / 2), b, 4, 1, i < 2 ? '#87b96b' : leaf);
+    }
+    R(x - 5, y + 3, w + 10, 5, dark); R(x - 4, y + 3, w + 8, 1, '#b59764');
+    for (let i = 0; i < 9; i++) {
+      const l = x - 4 + i * 5, c = i % 2 ? flax : green;
+      R(l, y + 4, 5, 3, c); R(l + 1, y + 7, 3, 1, c); R(l, y + 4, 1, 3, i % 2 ? '#c8b288' : '#27513a');
+    }
+  } else {
+    // Timber posts and a lintel, then a shallow arch with a keystone cut from pale stone.
+    const stone = lv >= 2, trim = stone ? '#a88c68' : wood;
+    if (stone) {
+      // The joints of the ashlar alternate along the whitewashed courses.
+      for (let row = 1; y + row * 7 < 92; row++) {
+        for (let l = x + (row % 2 ? 6 : 13); l < x + w - 3; l += 14) R(l, y + row * 7 + 1, 1, 6, '#e6dec9');
+      }
+      for (const l of [x + 2, x + w - 7]) for (let b = y + 7; b <= 87; b += 7) {
+        R(l, b, 5, 7, '#bda788'); R(l, b + 1, 4, 5, '#ddcba8'); R(l, b + 1, 4, 1, '#f5eacf');
+      }
+    }
+    for (const d of [-1, 1]) {
+      const post = cx + d * (stone ? 11 : 9);
+      R(post - 1, 97, 3, 31, trim); R(post, 98, 2, 29, stone ? '#f4e6c7' : '#a87340');
+      R(post - 1, 97, 3, 2, stone ? '#c4ae8c' : '#bd8c4f');
+      if (stone) for (let j = 104; j < 128; j += 8) R(post - 1, j, 3, 1, '#baa581');
+      else {
+        const beam = cx + d * 20;
+        R(beam - 1, y + 3, 3, 14, wood); R(beam, y + 4, 1, 12, '#c5975b');
+        for (let i = 0; i < 7; i++) R(beam - d * i, 95 - i, 2, 2, '#916037');
+      }
+    }
+    if (stone) {
+      for (let j = 0; j < 5; j++) {
+        const half = [6, 9, 11, 12, 12][j];
+        R(cx - half, 93 + j, half * 2, 1, '#997853');
+        R(cx - half + 1, 93 + j, half * 2 - 2, 1, '#e4d2a9');
+        if (j > 1) R(cx - j * 2, 93 + j, j * 4, 1, '#38261d');
+      }
+      R(cx - 2, 92, 4, 3, '#c59a56'); R(cx - 1, 93, 2, 3, '#f5d898');
+      for (const d of [-1, 1]) {
+        R(cx + 7 * d, 94, 1, 2, '#b2976f'); R(cx + 9 * d, 96, 1, 1, '#aa8863');
+      }
+    } else {
+      R(cx - 11, 95, 22, 3, dark); R(cx - 11, 95, 22, 1, '#bd8c4f');
+      R(x + w - 11, 98, 10, 12, wood); R(x + w - 10, 99, 8, 10, dark);
+      for (let j = 0; j < 3; j++) { R(x + w - 9, 100 + j * 3, 6, 2, flax); R(x + w - 5, 100 + j * 3, 1, 2, '#aca48c'); }
+    }
+    R(x, y + 3, w, 3, green); R(x, y + 3, w, 1, leaf);
+    if (lv === 3) {
+      R(x - 4, 84, w + 8, 4, '#a58b66'); R(x - 4, 84, w + 8, 1, '#ffefd2');
+      for (let j = x - 2; j < x + w + 2; j += 4) R(j, 85, 2, 2, '#eadbbb');
+      R(x + 2, 88, w - 4, 3, 'rgba(75,41,17,.18)'); R(x + 2, 88, 3, 40, 'rgba(73,48,22,.21)');
+      R(x + w - 4, 88, 2, 40, 'rgba(73,48,22,.14)');
+      for (const l of [x - 3, x + w - 2]) {
+        R(l, 93, 1, 31, '#a99678'); R(l + 2, 94, 1, 29, '#cdbd9c');
+        R(l - 1, 89, 7, 1, '#8c754f'); R(l - 1, 126, 7, 1, '#b19e7f');
+        R(l, 90, 5, 2, green); R(l, 92, 5, 1, '#c69948'); R(l, 124, 5, 1, '#b69b64');
+      }
+      for (let i = 0; i < 5; i++) {
+        const len = 4 + i * 3;
+        R(cx - len, 80 + i, len * 2, 1, '#b18d50'); R(cx - len + 2, 80 + i, len * 2 - 4, 1, green);
+      }
+      R(cx - 2, 82, 4, 2, '#e6b660'); R(cx - 1, 81, 2, 3, '#ffe29b');
+    }
+    // A serpent winds round the healer's staff. The last house adds a gilt border and sprigs of laurel.
+    const top = y + 3;
+    R(cx - 6, top, 12, 13, lv === 3 ? '#bd8535' : trim); R(cx - 5, top + 1, 10, 11, '#fff5da');
+    R(cx, top + 2, 1, 9, wood); R(cx - 2, top + 3, 5, 1, green); R(cx - 3, top + 2, 2, 2, green);
+    R(cx + 2, top + 4, 1, 2, green); R(cx - 2, top + 6, 4, 1, green); R(cx - 2, top + 7, 1, 2, green); R(cx - 1, top + 9, 3, 1, green);
+    if (lv === 3) for (const d of [-1, 1]) for (let i = 0; i < 3; i++) {
+      const l = cx + d * (9 + i * 2), b = top + 12 - i * 3;
+      R(l - 1, b, 3, 1, green); R(l + d, b - 2, 1, 3, green);
+      R(l - d, b - 2, 1, 2, leaf); R(l + d * 2 - 1, b - 1, 3, 1, leaf);
+    }
+  }
+  // Bundles of sage and lavender hang by their stems.
+  const herbs = (l, b, c) => {
+    R(l + 1, b, 1, 4, wood); R(l, b + 2, 3, 1, '#c69148');
+    R(l, b + 3, 3, 4, c); R(l + 1, b + 4, 1, 4, shade(c, 0.75)); R(l, b + 3, 1, 2, shade(c, 1.26));
+  };
+  if (lv) {
+    for (const [hx, hc] of [[x + 4, '#5f8a3f'], [x + 9, '#8a6a9a'], [x + w - 11, '#a8a04a'], [x + w - 6, '#5f8a3f']]) herbs(hx, y + 6, hc);
+  } else { herbs(x + 3, y + 8, '#5f8a3f'); herbs(x + w - 6, y + 8, '#8a6a9a'); }
+  // The cot has crossed legs, a straw mattress, a pillow and a coverlet turned down at the foot.
+  for (const l of [cx - 7, cx + 2]) for (let j = 0; j < 5; j++) {
+    R(l + j, 122 + j, 1, 1, '#82522f'); R(l + 4 - j, 122 + j, 1, 1, '#c49454');
+  }
+  R(cx - 8, 120, 16, 3, wood); R(cx - 8, 120, 16, 1, '#c8995b');
+  R(cx - 8, 117, 16, 3, '#c2a576'); R(cx - 7, 117, 14, 2, '#fffae6');
+  R(cx - 7, 115, 6, 2, '#d6c7a7'); R(cx - 6, 114, 4, 2, '#fff6dc');
+  R(cx + 1, 116, 6, 6, green); R(cx + 1, 116, 6, 2, leaf); R(cx + 4, 117, 1, 5, '#d5daa3');
+  // Sour wine and a jar of salve on a shelf. The oil lamp hangs beside it.
+  R(cx - 8, 109, 9, 2, wood); R(cx - 8, 109, 9, 1, '#b2834f');
+  R(cx - 7, 105, 4, 4, '#ae5433'); R(cx - 6, 103, 2, 4, '#d98955'); R(cx - 6, 102, 2, 1, flax);
+  R(cx - 2, 106, 3, 3, '#598475'); R(cx - 2, 106, 3, 1, '#dcc38b');
+  R(cx + 5, 98, 1, 10, '#956638'); R(cx + 2, 108, 6, 1, '#e0aa5c'); R(cx + 4, 109, 3, 2, '#a05e32');
+  // A crutch and a clay pot of fresh herbs. Keep the bowl of water on the left, clear of the nearest drill post.
+  const crutch = cx + (lv < 2 ? 11 : 14);
+  R(crutch, 111, 1, 17, wood); R(crutch - 1, 111, 3, 1, '#ae773e'); R(crutch, 118, 2, 1, wood);
+  R(pot, 122, 5, 6, '#98482c'); R(pot - 1, 122, 7, 2, '#c16a40'); R(pot, 122, 5, 1, '#efa664'); R(pot + 1, 124, 1, 3, '#cc7946');
+  const bx = x + [0, 1, 2, 4][lv], bw = [9, 11, 12, 13][lv];
+  R(bx, 120, bw, 3, dark); R(bx, 120, bw, 1, lv >= 2 ? '#baa77f' : '#b8874b');
+  for (const l of [bx + 1, bx + bw - 3]) { R(l, 123, 2, 5, dark); R(l, 123, 1, 4, wood); }
+  R(bx, 115, bw, 5, 'rgba(70,40,18,.25)');
+  R(bx, 116, 7, 2, '#875836'); R(bx + 1, 118, 5, 2, '#836342'); R(bx + 1, 116, 5, 1, '#aee0e1');
+  R(bx + 2, 117, 3, 1, '#57889b'); R(bx + 2, 118, 1, 2, '#d7b775');
+  for (let j = 0; j < lv; j++) {
+    R(bx + 7, 118 - j * 2, bw - 7, 2, '#9f9277'); R(bx + 7, 118 - j * 2, bw - 8, 1, '#fffae8');
+  }
+}
+
 // The same posts take the blows, wear down the sand and leave a ring of footprints in snow.
 // The last improvement gives all four helmeted heads.
 function trainingPosts(level) {
@@ -2129,35 +2264,41 @@ function drawYard(cv, T) {
     ctx.beginPath(); ctx.moveTo(x - 1, y - 1); ctx.lineTo(x + w + 1, y - 1); ctx.lineTo(x + w + 1 + dx, y - 1 + dy); ctx.lineTo(x - 1 + dx, y - 1 + dy); ctx.closePath(); ctx.fill();
   };
   // ---- infirmary: a cot under an awning, then a hut, then stone, then columns ----
+  let infirmaryLamp;
   {
-    const lv = F.infirmary, x = 172, w = [36, 44, 52, 58][lv], h = [38, 48, 58, 66][lv];
-    let y;
-    if (lv === 0) {
-      // a healer's tent: canvas walls, a green-striped awning, a cot inside
-      y = GY - h;
-      R(x + w + 1, y + 10, 6, h - 10, SHADOW);
-      R(x - 1, y + 5, w + 2, h - 5, OUT); R(x, y + 6, w, h - 6, '#efe6cf'); R(x, y + 6, 3, h - 6, '#cfc4a6'); R(x + w - 3, y + 6, 3, h - 6, '#cfc4a6');
-      R(x + 8, y + 13, w - 16, h - 13, '#33241c');
-      R(x - 5, y - 1, w + 10, 9, OUT); R(x - 4, y, w + 8, 7, '#efe6cf'); for (let xx = x - 4; xx < x + w + 4; xx += 8) R(xx, y, 4, 7, '#3f8a3a'); snowOn(x - 4, y - 1, w + 8, 2, 2);
-      R(x + 10, GY - 10, w - 20, 3, '#f2ecd8'); R(x + 10, GY - 7, 2, 7, '#7a5a2a'); R(x + w - 12, GY - 7, 2, 7, '#7a5a2a'); R(x + 10, GY - 12, 5, 2, '#e8d7b0');
-      // what a healer works with: herbs hung to dry from the awning, a crutch against the canvas, and a pot of something green
-      for (const hx of [x + 3, x + w - 5]) { R(hx, y + 8, 1, 2, '#7a5a2a'); R(hx - 1, y + 10, 3, 4, hx === x + 3 ? '#5f8a3f' : '#8a6a9a'); R(hx, y + 14, 1, 1, '#4f6f34'); }
-      R(x + w - 3, GY - 16, 1, 16, '#7a5a2a'); R(x + w - 4, GY - 17, 3, 1, '#94703f'); R(x + 1, GY - 5, 5, 5, '#b5653a'); R(x + 1, GY - 5, 5, 1, '#d98a5a'); if (sceneSeason() !== 3) { R(x + 2, GY - 8, 1, 3, '#5f8a3f'); R(x + 4, GY - 9, 1, 4, '#4f6f34'); }
-    } else {
-      y = walls(x, w, h, lv >= 2 ? '#f6f1e4' : '#efe6cf'); roof(x, y, w, lv >= 2 ? 'tile' : 'thatch');
-      R(x + 2, y + 2, w - 4, 3, '#3f8a3a');                                           // the healers' green band
-      door(x + w / 2 - 6, 12, 30); win(x + 6, GY - 30); if (lv >= 2) win(x + w - 12, GY - 30);
-      if (lv >= 3) { column(x - 3, GY - 40, 40); column(x + w - 2, GY - 40, 40); R(x - 4, GY - 43, w + 8, 4, '#f0e8d6'); }
-      // what the healers work with, out by the door: herbs hung in bunches to dry under the eave, a bench with the basin
-      // and a roll of linen on it, a crutch against the wall, and a pot of something green growing under the window
-      for (const [hx, hc] of [[x + 4, '#5f8a3f'], [x + 9, '#8a6a9a'], [x + w - 11, '#a8a04a'], [x + w - 6, '#5f8a3f']]) { R(hx + 1, y + 6, 1, 2, '#7a5a2a'); R(hx, y + 8, 3, 4, hc); R(hx + 1, y + 12, 1, 1, shade(hc, 0.75)); }
-      { const bx = x + w / 2 + 9, bw = w / 2 - 12; R(bx, GY - 6, bw, 2, '#7a5a2a'); R(bx, GY - 6, bw, 1, '#94703f'); R(bx + 1, GY - 4, 1, 4, '#5e4426'); R(bx + bw - 2, GY - 4, 1, 4, '#5e4426');
-        R(bx + 1, GY - 9, 5, 3, '#c9c0aa'); R(bx + 2, GY - 9, 3, 1, '#9cc4dc'); if (bw > 9) { R(bx + 7, GY - 8, 3, 2, '#f2ecd8'); R(bx + 7, GY - 8, 1, 2, '#d6ccb8'); } }
-      R(x + w / 2 - 10, GY - 16, 1, 16, '#7a5a2a'); R(x + w / 2 - 11, GY - 17, 3, 1, '#94703f'); R(x + w / 2 - 10, GY - 9, 2, 1, '#94703f');
-      R(x + 5, GY - 5, 6, 5, '#b5653a'); R(x + 5, GY - 5, 6, 1, '#d98a5a'); if (sceneSeason() !== 3) { R(x + 6, GY - 8, 1, 3, '#5f8a3f'); R(x + 8, GY - 9, 1, 4, '#4f6f34'); R(x + 9, GY - 7, 1, 2, '#7a9a4b'); }
-      R(x + w / 2 - 5, y + 6, 10, 10, '#f2ecd8'); R(x + w / 2 - 1, y + 7, 1, 8, '#3f8a3a'); R(x + w / 2 - 2, y + 9, 3, 1, '#3f8a3a'); R(x + w / 2 - 1, y + 12, 3, 1, '#3f8a3a');
+    const lv = F.infirmary, { w, h, pot } = INFIRMARY[lv], x = INFIRMARY_X, y = GY - h, cx = x + w / 2;
+    let hurt = 0;
+    for (const g of G.roster) if (g.injury > 0 && !g.away) hurt++;
+    if (!lv) R(x + w + 1, y + 10, 6, h - 10, SHADOW);
+    else {
+      walls(x, w, h, lv >= 2 ? '#f6f1e4' : '#efe6cf'); roof(x, y, w, lv >= 2 ? 'tile' : 'thatch');
+      const half = lv === 1 ? 8 : 9, shut = wx.rain > 0.5 || wx.snow > 0.5 || (sky.night > 0.8 && !hurt);
+      door(cx - half, 2 * half, 30, false);
+      win(x + 2 + lv * 2, GY - 30, shut);
+      if (lv >= 2) win(x + w - 8 - lv * 2, GY - 30, shut);
+      if (lv === 3) { column(x - 3, GY - 40, 40); column(x + w - 2, GY - 40, 40); }
     }
-    sign(x + w / 2, y - (lv ? (lv >= 2 ? 19 : 16) : 7), $t('yard.drawYard.infirmary_pips_v', { pips: pips(lv, 3), v: G.roster.some(g => g.injury > 0 && !g.away) ? $t('yard.drawYard.length_hurt', { length: G.roster.filter(g => g.injury > 0 && !g.away).length }) : '' }));
+    yardStill(ctx, infirmaryFront, x - 5, y - 3, w + 10, h + 3, lv);
+    if (!lv) { snowOn(x, y - 3, w, 2, 1); snowOn(x - 4, y + 1, w + 8, 2, 1); }
+    if (lv === 3) snowOn(x - 4, 83, w + 8, 1, 1);
+    if (sceneSeason() !== 3) {
+      R(pot, 118, 2, 3, '#51823f'); R(pot + 2, 116, 1, 6, '#436634'); R(pot + 3, 118, 2, 2, '#7b9a44');
+    } else snowOn(pot, 121, 5, 1, 1);
+    // A roll of clean linen is opened over the edge of the cot when a man needs tending.
+    R(cx + 1, 114, 5, 2, '#fff9e1'); R(cx + 1, 114, 1, 2, '#bba986');
+    if (hurt) {
+      const sw = sceneSwing(T, cx, wx.gust, 0.28);
+      sceneCloth(ctx, cx + 1, 116, 3, 9, '#fff6df', sw, 116);
+      sceneCloth(ctx, cx + 1, 116, 1, 9, '#d2c29f', sw, 116);
+      sceneCloth(ctx, cx + 1, 123, 3, 1, '#99ae8a', sw, 116);
+      if (sky.night > 0.05) {
+        const lx = cx + 3, flame = Math.sin(T * 9) > 0 ? 3 : 2;
+        infirmaryLamp = lx;
+        R(lx, 108 - flame, 1, flame, '#ffb63d'); R(lx, 107, 1, 1, '#fff2ab');
+        sceneGlow(ctx, lx, 107, 11, '255,166,63', 0.42 * sky.night);
+      }
+    }
+    sign(cx, y - (lv ? (lv >= 2 ? 19 : 16) : 7), $t('yard.drawYard.infirmary_pips_v', { pips: pips(lv, 3), v: hurt ? $t('yard.drawYard.length_hurt', { length: hurt }) : '' }));
     hit(x, y - 12, x + w, GY, { tab: 'ludus', school: true, fac: 'infirmary' });
   }
   // ---- baths: a trough, then a bathhouse, then a dome, then a grand dome with columns ----
@@ -2806,6 +2947,7 @@ function drawYard(cv, T) {
     // men are seen in their own colours, and the rest of the yard is dark. Each: x, y, how far it reaches, how much of
     // the dark it takes off, how flat it lies.)
     if (sky.night > 0.25) { const la = Math.min(1, (sky.night - 0.25) * 2), lit = [];
+      if (infirmaryLamp) lit.push([infirmaryLamp, 109, 23, 0.95, 1], [infirmaryLamp, GY + 3, 19, 0.5, 0.5]);
       for (const [lx, ly] of lights) lit.push([lx + 3, ly + 3, 17, 0.85, 1], [lx + 3, GY + 6, 26, 0.7, 0.5]);
       for (const dx of doors) if (dx != null) lit.push([dx, GY - 6, 15, 0.7, 1], [dx, GY + 7, 26, 0.85, 0.5]);
       for (const [fx, fy, r] of fires) { const k = 1 - wx.rain * 0.25, fr = r + Math.sin(T * 7 + fx) * 1.2; lit.push([fx, fy, fr * 1.5, 0.9 * k, 1]); if (fy > GY - 40) lit.push([fx, Math.max(GY + 8, fy + 14), fr * 2.2, 0.85 * k, 0.5]); }      // (what burns high over the wall throws nothing on the sand)
