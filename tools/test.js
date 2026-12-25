@@ -6961,6 +6961,64 @@ test('the annals: read the whole market history, the note and the province from 
   assert(ui.recordWeek === null && ui.ctab === 'house' && !ui.lpage && ui.lfilter === 'all' && ui.ltopic === 'all', 'a newly loaded house starts at its own latest news and market');
 }));
 
+test('the annals: deeds keep the week earned and records name both sides of the bout', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad();
+  villagePlace('chronicle'); ui.tab = 'chronicle';
+  G.deeds = {}; G.tally.wins = 7;
+  ACTIONS.ctab('deeds'); ACTIONS.deedfilter('earned');
+  assert(viewChronicle().includes('yet to earn a deed'), 'an empty roll of deeds');
+  G.deeds = { win1: 2, rich: 7 }; G.denarii = 5;
+  const earned = deedRoll().content;
+  assert(earned.includes('Earned · week 2') && earned.includes('Earned · week 7') && !earned.includes('5/2000'), 'a deed stays earned if the purse shrinks');
+  ACTIONS.deedfilter('open');
+  const open = viewChronicle();
+  assert(open.includes('7/10') && open.includes('width:70%') && !open.includes('Earned · week') && open.includes('Not yet'), 'counted and uncounted deeds');
+  assert(!/<select|<details|role="(combobox|listbox)"/.test(open), 'no hidden controls');
+  G.deeds = Object.fromEntries(DEEDS.map(d => [d.id, 8]));
+  assert(deedRoll().content.includes('earned every deed'), 'all done');
+  ACTIONS.deedfilter('all');
+  const all = deedRoll().content;
+  assert(DEEDS.every(d => all.includes(d.what)), 'each requirement can be read');
+  G.records = {}; ACTIONS.ctab('records');
+  assert(recordRoll().includes('no wager won yet'), 'a new house');
+  G.day = 16; G.bestStreak = 12;
+  for (const k of ['purse', 'wager', 'quick', 'long', 'fame', 'crowd']) setRecord(k, k === 'quick' ? 4.5 : 82, 'A & B', k === 'long' ? '' : 'Red House', true);
+  const record = recordRoll();
+  assert((record.match(/<dt>/g) || []).length === 15 && record.includes('4.5 s') && record.includes('82%') && record.includes('82 denarii') && record.includes('+82') && record.includes('12</b> victories in a row'), 'six best bouts and nine totals with units');
+  assert(record.includes('A &amp; B, against Red House, on week 16.') && record.includes('against the field') && !record.includes('data-tip'), 'the record can be read without hovering');
+}));
+
+test('the annals: share honours, filter the entire saved roll and follow the family past four generations', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad();
+  villagePlace('chronicle'); ui.tab = 'chronicle';
+  ACTIONS.ctab('dynasty');
+  assert(!viewChronicle().includes('data-v="dynasty"') && viewChronicle().includes('data-pane="annals-house"'), 'no family tab before succession');
+  ACTIONS.ctab('men');
+  assert(menRoll().content.includes('No fighter has died or left'), 'the new roll');
+  for (const g of G.roster) { g.wins = 3; g.kills = 1; g.fame = 55; }
+  G.mourned = true;      // the house has already seen the story of its first loss
+  G.fallen = Array.from({ length: 15 }, (_, i) => ({ name: 'Fallen-' + i, cls: 'thraex', day: i + 3, wins: i, by: i ? '' : 'Red <House>' }));
+  G.alumni = Array.from({ length: 40 }, (_, i) => ({ name: 'Alumnus-' + i, day: i + 1, wins: 2, kills: 1, why: ['sold', 'deserted', 'freed'][i % 3] }));
+  const both = menRoll().content;
+  assert(G.roster.every(g => both.includes('data-act="manopen" data-v="' + g.id + '"')) && both.includes('55 fame') && !both.includes('fames'), 'all equal leaders have links, and fame takes no plural');
+  assert(both.indexOf('Alumnus-39') < both.indexOf('Fallen-14') && both.includes('Fallen-0') && both.includes('Alumnus-0'), 'the oldest and newest of both rolls');
+  ACTIONS.menfilter('fallen');
+  assert(menRoll().content.includes('Killed by Red &lt;House>') && !menRoll().content.includes('Alumnus-'), 'read the killer where known');
+  ACTIONS.menfilter('left');
+  const gone = menRoll().content;
+  assert(!gone.includes('Fallen-') && ['Given his freedom', 'Sold', 'Deserted', '1 kill'].every(s => gone.includes(s)), 'how each man left');
+  assert(G.alumni[0].name === 'Alumnus-0' && G.fallen[0].name === 'Fallen-0', 'reading leaves the save order alone');
+  G.dynasty.history = Array.from({ length: 6 }, (_, i) => ({ gen: i + 1, days: 11, tier: 'Arena', wins: 1, fame: 17, earned: i + 2 }));
+  Object.assign(G.dynasty, { gen: 7, points: 14, tree: { purse: 2, cells: 1 }, boons: ['cook'] });
+  ACTIONS.ctab('dynasty');
+  const dyn = viewChronicle();
+  assert(dyn.includes('14 legacy unspent') && dyn.includes(BOONS.cook.desc) && dyn.includes(LEGACY_TREE.purse.desc(2)) && dyn.includes('Next level · 40 legacy') && dyn.includes('Fully learned'), 'benefits, current levels and prices');
+  assert(dyn.includes('First generation') && dyn.indexOf('Sixth generation') < dyn.indexOf('First generation') && dyn.includes('Earned 2 legacy') && G.dynasty.history[0].gen === 1, 'the whole family in reverse order');
+  assert(!/<select|<details|data-act="ruin/.test(dyn), 'no hidden menu or spending outside succession');
+  ACTIONS.deedfilter('open'); afterLoad();
+  assert(ui.deedFilter === 'all' && ui.menFilter === 'all' && ui.ctab === 'house', 'loading a house clears the filters');
+}));
+
 test('the chronicle: what each entry is about, what each day brought, and the whole of it as plain words', () => game()(function () {
   newGame();
   const E = (t2, k) => ({ d: 3, t: t2, k: k || '' });
