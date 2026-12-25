@@ -5958,8 +5958,14 @@ const ACTIONS = {
     const button = $(prov.big ? '#camp [data-act=bigmap]' : '#mapOrder button');
     if (button && button.focus) button.focus({ preventScroll: true });
   },
-  scout() { if (!G.field || placeNow() || (prov.scene && landNeedsAnswer())) return; prov.big = false; prov.night = performance.now(); campScout(); SFX.ui('discover'); fieldDayDone(); },
-  makecamp() { if (!G.field || placeNow() || (prov.scene && landNeedsAnswer())) return; prov.big = false; prov.night = performance.now(); G.field.march = 0; fieldDay('camp'); SFX.ui('camp'); fieldDayDone(); },      // a rested column starts next week with a whole day's march
+  scout() { if (!G.field || placeNow()) return;
+    if (prov.scene && landNeedsAnswer()) return;
+    prov.big = false; prov.night = performance.now(); campScout(); SFX.ui('discover'); fieldDayDone();
+  },
+  makecamp() { if (!G.field || placeNow()) return;
+    if (prov.scene && landNeedsAnswer()) return;
+    prov.big = false; prov.night = performance.now(); G.field.march = 0; fieldDay('camp'); SFX.ui('camp'); fieldDayDone();
+  },
   landuse() {
     if (!G.field || G.pendingEvent) return;
     const n = landmarkHere(), st = n && landUseState(n); if (!st || st.why) return;
