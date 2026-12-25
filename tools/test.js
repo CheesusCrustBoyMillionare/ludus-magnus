@@ -9305,6 +9305,81 @@ test('the exe ships its own WebView2 runtime for a Windows with none', () => {
   assert(v && u && u[1].endsWith('FixedVersionRuntime.' + v[1] + '.x64.cab'), 'build.ps1 does not say which Fixed Version runtime it ships, and where it is had');
   assert(h && h[1].length === 64, 'build.ps1 does not pin the SHA-256 of the runtime it downloads');
 });
+test('event editor keeps the story, cast and requirements with the selected event', () => wholeGame()(function () {
+  ACTIONS.mods(); ACTIONS.modmake(); ACTIONS.makertab('events');
+  const M = makerAt(), page = () => modalQueue[0];
+  const edit = (key, value, mkAs, checked) => {
+    const mk = 'events.0.' + key;
+    makerField({ dataset: { mk, mkAs }, value, checked }); makerFresh(mk);
+  };
+  assert(page().includes('No events yet') && !page().includes('data-act="makerdrop"'), 'empty project');
+  ACTIONS.makeradd();
+  const d = makerNow().d;
+  edit('title', 'A <visitor>'); edit('id', 'visitor'); edit('text', '**{man}** comes to <i> at {school}.');
+  assert(page().includes('A &lt;visitor>') && page().includes('<b>{man}</b> comes to &lt;i&gt;') && !page().includes('<visitor>'), 'preview formats only bold text');
+  assert((page().match(/data-act="makertoken"/g) || []).length === 5, 'all five placeholders');
+  ACTIONS.makersection('cast');
+  assert(!page().includes('<select') && ['scene', 'man', 'speaks'].every(k => page().includes(`type="radio" name="events.0.${k}"`)), 'cast and scene are direct choices');
+  edit('scene', 'smith'); edit('man', 'best'); edit('speaks', 'house');
+  assert(page().includes('data-evart="smith"') && makerRead(M.D).events[0].house && !d.house, 'a rival speaker implies a house');
+  edit('speaks', 'patron:temple'); ACTIONS.makersection('when');
+  edit('chance', '40', 'pct'); edit('once', 'on', 'bool', true);
+  edit('cost.1', '20', 'num'); assert(d.cost.join() === '0,20', 'per-tier price without a base');
+  edit('cost.0', '', 'num'); assert(!d.cost, 'removing the base clears the price');
+  edit('cost.0', '30', 'num'); edit('cost.1', '8', 'num');
+  edit('when.week', '2', 'num'); edit('when.favour.guild', '5', 'num'); edit('when.feud', '0', 'num');
+  const R = makerRead(M.D), e = R.events[0];
+  assert(!R.problems.length && e.chance === 0.4 && e.once && e.cost.join() === '30,8' && e.house && e.when.week === 2 &&
+    e.when.favour.guild === 5 && e.speaks === 'patron:temple' && e.man === 'best', 'requirements reach the game reader, including zero grudge');
+  ACTIONS.makersection('answers');
+  assert(page().includes('.effects.feud"') && page().includes('.effects.manTrait"') && !page().includes('.effects.recruit"'), 'house and man effects without a recruit');
+  ACTIONS.makeradd();
+  assert(M.eventPage === 'story' && makerNow().d !== d, 'start the next story');
+  ACTIONS.makersection('answers');
+  assert(!page().includes('.effects.feud"') && !page().includes('.effects.manTrait"'), 'no effects for absent subjects');
+  ACTIONS.makerdrop(); ACTIONS.makerdrop();
+  assert(makerNow().d === d && d.title === 'A <visitor>' && JSON.parse(mem[MAKER_KEY]).events[0].scene === 'smith', 'removing a neighbour preserves this draft');
+  while (M.D.events.length < MOD_LIMIT.events) makerAdd(M.D, 'events');
+  makerPaint(); ACTIONS.makeradd();
+  assert(M.D.events.length === MOD_LIMIT.events && page().includes('data-act="makeradd" disabled'), 'reader’s event limit');
+}));
+
+test('event editor separates answers and both gamble outcomes, including recruits and traits', () => wholeGame()(function (example) {
+  ACTIONS.mods(); ACTIONS.modmake(); makerTake(example, ''); ACTIONS.makertab('events'); ACTIONS.makersection('answers');
+  const M = makerAt(), page = () => modalQueue[0], d = makerNow().d, other = JSON.stringify(d.options[1]);
+  const edit = (key, value, mkAs, checked) => {
+    const mk = 'events.0.options.0.' + key;
+    makerField({ dataset: { mk, mkAs }, value, checked }); makerFresh(mk);
+  };
+  assert(!page().includes('<select') && ['manTrait', 'recruit'].every(k => page().includes(`type="radio" name="events.0.options.0.effects.${k}"`)), 'direct choices for both effects');
+  edit('label', 'Race <him>'); edit('summary', 'on', 'no', true); edit('effects.recruit', 'vettius'); edit('effects.manTrait', 'quick');
+  assert(page().includes('Race &lt;him>') && page().includes('value="vettius" checked'), 'answer text and selected recruit');
+  ACTIONS.makeroutcome('no');
+  assert(page().includes('.otherwise.effects.manTrait"') && !page().includes('options.0.effects.manTrait"'), 'edit only the failure branch');
+  edit('otherwise.effects.manTrait', 'brute'); edit('otherwise.effects.denarii', '-cost', 'cost'); edit('otherwise.result', 'He loses.');
+  edit('otherwise.effects.manTrain.skl', '-11', 'num'); assert(page().includes('<details'), 'invalid training appears in the report');
+  edit('otherwise.effects.manTrain.skl', '-1', 'num'); edit('otherwise.effects.recruit', 'skilouros');
+  const R = makerRead(M.D), o = R.events[0].opts[0];
+  assert(!R.problems.length && !o.summary && o.odds === 0.4 && o.pay === 'cost' && o.fx.recruit === 'vettius' && o.fx.manTrait === 'quick' &&
+    o.otherwise.fx.recruit === 'skilouros' && o.otherwise.fx.manTrait === 'brute' && o.otherwise.fx.denarii === '-cost' && o.otherwise.fx.manTrain.skl === -1, 'independent effects reach the reader');
+  ACTIONS.makergamble(); ACTIONS.makercancel();
+  assert(M.failed && d.options[0].otherwise.result === 'He loses.', 'cancelling keeps the outcome and its selection');
+  ACTIONS.makergamble(); ACTIONS.makergamble();
+  assert(!M.failed && d.options[0].odds === undefined && !d.options[0].otherwise && d.options[0].effects.manTrait === 'quick', 'only the failed branch is discarded');
+  ACTIONS.makeropt(); ACTIONS.makeropt();
+  assert(d.options.length === MOD_LIMIT.opts && M.answer === 3 && page().includes('data-act="makeropt" disabled'), 'up to four answers');
+  ACTIONS.makergamble(); assert(d.options[3].odds === 0.5, 'a new gamble');
+  ACTIONS.makerremove(); ACTIONS.makercancel(); assert(d.options.length === 4, 'cancel removal');
+  ACTIONS.makerremove(); ACTIONS.makerremove();
+  assert(M.answer === 2 && d.options.length === 3 && JSON.stringify(d.options[1]) === other, 'correct neighbour selected after removal');
+  ACTIONS.makerpick('1'); ACTIONS.makersection('answers');
+  assert(M.answer === 0 && !M.failed && page().includes('value="vettius" checked'), 'an imported event starts at its own first answer');
+  ACTIONS.makeranswer('1'); ACTIONS.makerremove(); ACTIONS.makerremove(); ACTIONS.makerremove();
+  assert(makerNow().d.options.length === 1 && !page().includes('data-act="makerremove"'), 'keep the final answer');
+  delete makerNow().d.options; makerPaint(); ACTIONS.makeropt();
+  assert(makerNow().d.options.length === 1 && M.answer === 0, 'repair a missing answer list');
+}, modFolder(EXAMPLE_MOD)));
+
 test('gladiator editor shows direct choices and keeps skills, traits and market rules in the draft', () => wholeGame()(function () {
   ACTIONS.mods(); ACTIONS.modmake(); ACTIONS.makertab('gladiators');
   const M = makerAt(), page = () => modalQueue[0];
