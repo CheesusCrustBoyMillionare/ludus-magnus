@@ -1,6 +1,6 @@
 # Ludus Magnus · UI audit
 
-**2 open** · [47 completed](#completed)
+**1 open** · [48 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
@@ -17,11 +17,6 @@ The art checklist from #91, developer panel, operating system file pickers, desk
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
 
 ## Shared controls and alerts
-
-- [ ] **39 · Save failure and update banners** — No dedicated pass
-  - During play → storage warning or new version
-  - Persistent unsaved warning, retry and export, plus the reload now or later notice. Both are outside the saves modal and the title news window. Both were simulated locally.
-  - [main.js L5843](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5843) · [main.js L5857](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5857)
 
 - [ ] **40 · Reusable dialogs and feedback** — Partial or earlier
   - Across all routes
@@ -265,6 +260,13 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - Keyboard → Tab through town, scene exits, the province, combat and dialogs
   - Tab reaches Walk to in one stop. Arrow keys choose a destination, Enter walks there and Escape returns to the scene. Scene exits precede the controls. Describe where we are shows and announces the surroundings, march and route home. Dialogs keep focus inside, and leaving a profile, landmark or practice bout returns to its opener. Combat announces opening health, log entries and new fighter and ability choices.
   - [a11y.js L89](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/a11y.js#L89) · [a11y.js L115](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/a11y.js#L115) · [a11y.js L226](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/a11y.js#L226) · [a11y.js L249](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/a11y.js#L249) · [main.js L821](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L821) · [#92](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/92) · [#94](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/94)
+
+### Save failure and update banners
+
+- [x] **39 · Save failure and update banners** — [PR 137](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/137)
+  - During play → storage warning, new version or both at once
+  - Notices leave room for the game below. A failed save shows the slot, week, last successful save if any, retry and file export. The warning stays until a save succeeds. A new version waits behind it. Reload now saves first and stops if the write fails. Later defers that build for the session.
+  - [main.js L5843](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5843) · [main.js L5857](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5857)
 
 ### Already redesigned
 

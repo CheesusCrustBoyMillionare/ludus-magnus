@@ -11008,6 +11008,73 @@ test('the saves window keeps an import into the first free slot safe from the un
   assert(slot !== first && slotInfo(first).day === 17 && slotInfo(first).label === 'The New House', 'renaming the import or starting a campaign replaced it');
 }));
 
+test('campaign notices: a new build waits for a save and never reloads on its own after recovery', () => wholeGame()(function () {
+  titleEnd(); slot = 1; newGame(); G.tut.on = false; G.denarii = 500; save();
+  const warning = $('#unsaved'), update = $('#updatebar'), put = localStorage.setItem, at = G.savedAt;
+  let reloads = 0, writes = 0;
+  location.reload = () => { reloads++; };
+  showUpdateBar('3a4f');
+  assert(!update.hidden && warning.hidden && update.innerHTML.includes('data-act="reload"') &&
+    update.innerHTML.includes('data-act="updatelater"') && !update.innerHTML.includes('Your campaign is saved'), 'offer both choices without claiming a save');
+  G.denarii = 470;
+  localStorage.setItem = () => { writes++; throw new Error('QuotaExceededError'); };
+  try {
+    ACTIONS.reload();
+    assert(!reloads && saveFailed && G.savedAt === at && readSlot(slot).denarii === 500, 'failed preflight must keep the live campaign');
+    assert(!warning.hidden && warning.innerHTML.includes(unsavedSince()) && warning.innerHTML.includes($t('main.notice.waiting')) &&
+      update.hidden && !update.innerHTML, 'only recovery actions until the slot is safe');
+    const failed = saveFailed;
+    showUpdateBar('3a4f'); render(); ACTIONS.reload();
+    assert(writes === 1 && !reloads && !warning.hidden, 'an update check or a stale click cannot displace the warning');
+    ACTIONS.saveretry(); ACTIONS.saveretry();
+    assert(saveFailed === failed && warning.innerHTML.includes($t('main.notice.retry_failed', { count: 2 })), 'acknowledge each retry without moving the time');
+  } finally { localStorage.setItem = put; }
+  ACTIONS.saveretry();
+  assert(warning.hidden && !saveFailed && !ui.saveTries && !update.hidden && readSlot(slot).denarii === 470 && !reloads, 'saving brings back the choice');
+  G.denarii = 451;
+  location.reload = () => { assert(readSlot(slot).denarii === 451, 'write the latest state before leaving'); reloads++; };
+  ACTIONS.reload(); assert(reloads === 1, 'one explicit reload');
+}));
+
+test('campaign notices: Later belongs to one build and an update cannot save a placeholder, a dialog or a fight', () => wholeGame()(function () {
+  const update = $('#updatebar');
+  let reloads = 0;
+  location.reload = () => { reloads++; };
+  assert(titleFresh() && !slotInfo(slot), 'new title screen');
+  showUpdateBar('abc1'); ACTIONS.updatelater(); showUpdateBar('abc1'); ACTIONS.reload();
+  assert(update.hidden && !reloads && !slotInfo(slot), 'no reminders for a deferred build in this session');
+  showUpdateBar('abc2');
+  assert(!update.hidden && !update.innerHTML.includes($t('main.notice.before_reload', { slot })), 'another build on the fresh title');
+  ACTIONS.reload(); assert(reloads === 1 && !slotInfo(slot), 'leave the unstarted house alone');
+  titleEnd(); newGame(); G.tut.on = false; G.denarii = 510; save();
+  G.denarii = 450;
+  ACTIONS.saves(); ACTIONS.reload(); ACTIONS.close();
+  assert(reloads === 1 && readSlot(slot).denarii === 510, 'no update over a dialog');
+  fight = { finished: false }; showUpdateBar('abc3'); ACTIONS.reload(); ACTIONS.saveretry();
+  assert(reloads === 1 && readSlot(slot).denarii === 510, 'no mid-fight save or reload');
+  fight = null; unsavedPaint();
+  assert(!update.hidden, 'the update is still offered after the fight');
+  showUpdateBar(''); assert(update.hidden, 'the published build matches the running one again');
+}));
+
+test('campaign notices: first save, blocked export and a retry that finally succeeds', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; delete G.savedAt;
+  const put = localStorage.setItem, url = URL, warning = $('#unsaved');
+  try {
+    localStorage.setItem = () => { throw new Error('storage denied'); };
+    save(); showUpdateBar('cdef');
+    assert(!warning.hidden && warning.innerHTML.includes(unsavedSince()) && !G.savedAt && $('#updatebar').hidden, 'no fictitious last save');
+    URL = { createObjectURL() { throw new Error('downloads blocked'); } };
+    ACTIONS.slotexport(String(slot));
+    assert(!ui.unsavedOut && saveFailed && warning.innerHTML.includes($t('main.notice.export_failed')), 'a failed export cannot be counted as a copy');
+    URL = { createObjectURL: () => 'blob:copy', revokeObjectURL() {} };
+    ACTIONS.slotexport(String(slot));
+    assert(ui.unsavedOut && !ui.exportError && !warning.hidden && $('#updatebar').hidden, 'a file copy does not fix the slot');
+  } finally { localStorage.setItem = put; URL = url; }
+  showUpdateBar(''); ACTIONS.saveretry();
+  assert(warning.hidden && !ui.unsavedOut && !$('#saveok').hidden && readSlot(slot).savedAt === G.savedAt, 'confirm recovery of this slot');
+}));
+
 // A campaign that cannot be saved says so over the screen until it can (unsavedPaint), with since when and the two ways
 // out of it; its export is the game as it stands, not as it was last kept; and the saves window offers a morning copy
 // of the same week as one of this morning.
