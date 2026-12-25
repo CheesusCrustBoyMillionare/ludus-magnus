@@ -19,7 +19,7 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
 ## Province and interiors
 
 - [ ] **25 · Local arrival and landmark panels** — Partial or earlier
-  - Province → arrive at a landmark
+  - Province → arrive at a landmark → Go up to it (V)
   - The expedition framing, current location card and exit placement share newer work. The landmark’s text, choices, interaction points, replies and return control still need a close look.
   - [province.js L7538](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/province.js#L7538) · [lands.js L134](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/lands.js#L134) · [lands.js L165](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/lands.js#L165) · [main.js L821](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L821) · [#89](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/89)
 
