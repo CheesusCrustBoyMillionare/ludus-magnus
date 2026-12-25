@@ -2151,9 +2151,38 @@ function kitchenGarden(R, variant) {
   }
 }
 
+// Two patches of spilled barley for each hen. She stops at each for two quick pecks, then turns back.
+// The grain stays on the sand when she is chased away.
+function henRound(i, T, R, menu) {
+  const [cx, y, span] = [[351, 137, 6], [371, 142, 5], [358, 153, 9]][i];
+  const x = menu ? cx + 18 : cx;      // clear of the brazier beside the sparring pair
+  const t = (T + i * 1.63) / (2.8 + 0.25 * i), d = Math.floor(t) % 2 ? -1 : 1;
+  const beat = t % 1, step = clamp(beat / 0.56, 0, 1), u = (2 * step * step * (3 - 2 * step) - 1) * d;
+  for (const side of [-1, 1]) {
+    const px = x + side * (span + 5) - (side < 0 ? 1 : 0), py = y + side;
+    R(px, py, 2, 1, '#ae7331'); R(px, py - 1, 1, 1, '#fff197');
+    R(px + side * 3, py + 1, 1, 1, '#f9d876'); R(px - side * 2, py + 2, 1, 1, '#cf8933');
+  }
+  const dip = step < 1 ? 0 : Math.max(0, 1 - Math.abs(beat - 0.69) * 11, 1 - Math.abs(beat - 0.86) * 12);
+  return { x: x + u * span, y: y + u, d, walking: step < 1, dip: Math.round(2 * dip) };
+}
+
+// The long feathers open like fingers on the downstroke. Both sorts of bird fold them over the back on the way up.
+function birdWing(P, beat, dark, mid, light) {
+  const rise = [5, 4, 1, -2, -4, -2, 1, 3][beat], open = beat >= 2 && beat <= 5;
+  const up = rise > 0 ? -1 : 1, end = -5 - rise, len = Math.abs(rise);
+  for (let j = 0; j < len; j++) {
+    const x = -3 - Math.floor(j / 2), y = -5 + up * j;
+    P(x, y, 4, 1, dark); P(x + 1, y, 2, 1, mid); P(x + 3, y, 1, 1, light);
+  }
+  P(-5, end, 3, 1, dark); P(-3, end, 1, 1, light);
+  if (open) { P(-6, end, 1, 1, dark); P(-5, end - up, 2, 1, mid); }
+  else P(-5, end - up, 1, 1, mid);
+}
+
 // A hen turns about the middle of her body, even with her wings spread or her beak in the sand.
 function yardHen(R, hen, i, d, peck, t) {
-  const { hx, by, col, kick: air, spin } = hen, flying = air || hen.fly > 0, beat = Math.floor(t * 16 + i) % 2;
+  const { hx, by, col, kick: air, spin } = hen, flying = air || hen.fly > 0.22;
   const turn = air ? ((Math.round(spin / (Math.PI / 2)) % 4) + 4) % 4 : 0;
   const P = (u, v, w, h, c) => {
     const x = d < 0 ? -u - w : u, y = v + 4, cy = by - 4;
@@ -2162,18 +2191,113 @@ function yardHen(R, hen, i, d, peck, t) {
     else if (turn === 3) R(hx + y, cy - x - w, h, w, c);
     else R(hx + x, by + v, w, h, c);
   };
-  const dark = i === 1 ? '#56311e' : '#93816b', tip = i === 1 ? '#de9150' : '#fff9e9';
-  if (!flying || air) {
-    P(-2, -2, 1, 2, '#9a5923'); P(1, -2, 1, 2, '#c17522'); P(1, -1, 2, 1, '#efa835');
+  const dark = ['#877362', '#58291d', '#7f4826'][i], tip = ['#fffdf1', '#e89443', '#fff1b1'][i];
+  const tail = i ? '#413539' : '#ae9c88', stride = hen.walking ? Math.round(Math.sin(t * (hen.fly > 0 ? 36 : 17))) : 0;
+  if (!flying) {
+    P(-2 - stride, -2, 1, 2, '#91441e'); P(1 + stride, -2, 1, 2, '#bd5a1d');
+    P(1 + stride, -1, 2, 1, '#f39526');
+  } else P(-3, -2, 2, 1, '#db7d21');
+  // The tail goes up as the head goes down.
+  const dip = peck, tailY = dip ? -8 : -7;
+  P(-5, tailY + 1, 3, 3, tail); P(-6, tailY, 2, 2, tail); P(-4, tailY - 1, 1, 2, tail);
+  P(-5, tailY, 1, 2, i ? '#77706b' : tip);
+  P(-3, -6, 6, 4, dark); P(-4, -5, 8, 2, dark); P(-3, -6, 6, 3, col); P(-2, -3, 4, 1, col);
+  const x = dip ? 3 : 2, y = -8 + 2 * dip + (stride > 0 ? 1 : 0);
+  P(1, Math.min(y + 1, -5), 3, dip ? 3 : 4, col); P(x - 1, y, 3, 3, tip);
+  P(x - 1, y - 1, 3, 1, '#b7281e'); P(x, y - 2, 1, 1, '#ff4730'); P(x + 1, y - 1, 1, 1, '#fe4828');
+  P(x + 1, y + 1, 1, 1, '#301b14'); P(x + 1, y + 3, 1, 1, '#b92b1b');
+  P(x + 2, y + 2, dip ? 1 : 2, dip === 2 ? 2 : 1, '#e88115');
+  if (flying) birdWing(P, Math.floor(t * 43 + i * 3) % 8, dark, col, tip);
+  else {
+    P(-3, -5, 4, 2, dark); P(-2, -6, 3, 2, tip); P(-3, -5, 2, 1, tip); P(-1, -4, 1, 1, col);
+    if (i === 2) { P(-2, -5, 1, 1, dark); P(0, -6, 1, 1, tail); }
   }
-  P(-5, -7, 2, 3, dark); P(-4, -6, 2, 3, col); P(-5, -7, 1, 2, tip);
-  P(-3, -5, 6, 3, dark); P(-3, -6, 6, 3, col);
-  const x = peck ? 3 : 2, y = peck ? -4 : -8;
-  P(1, y + 1, 3, peck ? 2 : 4, col); P(x, y, 2, 3, tip); P(x, y - 1, 2, 1, '#bd3020'); P(x, y - 2, 1, 1, '#eb4829');
-  P(x + 1, y + 1, 1, 1, '#311f1a'); P(x + 2, y + 2, 1, peck ? 2 : 1, '#f4ab30'); P(x + 1, y + 3, 1, 1, '#b53121');
-  const wing = flying ? (beat ? -9 : -4) : -5;
-  P(-3, wing, 4, flying ? 4 : 2, dark); P(-2, wing, 3, 2, tip); P(-2, wing + 1, 1, 1, col);
-  if (flying) P(-3, beat ? -10 : -1, 2, 1, tip);
+}
+
+// A quill rolls on its way down. Once it touches the sand it stays flat in the same spot.
+function yardFeather(R, f) {
+  const wave = Math.sin(f.age * 7 + f.sw), high = f.z > 0, d = Math.cos(f.sw) < 0 ? -1 : 1;
+  const x = Math.round(f.x + (high ? wave * Math.min(f.z, 3) : 0)), y = Math.round(f.y - f.z);
+  const slope = high ? Math.round(wave * 2) : 0, edge = f.c === '#f1ead8' ? '#aa9482' : '#784025';
+  const light = f.c === '#f1ead8' ? '#fffdf3' : '#ffcd7f';
+  if (!high) R(x - 2, y, 5, 1, 'rgba(67,38,15,.20)');
+  R(x - d, y, 1, 1, edge); R(x, y - 1, 1, 2, f.c);
+  R(x + d, y - 1 - Math.round(slope / 2), 1, 2, light);
+  R(x + 2 * d, y - 1 - slope, 1, 1, slope > 0 ? f.c : light);
+}
+
+// A rock dove. The two bars show on the folded wing, the pale rump and the spread tail in flight.
+function yardPigeon(R, b, i, ground, T) {
+  const x = Math.round(b.x), y = Math.round(b.y), d = b.d || 1, flying = b.state === 'fly';
+  const P = (u, v, w, h, c) => R(x + (d > 0 ? u : -u - w), y + v, w, h, c);
+  const ink = '#343040', back = ['#76869d', '#969299', '#666783', '#98abbf'][i], breast = i === 1 ? '#eee4d0' : '#b3c2cc';
+  const phase = T + i * 2.17, landing = flying && b.p >= 0 && b.t > 0.88;
+  const preen = !flying && !ground && phase % 6 > 5, dip = ground && !flying && Math.sin(phase * 6) > 0.45;
+  if (!flying && ground) {
+    P(-4, -1, 8, 1, 'rgba(65,37,19,.25)');
+    P(4, 0, 2, 1, '#9f6028'); P(5, 0, 1, 1, '#ffdd74'); P(7, -1, 1, 1, '#fff09c');
+  }
+  if (!flying || landing) {
+    P(-1, -2, 1, 2, '#873d35'); P(1, -2, 1, 2, '#ce6043'); P(2, -1, 1, 1, '#ed9461');
+  }
+  P(-5, -4, 4, 2, ink); P(-4, -4, 2, 1, back);
+  if (flying) { P(-5, -5, 2, 1, ink); P(-4, -5, 2, 1, '#f2ebd9'); }
+  P(-3, -5, 6, 3, ink); P(-2, -4, 6, 2, back); P(-1, -3, 4, 2, breast); P(-1, -2, 3, 1, back);
+  P(-1, -6, 3, 1, back); P(0, -5, 4, 2, back);
+  const hx = preen ? 0 : (flying && !landing || dip) ? 3 : 2;
+  const hy = dip ? -3 : flying && !landing ? -6 : preen ? -6 + Math.round(Math.sin(phase * 14)) : -7;
+  P(1, -5, 3, 2, '#326361'); P(1, -4, 2, 1, '#64b49b'); P(1, -3, 2, 1, '#795777');
+  P(hx - 1, hy, 3, 2, ink); P(hx - 1, hy, 2, 1, back);
+  if (phase % 3 > 0.1) P(hx + (preen ? -1 : 0), hy + 1, 1, 1, '#ffcf6c');
+  P(hx + (preen ? -2 : 2), hy + (dip ? 2 : 1), 1, 1, '#c97838');
+  if (flying) birdWing(P, Math.floor(phase * (landing ? 50 : 35)) % 8, ink, back, breast);
+  else {
+    P(-3, -5, 4, 2, back); P(-2, -5, 3, 1, breast); P(-3, -3, 3, 1, back);
+    P(-3, -4, 1, 2, ink); P(-1, -4, 1, 2, ink);
+  }
+}
+
+// A perch belongs to its bird from takeoff. The roof can be raised while the bird is out.
+// Whoever comes too near a feeding pigeon sends it back up to the roofs.
+function yardFlock(R, things, T, dt, perches, badSky, near) {
+  if (!yardBirds) yardBirds = [0, 1, 2, 3].map(i => ({ x: -20, y: -20, state: 'away', wait: 1 + i * 2.5, p: -1 }));
+  yardBirds.forEach((b, i) => {
+    const perch = perches[b.p], scared = perch && perch[2] && near(perch[0], perch[1]);
+    const fly = (tx, ty, p) => {
+      b.fx = b.x; b.fy = b.y; b.tx = tx; b.ty = ty; b.t = 0; b.d = tx < b.x ? -1 : 1;
+      b.dur = Math.max(0.55, Math.hypot(tx - b.x, ty - b.y) / 96); b.state = 'fly'; b.p = p;
+    };
+    if (b.state !== 'away' && b.p >= 0 && (badSky || !perch)) fly(b.x + (b.x < 295 ? -120 : 120), -12, -1);
+    else if (b.state !== 'fly' || scared) {
+      b.wait -= dt;
+      if (!badSky && (b.wait <= 0 || scared)) {
+        const free = [];
+        perches.forEach((p, k) => {
+          if (p && !yardBirds.some(o => o.p === k) && (!p[2] || !scared && !near(p[0], p[1]))) free.push(k);
+        });
+        if (free.length) {
+          const k = pick(free);
+          if (b.state === 'away') { b.x = -10 - i * 12; b.y = 20 + i * 6; }
+          fly(perches[k][0], perches[k][1], k);
+        } else b.wait = 2;
+      } else if (b.state === 'sit' && (b.x !== perch[0] || b.y !== perch[1])) fly(perch[0], perch[1], b.p);
+    }
+    if (b.state === 'away') return;
+    if (b.state === 'fly') {
+      const target = perches[b.p];
+      if (target) { b.tx = target[0]; b.ty = target[1]; }
+      const t = b.t = Math.min(1, b.t + dt / b.dur), u = t * t * (3 - 2 * t);
+      const lift = Math.max(0, Math.min(28, 11 + Math.abs(b.tx - b.fx) * 0.06, Math.min(b.fy, b.ty) - 11));
+      b.x = b.fx + (b.tx - b.fx) * u;
+      b.y = b.fy + (b.ty - b.fy) * u - Math.sin(t * Math.PI) * (target ? lift : 10);
+      if (t === 1) {
+        if (!target) { b.state = 'away'; b.wait = rand(3, 8); return; }
+        b.state = 'sit'; b.wait = rand(4, 11); b.x = b.tx; b.y = b.ty;
+      }
+    }
+    const ground = b.state === 'sit' && perches[b.p][2];
+    things.push({ y: b.state === 'fly' ? 999 : b.y, draw: () => yardPigeon(R, b, i, ground, T) });
+  });
 }
 
 // The rail stands where the first two stalls will go. One stall is kept free even
@@ -2874,6 +2998,7 @@ function drawYard(cv, T) {
   const sky = yardSky(T, menu ? 0.694 : null), lights = [], fires = [], perches = [], cats = [];
   const wx = yardWeather(menu ? 0 : T);
   const sunset = menu && sky.sun && !yardForce;
+  const birdNight = sunset ? 0 : sky.night;      // the sun never sets behind the main menu, so the birds stay out
   if (sunset) {
     sky.sun = [351, 54]; sky.sunCol = '#ffda87'; sky.up = 0.33;
     sky.bands = ['#312855', '#925074', '#fba657']; sky.tint = '#9890bb';
@@ -3053,7 +3178,8 @@ function drawYard(cv, T) {
       R(bx, GY - 7, bw, 2, '#94703f'); R(bx, GY - 7, bw, 1, '#b08a56'); R(bx + 1, GY - 5, 1, 5, '#5e4426'); R(bx + bw - 2, GY - 5, 1, 5, '#5e4426'); R(bx + 2, GY - 9, 1, 1, '#f1ead8'); R(bx + 4, GY - 8, 1, 1, '#f1ead8'); R(bx + bw - 4, GY - 10, 2, 3, '#b5653a');
       R(lx2, GY - 22, 1, 20, '#7a5a2a'); R(lx2 - 1, GY - 4, 3, 4, '#c8a85a'); R(x + 3, GY - 3, 5, 3, '#b5653a'); R(x + 3, GY - 3, 5, 1, '#d98a5a'); R(x + 4, GY - 5, 3, 2, '#b5653a'); }
     sign(x + w / 2, y - 17, `BARRACKS ${pips(lv, 3)} ${G.roster.length}/${capacity()}`);
-    perches.push([x + 22, y - (lv >= 2 ? 12 : 9)], [x + w - 24, y - (lv >= 2 ? 12 : 9)]);
+    const ridge = y - (lv >= 2 ? 13 : 9);
+    perches.push([x + 22, ridge], [x + w - 24, ridge]);
     hit(x, y - 12, x + w, GY, { tab: 'ludus', school: true, fac: 'barracks' });
   }
   // The shadow a thing standing on the sand throws along it, from its foot at y (w wide, and the thing h tall): slanting
@@ -3152,8 +3278,9 @@ function drawYard(cv, T) {
     if (lv) {
       walls(x, w, h, lv === 3 ? '#e2d6b8' : '#b89468'); roof(x, y, w, lv >= 2 ? 'tile' : 'thatch');
       door(x + w - 17, 11, 26);
-      perches.push([x + 16, y - (lv >= 2 ? 12 : 9)]);
     }
+    // Keep a place for each roof before it is raised, so a bird on the gate keeps the same perch.
+    perches.push(lv ? [x + 16, y - (lv >= 2 ? 13 : 10)] : null);
     yardStill(ctx, granaryFront, x, y - 12, 61, h + 12, lv);
     if (!lv) { snowOn(355, 104, 4, 1, 1); snowOn(359, 105, 24, 2, 1); snowOn(383, 104, 4, 1, 1); }
     else snowOn(x + w - 20, 97, 17, 1, 1);
@@ -3169,8 +3296,8 @@ function drawYard(cv, T) {
     const lv = F.stables | 0, x = STABLE_X, { w, h } = STABLES[lv], y = GY - h;
     if (lv) {
       walls(x, w, h, lv === 3 ? '#e6d6ae' : '#a8855e'); roof(x, y, w, lv === 3 ? 'tile' : 'thatch');
-      perches.push([x + w - 12, y - (lv === 3 ? 12 : 9)]);
     }
+    perches.push(lv ? [x + w - 12, y - (lv === 3 ? 13 : 10)] : null);
     yardStill(ctx, stableFront, x - 3, y - 2, w + 14, h + 2, lv);
     if (lv) {
       let nods = 0;
@@ -3217,7 +3344,8 @@ function drawYard(cv, T) {
     const sy = t >= 2 || champ ? 28 : 50; sign(x + 31, sy, $t('yard.drawYard.the_street_gate'));      // keep both notices clear of the standard
     if (isGamesDay() && G.bouts) sign(x + 31, sy + 9, G.bouts.some(b => !b.done) ? $t('yard.drawYard.games_this_week') : $t('yard.drawYard.the_games_are_over'), true);
     else if (G.festival && G.festival.day > G.day && G.festival.day - G.day <= 5) sign(x + 31, sy + 9, $t('yard.drawYard.festival_in_v_week_v2', { v: G.festival.day - G.day, v2: G.festival.day - G.day === 1 ? '' : 'S' }), true);
-    perches.push([x + 20, GY - 66], [150, t === 0 ? 68 : t >= 2 ? 69 : 74], [470, t === 0 ? 68 : t >= 2 ? 69 : 74], [300, GY + 12, 1], [356, GY + 17, 1], [132, GY + 18, 1]);
+    perches.push([x + 20, GY - 66], t ? [170, t >= 2 ? 68 : 74] : [164, stakeTop(160)], t ? [480, t >= 2 ? 68 : 74] : [476, stakeTop(472)]);
+    perches.push([293, GY + 16, 1], [316, GY + 34, 1], [115, GY + 28, 1]);
   }
 
   // ---- the yard ----
@@ -3373,11 +3501,12 @@ function drawYard(cv, T) {
     if ((F.stores | 0) >= 3) { const asleep = sky.night >= 0.5, ph = asleep ? 0 : T * 0.22, px = Math.round(392 + Math.sin(ph) * 9), py = GY + 15, d = Math.cos(ph) > 0 ? 1 : -1;      // (at night it stands where it is, asleep)
       stands(px - 8, px + 8, py);
       things.push({ y: py, draw: () => animal('pig', px, py, d, { seed: 2, moving: !asleep && Math.abs(Math.cos(ph)) > 0.3, walk: px * 0.9, low: !asleep && Math.sin(T * 2.4) > 0.5 ? 2 : 0 }) }); }      // (rooting, between one step and the next)
-    if (sky.night < 0.5 && wx.rain < 0.3 && !(wx.snow > 0.3)) {       // hens about the granary door, by day and in the dry: not in rain, nor in falling snow
-      const roost = clamp((sky.night - 0.3) / 0.2, 0, 1), rx = F.stores ? GRANARY_X + GRANARY[F.stores].w - 12 : 372, ry = GY + 2;      // (as the light goes they make for the door, one behind another, and are in by dark)
+    for (const h of yardHens) h.box = null;      // a hen gone in for the night can no longer be clicked
+    if (birdNight < 0.5 && wx.rain < 0.3 && !(wx.snow > 0.3)) {       // hens about the granary door, by day and in the dry: not in rain, nor in falling snow
+      const roost = clamp((birdNight - 0.3) / 0.2, 0, 1), rx = F.stores ? GRANARY_X + GRANARY[F.stores].w - 12 : 372, ry = GY + 2;      // (as the light goes they make for the door, one behind another, and are in by dark)
       for (let i = 0; i < 3; i++) {
-        const ph = T * 0.35 + i * 2.1, rk = clamp(roost * 1.5 - i * 0.25, 0, 1); if (rk >= 1) continue;
-        const ox = (340 + Math.sin(ph) * 16 + i * 14) * (1 - rk) + rx * rk, oy = Math.round((GY + 9 + i * 4 + Math.round(Math.sin(ph * 1.7) * 2)) * (1 - rk) + ry * rk);      // where its round has it
+        const rk = clamp(roost * 1.5 - i * 0.25, 0, 1); if (rk >= 1) continue;
+        const round = henRound(i, T, R, menu), ox = round.x * (1 - rk) + rx * rk, oy = Math.round(round.y * (1 - rk) + ry * rk);
         // Wherever the lanista is in his yard, behind the main menu or come in at the gate, a hen he comes close to goes off
         // from him in a flutter, a little way and no higher than his knee; and when he has gone from its ground it walks back
         // to its round. One that is clicked he walks up to and kicks (yardKick), and that one goes on pecking till he does:
@@ -3396,11 +3525,17 @@ function drawYard(cv, T) {
           if (h.fly > 0) { h.fly -= dt; h.x = clamp(ox + h.x + h.vx * dt, 14, 576) - ox; h.y = clamp(oy + h.y + h.vy * dt, GY + 6, YARD.H - 6) - oy; }
           else { const far = Math.hypot(h.x, h.y); back = far > 0.5 && (!here || Math.hypot(ox - yardGuest.x, (oy - yardGuest.y) * 1.6) > 40); if (back) { const st = Math.min(far, 17 * dt); h.x -= h.x / far * st; h.y -= h.y / far * st; } }
         }
-        const air = h.kick, up = !air && h.fly > 0, hx = Math.round(ox + h.x), hy = oy + Math.round(h.y), by = hy - (air ? Math.round(h.z) : up ? Math.round(Math.sin((1 - h.fly / HEN_FLY) * Math.PI) * 9) : 0);
-        const d = air || up ? (h.vx > 0 ? 1 : -1) : back ? (h.x > 0 ? -1 : 1) : Math.cos(ph) > 0 ? 1 : -1, peck = !up && !air && !back && Math.sin(T * 3 + i * 1.3) > 0.6, col = i === 1 ? '#8a5a32' : '#f1ead8';
-        Object.assign(h, { hx, hy, by, col, box: [hx - 6, by - 10, hx + 6, hy + 2], seen: performance.now() });      // where a click finds it
+        const air = h.kick, up = !air && h.fly > 0, hx = Math.round(ox + h.x), hy = oy + Math.round(h.y);
+        // A low flutter, then a few quick steps with the wings folded.
+        const lift = Math.sin(Math.PI * clamp((HEN_FLY - h.fly) / (HEN_FLY - 0.22), 0, 1));
+        const by = hy - Math.round(air ? h.z : up ? 9 * lift : 0);
+        const d = air || up ? (h.vx > 0 ? 1 : -1) : back ? (h.x > 0 ? -1 : 1) : rk ? (rx > hx ? 1 : -1) : round.d;
+        const walking = !air && (up || back || rk > 0 || round.walking), peck = walking || air ? 0 : round.dip;
+        const col = ['#f1ead8', '#9e4a25', '#e9b55c'][i];
+        Object.assign(h, { hx, hy, by, col, walking, box: [hx - 6, by - 10, hx + 6, hy + 2], seen: performance.now() });      // where a click finds it
         things.push({ y: hy, draw: () => {
-          ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(hx - 3, hy - 1, 6, 1);
+          const r = hy - by > 6 ? 2 : 4;
+          R(hx - r, hy - 1, 2 * r, 2, 'rgba(65,37,19,.18)');
           yardHen(R, h, i, d, peck, T);
         } });
       }
@@ -3408,10 +3543,16 @@ function drawYard(cv, T) {
       const fd = clamp(T - yardFeathers.t, 0, 0.1); yardFeathers.t = T;
       yardFeathers.list = yardFeathers.list.filter(f => (f.age += fd) < 2.6);
       for (const f of yardFeathers.list) {
-        if (f.z > 0 || f.vz > 0) { f.vz = Math.max(f.vz - 90 * fd, -9); f.z = Math.max(0, f.z + f.vz * fd); f.x += f.vx * fd; f.vx *= 1 - 2 * fd; }
-        const fx = f.x + (f.z > 0 ? Math.sin(f.age * 6 + f.sw) * 1.5 : 0), fy = f.y - f.z, a = clamp((2.6 - f.age) / 0.6, 0, 1);
-        things.push({ y: f.y, draw: () => { ctx.globalAlpha = a; R(fx, fy, f.z > 0 && Math.sin(f.age * 6 + f.sw) > 0 ? 1 : 2, f.z > 0 && Math.sin(f.age * 6 + f.sw) > 0 ? 2 : 1, f.c); ctx.globalAlpha = 1; } });
+        if (f.z > 0 || f.vz > 0) {
+          f.vz = Math.max(f.vz - 90 * fd, -10); f.z = Math.max(0, f.z + f.vz * fd);
+          f.x += (f.vx + wx.gust * 8) * fd; f.vx *= 1 - 2 * fd;
+        }
+        const a = clamp((2.6 - f.age) / 0.6, 0, 1);
+        things.push({ y: f.y, draw: () => { ctx.globalAlpha = a; yardFeather(R, f); ctx.globalAlpha = 1; } });
       }
+    } else {
+      yardFeathers.list.length = 0;
+      for (const h of yardHens) { h.x = h.y = h.z = h.spin = h.fly = 0; h.kick = false; }
     }
     {                                           // the yard dog: lies before the barracks with his nose to its brazier, clear of where the men rest, of the pot and of the trough; lifts his head by day, sleeps at night
       const dx = 154, dy = GY + 25, awake = sky.night < 0.5;
@@ -3780,36 +3921,11 @@ function drawYard(cv, T) {
   for (const k of Object.keys(yardAgents)) if (yardAgents[k].home && !seen[k]) delete yardAgents[k];
 
 
-  // birds: on the roofs and pecking in the yard by day, gone in rain and darkness
-  if (!yardBirds) yardBirds = [0, 1, 2, 3].map(i => ({ x: -20, y: -20, state: 'away', wait: 1 + i * 2.5, p: -1 }));
-  const badSky = sky.night > 0.5 || wx.rain > 0.2;
-  yardBirds.forEach((b, i) => {
-    const freeP = () => { const used = yardBirds.map(o => o.p), c = perches.map((_, k) => k).filter(k => !used.includes(k)); return c.length ? pick(c) : -1; };
-    const fly = (tx, ty, p) => { b.fx = b.x; b.fy = b.y; b.tx = tx; b.ty = ty; b.t = 0; b.dur = Math.max(0.5, Math.hypot(tx - b.x, ty - b.y) / 70); b.state = 'fly'; b.p = p; };
-    if (b.state === 'sit') {
-      b.wait -= dt;
-      const pr = perches[b.p];
-      if (pr) { b.x = pr[0]; b.y = pr[1]; if (pr[2] && folk.some(a => Math.hypot(a.x - b.x, a.y - b.y) < 20)) b.wait = 0; }
-      if (badSky || !pr) fly(b.x + 120, -12, -1);
-      else if (b.wait <= 0) { const p = freeP(); if (p >= 0) fly(perches[p][0], perches[p][1], p); else b.wait = 2; }
-    } else if (b.state === 'away') {
-      b.wait -= dt;
-      if (!badSky && b.wait <= 0) { const p = freeP(); if (p >= 0) { b.x = -10 - i * 12; b.y = 20 + i * 6; fly(perches[p][0], perches[p][1], p); } }
-    } else {
-      b.t += dt / b.dur;
-      const k = Math.min(1, b.t); b.x = b.fx + (b.tx - b.fx) * k; b.y = b.fy + (b.ty - b.fy) * k - Math.sin(k * Math.PI) * 12;
-      if (k >= 1) { if (b.p < 0) { b.state = 'away'; b.wait = rand(3, 8); } else { b.state = 'sit'; b.wait = rand(4, 11); } }
-    }
-    if (b.state === 'away') return;
-    things.push({ y: b.state === 'fly' ? 999 : b.y, draw: () => {
-      const x = Math.round(b.x), y = Math.round(b.y), c = '#3a3a44';
-      if (b.state === 'fly') { R(x - 2, y - 1, 4, 2, c); R(x + 2, y - 1, 1, 1, '#e8b545'); if (Math.floor(T * 10 + i) % 2) R(x - 1, y - 4, 2, 3, c); else R(x - 1, y + 1, 2, 2, c); }
-      else {
-        const peck = perches[b.p] && perches[b.p][2] && Math.sin(T * 5 + i * 2) > 0.5;
-        R(x - 2, y - 3, 4, 3, c); R(x - 3, y - 3, 1, 1, c); R(x - 1, y - 1, 2, 1, '#8a8a92');
-        if (peck) { R(x + 2, y - 2, 2, 2, c); R(x + 3, y, 1, 1, '#e8b545'); } else { R(x + 1, y - 5, 2, 2, c); R(x + 3, y - 4, 1, 1, '#e8b545'); }
-      }
-    } });
+  // A pigeon takes fright at the master of the school as well as the men crossing the sand.
+  const masterHere = menu || (typeof vil !== 'undefined' && vil.inside === 'ludus' && !vil.leaving);
+  yardFlock(R, things, T, dt, perches, birdNight >= 0.5 || wx.rain > 0.2 || snowing, (x, y) => {
+    const close = a => Math.hypot(a.x - x, a.y - y) < 20;
+    return (masterHere && close(yardGuest)) || folk.some(close);
   });
   // the master, in at the street gate: over to the man whose dossier is open, or else by the gate with his thumbs in his belt.
   // Behind the main menu he is always in his yard, and goes wherever in it he is sent (titlewalk, main.js).
@@ -3829,7 +3945,7 @@ function drawYard(cv, T) {
     // his foot is out (henKick); if it has gone on from where he was sent he goes after it, three times at most. Sent
     // anywhere else, he forgets it.
     const K = Gs.kick;
-    if (K && (Gs.goal !== K.goal || lv)) Gs.kick = null;
+    if (K && (Gs.goal !== K.goal || lv || !yardHens[K.hen].box)) Gs.kick = null;
     else if (K && !moving) {
       const h = yardHens[K.hen];
       if (K.t0 === undefined) {
@@ -4358,6 +4474,9 @@ function henSpot(h) { return typeof sceneSpot === 'function' ? sceneSpot('ludus'
 // a squawk and a few feathers.
 function henKick(h, away) {
   h.kick = true; h.fly = 0; h.z = h.hy - h.by; h.vz = rand(85, 105); h.vx = away * rand(95, 125); h.vy = rand(-18, 18);
-  for (let n = 0; n < 5; n++) yardFeathers.list.push({ x: h.hx + rand(-2, 2), y: h.hy, z: h.hy - h.by + rand(2, 6), vx: away * rand(0, 25) + rand(-20, 20), vz: rand(15, 40), sw: rand(0, 6), age: 0, c: h.col });
+  for (let n = 0; n < 5; n++) yardFeathers.list.push({
+    x: h.hx + rand(-2, 2), y: h.hy + n - 2, z: h.hy - h.by + rand(2, 6),
+    vx: away * (n * 13 - 18) + rand(-6, 6), vz: rand(18, 38), sw: rand(0, 6), age: 0, c: n === 2 ? '#f1ead8' : h.col
+  });
   if (typeof SFX !== 'undefined') SFX.ui('kick');
 }
