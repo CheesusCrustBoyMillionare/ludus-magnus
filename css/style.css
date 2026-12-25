@@ -4965,26 +4965,17 @@ button.writman[aria-pressed=true] { background: linear-gradient(95deg,#6c3024,#3
 .maker .mkadd { margin-top: 4px; font-size: 12px; }
 .maker .mkform { flex: 1; min-width: 0; overflow-y: auto; padding: 0 4px 6px 0; }
 .maker .mkgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; align-items: end; margin-top: 8px; }
-.maker .mkgrid > .wide, .maker .mkgrid > .mkthree, .maker .mkgrid > fieldset { grid-column: 1 / -1; }
+.maker .mkgrid > .wide, .maker .mkgrid > fieldset { grid-column: 1 / -1; }
 .maker .mkf { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 12px; color: #54401f; }
 .maker .mkf input:not([type=checkbox]):not([type=range]):not([type=color]), .maker .mkf textarea, .maker .mkf select { width: 100%; box-sizing: border-box; font: 14px Georgia, serif; color: #2c1c10; background: rgba(255, 255, 255, .3); border: 1px solid rgba(90, 60, 20, .6); border-radius: 2px; padding: 3px 6px; box-shadow: none; }
 .maker .mkf textarea { resize: vertical; line-height: 1.35; }
 .maker .mkf select { color: #2c1c10; }
 .maker .mkf input:focus, .maker .mkf textarea:focus, .maker .mkf select:focus { outline: 2px solid #2c1c10; outline-offset: 1px; }
 .maker .mkf.short input { max-width: 110px; }
-.maker .mkthree { display: flex; flex-wrap: wrap; align-items: end; gap: 4px 10px; font-size: 12px; color: #54401f; }
-.maker .mkthree > span { flex: 1 0 100%; }
-.maker .mkthree .mkf { flex: 1; }
 .maker .mkt { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: var(--cur-hand); }
-.maker .mkc { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 6px; }
-.maker .mkc > span { flex: 1 0 100%; }
-.maker .mkc input[type=color] { width: 46px; height: 26px; padding: 0 2px; border: 1px solid rgba(90, 60, 20, .6); background: transparent; cursor: var(--cur-hand); }
-.maker .mkc.unset input[type=color] { opacity: .45; }
-.maker .mkc.unset > span::after { content: ' (from the origin)'; color: #7a6a50; }
 .maker .mkx { padding: 0 7px; font-size: 14px; line-height: 20px; }
 .maker fieldset { border: 1px solid rgba(110, 72, 26, .45); border-radius: 2px; padding: 4px 9px 8px; margin: 8px 0 0; min-width: 0; }
 .maker legend { font: 700 12px var(--display); letter-spacing: .06em; color: #7a1f16; padding: 0 4px; }
-.maker .mktraits { display: flex; flex-wrap: wrap; gap: 5px 14px; }
 .maker .mkwhen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 10px; }
 .maker .mkfx { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 10px; margin-top: 6px; }
 .maker .mkfx .wide { grid-column: 1 / -1; }
@@ -4993,24 +4984,101 @@ button.writman[aria-pressed=true] { background: linear-gradient(95deg,#6c3024,#3
 .maker .mkopt { background: rgba(255, 255, 255, .12); }
 .maker .mkrow { margin-top: 8px !important; display: flex; flex-wrap: wrap; gap: 5px; }
 .maker .mkrow button { font-size: 12px; padding: 3px 9px; }
-.maker .mkman { display: flex; gap: 14px; align-items: flex-start; }
-.maker .mklook { position: sticky; top: 0; flex: none; width: 232px; display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; margin-top: 8px; }
-.maker .mklook .portrait { width: 144px; height: 168px; box-shadow: 0 0 0 1px #2a1a0c; }
-.maker .mklook .mkfig { width: 60px; height: 72px; box-shadow: 0 0 0 1px #2a1a0c; }
-.maker .mklook > .mkf, .maker .mklook > .mkrow, .maker .mklook > .mkpic, .maker .mklook > p { flex: 1 0 100%; }
-.maker .mklook input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 16px; margin: 2px 0 0; background: transparent; cursor: var(--cur-hand); }
-.maker .mklook input[type=range]::-webkit-slider-runnable-track { height: 4px; background: linear-gradient(#5a4026, #8a6a44); border: 1px solid #2a1a0c; border-radius: 2px; }
-.maker .mklook input[type=range]::-moz-range-track { height: 4px; background: linear-gradient(#5a4026, #8a6a44); border: 1px solid #2a1a0c; border-radius: 2px; }
-.maker .mklook input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 9px; height: 14px; margin-top: -6px; background: linear-gradient(#f5d584, #b6832c); border: 1px solid #2a1a0c; border-radius: 2px; }
-.maker .mklook input[type=range]::-moz-range-thumb { width: 8px; height: 13px; background: linear-gradient(#f5d584, #b6832c); border: 1px solid #2a1a0c; border-radius: 2px; }
-.maker .mklook input[type=range]:focus-visible { outline: 2px solid #2c1c10; outline-offset: 2px; }
-.maker .mkpic { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; font-size: 12px; color: #54401f; }
-.maker .mkpic > span { flex: 1 0 100%; font-weight: 700; }
-.maker .mkpic b { font-weight: 400; font-family: Consolas, ui-monospace, monospace; font-size: 11px; color: #2c1c10; }
-.maker .mkpic button { font-size: 11px; padding: 2px 7px; }
-.maker .mkman > .mkgrid { flex: 1; min-width: 0; }
 .maker .mkhint { font-size: 12px; margin: 4px 0 0 !important; }
-@media (max-width: 760px) { .maker .mkman { flex-direction: column; } .maker .mkgrid, .maker .mkfx { grid-template-columns: 1fr 1fr; } .maker .mklist { width: 130px; } }
+@media (max-width: 760px) { .maker .mkgrid, .maker .mkfx { grid-template-columns: 1fr 1fr; } .maker .mklist { width: 130px; } }
+
+/* Mod Maker · Gladiators. The selected man's portrait and roster stay beside the four pages. */
+.mkfighters { display: grid; grid-template-columns: 268px minmax(0,1fr); background: var(--grain),linear-gradient(120deg,#45291c,#1f120b); }
+.mkfighters aside { padding: 13px; }
+.mkfighters button { font-size: 13px; min-height: 36px; padding: 6px 10px; white-space: normal; }
+.mkfighters canvas { image-rendering: pixelated; box-shadow: 0 0 0 1px #a87637; }
+.mkmodel { display: flex; align-items: flex-end; justify-content: center; gap: 10px; margin-bottom: 14px; }
+.mkmodel [data-mkman] { width: 144px; height: 168px; }
+.mkmodel [data-mkfig] { width: 80px; height: 96px; }
+.mkroster > button { width: 100%; }
+.mkroster > span { display: block; margin: 10px 2px 5px; color: #ecd1aa; font-size: 14px; }
+.maker .mkroster .mklist { width: auto; max-height: 150px; padding: 3px; gap: 6px; }
+.maker .mkroster .mkitem { flex: none; padding: 4px 8px; gap: 10px; }
+.maker .mkroster .mkitem b { white-space: normal; }
+.maker .mkroster .mkitem canvas { width: 30px; height: 35px; }
+.mkroster .mkremove { background: #401b14; color: #ffcfb9; border-color: #b6724e; margin-top: 12px; }
+.mkfighters #makerForm { background: #e7d6ad var(--grain); color: #321f12; min-height: 322px; }
+.mkfighters .mkempty { padding-inline: 12px; }
+.mksections { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 1px; background: #98703a; }
+.mksections button { min-height: 41px; border: 0; border-radius: 0; box-shadow: none; background: linear-gradient(#674423,#422610); }
+.mksections [aria-pressed=true], .mksections [aria-pressed=true]:hover { color: #6a2116; background: #e7d6ad var(--grain); text-shadow: none; box-shadow: inset 0 4px #992e21; }
+.mkfields { display: grid; align-content: start; gap: 12px; padding: 15px 19px; height: clamp(352px,calc(var(--vh,100vh) - 320px),510px); overflow: auto; }
+.maker .mkfields .mkgrid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px 14px; margin: 0; }
+.maker .mkfields .mkf, .mkface label, .mkcolours label { color: #452414; font-weight: bold; font-size: 15px; gap: 3px; }
+#modalBox .mkfields .mkf input, #modalBox .mkfields .mkf textarea { background: #fff6dcba; border: 1px solid #9a7446; padding: 7px 9px; font: 16px/1.3 Georgia,serif; box-shadow: inset 0 2px 3px #4823091f; }
+.mkfields ::placeholder { color: #71604b; }
+#modalBox .mkfields > p { margin: 0; color: #5e3d22; font-size: 14px; }
+.maker .mkfields fieldset { margin: 0; padding: 6px 10px 10px; border-color: #a57c49; }
+.maker .mkfields legend { font-size: 13px; color: #6e2a19; }
+.mkchoices > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.mkchoices > div:has([name$=".origin"]) { display: grid; grid-template-columns: repeat(auto-fill,minmax(106px,1fr)); }
+.mkchoices label { display: flex; flex: 1 1 auto; position: relative; }
+.mkchoices input { opacity: 0; position: absolute; }
+.mkchoices span { flex: 1; display: grid; place-items: center; min-height: 34px; padding: 4px 10px; text-align: center;
+  background: #fff3d988; border: 1px solid #aa814e; border-radius: 2px; cursor: var(--cur-hand); }
+.mkchoices label:hover span, .mktraits label:hover { background: #fff3cf; border-color: #774721; }
+.mkchoices input:checked + span { color: #fff3d6; background: linear-gradient(#9b3926,#702417); border-color: #5f1b10; font-weight: bold; }
+.mkface, .mkface label, .mkcolours > div, .mkcolours label { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mkface label { flex: 1; }
+.mkface input { flex: 1; width: 100%; min-width: 100px; accent-color: #812f20; cursor: var(--cur-hand); }
+.mkcolours, .mkimages, .mkabilities, .mktraits { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.mkcolours input { width: 54px; height: 37px; padding: 0 2px; background: #ffefc8; border: 1px solid #815425; cursor: var(--cur-hand); }
+.mkcolours span { font-style: italic; color: #68421e; }
+.mkimages button, .mkcolours button { min-height: 33px; font-size: 12px; }
+.mkpicture canvas { float: left; width: 96px; height: 112px; margin: 2px 12px 11px 0; }
+.mkpicture > div { display: flex; align-items: flex-start; gap: 6px; flex-wrap: wrap; font-size: 14px; }
+.mkpicture b { width: 100%; font: 13px/1.35 Consolas,monospace; }
+.mkpicture > button { clear: both; display: block; width: 100%; }
+.mkscores { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; }
+.maker .mkscores .mkf { font-size: 14px; }
+.mktraits { gap: 7px; }
+.mktraits label, .mkfields .mkt { display: flex; align-items: flex-start; gap: 8px; padding: 8px; background: #fff6d96e;
+  border: 1px solid #b99c68; cursor: var(--cur-hand); font: 14px/1.3 Georgia,serif; }
+.mktraits b { display: block; font-size: 15px; color: #652414; }
+.mktraits label:has(:checked), .mkfields .mkt:has(:checked) { border-color: #823522; background: #ffedba; box-shadow: inset 3px 0 #952e1f; }
+.mkfields input[type=checkbox] { margin: 2px 0 0; flex: none; width: 17px; height: 17px; background: #fff5d7; border-color: #815425; box-shadow: none; }
+.mkfields input[type=checkbox]:checked { background: #842e1c; border-color: #5f1b10; }
+.mkfields input[type=checkbox]:checked::after { content: ''; display: block; width: 6px; height: 11px; margin: 1px 5px; border: solid #fff4d1; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+#modalBox .mkfighters .mkfields :focus-visible, #modalBox .mkchoices input:focus-visible + span { outline: 2px solid #532110; outline-offset: 2px; }
+#modalBox .mksections button:focus-visible { outline-offset: -4px; }
+#modalBox .mksections [aria-pressed=true]:focus-visible { outline-color: #702417; }
+@container maker (max-width: 890px) {
+  .mkfighters { grid-template-columns: 218px minmax(0,1fr); }
+  .mkmodel [data-mkman] { width: 96px; height: 112px; }
+  .mkmodel [data-mkfig] { width: 70px; height: 84px; }
+  .mkfields { padding: 12px; }
+  .mkfighters button { font-size: 12px; padding-inline: 7px; }
+  .mkabilities, .mkimages { grid-template-columns: minmax(0,1fr); }
+  .mksections { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@container maker (max-width: 710px) {
+  .mkfighters { display: block; }
+  .mkfighters aside { display: flex; align-items: center; gap: 13px; padding: 11px; }
+  .mkroster { flex: 1; min-width: 0; }
+  .mkmodel { margin: 0; }
+  .maker .mkroster .mklist { max-height: 105px; }
+  .mkfields { height: auto; overflow: visible; }
+  .mkfighters #makerForm { min-height: 0; }
+  .mkfighters .mkempty { margin: 0 auto; padding-block: 20px; }
+  .mksections button { min-height: 37px; }
+}
+@container maker (max-width: 510px) {
+  .mkmodel { flex-direction: column; align-items: center; }
+  .mktraits, .mkcolours, .maker .mkfields .mkgrid { grid-template-columns: minmax(0,1fr); }
+  .mkroster > span { margin-top: 5px; }
+  .mkroster .mkremove { margin-top: 6px; }
+}
+@container maker (max-width: 340px) {
+  .mkfighters aside { gap: 8px; padding: 8px; }
+  .maker .mkroster .mkitem { padding: 4px; gap: 6px; font-size: 11px; }
+  .mkscores { gap: 4px; }
+  .maker .mkscores .mkf { font-size: 13px; }
+}
 
 /* The mouse cursor is a sword: plain for the arrow, with a gold edge over what can be pressed. It is painted
    with room round it (the point is at 6, 6) so that it can be thrust forward: a click puts `jab1` to `jab3` on the
