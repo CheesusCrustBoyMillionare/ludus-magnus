@@ -11260,6 +11260,67 @@ test('the training ground: the men can walk around the equipment at every level 
   } finally { yardStill = still; yardForce = force; }
 }));
 
+test('the school stables: one more head at each level, a cart for the road and water for the mule', () => wholeGame()(function () {
+  titleEnd();
+  const cv = document.createElement('canvas'), force = yardForce, still = yardStill, signs = signsEnd, trough = stableTrough;
+  cv.width = 1180; cv.height = 380;
+  let bodies, water, heads, cart;
+  signsEnd = (main, c, folk) => { bodies = folk; return signs(main, c, folk); };
+  stableTrough = (R, x, y, t, ice) => { water = { x, y, ice }; trough(R, x, y, t, ice); };
+  yardStill = (ctx, draw, x, y, w, h, variant) => {
+    if (draw === stableHeads || draw === stableCart || draw === stableFront) {
+      const dots = [];
+      draw((u, v, a, b, c) => {
+        assert(u >= x && v >= y && u + a <= x + w && v + b <= y + h, 'a part of the stables is cut off its sheet');
+        dots.push([u, v, a, b, c]);
+      }, variant);
+      if (draw === stableHeads) heads = dots;
+      if (draw === stableCart) cart = JSON.stringify(dots);
+    }
+    still(ctx, draw, x, y, w, h, variant);
+  };
+  const frame = (t, snow) => {
+    G.day = snow ? 42 : 1; yardForce = { u: 0.3, weather: snow ? 'rain' : 'clear' };
+    heads = []; cart = water = bodies = null;
+    const before = JSON.stringify(G);
+    drawYard(cv, t);
+    assert(before === JSON.stringify(G), 'painting the stables changed the school');
+    const mule = bodies.find(b => b[4] === 'mule'), lv = G.fac.stables;
+    assert(water && water.x === (lv ? 544 : 418) && water.ice === snow, 'the trough was left at the rail or missed the frost');
+    assert(!!mule === !!lv && !!lv === guestIn(yardSolid, 546, 137) && !guestIn(yardSolid, 537, 137), 'the mule or trough is missing, walked over or blocking the gate');
+    if (mule) assert(mule[3].load === 'cloth' && mule[3].on === stableTack && mule[3].graze === (!snow && t === 2), 'the mule lost its tack or drinks from ice');
+    assert(bodies.some(b => b[3].on === strawHat) === (!!lv && !snow), 'the groom is missing or has his straw hat on in the snow');
+    const eyes = heads.filter(([, y, , , c]) => (y === 107 || y === 108) && c === animalPal('mule')[BT.eye]);
+    assert(eyes.length === lv, 'the stalls have the wrong number of heads');
+  };
+  try {
+    const carts = new Set();
+    for (const lv of [0, 1, 2, 3, 0]) {
+      G.fac.stables = lv;
+      frame(2, false);
+      const hit = yardHits.find(h => h.fac === 'stables');
+      assert(hit && hit.school && hit.x0 === 414 && hit.x1 === [442, 452, 460, 466][lv] && hit.y0 === [102, 80, 74, 68][lv] && hit.y1 === YARD.GY, 'the stable doors have lost their click');
+      const stable = yardLook('stables'), mews = yardLook('eagle');
+      assert(stable && stable.box && mews && mews.box.join() === stable.box.join(), 'the eagle is no longer raised at the stables');
+      assert(cart, 'the handcart or wagon is missing'); carts.add(cart);
+      const up = JSON.stringify(heads);
+      frame(5, false);
+      assert(!lv || up !== JSON.stringify(heads), 'nothing moves over the stable doors');
+      const groom = yardAgents.groom;
+      assert(!!groom === !!lv, 'the groom has been forgotten or has nowhere to work');
+      if (groom) for (const item of ['sack', 'basket', 'bucket']) {
+        groom.x = groom.tx; groom.y = groom.ty; groom.wait = 0;
+        frame(5, false);
+        assert(yardAgents.groom === groom && bodies.some(b => b[3].on === strawHat && b[3].item === item), 'the groom cannot make his round');
+      }
+      frame(2, true);
+    }
+    assert(carts.size === 4, 'the transport has missed an improvement');
+  } finally {
+    yardForce = force; yardStill = still; signsEnd = signs; stableTrough = trough;
+  }
+}));
+
 test('the school granary: the beds turn with the year and the hens go in before dark', () => wholeGame()(function () {
   titleEnd();
   const cv = document.createElement('canvas'), force = yardForce, still = yardStill, animal = yardAnimal, hen = yardHen;
