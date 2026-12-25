@@ -186,7 +186,7 @@ function landPaintPanel() {
   el.innerHTML = landPanelHtml();
   if (typeof sceneOutSet === 'function') sceneOutSet('landOut', landOutHtml());
   if (typeof paintEventArt === 'function') paintEventArt();
-  if (roomOn()) return;
+  if (roomOn()) { el.scrollTop = 0; return; }
   if (keep && landIdle()) {
     const row = Array.from(el.querySelectorAll('[data-act="landspot"]')).find(b => b.dataset.v === keep);
     if (row) row.focus({ preventScroll: true });
@@ -197,10 +197,21 @@ function landPaintPanel() {
 function landLight(id) {
   const sc = landOn(); if (!sc || sc.hover === id) return;
   sc.hover = id;
-  if (!roomOn()) for (const row of document.querySelectorAll('#landPanel [data-act="landspot"]')) row.classList.toggle('lit', row.dataset.v === id);
+  if (roomOn()) {
+    const spot = id && roomSpots(roomView()).find(s => s.id === id);
+    for (const row of document.querySelectorAll('#landPanel [data-act="evopt"], #landPanel [data-exit]')) {
+      row.classList.toggle('lit', !!spot && (row.dataset.exit || row.dataset.v) === String(spot.opt));
+    }
+  } else for (const row of document.querySelectorAll('#landPanel [data-act="landspot"]')) row.classList.toggle('lit', row.dataset.v === id);
 }
 function landPointName(e) {
-  const sc = landOn(); if (!sc || roomOn()) return;
+  const sc = landOn(); if (!sc) return;
+  if (roomOn()) {
+    const button = e.target.closest('[data-act="evopt"]');
+    const spot = button && roomSpots(roomView()).find(s => s.opt === +button.dataset.v);
+    landLight(spot ? spot.id : null);
+    return;
+  }
   const row = e.target.closest('[data-act="landspot"]');
   landLight(row ? row.dataset.v : null);
 }
@@ -217,7 +228,7 @@ function landRender() {
     panel._wired = true;
     panel.addEventListener('mouseover', landPointName);
     panel.addEventListener('focusin', landPointName);
-    const clear = () => { if (!roomOn()) landLight(null); };
+    const clear = () => landLight(null);
     panel.addEventListener('mouseleave', clear);
     panel.addEventListener('focusout', clear);
   }
