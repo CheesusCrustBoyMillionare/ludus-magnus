@@ -2271,6 +2271,44 @@ function stableHeads(R, variant) {
   }
 }
 
+// The last stall has a high perch for the hunting eagle. Her bells and spare
+// jesses hang on the half-door even when she is away with the column.
+const EAGLE_COAT = { ink: '#291b18', pinion: '#493022', back: '#8b512b', mantle: '#c88641', neck: '#ffe9b8', bill: '#ffbc31', red: '#c33927' };
+function stableMews(R, variant) {
+  const lv = variant >> 4, el = (variant >> 2) & 3, pose = variant & 3;
+  const sw = stallWidth(lv), x = STABLE_X + 3 + lv * sw + ((sw - 1) >> 1);
+  const { ink, pinion, back, mantle, neck, bill, red } = EAGLE_COAT;
+  const gold = '#ffdb73', awning = el === 3 ? red : '#a76530';
+  R(x - 5, 102, 11, 15, ink);
+  R(x - 4, 103, 9, 13, el === 3 ? '#263c50' : '#473020');
+  if (el >= 2) {
+    for (const d of [-1, 1]) {
+      R(x + d * 5, 102, 1, 15, el === 3 ? gold : mantle);
+      R(x + d * 5 - 1, 103, 3, 1, bill);
+    }
+    R(x - 5, 99, 11, 3, pinion); R(x - 6, 100, 13, 3, ink);
+    R(x - 5, 99, 11, 2, awning); R(x - 6, 101, 13, 1, gold);
+    for (let i = -4; i <= 4; i += 2) R(x + i, 100, 1, 1, el === 3 ? '#fb8860' : '#eaa051');
+    if (el === 3) { R(x - 1, 98, 3, 3, gold); R(x, 97, 1, 5, bill); R(x, 99, 1, 1, red); }
+  }
+  R(x - 5, 115, 11, 2, pinion); R(x - 5, 115, 11, 1, el > 1 ? gold : mantle);
+  for (const d of [-1, 1]) {
+    R(x + d * 3, 116, 1, 5, el === 3 ? red : ink);
+    if (el >= 2) { R(x + d * 3 - 1, 120, 3, 2, pinion); R(x + d * 3 - 1, 120, 2, 1, gold); R(x + d * 3, 121, 1, 1, bill); }
+  }
+  if (!pose) return;
+  // Folded flight feathers fall past the perch. She turns her head to look back over them.
+  R(x - 2, 108, 5, 6, pinion); R(x - 1, 108, 3, 5, mantle);
+  R(x - 2, 109, 1, 3, neck); R(x - 1, 111, 1, 2, back);
+  R(x + 1, 109, 2, 7, back); R(x + 2, 112, 2, 6, pinion); R(x + 3, 117, 1, 1, neck);
+  R(x, 109, 3, 1, mantle); R(x + 1, 110, 1, 2, pinion); R(x + 2, 112, 1, 3, mantle);
+  R(x - 2, 114, 2, 1, bill); R(x + 1, 114, 1, 1, bill);
+  const d = pose === 2 ? 1 : -1, y = pose === 3 ? 106 : 105;
+  R(x - 2, y, 5, 3, neck); R(x - 1, y - 1, 3, 1, '#fff8db'); R(x - d, y + 2, 1, 2, '#e2ac60');
+  R(x + d, y + 1, 1, 1, pose === 3 ? back : ink);
+  R(x + 3 * d, y + 1, 1, 2, bill); R(x + 2 * d, y + 1, 1, 1, gold); R(x + 3 * d, y + 3, 1, 1, ink);
+}
+
 // A handcart at first, then a wagon with a second axle and at last a linen tilt.
 // The wheels rest just below the wall. Leave the board of victories above the load clear.
 function stableCart(R, lv) {
@@ -2928,6 +2966,10 @@ function drawYard(cv, T) {
       let nods = 0;
       for (let i = 0; i < lv; i++) if (Math.sin(T * 0.9 + i * 2.3) > 0.5) nods |= 1 << i;
       yardStill(ctx, stableHeads, x, 97, w, 22, (lv << 3) | nods);
+      if (F.eagle) {
+        const pose = G.field ? 0 : sky.night > 0.6 ? 3 : Math.sin(T * 1.3) > 0.55 ? 2 : 1;
+        yardStill(ctx, stableMews, x, 97, w, 25, (lv << 4) | (F.eagle << 2) | pose);
+      }
       if (lv >= 2) snowOn(x + w + 1, 118, 9, 1, 1);
     } else {
       stableTrough(R, x + 4, GY - 1, T, snowK > 0.3);
@@ -3361,10 +3403,14 @@ function drawYard(cv, T) {
   staffer('carrier', { tunic: '#7a8a9a', hair: '#2a1c14', skin: '#c9966c' }, [
     { x: 534, y: 181, wait: 4, item: 'bucket', face: 1 }, { x: 196, y: 170, wait: 3, item: 'bucket', face: -1 }, { x: 262, y: GY + 9, wait: 3, item: 'bucket', face: 1 },
     { x: 537, y: GY + 2, wait: 4, gone: true }], 15, { n: 3, now: snowing });
-  if ((F.stables | 0) >= 1) staffer('groom', { tunic: '#af7437', apron: '#6e4229', boots: '#57351e', hair: '#5a3a22', on: wetDay || night ? null : strawHat }, [
-    { x: STABLE_X + STABLES[F.stables].w - 4, y: GY + 6, wait: 7, item: 'bucket', face: -1 },
-    { x: 562, y: GY + 13, wait: 5, item: 'sack', face: 1 }, { x: 500, y: GY + 8, wait: 4, item: 'basket', face: -1 }], 13);
-  else delete yardAgents.groom;
+  if ((F.stables | 0) >= 1) {
+    // When the mews goes up the groom steps aside, even if he was already at the last door.
+    const end = STABLE_X + STABLES[F.stables].w + (F.eagle ? 6 : -4);
+    if (F.eagle && yardAgents.groom && !yardAgents.groom.n) yardAgents.groom.tx = end;
+    staffer('groom', { tunic: '#af7437', apron: '#6e4229', boots: '#57351e', hair: '#5a3a22', on: wetDay || night ? null : strawHat }, [
+      { x: end, y: GY + 6, wait: 7, item: 'bucket', face: -1 },
+      { x: 562, y: GY + 13, wait: 5, item: 'sack', face: 1 }, { x: 500, y: GY + 8, wait: 4, item: 'basket', face: -1 }], 13);
+  } else delete yardAgents.groom;
   if (F.baths >= 1) staffer('stoker', { tunic: '#5a4a3a', apron: '#3a2a1c', hair: '#1c1310', skin: '#c9966c' }, [
     { x: BATH_X - 3, y: GY + 5, wait: 9, item: 'basket', face: 1 }, { x: 468, y: GY + 9, wait: 3, item: 'basket', face: 1 }], 13);
 

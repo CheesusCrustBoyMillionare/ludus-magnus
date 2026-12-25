@@ -6796,6 +6796,64 @@ function provRuns(firm, x, y, w, h) {
   for (let r = y0; r < y1; r++) for (let c = x0, from = -1; c <= x1; c++) { const f = c === x1 || firm[r * WILD.W + c]; if (!f && from < 0) from = c; else if (f && from >= 0) { if (c - from > 1) runs.push(r, from, c); from = -1; } }
   return runs;
 }
+
+// The eagle and her shadow pass under the names on the map. The more training she
+// has had, the wider she turns and the higher she flies.
+function provEagle(R, F, T, el) {
+  // She follows where the column was a moment ago. She can overtake a mounted column,
+  // overshoot when it stops and bank back into her circle.
+  const E = prov.eagleAt && Math.hypot(prov.eagleAt.x - F.x, prov.eagleAt.y - F.y) < 420 ? prov.eagleAt : (prov.eagleAt = { x: F.x, y: F.y, vx: 0, vy: 0, t: T, was: [], head: 1 });
+  const edt = clamp(T - E.t, 0, 0.1); E.t = T;
+  E.was.push([T, F.x, F.y]); while (E.was.length > 2 && E.was[1][0] <= T - EAGLE.lag) E.was.shift();
+  const gx = E.was[0][1] - E.x, gy = E.was[0][2] - E.y, gd = Math.hypot(gx, gy), want = Math.min(EAGLE.speed, gd * 1.6), turn = 1 - Math.pow(EAGLE.turn, edt);
+  E.vx += ((gd > 0.5 ? gx / gd * want : 0) - E.vx) * turn; E.vy += ((gd > 0.5 ? gy / gd * want : 0) - E.vy) * turn;
+  E.x += E.vx * edt; E.y += E.vy * edt;
+  const going = clamp(Math.hypot(E.vx, E.vy) / EAGLE.speed, 0, 1);
+  E.wing = (E.wing === undefined ? T * 2.2 : E.wing) + edt * (2.2 + going * 5);      // (her wingbeat, kept as a running sum: the clock multiplied by her speed runs away whenever her speed changes, and her wings flickered)
+  const speed = 0.55 - el * 0.05, an = T * speed, rr = (22 + el * 9) * (1 - 0.75 * going);
+  const dx = E.vx - Math.sin(an) * speed * rr;
+  if (Math.abs(dx) > 2) E.head = dx > 0 ? 1 : -1;
+  // At the edge of the province she circles inland, with room for both wingtips and her shadow.
+  const cx = clamp(E.x, 14 + rr, WILD.W - 19 - rr), cy = clamp(E.y, 80 + rr * 0.45, WILD.H - 8 - rr * 0.45);
+  const x = Math.round(cx + Math.cos(an) * rr), y = Math.round(cy + Math.sin(an) * rr * 0.45);
+  eagleFlight(R, x, y, el, E.head, E.wing, going, Math.cos(an) * (1 - going));
+}
+
+function eagleFlight(R, x, ground, el, d, beat, going, bank) {
+  const { ink, pinion, back, mantle, neck, bill, red } = EAGLE_COAT;
+  // She holds her wings out for a glide between strokes until she has to catch up.
+  const lift = Math.min(1 + going * 3, Math.sin(beat) * (2 + 2 * going)), span = 4 + el * 2 - Math.round(Math.abs(lift) / 3);
+  // Even on the near side of her circle she clears the standard over a halted column.
+  const y = ground - 56 - el * 4, sx = x + 6, sy = ground + 4, shade = 'rgba(0,0,0,.19)';
+  R(sx - span, sy, span * 2 + 1, 1, shade); R(sx - 1, sy - 1, 3, 1, shade);
+  R(sx - 2, sy + 1, 5, 1, shade); R(sx - d - 1, sy + 2, 3, 1, shade);
+  // A raised wrist and long, parted pinions. The inside wing drops on the turn.
+  for (const side of [-1, 1]) {
+    const rise = lift + 2 * side * bank;
+    R(sx + side * (span + 1), sy - (rise > 0 ? 1 : 0), 1, 2, shade);
+    for (let i = 2; i <= span; i++) {
+      const u = x + i * side, v = y - 2 - Math.round(rise * (i - 1) / span);
+      R(u, v, 1, i === span ? 3 : 4 + i % 2, ink);
+      R(u, v, 1, 3, i > span - 2 ? pinion : back);
+      R(u, v, 1, 1, i > span - 2 ? back : mantle);
+      if (i === span - 2) R(u, v + 1, 1, 1, neck);
+      if (i === span) {
+        R(u, v - 1, 1, 1, pinion);
+        R(u + side, v - 2, 1, 2, ink); R(u + side, v + 1, 1, 1, ink); R(u + 2 * side, v + 1, 1, 1, ink);
+      }
+    }
+  }
+  // The pale head, hooked bill and barred fan of the tail.
+  const P = (u, v, w, h, c) => R(x + (d > 0 ? u : 1 - u - w), y + v, w, h, c);
+  P(-2, 1, 3, 3, pinion); P(-3, 3, 5, 1, ink); P(-2, 4, 3, 1, ink); P(-2, 3, 3, 1, neck);
+  P(-2, -2, 5, 4, ink); P(-1, -2, 3, 5, back); P(-1, -1, 1, 3, mantle);
+  P(0, -4, 3, 4, ink); P(0, -3, 4, 4, ink); P(0, -3, 3, 3, neck);
+  P(1, -4, 2, 1, '#fff8db'); P(2, -3, 1, 1, ink);
+  P(3, -2, 2, 1, bill); P(4, -1, 1, 1, bill); P(4, 0, 1, 1, ink);
+  if (el > 1) P(0, 1, 1, 1, bill);
+  if (el === 3) { P(1, 2, 1, 2, red); P(Math.cos(beat) > 0 ? 0 : 1, 4, 1, 2, red); }
+}
+
 function drawProvince(cv, T) {
   provLandAhead();      // (the season may have turned: the land is painted again for it, behind this one)
   (prov.lit || (prov.lit = [])).length = 0;      // the lights of this frame: see provNight
@@ -7084,6 +7142,8 @@ function drawProvince(cv, T) {
   ctx.save(); ctx.translate(camX, camY); provRain(ctx, camX, camY, T, wx.rain, wx.gust || 0); if (typeof sceneSnow === 'function') { sceneSnow(ctx, PROV.VW, PROV.VH, T, wx.snow, 140); sceneStorm(ctx, PROV.VW, PROV.VH, T, wx); } sceneVignette(ctx, PROV.VW, PROV.VH, 0.26); ctx.restore();
 
   if (!camped && F.y > camY + 44) provStandard(ctx, R, F, T);
+  const el = facLvl('eagle');
+  if (el > 0) provEagle(R, F, T, el);
   // names, and marks that show even through the fog
   // a name on the map, with a red pip for each skull of danger
   const tag0 = (x, y, text, col, bg, pips) => { const tw = provTextW(text), w = tw + 6 + (pips ? pips * 5 + 2 : 0), x0 = Math.round(x - w / 2); x = x0 + w / 2; provPlate(ctx, x0 - 2, y - 9, w + 4, 13, bg); provText(ctx, text, x0 + 3, y - 5, col || '#f2e6cc'); for (let i = 0; i < (pips || 0); i++) { R(x - w / 2 + tw + 6 + i * 5, y - 5, 4, 4, '#e2695c'); R(x - w / 2 + tw + 7 + i * 5, y - 2, 2, 2, '#e2695c'); R(x - w / 2 + tw + 7 + i * 5, y - 4, 1, 1, '#2a1a0c'); R(x - w / 2 + tw + 9 + i * 5, y - 4, 1, 1, '#2a1a0c'); } };
@@ -7136,26 +7196,6 @@ function drawProvince(cv, T) {
   };
   for (const s of sites) if (M.marks[s.id] && !siteDone(s) && siteLive(s)) point(s.x, s.y, s.kind === 'cache' ? 'DIG' : s.kind === 'herb' ? 'HERB' : QUEST_SITE[s.kind] || s.journey ? 'JOURNEY' : s.kind === 'tale' || s.kind === 'vault' ? 'STORY' : ['deserter', 'battlefield', 'chief', 'barrow'].includes(s.kind) ? 'EAGLE' : 'MARKED', '#2a1a0c', '#f5d584');
   point(tx, ty, 'HOME', '#2a1a0c', '#f1ead8');
-  // the eagle, turning over the column: wider and higher the better it is trained, its shadow going over the ground beneath
-  { const el = facLvl('eagle'); if (el > 0 && !prov.big) {
-      // She is not tied to the column: she follows it. What she flies for is where the column was a moment ago (EAGLE.lag),
-      // she comes round to a new heading by degrees and not at once, and she has a speed of her own, a little better than a
-      // mounted column's. Left behind, she makes it up; when the column halts she overruns it a little and goes back to circling.
-      const E = prov.eagleAt && Math.hypot(prov.eagleAt.x - F.x, prov.eagleAt.y - F.y) < 420 ? prov.eagleAt : (prov.eagleAt = { x: F.x, y: F.y, vx: 0, vy: 0, t: T, was: [], head: 1 });
-      const edt = clamp(T - E.t, 0, 0.1); E.t = T;
-      E.was.push([T, F.x, F.y]); while (E.was.length > 2 && E.was[1][0] <= T - EAGLE.lag) E.was.shift();
-      const gx = E.was[0][1] - E.x, gy = E.was[0][2] - E.y, gd = Math.hypot(gx, gy), want = Math.min(EAGLE.speed, gd * 1.6), turn = 1 - Math.pow(EAGLE.turn, edt);
-      E.vx += ((gd > 0.5 ? gx / gd * want : 0) - E.vx) * turn; E.vy += ((gd > 0.5 ? gy / gd * want : 0) - E.vy) * turn;
-      E.x += E.vx * edt; E.y += E.vy * edt;
-      const going = clamp(Math.hypot(E.vx, E.vy) / EAGLE.speed, 0, 1); if (Math.abs(E.vx) > 6) E.head = E.vx > 0 ? 1 : -1;
-      E.wing = (E.wing === undefined ? T * 2.2 : E.wing) + edt * (2.2 + going * 5);      // (her wingbeat, kept as a running sum: the clock multiplied by her speed runs away whenever her speed changes, and her wings flickered)
-      const an = T * (0.55 - el * 0.05), rr = (22 + el * 9) * (1 - 0.75 * going), ex = Math.round(E.x - camX + Math.cos(an) * rr), ey = Math.round(E.y - camY - 30 - el * 4 + Math.sin(an) * rr * 0.45), flap = Math.sin(E.wing) > 0.75 - going * 0.6 ? 1 : 0, wspan = 3 + el, bank = going > 0.3 ? E.head : Math.cos(an) > 0 ? 1 : -1;
-      const P = (x, y, ww, hh, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, ww, hh); };
-      P(ex - wspan + 6, ey + 34 + el * 4, wspan * 2 + 1, 1, 'rgba(0,0,0,.16)'); P(ex + 5, ey + 35 + el * 4, 3, 1, 'rgba(0,0,0,.12)');
-      P(ex - wspan, ey - flap, wspan, 1, '#4a3a2a'); P(ex + 1, ey - flap, wspan, 1, '#4a3a2a'); P(ex - wspan - 1, ey - flap - 1, 2, 1, '#3a2c20'); P(ex + wspan, ey - flap - 1, 2, 1, '#3a2c20');
-      P(ex - 1, ey, 3, 2, '#5a4632'); P(ex + bank, ey - 1, 1, 1, '#f1ead8'); P(ex + bank * 2, ey - 1, 1, 1, '#e8b545'); P(ex - bank, ey + 2, 1, 1, '#3a2c20');
-      if (el >= 3) { P(ex, ey + 2, 1, 2, '#c23b2e'); }      // jesses in the house's red
-  } }
   // whatever the mouse is on says what it is
   const hv = provHover();
   if (hv) {
