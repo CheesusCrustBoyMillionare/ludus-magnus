@@ -19,7 +19,7 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
 ## Shared controls and alerts
 
 - [ ] **36 · Persistent campaign sidebar** — Partial or earlier
-  - Right edge of the school and town screens
+  - Campaign → School or town → Right sidebar
   - End Week, season, purse and income, fame, games countdown, skip, shortcuts, fullscreen and audio controls. The new destinations still open from this older strip. Review it on wide and short displays.
   - [main.js L746](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L746) · [main.js L765](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L765) · [main.js L713](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L713) · [#89](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/89)
 
