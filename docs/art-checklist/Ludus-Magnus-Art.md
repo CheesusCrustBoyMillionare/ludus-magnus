@@ -64,7 +64,7 @@ The menu and the school use the same live yard. The facility levels describe gam
 
 Street-level navigation uses different figures and buildings from the scenes inside each destination.
 
-- [ ] **V01 · Walled town** — Street plan, boundary walls, patrol walk, east gate and province exit, road surfaces, building shadows and roof layers. [js/village.js · 459](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/village.js#L459)
+- [ ] **V01 · Walled town** — Street plan, boundary walls, patrol walk, east gate and province exit, road surfaces, building shadows and roof layers. [js/village.js · 459](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/village.js#L459) · [js/village.js · 951](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/village.js#L951)
 - [ ] **V02 · Household exterior** — Residential villa and courtyard frontage. The destination has its own scene. [js/village.js · 459](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/village.js#L459)
 - [ ] **V03 · Ludus exterior** — School frontage and visible training space. The destination has its own scene. [js/village.js · 459](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/village.js#L459)
 - [ ] **V04 · Market exterior** — Striped awnings, counters and goods. The destination has its own scene. [js/village.js · 459](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/village.js#L459)
