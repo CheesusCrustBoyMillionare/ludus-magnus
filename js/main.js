@@ -725,6 +725,7 @@ function paintHelpMarks() {
 
 const modalQueue = [];
 const isAssignmentReport = html => !!html && html.startsWith('<div class="assignment"');
+const isTriumph = html => !!html && html.startsWith('<div class="triumph">');
 function showModal(html) { modalQueue.push(html); if (modalQueue.length === 1) paintModal(); }
 function paintModal() {
   const m = $('#modal');
@@ -747,12 +748,13 @@ function paintModal() {
   $('#modalBox').classList.toggle('questbox', modalQueue[0].startsWith('<div class="quests">'));
   $('#modalBox').classList.toggle('modsbox', modalQueue[0].startsWith('<div class="mods">'));
   $('#modalBox').classList.toggle('makerbox', modalQueue[0].startsWith('<div class="maker">'));
-  const heir = modalQueue[0].startsWith('<div class="inheritance">');
+  const heir = modalQueue[0].startsWith('<div class="inheritance">'), triumph = isTriumph(modalQueue[0]);
   $('#modalBox').classList.toggle('heirbox', heir);
+  $('#modalBox').classList.toggle('triumphbox', triumph);
   paintHelpMarks();
   m.hidden = false;
-  if (heir) {
-    const body = $('#modalBox .heirbody');
+  if (heir || triumph) {
+    const body = $(heir ? '#modalBox .heirbody' : '#modalBox .triumphbody');
     if (body.scrollHeight > body.clientHeight) body.tabIndex = 0;
   }
   // (its pictures are painted once the window is on the page and a result has been fitted into it: a face is fitted to the place it has there)
@@ -4631,8 +4633,57 @@ function showEvent() {
   SFX.ui('scroll');
 }
 
-// The Emperor offers one boon once his Games are won: a button for each he offers (sagaBoons, saga.js).
-const sagaBoonRow = ks => `<p>${$t('main.sagaBoonRow.the_emperor_beckons_you_up_to')}</p><div class="row">${ks.map(k => `<button class="primary" data-act="sagaboon" data-v="${k}"${tip(SAGA_BOONS[k].what())}>${SAGA_BOONS[k].label}</button>`).join('')}</div>`;
+// The result on the sand belongs to the bout. This is the victory of the house, after leaving the arena.
+// Keep its pages in one place in the queue, even if the Games also brought another notice.
+function triumphPage(body, buttons) {
+  return `<div class="triumph"><div class="triumphbody">${body}</div><div class="triumphfoot">${buttons}</div></div>`;
+}
+function turnTriumph(html, picking) {
+  const top = picking ? $('#modalBox .triumphbody').scrollTop : 0;
+  modalQueue[0] = html; paintModal();
+  $('#modalBox .triumphbody').scrollTop = top;
+  if (!picking) $('#modalBox').focus({ preventScroll: true });
+}
+const triumphReturn = () => okBtn($t('main.finishFight.return_to_the_ludus'));
+const triumphLast = E => E && E.last ? `<p class="triumphlast">${E.last}</p>` : '';
+
+function gamesVictory() {
+  const E = typeof sagaEnding === 'function' && sagaEnding(), offered = E && E.boons.length;
+  const final = (G.bouts || []).find(b => b.final && b.res && b.res.win);
+  const names = final && final.res.men ? final.res.men.map(esc).join(' · ') : '';
+  const story = E ? `<div class="triumphnote">${campSign('book')}<div><strong>${$t('main.triumph.record')}</strong>${E.said}</div></div>` : '';
+  return triumphPage(`${journalView('arena', $t('main.triumph.victory'), $t('main.checkEnd.ave_lanista'))}
+    <div class="triumphroll">${titleCrest()}<div>${names ? `<strong>${names}</strong>` : ''}
+      ${$t('main.savesModal.cap1_generation', { cap1: cap1(ordinal(G.dynasty.gen)) })} · ${annalsWins(G.tally.wins)} · ${$t('main.ledger.fame', { n: G.fame })}</div></div>
+    <p>${$t('main.checkEnd.your_fighters_stand_alone_on_the')}</p>
+    <p>${$t('main.checkEnd.you_have_won_the_emperors_games', { day: G.day })}</p>
+    ${story}${offered ? '' : triumphLast(E)}`,
+    offered ? `<button class="primary" data-act="sagareward">${$t('main.triumph.approach')}</button>` : triumphReturn());
+}
+
+// The whole offer is legible without hovering. Choosing a card only previews a request.
+function gamesOffer(boons, picked) {
+  const marks = { name: 'book', free: 'home', purse: 'purse' };
+  const cards = boons.map(k => {
+    const B = SAGA_BOONS[k];
+    return `<button data-act="sagareward" data-v="${k}" data-toggle aria-pressed="${picked === k}">
+      ${campSign(marks[k])}<strong>${B.label}</strong><span>${B.what()}</span>
+      <em>${picked === k ? $t('main.ruinModal.cards.chosen') : $t('main.triumph.choose')}</em></button>`;
+  }).join('');
+  return triumphPage(`<div class="triumphask">${titleCrest()}<div><h2>${$t('main.triumph.boon')}</h2>
+      <p>${$t('main.sagaBoonRow.the_emperor_beckons_you_up_to')}</p></div></div>
+    <div class="triumphgifts">${cards}</div>`,
+    `<button data-act="sagavictory">${$t('main.renderTutor.back')}</button>
+      <span role="status">${picked ? SAGA_BOONS[picked].label : $t('main.triumph.one')}</span>
+      <button class="primary" data-act="sagaboon"${picked ? ` data-v="${picked}"` : ' disabled'}>${$t('main.triumph.ask')}</button>`);
+}
+
+function gamesReward(k) {
+  const B = SAGA_BOONS[k], scene = { name: 'chronicle', free: 'fields', purse: 'cine_letter_rome' }[k];
+  return triumphPage(`${journalView(scene, $t('main.triumph.granted'), B.label)}
+    <p>${$t('main.ACTIONS.sagaboon.it_is_done_says_the_emperor_what', { what: B.what() })}</p>
+    ${triumphLast(sagaEnding())}`, triumphReturn());
+}
 function checkEnd() {
   if (titleOn()) return;      // (not over the main menu: it is said when the player goes on)
   if (G.ruin && modalQueue.some(isAssignmentReport)) return;      // let the player read how the last men were lost
@@ -4643,11 +4694,15 @@ function checkEnd() {
     showModal(`<h2>${$t('main.checkEnd.the_ludus_falls')}</h2><p>${why}</p><p class="dim">${$t('main.checkEnd.you_lasted_day_weeks_and_earned', { day: G.day, fame: G.fame })}</p>
       <div class="row"><button class="primary" data-act="reset">${$t('main.checkEnd.begin_again')}</button></div>`);
   }
-  if (G.won && !G.wonShown) {
-    G.wonShown = true; save(); playtestSaw('games won');
-    const E = typeof sagaEnding === 'function' && sagaEnding();      // (what the house did about the uncle's note, and the Emperor's boon: saga.js)
-    showModal(`<h2>${$t('main.checkEnd.ave_lanista')}</h2><p>${$t('main.checkEnd.your_fighters_stand_alone_on_the')}</p>
-      <p>${$t('main.checkEnd.you_have_won_the_emperors_games', { day: G.day })}</p>${E ? `<p>${E.said}</p>` : ''}${E && E.boons.length ? sagaBoonRow(E.boons) : `${E && E.last ? `<p class="dim">${E.last}</p>` : ''}${okBtn($t('main.checkEnd.glory'))}`}`);
+  if (G.won && !G.over && !G.ruin && !modalQueue.some(isTriumph)) {
+    if (!G.wonShown) {
+      G.wonShown = true; save(); playtestSaw('games won');
+      showModal(gamesVictory());
+    } else if (typeof sagaBoons === 'function') {
+      // The campaign may have been closed after the victory was recorded but before a boon was granted.
+      const offers = sagaBoons();
+      if (offers.length) showModal(gamesOffer(offers));
+    }
   }
 }
 
@@ -6199,11 +6254,16 @@ const ACTIONS = {
     showModal(`<h2>${$t('main.ACTIONS.askreset.abandon_the_ludus')}</h2><p>${$t('main.ACTIONS.askreset.your_current_game_will_be_lost')}</p>
       <div class="row"><button data-act="close">${$t('main.ACTIONS.askreset.keep_playing')}</button><button class="primary" data-act="reset">${$t('main.ACTIONS.askreset.start_anew')}</button></div>`);
   },
-  // The Emperor's boon is asked for, from the winning window: what it does, and the last words of the story.
-  sagaboon(v) {
-    if (!sagaBoon(v)) return;
-    const E = sagaEnding(), B = SAGA_BOONS[v];
-    closeModal(); showModal(`<h2>${B.label}</h2><p>${$t('main.ACTIONS.sagaboon.it_is_done_says_the_emperor_what', { what: B.what() })}</p>${E.last ? `<p class="dim">${E.last}</p>` : ''}${okBtn($t('main.checkEnd.glory'))}`); render();
+  sagavictory() { if (isTriumph(modalQueue[0])) turnTriumph(gamesVictory()); },
+  sagareward(v) {
+    if (!isTriumph(modalQueue[0])) return;
+    const offers = sagaBoons();
+    if (offers.length && (!v || offers.includes(v))) turnTriumph(gamesOffer(offers, v), !!v);
+  },
+  sagaboon(v, w, el, e) {
+    if (!isTriumph(modalQueue[0]) || (e && e.detail > 1) || !sagaBoon(v)) return;
+    save();
+    turnTriumph(gamesReward(v)); render();
   },
   reset() {
     modalQueue.length = 0; paintModal();
@@ -6564,9 +6624,9 @@ document.addEventListener('keydown', e => {
   // twice, nor a second man bought, nor a notice sent away unread, because a finger rested on the key.
   const held = e.repeat && !/^Arrow/.test(k);
   if (!$('#modal').hidden) {
-    if (k === ' ' && at.classList.contains('heirbody')) return;
+    if (k === ' ' && at.matches('.heirbody, .triumphbody')) return;
     if (held) {
-      if (k === 'Enter' && at.closest('.perkbox, .freedom, .marketdialog, .assignment, .taproom, .exchange, .inheritance, .ev')) e.preventDefault();      // Enter also presses a focused button by default
+      if (k === 'Enter' && at.closest('.perkbox, .freedom, .marketdialog, .assignment, .taproom, .exchange, .inheritance, .triumph, .ev')) e.preventDefault();      // Enter also presses a focused button by default
       return;
     }
     const btns = [...document.querySelectorAll('#modalBox button:not(:disabled)')], opts = [...document.querySelectorAll('#modalBox [data-act=evopt]')];
