@@ -6221,11 +6221,13 @@ const ACTIONS = {
   makerpick(i) {
     const M = makerAt();
     M.at[M.tab] = +i; M.msg = '';
-    makerPaint(M.tab === 'origins' ? '#makerForm input' : M.tab === 'gladiators' ? '.mksections [aria-pressed=true]' : '');
+    if (M.tab === 'events') makerEventStart(M);
+    makerPaint(M.tab === 'origins' ? '#makerForm input' : '.mksections [aria-pressed=true]');
   },
   makersection(page) {
     const M = makerAt();
-    M.fighterPage = page; M.msg = '';
+    if (M.tab === 'events') M.eventPage = page; else M.fighterPage = page;
+    M.msg = '';
     makerPaint('.mksections [aria-pressed=true]');
   },
   makeradd() {
@@ -6235,8 +6237,12 @@ const ACTIONS = {
       if (M.D.gladiators.length >= MOD_LIMIT.men) return;
       M.fighterPage = 'profile';
     }
+    if (M.tab === 'events') {
+      if (M.D.events.length >= MOD_LIMIT.events) return;
+      makerEventStart(M);
+    }
     M.at[M.tab] = makerAdd(M.D, M.tab); M.D.dirty = true; makerKeep();
-    makerPaint(M.tab === 'events' ? '' : '#makerForm input');
+    makerPaint('#makerForm input');
   },
   makercancel() {
     const M = makerAt(), act = M.arm;
@@ -6246,6 +6252,7 @@ const ACTIONS = {
   makerdrop(v, w, el, e) {
     const M = makerAt();
     if (!makerNow() || makerAsk('makerdrop', e)) return;
+    if (M.tab === 'events') makerEventStart(M);
     M.D[M.tab].splice(M.at[M.tab], 1); M.D.dirty = true; makerKeep();
     makerPaint(M.D[M.tab].length ? '.mkitem.on' : '[data-act=makeradd]');
   },
@@ -6270,12 +6277,52 @@ const ACTIONS = {
     cv.toBlob(b => { if (b) makerDownload(b, `${modSlug(now.d.id) || 'portrait'}${v ? '-bare' : ''}.png`); });
   },
   makerpic(path) { makerAt().picFor = path; const p = $('#makerPicPick'); if (p) p.click(); },
-  makeropt(v) { const M = makerAt(); makerOption(M.D, M.at.events, v ? +v : undefined); M.D.dirty = true; makerKeep(); makerPaint(); },
-  makergamble(i) {
-    const M = makerAt(), now = makerNow(), o = now && Array.isArray(now.d.options) && now.d.options[+i];
-    if (!o) return;
-    if (o.odds !== undefined) { delete o.odds; delete o.otherwise; } else { o.odds = 0.5; o.otherwise = {}; }
-    M.D.dirty = true; makerKeep(); makerPaint();
+  makertoken(k) {
+    const el = $('#makerForm textarea');
+    el.setRangeText(makerSays(k), el.selectionStart, el.selectionEnd, 'end');
+    makerField(el); makerFresh(el.dataset.mk); el.focus();
+  },
+  makeranswer(i) {
+    const M = makerAt();
+    M.answer = +i; M.failed = false; M.msg = '';
+    makerPaint('.mkanswers [aria-pressed=true]');
+  },
+  makeroutcome(v) {
+    makerAt().failed = v === 'no';
+    makerPaint('.mkoutcomes [aria-pressed=true]');
+  },
+  makerjump(v) {
+    const selectors = { answer: '.mkanswers [aria-pressed=true]', school: '[data-mk$=".effects.denarii"]',
+      recruit: '[name$=".recruit"]:checked', man: '[data-mk$=".effects.manMorale"]' };
+    const target = $(selectors[v]) || $('[name$=".recruit"]');
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: v === 'answer' ? 'start' : 'center' });
+  },
+  makeropt() {
+    const M = makerAt(), d = makerNow().d;
+    if (!Array.isArray(d.options)) d.options = [];
+    if (d.options.length >= MOD_LIMIT.opts) return;
+    makerOption(M.D, M.at.events);
+    M.answer = d.options.length - 1; M.failed = false;
+    M.D.dirty = true; makerKeep(); makerPaint('#makerForm input');
+  },
+  makerremove(v, w, el, e) {
+    const M = makerAt(), opts = makerNow().d.options, i = M.answer || 0;
+    if (opts.length <= 1 || makerAsk('makerremove', e)) return;
+    makerOption(M.D, M.at.events, i);
+    M.answer = Math.min(i, opts.length - 1); M.failed = false;
+    M.D.dirty = true; makerKeep(); makerPaint('.mkanswers [aria-pressed=true]');
+  },
+  makergamble(v, w, el, e) {
+    const M = makerAt(), i = M.answer || 0, opts = makerNow().d.options;
+    if (!opts[i] || typeof opts[i] !== 'object') opts[i] = {};
+    const o = opts[i];
+    if (o.odds === undefined) o.odds = 0.5;
+    else {
+      if (makerAsk('makergamble', e)) return;
+      delete o.odds; delete o.otherwise;
+    }
+    M.failed = false; M.D.dirty = true; makerKeep(); makerPaint('[data-act=makergamble]');
   },
   makergame(v, w, el, e) {
     const M = makerAt(), src = makerSource(M.D), R = readMod(src);
@@ -6371,6 +6418,7 @@ const CHANGES = {
 // What each kind of click sounds like. Anything not named here makes the plain click; '' is silent
 // (it makes its own sound, or the thing it starts does).
 const CLICK_SOUND = {
+  makersection: 'tick', makeranswer: 'tick', makeroutcome: 'tick', makerjump: 'tick', makertoken: 'tick', makerremove: 'warn',
   jact: 'scroll', loretab: 'tick', lorepick: 'tick',
   cinenext: 'scroll', cineback: 'scroll', cineskip: 'tick', cinereplay: 'scroll',
   titlego: 'gate', titlenew: 'scroll', titlenews: 'scroll', titleset: 'scroll', titleexit: 'tick', titlereport: 'tick', titlelink: 'tick', mods: 'scroll', modadd: 'tick', modturn: 'tick', modremove: 'tick', modsreload: 'gate', modshelp: 'tick', menutitle: 'scroll', titlewalk: 'tick',
@@ -7380,19 +7428,14 @@ function makerBox(path, label, as, o) {
   const at = [['min', x.min], ['max', x.max], ['placeholder', x.ph]].filter(a => a[1] !== undefined).map(([k, n]) => ` ${k}="${esc(String(n))}"`).join('');
   const box = as === 'long' || as === 'names' ? `<textarea data-mk="${path}" data-mk-as="${as}" rows="${x.rows || 3}"${at} spellcheck="${as === 'long'}">${esc(String(val))}</textarea>`
     : `<input type="${as === 'num' || as === 'pct' ? 'number' : 'text'}" data-mk="${path}" data-mk-as="${as || 'text'}" value="${esc(String(val))}"${at} autocomplete="off" spellcheck="false">`;
-  return `<label class="mkf${x.wide ? ' wide' : ''}${x.short ? ' short' : ''}"${x.tip ? ` data-tip="${esc(x.tip)}"` : ''}><span>${label}</span>${box}</label>`;
+  return `<label class="mkf${x.wide ? ' wide' : ''}"><span>${label}</span>${box}</label>`;
 }
 // What a mod's text says to be filled in as the event is told ({man}).
 const makerSays = k => '{' + k + '}';
-// A choice of several (shown: [what is written, what is shown]); '' leaves the field out.
-function makerSelect(path, label, shown, o) {
-  const v = makerGet(makerAt().D, path), s = v === undefined ? '' : String(v), x = o || {};
-  return `<label class="mkf${x.wide ? ' wide' : ''}"${x.tip ? ` data-tip="${esc(x.tip)}"` : ''}><span>${label}</span><select data-mk="${path}" data-mk-as="${x.num ? 'num' : 'text'}">${shown.map(([k, n]) => `<option value="${esc(String(k))}"${String(k) === s ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
-}
 // A box to tick: the field is true while it is ticked. no: it is false while it is ticked (a field the game takes as true unless told).
-function makerTick(path, label, tipText, no) {
+function makerTick(path, label, no) {
   const v = makerGet(makerAt().D, path);
-  return `<label class="mkt"${tipText ? ` data-tip="${esc(tipText)}"` : ''}><input type="checkbox" data-mk="${path}" data-mk-as="${no ? 'no' : 'bool'}"${(no ? v === false : v) ? ' checked' : ''}><span>${label}</span></label>`;
+  return `<label class="mkt"><input type="checkbox" data-mk="${path}" data-mk-as="${no ? 'no' : 'bool'}"${(no ? v === false : v) ? ' checked' : ''}><span>${label}</span></label>`;
 }
 // What typing into a field does to the draft: it is read as its field asks, and written at its path. What cannot be read as
 // what the field asks for (a word where a number goes) is kept as it was typed, and the check under the tabs says so.
@@ -7437,16 +7480,13 @@ function makerHead(R) {
     <aside>${journalView('chronicle', '', $t('main.project.preview'))}<div id="makerPreview">${makerPreview(R)}</div></aside>
   </section>`;
 }
-// The list of a tab down the left: each thing by its name (a gladiator by his face too), and a new one added at its foot.
+// The roster and event list share a selection. Only the roster needs portrait canvases.
 function makerList() {
   const M = makerAt(), L = M.D[M.tab], at = M.at[M.tab];
   const name = d => modWord(M.tab === 'gladiators' ? d.name : d.title) || String(d.id || '?');
-  const add = M.tab === 'events' ? `<button class="mkadd" data-act="makeradd">+ ${$t('main.makerList.add.add_an_event')}</button>` : '';
-  return L.map((d, i) => `<button class="mkitem${i === at ? ' on' : ''}" data-act="makerpick" data-v="${i}"${i === at ? ' aria-current="true"' : ''}>${M.tab === 'gladiators' ? `<canvas width="48" height="56" data-mkman="${i}" aria-hidden="true"></canvas>` : ''}<b>${esc(name(d))}</b></button>`).join('')
-    + add;
+  return L.map((d, i) => `<button class="mkitem${i === at ? ' on' : ''}" data-act="makerpick" data-v="${i}"${i === at ? ' aria-current="true"' : ''}>${M.tab === 'gladiators' ? `<canvas width="48" height="56" data-mkman="${i}" aria-hidden="true"></canvas>` : ''}<b>${esc(name(d))}</b></button>`).join('');
 }
-// The gladiator's four choices are radio groups. An empty value gives the choice back to the market.
-// In particular, weapon 0 is a real grade, distinct from the empty value.
+// Radio groups write the chosen value at the field's path. Empty omits the key. Weapon grade 0 is a real choice.
 function makerChoices(path, label, choices, value, num) {
   return `<fieldset class="mkchoices"><legend>${label}</legend><div>${choices.map(([k, text, hint]) =>
     `<label title="${esc(hint || text)}"><input type="radio" name="${path}" data-mk="${path}" data-mk-as="${num ? 'num' : 'text'}" value="${esc(String(k))}"${k === value ? ' checked' : ''}><span>${esc(text)}</span></label>`).join('')}</div></fieldset>`;
@@ -7508,19 +7548,22 @@ function makerMarket({ d, path }) {
       ${makerTick(path + '.start', $t('main.makerGladiator.he_joins_every_new_campaign_on'))}
     </div><p>${$t('main.fighter.chance')}</p>`;
 }
+function makerPages(now, parts, page) {
+  return `<div class="mksections">${parts.map(([id, label]) => `<button data-act="makersection" data-v="${id}" data-toggle aria-pressed="${id === page}">${label}</button>`).join('')}</div>
+      <div class="mkfields">${parts.find(([id]) => id === page)[2](now)}</div>`;
+}
 function makerGladiators(now) {
   const M = makerAt(), i = M.at.gladiators, n = M.D.gladiators.length, page = M.fighterPage || 'profile';
   const parts = [['profile', $t('main.fighter.profile'), makerProfile], ['appearance', $t('main.fighter.appearance'), makerAppearance],
     ['skills', $t('main.fighter.skills'), makerSkills], ['market', $t('main.fighter.market'), makerMarket]];
-  return `<section class="mkfighters"><aside>
+  return `<section class="mkeditor mkfighters"><aside>
     ${now ? `<div class="mkmodel"><canvas width="144" height="168" data-mkman="${i}" aria-hidden="true"></canvas>
       <canvas width="120" height="144" data-mkfig="${i}" aria-hidden="true"></canvas></div>` : ''}
     <div class="mkroster"><button data-act="makeradd"${n >= MOD_LIMIT.men ? ' disabled' : ''}>+ ${$t('main.makerList.add.add_a_gladiator')}</button>
       <span>${$t('main.fighter.count', { n, max: MOD_LIMIT.men })}</span>
       <div id="makerList" class="mklist">${makerList()}</div>
       ${now ? `<button class="mkremove" data-act="makerdrop">${$t('main.fighter.drop')}</button>` : ''}</div></aside>
-    <div id="makerForm">${now ? `<div class="mksections">${parts.map(([id, label]) => `<button data-act="makersection" data-v="${id}" data-toggle aria-pressed="${id === page}">${label}</button>`).join('')}</div>
-      <div class="mkfields">${parts.find(([id]) => id === page)[2](now)}</div>`
+    <div id="makerForm">${now ? makerPages(now, parts, page)
       : `<div class="mkempty">${campSign('swords')}<h4>${$t('main.fighter.empty')}</h4><p>${$t('main.fighter.begin')}</p></div>`}</div></section>`;
 }
 function makerOriginList() {
@@ -7560,45 +7603,118 @@ function makerOriginsPage(now) {
     <div id="makerForm">${now ? makerOrigin(now) : `<div class="mkempty">${campSign('map')}<h4>${$t('main.project.noOrigins')}</h4><p>${$t('main.project.originsIntro')}</p></div>`}</div>
     </section>`;
 }
-// An answer's effects, or what a gamble does when it goes wrong: only those that the event can do (to a man, a rival
-// house) are offered.
-function makerEffects(e, path) {
-  const house = e.house || e.speaks === 'house' || !!(e.when && e.when.feud !== undefined);      // (as readMod takes it: who speaks for a house, or waits for its grudge, names it)
-  const box = (k, label, as) => makerBox(`${path}.${k}`, label, as || 'num', { short: true });
-  const men = e.man ? `<div class="mkfx">${box('manMorale', $t('main.makerEffects.men.his_morale'))}${box('manFatigue', $t('main.makerEffects.men.his_fatigue'))}${box('manXp', $t('main.makerEffects.men.his_experience'))}${box('manFame', $t('main.makerEffects.men.his_fame'))}${box('manInjury', $t('main.makerEffects.men.weeks_laid_up'))}
-      ${STATS.map(k => box('manTrain.' + k, $t('main.makerEffects.men.practice_stat_names', { STAT_NAMES: STAT_NAMES[k] }))).join('')}
-      ${makerSelect(path + '.manTrait', $t('main.makerEffects.men.a_trait_for_him'), [['', 'None']].concat(Object.keys(TRAITS).map(k => [k, TRAITS[k].name])))}
-      ${makerBox(path + '.story', $t('main.makerEffects.men.a_line_for_his_story'), 'text', { wide: true })}</div>` : '';
-  const D = makerAt().D;
-  return `<div class="mkfx">${box('denarii', $t('main.manPage.denarii'), 'cost')}${box('fame', $t('main.finishFight.fame'))}${box('morale', $t('main.makerEffects.morale_of_all'))}${box('fatigue', $t('main.makerEffects.fatigue_of_all'))}
-      ${Object.keys(PATRONS).map(k => box('favour.' + k, $t('main.makerEffects.favour_name', { name: PATRONS[k].name }))).join('')}${house ? box('feud', $t('main.makerEffects.grudge_of_the_rival')) : ''}
-      ${D.gladiators.length ? makerSelect(path + '.recruit', $t('main.makerEffects.joins_the_school'), [['', $t('main.makerEffects.nobody')]].concat(D.gladiators.map(g => [g.id, modWord(g.name) || g.id]))) : ''}</div>${men}`;
+// The event, its selected answer and the branch being edited. Only the draft is saved.
+function makerEventStart(M) {
+  M.eventPage = 'story'; M.answer = 0; M.failed = false;
 }
-function makerEvent(n) {
-  const { d, path } = n, opts = Array.isArray(d.options) ? d.options : [];
-  const opt = (o, i) => {
-    const p = `${path}.options.${i}`, gamble = o.odds !== undefined;
-    return `<fieldset class="mkopt"><legend>${$t('main.makerEvent.opt.answer_v', { v: i + 1 })}</legend><div class="mkgrid">
-      ${makerBox(p + '.label', $t('main.makerEvent.opt.the_button'), 'text', { wide: true })}${makerBox(p + '.pay', $t('main.makerEvent.opt.it_costs_denarii_or_cost'), 'cost', { tip: $t('main.makerEvent.opt.the_answer_cannot_be_chosen') })}
-      ${makerTick(p + '.summary', $t('main.makerEvent.opt.leave_out_of_the_button_what_it'), $t('main.makerEvent.opt.unless_this_is_ticked_the_game'), true)}
-      ${makerBox(p + '.result', gamble ? $t('main.makerEvent.opt.what_is_said_if_it_goes_well') : $t('main.makerEvent.opt.what_is_said_afterwards'), 'long', { wide: true, rows: 2 })}</div>
-      ${makerEffects(d, p + '.effects')}
-      ${gamble ? `<div class="mkgamble">${makerBox(p + '.odds', $t('main.makerEvent.opt.the_chance_it_goes_well'), 'pct', { min: 0, max: 100 })}<p class="dim mkhint">${$t('main.makerEvent.opt.if_it_goes_badly')}</p>${makerEffects(d, p + '.otherwise.effects')}${makerBox(p + '.otherwise.result', $t('main.makerEvent.opt.what_is_said_if_it_goes_badly'), 'long', { wide: true, rows: 2 })}</div>` : ''}
-      <div class="row mkrow"><button data-act="makergamble" data-v="${i}">${gamble ? $t('main.makerEvent.opt.make_it_sure') : $t('main.makerEvent.opt.make_it_a_gamble')}</button>${opts.length > 1 ? `<button data-act="makeropt" data-v="${i}">${$t('main.makerEvent.opt.take_this_answer_away')}</button>` : ''}</div></fieldset>`;
-  };
-  const when = k => makerBox(`${path}.when.${k}`, { week: $t('main.makerEvent.when.from_week'), denarii: $t('main.makerEvent.when.denarii_at_least'), fame: $t('main.makerEvent.when.fame_at_least'), tier: $t('main.makerEvent.when.arena_reached_at_least'), men: $t('main.makerEvent.when.fit_men_at_least'), feud: $t('main.makerEvent.when.a_rivals_grudge_at_least') }[k], 'num', { min: 0, short: true });
-  return `<div class="mkgrid">${makerBox(path + '.title', $t('main.makerEvent.title'), 'text', { wide: true })}${makerBox(path + '.id', $t('main.makerHead.id'), 'text', { short: true })}
-      ${makerBox(path + '.text', $t('main.makerEvent.what_happens'), 'long', { wide: true, rows: 4 })}
-      <p class="dim mkhint wide">${$t('main.makerEvent.the_text_can_say_join_and', { join: ['man', 'cost', 'house', 'lanista'].map(makerSays).join(', '), makerSays: makerSays('school') })}</p>
-      ${makerSelect(path + '.man', $t('main.makerEvent.about_a_man'), [['', $t('main.makerEffects.nobody')], ['fit', $t('main.makerEvent.a_man_fit_to_fight')], ['best', $t('main.makerEvent.the_strongest_fit_man')], ['home', $t('main.makerEvent.any_man_at_the_school')], ['any', $t('main.makerEvent.any_man_of_the_school')]])}
-      ${makerTick(path + '.house', $t('main.makerEvent.it_names_a_rival_school_as', { makerSays: makerSays('house'), makerSays2: makerSays('lanista') }))}
-      ${makerSelect(path + '.scene', $t('main.makerEvent.its_picture'), MOD_SCENES.map(k => [k, k]))}
-      ${makerSelect(path + '.speaks', $t('main.makerEvent.who_speaks'), [['', $t('main.makerEvent.nobodys_face')], ['house', $t('main.makerEvent.the_rival_lanista')]].concat(Object.keys(PATRONS).map(k => ['patron:' + k, PATRONS[k].name])))}
-      ${makerBox(path + '.cost.0', $t('main.makerEvent.its_cost_in_denarii_as_makersays', { makerSays: makerSays('cost') }), 'num', { min: 0, short: true })}${makerBox(path + '.cost.1', $t('main.makerEvent.more_for_each_arena_reached'), 'num', { min: 0, short: true })}
-      ${makerBox(path + '.chance', $t('main.makerEvent.how_often_it_is_put_in_the_draw'), 'pct', { min: 0, max: 100, short: true })}${makerTick(path + '.once', $t('main.makerEvent.once_a_campaign_at_most'))}
-      <fieldset class="mkwhen wide"><legend>${$t('main.makerEvent.it_can_happen_only_when')}</legend>${['week', 'denarii', 'fame', 'tier', 'men', 'feud'].map(when).join('')}${Object.keys(PATRONS).map(k => makerBox(`${path}.when.favour.${k}`, $t('main.makerEffects.favour_name', { name: PATRONS[k].name }), 'num', { short: true })).join('')}</fieldset></div>
-    ${opts.map(opt).join('')}
-    ${opts.length < MOD_LIMIT.opts ? `<div class="row mkrow"><button data-act="makeropt" data-v="">${$t('main.makerEvent.another_answer')}</button></div>` : ''}`;
+function makerStory({ d, path }) {
+  const tokens = ['man', 'cost', 'house', 'lanista', 'school'];
+  return `<div class="mkgrid">
+      ${makerBox(path + '.title', $t('main.makerEvent.title'), 'text')}
+      ${makerBox(path + '.id', $t('main.editor.id'), 'text')}
+    </div>
+    ${makerBox(path + '.text', $t('main.makerEvent.what_happens'), 'long', { rows: 4 })}
+    <div class="mktokens"><span>${$t('main.editor.insert')}</span>${tokens.map(k => `<button data-act="makertoken" data-v="${k}">${makerSays(k)}</button>`).join('')}</div>
+    <p>${$t('main.editor.bold')}</p>
+    <fieldset class="mkstory"><legend>${$t('main.editor.preview')}</legend><div>${modEsc(modWord(d.text))}</div></fieldset>`;
+}
+function makerCast({ d, path }) {
+  const subjects = [['', $t('main.makerEffects.nobody')], ['fit', $t('main.editor.fit')], ['best', $t('main.editor.best')],
+    ['home', $t('main.editor.home')], ['any', $t('main.editor.any')]];
+  const speakers = [['', $t('main.makerEvent.nobodys_face')], ['house', $t('main.makerEvent.the_rival_lanista')],
+    ...Object.keys(PATRONS).map(k => ['patron:' + k, PATRONS[k].name])];
+  return `${makerChoices(path + '.scene', $t('main.editor.scene'), MOD_SCENES.map(k => [k, TAB_NAMES[k]]), d.scene === undefined ? 'ludus' : d.scene)}
+    ${makerChoices(path + '.man', $t('main.editor.subject', { man: makerSays('man') }), subjects, d.man || '')}
+    ${makerChoices(path + '.speaks', $t('main.makerEvent.who_speaks'), speakers, d.speaks || '')}
+    ${makerTick(path + '.house', $t('main.makerEvent.it_names_a_rival_school_as', { makerSays: makerSays('house'), makerSays2: makerSays('lanista') }))}
+    <p>${$t('main.editor.rival')}</p>`;
+}
+function makerFavours(path) {
+  return Object.keys(PATRONS).map(k => makerBox(`${path}.favour.${k}`, $t('main.makerEffects.favour_name', { name: PATRONS[k].name }), 'num', { min: -100, max: 100 })).join('');
+}
+function makerWhen({ path }) {
+  const limits = [['week', $t('main.makerEvent.when.from_week')], ['denarii', $t('main.makerEvent.when.denarii_at_least')],
+    ['fame', $t('main.makerEvent.when.fame_at_least')], ['tier', $t('main.makerEvent.when.arena_reached_at_least')],
+    ['men', $t('main.makerEvent.when.fit_men_at_least')], ['feud', $t('main.makerEvent.when.a_rivals_grudge_at_least')]];
+  return `<div class="mkgrid">
+      ${makerBox(path + '.chance', $t('main.editor.chance'), 'pct', { min: 0, max: 100, ph: '100' })}
+      ${makerTick(path + '.once', $t('main.makerEvent.once_a_campaign_at_most'))}
+      ${makerBox(path + '.cost.0', $t('main.editor.cost', { cost: makerSays('cost') }), 'num', { min: 0, max: 1e6 })}
+      ${makerBox(path + '.cost.1', $t('main.makerEvent.more_for_each_arena_reached'), 'num', { min: 0, max: 1e6 })}
+    </div>
+    <fieldset><legend>${$t('main.makerEvent.it_can_happen_only_when')}</legend>
+      <div class="mknumbers">${limits.map(([k, label]) => makerBox(`${path}.when.${k}`, label, 'num', { min: 0 })).join('')}${makerFavours(path + '.when')}</div>
+    </fieldset><p>${$t('main.editor.minimum')}</p>`;
+}
+// Keep a broken reference visible so it can still be cleared if the man or house was removed.
+function makerEffects(e, path, answer) {
+  const D = makerAt().D, fx = makerGet(D, path) || {};
+  const house = e.house || e.speaks === 'house' || (e.when && e.when.feud !== undefined);
+  const box = (k, label, as) => makerBox(`${path}.${k}`, label, as || 'num');
+  const men = e.man || Object.keys(fx).some(k => k.startsWith('man') || k === 'story');
+  const traits = [['', $t('main.booking.none')], ...Object.entries(TRAITS).map(([k, t]) => [k, t.name, t.desc])];
+  const recruits = D.gladiators.filter(g => modSlug(g.id)).map(g => {
+    const id = modSlug(g.id), name = modWord(g.name);
+    return [id, !name ? id : modSlug(name) === id ? name : `${name} · ${id}`, id];
+  });
+  const recruit = recruits.length || fx.recruit !== undefined;
+  return `<div class="mkeffectnav">
+      <button data-act="makerjump" data-v="answer">&uarr; ${answer}</button>
+      <button data-act="makerjump" data-v="school">${$t('main.editor.schoolLink')}</button>
+      ${recruit ? `<button data-act="makerjump" data-v="recruit">${$t('main.editor.recruitLink')}</button>` : ''}
+      ${men ? `<button data-act="makerjump" data-v="man">${$t('main.tutorial.gladiator')}</button>` : ''}
+    </div>
+    <fieldset><legend>${$t('main.editor.school')}</legend>
+      <div class="mknumbers">${box('denarii', $t('main.manPage.denarii'), 'cost')}${box('fame', $t('main.finishFight.fame'))}
+        ${box('morale', $t('main.makerEffects.morale_of_all'))}${box('fatigue', $t('main.makerEffects.fatigue_of_all'))}
+        ${house || fx.feud !== undefined ? box('feud', $t('main.makerEffects.grudge_of_the_rival')) : ''}${makerFavours(path)}</div>
+    </fieldset><p>${$t('main.editor.delta')}</p>
+    ${recruit ? makerChoices(path + '.recruit', $t('main.makerEffects.joins_the_school'), [['', $t('main.makerEffects.nobody')], ...recruits], fx.recruit === undefined ? '' : modSlug(fx.recruit) || null) : ''}
+    ${men ? `<fieldset><legend>${$t('main.editor.manEffects')}</legend>
+      <div class="mknumbers">${box('manMorale', $t('main.makerEffects.men.his_morale'))}${box('manFatigue', $t('main.makerEffects.men.his_fatigue'))}
+        ${box('manXp', $t('main.makerEffects.men.his_experience'))}${box('manFame', $t('main.makerEffects.men.his_fame'))}${box('manInjury', $t('main.makerEffects.men.weeks_laid_up'))}
+        ${STATS.map(k => makerBox(`${path}.manTrain.${k}`, $t('main.makerEffects.men.practice_stat_names', { STAT_NAMES: STAT_NAMES[k] }), 'num', { min: -10, max: 10 })).join('')}</div>
+      </fieldset>
+      ${makerChoices(path + '.manTrait', $t('main.makerEffects.men.a_trait_for_him'), traits, fx.manTrait || '')}
+      ${makerBox(path + '.story', $t('main.makerEffects.men.a_line_for_his_story'), 'text')}` : `<p>${$t('main.editor.pickMan')}</p>`}`;
+}
+function makerAnswers({ d, path }) {
+  const M = makerAt(), opts = Array.isArray(d.options) ? d.options : [], i = M.answer || 0;
+  const p = `${path}.options.${i}`, o = opts[i] || {}, gamble = o.odds !== undefined, failed = gamble && M.failed;
+  const branch = failed ? p + '.otherwise' : p;
+  const answer = $t('main.makerEvent.opt.answer_v', { v: i + 1 });
+  const nav = `<div class="mkanswers">${opts.map((opt, j) =>
+    `<button data-act="makeranswer" data-v="${j}" data-toggle aria-pressed="${i === j}"><b>${j + 1}</b><span>${esc(modWord(opt && opt.label) || $t('main.project.unnamed'))}</span></button>`).join('')}
+    <button data-act="makeropt"${opts.length >= MOD_LIMIT.opts ? ' disabled' : ''}>${$t('main.editor.add')}</button></div>`;
+  if (!opts.length) return nav + `<p>${$t('main.editor.needAnswer')}</p>`;
+  return `${nav}
+    <div class="mkgrid">
+      ${makerBox(p + '.label', answer, 'text')}
+      ${makerBox(p + '.pay', $t('main.editor.pay'), 'cost')}
+      ${makerTick(p + '.summary', $t('main.editor.hide'), true)}
+      <div class="mktools"><button data-act="makergamble">${gamble ? $t('main.editor.certain') : $t('main.makerEvent.opt.make_it_a_gamble')}</button>
+        ${opts.length > 1 ? `<button class="mkremove" data-act="makerremove">${$t('main.editor.remove')}</button>` : ''}</div>
+    </div>
+    ${gamble ? `<div class="mkgrid">
+      ${makerBox(p + '.odds', $t('main.makerEvent.opt.the_chance_it_goes_well'), 'pct', { min: 0, max: 100 })}
+      <div class="mkoutcomes"><button data-act="makeroutcome" data-v="yes" data-toggle aria-pressed="${!failed}">${$t('main.contracts.success')}</button>
+        <button data-act="makeroutcome" data-v="no" data-toggle aria-pressed="${!!failed}">${$t('main.contracts.failure')}</button></div></div>` : ''}
+    ${makerBox(branch + '.result', !gamble ? $t('main.makerEvent.opt.what_is_said_afterwards') : failed ? $t('main.makerEvent.opt.what_is_said_if_it_goes_badly') : $t('main.makerEvent.opt.what_is_said_if_it_goes_well'), 'long', { rows: 2 })}
+    ${makerEffects(d, branch + '.effects', answer + (gamble ? ' · ' + (failed ? $t('main.contracts.failure') : $t('main.contracts.success')) : ''))}`;
+}
+function makerEvents(now) {
+  const M = makerAt(), n = M.D.events.length, page = M.eventPage || 'story', d = now && now.d;
+  const parts = [['story', $t('main.DTABS.story'), makerStory], ['cast', $t('main.editor.cast'), makerCast],
+    ['when', $t('main.editor.when'), makerWhen], ['answers', $t('main.editor.answers', { n: d && Array.isArray(d.options) ? d.options.length : 0 }), makerAnswers]];
+  const scene = d && MOD_SCENES.includes(d.scene) ? d.scene : 'ludus';
+  return `<section class="mkeditor mkevents"><aside>
+    ${d ? journalView(scene, TAB_NAMES[scene], esc(modWord(d.title) || $t('main.project.unnamed'))) : ''}
+    <div class="mkroster"><button data-act="makeradd"${n >= MOD_LIMIT.events ? ' disabled' : ''}>+ ${$t('main.makerList.add.add_an_event')}</button>
+      <span>${$t('main.editor.count', { n, max: MOD_LIMIT.events })}</span>
+      <div id="makerList" class="mklist">${makerList()}</div>
+      ${d ? `<button class="mkremove" data-act="makerdrop">${$t('main.editor.drop')}</button>` : ''}</div></aside>
+    <div id="makerForm">${d ? makerPages(now, parts, page)
+      : `<div class="mkempty">${campSign('temple')}<h4>${$t('main.editor.empty')}</h4><p>${$t('main.editor.begin')}</p></div>`}</div></section>`;
 }
 // The check uses the same reader as the installed list. Keep an expanded report open while a field changes.
 function makerCheck(R, open) {
@@ -7622,6 +7738,8 @@ function makerQuestion(M, R, now) {
   const [question, detail, yes] = {
     makernew: [$t('main.project.newQuestion'), $t('main.project.lose', { name }), $t('main.makerModal.new_mod')],
     makerload: [$t('main.project.openQuestion'), $t('main.project.lose', { name }), $t('main.project.choose')],
+    makerremove: [$t('main.editor.removePrompt', { n: (M.answer || 0) + 1 }), $t('main.editor.removeDetail'), $t('main.editor.remove')],
+    makergamble: [$t('main.editor.gamblePrompt', { n: (M.answer || 0) + 1 }), $t('main.editor.gambleDetail'), $t('main.editor.certain')],
     makerdrop: [$t('main.project.removeQuestion', { item }), $t('main.project.onlyDraft'), $t('main.devPanel.remove')],
     makergame: [$t('main.project.overwrite'), $t('main.project.sameId', { name, id: esc(R.id) }), $t('main.project.replace')],
     modsreload: [$t('main.project.reloadQuestion'), $t('main.project.temporary'), $t('main.project.reload')]
@@ -7640,8 +7758,7 @@ function makerModal(R = makerRead(makerAt().D)) {
   const tabs = [['head', 'book', $t('main.makerModal.tabs.the_mod')], ['gladiators', 'swords', $t('main.makerModal.tabs.gladiators_length', { length: D.gladiators.length })],
     ['origins', 'map', $t('main.makerModal.tabs.origins_length', { length: D.origins.length })], ['events', 'temple', $t('main.makerModal.tabs.events_length', { length: D.events.length })]];
   const body = M.tab === 'head' ? makerHead(R) : M.tab === 'origins' ? makerOriginsPage(now) : M.tab === 'gladiators' ? makerGladiators(now)
-    : `<div class="mkbody"><div class="mklist" id="makerList">${makerList()}</div><div class="mkform" id="makerForm">${!now ? `<p class="dim">${$t('main.makerModal.body.nothing_here_yet')}</p>`
-      : makerEvent(now) + `<div class="row mkrow"><button data-act="makerdrop">${$t('main.makerModal.body.take_this_event_away')}</button></div>`}</div></div>`;
+    : makerEvents(now);
   return `<div class="maker"><div class="mkpages">
     <header class="mktop">${titleCrest()}<div><h2>${$t('main.project.maker')}</h2><div id="makerTitle">${makerTitle(M, R)}</div></div>
       <button data-act="makerload" title="${esc($t('main.makerModal.opens_a_mods_folder_in_the_maker'))}">${$t('main.makerModal.open_a_mod')}</button>
@@ -7657,14 +7774,13 @@ function makerModal(R = makerRead(makerAt().D)) {
 }
 function makerPaint(focus) {
   if (!makerOpen()) return;
-  const pages = $('.mkpages'), list = $('#makerList'), form = $('#makerForm');
-  const top = pages && pages.scrollTop, left = list && list.scrollTop, right = form && form.scrollTop;
+  const pages = $('.mkpages'), list = $('#makerList');
+  const top = pages && pages.scrollTop, left = list && list.scrollTop;
   modalQueue[0] = makerModal(); paintModal();
   if (!makerAt().arm) {
     if (top && !focus) $('.mkpages').scrollTop = top;
     if (left && $('#makerList')) $('#makerList').scrollTop = left;
-    if (right && !focus && $('#makerForm')) $('#makerForm').scrollTop = right;
-    const pick = $('.mkorigins .mkitem.on, .mkfighters .mkitem.on');
+    const pick = $('.mkorigins .mkitem.on, .mkeditor .mkitem.on');
     if (pick) pick.scrollIntoView({ block: 'nearest' });
     makerPics();
   }
@@ -7686,11 +7802,26 @@ function makerFresh(path) {
     // The other portraits and the controls under the keyboard have not changed.
     const d = makerNow().d;
     $('.mkfighters .mkitem.on b').textContent = modWord(d.name) || String(d.id || '?');
+  } else if (M.tab === 'events') {
+    const { d } = makerNow(), opts = d.options;
+    if (path.endsWith('.title') || path.endsWith('.id')) {
+      $('.mkevents .mkitem.on b').textContent = modWord(d.title) || String(d.id || '?');
+      $('.mkevents .qcaption h3').textContent = modWord(d.title) || $t('main.project.unnamed');
+    }
+    if (path.endsWith('.text')) $('.mkstory div').innerHTML = modEsc(modWord(d.text));
+    if (path.endsWith('.label')) $('.mkanswers [aria-pressed=true] span').textContent = modWord(opts[M.answer || 0].label) || $t('main.project.unnamed');
+    if (path.endsWith('.scene')) {
+      $('.mkevents [data-evart]').dataset.evart = d.scene;
+      $('.mkevents .qcaption div').textContent = TAB_NAMES[d.scene];
+      paintEventArt();
+    }
+    if (path.endsWith('.cost.0') && !d.cost) $('.mkfields [data-mk$=".cost.1"]').value = '';
+    if (path.endsWith('.cost.1') && d.cost) $('.mkfields [data-mk$=".cost.0"]').value = d.cost[0];
   } else if (list) {
     const top = list.scrollTop;
-    list.innerHTML = M.tab === 'origins' ? makerOriginList() : makerList();
+    list.innerHTML = makerOriginList();
     list.scrollTop = top;
-    if (M.tab === 'origins' && path.endsWith('.name')) $('#makerSkin').innerHTML = makerSkin(makerNow());
+    if (path.endsWith('.name')) $('#makerSkin').innerHTML = makerSkin(makerNow());
   }
   makerPics(M.tab === 'gladiators' ? M.at.gladiators : undefined);
 }
@@ -7737,7 +7868,7 @@ function makerDownload(blob, name) {
 // A mod opened in the maker in the place of the draft; one with changes that are not kept anywhere asks first (arm).
 function makerTake(src, said) {
   const M = makerAt();
-  M.D = makerDraft(src); M.tab = 'head'; M.fighterPage = 'profile'; M.at = { gladiators: 0, origins: 0, events: 0 }; M.arm = '';
+  M.D = makerDraft(src); M.tab = 'head'; makerEventStart(M); M.fighterPage = 'profile'; M.at = { gladiators: 0, origins: 0, events: 0 }; M.arm = '';
   const msg = said + (M.D.lost ? $t('main.makerTake.join_could_not_be_read_it_is_not', { join: esc(M.D.lost.join(', ')) }) : '');
   delete M.D.lost;
   makerKeep(); M.msg = msg;
@@ -7764,7 +7895,7 @@ async function makerPicAdd(file) {
 }
 addEventListener('input', e => {
   const el = e.target;
-  if (!el || !el.dataset || el.dataset.mk === undefined || el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'radio' || !makerOpen()) return;
+  if (!el || !el.dataset || el.dataset.mk === undefined || el.type === 'checkbox' || el.type === 'radio' || !makerOpen()) return;
   makerField(el);
   if (el.type === 'range') { const s = el.closest('label').querySelector('span'); if (s) s.textContent = $t('main.top.face_value_of_96', { value: el.value }); }
   makerFresh(el.dataset.mk);
@@ -7790,12 +7921,10 @@ addEventListener('change', e => {
     });
     el.value = ''; return;
   }
-  if (el.dataset.mk !== undefined && makerAt().tab === 'gladiators' && (el.type === 'radio' || el.type === 'checkbox')) {
-    makerField(el); makerFresh(el.dataset.mk); return;
-  }
-  if (el.dataset.mk === undefined || !(el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'color')) return;      // (a box typed in has said what it holds already, as it was typed)
-  if (el.type !== 'color') makerField(el);
-  makerPaint(el.type === 'color' ? `[data-mk="${el.dataset.mk}"]` : '');
+  if (el.dataset.mk === undefined) return;
+  if (el.type === 'radio' || el.type === 'checkbox') {
+    makerField(el); makerFresh(el.dataset.mk);
+  } else if (el.type === 'color') makerPaint(`[data-mk="${el.dataset.mk}"]`);
 });
 
 // ---------- the main menu ----------

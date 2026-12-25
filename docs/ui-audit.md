@@ -1,10 +1,10 @@
 # Ludus Magnus · UI audit
 
-**6 open** · [43 completed](#completed)
+**5 open** · [44 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
-The five remaining native dropdown field types are in Mod Maker’s event and effect editor, including the conditional recruit field. Some repeat per event choice. The combat log and practice defence are now visible directly. Mod problems and project validation still use expandable sections.
+All nine native dropdown field types from the audit now use visible choices in Mod Maker. The combat log and practice defence are now visible directly. Mod problems and project validation still use expandable sections.
 
 [Dropdown generator](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5439) · [Fight log](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3675) · [Defence](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3731) · [Mod issues](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5331) · [Project validation](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5578)
 
@@ -15,13 +15,6 @@ The 78 captures show staged game states in Chromium at 1366 × 768 using isolate
 The art checklist from #91, developer panel, operating system file pickers, desktop startup errors and external links are outside the player UI count.
 
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
-
-## Mods and Mod Maker
-
-- [ ] **35 · Event and effect editor** — No dedicated pass
-  - Mod Maker → Events
-  - Choice, text and effect editing. Five native dropdown types select the subject, scene, speaker, trait and a conditional recruit. Traits and recruits can repeat for each choice.
-  - [main.js L5547](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5547) · [main.js L5563](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5563) · [main.js L5535](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5535) · [main.js L5545](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5545)
 
 ## Shared controls and alerts
 
@@ -259,6 +252,13 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - Title → Mods → Make a mod → Gladiators
   - A roster with live previews sits beside Profile, Portrait, Skills & traits and Market. Four groups of buttons replace the dropdowns for style, origin, weapon grade and arena tier. The portrait page shows both PNGs and inherited colours. Each trait lists its effect.
   - [main.js L5498](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5498) · [main.js L5511](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5511) · [main.js L5515](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5515) · [main.js L5516](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5516)
+
+### Event and effect editor
+
+- [x] **35 · Event and effect editor** — [PR 133](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/133)
+  - Title → Mods → Make a mod → Events
+  - The story has a live preview and buttons to insert names and prices. Scene, subject, speaker, trait and recruit use visible choices. Each answer keeps its own price, text and effects, with separate success and failure outcomes for gambles.
+  - [main.js L5547](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5547) · [main.js L5563](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5563) · [main.js L5535](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5535) · [main.js L5545](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5545)
 
 ### Already redesigned
 

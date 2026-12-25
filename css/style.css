@@ -4867,7 +4867,7 @@ button.writman[aria-pressed=true] { background: linear-gradient(95deg,#6c3024,#3
 .mktabs button { justify-content: center; border: 0; border-radius: 0; box-shadow: none; min-height: 42px; background: #2a1910; }
 .mktabs svg { width: 22px; flex: none; }
 .mktabs [aria-pressed=true], .mktabs [aria-pressed=true]:hover { color: #2c180c; background: linear-gradient(#ffe4a0,#cd9846); text-shadow: none; }
-.maker .mkbody, .mkproject, .mkorigins { color: #321f12; background: #e7d6ad var(--grain); }
+.mkproject, .mkorigins { color: #321f12; background: #e7d6ad var(--grain); }
 .mkproject, .mkorigins { display: grid; grid-template-columns: minmax(0,1.65fr) minmax(0,1fr); }
 .mkproject > .mkgrid, .mkorigins #makerForm { padding: 18px 22px; }
 .maker :is(.mkproject,.mkorigins) .mkgrid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 15px; align-content: start; margin: 0; }
@@ -4875,7 +4875,7 @@ button.writman[aria-pressed=true] { background: linear-gradient(95deg,#6c3024,#3
 #modalBox :is(.mkproject,.mkorigins) .mkf input[type=text], #modalBox :is(.mkproject,.mkorigins) .mkf textarea {
   padding: 8px 10px; font: 16px/1.3 Georgia,serif; border-color: #9a7446; background: #fff6dcba; box-shadow: inset 0 2px 3px #4823091f; }
 .mkproject ::placeholder, .mkorigins ::placeholder { color: #71604b; }
-#modalBox .maker .mkgrid > p.wide:not(.mkhint) { margin: -5px 0 0; color: #634326; font-size: 14px; }
+#modalBox .maker .mkgrid > p.wide { margin: -5px 0 0; color: #634326; font-size: 14px; }
 .mkproject aside, .mkorigins aside { background: var(--grain),linear-gradient(125deg,#42291b,#21130e); color: #f0d7b5; }
 .mkproject .qview { min-height: 126px; }
 .mkproject .qcaption { padding: 30px 18px 10px; }
@@ -4919,7 +4919,7 @@ button.writman[aria-pressed=true] { background: linear-gradient(95deg,#6c3024,#3
 .mkask > div { justify-content: space-between; flex-wrap: wrap; }
 #modalBox .maker :focus-visible { outline: 2px solid #fff0b4; outline-offset: 2px; }
 #modalBox .maker :is(.mkpages,.mkcheck,.mktabs button):focus-visible { outline-offset: -3px; }
-#modalBox .maker :is(.mkproject,.mkorigins #makerForm,.mkbody) :focus-visible { outline-color: #68231a; }
+#modalBox .maker :is(.mkproject,.mkorigins #makerForm) :focus-visible { outline-color: #68231a; }
 @container maker (max-width: 765px) {
   .mktop { padding: 10px 12px; }
   .mktop > svg, .mktabs svg { display: none; }
@@ -4956,42 +4956,27 @@ button.writman[aria-pressed=true] { background: linear-gradient(95deg,#6c3024,#3
   .mkfoot button { min-height: 33px; padding-block: 4px; }
 }
 /* Fields shared with the gladiator and event editors. */
-.maker .mkbody { display: flex; gap: 12px; padding: 12px; height: min(560px, calc(var(--vh, 100vh) * .9 - 250px)); min-height: 260px; }
 .maker .mklist { flex: none; width: 190px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; padding-right: 3px; }
 .maker .mkitem { display: flex; align-items: center; gap: 7px; text-align: left; padding: 3px 8px; font-size: 13px; }
 .maker .mkitem b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
 .maker .mkitem.on { background: linear-gradient(180deg, #f5d584, #b6832c); color: #2a1a0c; text-shadow: none; }
 .maker .mkitem canvas { flex: none; width: 24px; height: 28px; box-shadow: 0 0 0 1px #2a1a0c; }
-.maker .mkadd { margin-top: 4px; font-size: 12px; }
-.maker .mkform { flex: 1; min-width: 0; overflow-y: auto; padding: 0 4px 6px 0; }
 .maker .mkgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; align-items: end; margin-top: 8px; }
 .maker .mkgrid > .wide, .maker .mkgrid > fieldset { grid-column: 1 / -1; }
 .maker .mkf { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 12px; color: #54401f; }
-.maker .mkf input:not([type=checkbox]):not([type=range]):not([type=color]), .maker .mkf textarea, .maker .mkf select { width: 100%; box-sizing: border-box; font: 14px Georgia, serif; color: #2c1c10; background: rgba(255, 255, 255, .3); border: 1px solid rgba(90, 60, 20, .6); border-radius: 2px; padding: 3px 6px; box-shadow: none; }
+.maker .mkf input:not([type=checkbox]):not([type=range]):not([type=color]), .maker .mkf textarea { width: 100%; box-sizing: border-box; font: 14px Georgia, serif; color: #2c1c10; background: rgba(255, 255, 255, .3); border: 1px solid rgba(90, 60, 20, .6); border-radius: 2px; padding: 3px 6px; box-shadow: none; }
 .maker .mkf textarea { resize: vertical; line-height: 1.35; }
-.maker .mkf select { color: #2c1c10; }
-.maker .mkf input:focus, .maker .mkf textarea:focus, .maker .mkf select:focus { outline: 2px solid #2c1c10; outline-offset: 1px; }
-.maker .mkf.short input { max-width: 110px; }
+.maker .mkf input:focus, .maker .mkf textarea:focus { outline: 2px solid #2c1c10; outline-offset: 1px; }
 .maker .mkt { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: var(--cur-hand); }
 .maker .mkx { padding: 0 7px; font-size: 14px; line-height: 20px; }
 .maker fieldset { border: 1px solid rgba(110, 72, 26, .45); border-radius: 2px; padding: 4px 9px 8px; margin: 8px 0 0; min-width: 0; }
 .maker legend { font: 700 12px var(--display); letter-spacing: .06em; color: #7a1f16; padding: 0 4px; }
-.maker .mkwhen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 10px; }
-.maker .mkfx { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 10px; margin-top: 6px; }
-.maker .mkfx .wide { grid-column: 1 / -1; }
-.maker .mkfx .mkf.short input { max-width: none; }
-.maker .mkgamble { margin-top: 8px; padding: 2px 8px 6px; background: rgba(122, 31, 22, .07); border-left: 2px solid rgba(122, 31, 22, .4); }
-.maker .mkopt { background: rgba(255, 255, 255, .12); }
-.maker .mkrow { margin-top: 8px !important; display: flex; flex-wrap: wrap; gap: 5px; }
-.maker .mkrow button { font-size: 12px; padding: 3px 9px; }
-.maker .mkhint { font-size: 12px; margin: 4px 0 0 !important; }
-@media (max-width: 760px) { .maker .mkgrid, .maker .mkfx { grid-template-columns: 1fr 1fr; } .maker .mklist { width: 130px; } }
 
-/* Mod Maker · Gladiators. The selected man's portrait and roster stay beside the four pages. */
-.mkfighters { display: grid; grid-template-columns: 268px minmax(0,1fr); background: var(--grain),linear-gradient(120deg,#45291c,#1f120b); }
-.mkfighters aside { padding: 13px; }
-.mkfighters button { font-size: 13px; min-height: 36px; padding: 6px 10px; white-space: normal; }
-.mkfighters canvas { image-rendering: pixelated; box-shadow: 0 0 0 1px #a87637; }
+/* Mod Maker · The current entry stays beside the four pages. */
+.mkeditor { display: grid; grid-template-columns: 268px minmax(0,1fr); background: var(--grain),linear-gradient(120deg,#45291c,#1f120b); }
+.mkeditor aside { padding: 13px; }
+.mkeditor button { font-size: 13px; min-height: 36px; padding: 6px 10px; white-space: normal; }
+.mkeditor canvas { image-rendering: pixelated; box-shadow: 0 0 0 1px #a87637; }
 .mkmodel { display: flex; align-items: flex-end; justify-content: center; gap: 10px; margin-bottom: 14px; }
 .mkmodel [data-mkman] { width: 144px; height: 168px; }
 .mkmodel [data-mkfig] { width: 80px; height: 96px; }
@@ -5002,8 +4987,8 @@ button.writman[aria-pressed=true] { background: linear-gradient(95deg,#6c3024,#3
 .maker .mkroster .mkitem b { white-space: normal; }
 .maker .mkroster .mkitem canvas { width: 30px; height: 35px; }
 .mkroster .mkremove { background: #401b14; color: #ffcfb9; border-color: #b6724e; margin-top: 12px; }
-.mkfighters #makerForm { background: #e7d6ad var(--grain); color: #321f12; min-height: 322px; }
-.mkfighters .mkempty { padding-inline: 12px; }
+.mkeditor #makerForm { background: #e7d6ad var(--grain); color: #321f12; min-height: 322px; }
+.mkeditor .mkempty { padding-inline: 12px; }
 .mksections { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 1px; background: #98703a; }
 .mksections button { min-height: 41px; border: 0; border-radius: 0; box-shadow: none; background: linear-gradient(#674423,#422610); }
 .mksections [aria-pressed=true], .mksections [aria-pressed=true]:hover { color: #6a2116; background: #e7d6ad var(--grain); text-shadow: none; box-shadow: inset 0 4px #992e21; }
@@ -5044,27 +5029,27 @@ button.writman[aria-pressed=true] { background: linear-gradient(95deg,#6c3024,#3
 .mkfields input[type=checkbox] { margin: 2px 0 0; flex: none; width: 17px; height: 17px; background: #fff5d7; border-color: #815425; box-shadow: none; }
 .mkfields input[type=checkbox]:checked { background: #842e1c; border-color: #5f1b10; }
 .mkfields input[type=checkbox]:checked::after { content: ''; display: block; width: 6px; height: 11px; margin: 1px 5px; border: solid #fff4d1; border-width: 0 2px 2px 0; transform: rotate(45deg); }
-#modalBox .mkfighters .mkfields :focus-visible, #modalBox .mkchoices input:focus-visible + span { outline: 2px solid #532110; outline-offset: 2px; }
+#modalBox .mkeditor .mkfields :focus-visible, #modalBox .mkchoices input:focus-visible + span { outline: 2px solid #532110; outline-offset: 2px; }
 #modalBox .mksections button:focus-visible { outline-offset: -4px; }
 #modalBox .mksections [aria-pressed=true]:focus-visible { outline-color: #702417; }
 @container maker (max-width: 890px) {
-  .mkfighters { grid-template-columns: 218px minmax(0,1fr); }
+  .mkeditor { grid-template-columns: 218px minmax(0,1fr); }
   .mkmodel [data-mkman] { width: 96px; height: 112px; }
   .mkmodel [data-mkfig] { width: 70px; height: 84px; }
   .mkfields { padding: 12px; }
-  .mkfighters button { font-size: 12px; padding-inline: 7px; }
+  .mkeditor button { font-size: 12px; padding-inline: 7px; }
   .mkabilities, .mkimages { grid-template-columns: minmax(0,1fr); }
   .mksections { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @container maker (max-width: 710px) {
-  .mkfighters { display: block; }
-  .mkfighters aside { display: flex; align-items: center; gap: 13px; padding: 11px; }
+  .mkeditor { display: block; }
+  .mkeditor aside { display: flex; align-items: center; gap: 13px; padding: 11px; }
   .mkroster { flex: 1; min-width: 0; }
   .mkmodel { margin: 0; }
   .maker .mkroster .mklist { max-height: 105px; }
   .mkfields { height: auto; overflow: visible; }
-  .mkfighters #makerForm { min-height: 0; }
-  .mkfighters .mkempty { margin: 0 auto; padding-block: 20px; }
+  .mkeditor #makerForm { min-height: 0; }
+  .mkeditor .mkempty { margin: 0 auto; padding-block: 20px; }
   .mksections button { min-height: 37px; }
 }
 @container maker (max-width: 510px) {
@@ -5074,10 +5059,55 @@ button.writman[aria-pressed=true] { background: linear-gradient(95deg,#6c3024,#3
   .mkroster .mkremove { margin-top: 6px; }
 }
 @container maker (max-width: 340px) {
-  .mkfighters aside { gap: 8px; padding: 8px; }
+  .mkeditor aside { gap: 8px; padding: 8px; }
   .maker .mkroster .mkitem { padding: 4px; gap: 6px; font-size: 11px; }
   .mkscores { gap: 4px; }
   .maker .mkscores .mkf { font-size: 13px; }
+}
+
+/* Mod Maker · Events. The roster shares the event editor's navigation and paper controls. */
+.mkevents .qview { min-height: 128px; margin-bottom: 13px; }
+.mkevents .qcaption { padding: 35px 10px 10px; }
+#modalBox .mkevents .qcaption h3 { font: 600 15px/1.3 var(--display); margin: 3px 0 0; color: #fff1c7; }
+.mkevents .qcaption h3, .mkanswers span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.maker .mkevents .mkroster .mkitem { padding: 8px 11px; }
+.mktokens, .mkanswers, .mktools, .mkoutcomes { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+.mktokens > span { color: #582c19; font-weight: bold; margin-right: 4px; }
+.mkeditor .mktokens button { font: bold 14px Georgia,serif; min-height: 32px; padding: 4px 9px; }
+.mkevents .mkstory div { font-size: 16px; line-height: 1.45; white-space: pre-wrap; }
+.mknumbers { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); align-items: end; gap: 9px 14px; }
+.maker .mknumbers .mkf { font-size: 14px; }
+.mkanswers { align-items: stretch; }
+.mkanswers button { flex: 1 1 130px; min-width: 0; text-align: left; display: flex; align-items: center; gap: 8px; }
+.mkanswers button b { color: inherit; font: bold 16px Georgia,serif; padding-right: 8px; border-right: 1px solid currentColor; }
+.mkanswers [data-act=makeropt] { flex: 0 1 auto; }
+.mkanswers [data-act=makeranswer], .mkoutcomes button, .mktokens button { background: #fff3d988; color: #512613; text-shadow: none; box-shadow: none; border-color: #aa814e; }
+.mkanswers [data-act=makeranswer]:hover, .mkoutcomes button:hover, .mktokens button:hover { background: #fff3cf; color: #512613; border-color: #774721; }
+.mkanswers [data-act=makeranswer][aria-pressed=true], .mkoutcomes button[aria-pressed=true] { background: linear-gradient(#9b3926,#702417); color: #fff3d6; border-color: #5f1b10; }
+.mktools button, .mkoutcomes button { flex: 1 1 auto; }
+.mkeditor .mktools button { font-size: 12px; padding-inline: 6px; }
+.mktools .mkremove { background: #ffefd5; color: #792514; text-shadow: none; border-color: #9c4a2d; box-shadow: none; }
+.mkchoices > div:has([name$=".manTrait"], [name$=".recruit"]) { display: grid; grid-template-columns: repeat(auto-fit,minmax(119px,1fr)); }
+.mkeffectnav { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 1px; background: #a87942; box-shadow: 0 2px 4px #38180747; }
+.mkeditor .mkeffectnav button { flex: 1 0 auto; min-height: 34px; padding: 5px 7px; font-size: 12px; box-shadow: none; border: 0; border-radius: 0; }
+.mkeffectnav button:first-child { color: #ffe5a8; background: #362012; }
+#modalBox .mkeditor .mkeffectnav button:focus-visible { outline: 2px solid #ffeabb; outline-offset: -4px; }
+.mkfields:has(.mkeffectnav), .mkpages:has(.mkeffectnav) { scroll-padding-top: 44px; }
+@container maker (max-width: 890px) {
+  .mknumbers { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .mkanswers button { flex-basis: 155px; }
+}
+@container maker (max-width: 710px) {
+  .mkevents .qview { width: 36%; margin: 0; }
+}
+@container maker (max-width: 510px) {
+  .mkeditor .mkeffectnav button { flex: 1 1 40%; min-height: 30px; font-size: 11px; }
+  .mkpages:has(.mkeffectnav) { scroll-padding-top: 76px; }
+  .mkevents .qcaption { padding: 8px; }
+  #modalBox .mkevents .qcaption h3 { font-size: 12px; }
+  .mkanswers [data-act=makeropt] { flex-grow: 1; justify-content: center; }
+  .maker .mkevents .mkroster .mkitem { padding-inline: 6px; }
+  .mknumbers { gap: 8px; }
 }
 
 /* The mouse cursor is a sword: plain for the arrow, with a gold edge over what can be pressed. It is painted
