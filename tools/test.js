@@ -11222,6 +11222,48 @@ test('the main menu: the first button follows the save, and the notice opens and
   assert(first() === 'titlego' && titleMenu().includes('data-act="titlenew"'), 'a returning player cannot continue or start another game');
 }));
 
+test('the barracks: a cell for every place, a lamp for each man at home and shutters against the rain', () => wholeGame()(function () {
+  titleEnd();
+  const cv = document.createElement('canvas'), glow = sceneGlow, force = yardForce;
+  cv.width = 1180; cv.height = 380;
+  const lamps = [], windows = [];
+  sceneGlow = (ctx, x, y, r, ...rest) => {
+    if (x < 160 && y === 124 && r === 9) lamps.push(Math.floor(x));
+    if (x < 160 && y === 57 && r === 12) windows.push(x);
+    glow(ctx, x, y, r, ...rest);
+  };
+  const frame = (u, weather) => {
+    lamps.length = windows.length = 0;
+    yardForce = { u, weather };
+    const before = JSON.stringify(G);
+    drawYard(cv, 5);
+    assert(before === JSON.stringify(G), 'painting the barracks changed the school');
+  };
+  try {
+    for (let lv = 0; lv <= 3; lv++) {
+      G.fac.barracks = lv;
+      while (G.roster.length < capacity()) G.roster.push(welcome(makeGladiator(40)));
+      for (const g of G.roster) g.activity = 'rest';
+      frame(0.694, 'clear');
+      const hit = yardHits.find(h => h.fac === 'barracks');
+      assert(hit.x0 === 8 && hit.x1 === [104, 136, 136, 158][lv] && hit.y0 === [64, 64, 30, 24][lv] && hit.y1 === YARD.GY, 'the upgrade or click misses the building');
+      assert(lamps.length === [3, 5, 4, 5][lv] && lamps.length + windows.length === capacity(), 'the number of cells disagrees with capacity');
+      const rooms = lamps.concat(windows);
+      assert(new Set(rooms).size === capacity() && G.roster.every((g, i) => yardAgents['g' + g.id].home[0] === rooms[i]), 'a man at rest has no place at his cell');
+    }
+    frame(0.86, 'clear');
+    assert(windows.join() === '38,98', 'every second upper shutter should close late at night');
+    frame(0.694, 'rain');
+    assert(windows.join() === '38,98', 'the upper shutters did not close against the rain');
+    G.roster[1].away = true; G.roster[5].away = true; G.roster.pop();
+    frame(0.694, 'clear');
+    assert(lamps.join() === '23,83,113,143' && windows.join() === '68,98', 'a room is lit for an absent man or another man has taken his place');
+    assert(!yardHits.some(h => h.fighter === G.roster[1].id || h.fighter === G.roster[5].id), 'an absent man is still in the yard');
+    G.roster.length = 0; frame(0.86, 'clear');
+    assert(!lamps.length && !windows.length, 'a lamp is burning in an empty barracks');
+  } finally { sceneGlow = glow; yardForce = force; }
+}));
+
 test('the ludus courtyard: the walls follow fame, the gate opens on games day and the torches burn after dark', () => wholeGame()(function () {
   titleEnd();
   // Check what stands at each spot, including the gap above a broken stake where the hillside must show through.

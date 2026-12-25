@@ -1549,6 +1549,173 @@ function yardSand(R, level) {
   }
 }
 
+// The lower cells open on the sand. Upstairs the windows sit between them, above the posts of the gallery.
+// A fighter keeps the same place in this row when he goes away. Nobody else takes his bed until he leaves the roster.
+const BARRACKS = [
+  { w: 96, h: 52, bays: 3 }, { w: 128, h: 52, bays: 5 }, { w: 128, h: 86, bays: 4 }, { w: 150, h: 92, bays: 5 }
+];
+function barracksBay(lv, i) {
+  const { w, bays } = BARRACKS[lv];
+  return 8 + Math.round((i < bays ? i + 0.5 : i - bays + 1) * w / bays);
+}
+
+// The front is kept whole. Snow, shutters, washing, light and what belongs to each man are laid on afresh.
+function barracksFront(R, lv) {
+  const { w, h, bays } = BARRACKS[lv], x = 8, y = YARD.GY - h, stone = lv === 3;
+  const ink = '#38231a', beam = '#694529', wood = '#956338', edge = '#bf8e58';
+  const lime = '#efe2c3', tile = '#a4422a', red = '#873528';
+  R(x, y, w, 6, 'rgba(52,29,12,.21)');
+  R(x, 114, w, 11, ['#90643b', '#a85435', '#a34831', red][lv]); R(x, 113, w, 1, '#d5af73');
+  R(x, 116, w, 1, lv ? '#dba066' : '#755332'); R(x, 125, w, 3, '#775938');
+  for (let i = 0; i < w; i += 9) {
+    R(x + i, 125, Math.min(8, w - i), 2, '#a28a62');
+    if (i % 4) R(x + i, 113 + i % 7, 2, 2, 'rgba(232,204,155,.24)');
+  }
+  if (lv < 2) {
+    // The bundles show below the last binding. The bigger roof has a second lashing and a heavy ridge pole.
+    R(x - 4, y - 5, w + 8, 7, ink); R(x - 1, y - 9, w + 2, 5, beam);
+    for (let i = 0; i < w + 6; i++) {
+      const px = x - 3 + i, d = Math.min(i, w + 5 - i), top = y - Math.min(8, 4 + d);
+      const v = wildHash(i, lv, 1540);
+      R(px, top, 1, y - top + Math.floor(4 * v), v < 0.25 ? '#946731' : v < 0.65 ? '#ad8040' : '#c69850');
+      R(px, top, 1, 1 + Math.floor(3 * v), v > 0.45 ? '#e1b868' : '#bf934f');
+      R(px, y - 5 + Math.floor(4 * v), 1, 2 + i % 3, i % 3 ? '#d8ae61' : '#806031');
+    }
+    R(x - 1, y - 9, w + 2, 2, lv ? wood : '#b38547'); R(x - 1, y - 9, w + 2, 1, '#e2b268');
+    for (let i = 1; i < w; i += 16) {
+      for (let j = 0; j < 9; j++) {
+        const px = x + i + (i < w / 2 ? -1 : 1) * Math.floor(j / 3);
+        R(px, y - 9 + j, 1, 1, '#76542c');
+        if (lv) R(px + 1, y - 9 + j, 1, 1, '#dda95a');
+      }
+    }
+  } else {
+    // Three overlapping courses of tiles. The hollow mouth of each channel is dark against the sunlit rim.
+    for (let j = 0; j < 3; j++) {
+      const left = x + 4 - j * 4, top = y - 11 + j * 4, width = w - 8 + j * 8;
+      R(left - 1, top, width + 2, 5, '#6b2c1d'); R(left, top, width, 4, tile);
+      for (let i = 0; i + 3 < width; i += 4) {
+        const px = left + i, fresh = wildHash(i, j, 1541) > 0.6;
+        R(px, top, 1, 4, '#802d1c'); R(px + 1, top, 1, 4, fresh ? '#e08755' : '#c56239');
+        R(px + 2, top + 1, 1, 2, fresh ? '#c85b30' : '#b74b2c'); R(px + 1, top + 3, 2, 1, fresh ? '#e48a56' : '#cb6c41');
+        R(px + 3, top + 3, 1, 1, '#7b311e');
+        if (j === 2) R(px + 1, top + 4, 2, 1, '#582218');
+      }
+    }
+    R(x + 4, y - 13, w - 8, 2, tile); R(x + 4, y - 13, w - 8, 1, '#e99560');
+    for (let i = x + 7; i < x + w - 5; i += 8) R(i, y - 13, 1, 2, '#84331d');
+    if (stone) {
+      const mid = x + w / 2;
+      for (let j = 0; j < 10; j++) {
+        R(mid - j * 2, y - 10 + j, j * 4 + 1, 1, lime);
+        if (j >= 2) R(mid - j * 2 + 3, y - 10 + j, j * 4 - 5, 1, red);
+      }
+      R(mid - 21, y, 43, 2, lime); R(mid - 2, y - 6, 5, 5, '#d49139'); R(mid - 1, y - 6, 3, 3, '#ffdd80');
+      for (const d of [-1, 1]) for (let i = 0; i < 4; i++) R(mid + d * (4 + 2 * i) - 1, y - 5 + i, 3, 1, '#e8b545');
+    }
+    R(x, y + 2, w, 2, stone ? lime : beam); R(x, y + 4, w, 1, '#8a5f42');
+    for (let i = 2; i < w - 2; i += 5) R(x + i, y + 4, 2, 2, stone ? '#e6d4ae' : wood);
+    // A shadow under the gallery, and a rail to lean on at the windows.
+    R(x, 79, w, 9, 'rgba(49,26,12,.28)');
+    for (let i = x + 2; i < x + w; i += 5) {
+      R(i, 71, 2, 8, stone ? '#c6af88' : beam); R(i, 73, 1, 4, stone ? lime : edge);
+      R(i - 1, 72, 4, 1, stone ? lime : wood);
+    }
+    for (const py of [69, 78]) {
+      R(x - 2, py, w + 4, 4, stone ? '#aa9070' : ink);
+      R(x - 2, py, w + 4, 2, stone ? lime : wood); R(x - 2, py, w + 4, 1, stone ? '#fff8df' : edge);
+    }
+    if (stone) { R(x - 1, 81, w + 2, 3, red); R(x - 1, 84, w + 2, 1, '#e0b95a'); }
+    for (const side of [x + 11, x + w - 12]) {
+      R(side - 5, 51, 11, 13, '#6c3728'); R(side - 4, 50, 9, 15, '#995136');
+      R(side - 4, 52, 9, 11, stone ? '#a12620' : '#6e4830');
+      R(side - 1, 51, 3, 13, '#c6924d'); R(side - 4, 56, 9, 3, '#d4a34f');
+      R(side - 2, 55, 5, 5, '#754826'); R(side - 1, 56, 3, 3, '#e8b545'); R(side - 1, 56, 2, 1, '#fff2af');
+    }
+  }
+  // The posts stand at the edges of the bays so even the last pair of doors stays clear.
+  for (let i = 0; i <= bays; i++) {
+    const px = x + Math.round(i * w / bays), py = lv >= 2 ? 82 : y + 2;
+    R(px, py + 2, 5, 126 - py, 'rgba(37,19,8,.25)');
+    if (stone) {
+      R(px - 2, 85, 5, 41, '#c9b996'); R(px - 2, 86, 1, 38, '#fbf2db'); R(px, 86, 1, 38, lime);
+      for (const cy of [84, 123]) { R(px - 4, cy, 9, 4, '#c1ab84'); R(px - 4, cy, 9, 2, lime); R(px - 3, cy + 2, 7, 1, '#e5be72'); }
+    } else {
+      R(px - 2, py, 4, 128 - py, beam); R(px - 1, py, 2, 126 - py, wood); R(px - 1, py, 1, 44, edge);
+      R(px - 3, 122, 6, 6, '#725637'); R(px - 3, 122, 6, 2, '#af9264');
+      for (const d of [-1, 1]) if (d > 0 ? i < bays : i > 0) for (let k = 0; k < 6; k++) R(px + d * (k + 1) - 1, py + 6 - k, 3, 2, beam);
+    }
+  }
+  if (lv < 2) { R(x - 2, y + 2, w + 4, 3, beam); R(x - 2, y + 2, w + 4, 1, wood); }
+  for (let i = 0; i < bays; i++) {
+    const cx = barracksBay(lv, i);
+    R(cx - 9, 96, 19, 31, stone ? '#ad926f' : beam);
+    R(cx - 8, 97, 16, 30, stone ? '#d3bf99' : wood);
+    R(cx - 10, 94, 21, 4, stone ? '#c9b693' : ink);
+    R(cx - 10, 94, 21, 2, stone ? lime : wood); R(cx - 9, 94, 19, 1, stone ? '#fff3cf' : edge);
+    R(cx - 9, 126, 19, 2, '#a78960'); R(cx - 9, 126, 19, 1, '#d9c59c');
+  }
+}
+
+// A folded blanket marks a bed that is taken. It stays by the door when its owner goes away, but his lamp goes out.
+function barracksCloth(g) {
+  return g && ['#b8442f', '#568290', '#de9f38', '#828e4c', '#925569', '#b46840'][faceSeed(g) % 6];
+}
+function barracksCell(R, cx, g, night, T) {
+  const cloth = barracksCloth(g), open = g && !g.away;
+  // A door left ajar shows the cot and a peg for the man's kit.
+  if (open) {
+    R(cx - 2, 102, 9, 22, 'rgba(91,48,25,.35)');
+    R(cx - 1, 117, 8, 3, '#754628'); R(cx, 120, 1, 5, '#563520');
+    R(cx - 1, 115, 8, 2, '#c1a874'); R(cx, 115, 6, 1, '#ebd6a1');
+    R(cx + 2, 113, 5, 4, cloth); R(cx + 2, 114, 5, 1, '#e1c78e');
+    const helm = slotMat(g, 'head', gearLook(g));
+    R(cx + 2, 102, 1, 3, '#916638');
+    if (helm) {
+      R(cx, 104, 5, 4, helm.m); R(cx + 1, 104, 3, 1, helm.l);
+      R(cx - 1, 107, 7, 1, helm.d); R(cx + 2, 106, 2, 1, '#32231c');
+    } else {
+      R(cx + 1, 104, 3, 1, '#916638'); R(cx, 105, 1, 5, '#90502c'); R(cx + 4, 105, 1, 5, '#774127');
+      R(cx + 1, 110, 3, 1, '#845436'); R(cx + 3, 107, 2, 2, '#b89959');
+    }
+    if (night > 0.05) {
+      R(cx, 120, 3, 2, '#854422'); R(cx + 1, 118, 1, 2, '#ffe27f');
+      R(cx + 1, Math.sin(T * 8 + cx) > 0 ? 117 : 118, 1, 1, '#fff3ba');
+    }
+  }
+  const w = open ? 4 : 13, x = cx - 6;
+  R(x, 99, w, 27, '#4b2f21');
+  for (let i = 0; i < w - 1; i += 3) {
+    R(x + i, 99, 2, 27, i % 2 ? '#7e492c' : '#8f5933');
+    R(x + i, 100 + i, 1, 8, '#a97242');
+  }
+  for (const y of [101, 120]) {
+    R(x, y, w, 2, '#382821'); R(x + 1, y, 1, 1, '#bc9561'); R(x + w - 2, y, 1, 1, '#bc9561');
+  }
+  if (!open) {
+    R(cx - 4, 104, 9, 7, '#ab7045'); R(cx - 4, 104, 9, 6, '#2d211b');
+    for (const dx of [-2, 0, 2]) R(cx + dx, 104, 1, 6, '#6b6152');
+    R(cx + 3, 114, 3, 2, '#3e3027'); R(cx + 4, 115, 1, 2, '#daa751');
+  }
+  if (cloth) { R(cx - 4, 94, 9, 3, cloth); R(cx - 2, 95, 5, 1, '#f4d698'); }
+}
+
+// A cap above each window, hinges on the shutters and the man's cloth over the sill of his room.
+function barracksWindow(R, win, cx, g, closed) {
+  const cloth = barracksCloth(g), shut = !g || g.away || closed;
+  R(cx - 7, 50, 14, 15, '#573621'); R(cx - 9, 49, 18, 3, '#8e3827');
+  R(cx - 8, 48, 16, 2, '#c3643e'); R(cx - 7, 48, 14, 1, '#df945f');
+  win(cx - 3, 54, shut);
+  for (const dx of shut ? [-6, 0] : [-10, 5]) {
+    const x = cx + dx, w = shut ? 6 : 5;
+    R(x, 52, w, 11, shut ? '#995932' : '#74412b'); R(x, 52, 1, 11, '#ac7043'); R(x + 2, 52, 1, 11, '#55301e');
+    if (shut) for (let j = 0; j < 5; j++) R(x + j, dx ? 55 + j : 59 - j, 2, 1, '#cf8f51');
+    for (const y of [54, 60]) { R(x, y, w, 1, '#36251c'); R(x + 1, y, 1, 1, '#c99f59'); }
+  }
+  R(cx - 8, 63, 16, 3, '#a38760'); R(cx - 8, 63, 16, 1, '#eee0bf');
+  if (cloth) { R(cx - 4, 63, 8, 5, cloth); R(cx - 4, 66, 8, 1, '#f3ce89'); }
+}
+
 function drawYard(cv, T) {
   YARD.S = cv.width / 590;                    // whatever whole number of canvas pixels to the unit the screen calls for (see fitScenes in main.js)
   const main = cv.getContext('2d'), GY = YARD.GY, F = G.fac, t = tier();
@@ -1720,31 +1887,47 @@ function drawYard(cv, T) {
     else if (kind === 'tile') { snowOn(x + 5, y - 13, w - 10, 3, 0); snowOn(x - 1, y - 10, w + 2, 2, 2); snowOn(x - 4, y - 6, w + 8, 2, 2); }
     else snowOn(x - 2, y - 4, w + 4, 2, 0);
   };
-  const door = (x, w, h) => { const di = doors.length; doors.push([x, w, h]); R(x - 1, GY - h - 1, w + 2, h + 1, '#5a4334'); R(x - 1, GY - h - 1, w + 2, 1, '#7a6150'); R(x, GY - h, w, h, '#241812'); R(x, GY - h, 1, h, '#3a2a1c'); R(x + 1, GY - h, w - 1, 3, 'rgba(0,0,0,.3)'); R(x - 2, GY - 1, w + 4, 1, '#9a8a70');
+  // Keep the centre of each lit door for the light that falls on the sand. A fighter away has a dark room.
+  const door = (x, w, h, lit = (doors.length * 7 + 3) % 5 < 3) => { doors.push(lit ? x + w / 2 : null); R(x - 1, GY - h - 1, w + 2, h + 1, '#5a4334'); R(x - 1, GY - h - 1, w + 2, 1, '#7a6150'); R(x, GY - h, w, h, '#241812'); R(x, GY - h, 1, h, '#3a2a1c'); R(x + 1, GY - h, w - 1, 3, 'rgba(0,0,0,.3)'); R(x - 2, GY - 1, w + 4, 1, '#9a8a70');
     // a lamp lit inside some of the cells after dark: painted here, in the doorway itself, so that whatever stands in front
     // of the door (a column, a man asleep against the wall) is in front of its light too. Bright, because the night is laid over it.
-    if (sky.night > 0.05 && (di * 7 + 3) % 5 < 3) { ctx.globalAlpha = Math.min(1, sky.night * 1.1); R(x, GY - h, w, h, '#c8742a'); R(x + 1, GY - h + 2, w - 2, h - 2, '#ffb24a'); R(x + 2, GY - h + 5, w - 4, h - 9, '#ffd27a'); R(x, GY - h, w, 2, '#8a4a1c'); ctx.globalAlpha = 1; } };
+    if (sky.night > 0.05 && lit) { ctx.globalAlpha = Math.min(1, sky.night * 1.1); R(x, GY - h, w, h, '#c8742a'); R(x + 1, GY - h + 2, w - 2, h - 2, '#ffb24a'); R(x + 2, GY - h + 5, w - 4, h - 9, '#ffd27a'); R(x, GY - h, w, 2, '#8a4a1c'); ctx.globalAlpha = 1; } };
   const win = (x, y, shut) => { R(x - 1, y - 1, 8, 9, '#5a4334'); if (shut) { R(x, y, 6, 7, '#6f5140'); R(x + 3, y, 1, 7, '#57402f'); for (let q = 1; q < 7; q += 2) R(x, y + q, 6, 1, '#57402f'); R(x - 2, y + 8, 10, 1, '#c9bca0'); R(x - 2, y + 9, 10, 1, 'rgba(0,0,0,.2)'); return; } R(x, y, 6, 7, '#241812'); R(x + 3, y, 1, 7, '#5a4334'); for (const sx of [-4, 7]) { R(x + sx, y - 1, 3, 9, '#6f5140'); R(x + sx, y - 1, 3, 1, '#8a6a54'); for (let q = 1; q < 8; q += 2) R(x + sx, y + q, 3, 1, '#57402f'); } R(x - 2, y + 8, 10, 1, '#c9bca0'); R(x - 2, y + 9, 10, 1, 'rgba(0,0,0,.2)'); lights.push([x, y]); };      // shutters folded back, and a sill
   const column = (x, y, h) => { R(x, y, 5, h, '#f0e8d6'); R(x, y, 1, h, '#c9c0aa'); R(x + 2, y + 3, 1, h - 6, '#dcd2be'); R(x + 4, y + 2, 1, h - 4, '#fbf6ea'); R(x - 1, y, 7, 2, '#f0e8d6'); R(x - 2, y - 1, 9, 1, '#fbf6ea'); R(x - 1, y + h - 2, 7, 2, '#d6ccb8'); R(x - 2, y + h, 9, 1, 'rgba(0,0,0,.2)'); };
 
   // ---- barracks: more cells, then a second floor, then tiles and a colonnade ----
   {
-    const lv = F.barracks, x = 8, w = [96, 128, 128, 150][lv], h = [52, 52, 86, 92][lv];
+    const lv = F.barracks, x = 8, { w, h, bays } = BARRACKS[lv];
     const y = walls(x, w, h, lv >= 2 ? '#d2bf98' : '#bba06e');
-    roof(x, y, w, lv >= 2 ? 'tile' : 'thatch');
-    const n = [3, 5, 4, 5][lv];
-    for (let i = 0; i < n; i++) door(x + 10 + i * ((w - 30) / Math.max(1, n - 1)), 11, 30);
-    if (lv >= 2) { R(x, GY - 46, w, 2, '#a8905e'); for (let i = 0; i < n; i++) win(x + 12 + i * ((w - 30) / Math.max(1, n - 1)), GY - 74, (sky.night > 0.8 || wx.rain > 0.5) && i % 2 === 1); }      // (late at night, and in the wet, every other window is shuttered and dark)
+    yardStill(ctx, barracksFront, x - 5, y - 13, w + 10, h + 13, lv);
+    if (lv < 2) { snowOn(x - 1, y - 10, w + 2, 3, 0); snowOn(x - 3, y - 7, w + 6, 2, 3); }
+    else {
+      snowOn(x + 5, y - 13, w - 10, 3, 0); snowOn(x - 1, y - 9, w + 2, 2, 1); snowOn(x - 4, y - 5, w + 8, 2, 2);
+      snowOn(x - 2, 68, w + 4, 1, 1);
+    }
+    for (let i = 0; i < bays; i++) {
+      const cx = barracksBay(lv, i), g = G.roster[i];
+      door(cx - 6, 13, 30, !!g && !g.away);
+      barracksCell(R, cx, g, sky.night, T);
+    }
+    for (let i = 0; i < capacity() - bays; i++) {
+      barracksWindow(R, win, barracksBay(lv, bays + i), G.roster[bays + i], (sky.night > 0.8 || wx.rain > 0.5) && i % 2 === 1);
+    }
     // the life of the place: washing strung along the wall over the doors by day (taken in at dusk and in the wet), a
     // bench between the first two doors with the dice and a cup left on it, a broom by the last door, and the bowls of
     // the last meal stacked by the first
-    { const step = (w - 30) / Math.max(1, n - 1), dry = sky.night < 0.6 && wx.rain < 0.15 && wx.snow < 0.15, ly = GY - 41;
+    { const step = w / bays, dry = sky.night < 0.6 && wx.rain < 0.15 && wx.snow < 0.15, ly = GY - 43;
       R(x + 3, ly, w - 6, 1, '#8a7a5a'); R(x + 3, ly - 1, 1, 3, '#5e4426'); R(x + w - 4, ly - 1, 1, 3, '#5e4426');
-      if (dry) for (let q = 0; q * 13 + 10 < w - 14; q++) { const cx = x + 8 + q * 13 + (q * 5) % 4; sceneCloth(ctx, cx, ly + 1, 6, 5 + (q * 3) % 4, ['#e8e2d0', '#b85a48', '#8fa8c8', '#d8c9a2', '#a8452e'][q % 5], sceneSwing(T, cx, wx.gust || 0, 0.7), ly + 1); }
-      const bw = Math.max(8, Math.min(18, Math.floor(step) - 15)), bx = x + 23, lx2 = Math.round(x + 10 + (n - 1) * step) + 13;
+      if (dry) for (let q = 0; q * 13 + 10 < w - 14; q++) {
+        const cx = x + 8 + q * 13 + (q * 5) % 4, sw = sceneSwing(T, cx, wx.gust || 0, 0.7);
+        sceneCloth(ctx, cx, ly + 1, 6, 5 + (q * 3) % 4, ['#e8e2d0', '#b85a48', '#8fa8c8', '#d8c9a2', '#a8452e'][q % 5], sw, ly + 1);
+        sceneCloth(ctx, cx, ly + 1, 1, 5 + (q * 3) % 4, 'rgba(58,24,12,.23)', sw, ly + 1);
+        sceneCloth(ctx, cx, ly + 4 + (q * 3) % 4, 6, 1, 'rgba(255,239,201,.44)', sw, ly + 1);
+        R(cx + 1, ly, 1, 2, '#704728'); R(cx + 4, ly, 1, 2, '#704728');
+      }
+      const bw = Math.min(16, Math.floor(step) - 16), bx = Math.round(x + step - bw / 2), lx2 = x + w - 4;
       R(bx, GY - 7, bw, 2, '#94703f'); R(bx, GY - 7, bw, 1, '#b08a56'); R(bx + 1, GY - 5, 1, 5, '#5e4426'); R(bx + bw - 2, GY - 5, 1, 5, '#5e4426'); R(bx + 2, GY - 9, 1, 1, '#f1ead8'); R(bx + 4, GY - 8, 1, 1, '#f1ead8'); R(bx + bw - 4, GY - 10, 2, 3, '#b5653a');
       R(lx2, GY - 22, 1, 20, '#7a5a2a'); R(lx2 - 1, GY - 4, 3, 4, '#c8a85a'); R(x + 3, GY - 3, 5, 3, '#b5653a'); R(x + 3, GY - 3, 5, 1, '#d98a5a'); R(x + 4, GY - 5, 3, 2, '#b5653a'); }
-    if (lv >= 3) { for (let xx = x - 2; xx <= x + w - 3; xx += 24) column(xx, GY - 46, 46); R(x - 3, GY - 49, w + 6, 4, '#f0e8d6'); }
     sign(x + w / 2, y - 17, `BARRACKS ${pips(lv, 3)} ${G.roster.length}/${capacity()}`);
     perches.push([x + 22, y - (lv >= 2 ? 12 : 9)], [x + w - 24, y - (lv >= 2 ? 12 : 9)]);
     hit(x, y - 12, x + w, GY, { tab: 'ludus', school: true, fac: 'barracks' });
@@ -2272,7 +2455,8 @@ function drawYard(cv, T) {
   // a look at the men training. At night they sleep by the brazier; in rain they keep under the eaves.
   const seen = {}, resters = by('rest');
   resters.forEach((g, i) => {
-    const hx = 24 + i * 22, hy = 140 + (i % 2) * 7, key = 'g' + g.id, a = yardAgent(key, hx, hy);
+    const room = G.roster.indexOf(g), hx = barracksBay(F.barracks, room), hy = room < BARRACKS[F.barracks].bays ? 139 : 151;
+    const key = 'g' + g.id, a = yardAgent(key, hx, hy);
     seen[key] = 1; a.home = [hx, hy]; if (a.mate && !seen['g' + a.mate.gid] && !yardAgents['g' + a.mate.gid]) a.mate = null;
     if (agentMove(a, dt, 14)) {
       if (a.next) { a.act = a.next; a.next = null; a.wait = a.hold; }             // arrived: do what he came for
@@ -2415,7 +2599,7 @@ function drawYard(cv, T) {
     // the dark it takes off, how flat it lies.)
     if (sky.night > 0.25) { const la = Math.min(1, (sky.night - 0.25) * 2), lit = [];
       for (const [lx, ly] of lights) lit.push([lx + 3, ly + 3, 17, 0.85, 1], [lx + 3, GY + 6, 26, 0.7, 0.5]);
-      doors.forEach(([dx2, dw], q) => { if ((q * 7 + 3) % 5 < 3) lit.push([dx2 + dw / 2, GY - 6, 15, 0.7, 1], [dx2 + dw / 2, GY + 7, 26, 0.85, 0.5]); });
+      for (const dx of doors) if (dx != null) lit.push([dx, GY - 6, 15, 0.7, 1], [dx, GY + 7, 26, 0.85, 0.5]);
       for (const [fx, fy, r] of fires) { const k = 1 - wx.rain * 0.25, fr = r + Math.sin(T * 7 + fx) * 1.2; lit.push([fx, fy, fr * 1.5, 0.9 * k, 1]); if (fy > GY - 40) lit.push([fx, Math.max(GY + 8, fy + 14), fr * 2.2, 0.85 * k, 0.5]); }      // (what burns high over the wall throws nothing on the sand)
       m.setTransform(YARD.S, 0, 0, YARD.S, 0, 0);
       for (const [lx, ly, r, k, flat] of lit) { const a = k * la, g = m.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, 'rgba(255,224,168,' + a.toFixed(3) + ')'); g.addColorStop(0.5, 'rgba(255,208,144,' + (a * 0.6).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,196,124,0)');
@@ -2433,7 +2617,7 @@ function drawYard(cv, T) {
     ctx.globalAlpha = n; for (const [lx, ly] of lights) { R(lx, ly, 6, 7, '#ffd27a'); R(lx + 3, ly, 1, 7, '#b8802e'); } ctx.globalAlpha = 1;
     for (const [lx, ly] of lights) { sceneGlow(ctx, lx + 3, ly + 3, 12, '255,190,90', 0.3 * n); }      // (the halo of a lit window: small, since what it lights is lit already)
     for (const [fx, fy] of fires) sceneMoths(ctx, T, fx, fy - 6, n);
-    doors.forEach(([dx2, dw, dh], i) => { if ((i * 7 + 3) % 5 < 3) { sceneGlow(ctx, dx2 + dw / 2, GY - 4, 9, '255,185,100', 0.2 * n); } });      // a lamp lit inside some of the cells, and its light lying out through the door
+    for (const dx of doors) if (dx != null) sceneGlow(ctx, dx, GY - 4, 9, '255,185,100', 0.2 * n);
     for (const [fx, fy, r] of fires) {
       const k = (0.85 + Math.sin(T * 8 + fx) * 0.15) * n;
       sceneGlow(ctx, fx, fy, r * 0.7, '255,150,60', 0.36 * k * (1 - wx.rain * 0.25));
