@@ -19,7 +19,7 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
 ## Opening, endings and succession
 
 - [ ] **27 · Welcome and steward tour** — Partial or earlier
-  - Start a school or replay the tutorial
+  - Start a school or replay the tutorial from Help
   - The welcome notice, invitation to the tour, steward messages, spotlight, training prompts, first games and in-fight coaching predate this design series. Review the transitions between them.
   - [main.js L4666](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4666) · [main.js L349](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L349) · [main.js L419](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L419) · [main.js L3550](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3550) · [#74](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/74) · [#77](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/77) · [#80](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/80) · [#84](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/84)
 
