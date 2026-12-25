@@ -19,7 +19,7 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
 ## Mods and Mod Maker
 
 - [ ] **34 · Gladiator editor** — No dedicated pass
-  - Mod Maker → Gladiators
+  - Title → Mods → Make a mod → Gladiators
   - Portrait and colour controls, traits, stats and kit. Four native dropdowns select style, origin, starting weapon grade and the school tier required for availability.
   - [main.js L5498](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5498) · [main.js L5511](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5511) · [main.js L5515](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5515) · [main.js L5516](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5516)
 
