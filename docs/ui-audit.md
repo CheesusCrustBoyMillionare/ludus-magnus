@@ -19,7 +19,7 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
 ## Opening, endings and succession
 
 - [ ] **31 · Final defeat and starting over** — No dedicated pass
-  - End of a run or Chronicle → abandon
+  - Terminal loss → begin again, or Chronicle → abandon the ludus
   - Check the terminal loss and begin-again fallback, plus the separate voluntary abandonment warning. These are distinct from deleting a save slot. Only the abandonment prompt is pictured.
   - [main.js L3229](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3229) · [main.js L4497](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4497)
 
