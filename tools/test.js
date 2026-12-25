@@ -7918,6 +7918,77 @@ test('the school yard: the chosen name stays when the other labels are put away'
   } finally { sceneSign = sign; provText = write; }
 }));
 
+test('walled town: the lanes, every doorstep and both cart roads lead to the same gate as the town grows', () => wholeGame()(function () {
+  titleEnd(); newGame();
+  const { W, H } = VILLAGE, { x: gx, y: gy } = VIL_GATE;
+  for (let size = 0; size <= 3; size++) {
+    const road = new Array(W * H);
+    vilStreets((x, y, w, h, c) => {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && x >= 0 && y >= 0 && x + w <= W && y + h <= H, 'a stone lies off the map');
+      for (let j = y; j < y + h; j++) road.fill(c, j * W + x, j * W + x + w);
+    }, size);
+    for (const lower of [false, true]) {
+      for (let x = 5; x < W; x++) {
+        const y = Math.round(streetY(x, lower));
+        for (let j = -4; j <= 4; j++) assert(road[(y + j) * W + x], 'the road gives out at ' + x + ', ' + y);
+      }
+      for (const d of [-3, 3]) {
+        const a = (streetY(5, lower) + d) * W;
+        const ruts = road.slice(a + 5, a + VIL_BEND[0]).filter(c => c === '#ac8050' || c === '#bc945e').length;
+        assert(size >= (lower ? 3 : 2) ? !ruts : ruts > 250, 'a rut through stone, or a cart road missing a wheel track');
+      }
+    }
+    for (const x of [20, 152, 470]) for (let y = 83; y <= 160; y++) assert(road[y * W + x], 'a lane falls short of the street');
+    // Follow only what was laid down as road, so even the house over the bend has a way out.
+    const q = [gy * W + gx], seen = new Set(q);
+    for (const i of q) for (const j of [i - W, i + W, i - 1, i + 1]) if (road[j] && !seen.has(j) && Math.abs(j % W - i % W) <= 1) {
+      q.push(j); seen.add(j);
+    }
+    for (const p of VIL_DOORS) assert(seen.has((p.y + p.h) * W + vilThreshold(p)), 'the doorstep at ' + p.x + ' is cut off');
+  }
+  for (const p of PLACES) assert(vilPath(p.dx, p.dy, gx, gy), 'no way from ' + p.key + ' to the gate');
+}));
+
+test('walled town: the watch has a walk, the gate a clear passage, and the standard flies with the way east', () => wholeGame()(function () {
+  titleEnd(); newGame();
+  const { W } = VILLAGE, { x, y } = VIL_GATE, layer = villageLayer();
+  assert(layer === villageLayer(), 'a still town was painted twice');
+  for (const yy of [y - 23, y + 9]) assert(vil.stands[(yy + 6) * W + x] === yy + 16, 'a gate tower lost its foot');
+  for (let u = VIL_BEND[1]; u <= x; u++) assert(!vil.stands[y * W + u] && !vilBlocked(u, y), 'the gate is barred');
+  const walk = new Set();
+  vilRampart((u, v, w, h) => { if (v <= 187 && v + h > 187) for (let i = 0; i < w; i++) walk.add(u + i); });
+  for (let q = 0; q < 1300; q += 5) {
+    const r = vilRoundAt(VIL_WALL_WALK, q, 90);
+    assert(r.y - 2 === 187 && walk.has(Math.round(r.x)), 'the watch has stepped off the wall');
+  }
+  const flags = (t, open, games) => {
+    const dots = [];
+    vilGateFlags((u, v, w, h, c) => dots.push([u, v, w, h, c]), t, open, games, y - 21);
+    return dots;
+  };
+  const shut = flags(0, false, false), open = flags(0, true, false);
+  assert(!shut.some(d => d[1] === y) && open.some(d => d[1] === y), 'the waystones do not tell whether the province is open');
+  assert(String(open) !== String(flags(1, true, false)) && String(shut) === String(flags(1, false, false)), 'only the unfurled standard should fly');
+  for (const out of [false, true]) assert(flags(0, out, true).length > flags(0, out, false).length, 'the games have no bunting');
+}));
+
+test('walled town: shadows turn with the sun, shorten under cloud and go at night', () => wholeGame()(function () {
+  titleEnd(); newGame();
+  const cast = (sun, over) => {
+    const dots = [];
+    vilLongShadows((x, y, w, h, c) => {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0, 'a broken shadow');
+      dots.push([x, y, w, c]);
+    }, { sun, up: 1, shadow: { len: 14 } }, { over });
+    return dots;
+  };
+  const home = placeOf('facilities'), market = placeOf('market');
+  const reach = dots => Math.max(...dots.filter(d => d[2] === home.w).map(d => d[0] - home.x));
+  const dawn = cast([40, 20], 0), dusk = cast([550, 20], 0), cloud = cast([40, 20], 1);
+  assert(reach(dawn) > reach(cloud) && reach(cloud) > 0 && reach(dusk) < 0 && !cast(null, 0).length, 'the shade of the villa does not follow the light');
+  assert(!dawn.some(d => d[1] === market.y + market.h && d[2] === market.w), 'the open market casts a solid shadow');
+}));
+
 test('the town: an arena as great as the games, the doctore and the stables at the school, and the way out at every door', () => {
   const v = read('js/village.js'), m = read('js/main.js'), p = read('js/province.js'), pl = read('js/places.js'), y = read('js/yard.js');
   const w = read('js/wilds.js');

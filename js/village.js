@@ -467,6 +467,202 @@ function vilPenBars(R, x, y) {
   R(x, y, 24, 1, '#6b4f2c'); R(x, y + 5, 24, 1, '#6b4f2c'); R(x, y + 11, 24, 1, '#6b4f2c'); R(x + 9, y, 1, 12, '#5e4426'); R(x + 15, y, 1, 12, '#5e4426'); R(x + 14, y + 6, 1, 2, '#c1c7cc');
 }
 
+// The door of a shop stands to the right of its counter.
+const vilThreshold = p => p.kind === 2 ? p.x + p.w - 9 : p.dx;
+
+// A strip of street, measured along the road and across it. Each column follows the bend, so that
+// the wheels leave their marks all the way to the gate and a course of stone turns with the street.
+function vilStreets(R, TS) {
+  const strip = (x, y, w, h, stone, rise, lane) => {
+    const seed = x + y * 590;
+    const lay = (u, v, b, a, c) => {
+      if (lane) R(x + v, y + u, a, b, c);
+      else if (!rise) R(x + u, y + v, b, a, c);
+      else for (let i = u; i < u + b; i++) R(x + i, y + v + Math.round(rise * i / w), 1, a, c);
+    };
+    if (stone) {
+      // Fitted slabs, with a pale worn lip and an occasional knocked corner.
+      lay(0, 0, w, h, '#aba08a');
+      const tones = ['#c9bda5', '#d1c6af', '#c4baa5', '#cfc3ab', '#c6bba0'];
+      for (let row = 0; row < 3; row++) {
+        const v = 2 + Math.round(row * (h - 4) / 3), depth = 1 + Math.round((row + 1) * (h - 4) / 3) - v;
+        for (let u = 0; u < w;) {
+          const n = wildHash(u, row, seed), len = Math.min(w - u, 7 + Math.floor(n * 6)), q = wildHash(u, row + 3, seed);
+          if (len > 1) lay(u, v, len - 1, depth, tones[Math.floor(q * tones.length)]);
+          if (len > 4) {
+            lay(u + 1, v, len - 3, 1, q < 0.5 ? '#d8ceb8' : '#dbd2be');
+            if (q < 0.27) lay(u, v, 1, 1, '#ada38d');
+            if (n < 0.3) lay(u + 2, v + depth - 1, 2, 1, '#bdb096');
+          }
+          u += len;
+        }
+      }
+    } else {
+      // The earth is lighter on the crown. There is a little bank of loose grit outside each rut.
+      lay(0, 0, w, h, '#bc955f'); lay(0, 2, w, h - 4, '#cda973'); lay(0, 4, w, h - 8, '#d8b984');
+      for (let u = 0; u < w; u += 3) {
+        const n = wildHash(u, h, seed), b = Math.min(3, w - u);
+        lay(u, 2 + Math.floor(n * (h - 4)), b, 1, n < 0.4 ? '#be985f' : '#e5c991');
+        if (n > 0.81) {
+          const v = n > 0.9 ? 2 : h - 4;
+          lay(u, v + 1, Math.min(2, b), 1, '#a67d4a'); lay(u, v, 1, 1, '#efd39a');
+        }
+        for (const side of [-1, 1]) {
+          const v = h / 2 + side * (lane ? 2 : 3), q = wildHash(u, side, seed);
+          if (q > 0.21) lay(u, v, b, 1, q > 0.73 ? '#ac8050' : '#bc945e');
+          if (q > 0.58) lay(u, v + side, Math.min(b, 2), 1, '#e4bf83');
+        }
+      }
+    }
+    for (const side of [0, 1]) {
+      // The inside kerbs stop short of the fork.
+      const v = side ? h - 2 : 0, stop = (rise > 0 && side) || (rise < 0 && !side) ? w - 8 : w;
+      lay(0, v + 1, stop, 1, stone ? '#897d69' : '#a88151');
+      for (let u = 0; u < stop; u += 6) {
+        const n = wildHash(u, side, seed + 23), len = Math.min(stop - u, 5);
+        if (stone) lay(u, v, len, 1, n > 0.5 ? '#ebdfc4' : '#ded2b6');
+        else {
+          lay(u, v + side, len, 1, n > 0.5 ? '#b59159' : '#cba56c');
+          if (n < 0.4) lay(u, v, Math.min(2, len), 1, '#e0c58c');
+          if (n > 0.83 && !rise) lay(u, v + side, Math.min(3, len), 1, '#93804c');
+        }
+      }
+    }
+  };
+  const road = (x, y, w, h) => strip(x, y, w, h, false);
+  const paved = (x, y, w, h) => strip(x, y, w, h, true);
+  const slant = (x0, y0, x1, y1, h, stone) => strip(x0, y0, x1 - x0, h, stone, y1 - y0);
+  const [b0, b1] = VIL_BEND, gy = VIL_GATE.y, up = TS >= 2, low = TS >= 3;
+  (low ? paved : road)(4, 152, b0 - 4, 16); (up ? paved : road)(4, 74, b0 - 4, 18);
+  slant(b0, 152, b1, gy - 8, 16, low); slant(b0, 74, b1, gy - 9, 18, up);
+  (up ? paved : road)(b1, gy - 9, VILLAGE.W - b1, 18);
+  // The lanes run through the kerbs. Water runs off the paved street into the drains at their mouths.
+  for (const x of [14, 146, 464]) {
+    strip(x, 92, 60, 12, false, 0, true);
+    for (const y of [90, 152]) {
+      R(x + 1, y, 10, 2, '#cda973'); R(x + 3, y, 6, 2, '#d8b984');
+      if (y === 90 ? up : low) for (const u of [x - 4, x + 12]) {
+        R(u, y, 4, 2, '#564b3b'); R(u, y, 1, 2, '#988366'); R(u + 2, y, 1, 2, '#988366');
+      }
+    }
+  }
+  // A short walk from each threshold, right across the verge.
+  for (const p of VIL_DOORS) {
+    const y = p.y + p.h, cx = vilThreshold(p);
+    if (cx > b0) {
+      // The last house stands above the bend. Its path comes down to meet the road on the slant.
+      const join = b1 - 12, end = Math.round(streetY(join)) - 7;
+      for (let v = y; v < end; v++) {
+        const t = (v - y) / (end - y), u = cx - Math.round((cx - join) * t * t * (3 - 2 * t));
+        R(u - 4, v, 8, 1, '#b69560'); R(u - 3, v, 6, 1, '#cda974');
+        if (v % 4 === 0) R(u - 2 - (v % 3), v, 5, 1, '#e4c797');
+      }
+    } else {
+      R(cx - 5, y, 10, 4, '#b1976a');
+      R(cx - 5, y + 2, 10, 1, '#dfcdab'); R(cx - 1, y + 2, 1, 2, '#958061');
+    }
+  }
+}
+
+// The walk runs inside the parapet. Its paving is two dots wide under the feet of the south patrol.
+// The east curtain stops at the towers, leaving both streets a way out.
+function vilRampart(R) {
+  const ash = '#b6a68a', lime = '#e7d6b0', edge = '#f3e5c5', joint = '#978368', dark = '#584b3b';
+  const run = (x, y, len, across, outer) => {
+    const block = (u, v, w, h, c) => {
+      const a = outer ? 5 - v - h : v;
+      if (across) R(x + u, y + a, w, h, c);
+      else R(x + a, y + u, h, w, c);
+    };
+    block(0, 0, len, 5, joint); block(0, 4, len, 1, dark);
+    for (let u = 0; u < len; u += 8) {
+      const w = Math.min(8, len - u);
+      block(u, 2, w - 1, 2, u % 24 ? ash : '#c4b69d');
+      block(u, 1, w, 1, dark);
+      const cap = Math.min(w, 4);
+      block(u, 0, cap, 2, lime); block(u, 0, cap, 1, edge);
+      if (w > 4) block(u + 4, 0, 1, 2, '#74654e');
+    }
+  };
+  run(0, 0, 590, true, false); run(0, 185, 590, true, true);
+  run(0, 0, 190, false, false); run(585, 0, VIL_GATE.y - 23, false, true);
+  run(585, VIL_GATE.y + 23, 167 - VIL_GATE.y, false, true);
+  // The shadow falls inside the north and west walls, broken at the gaps in the parapet.
+  R(5, 5, 580, 2, 'rgba(40,25,18,.25)'); R(5, 7, 2, 178, 'rgba(40,25,18,.22)');
+  for (let x = 8; x < 580; x += 8) R(x + 1, 7, 4, 2, 'rgba(40,25,18,.16)');
+}
+
+// The corner towers have a sunken fighting platform. On the gate towers there is room for stairs
+// down inside the wall, a pair of narrow loops in the stonework and a band of fired brick.
+function vilTower(R, x, y, gate) {
+  const w = gate ? 18 : 10, h = gate ? 14 : 10, face = y + h - (gate ? 5 : 3);
+  const ink = '#493c32', shadow = '#816e57', stone = '#baa88a', cap = '#eadbb9';
+  R(x, y, w, h, ink); R(x + 1, y + 1, w - 2, h - 2, shadow);
+  R(x + 1, face, w - 2, y + h - 1 - face, stone);
+  R(x + 1, y + 1, 1, h - 2, cap); R(x + w - 3, y + 1, 2, h - 2, shadow);
+  R(x + 2, y + 2, w - 4, face - y - 3, '#685a48');
+  R(x + 3, y + 3, w - 5, face - y - 4, '#a39275');
+  if (gate) {
+    R(x + 6, y + 3, 6, 4, ink);
+    for (let j = 0; j < 3; j++) R(x + 7, y + 4 + j, 4, 1, ['#735437', '#a38152', '#d8b36d'][j]);
+    R(x + 1, face, w - 2, 1, '#9f4d35');
+    for (const u of [x + 4, x + w - 5]) {
+      R(u, face + 1, 1, 2, ink); R(u + 1, face + 1, 1, 2, cap);
+    }
+    R(x + 8, face, 2, 3, '#9e3024'); R(x + 8, face + 1, 1, 1, '#ffd576');
+  }
+  for (const v of [y, face - 2]) for (let u = x; u < x + w; u += 4) {
+    R(u, v, 2, 2, stone); R(u, v, 2, 1, '#fff1cc'); R(u, v + 2, 2, 1, shadow);
+  }
+}
+
+function vilGateFlags(R, T, open, games, gy0) {
+  // The outer doors are always in reach. The captain unfurls his standard and the waystones point
+  // east once the school can take the road beyond them into the province.
+  const pole = gy0 - 15;
+  R(578, pole, 1, 14, '#4e3322'); R(577, pole - 1, 3, 1, '#eeb554'); R(578, pole - 2, 1, 1, '#ffe6a1');
+  if (open) {
+    for (let i = 0; i < 10; i++) {
+      const y = pole + 1 + Math.round(Math.sin(T * 4.2 - i * 0.6) * i * 0.13), h = i < 8 ? 6 : 2;
+      R(579 + i, y, 1, h, i === 5 || i === 6 ? '#9d261c' : '#c43a26');
+      R(579 + i, y, 1, 1, '#f39748'); R(579 + i, y + 5, 1, 1, '#84261d');
+      if (i > 7) R(579 + i, y + 4, 1, 1, '#c43a26');
+      if (i >= 2 && i <= 4) R(579 + i, y + (i === 3 ? 1 : 2), 1, i === 3 ? 4 : 2, '#ffe090');
+    }
+    for (const x of [578, 583]) for (let j = -3; j <= 3; j++) {
+      const u = x + 3 - Math.abs(j);
+      R(u, VIL_GATE.y + j, 3, 1, '#78522d'); R(u, VIL_GATE.y + j, 2, 1, '#ffe295');
+    }
+  } else {
+    R(579, pole + 1, 2, 6, '#8e291d'); R(579, pole + 3, 2, 1, '#e4b854');
+  }
+  if (games) for (let i = 0; i < 3; i++) { R(573 + i * 6, gy0 + 13 + (i === 1 ? 1 : 0), 6, 1, '#3a2a1c'); R(574 + i * 6, gy0 + 14 + (i === 1 ? 1 : 0), 4, 2 + (Math.sin(T * 5 + i) > 0 ? 1 : 0), ['#c23b2e', '#e3b04a', '#2f6db8'][i]); }      // games this week: bunting under the arch, on the way to the arena
+}
+
+// The late sun casts the fronts across the street, under the feet of those who pass.
+// Only the stalls cast a shadow in the market. The open ground between them casts none.
+function vilLongShadows(R, sky, wx) {
+  if (!sky.sun || !sky.shadow) return;
+  const low = clamp((sky.shadow.len - 2) / 12, 0, 1), dir = sky.sun[0] > 295 ? -1 : 1;
+  const dull = Math.min(1, wx.over || 0), len = Math.round(low * 14 * (1 - dull * 0.5) * (sky.up === undefined ? 1 : sky.up));
+  if (len <= 1) return;
+  const tone = 'rgba(40,26,26,' + ((0.11 + low * 0.11) * (1 - dull * 0.85)).toFixed(3) + ')';
+  const cast = (x, y, w, height) => {
+    const reach = Math.round(len * height), depth = 2 + (reach >> 2);
+    for (let r = 0; r < depth; r++) R(x + dir * Math.round((r + 1) * reach / depth), y + r, w, 1, tone);
+  };
+  for (const p of VIL_DOORS) {
+    if (p.kind === 'market') continue;
+    const height = p.kind === 1 ? 1.15 : p.kind === 'forum' ? 1 : p.h / 54;
+    cast(p.x, p.y + p.h, p.w, height);
+  }
+  for (const [x, y] of VIL_HUTS) cast(x, y + 17, 18, 0.45);
+  for (const [tx, ty] of VIL_TREES) for (let i = 0; i < 3; i++) {
+    const a = dir * Math.round((len + 6) * i / 3), b = dir * Math.round((len + 6) * (i + 1) / 3);
+    R(tx + Math.min(a, b) - i - 1, ty + i, Math.abs(b - a) + i * 2 + 2, 1, tone);
+  }
+}
+
 // Everything that does not move, drawn once.
 function villageLayer() {
   // What you have built shows on the map, so the map is painted again whenever a level changes.
@@ -516,35 +712,12 @@ function villageLayer() {
   ell(381, 178, 16, 5, '#5f7f3f'); ell(381, 177, 15, 4, '#4f8fb8'); ell(379, 176, 11, 2, '#6fa8cc');
   if (SE === 3) { ell(381, 177, 15, 4, '#c6d9e6'); ell(379, 176, 11, 2, '#dde9f1'); R(372, 178, 6, 1, '#a9c3d6'); R(385, 176, 5, 1, '#eef5f9'); R(389, 179, 4, 1, '#a9c3d6'); R(376, 175, 3, 1, '#f6fafc'); }      // in winter it is frozen over: grey ice, a crack or two, and where the light lies on it
   for (const [rx, ry] of [[366, 176], [369, 180], [395, 175], [392, 181]]) { R(rx, ry - 4, 1, 5, '#6f8a3a'); R(rx + 1, ry - 3, 1, 4, '#8aa64a'); R(rx, ry - 5, 1, 1, '#7a5a2a'); }
-  // the two streets and the lanes between them
-  const road = (x, y, w, h) => { R(x, y, w, h, '#cdae78'); for (let i = 0; i < w * h / 26; i++) R(x + rnd(i + x, w - 2), y + rnd(i + y + 7, h - 1), 2, 1, i % 2 ? '#bf9f6a' : '#d9bd8a'); };
-  const paved = (x, y, w, h) => { R(x, y, w, h, '#beb59c'); for (let yy = y; yy < y + h; yy += 6) for (let xx = x + (((yy - y) / 6) % 2 ? 0 : 6); xx < x + w; xx += 12) R(xx, yy, Math.min(11, x + w - xx), 5, (xx * 3 + yy) % 5 ? '#c9c2ac' : '#d2ccb8'); R(x, y, w, 1, '#948c76'); R(x, y + h - 1, w, 1, '#948c76'); };
-  // A street on the slant: so deep (h), its top edge going from y0 at x0 to y1 at x1, dirt or paved as the street it
-  // belongs to. Laid a dot of the map at a time across it, so that it runs straight and does not climb in steps.
-  const slant = (x0, y0, x1, y1, h, stone) => {
-    const top = x => Math.round(y0 + (y1 - y0) * (x - x0) / (x1 - x0));
-    for (let x = x0; x < x1; x++) { const y = top(x);
-      if (!stone) { R(x, y, 1, h, '#cdae78'); continue; }
-      R(x, y, 1, h, '#beb59c'); for (let q = 0; q * 6 < h; q++) if ((x + (q % 2 ? 0 : 6)) % 12 !== 11) R(x, y + q * 6, 1, Math.min(5, h - q * 6), (Math.floor((x + (q % 2 ? 0 : 6)) / 12) * 3 + q) % 5 ? '#c9c2ac' : '#d2ccb8');
-      R(x, y, 1, 1, '#948c76'); R(x, y + h - 1, 1, 1, '#948c76'); }
-    if (!stone) for (let i = 0; i < (x1 - x0) * h / 26; i++) { const x = x0 + Math.floor(rnd(i + x0 + y0, x1 - x0 - 2)); R(x, top(x) + rnd(i + y0 + 7, h - 1), 2, 1, i % 2 ? '#bf9f6a' : '#d9bd8a'); }
-  };
-  { const [b0, b1] = VIL_BEND, gy = VIL_GATE.y, up = TS >= 2, low = TS >= 3;      // the upper street is paved when the town is of some size, and the lower when it is a city
-    (low ? paved : road)(4, 152, b0 - 4, 16); (up ? paved : road)(4, 74, b0 - 4, 18);
-    slant(b0, 152, b1, gy - 8, 16, low); slant(b0, 74, b1, gy - 9, 18, up);      // the two of them turning in to meet before the gate, the upper laid over the lower where they join
-    (up ? paved : road)(b1, gy - 9, 590 - b1, 18); }                                // and the gate's own road, which they both become
-  for (const x of [14, 146, 464]) road(x, 92, 12, 60);
-  for (const lx of [14, 146, 464]) for (let y = 94; y < 150; y += 2) { if (rnd(lx + y, 1) > 0.55) R(lx - 1 + (rnd(y + 3, 1) > 0.5 ? 0 : 1), y, 1, 2, GR); if (rnd(lx + y + 50, 1) > 0.55) R(lx + 11 - (rnd(y + 9, 1) > 0.5 ? 0 : 1), y, 1, 2, GR); if (rnd(lx * 3 + y, 1) > 0.9) R(lx + 3 + rnd(y, 5), y, 2, 1, '#b8985f'); }
+  vilStreets(R, TS);
   for (let i = 0; i < 26; i++) {                 // bushes and clumps of wild flowers on the open ground, kept off the streets
     const bx = 8 + rnd(i * 17 + 5, 572), by = [14, 40, 58, 92, 110, 128, 146, 174][i % 8] + rnd(i * 3 + 1, 8);
     if ((by > 70 && by < 96) || (by > 148 && by < 172) || (bx > VIL_BEND[0] - 8 && by > 66 && by < 176) || VIL_DOORS.some(p => bx > p.x - 6 && bx < p.x + p.w + 6 && by > p.y - 6 && by < p.y + p.h + 8) || (bx > 250 && bx < 350 && by > 88 && by < 156)) continue;
     if (i % 3 === 0) { ell(bx + 1, by + 1, 4, 2, 'rgba(0,0,0,.18)'); ell(bx, by - 1, 4, 3, SE === 2 ? '#8a7a36' : SE === 3 ? '#4a6436' : '#4a7a36'); ell(bx - 1, by - 2, 2, 2, SE === 2 ? '#a8963f' : SE === 3 ? '#5a7848' : '#63903f'); if (i % 2 && SE < 2) R(bx + 1, by - 1, 1, 1, '#e06a8a'); }
     else if (SE < 2) for (let q = 0; q < 5; q++) R(bx + rnd(i + q * 7, 7), by + rnd(i * 5 + q, 4), 1, 1, [['#f2e6a0', '#f4f4f0'], ['#e8a0a0', '#b9a0e0'], ['#f4f4f0', '#e06a8a']][i % 3][q % 2]);
-  }
-  // the streets are rutted by carts
-  for (const [ry, rh] of [[74, 18], [152, 16]]) {
-    if (TS >= (ry === 74 ? 2 : 3)) continue;      // no ruts in a paved street
-    for (let x = 6; x < VIL_BEND[0] - 2; x += 3) { if (rnd(x + ry, 1) > 0.25) { R(x, ry + Math.round(rh * 0.36), 2, 1, 'rgba(120,85,40,.28)'); R(x, ry + Math.round(rh * 0.64), 2, 1, 'rgba(120,85,40,.28)'); } }
   }
   // the square, paved, with the fountain in it
   R(254, 92, 92, 60, '#b9b29c');
@@ -565,23 +738,64 @@ function villageLayer() {
   foot = 180; R(214, 172, 14, 5, '#8a6a3a'); R(214, 171, 14, 1, '#a8834a'); R(216, 176, 3, 3, '#3a2a1c'); R(223, 176, 3, 3, '#3a2a1c'); R(216, 168, 10, 3, '#d9c27a'); foot = 0;
 
   // ----- buildings -----
-  // a roof seen from above: the far slope catching the light, the near one in shade, a ridge between them, the tiles
-  // in rows with their joints, a few gone dark with age and moss in a joint or two
+  // The far slope takes the sun, the near slope lies in shade. The ridge is raised over both.
   const tiles = (x, y, w, h, base) => {
-    const mid = Math.floor(h / 2);
-    R(x, y, w, mid, shade(base, 1.08)); R(x, y + mid, w, h - mid, shade(base, 0.93));
-    for (let yy = y + 2; yy < y + h; yy += 3) R(x, yy, w, 1, shade(base, yy < y + mid ? 0.92 : 0.79));
-    for (let xx = x + 3; xx < x + w; xx += 6) { R(xx, y, 1, h, shade(base, 0.84)); R(xx + 1, y, 1, mid, shade(base, 1.17)); }
-    for (let q = 0, n = Math.floor(w * h / 200); q < n; q++) R(x + 2 + rnd(x + q * 7, w - 6), y + 1 + rnd(y + q * 13, h - 3), 2, 1, q % 4 ? shade(base, 0.7) : '#6f8a4a');
-    R(x, y + mid - 1, w, 2, shade(base, 1.3)); R(x, y + mid + 1, w, 1, shade(base, 0.68));
-    R(x, y, w, 1, shade(base, 1.2)); R(x, y + h - 1, w, 1, shade(base, 0.6)); R(x, y, 1, h, shade(base, 1.1)); R(x + w - 1, y, 1, h, shade(base, 0.72));
-    mark(x, y, w, mid, 1); mark(x, y + mid, w, h - mid, 5);
+    const mid = Math.floor(h / 2), end = x + w, eave = y + h - 1, ridge = y + mid;
+    const straw = base === '#9a7a42', wood = base === '#8a6a3a', slate = base === '#4f4a58' || base === '#5d5864';
+    const ink = shade(base, 0.49), rim = shade(base, 1.43);
+    for (const side of [0, 1]) {
+      const top = side ? ridge : y, depth = side ? h - mid : mid, c = shade(base, side ? 0.87 : 1.1);
+      const seam = shade(c, 0.78), edge = shade(c, 1.23), face = shade(c, 1.08);
+      R(x, top, w, depth, c);
+      if (straw) {
+        // Bound sheaves, with the ends of the stalks showing below each lashing.
+        for (let u = x + 1; u < end - 1; u++) {
+          const n = wildHash(u, top, 1710), len = Math.max(1, Math.floor(depth * (0.35 + n * 0.62)));
+          R(u, top + depth - len, 1, len, n > 0.74 ? edge : n < 0.36 ? seam : face);
+        }
+        if (depth > 6) {
+          const v = top + (depth >> 1);
+          R(x, v, w, 1, seam);
+          for (let u = x + 3; u < end - 2; u += 8) { R(u, v - 1, 1, 3, ink); R(u + 1, v - 1, 1, 2, edge); }
+        }
+      } else {
+        // Shingles break joint. A channel of clay runs straight down to a hollow mouth at the eave.
+        const flat = wood || slate, step = flat ? 5 : 4;
+        for (let v = top, row = 0; v < top + depth; v += 4, row++) {
+          const len = Math.min(4, top + depth - v);
+          R(x, v, w, 1, seam);
+          for (let u = x + (flat && row % 2 ? 2 : 0); u < end - 1; u += step) {
+            const n = wildHash(u, v, 1711), span = Math.min(step - 1, end - 1 - u);
+            R(u, v, 1, len, seam);
+            if (len > 1 && n < 0.26) R(u + 1, v + 1, span, len - 1, n < 0.08 ? shade(c, 0.88) : face);
+            if (flat) R(u + 1, v + len - 1, span, 1, n > 0.65 ? edge : face);
+            else R(u + 1, v, 1, len, n < 0.24 ? face : edge);
+          }
+        }
+      }
+    }
+    R(x, y, w, 1, rim); R(x, y, 1, h, shade(base, 1.18)); R(end - 1, y, 1, h, ink);
+    R(x, eave, w, 1, ink);
+    for (let u = x + 1; u < end - 2; u += straw ? 3 : 4) R(u, eave - 1, 2, 1, straw ? '#cca45b' : shade(base, 1.13));
+    R(x, ridge - 1, w, 3, ink); R(x, ridge - 1, w - 1, 2, shade(base, 1.2));
+    for (let u = x; u < end; u += 7) {
+      R(u, ridge - 1, Math.min(6, end - u), 1, rim);
+      R(u, ridge, 1, 1, shade(base, 0.8));
+    }
+    mark(x, y, w, mid, 1); mark(x, ridge, w, h - mid, 5);
   };
   const wall = (x, y, w, h, c) => { R(x, y, w, h, c); for (let q = 0, n = Math.floor(w * h / 110); q < n; q++) R(x + 1 + rnd(x + q * 5, w - 6), y + 3 + rnd(y + q * 11, h - 6), 3 + (q % 3), 1 + (q % 2), q % 2 ? shade(c, 0.94) : shade(c, 1.05)); R(x, y, w, 1, shade(c, 0.74)); R(x, y + 1, w, 2, 'rgba(30,18,8,.16)'); R(x, y + h - 2, w, 2, shade(c, 0.84)); R(x, y + h - 3, w, 1, 'rgba(60,40,20,.12)'); R(x, y, 1, h, shade(c, 0.88)); R(x + w - 1, y, 1, h, shade(c, 0.88)); mark(x, y, w, h, 2); };      // plaster patched and faded, shade under the eaves, dirt at the foot
   const door = (p, w, h, c) => { const x = p.dx - Math.floor(w / 2), y = p.y + p.h - h; R(x - 1, y - 1, w + 2, h + 1, '#5a4326'); R(x, y, w, h, c || '#3a2416'); R(p.dx - 5, p.y + p.h, 10, 2, '#b8a888'); };
   const win = (x, y) => { R(x - 1, y, 1, 4, '#6f5140'); R(x + 3, y, 1, 4, '#6f5140'); R(x, y, 3, 4, '#3a2e24'); R(x, y, 3, 1, '#8a7a5a'); R(x - 1, y + 4, 5, 1, '#cfc4a8'); };      // shutters, and a sill
-  // every building throws its shade down and to the right, as the trees and the arena do
-  const shadow = p => { R(p.x + 3, p.y + p.h, p.w, 4, 'rgba(0,0,0,.22)'); R(p.x + p.w, p.y + 5, 3, p.h - 1, 'rgba(0,0,0,.2)'); R(p.x + 5, p.y + p.h + 4, p.w - 2, 1, 'rgba(0,0,0,.1)'); };
+  // The deep shade where a building meets the ground stays put. The longer shadow moves with the sun.
+  const shadow = ({ x, y, w, h }) => {
+    const foot = y + h;
+    R(x + 1, foot, w, 1, 'rgba(46,24,13,.40)');
+    R(x + w, y + 2, 1, h - 2, 'rgba(46,24,13,.38)');
+    R(x + w + 1, y + 3, 2, h - 2, 'rgba(49,29,22,.18)');
+    R(x + 2, foot + 1, w + 1, 1, 'rgba(54,33,17,.26)');
+    R(x + 3, foot + 2, w, 1, 'rgba(54,33,17,.14)');
+  };
   for (const p of PLACES) {
     const { x, y, w, h } = p;
     if (p.kind !== 'market') shadow(p);      // (the market is open ground, and throws no shade but that of what stands on it)
@@ -592,7 +806,6 @@ function villageLayer() {
     } else if (p.kind === 'ludus') {          // the school: barracks round a sanded yard, and everything you have built there
       const bl = F.barracks | 0, gl = F.ground | 0, il = F.infirmary | 0, wl = F.baths | 0, ch = bl >= 2 ? 17 : 20;
       tiles(x, y, w, 32, bl >= 1 ? '#a8482a' : '#9a7a42');                               // thatch until the barracks are built up; tile after
-      if (bl === 0) for (let q = 0; q < 60; q++) R(x + 1 + rnd(q + 500, w - 3), y + 1 + rnd(q + 560, 30), 1, 2, q % 2 ? '#c8a85a' : '#7a5e30');
       R(x + 16, y + 7, w - 32, ch + 2, '#5a2a18'); R(x + 17, y + 8, w - 34, ch, '#e2c98f');
       for (let q = 0; q < 26; q++) R(x + 18 + rnd(q + 3, w - 38), y + 9 + rnd(q + 9, ch - 3), 2, 1, '#d2b77c');
       // the training ground: a post for each level, then a chalked ring, then a rack of arms and a statue of some old champion
@@ -657,8 +870,7 @@ function villageLayer() {
       foot = y + h + 1; for (const [f0, f1] of [[x, p.dx - 9], [p.dx + 9, x + w]]) { R(f0, y + h - 4, f1 - f0, 1, '#7a5a34'); for (let xx = f0; xx < f1 - 1; xx += 6) R(xx, y + h - 6, 1, 6, '#5e4426'); R(f1 - 1, y + h - 6, 1, 6, '#5e4426'); } foot = 0;
       R(p.dx - 5, y + h, 10, 2, '#b8a888');
     } else if (p.kind === 'forge') {          // the forge, as good as you have made it
-      if (SM === 0) { tiles(x, y, w, 28, '#8a6a3a'); for (let q = 0; q < 50; q++) R(x + 1 + rnd(q + 700, w - 3), y + 1 + rnd(q + 760, 26), 1, 2, q % 2 ? '#b8964e' : '#6b4f2c'); }      // wooden shingles and straw
-      else tiles(x, y, w, 28, SM >= 3 ? '#4f4a58' : '#5d5864');
+      tiles(x, y, w, 28, SM === 0 ? '#8a6a3a' : SM >= 3 ? '#4f4a58' : '#5d5864');
       R(x + 9, y + 3, 10, 11, '#4a4650'); R(x + 10, y + 4, 8, 9, SM === 0 ? '#7a7670' : '#8f8a84'); R(x + 12, y + 6, 4, 4, '#1c1614'); R(x + 8, y + 3, 12, 1, '#5a5660');      // the chimney, over the forge fire that its smoke comes out of
       if (SM >= 2) { R(x + w - 18, y + 6, 8, 8, '#4a4650'); R(x + w - 17, y + 7, 6, 6, '#8f8a84'); R(x + w - 15, y + 9, 2, 2, '#1c1614'); }                  // a second hearth, a second chimney
       if (SM >= 3) { R(x, y + 13, w, 2, '#a8482a'); R(x, y + 13, w, 1, '#c9684a'); }                                                                          // the ridge capped in tile
@@ -714,11 +926,10 @@ function villageLayer() {
     const tile = TS === 0 && p.kind === 0 ? '#9a7a42' : ['#b5522e', '#a8482a', '#9a4228', '#b8603a', '#a85a36'][Math.floor(hv(1) * 5)], plaster = ['#ead9b4', '#e2d2a8', '#dccba0', '#e6d6ae', '#d8c9a2'][Math.floor(hv(2) * 5)];
     shadow(p);
     tiles(x, y, w, r, tile);
-    if (tile === '#9a7a42') for (let q = 0; q < Math.floor(w * r / 14); q++) R(x + 1 + rnd(q + 1300 + i * 40, w - 3), y + 1 + rnd(q + 1340 + i * 40, r - 2), 1, 2, q % 2 ? '#c8a85a' : '#7a5e30');      // thatch
     if (p.kind === 3) { R(x + 22, y + 8, w - 44, r - 16, '#5a2a18'); R(x + 23, y + 9, w - 46, r - 18, '#c9bd9c'); R(x + 28, y + 12, w - 56, r - 24, '#6fb0d0'); R(x + 28, y + 12, w - 56, 1, '#a8d4e8'); R(x + 25, y + 10, 2, 2, '#3f6a2a'); R(x + w - 27, y + r - 12, 2, 2, '#3f6a2a'); }      // the court, open to the sky, and its pool
     else { const cx = x + 4 + Math.floor(hv(3) * (w - 12)); R(cx, y + 3, 4, 4, '#8f8a84'); R(cx, y + 3, 4, 1, '#b5b0a8'); R(cx + 1, y + 4, 2, 2, '#1c1614'); p.cx = cx; }      // a chimney
     wall(x + 2, y + r, w - 4, h - r, plaster);
-    const wy = y + r + Math.max(3, Math.floor((h - r) / 2) - 3), dw = p.kind === 3 ? 8 : 6, dh = Math.min(h - r - 3, p.kind === 3 ? 11 : 9), ddx = p.kind === 2 ? x + w - 9 : p.dx;
+    const wy = y + r + Math.max(3, Math.floor((h - r) / 2) - 3), dw = p.kind === 3 ? 8 : 6, dh = Math.min(h - r - 3, p.kind === 3 ? 11 : 9), ddx = vilThreshold(p);
     if (p.kind === 2) {                          // the shop: a counter open to the street, and an awning over it
       const sx = x + 5, sw = w - 22, ac = [['#b93a2e', '#efe6cf'], ['#2f6db8', '#efe6cf'], ['#3f7a5a', '#e8dcc0']][i % 3];
       R(sx, wy - 1, sw, h - r - (wy - y - r) - 1, '#3a2416'); R(sx, y + h - 6, sw, 4, '#8a6a3a'); R(sx, y + h - 6, sw, 1, '#a8834a');
@@ -733,16 +944,16 @@ function villageLayer() {
   });
   // two cottages at the back of the east quarter, under the north wall
   VIL_HUTS.forEach(([hx, hy], i) => { const hw = 18;
-    R(hx + 3, hy + 17, hw, 3, 'rgba(0,0,0,.2)'); R(hx + hw, hy + 4, 2, 13, 'rgba(0,0,0,.18)');
-    tiles(hx, hy, hw, 10, '#9a7a42'); for (let q = 0; q < 14; q++) R(hx + 1 + rnd(q + 800 + i * 40, hw - 3), hy + 1 + rnd(q + 830 + i * 40, 8), 1, 2, q % 2 ? '#c8a85a' : '#7a5e30');
+    shadow({ x: hx, y: hy, w: hw, h: 17 });
+    tiles(hx, hy, hw, 10, '#9a7a42');
     wall(hx + 1, hy + 10, hw - 2, 7, '#cdb78c'); R(hx + (i ? 4 : 11), hy + 12, 3, 5, '#3a2416'); R(hx + (i ? 11 : 4), hy + 12, 2, 2, '#3a2e24');
     R(hx + (i ? hw + 2 : -5), hy + 13, 3, 4, '#7a5a2a'); R(hx + (i ? hw + 2 : -5), hy + 13, 3, 1, '#a8834a');                                                  // a water butt by the wall
     if (SE === 3) { R(hx + 2, hy + 1, 5, 1, 'rgba(255,255,255,.4)'); R(hx + 10, hy + 6, 4, 1, 'rgba(255,255,255,.4)'); } });
   // the school's stables, against its east wall: a shed and a mule, then stalls and hay, then a tiled range; and the eagle on its block
   { const l = F.stables | 0, el = F.eagle | 0, S0 = VIL_STABLE;
     if (l >= 1) { const sw = l >= 2 ? 19 : 15, sx = S0.x, sy = S0.y;
-      R(sx + 3, sy + 15, sw, 3, 'rgba(0,0,0,.2)');
-      if (l >= 3) tiles(sx, sy, sw, 7, '#a8482a'); else { tiles(sx, sy, sw, 7, '#9a7a42'); for (let q = 0; q < 9; q++) R(sx + 1 + rnd(q + 900, sw - 3), sy + 1 + rnd(q + 930, 5), 1, 2, q % 2 ? '#c8a85a' : '#7a5e30'); }
+      shadow({ x: sx, y: sy, w: sw, h: 15 });
+      tiles(sx, sy, sw, 7, l >= 3 ? '#a8482a' : '#9a7a42');
       wall(sx + 1, sy + 7, sw - 2, 8, l >= 3 ? '#dccba0' : '#a8855e');
       for (let q = 0; q < (l >= 2 ? 2 : 1); q++) { const qx = sx + 3 + q * 8; R(qx, sy + 9, 5, 6, '#241812'); R(qx, sy + 12, 5, 1, '#7a5a34'); R(qx, sy + 13, 5, 2, '#6b4f2c'); if (q < l) { R(qx + 1, sy + 9, 3, 3, q ? '#d8d2c4' : '#8a6a4a'); R(qx + 1, sy + 8, 1, 1, '#5e4a34'); R(qx + 3, sy + 8, 1, 1, '#5e4a34'); } }      // a stall, its half door, and a head over it
       if (l >= 2) { R(sx + sw + 1, sy + 11, 5, 4, '#d9c070'); R(sx + sw + 1, sy + 11, 5, 1, '#e6d088'); R(sx + sw + 1, sy + 13, 5, 1, '#b89a4a'); }                                           // hay by the door
@@ -755,17 +966,23 @@ function villageLayer() {
       R(gx + 10, gy - 5, 6, 1, '#7a5a2a'); R(gx + 10, gy - 1, 6, 1, '#7a5a2a'); R(gx + 10, gy - 5, 1, 5, '#7a5a2a'); R(gx + 15, gy - 5, 1, 5, '#7a5a2a'); R(gx + 11, gy - 3, 3, 2, '#e0a8a0'); R(gx + 14, gy - 3, 1, 1, '#c88880');
       if (l >= 2) { const gr = l >= 3 ? 5 : 4; ell(gx + 13, gy - 9, gr + 2, 2, 'rgba(0,0,0,.2)'); R(gx + 13 - gr, gy - 16, gr * 2, 7, '#d8c9a2'); R(gx + 13 + gr - 2, gy - 16, 2, 7, '#bcae88'); ell(gx + 13, gy - 17, gr + 1, 3, l >= 3 ? '#a8482a' : '#9a7a42'); ell(gx + 12, gy - 18, gr - 1, 2, l >= 3 ? '#c9684a' : '#b8964e'); R(gx + 12, gy - 13, 2, 4, '#3a2416'); }
       if (l >= 3) { R(gx + 3, gy - 22, 4, 4, '#d9c070'); R(gx + 3, gy - 22, 4, 1, '#e6d088'); R(gx + 3, gy - 20, 4, 1, '#b89a4a'); } } }
-  // the town wall, all the way round, with its battlements
-  const stone = '#b8ab94', top = '#d8cdb6', dark = '#8f846e';
-  R(0, 0, 590, 3, stone); R(0, 3, 590, 1, dark); R(0, 186, 590, 4, stone); R(0, 186, 590, 1, top);
-  R(0, 0, 3, 190, stone); R(3, 0, 1, 190, dark); R(586, 0, 4, VIL_GATE.y - 21, stone); R(586, VIL_GATE.y + 21, 4, 169 - VIL_GATE.y, stone); R(585, 0, 1, VIL_GATE.y - 21, dark); R(585, VIL_GATE.y + 21, 1, 169 - VIL_GATE.y, dark);
-  for (let x = 1; x < 590; x += 6) { R(x, 0, 3, 1, top); R(x, 189, 3, 1, dark); }
-  for (let y = 4; y < 190; y += 6) { R(0, y, 1, 3, top); if (y < VIL_GATE.y - 23 || y > VIL_GATE.y + 23) R(589, y, 1, 3, top); }
-  // a tower at each corner of the wall
-  for (const [wx0, wy0] of [[0, 0], [580, 0], [0, 180], [580, 180]]) {
-    R(wx0, wy0, 10, 10, stone); R(wx0, wy0, 10, 1, top); R(wx0, wy0, 1, 10, top); R(wx0 + 9, wy0, 1, 10, dark); R(wx0, wy0 + 9, 10, 1, dark);
-    R(wx0 + 2, wy0 + 2, 6, 6, dark); R(wx0 + 3, wy0 + 3, 4, 4, '#a39a84'); for (let q = 0; q < 10; q += 3) { R(wx0 + q, wy0, 2, 1, '#f0e8d6'); R(wx0 + q, wy0 + 9, 2, 1, '#f0e8d6'); }
+  vilRampart(R);
+  for (const [x, y] of [[0, 0], [580, 0], [0, 180], [580, 180]]) {
+    foot = y + 12;
+    vilTower(R, x, y, false);
   }
+  // Paving under the arch, with worn stone sills on both sides of the passage.
+  const gy = VIL_GATE.y;
+  R(572, gy - 9, 18, 18, 'rgba(54,35,23,.17)');
+  for (const y of [gy - 9, gy + 7]) {
+    R(572, y, 18, 2, '#826e51'); R(572, y, 18, 1, '#c9b893');
+    for (let x = 575; x < 590; x += 5) R(x, y, 1, 1, '#9d8765');
+  }
+  for (const y of [gy - 23, gy + 9]) {
+    foot = y + 16;
+    vilTower(R, 572, y, true);
+  }
+  foot = 0;
   // trees: a round crown, lit from the upper left, over its own shadow
   const tree = ([tx, ty], i) => {
     const kind = (i * 7 + 3) % 5; foot = ty + 2;
@@ -893,6 +1110,7 @@ function drawVillage(cv, T) {
   vilDim = sky.shadow ? vilDimOf(sky, wx) : 1;
   const snowK = vil.snow ? Math.min(1, (wx.white || 0) * 1.5) : 0;      // snow lying, where snow would lie (vil.snow: see villageLayer)
   if (snowK > 0.03) { ctx.globalAlpha = snowK; ctx.drawImage(vil.snow, 0, 0, VILLAGE.W, VILLAGE.H); ctx.globalAlpha = 1; }
+  vilLongShadows(R, sky, wx);
   if (typeof SFX !== 'undefined') { SFX.ambience(wx.rain, night); SFX.mood({ night: night > 0.6 }); }            // rain on the roofs, crickets after dark
   if (wx.wet > 0) { R(0, 0, 590, 190, `rgba(40,45,60,${(0.13 * wx.wet).toFixed(3)})`); for (let i = 0; i < 9; i++) { const px = (i * 67 + 20) % (VIL_BEND[0] - 20), py = i % 2 ? 80 + (i * 3) % 8 : 156 + (i * 5) % 8, w = Math.round((8 + (i % 3) * 4) * wx.wet); if (w > 3) { R(px, py, w, 2, 'rgba(160,190,215,.55)'); R(px + 1, py + 2, w - 2, 1, 'rgba(160,190,215,.4)'); } } }
 
@@ -964,13 +1182,15 @@ function drawVillage(cv, T) {
   // the province beyond them (open: whether the gate-captain yet lets the school go further than those)
   const open = typeof gateOpen === 'function' && gateOpen();
   const gy0 = VIL_GATE.y - 21, gy1 = VIL_GATE.y + 9;      // (the tops of its two towers: the way through is between them)
-  R(572, gy0, 18, 12, '#b8ab94'); R(572, gy1, 18, 12, '#b8ab94'); R(572, gy0, 18, 2, '#d8cdb6'); R(572, gy1, 18, 2, '#d8cdb6'); R(572, gy0 + 10, 18, 2, '#8f846e'); R(572, gy1 + 10, 18, 2, '#8f846e');
-  for (let i = 572; i < 590; i += 4) { R(i, gy0 - 2, 2, 2, '#d8cdb6'); R(i, gy1 - 2, 2, 2, '#d8cdb6'); }
-  R(576, gy0 + 12, 12, 2, '#8f846e'); R(576, gy1 - 2, 12, 2, '#6f6654');
-  if (games) for (let i = 0; i < 3; i++) { R(573 + i * 6, gy0 + 13 + (i === 1 ? 1 : 0), 6, 1, '#3a2a1c'); R(574 + i * 6, gy0 + 14 + (i === 1 ? 1 : 0), 4, 2 + (Math.sin(T * 5 + i) > 0 ? 1 : 0), ['#c23b2e', '#e3b04a', '#2f6db8'][i]); }      // games this week: bunting under the arch, on the way to the arena
-  if (snowK > 0.03) { ctx.globalAlpha = snowK; R(572, gy0 - 2, 18, 1, '#f7fafd'); R(572, gy0, 18, 1, '#eef2f7'); R(572, gy1 - 2, 18, 1, '#f7fafd'); R(572, gy1, 18, 1, '#eef2f7'); ctx.globalAlpha = 1; }      // snow on the gate's two towers
-  R(585, gy0 - 8, 1, 8, '#5a4326'); R(586, gy0 - 8 + (Math.sin(T * 4) > 0 ? 0 : 1), 4, 3, '#a02d22');
-  if (ui.wayTo === 'gate' || isOut(ui.wayTo)) { const ay = gy0 - 6 + Math.round(Math.sin(T * 6) * 2); R(579, ay, 3, 6, '#f5d584'); R(577, ay + 6, 7, 1, '#f5d584'); R(578, ay + 7, 5, 1, '#f5d584'); R(579, ay + 8, 3, 1, '#f5d584'); }
+  vilGateFlags(R, T, open, games, gy0);
+  if (snowK > 0.03) {
+    ctx.globalAlpha = snowK;
+    for (const y of [gy0 - 2, gy1]) for (let x = 572; x < 590; x += 4) {
+      R(x, y, 2, 1, '#ffffff'); R(x, y + 7, 2, 1, '#e3edf7');
+    }
+    ctx.globalAlpha = 1;
+  }
+  if (ui.wayTo === 'gate' || isOut(ui.wayTo)) { const ay = gy0 - 2 + Math.round(Math.sin(T * 6) * 2); R(572, ay, 3, 6, '#f5d584'); R(570, ay + 6, 7, 1, '#f5d584'); R(571, ay + 7, 5, 1, '#f5d584'); R(572, ay + 8, 3, 1, '#f5d584'); }
   // building work: whatever was improved this week stands in scaffolding until the day is ended, and comes down in dust
   { const lu = placeOf('ludus'), sm = placeOf('smith');
     arenaRaised();
@@ -1214,12 +1434,6 @@ function drawVillage(cv, T) {
   });
   if (!iced) for (let i = 0; i < 4; i++) if (Math.sin(T * 2.6 + i * 1.9) > 0.75) R(372 + i * 6, 176 + (i % 2) * 2, 1, 1, '#ffffff');      // the sun on the pond
   sceneRain(ctx, 590, 190, T, wx.rain, 150, Object.assign({ part: 2, hid: vilBlocked }, VIL_RAIN));      // where the rain strikes the ground (not the roofs: it is seen to go, there, and that is all)
-  // PASS 27. the shadows lengthen and swing with the sun: laid over the ones painted on the map
-  if (typeof sceneLow !== 'undefined' && night < 0.6) {
-    const low = sky.sun ? clamp((sky.shadow.len - 2) / 12, 0, 1) : 0, dir = sky.sun && sky.sun[0] > 295 ? -1 : 1, dull = Math.min(1, wx.over || 0), len = Math.round(low * 14 * (1 - dull * 0.5) * (sky.up === undefined ? 1 : sky.up));      // (under cloud a shadow is short and faint, and under a closed sky there is next to none)
-    if (len > 1) { ctx.fillStyle = `rgba(20,14,6,${((0.1 + low * 0.08) * (1 - dull * 0.85)).toFixed(3)})`; for (const p of VIL_DOORS) { ctx.beginPath(); ctx.moveTo(p.x, p.y + p.h); ctx.lineTo(p.x + p.w, p.y + p.h); ctx.lineTo(p.x + p.w + dir * len, p.y + p.h + 4 + (len >> 2)); ctx.lineTo(p.x + dir * len, p.y + p.h + 4 + (len >> 2)); ctx.closePath(); ctx.fill(); }
-      for (const [tx, ty] of VIL_TREES) { ctx.beginPath(); ctx.moveTo(tx - 2, ty); ctx.lineTo(tx + 2, ty); ctx.lineTo(tx + dir * (len + 6) + 5, ty + 3); ctx.lineTo(tx + dir * (len + 6) - 5, ty + 3); ctx.closePath(); ctx.fill(); } }
-  }
   // PASS 28. leaves turning in the light on every tree
   if (night < 0.6 && SEn < 3) VIL_TREES.forEach(([tx, ty], i) => behind(ty + 2, () => { for (let q = 0; q < 2; q++) { const a = T * 1.1 + (typeof sceneRun === 'function' ? sceneRun('gust', T, wx.gust || 0) : 0) * 3 + i * 1.7 + q * 2.4; if (Math.sin(a * 1.3) > 0.2) R(tx - 3 + Math.cos(a) * 3, ty - 10 + Math.sin(a * 0.7) * 3, 1, 1, SEn === 2 ? 'rgba(250,210,130,.75)' : 'rgba(200,236,150,.75)'); } }));
   // the shadows of clouds going over the town, and now and then a flight of birds
