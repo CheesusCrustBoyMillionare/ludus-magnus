@@ -19,7 +19,7 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
 ## Opening, endings and succession
 
 - [ ] **29 · House collapse and inheritance** — No dedicated pass
-  - Lose the house → continue as the heir
+  - Lose the house in debt, with empty cells or in the field → continue as the heir
   - The reason for collapse, fighter to retain, family boon, legacy spending and confirmation each use a separate step. Include the welcome that introduces the next generation.
   - [main.js L2780](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2780) · [main.js L2845](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2845) · [main.js L3224](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3224)
 
