@@ -1,6 +1,6 @@
 # Ludus Magnus · UI audit
 
-**3 open** · [46 completed](#completed)
+**2 open** · [47 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
@@ -17,11 +17,6 @@ The art checklist from #91, developer panel, operating system file pickers, desk
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
 
 ## Shared controls and alerts
-
-- [ ] **38 · Navigation and focus** — Partial or earlier
-  - Keyboard → tab through the game
-  - Check the focus-only Walk to shortcuts, scene exits, Describe where we are button, combat announcements, focus restoration, Escape and keyboard activation. Preserve nonvisual feedback.
-  - [a11y.js L89](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/a11y.js#L89) · [a11y.js L115](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/a11y.js#L115) · [a11y.js L226](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/a11y.js#L226) · [a11y.js L249](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/a11y.js#L249) · [main.js L821](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L821) · [#92](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/92) · [#94](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/94)
 
 - [ ] **39 · Save failure and update banners** — No dedicated pass
   - During play → storage warning or new version
@@ -263,6 +258,13 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - School, yard, smith or arena → Hover or focus a fighter, item, ability or control
   - The yard and roster share a fighter card. Portraits explain mood and scars, classes show combat figures and favoured skills, and moves show effects and mastery. Equipment previews put worn and new bonuses beside the change. Tab reaches explanations for unavailable actions, Page Up and Page Down scroll long cards, and Escape dismisses keyboard help.
   - [main.js L124](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L124) · [main.js L251](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L251) · [main.js L282](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L282) · [main.js L1189](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L1189) · [main.js L2625](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2625) · [yard.js L2210](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/yard.js#L2210) · [#86](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/86)
+
+### Navigation and focus
+
+- [x] **38 · Navigation and focus** — [PR 136](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/136)
+  - Keyboard → Tab through town, scene exits, the province, combat and dialogs
+  - Tab reaches Walk to in one stop. Arrow keys choose a destination, Enter walks there and Escape returns to the scene. Scene exits precede the controls. Describe where we are shows and announces the surroundings, march and route home. Dialogs keep focus inside, and leaving a profile, landmark or practice bout returns to its opener. Combat announces opening health, log entries and new fighter and ability choices.
+  - [a11y.js L89](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/a11y.js#L89) · [a11y.js L115](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/a11y.js#L115) · [a11y.js L226](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/a11y.js#L226) · [a11y.js L249](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/a11y.js#L249) · [main.js L821](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L821) · [#92](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/92) · [#94](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/94)
 
 ### Already redesigned
 
