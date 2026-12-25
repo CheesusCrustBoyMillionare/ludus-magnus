@@ -1,6 +1,6 @@
 # Ludus Magnus · UI audit
 
-**12 open** · [37 completed](#completed)
+**11 open** · [38 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
@@ -17,11 +17,6 @@ The art checklist from #91, developer panel, operating system file pickers, desk
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
 
 ## Opening, endings and succession
-
-- [ ] **29 · House collapse and inheritance** — No dedicated pass
-  - Lose the house in debt, with empty cells or in the field → continue as the heir
-  - The reason for collapse, fighter to retain, family boon, legacy spending and confirmation each use a separate step. Include the welcome that introduces the next generation.
-  - [main.js L2780](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2780) · [main.js L2845](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2845) · [main.js L3224](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3224)
 
 - [ ] **30 · Victory and the Emperor’s reward** — No dedicated pass
   - Win the Emperor’s Games
@@ -249,6 +244,13 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - Opening, campaign milestones or replay from the pause menu
   - The player names each story and distinguishes a replay. Captions sit below the picture with a count and progress marks. Back, Continue and Skip stay clear of the artwork. The last button names the next campaign action or returns to the game after a replay.
   - [intro.js L571](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/intro.js#L571) · [intro.js L598](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/intro.js#L598)
+
+### House collapse and inheritance
+
+- [x] **29 · House collapse and inheritance** — [PR 127](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/127)
+  - Lose the house in debt, with empty cells or in the field → continue as the heir
+  - The fall shows the cause and the house record. Choose a surviving fighter and a family boon when available, spend legacy, then review the inheritance before taking the keys. The welcome shows the new yard, fighters, funds and lasting benefits.
+  - [main.js L2780](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2780) · [main.js L2845](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2845) · [main.js L3224](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3224)
 
 ### Already redesigned
 

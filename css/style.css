@@ -1292,7 +1292,7 @@ body:has(#modal:not([hidden]) .evbox) .tkf { z-index: 29; }
 
 /* ---- saves ---- */
 #modal #modalBox.helpbox, #modal #modalBox.codexbox, #modal #modalBox.perkwide, #modal #modalBox.freebox, #modal #modalBox.marketbox,
-#modal #modalBox.savebox, #modal #modalBox.menubox, #modal #modalBox.questbox, #modal #modalBox.assignmentbox, #modal #modalBox.tavernbox, #modal #modalBox.exchangebox {
+#modal #modalBox.savebox, #modal #modalBox.menubox, #modal #modalBox.questbox, #modal #modalBox.assignmentbox, #modal #modalBox.tavernbox, #modal #modalBox.exchangebox, #modal #modalBox.heirbox {
   width: calc(100% - 24px); max-width: 1020px; max-height: calc(var(--vh, 100vh) - 26px); padding: 14px 20px;
   color: #ffefd1; background: var(--grain), radial-gradient(ellipse at top, #503121, #251712 78%);
   border-color: #d7a656; box-shadow: 0 0 0 3px #502f1c, 0 0 0 4px #c18c43, inset 0 0 0 4px #1a0d09, inset 0 0 0 5px #83582d, 0 18px 52px #000c;
@@ -1871,17 +1871,78 @@ body:has(#modal:not([hidden]) .evbox) .tkf { z-index: 29; }
 /* The household, read whole: the day's figures are a line under the heading, the steward's word keeps to two lines,
    and when more than four are looking for work each says his piece in one line (the rest is on the tile's tip). */
 
-/* The succession, read whole: the family ledger, its last page, lists what legacy buys two abreast in a wider sheet
-   (seven of them one under another ran past a 768px window). */
-#modal #modalBox:has(.ledgrid) { max-width: 980px; }
-#modalBox .ledgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; margin: 6px 0; }
-#modalBox .ledgrid > .panel { margin: 0; padding: 7px 10px; }
-#modalBox .ledgrid > .panel > .row { flex-wrap: nowrap; align-items: center; } #modalBox .ledgrid > .panel > .row > div { min-width: 0 !important; }
-#modalBox .ledgrid > .panel button { flex: none; white-space: nowrap; }
+/* The succession. Keep the steps, balance and way forward in sight while the roster or ledger scrolls. */
+#modal #modalBox.heirbox { max-width: 844px; padding: 7px; container: succession / inline-size; overflow: hidden; }
+.inheritance { display: flex; flex-direction: column; max-height: calc(var(--vh, 100vh) - 44px); font: 16px/1.42 Georgia,serif; overflow-wrap: anywhere; }
+.heirsteps, .heirfoot, .heirtally { display: flex; align-items: center; background: #1c100cbb; }
+.heirsteps { padding: 0; margin: 0; list-style: none; border-bottom: 1px solid #845b35; }
+.heirsteps li { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; color: #d7bc9b;
+  font: 600 13px/1.25 var(--display); text-transform: uppercase; letter-spacing: .045em; padding: 11px 0; }
+.heirsteps svg { width: 19px; height: 19px; }
+.heirsteps [aria-current] { color: #ffe294; background: linear-gradient(#69241b,#401a10); box-shadow: inset 0 -3px #efb756; }
+.heirbody { overflow: auto; overscroll-behavior: contain; padding: 17px 20px; }
+#modalBox .heirbody h2, #modalBox .heirbody .qcaption h3 { font: 600 24px/1.18 var(--display); color: #ffdf99; letter-spacing: .035em; margin: 0; padding: 0; border: 0; }
+#modalBox .heirbody .qcaption h3 { color: #fff0d0; margin-top: 3px; text-shadow: 0 2px 3px #000; }
+.heirbody .qview { margin: -17px -20px 12px; min-height: clamp(140px, 24vh, 204px); }
+#modalBox .heirbody > p:last-child { margin-bottom: 0; }
+.heirtally { flex-wrap: wrap; justify-content: space-between; margin: 13px 0 0; gap: 4px 16px; padding: 10px 14px; border-block: 1px solid #805834; }
+.heirbody strong, .heirbody em { color: #ffda88; }
+.heirbody em { font: 600 13px/1.25 var(--display); letter-spacing: .05em; }
+.heirgrid, .heirmen, .heirboons, .heirkept, .heirreview { display: grid; gap: 8px; grid-template-columns: repeat(2,minmax(0,1fr)); margin-top: 14px; }
+.heirbody .heirmen button, .heirbody .heirboons button, .heirentry, .heirreview > div {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px; text-align: left; background: linear-gradient(110deg,#43281a,#24150e);
+  box-shadow: inset 0 1px #ffc16021; color: #f1d8b5; border: 1px solid #87592d; font: 15px/1.33 Georgia,serif; text-transform: none; letter-spacing: 0; }
+.heirbody :is(.heirmen,.heirboons) button:hover { background: #55311e; border-color: #efb966; }
+.heirbody :is(.heirmen,.heirboons) button[aria-pressed=true] { background: linear-gradient(105deg,#384530,#1e2e23); border-color: #f5c275; box-shadow: inset 4px 0 #ffce76; }
+.heirmen svg, .heirreview svg { flex: 0 0 48px; width: 48px; height: 32px; color: #e7ba71; }
+.heirbody [data-portrait] { flex: none; image-rendering: pixelated; background: #1a100a; outline: 1px solid #87592d; }
+.heirmen span, .heirreview span { display: block; min-width: 0; }
+.heirmen [aria-pressed=true] strong::before { content: '✓ '; }
+.heirbody strong { font: 700 17px/1.28 Georgia,serif; }
+.heirbody :is(.heirmen,.heirboons,.heirreview,.heirkept) strong { display: block; margin-bottom: 2px; }
+.heirboons { grid-template-columns: repeat(auto-fit,minmax(min(100%,190px),1fr)); }
+.heirbody .heirboons button { align-items: stretch; flex-direction: column; padding: 15px; gap: 7px; }
+.heirboons strong { font-size: 19px; }
+.heirboons button span { flex: 1; }
+.heirboons em:last-child { text-align: center; padding-top: 9px; margin-top: 6px; border-top: 1px solid #a67543; }
+.heirentry { justify-content: space-between; font-size: 14px; padding: 9px 10px; }
+.heirentry .num { padding-left: 4px; color: #ffc875; }
+.heirentry > div > div + div { color: #fff2cf; }
+.heirentry button { flex: none; padding: 9px; font-size: 13px; }
+.heirbox button:disabled { filter: saturate(.35); opacity: .72; }
+.heirkept > div { padding: 7px 11px; background: #1c100c88; border-left: 2px solid #a17540; color: #f0d6b3; font-size: 14px; }
+.heirfoot { border-top: 1px solid #966339; padding: 11px 16px; gap: 12px; justify-content: flex-end; }
+.heirfoot span { flex: 1; color: #ffdf96; text-align: center; }
+.heirfoot span:first-child { text-align: left; }
+#modalBox .heirfoot .row { margin: 0; }
+.heirfoot button { min-height: 37px; padding: 7px 16px; }
+#modalBox .inheritance button:focus-visible { outline: 2px solid #fff1c2; outline-offset: 2px; }
+@container succession (max-width: 675px) {
+  .heirgrid, .heirmen, .heirkept, .heirreview { grid-template-columns: minmax(0,1fr); }
+  .heirsteps li { gap: 5px; font-size: 12px; flex-direction: column; padding: 7px 0; }
+  .heirbody { padding: 12px; }
+  .heirbody .qview { margin: -12px -12px 10px; min-height: 139px; }
+  #modalBox .heirbody h2, #modalBox .heirbody .qcaption h3 { font-size: 20px; }
+  .heirfoot { gap: 6px; padding: 8px; font-size: 14px; }
+  .heirfoot button { font-size: 13px; padding: 6px 10px; }
+}
+@container succession (max-width: 475px) {
+  .heirsteps li:not([aria-current]) span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .heirsteps li[aria-current] { flex: 0 0 34%; flex-direction: row; }
+  .heirfoot { flex-wrap: wrap; justify-content: space-between; }
+  .heirfoot span, .heirfoot span:first-child { order: -1; flex-basis: 100%; text-align: center; }
+  .heirfoot > :last-child { margin-left: auto; }
+  .heirfoot button { padding-inline: 8px; font-size: 12px; }
+  .heirbody .heirboons button { padding: 10px 12px; gap: 3px; }
+  .heirboons em:last-child { margin-top: 3px; padding-top: 5px; }
+  .heirentry { flex-wrap: wrap; gap: 6px; }
+  .heirentry > div { flex: 1 1 135px; }
+  .heirtally { justify-content: space-around; font-size: 15px; }
+}
+
 @media (max-width: 720px) {      /* on a phone the page scrolls anyway: what was closed up to one line folds again */
   .panel.list.lastgames .lrow { height: auto; padding-top: 2px; padding-bottom: 2px; }
   .subhead { flex-wrap: wrap; } .subhead small { white-space: normal; }
-  #modalBox .ledgrid { grid-template-columns: minmax(0, 1fr); }
   .dline { white-space: normal; }
 }
 

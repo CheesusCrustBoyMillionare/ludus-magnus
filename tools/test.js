@@ -9305,6 +9305,67 @@ test('the exe ships its own WebView2 runtime for a Windows with none', () => {
   assert(v && u && u[1].endsWith('FixedVersionRuntime.' + v[1] + '.x64.cab'), 'build.ps1 does not say which Fixed Version runtime it ships, and where it is had');
   assert(h && h[1].length === 64, 'build.ps1 does not pin the SHA-256 of the runtime it downloads');
 });
+test('house inheritance keeps purchases and choices through a reload and needs a separate confirmation', () => wholeGame()(function () {
+  titleEnd(); slot = 1; newGame(); afterLoad();
+  const html = () => $('#modalBox').innerHTML, turn = n => ACTIONS.ruinstep(String(n));
+  const man = G.roster[0]; man.name = 'Sabinus <the Younger>'; man.wins = 4;
+  G.denarii = -300; G.dynasty.boons = ['cook']; beginRuin('debt');
+  G.ruin.offers = ['doctore', 'scout', 'third']; G.dynasty.points = 42;
+  checkEnd();
+  assert(html().includes('The creditors come') && html().includes('cine_gate_debt') && html().includes('42 legacy unspent'), 'what fell and what remains');
+  turn(1); ACTIONS.ruinpick(String(man.id));
+  assert(G.ruin.fighter === man.id && html().includes('Sabinus &lt;the Younger>') && html().includes('4 victories') &&
+    html().includes('data-portrait="' + man.id + '"') && html().includes('aria-pressed="true"'), 'the chosen survivor, his record and face');
+  turn(2); turn(3); ACTIONS.ruinstart();
+  assert(G.ruin.step === 2 && /data-act="ruinstep" data-v="3" disabled/.test(html()) && G.dynasty.gen === 1, 'a boon is required when offered');
+  ACTIONS.ruinboon('scout'); turn(3);
+  assert(!html().includes('data-act="ruinstart"') && html().includes('Review inheritance'), 'the ledger cannot begin a house');
+  ACTIONS.ruinbuy('purse'); ACTIONS.ruinbuy('purse', null, null, { detail: 2 });
+  assert(G.dynasty.points === 27 && html().includes('Spend 25') && html().includes('1/3'), 'one payment, with the next price');
+  G = readSlot(slot); migrate(); afterLoad();
+  assert(G.ruin.step === 3 && html().includes('27 legacy unspent'), 'a saved ledger still opens on the ledger');
+  turn(2); ACTIONS.ruinboon('third'); turn(1); ACTIONS.ruinpick('0');
+  assert(!G.ruin.fighter && html().includes('The heir travels alone'), 'the fighter is optional');
+  ACTIONS.ruinpick(String(man.id)); turn(2); turn(3); ACTIONS.ruinbuy('purse');
+  const buys = html().match(/<button data-act="ruinbuy"[^>]*>/g) || [];
+  assert(G.dynasty.points === 2 && buys.length === Object.keys(LEGACY_TREE).length && buys.every(b => b.includes('disabled')) && html().includes('2/3'), 'prices beyond the balance are disabled');
+  turn(4); ACTIONS.ruinstart(null, null, null, { detail: 2 });
+  G = readSlot(slot); migrate(); afterLoad();
+  assert(G.ruin.step === 4 && G.dynasty.gen === 1 && html().includes('data-act="ruinstart"') && html().includes('Sabinus &lt;') &&
+    html().includes(BOONS.third.name) && html().includes(BOONS.cook.name) && html().includes(LEGACY_TREE.purse.desc(2)), 'review the whole inheritance before committing');
+  ACTIONS.ruinstart(); cineEnd(true);
+  assert(!G.ruin && readSlot(slot).dynasty.gen === 2 && G.dynasty.fell.man === man.name && G.dynasty.points === 2 && G.denarii === 600 &&
+    G.roster.length === 4 && G.dynasty.boons.join() === 'cook,third', 'exactly the reviewed house');
+  assert(html().includes('The second generation') && html().includes('Sabinus &lt;') && html().includes('4 fighters') && html().includes('600 denarii') &&
+    html().includes(BOONS.third.desc) && html().includes('Open the gates'), 'the welcome uses the actual new roster, purse and benefits');
+  closeModal(); assert(!modalQueue.length && !ui.ruinShown, 'the new yard opens');
+}));
+
+test('house inheritance omits unavailable choices in both directions and handles a complete ledger', () => wholeGame()(function () {
+  titleEnd(); slot = 1;
+  const html = () => $('#modalBox').innerHTML;
+  for (const [why, men, boons, path] of [['field', true, false, [0, 1, 3, 4]], ['empty', false, true, [0, 2, 3, 4]], ['empty', false, false, [0, 3, 4]]]) {
+    newGame();
+    if (!men) G.roster = [];
+    if (!boons) G.dynasty.boons = Object.keys(BOONS);
+    for (const [k, item] of Object.entries(LEGACY_TREE)) G.dynasty.tree[k] = item.cost.length;
+    beginRuin(why); afterLoad();
+    assert(html().includes(why === 'field' ? 'Nobody comes home' : 'The gates are chained') && (html().match(/<li/g) || []).length === path.length, 'only steps the family needs');
+    for (const step of path.slice(1)) {
+      assert(html().includes('data-act="ruinstep" data-v="' + step + '"'), 'an available next step');
+      ACTIONS.ruinstep(step);
+      if (step === 2) ACTIONS.ruinboon(G.ruin.offers[0]);
+      if (step === 3) assert(!html().includes('data-act="ruinbuy"') && html().includes('Complete'), 'no more levels to buy');
+    }
+    assert(html().includes('The heir travels alone') && (boons || html().includes('already holds every boon')), 'no invented inheritance');
+    for (const step of path.slice(0, -1).reverse()) {
+      assert(html().includes('data-act="ruinstep" data-v="' + step + '"'), 'back past unavailable choices');
+      ACTIONS.ruinstep(step);
+    }
+    assert(G.ruin.step === 0 && G.dynasty.history.length === 1, 'looking back does not award legacy again');
+  }
+}));
+
 test('cinematic playback follows each caption and returns from a replay without changing the campaign', () => wholeGame()(function () {
   titleEnd(); newGame(); afterLoad();
   const state = () => JSON.stringify([G.day, G.denarii, G.fame, G.won, G.shuts, G.roster, G.dynasty]);
