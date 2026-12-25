@@ -3299,6 +3299,8 @@ function drawYard(cv, T) {
   const things = posts.map(p => ({ y: p[1], draw: () => drawPost(p) }));
   const solid = [], stands = (x0, x1, y) => { solid.push([x0, y - 3, x1, y + 2]); };      // (a thing whose feet are at y, from x0 to x1)
   for (const p of posts) stands(p[0] - 1, p[0] + 1, p[1]);
+  worksTick();
+  if (worksOn(['ground'])) stands(276, 321, GY + 20);
   if (menu) for (const x of [241, 349]) {
     stands(x - 7, x + 7, 149);
     things.push({ y: 149, draw: () => titleBrazier(ctx, R, T, x, 149, wx, fires) });
@@ -3844,20 +3846,18 @@ function drawYard(cv, T) {
     const kick = Gs.kick && Gs.kick.t0 !== undefined ? Gs.kick.k || 0 : undefined;
     things.push({ y: Y, draw: () => person(X, Y, d, yardMaster(who, X, Y, d, moving, Gs.walk, kick)) });
   }
-  // building work: whatever was improved this week stands in scaffolding, with men on it; when the day is ended it comes down in dust
-  // (the scaffolding goes up once the new work has been shown: upgradeShow in main.js, which goes between the building as it was and as it is)
-  { worksTick();
-    const boxes = yardHits.filter(h => h.fac), of = h => h.fac === 'stables' ? ['stables', 'eagle'] : [h.fac];
-    for (const h of boxes) {
-      const x = Math.round(h.x0), y = Math.round(h.y0), w = Math.round(h.x1 - h.x0), hh = GY - y;
-      if (worksOn(of(h)) && !(typeof ui !== 'undefined' && ui.upshow)) things.push({ y: GY + 0.6, draw: () => sceneScaffold(ctx, T, x, y, w, hh, { big: 2, person: (px, py, d, o) => person(px, py, d, o) }) });
-      const dp = dustOn(of(h)); if (dp >= 0) things.push({ y: GY + 0.7, draw: () => sceneDust(ctx, dp, x, y, w, hh) });
+  // Keep the whole comparison clear of builders, including the carpenters on the sand.
+  if (!(typeof ui !== 'undefined' && ui.upshow)) {
+    const work = (keys, x, y, w, foot, ground) => {
+      if (worksOn(keys) || dustOn(keys) >= 0) things.push({ y: foot + 0.6, draw: () =>
+        sceneWork(ctx, T, keys, x, y, w, foot - y, { person, ground, gust: wx.gust }) });
+    };
+    for (const h of yardHits) if (h.fac) {
+      const keys = h.fac === 'stables' ? ['stables', 'eagle'] : [h.fac];
+      work(keys, Math.round(h.x0), Math.round(h.y0), Math.round(h.x1 - h.x0), GY);
     }
-    if (worksOn(['ground'])) stands(276, 321, GY + 20);
-    if (worksOn(['ground'])) things.push({ y: GY + 20, draw: () => {      // the training ground: timber stacked on the sand, and a man setting a new post
-      for (let q = 0; q < 4; q++) { R(276 + q * 2, GY + 17 - q * 2, 26 - q * 4, 2, q % 2 ? '#8a6a3a' : '#a8834a'); }
-      R(318, GY + 2, 3, 18, '#7a5a2a'); R(318, GY + 2, 1, 18, '#a8834a'); person(330, GY + 20, -1, { tunic: '#c9b48a', hair: '#2a1c14', item: 'hammer', swing: (T * 1.6) % 1 }); } });
-    { const dp = dustOn(['ground']); if (dp >= 0) things.push({ y: GY + 20.1, draw: () => sceneDust(ctx, dp, 270, GY - 4, 70, 24) }); }
+    if (F.shrine) work(['shrine'], SHRINE_X - 12, SHRINE_ROOF[F.shrine], 25, GY);
+    work(['ground'], 276, GY - 4, 46, GY + 20, true);
   }
   yardSolid = solid;
   things.sort((a, b) => a.y - b.y).forEach(o => o.draw());
@@ -3983,29 +3983,204 @@ function worksTick() {
 }
 const worksOn = keys => { const W = (typeof G !== 'undefined' && G && G.works) || {}; return keys.some(k => W[k] !== undefined); };
 const dustOn = keys => { const D = (typeof ui !== 'undefined' && ui.dust) || {}, now = performance.now(); let p = -1; for (const k of keys) if (D[k] !== undefined) p = Math.max(p, 1 - (now - D[k]) / 1300); return p > 0 ? 1 - p : -1; };      // how far gone the dust is, 0 to 1; -1 for none
-// Scaffolding over a box x, y, w, h (its foot at y + h): poles, two stages of planks, braces, a ladder, a sheet, and men at work on it.
-function sceneScaffold(ctx, T, x, y, w, h, o) {
-  const R = (px, py, pw, ph, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(px), Math.round(py), Math.round(pw), Math.round(ph)); }, big = (o && o.big) || 1, gap = 9 * big;
-  for (let px = x; px <= x + w; px += gap) { R(px, y - 3, big, h + 3, '#6b4f2c'); R(px, y - 3, 1, h + 3, '#8a6a3a'); }
-  R(x + w, y - 3, big, h + 3, '#6b4f2c');
-  const stages = [y + Math.round(h * 0.32), y + Math.round(h * 0.66)];
-  for (const sy of stages) { R(x - 1, sy, w + 2 + big, big, '#a8834a'); R(x - 1, sy + big, w + 2 + big, 1, '#5e4426'); }
-  for (let px = x; px + gap <= x + w; px += gap * 2) for (let q = 0; q < gap; q += 2) R(px + q, stages[0] + big + 1 + Math.round(q * (stages[1] - stages[0] - big - 2) / gap), 1, 1, '#7a5a34');      // braces
-  { const lx = x + Math.min(w - 4, gap + 2); R(lx, stages[0], 1, y + h - stages[0], '#8a6a3a'); R(lx + 3 * big, stages[0], 1, y + h - stages[0], '#8a6a3a'); for (let q = stages[0] + 2; q < y + h; q += 3) R(lx, q, 3 * big + 1, 1, '#a8834a'); }      // the ladder
-  R(x + Math.round(w * 0.56), y - 1, Math.round(w * 0.3), Math.round(h * 0.3), 'rgba(232,220,192,.82)'); R(x + Math.round(w * 0.56), y - 1, Math.round(w * 0.3), 1, '#f8f0dc');      // a sheet over the new work
-  if (o && o.men === 0) return;
-  [[0.22, 0, '#c9b48a'], [0.74, 1, '#8a6a4a']].forEach(([u, st, tunic], i) => {      // a man on each stage, one of them hammering
-    const mx = x + Math.round(w * u) + Math.round(Math.sin(T * 0.5 + i * 2) * 2), my = stages[st], hit = Math.sin(T * 9 + i * 2) > 0.2 ? 1 : 0;
-    if (o && o.person) { o.person(mx, my, i ? -1 : 1, { tunic, hair: '#2a1c14', item: 'hammer', swing: (T * 1.6 + i * 0.5) % 1 }); return; }
-    R(mx, my - 4 * big, big, big, '#d9a57c'); R(mx - (big > 1 ? 1 : 0), my - 3 * big, big + (big > 1 ? 1 : 0), 3 * big, tunic); R(mx + (i ? -1 : 1) * big, my - 3 * big - hit, 1, 2, '#3a2a1c');
-  });
+// One site in the yard or on the town map. A new job takes precedence over dust from the last one.
+// The week and the comparison of old and new belong to the game. Only the fall of the planks is timed here.
+function sceneWork(ctx, T, keys, x, y, w, h, o) {
+  const working = worksOn(keys), p = working ? -1 : dustOn(keys);
+  if (!working && p < 0) return;
+  const still = typeof motionOff === 'function' && motionOff();
+  if (still && !working) return;
+  const R = (px, py, b, a, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(px), Math.round(py), b, a); };
+  const t = (still ? 0 : T) + x * 0.037;
+  if (o.ground) {
+    if (working) workPost(R, t, x, y + h, w, o.person);
+  } else if (p < 0.52) sceneScaffold(ctx, R, t, x, y, w, h, o, p);
+  if (!working) sceneDust(R, p, x, y, w, h, o);
 }
-// The dust when the scaffolding comes down: p from 0 (just down) to 1 (settled).
-function sceneDust(ctx, p, x, y, w, h) {
+
+// Two taps and a pause. The face of the hammer is down from half way through the stroke (yardPerson).
+// The chips start at the point of contact, travel out and drop back towards the boards.
+function workHammer(R, T, x, y, person, aloft) {
+  const blow = (T * 1.65) % 2.8, swing = blow < 2 ? blow % 1 : 0.6;
+  if (person) {
+    person(x - 12, y, 1, { tunic: '#ae5030', apron: '#794832', hair: '#39261c', boots: '#57311e', aloft,
+      item: 'hammer', hit: [12, -18], swing, tap: true, face: 'down' });
+    if (blow < 2 && swing >= 0.5) {
+      const p = (swing - 0.5) * 2;
+      for (let i = 0; i < 4; i++) {
+        const dx = (i < 3 ? 7 + i * 2 : -6) * p;
+        R(x + dx, y - 19 - (25 - i * 4) * p + 28 * p * p, 1, 1, i % 2 ? '#ffdb88' : '#eeba65');
+      }
+    }
+  } else {
+    // On the map the crew are seen from above, at the scale of the doorways.
+    const lift = swing >= 0.5 && swing < 0.72 ? 0 : swing < 0.42 || swing > 0.86 ? 3 : 1;
+    R(x - 4, y - 6, 3, 6, '#4c2b21'); R(x - 4, y - 5, 3, 3, '#a53820'); R(x - 3, y - 5, 1, 2, '#ec8041');
+    R(x - 4, y - 8, 3, 2, '#503224'); R(x - 3, y - 7, 2, 2, '#edb77e'); R(x - 2, y - 5 - (lift >> 1), 2, 1, '#edb77e');
+    R(x - 1, y - 5 - lift, 2, 1, '#3e3030'); R(x, y - 6 - lift, 1, 2, '#afb1ac');
+  }
+}
+
+// A post driven into the sand and squared timbers banded together ready to go up.
+function workPost(R, T, x, foot, w, person) {
+  const big = !!person, post = x + w - 3, top = foot - (big ? 18 : 4);
+  R(x, foot - 2, w, 2, 'rgba(54,27,12,.25)');
+  for (let i = 0; i < 3; i++) {
+    const bx = x + i, by = foot - (i + 1) * (big ? 4 : 2), len = (big ? 21 : 12) - i * 2;
+    R(bx, by, len, big ? 4 : 2, '#64391e'); R(bx, by, len, 1, '#d49957');
+    if (big) { R(bx + 1, by + 1, len - 2, 2, '#9a592e'); R(bx + len - 4, by, 4, 3, '#f1c17b'); R(bx + len - 3, by + 1, 2, 1, '#ad693c'); }
+  }
+  for (const u of [x + 4, x + (big ? 13 : 8)]) {
+    R(u, foot - (big ? 12 : 6), 1, big ? 12 : 6, '#4a3226');
+    if (big) R(u + 1, foot - 12, 1, 11, '#e0b16c');
+  }
+  R(post - 1, top, 3, foot - top, '#65391e'); R(post - 1, top, 1, foot - top, '#bc7644');
+  R(post - 2, top, 5, 1, '#f3ca83'); R(post - 2, top + 1, 5, 1, '#59311d');
+  if (big) { R(post - 1, top + 6, 3, 3, '#a53021'); R(post - 1, top + 6, 3, 1, '#ffe18a'); }
+  workHammer(R, T, post, foot, person, false);
+}
+
+// A load of tiles slung from a wooden pulley. The hand on the return rope comes down as the load rises.
+function workHoist(R, T, right, top, deck, foot, person) {
+  const u = 0.5 - 0.5 * Math.cos(T * 1.7), rope = right - 13, cx = right - 5, y = top + 4;
+  const base = Math.round(foot - 3 - u * (foot - y - 20));
+  R(rope - 3, y - 2, 19, 3, '#552f1c'); R(rope - 3, y - 2, 19, 1, '#d99c51');
+  R(rope, y, 1, deck - y - 9, '#f2c880'); R(cx, y, 1, base - y - 9, '#ebbb65');
+  R(rope, y - 2, 9, 1, '#eac176'); R(rope + 1, y - 3, 7, 6, '#57351f');
+  R(rope + 2, y - 4, 5, 8, '#83512a'); R(rope + 1, y - 2, 7, 4, '#b97b3d');
+  R(rope + 3, y - 1, 3, 2, '#573326'); R(rope + 4, y - 1, 1, 1, '#ffdb8a');
+  for (let j = 0; j < 5; j++) for (const d of [-1, 1]) R(cx + j * d, base - 10 + j, 1, 2, '#efd294');
+  R(cx - 5, base - 6, 11, 6, '#54301c'); R(cx - 4, base - 4, 9, 3, '#ab542c');
+  for (let j = 0; j < 3; j++) R(cx - 4 + j * 3, base - 6, 2, 4, j === 1 ? '#d06335' : '#ef9857');
+  R(cx - 6, base - 2, 13, 1, '#d19a56');
+  person(rope - 7, deck, 1, { tunic: '#4a7581', stripe: '#e5bd71', hair: '#563526', staff: true, aloft: true,
+    face: u < 0.5 ? 'down' : 'up', hand: [6, -30 + Math.round(13 * u)], far: [6, -18 - Math.round(11 * u)] });
+}
+
+// The shorter bays have room for a stack of tiles but no tackle.
+function workTiles(R, x, y) {
+  for (let i = 0; i < 3; i++) {
+    const left = x + (i % 2), top = y - 2 * i - 2;
+    R(left, top, 10, 2, '#84371f'); R(left + 1, top, 9, 1, '#e07944');
+    R(left, top, 2, 1, '#f7b462'); R(left + 6, top, 1, 1, '#ac482a');
+  }
+}
+
+// Each span ends at a post, even on a short shed. The uprights are lashed to continuous planks.
+// Once the crew has gone the sheet rolls up, then the two stages are lowered in turn.
+function sceneScaffold(ctx, R, T, x, y, w, h, o, p) {
+  const big = !!o.person, s = big ? 2 : 1, right = x + w - s, foot = y + h;
+  const bays = Math.max(big && w >= 54 ? 3 : 1, Math.round((w - s) / (big ? 24 : 13))), pole = i => x + Math.round(i * (w - s) / bays);
+  const high = Math.min(foot - 5 * s, y + Math.max(big ? 40 : 10, Math.round(h * 0.4))), low = foot - (big ? 12 : 6);
+  const beam = high - (big ? 18 : 4), stages = low - high >= 7 * s ? [high, low] : [high];
+  const fall = (start, span) => Math.pow(clamp((p - start) / span, 0, 1), 2);
+  const dark = '#522e1c', wood = '#955731', sun = '#d29958', tie = '#ecc580';
+  // Behind the boards are the slanting braces. Each one runs all the way between two joints.
+  if (p < 0.17) for (let i = 0; i < bays; i++) {
+    const a = pole(i), b = pole(i + 1), from = i % 2 ? b : a, to = i % 2 ? a : b;
+    const bottom = stages[1] || foot - 1, n = Math.max(b - a, bottom - high);
+    for (let j = 0; j < n; j++) R(from + (to - from) * j / n, high + (bottom - high) * j / n, s, s, wood);
+  }
+  for (let i = 0; i <= bays; i++) {
+    const u = pole(i), top = y + Math.round(h * fall(0.13 + 0.1 * i / bays, 0.29));
+    if (top >= foot) continue;
+    R(u, top, s, foot - top, dark);
+    if (big) {
+      R(u, top, 1, foot - top, sun);
+      for (let j = top + 6; j < foot - 4; j += 15) R(u, j, 1, 3, wood);
+      R(u - 1, foot - 3, 4, 3, dark); R(u, foot - 3, 3, 1, '#be8a55');
+    }
+  }
+  const plank = (v, drop) => {
+    const top = Math.round(v + (foot - v) * drop);
+    if (top + s >= foot) return;
+    R(x - 1, top, w + 2, s + 1, dark); R(x - 1, top, w + 2, s, wood); R(x - 1, top, w + 2, 1, sun);
+    for (let i = 0; i <= bays; i++) {
+      const u = pole(i);
+      R(u - 1, top, s + 2, s, tie);
+      if (big) { R(u, top - 1, 2, 1, dark); R(u, top + 1, 2, 1, '#bc8040'); R(u + 1, top + 2, 1, 1, tie); }
+    }
+  };
+  plank(beam, fall(0.07, 0.29));
+  stages.forEach((v, i) => plank(v, fall(0.13 + 0.1 * i, 0.27)));
+  // The ladder is tied at the upper stage. Take it down before the boards.
+  if (p < 0.13 && bays > 1) {
+    const lx = x + s + 1, step = big ? 4 : 3;
+    for (const u of [lx, lx + 3 * s]) { R(u, high - s, 1, foot - high + s, '#613617'); if (big) R(u + 1, high - s, 1, foot - high + s, '#d1985c'); }
+    for (let j = high + step; j < foot; j += step) R(lx, j, 3 * s + 1, 1, tie);
+  }
+  // A linen screen tied over the fresh work. Only the free end goes with the wind.
+  if (bays > 1 && p < 0.22) {
+    const side = Math.floor(bays / 2), a = pole(side) + s, width = pole(side + 1) - a;
+    const top = y + s, height = Math.round(Math.min(high - top - 2, width + s * 3) * (1 - clamp(p / 0.22, 0, 1)));
+    R(a - 1, top - 1, width + 2, s, dark);
+    if (height > 0) {
+      const sw = sceneSwing(T, a, o.gust, 0.23);
+      const strip = (dx, dy, b, len, c) => sceneCloth(ctx, a + dx, top + dy, b, len, c, sw, top);
+      const mid = Math.floor(width / 2);
+      strip(0, 0, width, height, '#e8cca0'); strip(0, 0, 2, height, '#b78857');
+      strip(2, 0, 1, height, '#ae4927'); strip(width - 3, 0, 1, height, '#a84324');
+      strip(mid - 2, 0, s, height, '#f8e8c2'); strip(mid + 2, 0, 1, height, '#d8b079');
+      if (height > 4) strip(1, height - 3, width - 2, 1, '#ad492c');
+      strip(0, height - 1, width, 1, '#ad7e4b');
+      if (big && height >= 16) {
+        // The crossed mallet and chisel of the builders, printed on the linen.
+        const v = Math.floor((height - 11) / 2);
+        for (let i = 0; i < 8; i++) {
+          strip(mid + 3 - i, v + i + 1, 2, 1, '#843821');
+          strip(mid - 3 + i, v + i + 1, 1, 1, '#843821');
+        }
+        for (let i = 0; i < 4; i++) strip(mid + i, v + i, 2, 3, '#9c4022');
+        strip(mid - 4, v, 2, 2, '#9c4022');
+      }
+    }
+    R(a, top, width, 1, '#fff2cf');
+    for (const u of [a, a + width - 1]) R(u, top - s, 1, s + 2, wood);
+  }
+  if (p >= 0) return;
+  if (big && w >= 54) workHoist(R, T, right, y, stages[stages.length - 1], foot, o.person);
+  else if (big && bays > 1) workTiles(R, right - 12, high);
+  if (big && w > 90) workTiles(R, pole(1) + 6, high);
+  const nail = big && bays === 1 ? x + 18 : pole(1);
+  workHammer(R, T, nail, high, o.person, true);
+}
+
+// A low bank of dust rises as the planks land. Its sunlit edge breaks into smaller puffs and the heavier
+// chips fall back to the foot of the building. A last glint runs along the newly uncovered roof.
+function sceneDust(R, p, x, y, w, h, o) {
   if (p < 0 || p >= 1) return;
-  const n = Math.max(5, Math.round(w / 8));
-  for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, r = Math.round((3 + (i % 3) * 2) * (0.5 + p * 1.3)), cx = x + w * u + Math.sin(i * 2.4) * 3, cy = y + h - 2 - p * (6 + (i % 4) * 3) - (i % 2) * h * 0.3 * (1 - p);
-    ctx.fillStyle = 'rgba(214,196,160,' + (0.62 * (1 - p)).toFixed(3) + ')'; for (let dy = -r; dy <= r; dy++) { const hw = Math.round(Math.sqrt(r * r - dy * dy)); ctx.fillRect(Math.round(cx - hw), Math.round(cy + dy), hw * 2 + 1, 1); } }
+  const big = !!o.person, foot = y + h, n = Math.max(3, Math.ceil(w / (big ? 14 : 9)));
+  const left = o.ground ? x : x + 1, width = o.ground ? w : w - 2;
+  for (let i = 0; i < n; i++) {
+    const start = (o.ground ? 0 : 0.14) + (i % 3) * 0.04, t = (p - start) / (0.96 - start);
+    if (t <= 0 || t >= 1) continue;
+    const u = (i + 0.5) / n, drift = (o.gust || 0) * t * (big ? 11 : 5);
+    const cx = Math.round(left + width * u + drift + (2 * u - 1) * t * 4);
+    const rise = t * (2 - t), peak = Math.min(0.55 * h, (big ? 16 : 7) + i % 4 * 3);
+    const r = Math.round((big ? 8 : 4) * (0.4 + rise) + i % 3), cy = Math.round(foot - peak * rise);
+    const opacity = Math.min(1, t * 7) * (1 - t * t);
+    const puff = (x0, y0, a, b, col, alpha) => {
+      const c = 'rgba(' + col + ',' + (alpha * opacity).toFixed(3) + ')';
+      for (let j = -b; j <= b; j++) {
+        const dx = Math.round(a * Math.sqrt(1 - j * j / (b * b)));
+        if (y0 + j <= foot + 1) R(x0 - dx, y0 + j, 2 * dx + 1, 1, c);
+      }
+    };
+    puff(cx, cy, r + 2, r, '199,159,114', 0.58);
+    puff(cx - 1, cy - (r >> 1), r, Math.max(1, r - 2), '246,220,176', 0.68);
+    puff(cx + (r >> 1), cy - r, r >> 1, r >> 1, '255,239,202', 0.5);
+    if (t < 0.67) {
+      const k = t * 1.5;
+      for (const d of [-1, 1]) R(cx + d * k * r, foot - 4 * k * (1 - k) * (peak + 3 * d), big ? 2 : 1, 1, d > 0 ? '#f7d497' : '#ae7640');
+    }
+  }
+  for (let i = 0; i < 3; i++) {
+    const t = (p - 0.54 - 0.11 * i) / 0.23;
+    if (t <= 0 || t >= 1) continue;
+    const cx = Math.round(x + w * (0.28 + 0.22 * i)), cy = Math.round(y + (o.ground ? 7 : h * (i === 1 ? 0.08 : 0.16)));
+    const r = Math.round((big ? 4 : 2) * Math.sin(Math.PI * t));
+    if (r) { R(cx - r, cy, 2 * r + 1, 1, '#ffce62'); R(cx, cy - r, 1, 2 * r + 1, '#fff3bc'); R(cx, cy, 1, 1, '#fffef4'); }
+  }
 }
 
 // The fighter in the yard and his name in the roster show the same weekly figures.
