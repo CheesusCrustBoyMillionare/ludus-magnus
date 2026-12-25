@@ -2017,6 +2017,163 @@ function bathTowel(ctx, T, x, y, h, gust) {
   sceneCloth(ctx, x, y + h - 2, 4, 1, '#357da6', sw, y);
 }
 
+// The grain starts under a hide. Even a wooden granary stands up on stones, so the damp
+// cannot get at the grain and the air can pass below it as well as under the eaves.
+const GRANARY_X = 326, GRANARY = [{ w: 30, h: 12 }, { w: 38, h: 40 }, { w: 46, h: 46 }, { w: 54, h: 54 }];
+function granaryFront(R, lv) {
+  const { w, h } = GRANARY[lv], x = GRANARY_X, y = YARD.GY - h, end = x + w, cx = end - 12;
+  const dark = '#41291e', timber = '#73462b', light = '#bd8348', grain = '#ffdd75', gold = '#d59b2b';
+  const sack = (u, v, striped) => {
+    R(u - 3, v - 7, 7, 7, dark); R(u - 4, v - 6, 9, 5, dark);
+    R(u - 3, v - 6, 7, 5, '#b18446'); R(u - 2, v - 7, 5, 5, '#dcb775'); R(u - 1, v - 6, 3, 4, '#f7da9b');
+    R(u - 2, v - 5, 1, 2, '#f7da9b'); R(u + 2, v - 3, 1, 2, '#926336');
+    if (striped) { R(u - 3, v - 4, 7, 1, '#a64a30'); R(u - 1, v - 4, 3, 1, '#d76e45'); }
+    R(u - 1, v - 8, 3, 1, timber); R(u - 2, v - 9, 4, 1, '#dfb370'); R(u, v - 10, 2, 1, '#f4d596');
+  };
+  if (!lv) {
+    for (const post of [357, 383]) {
+      R(post, 104, 3, 24, dark); R(post + 1, 104, 1, 21, light); R(post, 107, 3, 1, '#f5d485');
+    }
+    for (let i = 0; i < 8; i++) {
+      const u = 355 + 4 * i, v = 105 + Math.min(2, i, 7 - i);
+      R(u, v, 4, 5, dark); R(u, v, 4, 3, i % 3 ? '#a66d39' : '#955733'); R(u, v, 4, 1, '#d9a55b');
+      R(u + 1, v + 3, 3, 1 + (i % 2), '#77452a'); R(u + 3, v + 2, 1, 1, '#e8c188');
+    }
+    R(357, 124, 28, 4, dark); R(357, 124, 28, 1, light);
+    for (let u = 358; u < 384; u += 8) R(u, 125, 3, 3, timber);
+    sack(364, 125, true); sack(380, 125, false); sack(372, 125, true); sack(367, 119, false);
+    return;
+  }
+  const stone = lv === 3, edge = stone ? '#fff2d2' : light, side = stone ? '#aa9372' : timber;
+  if (!stone) {
+    for (let u = x + 4; u < cx - 8; u += 5) {
+      R(u, y + 4, 1, 115 - y, '#97653e'); R(u + 1, y + 4, 1, 115 - y, '#d1a875');
+    }
+    for (let i = 0; i < 8; i++) {
+      R(x + 4 + i, 118 - i, 3, 2, timber); R(cx - 11 - i, 118 - i, 3, 2, timber);
+    }
+  }
+  for (const u of [x, end - 4]) {
+    R(u, y, 4, h - 6, side); R(u + 1, y, 1, h - 6, edge);
+    if (stone) for (let v = y + 6; v < 120; v += 7) {
+      R(u, v, 4, 6, '#e9d7b4'); R(u, v, 4, 1, edge); R(u, v + 1, 1, 5, '#cdb995');
+    }
+  }
+  R(x, y, w, 6, dark); R(x, y + 1, w, 4, gold); R(x, y + 1, w, 1, grain);
+  for (let u = x + 2; u < end - 1; u += 4) R(u, y + 3, 2, 1, lv === 1 ? '#ac721d' : '#fff1b6');
+  for (let u = x + 5; u < end - 6; u += 7) {
+    R(u, y + 7, 5, 4, edge); R(u, y + 7, 5, 3, dark); R(u, y + 8, 5, 1, side);
+  }
+  R(x, 120, w, 8, '#39271c'); R(x, 120, w, 2, side); R(x, 120, w, 1, edge);
+  for (let u = x; u < cx - 8; u += 9) {
+    R(u + 1, 123, 4, 5, '#978566'); R(u + 3, 123, 2, 4, '#caba97');
+    R(u, 122, 6, 2, '#766653'); R(u, 122, 6, 1, '#dfcda8');
+  }
+  R(end - 5, 122, 5, 6, '#92826a'); R(end - 5, 122, 5, 1, '#e5d6bc');
+  for (let i = 0; i < 4; i++) {
+    const u = cx - 5 - i, v = 120 + i * 2;
+    R(u, v, 11 + i * 2, 2, stone ? '#87715a' : '#68452b'); R(u, v, 11 + i * 2, 1, stone ? '#f4e9ce' : '#ce9851');
+  }
+  if (lv >= 2) {
+    R(x + 5, 100, 10, 12, side); R(x + 6, 101, 8, 10, dark);
+    for (let i = 0; i < 3; i++) R(x + 7 + i * 3, 101, 1, 10, '#908572');
+    R(x + 4, 111, 12, 2, side); R(x + 4, 111, 12, 1, edge);
+    // An ear of wheat in gold on the red tablet of the stone store.
+    if (stone) {
+      R(x + 17, 86, 12, 14, '#7e3726'); R(x + 18, 87, 10, 12, '#ac492c');
+      R(x + 22, 88, 2, 10, gold); R(x + 22, 88, 2, 2, grain);
+      for (let i = 0; i < 3; i++) for (const d of [-1, 1]) {
+        R(x + 22 + d * 3, 89 + i * 3, 2, 2, grain); R(x + 22 + d * 2, 90 + i * 3, 2, 2, gold);
+      }
+    }
+  }
+  // A steelyard with a sliding weight and a bronze pan. Beside it the tally chalked on a board.
+  const scale = cx - 17;
+  R(scale, 100, 1, 4, dark); R(scale - 4, 103, 12, 1, dark); R(scale - 4, 102, 12, 1, '#a19b89');
+  R(scale - 4, 104, 3, 3, '#4d4944'); R(scale - 4, 104, 2, 1, '#cac5b2');
+  for (let i = 0; i < 4; i++) for (const d of [-1, 1]) R(scale + 5 + d * (i >> 1), 104 + i, 1, 1, '#63432b');
+  R(scale + 2, 108, 7, 1, grain); R(scale + 3, 109, 5, 1, gold); R(scale + 4, 110, 3, 1, timber);
+  R(cx - 17, 112, 8, 7, dark);
+  for (let i = 0; i < 3; i++) { R(cx - 15 + 2 * i, 113, 1, 5, '#dfc8a1'); R(cx - 16 + 2 * i, 116 - i, 3, 1, '#fff1d0'); }
+  sack(x + 5, 122, false);
+  for (let i = 1; i < lv; i++) sack(x + 5 + i * 8, 122, i === 1);
+  // The loading beam, its pulley and the striped sack being hauled in.
+  for (const u of [cx - 8, cx + 6]) { R(u, 101, 3, 20, dark); R(u + 1, 101, 1, 19, edge); }
+  R(cx - 10, 98, 21, 4, dark); R(cx - 10, 98, 21, 1, edge); R(cx - 9, 99, 19, 2, timber);
+  R(cx - 1, y + 5, 3, 94 - y, dark); R(cx, y + 5, 1, 94 - y, light);
+  R(cx - 2, 93, 5, 5, dark); R(cx - 1, 94, 3, 3, '#b6afa0'); R(cx, 95, 1, 1, dark);
+  R(cx, 98, 1, 6, '#ebc885'); R(cx + 2, 97, 1, 6, light);
+  sack(cx, 112, true);
+}
+
+// The vine stays tied to the hurdle all year. The beds below it go from seedlings to
+// cabbages and roots. By winter the leaves are off and the last row has been dug over.
+function kitchenGarden(R, variant) {
+  const beds = Math.floor(variant / 4), se = variant % 4, x = 385;
+  const leaf = ['#71a840', '#427b38', '#ac542c', '#84754b'][se], bud = ['#c9e66b', '#98c34a', '#efa634', '#bc9c6a'][se];
+  for (let i = 0; i < 5; i++) {
+    const u = x + i * 6;
+    R(u, 112 + i % 2, 2, 15, '#50331f'); R(u, 112 + i % 2, 1, 14, '#b17f3f');
+    R(u, 114, 2, 1, '#eac07d');
+  }
+  for (let i = 0; i < 4; i++) {
+    const u = x + i * 6, v = 115 + (i % 2);
+    R(u + 1, v, 6, 1, '#875532');
+    for (let j = 0; j < 3; j++) R(u + ((i + j) % 2), 121 + 2 * j, 6, 1, j === 1 ? '#704227' : '#9a6632');
+    R(u + 2, v - 1, 1, 3, '#624327'); R(u + 5, v - 2, 1, 2, '#704227');
+    if (se === 3) continue;
+    R(u, v - 2, 4, 3, leaf); R(u + 3, v - 3, 3, 2, leaf);
+    if (i % 3 === 0) { R(u, v - 4, 3, 3, leaf); R(u, v - 4, 2, 1, bud); }
+    R(u + 1, v - 3, 2, 2, bud); R(u + 5, v - 4, 1, 2, bud);
+    if (!se) { R(u + 3, v + 1, 1, 1, '#fff0cd'); continue; }
+    R(u + 2, v + 1, 3, 3, se === 1 ? '#7c9634' : '#572e57');
+    R(u + 3, v + 4, 1, 1, se === 1 ? '#c7cd4a' : '#864674');
+    for (let j = 0; j < 3; j++) R(u + 2 + j, v + 1 + (j % 2) * 2, 1, 1, se === 1 ? '#e3e565' : '#cc83af');
+  }
+  R(x, 126, 26, beds * 4, '#493021');
+  for (let r = 0; r < beds; r++) {
+    const v = 127 + 4 * r;
+    R(x + 1, v, 24, 2, '#84502d'); R(x, v + 2, 26, 1, '#b98549');
+    for (let i = 0; i < 5; i++) {
+      const u = x + 2 + i * 5 + (r % 2);
+      if (se === 3) { R(u, v, 2, 1, '#ae7341'); if ((i + r) % 2) R(u, v - 1, 1, 2, bud); continue; }
+      R(u - 1, v - 1, 2, 2, leaf); R(u + 1, v - 1 - i % 2, 2, 2, leaf); R(u, v - 1, 1, 2, bud);
+      if (!se) continue;
+      if (!r) {
+        R(u - 1, v - 2, 4, 3, '#40672d'); R(u, v - 3, 2, 3, '#8cb34a');
+        R(u, v - 3, 2, 1, '#bad668'); R(u - 1, v - 1, 2, 1, '#90bd52'); R(u + 1, v, 2, 1, '#6c983a');
+      } else {
+        R(u, v, 2, 2, r === 1 ? '#b73936' : '#e5b255'); R(u, v, 1, 1, r === 1 ? '#ff9470' : '#fff3bd');
+      }
+    }
+  }
+}
+
+// A hen turns about the middle of her body, even with her wings spread or her beak in the sand.
+function yardHen(R, hen, i, d, peck, t) {
+  const { hx, by, col, kick: air, spin } = hen, flying = air || hen.fly > 0, beat = Math.floor(t * 16 + i) % 2;
+  const turn = air ? ((Math.round(spin / (Math.PI / 2)) % 4) + 4) % 4 : 0;
+  const P = (u, v, w, h, c) => {
+    const x = d < 0 ? -u - w : u, y = v + 4, cy = by - 4;
+    if (turn === 1) R(hx - y - h, cy + x, h, w, c);
+    else if (turn === 2) R(hx - x - w, cy - y - h, w, h, c);
+    else if (turn === 3) R(hx + y, cy - x - w, h, w, c);
+    else R(hx + x, by + v, w, h, c);
+  };
+  const dark = i === 1 ? '#56311e' : '#93816b', tip = i === 1 ? '#de9150' : '#fff9e9';
+  if (!flying || air) {
+    P(-2, -2, 1, 2, '#9a5923'); P(1, -2, 1, 2, '#c17522'); P(1, -1, 2, 1, '#efa835');
+  }
+  P(-5, -7, 2, 3, dark); P(-4, -6, 2, 3, col); P(-5, -7, 1, 2, tip);
+  P(-3, -5, 6, 3, dark); P(-3, -6, 6, 3, col);
+  const x = peck ? 3 : 2, y = peck ? -4 : -8;
+  P(1, y + 1, 3, peck ? 2 : 4, col); P(x, y, 2, 3, tip); P(x, y - 1, 2, 1, '#bd3020'); P(x, y - 2, 1, 1, '#eb4829');
+  P(x + 1, y + 1, 1, 1, '#311f1a'); P(x + 2, y + 2, 1, peck ? 2 : 1, '#f4ab30'); P(x + 1, y + 3, 1, 1, '#b53121');
+  const wing = flying ? (beat ? -9 : -4) : -5;
+  P(-3, wing, 4, flying ? 4 : 2, dark); P(-2, wing, 3, 2, tip); P(-2, wing + 1, 1, 1, col);
+  if (flying) P(-3, beat ? -10 : -1, 2, 1, tip);
+}
+
 // The same posts take the blows, wear down the sand and leave a ring of footprints in snow.
 // The last improvement gives all four helmeted heads.
 function trainingPosts(level) {
@@ -2513,29 +2670,18 @@ function drawYard(cv, T) {
   }
   // ---- granary and garden: sacks under a hide, then a store raised off the damp, then beds of greens beside it, then stone and a pig ----
   {
-    const lv = F.stores | 0, x = 326, w = [30, 38, 46, 54][lv], h = [0, 40, 46, 54][lv];
-    let y = GY - 12;
-    if (lv === 0) {                              // nothing built: what there is sits on a pallet against the wall
-      const sx = x + 34;
-      R(sx, GY - 3, 24, 3, '#6b4f2c'); R(sx, GY - 3, 24, 1, '#8a6a3a');
-      for (let i = 0; i < 3; i++) { const yy = GY - 10 + (i % 2); R(sx + 2 + i * 7, yy, 6, 7, '#c9a763'); R(sx + 2 + i * 7, yy, 6, 1, '#e0c488'); R(sx + 4 + i * 7, yy - 1, 2, 1, '#8a6a34'); R(sx + 2 + i * 7, yy + 5, 6, 2, '#a8853f'); }
-      R(sx + 5, GY - 16, 6, 6, '#c9a763'); R(sx + 5, GY - 16, 6, 1, '#e0c488');
-      if (sky.night < 0.4 && wx.rain < 0.2 && wx.snow < 0.2) cats.push([sx + 16, GY - 9]);      // and the cat that keeps the mice out of them, by day and in the dry
-    } else {
-      y = walls(x, w, h, lv >= 3 ? '#e2d6b8' : '#b89468'); roof(x, y, w, lv >= 2 ? 'tile' : 'thatch');
-      R(x + 2, y + 2, w - 4, 3, '#c9a21e');                                           // the stores' yellow band
-      if (lv < 3) for (let xx = x + 5; xx < x + w - 2; xx += 6) R(xx, y + 6, 1, h - 9, '#8f6e48');      // boarded, until it is built in stone
-      for (let xx = x + 5; xx < x + w - 6; xx += 7) { R(xx, y + 9, 4, 2, '#3a2a1c'); R(xx, y + 9, 4, 1, '#1c130f'); }      // slits under the eaves, to keep the grain dry
+    const lv = F.stores | 0, x = GRANARY_X, { w, h } = GRANARY[lv], y = GY - h;
+    if (lv) {
+      walls(x, w, h, lv === 3 ? '#e2d6b8' : '#b89468'); roof(x, y, w, lv >= 2 ? 'tile' : 'thatch');
       door(x + w - 17, 11, 26);
-      R(x + w - 18, GY - 30, 13, 2, '#7a5a2a'); R(x + w - 12, GY - 36, 1, 7, '#5e4426'); R(x + w - 13, GY - 37, 3, 2, '#8d9094');      // the hoist over the door
-      if (lv >= 2) { R(x + 4, GY - 22, 9, 8, '#3a2a1c'); R(x + 5, GY - 21, 7, 6, '#2a1c14'); for (let i = 0; i < 3; i++) R(x + 5 + i * 2, GY - 21, 1, 6, '#6b4f2c'); }      // a barred window on the cool side
-      // what a granary has about its door: a sack up on the hoist, the steelyard the grain is weighed out on, the tally
-      // of what has gone out chalked on the wall, and the cat that keeps the mice down, sitting at the corner by day and in the dry
-      R(x + w - 15, GY - 30, 6, 7, '#c9a763'); R(x + w - 15, GY - 30, 6, 1, '#e0c488'); R(x + w - 13, GY - 31, 2, 1, '#8a6a34'); R(x + w - 15, GY - 25, 6, 2, '#a8853f');
-      { const sx = x + (lv >= 2 ? 15 : 6); R(sx + 3, GY - 28, 1, 4, '#5a4334'); R(sx, GY - 24, 9, 1, '#8d9094'); R(sx, GY - 23, 2, 2, '#6a6e72'); R(sx + 8, GY - 23, 1, 3, '#6a6e72'); R(sx + 6, GY - 20, 5, 1, '#b08d3a'); R(sx + 7, GY - 19, 3, 1, '#8a6a2a'); }
-      for (let q = 0; q < 4; q += 2) R(x + w - 23 + q, GY - 17, 1, 3, '#e8e2d2'); R(x + w - 24, GY - 16, 5, 1, 'rgba(232,226,210,.6)');
-      if (sky.night < 0.4 && wx.rain < 0.2 && wx.snow < 0.2) cats.push([x + w - 1, GY]);
       perches.push([x + 16, y - (lv >= 2 ? 12 : 9)]);
+    }
+    yardStill(ctx, granaryFront, x, y - 12, 61, h + 12, lv);
+    if (!lv) { snowOn(355, 104, 4, 1, 1); snowOn(359, 105, 24, 2, 1); snowOn(383, 104, 4, 1, 1); }
+    else snowOn(x + w - 20, 97, 17, 1, 1);
+    if (sky.night < 0.4 && wx.rain < 0.2 && wx.snow < 0.2) {
+      if (lv) cats.push([x + w - 1, GY]);
+      else cats.push([376, GY - 9]);
     }
     sign(x + (lv ? w / 2 : 30), y - (lv ? (lv >= 2 ? 19 : 16) : 12), $t('yard.drawYard.granary_pips', { pips: pips(lv, 3) }));
     hit(x, y - 12, x + Math.max(w, 60), GY, { tab: 'ludus', school: true, fac: 'stores' });
@@ -2628,7 +2774,7 @@ function drawYard(cv, T) {
   // door, and the wet where the baths' water runs away (the snow, when it lies, lies over all of it)
   { const sl = F.stables | 0, gv = F.stores | 0, bl = F.baths;
     if (sl >= 1) for (let q = 0, sw2 = [0, 38, 46, 52][sl]; q < sw2 / 2; q++) R(416 + Math.floor(wildHash(q, 5, 1530) * (sw2 - 4)), GY + 1 + Math.floor(wildHash(5, q, 1531) * 6), 2 + (q % 2), 1, q % 3 ? '#d9c070' : '#b89a4a');
-    for (let q = 0; q < 9; q++) R((gv ? 326 + [0, 38, 46, 54][gv] - 18 : 362) + Math.floor(wildHash(q, 9, 1532) * 14), GY + 1 + Math.floor(wildHash(9, q, 1533) * 4), 1, 1, q % 2 ? '#e6c98a' : '#f0dca8');
+    for (let q = 0; q < 9; q++) R((gv ? GRANARY_X + GRANARY[gv].w - 18 : 362) + Math.floor(wildHash(q, 9, 1532) * 14), GY + 1 + Math.floor(wildHash(9, q, 1533) * 4), 1, 1, q % 2 ? '#e6c98a' : '#f0dca8');
     if (bl >= 1) { const dx0 = BATH_X + BATHS[bl].w - 4; for (let q = 0; q < 9; q++) R(dx0 + q * 2, GY + q, 5 - (q >> 2), 1, 'rgba(70,45,20,.22)'); for (let q = 1; q < 8; q += 2) R(dx0 + q * 2 + 1, GY + q, 2, 1, 'rgba(200,232,248,.45)'); } }
   const gl = F.ground, posts = trainingPosts(gl);
   yardStill(ctx, trainingSand, 22, 138, 436, 50, gl);
@@ -2722,7 +2868,12 @@ function drawYard(cv, T) {
   }
   {
     const shadow = (x, y, w) => { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(x - 1, y - 1, w + 2 + Math.round(sky.shadow.len / 3), 2); };
-    const jar = (x, y, c) => { R(x - 2, y - 9, 5, 8, c); R(x - 1, y - 12, 3, 3, c); R(x - 3, y - 11, 1, 3, shade(c, 0.7)); R(x + 3, y - 11, 1, 3, shade(c, 0.7)); R(x - 2, y - 9, 1, 8, shade(c, 0.8)); R(x - 1, y - 1, 3, 1, shade(c, 0.6)); };
+    const jar = (x, y, c) => {
+      R(x - 1, y - 12, 3, 12, '#7c4129'); R(x - 2, y - 9, 5, 7, '#8a482b');
+      R(x - 1, y - 11, 2, 10, c); R(x - 2, y - 9, 4, 6, c); R(x - 2, y - 12, 5, 1, '#e6a765');
+      for (const d of [-1, 1]) { R(x + d * 2, y - 11, 1, 1, c); R(x + d * 3, y - 11, 1, 3, '#934d2a'); }
+      R(x - 2, y - 7, 5, 1, '#843827'); R(x - 1, y - 8, 3, 1, '#ffd693'); R(x - 1, y - 6, 1, 2, '#e6a765');
+    };
     // the stores: jars of oil and wine, more of them the better the house eats
     things.push({ y: GY + 3, draw: () => { shadow(329, GY + 3, 8 + G.ration * 7); for (let i = 0; i <= G.ration + 1; i++) jar(332 + i * 7, GY + 3 - (i % 2), i % 2 ? '#b8703c' : '#c98a4a'); } });
     // a handcart and a heap of straw against the wall by the gate
@@ -2733,18 +2884,20 @@ function drawYard(cv, T) {
       R(476, GY - 14, 18, 5, '#d9c070'); R(478, GY - 16, 14, 2, '#e6d088'); for (let i = 0; i < 6; i++) R(477 + i * 3, GY - 13 + (i % 2), 1, 3, '#b89a4a');
     } });
     // the kitchen garden beside the granary: beds of greens behind a wattle hurdle; and, at the last, a pig
-    if ((F.stores | 0) >= 2) things.push({ y: GY + 2, draw: () => {
-      const gx = 386, n = (F.stores | 0) >= 3 ? 3 : 2;
-      R(gx, GY - 1, 24, 2 + n * 3, '#5a4026'); R(gx, GY - 1, 24, 1, '#6e5032');
-      const se = sceneSeason();      // the beds turn with the year: green in spring, in fruit through summer and autumn as the leaves rust, and dug over to stubble in winter
-      for (let r = 0; r < n; r++) for (let q = 0; q < 7; q++) { const lx = gx + 1 + q * 3 + (r % 2), ly = GY + r * 3; if (se === 3) { if ((q + r) % 2) R(lx, ly + 1, 1, 1, '#7a745a'); continue; } R(lx, ly, 2, 2, seasonHex((q + r) % 3 ? '#5f8f3f' : '#7fae4f', se)); if (se > 0 && (q + r * 2) % 5 === 0) R(lx, ly - 1, 1, 1, r === 1 ? '#c23b2e' : '#e8d24a'); }
-      for (let q = 0; q < 5; q++) R(gx - 1 + q * 6, GY - 5, 1, 5, '#7a5a2a'); R(gx - 1, GY - 4, 26, 1, '#94703f'); R(gx - 1, GY - 2, 26, 1, '#7a5a2a');
-    } });
+    if ((F.stores | 0) >= 2) {
+      const beds = F.stores, foot = 125 + beds * 4;
+      stands(385, 410, foot);
+      things.push({ y: foot, draw: () => {
+        yardStill(ctx, kitchenGarden, 385, 111, 26, foot - 110, beds * 4 + sceneSeason());
+        snowOn(385, 114, 26, 1, 1); snowOn(385, 120, 26, 1, 1);
+        for (let i = 0; i < beds; i++) snowOn(385, 127 + i * 4, 26, 1, 1);
+      } });
+    }
     if ((F.stores | 0) >= 3) { const asleep = sky.night >= 0.5, ph = asleep ? 0 : T * 0.22, px = Math.round(392 + Math.sin(ph) * 9), py = GY + 15, d = Math.cos(ph) > 0 ? 1 : -1;      // (at night it stands where it is, asleep)
       stands(px - 8, px + 8, py);
       things.push({ y: py, draw: () => animal('pig', px, py, d, { seed: 2, moving: !asleep && Math.abs(Math.cos(ph)) > 0.3, walk: px * 0.9, low: !asleep && Math.sin(T * 2.4) > 0.5 ? 2 : 0 }) }); }      // (rooting, between one step and the next)
     if (sky.night < 0.5 && wx.rain < 0.3 && !(wx.snow > 0.3)) {       // hens about the granary door, by day and in the dry: not in rain, nor in falling snow
-      const roost = clamp((sky.night - 0.3) / 0.2, 0, 1), rx = 326 + [46, 26, 34, 42][F.stores | 0], ry = GY + 2;      // (as the light goes they make for the door, one behind another, and are in by dark)
+      const roost = clamp((sky.night - 0.3) / 0.2, 0, 1), rx = F.stores ? GRANARY_X + GRANARY[F.stores].w - 12 : 372, ry = GY + 2;      // (as the light goes they make for the door, one behind another, and are in by dark)
       for (let i = 0; i < 3; i++) {
         const ph = T * 0.35 + i * 2.1, rk = clamp(roost * 1.5 - i * 0.25, 0, 1); if (rk >= 1) continue;
         const ox = (340 + Math.sin(ph) * 16 + i * 14) * (1 - rk) + rx * rk, oy = Math.round((GY + 9 + i * 4 + Math.round(Math.sin(ph * 1.7) * 2)) * (1 - rk) + ry * rk);      // where its round has it
@@ -2767,17 +2920,11 @@ function drawYard(cv, T) {
           else { const far = Math.hypot(h.x, h.y); back = far > 0.5 && (!here || Math.hypot(ox - yardGuest.x, (oy - yardGuest.y) * 1.6) > 40); if (back) { const st = Math.min(far, 17 * dt); h.x -= h.x / far * st; h.y -= h.y / far * st; } }
         }
         const air = h.kick, up = !air && h.fly > 0, hx = Math.round(ox + h.x), hy = oy + Math.round(h.y), by = hy - (air ? Math.round(h.z) : up ? Math.round(Math.sin((1 - h.fly / HEN_FLY) * Math.PI) * 9) : 0);
-        const d = air || up ? (h.vx > 0 ? 1 : -1) : back ? (h.x > 0 ? -1 : 1) : Math.cos(ph) > 0 ? 1 : -1, peck = !up && !air && !back && Math.sin(T * 3 + i * 1.3) > 0.6 ? 1 : 0, col = i === 1 ? '#8a5a32' : '#f1ead8', dark = i === 1 ? '#6b4526' : '#d8d0bc';
+        const d = air || up ? (h.vx > 0 ? 1 : -1) : back ? (h.x > 0 ? -1 : 1) : Math.cos(ph) > 0 ? 1 : -1, peck = !up && !air && !back && Math.sin(T * 3 + i * 1.3) > 0.6, col = i === 1 ? '#8a5a32' : '#f1ead8';
         Object.assign(h, { hx, hy, by, col, box: [hx - 6, by - 10, hx + 6, hy + 2], seen: performance.now() });      // where a click finds it
-        const q = air ? ((Math.round(h.spin / (Math.PI / 2)) % 4) + 4) % 4 : 0, cy = by - 4;      // a quarter turn at a time as it goes over
-        const P = (x, y, w, hh, c) => { const rx = x - hx, ry = y - cy; if (q === 1) R(hx - ry - hh, cy + rx, hh, w, c); else if (q === 2) R(hx - rx - w, cy - ry - hh, w, hh, c); else if (q === 3) R(hx + ry, cy - rx - w, hh, w, c); else R(x, y, w, hh, c); };
         things.push({ y: hy, draw: () => {
           ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(hx - 3, hy - 1, 6, 1);
-          P(hx - 2, by - 4, 5, 3, col); P(hx - 3 * d - (d < 0 ? 0 : 1), by - 5, 2, 2, dark);      // body and tail
-          P(hx + 2 * d, by - 6 + peck * 2, 2, 2, col); P(hx + 2 * d + (d > 0 ? 2 : -1), by - 5 + peck * 2, 1, 1, '#e3b04a'); P(hx + 2 * d, by - 7 + peck * 2, 1, 1, '#c23b2e');
-          if (up || air) { if (Math.floor(T * 16 + i) % 2) P(hx - 1, by - 7, 3, 3, dark); else P(hx - 1, by - 2, 3, 2, dark); }      // its wings going
-          if (air) { P(hx - 1, by - 1, 1, 2, '#e3b04a'); P(hx + 1, by - 1, 1, 2, '#e3b04a'); }      // and its legs in the air with it
-          else if (!up) { R(hx - 1, hy - 1, 1, 1, '#e3b04a'); R(hx + 1, hy - 1, 1, 1, '#e3b04a'); }
+          yardHen(R, h, i, d, peck, T);
         } });
       }
       // the feathers a kick knocks out of a hen: up, then drifting down and lying a moment before they are gone

@@ -11260,6 +11260,66 @@ test('the training ground: the men can walk around the equipment at every level 
   } finally { yardStill = still; yardForce = force; }
 }));
 
+test('the school granary: the beds turn with the year and the hens go in before dark', () => wholeGame()(function () {
+  titleEnd();
+  const cv = document.createElement('canvas'), force = yardForce, still = yardStill, animal = yardAnimal, hen = yardHen;
+  cv.width = 1180; cv.height = 380;
+  let beds, hens, pigs, cats;
+  yardStill = (ctx, draw, x, y, w, h, variant) => {
+    if (draw === kitchenGarden) {
+      beds = [];
+      draw((...dot) => beds.push(dot), variant);
+    }
+    still(ctx, draw, x, y, w, h, variant);
+  };
+  yardAnimal = (ctx, kind, x, y, d, o) => {
+    if (!o.cut && !o.lightOnly) {
+      if (kind === 'pig') pigs++;
+      if (kind === 'cat') cats++;
+    }
+    animal(ctx, kind, x, y, d, o);
+  };
+  yardHen = (...args) => { hens++; hen(...args); };
+  const frame = (day, u, weather) => {
+    G.day = day; yardForce = { u, weather };
+    beds = null; hens = pigs = cats = 0;
+    const before = JSON.stringify(G);
+    drawYard(cv, 5);
+    assert(before === JSON.stringify(G), 'painting the granary changed the school');
+    assert(pigs === (G.fac.stores === 3 ? 1 : 0), 'the pig is missing or too early');
+  };
+  try {
+    for (const lv of [0, 1, 2, 3, 0]) {
+      G.fac.stores = lv;
+      const views = new Set();
+      for (const day of [1, 15, 29, 42]) {
+        frame(day, 0.3, 'clear');
+        const hit = yardHits.find(h => h.fac === 'stores');
+        assert(hit && hit.school && hit.x0 === 326 && hit.x1 === 386 && hit.y0 === [104, 76, 70, 62][lv] && hit.y1 === YARD.GY, 'the granary lost its place in the yard');
+        assert(cats === 1 && hens === 3, 'the stores lack their cat or hens on a dry day');
+        assert(!!beds === (lv >= 2), 'the kitchen garden does not follow the second improvement');
+        if (beds) {
+          views.add(JSON.stringify(beds));
+          const edge = Math.max(...beds.map(([, y, , h]) => y + h - 1));
+          const goal = sceneSpot('ludus', 398, edge);
+          assert(edge === (lv === 2 ? 133 : 137) && guestIn(yardSolid, 398, edge) && !guestIn(yardSolid, goal.x, goal.y), 'a bed is missing or can be walked over');
+        }
+      }
+      assert(views.size === (lv >= 2 ? 4 : 0), 'the garden has missed a season');
+      for (const args of [[1, 0.86, 'clear'], [1, 0.3, 'rain'], [42, 0.3, 'rain']]) {
+        frame(...args);
+        assert(!hens && !cats, 'hens or cat left out in the dark, rain or snow');
+      }
+    }
+    for (const d of [-1, 1]) for (const turn of [0, 1, 2, 3]) for (const t of [0, 0.07]) {
+      const h = { hx: 0, by: 0, kick: true, spin: turn * Math.PI / 2, col: '#f1ead8' };
+      hen((x, y, w, height) => assert(x >= -6 && x + w <= 6 && y >= -10 && y + height <= 2, 'a wing is outside the click on a hen'), h, 0, d, false, t);
+    }
+  } finally {
+    yardForce = force; yardStill = still; yardAnimal = animal; yardHen = hen;
+  }
+}));
+
 test('the school baths: steam comes from the vent, the furnace lights after dark and only the open trough freezes', () => wholeGame()(function () {
   titleEnd();
   const cv = document.createElement('canvas'), force = yardForce, steam = bathSteam, water = shadeWater, flame = sceneFlame, towel = bathTowel;
