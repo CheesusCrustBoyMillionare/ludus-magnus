@@ -32,8 +32,8 @@ function yardAgent(key, x, y) {
   return yardAgents[key] || (yardAgents[key] = { gid: +String(key).slice(1) || 0, x, y, tx: x, ty: y, wait: rand(0.5, 3), face: 1, walk: 0, moving: false, act: 'idle', n: 0 });
 }
 // Returns true once he has arrived and finished waiting, and so needs something new to do.
-function agentMove(a, dt, speed) {
-  const dx = a.tx - a.x, dy = a.ty - a.y, d = Math.hypot(dx, dy);
+function agentMove(a, dt, speed, via) {
+  const dx = (via ? via.x : a.tx) - a.x, dy = (via ? via.y : a.ty) - a.y, d = Math.hypot(dx, dy);
   if (d > 0.8) {
     const s = Math.min(d, speed * dt);
     a.x += dx / d * s; a.y += dy / d * s; if (Math.abs(dx) > 0.5) a.face = dx > 0 ? 1 : -1;
@@ -2722,6 +2722,131 @@ function yardNames(ctx, R, men, signs, sel, show) {
   }
 }
 
+// The rope dips between the pegs. The tunics hang by their shoulders, the blankets folded over the line.
+function yardWash(ctx, R, T, x, w, wx, dry) {
+  const y = YARD.GY - 43, sag = i => Math.round(2 * Math.sin(Math.PI * i / w));
+  for (let i = 3; i < w - 3;) {
+    const start = i, drop = sag(i++);
+    while (i < w - 3 && sag(i) === drop) i++;
+    R(x + start, y + drop, i - start, 1, '#835831');
+  }
+  for (const i of [3, w - 4]) { R(x + i, y - 1, 2, 3, '#503023'); R(x + i, y - 1, 1, 1, '#d09b53'); }
+  if (!dry) return;
+  const pieces = Math.floor((w - 9) / 14), step = (w - 9) / pieces;
+  for (let i = 0; i < pieces; i++) {
+    const at = Math.round(4 + step * (i + 0.5)), cx = x + at, top = y + sag(at), shirt = !(i % 3);
+    const col = ['#e8dfbd', '#b85035', '#6994b0', '#f4e8cd', '#cc9949'][i % 5], stripe = shirt ? '#9f3b2c' : '#ffe4ae';
+    const sw = sceneSwing(T, cx, wx.gust, shirt ? 0.85 : 0.6), h = shirt ? 8 : 6 + i % 2;
+    const cloth = (dx, dy, b, a, c) => sceneCloth(ctx, cx + dx, top + dy, b, a, c, sw, top);
+    if (shirt) { cloth(-5, 1, 10, 3, col); cloth(-5, 3, 10, 1, stripe); }
+    cloth(-3, 0, 6, h, col); cloth(-3, 1, 1, h - 1, shade(col, 0.72)); cloth(1, 0, 1, h, shade(col, 1.12));
+    cloth(-3, h - 2, 6, 1, stripe);
+    if (shirt) { cloth(-1, 0, 2, 1, '#69452d'); cloth(0, 1, 1, 2, stripe); }
+    else cloth(-3, 1, 6, 1, stripe);
+    for (const dx of [-3, 2]) { R(cx + dx, top - 1, 1, 3, '#714825'); R(cx + dx, top - 1, 1, 1, '#edc483'); }
+  }
+}
+
+// The pot hangs from the back of the tripod so the cook can reach in from the left.
+function yardHearth(ctx, R, T, wx, dark, fires) {
+  R(104, 160, 23, 3, 'rgba(48,20,12,.22)');
+  for (const x of [106, 110, 114]) {
+    R(x, 158, 4, 3, '#4d2a1b'); R(x + 1, 158, 2, 2, '#bd4723'); R(x + 1, 159, 1, 1, '#ffb242');
+    R(x - 1, 160, 4, 2, '#665145'); R(x, 160, 2, 1, '#c28a5e');
+  }
+  sceneFlame(ctx, T, 112, 159, 5, null, wx);
+  if (dark) fires.push([112, 158, 14]);
+  for (let i = 0; i < 6; i++) for (const d of [-1, 1]) {
+    const x = 112 + (i + 1) * d;
+    R(x - 1, 144 + i * 3, 2, 3, '#39231c'); R(x, 144 + i * 3, 1, 3, '#99603a');
+  }
+  R(110, 143, 4, 2, '#513927'); R(110, 144, 4, 1, '#d29748'); R(111, 145, 1, 5, '#423330');
+  R(107, 151, 10, 5, '#2b2426'); R(108, 156, 8, 1, '#84351d'); R(109, 156, 5, 1, '#e1682a');
+  R(108, 152, 7, 3, '#544349'); R(109, 152, 2, 2, '#968486'); R(106, 149, 12, 3, '#352e33');
+  R(106, 150, 12, 1, '#958285'); R(108, 149, 8, 1, '#cc6a28');
+  for (let i = 0; i < 3; i++) R(109 + i * 3, 149 - (Math.sin(7 * T + 2 * i) > 0.65 ? 1 : 0), 1, 1, i === 1 ? '#a6bb47' : '#ffcf78');
+  // An oil jar with two handles and a painted band.
+  R(120, 154, 8, 4, '#6e3625'); R(121, 153, 6, 8, '#af502c'); R(122, 161, 4, 1, '#643128'); R(122, 150, 4, 4, '#a54c2c');
+  R(121, 150, 6, 1, '#f4ae60'); R(121, 157, 6, 1, '#f0c477'); R(122, 154, 1, 3, '#ed9456'); R(125, 154, 2, 3, '#7d341f');
+}
+
+function yardBrazier(ctx, R, T, wx, lit, fires) {
+  R(130, 150, 12, 2, 'rgba(0,0,0,.2)');
+  for (const x of [132, 138]) { R(x, 140, 2, 11, '#3e2821'); R(x, 143, 1, 6, '#be7c41'); R(x - 1, 149, 4, 2, '#68402a'); }
+  R(133, 145, 6, 1, '#57301e'); R(132, 138, 8, 6, '#583223'); R(131, 139, 10, 3, '#8d4726');
+  for (const x of [132, 135, 138]) R(x, 140, 1, 2, lit ? '#ffc04b' : '#322421');
+  R(130, 137, 12, 2, '#39231e'); R(130, 138, 12, 1, '#d1934b'); R(132, 136, 8, 2, lit ? '#da5324' : '#392829');
+  if (lit) { sceneFlame(ctx, T, 136, 137, 10, null, wx); fires.push([136, 134, 24]); }
+}
+
+// The master's mantle is fastened at one shoulder. His hand goes out to the man whose record is open.
+function yardMaster(who, x, y, d, moving, walk, kick) {
+  const o = { tunic: '#f1ead8', hair: '#4a3320', moving, walk, item: 'lanista', stripe: '#7a2a8a', cloak: '#702357', laurel: true, kick };
+  if (!moving && kick === undefined) {
+    const dx = who && (who.x - x) * d - 9, dy = who && who.y - y - 4, scale = who && 9 / Math.max(9, Math.hypot(dx, dy));
+    o.hand = who ? [2 + Math.round(dx * scale), -26 + Math.round(dy * scale)] : [1, -19];
+    if (who) o.face = dy < -7 ? 'up' : 'down';
+  }
+  const fold = moving && Math.sin(walk) < 0 ? 2 : 1;
+  o.on = (P, A) => {
+    P(-5 - fold, -23, 2 + fold, 11, '#702357'); A(-5 - fold, -14, 2 + fold, 1, '#eca741');
+    A(-4, -12, 8, 1, '#893260'); A(-4, -11, 8, 1, '#d9a344');
+    P(-1, -27, 3, 3, '#b6761d'); A(0, -27, 1, 2, '#fff3a1'); A(-1, -26, 3, 1, '#f9c859');
+  };
+  return o;
+}
+
+// A message tied up with the seal of the house that sent it.
+function yardLetter(P, A) {
+  P(5, -24, 4, 9, '#eedaa9'); A(5, -24, 1, 9, '#bc8847'); A(5, -20, 4, 1, '#9e3121');
+  P(7, -21, 3, 3, '#b82e24'); A(8, -21, 1, 2, '#ff9760');
+}
+
+// The porter raises his lamp to look at whoever comes in after dark.
+function yardLamp(T, high) {
+  const y = high ? -28 : -21;
+  return { hand: [7, y], on: (P, A) => {
+    P(8, y + 1, 1, 4, '#72452a'); P(5, y + 4, 7, 8, '#8d5324'); A(6, y + 5, 5, 6, '#ff9725');
+    A(7, y + 6, 3, 5, '#ffcb47'); A(8, y + (Math.sin(T * 9) > 0 ? 6 : 7), 1, 4, '#fffbd6');
+    P(4, y + 4, 9, 1, '#44251c'); A(6, y + 4, 6, 1, '#db9637');
+  } };
+}
+
+// The cook draws his ladle round the rim, then lifts a spoonful to see how it is coming along.
+function yardLadle(T) {
+  const p = T * 2.4, lift = Math.round(9 * clamp((Math.cos(p * 0.5) - 0.6) * 2.5, 0, 1));
+  const x = 11 + Math.round(2 * Math.sin(p)) - Math.round(lift / 3), y = -15 - lift;
+  return { hand: [6 + Math.round(Math.sin(p)), -21 - Math.round(lift * 0.65)], face: 'down', held: { to: [x, y], c: '#8c5328' },
+    on: (P, A) => {
+      P(x - 1, y - 1, 4, 2, '#694037'); A(x - 1, y - 1, 4, 1, '#da9142'); A(x, y - 1, 1, 1, '#ffe193');
+    } };
+}
+
+// The water carrier tips his pail over the trough and shakes the last drops off its lip.
+function yardPail(T) {
+  const p = T % 3, tip = p < 2, y = tip ? -23 : -20;
+  return { hand: [6, y], face: 'down', on: (P, A) => {
+    for (let i = 0; i < 6; i++) {
+      const x = 7 + i, top = y + (tip ? i >> 1 : 0);
+      P(x, top, 1, 6, i < 2 ? '#81512c' : '#b5783d'); A(x, top + 4, 1, 1, '#4b3730'); A(x, top, 1, 1, tip ? '#86c4df' : '#4b3730');
+    }
+    if (tip) {
+      P(13, y + 2, 1, 2, '#addbec');
+      const bottom = y + 4 + Math.round(6 * Math.min(1, p * 4)), top = y + 4 + Math.round(6 * Math.max(0, (p - 1.6) * 2.5));
+      for (let j = top; j < bottom; j++) A(13 + (j > -18 ? 1 : 0), j, 1, 1, (j + Math.floor(T * 15)) % 3 ? 'rgba(117,193,222,.88)' : 'rgba(223,250,255,.9)');
+    }
+  } };
+}
+
+function yardSweep(T) {
+  const reach = Math.round(3 * Math.sin(T * 4)), x = 7 + reach;
+  return { hand: [4 + Math.round(reach / 2), -21], face: 'down', held: { to: [x, -4], c: '#835028' },
+    on: (P, A) => {
+      P(x - 2, -5, 5, 4, '#d09d46'); P(x - 3, -2, 7, 2, '#cca151'); A(x - 2, -5, 5, 1, '#9a3b21');
+      for (let i = -2; i <= 2; i += 2) A(x + i, -3, 1, 3, '#976533');
+    } };
+}
+
 function drawYard(cv, T) {
   YARD.S = cv.width / 590;                    // whatever whole number of canvas pixels to the unit the screen calls for (see fitScenes in main.js)
   const main = cv.getContext('2d'), GY = YARD.GY, F = G.fac, t = tier();
@@ -2922,15 +3047,8 @@ function drawYard(cv, T) {
     // the life of the place: washing strung along the wall over the doors by day (taken in at dusk and in the wet), a
     // bench between the first two doors with the dice and a cup left on it, a broom by the last door, and the bowls of
     // the last meal stacked by the first
-    { const step = w / bays, dry = sky.night < 0.6 && wx.rain < 0.15 && wx.snow < 0.15, ly = GY - 43;
-      R(x + 3, ly, w - 6, 1, '#8a7a5a'); R(x + 3, ly - 1, 1, 3, '#5e4426'); R(x + w - 4, ly - 1, 1, 3, '#5e4426');
-      if (dry) for (let q = 0; q * 13 + 10 < w - 14; q++) {
-        const cx = x + 8 + q * 13 + (q * 5) % 4, sw = sceneSwing(T, cx, wx.gust || 0, 0.7);
-        sceneCloth(ctx, cx, ly + 1, 6, 5 + (q * 3) % 4, ['#e8e2d0', '#b85a48', '#8fa8c8', '#d8c9a2', '#a8452e'][q % 5], sw, ly + 1);
-        sceneCloth(ctx, cx, ly + 1, 1, 5 + (q * 3) % 4, 'rgba(58,24,12,.23)', sw, ly + 1);
-        sceneCloth(ctx, cx, ly + 4 + (q * 3) % 4, 6, 1, 'rgba(255,239,201,.44)', sw, ly + 1);
-        R(cx + 1, ly, 1, 2, '#704728'); R(cx + 4, ly, 1, 2, '#704728');
-      }
+    { const step = w / bays;
+      yardWash(ctx, R, T, x, w, wx, sky.night < 0.6 && wx.rain < 0.15 && wx.snow < 0.15);
       const bw = Math.min(16, Math.floor(step) - 16), bx = Math.round(x + step - bw / 2), lx2 = x + w - 4;
       R(bx, GY - 7, bw, 2, '#94703f'); R(bx, GY - 7, bw, 1, '#b08a56'); R(bx + 1, GY - 5, 1, 5, '#5e4426'); R(bx + bw - 2, GY - 5, 1, 5, '#5e4426'); R(bx + 2, GY - 9, 1, 1, '#f1ead8'); R(bx + 4, GY - 8, 1, 1, '#f1ead8'); R(bx + bw - 4, GY - 10, 2, 3, '#b5653a');
       R(lx2, GY - 22, 1, 20, '#7a5a2a'); R(lx2 - 1, GY - 4, 3, 4, '#c8a85a'); R(x + 3, GY - 3, 5, 3, '#b5653a'); R(x + 3, GY - 3, 5, 1, '#d98a5a'); R(x + 4, GY - 5, 3, 2, '#b5653a'); }
@@ -3086,7 +3204,7 @@ function drawYard(cv, T) {
       }
       for (let q = 0; q < nl; q++) { const lx = x + 31 - Math.floor(nl * 3 / 2) + q * 3; if (t >= 3 && lx > x + 23 && lx < x + 37) continue; R(lx, GY - 59, 2, 4, '#a8261c'); R(lx + (q % 2), GY - 59 + (q * 7) % 3, 1, 1, '#efe6cf'); }
       R(x + 55, GY - 6, 7, 2, '#7a5a2a'); R(x + 55, GY - 6, 7, 1, '#94703f'); R(x + 56, GY - 4, 1, 4, '#5e4426'); R(x + 60, GY - 4, 1, 4, '#5e4426');
-      R(x + 58, GY - 11, 3, 5, '#3a2a1c'); R(x + 59, GY - 10, 1, 3, sky.night > 0.25 ? '#ffd27a' : '#8a6a3a'); R(x + 59, GY - 12, 1, 1, '#8d9094'); if (sky.night > 0.25) fires.push([x + 59, GY - 9, 7]); }
+      if (sky.night <= 0.5) { R(x + 58, GY - 11, 3, 5, '#3a2a1c'); R(x + 59, GY - 10, 1, 3, sky.night > 0.25 ? '#ffd27a' : '#8a6a3a'); R(x + 59, GY - 12, 1, 1, '#8d9094'); } }
     const champ = typeof titleYours === 'function' && titleYours();
     yardBanners(ctx, R, T, wx, t >= 2, champ);
     for (const tx of [511, 563]) {
@@ -3192,11 +3310,12 @@ function drawYard(cv, T) {
     yardStill(ctx, trainingRack, 444, 128, 37, 42, gl);
     snowOn(450, 149, 24, 1, 1); snowOn(446, 153, 7, 1, 1); snowOn(472, 153, 7, 1, 1);
   } });
-  // the cook's pot on its tripod before the barracks, over its embers, with a jar beside it: it steams by day, and the
-  // embers show and light the sand about them when the light goes
-  stands(106, 118, 162);
-  things.push({ y: 162, draw: () => { const em = sky.night > 0.25; thrown(107, 162, 10, 14); R(107, 148, 1, 14, '#3a2a1c'); R(116, 148, 1, 14, '#3a2a1c'); R(108, 147, 8, 1, '#3a2a1c'); R(111, 145, 2, 3, '#3a2a1c'); R(112, 148, 1, 5, '#5a5a60'); R(108, 153, 8, 5, '#3a3a40'); R(108, 153, 8, 1, '#5a5a60'); R(109, 154, 1, 3, '#55555c');
-    R(109, 159, 6, 2, '#5a3a24'); R(110, 159, 4, 1, em ? '#f5a03a' : '#a8452e'); if (em) fires.push([112, 158, 11]); else if (wx.rain < 0.3) smoke(112, 151, 1, '#e8e4dc'); R(121, 157, 4, 5, '#b5653a'); R(121, 157, 4, 1, '#d98a5a'); R(122, 155, 2, 2, '#b5653a'); } });
+  stands(105, 127, 162);
+  things.push({ y: 162, draw: () => {
+    thrown(105, 162, 14, 18);
+    yardHearth(ctx, R, T, wx, sky.night > 0.25, fires);
+    if (wx.rain < 0.3) smoke(112, 148, 2, '#fff7df');
+  } });
   stands(168, 190, 167);
   things.push({ y: 167, draw: () => {
     thrown(168, 167, 22, 9); trainingTrough(R, T, gl, snowK > 0.3); snowOn(167, 155, 24, 1, 1);
@@ -3295,7 +3414,10 @@ function drawYard(cv, T) {
     {                                           // the yard dog: lies before the barracks with his nose to its brazier, clear of where the men rest, of the pot and of the trough; lifts his head by day, sleeps at night
       const dx = 154, dy = GY + 25, awake = sky.night < 0.5;
       stands(dx - 14, dx + 14, dy);      // (he lies as long as his body and his legs out before and behind him)
-      things.push({ y: dy, draw: () => animal('hound', dx, dy, -1, { c: '#8a6a4a', seed: 1, lie: true, up: awake && Math.sin(T * 0.4) > 0.3, wag: awake }) });
+      things.push({ y: dy, draw: () => {
+        const cook = G.staff.cook && yardAgents.cook, hopeful = guestNear(dx, dy) || cook && !cook.n && !cook.moving;
+        animal('hound', dx, dy, -1, { c: '#966442', seed: 1, lie: true, up: awake && (hopeful || Math.sin(T * 0.4) > 0.3), wag: awake && !!hopeful });
+      } });
     }
   }
   {
@@ -3333,7 +3455,8 @@ function drawYard(cv, T) {
     if ((G.fac.stables || 0) >= 1) { stands(553, 586, GY + 9);
       stands(544, 553, GY + 9);
       things.push({ y: GY + 9, draw: () => {
-        const frozen = snowK > 0.3, dip = frozen ? 0 : Math.sin(T * 0.66);
+        const groom = yardAgents.groom, fed = groom && groom.n === 1 && !groom.moving && Math.abs(groom.x - groom.tx) < 1;
+        const frozen = snowK > 0.3, dip = fed ? 0.56 : frozen ? 0 : Math.sin(T * 0.66);
         R(556, 118, 3, 19, '#4c321d'); R(557, 118, 1, 19, '#bc8248'); R(556, 121, 3, 2, '#ddba75');
         stableTrough(R, 544, 136, T, frozen); snowOn(556, 117, 3, 1, 1);
         animal('mule', 572, GY + 9, -1, { seed: 3, load: 'cloth', on: stableTack, graze: dip > 0.65, over: 7, low: Math.round(clamp((dip - 0.45) * 45, 0, 9)) });
@@ -3343,8 +3466,8 @@ function drawYard(cv, T) {
     { const asked = (G.contracts || []).find(c => c.asked), req = G.request && !G.request.done ? G.request : null, k = asked ? asked.patron : req ? req.patron : null;
       if (k && sky.night < 0.7) { const c = k === 'temple' ? '#f1ead8' : k === 'guild' ? '#c9a21e' : '#7a2a8a', gk = clamp((sky.night - 0.5) / 0.2, 0, 1), wx0 = Math.round(522 + 16 * gk), wy0 = Math.round(GY + 13 - 11 * gk);      // (he does not wait the night out: at dusk he goes out by the gate, and is back in the morning)
         stands(wx0 - 1, wx0 + 1, wy0);
-        things.push({ y: wy0, draw: () => person(wx0, wy0, gk ? 1 : -1, { tunic: c, hair: '#2a1c14', item: 'scroll', moving: gk > 0, walk: T * 8 }) });
-        if (!gk) label(522, GY + 22, k === 'temple' ? $t('yard.drawYard.from_the_temple') : k === 'guild' ? $t('yard.drawYard.from_the_guild') : $t('yard.drawYard.from_the_magistrate')); } }
+        things.push({ y: wy0, draw: () => person(wx0, wy0, gk ? 1 : -1, { tunic: c, cloak: shade(c, 0.7), hair: '#2a1c14', item: 'scroll', hand: [4, -21], on: yardLetter, moving: gk > 0, walk: T * 8 }) });
+        if (!gk) label(530, GY - 39, k === 'temple' ? $t('yard.drawYard.from_the_temple') : k === 'guild' ? $t('yard.drawYard.from_the_guild') : $t('yard.drawYard.from_the_magistrate')); } }
   }
   yardSel = null;
   // The light on the men at their training, as it is on men in a fight (sprLight, in combat.js). By day an edge of
@@ -3362,7 +3485,7 @@ function drawYard(cv, T) {
   const people = [], person = (X, Y, d, o) => { const q = Object.assign({ light: manSun }, o); if (((wx.rain || 0) > 0.25 || (wx.snow || 0) > 0.25) && q.hood === undefined && q.tunic) q.hood = shade(q.tunic, 0.62); yardPerson(ctx, X, Y, d, q); people.push({ x: X, y: Y, d, o: q }); };
   // (and an animal of the yard is lit as they are: animal, which is yardAnimal)
   const animal = (kind, X, Y, d, o) => { const q = Object.assign({ light: manSun, T }, o); yardAnimal(ctx, kind, X, Y, d, q); people.push({ x: X, y: Y, d, o: q, kind }); };
-  for (const [cx, cy] of cats) things.push({ y: cy, draw: () => animal('cat', cx, cy, 1, { c: '#8a7a6a', seed: 9 }) });
+  for (const [cx, cy] of cats) things.push({ y: cy, draw: () => animal('cat', cx, cy, -1, { c: '#b27342', seed: 9, lie: !guestNear(cx, cy) && Math.sin(T * 0.25) < -0.4 }) });
   const manGlow = sp => {
     const n = sky.night, FIRE = '255,168,84', MOON = '150,172,240';
     let la = 0, lc = FIRE, ra = 0, rc = FIRE, ta = 0, tc = FIRE;
@@ -3464,7 +3587,14 @@ function drawYard(cv, T) {
 
     // The porter stands at the other post when the mule is at its trough.
     { const left = F.stables >= 1, px = left ? 513 : sky.night > 0.5 ? 560 : 556, py = GY + 3; stands(px - 1, px + 1, py);
-      things.push({ y: py, draw: () => person(px, py, left ? 1 : -1, { tunic: '#6a4a2a', hair: '#9a9a9a', item: 'staff' }) }); }
+      things.push({ y: py, draw: () => {
+        const d = left ? 1 : -1, o = { tunic: '#865631', cloak: '#693029', hair: '#9a9a9a', item: 'staff' };
+        if (sky.night > 0.5) {
+          Object.assign(o, yardLamp(T, guestNear(px, py)));
+          fires.push([px + (d > 0 ? 8 : -9), py + o.hand[1] + 8, 13]);
+        }
+        person(px, py, d, o);
+      } }); }
     // On a week of games the town comes to look in, one man with a child on the sand before him.
     if (gamesNow && wx.rain < 0.3 && !(wx.snow > 0.3)) {
       [[541, GY + 1, -1, '#4a6a8a', '#2a1c14'], [547, GY + 2, -1, '#c9a21e', '#5a3a22'], [529, GY + 4, 1, '#8a3a5a', '#3a2a1c'], [523, GY + 6, 1, '#5f7f3f', '#c9c2b2']].forEach(([ox, oy, od, tc, hc], i) => {
@@ -3475,67 +3605,136 @@ function drawYard(cv, T) {
   // ---- people going about their day ----
   const dt = clamp(T - yardPrev, 0, 0.1); yardPrev = T;
   const night = sky.night > 0.6, snowing = wx.snow > 0.3, wetDay = wx.rain > 0.3 || snowing, folk = [];      // (snow keeps them under the eaves as rain does, and nobody lies down in it)
-  // staff walk a round of stops; at night they keep to the first of them. (off: for one who does not stay, the stop he
-  // goes to when his work is done, which is not one of his round; and whether it is done now for some other reason than the hour.)
+  // A cook coming back from the stores must go round the dog and the brazier. A carrier makes the same way
+  // round the well. Find the corners only when they set off, as for the master himself.
+  stands(132, 140, 151);
+  things.push({ y: 151, draw: () => yardBrazier(ctx, R, T, wx, sky.night > 0.25, fires) });
+  if (G.staff.faber) stands(494, 508, 180);
+  const sendTo = (a, s, x) => {
+    a.tx = x; a.ty = s.y;
+    if (typeof floorRoute !== 'function') return;
+    // Leave a dot at corners for the last half step and for rounding the feet to the sand.
+    // The pig will have moved by the time they get to the garden. Leave it its whole run.
+    const edges = solid.map(([l, t, r, b]) => [l - 1, t - 1, r + 1, b + 1]);
+    if (F.stores >= 3) edges.push([374, 139, 410, 146]);
+    const shut = (x, y) => guestIn(edges, x, y);
+    if (shut(x, s.y)) a.tx = s.x;
+    a.way = floorRoute(shut, { x0: 2, x1: 590, top: GY + 1, foot: GUEST_FOOT, C: 4 }, a.x, a.y, a.tx, a.ty);
+    const end = a.way.pop();
+    if (end) { a.tx = end.x; a.ty = end.y; }
+  };
   // Is the master of the school standing near this spot? (Then whoever is there, and is not busy, turns to him.)
   const guestNear = (x, y) => (menu || (typeof vil !== 'undefined' && vil.inside === 'ludus' && !vil.leaving)) && Math.abs(yardGuest.x - x) < 44 && Math.abs(yardGuest.x - x) > 3 && Math.abs(yardGuest.y - y) < 26;
   const staffer = (key, look, route, speed, off) => {
-    const done = night || !!(off && off.now), home = off ? off.n : 0, fresh = !yardAgents[key];
+    const done = night || !!(off && off.now), home = off ? off.n : Math.max(0, route.findIndex(s => s.gone)), fresh = !yardAgents[key];
     const a = yardAgent(key, route[done ? home : 0].x, route[done ? home : 0].y);
-    if (fresh && done) a.n = home;                     // (the yard is first looked at after he has gone)
-    if (a.n >= route.length) a.n = 0;
-    if (done && off && a.n !== home) { a.n = home; a.tx = route[home].x; a.ty = route[home].y; a.wait = 4; }      // (he does not finish his round first)
-    if (agentMove(a, dt, done && off ? 22 : speed || 16)) {
-      a.n = done ? home : (a.n + 1) % (off ? off.n : route.length);
-      const s = route[a.n]; a.tx = s.x + (a.n ? rand(-3, 3) : 0); a.ty = s.y; a.wait = done ? 4 : rand(s.wait * 0.7, s.wait * 1.3);
+    if (fresh && done) a.n = home;
+    // At dusk he heads straight back to his station, or leaves through the gate.
+    if (a.n >= route.length || (done && a.n !== home)) { a.n = home; sendTo(a, route[home], route[home].x); a.wait = 4; }
+    if (a.way && a.way.length) {
+      if (Math.hypot(a.tx - a.x, a.ty - a.y) <= 0.8) a.way.length = 0;
+      while (a.way.length && Math.hypot(a.way[0].x - a.x, a.way[0].y - a.y) <= 0.8) a.way.shift();
     }
-    const s = route[a.n];
-    if (s.gone && !a.moving) return a;                 // out of the gate on an errand
+    if (agentMove(a, dt, done && off ? 22 : speed || 16, a.way && a.way[0])) {
+      a.n = done ? home : (a.n + 1) % (off ? off.n : route.length);
+      const s = route[a.n];
+      if (!done) sendTo(a, s, s.x + (a.n && !s.pose && !s.gone ? rand(-3, 3) : 0));
+      a.wait = done ? 4 : rand(s.wait * 0.7, s.wait * 1.3);
+    }
+    const s = route[a.n], there = !a.moving && Math.hypot(a.x - a.tx, a.y - a.ty) <= 0.8;
+    if (there) { a.x = a.tx; a.y = a.ty; }
+    if (s.gone && there) return;
     folk.push(a);
-    things.push({ y: a.y, draw: () => person(Math.round(a.x), Math.round(a.y), a.moving ? a.face : guestNear(a.x, a.y) ? (yardGuest.x > a.x ? 1 : -1) : (s.face || a.face),
-      Object.assign({ moving: a.moving, walk: a.walk, item: s.item }, look, s.pose ? s.pose(a) : null)) });
-    return a;
+    // Whoever takes a post has the hair and complexion of his portrait, even when the post changes hands.
+    const post = G.staff[key];
+    if (post && typeof folkFace === 'function') {
+      if (!a.portrait || a.name !== post.name || a.saga !== post.saga) {
+        a.name = post.name; a.saga = post.saga;
+        a.portrait = post.saga && FOLK_SAGA[post.saga] || folkFace(post.name, key);
+      }
+      look.hair = a.portrait.hair; look.skin = a.portrait.skin;
+    }
+    // He looks up from his work when the master comes by, without turning the tool in his hands.
+    const work = there && s.pose ? s.pose() : null, near = there && guestNear(a.x, a.y), toward = yardGuest.x > a.x ? 1 : -1;
+    const d = !there ? a.face : near && !work ? toward : s.face || a.face;
+    const o = Object.assign({ moving: a.moving, walk: a.walk, item: s.item, staff: true, turn: near && d !== toward }, look, work);
+    // What he wears stays on when he picks up a tool.
+    if (look.on && work && work.on) o.on = (P, A, arm) => { look.on(P, A, arm); work.on(P, A, arm); };
+    things.push({ y: a.y, draw: () => person(Math.round(a.x), Math.round(a.y), d, o) });
   };
   const hurtMen = by('hurt');
-  if (G.staff.cook) staffer('cook', { tunic: '#b9b09a', apron: '#f2ecd8', hair: '#5a3a22' }, [
-    { x: 362, y: GY + 6, wait: 7, item: 'pot', face: -1 }, { x: 72, y: GY + 9, wait: 2.5, item: 'pot' },
-    { x: 396, y: GY + 14, wait: 6, item: 'bucket', face: -1 }, { x: 264, y: GY + 9, wait: 2.5, item: 'bucket' }]);
-  if (G.staff.medicus) staffer('medicus', { tunic: '#f2ecd8', hair: '#3a2a1c' }, [
-    { x: 168, y: GY + 5, wait: 7, item: 'bag', face: 1 },
-    hurtMen.length ? { x: 176, y: 144, wait: 4, item: 'bag', face: 1 } : { x: 96, y: GY + 9, wait: 3, item: 'bag' }]);
-  if (G.staff.scout) staffer('scout', { tunic: '#4a6a3a', hair: '#2a1c14' }, [
-    { x: 498, y: GY + 8, wait: 7, item: 'scroll', face: -1 }, { x: 537, y: GY + 2, wait: 9, gone: true },
-    { x: 498, y: GY + 8, wait: 3, item: 'scroll', face: -1 }, { x: 112, y: GY + 10, wait: 4, item: 'scroll' }]);
-  if (G.staff.doctore) staffer('doctore', { tunic: '#8a3a2a', hair: '#c9c2b2' },
-    [{ x: 152, y: 149, wait: 4, item: 'staff', face: 1 }].concat(posts.map((p, i) => ({ x: p[0] + (i % 2 ? 30 : -30), y: p[1] + 4, wait: 5, item: 'staff', face: i % 2 ? -1 : 1 }))), 13);
-  if (G.staff.unctor) staffer('unctor', { tunic: '#5a8a9a', hair: '#2a1c14' }, [
+  if (G.staff.cook) staffer('cook', { tunic: '#a0623a', apron: '#f2ecd8', hair: '#5a3a22', on: wetDay ? null : (P, A) => {
+    P(-3, -38, 6, 3, '#dfd5b8'); P(-4, -36, 8, 2, '#f8efd3'); P(-5, -35, 2, 4, '#dfd5b8');
+    A(-3, -35, 7, 1, '#b8936c'); A(-5, -34, 1, 3, '#b8936c');
+  } }, [
+    { x: 100, y: 165, wait: 12, item: 'ladle', face: 1, pose: () => yardLadle(T) }, { x: 64, y: GY + 9, wait: 3, item: 'pot' },
+    { x: 366, y: GY + 10, wait: 5, item: 'pot', face: -1 }, { x: 264, y: GY + 9, wait: 2.5, item: 'basket' }]);
+  if (G.staff.medicus) staffer('medicus', { tunic: '#f2ecd8', cloak: '#899e8a', hair: '#3a2a1c' }, [
+    { x: 203, y: GY + 5, wait: 7, item: 'bag', face: -1 },
+    hurtMen.length ? { x: 176, y: 144, wait: 4, item: 'bag', face: 1, pose: () => ({ hand: [9, -18], face: 'down' }) } : { x: 96, y: GY + 9, wait: 3, item: 'bag' }]);
+  if (G.staff.scout) staffer('scout', { tunic: '#8a7a5a', cloak: '#546434', boots: '#4b3324', hair: '#2a1c14', on: wetDay ? null : (P, A) => {
+    strawHat(P, A); P(-3, -40, 5, 2, '#9b7235'); A(-3, -38, 7, 1, '#5e4829');
+  } }, [
+    { x: 311, y: GY + 8, wait: 7, item: 'scroll', face: 1 }, { x: 537, y: GY + 2, wait: 9, gone: true },
+    { x: 496, y: GY + 8, wait: 3, item: 'scroll', face: -1 }, { x: 112, y: GY + 10, wait: 4, item: 'scroll' }]);
+  const instruct = () => ({ far: [11, Math.sin(T * 3) > 0.4 ? -30 : -24] });
+  if (G.staff.doctore) staffer('doctore', { tunic: '#8a3a2a', stripe: '#d79c47', boots: '#58321c', hair: '#c9c2b2' },
+    [{ x: 154, y: 138, wait: 4, item: 'staff', face: 1, pose: () => night ? { face: 'down' } : instruct() }].concat(posts.map((p, i) => ({ x: p[0] + (i % 2 ? 30 : -30), y: p[1] + 4, wait: 5, item: 'staff', face: i % 2 ? -1 : 1, pose: instruct }))), 13);
+  if (G.staff.unctor) staffer('unctor', { tunic: '#4a8192', hair: '#2a1c14', on: (P, A) => {
+    P(-4, -27, 6, 2, '#ede8d0'); P(-3, -26, 2, 10, '#ede8d0'); A(-3, -18, 2, 1, '#4a8192');
+  } }, [
     { x: 276, y: GY + 6, wait: 6, item: 'bucket', face: -1 }, { x: 60, y: GY + 11, wait: 4, item: 'bucket' }, { x: 230, y: 158, wait: 3, item: 'bucket' }], 14);
-  if (G.staff.dispensator) staffer('dispensator', { tunic: '#8a8a8a', hair: '#c9c2b2' }, [
-    { x: 352, y: GY + 8, wait: 6, item: 'scroll', face: 1 }, { x: 456, y: GY + 10, wait: 5, item: 'scroll', face: 1 }, { x: 514, y: GY + 11, wait: 4, item: 'scroll', face: 1 }], 11);
-  if (G.staff.faber) staffer('faber', { tunic: '#6a5a4a', apron: '#3a2a1c', hair: '#8a8a8a', skin: '#c9966c' }, [
-    { x: 486, y: GY + 7, wait: 12, item: 'hammer', face: 1, pose: m => ({ swing: m.moving || night ? 0.6 : (T * 0.9 + 0.5) % 1 }) },      // (at night his hammer is down)
-    gl >= 1 ? { x: 466, y: 158, wait: 4, item: 'sword', face: -1 } : { x: 300, y: GY + 12, wait: 3, item: 'sword' }], 13);
-  staffer('sweeper', { tunic: '#8a7a5a', hair: '#3a2a1c' }, [      // (he sweeps by day and in the dry, and goes out by the gate when he stops)
-    { x: 40, y: GY + 14, wait: 3, item: 'broom', pose: () => ({ sweep: Math.sin(T * 6) > 0 }) }, { x: 112, y: GY + 15, wait: 3, item: 'broom', pose: () => ({ sweep: Math.sin(T * 6) > 0 }) },
-    { x: 164, y: GY + 13, wait: 3, item: 'broom', pose: () => ({ sweep: Math.sin(T * 6) > 0 }) }, { x: 84, y: GY + 16, wait: 3, item: 'broom', pose: () => ({ sweep: Math.sin(T * 6) > 0 }) },
-    { x: 537, y: GY + 2, wait: 4, item: 'broom', gone: true }], 9, { n: 4, now: wx.rain > 0.3 });
-  // And the hands the place cannot do without, whoever is hired: the water carrier, between the well, the trough and
-  // the baths with his bucket, who goes home by the gate at dusk; the groom, once there are stables, between the
-  // stalls, the mule at the gate and the hay on the cart; and the stoker, once there is a bathhouse, between the mouth
-  // of its furnace and the wood, who keeps by the fire all night
-  staffer('carrier', { tunic: '#7a8a9a', hair: '#2a1c14', skin: '#c9966c' }, [
-    { x: 534, y: 181, wait: 4, item: 'bucket', face: 1 }, { x: 196, y: 170, wait: 3, item: 'bucket', face: -1 }, { x: 262, y: GY + 9, wait: 3, item: 'bucket', face: 1 },
+  if (G.staff.dispensator) staffer('dispensator', { tunic: '#c9bda6', stripe: '#563b68', hair: '#c9c2b2', on: (P, A) => {
+    P(5, -25, 6, 8, '#704125'); A(6, -24, 4, 6, '#d9aa61'); A(6, -23, 3, 1, '#77502c'); A(6, -21, 2, 1, '#77502c');
+    P(7, -21, 1, 5, '#573623');
+  } }, [
+    { x: 339, y: GY + 8, wait: 6, item: 'scroll', face: 1, pose: () => ({ face: 'down' }) }, { x: 442, y: GY + 10, wait: 5, item: 'scroll', face: 1 }, { x: 514, y: GY + 11, wait: 4, item: 'scroll', face: 1 }], 11);
+  if (G.staff.faber) {
+    // The smith rivets a buckle on his little bench beside the rack. The hammer meets the iron at half a stroke.
+    const swing = (T * 0.9 + 0.5) % 1;
+    let working = false;
+    staffer('faber', { tunic: '#784630', apron: '#3c2720', hair: '#8a8a8a', skin: '#c9966c' }, [
+      { x: 486, y: 181, wait: 12, item: 'sword', face: 1, pose: () => {
+        if (night) return { item: null, sit: true, hand: Math.sin(T * 1.5) > 0.6 ? [4, -24] : [7, -14], cup: '#ae623c' };
+        working = true;
+        return { item: 'hammer', swing, tap: true, tongs: 8, face: 'down' };
+      } },
+      gl >= 1 ? { x: 475, y: 158, wait: 4, item: 'sword', face: -1 } : { x: 300, y: GY + 12, wait: 3, item: 'sword' }], 13);
+    things.push({ y: 180, draw: () => {
+      thrown(495, 180, 12, 15);
+      R(495, 171, 12, 9, '#5e381e'); R(496, 171, 7, 8, '#a36437'); R(498, 171, 2, 8, '#c28242'); R(495, 174, 12, 2, '#423230');
+      R(496, 168, 10, 4, '#464447'); R(493, 165, 16, 4, '#6c6b6c'); R(493, 165, 16, 1, '#bfc0bd'); R(509, 165, 3, 2, '#919295');
+      if (working) {
+        R(494, 163, 9, 2, '#b66727'); R(497, 163, 3, 1, '#ffdb71');
+        if (swing >= 0.5 && swing < 0.68) for (let i = 1; i <= 4; i++) {
+          const t = (swing - 0.5) * 6;
+          R(500 + t * i * 3, 162 - t * (20 - i * 3) + 8 * t * t, 1, 1, '#ffdf82');
+        }
+      } else { R(497, 164, 10, 1, '#794425'); R(503, 161, 4, 4, '#81838b'); R(503, 161, 4, 1, '#d2cfbd'); }
+    } });
+  }
+  const sweep = (x, y) => ({ x, y, wait: 3, item: 'broom', pose: () => yardSweep(T) });
+  staffer('sweeper', { tunic: '#9c7548', hair: '#3a2a1c' }, [
+    sweep(40, GY + 14), sweep(112, GY + 15), sweep(164, GY + 13), sweep(84, GY + 16),
+    { x: 537, y: GY + 2, wait: 4, item: 'broom', gone: true }], 9, { n: 4, now: wetDay });
+  staffer('carrier', { tunic: '#548595', stripe: '#e7d395', hair: '#2a1c14', skin: '#c9966c' }, [
+    { x: 571, y: 181, wait: 4, item: 'bucket', face: -1 }, { x: 199, y: 170, wait: 3, item: 'bucket', face: -1, pose: () => yardPail(T) }, { x: 262, y: GY + 9, wait: 3, item: 'bucket', face: 1 },
     { x: 537, y: GY + 2, wait: 4, gone: true }], 15, { n: 3, now: snowing });
   if ((F.stables | 0) >= 1) {
     // When the mews goes up the groom steps aside, even if he was already at the last door.
     const end = STABLE_X + STABLES[F.stables].w + (F.eagle ? 6 : -4);
-    if (F.eagle && yardAgents.groom && !yardAgents.groom.n) yardAgents.groom.tx = end;
+    if (yardAgents.groom && !yardAgents.groom.n) yardAgents.groom.tx = end;
     staffer('groom', { tunic: '#af7437', apron: '#6e4229', boots: '#57351e', hair: '#5a3a22', on: wetDay || night ? null : strawHat }, [
       { x: end, y: GY + 6, wait: 7, item: 'bucket', face: -1 },
-      { x: 562, y: GY + 13, wait: 5, item: 'sack', face: 1 }, { x: 500, y: GY + 8, wait: 4, item: 'basket', face: -1 }], 13);
+      { x: 539, y: GY + 13, wait: 5, item: 'sack', face: 1, pose: () => ({ hand: [9, -20 + Math.round(Math.sin(T * 4))], face: 'down' }) },
+      { x: 500, y: GY + 8, wait: 4, item: 'basket', face: -1 }], 13);
   } else delete yardAgents.groom;
-  if (F.baths >= 1) staffer('stoker', { tunic: '#5a4a3a', apron: '#3a2a1c', hair: '#1c1310', skin: '#c9966c' }, [
-    { x: BATH_X - 3, y: GY + 5, wait: 9, item: 'basket', face: 1 }, { x: 468, y: GY + 9, wait: 3, item: 'basket', face: 1 }], 13);
+  if (F.baths >= 1) staffer('stoker', { tunic: '#654534', apron: '#362622', hair: '#1c1310', skin: '#c9966c' }, [
+    { x: BATH_X - 5, y: GY + 10, wait: 9, item: 'basket', face: 1, pose: () => {
+      const pull = Math.round(2 * Math.sin(T * 3));
+      return { hand: [5 + pull, -17], face: 'down', held: { to: [11 + pull, -12], c: '#392f2d', tip: '#e66a25' } };
+    } }, { x: 468, y: GY + 9, wait: 3, item: 'basket', face: 1 }], 13);
+  else delete yardAgents.stoker;
 
   // resting fighters fill their day: a nap in the shade, a drink at the baths, a word with a friend,
   // a look at the men training. At night they sleep by the brazier; in rain they keep under the eaves.
@@ -3578,15 +3777,6 @@ function drawYard(cv, T) {
   // Only a resting fighter has a cell to go home to. The groom also starts with g and must finish his round.
   for (const k of Object.keys(yardAgents)) if (yardAgents[k].home && !seen[k]) delete yardAgents[k];
 
-  // a brazier by the barracks, lit when the light goes
-  stands(132, 140, 151);
-  things.push({ y: 151, draw: () => {
-    const bx = 136, by = 151;
-    R(bx - 5, by - 1, 10, 2, 'rgba(0,0,0,.2)'); R(bx - 4, by - 9, 1, 9, '#3a2a1c'); R(bx + 3, by - 9, 1, 9, '#3a2a1c'); R(bx - 5, by - 12, 10, 4, '#4a3a34'); R(bx - 5, by - 12, 10, 1, '#6a5a50');
-    if (sky.night > 0.25) { const fl = Math.sin(T * 10) > 0 ? 1 : 0, ln = sceneLeanOf(T, bx, wx), low = wx.rain > 0.3 ? 2 : ln > 0.5 ? 1 : 0;      // laid over in a wind, and low in the rain
-      sceneLean(ctx, bx - 3, by - 17 - fl + low, 6, 5 + fl - low, '#e2702a', by - 12, ln); sceneLean(ctx, bx - 2, by - 19 - fl + low, 4, 4, '#f5c04a', by - 12, ln); if (low < 2) sceneLean(ctx, bx - 1, by - 20 + low, 2, 2, '#fff0b0', by - 12, ln); fires.push([bx, by - 14, 24]); }
-    else R(bx - 3, by - 13, 6, 1, '#2a1c14');
-  } });
 
   // birds: on the roofs and pecking in the yard by day, gone in rain and darkness
   if (!yardBirds) yardBirds = [0, 1, 2, 3].map(i => ({ x: -20, y: -20, state: 'away', wait: 1 + i * 2.5, p: -1 }));
@@ -3652,10 +3842,7 @@ function drawYard(cv, T) {
     if (goal && moving && !Gs.kick) things.push({ y: goal.y - 0.5, draw: () => { ctx.globalAlpha = 0.45 + 0.35 * Math.sin(T * 6); R(goal.x - 4, goal.y - 1, 9, 2, '#f5d584'); R(goal.x - 2, goal.y - 2, 5, 4, '#f5d584'); ctx.globalAlpha = 1; } });      // where he has been sent, marked on the sand
     const X = Math.round(Gs.x), Y = Math.round(Gs.y), d = Gs.d * (!moving && !who && !lv && !Gs.kick && guestGlance(T) ? -1 : 1);      // with nothing to do he looks about him now and then
     const kick = Gs.kick && Gs.kick.t0 !== undefined ? Gs.kick.k || 0 : undefined;
-    things.push({ y: Y, draw: () => {
-      person(X, Y, d, { tunic: '#f1ead8', hair: '#4a3320', moving, walk: Gs.walk, item: 'lanista', stripe: '#7a2a8a', laurel: true, kick });      // (in his purple stripe and his laurel)
-      if (!moving && who) { const sx = X + d * 3, sy = Y - 26, ax = who.x - d * 6 - sx, ay = who.y - 30 - sy, n = Math.hypot(ax, ay) || 1; for (let q = 0; q <= 9; q += 2) R(Math.round(sx + ax / n * q) - (d > 0 ? 0 : 1), Math.round(sy + ay / n * q), 2, 2, q > 6 ? '#e3b48f' : '#d9a57c'); }      // a hand out towards him
-    } });
+    things.push({ y: Y, draw: () => person(X, Y, d, yardMaster(who, X, Y, d, moving, Gs.walk, kick)) });
   }
   // building work: whatever was improved this week stands in scaffolding, with men on it; when the day is ended it comes down in dust
   // (the scaffolding goes up once the new work has been shown: upgradeShow in main.js, which goes between the building as it was and as it is)
