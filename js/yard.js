@@ -1228,19 +1228,19 @@ function skyDull(sky, wx) {
   return sky;
 }
 
-// The arches and the chalk do not move. Keep just their two small sheets at the current scale.
-const titleSheets = new Map();
-function titleStill(ctx, draw, x, y, w, h) {
+// Keep one sheet per still part of the yard. A new wall replaces the old one as the school makes its name.
+const yardSheets = new Map();
+function yardStill(ctx, draw, x, y, w, h, variant) {
   const S = sceneKeeps(ctx);
-  let sheet = titleSheets.get(draw);
-  if (!S || !sheet || sheet.width !== w * S) {
+  let sheet = yardSheets.get(draw);
+  if (!S || !sheet || sheet.cv.width !== w * S || sheet.variant !== variant) {
     const [cv, c] = S ? sceneKeep(w, h, S, y) : [null, ctx];
     if (S) c.translate(-x, 0);
-    draw((px, py, width, height, col) => { c.fillStyle = col; c.fillRect(Math.round(px), Math.round(py), width, height); });
+    draw((px, py, width, height, col) => { c.fillStyle = col; c.fillRect(Math.round(px), Math.round(py), width, height); }, variant);
     if (!S) return;
-    sheet = cv; titleSheets.set(draw, sheet);
+    sheet = { cv, variant }; yardSheets.set(draw, sheet);
   }
-  sceneLay(ctx, sheet, x, y, S);
+  sceneLay(ctx, sheet.cv, x, y, S);
 }
 
 // From the main menu the last of the sun is still above the ridge. The arches catch it along
@@ -1319,6 +1319,234 @@ function titleBrazier(ctx, R, T, x, y, wx, fires) {
   }
   sceneFlame(ctx, T, x, y - 22, 12, null, wx);
   fires.push([x, y - 25, 28]);
+}
+
+// A flight of steps climbs the terraced hill to a small temple. The town is pale through the morning haze.
+function yardRidge(R) {
+  for (let j = 0; j < 13; j++) {
+    const d = j * 5, x = 116 - d;
+    R(x, 52 + j * 2, 48 + d * 2, 2, j < 5 ? '#98a996' : '#869e89');
+    if (j % 3 === 1) R(x + 4, 52 + j * 2, 40 + d * 2, 1, '#abb69c');
+  }
+  for (const [x, y, h] of [[88, 64, 13], [92, 63, 9], [109, 57, 16], [114, 55, 11], [166, 59, 17], [180, 63, 12], [184, 64, 16], [207, 70, 9]]) {
+    R(x, y - h, 1, h, '#748e83'); R(x - 1, y - h + 4, 3, h - 5, '#748e83'); R(x - 1, y - h + 4, 1, h - 7, '#8da68d');
+  }
+  R(120, 40, 40, 11, '#8d9185'); R(124, 42, 25, 8, '#aca998');
+  for (let x = 121; x < 151; x += 5) {
+    R(x, 42, 2, 9, '#dfd5b6'); R(x - 1, 41, 4, 1, '#eee1bd'); R(x + 2, 43, 1, 8, '#b8b7a0');
+  }
+  for (let j = 0; j < 7; j++) {
+    R(134 - 3 * j, 33 + j, 14 + j * 6, 1, '#ad7965');
+    R(134 - 3 * j, 33 + j, 3 + j * 6, 1, '#e4daba');
+    if (j > 1) R(138 - 3 * j, 33 + j, j * 6 - 5, 1, '#beaa8d');
+  }
+  R(117, 40, 45, 1, '#cec7ad'); R(116, 51, 47, 1, '#e6dcbf'); R(116, 52, 47, 2, '#b9b39d');
+  for (let j = 0; j < 8; j++) R(129 - j * 2, 54 + j * 2, 11 + j, 1, '#d7cfb3');
+  for (const [x, y, w] of [[72, 61, 14], [95, 58, 19], [103, 63, 16], [158, 61, 14], [175, 64, 19], [196, 66, 11]]) {
+    R(x, y, w, 9, '#cbbda0'); R(x + w - 5, y, 5, 9, '#a19f8c');
+    R(x - 1, y - 1, w + 2, 2, '#af7962'); R(x + 1, y - 2, w - 2, 1, '#d59978');
+    for (let k = 2; k < w - 5; k += 4) R(x + k, y + 3, 2, 3, '#888c82');
+  }
+}
+
+// The crown breaks into little sprays of leaves, with the light on the top of each. In winter only its forks remain.
+function yardTree(R, season) {
+  R(268, 44, 4, 34, '#4a3524'); R(268, 44, 1, 34, '#785333'); R(269, 34, 2, 11, '#4a3524');
+  for (const [x, y, w] of [[262, 50, 7], [271, 47, 9], [254, 43, 5], [281, 39, 6], [264, 34, 6], [275, 44, 5]]) R(x, y, w, 2, '#4a3524');
+  for (let j = 0; j < 6; j++) { R(258 + j, 44 + j, 2, 2, '#4a3524'); R(278 + j, 46 - j, 2, 2, '#4a3524'); }
+  if (season === 3) return;
+  const [dark, mid, lit, tip] = [['#315333', '#497238', '#699446', '#8aaa54'], ['#294a2e', '#3b6435', '#547e3c', '#759845'], ['#754623', '#a25a26', '#ca802d', '#e9a346']][season];
+  for (const [x, y, w, h] of [[269, 43, 22, 9], [254, 46, 12, 8], [289, 45, 10, 7], [279, 37, 14, 9], [262, 36, 13, 8], [270, 31, 11, 6], [271, 45, 10, 7]]) {
+    for (let j = -h; j < h; j++) {
+      const span = Math.round(w * Math.sqrt(1 - j * j / (h * h + 1)));
+      R(x - span, y + j, span * 2, 1, j > h / 3 ? dark : mid);
+    }
+    for (let j = 0; j < w; j++) {
+      const dx = j * 2 - w, dy = Math.round(h * (0.5 * Math.abs(dx) / w - 0.91) + wildHash(x, j, 514) * h);
+      R(x + dx, y + dy, 4, 2, lit); R(x + dx - 1, y + dy + 1, 2, 2, lit);
+      if (j % 2) R(x + dx, y + dy - 1, 2, 1, tip);
+    }
+  }
+}
+
+// The tower is high enough to stand under with a spear. Its ragged eaves are bound down with rope.
+function yardWatch(R) {
+  for (const x of [388, 404]) {
+    R(x, 23, 4, 55, '#483222'); R(x, 24, 2, 52, '#815933'); R(x, 30, 1, 34, '#a8804a');
+    for (let i = 0; i < 8; i++) R(x === 388 ? x + i : x - i, 32 - i, 3, 2, '#664528');
+    for (const y of [32, 34, 60, 62]) R(x, y, 4, 1, '#b8975e');
+  }
+  R(385, 63, 26, 4, '#493121'); R(385, 63, 26, 2, '#986f3e');
+  R(386, 56, 24, 2, '#69482c'); R(386, 56, 24, 1, '#b48a54');
+  for (let x = 393; x < 405; x += 5) R(x, 58, 1, 5, '#69482c');
+  R(382, 22, 32, 3, '#493121');
+  for (let i = 0; i < 6; i++) {
+    const x = 391 - i * 2, y = 12 + i * 2, w = 14 + i * 4;
+    R(x, y, w, 2, i % 2 ? '#af8342' : '#caa059'); R(x + w - 5, y, 5, 2, '#906837');
+    for (let j = 1; j < w - 1; j += 4) R(x + j, y, 1, 2 + (i === 5 ? j % 3 : 0), j % 3 ? '#92632d' : '#ddba71');
+  }
+  R(390, 11, 16, 2, '#906837'); R(390, 11, 16, 1, '#e2be83'); R(386, 18, 24, 1, '#876537');
+}
+
+const YARD_WALL = [
+  { c: '#835e37', d: '#543922', l: '#a27a49' }, { c: '#b69b70', d: '#90734f', l: '#d0b98f' },
+  { c: '#c9ac7c', d: '#997b54', l: '#e4cda2' }, { c: '#d6ccb8', d: '#ac9b83', l: '#f0e8d6' }
+];
+// Two points have broken off. Nothing is scraped out of the hillside behind them.
+function stakeTop(x) {
+  return x === 120 || x === 408 ? 72 : 67 + ((x >> 3) * 7 % 3);
+}
+function yardWall(R, t) {
+  const W = YARD_WALL[t];
+  if (!t) {
+    R(0, 74, 590, 54, W.d);
+    for (let x = 0; x < 590; x += 8) {
+      const y = stakeTop(x), fresh = [56, 200, 344, 472].includes(x), c = fresh ? '#a07c4d' : x % 3 ? W.c : '#775533';
+      R(x + 1, y + 4, 7, 124 - y, c); R(x + 1, y + 4, 1, 124 - y, W.l); R(x + 7, y + 5, 1, 123 - y, '#6a492c');
+      R(x + 2, y + 2, 5, 3, c); R(x + 3, y, 3, 3, fresh ? '#cc9e61' : W.l); R(x + 2, y + 2, 1, 2, W.l);
+      for (let q = 0; q < 4; q++) R(x + 2 + (q * 7 + x) % 5, 76 + (x * 5 + q * 17) % 42, 1, 3 + (x + q) % 7, q % 2 ? 'rgba(255,210,130,.13)' : 'rgba(54,26,12,.19)');
+      if (x % 3 === 1) { R(x + 3, 89 + x % 19, 2, 3, '#604126'); R(x + 3, 92 + x % 19, 2, 1, W.l); }
+    }
+    for (const y of [80, 108]) {
+      R(0, y, 590, 6, '#513521'); R(0, y, 590, 4, '#73502e'); R(0, y, 590, 1, W.l);
+      for (let x = 4; x < 590; x += 16) { R(x, y + 1, 2, 2, '#443022'); R(x, y + 1, 1, 1, '#b9a178'); }
+    }
+    for (let x = 112; x < 510; x += 96) {
+      for (let j = 0; j < 24; j++) { R(x + j, 105 - j, 6, 4, '#543922'); R(x + j, 104 - j, 5, 3, '#91683b'); R(x + j, 104 - j, 2, 1, '#b08a56'); }
+      for (const j of [1, 22]) R(x + 2 + j, 105 - j, 2, 2, '#483224');
+    }
+    return;
+  }
+  R(0, 74, 590, 54, W.d);
+  for (let r = 0; r < 7; r++) {
+    const y = 79 + r * 7;
+    for (let x = (r % 2) * 10 - 20; x < 590; x += 20) {
+      const v = wildHash(x, r, 1601);
+      R(x, y, 19, 6, W.c); R(x + 1, y, 17, 1, 'rgba(255,248,224,.24)');
+      if (v > 0.68 || v < 0.24) R(x, y, 19, 6, v > 0.68 ? 'rgba(255,244,214,.14)' : 'rgba(40,24,8,.09)');
+      R(x + Math.floor(14 * v), y + 3, 2 + r % 3, 1, 'rgba(98,60,34,.10)');
+      if (v < 0.17) { R(x, y + 5, 3, 1, W.d); R(x, y + 4, 1, 1, W.d); }
+    }
+  }
+  if (t >= 2) for (let x = 0; x < 590; x += 14) {
+    R(x, 69, 8, 5, W.c); R(x + 6, 69, 2, 5, W.d); R(x - 1, 68, 10, 2, W.l);
+  }
+  R(0, 74, 590, 4, W.c); R(0, 74, 590, 1, W.l); R(0, 77, 590, 3, 'rgba(48,24,8,.22)');
+  for (let x = 12; x < 590; x += 16) R(x, 75, 1, 2, W.d);
+  if (t >= 2) {
+    R(0, 80, 590, 7, '#98392a'); R(0, 80, 590, 1, '#d98b4d'); R(0, 86, 590, 1, '#e5b758');
+    if (t === 3) for (let x = 0; x < 590; x += 8) {
+      R(x, 82, 5, 1, '#f7d280'); R(x, 83, 1, 2, '#f7d280'); R(x + 4, 83, 1, 1, '#f7d280'); R(x + 3, 84, 5, 1, '#f7d280');
+    }
+  }
+  for (let x = 16; x < 590; x += 56) {
+    R(x, 79, 10, 49, 'rgba(47,24,12,.22)'); R(x, 79, 7, 49, W.c); R(x, 79, 2, 49, W.l); R(x + 6, 79, 1, 49, W.d);
+    for (const y of [78, 123]) { R(x - 2, y, 11, 4, W.d); R(x - 2, y, 11, 2, W.l); }
+  }
+}
+// Each oak leaf hangs on three iron straps. The open leaf shows a strip of the street beyond the threshold.
+function yardDoors(R, open) {
+  R(519, 82, 36, 46, '#281b16');
+  for (const d of [-1, 1]) {
+    const x = d < 0 ? 522 : 538;
+    if (d > 0 && open) {
+      R(x, 86, 12, 42, '#e5cd9d'); R(x, 86, 12, 12, '#b9d0e0');
+      R(x, 97, 12, 15, '#c69f73'); R(x, 96, 12, 2, '#a4472e'); R(x, 98, 12, 1, '#814b31');
+      R(x + 1, 101, 3, 4, '#6e5238'); R(x + 7, 102, 4, 10, '#846145'); R(x, 112, 12, 1, '#b8a077');
+      R(x, 119, 8, 1, '#d2b47e'); R(x, 86, 12, 3, 'rgba(48,20,8,.25)');
+      continue;
+    }
+    R(x, 85, 14, 42, '#512c1e');
+    for (let i = 0; i < 4; i++) {
+      const px = x + i * 4;
+      R(px, 85, i === 3 ? 2 : 3, 42, i % 2 ? '#734129' : '#824a2a');
+      R(px, 86, 1, 40, '#915731'); R(px + 1, 91 + (i * 11) % 25, 1, 7, '#66371e');
+    }
+    for (const y of [91, 104, 120]) {
+      const sx = x + (d < 0 ? 0 : 4);
+      R(sx, y, 10, 3, '#332624'); R(sx, y, 10, 1, '#64554a');
+      R(sx + 1, y + 1, 1, 1, '#b69968'); R(sx + 8, y + 1, 1, 1, '#b69968');
+    }
+    const k = d < 0 ? 533 : 540;
+    R(k - 2, 102, 5, 7, '#43251a'); R(k - 1, 102, 3, 2, '#dc9e40'); R(k, 102, 1, 1, '#ffe191');
+    R(k - 2, 104, 1, 3, '#f1bd5a'); R(k + 2, 104, 1, 3, '#ba8034'); R(k - 1, 107, 3, 1, '#dc9e40');
+  }
+  R(520, 83, 34, 5, 'rgba(25,12,8,.38)');
+}
+
+// The old posts are cased in stone as the school prospers. Red paint in the grooves gives way to gilt.
+function yardPorch(R, t) {
+  const W = YARD_WALL[t];
+  R(505, 65, 64, 63, '#493121'); R(506, 66, 62, 62, W.c);
+  for (const x of [506, 554]) {
+    R(x, 66, 14, 62, W.l);
+    if (t) {
+      for (let y = 72; y < 128; y += 8) {
+        R(x, y, 14, 1, W.d); R(x, y + 1, 14, 1, '#f4e7c9');
+        R(x + (y % 16 ? 3 : 10), y + 1, 1, 7, W.c);
+      }
+    } else for (const dx of [1, 6, 11]) { R(x + dx, 67, 1, 61, W.d); R(x + dx + 1, 67, 1, 61, W.c); }
+    R(x, 121, 14, 7, W.d); R(x, 121, 14, 1, W.l);
+  }
+  R(504, 62, 66, 5, W.d); R(504, 62, 66, 2, W.l); R(504, 64, 66, 2, W.c);
+  if (t >= 2) for (let x = 506; x < 569; x += 4) R(x, 65, 2, 2, t === 3 ? '#e8b545' : W.l);
+  R(506, 67, 62, 2, 'rgba(0,0,0,.2)');
+  for (const x of [515, 555]) {
+    R(x + 1, 81, 6, 47, 'rgba(30,16,6,.32)');
+    R(x - 1, 81, 6, 47, t >= 2 ? '#a3967e' : '#533421');
+    R(x, 82, 4, 45, t >= 2 ? '#e2d5bc' : '#81502e');
+    R(x, 84, 1, 40, t >= 2 ? '#fff6df' : '#b27843');
+    R(x + 2, 85, 1, 36, t >= 2 ? '#c8bb9f' : '#67381e');
+    for (const y of [81, 121]) {
+      R(x - 2, y, 8, 5, t >= 2 ? '#bead8e' : '#4c3023'); R(x - 2, y, 8, 2, t >= 2 ? '#efe6cf' : '#a36b39');
+      R(x - 2, y + 2, 8, 1, t === 3 ? '#f1ba4b' : t ? '#ab3727' : '#66452e');
+    }
+    R(x - 3, 126, 10, 2, W.d); R(x - 3, 126, 10, 1, W.l);
+  }
+  R(512, 75, 50, 7, '#43251a'); R(513, 76, 48, 4, '#a8452e');
+  for (let x = 513; x < 560; x += 4) { R(x, 76, 1, 4, '#732519'); R(x + 1, 76, 1, 3, '#da7750'); R(x + 1, 80, 2, 1, '#81351d'); }
+  if (t === 3) {
+    R(532, 67, 10, 9, '#7d4b27'); R(533, 67, 8, 8, '#be812c'); R(534, 68, 6, 6, '#f2c862');
+    R(535, 69, 4, 4, '#aa3024'); R(536, 70, 2, 2, '#ffeb99'); R(534, 67, 6, 1, '#ffeb99');
+  }
+}
+
+// The long tails hang from a bronze rod. The crest above the porch takes the wind along its whole length.
+function yardBanners(ctx, R, T, wx, standard, champ) {
+  for (const bx of [508, 558]) {
+    const sw = sceneSwing(T, bx, wx.gust, 0.32);
+    const C = (x, y, w, h, c) => sceneCloth(ctx, bx + x, 68 + y, w, h, c, sw, 68);
+    R(bx - 1, 67, 10, 1, '#e8b545');
+    C(0, 0, 8, 11, '#ba3125'); C(0, 11, 3, 2, '#ba3125'); C(5, 11, 3, 2, '#ba3125');
+    C(0, 0, 1, 13, '#862017'); C(2, 0, 1, 10, '#dc5140'); C(6, 0, 2, 13, '#941f1b');
+    C(1, 9, 6, 1, '#e9ae49'); C(3, 2, 2, 5, '#e8b545'); C(2, 4, 4, 1, '#ffe18b');
+  }
+  if (!standard && !champ) return;
+  R(535, 44, 2, 18, '#5a4334'); R(535, 44, 1, 18, '#c99b51'); R(534, 42, 4, 3, '#a16729'); R(535, 41, 2, 3, '#ffdb83');
+  const phase = T * 3 + sceneRun('gust', T, wx.gust) * 7;
+  for (let i = 0; i < 19; i++) {
+    const x = 537 + i, f = Math.sin(phase - i * 0.48), y = 46 + Math.round(f * i * (0.09 + wx.gust * 0.08)), h = 9 - Math.max(0, i - 15);
+    R(x, y, 1, h, champ ? f > 0 ? '#f8cc62' : '#d99935' : f > 0 ? '#cd4031' : '#98231c');
+    R(x, y, 1, 1, champ ? '#fff0b0' : '#f9ab58');
+    if (i >= 3 && i <= 9) { const r = Math.floor((3 - Math.abs(i - 6)) * 0.8); R(x, y + 4 - r, 1, 1 + r * 2, champ ? '#a8261c' : '#f6ce60'); }
+  }
+}
+
+// Where the sand has been kicked aside the old flags show through. When the ground is improved they are relaid,
+// one stretch at a time, along the path from the street.
+function yardSand(R, level) {
+  for (let i = 0; i < 115; i++) {
+    const x = Math.floor(wildHash(i, 2, 517) * 574), y = 132 + Math.floor(wildHash(i, 3, 517) * 56);
+    R(x, y, 4 + i % 10, 1, 'rgba(147,92,36,.13)'); R(x + 3, y + 1, 2 + i % 6, 1, 'rgba(255,231,166,.29)');
+  }
+  R(516, 128, 42, 3, '#9b805a'); R(516, 128, 42, 2, '#e7d1a7');
+  for (let j = 0; j < 4 + level; j++) {
+    for (let i = 0; i < 5; i++) {
+      if ((j === 3 + level && i % 2 === 0) || (i === 4 && j >= 2 + level)) continue;
+      const x = 513 + i * 10 - j * 3 + (j % 2) * 4, y = 131 + 3 * j, w = j < level ? 10 : 9 - (i * 2 + j) % 3;
+      R(x, y, w, 3, '#ac8957'); R(x, y, w - 1, 2, j < level ? '#d5c29f' : i % 2 ? '#c9ac7c' : '#d6b98a'); R(x + 1, y, w - 2, 1, '#e8cd9b');
+    }
+  }
 }
 
 function drawYard(cv, T) {
@@ -1401,8 +1629,14 @@ function drawYard(cv, T) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
   ctx.setTransform(YARD.S, 0, 0, YARD.S, 0, 0); ctx.imageSmoothingEnabled = false;
   sceneHills(ctx, 75, sky, 3, 1, T);
-  if (menu) titleStill(ctx, titleAqueduct, 58, 44, 180, 32);
-  if (snowK > 0.03) { ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = 'rgba(240,245,251,' + (0.5 * snowK).toFixed(3) + ')'; ctx.fillRect(0, 0, 590, 80); ctx.globalCompositeOperation = 'source-over'; }      // snow on the hills: laid on what has been painted here so far, which is the hills and nothing else
+  if (menu) yardStill(ctx, titleAqueduct, 58, 44, 180, 32);
+  else yardStill(ctx, yardRidge, 54, 30, 175, 48);
+  if (snowK > 0.03) { ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = 'rgba(240,245,251,' + (0.5 * snowK).toFixed(3) + ')'; ctx.fillRect(0, 0, 590, 80); ctx.globalCompositeOperation = 'source-over'; }      // snow on the hills and what stands on them
+  if (!menu && sky.night > 0.15) {
+    ctx.globalAlpha = sky.night;
+    for (const [x, y] of [[99, 61], [109, 66], [160, 64], [185, 67]]) R(x, y, 2, 2, '#ffd285');
+    ctx.globalAlpha = 1;
+  }
   for (const [cx, ch] of [[36, 30], [164, 24], [232, 34], [306, 26], [444, 32], [462, 22], [488, 28]]) {      // cypresses beyond the wall
     R(cx, 78 - ch + 4, 2, ch, '#3a2a1c');
     for (let q = 0; q < ch; q++) { const w = Math.round(Math.sin(q / ch * Math.PI) * 4) + 1; R(cx + 1 - w, 76 - q, w * 2, 1, q % 3 ? '#35543a' : '#416446'); if (w > 1) { R(cx + 1 - w, 76 - q, 1, 1, '#527a56'); R(cx + w, 76 - q, 1, 1, '#294430'); } }
@@ -1418,36 +1652,30 @@ function drawYard(cv, T) {
   // ---- what stands behind the wall and shows over it: a great tree leaning in, green, then rusty, then bare; the watch
   // platform on its posts, under a roof of straw, with a torch on it after dark; and the guard of the wall, who walks
   // the length of it by day (his head and his spear are seen over the top) and keeps the platform by night and in the wet ----
-  { const leaf = [['#4f7f3f', '#3f6a34', '#6f9a4a'], ['#3f6a34', '#35592c', '#5a8a44'], ['#b8762e', '#96581f', '#d89a3a'], null][sceneSeason()];
-    R(268, 44, 4, 34, '#4a3524'); R(268, 44, 1, 34, '#6a4e34'); R(262, 50, 7, 2, '#4a3524'); R(271, 47, 9, 2, '#4a3524'); R(258, 45, 2, 6, '#4a3524'); R(279, 41, 2, 7, '#4a3524'); R(269, 36, 2, 8, '#4a3524');
-    if (leaf) for (const [cx, cy, rx, ry, k] of [[262, 44, 15, 8, 1], [280, 40, 14, 8, 0], [270, 34, 13, 7, 0], [252, 50, 9, 5, 1], [290, 48, 9, 5, 1], [270, 46, 12, 6, 2]]) { for (let dy = -ry; dy <= ry; dy++) { const hw = Math.round(rx * Math.sqrt(1 - dy * dy / (ry * ry + 0.5))); R(cx - hw, cy + dy, hw * 2, 1, leaf[k]); } R(cx - Math.round(rx * 0.5), cy - ry + 1, Math.round(rx * 0.7), 1, leaf[2]); }
-    else { for (const [bx, by, bw] of [[254, 43, 5], [281, 39, 6], [264, 34, 6], [275, 44, 5]]) R(bx, by, bw, 1, '#4a3524'); if (snowK > 0.03) { ctx.globalAlpha = snowK; R(262, 49, 7, 1, '#f4f7fb'); R(271, 46, 9, 1, '#f4f7fb'); R(264, 33, 6, 1, '#f4f7fb'); ctx.globalAlpha = 1; } }
-    R(389, 34, 2, 44, '#5e4426'); R(405, 34, 2, 44, '#5e4426'); R(389, 34, 1, 44, '#7a5a34'); R(386, 64, 24, 2, '#7a5a34'); R(386, 64, 24, 1, '#94703f'); R(387, 57, 22, 1, '#7a5a34'); for (const px of [393, 398, 403]) R(px, 58, 1, 6, '#5e4426');
-    R(384, 31, 28, 3, '#9a7a42'); R(386, 29, 24, 2, '#b8964e'); R(384, 34, 28, 1, 'rgba(0,0,0,.25)'); for (let px = 385; px < 412; px += 3) R(px, 31, 1, 3, '#7a5e30'); snowOn(386, 28, 24, 1, 1);
+  { yardStill(ctx, yardTree, 236, 22, 67, 56, sceneSeason());
+    if (sceneCold) { snowOn(262, 49, 7, 1, 0); snowOn(271, 46, 9, 1, 0); snowOn(264, 33, 6, 1, 0); snowOn(254, 42, 5, 1, 0); }
+    yardStill(ctx, yardWatch, 381, 11, 34, 67);
+    for (let i = 0; i < 6; i++) snowOn(390 - i * 2, 10 + i * 2, i ? 3 : 16, 1, 1);
+    for (let i = 1; i < 6; i++) snowOn(403 + i * 2, 10 + i * 2, 3, 1, 1);
     const on = sky.night > 0.5 || wx.rain > 0.3 || wx.snow > 0.3, ph = (T * 0.035) % 2, gx = on ? 398 : Math.round(178 + (ph < 1 ? ph : 2 - ph) * 190);
     yardPerson(ctx, gx, on ? 64 : 88, on ? -1 : ph < 1 ? 1 : -1, { tunic: '#7a2a20', hair: '#8d9094', item: 'staff' });
-    if (sky.night > 0.25) { R(408, 50, 1, 8, '#3a2a1c'); sceneLean(ctx, 407, 45 - (Math.sin(T * 10) > 0 ? 1 : 0), 3, 5, '#e2702a', 50, sceneLeanOf(T, 407, wx)); R(408, 47, 1, 2, '#f5c04a'); fires.push([408, 48, 13]); } }
+    R(409, 48, 2, 10, '#4c3224'); R(407, 48, 6, 2, '#4d3930'); R(408, 50, 4, 1, '#b88646');
+    if (sky.night > 0.25) { sceneFlame(ctx, T, 410, 48, 6, null, wx); fires.push([410, 48, 13]); } }
 
   // ---- outer wall: grows grander with fame ----
-  const W = [{ c: '#7a5a34', d: '#5e4426', l: '#94703f' }, { c: '#a88f66', d: '#8f7650', l: '#c4ab7c' }, { c: '#b89b6e', d: '#a3875c', l: '#d8c08e' }, { c: '#d6ccb8', d: '#b5aa94', l: '#f0e8d6' }][t];
-  R(0, 74, 590, GY - 74, W.c); R(0, 74, 590, 2, W.l);
-  if (t === 0) { for (let x = 0; x < 590; x += 8) { R(x, 74, 1, GY - 74, W.d); R(x + 2, 70, 5, 4, W.c); R(x + 3, 68, 3, 2, W.l); } R(0, 98, 590, 2, W.d);
-    if (snowK > 0.03) { ctx.globalAlpha = snowK; for (let x = 0; x < 590; x += 8) { R(x + 3, 67, 3, 1, '#ffffff'); R(x + 2, 69, 1, 1, '#eef2f7'); R(x + 6, 69, 1, 1, '#eef2f7'); R(x + 7, 73, 3, 1, '#eef2f7'); } ctx.globalAlpha = 1; } }      // snow on the point of every stake, and in the notch between two
-  else {
-    for (let r = 0; r < 9; r++) { const y = 76 + r * 6; for (let x = (r % 2) * 9 - 18; x < 590; x += 18) { const v = wildHash(x, r, 1601); if (v > 0.7) R(x + 1, y, 17, 5, 'rgba(255,244,214,.08)'); else if (v < 0.26) R(x + 1, y, 17, 5, 'rgba(40,24,8,.08)'); } R(0, y, 590, 1, 'rgba(255,248,224,.08)'); R(0, y + 5, 590, 1, W.d); for (let x = (r % 2) * 9; x < 590; x += 18) R(x, y, 1, 5, W.d); }
-    if (t >= 2) for (let x = 0; x < 590; x += 14) R(x, 69, 8, 5, W.c);
-    if (t >= 2) for (let x = 0; x < 590; x += 14) { snowOn(x, 68, 8, 1, 1); snowOn(x + 8, 73, 6, 1, 0); } else snowOn(0, 73, 590, 1, 1);      // snow along the top of the wall, and on each merlon
+  yardStill(ctx, yardWall, 0, 67, 590, 61, t);
+  const sunOn = sky.sun && sky.night < 0.3 && wx.over < 0.6;
+  if (!t) {
+    for (let x = 0; x < 590; x += 8) {
+      const y = stakeTop(x);
+      if (sunOn) { R(x + 3, y, 2, 1, 'rgba(255,240,200,.5)'); R(x + (sceneSun > 0 ? 2 : 6), y + 2, 1, 3, 'rgba(255,240,200,.3)'); }
+      snowOn(x + 3, y - 1, 3, 1, 1); snowOn(x + 7, y + 3, 2, 1, 0);
+    }
+  } else {
+    if (sunOn) R(0, 74, 590, 1, 'rgba(255,244,214,.4)');
+    if (t >= 2) for (let x = 0; x < 590; x += 14) { snowOn(x - 1, 67, 10, 1, 1); snowOn(x + 9, 73, 4, 1, 0); }
+    else snowOn(0, 73, 590, 1, 1);
   }
-
-  // The palisade has been mended as it needed it: a stake here and there is newer and paler than the rest, one or two
-  // have lost their points, and boards are nailed across where it was weak. By day the sun is on the point of every
-  // stake and down the side of it that faces the sun, or along the top of a wall of stone.
-  { const sunOn = sky.sun && sky.night < 0.3 && !(wx.over > 0.6);
-    if (t === 0) { for (const x of [56, 200, 344, 472]) { R(x + 1, 74, 7, GY - 74, '#8f6e42'); R(x + 2, 70, 5, 4, '#8f6e42'); R(x + 3, 68, 3, 2, '#b08a56'); R(x, 74, 1, GY - 74, W.d); R(x, 98, 9, 2, W.d); }
-      for (const x of [120, 408]) { ctx.clearRect(x + 2, 68, 5, 5); R(x + 2, 73, 5, 1, W.l); R(x + 3, 72, 2, 1, W.c); }
-      for (const [x, y] of [[104, 86], [392, 90]]) { R(x, y, 30, 3, '#94703f'); R(x, y, 30, 1, '#b08a56'); R(x, y + 3, 30, 1, 'rgba(0,0,0,.25)'); R(x + 2, y + 1, 1, 1, '#3a2a1c'); R(x + 27, y + 1, 1, 1, '#3a2a1c'); }
-      if (sunOn) for (let x = 0; x < 590; x += 8) { R(x + 3, 68, 2, 1, 'rgba(255,240,200,.5)'); R(x + (sceneSun > 0 ? 2 : 6), 70, 1, 4, 'rgba(255,240,200,.3)'); } }
-    else if (sunOn) R(0, 74, 590, 1, 'rgba(255,244,214,.4)'); }
   for (let i = 0; i < 9; i++) {                 // ivy come over the top of the wall and down it, wherever it has been let grow
     const ix = 20 + ((i * 163) % 550), drop = 10 + (i * 7) % 22;
     for (let q = 0; q < drop; q++) { const sp = Math.max(1, Math.round((1 - q / drop) * (5 + i % 3))), ox = Math.round(Math.sin(q * 0.9 + i) * 2); R(ix + ox - sp, 74 + q, sp * 2, 1, (q + i) % 3 ? '#3f6a34' : '#4f7f3f'); if ((q + i) % 4 === 0) R(ix + ox - sp + 1, 74 + q, 1, 1, '#6f9a4a'); }
@@ -1659,30 +1887,29 @@ function drawYard(cv, T) {
   // ---- the street gate: the school's own way out into the town. Its banners multiply with the house's fame ----
   {
     const x = 506;
-    R(x, GY - 62, 62, 62, W.l); R(x, GY - 62, 2, 62, W.d); R(x + 60, GY - 62, 2, 62, W.d); R(x - 2, GY - 66, 66, 5, W.c); R(x - 2, GY - 66, 66, 1, W.l); snowOn(x - 2, GY - 67, 66, 1, 2);
-    R(x + 14, GY - 44, 34, 44, '#3a2a1c'); R(x + 16, GY - 42, 30, 42, '#5a4030'); R(x + 30, GY - 42, 2, 42, '#3a2a1c');
-    for (let yy = GY - 36; yy < GY; yy += 10) R(x + 16, yy, 30, 1, '#3a2a1c');
-    R(x + 12, GY - 48, 38, 4, W.d);
-    fires.push([x + 6, GY - 40, 14], [x + 56, GY - 40, 14]);       // torches either side of the gate
+    casts.push([x, 62, 66]);
+    yardStill(ctx, yardPorch, 504, 62, 66, 66, t);
+    yardStill(ctx, yardDoors, 519, 82, 36, 46, gamesNow);
+    snowOn(504, 61, 66, 1, 2); snowOn(514, 74, 46, 2, 2);
     // Its porch: a pent roof of tiles over the doors on two posts (of stone, once the house is known), the board with
     // the school's name painted on it above, and the porter's bench against the wall with his lantern on it
     { const nm = typeof houseName === 'function' ? houseName() : '', nl = Math.max(4, Math.min(11, nm.length));
-      R(x + 12, GY - 61, 38, 8, OUT); R(x + 13, GY - 60, 36, 6, '#efe6cf'); R(x + 13, GY - 60, 36, 1, '#fbf6ea'); R(x + 13, GY - 55, 36, 1, '#cfc4a6');
+      for (const [left, width] of t === 3 ? [[518, 14], [542, 14]] : [[518, 38]]) {
+        R(left, 67, width, 8, OUT); R(left + 1, 68, width - 2, 6, '#efe6cf'); R(left + 1, 68, width - 2, 1, '#fbf6ea'); R(left + 1, 73, width - 2, 1, '#cfc4a6');
+      }
       for (let q = 0; q < nl; q++) { const lx = x + 31 - Math.floor(nl * 3 / 2) + q * 3; if (t >= 3 && lx > x + 23 && lx < x + 37) continue; R(lx, GY - 59, 2, 4, '#a8261c'); R(lx + (q % 2), GY - 59 + (q * 7) % 3, 1, 1, '#efe6cf'); }
-      R(x + 7, GY - 53, 48, 6, OUT); R(x + 8, GY - 52, 46, 4, '#a8452e'); R(x + 8, GY - 52, 46, 1, '#c9684a'); for (let xx = x + 9; xx < x + 53; xx += 4) R(xx, GY - 51, 1, 3, '#7e3220'); R(x + 8, GY - 48, 46, 1, 'rgba(0,0,0,.3)'); snowOn(x + 8, GY - 53, 46, 2, 2);
-      if (t >= 2) { column(x + 8, GY - 47, 47); column(x + 49, GY - 47, 47); } else for (const px of [x + 9, x + 51]) { R(px, GY - 47, 3, 47, '#5e4426'); R(px, GY - 47, 1, 47, '#7a5a2a'); R(px - 1, GY - 47, 5, 2, '#7a5a2a'); }
       R(x + 55, GY - 6, 7, 2, '#7a5a2a'); R(x + 55, GY - 6, 7, 1, '#94703f'); R(x + 56, GY - 4, 1, 4, '#5e4426'); R(x + 60, GY - 4, 1, 4, '#5e4426');
       R(x + 58, GY - 11, 3, 5, '#3a2a1c'); R(x + 59, GY - 10, 1, 3, sky.night > 0.25 ? '#ffd27a' : '#8a6a3a'); R(x + 59, GY - 12, 1, 1, '#8d9094'); if (sky.night > 0.25) fires.push([x + 59, GY - 9, 7]); }
-    // On a week of games the leaf of the gate on the right stands open by day, on the street
-    if (gamesNow) { R(x + 32, GY - 42, 14, 42, '#d8c69a'); R(x + 32, GY - 42, 14, 12, '#b9d0e0'); R(x + 32, GY - 30, 14, 9, '#c9b48a'); R(x + 34, GY - 28, 3, 7, '#8a7458'); R(x + 40, GY - 27, 4, 6, '#9a8468'); R(x + 44, GY - 42, 2, 42, '#3a2a1c'); R(x + 32, GY - 42, 14, 2, 'rgba(0,0,0,.25)'); }
-    const banner = (bx) => { const sw = sceneSwing(T, bx, wx.gust, 0.42), C = (x2, y2, w2, h2, c2) => sceneCloth(ctx, x2, y2, w2, h2, c2, sw, GY - 60); C(bx, GY - 60, 8, 12, '#c23b2e'); C(bx, GY - 60, 2, 12, '#7e241c'); C(bx, GY - 48, 3, 3, '#c23b2e'); C(bx + 5, GY - 48, 3, 3, '#c23b2e'); C(bx + 3, GY - 57, 2, 4, '#e8b545'); };      // (heavy cloth: in a wind its tails swing out, and no more)
-    banner(x + 3); banner(x + 51);
-    const champ = typeof titleYours === 'function' && titleYours();      // a man of yours holds the championship: gold flies over the gate
-    if (t >= 2 || champ) { const fw = 12 + Math.round(Math.sin(T * 3 + sceneRun('gust', T, wx.gust) * 7) * (1 + wx.gust)); R(x + 27, GY - 78, 2, 14, '#5a4334'); R(x + 29, GY - 78, fw, 7, champ ? '#e8b545' : '#c23b2e'); if (champ) { R(x + 29, GY - 78, fw, 1, '#fff0b0'); R(x + 32, GY - 76, 4, 3, '#a8261c'); } }
-    if (t >= 3) { R(x + 26, GY - 61, 10, 9, '#e8b545'); R(x + 28, GY - 59, 6, 5, '#f8dc88'); }
+    const champ = typeof titleYours === 'function' && titleYours();
+    yardBanners(ctx, R, T, wx, t >= 2, champ);
+    for (const tx of [511, 563]) {
+      R(tx - 1, 91, 3, 9, '#50311f'); R(tx - 1, 92, 1, 6, '#a46b36'); R(tx - 2, 96, 5, 2, '#3c3030');
+      R(tx - 3, 89, 7, 3, '#372425'); R(tx - 2, 92, 5, 1, '#68514a'); R(tx - 3, 90, 7, 1, '#b88646');
+      if (sky.night > 0.05) { sceneFlame(ctx, T, tx, 89, 7, null, wx); fires.push([tx, 89, 17]); }
+    }
     { const n = Math.min(5, typeof trophies === 'function' ? trophies() : 0);      // festival crowns, hung under the porch
       for (let i = 0; i < n; i++) { const wx0 = x + 15 + i * 7, wy = GY - 46; R(wx0, wy, 4, 1, '#6f8f48'); R(wx0 - 1, wy + 1, 1, 3, '#6f8f48'); R(wx0 + 4, wy + 1, 1, 3, '#6f8f48'); R(wx0, wy + 4, 4, 1, '#5d7f3f'); R(wx0 + 1, wy + 5, 2, 1, '#a02d22'); } }
-    const sy = GY - 84 + (t >= 2 || champ ? 0 : 10); sign(x + 31, sy, $t('yard.drawYard.the_street_gate'));      // (and what the week is, on a second plate under it, clear of the people in the gate)
+    const sy = t >= 2 || champ ? 28 : 50; sign(x + 31, sy, $t('yard.drawYard.the_street_gate'));      // keep both notices clear of the standard
     if (isGamesDay() && G.bouts) sign(x + 31, sy + 9, G.bouts.some(b => !b.done) ? $t('yard.drawYard.games_this_week') : $t('yard.drawYard.the_games_are_over'), true);
     else if (G.festival && G.festival.day > G.day && G.festival.day - G.day <= 5) sign(x + 31, sy + 9, $t('yard.drawYard.festival_in_v_week_v2', { v: G.festival.day - G.day, v2: G.festival.day - G.day === 1 ? '' : 'S' }), true);
     perches.push([x + 20, GY - 66], [150, t === 0 ? 68 : t >= 2 ? 69 : 74], [470, t === 0 ? 68 : t >= 2 ? 69 : 74], [300, GY + 12, 1], [356, GY + 17, 1], [132, GY + 18, 1]);
@@ -1694,6 +1921,7 @@ function drawYard(cv, T) {
     const oval = (cx, cy, rx, ry, c) => { ctx.fillStyle = c; for (let yy = -ry; yy <= ry; yy++) { const hw = Math.round(rx * Math.sqrt(1 - (yy * yy) / (ry * ry))); ctx.fillRect(Math.round(cx - hw), Math.round(cy + yy), hw * 2, 1); } };
     for (let i = 0; i < 12; i++) oval(30 + (i * 149) % 540, GY + 14 + (i * 37) % 40, 26 + (i % 4) * 10, 3 + (i % 3) * 2, i % 3 ? 'rgba(255,244,205,.08)' : 'rgba(90,60,20,.07)');      // lights and darks in the sand
     R(0, GY + 6, 590, 7, 'rgba(255,244,205,.10)'); for (let x = 0; x < 590; x += 7) R(x + (x % 3), GY + 8 + (x % 4), 3, 1, 'rgba(120,85,40,.14)');      // the way worn along the doors
+    yardStill(ctx, yardSand, 0, GY, 590, YARD.H - GY, F.ground);
     R(0, GY, 590, 3, `rgba(50,28,8,${(0.1 + sky.shadow.len * 0.008).toFixed(3)})`);      // where the walls meet the ground
     {                                           // and each building's shadow thrown out over the sand: long and slanting when the light is low, short at noon
       const dark = sky.sun ? 1 : 0.45; ctx.fillStyle = `rgba(50,28,8,${((0.1 + sky.shadow.len * 0.007) * dark * (1 - wx.over * 0.6)).toFixed(3)})`;
@@ -1701,6 +1929,7 @@ function drawYard(cv, T) {
     }
     for (let i = 0; i < 46; i++) {              // grass and weeds where the wall meets the ground
       const x = (i * 131) % 586, tall = i % 5 === 0;
+      if (x >= 516 && x < 558) continue;
       const se = sceneSeason(), wc = se >= 2 ? (se === 2 ? '#8a7a3a' : '#7a745a') : '#5f7f3f';
       R(x, GY - (tall && se < 3 ? 4 : 2), 1, tall && se < 3 ? 5 : 3, wc); R(x + 1, GY - 1, 1, 2, se >= 2 ? shade(wc, 1.2) : '#7a9a4b'); if (tall && se < 2) { R(x - 1, GY - 2, 1, 3, '#4f6f34'); R(x, GY - 5, 1, 1, i % 2 ? '#e8a0a0' : '#f2e6a0'); }
     }
@@ -1750,7 +1979,7 @@ function drawYard(cv, T) {
       R(150, 176, 300, 9, 'rgba(255,244,205,.10)'); for (let x = 154; x < 448; x += 9) R(x + (x % 4), 177 + (x * 7) % 7, 2, 1, 'rgba(90,60,25,.2)'); }
     if (bare) { R(24, 170, 76, 15, '#e6d2a0'); for (let y = 172; y < 185; y += 3) R(26, y, 72, 1, 'rgba(150,110,60,.22)'); worn(52, 178, 9, 2, 'rgba(120,85,40,.16)'); worn(78, 176, 6, 2, 'rgba(120,85,40,.13)'); R(66, 181, 24, 1, '#7a5a2a'); R(90, 179, 1, 5, '#5e4426'); for (let q = 0; q < 3; q++) R(91, 179 + q * 2, 2, 1, '#5e4426'); }      // (and the rake it is raked with, left lying in it)
     R(22, 168, 80, 2, '#7a5a2a'); R(22, 168, 80, 1, '#94703f'); R(22, 185, 80, 2, '#5e4426'); R(22, 168, 2, 19, '#7a5a2a'); R(100, 168, 2, 19, '#5e4426'); }
-  if (menu && snowK <= 0.3) titleStill(ctx, titleCircle, 224, 146, 142, 31);
+  if (menu && snowK <= 0.3) yardStill(ctx, titleCircle, 224, 146, 142, 31);
   const drawPost = ([px, py]) => { thrown(px - 2, py, 4, 34); R(px - 2, py - 34, 4, 34, '#7a5a2a'); R(px - 2, py - 34, 1, 34, '#5e4426'); R(px - 6, py - 26, 12, 2, '#7a5a2a'); R(px - 2, py - 36, 4, 2, '#94703f'); if (gl >= 2) { R(px - 3, py - 20, 6, 8, '#a8452e'); R(px - 2, py - 18, 4, 4, '#e8b545'); } };
   if (gl >= 3) { R(476, GY - 6, 14, 6, '#c9c0aa'); R(479, GY - 30, 8, 24, '#d6ccb8'); R(480, GY - 37, 6, 7, '#d6ccb8'); R(479, GY - 30, 2, 24, '#b5aa94'); R(488, GY - 40, 1, 34, '#b5aa94'); R(480, GY - 39, 6, 2, '#a8452e'); }
   sign(300, YARD.H - 4, $t('yard.drawYard.training_ground_pips_v', { pips: pips(gl, facMax('ground')), v: typeof regimen === 'function' && G.regimen !== undefined && G.regimen !== 1 ? $t('yard.drawYard.name_regimen', { name: REGIMENS[G.regimen].name.toUpperCase() }) : '' }));
@@ -2202,7 +2431,6 @@ function drawYard(cv, T) {
   if (sky.night > 0.05) {
     const n = sky.night;
     ctx.globalAlpha = n; for (const [lx, ly] of lights) { R(lx, ly, 6, 7, '#ffd27a'); R(lx + 3, ly, 1, 7, '#b8802e'); } ctx.globalAlpha = 1;
-    for (const tx of [512, 562]) { const low = wx.rain > 0.3 ? 2 : 0; sceneLean(ctx, tx - 1, GY - 46 + low, 3, 6 - low, '#e2702a', GY - 40, sceneLeanOf(T, tx, wx)); }
     for (const [lx, ly] of lights) { sceneGlow(ctx, lx + 3, ly + 3, 12, '255,190,90', 0.3 * n); }      // (the halo of a lit window: small, since what it lights is lit already)
     for (const [fx, fy] of fires) sceneMoths(ctx, T, fx, fy - 6, n);
     doors.forEach(([dx2, dw, dh], i) => { if ((i * 7 + 3) % 5 < 3) { sceneGlow(ctx, dx2 + dw / 2, GY - 4, 9, '255,185,100', 0.2 * n); } });      // a lamp lit inside some of the cells, and its light lying out through the door

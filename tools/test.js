@@ -11222,6 +11222,41 @@ test('the main menu: the first button follows the save, and the notice opens and
   assert(first() === 'titlego' && titleMenu().includes('data-act="titlenew"'), 'a returning player cannot continue or start another game');
 }));
 
+test('the ludus courtyard: the walls follow fame, the gate opens on games day and the torches burn after dark', () => wholeGame()(function () {
+  titleEnd();
+  const cv = document.createElement('canvas'), still = yardStill, flame = sceneFlame, force = yardForce;
+  cv.width = 1180; cv.height = 380;
+  const parts = new Map(), torches = [];
+  yardStill = (ctx, draw, x, y, w, h, variant) => {
+    parts.set(draw, variant);
+    still(ctx, draw, x, y, w, h, variant);
+  };
+  sceneFlame = (ctx, t, x, y, ...rest) => { if (y === 89) torches.push(x); flame(ctx, t, x, y, ...rest); };
+  const frame = (u, weather) => {
+    yardForce = { u, weather }; parts.clear(); torches.length = 0;
+    const before = JSON.stringify(G);
+    drawYard(cv, 7);
+    assert(before === JSON.stringify(G), 'painting the courtyard changed the school');
+    assert(parts.has(yardRidge) && !parts.has(titleAqueduct), 'the school kept the title skyline');
+    assert(parts.get(yardWall) === tier() && parts.get(yardPorch) === tier(), 'the gate or wall missed a change of fame');
+    assert(parts.get(yardSand) === G.fac.ground && parts.get(yardTree) === sceneSeason(), 'the path or the tree has not changed');
+  };
+  try {
+    for (const i of [0, 1, 2, 3, 0]) {
+      G.fame = TIERS[i].fame; G.fac.ground = i;
+      frame(0.3, 'clear');
+      assert(parts.get(yardDoors) === false && !torches.length, 'an ordinary day has an open gate or a lit torch');
+    }
+    G.day = GAMES_EVERY; genBouts(); G.fac.ground = facMax('ground');
+    frame(0.3, 'wind');
+    assert(parts.get(yardDoors) === true, 'the town cannot come to see the men');
+    frame(0.86, 'rain');
+    assert(parts.get(yardDoors) === false && torches.join() === '511,563', 'the gate must close and both torches burn through a wet night');
+    G.day = SEASON * 3 + 2; frame(0.3, 'rain');
+    assert(parts.get(yardTree) === 3 && !torches.length, 'the winter tree or torches kept their old look');
+  } finally { yardStill = still; sceneFlame = flame; yardForce = force; }
+}));
+
 test('the main menu: two fit men spar at dusk without changing their orders or the hour of the yard', () => wholeGame()(function () {
   const cv = document.createElement('canvas'), draw = drawSprite, men = [];
   cv.width = 1180; cv.height = 380;
