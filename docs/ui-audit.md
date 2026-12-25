@@ -19,7 +19,7 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
 ## Mods and Mod Maker
 
 - [ ] **33 · Mod project and origins** — No dedicated pass
-  - Mods → Mod Maker → The mod or Origins
+  - Title → Mods → Make a mod → The mod or Origins
   - Project metadata, open and new, install locally, ZIP export, reload, validation and discard controls. Include origin creation and list editing. Validation messages can expand.
   - [main.js L5581](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5581) · [main.js L5524](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5524) · [main.js L5574](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L5574)
 
