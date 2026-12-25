@@ -11260,6 +11260,52 @@ test('the training ground: the men can walk around the equipment at every level 
   } finally { yardStill = still; yardForce = force; }
 }));
 
+test('the household shrine: three niches in the school wall and a sheltered lamp in each', () => wholeGame()(function () {
+  titleEnd();
+  const cv = document.createElement('canvas'), force = yardForce, still = yardStill, heat = shadeHeat, glow = sceneGlow;
+  cv.width = 1180; cv.height = 380;
+  let carving, flames, light;
+  yardStill = (ctx, draw, x, y, w, h, variant) => {
+    if (draw === yardShrine) {
+      carving = [];
+      draw((u, v, a, b, c) => {
+        assert(a > 0 && b > 0 && c && u >= x && v >= y && u + a <= x + w && v + b <= y + h, 'a piece of the shrine is missing from its sheet');
+        assert(u >= 385 && u + a <= 410 && v >= 78 && v + b <= 111, 'the shrine covers the garden, the watchtower or a neighbouring roof');
+        carving.push([u, v, a, b, c]);
+      }, variant);
+    }
+    still(ctx, draw, x, y, w, h, variant);
+  };
+  shadeHeat = (ctx, x, y, ...rest) => { if (x === SHRINE_X && y === 104) flames++; heat(ctx, x, y, ...rest); };
+  sceneGlow = (ctx, x, y, r, ...rest) => { if (x === SHRINE_X && y === 103) light = r; glow(ctx, x, y, r, ...rest); };
+  const frame = (day, u, weather) => {
+    G.day = day; yardForce = { u, weather }; carving = null; flames = light = 0;
+    const before = JSON.stringify(G);
+    drawYard(cv, 5);
+    assert(before === JSON.stringify(G), 'lighting the lamp changed the school');
+    assert(!yardHits.some(h => h.fac === 'shrine'), 'the niche has taken the place of the altar at the temple');
+    assert(!!carving === !!G.fac.shrine && flames === (G.fac.shrine ? 1 : 0), 'a lamp is missing or burns on a bare wall');
+  };
+  try {
+    const views = new Set();
+    let last = 0;
+    for (const lv of [0, 1, 2, 3, 0]) {
+      G.fac.shrine = lv;
+      frame(1, 0.3, 'clear');
+      assert(!light, 'the lamp has its night glow in daylight');
+      if (lv) views.add(JSON.stringify(carving));
+      frame(1, 0.86, 'rain');
+      assert(lv ? light > last : !light, 'the lamp failed to light more of the wall or stayed lit after the shrine was gone');
+      last = light;
+      frame(42, 0.86, 'rain');
+      assert(light === last, 'the lamp went out under snow');
+    }
+    assert(views.size === 3, 'an improvement left the same shrine on the wall');
+  } finally {
+    yardForce = force; yardStill = still; shadeHeat = heat; sceneGlow = glow;
+  }
+}));
+
 test('the school stables: one more head at each level, a cart for the road and water for the mule', () => wholeGame()(function () {
   titleEnd();
   const cv = document.createElement('canvas'), force = yardForce, still = yardStill, signs = signsEnd, trough = stableTrough;
