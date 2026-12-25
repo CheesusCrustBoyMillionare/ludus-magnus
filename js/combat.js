@@ -2312,7 +2312,7 @@ function spriteRects(o) {
   // with it: the arm to his shield (the shield itself hangs out in front of him, and is painted after his trunk), the
   // net, the second blade, and his hand raised empty if he asks for his life.
   const armB = hexShade(arm, 0.76), sbx = pvx + leanAt(-22) * 0.7 + p.sx, sby = by + p.sy;      // (sbx, sby: where his shield hangs from)
-  if (bare) {
+  if (bare || o.unarmed) {
     limb(s2x, sy0, e2x, e2y, 3, armB); joint(s2x, sy0, 3, armB);
     if (o.yielded && !o.falling) { limb(e2x, e2y, gx, gy, 2, skinD); P(gx - 1, gy - 4, 1, 3, skinD); }
     else { limb(e2x, e2y, gx, gy, 3, armB); joint(e2x, e2y, 3, armB); P(gx - 1, gy - 1, 2, 2, skinD); }
@@ -2373,9 +2373,17 @@ function spriteRects(o) {
   inked = 1;
 
   // ---- head ----
-  head((x, y, w, h, col, on) => { inked = on ? 0 : 1; Hd(x, y, w, h, col); inked = 1; }, false, p.sway);      // (what is on his helmet trails behind him, and is thrown forward when his head goes back)
+  head((x, y, w, h, col, on) => { inked = on ? 0 : 1; Hd(x, y, w, h, col); inked = 1; }, !!o.asleep, p.sway);      // (what is on his helmet trails behind him, and is thrown forward when his head goes back)
 
   // ---- his near arm, and what is in it ----
+  // In the yard a man can put his weapons away. Whatever he picks up goes with
+  // his hand, in his own light and shadow, under the same dark line.
+  if (o.unarmed) {
+    armOf(s1x, sy0, e1x, e1y, hx, hy);
+    if (o.handItem) o.handItem(P, A, hx, hy);
+    hand(hx, hy);
+    return;
+  }
   if (bare) {
     // what he held is on the sand, and his hands are empty: one hanging, and one raised if he asks for his life
     // (A man going down has only now let go of it, dk: the blade drops from his hand to lie in front of him, and his

@@ -7733,6 +7733,86 @@ test('the steward’s tour: one tutorial, short prompts and a clear way to the g
   assert(m.includes("stewardTo('gate'") && m.includes('stewardHome();') && m.includes('ui.wayTo = door;'), 'the steward leads to the gate and goes home');
 });
 
+test('the school yard: partners trade blows, drills fit the line and the chosen name can be clicked', () => wholeGame()(function () {
+  titleEnd();
+  const cv = document.createElement('canvas'), draw = drawSprite, force = yardForce, seen = [];
+  cv.width = 1180; cv.height = 380;
+  drawSprite = (ctx, sp) => { if (!sp.lightOnly) seen.push(sp); draw(ctx, sp); };
+  const [a, b] = G.roster;
+  const frame = t => {
+    seen.length = 0;
+    const before = JSON.stringify(G);
+    drawYard(cv, t);
+    assert(before === JSON.stringify(G), 'a drill changed orders or the campaign');
+    assert(seen.length === G.roster.length && new Set(seen.map(s => s.g)).size === seen.length, 'a fighter is missing or drawn twice');
+    assert(seen.every(s => s.x >= 12 && s.x < YARD.W - 12 && s.y < YARD.H), 'a fighter left the yard');
+    const tags = yardHits.filter(h => h.nameBox);
+    assert(tags.some(h => h.fighter === ui.sel) && yardSel.id === ui.sel, 'the man being read lost his name');
+    for (const h of tags) {
+      const { x, y, half } = h.nameBox;
+      assert(y >= 6 && y <= YARD.H - 6 && x >= half && x + half <= YARD.W, 'a name runs off the picture');
+      assert(sceneHit(x, y) === h, 'the name opens the wrong dossier');
+      assert(!tags.some(k => k !== h && Math.abs(k.nameBox.x - x) < k.nameBox.half + half && Math.abs(k.nameBox.y - y) < 11), 'two names overlap');
+    }
+    return seen.find(s => s.g === a);
+  };
+  try {
+    ui.sel = a.id; ui.yardLabels = true; yardForce = { u: 0.3, weather: 'clear' };
+    a.activity = b.activity = 'spar'; a.cls = 'thraex'; b.cls = 'hoplomachus';
+    const first = frame(0.46);
+    assert(first.atkAnim && seen.some(s => s.g === b && s.guarding && s.guard > 0), 'his partner never caught the hook');
+    const next = frame(1.86);
+    assert(next.guarding && next.guard > 0 && seen.some(s => s.g === b && s.atkAnim) && next.x < first.x, 'the pair did not make room for the spear in return');
+    b.activity = 'str';
+    assert(!frame(2).sparring && seen.some(s => s.g === b && s.handItem === yardWeight), 'a lone man has a partner or the lifter has no stone');
+    const start = seen.find(s => s.g === b).pose.py;
+    frame(3.4);
+    assert(seen.find(s => s.g === b).pose.py !== start, 'the lifter never bends his knees');
+    G.fac.barracks = 3;
+    while (G.roster.length < capacity()) G.roster.push(makeGladiator(35));
+    for (const task of ['skl', 'str', 'agi', 'teach', 'spar']) {
+      for (const g of G.roster) g.activity = task;
+      for (const level of [0, 4]) {
+        G.fac.ground = level;
+        for (const t of [0, 0.5, 1.9, 3, 6]) {
+          const s = frame(t);
+          assert(new Set(seen.map(m => [m.x, m.y].join())).size === seen.length, 'two men share a mark at ' + task);
+          if (task === 'agi') assert(s.moving && s.unarmed && Number.isFinite(s.ph), 'the runner carries a weapon or has no stride');
+          if (task === 'teach') assert(s.handItem === yardRod && s.moving, 'the teacher has left the line');
+        }
+      }
+    }
+    for (const strokes of Object.values(SWINGS)) for (const stroke of strokes) assert(YARD_HIT[stroke] > 0, 'no contact for ' + stroke);
+  } finally { drawSprite = draw; yardForce = force; }
+}));
+
+test('the school yard: a man at rest puts his weapons away, walks, drinks, talks and sleeps', () => wholeGame()(function () {
+  titleEnd();
+  const g = G.roster[0], cv = document.createElement('canvas'), draw = drawSprite, force = yardForce;
+  cv.width = 1180; cv.height = 380;
+  let man;
+  drawSprite = (ctx, sp) => { if (sp.g === g && !sp.lightOnly) man = sp; draw(ctx, sp); };
+  g.activity = 'rest';
+  const a = yardAgent('g' + g.id, 120, 146);
+  const frame = (act, t) => {
+    a.act = act; a.wait = 8; a.tx = act === 'walk' ? 158 : a.x;
+    const before = JSON.stringify(G);
+    drawYard(cv, t);
+    assert(before === JSON.stringify(G) && man.noHelm && man.unarmed, 'rest changed the man or left him under arms');
+    return man;
+  };
+  try {
+    yardForce = { u: 0.3, weather: 'clear' };
+    assert(frame('walk', 1).moving && !man.handItem, 'a walk to the baths');
+    const sip = frame('drink', 2);
+    assert(sip.handItem === yardCup && sip.pose.a2 !== frame('drink', 3.4).pose.a2, 'the cup did not come up in his hand');
+    assert(!frame('chat', 4).handItem && frame('watch', 5).pose.a2 < 0, 'he carried his cup away or never shaded his eyes');
+    assert(frame('nap', 6).asleep && man.pose.py > 8 && !man.falling, 'the sleeper is still standing or falling');
+    g.activity = 'skl'; drawYard(cv, 7);
+    assert(man.engaged && !man.unarmed && !yardAgents['g' + g.id], 'he did not take up his weapon again');
+  } finally { drawSprite = draw; yardForce = force; }
+}));
+
 test('the school yard: the chosen name stays when the other labels are put away', () => wholeGame()(function () {
   titleEnd();
   vil.inside = 'ludus'; ui.sel = G.roster[0].id; render();
