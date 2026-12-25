@@ -9305,6 +9305,54 @@ test('the exe ships its own WebView2 runtime for a Windows with none', () => {
   assert(v && u && u[1].endsWith('FixedVersionRuntime.' + v[1] + '.x64.cab'), 'build.ps1 does not say which Fixed Version runtime it ships, and where it is had');
   assert(h && h[1].length === 64, 'build.ps1 does not pin the SHA-256 of the runtime it downloads');
 });
+test('campaign restart from the Chronicle names the save, cancels safely and replaces only that campaign', () => wholeGame()(function () {
+  titleEnd(); slot = 3; newGame(); afterLoad();
+  G.label = 'Lucius <the Elder>'; G.dynasty.gen = 3; G.dynasty.boons = ['cook']; G.dynasty.points = 75;
+  G.day = 100; backupSlot(); G.day = 104; G.fame = 890; G.tally.wins = 17; save(); copyToSlot(2);
+  const campaign = G, saved = mem[slotKey(3)], backup = mem[slotKey(3) + '-backup'], other = mem[slotKey(2)];
+  ui.tab = 'chronicle'; ui.ctab = 'house';
+  assert(viewChronicle().includes('data-act="askreset"'), 'the Chronicle opens the question');
+  ACTIONS.askreset(); ACTIONS.askreset();
+  const h = $('#modalBox').innerHTML;
+  assert(modalQueue.length === 1 && h.includes('Abandon the ludus?') && h.includes('Slot 3 · Lucius &lt;the Elder>') &&
+    h.includes('Third generation') && h.includes('Week 104') && h.includes('17 victories') && h.includes('890 fame'), 'the one campaign in question');
+  assert(h.includes('replace the campaign in slot 3') && h.includes('no boons and no legacy') && !h.includes('slotdel') &&
+    h.indexOf('Keep playing') >= 0 && h.indexOf('Keep playing') < h.indexOf('Start anew'), 'the warning and the safe way out come first');
+  ACTIONS.close(); ACTIONS.reset();
+  assert(G === campaign && !modalQueue.length && !ui.restart && ui.tab === 'chronicle' && mem[slotKey(3)] === saved, 'cancel leaves play and the save untouched');
+  ACTIONS.askreset(); slot = 2; ACTIONS.reset(); slot = 3;
+  assert(G === campaign && mem[slotKey(2)] === other, 'a question cannot replace another slot');
+  G = readSlot(3); ACTIONS.reset(); assert(G.day === 104 && !cine, 'or a different campaign in the same slot');
+  afterLoad(); ACTIONS.reset(); assert(G.day === 104 && !ui.restart, 'loading clears any outstanding question');
+  ui.tpick = 17; ui.picks = { 1: [1] }; ui.wagers = { 1: 45 };
+  ACTIONS.askreset(); ACTIONS.reset(null, null, null, { detail: 2 });
+  assert(G.day === 104 && mem[slotKey(3)] === saved, 'a double click cannot start over');
+  ACTIONS.reset();
+  assert(G.day === 1 && slot === 3 && G.dynasty.gen === 1 && !G.dynasty.points && !G.dynasty.boons.length && readSlot(3).day === 1, 'a fresh house in the same slot');
+  assert(mem[slotKey(2)] === other && mem[slotKey(3) + '-backup'] === backup, 'another save and the existing backup are unchanged');
+  assert(ui.tab === 'ludus' && !ui.tpick && !Object.keys(ui.picks).length && !Object.keys(ui.wagers).length && cine, 'the new yard opens without old orders');
+  cineEnd(true); assert(modalQueue.length === 1 && modalQueue[0].includes('tourstart'), 'the opening leads to the steward');
+}));
+
+test('campaign restart after terminal defeat requires a separate decision and never replaces succession', () => wholeGame()(function () {
+  titleEnd(); slot = 1; newGame(); afterLoad();
+  const html = () => $('#modalBox').innerHTML;
+  G.day = 51; G.fame = 700; G.roster = []; G.denarii = 0; G.over = true; save();
+  showModal('last report'); checkEnd(); checkEnd();
+  assert(modalQueue.length === 2 && html() === 'last report', 'one ending follows the report');
+  ACTIONS.close(); ACTIONS.reset();
+  assert(G.over && html().includes('The ludus falls') && html().includes('Your cells are empty') && html().includes('Week 51') &&
+    html().includes('Begin again') && !html().includes('data-act="reset"'), 'the last record cannot itself replace the campaign');
+  ACTIONS.askreset();
+  assert(html().includes('Start a new ludus?') && html().includes('data-act="resetback"') && !html().includes('Keep playing'), 'an ended campaign can go back to the record');
+  ACTIONS.resetback(); ACTIONS.reset();
+  assert(G.over && readSlot(1).day === 51 && html().includes('Begin again'), 'back disarms the question');
+  ACTIONS.askreset(); ACTIONS.reset(); cineEnd(true);
+  assert(!G.over && !ui.overShown && G.day === 1 && html().includes('tourstart'), 'begin again reaches the new campaign');
+  ACTIONS.close(); beginRuin('debt'); checkEnd(); ACTIONS.askreset(); ACTIONS.reset();
+  assert(G.ruin && html().includes('class="inheritance"') && !ui.restart, 'a house passing to an heir stays in succession');
+}));
+
 test('campaign victory records the finalists, keeps the offer through a reload and saves one confirmed boon', () => wholeGame()(function () {
   titleEnd(); slot = 1; newGame(); afterLoad();
   const html = () => $('#modalBox').innerHTML, reload = () => { G = readSlot(slot); migrate(); afterLoad(); };

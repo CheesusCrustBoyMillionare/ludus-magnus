@@ -1292,7 +1292,7 @@ body:has(#modal:not([hidden]) .evbox) .tkf { z-index: 29; }
 
 /* ---- saves ---- */
 #modal #modalBox.helpbox, #modal #modalBox.codexbox, #modal #modalBox.perkwide, #modal #modalBox.freebox, #modal #modalBox.marketbox,
-#modal #modalBox.savebox, #modal #modalBox.menubox, #modal #modalBox.questbox, #modal #modalBox.assignmentbox, #modal #modalBox.tavernbox, #modal #modalBox.exchangebox, #modal #modalBox.heirbox, #modal #modalBox.triumphbox {
+#modal #modalBox.savebox, #modal #modalBox.menubox, #modal #modalBox.questbox, #modal #modalBox.assignmentbox, #modal #modalBox.tavernbox, #modal #modalBox.exchangebox, #modal #modalBox.heirbox, #modal #modalBox.triumphbox, #modal #modalBox.restartbox {
   width: calc(100% - 24px); max-width: 1020px; max-height: calc(var(--vh, 100vh) - 26px); padding: 14px 20px;
   color: #ffefd1; background: var(--grain), radial-gradient(ellipse at top, #503121, #251712 78%);
   border-color: #d7a656; box-shadow: 0 0 0 3px #502f1c, 0 0 0 4px #c18c43, inset 0 0 0 4px #1a0d09, inset 0 0 0 5px #83582d, 0 18px 52px #000c;
@@ -1870,6 +1870,62 @@ body:has(#modal:not([hidden]) .evbox) .tkf { z-index: 29; }
 .mancol > .dossier { flex: 1 1 auto; min-height: 0; }
 /* The household, read whole: the day's figures are a line under the heading, the steward's word keeps to two lines,
    and when more than four are looking for work each says his piece in one line (the rest is on the tile's tip). */
+
+/* The last record and the choice to replace the current campaign. */
+#modal #modalBox.restartbox { max-width: 646px; padding: 7px; overflow: hidden; container: restart / inline-size; }
+.restart { display: flex; flex-direction: column; max-height: calc(var(--vh, 100vh) - 44px);
+  font: 16px/1.45 Georgia,serif; overflow-wrap: anywhere; }
+.restartbody { padding: 16px 20px; overflow: auto; overscroll-behavior: contain; }
+.restart .qview { margin: -16px -20px 0; min-height: clamp(142px,24vh,204px); }
+.restart .qview::after { background: linear-gradient(0deg,#190c07,#1b0c09cc 31%,transparent 79%); }
+.restart .qcaption { padding: 40px 19px 13px; }
+#modalBox .restart .qcaption h3 { margin: 3px 0 0; border: 0; padding: 0; font: 600 25px/1.2 var(--display); letter-spacing: .03em; color: #fff1ce; text-shadow: 0 2px 3px #150906; }
+.restartrecord, .restartfoot { display: flex; align-items: center; gap: 14px; }
+.restartrecord { margin: 0 -20px 14px; padding: 12px 20px; background: linear-gradient(105deg,#513420,#281a12); border-bottom: 1px solid #926332; color: #f4d9b7; }
+.restartrecord svg { color: #f5c97c; width: 32px; flex: none; }
+.restart strong { display: block; margin-bottom: 2px; font-size: 18px; color: #ffdc8e; }
+.restartwarning { border-left: 3px solid #df8057; background: #290e0b9c; padding: 12px 15px; }
+.restartwarning strong { color: #ffb39b; }
+#modalBox .restartwarning p { margin: 4px 0 0; }
+#modalBox .restartbody > p { margin: 0; }
+.restartfoot { justify-content: flex-end; padding: 12px 18px; background: #1e110c; border-top: 1px solid #926332; }
+.restartfoot button { min-height: 38px; padding: 7px 16px; }
+.restartsafe { margin-right: auto; }
+#modalBox .restartfoot button.danger { border-color: #df8569; }
+#modalBox .restartfoot button.danger:hover { background: linear-gradient(#d44d3d,#9e2b1b); }
+#modalBox .restart :focus-visible { outline: 2px solid #ffe4a8; outline-offset: 2px; box-shadow: none; }
+@container restart (max-width: 490px) {
+  .restartbody { padding: 12px; }
+  .restart .qview { margin: -12px -12px 0; min-height: 130px; }
+  .restart .qcaption { padding: 24px 12px 10px; }
+  #modalBox .restart .qcaption h3 { font-size: 20px; }
+  .restartrecord { padding: 11px 12px; margin: 0 -12px 12px; font-size: 15px; gap: 10px; }
+  .restartrecord svg { width: 24px; }
+  .restart strong { font-size: 16px; }
+  .restartwarning { padding: 9px 11px; }
+  .restartfoot { padding: 10px; gap: 9px; flex-wrap: wrap; }
+  .restartfoot button { font-size: 13px; padding-inline: 9px; }
+}
+@container restart (max-width: 330px) {
+  .restartfoot button { flex: 1 1 100%; }
+  .restartrecord svg { display: none; }
+}
+@media (max-height: 490px) {
+  .restart .qview { min-height: 94px; }
+  .restart .qcaption { padding-block: 18px 9px; }
+  .restartrecord { padding-block: 7px; margin-bottom: 9px; }
+  .restartwarning { padding-block: 7px; }
+  .restartfoot { padding-block: 8px; }
+}
+@media (max-height: 370px) {
+  .restart { font-size: 15px; line-height: 1.32; }
+  .restartbody { padding-bottom: 7px; }
+  .restart .qview { min-height: 72px; }
+  .restart .qcaption { padding-block: 10px 6px; }
+  #modalBox .restart .qcaption h3 { font-size: 19px; }
+  .restartrecord { margin-bottom: 6px; padding-block: 5px; }
+  .restart strong { font-size: 16px; }
+}
 
 /* Back from the Emperor's Games. The purple and gold of the imperial box follow the house off the sand. */
 #modal #modalBox.triumphbox { max-width: 808px; overflow: hidden; padding: 7px; container: triumph / inline-size;
