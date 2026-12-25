@@ -707,6 +707,130 @@ function vilVillaWater(R, p, T) {
   if (phase > 1) R(x - 1, y + 4, 3, 1, '#bceafa');
 }
 
+// The same ranks of practice posts as in the yard. The last improvement gives the four
+// their crested helmets. The ground between the last and the wall belongs to the baths.
+function vilSchoolPosts(p, level) {
+  return trainingPosts(level).map((_, i) => p.x + 29 + 12 * i);
+}
+
+function vilSchoolYard(R, p, F, mark) {
+  const { x, y, w } = p, gl = F.ground | 0, wl = F.baths | 0, floor = y + 21;
+  const red = '#a8452e', wood = '#754423', gold = '#efbd54', chalk = '#fff1c5';
+  // The roof casts a deep shadow along the back. Clear sand wears dark round the posts.
+  R(x + 14, y + 6, w - 28, 21, '#64351f'); R(x + 15, y + 7, w - 30, 19, '#ae8051');
+  R(x + 16, y + 9, w - 31, 17, '#e1bd7f'); R(x + 17, y + 10, w - 32, 15, '#ecd094');
+  for (let u = x + 16; u < x + w - 15; u += 6) R(u, y + 7, 2, 2, '#89613b');
+  // A scuffed patch at the centre, with the edges of the last sweep of the rake still visible.
+  for (let r = 0; r < 5; r++) {
+    const len = [6, 12, 14, 10, 5][r];
+    R(x + 52 - len, y + 14 + r, 2 * len, 1, r < 2 ? '#e2be7e' : '#e7c88d');
+  }
+  for (let i = 0; i < 44; i++) {
+    const u = Math.floor(wildHash(i, 0, 1751) * 64), v = Math.floor(wildHash(i, 1, 1751) * 15);
+    R(x + 17 + u, y + 10 + v, 1 + i % 2, 1, i % 3 ? '#d9b473' : '#f7dea4');
+  }
+  for (let i = 0; i < 6; i++) R(x + 47 + (i >> 1) + (i % 2 ? 2 : -1), y + 24 - i, 2, 1, '#d6ae6e');
+  if (gl >= 2) for (let i = 0; i < 48; i++) {
+    const a = i * Math.PI / 24;
+    R(x + 43 + Math.round(Math.cos(a) * 24), y + 17 + Math.round(Math.sin(a) * 7), 2, 1, i % 7 ? chalk : '#dfb874');
+  }
+  // The rack of practice blades and a pair of painted shields lean against the back wall.
+  if (gl) {
+    const u = x + 16;
+    R(u, y + 5, 10, 6, '#55351f'); R(u, y + 7, 10, 1, '#ba8751');
+    for (let j = 0; j < 3; j++) { R(u + 2 + j * 3, y + 4, 1, 5, '#cfd7cf'); R(u + 1 + j * 3, y + 8, 3, 1, gold); }
+    for (const a of [u, u + 5]) { R(a, y + 9, 4, 2, a === u ? red : '#436480'); R(a + 1, y + 9, 1, 1, gold); }
+    mark(u, y + 4, 10, 7, 2);
+    // The lifting stones lie in a row below the rack.
+    for (let i = 0; i < 3; i++) { R(u + i, y + 14 + i * 3, 2, 2, '#786352'); R(u + i, y + 14 + i * 3, 2, 1, '#b49c7a'); }
+  }
+  for (const u of vilSchoolPosts(p, gl)) {
+    R(u - 7, floor, 11, 2, '#d3a968'); R(u - 4, floor + 2, 6, 1, '#deb778');
+    R(u, floor, 5, 1, '#996f42'); R(u, floor - 9, 2, 9, wood); R(u, floor - 8, 1, 7, '#aa7842');
+    R(u - 1, floor - 1, 4, 1, '#674221'); R(u - 1, floor - 8, 4, 1, '#84562a');
+    if (gl) {
+      R(u - 1, floor - 7, 4, 4, gl >= 2 ? red : '#91502e'); R(u, floor - 6, 1, 2, '#ca7243');
+      for (const v of [floor - 7, floor - 4]) R(u - 1, v, 4, 1, gl === 4 ? gold : '#dfa859');
+      R(u, floor - 10, 2, 2, '#b2733b'); R(u, floor - 10, 2, 1, chalk);
+    }
+    if (gl === 4) {
+      R(u - 1, floor - 13, 4, 2, red); R(u - 1, floor - 13, 3, 1, '#f16d3b');
+      R(u - 1, floor - 11, 4, 3, '#7d4924'); R(u - 1, floor - 11, 3, 2, gold); R(u, floor - 11, 1, 1, chalk); R(u, floor - 9, 1, 2, gold);
+    }
+    mark(u - 1, floor - (gl === 4 ? 13 : 10), 4, gl === 4 ? 13 : 10, 2);
+  }
+  // A stone champion stands above the pool.
+  if (gl >= 3) {
+    const u = x + 75;
+    R(u - 4, y + 13, 9, 2, '#a17c4b'); R(u - 3, y + 12, 7, 2, '#a49276'); R(u - 3, y + 12, 7, 1, '#ede1c0');
+    R(u - 2, y + 7, 5, 5, '#bdac8d'); R(u - 2, y + 7, 3, 5, '#f5eacb'); R(u - 1, y + 4, 3, 3, '#d8caaf');
+    R(u - 1, y + 4, 2, 2, '#fff6d8'); R(u - 3, y + 7, 1, 3, '#dfd2b6'); R(u + 2, y + 8, 2, 3, '#e1d3b2');
+    R(u - 2, y + 4, 5, 1, '#c2ad86'); R(u + 1, y + 8, 4, 3, '#907d66'); R(u + 1, y + 8, 3, 2, '#e9dfbf');
+    R(u - 4, y + 5, 1, 4, '#f7efd5'); R(u - 5, y + 8, 3, 1, '#c8b996');
+    mark(u - 3, y + 7, 7, 7, 2); mark(u - 2, y + 4, 5, 3, 2);
+  }
+  // The dome rises with the hot bath. At the last level it stands on columns, as in the yard.
+  const bw = [7, 9, 12, 12][wl], bh = [3, 5, 7, 7][wl], bx = x + w - 16 - bw, by = y + 24 - bh;
+  R(bx, by, bw, bh, wl >= 2 ? '#f5f1da' : wl ? '#c2ac86' : wood); R(bx, by + bh, bw, 1, '#a8845b');
+  R(bx + 1, by + 1, bw - 2, bh - 2, '#4d93ae');
+  if (wl) { R(bx + 1, by + 1, bw - 2, 1, '#356880'); R(bx + 2, by + bh - 2, bw - 5, 1, '#89c9d4'); }
+  mark(bx, by, bw, bh, 2);
+  if (wl >= 2) {
+    const u = x + w - 8, v = y + 15, ribs = wl === 3 ? [6, 6, 5, 5, 4, 2] : [4, 4, 3, 2], b = ribs[0] - 1;
+    R(u - b, v + 1, 2 * b, 4, '#dbe6e7'); R(u - b, v + 1, 2 * b, 1, '#467891'); R(u - 1, v + 2, 2, 3, '#495769');
+    if (wl === 3) for (const a of [u - b, u + b - 2]) { R(a, v + 1, 2, 4, '#fffae7'); R(a + 1, v + 2, 1, 3, '#aaa594'); }
+    mark(u - b, v + 1, 2 * b, 4, 2);
+    ribs.forEach((r, i) => {
+      R(u - r, v - i, 2 * r, 1, '#648297'); R(u - r, v - i, r + 1, 1, '#a3c3cb'); R(u - r + 1, v - i, 2, 1, '#daeaed');
+      mark(u - r, v - i, 2 * r, 1, i >= ribs.length - 2 ? 1 : 2);
+    });
+    R(u - 1, v - ribs.length - 1, 2, 2, gold); mark(u - 1, v - ribs.length - 1, 2, 2, 2);
+  }
+}
+
+// Room for the infirmary is taken out of the west wing, windows and all. After dark the
+// outermost window left on either side of the entrance takes a lamp.
+function vilSchoolWindows(p, F) {
+  const il = F.infirmary | 0;
+  return [8, 20, 32, 63, 75, 87].slice(il >= 2 ? 2 : il).map(u => p.x + u);
+}
+
+// At this distance a man in the sand stands nine dots high. He steps into the blow at the
+// same moment as in the school yard, lowers his practice sword and settles back on his heel.
+function vilSchoolDrill(R, p, T, roster, level) {
+  const posts = vilSchoolPosts(p, level), y = p.y + 22;
+  let i = 0;
+  for (const g of roster) {
+    if (i === posts.length) break;
+    if (g.away || g.injury > 0 || g.beast || g.activity !== 'skl') continue;
+    const u = posts[i++], phase = (T / 1.24 + g.id * 0.37) % 1, hit = phase >= 0.28 && phase < 0.44;
+    const step = phase > 0.18 && phase < 0.62, x = u - (step ? 5 : 6), skin = g.look.skin;
+    R(u - 8, y, 6, 1, 'rgba(55,28,12,.32)');
+    R(u - 7, y - 2, 1, 2, '#713d24'); R(x + 1, y - 2, 1, 2, '#713d24');
+    R(x - 1, y - 6, 3, 3, skin); R(x - 1, y - 4, 3, 2, barracksCloth(g)); R(x - 1, y - 3, 3, 1, '#5d3623');
+    R(x, y - 8, 2, 2, skin); R(x - 1, y - 9, 3, 1, g.look.hair); R(x - 1, y - 8, 1, 2, g.look.hair);
+    R(x + 1, y - 7, 1, 1, '#53321d'); R(x - 1, y - 6, 1, 2, '#a66a41');
+    R(x, y - 5, 3, 1, '#95522f'); R(x + 2, y - 6, 1, 1, skin);
+    if (hit) { R(x + 3, y - 6, 2, 1, '#67341e'); if (phase < 0.35) R(u - 2, y - 7, 1, 1, '#fff2c8'); }
+    else if (phase < 0.28) { R(x + 3, y - 9, 1, 4, '#714321'); R(x + 2, y - 10, 1, 2, '#714321'); }
+    else { R(x + 3, y - 5, 1, 2, '#714321'); R(x + 4, y - 3, 1, 1, '#714321'); }
+  }
+}
+
+// The standard above the last bay of the barracks, edged in gold at the fly.
+function vilSchoolFlag(R, p, T, gust) {
+  const x = p.x + p.w - 9, y = p.y + 22;
+  R(x, y - 1, 1, 12, '#573621'); R(x, y - 2, 1, 1, '#f8cb60');
+  for (let i = 0; i < 8; i++) {
+    const a = y + Math.round(Math.sin(T * 4 - i * 0.7) * i * (0.12 + gust * 0.11));
+    R(x + i + 1, a, 1, 5, i === 4 ? '#92231d' : '#bf3925');
+    R(x + i + 1, a, 1, 1, '#f27d47'); R(x + i + 1, a + 4, 1, 1, '#76261f');
+    if (i === 1 || i === 3) R(x + i + 1, a + 1, 1, 2, '#ffe397');
+    if (i === 2) R(x + i + 1, a + 2, 1, 2, '#e3af46');
+    if (i === 7) R(x + i + 1, a + 1, 1, 3, '#e3af46');
+  }
+}
+
 // Everything that does not move, drawn once.
 function villageLayer() {
   // What you have built shows on the map, so the map is painted again whenever a level changes.
@@ -897,41 +1021,67 @@ function villageLayer() {
         R(u - 1, base - 9, 2, 2, '#749647'); R(u - 2, base - 8, 1, 2, '#67823c'); cur = 2;
         }
       foot = 0; cur = 0;
-    } else if (p.kind === 'ludus') {          // the school: barracks round a sanded yard, and everything you have built there
-      const bl = F.barracks | 0, gl = F.ground | 0, il = F.infirmary | 0, wl = F.baths | 0, ch = bl >= 2 ? 17 : 20;
-      tiles(x, y, w, 32, bl >= 1 ? '#a8482a' : '#9a7a42');                               // thatch until the barracks are built up; tile after
-      R(x + 16, y + 7, w - 32, ch + 2, '#5a2a18'); R(x + 17, y + 8, w - 34, ch, '#e2c98f');
-      for (let q = 0; q < 26; q++) R(x + 18 + rnd(q + 3, w - 38), y + 9 + rnd(q + 9, ch - 3), 2, 1, '#d2b77c');
-      // the training ground: a post for each level, then a chalked ring, then a rack of arms and a statue of some old champion
-      for (let q = 0; q <= gl; q++) { const px = x + 24 + q * 13; R(px, y + 12, 2, 8, '#7a5a2a'); R(px - 1, y + 12, 4, 1, '#7a5a2a'); R(px, y + 20, 3, 1, 'rgba(0,0,0,.2)'); if (gl >= 2) { R(px, y + 14, 2, 2, '#a8452e'); } }
-      if (gl >= 2) for (let q = 0; q < 26; q++) { const a2 = q / 26 * 6.283; R(x + w / 2 + Math.cos(a2) * 24, y + 8 + ch / 2 + Math.sin(a2) * (ch / 2 - 2), 2, 1, '#f6ecc8'); }
-      if (gl >= 3) { const rx = x + 20; R(rx, y + 9, 1, 6, '#5e4426'); R(rx + 6, y + 9, 1, 6, '#5e4426'); R(rx, y + 10, 7, 1, '#7a5a2a'); for (let q = 0; q < 3; q++) R(rx + 1 + q * 2, y + 7, 1, 6, '#c1c7cc'); R(x + w - 44, y + 9, 4, 2, '#c9c0aa'); R(x + w - 43, y + 5, 2, 4, '#d6ccb8'); R(x + w - 43, y + 4, 2, 1, '#e8e2d2'); }
-      // the baths: a trough, then a pool, then a larger one rimmed in white, then a dome over the hot room
-      if (wl === 0) { R(x + w - 28, y + ch + 3, 6, 2, '#6b4f2c'); R(x + w - 27, y + ch + 3, 4, 1, '#5aa0d0'); }
-      else { const pw = wl >= 2 ? 11 : 8, phh = wl >= 2 ? 6 : 5, px = x + w - 19 - pw, py = y + 8 + ch - phh - 1; R(px, py, pw, phh, wl >= 2 ? '#f4fafb' : '#b8ab94'); R(px + 1, py + 1, pw - 2, phh - 2, '#4f8fb8'); R(px + 2, py + 1, pw - 5, 1, '#8fc3e0'); }
-      if (wl >= 3) { ell(x + w - 9, y + 15, 6, 5, '#7f97a4'); ell(x + w - 9, y + 14, 6, 4, '#a8c4d0'); ell(x + w - 11, y + 12, 3, 2, '#cfe2ea'); R(x + w - 10, y + 9, 2, 2, '#e3b04a'); }
-      // the barracks' front, seen from the same side as every other front in the town: the roof comes down to its eaves
-      // before the wall begins. One floor; then two, with a row of small windows under the eaves; then a colonnade along it
-      const wy = bl >= 2 ? y + 30 : y + 32, wh = y + 48 - wy;
-      wall(x + 2, wy, w - 4, wh, bl >= 2 ? '#e6d6ae' : '#dccba0');
-      for (let cx = x + 8; cx < x + w - 8; cx += 11) { if (Math.abs(cx + 1 - p.dx) <= 9) continue; win(cx, bl >= 2 ? y + 39 : y + 37); if (bl >= 2) { R(cx, y + 33, 3, 3, '#3a2e24'); R(cx, y + 33, 3, 1, '#8a7a5a'); } }
-      door(p, 10, 12, '#4a2c18'); R(p.dx - 7, y + 33, 14, 2, '#7e241c');
-      if (bl >= 3) {
-        // a colonnade stood out in front of the wall: the wall behind it lies in the shade of the roof it carries, deepest
-        // under the beam; each column is lit down its left side, throws its own shadow on the wall, and stands on a step
-        R(x + 2, wy + 1, w - 4, wh - 1, 'rgba(46,28,14,.3)'); R(x + 2, wy + 1, w - 4, 2, 'rgba(20,12,6,.3)'); R(x + 2, wy + 3, w - 4, 1, 'rgba(20,12,6,.14)');
-        R(x + 1, y + 46, w - 2, 2, '#e4dcc8'); R(x + 1, y + 46, w - 2, 1, '#f6f0e0'); R(x + 2, y + 45, w - 4, 1, 'rgba(20,12,6,.3)');
-        const cols = []; for (let cx = p.dx - 11; cx >= x + 3; cx -= 12) cols.push(cx); for (let cx = p.dx + 8; cx + 3 <= x + w - 3; cx += 12) cols.push(cx);      // set out from the door, so that it stands midway between the two beside it
-        for (const cx of cols) {
-          R(cx + 3, wy + 2, 2, wh - 4, 'rgba(20,12,6,.3)');                                             // its shadow, on the wall behind
-          R(cx, wy + 1, 3, wh - 2, '#f4eedc'); R(cx, wy + 1, 1, wh - 2, '#fffaf0'); R(cx + 2, wy + 1, 1, wh - 2, '#cfc6b0');
-          R(cx - 1, wy, 5, 2, '#fbf6ea'); R(cx - 1, wy + 1, 5, 1, '#ddd4be');                           // capital
-          R(cx - 1, y + 45, 5, 2, '#fbf6ea'); R(cx - 1, y + 46, 5, 1, '#d6ccb6');                       // base
+    } else if (p.kind === 'ludus') {
+      const bl = F.barracks | 0, il = F.infirmary | 0, dx = p.dx, base = y + h, wy = y + (bl >= 2 ? 30 : 32);
+      const beam = bl ? '#aa7452' : '#77502d', pale = '#f4eedc', stone = '#cfc6b0';
+      tiles(x, y, w, wy - y, bl ? '#a8482a' : '#9a7a42');
+      vilSchoolYard(R, p, F, mark);
+      // The front goes from timber and plaster to brick, two floors and a walk under stone columns.
+      cur = 2;
+      wall(x + 2, wy, w - 4, base - wy, bl >= 2 ? '#e6d6ae' : '#dccba0');
+      R(x + 2, wy, w - 4, 2, bl === 3 ? '#927459' : beam);
+      R(x + 2, base - 3, w - 4, 3, bl ? '#9e4e34' : '#a48455'); R(x + 2, base - 1, w - 4, 1, '#6a492e');
+      if (bl >= 2) R(x + 2, wy + 6, w - 4, 1, '#b19065');
+      for (const u of vilSchoolWindows(p, F)) {
+        win(u, base - 11); R(u - 1, base - 12, 5, 1, beam); R(u - 1, base - 6, 5, 1, '#b09566');
+        for (const a of [u - 2, u + 3]) { R(a, base - 11, 2, 4, '#804227'); R(a, base - 11, 1, 4, '#b57242'); }
+        if (bl >= 2) { R(u, wy + 2, 3, 3, '#473021'); R(u, wy + 5, 3, 1, pale); }
+      }
+      if (bl === 3) {
+        R(x + 2, wy + 1, w - 4, base - wy - 1, 'rgba(46,28,14,.27)'); R(x + 2, wy + 1, w - 4, 2, 'rgba(20,12,6,.3)');
+        R(x + 1, base - 2, w - 2, 2, stone); R(x + 1, base - 2, w - 2, 1, pale);
+        R(x + 1, wy - 1, w - 2, 1, pale);
+      }
+      const iw = il ? 9 + il * 4 : 0;
+      for (const side of [-1, 1]) for (let q = 0; q < 4; q++) {
+        const u = dx + (side < 0 ? -11 : 8) + side * q * 12;
+        if (u < x + 2 + iw) continue;
+        if (bl < 3) {
+          R(u, wy + 1, 2, base - wy - 1, beam); R(u, wy + 2, 1, base - wy - 3, bl ? '#ca9169' : '#9b7346');
+          for (let v = wy + 3; v < base; v += 4) R(u, v, 2, 1, bl ? '#885338' : '#53341f');
+        } else {
+          foot = base + 1;
+          R(u + 3, wy + 2, 2, 14, 'rgba(20,12,6,.32)');
+          R(u, wy + 1, 3, 16, pale); R(u, wy + 1, 1, 16, '#fffaf0'); R(u + 2, wy + 1, 1, 16, stone);
+          for (const v of [wy, base - 3]) { R(u - 1, v, 5, 2, '#fbf6ea'); R(u - 1, v + 1, 5, 1, '#d6ccb6'); }
+          foot = 0;
         }
-        R(x + 1, wy - 1, w - 2, 1, '#f0e8d6'); for (let q = 0; q < 3; q++) R(p.dx - 8 + q * 2, wy - 2 - q, 16 - q * 4, 1, q === 2 ? '#e8b545' : '#f0e8d6'); }      // a low gable over the door, lying on the roof
-      // the infirmary: a stretch of the front whitewashed, under a green cross, wider as it is improved, with a door of its own
-      if (il >= 1) { const iw = 9 + il * 4; R(x + 2, wy, iw, wh, '#f6f1e4'); R(x + 2, wy, iw, 1, '#cfc8b4'); R(x + 2 + iw, wy, 1, wh, '#b8ab94'); R(x + 2, wy + wh - 2, iw, 2, '#ddd6c2'); const cxx = x + 2 + Math.floor(iw / 2); R(cxx, wy + 2, 1, 5, '#3f8a3a'); R(cxx - 2, wy + 4, 5, 1, '#3f8a3a'); if (il >= 2) { R(cxx - 2, y + 40, 4, 8, '#3a2416'); R(cxx - 3, y + 39, 6, 1, '#5a4326'); } if (il >= 3) { R(x + 1, wy - 2, iw + 2, 2, '#c2552e'); R(x + 1, wy - 2, iw + 2, 1, '#de7652'); } }
-      R(x + w - 6, y + 22, 1, 11, '#5a4326'); R(x + w - 5, y + 22, 6, 4, '#a02d22'); R(x + w - 5, y + 22, 6, 1, '#c8483a');
+      }
+      // Iron straps on the gate, the red of the school under its lintel and a boss of bronze.
+      door(p, 12, 12, '#281911');
+      for (const u of [dx - 6, dx + 4]) {
+        R(u, base - 12, 2, 12, '#86502b'); R(u, base - 11, 1, 10, '#b57b48');
+        for (const v of [base - 10, base - 4]) { R(u, v, 2, 1, '#382f28'); R(u, v, 1, 1, '#d39a57'); }
+      }
+      R(dx - 8, base - 16, 16, 4, '#69241c'); R(dx - 8, base - 16, 16, 1, bl ? pale : '#b0824e');
+      R(dx - 6, base - 15, 12, 2, '#b63821'); R(dx - 2, base - 15, 4, 3, '#e6a437'); R(dx - 1, base - 15, 2, 2, '#ffe399');
+      if (bl === 3) for (let q = 0; q < 3; q++) R(dx - 9 + q * 2, wy - 2 - q, 18 - q * 4, 1, q === 2 ? '#e8b545' : pale);
+      R(dx - 7, base, 14, 1, bl ? pale : '#ceb284'); R(dx - 5, base + 1, 10, 1, '#b8a888');
+      // The whitewashed bay widens, gains its own door, then a tiled hood and racks of rolled linen.
+      if (il) {
+        const u = x + 2, cx = u + (iw >> 1);
+        R(u, wy, iw, base - wy, '#f6f1e4'); R(u, wy, iw, 2, '#cfc8b4'); R(u + iw, wy, 1, base - wy, '#b8ab94');
+        R(u, base - 2, iw, 2, '#ddd6c2'); R(cx, wy + 2, 1, 5, '#3f8a3a'); R(cx - 2, wy + 4, 5, 1, '#3f8a3a');
+        if (il >= 2) { R(cx - 2, base - 7, 5, 7, '#41271a'); R(cx - 3, base - 8, 7, 1, '#805634'); R(cx + 2, base - 6, 1, 6, '#ab7e4c'); }
+        if (il === 3) {
+          R(u - 1, wy - 2, iw + 2, 2, '#c2552e'); R(u - 1, wy - 2, iw + 2, 1, '#de7652');
+          for (let a = u; a < u + iw; a += 4) R(a, wy - 1, 1, 1, '#883c25');
+          for (const a of [cx - 9, cx + 4]) {
+            R(a, base - 5, 5, 4, '#8a6643'); R(a, base - 6, 5, 2, '#c5cfc4'); R(a + 1, base - 6, 3, 1, '#ffffff');
+          }
+        }
+      }
+      cur = 0;
     } else if (p.kind === 'market') {         // the market: the dealer's block under its awning, the potter's stall, the fruit seller's barrow, and the pen
       // its ground: trodden earth inside a fence of boards, flagged before the block
       R(x, y + 6, w, 4, '#7a5a34'); R(x, y + 6, w, 1, '#94703f'); for (let xx = x + 2; xx < x + w; xx += 5) R(xx, y + 7, 1, 3, '#5e4426');
@@ -1111,7 +1261,7 @@ function villageLayer() {
   if (SE === 3) for (const p of VIL_DOORS) { if (p.kind === 'market') continue;
     for (let q = 0, n = Math.floor(p.w / 5); q < n; q++) {
       const x = p.x + 2 + Math.round(rnd(q + p.x, p.w - 6)), y = p.y + 1 + Math.round(rnd(q + p.y + 9, 11)), i = y * VILLAGE.W + x;
-      if (p.kind === 'villa' && (cover[i] !== 1 || cover[i + 2] !== 1)) continue;
+      if ((p.kind === 'villa' || p.kind === 'ludus') && (cover[i] !== 1 || cover[i + 2] !== 1)) continue;
       R(x, y, 3, 1, 'rgba(250,252,255,.42)');
     }
   }
@@ -1234,9 +1384,13 @@ function drawVillage(cv, T) {
     }
     ctx.globalAlpha = 1;
   }
-  // what you have built, alive: steam off the bath, the school's flag (the flame on your shrine burns at the temple, outside the walls)
-  { const F2 = G.fac || {}, lu = placeOf('ludus');
-    if ((F2.baths | 0) >= 2 && night < 0.7) for (let q = 0; q < 2; q++) { const p2 = (T * 0.3 + q / 2) % 1; ctx.globalAlpha = 0.4 * (1 - p2); R(lu.x + lu.w - 26 + q * 4 + Math.sin(p2 * 5) * 2 + p2 * (wx.gust || 0) * 14, lu.y + 20 - p2 * (9 - (wx.gust || 0) * 4), 3, 2, '#eef6f8'); }      // (the steam is carried off downwind when it blows) ctx.globalAlpha = 1;
+  // A wisp leaves each end of the hot pool.
+  const school = placeOf('ludus'), levels = G.fac || {}, quiet = typeof motionOff === 'function' && motionOff(), schoolT = quiet ? 0 : T, wind = quiet ? 0 : wx.gust || 0;
+  vilSchoolFlag(R, school, schoolT, wind);
+  if ((levels.baths | 0) >= 2 && night < 0.7) for (let q = 0; q < 2; q++) {
+    const a = (schoolT * 0.3 + q / 2) % 1;
+    const sx = school.x + school.w - 26 + q * 4 + Math.sin(a * 5) * 2 + a * wind * 14, sy = school.y + 20 - a * (9 - wind * 4);
+    R(sx, sy, 3, 2, 'rgba(238,246,248,' + (0.4 * (1 - a)).toFixed(3) + ')');
   }
   // what moves on the buildings: water, smoke, the forge fire, flags
   if (!iced) { const fg = wx.gust || 0, fb = fg > 0.02 ? fg * (0.6 + 0.4 * Math.sin(T * 5.3)) : 0;      // the fountain: in a wind its jet is bent over and its spray carried off the basin's lee side
@@ -1295,9 +1449,10 @@ function drawVillage(cv, T) {
   }
   if (ui.wayTo === 'gate' || isOut(ui.wayTo)) { const ay = gy0 - 2 + Math.round(Math.sin(T * 6) * 2); R(572, ay, 3, 6, '#f5d584'); R(570, ay + 6, 7, 1, '#f5d584'); R(571, ay + 7, 5, 1, '#f5d584'); R(572, ay + 8, 3, 1, '#f5d584'); }
   // building work: whatever was improved this week stands in scaffolding until the day is ended, and comes down in dust
-  { const lu = placeOf('ludus'), sm = placeOf('smith');
+  { const lu = school, sm = placeOf('smith');
     arenaRaised();
     worksTick();
+    if (night < 0.45 && !games && !worksOn(['ground', 'barracks', 'infirmary', 'baths'])) vilSchoolDrill(R, lu, schoolT, G.roster, levels.ground | 0);
     const jobs = [[['barracks', 'infirmary', 'baths'], lu.x, lu.y, lu.w, lu.h], [['ground'], lu.x + 16, lu.y + 8, lu.w - 32, 18], [['stables', 'eagle'], VIL_STABLE.x, VIL_STABLE.y - 4, VIL_STABLE.w, VIL_STABLE.h + 4], [['stores'], 88, 46, 20, 24], [['smith'], sm.x, sm.y, sm.w, sm.h]];
     for (const [keys, bx, by, bw, bh] of jobs) sceneWork(ctx, T, keys, bx, by, bw, bh, { ground: keys[0] === 'ground', gust: wx.gust });
   }
@@ -1334,7 +1489,10 @@ function drawVillage(cv, T) {
   // houses every night: [x, y, where the foot of its wall is]
   const wins = [];
   if (la > 0) {
-    for (const pl of PLACES) if (pl.kind !== 'market' && pl.kind !== 'forum') for (const wx2 of [pl.x + 9, pl.x + pl.w - 12]) wins.push([wx2, pl.y + pl.h - 11, pl.y + pl.h]);
+    for (const pl of PLACES) if (pl.kind !== 'market' && pl.kind !== 'forum') {
+      const row = pl.kind === 'ludus' ? vilSchoolWindows(pl, levels) : [pl.x + 9, pl.x + pl.w - 12];
+      for (const wx2 of [row[0], row[row.length - 1]]) wins.push([wx2, pl.y + pl.h - 11, pl.y + pl.h]);
+    }
     VIL_HOUSES.forEach((p, i) => { if ((i * 7 + G.day) % 4 === 0 || p.kind === 2) return; wins.push([p.x + 6 + (i % 2) * 10, p.y + p.r + Math.max(3, Math.floor((p.h - p.r) / 2) - 3), p.y + p.h]); });
   }
   // and what all of that lights: [x, y, how far it reaches, how much of the dark it takes off, how flat it lies (1: a round glow; less: a pool on the ground)]

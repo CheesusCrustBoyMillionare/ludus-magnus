@@ -8036,6 +8036,76 @@ test('Household exterior: both wings, the pool and the open leaves lead to the s
   assert(vil.inside === p.key && ui.tab === p.key && vil.x === p.dx && vil.y === p.dy, 'he did not go in at the Household door');
 }));
 
+test('Ludus exterior: every training ground fits beside every bath and shows the posts of the yard', () => wholeGame()(function () {
+  titleEnd(); newGame();
+  const p = placeOf('ludus'), pictures = new Set(), before = JSON.stringify(G);
+  for (let ground = 0; ground <= facMax('ground'); ground++) for (let baths = 0; baths <= facMax('baths'); baths++) {
+    const map = new Array(p.w * 28), posts = vilSchoolPosts(p, ground);
+    const check = (x, y, w, h) => assert([x, y, w, h].every(Number.isInteger) && x >= p.x && x + w <= p.x + p.w && y >= p.y && y + h <= p.y + 28 && w > 0 && h > 0, 'the training ground spills onto the street or the roof in front');
+    vilSchoolYard((x, y, w, h, c) => {
+      check(x, y, w, h);
+      for (let v = y; v < y + h; v++) {
+        const a = (v - p.y) * p.w + x - p.x;
+        map.fill(c, a, a + w);
+      }
+    }, p, { ground, baths }, check);
+    const at = (x, y) => map[y * p.w + x - p.x];
+    assert(posts.length === trainingPosts(ground).length && posts.length === Math.min(4, ground + 1), 'the two yards have different numbers of posts');
+    for (const u of posts) {
+      assert(at(u, 20) === '#674221' && at(u, 17) !== '#4d93ae', 'a post stands in the pool');
+      assert((at(u, 8) === '#f16d3b') === (ground === 4), 'a crest missing or bought too soon');
+    }
+    pictures.add(map.join());
+  }
+  assert(pictures.size === (facMax('ground') + 1) * (facMax('baths') + 1), 'an improvement cannot be seen from the street');
+  assert(before === JSON.stringify(G), 'painting the little yard changed the campaign');
+}));
+
+test('Ludus exterior: only those practising skill at home take a post and the stroke meets the padding', () => wholeGame()(function () {
+  titleEnd(); newGame();
+  const p = placeOf('ludus'), g = { ...G.roster[0], id: 1, activity: 'skl', injury: 0, away: null };
+  const off = [{ ...g, away: {} }, { ...g, injury: 1 }, { ...g, activity: 'rest' }, { ...g, beast: true }];
+  const draw = (men, t, level) => {
+    const a = [];
+    vilSchoolDrill((x, y, w, h, c) => a.push([x, y, w, h, c]), p, t, men, level);
+    return a;
+  };
+  const hit = 1.24 * (1.3 - 0.37), posts = vilSchoolPosts(p, 4), four = draw([g, g, g, g], hit, 4);
+  assert(!draw(off, hit, 4).length && String(four) === String(draw([...off, g, g, g, g, g], hit, 4)), 'an absent man took a post, or a fifth man trained in the bath');
+  for (const u of posts) assert(four.some(([x, y, w, h, c]) => x + w === u && y === p.y + 16 && c === '#67341e'), 'the blow falls short of the post');
+  assert(String(four) !== String(draw([g, g, g, g], hit - 0.24, 4)), 'no backswing');
+}));
+
+test('Ludus exterior: the lamps stay in the barracks, the gate stays clear and work stops the drills', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const cv = document.createElement('canvas'), p = placeOf('ludus'), base = p.y + p.h, force = yardForce;
+  cv.width = cv.offsetWidth = VILLAGE.W * 2; cv.height = VILLAGE.H * 2;
+  const can = Object.getPrototypeOf(cv.getContext('2d')), fill = can.fillRect, drill = vilSchoolDrill;
+  let lamps = [], calls = 0;
+  can.fillRect = function (x, y, w, h) {
+    if (this.fillStyle === '#ffd98a' && x >= p.x && x < p.x + p.w && y === base - 11 && w === 3 && h === 4) lamps.push(x);
+    return fill.call(this, x, y, w, h);
+  };
+  vilSchoolDrill = function () { calls++; return drill.apply(this, arguments); };
+  try {
+    yardForce = { u: 0.85, weather: 'clear' };
+    for (let b = 0; b <= 3; b++) for (let il = 0; il <= 3; il++) {
+      G.fac.barracks = b; G.fac.infirmary = il; lamps = [];
+      drawVillage(cv, 40);
+      const row = vilSchoolWindows(p, G.fac), wall = p.x + (il ? 11 + il * 4 : 2);
+      assert(lamps.length === 2 && lamps[0] >= wall && lamps[0] < p.dx && lamps[1] > p.dx && lamps.every(x => row.includes(x)), 'a lamp on the infirmary or off its window');
+      const at = x => vil.stands[(base - 6) * VILLAGE.W + x];
+      assert(!at(p.dx) && (b !== 3 || at(p.dx + 8) === base + 1), 'a column has lost its foot or stands across the gate');
+    }
+    assert(!calls, 'men are drilling after dark');
+    yardForce = { u: 0.3, weather: 'clear' }; G.works = { ground: G.day }; drawVillage(cv, 42);
+    assert(!calls, 'men are drilling on the work site');
+    G.works = {}; const layer = vil.layer; drawVillage(cv, 43);
+    assert(calls === 1 && layer === vil.layer, 'a fresh drill repainted the school');
+    assert(villageAt(p.dx, p.y + 16) === p.key && villageAt(p.dx, base - 4) === p.key && !vilBlocked(p.dx, p.dy), 'the school cannot be picked or entered');
+  } finally { can.fillRect = fill; vilSchoolDrill = drill; yardForce = force; }
+}));
+
 test('the town: an arena as great as the games, the doctore and the stables at the school, and the way out at every door', () => {
   const v = read('js/village.js'), m = read('js/main.js'), p = read('js/province.js'), pl = read('js/places.js'), y = read('js/yard.js');
   const w = read('js/wilds.js');
