@@ -825,7 +825,7 @@ function tickFloat(k, d) {
   const at = document.getElementById(k === 'den' ? 'tkDen' : 'tkFame'); if (!at || !d) return;
   const r = at.getBoundingClientRect(); if (!r.width) return;
   const el = document.createElement('i'); el.className = 'tkf ' + (d > 0 ? 'up' : 'down') + (k === 'fame' ? ' fame' : ''); el.setAttribute('aria-hidden', 'true');
-  el.textContent = (d > 0 ? '+' : '\u2212') + Math.abs(d); el.style.left = Math.round(r.right + 4) + 'px'; el.style.top = Math.round(r.top + (document.querySelectorAll('.tkf').length % 3) * 9) + 'px';
+  el.textContent = (d > 0 ? '+' : '\u2212') + Math.abs(d); el.style.left = Math.round(Math.min(r.right + 4, innerWidth - el.textContent.length * 8 - 6)) + 'px'; el.style.top = Math.round(r.top + (document.querySelectorAll('.tkf').length % 3) * 9) + 'px';
   document.body.appendChild(el); setTimeout(() => el.remove(), 1500);
 }
 // Over each of the four figures of the bar there is a small picture of what it counts (sidePic, in art.js), where the
@@ -867,34 +867,57 @@ function sideFrame(ts) {
   if (!under && ts - SIDE.last > (SIDE.still ? 1000 : 95)) { SIDE.last = ts; try { sidePaint(); } catch (e) { console.error(e); return; } }
   SIDE.raf = requestAnimationFrame(sideFrame);
 }
+// Each readout has a stable name for the keyboard and reports the settled figure while the digits count up.
+function sideStat(kind, label, hint, figure, caption, extra = '') {
+  return `<div class="stat ${kind}" id="side-${kind}" role="img" tabindex="0" aria-label="${esc(label)}"${tip(hint)}${extra}>
+    ${sidePicAt(kind)}<b>${ic(kind === 'purse' ? 'coin' : kind)}${figure}</b><span>${caption}</span></div>`;
+}
 function renderTop() {
-  const t = tier();
-  const next = TIERS[t + 1] ? TIERS[t + 1].fame : FINAL_FAME;
-  const shown = { den: tickNum('den', G.denarii), fame: tickNum('fame', G.fame) }; TICK.key = slot + ':' + (G.dynasty ? G.dynasty.gen : 0); TICK.day = G.day;      // the figures as they stand this instant, on their way to what they are
-  const dg = daysToGames(), net = stipend() - upkeep(), shut = arenaShut();
+  const t = tier(), base = TIERS[t].fame, next = TIERS[t + 1] ? TIERS[t + 1].fame : FINAL_FAME;
+  const shown = { den: tickNum('den', G.denarii), fame: tickNum('fame', G.fame) }; TICK.key = slot + ':' + (G.dynasty ? G.dynasty.gen : 0); TICK.day = G.day;
+  const week = $t('main.assignment.week', { n: G.day }), season = SEASONS[seasonNo(G.day)];
+  const income = stipend(), costs = upkeep(), net = income - costs;
+  const balance = $t('main.renderTop.v_net_a_week', { v: net >= 0 ? '+' : '', net });
+  const budget = $t('main.sidebar.budget', { income, costs });
+  const fame = $t('main.sidebar.fame', { n: G.fame, next, arena: TIERS[t].name });
+  const progress = clamp((G.fame - base) / (next - base), 0, 1);
+  const dg = daysToGames(), shut = arenaShut();
+  const games = dg === 0 ? $t('main.gladDetail.pages.this_week') : dg === 1 ? $t('main.sidebar.one') : $t('main.sidebar.weeks', { n: dg });
+  const caption = shut ? $t('main.renderTop.arena_shut_next_games') : dg ? $t('main.renderTop.next_games') : $t('main.sidebar.games');
   const guided = G.tut && G.tut.on && G.tut.step >= TUT.games;
+  const skip = dg > 1 || (guided && dg === 1);
+  const why = skip ? 'skip' : dg ? $t('main.sidebar.lastWeek') : $t('main.sidebar.already');
+  const large = (a, b) => Math.max(String(a).length, String(b).length) > 6 ? ' class="compact"' : '';
   $('#topbar').innerHTML = `
     <h1 class="title">${$t('main.renderTop.ludus_magnus_v', { v: G.dynasty.gen > 1 ? ` <small${tip('dynasty')}>${$t('main.renderTop.ordinal_generation', { ordinal: ordinal(G.dynasty.gen) })}</small>` : '' })}</h1>
     <button class="primary" data-act="endday"${tip('endday')}>${$t('main.renderTop.end_week_e')}</button>
-    <div class="stat"${tip('day')}>${$t('main.renderTop.sidepicat_ic_day_week_seasons', { sidePicAt: sidePicAt('day'), ic: ic('day'), day: G.day, SEASONS: SEASONS[seasonNo(G.day)] })}</div>
-    <div class="stat"${tip('denarii')}>${sidePicAt('purse')}<b class="${G.denarii < 0 ? 'bad' : 'gold'}">${$t('main.renderTop.ic_den_denarii', { ic: ic('coin'), den: shown.den })}</b><span>${$t('main.renderTop.v_net_a_week', { v: net >= 0 ? '+' : '', net })}</span></div>
-    <div class="stat"${tip('fame')}>${sidePicAt('fame')}<b>${ic('fame')}<span id="tkFame">${shown.fame}</span><small>/${next}</small><span class="sr"> fame</span></b><span>${TIERS[t].name}</span></div>
-    <div class="stat games${shut ? ' shut' : ''}${dg === 0 || dg > 9 ? ' long' : ''}"${tip('games')}>${sidePicAt('games')}<b>${ic('games')}${dg === 0 ? $t('main.renderTop.this_week') : dg + (dg === 1 ? ' week' : ' weeks')}</b><span>${shut ? $t('main.renderTop.arena_shut_next_games') : $t('main.renderTop.next_games')}</span></div>
-    ${gamesBeforeMarket(dg) ? `<button data-act="skipdays"${tip('skip')} ${dg > 1 || (guided && dg === 1) ? '' : 'disabled'}>${$t('main.renderTop.to_the_games')}<span class="key">G</span></button>` : ''}`;
+    ${sideStat('day', `${week}, ${season}`, 'day', week, season)}
+    ${sideStat('purse', $t('main.sidebar.purse', { n: G.denarii, balance, budget }), budget + '\n' + TIPS.denarii,
+      `<span id="tkDen"${large(G.denarii, shown.den)}>${shown.den}</span>`, balance, ` data-balance="${net < 0 ? 'loss' : net > 0 ? 'gain' : 'even'}"${G.denarii < 0 ? ' data-debt' : ''}`)}
+    ${sideStat('fame', fame, 'fame', `<span id="tkFame"${large(G.fame, shown.fame)}>${shown.fame}</span><small>/${next}</small>`,
+      TIERS[t].name, ` style="--fame:${Math.round(progress * 100)}%"`)}
+    ${sideStat('games', `${caption}, ${games}`, 'games', games, caption, shut ? ' data-shut' : dg ? '' : ' data-today')}
+    ${gamesBeforeMarket(dg) ? `<button data-act="skipdays"${tip(why)}${skip ? '' : ' disabled'}>${$t('main.renderTop.to_the_games')}${skip ? '<span class="key">G</span>' : ''}</button>` : ''}`;
 
-  $('#sidefoot').innerHTML = `<button class="wide half" data-act="journal"${tip($t('main.renderTop.the_journal_your_quests_the'))}>${$t('main.renderTop.journal_j')}</button><button class="wide half" data-act="menu"${tip($t('main.renderTop.settings_saves_the_encyclopedia'))}>Menu${typeof escFree === 'function' && !escFree() ? '' : ' <span class="key">Esc</span>'}</button>${canFull() ? `<button class="wide" data-act="fullscreen"${tip($t('main.renderTop.turns_full_screen_on_or_off_esc'))}>${isFull() ? $t('main.renderTop.leave_full_screen') : $t('main.renderTop.full_screen')}</button>` : ''}<button class="wide half" data-act="help"${tip($t('main.renderTop.help_how_the_game_works_and_the'))}>${$t('main.renderTop.help')}</button><button class="wide half" data-act="saves"${tip('saves')}>${$t('main.renderTop.saves')}</button>${volSlider('sound')}${volSlider('music')}`;
+  $('#sidefoot').innerHTML = `<button class="wide half" data-act="journal"${tip($t('main.renderTop.the_journal_your_quests_the'))}>${$t('main.renderTop.journal_j')}</button>
+    <button class="wide half" data-act="menu"${tip($t('main.renderTop.settings_saves_the_encyclopedia'))}>${$t('main.sidebar.menu')}${escFree() ? ' <span class="key">Esc</span>' : ''}</button>
+    <button class="wide half" data-act="help"${tip($t('main.renderTop.help_how_the_game_works_and_the'))}>${$t('main.renderTop.help')}<span class="key">H</span></button>
+    <button class="wide half" data-act="saves"${tip('saves')}>${$t('main.renderTop.saves')}</button>
+    ${canFull() ? `<button class="wide" data-act="fullscreen"${tip($t('main.renderTop.turns_full_screen_on_or_off_esc'))}>${isFull() ? $t('main.renderTop.leave_full_screen') : $t('main.renderTop.full_screen')}</button>` : ''}
+    ${volSlider('sound')}${volSlider('music')}`;
 }
 // A slider for how loud: the sound of the whole game, or the music within it. (See the 'input' listener, and SFX in sfx.js.)
 const volWord = v => v > 0 ? String(v) : 'off';
 function volSlider(kind) {
   const v = kind === 'music' ? SFX.musicVolume : SFX.volume, name = kind === 'music' ? $t('main.volSlider.name.music') : $t('main.volSlider.name.sound');
-  return `<label class="vol${v ? '' : ' off'}"${tip(kind)}><span>${name}</span><input type="range" min="0" max="100" step="5" value="${v}" data-vol="${kind}" aria-label="${$t('main.volSlider.name_how_loud', { name })}" aria-valuetext="${v ? $t('main.volSlider.v_in_100', { v }) : 'off'}"><b class="num">${volWord(v)}</b></label>`;
+  return `<label class="vol${v ? '' : ' off'}"${tip(kind)}><span>${name}</span><input type="range" min="0" max="100" step="5" value="${v}" data-vol="${kind}" style="--level:${v}%" aria-label="${$t('main.volSlider.name_how_loud', { name })}" aria-valuetext="${v ? $t('main.volSlider.v_in_100', { v }) : 'off'}"><b class="num">${volWord(v)}</b></label>`;
 }
 function setVol(kind, v, from) {
   if (kind === 'music') SFX.setMusicVolume(v); else SFX.setVolume(v);
   const now = kind === 'music' ? SFX.musicVolume : SFX.volume;
   for (const el of document.querySelectorAll(`input[data-vol="${kind}"]`)) {      // every slider for it on the screen says the same: the side bar's, and the one under Settings
     if (el !== from) el.value = now;
+    el.style.setProperty('--level', now + '%');
     el.setAttribute('aria-valuetext', now ? $t('main.setVol.now_in_100', { now }) : 'off');
     const lab = el.closest('.vol'); if (lab) { lab.classList.toggle('off', !now); const b = lab.querySelector('b.num'); if (b) b.textContent = volWord(now); }
   }

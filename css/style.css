@@ -46,17 +46,6 @@ button.primary { background: #7e241c; border-color: #c2553e; }
 button.primary:hover:not(:disabled) { background: #a02d22; }
 select { padding: 4px 6px; max-width: 100%; }
 
-/* top bar */
-#topbar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px;
-  padding: 14px 0 12px; border-bottom: 2px solid var(--line);
-}
-#topbar .title { font-size: 24px; letter-spacing: .18em; color: var(--gold); margin-right: auto; }
-#topbar .stat { display: flex; flex-direction: column; line-height: 1.15; }
-#topbar .stat b { font: bold 18px Consolas, monospace; }
-#topbar .stat span { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--dim); }
-#topbar .games b { color: var(--red); }
-
 .panel { background: var(--panel); border: 2px solid var(--line); padding: 14px; box-shadow: 0 3px 0 #0006; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
 
@@ -182,23 +171,11 @@ body { background: #17110e var(--grain); }
 body::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0; background: radial-gradient(ellipse at 50% 0%, rgba(120, 80, 40, .16), transparent 55%), radial-gradient(ellipse at 50% 100%, rgba(0, 0, 0, .5), transparent 60%); }
 #app { position: relative; z-index: 1; }
 
-h1, h2, h3, #topbar .title, button, .stat span, .chip, .acts .lbl, .barrow, #tutor .who, .death, #arenaHead { font-family: var(--display); }
+h1, h2, h3, button, .chip, .acts .lbl, .barrow, #tutor .who, .death, #arenaHead { font-family: var(--display); }
 h2 { font-weight: 700; font-size: 19px; letter-spacing: .14em; text-shadow: 0 2px 0 #000; padding-bottom: 5px; border-bottom: 1px solid var(--bronze-d); box-shadow: 0 1px 0 rgba(232, 194, 122, .12); }
 h2 small { font-family: Georgia, serif; letter-spacing: .04em; text-transform: none; font-size: 13px; }
 h3 { font-weight: 700; letter-spacing: .05em; }
 h3 small { font-family: Georgia, serif; font-weight: normal; letter-spacing: 0; }
-
-/* masthead and the mosaic beneath it */
-#topbar { border-bottom: 0; position: relative; padding-bottom: 22px; }
-#topbar::after { content: ''; position: absolute; left: 0; right: 0; bottom: 4px; height: 9px;
-  background:
-    linear-gradient(180deg, #0d0806 0 1px, transparent 1px 8px, #0d0806 8px),
-    repeating-linear-gradient(90deg, #8a2a20 0 7px, #0d0806 7px 8px, #d9a441 8px 15px, #0d0806 15px 16px, #2a5a94 16px 23px, #0d0806 23px 24px, #dccba0 24px 31px, #0d0806 31px 32px);
-  box-shadow: 0 1px 0 rgba(232, 194, 122, .18); }
-#topbar .title { font-weight: 700; font-size: 26px; letter-spacing: .2em; color: var(--gold); text-shadow: 0 2px 0 #000, 0 0 18px rgba(227, 176, 74, .25); }
-#topbar .title small { font-size: 12px; letter-spacing: .12em; }
-#topbar .stat b { display: flex; align-items: center; gap: 6px; }
-#topbar .stat span { font-size: 10px; letter-spacing: .12em; margin-top: 3px; }
 
 /* stone slabs with a bronze inlay and a stud in each corner */
 .panel {
@@ -245,7 +222,6 @@ input[type=checkbox]:checked { background: #2c1e13 url("data:image/svg+xml,%3Csv
 
 /* icons and item pictures */
 .ic { display: inline-block; width: 22px; height: 22px; flex: none; background-size: 100% 100%; background-repeat: no-repeat; image-rendering: pixelated; vertical-align: middle; }
-#topbar .ic { width: 20px; height: 20px; }
 .statrow { grid-template-columns: minmax(104px, auto) 24px minmax(30px, 1fr) auto; }
 .statname { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .statname small { flex-basis: 100%; margin-left: 28px; margin-top: -4px; }
@@ -338,9 +314,6 @@ html, body { overflow: hidden; }
 #app { height: 100vh; max-width: 1440px; padding: 0 14px 10px; display: flex; flex-direction: column; }
 #head { flex: none; display: flex; gap: 14px; align-items: stretch; padding-top: 8px; }
 #yard { flex: none; width: auto; height: 132px; margin: 3px 0 5px 3px; }
-#topbar { padding: 2px 0 16px; gap: 4px 18px; }
-#topbar .title { font-size: 22px; }
-#topbar button { padding: 4px 10px; }
 #view { flex: 1; min-height: 0; overflow: auto; }
 h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 .panel { padding: 12px 14px; }
@@ -413,26 +386,10 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
    ===================================================================================== */
 #app { flex-direction: row; gap: 14px; padding: 8px 12px 8px 14px; }
 #main { flex: 1; min-width: 0; min-height: 0; position: relative; container-type: inline-size; display: flex; flex-direction: column; }
-#side { flex: none; width: 152px; display: flex; flex-direction: column; min-height: 0; }
 #yard { position: absolute; z-index: 2; left: 3px; top: 3px; width: calc((100% - 14px) * 0.63 - 6px); height: auto; aspect-ratio: 59 / 19; margin: 0; }
 .fill, .fill.even { grid-template-columns: minmax(0, 63fr) minmax(0, 37fr); }
 #app .fill > div:first-child { padding-top: calc(((100cqw - 14px) * 0.63 - 6px) * 19 / 59 + 14px); }
 
-#topbar { display: flex; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 5px; padding: 0 0 18px; }
-#topbar .title { font-size: 14px; letter-spacing: .12em; margin: 0 0 2px; text-align: center; white-space: nowrap; }
-#topbar .title small { display: block; font-size: 9px; }
-#topbar .stat { flex-direction: row; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 6px; background: #1c140f; border: 1px solid var(--bronze-d); }
-#topbar .stat b { font-size: 15px; white-space: nowrap; }
-#topbar .stat b small { font-size: 11px; }
-#topbar .stat span { font-size: 9px; letter-spacing: .06em; margin: 0; text-align: right; line-height: 1.15; }
-#topbar button { padding: 5px 6px; width: 100%; }
-#topbar button.primary { padding: 9px 6px; font-size: 15px; font-weight: 700; letter-spacing: .08em; margin: 0 0 3px; }
-#topbar button .key { margin-left: auto; font: 10px Consolas, monospace; opacity: .5; letter-spacing: 0; text-shadow: none; }
-#topbar button { display: flex; align-items: center; justify-content: center; gap: 6px; }
-#sidefoot { margin-top: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding-top: 8px; }
-#sidefoot button { padding: 3px 0; font-size: 10px; letter-spacing: .04em; }
-#sidefoot button.wide { grid-column: 1 / -1; padding: 5px 0; font-size: 11px; }
-#sidefoot button.off { opacity: .45; text-decoration: line-through; }
 /* the words on the map of the town, written over its canvas (villageLabels in village.js) */
 #vlabels { position: absolute; z-index: 2; pointer-events: none; overflow: hidden; font: bold 10px Consolas, monospace; line-height: 1.2; letter-spacing: 0; }
 #vlabels .vl { position: absolute; transform: translateX(-50%); white-space: nowrap; padding: 1px 4px; background: rgba(24,16,10,.84); color: #f2e6cc; border-bottom: 1px solid #000; }
@@ -451,7 +408,6 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 #vlabels .vsay.up { margin-bottom: 3px; } #vlabels .vsay.down { margin-top: 3px; }
 #vlabels .ln { display: block; } #vlabels .ln + .ln { margin-top: 4px; } #vlabels .vfoot.cut .ln { text-align: center; }
 #vlabels .vsay.cut { transform: none; max-width: none; line-height: 0; } #vlabels .vsay.cut b { margin-bottom: 3px; padding-bottom: 3px; }
-#topbar .stat .season { color: inherit; opacity: .8; }
 /* what the purse or the fame has just gained or lost, rising beside the figure (tickFloat in main.js) */
 .tkf { position: fixed; z-index: 60; pointer-events: none; font: bold 13px Consolas, monospace; font-style: normal; text-shadow: 0 1px 0 #000, 0 0 4px #000; animation: tkf 1.4s ease-out forwards; }
 .tkf.up { color: #f5d584; } .tkf.down { color: #f08a7c; } .tkf.fame.up { color: #c8e6a8; }
@@ -472,7 +428,6 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 #ycard .gold { color: #f5d584; }
 /* how loud: a slider each for the sound and the music, in the side bar and under Settings */
 .vol { display: grid; grid-template-columns: 3.4em minmax(0, 1fr) 2.2em; align-items: center; gap: 6px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); cursor: var(--cur-hand); }
-#sidefoot .vol { grid-column: 1 / -1; padding: 2px 1px 0; flex: 1 1 150px; min-width: 130px; align-self: center; }
 .vol b.num { text-align: right; font: bold 11px Consolas, monospace; color: var(--gold); letter-spacing: 0; }
 .vol.off b.num, .vol.off span { color: #a8947a; }
 .vol input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 16px; margin: 0; background: transparent; cursor: var(--cur-hand); }
@@ -483,7 +438,6 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 .vol.off input[type=range]::-webkit-slider-thumb { background: linear-gradient(#a8947a, #6b5a44); }
 .vol.off input[type=range]::-moz-range-thumb { background: linear-gradient(#a8947a, #6b5a44); }
 .vol input[type=range]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-#topbar .stat.games.shut b { color: #c9b890; }
 
 /* dialogs open beside the bar, a short reach from End week, and the steward keeps clear of it */
 #modal { justify-content: flex-end; padding-right: calc(184px * var(--z, 1)); }
@@ -500,11 +454,6 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 
 @media (max-width: 1000px) {
   #app { flex-direction: column-reverse; }
-  #side { width: auto; flex-direction: row; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
-  #topbar { flex-direction: row; flex-wrap: wrap; padding-bottom: 14px; flex: 1 1 100%; }
-  #topbar button, #topbar button.primary { width: auto; margin: 0; }
-  #sidefoot { margin: 0; padding: 0; display: flex; }
-  #sidefoot button, #sidefoot button.wide { padding: 4px 8px; }
   #app .fill > div:first-child { padding-top: 0; }
   #modal { justify-content: center; padding-right: 16px; }
   #modalBox > .row { justify-content: flex-start; }
@@ -516,8 +465,6 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
    about, while he is in the street, and the picture of the place once he is in it. The bar on
    the right keeps only the figures, the two buttons that move time on, and the small switches.
    ===================================================================================== */
-#side { width: 132px; }
-#topbar .title { font-size: 12px; letter-spacing: .1em; }
 .fill, .fill.even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 #village { position: absolute; z-index: 2; left: 3px; top: 3px; height: auto; aspect-ratio: 59 / 19; display: block;
   image-rendering: pixelated; cursor: var(--cur-hand); background: #7e9a4b; border: 1px solid var(--edge); box-shadow: 0 0 0 2px var(--bronze), 0 0 0 3px var(--edge), 0 5px 0 #0009; }
@@ -541,8 +488,6 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
   #app #yard, #app #village { width: calc(100% - 6px); margin: 0; }
   #app #view { margin-top: calc((100cqw - 6px) * 19 / 59 + 14px); }
 }
-#topbar button { font-size: 12px; letter-spacing: .02em; white-space: nowrap; }
-#topbar button.primary { font-size: 14px; }
 
 /* =====================================================================================
    The province: the map takes the whole window while the school is outside the walls,
@@ -856,7 +801,6 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 table.keys { width: 100%; border-collapse: collapse; font-size: 12px; margin: 2px 0 6px; }
 table.keys td { padding: 2px 6px 2px 0; border-bottom: 1px solid rgba(110, 72, 26, .2); vertical-align: top; }
 table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospace; }
-#sidefoot .wide + .wide { margin-top: 3px; }
 
 /* the four scenes are drawn at a whole-number scale at or above what the screen shows (fitScenes in main.js),
    so they are only ever shrunk a little: smoothly, not by dropping rows of pixels */
@@ -3336,15 +3280,14 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 /* contrast: every word at 4.5 to 1 or better against what it is written on */
 :root { --dim: #bca98c; }
 .bad { color: #ee8274; }
-#topbar .games b { color: #f08a7c; }
-#topbar button .key, #arenaPick button .key { opacity: 1; }
+#arenaPick button .key { opacity: 1; }
 #modalBox .dim, #modalBox small { color: #5a4830; }
 #modalBox .gold, #modalBox .pips { color: #6f4708; }
 #modalBox .chip.gold { color: #5e3c06; border-color: #6f4708; }
 #modalBox .panel .dim, #modalBox .panel small { color: var(--dim); }
 #modalBox .panel .gold, #modalBox .panel .pips, #modalBox .panel .chip.gold { color: var(--gold); }
 #modalBox .panel .bad { color: #ee8274; }
-#sidefoot button.off, #arenaBar #muteBtn.off { opacity: 1; color: #d6c4a2; text-decoration: line-through; }
+#arenaBar #muteBtn.off { opacity: 1; color: #d6c4a2; text-decoration: line-through; }
 .htile.vacant { opacity: 1; }
 .rations .ration span { opacity: 1; }
 .facbtn .pips { color: #f5d584; }
@@ -3372,13 +3315,6 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
   #view { flex: none; overflow: visible; }
   .fill, .fill.even, .fill.one { grid-template-columns: minmax(0, 1fr); height: auto; }
   .fill > div > .pane { overflow: visible; flex: none; }
-  #side { gap: 4px; }
-  #topbar { gap: 4px; padding-bottom: 12px; }
-  #topbar .title { flex-basis: 100%; text-align: left; }
-  #topbar .stat { flex: 1 1 40%; }
-  #topbar button, #topbar button.primary { flex: 1 1 40%; }
-  #sidefoot { flex-wrap: wrap; gap: 4px; }
-  #sidefoot button, #sidefoot button.wide { flex: 1 1 auto; margin: 0; }
   #modal { padding: 8px; align-items: flex-start; overflow: auto; }
   #modalBox { padding: 14px 12px; max-height: none; }
   #tutor:not(.bubble) { position: static; width: auto; margin: 0 8px 12px; }
@@ -3609,45 +3545,134 @@ html:has(#cine) { overflow: hidden; }
 .sceneout button .key { margin-left: 8px; font: 10px Consolas, monospace; }
 @media (max-width: 1000px) { .sceneout button { padding: 2px 10px; font-size: 11px; } }
 
-/* =====================================================================================
-   No room left bare. The bar stood beside the pictures for the whole height of the window, and most of it was empty:
-   now the pictures have the whole width, and the bar stands under them at the right, no taller than its buttons need.
-   The picture is laid out as the picture of a place of the province is: it has the width of the screen under it, edge
-   to edge, and the screen has the height that leaves. The bar stands at the right for the whole height of the window,
-   beside the picture and the screen, and its figures are written to fill it.
-   (In a window shorter than the game is drawn for there is nothing to give them, and no room under a picture for the
-   bar: there everything stands as it did.)
-   ===================================================================================== */
-#topbar .stat b span { font: inherit; letter-spacing: inherit; text-transform: none; color: inherit; }      /* the purse and the fame are figures like the week, not captions (their spans are there to be counted up: tickNum, in main.js) */
-#topbar .statpic { display: none; }      /* the small picture over a figure: only in a bar with the height for it (below) */
-/* The bar, in any window wide enough to have it at the side. Each of its four figures stands over its caption, and the
-   caption has a line of its own however long it is (beside the figure a long one ran off the edge of the bar). End week
-   and everything under it keep to the foot of the bar, and the figures share the height that is left over them: written
-   large where the bar has the height for it. The buttons stand a little closer than they did, and Help and Saves side by
-   side, so that all of it has room under the picture of a place outside the walls (below). */
+/* Campaign sidebar. Keep the controls together on every screen, including the street. */
+#side { flex: none; display: flex; flex-direction: column; gap: 6px; min-height: 0; color: #f8e5bd; }
+#topbar { display: flex; flex-direction: column; gap: 4px; }
+#topbar .title { font: 700 12px/1.3 var(--display); text-align: center; letter-spacing: .09em; color: #f1c36e; text-shadow: 0 1px #000; }
+#topbar .title small { display: block; font: 12px/1.2 Georgia,serif; color: #e1c8a1; letter-spacing: .02em; }
+#topbar .stat { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-width: 0; padding: 3px 1px; background: var(--grain),linear-gradient(#38251a,#24160f);
+  border: 1px solid #785333; box-shadow: inset 0 1px #ffe1a319, 0 1px #0b0705; text-align: center; }
+#topbar .statpic { display: none; }
+#topbar .stat b { display: flex; align-items: center; justify-content: center; gap: 4px;
+  font: 700 16px/1.05 Consolas,monospace; color: #fff1cf; white-space: nowrap; }
+#topbar .stat .ic { width: 17px; height: 17px; flex: none; }
+#topbar .stat > span { font: 13px/1.1 Georgia,serif; letter-spacing: 0; color: #e2c8a3; max-width: 100%; }
+#topbar .stat b span { font: inherit; }
+#topbar .stat b small { font: 12px Consolas,monospace; color: #e1c495; margin-left: -3px; }
+#topbar .stat b .compact { font-size: 14px; }
+#topbar .day b, #topbar .games b { font-family: var(--display); font-size: 14px; }
+#topbar .purse b { color: #ffda7d; }
+#topbar [data-balance=gain] > span { color: #bada95; }
+#topbar [data-balance=loss] > span, #topbar [data-debt] b { color: #ffac91; }
+#topbar .fame { position: relative; padding-bottom: 5px; }
+#topbar .fame::after { content: ''; position: absolute; inset: auto 0 0; height: 3px; background: linear-gradient(90deg,#e9bb60 var(--fame),#110c08 var(--fame)); }
+#topbar [data-today] { border-color: #e6b75b; background: linear-gradient(#6f281e,#471811); }
+#topbar [data-today] > span { color: #ffdb8c; }
+#topbar [data-shut] > span { color: #ffb595; font-size: 12px; }
+#side button { display: flex; align-items: center; justify-content: center; gap: 3px; line-height: 1.15; margin: 0; min-width: 0; }
+#side button .key { flex: none; font: bold 10px/1.2 Consolas,monospace; letter-spacing: 0; padding: 1px 3px; background: #130b086b;
+  color: #ffe7b6; border: 1px solid #efd0976b; border-radius: 2px; text-shadow: none; }
+#topbar button { flex: none; justify-content: space-between; padding: 4px 7px; min-height: 28px; font-size: 12px; letter-spacing: .02em; }
+#topbar button.primary { min-height: 34px; font-size: 14px; font-weight: bold; letter-spacing: .06em; border-color: #d1804c; }
+#topbar button:disabled { opacity: 1; background: #281f19; border-color: #5e4835; color: #bea990; justify-content: center; box-shadow: none; }
+#sidefoot { flex: none; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; padding-top: 6px; border-top: 1px solid #946837; }
+#sidefoot button { font-size: 11px; padding: 3px 1px; letter-spacing: 0; min-height: 26px;
+  background: linear-gradient(#50341e,#382315); border-color: #926c42; box-shadow: inset 0 1px #ffdd991c; }
+#sidefoot button .key { padding-inline: 2px; }
+#sidefoot button:hover { color: #fff3cf; background: #764c27; border-color: #efc477; }
+#sidefoot .wide { grid-column: 1 / -1; }
+#sidefoot .half { grid-column: auto; }
+#sidefoot .vol { grid-column: 1 / -1; grid-template-columns: 36px minmax(0,1fr) 22px; min-width: 0; align-self: center;
+  color: #ffe6bd; gap: 5px; letter-spacing: 0; text-transform: none; font: 13px Georgia,serif; }
+#sidefoot .vol input { min-width: 0; height: 21px; --track: linear-gradient(90deg,#e4af59 var(--level),#5c4231 var(--level)); }
+#sidefoot .vol input::-webkit-slider-runnable-track { border: none; height: 5px; background: var(--track); }
+#sidefoot .vol input::-moz-range-track { border: none; height: 5px; background: var(--track); }
+#sidefoot .vol input::-webkit-slider-thumb { margin-top: -5px; width: 11px; height: 15px; }
+#sidefoot .vol b { color: #ffda8b; font-size: 12px; }
+#sidefoot .vol.off :is(span,b) { color: #c4ae92; }
+#side button.tut-glow { outline-offset: -3px; }
+#side :is(button,.stat,input):focus-visible { outline: 2px solid #fff2b8; outline-offset: -2px; }
 @media (min-width: 1001px) {
-  #side { container: side / size; }
-  #topbar { flex: 1 1 auto; min-height: 0; gap: 3px; padding-bottom: 14px; }
-  #topbar .title { margin: 0; }
-  #topbar .stat { flex: 1 1 auto; max-height: 46px; flex-direction: column; justify-content: center; gap: 0; padding: 2px 4px; }
-  #topbar .stat .ic { width: 16px; height: 16px; }
-  #topbar .stat > span { max-width: 100%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #topbar .stat.games.shut span { font-size: 8.5px; letter-spacing: 0; }
-  #topbar button.primary { margin-top: auto; padding: 6px; }
-  #sidefoot { margin-top: 0; grid-template-columns: 1fr 1fr; gap: 3px; padding-top: 4px; }
-  #sidefoot button.wide { padding: 3px 0; }
-  #sidefoot button.wide.half { grid-column: auto; }
-  #sidefoot .wide + .wide { margin-top: 0; }
-  #sidefoot .vol { padding-top: 0; }
-  @container side (min-height: 446px) {
-    #topbar .stat { max-height: 72px; gap: 3px; padding: 4px; }
-    #topbar .stat b { font-size: 18px; }
-    #topbar .stat b small { font-size: 12px; }
-    #topbar .stat .ic { width: 20px; height: 20px; }
-    #topbar .stat span, #topbar .stat.games.shut span { font-size: 10px; letter-spacing: .06em; }
-    #topbar .stat > span { white-space: normal; }
+  #side { width: 132px; container: side / size; overflow-y: auto; scrollbar-width: thin; }
+  #topbar { flex: 1 0 auto; }
+  #topbar .stat { flex: 1 0 auto; }
+  #sidefoot .half { font-size: 10.5px; }
+  @container side (min-height: 555px) {
+    #topbar { gap: 6px; }
+    #topbar .title { padding-block: 3px; }
+    #topbar .stat { flex: 1 0 58px; gap: 4px; }
+    #topbar .stat b { font-size: 20px; }
+    #topbar .stat .ic { width: 21px; height: 21px; }
+    #topbar .stat b small { font-size: 13px; }
+    #topbar .day b, #topbar .games b { font-size: 16px; }
+    #topbar button.primary { min-height: 39px; }
+    #topbar button[data-act=skipdays] { min-height: 32px; }
+    #sidefoot button { min-height: 31px; }
+    #sidefoot .vol input { height: 24px; }
+  }
+  /* sidePaint needs at least forty pixels for each miniature. Let the pictures share the remaining height. */
+  @container side (min-height: 700px) {
+    #topbar .stat { justify-content: flex-start; gap: 0; padding: 0 0 6px; flex-basis: 95px; }
+    #topbar .statpic { display: block; flex: 1 1 0; align-self: stretch; min-height: 42px; max-height: 96px; position: relative; overflow: hidden; background: #17110e; border-bottom: 1px solid #8c5f36; }
+    #topbar .statpic canvas { position: absolute; left: 0; bottom: 0; }
+    #topbar .statpic::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 -7px 9px -6px #000b; pointer-events: none; }
+    #topbar .stat > b { margin-top: auto; padding-top: 5px; }
+    #topbar .stat > span { margin-top: 3px; margin-bottom: auto; }
   }
 }
+/* Short landscape windows can spare width. Two columns leave space for both sliders and all the shortcuts. */
+@media (min-width: 1001px) and (max-height: 455px) {
+  #side { width: 268px; }
+  #topbar { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-rows: auto auto 1fr 1fr; }
+  #topbar .title { grid-column: 1 / -1; }
+  #topbar .title small { display: inline; margin-left: 5px; }
+  #topbar button.primary { grid-column: 1 / -1; }
+  #topbar:has([data-act=skipdays]) button.primary { grid-column: 1; }
+  #topbar [data-act=skipdays] { grid-area: 2 / 2; }
+  #sidefoot { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  #sidefoot .vol { grid-column: span 2; }
+}
+/* On smaller screens the same controls sit across the top of the picture. */
+@media (max-width: 1000px) {
+  #side { gap: 4px; }
+  #topbar { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); }
+  #topbar:has([data-act=skipdays]) { grid-template-columns: repeat(6,minmax(0,1fr)); }
+  #topbar .title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #topbar .title:has(small) { position: static; width: auto; height: auto; clip-path: none; grid-column: 1 / -1; }
+  #topbar .title small { display: inline; margin-left: 6px; }
+  #topbar .stat b { font-size: 15px; }
+  #topbar .day b, #topbar .games b { font-size: 14px; }
+  #topbar button { padding: 3px 5px; }
+  #sidefoot { grid-template-columns: repeat(4,minmax(0,1fr)) auto repeat(2,minmax(130px,1.7fr)); padding-top: 0; border: 0; }
+  #sidefoot:not(:has([data-act=fullscreen])) { grid-template-columns: repeat(4,minmax(0,1fr)) repeat(2,minmax(130px,1.7fr)); }
+  #sidefoot .wide, #sidefoot .vol { grid-column: auto; }
+  #sidefoot [data-act=fullscreen] { max-width: 105px; padding-inline: 7px; }
+}
+@media (max-width: 720px) {
+  #topbar, #topbar:has([data-act=skipdays]) { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  #topbar .title { position: static; width: auto; height: auto; clip-path: none; grid-column: 1 / -1; }
+  #topbar button.primary { grid-column: 1 / -1; }
+  #topbar:has([data-act=skipdays]) button.primary { grid-column: span 2; }
+  #topbar [data-act=skipdays] { grid-area: 2 / 3 / 3 / -1; }
+  #sidefoot, #sidefoot:not(:has([data-act=fullscreen])) { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  #sidefoot [data-act=fullscreen] { grid-column: 1 / -1; max-width: none; }
+  #sidefoot .vol { grid-column: span 2; }
+  #sidefoot button { min-height: 31px; }
+  #sidefoot .vol input { height: 26px; }
+}
+@media (min-width: 551px) and (max-width: 720px) {
+  #sidefoot:has([data-act=fullscreen]) { grid-template-columns: repeat(10,minmax(0,1fr)); }
+  #sidefoot:has([data-act=fullscreen]) .wide { grid-column: span 2; }
+  #sidefoot:has([data-act=fullscreen]) .vol { grid-column: span 5; }
+}
+@media (max-width: 550px) {
+  #topbar, #topbar:has([data-act=skipdays]) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #topbar:has([data-act=skipdays]) button.primary { grid-column: 1; }
+  #topbar [data-act=skipdays] { grid-column: 2; }
+  #topbar button { padding-inline: 10px; }
+}
+
 @media (min-width: 1001px) and (min-height: 746px) {
   #app { padding: 4px 12px; gap: 0;
     --W: calc(min(var(--vw, 100vw), 1440px) - 24px);      /* the width between its edges */
@@ -3659,39 +3684,7 @@ html:has(#cine) { overflow: hidden; }
   #app .fill > div, #app .fill > div:first-child { padding-top: var(--top); }
   #view { margin-right: 146px; }
   #side { position: absolute; right: 12px; bottom: 4px; top: 4px; }      /* the bar: at the right, from the top of the window to the foot of it */
-  /* (a bar with the whole height of the window: its four figures share all of it, and are written the larger) */
-  @container side (min-height: 640px) {
-    #topbar { gap: 6px; }
-    #topbar .title { padding: 6px 0 4px; }
-    #topbar .stat { max-height: none; gap: 6px; }
-    #topbar .stat b { font-size: 22px; }
-    #topbar .stat b small { font-size: 13px; }
-    #topbar .stat .ic { width: 26px; height: 26px; }
-    #topbar .stat span, #topbar .stat.games.shut span { font-size: 11px; }
-    #topbar .stat.games.long b { font-size: 19px; gap: 4px; min-height: 26px; }      /* THIS WEEK, or weeks in two figures: written as large as the others it stood out of its box at both sides */
-    #topbar .stat.games.long .ic { width: 22px; height: 22px; }
-    #topbar button.primary { margin-top: 4px; padding: 10px 6px; }
-    #sidefoot { gap: 5px; padding-top: 6px; }
-    #sidefoot button.wide { padding: 6px 0; }
-  }
-  /* (and in a bar as high as that, each figure has over it a small picture of what it counts, in the top of its box
-     and as wide as the box: the country at this hour of this season, the strongbox, the laurels of the house, the
-     arena before the games. The picture has the height the figure and its caption leave, up to what it is painted for,
-     and they stand in the middle of what is left under it. Its canvas is set to whole dots, two pixels to the dot, from
-     the foot of the picture up: sidePaint, in main.js.) */
-  @container side (min-height: 700px) {
-    #topbar .stat { justify-content: flex-start; gap: 0; padding: 0 0 6px; }
-    #topbar .statpic { display: block; flex: 1 1 0; align-self: stretch; min-height: 0; max-height: 96px; position: relative; overflow: hidden; background: #17110e; border-bottom: 1px solid var(--bronze-d); box-shadow: 0 2px 5px rgba(0, 0, 0, .4); }
-    #topbar .statpic canvas { position: absolute; left: 0; bottom: 0; }      /* (its edges hard or smooth as the screen is found: sidePaint) */
-    #topbar .statpic::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .28), inset 0 -7px 9px -6px rgba(0, 0, 0, .5); pointer-events: none; }      /* it is set a little into the box */
-    #topbar .stat > b { margin-top: auto; padding-top: 5px; }
-    #topbar .stat > span { margin-top: 4px; margin-bottom: auto; }
-  }
 }
-
-/* In a narrow window the bar lies across the top, as wide as the window: its figures in a row, then its buttons. (It had
-   kept the width it has at the side, and stood as a thin column with nothing beside it, a third of the window high.) */
-@media (max-width: 1000px) { #side { width: auto; } }
 
 /* A place of the province, gone up to: its picture has the width of the whole window, as tall as leaves room under it for
    what is to be read there. The story of the place is under it at the left, and the camp at the right, with only what
@@ -3874,9 +3867,6 @@ html:has(#cine) { overflow: hidden; }
 /* The ludus. Keep the list and the open page level with one another under the yard. */
 .ludus { --dim: #c3ad92; --text: #f8eace; --gold: #edba60; }
 #app:has(#yardOut [data-act=yardlabels]) #yard { filter: saturate(1.16) contrast(1.06); }
-#app:has(.rostercol, .schooldesk, .streetguide, .household, .trade) #side .stat, #app:has(.rostercol, .schooldesk, .streetguide, .household, .trade) #sidefoot button { background: none; border-color: transparent; box-shadow: none; }
-#app:has(.rostercol, .schooldesk, .streetguide, .household, .trade) #sidefoot button { color: #ddbc8d; }
-#app:has(.rostercol, .schooldesk, .streetguide, .household, .trade) #sidefoot button:hover { color: #fff1cb; background: #35271f; }
 .rostercol { container: school / inline-size; }
 .rostercol .schoolbar { flex-wrap: wrap; gap: 4px 9px; margin: 0; padding: 4px 0 6px; font: 14px Georgia, serif; }
 .rostercol .schoolhead { border-bottom: 1px solid var(--bronze-d); }
