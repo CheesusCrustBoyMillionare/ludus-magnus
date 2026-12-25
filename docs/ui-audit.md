@@ -19,7 +19,7 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
 ## Shared controls and alerts
 
 - [ ] **38 · Navigation and focus** — Partial or earlier
-  - Keyboard → tab through the game
+  - Keyboard → Tab through town, scene exits, the province, combat and dialogs
   - Check the focus-only Walk to shortcuts, scene exits, Describe where we are button, combat announcements, focus restoration, Escape and keyboard activation. Preserve nonvisual feedback.
   - [a11y.js L89](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/a11y.js#L89) · [a11y.js L115](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/a11y.js#L115) · [a11y.js L226](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/a11y.js#L226) · [a11y.js L249](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/a11y.js#L249) · [main.js L821](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L821) · [#92](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/92) · [#94](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/94)
 
