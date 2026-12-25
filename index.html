@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="983ba0ee">
+<meta name="build" content="ba696d4e">
 <title>Ludus Magnus</title>
 <!-- The mark on the tab: the helmet of the desktop app's icon (drawn in desktop/build.ps1), two dots to a dot. It is written into the page itself, so there is no file to ask for. -->
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAbUlEQVR42mNQk5GgKWIYFBYcstbDioaCBbiMJt6aUQvIt+DmEkeS0GCyAKLh64UKkhAuawbOAvLQqAXUtEBckB8NIRuES3bUAmpagIkwraFyKhq1AI8FEHHkKMWvcqAtwNRMiZpRC8i3YMi0rgE2KVVuH4tZAQAAAABJRU5ErkJggg==">
-<link rel="stylesheet" href="css/style.css?v=800d4414">
+<link rel="stylesheet" href="css/style.css?v=747289b5">
 </head>
 <body>
 <div id="app">
@@ -15,8 +15,8 @@
     <nav id="places" aria-label="Places in town" data-t-aria-label="page.places.places_in_town"></nav>
     <canvas id="yard" width="1180" height="380" data-act="yard" data-tip="Your ludus. Buildings grow as you improve them, and the yard shows how the school stands: its record painted on the board by the gate, festival crowns under the porch, gold over the gate while a man of yours is champion. Click a fighter to open his dossier, or a building to improve it or go to its screen." data-t-data-tip="page.yard.your_ludus_buildings_grow_as_you"></canvas>
     <canvas id="village" width="1180" height="380" data-act="village"></canvas>
-    <main id="view"></main>
     <div id="yardOut" class="sceneout" hidden></div>
+    <main id="view" tabindex="-1"></main>
   </div>
   <aside id="side">
     <header id="topbar"></header>
@@ -25,15 +25,18 @@
 </div>
 
 <div id="wilds" role="region" aria-label="The province" data-t-aria-label="page.wilds.the_province" hidden>
-  <div id="whereabouts"><button data-act="lookabout" data-t="page.lookabout.describe_where_we_are">Describe where we are</button></div>
+  <div id="whereabouts">
+    <button id="whereButton" data-act="lookabout" aria-expanded="false" aria-controls="whereText" data-t="page.lookabout.describe_where_we_are">Describe where we are</button>
+    <div id="whereText" role="region" aria-labelledby="whereButton" tabindex="0" hidden></div>
+  </div>
   <div id="provinceMap">
     <canvas id="wildCanvas" width="960" height="720" data-act="wildclick"></canvas>
     <div id="mapOrder"></div>
   </div>
   <div id="land" hidden>
     <canvas id="landCanvas" width="1180" height="380" data-act="landclick" role="img" aria-label="The place" data-t-aria-label="page.landCanvas.the_place"></canvas>
-    <div id="landPanel"></div>
     <div id="landOut" class="sceneout" hidden></div>
+    <div id="landPanel"></div>
   </div>
   <aside id="camp"></aside>
 </div>
@@ -69,7 +72,7 @@
 <div id="modal" hidden><div id="modalBox"></div></div>
 
 <script src="js/lang.js?v=fdab166d"></script>
-<script src="js/lang_en.js?v=e79edfb2"></script>
+<script src="js/lang_en.js?v=6e89d2f5"></script>
 <script src="js/data.js?v=c4b78922"></script>
 <script src="js/sim.js?v=1797d0f8"></script>
 <script src="js/jobs.js?v=6fe734a1"></script>
@@ -95,7 +98,7 @@
 <script src="js/codex.js?v=782aaa70"></script>
 <script src="js/steam.js?v=915305dd"></script>
 <script src="js/playtest.js?v=c5fcae54"></script>
-<script src="js/main.js?v=a818d263"></script>
-<script src="js/a11y.js?v=ec119fbb"></script>
+<script src="js/main.js?v=e0cd3f36"></script>
+<script src="js/a11y.js?v=1f96e33e"></script>
 </body>
 </html>

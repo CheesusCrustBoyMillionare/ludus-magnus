@@ -1468,6 +1468,85 @@ test('the arena: the championship, novices, wagers, stakes, runs and a clean swe
   assert(!badNumber(G), 'the arena left a bad number');
 }));
 
+// Give the accessibility script a clock on the stand-in page. Repaint and flush
+// separately so a request and an automatic update can fall in the same breath.
+function keyboardGame() {
+  return pageGame({ quick, assert, whole: true, helpers: `
+    const keys = { events: {}, ticks: {}, pending: [], flush() { while (this.pending.length) this.pending.shift()(); } };
+    {
+      const document = Object.create(globalThis.document);
+      document.body = document.createElement('body');
+      document.body.appendChild = el => { if (el.id === 'live') keys.live = el; };
+      document.addEventListener = (type, fn) => { (keys.events[type] ||= []).push(fn); };
+      const window = { addEventListener: document.addEventListener };
+      const setInterval = (fn, ms) => { keys.ticks[ms] = fn; };
+      const setTimeout = fn => keys.pending.push(fn);
+      const Promise = { resolve: () => ({ then: fn => { keys.repaint = fn; } }) };
+      ${readRaw('js/a11y.js')}
+    }
+    $('#modal').hidden = $('#arena').hidden = $('#man').hidden = $('#wilds').hidden = $('#land').hidden = true;
+  ` });
+}
+
+test('navigation and focus: one stop for walking, nearby visitors and a single description of the march', () => keyboardGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad(); villagePlace('ludus'); ui.tab = 'ludus'; render();
+  G.owed = [{ giver: { name: 'Celer' } }]; G.asks = [{ giver: { name: 'Dama' } }];
+  keys.repaint(); keys.flush();
+  const doors = $('#places').innerHTML;
+  for (const key of PLACES.concat(OUT_PLACES).map(p => p.key).concat('gate', 'giver0', 'giver1')) {
+    assert(doors.includes('data-act="goto" data-v="' + key + '"'), 'missing walk to ' + key);
+  }
+  assert(doors.includes('Celer') && doors.includes('Dama') && doors.includes('data-v="ludus" tabindex="0" aria-current="location"') &&
+    (doors.match(/tabindex="0"/g) || []).length === 1, 'the school is current and the only Tab stop');
+  G.owed = []; G.asks = []; G.tally.wins = 1; wildEnter(); G.field.march = marchDay() * .4;
+  $('#wilds').getClientRects = () => [{}];
+  keys.events.lookabout[0](); keys.ticks[1200](); keys.flush();
+  const text = $('#whereText'), spoken = keys.live.textContent;
+  assert(!text.hidden && text.textContent.includes('60 percent') && text.textContent.includes('town gate') &&
+    spoken.includes(text.textContent.replace(/\s+/g, ' ').trim()) && spoken.split('60 percent').length === 2, 'the same directions, spoken once');
+  let clicks = 0;
+  const row = document.createElement('span');
+  row.matches = s => s === '[role=button]:not(button)'; row.click = () => clicks++;
+  for (const [key, repeat] of [[' ', false], ['Enter', false], ['Enter', true]]) {
+    for (const fn of keys.events.keydown) fn({ key, target: row, repeat, preventDefault() {}, stopPropagation() {} });
+  }
+  assert(clicks === 2, 'each distinct press activates a row once');
+}));
+
+test('navigation and focus: Tab wraps inside a dialog in both directions and skips disabled controls', () => keyboardGame()(function () {
+  const box = $('#modalBox'), stops = [0, 1, 2].map(i => {
+    const b = document.createElement('button');
+    b.tabIndex = 0; b.disabled = i === 2; b.matches = s => s.split(', ').includes('button');
+    b.getClientRects = () => [{}]; b.focus = () => { document.activeElement = b; };
+    return b;
+  });
+  $('#modal').hidden = false;
+  box.contains = b => stops.includes(b); box.querySelectorAll = () => stops;
+  for (const shiftKey of [false, true]) {
+    const target = stops[shiftKey ? 0 : 1];
+    target.focus();
+    let held = false;
+    for (const fn of keys.events.keydown) fn({ key: 'Tab', target, shiftKey, preventDefault() { held = true; } });
+    assert(held && document.activeElement === stops[shiftKey ? 1 : 0], 'return to the other end of the dialog');
+  }
+}));
+
+test('navigation and focus: combat reads the opening, pauses and changes from fighter to ability without closing', () => keyboardGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad(); ACTIONS.practice(G.roster[0].id);
+  const B = fight.B, f = B.fighters[0];
+  $('#arena').getClientRects = $('#arenaPick').getClientRects = () => [{}];
+  feed(B, 'Opening line', 0, 'note'); keys.ticks[900](); keys.flush();
+  assert(keys.live.textContent.includes(f.g.name) && keys.live.textContent.includes('Opening line'), 'initial standings and opening line');
+  fight.paused = true; feed(B, 'Later line', 0, 'note'); keys.ticks[900](); keys.flush();
+  assert(!keys.live.textContent.includes('Later line'), 'no speech while paused');
+  fight.paused = false; keys.ticks[900](); keys.flush();
+  assert(keys.live.textContent.includes('Later line') && !keys.live.textContent.includes('Opening line'), 'resume at the first unheard line');
+  B.take = true; B.me = null; paintOrders(); keys.repaint(); keys.flush();
+  assert(keys.live.textContent.includes('Choose the man'), 'fighter choice');
+  B.take = false; B.pick = f; f.target = B.fighters[1]; f.charge = 100; paintOrders(); keys.repaint(); keys.flush();
+  assert(keys.live.textContent.includes(f.g.name) && f.abl.every(a => keys.live.textContent.includes(a.name)), 'read the new choice and available moves');
+}));
+
 test('shared tooltips keep the keyboard description, plain text and the reason a control is unavailable', () => wholeGame()(function () {
   newGame(); G.tut.on = false; $('#tutor').hidden = true;
   const el = document.createElement('button'), box = $('#tip'), attrs = { 'aria-describedby': 'moveDetail1' };

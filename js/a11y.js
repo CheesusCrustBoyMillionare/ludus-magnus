@@ -16,53 +16,114 @@
 (function () {
   const doc = document, root = doc.documentElement, q = s => doc.querySelector(s), qa = (s, el) => [...(el || doc).querySelectorAll(s)];
   const first = text => String(text || '').split('\n')[0];
-  const st = { tabbing: false, last: null, lastEl: null, opener: null, modalWas: false, tab: null, steward: '', logN: 0, logB: null, pickWas: false, places: '', queued: false };
+  const st = { tabbing: false, last: null, lastEl: null, opener: null, modalWas: false, tab: null, steward: '', logN: 0, logB: null, order: '', back: {}, places: '', queued: false };
 
   // ---------- who is at the keyboard ----------
   // Tab says the player is finding his way by keyboard; a press of the mouse says he is not. Only for the first
   // is the keyboard put back after a rebuild: a player with a mouse expects Enter and Space to do what they always did.
-  doc.addEventListener('keydown', e => { if (e.key === 'Tab') { st.tabbing = true; root.classList.add('tabbing'); } }, true);
+  doc.addEventListener('keydown', e => {
+    if (e.key !== 'Tab' || e.ctrlKey || e.metaKey || e.altKey) return;
+    st.tabbing = true; root.classList.add('tabbing');
+    const box = q('#modalBox');
+    if (q('#modal').hidden || !box.contains(e.target)) return;
+    const stops = qa('[tabindex],button,input,select,textarea,summary,a[href]', box).filter(el => el.tabIndex >= 0 && usable(el));
+    const first = stops[0], last = stops[stops.length - 1];
+    if (!first || (e.shiftKey ? e.target === first || e.target === box : e.target === last)) {
+      e.preventDefault();
+      putFocus((e.shiftKey ? last : first) || box);
+    }
+  }, true);
   doc.addEventListener('mousedown', () => { st.tabbing = false; root.classList.remove('tabbing'); }, true);
 
   // ---------- saying things ----------
   const live = doc.createElement('div');
-  live.id = 'live'; live.className = 'sr'; live.setAttribute('aria-live', 'polite'); live.setAttribute('role', 'status');
+  live.id = 'live'; live.className = 'sr'; live.setAttribute('aria-live', 'polite'); live.setAttribute('role', 'status'); live.setAttribute('aria-atomic', 'true');
   doc.body.appendChild(live);
   let sayT = 0, sayQ = [];
   function say(text) {
     text = String(text || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-    if (!text) return;
+    if (!text || sayQ.includes(text)) return;
     sayQ.push(text);
     if (sayT) return;
     sayT = setTimeout(() => { sayT = 0; live.textContent = sayQ.splice(0).map(t => (/[.!?]$/.test(t) ? t : t + '.')).join(' '); }, 120);     // one breath for everything that changed together
   }
 
   // ---------- one thing the keyboard can be put back on ----------
-  const HOSTS = '#modalBox, #arenaPick, #arenaLog, #arenaHand, #arenaBar, #camp, #tutor, #places, #topbar, #sidefoot, #view, #dev, #updatebar, #unsaved';
+  const HOSTS = '#modalBox, #arenaPick, #arenaLog, #arenaHand, #arenaBar, #camp, #mapOrder, #whereabouts, #landOut, #landPanel, #man, #title, #tutor, #yardOut, #places, #topbar, #sidefoot, #view, #dev, #updatebar, #unsaved';
   function keyOf(el) {
     if (!el || el === doc.body || !el.closest) return null;
-    const act = el.closest('[data-act]'), host = el.closest(HOSTS);
-    return { host: host ? host.id : '', act: act ? act.dataset.act : '', v: act ? act.dataset.v || '' : '', w: act ? act.dataset.w || '' : '', id: el.id || '', chg: el.dataset.chg || '', cv: el.dataset.chg ? el.dataset.v || '' : '', text: act ? '' : (el.textContent || '').trim().slice(0, 40) };
+    const reason = el.matches('.tipreason'), act = reason ? el.previousElementSibling : el.closest('[data-act]'), host = el.closest(HOSTS);
+    return { reason, host: host ? host.id : '', act: act ? act.dataset.act : '', v: act ? act.dataset.v || '' : '', w: act ? act.dataset.w || '' : '', id: el.id || '', chg: el.dataset.chg || '', cv: el.dataset.chg ? el.dataset.v || '' : '', text: act ? '' : (el.textContent || '').trim().slice(0, 40) };
   }
   // what takes the keyboard for a clickable thing: itself, or the name inside it when it holds buttons of its own
   const handle = el => (el.matches('button, input, select, [tabindex]') ? el : el.querySelector('[role=button][tabindex]') || el);
   const usable = el => el && !el.disabled && el.getClientRects().length && !el.closest('[inert]');
   function findAgain(k) {
     if (!k) return null;
-    const host = (k.host && doc.getElementById(k.host)) || doc.body;
+    const host = k.host ? doc.getElementById(k.host) : doc.body;
+    if (!host) return null;
     if (k.id) { const el = doc.getElementById(k.id); if (usable(el)) return el; }
     if (k.chg) { const el = qa('[data-chg]', host).find(x => x.dataset.chg === k.chg && (x.dataset.v || '') === k.cv); if (usable(el)) return el; }
     if (k.act) {
+      if (k.reason) {
+        const b = qa('button:disabled[data-tip]', host).find(x => x.dataset.act === k.act && (x.dataset.v || '') === k.v && (x.dataset.w || '') === k.w);
+        if (b && usable(b.nextElementSibling) && b.nextElementSibling.matches('.tipreason')) return b.nextElementSibling;
+      }
       const all = qa('[data-act]', host).filter(x => x.dataset.act === k.act && usable(x));
       const el = all.find(x => (x.dataset.v || '') === k.v && (x.dataset.w || '') === k.w) || all.find(x => (x.dataset.v || '') === k.v) || (k.host === 'modalBox' ? null : all[0]);      // a new page of a dialog starts at its top
-      if (el) return handle(el);
+      if (el && usable(handle(el))) return handle(el);
     }
-    if (k.text) { const el = qa($t('a11y.findAgain.el.button_tabindex_0'), host).find(x => (x.textContent || '').trim().slice(0, 40) === k.text && usable(x)); if (el) return el; }
+    if (k.text) { const el = qa('button,[tabindex="0"]', host).find(x => (x.textContent || '').trim().slice(0, 40) === k.text && usable(x)); if (el) return el; }
     return null;
   }
-  doc.addEventListener('focusin', e => { st.lastEl = e.target; st.last = keyOf(e.target); showTipFor(e.target); });
-  doc.addEventListener('focusout', () => { const tb = q('#tip'); if (tb && tb.dataset.by === 'key') { delete tb.dataset.by; hideTip(); } });
-  const lost = () => !doc.activeElement || doc.activeElement === doc.body || !doc.activeElement.isConnected || !!doc.activeElement.closest('[inert]');
+  function rememberFocus(el) {
+    const modal = el.closest('#modalBox');
+    if (modal && !st.modalWas && !st.opener) st.opener = st.last;
+    st.lastEl = el;
+    st.last = keyOf(el);
+    if (el.matches('#places button')) walkFocus(el);
+    showTipFor(el);
+  }
+  doc.addEventListener('focusin', e => rememberFocus(e.target));
+  doc.addEventListener('focusout', e => {
+    const box = q('#tip');
+    if (box && box.dataset.by === 'key') hideTip();
+    if (e.target.closest('#whereabouts') && !(e.relatedTarget && e.relatedTarget.closest('#whereabouts'))) closeDescription();
+  });
+  const lost = () => !doc.activeElement || doc.activeElement === doc.body || !usable(doc.activeElement);
+  function putFocus(el) {
+    if (!usable(el)) return;
+    if (!el.matches('button, input, textarea, select, summary, [tabindex]')) el.tabIndex = -1;
+    el.focus({ preventScroll: true });
+    if (el.matches('button, input, textarea, select, [tabindex="0"]')) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  // Keep a return address for each layer. A practice fight can be opened on top of
+  // a profile, and a report on top of the fight. A hidden button can still be connected.
+  function restoreFocus() {
+    let back = null, enteredLand = false;
+    for (const id of ['man', 'land', 'arena']) {
+      const layer = doc.getElementById(id), up = layer && !layer.hidden && (id !== 'land' || !q('#wilds').hidden);
+      if (up && !(id in st.back)) {
+        st.back[id] = st.last;
+        if (id === 'land') enteredLand = true;
+      }
+      else if (!up && id in st.back) { back = st.back[id]; delete st.back[id]; }
+    }
+    if (!st.tabbing || !q('#modal').hidden || q('#cine') || q('#title:not(.gone)')) return;
+    if (enteredLand && usable(q('#landPanel'))) {
+      putFocus([q('#landOut button'), q('#landPanel')].find(usable));
+      return;
+    }
+    if (!lost()) return;
+    if (!back && (!st.lastEl || usable(st.lastEl))) return;
+    const front = ['arena', 'man', 'land', 'wilds', 'view'].map(id => doc.getElementById(id)).find(usable);
+    if (!front) return;
+    const host = st.last && st.last.host && doc.getElementById(st.last.host);
+    const target = findAgain(back) || findAgain(st.last);
+    if (target) putFocus(target);
+    else if (host && usable(host) && front.contains(host)) putFocus(host);
+    else putFocus(front);
+  }
 
   // ---------- explanations for the keyboard ----------
   function showTipFor(el) {
@@ -97,13 +158,20 @@
     }
   }, true);
 
+  // Holding Enter must not answer the confirmation that the first press just opened.
+  window.addEventListener('keydown', e => {
+    if (e.repeat && e.key === 'Enter' && e.target.matches && e.target.matches('button, [role=button]')) {
+      e.preventDefault(); e.stopPropagation();
+    }
+  }, true);
+
   // ---------- Enter and Space on what is not a real button ----------
   doc.addEventListener('keydown', e => {
     if (e.ctrlKey || e.altKey || e.metaKey || (e.key !== 'Enter' && e.key !== ' ')) return;
     const el = e.target;
     if (!el || !el.matches || !el.matches('[role=button]:not(button)')) return;
     e.preventDefault(); e.stopPropagation();
-    el.click();
+    if (!e.repeat && el.getAttribute('aria-disabled') !== 'true') el.click();
   }, true);
 
   // ---------- the dialog ----------
@@ -114,12 +182,12 @@
     // what lies under something else cannot be reached, by Tab or by a screen reader
     const cineUp = !!doc.getElementById('cine');      // the opening (intro.js) is over everything
     const titleUp = !!doc.querySelector('#title:not(.gone)');      // the main menu (main.js) is over the game, and under a window opened from it
-    const behind = { app: open || fightOn || away || manUp || cineUp || titleUp, wilds: open || fightOn || manUp || cineUp || titleUp, man: open || fightOn || cineUp || titleUp, arena: open || cineUp || titleUp, tutor: open || cineUp || titleUp, title: open || cineUp, dev: false };
+    const behind = { app: open || fightOn || away || manUp || cineUp || titleUp, wilds: open || fightOn || manUp || cineUp || titleUp, man: open || fightOn || cineUp || titleUp, arena: open || cineUp || titleUp, tutor: open || fightOn || manUp || away || cineUp || titleUp, title: open || cineUp || !titleUp, dev: open || cineUp };
     for (const id in behind) { const el = doc.getElementById(id); if (el && el.inert !== behind[id]) el.inert = behind[id]; }
     if (open) {
       const h = box.querySelector('h2, h3, .who, b');
       if (h) { if (!h.id) h.id = 'modalTitle'; box.setAttribute('aria-labelledby', h.id); } else box.removeAttribute('aria-labelledby');
-      if (!st.modalWas) st.opener = st.last;                 // where to go back to when it shuts
+      if (!st.modalWas && !st.opener) st.opener = st.last;                 // where to go back to when it shuts
       if (!box.contains(doc.activeElement)) {
         const again = st.tabbing && st.last && st.last.host === 'modalBox' ? findAgain(st.last) : null;
         // Remember the Chronicle opener before placing the keyboard on Keep playing or Back.
@@ -128,24 +196,68 @@
     } else if (st.modalWas) {
       const back = st.tabbing ? findAgain(st.opener) : null;
       st.opener = null;
-      if (back) back.focus({ preventScroll: true }); else if (lost() && doc.activeElement && doc.activeElement !== doc.body) doc.activeElement.blur();
+      if (back) putFocus(back); else if (lost() && doc.activeElement && doc.activeElement !== doc.body) doc.activeElement.blur();
     }
     st.modalWas = open;
   }
 
-  // ---------- the town, as a list ----------
+  // One Tab stop for walking. The two columns follow the same geography as the street.
   function tendPlaces() {
     const nav = q('#places');
-    if (!nav || typeof PLACES === 'undefined' || typeof G === 'undefined' || !G) return;
-    const marks = typeof villageMarks === 'function' ? villageMarks() : {}, folk = typeof fountainFolk === 'function' ? fountainFolk() : [], open = typeof gateOpen === 'function' && gateOpen();
-    const outs = typeof OUT_PLACES === 'undefined' ? [] : OUT_PLACES, at = typeof vil !== 'undefined' ? vil.out : null;
-    const sig = [ui.tab, at, open, folk.length, JSON.stringify(marks), typeof daysToGames === 'function' ? daysToGames() : ''].join('|');
+    if (!nav || !G || G.field || onStreet()) return;
+    const marks = villageMarks(), folk = fountainFolk(), open = gateOpen(), here = vil.out || vil.inside || ui.tab;
+    const dg = daysToGames(), visitors = folk.map((f, i) => ({
+      key: 'giver' + i, name: f.q && f.q.giver ? f.q.giver.name : $t('a11y.tendPlaces.a_visitor'),
+      note: f.owed ? $t('a11y.walk.collect') : $t('a11y.walk.offer'),
+    }));
+    const sig = JSON.stringify([here, open, visitors, marks, dg]);
     if (sig === st.places) return;
     st.places = sig;
-    const info = k => { const t = (typeof PLACE_INFO !== 'undefined' && PLACE_INFO[k]) || ''; return t ? t.slice(t.indexOf(':') + 2).toLowerCase() : ''; };
-    const note = p => [info(p.key), p.key === 'arena' && typeof daysToGames === 'function' ? (daysToGames() === 0 ? $t('a11y.tendPlaces.note.games_this_week') : $t('a11y.tendPlaces.note.games_in_daystogames_week_v', { daysToGames: daysToGames(), v: daysToGames() === 1 ? '' : 's' })) : '', marks[p.key] === '!' ? $t('a11y.tendPlaces.note.something_new_since_you_were') : marks[p.key] ? $t('a11y.tendPlaces.note.marks_waiting', { marks: marks[p.key] }) : ''].filter(Boolean).join(', ');
-    nav.innerHTML = `${$t('a11y.tendPlaces.walk_to_join_join2_join3', { join: PLACES.map(p => `<button data-act="goto" data-v="${p.key}"${p.key === ui.tab ? ' aria-current="page"' : ''}>${p.name}<span class="sr">: ${note(p)}</span></button>`).join(''), join2: folk.map((f, i) => `<button data-act="goto" data-v="giver${i}">${$t('a11y.tendPlaces.v_waiting_at_the_fountain_v2', { v: f.q && f.q.giver ? f.q.giver.name : $t('a11y.tendPlaces.a_visitor'), v2: f.owed ? $t('a11y.tendPlaces.to_pay_what_is_owed') : $t('a11y.tendPlaces.with_work') })}</button>`).join(''), join3: outs.map(p => `<button data-act="goto" data-v="${p.key}"${p.key === at ? ' aria-current="page"' : ''}>${$t('a11y.tendPlaces.name_what_outside_the_east_gate', { name: p.name, what: p.what, note: note(p) })}</button>`).join('') })}<button data-act="goto" data-v="gate">${$t('a11y.tendPlaces.east_gate_out_to_the_arena_the', { v: open ? $t('a11y.tendPlaces.and_the_province_beyond') : $t('a11y.tendPlaces.the_roads_beyond_them_open_after') })}</button>`;
+    const gate = { key: 'gate', name: $t('main.viewStreet.door.east_gate'), note: open ? $t('a11y.walk.roads') : $t('a11y.walk.local') };
+    const choice = p => {
+      const current = p.key === here, mark = marks[p.key], info = PLACE_INFO[p.key] || '';
+      const games = p.key === 'arena' ? dg ? $t('a11y.tendPlaces.note.games_in_daystogames_week_v', { daysToGames: dg, v: dg === 1 ? '' : 's' }) : $t('a11y.tendPlaces.note.games_this_week') : '';
+      const detail = info.slice(info.indexOf(':') + 1).trim().toLowerCase();
+      const note = [p.what && $t('a11y.walk.outside', { what: p.what }), p.note || detail.charAt(0).toUpperCase() + detail.slice(1), games,
+        mark === '!' ? $t('a11y.tendPlaces.note.something_new_since_you_were') : mark ? $t('a11y.tendPlaces.note.marks_waiting', { marks: mark }) : ''].filter(Boolean).join(' · ');
+      return `<button data-act="goto" data-v="${p.key}" tabindex="${current ? 0 : -1}"${current ? ' aria-current="location"' : ''}>
+        ${esc(p.name)}${current || mark ? `<em aria-hidden="true">${current ? $t('a11y.walk.here') : esc(String(mark))}</em>` : ''}
+        <span class="sr">${esc(note)}</span></button>`;
+    };
+    const group = (label, rows) => `<section role="group" aria-label="${esc(label)}"><strong aria-hidden="true">${label}</strong>${rows.map(choice).join('')}</section>`;
+    nav.innerHTML = `<div class="walkhead"><b id="placesHead">${$t('a11y.walk.title')}</b><span id="walkKeys">${$t('a11y.walk.keys')}</span></div>
+      <div class="walkdoors" role="toolbar" aria-labelledby="placesHead" aria-describedby="walkKeys">
+        ${group($t('main.viewStreet.the_village'), PLACES.concat(visitors))}
+        ${group($t('main.viewStreet.beyond_the_walls'), OUT_PLACES.concat(gate))}
+      </div><div class="walknote" aria-hidden="true"></div>`;
   }
+
+  function walkFocus(button) {
+    const nav = q('#places');
+    for (const b of qa('button', nav)) b.tabIndex = b === button ? 0 : -1;
+    nav.querySelector('.walknote').textContent = button.querySelector('.sr').textContent;
+    button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  // Intercept these keys before the roster, the village and the pause menu see them.
+  window.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || !e.target.closest) return;
+    const button = e.target.closest('#places button');
+    if (!button) return;
+    const all = qa('#places button'), i = all.indexOf(button);
+    const group = button.closest('section'), other = group.nextElementSibling || group.previousElementSibling;
+    let to;
+    if (e.key === 'Escape') to = q('#view');
+    else if (e.key === 'Home') to = all[0];
+    else if (e.key === 'End') to = all[all.length - 1];
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') to = all[(i + (e.key === 'ArrowUp' ? -1 : 1) + all.length) % all.length];
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      const rows = qa('button', other);
+      to = rows[Math.min(qa('button', group).indexOf(button), rows.length - 1)];
+    } else return;
+    e.preventDefault(); e.stopPropagation();
+    to.focus({ preventScroll: true });
+  }, true);
 
   // ---------- after every rebuild ----------
   function pass() {
@@ -201,21 +313,15 @@
     reasons();
     tendModal();
 
-    // the keyboard goes back where it was
-    if (st.lastEl && !st.lastEl.isConnected) {
-      if (st.tabbing && lost()) {
-        const m = q('#modal'), ar = q('#arena'), host = st.last && st.last.host ? doc.getElementById(st.last.host) : null;
-        const again = findAgain(st.last) || (m && !m.hidden ? q('#modalBox') : usable(host) ? host : ar && !ar.hidden ? q('#handsBtn') : q('#view'));
-        if (again) { if (!again.matches('button, input, select, [tabindex]')) again.tabIndex = -1; again.focus({ preventScroll: false }); }
-      }
-      if (st.lastEl && !st.lastEl.isConnected) { st.lastEl = null; if (!st.tabbing) st.last = null; }
-    }
+    restoreFocus();
 
     // a new screen says its name, and the page takes it for a title
     const tab = ui.shown === 'street' ? 'street' : ui.tab;
     const page = tab === 'street' ? $t('main.viewStreet.the_village') : (typeof TAB_NAMES !== 'undefined' && TAB_NAMES[tab]) || '';
+    const view = q('#view');
+    if (view && page && view.getAttribute('aria-label') !== page) view.setAttribute('aria-label', page);
     if (st.tab !== tab && typeof TAB_NAMES !== 'undefined') {
-      if (st.tab !== null) say(page || tab);
+      if (st.tab !== null && G && !G.field) say(page || tab);
       st.tab = tab;
     }
     { const where = typeof fight !== 'undefined' && fight && !fight.finished ? $t('a11y.pass.where.the_arena') : typeof G !== 'undefined' && G && G.field ? $t('a11y.pass.where.the_province') : page, t = $t('a11y.pass.t.v_ludus_magnus', { v: where ? where + ' – ' : '' }); if (doc.title !== t) doc.title = t; }
@@ -226,21 +332,26 @@
       if (text && text !== st.steward) say($t('a11y.pass.your_steward_text', { text }));
       st.steward = text;
     }
-    // what lies across the foot of a fight while it waits: the abilities his man's full charge may be spent on, or the
-    // men he may fight on as
-    { const pk = q('#arenaPick'), on = !!pk && !pk.hidden;
-      if (on && !st.pickWas) {
-        const b = pk.querySelector('button:not(:disabled)'), B = typeof fight !== 'undefined' && fight && fight.B ? fight.B : null;
-        pk.setAttribute('role', 'group');
-        if (B && B.pick && !B.take) { pk.setAttribute('aria-label', $t('a11y.pass.choose_an_ability')); say($t('a11y.pass.the_fight_waits_your_mans_charge')); }
-        else { pk.setAttribute('aria-label', $t('a11y.pass.choose_the_man_you_fight_as')); say($t('a11y.pass.the_fight_waits_v_or_let_them', { v: B && B.fell ? $t('a11y.pass.your_man_is_out_of_it_choose_the') : $t('a11y.pass.choose_the_man_you_fight_as') })); }
-        if (st.tabbing && b && !pk.contains(doc.activeElement)) b.focus({ preventScroll: true });
-      }
-      st.pickWas = on; }
+    tendOrders();
     { const dm = q('#dev .devmsg'); if (dm && dm.textContent !== st.devMsg) { st.devMsg = dm.textContent; say(st.devMsg); } }
   }
   function queue() { if (st.queued) return; st.queued = true; Promise.resolve().then(pass); }
   new MutationObserver(queue).observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'disabled'] });
+
+  // A fighter choice can turn straight into an ability choice without the strip closing.
+  function tendOrders() {
+    const panel = q('#arenaPick'), B = fight && !fight.finished && fight.B;
+    if (!B || !panel || panel.hidden || !usable(panel)) { st.order = ''; return; }
+    const pick = B.pick && !B.take ? B.pick : null;
+    const order = pick ? 'move' + B.fighters.indexOf(pick) : 'take';
+    if (st.order === order) return;
+    st.order = order;
+    panel.setAttribute('role', 'group');
+    panel.setAttribute('aria-label', pick ? $t('a11y.pass.choose_an_ability') : $t('a11y.pass.choose_the_man_you_fight_as'));
+    if (pick) say($t('a11y.orders.move', { name: nameOf(pick), moves: pick.abl.map(a => a.name).join(', ') }));
+    else say($t('a11y.pass.the_fight_waits_v_or_let_them', { v: B.fell ? $t('a11y.pass.your_man_is_out_of_it_choose_the') : $t('a11y.pass.choose_the_man_you_fight_as') }));
+    if (st.tabbing && (panel === doc.activeElement || !panel.contains(doc.activeElement))) putFocus(panel.querySelector('[data-act=abpick], [data-act=fme]'));
+  }
 
   // ---------- a fight, read out ----------
   // The sand is a picture. Two things are said of it. Each new line of its log (the same lines the Log button shows).
@@ -250,13 +361,16 @@
     const up = t => B.fighters.filter(f => f.team === t && !f.down && !f.yielded);
     if (B.fighters.length <= 4) return B.fighters.map(f => nameOf(f) + (f.down ? $t('a11y.standing.is_down') : f.yielded ? $t('a11y.standing.has_yielded') : $t('a11y.standing.max_of_maxhp', { max: Math.max(0, Math.ceil(f.hp)), maxHp: Math.round(f.maxHp) }))).join(', ');
     const side = t => { const all = B.fighters.filter(f => f.team === t), on = up(t); return $t('a11y.standing.side.length_of_length2_standing_at_v', { length: on.length, length2: all.length, v: Math.round(100 * on.reduce((s, f) => s + Math.max(0, f.hp), 0) / Math.max(1, all.reduce((s, f) => s + f.maxHp, 0))) }); };
-    return $t('a11y.standing.yours') + side(0) + '. Theirs: ' + side(1);
+    return $t('a11y.standing.yours') + side(0) + $t('a11y.orders.theirs') + side(1);
   }
   setInterval(() => {
-    if (typeof fight === 'undefined' || !fight || !fight.B || !fight.B.log) { st.logB = null; return; }
+    if (!fight || fight.finished || !fight.B || !fight.B.log) { st.logB = null; return; }
     const B = fight.B, now = Date.now();
-    if (st.logB !== B) { st.logB = B; st.logN = B.log.length; st.stoodAt = now; st.stood = ''; return; }
-    if (fight.paused) return;
+    if (!usable(q('#arena')) || fight.paused) return;
+    if (st.logB !== B) {
+      st.logB = B; st.logN = 0; st.stoodAt = now; st.stood = standing(B);
+      say(st.stood);
+    }
     if (B.log.length > st.logN) { const fresh = B.log.slice(st.logN).slice(-4); st.logN = B.log.length; say(fresh.map(l => l.str).join('. ')); }
     const s = standing(B);
     if (s !== st.stood && now - st.stoodAt > 6000) { st.stood = s; st.stoodAt = now; say(s); }
@@ -276,14 +390,45 @@
     const here = (() => { try { return landmarkHere(); } catch (e) { return ''; } })();
     return $t('a11y.whereabouts.the_column_is_in_wildregion_on', { wildRegion: wildRegion(F.x, F.y), ground: ground(F), v: here ? $t('a11y.whereabouts.at_here', { here }) : '', v2: TIER_WORD[t - 1] ? $t('a11y.whereabouts.v_danger', { v: TIER_WORD[t - 1].charAt(0).toUpperCase() + TIER_WORD[t - 1].slice(1) }) : $t('a11y.whereabouts.no_danger'), left, way: way(WILD.TOWN.x, WILD.TOWN.y), v3: typeof homeGround === 'function' && homeGround(F.x, F.y) ? $t('a11y.whereabouts.under_the_walls_join_each_is_in', { join: OUT_PLACES.map(p => p.what + ', ' + way(p.x, p.y)).join('; ') }) : '', v4: rows.length ? $t('a11y.whereabouts.places_known_join', { join: rows.map(r => r.name + ', ' + way(r.st.x, r.st.y)).join('; ') }) : $t('a11y.whereabouts.no_place_is_known_yet') });
   }
-  doc.addEventListener('lookabout', () => { live.textContent = ''; say(whereabouts()); });
+  function closeDescription() {
+    const text = q('#whereText');
+    if (!text || text.hidden) return;
+    text.hidden = true;
+    q('#whereabouts button').setAttribute('aria-expanded', 'false');
+  }
+  doc.addEventListener('lookabout', () => {
+    if (!G || !G.field) return;
+    const text = q('#whereText'), words = whereabouts();
+    text.textContent = words; text.hidden = false; text.scrollTop = 0;
+    q('#whereabouts button').setAttribute('aria-expanded', 'true');
+    live.textContent = '';
+    say(words);
+    st.described = G.field;
+  });
+  window.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.altKey || e.metaKey || e.isComposing || !e.target.closest || !e.target.closest('#whereabouts')) return;
+    const text = q('#whereText');
+    if (text.hidden) return;
+    if (e.key === 'Escape') {
+      closeDescription();
+      q('#whereabouts button').focus({ preventScroll: true });
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'PageUp' || e.key === 'PageDown') {
+      const delta = e.key.startsWith('Page') ? text.clientHeight - 20 : 36;
+      text.scrollTop += e.key.endsWith('Up') ? -delta : delta;
+    } else {
+      if (/^[wasd]$/i.test(e.key)) closeDescription();
+      return;
+    }
+    e.preventDefault(); e.stopPropagation();
+  }, true);
+
   setInterval(() => {
-    if (typeof G === 'undefined' || !G || !G.field || (typeof fight !== 'undefined' && fight && !fight.finished)) { st.prov = null; return; }
-    const F = G.field, m = q('#modal'); if (m && !m.hidden) return;
+    if (typeof G === 'undefined' || !G || !G.field || (typeof fight !== 'undefined' && fight && !fight.finished)) { st.prov = null; st.described = null; closeDescription(); return; }
+    const F = G.field; if (!usable(q('#wilds'))) return;
     let known = []; try { known = placeRows().map(r => r.st.id); } catch (e) { /* none */ }
     const now = { region: wildRegion(F.x, F.y), ground: ground(F), here: (() => { try { return landmarkHere() || ''; } catch (e) { return ''; } })(), known, day: G.day, blocked: prov.hint > performance.now(), tied: prov.tied > performance.now() };
     const was = st.prov; st.prov = now;
-    if (!was) { say(whereabouts()); return; }
+    if (!was) { if (st.described !== F) say(whereabouts()); return; }
     if (now.day !== was.day) say($t('a11y.top.week') + now.day + '.');
     if (now.region !== was.region) say($t('a11y.top.into') + now.region + ': ' + (TIER_WORD[wildTier(F.x, F.y) - 1] || 'no') + ' danger.');
     if (now.ground !== was.ground) say($t('a11y.top.onto') + now.ground + '.');

@@ -6799,12 +6799,12 @@ document.addEventListener('keydown', e => {
 // watching), L for the log, the full stop to step it on, the square brackets for its speed.
 const fightKeysOn = () => !!(fight && !fight.finished && $('#modal').hidden && !$('#arena').hidden);
 // A button has the keyboard because he is going about the buttons with it (and not because he clicked one a while ago).
-const onButton = () => !!(document.activeElement && document.activeElement.tagName === 'BUTTON' && document.documentElement.classList.contains('tabbing'));
+const onButton = () => !!(document.activeElement && document.activeElement.matches('button, .tipreason, #arenaLog [tabindex]') && document.documentElement.classList.contains('tabbing'));
 // Tab is the next foe along (with Shift, the one before) while his hands are in a running fight and he is not going
 // about the buttons with the keyboard. It is taken before anything else hears it, so that the page does not take it for
 // the start of that (a11y.js); paused, or while the fight waits on him, Tab is the browser's again.
 document.addEventListener('keydown', e => {
-  if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey || !fightKeysOn() || !(handsLive() || picking()) || onButton()) return;
+  if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey || e.target === $('#arena') || !fightKeysOn() || !(handsLive() || picking()) || onButton()) return;
   e.preventDefault(); e.stopImmediatePropagation();
   if (document.activeElement && document.activeElement !== document.body && document.activeElement.blur) document.activeElement.blur();
   if (!e.repeat && faceNext(fight.B, e.shiftKey ? -1 : 1)) { SFX.ui('tick'); if (fight.B.pick) paintOrders(); }
@@ -6812,7 +6812,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keydown', e => {
   if (!fight || fight.finished || e.ctrlKey || e.altKey || e.metaKey || $('#arena').hidden) return;
   if (!$('#modal').hidden) {                  // the book is open over the fight: Esc or Enter shuts it, and nothing else reaches the sand
-    if (menuOpen() && document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+    if (e.key === 'Enter' && document.activeElement && document.activeElement.matches('button, [role=button], input, select, textarea, summary')) return;
     if (!e.repeat && (e.key === 'Escape' || e.key === 'Enter') && $('#modalBox [data-act=close]')) { e.preventDefault(); $('#modalBox [data-act=close]').click(); }
     return;
   }
@@ -7115,7 +7115,8 @@ Object.assign(ACTIONS, {
   // out in the province: the surroundings, in words (a11y.js listens for this and says them)
   lookabout() { document.dispatchEvent(new CustomEvent('lookabout')); },
   // the list of places, for a keyboard: he walks there as he would for a click on the building
-  goto(v, w) {
+  goto(v, w, el) {
+    if (el && el.closest('#places')) $('#view').focus({ preventScroll: true });
     // Apply the steward's shortcut on arrival. Changing course on the way cancels it.
     if (v === 'ludus' && w === 'school') villageWalkTo(v, () => { ui.schoolNext = true; });
     else if (v === 'smith' && w === 'forge') villageWalkTo(v, () => { ui.sside = 'forge'; });
