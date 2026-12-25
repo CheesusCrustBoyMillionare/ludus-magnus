@@ -1,6 +1,6 @@
 # Ludus Magnus · UI audit
 
-**17 open** · [32 completed](#completed)
+**16 open** · [33 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
@@ -17,11 +17,6 @@ The art checklist from #91, developer panel, operating system file pickers, desk
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
 
 ## Province and interiors
-
-- [ ] **24 · Full map and inset map** — Partial or earlier
-  - Expedition → open the province chart
-  - The expedition panel and map button were updated. Review the full chart, symbols, selection, routes, overview hints and inset map together. The drawn terrain is tracked separately.
-  - [province.js L7199](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/province.js#L7199) · [province.js L7339](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/province.js#L7339) · [province.js L7425](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/province.js#L7425) · [province.js L7733](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/province.js#L7733) · [#88](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/88) · [#89](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/89)
 
 - [ ] **25 · Local arrival and landmark panels** — Partial or earlier
   - Province → arrive at a landmark
@@ -241,6 +236,13 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - Story, town, school or travel event → choose an answer → read the reply
   - The illustrated event window pairs the story and portraits with the purse, numbered answers, costs and unavailable choices. Replies show the answer taken, the resulting gains and losses, the balance and the next waiting question. The layout stacks on narrow screens.
   - [main.js L3141](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3141) · [main.js L3209](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3209) · [main.js L3183](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3183) · [main.js L3839](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3839)
+
+### Province chart
+
+- [x] **24 · Full map and inset map** — [PR 121](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/121)
+  - Expedition → inset map → Whole map (M)
+  - The chart puts the key, march allowance, explored ground and known places beside the map. Pick a place or a point to see the road, danger, arrival week and any warning about the Games. Set out confirms the order. Closing keeps the previous march. The inset follows the same road and shows the column, home, known places and visible bands. Drawn terrain is tracked separately.
+  - [province.js L7199](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/province.js#L7199) · [province.js L7339](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/province.js#L7339) · [province.js L7425](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/province.js#L7425) · [province.js L7733](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/province.js#L7733) · [#88](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/88) · [#89](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/89)
 
 ### Already redesigned
 

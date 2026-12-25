@@ -9999,6 +9999,47 @@ test('the province expedition has direct orders, a live march gauge and one dest
   assert($('#campNow').innerHTML.includes('5% left') && $('#campNow').innerHTML.includes('marchbar low') && !$('#placeList').innerHTML.includes('aria-current'), 'a short march left and the route cancelled');
 }));
 
+test('the province chart previews a route, leaves orders intact on closing and sends the column only on confirmation', () => wholeGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const F = G.field, sites = wildSites().filter(st => st.kind === 'ruin').slice(0, 3);
+  for (const st of sites.slice(0, 2)) { st.name = 'A tomb'; wildMap().marks[st.id] = true; }
+  ACTIONS.wildgo(sites[0].id);
+  const previous = prov.path, old = prov.hunt = F.packs[0].id;
+  ACTIONS.bigmap();
+  assert(prov.big && !prov.plan && $('#chartMarch').disabled && $('#camp').innerHTML.includes('chartkey'), 'the chart opens without replacing the current march');
+  ACTIONS.chartpick(sites[1].id);
+  const chosen = prov.plan, text = $('#chartRoute').innerHTML;
+  assert(chosen.site === sites[1] && chosen.path && !$('#chartMarch').disabled && text.includes('A tomb'), 'preview from the list');
+  const weeks = marchDays(pathCost(F.x, F.y, chosen.path));
+  assert(text.includes(weeks ? 'week ' + (G.day + weeks) : 'This week'), 'arrival follows the road');
+  assert(text.includes('Games') === (weeks > 0 && daysToGames() <= weeks), 'a warning when the Games will be missed');
+  const rows = $('#placeList').innerHTML, selected = rows.match(/<button [^>]*aria-current="true"[^>]*>/g);
+  assert(selected && selected.length === 1 && selected[0].includes('data-v="' + sites[1].id + '"') && !rows.includes('Click to set out'), 'one selected place with chart instructions');
+  delete wildMap().marks[sites[2].id]; delete wildMap().seen[sites[2].id];
+  ACTIONS.chartpick(sites[2].id);
+  assert(prov.plan === chosen, 'the list cannot give away an unknown place');
+  ACTIONS.chartpick('home');
+  assert(prov.plan.home && !F.armed, 'a preview cannot send the party through the gate');
+  ACTIONS.bigmap();
+  assert(!prov.big && !prov.plan && prov.path === previous && prov.hunt === old && !F.armed, 'closing keeps the original orders');
+  ACTIONS.bigmap();
+  const cv = { getBoundingClientRect: () => ({ left: 10, top: 20, width: 800, height: 600 }) };
+  const pick = (x, y) => ACTIONS.wildclick(null, null, cv, { clientX: 10 + 800 * x / WILD.W, clientY: 20 + 600 * y / WILD.H });
+  G.tally.wins = 0;
+  ACTIONS.chartpick(sites[1].id);
+  assert(prov.plan.tied && $('#chartMarch').disabled && prov.path === previous, 'the gate still bars a first expedition');
+  G.tally.wins = 1;
+  const water = wildLand().t.findIndex((k, i) => k === T_WATER && !provOn(i % WILD.TW * 10 + 5, Math.floor(i / WILD.TW) * 10 + 5));
+  pick(water % WILD.TW * 10 + 5, Math.floor(water / WILD.TW) * 10 + 5);
+  ACTIONS.chartmarch();
+  assert(prov.big && !prov.plan.path && $('#chartMarch').disabled && prov.path === previous, 'water cannot cancel the active route');
+  pick(sites[1].x, sites[1].y);
+  const route = prov.plan.path;
+  assert(route && prov.plan.site.id === sites[1].id && prov.path === previous, 'the same site from the chart');
+  ACTIONS.chartmarch();
+  assert(!prov.big && !prov.plan && prov.path === route && !prov.hunt && prov.dest === sites[1].name, 'the order uses the exact road shown and ends the pursuit');
+}));
+
 test('the quest journal shows one destination at a time and cancels giving up on a change of selection', () => wholeGame()(function () {
   newGame(); G.tally.wins = 1;
   const q = errandNew('honey'), b = postBounty(true), page = () => modalQueue[0] || '';

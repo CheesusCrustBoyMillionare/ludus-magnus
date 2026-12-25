@@ -15,7 +15,7 @@ function campFlame() { return Math.max(0, Math.min(1, (campUp() - 0.78) / 0.22))
 // The eagle over the column: how fast she flies, how far behind the column's own movements she is (seconds), and how
 // slowly she comes round to a new heading (the share of the old heading she still has after a second).
 const EAGLE = { speed: 104, lag: 0.55, turn: 0.07 };
-const prov = { land: null, raf: 0, last: 0, prev: 0, path: null, trail: [], face: 'down', walk: 0, moving: false, mini: 0, saved: 0, camX: 0, camY: 0, hint: 0, big: false, night: -1e9, listed: null };
+const prov = { land: null, raf: 0, last: 0, prev: 0, path: null, trail: [], face: 'down', walk: 0, moving: false, mini: 0, saved: 0, camX: 0, camY: 0, hint: 0, big: false, plan: null, night: -1e9, listed: null };
 
 // ---------- the landmarks, as the land paints them ----------
 // The pictures of the forty landmarks on the map are written here, outside the painting of the land (provLandSteps,
@@ -5622,27 +5622,36 @@ function provClick(cv, e) {
   if (!G.field) return;
   const r = cv.getBoundingClientRect(), u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height;
   const x = prov.big ? u * WILD.W : prov.camX + u * PROV.VW, y = prov.big ? v * WILD.H : prov.camY + v * PROV.VH;
-  const door = outAt(x, y, prov.big ? 30 : 0);      // a click on one of the places under the walls: to its door, and in
-  if (door) { provBound(door.key); if (prov.big) { prov.big = false; render(); } return; }
-  // A click on anything else that has a name is a sending to it, and not to the spot under the finger: to the gate, and
-  // in at it though the column has only just come out; to a place, and what is there is met again though the column
-  // stands on it; to a landmark, to the foot of it where it is gone up to, and up to it (prov.bound.land) though the
-  // column has just come away. Before, a click on the roof of a place walked the column to the roof and left it there,
-  // and one on the place it stood at did nothing until it had walked away and come back.
-  const F = G.field, on = provOn(x, y), site = on && !on.out && !on.home && !on.landmark ? on : null;
+  const door = !prov.big && outAt(x, y);
+  if (door) { provBound(door.key); return; }
+  const F = G.field, on = provOn(x, y), order = provOrder(F, x, y, on);
+  if (prov.big) prov.plan = order;
+  else provMarch(order);
+}
+
+// The chart can try a march without giving the order. Only the close view shows the individual doors by the gate.
+function provOrder(F, x, y, on) {
+  const home = !!(on && on.home), site = on && !on.out && !home && !on.landmark ? on : null;
+  const band = !on && F.packs.find(k => wildSeen(k.x, k.y) && Math.hypot(k.x - x, k.y - y) < 24);
   let tx = x, ty = y, dest = null, land = null;
-  if (on && on.home) { tx = WILD.TOWN.x + 12; ty = WILD.TOWN.y; dest = 'Home'; }
+  if (home) { tx = WILD.TOWN.x + 12; ty = WILD.TOWN.y; dest = 'Home'; }
   else if (site) { tx = site.x; ty = site.y; dest = site.name; land = typeof landSiteHere === 'function' ? landSiteHere(site) : null; }      // (a lair, a camp or a bounty's ground beside a landmark is gone into itself, and not the landmark: as provStep has it)
+  else if (band && prov.big) { tx = band.x; ty = band.y; }
   else if (on && on.dw && on.foot) { tx = on.x; ty = on.foot; dest = on.name; }
   else if (on && on.landmark && !on.dw) {
     const sp = landmarkSpots()[on.name];
     if (sp && Math.hypot(sp.x - on.x, sp.y - on.y - 20) < 110) { tx = sp.x; ty = sp.y; dest = on.name; land = typeof LAND_SCENES !== 'undefined' && LAND_SCENES[on.name] ? on.name : null; }
   }
-  if (!wildFree() && !homeGround(tx, ty)) { provTied(); return; }
-  const p = provPath(F.x, F.y, tx, ty) || (on && on.home ? provPath(F.x, F.y, WILD.TOWN.x + 22, WILD.TOWN.y) : null);
-  if (!p) { prov.hint = performance.now() + 1600; return; }
-  prov.path = p; prov.dest = dest; prov.bound = land ? { land } : null; prov.big = false;
-  { const band = !on && F.packs.find(k => wildSeen(k.x, k.y) && Math.hypot(k.x - x, k.y - y) < 24); prov.hunt = band ? band.id : null; }      // a click on a band: after it
+  const tied = !wildFree() && !homeGround(tx, ty);
+  const path = tied ? null : provPath(F.x, F.y, tx, ty) || (home ? provPath(F.x, F.y, WILD.TOWN.x + 22, WILD.TOWN.y) : null);
+  return { x: tx, y: ty, on, site, home, band, land, dest, path, tied };
+}
+function provMarch(order) {
+  const F = G.field, { on, site, band, land, dest, path, tied } = order;
+  if (tied) { provTied(); return; }
+  if (!path) { prov.hint = performance.now() + 1600; return; }
+  prov.path = path; prov.dest = dest; prov.bound = land ? { land } : null; prov.hunt = band ? band.id : null;
+  // Go in even if the column has only just come out, or stands on the very place chosen.
   if (on && on.home) F.armed = true;
   if (site && !land && F.at === site.id) F.at = null;
 }
@@ -5980,12 +5989,12 @@ function provPeek() {
   const m = prov.mouse, F = G.field;
   if (!m || !F) { prov.peek = null; return null; }
   const now = performance.now();
-  if (!prov.peek || now - prov.peek.at > 220 || prov.peek.big !== prov.big) {
-    const x = prov.big ? m.u * WILD.W : prov.camX + m.u * PROV.VW, y = prov.big ? m.v * WILD.H : prov.camY + m.v * PROV.VH;
+  if (!prov.peek || now - prov.peek.at > 220) {
+    const x = prov.camX + m.u * PROV.VW, y = prov.camY + m.v * PROV.VH;
     const sign = provSignAt(x, y);
     const aim = sign && sign.landmark && !sign.dw ? landmarkSpots()[sign.name] : sign;
     const path = aim ? provPath(F.x, F.y, aim.x, aim.foot || aim.y) : provPath(F.x, F.y, x, y);
-    prov.peek = { at: now, big: prov.big, days: path ? marchDays(pathCost(F.x, F.y, path)) : -1 };
+    prov.peek = { at: now, days: path ? marchDays(pathCost(F.x, F.y, path)) : -1 };
   }
   return prov.peek;
 }
@@ -6037,8 +6046,9 @@ function provSigns(F, sites, u, tag) {
 }
 
 function provSignAt(x, y) {
-  if (prov.big || !prov.signs) return null;
-  const hit = prov.signs.find(b => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1);
+  const labels = prov.big ? prov.labels : prov.signs;
+  if (!labels) return null;
+  const hit = labels.find(b => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1);
   return hit ? hit.target : null;
 }
 
@@ -6072,7 +6082,7 @@ function provCard(ctx, px, py, lines, skulls, u, W, H) {
 const loreOf = n => taleLore(n) || LORE[n];
 function hoverLines(hv) {
   if (hv.kind === 'tale') { const T = TALES[hv.tale], dz = siteDanger(hv);
-    return [[[hv.name.toUpperCase(), '#f5d584'], [hv.waiting ? $t('province.hoverLines.waiting_for_anybody_who_will') : $t('province.hoverLines.name_the_story_leads_here', { name: T.name }), '#d8c8a8']].concat(dz ? [] : [[$t('province.hoverLines.no_fight_is_looked_for'), '#9fce86']], [[$t('province.hoverLines.wayto_click_to_march_there', { wayTo: wayTo(hv.x, hv.y).toUpperCase() }), '#a8947a']]), dz]; }
+    return [[[hv.name.toUpperCase(), '#f5d584'], [hv.waiting ? $t('province.hoverLines.waiting_for_anybody_who_will') : $t('province.hoverLines.name_the_story_leads_here', { name: T.name }), '#d8c8a8']].concat(dz ? [] : [[$t('province.hoverLines.no_fight_is_looked_for'), '#9fce86']], [[prov.big ? $t('province.chart.preview') : $t('province.hoverLines.wayto_click_to_march_there', { wayTo: wayTo(hv.x, hv.y).toUpperCase() }), '#a8947a']]), dz]; }
   if (hv.out) { const info = PLACE_INFO[hv.out.key].split(': '), here = G.field.door === hv.out.key && Math.hypot(hv.x - G.field.x, hv.y - G.field.y) < DOOR_REACH + 2;
     return [[[info[0], '#f5d584'], [info[1].charAt(0) + info[1].slice(1).toLowerCase() + '.', '#f2e6cc'], [typeof villageStatus === 'function' ? villageStatus(hv.out.key) : '', '#d8c8a8'], [here ? $t('province.hoverLines.you_are_at_its_door_click_to_go') : $t('province.hoverLines.click_to_go_in_it_costs_no_time'), '#a8947a']], 0]; }
   if (hv.home) return [[['HOME', '#f5d584'], [$t('province.hoverLines.walk_in_at_the_gate_to_go_home'), '#f2e6cc'], [wayTo(hv.x, hv.y).toUpperCase(), '#a8947a']], 0];
@@ -6081,7 +6091,7 @@ function hoverLines(hv) {
   const lines = [[hv.name.toUpperCase(), mark ? '#f5d584' : '#f2e6cc']];
   if (done) lines.push([doneWord(hv) + (wildMap().done[hv.id] > 1 ? $t('province.hoverLines.on_week_done', { done: wildMap().done[hv.id] }) : '') + '.' + (SITE_GONE.includes(hv.kind) ? $t('province.hoverLines.nothing_is_left_here') : $t('province.hoverLines.the_school_has_been_here_there')), SITE_GONE.includes(hv.kind) ? '#a8947a' : '#c9b47e']);
   else { lines.push([SITE_WHAT[hv.kind] || '', '#d8c8a8']); if (mark) lines.push([$t('province.hoverLines.marked_something_sent_you_here'), '#f5d584']); if (!dz) lines.push([$t('province.hoverLines.no_danger_known'), '#9fce86']); }
-  lines.push([$t('province.hoverLines.wayto_click_to_march_there', { wayTo: wayTo(hv.x, hv.y).toUpperCase() }), '#a8947a']);
+  lines.push([prov.big ? $t('province.chart.preview') : $t('province.hoverLines.wayto_click_to_march_there', { wayTo: wayTo(hv.x, hv.y).toUpperCase() }), '#a8947a']);
   return [lines, done ? 0 : dz];
 }
 
@@ -7336,6 +7346,29 @@ function provVeil() {
   return sheet;
 }
 // The whole province on the table: everything you have walked, everything marked, and a click to set out for it.
+// Use the same road on both maps, with a dark edge where it crosses the pale parts of the chart.
+function chartRoad(ctx, path, width) {
+  if (!path || !path.length) return;
+  ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(G.field.x, G.field.y);
+  for (const point of path) ctx.lineTo(point.x, point.y);
+  ctx.lineWidth = width * 2; ctx.strokeStyle = '#452440'; ctx.stroke();
+  ctx.lineWidth = width; ctx.strokeStyle = '#ffdf85'; ctx.stroke();
+  ctx.restore();
+}
+function chartTarget(ctx, point, blocked) {
+  if (!point) return;
+  ctx.save(); ctx.translate(point.x, point.y);
+  ctx.beginPath();
+  for (let i = 0; i < 4; i++) {
+    ctx.moveTo(-48, -20); ctx.lineTo(-48, -48); ctx.lineTo(-20, -48);
+    ctx.rotate(Math.PI / 2);
+  }
+  ctx.lineWidth = 13; ctx.strokeStyle = '#281517'; ctx.stroke();
+  ctx.lineWidth = 6; ctx.strokeStyle = blocked ? '#ff7055' : '#fff5b6'; ctx.stroke();
+  ctx.restore();
+}
+
 function drawOverview(cv, T) {
   const F = G.field, ctx = cv.getContext('2d'), M = wildMap(), k = cv.width / WILD.W;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
@@ -7354,11 +7387,17 @@ function drawOverview(cv, T) {
   // on a sheet of their own, kept for as long as the table is this size, and the sheet is laid on.)
   if (!prov.namesCv || prov.namesCv.width !== cv.width || prov.namesCv.height !== cv.height) {
     const sheet = prov.namesCv = Object.assign(document.createElement('canvas'), { width: cv.width, height: cv.height }), nx = sheet.getContext('2d'); nx.setTransform(U, 0, 0, U, 0, 0);
-    for (const r of WILD_REGIONS) { const nm = r.name.toUpperCase(), wide = { k: 2, track: 1 }, ry = Math.round((r.x > 1880 && r.y < 200 ? 240 : r.y) * m) - 10, rx = Math.round(r.x * m - provTextW(nm, 'small', wide) / 2);      // (a name that would lie under the dial, in the corner, is written below it)
+    for (const r of WILD_REGIONS) {
+      const nm = r.name.toUpperCase(), wide = { k: 2, track: 1 }, w = provTextW(nm, 'small', wide);
+      const rx = clamp(Math.round(r.x * m - w / 2), 12, 948 - w), ry = Math.round(r.y * m) - 10;
       for (const [ox, oy] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]) provText(nx, nm, rx + ox, ry + oy, 'rgba(236,220,180,.7)', 'small', wide); provText(nx, nm, rx, ry, 'rgba(58,38,16,.92)', 'small', wide); }
   }
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(prov.namesCv, 0, 0); ctx.restore();
-  if (prov.path && prov.path.length) wayArrows(R, prov.path, 2, 3);
+  const plan = prov.plan, path = plan ? plan.path : prov.path;
+  chartRoad(ctx, path, 7);
+  // Widely spaced arrows for a proposal, the close-set ones for a march already under way.
+  if (plan && plan.path) wayArrows(R, plan.path, 7, 3);
+  else if (!plan && prov.path && prov.path.length) wayArrows(R, prov.path, 2, 3);
   // how far from home the country turns worse: a dotted ring for each skull
   const tx = WILD.TOWN.x, ty = WILD.TOWN.y;
   [330, 600, 900, 1250].forEach((rad, n) => {
@@ -7366,16 +7405,33 @@ function drawOverview(cv, T) {
     const lx = tx + rad * 0.72, ly = ty - rad * 0.72;
     if (lx < WILD.W - 60 && ly > 30) for (let q = 0; q <= n + 1; q++) { R(lx + q * 20 - 4, ly - 18, 16, 13, 'rgba(120,40,30,.75)'); R(lx + q * 20, ly - 5, 8, 5, 'rgba(120,40,30,.75)'); }
   });
-  const name = (x, y, t, c) => glass(() => { const w = provTextW(t, 'small', WORD) + 8, x0 = Math.round(x * m - w / 2), y0 = Math.round(y * m) + 14; ctx.fillStyle = 'rgba(24,16,10,.85)'; ctx.fillRect(x0, y0, w, 14); provText(ctx, t, x0 + 4, y0 + 2, c, 'small', WORD); });
-  const hv = provHover();
+  const hv = provHover(), labels = prov.labels = [];
+  // A name on the chart is as good a target as its sign. Give the chosen place first claim on the space.
+  const name = (target, c) => glass(() => {
+    const t = target.name.toUpperCase(), w = provTextW(t, 'small', WORD) + 8;
+    const x0 = clamp(Math.round(target.x * m - w / 2), 2, 958 - w), y = Math.round(target.y * m);
+    for (const y0 of [y + 22, y - 38]) {
+      if (y0 < 2 || y0 > 704 || labels.some(b => x0 < b.x1 * m + 2 && x0 + w > b.x0 * m - 2 && y0 < b.y1 * m + 2 && y0 + 14 > b.y0 * m - 2)) continue;
+      labels.push({ target, x0: x0 / m, y0: y0 / m, x1: (x0 + w) / m, y1: (y0 + 14) / m });
+      ctx.fillStyle = 'rgba(24,16,10,.9)'; ctx.fillRect(x0, y0, w, 14);
+      provText(ctx, t, x0 + 4, y0 + 2, c, 'small', WORD);
+      break;
+    }
+  });
+  const marked = [];
   for (const s of wildSites()) {
-    if (!siteKnown(s) && !(M.seen[s.id] && siteShown(s))) continue;
+    if (!siteKnown(s)) continue;
     const mark = M.marks[s.id] && !siteDone(s), unseen = mark && !M.seen[s.id];
-    if (mark) { const b = Math.sin(T * 5) > 0 ? 3 : 0; ctx.strokeStyle = '#f5d584'; ctx.lineWidth = 5; ctx.strokeRect(s.x - 40 - b, s.y - 42 - b, 80 + b * 2, 74 + b * 2); }
-    if (s === hv) { ctx.strokeStyle = '#fff6d8'; ctx.lineWidth = 3; ctx.strokeRect(s.x - 36, s.y - 38, 72, 66); }
+    if (mark) {
+      const b = Math.sin(T * 5) > 0 ? 3 : 0;
+      ctx.strokeStyle = '#523216'; ctx.lineWidth = 10; ctx.strokeRect(s.x - 40 - b, s.y - 42 - b, 80 + b * 2, 74 + b * 2);
+      ctx.strokeStyle = '#f5d584'; ctx.lineWidth = 5; ctx.strokeRect(s.x - 40 - b, s.y - 42 - b, 80 + b * 2, 74 + b * 2);
+    }
+    if (hv && s.id === hv.id) { ctx.strokeStyle = '#fff6d8'; ctx.lineWidth = 3; ctx.strokeRect(s.x - 36, s.y - 38, 72, 66); }
     if (unseen) { for (let q = -14; q <= 14; q += 2) { R(s.x + q - 3, s.y + q - 3, 7, 7, '#8a2a20'); R(s.x + q - 3, s.y - q - 3, 7, 7, '#8a2a20'); } }
     else { provInkIcon(ctx, s, T, 4); ctx.save(); ctx.translate(s.x, s.y); ctx.scale(4, 4); ctx.translate(-Math.round(s.x), -Math.round(s.y)); provIcon(ctx, s, T, siteDone(s)); ctx.restore(); }      // its picture, as it is in the country, gone round with ink as a map-maker would set it down
-    if (mark) name(s.x, s.y, s.name.toUpperCase(), '#f5d584');
+    if (siteDone(s)) { R(s.x + 12, s.y - 34, 22, 22, '#281913'); R(s.x + 15, s.y - 31, 16, 16, '#ada798'); }
+    if (mark && !(plan && plan.site && plan.site.id === s.id)) marked.push(s);
   }
   for (const pk of F.packs) if (wildSeen(pk.x, pk.y)) {      // a roaming band: outlaws under their rag of a banner, wolves by their track; and it jumps when they are after you
     const x = Math.round(pk.x), y = Math.round(pk.y) - (packMind(pk).chasing && Math.sin(T * 12) > 0 ? 6 : 0), ink = '#1a110c', red = '#c23b2e';
@@ -7385,22 +7441,18 @@ function drawOverview(cv, T) {
   ctx.save(); ctx.translate(tx, ty); ctx.scale(2.4, 2.4);
   R(-18, -12, 36, 21, '#b8ab94'); R(-18, -12, 36, 2, '#d8cdb6'); R(-14, -8, 9, 6, '#b5522e'); R(-3, -9, 10, 7, '#a8482a'); R(9, -7, 6, 5, '#b5522e'); R(-12, 0, 8, 5, '#d8c9a2'); R(2, 0, 9, 5, '#e2c98f'); R(14, -5, 5, 9, '#8f846e');
   ctx.restore();
-  name(tx, ty, 'HOME', '#f1ead8');
+  if (plan && plan.site) name(plan.site, '#fff5b6');
+  name({ x: tx, y: ty, home: true, name: $t('province.chart.home') }, '#f1ead8');
+  for (const s of marked) name(s, '#f5d584');
   // you: a banner that stands over everything
   const fb = Math.floor(T * 2.5) % 2 ? 4 : 0;
   R(F.x - 3, F.y - 46 - fb, 6, 46 + fb, '#1a110c'); R(F.x - 1, F.y - 44 - fb, 2, 44 + fb, '#f1ead8'); R(F.x + 1, F.y - 46 - fb, 34, 22, '#1a110c'); R(F.x + 3, F.y - 44 - fb, 30, 18, '#7a2a8a'); R(F.x + 9, F.y - 39 - fb, 18, 8, '#f5d584');
+  chartTarget(ctx, plan || (path && path[path.length - 1]), plan && !path);
   ctx.setTransform(U, 0, 0, U, 0, 0);
-  ctx.save(); ctx.translate(960 - 196, 8); ctx.scale(2, 2); provDial(ctx, 0, 0); ctx.restore();
-  // the key to the map
-  const key = [['#7a2a8a', 'YOU'], ['#f5d584', $t('province.drawOverview.key.marked_for_you')], ['#c23b2e', $t('province.drawOverview.key.a_roaming_band')], ['#8a8478', $t('province.drawOverview.key.dealt_with')], ['rgba(120,40,30,.9)', $t('province.drawOverview.key.skulls_how_hard_the_country_is')]];
-  const kw = Math.max(...key.map(q => provTextW(q[1], 'small', WORD))) + 34;
-  ctx.fillStyle = 'rgba(24,16,10,.85)'; ctx.fillRect(8, 8, kw, key.length * 16 + 10);
-  key.forEach(([c, t], n) => { ctx.fillStyle = c; ctx.fillRect(16, 15 + n * 16, 10, 10); provText(ctx, t, 32, 15 + n * 16, '#f2e6cc', 'small', WORD); });
-  if (hv) { const [lines, sk] = hoverLines(hv); provCard(ctx, hv.x * k / U, hv.y * k / U - 14, lines, sk, 2, 960, 720); }
-  const mw2 = marchWord(), pk2 = provPeek();
-  const msg = prov.hint > performance.now() ? $t('province.drawProvince.tip.you_cannot_walk_there') : mw2 ? mw2.text : pk2 && prov.mouse ? $t('province.drawOverview.msg.daysword_click_to_set_out_m_to', { daysWord: daysWord(pk2.days).toUpperCase() }) : $t('province.drawOverview.msg.the_province_click_anywhere_to'), w = Math.min(952, provTextW(msg, 'small', WORD) + 24), bar = 20 + Math.round(marchDay() / 10 * 4) + 12, mx = Math.max(Math.min(bar, 954 - w), Math.round(960 / 2 - w / 2));      // (in the middle of the foot; but a long line is moved along, so that it does not lie over the bar that shows a day's march, in the corner)
-  ctx.fillStyle = 'rgba(24,16,10,.85)'; ctx.fillRect(mx, 720 - 34, w, 24);
-  provText(ctx, msg, mx + 12, 720 - 34 + 7, '#f5d584', 'small', WORD);
+  if (hv && !(plan && ((plan.site && plan.site.id === hv.id) || (plan.home && hv.home)))) {
+    const [lines, sk] = hoverLines(hv);
+    provCard(ctx, hv.x * m, hv.y * m - 14, lines, sk, 2, 960, 720);
+  }
 }
 
 // The whole province on a hand's breadth: what you have walked, where you are, and what is marked.
@@ -7426,11 +7478,22 @@ function drawMini(cv) {
   const ctx = cv.getContext('2d'), M = wildMap(), F = G.field;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
   ctx.drawImage(provMiniBase(), 0, 0, cv.width, cv.height);
-  const dot = (x, y, c, r) => { ctx.fillStyle = '#1a110c'; ctx.fillRect(x / 10 - r - 1, y / 10 - r - 1, r * 2 + 2, r * 2 + 2); ctx.fillStyle = c; ctx.fillRect(x / 10 - r, y / 10 - r, r * 2, r * 2); };
-  for (const st of wildSites()) { if (siteDone(st)) continue; if (M.marks[st.id]) dot(st.x, st.y, '#f5d584', 2); else if (M.seen[st.id] && siteShown(st)) dot(st.x, st.y, '#c23b2e', 1); }
-  dot(WILD.TOWN.x, WILD.TOWN.y, '#f1ead8', 2);
-  ctx.strokeStyle = 'rgba(26,17,12,.75)'; ctx.lineWidth = 1; ctx.strokeRect(Math.round(prov.camX / 10) + 0.5, Math.round(prov.camY / 10) + 0.5, PROV.VW / 10, PROV.VH / 10);
-  if (Math.floor(performance.now() / 400) % 2) dot(F.x, F.y, '#7a2a8a', 2);
+  ctx.save(); ctx.scale(cv.width / WILD.W, cv.height / WILD.H);
+  ctx.strokeStyle = '#65472f'; ctx.lineWidth = 12; ctx.strokeRect(prov.camX, prov.camY, PROV.VW, PROV.VH);
+  chartRoad(ctx, prov.path, 18);
+  const dot = (x, y, c, r) => {
+    ctx.fillStyle = '#1a110c'; ctx.fillRect(x - r - 9, y - r - 9, r * 2 + 18, r * 2 + 18);
+    ctx.fillStyle = c; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  };
+  for (const st of wildSites()) if (siteKnown(st) && !siteDone(st)) {
+    if (M.marks[st.id]) dot(st.x, st.y, '#ffdc68', 22);
+    else dot(st.x, st.y, '#90c8c2', 13);
+  }
+  for (const band of F.packs) if (wildSeen(band.x, band.y)) dot(band.x, band.y, '#e13d2b', 18);
+  dot(WILD.TOWN.x, WILD.TOWN.y, '#fff6df', 26);
+  if (prov.path && prov.path.length) chartTarget(ctx, prov.path[prov.path.length - 1], false);
+  dot(F.x, F.y, '#a843c6', 27);
+  ctx.restore();
 }
 
 // The places you know of and have not dealt with, to set out for with a click: first what you were sent for or gave
@@ -7482,9 +7545,11 @@ function compassHtml(x, y, d) {
 }
 const campWeeks = n => `${n} ${n === 1 ? $t('province.compassHtml.week') : $t('province.compassHtml.weeks')}`;
 function placesHtml() {
-  const all = placeRows(), F = G.field, end = prov.path && prov.path[prov.path.length - 1];
-  const destination = end && all.find(r => r.st.x === end.x && r.st.y === end.y);
-  const weeks = destination && marchDays(pathCost(F.x, F.y, prov.path));
+  const all = placeRows(), F = G.field, path = prov.big && prov.plan ? prov.plan.path : prov.path;
+  const end = path && path[path.length - 1];
+  const choice = prov.big && prov.plan && prov.plan.site;
+  const destination = end && all.find(r => choice ? choice.id === r.st.id : r.st.x === end.x && r.st.y === end.y);
+  const weeks = destination && marchDays(pathCost(F.x, F.y, path));
   const when = !destination ? all.length : weeks === 0 ? $t('province.placesHtml.when.this_week') : campWeeks(weeks);
   const count = destination && all.length > 4 ? `<em>${all.length}</em>` : '';
   const heading = $t('province.placesHtml.head.known_places_when', { count, when });
@@ -7498,8 +7563,8 @@ function placesHtml() {
     const info = [tag, sub, same.has(name) ? region : '', time].filter(Boolean).join(' &middot; ');
     const danger = dz ? $t('province.placesHtml.danger_dz_of_5', { dz }) : $t('province.placesHtml.no_danger_known');
     const where = `${name} · ${region} · ${wayTo(st.x, st.y)}`;
-    const note = $t('province.placesHtml.v_v2_click_to_set_out_for_it', { v: what ? what + '\n' : '', v2: danger });
-    return `<button class="place" data-act="wildgo" data-v="${st.id}" aria-description="${esc(where)}"${chosen ? ' aria-current="true"' : ''}${tip(where + '\n' + note)}>
+    const note = prov.big ? [what, danger, $t('province.chart.preview')].filter(Boolean).join('\n') : $t('province.placesHtml.v_v2_click_to_set_out_for_it', { v: what ? what + '\n' : '', v2: danger });
+    return `<button class="place" data-act="${prov.big ? 'chartpick' : 'wildgo'}" data-v="${st.id}" aria-description="${esc(where)}"${chosen ? ' aria-current="true"' : ''}${tip(where + '\n' + note)}>
       ${campSign(SITE_SIGN[st.kind] || (tag ? 'route' : 'pin'))}<span class="placeword"><span>${name}</span>${info ? `<small>${info}</small>` : ''}</span>
       ${dz ? `<span class="skulls" role="img" aria-label="${esc(danger)}">${'<i></i>'.repeat(dz)}</span>` : ''}${compassHtml(st.x, st.y, d)}</button>`;
   }).join('');
@@ -7521,7 +7586,11 @@ function campUpdate() {
     if (keep) { const row = Array.from(el.children).find(b => b.dataset.v === keep); if (row) row.focus({ preventScroll: true }); }
   };
   update('campNow', campNowHtml());
-  update('campHere', hereHtml());
+  if (prov.big) {
+    update('chartRoute', chartRouteHtml());
+    const march = document.getElementById('chartMarch');
+    if (march) march.disabled = !(prov.plan && prov.plan.path);
+  } else update('campHere', hereHtml());
   if (!prov.scene) {
     const { heading, rows } = placesHtml();
     update('placesTitle', heading);
@@ -7716,13 +7785,60 @@ function campFunds() {
     <div${tip('awaygames')}>${campSign('arena')}<div class="${dg <= 1 ? 'bad' : ''}">${games}<small>${dg === 0 ? $t('province.renderWilds.head.games_at_the_arena') : $t('province.campFunds.until_the_games')}</small></div></div>
   </div>`;
 }
+function chartRouteHtml() {
+  const plan = prov.plan, path = plan ? plan.path : prov.path, end = plan || (path && path[path.length - 1]);
+  const title = plan ? $t('province.chart.plan') : end ? $t('province.chart.underway') : $t('province.chart.paused');
+  let words = `<strong>${$t('province.chart.choose')}</strong><div>${$t('province.chart.how')}</div>`;
+  if (end) {
+    const region = wildRegion(end.x, end.y), band = plan ? plan.band : G.field.packs.find(b => b.id === prov.hunt);
+    const home = plan ? plan.home : prov.dest === 'Home';
+    const name = home ? $t('province.chart.home') : band ? (band.kind === 'wolves' ? $t('province.chart.wolves') : $t('province.chart.outlaws')) : (plan ? plan.dest : prov.dest) || region;
+    const site = plan ? plan.site : wildSites().find(s => s.x === end.x && s.y === end.y && siteKnown(s));
+    const danger = home ? 0 : site ? siteDanger(site) : wildTier(end.x, end.y);
+    const risk = danger ? $t('province.placesHtml.danger_dz_of_5', { dz: danger }) : $t('province.placesHtml.no_danger_known');
+    words = `<strong>${esc(name)}</strong>`;
+    if (!path) words += `<div class="bad">${end.tied ? tiedWord() : $t('province.drawProvince.tip.you_cannot_walk_there')}</div>`;
+    else {
+      const n = marchDays(pathCost(G.field.x, G.field.y, path));
+      words += `<div>${name === region ? '' : esc(region) + ' &middot; '}${risk}</div>
+        <div class="gold">${n ? $t('province.chart.arrival', { duration: campWeeks(n), week: G.day + n }) : $t('province.placesHtml.when.this_week')}</div>`;
+      if (n > 0 && daysToGames() <= n) words += `<div class="bad">${$t('province.chart.games')}</div>`;
+      if (!plan) words += `<div>${$t('province.chart.resume')}</div>`;
+    }
+  }
+  return `<h2>${campSign('route')}${title}</h2>${words}`;
+}
+
+function chartPanel(places) {
+  const M = wildMap();
+  return `<div class="charthead"><h1>${$t('province.chart.title')}</h1>
+    <button data-act="bigmap">${$t('province.renderWilds.body.close_map')}<span class="key">M</span></button></div>
+    <div class="chartweek">${$t('province.provDial.week_day', { day: G.day })} &middot; ${hourWord()}</div>
+    <div id="campNow"></div>
+    <div id="chartRoute" role="status" aria-atomic="true"></div>
+    <div class="campbtns chartorders">
+      <button data-act="chartpick" data-v="home">${campSign('home')}${$t('province.chart.home')}<span class="key">R</span></button>
+      <button id="chartMarch" class="primary" data-act="chartmarch" disabled>${campSign('boot')}${$t('province.chart.march')}</button>
+    </div>
+    ${places}
+    <div class="chartkey">
+      <span><i class="standard"></i>${$t('province.chart.column')}</span>
+      <span><i class="marked"></i>${$t('province.chart.clue')}</span>
+      <span><i class="standard enemy"></i>${$t('province.chart.outlaws')}</span>
+      <span>${campSign('paw')}${$t('province.chart.wolves')}</span>
+      <span><i class="settled"></i>${$t('province.chart.done')}</span>
+      <span><span class="skulls" aria-hidden="true"><i></i></span>${$t('province.chart.danger')}</span>
+    </div>
+    <div class="listnote"${tip('fieldrules')}>${$t('province.renderWilds.body.v_walked_cleared_places_dealt', { v: Math.round(wildExplored() * 100), cleared: M.cleared })} <span class="${safeRegions().length ? 'gold' : ''}"${tip($t('province.renderWilds.body.a_region_is_safe_when_every_lair', { SAFE_TOLL, join: Object.entries(regionTally()).map(([r, t]) => `${r}: ${t.done} of ${t.n}${t.done >= t.n ? ' - safe' : ''}`).join('\n') }))}>${$t('province.renderWilds.body.length_of_length2_regions_safe_v', { length: safeRegions().length, length2: Object.keys(regionTally()).length, v: safeRegions().length ? $t('province.renderWilds.body.v_a_week', { v: SAFE_TOLL * safeRegions().length }) : '' })}</span>${M.bounties ? $t('province.renderWilds.body.bounties_bount_v_taken', { bounties: M.bounties, v: M.bounties === 1 ? 'y' : $t('province.renderWilds.body.ies') }) : ''}</div>`;
+}
+
 function campOrders() {
   const inside = placeNow(), lock = inside ? ' disabled' : '';
-  return `<div class="campbtns${prov.scene || prov.big ? ' four' : ''}">
+  return `<div class="campbtns${prov.scene ? ' four' : ''}">
     <button class="primary" data-act="makecamp"${lock}${tip(inside ? $t('province.renderWilds.body.not_inside_a_place_the_column') : 'makecamp')}>${campSign('camp')}${$t('province.renderWilds.body.make_camp_e')}</button>
     <button data-act="scout"${lock}${tip($t('province.renderWilds.body.spend_the_week_scouting_from', { v: staffLvl('scout') ? $t('province.renderWilds.body.further_for_your_scout') : $t('province.renderWilds.body.a_scout_would_see_further') }))}>${campSign('eye')}${$t('province.renderWilds.body.scout')}</button>
     <button id="campHome" data-act="wildgo" data-v="home"${lock}>${campSign('home')}${$t('province.renderWilds.body.go_home_r')}</button>
-    ${prov.scene || prov.big ? `<button data-act="bigmap"${lock}${tip('bigmap')}>${campSign('map')}${prov.big ? $t('province.renderWilds.body.close_map') : $t('province.renderWilds.body.whole_map')}<span class="key">M</span></button>` : ''}
+    ${prov.scene ? `<button data-act="bigmap"${lock}${tip('bigmap')}>${campSign('map')}${$t('province.renderWilds.body.whole_map')}<span class="key">M</span></button>` : ''}
   </div>
   <div class="campfoot">
     <button data-act="quests"${tip($t('province.renderWilds.head.everything_the_school_has_been'))}>${campSign('book')}${$t('province.renderWilds.head.quests')}${questsInHand() ? '<i></i>' : ''}</button>
@@ -7750,18 +7866,18 @@ function renderWilds() {
   if (map) map.innerHTML = prov.scene || prov.big ? '' : campMap();
   const panel = $('#camp'), strip = panel.querySelector('.campmen'), scroll = strip ? strip.scrollLeft : 0;
   const places = panel.querySelector('#placeList'), top = places ? places.scrollTop : 0;
-  panel.innerHTML = `${campHeading(F.days)}${campFunds()}
+  const list = prov.scene ? '' : '<div class="campplaces"><h2 id="placesTitle"></h2><div id="placeList"></div></div>';
+  panel.innerHTML = prov.big ? chartPanel(list) : `${campHeading(F.days)}${campFunds()}
     <div id="campNow"></div>${campParty(men)}
     <div class="campnotes">
       <div id="campHere"></div>
       ${F.note && F.note.day === G.day && !prov.scene ? `<div class="dealmsg ${F.note.ok ? '' : 'bad'}" style="margin:0 0 6px">${F.note.text}</div>` : ''}
       ${lead && M.story < 6 ? `<div class="lead"${tip(`${lead}\n${TIPS.eagle || ''}`)}>${$t('province.renderWilds.body.the_eagle_lead', { lead })}</div>` : ''}
       ${unseen.length ? `<div class="lead"${tip($t('province.renderWilds.body.a_journey_you_promised_one_of', { join: unseen.map(g => `${g.name}: ${questWhere(g)}.`).join('\n') }))}>${$t('province.renderWilds.body.promised_join', { join: unseen.map(g => `<b>${g.name}</b>: ${questWhere(g)}.`).join(' ') })}</div>` : ''}
-      ${prov.big ? `<div class="listnote"${tip('fieldrules')}>${$t('province.renderWilds.body.v_walked_cleared_places_dealt', { v: Math.round(wildExplored() * 100), cleared: M.cleared })} <span class="${safeRegions().length ? 'gold' : ''}"${tip($t('province.renderWilds.body.a_region_is_safe_when_every_lair', { SAFE_TOLL, join: Object.entries(regionTally()).map(([r, t]) => `${r}: ${t.done} of ${t.n}${t.done >= t.n ? ' - safe' : ''}`).join('\n') }))}>${$t('province.renderWilds.body.length_of_length2_regions_safe_v', { length: safeRegions().length, length2: Object.keys(regionTally()).length, v: safeRegions().length ? $t('province.renderWilds.body.v_a_week', { v: SAFE_TOLL * safeRegions().length }) : '' })}</span>${M.bounties ? $t('province.renderWilds.body.bounties_bount_v_taken', { bounties: M.bounties, v: M.bounties === 1 ? 'y' : $t('province.renderWilds.body.ies') }) : ''}</div>` : ''}
     </div>
-    ${prov.scene ? '' : '<div class="campplaces"><h2 id="placesTitle"></h2><div id="placeList"></div></div>'}
+    ${list}
     ${campOrders()}`;
-  if (scroll) panel.querySelector('.campmen').scrollLeft = scroll;
+  if (scroll && !prov.big) panel.querySelector('.campmen').scrollLeft = scroll;
   campUpdate();
   if (top && !prov.scene) panel.querySelector('#placeList').scrollTop = top;
   if (typeof landRender === 'function') landRender();      // the place the column has gone up to, if it has: its picture, and what is to be done there
