@@ -1,6 +1,6 @@
 # Ludus Magnus · UI audit
 
-**18 open** · [31 completed](#completed)
+**17 open** · [32 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
@@ -15,13 +15,6 @@ The 78 captures show staged game states in Chromium at 1366 × 768 using isolate
 The art checklist from #91, developer panel, operating system file pickers, desktop startup errors and external links are outside the player UI count.
 
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
-
-## Chronicle and story
-
-- [ ] **23 · Event choices and replies** — No dedicated pass
-  - Story, town, school or travel event → choose an answer → read the reply
-  - The common illustrated question, speakers and portraits, options, costs, blocked choices and purse. Follow through to the response, gains or losses and next decision. Count this as one reusable layout across the many stories.
-  - [main.js L3141](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3141) · [main.js L3209](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3209) · [main.js L3183](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3183) · [main.js L3839](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3839)
 
 ## Province and interiors
 
@@ -241,6 +234,13 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - Record house → Deeds, Records, The men or Dynasty
   - Filter deeds by progress or completion and see who set each bout record against which opponent. Honours link to every tied leader. The roll shows all saved deaths and departures, with separate filters for each. After succession, Dynasty shows boon effects, family upgrades and their costs, and every past generation.
   - [main.js L3029](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3029) · [main.js L3047](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3047) · [main.js L2769](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2769)
+
+### Event choices and replies
+
+- [x] **23 · Event choices and replies** — [PR 120](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/120)
+  - Story, town, school or travel event → choose an answer → read the reply
+  - The illustrated event window pairs the story and portraits with the purse, numbered answers, costs and unavailable choices. Replies show the answer taken, the resulting gains and losses, the balance and the next waiting question. The layout stacks on narrow screens.
+  - [main.js L3141](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3141) · [main.js L3209](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3209) · [main.js L3183](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3183) · [main.js L3839](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3839)
 
 ### Already redesigned
 

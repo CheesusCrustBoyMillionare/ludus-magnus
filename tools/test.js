@@ -2507,6 +2507,64 @@ test('a face in its place: a canvas with a place on the page has a whole number 
     return 'faces fitted on 8 screens, 16 places each';
   });
 });
+test('event window: the price, purse, speaker and blocked answers stay visible on a story or a journey', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad();
+  const show = (id, c) => {
+    modalQueue.length = 0; G.pendingEvent = { id, c }; showEvent();
+    const html = modalQueue[0];
+    assert(html.includes(EVENTS[id].title) && html.includes(EVENTS[id].text(c)) && html.includes('Week ' + G.day), id + ': read the whole question');
+    assert(!/<select|<details|role="(combobox|listbox)"|undefined|NaN/.test(html), id + ': plain buttons and complete text');
+    return html;
+  };
+  const story = show('sagaScroll', {});
+  assert(story.includes('Phileros') && story.includes('data-evface="0"') && story.includes('Press 1–3'), 'the steward and all three answers');
+  const [a, b] = G.roster, brawl = show('brawl', { a: a.id, b: b.id });
+  assert([a.name, b.name, 'Health ', 'Fatigue ', 'Morale ', 'data-evface="1"'].every(s => brawl.includes(s)), 'both men and labelled gauges');
+  G.denarii = 25;
+  const road = show('wPedlar', { cost: 40 });
+  assert(road.includes('data-evart="fields"') && road.includes('25 denarii') && road.includes('40 denarii') && road.includes('20 denarii'), 'the road, both prices and current funds');
+  assert(road.includes('aria-keyshortcuts="1" disabled') && road.includes('Unavailable') && road.includes('aria-keyshortcuts="2">'), 'a blocked option keeps its number');
+  ACTIONS.evopt('0'); ACTIONS.evopt('16');
+  assert(modalQueue[0] === road && G.pendingEvent.id === 'wPedlar' && G.denarii === 25, 'an unavailable or missing answer does nothing');
+  ACTIONS.evopt('1');
+  assert(G.denarii === 5 && modalQueue[0].includes('Buy a lucky charm') && modalQueue[0].includes('&minus;20 denarii') && modalQueue[0].includes('morale +6'), 'the actual payment and effect');
+  const job = show('jobThief', { g: a.id, job: 197 });
+  assert(job.includes('data-evart="contracts"') && job.includes(a.name), 'an assignment shows the man and the road');
+}));
+
+test('event window: an answer is settled once and its reply is read before the next question', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad();
+  G.denarii = 70; const g = G.roster[0];
+  raiseEvent('dinner', { cost: 30 }); raiseEvent('feast', { g: g.id, pay: 80 });
+  showEvent(); const question = modalQueue[0];
+  assert(question.includes('data-evart="patrons"') && question.includes(PATRONS.magistrate.name), 'the speaker and his temple');
+  G.denarii = 10; ACTIONS.evopt('0');
+  assert(modalQueue[0] === question && G.denarii === 10, 'check the purse again before spending');
+  G.denarii = 70; $('#modalBox').scrollTop = 300; ACTIONS.evopt('0');
+  const reply = modalQueue[0];
+  assert($('#modalBox').scrollTop === 0 && reply.includes(EVENTS.dinner.opts[0].label({ cost: 30 })) && reply.includes('Was 70') && reply.includes('40 denarii') && reply.includes('Magistrate +10'), 'the choice and what it cost and gained');
+  assert(modalQueue.length === 2 && reply.includes(EVENTS.feast.title) && reply.includes('data-act="close"') && !reply.includes('data-act="evopt"'), 'next matter named but cannot yet be answered');
+  ACTIONS.evopt('0');
+  assert(G.denarii === 40 && G.pendingEvent.id === 'feast' && modalQueue[0] === reply, 'a second press cannot settle the next matter');
+  ACTIONS.close();
+  assert(modalQueue.length === 1 && modalQueue[0].includes(g.name) && modalQueue[0].includes('data-act="evopt"'), 'the next man and his choices');
+  ACTIONS.evopt('0');
+  assert(!G.pendingEvent && G.denarii === 120 && modalQueue[0].includes('+80 denarii') && modalQueue[0].includes('fatigue +35'), 'both gains and losses are given');
+  ACTIONS.close(); assert(!modalQueue.length && $('#modal').hidden, 'the last reply closes');
+}));
+
+test('event window: report what each fighter actually lost or recovered', () => wholeGame()(function () {
+  titleEnd(); newGame(); const g = G.roster[0];
+  g.injury = 2; g.hp = 40; const before = eventSnap();
+  assert(!eventDiff(before), 'no changes without an effect');
+  g.injury = 1; g.hp -= 7; g.stats.str--;
+  const loss = eventDiff(before);
+  assert(loss.includes('health &minus;7') && loss.includes(STAT_NAMES.str + ' &minus;1') && loss.includes('1 week left'), 'health and stat losses and the true remaining time');
+  g.injury = 0; g.hp = 45;
+  const healed = eventDiff(before);
+  assert(healed.includes('healed') && healed.includes('health +5'), 'health restored while healing');
+}));
+
 test('a window paints its faces once it is on the page, and a list the rows it turns a page to: an event\'s and a result\'s are fitted to the place they have there, which they have not while the window is put away, nor a row while another page is shown', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
   slot = 1; newGame(); G.tut.on = false;

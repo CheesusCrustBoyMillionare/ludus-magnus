@@ -710,7 +710,9 @@ function paintModal() {
   if (!modalQueue.length) { m.hidden = true; return; }
   $('#modalBox').innerHTML = modalQueue[0];
   $('#modalBox').classList.toggle('reportbox', /^<div class="res[ "]/.test(modalQueue[0]));
-  $('#modalBox').classList.toggle('evbox', modalQueue[0].startsWith('<div class="ev">'));
+  const event = modalQueue[0].startsWith('<div class="ev">');
+  $('#modalBox').classList.toggle('evbox', event);
+  if (event) $('#modalBox').scrollTop = 0;
   $('#modalBox').classList.toggle('helpbox', modalQueue[0].startsWith('<div class="help">'));
   $('#modalBox').classList.toggle('freebox', modalQueue[0].startsWith('<div class="freedom"'));
   $('#modalBox').classList.toggle('assignmentbox', isAssignmentReport(modalQueue[0]));
@@ -4416,7 +4418,7 @@ const EVENT_SCENE = {
 };
 function eventScene(id) {
   const E = EVENTS[id];
-  if (E.wild) return '';
+  if (E.wild) return 'fields';
   if (E.field) return 'contracts';
   if (E.mod) return E.scene;      // (an event of a mod says where it happens: mods.js)
   for (const k in EVENT_SCENE) if (EVENT_SCENE[k].includes(id)) return k;
@@ -4435,10 +4437,18 @@ function eventPeople(c, id) {
   for (const k of ['g', 'a', 'b']) { const v = c && c[k], g = typeof v === 'number' ? byId(v) : v && v.stats && v.name ? v : null; if (g && !evFaces.includes(g)) evFaces.push(g); }
   if (c && c.h && c.r) { const H = houseOf(c.h), g = H && H.roster.find(x => x.id === c.r); if (g) evFaces.push(g); }
   if (!evFaces.length) return '';
-  return `<div class="evwho">${evFaces.map((g, i) => g.speaks ? `<div><canvas width="96" height="112" data-evface="${i}"></canvas><div><b>${g.speaks[0].name}</b><small>${g.note}</small></div></div>` : `<div><canvas width="96" height="112" data-evface="${i}"></canvas><div><b>${g.name}</b><small>${CLASSES[g.cls] ? CLASSES[g.cls].name : ''} &middot; power ${rating(g)}${G.roster.includes(g) ? ` &middot; ${g.wins}W ${g.losses}L` : $t('main.eventPeople.a_stranger')}</small>
-      ${G.roster.includes(g) ? `<div class="evbars"><span${tip('health')}>${bar('hp', g.hp, maxHp(g))}</span><span${tip('fatigue')}>${bar('fat', g.fatigue, 100)}</span><span${tip('morale')}>${bar('mor', g.morale, 100)}</span></div>` : ''}</div></div>`).join('')}</div>`;
+  const gauge = (key, value, top, hint) => `<span${tip(hint)}><span class="evvalue" aria-hidden="true">${BAR_NAMES[key]} ${pct(value, top)}%</span>${bar(key, value, top)}</span>`;
+  const face = (g, i) => {
+    const cv = `<canvas width="96" height="112" aria-hidden="true" data-evface="${i}"></canvas>`;
+    if (g.speaks) return `<div>${cv}<div><b>${esc(g.speaks[0].name)}</b><small>${g.note}</small></div></div>`;
+    const ours = G.roster.includes(g), style = CLASSES[g.cls];
+    const record = ours ? $t('main.events.record', { wins: g.wins, losses: g.losses }) : $t('main.eventPeople.a_stranger');
+    const bars = ours ? `<div class="evbars">${gauge('hp', g.hp, maxHp(g), 'health')}${gauge('fat', g.fatigue, 100, 'fatigue')}${gauge('mor', g.morale, 100, 'morale')}</div>` : '';
+    return `<div>${cv}<div><b>${esc(g.name)}</b><small>${style ? style.name + ' &middot; ' : ''}${$t('main.manPage.power')} ${rating(g)}${record}</small>${bars}</div></div>`;
+  };
+  return `<div class="evwho">${evFaces.map(face).join('')}</div>`;
 }
-const eventArt = id => { const sc = eventScene(id), y = $('#yard'); return sc ? `<canvas class="evart" data-evart="${sc}" width="${y && y.width > 100 ? y.width : 1180}" height="${y && y.width > 100 ? y.height : 380}"></canvas>` : ''; };
+const eventArt = id => { const sc = eventScene(id), y = $('#yard'); return sc ? `<canvas class="evart" aria-hidden="true" data-evart="${sc}" width="${y && y.width > 100 ? y.width : 1180}" height="${y && y.width > 100 ? y.height : 380}"></canvas>` : ''; };
 function paintEventArt() {
   document.querySelectorAll('[data-evface]').forEach(cv => { const g = evFaces[+cv.dataset.evface]; if (g) try { if (g.speaks) drawPortrait(cv, g.speaks[0], 1, g.speaks[1], g.speaks[2]); else drawPortrait(cv, g, 0); } catch (e) { cv.style.display = 'none'; } });
   document.querySelectorAll('[data-evart]').forEach(cv => {
@@ -4483,28 +4493,64 @@ function eventDiff(b) {
   for (const g of G.roster) {
     const o = b.men[g.id]; if (!o) continue;
     const bits = [];
-    for (const k of STATS) if (g.stats[k] > o[k]) bits.push([`${STAT_NAMES[k]} +${g.stats[k] - o[k]}`, 1]);
+    for (const k of STATS) if (g.stats[k] !== o[k]) bits.push([`${STAT_NAMES[k]} ${sg(g.stats[k] - o[k])}`, g.stats[k] > o[k] ? 1 : -1]);
     for (const t of g.traits) if (!o.traits.includes(t) && TRAITS[t]) bits.push([$t('main.eventDiff.now_name', { name: TRAITS[t].name }), TRAITS[t].good ? 1 : -1]);
-    if (g.injury > o.injury) bits.push([$t('main.eventDiff.laid_up_injury_week_v', { injury: g.injury, v: g.injury === 1 ? '' : 's' }), -1]); else if (g.injury < o.injury) bits.push([g.injury ? $t('main.eventDiff.mends_sooner_injury_d', { injury: g.injury }) : 'healed', 1]);
-    if (Math.round(g.hp - o.hp) > 0 && g.injury >= o.injury) bits.push([$t('main.eventDiff.health_sg', { sg: sg(g.hp - o.hp) }), 1]);
+    if (g.injury > o.injury) bits.push([$t('main.eventDiff.laid_up_injury_week_v', { injury: g.injury, v: g.injury === 1 ? '' : 's' }), -1]);
+    else if (g.injury < o.injury) bits.push([g.injury ? $t('main.events.mending', { time: campWeeks(g.injury) }) : $t('main.events.healed'), 1]);
+    if (Math.round(g.hp - o.hp)) bits.push([$t('main.eventDiff.health_sg', { sg: sg(g.hp - o.hp) }), g.hp > o.hp ? 1 : -1]);
     if (Math.round(g.morale - o.morale)) bits.push([$t('main.eventDiff.morale_sg', { sg: sg(g.morale - o.morale) }), g.morale > o.morale ? 1 : -1]);
     if (Math.round(g.fatigue - o.fatigue)) bits.push([$t('main.eventDiff.fatigue_sg', { sg: sg(g.fatigue - o.fatigue) }), g.fatigue < o.fatigue ? 1 : -1]);
-    if ((g.xp || 0) > o.xp) bits.push([$t('main.eventDiff.experience_v', { v: (g.xp || 0) - o.xp }), 1]);
+    if ((g.xp || 0) !== o.xp) bits.push([$t('main.events.experience', { n: sg((g.xp || 0) - o.xp) }), (g.xp || 0) > o.xp ? 1 : -1]);
     for (const [t, good] of bits) { let e = per.find(x => x.t === t); if (!e) per.push(e = { t, good, who: [] }); e.who.push(g.name); }
   }
   for (const e of per) add(`${e.who.length >= 3 && e.who.length === G.roster.length ? $t('main.eventDiff.every_man') : e.who.length > 3 ? $t('main.visitorRows.length_men', { length: e.who.length }) : e.who.join(', ')}: ${e.t}`, e.good > 0 ? 'good' : 'red');
   return out.length ? `<div class="evfx">${$t('main.eventDiff.what_changed_join', { join: out.join('') })}</div>` : '';
 }
+
+// The price or risk is often given in brackets. Keep the words of the choice intact, even for a mod
+// with a different way of saying it. Only the event itself decides whether an answer can be given.
+function eventChoices(pe) {
+  return EVENTS[pe.id].opts.map((o, i) => {
+    const ok = !o.ok || o.ok(pe.c);
+    const label = o.label(pe.c).replace(/^([^<>]+?) (\([^()<>]+\))$/, '$1 <small>$2</small>');
+    return `<button class="evopt" data-act="evopt" data-v="${i}"${i < 9 ? ` aria-keyshortcuts="${i + 1}"` : ''}${ok ? '' : ' disabled'}>
+      <span class="k">${i + 1}</span><span>${label}${ok ? '' : `<strong>${$t('main.events.unavailable')}</strong>`}</span>
+    </button>`;
+  }).join('');
+}
+
+// A decision and its reply share the same place, title and purse. Remember the words chosen before
+// the answer changes the school, and show the actual changes separately from what was offered.
+function eventWindow(pe, text, answer, before) {
+  const E = EVENTS[pe.id], reply = !!before;
+  const previous = reply && before.den !== G.denarii ? `<span>${$t('main.events.before', { n: before.den })}</span>` : '';
+  const purse = `<div class="evpurse">${campSign('purse')}<span>${$t('main.market.purse')}</span>${previous}
+    <b class="num${G.denarii < 0 ? ' bad' : ''}">${$t('main.market.denarii', { n: G.denarii })}</b></div>`;
+  let panel;
+  if (reply) {
+    const next = modalQueue.length === 1 && G.pendingEvent && EVENTS[G.pendingEvent.id];
+    panel = `<h3>${$t('main.events.answer')}</h3><div class="evchosen">${answer}</div>
+      ${eventDiff(before)}
+      <div class="evcontinue">${next ? `<div>${$t('main.events.next', { title: next.title })}</div>` : ''}
+        <button class="primary" data-act="close" aria-keyshortcuts="Enter">${$t('main.ACTIONS.evopt.continue_enter')}</button></div>`;
+  } else {
+    const keys = E.opts.length === 1 ? '1' : '1–' + Math.min(9, E.opts.length);
+    panel = `<h3>${$t('main.events.choose')}<span>${$t('main.events.keys', { keys })}</span></h3><div class="evopts">${eventChoices(pe)}</div>`;
+  }
+  return `<div class="ev">
+    <header><h2>${E.title}</h2><span>${$t('main.assignment.week', { n: G.day })}</span></header>
+    <div class="evstory">${eventArt(pe.id)}${reply ? '' : eventPeople(pe.c, pe.id)}<div class="evtext">${text}</div></div>
+    <div class="evpanel">${purse}${panel}</div>
+  </div>`;
+}
+
 function showEvent() {
   const pe = G.pendingEvent;
   if (pe && pe.c && pe.c.job !== undefined && { thief: 1, omen: 1, brawl: 1 }[pe.id]) pe.id = 'job' + pe.id[0].toUpperCase() + pe.id.slice(1);      // a save from when three events of the road went by the names of three at the school
   if (!pe || !EVENTS[pe.id]) { G.pendingEvent = null; return; }
   const E = EVENTS[pe.id];
   if (typeof landStage === 'function' && landStage(pe)) return;      // the story or the quest of a place that has a picture: told there, beside it, and not in a window (lands.js)
-  const btns = E.opts.map((o, i) => { const ok = !o.ok || o.ok(pe.c); return `<button class="evopt" data-act="evopt" data-v="${i}" ${ok ? '' : 'disabled'}><span class="k">${i + 1}</span><span>${o.label(pe.c)}</span>${ok ? '' : `<small>${$t('main.showEvent.btns.not_possible_now')}</small>`}</button>`; }).join('');
-  showModal(`<div class="ev">${eventArt(pe.id)}<h2>${E.title}</h2>${eventPeople(pe.c, pe.id)}<p class="evtext">${E.text(pe.c)}</p>
-    <div class="evopts">${btns}</div>
-    <div class="evfoot"><span>${$t('main.showEvent.your_purse')} <b class="num ${G.denarii < 0 ? 'bad' : ''}">${G.denarii}</b> ${$t('main.viewChronicle.denarii')}</span><span>${$t('main.showEvent.keys_1_length_answer', { length: E.opts.length })}</span></div></div>`);
+  showModal(eventWindow(pe, E.text(pe.c)));
   SFX.ui('scroll');
 }
 
@@ -5169,19 +5215,19 @@ const ACTIONS = {
   },
   forceend() { closeModal(); ui.confirmSkip = true; ACTIONS.endday(); },
   evopt(v) {
-    const pe = G.pendingEvent; if (!pe) { closeModal(); return; }
-    const E = EVENTS[pe.id];
-    if (E.opts[+v].ok && !E.opts[+v].ok(pe.c)) return;
+    const pe = G.pendingEvent, E = pe && EVENTS[pe.id], option = E && E.opts[+v];
+    if (!option || (option.ok && !option.ok(pe.c))) return;
     if (typeof roomWalks === 'function' && roomWalks(+v)) return;      // (in the room of a place he walks over to an opening before he takes it: rooms.js)
     const inLand = typeof landShows === 'function' && landShows(pe);      // answered beside the picture of a place, not in a window
-    const before = eventSnap(), art = inLand ? '' : eventArt(pe.id);
-    const res = E.opts[+v].run(pe.c);
+    if (!inLand && !modalQueue[0]?.includes('data-act="evopt"')) return;      // the next question may still be behind a reply
+    const before = eventSnap(), answer = inLand ? '' : option.label(pe.c);
+    const res = option.run(pe.c);
     if (G.field && G.field.fight) { G.pendingEvent = null; save(); if (!inLand) closeModal(); startWildFight(); return; }       // it has come to blows
     log(`${E.title}: ${res}`);
     const title = E.title;
     G.pendingEvent = null; nextEvent(); save();
     if (inLand) { landTold(title, res, eventDiff(before)); render(); if (G.pendingEvent) showEvent(); return; }
-    modalQueue[0] = `<div class="ev">${art}<h2>${title}</h2><p class="evtext">${res}</p>${eventDiff(before)}<div class="row"><button class="primary" data-act="close">${$t('main.ACTIONS.evopt.continue_enter')}</button></div></div>`;
+    modalQueue[0] = eventWindow(pe, res, answer, before);
     paintModal(); render();
     if (G.pendingEvent) showEvent();          // another matter is waiting behind this one
   },
@@ -6397,13 +6443,13 @@ document.addEventListener('keydown', e => {
   const held = e.repeat && !/^Arrow/.test(k);
   if (!$('#modal').hidden) {
     if (held) {
-      if (k === 'Enter' && at.closest('.perkbox, .freedom, .marketdialog, .assignment, .taproom, .exchange')) e.preventDefault();      // Enter also presses a focused button by default
+      if (k === 'Enter' && at.closest('.perkbox, .freedom, .marketdialog, .assignment, .taproom, .exchange, .ev')) e.preventDefault();      // Enter also presses a focused button by default
       return;
     }
     const btns = [...document.querySelectorAll('#modalBox button:not(:disabled)')], opts = [...document.querySelectorAll('#modalBox [data-act=evopt]')];
     if ((k === 'q' || k === 'j') && journalUp()) { e.preventDefault(); closeModal(); }
     else if ((k === 'Enter' || k === ' ' || k === 'Escape') && at.tagName !== 'BUTTON' && !at.closest('.lb') && $('#modalBox .res:not(.practiceReport)')) press($('#modalBox [data-act=leavearena]'));
-    else if ((k === 'Enter' || k === ' ' || k === 'Escape') && btns.length === 1 && at.tagName !== 'BUTTON' && at.tagName !== 'SUMMARY') press(btns[0]);
+    else if ((k === 'Enter' || k === ' ' || k === 'Escape') && !opts.length && btns.length === 1 && at.tagName !== 'BUTTON' && at.tagName !== 'SUMMARY') press(btns[0]);
     else if (k === 'Escape') press($('#modalBox [data-act=close]'));
     else if (/^[1-9]$/.test(k) && opts[+k - 1]) press(opts[+k - 1]);
     else if (/^[1-3]$/.test(k) && document.querySelectorAll('#modalBox .perkcard')[+k - 1]) press(document.querySelectorAll('#modalBox .perkcard')[+k - 1]);
