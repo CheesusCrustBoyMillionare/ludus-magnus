@@ -1,6 +1,6 @@
 # Ludus Magnus · UI audit
 
-**19 open** · [30 completed](#completed)
+**18 open** · [31 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
@@ -17,11 +17,6 @@ The art checklist from #91, developer panel, operating system file pickers, desk
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
 
 ## Chronicle and story
-
-- [ ] **22 · Deeds, Records, Men and Dynasty** — No dedicated pass
-  - Record house → switch tabs
-  - Achievement progress, best results and totals, honours, fallen and departed fighters, family tree, boons and past generations. Dynasty appears once there is family history to show.
-  - [main.js L3029](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3029) · [main.js L3047](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3047) · [main.js L2769](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2769)
 
 - [ ] **23 · Event choices and replies** — No dedicated pass
   - A story, town, school or travel event triggers
@@ -235,10 +230,17 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - Invite or answer with two code panels, compare both fighters and choose from the roster without dropdowns. See readiness, damage and the running score. Both players return to one lobby for a rematch. Leaving asks for confirmation, and a broken connection offers a fresh start.
   - [main.js L2130](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2130) · [main.js L2186](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2186) · [main.js L3633](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3633) · [main.js L3869](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3869)
 
+### Record House
+
 - [x] **21 · Chronicle and Annals** — [PR 118](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/118)
   - Record house → The House
   - Filter weekly news by kind and subject, turn pages and copy all matching entries. The House shows standings, arena progress, debt and province discoveries. Select any saved market week to read its fame, purse and bout record. All choices use direct buttons.
   - [main.js L2989](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2989) · [main.js L2854](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2854) · [main.js L2862](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2862) · [main.js L3921](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3921)
+
+- [x] **22 · Deeds, Records, Men and Dynasty** — [PR 119](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/119)
+  - Record house → Deeds, Records, The men or Dynasty
+  - Filter deeds by progress or completion and see who set each bout record against which opponent. Honours link to every tied leader. The roll shows all saved deaths and departures, with separate filters for each. After succession, Dynasty shows boon effects, family upgrades and their costs, and every past generation.
+  - [main.js L3029](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3029) · [main.js L3047](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3047) · [main.js L2769](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L2769)
 
 ### Already redesigned
 

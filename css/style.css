@@ -1662,6 +1662,7 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
   .fill > .archive > .recordleaves { flex: none; grid-template-columns: minmax(0,1fr); grid-template-rows: auto; }
   .recordleaf > .pane { overflow: visible; flex: none; }
   .newsleaf > .log { max-height: 340px; overflow: auto; }
+  .houseleaf > .topics + .pane { max-height: min(60vh,540px); overflow: auto; }
 }
 @container archive (max-width: 540px) {
   .recordleaf > .pane { padding: 7px; }
@@ -1683,11 +1684,52 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 }
 
 [data-pane^="annals-"] > :first-child { margin-top: 0; }
-[data-pane^="annals-"] .deeds { gap: 1px 6px; }
-[data-pane^="annals-"] .deed { padding: 0 7px; height: 20px; align-items: center; } [data-pane^="annals-"] .deed b { font-size: 11px; }
-.panel.recbox { padding: 7px 12px; } .recbox .kvs.recs { row-gap: 5px; }
-.panel.list.menlist { grid-template-columns: repeat(3, minmax(0, 1fr)); } .panel.list.menlist .lrow { min-height: 0; height: 23px; padding: 0 6px; } .panel.list.menlist .lrow .end { font-size: 11px; }
-.dline { font-size: 13px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .dline .pips { color: var(--gold); font-size: 9px; letter-spacing: 2px; }
+
+/* The remaining leaves of the Annals. The names, results and benefits can all be read on the page. */
+.rollhead, .heirhead { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 10px; color: var(--gold); font: 600 16px/1.25 var(--display); letter-spacing: .04em; }
+.rollhead { padding: 0 0 5px; margin: 13px 0 5px; border-bottom: 1px solid #a9774099; }
+.rollhead small, .heirhead span { margin-left: auto; font: 14px Georgia,serif; letter-spacing: 0; color: #f5dfbf; }
+.rollnote { padding: 2px 0 7px; color: var(--dim); }
+.deeds, .menroll, .lineage { list-style: none; margin: 0; padding: 0; }
+.deed, .menroll li, .legacyrow, .lineage li {
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(6em,29%); gap: 10px; align-items: center;
+  padding: 7px 8px; border-bottom: 1px solid #96694166; color: var(--dim);
+}
+.deed:nth-child(odd), .menroll li:nth-child(odd), .lineage li:nth-child(odd), .legacyrow:nth-child(odd) { background: #140b0959; }
+.deed b, .menroll li > div:first-child b, .legacyrow b, .lineage b { color: #f9e4c1; font-size: 15px; }
+.deed > span, .menroll li > div + div, .legacyrow > span, .lineage li > span { text-align: right; }
+.deed > span { color: #f7e4c6; font-variant-numeric: tabular-nums; }
+.deed .bar { height: 6px; margin: 4px 0 0 auto; max-width: 108px; }
+.deed.done { background: #28433763; box-shadow: inset 3px 0 #9fbc79; }
+.deed.done b, .deed.done > span { color: #cfe9ac; }
+.boutbests, .housetally, .boonlist {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,13em),1fr)); gap: 5px; margin: 0;
+}
+.boutbests > div, .housetally > div, .boonlist > div { padding: 6px 8px; background: #160f0b80; color: var(--dim); }
+.boutbests dt, .housetally dt, .boonlist b { display: block; font: bold 15px/1.25 Georgia,serif; color: #f9e4c1; }
+.boutbests dd, .housetally dd { margin: 2px 0 0; }
+.boutbests b, .housetally b { color: var(--gold); font-size: 16px; }
+.housetally { grid-template-columns: repeat(auto-fit,minmax(min(100%,10em),1fr)); }
+.honour { display: grid; grid-template-columns: minmax(7em,32%) 1fr; align-items: center; gap: 8px; padding: 4px 0; }
+.honour b { display: block; color: var(--gold); }
+.honour > div + div { display: flex; flex-wrap: wrap; gap: 5px; }
+.honour button { display: flex; align-items: center; gap: 7px; padding: 3px 8px 3px 3px; font: bold 15px/1.2 Georgia,serif; letter-spacing: 0; text-align: left; }
+.honour canvas { flex: none; width: 30px; height: 35px; }
+.menroll li { grid-template-columns: minmax(0,1fr) minmax(0,42%); }
+.heirhead { padding: 7px; background: linear-gradient(105deg,#344d3d,#192620); }
+.heirhead svg { width: 23px; }
+.legacyrow.held b, .lineage li > span, .boonlist b { color: var(--gold); }
+.legacyrow .num { font-size: 13px; }
+.lineage { margin-left: 5px; border-left: 1px solid #b18550; }
+.lineage li { position: relative; padding-left: 15px; }
+.lineage li::before { content: ""; position: absolute; top: calc(50% - 4px); left: -5px; width: 9px; height: 9px; background: #e2b365; transform: rotate(45deg); }
+@container archive (max-width: 400px) {
+  .honour, .menroll li, .legacyrow, .lineage li { grid-template-columns: minmax(0,1fr); gap: 3px; }
+  .menroll li > div + div, .legacyrow > span, .lineage li > span { text-align: left; }
+  .menroll li > div + div, .honour > div:first-child { display: flex; flex-wrap: wrap; gap: 3px 9px; justify-content: space-between; }
+}
+
+.dline { font-size: 13px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .daymore.mkt { padding: 0 2px; }
 .mancol > .dossier { flex: 1 1 auto; min-height: 0; }
 /* The household, read whole: the day's figures are a line under the heading, the steward's word keeps to two lines,
@@ -1704,7 +1746,7 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
   .panel.list.lastgames .lrow { height: auto; padding-top: 2px; padding-bottom: 2px; }
   .subhead { flex-wrap: wrap; } .subhead small { white-space: normal; }
   #modalBox .ledgrid { grid-template-columns: minmax(0, 1fr); }
-  [data-pane^="annals-"] .deeds { grid-template-columns: minmax(0, 1fr); } [data-pane^="annals-"] .deed { height: auto; } .panel.list.menlist { grid-template-columns: minmax(0, 1fr); } .dline { white-space: normal; }
+  .dline { white-space: normal; }
 }
 
 /* ---- the household: a tile to each post and each building ---- */
@@ -1999,17 +2041,6 @@ h2 .h2btn { margin-left: 10px; vertical-align: 2px; padding: 1px 9px; font-size:
 /* ---- buildings and posts kept at other screens ---- */
 .facbtn .pips { font-size: 8px; letter-spacing: 1px; color: var(--gold); vertical-align: 1px; }
 .htiles.solo { grid-template-columns: 1fr; }
-
-/* ---- the annals: deeds, records, the years ---- */
-.deeds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 6px; }
-.deed { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 8px; align-items: baseline; padding: 3px 8px 4px; background: var(--panel); border: 1px solid var(--edge); opacity: .72; }
-.deed b { font: 700 11.5px var(--display); letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.deed span { font-size: 11px; color: var(--dim); }
-.deed small { font-size: 11px; line-height: 1.25; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.deed.done { opacity: 1; border-color: var(--gold); }
-.deed.done b, .deed.done span { color: var(--gold); }
-.kvs.recs { row-gap: 8px; }
-.kvs.recs small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---- training: the doctore's choice ---- */
 .acts.mini button.byauto.on { box-shadow: inset 0 0 0 1px #9fce86; }

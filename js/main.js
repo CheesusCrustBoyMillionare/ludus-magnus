@@ -3506,6 +3506,7 @@ function afterLoad() {
   ui.hsel = ui.visitArm = ui.dealArm = ui.dealMsg = null; ui.houseNews = false;
   ui.tavMsg = ui.tavRoll = ui.nightOffer = null;
   ui.lfilter = ui.ltopic = 'all'; ui.lpage = 0; ui.ctab = 'house'; ui.recordWeek = null;
+  ui.deedFilter = ui.menFilter = 'all';
   ui.sel = null; ui.picks = {}; ui.wagers = {}; ui.tpick = null; ui.overShown = false; ui.ruinShown = false; ui.confirmSlot = null; ui.saveMsg = ''; ui.tab = 'ludus';
   render();
   showWhatCame(); showLesson();
@@ -3892,12 +3893,26 @@ const cap1 = t => t[0].toUpperCase() + t.slice(1);
 // What the family holds, for the Chronicle.
 function dynastyPanel() {
   const D = G.dynasty;
-  if (D.gen === 1 && !D.history.length) return '';
-  const boons = D.boons.map(b => `<span class="chip gold"${tip(BOONS[b].desc)}>${BOONS[b].name}</span>`).join('') || `<span class="dim">${$t('main.dynastyPanel.boons.no_boons_yet')}</span>`;      // what each gives, when the mouse rests on it
-  const tree = Object.keys(D.tree).filter(k => D.tree[k]).map(k => `<div class="dline"${tip(LEGACY_TREE[k].desc(D.tree[k]))}><b>${LEGACY_TREE[k].name}</b> <span class="pips">${'●'.repeat(D.tree[k])}</span> <span class="dim">${LEGACY_TREE[k].desc(D.tree[k])}</span></div>`).join('');
-  const past = D.history.slice(-4).reverse().map(h => `<div class="dline">${$t('main.dynastyPanel.past.cap1_days_weeks_the_tier_fame', { cap1: cap1(ordinal(h.gen)), days: h.days, tier: h.tier, fame: h.fame, wins: h.wins, earned: h.earned })}</div>`).join('');
-  return `<div class="subhead">${$t('main.dynastyPanel.the_dynasty_ordinal_generation', { ordinal: ordinal(D.gen), points: D.points })}</div><div class="readymen">${boons}</div>
-    ${tree ? `<div class="subhead"><span>${$t('main.dynastyPanel.what_the_house_has_learned')}</span></div>${tree}` : ''}${past ? `<div class="subhead">${$t('main.dynastyPanel.those_who_came_before_v', { v: D.history.length > 4 ? $t('main.dynastyPanel.the_last_four') : '' })}</div>${past}` : ''}`;
+  const boons = D.boons.map(k => `<div><b>${BOONS[k].name}</b>${BOONS[k].desc}</div>`).join('');
+  const tree = Object.entries(LEGACY_TREE).map(([k, item]) => {
+    const level = D.tree[k] || 0, cost = legacyCost(k);
+    const benefit = level ? item.desc(level) : $t('main.annals.firstLevel', { effect: item.desc(1) });
+    return `<div class="legacyrow${level ? ' held' : ''}">
+      <div><b>${item.name}</b> <span class="num">${level}/${item.cost.length}</span><div>${benefit}</div></div>
+      <span>${cost === null ? $t('main.annals.full') : $t('main.annals.next', { cost })}</span>
+    </div>`;
+  }).join('');
+  const past = D.history.slice().reverse().map(h => `<li>
+    <div><b>${$t('main.savesModal.cap1_generation', { cap1: cap1(ordinal(h.gen)) })}</b> · ${esc(h.tier)}
+      <div>${campWeeks(h.days)} · ${$t('main.ledger.fame', { n: h.fame })} · ${annalsWins(h.wins)}</div></div>
+    <span>${$t('main.annals.earnedLegacy', { n: h.earned })}</span></li>`).join('');
+  return `<div class="heirhead">${campSign('oak')}<b>${$t('main.savesModal.cap1_generation', { cap1: cap1(ordinal(D.gen)) })}</b>
+      <span>${$t('main.annals.unspent', { n: D.points })}</span></div>
+    <h3 class="rollhead">${$t('main.annals.boons')}</h3>
+    ${boons ? `<div class="boonlist">${boons}</div>` : `<div class="rollnote">${$t('main.dynastyPanel.boons.no_boons_yet')}</div>`}
+    <h3 class="rollhead">${$t('main.dynastyPanel.what_the_house_has_learned')}</h3>
+    <div class="rollnote">${$t('main.annals.succession')}</div>${tree}
+    ${past ? `<h3 class="rollhead">${$t('main.annals.generations')} <small>${D.history.length}</small></h3><ol class="lineage">${past}</ol>` : ''}`;
 }
 
 // The succession, shown when debt has taken the ludus or its cells stand empty. Four steps; it cannot be closed.
@@ -4222,40 +4237,106 @@ function houseAnnals() {
       <button data-act="askreset">${$t('main.viewChronicle.abandon_this_ludus_and_start')}</button></div>`;
 }
 
+function rollFilters(label, action, selected, choices) {
+  const buttons = choices.map(([k, name, n]) => `<button class="${selected === k ? 'on' : ''}" data-act="${action}" data-v="${k}" aria-pressed="${selected === k}">${name} <span>${n}</span></button>`).join('');
+  return `<div class="recordtabs topics" role="group" aria-label="${label}">${buttons}</div>`;
+}
+
+function deedRoll() {
+  const deeds = G.deeds || {}, earned = DEEDS.filter(d => deeds[d.id]).length;
+  const filter = ui.deedFilter || 'all';
+  const controls = rollFilters($t('main.viewChronicle.deeds'), 'deedfilter', filter, [
+    ['all', $t('main.annals.all'), DEEDS.length], ['open', $t('main.annals.open'), DEEDS.length - earned], ['earned', $t('main.annals.earned'), earned]
+  ]);
+  const rows = DEEDS.map(d => {
+    const day = deeds[d.id];
+    if ((filter === 'open' && day) || (filter === 'earned' && !day)) return '';
+    const at = !day && d.at && d.at();
+    const status = day ? $t('main.annals.earnedWeek', { n: day }) : at ? `${clamp(at[0], 0, at[1])}/${at[1]}` : $t('main.annals.pending');
+    return `<li class="deed${day ? ' done' : ''}">
+      <div><b>${d.name}</b><div>${d.what}</div></div>
+      <span>${status}${at ? bar('prog', at[0], at[1]) : ''}</span></li>`;
+  }).join('');
+  const empty = filter === 'earned' ? $t('main.annals.noDeeds') : $t('main.annals.allDeeds');
+  return { filter, controls, content: `<div class="rollnote">${$t('main.viewChronicle.each_deed_can_be_earned_once_if')}</div>
+    ${rows ? `<ul class="deeds">${rows}</ul>` : `<div class="logempty">${empty}</div>`}` };
+}
+
+function recordRoll() {
+  const R = G.records || {};
+  const rec = (label, k, fmt) => {
+    const x = R[k];
+    const detail = x ? $t('main.viewChronicle.rec.who_against_v_on_week_day', { who: esc(x.who), v: x.vs ? esc(x.vs) : $t('main.viewChronicle.rec.the_field'), day: x.day })
+      : k === 'wager' ? $t('main.viewChronicle.no_wager_won_yet') : k === 'quick' ? $t('main.annals.noFinish') : $t('main.viewChronicle.no_bout_won_yet');
+    return `<div><dt>${label}</dt><dd>${x ? `<b class="num">${fmt(x.v)}</b>` : ''}<div>${detail}</div></dd></div>`;
+  };
+  const count = (label, v, sub) => `<div><dt>${label}</dt><dd><b class="num">${v || 0}</b> ${sub}</dd></div>`;
+  const title = G.title && G.title.house === null ? G.title : null;
+  const coin = n => $t('main.market.denarii', { n }), time = n => $t('main.annals.seconds', { n });
+  return `<h3 class="rollhead">${$t('main.viewChronicle.the_best_of_the_house_in_a')}</h3>
+    <dl class="boutbests">
+      ${rec($t('main.viewChronicle.richest_purse'), 'purse', coin)}
+      ${rec($t('main.viewChronicle.most_fame'), 'fame', v => '+' + v)}
+      ${rec($t('main.viewChronicle.biggest_wager_won'), 'wager', coin)}
+      ${rec($t('main.viewChronicle.quickest_win'), 'quick', time)}
+      ${rec($t('main.viewChronicle.longest_fight_won'), 'long', time)}
+      ${rec($t('main.viewChronicle.loudest_crowd'), 'crowd', v => v + '%')}
+    </dl>
+    <h3 class="rollhead">${$t('main.viewChronicle.the_tally')}</h3>
+    <dl class="housetally">
+      ${count($t('main.viewChronicle.longest_run'), G.bestStreak, $t('main.viewChronicle.victories_in_a_row'))}
+      ${count($t('main.viewChronicle.clean_sweeps'), G.sweeps, $t('main.viewChronicle.whole_cards_won'))}
+      ${count($t('main.viewChronicle.festival_crowns'), trophies(), $t('main.viewChronicle.held_by_the_house'))}
+      ${count($t('main.viewChronicle.laurels'), (G.laurels || []).filter(x => !x.hid).length, $t('main.viewChronicle.tournaments_won'))}
+      ${count($t('main.viewChronicle.title_defences'), title && title.defences, title ? $t('main.viewChronicle.name_holds_it', { name: esc(title.name) }) : $t('main.viewChronicle.the_title_is_not_yours'))}
+      ${count($t('main.viewChronicle.bounties'), wildMap().bounties, $t('main.viewChronicle.taken_in_the_province'))}
+      ${count($t('main.viewChronicle.places_dealt_with'), wildMap().cleared, $t('main.viewChronicle.out_in_the_country'))}
+      ${count($t('main.viewChronicle.regions_safe'), safeRegions().length, $t('main.viewChronicle.of_length', { length: Object.keys(regionTally()).length }))}
+      ${count($t('main.viewChronicle.deeds'), deedCount(), $t('main.viewChronicle.of_length', { length: DEEDS.length }))}
+    </dl>`;
+}
+
+const annalsWins = n => n === 1 ? $t('main.annals.win') : $t('main.annals.wins', { n });
+const annalsKills = n => n === 1 ? $t('main.annals.kill') : $t('main.annals.kills', { n });
+
+function menRoll() {
+  // Everyone sharing a lead is named. Only men still at the school have a page to open.
+  const honour = (label, key, fmt) => {
+    const best = Math.max(0, ...G.roster.map(g => g[key] || 0));
+    if (!best) return '';
+    const men = G.roster.filter(g => g[key] === best).map(g => `<button data-act="manopen" data-v="${g.id}">${contractPortrait(g)}${esc(g.name)}</button>`).join('');
+    return `<div class="honour"><div>${label}<b>${fmt(best)}</b></div><div>${men}</div></div>`;
+  };
+  const honours = honour($t('main.viewChronicle.honours.most_victories'), 'wins', annalsWins)
+    + honour($t('main.viewChronicle.honours.most_kills'), 'kills', annalsKills)
+    + honour($t('main.viewChronicle.honours.most_famous'), 'fame', n => $t('main.ledger.fame', { n }));
+  const fallen = G.fallen, gone = G.alumni || [], filter = ui.menFilter || 'all';
+  const controls = rollFilters($t('main.annals.roll'), 'menfilter', filter, [
+    ['all', $t('main.annals.all'), fallen.length + gone.length], ['fallen', $t('main.annals.fallen'), fallen.length], ['left', $t('main.annals.left'), gone.length]
+  ]);
+  const why = { freed: $t('main.viewChronicle.gone.given_his_freedom'), sold: $t('main.viewChronicle.gone.sold'), deserted: $t('main.assignment.deserted') };
+  const men = filter === 'fallen' ? fallen.slice() : filter === 'left' ? gone.slice() : fallen.concat(gone);
+  const rows = men.reverse().sort((a, b) => b.day - a.day).map(x => {
+    const end = x.why ? why[x.why] : x.by ? $t('main.annals.killed', { by: esc(x.by) }) : $t('main.annals.died');
+    const kind = CLASSES[x.cls];
+    return `<li><div><b>${esc(x.name)}</b>${kind ? ` · ${kind.name}` : ''}
+      <div>${annalsWins(x.wins)}${x.kills == null ? '' : ` · ${annalsKills(x.kills)}`}</div></div>
+      <div><b class="${x.why === 'freed' ? 'good' : x.why ? '' : 'bad'}">${end}</b><div>${$t('main.assignment.week', { n: x.day })}</div></div></li>`;
+  }).join('');
+  const empty = filter === 'left' ? $t('main.viewChronicle.nobody_has_been_sold_freed_or') : filter === 'fallen' ? $t('main.viewChronicle.no_fighter_of_this_house_has') : $t('main.annals.noMen');
+  return { filter, controls, content: `<h3 class="rollhead">${$t('main.viewChronicle.honours_of_the_men_you_have_now')}</h3>
+    ${honours || `<div class="rollnote">${$t('main.annals.noHonours')}</div>`}
+    <h3 class="rollhead">${$t('main.annals.roll')} <small>${men.length}</small></h3>
+    ${rows ? `<ul class="menroll">${rows}</ul>` : `<div class="rollnote">${empty}</div>`}` };
+}
+
 function viewChronicle() {
-  // the men who have done most for it
-  const lead = (label, key, unit) => { const g = G.roster.slice().sort((a, b) => b[key] - a[key])[0]; return g && g[key] > 0 ? `<div><span>${label}</span><b>${g.name}</b><small>${g[key]} ${unit}${g[key] === 1 ? '' : 's'}</small></div>` : ''; };
-  const honours = lead($t('main.viewChronicle.honours.most_victories'), 'wins', 'win') + lead($t('main.viewChronicle.honours.most_kills'), 'kills', 'kill') + lead($t('main.viewChronicle.honours.most_famous'), 'fame', 'fame');
-  const dyn = dynastyPanel();
+  const dyn = G.dynasty.gen > 1 || G.dynasty.history.length;
   const tabs = [['house', $t('main.viewFacilities.the_house')], ['deeds', `${$t('main.viewChronicle.deeds')} <span class="num">${deedCount()}/${DEEDS.length}</span>`], ['records', $t('main.viewChronicle.tabs.records')], ['men', `${$t('main.viewChronicle.tabs.the_men_v', { v: G.fallen.length + (G.alumni || []).length })}`]].concat(dyn ? [['dynasty', $t('main.viewChronicle.tabs.dynasty')]] : []);
   const ct = tabs.some(x => x[0] === ui.ctab) ? ui.ctab : 'house';
-  let right;
-  if (ct === 'deeds') {
-    const row = D => { const day = (G.deeds || {})[D.id], at = D.at ? D.at() : null;
-      return `<div class="deed ${day ? 'done' : ''}"${tip(`${D.name}: ${D.what}${day ? $t('main.viewChronicle.row.done_on_week_day', { day }) : at ? $t('main.viewChronicle.row.min_of_at_so_far', { min: Math.min(at[0], at[1]), at: at[1] }) : $t('main.viewChronicle.row.not_yet')}`)}><b>${D.name}</b><small>${D.what}</small><span class="num">${day ? $t('main.tourneyPanel.pastRow.week_day', { day }) : at ? `${Math.min(at[0], at[1])}/${at[1]}` : '&mdash;'}</span></div>`; };
-    right = `<div class="deeds"${tip($t('main.viewChronicle.each_deed_can_be_earned_once_if'))}>${DEEDS.map(row).join('')}</div>`;
-  } else if (ct === 'records') {
-    const R = G.records || {}, rec = (label, k, fmt, none) => { const x = R[k]; return `<div${x ? tip($t('main.viewChronicle.rec.who_against_v_on_week_day', { who: x.who, v: x.vs || $t('main.viewChronicle.rec.the_field'), day: x.day })) : ''}><span>${label}</span><b class="num ${x ? '' : 'dim'}">${x ? fmt(x.v) : '&mdash;'}</b><small>${x ? $t('main.viewChronicle.rec.who_week_day', { who: x.who, day: x.day }) : none}</small></div>`; };
-    const count = (label, v, sub) => `<div><span>${label}</span><b class="num ${v ? '' : 'dim'}">${v || 0}</b><small>${sub}</small></div>`;
-    right = `<div class="subhead">${$t('main.viewChronicle.the_best_of_the_house_in_a')}</div><div class="panel recbox"><div class="kvs three recs">
-        ${rec($t('main.viewChronicle.richest_purse'), 'purse', v => v, $t('main.viewChronicle.no_bout_won_yet'))}${rec($t('main.viewChronicle.most_fame'), 'fame', v => '+' + v, $t('main.viewChronicle.no_bout_won_yet'))}${rec($t('main.viewChronicle.biggest_wager_won'), 'wager', v => v, $t('main.viewChronicle.no_wager_won_yet'))}
-        ${rec($t('main.viewChronicle.quickest_win'), 'quick', v => v + 's', $t('main.viewChronicle.no_bout_won_yet'))}${rec($t('main.viewChronicle.longest_fight_won'), 'long', v => v + 's', $t('main.viewChronicle.no_bout_won_yet'))}${rec($t('main.viewChronicle.loudest_crowd'), 'crowd', v => v + '%', $t('main.viewChronicle.no_bout_won_yet'))}</div></div>
-      <div class="subhead"><span>${$t('main.viewChronicle.the_tally')}</span></div><div class="panel recbox"><div class="kvs three recs">
-        ${count($t('main.viewChronicle.longest_run'), G.bestStreak, $t('main.viewChronicle.victories_in_a_row'))}${count($t('main.viewChronicle.clean_sweeps'), G.sweeps, $t('main.viewChronicle.whole_cards_won'))}${count($t('main.viewChronicle.festival_crowns'), trophies(), $t('main.viewChronicle.held_by_the_house'))}
-        ${count($t('main.viewChronicle.laurels'), (G.laurels || []).filter(x => !x.hid).length, $t('main.viewChronicle.tournaments_won'))}${count($t('main.viewChronicle.title_defences'), G.title && G.title.house === null ? G.title.defences : 0, G.title && G.title.house === null ? $t('main.viewChronicle.name_holds_it', { name: G.title.name }) : $t('main.viewChronicle.the_title_is_not_yours'))}${count($t('main.viewChronicle.bounties'), wildMap().bounties, $t('main.viewChronicle.taken_in_the_province'))}
-        ${count($t('main.viewChronicle.places_dealt_with'), wildMap().cleared, $t('main.viewChronicle.out_in_the_country'))}${count($t('main.viewChronicle.regions_safe'), safeRegions().length, $t('main.viewChronicle.of_length', { length: Object.keys(regionTally()).length }))}${count($t('main.viewChronicle.deeds'), deedCount(), $t('main.viewChronicle.of_length', { length: DEEDS.length }))}</div></div>`;
-  } else if (ct === 'men') {
-    const WHY = { freed: 'freed', sold: 'sold', deserted: 'ran' };
-    const fallen = G.fallen.slice(-12).reverse().map(x => `<div class="lrow" style="cursor:var(--cur)"${tip($t('main.viewChronicle.fallen.name_v_wins_v2_died_on_week_day', { name: x.name, v: CLASSES[x.cls] ? ', ' + CLASSES[x.cls].name : '', wins: x.wins, v2: x.wins === 1 ? $t('main.viewChronicle.fallen.victory') : $t('main.viewChronicle.fallen.victories'), day: x.day, v3: x.by ? $t('main.viewChronicle.fallen.killed_by_by', { by: x.by }) : '' }))}><div class="grow"><span class="t">${x.name}</span></div><span class="end dim">${$t('main.viewChronicle.fallen.wins_w_week_day', { wins: x.wins, day: x.day })}</span></div>`).join('');
-    const gone = (G.alumni || []).slice(-9).reverse().map(x => `<div class="lrow" style="cursor:var(--cur)"${tip($t('main.viewChronicle.gone.name_v_wins_v2_kills_kill_v3_v4', { name: x.name, v: CLASSES[x.cls] ? ', ' + CLASSES[x.cls].name : '', wins: x.wins, v2: x.wins === 1 ? $t('main.viewChronicle.fallen.victory') : $t('main.viewChronicle.fallen.victories'), kills: x.kills, v3: x.kills === 1 ? '' : 's', v4: x.why === 'freed' ? $t('main.viewChronicle.gone.given_his_freedom') : x.why === 'sold' ? $t('main.viewChronicle.gone.sold') : $t('main.viewChronicle.gone.ran'), day: x.day }))}><div class="grow"><span class="t">${x.name}</span></div><span class="end ${x.why === 'freed' ? 'gold' : 'dim'}">${$t('main.viewChronicle.gone.v_week_day', { v: WHY[x.why] || x.why, day: x.day })}</span></div>`).join('');
-    right = `${honours ? `<div class="subhead">${$t('main.viewChronicle.honours_of_the_men_you_have_now')}</div><div class="panel recbox"><div class="kvs three">${honours}</div></div>` : ''}
-      <div class="subhead">${$t('main.viewChronicle.the_fallen_length_v', { length: G.fallen.length, v: G.fallen.length > 12 ? $t('main.viewChronicle.the_last_twelve_shown') : '' })}</div>${fallen ? `<div class="panel list tight threeup menlist">${fallen}</div>` : `<div class="quietnote">${$t('main.viewChronicle.no_fighter_of_this_house_has')}</div>`}
-      <div class="subhead">${$t('main.viewChronicle.those_who_left_length_v', { length: (G.alumni || []).length, v: (G.alumni || []).length > 9 ? $t('main.viewChronicle.the_last_nine_shown') : '' })}</div>${gone ? `<div class="panel list tight threeup menlist">${gone}</div>` : `<div class="quietnote">${$t('main.viewChronicle.nobody_has_been_sold_freed_or')}</div>`}`;
-  } else if (ct === 'dynasty') {
-    right = dyn;
-  } else {
-    right = houseAnnals();
-  }
+  const roll = ct === 'deeds' ? deedRoll() : ct === 'men' ? menRoll() : null;
+  const right = roll ? roll.content : ct === 'records' ? recordRoll() : ct === 'dynasty' ? dynastyPanel() : houseAnnals();
+
   const nav = tabs.map(([k, n]) => `<button class="${ct === k ? 'on' : ''}" data-act="ctab" data-v="${k}" aria-pressed="${ct === k}"${k === 'deeds' ? tip($t('main.viewChronicle.achievements_of_the_house_each')) : ''}>${n}</button>`).join('');
   return `<div class="fill one"><div class="archive">
     <div class="recordleaves">
@@ -4263,7 +4344,8 @@ function viewChronicle() {
       <section class="recordleaf houseleaf">
         <div class="recordhead"><h2>${titleCrest()}${$t('main.viewChronicle.annals')}</h2><span>${esc(houseName())}</span></div>
         <div class="recordtabs" role="group" aria-label="${$t('main.viewChronicle.annals')}">${nav}</div>
-        <div class="pane" data-pane="annals-${ct}">${right}</div>
+        ${roll ? roll.controls : ''}
+        <div class="pane" data-pane="annals-${ct}${roll ? '-' + roll.filter : ''}" aria-label="${$t('main.viewChronicle.annals')}">${right}</div>
       </section>
     </div>
   </div></div>`;
@@ -5256,6 +5338,8 @@ const ACTIONS = {
     render();
   },
   ctab(v) { ui.ctab = v; render(); },
+  deedfilter(v) { ui.deedFilter = v; render(); },
+  menfilter(v) { ui.menFilter = v; render(); },
   pgturn(v, w) { const l = [...document.querySelectorAll(`[data-pg="${v}"]`)].find(x => x._pages); if (l) pgTurn(+w, l); },
   recordweek(v) { ui.recordWeek = +v; render(); },
   // Changing tables never puts money down.
