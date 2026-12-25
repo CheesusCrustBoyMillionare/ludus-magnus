@@ -6218,12 +6218,25 @@ const ACTIONS = {
   },
   makerback() { if (!makerOpen()) return; makerAt().arm = ''; makerAt().reading = null; modalQueue[0] = modsModal(); paintModal(); },
   makertab(k) { const M = makerAt(); M.tab = k; M.msg = ''; makerPaint(`[data-act=makertab][data-v="${k}"]`); },
-  makerpick(i) { const M = makerAt(); M.at[M.tab] = +i; M.msg = ''; makerPaint(M.tab === 'origins' ? '#makerForm input' : ''); },
+  makerpick(i) {
+    const M = makerAt();
+    M.at[M.tab] = +i; M.msg = '';
+    makerPaint(M.tab === 'origins' ? '#makerForm input' : M.tab === 'gladiators' ? '.mksections [aria-pressed=true]' : '');
+  },
+  makersection(page) {
+    const M = makerAt();
+    M.fighterPage = page; M.msg = '';
+    makerPaint('.mksections [aria-pressed=true]');
+  },
   makeradd() {
     const M = makerAt();
     if (M.tab === 'origins' && M.D.origins.length >= MOD_LIMIT.origins) return;
+    if (M.tab === 'gladiators') {
+      if (M.D.gladiators.length >= MOD_LIMIT.men) return;
+      M.fighterPage = 'profile';
+    }
     M.at[M.tab] = makerAdd(M.D, M.tab); M.D.dirty = true; makerKeep();
-    makerPaint(M.tab === 'origins' ? '#makerForm input' : '');
+    makerPaint(M.tab === 'events' ? '' : '#makerForm input');
   },
   makercancel() {
     const M = makerAt(), act = M.arm;
@@ -6239,7 +6252,8 @@ const ACTIONS = {
   makerclear(path) {
     const M = makerAt();
     makerSet(M.D, path, undefined); M.D.dirty = true; makerKeep();
-    makerPaint(M.tab !== 'origins' ? '' : path.endsWith('.skin') ? '.mkskin input' : '[data-act=makerhair]');
+    if (M.tab === 'gladiators') makerPaint(/\.portrait(Bare)?$/.test(path) ? `[data-act=makerpic][data-v="${path}"]` : `[data-mk="${path}"]`);
+    else makerPaint(path.endsWith('.skin') ? '.mkskin input' : '[data-act=makerhair]');
   },
   makerhair(path) {
     const M = makerAt(), L = makerGet(M.D, path), hair = Array.isArray(L) ? L : [];
@@ -6247,7 +6261,7 @@ const ACTIONS = {
     makerSet(M.D, path, hair.concat('#5a3a22')); M.D.dirty = true; makerKeep();
     makerPaint(`[data-mk="${path}.${hair.length}"]`);
   },
-  makerfaceroll() { const M = makerAt(), now = makerNow(); if (!now) return; now.d.face = ((modNum(now.d.face, 0, 96) ? Math.round(now.d.face) : 0) + rint(1, 96)) % 97; M.D.dirty = true; makerKeep(); makerPaint(); },
+  makerfaceroll() { const M = makerAt(), now = makerNow(); if (!now) return; now.d.face = ((modNum(now.d.face, 0, 96) ? Math.round(now.d.face) : 0) + rint(1, 96)) % 97; M.D.dirty = true; makerKeep(); makerPaint('[data-act=makerfaceroll]'); },
   makerface(v) {
     const now = makerNow();
     if (!now) return;
@@ -7380,11 +7394,6 @@ function makerTick(path, label, tipText, no) {
   const v = makerGet(makerAt().D, path);
   return `<label class="mkt"${tipText ? ` data-tip="${esc(tipText)}"` : ''}><input type="checkbox" data-mk="${path}" data-mk-as="${no ? 'no' : 'bool'}"${(no ? v === false : v) ? ' checked' : ''}><span>${label}</span></label>`;
 }
-// A colour. Where none is given the field shows the one the game will take instead (from: his origin's), faintly.
-function makerColour(path, label, from) {
-  const v = makerGet(makerAt().D, path), has = modHex(v);
-  return `<label class="mkf mkc${has ? '' : ' unset'}"><span>${label}</span><input type="color" data-mk="${path}" data-mk-as="text" value="${has ? v : from || '#000000'}">${has && from !== null ? `<button class="mkx" data-act="makerclear" data-v="${path}" aria-label="${$t('main.makerColour.take_this_colour_away')}">&times;</button>` : ''}</label>`;
-}
 // What typing into a field does to the draft: it is read as its field asks, and written at its path. What cannot be read as
 // what the field asks for (a word where a number goes) is kept as it was typed, and the check under the tabs says so.
 function makerField(el) {
@@ -7432,40 +7441,87 @@ function makerHead(R) {
 function makerList() {
   const M = makerAt(), L = M.D[M.tab], at = M.at[M.tab];
   const name = d => modWord(M.tab === 'gladiators' ? d.name : d.title) || String(d.id || '?');
-  const add = { gladiators: $t('main.makerList.add.add_a_gladiator'), events: $t('main.makerList.add.add_an_event') }[M.tab];
+  const add = M.tab === 'events' ? `<button class="mkadd" data-act="makeradd">+ ${$t('main.makerList.add.add_an_event')}</button>` : '';
   return L.map((d, i) => `<button class="mkitem${i === at ? ' on' : ''}" data-act="makerpick" data-v="${i}"${i === at ? ' aria-current="true"' : ''}>${M.tab === 'gladiators' ? `<canvas width="48" height="56" data-mkman="${i}" aria-hidden="true"></canvas>` : ''}<b>${esc(name(d))}</b></button>`).join('')
-    + `<button class="mkadd" data-act="makeradd">+ ${add}</button>`;
+    + add;
 }
-// What the market and the events can name a gladiator's origin: the game's own, and the mod's.
-function makerOrigins() {
-  const names = ORIGINS.map(o => o.name).concat(makerAt().D.origins.map(o => modWord(o.name))).filter(Boolean);
-  return [['', $t('main.makerOrigins.any_the_market_chooses')]].concat([...new Set(names)].map(n => [n, n]));
+// The gladiator's four choices are radio groups. An empty value gives the choice back to the market.
+// In particular, weapon 0 is a real grade, distinct from the empty value.
+function makerChoices(path, label, choices, value, num) {
+  return `<fieldset class="mkchoices"><legend>${label}</legend><div>${choices.map(([k, text, hint]) =>
+    `<label title="${esc(hint || text)}"><input type="radio" name="${path}" data-mk="${path}" data-mk-as="${num ? 'num' : 'text'}" value="${esc(String(k))}"${k === value ? ' checked' : ''}><span>${esc(text)}</span></label>`).join('')}</div></fieldset>`;
 }
-function makerGladiator(n) {
-  const { d, path } = n, g = makerMan(d), traits = Object.keys(TRAITS).filter(k => !TRAITS[k].special);
-  const pic = (k, what) => `<div class="mkpic"><span>${what}</span>${d[k] ? `<b>${esc(String(d[k]))}</b><button data-act="makerclear" data-v="${path}.${k}">${$t('main.makerGladiator.pic.take_it_away')}</button>` : `<i>${$t('main.makerGladiator.pic.none_the_game_paints_him')}</i>`}<button data-act="makerpic" data-v="${path}.${k}">${$t('main.makerGladiator.pic.choose_a_picture')}</button></div>`;
+function makerStyle(value) {
+  const style = typeof value === 'string' && value.toLowerCase();
+  return Object.keys(CLASSES).find(k => k === style || CLASSES[k].name.toLowerCase() === style);
+}
+function makerProfile({ d, path }) {
+  const styles = Object.keys(CLASSES).map(k => [k, CLASSES[k].name, CLASSES[k].desc]);
+  const names = ORIGINS.map(o => o.name).concat(makerAt().D.origins.map(o => cleanName(modWord(o.name), 24))).filter(Boolean);
+  const origins = [...new Set(names)].map(n => [n, n]);
+  return `<div class="mkgrid">
+      ${makerBox(path + '.name', $t('main.makerHead.name'), 'text', { ph: $t('main.makerGladiator.ph.up_to_20_letters') })}
+      ${makerBox(path + '.id', $t('main.fighter.id'), 'text')}
+      <p class="wide">${$t('main.fighter.unique')}</p>
+    </div>
+    ${makerChoices(path + '.style', $t('main.helpModal.pages.style'), [['', $t('main.makerGladiator.any')], ...styles], d.style === undefined ? '' : makerStyle(d.style))}
+    ${makerChoices(path + '.origin', $t('main.makerGladiator.origin'), [['', $t('main.fighter.anyOrigin')], ...origins], modWord(d.origin))}
+    ${makerBox(path + '.story', $t('main.makerGladiator.the_first_line_of_his_story'), 'long', { rows: 2 })}`;
+}
+function makerAppearance({ d, path }) {
+  const g = makerMan(d);
+  const main = !!makerAt().D.pics[d.portrait];
+  const colour = (k, label) => `<div><label>${label}<input type="color" data-mk="${path}.${k}" value="${g.look[k]}"></label>
+    ${d[k] !== undefined ? `<button data-act="makerclear" data-v="${path}.${k}" aria-label="${$t('main.fighter.resetColour', { label })}">${$t('main.fighter.reset')}</button>` : `<span>${$t('main.fighter.inherit')}</span>`}</div>`;
+  const pic = (k, label, bare) => `<fieldset class="mkpicture"><legend>${label}</legend>
+    <canvas width="48" height="56" data-mkbust="${k}" aria-hidden="true"></canvas>
+    <div>${d[k] ? `<b>${esc(String(d[k]))}</b>` : bare && main ? $t('main.fighter.samePicture') : $t('main.fighter.drawn')}
+      ${bare && d[k] && !main ? $t('main.fighter.needsPortrait') : ''}
+      <button data-act="makerpic" data-v="${path}.${k}" aria-label="${$t('main.fighter.choose', { label })}">${$t('main.fighter.png')}</button>
+      ${d[k] ? `<button data-act="makerclear" data-v="${path}.${k}" aria-label="${$t('main.fighter.remove', { label })}">${$t('main.devPanel.remove')}</button>` : ''}</div>
+    <button data-act="makerface" data-v="${bare ? 'bare' : ''}">${bare ? $t('main.fighter.saveBare') : $t('main.makerGladiator.save_his_face')}</button></fieldset>`;
+  return `<div class="mkface"><label><span>${$t('main.top.face_value_of_96', { value: g.face })}</span>
+    <input type="range" min="0" max="96" data-mk="${path}.face" data-mk-as="num" value="${g.face}" aria-label="${$t('main.makerGladiator.his_face_hair_and_beard')}"></label>
+    <button data-act="makerfaceroll">${$t('main.makerGladiator.another_face')}</button></div>
+    <div class="mkcolours">${colour('skin', $t('main.makerGladiator.skin'))}${colour('hair', $t('main.makerGladiator.hair'))}</div>
+    <div class="mkimages">${pic('portrait', $t('main.makerGladiator.portrait'), false)}${pic('portraitBare', $t('main.makerGladiator.without_his_helmet'), true)}</div>
+    <p>${$t('main.fighter.templates')}</p>`;
+}
+function makerSkills({ d, path }) {
+  const scores = (key, label, max) => `<fieldset><legend>${label}</legend><div class="mkscores">${STATS.map(k =>
+    makerBox(`${path}.${key}.${k}`, STAT_NAMES[k], 'num', { min: 1, max })).join('')}</div></fieldset>`;
   const has = Array.isArray(d.traits) ? d.traits : [];
-  return `<div class="mkman"><div class="mklook">
-      <canvas class="portrait" width="192" height="224" data-mkman="${makerAt().at.gladiators}"></canvas>
-      <canvas class="mkfig" width="120" height="144" data-mkfig="${makerAt().at.gladiators}" aria-hidden="true"></canvas>
-      <label class="mkf wide"><span>${$t('main.makerGladiator.face_v_of_96', { v: modNum(d.face, 0, 96) ? Math.round(d.face) : 0 })}</span><input type="range" min="0" max="96" data-mk="${path}.face" data-mk-as="num" value="${modNum(d.face, 0, 96) ? Math.round(d.face) : 0}" aria-label="${$t('main.makerGladiator.his_face_hair_and_beard')}"></label>
-      <div class="row mkrow"><button data-act="makerfaceroll">${$t('main.makerGladiator.another_face')}</button><button data-act="makerface" data-v=""${tip($t('main.makerGladiator.saves_the_games_portrait_of_him'))}>${$t('main.makerGladiator.save_his_face')}</button><button data-act="makerface" data-v="bare"${tip($t('main.makerGladiator.the_same_with_his_helmet_struck'))}>${$t('main.makerGladiator.bare_headed')}</button></div>
-      ${pic('portrait', $t('main.makerGladiator.portrait'))}${pic('portraitBare', $t('main.makerGladiator.without_his_helmet'))}
-      <p class="dim mkhint">${$t('main.makerGladiator.a_portrait_is_a_png_of_48_by_56')}</p>
-    </div><div class="mkgrid">
-      ${makerBox(path + '.name', $t('main.makerHead.name'), 'text', { ph: $t('main.makerGladiator.ph.up_to_20_letters') })}${makerBox(path + '.id', $t('main.makerHead.id'), 'text', { tip: $t('main.makerGladiator.tip.his_name_in_the_mod_which_events') })}
-      ${makerSelect(path + '.style', $t('main.helpModal.pages.style'), [['', $t('main.makerGladiator.any')]].concat(Object.keys(CLASSES).map(k => [k, CLASSES[k].name])))}${makerSelect(path + '.origin', $t('main.makerGladiator.origin'), makerOrigins())}
-      <div class="mkthree">${$t('main.makerGladiator.strength_agility_skill_1_to_stat', { STAT_CAP, join: STATS.map(k => makerBox(`${path}.stats.${k}`, STAT_NAMES[k], 'num', { min: 1, max: STAT_CAP, short: true })).join('') })}</div>
-      <div class="mkthree">${$t('main.makerGladiator.how_fast_he_learns_each_1_to_5', { join: STATS.map(k => makerBox(`${path}.potential.${k}`, STAT_NAMES[k], 'num', { min: 1, max: 5, short: true })).join('') })}</div>
-      ${makerColour(path + '.skin', $t('main.makerGladiator.skin'), g.look.skin)}${makerColour(path + '.hair', $t('main.makerGladiator.hair'), g.look.hair)}
-      ${makerSelect(path + '.weapon', $t('main.makerGladiator.his_weapon'), [['', $t('main.makerGladiator.as_the_market_gives')]].concat(RARITY.map((r, i) => [i, `${i}: grade ${r}`])), { num: true })}
-      ${makerSelect(path + '.tier', $t('main.makerGladiator.comes_once_the_school_has'), TIERS.map((t, i) => [i ? i : '', t.name]), { num: true })}
-      ${makerBox(path + '.chance', $t('main.makerGladiator.chance_at_each_market'), 'pct', { min: 0, max: 100, tip: $t('main.makerGladiator.tip.once_he_can_come_the_chance_he') })}${makerBox(path + '.week', $t('main.makerGladiator.first_week_he_can_come'), 'num', { min: 1 })}
-      ${makerBox(path + '.price', $t('main.makerGladiator.price_denarii'), 'num', { min: 5, ph: $t('main.makerGladiator.ph.as_the_market_prices_him') })}
+  return `<div class="mkabilities">${scores('stats', $t('main.fighter.stats', { max: STAT_CAP }), STAT_CAP)}${scores('potential', $t('main.fighter.learning'), 5)}</div>
+    <fieldset><legend>${$t('main.makerGladiator.traits_he_is_born_with')}</legend>
+      <div class="mktraits">${Object.entries(TRAITS).filter(([, t]) => !t.special).map(([k, t]) => `<label>
+        <input type="checkbox" data-mk="${path}.traits" data-mk-as="each" value="${k}"${has.includes(k) ? ' checked' : ''}>
+        <span><b>${t.name}</b>${t.desc}</span></label>`).join('')}</div></fieldset>`;
+}
+function makerMarket({ d, path }) {
+  const grades = RARITY.map((r, i) => [i, `${i} · ${r}`]), tiers = TIERS.map((t, i) => [i || '', t.name]);
+  return `${makerChoices(path + '.weapon', $t('main.fighter.weapon'), [['', $t('main.fighter.market')], ...grades], d.weapon === undefined ? '' : d.weapon, true)}
+    ${makerChoices(path + '.tier', $t('main.fighter.tier'), tiers, d.tier || '', true)}
+    <div class="mkgrid">
+      ${makerBox(path + '.chance', $t('main.makerGladiator.chance_at_each_market'), 'pct', { min: 0, max: 100, ph: '25' })}
+      ${makerBox(path + '.week', $t('main.makerGladiator.first_week_he_can_come'), 'num', { min: 1, max: 10000, ph: '1' })}
+      ${makerBox(path + '.price', $t('main.makerGladiator.price_denarii'), 'num', { min: 5, max: 1000000, ph: $t('main.makerGladiator.ph.as_the_market_prices_him') })}
       ${makerTick(path + '.start', $t('main.makerGladiator.he_joins_every_new_campaign_on'))}
-      ${makerBox(path + '.story', $t('main.makerGladiator.the_first_line_of_his_story'), 'long', { wide: true, rows: 2 })}
-      <fieldset class="mktraits wide"><legend>${$t('main.makerGladiator.traits_he_is_born_with')}</legend>${traits.map(k => `<label class="mkt"${tip(TRAITS[k].desc)}><input type="checkbox" data-mk="${path}.traits" data-mk-as="each" value="${k}"${has.includes(k) ? ' checked' : ''}><span>${TRAITS[k].name}</span></label>`).join('')}</fieldset>
-    </div></div>`;
+    </div><p>${$t('main.fighter.chance')}</p>`;
+}
+function makerGladiators(now) {
+  const M = makerAt(), i = M.at.gladiators, n = M.D.gladiators.length, page = M.fighterPage || 'profile';
+  const parts = [['profile', $t('main.fighter.profile'), makerProfile], ['appearance', $t('main.fighter.appearance'), makerAppearance],
+    ['skills', $t('main.fighter.skills'), makerSkills], ['market', $t('main.fighter.market'), makerMarket]];
+  return `<section class="mkfighters"><aside>
+    ${now ? `<div class="mkmodel"><canvas width="144" height="168" data-mkman="${i}" aria-hidden="true"></canvas>
+      <canvas width="120" height="144" data-mkfig="${i}" aria-hidden="true"></canvas></div>` : ''}
+    <div class="mkroster"><button data-act="makeradd"${n >= MOD_LIMIT.men ? ' disabled' : ''}>+ ${$t('main.makerList.add.add_a_gladiator')}</button>
+      <span>${$t('main.fighter.count', { n, max: MOD_LIMIT.men })}</span>
+      <div id="makerList" class="mklist">${makerList()}</div>
+      ${now ? `<button class="mkremove" data-act="makerdrop">${$t('main.fighter.drop')}</button>` : ''}</div></aside>
+    <div id="makerForm">${now ? `<div class="mksections">${parts.map(([id, label]) => `<button data-act="makersection" data-v="${id}" data-toggle aria-pressed="${id === page}">${label}</button>`).join('')}</div>
+      <div class="mkfields">${parts.find(([id]) => id === page)[2](now)}</div>`
+      : `<div class="mkempty">${campSign('swords')}<h4>${$t('main.fighter.empty')}</h4><p>${$t('main.fighter.begin')}</p></div>`}</div></section>`;
 }
 function makerOriginList() {
   const M = makerAt();
@@ -7583,9 +7639,9 @@ function makerModal(R = makerRead(makerAt().D)) {
   if (M.arm) return makerQuestion(M, R, now);
   const tabs = [['head', 'book', $t('main.makerModal.tabs.the_mod')], ['gladiators', 'swords', $t('main.makerModal.tabs.gladiators_length', { length: D.gladiators.length })],
     ['origins', 'map', $t('main.makerModal.tabs.origins_length', { length: D.origins.length })], ['events', 'temple', $t('main.makerModal.tabs.events_length', { length: D.events.length })]];
-  const body = M.tab === 'head' ? makerHead(R) : M.tab === 'origins' ? makerOriginsPage(now)
+  const body = M.tab === 'head' ? makerHead(R) : M.tab === 'origins' ? makerOriginsPage(now) : M.tab === 'gladiators' ? makerGladiators(now)
     : `<div class="mkbody"><div class="mklist" id="makerList">${makerList()}</div><div class="mkform" id="makerForm">${!now ? `<p class="dim">${$t('main.makerModal.body.nothing_here_yet')}</p>`
-      : (M.tab === 'gladiators' ? makerGladiator(now) : makerEvent(now)) + `<div class="row mkrow"><button data-act="makerdrop">${M.tab === 'gladiators' ? $t('main.makerModal.body.take_this_gladiator_away') : $t('main.makerModal.body.take_this_event_away')}</button></div>`}</div></div>`;
+      : makerEvent(now) + `<div class="row mkrow"><button data-act="makerdrop">${$t('main.makerModal.body.take_this_event_away')}</button></div>`}</div></div>`;
   return `<div class="maker"><div class="mkpages">
     <header class="mktop">${titleCrest()}<div><h2>${$t('main.project.maker')}</h2><div id="makerTitle">${makerTitle(M, R)}</div></div>
       <button data-act="makerload" title="${esc($t('main.makerModal.opens_a_mods_folder_in_the_maker'))}">${$t('main.makerModal.open_a_mod')}</button>
@@ -7608,12 +7664,15 @@ function makerPaint(focus) {
     if (top && !focus) $('.mkpages').scrollTop = top;
     if (left && $('#makerList')) $('#makerList').scrollTop = left;
     if (right && !focus && $('#makerForm')) $('#makerForm').scrollTop = right;
-    const pick = $('.mkorigins .mkitem.on');
+    const pick = $('.mkorigins .mkitem.on, .mkfighters .mkitem.on');
     if (pick) pick.scrollIntoView({ block: 'nearest' });
     makerPics();
   }
   const target = focus && $(`#modalBox ${focus}`);
-  if (target) { target.focus({ preventScroll: true }); target.scrollIntoView({ block: focus === '#makerForm input' ? 'center' : 'nearest' }); }
+  if (target) {
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: focus === '#makerForm input' ? 'center' : focus === '.mksections [aria-pressed=true]' ? 'start' : 'nearest' });
+  }
 }
 // Only refresh the preview, list and check while typing. Keep the field and its text selection in place.
 function makerFresh(path) {
@@ -7623,22 +7682,27 @@ function makerFresh(path) {
   $('#makerNote').hidden = true;
   $('#makerCheck').innerHTML = makerCheck(R, report ? report.open : undefined);
   if (M.tab === 'head') $('#makerPreview').innerHTML = makerPreview(R);
-  else if (list) {
+  else if (M.tab === 'gladiators') {
+    // The other portraits and the controls under the keyboard have not changed.
+    const d = makerNow().d;
+    $('.mkfighters .mkitem.on b').textContent = modWord(d.name) || String(d.id || '?');
+  } else if (list) {
     const top = list.scrollTop;
     list.innerHTML = M.tab === 'origins' ? makerOriginList() : makerList();
     list.scrollTop = top;
     if (M.tab === 'origins' && path.endsWith('.name')) $('#makerSkin').innerHTML = makerSkin(makerNow());
   }
-  makerPics();
+  makerPics(M.tab === 'gladiators' ? M.at.gladiators : undefined);
 }
 // A gladiator of the draft as the game would paint him: he is nobody's, and is not kept. bare: he is painted without the
 // portrait his mod gives him, as the game would paint him with none.
 function makerMan(d, bare) {
-  const D = makerAt().D, own = D.origins.find(o => modWord(o.name) === d.origin && modHex(o.skin));
-  const o = ORIGINS.find(x => x.name === d.origin) || (own ? { name: own.name, skin: own.skin, hair: own.hair } : ORIGINS[0]);
+  const D = makerAt().D, origin = modWord(d.origin);
+  const own = D.origins.find(o => cleanName(modWord(o.name), 24) === origin && modHex(o.skin));
+  const o = ORIGINS.find(x => x.name === origin) || own || ORIGINS[0];
   const s = d.stats && typeof d.stats === 'object' ? d.stats : {}, st = k => modNum(s[k], 1, STAT_CAP) ? Math.round(s[k]) : 8;
   const hair = (Array.isArray(o.hair) ? o.hair : []).find(modHex) || '#3a2618';
-  const g = { id: 0, name: modWord(d.name), origin: o.name, cls: CLASSES[d.style] ? d.style : 'murmillo', stats: { str: st('str'), agi: st('agi'), skl: st('skl') },
+  const g = { id: 0, name: modWord(d.name), origin: modWord(o.name), cls: makerStyle(d.style) || 'murmillo', stats: { str: st('str'), agi: st('agi'), skl: st('skl') },
     traits: (Array.isArray(d.traits) ? d.traits : []).filter(t => TRAITS[t]), hp: 0, fatigue: 0, morale: 60, injury: 0, weapon: 0, armor: 0, gear: null, scars: [],
     look: { skin: modHex(d.skin) ? d.skin : modHex(o.skin) ? o.skin : '#c89a74', hair: modHex(d.hair) ? d.hair : hair }, face: modNum(d.face, 0, 96) ? Math.round(d.face) : 0 };
   g.hp = maxHp(g);
@@ -7653,9 +7717,14 @@ function makerImg(url) {
   if (!makerImgs.has(url)) { const p = new Image(); p.onload = () => { if (makerOpen()) makerPics(); }; p.src = url; makerImgs.set(url, p); }
   return makerImgs.get(url);
 }
-function makerPics() {
+function makerPics(only) {
   const L = makerAt().D.gladiators;
-  document.querySelectorAll('#modalBox [data-mkman]').forEach(cv => { const d = L[+cv.dataset.mkman]; if (d) drawPortrait(cv, makerMan(d), 0); });
+  document.querySelectorAll('#modalBox [data-mkman]').forEach(cv => { const i = +cv.dataset.mkman, d = L[i]; if (d && (only === undefined || only === i)) drawPortrait(cv, makerMan(d), 0); });
+  document.querySelectorAll('#modalBox [data-mkbust]').forEach(cv => {
+    const g = makerMan(L[makerAt().at.gladiators]), ctx = cv.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    drawBust(ctx, g, TEAM_COL[0], undefined, null, { bare: cv.dataset.mkbust === 'portraitBare' });
+  });
   document.querySelectorAll('#modalBox [data-mkfig]').forEach(cv => { const d = L[+cv.dataset.mkfig]; if (d) { try { paintFigure(cv, makerMan(d)); } catch (e) { /* the fight's code is not loaded */ } } });
 }
 // A file handed to the player to keep (the browser's own way of saving what is downloaded).
@@ -7668,7 +7737,7 @@ function makerDownload(blob, name) {
 // A mod opened in the maker in the place of the draft; one with changes that are not kept anywhere asks first (arm).
 function makerTake(src, said) {
   const M = makerAt();
-  M.D = makerDraft(src); M.tab = 'head'; M.at = { gladiators: 0, origins: 0, events: 0 }; M.arm = '';
+  M.D = makerDraft(src); M.tab = 'head'; M.fighterPage = 'profile'; M.at = { gladiators: 0, origins: 0, events: 0 }; M.arm = '';
   const msg = said + (M.D.lost ? $t('main.makerTake.join_could_not_be_read_it_is_not', { join: esc(M.D.lost.join(', ')) }) : '');
   delete M.D.lost;
   makerKeep(); M.msg = msg;
@@ -7681,16 +7750,21 @@ async function makerPicAdd(file) {
   if (file.size > MOD_LIMIT.pic) { M.msg = $t('main.makerPicAdd.that_picture_is_too_big_a', { v: MOD_LIMIT.pic / 1024 }); makerPaint(); return; }
   const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(file); });
   const p = await new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = url; });
+  if (!makerOpen() || M.arm || M.picFor !== path || M.tab !== 'gladiators' || !makerNow() || makerNow().d !== d) return;
   if (!p) { M.msg = $t('main.makerPicAdd.that_picture_could_not_be_read'); makerPaint(); return; }
-  const bare = path.endsWith('Bare'), at = `art/${modSlug(d.id) || 'man'}${bare ? '-bare' : ''}.png`;
+  const bare = path.endsWith('Bare'), stem = `art/${modSlug(d.id) || 'man'}${bare ? '-bare' : ''}`;
+  // Two men can still share an id while a draft is unfinished. Keep each portrait separate.
+  const used = new Set(M.D.gladiators.flatMap(g => g === d ? [bare ? g.portrait : g.portraitBare] : [g.portrait, g.portraitBare]));
+  let at = stem + '.png';
+  for (let i = 2; used.has(at); i++) at = stem + '-' + i + '.png';
   M.D.pics[at] = url; makerSet(M.D, path, at); M.D.dirty = true; makerKeep();
   M.msg = p.width * 56 === p.height * 48 ? (p.width === 48 ? '' : $t('main.makerPicAdd.it_is_width_by_height_the_game', { width: p.width, height: p.height }))
     : $t('main.makerPicAdd.it_is_width_by_height_not_the', { width: p.width, height: p.height });
-  makerPaint();
+  makerPaint(`[data-act=makerpic][data-v="${path}"]`);
 }
 addEventListener('input', e => {
   const el = e.target;
-  if (!el || !el.dataset || el.dataset.mk === undefined || el.tagName === 'SELECT' || el.type === 'checkbox' || !makerOpen()) return;
+  if (!el || !el.dataset || el.dataset.mk === undefined || el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'radio' || !makerOpen()) return;
   makerField(el);
   if (el.type === 'range') { const s = el.closest('label').querySelector('span'); if (s) s.textContent = $t('main.top.face_value_of_96', { value: el.value }); }
   makerFresh(el.dataset.mk);
@@ -7716,9 +7790,12 @@ addEventListener('change', e => {
     });
     el.value = ''; return;
   }
+  if (el.dataset.mk !== undefined && makerAt().tab === 'gladiators' && (el.type === 'radio' || el.type === 'checkbox')) {
+    makerField(el); makerFresh(el.dataset.mk); return;
+  }
   if (el.dataset.mk === undefined || !(el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'color')) return;      // (a box typed in has said what it holds already, as it was typed)
   if (el.type !== 'color') makerField(el);
-  makerPaint(el.type === 'color' && makerAt().tab === 'origins' ? `[data-mk="${el.dataset.mk}"]` : '');
+  makerPaint(el.type === 'color' ? `[data-mk="${el.dataset.mk}"]` : '');
 });
 
 // ---------- the main menu ----------

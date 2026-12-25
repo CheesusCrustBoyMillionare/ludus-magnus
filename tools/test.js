@@ -9305,6 +9305,66 @@ test('the exe ships its own WebView2 runtime for a Windows with none', () => {
   assert(v && u && u[1].endsWith('FixedVersionRuntime.' + v[1] + '.x64.cab'), 'build.ps1 does not say which Fixed Version runtime it ships, and where it is had');
   assert(h && h[1].length === 64, 'build.ps1 does not pin the SHA-256 of the runtime it downloads');
 });
+test('gladiator editor shows direct choices and keeps skills, traits and market rules in the draft', () => wholeGame()(function () {
+  ACTIONS.mods(); ACTIONS.modmake(); ACTIONS.makertab('gladiators');
+  const M = makerAt(), page = () => modalQueue[0];
+  const edit = (key, value, mkAs, checked) => {
+    const mk = 'gladiators.0.' + key;
+    makerField({ dataset: { mk, mkAs }, value, checked }); makerFresh(mk);
+  };
+  const radios = key => page().includes(`type="radio" name="gladiators.0.${key}"`) && !page().includes('<select');
+  assert(page().includes('No gladiators yet') && !page().includes('data-act="makerdrop"'), 'empty roster');
+  ACTIONS.makeradd();
+  const d = makerNow().d;
+  assert(radios('style') && radios('origin') && page().includes('data-mkfig="0"') && page().includes('data-mkman="0"'), 'profile with both previews');
+  edit('name', 'A <B>'); edit('id', 'aeon'); edit('style', 'retiarius'); edit('origin', 'Syria');
+  assert(page().includes('A &lt;B>') && makerMan(d).cls === 'retiarius' && makerMan(d).origin === 'Syria', 'safe name and live preview');
+  ACTIONS.makersection('skills');
+  assert(!page().includes('<select') && Object.entries(TRAITS).every(([k, t]) => page().includes(`data-mk-as="each" value="${k}"`) === !t.special), 'only traits a man can be born with');
+  edit('stats.str', '31', 'num');
+  assert(page().includes('<details') && makerRead(M.D).problems.length, 'an invalid score is reported');
+  edit('stats.str', '12', 'num'); edit('potential.skl', '5', 'num');
+  edit('traits', 'quick', 'each', true); edit('traits', 'brute', 'each', true); edit('traits', 'brute', 'each', false);
+  ACTIONS.makersection('market');
+  assert(radios('weapon') && radios('tier'), 'market choices');
+  edit('weapon', '0', 'num');
+  assert(makerRead(M.D).men[0].weapon === 0 && page().includes('data-mk="gladiators.0.weapon" data-mk-as="num" value="0" checked'), 'zero is a grade');
+  edit('weapon', '', 'num');
+  assert(d.weapon === undefined && makerRead(M.D).men[0].weapon === undefined, 'leave the grade to the market');
+  edit('weapon', '6', 'num'); edit('tier', '3', 'num'); edit('price', '275', 'num'); edit('chance', '0', 'pct'); edit('week', '4', 'num'); edit('start', 'on', 'bool', true);
+  const R = makerRead(M.D), g = R.men[0];
+  assert(!R.problems.length && g.stats.str === 12 && g.pot.skl === 1.4 && g.traits.join() === 'quick' && g.start, 'skills and starting roster');
+  assert(g.weapon === 6 && g.tier === 3 && g.price === 275 && g.chance === 0 && g.week === 4, 'availability and price reach the reader');
+  edit('tier', '', 'num'); ACTIONS.makersection('profile'); edit('style', ''); edit('origin', '');
+  const saved = JSON.parse(mem[MAKER_KEY]).gladiators[0];
+  assert(saved.tier === undefined && saved.style === undefined && saved.origin === undefined && saved.weapon === 6, 'the draft keeps optional fields distinct');
+}));
+
+test('gladiator editor previews an imported origin, colours and portraits without disturbing another fighter', () => wholeGame()(function (example) {
+  ACTIONS.mods(); ACTIONS.modmake(); makerTake(example, ''); ACTIONS.makertab('gladiators');
+  const M = makerAt(), page = () => modalQueue[0], d = makerNow().d, other = JSON.stringify(M.D.gladiators[1]);
+  assert(page().includes('value="Scythia" checked') && page().includes('data-act="makerpick" data-v="1"'), 'the project’s own origin and both men');
+  ACTIONS.makersection('appearance');
+  assert(!page().includes('<select') && page().includes('data-mkbust="portraitBare"') && page().includes(d.portrait) && page().includes(d.portraitBare), 'both imported portraits');
+  const face = d.face;
+  ACTIONS.makerfaceroll();
+  assert(face !== d.face && d.face >= 0 && d.face <= 96, 'another face within the range');
+  ACTIONS.makerclear('gladiators.0.hair');
+  const o = M.D.origins.find(x => x.name === 'Scythia');
+  assert(d.hair === undefined && makerMan(d).look.hair === o.hair[0], 'use the draft origin again');
+  ACTIONS.makerclear('gladiators.0.portrait');
+  assert(page().includes('Add the main portrait') && Object.keys(makerSource(M.D).pics).length === 1, 'explain when the bare picture alone will not be used');
+  ACTIONS.makerclear('gladiators.0.portraitBare');
+  assert(!Object.keys(makerSource(M.D).pics).length && page().includes('Drawn by the game'), 'export only used pictures');
+  ACTIONS.makerpick('1'); ACTIONS.makerdrop(); ACTIONS.makercancel();
+  assert(M.fighterPage === 'appearance' && JSON.stringify(makerNow().d) === other, 'switching men and cancelling removal leave the second intact');
+  ACTIONS.makerpick('0'); ACTIONS.makerdrop(); ACTIONS.makerdrop();
+  assert(M.D.gladiators.length === 1 && JSON.stringify(makerNow().d) === other, 'remove only the intended fighter');
+  while (M.D.gladiators.length < MOD_LIMIT.men) makerAdd(M.D, 'gladiators');
+  makerPaint(); ACTIONS.makeradd();
+  assert(M.D.gladiators.length === MOD_LIMIT.men && page().includes('data-act="makeradd" disabled'), 'respect the reader’s roster limit');
+}, modFolder(EXAMPLE_MOD)));
+
 test('mod project previews the draft, protects replacements and distinguishes local installation from editing', () => wholeGame()(function () {
   ACTIONS.mods(); ACTIONS.modmake();
   const page = () => modalQueue[0], edit = (mk, value) => { makerField({ dataset: { mk }, value }); makerFresh(mk); };
