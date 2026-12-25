@@ -10040,6 +10040,52 @@ test('the province chart previews a route, leaves orders intact on closing and s
   assert(!prov.big && !prov.plan && prov.path === route && !prov.hunt && prov.dest === sites[1].name, 'the order uses the exact road shown and ends the pursuit');
 }));
 
+test('landmark panels keep the same offer on the road, identify a point and show what was used', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad(); G.tally.wins = 1; wildEnter();
+  const n = OAK.name, spot = landmarkAt(n);
+  Object.assign(G.field, { x: spot.x, y: spot.y, spot: n });
+  const road = hereHtml(), use = landUseState(n);
+  assert(road.includes('data-act="landenter"') && road.includes(use.u.verb) && road.includes('aria-keyshortcuts="F"'), 'entry and action on the road');
+  ACTIONS.landenter();
+  const page = () => $('#landPanel').innerHTML;
+  assert(page().includes(use.u.verb) && page().includes(use.u.what) && !hereHtml(), 'the offer follows the column inside');
+  for (const s of landSpots()) if (s.id !== 'leave') assert(page().includes('data-v="' + s.id + '"'), 'missing point ' + s.id);
+  assert(!/<(select|summary|details)\b|aria-haspopup/.test(page()), 'all points in view');
+  landSpot('trunk');
+  assert(page().includes('data-v="trunk" aria-current="true"') && page().includes(landSpots().find(s => s.id === 'trunk').look), 'the inspection and its subject');
+  landSpot('town');
+  assert(page().includes('data-v="town" aria-current="true"') && !page().includes('data-v="trunk" aria-current'), 'only one subject at a time');
+  ACTIONS.landuse();
+  assert(page().includes(G.field.note.text) && page().includes(landUseState(n).why) && /data-act="landuse"[^>]*disabled/.test(page()), 'the result and wait are both visible');
+  assert(landLeave() && hereHtml().includes(landUseState(n).why), 'back at the same place with the same wait');
+  const villa = 'A villa in its garden', p = landmarkAt(villa);
+  Object.assign(G.field, { x: p.x, y: p.y, spot: villa }); G.denarii = 1;
+  const st = landUseState(villa);
+  assert(st.cost && st.why && hereHtml().includes(st.cost + ' denarii') && hereHtml().includes(st.why), 'price and shortfall');
+}));
+
+test('landmark panels keep an answer and its changes ahead of the next question', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad(); G.tally.wins = 1; wildEnter();
+  const n = OAK.name, p = landmarkAt(n), page = () => $('#landPanel').innerHTML;
+  Object.assign(G.field, { x: p.x, y: p.y, spot: n });
+  landEnter(n); G.denarii = 10;
+  raiseEvent('dinner', { cost: 30, land: n }); raiseEvent('feast', { g: G.roster[0].id, pay: 80, land: n });
+  showEvent();
+  assert(page().includes('10 denarii') && /data-v="0"[^>]*disabled/.test(page()) && page().includes('aria-keyshortcuts="1"'), 'a numbered answer shows that it costs too much');
+  const day = G.day;
+  ACTIONS.makecamp(); ACTIONS.scout(); ACTIONS.evopt('0');
+  assert(G.pendingEvent.id === 'dinner' && G.day === day && !landOut() && landOutHtml().includes('disabled'), 'the decision waits for a valid answer');
+  G.denarii = 70; render(); ACTIONS.evopt('0');
+  const reply = page();
+  assert(reply.includes(EVENTS.dinner.opts[0].label({ cost: 30 })) && reply.includes('Was 70') && reply.includes('40 denarii') && reply.includes('Magistrate +10'), 'the words chosen, effect and balance');
+  assert(reply.includes('data-act="landcont"') && reply.includes(EVENTS.feast.title) && !reply.includes('data-act="evopt"') && !landLeave(), 'the next question waits behind Continue');
+  ACTIONS.evopt('0'); assert(G.pendingEvent.id === 'feast' && G.denarii === 40, 'no accidental second answer');
+  ACTIONS.landcont();
+  assert(page().includes(EVENTS.feast.title) && page().includes('data-act="evopt"') && !prov.scene.told, 'the next question at the landmark');
+  ACTIONS.evopt('0'); ACTIONS.landcont();
+  assert(landIdle() && !landOutHtml().includes('disabled') && landLeave(), 'the road opens again');
+}));
+
 test('the quest journal shows one destination at a time and cancels giving up on a change of selection', () => wholeGame()(function () {
   newGame(); G.tally.wins = 1;
   const q = errandNew('honey'), b = postBounty(true), page = () => modalQueue[0] || '';
