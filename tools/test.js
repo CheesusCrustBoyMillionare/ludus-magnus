@@ -9305,6 +9305,32 @@ test('the exe ships its own WebView2 runtime for a Windows with none', () => {
   assert(v && u && u[1].endsWith('FixedVersionRuntime.' + v[1] + '.x64.cab'), 'build.ps1 does not say which Fixed Version runtime it ships, and where it is had');
   assert(h && h[1].length === 64, 'build.ps1 does not pin the SHA-256 of the runtime it downloads');
 });
+test('the steward carries the same five steps through practice, training and the calendar', () => wholeGame()(function () {
+  titleEnd(); slot = 1; newGame(); afterLoad(); G.dynasty.house = 'Aquila & Sons';
+  const g = G.roster[1], day = G.day, prompt = () => $('#tutor').innerHTML;
+  const step = n => {
+    const html = prompt();
+    assert(!$('#tutor').hidden && html.includes('Steward · ' + n + ' / 5') && (html.match(/class="done"/g) || []).length === n - 1 && html.includes('class="now"'), 'wrong milestone at step ' + n);
+  };
+  introNotice();
+  const welcome = modalQueue[0];
+  assert(welcome.includes('Aquila &amp; Sons') && welcome.includes('data-evart="ludus"') && welcome.includes('Replay the tutorial from Help.'), 'introduce the school and the replay path');
+  assert((welcome.match(/<li>/g) || []).length === 5 && (welcome.match(/<button/g) || []).length === 2, 'preview five stops with only Start and Skip');
+  ACTIONS.tutstart(); step(1); ACTIONS.sel(g.id); step(2);
+  assert(prompt().includes(g.name) && prompt().includes('WASD'), 'the selected fighter and controls are clear before practice');
+  ACTIONS.practice(g.id, 'watch'); finishFight();
+  assert($('#tutor').hidden && modalQueue[0].includes('class="tutnext"') && modalQueue[0].includes('Steward · 3 / 5'), 'the practice result leads into training');
+  ACTIONS.leavearena(); step(3);
+  assert(STATS.every(k => prompt().includes('data-act="activity" data-v="' + g.id + '" data-w="' + k + '"') && prompt().includes(STAT_NAMES[k])), 'all three named drills give the same orders as the roster');
+  ACTIONS.activity(g.id, 'skl', document.createElement('button')); step(4);
+  assert(G.day === day && g.activity === 'skl' && prompt().includes('Games in ' + campWeeks(daysToGames())) && prompt().includes('<b>E</b>'), 'calendar shows the time to the games without spending a week');
+  G.day = GAMES_EVERY - 1; render();
+  assert(prompt().includes('Games in 1 week') && prompt().includes('<b>G</b>'), 'countdown and key follow the calendar');
+  G.day = GAMES_EVERY; render(); step(5);
+  assert(prompt().includes('data-act="tutarena"') && !prompt().includes('Games in '), 'at the games the countdown gives way to the arena');
+  ACTIONS.tutoff(); assert($('#tutor').hidden && $('#spot').hidden && !ui.tutAim, 'dismissing the guide removes the spotlight');
+}));
+
 test('the first lesson: watch or fight safely, set training, then follow the steward to the games', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
   slot = 1; newGame(); ui.watch = false;

@@ -329,7 +329,21 @@ const TAB_NAMES = { ludus: $t('main.TAB_NAMES.ludus.ludus'), arena: $t('main.TAB
 const canTrainHere = g => !g.beast && !g.away && !g.injury;
 const canBeginTutorial = () => !!(G && !fight && !G.field && !G.over && !G.ruin && G.roster.some(canTrainHere));
 const guidedPractice = id => G.tut.on && G.tut.step === TUT.practice && G.tut.id === id;
-const tutorialHeading = () => $t('main.tutorial.progress', { step: G.tut.step + 1, total: TUT.arena + 1 });
+// One set of milestones for the invitation, the steward and the return from practice.
+function tutorialSteps() {
+  return [
+    [campSign('arch'), $t('main.tutorial.gladiator')],
+    [campSign('swords'), $t('main.helpModal.pages.practice')],
+    [campSign('boot'), $t('main.tutorial.training')],
+    [campSign('route'), $t('main.tutorial.calendar')],
+    [campSign('arena'), TAB_NAMES.arena],
+  ];
+}
+function tutorialHeading(step) {
+  const steps = tutorialSteps(), [sign, title] = steps[step];
+  return `<div class="who">${sign}<strong>${title}</strong><span>${$t('main.tutorial.progress', { step: step + 1, total: steps.length })}</span></div>
+    <div class="tuttrack" aria-hidden="true">${steps.map((_, i) => `<i class="${i < step ? 'done' : i === step ? 'now' : ''}"></i>`).join('')}</div>`;
+}
 const gamesBeforeMarket = weeks => weeks <= (daysToMarket() || MARKET_EVERY);
 
 // The tutorial can be resumed from an older save that has already forgotten the trainee.
@@ -367,7 +381,7 @@ function renderTutor() {
   const step = atSchool ? t.step : games ? TUT.arena : TUT.games;
   if (t.step !== step) { t.step = step; SFX.ui('hint'); keepGame(); }
   const picking = step === TUT.pick || (step === TUT.practice && ui.sel !== t.id);
-  let sel, prompt, rest = '', side = 'lefts';
+  let sel, prompt, rest = '', drills = '', side = 'lefts';
   if (picking) {
     sel = '#view [data-pane="roster"] [data-act="sel"][data-trainable] > .grow';
     prompt = $t('main.tutorial.pick');
@@ -375,18 +389,20 @@ function renderTutor() {
   } else if (step === TUT.practice) {
     const orders = ui.dtab === 'orders';
     sel = orders ? `#view .prac [data-act="practice"][data-v="${g.id}"]` : '#view [data-act="dtab"][data-v="orders"]';
-    prompt = orders ? $t('main.tutorial.practice') : $t('main.tutorial.orders', { name: esc(g.name) });
+    prompt = orders ? $t('main.tutorial.practice', { name: esc(g.name) }) : $t('main.tutorial.orders', { name: esc(g.name) });
   } else if (step === TUT.train) {
     sel = `#view [data-pane="roster"] [data-act="activity"][data-v="${g.id}"]:is(${STATS.map(k => `[data-w="${k}"]`).join(',')})`;
-    prompt = `${$t('main.tutorial.train', { name: esc(g.name) })}
-      <span class="tutskills">${STATS.map(k => `<span>${ic(k)} ${STAT_NAMES[k]}</span>`).join(' ')}</span>`;
+    prompt = $t('main.tutorial.train', { name: esc(g.name) });
+    const effect = { str: $t('main.tutorial.power'), agi: $t('main.tutorial.speed'), skl: $t('main.tutorial.accuracy') };
+    drills = `<div class="tutskills">${STATS.map(k => `<button data-act="activity" data-v="${g.id}" data-w="${k}">${ic(k)}${STAT_NAMES[k]}<small>${effect[k]}</small></button>`).join('')}</div>`;
     side = 'above';
   } else if (games) {
-    sel = '#yardOut .leave'; prompt = $t('main.tutorial.arena');
+    sel = '#yardOut .leave';
+    prompt = onStreet() ? $t('main.tutorial.gate') : $t('main.tutorial.arena');
   } else {
     const weeks = daysToGames(), skip = gamesBeforeMarket(weeks), key = skip ? 'G' : 'E', man = weeks <= 2 && lessonTrainee();
     sel = skip ? '[data-act=skipdays]' : '[data-act=endday]';
-    prompt = $t('main.tutorial.games', { key });
+    prompt = skip ? $t('main.tutorial.advance', { key }) : $t('main.tutorial.games', { key });
     if (man) {
       const name = esc(man.name), fatigue = Math.round(man.fatigue), after = Math.max(0, Math.round(man.fatigue - weeks * restGain(man)[1]));
       if (man.injury) prompt = $t('main.renderTutor.name_is_injured_and_rests', { name, key });
@@ -396,6 +412,7 @@ function renderTutor() {
         rest = `<button class="primary" data-act="activity" data-v="${man.id}" data-w="rest">${$t('main.ACT_BUTTONS.rest')}</button>`;
       }
     }
+    prompt = `<span class="tutwhen">${$t('main.tutorial.until', { time: campWeeks(weeks) })}</span> ${prompt}`;
   }
   if (games) stewardTo('gate', false); else stewardHome();
   ui.wayTo = door;
@@ -404,9 +421,10 @@ function renderTutor() {
   targets.forEach(x => x.classList.add('tut-glow'));
   // A paged roster can have hidden rows before the first choice.
   const first = targets.find(x => x.offsetWidth);
-  if (!games && first) first.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  el.innerHTML = `<div class="who">${tutorialHeading()}</div>
-    <p>${prompt}</p>
+  const target = first || (games && $('#village'));
+  if (target && target.offsetWidth) target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  el.innerHTML = `${tutorialHeading(picking ? TUT.pick : step)}
+    <p>${prompt}</p>${drills}
     <div class="row">${rest}${games ? `<button class="primary" data-act="tutarena">${$t('main.tutorial.go')}</button>` : ''}
     ${step === TUT.practice ? `<button data-act="tutback">${$t('main.renderTutor.back')}</button>` : ''}
     <button data-act="tutoff">${$t('main.showLesson.end_lesson')}</button></div>`;
@@ -418,28 +436,30 @@ function renderTutor() {
 const tutNarrow = matchMedia('(max-width: 720px)');
 function tutorPlace() {
   const el = $('#tutor'), spot = $('#spot'), cv = $('#village'); if (!el || !spot || !cv) return;
-  const t = G && G.tut, s = vil.stew, z = ui.z || 1, aim = ui.tutAim, vw = innerWidth, vh = innerHeight;
+  const t = G && G.tut, s = vil.stew, z = ui.z || 1, aim = ui.tutAim;
+  const vw = document.documentElement.clientWidth || innerWidth, vh = innerHeight;
   const tour = !!(t && t.on && !el.hidden && !G.field && $('#arena').hidden), town = tour && cv.offsetWidth > 0, seen = town && !!s && !s.home;
   const cr = town ? cv.getBoundingClientRect() : null, k = cr ? cr.width / VILLAGE.W : 1, at = (x, y) => [cr.left + x * k, cr.top + y * k];
   // Aim at the whole group, but light the names separately so a wrapped row's training buttons stay dim.
   const holes = [];
   let lit = tour && aim && aim.town && cr ? [cr.left, cr.top, cr.width, cr.height] : null;
   if (tour && aim && aim.sel && !lit) {
-    const roster = aim.picking && $('#view [data-pane="roster"]'), pane = roster && roster.getBoundingClientRect();
+    const list = aim.picking || t.step === TUT.train ? $('#view [data-pane="roster"]') : null;
+    const pane = list && list.getBoundingClientRect();
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const q of document.querySelectorAll(aim.sel)) {
       if (!q.offsetWidth) continue;
       const r = q.getBoundingClientRect();
-      const top = pane ? Math.max(r.top, pane.top, 0) : r.top, bottom = pane ? Math.min(r.bottom, pane.bottom, vh) : r.bottom;
+      const top = Math.max(r.top, pane ? pane.top : 0, 0), bottom = Math.min(r.bottom, pane ? pane.bottom : vh, vh);
       if (bottom <= top) continue;
-      if (pane) holes.push([r.left - 5, top - 3, r.width + 10, bottom - top + 6]);
+      if (aim.picking) holes.push([r.left - 5, top - 3, r.width + 10, bottom - top + 6]);
       x0 = Math.min(x0, r.left); y0 = Math.min(y0, top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, bottom);
     }
     if (x1 > x0) lit = [x0 - 5, y0 - 5, x1 - x0 + 10, y1 - y0 + 10];
   }
   if (lit && !holes.length) holes.push(lit);
-  const thing = lit && !(aim.town && cr) ? lit : null;      // (the town, when its map is on the screen; from inside a place, the way out to it)
-  if (thing && seen) { const [x, y] = at(s.x, s.y - 9); holes.push([x - 12 * k, y - 14 * k, 24 * k, 28 * k]); }
+  const thing = lit && (!(aim.town && cr) || tutNarrow.matches) ? lit : null;      // (the town, when its map is on the screen; from inside a place, the way out to it)
+  if (thing && seen && !aim.town) { const [x, y] = at(s.x, s.y - 9); holes.push([x - 12 * k, y - 14 * k, 24 * k, 28 * k]); }
   const n1 = v => Math.round(v * 10) / 10;
   const d = holes.length ? `M0 0H${vw}V${vh}H0Z` + holes.map(([x, y, w, h]) => { const r = Math.min(8, w / 2, h / 2); return `M${n1(x + r)} ${n1(y)}h${n1(w - 2 * r)}a${r} ${r} 0 0 1 ${r} ${r}v${n1(h - 2 * r)}a${r} ${r} 0 0 1 ${-r} ${r}h${n1(2 * r - w)}a${r} ${r} 0 0 1 ${-r} ${-r}v${n1(2 * r - h)}a${r} ${r} 0 0 1 ${r} ${-r}Z`; }).join('') : '';
   if (spot._d !== d) { spot._d = d; spot.hidden = !d; if (d) spot.style.clipPath = `path(evenodd, "${d}")`; }
@@ -453,7 +473,8 @@ function tutorPlace() {
   const spots = { above: [bx, A[1] - H - gap], under: [bx, A[1] + A[3] + gap], lefts: [A[0] - W - gap, by], rights: [A[0] + A[2] + gap, by] };
   const fits = ([x, y]) => x >= 4 && y >= 4 && x + W <= vw - 4 && y + H <= vh - 4;
   const order = thing ? [aim.side, 'under', 'above', 'lefts', 'rights'].filter(Boolean) : ['above', 'under'];
-  const side = order.find(n => fits(spots[n])) || 'under';
+  // In a short window put the prompt on the side with the most room.
+  const side = order.find(n => fits(spots[n])) || (cy > vh / 2 ? 'above' : 'under');
   const x = clamp(spots[side][0], 4, Math.max(4, vw - W - 4)), y = clamp(spots[side][1], 4, Math.max(4, vh - H - 4));
   el.style.left = n1(x / z) + 'px'; el.style.top = n1(y / z) + 'px';
   el.style.setProperty('--tail', n1((side === 'lefts' || side === 'rights' ? clamp(cy - y, 18, H - 18) : clamp(cx - x, 18, W - 18)) / z) + 'px');
@@ -4943,6 +4964,7 @@ function blockLesson(f, dt) {
       $t('main.blockLesson.way.drag_right'), $t('main.blockLesson.way.drag_up_and_right'), $t('main.blockLesson.way.drag_up'), $t('main.blockLesson.way.drag_up_and_left'),
       $t('main.blockLesson.way.drag_left'), $t('main.blockLesson.way.drag_down_and_left'), $t('main.blockLesson.way.drag_down'), $t('main.blockLesson.way.drag_down_and_right')
     ][Math.round(from / 45) % 8];
+    el.classList.remove('turned');
     el.innerHTML = `<i aria-hidden="true" style="transform:rotate(${-from}deg)"></i><div>${$t('main.blockLesson.way_hold_the_right_mouse_button', { way })}</div>`;
   }
   if (c.blow) el.style.setProperty('--time', M.left / M.dur);
@@ -4953,7 +4975,9 @@ function blockLesson(f, dt) {
 
 function blockResult(c, result) {
   c.result = result; c.time = 2;
-  $('#arenaCoach').innerHTML = blockFeedback(result);
+  const el = $('#arenaCoach');
+  el.classList.toggle('turned', result === 'blocked');
+  el.innerHTML = `<div>${blockFeedback(result)}</div>`;
 }
 
 function blockFeedback(result) {
@@ -5113,7 +5137,7 @@ function finishFight() {
         [$t('main.finishFight.damage_taken'), Math.round(pupil.dmgTaken)],
         [$t('combat.drawOutro.stats.best_blow'), Math.round(pupil.best || 0)]])}
       ${fightReport(B, coaching)}
-      <div class="row">${f.lesson ? `<button data-act="practice" data-v="${f.practice}" data-w="retry">${$t('main.finishFight.practise_blocking')}</button><button class="primary" data-act="leavearena">${$t('main.finishFight.choose_training')}</button>` : `<button data-act="practice" data-v="${f.practice}">${$t('main.finishFight.again')}</button><button class="primary" data-act="leavearena">${$t('main.finishFight.back_to_the_ludus')}</button>`}</div></div>`);
+      <div class="row">${f.lesson ? `<div class="tutnext">${tutorialHeading(TUT.train)}</div><button data-act="practice" data-v="${f.practice}" data-w="retry">${$t('main.finishFight.practise_blocking')}</button><button class="primary" data-act="leavearena">${$t('main.finishFight.choose_training')}</button>` : `<button data-act="practice" data-v="${f.practice}">${$t('main.finishFight.again')}</button><button class="primary" data-act="leavearena">${$t('main.finishFight.back_to_the_ludus')}</button>`}</div></div>`);
     return;
   }
   if (f.wild) {
@@ -6290,9 +6314,14 @@ function showLesson() {
   villagePlace('ludus'); render();
 }
 function introNotice() {
-  showModal(`<h2>${$t('main.introNotice.ludus_magnus')}</h2>
+  showModal(`<section class="tourstart">
+    <canvas aria-hidden="true" data-evart="ludus" width="1180" height="380"></canvas>
+    <header><small>${$t('main.introNotice.welcome')}</small><h2>${esc(G.dynasty.house || G.label || '') || $t('main.introNotice.ludus_magnus')}</h2></header>
     <p>${$t('main.introNotice.basics')}</p>
-    <div class="row lessonstart"><button class="primary" data-act="tutstart">${$t('main.introNotice.start')}</button><button data-act="close">${$t('main.introNotice.skip')}</button></div>`);
+    <ol>${tutorialSteps().map(([sign, title]) => `<li>${sign}${title}</li>`).join('')}</ol>
+    <div class="row lessonstart"><button class="primary" data-act="tutstart">${$t('main.introNotice.start')}</button><button data-act="close">${$t('main.introNotice.skip')}</button></div>
+    <footer>${campSign('help')}${$t('main.introNotice.replay')}</footer>
+  </section>`);
 }
 
 // ---------- dev tools (Shift+Y) ----------

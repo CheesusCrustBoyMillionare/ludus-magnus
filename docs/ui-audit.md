@@ -1,6 +1,6 @@
 # Ludus Magnus · UI audit
 
-**14 open** · [35 completed](#completed)
+**13 open** · [36 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
@@ -17,11 +17,6 @@ The art checklist from #91, developer panel, operating system file pickers, desk
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
 
 ## Opening, endings and succession
-
-- [ ] **27 · Welcome and steward tour** — Partial or earlier
-  - Start a school or replay the tutorial
-  - The welcome notice, invitation to the tour, steward messages, spotlight, training prompts, first games and in-fight coaching predate this design series. Review the transitions between them.
-  - [main.js L4666](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4666) · [main.js L349](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L349) · [main.js L419](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L419) · [main.js L3550](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3550) · [#74](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/74) · [#77](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/77) · [#80](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/80) · [#84](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/84)
 
 - [ ] **28 · Cinematic playback** — No dedicated pass
   - Opening, campaign milestones or replay
@@ -245,6 +240,13 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - Province → enter a ruin, camp, tomb or other interior
   - The room picture, route chart and choices share passage numbers. The chart shows where the party has been and which paths are still unknown. Carried finds stay separate from the purse until the party returns. The exit shows the time back, and the reply keeps the chosen order and its effects in view.
   - [rooms.js L141](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/rooms.js#L141) · [rooms.js L157](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/rooms.js#L157) · [rooms.js L172](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/rooms.js#L172)
+
+### Welcome and steward tour
+
+- [x] **27 · Welcome and steward tour** — [PR 125](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/125)
+  - Start a school or replay the tutorial from Help
+  - The welcome shows the school and five stops on the way to the games. The steward highlights the next control, explains blocking during practice and points from the report to the three training orders. The calendar shows time to the games, offers rest and guides the player to the arena.
+  - [main.js L4666](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4666) · [main.js L349](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L349) · [main.js L419](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L419) · [main.js L3550](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3550) · [#74](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/74) · [#77](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/77) · [#80](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/80) · [#84](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/84)
 
 ### Already redesigned
 
