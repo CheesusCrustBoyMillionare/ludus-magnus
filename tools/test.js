@@ -11246,6 +11246,44 @@ test('the main menu: two fit men spar at dusk without changing their orders or t
   } finally { drawSprite = draw; }
 }));
 
+test('the main menu: the low sun stays put, the fires burn and the master walks round their stands only at the title', () => wholeGame()(function () {
+  const cv = document.createElement('canvas'), sky = sceneSkyDraw, flame = sceneFlame;
+  cv.width = 1180; cv.height = 380;
+  const suns = [], flames = [];
+  sceneSkyDraw = (ctx, t, s, ...rest) => { suns.push(s.sun); sky(ctx, t, s, ...rest); };
+  sceneFlame = (ctx, t, x, y, ...rest) => { flames.push([x, y, t]); flame(ctx, t, x, y, ...rest); };
+  try {
+    drawYard(cv, 1); drawYard(cv, 92);
+    assert(suns[0][1] < 60 && String(suns[0]) === String(suns[1]), 'the sun has gone behind the hills or the hour has moved');
+    for (const x of [241, 349]) {
+      assert(flames.filter(f => f[0] === x && f[1] === 127).map(f => f[2]).join() === '1,92', 'a bowl lost its living fire');
+      const goal = sceneSpot('ludus', x, 149);
+      assert(guestIn(yardSolid, x, 149) && !guestIn(yardSolid, goal.x, goal.y), 'the master can stand in the fire');
+    }
+    titleEnd(); suns.length = flames.length = 0; drawYard(cv, 1);
+    assert(String(suns[0]) === String(yardSky(1).sun), 'the school has kept the sunset');
+    for (const x of [241, 349]) assert(!guestIn(yardSolid, x, 149) && !flames.some(f => f[0] === x && f[1] === 127), 'a title stand is still on the sand during play');
+  } finally { sceneSkyDraw = sky; sceneFlame = flame; }
+}));
+
+test('the main menu: the sparring pair close for a hook, make room for a spear and return to their marks', () => wholeGame()(function () {
+  const cv = document.createElement('canvas'), draw = drawSprite, men = [];
+  cv.width = 1180; cv.height = 380;
+  drawSprite = (ctx, sp) => { if (sp.sparring && !sp.lightOnly) men.push(sp); draw(ctx, sp); };
+  const distance = t => {
+    men.length = 0; drawYard(cv, t);
+    assert(men.length === 2 && men.every(m => Number.isFinite(m.x) && m.shadow.sil), 'the sparring pair need their own shadows');
+    return Math.abs(men[0].x - men[1].x);
+  };
+  try {
+    G.roster[0].cls = 'thraex'; G.roster[1].cls = 'hoplomachus';
+    const before = JSON.stringify(G), ready = distance(0);
+    assert(distance(0.5) < ready && distance(1.9) > ready, 'both weapons strike from the same distance');
+    assert(distance(1.3) === ready && distance(2.7) === ready && before === JSON.stringify(G), 'sparring moves the marks or alters a fighter');
+    for (const strokes of Object.values(SWINGS)) for (const stroke of strokes) assert(TITLE_REACH[stroke] > 0, 'no sparring distance for ' + stroke);
+  } finally { drawSprite = draw; }
+}));
+
 test('the main menu: the game opens on it, says nothing of the campaign until the player goes on, and keeps no house that was never begun', () => {
   const main = read('js/main.js'), boot = main.slice(main.indexOf('// ---------- boot ----------'));
   assert(boot.includes('titleShow(') && boot.includes('unbegunHouse()') && !boot.includes('showReports(') && !boot.includes('intro('), 'the game does not open on the main menu');
