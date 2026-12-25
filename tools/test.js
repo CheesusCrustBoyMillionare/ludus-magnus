@@ -7733,6 +7733,86 @@ test('the steward’s tour: one tutorial, short prompts and a clear way to the g
   assert(m.includes("stewardTo('gate'") && m.includes('stewardHome();') && m.includes('ui.wayTo = door;'), 'the steward leads to the gate and goes home');
 });
 
+test('the school household: the tools reach the work, the carrier goes round the well and a new hire brings his face', () => wholeGame()(function () {
+  titleEnd();
+  const cv = document.createElement('canvas'), signs = signsEnd, force = yardForce;
+  cv.width = 1180; cv.height = 380;
+  G.fac.stables = 3; G.fac.eagle = 1; G.fac.baths = 2; G.fac.ground = 3;
+  for (const role of Object.keys(FOLK_POST)) G.staff[role] = { name: 'Rufus', skill: 2 };
+  for (const k in yardAgents) delete yardAgents[k];
+  let bodies;
+  signsEnd = (main, c, folk) => { bodies = folk; return signs(main, c, folk); };
+  const frame = t => {
+    const before = JSON.stringify(G);
+    drawYard(cv, t);
+    assert(before === JSON.stringify(G), 'the household changed the campaign while it was drawn');
+  };
+  const person = item => bodies.find(b => b[3].item === item), animal = kind => bodies.find(b => b[4] === kind)[3];
+  try {
+    yardForce = { u: 0.3, weather: 'clear' };
+    frame(0);
+    const cook = person('ladle')[3], broom = person('broom')[3], iron = person('basket')[3];
+    const colours = new Set();
+    cook.on((x, y, w, h, col) => colours.add(col), () => {});
+    assert(colours.has('#f8efd3') && colours.has('#694037'), 'the cook lost his headcloth or his ladle');
+    assert(cook.skin === folkFace('Rufus', 'cook').skin && cook.hair === folkFace('Rufus', 'cook').hair, 'the cook is not the man hired');
+    assert(guestIn(yardSolid, 126, 162) && guestIn(yardSolid, 502, 180), 'the oil jar or the bench can be walked through');
+    assert(person('hammer')[3].tongs && animal('hound').up && animal('hound').wag, 'the smith or the dog is idle');
+    G.staff.cook = { name: 'Niger', skill: 1 };
+    frame(1.25);
+    const [x, y, d, stir] = person('ladle'), [dx, dy] = stir.held.to;
+    assert(stir.hair === folkFace('Niger', 'cook').hair && stir.skin === folkFace('Niger', 'cook').skin, 'the new cook kept his predecessor’s face');
+    assert(x + dx * d >= 108 && x + dx * d <= 116 && y + dy === 150 && cook.held.to[1] < dy, 'the ladle does not dip into the pot and come up');
+    assert(iron.held.to[0] !== person('basket')[3].held.to[0] && broom.held.to[0] !== person('broom')[3].held.to[0], 'the poker or broom never moves');
+    const a = yardAgents.carrier, groom = yardAgents.groom;
+    a.wait = groom.wait = 0; frame(1.7);
+    assert(a.way.length && a.tx === 199 && a.ty === 170, 'the carrier went straight through the well or bench');
+    a.x = a.tx; a.y = a.ty; groom.x = groom.tx; groom.y = groom.ty; frame(2);
+    const pour = bodies.find(b => b[0] === 199 && b[3].item === 'bucket'), feed = person('sack');
+    assert(pour[2] === -1 && pour[3].on && pour[3].hand, 'the carrier does not turn and tip his pail over the trough');
+    assert(feed[3].on === strawHat && feed[3].hand && !animal('mule').graze && animal('mule').low > 0, 'the groom and the mule do not meet at the rail');
+    delete G.staff.cook; delete G.staff.faber; G.fac.baths = 0; G.fac.stables = 0; G.fac.eagle = 0;
+    frame(3);
+    assert(!person('ladle') && !person('hammer') && !guestIn(yardSolid, 502, 180) && !yardAgents.stoker && !yardAgents.groom, 'a post was kept after the work was gone');
+  } finally { signsEnd = signs; yardForce = force; }
+}));
+
+test('the school household: linen comes in, a messenger leaves and the porter takes up his lamp', () => wholeGame()(function () {
+  titleEnd();
+  const cv = document.createElement('canvas'), signs = signsEnd, force = yardForce, flame = sceneFlame, cloth = sceneCloth;
+  cv.width = 1180; cv.height = 380;
+  vil.inside = 'ludus'; ui.school = true;
+  G.request = { patron: 'guild' }; G.staff.faber = { name: 'Faber', skill: 2 }; G.fac.baths = 1;
+  let bodies, fires, washing;
+  signsEnd = (main, c, folk) => { bodies = folk; return signs(main, c, folk); };
+  sceneFlame = (ctx, t, x, y, ...rest) => { fires.push(x); flame(ctx, t, x, y, ...rest); };
+  sceneCloth = (ctx, x, y, w, h, col, sw, top) => {
+    if (x < 165 && top >= 85 && top <= 87) washing.push([x, y, w, h, sw]);
+    cloth(ctx, x, y, w, h, col, sw, top);
+  };
+  const frame = (u, weather) => {
+    for (const k in yardAgents) delete yardAgents[k];
+    fires = []; washing = []; yardForce = { u, weather };
+    drawYard(cv, 5);
+  };
+  const any = check => bodies.some(b => check(b[3], b[4]));
+  try {
+    frame(0.3, 'wind');
+    assert(washing.some(p => p[2] === 10 && p[4]) && washing.some(p => p[3] === 8), 'the tunics are missing their sleeves or the wind');
+    assert(any(o => o.on === yardLetter) && any(o => o.item === 'broom') && !fires.includes(136) && fires.includes(112), 'the hands, the visitor or the hearth missed the day');
+    const master = bodies.find(b => b[3].item === 'lanista')[3];
+    assert(master.laurel && master.cloak && master.stripe, 'the master lost his wreath or mantle');
+    const point = yardMaster({ x: 120, y: 130 }, 100, 133, 1, false, 0);
+    assert(point.hand[0] > 6 && point.hand[1] < -26 && !yardMaster(null, 100, 133, 1, true, 1).hand, 'the master does not lift his hand or put it down to walk');
+    frame(0.3, 'rain');
+    assert(!washing.length && !any(o => o.item === 'broom'), 'the washing or the sweeper stayed out in the rain');
+    frame(0.83, 'clear');
+    assert(!washing.length && !any(o => o.on === yardLetter || o.item === 'broom' || o.item === 'bucket'), 'someone stayed out past closing');
+    assert(fires.includes(136) && fires.includes(112) && fires.includes(250), 'a fire went out');
+    assert(any(o => o.item === 'staff' && o.hand && o.on) && any(o => o.sit && o.cup) && any((o, kind) => kind === 'hound' && !o.up && !o.wag), 'the porter, the smith or the dog missed the night');
+  } finally { signsEnd = signs; yardForce = force; sceneFlame = flame; sceneCloth = cloth; }
+}));
+
 test('the school yard: partners trade blows, drills fit the line and the chosen name can be clicked', () => wholeGame()(function () {
   titleEnd();
   const cv = document.createElement('canvas'), draw = drawSprite, force = yardForce, seen = [];
@@ -7879,7 +7959,7 @@ test('the town: an arena as great as the games, the doctore and the stables at t
   // the yard of the school: after dark a hole of firelight is let into the dark at every fire, lit window and lit door before it is laid; and the training ground has what is worn into it, its pit of sand, its trough, the stakes of its track, its stones and the doctore's stand
   assert(y.includes("if (sky.night > 0.25) { const la = Math.min(1, (sky.night - 0.25) * 2), lit = [];") && y.includes("m.save(); m.translate(lx, ly); m.scale(1, flat); m.fillStyle = g; m.fillRect(-r, -r, r * 2, r * 2); m.restore(); }") && y.includes("for (const [px, py] of posts) worn(px, py + 1, 17, 4,") && y.includes("R(24, 170, 76, 15, '#e6d2a0');") && y.includes("stands(168, 190, 167);") && y.includes("if (gl >= 1) { stands(418, 440, 149);") && y.includes("for (const [sx, sy] of [[147, 185], [453, 186]]) things.push(") && !y.includes("scenePool(ctx, lx + 3, GY + 5, 22,"), 'the yard of the school is darkened flat at night, or its training ground is bare sand');
   // and the life of its barracks (washing over the doors, a bench, the cook's pot, shutters closed late), and its wall: mended, the sun on it, with a tree, the watch platform and the guard showing over it
-  assert(y.includes("const win = (x, y, shut) => {") && y.includes("(sky.night > 0.8 || wx.rain > 0.5) && i % 2 === 1);") && y.includes("sceneCloth(ctx, cx, ly + 1, 6, 5 + (q * 3) % 4,") && y.includes("stands(106, 118, 162);") && y.includes("yardStill(ctx, yardWall, 0, 67, 590, 61, t);") && y.includes("yardStill(ctx, yardWatch, 381, 11, 34, 67);") && y.includes("item: 'staff' });") && y.includes("if (fy > GY - 40) lit.push("), 'the barracks of the school have no life about them, or its wall nothing behind it');
+  assert(y.includes("const win = (x, y, shut) => {") && y.includes("(sky.night > 0.8 || wx.rain > 0.5) && i % 2 === 1);") && y.includes("yardWash(ctx, R, T, x, w, wx, sky.night < 0.6") && y.includes("stands(105, 127, 162);") && y.includes("yardStill(ctx, yardWall, 0, 67, 590, 61, t);") && y.includes("yardStill(ctx, yardWatch, 381, 11, 34, 67);") && y.includes("item: 'staff' });") && y.includes("if (fy > GY - 40) lit.push("), 'the barracks of the school have no life about them, or its wall nothing behind it');
   assert(y.includes("for (const [hx, hc] of [[x + 4, '#5f8a3f'], [x + 9, '#8a6a9a'],") && y.includes("fires.push([fx + 2, GY - 3, 8]);") && y.includes("const rx = x + w / 2 + 9, rw = w / 2 - 13;") && y.includes("cats.push([x + w - 1, GY]);") && y.includes("for (const [cx, cy] of cats) things.push(") && y.includes("R(x + 5, GY - 12, sw - 5, 4, '#a8452e');") && y.includes("const sl = F.stables | 0, gv = F.stores | 0, bl = F.baths;"), 'the buildings of the school do not show at their fronts what each is for');
   assert(y.includes("const thrown = (x, y, w, h) => {") && y.includes("thrown(px - 2, py, 4, 34);") && y.includes("thrown(452, 170, 20, 30);") && y.includes("if (dusty && !sp.down && !sp.falling) {") && y.includes("if (dustUp >= 2 && sky.night < 0.5) {") && y.includes("const mud = `rgba(74,46,20,") && y.includes("casts.map(([bx, bw, bh]) => [bx - 3, bw + 6, GY - bh])") && y.includes("for (const [ex, ew, ey] of eaves) eaveDrops(T, ex, ew, ey + 2, gy,") && y.includes("if (snowK > 0.3) {      // and the snow is trodden where the men go") && y.includes("sceneLow > 0.25 && wx.over < 0.6) { const a = (sceneLow - 0.25) * 0.36;"), 'the yard of the school has no shadows of what stands in it, no dust under the men, or no mud and dripping eaves in the wet');
   assert(y.includes("staffer('carrier', {") && y.includes("staffer('groom', {") && y.includes("staffer('stoker', {") && y.includes("const gamesNow = typeof isGamesDay === 'function' && isGamesDay() && !!G.bouts && sky.night < 0.4;") && y.includes("const nm = typeof houseName === 'function' ? houseName() : '', nl =") && y.includes("yardStill(ctx, yardPorch, 504, 62, 66, 66, t);") && y.includes("things.push({ y: GY + 8, draw: () => sceneChild(ctx, 533, GY + 8, 1, 0, '#c9684a') });") && y.includes("const tens = G.tally.wins > 20 ?") && !y.includes("WON - "), 'the school has no water carrier, groom or stoker, or its gate no porch, porter, painted record or onlookers on a week of games');
