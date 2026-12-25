@@ -101,7 +101,8 @@
       if (!st.modalWas) st.opener = st.last;                 // where to go back to when it shuts
       if (!box.contains(doc.activeElement)) {
         const again = st.tabbing && st.last && st.last.host === 'modalBox' ? findAgain(st.last) : null;
-        (again || box).focus({ preventScroll: true });
+        // Remember the Chronicle opener before placing the keyboard on Keep playing or Back.
+        (box.querySelector('.restartsafe') || again || box).focus({ preventScroll: true });
       }
     } else if (st.modalWas) {
       const back = st.tabbing ? findAgain(st.opener) : null;

@@ -726,6 +726,7 @@ function paintHelpMarks() {
 const modalQueue = [];
 const isAssignmentReport = html => !!html && html.startsWith('<div class="assignment"');
 const isTriumph = html => !!html && html.startsWith('<div class="triumph">');
+const isRestart = html => !!html && html.startsWith('<div class="restart">');
 function showModal(html) { modalQueue.push(html); if (modalQueue.length === 1) paintModal(); }
 function paintModal() {
   const m = $('#modal');
@@ -751,10 +752,12 @@ function paintModal() {
   const heir = modalQueue[0].startsWith('<div class="inheritance">'), triumph = isTriumph(modalQueue[0]);
   $('#modalBox').classList.toggle('heirbox', heir);
   $('#modalBox').classList.toggle('triumphbox', triumph);
+  const restart = isRestart(modalQueue[0]);
+  $('#modalBox').classList.toggle('restartbox', restart);
   paintHelpMarks();
   m.hidden = false;
-  if (heir || triumph) {
-    const body = $(heir ? '#modalBox .heirbody' : '#modalBox .triumphbody');
+  if (heir || triumph || restart) {
+    const body = $('#modalBox .heirbody, #modalBox .triumphbody, #modalBox .restartbody');
     if (body.scrollHeight > body.clientHeight) body.tabIndex = 0;
   }
   // (its pictures are painted once the window is on the page and a result has been fitted into it: a face is fitted to the place it has there)
@@ -770,6 +773,7 @@ function paintModal() {
   });
 }
 function closeModal() {
+  if (isRestart(modalQueue[0])) ui.restart = null;
   if (atExchange()) ui.visitTarget = ui.visitCheck = null;
   if (modalQueue[0] && modalQueue[0].startsWith('<div class="perkbox">')) ui.perkArm = null;
   if (isAssignmentReport(modalQueue[0])) { G.reports.shift(); save(); }
@@ -3529,6 +3533,7 @@ function refreshSaves(msg, err) {
 // After the game in memory has been replaced: forget selections and redraw everything.
 function afterLoad() {
   titleEnd();
+  ui.restart = null;
   modalQueue.length = 0; paintModal();
   prov.plan = null; prov.big = false;
   ui.cside = 'offers'; ui.csel = ui.roadJob = ui.promise = null; ui.cpicks = {}; ui.cterms = {};
@@ -4684,16 +4689,34 @@ function gamesReward(k) {
     <p>${$t('main.ACTIONS.sagaboon.it_is_done_says_the_emperor_what', { what: B.what() })}</p>
     ${triumphLast(sagaEnding())}`, triumphReturn());
 }
+
+// A terminal campaign is a fallback for old games. The ordinary fall of a house goes to the heir.
+// Show the record first. The Chronicle comes straight to the question, with a way to keep playing.
+function restartModal(asking) {
+  const ended = !!G.over, name = G.label || G.dynasty.house;
+  const place = slot ? cap1($t('main.savesModal.slot_slot', { slot })) : $t('main.restart.unsaved');
+  const title = !asking ? $t('main.checkEnd.the_ludus_falls') : ended ? $t('main.restart.newHouse') : $t('main.ACTIONS.askreset.abandon_the_ludus');
+  const scene = !asking ? 'cine_gate_empty' : ended ? 'cine_road' : 'ludus';
+  const heading = name ? `${place} · ${esc(name)}` : place;
+  const record = `<div class="restartrecord">${campSign('book')}<div>
+    <strong>${$t('main.savesModal.cap1_generation', { cap1: cap1(ordinal(G.dynasty.gen)) })} · ${esc(TIERS[tier()].name)}</strong>
+    <div>${$t('main.saveCard.brief.week_day', { day: G.day })} · ${annalsWins(G.tally.wins)} · ${$t('main.ledger.fame', { n: G.fame })}</div></div></div>`;
+  const content = asking ? `<div class="restartwarning"><strong>${slot ? $t('main.restart.replace', { slot }) : $t('main.ACTIONS.askreset.your_current_game_will_be_lost')}</strong>
+      <p>${$t('main.restart.fresh')}</p></div>`
+    : `<p>${houseEmpty() || G.over === 'empty' ? $t('main.checkEnd.why.your_cells_are_empty_and_your') : $t('main.restart.ended')}</p>`;
+  const cancel = ended ? `<button class="restartsafe" data-act="resetback">${$t('main.renderTutor.back')}</button>`
+    : `<button class="restartsafe" data-act="close">${$t('main.ACTIONS.askreset.keep_playing')}</button>`;
+  const actions = asking ? `${cancel}<button class="danger" data-act="reset">${$t('main.ACTIONS.askreset.start_anew')}</button>`
+    : `<button class="primary" data-act="askreset">${$t('main.checkEnd.begin_again')}</button>`;
+  return `<div class="restart"><div class="restartbody">${journalView(scene, heading, title)}${record}${content}</div>
+    <div class="restartfoot">${actions}</div></div>`;
+}
+
 function checkEnd() {
   if (titleOn()) return;      // (not over the main menu: it is said when the player goes on)
   if (G.ruin && modalQueue.some(isAssignmentReport)) return;      // let the player read how the last men were lost
   if (G.ruin && !ui.ruinShown) { ui.ruinShown = true; modalQueue.length = 0; showModal(ruinModal()); return; }
-  if (G.over && !ui.overShown) {
-    ui.overShown = true;
-    const why = $t('main.checkEnd.why.your_cells_are_empty_and_your');
-    showModal(`<h2>${$t('main.checkEnd.the_ludus_falls')}</h2><p>${why}</p><p class="dim">${$t('main.checkEnd.you_lasted_day_weeks_and_earned', { day: G.day, fame: G.fame })}</p>
-      <div class="row"><button class="primary" data-act="reset">${$t('main.checkEnd.begin_again')}</button></div>`);
-  }
+  if (G.over && !G.ruin && !ui.overShown) { ui.overShown = true; showModal(restartModal(false)); }
   if (G.won && !G.over && !G.ruin && !modalQueue.some(isTriumph)) {
     if (!G.wonShown) {
       G.wonShown = true; save(); playtestSaw('games won');
@@ -6251,8 +6274,20 @@ const ACTIONS = {
   },
   codexback() { const C = codexAt(), prev = C.back.pop(), to = prev && C.all.find(e => e.id === prev.id); if (to) codexTo(to, prev.find); },
   askreset() {
-    showModal(`<h2>${$t('main.ACTIONS.askreset.abandon_the_ludus')}</h2><p>${$t('main.ACTIONS.askreset.your_current_game_will_be_lost')}</p>
-      <div class="row"><button data-act="close">${$t('main.ACTIONS.askreset.keep_playing')}</button><button class="primary" data-act="reset">${$t('main.ACTIONS.askreset.start_anew')}</button></div>`);
+    if (G.ruin || (G.over ? !isRestart(modalQueue[0]) : modalQueue.length)) return;
+    const html = restartModal(true);
+    ui.restart = { game: G, slot, html };
+    if (G.over) { modalQueue[0] = html; paintModal(); } else showModal(html);
+  },
+  resetback() {
+    if (!G.over || !isRestart(modalQueue[0])) return;
+    ui.restart = null; modalQueue[0] = restartModal(false); paintModal();
+  },
+  reset(v, w, el, e) {
+    // Only the campaign named on this question can be replaced.
+    const r = ui.restart;
+    if (!r || r.game !== G || r.slot !== slot || r.html !== modalQueue[0] || G.ruin || (e && e.detail > 1)) return;
+    newGame(); afterLoad(); intro();
   },
   sagavictory() { if (isTriumph(modalQueue[0])) turnTriumph(gamesVictory()); },
   sagareward(v) {
@@ -6264,11 +6299,6 @@ const ACTIONS = {
     if (!isTriumph(modalQueue[0]) || (e && e.detail > 1) || !sagaBoon(v)) return;
     save();
     turnTriumph(gamesReward(v)); render();
-  },
-  reset() {
-    modalQueue.length = 0; paintModal();
-    ui.sel = null; ui.picks = {}; ui.wagers = {}; ui.overShown = false; ui.ruinShown = false; ui.tab = 'ludus';
-    newGame(); render(); intro();
   },
 };
 
@@ -6624,9 +6654,14 @@ document.addEventListener('keydown', e => {
   // twice, nor a second man bought, nor a notice sent away unread, because a finger rested on the key.
   const held = e.repeat && !/^Arrow/.test(k);
   if (!$('#modal').hidden) {
-    if (k === ' ' && at.matches('.heirbody, .triumphbody')) return;
+    if (k === ' ' && at.matches('.heirbody, .triumphbody, .restartbody')) return;
     if (held) {
-      if (k === 'Enter' && at.closest('.perkbox, .freedom, .marketdialog, .assignment, .taproom, .exchange, .inheritance, .triumph, .ev')) e.preventDefault();      // Enter also presses a focused button by default
+      if (k === 'Enter' && at.closest('.perkbox, .freedom, .marketdialog, .assignment, .taproom, .exchange, .inheritance, .triumph, .restart, .ev')) e.preventDefault();      // Enter also presses a focused button by default
+      return;
+    }
+    // A lone Begin again button must never be pressed by a key meant to dismiss a notice.
+    if (isRestart(modalQueue[0])) {
+      if (k === 'Escape') press($('#modalBox .restartsafe'));
       return;
     }
     const btns = [...document.querySelectorAll('#modalBox button:not(:disabled)')], opts = [...document.querySelectorAll('#modalBox [data-act=evopt]')];

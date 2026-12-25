@@ -1,6 +1,6 @@
 # Ludus Magnus · UI audit
 
-**10 open** · [39 completed](#completed)
+**9 open** · [40 completed](#completed)
 
 Checkmarks track work since the original audit after #99. The source links and gallery numbers refer to that snapshot.
 
@@ -15,13 +15,6 @@ The 78 captures show staged game states in Chromium at 1366 × 768 using isolate
 The art checklist from #91, developer panel, operating system file pickers, desktop startup errors and external links are outside the player UI count.
 
 Source links point to [the audited revision](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/tree/048352addd653429dd3f208fe9a93d1204717f93). The numbers match the visual gallery. Empty boxes mark review candidates.
-
-## Opening, endings and succession
-
-- [ ] **31 · Final defeat and starting over** — No dedicated pass
-  - Terminal loss → begin again, or Chronicle → abandon the ludus
-  - Check the terminal loss and begin-again fallback, plus the separate voluntary abandonment warning. These are distinct from deleting a save slot. Only the abandonment prompt is pictured.
-  - [main.js L3229](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3229) · [main.js L4497](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4497)
 
 ## Mods and Mod Maker
 
@@ -253,6 +246,13 @@ Source links point to [the audited revision](https://github.com/CheesusCrustBoyM
   - Win the Emperor’s Games → hear the verdict and claim a boon if offered
   - The victory notice names the finalists and shows the house record and story. Compare the effects of eligible boons before asking for one. The grant includes the closing lines of the story. Reopening a save restores an outstanding offer and keeps a confirmed reward.
   - [main.js L3223](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3223) · [main.js L3233](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3233) · [main.js L4500](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4500)
+
+### Final defeat and starting over
+
+- [x] **31 · Final defeat and starting over** — [PR 129](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/129)
+  - Terminal loss → begin again, or Chronicle → abandon the ludus
+  - The terminal fallback shows the final record before asking about a fresh start. The Chronicle offers Keep playing instead. Both warnings identify the campaign and slot being replaced. A new dynasty starts in the same slot, separate from succession and save deletion.
+  - [main.js L3229](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L3229) · [main.js L4497](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/048352addd653429dd3f208fe9a93d1204717f93/js/main.js#L4497)
 
 ### Already redesigned
 
