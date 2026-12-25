@@ -1851,6 +1851,172 @@ function infirmaryFront(R, lv) {
   }
 }
 
+// The rise includes the vent at the crown. The roof, its cap of snow and the box for an improvement
+// all take their measure from the same curve.
+const BATH_X = 244, BATHS = [
+  { w: 34, h: 36, rise: 3 }, { w: 46, h: 44, rise: 10 }, { w: 58, h: 52, rise: 25 }, { w: 70, h: 60, rise: 28 }
+];
+function bathCurve(w, rise, row) {
+  const t = 1 - (row + 1) / (rise - 9);
+  return Math.round((w / 2 - 10) * Math.sqrt(1 - t * t));
+}
+const bathVent = (cx, lv) => lv === 1 ? BATH_X + 8 : cx;
+
+// The dome has courses of glazed tiles. The ribs come together at the mouth of the vent.
+function bathRoof(R, x, y, lv) {
+  const { w, rise } = BATHS[lv], cx = x + w / 2, top = y - rise, gold = lv === 3;
+  const shade = gold ? '#244764' : '#486474', tile = gold ? '#307698' : '#8eb2bd', lit = gold ? '#58a8bf' : '#c8e1dd';
+  if (lv >= 2) for (let j = 0; j < rise - 9; j++) {
+    const r = bathCurve(w, rise, j), b = top + 5 + j, l = cx - r;
+    R(l - 1, b, 2 * r + 2, 1, '#2d3a43'); R(l, b, 2 * r, 1, shade);
+    R(l, b, Math.round(1.5 * r), 1, tile); R(l + 1, b, Math.round(0.63 * r), 1, lit);
+    if (j % 4 === 3) R(l, b, 2 * r, 1, 'rgba(31,54,70,.26)');
+    for (const d of [-1, 0, 1]) {
+      const a = cx + d * Math.round(r * 0.64);
+      R(a, b, 1, 1, shade); R(a - 1, b, 1, 1, gold ? '#e5b652' : '#edf4e1');
+    }
+    if (j % 4 === 0) R(l + 2, b, 2, 1, '#e5f6ee');
+  }
+  // The first house has a flat roof with a little brick flue. Later the steam comes out through a bronze grille.
+  const vent = bathVent(cx, lv), rim = lv === 1 ? '#b9563d' : '#ab803d';
+  R(vent - 5, top, 10, 6, '#513921'); R(vent - 4, top + 1, 8, 4, rim);
+  R(vent - 5, top, 10, 1, lv === 1 ? '#e59161' : '#efc764');
+  for (let i = -3; i <= 3; i += 2) R(vent + i, top + 2, 1, 3, '#493426');
+  R(x - 3, y - 4, w + 6, 6, '#594532'); R(x - 2, y - 3, w + 4, 4, '#c2b69d');
+  R(x - 3, y - 4, w + 6, 1, '#fff5d9'); R(x - 2, y, w + 4, 1, '#e6dcca');
+  for (let i = x; i < x + w; i += 4) R(i, y - 3, 2, 2, '#f7eed7');
+  // A running wave of blue and white mosaic.
+  R(x, y + 2, w, 6, '#234767'); R(x, y + 3, w, 4, '#33799e');
+  for (let i = x + 2; i + 5 < x + w; i += 6) {
+    R(i, y + 5, 3, 1, '#d7f5f0'); R(i + 2, y + 4, 1, 2, '#d7f5f0');
+    R(i + 3, y + 3, 3, 1, '#d7f5f0'); R(i + 5, y + 4, 1, 1, '#79c3d5');
+  }
+  if (gold) R(x, y + 7, w, 1, '#d4a649');
+}
+
+// A curved bronze scraper and a small flask of oil beside it.
+function bathTools(R, x, y) {
+  R(x, y, 8, 2, '#7c5135'); R(x + 1, y + 1, 1, 6, '#ba7927');
+  R(x + 2, y + 6, 1, 2, '#e7bc63'); R(x, y + 8, 2, 1, '#8e5b27');
+  R(x + 5, y + 1, 1, 4, '#61422a'); R(x + 4, y + 4, 3, 5, '#6a7032');
+  R(x + 5, y + 4, 1, 3, '#c6c65d'); R(x + 4, y + 8, 3, 1, '#514e27');
+}
+
+function bathFront(R, lv) {
+  const { w, h } = BATHS[lv], x = BATH_X, y = YARD.GY - h, cx = x + w / 2;
+  const dark = '#473323', marble = '#f4edda', ledge = '#aa987c', blue = '#29618b';
+  if (!lv) {
+    // A stone trough under striped canvas, with the water coming from the mouth of a bronze lion.
+    R(x - 1, 97, w + 2, 31, dark); R(x + 1, 99, w - 2, 16, '#89afbd');
+    for (let b = 100; b < 114; b += 5) for (let j = x + 2; j < x + w - 2; j += 5) R(j, b, 4, 4, b === 100 ? '#9dbecc' : '#d2e3e0');
+    for (const l of [x, x + w - 2]) {
+      R(l, 98, 2, 30, '#6b462e'); R(l, 99, 1, 27, '#b57c49'); R(l - 1, 100, 4, 2, '#674029');
+    }
+    R(x - 5, y, w + 10, 7, dark); R(x - 3, y - 2, w + 6, 3, dark);
+    for (let i = 0; i < 7; i++) {
+      const l = x - 4 + i * 6;
+      R(l, y + 1, 6, 5, i % 2 ? '#e4e6dc' : '#3d86c8'); R(l, y + 1, 1, 5, i % 2 ? '#b4bdc3' : blue);
+      R(l + 1, y + 6, 4, 2, i % 2 ? '#d6dacf' : blue);
+      R(l + 3 - i, y - 1, 5, 2, i % 2 ? '#fffaf0' : '#70b4dc');
+    }
+    R(cx - 5, 103, 11, 5, '#794326'); R(cx - 4, 102, 9, 8, '#865329'); R(cx - 3, 101, 7, 10, '#ae6f32');
+    for (const d of [-1, 1]) { R(cx + 4 * d, 101, 1, 3, '#804524'); R(cx + 3 * d, 106, 1, 2, '#cb8736'); }
+    R(cx - 2, 103, 5, 7, '#dc9c40'); R(cx - 1, 103, 3, 5, '#f6c86d');
+    for (const d of [-1, 1]) { R(cx + 3 * d, 102, 1, 2, '#f8c571'); R(cx + d, 105, 1, 1, dark); }
+    R(cx - 1, 108, 3, 2, dark); R(cx, 107, 1, 1, '#8d5528');
+    bathTools(R, x + 3, 103);
+    R(x - 1, 114, w + 2, 14, '#584e40'); R(x, 115, w, 12, ledge); R(x, 114, w, 2, marble);
+    R(x + 3, 115, w - 6, 7, '#325465'); R(x, 122, w, 2, marble); R(x, 124, w, 1, '#817360');
+    for (let j = x + 1; j < x + w - 3; j += 5) R(j, 125, 4, 2, '#cfbf9d');
+    return;
+  }
+  bathRoof(R, x, y, lv);
+  // Light comes through a half-round window over the entrance of each domed bath.
+  if (lv >= 2) {
+    const b = y + 14, r = lv === 3 ? 12 : 9;
+    for (let j = 0; j < 6; j++) {
+      const a = Math.round(r * Math.sqrt(1 - j * j / 34));
+      R(cx - a - 1, b - j, 2 * a + 2, 1, '#635747'); R(cx - a, b - j, 2 * a, 1, j > 3 ? '#70b0c3' : '#376584');
+      for (const d of [-1, 0, 1]) R(cx + d * j - 1, b - j, 1, 1, marble);
+    }
+    R(cx - r - 2, b + 1, 2 * r + 4, 1, ledge);
+  }
+  if (lv === 3) {
+    R(x - 4, 84, w + 8, 5, '#92754b'); R(x - 4, 84, w + 8, 1, marble); R(x - 3, 85, w + 6, 3, blue);
+    for (let j = x; j < x + w; j += 5) R(j, 86, 2, 1, '#ecc169');
+    R(x, 89, w, 3, 'rgba(55,41,26,.19)');
+  }
+  // Pale stone frames the doorway. Inside, three steps run down to the hot pool.
+  for (let j = 0; j < 5; j++) {
+    const a = [4, 7, 8, 9, 9][j];
+    R(cx - a, 93 + j, a * 2, 1, ledge); R(cx - a + 1, 93 + j, a * 2 - 2, 1, marble);
+    if (j > 1) R(cx - j - 1, 93 + j, j * 2 + 2, 1, '#503522');
+  }
+  R(cx - 2, 93, 4, 2, '#d2a154');
+  for (const l of [cx - 9, cx + 7]) {
+    R(l, 98, 2, 30, '#baa788'); R(l, 98, 1, 28, marble); R(l, 100, 2, 2, blue);
+  }
+  for (const l of [cx - 5, cx + 3]) {
+    R(l, 103, 2, 12, 'rgba(188,153,96,.5)'); R(l, 103, 2, 1, '#b59761'); R(l, 113, 2, 2, '#9a8358');
+  }
+  R(cx - 6, 115, 12, 7, '#244d65');
+  for (let j = 0; j < 3; j++) {
+    R(cx - 5 - j, 122 + 2 * j, 10 + 2 * j, 2, '#887962'); R(cx - 5 - j, 122 + 2 * j, 10 + 2 * j, 1, '#e6d5b4');
+  }
+  // A soot-blackened brick arch, with split wood stacked between it and the door.
+  const fx = x + 3;
+  R(fx - 1, 112, 8, 14, 'rgba(62,39,29,.16)'); R(fx, 109, 4, 12, 'rgba(46,27,13,.15)');
+  R(fx - 2, 118, 11, 10, '#673d2b'); R(fx, 116, 7, 4, '#894732'); R(fx - 1, 117, 9, 2, '#b46338');
+  R(fx + 2, 116, 3, 2, '#da9156'); R(fx, 119, 7, 9, '#231713'); R(fx + 1, 118, 5, 1, '#482619');
+  for (const l of [fx - 2, fx + 7]) for (let b = 119; b < 128; b += 3) R(l, b, 2, 2, '#b76b46');
+  const logs = Math.floor((w / 2 - 20) / 3);
+  for (let q = 0; q < logs; q++) for (let j = 0; j < Math.min(3, logs - q); j++) {
+    const l = cx - 12 - q * 3, b = 125 - j * 3;
+    R(l, b, 3, 3, dark); R(l, b, 2, 2, '#c89052'); R(l, b, 1, 1, '#edbc72');
+  }
+  bathTools(R, cx - 16, 104);
+  R(x + w - 7, 122, 5, 4, '#59524b'); R(x + w - 6, 123, 4, 2, '#8d9094'); R(x + w - 6, 123, 4, 1, '#c3cacc');
+}
+
+// A ripple runs out from the spout. In winter the open trough freezes, but the pool inside stays warm.
+function bathWater(ctx, R, T, cx, open, frozen) {
+  const w = open ? 26 : 10, left = cx - w / 2;
+  R(left, 116, w, 5, frozen ? '#b2d1df' : '#31779e'); R(left, 118, w, 3, frozen ? '#dae8ee' : '#57afc1');
+  if (frozen) {
+    R(cx - 5, 117, 4, 1, '#f4fbff'); R(cx - 7, 118, 2, 1, '#f4fbff'); R(cx + 5, 119, 5, 1, '#f4fbff');
+    R(cx, 110, 1, 4, '#dbfaff'); return;
+  }
+  if (open) {
+    R(cx, 110, 1, 8, '#80c8dc'); R(cx, 110 + Math.floor(T * 10) % 6, 1, 2, '#e0f9ff');
+    R(cx - 1, 118, 3, 1, '#d3f6ff');
+  }
+  for (const d of [-1, 1]) {
+    const dx = Math.floor((T * (open ? 7 : 3) + (d > 0 ? 1 : 0)) % (w / 2 - 2));
+    R(cx + (d < 0 ? -dx - 2 : dx), d < 0 ? 119 : 117, 2, 1, '#d2f7f5');
+  }
+  if (typeof shadeWater === 'function') shadeWater(ctx, left, 116, w, 5, false, 0.35);
+}
+
+// The steam curls up through the grille. A cold day makes it thicker and a gust carries it low over the tiles.
+function bathSteam(ctx, R, T, cx, top, lv, wx) {
+  const was = ctx.globalAlpha, gust = wx.gust || 0, n = 8 + lv, cold = sceneSeason() === 3;
+  for (let i = 0; i < n; i++) {
+    const p = (T * 0.29 + i / n) % 1, r = 1 + Math.round(p * 4 + 0.4 * Math.sin(i * 3));
+    const x = cx + p * (6 + gust * 32) + Math.sin(p * 10 - T * 2.1) * (1 + p * 3);
+    const y = top - 2 - p * (26 + lv * 2 - gust * 11);
+    ctx.globalAlpha = was * (cold ? 0.6 : 0.4) * (1 - p);
+    R(x - r, y - 1, 2 * r + 1, 3, '#d7e7e9'); R(x - r + 1, y - 2, r + 1, 3, '#fffdf1');
+  }
+  ctx.globalAlpha = was;
+}
+
+function bathTowel(ctx, T, x, y, h, gust) {
+  const sw = sceneSwing(T, x, gust, 0.25);
+  sceneCloth(ctx, x, y, 4, h, '#fff7e5', sw, y);
+  sceneCloth(ctx, x, y, 1, h, '#b5bfbc', sw, y);
+  sceneCloth(ctx, x, y + h - 2, 4, 1, '#357da6', sw, y);
+}
+
 // The same posts take the blows, wear down the sand and leave a ring of footprints in snow.
 // The last improvement gives all four helmeted heads.
 function trainingPosts(level) {
@@ -2303,38 +2469,47 @@ function drawYard(cv, T) {
   }
   // ---- baths: a trough, then a bathhouse, then a dome, then a grand dome with columns ----
   {
-    const lv = F.baths, x = 244, w = [34, 46, 58, 70][lv], h = [36, 44, 52, 60][lv];
-    let y = GY - h;
-    if (lv === 0) {       // a washing place: a stone basin under a blue-striped canopy
-      R(x + w + 1, y + 10, 6, h - 10, SHADOW);
-      R(x - 1, y + 5, w + 2, h - 16, OUT); R(x, y + 6, w, h - 18, '#d3e6ec'); R(x, y + 6, 3, h - 18, '#b3ccd4');
-      R(x, y + 4, 2, h - 4, '#5a4334'); R(x + w - 2, y + 4, 2, h - 4, '#5a4334');
-      R(x - 5, y - 1, w + 10, 9, OUT); R(x - 4, y, w + 8, 7, '#eef6f8'); for (let xx = x - 4; xx < x + w + 4; xx += 8) R(xx, y, 4, 7, '#3d86c8'); snowOn(x - 4, y - 1, w + 8, 2, 2);
-      R(x + 1, GY - 13, w - 2, 13, OUT); R(x + 2, GY - 12, w - 4, 12, '#c9c0aa'); R(x + 2, GY - 12, w - 4, 2, '#e4dcc8');
-      R(x + 5, GY - 10, w - 10, 5, '#3d9be0'); R(x + 6, GY - 10, 8, 1, '#c8e8f8'); R(x + w - 14, GY - 8, 6, 1, '#c8e8f8');
-      R(x + w - 5, y + 9, 3, 8, '#f2ecd8'); R(x + w - 5, y + 14, 3, 1, '#3d86c8'); R(x + 3, y + 10, 1, 5, '#b08d3a'); R(x + 4, y + 14, 1, 1, '#b08d3a'); R(x + 3, y + 16, 2, 3, '#8a9a4a');      // a towel over one post, and a strigil and the oil flask hung on the other
+    const lv = F.baths, { w, h, rise } = BATHS[lv], x = BATH_X, cx = x + w / 2, y = GY - h, top = y - rise;
+    if (!lv) R(x + w + 1, y + 10, 6, h - 10, SHADOW);
+    else { walls(x, w, h, '#dfeaee'); door(cx - 6, 12, 30); }
+    yardStill(ctx, bathFront, x - 5, top, w + 10, h + rise, lv);
+    bathWater(ctx, R, T, cx, !lv, !lv && snowK > 0.3);
+    if (!lv) {
+      snowOn(x - 3, y - 2, w + 6, 2, 1); snowOn(x - 4, y + 1, w + 8, 1, 1);
+      bathTowel(ctx, T, x + w - 7, 102, 9, wx.gust);
+    } else {
+      if (lv >= 2 && snowK > 0.03) {
+        let prev = 5;
+        for (let j = 0; j < rise - 9; j++) {
+          const r = bathCurve(w, rise, j);
+          if (r > prev) { snowOn(cx - r, top + j + 4, r - prev, 2, 1); snowOn(cx + prev, top + j + 4, r - prev, 2, 1); prev = r; }
+        }
+      }
+      const vent = bathVent(cx, lv), edge = lv >= 2 ? 12 : 6;
+      snowOn(vent - 5, top - 1, 10, 1, 1);
+      snowOn(x - 3, y - 5, edge, 2, 1);
+      if (lv === 1) snowOn(vent + 5, y - 5, w - 10, 2, 1);
+      else snowOn(x + w + 3 - edge, y - 5, edge, 2, 1);
+      bathSteam(ctx, R, T, vent, top, lv, wx);
+      // The fire smoulders by day. The stoker builds it up for the evening.
+      const fx = x + 4, hot = sky.night > 0.25;
+      R(fx - 1, 125, 7, 3, '#89381e'); R(fx, 125, 5, 1, '#dd6d2b'); R(fx + 1, 126, 2, 1, '#f1ae47');
+      if (hot) { sceneFlame(ctx, T, fx + 2, 126, 5); fires.push([fx + 2, GY - 3, 8]); }
+      const rx = x + w / 2 + 9, rw = w / 2 - 13;
+      R(rx, 109, rw, 2, '#473323'); R(rx, 109, rw, 1, '#b17b46');
+      for (const l of [rx, rx + rw - 1]) R(l, 110, 1, 3, '#714624');
+      if (wx.rain < 0.15 && wx.snow < 0.15) for (let q = 0; q * 5 + 5 <= rw; q++) {
+        if (lv === 3 && q === 2) continue;      // the third peg stands behind a column
+        bathTowel(ctx, T, rx + 1 + q * 5, 111, 8 + q % 2 * 2, wx.gust);
+      }
+      R(x + w - 4, 125, 1, 3, Math.floor(T * 5) % 2 ? '#79a8cc' : '#c8e8f8');
+      if (lv === 3) for (const l of [x - 3, x + 11, x + w - 16, x + w - 2]) {
+        R(l + 5, 90, 2, 38, 'rgba(59,39,19,.20)');
+        column(l, 89, 39); R(l, 91, 5, 1, '#c39b4b'); R(l, 92, 5, 2, '#29618b'); R(l, 124, 5, 1, '#baa77a');
+      }
     }
-    else {
-      y = walls(x, w, h, '#dfeaee'); R(x - 3, y - 4, w + 6, 6, OUT); R(x - 2, y - 3, w + 4, 4, '#f4fafb');
-      R(x + 2, y + 3, w - 4, 3, '#3d86c8');                                            // the bathers' blue band
-      if (lv >= 2) { const dw = w - 20; for (let i = 0; i < 6; i++) R(x + 10 + i * 2, y - 5 - i * 3, dw - i * 4, 3, i % 2 ? '#c7d3d6' : '#b3c3c8');
-        for (let i = 0; i < 6; i++) { if (i < 5) { snowOn(x + 10 + i * 2, y - 5 - i * 3, 2, 1, 0); snowOn(x + 8 + dw - i * 2, y - 5 - i * 3, 2, 1, 0); } else snowOn(x + 10 + i * 2, y - 6 - i * 3, dw - i * 4, 2, 0); } }      // snow on the crown of the dome, and on each step of it
-      snowOn(x - 2, y - 4, lv >= 2 ? 12 : w + 4, 2, 0); if (lv >= 2) snowOn(x + w - 10, y - 4, 12, 2, 0);
-      door(x + w / 2 - 6, 12, 30); R(x + 6, GY - 26, 8, 2, '#5aa0d0'); R(x + w - 14, GY - 26, 8, 2, '#5aa0d0');
-      // what a bath needs, along its front: the mouth of the furnace low in the wall, sooty above and red after dark, with
-      // the wood stacked for it; a strigil and the oil flask on their pegs by the door; towels over a rail to dry, taken
-      // in when it rains; and the lead spout the used water runs out of
-      { const fx = x + 3, hot = sky.night > 0.25; R(fx, GY - 13, 5, 5, 'rgba(30,20,10,.16)'); R(fx - 1, GY - 8, 7, 8, '#8a7a6a'); R(fx, GY - 9, 5, 1, '#8a7a6a'); R(fx, GY - 7, 5, 7, '#1c1310'); R(fx + 1, GY - 2, 3, 2, hot ? '#f5a03a' : '#a8452e'); if (hot) { R(fx + 2, GY - 3, 1, 1, '#ffd27a'); fires.push([fx + 2, GY - 3, 8]); }
-        for (let r = 0, nw = Math.floor((w / 2 - 17) / 3); r < 3; r++) for (let q = 0; q < nw - (r > 1 ? 1 : 0); q++) { const lx = x + 10 + q * 3 + (r > 1 ? 1 : 0), ly = GY - 3 - r * 3; R(lx, ly, 3, 3, r % 2 ? '#7a5a2a' : '#8a6a3a'); R(lx + 1, ly + 1, 1, 1, '#c9a878'); }
-        R(x + w / 2 - 9, GY - 22, 1, 6, '#b08d3a'); R(x + w / 2 - 10, GY - 17, 1, 1, '#b08d3a'); R(x + w / 2 - 9, GY - 23, 1, 1, '#5a4334'); R(x + w / 2 - 10, GY - 14, 2, 3, '#8a9a4a'); R(x + w / 2 - 10, GY - 15, 1, 1, '#5a4334');
-        const rx = x + w / 2 + 9, rw = w / 2 - 13; R(rx, GY - 18, rw, 1, '#7a5a2a'); R(rx, GY - 18, 1, 3, '#5e4426'); R(rx + rw - 1, GY - 18, 1, 3, '#5e4426');
-        if (wx.rain < 0.15 && wx.snow < 0.15) for (let q = 0; q * 5 + 5 <= rw; q++) { const tx = rx + 1 + q * 5, th = 8 + (q % 2) * 2, sw = sceneSwing(T, tx, wx.gust || 0, 0.25); sceneCloth(ctx, tx, GY - 17, 4, th, q % 2 ? '#dfe8ec' : '#f2ecd8', sw, GY - 17); sceneCloth(ctx, tx, GY - 17 + th - 2, 4, 1, '#3d86c8', sw, GY - 17); }
-        R(x + w - 5, GY - 4, 3, 2, '#8d9094'); R(x + w - 5, GY - 4, 3, 1, '#b4b8bc'); R(x + w - 4, GY - 2, 1, 2, Math.floor(T * 5) % 2 ? '#9cc4dc' : '#c8e8f8'); }
-      if (lv >= 3) { column(x - 3, GY - 40, 40); column(x + w - 2, GY - 40, 40); column(x + 12, GY - 40, 40); column(x + w - 17, GY - 40, 40); }
-      smoke(x + w / 2, y - (lv >= 2 ? 22 : 4), 3 + lv, '#f4f8f8');
-    }
-    sign(x + w / 2, y - (lv >= 2 ? 32 : lv ? 12 : 7), $t('yard.drawYard.baths_pips', { pips: pips(lv, 3) }));
-    hit(x, y - 12, x + w, GY, { tab: 'ludus', school: true, fac: 'baths' });
+    sign(cx, top - (lv >= 2 ? 8 : 5), $t('yard.drawYard.baths_pips', { pips: pips(lv, 3) }));
+    hit(x, y - Math.max(rise, 12), x + w, GY, { tab: 'ludus', school: true, fac: 'baths' });
   }
   // ---- granary and garden: sacks under a hide, then a store raised off the damp, then beds of greens beside it, then stone and a pig ----
   {
@@ -2454,7 +2629,7 @@ function drawYard(cv, T) {
   { const sl = F.stables | 0, gv = F.stores | 0, bl = F.baths;
     if (sl >= 1) for (let q = 0, sw2 = [0, 38, 46, 52][sl]; q < sw2 / 2; q++) R(416 + Math.floor(wildHash(q, 5, 1530) * (sw2 - 4)), GY + 1 + Math.floor(wildHash(5, q, 1531) * 6), 2 + (q % 2), 1, q % 3 ? '#d9c070' : '#b89a4a');
     for (let q = 0; q < 9; q++) R((gv ? 326 + [0, 38, 46, 54][gv] - 18 : 362) + Math.floor(wildHash(q, 9, 1532) * 14), GY + 1 + Math.floor(wildHash(9, q, 1533) * 4), 1, 1, q % 2 ? '#e6c98a' : '#f0dca8');
-    if (bl >= 1) { const dx0 = 244 + [0, 46, 58, 70][bl] - 4; for (let q = 0; q < 9; q++) R(dx0 + q * 2, GY + q, 5 - (q >> 2), 1, 'rgba(70,45,20,.22)'); for (let q = 1; q < 8; q += 2) R(dx0 + q * 2 + 1, GY + q, 2, 1, 'rgba(200,232,248,.45)'); } }
+    if (bl >= 1) { const dx0 = BATH_X + BATHS[bl].w - 4; for (let q = 0; q < 9; q++) R(dx0 + q * 2, GY + q, 5 - (q >> 2), 1, 'rgba(70,45,20,.22)'); for (let q = 1; q < 8; q += 2) R(dx0 + q * 2 + 1, GY + q, 2, 1, 'rgba(200,232,248,.45)'); } }
   const gl = F.ground, posts = trainingPosts(gl);
   yardStill(ctx, trainingSand, 22, 138, 436, 50, gl);
   if (gl >= 2 && !menu) yardStill(ctx, trainingRing, 182, 145, 236, 32, gl);
@@ -2798,7 +2973,7 @@ function drawYard(cv, T) {
   if ((F.stables | 0) >= 1) staffer('groom', { tunic: '#7a5a2a', hair: '#5a3a22' }, [
     { x: 424, y: GY + 6, wait: 7, item: 'bucket', face: 1 }, { x: 562, y: GY + 13, wait: 5, item: 'sack', face: 1 }, { x: 490, y: GY + 8, wait: 4, item: 'basket', face: -1 }], 13);
   if (F.baths >= 1) staffer('stoker', { tunic: '#5a4a3a', apron: '#3a2a1c', hair: '#1c1310', skin: '#c9966c' }, [
-    { x: 252, y: GY + 5, wait: 9, item: 'basket', face: -1 }, { x: 468, y: GY + 9, wait: 3, item: 'basket', face: 1 }], 13);
+    { x: BATH_X - 3, y: GY + 5, wait: 9, item: 'basket', face: 1 }, { x: 468, y: GY + 9, wait: 3, item: 'basket', face: 1 }], 13);
 
   // resting fighters fill their day: a nap in the shade, a drink at the baths, a word with a friend,
   // a look at the men training. At night they sleep by the brazier; in rain they keep under the eaves.

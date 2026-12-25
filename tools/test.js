@@ -11260,6 +11260,46 @@ test('the training ground: the men can walk around the equipment at every level 
   } finally { yardStill = still; yardForce = force; }
 }));
 
+test('the school baths: steam comes from the vent, the furnace lights after dark and only the open trough freezes', () => wholeGame()(function () {
+  titleEnd();
+  const cv = document.createElement('canvas'), force = yardForce, steam = bathSteam, water = shadeWater, flame = sceneFlame, towel = bathTowel;
+  cv.width = 1180; cv.height = 380;
+  let vents, pools, fires, towels;
+  bathSteam = (ctx, R, t, x, y, ...rest) => { vents.push([x, y]); steam(ctx, R, t, x, y, ...rest); };
+  shadeWater = (ctx, x, y, w, h, ...rest) => {
+    if (x >= 244 && x < 314 && y === 116) pools.push(w);
+    water(ctx, x, y, w, h, ...rest);
+  };
+  sceneFlame = (ctx, t, x, y, ...rest) => {
+    if (x === 250 && y === 126) fires++;
+    flame(ctx, t, x, y, ...rest);
+  };
+  bathTowel = (ctx, t, x, y, ...rest) => { if (y === 111) towels++; towel(ctx, t, x, y, ...rest); };
+  const frame = (u, weather, day) => {
+    G.day = day; yardForce = { u, weather };
+    vents = []; pools = []; fires = towels = 0;
+    const before = JSON.stringify(G);
+    drawYard(cv, 5);
+    assert(before === JSON.stringify(G), 'painting the baths changed the school');
+  };
+  try {
+    for (const lv of [0, 1, 2, 3, 0]) {
+      G.fac.baths = lv;
+      frame(0.3, 'wind', 1);
+      const hit = yardHits.find(h => h.fac === 'baths');
+      assert(hit && hit.school && hit.x0 === 244 && hit.x1 === [278, 290, 302, 314][lv] && hit.y0 === [80, 72, 51, 40][lv] && hit.y1 === YARD.GY, 'the upgrade misses the roof of the baths');
+      assert(vents.length === (lv ? 1 : 0) && (!lv || sceneHit(...vents[0]) === hit), 'the steam does not come from a roof that can be clicked');
+      assert(!fires && towels === [0, 2, 3, 3][lv] && pools.join() === (lv ? '10' : '26'), 'the bath is missing water or drying linen, or the fire is high in daylight');
+      frame(0.86, 'rain', 1);
+      assert(!towels && fires === (lv ? 1 : 0), 'a towel was left in the rain or the evening furnace is wrong');
+      frame(0.4, 'rain', 42);
+      assert(!towels && pools.join() === (lv ? '10' : '') && vents.length === (lv ? 1 : 0), 'snow froze the indoor pool or left the open trough running');
+    }
+  } finally {
+    yardForce = force; bathSteam = steam; shadeWater = water; sceneFlame = flame; bathTowel = towel;
+  }
+}));
+
 test('the infirmary: linen and lamplight for the hurt at home, shutters against the rain', () => wholeGame()(function () {
   titleEnd();
   const cv = document.createElement('canvas'), force = yardForce, glow = sceneGlow, cloth = sceneCloth;
