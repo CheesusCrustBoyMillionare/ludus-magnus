@@ -4613,6 +4613,80 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Province chronicle: the dome, steps and memorial fit the sheet and both walks stay on the paving', () => drawingGame()(function () {
+  newGame(); const p = outPlace('chronicle'), stone = [];
+  provRecordBlocks((x, y, w, h, c) => {
+    assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && x >= p.x - 28 && x + w <= p.x + 23 && y >= p.y - 26 && y + h <= p.y + 7 && c);
+    stone.push([x, y, w, h]);
+  }, p);
+  assert(wildTile(p.x - 29, p.y + 1) === T_ROAD);
+  const paved = (x, y) => stone.some(([px, py, w, h]) => x >= px && x < px + w && y >= py && y < py + h);
+  assert(paved(p.x, p.y));
+  for (let i = 0; i < 240; i++) provRecordFolk(p, i / 10, (x, y) => assert(paved(Math.round(x), Math.round(y)), 'a foot off the path'));
+}));
+test('Province chronicle: the stone takes nine names and the band under the dome takes only the school’s own crowns', () => drawingGame()(function () {
+  newGame(); const p = outPlace('chronicle');
+  for (let n = 0; n <= 12; n++) {
+    G.fallen = Array.from({ length: n }, () => ({}));
+    G.laurels = Array.from({ length: n }, (_, i) => ({ hid: i % 2 ? null : 'rival' }));
+    const before = JSON.stringify(G), names = new Set(), crowns = new Set();
+    provRecordLife((x, y, w, h, c) => {
+      if (x > p.x + 14) {
+        assert(x >= p.x + 17 && x + w <= p.x + 22 && y >= p.y - 7 && y <= p.y - 3);
+        names.add(x + ',' + y);
+      }
+      if (c === '#a8c860') crowns.add(x);
+    }, p, outLook(p), 1);
+    assert(names.size === Math.min(9, n) && crowns.size === Math.min(4, Math.floor(n / 2)) && JSON.stringify(G) === before);
+  }
+}));
+test('Province chronicle: at dusk light comes through the windows and the door, and a lamp burns only for the fallen', () => drawingGame()(function () {
+  newGame(); arenaRaised(); const p = outPlace('chronicle'), ctx = { fillRect() {} };
+  for (const n of [0, 1, 9]) for (const night of [0, 1]) {
+    G.fallen = Array.from({ length: n }, () => ({}));
+    const ink = [], before = JSON.stringify(G);
+    prov.lit = [];
+    drawOutPlaces(ctx, 2, (...a) => ink.push(a), x => x === p.x, night, night, 0);
+    const lit = (x, y) => prov.lit.some((v, i) => i % 3 === 0 && v === x && prov.lit[i + 1] === y && prov.lit[i + 2] > 0);
+    assert(prov.lit.length === night * (n ? 12 : 9));
+    for (const d of [-1, 1]) assert(lit(p.x + d * 9, p.y - 6) === !!night);
+    assert(lit(p.x, p.y - 3) === !!night && lit(p.x + 19, p.y - 1) === !!(night && n));
+    assert(ink.some(a => a[4] === '#fff39a') === !!(night && n) && ink.filter(a => a[4] === '#ffcb63').length === night * 4);
+    assert(JSON.stringify(G) === before);
+  }
+}));
+test('Province chronicle: the clerk meets the visitor at the step and each goes back the way he came', () => drawingGame()(function () {
+  newGame(); const p = outPlace('chronicle');
+  const at = T => {
+    const pair = [];
+    provRecordFolk(p, T, (x, y, o) => pair.push({ x, y, ...o }));
+    return pair;
+  };
+  let last = at(0);
+  assert(last[0].x === p.x - 28 && last[1].x === p.x + 11);
+  for (let i = 1; i <= 24 * 20; i++) {
+    const now = at(i / 20), [guest, clerk] = now;
+    assert(guest.carry === 'roll' && clerk.carry === 'tablet' && clerk.x - guest.x >= 10);
+    for (let k = 0; k < 2; k++) assert(Math.hypot(now[k].x - last[k].x, now[k].y - last[k].y) < 0.16);
+    last = now;
+  }
+  const [guest, clerk] = at(12);
+  assert(!guest.moving && !clerk.moving && guest.face === 'right' && clerk.face === 'left' && guest.y === clerk.y);
+  assert(at(17)[0].face === 'left' && at(17)[1].face === 'right' && last[0].x === p.x - 28 && last[1].x === p.x + 11);
+}));
+test('Province chronicle: the clerk and visitor carry their papers in the rain and leave by nightfall', () => drawingGame()(function () {
+  newGame(); const p = outPlace('chronicle');
+  const folk = (rain, night) => {
+    const colours = [], ctx = { fillRect() { colours.push(this.fillStyle); } };
+    prov.rainy = rain; provRec.begin();
+    drawOutFolk(ctx, 12, (x, y) => Math.abs(x - p.x) < 15 && Math.abs(y - p.y) < 7, night);
+    return colours;
+  };
+  const day = folk(false, 0), rain = folk(true, 0);
+  for (const c of ['#a12822', '#bb8152']) assert(day.includes(c) && rain.includes(c));
+  assert(!day.includes('#5a4a38') && rain.filter(c => c === '#5a4a38').length >= 10 && !folk(false, 1).length);
+}));
+
 test('Province temple: the six columns face the paved way from the north road and all four shrines fit on the same sheet', () => drawingGame()(function () {
   newGame(); wildMap(); const p = outPlace('patrons'), before = JSON.stringify(G), fronts = new Set(), shrines = new Set();
   assert(wildTile(p.x - 21, p.y + 4) === T_ROAD);

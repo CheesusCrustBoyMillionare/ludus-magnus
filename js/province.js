@@ -5461,6 +5461,108 @@ function provTempleLife(R, p, o, T, ctx, lamps) {
   }
 }
 
+// The record house stands off the south road. The path turns by the herb pots and widens
+// into a court in front of the porch and the stone of names.
+function provRecordBlocks(R, p) {
+  const x = p.x, y = p.y, rim = '#eee5cc', face = '#d1c8b4', side = '#9d9486', dark = '#62564c', gold = '#e2af4a';
+  for (let j = 0; j < 4; j++) {
+    const px = x - 28 + j * 4, py = y - 3 + j;
+    R(px, py, 4, 7, '#967c5e'); R(px, py, 4, 6, '#d6c19b');
+    R(px, py + 3, 4, 1, '#b09a76'); R(px + 1, py + (j % 2 ? 1 : 4), 1, 2, '#b09a76');
+    R(px, py, 4, 1, '#e4d1ae');
+  }
+  R(x - 13, y - 1, 36, 8, '#9e8c70');
+  for (let i = 0; i < 2; i++) {
+    const py = y + i * 3;
+    R(x - 13, py, 36, 2, '#d1bb91'); R(x - 13, py + 2, 36, 1, '#bca47c');
+    for (let j = -12 + i * 3; j < 22; j += 6) R(x + j, py, 1, 2, '#b49a72');
+  }
+  // Grey stone laid in courses, with the green and gold of the shelves inside under the cornice.
+  R(x - 13, y - 14, 27, 15, side); R(x - 13, y - 14, 25, 13, face);
+  for (let j = 0; j < 4; j++) {
+    const py = y - 12 + j * 3;
+    R(x - 13, py, 25, 1, '#c2b69e'); R(x - 13, py, 2, 1, rim);
+    for (let q = -12 + j % 2 * 3; q < 12; q += 7) R(x + q, py + 1, 1, 2, '#bdb39f');
+  }
+  R(x - 13, y - 2, 27, 2, '#80796f'); R(x - 13, y - 2, 27, 1, '#b5aa92');
+  R(x - 14, y - 16, 29, 2, '#78818b'); R(x - 14, y - 16, 29, 1, '#d0d8dc');
+  R(x - 13, y - 14, 27, 3, '#415f56'); R(x - 13, y - 11, 27, 1, '#bd8f42');
+  for (const d of [-1, 1]) {
+    R(x + d * 13, y - 14, 1, 3, '#b88c43'); R(x + d * 9, y - 13, 1, 1, gold);
+    R(x + d * 5, y - 14, 1, 3, '#324937');
+  }
+  // The ribs run from the gilt cap down to the lip of the dome. Its west face catches the light.
+  for (let j = 0; j < 8; j++) {
+    const w = Math.round(11 * Math.sqrt(1 - j * j / 54)), py = y - 17 - j, rib = Math.round(w * 0.56);
+    R(x - w, py, w * 2 + 1, 1, '#596476'); R(x - w, py, w + rib, 1, j > 4 ? '#b4c1cd' : '#96a6b6');
+    R(x + 1, py, rib - 1, 1, j > 4 ? '#97a8bc' : '#758598');
+    R(x - w + 1, py, Math.max(1, w - rib - 1), 1, '#ced8de');
+    R(x - rib, py, 1, 1, '#697c91'); R(x + rib, py, 1, 1, '#a9b7c1'); R(x, py, 1, 1, '#dce1e1');
+    if (j === 3) for (const q of [-8, -3, 2, 7]) R(x + q, py, 2, 1, '#707e8e');
+  }
+  R(x - 11, y - 17, 23, 1, '#48566a'); R(x - 2, y - 24, 5, 1, '#b48138');
+  R(x - 1, y - 25, 3, 1, gold); R(x, y - 26, 1, 2, '#ffe495');
+  // An open door under a sealed roll, flanked by two arched windows with bronze lattices.
+  R(x - 4, y - 10, 9, 9, dark); R(x - 2, y - 10, 5, 9, '#35261f');
+  R(x - 4, y - 14, 9, 4, '#2e433e'); R(x - 3, y - 13, 7, 2, '#e2d7b8');
+  R(x, y - 13, 1, 3, '#a12822'); R(x, y - 12, 1, 1, gold);
+  for (const d of [-1, 1]) {
+    const cx = x + d * 4, wx = x + d * 9;
+    R(x + d * 3, y - 14, 1, 4, rim);
+    R(cx - 1, y - 10, 3, 1, rim); R(cx, y - 9, 1, 8, rim); R(cx - 1, y - 2, 3, 1, face);
+    R(x + d * 3, y - 8, 1, 6, '#80502e'); R(x + d * 3, y - 5, 1, 1, gold);
+    R(wx - 3, y - 8, 7, 5, side); R(wx - 2, y - 9, 5, 1, rim); R(wx - 1, y - 10, 3, 1, rim);
+    R(wx - 2, y - 8, 5, 5, '#40332a'); R(wx - 1, y - 9, 3, 1, '#40332a');
+    R(wx, y - 8, 1, 5, '#89694a'); R(wx - 2, y - 6, 5, 1, '#89694a'); R(wx - 3, y - 3, 7, 1, rim);
+  }
+  for (let j = 0; j < 2; j++) {
+    R(x - 5 - j, y - 1 + j * 2, 11 + j * 2, 2, side); R(x - 5 - j, y - 1 + j * 2, 11 + j * 2, 1, rim);
+  }
+  for (const dx of [-21, -16]) {
+    R(x + dx - 1, y - 4, 3, 3, '#a54c2d'); R(x + dx - 2, y - 4, 5, 1, '#db824b');
+    R(x + dx - 1, y - 6, 3, 2, '#43613a'); R(x + dx - 2, y - 6, 2, 1, '#739044'); R(x + dx, y - 7, 1, 2, '#8aa247');
+  }
+  const sx = x + 19;
+  R(sx - 3, y - 1, 7, 3, side); R(sx - 3, y - 1, 7, 1, rim);
+  R(sx - 3, y - 10, 7, 9, '#c0b39b'); R(sx - 3, y - 10, 1, 9, rim); R(sx + 3, y - 10, 1, 9, '#7e7368');
+  R(sx - 3, y - 11, 7, 1, face); R(sx - 2, y - 12, 5, 1, rim); R(sx - 1, y - 13, 3, 1, rim);
+  R(sx - 2, y - 9, 5, 1, dark); R(sx, y - 11, 1, 2, '#ae7834');
+}
+
+// As on the shelves inside, there is room for the last nine fallen and four crowns of the school's own.
+// Cut the names after the snow has settled, so that a new one shows that very week.
+function provRecordLife(R, p, o, T, ctx, lamps) {
+  const x = p.x, y = p.y, names = Math.min(9, G.fallen.length), sx = x + 19;
+  for (let i = 0; i < names; i++) {
+    const col = i % 3;
+    R(sx - 2 + col * 2, y - 7 + Math.floor(i / 3) * 2, col === 0 ? 2 : 1, 1, col === 1 ? '#8a7865' : '#5c5041');
+  }
+  let crowns = 0;
+  for (const laurel of G.laurels || []) {
+    if (laurel.hid) continue;
+    const cx = x + [-7, 7, -11, 11][crowns++];
+    R(cx - 1, y - 14, 1, 2, '#a8c860'); R(cx + 1, y - 14, 1, 2, '#83a550'); R(cx, y - 12, 1, 1, '#f0bd54');
+    if (crowns === 4) break;
+  }
+  if (!o.lit) return;
+  const glow = (px, py, r) => {
+    if (lamps) provGlow(ctx, px, py, r, '255,172,76', ((0.036 + Math.sin(T * 8 + px) * 0.006) * lamps).toFixed(3));
+  };
+  for (const d of [-1, 1]) {
+    const wx = x + d * 9;
+    for (const dx of [-2, 1]) {
+      R(wx + dx, y - 8, 2, 2, '#d57b33'); R(wx + dx, y - 5, 2, 2, '#ffcb63');
+    }
+    R(wx - 1, y - 9, 3, 1, '#d57b33'); glow(wx, y - 6, 10);
+  }
+  R(x - 2, y - 4, 5, 3, '#9c5126'); R(x - 1, y - 5, 3, 4, '#e39437'); R(x, y - 5, 1, 3, '#ffe897');
+  R(x - 2, y - 1, 5, 1, '#f8bb65'); R(x - 1, y + 1, 3, 1, '#ffdb8d'); glow(x, y - 3, 10);
+  if (names) {
+    const h = Math.sin(T * 11 + sx) > 0 ? 2 : 1;
+    R(sx - 1, y, 3, 1, '#754027'); R(sx, y - h, 1, h, '#fff39a'); glow(sx, y - 1, 7);
+  }
+}
+
 // The arena, the temple, the record house and the tavern (OUT_PLACES, in wilds.js) stand outside the town, a bowshot
 // from its east gate. Like the town they are drawn live, because they change: the arena is as great as the school's
 // name has made the games (arenaLevel, in village.js: a pit, a ring of timber, an amphitheatre of stone, the great
@@ -5505,18 +5607,16 @@ function drawOutPlace(p, T, R, o, ctx) {
       sceneLay(ctx, saved.cv, ox, oy, scale);
     } else provTempleBlocks(R, p, o.shrine);
   } else if (p.key === 'chronicle') {
-    // ----- the record house: grey stone under a dome, and the stone by its door where the names are cut -----
-    R(x - 11, y + 1, 26, 2, 'rgba(0,0,0,.2)');
-    R(x - 12, y - 11, 24, 12, '#d6d0c0'); R(x - 12, y - 11, 1, 12, '#e8e2d2'); R(x + 10, y - 11, 2, 12, '#b8b2a2'); R(x - 12, y, 24, 1, '#a8a292');
-    for (let q = 0; q < 12; q += 3) R(x - 11 + hv(q) * 18, y - 9 + q % 8, 3, 1, '#c8c2b2');
-    R(x - 13, y - 13, 26, 2, '#8f97a0'); R(x - 13, y - 13, 26, 1, '#aab2ba');                                                               // the cornice
-    for (let dy = -7; dy <= 0; dy++) { const w = Math.round(9 * Math.sqrt(1 - (dy * dy) / 56)); R(x - w, y - 13 + dy, w * 2, 1, dy < -4 ? '#b8c0c8' : '#a0a8b0'); if (w > 3) R(x - w + 1, y - 13 + dy, 3, 1, '#ccd4da'); if (w > 2) R(x + w - 2, y - 13 + dy, 2, 1, '#7d858e'); }      // the dome
-    R(x - 1, y - 22, 2, 2, '#e3b04a');
-    R(x - 3, y - 8, 6, 9, '#5a4326'); R(x - 2, y - 7, 4, 8, '#3a2416'); R(x - 3, y - 9, 6, 1, '#8f97a0'); if (lit) R(x - 1, y - 4, 2, 3, '#f5c04a');
-    for (const q of [-9, 6]) { R(x + q, y - 8, 3, 4, '#3a2e24'); R(x + q, y - 8, 3, 1, '#8a7a5a'); if (lit) R(x + q + 1, y - 7, 1, 2, '#f5c04a'); }
-    R(x - 4, y + 1, 8, 1, '#b8b2a2');
-    R(x + 15, y - 7, 4, 8, '#c9c2ae'); R(x + 15, y - 7, 1, 8, '#e4ddc8'); R(x + 15, y - 8, 4, 1, '#e4ddc8'); for (let q = 0; q < 3; q++) R(x + 16, y - 5 + q * 2, 2, 1, '#8a8478');      // the stone of names
-    torch(x - 6, y + 1);
+    const scale = ctx && typeof sceneKeeps === 'function' && sceneKeeps(ctx);
+    if (scale) {
+      const ox = p.x - 28, oy = p.y - 26;
+      if (!prov.recordWalls || prov.recordWalls.scale !== scale) {
+        const [cv, c] = sceneKeep(51, 33, scale);
+        provRecordBlocks((px, py, w, h, col) => { c.fillStyle = col; c.fillRect(px - ox, py - oy, w, h); }, p);
+        prov.recordWalls = { cv, scale };
+      }
+      sceneLay(ctx, prov.recordWalls.cv, ox, oy, scale);
+    } else provRecordBlocks(R, p);
   } else {
     // ----- the tavern: timber and plaster under brown tile, a vine over its yard, and its sign out -----
     R(x - 11, y + 1, 26, 2, 'rgba(0,0,0,.2)');
@@ -5550,6 +5650,7 @@ function drawOutPlaces(ctx, T, R, inView, night, lamps, snowOn) {
       ctx.globalAlpha = snowOn; ctx.drawImage(cap, ox, oy); ctx.globalAlpha = 1; }
     if (arena) provArenaLife(R, arena, o, T, ctx, lamps);
     else if (p.key === 'patrons') provTempleLife(R, p, o, T, ctx, lamps);
+    else if (p.key === 'chronicle') provRecordLife(R, p, o, T, ctx, lamps);
     else if (lamps) provGlow(ctx, p.x, p.y - 3, 13, '255,180,90', (0.05 * lamps).toFixed(3));
   }
 }
@@ -5569,9 +5670,18 @@ function provTempleFolk(p, T, man) {
   const v = (T + 2) % 16, k = Math.min(v, 16 - v);
   man(p.x + 7 + Math.min(k, 6) * 1.5, p.y + 4, { face: k >= 6 || v > 8 ? 'left' : 'right', moving: k < 6, walk: T * 4, tunic: '#f1ead8', hair: '#c9c2b2', skin: '#d9a57c' });
 }
+// The visitor brings a roll from the south road. The clerk comes down with his tablet,
+// hears the visitor at the step and goes back to the stone while the visitor returns to the road.
+function provRecordFolk(p, T, man) {
+  const u = T % 24, t = Math.min(u, 24 - u), back = u >= 16, onRoad = t < 8;
+  const dx = Math.min(23, t * 23 / 8), rise = Math.min(3, dx / 4);
+  man(p.x - 28 + dx, p.y + 1 + rise, { town: true, face: back ? 'left' : 'right', moving: onRoad, walk: T * 6, tunic: '#345875', hair: '#492d1f', carry: 'roll' });
+  const k = clamp(t - 5, 0, 3);
+  man(p.x + 11 - k * 2, p.y + 2 + k * 2 / 3, { town: true, face: back || k === 0 ? 'right' : 'left', moving: k > 0 && k < 3, walk: T * 5, tunic: '#e8dcc0', stripe: '#4c6a5e', hair: '#8a8a8a', carry: 'tablet' });
+}
 // Whoever is about them, standing for himself among the travellers and the column (provRec): the school's own men at
 // liberty outside the tavern, a priest and a visitor at the temple, the town going in at the arena on a games week and an old
-// watchman at its gate in a month without any, a clerk at the record house door.
+// watchman at its gate in a month without any, a clerk hearing a visitor at the record house.
 function drawOutFolk(ctx, T, inView, night) {
   if (night > 0.6) return;
   provRec.fade(clamp((0.6 - night) / 0.22, 0, 1));      // (they are not all there one moment and gone the next)
@@ -5587,7 +5697,7 @@ function drawOutFolk(ctx, T, inView, night) {
     ctx.restore();
   }
   provTempleFolk(Tp, T, man);
-  man(Ch.x + 8, Ch.y + 2, { tunic: '#e8dcc0', hair: '#8a8a8a', face: Math.sin(T * 0.3) > 0.5 ? 'right' : 'down' });
+  provRecordFolk(Ch, T, man);
   G.roster.filter(g => !g.away && g.injury <= 0 && g.activity === 'rest').slice(0, 3).forEach((g, i) => man(Tv.x + 13 + i * 5, Tv.y + 3 + (i % 2) * 2, { tunic: '#c23b2e', hair: g.look.hair, skin: g.look.skin, face: i % 2 ? 'left' : 'right' }));
   man(Tv.x - 9, Tv.y + 3, { tunic: '#7a7a3a', hair: '#2a1c14', face: Math.sin(T * 0.4) > 0 ? 'right' : 'down' });
   provRec.fade(1);
