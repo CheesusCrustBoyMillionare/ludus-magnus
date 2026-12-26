@@ -5938,6 +5938,96 @@ test('the province: the map keeps a sheet of its water, and hands the graphics c
   yardForce = null;
 }));
 
+test('Province standard: the pole stands fast and the wind catches both pennants and the point', () => drawingGame()(function () {
+  newGame();
+  const flag = (wind, t) => {
+    provWind = () => wind;
+    const rows = Array.from({ length: 23 }, () => Array(19).fill(''));
+    provStandard({}, (x, y, w, h, c) => {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && x >= -9 && x + w <= 10 && y >= -39 && y + h <= -16, 'the cloth left its dry patch');
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) rows[j + 39][i + 9] = c;
+    }, { x: 0, y: 0 }, t);
+    assert(rows[5].every(Boolean) && rows.every(row => row.some(Boolean)));
+    return [rows.slice(0, 7), rows.slice(7, 18).map(r => r.slice(0, 3)), rows.slice(7, 18).map(r => r.slice(-3)), rows.slice(18)].map(r => JSON.stringify(r));
+  };
+  const still = flag(0, 0);
+  assert(still.join() === flag(0, 0.6).join(), 'the cloth stirs without wind');
+  const gust = Array.from({ length: 24 }, (_, j) => flag(1, j / 20));
+  assert(gust.every(a => a[0] === still[0]));
+  for (const i of [1, 2, 3]) assert(new Set(gust.map(a => a[i])).size > 2, 'part of the cloth never moved');
+}));
+test('Province standard: the offset stitches run back to the leader on foot and in the saddle', () => drawingGame()(function () {
+  newGame();
+  for (const m of [0, 1, 3]) for (const dx of [-28, -21, 0, 21, 28]) {
+    G.fac.stables = m;
+    const below = [], F = { x: 100.2, y: 99.9 }, y = m ? 95 : 100;
+    provStandard({}, (u, v, w, h) => {
+      if (v >= y - 16 && w === 1 && h === 1) below.push(u);
+      else if (v < y - 16) assert(Math.abs(u - 100 - dx) <= 9 && v >= y - 39);
+    }, F, 2, dx);
+    assert(below.length === (dx ? 3 : 0) && below.every((x, i) => x === 100 + dx - Math.round(dx * (i + 1) / 4)));
+  }
+}));
+test('Province standard: the shadow banks and folds with the wings and the tail clears the pole', () => drawingGame()(function () {
+  for (const level of [1, 2, 3]) for (const d of [-1, 1]) {
+    const shadows = new Set();
+    for (let i = 0; i < 64; i++) {
+      const a = i * Math.PI / 32, ground = Math.round((22 + level * 9) * Math.sin(a) * 0.45);
+      const dark = [], bird = [];
+      eagleFlight((x, y, w, h, c) => {
+        if (c.startsWith('rgba')) dark.push([x - 6, y - ground, w, h]);
+        else { bird.push([x, y, w, h]); assert(y + h <= -44, 'the eagle struck the mounted standard'); }
+      }, 0, ground, level, d, a * 5, 0, Math.cos(a));
+      const edges = r => [Math.min(...r.map(p => p[0])), Math.max(...r.map(p => p[0] + p[2]))];
+      assert(edges(dark).join() === edges(bird).join(), 'a wing has left its shadow');
+      shadows.add(JSON.stringify(dark));
+    }
+    assert(shadows.size > 8, 'the bird casts a still shadow');
+  }
+}));
+test('Province standard: a feather stays with the wing through a fast stroke and a tight turn', () => drawingGame()(function () {
+  for (const lv of [1, 2, 3]) for (const bank of [-1, 0, 1]) for (let t = 0; t < 36; t++) {
+    const dots = new Set();
+    eagleFlight((x, y, w, h, c) => {
+      if (!c.startsWith('rgba')) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) dots.add((y + j) * 64 + x + i);
+    }, 0, 100, lv, t % 2 ? 1 : -1, t * Math.PI / 18, bank ? 0 : 1, bank);
+    const todo = [dots.values().next().value];
+    while (todo.length) {
+      const p = todo.pop();
+      if (dots.delete(p)) for (const step of [-65, -64, -63, -1, 1, 63, 64, 65]) todo.push(p + step);
+    }
+    assert(!dots.size, 'loose feather at level ' + lv + ', bank ' + bank + ', stroke ' + t);
+  }
+}));
+test('Province standard: gold only on the known side of the fog, at the reach she has earned', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), show = (F, a) => {
+    const marks = [];
+    provEagleReach((x, y, w, h, c) => {
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) {
+        const d = Math.hypot(i - F.x, j - F.y);
+        assert(d <= wildSight() && d >= wildSight() - 8 && wildSeen(i, j), 'a mark outside the reach or in the fog');
+      }
+      marks.push([x, y, c]);
+    }, F, a);
+    return JSON.stringify(marks);
+  };
+  for (let lv = 1; lv <= 3; lv++) {
+    G.fac.eagle = lv;
+    assert(wildSight() === WILD.SEE + lv * 20);
+    for (const F of [{ x: 1190, y: 910 }, { x: 4, y: 4 }, { x: WILD.W - 5, y: WILD.H - 8 }]) {
+      M.fog.fill(0);
+      assert(show(F, 0) === '[]');
+      wildReveal(F.x, F.y);
+      const before = JSON.stringify(G), first = show(F, 0);
+      assert(first !== '[]' && (F.x !== 1190 || first !== show(F, Math.PI)));
+      assert(before === JSON.stringify(G), 'the marks changed what is known');
+      M.fog.fill(255);
+      assert(show(F, 0) === '[]', 'gold left on a fully explored map');
+    }
+  }
+}));
+
 test('the hunting eagle: a wider circle, a higher flight, a moving shadow and no bird on the chart', () => (paintedLand || drawingGame())(function () {
   if (!prov.land) { newGame(); wildMap(); provLand(); }
   const cv = document.createElement('canvas'), fly = eagleFlight, prev = prov.eagleAt;

@@ -7937,10 +7937,12 @@ function provRose(ctx, x, y) {
 }
 
 
-// A small standard to pick the lanista out among the trees. His figure, and the men walking behind him,
-// stay where they are. The crossbar is fixed, but the tail of the cloth goes with the same wind as the trees.
+// The head of the pole and the crossbar stand fast. A gust out of the west catches
+// the two narrow pennants first, then carries the eagle and the point of the cloth with it.
 function provStandard(ctx, R, F, T, offset = 0) {
-  const x = Math.round(F.x) + offset, y = Math.round(F.y) - (G.fac && G.fac.stables ? 5 : 0), flap = provFlap(x, y, T);
+  const x = Math.round(F.x) + offset, y = Math.round(F.y) - (G.fac && G.fac.stables ? 5 : 0);
+  const gust = prov.gustNow || 0, wind = Math.min(1, provWind(x, y, T, gust) + gust * 0.4), wave = T * 6 + x * 0.04;
+  const ink = '#451c10', bronze = '#ba6223', gold = '#ffbf43', light = '#fff2a1';
   provDry(ctx, x - 9, y - 39, 19, 23);
   if (offset) {      // three gold stitches lead from the foot of the cloth to the one it belongs to
     provDry(ctx, Math.min(x, Math.round(F.x)) - 1, y - 16, Math.abs(offset) + 3, 5);
@@ -7949,16 +7951,30 @@ function provStandard(ctx, R, F, T, offset = 0) {
       R(px - 1, y - 17 + j, 3, 3, '#48220d'); R(px, y - 16 + j, 1, 1, '#ffdc83');
     }
   }
-  R(x - 1, y - 36, 3, 20, '#421d0a'); R(x, y - 38, 1, 22, '#ffd773');
-  R(x - 1, y - 37, 3, 2, '#ffe9a0'); R(x - 9, y - 34, 19, 3, '#48220d');
-  R(x - 9, y - 34, 19, 1, '#ffdc83');
-  for (let j = -7; j <= 7; j++) {
-    const h = 15 - Math.round(Math.abs(j) * 0.5) + (j > 2 ? flap : 0);
-    R(x + j, y - 32, 1, h + 1, '#4f1509'); R(x + j, y - 32, 1, h, '#f6b74a');
-    if (Math.abs(j) < 7) R(x + j, y - 32, 1, h - 1, j % 4 ? '#ac2413' : '#8b130b');
+  R(x - 1, y - 38, 3, 22, ink); R(x, y - 39, 1, 23, ink); R(x, y - 38, 1, 21, gold);
+  R(x - 2, y - 37, 5, 2, ink); R(x - 1, y - 37, 3, 2, bronze); R(x, y - 37, 1, 2, light);
+  R(x - 9, y - 34, 19, 3, ink); R(x - 8, y - 34, 17, 2, bronze); R(x - 8, y - 34, 17, 1, gold);
+  for (const d of [-1, 1]) {
+    R(x + d * 8 - 1, y - 35, 3, 4, ink); R(x + d * 8 - 1, y - 34, 2, 2, gold); R(x + d * 8, y - 34, 1, 1, light);
+    const length = 10 - Math.round(wind * (1 + Math.sin(wave + d)));
+    for (let j = 0; j < length; j++) {
+      const pull = Math.round(wind * j * (0.24 + 0.14 * Math.sin(wave - j * 0.6 + d)));
+      const u = x + Math.min(8, d * (j < 5 ? 8 : 7) + pull), v = y - 31 + j;
+      R(u - 1, v, 3, 2, ink); R(u, v, 1, 1, j === 2 || j >= length - 2 ? gold : '#ed4820');
+    }
   }
-  for (const d of [-1, 1]) for (let j = 1; j <= 5; j++) R(x + j * d, y - 27 - Math.floor(j / 2), 1, 5 - Math.floor(j / 2), '#ffdf85');
-  R(x - 1, y - 29, 2, 1, '#fff3b0'); R(x, y - 28, 1, 8, '#ffe79a');
+  // The two wings are sewn into the folds. The stitches at the shoulders catch the light.
+  const stitch = ['#.......#', '##..##.##', '###.#.###', '#.#####.#', '.#.###.#.', '..#.#.#..', '....#....', '...###...', '....#....'];
+  for (let j = 0; j < 15; j++) {
+    const fold = Math.sin(wave - j * 0.43), u = x + Math.round(j * wind * (0.1 + fold * 0.07)), v = y - 32 + j;
+    const a = j < 11 ? 6 : [5, 4, 2, 1][j - 11];
+    R(u - a, v, a * 2 + 1, 2, ink); R(u - a + 1, v, a * 2 - 1, 1, j === 14 ? light : gold);
+    if (a < 3) continue;
+    R(u - a + 2, v, a * 2 - 3, 1, '#a31910');
+    R(u - a + 2, v, 2, 1, '#d43016'); R(u + a - 2, v, 1, 1, '#761011');
+    const row = stitch[j - 2];
+    if (row) for (let i = 0; i < row.length; i++) if (row[i] === '#') R(u - 4 + i, v, 1, 1, j === 3 || j === 5 || fold * wind > 0.6 ? light : '#ffdb70');
+  }
 }
 
 // The light high over the land crosses the view more slowly than the ground underfoot.
@@ -8953,42 +8969,68 @@ function provEagle(R, F, T, el) {
   const dx = E.vx - Math.sin(an) * speed * rr;
   if (Math.abs(dx) > 2) E.head = dx > 0 ? 1 : -1;
   // At the edge of the province she circles inland, with room for both wingtips and her shadow.
-  const cx = clamp(E.x, 14 + rr, WILD.W - 19 - rr), cy = clamp(E.y, 80 + rr * 0.45, WILD.H - 8 - rr * 0.45);
+  const cx = clamp(E.x, 14 + rr, WILD.W - 19 - rr), cy = clamp(E.y, 87 + rr * 0.45, WILD.H - 8 - rr * 0.45);
   const x = Math.round(cx + Math.cos(an) * rr), y = Math.round(cy + Math.sin(an) * rr * 0.45);
+  provEagleReach(R, F, an);
   eagleFlight(R, x, y, el, E.head, E.wing, going, Math.cos(an) * (1 - going));
+}
+
+// A broken line of gold where the bird can see as far as the fog. A stitch catches
+// the light as she turns past it. Nothing is written on unexplored ground or at the edge of the map.
+function provEagleReach(R, F, an) {
+  const r = wildSight();
+  for (let i = 0; i < 16; i++) {
+    const a = i * Math.PI / 8, dx = Math.cos(a), dy = Math.sin(a);
+    const u = F.x + dx * (r + WILD.FOG), v = F.y + dy * (r + WILD.FOG);
+    if (u < 0 || v < 0 || u >= WILD.W || v >= WILD.H || wildSeen(u, v)) continue;
+    const lit = Math.cos(an - a) > 0.94;
+    for (let j = -3; j <= 3; j++) {
+      const k = Math.abs(j), h = r - (k < 2 ? 4 : 6);
+      const x = Math.round(F.x + dx * h - dy * j * 2), y = Math.round(F.y + dy * h + dx * j * 2);
+      if (!wildSeen(x, y) || !wildSeen(x, y + 1)) continue;
+      if (k < 2 && (lit || i % 4 === 0) && wildSeen(x - 1, y) && wildSeen(x + 1, y) && wildSeen(x, y - 1)) {
+        R(x - 1, y, 3, 1, '#4b2213'); R(x, y - 1, 1, 3, '#4b2213');
+      } else R(x, y + 1, 1, 1, 'rgba(68,33,14,.75)');
+      R(x, y, 1, 1, lit ? '#fff5c2' : k < 2 ? '#ffce58' : '#ffe7a5');
+    }
+  }
 }
 
 function eagleFlight(R, x, ground, el, d, beat, going, bank) {
   const { ink, pinion, back, mantle, neck, bill, red } = EAGLE_COAT;
-  // She holds her wings out for a glide between strokes until she has to catch up.
-  const lift = Math.min(1 + going * 3, Math.sin(beat) * (2 + 2 * going)), span = 4 + el * 2 - Math.round(Math.abs(lift) / 3);
-  // Even on the near side of her circle she clears the standard over a halted column.
-  const y = ground - 56 - el * 4, sx = x + 6, sy = ground + 4, shade = 'rgba(0,0,0,.19)';
-  R(sx - span, sy, span * 2 + 1, 1, shade); R(sx - 1, sy - 1, 3, 1, shade);
-  R(sx - 2, sy + 1, 5, 1, shade); R(sx - d - 1, sy + 2, 3, 1, shade);
-  // A raised wrist and long, parted pinions. The inside wing drops on the turn.
+  // She glides between strokes. The wrists turn before the long feathers follow.
+  const stroke = Math.min(0.42 + going, Math.sin(beat)), tips = Math.min(0.42 + going, Math.sin(beat - 0.6));
+  const span = 9 + el, y = ground - 60 - el * 5, sx = x + 6, sy = ground + 4;
+  const shade = el === 3 ? 'rgba(32,19,17,.25)' : 'rgba(32,19,17,.31)';
+  R(sx - 1, sy, 3, 2, shade); R(sx - 1 + d, sy - 2, 3, 2, shade); R(sx - 1 - d, sy + 2, 3, 2, shade);
   for (const side of [-1, 1]) {
-    const rise = lift + 2 * side * bank;
-    R(sx + side * (span + 1), sy - (rise > 0 ? 1 : 0), 1, 2, shade);
-    for (let i = 2; i <= span; i++) {
-      const u = x + i * side, v = y - 2 - Math.round(rise * (i - 1) / span);
-      R(u, v, 1, i === span ? 3 : 4 + i % 2, ink);
-      R(u, v, 1, 3, i > span - 2 ? pinion : back);
-      R(u, v, 1, 1, i > span - 2 ? back : mantle);
-      if (i === span - 2) R(u, v + 1, 1, 1, neck);
-      if (i === span) {
-        R(u, v - 1, 1, 1, pinion);
-        R(u + side, v - 2, 1, 2, ink); R(u + side, v + 1, 1, 1, ink); R(u + 2 * side, v + 1, 1, 1, ink);
+    const tilt = side * bank, rise = stroke * (3 + going) + 3 * tilt;
+    const reach = span - Math.round(1.5 * Math.abs(stroke) + Math.max(0, -tilt));
+    for (let i = 2; i <= reach; i++) {
+      const along = (i - 1) / (reach - 1), end = reach - i, u = x + i * side;
+      const lift = Math.min(1, along * 2) * rise + Math.max(0, along * 2 - 1) * (tips * 2.5 - 0.5);
+      const v = y - 2 - Math.round(lift), h = end < 3 ? 2 + end : 5 + i % 2;
+      // The shadow narrows with the wing and bends at the same wrist.
+      R(sx + side * i, sy - 1 - Math.round(lift * 0.35), 1, end < 2 ? 1 : 2 + i % 2, shade);
+      R(u, v, 1, h, ink);
+      if (end < 3) {
+        R(u, v, 1, 1, pinion);
+        R(u, v - 2, 1, end ? 2 : 1, ink);
+        if (end === 1) R(u, v - 1, 1, 1, pinion);
+      } else {
+        R(u, v + 1, 1, h - 2, pinion); R(u, v + 1, 1, 2, back);
+        R(u, v + 1, 1, 1, end === 3 ? neck : mantle);
       }
     }
   }
-  // The pale head, hooked bill and barred fan of the tail.
+  // A barred fan, pale hood and hooked bill. The trained bird wears the school colours.
   const P = (u, v, w, h, c) => R(x + (d > 0 ? u : 1 - u - w), y + v, w, h, c);
-  P(-2, 1, 3, 3, pinion); P(-3, 3, 5, 1, ink); P(-2, 4, 3, 1, ink); P(-2, 3, 3, 1, neck);
-  P(-2, -2, 5, 4, ink); P(-1, -2, 3, 5, back); P(-1, -1, 1, 3, mantle);
-  P(0, -4, 3, 4, ink); P(0, -3, 4, 4, ink); P(0, -3, 3, 3, neck);
-  P(1, -4, 2, 1, '#fff8db'); P(2, -3, 1, 1, ink);
-  P(3, -2, 2, 1, bill); P(4, -1, 1, 1, bill); P(4, 0, 1, 1, ink);
+  P(-3, 2, 4, 4, ink); P(-4, 4, 6, 2, ink); P(-3, 6, 4, 1, ink);
+  P(-2, 2, 2, 2, pinion); P(-3, 4, 4, 1, neck); P(-2, 5, 2, 1, back);
+  P(-2, -2, 5, 5, ink); P(-1, -2, 3, 5, back); P(-1, -1, 1, 3, mantle);
+  P(-1, -4, 5, 5, ink); P(0, -5, 3, 1, ink); P(0, -3, 5, 4, ink);
+  P(0, -4, 3, 4, neck); P(0, -4, 3, 1, '#fff8db'); P(2, -3, 1, 1, ink);
+  P(3, -2, 2, 1, bill); P(4, -1, 1, 1, bill);
   if (el > 1) P(0, 1, 1, 1, bill);
   if (el === 3) { P(1, 2, 1, 2, red); P(Math.cos(beat) > 0 ? 0 : 1, 4, 1, 2, red); }
 }

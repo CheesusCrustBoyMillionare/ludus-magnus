@@ -589,9 +589,12 @@ function siteLive(s) {
 const siteShown = s => !!wildMap().marks[s.id] || (!!wildMap().seen[s.id] && (!s.fixed || siteLive(s) || siteDone(s)));
 function wildMark(id, label) { wildMap().marks[id] = label || 1; }
 
+// The gold at the edge of the fog and the ground she uncovers go by the same reach.
+const wildSight = () => WILD.SEE * (1 + 0.2 * facLvl('eagle'));
+
 // Lifts the fog round a spot and notes any place now in sight. Returns true if anything new was uncovered.
 function wildReveal(x, y) {
-  const M = wildMap(), F = WILD.FOG, r = WILD.SEE * (1 + 0.2 * facLvl('eagle'));      // an eagle up sees further than a man on a mule
+  const M = wildMap(), F = WILD.FOG, r = wildSight();
   let changed = false;
   for (let fy = Math.floor((y - r) / F); fy <= Math.floor((y + r) / F); fy++) for (let fx = Math.floor((x - r) / F); fx <= Math.floor((x + r) / F); fx++) {
     if (fx < 0 || fy < 0 || fx >= WILD.FW || fy >= WILD.FH) continue;
