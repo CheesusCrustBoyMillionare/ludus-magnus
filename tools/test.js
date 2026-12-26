@@ -4718,6 +4718,84 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Blackmere: a dark pool moves as water but its peat and the moss above it stay still', () => drawingGame()(function () {
+  const wet = c => { const n = parseInt(c.slice(1), 16); return provWet(n >> 16, n >> 8 & 255, n & 255, true); };
+  assert(MERE_WATER.every(wet));
+  for (let x = 1300; x < 2300; x += 10) for (const small of [true, false]) for (const seed of [0, 0.54, 0.999]) {
+    const dots = new Map();
+    provBlackEye((u, v, w, h, c) => {
+      assert(u >= x && u + w <= x + 10 && v >= 0 && v + h <= 10 && w > 0 && h > 0);
+      assert(wet(c) === (MERE_WATER.includes(c) || c === '#3c7076'), c + ' on the wrong side of the water');
+      for (let i = u; i < u + w; i++) for (let j = v; j < v + h; j++) dots.set(j * 10 + i - x, wet(c));
+    }, x, 0, small, seed);
+    const marks = [...dots.values()];
+    assert(marks.includes(true) && marks.includes(false), 'missing pool or bank');
+  }
+  for (let se = 0; se < 4; se++) provMereBog((x, y, w, h, c) => assert(!wet(c), 'moss swims'), 50, 30, se, 0.1);
+}));
+
+test('Blackmere: the channels in two mudflats join at the same dot from either side', () => drawingGame()(function () {
+  const bank = (x, y, side) => {
+    const edge = new Set();
+    provMereCreek((u, v, w, h, c) => {
+      assert(u >= x && u + w <= x + 10 && v >= y && v + h <= y + 10 && w > 0 && h > 0);
+      if (!MERE_WATER.includes(c)) return;
+      for (let i = u - x; i < u - x + w; i++) for (let j = v - y; j < v - y + h; j++) {
+        if ([j === 0, i === 9, j === 9, i === 0][side]) edge.add(side % 2 ? j : i);
+      }
+    }, x, y, [0, 1, 2, 3].map(i => i === side));
+    return [...edge].sort().join(',');
+  };
+  let open = 0, closed = 0;
+  for (let x = 1300; x < 2250; x += 10) for (const side of [1, 2]) {
+    const a = bank(x, 1410, side), b = side === 1 ? bank(x + 10, 1410, 3) : bank(x, 1420, 0);
+    assert(a === b, 'the banks disagree at ' + x);
+    if (a) open++; else closed++;
+  }
+  assert(open && closed);
+}));
+
+test('Blackmere: the reeds go to gold and neither they nor the bleached forks take the ripple of the pool', () => drawingGame()(function () {
+  const seasons = new Set();
+  for (let se = 0; se < 4; se++) {
+    const tones = new Set();
+    for (let x = 1200; x < 2280; x += 10) {
+      const R = (u, v, w, h, c) => {
+        assert(u >= x && u + w <= x + 10 && v >= -3 && v + h <= 10 && w > 0 && h > 0);
+        if (c[0] !== '#') return;
+        const n = parseInt(c.slice(1), 16);
+        assert(!provWet(n >> 16, n >> 8 & 255, n & 255, true), c + ' swims');
+        tones.add(c);
+      };
+      provMereReeds(R, x, 0, se);
+      provMereSnag(R, x, 0, wildHash(x, 0, 1), wildHash(x, 0, 2));
+    }
+    assert(tones.has('#643622') && tones.has('#d1ae77'));
+    seasons.add([...tones].sort().join(','));
+  }
+  assert(seasons.size === 4, 'the reeds lost a season');
+}));
+
+test('Blackmere: the lilies flower in spring and summer and the ducks leave before the freeze', () => drawingGame()(function () {
+  for (let se = 0; se < 4; se++) {
+    const colours = new Set(), R = (x, y, w, h, c) => colours.add(c);
+    for (const a of [0, 0.9]) for (const b of [0.01, 0.8, 0.9]) provMereFloat(R, 0, 0, se, a, b);
+    assert(colours.has('#ffc5c0') === (se < 2) && colours.has('#fff2da') === (se < 2));
+    assert(colours.has('#f4b649') === (se !== 3) && colours.has('#7d9d3e') === (se !== 3));
+  }
+}));
+
+test('Blackmere: a turning road keeps every plank, including the narrow lane beside it', () => drawingGame()(function () {
+  const band = new Uint8Array(100), dots = new Set();
+  for (let i = 0; i < 10; i++) { band[i * 10 + i] = 1; band[i * 10 + 9 - i] = 2; }
+  const bog = provMereBrush((x, y, w, h) => {
+    assert(w > 0 && h > 0);
+    for (let i = x; i < x + w; i++) for (let j = y; j < y + h; j++) { assert(!band[j * 10 + i]); dots.add(j * 10 + i); }
+  }, band, 10);
+  bog(0, 0, 10, 10, MERE_WATER[1]);
+  assert(dots.size === 80, 'part of the bank was cut away with the road');
+}));
+
 test('Quarry Hills: the limestone follows the brow, no farther than the turf on each row', () => drawingGame()(function () {
   const seen = new Set(), tones = new Set();
   for (let form = 0; form < 6; form++) for (let x = 680; x < 1480; x += 13) {
