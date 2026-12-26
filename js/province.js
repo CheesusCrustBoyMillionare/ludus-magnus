@@ -4116,6 +4116,7 @@ function* provLandSteps(fresh, se) {
   // in here (overs), and those keep all that is in here alive with them: the band of the roads is four million numbers
   // and the list of what was set down twenty thousand entries, and neither is looked at again.
   roadBand = null; feats.length = 0;
+  fresh.hollows = provHollows(fresh, L.t);
   fresh.land = cv;
   return fresh;
 }
@@ -4429,15 +4430,87 @@ function provWind(x, y, T, gust) {
 // west: every streak leans east, and leans further where a front is passing, so that the rain and the trees under it
 // show the same gust. Each drop is seen a little way over where it lands, and where it lands there is a splash on
 // the ground or a ring in the water (drawProvince, with the ground): the same drops, by rainDrops (yard.js).
-const PROV_RAIN = { w: PROV.VW, h: PROV.VH, gy: 0, bottom: PROV.VH, vx: 95, drop: 160, dur: 0.25, seed: 5 };
+const PROV_RAIN = { w: PROV.VW, h: PROV.VH, gy: 0, bottom: PROV.VH, vx: 95, drop: 160, dur: 0.25, seed: 5, count: 218 };
 function provRain(ctx, camX, camY, T, amt, gust) {
   if (!(amt > 0)) return;
-  ctx.fillStyle = `rgba(200,215,235,${(0.5 * amt).toFixed(3)})`;
-  rainDrops(T, amt, 170, PROV_RAIN, (x, y, s) => {      // (x, y: the foot of the streak)
-    if (s >= 0) return;
-    if (provWind(camX + x, camY + y, T, gust) > 0.12) { ctx.fillRect(x - 2, y - 6, 1, 2); ctx.fillRect(x - 1, y - 4, 1, 2); ctx.fillRect(x, y - 2, 1, 2); }
-    else { ctx.fillRect(x - 1, y - 6, 1, 4); ctx.fillRect(x, y - 2, 1, 2); }
+  rainDrops(T, amt, PROV_RAIN.count, PROV_RAIN, (x, y, s) => {
+    if (s >= 0 || x < 0 || x >= PROV.VW || y < 0) return;
+    const g = provWind(camX + x, camY + y, T, gust), step = g > 0.36 ? 2 : 1;
+    // A thin tail in the air and a bead of light at the foot of the streak.
+    ctx.fillStyle = '#bcd5ef'; ctx.globalAlpha = 0.28 * amt;
+    ctx.fillRect(x - 1 - step, y - 8, 1, 3);
+    if (step > 1) ctx.fillRect(x - 2, y - 5, 1, 2);
+    ctx.globalAlpha = 0.57 * amt;
+    ctx.fillRect(x - 1, y - (step > 1 ? 3 : 5), 1, step > 1 ? 2 : 4);
+    ctx.fillStyle = '#edfaff'; ctx.globalAlpha = 0.74 * amt; ctx.fillRect(x, y - 1, 1, 2);
   });
+  ctx.globalAlpha = 1;
+}
+// The same drops at the end of their fall. A ring parts on the water.
+// On land two beads jump out of the dark spot left by the drop.
+function provRainLand(ctx, camX, camY, T, amt) {
+  if (!(amt > 0)) return;
+  rainDrops(T, amt, PROV_RAIN.count, PROV_RAIN, (lx, ly, s) => {
+    if (s < 0 || lx >= PROV.VW) return;
+    const x = camX + lx, y = camY + ly;
+    if (!wildSeen(x, y)) return;
+    const a = (1 - s) * 0.84;
+    if (prov.wash && prov.wash[y * WILD.W + x]) {
+      const r = 1 + Math.floor(s * 4), h = r > 2 ? 2 : 1;
+      for (const d of [-1, 1]) {
+        provRipple(ctx, x + d * r, y, 1, '#d4f4ff', a);
+        provRipple(ctx, x - r + 1, y + d * h, r * 2 - 1, d < 0 ? '#ffffff' : '#9cdaed', a);
+      }
+    } else if (s < 0.75 && wildTile(x, y) !== T_WATER) {
+      ctx.globalAlpha = a * 0.67; ctx.fillStyle = '#243444'; ctx.fillRect(x - 1, y, 3, 1);
+      ctx.globalAlpha = a; ctx.fillStyle = '#e4f5ff';
+      const reach = s < 0.32 ? 1 : 2, rise = Math.round(2 * Math.sin(s * 4));
+      ctx.fillRect(x - reach, y - rise, 1, 1); ctx.fillRect(x + reach, y - rise, 1, 1);
+    }
+  });
+  ctx.globalAlpha = 1;
+}
+
+// Find the hollows once, with the land. Leave the roofs, piers and
+// water clear, and allow two dots for the trees to sway in a gale.
+function provHollows(land, tiles) {
+  const W = WILD.TW, H = WILD.TH, cover = new Uint8Array(W * H), beds = [];
+  for (const o of land.overs) if (o.tree) {
+    const left = Math.max(0, Math.floor(o.x0 / 10)), right = Math.min(W, Math.ceil((o.x1 + 2) / 10));
+    for (let j = Math.max(0, Math.floor(o.y0 / 10)); j < H && j * 10 < o.base; j++) cover.fill(1, j * W + left, j * W + right);
+  }
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const k = tiles[j * W + i], road = k === T_ROAD;
+    if (cover[j * W + i] || (!road && k !== T_MEADOW && k !== T_GRASS)) continue;
+    if (wildHash(i, j, 2320) > (road ? 0.28 : 0.055)) continue;
+    const h = wildHash(j, i, 2321), x = i * 10 + 5, v = j * 10 + 3 + Math.floor(h * 5);
+    const wide = (road ? 3 : 2) - (h > 0.69 ? 1 : 0);
+    const blocked = sheet => provRuns(sheet, x - wide - 2, v - 1, wide * 2 + 4, 4);
+    if (!blocked(land.firm) && !blocked(land.wash)) beds.push({ x, v, h, wide });
+  }
+  return beds;
+}
+// The hollows in a road are wider than the ones on turf. The glint
+// moves back to the middle of a pool as the water dries.
+function provPuddles(ctx, T, x0, y0, wx, sky) {
+  if (!(wx.wet > 0.05) || wx.white > 0.3) return;
+  ctx.fillStyle = '#141e2c'; ctx.globalAlpha = 0.16 * wx.wet; ctx.fillRect(x0, y0, PROV.VW, PROV.VH);
+  const gleam = sky.sun && wx.over < 0.55 ? sky.sunCol : '#c8ecff';
+  for (const { x, v, h, wide } of prov.hollows) {
+    if (v < y0 - 2 || v > y0 + PROV.VH + 1 || x < x0 - 5 || x > x0 + PROV.VW + 5) continue;
+    const a = clamp((wx.wet - 0.16 - 0.28 * h) * 1.7, 0, 1);
+    if (!a || !wildSeen(x, v)) continue;
+    const r = 1 + Math.round(a * wide), u = x - r;
+    ctx.globalAlpha = 0.66 * a; ctx.fillStyle = '#293435';
+    ctx.fillRect(u - 1, v, r * 2 + 2, 1); ctx.fillRect(u, v + 1, r * 2, 1);
+    ctx.fillStyle = '#658ca5'; ctx.fillRect(u, v, r * 2, 1); ctx.fillRect(u + 1, v + 1, r, 1);
+    ctx.fillStyle = '#a9ced7'; ctx.fillRect(u + 1, v - 1, r + 1, 1);
+    const glint = Math.sin(T * 1.6 + h * 19 + wx.rain * Math.sin(T * 5 + h * 11));
+    ctx.globalAlpha = a * (0.62 + 0.27 * glint); ctx.fillStyle = gleam;
+    ctx.fillRect(x - 1 + Math.round(glint * (r - 1)), v, 2, 1);
+    if (r > 2) ctx.fillRect(u, v + 2, 2, 1);
+  }
+  ctx.globalAlpha = 1;
 }
 // Mist, of a morning. It lies where the ground is damp (prov.damp: on the water and the marsh, in the meadows, and a
 // little way up from any bank), in long low banks that drift and thin and close again; thickest as the column sets
@@ -4450,12 +4523,24 @@ function provMist(ctx, T, camX, camY, k) {
     for (let gx = Math.floor(camX / CW) * CW - ((gy / CH) & 1) * (CW / 2); gx < camX + PROV.VW; gx += CW) {      // (each line of it set half a piece along from the one above, as bricks are laid: so that no edge of it stands upright through more than one line)
       const u = Math.max(0, Math.min(TW - 1.001, (gx + 4) / 10 - 0.5)), i0 = Math.floor(u), fu = u - i0, q = row + i0;
       const dm = (damp[q] * (1 - fu) + damp[q + 1] * fu) * (1 - fv) + (damp[q + TW] * (1 - fu) + damp[q + TW + 1] * fu) * fv; if (dm < 8) continue;      // (how damp, read between the tiles, so that a bank has no corners)
-      // banks of it, with clear air between: whole where it is thick, and thinning to shreds at its edges
-      const f = 0.5 + 0.5 * Math.sin((gx - drift) * 0.021 + sy) * Math.cos((gx - drift) * 0.009) * cy, a = Math.min(0.44, k * (dm / 255) * Math.max(0, f * 1.7 - 0.5) * 0.6); if (a < 0.025) continue;
-      if (a < 0.1 && wildHash(gx, gy, 2410) > a * 10) continue;
-      ctx.fillStyle = 'rgba(234,238,236,' + (Math.round(a * 40) / 40).toFixed(3) + ')'; ctx.fillRect(gx, gy, CW, CH);
+      // The top of a bank catches the first warm light, the long folds
+      // under it stay blue. Let the last wisps trail apart across the water.
+      const curl = Math.sin((gx - drift) * 0.029 + gy * 0.23 + sy + 1.7 * Math.cos((gx - drift) * 0.031 + cy));
+      const f = 0.5 + 0.5 * Math.sin((gx - drift) * 0.021 + sy) * Math.cos((gx - drift) * 0.009) * cy;
+      const a = Math.min(0.4, k * (dm / 255) * Math.max(0, f * 1.6 + 0.14 * curl - 0.5) * 0.65);
+      if (a < 0.03) continue;
+      const thin = a < 0.12, r = wildHash(gx, gy, 2410);
+      if (thin && r > a * 9) continue;
+      ctx.globalAlpha = Math.round(a * 32) / 32;
+      ctx.fillStyle = curl > 0.48 ? '#fff5d4' : curl < -0.4 ? '#b9d3e5' : '#e1eaec';
+      ctx.fillRect(gx, gy + (thin ? Math.floor(3 * r) : 0), CW, thin ? 1 : CH);
+      if (curl > 0.8 && a > 0.18) {
+        ctx.globalAlpha = a * 0.44;
+        ctx.fillRect(gx - 3, gy - 1, CW + 5, 1);
+      }
     }
   }
+  ctx.globalAlpha = 1;
 }
 // A spire holds still in a light air. A willow or a birch gives first.
 // The whole crown moves a dot at a time and the lower boughs follow it.
@@ -4695,9 +4780,18 @@ function provGlitter(ctx, T, camX, camY, F, east, col, k) {
       const u = T * 2.4 + q * 0.37 + (y % 7) * 0.13, slot = Math.floor(u), p = u - slot, off = wildHash(y, q + slot * 7, 2350) * 2 - 1;
       const x = Math.round(mid + off * Math.abs(off) * HALF);
       if (x < camX || x >= camX + PROV.VW || wildTile(x, y) !== T_WATER || !wildSeen(x, y) || (wet && !(wet(x + 0.5, y + 0.5) > 0.2))) continue;
-      const a = Math.min(1, Math.sin(p * Math.PI) * 1.25) * k * fade * (1 - Math.abs(off) * 0.4), w = off * off < 0.03 ? 5 : off * off < 0.2 ? 3 : 2;      // (longest and brightest down the middle of the road)
-      provRipple(ctx, x, y, w, col, a);
-      if (a > 0.5) provRipple(ctx, x + 1, y, w - 2 || 1, '#ffffff', a);
+      // Long bars in the middle of the reflection break into pinpoints
+      // towards the banks. Even a bright point must stay on the water.
+      const shine = Math.sin(p * Math.PI) * k * fade, core = Math.abs(off);
+      const w = core < 0.15 ? 7 : core < 0.45 ? 4 : 2, left = x - (w >> 1);
+      provRipple(ctx, left, y, w, col, shine * (1 - core * 0.56));
+      if (shine > 0.48 && core < 0.55) {
+        provRipple(ctx, x - 1, y, 3, '#fffdf1', shine);
+        if (shine > 0.64 && q % 3 === 0) {
+          provRipple(ctx, x, y - 1, 1, '#ffffff', shine);
+          provRipple(ctx, x, y + 1, 1, col, shine);
+        }
+      }
     }
   }
   ctx.globalAlpha = 1;
@@ -4727,18 +4821,43 @@ function provGlow(ctx, x, y, r, rgb, a) {
 }
 // How dark the sheet lies at this hour, 0 to 1: a little at dawn, deepening through dusk, and nearly whole in the night.
 function provGloom(sky) { return Math.max(sky.night * 1.7, campNight() * 0.86); }
+// The far edge of a pool of lamplight is barely brighter than the road.
+// Cut the light out in steps, keeping one mask for each whole radius.
+function provHalo(r) {
+  const kept = prov.halos || (prov.halos = new Map());
+  if (kept.has(r)) return kept.get(r);
+  const h = Math.round(r * 0.75), cv = Object.assign(document.createElement('canvas'), { width: 2 * r + 1, height: 2 * h + 1 });
+  const c = cv.getContext('2d');
+  c.fillStyle = '#000';
+  for (let i = 0; i < 8; i++) {
+    const w = Math.round(r * (1 - i * 0.11));
+    c.globalAlpha = 0.055 + i * 0.064;
+    provDisc(c, r, h, w, Math.round(w * 0.75));
+  }
+  kept.set(r, cv); return cv;
+}
 function provNight(ctx, camX, camY, a, T) {
   if (a < 0.02) return;
   const W = PROV.VW, H = PROV.VH, veil = prov.veil || (prov.veil = Object.assign(document.createElement('canvas'), { width: W, height: H })), v = veil.getContext('2d'), L = prov.lit || [];
-  v.globalCompositeOperation = 'source-over'; v.globalAlpha = 1; v.fillStyle = '#080a1e'; v.fillRect(0, 0, W, H);
-  v.globalCompositeOperation = 'destination-out'; v.fillStyle = '#000';
-  for (let i = 0; i < L.length; i += 3) {
-    const x = Math.round(L[i] - camX), y = Math.round(L[i + 1] - camY), r = L[i + 2] * 1.5 + 6 + (Math.sin(T * 9 + L[i] * 0.7) > 0.3 ? 1 : 0);      // it reaches further than its warmth does, and wavers
-    if (x < -r || y < -r || x > W + r || y > H + r) continue;
-    for (let q = 0; q < 4; q++) { const rr = Math.round(r * (1 - q * 0.22)); v.globalAlpha = 0.3 + q * 0.1; provDisc(v, x, y, rr, Math.round(rr * 0.75)); }
+  // The last light high on the sheet gives way to blue in the night of a camp.
+  const deep = Math.round(clamp((a - 0.35) * 2, 0, 1) * 16) / 16;
+  if (!veil.ink || veil.deep !== deep) {
+    veil.deep = deep;
+    const ink = veil.ink = v.createLinearGradient(0, 0, 0, H);
+    ink.addColorStop(0, mixHex('#46283d', '#131e39', deep));
+    ink.addColorStop(0.54, mixHex('#211b32', '#0b1029', deep));
+    ink.addColorStop(1, '#080a1e');
   }
-  v.globalAlpha = 1; v.globalCompositeOperation = 'source-over';
-  ctx.globalAlpha = a; ctx.drawImage(veil, camX, camY); ctx.globalAlpha = 1;
+  v.fillStyle = veil.ink; v.fillRect(0, 0, W, H);
+  v.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < L.length; i += 3) {
+    const x = Math.round(L[i] - camX), y = Math.round(L[i + 1] - camY);
+    const r = Math.round(L[i + 2] * 1.72 + 7 + Math.sin(T * 9 + L[i] * 0.7));
+    if (x < -r || y < -r || x > W + r || y > H + r) continue;
+    v.drawImage(provHalo(r), x - r, y - Math.round(r * 0.75));
+  }
+  v.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = Math.min(1, a); ctx.drawImage(veil, camX, camY); ctx.globalAlpha = 1;
 }
 
 // The colour of water, as the land is painted: the blues of the sea, of a lake and of the river, the foam on them, and
@@ -6528,7 +6647,10 @@ function provCloudSheet(cover) {
   const N = CLOUD_N, F = provCloudField(), cv = prov.cloudCv || (prov.cloudCv = Object.assign(document.createElement('canvas'), { width: N, height: N })), c = cv.getContext('2d'), im = c.createImageData(N, N), D = im.data;
   const thr = F.over(key / 24), soft = CLOUD_SOFT * F.span, v = F.v, STEP = [0.125, 0.625, 0.875, 0.375];
   for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i++) {
-    const k = (v[i] - thr) / soft; if (k <= 0) continue;
+    // The wind draws out the trailing edge in little shelves of shade.
+    // Read the sky a little upwind, wrapping at the same seam as the sheet.
+    const behind = ((y + N - 2) % N) * N + (x + N - 9) % N;
+    const k = (v[i] - thr + (v[behind] - v[i]) * 0.24) / soft; if (k <= 0) continue;
     const s = Math.min(3, k * 3), whole = Math.floor(s), n = whole + (s - whole > STEP[(x & 1) + (y & 1) * 2] ? 1 : 0); if (!n) continue;
     const o = i * 4; D[o] = 14; D[o + 1] = 20; D[o + 2] = 40; D[o + 3] = n * 85;
   }
@@ -6549,6 +6671,27 @@ function provClouds(ctx, T, camX, camY, sky, wx) {
   ctx.globalAlpha = 1;
 }
 
+// A stroke descends a row at a time. The branches get fainter as they
+// leave it. The second flash finds the same path as the first.
+function provBolt(ctx, x, y, seed, after) {
+  const fall = (sx, sy, n, dir) => {
+    let lean = dir, at = sx;
+    for (let j = 0; j < n; j++) {
+      if (j % 5 === 0) lean = Math.floor(wildHash(seed, j, 1313) * 5) - 2 + dir;
+      const dx = Math.round(lean * 0.54 + wildHash(seed, j, 1314) - 0.5);
+      const left = Math.min(at, at + dx), w = 1 + Math.abs(dx);
+      ctx.fillStyle = '#99caff'; ctx.globalAlpha = (after ? 0.07 : 0.2) * (dir ? 0.5 : 1);
+      ctx.fillRect(left - 2, sy + j, w + 4, 1);
+      ctx.fillStyle = dir ? '#c6eaff' : '#fffefe'; ctx.globalAlpha = (after ? 0.25 : 1) * (dir ? 0.68 : 1) * Math.min(1, (n - j) / 14);
+      ctx.fillRect(left, sy + j, w, 1);
+      if (!dir && j % 29 === 13 && n - j > 25) fall(at, sy + j, 12 + Math.floor(wildHash(seed, j, 1315) * 15), lean < 0 ? 2 : -2);
+      at += dx;
+    }
+  };
+  fall(x, y, 85 + Math.floor(wildHash(seed, 5, 1312) * 62), 0);
+  ctx.globalAlpha = 1;
+}
+
 // What passes overhead. (The shadows of the clouds are laid before this, under the fog: provClouds.) When rain stops
 // there is a rainbow for a while; in heavy rain, lightning.
 function drawSky(ctx, T, camX, camY, sky, wx) {
@@ -6566,7 +6709,10 @@ function drawSky(ctx, T, camX, camY, sky, wx) {
   if (wx.rain > 0.7) {                                               // lightning: the whole country white for an instant, and the stroke itself
     const tick = Math.floor(T * 8), hit = wildHash(tick, 3, 1310) > 0.975, after = wildHash(tick - 1, 3, 1310) > 0.975;
     if (hit || after) { ctx.fillStyle = `rgba(236,240,255,${hit ? 0.22 : 0.08})`; ctx.fillRect(camX, camY, PROV.VW, PROV.VH); }
-    if (hit) { const seed = tick; let bx = camX + 30 + wildHash(seed, 4, 1311) * (PROV.VW - 60), by = camY; ctx.fillStyle = '#f4f6ff'; for (let q = 0; q < 26 && by < camY + PROV.VH * (0.35 + wildHash(seed, 5, 1312) * 0.4); q++) { const st = 3 + Math.floor(wildHash(seed, q, 1313) * 5), dx = Math.round((wildHash(q, seed, 1314) - 0.5) * 10); ctx.fillRect(Math.round(Math.min(bx, bx + dx)), Math.round(by), Math.abs(dx) + 1, 1); bx += dx; ctx.fillRect(Math.round(bx), Math.round(by), 1, st); by += st; } }
+    if (hit || after) {
+      const seed = hit ? tick : tick - 1;
+      provBolt(ctx, camX + 30 + Math.floor(wildHash(seed, 4, 1311) * (PROV.VW - 60)), camY, seed, !hit);
+    }
   }
 }
 
@@ -9015,7 +9161,14 @@ function provSnowCap(key, W, H, draw, ground) {
     else if (ground && ground(r, g, b) > 0) d = ground(r, g, b);
     else if (crown(x, y)) d = 0.88;                                                                    // the top of a wall, a thatch, a tent, a stone
     else if (y > 0 && crown(x, y - 1) && on(x - 1, y) && on(x + 1, y) && takes(x, y)) d = 0.42;          // and thinner under that, where it is broad
-    if (d > 0) { O[k] = 250; O[k + 1] = 251; O[k + 2] = 254; O[k + 3] = Math.round(d * 255); }
+    // A broken white lip on the ridge, with blue in the lee of each
+    // tile. A low patch of snow still shows the paving through it.
+    if (d > 0) {
+      const high = crown(x, y), drift = wildHash(x, y, 2384);
+      const shade = high ? 0 : Math.round((on(x, y - 2) ? 17 : 8) + drift * 12);
+      O[k] = 255 - shade; O[k + 1] = 253 - Math.round(shade * 0.67); O[k + 2] = high ? 241 : 255;
+      O[k + 3] = Math.round(Math.min(1, d * (high ? 1.13 : 0.84 + drift * 0.21)) * 255);
+    }
   }
   cc.putImageData(out, 0, 0); kept.set(key, cap);
   return cap;
@@ -9640,17 +9793,7 @@ function drawProvince(cv, T) {
   const inView =(x, y, m) => x > camX - m && x < camX + PROV.VW + m && y > camY - m && y < camY + PROV.VH + m;
   const M = wildMap();
 
-  // After rain the ground is dark with it, and water stands in the roads and the low places until it dries.
-  if (wx.wet > 0.05 && !(wx.white > 0.3)) {
-    ctx.fillStyle = 'rgba(20,30,44,' + (0.14 * wx.wet).toFixed(3) + ')'; ctx.fillRect(camX, camY, PROV.VW, PROV.VH);
-    const pa = clamp((wx.wet - 0.25) / 0.6, 0, 1);
-    if (pa > 0) for (let ty2 = Math.floor(camY / 10); ty2 <= Math.floor((camY + PROV.VH) / 10); ty2++) for (let tx2 = Math.floor(camX / 10); tx2 <= Math.floor((camX + PROV.VW) / 10); tx2++) {
-      const v = wildHash(tx2, ty2, 2320); if (v > 0.11) continue;
-      const kk = wildTile(tx2 * 10 + 5, ty2 * 10 + 5); if (!(kk === T_ROAD || kk === T_GRASS || kk === T_MEADOW) || (kk !== T_ROAD && v > 0.05) || !wildSeen(tx2 * 10 + 5, ty2 * 10 + 5)) continue;
-      const px = tx2 * 10 + 1 + Math.floor(wildHash(ty2, tx2, 2321) * 5), py = ty2 * 10 + 2 + Math.floor(v * 60);
-      ctx.globalAlpha = 0.55 * pa; R(px, py, 4, 1, '#5a7c96'); R(px + 1, py + 1, 3, 1, '#4c6c86'); if (Math.sin(T * 1.7 + tx2 * 3 + ty2) > 0.6) R(px + 1, py, 1, 1, '#dcecf6'); ctx.globalAlpha = 1;
-    }
-  }
+  provPuddles(ctx, T, camX, camY, wx, sky);
   provTracks(ctx, R, inView);
   provRuts(ctx, T, R, inView);
   herdTracks(ctx, R, inView);
@@ -9674,8 +9817,13 @@ function drawProvince(cv, T) {
       const len = 4 + Math.floor(hs * 6); if (prov.firm && provRuns(prov.firm, x, y, len, 1)) continue;      // (nor over a pier or a wall that stands in the grass)
       const bend = Math.floor(g * (len - 1));
       ctx.globalAlpha = Math.round(g * (kk === T_MEADOW ? 0.46 : 0.32) * 16) / 16;
-      R(x, y, Math.max(1, bend), 1, '#52642f');
+      // A line of bent stalks, with the light on the tips downwind.
+      R(x, y, Math.max(1, bend), 1, '#465832');
       R(x + bend, y, len - bend, 1, '#fff5af');
+      if (g > 0.5 && bend > 1 && !provRuns(prov.firm, x + bend - 1, y - 1, 3, 1)) {
+        R(x + bend - 1, y - 1, 1, 1, '#f9efa5');
+        R(x + bend + 1, y - 1, 1, 1, '#ebdc83');
+      }
     }
     ctx.globalAlpha = 1; }
   // Light on the reaches of the river, and the long swell coming in from the west.
@@ -9714,21 +9862,7 @@ function drawProvince(cv, T) {
 
   provSurf(ctx, T, camX, camY, wx.gust || 0);
   provPools(ctx, T, camX, camY);
-  // Rain: a ring where each drop goes into water, and a splash where it strikes the ground.
-  if (wx.rain > 0) { ctx.fillStyle = '#e6f0fa';
-    rainDrops(T, wx.rain, 170, PROV_RAIN, (lx, ly, s) => {
-      if (s < 0) return; const x = camX + lx, y = camY + ly; if (!wildSeen(x, y)) return;
-      ctx.globalAlpha = Math.round((1 - s) * 5) / 8;
-      if (wildTile(x, y) === T_WATER) {
-        const r = 1 + Math.floor(s * 3), a = ctx.globalAlpha;
-        for (const d of [-1, 1]) {
-          provRipple(ctx, x + d * r, y, 1, '#e6f0fa', a);
-          provRipple(ctx, x - r + 1, y + d, r * 2 - 1, '#e6f0fa', a);
-        }
-      }
-      else if (s < 0.6) { ctx.fillRect(x, y, 1, 1); ctx.fillRect(x - 1, y - 1, 1, 1); ctx.fillRect(x + 1, y - 1, 1, 1); }
-    });
-    ctx.globalAlpha = 1; }
+  provRainLand(ctx, camX, camY, T, wx.rain);
   // the town, with its gate facing you
   const tx = WILD.TOWN.x, ty = WILD.TOWN.y;
   const dark = prov.darkNow = provDark(), lamps = dark > 0.3 ? Math.min(1, (dark - 0.3) * 3) : 0;      // how dark it is, and how far the lamps are lit (as the windows are: see drawMarks)
