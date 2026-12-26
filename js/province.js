@@ -874,6 +874,23 @@ function provSpan(R, x, y, i, length, wide) {
 }
 
 
+// A little stand of rushes, bent out on either side of the seed heads.
+function provRushes(R, x, y) {
+  const seed = wildHash(x, y, 2961), h = 3 + Math.floor(seed * 5);
+  R(x - 3, y, 7, 1, '#34492c'); R(x - 1, y + 1, 4, 1, 'rgba(16,53,50,.46)');
+  for (let i = -2; i <= 2; i++) {
+    const f = wildHash(x + i, y, 2962), d = Math.sign(i);
+    if (i && f < 0.23) continue;
+    const n = h - Math.abs(i) + Math.floor(f * 3), bend = Math.floor(n / 2), u = x + i + d;
+    R(x + i, y - bend, 1, bend + 1, '#44612c');
+    R(u, y - n, 1, n - bend + 1, i > 0 ? '#79913b' : '#acb849');
+    R(u + d, y - n, 1, 1, '#e4d364');
+    if ((!i && seed > 0.18) || (i === 2 && seed > 0.6)) {
+      R(u, y - n - 2, 1, 3, '#673b20'); R(u, y - n - 2, 1, 1, '#cd873b');
+    }
+  }
+}
+
 // Broken limestone on the edge of the river. For each stone find the bank as it was painted, including
 // its bends within a tile. Leave both approaches to a bridge clear, and let the trees grow over the stones.
 function provBanks(R, at, lie) {
@@ -891,6 +908,7 @@ function provBanks(R, at, lie) {
         while (n < 10 && lie(cx + dx * n + 0.5, cy + dy * n + 0.5) > 0) n++;
         if (!n || n === 10) continue;
         const x = cx + dx * n, y = cy + dy * n, r = 1 + Math.round(f * 3);
+        if (f < 0.43 && j === 1) { provRushes(R, x, y); continue; }
         R(x - r, y, 2 * r + 2, 2, '#174047');
         R(x - r, y + 1, r, 1, '#bcf1e4');
         for (let k = 0; k <= r; k++) {
@@ -1527,7 +1545,7 @@ function* provLandSteps(fresh, se) {
         for (let n = 0; n < 4; n++) { const ox = n & 1 ? 1 : -1, oy = n & 2 ? 1 : -1; qs[n] = Math.round(((nz * 0.75 + nzOf(tx + ox, ty) * 0.25) * 0.75 + (nzOf(tx, ty + oy) * 0.75 + nzOf(tx + ox, ty + oy) * 0.25) * 0.25 - 0.5) * 35); if (qs[n] !== qs[0]) same = false; }
         if (same) { if (qs[0]) R(x, y, 10, 10, qs[0] > 0 ? NZ_LT[qs[0]] : NZ_DK[-qs[0]]); }
         else for (let n = 0; n < 4; n++) if (qs[n]) R(x + (n & 1 ? 5 : 0), y + (n & 2 ? 5 : 0), 5, 5, qs[n] > 0 ? NZ_LT[qs[n]] : NZ_DK[-qs[n]]); }
-      for (let q = 0, n = 1 + Math.floor(a * 3); q < n; q++) R(x + Math.floor(h(tx, ty, 312 + q) * 7), y + 1 + Math.floor(h(tx, ty, 316 + q) * 8), 2 + Math.floor(h(tx, ty, 320 + q) * 4), 1, dp ? '#5a9cc6' : '#8fc3e0');
+      for (let q = 0, n = 1 + Math.floor(a * 2); q < n; q++) R(x + Math.floor(h(tx, ty, 312 + q) * 7), y + 1 + Math.floor(h(tx, ty, 316 + q) * 8), 2 + Math.floor(h(tx, ty, 320 + q) * 4), 1, dp ? 'rgba(111,183,209,.53)' : 'rgba(167,228,222,.55)');
       washOn(x, y, '58,62,28', 0.32, Sp);             // peat water, brown as tea
       washOn(x, y, '214,228,242', 0.14, Sc);          // cold water off the high ground
       if (sdA < 1.6) { for (let q = 0; q < 3; q++) if (h(tx, ty, 1936 + q) >= peC) R(x + Math.floor(h(tx, ty, 987 + q) * 8), y + Math.floor(h(tx, ty, 990 + q) * 9), 2, 1, sea ? 'rgba(226,210,150,.3)' : 'rgba(190,200,150,.25)'); }      // the bottom showing through the shallows
@@ -1538,7 +1556,7 @@ function* provLandSteps(fresh, se) {
       if (narrow && e > 0.9 && e <= 0.972) { for (let q = 0; q < 4; q++) R(x + 1 + Math.floor(h(tx, ty, 620 + q) * 6), y + 1 + q * 2 + Math.floor(h(tx, ty, 624 + q) * 2), 2 + Math.floor(h(tx, ty, 628 + q) * 3), 1, '#e6f3fa'); R(x + 3, y + 5, 2, 2, '#7d7a72'); }      // white water over stones
       else if (narrow && e < 0.05) { const bw = 4 + Math.floor(b * 4); R(x + 1, y + 4, bw, 3, '#d2c08a'); R(x + 2, y + 3, Math.max(1, bw - 2), 1, '#e0d09c'); R(x + 2, y + 5, 1, 1, '#a39a8a'); }                                                                              // a bar of gravel
       else if (!dp && e > 0.972) { const rw = 3 + Math.floor(b * 3); R(x + 2, y + 4, rw, 3, '#7d7a72'); R(x + 2, y + 4, rw - 1, 1, '#a8a498'); R(x + 1, y + 7, rw + 2, 1, '#e6f3fa'); }      // a rock breaking the surface
-      else if (!dp && !sea && e > 0.9) { for (let q = 0; q < 3; q++) R(x + 2 + q * 3, y + 2 + ((q * 5 + tx) % 4), 1, 4, q % 2 ? '#8a9a4a' : '#9aaa5a'); R(x + 5, y + 1 + ((5 + tx) % 4), 1, 2, '#6b4a2a'); }      // reeds standing in the shallows
+      else if (!dp && !sea && e > 0.9) provRushes(R, x + 5, y + 7);
       else if (!sea && e > 0.82 && e < 0.9 && (reg === 'Blackmere' || !dp)) { R(x + 2 + Math.floor(b * 5), y + 3 + Math.floor(a * 4), 3, 2, '#5f8f4a'); R(x + 3 + Math.floor(b * 5), y + 3 + Math.floor(a * 4), 1, 1, e > 0.86 ? '#f4d0d8' : '#f4f4f0'); }      // lily pads
       else if (sea && dp && e > 0.965) { for (let q = 0; q < 6; q++) { const wd = [3, 5, 7, 7, 5, 3][q] - Math.floor(h(tx, ty, 640 + q) * 2), ox = Math.floor((8 - wd) / 2 + (h(tx, ty, 646 + q) - 0.5) * 3); R(x + 1 + ox, y + 2 + q, wd, 1, 'rgba(20,50,40,.24)'); if (wd > 3) R(x + 2 + ox + Math.floor(h(tx, ty, 652 + q) * (wd - 3)), y + 2 + q, 2, 1, 'rgba(12,38,34,.2)'); } }      // weed on the sea bed: a ragged patch, row by row, and darker where it is thick
       else if (sea && e < 0.012) { R(x + 2, y + 4, 4, 1, '#e6f3fa'); R(x + 5, y + 3, 2, 1, '#e6f3fa'); R(x + 1, y + 5, 2, 1, '#e6f3fa'); }                                                                       // a breaking wave
@@ -1817,6 +1835,7 @@ function* provLandSteps(fresh, se) {
   // Nothing of this is known to the rules: the column walks by the tiles, and may have a foot in the water's edge.
   // A bridge and the road over it are left as they were painted, and so is the ground under the town.
   yield;
+  const rushes = fresh.rushes = [];      // where a stand of rushes meets the dark water of a pool
   { const wetV = new Uint8Array(TW * TH), mereV = mereT, STRAND = [T_GRASS, T_MEADOW, T_HILL], openOf = new Map();      // (mereV: a pool of the marsh, as the marsh itself has it, above)
     for (let i = 0; i < TW * TH; i++) { const k = L.t[i]; wetV[i] = k === T_WATER || k === T_BRIDGE ? 1 : 0; }
     const wetSands = {}, wetSand = c => wetSands[c] || (wetSands[c] = mixHex(c, '#6e5528', 0.18));      // sand where the water has just been: see the sand, above
@@ -1826,7 +1845,7 @@ function* provLandSteps(fresh, se) {
     const wm = (ax, ay) => { const j = clT(ay, TH) * TW + clT(ax, TW); return wetV[j] | mereV[j]; }, lieM = lieOf(wm);      // (the same, with the marsh's own pools counted as water: a pool lying against a lake is one water with it, and there is no shore between them)
     fresh.wetLie = lie;      // (kept: the chart of the whole province draws its coasts by it too)
     fresh.wetLieM = lieM;    // (and with the meres: for what is seen in the water, at the end of the painting, and the light on it)
-    const surf = fresh.surf = [];      // and where the open sea meets the land, with which way the sea lies from there: four numbers to a spot, for the waves to come in at
+    const surf = fresh.surf = [];      // where waves break, when they come and which way the water lies
     // Ground against ground, the same way and by the same wandering line, before the water's edge is drawn over it: where
     // sand, the floor of a wood or the marsh meets other dry ground, each lends the other a corner, and the border between
     // them is not the sides of squares. (Not on a road, among the fields, or under the town; nor against rock or water,
@@ -1858,7 +1877,17 @@ function* provLandSteps(fresh, se) {
         } }
       } }
     // what is known of a tile of water: whether it is the sea, whether the sea is open there (land on one side of it at most), and its country
-    const waterOf = j => { let o = openOf.get(j); if (!o) { const ax = j % TW, ay = (j - ax) / TW, sea = seaAt(ax, ay); let land = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!wv(ax + dx, ay + dy)) land++; openOf.set(j, o = { sea, open: sea && land <= 1, pe: peatAt(ax * 10 + 5, ay * 10 + 5), co: coldAt(ax * 10 + 5, ay * 10 + 5) }); } return o; };
+    const waterOf = j => {
+      let o = openOf.get(j); if (o) return o;
+      const ax = j % TW, ay = (j - ax) / TW, sea = seaAt(ax, ay);
+      let open = sea, land = 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (!wv(ax + dx, ay + dy)) land++;
+        else if (seaM[clT(ay + dy, TH) * TW + clT(ax + dx, TW)]) open = true;
+      }
+      o = { sea, open: open && land <= 2, pe: peatAt(ax * 10 + 5, ay * 10 + 5), co: coldAt(ax * 10 + 5, ay * 10 + 5) };
+      openOf.set(j, o); return o;
+    };
     for (let ty = 0; ty < TH; ty++) { yield; for (let tx = 0; tx < TW; tx++) {
       const i = ty * TW + tx, k = L.t[i], w = wetV[i];
       if (k === T_ROAD || k === T_BRIDGE || mereV[i] || inTown(tx, ty, 2)) continue;
@@ -1881,17 +1910,25 @@ function* provLandSteps(fresh, se) {
             if (f > 0) {                           // water here
               const j = w ? i : pick(px, py, 1), W = j < 0 ? null : waterOf(j);
               if (W) {
-                if (W.open && f < 0.15 && !(X & 1) && !(Y & 1)) { const gx = lie(X + 1.5, Y + 0.5) - lie(X - 0.5, Y + 0.5), gy = lie(X + 0.5, Y + 1.5) - lie(X + 0.5, Y - 0.5), gn = Math.hypot(gx, gy); if (gn > 0.001) surf.push(X, Y, gx / gn, gy / gn); }
-                if (f < 0.1 && W.open && h(Math.floor(X / 3), Math.floor(Y / 2), 1913) > 0.42) c = '#e6f3fa';      // the sea breaking
-                else if (f < 0.13 && h(X, Y, 1914) > 0.3) c = w ? 'rgba(190,224,240,.4)' : hexOf(waterRGB(sdS[j], W.sea, W.pe, W.co, true).map((v, q) => v + ([190, 224, 240][q] - v) * 0.4));
+                if (W.open && f < 0.32 && (lie(X - 0.5, Y + 0.5) <= 0 || lie(X + 1.5, Y + 0.5) <= 0 || lie(X + 0.5, Y - 0.5) <= 0 || lie(X + 0.5, Y + 1.5) <= 0)) {
+                  // Take the slope across a few dots so a whole wave follows the bend of the beach.
+                  const gx = lie(X + 3.5, Y + 0.5) - lie(X - 2.5, Y + 0.5), gy = lie(X + 0.5, Y + 3.5) - lie(X + 0.5, Y - 2.5), gn = Math.hypot(gx, gy);
+                  if (gn > 0.001) {
+                    const phase = 1.8 * wildNoise(X / 95, Y / 95, 2301) + 0.11 * wildNoise(X / 12, Y / 12, 2303);
+                    surf.push({ x: X, y: Y, nx: gx / gn, ny: gy / gn, phase, seed: wildHash(X, Y, 2302) });
+                  }
+                }
+                if (f < 0.09 && W.open) c = h(X >> 2, Y >> 2, 1913) > 0.38 ? '#abefe9' : '#70cec8';
+                else if (f < 0.18 && h(X, Y, 1914) > 0.3) c = w ? 'rgba(177,235,227,.36)' : hexOf(waterRGB(sdS[j], W.sea, W.pe, W.co, true).map((v, q) => v + ([177, 235, 227][q] - v) * 0.36));
                 else if (!w) c = waterHex(sdS[j], W.sea, W.pe, W.co, true);
               }
             } else if (w || f > -0.14) {           // land here: come in over the water, or the edge of it
               const j = w ? pick(px, py, 0) : i;
               if (j >= 0) {
                 const o = L.t[j], ax = j % TW, ay = (j - ax) / TW, near = f > -0.14;
-                if (STRAND.includes(o)) { if (near && h(X, Y, 1915) > 0.2) c = h(X >> 1, Y >> 1, 1916) > 0.5 ? '#d2c08a' : '#bfae78'; else if (w) c = col(o, ax, ay); }
-                else if (near) c = tint(col(o, ax, ay), o === T_SAND ? 0.9 : 0.84);
+                if (o === T_SAND && near) c = f > -0.06 ? '#a77d52' : h(X >> 1, Y >> 1, 1917) < 0.34 ? '#e3b87a' : '#cf995c';
+                else if (STRAND.includes(o)) { if (near && h(X, Y, 1915) > 0.2) c = h(X >> 1, Y >> 1, 1916) > 0.5 ? '#d2c08a' : '#bfae78'; else if (w) c = col(o, ax, ay); }
+                else if (near) c = tint(col(o, ax, ay), 0.84);
                 else if (w) c = o === T_SAND ? wetSand(col(o, ax, ay)) : col(o, ax, ay);
               }
             }
@@ -1920,7 +1957,10 @@ function* provLandSteps(fresh, se) {
           if (px < 10) {
             const f = lieM(x + px + 0.5, y + py + 0.5);
             if (f <= 0) { if (me) c = ground; }
-            else if (f < 0.12) c = pw[0];
+            else if (f < 0.12) {
+              c = pw[0];
+              if (k === T_MARSH && !(px % 3) && h(x + px, y + py, 2963) < 0.13) rushes.push(x + px, y + py);
+            }
             else if (!me || (oW && px < 3) || (oE && px > 6) || (oN && py < 3) || (oS && py > 6)) c = poolAt(px, py);
           }
           if (c !== was) { if (was) R(x + from, y + py, px - from, 1, was); from = px; was = c; }
@@ -3003,6 +3043,7 @@ function* provLandSteps(fresh, se) {
   yield;
   yield* provGround(cv, roadBand, se);
   provBanks(R, at, fresh.wetLie);
+  for (let j = 0; j < rushes.length; j += 2) provRushes(R, rushes[j], rushes[j + 1]);
   feats.sort((p1, p2) => p1.y - p2.y);
   { let n = 0; for (const ft of feats) {
     firmK = ft.flat ? 0 : 1; firmBuf.length = 0; firmTop = 1e9; firmFoot = -1e9; ft.d(); firmK = 0;      // (flat: ground, or what grows low on it)
@@ -3378,7 +3419,7 @@ const provRec = (() => {
     // one of several things that go together (the mule of a cart, the man behind it): standing so far from the first
     sub(base, dx, dy, kind) { const g = open(base.x + dx, base.y + dy, 8, kind); g.ink = g.ink || base.ink; return g; },
     // sun: how far a shadow runs across and down for each unit of height (kx, ky), and how dark it lies (a)
-    paint(to, camX, camY, sun) {
+    paint(to, camX, camY, sun, T = 0) {
       const list = []; for (let i = 0; i < gn; i++) if (groups[i].to > groups[i].from) list.push(groups[i]);
       // Whatever has a man in it (provMan) is brought to the size men are drawn at out here, about the spot it stands on:
       // the man, what he carries, the horse under him. It is done here, to what was drawn, so that nothing that draws a
@@ -3458,18 +3499,22 @@ const provRec = (() => {
         const pad = 40, lw = PROV.VW + pad * 2, lh = PROV.VH + pad * 2, ox = camX - pad, oy = camY - pad, SQ = 0.6;
         const sheet = prov.mirrorCv || (prov.mirrorCv = Object.assign(document.createElement('canvas'), { width: lw, height: lh })), mr = sheet.getContext('2d');
         mr.clearRect(0, 0, lw, lh);
-        const shake = Math.floor(performance.now() / 260);
+        const shake = Math.floor(T * 6);
         for (const g of list) {
           if (!g.afloat) continue;
           const line = Math.round(g.y) + 2;      // her waterline
           for (let i = g.from; i < g.to; i++) {
             if (!solid(i)) continue;
             const yb = Math.round(Y[i]), r0 = Math.max(0, Math.round((line - yb - H[i]) * SQ)), r1 = Math.round((line - yb) * SQ);
-            mr.fillStyle = C[i];
-            for (let r = r0; r < r1; r++) mr.fillRect(Math.round(X[i]) + (((r + shake) % 4) === 0 ? 1 : ((r + shake) % 4) === 2 ? -1 : 0) - ox, line + 1 + r - oy, W[i], 1);
+            for (let r = r0; r < r1; r++) {
+              const wave = Math.sin((line + r) * 1.7 - shake * 0.65), drift = Math.round(wave * (r < 4 ? 1 : 2));
+              const a = (r + shake) % 5 === 0 ? 0.24 : 1 - r * 0.035;
+              provRipple(mr, X[i] + drift, line + 1 + r, W[i], C[i], a, ox, oy);
+            }
           }
         }
-        to.globalAlpha = 0.3; to.drawImage(sheet, ox, oy); to.globalAlpha = 1;
+        mr.globalAlpha = 1;
+        to.globalAlpha = 0.42; to.drawImage(sheet, ox, oy); to.globalAlpha = 1;
       }
       for (const g of order) {
         if (g.over) { to.globalAlpha = 1; prov.paintOver(to, g.over.d); }
@@ -3662,6 +3707,105 @@ function provWrap(text, max) {
   return out;
 }
 const SEASON_TURN = 5000;      // how long the land of one season takes to give way to the next, in thousandths of a second
+
+// Lay a line only where the painted water shows. A ripple may pass under
+// a span, but it cannot cross a pier, a shelf of ice or the edge of the survey.
+// A reflection on the boat sheet has its own origin.
+function provRipple(ctx, x, y, w, colour, alpha, ox = 0, oy = 0) {
+  const a = Math.round(alpha * 16) / 16;
+  y = Math.round(y); if (a <= 0 || y < 0 || y >= WILD.H || !prov.wash) return;
+  x = Math.round(x);
+  const end = Math.min(WILD.W, x + Math.round(w)), row = y * WILD.W;
+  let start = -1;
+  for (let u = Math.max(0, x); u <= end; u++) {
+    if (u < end && prov.wash[row + u] && wildSeen(u, y)) {
+      if (start < 0) start = u;
+    } else if (start >= 0) {
+      ctx.globalAlpha = a; ctx.fillStyle = colour; ctx.fillRect(start - ox, y - oy, u - start, 1);
+      start = -1;
+    }
+  }
+}
+
+// Both arms of the wake follow the course already sailed. On a bend the
+// stern is still drawing a line from the last reach of water.
+function provWake(ctx, T, along, half) {
+  const here = along(0), tail = along(-2), sideways = Math.abs(here.x - tail.x) / 2;
+  // The waterline is broadside. When she sails north the wake starts close in.
+  const stern = 2 + (half - 2) * sideways * sideways * sideways, n = half > 9 ? 10 : 6;
+  for (let i = 0; i < n; i++) {
+    const p = (i + (T * 2.4) % 1) / n, back = stern + p * n * 2.2;
+    const a = along(-back), b = along(-back - 2), dx = a.x - b.x, dy = a.y - b.y;
+    const spread = 0.52 + p * n * 0.26, fade = (1 - p) * 0.85;
+    for (const d of [-1, 1]) {
+      const x = a.x + d * dy * spread, y = a.y + 2 - d * dx * spread;
+      provRipple(ctx, x - 1, y + 1, 3, '#113858', fade * 0.58);
+      provRipple(ctx, x - 1, y, p < 0.65 ? 3 : 2, d < 0 ? '#d1ffff' : '#fffce1', fade);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+// The curl comes up behind a darker face and thins into a lace of foam.
+// The beach is followed dot for dot, with the outer line broken in the gaps.
+function provSurf(ctx, T, camX, camY, wind) {
+  for (const point of prov.surf) {
+    const { x, y } = point;
+    if (x < camX - 22 || y < camY - 22 || x > camX + PROV.VW + 22 || y > camY + PROV.VH + 22) continue;
+    const { nx, ny, seed } = point, p = (T * 0.24 + point.phase) % 1;
+    const run = (1 - p) * (10 + 3 * wind), breaking = Math.sin(p * Math.PI);
+    const u = x + nx * run, v = y + ny * run, w = Math.abs(ny) > 0.55 ? 2 : 1;
+    if (seed < 0.6) provRipple(ctx, u + nx * 2, v + ny * 2, w + 1, '#136c86', 0.32 * breaking);
+    provRipple(ctx, u, v, w, '#f4fff3', breaking * (0.65 + 0.35 * seed));
+    if (seed < 0.72) provRipple(ctx, u - nx, v - ny, w, '#b1ffed', 0.6 * breaking);
+    if (seed > 0.32) provRipple(ctx, x, y, w, '#fff8dd', 0.8 - 0.55 * breaking);
+    if (seed < 0.52 + wind * 0.24) provRipple(ctx, u + nx * 9, v + ny * 9, w, '#99edea', 0.48 * breaking);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// The streaks run along the current, including where a reach lies on a slant.
+// Give them a longer tail in the narrows and a flash of sky at the head.
+function provCurrent(ctx, T, tx, ty, dir, narrow) {
+  const [ux, uy] = dir, speed = narrow ? 0.85 : 0.6;
+  for (let q = 0; q < 4; q++) {
+    const seed = wildHash(ty, tx, 1760 + q), p = (T * speed * (0.8 + seed * 0.4) + wildHash(tx, ty, 1750 + q)) % 1;
+    const along = (p - 0.5) * 11, across = (seed - 0.5) * 8;
+    const x = tx * 10 + 5 + along * ux - across * uy, y = ty * 10 + 5 + along * uy + across * ux;
+    const a = Math.sin(p * Math.PI);
+    if (q === 3) {
+      const flash = 1 - Math.abs(p - 0.5) * 6;
+      if (flash <= 0) continue;
+      provRipple(ctx, x - 2, y, 5, '#fff4ae', flash);
+      provRipple(ctx, x, y - 1, 1, '#ffffef', flash);
+      provRipple(ctx, x, y + 1, 1, '#ffffef', flash);
+    } else {
+      const n = narrow ? 5 : 4;
+      for (let j = 0; j < n; j++) {
+        provRipple(ctx, x - j * ux, y - j * uy, 1, q === 2 ? '#104769' : j ? '#b1e9ed' : '#fcfff5', a * (q === 2 ? 0.48 : 0.79) * (1 - j / n));
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+// At a pool the ripples spread out from the rushes, a pair of broken rings.
+function provPools(ctx, T, camX, camY) {
+  const beds = prov.rushes;
+  for (let i = 0; i < beds.length; i += 2) {
+    const x = beds[i], y = beds[i + 1];
+    if (x < camX - 8 || y < camY - 8 || x > camX + PROV.VW + 8 || y > camY + PROV.VH + 8) continue;
+    const p = (T * 0.23 + wildHash(x, y, 2980)) % 1;
+    if (p > 0.6) continue;
+    const r = 2 + Math.floor(p * 9), a = 0.54 * Math.sin(p * 5.2);
+    for (const d of [-1, 1]) {
+      provRipple(ctx, x + d * r, y + 1, 2, '#a4ded0', a);
+      provRipple(ctx, x - 1, y + 1 + d * Math.ceil(r * 0.4), 4, '#8ed5bf', a * 0.8);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
 // The sun's road on the water, and the moon's. Open water throws the light back at whoever looks across it toward the
 // light: a road of sparks from where he stands to under the sun, which goes with him as he walks. Faint and white at
 // noon, when the sun is overhead, long and the colour of the sun when it is low, silver under the moon.
@@ -3677,8 +3821,8 @@ function provGlitter(ctx, T, camX, camY, F, east, col, k) {
       const x = Math.round(mid + off * Math.abs(off) * HALF);
       if (x < camX || x >= camX + PROV.VW || wildTile(x, y) !== T_WATER || !wildSeen(x, y) || (wet && !(wet(x + 0.5, y + 0.5) > 0.2))) continue;
       const a = Math.min(1, Math.sin(p * Math.PI) * 1.25) * k * fade * (1 - Math.abs(off) * 0.4), w = off * off < 0.03 ? 5 : off * off < 0.2 ? 3 : 2;      // (longest and brightest down the middle of the road)
-      ctx.globalAlpha = Math.round(a * 8) / 8; ctx.fillStyle = col; ctx.fillRect(x, y, w, 1);
-      if (a > 0.5) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 1, y, w - 2 || 1, 1); }
+      provRipple(ctx, x, y, w, col, a);
+      if (a > 0.5) provRipple(ctx, x + 1, y, w - 2 || 1, '#ffffff', a);
     }
   }
   ctx.globalAlpha = 1;
@@ -5211,7 +5355,8 @@ function boatCourse(i, x0, y0, room, reach) {
 // Where she is on it now, and which way she heads.
 function boatAt(W, T, speed, phase) {
   const d = (T * speed + phase * W.total) % W.total, at = wayAt(W, d), on = wayAt(W, Math.min(W.total, d + 4)), dx = on.x - at.x;
-  return { x: Math.round(at.x), y: Math.round(at.y), d: Math.abs(dx) < 0.3 ? 0 : dx > 0 ? 1 : -1 };
+  return { x: Math.round(at.x), y: Math.round(at.y), d: Math.abs(dx) < 0.3 ? 0 : dx > 0 ? 1 : -1,
+    along: off => wayAt(W, (d + off + W.total) % W.total) };
 }
 
 // ---------- the trade of the country ----------
@@ -5463,11 +5608,12 @@ function drawTrade(ctx, T, R, inView) {
     const go = W.ferry.total / 7, cyc = (go + 9) * 2, trip = Math.floor(T / cyc), C = runs ? shuttleAt(W.ferry, T, 7, 9, 0) : Object.assign(shuttleAt(W.ferry, 0, 7, 1e9, 0), { moving: false, leg: 0 });
     if (inView(C.x, C.y, 30) && wildSeen(C.x, C.y)) {
       const bob = Math.sin(T * 1.5) > 0 ? 1 : 0, x = C.x, y = C.y + bob, d = C.dir, fares = runs && (C.leg === 1 || C.leg === 3) ? 1 + Math.floor(wildHash(trip, C.leg, 2901) * 2.2) : 0, dip = C.moving && Math.sin(T * 1.6) > 0 ? 1 : 0;
-      provAt(x, y, 10, 'flat'); R(x - 8, y + 2, 17, 1, 'rgba(20,40,60,.3)'); R(x - 8, y - 1, 16, 3, '#6b4f2c'); R(x - 8, y - 1, 16, 1, '#8a6a3a'); R(x - 9, y - 2, 1, 2, '#5e4426'); R(x + 8, y - 2, 1, 2, '#5e4426'); R(x - 7, y - 4, 1, 3, '#5e4426'); R(x + 6, y - 4, 1, 3, '#5e4426'); R(x - 7, y - 4, 14, 1, '#7a5a34');
+      provAt(x, y, 10, 'flat').afloat = true;
+      if (C.moving) provWake(ctx, T, C.along, 8);
+      R(x - 8, y + 2, 17, 1, 'rgba(20,40,60,.3)'); R(x - 8, y - 1, 16, 3, '#6b4f2c'); R(x - 8, y - 1, 16, 1, '#8a6a3a'); R(x - 9, y - 2, 1, 2, '#5e4426'); R(x + 8, y - 2, 1, 2, '#5e4426'); R(x - 7, y - 4, 1, 3, '#5e4426'); R(x + 6, y - 4, 1, 3, '#5e4426'); R(x - 7, y - 4, 14, 1, '#7a5a34');
       R(x - d * 5 - 1, y - 8, 2, 3, '#d9a57c'); R(x - d * 5 - 1, y - 5, 2, 4, '#5a6a8a'); R(x - d * 7 - (d > 0 ? 0 : 0), y - 11 + dip, 1, 13, '#8a7a5c');      // the ferryman at his pole
       for (let q = 0; q < fares; q++) { const px = x + d * (1 + q * 4); R(px, y - 7, 2, 2, '#d9a57c'); R(px, y - 5, 2, 4, ['#8a4a3a', '#7a7a3a', '#e8e2d2'][(trip + q) % 3]); }
       if (!runs) { R(x - d * 9, y - 1, -d * 5, 1, '#c9b890'); R(x - d * 14, y - 4, 1, 5, '#5e4426'); }      // made fast to its post
-      if (C.moving) for (let q = 0; q < 2; q++) { const wq = (T * 0.8 + q * 0.5) % 1; ctx.globalAlpha = 0.4 * (1 - wq); R(x - d * (10 + wq * 6), y + 1 + q, 2, 1, '#e6f3fa'); } ctx.globalAlpha = 1;
     }
   }
   // ---- bees, between the garden and the press all the daylight hours
@@ -6732,6 +6878,7 @@ function provMovers(ctx, T, R, inView) {
       if (bk === 'galley' || bk === 'warship') {            // a ship under oar and sail, beating up and down the coast
         const war = bk === 'warship', ph = T * 0.05 + sd * 9, bx = U ? bx0 : bx0 + Math.round(Math.sin(ph * 0.7) * 8), by = U ? by0 + bob : by0 + Math.round(Math.sin(ph) * 30) + bob, d = U ? hd : Math.cos(ph) > 0 ? 1 : -1, len = war ? 26 : 20 + Math.floor(s2 * 5), half = len >> 1;
         const hull = war ? '#3a2a22' : ['#6b4f2c', '#5a3a2a', '#7a5a34'][Math.floor(sd * 3)], sail = war ? '#a8261c' : ['#e8dcc0', '#d8b860', '#b85a48', '#e8dcc0'][Math.floor(s2 * 4)], F = (px, py, w, hh, c) => R(d > 0 ? px : 2 * bx - px - w, py, w, hh, c);
+        if (U) provWake(ctx, T, U.along, half);
         F(bx - half, by + 2, len + 2, 1, 'rgba(20,40,60,.3)'); F(bx - half, by - 3, len, 4, hull); F(bx - half + 1, by + 1, len - 2, 1, shade(hull, 0.7)); F(bx - half, by - 3, len, 1, shade(hull, 1.3));
         F(bx - half - 1, by - 6, 2, 4, hull); F(bx - half - 2, by - 7, 2, 1, hull); F(bx + half, by - 4, 2, 3, hull);                                   // the stern curling up, and the stem
         if (war) { F(bx + half + 2, by, 3, 1, '#c1c7cc'); for (let q = 0; q < 6; q++) F(bx - half + 3 + q * 3, by - 2, 2, 2, q % 2 ? '#c9a21e' : '#a8261c'); }      // a ram at the bow, and shields along the rail
@@ -6741,7 +6888,6 @@ function provMovers(ctx, T, R, inView) {
           if (bl < 0.06) { F(s0 + 2, by - 13 + bob, 1, 6, shade(sail, 0.85)); F(s0 + 6, by - 13 + bob, 1, 6, shade(sail, 0.85)); } else if (bl > 0.6) R(bx + 6, by - 13 + bob, 1, 6, sail); }
         if (war) { F(bx - 1, by - 12 + bob, 3, 4, '#c9a21e'); F(bx, by - 11 + bob, 1, 2, '#a8261c'); } else if (s2 > 0.4) { F(bx - 2, by - 14 + bob, 2, 8, shade(sail, 0.8)); F(bx + 2, by - 14 + bob, 2, 8, shade(sail, 0.8)); }
         F(bx - half + 2, by - 6, 2, 3, '#d9a57c'); F(bx - half + 2, by - 5, 2, 2, war ? '#a8261c' : '#4a6a8a');                                           // the steersman
-        for (let q = 0; q < 3; q++) { const wq = (T * 0.8 + q * 0.33) % 1; ctx.globalAlpha = 0.5 * (1 - wq); F(bx - half - 3 - wq * 10, by + 1 + q % 2, 3, 1, '#e6f3fa'); } ctx.globalAlpha = 1;      // her wake
       } else {
         const bx = bx0 + Math.round(Math.sin(T * 0.06 + sd * 9) * 6), by = by0 + bob, d = Math.cos(T * 0.06 + sd * 9) > 0 ? 1 : -1, tun = ['#8a4a3a', '#4a6a8a', '#7a7a3a', '#6a5a3a'][Math.floor(s2 * 4)];
         if (bk === 'punt') { R(bx - 4, by + 1, 9, 1, 'rgba(20,40,60,.3)'); R(bx - 4, by - 1, 8, 2, '#6b4f2c'); R(bx - 4, by - 1, 8, 1, '#8a6a3a'); R(bx + d * 2, by - 7, 2, 3, '#d9a57c'); R(bx + d * 2, by - 4, 2, 3, tun); const dip = Math.sin(T * 1.1 + sd * 5) > 0 ? 1 : 0; R(bx + d * 4 + (d > 0 ? 0 : -1), by - 9 + dip, 1, 11, '#8a7a5c'); if (s2 > 0.5) R(bx - d * 3, by - 3, 2, 2, '#c9a763'); }      // a punt, poled along
@@ -6752,12 +6898,12 @@ function provMovers(ctx, T, R, inView) {
     }
     const sd = wildHash(hx, hy, 660), s2 = wildHash(hy, hx, 661), bx = U ? bx0 : bx0 + Math.round(Math.sin(T * 0.07 + sd * 9) * 5), by = by0 + Math.round(Math.sin(T * 1.6 + hx) * 1), g0 = prov.gustNow || 0, bl = provWind(bx0, by0, T, g0) + g0 * 0.4, tilt = bl > 0.6 && Math.sin(T * 6 + hx) > 0 ? 1 : 0;      // (bl: how hard it blows on her. Her sail hangs in a lull, fills as a front comes over, and strains and shakes in a gale.)
     const hull = ['#6b4f2c', '#5a3a2a', '#4a5a6a', '#7a6a4a'][Math.floor(sd * 4)], len = 8 + Math.floor(s2 * 5), half = len >> 1;
+    if (U) provWake(ctx, T, U.along, half);
     R(bx - half, by + 1, len + 1, 1, 'rgba(20,40,60,.3)'); R(bx - half, by - 2, len, 3, hull); R(bx - half + 1, by + 1, len - 2, 1, shade(hull, 0.7)); R(bx - half, by - 2, len, 1, shade(hull, 1.25)); R(bx + half, by - 3, 1, 2, hull);
     R(bx - 2, by - 4, 2, 2, '#d9a57c'); R(bx - 2, by - 3, 2, 2, ['#8a4a3a', '#4a6a8a', '#7a7a3a'][Math.floor(s2 * 3)]);      // the man in it
     if (sd > 0.3) { const sail = ['#e8dcc0', '#b85a48', '#d8b860', '#e8dcc0'][Math.floor(s2 * 4)]; R(bx, by - 10, 1, 8, '#3a2a1c'); if (bl < 0.06) { R(bx + 1, by - 9, 3, 6, sail); R(bx + 1, by - 9, 3, 1, shade(sail, 1.2)); R(bx + 2, by - 8, 1, 5, shade(sail, 0.8)); } else { R(bx + 1, by - 9 + tilt, 5, 6, sail); R(bx + 1, by - 9 + tilt, 5, 1, shade(sail, 1.2)); R(bx + 5, by - 7 + tilt, 1, 3, shade(sail, 0.8)); if (s2 > 0.6) R(bx + 2, by - 6 + tilt, 3, 1, shade(sail, 0.75)); if (bl > 0.6) R(bx + 6, by - 8 + tilt, 1, 4, sail); } }
     else { const pull = Math.sin(T * 2.2 + sd * 6) > 0 ? 1 : 0; R(bx - 4 - pull, by, 3, 1, '#c9b890'); R(bx + 2 + pull, by, 3, 1, '#c9b890'); }      // under oars
     if (s2 < 0.3) for (let q = 0; q < 4; q++) R(bx - half - 2 - q * 2, by + 1 + (q % 2), 1, 1, '#d8d2c0');                                              // the floats of a net astern
-    if (U) for (let q = 0; q < 2; q++) { const wq = (T * 0.9 + q * 0.5) % 1; ctx.globalAlpha = 0.45 * (1 - wq); R(bx - hd * (half + 2 + wq * 7) - (hd > 0 ? 2 : 0), by + 1 + q, 2, 1, '#e6f3fa'); } ctx.globalAlpha = 1;      // a boat under sail leaves a wake
   });
   drawHerds(ctx, T, R, inView);
   drawFieldWork(ctx, T, R, inView);
@@ -7051,69 +7197,54 @@ function drawProvince(cv, T) {
       ctx.globalAlpha = Math.round(g * (kk === T_MEADOW ? 0.34 : 0.24) * 16) / 16; R(x, y, len, 1, '#fffbd6');
     }
     ctx.globalAlpha = 1; }
-  // The river runs. Along every stretch of it light moves on the water the way the current goes, down from the fells to
-  // the bay: each streak born at the upstream edge of its piece of river, carried across it, and gone at the other, with
-  // a darker thread beside it where the water is deep. It runs faster where the river is narrow.
-  { const flow = wildFlow(), TWf = WILD.TW;
-    for (let ty = Math.floor(camY / 10) - 1; ty <= Math.floor((camY + PROV.VH) / 10) + 1; ty++) for (let tx = Math.floor(camX / 10) - 1; tx <= Math.floor((camX + PROV.VW) / 10) + 1; tx++) {
-      const dir = flow.get(ty * TWf + tx); if (!dir || !wildSeen(tx * 10 + 5, ty * 10 + 5)) continue;
-      const [ux, uy] = dir, flat = Math.abs(ux) > Math.abs(uy), narrow = !flow.has(ty * TWf + tx - 1) || !flow.has(ty * TWf + tx + 1), sp = narrow ? 0.85 : 0.6;
-      for (let q = 0; q < 4; q++) {
-        const h1 = wildHash(tx, ty, 1750 + q), h2 = wildHash(ty, tx, 1760 + q), p = (T * sp * (0.8 + h2 * 0.4) + h1) % 1, a = Math.sin(p * Math.PI);
-        const cx = tx * 10 + 5 + (p - 0.5) * 10 * ux + (h2 - 0.5) * 7 * -uy, cy = ty * 10 + 5 + (p - 0.5) * 10 * uy + (h2 - 0.5) * 7 * ux;
-        const j = Math.round(cy) * WILD.W + Math.round(cx);
-        if (prov.wash && !prov.wash[j]) continue;      // let the stream run between the piers and stones
-        if (q === 3) {
-          const sparkle = Math.max(0, 1 - Math.abs(p - 0.5) * 5);
-          if (sparkle > 0) {
-            ctx.globalAlpha = sparkle;
-            R(cx - 2, cy, 5, 1, '#dfedb3'); R(cx, cy - 1, 1, 3, '#fffacd');
-            ctx.globalAlpha = 1;
-          }
-          continue;
-        }
-        if (q === 2) { R(cx, cy, flat ? 3 : 1, flat ? 1 : 3, 'rgba(24,66,112,' + (a * 0.3).toFixed(3) + ')'); continue; }                 // the darker thread
-        R(cx, cy, flat ? 2 : 1, flat ? 1 : 2, 'rgba(226,242,252,' + (a * 0.62).toFixed(3) + ')');
-        if (a > 0.85) R(cx + ux * 2, cy + uy * 2, 1, 1, 'rgba(255,255,255,' + (a * 0.5).toFixed(3) + ')');                               // the glint at its head
+  // Light on the reaches of the river, and the long swell coming in from the west.
+  { const flow = wildFlow();
+    for (let ty = Math.max(0, Math.floor(camY / 10) - 1); ty <= Math.min(WILD.TH - 1, Math.floor((camY + PROV.VH) / 10) + 1); ty++) {
+      for (let tx = Math.max(0, Math.floor(camX / 10) - 1); tx <= Math.min(WILD.TW - 1, Math.floor((camX + PROV.VW) / 10) + 1); tx++) {
+        const i = ty * WILD.TW + tx, dir = flow.get(i);
+        if (dir) provCurrent(ctx, T, tx, ty, dir, !flow.has(i - 1) || !flow.has(i + 1));
       }
     }
-    // still water only stirs: the sea and the mere, a glint here and there (the river has its own, above)
-    // (Open water is not still either. A swell crosses the sea and the lakes, in from the west: here and there a line of
-    // light where a crest is passing, and a dark one in the trough behind it, each stretch of water lit in its turn. It
-    // keeps clear of the shore, which has its own surf, and of the river.)
-    { const CW = 14, CH = 7, capGust = wx.gust || 0;
-      for (let gy = Math.floor(camY / CH) * CH; gy < camY + PROV.VH; gy += CH) for (let gx = Math.floor(camX / CW) * CW; gx < camX + PROV.VW; gx += CW) {
-        const hs = wildHash(gx, gy, 2330), x = gx + Math.floor(hs * (CW - 4)), y = gy + Math.floor(wildHash(gy, gx, 2331) * CH);
-        if (wildTile(x, y) !== T_WATER || wildTile(x - 7, y) !== T_WATER || wildTile(x + 9, y) !== T_WATER || wildTile(x, y - 6) !== T_WATER || wildTile(x, y + 6) !== T_WATER) continue;
-        if (flow.has(Math.floor(y / 10) * TWf + Math.floor(x / 10)) || !wildSeen(x, y)) continue;
-        const crest = Math.sin(x * 0.055 + y * 0.021 - T * 0.55 + wildNoise(x / 110, y / 110, 2332) * 4);
-        if (crest > 0.35) { ctx.globalAlpha = Math.round((crest - 0.35) * 0.62 * 16) / 16; R(x, y, 3 + Math.floor(hs * 3), 1, '#dcf0fa'); if (crest > 0.93) { ctx.globalAlpha = 0.7; R(x + 1, y, 1, 1, '#ffffff'); } }
-        else if (crest < -0.5) { ctx.globalAlpha = Math.round((-crest - 0.5) * 0.4 * 16) / 16; R(x, y + 1, 4 + Math.floor(hs * 3), 1, '#0c3460'); }
-        if (capGust > 0.2 && crest > -0.1) { const wd = provWind(x, y, T, capGust);      // and on a windy day the crests break where a gust is on the water: a white horse, run a little way downwind and gone
-          if (wd > 0.25) { const p = (T * 1.3 + hs * 7) % 1; ctx.globalAlpha = Math.round(Math.min(1, capGust * wd * 1.5) * (1 - p) * 8) / 8; R(x + p * 4, y - 1, 3, 1, '#ffffff'); R(x + 1 + p * 4, y - 2, 1, 1, '#ffffff'); R(x - 2 + p * 2, y, 2, 1, '#e6f2fa'); } }
+    const wind = wx.gust || 0;
+    for (let gy = Math.floor(camY / 8) * 8; gy < camY + PROV.VH; gy += 8) for (let gx = Math.floor(camX / 16) * 16 - 16; gx < camX + PROV.VW; gx += 16) {
+      const hs = wildHash(gx, gy, 2330), x = gx + Math.floor(hs * 12), y = gy + Math.floor(wildHash(gy, gx, 2331) * 8);
+      if (wildTile(x, y) !== T_WATER || wildTile(x - 7, y) !== T_WATER || wildTile(x + 9, y) !== T_WATER || wildTile(x, y - 6) !== T_WATER || wildTile(x, y + 6) !== T_WATER) continue;
+      if (flow.has(Math.floor(y / 10) * WILD.TW + Math.floor(x / 10)) || !wildSeen(x, y)) continue;
+      const crest = Math.sin(x * 0.064 + y * 0.032 - T * 0.85 + wildNoise(x / 100, y / 75, 2332) * 4);
+      if (crest > 0.25) {
+        const a = (crest - 0.25) * 0.82, u = x + Math.round(crest * 3), w = 3 + Math.floor(hs * 5);
+        provRipple(ctx, u, y + 1, w + 1, '#0b3854', a * 0.62);
+        provRipple(ctx, u, y, w, '#9cdee6', a);
+        if (crest > 0.77) provRipple(ctx, u + 2, y - 1, w - 2, '#f0ffff', (crest - 0.77) * 3);
+      } else if (crest < -0.42) provRipple(ctx, x, y + 1, 4 + Math.floor(hs * 3), '#062852', (-crest - 0.42) * 0.59);
+      if (wind > 0.2 && crest > -0.1) {
+        const gust = provWind(x, y, T, wind), p = (T * 1.3 + hs * 7) % 1;
+        if (gust < 0.25) continue;
+        const u = x + p * 6, a = Math.min(1, wind * gust * 1.5) * (1 - p);
+        provRipple(ctx, u, y - 1, 4, '#ffffff', a);
+        provRipple(ctx, u + 2, y - 2, 2, '#ffffff', a);
+        provRipple(ctx, u - 3, y, 3, '#c3f5ff', a);
       }
-      ctx.globalAlpha = 1; }
+    }
+    ctx.globalAlpha = 1;
     // and the sun's road across it (provGlitter): by how low the sun stands, and how much of it the sky lets through
     { const low = sky.sun ? clamp((sky.shadow.len - 2) / 12, 0, 1) : 0; provGlitter(ctx, T, camX, camY, G.field, -prov.sunNow.lean, sky.sunCol || '#fbeab0', Math.min(1, (prov.sunNow.a / 0.36) * (0.4 + 0.9 * low))); }
   }
 
-  // The sea comes in. Along every open shore (prov.surf: see the shore, in provLand) a line of white rides in from a
-  // little way out, breaks on the strand and is gone, and the next is behind it; a stretch of coast moves together, and
-  // the next stretch a moment after.
-  if (prov.surf) { const sf = prov.surf; ctx.fillStyle = '#ecf6fa';
-    for (let i = 0; i < sf.length; i += 4) {
-      const x = sf[i], y = sf[i + 1]; if (x < camX - 8 || y < camY - 8 || x > camX + PROV.VW + 8 || y > camY + PROV.VH + 8 || !wildSeen(x, y)) continue;
-      const ph = (T * 0.2 + wildNoise(x / 90, y / 90, 2301) * 3 + ((x * 7 + y * 13) % 5) * 0.012) % 1, nx = sf[i + 2], ny = sf[i + 3], run = ph < 0.72 ? 1 - ph / 0.72 : 0, a = ph < 0.72 ? 0.2 + 0.6 * (ph / 0.72) : 0.8 * (1 - (ph - 0.72) / 0.28);
-      ctx.globalAlpha = Math.round(a * 8) / 8; const flat = Math.abs(ny) > Math.abs(nx);
-      ctx.fillRect(Math.round(x + nx * run * 6), Math.round(y + ny * run * 6), flat ? 2 : 1, flat ? 1 : 2);
-    }
-    ctx.globalAlpha = 1; }
+  provSurf(ctx, T, camX, camY, wx.gust || 0);
+  provPools(ctx, T, camX, camY);
   // Rain: a ring where each drop goes into water, and a splash where it strikes the ground.
   if (wx.rain > 0) { ctx.fillStyle = '#e6f0fa';
     rainDrops(T, wx.rain, 170, PROV_RAIN, (lx, ly, s) => {
       if (s < 0) return; const x = camX + lx, y = camY + ly; if (!wildSeen(x, y)) return;
       ctx.globalAlpha = Math.round((1 - s) * 5) / 8;
-      if (wildTile(x, y) === T_WATER) { const r = 1 + Math.floor(s * 3); ctx.fillRect(x - r, y, 1, 1); ctx.fillRect(x + r, y, 1, 1); ctx.fillRect(x - r + 1, y - 1, r * 2 - 1, 1); ctx.fillRect(x - r + 1, y + 1, r * 2 - 1, 1); }
+      if (wildTile(x, y) === T_WATER) {
+        const r = 1 + Math.floor(s * 3), a = ctx.globalAlpha;
+        for (const d of [-1, 1]) {
+          provRipple(ctx, x + d * r, y, 1, '#e6f0fa', a);
+          provRipple(ctx, x - r + 1, y + d, r * 2 - 1, '#e6f0fa', a);
+        }
+      }
       else if (s < 0.6) { ctx.fillRect(x, y, 1, 1); ctx.fillRect(x - 1, y - 1, 1, 1); ctx.fillRect(x + 1, y - 1, 1, 1); }
     });
     ctx.globalAlpha = 1; }
@@ -7140,7 +7271,7 @@ function drawProvince(cv, T) {
   prov.white = wx.white || 0; prov.wetNow = wx.wet || 0;      // (for the track the column leaves: see provStep)
   prov.rainy = wx.rain > 0.25 || wx.snow > 0.25; prov.rainNow = wx.rain || 0; prov.dry = !prov.rainy && !(wx.wet > 0.25) && !(wx.white > 0.2);      // hoods go up in the one, and dust rises off the roads in the other
   provRec.begin(); provMovers(provRec.ctx, T, provRec.R, inView); drawMarks(provRec.ctx, T, provRec.R, inView, dark, smoke, ctx); drawOutFolk(provRec.ctx, T, inView, dark);
-  provRec.paint(ctx, camX, camY, prov.sunNow);
+  provRec.paint(ctx, camX, camY, prov.sunNow, T);
   if (lamps) provRec.lamps(g => {      // those who carry a light: the flame of it, and its round on the ground
     const fk = g.folk ? PROV.FIG : 1, lx = Math.round(g.x) + Math.round(4 * fk), ly = Math.round(g.y) - Math.round(11 * fk), fl = Math.sin(T * 11 + g.x) > 0 ? 1 : 0;
     if (!inView(lx, ly, 30)) return;
