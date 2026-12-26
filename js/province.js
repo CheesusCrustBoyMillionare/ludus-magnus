@@ -1881,6 +1881,93 @@ function* provGround(land, band, se) {
 }
 
 
+// On the Salt Shore the last tide leaves a scalloped line in the sand.
+// Follow the same slope as the wet sand on the other beaches. The little
+// ridges above it run on across the joins in the land.
+function provSaltSand(R, x, y, wet) {
+  for (let j = y; j < y + 10; j++) {
+    let from = x, was = null;
+    for (let i = x; i <= x + 10; i++) {
+      let c = null;
+      if (i < x + 10) {
+        const grain = wildHash(i, j, 3241), swell = wildNoise(i / 12, j / 12, 3242);
+        const tide = wet(i + 0.5, j + 0.5) + (swell - 0.5) * 0.08 + (grain - 0.5) * 0.024;
+        if (tide > -0.06) c = grain > 0.93 ? '#ffe4ac' : 'rgba(153,76,42,.44)';
+        else if (tide > -0.13) c = 'rgba(193,95,54,.34)';
+        else if (tide > -0.16) c = grain > 0.29 ? '#ffedbd' : '#edbf80';
+        else if (tide > -0.21) c = 'rgba(178,109,50,.22)';
+        else {
+          const ridge = (j + Math.floor(i * 0.25 + swell * 7)) % 5;
+          if (swell > 0.48 && ridge === 0 && grain < 0.73) c = 'rgba(255,244,186,.64)';
+          else if (swell > 0.53 && ridge === 1 && grain < 0.65) c = 'rgba(188,111,47,.24)';
+          else if (grain > 0.96) c = '#fff1c1';
+          else if (grain < 0.036) c = '#c2925b';
+        }
+      }
+      if (c !== was) { if (was) R(from, j, i - from, 1, was); from = i; was = c; }
+    }
+  }
+}
+
+// Salt drying in the pans, the fishers' gear and what the sea leaves
+// behind. The dark side of a piece is below it, away from the light.
+const STRAND_INK = {
+  k: '#462e26', b: '#825033', t: '#bf7942', h: '#f7bb67', r: '#ae3923', o: '#f06832',
+  d: '#a57446', s: '#c49259', p: '#f4ce85', y: '#ffe6a3', w: '#fff9d7', e: '#dddac4',
+  u: '#4d7160', m: '#78b7a0', l: '#c0e0ba', a: '#625550', n: '#4e542a', g: '#84923f', f: '#c1bc58'
+};
+const STRAND_PIECES = {
+  pans: ['.hhhhhht.', 'tullltwwe', 'tmlmmtweb', 'buuuutebb', 'btttttttb', '.ddddddd.'],
+  salt: ['......w..', '.hth.wwwe', 'twwtwwwee', 'teethhhhb', 'ttttulllb', 'bemtummub', '.bbbbbbb.'],
+  fish: ['.t.....t.', 'hbbbbbbbt', '.k.a.a.k.', '.bew.w.b.', '.ke.ew.k.', '.b.a.a.b.', '.k.....k.', '.ddd..ddd'],
+  net: ['.t.....h.', '.kh...hb.', '.b.ttt.k.', '.ta.e.at.', '.b.a.a.b.', '.k..a..k.', '.k.....k.', '.dd...ddd'],
+  hull: ['.......h..', 't.....t..b', 'bhhhhtthhk', '.rbktbbkr.', '.hoororrk.', '..kkkkkk..', '..ddddddd.'],
+  skiff: ['.......tb.', '.....thhk.', '...thpbkb.', '..thbkkd..', '.thkkd....', '.kbd......', '..d.......'],
+  dune: ['...f..g..', '....gf...', '..ywngp..', '.wyyyppp.', 'ypppppsss', '..sssdd..'],
+  grass: ['.f..g.', '..gf.f', 'g.gfg.', '.gng..', '..nns.', '..ss..'],
+  pool: ['..ssds..', '.duuluds', 'dulmmmu.', 'smmuuds.', '.yyyss..'],
+  wood: ['......h.', '..b..ht.', '...btbbk', '.httbds.', 'bbds....'],
+  wrack: ['...g..n', '..nggn.', '.gn.ns.', 'nn.s...'],
+  crab: ['o....o', 'r.kk.r', '.roor.', 'r.rr.r'],
+  shells: ['.w...', 'we..h', '.s.w.', '...s.'],
+  stones: ['.e...p.', 'ads...a', '...ya..', '...ds..']
+};
+function provStrand(R, house, x, y, lie, a, b) {
+  let kind;
+  if (a > 0.93) kind = b > 0.5 ? 'salt' : 'pans';
+  else if (a > 0.89) kind = 'fish';
+  else if (a > 0.84) kind = b < 0.38 ? 'skiff' : 'hull';
+  else if (a > 0.81) kind = 'net';
+  else if (a > 0.71) kind = 'dune';
+  else if (a > 0.61) kind = 'grass';
+  else if (a > 0.57) kind = 'pool';
+  else if (a > 0.53) kind = 'wood';
+  else if (a > 0.46) kind = 'wrack';
+  else if (a > 0.43) kind = 'crab';
+  else if (a > 0.36) kind = 'shells';
+  else if (a > 0.31) kind = 'stones';
+  else return;
+  // Leave a strip clear for the foam, even where a point of sand is
+  // narrower than its tile. A boat or a rack has a foot of its own.
+  const rows = STRAND_PIECES[kind], w = rows[0].length, h = rows.length;
+  const u = x + Math.floor(wildHash(x, y, 3243) * (11 - w)), v = y + Math.floor(wildHash(x, y, 3244) * (11 - h));
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    if (rows[j][i] !== '.' && lie(u + i + 0.5, v + j + 0.5) > -0.12) return;
+  }
+  const stands = kind === 'fish' || kind === 'net' || kind === 'hull' || kind === 'skiff';
+  if (stands) house(v + h - 1);
+  for (let j = 0; j < h; j++) {
+    const line = rows[j];
+    for (let i = 0; i < w;) {
+      let end = i + 1;
+      while (end < w && line[end] === line[i]) end++;
+      if (line[i] !== '.') R(u + i, v + j, end - i, 1, STRAND_INK[line[i]]);
+      i = end;
+    }
+  }
+  if (stands) house();
+}
+
 // Painting it is a second's work. Done all at once, at the gate or the first time anybody at home asked where a
 // landmark stands, that was a second in which nothing moved. So it is a job that can be put down and taken up again:
 // it stops at each "yield" below, which is at the head of every row of the long loops and before each shorter piece.
@@ -2368,6 +2455,7 @@ function* provLandSteps(fresh, se) {
   // tiles along that same wandering line (lieB). It is for the sand, which is dark where the last wave ran up it.
   const wetB = new Float32Array(TW * TH);
   for (let ty = 0; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) { let n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (L.t[clT(ty + dy, TH) * TW + clT(tx + dx, TW)] === T_WATER) n++; wetB[ty * TW + tx] = n / 9; }
+  const saltSand = new Uint8Array(TW * TH), saltShore = $t('province.provMarks.the_salt_shore');
   const lieB = lieOf((ax, ay) => wetB[clT(ay, TH) * TW + clT(ax, TW)]);
   // What sort of marsh each tile of marsh is (as the marsh has it, below), known before any of it is painted: 0 a mere of
   // open water, 1 a reedbed, 2 a mudflat, 3 a carr, 4 a sedge moor, 5 a quaking bog, 6 a salting, 7 plain marsh (and what
@@ -2514,7 +2602,10 @@ function* provLandSteps(fresh, se) {
       }
       // (the surf along the shore is drawn with the shore itself, below)
     }
-    else if (k === T_SAND) {
+    else if (k === T_SAND && wildRegion(x + 5, y + 5) === saltShore) {
+      saltSand[ty * TW + tx] = 1;
+      provSaltSand(R, x, y, lieB);
+    } else if (k === T_SAND) {
       const v = h(tx, ty, 330);
       if (a > 0.6) R(x + Math.floor(b * 8), y + Math.floor(a * 8), 2, 1, '#c2ad72');
       softIn(x, y, tx, ty, shingleAt, '120,120,116', 0.14, 1973);      // a beach of shingle is grey (its stones are set down below): a blot of it over the sand, not a square
@@ -2860,7 +2951,8 @@ function* provLandSteps(fresh, se) {
                   const gx = lie(X + 3.5, Y + 0.5) - lie(X - 2.5, Y + 0.5), gy = lie(X + 0.5, Y + 3.5) - lie(X + 0.5, Y - 2.5), gn = Math.hypot(gx, gy);
                   if (gn > 0.001) {
                     const phase = 1.8 * wildNoise(X / 95, Y / 95, 2301) + 0.11 * wildNoise(X / 12, Y / 12, 2303);
-                    surf.push({ x: X, y: Y, nx: gx / gn, ny: gy / gn, phase, seed: wildHash(X, Y, 2302) });
+                    const bank = w ? pick(px, py, 0) : i;
+                    surf.push({ x: X, y: Y, nx: gx / gn, ny: gy / gn, phase, seed: wildHash(X, Y, 2302), salt: !!saltSand[bank] });
                   }
                 }
                 if (f < 0.09 && W.open) c = h(X >> 2, Y >> 2, 1913) > 0.38 ? '#abefe9' : '#70cec8';
@@ -3002,23 +3094,8 @@ function* provLandSteps(fresh, se) {
         for (let q = 0; q < 5; q++) R(mx0 + Math.floor(h(tx, ty, 453 + q) * mw), y + 5 + Math.floor(h(tx, ty, 458 + q) * 3), 1, 1, q % 2 ? '#f8f6ee' : '#9c9278');
         R(mx0 + mw - 2, y + 6, 2, 2, '#9c9278');
       }
-    } else if (reg === 'The Salt Shore' && k === T_SAND) {
-      // (Whatever lies on this beach was set at the same corner of its tile, and down a straight shore it stood in a rank.
-      // Each is moved a little, its own way: toward the land where the sea is beside it, and not into the water.)
-      const seaW = wet(at(tx - 1, ty)), seaE = wet(at(tx + 1, ty)), seaN = wet(at(tx, ty - 1)), seaS = wet(at(tx, ty + 1));
-      let jx = Math.floor(h(tx, ty, 466) * 7) - 3, jy = Math.floor(h(tx, ty, 467) * 5) - 2;
-      if (seaW && jx < 0) jx = -jx; if (seaE && jx > 0) jx = -jx; if (seaW && seaE) jx = 0; if (seaN && jy < 0) jy = -jy; if (seaS && jy > 0) jy = -jy; if (seaN && seaS) jy = 0;
-      ((x, y) => {      // (the beach, drawn from where it has been moved to)
-      if (a > 0.9) {                           // salt pans: a single pan, or a run of them
-        const cols = 1 + Math.floor(v1 * 2), rows = 1 + Math.floor(v2 * 2), pw = Math.floor(8 / cols), ph = Math.floor(6 / rows);
-        R(x + 1, y + 2, 8, 6, '#a39a7a');
-        for (let cy = 0; cy < rows; cy++) for (let cx = 0; cx < cols; cx++) { const dry = h(tx + cx, ty + cy, 463) > 0.5; R(x + 1 + cx * pw + 1, y + 2 + cy * ph + 1, pw - 1, ph - 1, dry ? '#ffffff' : '#cfe0e8'); }
-        if (v3 > 0.6) { R(x + 8, y, 2, 2, '#ffffff'); R(x + 7, y + 1, 4, 1, '#eef0ee'); }
-      }
-      else if (a > 0.86) { const rl = 4 + Math.floor(b * 4), rx0 = x + 1; sh(rx0, y + 8, rl + 1); R(rx0, y + 3, 1, 5, '#6b4f2c'); R(rx0 + rl, y + 3, 1, 5, '#6b4f2c'); R(rx0, y + 3, rl + 1, 1, '#6b4f2c'); for (let q = 1; q < rl; q += 2) R(rx0 + q, y + 4, 1, 2 + Math.floor(h(tx + q, ty, 464) * 2), '#c9c3ae'); }      // fish drying on a rack
-      else if (a > 0.83) { sh(x + 1, y + 8, 9); R(x + 1, y + 5, 8, 3, v1 > 0.5 ? '#7a5a34' : '#5e6a7a'); R(x + 2, y + 4, 6, 1, v1 > 0.5 ? '#94703f' : '#7a8696'); R(x + 1, y + 7, 8, 1, '#3a2a1c'); }      // a boat turned over above the tide
-      else if (a > 0.81) { R(x + 1, y + 2, 1, 7, '#6b4f2c'); R(x + 8, y + 2, 1, 7, '#6b4f2c'); for (let q = 0; q < 4; q++) R(x + 2, y + 3 + q, 6, 1, q % 2 ? '#a39a84' : 'rgba(163,154,132,.5)'); }      // a net between two poles
-      })(x + jx, y + jy);
+    } else if (saltSand[ty * TW + tx]) {
+      provStrand(R, house, x, y, waterLie, a, b);
     } else if (reg === 'The Long Meadows' && (k === T_MEADOW || k === T_GRASS) && !farmland(tx, ty)) {
       if (a > 0.972) { if (v2 > 0.6) provBale(R, x + 5, y + 8, true); else provStook(R, x + 4 + Math.floor(b * 3), y + 8); }
       else if (a > 0.94) herd('sheep', tx, ty, 3 + Math.floor(v1 * 5), [T_GRASS, T_MEADOW], 70);                       // a flock of sheep makes its home here
@@ -4720,6 +4797,18 @@ function provSurf(ctx, T, camX, camY, wind) {
     if (seed < 0.72) provRipple(ctx, u - nx, v - ny, w, '#b1ffed', 0.6 * breaking);
     if (seed > 0.32) provRipple(ctx, x, y, w, '#fff8dd', 0.8 - 0.55 * breaking);
     if (seed < 0.52 + wind * 0.24) provRipple(ctx, u + nx * 9, v + ny * 9, w, '#99edea', 0.48 * breaking);
+    if (point.salt) {
+      // An earlier breaker draws back through the incoming one. Leave
+      // holes in the froth, and lift a few drops as the crest folds over.
+      const back = Math.sin(0.5 * Math.PI * p) * (4 + 2 * wind);
+      if (seed < 0.76) provRipple(ctx, x + nx * back, y + ny * back, w, '#e1fff9', (1 - p) * 0.76);
+      if (seed > 0.56) provRipple(ctx, u + nx, v + ny, w, '#f2ffff', (seed - 0.3) * breaking);
+      if (seed < 0.11 && p > 0.46 && p < 0.88) {
+        const t = (p - 0.46) / 0.42, kick = Math.sin(t * Math.PI);
+        provRipple(ctx, u - nx * 2, v - ny * 2 - (2 + wind * 3) * kick, 1, '#fffde4', kick);
+        provRipple(ctx, u - ny * 2, v + nx * 2 - 2 * kick, 1, '#f5ffff', 0.82 * kick);
+      }
+    }
   }
   ctx.globalAlpha = 1;
 }
@@ -6840,8 +6929,6 @@ function drawAmbient(ctx, T, R, camX, camY, night) {
     } else if (reg === 'The Barrow Downs' && (k === T_GRASS || k === T_HILL || k === T_MEADOW) && b > 0.55) {      // fog lying in the hollows of the downs, thick at either end of the day
       const thick = 0.05 + Math.min(0.12, Math.abs(dayPart() - 0.5) * 0.3), mx = x0 + Math.sin(T * 0.07 + a * 9) * 24, w = 26 + Math.floor(a * 30);
       ctx.fillStyle = `rgba(232,236,236,${thick.toFixed(3)})`; ctx.fillRect(Math.round(mx - w / 2), Math.round(y0), w, 4); ctx.fillRect(Math.round(mx - w / 2 + 6), Math.round(y0 - 2), w - 12, 2); ctx.fillRect(Math.round(mx - w / 2 + 4), Math.round(y0 + 4), w - 10, 2);
-    } else if (reg === 'The Salt Shore' && k === T_SAND && b > 0.5 && wildTile(x0 - 10, y0) === T_WATER) {      // spray thrown up where the sea comes in
-      const p2 = (T * 0.5 + a * 4) % 1; for (let q = 0; q < 4; q++) { ctx.fillStyle = `rgba(240,248,252,${(0.8 * (1 - p2)).toFixed(2)})`; ctx.fillRect(Math.round(x0 - 6 + q * 2 + p2 * 3), Math.round(y0 + q * 3 - Math.sin(p2 * Math.PI) * (4 + q)), 1, 1); }
     }
     if (k === T_MEADOW && a > 0.45 && sceneSeason() < 2) {      // a butterfly, going from flower to flower (while there are flowers)
       const ph = a * 30, bx = x0 + Math.sin(T * 0.8 + ph) * 12 + Math.sin(T * 2.7 + ph) * 3, by = y0 + Math.cos(T * 0.6 + ph) * 8 + Math.sin(T * 3.3 + ph) * 2, open = Math.sin(T * 14 + ph) > 0, c = ['#f4f4f0', '#f2d060', '#e8a0c0', '#a8c0f0'][Math.floor(b * 4)];
