@@ -7315,15 +7315,59 @@ function drawProvince(cv, T) {
 const town = F => Math.hypot(F.x - WILD.TOWN.x, F.y - WILD.TOWN.y);
 
 // ---------- the chart ----------
+// A chart is 960 dots across. Its marks, its letters and the measure of a march all use this scale.
+const CHART_K = 960 / WILD.W;
+
+// On the big sheet the high ground is a run of ridges with the light on the western face.
+// Keep the ink clear of the line of the water. The close chart under the fog has its own,
+// smaller marks, since there it is seen a tile at a time.
+function chartRelief(k, tx, ty, a, b, G1) {
+  if (k === T_HILL) {
+    if (a > 0.14) return;
+    const c = '#865838';
+    G1(-4, 0, 2, 1, c); G1(-3, -1, 2, 1, c); G1(-1, -2, 3, 1, c); G1(2, -1, 1, 1, c); G1(3, 0, 2, 1, c);
+    G1(-1, -1, 2, 1, '#ffedbe'); G1(1, -1, 1, 2, '#b7824d'); G1(2, 0, 1, 1, '#c69459');
+    if (b > 0.55) { G1(3, -2, 2, 1, c); G1(5, -1, 2, 1, c); }
+  } else if (k === T_PEAK) {
+    if (a > 0.15) return;
+    const n = 5 + Math.floor(b * 5), snow = n >= 7 && wildRegion(tx * 10 + 5, ty * 10 + 5) === $t('wilds.WILD_REGIONS.name.the_high_fells');
+    for (let i = 0; i < n; i++) {
+      const y = i - n, ridge = Math.floor(i / 3), right = Math.ceil(i * 0.8);
+      if (i) {
+        G1(1 - i, y, i + ridge, 1, snow && i < 4 ? '#fffbee' : '#f5daac');
+        G1(ridge, y, right - ridge, 1, snow && i < 3 ? '#c9d4cb' : i % 3 === 2 ? '#b38f70' : '#93725b');
+        if (i > 4) G1(2 - i, y, 1, 1, '#c39665');
+      }
+      G1(-i, y, 1, 1, '#694c38'); G1(right, y, 1, 1, '#563f32');
+    }
+  } else if (k === T_FOREST) {
+    if (a > 0.32) return;
+    const fir = b > 0.66 || wildRegion(tx * 10 + 5, ty * 10 + 5) === $t('wilds.WILD_REGIONS.name.greywood');
+    G1(0, -1, 1, 2, '#59402d');
+    G1(1, 0, 3, 1, 'rgba(74,63,31,.32)');
+    if (fir) {
+      G1(0, -6, 1, 2, '#344638'); G1(-1, -4, 3, 2, '#344638'); G1(-2, -2, 5, 1, '#344638');
+      G1(0, -4, 1, 2, '#81945a'); G1(-1, -2, 1, 1, '#81945a');
+    } else {
+      G1(-1, -5, 3, 4, '#3e502c'); G1(-2, -4, 5, 2, '#3e502c');
+      G1(-1, -4, 2, 2, '#829345'); G1(-1, -4, 1, 1, '#c9c271');
+    }
+  } else {
+    if (a > 0.22) return;
+    G1(-3, 0, 6, 1, '#4d7366'); G1(-1, 2, 4, 1, '#82977e');
+    G1(-2, -2, 1, 2, '#667440'); G1(0, -3, 1, 3, '#495636'); G1(1, -4, 1, 1, '#495636'); G1(2, -1, 1, 1, '#667440');
+  }
+}
+
 // The whole province is not the country itself made small. It is a chart of it, drawn in ink on parchment as the old
 // maps are that show through the fog: the sea a pale wash with the coast inked and lined again offshore, woods a scatter
 // of small trees, hills and mountains drawn as hills and mountains, the marsh in tufts, the roads in brown ink, a rose
-// for the north and a bar for a day's march. It is drawn once for the size it is wanted at (w: across, in the canvas's
+// for the north and a bar for a day's march. The terrain is drawn once at each size (w: across, in the canvas's
 // own dots) and kept; the coast is the same wandering line the country itself has (prov.wetLie).
 // (bare: the country and nothing else, as it lies under the fog close to: no border, no rose, and none of what stands
 // in the country, which is for whoever goes there to find.)
 function provChart(w, bare) {
-  const key = bare ? w + ':bare' : w + ':' + Math.round(marchDay()), kept = prov.charts || (prov.charts = {});
+  const key = bare ? w + ':bare' : w, kept = prov.charts || (prov.charts = {});
   if (kept[key]) return kept[key];
   provLand();
   const L = wildLand(), TW = WILD.TW, TH = WILD.TH, p = Math.max(2, Math.round(w / TW)), W = TW * p, H = TH * p, g = Math.max(1, Math.round(p / 4));      // p: dots to a tile; g: how thick a line of ink is
@@ -7368,18 +7412,24 @@ function provChart(w, bare) {
   };
   const off = far(true), inl = far(false);
   // the parchment: not one colour from edge to edge
-  R(0, 0, W, H, '#dccaa2');
+  R(0, 0, W, H, bare ? '#dccaa2' : '#edcf92');
   for (let y = 0; y < H; y += 6 * g) for (let x = 0; x < W; x += 6 * g) { const n = wildNoise(x / (70 * g), y / (70 * g), 2101) + (wildNoise(x / (17 * g), y / (17 * g), 2102) - 0.5) * 0.5 - 0.5; if (Math.abs(n) > 0.06) R(x, y, 6 * g, 6 * g, n > 0 ? 'rgba(255,246,220,' + Math.min(0.16, n * 0.4).toFixed(3) + ')' : 'rgba(120,90,50,' + Math.min(0.12, -n * 0.3).toFixed(3) + ')'); }
   // a wash of colour under each kind of country
   const WASH = []; WASH[T_FOREST] = 'rgba(86,112,58,.22)'; WASH[T_HILL] = 'rgba(160,124,64,.15)'; WASH[T_PEAK] = 'rgba(124,112,100,.24)'; WASH[T_MARSH] = 'rgba(70,112,104,.20)'; WASH[T_SAND] = 'rgba(236,208,132,.40)'; WASH[T_MEADOW] = 'rgba(150,170,80,.10)';
+  if (!bare) { WASH[T_FOREST] = 'rgba(66,106,54,.38)'; WASH[T_HILL] = 'rgba(182,107,38,.22)'; WASH[T_PEAK] = 'rgba(112,91,78,.33)'; WASH[T_MARSH] = 'rgba(67,119,113,.38)'; WASH[T_MEADOW] = 'rgba(159,167,58,.20)'; }
   for (let ty = 0; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) { const wash = WASH[at(tx, ty)]; if (wash) R(tx * p, ty * p, p, p, wash); }
   // the water: darker against the land, and the line of the coast drawn again and again offshore, fainter each time
-  const e1 = 2 * g + 1, e2 = 5 * g + 2, e3 = 9 * g + 3, SEA = ['#9cbcbc', '#5f8a94', '#a8c4c0', '#7ea4a8', '#b2cac4', '#98b8b6'];
-  const kindAt = i => { if (!wet[i]) return inl[i] <= g * 3 ? 6 : -1; const d = Math.floor(off[i] / 3); return d < e1 ? 0 : d < e1 + g ? 1 : d < e2 ? 2 : d < e2 + g ? 3 : d >= e3 && d < e3 + g ? 5 : 4; };
+  const e1 = 2 * g + 1, e2 = 5 * g + 2, e3 = 9 * g + 3, SEA = bare ? ['#9cbcbc', '#5f8a94', '#a8c4c0', '#7ea4a8', '#b2cac4', '#98b8b6'] : ['#84c4bf', '#346776', '#6aaca9', '#b4d6bd', '#548d9a', '#80b2ad', INK, '#fce3ac', '#3e7889'];
+  const kindAt = i => {
+    if (!wet[i]) return inl[i] <= g * 3 ? 6 : !bare && inl[i] <= 8 ? 7 : -1;
+    const d = Math.floor(off[i] / 3); if (!bare && d > 28) return 8;
+    return d < e1 ? 0 : d < e1 + g ? 1 : d < e2 ? 2 : d < e2 + g ? 3 : d >= e3 && d < e3 + g ? 5 : 4;
+  };
   for (let y = 0; y < H; y++) { let from = 0, was = -1; for (let x = 0; x <= W; x++) { const kd = x < W ? kindAt(y * W + x) : -1; if (kd !== was) { if (was >= 0) R(from, y, x - from, 1, was === 6 ? INK : SEA[was]); from = x; was = kd; } } }
   for (let ty = 2; ty < TH - 2; ty++) for (let tx = 2; tx < TW - 2; tx++) {      // and out on the open water, here and there, a wave
     if (hh(tx, ty, 1) > 0.045) continue; const x = tx * p, y = ty * p; if (!wet[y * W + x] || off[y * W + x] < (e3 + 3 * g) * 3) continue;
-    R(x, y, 2 * g, g, 'rgba(60,96,108,.5)'); R(x + 2 * g, y - g, 2 * g, g, 'rgba(60,96,108,.5)'); R(x + 4 * g, y, 2 * g, g, 'rgba(60,96,108,.5)');
+    const wave = bare ? 'rgba(60,96,108,.5)' : '#8dc0ac';
+    R(x, y, 2 * g, g, wave); R(x + 2 * g, y - g, 2 * g, g, wave); R(x + 4 * g, y, 2 * g, g, wave);
   }
   // the relief: each kind of country in its own sign, the nearer drawn over the further
   const dryAt = (x, y) => x >= 0 && y >= 0 && x < W && y < H && !wet[y * W + x];
@@ -7387,6 +7437,10 @@ function provChart(w, bare) {
     const k = at(tx, ty), a = hh(tx, ty, 2), b = hh(tx, ty, 3), ax = tx * p + Math.floor(a * p), ay = ty * p + Math.floor(b * p * 0.6) + Math.floor(p / 2);
     if (k >= T_WATER && k !== T_PEAK) continue; if (k === T_ROAD || k === T_BRIDGE || !dryAt(ax, ay)) continue;
     const G1 = (ux, uy, uw, uh, col) => R(ax + ux * g, ay + uy * g, uw * g, uh * g, col);
+    if (!bare && (k === T_HILL || k === T_PEAK || k === T_FOREST || k === T_MARSH)) {
+      if (inl[ay * W + ax] > (k === T_PEAK ? 25 : 14)) chartRelief(k, tx, ty, a, b, G1);
+      continue;
+    }
     if (k === T_PEAK) {
       if ((tx + ty * 2) % 3 && a > 0.2) continue;
       const n = 3 + Math.floor(b * 3), snow = n >= 4 && wildRegion(tx * 10 + 5, ty * 10 + 5) === 'The High Fells';
@@ -7411,6 +7465,7 @@ function provChart(w, bare) {
   // the roads, in brown ink: each stretch drawn a little toward its neighbours, so that a road across the grain runs straight
   const dots = (x0, y0, x1, y1, t, col) => { x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1); c.fillStyle = col; const dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let err = dx - dy; for (;;) { c.fillRect(x0, y0, t, t); if (x0 === x1 && y0 === y1) break; const e = 2 * err; if (e > -dy) { err -= dy; x0 += sx; } if (e < dx) { err += dx; y0 += sy; } } };
   const road = (tx, ty) => tx >= 0 && ty >= 0 && tx < TW && ty < TH && (L.t[ty * TW + tx] === T_ROAD || L.t[ty * TW + tx] === T_BRIDGE);
+  const ways = [];
   const mid = (tx, ty) => { let sx = tx + 0.5, sy = ty + 0.5, n = 1; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && road(tx + dx, ty + dy)) { sx += tx + dx + 0.5; sy += ty + dy + 0.5; n++; } return [sx / n * p, sy / n * p]; };
   for (let ty = 0; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) {
     if (!road(tx, ty)) continue;
@@ -7418,47 +7473,112 @@ function provChart(w, bare) {
     for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [-1, 1]]) {
       if (!road(tx + dx, ty + dy) || (dx && dy && (road(tx + dx, ty) || road(tx, ty + dy)))) continue;
       const m1 = mid(tx + dx, ty + dy), bridge = over || L.t[(ty + dy) * TW + tx + dx] === T_BRIDGE;
-      dots(m0[0], m0[1], m1[0], m1[1], bridge ? g + 1 : g, bridge ? '#3a2412' : '#7a4a22');
+      if (!bare) { dots(m0[0] - 1, m0[1] - 1, m1[0] - 1, m1[1] - 1, bridge ? 4 : 3, bridge ? '#4e3220' : '#fbe4ac'); ways.push([m0, m1, bridge]); }
+      else dots(m0[0], m0[1], m1[0], m1[1], bridge ? g + 1 : g, bridge ? '#3a2412' : '#7a4a22');
     }
   }
+  // Lay the ink over all the pale edges at once so that it runs unbroken across a junction.
+  for (const [a, b, bridge] of ways) dots(a[0], a[1], b[0], b[1], bridge ? 2 : 1, bridge ? '#edac57' : '#823b1c');
   // the aqueduct, a dotted line down from the hills
   if (prov.aqLine) for (let q = 0; q < prov.aqLine.length - 1; q++) { const A = prov.aqLine[q], B = prov.aqLine[q + 1], n = Math.max(1, Math.round(Math.hypot(B[0] - A[0], B[1] - A[1]) / 10 * p / (3 * g))); for (let i = 0; i <= n; i++) R(Math.round((A[0] + (B[0] - A[0]) * i / n) / 10 * p), Math.round((A[1] + (B[1] - A[1]) * i / n - 8) / 10 * p), g, g + 1, '#6a5648'); }
-  // whatever stands in the country: a roof
-  if (!bare) for (const m of (prov.marks || [])) { const x = Math.round((m.x + (m.dw ? 6 : 14)) / 10 * p), y = Math.round((m.y + (m.dw ? 4 : 8)) / 10 * p); R(x - g, y - g, 3 * g, 2 * g, INK); R(x - g, y - 2 * g, 3 * g, g, '#8a3a26'); }
-  // the edge of the sheet: a ruled border, barred light and dark
-  if (!bare) { const b = 2 * g, t = 2 * g, step = 10 * p;
-    R(b, b, W - 2 * b, t, INK); R(b, H - b - t, W - 2 * b, t, INK); R(b, b, t, H - 2 * b, INK); R(W - b - t, b, t, H - 2 * b, INK);
-    for (let x = b; x < W - b; x += step * 2) { R(x, b, Math.min(step, W - b - x), t, '#dccaa2'); R(x, H - b - t, Math.min(step, W - b - x), t, '#dccaa2'); }
-    for (let y = b; y < H - b; y += step * 2) { R(b, y, t, Math.min(step, H - b - y), '#dccaa2'); R(W - b - t, y, t, Math.min(step, H - b - y), '#dccaa2'); }
-    c.strokeStyle = INK; c.lineWidth = Math.max(1, g / 2); c.strokeRect(b + 0.5, b + 0.5, W - 2 * b - 1, H - 2 * b - 1); c.strokeRect(b + t - 0.5, b + t - 0.5, W - 2 * (b + t) + 1, H - 2 * (b + t) + 1); }
-  // a rose for the north, out in the sea; and under it how far a day's march goes over open ground
-  if (!bare) { const cx = 15 * p, cy = 156 * p, r = 6.5 * p, pt = (an, len, wide) => { const ux = Math.cos(an), uy = Math.sin(an), vx = -uy * wide, vy = ux * wide; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + vx, cy + vy); c.lineTo(cx + ux * len, cy + uy * len); c.closePath(); c.fillStyle = INK; c.fill(); c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx - vx, cy - vy); c.lineTo(cx + ux * len, cy + uy * len); c.closePath(); c.fillStyle = '#eadbb6'; c.fill(); c.strokeStyle = INK; c.lineWidth = Math.max(1, g / 2); c.stroke(); };
-    c.strokeStyle = 'rgba(74,53,32,.7)'; c.lineWidth = Math.max(1, g / 2); c.beginPath(); c.arc(cx, cy, r * 0.72, 0, Math.PI * 2); c.stroke();
-    for (let q = 0; q < 4; q++) pt(Math.PI / 4 + q * Math.PI / 2, r * 0.55, r * 0.12);
-    for (let q = 0; q < 4; q++) pt(-Math.PI / 2 + q * Math.PI / 2, r, r * 0.16);
-    const ls = Math.max(1, Math.round(p / 2)); provText(c, 'N', Math.round(cx - 2.5 * ls), Math.round(cy - r - 0.6 * p) - 7 * ls, INK, 'tall', { k: ls });      // (the chart's words in the map's own letters, a dot of them to half a tile)
-    const len = Math.round(marchDay() / 10 * p), x0 = 5 * p, y0 = 174 * p, th = Math.max(2, g * 2);
-    R(x0 - 1, y0 - 1, len + 2, th + 2, INK); for (let q = 0; q < 4; q++) R(x0 + Math.round(len * q / 4), y0, Math.round(len * (q + 1) / 4) - Math.round(len * q / 4), th, q % 2 ? INK : '#eadbb6');
-    provText(c, $t('province.provChart.a_weeks_march'), x0, Math.round(y0 - 0.9 * p) - 5 * ls, INK, 'small', { k: ls }); }
   return (kept[key] = chart);
 }
 // The chart as it lies under the fog in the country itself: a dot of it to two of the country's, so that its ink is of
 // a weight with everything else there.
 const FOG_CHART = 1200;
 
-// The veil that lies over what you have not walked, on the chart of the whole province: bare parchment, thinner toward
-// the edge of what you know. It is kept as a small picture, two dots to a square of the fog, and laid on the chart
-// stretched and softened, so that its edge is a fading and not a staircase. It is made again only when more is known.
+// The edge of the parchment, its folds, compass, measure and the rings of danger belong
+// to the sheet, so they keep their ink even where the country has yet to be walked.
+function chartBorder() {
+  const len = Math.round(marchDay() * CHART_K);
+  if (prov.borderCv && prov.borderLen === len) return prov.borderCv;
+  const cv = prov.borderCv = Object.assign(document.createElement('canvas'), { width: 960, height: 720 });
+  prov.borderLen = len;
+  const c = cv.getContext('2d'), ink = '#482617', red = '#933a23', gold = '#e8b45d', vellum = '#ffe8b1';
+  const R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+  const tx = WILD.TOWN.x * CHART_K, ty = WILD.TOWN.y * CHART_K;
+  [330, 600, 900, 1250].forEach((rad, n) => {
+    for (let a = 0; a < 360; a += rad < 500 ? 4 : 2) {
+      const x = tx + Math.cos(a * Math.PI / 180) * rad * CHART_K, y = ty + Math.sin(a * Math.PI / 180) * rad * CHART_K;
+      if (x > 10 && x < 950 && y > 10 && y < 710) R(Math.round(x) - 1, Math.round(y) - 1, 2, 2, 'rgba(130,39,29,.56)');
+    }
+    const x = Math.round(tx + rad * CHART_K * 0.72), y = Math.round(ty - rad * CHART_K * 0.72) - 8;
+    for (let q = 0; q <= n + 1; q++) {
+      const sx = x + q * 10;
+      R(sx + 1, y, 5, 8, red); R(sx, y + 1, 7, 5, red); R(sx + 1, y + 2, 2, 2, vellum); R(sx + 4, y + 2, 2, 2, vellum); R(sx + 3, y + 6, 1, 2, vellum);
+    }
+  });
+  for (let i = 0; i < 7200; i++) R(Math.floor(wildHash(i, 1, 2151) * 960), Math.floor(wildHash(i, 2, 2151) * 720), 1 + i % 4, 1, i % 3 ? 'rgba(90,43,14,.06)' : 'rgba(255,249,200,.16)');
+  for (let q = 0; q < 4; q++) {
+    c.save(); c.translate(q === 1 || q === 2 ? 960 : 0, q >= 2 ? 720 : 0); c.rotate(q * Math.PI / 2);
+    const w = q % 2 ? 720 : 960;
+    for (let j = 0; j < 12; j++) R(0, j * 3, w, 3, 'rgba(96,46,12,' + (0.25 * (1 - j / 12) ** 2).toFixed(3) + ')');
+    if (q < 2) for (let x = 240; x < w; x += 240) {
+      R(x - 5, 0, 5, 960, 'rgba(108,66,20,.04)'); R(x - 1, 0, 1, 960, 'rgba(108,66,20,.13)'); R(x, 0, 2, 960, 'rgba(255,245,203,.25)');
+    }
+    R(0, 0, w, 7, ink); R(1, 1, w - 2, 1, gold); R(3, 3, w - 6, 2, vellum);
+    for (let x = 10; x < w - 10; x += 20) R(x, 3, 10, 2, red);
+    R(0, 7, w, 1, gold); R(0, 9, w, 1, ink);
+    c.restore();
+  }
+  for (const x of [0, 960]) for (const y of [0, 720]) {
+    c.save(); c.translate(x, y); c.scale(x ? -1 : 1, y ? -1 : 1);
+    R(2, 2, 15, 15, ink); R(3, 3, 13, 13, gold); R(4, 4, 11, 11, red);
+    for (let i = -4; i <= 4; i++) R(5 + Math.abs(i), 9 + i, 9 - 2 * Math.abs(i), 1, gold);
+    R(8, 8, 3, 3, ink); R(17, 11, 15, 1, ink); R(11, 17, 1, 15, ink); R(18, 18, 2, 2, ink);
+    c.restore();
+  }
+  // A north point in cinnabar and the other three in dark ink.
+  c.save(); c.translate(57, 611);
+  for (const r of [26, 24, 18]) {
+    c.strokeStyle = ink; c.lineWidth = 1; c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2);
+    if (r === 26) { c.fillStyle = '#edd29a'; c.fill(); } c.stroke();
+  }
+  for (let i = 0; i < 32; i++) { R(-0.5, -24, 1, i % 4 ? 2 : 5, ink); c.rotate(Math.PI / 16); }
+  for (let q = 0; q < 8; q++) {
+    const small = q < 4;
+    c.save(); c.rotate((q % 4) * Math.PI / 2 + (small ? Math.PI / 4 : 0));
+    for (const side of [-1, 1]) {
+      c.fillStyle = side < 0 ? vellum : q === 4 ? '#bb3220' : ink;
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(side * (small ? 3 : 6), -5); c.lineTo(0, small ? -17 : -33); c.closePath(); c.fill(); c.stroke();
+    }
+    c.restore();
+  }
+  R(-3, -3, 6, 6, ink); R(-2, -2, 4, 4, gold);
+  c.restore();
+  provText(c, 'N', 52, 561, ink, 'tall', { k: 2 });
+  const label = $t('province.provChart.a_weeks_march'), w = Math.max(len, provTextW(label, 'small', { k: 2 }));
+  R(15, 675, w + 14, 29, ink); R(16, 676, w + 12, 27, '#f2d69a');
+  provText(c, label, 22, 680, ink, 'small', { k: 2 });
+  R(21, 694, len + 2, 6, ink);
+  for (let i = 0; i < 4; i += 2) R(22 + Math.round(len * i / 4), 695, Math.round(len * (i + 1) / 4) - Math.round(len * i / 4), 4, vellum);
+  return cv;
+}
+
+// The unexplored part of a chart fades into the parchment. Keep the veil until a bit
+// of it changes. Two campaigns with the same number of squares walked can know quite
+// different parts of the province.
 function provVeil() {
-  const FW = WILD.FW, FH = WILD.FH, W = FW * 2, H = FH * 2, fog = wildMap().fog; let n = 0;
-  for (const b of fog) { let v = b; while (v) { n += v & 1; v >>= 1; } }
-  if (prov.veilCv && prov.veilN === n) return prov.veilCv;
+  const FW = WILD.FW, FH = WILD.FH, W = FW * 2, H = FH * 2, fog = wildMap().fog;
+  if (prov.veilFog && fog.every((v, i) => prov.veilFog[i] === v)) return prov.veilCv;
   const sheet = prov.veilCv || (prov.veilCv = Object.assign(document.createElement('canvas'), { width: W, height: H })), c = sheet.getContext('2d'), img = c.createImageData(W, H), d = img.data;
-  const un = new Float32Array(W * H), mid = new Float32Array(W * H);
+  const land = wildLand(), un = new Float32Array(W * H), mid = new Float32Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) un[y * W + x] = fogAt(x >> 1, y >> 1) ? 0 : 1;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let sum = 0; for (let q = -2; q <= 2; q++) sum += un[y * W + Math.max(0, Math.min(W - 1, x + q))]; mid[y * W + x] = sum / 5; }
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let sum = 0; for (let q = -2; q <= 2; q++) sum += mid[Math.max(0, Math.min(H - 1, y + q)) * W + x]; const i = y * W + x, a = un[i] ? 0.78 * (0.3 + 0.7 * sum / 5) : 0; d[i * 4] = 220; d[i * 4 + 1] = 202; d[i * 4 + 2] = 162; d[i * 4 + 3] = Math.round(a * 255); }
-  c.putImageData(img, 0, 0); prov.veilN = n;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let sum = 0;
+    for (let q = -2; q <= 2; q++) sum += mid[Math.max(0, Math.min(H - 1, y + q)) * W + x];
+    const i = y * W + x, v = sum / 5;
+    if (un[i]) {      // The old ink is pale. A line of umber runs along the edge of the fresh survey.
+      const edge = clamp((0.95 - v) * 2, 0, 1);
+      const tile = land.t[Math.floor(y * WILD.TH / H) * WILD.TW + Math.floor(x * WILD.TW / W)], sea = tile === T_WATER || tile === T_BRIDGE;
+      d[i * 4] = (sea ? 202 : 238) - 99 * edge; d[i * 4 + 1] = 211 - 119 * edge; d[i * 4 + 2] = (sea ? 188 : 158) - 105 * edge;
+      d[i * 4 + 3] = 139 - 50 * edge;
+    } else {
+      d[i * 4] = 255; d[i * 4 + 1] = 238; d[i * 4 + 2] = 156; d[i * 4 + 3] = Math.min(132, v * 260);
+    }
+  }
+  c.putImageData(img, 0, 0); prov.veilFog = fog.slice();
   return sheet;
 }
 // The whole province on the table: everything you have walked, everything marked, and a click to set out for it.
@@ -7485,10 +7605,146 @@ function chartTarget(ctx, point, blocked) {
   ctx.restore();
 }
 
+// The purple standard has a foot at the column's exact position. Fold the pennon back
+// from the edge of the sheet and put the pole below the foot in the far north.
+function chartStandard(c, F, T) {
+  const x = Math.round(F.x * CHART_K), y = Math.round(F.y * CHART_K), down = y < 43;
+  const dark = '#301532', gold = '#ffcf58';
+  c.save(); c.translate(x, y); c.scale(x > 921 ? -1 : 1, 1);
+  const R = (u, v, w, h, col) => { c.fillStyle = col; c.fillRect(u, v, w, h); };
+  const top = down ? 14 : -29;
+  R(-2, down ? 0 : top - 2, 5, down ? top + 16 : 32, dark); R(0, down ? 0 : top, 2, 29, '#fff6c4');
+  R(-3, top - 4, 7, 5, dark); R(-1, top - 5, 3, 7, dark); R(-1, top - 3, 3, 3, gold);
+  for (let i = 0; i < 10; i++) {
+    const dy = top + Math.round(Math.sin(T * 4.5 - i * 0.55) * i / 6), dx = 2 + i * 2;
+    R(dx, dy, 2, 16, dark); R(dx, dy + 1, 2, 14, gold);
+    R(dx, dy + 2, 2, 12, i < 3 || i > 6 ? '#9e46be' : '#672074');
+    if (i >= 2 && i <= 7) {
+      const d = Math.min(i - 2, 7 - i);
+      R(dx, dy + 5 + d, 2, 3 + d, '#fff1a3');
+    }
+    if (i === 9) R(dx, dy, 2, 16, dark);
+  }
+  for (let i = -6; i <= 6; i++) {
+    const n = 6 - Math.abs(i);
+    R(-n, i, n * 2 + 1, 1, dark);
+    if (n >= 2) R(-n + 2, i, n * 2 - 3, 1, gold);
+  }
+  R(-1, -1, 3, 3, '#fffbea');
+  c.restore();
+}
+
+// A little gate with the roofs rising behind it, as on a coin of the town.
+function chartHome(c, x, y) {
+  const ink = '#402515', stone = '#f1d59a';
+  const R = (u, v, w, h, col) => { c.fillStyle = col; c.fillRect(x + u, y + v, w, h); };
+  R(-18, 7, 37, 3, 'rgba(74,42,25,.45)');
+  for (let i = 0; i < 7; i++) {
+    R(-i * 2, -15 + i, i * 4 + 1, 1, ink);
+    if (i > 1) { R(2 - i * 2, -15 + i, i * 4 - 3, 1, '#a2381c'); R(2 - i * 2, -15 + i, i * 2 - 2, 1, '#e57d3b'); }
+  }
+  R(-14, -9, 29, 18, ink); R(-10, -8, 21, 15, stone); R(-9, -4, 19, 1, '#ad8250');
+  for (const dx of [-17, 9]) {
+    R(dx, -10, 9, 19, ink); R(dx + 1, -8, 7, 15, stone);
+    for (let i = 0; i < 3; i++) R(dx + i * 3, -12, 3, 3, i === 1 ? stone : ink);
+    R(dx + 6, -8, 2, 15, '#9c6745'); R(dx + 3, -5, 2, 5, ink); R(dx + 1, 3, 7, 1, '#b88d57');
+  }
+  R(-5, -1, 11, 9, ink); R(-3, -3, 7, 3, ink); R(-2, 1, 5, 7, '#995037'); R(-2, 1, 2, 7, '#d58d50');
+}
+
+// The faint roofs in the countryside are cottages. A place with a scene of its own
+// gets a small lozenge in gold. Both are recorded only once the ground is known.
+function chartPlaces(c) {
+  const ink = '#593318';
+  for (const m of prov.marks || []) {
+    if (!wildSeen(m.x + m.r, m.y)) continue;
+    const x = Math.round((m.x + m.r) * CHART_K), y = Math.round((m.y - 6) * CHART_K);
+    c.fillStyle = ink;
+    if (m.dw) {
+      c.fillRect(x - 2, y - 1, 5, 4); c.fillRect(x - 1, y - 2, 3, 1);
+      c.fillStyle = '#ecbd73'; c.fillRect(x - 1, y, 3, 2);
+    } else {
+      for (let i = -4; i <= 4; i++) c.fillRect(x - 4 + Math.abs(i), y + i, 9 - 2 * Math.abs(i), 1);
+      c.fillStyle = '#ffce56'; c.fillRect(x - 2, y - 1, 5, 3); c.fillRect(x - 1, y - 2, 3, 5);
+      c.fillStyle = ink; c.fillRect(x, y, 1, 1);
+    }
+  }
+}
+
+// Lay out the plates before writing the regions. A plate can be clicked, so keep
+// it clear of the places themselves. The name of a region can give way a little.
+function chartNames(c, sites, F, plan, end, path) {
+  const occupied = [], labels = prov.labels = [], m = CHART_K;
+  const keep = (x, y, w, h) => occupied.push([x, y, x + w, y + h]);
+  const hits = (x, y, w, h) => occupied.reduce((n, b) => n + (x < b[2] + 2 && x + w > b[0] - 2 && y < b[3] + 2 && y + h > b[1] - 2 ? 1 : 0), 0);
+  const overRoad = (x, y, w, h) => path && path.some(p => p.x * m > x - 4 && p.x * m < x + w + 4 && p.y * m > y - 4 && p.y * m < y + h + 4);
+  const home = { x: WILD.TOWN.x, y: WILD.TOWN.y, home: true, name: $t('province.chart.home') };
+  for (const s of [home, ...sites]) keep(s.x * m - 19, s.y * m - 19, 38, 38);
+  for (const p of F.packs) if (wildSeen(p.x, p.y)) keep(p.x * m - 6, p.y * m - 14, 20, 18);
+  if (end) keep(end.x * m - 21, end.y * m - 21, 42, 42);
+  keep(F.x * m - (F.x * m > 921 ? 23 : 6), F.y * m - (F.y * m < 43 ? 6 : 35), 30, 42);
+  keep(19, 556, 76, 95); keep(14, 672, Math.max(196, prov.borderLen + 16), 34);
+  const plate = (target, col) => {
+    const t = target.name.toUpperCase(), w = provTextW(t, 'small', { k: 2 }) + 16;
+    const at = Math.round(target.y * m), centre = Math.round(target.x * m - w / 2);
+    let best = Infinity, x, y;
+    for (const dx of [0, Math.round(w / 3), -Math.round(w / 3)]) {
+      const left = clamp(centre + dx, 12, 948 - w);
+      for (const dy of [24, -43, 45, -64]) {
+        const top = at + dy;
+        if (top < 12 || top > 690 || hits(left, top, w, 18)) continue;
+        const cost = (overRoad(left, top, w, 18) ? 100 : 0) + (dx ? 2 : 0) + (dy === 45 || dy === -64 ? 4 : 0);
+        if (cost < best) { best = cost; x = left; y = top; }
+      }
+      if (!best) break;
+    }
+    if (!isFinite(best)) return;
+    labels.push({ target, t, col, x0: x / m, y0: y / m, x1: (x + w) / m, y1: (y + 18) / m });
+    keep(x, y, w, 18);
+  };
+  if (plan && plan.site) plate(plan.site, '#fff5b6');
+  plate(home, '#fff0cd');
+  for (const s of sites) if (wildMap().marks[s.id] && !siteDone(s) && !(plan && plan.site && plan.site.id === s.id)) plate(s, '#f5d584');
+
+  // The lettering, with its pale wash and two strokes of red ochre, is kept on slips.
+  const names = prov.chartNames || (prov.chartNames = new Map());
+  for (const r of WILD_REGIONS) {
+    const nm = r.name.toUpperCase(), hand = { k: 2, track: 1 };
+    let slip = names.get(nm);
+    if (!slip) {
+      const w = provTextW(nm, 'small', hand) + 26;
+      slip = Object.assign(document.createElement('canvas'), { width: w, height: 24 });
+      const nx = slip.getContext('2d'), wash = nx.createLinearGradient(0, 0, 0, 24);
+      wash.addColorStop(0, 'rgba(250,228,178,0)'); wash.addColorStop(0.28, 'rgba(250,228,178,.88)');
+      wash.addColorStop(0.72, 'rgba(250,228,178,.88)'); wash.addColorStop(1, 'rgba(250,228,178,0)');
+      nx.fillStyle = wash; nx.fillRect(4, 0, w - 8, 24);
+      for (const x of [5, w - 6]) {
+        nx.fillStyle = '#873d21'; nx.fillRect(x - 2, 11, 5, 2); nx.fillRect(x - 1, 10, 3, 4); nx.fillRect(x, 9, 1, 6);
+      }
+      provText(nx, nm, 13, 8, '#fff0c6', 'small', hand);
+      provText(nx, nm, 13, 7, '#4c2c1a', 'small', hand);
+      names.set(nm, slip);
+    }
+    let best = Infinity, x, y;
+    for (const dx of [0, -48, 48, -96, 96]) {
+      const left = clamp(Math.round(r.x * m - slip.width / 2) + dx, 13, 947 - slip.width);
+      for (const dy of [0, -24, 24, -48, 48, -72, 72]) {
+        const top = Math.round(r.y * m) - 12 + dy;
+        if (top < 12 || top > 684) continue;
+        const cost = Math.abs(dy) + Math.abs(dx) + 200 * hits(left, top, slip.width, 24) + (overRoad(left, top, slip.width, 24) ? 650 : 0);
+        if (cost < best) { x = left; y = top; best = cost; }
+        if (!best) break;
+      }
+      if (!best) break;
+    }
+    c.drawImage(slip, x, y); keep(x, y, slip.width, 24);
+  }
+}
+
 function drawOverview(cv, T) {
   const F = G.field, ctx = cv.getContext('2d'), M = wildMap(), k = cv.width / WILD.W;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(provChart(cv.width), 0, 0, cv.width, cv.height);      // the chart (see provChart): the country in ink, not the country itself made small
+  ctx.drawImage(provChart(960), 0, 0, cv.width, cv.height);      // the chart (see provChart): the country in ink, not the country itself made small
   ctx.setTransform(k, 0, 0, k, 0, 0);
   provSeason(ctx, 0, 0, WILD.W, WILD.H, 14, typeof yardWeather === 'function' ? yardWeather(sceneClock()) : null);      // the season lies over the chart as it does over the country: its colour, and the snow
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
@@ -7498,45 +7754,20 @@ function drawOverview(cv, T) {
   // Every word on the chart is in the map's own letters (LETTER), two dots of the table to a dot of a letter. They
   // are set on the glass and not in the country, so that a letter's dots fall square: glass(f) does f there, and m is
   // what a length in the country comes to on it.
-  const U = cv.width / 960, m = k / U, WORD = { k: 2 }, glass = f => { ctx.save(); ctx.setTransform(U, 0, 0, U, 0, 0); f(); ctx.restore(); };
-  // (The regions' names do not change, and each is written nine times over for its pale edge: they are written once
-  // on a sheet of their own, kept for as long as the table is this size, and the sheet is laid on.)
-  if (!prov.namesCv || prov.namesCv.width !== cv.width || prov.namesCv.height !== cv.height) {
-    const sheet = prov.namesCv = Object.assign(document.createElement('canvas'), { width: cv.width, height: cv.height }), nx = sheet.getContext('2d'); nx.setTransform(U, 0, 0, U, 0, 0);
-    for (const r of WILD_REGIONS) {
-      const nm = r.name.toUpperCase(), wide = { k: 2, track: 1 }, w = provTextW(nm, 'small', wide);
-      const rx = clamp(Math.round(r.x * m - w / 2), 12, 948 - w), ry = Math.round(r.y * m) - 10;
-      for (const [ox, oy] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]) provText(nx, nm, rx + ox, ry + oy, 'rgba(236,220,180,.7)', 'small', wide); provText(nx, nm, rx, ry, 'rgba(58,38,16,.92)', 'small', wide); }
-  }
-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(prov.namesCv, 0, 0); ctx.restore();
-  const plan = prov.plan, path = plan ? plan.path : prov.path;
+  const U = cv.width / 960, m = CHART_K, glass = f => { ctx.save(); ctx.setTransform(U, 0, 0, U, 0, 0); f(); ctx.restore(); };
+  const plan = prov.plan, path = plan ? plan.path : prov.path, end = plan || (path && path[path.length - 1]);
+  const sites = wildSites().filter(siteKnown);
+  glass(() => {
+    chartPlaces(ctx);
+    ctx.drawImage(chartBorder(), 0, 0);
+    chartNames(ctx, sites, F, plan, end, path);
+  });
   chartRoad(ctx, path, 7);
   // Widely spaced arrows for a proposal, the close-set ones for a march already under way.
   if (plan && plan.path) wayArrows(R, plan.path, 7, 3);
   else if (!plan && prov.path && prov.path.length) wayArrows(R, prov.path, 2, 3);
-  // how far from home the country turns worse: a dotted ring for each skull
-  const tx = WILD.TOWN.x, ty = WILD.TOWN.y;
-  [330, 600, 900, 1250].forEach((rad, n) => {
-    for (let a = 0; a < 360; a += rad < 500 ? 4 : 2) { const x = tx + Math.cos(a * Math.PI / 180) * rad, y = ty + Math.sin(a * Math.PI / 180) * rad; if (x > 0 && y > 0 && x < WILD.W && y < WILD.H) R(x - 2, y - 2, 5, 5, 'rgba(120,40,30,.5)'); }
-    const lx = tx + rad * 0.72, ly = ty - rad * 0.72;
-    if (lx < WILD.W - 60 && ly > 30) for (let q = 0; q <= n + 1; q++) { R(lx + q * 20 - 4, ly - 18, 16, 13, 'rgba(120,40,30,.75)'); R(lx + q * 20, ly - 5, 8, 5, 'rgba(120,40,30,.75)'); }
-  });
-  const hv = provHover(), labels = prov.labels = [];
-  // A name on the chart is as good a target as its sign. Give the chosen place first claim on the space.
-  const name = (target, c) => glass(() => {
-    const t = target.name.toUpperCase(), w = provTextW(t, 'small', WORD) + 8;
-    const x0 = clamp(Math.round(target.x * m - w / 2), 2, 958 - w), y = Math.round(target.y * m);
-    for (const y0 of [y + 22, y - 38]) {
-      if (y0 < 2 || y0 > 704 || labels.some(b => x0 < b.x1 * m + 2 && x0 + w > b.x0 * m - 2 && y0 < b.y1 * m + 2 && y0 + 14 > b.y0 * m - 2)) continue;
-      labels.push({ target, x0: x0 / m, y0: y0 / m, x1: (x0 + w) / m, y1: (y0 + 14) / m });
-      ctx.fillStyle = 'rgba(24,16,10,.9)'; ctx.fillRect(x0, y0, w, 14);
-      provText(ctx, t, x0 + 4, y0 + 2, c, 'small', WORD);
-      break;
-    }
-  });
-  const marked = [];
-  for (const s of wildSites()) {
-    if (!siteKnown(s)) continue;
+  const hv = provHover();
+  for (const s of sites) {
     const mark = M.marks[s.id] && !siteDone(s), unseen = mark && !M.seen[s.id];
     if (mark) {
       const b = Math.sin(T * 5) > 0 ? 3 : 0;
@@ -7545,25 +7776,34 @@ function drawOverview(cv, T) {
     }
     if (hv && s.id === hv.id) { ctx.strokeStyle = '#fff6d8'; ctx.lineWidth = 3; ctx.strokeRect(s.x - 36, s.y - 38, 72, 66); }
     if (unseen) { for (let q = -14; q <= 14; q += 2) { R(s.x + q - 3, s.y + q - 3, 7, 7, '#8a2a20'); R(s.x + q - 3, s.y - q - 3, 7, 7, '#8a2a20'); } }
-    else { provInkIcon(ctx, s, T, 4); ctx.save(); ctx.translate(s.x, s.y); ctx.scale(4, 4); ctx.translate(-Math.round(s.x), -Math.round(s.y)); provIcon(ctx, s, T, siteDone(s)); ctx.restore(); }      // its picture, as it is in the country, gone round with ink as a map-maker would set it down
+    else { provInkIcon(ctx, s, T, 2.5); ctx.save(); ctx.translate(s.x, s.y); ctx.scale(2.5, 2.5); ctx.translate(-Math.round(s.x), -Math.round(s.y)); provIcon(ctx, s, T, siteDone(s)); ctx.restore(); }      // its picture, as it is in the country, gone round with ink as a map-maker would set it down
     if (siteDone(s)) { R(s.x + 12, s.y - 34, 22, 22, '#281913'); R(s.x + 15, s.y - 31, 16, 16, '#ada798'); }
-    if (mark && !(plan && plan.site && plan.site.id === s.id)) marked.push(s);
   }
   for (const pk of F.packs) if (wildSeen(pk.x, pk.y)) {      // a roaming band: outlaws under their rag of a banner, wolves by their track; and it jumps when they are after you
-    const x = Math.round(pk.x), y = Math.round(pk.y) - (packMind(pk).chasing && Math.sin(T * 12) > 0 ? 6 : 0), ink = '#1a110c', red = '#c23b2e';
-    if (pk.kind === 'wolves') { R(x - 13, y - 11, 26, 24, ink); R(x - 7, y - 1, 14, 10, red); for (const ox of [-10, -3, 4]) R(x + ox, y - 8, 6, 6, red); }
-    else { R(x - 4, y - 30, 8, 34, ink); R(x - 1, y - 27, 2, 30, '#f1ead8'); R(x + 1, y - 30, 26, 18, ink); R(x + 3, y - 27, 21, 12, red); R(x + 14, y - 27, 10, 4, ink); }
+    const x = Math.round(pk.x), y = Math.round(pk.y) - (packMind(pk).chasing && Math.sin(T * 12) > 0 ? 6 : 0), ink = '#371817', red = '#d74827';
+    if (pk.kind === 'wolves') {
+      R(x - 11, y - 3, 22, 15, ink); R(x - 7, y - 1, 14, 10, red);
+      for (const ox of [-13, -5, 3, 11]) { const v = y - (Math.abs(ox) < 7 ? 16 : 11); R(x + ox - 2, v - 2, 9, 11, ink); R(x + ox, v, 5, 7, red); }
+    } else {
+      R(x - 4, y - 35, 8, 39, ink); R(x - 1, y - 33, 2, 33, '#f1ead8');
+      for (let i = 0; i < 5; i++) {
+        const h = 18 + Math.abs(i - 2) * 4;
+        R(x + 3, y - 32 + i * 4, h, 4, ink); if (i && i < 4) R(x + 3, y - 32 + i * 4, h - 3, 4, red);
+      }
+    }
   }
-  ctx.save(); ctx.translate(tx, ty); ctx.scale(2.4, 2.4);
-  R(-18, -12, 36, 21, '#b8ab94'); R(-18, -12, 36, 2, '#d8cdb6'); R(-14, -8, 9, 6, '#b5522e'); R(-3, -9, 10, 7, '#a8482a'); R(9, -7, 6, 5, '#b5522e'); R(-12, 0, 8, 5, '#d8c9a2'); R(2, 0, 9, 5, '#e2c98f'); R(14, -5, 5, 9, '#8f846e');
-  ctx.restore();
-  if (plan && plan.site) name(plan.site, '#fff5b6');
-  name({ x: tx, y: ty, home: true, name: $t('province.chart.home') }, '#f1ead8');
-  for (const s of marked) name(s, '#f5d584');
-  // you: a banner that stands over everything
-  const fb = Math.floor(T * 2.5) % 2 ? 4 : 0;
-  R(F.x - 3, F.y - 46 - fb, 6, 46 + fb, '#1a110c'); R(F.x - 1, F.y - 44 - fb, 2, 44 + fb, '#f1ead8'); R(F.x + 1, F.y - 46 - fb, 34, 22, '#1a110c'); R(F.x + 3, F.y - 44 - fb, 30, 18, '#7a2a8a'); R(F.x + 9, F.y - 39 - fb, 18, 8, '#f5d584');
-  chartTarget(ctx, plan || (path && path[path.length - 1]), plan && !path);
+  glass(() => {
+    chartHome(ctx, WILD.TOWN.x * m, WILD.TOWN.y * m);
+    for (const b of prov.labels) {
+      const x = Math.round(b.x0 * m), y = Math.round(b.y0 * m), w = Math.round((b.x1 - b.x0) * m);
+      ctx.fillStyle = '#372017'; ctx.fillRect(x, y, w, 18);
+      ctx.fillStyle = '#dfa853'; ctx.fillRect(x + 1, y + 1, w - 2, 1); ctx.fillRect(x + 1, y + 16, w - 2, 1);
+      ctx.fillRect(x + 3, y + 8, 2, 2); ctx.fillRect(x + w - 5, y + 8, 2, 2);
+      provText(ctx, b.t, x + 8, y + 4, b.col, 'small', { k: 2 });
+    }
+  });
+  chartTarget(ctx, end, plan && !path);
+  glass(() => chartStandard(ctx, F, T));
   ctx.setTransform(U, 0, 0, U, 0, 0);
   if (hv && !(plan && ((plan.site && plan.site.id === hv.id) || (plan.home && hv.home)))) {
     const [lines, sk] = hoverLines(hv);

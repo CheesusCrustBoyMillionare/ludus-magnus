@@ -4613,6 +4613,75 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Whole-province chart: a new survey replaces an old one of the same size and the fog conceals roofs and landmarks', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), marks = [], c = document.createElement('canvas').getContext('2d');
+  const west = { x: 320, y: 440, r: 20 }, east = { x: 1500, y: 440, r: 12, dw: true };
+  prov.marks = [west, east];
+  c.fillRect = (x, y) => marks.push(x);
+  M.fog.fill(0); chartPlaces(c); assert(!marks.length);
+  const ctx = provVeil().getContext('2d');
+  let written = 0, image;
+  ctx.putImageData = data => { written++; image = data; };
+  const alpha = mark => image.data[((mark.y / 10) * image.width + Math.floor((mark.x + mark.r) / 10)) * 4 + 3];
+  const visit = fx => {
+    M.fog.fill(0);
+    for (let y = 19; y < 26; y++) for (let x = fx - 3; x <= fx + 3; x++) {
+      const i = y * WILD.FW + x; M.fog[i >> 3] |= 1 << (i & 7);
+    }
+    marks.length = 0; chartPlaces(c); provVeil(); provVeil();
+  };
+  visit(17);
+  assert(written === 1 && !alpha(west) && alpha(east) > 0 && marks.length && marks.every(x => x < 200), 'the first survey or its reuse');
+  visit(75);
+  assert(written === 2 && alpha(west) > 0 && !alpha(east) && marks.length && marks.every(x => x > 500), 'the same count of squares left the first veil in place');
+}));
+
+test('Whole-province chart: the scale follows the stables and a standard near the edge still shows its colours', () => drawingGame()(function () {
+  newGame();
+  const sheet = chartBorder(), len = prov.borderLen;
+  assert(sheet === chartBorder() && len === Math.round(marchDay() * 960 / WILD.W));
+  G.fac.stables = 1;
+  assert(sheet !== chartBorder() && prov.borderLen > len && prov.borderLen === Math.round(marchDay() * 960 / WILD.W));
+  for (const x of [10, 1200, WILD.W - 10]) for (const y of [10, 950, WILD.H - 10]) {
+    let tx, ty, flip, cloth = 0;
+    const c = { save() {}, restore() {}, translate(a, b) { tx = a; ty = b; }, scale(d) { flip = d; },
+      fillRect(u, v, w, h) {
+        if (this.fillStyle !== '#672074' && this.fillStyle !== '#9e46be') return;
+        assert(tx + u * flip >= 0 && tx + (u + w) * flip <= 960 && ty + v >= 0 && ty + v + h <= 720, 'the flag went off the sheet');
+        cloth++;
+      } };
+    chartStandard(c, { x, y }, 1.5);
+    assert(cloth && tx === Math.round(x * 960 / WILD.W) && ty === Math.round(y * 720 / WILD.H), 'the foot moved from the party');
+  }
+}));
+
+test('Whole-province chart: plates clear the sites and the march, give the right destination and leave the current orders alone', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter(); prov.big = true;
+  const F = G.field, M = wildMap(), cv = document.createElement('canvas'), sites = wildSites().filter(s => s.kind === 'ruin').slice(0, 3);
+  const [a, b, hidden] = sites;
+  F.packs = []; M.seen = {}; M.marks = { [a.id]: true, [b.id]: true }; M.fog.fill(0);
+  Object.assign(a, { x: 1125, y: 615, name: 'A tomb' }); Object.assign(b, { x: 1225, y: 715, name: 'A tomb' });
+  const old = prov.path = [{ x: F.x, y: F.y + 15 }], plan = { site: a, x: a.x, y: a.y, path: [{ x: a.x, y: a.y + 76 }, a] };
+  const before = JSON.stringify(G);
+  for (const w of [960, 1440, 1920]) {
+    cv.width = w; cv.height = w * 0.75; prov.plan = plan; drawOverview(cv, 2);
+    const labels = prov.labels;
+    assert(labels.length === 3 && labels[0].target === a && !labels.some(l => l.target === hidden), 'one plate to each known place and home');
+    assert(prov.chartNames.size === WILD_REGIONS.length, 'a region has no name');
+    for (const l of labels) {
+      const contains = p => p.x >= l.x0 && p.x <= l.x1 && p.y >= l.y0 && p.y <= l.y1;
+      assert(![F, a, b, WILD.TOWN, ...plan.path].some(contains), 'a name over a place or the road');
+      assert(!labels.some(q => q !== l && l.x0 < q.x1 && l.x1 > q.x0 && l.y0 < q.y1 && l.y1 > q.y0), 'plates crossed');
+      const u = (l.x0 + l.x1) / 2 / WILD.W, v = (l.y0 + l.y1) / 2 / WILD.H;
+      prov.mouse = { u, v }; assert(provHover() === l.target);
+      provClick({ getBoundingClientRect: () => ({ left: 16, top: 32, width: w, height: w * 0.75 }) }, { clientX: 16 + u * w, clientY: 32 + v * w * 0.75 });
+      assert(l.target.home ? prov.plan.home : prov.plan.site === l.target, 'a click told of another tomb');
+      assert(prov.path === old && JSON.stringify(G) === before, 'a preview changed the march');
+    }
+  }
+}));
+
 // The water of the map is moved by the graphics card, as the water of a place is (shade.js). A place says where its
 // water is a piece at a time; the map keeps a sheet of all of it, read off the land once that is painted, and hands
 // the card the piece in view, with nothing under the fog. (Nothing painted on the stand-in page is kept, so the sheet
