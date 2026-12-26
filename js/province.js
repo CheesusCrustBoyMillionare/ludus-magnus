@@ -4928,15 +4928,186 @@ function drawBirds(ctx, T, R, inView) {
 // inside, two great streets crossing at the forum, the baths, houses in rows, and in the south-west corner your own
 // school under its red flag. (The arena and the temple are outside the walls: see drawOutPlace.)
 // (The school's stables stand in its own yard, inside the walls: see yard.js. Nothing of them is out here.)
-function drawTown(ctx, T, R, tx, ty, tr, night) {
-  const X0 = tx - 44, X1 = tx + 19, Y0 = ty - 26, Y1 = ty + 12, W = X1 - X0, gx = Math.floor(tx / 10) * 10 + 5, hv = q => wildHash(q, 77, 1400), lit = night > 0.3;
-  const wall = '#b8ab94', wl = '#d8cdb6', wd = '#8f846e', road = k => k === T_ROAD || k === T_BRIDGE;
-  // (a flag flies on the wind there is: in a lull it hangs down its staff, a front lifts it, and in a gale it cracks)
-  const flag = (fx, fy, c) => { const g0 = prov.gustNow || 0, bl = provWind(fx, fy, T, g0) + g0 * 0.4; R(fx, fy - 7, 1, 7, '#5a4326');
-    if (bl < 0.06) { R(fx + 1, fy - 7, 2, 4, c); R(fx + 1, fy - 3, 1, 1, shade(c, 0.85)); return; }
-    const wv = Math.sin(T * (bl > 0.6 ? 11 : 5) + fx) > 0 ? 1 : 0; R(fx + 1, fy - 7 + wv, 3, 3, c); R(fx + 4, fy - 6 - wv + 1, 2, 2, shade(c, 0.85)); if (bl > 0.6) R(fx + 6, fy - 6 + wv, 1, 1, shade(c, 0.85)); };
-  const tower = (x, y) => { R(x, y, 7, 11, '#c9bca8'); R(x, y, 2, 11, '#e0d6c4'); R(x + 5, y, 2, 11, '#a89c88'); for (let q = 0; q < 7; q += 2) R(x + q, y - 2, 1, 2, '#c9bca8'); R(x + 3, y + 4, 1, 3, lit ? '#f5c04a' : '#3a2a1c'); R(x, y + 11, 7, 1, wd); };
-  const house = (x, y, w, i) => { const wc = ['#e2d2a8', '#f0e8d6', '#d8c9a2', '#e8dcc0'][Math.floor(hv(i) * 4)], rc = ['#a8482a', '#b5522e', '#9a4228', '#b8603a', '#8a6a3a'][Math.floor(hv(i + 40) * 5)]; R(x, y, w, 4, wc); R(x + w - 1, y, 1, 4, shade(wc, 0.85)); R(x - 1, y - 2, w + 2, 2, rc); R(x, y - 3, w, 1, shade(rc, 1.2)); R(x + 1 + Math.floor(hv(i + 80) * (w - 3)), y + 2, 1, 2, '#3a2416'); if (w > 5) R(x + w - 3, y + 1, 1, 1, lit && hv(i + 120) > 0.35 ? '#f5c04a' : '#3a2a1c'); };
+// The foot of an arch is the very spot where traffic shrinks away into
+// the town. The gates on the side roads are narrower than the others.
+function provTownGate(R, gate) {
+  const { x, y } = gate, w = gate.ax === 'x' ? 3 : 5, high = y < WILD.TOWN.y ? 8 : 10;
+  R(x - w, y - high + 1, 2 * w + 1, high, '#89735a'); R(x - w, y - high + 1, 2, high, '#d5bd91');
+  R(x - w, y - high, 2 * w + 1, 2, '#c3aa82'); R(x - w, y - high, 2 * w + 1, 1, '#f5e0b0');
+  for (let i = -w; i <= w; i += 2) { R(x + i, y - high - 2, 1, 2, '#c4ac85'); R(x + i, y - high - 2, 1, 1, '#f6e4b8'); }
+  R(x - w, y - high + 2, 2 * w + 1, 1, '#705139');
+  R(x - 3, y - 4, 7, 5, '#ccb48a'); R(x - 2, y - 5, 5, 2, '#f0d5a0');
+  R(x - 2, y - 3, 5, 4, '#362319'); R(x - 1, y - 4, 3, 2, '#241915');
+  R(x - 1, y, 4, 1, '#764e30'); R(x, y - 6, 1, 2, '#ffe5a9');
+  for (const dx of [-3, 3]) { R(x + dx, y - 3, 1, 4, dx < 0 ? '#efdaac' : '#a58c68'); R(x + dx, y - 4, 1, 1, '#876442'); }
+  if (w > 3) for (const dx of [-5, 4]) { R(x + dx, y - high + 3, 2, 4, '#9b2c20'); R(x + dx, y - high + 3, 2, 1, '#eaad49'); }
+}
+// A vent belongs to a roof. The pale steam is from the hot room of the baths.
+const TOWN_HEARTHS = [[-20, 2], [-9, -23], [13, 2, true]];
+function provTownBlocks(R, tx, ty, tr, lit) {
+  const X0 = tx - 44, X1 = tx + 19, Y0 = ty - 26, Y1 = ty + 12, W = X1 - X0, hv = q => wildHash(q, 77, 1400);
+  const P = (x, y, w, h, c) => R(tx + x, ty + y, w, h, c);
+  const stone = lit ? '#827263' : '#b8a286', light = lit ? '#bcac8d' : '#eddbb8', shade = lit ? '#59494a' : '#8b775f', dark = '#513d2e', slit = lit ? '#ffdb60' : '#46322a';
+  const tower = (x, y) => {
+    P(x - 1, y + 11, 9, 2, 'rgba(45,27,13,.29)'); P(x, y, 7, 12, stone); P(x, y, 2, 11, light); P(x + 5, y, 2, 11, shade);
+    P(x - 1, y, 9, 1, '#f7e8c4'); P(x, y + 1, 7, 1, '#998065');
+    for (let i = 0; i < 7; i += 2) { P(x + i, y - 2, 1, 2, stone); P(x + i, y - 2, 1, 1, light); }
+    P(x + 3, y + 3, 2, 4, lit ? '#543326' : '#9f8769'); P(x + 3, y + 3, 1, 3, slit); P(x + 2, y + 6, 3, 1, light);
+    P(x + 1, y + 8, 2, 1, stone); P(x + 4, y + 9, 2, 1, '#a68c69'); P(x, y + 10, 7, 1, '#cdb893'); P(x, y + 11, 7, 1, '#776146');
+  };
+  const wall = (y, h) => {
+    P(-46, y, 67, h, stone); P(-46, y + h - 1, 67, 1, shade);
+    for (let j = 1; j < h - 1; j += 2) for (let i = -45 + (j & 2); i < 19; i += 5) {
+      P(i, y + j, 3, 1, hv(i + 80 * j) > 0.5 ? '#cbb799' : '#aa9475'); P(i + 3, y + j, 1, 1, '#9c8568');
+    }
+    P(-46, y - 1, 67, 1, light); P(-46, y, 67, 1, '#927b5c');
+    for (let i = -46; i < 20; i += 4) { P(i, y - 3, 2, 2, '#cdb693'); P(i, y - 3, 2, 1, '#fae6bf'); P(i + 2, y - 2, 1, 1, shade); }
+  };
+  // Warm plaster on the sunny side. Each ridge throws a dark line
+  // over the door. The smaller houses against the walls have thatch.
+  const house = (x, y, w, i) => {
+    const straw = i >= 60, wc = ['#ead5a6', '#fff0d1', '#e6c896', '#f2dfb9'][Math.floor(hv(i) * 4)];
+    const roof = straw ? '#a48046' : ['#ad4025', '#c35530', '#a14123', '#b8482a'][Math.floor(hv(i + 40) * 4)];
+    R(x, y + 4, w + 1, 1, 'rgba(64,37,19,.31)'); R(x, y, w, 4, lit ? '#ac8c70' : wc); R(x + w - 1, y, 1, 4, lit ? '#735042' : '#aa8d66');
+    R(x, y, w, 1, lit ? '#754833' : '#c69768'); R(x + 1, y + 2, 1, 2, '#4b2c1e');
+    if (lit && hv(i + 120) > 0.22) {
+      R(x + w - 3, y, 3, 3, '#774331'); R(x + w - 2, y + 1, 1, 2, '#ffae32'); R(x + w - 2, y + 1, 1, 1, '#fff08e');
+    } else R(x + w - 2, y + 1, 1, 1, dark);
+    R(x - 1, y - 1, w + 2, 1, '#642f22'); R(x - 1, y - 3, w + 2, 2, roof);
+    R(x, y - 4, w, 1, straw ? '#d7b66a' : '#e7864c'); R(x + w, y - 3, 1, 2, straw ? '#8a6a3a' : '#8d3020');
+    for (let k = 0; k < w - 1; k += 3) R(x + k, y - 3, 1, 2, straw ? '#c39e5e' : '#d96838');
+  };
+  const tree = (x, y) => {
+    P(x, y - 2, 1, 3, dark); P(x - 1, y - 5, 3, 4, '#264528'); P(x, y - 7, 1, 5, '#56823a'); P(x - 1, y - 5, 1, 3, '#759944');
+  };
+  P(-44, -26, 63, 38, lit ? '#9a816a' : '#cdbfa0'); wall(-28, 5);
+  // Worn flagstones on the two streets meet by the forum.
+  P(-44, -2, 64, 5, lit ? '#897365' : '#b3a688'); P(-2, -24, 5, 37, lit ? '#897365' : '#b3a688');
+  for (let x = -43; x < 16; x += 4) { P(x, -1, 3, 1, '#d8cbae'); P(x + 2, 1, 2, 1, '#a39678'); }
+  for (let y = -22; y < 9; y += 4) { P(-1, y, 1, 3, '#d8cbae'); P(1, y + 1, 1, 2, '#a39678'); }
+  // The aqueduct pours into a stone basin under the north wall.
+  P(-36, -31, 4, 10, shade); P(-35, -31, 2, 11, '#5092b9'); P(-35, -26, 1, 6, '#a3dbed');
+  P(-38, -20, 8, 4, shade); P(-38, -20, 8, 1, light); P(-37, -19, 6, 2, '#407797'); P(-37, -19, 4, 1, '#95cee0');
+  house(tx - 28, ty - 18, 6, 1); house(tx - 20, ty - 19, 7, 2); house(tx - 11, ty - 18, 6, 3);
+  house(tx - 41, ty - 9, 6, 20); house(tx - 33, ty - 10, 6, 21); house(tx - 25, ty - 9, 5, 22);
+  tree(-40, -14); tree(-18, -5); tree(-30, -15);
+  // The forum. A row of columns in front of the shaded arcade, awnings
+  // over two stalls and the statue and fountain between them.
+  P(-16, -12, 13, 9, '#d8cbae'); P(-16, -12, 13, 4, '#73503e'); P(-17, -14, 15, 2, '#ab3e26'); P(-16, -15, 13, 1, '#de7640');
+  for (let x = -16; x <= -4; x += 3) { P(x, -12, 1, 4, '#fff1d6'); P(x + 1, -11, 1, 3, '#bda17b'); }
+  P(-16, -8, 13, 1, light); P(-11, -6, 3, 2, shade); P(-10, -9, 1, 4, '#ffefcd'); P(-10, -10, 1, 2, tr >= 3 ? '#ffcf4a' : '#ac7629');
+  for (const x of [-16, -6]) { P(x, -5, 3, 2, '#84502d'); P(x, -6, 3, 2, x === -16 ? '#bc3222' : '#365578'); P(x + 1, -6, 1, 2, '#fff0c5'); }
+  P(-9, -5, 3, 2, shade); P(-9, -5, 3, 1, '#529fc0');
+  // The crowded east quarter and its granary.
+  house(tx + 4, ty - 18, 6, 40); house(tx + 12, ty - 17, 5, 41);
+  P(5, -12, 6, 8, lit ? '#886853' : '#edcf9d'); P(5, -9, 6, 1, '#b88863'); P(4, -14, 8, 2, '#a63826'); P(5, -15, 6, 1, '#db7343');
+  for (const x of [6, 9]) { P(x, -11, 1, 2, slit); P(x, -7, 1, 2, dark); }
+  P(12, -9, 4, 5, '#c3a37c'); P(12, -10, 5, 1, '#76482c'); P(13, -8, 1, 3, '#89613e'); tree(15, -10);
+  house(tx - 24, ty + 7, 7, 30); house(tx - 9, ty + 7, 5, 32);
+  // The tiled dome of the baths flanks the road to the south.
+  P(6, 6, 11, 5, '#e6ce9e'); P(7, 7, 9, 3, shade); P(6, 5, 11, 1, '#843926'); P(7, 4, 9, 1, '#b9492a'); P(8, 3, 7, 1, '#cc6132'); P(9, 2, 5, 1, '#e48348');
+  P(9, 3, 2, 1, '#f49552'); P(8, 4, 1, 1, '#df713f');
+  for (let i = 7; i < 16; i += 3) { P(i, 6, 1, 4, light); P(i + 1, 7, 1, 2, slit); }
+  for (const [x, y] of TOWN_HEARTHS) { P(x, y, 2, 3, '#83452d'); P(x, y, 1, 3, '#d59460'); P(x, y, 2, 1, dark); }
+  // The red flag of the school flies over its own sand.
+  P(-42, 3, 16, 7, '#d9b877'); P(-42, 3, 16, 2, '#9c3222'); P(-42, 3, 16, 1, '#d96838');
+  P(-42, 5, 3, 5, '#e5cd9a'); P(-41, 6, 1, 4, lit ? '#ffcb55' : '#8a4a30'); P(-27, 5, 1, 5, shade);
+  P(-34, 6, 1, 3, dark); P(-35, 6, 3, 1, dark);
+  // The close wall hides the feet of the buildings behind it.
+  P(-46, -29, 3, 42, stone); P(-46, -29, 1, 42, light); P(18, -29, 3, 42, stone); P(20, -29, 1, 42, shade);
+  for (let y = -24; y < 10; y += 4) { P(-46, y, 2, 2, '#ffebc5'); P(18, y, 2, 2, '#e2ceb0'); }
+  wall(11, 5);
+  tower(-48, -31); tower(17, -31); tower(-48, 5); tower(17, 5); tower(-16, 5);
+  // Outside the walls: the poor live against them. A few hovels with a patch of beans each, a hayrick, a well with its
+  // sweep; none of it on a road. And the wall itself has stood a long time: darker courses, ivy, weeds at its foot.
+  { const dry = (px, py) => { const k = wildTile(px, py); return k !== T_ROAD && k !== T_BRIDGE && k < T_WATER; };
+    const hovel = (hx, hy, i) => { if (!dry(hx + 3, hy + 2) || !dry(hx + 3, hy + 8) || outPlot(hx + 3, hy + 4, 10)) return; house(hx, hy + 1, 5 + (i % 2), 60 + i);
+      for (let q = 0; q < 3; q++) { R(hx - 1 + (i % 2 ? 8 : -7), hy + 2 + q * 2, 6, 1, q % 2 ? '#6a8a3e' : '#7a9a48'); } R(hx - 2 + (i % 2 ? 8 : -7), hy + 1, 8, 1, '#6b4f2c'); };
+    hovel(X0 - 15, ty - 14, 0); hovel(X0 - 13, ty + 15, 1); hovel(X1 + 9, Y0 - 2, 2); hovel(tx - 2, Y1 + 12, 3); hovel(X0 + 6, Y1 + 13, 4);
+    if (dry(X1 + 12, Y0 + 14) && !outPlot(X1 + 12, Y0 + 14, 10)) provBale(R, X1 + 13, Y0 + 16, true);
+    if (dry(X0 - 8, Y1 + 9)) { const wx2 = X0 - 9, wy2 = Y1 + 8; R(wx2, wy2 + 3, 5, 1, 'rgba(0,0,0,.2)'); R(wx2, wy2, 4, 3, '#a39a84'); R(wx2, wy2, 4, 1, '#c9c2ae'); R(wx2 + 1, wy2 + 1, 2, 1, '#3a5a7a'); R(wx2 + 5, wy2 - 6, 1, 9, '#6b4f2c'); R(wx2 + 1, wy2 - 6, 7, 1, '#8a6a3a'); R(wx2 + 1, wy2 - 5, 1, 4, '#4a3620'); }      // the well, and its sweep
+    for (let q = 0; q < W + 4; q += 3) { const hq = hv(q + 800); if (hq > 0.45) R(X0 - 2 + q, Y1 + 4 - (hq > 0.8 ? 1 : 0), 1, hq > 0.8 ? 2 : 1, hq > 0.7 ? '#6f9a48' : '#8aa652'); }                // weeds along the foot of the south wall
+    for (const [ix, n] of [[X0 + 9, 5], [X1 - 14, 4], [tx - 30, 3]]) for (let q = 0; q < n; q++) { R(ix + (q % 2), Y1 + 3 - q, 2 - (q % 2 && q > 2 ? 1 : 0), 1, q % 2 ? '#3f7032' : '#4c8a3a'); }      // ivy climbing it
+    for (let q = 0; q < Y1 - Y0; q += 4) { const hq = hv(q + 900); if (hq > 0.5) R(X1 + 2, Y0 + 2 + q, 1, 1, '#6f9a48'); if (hq < 0.4) R(X0 - 3, Y0 + 3 + q, 1, 1, '#8aa652'); }      // and along the side walls
+  }
+  for (const gate of townGates()) provTownGate(R, gate);
+}
+// A round of the long street takes as long as two of the short one.
+// At each end they cross to the other side, pausing by the gates on
+// the short street. The two streams pass the forum in turn.
+const TOWN_COATS = ['#98332a', '#fff0d3', '#345875', '#965828', '#515d2a', '#733453'];
+function provTownWalk(i, T) {
+  const across = i < 4, start = across ? -39 : -20, length = across ? 52 : 22, half = across ? 56 : 28;
+  const step = T * 4, u = (Math.floor(step) + i * 28 + (across ? 2 : 0)) % (2 * half), n = u % half, d = u < half ? 1 : -1;
+  const pos = start + (d > 0 ? Math.min(n, length) : Math.max(0, length - n)), side = across ? 2 : 1;
+  const lane = d * clamp(side - Math.max(0, n - length), -side, side);
+  return { x: across ? pos : lane, y: across ? lane : pos, d, stride: n < length ? Math.floor(step * 1.5 + i) & 1 : 0 };
+}
+function provTownLife(R, T, tx, ty, lit) {
+  const gust = prov.gustNow || 0, P = (x, y, w, h, c) => R(tx + x, ty + y, w, h, c);
+  const flag = (x, y, c) => {
+    const wind = provWind(tx + x, ty + y, T, gust) + gust * 0.4;
+    P(x, y - 7, 1, 7, '#654428'); P(x, y - 8, 1, 1, '#f6bf54');
+    if (wind < 0.06) { P(x + 1, y - 7, 2, 4, c); P(x + 2, y - 6, 1, 4, '#822322'); return; }
+    const n = wind > 0.6 ? 7 : 5;
+    for (let i = 0; i < n; i++) {
+      const wave = Math.sin(T * (wind > 0.6 ? 11 : 5) - i * 0.8 + x), py = y - 7 + (i && wave > 0 ? 1 : 0);
+      P(x + 1 + i, py, 1, i === n - 1 ? 2 : 3, wave > 0.4 ? '#942220' : c); P(x + 1 + i, py, 1, 1, wave > 0.4 ? c : '#ef6243');
+    }
+  };
+  // The fall of water into the basin and the jet in the forum.
+  P(-35, -25 + Math.floor(T * 6 % 6), 1, 2, '#e3f5ff'); P(-35 + (Math.floor(T * 4) & 1), -19, 2, 1, '#daf1ea');
+  const sp = Math.floor(T * 5) & 1; P(-8, -7 + sp, 1, 2 - sp, '#b9e4f4'); P(-8 - sp, -5, 1, 1, '#e7f5fa');
+  // At practice a pair take turns at the post while the rest look on.
+  if (!lit) {
+    const home = (G.roster || []).filter(g => !g.away).length, sw = Math.floor(T * 2) & 1;
+    for (let i = 0; i < Math.min(5, home - 2); i++) { P(-38 + i * 2, 5, 1, 1, '#e7b581'); P(-38 + i * 2, 6, 1, 1, i % 2 ? '#713926' : '#644831'); }
+    for (let i = 0; i < Math.min(2, home); i++) {
+      const d = i ? 1 : -1, strike = sw === i, x = -34 + d * (strike ? 2 : 3);
+      P(x, 6, 1, 1, '#f6c48d'); P(x, 7, 1, 2, i ? '#27477d' : '#942226');
+      P(x - d, strike ? 7 : 5, 1, 2, '#f8efd2');
+    }
+  }
+  // Only the late walkers are abroad by lamplight.
+  for (let i = 0; i < TOWN_COATS.length; i++) {
+    if (lit && i !== 1 && i !== 5) continue;
+    const { x, y, d, stride } = provTownWalk(i, T), left = x - ((i < 4 ? d > 0 : d < 0) ? 1 : 0);
+    P(x - 1, y, 3, 1, 'rgba(45,23,9,.32)'); P(left, y - 3, 2, 1, '#4e3122');
+    P(left, y - 2, 2, 2, TOWN_COATS[i]); P(x, y - 2, 1, 1, '#f7bc82'); P(left + stride, y, 1, 1, '#563721');
+    if (lit) { const lamp = x + (x === left ? -1 : 1); P(lamp, y - 2, 1, 2, '#c16c26'); P(lamp, y - 2, 1, 1, '#ffef83'); }
+    else if (i === 2) P(x - d, y - 2, 1, 1, '#c58c41');
+  }
+  flag(-29, 4, '#cb3322'); flag(20, -32, '#b62521'); flag(-45, 4, '#b62521');
+  // Spears at the east gate. A lamp burns on each gate after sundown.
+  for (const y of [-4, 6]) {
+    P(23, y - 5, 1, 1, '#c1c7cc'); P(23, y - 4, 1, 1, '#e0a06a'); P(23, y - 3, 1, 3, '#95211a');
+    P(24, y - 6, 1, 6, '#643921'); P(24, y - 7, 1, 1, '#e7e2d3'); P(22, y - 3, 1, 2, '#da9c37');
+  }
+  if (lit) for (const { x, y } of townGates()) for (const dx of [-3, 3]) {
+    const f = Math.sin(T * 11 + x + dx) > 0 ? 1 : 0;
+    R(x + dx, y - 3, 1, 2, '#60301a'); R(x + dx, y - 5 - f, 1, 2 + f, '#ff8d16'); R(x + dx, y - 4, 1, 1, '#fff8ab');
+  }
+}
+// The first wisp comes straight out of the flue. Each one spreads and
+// thins as it rises, lying low over the tiles when the wind is up.
+function provTownSmoke(R, T, tx, ty, gust) {
+  for (const [dx, dy, steam] of TOWN_HEARTHS) {
+    const x = tx + dx, y = ty + dy, wind = Math.min(1, gust * 0.5 + provWind(x, y, T, gust) * (0.35 + 0.5 * gust));
+    const n = steam ? 7 : 6;
+    for (let i = 0; i < n; i++) {
+      const u = (T * (steam ? 0.43 : 0.32) + i / n + (dx + 30) / 29) % 1;
+      const w = 2 + Math.floor(u * (steam ? 5 : 3)), h = 2 + Math.floor(u * 2);
+      const drift = u * (3 + 19 * wind + 3 * Math.sin(7 * u + i + dx)), rise = u * (steam ? 12 : 17) * (1 - wind * 0.6);
+      const px = x + Math.round(drift) - (w >> 1) + 1, py = y - Math.round(rise) - h;
+      R(px, py, w, h, 'rgba(' + (steam ? '251,248,239,' : '188,172,157,') + ((1 - u) * (steam ? 0.68 : 0.57)).toFixed(3) + ')');
+      R(px, py, w - 1, 1, 'rgba(255,251,243,' + ((1 - u) * 0.46).toFixed(3) + ')');
+    }
+  }
+}
+// The masonry and roofs hold still. Keep them at the scale of the
+// picture. The snow lies on them and the citizens walk over it.
+function drawTown(ctx, T, R, tx, ty, tr, night, snow) {
+  const X0 = tx - 44, X1 = tx + 19, Y0 = ty - 26, Y1 = ty + 12, W = X1 - X0, hv = q => wildHash(q, 77, 1400), lit = night > 0.3;
   // The ground about it. A town does not stand on a lawn: for a bowshot round the walls the grass is worn to earth by
   // carts, cattle and feet, raggedly, barest by the gates and greening again further off; stones lie where the masons
   // left them, and weeds have the foot of the wall.
@@ -4953,63 +5124,20 @@ function drawTown(ctx, T, R, tx, ty, tr, night) {
       if (q % 3 === 0) { R(px, py, 2, 1, '#a39a84'); R(px, py - 1, 1, 1, '#c9c2ae'); } else if (q % 3 === 1) { R(px, py, 1, 2, '#6f9a48'); R(px + 1, py + 1, 1, 1, '#8aa652'); } else R(px, py, 3, 1, 'rgba(120,100,60,.35)'); }
   }
   { const sn = prov.sunNow, dim = sn ? sn.a / 0.36 : 1, south = sn ? Math.round(sn.ky * 18) : 3, dx = sn ? Math.round(sn.kx * 15) : 4;
-    R(X0 - 1 + Math.min(0, dx), Y1 + 3, W + 3 + Math.abs(dx), south, 'rgba(0,0,0,' + (0.2 * dim).toFixed(3) + ')');
+    if (south > 0) R(X0 - 1 + Math.min(0, dx), Y1 + 3, W + 3 + Math.abs(dx), south, 'rgba(0,0,0,' + (0.2 * dim).toFixed(3) + ')');
     if (dx) R(dx < 0 ? X0 - 2 + dx : X1 + 2, Y0 + 1, Math.abs(dx), Y1 - Y0 + 2 + south, 'rgba(0,0,0,' + (0.13 * dim).toFixed(3) + ')'); }
-  // the ground inside, the north wall behind everything, and the streets
-  R(X0, Y0, W, Y1 - Y0, '#cdbfa0'); for (let q = 0; q < 26; q++) R(X0 + 2 + Math.floor(hv(q + 200) * (W - 5)), Y0 + 4 + Math.floor(hv(q + 230) * (Y1 - Y0 - 8)), 2, 1, q % 2 ? '#bfb192' : '#d8cbae');
-  R(X0 - 2, Y0 - 3, W + 4, 5, wall); R(X0 - 2, Y0 - 3, W + 4, 1, wl); R(X0 - 2, Y0 + 1, W + 4, 1, wd); for (let q = 0; q < W + 4; q += 4) R(X0 - 2 + q, Y0 - 5, 2, 2, wl);
-  R(X0, ty - 1, W, 3, '#b3a688'); R(gx - 1, Y0 + 2, 3, Y1 - Y0 - 3, '#b3a688'); for (let q = 0; q < W; q += 5) R(X0 + q, ty, 2, 1, '#a39678'); for (let q = 3; q < Y1 - Y0 - 3; q += 5) R(gx, Y0 + q, 1, 2, '#a39678');
-  { const ax = tx - 36, p2 = (T * 1.2) % 1; R(ax, Y0 - 5, 4, 6, '#c9c2ae'); R(ax + 1, Y0 - 5, 2, 6, '#6fa8c8'); R(ax + 1, Y0 + 1, 2, 5, '#9ccbe8'); R(ax + 1, Y0 + 1 + Math.round(p2 * 4), 1, 1, '#e6f3fa'); R(ax - 1, Y0 + 6, 6, 3, '#b8ab94'); R(ax, Y0 + 6, 4, 2, '#5a9cc6'); R(ax + 1, Y0 + 6, 2, 1, '#b4d6ea'); }      // where the aqueduct comes over the wall and falls to a basin
-  // houses along the north wall and in the south quarters
-  for (let q = 0; q < 3; q++) house(tx - 14 + q * 6 - (q === 2 ? 1 : 0), Y0 + 6, 5, q);
-  for (let q = 0; q < 4; q++) house(tx - 23 + q * 7, ty + 6, 5 + (q % 2), 10 + q);
-  // the north-west quarter: houses in two rows, and a tree in a yard (the arena stands outside the walls: see drawOutPlace)
-  for (let q = 0; q < 4; q++) house(tx - 41 + q * 6 + (q > 1 ? 1 : 0), Y0 + 9, 5 - (q === 3 ? 1 : 0), 20 + q);
-  for (let q = 0; q < 3; q++) house(tx - 40 + q * 7, Y0 + 17, 6 - (q % 2), 30 + q);
-  R(tx - 19, Y0 + 19, 1, 2, '#4a3320'); R(tx - 20, Y0 + 16, 3, 3, '#35602b'); R(tx - 20, Y0 + 16, 1, 1, '#4c7f38');
-  // the forum: a square with a colonnade along its back, a column in the middle, stalls under awnings, a fountain
-  { const fx = tx - 13, fy = ty - 10; R(fx, fy, 15, 8, '#dccfae'); R(fx, fy, 15, 1, '#b8ab94'); for (let q = 0; q < 15; q += 2) R(fx + q, fy + 1, 1, 3, '#f0e8d6'); R(fx, fy - 2, 15, 2, '#b5522e'); R(fx, fy - 2, 15, 1, '#d06a3e');
-    R(fx + 7, fy + 2, 1, 5, '#e8e2d2'); R(fx + 6, fy + 6, 3, 1, '#c9c2ae'); R(fx + 7, fy + 1, 1, 1, tr >= 3 ? '#e8b545' : '#b98a34');
-    for (let q = 0; q < 3; q++) { R(fx + 1 + q * 2 + (q === 2 ? 7 : 0), fy + 5, 2, 2, ['#b93a2e', '#f1ead8', '#3a6ea8'][q]); R(fx + 1 + q * 2 + (q === 2 ? 7 : 0), fy + 7, 2, 1, '#8a6a3a'); }
-    const sp = Math.sin(T * 6) > 0 ? 1 : 0; R(fx + 10, fy + 3, 3, 2, '#8f8676'); R(fx + 11, fy + 3, 1, 1, '#6fa8c8'); R(fx + 11, fy + 1 + sp, 1, 2 - sp, '#cfe6f2'); }
-  // houses under the north wall, east of the street (the temple stands outside the walls, with the arena)
-  house(tx + 8, Y0 + 9, 5, 40); house(tx + 14, Y0 + 9, 4, 41);
-  // the baths, under a dome, the hot room steaming
-  { const bx = tx + 8, by = ty + 3; R(bx, by + 2, 9, 5, '#e2d6b8'); R(bx + 8, by + 2, 1, 5, '#c4b898'); for (let q = 0; q < 3; q++) R(bx + 1 + q, by + 1 - q, 7 - q * 2, 1, q ? '#c8683e' : '#b5522e'); R(bx + 2, by + 4, 1, 2, '#3a2a1c'); R(bx + 5, by + 4, 1, 2, lit ? '#f5c04a' : '#3a2a1c'); R(bx, by + 7, 9, 1, '#a89c88'); }
-  // a block of flats, a granary, and trees in a garden
-  R(tx + 8, ty - 6, 5, 4, '#d8c9a2'); R(tx + 8, ty - 9, 5, 3, '#c9b890'); R(tx + 7, ty - 10, 7, 1, '#a8482a'); for (let q = 0; q < 2; q++) { R(tx + 9 + q * 2, ty - 8, 1, 1, lit ? '#f5c04a' : '#3a2a1c'); R(tx + 9 + q * 2, ty - 5, 1, 1, '#3a2a1c'); }
-  R(tx + 14, ty - 6, 4, 4, '#b8ab94'); R(tx + 14, ty - 7, 4, 1, '#8a6a3a'); for (let q = 0; q < 4; q += 2) R(tx + 14 + q, ty - 5, 1, 3, '#8f846e');
-  for (const [cxx, cyy] of [[-40, -22], [-37, -21], [-16, -14], [1, 8]]) { R(tx + cxx, ty + cyy + 3, 1, 2, '#4a3320'); R(tx + cxx - 1, ty + cyy, 3, 3, '#35602b'); R(tx + cxx - 1, ty + cyy, 1, 1, '#4c7f38'); }
-  // your own school: a yard walled about, the barracks along two sides, and the red flag over the gate
-  { const lx = tx - 42, ly = ty + 2; R(lx, ly, 15, 9, '#d9c79c'); R(lx, ly, 15, 2, '#a8452e'); R(lx, ly, 15, 1, '#c25a3a'); R(lx, ly + 2, 3, 7, '#d2bf98'); R(lx, ly + 2, 1, 7, '#a8452e'); R(lx + 4, ly + 3, 10, 5, '#d9b877'); R(lx + 14, ly + 2, 1, 7, '#b8ab94'); R(lx, ly + 8, 15, 1, '#b8ab94');
-    R(lx + 8, ly + 5, 1, 2, '#6b4f2c'); R(lx + 7, ly + 5, 3, 1, '#6b4f2c'); const sw = Math.sin(T * 3) > 0 ? 1 : 0; R(lx + 5 + sw, ly + 5, 1, 2, '#d9a57c'); R(lx + 11 - sw, ly + 5, 1, 2, '#d9a57c'); R(lx + 5 + sw, ly + 6, 1, 1, '#8a2a20'); R(lx + 11 - sw, ly + 6, 1, 1, '#2f5a8a');
-    const men = Math.min(5, Math.max(0, ((G.roster || []).filter(g => !g.away).length) - 2)); for (let q = 0; q < men; q++) { R(lx + 4 + q * 2, ly + 3, 1, 1, '#d9a57c'); R(lx + 4 + q * 2, ly + 4, 1, 1, ['#8a6a4a', '#7a4a3a', '#6a5a3a'][q % 3]); }      // the rest of your men, lined along the wall watching
-    flag(lx + 13, ly + 1, '#c23b2e'); }
-  // people about in the streets
-  for (let q = 0; q < 5; q++) { const along = q < 3, ph = (T * (0.05 + hv(q + 300) * 0.04) + hv(q + 310)) % 1, back = Math.floor(T * 0.05 + q) % 2, f = back ? 1 - ph : ph, px = along ? X0 + 3 + f * (W - 8) : gx + (q % 2 ? 1 : -1), py = along ? ty + (q % 2 ? 1 : -1) : Y0 + 5 + f * (Y1 - Y0 - 12); R(Math.round(px), Math.round(py) - 2, 1, 1, '#d9a57c'); R(Math.round(px), Math.round(py) - 1, 1, 2, ['#8a4a3a', '#e8e2d2', '#4a6a8a', '#7a7a3a', '#8a2a6a'][q]); }
-  // the side walls, the south wall in front of it all, the towers, and a gate wherever a road comes in
-  R(X0 - 2, Y0 - 3, 3, Y1 - Y0 + 5, wall); R(X0 - 2, Y0 - 3, 1, Y1 - Y0 + 5, wl); R(X1 - 1, Y0 - 3, 3, Y1 - Y0 + 5, wall); R(X1 + 1, Y0 - 3, 1, Y1 - Y0 + 5, wd);
-  R(X0 - 2, Y1 - 2, W + 4, 6, '#b0a48c'); R(X0 - 2, Y1 - 2, W + 4, 1, wl); R(X0 - 2, Y1 + 3, W + 4, 1, wd); for (let q = 0; q < W + 4; q += 6) { R(X0 - 2 + q, Y1, 1, 3, '#a09478'); R(X0 + 1 + q, Y1 + 1, 1, 2, '#a09478'); } for (let q = 0; q < W + 4; q += 4) R(X0 - 2 + q, Y1 - 4, 2, 2, wl);
-  tower(X0 - 4, Y0 - 5); tower(X1 - 2, Y0 - 5); tower(X0 - 4, Y1 - 7); tower(X1 - 2, Y1 - 7); tower(tx - 16, Y1 - 7);
-  flag(X1 + 1, Y0 - 6, '#a02d22'); flag(X0 - 1, Y1 - 8, '#a02d22');
-  const fl = Math.sin(T * 11) > 0 ? 1 : 0, torch = (qx, qy) => { if (lit) { R(qx, qy - 1 - fl, 1, 2 + fl, '#f5c04a'); R(qx, qy - 2 - fl, 1, 1, '#fff0b0'); } };
-  R(X1 - 3, ty - 6, 6, 10, wd); R(X1 - 3, ty - 7, 6, 1, wl); R(X1 - 2, ty - 2, 5, 6, '#3a2416'); R(X1 - 2, ty - 3, 5, 1, '#5a4326'); for (let q = 0; q < 6; q += 2) R(X1 - 3 + q, ty - 9, 1, 2, wl); torch(X1 + 3, ty - 3); torch(X1 + 3, ty + 4); for (const gy of [-4, 6]) { R(X1 + 4, ty + gy - 4, 1, 1, '#d9a57c'); R(X1 + 4, ty + gy - 3, 1, 3, '#a8261c'); R(X1 + 4, ty + gy - 5, 1, 1, '#c1c7cc'); R(X1 + 5, ty + gy - 7, 1, 7, '#6b4f2c'); R(X1 + 5, ty + gy - 8, 1, 1, '#c1c7cc'); }      // the east gate, and the two men on it
-  if (road(wildTile(gx, Y1 + 8))) { R(gx - 4, Y1 - 5, 9, 9, wd); R(gx - 4, Y1 - 6, 9, 1, wl); R(gx - 2, Y1 - 1, 5, 5, '#3a2416'); R(gx - 2, Y1 - 2, 5, 1, '#5a4326'); R(gx - 1, Y1 - 3, 3, 1, '#5a4326'); for (let q = 0; q < 9; q += 2) R(gx - 4 + q, Y1 - 8, 1, 2, wl); torch(gx - 4, Y1 + 1); torch(gx + 4, Y1 + 1); }      // the south gate
-  if (road(wildTile(gx, Y0 - 9))) { R(gx - 3, Y0 - 5, 7, 7, wd); R(gx - 2, Y0 - 2, 5, 4, '#3a2416'); for (let q = 0; q < 7; q += 2) R(gx - 3 + q, Y0 - 7, 1, 2, wl); }                                                                                                             // the north gate
-  if (road(wildTile(X0 - 8, ty))) { R(X0 - 3, ty - 6, 5, 10, wd); R(X0 - 3, ty - 7, 5, 1, wl); R(X0 - 3, ty - 2, 4, 6, '#3a2416'); for (let q = 0; q < 5; q += 2) R(X0 - 3 + q, ty - 9, 1, 2, wl); torch(X0 - 4, ty - 3); }                                                           // the west gate
-  // Outside the walls: the poor live against them. A few hovels with a patch of beans each, a hayrick, a well with its
-  // sweep; none of it on a road. And the wall itself has stood a long time: darker courses, ivy, weeds at its foot.
-  { const dry = (px, py) => { const k = wildTile(px, py); return k !== T_ROAD && k !== T_BRIDGE && k < T_WATER; };
-    const hovel = (hx, hy, i) => { if (!dry(hx + 3, hy + 2) || !dry(hx + 3, hy + 8) || outPlot(hx + 3, hy + 4, 10)) return; R(hx - 1, hy + 5, 8, 1, 'rgba(0,0,0,.2)'); house(hx, hy + 1, 5 + (i % 2), 60 + i);
-      for (let q = 0; q < 3; q++) { R(hx - 1 + (i % 2 ? 8 : -7), hy + 2 + q * 2, 6, 1, q % 2 ? '#6a8a3e' : '#7a9a48'); } R(hx - 2 + (i % 2 ? 8 : -7), hy + 1, 8, 1, '#6b4f2c'); };
-    hovel(X0 - 15, ty - 14, 0); hovel(X0 - 13, ty + 15, 1); hovel(X1 + 9, Y0 - 2, 2); hovel(tx - 2, Y1 + 12, 3); hovel(X0 + 6, Y1 + 13, 4);
-    if (dry(X1 + 12, Y0 + 14) && !outPlot(X1 + 12, Y0 + 14, 10)) { const rx2 = X1 + 10, ry2 = Y0 + 12; R(rx2 - 1, ry2 + 5, 8, 1, 'rgba(0,0,0,.2)'); for (let q = 0; q < 5; q++) R(rx2 + Math.max(0, 2 - q), ry2 + q, 6 - Math.max(0, 2 - q) * 2 + (q > 2 ? 0 : 0), 1, q % 2 ? '#d9c070' : '#e6d088'); R(rx2 + 3, ry2 - 2, 1, 2, '#6b4f2c'); }      // the rick
-    if (dry(X0 - 8, Y1 + 9)) { const wx2 = X0 - 9, wy2 = Y1 + 8; R(wx2, wy2 + 3, 5, 1, 'rgba(0,0,0,.2)'); R(wx2, wy2, 4, 3, '#a39a84'); R(wx2, wy2, 4, 1, '#c9c2ae'); R(wx2 + 1, wy2 + 1, 2, 1, '#3a5a7a'); R(wx2 + 5, wy2 - 6, 1, 9, '#6b4f2c'); R(wx2 + 1, wy2 - 6, 7, 1, '#8a6a3a'); R(wx2 + 1, wy2 - 5, 1, 4, '#4a3620'); }      // the well, and its sweep
-    for (let q = 0; q < W + 4; q += 3) { const hq = hv(q + 800); if (hq > 0.45) R(X0 - 2 + q, Y1 + 4 - (hq > 0.8 ? 1 : 0), 1, hq > 0.8 ? 2 : 1, hq > 0.7 ? '#6f9a48' : '#8aa652'); }                // weeds along the foot of the south wall
-    for (let q = 0; q < 16; q++) { const px = X0 - 2 + Math.floor(hv(q + 840) * (W + 3)), py = Y1 - 1 + Math.floor(hv(q + 860) * 4); R(px, py, 2, 1, q % 3 ? 'rgba(90,80,62,.35)' : 'rgba(236,228,206,.4)'); }      // old stone and new, course by course
-    for (const [ix, n] of [[X0 + 9, 5], [X1 - 14, 4], [tx - 30, 3]]) for (let q = 0; q < n; q++) { R(ix + (q % 2), Y1 + 3 - q, 2 - (q % 2 && q > 2 ? 1 : 0), 1, q % 2 ? '#3f7032' : '#4c8a3a'); }      // ivy climbing it
-    for (let q = 0; q < Y1 - Y0; q += 4) { const hq = hv(q + 900); if (hq > 0.5) R(X1 + 2, Y0 + 2 + q, 1, 1, '#6f9a48'); if (hq < 0.4) R(X0 - 3, Y0 + 3 + q, 1, 1, '#8aa652'); }      // and along the side walls
-  }
+  const scale = typeof sceneKeeps === 'function' && sceneKeeps(ctx), ox = tx - 72, oy = ty - 44;
+  if (scale) {
+    let saved = prov.townWalls;
+    if (!saved || saved.scale !== scale || saved.tr !== tr || saved.lit !== lit) {
+      const [cv, c] = sceneKeep(124, 88, scale);
+      provTownBlocks((x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x - ox, y - oy, w, h); }, tx, ty, tr, lit);
+      saved = prov.townWalls = { cv, scale, tr, lit };
+    }
+    sceneLay(ctx, saved.cv, ox, oy, scale);
+  } else provTownBlocks(R, tx, ty, tr, lit);
+  if (snow > 0.03) { ctx.globalAlpha = snow; ctx.drawImage(townSnow(tx, ty, tr), ox, oy); ctx.globalAlpha = 1; }
+  provTownLife(R, T, tx, ty, lit);
 }
 
 // ---------- the places under the walls ----------
@@ -7466,12 +7594,11 @@ function provSnowCap(key, W, H, draw, ground) {
   cc.putImageData(out, 0, 0); kept.set(key, cap);
   return cap;
 }
-// The town under snow: its roofs, the ground inside the walls (less in the streets, where it is trodden), the yard of
-// your school and the sand of the arena, the thatch of the poor outside, and the tops of the walls.
-const TOWN_SNOW = { '#cdbfa0': 0.72, '#bfb192': 0.72, '#d8cbae': 0.72, '#b3a688': 0.36, '#a39678': 0.36, '#d9b877': 0.6, '#8a6a3a': 0.85, '#a18861': 0.85, '#d9c070': 0.55, '#e6d088': 0.55 };
+// Snow on the paving is trodden down and thins along the ridge tiles.
+const TOWN_SNOW = { '#cdbfa0': 0.72, '#d8cbae': 0.52, '#b3a688': 0.36, '#a39678': 0.36, '#d9b877': 0.6, '#a48046': 0.85, '#c39e5e': 0.72, '#d7b66a': 0.75, '#eddbb8': 0.58, '#fae6bf': 0.86, '#f6e4b8': 0.88 };
 function townSnow(tx, ty, tr) {
   const ox = tx - 72, oy = ty - 44, deep = townSnow.deep || (townSnow.deep = new Map(Object.entries(TOWN_SNOW).map(([c, d]) => [parseInt(c.slice(1), 16), d])));
-  return provSnowCap('town:' + tr, 124, 88, (c, T) => drawTown(c, T, (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x) - ox, Math.round(y) - oy, w, h); }, tx, ty, tr, 0), (r, g, b) => deep.get(r << 16 | g << 8 | b) || 0);
+  return provSnowCap('town:' + tr, 124, 88, c => provTownBlocks((x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x - ox, y - oy, w, h); }, tx, ty, tr, false), (r, g, b) => deep.get(r << 16 | g << 8 | b) || 0);
 }
 function iconSnow(s, T) {
   const done = siteDone(s);
@@ -7894,9 +8021,13 @@ function drawProvince(cv, T) {
   const dark = prov.darkNow = provDark(), lamps = dark > 0.3 ? Math.min(1, (dark - 0.3) * 3) : 0;      // how dark it is, and how far the lamps are lit (as the windows are: see drawMarks)
   const gustNow = prov.gustNow = wx.gust || 0;      // how hard it is blowing this week: for the smoke, and for the flags on the town
   const snowOn = prov.landSe === 3 && typeof document !== 'undefined' ? Math.min(1, (wx.white || 0) * 1.5) : 0;      // how far the snow has come on what is drawn afresh (provSnowCap), as it has on the land
-  if (inView(tx, ty, 70)) { drawTown(ctx, T, R, tx, ty, tier(), dark);
-    if (snowOn > 0.03) { ctx.globalAlpha = snowOn; ctx.drawImage(townSnow(Math.round(tx), Math.round(ty), tier()), Math.round(tx) - 72, Math.round(ty) - 44); ctx.globalAlpha = 1; }
-    if (lamps) for (const [lx, ly, lr] of [[-31, -12, 20], [-12, -16, 18], [-30, 4, 18], [-8, 2, 20], [10, -6, 16], [22, 3, 9]]) provGlow(ctx, tx + lx, ty + ly, lr, '255,180,90', (0.035 * lamps).toFixed(3)); }      // the town, lit: its streets, and a torch at the east gate
+  if (inView(tx, ty, 70)) {
+    drawTown(ctx, T, R, tx, ty, tier(), dark, snowOn);
+    if (lamps) {
+      for (const [lx, ly, lr] of [[-32, -12, 15], [-11, -12, 12], [-30, 5, 10], [10, -6, 12]]) provGlow(ctx, tx + lx, ty + ly, lr, '255,175,82', (0.031 * lamps).toFixed(3));
+      for (const g of townGates()) provGlow(ctx, g.x, g.y - 4, 7, '255,166,64', ((0.044 + 0.008 * Math.sin(T * 9 + g.y)) * lamps).toFixed(3));
+    }
+  }
   drawOutPlaces(ctx, T, R, inView, dark, lamps, snowOn);      // the arena, the temple, the record house and the tavern, under its walls
   // places: the ones you have come upon, and anything a clue has marked
   const sites = wildSites();
@@ -7936,7 +8067,7 @@ function drawProvince(cv, T) {
     ctx.globalAlpha = 0.5 + 0.4 * Math.sin(T * 6); R(e.x - 3, e.y - 1, 7, 2, '#f5d584'); R(e.x - 1, e.y - 3, 2, 7, '#f5d584'); ctx.globalAlpha = 1;
   }
   // smoke from the town's hearths, and from any camp you can see
-  if (inView(tx, ty, 70)) { smoke(tx + 12, ty + 1, 4); smoke(tx - 18, ty + 2, 3); smoke(tx - 6, ty - 22, 3); }
+  if (inView(tx, ty, 70)) provTownSmoke(R, T, tx, ty, gustNow);
   { const tv = outPlace('rivals'); if (inView(tv.x, tv.y, 40)) smoke(tv.x + 5, tv.y - 23, 3); }      // and from the tavern's
   // the water running in the aqueduct, down from the hills to the town: light travelling along the channel
   if (prov.aqLine) { const L2 = prov.aqLine, lens = []; let tot = 0; for (let q = 0; q < L2.length - 1; q++) { lens.push(Math.hypot(L2[q + 1][0] - L2[q][0], L2[q + 1][1] - L2[q][1])); tot += lens[q]; }
