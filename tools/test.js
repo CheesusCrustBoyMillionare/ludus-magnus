@@ -4718,6 +4718,80 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Province discovery: the march crosses the veil without lifting it and the arrows stay put as the party advances', () => drawingGame()(function () {
+  newGame();
+  const F = G.field = { x: 110, y: 105 }, M = wildMap(), bit = 5 * WILD.FW + 6;
+  M.fog.fill(0); M.fog[bit >> 3] |= 1 << (bit & 7);
+  const path = prov.path = Array.from({ length: 9 }, (_, i) => ({ x: 120 + i * 10, y: 105 }));
+  const saved = JSON.stringify([G, path]), dots = [], draw = (...a) => dots.push(a);
+  provMarchInk({}, 0, draw, () => true, []);
+  assert(dots.some(([x, y, w, h, c]) => x === 129 && w === 3 && c === '#ffbf36'), 'no stud on the surveyed road');
+  assert(dots.some(([x, y, w, h, c]) => x === 170 && y === 105 && w === 1 && c === '#381d16'), 'no hollow stud on parchment');
+  assert(JSON.stringify([G, path]) === saved, 'painting took a step or lifted the fog');
+  const ahead = () => JSON.stringify(dots.filter(a => a[0] > 135));
+  const before = ahead(); F.x = 120; prov.path = path.slice(1); dots.length = 0;
+  provMarchInk({}, 0, draw, () => true, []);
+  assert(ahead() === before, 'the pattern jumped at the first turn');
+  dots.length = 0; provMarchInk({}, 0, draw, () => false, []); assert(!dots.length, 'off the map');
+}));
+test('Province discovery: the destination leaves a known site clear and never gives away a hidden one', () => drawingGame()(function () {
+  newGame(); G.field = { x: 160, y: 150 };
+  const M = wildMap(), s = { kind: 'ruin', x: 260, y: 150, id: 'buried' };
+  M.fog.fill(0); M.marks = {}; M.seen = {}; prov.path = [{ x: s.x, y: s.y }];
+  const paint = sites => {
+    const a = [];
+    provMarchInk({}, 1, (...p) => a.push(p), () => true, sites);
+    return a;
+  };
+  const bare = paint([]);
+  assert(bare.some(p => p[4] === '#ff7636') && JSON.stringify(paint([s])) === JSON.stringify(bare));
+  M.marks[s.id] = 1;
+  const mark = paint([s]);
+  assert(mark.length && mark.every(([x, y, w]) => x + w <= s.x - 6 || x > s.x + 6), 'the sight covered the clue');
+  G.field.x = s.x - 7; assert(paint([]).length < bare.length, 'corners over the leader');
+  G.field.x = s.x; assert(!paint([]).length, 'the mark stayed underfoot');
+  prov.path = null; assert(!paint([s]).length);
+}));
+test('Province discovery: the cross stays on its clue while the pin rises and both scales use the same seals', () => drawingGame()(function () {
+  const picture = f => { const dots = []; f((...a) => dots.push(a)); return dots; };
+  const clue = t => picture(R => provQuestMark(R, t, 40, 50, true));
+  const cross = a => a.filter(p => p[4] === '#8a2a20');
+  const a = clue(0.3), b = clue(0.9);
+  assert(a[0][1] !== b[0][1] && cross(a).length && JSON.stringify(cross(a)) === JSON.stringify(cross(b)));
+  assert(!cross(picture(R => provQuestMark(R, 1, 40, 50, false))).length, 'a cross over a known place');
+  const seal = (gone, k) => picture(R => provVisit(R, 0, 0, gone, k));
+  for (const gone of [true, false]) {
+    const small = seal(gone, 1), large = seal(gone, 3);
+    assert(small.some(p => p[4] === (gone ? '#eee5cf' : '#fff19b')));
+    assert(small.every((p, i) => p.every((v, j) => large[i][j] === (j < 4 ? 3 * v : v))));
+  }
+}));
+test('Province discovery: every terrain has a different miniature and unexplored ground has none of them', () => drawingGame()(function () {
+  const pictures = new Set();
+  for (const tile of [null, T_GRASS, T_FOREST, T_HILL, T_MARSH, T_SAND, T_ROAD, T_BRIDGE, T_MEADOW, T_WATER, T_PEAK]) {
+    const marks = [];
+    provGroundGlyph((...p) => marks.push(p), tile);
+    assert(marks.length && marks.every(([x, y, w, h]) => x >= 0 && y >= 0 && x + w <= 9 && y + h <= 7));
+    pictures.add(JSON.stringify(marks));
+  }
+  assert(pictures.size === 11);
+}));
+test('Province discovery: terrain follows the camera, stays blank under the veil and leaves the orders alone', () => drawingGame()(function () {
+  newGame();
+  const c = document.createElement('canvas').getContext('2d'), M = wildMap(), shown = [], plates = [];
+  prov.camX = 311; prov.camY = 560; prov.path = [{ x: 345, y: 630 }]; prov.mouse = { u: 0.25, v: 0.75 };
+  const saved = JSON.stringify(prov.path);
+  provGroundGlyph = (R, k) => shown.push(k);
+  provPlate = (ctx, x, y, w, h) => plates.push([x, y, w, h]);
+  const hover = place => provGroundHover(c, () => {}, 0, place);
+  M.fog.fill(0); hover(false); assert(shown[0] === null);
+  M.fog.fill(255); hover(false); assert(shown[1] === wildTile(431, 830));
+  hover(true); assert(shown.length === 2, 'a terrain drawing on a place card');
+  for (const u of [0, 1]) for (const v of [0, 1]) { prov.mouse = { u, v }; hover(false); }
+  assert(plates.every(([x, y, w, h]) => x >= 0 && y >= 0 && x + w <= PROV.VW && y + h <= PROV.VH - 36));
+  assert(JSON.stringify(prov.path) === saved);
+}));
+
 test('Province enemies: the file shows the band to be fought, with the wolves first, without rolling a fight', () => drawingGame()(function () {
   newGame(); wildMap().fog.fill(255);
   const F = G.field = { x: 710, y: 510, packs: [] }, who = [];
