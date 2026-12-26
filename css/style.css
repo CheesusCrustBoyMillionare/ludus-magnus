@@ -594,7 +594,7 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 #mapOrder button > span { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 26px; font: 600 13px var(--display); letter-spacing: .035em; }
 @media (max-width: 1100px) { #mapOrder button > span { gap: 5px; font-size: 12px; } }
 #mapOrder button:hover { border-color: #ffe099; filter: brightness(1.13); }
-#wildMini { display: block; width: 100%; height: auto; margin-bottom: 3px; aspect-ratio: 4 / 3; image-rendering: pixelated; border: 1px solid #976b36; }
+#wildMini { display: block; width: 100%; height: auto; margin-bottom: 3px; aspect-ratio: 4 / 3; box-shadow: 0 0 0 1px #b78246; }
 #wilds button .key { display: inline-grid; place-items: center; min-width: 18px; height: 19px; padding: 0 3px; font: 12px Georgia, serif; color: #ffdc95; background: #120b0899; border: 1px solid #9d7746; box-shadow: 0 1px 2px #0008; border-radius: 2px; }
 #camp { --ink: #f7e7ca; --rule: linear-gradient(90deg, transparent, #785734 8%, #b68948 50%, #785734 92%, transparent);
   --book: Georgia, 'Liberation Serif', serif; flex: none; width: clamp(326px, 26.67%, 448px); min-height: 0; position: relative;
