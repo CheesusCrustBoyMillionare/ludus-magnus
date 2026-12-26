@@ -4718,6 +4718,125 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Province weather: puddles shrink in place and stay off trees, walls, water, snow and unseen ground', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), tiles = new Uint8Array(WILD.TW * WILD.TH).fill(T_ROAD);
+  const firm = new Uint8Array(WILD.W * WILD.H), wash = firm.slice(), land = { firm, wash, overs: [] };
+  const first = provHollows(land, tiles).filter(b => b.x > 24 && b.x < 400 && b.v < 300 && b.wide === 3);
+  assert(first.length > 6);
+  const [tree, wall, river, bed] = first;
+  land.overs.push({ tree: true, x0: tree.x - 9, x1: tree.x - 6, y0: tree.v - 12, base: tree.v + 1 });
+  firm[wall.v * WILD.W + wall.x] = 1; wash[river.v * WILD.W + river.x] = 1;
+  const beds = provHollows(land, tiles), has = p => beds.some(b => b.x === p.x && b.v === p.v);
+  assert(!has(tree) && !has(wall) && !has(river) && has(bed), 'a hollow too close to a tree in the wind, a wall or a river');
+  prov.hollows = [bed];
+  const c = document.createElement('canvas').getContext('2d'), marks = [];
+  c.fillRect = (x, y, w, h) => { if (w < PROV.VW) marks.push([x, y, w, h]); };
+  const paint = (wet, white, x) => {
+    marks.length = 0; provPuddles(c, 5, x, 0, { wet, white, rain: 0, over: 0 }, {});
+    assert(c.globalAlpha === 1); return marks.slice();
+  };
+  M.fog.fill(0); assert(!paint(1, 0, 0).length);
+  M.fog.fill(255); const full = paint(1, 0, 0), less = paint(0.52, 0, 0);
+  assert(full[0][2] > less[0][2] && full[0][0] * 2 + full[0][2] === less[0][0] * 2 + less[0][2]);
+  assert(JSON.stringify(paint(1, 0, 12)) === JSON.stringify(full), 'a puddle moved with the camera');
+  assert(!paint(0.12, 0, 0).length && !paint(1, 1, 0).length);
+}));
+
+test('Province weather: the streak and its splash share a fall and only water carries a ring', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), c = document.createElement('canvas').getContext('2d'), marks = [], calls = [];
+  c.fillRect = (x, y, w, h) => marks.push([x, y, w, h]);
+  const x = 116, y = 88;
+  rainDrops = (t, amount, n, air, draw) => {
+    calls.push([t, amount, n, air]); draw(16, 38, -1); draw(16, 38, 0.45);
+  };
+  provWind = () => 1;
+  provRain(c, 100, 50, 15, 1, 1);
+  assert(marks.some(p => p[0] < 15 && p[1] < 38) && marks.some(p => p[0] === 16 && p[1] === 37), 'a falling drop without a tail');
+  const land = () => { marks.length = 0; provRainLand(c, 100, 50, 15, 1); assert(c.globalAlpha === 1); };
+  M.fog.fill(0); land(); assert(!marks.length && JSON.stringify(calls[0]) === JSON.stringify(calls[1]));
+  M.fog.fill(255); wildLand().t.fill(T_ROAD); land();
+  assert(marks.some(p => p[0] < x && p[1] < y) && marks.some(p => p[0] > x && p[1] < y));
+  const water = prov.wash = new Uint8Array(WILD.W * WILD.H);
+  for (let j = y - 4; j <= y + 4; j++) water.fill(1, j * WILD.W + x, j * WILD.W + x + 6);
+  land(); assert(marks.length >= 3 && marks.every(p => p[0] >= x), 'the ring crosses the bank');
+}));
+
+test('Province weather: mist follows damp ground as the camera moves and burns away in daylight', () => drawingGame()(function () {
+  const c = document.createElement('canvas').getContext('2d'), damp = prov.damp = new Uint8Array(WILD.TW * WILD.TH);
+  const marks = [];
+  c.fillRect = (x, y, w, h) => { if (x >= 30 && x < 400 && y >= 30 && y < 300) marks.push([x, y, w, h, c.fillStyle, c.globalAlpha]); };
+  const mist = (T, x, k) => { marks.length = 0; provMist(c, T, x, x, k); return JSON.stringify(marks); };
+  assert(mist(5, 0, 1) === '[]'); damp.fill(255);
+  const morning = mist(5, 0, 1);
+  assert(marks.some(p => p[3] === 1) && marks.some(p => p[3] > 1));
+  assert(morning === mist(5, 17, 1) && morning !== mist(17, 0, 1));
+  assert(c.globalAlpha === 1 && mist(5, 0, 0) === '[]');
+}));
+
+test('Province weather: lightning forks and fades in place without a second strike', () => drawingGame()(function () {
+  const c = document.createElement('canvas').getContext('2d'), marks = [];
+  c.fillRect = (x, y, w, h) => marks.push([x, y, w, h, c.globalAlpha]);
+  provBolt(c, 180, 0, 36, false);
+  const lit = marks.slice(); marks.length = 0;
+  provBolt(c, 180, 0, 36, true);
+  assert(c.globalAlpha === 1 && marks.length === lit.length && marks.filter(p => p[1] === 20).length > 2);
+  assert(marks.every((p, i) => p[4] < lit[i][4] && p.slice(0, 4).every((v, j) => v === lit[i][j])));
+}));
+
+test('Province weather: the sun and moon shine on seen water but never a pier or a covered bank', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), c = document.createElement('canvas').getContext('2d'), marks = [];
+  wildLand().t.fill(T_WATER);
+  const wet = prov.wash = new Uint8Array(WILD.W * WILD.H).fill(1);
+  for (let y = 0; y < PROV.VH; y++) wet.fill(0, y * WILD.W + 235, y * WILD.W + 244);
+  c.fillRect = (x, y, w) => marks.push([x, y, w]);
+  const shine = east => provGlitter(c, 6.2, 0, 0, { x: 240, y: 210 }, east, '#fff', 1);
+  M.fog.fill(0); shine(1); assert(!marks.length); M.fog.fill(255);
+  for (const d of [-1, 1]) {
+    marks.length = 0; shine(d);
+    assert(c.globalAlpha === 1 && marks.length && marks.some(([x, y, w]) => w >= 5 && (x - 240) * d > 10));
+    assert(marks.every(([x, y, w]) => x + w <= 235 || x >= 244), 'a reflection crosses the pier');
+  }
+}));
+
+test('Province weather: the lights of the night use one mask per size and leave the land alone by day', () => drawingGame()(function () {
+  const c = document.createElement('canvas').getContext('2d'), seen = [];
+  c.drawImage = (...p) => seen.push(p);
+  prov.lit = [213, 315, 12, 239, 329, 24];
+  const lamps = prov.lit.slice(), mask = provHalo(24);
+  assert(mask === provHalo(24) && mask !== provHalo(25) && mask.height < mask.width);
+  provNight(c, 100, 200, 0, 2); assert(!seen.length);
+  provNight(c, 100, 200, 0.35, 2); provNight(c, 100, 200, 0.86, 3);
+  assert(seen.length === 2 && seen.every(([cv, x, y]) => cv === prov.veil && x === 100 && y === 200));
+  assert(c.globalAlpha === 1 && prov.veil.getContext('2d').globalCompositeOperation === 'source-over');
+  assert(JSON.stringify(lamps) === JSON.stringify(prov.lit));
+}));
+
+test('Province weather: a snow cap keeps its pale crest and blue shade off water and moving cloth', () => drawingGame()(function () {
+  const make = document.createElement.bind(document), w = 7, h = 4;
+  let snow, calls = 0;
+  document.createElement = name => {
+    const cv = make(name);
+    if (name === 'canvas') cv.getContext('2d').putImageData = im => { snow = im.data; };
+    return cv;
+  };
+  const draw = c => {
+    calls++;
+    const data = new Uint8ClampedArray(4 * w * h);
+    for (let y = 1; y <= 2; y++) for (let x = 1; x <= 5; x++) {
+      const colour = x === 4 ? [43, 94, 160] : x === 5 ? [200, calls * 40, 36] : [174, 98, 58];
+      data.set([...colour, 255], 4 * (y * w + x));
+    }
+    c.getImageData = () => ({ data });
+  };
+  const cap = provSnowCap('tiles', w, h, draw), crest = 4 * (w + 2), lee = crest + w * 4;
+  assert(provSnowCap('tiles', w, h, draw) === cap && calls === 2);
+  assert(snow[crest + 3] > snow[lee + 3] && snow[lee + 3] > 0 && snow[lee + 2] > snow[lee]);
+  for (const x of [0, 4, 5, 6]) for (const y of [1, 2]) assert(!snow[4 * (y * w + x) + 3]);
+}));
+
 test('Province instruments: the rose is kept and the dial follows the week into camp and back', () => drawingGame()(function () {
   newGame(); G.field = { march: 0 };
   const c = document.createElement('canvas').getContext('2d'), words = [], bars = [], skies = [];
