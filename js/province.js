@@ -841,6 +841,208 @@ function provBough(R, x, y, r, tones) {
 }
 
 
+// The crown and the leaves it sheds take their colours from the same tree.
+// A stand may turn early. Its trees keep their species through the year.
+const PROV_LEAF = {
+  oak:      ['#163a22', '#377334', '#91b639', '#dfde6c'],
+  beech:    ['#1d4628', '#518725', '#b4c83a', '#eff582'],
+  chestnut: ['#323f1e', '#718029', '#c0ad42', '#ffe67d'],
+  blossom:  ['#2e5328', '#5c923e', '#98ba47', '#e6ee91'],
+  olive:    ['#243f30', '#507758', '#91a875', '#dedc9e'],
+  yew:      ['#183024', '#2a5735', '#548745', '#adc261'],
+  willow:   ['#294735', '#4f8047', '#91b647', '#d9e579'],
+  birch:    ['#364d24', '#729a33', '#b4d352', '#f1f497'],
+  pine:     ['#132e1f', '#2c5538', '#498544', '#a8bf55'],
+  fir:      ['#163622', '#2b5236', '#498254', '#95b88d'],
+  larch:    ['#21442b', '#4e7b2f', '#90ae43', '#d8dc7c'],
+  stone:    ['#183323', '#2d5b2c', '#669437', '#b6bd52'],
+  poplar:   ['#1a4224', '#477c25', '#92b834', '#d6dc61'],
+  cypress:  ['#10291c', '#1b4725', '#46731e', '#91a73b']
+};
+const PROV_TURN = [null, ['#723c18', '#bb6d1e', '#edab22', '#ffe675'], ['#582520', '#a2391e', '#ed6327', '#ffb34c'],
+  ['#642d1b', '#994820', '#cb7929', '#ffce62'], ['#664239', '#bf6266', '#f7a2a2', '#fff4de']];
+
+const provEvergreen = kind => ['pine', 'fir', 'yew', 'cypress', 'stone', 'olive'].includes(kind);
+function provTreeSeason(kind, se, turn, early) {
+  if (kind === 'dead' || kind === 'burnt') return -1;
+  if (provEvergreen(kind)) return 0;
+  if (se === 3) return -1;
+  if (se === 0 && kind === 'blossom') return 4;
+  if (se !== 2) return 0;
+  if (kind === 'birch' || kind === 'poplar' || kind === 'larch') return 1;
+  return early || (turn < 0.3 ? 0 : turn < 0.58 ? 1 : turn < 0.84 ? 2 : 3);
+}
+
+// Bark, roots and the forks of the winter tree. The long shoots of a willow
+// turn down at the tips. A poplar holds its arms close to its trunk.
+function provTwigs(R, x, y, kind, sz, bare) {
+  const snag = kind === 'dead' || kind === 'burnt', birch = kind === 'birch', narrow = kind === 'poplar' || kind === 'cypress';
+  const bark = kind === 'burnt' ? '#2e2420' : birch ? '#b9a895' : kind === 'olive' ? '#4a362d' : '#40261e';
+  const sun = snag ? '#705443' : birch ? '#fbf3da' : '#91502b';
+  const tall = narrow ? 2 * sz + 5 : sz + (kind === 'larch' ? 6 : kind === 'burnt' ? 1 : 4);
+  R(x, y - tall + 1, 1, tall, bark);
+  if ((sz >= 4 && !narrow) || birch) {
+    R(x - 1, y - tall + 3, 1, tall - 2, sun);
+    R(x - 2, y, 5, 1, bark); R(x - 2, y, 1, 1, sun);
+    if (birch) for (let q = 2; q < tall - 1; q += 3) R(x - 1, y - q, 1, 1, '#504039');
+  }
+  if (!bare) return;
+  const side = wildHash(x, y, 3010) > 0.5 ? 1 : -1;
+  if (snag) {
+    const v = y - tall + 1, burnt = kind === 'burnt';
+    R(x + side, v - 1, 1, 2, bark);
+    if (!burnt) { R(x - side, v + 1, 1, 1, sun); R(x - side * 2, v, 1, 1, bark); }
+    for (let j = 0; j < (burnt ? 1 : 2); j++) {
+      const d = j ? -side : side, b = y - Math.floor(tall * (j ? 0.63 : 0.34));
+      R(x + d, b, 1, 1, bark); R(x + 2 * d, b - 1, 1, 2, burnt ? bark : sun);
+      if (!burnt) R(x + 3 * d, b - 2, 1, 2, bark);
+    }
+    return;
+  }
+  for (let q = 2, j = 0; q < tall - 1; q += 2, j++) {
+    const d = j % 2 ? side : -side, reach = narrow ? 1 : Math.max(1, sz - j - (wildHash(x, y + q, 3013) < 0.38 ? 1 : 0));
+    for (let u = 1; u <= reach; u++) {
+      const v = y - q - Math.ceil(u / 2), a = x + u * d;
+      R(a, v, 1, 1, d < 0 && u < reach ? sun : bark);
+      if (u === reach) R(a, v - 1, 1, 1, bark);
+      else if (u === 2) R(a, v - 2, 1, 2, bark);
+    }
+    if (kind === 'willow') R(x + d * reach, y - q - Math.floor(reach / 2), 1, Math.min(3, q), '#815e3b');
+  }
+}
+
+// A fir carries dark skirts tipped with light. Leave little windows between
+// the tiers, and vary the reach of the two sides with the place it grew.
+function provNeedles(R, x, y, sz, tones) {
+  const tiers = 2 + Math.floor(sz / 2), [dark, low, high, sun] = tones;
+  for (let q = 0; q < tiers; q++) {
+    const w = Math.max(1, sz - Math.round(q * sz / tiers)), v = y - 2 - 2 * q;
+    const a = wildHash(x, y + q, 3011), left = w - (w > 2 && a < 0.26 ? 1 : 0), right = w - (w > 2 && a > 0.63 ? 1 : 0);
+    R(x - left, v, left + right + 1, 1, dark);
+    const lip = left > 3 ? 2 : 1;
+    R(x - left + lip, v - 1, left + right + 1 - 2 * lip, 1, low);
+    R(x - left, v, left, 1, low); R(x - left + lip, v - 1, left + 1 - lip, 1, high);
+    if (w > 1) {
+      R(x + right, v + 1, 1, 1, dark);
+      if (left > 2) {
+        R(x - left, v + 1, 1, 1, low); R(x - left + 1, v, 1, 1, high);
+        R(x - 1, v - 1, 1, 1, a < 0.45 ? sun : low);
+      }
+      R(x - left, v, 1, 1, a < 0.6 ? sun : high);
+      if (a < 0.52) R(x + 1, v - 1, 1, 1, high);
+    }
+  }
+  R(x, y - 3 - tiers * 2, 1, 2, high); R(x, y - 3 - tiers * 2, 1, 1, sun);
+}
+
+// The box used for shadows, reflections and a traveller passing behind the tree.
+function provTreeSize(kind, sz) {
+  const spire = kind === 'cypress' || kind === 'poplar', needle = kind === 'pine' || kind === 'fir' || kind === 'larch', bare = kind === 'dead' || kind === 'burnt', broad = !spire && !needle && !bare && kind !== 'stone' && kind !== 'birch' && kind !== 'willow';
+  const wd = spire ? 2 : bare ? 3 : broad ? Math.ceil(sz * 1.7) : sz + 1, up = spire ? sz * 2 + 8 : needle ? 6 + (2 + Math.floor(sz / 2)) * 2 : broad ? 5 + Math.ceil(sz * 1.8) : sz + 6;
+  return { wd, up };
+}
+
+function provTreePaint(R, x, y, kind, sz, coat, C) {
+  provTwigs(R, x, y, kind, sz, coat < 0);
+  if (coat < 0) return;
+  const tones = (PROV_TURN[coat] || PROV_LEAF[kind]).map(C), [dark, low, high, sun] = tones;
+  const h = q => wildHash(x, y, 3012 + q);
+  if (kind === 'pine' || kind === 'fir' || kind === 'larch') {
+    provNeedles(R, x, y, sz, tones);
+  } else if (kind === 'stone') {
+    // A bare fork holds the broad umbrella of a stone pine.
+    const r = Math.max(2, Math.ceil(sz * 0.45)), top = y - sz - 6 + Math.max(2, Math.round(r * 0.78));
+    for (let u = 1; u <= sz; u++) for (const d of [-1, 1]) {
+      R(x + d * u, top + 4 - Math.round(u * 3 / sz), 1, 2, d > 0 ? '#40261e' : '#72432a');
+    }
+    for (const d of [-1, 1]) provBough(R, x + d * (sz + 1 - r), top + (h(d) > 0.4 ? 1 : 0), r, tones);
+    provBough(R, x, top, r, tones);
+  } else if (kind === 'cypress' || kind === 'poplar') {
+    const top = sz * 2 + (kind === 'poplar' ? 6 : 4);
+    for (let q = 0; q < top; q++) {
+      const w = !q || q >= top - 2 ? 0 : q < 3 || q >= top - 5 ? 1 : 2;
+      const u = x - w + (w === 2 && h(q) < 0.24 ? 1 : 0), v = y - 2 - q;
+      R(u, v, x + w - u + 1, 1, dark);
+      R(u, v, Math.max(1, x - u + (q & 1)), 1, low);
+      if (h(q + 31) > 0.4) R(u, v, 1, 1, q >= top - 4 ? sun : high);
+    }
+  } else if (kind === 'willow') {
+    const top = y - sz - 2;
+    for (let u = -sz - 1; u <= sz + 1; u++) {
+      const v = top - Math.round(3 * (1 - Math.abs(u) / (sz + 1))) + (h(u) < 0.25 ? 1 : 0);
+      const drape = Math.max(2, y - v - 1 - Math.floor(h(u + 23) * 4));
+      R(x + u, v, 1, drape, u <= 0 ? low : dark);
+      R(x + u, v, 1, Math.max(1, Math.ceil(drape * h(u + 10))), u <= 0 ? high : low);
+      if (h(u) > 0.53) R(x + u, v, 1, 1, sun);
+    }
+  } else if (kind === 'birch') {
+    const r = Math.max(2, Math.floor(sz * 0.63)), top = y - sz - 3;
+    for (const d of [-1, 1]) provBough(R, x + d * (sz - r), top + (d < 0 ? 1 : 2), r, tones);
+    provBough(R, x, top, Math.min(4, r), tones);
+  } else {
+    const r = Math.ceil(sz * 0.76), arm = Math.round(sz * 0.73), lean = h(4) > 0.5 ? 1 : -1;
+    for (const d of [-1, 1]) {
+      for (let u = 1; u <= arm; u++) R(x + d * u, y - 1 - u, 1, 2, '#492b1e');
+      provBough(R, x + d * arm, y - sz - (d === lean ? 1 : 3), r, tones);
+    }
+    provBough(R, x, y - sz - 3, r + 1, tones);
+    if (sz >= 5) provBough(R, x - 2, y - sz + 1, r - 1, tones);
+    if (kind === 'blossom') {
+      for (let q = 0; q < sz + 2; q++) {
+        const a = x - sz + Math.floor(h(q + 20) * sz * 2), b = y - sz - 2 + Math.floor(h(q + 40) * r);
+        if (coat === 4) { R(a - 1, b, 2, 1, '#ffdad1'); R(a, b - 1, 1, 1, '#fffce7'); }
+        else if (q % 2) R(a, b, 1, 1, '#eb552a');
+      }
+    }
+  }
+}
+
+// The turf on a verge and in a meadow. The lower blades stay dark. At the
+// end of summer the stalks turn to straw and keep their seed heads.
+function provTuft(R, x, y, d, se) {
+  const dry = se >= 2, stem = dry ? '#88703f' : '#557432', point = dry ? '#dbb96c' : '#c4cf66';
+  const long = wildHash(x, y, 3050) > 0.5, rise = long ? 3 : 2;
+  R(x - 1, y, 3, 1, 'rgba(36,42,16,.25)');
+  R(x, y - rise, 1, rise, stem); R(x + d, y - rise - 1, 1, 1, point);
+  R(x - d, y - 2, 1, 2, dry ? '#b49152' : '#839b40'); R(x + d, y - 1, 1, 1, stem);
+  if (long && se > 0) R(x + d, y - rise - 2, 1, 1, '#efd791');
+}
+
+// Poppies and daisies stand just above the short grass. In a taller drift
+// the flowers climb the stem, with the palest buds at the tip.
+function provFlower(R, x, y, colours, tall) {
+  const d = wildHash(x, y, 3051) > 0.5 ? 1 : -1, v = y - (tall ? 4 : 2);
+  R(x, v + 1, 1, y - v, '#557231'); R(x - d, y - 1, 1, 1, '#709339');
+  R(x, v, 1, tall ? 3 : 1, colours[0]); R(x + d, v + (tall ? 1 : 0), 1, 1, colours[1]);
+  if (tall) { R(x, v - 1, 1, 1, colours[1]); R(x - d, v + 2, 1, 1, colours[0]); }
+}
+
+// A low bush spreads in clumps from its woody heart. The thorn has white
+// flowers in spring and little red haws once the leaves turn.
+function provBush(R, x, y, w, h, form, se) {
+  const middle = x + (w >> 1), lean = wildHash(x, y, 3052) > 0.5 ? 1 : -1;
+  R(x, y, w, 1, 'rgba(27,30,15,.28)');
+  R(middle, y - h, 1, h, '#563720');
+  if (form === 5 || (se === 3 && form !== 6)) {
+    for (const d of [-1, 1]) {
+      R(middle + d, y - 2, 1, 1, '#58402b'); R(middle + d * 2, y - 3, 1, 1, '#715039');
+    }
+    if (form === 3) R(middle + lean, y - h, 1, 1, '#b53c26');
+    return;
+  }
+  const high = form === 6, fruit = form === 1 || form === 3;
+  const top = high ? '#8eaa55' : se === 2 ? '#d29937' : '#a3b947';
+  for (let q = 0; q < w; q++) {
+    const u = x + q, v = wildHash(u, y, 3053);
+    const rise = Math.max(1, Math.round((h + (high ? 3 : 0)) * (1 - Math.abs(u - middle) / w) + v * 1.4));
+    R(u, y - rise, 1, rise, u < middle ? '#427332' : '#204827');
+    R(u, y - rise, 1, Math.max(1, rise >> 1), v > 0.4 ? '#679439' : '#578533');
+    if (u < middle || v > 0.6) R(u, y - rise, 1, 1, top);
+    if (v < 0.48 && fruit && se < 3) R(u, y - rise + 1, 1, 1, !se ? '#fff0dc' : se === 1 ? '#723651' : '#e14b2c');
+    if (form === 2 && se < 2 && v > 0.55) R(u, y - rise, 1, 1, '#ffdf64');
+  }
+}
+
 // The stone spans carry a pale coping on either side. For a bridge seen broadside, build each vault down
 // from the deck to the water. Keep the dark underside blue so the reflected light runs under the arch.
 function provSpan(R, x, y, i, length, wide) {
@@ -1128,7 +1330,7 @@ function* provLandSteps(fresh, se) {
   // a little toward gold in summer, toward brown in autumn, and to the dun of dead grass in winter. Water, stone, roofs
   // and whatever else is not green are left as they are; so is anything painted with "keep" set, which is how a tree
   // chooses its own colours for the season (see the tree) and an evergreen stays green.
-  se = se | 0; fresh.landSe = se; fresh.work = []; fresh.shed = [];      // (shed: the trees that let their leaves go in autumn, and the blossom in spring: where, and what colour, three numbers to each: see provLeaves) (work: where the fields can be worked at this season, and how: see drawFieldWork)
+  se = se | 0; fresh.landSe = se; fresh.work = []; fresh.shed = [];      // (shed: the trees that let their leaves go in autumn, and the blossom in spring: x, y at the roots, colour and height: see provLeaves) (work: where the fields can be worked at this season, and how: see drawFieldWork)
   let keep = false;
   const SEASON_TO = [null, [196, 178, 96, 0.16], [158, 126, 62, 0.42], [140, 130, 104, 0.78]], seasonOf = {};
   const seasonal = c => {
@@ -1355,16 +1557,8 @@ function* provLandSteps(fresh, se) {
     else if (form === 6) { const sx = lx + len + 3 > x + 10 ? lx - 3 : lx + len + 1; R(sx, ly - 1, 2, 3, bk); R(sx, ly - 1, 2, 1, ct); }                                              // and the stump it came off
   };
   const shrub = (x, y, tx, ty) => {
-    const v = q => h(tx, ty, 1240 + q), form = Math.floor(v(0) * 7), w = 3 + Math.floor(v(1) * 4), hh = 2 + Math.floor(v(2) * 3), bx = x + Math.floor(v(3) * (9 - w)), by = y + 8, ci = Math.floor(v(4) * 5);
-    const dk = ['#4c7f38', '#3f6f45', '#5f7f2f', '#4a6a3a', '#3a6a4a'][ci], lt = ['#69a04a', '#58905c', '#7fa040', '#62884c', '#52886a'][ci];
-    R(bx, by, w + 1, 1, 'rgba(0,0,0,.18)');
-    if (form === 5) { R(bx + (w >> 1), by - hh - 1, 1, hh + 1, '#5a4a3a'); for (let q = 0; q < 3; q++) R(bx + q * 2 - (q % 2), by - 1 - q, 2, 1, '#5a4a3a'); return; }                 // a thorn, bare
-    if (form === 6) { R(bx + 1, by - hh - 3, Math.max(2, w - 2), hh + 3, dk); R(bx + 1, by - hh - 3, 1, hh + 2, lt); R(bx + 2, by - hh - 4, 1, 1, dk); return; }                        // a tall one, grown up narrow
-    R(bx, by - hh, w, hh, dk); R(bx + 1, by - hh - 1, Math.max(1, w - 2), 1, lt); R(bx, by - hh, Math.max(1, w >> 1), 1, lt);
-    if (form === 1) for (let q = 0; q < 3; q++) R(bx + Math.floor(v(5 + q) * w), by - 1 - Math.floor(v(8 + q) * hh), 1, 1, '#c23b2e');                                               // in berry
-    else if (form === 2) for (let q = 0; q < 3; q++) R(bx + Math.floor(v(5 + q) * w), by - 1 - Math.floor(v(8 + q) * hh), 1, 1, '#f2e6a0');                                          // broom in flower
-    else if (form === 3) for (let q = 0; q < 4; q++) R(bx + Math.floor(v(5 + q) * w), by - 1 - Math.floor(v(9 + q) * hh), 1, 1, q % 2 ? '#f8f8f4' : '#f4d0d8');                      // in blossom
-    else if (form === 4) { R(bx + w - 1, by - hh + 1, 3, Math.max(1, hh - 1), dk); R(bx + w, by - hh, 2, 1, lt); }                                                                     // two grown together
+    const v = q => h(tx, ty, 1240 + q), form = Math.floor(v(0) * 7), w = 3 + Math.floor(v(1) * 4), hh = 2 + Math.floor(v(2) * 3), bx = x + Math.floor(v(3) * (9 - w)), by = y + 8;
+    provBush(R, bx, by, form === 4 ? w + 2 : w, hh, form, se);
   };
   // A hill: a rounded body lit from the north-west. The light is worked out along each row of it, so that the
   // brow is bright, the flank falls through two middle tones into shade on the south-east, and the foot is dark;
@@ -1767,9 +1961,19 @@ function* provLandSteps(fresh, se) {
     }
     else if (k === T_MEADOW) {
       const z = wildNoise(tx / 3.5, ty / 3.5, 401), zc = z < 0.32 ? ['#c23b2e', '#e06a5a'] : z < 0.5 ? ['#f2e6a0', '#e8d060'] : z < 0.68 ? ['#f4f4f0', '#f2e6a0'] : ['#b9a0e0', '#e8a0c0'];
-      for (let q = 0, n = 1 + Math.floor(h(tx, ty, 402) * 5); q < n; q++) R(x + Math.floor(h(tx, ty, 403 + q) * 10), y + Math.floor(h(tx, ty, 409 + q) * 10), 1, 1, zc[q % 2]);
-      if (a > 0.9) { const lean = b > 0.5 ? 1 : -1; for (let q = 0; q < 3; q++) { const gx = x + 1 + Math.floor(h(tx, ty, 415 + q) * 8), gy = y + 3 + Math.floor(h(tx, ty, 418 + q) * 5); R(gx, gy, 1, 3, '#93b055'); R(gx + lean, gy - 1, 1, 1, '#a8c468'); } }      // long grass
-      else if (a > 0.84) { R(x + 1 + Math.floor(b * 5), y + 4, 4, 3, '#6f9a48'); R(x + 2 + Math.floor(b * 5), y + 3, 2, 1, '#6f9a48'); R(x + 2 + Math.floor(b * 5), y + 5, 1, 1, '#f4f4f0'); }      // clover
+      // Swathes of one colour, with tall stems toward the middle of a drift.
+      if (se < 2) {
+        const n = 1 + Math.floor(h(tx, ty, 402) * 3);
+        for (let q = 0; q < n; q++) {
+          const fx = x + 1 + Math.floor(h(tx, ty, 403 + q) * 8), fy = y + 3 + Math.floor(h(tx, ty, 409 + q) * 7);
+          if (q === 0) provFlower(R, fx, fy, zc, z > 0.72);
+          else R(fx, fy - 1, 1, 1, zc[q % 2]);
+        }
+      } else if (b > 0.62) provTuft(R, x + 2 + Math.floor(a * 6), y + 7, 1, se);
+      if (a > 0.9) {
+        for (let q = 0; q < 3; q++) provTuft(R, x + 1 + Math.floor(h(tx, ty, 415 + q) * 8), y + 5 + Math.floor(h(tx, ty, 418 + q) * 5), b > 0.5 ? 1 : -1, se);
+      }
+      else if (a > 0.84 && se < 2) provBush(R, x + 1 + Math.floor(b * 5), y + 7, 4, 2, 3, se);      // clover
       else if (a < 0.02) { R(x + 4, y + 3, 1, 1, '#f4f4f0'); R(x + 6, y + 3, 1, 1, '#f4f4f0'); R(x + 5, y + 4, 1, 1, '#2a1c14'); }                                                              // a butterfly
       else if (a < 0.035) rocks(x, y, tx, ty, wildRegion(x + 5, y + 5));
       else if (!farm(tx, ty)) {
@@ -1780,8 +1984,13 @@ function* provLandSteps(fresh, se) {
         else if (d1 > 0.988) { R(x + 3, y + 4, 4, 3, '#4f86ae'); R(x + 4, y + 3, 2, 1, '#4f86ae'); R(x + 4, y + 4, 2, 1, '#8fc0de'); R(x + 6, y + 6, 1, 4, '#4f86ae'); R(x + 2, y + 3, 1, 2, '#8a9a4a'); R(x + 3, y + 7, 2, 1, '#a39a8a'); }                        // a spring, and the trickle running off
         else if (dz === 0 && d1 < 0.7) { const mown = wildNoise(tx / 3, ty / 3, 1054) > 0.5; if (mown) { R(x, y + 1 + (ty % 2) * 2, 10, 1, tint(base, 0.9)); R(x, y + 6 + (ty % 2), 10, 1, tint(base, 0.9)); R(x + Math.floor(d2 * 6), y + 2 + (ty % 2) * 2, 4, 1, '#cdb866'); R(x + Math.floor(d3 * 6), y + 7 + (ty % 2), 3, 1, '#cdb866'); if (d2 > 0.86) { R(x + 3, y + 3, 4, 3, '#d9c070'); R(x + 4, y + 2, 2, 1, '#e6d088'); R(x + 3, y + 6, 5, 1, 'rgba(0,0,0,.16)'); } } else for (let q = 0; q < 5; q++) { const gx = x + q * 2 + Math.floor(d2 * 2), gy = y + 2 + Math.floor(h(tx, ty, 1055 + q) * 5); R(gx, gy, 1, 4, tint(base, q % 2 ? 0.86 : 1.1)); R(gx, gy - 1, 1, 1, '#d8c880'); } }      // hay: cut and lying in rows, or standing ready
         else if (dz === 1 && d1 < 0.75 && se < 2) for (let q = 0, n = 5 + Math.floor(d2 * 6); q < n; q++) { const fx = x + Math.floor(h(tx, ty, 1060 + q) * 10), fy = y + Math.floor(h(tx, ty, 1071 + q) * 10); R(fx, fy, 1 + (q % 3 === 0 ? 1 : 0), 1, q % 4 ? '#c4584a' : '#d8806a'); if (q % 3 === 0) R(fx, fy + 1, 1, 1, '#4f7a3a'); }                                                    // poppies, thick as a carpet (a soft red: the hard reds are kept for men's tunics and for what warns)
-        else if (dz === 2 && d1 < 0.6 && se < 2) for (let q = 0, n = 2 + Math.floor(d2 * 4); q < n; q++) { const fx = x + 1 + Math.floor(h(tx, ty, 1060 + q) * 8), fy = y + 2 + Math.floor(h(tx, ty, 1071 + q) * 5), sp = [['#b070c0', '#d098dc'], ['#e07898', '#f0a8bc'], ['#6f80d8', '#98a8f0'], ['#f0e070', '#f8f0a0']][Math.floor(wildNoise(tx / 2.5, ty / 2.5, 1056) * 3.999)]; R(fx, fy + 3, 1, 2, '#4f7a3a'); R(fx, fy, 1, 3, sp[0]); R(fx, fy, 1, 1, sp[1]); }      // foxglove, lupin, mullein: tall spires, each colour in its own stand
-        else if (dz === 3 && d1 < 0.7 && se < 2) { R(x + Math.floor(d2 * 4), y + 1 + Math.floor(d3 * 4), 6, 5, tint(base, 1.06)); for (let q = 0; q < 8; q++) R(x + Math.floor(h(tx, ty, 1060 + q) * 10), y + Math.floor(h(tx, ty, 1071 + q) * 10), 1, 1, q % 3 ? '#f8f8f4' : '#f0d840'); }      // daisies and buttercups, on short turf
+        else if (dz === 2 && d1 < 0.6 && se < 2) {      // foxglove, lupin, mullein
+          const sp = [['#ab5097', '#efadc4'], ['#d65d73', '#ffccc6'], ['#8561af', '#c7a8de'], ['#edc557', '#fff4ae']][Math.floor(wildNoise(tx / 2.5, ty / 2.5, 1056) * 3.999)];
+          for (let q = 0, n = 2 + Math.floor(d2 * 3); q < n; q++) provFlower(R, x + 1 + Math.floor(h(tx, ty, 1060 + q) * 8), y + 5 + Math.floor(h(tx, ty, 1071 + q) * 5), sp, true);
+        }
+        else if (dz === 3 && d1 < 0.7 && se < 2) {      // daisies and buttercups
+          for (let q = 0; q < 5; q++) provFlower(R, x + 1 + Math.floor(h(tx, ty, 1060 + q) * 8), y + 2 + Math.floor(h(tx, ty, 1071 + q) * 8), ['#ffd954', q % 2 ? '#fffdf1' : '#ffe883'], false);
+        }
         else if (dz === 4 && d1 < 0.4 && se < 2) { const bx = x + 1 + Math.floor(d2 * 5), by = y + 3 + Math.floor(d3 * 3), bc = d2 > 0.5 ? ['#b9a0e0', '#d8c8f0'] : ['#e8a0c0', '#f4d0e0']; R(bx, by + 3, 5, 1, 'rgba(0,0,0,.14)'); R(bx, by, 4, 3, '#5f8a4a'); R(bx + 1, by - 1, 2, 1, '#5f8a4a'); for (let q = 0; q < 4; q++) R(bx + (q % 2) * 2 + Math.floor(d3 * 2), by - 1 + q, 1, 1, bc[q % 2]); if (d3 > 0.7) R(bx + 5, by - 2, 1, 1, '#2a1c14'); }      // bee pasture: lavender and thyme in clumps, and a bee over them
         else if (dz === 5 && d1 < 0.45) for (let q = 0, n = 1 + Math.floor(d2 * 3); q < n; q++) { const fx = x + 1 + Math.floor(h(tx, ty, 1060 + q) * 8), fy = y + 2 + Math.floor(h(tx, ty, 1071 + q) * 4); R(fx, fy + 1, 1, 5, '#7a7a4a'); R(fx - 1, fy + 3, 1, 1, '#7a7a4a'); R(fx + 1, fy + 2, 1, 1, '#7a7a4a'); R(fx, fy, 1, 2, q % 2 ? '#8a6a4a' : '#a070b0'); }      // teasel and thistle, head high
       }
@@ -1901,12 +2110,12 @@ function* provLandSteps(fresh, se) {
       }
       else if (a > 0.94) shrub(x, y, tx, ty);      // a bush, grown to its own shape
       else if (a > 0.86) {                     // long grass, bending one way or the other
-        const n = 2 + Math.floor(b * 3), lean = h(tx, ty, 144) > 0.5 ? 1 : -1, gc = b > 0.5 ? '#6b8f3e' : '#93b055';
-        for (let q = 0; q < n; q++) { const gx = x + 1 + Math.floor(h(tx, ty, 145 + q) * 8), gy = y + 3 + Math.floor(h(tx, ty, 150 + q) * 5); R(gx, gy, 1, 3, gc); R(gx + lean, gy - 1, 1, 1, gc); }
+        const n = 2 + Math.floor(b * 3), lean = h(tx, ty, 144) > 0.5 ? 1 : -1;
+        for (let q = 0; q < n; q++) provTuft(R, x + 1 + Math.floor(h(tx, ty, 145 + q) * 8), y + 5 + Math.floor(h(tx, ty, 150 + q) * 5), lean, se);
       }
       else if (a > 0.82 && se < 2) {           // a drift of flowers, in the colours of that part of the country (in spring and summer)
         const reg = wildRegion(x + 5, y + 5), fc = reg === 'The Long Meadows' ? ['#f2e6a0', '#f4f4f0'] : reg === 'The Home Fields' ? ['#c4584a', '#f2e6a0'] : reg === 'Greywood' ? ['#b9a0e0', '#f4f4f0'] : reg === 'The Salt Shore' ? ['#e8a0c0', '#f4f4f0'] : ['#e8a0a0', '#b9a0e0'];
-        for (let q = 0; q < 4 + Math.floor(b * 4); q++) R(x + Math.floor(h(tx, ty, 155 + q) * 9), y + Math.floor(h(tx, ty, 163 + q) * 9), 1, 1, fc[q % 2]);
+        for (let q = 0; q < 2 + Math.floor(b * 3); q++) provFlower(R, x + 1 + Math.floor(h(tx, ty, 155 + q) * 8), y + 3 + Math.floor(h(tx, ty, 163 + q) * 7), fc, false);
       }
       else if (a < 0.012) {                    // a tree standing by itself
         lone.push([tx, ty]);
@@ -1920,8 +2129,11 @@ function* provLandSteps(fresh, se) {
         // grass, clover, dry ground, thistle and dock, mole-heaved turf, a damp hollow, or rabbit ground.
         const zone = zq(wildNoise(tx / 7, ty / 7, 960), 7), dense = wildNoise(tx / 3, ty / 3, 961), g1 = h(tx, ty, 962), g2 = h(tx, ty, 963), base = col(k, tx, ty);
         if (g1 < 0.06 + dense * 0.36) {
-          if (zone === 0) { const lean = wildNoise(tx / 10, ty / 10, 964) > 0.5 ? 1 : -1; for (let q = 0, n = 3 + Math.floor(g2 * 4); q < n; q++) { const gx = x + Math.floor(h(tx, ty, 965 + q) * 9), gy = y + 1 + Math.floor(h(tx, ty, 972 + q) * 7); R(gx, gy, 1, 3, tint(base, q % 2 ? 0.84 : 1.14)); R(gx + lean, gy - 1, 1, 1, tint(base, 1.2)); if (q === 0 && g2 > 0.6) R(gx + lean, gy - 2, 1, 1, '#d8c880'); } }                    // long grass, all bent by one wind, some of it in seed
-          else if (zone === 1) { R(x + 1 + Math.floor(g2 * 4), y + 2 + Math.floor(g1 * 20) % 5, 5, 4, tint(base, 0.96)); for (let q = 0; q < 5; q++) R(x + Math.floor(h(tx, ty, 965 + q) * 10), y + Math.floor(h(tx, ty, 972 + q) * 10), 1, 1, q % 3 ? '#f0ece0' : '#e0a0b8'); }                    // clover
+          if (zone === 0) {
+            const lean = wildNoise(tx / 10, ty / 10, 964) > 0.5 ? 1 : -1;
+            for (let q = 0, n = 2 + Math.floor(g2 * 3); q < n; q++) provTuft(R, x + 1 + Math.floor(h(tx, ty, 965 + q) * 8), y + 5 + Math.floor(h(tx, ty, 972 + q) * 5), lean, se);
+          }
+          else if (zone === 1 && se < 2) provBush(R, x + 1 + Math.floor(g2 * 4), y + 7, 5, 2, 3, se);      // clover
           else if (zone === 2) { const pw = 4 + Math.floor(g2 * 5), px = x + Math.floor(h(tx, ty, 965) * (10 - pw)), py = y + 2 + Math.floor(h(tx, ty, 966) * 4); R(px, py, pw, 3, '#a89a62'); R(px + 1, py - 1, Math.max(1, pw - 2), 1, '#a89a62'); R(px + 1, py + 3, Math.max(1, pw - 3), 1, '#a89a62'); R(px + 1, py + 1, Math.max(1, pw - 3), 1, '#8f8250'); if (g2 > 0.5) R(px + pw - 2, py, 1, 2, '#8f8250'); }      // the turf worn through to dry earth
           else if (zone === 3) { for (let q = 0, n = 1 + Math.floor(g2 * 3); q < n; q++) { const gx = x + 1 + Math.floor(h(tx, ty, 965 + q) * 8), gy = y + 3 + Math.floor(h(tx, ty, 972 + q) * 5); if (q % 2) { R(gx - 1, gy + 1, 3, 2, '#55803a'); R(gx, gy - 2, 1, 3, '#8a5a3a'); } else { R(gx, gy, 1, 3, '#6a8a4a'); R(gx - 1, gy + 1, 1, 1, '#6a8a4a'); R(gx + 1, gy, 1, 1, '#6a8a4a'); R(gx, gy - 1, 1, 1, '#b070c0'); } } }      // dock and thistle
           else if ((zone === 4 || zone === 6) && h(tx, ty, 979) > 0.18) { for (let q = 0, n = 1 + Math.floor(g2 * 2); q < n; q++) { const gx = x + 1 + Math.floor(h(tx, ty, 965 + q) * 8), gy = y + 3 + Math.floor(h(tx, ty, 972 + q) * 5); R(gx, gy, 1, 2, tint(base, q % 2 ? 0.86 : 1.12)); R(gx + (q % 2 ? 1 : -1), gy - 1, 1, 1, tint(base, 1.16)); } }      // mostly it is only rougher grass
@@ -2253,7 +2465,7 @@ function* provLandSteps(fresh, se) {
           else for (let q = 1; q < 10; q += 3) { if (bare) { R(x + q, y, 1, 10, '#6b5a40'); for (let u = 1; u < 10; u += 3) R(x + q, y + u, 2, 1, '#5a4632'); } else R(x + q, y, 2, 10, '#557a36'); if (hung) for (let u = 1 + (q % 2); u < 10; u += 3) R(x + q, y + u, 1, 1, grape); }
           fray(tx, ty, (ax, ay) => grove(ax, ay) === 2);
         } else {                               // an orchard, in blossom or in fruit
-          if (se === 0 && (tx + ty) % 2 === 0) fresh.shed.push(x + 5, y + 2, 4);
+          if (se === 0 && (tx + ty) % 2 === 0) fresh.shed.push(x + 5, y + 8, 4, 7);
           R(x, y, 10, 10, 'rgba(120,160,70,.3)');
           for (let q = 0, n = 1 + Math.floor(v1 * 2); q < n; q++) { const ox = 2 + Math.floor(h(tx, ty, 512 + q) * 6), oy = 3 + q * 4; if (se === 3) { R(x + ox, y + oy - 3, 1, 6, '#4a3320'); R(x + ox - 2, y + oy - 2, 2, 1, '#4a3320'); R(x + ox - 2, y + oy - 3, 1, 1, '#4a3320'); R(x + ox + 1, y + oy - 1, 2, 1, '#4a3320'); R(x + ox + 2, y + oy - 2, 1, 1, '#4a3320'); continue; }      // (bare, in winter)
             keep = true; R(x + ox - 2, y + oy - 2, 5, 3, se === 2 ? '#8a7a2e' : '#4c7f38'); R(x + ox - 1, y + oy - 3, 3, 1, se === 2 ? '#b09a3a' : '#69a04a'); keep = false; R(x + ox, y + oy + 1, 1, 2, '#4a3320');
@@ -2350,88 +2562,21 @@ function* provLandSteps(fresh, se) {
   const WOOD = { blight: 0.14, thin: 0.72, old: 0.64, young: 0.28, turn: 0.885 };
   fresh.wood = WOOD;
   const peakDepth = (tx, ty) => { for (let r = 1; r <= 4; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && at(tx + dx, ty + dy) !== T_PEAK) return r; return 5; };
-  // a tree: its kind, its size, and a shade of its own
-  const LEAF = { oak: ['#143820', '#337034', '#94ad31'], beech: ['#0d462f', '#548826', '#b4c23a'], chestnut: ['#263f24', '#647824', '#b8a439'], blossom: ['#4c7f38', '#69a04a', '#69a04a'],
-    olive: ['#557a50', '#74986a', '#90b084'], yew: ['#21402a', '#2d5236', '#3a6442'], gold: ['#b0842a', '#d4a43a', '#ecc85c'], russet: ['#8f4422', '#b45f2c', '#cf8040'] };
-  const tree = (cx, cy, kind, sz, f) => { const stood = firmK; firmK = 2; try { treeOne(cx, cy, kind, sz, f); } finally { firmK = stood; } };      // (a tree, and nothing that stands firm: see firm)
-  const treeOne = (cx, cy, kind, sz, f) => {
-    const C = c => tint(c, f * fresh2);
-    // Keep the tree's shape for whoever passes behind it. The branches are cut out of his
-    // figure together, so that the ground, the wind and the snow on them stay as they were.
-    if (!solid) {
-      const spire = kind === 'cypress' || kind === 'poplar', needle = kind === 'pine' || kind === 'fir' || kind === 'larch', bare = kind === 'dead' || kind === 'burnt', broad = !spire && !needle && !bare && kind !== 'stone' && kind !== 'birch' && kind !== 'willow';
-      const wd = spire ? 2 : bare ? 3 : broad ? Math.ceil(sz * 1.7) : sz + 1, up = spire ? sz * 2 + 8 : needle ? 6 + (2 + Math.floor(sz / 2)) * 2 : broad ? 5 + Math.ceil(sz * 1.8) : sz + 6;
-      overs.push({ x0: cx - wd, x1: cx + wd + 1, y0: cy - up, base: cy + 1, tree: true, soft: true, d: () => tree(cx, cy, kind, sz, f) });
-      if (se === 2 && kind === 'blossom' && h(cx, cy, 2403) > 0.78) fresh.work.push({ x0: cx, x1: cx, y: cy + 1, kind: 'ladder', seed: cx * 31 + cy, wd, up });      // (a fruit tree, picked from a ladder)
-      { const sheds = !['pine', 'fir', 'yew', 'cypress', 'stone', 'olive', 'dead', 'burnt', 'gold', 'russet'].includes(kind), tn = h(cx, cy, 2401);      // (as below: what has a leaf to lose, and how far it has turned)
-        const sc = se === 2 && sheds ? (kind === 'birch' || kind === 'poplar' || kind === 'larch' ? 1 : tn < 0.3 ? 0 : tn < 0.58 ? 1 : tn < 0.84 ? 2 : 3) : se === 0 && kind === 'blossom' ? 4 : 0; if (sc) fresh.shed.push(cx, cy - Math.round(up * 0.55), sc); }
-    }
-    // A tree's colours are its own for the season, chosen here and laid down as they are (keep). The evergreens (pine,
-    // fir, yew, cypress, the stone pine, the olive) are green the year round. The rest turn in autumn, each its own
-    // colour and some not yet; and in winter they stand bare.
-    const leafy = !['pine', 'fir', 'yew', 'cypress', 'stone', 'olive', 'dead', 'burnt', 'gold', 'russet'].includes(kind), was = keep, turn = h(cx, cy, 2401);
-    keep = true;
-    if (se === 3 && leafy) {
-      const bark = kind === 'birch' ? '#e8e4d8' : kind === 'willow' ? '#5a5040' : kind === 'larch' ? '#5a4632' : '#4a3a2a', tall = kind === 'poplar' ? sz * 2 + 5 : kind === 'larch' ? sz + 6 : sz + 4;
-      R(cx - sz, cy + 1, sz * 2 + 1, 1, 'rgba(0,0,0,.16)');
-      R(cx, cy - tall + 1, 1, tall + 1, bark);
-      if (kind === 'poplar') for (let q = 3; q < tall; q += 3) { R(cx - 1, cy - q, 1, 1, bark); R(cx + 1, cy - q - 1, 1, 1, bark); }
-      else {
-        const n = 2 + Math.floor(sz / 2);
-        for (let q = 0; q < n; q++) { const yy = cy - 3 - Math.round((q + 0.5) * (tall - 4) / n), len = Math.max(1, sz - q), sd = (q + (turn > 0.5 ? 1 : 0)) % 2 ? 1 : -1; R(sd > 0 ? cx + 1 : cx - len, yy, len, 1, bark); R(sd > 0 ? cx + len : cx - len, yy - 1, 1, 1, bark); if (len > 2) R(sd > 0 ? cx - 2 : cx + 1, yy + 1, 2, 1, bark); }
-        if (kind === 'willow') for (let q = -sz; q <= sz; q += 2) R(cx + q, cy - tall + 2 + Math.abs(q), 1, 2 + Math.abs(q) % 3, '#7a6a4a');
+  const tree = (cx, cy, kind, sz, f, early) => {
+    const stood = firmK, was = keep;
+    firmK = 2; keep = true;      // the tree has already taken its colours for the season
+    try {
+      const coat = provTreeSeason(kind, se, h(cx, cy, 2401), early);
+      if (!solid) {
+        const { wd, up } = provTreeSize(kind, sz);
+        overs.push({ x0: cx - wd, x1: cx + wd + 1, y0: cy - up, base: cy + 1, tree: true, soft: true, kind, d: () => tree(cx, cy, kind, sz, f, early) });
+        if (se === 2 && kind === 'blossom' && h(cx, cy, 2403) > 0.78) fresh.work.push({ x0: cx, x1: cx, y: cy + 1, kind: 'ladder', seed: cx * 31 + cy, wd, up });      // (a fruit tree, picked from a ladder)
+        if (coat > 0) fresh.shed.push(cx, cy, coat, Math.round(up * 0.67));
+        R(cx - sz, cy + 1, sz * 2 + 1, 1, coat < 0 ? 'rgba(0,0,0,.16)' : 'rgba(14,26,28,.37)');
       }
-      keep = was; return;
-    }
-    const fall = se === 2 && leafy ? (kind === 'birch' || kind === 'poplar' || kind === 'larch' ? ['#b89a2a', '#d8bc3e', '#ecd45c'] : turn < 0.3 ? null : turn < 0.58 ? LEAF.gold : turn < 0.84 ? LEAF.russet : ['#8a5a22', '#b07a2e', '#c8963e']) : null;
-    const fresh2 = se === 0 && leafy ? 1.06 : 1;      // (and in spring their leaf is new)
-    if (!solid) R(cx - sz, cy + 1, sz * 2 + 1, 1, 'rgba(14,26,28,.4)');      // only the shade at the root is fixed. The rest goes round with the sun.
-    if (kind === 'pine' || kind === 'fir' || kind === 'larch') {
-      const dk = fall ? fall[0] : kind === 'fir' ? '#27483a' : kind === 'larch' ? '#5a7a34' : '#2c5230', lt = fall ? fall[1] : kind === 'fir' ? '#3c6450' : kind === 'larch' ? '#84a04c' : '#437046', tiers = 2 + Math.floor(sz / 2);
-      R(cx, cy - 1, 1, 3, '#4a3320');
-      for (let q = 0; q < tiers; q++) { const w = sz - Math.round(q * sz / (tiers + 0.5)), y0 = cy - 2 - q * 2; R(cx - w, y0, w * 2 + 1, 2, C(dk)); R(cx - w, y0, Math.max(1, w), 1, C(lt)); }
-      R(cx, cy - 2 - tiers * 2, 1, 2, C(dk));
-    } else if (kind === 'stone') {               // the umbrella pine of the coast: a long bare trunk and a flat crown
-      R(cx, cy - sz - 3, 1, sz + 5, '#5a3f26'); R(cx + 1, cy - sz - 1, 1, 2, '#5a3f26');
-      R(cx - sz - 1, cy - sz - 5, sz * 2 + 3, 3, C('#35602b')); R(cx - sz, cy - sz - 6, sz * 2 + 1, 1, C('#35602b')); R(cx - sz - 1, cy - sz - 5, sz + 1, 1, C('#5a8a46'));
-    } else if (kind === 'birch') {
-      R(cx, cy - sz - 2, 1, sz + 4, '#e8e4d8'); R(cx, cy - 1, 1, 1, '#5a5448'); R(cx, cy - sz, 1, 1, '#5a5448');
-      R(cx - sz + 1, cy - sz - 5, sz * 2 - 1, sz, C(fall ? fall[1] : '#6f9a48')); R(cx - sz + 2, cy - sz - 6, Math.max(1, sz * 2 - 3), 1, C(fall ? fall[1] : '#6f9a48')); R(cx - sz + 1, cy - sz - 5, sz - 1, Math.max(1, sz - 2), C(fall ? fall[2] : '#93b866'));
-    } else if (kind === 'cypress' || kind === 'poplar') {      // a dark spire, or the tall pale one that stands by water and road
-      const pop = kind === 'poplar', top = sz * 2 + (pop ? 6 : 3);
-      R(cx, cy - 1, 1, 3, '#4a3320');
-      const tones = (pop ? fall || ['#275b2e', '#6c9b27', '#b3c851'] : ['#112e1c', '#245126', '#70912b']).map(C);
-      for (let q = 0; q < top; q++) {
-        const w = q < 1 || q > top - 3 ? 0 : q < 3 || q > top - 6 ? 1 : 2;
-        R(cx - w, cy - 2 - q, w * 2 + 1, 1, tones[0]);
-        R(cx - w, cy - 2 - q, Math.max(1, w + q % 2), 1, tones[q % 3 === 1 || q >= top - 2 ? 2 : 1]);
-      }
-    } else if (kind === 'willow') {              // over water: a low wide head, and the withies hanging
-      R(cx, cy - 2, 1, 4, '#4a4030');
-      const wl = fall ? ['#9a8e3e', '#b8aa52', '#a89a46'] : ['#5f7f4a', '#7f9f62', '#6f8f56'];
-      R(cx - sz - 1, cy - sz - 3, sz * 2 + 3, sz, C(wl[0])); R(cx - sz, cy - sz - 4, sz * 2 + 1, 1, C(wl[0])); R(cx - sz - 1, cy - sz - 3, sz + 1, 1, C(wl[1]));
-      for (let q = -sz - 1; q <= sz + 1; q += 2) R(cx + q, cy - 3, 1, 2 + (Math.abs(q) % 3), C(wl[2]));
-    } else if (kind === 'dead' || kind === 'burnt') {
-      const dc = kind === 'burnt' ? '#2e2824' : '#5a5046';
-      R(cx, cy - sz - 3, 1, sz + 5, dc); R(cx - 2, cy - sz - 1, 2, 1, dc); R(cx - 3, cy - sz - 2, 1, 1, dc); R(cx + 1, cy - sz, 2, 1, dc); R(cx + 3, cy - sz - 1, 1, 1, dc); R(cx + 1, cy - sz - 4, 1, 2, dc);
-    } else {                                     // broadleaf: a crown built of two or three lobes, so that no two have one outline
-      const [dk, lt, hi] = fall || LEAF[kind] || LEAF.oak;
-      const tones = [C(dk), C(lt), C(hi), C(fall ? '#ffd57c' : kind === 'olive' ? '#c4cc8c' : '#e7dc5e')];
-      const trunk = kind === 'olive' ? '#604836' : '#44221a';
-      R(cx, cy - sz, 1, sz + 2, trunk);
-      if (sz >= 5) {
-        R(cx - 1, cy - sz, 1, sz + 1, '#a46032');
-        R(cx - 2, cy, 5, 1, trunk);
-        for (let j = 1; j <= sz; j++) { R(cx - j, cy - j - 1, 2, 1, trunk); R(cx + j - 1, cy - j - 2, 2, 1, trunk); }
-      }
-      const r = Math.ceil(sz * 0.76), arm = Math.round(sz * 0.73);
-      for (const d of [-1, 1]) provBough(R, cx + d * arm, cy - sz - 1 - Math.floor(h(cx + d, cy, 191) * 3), r, tones);
-      provBough(R, cx, cy - sz - 3, r + 1, tones);
-      if (sz >= 5) provBough(R, cx - 2, cy - sz + 1, r - 1, tones);
-
-      if (kind === 'blossom' && se === 0) for (let q = 0; q < 4; q++) R(cx - sz + Math.floor(h(cx, cy, 193 + q) * sz * 2), cy - 3 - Math.floor(h(cx, cy, 197 + q) * sz), 1, 1, q % 2 ? '#f4d0d8' : '#ffffff');      // (blossom is for the spring)
-    }
-    keep = was;
+      const light = se === 0 && coat === 0 && !provEvergreen(kind) ? f * 1.05 : f;
+      provTreePaint(R, cx, cy, kind, sz, coat, c => tint(c, light));
+    } finally { keep = was; firmK = stood; }
   };
   // which trees grow where
   const species = (tx, ty, reg, r) => {
@@ -3017,20 +3162,23 @@ function* provLandSteps(fresh, se) {
       const n = open ? (b > 0.6 ? 1 : 0) : edge ? (young ? 2 : 1) + (b > 0.6 ? 1 : 0) : old ? 1 + (b > 0.78 ? 1 : 0) : young ? 3 + (b > 0.5 ? 1 : 0) : 1 + (b > 0.35 ? 1 : 0) + (b > 0.8 ? 1 : 0);
       for (let q = 0; q < n; q++) {
         const cx = x + 1 + Math.floor(h(tx, ty, 63 + q) * 9), cy = y + 2 + Math.floor(h(tx, ty, 66 + q) * 8), f = 0.86 + h(tx, ty, 75 + q) * 0.26;
-        let kind = h(tx, ty, 860 + q) < 0.66 ? lead : species(tx, ty, reg, h(tx, ty, 69 + q));
-        if (fall && ['oak', 'beech', 'chestnut', 'birch', 'poplar', 'blossom'].includes(kind) && h(tx, ty, 864 + q) < 0.6) kind = h(tx, ty, 868 + q) > 0.5 ? 'gold' : 'russet';
+        const kind = h(tx, ty, 860 + q) < 0.66 ? lead : species(tx, ty, reg, h(tx, ty, 69 + q));
+        const early = fall && h(tx, ty, 864 + q) < 0.6 ? h(tx, ty, 868 + q) > 0.5 ? 1 : 2 : 0;
         const sz = edge ? 2 + Math.floor(h(tx, ty, 72 + q) * 2) : old ? 5 + Math.floor(h(tx, ty, 72 + q) * 3) : young ? 2 + Math.floor(h(tx, ty, 72 + q) * 2) : 3 + Math.floor(h(tx, ty, 72 + q) * 3);
-        if (!nearMark(cx, cy) && !siteTiles.some(([sx, sy]) => Math.abs(cx - (sx * 10 + 5)) < 24 && cy > sy * 10 - 9 && cy < sy * 10 + 24)) feats.push({ y: cy, d: () => tree(cx, cy, kind, sz, f) });      // nor where a place stands: there the wood has been cut back
+        if (!nearMark(cx, cy) && !siteTiles.some(([sx, sy]) => Math.abs(cx - (sx * 10 + 5)) < 24 && cy > sy * 10 - 9 && cy < sy * 10 + 24)) feats.push({ y: cy, d: () => tree(cx, cy, kind, sz, f, early) });      // nor where a place stands: there the wood has been cut back
       }
       if (edge && a > 0.45) {                    // along the wood's edge: bramble, fern, a felled strip, thorn in blossom, flowers at its foot, or plain brush
         const ez = zq(wildNoise(tx / 6, ty / 6, 1130), 6), e1 = h(tx, ty, 1131), e2 = h(tx, ty, 1132), bx = x + 1 + Math.floor(b * 5);
         feats.push({ flat: true, y: y + 9, d: () => {
-          if (ez === 0) { R(bx - 1, y + 9, 7, 1, 'rgba(0,0,0,.16)'); R(bx - 1, y + 6, 6, 3, '#35542c'); R(bx, y + 5, 4, 1, '#3f6a34'); R(bx - 1, y + 6, 2, 1, '#4c7f38'); for (let q = 0; q < 3; q++) R(bx + Math.floor(h(tx, ty, 1133 + q) * 5), y + 6 + (q % 2), 1, 1, q % 2 ? '#2a1a3a' : '#7a2a4a'); }
-          else if (ez === 1) for (let q = 0; q < 3 + Math.floor(e1 * 3); q++) { const fx = x + Math.floor(h(tx, ty, 1133 + q) * 9), fy = y + 5 + Math.floor(h(tx, ty, 1139 + q) * 4); R(fx, fy, 1, 2, '#4f8a3a'); R(fx - 1, fy - 1, 1, 1, '#6faa4e'); R(fx + 1, fy - 1, 1, 1, '#6faa4e'); }
+          if (ez === 0) provBush(R, bx - 1, y + 9, 7, 4, 1, se);
+          else if (ez === 1) for (let q = 0; q < 3 + Math.floor(e1 * 3); q++) provTuft(R, x + 1 + Math.floor(h(tx, ty, 1133 + q) * 8), y + 5 + Math.floor(h(tx, ty, 1139 + q) * 4), q % 2 ? 1 : -1, se);
           else if (ez === 2) { if (e1 > 0.5) { R(bx, y + 6, 2, 3, '#6b4f2c'); R(bx, y + 6, 2, 1, '#c9a763'); if (e2 > 0.5) { R(bx + 4, y + 7, 2, 2, '#6b4f2c'); R(bx + 4, y + 7, 2, 1, '#c9a763'); } } else { R(bx - 1, y + 7, 7, 2, '#7a5a34'); R(bx, y + 5, 5, 2, '#8a6a3a'); for (let q = 0; q < 3; q++) R(bx + q * 2, y + 7, 1, 1, '#c9a763'); R(bx - 1, y + 9, 8, 1, 'rgba(0,0,0,.16)'); } }
-          else if (ez === 3) { R(bx - 1, y + 9, 6, 1, 'rgba(0,0,0,.16)'); R(bx + 1, y + 6, 1, 3, '#4a3320'); R(bx - 1, y + 3, 5, 4, '#4c7f38'); R(bx, y + 2, 3, 1, '#4c7f38'); for (let q = 0; q < 5; q++) R(bx - 1 + Math.floor(h(tx, ty, 1133 + q) * 5), y + 2 + Math.floor(h(tx, ty, 1139 + q) * 4), 1, 1, e2 > 0.3 ? '#f8f8f4' : '#f4d0d8'); }
-          else if (ez === 4) for (let q = 0; q < 3 + Math.floor(e1 * 4); q++) { const fx = x + Math.floor(h(tx, ty, 1133 + q) * 10), fy = y + 5 + Math.floor(h(tx, ty, 1139 + q) * 4), tall = q % 2 === 0; if (tall) { R(fx, fy, 1, 3, '#4f7a3a'); R(fx, fy - 2, 1, 2, wildNoise(tx / 3, ty / 3, 1145) > 0.5 ? '#b070c0' : '#e07898'); } else R(fx, fy + 1, 1, 1, '#7a8ad8'); }
-          else { R(bx, y + 7, 4, 2, '#4c7f38'); R(bx + 1, y + 6, 2, 1, '#69a04a'); }
+          else if (ez === 3) provBush(R, bx - 1, y + 9, 6, 5, 3, se);
+          else if (ez === 4 && se < 2) {
+            const flowers = wildNoise(tx / 3, ty / 3, 1145) > 0.5 ? ['#ba63aa', '#f0a7c3'] : ['#da726c', '#ffdeb4'];
+            for (let q = 0; q < 3 + Math.floor(e1 * 3); q++) provFlower(R, x + 1 + Math.floor(h(tx, ty, 1133 + q) * 8), y + 5 + Math.floor(h(tx, ty, 1139 + q) * 5), flowers, q % 2 === 0);
+          }
+          else provBush(R, bx, y + 9, 5, 3, 0, se);
         } });
       }
     } else if (k === T_PEAK) {
@@ -3758,25 +3906,44 @@ function provMist(ctx, T, camX, camY, k) {
     }
   }
 }
-// Leaves on the wind. In autumn every tree that has turned lets a leaf go now and then (prov.shed: where, and of what
-// colour, set down as the land is painted); it comes down turning, a little way off, and lies. When a gust is on the
-// tree they come off it in numbers and go streaming away downwind. In spring it is the blossom of the fruit trees
-// and the orchards that goes, the same way. Each leaf has its turn in a round of some seconds, and whether a tree
-// lets one go this round is by how hard it blows there.
-const SHED_COL = [null, ['#d8bc3e', '#ecd45c'], ['#c9822e', '#a8562a'], ['#b07a2e', '#8a5a22'], ['#f4d0d8', '#ffffff']];
+// A spire holds still in a light air. A willow or a birch gives first.
+// The whole crown moves a dot at a time and the lower boughs follow it.
+function provSway(o, T, gust) {
+  if (o.kind === 'dead' || o.kind === 'burnt') return 0;
+  const g = provWind(o.x0, o.base, T, gust);
+  if (g <= 0.12) return 0;
+  const bend = o.kind === 'willow' || o.kind === 'birch' || o.kind === 'poplar' ? 1.24 : provEvergreen(o.kind) ? 0.78 : 1;
+  const wave = Math.sin(T * 4.6 + o.x0 * 0.73 + o.base * 0.14);
+  const lean = (g + 0.12 * wave) * bend;
+  return lean > 0.78 && gust > 0.25 ? 2 : lean > 0.35 ? 1 : 0;
+}
+
+// A leaf turns as it falls. Count from the crown all the way down to the
+// roots, then let the leaf lie a moment. Blossom is lighter and flies farther.
 function provLeaves(ctx, T, camX, camY, gust) {
   const sh = prov.shed; if (!sh || !sh.length) return;
-  const x1 = camX + PROV.VW + 8, y1 = camY + PROV.VH + 16;
-  for (let i = 0; i < sh.length; i += 3) {
-    const x = sh[i], y = sh[i + 1]; if (x < camX - 56 || x > x1 || y < camY - 4 || y > y1) continue;
-    const hs = ((Math.imul(i + 7, 2654435761) >>> 8) & 0xffff) / 65536, blow = Math.min(1, gust * 0.5 + provWind(x, y, T, gust) * (0.4 + 0.6 * gust)), col = SHED_COL[sh[i + 2]];
-    for (let q = 0, n = blow > 0.45 ? 2 : 1; q < n; q++) {
-      const u = T / (4 + hs * 5) + hs * 7 + q * 0.37, round = Math.floor(u), f = (u - round) / 0.7; if (f > 1) continue;
-      const h2 = ((Math.imul(round * 31 + i + q * 17, 2246822519) >>> 8) & 0xffff) / 65536; if (h2 > 0.28 + 0.72 * blow) continue;
-      const lx = x + (h2 - 0.5) * 9 + f * (3 + 46 * blow) + Math.sin(f * 9 + h2 * 6) * 2 * (1 - blow), ly = y - (7 + h2 * 7) * (1 - f) - (blow > 0.5 ? Math.sin(f * 3.14) * 4 * blow : 0);
-      ctx.fillStyle = col[(round + q) & 1]; ctx.fillRect(Math.round(lx), Math.round(ly), Math.sin(f * 14 + h2 * 9) > 0 ? 2 : 1, 1);
+  const x1 = camX + PROV.VW + 10, y1 = camY + PROV.VH + 26;
+  for (let i = 0; i < sh.length; i += 4) {
+    const x = sh[i], y = sh[i + 1];
+    if (x < camX - 60 || x > x1 || y < camY - 2 || y > y1 || !wildSeen(x, y)) continue;
+    const coat = sh[i + 2], height = sh[i + 3], tones = PROV_TURN[coat], petals = coat === 4;
+    const hs = wildHash(x, y, 3056), blow = provWind(x, y, T, gust);
+    for (let q = 0; q < (gust > 0.36 ? 2 : 1); q++) {
+      const t = T / (4 + 4 * hs) + hs * 7 + q * 0.47, round = Math.floor(t), age = t - round;
+      const seed = wildHash(x + round, y + q, 3057);
+      if (age > 0.83 || seed > 0.3 + gust * 0.59) continue;
+      const p = Math.min(1, age / 0.68), lift = Math.sin(p * Math.PI), turn = p * 16 + seed * 23;
+      const reach = (petals ? 1.25 : 1) * (4 + gust * (22 + hs * 12));
+      const u = Math.round(x + (hs - 0.5) * 5 + reach * p + lift * (2.6 * Math.sin(turn * 0.56) + 4 * blow));
+      const v = Math.round(y - (1 - p) * height - lift * (2 + gust * 4 + 1.5 * Math.cos(turn)));
+      if (u < 0 || u >= WILD.W || v < 0 || v >= WILD.H || !wildSeen(u, v)) continue;
+      const flat = Math.sin(turn) > 0 || p === 1;
+      ctx.globalAlpha = Math.min(1, age * 20, (0.83 - age) * 8);
+      ctx.fillStyle = tones[flat ? 2 : 1]; ctx.fillRect(u, v, flat && u + 1 < WILD.W && wildSeen(u + 1, v) ? 2 : 1, 1);
+      if (flat && p < 1) { ctx.fillStyle = tones[3]; ctx.fillRect(u, v, 1, 1); }
     }
   }
+  ctx.globalAlpha = 1;
 }
 // Which way a flag or a ribbon lies this moment, 0 or 1, by the wind that is on it: still in a lull, flapping when a
 // front comes over, and fast in a gale (see provWind, and the flags of the town).
@@ -7287,9 +7454,7 @@ function drawProvince(cv, T) {
   if (prov.overs) { const land = provLand(), gust = wx.gust || 0, x1 = camX + PROV.VW + 4, y1 = camY + PROV.VH + 2;
     for (const o of provNear(camX, camY)) {
       if (!o.tree || o.x1 < camX - 4 || o.x0 > x1 || o.base < camY - 2 || o.y0 > y1) continue;
-      o.sway = 0;
-      const g = provWind(o.x0, o.base, T, gust); if (g <= 0.12) continue;
-      const lean = o.sway = g > 0.75 && gust > 0.3 ? 2 : g > 0.4 || Math.sin(T * 8 + o.x0 * 1.3) > 0 ? 1 : 0; if (!lean) continue;
+      const lean = o.sway = provSway(o, T, gust); if (!lean) continue;
       const h = o.base - o.y0, top = Math.max(2, Math.round(h * 0.55)), x = o.x0 - 2, w = o.x1 - o.x0 + 4, y = o.y0 - 1;
       const mid = Math.max(1, Math.round(h * 0.2));
       o.crownEnd = y + top; o.boughEnd = o.crownEnd + mid;      // the shadow and the cut round a traveller follow the same branches
@@ -7342,7 +7507,10 @@ function drawProvince(cv, T) {
       if (hs > 0.5) continue;
       const kk = wildTile(x, y); if ((kk !== T_MEADOW && kk !== T_GRASS) || !wildSeen(x, y)) continue;
       const len = 4 + Math.floor(hs * 6); if (prov.firm && provRuns(prov.firm, x, y, len, 1)) continue;      // (nor over a pier or a wall that stands in the grass)
-      ctx.globalAlpha = Math.round(g * (kk === T_MEADOW ? 0.34 : 0.24) * 16) / 16; R(x, y, len, 1, '#fffbd6');
+      const bend = Math.floor(g * (len - 1));
+      ctx.globalAlpha = Math.round(g * (kk === T_MEADOW ? 0.46 : 0.32) * 16) / 16;
+      R(x, y, Math.max(1, bend), 1, '#52642f');
+      R(x + bend, y, len - bend, 1, '#fff5af');
     }
     ctx.globalAlpha = 1; }
   // Light on the reaches of the river, and the long swell coming in from the west.

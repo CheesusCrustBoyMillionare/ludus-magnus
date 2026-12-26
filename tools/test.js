@@ -4613,6 +4613,71 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Province planting: the early woods keep their kind, the larch sheds and the orchard flowers in spring', () => drawingGame()(function () {
+  const year = (kind, early) => [0, 1, 2, 3].map(se => provTreeSeason(kind, se, 0.1, early)).join();
+  assert(year('oak', 2) === '0,0,2,-1' && year('oak', 0) === '0,0,0,-1');
+  assert(year('blossom', 1) === '4,0,1,-1');
+  for (const kind of ['birch', 'larch', 'poplar']) assert(year(kind, 0) === '0,0,1,-1', kind);
+  for (const kind of ['pine', 'fir', 'yew', 'olive', 'stone', 'cypress']) assert(year(kind, 2) === '0,0,0,0', kind);
+  for (const kind of ['dead', 'burnt']) assert(year(kind, 1) === '-1,-1,-1,-1', kind);
+  const colours = (paint, se) => {
+    const ink = new Set();
+    paint((x, y, w, h, c) => ink.add(c), se);
+    return [...ink].join();
+  };
+  for (const paint of [(r, se) => provBush(r, 35, 61, 7, 4, 3, se), (r, se) => provTuft(r, 35, 61, 1, se)]) {
+    assert(colours(paint, 0) !== colours(paint, 2), 'the verge stays the same through autumn');
+  }
+}));
+
+test('Province planting: every crown fits its shadow and the cut round a traveller, even on a marsh bank', () => drawingGame()(function () {
+  for (const kind of [...Object.keys(PROV_LEAF), 'dead', 'burnt']) for (let sz = 2; sz <= 8; sz++) {
+    const { wd, up } = provTreeSize(kind, sz);
+    for (let se = 0; se < 4; se++) {
+      const x = 70 + 17 * sz, y = 38 + 21 * se, coat = provTreeSeason(kind, se, 0.69, 0);
+      let root = false, top = y;
+      const R = (a, b, w, h, c) => {
+        assert([a, b, w, h].every(Number.isInteger) && w > 0 && h > 0);
+        assert(a >= x - wd && a + w <= x + wd + 1 && b >= y - up && b + h <= y + 1, kind + ' ' + sz + ' escapes its box');
+        if (a <= x && a + w > x && b + h === y + 1) root = true;
+        top = Math.min(top, b);
+        const n = parseInt(c.slice(1), 16);
+        assert(!provWet(n >> 16, n >> 8 & 255, n & 255, true), kind + ' runs as water in the marsh');
+      };
+      provTreePaint(R, x, y, kind, sz, coat, c => c);
+      assert(root && top < y - sz, kind + ' lost its trunk');
+    }
+  }
+}));
+
+test('Province planting: the willow bends before the fir and only the explored ground catches falling leaves', () => drawingGame()(function () {
+  newGame();
+  const fog = wildMap().fog, width = WILD.FOG, hits = [];
+  const ctx = { fillRect(x, y, w, h) {
+    assert(this.globalAlpha >= 0 && this.globalAlpha <= 1 && h === 1);
+    assert(wildSeen(x, y) && wildSeen(x + w - 1, y), 'a leaf strays over the fog');
+    hits.push([x, y, this.fillStyle]);
+  } };
+  const sweep = () => { for (let j = 0; j < 480; j++) provLeaves(ctx, j / 12, 0, 0, 0.9); };
+  prov.shed = [width - 3, width - 2, 4, 10, width * 2, width, 2, 12];
+  fog.fill(0); sweep(); assert(!hits.length);
+  fog[0] = 1; sweep(); assert(hits.length && hits.every(h => PROV_TURN[4].includes(h[2])));
+  hits.length = 0;
+  fog.fill(255); sweep();
+  for (const [coat, y] of [[4, width - 2], [2, width]]) {
+    const leaves = hits.filter(h => PROV_TURN[coat].includes(h[2]));
+    assert(leaves.some(h => h[1] <= y - 8) && leaves.some(h => h[1] === y), 'the fall misses the crown or the roots');
+  }
+  assert(ctx.globalAlpha === 1);
+  let bends = 0;
+  for (let j = 0; j < 400; j++) {
+    const sway = kind => provSway({ kind, x0: 310, base: 260 }, j / 10, 0.8), willow = sway('willow'), fir = sway('fir');
+    assert(willow >= fir && willow <= 2 && fir >= 0 && !sway('dead') && !sway('burnt'));
+    if (willow > fir) bends++;
+  }
+  assert(bends);
+}));
+
 test('Province rock: the shadow follows each summit and leaves the saddle between them open', () => drawingGame()(function () {
   const stone = provStone('#a2aab4', '#646c78');
   let split = 0;
