@@ -8156,6 +8156,70 @@ test('Market exterior: the barrow changes with the season and stands in front of
   assert(vil.inside === p.key && ui.tab === p.key && vil.x === p.dx && vil.y === p.dy, 'he did not go in through the market rail');
 }));
 
+test('Blacksmith exterior: each hearth has a fire behind its opening and smoke that rises from its own flue', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const p = placeOf('smith'), cv = document.createElement('canvas'), hearth = vilForgeHearth, fire = vilForgeFire;
+  cv.width = cv.offsetWidth = VILLAGE.W * 2; cv.height = VILLAGE.H * 2;
+  let built = [], burning = [];
+  vilForgeHearth = (R, h, level) => { built.push(h); hearth(R, h, level); };
+  vilForgeFire = (R, h, t, wind) => { burning.push(h); fire(R, h, t, wind); };
+  try {
+    vil.layer = null;
+    for (let level = 0; level <= 4; level++) {
+      G.smith.level = level; built = []; burning = [];
+      drawVillage(cv, 20);
+      const layer = vil.layer, count = level < 2 ? 1 : 2;
+      assert(built.length === count && JSON.stringify(burning) === JSON.stringify(built), 'a fire without a hearth or a hearth left cold');
+      assert(built[0].x < p.dx && (count === 1 || built[1].x > p.dx), 'the second hearth must go behind the anvil');
+      burning = []; drawVillage(cv, 20.3);
+      assert(layer === vil.layer && built.length === count && burning.length === count, 'the fire went out or repainted the shop');
+      for (const h of built) {
+        const frame = (t, wind) => {
+          const flame = [], smoke = [];
+          fire((x, y, w, ht, c) => {
+            if (y < p.y + 24) smoke.push([Math.round(x), Math.round(y), w]);
+            else {
+              const r = h.small ? 3 : 5;
+              assert(Math.round(x) >= h.x - r && Math.round(x) + w <= h.x + r + 1 && Math.round(y) >= h.y - 2 * r && Math.round(y) + ht <= h.y + 1, 'fire on the masonry');
+              if (c[0] === '#') flame.push([x, y, w, ht, c]);
+            }
+          }, h, t, wind);
+          return { flame: String(flame), smoke };
+        };
+        const t = h.small ? 0.3 : 1, a = frame(t, 0), b = frame(t, 1);
+        assert(a.flame && a.flame !== frame(t + 0.37, 0).flame && a.flame === b.flame, 'the coals are still or the wind gets into the shop');
+        assert(a.smoke.length && a.smoke.every(([x, y, w], i) => y <= h.flue && x <= h.x + 2 && x + w >= h.x - 2 && b.smoke[i][0] >= x && b.smoke[i][1] >= y) && b.smoke.some(([x], i) => x > a.smoke[i][0]), 'smoke misses the chimney or fails to bend downwind');
+      }
+    }
+  } finally { vilForgeHearth = hearth; vilForgeFire = fire; }
+}));
+
+test('Blacksmith exterior: the lamps flank the door and the rack and anvil leave the way to it open', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; villagePlace('ludus'); vil.inside = null; ui.tab = 'ludus';
+  const p = placeOf('smith'), cv = document.createElement('canvas'), base = p.y + p.h, force = yardForce;
+  cv.width = cv.offsetWidth = VILLAGE.W * 2; cv.height = VILLAGE.H * 2;
+  const can = Object.getPrototypeOf(cv.getContext('2d')), fill = can.fillRect;
+  let lamps = [];
+  can.fillRect = function (x, y, w, h) {
+    if (this.fillStyle === '#ffd98a' && x >= p.x && x < p.x + p.w && y === base - 11 && w === 3 && h === 4) lamps.push(x);
+    return fill.call(this, x, y, w, h);
+  };
+  try {
+    yardForce = { u: 0.86, weather: 'clear' };
+    for (let level = 0; level <= 4; level++) {
+      lamps = []; G.smith.level = level; drawVillage(cv, 40);
+      const at = x => vil.stands[(base - 6) * VILLAGE.W + x];
+      assert(lamps.length === 2 && lamps[0] + 3 <= p.dx - 5 && lamps[1] >= p.dx + 5 && lamps.every(x => Math.abs(x - p.dx) <= 10), 'a lamp on a hearth or in the doorway');
+      assert(at(p.x + 55) === base + 1 && (level < 2 || at(p.x + 46) === base + 1), 'the rack or the anvil lost its foot');
+      for (let x = p.dx - 5; x < p.dx + 5; x++) assert(!at(x), 'the rack stands in the door');
+    }
+  } finally { can.fillRect = fill; yardForce = force; }
+  for (const [x, y] of [[14, 4], [14, 40], [33, 39], [46, 40], [55, 39]]) assert(villageAt(p.x + x, p.y + y) === p.key, 'the shop cannot be picked');
+  villageWalkTo(p.key);
+  for (let i = 0; i < 120 && !vil.inside; i++) villageStep(1 / 30, false);
+  assert(vil.inside === p.key && ui.tab === p.key && vil.x === p.dx && vil.y === p.dy, 'he did not go in at the forge door');
+}));
+
 test('the town: an arena as great as the games, the doctore and the stables at the school, and the way out at every door', () => {
   const v = read('js/village.js'), m = read('js/main.js'), p = read('js/province.js'), pl = read('js/places.js'), y = read('js/yard.js');
   const w = read('js/wilds.js');

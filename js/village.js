@@ -883,6 +883,143 @@ function vilSchoolFlag(R, p, T, gust) {
   }
 }
 
+// The armourer has a second hearth, behind the anvil. Each fire has a flue straight above it and casts its
+// own light on the street. The two lamps hang on the doorposts, clear of the fires and the ironwork.
+function vilForgeHearths(p, level) {
+  const fires = [{ x: p.x + 14, y: p.y + 41, flue: p.y + 4, small: false }];
+  if (level >= 2) fires.push({ x: p.x + 55, y: p.y + 35, flue: p.y + 6, small: true });
+  return fires;
+}
+function vilForgeLamps(p) { return [p.dx - 9, p.dx + 6]; }
+
+// Stone courses, a projecting cap and the black of the flue. The opening in the wall below is wider at the foot.
+function vilForgeHearth(R, { x, y, flue, small }, level) {
+  const r = small ? 3 : 5, top = flue - 2, w = r * 2, height = small ? 7 : 9;
+  R(x - r + 2, top + 2, w + 1, height, 'rgba(28,16,9,.32)');
+  R(x - r, top, w, height, '#39343a');
+  for (let i = 3; i < height - 1; i += 2) {
+    R(x - r + 1, top + i, w - 2, 2, level ? '#918d85' : '#967054');
+    R(x - r + 1, top + i, w - 3, 1, level ? '#b4aea0' : '#b58763');
+    R(x + (i % 4 === 3 ? -1 : 1), top + i, 1, 2, '#615348');
+  }
+  R(x - r - 1, top, w + 2, 4, '#534d4b'); R(x - r - 1, top, w + 2, 1, '#d6c6ac');
+  R(x - r, top + 1, w, 2, '#a69c8c'); R(x - r + 2, top + 1, w - 4, 2, '#201819');
+  R(x - r, top + 4, w, 1, 'rgba(25,15,12,.4)');
+  const h = small ? 6 : 10, rim = level >= 3 ? '#d8c8ae' : '#917056';
+  R(x - r - 2, y - h + 1, w + 5, h + 2, '#49332a'); R(x - r - 1, y - h, w + 3, h, rim);
+  R(x - r, y - h + 1, w + 1, h, '#221715'); R(x - r + 1, y - h, w - 1, 2, '#221715');
+  R(x - r + 1, y - h - 1, w - 1, 1, '#664130'); R(x - 1, y - h - 1, 3, 2, '#d8b885');
+  R(x - r, y - 2, w + 1, 3, '#711f0e');
+  for (const a of [x - r - 1, x + r + 1]) {
+    R(a, y - h + 1, 1, h, rim);
+    for (let b = y - 1; b > y - h + 1; b -= 3) R(a, b, 1, 1, '#644630');
+  }
+  R(x - r - 2, y + 1, w + 5, 2, '#564039'); R(x - r - 2, y + 1, w + 5, 1, '#bda584');
+}
+
+// The oak lintel and its braces stay when the shop is faced with stone. The last pair of posts are marble.
+function vilForgeFront(R, p, level, mark) {
+  const { x, y, w, dx } = p, oak = '#694125', edge = '#aa7545', dark = '#41291c', gold = '#e8b545';
+  R(x + 1, y + 24, w - 2, 3, dark); R(x + 2, y + 25, w - 4, 1, edge);
+  for (let a = x + 3; a < x + w - 1; a += 6) { R(a, y + 24, 2, 2, oak); R(a, y + 25, 1, 1, '#e1af6d'); }
+  for (const a of [x + 2, x + w - 5]) {
+    R(a, y + 26, 3, 20, dark); R(a, y + 27, 2, 18, edge); R(a + 1, y + 28, 1, 15, oak);
+    for (let i = 0; i < 5; i++) R(a + (a < dx ? 1 + i : 1 - i), y + 31 - i, 2, 2, oak);
+    if (level >= 3) for (let i = 0; i < 5; i++) {
+      R(a, y + 26 + i * 4, 3, 3, '#c0b297'); R(a, y + 26 + i * 4, 2, 1, '#eee1c7');
+    }
+    if (level >= 4) {
+      R(a, y + 26, 3, 11, '#9f291b'); R(a, y + 26, 3, 1, gold); R(a, y + 29, 1, 2, gold); R(a + 2, y + 29, 1, 2, gold);
+      R(a + 1, y + 31, 1, 1, gold); R(a + 1, y + 37, 1, 1, '#9f291b');
+    }
+  }
+  R(dx - 6, y + 31, 12, 15, '#211614');
+  for (const a of vilForgeLamps(p)) {
+    const leaf = a < dx ? a + 3 : a - 2;
+    R(leaf, y + 32, 2, 14, oak);
+    for (const b of [y + 34, y + 42]) { R(leaf, b, 2, 1, dark); R(leaf, b, 1, 1, '#b99655'); }
+    R(a, y + 27, 3, 19, level >= 4 ? '#b8a88c' : dark);
+    R(a, y + 28, 2, 17, level >= 4 ? '#eee3c9' : edge); R(a + 1, y + 30, 1, 14, level >= 4 ? '#fff9e1' : oak);
+    for (const b of [y + 28, y + 44]) R(a - 1, b, 5, 2, level >= 4 ? '#e2d1b2' : '#61432b');
+    R(a, y + 34, 3, 6, '#37271f'); R(a + 1, y + 35, 1, 4, '#976032'); R(a, y + 34, 3, 1, '#cd9950');
+  }
+  R(dx - 6, y + 27, 12, 5, dark); R(dx - 6, y + 28, 12, 2, oak);
+  if (level >= 2) {
+    for (let i = 0; i < 16; i += 4) {
+      const a = dx - 8 + i;
+      R(a, y + 27, 2, 4, '#aa3224'); R(a + 2, y + 27, 2, 4, '#f1dfb9');
+      R(a, y + 31, 2, 1, '#6c241b'); R(a + 2, y + 31, 2, 1, '#c09864');
+    }
+    mark(dx - 8, y + 27, 16, 4, 3);
+  }
+  for (const hearth of vilForgeHearths(p, level)) vilForgeHearth(R, hearth, level);
+  // Split billets below the wide hearth. The ends of the pile face the street.
+  for (let i = 0; i < 5; i++) {
+    const a = x + 6 + 3 * i;
+    R(a, y + 43, 3, 3, '#563521'); R(a, y + 43, 2, 2, i % 2 ? '#b67942' : '#d3a363'); R(a + 1, y + 44, 1, 1, '#89582d');
+  }
+  if (level >= 3) {
+    R(x, y + 11, w, 2, '#883721');
+    for (let a = x; a < x + w; a += 6) R(a, y + 11, 5, 1, level >= 4 ? gold : '#e1784c');
+  }
+  // The eagle on the near slope has its wings spread above the door.
+  if (level >= 4) {
+    for (const d of [-1, 1]) for (let i = 0; i < 3; i++) {
+      const a = dx + d * (2 + 2 * i) - 1;
+      R(a, y + 17 - i, 2, 5 - i, '#955821'); R(a, y + 17 - i, 2, 3 - i, gold); R(a, y + 17 - i, 2, 1, '#ffe29a');
+    }
+    R(dx - 1, y + 16, 2, 6, gold); R(dx - 2, y + 14, 3, 2, '#ffe29a'); R(dx - 3, y + 15, 1, 1, gold); R(dx - 1, y + 15, 1, 1, '#935126');
+    R(dx - 2, y + 21, 4, 1, '#bd782e'); R(dx - 2, y + 21, 1, 1, gold); R(dx + 1, y + 21, 1, 1, gold);
+  }
+}
+
+// At the anvil, a horn to the right and an iron hoop round the stump. The armourer sets his blades under the sign.
+function vilForgeIron(R, p, level) {
+  const x = p.x + 43, y = p.y + 26, metal = level >= 3 ? '#eaba54' : '#b6bdc6';
+  if (level) {
+    for (const a of [x + 1, x + 5]) R(a, y, 1, 2, '#453121');
+    // A hammer in iron, then in gold.
+    R(x, y + 2, 7, 6, '#3a2921'); R(x + 1, y + 3, 5, 1, metal);
+    R(x + 1, y + 4, 4, 1, metal); R(x + 3, y + 5, 1, 2, '#f1be79');
+  }
+  if (level >= 2) {
+    R(x, y + 10, 7, 10, '#4b3022'); R(x, y + 12, 7, 1, '#ac7541'); R(x, y + 18, 7, 1, '#9c622f');
+    for (let i = 0; i < 3; i++) {
+      const a = x + 1 + i * 2;
+      R(a, y + 8, 1, 3, '#633520'); R(a, y + 8, 1, 1, metal);
+      R(a, y + 11, 1, 6 - (i % 2), i === 1 ? '#eef6fa' : '#aab9c6');
+    }
+    R(x, y + 10, 7, 1, '#ddb363');
+  } else {
+    // Tongs and a hammer on pegs before there is a rack.
+    R(x, y + 9, 8, 1, '#714627'); R(x + 1, y + 9, 1, 6, '#494149'); R(x + 3, y + 9, 1, 6, '#494149');
+    R(x + 2, y + 12, 1, 1, '#383136'); R(x + 6, y + 9, 1, 6, '#754322'); R(x + 5, y + 9, 3, 2, '#494149');
+  }
+  R(x + 9, y + 16, 7, 4, '#53341d'); R(x + 10, y + 16, 4, 4, '#a1723c'); R(x + 11, y + 16, 1, 4, '#734624');
+  R(x + 9, y + 18, 7, 1, '#3f3936'); R(x + 10, y + 18, 1, 1, '#9c968e');
+  R(x + 7, y + 12, 10, 2, '#555660'); R(x + 7, y + 12, 12, 1, '#bdc6cc'); R(x + 17, y + 13, 1, 1, '#777b80');
+  R(x + 9, y + 14, 6, 1, '#35323a'); R(x + 10, y + 15, 4, 1, '#51515a'); R(x + 9, y + 16, 6, 1, '#292831');
+}
+
+// Only the coals, flames and smoke move. Smoke starts in the throat of each chimney and bends with the wind.
+function vilForgeFire(R, { x, y, flue, small }, T, wind) {
+  const t = T + (small ? 0.7 : 0), n = small ? 2 : 4, tick = Math.floor(t * 8);
+  R(x - n - 1, y - n * 2, n * 2 + 3, n * 2 + 1, 'rgba(255,110,35,' + (0.16 + 0.06 * Math.sin(t * 7)).toFixed(3) + ')');
+  R(x - n, y, n * 2, 1, '#de5321');
+  for (let i = 0; i < n; i++) {
+    const a = x - n + 2 * i, h = 1 + (tick + i * 3) % n + (small ? 0 : 1);
+    R(a, y - h, 2, h, i % 2 ? '#ec7026' : '#d9461d');
+    R(a + (i % 2), y - h - 1, 1, h, '#ffad30'); R(a, y - 1, 1, 2, '#fff2a3');
+  }
+  const spark = (t * 1.3) % 1;
+  if (spark < 0.6) R(x + Math.sin(t * 3) * n * 0.6, y - n - 1 - spark * n, 1, 1, '#ffe9a0');
+  for (let i = 0; i < 4; i++) {
+    const rise = (t * 0.35 + i * 0.25) % 1, width = (small ? 2 : 4) + Math.round(3 * rise);
+    const drift = rise * (wind * 20 + Math.sin(t * 2 + rise * 4) * 4);
+    R(x - (width >> 1) + drift, flue - 2 - rise * (16 - wind * 5), width, small ? 2 : 3, 'rgba(216,212,204,' + (0.5 * (1 - rise)).toFixed(3) + ')');
+  }
+}
+
 // Everything that does not move, drawn once.
 function villageLayer() {
   // What you have built shows on the map, so the map is painted again whenever a level changes.
@@ -1198,20 +1335,13 @@ function villageLayer() {
       foot = y + h + 1; for (const [f0, f1] of [[x, p.dx - 9], [p.dx + 9, x + w]]) { R(f0, y + h - 4, f1 - f0, 1, '#7a5a34'); for (let xx = f0; xx < f1 - 1; xx += 6) R(xx, y + h - 6, 1, 6, '#5e4426'); R(f1 - 1, y + h - 6, 1, 6, '#5e4426'); } foot = 0;
       R(p.dx - 5, y + h, 10, 2, '#b8a888');
     } else if (p.kind === 'forge') {          // the forge, as good as you have made it
-      tiles(x, y, w, 28, SM === 0 ? '#8a6a3a' : SM >= 3 ? '#4f4a58' : '#5d5864');
-      R(x + 9, y + 3, 10, 11, '#4a4650'); R(x + 10, y + 4, 8, 9, SM === 0 ? '#7a7670' : '#8f8a84'); R(x + 12, y + 6, 4, 4, '#1c1614'); R(x + 8, y + 3, 12, 1, '#5a5660');      // the chimney, over the forge fire that its smoke comes out of
-      if (SM >= 2) { R(x + w - 18, y + 6, 8, 8, '#4a4650'); R(x + w - 17, y + 7, 6, 6, '#8f8a84'); R(x + w - 15, y + 9, 2, 2, '#1c1614'); }                  // a second hearth, a second chimney
-      if (SM >= 3) { R(x, y + 13, w, 2, '#a8482a'); R(x, y + 13, w, 1, '#c9684a'); }                                                                          // the ridge capped in tile
-      if (SM >= 4) { R(x, y + 13, w, 1, '#e8b545'); R(p.dx - 2, y + 9, 4, 4, '#e8b545'); R(p.dx - 4, y + 10, 2, 2, '#e8b545'); R(p.dx + 2, y + 10, 2, 2, '#e8b545'); }      // gilded, with the eagle on it
-      wall(x + 2, y + 28, w - 4, 18, SM === 0 ? '#a89878' : SM >= 3 ? '#c4b8a2' : '#b8ab94');
-      if (SM >= 3) for (const qx of [x + 2, x + w - 5]) for (let q = 0; q < 18; q += 4) R(qx, y + 28 + q, 3, 3, '#ddd4c0');                                 // dressed stone at the corners
-      R(x + 9, y + 33, 11, 9, '#2a1a12'); R(x + 8, y + 32, 13, 1, '#5a4326'); R(x + 8, y + 33, 1, 9, '#6f5140'); R(x + 20, y + 33, 1, 9, '#6f5140'); R(x + 8, y + 42, 13, 1, '#cfc4a8'); R(x + 8, y + 43, 13, 1, 'rgba(0,0,0,.15)');      // the wide window of the shop, that the forge fire is seen through (it burns there: below, with what moves)
-      R(p.dx - 7, y + 33, 14, 13, '#2a1a12'); R(p.dx - 8, y + 32, 16, 1, '#5a4326'); R(p.dx - 5, y + h, 10, 2, '#b8a888');
-      if (SM >= 2) { for (let q = 0; q < 16; q += 4) { R(p.dx - 8 + q, y + 29, 2, 3, '#8a2a20'); R(p.dx - 6 + q, y + 29, 2, 3, '#e8dcc0'); } R(p.dx - 8, y + 32, 16, 1, '#5e1c16'); }      // an awning over the door
-      R(x + w - 16, y + 38, 8, 3, '#55504a'); R(x + w - 14, y + 41, 4, 5, '#3f3a36');                                                                        // the anvil outside
-      if (SM >= 1) { R(x + w - 9, y + 30, 1, 3, '#3a2a1c'); R(x + w - 11, y + 33, 5, 4, SM >= 3 ? '#e8b545' : '#8a8478'); R(x + w - 10, y + 34, 3, 2, '#3a2a1c'); }      // his sign: iron, then gold
-      if (SM >= 2) { R(x + 22, y + 36, 1, 10, '#5e4426'); R(x + 30, y + 36, 1, 10, '#5e4426'); R(x + 22, y + 37, 9, 1, '#7a5a2a'); for (let q = 0; q < 3; q++) R(x + 24 + q * 2, y + 33, 1, 9, '#c1c7cc'); }      // a rack of blades for sale
-      if (SM >= 4) { for (const qx of [p.dx - 11, p.dx + 9]) { R(qx, y + 30, 2, 16, '#f4ecd8'); R(qx + 1, y + 30, 1, 16, '#d8d0bc'); R(qx - 1, y + 29, 4, 1, '#fbf6ea'); } for (const qx of [x + 4, x + w - 8]) { R(qx, y + 29, 4, 9, '#a8261c'); R(qx, y + 29, 4, 1, '#e8b545'); R(qx + 1, y + 32, 2, 2, '#e8b545'); } }      // columns by the door and the emperor's colours
+      tiles(x, y, w, 24, SM === 0 ? '#8a6a3a' : SM >= 3 ? '#4f4a58' : '#5d5864');
+      wall(x + 2, y + 24, w - 4, h - 24, SM === 0 ? '#a89878' : SM >= 3 ? '#c4b8a2' : '#b8ab94');
+      cur = 2;
+      vilForgeFront(R, p, SM, mark);
+      foot = y + h + 1; vilForgeIron(R, p, SM); foot = 0;
+      cur = 0;
+      R(p.dx - 5, y + h, 10, 2, '#b8a888'); R(p.dx - 5, y + h, 10, 1, '#dfd1ac');
     } else if (p.kind === 'forum') {          // the forum: a long tiled roof over a colonnade, a gabled porch in the middle of it, and the board of work under the porch
       const rf = 20, by0 = y + rf, bh = h - rf - 2, tile = '#b5522e';      // (how deep the roof is; where the front under it begins; and how high that is, down to its step)
       tiles(x, y, w, rf, tile); R(x + 1, by0 - 1, w - 2, 1, '#f0e8d6');
@@ -1345,7 +1475,7 @@ function villageLayer() {
   if (SE === 3) for (const p of VIL_DOORS) { if (p.kind === 'market') continue;
     for (let q = 0, n = Math.floor(p.w / 5); q < n; q++) {
       const x = p.x + 2 + Math.round(rnd(q + p.x, p.w - 6)), y = p.y + 1 + Math.round(rnd(q + p.y + 9, 11)), i = y * VILLAGE.W + x;
-      if ((p.kind === 'villa' || p.kind === 'ludus') && (cover[i] !== 1 || cover[i + 2] !== 1)) continue;
+      if ((p.kind === 'villa' || p.kind === 'ludus' || p.kind === 'forge') && (cover[i] !== 1 || cover[i + 2] !== 1)) continue;
       R(x, y, 3, 1, 'rgba(250,252,255,.42)');
     }
   }
@@ -1480,15 +1610,8 @@ function drawVillage(cv, T) {
   if (!iced) { const fg = wx.gust || 0, fb = fg > 0.02 ? fg * (0.6 + 0.4 * Math.sin(T * 5.3)) : 0;      // the fountain: in a wind its jet is bent over and its spray carried off the basin's lee side
     for (let i = 0; i < 4; i++) { const a = T * 2 + i * 1.6; R(296 + Math.cos(a) * 5 + fb * 3, 118 + Math.sin(a) * 3, 2, 1, '#d6ecf8'); }
     R(295 + Math.round(fb * 2), 109 - Math.abs(Math.sin(T * 3)) * 2, 2, 3, '#bfe0f4'); if (fb > 0.3) { const q = (T * 1.7) % 1; ctx.globalAlpha = 0.7 * (1 - q); R(298 + q * fb * 12, 110 + q * 7, 1, 1, '#d6ecf8'); R(297 + ((q + 0.5) % 1) * fb * 12, 110 + ((q + 0.5) % 1) * 7, 1, 1, '#eef6f8'); ctx.globalAlpha = 1; } }
-  const f = placeOf('smith'), glow = 0.55 + 0.45 * Math.sin(T * 7);
-  // the forge fire, seen through the wide window of the dark shop: a bed of coals, and flames standing on it
-  { const fx = f.x + 14, fy = f.y + 42;
-    R(f.x + 9, f.y + 33, 11, 9, `rgba(255,120,40,${(0.1 + 0.08 * glow).toFixed(3)})`);
-    R(fx - 4, fy - 1, 8, 2, '#8a2a14'); for (let i = 0; i < 4; i++) R(fx - 4 + i * 2, fy - 1, 2, 1, (i + Math.floor(T * 5)) % 3 ? '#e2702a' : '#ffd070');
-    for (let i = 0; i < 4; i++) { const hgt = 2 + ((i * 5 + Math.floor(T * 8 + i * 0.7)) % 4); R(fx - 4 + i * 2 + (hgt > 3 ? 1 : 0), fy - 1 - hgt, hgt > 3 ? 1 : 2, hgt, i % 2 ? '#f08a3a' : '#e2702a'); R(fx - 4 + i * 2 + (i % 2), fy - 2, 1, 1, '#ffd070'); R(fx - 4 + i * 2 + (hgt > 3 ? 1 : i % 2), fy - 1 - hgt, 1, 1, '#ffe9a0'); }
-    const sp = (T * 1.3) % 1; if (sp < 0.6) R(fx - 1 + Math.sin(T * 3) * 3, fy - 6 - sp * 4, 1, 1, '#ffe9a0'); }
-  for (let i = 0; i < 4; i++) { const p = (T * 0.35 + i * 0.25) % 1; ctx.globalAlpha = 0.5 * (1 - p); R(f.x + 12 + Math.sin(p * 5 + i) * 3 + p * (wx.gust || 0) * 20, f.y + 2 - p * (16 - (wx.gust || 0) * 5), 4 + Math.round(p * 3), 3, '#d8d4cc'); }      // (the smith's smoke: carried off downwind, and lower, when it blows)
-  ctx.globalAlpha = 1;
+  const f = placeOf('smith'), hearths = vilForgeHearths(f, G.smith ? G.smith.level : 0);
+  for (const h of hearths) vilForgeFire(R, h, T, wx.gust || 0);
 
   // what the week has put on the map: a tablet on the forum's board for every offer of work, gold for one that asks for
   // the school by name; and in the market's pen whoever the block has no room for, and after dark all of them, seen
@@ -1574,7 +1697,7 @@ function drawVillage(cv, T) {
   const wins = [];
   if (la > 0) {
     for (const pl of PLACES) if (pl.kind !== 'market' && pl.kind !== 'forum') {
-      const row = pl.kind === 'ludus' ? vilSchoolWindows(pl, levels) : [pl.x + 9, pl.x + pl.w - 12];
+      const row = pl.kind === 'ludus' ? vilSchoolWindows(pl, levels) : pl.kind === 'forge' ? vilForgeLamps(pl) : [pl.x + 9, pl.x + pl.w - 12];
       for (const wx2 of [row[0], row[row.length - 1]]) wins.push([wx2, pl.y + pl.h - 11, pl.y + pl.h]);
     }
     VIL_HOUSES.forEach((p, i) => { if ((i * 7 + G.day) % 4 === 0 || p.kind === 2) return; wins.push([p.x + 6 + (i % 2) * 10, p.y + p.r + Math.max(3, Math.floor((p.h - p.r) / 2) - 3), p.y + p.h]); });
@@ -1589,7 +1712,7 @@ function drawVillage(cv, T) {
     for (const lx of [fm.dx - 20, fm.dx + 19]) lit.push([lx + 0.5, fm.y + 29, 17, 0.85, 0.9]);  // the lamps on the columns of the forum's porch
     lit.push([villa.dx, villa.y + 27, 10, 0.7, 0.85]);
     lit.push([fm.dx, fm.y + fm.h + 4, 18, 0.5, 0.6]);                                           // (and what falls out of the porch onto the street)
-    lit.push([f.x + 14, f.y + 42, 14, 0.6, 0.75]);                                             // the forge's fire, through its window
+    for (const h of hearths) lit.push([h.x, h.y + 1, h.small ? 9 : 14, h.small ? 0.45 : 0.6, 0.75]);      // the fires, through the windows of the forge
     if (!vil.inside) lit.push([vil.x + (vil.face === 'left' ? -5 : 5), vil.y - 6, 23, 0.9, 0.8]);      // and the brand the master carries
     if (lamp) lit.push([lamp[0] + 0.5, lamp[1] + 1, 21, 0.9, 0.85], [watch.x, watch.y, 15, 0.55, 0.6]);      // and the lantern of the watch, and what it throws on the ground about his feet
   }
@@ -1813,7 +1936,7 @@ function drawVillage(cv, T) {
     // stands on the map.
     if (shine > 0.02) {
       const TS = townSize(), stone = (x, y) => TS >= 3 || (x > 250 && x < 350) || (TS >= 2 && (y < 100 || x >= VIL_BEND[1])), W = VILLAGE.W;
-      const flames = torches.slice(0, 8).map(([lx, ly]) => [lx, ly + 2, 1]).concat([[mk.x + 60, mk.y + 44, 1], [fm.dx - 20, fm.y + fm.h + 2, 0.8], [fm.dx + 19, fm.y + fm.h + 2, 0.8], [f.x + 14, f.y + f.h + 2, 0.6]], lamp ? [[lamp[0], watch.y + 2, 0.9]] : [], vil.inside ? [] : [[vil.x + (vil.face === 'left' ? -5 : 5), vil.y + 2, 0.9]]);
+      const flames = torches.slice(0, 8).map(([lx, ly]) => [lx, ly + 2, 1]).concat([[mk.x + 60, mk.y + 44, 1], [fm.dx - 20, fm.y + fm.h + 2, 0.8], [fm.dx + 19, fm.y + fm.h + 2, 0.8]], hearths.map(h => [h.x, f.y + f.h + 2, h.small ? 0.35 : 0.6]), lamp ? [[lamp[0], watch.y + 2, 0.9]] : [], vil.inside ? [] : [[vil.x + (vil.face === 'left' ? -5 : 5), vil.y + 2, 0.9]]);
       ctx.globalCompositeOperation = 'lighter';
       for (const [fx, fy, k] of flames) { const dull = stone(fx, fy) ? 1 : 0.55; behind(fy, () => {
         for (let r = 0; r < 13; r++) { const yy = Math.round(fy) + r, w = r < 3 ? 3 : r < 8 ? 2 : 1, x0 = Math.round(fx + Math.sin(T * 3.1 + r * 1.7 + fx) * r / 6) - (w >> 1);
