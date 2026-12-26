@@ -8362,6 +8362,102 @@ test('Town houses: the lamps shine only through real windows, even in a hut or t
   } finally { can.fillRect = fill; yardForce = force; }
 }));
 
+test('Town square: the paving stops at both roads and all three visitors can be reached past the fountain', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const at = (x, y) => vil.stands[y * VILLAGE.W + x], school = placeOf('ludus');
+  G.asks = GIVER_AT.map((_, i) => ({ giver: { name: 'Visitor ' + i } }));
+  for (let size = 0; size < 4; size++) {
+    G.fame = TIERS[size].fame; G.day = 1 + size * SEASON; villageLayer();
+    vilSquarePaving((x, y, w, h) => {
+      assert(w > 0 && h > 0 && x >= 254 && x + w <= 346 && y >= 92 && y + h <= 152, 'a slab lies across the street');
+    }, size);
+    assert(at(296, 96) === 109 && at(296, 110) === 129 && at(296, 127) === 129, 'the statue or the fountain has lost its foot');
+    for (const [x, y] of VIL_BENCHES) assert(at(x + 5, y) === y + 6 && at(x + 1, y + 4) === y + 6, 'a bench floats');
+    assert((at(260, 100) === 104) === (size >= 2), 'a planter in the wrong town');
+    GIVER_STAND.forEach(([x, y], i) => {
+      const path = vilPath(school.dx, school.dy, x, y), end = path && path[path.length - 1];
+      assert(end && end.x === x && end.y === y && !at(x, y) && !vilBlocked(x, y), 'no way to visitor ' + i);
+      assert(villageAt(...GIVER_AT[i]) === 'giver' + i, 'a visitor cannot be picked');
+    });
+  }
+}));
+
+test('Town square: the garden grows with the stores and every tree hides a walker even in summer', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const bed = vilGardenBed, at = (x, y) => vil.stands[y * VILLAGE.W + x];
+  let little = 0, long = 0;
+  vilGardenBed = (R, x, y, small, season, i) => {
+    if (small) little++; else long++;
+    bed((a, b, w, h, c) => {
+      assert(a >= x && b >= y && a + w <= x + (small ? 8 : 10) && b + h <= y + (small ? 5 : 9), 'a row grows out of its bed');
+      R(a, b, w, h, c);
+    }, x, y, small, season, i);
+  };
+  try {
+    vil.layer = null;
+    for (let season = 0; season < 4; season++) for (let level = 0; level <= 3; level++) {
+      little = long = 0; G.day = 1 + season * SEASON; G.fac.stores = level;
+      const layer = villageLayer();
+      assert(layer === villageLayer() && long === 6 && little === [0, 2, 2, 3][level], 'a bed missing or planted twice');
+      assert((at(103, 67) === 71) === (level > 0), 'the pig pen does not follow the stores');
+      for (const [x, y] of VIL_TREES) assert(at(x, y - 2) === y + 2 && at(x, y - 11) === y + 2, 'a person could show through the tree at ' + x + ' in season ' + season);
+      assert(at(130, 171) === 183 && at(216, 176) === 180 && at(330, 179) === 184, 'the well, cart or hives have no depth');
+    }
+  } finally { vilGardenBed = bed; }
+}));
+
+test('Town square: the wind bends the streams, the ducks stay on the pond and settle after dark and on ice', () => wholeGame()(function () {
+  const paint = (t, wind) => {
+    const drops = [];
+    vilFountainWater((x, y, w, h) => {
+      assert(x >= 285 && x + w <= 309 && y >= 108 && y + h <= 123, 'water on the statue or the paving');
+      if (y === 119) drops.push(Math.round(x));
+    }, t, wind);
+    return drops;
+  };
+  const ducks = (t, dark, ice) => {
+    const blocks = [];
+    vilDucks((x, y, w, h, c) => {
+      assert(x >= 366 && y >= 171 && x + w <= 396 && y + h <= 181, 'a duck or its wake has left the pond');
+      blocks.push([x, y, w, h, c]);
+    }, t, dark, ice);
+    return JSON.stringify(blocks);
+  };
+  const calm = paint(0.3, 0), blown = paint(0.3, 1);
+  assert(calm.length === 2 && blown.length === 2 && blown.every((x, i) => x > calm[i]), 'both streams should bend with the wind');
+  const swimming = new Set();
+  for (let t = 0; t < 30; t += 0.25) { swimming.add(ducks(t, false, false)); paint(t, 1); }
+  assert(swimming.size > 20 && ducks(1, true, false) === ducks(9, true, false) && ducks(1, false, true) === ducks(9, false, true));
+}));
+
+test('Town square: the flock takes off together, the rain clears the roofs and the fountain freezes in winter', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const cv = document.createElement('canvas'), force = yardForce, bird = vilBird, dog = vilTownDog, water = vilFountainWater;
+  cv.width = cv.offsetWidth = VILLAGE.W * 2; cv.height = VILLAGE.H * 2;
+  let flying, pecking, sparrows, dogs, streams;
+  vilBird = (R, x, y, left, fly, t, sparrow, pale) => {
+    if (sparrow) sparrows++; else if (fly) flying++; else pecking++;
+    bird(R, x, y, left, fly, t, sparrow, pale);
+  };
+  vilTownDog = (...args) => { dogs++; dog(...args); };
+  vilFountainWater = (...args) => { streams++; water(...args); };
+  const frame = (weather, u, flock) => {
+    flying = pecking = sparrows = dogs = streams = 0;
+    yardForce = { u, weather }; vil.flock = flock; vil.prev = 40; drawVillage(cv, 40);
+  };
+  try {
+    frame('clear', 0.3, 0);
+    assert(pecking === 7 && !flying && dogs && sparrows && streams, 'an empty square by day');
+    const layer = vil.layer;
+    frame('clear', 0.3, 1);
+    assert(flying === 7 && !pecking && layer === vil.layer, 'the flock failed to rise or the town was rebuilt');
+    frame('rain', 0.3, 0);
+    assert(!pecking && !flying && !dogs && !sparrows && streams, 'birds or dog out in the rain');
+    G.day = 1 + 3 * SEASON; frame('clear', 0.86, 0);
+    assert(!streams && !pecking && !flying && !sparrows && !dogs, 'a running fountain on a winter night');
+  } finally { vilBird = bird; vilTownDog = dog; vilFountainWater = water; yardForce = force; }
+}));
+
 test('the town: an arena as great as the games, the doctore and the stables at the school, and the way out at every door', () => {
   const v = read('js/village.js'), m = read('js/main.js'), p = read('js/province.js'), pl = read('js/places.js'), y = read('js/yard.js');
   const w = read('js/wilds.js');
