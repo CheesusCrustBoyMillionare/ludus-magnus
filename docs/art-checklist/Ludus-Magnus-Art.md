@@ -122,7 +122,7 @@ The province has a live close-up, a chart and a miniature route view. Landmarks,
 
 The eight regions use shared terrain. The fourteen kinds of dwelling are scattered outbuildings, separate from the enterable landmarks.
 
-- [ ] **B01 · The Salt Shore** — Coastal sand, surf and strand. [js/wilds.js · 43](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/wilds.js#L43)
+- [ ] **B01 · The Salt Shore** — Coastal sand, surf and strand. [js/wilds.js · 43](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/wilds.js#L43) · [js/province.js · 1533](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/province.js#L1533) · [js/province.js · 1988](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/province.js#L1988) · [js/province.js · 6911](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/province.js#L6911)
 - [ ] **B02 · Greywood** — Dense woods and forest clearings. [js/wilds.js · 43](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/wilds.js#L43)
 - [ ] **B03 · The Quarry Hills** — Pale stone, hills and exposed rock. [js/wilds.js · 43](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/wilds.js#L43)
 - [ ] **B04 · Blackmere** — Marsh, dark pools, reeds and bog. [js/wilds.js · 43](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/wilds.js#L43)
