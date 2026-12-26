@@ -8748,6 +8748,78 @@ test('Forge interior: sparks cool in flight and the quench throws water only as 
   } finally { PLACE_SCENES.smith.draw = draw; }
 }));
 
+test('Temple interior: a gift changes only its own brazier, and the standards and their seals agree', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const cv = document.createElement('canvas'), scene = PLACE_SCENES.patrons, draw = scene.draw, seal = templeSeal;
+  cv.width = 1180; cv.height = 380; G.denarii = 10000; G.patrons = { magistrate: 30, temple: 55, guild: 96 };
+  const read = () => {
+    const flames = {}, faces = {}, emblems = {}, signs = {}, pots = [];
+    templeSeal = (R, x, y, eagle, c) => { emblems[x] = eagle; seal(R, x, y, eagle, c); };
+    scene.draw = E => draw(Object.assign({}, E, {
+      R(x, y, w, h, c) { if (w === 10 && h === 8 && y === 130) faces[x + 5] = c; E.R(x, y, w, h, c); },
+      flame(x, y, h, c) { flames[x] = h; E.flame(x, y, h, c); },
+      amphora(x, y, c) { pots.push(x); E.amphora(x, y, c); },
+      sign(x, y, text, gold) { signs[x] = gold; E.sign(x, y, text, gold); }
+    }));
+    try { drawPlace(cv, 1, 'patrons'); } finally { scene.draw = draw; templeSeal = seal; }
+    assert(emblems[60] && emblems[84] && emblems[530] === false && emblems[506] === false, 'an eagle or grain measure went to the wrong patron');
+    for (const [x, f] of [[84, G.patrons.magistrate], [295, G.patrons.temple], [506, G.patrons.guild]]) {
+      assert(flames[x] === 4 + Math.round(f / 6) && signs[x] === (f >= 60), 'the flame or plaque disagrees with the patron');
+    }
+    assert(pots.length === Math.min(6, G.gifts.magistrate + G.gifts.temple + G.gifts.guild), 'an offering is missing from the porch');
+    return faces;
+  };
+  const first = read(); assert(sendGift('magistrate'), 'gift refused'); const second = read();
+  assert(first[84] !== second[84] && second[84] === '#7a2a8a' && first[506] === second[506] && second[506] === '#c9a21e', 'the wrong seal brightened at 35');
+  assert(sendGift('temple') && sendGift('guild') && G.patrons.guild === 100, 'gifts to the other powers'); read();
+}));
+
+test('Temple interior: the shrine grows in four stages and its roof clears the winged statue', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const cv = document.createElement('canvas'), scene = PLACE_SCENES.patrons, draw = scene.draw;
+  cv.width = 1180; cv.height = 380; yardForce = { u: 0.3, weather: 'rain' };
+  for (const sh of [0, 1, 2, 3, 0]) {
+    G.fac.shrine = sh;
+    const before = JSON.stringify(G), posts = [];
+    let flame = 0, roof = 0, wing = 190, statue = 0;
+    scene.draw = E => draw(Object.assign({}, E, {
+      column(x, y, h) { posts.push(x); E.column(x, y, h); },
+      R(x, y, w, h, c) { if (x === 416 && w === 58) roof = Math.max(roof, y + h); E.R(x, y, w, h, c); },
+      P(x, y, d, o) {
+        if (x === 453 && o.stone) {
+          statue++; assert(!o.hood && o.on, 'the goddess put up a hood in the rain or lost her wings');
+          o.on((u, v) => { wing = Math.min(wing, y + v); }, () => {});
+        }
+        E.P(x, y, d, o);
+      },
+      flame(x, y, h, c) { if (x === 436) flame = h; E.flame(x, y, h, c); }
+    }));
+    try { drawPlace(cv, 2, 'patrons'); } finally { scene.draw = draw; }
+    assert(before === JSON.stringify(G), 'painting the shrine changed the school');
+    assert(flame === (sh ? 3 + sh : 0) && statue === +(sh >= 2) && posts.length === (sh === 3 ? 2 : 0), 'the wrong altar, statue or columns at level ' + sh);
+    assert(!!roof === (sh === 3) && (!roof || (roof < wing && wing < 80)), 'the roof cuts through her wings');
+    assert(guestRects('patrons').some(([x, y, r, b]) => x === (sh === 3 ? 417 : 424) && r === (sh === 3 ? 473 : 448) && y === 141 && b === 146), 'the shrine lost its footing');
+  }
+}));
+
+test('Temple interior: the incense curls up from the bowl and is carried downwind', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const cv = document.createElement('canvas'), scene = PLACE_SCENES.patrons, draw = scene.draw;
+  cv.width = 1180; cv.height = 380;
+  const smoke = (t, gust) => {
+    const dots = [];
+    scene.draw = E => draw(Object.assign({}, E, { wx: Object.assign({}, E.wx, { gust }),
+      R(x, y, w, h, c) { if (String(c).startsWith('rgba(235,231,223,')) dots.push([x, y]); E.R(x, y, w, h, c); }
+    }));
+    try { drawPlace(cv, t, 'patrons'); } finally { scene.draw = draw; }
+    assert(dots.filter(([x, y]) => y === 123 && Math.abs(x - 295) <= 4).length === 2, 'the strands left the bowl');
+    return dots;
+  };
+  const still = smoke(1, 0), wind = smoke(1, 1);
+  assert(JSON.stringify(still) !== JSON.stringify(smoke(2, 0)), 'the incense never stirs');
+  assert(still.every(([x]) => Math.abs(x - 295) < 9) && wind.some(([x]) => x > 330), 'the incense ignores the wind');
+}));
+
 test('Forum interior: each tablet is picked where it hangs, with a seal, a week count and separate marks for travel and danger', () => wholeGame()(function () {
   titleEnd(); newGame(); G.tut.on = false;
   const cv = document.createElement('canvas'), tablet = forumTablet, seals = { guild: '#c9a21e', magistrate: '#7a2a8a', temple: '#f1ead8' };
