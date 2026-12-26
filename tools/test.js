@@ -8220,6 +8220,76 @@ test('Blacksmith exterior: the lamps flank the door and the rack and anvil leave
   assert(vil.inside === p.key && ui.tab === p.key && vil.x === p.dx && vil.y === p.dy, 'he did not go in at the forge door');
 }));
 
+test('Contracts exterior: the columns and desks stand clear of the steps up to the forum in every season', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; villagePlace('ludus'); vil.inside = null; ui.tab = 'ludus';
+  const p = placeOf('contracts'), base = p.y + p.h, at = (x, y) => vil.stands[(p.y + y) * VILLAGE.W + p.x + x];
+  for (let season = 0; season < 4; season++) {
+    G.day = 1 + season * SEASON; villageLayer();
+    // The clerk's desk stands in front of the foot of the fifth column.
+    for (const x of [4, 16, 30, 69, 82, 94]) assert(at(x, 30) === base - 1 && at(x, 42) === (x === 82 ? base + 1 : base - 1), 'a column or the desk is at the wrong depth');
+    assert(at(23, 38) === base - 1 && at(78, 43) === base + 1, 'a man could stand through his desk');
+    for (let y = 36; y < p.h + 2; y++) for (let x = 45; x < 55; x++) assert(!at(x, y), 'the steps are blocked');
+    assert(!vilBlocked(p.dx, p.dy), 'the landing is closed');
+  }
+  for (const [x, y] of [[4, 28], [50, 14], [43, 31], [50, 47], [79, 40]]) assert(villageAt(p.x + x, p.y + y) === p.key, 'the forum cannot be picked');
+  villageWalkTo(p.key);
+  for (let i = 0; i < 160 && !vil.inside; i++) villageStep(1 / 30, false);
+  assert(vil.inside === p.key && ui.tab === p.key && vil.x === p.dx && vil.y === p.dy, 'he did not go up the forum steps');
+}));
+
+test('Contracts exterior: the three pennants show favour and up to eight offers bear their patrons’ seals', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const p = placeOf('contracts'), keys = Object.keys(PATRONS), paint = (offers, favour, gust) => {
+    const dots = new Map(), tablets = [];
+    vilForumNotices((x, y, w, h, c) => {
+      if (w === 5 && h === 4) tablets.push({ x, y, c });
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) {
+        assert(i >= p.x && i < p.x + p.w && j >= p.y + 23 && j < p.y + 34, 'a notice or a pennant off the walk');
+        dots.set(j * VILLAGE.W + i, c);
+      }
+    }, p, offers, favour, 0, gust);
+    return { at: (x, y) => dots.get(y * VILLAGE.W + x), tablets };
+  };
+  assert(keys.length === 3 && keys.every(k => VIL_PATRONS[k]), 'a patron has no door');
+  const low = paint([], Object.fromEntries(keys.map(k => [k, 34])), 0);
+  assert(!low.tablets.length, 'a tablet left on an empty board');
+  const lot = Array.from({ length: 9 }, (_, i) => ({ patron: keys[i % keys.length], asked: i === 7 }));
+  const full = paint(lot, Object.fromEntries(keys.map(k => [k, 35])), 1);
+  for (const k of keys) {
+    const { door, colour } = VIL_PATRONS[k], x = p.x + door, y = p.y + 24;
+    assert(low.at(x, y) !== colour && full.at(x, y) === colour, 'the cloth does not take its patron’s colour');
+    assert(low.at(x, y + 4) && !full.at(x, y + 4) && full.at(x + 4, y + 4), 'the loose ends do not move in the wind');
+  }
+  assert(full.tablets.length === 8, 'the board holds two rows of four');
+  full.tablets.forEach(({ x, y, c }, i) => {
+    assert(x === p.dx - 13 + (i % 4) * 7 && y === p.y + 25 + Math.floor(i / 4) * 5, 'a tablet off its plank');
+    assert((c === '#e8b545') === lot[i].asked && full.at(x + 4, y + 3) === VIL_PATRONS[lot[i].patron].colour, 'the wrong seal or the wrong tablet in gold');
+  });
+}));
+
+test('Contracts exterior: new work appears without rebuilding the forum and the last tablet stays clear of the messenger’s mark', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const p = placeOf('contracts'), cv = document.createElement('canvas'), force = yardForce;
+  cv.width = cv.offsetWidth = VILLAGE.W * 2; cv.height = VILLAGE.H * 2;
+  const can = Object.getPrototypeOf(cv.getContext('2d')), fill = can.fillRect;
+  let tablets = 0, marks = 0;
+  can.fillRect = function (x, y, w, h) {
+    if (x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h) {
+      if (this.fillStyle === '#e8b545' && w === 5 && h === 4) tablets++;
+      if (this.fillStyle === '#1a110c' && w === 7 && h === 9) { marks++; assert(x >= p.dx + 13, 'the messenger hides a tablet'); }
+    }
+    return fill.call(this, x, y, w, h);
+  };
+  try {
+    yardForce = { u: 0.3, weather: 'rain' }; G.contracts = []; drawVillage(cv, 20);
+    const layer = vil.layer;
+    assert(!tablets && !marks, 'a message for nobody');
+    G.contracts = Array.from({ length: 8 }, (_, i) => ({ patron: 'guild', asked: i === 7 }));
+    drawVillage(cv, 21);
+    assert(layer === vil.layer && tablets === 1 && marks === 1, 'the work failed to appear or repainted the whole town');
+  } finally { can.fillRect = fill; yardForce = force; }
+}));
+
 test('the town: an arena as great as the games, the doctore and the stables at the school, and the way out at every door', () => {
   const v = read('js/village.js'), m = read('js/main.js'), p = read('js/province.js'), pl = read('js/places.js'), y = read('js/yard.js');
   const w = read('js/wilds.js');
