@@ -1507,6 +1507,149 @@ function provCrossing(R, x, y, i, length, wide, style, over) {
 }
 
 
+// The pools in the peat take their light from the sky, even the black
+// eye of water among the moss. These are water colours to provWet, so
+// the wind goes over them in summer and the ice takes them in winter.
+const MERE_WATER = ['#13363e', '#154f52', '#538986'];
+
+// The plank road runs out beyond the middle of its tiles at a bend.
+// Leave every plank clear of the pools and the growth on their banks.
+function provMereBrush(R, band, width) {
+  return (x, y, w, h, c) => {
+    for (let v = y; v < y + h; v++) {
+      let first = x;
+      for (let u = x; u < x + w; u++) if (band[v * width + u]) {
+        if (u > first) R(first, v, u - first, 1, c);
+        first = u + 1;
+      }
+      if (first < x + w) R(first, v, x + w - first, 1, c);
+    }
+  };
+}
+
+function provBlackEye(R, x, y, small, seed) {
+  const h = i => wildHash(x, y, 3450 + i), rx = 2 + Math.floor(h(0) * (small ? 2 : 3)), ry = 1 + Math.floor(h(1) * (small ? 1.4 : 3));
+  const u = x + rx + Math.floor((10 - rx * 2) * seed), v = y + ry + 1 + Math.floor((8 - ry * 2) * h(2));
+  for (let j = -ry; j <= ry; j++) {
+    const w = Math.max(1, Math.round(rx * Math.sqrt(1 - j * j / (ry * ry + 0.45))));
+    const left = u - w + (h(6 + j) > 0.65 ? 1 : 0), right = u + w - (h(13 + j) > 0.76 ? 1 : 0);
+    R(left, v + j, right - left + 1, 1, MERE_WATER[0]);
+    if (j > -ry && right - left > 2) R(left + 1, v + j, right - left - 1, 1, MERE_WATER[1]);
+    if (j === -ry) R(left, v + j - 1, right - left + 1, 1, '#43362a');
+    if (j === ry) R(left, v + j + 1, right - left + 1, 1, '#798643');
+  }
+  R(u - 1, v, small ? 1 : 2, 1, MERE_WATER[2]);
+  if (!small && h(18) > 0.43) R(u + 1, v + 1, 2, 1, '#3c7076');
+  if (h(19) > 0.52) {
+    const bank = u + (seed < 0.5 ? 1 : -1) * (rx - 1);
+    R(bank, v + ry - 1, 1, 2, '#556835'); R(bank - 1, v + ry - 2, 1, 2, '#a3ac52');
+  }
+}
+
+// The open meres keep the same banks as the lake that runs into them.
+// Pads hang in little groups, with a white or pink bloom in warm weather.
+function provMereFloat(R, x, y, se, a, b) {
+  const u = x + 3 + Math.floor(a * 4), v = y + 3 + Math.floor(wildHash(x, y, 3470) * 4);
+  if (b < 0.1 && se !== 3) {      // a duck trailing a pair of ducklings
+    R(x + 2, v, 5, 1, MERE_WATER[2]); R(x + 3, v - 1, 3, 1, '#995f36');
+    R(x + 5, v - 2, 1, 2, '#162c23'); R(x + 6, v - 2, 1, 1, '#f4b649');
+    R(x + 1, v, 1, 1, '#bc9149'); R(x + 2, v + 2, 1, 1, '#cdaa4f');
+  } else if (se !== 3 && b > 0.73) {
+    R(u - 2, v, 5, 1, '#263d26'); R(u - 2, v - 1, 3, 1, '#7d9d3e'); R(u + 1, v - 1, 2, 1, '#506e30');
+    R(u + 1, v + 2, 2, 1, '#819c46'); R(u - 3, v + 1, 1, 1, '#a6b851');
+    if (se < 2 && b > 0.84) {
+      R(u - 1, v - 2, 3, 1, a > 0.52 ? '#ffc5c0' : '#fff2da');
+      R(u, v - 3, 1, 1, '#fff8e6'); R(u, v - 2, 1, 1, '#ffbe42');
+    }
+  } else if (b > 0.28) R(u - 1, v, a > 0.7 ? 3 : 1, 1, a > 0.5 ? MERE_WATER[2] : '#326d70');
+}
+
+// The blades part over the water. Green in spring, the taller reeds
+// carry dark seed heads above the gold of the bed as the year turns.
+function provMereReeds(R, x, y, se) {
+  const h = i => wildHash(x, y, 3471 + i), n = 4 + Math.floor(h(0) * 4);
+  const stem = ['#617c36', '#7c8938', '#a87b38', '#896039'][se];
+  const tip = ['#bbce61', '#e2c85e', '#f0bc61', '#dfc18a'][se];
+  const u = x + 3 + Math.floor(h(1) * 4), v = y + 7 + Math.floor(h(2) * 3);
+  R(u - 3, v, 7, 1, '#3d4526');
+  for (let i = 0; i < n; i++) {
+    const d = i < n / 2 ? -1 : 1, a = u - 2 + Math.round(4 * i / (n - 1)), b = v - (i % 2);
+    const tall = 3 + Math.floor(h(3 + i) * 4) + (se === 1 ? 1 : 0), top = b - tall;
+    R(a, b - 2, 1, 3, '#445326'); R(a, top + 1, 1, tall - 2, stem);
+    R(a + d, top, 1, 2, i % 2 ? tip : stem);
+    if (i === 1 || (i === n - 2 && se > 0)) {
+      R(a + d, top - 2, 1, 3, '#643622'); R(a + d, top - 2, 1, 1, se === 3 ? '#eee5c6' : '#d4863d');
+    }
+    if (i % 2) R(a + d, b - 3, 1, 2, tip);
+  }
+}
+
+// Mounds of sphagnum run across the joins in the bog, red where they
+// are drying out. The little pools among them have a dark lip of peat.
+function provMereBog(R, x, y, se, seed) {
+  const h = i => wildHash(x, y, 3492 + i);
+  for (let i = 0; i < 5; i++) {
+    const u = x + 1 + Math.floor(h(i) * 7), v = y + 2 + Math.floor(h(i + 5) * 7);
+    const rise = wildNoise(u / 12, v / 8, 3484), rust = rise + h(10 + i) * 0.2 > 0.74;
+    const low = rust ? '#673728' : '#47522b', high = rust ? '#aa5031' : '#839a44';
+    const width = h(15 + i) > 0.62 ? 3 : 2;
+    R(u - 1, v, width + 1, 1, low); R(u - 1, v - 1, width, 1, high);
+    R(u, v - 2, 1, 1, se === 3 ? '#bcb690' : rust ? '#d7843d' : '#aabe54');
+    if (rise > 0.49) R(u + 1, v, 1, 1, high);
+  }
+  if (seed > 0.69) provBlackEye(R, x, y, true, h(21));
+}
+
+// A creek takes the same bend where either of two mudflats asks for
+// it. The middle of the channel widens into a shallow pool. A bird has
+// crossed the mud where the water has run off.
+function provMereCreek(R, x, y, joins) {
+  const u = x + 3 + Math.floor(wildHash(x, y, 3514) * 3), v = y + 3 + Math.floor(wildHash(x, y, 3515) * 3);
+  let ways = 0;
+  for (let d = 0; d < 4; d++) {
+    if (!joins[d]) continue;
+    const across = d % 2, far = d === 1 || d === 2, side = far ? 9 : 0;
+    const bank = wildHash(x + (d === 1 ? 10 : 0), y + (d === 2 ? 10 : 0), 3516 + across);
+    if (bank < 0.28) continue;
+    const start = across ? u - x : v - y, span = Math.abs(start - side);
+    const from = across ? v : u, to = (across ? y : x) + 2 + Math.floor(bank * 5);
+    for (let i = 0; i <= span; i++) {
+      const t = i / span, p = Math.round(from + (to - from) * t + (bank > 0.6 ? 1 : -1) * 4 * t * (1 - t));
+      const q = start + (far ? i : -i);
+      if (across) R(x + q, p, 1, 2, MERE_WATER[1]);
+      else R(p, y + q, 2, 1, MERE_WATER[1]);
+    }
+    ways++;
+  }
+  if (ways || wildHash(x, y, 3518) < 0.35) {
+    R(u - 1, v, 4, 2, MERE_WATER[0]); R(u, v - 1, 2, 4, MERE_WATER[1]);
+    R(u, v, 2, 1, MERE_WATER[2]);
+  } else {
+    for (let i = 0; i < 3; i++) {
+      R(u + i - 1, v + i, 1, 1, '#3f3024'); R(u + i, v + i, 1, 1, '#a68954');
+    }
+  }
+}
+
+// Peat stains the foot of a drowned tree. The broken end and the tips
+// of the forks above it have been bleached by the sun.
+function provMereSnag(R, x, y, a, b) {
+  const u = x + 3 + Math.floor(a * 4), v = y + 6 + Math.floor(wildHash(x, y, 3520) * 3), h = 5 + Math.floor(b * 5);
+  const d = wildHash(x, y, 3491) > 0.5 ? 1 : -1, crook = u + d;
+  R(u - 2, v + 1, 5, 1, 'rgba(12,25,21,.5)');
+  R(u - 1, v - 1, 3, 2, '#382a21'); R(u, v - 4, 2, 4, '#463628'); R(u, v - 4, 1, 4, '#866040');
+  R(crook, v - h, 1, h - 3, '#614734'); R(crook, v - h, 1, 1, '#d1ae77');
+  const fork = wildHash(x, y, 3521);
+  if (fork > 0.24) {
+    R(u - d, v - 3, 1, 1, '#62442e'); R(u - d * 2, v - 5, 1, 3, '#866345');
+    if (fork > 0.53) R(u - d * 3, v - 6, 1, 2, '#be9862');
+  }
+  if (h > 6 || fork < 0.24) {
+    R(crook + d, v - h + 2, 1, 2, '#866345'); R(crook + d * 2, v - h + 1, 1, 2, '#cba970');
+  }
+  if (a > 0.46) R(u - 2, v - 1, 2, 1, '#829449');
+}
+
 // A little stand of rushes, bent out on either side of the seed heads.
 function provRushes(R, x, y) {
   const seed = wildHash(x, y, 2961), h = 3 + Math.floor(seed * 5);
@@ -2691,7 +2834,13 @@ function* provLandSteps(fresh, se) {
   // Their water is darker in Blackmere, and goes over to that across the border like everything else the country does
   // to its water (see shareOf). Three colours: the rim, the water, and the light on it.
   const POOLS = [['#3d5a52', '#4f7470', '#7a9a98'], ['#34504a', '#44665e', '#6a8a82']], poolSet = {};
-  const poolCols = (x, y) => { const q = Math.round(peatAt(x + 5, y + 5) * 8); return poolSet[q] || (poolSet[q] = POOLS[0].map((c, i) => mixHex(c, POOLS[1][i], q / 8))); };
+  const blackmere = $t('province.provMarks.blackmere'), bog = provMereBrush(R, roadBand, TW * 10);
+  const blackMarsh = (tx, ty) => at(tx, ty) === T_MARSH && wildRegion(tx * 10 + 5, ty * 10 + 5) === blackmere;
+  const poolCols = (x, y) => {
+    if (blackMarsh(x / 10, y / 10)) return MERE_WATER;
+    const q = Math.round(peatAt(x + 5, y + 5) * 8);
+    return poolSet[q] || (poolSet[q] = POOLS[0].map((c, i) => mixHex(c, POOLS[1][i], q / 8)));
+  };
   // Where a pool lies against a lake or the river it is one water with it (the shore draws no line between them), and
   // the one colour goes over to the other across the join, half and half where they meet: not the pool's dark water up
   // to the side of a square and the lake's blue beyond it. (lakeShare: how much of the lake's colour a spot has, by how
@@ -2898,13 +3047,23 @@ function* provLandSteps(fresh, se) {
     }
     else if (k === T_MARSH) {
       const v = h(tx, ty, 220), mreg = wildRegion(x + 5, y + 5), salt = mreg === 'The Salt Shore' || tx < 30, mz = salt ? 6 : zq(wildNoise(tx / 7, ty / 7, 1040), 6), m1 = h(tx, ty, 1041), m2 = h(tx, ty, 1042), m3 = h(tx, ty, 1043);
-      const pw0 = poolCols(x, y);
+      const pw0 = poolCols(x, y), black = mreg === blackmere;
       softIn(x, y, tx, ty, marshIs(2), '96,84,58', 0.5, 1971);        // the mud of a mudflat, here or coming in from beside here: a blot of it, not a square (see softIn)
       softIn(x, y, tx, ty, marshIs(3), '84,122,58', 0.22, 1972);      // and the moss of a carr
       // A marsh is a mere of open water, a reedbed, a mudflat with a creek through it, a carr of stunted alder, a
       // sedge moor white with cotton-grass, a quaking bog of red and green moss, or by the sea a salting.
       if (m1 < 0.7) {
-        if (mz === 0) { const mere = (ax, ay) => at(ax, ay) === T_WATER || (at(ax, ay) === T_MARSH && ax >= 30 && zq(wildNoise(ax / 7, ay / 7, 1040), 6) === 0 && h(ax, ay, 1041) < 0.7); const iw = mere(tx - 1, ty) ? 0 : 1 + Math.floor(m2 * 2), ie = mere(tx + 1, ty) ? 0 : 1 + Math.floor(m3 * 2), inn = mere(tx, ty - 1) ? 0 : 1 + Math.floor(m3 * 2), is = mere(tx, ty + 1) ? 0 : 1 + Math.floor(m2 * 2); R(x + iw, y + inn + (inn ? 1 : 0), 10 - iw - ie, 10 - inn - is - (inn ? 1 : 0) - (is ? 1 : 0), pw0[0]); R(x + iw + (iw ? 1 : 0), y + inn, 10 - iw - ie - (iw ? 1 : 0) - (ie ? 1 : 0), 10 - inn - is, pw0[0]); R(x + (iw ? iw + 1 : 0), y + (inn ? inn + 1 : 0), 10 - (iw ? iw + 1 : 0) - (ie ? ie + 1 : 0), 10 - (inn ? inn + 1 : 0) - (is ? is + 1 : 0), pw0[1]); lakeInto(tx, ty, x, y); R(x + 2 + Math.floor(m2 * 4), y + 3 + Math.floor(m3 * 3), 3, 1, pw0[2]); if (m3 > 0.8) { R(x + 5, y + 6, 3, 2, '#5f8f4a'); R(x + 6, y + 6, 1, 1, m2 > 0.5 ? '#f4d0d8' : '#f4f4f0'); } else if (m3 < 0.1) { R(x + 3, y + 5, 2, 1, '#6a5a3a'); R(x + 5, y + 5, 1, 1, '#2f6a3a'); R(x + 6, y + 6, 1, 1, '#6a5a3a'); } }      // open water, lilies on it, a duck and her young
+        if (mz === 0) {
+          const mere = (ax, ay) => at(ax, ay) === T_WATER || (at(ax, ay) === T_MARSH && ax >= 30 && zq(wildNoise(ax / 7, ay / 7, 1040), 6) === 0 && h(ax, ay, 1041) < 0.7); const iw = mere(tx - 1, ty) ? 0 : 1 + Math.floor(m2 * 2), ie = mere(tx + 1, ty) ? 0 : 1 + Math.floor(m3 * 2), inn = mere(tx, ty - 1) ? 0 : 1 + Math.floor(m3 * 2), is = mere(tx, ty + 1) ? 0 : 1 + Math.floor(m2 * 2); R(x + iw, y + inn + (inn ? 1 : 0), 10 - iw - ie, 10 - inn - is - (inn ? 1 : 0) - (is ? 1 : 0), pw0[0]); R(x + iw + (iw ? 1 : 0), y + inn, 10 - iw - ie - (iw ? 1 : 0) - (ie ? 1 : 0), 10 - inn - is, pw0[0]); R(x + (iw ? iw + 1 : 0), y + (inn ? inn + 1 : 0), 10 - (iw ? iw + 1 : 0) - (ie ? ie + 1 : 0), 10 - (inn ? inn + 1 : 0) - (is ? is + 1 : 0), pw0[1]); lakeInto(tx, ty, x, y);
+          if (black) provMereFloat(bog, x, y, se, m2, m3);
+          else { R(x + 2 + Math.floor(m2 * 4), y + 3 + Math.floor(m3 * 3), 3, 1, pw0[2]); if (m3 > 0.8) { R(x + 5, y + 6, 3, 2, '#5f8f4a'); R(x + 6, y + 6, 1, 1, m2 > 0.5 ? '#f4d0d8' : '#f4f4f0'); } else if (m3 < 0.1) { R(x + 3, y + 5, 2, 1, '#6a5a3a'); R(x + 5, y + 5, 1, 1, '#2f6a3a'); R(x + 6, y + 6, 1, 1, '#6a5a3a'); } }      // open water, lilies on it, a duck and her young
+        }
+        else if (black && mz === 1) provMereReeds(bog, x, y, se);
+        else if (black && mz === 2) {
+          const mud = marshIs(2);
+          provMereCreek(bog, x, y, [mud(tx, ty - 1), mud(tx + 1, ty), mud(tx, ty + 1), mud(tx - 1, ty)]);
+        }
+        else if (black && mz === 5) provMereBog(bog, x, y, se, m2);
         else if (mz === 1) for (let q = 0, n = 6 + Math.floor(m2 * 4); q < n; q++) { const rx0 = x + Math.floor(h(tx, ty, 1044 + q) * 10), ry0 = y + Math.floor(h(tx, ty, 1061 + q) * 4), hh = 4 + Math.floor(h(tx, ty, 1072 + q) * 4); R(rx0, ry0, 1, hh, ['#b8a85a', '#9aaa5a', '#c8b870'][q % 3]); if (q % 2) R(rx0, ry0 - 1, 1, 2, '#7a5a34'); }      // reeds, taller than a man, gone to gold
         else if (mz === 2) { let gx = x + 3 + Math.floor(wildNoise(tx / 2, ty / 2, 1045) * 4); for (let q = 0; q < 10; q++) { gx += h(tx + q, ty, 1046) > 0.62 ? 1 : h(tx, ty + q, 1047) > 0.62 ? -1 : 0; R(gx, y + q, 2, 1, pw0[1]); if (q % 4 === 0) R(gx, y + q, 1, 1, pw0[2]); } if (m2 > 0.6) for (let q = 0; q < 3; q++) { R(x + 1 + q * 2, y + 2 + q + Math.floor(m3 * 4), 1, 1, '#4a4030'); } }      // mud, a creek winding through it, and where a bird has walked
         else if (mz === 3) { if (m2 < 0.6) { const ax = x + 2 + Math.floor(m3 * 5), ay = y + 6 + Math.floor(m2 * 4); R(ax - 2, ay + 1, 6, 1, 'rgba(0,0,0,.2)'); R(ax, ay - 3, 1, 4, '#3a3028'); R(ax + 1, ay - 2, 1, 2, '#3a3028'); R(ax - 2, ay - 6, 5, 3, '#44663a'); R(ax - 1, ay - 7, 3, 1, '#44663a'); R(ax - 2, ay - 6, 2, 1, '#5c8250'); } else { R(x + 2 + Math.floor(m3 * 4), y + 5, 4, 2, pw0[0]); R(x + 1 + Math.floor(m3 * 4), y + 4, 2, 1, '#6f9a48'); } }      // a carr: alder standing in the wet, moss between
@@ -2914,7 +3073,8 @@ function* provLandSteps(fresh, se) {
         if (m3 > 0.994) { for (let q = 0; q < 3; q++) R(x + q * 3, y + 4 + (q % 2), 4, 2, q % 2 ? '#8a6a3a' : '#77592e'); }                                                                         // planks laid over the worst of it
         else if (m3 > 0.988) { for (let q = 0; q < 4; q++) R(x + 1 + q * 2, y + 3 + (q % 2), 1, 4, '#4a4030'); R(x + 1, y + 4, 7, 1, '#6a5a44'); }                                                    // stakes of an eel weir
       } else {
-      if (v > 0.5) {                           // standing water: a pool with its own outline
+      if (black && v > 0.5) provBlackEye(bog, x, y, false, a);
+      else if (v > 0.5) {                           // standing water: a pool with its own outline
         const rx = 2 + Math.floor(h(tx, ty, 221) * 5), ry = 1 + Math.floor(h(tx, ty, 222) * 3), cx = x + 2 + Math.floor(a * 6), cy = y + 3 + Math.floor(b * 5);
         for (let dy = -ry; dy <= ry; dy++) { const w = Math.max(1, Math.round(rx * Math.sqrt(1 - (dy * dy) / (ry * ry + 0.4)) + (h(cx, cy + dy, 223) - 0.5) * 1.5)); R(cx - w, cy + dy, w * 2 + 1, 1, dy === -ry ? '#34504a' : '#3d5a52'); }
         R(cx - Math.max(1, rx - 2), cy, Math.max(2, rx), 1, '#587a78');
@@ -3288,13 +3448,8 @@ function* provLandSteps(fresh, se) {
         if (v3 > 0.6) { R(cx - rx - 1, cy, 1, 1, '#c9c3ae'); R(cx + rx, cy, 1, 1, '#c9c3ae'); R(cx - 2, cy + 1, 1, 1, '#c9c3ae'); R(cx + 2, cy + 1, 1, 1, '#c9c3ae'); }
         if (v4 > 0.8) R(cx, cy - ry - 2, 1, 2, '#a8a290');
       }
-    } else if (reg === 'Blackmere') {
-      if (k === T_MARSH && a > 0.86) {         // drowned trees, each with its own branches
-        const hh = 5 + Math.floor(b * 5), t1 = x + 2 + Math.floor(v1 * 5);
-        sh(t1 - 1, y + 9, 4); R(t1, y + 9 - hh, 1, hh, '#4a4038');
-        for (let q = 0, n = 2 + Math.floor(v2 * 3); q < n; q++) { const by = y + 10 - hh + q * 2, dir = (q + (v3 > 0.5 ? 1 : 0)) % 2 ? 1 : -1, len = 1 + Math.floor(h(tx + q, ty, 444) * 3); R(dir > 0 ? t1 + 1 : t1 - len, by, len, 1, '#4a4038'); R(dir > 0 ? t1 + len : t1 - len, by - 1, 1, 1, '#4a4038'); }
-        if (v4 > 0.8) R(t1 - 1, y + 8 - hh, 2, 1, '#1c1310');
-      }
+    } else if (reg === blackmere) {
+      if (k === T_MARSH && a > 0.86) provMereSnag(bog, x, y, v1, b);
     } else if (reg === quarryHills && k === T_HILL) {
       if (a > 0.94) provQuarryWork(R, house, x, y, a, b, v1, v2, v3);
     } else if (saltSand[ty * TW + tx]) {
@@ -4374,7 +4529,10 @@ function* provLandSteps(fresh, se) {
         const Y = y0 + yy, row = Math.min(TH - 1, Math.floor(Y / 10)) * TW, sa = Math.sin(Y * 0.027), ca = Math.cos(Y * 0.027), sb = Math.sin(Y * 0.051), cb = Math.cos(Y * 0.051);
         for (let X = 0; X < W; X++) {
           const k = ((yy + top) * W + X) * 4, r = D[k], g = D[k + 1], b = D[k + 2];
-          const lum = (r * 3 + g * 5 + b * 2) / 10, tX = Math.min(TW - 1, Math.floor(X / 10)), tk0 = L.t[row + tX], pool = tk0 === T_MARSH && g > r + 15 && b > r + 12;
+          const lum = (r * 3 + g * 5 + b * 2) / 10, tX = Math.min(TW - 1, Math.floor(X / 10)), tk0 = L.t[row + tX];
+          // In Blackmere even the blue shade under the bank is part of
+          // the pool. The same dots that move in summer take ice here.
+          const pool = tk0 === T_MARSH && ((g > r + 15 && b > r + 12) || (fresh.wash[Y * W + X] && blackMarsh(tX, Math.floor(Y / 10))));
           if (pool || (b > r + 22 && b >= g - 4)) {                                               // water: left as it is, but for the ice
             let f = 0;
             if (pool) { const t = Math.min(1, between(fromLand, X, Y) * 2); f = t <= 0 ? 0.74 : 0.74 + 0.12 * t * t * (3 - 2 * t); }      // (thicker toward a lake it lies against, whose shelf is as thick as that at the bank: the two are one ice, with no line across it at the sides of the squares)
