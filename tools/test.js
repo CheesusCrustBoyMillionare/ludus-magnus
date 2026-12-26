@@ -4718,6 +4718,104 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Home Fields: flax grows in staggered beds and the beans turn gold on the hurdle', () => drawingGame()(function () {
+  const beds = (crop, se) => {
+    const dots = [];
+    provHomeBeds((x, y, w, h, ink) => {
+      for (let v = y; v < y + h; v++) for (let u = x; u < x + w; u++) dots[v * 10 + u] = ink;
+    }, 0, 0, crop, se);
+    return dots;
+  };
+  const flax = beds(4, 0), green = beds(5, 1), ripe = beds(5, 2);
+  assert(flax.includes('#e1e0ff') && !green.includes('#e1e0ff'), 'no difference between flax and beans');
+  for (const x of [1, 4, 7]) {
+    assert(green[x] === '#ffda85' && green[x + 51] === '#ffda85', 'a pole is missing');
+    assert(green[x + 10] === '#92b846' && ripe[x + 10] === '#c89c43', 'the beans did not turn');
+  }
+}));
+
+test('Home Fields: green shoots and ripe ears turn with the plot and stay inside the furrows', () => drawingGame()(function () {
+  for (const crop of ['green', 'wheat', 'barley']) for (let x = 660; x <= 820; x += 10) {
+    const tufts = across => {
+      const dots = [];
+      provHomeEars((u, v, w, h, ink) => {
+        assert(u >= x && u + w <= x + 10 && v >= 930 && v + h <= 940, 'grain over the hedge');
+        if (ink === (crop === 'green' ? '#4f7b2d' : crop === 'wheat' ? '#ab742f' : '#b49447')) dots.push([u - x, v - 930]);
+      }, x, 930, crop, across);
+      return dots;
+    };
+    const a = tufts(false), b = tufts(true);
+    assert(a.length && a.length === b.length && a.every(([u, v], i) => b[i][0] === v && b[i][1] === u));
+  }
+}));
+
+test('Home Fields: the verge flowers below the striped stone and only the stone stands in the way', () => drawingGame()(function () {
+  const verge = se => {
+    const ink = [], standing = [];
+    let foot;
+    provHomeVerge((x, y, w, h, c) => {
+      ink.push(c);
+      if (foot !== undefined) {
+        assert(foot === 9 && y + h <= foot && x >= 3 && x + w <= 8 && c[0] === '#', 'a shadow or a flower kept a traveller out');
+        standing.push(c);
+      }
+    }, y => { foot = y; }, 0, 5, 9, se, true);
+    assert(foot === undefined && standing.includes('#ae3b21'));
+    return ink;
+  };
+  const summer = verge(1), winter = verge(3);
+  assert(summer.some(c => c === '#e74225' || c === '#ffecad') && !winter.some(c => c === '#e74225' || c === '#ffecad'));
+}));
+
+test('Home Fields: a bend leaves the paving clear of both the crop and the trodden yard', () => drawingGame()(function () {
+  const band = new Uint8Array(60 * 40);
+  for (let y = 0; y < 40; y++) for (let x = 23 + (y >> 2); x < 27 + (y >> 2); x++) band[y * 60 + x] = 1;
+  let left = 0, right = 0;
+  const R = provOffRoad((x, y, w, h) => {
+    for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) {
+      assert(!band[j * 60 + i], 'covered the bend at ' + i + ',' + j);
+      if (i < 23 + (j >> 2)) left++; else right++;
+    }
+  }, band, 60);
+  for (let c = 0; c < 11; c++) provPlot(R, 20, 10, c, 1, 0.32, 0.8, true);
+  provFarmYard(R, 20, 10, 1);
+  assert(left && right, 'lost the ground on one side');
+}));
+
+test('Home Fields: each farm clears the road and the workers’ rows and its smoke starts at the chimney', () => drawingGame()(function () {
+  let road;
+  const ground = provGround;
+  provGround = function* (cv, band, se) { road = band; yield* ground(cv, band, se); };
+  try { newGame(); wildMap(); provLand(); } finally { provGround = ground; }
+  const tx = Math.floor(WILD.TOWN.x / 10), ty = Math.floor(WILD.TOWN.y / 10);
+  const farms = [[-6, -5], [7, 6], [-8, 4], [6, -7], [-3, 8]], standing = new Set();
+  for (const [n, [dx, dy]] of farms.entries()) {
+    const x = (tx + dx) * 10, y = (ty + dy) * 10;
+    const home = prov.houses.find(h => h.base === y + 9 && h.x0 <= x && h.x1 > x + 10);
+    assert(home, 'missing farm ' + n);
+    for (let i = 0; i < home.at.length; i += 4) {
+      const [u, v, w, h] = home.at.slice(i, i + 4);
+      for (let j = v; j < v + h; j++) for (let k = u; k < u + w; k++) {
+        assert(!road[j * WILD.W + k], 'farm ' + n + ' on the road at ' + k + ',' + j);
+        standing.add(j * WILD.W + k);
+      }
+    }
+    const chimney = provFarmChimney(x, y, n);
+    if (n === 3) assert(!chimney, 'smoke above the dovecote');
+    else {
+      assert(standing.has(chimney.y * WILD.W + chimney.x), 'chimney in the air');
+      assert(prov.smokes.some(s => s.x === chimney.x && s.y === chimney.y), 'no smoke at farm ' + n);
+    }
+  }
+  let rows = 0;
+  for (const w of prov.work) if (w.kind === 'hoe' && Math.hypot(w.x0 - WILD.TOWN.x, w.y - WILD.TOWN.y) < 120) {
+    for (let x = w.x0; x <= w.x1; x++) assert(!standing.has(w.y * WILD.W + x), 'a row runs into a farm at ' + x + ',' + w.y);
+    rows++;
+  }
+  assert(rows);
+  return farms.length + ' farms, ' + rows + ' rows';
+}));
+
 test('High Fells: the buttresses leave the gaps in the skyline and the moving shadow open', () => drawingGame()(function () {
   const paint = (stone, shape, seed) => {
     const rows = [], dots = [], R = (x, y, w, h, c) => {
@@ -4870,7 +4968,7 @@ test('Blackmere: the lilies flower in spring and summer and the ducks leave befo
 test('Blackmere: a turning road keeps every plank, including the narrow lane beside it', () => drawingGame()(function () {
   const band = new Uint8Array(100), dots = new Set();
   for (let i = 0; i < 10; i++) { band[i * 10 + i] = 1; band[i * 10 + 9 - i] = 2; }
-  const bog = provMereBrush((x, y, w, h) => {
+  const bog = provOffRoad((x, y, w, h) => {
     assert(w > 0 && h > 0);
     for (let i = x; i < x + w; i++) for (let j = y; j < y + h; j++) { assert(!band[j * 10 + i]); dots.add(j * 10 + i); }
   }, band, 10);
