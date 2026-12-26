@@ -692,7 +692,7 @@ const GUEST = {
   patrons: () => ({ door: 20, y: 176, wait: 330, point: null }),
   arena: () => ({ door: 20, y: 176, wait: 250, point: null }),
   facilities: () => ({ door: 20, y: 176, wait: 248, point: null }),
-  chronicle: () => ({ door: 20, y: 162, wait: 300, point: null }),
+  chronicle: () => ({ door: 20, y: 162, wait: 214, point: null }),
 };
 // How far up the picture he may walk: to the foot of the wall, where the ground of the place begins (guestTop), round
 // whatever stands on it (guestRects, below).
@@ -1369,6 +1369,210 @@ function villaPerson(role, man, T) {
   } else if (role === 'scout') { o.item = 'scroll'; o.far = Math.sin(T * 1.6) > 0 ? [6, -34] : [6, -21]; }
   else { o.item = 'bucket'; o.far = [7, -18 + Math.round(3 * Math.sin(T * 2))]; }
   return o;
+}
+
+// The press runs from the door to the column. Each pigeonhole has a cedar back and a little bronze label
+// on the lip, and each pair of doors below it has two ring pulls.
+function archivePress(R) {
+  R(4, 3, 374, 120, '#432617'); R(4, 3, 374, 104, '#251914');
+  for (let r = 0; r < 4; r++) {
+    const y = 6 + 26 * r;
+    R(6, y, 370, 23, '#3f2b1f'); R(6, y, 370, 4, '#261912'); R(6, y + 4, 370, 2, '#332116');
+    R(6, y + 18, 370, 5, '#573820'); R(6, y + 19, 370, 1, '#6e4b2d');
+    for (let c = 0; c < 12; c++) {
+      const x = 6 + c * 31;
+      R(x, y, 2, 23, '#281b14'); R(x + 2, y + 4, 2, 14, '#322017');
+      for (let i = 0; i < 2; i++) { R(x + 10 + i * 9, y + 3, 1, 15, '#342217'); R(x + 11 + i * 9, y + 6, 1, 12, '#483022'); }
+      R(x + 5, y + 20, 21, 1, '#8a5c37');
+    }
+  }
+  for (let c = 0; c <= 12; c++) {
+    const x = 4 + 31 * c;
+    R(x, 4, 2, 104, '#87522d'); R(x, 4, 1, 104, '#b27b44');
+    if (c === 12) break;
+    R(x + 2, 112, 28, 9, '#301d14');
+    for (const a of [x + 3, x + 17]) {
+      R(a, 113, 12, 7, '#79482a'); R(a, 113, 12, 1, '#99623a'); R(a + 1, 114, 10, 5, '#54301e'); R(a + 1, 118, 10, 1, '#663d24');
+      const u = a === x + 3 ? a + 8 : a + 2;
+      R(u, 115, 3, 3, '#c28b3c'); R(u + 1, 116, 1, 1, '#422819'); R(u, 115, 2, 1, '#f2cd75');
+    }
+  }
+  for (let r = 1; r <= 4; r++) {
+    const y = 3 + 26 * r;
+    R(3, y, 376, 3, '#794425'); R(3, y, 376, 1, '#c78d55'); R(3, y + 2, 376, 1, '#402318');
+    for (let c = 0; c < 12; c++) {
+      const x = 17 + 31 * c;
+      R(x, y, 7, 3, '#aa7132'); R(x, y, 7, 1, '#e6b862'); R(x + 2, y + 1, 3, 1, '#5d3921');
+    }
+  }
+  R(1, 0, 378, 6, '#582f1b'); R(1, 0, 378, 1, '#edb770'); R(2, 1, 376, 2, '#995a30');
+  for (let x = 5; x < 377; x += 6) { R(x, 2, 3, 3, '#c7894c'); R(x, 2, 2, 1, '#ffc775'); }
+  R(3, 121, 376, 2, '#332117'); R(3, 121, 376, 1, '#95613a');
+}
+
+// The lattice doors slide back as the rolls reach them.
+function archiveDoor(R) {
+  R(0, 0, 31, 101, '#5a2e1e'); R(1, 0, 29, 101, '#934325'); R(2, 0, 27, 101, '#b67037');
+  for (const v of [2, 54]) {
+    R(3, v, 25, 45, '#57311c'); R(4, v + 1, 23, 43, '#295044'); R(5, v + 2, 21, 41, '#1f3830');
+    for (let y = 0; y <= 40; y += 2) {
+      const dx = Math.abs(y % 16 - 8);
+      for (const x of [5, 15]) { R(x + dx, v + y + 2, 2, 2, '#886132'); R(x + 8 - dx, v + y + 2, 2, 2, '#af8144'); }
+    }
+    for (const x of [4, 25]) for (const y of [v + 1, v + 42]) R(x, y, 2, 2, '#e5bc68');
+  }
+  R(1, 48, 29, 5, '#853e29'); R(11, 47, 9, 7, '#61321b'); R(12, 48, 7, 5, '#c7903d'); R(13, 48, 5, 1, '#ffe096'); R(14, 50, 3, 2, '#70451e');
+}
+
+// Rolls seen end on, long deeds tied round the middle, and little stacks of wax tablets among them.
+// The number of the shelf fixes the binding so the older bundles stay put as the register grows.
+function archiveBundle(R, kind, layers) {
+  const cord = ['#a53b26', '#2c7262', '#a3362c', '#795278', '#3b6680', '#9c4c22'][kind];
+  for (let k = 0; k < layers; k++) {
+    const y = 17 - k * 6, wide = (kind + k * 2) % 6;
+    const end = (x, j) => {
+      const col = ['#e8c68a', '#eee0bc', '#cfa86d'][(j + kind + k) % 3];
+      R(x + 1, y + 1, 4, 5, '#301b13'); R(x + 1, y, 3, 5, col); R(x, y + 1, 5, 3, col);
+      R(x + 1, y, 2, 1, '#fff1ce'); R(x + 1, y + 4, 3, 1, '#a77b47'); R(x + 1, y + 2, 3, 1, '#a47a4c'); R(x + 2, y + 2, 1, 1, '#58361e');
+    };
+    if (wide === 1 || wide === 4) {
+      const x = wide === 1 ? 1 : 8;
+      end(x === 1 ? 23 : 1, 2);
+      R(x, y + 1, 20, 5, '#714e2d'); R(x, y, 19, 4, '#e5c285'); R(x + 1, y, 17, 1, '#fff0c3'); R(x + 1, y + 3, 18, 1, '#b6864b');
+      for (const u of [x + 5, x + 14]) R(u, y, 2, 5, cord);
+      R(x + 9, y + 1, 3, 4, '#fff2c6'); R(x + 9, y + 2, 2, 1, '#734229');
+    } else if (wide === 3) {
+      end(1, 0); end(7, 1);
+      R(13, y + 2, 15, 4, cord); R(13, y + 2, 15, 1, '#ffcb76'); R(14, y, 13, 2, '#bb7043'); R(16, y, 2, 5, '#653820'); R(25, y, 1, 5, '#693721');
+    } else {
+      for (let j = 0; j < 5 - k; j++) end(3 * k + j * 6, j);
+      const tag = 3 * k + ((kind + k) % (5 - k)) * 6 + 1;
+      R(tag, y + 2, 3, 4, cord); R(tag + 1, y + 2, 1, 2, '#ffd677');
+    }
+  }
+}
+function archiveShelves(E) {
+  placePanel(E, 'archive.press', 20, 19, 380, 123, archivePress);
+  // From the keeper's end, a row at the height of his hand first, then above, below and at the very top.
+  const count = Math.min(144, G.day + Math.floor(G.log.length / 2)), rows = [2, 1, 3, 0];
+  for (let cell = 0; cell < Math.min(48, count); cell++) {
+    const col = 11 - cell % 12, row = rows[Math.floor(cell / 12)], layers = 1 + Math.floor((count - cell - 1) / 48);
+    const kind = Math.floor(wildHash(col, row, 77) * 6);
+    placePanel(E, 'archive.rolls.' + kind + '.' + layers, 26 + 31 * col, 25 + 26 * row, 29, 23, R => archiveBundle(R, kind, layers));
+  }
+  for (const col of [0, 1, 6, 7]) if (count < 12 - col) placePanel(E, 'archive.door', 25 + col * 31, 25, 31, 101, archiveDoor);
+}
+
+// Each generation keeps its likeness as the marble weathers. The newest still has the red of the house
+// on its drape. When the first ledge fills, the older cases make way on the other side of the record.
+function archiveBust(R, n, fresh) {
+  const light = fresh ? '#fff9e7' : '#f2ead2', m = fresh ? '#fff0d8' : '#c5c1ac', d = fresh ? '#b6a788' : '#8b8a78', deep = fresh ? '#60452d' : '#4d493d';
+  const hair = n % 5, beard = [0, 3, 6, 7, 9].includes(n);
+  R(2, 16, 12, 2, deep); R(2, 16, 12, 1, light); R(5, 17, 6, 1, '#c49143');
+  R(1, 12, 14, 3, d); R(3, 11, 10, 5, m); R(6, 9, 4, 4, d); R(9, 11, 3, 2, deep);
+  R(1, 12, 4, 1, light); R(3, 11, 3, 1, light); R(12, 12, 3, 1, m);
+  for (let i = 0; i < 4; i++) { R(3 + 2 * i, 12 + i, 3, 1, fresh ? '#b0402b' : d); R(3 + 2 * i, 13 + i, 2, 1, i === 3 ? m : light); }
+  R(3, 12, 2, 2, fresh ? '#edb742' : deep); R(3, 12, 1, 1, fresh ? '#ffe9a0' : light);
+  // The cheek, eye sockets and nose turned a little to the light.
+  R(5, 2, 7, 7, m); R(6, 1, 5, 1, light); R(4, 5, 1, 3, d); R(11, 4, 1, 5, d); R(6, 9, 5, 1, d);
+  R(6, 3, 4, 2, light); R(6, 5, 5, 1, d); R(7, 5, 1, 1, deep); R(10, 5, 1, 1, deep);
+  R(9, 5, 1, 3, light); R(10, 6, 1, 2, d); R(8, 8, 2, 1, deep); R(8, 9, 2, 1, light);
+  if (beard) { R(5, 7, 2, 2, d); R(6, 8, 2, 2, deep); R(7, 9, 4, 2, d); R(8, 9, 1, 1, m); }
+  if (hair !== 2) {
+    R(5, 1, 7, 2, d); R(4, 2, 2, 4, d); R(5, 1, 2, 1, m); R(7, 0, 4, 1, m);
+    if (hair === 0 || hair === 3) for (const x of [5, 8, 11]) { R(x, 1, 2, 3, d); R(x, 1, 1, 1, light); }
+    if (hair === 3 || hair === 4) { R(3, 3, 2, 6, d); R(3, 4, 1, 3, m); R(6, 2, 3, 2, d); }
+    if (hair === 1) R(6, 1, 6, 1, light);
+  } else { R(4, 3, 2, 3, d); R(6, 2, 4, 1, light); }
+}
+function archiveLine(E) {
+  const { R } = E, gen = G.dynasty ? G.dynasty.gen : 1, shown = Math.min(10, gen);
+  for (let i = 0; i < 10; i++) {
+    const x = (i < 5 ? 26 : 293) + (i % 5) * 21;
+    if (i < shown) {
+      const n = (gen - shown + i) % 10, last = i === shown - 1;
+      placePanel(E, 'archive.bust.' + n + (last ? '.new' : '.old'), x, 1, 16, 18, B => archiveBust(B, n, last));
+    } else if (i >= 5) {
+      const c = ['#813d2b', '#4a6146', '#844e27', '#85302a', '#615139'][i - 5], y = 8 - i % 3;
+      R(x + 1, y, 14, 19 - y, c); R(x + 2, y, 2, 19 - y, shade(c, 1.3)); R(x + 12, y, 3, 19 - y, shade(c, 0.65));
+      R(x, y, 16, 2, '#8d5e36'); R(x, y, 16, 1, '#c39b5a'); R(x + 1, 17, 14, 1, '#c08c3c');
+      R(x + 7, y + 2, 2, 4, '#4f311f'); R(x + 6, y + 5, 4, 2, '#d6ac53'); R(x + 7, y + 5, 1, 1, '#ffe18a');
+    }
+  }
+}
+
+// The rails lean one dot in every rung. The keeper's assistant goes up four rungs, reaches into a
+// pigeonhole with a tied roll and comes back down. His feet and his shadow are off the floor.
+function archiveLadder(E, dark) {
+  placePanel(E, 'archive.ladder', 148, 27, 34, 115, R => {
+    for (let i = 0; i < 10; i++) {
+      const x = 1 + i, y = 109 - 12 * i, h = i ? 12 : 6;
+      R(x + 3, y, 17, 4, '#25160f'); R(x + 3, y, 17, 2, '#ab6e35'); R(x + 3, y, 17, 1, '#e9b365');
+      for (const u of [x, x + 18]) {
+        R(u - 1, y, 6, h, '#28180e'); R(u, y, 3, h, '#ae6229'); R(u, y, 1, h, '#ffc466');
+        R(u, y, 3, 2, '#66402b'); R(u + 1, y, 1, 1, '#ffc96b');
+        if (!i) { R(u - 1, y + 3, 5, 3, '#704122'); R(u - 1, y + 3, 5, 1, '#da9d47'); }
+        if (i === 9) { R(u, y - 1, 4, 4, '#ad792f'); R(u + 1, y, 2, 2, '#ffe599'); }
+      }
+    }
+  });
+  if (dark) return;
+  const t = E.T % 10, step = clamp(Math.min(t - 1.5, 8.5 - t) / 0.65, 0, 4), p = step % 1;
+  const rise = Math.floor(step) + p * p * (3 - 2 * p), reach = clamp(1.5 - Math.abs(t - 5) * 2, 0, 1);
+  const x = 160 + Math.round(rise), y = 124 - Math.round(12 * rise);
+  const hx = 5 + Math.round(8 * reach), hy = -21 - Math.round(11 * reach);
+  E.P(x, y, 1, { staff: true, aloft: true, moving: true, walk: step * Math.PI, tunic: '#4d8a80', stripe: '#edb960', hair: '#2a1c14', skin: TOWN_SKINS[1],
+    face: t < 5.8 ? 'up' : 'down', hand: [hx, hy], far: [9, -36 + Math.round(12 * (p - clamp((p - 0.65) / 0.35, 0, 1)))],
+    on(P, A) {
+      P(hx + 1, hy - 2, 10, 4, '#d7ad71'); A(hx + 1, hy - 2, 10, 1, '#fff0bf'); A(hx + 4, hy - 2, 2, 4, '#922819');
+      A(hx + 9, hy - 1, 2, 2, '#775531'); P(hx + 5, hy + 1, 2, 3, '#fee6ab'); A(hx + 5, hy + 2, 1, 1, '#85301b');
+    }
+  });
+}
+
+// Two sprigs tied with a red ribbon, one wreath to each victory.
+function archiveWreath(R, x, y, c) {
+  for (const d of [-1, 1]) {
+    R(x + d * 3 - 1, y - 3, 2, 5, '#566533');
+    for (const [a, b] of [[1, -4], [3, -3], [4, -1], [3, 1], [1, 2]]) {
+      R(x + d * a - 1, y + b, 2, 2, c); R(x + d * a - 1, y + b, 1, 1, '#dada76');
+    }
+    R(x + (d > 0 ? 0 : -2), y + 4, 2, 1, '#a13420');
+  }
+  R(x - 1, y + 3, 2, 1, '#ebb553');
+}
+
+// The keeper draws his reed along the last line, lifts it and brings it back. He sits six dots lower
+// than he stands, so the reed in his hand is raised by as much.
+function archiveKeeper(E) {
+  const { R, T } = E, t = T % 4, q = Math.floor(Math.min(1, t / 3) * 9), back = clamp(t - 3, 0, 1);
+  const hand = 16 - q + Math.round(9 * back), lift = Math.round(4 * Math.sin(Math.PI * back));
+  R(418, 161, 54, 2, 'rgba(0,0,0,.2)');
+  E.stands(162);
+  R(416, 145, 56, 3, '#844428'); R(416, 145, 56, 1, '#dc9a58'); R(416, 147, 56, 1, '#4c2a19'); R(418, 148, 52, 3, '#71381a');
+  R(422, 157, 44, 2, '#502c1c');
+  for (const u of [420, 465]) {
+    R(u, 150, 3, 12, '#582d1c'); R(u, 150, 1, 12, '#b37744'); R(u, 151, 3, 2, '#cb9b4a'); R(u, 160, 3, 1, '#cb9b4a');
+  }
+  // The roll, an ink pot and a stack of tablets at the other end of the table.
+  R(441, 138, 27, 7, '#eddaaa'); R(442, 138, 25, 1, '#fff1cc');
+  for (const x of [440, 466]) {
+    R(x, 137, 4, 8, '#b4885e'); R(x, 137, 2, 8, '#fdf0c6'); R(x, 137, 4, 2, '#d3a566'); R(x + 1, 137, 2, 1, '#805937');
+  }
+  for (const y of [139, 141, 143]) { R(445, y, 2, 1, '#a63b28'); R(448, y, 4, 1, '#917055'); R(453, y, 2, 1, '#917055'); }
+  R(457, 139, 7, 1, '#917055'); R(457, 141, 5, 1, '#917055');
+  if (q) R(457, 143, q, 1, '#382719');
+  R(435, 141, 4, 4, '#302522'); R(436, 140, 2, 2, '#4a4038'); R(435, 142, 4, 1, '#a67b3c'); R(435, 136, 1, 5, '#d5ac67');
+  for (let i = 0; i < 3; i++) {
+    R(417 + i % 2, 143 - i * 2, 10, 2, i % 2 ? '#5b321e' : '#833a2b'); R(417 + i % 2, 143 - i * 2, 9, 1, '#d59d59'); R(419, 143 - i * 2, 1, 2, '#4f2b1b');
+  }
+  R(428, 143, 6, 2, '#c9a04a'); R(428, 143, 6, 1, '#f3c878'); R(433, 142, 2, 1, '#c9a04a'); E.stands(); E.lamp(434, 141, 162);
+  E.P(478, 162, -1, { sit: true, staff: true, tunic: '#e8dcc0', hair: '#c9c2b2', skin: TOWN_SKINS[0], face: lift > 2 ? 'up' : 'down', hand: [hand, -23 - lift], cup: false,
+    on(P, A) {
+      P(-3, -26, 2, 8, '#79403e'); A(-3, -25, 1, 7, '#b85f3b');
+      for (let i = 0; i <= 10; i++) P(hand + 4 - Math.floor(i / 2), -25 - i - lift, 1, 1, i < 2 ? '#241c16' : '#9c682f');
+    }
+  });
 }
 
 const PLACE_SCENES = {
@@ -2952,32 +3156,9 @@ const PLACE_SCENES = {
     { const out = dark ? '#161d36' : E.night > 0.3 ? '#d8a070' : E.wx.over > 0.6 ? '#aab2ba' : '#dfe6dc', ground = dark ? '#0f121c' : E.night > 0.3 ? '#a8754a' : '#c9b990';
       R(0, 36, 14, 106, '#b8ad94'); R(0, 40, 10, 102, out); R(0, 114, 10, 28, ground); R(0, 112, 10, 2, dark ? '#131828' : shade(ground, 1.12)); R(3, 40, 4, 73, dark ? '#2a3048' : '#f4efe2'); R(6, 40, 1, 73, dark ? '#1c2238' : '#c9c2ae'); R(2, 112, 6, 2, dark ? '#2a3048' : '#d8d2c0');
       R(10, 40, 2, 102, '#8f8570'); R(12, 36, 2, 106, '#d6ccb4'); R(0, 36, 14, 2, '#d6ccb4'); R(0, 38, 12, 2, '#8f8570'); }
-    // the shelves: a press of dark wood from the door to the column, with a cornice over it and cupboards under it
-    R(24, 22, 372, 104, '#2a1d14');
-    for (let r = 0; r < 4; r++) { R(26, 25 + r * 26, 368, 3, 'rgba(0,0,0,.4)'); R(26, 40 + r * 26, 368, 8, 'rgba(255,214,150,.05)'); }
-    for (let c = 0; c <= 12; c++) { const x = 24 + c * 31; R(x, 22, 2, 104, WOOD); R(x, 22, 1, 104, LIGHT); if (c < 12) R(x + 2, 25, 1, 101, 'rgba(0,0,0,.3)'); }
-    for (let r = 0; r <= 3; r++) { const y = 22 + r * 26; R(24, y, 372, 3, WOOD); R(24, y, 372, 1, LIGHT); R(24, y + 2, 372, 1, DEEP); }
-    R(21, 19, 378, 3, LIGHT); R(21, 19, 378, 1, '#a8834a'); R(22, 22, 376, 1, DEEP); for (let x = 24; x < 396; x += 6) R(x, 21, 3, 1, DEEP);
-    R(24, 129, 372, 13, '#5a4026'); R(24, 129, 372, 1, 'rgba(0,0,0,.35)'); R(24, 140, 372, 2, '#3a2a1a');
-    for (let c = 0; c < 12; c++) { const x = 26 + c * 31; R(x + 1, 131, 27, 8, '#4f3820'); R(x + 1, 131, 27, 1, '#3a2814'); R(x + 1, 131, 1, 8, '#3a2814'); R(x + 1, 138, 27, 1, '#7a5c34'); R(x + 27, 131, 1, 8, '#7a5c34'); R(x + 14, 131, 1, 8, '#3a2814'); R(x + 11, 134, 2, 2, GILT); R(x + 16, 134, 2, 2, GILT); }
-    R(22, 126, 376, 3, WOOD); R(22, 126, 376, 1, LIGHT); R(22, 128, 376, 1, DEEP);
-    // a roll for every few entries, its end outward and its label hanging from it: the shelves at a man's hand fill
-    // first, from the keeper's end, and a long history fills the wall
-    { const rolls = Math.min(144, Math.floor(G.log.length / 2) + G.day), ROWS = [2, 1, 3, 0];
-      for (let i = 0; i < rolls; i++) { const cell = i % 48, k = Math.floor(i / 48), x0 = 26 + (11 - cell % 12) * 31 + k * 3, y = 43 + ROWS[Math.floor(cell / 12)] * 26 - k * 4;
-        for (let j = 0; j < 5 - k; j++) { const x = x0 + j * 6, v = wildHash(cell * 3 + k, j, 77), c = v > 0.66 ? '#efe6cf' : v > 0.33 ? ROLL : '#d3c7a4';
-          R(x + 1, y, 3, 5, c); R(x, y + 1, 5, 3, c); R(x + 1, y, 2, 1, '#fbf6e6'); R(x + 2, y + 4, 2, 1, '#a89c7c'); R(x + 2, y + 2, 1, 1, WOOD);
-          if (v * 7 % 1 > 0.55) R(x + 2, y + 5, 1, 2, v > 0.5 ? '#a02d22' : '#d9cfb4'); } } }
-    // a ladder to the high shelves, and by day the keeper's boy on it, putting a roll back
-    for (const x of [150, 166]) { R(x, 30, 2, 112, LIGHT); R(x, 30, 1, 112, '#a8834a'); }
-    for (let y = 40; y < 140; y += 12) { R(152, y, 14, 2, '#a8834a'); R(152, y + 2, 14, 1, 'rgba(0,0,0,.3)'); }
-    if (!dark) { const up = Math.sin(T * 0.7) > 0; E.P(159, 124, 1, { tunic: '#b8a070', hair: '#2a1c14', skin: TOWN_SKINS[1], hand: up ? [9, -33] : [8, -22], held: { to: up ? [11, -33] : [10, -22], c: '#efe6cf', tip: '#efe6cf' } }); }
-    // the line of the house: a bust for each generation, on top of the shelves, and the boxes the oldest rolls are kept in
-    { const gen = Math.min(5, G.dynasty ? G.dynasty.gen : 1);
-      for (let i = 0; i < gen; i++) { const bx = 34 + i * 22, last = i === gen - 1, m = last ? '#eee8d8' : '#b9ae98', md = last ? '#c9c2ae' : '#8f8a78';
-        R(bx + 1, 17, 8, 2, '#8f8570'); R(bx, 12, 10, 5, m); R(bx, 12, 10, 1, last ? '#ffffff' : '#cfc5b0'); R(bx + 7, 13, 3, 4, md); R(bx + 3, 10, 4, 2, md); R(bx + 2, 5, 6, 6, m); R(bx + 2, 5, 6, 2, md); R(bx + 7, 7, 1, 4, md); R(bx + 3, 8, 1, 1, '#5a4a3a'); R(bx + 6, 8, 1, 1, '#5a4a3a'); } }
-    for (const [x, c] of [[290, '#7a4a2a'], [304, '#5e4426'], [342, '#7a2a2a'], [368, '#6b5a3a']]) { R(x, 9, 10, 10, c); R(x, 9, 2, 10, shade(c, 1.25)); R(x + 8, 9, 2, 10, shade(c, 0.75)); R(x - 1, 8, 12, 2, shade(c, 1.15)); R(x, 14, 10, 1, GILT); }
-    R(318, 16, 14, 3, '#7a2a2a'); R(318, 16, 14, 1, '#c9b28a'); R(320, 13, 11, 3, '#5e4426'); R(320, 13, 11, 1, '#c9b28a');
+    archiveShelves(E);
+    archiveLine(E);
+    archiveLadder(E, dark);
     E.sign(210, 14, $t('places.PLACE_SCENES.chronicle.week_day_wins_won_losses_lost', { day: G.day, wins: G.tally.wins, losses: G.tally.losses }));
     // a column where the shelves end, with a lamp on a bracket
     E.column(400, 12, 127); R(399, 62, 10, 1, '#6b5020'); R(402, 60, 6, 2, GILT); R(402, 60, 6, 1, '#e8c870');
@@ -2992,11 +3173,19 @@ const PLACE_SCENES = {
       R(474, 20, 2, 34, '#5e4c3a'); R(440, 36, 70, 2, '#5e4c3a'); R(457, 20, 1, 34, '#5e4c3a'); R(492, 20, 1, 34, '#5e4c3a'); R(440, 45, 70, 1, '#5e4c3a'); R(440, 28, 70, 1, '#5e4c3a');
       R(445, 49, 7, 5, '#b5623c'); R(445, 49, 2, 5, '#c9764a'); R(444, 48, 9, 1, '#c9764a'); R(444, 43, 9, 5, '#4f7a3a'); R(446, 41, 5, 2, '#5d8a44'); R(444, 44, 2, 2, '#6f9a52');
       R(434, 54, 82, 3, '#ddd3b8'); R(434, 54, 82, 1, '#f0e8d0'); R(436, 57, 78, 1, 'rgba(0,0,0,.25)'); }
-    // the dead of the house: an urn each, on the shelf under the window
-    R(416, 71, 122, 3, WOOD); R(416, 71, 122, 1, LIGHT); R(416, 74, 122, 1, 'rgba(0,0,0,.3)'); for (const x of [420, 475, 531]) { R(x, 74, 3, 4, DEEP); R(x, 78, 2, 2, DEEP); }
-    G.fallen.slice(-9).forEach((f, i) => { const x = 428 + i * 13; R(x - 3, 61, 7, 10, '#4a4e56'); R(x - 4, 63, 9, 5, '#4a4e56'); R(x - 3, 61, 2, 10, '#6c727a'); R(x - 4, 65, 9, 1, GILT); R(x - 2, 59, 5, 2, '#5c6068'); R(x - 1, 57, 3, 2, '#7d8288'); R(x + 2, 66, 2, 5, '#33363c'); });
+    // Each of the last nine has a lidded urn with two handles and a fillet. The shelf ends short of
+    // the board of crowns, so even the ninth is visible.
+    R(416, 71, 108, 3, WOOD); R(416, 71, 108, 1, LIGHT); R(416, 74, 108, 1, 'rgba(0,0,0,.3)');
+    for (const x of [420, 469, 518]) { R(x, 74, 3, 4, DEEP); R(x, 78, 2, 2, DEEP); R(x, 74, 2, 1, GILT); }
+    G.fallen.slice(-9).forEach((f, i) => {
+      const x = 422 + i * 12, c = i % 2 ? '#504247' : '#384456', hi = i % 2 ? '#94614b' : '#74868c';
+      for (const u of [x - 5, x + 3]) { R(u, 62, 3, 4, '#c59754'); R(u + 1, 63, 1, 2, '#43322c'); }
+      R(x - 2, 61, 5, 10, c); R(x - 3, 63, 7, 5, c); R(x - 2, 63, 2, 5, hi); R(x + 2, 64, 2, 3, '#282733');
+      R(x - 3, 60, 7, 2, hi); R(x - 1, 58, 3, 2, GILT); R(x - 3, 61, 7, 1, '#e4b966');
+      R(x - 3, 65, 7, 1, GILT); R(x, 65, 1, 3, '#f1d596'); R(x - 3, 70, 7, 1, '#312622');
+    });
     if (G.fallen.length) E.sign(476, 84, $t('places.PLACE_SCENES.chronicle.length_fallen', { length: G.fallen.length }));
-    { const mine = (G.laurels || []).filter(x => !x.hid).length; for (let i = 0; i < Math.min(4, mine); i++) E.wreath(424 + i * 10, 96, '#a8c860'); if (mine) E.sign(440, 110, $t('places.PLACE_SCENES.chronicle.mine_laurel_v', { mine, v: mine === 1 ? '' : 'S' }), true); }      // the laurels your men have taken
+    { const mine = (G.laurels || []).filter(x => !x.hid).length; for (let i = 0; i < Math.min(4, mine); i++) archiveWreath(R, 423 + i * 11, 96, '#a8c860'); if (mine) E.sign(440, 110, $t('places.PLACE_SCENES.chronicle.mine_laurel_v', { mine, v: mine === 1 ? '' : 'S' }), true); }      // the laurels your men have taken
     // on the far wall a map of the province, coloured in as far as you have walked it: the sea down one side of it, the
     // town a red dot, and the country green outward from there
     // This picture also appears in the guides. Reading them before the first expedition must not create a map.
@@ -3011,26 +3200,32 @@ const PLACE_SCENES = {
     // the festival crowns of the house, hung on a board over the map
     { const n = typeof trophies === 'function' ? trophies() : 0;
       R(524, 77, 56, 2, WOOD); R(524, 77, 56, 1, LIGHT); if (n) { R(524, 55, 56, 22, '#33241a'); R(524, 55, 56, 1, LIGHT); R(524, 55, 1, 22, LIGHT); }
-      for (let i = 0; i < Math.min(10, n); i++) E.wreath(530 + (i % 5) * 11, 61 + Math.floor(i / 5) * 10, i % 2 ? '#8ab04a' : '#a8c860');
+      for (let i = 0; i < Math.min(10, n); i++) archiveWreath(R, 530 + (i % 5) * 11, 61 + Math.floor(i / 5) * 10, i % 2 ? '#8ab04a' : '#a8c860');
       if (n) E.sign(552, 51, $t('places.PLACE_SCENES.arena.festival_crowns_n', { n }), true); }
     if (G.won) { for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2 + 0.26; R(Math.round(497 + Math.cos(a) * 9) - 2, Math.round(99 + Math.sin(a) * 9) - 1, 4, 3, k % 2 ? '#8ab04a' : '#b8d070'); } R(494, 108, 6, 2, '#e8b545'); R(493, 110, 2, 4, '#a02d22'); R(499, 110, 2, 4, '#a02d22'); }      // the laurel, if you have won it
     E.floor(142, '#806a50', '#665038', 'tiles');
     // a rug under the keeper's table
     E.bare(() => { R(404, 152, 126, 24, '#7a2a2a'); R(404, 152, 126, 1, '#e8b545'); R(404, 175, 126, 1, '#e8b545'); R(406, 154, 122, 1, '#5a1c1c'); R(406, 173, 122, 1, '#5a1c1c'); for (let x = 412; x < 524; x += 12) { R(x, 163, 6, 2, '#c9a21e'); R(x + 2, 161, 2, 6, '#c9a21e'); R(x + 6, 157, 2, 2, '#d9cfb4'); R(x + 6, 169, 2, 2, '#d9cfb4'); } for (let y = 153; y < 176; y += 2) { R(402, y, 2, 1, '#d9cfb4'); R(530, y, 2, 1, '#d9cfb4'); } });
-    // a lamp on a tall stand of bronze before the shelves, and another further along
-    for (const x of [92, 250]) { E.stands(152); R(x - 5, 151, 12, 2, 'rgba(0,0,0,.2)'); R(x - 4, 150, 10, 2, '#6b5020'); R(x - 2, 148, 6, 2, '#8a6a2a'); R(x, 92, 2, 56, '#b6832c'); R(x + 1, 92, 1, 56, '#7a5a1e'); for (const y of [104, 122, 138]) { R(x - 1, y, 4, 2, GILT); R(x - 1, y, 4, 1, '#e8c870'); } R(x - 3, 90, 8, 2, GILT); R(x - 3, 90, 8, 1, '#e8c870'); R(x - 1, 88, 4, 2, '#8a6a2a'); E.stands(); E.lamp(x + 1, 87, 152); }
-    // the keeper of the rolls at his table in the light of the window, writing: the roll open before him, his ink, his
-    // tablets and his lamp
-    { const X = 478, Y = 162, write = Math.round((T * 3) % 8);
-      R(X - 60, Y - 1, 54, 2, 'rgba(0,0,0,.2)');
-      E.P(X, Y, -1, { sit: true, tunic: '#e8dcc0', hair: '#c9c2b2', skin: TOWN_SKINS[0], hand: [12 + (Math.sin(T * 5) > 0 ? 1 : 0), -19], cup: false });
-      E.stands(Y); R(X - 62, Y - 17, 56, 3, LIGHT); R(X - 62, Y - 17, 56, 1, '#a8834a'); R(X - 62, Y - 14, 56, 1, DEEP); R(X - 60, Y - 13, 52, 2, WOOD); R(X - 58, Y - 11, 3, 11, WOOD); R(X - 58, Y - 11, 1, 11, LIGHT); R(X - 13, Y - 11, 3, 11, WOOD); R(X - 13, Y - 11, 1, 11, LIGHT); R(X - 55, Y - 5, 42, 2, DEEP);
-      R(X - 36, Y - 19, 26, 2, '#f1ead8'); R(X - 38, Y - 20, 3, 3, ROLL); R(X - 38, Y - 20, 3, 1, '#fbf6e6'); R(X - 11, Y - 20, 3, 3, ROLL); R(X - 11, Y - 20, 3, 1, '#fbf6e6'); for (let q = 0; q < 5; q++) R(X - 34 + q * 4, Y - 19, 3, 1, '#9a8a68'); R(X - 34, Y - 18, 2 + write * 2, 1, '#5a4a30');
-      R(X - 43, Y - 20, 3, 3, '#2a2420'); R(X - 43, Y - 20, 3, 1, '#4a4038'); R(X - 42, Y - 23, 1, 3, '#c9b28a');
-      R(X - 60, Y - 19, 9, 2, '#7a2a2a'); R(X - 60, Y - 20, 9, 1, '#c9b28a'); R(X - 59, Y - 22, 8, 2, '#5e4426'); R(X - 59, Y - 23, 8, 1, '#c9b28a');
-      R(X - 50, Y - 19, 6, 2, GILT); R(X - 50, Y - 19, 6, 1, '#e8c870'); R(X - 45, Y - 20, 2, 1, GILT); E.stands(); E.lamp(X - 44, Y - 21, Y); }
+    // The dark rim of each bronze lamp stands out even against a full shelf of papyrus.
+    for (const x of [92, 250]) {
+      E.stands(152); R(x - 5, 151, 12, 2, 'rgba(0,0,0,.2)'); R(x - 4, 150, 10, 2, '#6b5020'); R(x - 2, 148, 6, 2, '#bc8636');
+      R(x - 1, 92, 4, 56, '#452b17'); R(x, 92, 2, 56, '#986221'); R(x, 92, 1, 56, '#daa044');
+      for (const y of [104, 122, 138]) { R(x - 2, y, 6, 3, '#4e301d'); R(x - 1, y, 4, 2, GILT); R(x - 1, y, 4, 1, '#ffe5a1'); }
+      R(x - 3, 90, 8, 4, '#4e311e'); R(x - 5, 88, 12, 3, '#382118'); R(x - 4, 88, 10, 2, '#ba762e'); R(x - 4, 88, 9, 1, '#ffe396');
+      R(x - 2, 90, 6, 2, '#9e682b'); R(x - 2, 90, 2, 2, '#efb449'); R(x - 1, 86, 4, 2, '#794525'); E.stands(); E.lamp(x + 1, 87, 152);
+    }
+    archiveKeeper(E);
     // the champion's cup on a block of stone, while a man of yours holds the title
-    if (typeof titleYours === 'function' && titleYours()) { E.stands(164); R(538, 163, 16, 2, 'rgba(0,0,0,.2)'); R(540, 150, 12, 14, '#b8ad94'); R(540, 150, 2, 14, '#d6ccb4'); R(550, 150, 2, 14, '#8f8570'); R(538, 148, 16, 3, '#d6ccb4'); R(538, 150, 16, 1, '#a39a80'); R(539, 162, 14, 2, '#a39a80'); R(542, 138, 8, 7, '#e8b545'); R(542, 138, 8, 2, '#fff0b0'); R(548, 140, 2, 5, '#b6832c'); R(545, 145, 2, 3, '#b6832c'); R(543, 147, 6, 1, '#e8b545'); R(540, 139, 2, 4, '#e8b545'); R(550, 139, 2, 4, '#e8b545'); E.stands(); E.sign(546, 176, $t('places.PLACE_SCENES.chronicle.the_title_name', { name: G.title.name.toUpperCase() }), true); }
+    if (typeof titleYours === 'function' && titleYours()) {
+      E.stands(164); R(538, 163, 16, 2, 'rgba(0,0,0,.2)'); R(540, 150, 12, 14, '#b8ad94'); R(540, 150, 2, 14, '#d6ccb4'); R(550, 150, 2, 14, '#8f8570');
+      R(538, 148, 16, 3, '#d6ccb4'); R(538, 150, 16, 1, '#a39a80'); R(539, 162, 14, 2, '#a39a80'); R(542, 153, 8, 6, '#7c6139'); R(543, 154, 6, 1, '#e0b352'); R(544, 156, 4, 1, '#d1ae6a');
+      for (const x of [538, 550]) { R(x, 138, 4, 1, '#ffd769'); R(x, 142, 4, 1, '#bd8030'); R(x === 538 ? x : x + 3, 139, 1, 3, '#e7aa42'); }
+      R(541, 137, 10, 6, '#e8b545'); R(541, 137, 10, 1, '#fff0b0'); R(548, 138, 3, 5, '#b6832c'); R(542, 138, 2, 4, '#ffdf73');
+      R(543, 143, 6, 2, '#db9c2a'); R(545, 139, 2, 3, '#aa3521'); R(545, 145, 2, 3, '#e8b545'); R(542, 147, 8, 1, '#ffdc69');
+      E.stands();
+      // At the foot of the rug the champion's name stays clear of the way out.
+      E.sign(456, 184, $t('places.PLACE_SCENES.chronicle.the_title_name', { name: G.title.name.toUpperCase() }), true);
+    }
     // a box of rolls by the table, and the keeper's cat asleep where the sun falls on the floor
     { const x = 404; E.stands(166); R(x - 6, 165, 13, 2, 'rgba(0,0,0,.2)'); for (const [dx, dy] of [[-4, 0], [0, -2], [3, 1]]) { R(x + dx, 148 + dy, 3, 6 - dy, ROLL); R(x + dx, 148 + dy, 3, 1, '#fbf6e6'); R(x + dx + 1, 149 + dy, 1, 1, WOOD); } R(x - 5, 153, 11, 13, '#7a4a2a'); R(x - 5, 153, 2, 13, '#94603a'); R(x + 4, 153, 2, 13, '#5a341c'); R(x - 5, 156, 11, 1, GILT); R(x - 5, 163, 11, 1, GILT); E.stands(); }
     E.animal('cat', 374, 178, 1, { c: '#c98a4a', seed: 8, lie: true, open: true });
