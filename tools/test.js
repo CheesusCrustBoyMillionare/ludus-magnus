@@ -4613,6 +4613,76 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Province ground: eight soils, with the road and the turf changing together across a border', () => drawingGame()(function () {
+  const rgb = c => c.slice(1).match(/../g).map(h => parseInt(h, 16));
+  assert(PROV_SOIL.length === WILD_REGIONS.length);
+  for (const row of PROV_SOIL) {
+    const [grass, hay, wood, hill, road] = row.map(rgb);
+    assert(row.length === 6 && new Set(row).size === 6 && hay[1] > grass[1] && grass[1] > wood[1]);
+    assert(road[0] > road[1] && hill[0] > wood[0]);
+    for (const c of row) assert(!provWet(...rgb(c), true), 'a dry colour would move with the water: ' + c);
+  }
+  for (const [a, row] of PROV_SOIL.entries()) {
+    const b = (a + 1) % PROV_SOIL.length, w = PROV_SOIL.map(() => [0, 0, 0, 0]);
+    w[a] = [1, 0.5, 0.5, 0]; w[b] = [0, 0.5, 0.5, 1];
+    const colour = provGroundMix([a, a, b, b], w);
+    for (let q = 0; q < 5; q++) {
+      assert(colour(q, 0) === row[q] && colour(q, 3) === PROV_SOIL[b][q]);
+      assert(colour(q, 1) === colour(q, 2), 'a hard edge between countries');
+      const first = rgb(row[q]), last = rgb(PROV_SOIL[b][q]);
+      assert(rgb(colour(q, 1)).every((v, i) => v === Math.round((first[i] + last[i]) / 2)));
+    }
+  }
+}));
+
+test('Province ground: the light breaks over the turf, dark grass stays dry and the pools keep their water in every season', () => drawingGame()(function () {
+  const cv = document.createElement('canvas'), W = cv.width = 96, H = cv.height = 127, c = cv.getContext('2d');
+  const proto = Object.getPrototypeOf(c), get = proto.getImageData, band = new Uint8Array(W * H);
+  const palette = [[86, 132, 86], [148, 174, 66], [234, 199, 130], [212, 149, 85], [20, 143, 154], [60, 100, 78]];
+  for (let i = 0; i < band.length; i++) if ((i % W >> 4) === 3) band[i] = 1;
+  const paint = se => {
+    const out = new Uint8ClampedArray(W * H * 4);
+    proto.getImageData = function (x, y, w, h) {
+      const img = get.call(this, x, y, w, h);
+      for (let i = 0; i < w * h; i++) {
+        img.data.set(palette[i % w >> 4], i * 4); img.data[i * 4 + 3] = 255;
+      }
+      return img;
+    };
+    c.putImageData = (img, x, y) => out.set(img.data, y * W * 4);
+    try { Array.from(provGround(cv, band, se)); } finally { proto.getImageData = get; }
+    return out;
+  };
+  const days = [0, 1, 2, 3].map(paint), again = paint(0);
+  assert(days[0].every((v, i) => v === again[i]), 'repainting moved the light');
+  for (const d of days) {
+    const tones = palette.map(() => new Set());
+    for (let i = 0; i < band.length; i++) {
+      const q = i % W >> 4, j = i * 4;
+      assert(d[j + 3] === 255 && provWet(d[j], d[j + 1], d[j + 2], true) === (q >= 4), 'a missing strip or a moving bank');
+      tones[q].add(d[j + 1]);
+    }
+    assert(tones.slice(0, 5).every(set => set.size > 5) && tones[5].size === 1, 'flat ground or a weedy pool turned bright');
+  }
+}));
+
+test('Province ground: the two courses of stone on a bridge run either way, with their joints apart and their deck dry', () => drawingGame()(function () {
+  for (const wide of [false, true]) {
+    const upper = [], lower = [];
+    for (let i = 0; i <= 30; i++) provSpan((x, y, w, h, c) => {
+      const u = wide ? x : y, v = wide ? y : x, width = wide ? w : h, height = wide ? h : w;
+      if (u <= i && i < u + width) for (const [at, row] of [[-2, upper], [1, lower]]) if (v <= at && at < v + height) row[i] = c;
+    }, wide ? i : 0, wide ? 0 : i, i, 30, wide);
+    assert(upper.length === 31 && lower.length === 31 && new Set(upper).size > 1 && new Set(lower).size > 1);
+    for (const row of [upper, lower]) for (const c of row) {
+      const v = parseInt(c.slice(1), 16);
+      assert(!provWet(v >> 16, (v >> 8) & 255, v & 255, true), 'the deck moves with the water');
+    }
+    const seam = (row, i) => row[i] !== row[i - 1] && row[i] !== row[i + 1];
+    for (let i = 1; i < 30; i++) assert(!seam(upper, i) || !seam(lower, i), 'a joint runs across the bridge');
+  }
+}));
+
 test('Province minimap: terrain keeps its ink under the changing survey, with the shore, roads and high ground distinct', () => drawingGame()(function () {
   newGame();
   const M = wildMap(), L = wildLand(), tiles = L.t.slice(), proto = Object.getPrototypeOf(document.createElement('canvas').getContext('2d'));

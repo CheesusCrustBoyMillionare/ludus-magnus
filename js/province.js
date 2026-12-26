@@ -788,7 +788,35 @@ function provGreater({ R, house, lmSoft, lmDab, lmRock }) {
 }
 
 // ---------- the country, painted once ----------
-const TILE_COL = ['#7e9a4b', '#5d7f3f', '#93985c', '#5f7a4c', '#d8c48a', '#cdae78', '#8a6a3a', '#86a250', '#4f8fb8', '#8a8478'];      // in the order of the T_ kinds in wilds.js
+// In the order of WILD_REGIONS. Grass, hay, the floor of the wood, the open hill,
+// the earth of the roads and the bare stone above the turf.
+const PROV_SOIL = [
+  ['#b5b458', '#c3cb67', '#526a35', '#b9a55c', '#c98956', '#ac9076'],      // Salt Shore
+  ['#618e56', '#8bb760', '#35533a', '#838c5b', '#c08051', '#77736b'],      // Greywood
+  ['#a1a251', '#b6bc62', '#596c36', '#b49d67', '#d9b28a', '#bba38a'],      // Quarry Hills
+  ['#568456', '#77ac62', '#375840', '#6d8054', '#ae8051', '#76695a'],      // Blackmere
+  ['#779060', '#92aa6a', '#406245', '#81866d', '#c9a27e', '#797b84'],      // High Fells
+  ['#94ae42', '#b3c94e', '#406632', '#ab994f', '#d49555', '#9e8968'],      // Home Fields
+  ['#7b9246', '#9db956', '#495e39', '#948555', '#c59860', '#756561'],      // Barrow Downs
+  ['#7ba83f', '#a7ca49', '#346338', '#92a047', '#de9b57', '#a38d6a'],      // Long Meadows
+];
+// The road takes its dust from either side. Mix it in the same measure as
+// the turf, even where a tile and its neighbours belong to different regions.
+function provGroundMix(regT, regW) {
+  const rgb = PROV_SOIL.map(row => row.map(c => { const v = parseInt(c.slice(1), 16); return [v >> 16, (v >> 8) & 255, v & 255]; }));
+  const mixed = PROV_SOIL[0].map(() => []);
+  return (q, i) => {
+    const own = regT[i];
+    if (regW[own][i] >= 0.999) return PROV_SOIL[own][q];
+    if (mixed[q][i]) return mixed[q][i];
+    let r = 0, g = 0, b = 0;
+    for (let n = 0; n < regW.length; n++) {
+      const w = regW[n][i]; if (!w) continue;
+      const p = rgb[n][q]; r += p[0] * w; g += p[1] * w; b += p[2] * w;
+    }
+    return (mixed[q][i] = '#' + ((1 << 24) | (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b)).toString(16).slice(1));
+  };
+}
 // One bough, dark underneath, with broken edges where the light catches it. The same little clusters must
 // come back when the tree is reflected or a traveller walks behind it, so their shape goes by the spot.
 function provBough(R, x, y, r, tones) {
@@ -833,7 +861,8 @@ function provSpan(R, x, y, i, length, wide) {
   }
   const block = (a, b, w, h, c) => wide ? R(x + a, y + b, w, h, c) : R(x + b, y + a, h, w, c);
   block(0, -7, 1, 14, '#683c25');
-  block(0, -6, 1, 12, i % 5 === 0 ? '#d8a867' : '#f5c784');
+  block(0, -6, 1, 12, i % 5 === 0 ? '#b97746' : '#edb978');
+  block(0, -4, 1, 4, (i + 2) % 5 === 0 ? '#cf935b' : '#ffdc92');
   for (const side of [-6, 4]) {
     block(0, side, 1, 1, i % 4 === 0 ? '#d39c66' : '#ffebba');
     block(0, side + 1, 1, 1, '#a2623a');
@@ -891,16 +920,16 @@ function* provGround(land, band, se) {
     }
     return a;
   };
-  const drift = step => {
+  const drift = (step, height) => {
     let a, b = row(0, step);
     return y => {
-      const v = y % step;
-      if (!v) { a = b; b = row(y + step, step); }
-      const f = v / step;
+      const v = y % height;
+      if (!v) { a = b; b = row(y + height, step); }
+      const f = v / height;
       return x => a[x] + (b[x] - a[x]) * f;
     };
   };
-  const field = drift(40), patch = drift(11), tuft = drift(4);
+  const field = drift(53, 37), patch = drift(16, 9), tuft = drift(5, 3);
   for (let top = 0; top < H; top += rows) {
     const hh = Math.min(rows, H - top);
     brush.drawImage(land, 0, top, W, hh, 0, 0, W, hh);
@@ -915,21 +944,26 @@ function* provGround(land, band, se) {
           // Stagger the joints of the flagstones. The narrower lanes are still beaten earth.
           const edge = way === 1 && (!band[y * W + x - 1] || !band[y * W + x + 1] || !band[(y - 1) * W + x] || !band[(y + 1) * W + x]);
           const joint = (x + 2 * Math.floor(y / 3)) % 5 === 0 || y % 3 === 0;
-          const l = edge ? -41 : way === 2 ? 0 : joint ? -13 : y % 3 === 1 ? 33 : 15;
+          const l = edge ? -47 : way === 2 ? -5 : joint ? -18 : y % 3 === 1 ? 32 : 11;
           d[i] = r + l + grain * 15; d[i + 1] = g + l + grain * 19; d[i + 2] = b + l * 0.8 + grain * 14;
-        } else if (g > b + 24 && g > 78 && g > r - 9) {
-          const sun = (light(x) - 0.5) * 1.4 + (leaf(x) - 0.5) * 0.66 + (tip(x) - 0.5) * 0.42;
-          const blade = grain > 0.94 ? 37 : grain < 0.08 ? -31 : (grain - 0.5) * 23;
-          const a = se === 3 ? 0.42 : 1, warm = Math.max(0, sun);
-          d[i] = r + (sun * 92 + warm * 36 + blade + 4) * a;
-          d[i + 1] = g + (sun * 72 + blade * 0.86 + 12) * a;
-          d[i + 2] = b + (blade * 0.32 - sun * 24 - 12) * a;
-          if (se < 2 && g > 130 && leaf(x) > 0.58 && tip(x) > 0.45 && grain < 0.095) {
-            const red = light(x) + grain * 3 > 0.62;
-            d[i] = 255; d[i + 1] = red ? 52 : 244; d[i + 2] = red ? 26 : grain < 0.04 ? 82 : 204;
+        } else if (g > b + 18 && g > 66 && g > r - 45 && b <= r + 12) {
+          // Keep the colours of the different soils in the shade. The same sun
+          // falls on a whole bank at once, broken into shorter strokes of grass.
+          const bank = light(x) - 0.5, sprig = leaf(x), tipLight = tip(x);
+          const sun = bank * 1.18 + (sprig - 0.5) * 0.66 + (tipLight - 0.5) * 0.31;
+          const step = Math.round(sun * 6 + (grain - 0.5) * 0.55), gold = Math.max(0, step - 1);
+          const blade = grain > 0.96 ? 23 : grain < 0.06 ? -18 : (grain - 0.5) * 12;
+          const a = (se === 3 ? 0.38 : 1) * Math.min(1, (g - b - 18) / 22, (g - r + 45) / 34, (g - 66) / 42);
+          d[i] = r + (step * 10 + gold * 4 + blade) * a;
+          d[i + 1] = g + (step * 9 + blade * 0.85 + 4) * a;
+          // Dark turf by a pool must stay out of the colours provWet reads as water.
+          d[i + 2] = Math.min(d[i] + 12, b + (step * 2 + blade * 0.45 - 3) * a);
+          if (se < 2 && g > 140 && g > r + 6 && sprig > 0.6 && tipLight > 0.49 && grain < 0.075) {
+            const red = bank + grain * 3 > 0.23;
+            d[i] = red ? 240 : 255; d[i + 1] = red ? 89 : 236; d[i + 2] = red ? 48 : grain < 0.03 ? 107 : 197;
           }
         } else if (b > r + 30 && g > r + 35 && b >= g - 14) {
-          const shine = (light(x) - 0.5) * 68 + (leaf(x) - 0.5) * 36 + (grain - 0.5) * 17;
+          const shine = (light(x) - 0.5) * 47 + (leaf(x) - 0.5) * 30 + (grain - 0.5) * 12;
           d[i] = r + shine * 0.28; d[i + 1] = g + shine; d[i + 2] = Math.max(d[i + 1] - 13, b + shine * 0.74);      // keep the shallows in the range provWet reads
         }
       }
@@ -1042,16 +1076,10 @@ function* provLandSteps(fresh, se) {
   }
   // what is grown on each plot, and what divides it from the next
   const crop = (tx, ty) => Math.floor(h(Math.floor(tx / 4), Math.floor(ty / 3), 71) * 11), walled = (tx, ty) => h(Math.floor(tx / 4), Math.floor(ty / 3), 72) > 0.6;
-  // Each region's grass, meadow and woodland floor has a colour of its own; where two regions meet the line between
-  // them is ragged (regT: which country each tile is), and the colours are mixed across it (regW, below), so that one
-  // country runs into the next instead of stopping at a fence, or in a litter of squares of the two colours.
+  // Give each tile a region with a ragged edge (regT). Mix the colours
+  // across that edge (regW) so that one country runs into the next.
   const REG_NAMES = WILD_REGIONS.map(q => q.name), regT = new Uint8Array(TW * TH);
   for (let ty = 0; ty < TH; ty++) { if (!(ty & 15)) yield; for (let tx = 0; tx < TW; tx++) regT[ty * TW + tx] = REG_NAMES.indexOf(wildRegion(tx * 10 + 5 + (wildNoise(tx / 6, ty / 6, 801) - 0.5) * 220 + (wildNoise(tx / 2, ty / 2, 803) - 0.5) * 70 + (h(tx, ty, 805) - 0.5) * 50, ty * 10 + 5 + (wildNoise(tx / 6, ty / 6, 802) - 0.5) * 220 + (wildNoise(tx / 2, ty / 2, 804) - 0.5) * 70 + (h(ty, tx, 806) - 0.5) * 50)); }
-  const GROUND = {
-    'The Home Fields': ['#a3ad42', '#b4bb52', '#446438', '#a29c54'], 'The Long Meadows': ['#91b43e', '#aac94a', '#336341', '#98a044'], 'The Salt Shore': ['#b1ad52', '#bec263', '#546f3b', '#baa15c'],
-    'Greywood': ['#74905a', '#7e9a62', '#52705a', '#88925f'], 'The Quarry Hills': ['#8c9a50', '#96a458', '#627a3e', '#9b9865'], 'The High Fells': ['#7c9462', '#869e6a', '#4f7448', '#868e61'],
-    'The Barrow Downs': ['#6c9246', '#769c4e', '#4c7238', '#819253'], 'Blackmere': ['#6a8a52', '#74945a', '#4a6a48', '#848e59'],
-  };
   // How much of each country a tile is (regW, a list to each country): the countries of the tiles round it, taken over
   // five tiles every way, so that from one country to the next it goes over a little at a time, across a hundred paces.
   // The ground is coloured by it; and so is whatever a country lays over its ground, its water or its woods (shareOf),
@@ -1072,16 +1100,7 @@ function* provLandSteps(fresh, se) {
     f.of = of;
     return f;
   };
-  // the colour of the ground of a tile, of one of four sorts (0 grass, 1 meadow, 2 the floor of a wood, 3 hill): its
-  // country's own, or where countries meet, so much of each
-  const groundRGB = REG_NAMES.map(n => GROUND[n].map(c => { const v = parseInt(c.slice(1), 16); return [v >> 16, (v >> 8) & 255, v & 255]; })), groundMixed = [[], [], [], []];
-  const groundOf = (q, i) => {
-    let c = groundMixed[q][i]; if (c) return c;
-    const own = regT[i];
-    if (regW[own][i] >= 0.999) c = GROUND[REG_NAMES[own]][q];
-    else { let r = 0, g = 0, b = 0; for (let n = 0; n < REG_NAMES.length; n++) { const w = regW[n][i]; if (w > 0) { const p = groundRGB[n][q]; r += p[0] * w; g += p[1] * w; b += p[2] * w; } } c = '#' + ((1 << 24) | (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b)).toString(16).slice(1); }
-    return (groundMixed[q][i] = c);
-  };
+  const groundOf = provGroundMix(regT, regW);
   // which country's wood a tile of wood is: its own, or where countries meet, one or another of them by lot, as often
   // as the tile is of each; so that one wood thins out into the next, and its trees do not stop at a line either
   const woodReg = (tx, ty) => { const i = ty * TW + tx, own = regT[i]; if (regW[own][i] >= 0.999) return REG_NAMES[own]; let r = h(tx, ty, 1961), q = 0; for (; q < REG_NAMES.length - 1; q++) { r -= regW[q][i]; if (r < 0) break; } return REG_NAMES[q]; };
@@ -1090,7 +1109,6 @@ function* provLandSteps(fresh, se) {
   // so the land round a range runs up into it, and there is no line where the green stops. How far in a tile is (in
   // tiles, from the nearest ground that is not mountain) is worked out once for the whole map, and taken over the tile
   // and its neighbours with a little noise, so that the change comes in drifts and not in rings.
-  const PEAK_ROCK = { 'The High Fells': '#868b8f', 'The Quarry Hills': '#a8a18c', 'The Barrow Downs': '#77725f' };
   const pkIn = new Uint8Array(TW * TH);
   { const far = 9, d = (x, y) => (x < 0 || y < 0 || x >= TW || y >= TH ? far : pkIn[y * TW + x]);
     for (let i = 0; i < TW * TH; i++) pkIn[i] = L.t[i] === T_PEAK ? far : 0;
@@ -1115,8 +1133,17 @@ function* provLandSteps(fresh, se) {
   const pairAt = {}, peakPairS = (tx, ty) => pairAt[ty * TW + tx] || (pairAt[ty * TW + tx] = blendOver(tx, ty, peakPair));
   const peakMix = {};
   const amongPeaks = (tx, ty) => { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const x = tx + dx, y = ty + dy; if (x >= 0 && y >= 0 && x < TW && y < TH && pkIn[y * TW + x]) return true; } return false; };
-  const peakPair = (tx, ty) => { const reg = REG_NAMES[regT[ty * TW + tx]], g = GROUND[reg]; return g ? [g[3], PEAK_ROCK[reg] || TILE_COL[T_PEAK]] : [TILE_COL[T_PEAK], TILE_COL[T_PEAK]]; };
-  const ground = (k, tx, ty) => { tx = Math.max(0, Math.min(TW - 1, tx)); ty = Math.max(0, Math.min(TH - 1, ty)); const i = ty * TW + tx; return k === T_GRASS ? groundOf(0, i) : k === T_MEADOW ? groundOf(1, i) : k === T_FOREST ? groundOf(2, i) : k === T_HILL ? groundOf(3, i) : k === T_PEAK ? (pr => mixHex(pr[0], pr[1], bare(tx, ty)))(peakPairS(tx, ty)) : TILE_COL[k]; };
+  const peakPair = (tx, ty) => { const g = PROV_SOIL[regT[ty * TW + tx]]; return [g[3], g[5]]; };
+  const ground = (k, tx, ty) => {
+    if (k === T_SAND) return '#eac782';
+    if (k === T_MARSH) return '#587653';
+    tx = Math.max(0, Math.min(TW - 1, tx)); ty = Math.max(0, Math.min(TH - 1, ty));
+    if (k === T_PEAK) {
+      const [turf, rock] = peakPairS(tx, ty);
+      return mixHex(turf, rock, bare(tx, ty));
+    }
+    return groundOf(k === T_GRASS ? 0 : k === T_MEADOW ? 1 : k === T_FOREST ? 2 : 3, ty * TW + tx);
+  };
   // The ground a road runs over is that of the country it crosses: turf in the fields, and where it climbs through the
   // hills, theirs. (The ribbon of the road cuts the corners of the squares it is reckoned in, and what shows in those
   // corners should be the hillside, not a patch of lawn: least of all in winter, when the one is white and the other green.)
@@ -1127,7 +1154,7 @@ function* provLandSteps(fresh, se) {
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const o = at(tx + dx, ty + dy); if ((!dx && !dy) || o === T_ROAD || o === T_BRIDGE || o === T_WATER) continue; n++; of[o === T_PEAK ? T_HILL : o]++; }
     let under = T_GRASS; for (const k of [T_HILL, T_MARSH, T_FOREST, T_SAND, T_MEADOW]) if (of[k] * 2 > n) under = k;
     return (underAt[i] = under); };
-  const col = (k, tx, ty) => k === T_WATER ? (deep(tx, ty) ? '#3f7dab' : '#5a9cc6') : k === T_BRIDGE ? '#5a9cc6' : tint(ground(k === T_ROAD ? roadUnder(tx, ty) : k, tx, ty), tone(tx, ty));
+  const col = (k, tx, ty) => k === T_WATER ? (deep(tx, ty) ? '#306f98' : '#3b9eac') : k === T_BRIDGE ? '#3b9eac' : tint(ground(k === T_ROAD ? roadUnder(tx, ty) : k, tx, ty), tone(tx, ty));
 
   const alike = (c1, c2) => { const p = parseInt(c1.slice(1), 16), q = parseInt(c2.slice(1), 16); return Math.abs((p >> 16) - (q >> 16)) <= 2 && Math.abs(((p >> 8) & 255) - ((q >> 8) & 255)) <= 2 && Math.abs((p & 255) - (q & 255)) <= 2; };
   for (let ty = 0; ty < TH; ty++) { yield; for (let tx = 0; tx < TW; tx++) {
@@ -1300,8 +1327,8 @@ function* provLandSteps(fresh, se) {
   // ground, from none to all: see shareOf. The peat hides the bottom. stained: with the two of them laid on as well; where
   // a whole tile of water is painted they are laid over it afterwards.)
   const waterRGB = (depth, sea, pe, co, stained) => {
-    const dt = Math.max(0, Math.min(1, (depth - 1.7) / 2.4)), c = sea ? [34 - 19 * dt, 156 - 66 * dt, 182 - 40 * dt] : [15 - 7 * dt, 151 - 68 * dt, 150 - 46 * dt], mix = (r, g, b2, f) => { c[0] += (r - c[0]) * f; c[1] += (g - c[1]) * f; c[2] += (b2 - c[2]) * f; };
-    if (depth < 1.6) { const f = Math.min(1, (1.6 - depth) / 1.2) * (sea ? 0.56 : 0.45) * (1 - pe); mix(108, 236, 212, f); }
+    const dt = Math.max(0, Math.min(1, (depth - 1.7) / 2.4)), c = sea ? [33 - 18 * dt, 151 - 67 * dt, 175 - 43 * dt] : [20 - 10 * dt, 143 - 69 * dt, 154 - 50 * dt], mix = (r, g, b2, f) => { c[0] += (r - c[0]) * f; c[1] += (g - c[1]) * f; c[2] += (b2 - c[2]) * f; };
+    if (depth < 1.6) { const f = Math.min(1, (1.6 - depth) / 1.2) * (sea ? 0.56 : 0.45) * (1 - pe); mix(120, 224, 203, f); }
     else if (depth > 2.6) mix(8, 24, 70, Math.min(0.26, (depth - 2.6) * 0.05));
     if (stained) { mix(58, 62, 28, 0.32 * pe); if (!sea) mix(214, 228, 242, 0.14 * co); }
     return c;
@@ -1314,8 +1341,13 @@ function* provLandSteps(fresh, se) {
   // climbing across the grain of the map runs straight up the slant instead of in steps, and a corner is rounded; then
   // the whole is laid as one band of even width, with a darker verge where the wheels have not been.
   const isRd = k => k === T_ROAD || k === T_BRIDGE;
-  const ROAD_REG = { 'The Quarry Hills': '#e2cda3', 'The High Fells': '#b99d80', 'Blackmere': '#987750', 'The Salt Shore': '#ebc789', 'Greywood': '#b88552', 'The Long Meadows': '#e9aa61', 'The Barrow Downs': '#dbb178' };
-  const roadCol = (tx, ty) => { const dT = Math.hypot(tx - tx0, ty - ty0), rr = REG_NAMES[regT[ty * TW + tx]]; return at(tx, ty) === T_BRIDGE ? '#8a6a3a' : dT < 9 ? '#c4bca6' : ROAD_REG[rr] ? tint(ROAD_REG[rr], 0.97 + h(tx, ty, 1081) * 0.06) : dT > 70 ? '#c2a674' : '#cdae78'; };
+  // The dust of the road changes with the soil on either hand. The paving at the
+  // gate and the timber where it reaches a bridge have colours of their own.
+  const roadCol = (tx, ty) => {
+    if (at(tx, ty) === T_BRIDGE) return '#946439';
+    if (Math.hypot(tx - tx0, ty - ty0) < 9) return '#c4b398';
+    return tint(groundOf(4, ty * TW + tx), 0.97 + h(tx, ty, 1081) * 0.06);
+  };
   const midCache = new Map();
   const roadMid = (tx, ty) => {
     const key = ty * TW + tx; if (midCache.has(key)) return midCache.get(key);
@@ -2089,7 +2121,7 @@ function* provLandSteps(fresh, se) {
     if (straight === 'h') { A = [Math.min(...bxs) - 1, bys[0]]; Z = [Math.max(...bxs) + 1, bys[0]]; }
     else if (straight === 'v') { A = [bxs[0], Math.min(...bys) - 1]; Z = [bxs[0], Math.max(...bys) + 1]; }
     const legs = [[A, Z]]; if (!straight) for (const e of ends) if (e !== A && e !== Z && Math.min(Math.hypot(e[0] - A[0], e[1] - A[1]), Math.hypot(e[0] - Z[0], e[1] - Z[1])) > 2) legs.push([e, [Math.round((A[0] + Z[0]) / 2), Math.round((A[1] + Z[1]) / 2)]]);      // a third road coming onto it: a spur to the middle
-    const ST = [{ deck: '#8a6a3a', line: '#77592e', rail: '#5f4622', lit: '#a8834a', post: '#4a3620' }, null, { deck: '#6b4f2c', line: '#5a4326', rail: '#3a2a1c', lit: '#7a5a34', post: '#3a2a1c' }][B.style] || null;
+    const ST = [{ deck: '#ae7039', line: '#754428', rail: '#5f4622', lit: '#deaa61', post: '#4a3620' }, null, { deck: '#6b4f2c', line: '#5a4326', rail: '#3a2a1c', lit: '#a07647', post: '#3a2a1c' }][B.style] || null;
     for (const [P, Q] of legs) {
       // from the edge of the one road tile to the edge of the other, so that it stands on both banks
       const ax = P[0] * 10 + 5, ay = P[1] * 10 + 5, zx = Q[0] * 10 + 5, zy = Q[1] * 10 + 5, wide = Math.abs(zx - ax) >= Math.abs(zy - ay), n = Math.max(Math.abs(zx - ax), Math.abs(zy - ay)), sx = Math.sign(zx - ax), sy = Math.sign(zy - ay);
