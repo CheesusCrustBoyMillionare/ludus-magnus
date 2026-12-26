@@ -1512,9 +1512,9 @@ function provCrossing(R, x, y, i, length, wide, style, over) {
 // the wind goes over them in summer and the ice takes them in winter.
 const MERE_WATER = ['#13363e', '#154f52', '#538986'];
 
-// The plank road runs out beyond the middle of its tiles at a bend.
-// Leave every plank clear of the pools and the growth on their banks.
-function provMereBrush(R, band, width) {
+// A road may run beyond the middle of its tiles at a bend. Leave
+// every plank and paving stone clear of the growth along its edges.
+function provOffRoad(R, band, width) {
   return (x, y, w, h, c) => {
     for (let v = y; v < y + h; v++) {
       let first = x;
@@ -2101,29 +2101,75 @@ function provFruitTree(R, x, y, se, olive, pear) {
   R(x - side * 2, y - 4, 1, 1, fruit); R(x + side, y - 5, 1, 1, fruit); R(x, y - 3, 1, 1, fruit);
   if (!se) { R(x + side, y - 6, 1, 1, '#fff9ed'); R(x - side, y - 4, 1, 1, '#fff9ed'); }
 }
+// The kitchen gardens run in long beds, with the plants on one drill
+// staggered against the next. The beans climb a hurdle above the leaves.
+function provHomeBeds(R, x, y, c, se) {
+  const flax = c === 4, beans = c === 5, gold = se === 2 && beans;
+  R(x, y, 10, 10, flax ? '#658737' : '#926239');
+  for (let j = 0; j < 10; j += 5) {
+    const row = (y + j) / 5;
+    R(x, y + j, 10, 1, flax ? '#516630' : '#634124');
+    R(x, y + j + 1, 10, 1, flax ? '#89a748' : '#bc8f55');
+    if (beans) {
+      R(x, y + j + 1, 10, 1, '#6b3f1e');
+      R(x + 1, y + j, 7, 1, '#cc9851');
+    }
+    for (let i = 1; i < 9; i += 3) {
+      const u = x + i + (row & 1), v = y + j + 3, r = wildHash(u, v, 3084);
+      R(u - 1, v, 3, 2, gold ? '#69451e' : '#314c22');
+      R(u - 1, v - 1, 3, 2, gold ? '#a27a32' : r < 0.4 ? '#639838' : '#51812f');
+      R(u - 1, v - 1, 2, 1, gold ? '#edd082' : '#a3cb55');
+      if (flax) {
+        R(u, v - 2, 1, 2, '#7caa44');
+        if (r > 0.13) R(u, v - 2, 1, 1, r < 0.48 ? '#9893d0' : '#e1e0ff');
+        if (r > 0.72) R(u + 1, v - 1, 1, 1, '#fff4dc');
+      } else if (beans) {
+        R(u, v - 3, 1, 5, '#693c22'); R(u, v - 3, 1, 1, '#ffda85');
+        R(u, v - 2, 2, 1, gold ? '#c89c43' : '#92b846');
+        if (r > 0.36) R(u + 1, v - 1, 1, 2, gold ? '#fada79' : '#c6da66');
+      } else if (c === 9 && r > 0.55) {
+        R(u, v, 2, 2, '#d76a20'); R(u, v, 1, 1, '#ffbe44');
+      } else R(u, v, 1, 1, '#b6d65c');
+    }
+  }
+}
+
+// The light picks out a few paired ears above the rows. At the first
+// planting there are just two green leaves to each tuft.
+function provHomeEars(R, x, y, crop, across) {
+  const green = crop === 'green', wheat = crop === 'wheat';
+  for (let q = 0; q < 6; q++) {
+    const i = 1 + Math.floor(wildHash(x, y + q, 3480) * 8), j = 2 + Math.floor(wildHash(x + q, y, 3481) * 7);
+    const u = x + (across ? j : i), v = y + (across ? i : j);
+    R(u, v, 1, 2, green ? '#4f7b2d' : wheat ? '#ab742f' : '#b49447');
+    R(u, v - 1, 1, 2, green ? '#aaca52' : wheat ? '#ffdd70' : '#f1d581');
+    R(u + 1, v, 1, 1, green ? '#d0e474' : '#fff1ac');
+  }
+}
+
 function provPlot(R, x, y, c, se, pl, a, mid) {
   if (c <= 2 || c === 6) {
     const across = pl < 0.4 && c !== 2, crop = c === 2 ? 'plough' : c === 1 ? 'green' : se === 2 ? 'stubble' : c === 6 ? 'barley' : 'wheat';
     for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) {
       R(x + i, y + j, 1, 1, provDrill(crop, across ? x + i : y + j, across ? y + j : x + i, wildHash(x + i, y + j, 3083), false));
     }
+    if (crop === 'green' || crop === 'wheat' || crop === 'barley') provHomeEars(R, x, y, crop, across);
     if (crop === 'stubble' && a > 0.72) provStook(R, x + 5, y + 8);
-    if (crop === 'plough' && a > 0.92) { R(x + 3, y + 4, 2, 1, '#1c1310'); R(x + 6, y + 6, 2, 1, '#1c1310'); R(x + 4, y + 3, 1, 1, '#1c1310'); }
+    if (crop === 'plough') {
+      // Clods are turned up on the lip of the furrow. A few roots and
+      // broken stalks are still caught in them after the harvest.
+      for (let j = 1; j < 10; j++) if ((y + j) % 4 === 0) {
+        const u = x + 1 + Math.floor(wildHash(x, y + j, 3484) * 6);
+        R(u, y + j - 1, 2, 1, '#bb9160'); R(u + 1, y + j, 2, 1, '#735034');
+        if (wildHash(u, y + j, 3485) > 0.55) R(u + 2, y + j - 1, 1, 1, '#e0bd74');
+      }
+    }
   } else if (c === 7) provVines(R, x, y, se, pl);
   else if (c === 8) { R(x, y, 10, 10, '#87a653'); provFruitTree(R, x + 3 + (y / 10 % 2) * 3, y + 8, se, false, pl > 0.5); }
   else if (c === 10) {
     R(x, y, 10, 10, '#8fb05a'); if (a > 0.6) { R(x + 4, y + 4, 1, 3, '#7a9840'); R(x + 5, y + 3, 1, 2, '#b5d270'); }
     if (mid) { R(x + 2, y + 5, 6, 3, '#67442a'); R(x + 2, y + 5, 6, 1, '#c1975b'); R(x + 3, y + 6, 4, 1, '#7da0ae'); }
-  } else {
-    R(x, y, 10, 10, c === 4 ? '#759942' : '#937040');
-    for (let j = 1; j < 10; j += 3) for (let i = 1; i < 10; i += 3) {
-      const u = x + i, v = y + j, n = wildHash(u, v, 3084);
-      R(u - 1, v, 3, 2, '#3c612a'); R(u - 1, v, 2, 1, '#77a546'); R(u, v - 1, 1, 1, '#b6d65c');
-      if (c === 4) R(u, v, 1, 1, n > 0.5 ? '#c1b2cc' : '#f7ebfc');      // flax in flower
-      else if (c === 5) { R(u, v - 1, 1, 3, '#704624'); R(u + 1, v, 1, 1, '#a2c54e'); }      // beans on poles
-      else if (c === 9 && n > 0.55) { R(u, v, 2, 2, '#d76a20'); R(u, v, 1, 1, '#ffbe44'); }      // gourds
-    }
-  }
+  } else provHomeBeds(R, x, y, c, se);
 }
 // The little stock of the fields, seen over a rail or cropping the grass.
 function provSmallStock(R, x, y, kind, left) {
@@ -2143,6 +2189,52 @@ function provPen(R, x, y, pig, pair) {
   if (pair) provSmallStock(R, x + 3, y + 6, pig ? 'pig' : 'goat', true);
   provSmallStock(R, x + (pair ? 6 : 5), y + 7, pig ? 'pig' : 'goat', false); rail(y + 9);
 }
+// Worn limestone with a band of red facing the road. Poppies grow
+// between the stones in spring and summer, hips linger into autumn.
+function provHomeVerge(R, house, x, cx, foot, se, stone) {
+  if (stone) {
+    R(cx - 2, foot, 6, 1, 'rgba(46,28,14,.32)');
+    house(foot);
+    R(cx - 2, foot - 2, 5, 2, '#877354'); R(cx - 2, foot - 2, 4, 1, '#e3c78f');
+    R(cx - 1, foot - 7, 3, 5, '#b79b71'); R(cx - 1, foot - 7, 2, 5, '#f4dfb5');
+    R(cx - 1, foot - 6, 3, 1, '#ae3b21'); R(cx - 1, foot - 6, 1, 1, '#ed7e43');
+    R(cx - 1, foot - 7, 2, 1, '#fff2c9'); R(cx, foot - 4, 1, 1, '#826540');
+    house();
+  }
+  for (let i = 0; i < 10; i++) {
+    const u = x + i, a = wildHash(u, foot, 3482);
+    if (a < 0.17 || (stone && Math.abs(u - cx) <= 1)) continue;
+    const v = foot - Math.floor(a * 3);
+    R(u, v, 1, foot - v + 1, '#3c5821'); R(u, v, 1, 1, '#8ba23f');
+    if (se !== 3 && a > 0.64) R(u, v - 1, 1, 1, se === 2 ? '#bf4c22' : a > 0.8 ? '#e74225' : '#ffecad');
+  }
+}
+
+// A patch of trodden earth at each door, and the stones laid across
+// it to keep the mud outside. The two courts on the south road face
+// the same way, one to either side of the passing carts.
+function provFarmYard(R, x, y, n) {
+  const apron = (dx, width) => {
+    const cx = x + dx;
+    for (let j = 0; j < 7; j++) {
+      const w = 2 + Math.round(width * Math.sqrt(1 - j * j / 38)), v = y + 7 + j;
+      R(cx - w, v, w * 2, 1, j < 4 ? 'rgba(166,119,59,.87)' : 'rgba(193,153,83,.66)');
+      for (let q = 0; q < 4; q++) {
+        const u = cx - w + Math.floor(wildHash(cx + q, v, 3483) * (2 * w - 1));
+        R(u, v, q % 2 + 1, 1, q < 2 ? '#a17442' : '#dbb877');
+      }
+    }
+    R(cx - 2, y + 10, 5, 1, '#e3c58c'); R(cx, y + 11, 1, 1, '#876440');
+    R(cx - 1, y + 12, 3, 1, '#edd099');
+  };
+  if (n === 4) { apron(-14, 6); apron(26, 5); }
+  else apron([15, 8, 4, 3][n], [10, 12, 9, 9][n]);
+}
+
+function provFarmChimney(x, y, n) {
+  return n === 3 ? null : { x: x + [13, 3, 3, 0, -17][n], y: y - [6, 5, 7, 0, 6][n] };
+}
+
 // The five farms by the town. The thatch is tied down over the eaves of
 // the byre. The other roofs have half-round tiles along their ridges.
 function provFarmstead(R, x, y, n) {
@@ -2156,11 +2248,17 @@ function provFarmstead(R, x, y, n) {
     }
     const door = l + ((w - 3) >> 1);
     R(door - 1, b - 5, 5, 1, '#825032'); R(door, b - 4, 3, 4, '#382013'); R(door + 2, b - 4, 1, 4, '#75462a'); R(door, b, 3, 1, '#d6bb85');
-    if (w > 8) { R(l + 1, t + 1, 2, 2, '#4c3123'); R(l + 1, t + 3, 2, 1, '#f2dcaa'); }
+    // The sun lights the ends of the tiles and the shutter on the yard side.
+    for (let i = 1; i < w - 1; i += 3) R(l + i, t - 2, 1, 1, thatch ? '#f7d47e' : '#fd9550');
+    if (w > 8) {
+      R(l + 1, t + 1, 2, 2, '#4c3123'); R(l + 1, t + 3, 2, 1, '#f2dcaa');
+      R(l, t + 1, 1, 2, '#497045'); R(l, t + 1, 1, 1, '#86a453');
+      R(l + w - 2, b - 3, 1, 2, '#935337'); R(l + w - 3, b - 3, 1, 1, '#ecac63');
+    }
   };
   if (n === 0) {
-    wing(0, 9, 11, 7, '#efdcb4'); provBale(R, x + 15, y + 8, true);
-    R(x + 2, y - 5, 2, 3, '#8a4830'); R(x + 2, y - 5, 1, 3, '#d39362');
+    // Leave the end of the hoed row clear behind the rick.
+    wing(10, 9, 11, 7, '#efdcb4'); provBale(R, x + 1, y + 9, true);
   } else if (n === 1) {
     wing(0, 9, 18, 6, '#dcc393', true); R(x + 12, y + 4, 5, 5, '#4b2d18'); R(x + 12, y + 7, 5, 1, '#ba8b4c'); R(x + 14, y + 4, 1, 5, '#966439');
     provPen(R, x + 20, y - 1, true, true);
@@ -2174,11 +2272,21 @@ function provFarmstead(R, x, y, n) {
     for (let j = -4; j <= 2; j += 3) { R(x + 1, y + j, 5, 1, '#b79768'); for (const i of [1, 4]) R(x + i, y + j - 1, 1, 1, '#4d3224'); }
     R(x + 2, y - 12, 3, 1, '#f6f3d7'); R(x + 4, y - 13, 1, 1, '#f6f3d7');
   } else {
-    wing(1, 5, 9, 6, '#efdab1'); wing(14, 5, 8, 5, '#fff0cd');
-    R(x - 2, y + 9, 27, 1, 'rgba(38,22,10,.32)'); R(x - 2, y + 4, 26, 5, '#a88c6d'); R(x - 2, y + 4, 26, 1, '#eee0bb');
-    for (let j = 5; j < 9; j += 2) for (let i = j - 6; i < 22; i += 4) R(x + i, y + j, 3, 1, '#d3bf9a');
-    R(x + 8, y + 3, 6, 1, '#75341f'); R(x + 9, y + 4, 4, 5, '#55321e'); R(x + 10, y + 5, 1, 4, '#a56b39'); R(x + 12, y + 5, 1, 4, '#925129');
-    R(x + 24, y - 2, 1, 11, '#4a3320'); R(x + 22, y - 6, 5, 6, '#2d5027'); R(x + 23, y - 8, 3, 7, '#477734'); R(x + 23, y - 7, 1, 5, '#789643');
+    // The south road and the strip worked beside it run between the wings.
+    wing(-19, 9, 11, 7, '#efdab1'); wing(22, 9, 9, 6, '#fff0cd');
+    for (const dx of [-26, 31]) {
+      const u = x + dx;
+      R(u, y + 5, 7, 4, '#a88c6d'); R(u, y + 5, 7, 1, '#eee0bb');
+      R(u + 1, y + 6, 3, 1, '#d3bf9a'); R(u + 3, y + 8, 3, 1, '#d3bf9a');
+      R(u + 2, y + 2, 3, 7, '#c7ad83'); R(u + 2, y + 2, 1, 6, '#ffebc4'); R(u + 1, y + 1, 5, 2, '#75341f'); R(u + 2, y, 3, 2, '#d56230');
+    }
+    R(x + 33, y - 2, 1, 3, '#4a3320'); R(x + 31, y - 6, 5, 6, '#2d5027'); R(x + 32, y - 8, 3, 7, '#477734'); R(x + 32, y - 7, 1, 5, '#789643');
+  }
+  const hearth = provFarmChimney(x, y, n);
+  if (hearth) {
+    const u = hearth.x, v = hearth.y;
+    R(u - 1, v, 2, 4, '#8a4830'); R(u - 1, v, 1, 3, '#e6ac73');
+    R(u - 2, v, 4, 1, '#673622'); R(u - 2, v, 2, 1, '#bf6439');
   }
 }
 
@@ -2645,6 +2753,7 @@ function* provLandSteps(fresh, se) {
   // The small things lying about are made, not stamped: a stone is one of eight builds in the rock of its country, a
   // log one of eight, a bush one of seven, and each takes its size and place from the spot it lies in.
   const quarryHills = $t('province.provMarks.the_quarry_hills');
+  const homeFields = $t('province.provMarks.the_home_fields');
   const highFells = $t('province.provMarks.the_high_fells');
   const rockPal = reg => reg === quarryHills ? ['#d2cbb6', '#b3ac98', '#8f8876'] : reg === highFells ? [FELL_STONE.lit, FELL_STONE.mid, FELL_STONE.dark] : reg === 'The Barrow Downs' ? ['#b8b4a0', '#8c8676', '#5f5a4c'] : reg === 'Blackmere' ? ['#8a8a7a', '#6a6a5c', '#4a4a40'] : reg === 'The Salt Shore' ? ['#c8c0a8', '#a39a8a', '#7d7668'] : ['#bdb8ac', '#9a958a', '#6b665c'];
   // The winter sheet reads these colours back from the finished land.
@@ -2934,7 +3043,7 @@ function* provLandSteps(fresh, se) {
   // Their water is darker in Blackmere, and goes over to that across the border like everything else the country does
   // to its water (see shareOf). Three colours: the rim, the water, and the light on it.
   const POOLS = [['#3d5a52', '#4f7470', '#7a9a98'], ['#34504a', '#44665e', '#6a8a82']], poolSet = {};
-  const blackmere = $t('province.provMarks.blackmere'), bog = provMereBrush(R, roadBand, TW * 10);
+  const blackmere = $t('province.provMarks.blackmere'), offRoad = provOffRoad(R, roadBand, TW * 10);
   const blackMarsh = (tx, ty) => at(tx, ty) === T_MARSH && wildRegion(tx * 10 + 5, ty * 10 + 5) === blackmere;
   const poolCols = (x, y) => {
     if (blackMarsh(x / 10, y / 10)) return MERE_WATER;
@@ -3155,15 +3264,15 @@ function* provLandSteps(fresh, se) {
       if (m1 < 0.7) {
         if (mz === 0) {
           const mere = (ax, ay) => at(ax, ay) === T_WATER || (at(ax, ay) === T_MARSH && ax >= 30 && zq(wildNoise(ax / 7, ay / 7, 1040), 6) === 0 && h(ax, ay, 1041) < 0.7); const iw = mere(tx - 1, ty) ? 0 : 1 + Math.floor(m2 * 2), ie = mere(tx + 1, ty) ? 0 : 1 + Math.floor(m3 * 2), inn = mere(tx, ty - 1) ? 0 : 1 + Math.floor(m3 * 2), is = mere(tx, ty + 1) ? 0 : 1 + Math.floor(m2 * 2); R(x + iw, y + inn + (inn ? 1 : 0), 10 - iw - ie, 10 - inn - is - (inn ? 1 : 0) - (is ? 1 : 0), pw0[0]); R(x + iw + (iw ? 1 : 0), y + inn, 10 - iw - ie - (iw ? 1 : 0) - (ie ? 1 : 0), 10 - inn - is, pw0[0]); R(x + (iw ? iw + 1 : 0), y + (inn ? inn + 1 : 0), 10 - (iw ? iw + 1 : 0) - (ie ? ie + 1 : 0), 10 - (inn ? inn + 1 : 0) - (is ? is + 1 : 0), pw0[1]); lakeInto(tx, ty, x, y);
-          if (black) provMereFloat(bog, x, y, se, m2, m3);
+          if (black) provMereFloat(offRoad, x, y, se, m2, m3);
           else { R(x + 2 + Math.floor(m2 * 4), y + 3 + Math.floor(m3 * 3), 3, 1, pw0[2]); if (m3 > 0.8) { R(x + 5, y + 6, 3, 2, '#5f8f4a'); R(x + 6, y + 6, 1, 1, m2 > 0.5 ? '#f4d0d8' : '#f4f4f0'); } else if (m3 < 0.1) { R(x + 3, y + 5, 2, 1, '#6a5a3a'); R(x + 5, y + 5, 1, 1, '#2f6a3a'); R(x + 6, y + 6, 1, 1, '#6a5a3a'); } }      // open water, lilies on it, a duck and her young
         }
-        else if (black && mz === 1) provMereReeds(bog, x, y, se);
+        else if (black && mz === 1) provMereReeds(offRoad, x, y, se);
         else if (black && mz === 2) {
           const mud = marshIs(2);
-          provMereCreek(bog, x, y, [mud(tx, ty - 1), mud(tx + 1, ty), mud(tx, ty + 1), mud(tx - 1, ty)]);
+          provMereCreek(offRoad, x, y, [mud(tx, ty - 1), mud(tx + 1, ty), mud(tx, ty + 1), mud(tx - 1, ty)]);
         }
-        else if (black && mz === 5) provMereBog(bog, x, y, se, m2);
+        else if (black && mz === 5) provMereBog(offRoad, x, y, se, m2);
         else if (mz === 1) for (let q = 0, n = 6 + Math.floor(m2 * 4); q < n; q++) { const rx0 = x + Math.floor(h(tx, ty, 1044 + q) * 10), ry0 = y + Math.floor(h(tx, ty, 1061 + q) * 4), hh = 4 + Math.floor(h(tx, ty, 1072 + q) * 4); R(rx0, ry0, 1, hh, ['#b8a85a', '#9aaa5a', '#c8b870'][q % 3]); if (q % 2) R(rx0, ry0 - 1, 1, 2, '#7a5a34'); }      // reeds, taller than a man, gone to gold
         else if (mz === 2) { let gx = x + 3 + Math.floor(wildNoise(tx / 2, ty / 2, 1045) * 4); for (let q = 0; q < 10; q++) { gx += h(tx + q, ty, 1046) > 0.62 ? 1 : h(tx, ty + q, 1047) > 0.62 ? -1 : 0; R(gx, y + q, 2, 1, pw0[1]); if (q % 4 === 0) R(gx, y + q, 1, 1, pw0[2]); } if (m2 > 0.6) for (let q = 0; q < 3; q++) { R(x + 1 + q * 2, y + 2 + q + Math.floor(m3 * 4), 1, 1, '#4a4030'); } }      // mud, a creek winding through it, and where a bird has walked
         else if (mz === 3) { if (m2 < 0.6) { const ax = x + 2 + Math.floor(m3 * 5), ay = y + 6 + Math.floor(m2 * 4); R(ax - 2, ay + 1, 6, 1, 'rgba(0,0,0,.2)'); R(ax, ay - 3, 1, 4, '#3a3028'); R(ax + 1, ay - 2, 1, 2, '#3a3028'); R(ax - 2, ay - 6, 5, 3, '#44663a'); R(ax - 1, ay - 7, 3, 1, '#44663a'); R(ax - 2, ay - 6, 2, 1, '#5c8250'); } else { R(x + 2 + Math.floor(m3 * 4), y + 5, 4, 2, pw0[0]); R(x + 1 + Math.floor(m3 * 4), y + 4, 2, 1, '#6f9a48'); } }      // a carr: alder standing in the wet, moss between
@@ -3173,7 +3282,7 @@ function* provLandSteps(fresh, se) {
         if (m3 > 0.994) { for (let q = 0; q < 3; q++) R(x + q * 3, y + 4 + (q % 2), 4, 2, q % 2 ? '#8a6a3a' : '#77592e'); }                                                                         // planks laid over the worst of it
         else if (m3 > 0.988) { for (let q = 0; q < 4; q++) R(x + 1 + q * 2, y + 3 + (q % 2), 1, 4, '#4a4030'); R(x + 1, y + 4, 7, 1, '#6a5a44'); }                                                    // stakes of an eel weir
       } else {
-      if (black && v > 0.5) provBlackEye(bog, x, y, false, a);
+      if (black && v > 0.5) provBlackEye(offRoad, x, y, false, a);
       else if (v > 0.5) {                           // standing water: a pool with its own outline
         const rx = 2 + Math.floor(h(tx, ty, 221) * 5), ry = 1 + Math.floor(h(tx, ty, 222) * 3), cx = x + 2 + Math.floor(a * 6), cy = y + 3 + Math.floor(b * 5);
         for (let dy = -ry; dy <= ry; dy++) { const w = Math.max(1, Math.round(rx * Math.sqrt(1 - (dy * dy) / (ry * ry + 0.4)) + (h(cx, cy + dy, 223) - 0.5) * 1.5)); R(cx - w, cy + dy, w * 2 + 1, 1, dy === -ry ? '#34504a' : '#3d5a52'); }
@@ -3251,13 +3360,13 @@ function* provLandSteps(fresh, se) {
           if (wk && run >= (wk === 'plough' ? 3 : 2)) fresh.work.push({ x0: x + 4, x1: x + run * 10 - 5, y: y + 6, kind: wk, seed: tx * 131 + ty });
         }
         { const v = c === 1 ? 1 : (c === 0 || c === 6) && se === 1 ? 2 : c <= 9 ? 3 : 0, j = ty * 2 * CORN_W + tx * 2; if (v) corn[j] = corn[j + 1] = corn[j + CORN_W] = corn[j + CORN_W + 1] = v; }      // (standing corn, or a plot of something else: see corn, above)
-        keep = c === 7 || c === 8; provPlot(R, x, y, c, se, pl, a, mid); keep = false;
+        keep = c === 7 || c === 8; provPlot(offRoad, x, y, c, se, pl, a, mid); keep = false;
         // the bounds of the plot: a hedge, or a wall of field stones with a gap for the gate
         if (tx % 4 === 0 || ty % 3 === 0) {
           const stone = walled(tx, ty);
           for (let i = 0; i < 10; i++) for (let j = 0; j < 2; j++) {
-            if (tx % 4 === 0) R(x + j, y + i, 1, 1, provFieldEdge(ty % 3 * 10 + i, j, stone, 0));
-            if (ty % 3 === 0) R(x + i, y + j, 1, 1, provFieldEdge(tx % 4 * 10 + i, j, stone, 23));
+            if (tx % 4 === 0) offRoad(x + j, y + i, 1, 1, provFieldEdge(ty % 3 * 10 + i, j, stone, 0));
+            if (ty % 3 === 0) offRoad(x + i, y + j, 1, 1, provFieldEdge(tx % 4 * 10 + i, j, stone, 23));
           }
         }
         if (mid && pl > 0.84) { R(x + 4, y + 1, 1, 7, '#6b4f2c'); R(x + 2, y + 3, 5, 1, '#6b4f2c'); R(x + 3, y, 3, 2, '#c9b890'); R(x + 3, y + 3, 3, 3, '#8a4a3a'); }      // a scarecrow
@@ -3549,7 +3658,7 @@ function* provLandSteps(fresh, se) {
         if (v4 > 0.8) R(cx, cy - ry - 2, 1, 2, '#a8a290');
       }
     } else if (reg === blackmere) {
-      if (k === T_MARSH && a > 0.86) provMereSnag(bog, x, y, v1, b);
+      if (k === T_MARSH && a > 0.86) provMereSnag(offRoad, x, y, v1, b);
     } else if (reg === quarryHills && k === T_HILL) {
       if (a > 0.94) provQuarryWork(R, house, x, y, a, b, v1, v2, v3);
     } else if (saltSand[ty * TW + tx]) {
@@ -3560,7 +3669,7 @@ function* provLandSteps(fresh, se) {
       else if (a > 0.925) herd('cattle', tx, ty, 2 + Math.floor(v1 * 3), [T_GRASS, T_MEADOW], 90);                     // or a few head of cattle
     } else if (reg === highFells && k === T_HILL) {
       if (a > 0.82) provFellHollow(R, house, x, y, se, a, b, v1, waterLie);
-    } else if (reg === 'The Home Fields' && k === T_GRASS && !farmland(tx, ty)) {
+    } else if (reg === homeFields && k === T_GRASS && !farmland(tx, ty)) {
       const d = Math.hypot(tx - tx0, ty - ty0), px = Math.floor(tx / 3), py = Math.floor(ty / 3), plot = h(px, py, 93), pv = h(px, py, 94);
       if (d > 10.5 && d < 17 && plot > 0.7) {                         // vineyards, olive groves and orchards beyond the fields
         if (plot > 0.9 ? se >= 2 : plot <= 0.78 && se === 2) { if ((tx * 3 + ty * 5) % 4 === 0) fresh.work.push({ x0: x + 5, x1: x + 5, y: y + 9, kind: plot > 0.9 ? 'olives' : 'gather', seed: tx * 173 + ty * 7 }); }      // (the olives are beaten down in autumn and on into the winter, and the orchards picked in autumn: see drawFieldWork)
@@ -3610,8 +3719,10 @@ function* provLandSteps(fresh, se) {
     const tx = tx0 + dx, ty = ty0 + dy, k = at(tx, ty);
     if (k !== T_GRASS && k !== T_MEADOW) return;
     const x = tx * 10, y = ty * 10;
+    posts.push({ flat: true, y, d: () => provFarmYard(offRoad, x, y, n) });
     posts.push({ y: y + 9, d: () => { house(y + 9); provFarmstead(R, x, y, n); house(); } });
-    if (n !== 3) fresh.smokes.push({ x: tx * 10 + 3, y: ty * 10 - 5 });
+    const hearth = provFarmChimney(x, y, n);
+    if (hearth) fresh.smokes.push(hearth);
   });
   // what stands up from the ground is gathered first and drawn from the back of the picture to the front, so that
   // each thing overlaps what is behind it. Nothing is stamped: every tree and every mountain is made for its own spot.
@@ -4397,6 +4508,13 @@ function* provLandSteps(fresh, se) {
           else if (t2 < 0.88) { R(cx + 3, by - 2, 3, 2, st); R(cx + 5, by - 2, 1, 2, sd); tree(cx, by, 'cypress', 2 + Math.floor(t4 * 2), 0.95); }                                                                                                                                  // a plain stone, and a cypress planted by it
           else { R(cx, by - 3, 2, 3, sd); R(cx + 2, by - 1, 4, 1, st); R(cx + 3, by - 2, 2, 1, st); R(cx, by - 4, 1, 1, '#4c7f38'); R(cx + 1, by - 3, 1, 2, '#4c7f38'); }                                                                                                             // an old one, broken and under ivy
         } });
+      } else if (reg === homeFields && !grove(tx, ty) && !outPlot(x + 5, y + 5, 9)) {
+        const foot = y + (side === 's' ? 6 : 9);
+        const cx = x + (side === 'e' ? 6 : side === 'w' ? 3 : 5);
+        // A bend may take the verge with it. Only set a stone down if all of it will stand clear.
+        let stone = t2 > 0.55;
+        if (stone) for (let v = foot - 7; v < foot; v++) for (let u = cx - 2; u <= cx + 2; u++) if (roadBand[v * WILD.W + u]) stone = false;
+        feats.push({ y: foot, flat: !stone, d: () => provHomeVerge(offRoad, house, x, cx, foot, se, stone) });
       }
       continue;
     }
