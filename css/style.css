@@ -468,21 +468,28 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 
 /* the words on the map of the town, written over its canvas (villageLabels in village.js) */
 #vlabels { position: absolute; z-index: 2; pointer-events: none; overflow: hidden; font: bold 10px Consolas, monospace; line-height: 1.2; letter-spacing: 0; }
-#vlabels .vl { position: absolute; transform: translateX(-50%); white-space: nowrap; padding: 1px 4px; background: rgba(24,16,10,.84); color: #f2e6cc; border-bottom: 1px solid #000; }
-#vlabels .vl.cut { padding: 2px 4px; line-height: 0; } #vlabels .vfoot.cut { padding: 3px 6px; line-height: 0; overflow: visible; }
+#vlabels .vl { position: absolute; transform: translateX(-50%); white-space: nowrap; padding: 2px 5px; background: #2b1c13; color: #fff0cb;
+  box-shadow: inset 0 1px #b98750, inset 0 -2px #724324, 0 1px #170e09; }
+#vlabels .vl.cut { padding: 3px 5px; line-height: 0; }
 #vlabels svg.pw { display: inline-block; vertical-align: top; }
-#vlabels .vl.cut .vm { margin: -2px -4px -2px 5px; padding: 2px 3px; min-width: 0; line-height: 0; vertical-align: top; }
-#vlabels .vl.on { background: #f5d584; color: #2a1a0c; border-bottom-color: #b6832c; }
-#vlabels .vl.gold { color: #f5d584; } #vlabels .vl.dim { color: #bcab90; }
+#vlabels .vl.cut .vm { margin: -3px -5px -3px 5px; padding: 3px; min-width: 0; line-height: 0; vertical-align: top; }
+#vlabels .vl.gold { color: #fada92; }
+#vlabels .vl.lit { color: #ffe99b; background: #59321c; box-shadow: inset 0 1px #fff2b0, inset 0 -2px #f2ab40, 0 1px #30160c; }
+#vlabels .vl.on { color: #341b0b; background: #ffd56b; box-shadow: inset 0 1px #fff6bd, inset 0 -2px #bd7423, 0 1px #402110; }
+#vlabels .vl.on::after { content: ""; position: absolute; top: 100%; left: calc(50% - 1px); width: 2px; height: 2px; background: #ffdc79; box-shadow: -2px 0 #ffdc79, 2px 0 #ffdc79, 0 2px #ffdc79, 0 3px #402110; }
 #vlabels .vl.gate { transform: none; right: 1px; }
-#vlabels .vm { font-style: normal; display: inline-block; min-width: 1.2em; margin: -1px -4px -1px 4px; padding: 1px 2px; text-align: center; background: #c23b2e; color: #fff; }
-#vlabels .vm.new { background: #e8b545; color: #2a1a0c; }
-#vlabels .vfoot { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); max-width: 98%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 2px 6px; background: rgba(24,16,10,.9); color: #f2e6cc; }
-#vlabels .vfoot.gold { color: #f5d584; }
-#vlabels .vsay { position: absolute; transform: translateX(-50%); width: max-content; max-width: 46%; padding: 4px 7px 5px; background: #f4ecd8; color: #2a1a0c; border: 1px solid #8a5a14; box-shadow: 0 2px 0 #0006; font-weight: 600; line-height: 1.3; }
-#vlabels .vsay b { display: block; margin-bottom: 2px; padding-bottom: 1px; border-bottom: 1px solid #d8ccb0; color: #8a5a14; }
-#vlabels .vsay.up { margin-bottom: 3px; } #vlabels .vsay.down { margin-top: 3px; }
-#vlabels .ln { display: block; } #vlabels .ln + .ln { margin-top: 4px; } #vlabels .vfoot.cut .ln { text-align: center; }
+#vlabels .vm { font-style: normal; display: inline-block; min-width: 1.2em; margin: -2px -5px -2px 5px; padding: 2px; text-align: center;
+  color: #fff6d8; background: #a7261e; box-shadow: inset 0 1px #f18a54, inset 0 -2px #641e13, inset 1px 0 #431d0f; }
+#vlabels .vm.new { background: #efb647; color: #361c0d; box-shadow: inset 0 1px #fff0aa, inset 0 -2px #9f5825, inset 1px 0 #4f2511; }
+#vlabels .vfoot { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 4px); padding: 3px 7px;
+  text-align: center; background: rgba(31,20,14,.96); color: #f7e6c5; box-shadow: inset 0 1px #bd9359, inset 0 -1px #91613a, 0 1px #150d08; }
+#vlabels .vfoot:not(.cut) { padding: 2px 6px; line-height: 1.1; }
+#vlabels .vfoot.cut { padding: 4px 7px; line-height: 0; }
+#vlabels .vfoot.gold { color: #ffde86; }
+#vlabels .vsay { position: absolute; transform: translateX(-50%); width: max-content; max-width: calc(100% - 8px); padding: 4px 7px 5px; background: #fff0ce; color: #321c10;
+  border: 1px solid #613821; box-shadow: inset 0 2px #e8bf75, inset 0 -2px #d9a662, 0 2px #28150cc9; font-weight: 600; line-height: 1.3; }
+#vlabels .vsay b { display: block; margin-bottom: 2px; padding-bottom: 1px; border-bottom: 1px solid #c59857; color: #863c1c; }
+#vlabels .ln { display: block; } #vlabels .ln + .ln { margin-top: 4px; }
 #vlabels .vsay.cut { transform: none; max-width: none; line-height: 0; } #vlabels .vsay.cut b { margin-bottom: 3px; padding-bottom: 3px; }
 /* what the purse or the fame has just gained or lost, rising beside the figure (tickFloat in main.js) */
 .tkf { position: fixed; z-index: 14; pointer-events: none; width: max-content; max-width: calc(100vw - 12px); overflow-wrap: anywhere;
