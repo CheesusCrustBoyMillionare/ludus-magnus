@@ -7344,61 +7344,152 @@ function drawTrade(ctx, T, R, inView) {
 //   3  a war-horse: a caparison in the house's colours edged with gold, a bronze face-plate, a plume
 // who: 0 the lanista (his horse is the best of them), 1.. the men, each on a beast of a different coat.
 const HORSE_COATS = ['#d8d2c4', '#7a4a2a', '#5a3a22', '#8a5a34', '#3a2a22', '#a8703c'];
-function provRider(ctx, X, Y, o, lvl, who) {
+function provRider(ctx, X, Y, o, lvl, who, g) {
   if (!lvl) { vilPerson(ctx, X, Y, typeof provLit !== 'undefined' && provLit && !o.light ? Object.assign({ light: provLit }, o) : o); if (o.kit) provKit(ctx, X, Y, o); if (typeof provBreath === 'function') provBreath(ctx, X, Y, o); return; }      // (drawn straight: the column marks its own groups as men, where it sets them down)
   // The sun on the horse, and then on the man: what is painted of the beast is written down as it goes (as vilPerson
   // writes a man down), and lit along its edge before he is set on it; he has his own light after.
   const lit = typeof provLit !== 'undefined' && provLit && !o.light && typeof sprPut === 'function' && typeof sprLight === 'function' ? provLit : null; let rec = !!lit; if (rec) _spr.n = 0;
   const R = (x, y, w, h, c) => { const px = Math.round(X + x), py = Math.round(Y + y); if (rec && !(c[0] === 'r' && c[3] === 'a')) sprPut(px, py, w, h, c, 1); ctx.fillStyle = c; ctx.fillRect(px, py, w, h); };
-  const coat = HORSE_COATS[who % HORSE_COATS.length], dk = shade(coat, 0.72), lt = shade(coat, 1.18), mane = who === 0 ? '#f4f0e6' : '#2a1c14';
-  // A horse walks in four beats, as a man now walks in four moments (vilPerson): near hind, near fore, off hind, off fore,
-  // each lifted and set a little forward in its turn, and the beast rising a dot between the pairs. Standing, it flicks
-  // its tail now and then (given the time, o.t).
-  const ph = o.moving ? Math.floor((((o.walk % 6.2832) + 6.2832) % 6.2832) / 1.5708) & 3 : -1, bob = ph === 1 || ph === 3 ? 1 : 0, f = o.face, side = f === 'left' || f === 'right', d = f === 'left' ? -1 : 1;
-  const flick = ph < 0 && o.t !== undefined && Math.sin(o.t * 1.3 + who * 2.1) > 0.92 ? 1 : 0;
-  const cloth = who === 0 ? '#7a2a8a' : '#a8261c', gold = '#e8b545', leather = '#6b4424';
-  R(-7, 0, 15, 2, typeof vilDim === 'undefined' || vilDim >= 1 ? 'rgba(0,0,0,.26)' : 'rgba(0,0,0,' + (0.26 * vilDim).toFixed(3) + ')');
+  const f = o.face, side = f === 'left' || f === 'right', d = f === 'left' ? -1 : 1, back = f === 'up';
+  const ph = o.moving ? Math.floor((((o.walk % 6.2832) + 6.2832) % 6.2832) / 1.5708) & 3 : -1, bob = ph === 1 || ph === 3 ? 1 : 0;
+  // The feet keep the ground. The horse, its load and its rider all rise together.
+  const F = (x, y, w, h, c) => R(d > 0 ? x : 1 - x - w, y, w, h, c);
+  const B = (x, y, w, h, c) => F(x, y - bob, w, h, c);
+  const coat = HORSE_COATS[who % HORSE_COATS.length], dk = shade(coat, 0.66), lt = shade(coat, 1.18);
+  const mane = who === 0 ? '#f4f0e6' : '#2a1c14', cloth = who === 0 ? '#7a2a8a' : '#a8261c', plume = who === 0 ? '#fff4cc' : '#d73d25';
+  const hoof = '#35241c', eye = '#1c1310', gold = '#e8b545', bronze = '#c9a23a', shine = '#f5d584', leather = '#6b4424', hide = '#ac6937';
+  const strap = lvl === 1 ? '#d6bc88' : leather, trim = lvl === 3 ? gold : lvl === 2 ? '#d27439' : '#d8c9a0';
+  const flick = ph < 0 ? (o.t !== undefined && Math.sin(o.t * 1.3 + who * 2.1) > 0.92 ? 2 : 0) : ph === 2 ? 1 : 0;
+  const nod = ph === 0 || (ph < 0 && o.t !== undefined && Math.sin(o.t * 1.5 + who) > 0.84) ? 1 : 0;
+  R(side ? -8 : -5, -1, side ? 17 : 11, 2, typeof vilDim === 'undefined' || vilDim >= 1 ? 'rgba(0,0,0,.26)' : 'rgba(0,0,0,' + (0.26 * vilDim).toFixed(3) + ')');
+
+  // Each hoof comes up under a bent knee, reaches forward and falls behind as the horse walks over it.
+  // On the far side the same pair is half a stride on. Seen end on, one pair shows between the other two legs.
+  const leg = (x, beat, far) => {
+    const p = ph < 0 ? -1 : (ph + 4 - beat) & 3, lift = p === 0 ? 2 : 0;
+    const toe = x + (side ? (p === 1 ? 1 : p === 3 ? -1 : 0) : 0), knee = p === 0 && side ? x + (x < 0 ? -1 : 1) : x;
+    const bottom = -1 - lift - (far && !side ? 1 : 0);
+    F(x, -7 - bob, 2, 4 + bob, far ? dk : coat);
+    F(knee, -4 - bob, 1, bottom + 5 + bob, far ? dk : lt);
+    if (!far && (who + beat) % 3 === 0) F(knee, bottom - 1, 1, 1, '#f8ecd0');
+    F(toe, bottom, 2, 1, hoof);
+  };
+  // A blanket roll strapped across the flap of a bag. The better saddles have a buckle.
+  const bag = (x, y) => {
+    B(x, y, 4, 5, '#53301d'); B(x, y, 3, 4, hide); B(x, y + 2, 3, 1, leather);
+    B(x - 1, y - 2, 5, 2, '#cfac73'); B(x - 1, y - 2, 5, 1, '#f9e3ad'); B(x + 1, y - 2, 1, 4, leather);
+    if (lvl >= 2) B(x + 1, y + 2, 1, 1, gold);
+  };
+  // From in front the ears and plume are nearer than the rider and come up over his tunic.
+  const forelock = () => {
+    const y = -12 + nod;
+    B(-2, y - 2, 1, 2, dk); B(2, y - 2, 1, 2, dk);
+    if (lvl === 3) { B(0, y - 4, 1, 4, plume); B(-1, y - 4, 3, 2, plume); B(-1, y - 4, 2, 1, '#fff2b5'); }
+    else B(-1, y - 1, 3, 2, mane);
+  };
   if (side) {
-    const F = (x, y, w, h, c) => R(d > 0 ? x : -x - w, y, w, h, c);
-    // legs, two and two, stepping
-    F(-5 + (ph === 0 ? 1 : 0), -4 + (ph === 0 ? -1 : 0), 1, 4, dk); F(-3 + (ph === 2 ? 1 : 0), -4 + (ph === 2 ? -1 : 0), 1, 4, coat); F(3 + (ph === 1 ? 1 : 0), -4 + (ph === 1 ? -1 : 0), 1, 4, dk); F(5 + (ph === 3 ? 1 : 0), -4 + (ph === 3 ? -1 : 0), 1, 4, coat);
-    F(-6, -9 - bob, 12, 5, coat); F(-6, -9 - bob, 12, 1, lt); F(-6, -5 - bob, 12, 1, dk);                         // the barrel of it
-    F(5, -12 - bob, 3, 4, coat); F(7, -13 - bob, 3, 3, coat); F(9, -12 - bob, 1, 1, dk); F(7, -14 - bob, 1, 1, dk);      // neck, head, an ear
-    F(5, -13 - bob, 1, 4, mane); F(-7 - flick, -8 - bob, 1 + flick, 4 + bob - flick, mane);                              // mane and tail
-    if (lvl === 1) { F(-3, -9 - bob, 6, 3, '#b8a67c'); F(-3, -9 - bob, 6, 1, '#d8c9a0'); F(7, -12 - bob, 2, 1, '#8a6a3a'); }      // a blanket, a rope halter
-    if (lvl >= 2) { F(-4, -9 - bob, 8, 4, cloth); F(-4, -6 - bob, 8, 1, shade(cloth, 0.7)); F(-2, -10 - bob, 5, 2, leather); F(-2, -10 - bob, 1, 1, '#8a6a3a'); F(2, -11 - bob, 1, 2, leather);      // saddle-cloth, saddle, pommel
-      F(6, -11 - bob, 1, 3, leather); F(8, -12 - bob, 2, 1, leather); F(8, -11 - bob, 1, 1, gold); F(-6, -8 - bob, 2, 1, leather); }                                                                // bridle with its bronze, and the crupper
-    if (lvl >= 3) { F(-6, -9 - bob, 12, 5, cloth); F(-6, -5 - bob, 12, 1, gold); F(-6, -9 - bob, 12, 1, shade(cloth, 1.25)); for (let q = -5; q < 6; q += 3) F(q, -4 - bob, 1, 1, gold);              // the caparison, edged and tasselled
-      F(-2, -10 - bob, 5, 2, leather); F(2, -11 - bob, 1, 2, gold); F(7, -13 - bob, 2, 2, '#c9a23a'); F(7, -13 - bob, 2, 1, '#f5d584'); F(6, -16 - bob, 1, 3, who === 0 ? '#f4f0e6' : '#c23b2e'); }      // gilded pommel, face-plate, plume
+    leg(-4, 2, true); leg(3, 3, true); leg(-7, 0, false); leg(6, 1, false);
+    // The quarters, withers, mane and the two locks of the tail.
+    B(-7, -10, 15, 5, coat); B(-6, -11, 13, 1, lt); B(-5, -6, 10, 2, dk);
+    B(-8, -9, 2, 4, coat); B(-7, -7, 2, 2, lt); B(5, -9, 3, 4, coat);
+    B(-9, -10, 3, 2, mane); B(-10, -9, 2, 5, mane); B(-10 - flick, -5 - flick, 2 + flick, 2, mane);
+    B(4, -12, 4, 5, coat); B(6, -15, 3, 5 + nod, coat); B(7, -12, 2, 3, lt);
+    B(5, -15, 2, 4, mane); B(4, -13, 2, 3, mane);
+    if (lvl === 1) { B(-4, -11, 9, 4, '#b8a67c'); B(-4, -8, 9, 1, trim); B(2, -10, 1, 6, leather); }
+    else {
+      const w = lvl === 3 ? 7 : 5, h = lvl === 3 ? 7 : 5;
+      B(-w, -11, w * 2 + 1, h, cloth); B(-w, -11, w * 2 + 1, 1, shade(cloth, 1.3)); B(-w, -12 + h, w * 2 + 1, 1, trim);
+      B(-7, -10, 3, 1, leather); B(-3, -12, 6, 3, leather); B(-3, -12, 6, 1, hide); B(2, -13, 1, 2, trim);
+      B(5, -12, 1, 5, leather); B(5, -10, 1, 1, gold);
+      if (lvl === 3) { for (let x = -6; x <= 6; x += 3) B(x, -4, 1, 1, gold); B(3, -10, 2, 3, gold); B(3, -10, 2, 1, shine); }
+    }
+    bag(-7, -10);
+    // A cheek strap, noseband and bit. The face plate leaves the eye and the nostril clear.
+    const H = (x, y, w, h, c) => B(x, y + nod, w, h, c);
+    H(7, -17, 1, 2, dk); H(9, -17, 1, 2, lt); H(7, -15, 4, 4, coat); H(9, -13, 4, 3, coat);
+    H(10, -11, 3, 2, dk); H(12, -11, 1, 1, eye); H(7, -15, 1, 4, strap); H(10, -13, 1, 4, strap);
+    H(8, -14, 1, 1, eye); H(9, -15, 2, 1, lt); H(9, -11, 1, 1, lvl === 1 ? strap : gold);
+    if (lvl === 3) {
+      H(7, -16, 4, 2, bronze); H(7, -16, 4, 1, shine); H(10, -14, 2, 2, bronze); H(10, -14, 1, 1, shine);
+      H(7, -19, 2, 3, plume); H(5 - nod, -19, 3 + nod, 2, plume); H(6, -19, 2, 1, '#fff2b5');
+    }
   } else {
-    const up = f === 'up';
-    R(-3, -4 + (ph === 0 ? -1 : 0), 1, 4, dk); R(2, -4 + (ph === 2 ? -1 : 0), 1, 4, dk);                    // seen end on: two legs showing
-    R(-3, -10 - bob, 7, 7, coat); R(-3, -10 - bob, 1, 7, lt); R(3, -10 - bob, 1, 7, dk);
-    if (up) { R(-1 + flick, -6 - bob, 2, 4 + bob, mane); }                                               // its tail toward you
-    else { R(-2, -8 - bob, 5, 5, lt); R(0, -8 - bob, 1, 4, who === 0 ? '#ffffff' : shade(coat, 1.45)); R(-2, -10 - bob, 1, 2, dk); R(2, -10 - bob, 1, 2, dk); R(-1, -5 - bob, 1, 1, '#1c1310'); R(1, -5 - bob, 1, 1, '#1c1310'); R(-1, -8 - bob, 3, 1, mane); }      // its head toward you
-    if (lvl === 1) { R(-3, -10 - bob, 7, 2, '#b8a67c'); }
-    if (lvl >= 2) { R(-4, -10 - bob, 9, 3, cloth); R(-4, -8 - bob, 9, 1, shade(cloth, 0.7)); if (!up) { R(-2, -7 - bob, 5, 1, leather); R(0, -7 - bob, 1, 1, gold); } }
-    if (lvl >= 3) { R(-4, -10 - bob, 9, 6, cloth); R(-4, -5 - bob, 9, 1, gold); R(-4, -10 - bob, 9, 1, shade(cloth, 1.25)); if (!up) { R(-1, -8 - bob, 3, 3, '#c9a23a'); R(-1, -8 - bob, 3, 1, '#f5d584'); R(0, -11 - bob, 1, 2, who === 0 ? '#f4f0e6' : '#c23b2e'); } }
+    leg(-2, back ? 1 : 0, true); leg(1, back ? 3 : 2, true);
+    leg(-4, back ? 0 : 1, false); leg(3, back ? 2 : 3, false);
+    B(-4, -11, 9, 7, coat); B(-3, -11, 2, 6, lt); B(3, -10, 2, 6, dk);
+    B(-4, -11, 9, lvl === 3 ? 6 : 3, lvl === 1 ? '#b8a67c' : cloth);
+    B(-4, lvl === 3 ? -6 : -9, 9, 1, trim);
+    if (lvl >= 2) { B(-3, -12, 7, 2, leather); B(-2, -12, 5, 1, hide); }
+    for (const x of [-7, 4]) bag(x, -10);
+    if (back) {
+      B(-1, -8, 3, 4, mane); B(-1 + flick, -5, 2, 3, mane); B(0, -8, 1, 2, dk);
+      if (lvl === 3) { B(-3, -7, 1, 3, gold); B(3, -7, 1, 3, gold); }
+    } else {
+      const y = -12 + nod;
+      B(-2, y, 5, 7, coat); B(-1, y, 3, 2, mane);
+      B(0, y + 2, 1, 3, who ? lt : '#ffffff'); B(-2, y + 5, 5, 2, dk);
+      B(-2, y + 4, 5, 1, strap); B(-1, y + 6, 1, 1, eye); B(1, y + 6, 1, 1, eye);
+      if (lvl >= 2) for (const x of [-3, 3]) { B(x, y, 1, 5, leather); B(x, y + 4, 1, 1, gold); }
+      if (lvl === 3) { B(-2, y, 5, 2, bronze); B(-2, y, 5, 1, shine); B(0, y + 2, 1, 3, shine); }
+      if (o.empty) forelock();
+      B(-1, y + 2, 1, 1, eye); B(1, y + 2, 1, 1, eye);
+    }
   }
-  // the rider, sitting it: drawn from the hips up and set down into the horse's back, so that no leg shows under him to
-  // stand on; and his legs drawn again where a rider's are: one down the near side, bent at the knee, when the horse is
-  // seen from the side, and one down each flank when it is seen end on
   if (rec) { sprLight(ctx, lit); rec = false; }
-  const sit = side ? 5 : 6, leg = o.skin || '#d9a57c', shin = lvl >= 3 ? '#c9a23a' : leg, shoe = '#4a3320';      // on a war-horse he rides in greaves
-  if (o.empty) return;      // (a horse with nobody up: tethered, at the camp)
-  ctx.save(); ctx.beginPath(); ctx.rect(Math.round(X - 8), Math.round(Y - 30), 16, 26 - sit - bob); ctx.clip();
-  vilPerson(ctx, X + (side ? -d : 0), Y - sit - bob, Object.assign(lit ? { light: lit } : {}, o, { moving: false }));
+  if (!back && typeof beastBreath === 'function') beastBreath(R, side ? d * 13 : 3, (side ? -10 : -6) + nod - bob, side ? d : 0, who + 23);
+  if (o.empty) return;      // led off to stand by the tents
+
+  // Sit the rider down into the saddle. The town paints him to the waist, then his legs go
+  // either side of the horse. The same kit he carries on foot still shows above the packs.
+  const sit = side ? 7 : 8, rx = X + (side ? -d : 0), ry = Y - sit - bob;
+  const rider = Object.assign(lit ? { light: lit } : {}, o, { moving: false });
+  ctx.save(); ctx.beginPath(); ctx.rect(Math.round(rx - 7), Math.round(ry - 20), 15, 16); ctx.clip();
+  vilPerson(ctx, rx, ry, rider);
   ctx.restore();
-  if (typeof provBreath === 'function') provBreath(ctx, X + (side ? -d : 0), Y - sit - bob, o);      // (a man on a horse breathes as one on foot does)
-  if (o.kit) provKit(ctx, X + (side ? -d : 0), Y - sit - bob, Object.assign({}, o, { moving: false }));
-  if (side) {
-    const F = (x, y, w, h, c) => R(d > 0 ? x : -x - w, y, w, h, c);
-    F(-1, -9 - bob, 3, 2, leg); F(1, -7 - bob, 2, 2, shin); F(1, -5 - bob, 3, 1, shoe);            // thigh forward, shin down, a foot
-    if (lvl >= 2) F(2, -11 - bob, 1, 2, lvl >= 3 ? gold : leather);                               // the pommel, in front of him
-    F(3, -11 - bob, 3, 1, leather);                                                               // the rein, from his hand to its neck
-  } else {
-    for (const s of [-1, 1]) { const lx = s < 0 ? -5 : 4; R(lx, -10 - bob, 2, 2, leg); R(lx, -8 - bob, 2, 2, shin); R(lx, -6 - bob, 2, 1, shoe); }      // astride: a leg down each flank
+  const skin = o.skin || '#d9a57c', kit = g && provRoadGear(g), greave = kit && kit.legs;
+  const shin = greave ? greave.m : lvl >= 3 ? bronze : skin;
+  const hip = side ? -1 : 0;
+  B(hip - 3, -sit - 6, 7, 1, leather); B(hip, -sit - 6, 1, 1, '#f2c75a');
+  if (o.laurel) {
+    const purple = o.stripe || '#7a2a8a';
+    B(hip - 4, -sit - 10, 6, 2, purple); B(hip - 4, -sit - 8, back ? 8 : 2, 4, '#591e64');
+    B(hip - 3, -sit - 8, back ? 5 : 1, 4, purple); B(hip + 1, -sit - 10, 2, 2, '#ffda72');
+    B(hip - 2, -sit - 15, 5, 1, '#ffda72'); B(hip - 3, -sit - 16, 2, 1, '#f0ae2c'); B(hip + 1, -sit - 16, 2, 1, '#fff4b5');
   }
+  if (kit) {
+    if (kit.chest) { B(hip - 3, -sit - 10, 7, 4, kit.chest.m); B(hip - 3, -sit - 10, 7, 1, kit.chest.l); }
+    if (kit.shoulders) { B(hip - 4, -sit - 11, 3, 3, kit.shoulders.m); B(hip - 4, -sit - 11, 3, 1, kit.shoulders.l); }
+    if (o.kit === 'murmillo' || o.kit === 'thraex') {
+      B(hip + 2, -sit - 7, 2, 4, leather); B(hip + 2, -sit - 8, 2, 2, kit.weapon ? kit.weapon.m : KIT.steel); B(hip + 1, -sit - 7, 3, 1, '#ffda72');
+    }
+  }
+  if (o.hood) B(hip - 2, -sit - 17, 5, 1, o.tunic);
+  if (o.kit) provKit(ctx, rx, ry, rider, kit);
+  const boot = x => {
+    B(x, -9, 2, 3, shin); B(x, -6, side ? 3 : 2, 1, hoof);
+    if (greave) B(x, -9, 1, 3, greave.l);
+    if (lvl >= 2) B(x, -5, 2, 1, trim);
+  };
+  if (side) {
+    B(-1, -11, 4, 2, skin); boot(1);
+    B(3, -14, 2, 2, skin); B(4, -13, 3, 1, strap); B(6, -12, 3, 1, strap); B(8, -11, 2, 1 + nod, strap);
+    if (lvl >= 2) B(9, -11 + nod, 1, 1, gold);
+  } else {
+    for (const x of [-5, 4]) { B(x, -12, 2, 3, skin); boot(x); }
+    if (!back) { for (const x of [-3, 3]) B(x, -14, 1, 4 + nod, strap); forelock(); }
+  }
+  if (kit && kit.arms) { B(hip + 4, -sit - 9, 1, 3, kit.arms.m); B(hip + 4, -sit - 9, 1, 1, kit.arms.l); }
+  if (o.brand) {
+    const x = side ? 4 : 5, fl = Math.sin(o.t * 11) > 0 ? 1 : 0;
+    B(x, -19, 1, 6, hoof); B(x - 1, -21, 3, 3, '#e2702a'); B(x, -22 - fl, 1, 4 + fl, '#ffdf73');
+  }
+  if (typeof provBreath === 'function') provBreath(ctx, rx, ry, rider);
+}
+
+// Both a horseman and a man on foot wear the metals of the pieces that fit them.
+function provRoadGear(g) {
+  const look = !g.gear && gearLook(g), mat = slot => slotMat(g, slot, look);
+  return { head: mat('head'), weapon: mat('weapon'), chest: mat('chest'), shoulders: mat('shoulders'), arms: mat('arms'), legs: mat('legs') };
 }
 
 // What each man of the school carries on the road, by what he fights as (CLASSES, in data.js), so that the column is
@@ -7446,11 +7537,12 @@ function provKit(ctx, X, Y, o, road) {
   }
 }
 
-// A file on foot. Measure back along the road already walked. A man comes into sight as soon as
+const RIDE_GAP = 20;
+// Measure back along the road already taken. A man comes into sight as soon as
 // there is room for him, and turns the corner when he comes to it. On a road running north and
 // south they walk a little to either side so that one man's head does not hide the next man's feet.
-function provFootFile(F, tr, count) {
-  const file = [], gap = 12;
+function provColumnFile(F, tr, count, mounts) {
+  const file = [], gap = mounts ? RIDE_GAP : 12, width = mounts ? 6 : 4;
   let a = F, left = gap, spread = 0;
   for (const b of tr) {
     if (file.length === count) break;
@@ -7459,19 +7551,31 @@ function provFootFile(F, tr, count) {
     const across = Math.abs(dy) / d;
     while (left <= d && file.length < count) {
       const u = left / d, s = file.length % 2 ? 1 : -1, k = spread + (across - spread) * u;
-      file.push({ x: a.x - dx * u + s * 4 * k, y: a.y - dy * u - s * 1.5 * (1 - k), face: faceOf(dx, dy, prov.face) });
+      file.push({ x: a.x - dx * u + s * width * k, y: a.y - dy * u - s * 1.5 * (1 - k), face: faceOf(dx, dy, prov.face) });
       left += gap;
     }
     left -= d; a = b; spread = across;
   }
   return file;
 }
-// The cart comes out last. Its two wheel marks and its dust wait for it too.
-function provCartOut(tr, mounts, n) { return tr.length > (mounts ? 3 : 4 + n * 2); }
+// The cart comes out last. On horseback the marks can be further apart from one frame to
+// the next, so measure off one more horse's length and start the dust and the ruts there too.
+function provCartPlace(F, tr, mounts, n) {
+  const last = 4 + n * 2, back = mounts ? (n + 1) * RIDE_GAP : last * 5.5;
+  let d = tr.length ? Math.hypot(F.x - tr[0].x, F.y - tr[0].y) : 0;
+  for (let i = 0; i < tr.length; i++) {
+    if (!mounts && i === last) return { at: tr[i], back: d, i, along: 0 };
+    if (i + 1 === tr.length) break;
+    const len = Math.hypot(tr[i + 1].x - tr[i].x, tr[i + 1].y - tr[i].y);
+    if (mounts && d + len >= back) return { at: provCartBack(tr, i, back - d), back, i, along: back - d };
+    d += len;
+  }
+  return { back };
+}
 
 // A little space beside the standard when it would otherwise cover the men on the road above the lanista.
-function provFootFlag(F, folk) {
-  const clear = dx => F.x + dx >= prov.camX + 10 && F.x + dx < prov.camX + PROV.VW - 10 && !folk.some(p => p.y < F.y - 3 && p.y > F.y - 40 && Math.abs(p.x - F.x - dx) < 15);
+function provColumnFlag(F, folk, mounts) {
+  const clear = dx => F.x + dx >= prov.camX + 10 && F.x + dx < prov.camX + PROV.VW - 10 && !folk.some(p => p.y < F.y - 3 && p.y > F.y - (mounts ? 45 : 40) && Math.abs(p.x - F.x - dx) < (mounts ? 20 : 15));
   return [0, 21, -21, 28, -28].find(clear) || 0;
 }
 
@@ -7483,7 +7587,7 @@ function provWalker(ctx, X, Y, o, g) {
   const ph = o.moving ? Math.floor((((o.walk % 6.2832) + 6.2832) % 6.2832) / 1.5708) & 3 : -1, up = ph === 1 || ph === 3 ? 1 : 0;
   const at = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(X + x), Math.round(Y + y), w, h); };
   const B = (x, y, w, h, c) => at(d > 0 ? x : 1 - x - w, y - up, w, h, c);
-  const look = g && !g.gear && gearLook(g), mat = slot => g && slotMat(g, slot, look), chest = mat('chest'), legs = mat('legs'), weapon = mat('weapon');
+  const kit = g && provRoadGear(g), { chest, legs, weapon } = kit || {};
   const leather = '#60371f', hide = '#ae6a36', gold = '#ffda72', linen = '#f7e7b9';
   vilPerson(ctx, X, Y, provLit ? Object.assign({ light: provLit }, o) : o);
   for (const s of [-1, 1]) {
@@ -7509,7 +7613,7 @@ function provWalker(ctx, X, Y, o, g) {
       B(5, y - 4, 1, 2, Math.sin(o.t * 11) > 0 ? '#fffbd8' : gold);
     }
   } else {
-    const arms = mat('arms'), shoulder = mat('shoulders');
+    const { arms, shoulders: shoulder } = kit;
     if (arms) { const y = -9 + (ph === (side ? 0 : 2) ? 1 : 0); B(4, y, 1, 3, arms.d); B(4, y, 1, 1, arms.l); }
     if (shoulder) { B(-4, -11, 3, 3, shoulder.m); B(-4, -11, 3, 1, shoulder.l); }
     if (chest) { B(-3, -10, 7, 3, chest.m); B(-3, -10, 7, 1, chest.l); B(-3, -9, 1, 2, chest.d); }
@@ -7524,7 +7628,7 @@ function provWalker(ctx, X, Y, o, g) {
     if (o.kit === 'murmillo' || o.kit === 'thraex') {
       B(2, -7, 2, 4, leather); B(2, -8, 2, 2, weapon ? weapon.m : KIT.steel); B(1, -7, 3, 1, gold);
     }
-    provKit(ctx, X, Y, o, { head: mat('head'), weapon });
+    provKit(ctx, X, Y, o, kit);
   }
   if (side && (o.moving || Math.sin(o.t * 0.83 + X * 0.37 + Y * 0.11) <= 0.992)) B(1, -12, 1, 1, '#28170e');
   provBreath(ctx, X, Y, o);
@@ -7687,7 +7791,11 @@ function provStep(dt) {
     prov.walk += dt * 10;
     wildFar();
     const last = prov.trail[0];
-    if (!last || Math.hypot(last.x - F.x, last.y - F.y) > 5) { prov.trail.unshift({ x: F.x, y: F.y }); if (prov.trail.length > 16) prov.trail.pop(); }
+    if (!last || Math.hypot(last.x - F.x, last.y - F.y) > 5) {
+      prov.trail.unshift({ x: F.x, y: F.y });
+      // Five dots or more between marks. Keep a hundred for four horses and the cart.
+      prov.trail.length = Math.min(prov.trail.length, G.fac && G.fac.stables ? 21 : 16);
+    }
     const knew = prov.known;
     wildReveal(F.x, F.y);
     prov.known = Object.keys(wildMap().seen).length;
@@ -7832,7 +7940,7 @@ function provRose(ctx, x, y) {
 // A small standard to pick the lanista out among the trees. His figure, and the men walking behind him,
 // stay where they are. The crossbar is fixed, but the tail of the cloth goes with the same wind as the trees.
 function provStandard(ctx, R, F, T, offset = 0) {
-  const x = Math.round(F.x) + offset, y = Math.round(F.y), flap = provFlap(x, y, T);
+  const x = Math.round(F.x) + offset, y = Math.round(F.y) - (G.fac && G.fac.stables ? 5 : 0), flap = provFlap(x, y, T);
   provDry(ctx, x - 9, y - 39, 19, 23);
   if (offset) {      // three gold stitches lead from the foot of the cloth to the one it belongs to
     provDry(ctx, Math.min(x, Math.round(F.x)) - 1, y - 16, Math.abs(offset) + 3, 5);
@@ -8446,9 +8554,8 @@ function provTracks(ctx, R, inView) {
   // The marks between the wheels are kept narrow. The foot stays where it
   // fell when the oldest part of the trail fades out of sight.
   const mounts = G.fac && G.fac.stables;
-  const tr = prov.trail || [], F = G.field, head = tk[tk.length - 1], men = Math.min(4, G.roster.filter(g => !g.away).length), ci = Math.min(tr.length - 1, 4 + men * 2);
-  let cartBack = (4 + men * 2) * 5.5;
-  if (provCartOut(tr, mounts, men)) { cartBack = Math.hypot(F.x - tr[0].x, F.y - tr[0].y); for (let j = 0; j < ci; j++) cartBack += Math.hypot(tr[j].x - tr[j + 1].x, tr[j].y - tr[j + 1].y); }
+  const tr = prov.trail || [], F = G.field, head = tk[tk.length - 1], men = Math.min(4, G.roster.filter(g => !g.away).length);
+  const cartBack = provCartPlace(F, tr, mounts, men).back;
   const join = (a, b, col) => {
     const dx = b[0] - a[0], dy = b[1] - a[1], n = Math.max(Math.abs(dx), Math.abs(dy));
     if (n > 14) return;
@@ -8738,22 +8845,17 @@ function provMovers(ctx, T, R, inView) {
 function provColumn(ctx, T, R) {
   const F = G.field;
   const men = G.roster.filter(g => !g.away).slice(0, 4), tr = prov.trail, easy = !prov.moving && (prov.still || 0) > 2.5;      // (easy: halted long enough that the men stop facing the way they were going, and look about them; the lanista turns to you)
-  const ci = Math.min(tr.length - 1, 4 + men.length * 2), cart = tr[ci] || { x: F.x - 14, y: F.y };
   const mounts = (G.fac && G.fac.stables) | 0;      // with stables the school rides: and the better the stables, the better the horses are turned out
-  const file = mounts ? men.map((g, i) => {
-    const p = tr[Math.min(tr.length - 1, 2 + i * 3)];
-    return p && { x: p.x + (i % 2 ? 3 : -3), y: p.y, face: prov.face };
-  }) : provFootFile(F, tr, men.length);
-  const folk = [], cartOut = provCartOut(tr, mounts, men.length);
-  if (cartOut) folk.push({ x: cart.x, y: cart.y, wide: 8, draw: () => { R(cart.x - 6, cart.y + 1, 13, 2, 'rgba(0,0,0,.25)'); R(cart.x - 5, cart.y - 6, 10, 5, '#8a6a3a'); R(cart.x - 5, cart.y - 7, 10, 1, '#a8834a'); R(cart.x - 4, cart.y - 10, 8, 3, '#d9c9a0'); R(cart.x - 5, cart.y - 1, 3, 3, '#3a2a1c'); R(cart.x + 2, cart.y - 1, 3, 3, '#3a2a1c'); } });
+  const wheels = provCartPlace(F, tr, mounts, men.length), cart = wheels.at || tr[tr.length - 1] || { x: F.x - 14, y: F.y };
+  const file = provColumnFile(F, tr, men.length, mounts), folk = [];
+  if (wheels.at) folk.push({ x: cart.x, y: cart.y, wide: 8, draw: () => { R(cart.x - 6, cart.y + 1, 13, 2, 'rgba(0,0,0,.25)'); R(cart.x - 5, cart.y - 6, 10, 5, '#8a6a3a'); R(cart.x - 5, cart.y - 7, 10, 1, '#a8834a'); R(cart.x - 4, cart.y - 10, 8, 3, '#d9c9a0'); R(cart.x - 5, cart.y - 1, 3, 3, '#3a2a1c'); R(cart.x + 2, cart.y - 1, 3, 3, '#3a2a1c'); } });
   file.forEach((p, i) => {
-    if (!p) return;
     const g = men[i], face = easy ? ['down', 'left', 'right'][Math.floor(T * 0.13 + i * 0.6 + wildHash(g.id | 0, 3, 77) * 3) % 3] : p.face;
-    const o = { face, t: T, walk: prov.walk + (mounts ? i : i + 1) * 1.7, moving: prov.moving, tunic: g.injury > 0 ? '#8a8a8a' : '#c23b2e', hair: g.look.hair, skin: g.look.skin, kit: g.cls, hood: prov.rainy ? (g.injury > 0 ? '#5e5e5e' : '#7a2018') : null };
-    folk.push({ x: p.x, y: p.y, wide: 8, draw: () => mounts ? provRider(ctx, p.x, p.y, o, mounts, 1 + i) : provWalker(ctx, p.x, p.y, o, g) });
+    const o = { face, t: T, walk: prov.walk + (i + 1) * 1.7, moving: prov.moving, tunic: g.injury > 0 ? '#8a8a8a' : '#c23b2e', hair: g.look.hair, skin: g.look.skin, kit: g.cls, hood: prov.rainy ? (g.injury > 0 ? '#5e5e5e' : '#7a2018') : null };
+    folk.push({ x: p.x, y: p.y, wide: mounts ? 11 : 8, draw: () => mounts ? provRider(ctx, p.x, p.y, o, mounts, 1 + i, g) : provWalker(ctx, p.x, p.y, o, g) });
   });
-  const leader = { face: easy ? 'down' : prov.face, t: T, walk: prov.walk, moving: prov.moving, tunic: '#f1ead8', stripe: '#7a2a8a', hair: '#4a3320', laurel: true };
-  folk.push({ x: F.x, y: F.y + 0.1, wide: mounts ? 8 : 6, draw: () => mounts ? provRider(ctx, F.x, F.y, leader, mounts, 0) : provWalker(ctx, F.x, F.y, leader) });
+  const leader = { face: easy ? 'down' : prov.face, t: T, walk: prov.walk, moving: prov.moving, tunic: '#f1ead8', stripe: '#7a2a8a', hair: '#4a3320', laurel: true, brand: mounts && prov.darkNow > 0.3 };
+  folk.push({ x: F.x, y: F.y + 0.1, wide: mounts ? 11 : 6, draw: () => mounts ? provRider(ctx, F.x, F.y, leader, mounts, 0) : provWalker(ctx, F.x, F.y, leader) });
   // The column goes out at the gate and in at it as everybody on the roads does (gateEnter): small in the arch, and its
   // full size a few steps out. A man does not stand as tall as the temple under the town's own wall.
   // Camp. When night is made (prov.night) the column is not standing in the road in the dark: it has pitched. The
@@ -8787,7 +8889,7 @@ function provColumn(ctx, T, R) {
     }
     { const k = st(0.45, 0.62), ax = fx - 2, ay = fy - 12; if (k > 0) { provAt(ax, ay, 4); R(ax - 2, ay + 1, 5, 1, 'rgba(0,0,0,.2)'); R(ax - 2, ay - 9, 1, 10, KIT.wood); if (k > 0.33) R(ax + 2, ay - 9, 1, 10, KIT.wood); if (k > 0.66) { R(ax, ay - 11, 1, 12, KIT.wood); R(ax, ay - 13, 1, 2, KIT.steel); } if (k >= 1) { R(ax - 2, ay - 3, 5, 4, '#a8261c'); R(ax - 2, ay - 3, 5, 1, '#c23b2e'); R(ax, ay - 2, 1, 1, '#e8b545'); } } }      // the arms, stacked: a spear, another, a third, and a shield leaning on them
     { const k = st(0, 0.3), cx = Math.round(cart.x + (fx - 43 - cart.x) * k), cy = Math.round(cart.y + (fy + 2 - cart.y) * k); provAt(cx, cy, 8); R(cx - 6, cy + 1, 13, 2, 'rgba(0,0,0,.25)'); R(cx - 5, cy - 6, 10, 5, '#8a6a3a'); R(cx - 5, cy - 7, 10, 1, '#a8834a'); R(cx - 4, cy - 10, 8, 3, '#d9c9a0'); if (campSnow && k >= 1) R(cx - 4, cy - 10, 8, 1, '#f6f8fb'); R(cx - 5, cy - 1, 3, 3, '#3a2a1c'); R(cx + 2, cy - 1, 3, 3, '#3a2a1c'); if (k >= 1) { R(cx + 5, cy - 3, 4, 1, '#6b4f2c'); R(cx + 8, cy - 2, 1, 3, '#6b4f2c'); } }      // the cart, drawn up off the road, and its shafts on the ground
-    for (let i = 0, n = mounts ? Math.min(3, men.length + 1) : 0; i < n; i++) { const from = i ? col[i - 1] : F, m = go(from.x, from.y, fx - 32 + i * 3, fy + 13 + i * 7, st(0, 0.3)); provAt(m.x, m.y, 8, 'ink').folk = true; provRider(ctx, m.x, m.y, { face: m.moving ? m.face : i % 2 ? 'right' : 'left', t: T + i * 3, moving: m.moving, walk: T * 8 + i, empty: true, tunic: '#000000' }, mounts, i); }      // the horses, led off and tethered
+    for (let i = 0, n = mounts ? Math.min(3, men.length + 1) : 0; i < n; i++) { const from = i ? col[i - 1] : F, m = go(from.x, from.y, fx - 32 + i * 3, fy + 13 + i * 7, st(0, 0.3)); provAt(m.x, m.y, 11, 'ink').folk = true; provRider(ctx, m.x, m.y, { face: m.moving ? m.face : i % 2 ? 'right' : 'left', t: T + i * 3, moving: m.moving, walk: T * 8 + i, empty: true, tunic: '#000000' }, mounts, i); }      // the horses, led off and tethered
     const air = { gust: prov.gustNow || 0, rain: prov.rainNow || 0 }, laid = up > 0.64;
     if (laid || back) provAt(fx, fy, 5, 'flat');                                                                       // the fire
     if (laid) { R(fx - 4, fy, 8, 2, '#3a2a1c'); R(fx - 4, fy - 1, 2, 1, '#5a4326'); R(fx + 2, fy - 1, 2, 1, '#5a4326'); } else if (back) R(fx - 3, fy, 6, 1, '#2a2420');      // (laid; and in the morning, when the wood is taken up, the black where it was)
@@ -8817,8 +8919,8 @@ function provColumn(ctx, T, R) {
     return;
   }
   for (const f of folk) { provAt(f.x, f.y, f.wide, 'ink').folk = true; const gk = gateEnter(ctx, f.x, f.y); if (gk >= 0) { f.draw(); gateLeave(ctx, gk); } }      // (its cart is of a size with its men)
-  if (prov.dry && prov.moving && cartOut && wildTile(cart.x, cart.y) === T_ROAD) provDust(R, off => provCartBack(tr, ci, -off), 8, T, 1);
-  return mounts ? 0 : provFootFlag(F, folk);
+  if (prov.dry && prov.moving && wheels.at && wildTile(cart.x, cart.y) === T_ROAD) provDust(R, off => provCartBack(tr, wheels.i, wheels.along - off), 8, T, 1);
+  return provColumnFlag(F, folk, mounts);
 }
 // The runs of a piece of the land that the wind may move: in each row of it, every stretch of dots with nothing firm
 // in it (firm: see provLandSteps), as the row, where the stretch begins and where it ends, three numbers to each. Null
@@ -9178,13 +9280,12 @@ function drawProvince(cv, T) {
   if (sky.tint !== '#ffffff') { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = sky.tint; ctx.fillRect(camX, camY, PROV.VW, PROV.VH); ctx.globalCompositeOperation = 'source-over'; }
   if (wx.over > 0) { ctx.fillStyle = `rgba(40,45,60,${(0.12 * wx.over).toFixed(3)})`; ctx.fillRect(camX, camY, PROV.VW, PROV.VH); }
   // The column's own light comes from the lanista’s lantern on foot, his brand on horseback or the campfire.
-  const camped = campUp() >= 0, flame = campFlame(), fl = Math.sin(T * 11) > 0 ? 1 : 0;
+  const camped = campUp() >= 0, flame = campFlame();
   if (camped) { if (flame > 0.15) provGlow(ctx, Math.round(F.x) + 10, Math.round(F.y) + 1, Math.round(36 * flame), '255,150,60', (0.1 * flame).toFixed(3)); }
   else if (lamps) provGlow(ctx, F.x, F.y - Math.round(8 * PROV.FIG), 24, '255,170,80', (0.08 * lamps).toFixed(3));
   provNight(ctx, camX, camY, provGloom(sky), T);
   if (dark > 0.3 && !(wx.over > 0.6)) provGlitter(ctx, T * 0.6, camX, camY, F, 1, '#dbe6f6', Math.min(0.7, (dark - 0.3) * 1.4) * (1 - (wx.over || 0)));      // the moon's road on the water: over the dark, which it is the one thing to break
   if (dark > 0.3) drawAmbient(ctx, T, (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); }, camX, camY, true);      // what shows only in the dark
-  if (lamps && !camped && G.fac && G.fac.stables) { const fk = PROV.FIG, bx = F.x + (prov.face === 'left' ? -1 : 1) * Math.round(5 * fk); ctx.globalAlpha = lamps; R(bx, F.y - Math.round(13 * fk) - fl, 2, 3 + fl, '#e2702a'); R(bx, F.y - Math.round(10 * fk), 1, Math.round(4 * fk), '#3a2a1c'); ctx.globalAlpha = 1; }
   ctx.save(); ctx.translate(camX, camY); provRain(ctx, camX, camY, T, wx.rain, wx.gust || 0); if (typeof sceneSnow === 'function') { sceneSnow(ctx, PROV.VW, PROV.VH, T, wx.snow, 140); sceneStorm(ctx, PROV.VW, PROV.VH, T, wx); } sceneVignette(ctx, PROV.VW, PROV.VH, 0.26); ctx.restore();
 
   if (!camped && F.y > camY + 44) provStandard(ctx, R, F, T, flagOffset);

@@ -176,6 +176,24 @@ function throughPlace(pick) {         // plays the place the column is in to its
   }
   return last;
 }
+// A horse and its rider, as drawn before the map scales the column. Keep the rider's clip
+// so the checks can see what is still showing after he is in the saddle.
+function mountedDots(lvl, face, extra = {}, g, who = 1) {
+  const dots = [], colours = new Map(); let clip;
+  const ctx = { save() {}, restore() { clip = null; }, beginPath() {}, rect(x, y, w, h) { clip = [x, y, x + w, y + h]; }, clip() {},
+    fillRect(x, y, w, h) {
+      const c = this.fillStyle;
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && c && !/NaN|undefined/.test(c));
+      assert(x >= -13 && x + w <= 14 && y >= -32 && y + h <= 1, 'a mark outside the horse and rider');
+      dots.push({ x, y, w, h, c });
+      for (let i = x; i < x + w; i++) for (let j = y; j < y + h; j++) {
+        if (!clip || (i >= clip[0] && i < clip[2] && j >= clip[1] && j < clip[3])) colours.set(i + 32 * j, c);
+      }
+    } };
+  provRider(ctx, 0, 0, { face, walk: 0, moving: false, t: 2, tunic: '#c23b2e', skin: '#d9a57c', hair: '#3a2a1c', kit: g && g.cls, ...extra }, lvl, who, g);
+  const seen = new Set(colours.values());
+  return { dots, at: (x, y) => colours.get(x + 32 * y), has: c => seen.has(c) };
+}
 // A single landmark on the travelling map, with the same light, fog and story checks as a whole frame.
 function mapMark(name, t, night, seen = true) {
   const m = { name, x: 800, y: 900, r: 20 }, ink = [], smoke = [], ctx = { fillRect(x, y, w, h) { ink.push([x - m.x, y - m.y, w, h, this.fillStyle]); } };
@@ -4700,23 +4718,107 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Province mounted: a horse comes out when there is room, turns with the road, and leaves space for the cart', () => drawingGame()(function () {
+  const F = { x: 220, y: 140 }, tr = Array.from({ length: 21 }, (_, i) => ({ x: F.x - 5 * i, y: F.y }));
+  for (let lvl = 1; lvl <= 3; lvl++) for (let n = 0; n <= 4; n++) {
+    for (let k = 0; k <= tr.length; k++) {
+      const a = tr.slice(0, k), line = provColumnFile(F, a, n, lvl);
+      assert(line.length === Math.min(n, Math.max(0, Math.floor((k - 1) / 4))));
+      line.forEach((p, i) => assert(p.face === 'right' && F.x - p.x === (i + 1) * 20));
+      const cart = provCartPlace(F, a, lvl, n);
+      assert(!!cart.at === (k > 4 + n * 4));
+      if (cart.at) assert((n ? line[n - 1] : F).x - cart.at.x === 20);
+    }
+  }
+  for (const step of [5.1, 6, 8.5]) {
+    const a = tr.map((p, i) => ({ x: F.x - step * i - 2, y: F.y })), cart = provCartPlace(F, a, 3, 4);
+    assert(cart.back === 100 && Math.abs(cart.at.x - 120) < 0.001 && Math.abs(provCartBack(a, cart.i, cart.along + 6).x - 114) < 0.001);
+  }
+  const bend = provColumnFile(F, [{ x: 190, y: 140 }, { x: 190, y: 80 }], 4, 2);
+  assert(bend.map(p => p.face).join() === 'right,down,down,down');
+  const south = provColumnFile(F, tr.map((p, i) => ({ x: F.x, y: F.y - i * 5 })), 4, 3), flag = F.x + provColumnFlag(F, south, 3);
+  assert(south.every(p => Math.abs(flag - p.x) >= 20) && south[0].x < F.x && south[1].x > F.x);
+}));
+test('Province mounted: a hoof lifts on each beat, the saddle rises and the standing horse nods and flicks its tail', () => drawingGame()(function () {
+  newGame();
+  for (const face of ['right', 'left']) {
+    const raised = [], bags = [];
+    for (let i = 0; i < 4; i++) {
+      const h = mountedDots(2, face, { moving: true, walk: i * 1.6 });
+      const feet = h.dots.filter(p => p.c === '#35241c' && p.y >= -3);
+      assert(feet.length === 4 && feet.filter(p => p.y === -1).length === 3);
+      raised.push(feet.find(p => p.y === -3).x); bags.push(h.dots.find(p => p.c === '#f9e3ad').y);
+    }
+    assert(new Set(raised).size === 4 && bags.join() === '-12,-13,-12,-13');
+  }
+  const still = mountedDots(2, 'right', { t: 0 }, null, 0), flick = mountedDots(2, 'right', { t: 1.2 }, null, 0);
+  assert(!still.at(-12, -6) && flick.at(-12, -6) === '#f4f0e6');
+  assert(still.at(12, -11) === '#1c1310' && flick.at(12, -10) === '#1c1310');
+}));
+test('Province mounted: blanket, saddle and war cloth leave the eyes, plumes, packs and tail in view', () => drawingGame()(function () {
+  newGame();
+  for (const lvl of [1, 2, 3]) for (const empty of [true, false]) {
+    const front = mountedDots(lvl, 'down', { empty }), back = mountedDots(lvl, 'up', { empty });
+    assert(front.at(1, -10) === '#1c1310' && front.at(-1, -10) === '#1c1310' && back.at(-1, -5) === '#2a1c14');
+    assert(front.has('#d73d25') === (lvl === 3) && front.has('#c9a23a') === (lvl === 3));
+    for (const h of [front, back]) {
+      assert(h.at(-7, -12) === '#f9e3ad' && h.at(6, -12) === '#f9e3ad');
+      assert(h.has('#e8b545') === (lvl >= 2) && h.has('#c23b2e') === !empty);
+    }
+    const left = mountedDots(lvl, 'left', { empty }), right = mountedDots(lvl, 'right', { empty });
+    for (const [x, y] of [[8, -14], [12, -11], [-7, -12], [-5, -8], [-9, -7]]) assert(right.at(x, y) && right.at(x, y) === left.at(-x, y));
+    assert(right.has('#b8a67c') === (lvl === 1) && right.has('#d73d25') === (lvl === 3));
+  }
+}));
+test('Province mounted: all five styles take the arms and armour they wear onto the horse', () => drawingGame()(function () {
+  newGame();
+  for (const cls of Object.keys(STYLE_KIT)) {
+    const g = { cls, gear: {} };
+    for (const slot of ['weapon', ...STYLE_KIT[cls]]) g.gear[slot] = { slot, cls, r: slot === 'weapon' ? 5 : 4 };
+    const keep = JSON.stringify(g);
+    for (const face of ['left', 'right', 'up', 'down']) for (const lvl of [1, 2, 3]) {
+      const a = mountedDots(lvl, face, { moving: true, walk: 1.7 }, g);
+      assert(a.has(ITEM_MAT[4].m) || a.has(ITEM_MAT[4].l), cls + ' lost his armour');
+      assert(a.has(ITEM_MAT[5].l) || a.has(ITEM_MAT[5].m), cls + ' lost his weapon');
+      if (cls === 'retiarius' || cls === 'hoplomachus') assert(a.dots.filter(p => p.y === (face === 'up' || face === 'down' ? -32 : -31)).length === (cls === 'retiarius' ? 3 : 1));
+      const rain = mountedDots(lvl, face, { hood: '#7a2018' }, g);
+      assert(rain.has('#7a2018'));
+    }
+    assert(keep === JSON.stringify(g));
+  }
+}));
+test('Province mounted: the first four at home ride different horses, and the lanista carries a brand at dusk', () => drawingGame()(function () {
+  newGame(); G.fac.stables = 3; G.field = { x: 300, y: 200 };
+  G.roster = Array.from({ length: 6 }, (_, i) => ({ ...G.roster[0], id: i + 1, away: i === 1, injury: i === 3 ? 2 : 0 }));
+  prov.trail = Array.from({ length: 21 }, (_, i) => ({ x: 300 - 5 * i, y: 200 }));
+  prov.face = 'right'; prov.moving = true; prov.darkNow = 0.42; prov.rainy = true; prov.dry = false;
+  const riders = [], ride = provRider;
+  provRider = (ctx, x, y, o, lvl, who, g) => { riders.push({ x, o, lvl, who, id: g && g.id }); ride(ctx, x, y, o, lvl, who, g); };
+  provRec.begin(); provColumn(provRec.ctx, 4, provRec.R); provRider = ride;
+  assert(riders.map(p => p.id).join() === '1,3,4,5,' && riders.every(p => p.lvl === 3));
+  assert(new Set(riders.map(p => HORSE_COATS[p.who])).size === 5 && new Set(riders.map(p => p.o.walk)).size === 5);
+  assert(riders[2].o.hood === '#5e5e5e' && riders[4].o.brand && riders[4].x === 300);
+  assert(mountedDots(3, 'left', riders[4].o, null, 0).has('#ffdf73') && !mountedDots(3, 'left', { laurel: true }, null, 0).has('#ffdf73'));
+}));
+
 test('Province on foot: the file comes out one at a time, walks between the marks and turns at the bend', () => drawingGame()(function () {
   const F = { x: 180, y: 110 }, tr = Array.from({ length: 16 }, (_, i) => ({ x: 180 - 5 * i, y: 110 })), saved = JSON.stringify(tr);
   for (let n = 0; n <= tr.length; n++) {
-    const a = tr.slice(0, n), file = provFootFile(F, a, 4);
+    const a = tr.slice(0, n), file = provColumnFile(F, a, 4);
     assert(file.length === Math.max(0, Math.min(4, Math.floor((n - 1) * 5 / 12))));
-    assert(provCartOut(a, 0, 4) === (n > 12) && provCartOut(a, 1, 4) === (n > 3));
-    if (provCartOut(a, 0, 4)) assert(file[3].x - a[12].x >= 12);
+    const cart = provCartPlace(F, a, 0, 4);
+    assert(!!cart.at === (n > 12));
+    if (cart.at) assert(cart.at === a[12] && file[3].x - cart.at.x >= 12);
   }
-  const line = provFootFile(F, tr, 4);
+  const line = provColumnFile(F, tr, 4);
   for (let j = 1; j <= 6; j++) {
-    const next = provFootFile({ x: F.x + j, y: F.y }, tr, 4);
+    const next = provColumnFile({ x: F.x + j, y: F.y }, tr, 4);
     next.forEach((p, i) => assert(p.face === 'right' && p.x === line[i].x + j && p.y === line[i].y));
   }
-  const turn = provFootFile(F, [{ x: 162, y: 110 }, { x: 162, y: 80 }, { x: 162, y: 80 }], 4);
+  const turn = provColumnFile(F, [{ x: 162, y: 110 }, { x: 162, y: 80 }, { x: 162, y: 80 }], 4);
   assert(turn.map(p => p.face).join() === 'right,down,down,down');
   assert(turn[1].x > turn[2].x && turn[2].x < turn[3].x && turn[1].y > turn[2].y && turn[2].y > turn[3].y);
-  assert(JSON.stringify(tr) === saved && !provFootFile(F, tr, 0).length);
+  assert(JSON.stringify(tr) === saved && !provColumnFile(F, tr, 0).length);
 }));
 test('Province on foot: only the first four at home follow, in order, with the hurt in grey and the lanista in front', () => drawingGame()(function () {
   newGame(); G.field = { x: 300, y: 200, packs: [] }; G.fac.stables = 0;
@@ -4737,10 +4839,10 @@ test('Province on foot: the standard clears the men behind it and stays on the m
   const F = { x: 200, y: 100 };
   for (const cam of [0, -269, 189]) {
     prov.camX = cam;
-    const line = provFootFile(F, [{ x: 200, y: 32 }], 4), x = F.x + provFootFlag(F, line);
+    const line = provColumnFile(F, [{ x: 200, y: 32 }], 4), x = F.x + provColumnFlag(F, line);
     assert(x - 9 >= cam && x + 9 < cam + PROV.VW);
     for (const p of line) assert(Math.abs(p.x - x) >= 15, 'the cloth hides a companion');
-    assert(!provFootFlag(F, provFootFile(F, [{ x: 200, y: 164 }], 4)));
+    assert(!provColumnFlag(F, provColumnFile(F, [{ x: 200, y: 164 }], 4)));
   }
 }));
 test('Province on foot: a roll and the arms of each style, in the material of each piece that fits', () => drawingGame()(function () {
