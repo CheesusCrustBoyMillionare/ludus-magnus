@@ -4700,6 +4700,86 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Province on foot: the file comes out one at a time, walks between the marks and turns at the bend', () => drawingGame()(function () {
+  const F = { x: 180, y: 110 }, tr = Array.from({ length: 16 }, (_, i) => ({ x: 180 - 5 * i, y: 110 })), saved = JSON.stringify(tr);
+  for (let n = 0; n <= tr.length; n++) {
+    const a = tr.slice(0, n), file = provFootFile(F, a, 4);
+    assert(file.length === Math.max(0, Math.min(4, Math.floor((n - 1) * 5 / 12))));
+    assert(provCartOut(a, 0, 4) === (n > 12) && provCartOut(a, 1, 4) === (n > 3));
+    if (provCartOut(a, 0, 4)) assert(file[3].x - a[12].x >= 12);
+  }
+  const line = provFootFile(F, tr, 4);
+  for (let j = 1; j <= 6; j++) {
+    const next = provFootFile({ x: F.x + j, y: F.y }, tr, 4);
+    next.forEach((p, i) => assert(p.face === 'right' && p.x === line[i].x + j && p.y === line[i].y));
+  }
+  const turn = provFootFile(F, [{ x: 162, y: 110 }, { x: 162, y: 80 }, { x: 162, y: 80 }], 4);
+  assert(turn.map(p => p.face).join() === 'right,down,down,down');
+  assert(turn[1].x > turn[2].x && turn[2].x < turn[3].x && turn[1].y > turn[2].y && turn[2].y > turn[3].y);
+  assert(JSON.stringify(tr) === saved && !provFootFile(F, tr, 0).length);
+}));
+test('Province on foot: only the first four at home follow, in order, with the hurt in grey and the lanista in front', () => drawingGame()(function () {
+  newGame(); G.field = { x: 300, y: 200, packs: [] }; G.fac.stables = 0;
+  G.roster = Array.from({ length: 6 }, (_, i) => ({ ...G.roster[0], id: i + 1, away: i === 1, injury: i === 3 ? 2 : 0 }));
+  prov.moving = true; prov.face = 'right'; prov.rainy = true; prov.dry = false;
+  prov.trail = Array.from({ length: 16 }, (_, i) => ({ x: 300 - i * 6, y: 200 }));
+  const got = [], walk = provWalker;
+  provWalker = (ctx, x, y, o, g) => { got.push([x, o, g && g.id]); walk(ctx, x, y, o, g); };
+  provRec.begin(); provColumn(provRec.ctx, 4, provRec.R); provWalker = walk;
+  assert(got.map(a => a[2]).join() === '1,3,4,5,' && got[4][0] === 300 && got[4][1].laurel);
+  for (let i = 0; i < 4; i++) {
+    const [x, o] = got[i];
+    assert(x < (i ? got[i - 1][0] : 300) && o.face === 'right' && o.hood && (o.tunic === '#8a8a8a') === (i === 2));
+  }
+  assert(new Set(got.map(a => a[1].walk)).size === 5);
+}));
+test('Province on foot: the standard clears the men behind it and stays on the map', () => drawingGame()(function () {
+  const F = { x: 200, y: 100 };
+  for (const cam of [0, -269, 189]) {
+    prov.camX = cam;
+    const line = provFootFile(F, [{ x: 200, y: 32 }], 4), x = F.x + provFootFlag(F, line);
+    assert(x - 9 >= cam && x + 9 < cam + PROV.VW);
+    for (const p of line) assert(Math.abs(p.x - x) >= 15, 'the cloth hides a companion');
+    assert(!provFootFlag(F, provFootFile(F, [{ x: 200, y: 164 }], 4)));
+  }
+}));
+test('Province on foot: a roll and the arms of each style, in the material of each piece that fits', () => drawingGame()(function () {
+  newGame();
+  const paint = (cls, face, hood) => {
+    const g = { cls, gear: {} }, dots = [];
+    for (const slot of ['chest', 'legs', 'arms', 'shoulders', 'weapon', 'head']) g.gear[slot] = { slot, cls, r: slot === 'weapon' ? 5 : 4 };
+    provWalker({ fillRect(x, y, w, h) {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && x >= -8 && x + w <= 9 && y >= -24 && y + h <= 1 && this.fillStyle);
+      dots.push({ x, y, w, h, c: this.fillStyle });
+    } }, 0, 0, { face, kit: cls, tunic: '#c23b2e', hood, moving: true, walk: 2, t: 1 }, g);
+    return dots;
+  };
+  for (const face of ['left', 'right', 'down', 'up']) for (const cls of Object.keys(STYLE_KIT)) {
+    const dots = paint(cls, face), has = c => dots.some(p => p.c === c);
+    assert(has(ITEM_MAT[4].l) && (has(ITEM_MAT[5].l) || has(ITEM_MAT[5].m)), cls);
+    if (face !== 'down') assert(has('#f7e7b9'), 'a roll above the pack');
+    if (cls === 'retiarius' || cls === 'hoplomachus') {
+      const tips = dots.filter(p => p.y === -24);
+      assert(tips.length === (cls === 'retiarius' ? 3 : 1) && tips.every(p => p.x * (face === 'left' ? -1 : 1) > 0));
+    }
+    assert(paint(cls, face, '#7a2018').some(p => p.c === '#7a2018'));
+  }
+  assert(!paint('retiarius', 'right').some(p => p.y <= -15 && p.c === ITEM_MAT[4].l), 'no helmet on the net fighter');
+}));
+test('Province on foot: one sandal plants, then the other, and the lamp goes with the hand at dusk', () => drawingGame()(function () {
+  newGame(); vilDim = 1;
+  const paint = (face, walk, dark) => {
+    const dots = []; prov.darkNow = dark;
+    provWalker({ fillRect(x, y, w, h) { dots.push({ x, y, c: this.fillStyle }); } }, 0, 0, { face, walk, moving: true, t: 3, tunic: '#f1ead8', stripe: '#7a2a8a', laurel: true });
+    return { lit: dots.find(p => p.c === '#ff922c'), feet: dots.filter(p => p.y === -1 && p.c.startsWith('rgba(32,17,11,')) };
+  };
+  for (const face of ['right', 'left']) {
+    const a = paint(face, 0, 0.42), b = paint(face, 2, 0.42), c = paint(face, 4, 0.42);
+    assert(a.feet.length === 1 && b.feet.length === 2 && c.feet.length === 1 && a.feet[0].x * c.feet[0].x < 0);
+    assert(!paint(face, 0, 0).lit && a.lit && b.lit && a.lit.y > b.lit.y && (a.lit.x < 0) === (face === 'left'));
+  }
+}));
+
 test('Province tavern: the building fits its sheet and the jar comes off the road over the paving', () => drawingGame()(function () {
   newGame(); const p = outPlace('rivals'), stone = [];
   provTavernBlocks((x, y, w, h, c) => {
