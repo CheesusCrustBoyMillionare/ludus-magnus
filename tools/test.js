@@ -8748,6 +8748,73 @@ test('Forge interior: sparks cool in flight and the quench throws water only as 
   } finally { PLACE_SCENES.smith.draw = draw; }
 }));
 
+test('Arena street: the galleries rise with fame, the eagle stays after the summons and the gate shuts for the builders', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; G.festival = null; G.day = GAMES_EVERY; G.shuts = [];
+  const cv = document.createElement('canvas'), bay = arenaBay, bench = arenaBench, eagle = arenaEagle, draw = PLACE_SCENES.arena.draw;
+  cv.width = 1180; cv.height = 380;
+  const storeys = new Set(); let heads, eagles, summons, gate;
+  arenaBay = (R, x, y, ...rest) => { storeys.add(y); bay(R, x, y, ...rest); };
+  arenaBench = (...args) => { heads++; bench(...args); };
+  arenaEagle = (...args) => { eagles++; eagle(...args); };
+  PLACE_SCENES.arena.draw = E => draw({ ...E,
+    sign(x, y, text, gold) { if (text === $t('places.PLACE_SCENES.arena.the_emperor_summons_you')) summons++; E.sign(x, y, text, gold); },
+    R(x, y, w, h, c) { if (x === 262 && w === 66 && c === '#6b4a2a') gate = y; E.R(x, y, w, h, c); }
+  });
+  const paint = () => { storeys.clear(); heads = eagles = summons = gate = 0; drawPlace(cv, 8.6, 'arena'); };
+  try {
+    TIERS.forEach(({ fame }, i) => {
+      G.fame = fame; paint();
+      assert(storeys.size === [0, 3, 4, 4][i] && heads && !eagles && !summons, 'wrong street front at ' + fame);
+    });
+    G.fame = FINAL_FAME; paint(); const raised = gate;
+    assert(eagles === 1 && summons === 1 && raised, 'the summons and its eagle');
+    G.won = true; G.fame = TIERS[3].fame; paint();
+    assert(eagles === 1 && !summons, 'the eagle remains after the title changes hands');
+    G.shuts = [[G.day, G.day + MONTH]]; paint();
+    assert(!heads && gate > raised, 'the portcullis must reach the ground and the gallery must empty');
+  } finally { arenaBay = bay; arenaBench = bench; arenaEagle = eagle; PLACE_SCENES.arena.draw = draw; }
+}));
+
+test('Arena street: both standards match the herald, including a change of festival on the day', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; G.day = GAMES_EVERY; G.shuts = [];
+  const cv = document.createElement('canvas'), flag = festivalStandard, seen = [], devices = new Set();
+  cv.width = 1180; cv.height = 380;
+  festivalStandard = (E, x, y, silk) => { seen.push(silk); flag(E, x, y, silk); };
+  const paint = type => {
+    seen.length = 0; drawPlace(cv, 4, 'arena');
+    assert(type ? seen.length === 2 && seen.every(s => s === ARENA_SILKS[type]) : !seen.length, 'standards for ' + type);
+  };
+  try {
+    for (const type of Object.keys(FESTIVALS)) {
+      const rows = ARENA_SILKS[type][2];
+      assert(rows.length === 9 && rows.every(line => /^[.#]{9}$/.test(line)) && !devices.has(rows.join()), 'a distinct device for ' + type);
+      devices.add(rows.join()); G.festival = { day: G.day, type }; paint(type);
+    }
+    G.festival = { day: G.day, type: 'melee', shown: 'tourney' }; paint('tourney');
+    G.day -= 5; paint('melee'); G.day--; paint(null);
+    G.day += 7; paint(null);
+    G.festival.day = G.day; G.shuts = [[G.day, G.day + MONTH]]; paint(null);
+  } finally { festivalStandard = flag; }
+}));
+
+test('Arena street: the wave passes down the queue without moving a foot or taking a purse away', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; G.day = GAMES_EVERY; G.shuts = []; G.festival = null;
+  const cv = document.createElement('canvas'), draw = PLACE_SCENES.arena.draw, line = [];
+  cv.width = 1180; cv.height = 380;
+  PLACE_SCENES.arena.draw = E => draw({ ...E, P(x, y, d, o) {
+    if (x >= 330 && x <= 490 && d === -1 && (y === 150 || y === 158 || y === 166)) line.push({ x, y, up: o.face === 'up' && !!o.far, purse: o.item === 'bag' });
+    E.P(x, y, d, o);
+  } });
+  const paint = T => { line.length = 0; drawPlace(cv, T, 'arena'); return line.map(p => [p.x, p.y, p.purse]).join(); };
+  try {
+    const waiting = paint(6);
+    assert(line.length === 12 && line.filter(p => p.purse).length === 3 && !line.some(p => p.up), 'the waiting crowd');
+    assert(paint(8.35) === waiting && line[0].up && !line[11].up, 'the front hears the roar first');
+    assert(paint(9.6) === waiting && !line[0].up && line[11].up, 'the back of the queue follows');
+    G.day++; paint(9.6); assert(!line.length, 'the crowd has gone');
+  } finally { PLACE_SCENES.arena.draw = draw; }
+}));
+
 test('the town: an arena as great as the games, the doctore and the stables at the school, and the way out at every door', () => {
   const v = read('js/village.js'), m = read('js/main.js'), p = read('js/province.js'), pl = read('js/places.js'), y = read('js/yard.js');
   const w = read('js/wilds.js');
