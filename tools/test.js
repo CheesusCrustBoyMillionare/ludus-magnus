@@ -4718,6 +4718,69 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Province instruments: the rose is kept and the dial follows the week into camp and back', () => drawingGame()(function () {
+  newGame(); G.field = { march: 0 };
+  const c = document.createElement('canvas').getContext('2d'), words = [], bars = [], skies = [];
+  provText = (ctx, text) => words.push(text);
+  c.fillRect = (x, y, w, h) => { if (x === 68 && y === 37 && h === 5) bars.push(w); };
+  provRose(c, 10, 10); const rose = prov.rose;
+  for (const p of [0, 0.5, 1]) {
+    G.field.march = marchDay() * p; words.length = bars.length = 0;
+    provDial(c, 4, 18); skies.push(prov.dial.key);
+    assert(words[0] === hourWord() && words.includes('MARCH'));
+    assert(bars[0] === 28 && (bars[1] || 0) === 28 * (1 - p), 'the march remaining at ' + p);
+  }
+  assert(new Set(skies).size === 3);
+  prov.night = performance.now(); provDial(c, 4, 18); assert(prov.dial.key === 'moon');
+  prov.night -= CAMP_MS; provDial(c, 4, 18); assert(prov.dial.key === skies[2]);
+  provRose(c, 30, 30); assert(rose && rose === prov.rose && rose.width === rose.height);
+}));
+
+test('Province instruments: the cards carry wide words and unbroken names without losing a letter', () => drawingGame()(function () {
+  const text = 'THE WINE PRESS ' + 'W'.repeat(46) + ' IN THE HILLS';
+  for (const w of [22, 83, 186]) {
+    const rows = provWrap(text, w);
+    assert(rows.every(s => provTextW(s) <= w) && rows.join('').replace(/ /g, '') === text.replace(/ /g, ''));
+  }
+}));
+
+test('Province instruments: the skulls, description and cost of the march all fit inside one card at every corner', () => drawingGame()(function () {
+  newGame();
+  const c = document.createElement('canvas').getContext('2d'), rows = [];
+  let x, y, scale, w, h, marks;
+  c.translate = (a, b) => { x = a; y = b; }; c.scale = u => { scale = u; };
+  provPlate = (ctx, a, b, width, height) => { w = width; h = height; };
+  provText = (ctx, text, i, j) => rows.push([text, i, j]);
+  provSkulls = (ctx, i, j, n) => { marks = [i, j, n]; };
+  const lines = [['A TOMB, ROBBED LONG AGO', '#ffdb9b'], ['Old stones. There may be something left. Or something waiting.', '#fff']];
+  for (const [W, H, u] of [[480, 360, 1], [480, 360, 1.6], [480, 360, 2], [960, 720, 2]]) {
+    for (const a of [0, W]) for (const b of [0, H]) for (const days of [-1, 0, 3]) {
+      rows.length = 0;
+      provCard(c, a, b, lines, 5, u, W, H, { days });
+      assert(x >= 0 && x + w * scale <= W && y >= 0 && y + h * scale <= H - (W === 480 ? 36 : 0));
+      assert(marks[2] === 5 && marks[0] >= rows[0][1] + provTextW(rows[0][0]) && marks[0] + 30 < w);
+      assert(rows.every(([s, i, j], n) => i >= 2 && i + provTextW(s) <= w - 2 && j + 5 < h && (!n || j >= rows[n - 1][2] + 6)));
+      assert(rows[rows.length - 1][0] === daysWord(days).toUpperCase(), 'the cost falls off the card');
+    }
+  }
+}));
+
+test('Province instruments: the town and the directions to seven clues sharing a bearing keep clear of one another and the dial', () => drawingGame()(function () {
+  newGame();
+  const c = document.createElement('canvas').getContext('2d');
+  for (const u of [1, 1.6, 2]) {
+    const space = [[0, 0, 120 * u, 46 * u], [226, 140, 254, 185]];
+    for (const p of OUT_PLACES) provTag(c, p.x - 570, p.y - 824, p.name, '#fff', null, 0, '2', u, space);
+    for (let i = 0; i < 7; i++) provEdge(c, space, -240, -180, 'MARKED', '#fff', null, u);
+    assert(space.length === 9 + OUT_PLACES.length);
+    for (let i = 2; i < space.length; i++) {
+      const [x, y, r, b] = space[i];
+      assert(x >= 2 && y >= 2 && r <= PROV.VW - 2 && b <= PROV.VH - 2);
+      assert(space.slice(0, i).every(([l, t, right, base]) => x > right || r < l || y > base || b < t), 'overlapping plates at scale ' + u);
+    }
+  }
+}));
+
 test('Province discovery: the march crosses the veil without lifting it and the arrows stay put as the party advances', () => drawingGame()(function () {
   newGame();
   const F = G.field = { x: 110, y: 105 }, M = wildMap(), bit = 5 * WILD.FW + 6;
@@ -4783,7 +4846,7 @@ test('Province discovery: terrain follows the camera, stays blank under the veil
   const saved = JSON.stringify(prov.path);
   provGroundGlyph = (R, k) => shown.push(k);
   provPlate = (ctx, x, y, w, h) => plates.push([x, y, w, h]);
-  const hover = place => provGroundHover(c, () => {}, 0, place);
+  const hover = place => place ? provCard(c, 200, 110, [['The old arch', '#f2e6cc']], 0, 1, PROV.VW, PROV.VH, { days: 0 }) : provGroundHover(c, () => {}, 0);
   M.fog.fill(0); hover(false); assert(shown[0] === null);
   M.fog.fill(255); hover(false); assert(shown[1] === wildTile(431, 830));
   hover(true); assert(shown.length === 2, 'a terrain drawing on a place card');
@@ -11100,7 +11163,7 @@ test('the town: an arena as great as the games, the doctore and the stables at t
     assert(cb.includes("if (th.planks) {      // the pits: no seats") && cb.includes('a path trodden down the bank'), 'the pits are fought in a pit');
     assert(sh.includes('if ((B._hud || []).some(p => b[0] < p[2] && p[0] < b[2] && b[1] < p[3] && p[1] < b[3])) continue;') && cb.includes('B._hud = drawHud(ctx, B); B._hud.push(...hudTell(ctx, B, B._hud, cdt));'), 'and nothing is shouted from under the names of the two sides, or from under what is told of them');
     assert(p.includes('function provSeason(ctx, x0, y0, w, h, step, wx)') && p.split('provSeason(ctx, ').length - 1 === 3 && p.includes('sceneSnow(ctx, PROV.VW, PROV.VH, T, wx.snow, 140)'), 'the season and the snow lie over the province, near and far');
-    assert(p.includes('const LU = clamp(10 / (6 * ((cv.clientWidth || PROV.VW * 2) / PROV.VW)), 1, 2);') && p.includes('const tag = (x, y, ...rest) =>') && p.includes('lines, sk, LU, PROV.VW, PROV.VH'), 'and the words on it are written large enough for the size it is shown at');
+    assert(p.includes('const LU = clamp(10 / (6 * ((cv.clientWidth || PROV.VW * 2) / PROV.VW)), 1, 2);') && p.includes('provTag(ctx, x - camX, y - camY, text, col, bg, skulls, mark, LU, space, fixed)') && p.includes('lines, sk, LU, PROV.VW, PROV.VH'), 'and the words on it are written large enough for the size it is shown at');
     assert(css.includes('@media (min-width: 1150px) {\n  #arenaBar .grp button { font-size: 12.5px;'), 'the controls of a fight are of a size to be read'); }
   // the side bar: a slider each for the sound and the music
   const s = read('js/sfx.js'), foot = m.slice(m.indexOf("$('#sidefoot').innerHTML"), m.indexOf('function volSlider'));

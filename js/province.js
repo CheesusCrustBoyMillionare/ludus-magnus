@@ -4565,10 +4565,19 @@ function provInk(ctx, L, s, px, py, k, fat, sp) {
     px += (r.wide + sp) * k;
   }
 }
-// A sentence broken into lines of no more than so many letters, at its spaces (a card is no wider than it need be).
+// Measure letters in the hand that will write the card. A single name
+// may be longer than the measure, especially on a narrow map.
 function provWrap(text, max) {
   const out = []; let line = '';
-  for (const word of String(text).split(' ')) { if (line && line.length + 1 + word.length > max) { out.push(line); line = word; } else line = line ? line + ' ' + word : word; }
+  for (let word of String(text).split(' ')) {
+    if (line && provTextW(line + ' ' + word) > max) { out.push(line); line = ''; }
+    while (provTextW(word) > max && word.length > 1) {
+      let i = 1;
+      while (i < word.length && provTextW(word.slice(0, i + 1)) <= max) i++;
+      out.push(word.slice(0, i)); word = word.slice(i);
+    }
+    line = line ? line + ' ' + word : word;
+  }
   if (line || !out.length) out.push(line);
   return out;
 }
@@ -7906,32 +7915,55 @@ function provSky() { return yardSky((((0.05 + dayPart() * 0.6) - 0.2 + 1) % 1) *
 // The same edge for names, the week and the word of the march. Keep the gold still over running water.
 function provPlate(ctx, x, y, w, h, bg, rim) {
   provDry(ctx, x, y, w, h);
-  ctx.fillStyle = '#291509'; ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = rim || '#b38346'; ctx.fillRect(x + 0.5, y + 0.5, w - 1, h - 1);
-  ctx.fillStyle = bg || '#21160f'; ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
-  ctx.fillStyle = '#ffda88';
-  for (const u of [x + 1, x + w - 2]) for (const v of [y + 1, y + h - 2]) ctx.fillRect(u, v, 1, 1);
+  ctx.fillStyle = '#24140e'; ctx.fillRect(x, y + 1, w, h - 2); ctx.fillRect(x + 1, y, w - 2, h);
+  ctx.fillStyle = rim || '#ba8242'; ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+  ctx.fillStyle = bg || '#21160f'; ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+  ctx.fillStyle = '#82502d'; ctx.fillRect(x + 2, y + h - 2, w - 4, 1);
+  ctx.fillStyle = '#ffdf94';
+  for (const u of [x + 1, x + w - 3]) { ctx.fillRect(u, y + 1, 2, 1); ctx.fillRect(u, y + h - 2, 2, 1); }
 }
-
-// A brass wind rose in the corner, with a red point to the north. It stays the same at every hour.
+// Five dots across, with the light across the brow and two teeth below.
+function provSkulls(ctx, x, y, n) {
+  for (let i = 0; i < n; i++, x += 6) {
+    ctx.fillStyle = '#f07859'; ctx.fillRect(x, y + 1, 5, 3); ctx.fillRect(x + 1, y + 4, 3, 2);
+    ctx.fillStyle = '#ffb27d'; ctx.fillRect(x + 1, y, 3, 1);
+    ctx.fillStyle = '#401617'; ctx.fillRect(x + 1, y + 2, 1, 1); ctx.fillRect(x + 3, y + 2, 1, 1); ctx.fillRect(x + 2, y + 5, 1, 1);
+  }
+}
+// Brass over dark enamel. Lay the points in whole dots so the fine ticks
+// and the red needle keep their edges even at the smallest map size.
 function provRose(ctx, x, y) {
   if (!prov.rose) {
     const cv = prov.rose = document.createElement('canvas'); cv.width = cv.height = 39;
-    const c = cv.getContext('2d');
-    c.translate(19.5, 19.5);
-    for (const [r, col] of [[17, '#23140b'], [16, '#d8a963'], [15, '#291910']]) {
-      c.fillStyle = col; c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fill();
-    }
-    c.fillStyle = '#af8245';
-    for (let i = 0; i < 32; i++) { c.fillRect(-0.5, -14, 1, i % 4 ? 1 : 5); c.rotate(Math.PI / 16); }
-    for (let i = 0; i < 4; i++) {
-      for (const d of [-1, 1]) {
-        c.fillStyle = i ? d < 0 ? '#ffe397' : '#b6823d' : d < 0 ? '#ffac67' : '#d64525';
-        c.beginPath(); c.moveTo(0, -19); c.lineTo(d * 4, -4); c.lineTo(0, 0); c.fill();
+    const c = cv.getContext('2d'), ink = '#291710', gold = '#db9d46', light = '#ffe4a0';
+    const R = (i, j, w, h, col) => { c.fillStyle = col; c.fillRect(i + 19, j + 19, w, h); };
+    for (const [r, col] of [[18, ink], [17, gold], [16, '#694123'], [15, '#192329'], [12, '#805432'], [11, '#291c16']]) {
+      for (let j = -r; j <= r; j++) {
+        const w = Math.round(Math.sqrt(r * r - j * j));
+        R(-w, j, 2 * w + 1, 1, r === 17 && j < -5 ? light : col);
       }
-      c.rotate(Math.PI / 2);
     }
-    c.fillStyle = '#fff3b0'; c.fillRect(-1.5, -1.5, 3, 3);
+    for (let i = 0; i < 32; i++) {
+      const a = i * Math.PI / 16;
+      R(Math.round(14 * Math.cos(a)), Math.round(14 * Math.sin(a)), 1, 1, i % 2 ? '#ad7439' : light);
+    }
+    for (const d of [-1, 1]) for (const e of [-1, 1]) {
+      for (let i = 4; i <= 10; i++) {
+        R(i * d, i * e, 1, 1, light); if (i < 10) R(i * d, (i - 1) * e, 1, 1, '#ae6d35');
+      }
+    }
+    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+      const north = dy === -1;
+      for (let i = 18; i >= 1; i--) {
+        const w = Math.min(i, Math.floor((18 - i) / 4));
+        for (let j = -w - 1; j <= w + 1; j++) {
+          const col = Math.abs(j) > w ? ink : north ? (j < 0 ? '#ff9661' : '#da3826') : j < 0 ? light : gold;
+          R(i * dx - j * dy, i * dy + j * dx, 1, 1, col);
+        }
+      }
+    }
+    R(-3, -2, 7, 5, ink); R(-2, -3, 5, 7, ink); R(-2, -1, 5, 3, gold); R(-1, -2, 3, 5, gold);
+    R(-1, -1, 3, 3, '#9a351c'); R(-1, -1, 2, 1, light);
   }
   provDry(ctx, x, y, 39, 39); ctx.drawImage(prov.rose, x, y);
 }
@@ -8060,21 +8092,51 @@ function provSwifts(R, T, camX, camY, wx) {
   }
 }
 
-// The dial: the sun on its arc as the week goes by, how far on the week is in a word, the week, and what is left of its march.
+// Only the sky changes as the sun crosses a dot. Keep it until the next
+// step, apart from the words and the measure of the march still to go.
+function provDialSky(p, camped) {
+  const a = Math.PI * (1 - p), x = 17 + Math.round(Math.cos(a) * 13), y = 15 - Math.round(Math.sin(a) * 11);
+  const late = p > 0.86, low = late || p < 0.14, key = camped ? 'moon' : [x, y, low, late, Math.floor(p * 14)].join();
+  if (prov.dial && prov.dial.key === key) return prov.dial;
+  const cv = prov.dial || (prov.dial = Object.assign(document.createElement('canvas'), { width: 35, height: 21 }));
+  const c = cv.getContext('2d'), R = (u, v, w, h, col) => { c.fillStyle = col; c.fillRect(u, v, w, h); };
+  cv.key = key;
+  R(0, 0, 35, 21, camped ? '#19203b' : low ? '#643a44' : '#284353');
+  R(0, 9, 35, 12, camped ? '#323658' : low ? '#a25437' : '#4a7176');
+  R(0, 13, 35, 8, camped ? '#57526a' : low ? '#ed9645' : '#d4a263');
+  if (camped) {
+    for (const [u, v] of [[4, 7], [9, 3], [11, 11], [25, 6], [31, 3], [29, 10]]) R(u, v, 1, 1, '#ffda98');
+    R(15, 3, 5, 7, '#fff0c1'); R(14, 4, 7, 5, '#fff0c1'); R(17, 3, 5, 5, '#19203b'); R(18, 8, 2, 1, '#19203b');
+  } else {
+    for (let i = 0; i <= 14; i++) {
+      const angle = Math.PI * (1 - i / 14);
+      R(17 + Math.round(Math.cos(angle) * 13), 15 - Math.round(Math.sin(angle) * 11), 1, 1, i / 14 <= p ? '#ffdb7b' : '#b8b596');
+    }
+    const rim = late ? '#ff732e' : '#ffba38';
+    for (const d of [-4, 4]) { R(x + d, y, 1, 1, rim); R(x, y + d, 1, 1, rim); }
+    R(x - 2, y - 1, 5, 3, rim); R(x - 1, y - 2, 3, 5, rim); R(x - 1, y - 1, 3, 3, '#fff9b7');
+  }
+  R(0, 17, 35, 4, '#1e2227');
+  for (const [u, v, w] of [[0, 16, 8], [6, 15, 4], [8, 16, 5], [21, 16, 5], [24, 15, 5], [28, 16, 7]]) R(u, v, w, 2, '#1e2227');
+  R(10, 11, 1, 6, '#1e2227'); R(9, 12, 3, 3, '#1e2227'); R(22, 13, 1, 4, '#1e2227');
+  R(15, 17, 5, 1, camped ? '#817890' : '#e8af62'); R(17, 18, 2, 1, '#bd834e'); R(16, 19, 2, 1, '#916643');
+  return cv;
+}
 function provDial(ctx, x, y) {
   const p = dayPart(), camped = performance.now() - (prov.night || -1e9) < CAMP_MS - 300;
-  provPlate(ctx, x, y, 96, 27);
-  // the sky's arc, with the ground under it
-  const cx = x + 20, cy = y + 20, r = 14;
-  ctx.fillStyle = '#6b5f50'; ctx.fillRect(x + 4, cy, 32, 1);
-  for (let k = 0; k <= 12; k++) { const a = Math.PI * (1 - k / 12); ctx.fillStyle = k / 12 <= p ? '#8a7a55' : '#4a4034'; ctx.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy - Math.sin(a) * r), 1, 1); }
-  const a = Math.PI * (1 - p), sx = Math.round(cx + Math.cos(a) * r), sy = Math.round(cy - Math.sin(a) * r);
-  if (camped) { ctx.fillStyle = '#cfd8e8'; ctx.fillRect(cx - 2, cy - 12, 5, 5); ctx.fillStyle = 'rgba(24,16,10,.82)'; ctx.fillRect(cx, cy - 12, 3, 4); }      // a moon, while they sleep
-  else { ctx.fillStyle = p > 0.86 ? '#f08a4a' : '#ffd24a'; ctx.fillRect(sx - 2, sy - 2, 5, 5); ctx.fillStyle = '#fff0b0'; ctx.fillRect(sx - 1, sy - 1, 3, 3); }
-  provText(ctx, camped ? $t('province.provDial.in_camp') : hourWord(), x + 40, y + 3, p > 0.86 ? '#f0a070' : '#f2e6cc');      // (in the map's own letters, as every word on it is: see LETTER)
-  provText(ctx, $t('province.provDial.week_day', { day: G.day }), x + 40, y + 11, '#a8947a');
-  provText(ctx, 'MARCH', x + 40, y + 19, '#c9b9a0');
-  ctx.fillStyle = '#2a2418'; ctx.fillRect(x + 64, y + 19, 28, 5); ctx.fillStyle = p > 0.86 ? '#e2695c' : '#e0aa3e'; ctx.fillRect(x + 64, y + 19, Math.round(28 * (1 - p)), 5);
+  const phase = camped ? $t('province.provDial.in_camp') : hourWord(), week = $t('province.provDial.week_day', { day: G.day });
+  provPlate(ctx, x, y, Math.max(96, 44 + Math.max(provTextW(phase), provTextW(week))), 27);
+  ctx.drawImage(provDialSky(p, camped), x + 3, y + 3);
+  provText(ctx, phase, x + 41, y + 3, camped ? '#cad9ff' : p > 0.86 ? '#ffac6c' : '#ffe8b7');
+  provText(ctx, week, x + 41, y + 11, '#d7c6a6');
+  provText(ctx, 'MARCH', x + 41, y + 19, '#eddbba');
+  const left = Math.round(28 * (1 - p));
+  ctx.fillStyle = '#533729'; ctx.fillRect(x + 64, y + 19, 28, 5);
+  if (left) {
+    ctx.fillStyle = p > 0.86 ? '#db5036' : '#cb8632'; ctx.fillRect(x + 64, y + 19, left, 5);
+    ctx.fillStyle = p > 0.86 ? '#ffaa81' : '#ffe090'; ctx.fillRect(x + 64, y + 19, left, 1);
+  }
+  ctx.fillStyle = '#24140e'; for (let i = 1; i < 4; i++) ctx.fillRect(x + 64 + 7 * i, y + 22, 1, 2);
 }
 
 // Count back from the destination so the studs stay put as the column passes them.
@@ -8183,26 +8245,25 @@ function provGroundGlyph(R, tile) {
     }
   }
 }
-function provGroundHover(ctx, R, days, place) {
+const provMarchColour = days => days < 0 ? '#ff9779' : days === 0 ? '#a7de90' : '#ffda77';
+function provGroundHover(ctx, R, days) {
   const mx = prov.mouse.u * PROV.VW, my = prov.mouse.v * PROV.VH;
-  const text = daysWord(days).toUpperCase(), w = provTextW(text) + (place ? 10 : 23), h = 13;
+  const text = daysWord(days).toUpperCase(), w = provTextW(text) + 23, h = 13;
   const x = Math.round(clamp(mx + w + 10 > PROV.VW ? mx - w - 8 : mx + 8, 2, PROV.VW - w - 2));
-  const y = Math.round(clamp(my > PROV.VH - 60 ? my - h - 10 : my + (place ? 16 : 10), 2, PROV.VH - 38 - h));
-  const col = days < 0 ? '#ff9779' : days === 0 ? '#a7de90' : '#ffda77';
+  const y = Math.round(clamp(my > PROV.VH - 60 ? my - h - 10 : my + 10, 2, PROV.VH - 38 - h));
+  const col = provMarchColour(days);
   provPlate(ctx, x, y, w, h);
-  if (!place) {
-    const u = prov.camX + mx, v = prov.camY + my, known = wildSeen(u, v);
-    const a = Math.floor(u / 10) * 10 - prov.camX, b = Math.floor(v / 10) * 10 - prov.camY;
-    provDry(ctx, a - 1, b - 1, 12, 12);
-    for (const i of [0, 9]) for (const j of [0, 9]) {
-      const dx = a + (i ? 7 : 0), dy = b + (j ? 7 : 0);
-      R(dx - 1, b + j - 1, 5, 3, '#381d16'); R(a + i - 1, dy - 1, 3, 5, '#381d16');
-      R(dx, b + j, 3, 1, col); R(a + i, dy, 1, 3, col);
-    }
-    provGroundGlyph((i, j, w, h, c) => R(x + 4 + i, y + 3 + j, w, h, c), known ? wildTile(u, v) : null);
-    R(x + 15, y + 2, 1, 9, '#926133');
+  const u = prov.camX + mx, v = prov.camY + my, known = wildSeen(u, v);
+  const a = Math.floor(u / 10) * 10 - prov.camX, b = Math.floor(v / 10) * 10 - prov.camY;
+  provDry(ctx, a - 1, b - 1, 12, 12);
+  for (const i of [0, 9]) for (const j of [0, 9]) {
+    const dx = a + (i ? 7 : 0), dy = b + (j ? 7 : 0);
+    R(dx - 1, b + j - 1, 5, 3, '#381d16'); R(a + i - 1, dy - 1, 3, 5, '#381d16');
+    R(dx, b + j, 3, 1, col); R(a + i, dy, 1, 3, col);
   }
-  provText(ctx, text, x + (place ? 5 : 18), y + 4, col);
+  provGroundGlyph((i, j, w, h, c) => R(x + 4 + i, y + 3 + j, w, h, c), known ? wildTile(u, v) : null);
+  R(x + 15, y + 2, 1, 9, '#926133');
+  provText(ctx, text, x + 18, y + 4, col);
 }
 // What the march to wherever the mouse is would take, by the way the column would really go. Worked out a few times a second.
 function provPeek() {
@@ -8233,6 +8294,66 @@ function provHover() {
   if (!m) { const st = prov.listed && siteById(prov.listed); return st && siteKnown(st) ? st : null; }
   return provOn(prov.big ? m.u * WILD.W : prov.camX + m.u * PROV.VW, prov.big ? m.v * WILD.H : prov.camY + m.v * PROV.VH);
 }
+// The plate and its place on the map are measured in the same hand.
+const provTagWidth = (text, n) => provTextW(text) + 12 + (n ? n * 6 + 2 : 0);
+function provTag(ctx, x, y, text, col, bg, skulls, mark, u, space, fixed) {
+  const w = provTagWidth(text, skulls), tail = mark ? provTextW(mark) + 5 : 0;
+  const wide = Math.ceil((w + tail) * u), high = Math.ceil(13 * u);
+  let left = Math.round(x - w * u / 2), top = Math.round(y - 9 * u);
+  if (!fixed) {
+    if (x < 0 || x > PROV.VW || top + high < 0 || top > PROV.VH) return;
+    left = clamp(left, 2, PROV.VW - wide - 2);
+    top = clamp(top, 2, PROV.VH - high - 2);
+    // A door under the walls may share its row with another one. Try the
+    // nearest free edge of a neighbour before covering either name.
+    if (!provSpace(space, left, top, wide, high)) {
+      const xs = [left], ys = [top];
+      for (const [a, b, c, d] of space) {
+        xs.push(Math.floor(a - wide - 2), Math.ceil(c + 2));
+        ys.push(Math.floor(b - high - 2), Math.ceil(d + 2));
+      }
+      let best = Infinity;
+      for (const i of xs) for (const j of ys) {
+        const cost = Math.abs(i - xs[0]) + Math.abs(j - ys[0]);
+        if (cost >= best || i < 2 || i + wide > PROV.VW - 2 || j < 2 || j + high > PROV.VH - 2) continue;
+        if (provSpace(space, i, j, wide, high)) { best = cost; left = i; top = j; }
+      }
+    }
+  }
+  space.push([left, top, left + wide, top + high]);
+  ctx.save(); ctx.translate(prov.camX + left, prov.camY + top); ctx.scale(u, u);
+  provPlate(ctx, 0, 0, w, 13, bg);
+  provText(ctx, text, 6, 4, col || '#f2e6cc');
+  if (skulls) provSkulls(ctx, w - 5 - skulls * 6, 4, skulls);
+  if (mark) {
+    ctx.fillStyle = '#a52319'; ctx.fillRect(w - 1, 2, tail, 9);
+    provText(ctx, mark, w + 1, 4, '#fff3d0');
+  }
+  ctx.restore();
+}
+function provSpace(space, x, y, w, h) {
+  return !space.some(([x0, y0, x1, y1]) => x < x1 + 1 && x + w > x0 - 1 && y < y1 + 1 && y + h > y0 - 1);
+}
+// Slide along the rim to the nearest unoccupied notch. The little arrow
+// keeps the bearing of the place, even when two clues point the same way.
+function provEdge(ctx, space, dx, dy, text, col, bg, u) {
+  const W = PROV.VW, H = PROV.VH, w = provTextW(text) + 17, h = 11;
+  const bw = Math.ceil(w * u), bh = Math.ceil(h * u), cx = W / 2, cy = H / 2;
+  const kx = (cx - bw / 2 - 3) / Math.max(0.01, Math.abs(dx)), ky = (cy - bh / 2 - 3) / Math.max(0.01, Math.abs(dy));
+  const k = Math.min(kx, ky), side = kx < ky;
+  const x0 = Math.round(cx + k * dx - bw / 2), y0 = Math.round(cy + k * dy - bh / 2);
+  for (let row = 0; row < 3; row++) for (let i = 0; i < 2 * (side ? H : W); i += 4) {
+    const d = i % 8 ? -(i + 4) / 2 : i / 2;
+    const x = x0 + (side ? -Math.sign(dx) * row * (bw + 2) : d), y = y0 + (side ? d : -Math.sign(dy) * row * (bh + 2));
+    if (x < 2 || x + bw > W - 2 || y < 2 || y + bh > H - 2 || !provSpace(space, x, y, bw, bh)) continue;
+    space.push([x, y, x + bw, y + bh]);
+    ctx.save(); ctx.translate(x, y); ctx.scale(u, u);
+    provPlate(ctx, 0, 0, w, h, bg);
+    provText(ctx, text, dx < 0 ? 13 : 4, 3, col);
+    wayArrow((a, b) => { ctx.fillStyle = col; ctx.fillRect(a, b, 1, 1); }, dx < 0 ? 7 : w - 8, 5, dx, dy, col, 1);
+    ctx.restore(); return;
+  }
+}
 // Only name a handful of landmarks at once. Keep a clear space round the party and the town, and never
 // uncover the name of a place hidden on the chart. A click on a name goes to the place it belongs to.
 function provSigns(F, sites, u, tag) {
@@ -8240,7 +8361,7 @@ function provSigns(F, sites, u, tag) {
   const visible = (x, y) => x > prov.camX && y > prov.camY && x < prov.camX + PROV.VW && y < prov.camY + PROV.VH;
   const local = sites.filter(s => visible(s.x, s.y) && siteKnown(s));
   const place = (target, x, y, pips, selected) => {
-    const half = (provTextW(target.name) + 12 + (pips ? pips * 5 + 2 : 0)) * u / 2, x0 = x - half, x1 = x + half, y0 = y - 10 * u, y1 = y + 5 * u;
+    const half = provTagWidth(target.name, pips) * u / 2, x0 = x - half, x1 = x + half, y0 = y - 10 * u, y1 = y + 5 * u;
     const close = (px, py, w, h) => px + w >= x0 && px - w <= x1 && py + h >= y0 && py - h <= y1;
     if (x0 < prov.camX + 4 || x1 > prov.camX + PROV.VW - 4 || y0 < prov.camY + 4 || y1 > prov.camY + PROV.VH - 36 * u) return;
     if (x0 < prov.camX + 140 * u && y0 < prov.camY + 48 * u) return;
@@ -8249,7 +8370,7 @@ function provSigns(F, sites, u, tag) {
     if (OUT_PLACES.some(p => close(p.x, p.y, 56 * u, p.h + 20)) || local.some(s => s !== target && close(s.x, s.y, 40 * u, 20 * u))) return;
     if (boards.some(b => x0 < b.x1 + 6 && x1 > b.x0 - 6 && y0 < b.y1 + 4 && y1 > b.y0 - 4)) return;
     boards.push({ x0, x1, y0, y1, target });
-    tag(x, y, target.name.toUpperCase(), selected ? '#ffdf84' : '#ffe8bd', selected ? '#711f10' : null, pips);
+    tag(x, y, target.name.toUpperCase(), selected ? '#ffdf84' : '#ffe8bd', selected ? '#711f10' : null, pips, null, true);
   };
   if (end) {
     const s = local.find(q => q.x === end.x && q.y === end.y);
@@ -8288,15 +8409,55 @@ function provOn(x, y) {
 }
 // A small card by the mouse. u is the size of one unit of text (1 on the close view, 2 on the whole map).
 // It is written in the map's own letters (LETTER), and a line too long for it is carried over to the next.
-function provCard(ctx, px, py, lines, skulls, u, W, H) {
-  const rows = []; for (const [t, c] of lines) for (const part of provWrap(t, 58)) rows.push([part, c]);
-  const w = Math.max(...rows.map(l => provTextW(l[0])), skulls * 6) + 8, h = rows.length * 8 + (skulls ? 11 : 3);      // (laid out a dot to a unit, and grown u times about its corner)
-  const x = Math.round(clamp(px + 10 * u, 2, W - w * u - 2)), y = Math.round(clamp(py - h * u - 6 * u, 2, H - h * u - 2));
+// Try above and below the place and to either side. The card must fit
+// even on the small map, with its travel time inside the frame.
+function provCard(ctx, px, py, lines, skulls, u, W, H, peek, keep = [], signs = []) {
+  const rows = [], limit = Math.min(186, Math.floor((W - 24) / u) - 12), marks = skulls ? skulls * 6 + 5 : 0;
+  const time = peek ? daysWord(peek.days).toUpperCase() : '';
+  let title = 0, wide = provTextW(time) + 9;
+  for (let i = 0; i < lines.length; i++) {
+    const [text, col] = lines[i];
+    for (const part of provWrap(text, limit - (i ? 0 : marks))) {
+      wide = Math.max(wide, provTextW(part) + (i ? 0 : marks));
+      rows.push([part, col]); if (!i) title++;
+    }
+  }
+  const w = wide + 12, h = rows.length * 8 + 9 + (peek ? 11 : 0);
+  const close = W === PROV.VW, margin = close ? 3 : 12, bottom = H - (close ? 37 : margin);
+  u = Math.min(u, (W - margin * 2) / w, (bottom - margin) / h);
+  const bw = Math.ceil(w * u), bh = Math.ceil(h * u), gap = Math.round(12 * u);
+  let best = Infinity, x, y;
+  const tryAt = (left, top) => {
+    const a = Math.round(clamp(left, margin, W - bw - margin)), b = Math.round(clamp(top, margin, bottom - bh));
+    const hit = (x0, y0, x1, y1) => a < x1 && a + bw > x0 && b < y1 && b + bh > y0;
+    let cost = Math.abs(left - a) + Math.abs(top - b) + Math.max(0, py - b - bh - gap, b - py - 2 * gap);
+    if (hit(px - gap, py - gap, px + gap, py + 2 * gap)) cost += 5000;
+    for (const box of keep) if (hit(...box)) cost += 600;
+    for (const box of signs) if (hit(...box)) cost += 36;
+    if (cost < best) { best = cost; x = a; y = b; }
+  };
+  for (const dx of [gap, -bw - gap, -bw / 2]) {
+    tryAt(px + dx, py - bh - gap); tryAt(px + dx, py + 2 * gap);
+    if (dx !== -bw / 2) tryAt(px + dx, py - bh / 2);
+    if (best > 0) {
+      tryAt(px + dx, py + 3 * gap);
+      for (const [, top, , base] of keep) {
+        tryAt(px + dx, top - bh - 3); tryAt(px + dx, base + 3);
+      }
+    }
+  }
   ctx.save(); ctx.translate(x, y); ctx.scale(u, u);
-  ctx.fillStyle = 'rgba(16,10,6,.92)'; ctx.fillRect(0, 0, w, h); provDry(ctx, 0, 0, w, h);
-  ctx.fillStyle = '#e0aa3e'; ctx.fillRect(0, 0, w, 1); ctx.fillRect(0, h - 1, w, 1);
-  rows.forEach(([t, c], i) => provText(ctx, t, 4, 3 + i * 8, c));
-  for (let i = 0; i < skulls; i++) { const sx = 4 + i * 6, sy = rows.length * 8 + 2; ctx.fillStyle = '#e2695c'; ctx.fillRect(sx, sy, 5, 4); ctx.fillRect(sx + 1, sy + 4, 3, 2); ctx.fillStyle = '#2a1a0c'; ctx.fillRect(sx + 1, sy + 1, 1, 1); ctx.fillRect(sx + 3, sy + 1, 1, 1); }
+  provPlate(ctx, 0, 0, w, h, '#1d1512', '#d49a4d');
+  ctx.fillStyle = '#53271b'; ctx.fillRect(2, 2, w - 4, title * 8 + 2);
+  ctx.fillStyle = '#ad7741'; ctx.fillRect(3, title * 8 + 4, w - 6, 1);
+  rows.forEach(([text, col], i) => provText(ctx, text, 6, (i < title ? 4 : 8) + i * 8, col === '#a8947a' ? '#ccb696' : col));
+  provSkulls(ctx, w - skulls * 6 - 5, 4, skulls);
+  if (peek) {
+    ctx.fillStyle = '#3d3020'; ctx.fillRect(2, h - 13, w - 4, 11);
+    const col = provMarchColour(peek.days);
+    wayArrow((i, j, a, b) => { ctx.fillStyle = col; ctx.fillRect(i, j, a, b); }, 8, h - 8, 1, 0, col, 1);
+    provText(ctx, time, 15, h - 10, col);
+  }
   ctx.restore();
 }
 const loreOf = n => taleLore(n) || LORE[n];
@@ -9706,10 +9867,19 @@ function drawProvince(cv, T) {
   if (!camped && F.y > camY + 44) provStandard(ctx, R, F, T, flagOffset);
   const el = facLvl('eagle');
   if (el > 0) provEagle(R, F, T, el);
-  // names, and marks that show even through the fog
-  // a name on the map, with a red pip for each skull of danger
-  const tag0 = (x, y, text, col, bg, pips) => { const tw = provTextW(text), w = tw + 6 + (pips ? pips * 5 + 2 : 0), x0 = Math.round(x - w / 2); x = x0 + w / 2; provPlate(ctx, x0 - 2, y - 9, w + 4, 13, bg); provText(ctx, text, x0 + 3, y - 5, col || '#f2e6cc'); for (let i = 0; i < (pips || 0); i++) { R(x - w / 2 + tw + 6 + i * 5, y - 5, 4, 4, '#e2695c'); R(x - w / 2 + tw + 7 + i * 5, y - 2, 2, 2, '#e2695c'); R(x - w / 2 + tw + 7 + i * 5, y - 4, 1, 1, '#2a1a0c'); R(x - w / 2 + tw + 9 + i * 5, y - 4, 1, 1, '#2a1a0c'); } };
-  const tag = (x, y, ...rest) => { if (LU <= 1) return tag0(x, y, ...rest); ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(LU, LU); tag0(0, 0, ...rest); ctx.restore(); };      // the same, grown about the spot it names
+  // the regions' names, written across the country in old ink
+  // ink with a pale edge, so a name reads over forest and fell as it does over open ground
+  for (const r of WILD_REGIONS) if (inView(r.x, r.y, 120)) { const nm = r.name.toUpperCase(), nx = Math.round(r.x - provTextW(nm, 'tall') / 2), ny = Math.round(r.y) - 7, dim = 1 - 0.8 * Math.min(1, provGloom(sky)); ctx.globalAlpha = dim * 0.5; for (const [ox, oy] of [[-1, 0], [2, 0], [0, -1], [1, -1], [0, 1], [1, 1]]) provText(ctx, nm, nx + ox, ny + oy, '#ecdcb4', 'tall'); ctx.globalAlpha = dim * 0.92; provText(ctx, nm, nx, ny, '#3a2610', 'tall'); provText(ctx, nm, nx + 1, ny, '#3a2610', 'tall'); ctx.globalAlpha = 1; }      // (each stroke two dots thick, as ink is; and the pale edge round it)
+
+  // Names and marks that show even through the fog.
+  const where = wildRegion(F.x, F.y).toUpperCase(), ww = provTextW(where, 'tall', { track: -2 }), danger = wildTier(F.x, F.y);
+  const head = Math.max(96, ww + 14 + danger * 6), rose = LU <= 1.25 && (F.x - camX < PROV.VW - 55 || F.y - camY > 90);
+  const keep = [[0, 0, (head + 5) * LU, 46 * LU], [F.x - camX - 13, F.y - camY - 40, F.x - camX + 14, F.y - camY + 5]];
+  if (rose) keep.push([PROV.VW - 48, 4, PROV.VW - 4, 48]);
+  const mw = marchWord(), space = keep.slice();
+  space.push([0, PROV.VH - 90, PROV.VW / 4, PROV.VH]);
+  if (mw || homeGround(F.x, F.y) || prov.hint > performance.now() || prov.tied > performance.now()) space.push([PROV.VW / 4, PROV.VH - (mw ? 32 : 18) * LU, PROV.VW, PROV.VH]);
+  const tag = (x, y, text, col, bg, skulls, mark, fixed) => provTag(ctx, x - camX, y - camY, text, col, bg, skulls, mark, LU, space, fixed);
   if (inView(tx, ty, 70)) tag(tx - 12, ty - 38, 'HOME', '#2a1a0c', '#f5d584');
   // The places under the walls are always named, as the doors of the town are: the arena with the day of its games,
   // and how many bouts wait there. Whichever the mouse is on, or the column is bound for, is in gold; and the
@@ -9719,9 +9889,7 @@ function drawProvince(cv, T) {
       if (!inView(p.x, p.y, 60)) continue;
       const on = hot === p.key || (prov.bound && prov.bound.key === p.key);
       const text = p.key !== 'arena' ? p.name.toUpperCase() : dg === 0 ? $t('province.drawProvince.text.arena_this_week') : arenaShut() ? $t('province.drawProvince.text.arena_shut') : $t('province.drawProvince.text.arena_dg_week_v', { dg, v: dg === 1 ? '' : 'S' });
-      tag(p.x, p.y + 14, text, on ? '#2a1a0c' : p.key === 'arena' && dg === 0 ? '#f5d584' : '#f2e6cc', on ? '#f5d584' : null);
-      if (marks[p.key]) { const m = String(marks[p.key]), w0 = provTextW(text) + 6, bx = Math.round(p.x - w0 / 2) + w0 + 1; const box = () => { R(0, -7, provTextW(m) + 4, 9, '#c23b2e'); provText(ctx, m, 2, -5, '#fff'); };
-        ctx.save(); ctx.translate(LU <= 1 ? bx : Math.round(p.x) + (bx - Math.round(p.x)) * LU, p.y + 14); ctx.scale(LU, LU); box(); ctx.restore(); }
+      tag(p.x, p.y + 14, text, on ? '#2a1a0c' : p.key === 'arena' && dg === 0 ? '#f5d584' : '#f2e6cc', on ? '#f5d584' : null, 0, marks[p.key] ? String(marks[p.key]) : null);
       if (typeof ui !== 'undefined' && ui.wayTo === p.key) { const ay = p.y - p.h - 14 + Math.round(Math.sin(T * 6) * 2); R(p.x - 1, ay, 3, 6, '#f5d584'); R(p.x - 3, ay + 6, 7, 1, '#f5d584'); R(p.x - 2, ay + 7, 5, 1, '#f5d584'); R(p.x - 1, ay + 8, 3, 1, '#f5d584'); R(p.x, ay + 9, 1, 1, '#f5d584'); }
     } }
   for (const s of sites) {
@@ -9743,42 +9911,35 @@ function drawProvince(cv, T) {
     if (near || mark) tag(s.x, s.y + 16, s.name.toUpperCase(), mark ? '#f5d584' : '#f2e6cc', null, siteDanger(s));
   }
   provSigns(F, sites, LU, tag);
-  // the regions' names, written across the country in old ink
-  // ink with a pale edge, so a name reads over forest and fell as it does over open ground
-  for (const r of WILD_REGIONS) if (inView(r.x, r.y, 120)) { const nm = r.name.toUpperCase(), nx = Math.round(r.x - provTextW(nm, 'tall') / 2), ny = Math.round(r.y) - 7, dim = 1 - 0.8 * Math.min(1, provGloom(sky)); ctx.globalAlpha = dim * 0.5; for (const [ox, oy] of [[-1, 0], [2, 0], [0, -1], [1, -1], [0, 1], [1, 1]]) provText(ctx, nm, nx + ox, ny + oy, '#ecdcb4', 'tall'); ctx.globalAlpha = dim * 0.92; provText(ctx, nm, nx, ny, '#3a2610', 'tall'); provText(ctx, nm, nx + 1, ny, '#3a2610', 'tall'); ctx.globalAlpha = 1; }      // (each stroke two dots thick, as ink is; and the pale edge round it)
 
   // on the glass: where you are, and how to move
   ctx.setTransform(S * LU, 0, 0, S * LU, 0, 0);
-  const where = wildRegion(F.x, F.y).toUpperCase(), ww = provTextW(where, 'tall', { track: -2 }), danger = wildTier(F.x, F.y);
-  provPlate(ctx, 4, 4, Math.max(96, ww + 14 + danger * 6), 14, '#381a11', '#f7cf78');
+  provPlate(ctx, 4, 4, head, 14, '#381a11', '#f7cf78');
   provText(ctx, where, 9, 7, '#ffe7ad', 'tall', { track: -2 });
-  for (let i = 0; i < danger; i++) { ctx.fillStyle = '#e2695c'; ctx.fillRect(ww + 14 + i * 6, 7, 5, 4); ctx.fillRect(ww + 15 + i * 6, 11, 3, 2); ctx.fillStyle = '#2a1a0c'; ctx.fillRect(ww + 15 + i * 6, 8, 1, 1); ctx.fillRect(ww + 17 + i * 6, 8, 1, 1); }
+  provSkulls(ctx, ww + 14, 8, danger);
   provDial(ctx, 4, 18);
   ctx.setTransform(S, 0, 0, S, 0, 0);
-  if (LU <= 1.25 && (F.x - camX < PROV.VW - 55 || F.y - camY > 90)) provRose(ctx, PROV.VW - 46, 7);
+  if (rose) provRose(ctx, PROV.VW - 46, 7);
   // at the edge of the view: which way home is, and which way to anything a clue has marked
   const point = (wx, wy, label, col, bg) => {
     if (wx > camX + 10 && wx < camX + PROV.VW - 10 && wy > camY + 10 && wy < camY + PROV.VH - 10) return;
-    const cx = PROV.VW / 2, cy = PROV.VH / 2, dx = wx - (camX + cx), dy = wy - (camY + cy), k = Math.min((cx - 26) / Math.abs(dx || 0.01), (cy - 22) / Math.abs(dy || 0.01));
-    const px = Math.round(cx + dx * k), py = Math.round(cy + dy * k), d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d, w = Math.ceil(provTextW(label) * LU) + 6, x0 = Math.round(px - w / 2);
-    ctx.fillStyle = bg; ctx.fillRect(x0, py - Math.round(5 * LU), w, Math.round(9 * LU)); provDry(ctx, x0, py - Math.round(5 * LU), w, Math.round(9 * LU));
-    for (let i = 0; i < 5; i++) ctx.fillRect(Math.round(px + ux * (w / 2 + 1 + i) - (4 - i) * Math.abs(uy)), Math.round(py + uy * (6 + i) - (4 - i) * Math.abs(ux)), 1 + Math.round((4 - i) * 2 * Math.abs(uy)), 1 + Math.round((4 - i) * 2 * Math.abs(ux)));
-    ctx.save(); ctx.translate(x0 + 3, py - Math.round(5 * LU) + Math.round(2 * LU)); ctx.scale(LU, LU); provText(ctx, label, 0, 0, col); ctx.restore();
+    provEdge(ctx, space, wx - camX - PROV.VW / 2, wy - camY - PROV.VH / 2, label, col, bg, LU);
   };
   for (const s of sites) if (M.marks[s.id] && !siteDone(s) && siteLive(s)) point(s.x, s.y, s.kind === 'cache' ? 'DIG' : s.kind === 'herb' ? 'HERB' : QUEST_SITE[s.kind] || s.journey ? 'JOURNEY' : s.kind === 'tale' || s.kind === 'vault' ? 'STORY' : ['deserter', 'battlefield', 'chief', 'barrow'].includes(s.kind) ? 'EAGLE' : 'MARKED', '#2a1a0c', '#f5d584');
   point(tx, ty, 'HOME', '#2a1a0c', '#f1ead8');
   // whatever the mouse is on says what it is
   const hv = provHover();
+  const pk = (hv ? !hv.out : !mw) ? provPeek() : null;      // A place under the walls costs no time.
   if (hv) {
     const [lines, sk] = hoverLines(hv), hx = hv.x - camX, hy = hv.y - camY, ex = clamp(hx, 14, PROV.VW - 14), ey = clamp(hy, 22, PROV.VH - 14);
     ctx.strokeStyle = 'rgba(245,213,132,.8)'; ctx.lineWidth = 1;
     if (ex !== hx || ey !== hy) {      // (a place in the list that is off the map as it is shown: an arrow at the edge points the way to it, with its card)
       const a = Math.atan2(hy - ey, hx - ex), c = Math.cos(a), s = Math.sin(a), pt = (f, g) => [Math.round(ex + c * f - s * g) + 0.5, Math.round(ey + s * f + c * g) + 0.5];
-      provCard(ctx, ex - c * 16, ey - s * 16 - 6, lines, sk, LU, PROV.VW, PROV.VH);
+      provCard(ctx, ex - c * 16, ey - s * 16 - 6, lines, sk, LU, PROV.VW, PROV.VH, pk, keep, space);
       ctx.fillStyle = '#e0aa3e'; ctx.strokeStyle = '#100a06'; ctx.beginPath(); ctx.moveTo(...pt(9, 0)); ctx.lineTo(...pt(-6, -8)); ctx.lineTo(...pt(-2, 0)); ctx.lineTo(...pt(-6, 8)); ctx.closePath(); ctx.fill(); ctx.stroke();
     } else {
       if (hv.out) ctx.strokeRect(Math.round(hx - hv.out.w / 2) - 1.5, Math.round(hy - hv.out.h) - 1.5, hv.out.w + 3, hv.out.h + 6); else ctx.strokeRect(Math.round(hx) - 11.5, Math.round(hy) - 12.5, 23, 20);
-      provCard(ctx, hx, hy - (hv.out ? hv.out.h : 8), lines, sk, LU, PROV.VW, PROV.VH);
+      provCard(ctx, hx, hy - (hv.out ? hv.out.h : 8), lines, sk, LU, PROV.VW, PROV.VH, pk, keep, space);
     }
   }
   // night falls when camp is made, and lifts again
@@ -9787,7 +9948,6 @@ function drawProvince(cv, T) {
     { const nx = Math.round(PROV.VW / 2 - provTextW($t('province.drawProvince.nx.the_week_ends'), 'tall', { fat: 1 }) / 2); provText(ctx, $t('province.drawProvince.nx.the_week_ends'), nx, 32, '#e8dcc0', 'tall', { fat: 1 }); }      // (in the tall hand, as the regions are named)
     ctx.globalAlpha = 1;
   }
-  const mw = marchWord(), pk = hv && hv.out ? null : !hv && !mw ? provPeek() : (hv ? provPeek() : null);      // (a place under the walls says for itself that it costs no time)
   // Keep the words at the foot centred where they fit, shifting a long line clear of the little map at the left.
   const foot = (w, f) => {
     const left = PROV.VW / 4, s = Math.min(LU, (PROV.VW - left - 6) / w);
@@ -9796,7 +9956,7 @@ function drawProvince(cv, T) {
   };
   const slip = (text, y, col, bg) => { const w = provTextW(text) + 12, x0 = Math.round(PROV.VW / 2 - w / 2); foot(w, () => { provPlate(ctx, x0, y - 1, w, 13, bg); provText(ctx, text, x0 + 6, y + 3, col); }); };
   if (mw) slip(mw.text, PROV.VH - 31, mw.miss ? '#f08a7c' : '#f5d584', 'rgba(24,16,10,.88)');
-  if (pk && prov.mouse) provGroundHover(ctx, R, pk.days, hv);
+  if (!hv && pk && prov.mouse) provGroundHover(ctx, R, pk.days);
   prov.hot = hv && hv.out ? hv.out.key : null;
   const tip = prov.tied > performance.now() ? tiedWord() : prov.hint > performance.now() ? $t('province.drawProvince.tip.you_cannot_walk_there') : homeGround(F.x, F.y) && !mw ? $t('province.drawProvince.tip.w_a_s_d_or_click_to_walk_click_a', { v: wildFree() ? $t('province.drawProvince.tip.m_for_the_whole_map') : '' }) : '';
   if (tip) slip(tip, PROV.VH - 17, '#f5d584', 'rgba(24,16,10,.8)');
@@ -10005,9 +10165,13 @@ function chartBorder() {
     if (q < 2) for (let x = 240; x < w; x += 240) {
       R(x - 5, 0, 5, 960, 'rgba(108,66,20,.04)'); R(x - 1, 0, 1, 960, 'rgba(108,66,20,.13)'); R(x, 0, 2, 960, 'rgba(255,245,203,.25)');
     }
-    R(0, 0, w, 7, ink); R(1, 1, w - 2, 1, gold); R(3, 3, w - 6, 2, vellum);
-    for (let x = 10; x < w - 10; x += 20) R(x, 3, 10, 2, red);
-    R(0, 7, w, 1, gold); R(0, 9, w, 1, ink);
+    // A turned key runs round the edge in red and gold. Both sides of
+    // the chart take a whole number of repeats.
+    R(0, 0, w, 10, ink); R(0, 1, w, 1, gold); R(0, 8, w, 1, gold); R(0, 3, w, 4, red);
+    for (let x = 0; x < w; x += 16) {
+      R(x, 3, 9, 1, vellum); R(x + 8, 3, 1, 4, vellum); R(x + 3, 6, 6, 1, gold);
+      R(x + 3, 5, 3, 1, gold); R(x + 11, 3, 1, 4, gold); R(x + 11, 6, 5, 1, gold);
+    }
     c.restore();
   }
   for (const x of [0, 960]) for (const y of [0, 720]) {
@@ -10034,6 +10198,7 @@ function chartBorder() {
     c.restore();
   }
   R(-3, -3, 6, 6, ink); R(-2, -2, 4, 4, gold);
+  R(-1, -1, 2, 2, red); R(-1, -30, 2, 5, red);
   c.restore();
   provText(c, 'N', 52, 561, ink, 'tall', { k: 2 });
   const label = $t('province.provChart.a_weeks_march'), w = Math.max(len, provTextW(label, 'small', { k: 2 }));
@@ -10288,9 +10453,7 @@ function drawOverview(cv, T) {
     chartHome(ctx, WILD.TOWN.x * m, WILD.TOWN.y * m);
     for (const b of prov.labels) {
       const x = Math.round(b.x0 * m), y = Math.round(b.y0 * m), w = Math.round((b.x1 - b.x0) * m);
-      ctx.fillStyle = '#372017'; ctx.fillRect(x, y, w, 18);
-      ctx.fillStyle = '#dfa853'; ctx.fillRect(x + 1, y + 1, w - 2, 1); ctx.fillRect(x + 1, y + 16, w - 2, 1);
-      ctx.fillRect(x + 3, y + 8, 2, 2); ctx.fillRect(x + w - 5, y + 8, 2, 2);
+      provPlate(ctx, x, y, w, 18, '#372017', '#dfa853');
       provText(ctx, b.t, x + 8, y + 4, b.col, 'small', { k: 2 });
     }
   });
