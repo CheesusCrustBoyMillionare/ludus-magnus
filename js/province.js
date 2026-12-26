@@ -1856,6 +1856,121 @@ function provQuarryWork(R, house, x, y, a, b, stock, deep, lift) {
   }
 }
 
+// Chalk shows through the close turf in ledges. Some of the bed has
+// broken away and lies in chips a little way down the slope.
+const DOWN_STONE = {
+  edge: '#f4e8c8', lit: '#cebe98', face: '#a3957c',
+  side: '#716458', joint: '#453932', moss: '#849342'
+};
+function provDownChalk(R, cx, cy, rx, ry) {
+  const w = Math.max(3, Math.round(rx * 0.82)), left = cx - Math.round(w * 0.76);
+  const { edge, lit, side } = DOWN_STONE;
+  for (let q = 0; q < w; q++) {
+    const x = left + q, cut = wildHash(x, cy, 3501), y = cy - Math.round(ry * (0.38 + 0.28 * q / w));
+    const h = 1 + Math.floor(cut * Math.min(3, ry / 3));
+    if (cut < 0.15 || (q === (w >> 1) && w > 8)) continue;
+    R(x, y, 1, h, q < w * 0.65 && cut > 0.35 ? '#fff2d8' : lit);
+    R(x, y + h, 1, 1, cut > 0.67 ? side : '#b7a989');
+    if (cut > 0.75 && y + h + 2 <= cy) R(x - 1, y + h + 2, 1, 1, edge);
+  }
+}
+
+// Long combs of straw pick out the swell of the ground. Heather grows
+// in patches between them, the old heads rust-coloured after flowering.
+function provDownTurf(R, x, y, se, seed) {
+  const heath = wildNoise(x / 35, y / 28, 3502);
+  if (heath > 0.58 && seed < 0.71) {
+    const heads = ['#ae7398', '#cc83ba', '#af6131', '#937248'];
+    for (let q = 0; q < 5; q++) {
+      const u = x + Math.floor(wildHash(x + q, y, 3503) * 8);
+      const v = y + 3 + Math.floor(wildHash(x, y + q, 3504) * 5);
+      R(u, v, 2, 1, '#526132'); R(u, v - 1, 1, 1, '#819444');
+      if (q & 1) R(u + 1, v - 1, 1, 1, '#6f7938');
+      if (q !== 2) R(u + 1, v - 1 - (q & 1), 1, 1, heads[se]);
+    }
+  } else if (seed < 0.54) {
+    const u = x + Math.floor(seed * 7), v = y + 3 + Math.floor(heath * 5);
+    R(u, v + 1, 5, 1, 'rgba(62,43,18,.13)'); R(u + 2, v, 5, 1, 'rgba(255,237,152,.32)');
+    R(u + 1, v, 2, 1, 'rgba(255,240,172,.48)');
+    if (seed < 0.22) R(u + 5, v - 1, 2, 1, 'rgba(255,235,143,.35)');
+  }
+}
+
+// Each stone leans from its foot. A crosspiece rests on both shoulders,
+// with daylight all the way through between the uprights.
+function provDownStones(R, house, cx, foot, b, v1, v2, v3, v4) {
+  const { edge, lit, face, side, joint, moss } = DOWN_STONE;
+  if (v1 > 0.85) {
+    // A fallen slab lies below the grass, broken across the middle.
+    R(cx - 4, foot, 10, 1, 'rgba(32,24,16,.26)');
+    for (const dx of [-4, 1]) {
+      const x = cx + dx, y = foot - (dx < 0 ? 3 : 2);
+      R(x, y, 4, foot - y, side); R(x, y, 3, 1, lit); R(x + 1, y - 1, 2, 1, edge);
+      if (v4 > 0.33) R(x, y, 2, 1, moss);
+    }
+    return;
+  }
+  const h = 6 + Math.floor(b * 6), pair = v2 > 0.6, lintel = pair && v3 > 0.6;
+  const slab = (x, height, width, lean) => {
+    for (let i = 0; i < height; i++) {
+      const y = foot - 1 - i, u = x + Math.round(lean * i / (height - 1));
+      const chip = i === height - 1 || (i === height - 2 && v4 > 0.65);
+      const w = width - (chip ? 1 : 0);
+      R(u, y, w, 1, !i ? joint : side);
+      R(u, y, w - 1, 1, chip ? lit : face);
+      R(u, y, 1, 1, chip || i === height - 2 ? edge : lit);
+      if (!chip && i === 2) R(u + 1, y, w - 2, 1, joint);
+      if (v4 > 0.5 && i === height - 3) R(u, y, 2, 1, moss);
+    }
+  };
+  R(cx - 4, foot, pair ? 12 : 9, 1, 'rgba(33,24,14,.33)');
+  R(cx + 1, foot + 1, Math.floor(h * 0.7), 1, 'rgba(33,24,14,.17)');
+  house(foot);
+  slab(cx - (pair ? 5 : 2), h, 4, v1 < 0.4 ? 1 : -1);
+  if (pair) slab(cx + 2, lintel ? h : h - 2, 3, -1);
+  if (lintel) {
+    R(cx - 6, foot - h - 2, 11, 2, side); R(cx - 5, foot - h - 2, 9, 1, lit);
+    R(cx - 4, foot - h - 3, 6, 1, edge); R(cx, foot - h - 2, 1, 1, face);
+    if (v1 > 0.5) { R(cx - 4, foot - h - 3, 3, 1, moss); R(cx - 3, foot - h - 2, 1, 1, moss); }
+  }
+  house();
+}
+
+// The turf rises over a low stone chamber. The two ends of the kerb
+// turn back up the hill and a few stones have sunk into the grass.
+function provDownMound(R, house, cx, foot, b, v1, v2, v3, v4) {
+  const rx = 6 + Math.floor(b * 6), ry = 4 + Math.floor(v1 * 4);
+  const { edge, lit, face, side, joint } = DOWN_STONE;
+  R(cx - rx, foot, rx * 2 + 3, 1, 'rgba(35,25,13,.36)');
+  R(cx - rx + 4, foot + 1, rx * 2 - 3, 1, 'rgba(35,25,13,.16)');
+  house(foot);
+  for (let j = 0; j < ry; j++) {
+    const f = j / ry, w = Math.round(rx * Math.sqrt(1 - (1 - f) ** 2 * 0.9));
+    const y = foot - ry + j, sun = Math.round(w * (1.25 - f)), dark = Math.max(1, Math.round(w * (0.27 + f * 0.36)));
+    R(cx - w, y, 2 * w, 1, '#738542');
+    R(cx - w, y, sun, 1, j ? '#9fa854' : '#c3bc69');
+    R(cx + w - dark, y, dark, 1, '#4c6033');
+    if (j && j % 2) R(cx - w + 1, y, 2, 1, '#bdba64');
+    if (j > 1) R(cx + w - 1, y, 1, 1, '#374528');
+  }
+  if (v3 > 0.25) for (const d of [-1, 1]) {
+    for (let q = 0; q < rx - 3; q += 3) {
+      const x = cx + d * (rx - q) - 1, y = foot - (q ? 2 : 3);
+      R(x, y, 2, 2, side); R(x, y, 2, 1, d < 0 ? edge : face);
+    }
+  }
+  if (v2 > 0.4) {
+    const x = cx + (v3 < 0.5 ? -2 : -1);
+    R(x - 1, foot - 3, 4, 3, joint); R(x, foot - 3, 2, 3, '#211a16');
+    R(x - 1, foot - 3, 1, 3, lit); R(x + 2, foot - 3, 1, 3, side);
+    R(x - 2, foot - 4, 6, 1, face); R(x - 2, foot - 4, 4, 1, edge);
+  }
+  if (v4 > 0.4) {
+    R(cx - 1, foot - ry - 3, 2, 3, side); R(cx - 1, foot - ry - 3, 1, 3, lit); R(cx - 1, foot - ry - 3, 2, 1, edge);
+  }
+  house();
+}
+
 // Pale slate on the fells. The shady face is cold even at noon. Keep its
 // blues out of the colours that move with the water below the pass.
 const FELL_STONE = {
@@ -2753,6 +2868,7 @@ function* provLandSteps(fresh, se) {
   // The small things lying about are made, not stamped: a stone is one of eight builds in the rock of its country, a
   // log one of eight, a bush one of seven, and each takes its size and place from the spot it lies in.
   const quarryHills = $t('province.provMarks.the_quarry_hills');
+  const barrowDowns = $t('province.provMarks.the_barrow_downs');
   const homeFields = $t('province.provMarks.the_home_fields');
   const highFells = $t('province.provMarks.the_high_fells');
   const rockPal = reg => reg === quarryHills ? ['#d2cbb6', '#b3ac98', '#8f8876'] : reg === highFells ? [FELL_STONE.lit, FELL_STONE.mid, FELL_STONE.dark] : reg === 'The Barrow Downs' ? ['#b8b4a0', '#8c8676', '#5f5a4c'] : reg === 'Blackmere' ? ['#8a8a7a', '#6a6a5c', '#4a4a40'] : reg === 'The Salt Shore' ? ['#c8c0a8', '#a39a8a', '#7d7668'] : ['#bdb8ac', '#9a958a', '#6b665c'];
@@ -3325,7 +3441,7 @@ function* provLandSteps(fresh, se) {
         else if (e < 0.26) for (let q = 0; q < rx; q++) R(cx - Math.round(rx * 0.6) + q, cy - 1 - Math.round(q * ry * 0.6 / rx), 1, 1, tint(pal[1], t * 1.12));      // a sheep track going up it
         else if (e < 0.3 && form !== 3) { R(cx - 1, top - 1, 3, 2, rk[1]); R(cx, top - 3, 1, 2, rk[0]); R(cx - 1, top - 1, 1, 1, rk[0]); }                              // a cairn
         else if (e < 0.34) for (let q = 0; q < 5; q++) R(cx + Math.floor(h(tx + q, ty, 919) * rx * 0.7), cy - 1 - Math.floor(h(tx, ty + q, 920) * ry * 0.5), 2, 1, q % 2 ? '#9a6a34' : '#b4803e');      // bracken, gone brown
-        else if (e < 0.4 && reg === 'The Barrow Downs') { const sw = Math.max(2, rx >> 1); R(cx - sw + 1, cy - Math.round(ry * 0.5), sw, 2, '#eeeade'); R(cx - sw + 2, cy - Math.round(ry * 0.5) + 2, Math.max(1, sw - 1), 1, '#eeeade'); R(cx - sw + 1, cy - Math.round(ry * 0.5), 1, 1, '#cfcab8'); }      // a scar of chalk
+        else if (e < 0.4 && reg === barrowDowns) provDownChalk(offRoad, cx, cy, rx, ry);
         if (e > 0.93) { R(cx - 1, cy - ry - 1, 3, 2, '#9a958a'); R(cx - 1, cy - ry - 1, 2, 1, '#c4bfb2'); }                                            // a rock on the crown
         else if (e > 0.86) { R(cx - 3, cy - 2, 2, 1, '#55703a'); R(cx + 1, cy - 3, 2, 1, '#55703a'); R(cx - 1, cy - 1, 1, 1, '#6f8a4a'); }              // scrub
         else if (e > 0.82) for (let q = 0; q < 3 && rx > q * 2; q++) {      // terraces cut into it
@@ -3639,23 +3755,14 @@ function* provLandSteps(fresh, se) {
     const sh = (sx, sy, sw) => R(sx, sy, sw, 1, 'rgba(0,0,0,.2)');
     const v1 = h(tx, ty, 440), v2 = h(tx, ty, 441), v3 = h(tx, ty, 442), v4 = h(tx, ty, 443);
     blackWash(tx, ty, k, x, y);
-    if (reg === 'The Barrow Downs' && (k === T_GRASS || k === T_HILL || k === T_MEADOW)) {
-      if (a > 0.965) {                         // standing stones: tall, short, leaning on a neighbour, or long since fallen
-        const hh = 4 + Math.floor(b * 5);
-        if (v1 > 0.85) { sh(x + 1, y + 8, 8); R(x + 1, y + 6, 7, 2, '#a8a290'); R(x + 1, y + 6, 7, 1, '#c9c3ae'); R(x + 2, y + 5, 2, 1, '#6f8a4a'); }
-        else {
-          sh(x + 3, y + 8, v2 > 0.6 ? 8 : 5); R(x + 4, y + 8 - hh, 2 + (b > 0.6 ? 1 : 0), hh, '#a8a290'); R(x + 4, y + 8 - hh, 1, hh, '#c9c3ae');
-          if (v2 > 0.6) { R(x + 8, y + 10 - hh, 2, hh - 2, '#9a9484'); R(x + 8, y + 10 - hh, 1, hh - 2, '#bdb8a8'); if (v3 > 0.6) R(x + 4, y + 7 - hh, 6, 1, '#b5af9b'); }
-          if (v4 > 0.7) R(x + 4, y + 8 - hh, 2, 1, '#6f8a4a');
-        }
-      }
-      else if (a > 0.945) {                    // barrows: great and small, some with a door, a kerb of stones, a marker on top
-        const rx = 4 + Math.floor(b * 4), ry = 2 + Math.floor(v1 * 3), cx = x + 5, cy = y + 8;
-        sh(cx - rx, cy, rx * 2 + 1);
-        for (let dy = -ry; dy <= 0; dy++) { const w = Math.round(rx * Math.sqrt(1 - (dy * dy) / (ry * ry + 0.5))); R(cx - w, cy + dy, w * 2, 1, dy < -ry * 0.5 ? '#8aa862' : '#6f8f48'); R(cx + w - 2, cy + dy, 2, 1, '#5a7a3a'); }
-        if (v2 > 0.4) R(cx, cy - 1, 1, 2, '#2a1d12');
-        if (v3 > 0.6) { R(cx - rx - 1, cy, 1, 1, '#c9c3ae'); R(cx + rx, cy, 1, 1, '#c9c3ae'); R(cx - 2, cy + 1, 1, 1, '#c9c3ae'); R(cx + 2, cy + 1, 1, 1, '#c9c3ae'); }
-        if (v4 > 0.8) R(cx, cy - ry - 2, 1, 2, '#a8a290');
+    if (reg === barrowDowns && (k === T_GRASS || k === T_HILL || k === T_MEADOW)) {
+      provDownTurf(offRoad, x, y, se, a);
+      if (a > 0.945) {
+        const cx = x + 5, foot = y + 8, draw = a > 0.965 ? provDownStones : provDownMound;
+        // Only when the landmarks have their places can a lesser grave be set down.
+        posts.push({ y: foot, flat: a > 0.965 && v1 > 0.85, d: () => {
+          if (!nearMark(cx, foot)) draw(offRoad, house, cx, foot, b, v1, v2, v3, v4);
+        } });
       }
     } else if (reg === blackmere) {
       if (k === T_MARSH && a > 0.86) provMereSnag(offRoad, x, y, v1, b);
@@ -7492,6 +7599,21 @@ function drawSky(ctx, T, camX, camY, sky, wx) {
   }
 }
 
+// Thin banks of mist settle in the hollows. Their ends trail off at
+// different speeds as the sun takes the mist out of the grass.
+function provDownMist(ctx, x, y, T, hour, seed) {
+  const wave = T * 0.07 + seed * 9, w = 26 + Math.floor(seed * 30);
+  const u = Math.round(x + Math.sin(wave) * 24 - w / 2), v = Math.round(y);
+  const haze = 0.045 + Math.min(0.12, Math.abs(hour - 0.5) * 0.3);
+  const slip = Math.round(Math.cos(wave * 1.7) * 5);
+  ctx.fillStyle = 'rgba(237,230,214,' + (haze * 0.47).toFixed(3) + ')';
+  ctx.fillRect(u - 5, v + 1, w + 7, 2); ctx.fillRect(u + 7 + slip, v - 2, w - 16, 2);
+  ctx.fillRect(u + 3 - slip, v + 3, w - 7, 2);
+  ctx.fillStyle = 'rgba(236,239,239,' + haze.toFixed(3) + ')';
+  ctx.fillRect(u + 3, v, w - 6, 2); ctx.fillRect(u + 9 + slip, v - 1, w - 19, 1);
+  ctx.fillRect(u + 10 - slip, v + 2, w - 15, 1);
+}
+
 // The small life of the country, each kind where it belongs: butterflies over the meadows, mist lying on the mere,
 // fish rising, snow blowing off the high peaks, a bird crossing a wood. After dark, fireflies in the woods and
 // over the marsh. Each has its own spot in the world and stays near it; nothing is remembered.
@@ -7518,8 +7640,7 @@ function drawAmbient(ctx, T, R, camX, camY, night) {
     } else if (reg === 'The Quarry Hills' && k === T_HILL && b > 0.9) {                  // a dust devil crossing the dry hills
       const cyc = (T * 0.1 + a * 6) % 3; if (cyc < 1) { const dx0 = x0 - 20 + cyc * 40; for (let q = 0; q < 7; q++) { const an = T * 7 + q * 0.9, rr = 1 + q * 0.7; ctx.fillStyle = `rgba(214,200,160,${(0.55 * Math.sin(cyc * Math.PI) * (1 - q / 9)).toFixed(2)})`; ctx.fillRect(Math.round(dx0 + Math.cos(an) * rr), Math.round(y0 - q * 3), 2, 1); } }
     } else if (reg === 'The Barrow Downs' && (k === T_GRASS || k === T_HILL || k === T_MEADOW) && b > 0.55) {      // fog lying in the hollows of the downs, thick at either end of the day
-      const thick = 0.05 + Math.min(0.12, Math.abs(dayPart() - 0.5) * 0.3), mx = x0 + Math.sin(T * 0.07 + a * 9) * 24, w = 26 + Math.floor(a * 30);
-      ctx.fillStyle = `rgba(232,236,236,${thick.toFixed(3)})`; ctx.fillRect(Math.round(mx - w / 2), Math.round(y0), w, 4); ctx.fillRect(Math.round(mx - w / 2 + 6), Math.round(y0 - 2), w - 12, 2); ctx.fillRect(Math.round(mx - w / 2 + 4), Math.round(y0 + 4), w - 10, 2);
+      provDownMist(ctx, x0, y0, T, dayPart(), a);
     }
     if (k === T_MEADOW && a > 0.45 && sceneSeason() < 2) {      // a butterfly, going from flower to flower (while there are flowers)
       const ph = a * 30, bx = x0 + Math.sin(T * 0.8 + ph) * 12 + Math.sin(T * 2.7 + ph) * 3, by = y0 + Math.cos(T * 0.6 + ph) * 8 + Math.sin(T * 3.3 + ph) * 2, open = Math.sin(T * 14 + ph) > 0, c = ['#f4f4f0', '#f2d060', '#e8a0c0', '#a8c0f0'][Math.floor(b * 4)];

@@ -4718,6 +4718,102 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Barrow Downs: both leaning stones carry the lintel and the broken slabs lie flat', () => drawingGame()(function () {
+  for (const lean of [0.2, 0.7, 0.9]) {
+    const dots = new Set(), base = [];
+    let foot;
+    provDownStones((x, y, w, h, c) => {
+      if (foot === undefined) return;
+      assert(foot === 30 && y + h <= foot && c[0] === '#', 'shadow on the stone');
+      for (let v = y; v < y + h; v++) for (let u = x; u < x + w; u++) dots.add(u + v * 100);
+    }, y => { foot = y; if (y !== undefined) base.push(y); }, 50, 30, 0.5, lean, 0.9, 0.9, 0.8);
+    assert(foot === undefined && base.length === (lean > 0.85 ? 0 : 1));
+    if (lean > 0.85) continue;
+    for (let x = 44; x <= 54; x++) assert(dots.has(2000 + x), 'broken lintel');
+    for (let y = 21; y < 30; y++) {
+      assert(!dots.has(100 * y + 50), 'filled the gap');
+      assert([46, 47].some(x => dots.has(100 * y + x)) && dots.has(100 * y + 52), 'stone ends in the air');
+    }
+  }
+}));
+
+test('Barrow Downs: the chamber opens under the stone lintel and the marker rises from the turf', () => drawingGame()(function () {
+  const mound = open => {
+    let foot;
+    const dots = [];
+    provDownMound((x, y, w, h, c) => {
+      if (foot === undefined) return;
+      assert(foot === 30 && y + h <= foot && x >= 40 && x + w <= 60, 'outside the kerb');
+      assert(!provWet(...c.slice(1).match(/../g).map(n => parseInt(n, 16)), true), 'stone moves with water');
+      for (let v = y; v < y + h; v++) for (let u = x; u < x + w; u++) dots[u + v * 100] = c;
+    }, y => { foot = y; }, 50, 30, 0.5, 0.5, open ? 0.8 : 0.1, 0.6, 0.7);
+    assert(foot === undefined && dots[2150] === DOWN_STONE.edge && dots[2740] === DOWN_STONE.edge);
+    return dots;
+  };
+  const open = mound(true), shut = mound(false);
+  assert(open[2650] === DOWN_STONE.edge && open[2950] === '#211a16' && !shut.includes('#211a16'));
+}));
+
+test('Barrow Downs: the heather turns with the season and chalk breaks off at the road', () => drawingGame()(function () {
+  const flowers = new Set();
+  for (let s = 0; s < 4; s++) for (let x = 2200; x < 2400; x += 10) for (let y = 10; y < 240; y += 10) {
+    provDownTurf((u, v, w, h, c) => {
+      assert(u >= x && u + w <= x + 10 && v >= y && v + h <= y + 10);
+      if (['#ae7398', '#cc83ba', '#af6131', '#937248'].includes(c)) flowers.add(s + c);
+    }, x, y, s, 0.2);
+  }
+  assert(flowers.size === 4 && flowers.has('1#cc83ba') && flowers.has('3#937248'));
+  const band = new Uint8Array(40 * 30);
+  for (let y = 0; y < 30; y++) band[y * 40 + 19] = 1;
+  let left = 0, right = 0;
+  provDownChalk(provOffRoad((x, y, w, h) => {
+    assert(x !== 19 && y + h <= 21, 'chalk across the road or below the hill');
+    if (x < 19) left++; else right++;
+  }, band, 40), 20, 20, 20, 10);
+  assert(left && right);
+}));
+
+test('Barrow Downs: low mist moves across the hollow and thins at noon', () => drawingGame()(function () {
+  const mist = (t, hour) => {
+    const bands = [];
+    provDownMist({ fillRect(x, y, w, h) {
+      assert(Number.isInteger(x) && Number.isInteger(y) && Math.abs(y - 20) <= 3 && w > 0 && h > 0);
+      bands.push([x, parseFloat(this.fillStyle.split(',')[3])]);
+    } }, 55, 20, t, hour, 0.4);
+    return bands;
+  };
+  const early = mist(7, 0.1), later = mist(32, 0.1), noon = mist(7, 0.5);
+  assert(early.length > 1 && early.every(([x, a], i) => a > noon[i][1] && x === noon[i][0]));
+  assert(new Set(early.map(([x], i) => later[i][0] - x)).size > 1, 'all the mist moves in one block');
+}));
+
+test('Barrow Downs: the lesser graves and stones leave the road and the named landmarks clear', () => drawingGame()(function () {
+  let road;
+  const ground = provGround;
+  provGround = function* (cv, band, se) { road = band; yield* ground(cv, band, se); };
+  try { newGame(); wildMap(); provLand(); } finally { provGround = ground; }
+  let graves = 0, stones = 0, fallen = 0, clear = 0;
+  for (let ty = 1; ty < WILD.TH - 1; ty++) for (let tx = 1; tx < WILD.TW - 1; tx++) {
+    const x = tx * 10 + 5, y = ty * 10 + 8, a = wildHash(tx, ty, 181);
+    if (a <= 0.945 || wildRegion(x, y - 3) !== WILD_REGIONS[6].name || ![T_GRASS, T_HILL, T_MEADOW].includes(wildTile(x, y - 3))) continue;
+    const here = prov.houses.filter(h => h.base === y && h.x0 <= x && h.x1 > x && h.x1 - h.x0 <= 25);
+    const near = prov.marks.some(m => x > m.x - 6 && x < m.x + 2 * m.r + 4 && y > m.y - 1.6 * m.r && y < m.y + 16);
+    if (near || (a > 0.965 && wildHash(tx, ty, 531) > 0.85)) {
+      assert(!here.length, 'extra upright at ' + x + ',' + y);
+      if (near) clear++; else fallen++;
+      continue;
+    }
+    assert(here.length === 1, 'missing or doubled outline at ' + x + ',' + y);
+    if (a > 0.965) stones++; else graves++;
+    const at = here[0].at;
+    for (let i = 0; i < at.length; i += 4) {
+      const [u, v, w, h] = at.slice(i, i + 4);
+      for (let j = v; j < v + h; j++) for (let k = u; k < u + w; k++) assert(!road[j * WILD.W + k], 'burial on a road');
+    }
+  }
+  assert(graves && stones && fallen && clear, 'missing part of the downs');
+}));
+
 test('Home Fields: flax grows in staggered beds and the beans turn gold on the hurdle', () => drawingGame()(function () {
   const beds = (crop, se) => {
     const dots = [];
