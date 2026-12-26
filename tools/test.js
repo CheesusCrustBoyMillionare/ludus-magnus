@@ -8458,6 +8458,78 @@ test('Town square: the flock takes off together, the rain clears the roofs and t
   } finally { vilBird = bird; vilTownDog = dog; vilFountainWater = water; yardForce = force; }
 }));
 
+test('Town people: both feet, the turn of the head and a load that rises with the step', () => wholeGame()(function () {
+  const draw = o => {
+    const a = [], ctx = { fillRect(x, y, w, h) { if (this.fillStyle[0] === '#') a.push([x, y, w, h, this.fillStyle]); } };
+    vilPerson(ctx, 0, 0, Object.assign({ town: true, face: 'down', tunic: '#59807c' }, o));
+    return a;
+  };
+  for (const face of ['down', 'up', 'left', 'right']) for (const ph of [-1, 0, 1, 2, 3]) {
+    const o = { face, moving: ph >= 0, walk: ph * 1.5708 + 0.1 }, man = draw(o), raised = ph === 1 || ph === 3;
+    assert(man.filter(r => r[4] === '#1c1310').length === (face === 'up' ? 0 : face === 'down' ? 2 : 1));
+    const feet = man.filter(r => r[4] === '#522d1c');
+    assert(feet.length === 2 && feet.some(r => r[1] === -2) && feet.some(r => r[1] === -3) === (ph === 0 || ph === 2));
+    for (const carry of ['basket', 'jar', 'roll', 'purse', 'crook', 'tablet']) {
+      const load = draw(Object.assign({ carry }, o)).slice(man.length);
+      assert(load.length && load.every(([x, y, w, h]) => (face === 'left' ? x + w <= 0 && x >= -5 : x > 0 && x + w <= 6) && y >= -17 && y + h <= 0), carry);
+      assert(load[0][1] === draw({ face, carry })[man.length][1] - (raised ? 1 : 0), 'left behind on the step: ' + carry);
+    }
+  }
+  const crest = { face: 'right', stripe: '#7a2a8a', laurel: true };
+  assert(draw(crest).some(r => r[1] === -16) && !draw(Object.assign({ town: false }, crest)).some(r => r[1] === -16), 'town dress on the province map');
+}));
+
+test('Town people: the light after dark follows the hood, the shield and the tablets', () => wholeGame()(function () {
+  const light = { la: 0.3, lc: '255,242,209', ra: 0.2, rc: '255,213,175' };
+  const paint = o => {
+    const dots = new Set(), ctx = { fillRect(x, y, w, h) {
+      if ((this.fillStyle[0] === '#') === !!o.lightOnly) return;
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots.add(i + ',' + j);
+    } };
+    vilPerson(ctx, 24, 20, o);
+    return dots;
+  };
+  for (const look of [{ hood: '#303655' }, { guard: true }, { carry: 'tablet', beard: true }]) for (const face of ['left', 'right', 'up', 'down']) {
+    const o = Object.assign({ town: true, tunic: STEW.tunic, face, moving: true, walk: 2 }, look);
+    const man = paint(o), edge = paint(Object.assign({ lightOnly: true, light }, o));
+    assert(edge.size > 10 && [...edge].every(k => man.has(k)), 'light off the figure facing ' + face);
+    for (const y of new Set([...man].map(k => k.split(',')[1]))) {
+      const xs = [...man].filter(k => k.endsWith(',' + y)).map(k => Number(k.split(',')[0]));
+      assert(edge.has(Math.min(...xs) + ',' + y) && edge.has(Math.max(...xs) + ',' + y), 'a dark rim on row ' + y);
+    }
+  }
+}));
+
+test('Town people: the family, the visitors, the procession and the change of watch', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; villagePlace('ludus'); vil.inside = null; stewardTo('ludus', true);
+  G.owed = [{ giver: { kind: 'merchant' } }]; G.asks = [{ giver: { kind: 'shepherd' } }, { giver: { kind: 'clerk' } }];
+  const cv = document.createElement('canvas'), force = yardForce, person = vilPerson, child = vilChild;
+  cv.width = cv.offsetWidth = VILLAGE.W * 2; cv.height = VILLAGE.H * 2;
+  const seen = [], children = [];
+  vilPerson = (ctx, x, y, o) => { if (!o.lightOnly) seen.push({ x, y, o }); person(ctx, x, y, o); };
+  vilChild = (ctx, x, y, ...rest) => { children.push([x, y]); child(ctx, x, y, ...rest); };
+  const at = (x, y) => seen.find(p => p.x === x && p.y === y)?.o;
+  const frame = (type, u, weather) => {
+    seen.length = children.length = 0;
+    G.festival = type && { day: G.day, type }; yardForce = { u, weather }; vil.prev = 30; drawVillage(cv, 30);
+  };
+  try {
+    frame('triumph', 0.3, 'clear');
+    assert(seen.every(p => p.o.town) && seen.some(p => p.o.laurel) && seen.some(p => p.o.tunic === STEW.tunic && p.o.carry === 'tablet'));
+    assert(children.length === 3 && children.some(([x, y]) => at(x - 7, y - 1)?.long), 'nobody at the little one’s side');
+    assert(GIVER_AT.every((p, i) => at(...p)?.carry === ['purse', 'crook', 'tablet'][i] && villageAt(p[0], p[1] - 6) === 'giver' + i));
+    assert(seen.filter(p => p.o.guard && p.o.moving && p.y < 100).length === 6, 'the eagle has lost its escort');
+    frame('rite', 0.3, 'rain');
+    assert(!children.length && seen.filter(p => p.o.stripe === '#a43422' && p.o.hood).length === 3);
+    assert(seen.some(p => p.o.laurel && !p.o.hood) && seen.every(p => !p.o.guard || !p.o.hood));
+    frame('funeral', 0.3, 'clear');
+    assert(seen.filter(p => p.o.hood === '#312939').length === 4);
+    frame(null, 0.86, 'clear');
+    const watch = vilWatchAt(30);
+    assert(!children.length && at(watch.x, watch.y)?.hood && [VIL_GATE.y - 11, VIL_GATE.y + 23].every(y => at(568, y)?.guard));
+  } finally { vilPerson = person; vilChild = child; yardForce = force; }
+}));
+
 test('the town: an arena as great as the games, the doctore and the stables at the school, and the way out at every door', () => {
   const v = read('js/village.js'), m = read('js/main.js'), p = read('js/province.js'), pl = read('js/places.js'), y = read('js/yard.js');
   const w = read('js/wilds.js');
