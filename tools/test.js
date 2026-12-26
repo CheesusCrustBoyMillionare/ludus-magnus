@@ -4718,6 +4718,88 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Quarry Hills: the limestone follows the brow, no farther than the turf on each row', () => drawingGame()(function () {
+  const seen = new Set(), tones = new Set();
+  for (let form = 0; form < 6; form++) for (let x = 680; x < 1480; x += 13) {
+    const rx = 8 + x % 17, ry = 4 + x % 13, y = 190;
+    let left, right;
+    const bed = provQuarryBeds((u, v, w, h, c) => {
+      assert(u > left && u + w < right && v >= y - ry && v + h <= y + 1, 'stone off the hill');
+      const n = parseInt(c.slice(1), 16);
+      assert(!provWet(n >> 16, n >> 8 & 255, n & 255, true), 'stone runs as water');
+      seen.add(form); tones.add(c);
+    }, x, y, rx, ry, form);
+    if (!bed) continue;
+    for (let up = ry; up >= 0; up--) {
+      const w = Math.round(rx * Math.sqrt(1 - up * up / (ry * ry)));
+      left = x - w; right = x + w; bed(left, right, y - up);
+    }
+  }
+  assert(seen.size === 6 && Object.values(QUARRY_STONE).every(c => tones.has(c)), 'a missing face or tone');
+}));
+
+test('Quarry Hills: the seams leave the skyline, shadow and snow line of every kind of peak alone', () => drawingGame()(function () {
+  const paint = (stone, shape, se) => {
+    const rows = [], snow = [], dots = [], ground = '#997954';
+    const rock = new Set([ground, ...Object.values(stone), mixHex(ground, stone.foot, 0.42)]);
+    const R = (x, y, w, h, c) => {
+      if (c[0] !== '#') return;
+      for (let u = x; u < x + w; u++) {
+        dots.push(y * 100 + u);
+        if (!rock.has(c)) snow.push([u, y, c]);
+      }
+    };
+    const tops = provPeak(R, rows, stone, ground, 0.3, 50, 80, 44, 38, -0.12, provPeakSnow(38, true, se, 0.35), 701, shape);
+    return JSON.stringify([tops, rows, dots, snow]);
+  };
+  for (let shape = 0; shape < 4; shape++) for (let se = 0; se < 4; se++) {
+    assert(paint(QUARRY_STONE, shape, se) === paint(provStone('#d2cbb6', '#8f8876'), shape, se), 'changed peak ' + shape + ' in season ' + se);
+  }
+}));
+
+test('Quarry Hills: the cutters leave a square end in shade and the top of the block in the light', () => drawingGame()(function () {
+  for (let w = 4; w <= 7; w++) {
+    const dots = new Map();
+    provQuarryBlock((x, y, dx, dy, c) => {
+      assert(x >= 0 && y >= 0 && x + dx <= w && y + dy <= 4 && dx > 0 && dy > 0);
+      for (let j = y; j < y + dy; j++) for (let i = x; i < x + dx; i++) dots.set(j * w + i, parseInt(c.slice(1, 3), 16));
+    }, 0, 3, w);
+    assert(dots.size === w * 4 - 1 && dots.get(1) > dots.get(w * 2) && dots.get(w * 2) > dots.get(w * 3 - 1));
+  }
+}));
+
+test('Quarry Hills: only the blocks, ladder and lifting gear stand above the working', () => drawingGame()(function () {
+  for (const a of [0.95, 0.96, 0.98]) for (const b of [0, 0.36, 0.57, 0.99]) for (const stock of [0, 0.34, 0.65, 0.99]) for (const deep of [0, 0.48, 0.8]) for (const lift of [0, 1]) {
+    const stack = a > 0.972, ladder = a === 0.96 && deep > 0.5, hoist = a === 0.96 && !ladder && lift;
+    let foot, stands = 0, marks = 0;
+    const house = y => { assert((foot === undefined) !== (y === undefined)); foot = y; if (y !== undefined) stands++; };
+    provQuarryWork((x, y, w, h, c) => {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && x >= 0 && x + w <= 10 && y >= (hoist ? -5 : 0) && y + h <= 10);
+      if (foot !== undefined) { assert(c[0] === '#' && y + h <= foot + 1); marks++; }
+    }, house, 0, 0, a, b, stock, deep, lift);
+    assert(foot === undefined && stands === (stack || ladder || hoist ? 1 : 0) && !!marks === !!stands);
+  }
+}));
+
+test('Quarry Hills: the map keeps a foot for every load and each piece of standing gear', () => (paintedLand || drawingGame())(function () {
+  if (!prov.land) { newGame(); wildMap(); provLand(); }
+  let blocks = 0, ladders = 0, hoists = 0;
+  for (let ty = 1; ty < WILD.TH - 1; ty++) for (let tx = 1; tx < WILD.TW - 1; tx++) {
+    const x = tx * 10, y = ty * 10;
+    if (wildTile(x + 5, y + 5) !== T_HILL || wildRegion(x + 5, y + 5) !== WILD_REGIONS[2].name) continue;
+    const h = q => wildHash(tx, ty, 91 + q), a = h(90);
+    if (a <= 0.955) continue;
+    const stack = a > 0.972, ladder = !stack && h(441) > 0.5;
+    if (!stack && !ladder && h(442) <= 0.6) continue;
+    const base = y + (stack || ladder ? 8 : 7);
+    const own = prov.houses.filter(h => h.base === base && h.x0 >= x && h.x1 <= x + 10 && h.y0 >= y - 5 && h.at.length);
+    assert(own.length === 1, 'missing or doubled at ' + x + ',' + y);
+    if (stack) blocks++; else if (ladder) ladders++; else hoists++;
+  }
+  assert(blocks && ladders && hoists);
+  return blocks + ' stacks, ' + ladders + ' ladders, ' + hoists + ' hoists';
+}));
+
 test('Greywood: a snag cannot seed a whole stand, and living stands keep their kind', () => drawingGame()(function () {
   const kinds = new Set();
   for (let tx = 18; tx < 120; tx++) for (let ty = 0; ty < 63; ty += 3) {
