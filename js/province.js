@@ -5341,6 +5341,126 @@ function provArenaLife(R, a, o, T, ctx, lamps) {
   }
 }
 
+// The temple of Nemesis, seen from the road north out of town. The paving branches off at the bend,
+// runs past the six columns and ends at the stone set aside for the school's shrine.
+function provTempleBlocks(R, p, shrine) {
+  const x = p.x, y = p.y, white = '#f6f0d9', stone = '#d8cbb2', shade = '#b3a18a', deep = '#877363', gold = '#f4bc45', blue = '#587290';
+  R(x - 20, y, 47, 7, '#9f8969');
+  for (let j = 0; j < 2; j++) {
+    const py = y + 3 * j;
+    R(x - 20, py, 47, 2, '#d7c199'); R(x - 20, py + 2, 47, 1, '#b99f7c');
+    for (let q = -18 + 3 * j; q < 26; q += 6) {
+      R(x + q, py, 1, 2, '#b99f7c'); R(x + q + 1, py, 2, 1, '#ead3aa');
+    }
+  }
+  // The cypresses stand behind the low wall of the precinct.
+  for (const d of [-1, 1]) {
+    const cx = x + d * 16;
+    R(cx, y - 7, 1, 6, '#5a3c27');
+    for (let j = 0; j < 3; j++) {
+      R(cx - j, y - 19 + 4 * j, j * 2 + 1, 7, '#264735');
+      R(cx - j, y - 19 + 4 * j, j + 1, 5, '#416945'); R(cx - j, y - 18 + 4 * j, 1, 2, '#688740');
+    }
+    R(cx - 3, y - 4, 7, 4, shade); R(cx - 3, y - 4, 7, 1, white); R(cx - 3, y - 1, 7, 1, deep);
+  }
+  // The porch is in shade behind the shafts. The bronze leaves of the door fold back either side of the dark.
+  R(x - 13, y - 16, 27, 12, '#59473a'); R(x - 12, y - 16, 24, 2, '#594333');
+  R(x - 3, y - 14, 7, 10, '#35221c'); R(x - 3, y - 14, 7, 1, gold);
+  for (const d of [-1, 1]) {
+    R(x + d * 2, y - 13, 1, 8, '#957240'); R(x + d * 2, y - 10, 1, 1, gold);
+    for (const q of [4, 8, 12]) {
+      const cx = x + d * q;
+      R(cx - 1, y - 15, 2, 10, white); R(cx, y - 15, 1, 10, shade);
+      R(cx - 1, y - 15, 3, 1, stone); R(cx - 1, y - 14, 2, 1, deep); R(cx - 1, y - 6, 3, 1, stone);
+    }
+  }
+  R(x - 14, y - 5, 29, 5, shade); R(x - 14, y - 5, 29, 1, white); R(x - 14, y - 1, 29, 1, deep);
+  for (let j = 0; j < 3; j++) {
+    R(x - 5 - j, y - 4 + j * 2, 11 + j * 2, 2, deep); R(x - 5 - j, y - 4 + j * 2, 11 + j * 2, 1, stone);
+  }
+  // A winged figure in the blue of the gable, in front of the ranks of red tiles.
+  R(x - 13, y - 25, 27, 8, '#b5522e');
+  for (let q = -12; q <= 12; q += 3) { R(x + q, y - 25, 1, 7, '#d36d41'); R(x + q + 1, y - 25, 1, 7, '#8b3e28'); }
+  R(x - 13, y - 26, 27, 1, '#d98251'); R(x - 13, y - 23, 27, 1, '#a2492a');
+  for (const dx of [-13, 11]) R(x + dx, y - 20, 3, 1, '#772e20');
+  R(x - 14, y - 18, 29, 2, stone); R(x - 14, y - 18, 29, 1, white);
+  for (let j = 0; j < 7; j++) {
+    const w = 14 - 2 * j, py = y - 19 - j;
+    R(x - w, py, w * 2 + 1, 1, white);
+    if (w > 2) R(x - w + 2, py, w * 2 - 3, 1, blue);
+  }
+  R(x - 1, y - 27, 3, 2, '#cf8736'); R(x, y - 28, 1, 3, '#ffd66b');
+  R(x, y - 23, 1, 4, white); R(x - 1, y - 20, 3, 2, stone); R(x, y - 21, 1, 3, gold);
+  for (const d of [-1, 1]) {
+    R(x + d, y - 21, 1, 1, white); R(x + d * 2, y - 22, 1, 2, white);
+    R(x + d * 3, y - 22, 1, 1, stone); R(x + d * 4, y - 22, 1, 1, white);
+    R(x + d * 7, y - 20, 1, 1, gold); R(x + d * 9, y - 19, 1, 1, stone);
+    R(x + d * 14, y - 20, 1, 3, gold); R(x + d * 13, y - 20, 1, 1, '#ffda76');
+    const bx = x + d * 10;
+    R(bx - 2, y - 1, 5, 5, deep); R(bx - 1, y - 1, 3, 4, stone); R(bx - 2, y - 2, 5, 1, '#85512b');
+  }
+  // The marker gives way to the offering bowl, a gilded figure and finally a roof over her head.
+  const sx = x + 22, sy = y + 4;
+  R(sx - 5, sy - 1, 11, 2, deep); R(sx - 5, sy - 1, 11, 1, stone);
+  if (!shrine) {
+    R(sx - 1, sy - 4, 3, 3, shade); R(sx - 1, sy - 4, 3, 1, white); R(sx, sy - 3, 1, 1, deep);
+    return;
+  }
+  if (shrine >= 3) {
+    R(sx - 3, sy - 10, 7, 9, '#723532');
+    for (const dx of [-4, 4]) R(sx + dx, sy - 10, 1, 9, white);
+    R(sx - 5, sy - 10, 11, 1, gold); R(sx - 4, sy - 11, 9, 1, white); R(sx - 2, sy - 12, 5, 1, white);
+    R(sx - 2, sy - 11, 5, 1, blue); R(sx, sy - 12, 1, 2, gold);
+  }
+  if (shrine >= 2) {
+    const head = sy - (shrine === 2 ? 11 : 9);
+    R(sx - 1, head + 1, 3, sy - head - 5, '#98602b'); R(sx, head, 1, sy - head - 4, '#ffdc78');
+    for (const d of [-1, 1]) {
+      R(sx + d * 2, head + 1, 1, 2, stone); R(sx + d * 3, head, 1, 2, white);
+      R(sx + d * 2, head + 3, 1, 1, gold);
+    }
+  }
+  R(sx - 2, sy - 4, 5, 3, white); R(sx - 1, sy - 3, 3, 2, '#a6221b'); R(sx, sy - 3, 1, 1, gold);
+  R(sx - 2, sy - 4, 5, 1, '#89512a');
+}
+
+// As in the temple itself, each fire rises with its patron's favour. The fires and the offerings
+// lie over the snow, and the light of a bowl follows its flame.
+function provTempleLife(R, p, o, T, ctx, lamps) {
+  const x = p.x, y = p.y, P = G.patrons, sx = x + 22;
+  const fire = (px, py, favour, colour, radius) => {
+    const h = 2 + Math.round(favour / 45), flick = Math.sin(T * 9 + px), height = h + (flick > 0 ? 1 : 0);
+    R(px - 1, py - 2, 3, 2, colour); R(px, py - height, 1, height, colour);
+    if (h > 2) R(px + (flick > 0.5 ? 1 : -1), py - h + 1, 1, h - 1, colour);
+    R(px, py - h + 1, 1, h - 1, '#fff6ac');
+    if (lamps) provGlow(ctx, px, py - 2, radius + h, '255,165,67', ((0.036 + flick * 0.006) * lamps).toFixed(3));
+  };
+  for (const d of [-1, 1]) {
+    const px = x + d * 10, magistrate = d < 0, f = magistrate ? P.magistrate : P.guild;
+    const col = magistrate ? '#7a2a8a' : '#c9a21e';
+    R(px - 1, y, 3, 3, f < 35 ? mixHex(col, '#8a8478', 0.55) : col);
+    R(px, y + 1, 1, 1, magistrate ? '#ffda76' : '#674222');
+    fire(px, y - 2, f, magistrate ? '#b05ad0' : '#e8b545', 8);
+    const lamp = x + d * 6;
+    R(lamp, y - 14, 1, 3, '#382519'); R(lamp - 1, y - 11, 2, 1, '#ba883f');
+    if (o.lit) R(lamp, y - 12, 1, 1, '#fff2a2');
+    if (P.temple >= 35) for (let q = 3; q <= 12; q++) R(x + d * q, y - 16 + (q % 4 === 2 ? 1 : 0), 1, 1, q % 3 ? '#698642' : '#c23b2e');
+  }
+  R(x - 1, y - 6, 3, 1, '#b58139'); fire(x, y - 6, P.temple, '#f0e0a0', 7);
+  if (o.shrine) {
+    fire(sx, y, 0, '#e2702a', 6);
+    const gust = prov.gustNow || 0, wind = provWind(sx, y, T, gust) + gust * 0.5;
+    for (let i = 0; i < 5; i++) {
+      const t = (T * 0.39 + i / 5) % 1, dx = Math.round(t * (wind * 7 + Math.sin(T * 2 - t * 7)));
+      R(sx + dx, y - 3 - Math.round(t * 9), 1, 2, 'rgba(247,234,206,' + (0.52 * (1 - t)).toFixed(3) + ')');
+    }
+  }
+  if (o.shrineWork) {
+    for (const dx of [-5, 5]) R(sx + dx, y - 10, 1, 14, '#57351f');
+    for (const dy of [-9, 2]) { R(sx - 6, y + dy, 13, 2, '#764828'); R(sx - 6, y + dy, 13, 1, '#bc8c52'); }
+  }
+}
+
 // The arena, the temple, the record house and the tavern (OUT_PLACES, in wilds.js) stand outside the town, a bowshot
 // from its east gate. Like the town they are drawn live, because they change: the arena is as great as the school's
 // name has made the games (arenaLevel, in village.js: a pit, a ring of timber, an amphitheatre of stone, the great
@@ -5373,24 +5493,17 @@ function drawOutPlace(p, T, R, o, ctx) {
     } else provArenaBlocks(R, a, o);
     return a;
   } else if (p.key === 'patrons') {
-    // ----- the temple: marble on a podium, six columns across its front, gold at the gable -----
-    R(x - 11, y + 1, 26, 2, 'rgba(0,0,0,.2)');
-    R(x - 12, y - 3, 24, 4, '#c9c2ae'); R(x - 12, y - 3, 24, 1, '#e4ddc8'); R(x + 11, y - 3, 1, 4, '#a39d8a');                              // the podium
-    for (let q = 0; q < 3; q++) { R(x - 5 - q, y - 2 + q, 10 + q * 2, 1, q % 2 ? '#d8d2c0' : '#efe9da'); }                                  // its steps
-    R(x - 10, y - 14, 20, 11, '#b8b09a'); R(x - 2, y - 11, 4, 8, '#3a2416'); R(x - 2, y - 12, 4, 1, '#e3b04a'); if (lit) R(x - 1, y - 7, 2, 3, '#f5c04a');      // the cella, its bronze door, and the lamp within
-    for (let q = 0; q < 6; q++) { const cx = x - 10 + q * 4 - (q > 2 ? 1 : 0) + (q > 2 ? 0 : 0); if (q === 2 || q === 3) { R(x - 10 + (q === 2 ? 7 : 12), y - 14, 2, 11, '#f1ecdc'); R(x - 10 + (q === 2 ? 8 : 13), y - 14, 1, 11, '#cfc8b4'); continue; } R(cx, y - 14, 2, 11, '#f1ecdc'); R(cx + 1, y - 14, 1, 11, '#cfc8b4'); }
-    R(x - 11, y - 15, 22, 1, '#efe9da'); R(x - 11, y - 4, 22, 1, '#e4ddc8');
-    R(x - 11, y - 22, 22, 6, '#b5522e'); R(x - 11, y - 22, 22, 1, '#d06a3e'); for (let q = 1; q < 22; q += 3) R(x - 11 + q, y - 21, 1, 5, '#9a4228');     // the roof, tiled, running back from the gable
-    for (let q = 0; q < 5; q++) R(x - 11 + q * 2, y - 16 - q, 22 - q * 4, 1, q % 2 ? '#ebe5d2' : '#e2dbc6');                                // the pediment
-    R(x - 1, y - 22, 2, 2, '#e8b545'); R(x - 12, y - 16, 1, 1, '#e8b545'); R(x + 11, y - 16, 1, 1, '#e8b545'); R(x - 3, y - 18, 6, 1, '#c9a763');
-    torch(x - 8, y + 1); torch(x + 8, y + 1);
-    for (const sx of [-16, 14]) { R(x + sx, y - 2, 1, 3, '#4a3320'); R(x + sx - 1, y - 9, 3, 7, '#2f5234'); R(x + sx, y - 11, 1, 2, '#3f6844'); }       // a cypress to either side
-    // your shrine in the precinct: an altar, then a little house for the god, then a greater one with gold on it
-    { const l = o.shrine | 0, sx = x + 19, sy = y + 1;
-      if (l === 1) { R(sx, sy - 4, 4, 4, '#d8d2c0'); R(sx - 1, sy - 5, 6, 1, '#f0ebde'); R(sx + 1, sy - 7 - fl, 2, 2 + fl, '#e2702a'); }
-      else if (l >= 2) { const w2 = l === 2 ? 6 : 8, h2 = l === 2 ? 6 : 8; R(sx, sy - h2, w2, h2, '#e8e2d2'); R(sx + 1, sy - h2 + 2, w2 - 2, h2 - 2, '#3a2a1c'); R(sx, sy - h2 + 2, 1, h2 - 2, '#f8f4ea'); R(sx + w2 - 1, sy - h2 + 2, 1, h2 - 2, '#c9c2ae');
-        for (let q = 0; q < 3; q++) R(sx - 1 + q, sy - h2 - q, w2 + 2 - q * 2, 1, q ? '#efe9da' : '#d8d2c0'); R(sx + (w2 >> 1) - 1, sy - h2 - 4, 2, 2, l === 3 ? '#e8b545' : '#d8d2c0'); R(sx + (w2 >> 1) - 1, sy - 3 - fl, 2, 2 + fl, '#e2702a'); }
-      if (o.shrineWork) for (let q = 0; q < 2; q++) { R(sx - 1 + q * 8, sy - 10, 1, 10, '#8a6a3a'); R(sx - 1, sy - 7 + q * 4, 9, 1, '#a8834a'); } }
+    const scale = ctx && typeof sceneKeeps === 'function' && sceneKeeps(ctx);
+    if (scale) {
+      const ox = p.x - 20, oy = p.y - 28;
+      let saved = prov.templeWalls;
+      if (!saved || saved.scale !== scale || saved.shrine !== o.shrine) {
+        const [cv, c] = sceneKeep(48, 35, scale);
+        provTempleBlocks((px, py, w, h, col) => { c.fillStyle = col; c.fillRect(px - ox, py - oy, w, h); }, p, o.shrine);
+        saved = prov.templeWalls = { cv, scale, shrine: o.shrine };
+      }
+      sceneLay(ctx, saved.cv, ox, oy, scale);
+    } else provTempleBlocks(R, p, o.shrine);
   } else if (p.key === 'chronicle') {
     // ----- the record house: grey stone under a dome, and the stone by its door where the names are cut -----
     R(x - 11, y + 1, 26, 2, 'rgba(0,0,0,.2)');
@@ -5436,6 +5549,7 @@ function drawOutPlaces(ctx, T, R, inView, night, lamps, snowOn) {
       const cap = provSnowCap('out:' + p.key + ':' + o.L + o.shrine + (o.shut ? 's' : ''), 100, 76, (c, t) => drawOutPlace(p, t, (px, py, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(px) - ox, Math.round(py) - oy, w, h); }, Object.assign({}, o, { lit: false, games: false, works: false, shrineWork: false, night: 1 })), (r, g, b) => (r === 0xd9 && g === 0xb8 && b === 0x77) || (r === 0xcf && g === 0xae && b === 0x6f) || (r === 0xd6 && g === 0xb8 && b === 0x7c) ? 0.6 : 0);
       ctx.globalAlpha = snowOn; ctx.drawImage(cap, ox, oy); ctx.globalAlpha = 1; }
     if (arena) provArenaLife(R, arena, o, T, ctx, lamps);
+    else if (p.key === 'patrons') provTempleLife(R, p, o, T, ctx, lamps);
     else if (lamps) provGlow(ctx, p.x, p.y - 3, 13, '255,180,90', (0.05 * lamps).toFixed(3));
   }
 }
@@ -5445,8 +5559,18 @@ function provArenaGuest(A, T, i) {
   const dx = (1 - into) * (4 + (1 - u) * 7);
   return { x: A.x + d * dx, y: A.y + 15 - 18 * u, scale: 1 - 0.66 * into, alpha: Math.min(1, u * 6, (1 - u) * 8) };
 }
+// The visitor comes in from the west, turns up the stair and stays awhile before the door.
+// The priest walks between the stair and the shrine, stopping to face whoever has come.
+function provTempleFolk(p, T, man) {
+  const u = T % 24, t = Math.min(u, 24 - u), back = u > 12;
+  const q = Math.min(t, 8), stair = clamp((t - 8) / 2, 0, 1);
+  const face = t >= 10 ? 'up' : stair > 0 ? back ? 'down' : 'up' : back ? 'left' : 'right';
+  man(p.x - 20 + q * 2, p.y + 4 - stair * 5, { face, moving: t < 10, walk: T * 5, tunic: '#994535', hair: '#41291a' });
+  const v = (T + 2) % 16, k = Math.min(v, 16 - v);
+  man(p.x + 7 + Math.min(k, 6) * 1.5, p.y + 4, { face: k >= 6 || v > 8 ? 'left' : 'right', moving: k < 6, walk: T * 4, tunic: '#f1ead8', hair: '#c9c2b2', skin: '#d9a57c' });
+}
 // Whoever is about them, standing for himself among the travellers and the column (provRec): the school's own men at
-// liberty outside the tavern, a priest on the temple steps, the town going in at the arena on a games week and an old
+// liberty outside the tavern, a priest and a visitor at the temple, the town going in at the arena on a games week and an old
 // watchman at its gate in a month without any, a clerk at the record house door.
 function drawOutFolk(ctx, T, inView, night) {
   if (night > 0.6) return;
@@ -5462,7 +5586,7 @@ function drawOutFolk(ctx, T, inView, night) {
     man(x, y, { face: 'up', moving: true, walk: T * 6 + i * 2, tunic: i ? '#3f608e' : '#aa472b', hair: i ? '#91532e' : '#35251c' });
     ctx.restore();
   }
-  { const u = (T * 0.04) % 2, k = u < 1 ? u : 2 - u; man(Tp.x - 7 + k * 14, Tp.y + 3, { tunic: '#f1ead8', hair: '#c9c2b2', skin: '#d9a57c', face: u < 1 ? 'right' : 'left', moving: true, walk: T * 4 }); }
+  provTempleFolk(Tp, T, man);
   man(Ch.x + 8, Ch.y + 2, { tunic: '#e8dcc0', hair: '#8a8a8a', face: Math.sin(T * 0.3) > 0.5 ? 'right' : 'down' });
   G.roster.filter(g => !g.away && g.injury <= 0 && g.activity === 'rest').slice(0, 3).forEach((g, i) => man(Tv.x + 13 + i * 5, Tv.y + 3 + (i % 2) * 2, { tunic: '#c23b2e', hair: g.look.hair, skin: g.look.skin, face: i % 2 ? 'left' : 'right' }));
   man(Tv.x - 9, Tv.y + 3, { tunic: '#7a7a3a', hair: '#2a1c14', face: Math.sin(T * 0.4) > 0 ? 'right' : 'down' });
