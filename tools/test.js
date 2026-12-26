@@ -4613,6 +4613,90 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Province town: each road has an arch where its traffic goes in, and no gate stands over open grass', () => drawingGame()(function () {
+  newGame(); const { x, y } = WILD.TOWN, land = wildLand().t;
+  const roads = [[0, 20], [0, -35], [-52, 0]];
+  for (let m = 0; m < 8; m++) {
+    roads.forEach(([dx, dy], i) => { land[Math.floor((y + dy) / 10) * WILD.TW + Math.floor((x + dx) / 10)] = m & (1 << i) ? i === 1 ? T_BRIDGE : T_ROAD : T_GRASS; });
+    prov.gates = null;
+    const gates = townGates(), stones = [];
+    provTownBlocks((px, py, w, h, c) => { if (c === '#ffe5a9') stones.push([px, py]); }, x, y, 0, false);
+    assert(gates.length === 1 + roads.filter((p, i) => m & (1 << i)).length && gates.length === stones.length);
+    for (const g of gates) {
+      assert(stones.some(([px, py]) => px === g.x && py === g.y - 6), 'missing keystone over ' + g.x + ',' + g.y);
+      const at = gateDepth(g.x, g.y); assert(at.g === g && at.k === 1);
+    }
+  }
+}));
+test('Province town: the two streets take turns at the crossing and nobody jumps as a round begins again', () => drawingGame()(function () {
+  newGame(); const last = [], stops = TOWN_COATS.map(() => new Set());
+  for (let tick = 0; tick <= 112; tick++) {
+    const seen = new Set(), coats = new Map();
+    provTownLife((x, y, w, h, c) => { if (TOWN_COATS.includes(c)) coats.set(c, [x, y, w]); }, tick / 4, 0, 0, false);
+    assert(coats.size === TOWN_COATS.length);
+    TOWN_COATS.forEach((c, i) => {
+      const p = provTownWalk(i, tick / 4), { x, y } = p, across = i < 4;
+      assert(across ? x >= -39 && x <= 13 && Math.abs(y) <= 2 : y >= -20 && y <= 2 && Math.abs(x) <= 1);
+      if (last[i]) assert(Math.abs(x - last[i].x) + Math.abs(y - last[i].y) <= 1, 'a walker jumped at ' + tick);
+      if (tick === 112) assert(JSON.stringify(p) === JSON.stringify(provTownWalk(i, 0)));
+      last[i] = p; stops[i].add(across ? x : y);
+      const [left, top, width] = coats.get(c); assert(top === y - 2 && left <= x && left + width > x);
+      for (let j = y - 3; j <= y; j++) for (let k = left; k < left + width; k++) {
+        const key = j * 100 + k; assert(!seen.has(key), 'two walkers occupy the same place at ' + tick); seen.add(key);
+      }
+    });
+  }
+  assert(stops.every((s, i) => s.size === (i < 4 ? 53 : 23)));
+}));
+test('Province town: only those at home train, and the gate torches and hand lamps come out at night', () => drawingGame()(function () {
+  newGame(); const { x, y } = WILD.TOWN;
+  const life = (T, lit) => {
+    const ink = []; provTownLife((...a) => ink.push(a), T, x, y, lit);
+    return c => ink.filter(a => a[4] === c);
+  };
+  G.roster = [{}, { away: true }, { away: true }];
+  const one = life(1, false);
+  assert(one('#942226').length === 1 && !one('#27477d').length && !one('#fff8ab').length);
+  G.roster[1].away = false;
+  const pair = life(1, false), rest = life(1, true);
+  assert(pair('#27477d').length === 1 && pair('#942226')[0][0] !== life(1.5, false)('#942226')[0][0]);
+  assert(!rest('#942226').length && !rest('#27477d').length && rest('#ffef83').length === 2);
+  for (const g of townGates()) for (const dx of [-3, 3]) assert(rest('#fff8ab').some(([px, py]) => px === g.x + dx && py === g.y - 4));
+}));
+test('Province town: the steam and smoke rise from the vents and bend east in a gale', () => drawingGame()(function () {
+  newGame(); const { x, y } = WILD.TOWN;
+  const smoke = (T, gust) => {
+    const a = []; provTownSmoke((...p) => a.push(p), T, x, y, gust);
+    assert(a.every(([px, py, w, h]) => [px, py, w, h].every(Number.isInteger) && w > 0 && h > 0));
+    return a;
+  };
+  const blocks = []; provTownBlocks((...p) => blocks.push(p), x, y, 0, false);
+  for (const [dx, dy] of TOWN_HEARTHS) {
+    assert(blocks.some(([px, py, w, h]) => px === x + dx && py === y + dy && w === 2 && h === 1));
+    assert(smoke(1, 0).some(([px, py, w, h]) => px <= x + dx + 1 && px + w > x + dx && Math.abs(py + h - y - dy) <= 3));
+  }
+  const east = a => Math.max(...a.map(p => p[0] + p[2]));
+  assert(east(smoke(1, 1)) > east(smoke(1, 0)) && JSON.stringify(smoke(1, 0)) !== JSON.stringify(smoke(1.5, 0)));
+}));
+test('Province town: every tier fits on its sheet, windows light at dusk and the town leaves the campaign alone', () => drawingGame()(function () {
+  newGame(); wildMap(); const { x, y } = WILD.TOWN, before = JSON.stringify(G);
+  for (let t = 0; t < TIERS.length; t++) {
+    const roofs = lit => {
+      const dots = [];
+      provTownBlocks((px, py, w, h, col) => {
+        assert([px, py, w, h].every(Number.isInteger) && w > 0 && h > 0 && px >= x - 72 && py >= y - 44 && px + w <= x + 52 && py + h <= y + 44);
+        dots.push([px, py, w, h, col]);
+      }, x, y, t, lit);
+      return dots;
+    };
+    const day = roofs(false), night = roofs(true);
+    assert(JSON.stringify(day) === JSON.stringify(roofs(false)));
+    assert(!day.some(p => p[4] === '#fff08e') && night.filter(p => p[4] === '#fff08e').length >= 4);
+    drawTown({}, 7, () => {}, x, y, t, 0);
+  }
+  assert(JSON.stringify(G) === before);
+}));
+
 test('Province farms: the drills turn with the field, and the two courses of a wall break together at the gate', () => drawingGame()(function () {
   const plot = (c, se, pl) => {
     const dots = [];
