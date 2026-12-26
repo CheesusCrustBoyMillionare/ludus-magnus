@@ -8677,6 +8677,74 @@ test('Market square: the wind lifts the scallops and their trim together on all 
   }
 }));
 
+test('Forge interior: the pegs, grade tags and picture on the cloth follow the stock through a sale', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; G.denarii = 10000; G.smith.level = 4; genSmith();
+  const cv = document.createElement('canvas'), draw = PLACE_SCENES.smith.draw, art = forgeArt, cloth = forgeCloth;
+  cv.width = 1180; cv.height = 380;
+  const pieces = [], grades = [], ribbons = [], lit = []; let shown;
+  forgeArt = (ctx, it, x, y) => { pieces.push([it.id, x, y]); return art(ctx, it, x, y); };
+  forgeCloth = (E, it) => { shown = it; cloth(E, it); };
+  PLACE_SCENES.smith.draw = E => draw({ ...E, R(x, y, w, h, c) {
+    if (y === 120 && w === 8 && h === 3) grades.push(c);
+    if (c === '#b83329') ribbons.push(x - 4);
+    if (c === '#f7cd70' && w === 16) lit.push(x + 8);
+    E.R(x, y, w, h, c);
+  } });
+  const paint = () => {
+    pieces.length = grades.length = ribbons.length = lit.length = 0; drawPlace(cv, 7, 'smith');
+    const stock = G.smith.stock, peg = i => FORGE_PEG.x + i * FORGE_PEG.step;
+    assert(pieces.length === stock.length && stock.every((it, i) => pieces[i].join() === [it.id, peg(i), FORGE_PEG.y].join()), 'a peg has the wrong piece');
+    assert(grades.join() === stock.map(it => RAR_COL[it.r]).join(), 'the rail disagrees with the list');
+    const point = GUEST.smith().point;
+    assert(lit.join() === (point ? String(point.x) : ''), 'the light on the rail and the man pointing at it disagree');
+  };
+  try {
+    const pride = G.smith.stock.find(it => it.pride); ui.isel = pride.id; paint();
+    assert(shown === pride && ribbons.join() === lit.join(), 'the picture and ribbon mark the discounted piece');
+    ui.isel = G.smith.stock.find(it => !it.pride).id; paint();
+    assert(shown === pride && ribbons.join() !== lit.join(), 'looking at another piece moves the ribbon');
+    assert(buyItem(pride.id)); paint(); assert(!shown && !ribbons.length, 'the smith still advertises a sold piece');
+    G.smith.stock = []; paint(); assert(!pieces.length && !lit.length && !grades.length, 'the rail when sold out');
+  } finally { forgeArt = art; forgeCloth = cloth; PLACE_SCENES.smith.draw = draw; }
+}));
+
+test('Forge interior: even the last piece in a full armoury has a hook when it is chosen', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; G.smith.stock = [];
+  const cv = document.createElement('canvas'), sheet = forgeSheet, seen = [];
+  cv.width = 1180; cv.height = 380;
+  G.armoury = Array.from({ length: 19 }, (_, i) => makeItem(SLOTS[i % SLOTS.length], i % 7, 'retiarius'));
+  const ids = G.armoury.map(it => it.id);
+  forgeSheet = (ctx, it) => { seen.push(it.id); return sheet(ctx, it); };
+  try {
+    for (const i of [0, 8, 18]) {
+      ui.sside = 'racks'; ui.isel = ids[i]; seen.length = 0; drawPlace(cv, 3, 'smith');
+      assert(seen.length <= 8 && seen.includes(ids[i]) && !GUEST.smith().point, 'the selected piece is on the school hooks and clear of the sale');
+    }
+    assert(G.armoury.map(it => it.id).join() === ids.join(), 'painting the hooks reordered the armoury');
+  } finally { forgeSheet = sheet; }
+}));
+
+test('Forge interior: sparks cool in flight and the quench throws water only as the iron goes under', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const cv = document.createElement('canvas'), draw = PLACE_SCENES.smith.draw, water = [], drops = [];
+  cv.width = 1180; cv.height = 380;
+  const shower = (age, heat) => {
+    const dots = []; forgeSparks({ air: f => f(), R: (...a) => dots.push(a) }, age, heat); return dots;
+  };
+  const hot = shower(0, 1), high = shower(0.06, 1), low = shower(0.13, 1);
+  assert(hot.length === 7 && shower(0, 0).length === 2 && hot.every(([x, y]) => x === 218 && y === 125), 'the strength and place of the blow');
+  assert(Math.min(...high.map(d => d[1])) < Math.min(...low.map(d => d[1])) && low.every(d => d[4] !== '#ffe9a0'), 'the sparks fall and fade');
+  PLACE_SCENES.smith.draw = E => draw({ ...E, water(x, y, w, h, o) { if (x === 181) water.push([x, y, w, h]); E.water(x, y, w, h, o); },
+    R(x, y, w, h, c) { if (c === '#bfe8fa' || c === '#70b7d2') drops.push([x, y]); E.R(x, y, w, h, c); } });
+  try {
+    for (const t of [11, 11.36, 12, 16]) {
+      water.length = drops.length = 0; drawPlace(cv, t, 'smith');
+      assert(water.length === 1 && water[0].join() === '181,126,14,2', 'the water stays inside its rim');
+      assert(t === 11.36 ? drops.length === 6 && drops.every(([x, y]) => x > 180 && x < 196 && y < 126) : !drops.length, 'a splash at ' + t);
+    }
+  } finally { PLACE_SCENES.smith.draw = draw; }
+}));
+
 test('the town: an arena as great as the games, the doctore and the stables at the school, and the way out at every door', () => {
   const v = read('js/village.js'), m = read('js/main.js'), p = read('js/province.js'), pl = read('js/places.js'), y = read('js/yard.js');
   const w = read('js/wilds.js');
