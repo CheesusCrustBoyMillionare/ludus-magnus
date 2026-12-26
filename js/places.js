@@ -533,7 +533,7 @@ function forgeSize(it) {      // (dots across its longer side: a man stands 38)
   if (it.slot === 'weapon') return ['trident', 'spear'].includes(WEAPON_NAMES[it.cls]) ? 22 : 15;
   return { head: 10, chest: 13, arms: 12, legs: 12, shoulders: 9 }[it.slot] || 12;
 }
-function forgeArt(ctx, it, x, y) {
+function forgeSheet(ctx, it) {
   if (typeof drawItemArt !== 'function' || typeof document === 'undefined' || !ctx.getTransform) return null;
   const k = Math.round(ctx.getTransform().a) || 1, key = [k, it.slot, it.r, it.cls || '', it.fit || '', it.mw ? 1 : 0, it.relic || '', it.id || 0].join(':');
   let sheet = forgeSheets.get(key);
@@ -541,6 +541,10 @@ function forgeArt(ctx, it, x, y) {
     if (forgeSheets.size > 80) forgeSheets.clear();      // (stock long sold)
     sheet = forgeSmall(it, k); forgeSheets.set(key, sheet);
   }
+  return sheet;
+}
+function forgeArt(ctx, it, x, y) {
+  const sheet = forgeSheet(ctx, it);
   if (!sheet) return null;
   ctx.drawImage(sheet, x - Math.floor(sheet.w / 2) - 1, y - 1, sheet.w + 2, sheet.h + 2);
   return [sheet.w, sheet.h];
@@ -555,7 +559,8 @@ function forgeSmall(it, k) {
   let x0 = N, y0 = N, x1 = -1, y1 = -1;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (solid(i, j)) { x0 = Math.min(x0, i); y0 = Math.min(y0, j); x1 = Math.max(x1, i); y1 = Math.max(y1, j); }
   if (x1 < 0) return null;
-  const bw = x1 - x0 + 1, bh = y1 - y0 + 1, f = Math.min(1, forgeSize(it) / Math.max(bw, bh)), w = Math.max(1, Math.round(bw * f)), h = Math.max(1, Math.round(bh * f));
+  // Even a long trident laid diagonally must fit between the neighbouring pegs with its outline and the selection frame.
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1, f = Math.min(1, (FORGE_PEG.step - 4) / bw, forgeSize(it) / Math.max(bw, bh)), w = Math.max(1, Math.round(bw * f)), h = Math.max(1, Math.round(bh * f));
   const cells = [], S = 4;      // (each small dot is looked at in S by S places on the large drawing)
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     let n = 0, m = 0, r = 0, g = 0, bl = 0, ir = 0, ig = 0, ib = 0;
@@ -580,14 +585,104 @@ function forgeSmall(it, k) {
   }
   c.fillStyle = 'rgba(0,0,0,.4)'; for (const [i, j] of rim) if (i < w && j < h) c.fillRect(i + 2, j + 2, 1, 1);
   for (const [i, j, col] of rim) { c.fillStyle = col; c.fillRect(i + 1, j + 1, 1, 1); }
+  sheet.original = big;
   return sheet;
 }
 // Where the pieces hang: the first peg, and how far each is from the next.
 const FORGE_PEG = { x: 338, y: 94, step: 20 };
+
+// The flue widens into an iron hood above the brick arch. The smith binds another pair of ribs in brass as the forge grows.
+function forgeHearth(R, lv, flick) {
+  R(24, 84, 104, 56, '#573d32');
+  for (let i = 0; i < 7; i++) {
+    const y = 84 + i * 8;
+    for (let a = 24 - (i % 2) * 8; a < 128; a += 16) {
+      const x = Math.max(24, a), w = Math.min(128, a + 16) - x - 1;
+      if (i >= 2 && i < 6 && x >= 44 && x + w <= 108) continue;
+      R(x, y, w, 7, ['#905a41', '#854d39', '#754332'][(a / 8 + i * 2) % 3]); R(x, y, w, 1, '#a46b4a');
+    }
+  }
+  R(22, 81, 108, 5, '#6b5442'); R(22, 81, 108, 1, '#b79772'); R(24, 86, 104, 2, '#4b3429');
+  R(56, 6, 40, 35, '#292525'); R(58, 6, 3, 35, '#50413a'); R(90, 6, 4, 35, '#1d1918');
+  for (let i = 0; i < 10; i++) {
+    const x = 54 - 2 * i, y = 36 + 4 * i, w = 152 - 2 * x;
+    R(x, y, w, 4, '#342d29'); R(x, y, 6 + i, 4, '#483b34'); R(x + w - 8 - i, y, 8 + i, 4, '#241e1a');
+    for (const d of [-1, 1]) {
+      const a = 75 + d * (16 + 2 * i), b = 75 + d * (6 + i);
+      R(a, y, 3, 4, lv >= 1 ? '#bc8142' : '#655446'); R(b, y, 2, 4, lv >= 3 ? '#c28b46' : '#52463d');
+      if (i % 3 === 1) { R(a, y + 1, 1, 1, '#efcf94'); R(b, y + 1, 1, 1, '#caab83'); }
+    }
+  }
+  for (const [x, y] of [[52, 33], [30, 75]]) {
+    const w = 152 - x * 2;
+    R(x, y, w, 6, '#211c19'); R(x, y, w, 1, lv >= 2 ? '#be8648' : '#725f4c');
+    for (let a = x + 3; a < x + w - 2; a += 8) R(a, y + 2, 2, 2, lv >= 4 ? '#f0c46a' : '#8d7766');
+  }
+  for (let q = 0; q < 5; q++) R(30 - q * 4, 4 + q * 5, 92 + q * 8, 6, 'rgba(0,0,0,.07)');
+  R(44, 100, 64, 30, '#170f0b');
+  for (const d of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      const a = 72 + d * (7 + i * 8), y = 91 + i * (i + 1) / 2;
+      R(a, y, 7, 9, '#594030'); R(a, y, 7, 6, '#b6946d'); R(a, y, 7, 1, '#dec094');
+      R(a, y + 7, 7, 2, '#763a20');
+    }
+    const x = d < 0 ? 36 : 108;
+    for (let i = 0; i < 4; i++) { R(x, 104 + i * 6, 8, 5, '#997450'); R(x, 104 + i * 6, 8, 1, '#b9936c'); }
+    R(d < 0 ? 42 : 108, 104, 2, 26, `rgba(255,146,68,${(0.65 * flick).toFixed(2)})`);
+  }
+  R(72, 89, 8, 11, '#c49a69'); R(71, 89, 10, 2, '#ebcd92'); R(74, 94, 4, 4, '#925831');
+  R(34, 130, 84, 4, '#482e22'); R(34, 130, 84, 1, '#cc8452'); R(39, 131, 73, 1, '#885239');
+}
+
+// The piece the smith lets go cheap is pictured on the cloth above the rail, from the same sheet as its peg.
+// When it sells, the hammer and anvil of the shop show there again.
+function forgeCloth(E, pride) {
+  const { R } = E, sheet = pride && forgeSheet(E.ctx(), pride);
+  for (const x of [334, 478]) {
+    R(x, 6, 2, 51, '#211d1b');
+    for (let y = 8; y < 56; y += 5) { R(x - 1, y, 4, 3, '#756450'); R(x, y, 2, 2, '#2a2420'); }
+    R(x - 6, 57, 14, 3, '#925b2b'); R(x - 6, 57, 14, 1, '#e6b15c'); R(x - 3, 60, 8, 2, '#5b3721'); E.lamp(x + 1, 57);
+  }
+  R(360, 16, 92, 4, '#704728'); R(360, 16, 92, 1, '#cf9951');
+  for (const x of [362, 446]) { R(x, 13, 4, 9, '#985b2c'); R(x, 13, 4, 2, '#edbf6b'); }
+  for (let i = 0; i < 7; i++) { const x = 371 + i * 10; R(x, 15, 6, 5, '#923328'); R(x, 15, 1, 5, '#d96040'); }
+  R(369, 20, 74, 40, '#832a24'); R(369, 20, 74, 3, '#591f1d');
+  for (let i = 0; i < 9; i++) {
+    const x = 369 + i * 4, w = 74 - i * 8;
+    R(x, 60 + i, w, 1, '#832a24'); R(x, 61 + i, w, 1, '#e0aa4b');
+  }
+  for (const d of [-1, 1]) {
+    const x = 405 + d * 33;
+    R(x, 20, 2, 40, '#d59739'); R(x - 1, 20, 1, 40, '#571e1d');
+    for (let i = 0; i < 6; i++) {
+      const a = 405 + d * (19 + Math.round(7 * Math.sin(i * 0.5))), y = 56 - i * 4;
+      R(a, y, 2, 4, '#e0ac48'); R(a - 2 * d, y - 1, 2, 3, '#f9ce68'); R(a + 2 * d, y - 1, 2, 2, '#cc8035');
+    }
+  }
+  if (sheet) E.ctx().drawImage(sheet.original, 390, 26, 32, 32);
+  else {
+    R(393, 45, 26, 3, '#efbf64'); R(397, 48, 18, 3, '#d59038'); R(401, 51, 10, 4, '#d59038'); R(398, 55, 16, 2, '#efbf64');
+    for (let i = 0; i < 9; i++) R(396 + i * 2, 41 - i, 3, 2, '#f0c263');
+    for (let i = 0; i < 6; i++) R(406 + i, 26 + i * 2, 9, 2, i === 0 || i === 5 ? '#fff0a2' : '#dea64a');
+  }
+}
+
+// The sparks leave the point of the blow in a fan, turning down under their own weight and fading to red.
+function forgeSparks(E, age, heat) {
+  E.air(() => {
+    for (let i = 0; i < 2 + Math.round(5 * heat); i++) {
+      const p = age / 0.14, dx = (i % 2 ? -1 : 1) * (7 + i * 2), dy = 19 + (i * 5) % 13;
+      const x = 218 + dx * p, y = 125 - dy * p + 26 * p * p;
+      if (p > 0.12) E.R(x - Math.sign(dx), y + Math.sign(dy - 52 * p), 1, 1, p < 0.6 ? '#ff9a4a' : '#c55a28');
+      E.R(x, y, 1, 1, p < 0.75 ? '#ffe9a0' : '#ff9a4a');
+    }
+  });
+}
+
 const sceneGuests = {};
 const GUEST = {
   smith: () => { const stock = G.smith.stock.slice(0, 8), i = stock.findIndex(it => it.id === ui.isel);
-    return { door: 568, y: 160, wait: 524, point: i >= 0 ? { x: FORGE_PEG.x + i * FORGE_PEG.step, y: 107, frame: [20, 30] } : null }; },
+    return { door: 568, y: 160, wait: 338, point: i >= 0 ? { x: FORGE_PEG.x + i * FORGE_PEG.step, y: 107, frame: [20, 30] } : null }; },      // he waits by the end of the bench, clear of the rack and the notice at the door
   contracts: () => { const offers = (G.contracts || []).slice(0, 8), i = offers.findIndex(c => c.id === ui.csel);
     return { door: 20, y: 150, wait: 150, point: i >= 0 ? { x: 221 + (i % 4) * 34, y: 87 + Math.floor(i / 4) * 21 } : null }; },
   market: () => { const men = (G.market || []).slice(0, 6), i = men.findIndex(m => m.id === ui.msel);
@@ -970,13 +1065,10 @@ const PLACE_SCENES = {
     E.floor(140, '#4a3f36', '#3a312a', 'flags'); for (let i = 0; i < 30; i++) R((i * 89) % 588, 146 + (i * 37) % 42, 3, 1, '#2e2722');      // stone flags, black with scale and coal dust
     for (let i = 0; i < 18; i++) R(10 + (i * 53) % 160, 142 + (i * 29) % 30, 10 + (i % 4) * 7, 2 + (i % 2), 'rgba(12,8,6,.15)');      // soot trodden out from the hearth
     for (let i = 0; i < 16; i++) R(188 + (i * 37) % 100, 146 + (i * 23) % 36, 1 + (i % 3), 1, i % 5 === 0 ? (Math.sin(T * 2 + i) > 0 ? '#ff9a4a' : '#c8622a') : i % 2 ? '#8d9094' : '#6f7478');      // offcuts and scale round the anvil, some of it still hot
-    // the hearth, its hood, and the fire
-    R(24, 84, 104, 56, '#6b5a4c'); R(24, 84, 104, 3, '#85735f'); for (let i = 0; i < 5; i++) R(24, 96 + i * 10, 104, 1, '#55473b');
-    for (let q = 0; q < 5; q++) R(30 - q * 4, 4 + q * 5, 92 + q * 8, 6, 'rgba(0,0,0,.07)');      // soot up the wall over the hood
-    R(40, 30, 72, 54, '#2a2420'); R(40, 30, 3, 54, '#3a332e'); R(34, 76, 84, 8, '#3a322c'); R(34, 76, 84, 1, '#4a423a'); R(44, 100, 64, 30, '#170f0b');
+    const blow = Math.max(0, -Math.cos(T * 3)) * hard, flick = 0.72 + 0.28 * Math.sin(T * 9 + 1) * Math.sin(T * 5.3) + 0.1 * Math.sin(T * 23);      // (flick: the fire's light on the room, never twice the same)
+    forgeHearth(R, lv, flick);
     for (let i = 0; i < 6; i++) { const p = (T * 0.18 + i / 6) % 1; E.ctx().globalAlpha = 0.34 * (1 - p) * Math.min(1, p * 5); R(48 + (i * 13) % 40 + Math.sin(p * 5 + i) * 3, 74 - p * 42, 8 + Math.round(p * 6), 4, '#a89c90'); }      // the smoke, drawn up the hood
     for (let i = 0; i < 3; i++) { const p = (T * 0.05 + i / 3) % 1; E.ctx().globalAlpha = 0.09 * (1 - p) * Math.min(1, p * 6); R(36 + p * 170, 8 + i * 3, 34, 2, '#a89c90'); } E.ctx().globalAlpha = 1;      // and what the hood does not take, along under the beams
-    const blow = Math.max(0, -Math.cos(T * 3)) * hard, flick =0.72 + 0.28 * Math.sin(T * 9 + 1) * Math.sin(T * 5.3) + 0.1 * Math.sin(T * 23);      // (flick: the fire's light on the room, never twice the same)
     // the fire: one body of flame over a bed of coals, its edge torn into tongues that lean and climb, red at the edge and
     // white at the heart of it, taller in the middle of the hearth and taller again at each breath of the bellows
     { const c2 = E.ctx(), ft = Math.floor(T * 12) / 12, hot = 0.75 + 0.25 * blow;
@@ -989,36 +1081,66 @@ const PLACE_SCENES = {
       }
       // the coals under it: black lumps, the gaps between them white-hot, brighter when the bellows blow
       R(46, 125, 60, 2, '#ffb040'); R(46, 127, 60, 2, '#d8501c'); R(46, 129, 60, 1, '#7a2414'); R(46, 125, 60, 1, `rgba(255,244,200,${(0.5 + 0.5 * blow).toFixed(2)})`);
-      for (let i = 0; i < 20; i++) { const x = 46 + i * 3 + (i * 5) % 2, y = 126 + (i * 3) % 3; R(x, y, 2, 2, '#2a1410'); R(x, y, 2, 1, (i + Math.floor(ft * 4)) % 5 ? '#5a1c12' : '#ff8a3a'); }
+      for (let i = 0; i < 20; i++) { const x = 46 + i * 3 + (i * 5) % 2, y = 126 + (i * 7) % 3; R(x, y, 2, 2, '#2a1410'); R(x, y, 2, 1, (i + Math.floor(ft * 4)) % 5 ? '#5a1c12' : '#ff8a3a'); }
       c2.globalCompositeOperation = 'lighter'; for (let q = 0; q < 3; q++) R(50 - q * 2, 112 - q * 3, 52 + q * 4, 16 + q * 3, `rgba(255,130,40,${(0.05 * hot).toFixed(3)})`); c2.globalCompositeOperation = 'source-over'; E.heat(76, 123, 64, 28, 0.6 + 0.4 * blow); }      // and the bloom of it, and the air swimming in the mouth of the hearth
     // the bellows, on a trestle against the hearth with their pipe into the side of it: a bag of leather between two
     // boards, hinged at the pipe, and a boy at the pole of the upper one. As it comes down the fire jumps (blow, above)
     const open = 0.5 + 0.5 * hard * Math.sin(T * 3); let pole = 0;
     E.stands(141); R(138, 128, 2, 13, '#4a3520'); R(154, 128, 2, 13, '#4a3520'); R(134, 127, 26, 2, '#5e4426'); R(124, 123, 12, 2, '#55504a'); R(124, 123, 12, 1, '#6f7478'); R(134, 124, 26, 3, '#6b4526'); R(134, 124, 26, 1, '#8a6230');
-    for (let c = 0; c < 13; c++) { const x = 134 + c * 2; pole = 122 - Math.round((1 + 9 * open) * (c + 1) / 13); R(x, pole + 2, 2, 122 - pole, c % 2 ? '#2a1f18' : '#3f2f22'); R(x, pole, 2, 2, '#7a5530'); R(x, pole, 2, 1, '#9a7038'); }
-    R(160, pole, 7, 2, '#6b4f2c'); R(160, pole, 7, 1, '#8a6a3a'); E.stands();
+    for (let c = 0; c < 13; c++) {
+      const x = 134 + c * 2;
+      pole = 122 - Math.round((1 + 9 * open) * (c + 1) / 13);
+      const fold = Math.floor((pole + 124) / 2);
+      R(x, pole + 2, 2, 122 - pole, '#753320'); R(x, fold, 2, 1, '#b46332');
+      if (pole < 118) R(x, fold + 1, 2, 1, '#482315');
+      R(x, pole, 2, 2, '#6c411e'); R(x, pole, 2, 1, '#d09850');
+      if (c % 5 === 1) { R(x, pole, 1, 2, '#c1c7cc'); R(x, 124, 1, 2, '#a29982'); }
+    }
+    R(128, 122, 4, 4, '#49362b'); R(128, 122, 4, 1, '#c09457'); R(133, 121, 3, 5, '#433025'); R(134, 122, 1, 2, '#f8c476');
+    R(160, pole, 7, 2, '#6b4f2c'); R(160, pole, 7, 1, '#c4924c'); R(162, pole, 1, 2, '#5b3520'); E.stands();
     const miller = mapOf().tales && taleEnd('widower') === 'smith';      // (the boy, or Gnaeus the miller, if his wife would not have him back: TALES.widower in wilds.js)
-    E.P(171, 143, -1, Object.assign({ hand: [5, pole - 143] }, miller ? { staff: 1, tunic: '#b8a888', apron: '#3a2a1c', hair: '#8a8a8a', skin: '#c9966c' } : { tunic: '#7a6a4a', hair: '#6a4a2a', skin: '#d9a57c' }));
+    E.P(171, 143, -1, Object.assign({ hand: [5, pole - 143] }, miller ? { staff: 1, tunic: '#b8a888', apron: '#3a2a1c', hair: '#8a8a8a', skin: '#c9966c' } : { tunic: '#7a6a4a', apron: '#654329', face: open < 0.4 ? 'down' : undefined, hair: '#6a4a2a', skin: '#d9a57c' }));
     if (miller) E.sign(170, 92, $t('places.PLACE_SCENES.smith.gnaeus_5_off'), true);
     for (let i = 0; i < 9; i++) { const p = (T * 0.22 + i / 9) % 1, ex = 52 + (i * 13) % 48 + Math.sin(p * 7 + i) * 4 + p * 14, ey = 116 - p * (40 + (i % 3) * 16); E.ctx().globalAlpha = (1 - p) * 0.9; R(ex, ey, 1, 1, i % 3 ? '#ffb060' : '#ffe9a0'); } E.ctx().globalAlpha = 1;      // embers going up out of it
     // a small barred window over the tools, for the day to come in at
     R(138, 22, 30, 26, '#241a14'); R(140, 24, 26, 22, E.night > 0.6 ? '#1a2234' : '#9fc4dc'); R(140, 24, 26, 3, E.night > 0.6 ? '#141a28' : '#c4dcea'); for (let x = 146; x < 166; x += 7) R(x, 24, 1, 22, '#3a2a1c'); R(136, 48, 34, 2, '#55402a');
     // the slack tub, in reach of the anvil
-    E.stands(144); R(180, 127, 16, 17, '#6b4f2c'); R(179, 126, 18, 2, '#7a5a34'); R(181, 126, 14, 1, '#5aa0d0'); R(180, 134, 16, 1, '#4a3520'); R(180, 140, 16, 1, '#4a3520'); R(180, 128, 1, 16, '#55402a'); E.stands();
+    E.stands(144); R(180, 127, 16, 17, '#6b4f2c');
+    for (let x = 181; x < 196; x += 3) { R(x, 129, 2, 14, x < 188 ? '#a26838' : '#86532d'); R(x, 129, 1, 14, x < 188 ? '#c48845' : '#9b673d'); }
+    for (const y of [130, 139]) { R(180, y, 16, 2, '#353438'); R(181, y, 11, 1, '#72757a'); R(182, y, 2, 1, '#deb280'); R(190, y, 1, 1, '#c1c7cc'); }
+    R(179, 126, 18, 3, '#c4874a'); R(179, 128, 18, 1, '#4a2d20'); R(181, 126, 14, 2, '#386989'); R(182, 126, 9, 1, '#6aacc2');
+    R(182 + Math.round(2 + 2 * Math.sin(T * 3)), 127, 4, 1, '#e3bd85'); E.water(181, 126, 14, 2, { k: 0.4 }); E.stands();
     // the anvil, with a horn to it, and what lies on its face: the piece while he works it, his hammer while he is away
     const blowAt = (round.t / 0.675 + 0.9) % 1, heat = 1 - round.k, struck = round.part === 'forge' && blowAt >= 0.5 && blowAt < 0.64;      // (blowAt: how far through one blow he is, as the hammer in yardPerson counts it)
     const glowing = h => h > 0.8 ? '#fff4c8' : h > 0.6 ? '#ffd65a' : h > 0.42 ? '#ffa02c' : h > 0.25 ? '#e8641e' : h > 0.1 ? '#b8321a' : '#7a2c1c';      // (the colour of iron as hot as that)
-    E.stands(144); R(212, 128, 34, 3, '#7d8288'); R(212, 128, 34, 1, '#a3a6aa'); R(246, 128, 3, 2, '#7d8288'); R(249, 128, 2, 1, '#7d8288'); R(216, 131, 26, 3, '#5a5e64'); R(222, 134, 14, 7, '#44484d'); R(218, 141, 22, 3, '#2e3135');
+    E.stands(144);
+    R(218, 140, 22, 4, '#402a1c'); R(218, 140, 22, 1, '#956136'); R(219, 141, 20, 2, '#674024');
+    for (const x of [220, 236]) { R(x, 141, 2, 3, '#3a3431'); R(x, 141, 1, 1, '#bda17a'); }
+    R(222, 134, 14, 5, '#43474c'); R(223, 134, 3, 5, '#666b71'); R(232, 134, 4, 5, '#303238');
+    R(220, 138, 18, 2, '#343538'); R(221, 138, 16, 1, '#74787b');
+    R(216, 131, 26, 3, '#595e64'); R(219, 134, 20, 1, '#47484a'); R(216, 131, 26, 1, '#343237');
+    R(212, 128, 31, 3, '#7d8288'); R(212, 128, 31, 1, '#d3d7d8'); R(237, 128, 3, 1, '#393632');
+    for (let i = 0; i < 4; i++) { R(243 + i * 2, 128, 2, 4 - i, '#818890'); R(243 + i * 2, 128, 2, 1, '#b7c2c6'); }
     R(212, 128, 2, 3, `rgba(255,170,90,${(0.5 * flick).toFixed(2)})`); R(216, 131, 1, 3, `rgba(255,150,70,${(0.4 * flick).toFixed(2)})`); R(222, 134, 1, 7, `rgba(255,140,60,${(0.3 * flick).toFixed(2)})`);      // the fire on the side of the anvil that faces it
-    if (round.part === 'forge') R(214, 126, 12, 2, glowing(heat + (struck ? 0.15 : 0))); else { R(231, 127, 6, 1, '#7a5a2a'); R(237, 125, 3, 3, '#8d9094'); R(237, 125, 3, 1, '#c1c7cc'); }
+    if (round.part === 'forge') {
+      const h = heat + (struck ? 0.15 : 0);
+      R(214, 126, 12, 2, glowing(h)); R(215, 126, 10, 1, glowing(h + 0.16));
+      R(214, 128, 12, 1, `rgba(255,164,74,${(0.8 * h).toFixed(2)})`);
+    } else {
+      R(230, 126, 8, 2, '#4b2e20'); R(231, 127, 6, 1, '#7a5a2a'); R(232, 126, 4, 1, '#c98b43');
+      R(237, 125, 4, 3, '#8d9094'); R(237, 125, 4, 1, '#c1c7cc'); R(239, 126, 1, 1, '#514437');
+    }
     E.stands();
     // and the smith, wherever his round has him
     const halo = (x, y, a) => { const c2 = E.ctx(); c2.globalCompositeOperation = 'lighter'; for (let q = 0; q < 4; q++) R(x - 8 - q * 3, y - 3 - q * 2, 16 + q * 6, 5 + q * 3, `rgba(255,140,50,${a.toFixed(3)})`); c2.globalCompositeOperation = 'source-over'; };      // (the light of a hot piece on the air round it)
-    const SMITH = { tunic: '#5a4a3a', apron: '#3a2a1c', hair: '#2a1c14', skin: '#c9966c' }, TONGS = '#3a3532';
+    const SMITH = { tunic: '#5a4a3a', apron: '#683821', hair: '#2a1c14', skin: '#c9966c', on(P, A) {
+      P(-4, -36, 7, 2, '#9e3226'); P(-5, -35, 2, 4, '#74291c'); A(-3, -36, 5, 1, '#d96034');      // the cloth at his brow, knotted behind him
+      A(0, -24, 1, 1, '#e7bd76'); A(-3, -18, 7, 2, '#38281b'); A(1, -18, 2, 2, '#c18c42'); A(0, -12, 4, 1, '#9e5b30');
+    } }, TONGS = '#3a3532';
     if (round.part === 'forge') {              // at the anvil: the piece held on it in his tongs, and the hammer coming down on the piece
       halo(220, 125, 0.02 + 0.06 * heat + (struck ? 0.05 * heat + 0.01 : 0));      // (brighter under the hammer)
       E.P(206, 146, 1, Object.assign({ item: 'hammer', swing: blowAt, hit: [12, -20], tongs: 8 }, SMITH));
-      if (struck) E.air(() => { for (let i = 0; i < 2 + Math.round(5 * heat); i++) R(218 + Math.cos(i * 1.1) * (blowAt - 0.5) * 90, 125 - Math.abs(Math.sin(i * 1.7)) * (blowAt - 0.5) * 80, 1, 1, '#ffe9a0'); });      // sparks off it at every blow, and fewer as it cools: they fly before him
+      if (struck) forgeSparks(E, blowAt - 0.5, heat);
     } else if (round.part === 'quench') {      // he has turned to the tub: the piece over it, down into it, and out again grey
       const dip = round.k > 0.15 && round.k < 0.8;
       E.P(206, 146, -1, Object.assign({ hand: [5, dip ? -22 : -23], held: { to: dip ? [16, -19] : [15, -23], c: TONGS, tip: dip ? null : round.k < 0.5 ? '#7a2c1c' : '#6f7478' } }, SMITH));
@@ -1033,6 +1155,18 @@ const PLACE_SCENES = {
     }
     // steam off the tub: a roar of it as the piece goes in, and wisps for a while after
     { const since = round.part === 'quench' ? round.t - 0.39 : round.part === 'back' ? 2.21 + round.t : round.part === 'heat' ? 4.01 + round.t : 99, c2 = E.ctx();
+      // A splash when the tongs break the water. The rings reach the rim before the steam clears.
+      if (since >= 0 && since < 0.7) E.air(() => {
+        const p = since / 0.7;
+        for (const d of [-1, 1]) {
+          const x = 188 + d * Math.round(5 * p);
+          R(x - 1, 126, 3, 1, '#cae6e9');
+          for (let i = 0; i < 3; i++) {
+            const u = p * (1.5 + i * 0.45);
+            if (u < 1) R(189 + d * (1 + (4 + i) * u), 125 - (36 - i * 8) * u * (1 - u), 1, 2, i % 2 ? '#bfe8fa' : '#70b7d2');
+          }
+        }
+      });
       if (since >= 0 && since < 2.2) { for (let i = 0; i < 7; i++) { const p = Math.min(1, since / 2 + i * 0.05); c2.globalAlpha = 0.5 * (1 - p); R(181 + (i * 5) % 12 + Math.sin(p * 6 + i) * 5, 124 - p * (30 + i * 4), 5 + Math.round(p * 5), 4, '#e8e4dc'); } if (since < 0.5) { c2.globalAlpha = 1 - since * 2; R(183, 126, 9, 1, '#ff9a4a'); } }
       if (since >= 0.6 && since < 7.6) for (let i = 0; i < 3; i++) { const p = (T * 0.4 + i / 3) % 1; c2.globalAlpha = 0.4 * (1 - p) * (1 - (since - 0.6) / 7); R(185 + Math.sin(p * 5 + i) * 3, 124 - p * 22, 4 + Math.round(p * 3), 3, '#d8d4cc'); }
       c2.globalAlpha = 1; }
@@ -1040,29 +1174,63 @@ const PLACE_SCENES = {
     // draws it (forgeArt) and as big as it is on a man, each on its peg at the height of whoever stands before it, with a
     // tag in the colour of its grade on the rail under it
     const stock = G.smith.stock.slice(0, 8), P0 = FORGE_PEG;
-    R(326, 86, 160, 44, '#2a1e16'); R(328, 88, 156, 40, '#46362a'); for (let x = 328; x < 484; x += 16) R(x, 88, 1, 40, '#3a2c22'); R(328, 88, 156, 2, '#5a4634'); R(328, 124, 156, 2, '#33261c');
+    forgeCloth(E, stock.find(it => it.pride));
+    R(326, 86, 164, 44, '#211914'); R(327, 87, 162, 42, '#694529');
+    for (let i = 0; i < 8; i++) {
+      const x = P0.x + i * P0.step, it = stock[i], chosen = it && typeof ui !== 'undefined' && it.id === ui.isel;
+      R(x - 10, 88, 20, 40, '#2c1c15'); R(x - 9, 89, 18, 38, chosen ? '#815127' : '#49372b');
+      R(x - 9, 89, 18, 1, '#a67742'); R(x - 9, 91, 18, 27, chosen ? '#69402b' : (i % 2 ? '#352823' : '#3b2a24'));
+      R(x - 1, 91, 2, 4, it ? '#ac804a' : '#66452b'); R(x - 1, 92, 2, 1, it ? '#f6cb73' : '#9e7546');
+      R(x - 9, 124, 18, 3, '#68452d'); R(x - 9, 124, 18, 1, '#906237');
+      if (chosen) R(x - 8, 126, 16, 1, '#f7cd70');
+    }
     stock.forEach((it, i) => {
       const x = P0.x + i * P0.step, y = P0.y, c = RAR_COL[it.r];
-      R(x - 1, y - 3, 2, 3, '#8a6a3a');
       if (!forgeArt(E.ctx(), it, x, y)) { R(x - 5, y, 10, 14, c); R(x - 5, y, 10, 2, shade(c, 1.3)); }      // (where there is no page to draw it on: a block of its colour)
-      R(x - 3, y + 26, 6, 3, c); R(x - 3, y + 26, 6, 1, shade(c, 1.3));
+      R(x - 5, y + 25, 10, 5, '#211614'); R(x - 4, y + 26, 8, 3, c); R(x - 4, y + 26, 8, 1, shade(c, 1.3));
+      if (it.pride) { R(x + 4, y - 7, 4, 7, '#b83329'); R(x + 3, y - 6, 6, 3, '#edb946'); R(x + 5, y - 7, 2, 5, '#ffdf79'); }
     });
     E.sign(406, 82, stock.length ? $t('places.PLACE_SCENES.smith.length_piece_v_for_sale', { length: G.smith.stock.length, v: G.smith.stock.length === 1 ? '' : 'S' }) : $t('places.PLACE_SCENES.smith.sold_out'));
     R(552, 60, 34, 80, '#e8dcc0'); R(552, 60, 34, 80, 'rgba(255,240,200,.25)'); R(550, 58, 38, 3, '#6b4f2c'); R(550, 58, 3, 82, '#6b4f2c');      // the door, and daylight
     // tools on the wall by the hearth, coal, a bench, and your own spare pieces in a crate by the door
-    R(136, 58, 34, 2, '#6b4f2c'); for (let i = 0; i < 5; i++) { const tx = 140 + i * 6; R(tx, 60, 1, 14 + (i % 2) * 4, '#7d8288'); R(tx - 1, 60 + 14 + (i % 2) * 4, 3, 3, i % 2 ? '#5a5e64' : '#8d9094'); }
+    R(136, 58, 34, 3, '#633d24'); R(136, 58, 34, 1, '#bc8d50');
+    for (const x of [140, 151, 162]) {
+      R(x, 59, 2, 17, '#875530'); R(x, 60, 1, 14, '#c18b52'); R(x - 1, 59, 4, 2, '#2c2420');
+      if (x === 151) { R(x - 1, 69, 4, 12, '#7e8185'); R(x, 69, 1, 12, '#d8d6c9'); R(x - 1, 72, 4, 1, '#393332'); }
+      else { const w = x === 140 ? 8 : 6;
+        R(x - 3, 73, w, 5, '#555962'); R(x - 3, 73, w, 1, '#bfc3c4'); R(x - 3, 74, 2, 4, '#939697'); R(x - 2, 78, w - 2, 1, '#2c2522'); }
+    }
     for (let i = 0; i < 14; i++) R(8 + (i * 7) % 20, 136 - (i % 4), 4, 3, i % 3 ? '#1c1614' : '#2e2a28'); R(6, 138, 26, 3, '#1c1614');
     // the bench, out from the wall so that whoever works at it stands clear of the board over it: a helmet that is done, a blade laid by, the plate that is being worked at the end of it, and sacks of charcoal under it
     E.stands(152);    R(340, 136, 50, 4, '#6b4f2c'); R(340, 136, 50, 1, '#8a6a3a'); R(343, 140, 4, 12, '#5e4426'); R(383, 140, 4, 12, '#5e4426'); R(346, 128, 10, 8, '#b98a34'); R(346, 128, 10, 2, '#dcae48'); R(348, 132, 6, 2, '#1c1310'); R(361, 135, 12, 1, '#c1c7cc'); R(359, 134, 3, 2, '#6b4526'); R(377, 134, 10, 2, '#b98a34'); R(377, 134, 10, 1, '#dcae48');
     R(350, 143, 13, 9, '#c9b48a'); R(350, 143, 13, 1, '#e0cfa6'); R(350, 151, 13, 1, '#a8956a'); R(363, 146, 2, 3, '#a8956a'); R(366, 145, 13, 7, '#bfa97e'); R(366, 145, 13, 1, '#d6c49a'); R(366, 151, 13, 1, '#a8956a'); R(379, 147, 2, 3, '#a8956a'); E.stands();
     const spare = Math.min(8, G.armoury.length);
-    E.stands(144);    R(488, 126, 60, 18, '#7a5a34'); R(488, 126, 60, 2, '#94703f'); for (let x = 494; x < 548; x += 8) R(x, 128, 1, 16, '#5e4426'); E.stands();
-    for (let i = 0; i < spare; i++) { R(494 + i * 6, 116 - (i % 2) * 3, 2, 10, i % 3 ? '#c1c7cc' : '#b98a34'); R(493 + i * 6, 125 - (i % 2) * 3, 4, 1, '#6b4526'); }
+    if (spare) {      // the school's spare pieces on hooks above its chest
+      R(489, 92, 58, 34, '#291e19'); R(490, 93, 56, 33, '#4e3a2a');
+      for (const y of [94, 110]) { R(490, y, 56, 2, '#30251c'); R(490, y, 56, 1, '#986438'); }
+      const chosen = typeof ui !== 'undefined' ? G.armoury.findIndex(it => it.id === ui.isel) : -1;
+      const start = chosen >= spare ? Math.floor(chosen / spare) * spare : 0;
+      G.armoury.slice(start, start + spare).forEach((it, i) => {
+        const x = 497 + i % 4 * 14, y = 97 + Math.floor(i / 4) * 16, sheet = forgeSheet(E.ctx(), it);
+        R(x - 1, y - 2, 2, 3, '#b78e55');
+        if (start + i === chosen) R(x - 6, y + 12, 12, 1, '#f7cd70');
+        if (sheet) E.ctx().drawImage(sheet.original, x - 6, y, 12, 12);
+        else R(x - 3, y, 6, 10, RAR_COL[it.r]);
+      });
+    }
+    E.stands(144); R(488, 126, 60, 18, '#7a5a34'); R(488, 126, 60, 2, '#af824a');
+    for (let x = 494; x < 548; x += 8) R(x, 128, 1, 16, '#5e4426');
+    for (const x of [491, 542]) { R(x, 126, 3, 18, '#393333'); R(x + 1, 126, 1, 15, '#70675a'); R(x + 1, 130, 1, 1, '#d1b68b'); }
+    R(515, 128, 6, 5, '#452f21'); R(516, 128, 4, 4, '#c29446'); R(517, 129, 2, 2, '#59361d'); E.stands();
     if (spare) E.sign(518, 140, $t('places.PLACE_SCENES.smith.your_racks_length', { length: G.armoury.length }));      // (its name on the front of it, under the pieces and not over them)
     { const c = E.ctx(); c.save(); c.beginPath(); c.rect(0, 140, 590, 50); c.clip(); c.translate(124, 140); c.scale(1, 0.22); sceneGlow(c, 0, 0, 200, '255,150,60', 0.3 * flick); c.restore(); }      // firelight across the floor, moving as the fire moves: brightest at the foot of the hearth, and dying away along the boards and toward the front of them
     // beams, posts and what hangs from them
     R(0, 0, 590, 6, '#241a14'); R(0, 6, 590, 1, '#3a2a1c'); for (const x of [182, 288]) E.at(140, () => { R(x, 6, 5, 134, '#3a2a1c'); R(x, 6, 1, 134, '#55402a'); R(x - 4, 6, 13, 4, '#3a2a1c'); });      // (the posts behind whoever is at work in front of them)
-    for (let i = 0; i < 3; i++) { const hx = 204 + i * 26, hy = 62 + (i % 2) * 6; R(hx, hy, 2, 9, '#7d8288'); R(hx + 8, hy, 2, 9, '#7d8288'); R(hx, hy, 10, 2, '#8d9094'); R(hx + 4, hy - 4, 2, 4, '#6b4f2c'); }      // horseshoes
+    for (let i = 0; i < 3; i++) {
+      const hx = 204 + i * 26, hy = 62 + (i % 2) * 6;
+      R(hx + 4, hy - 4, 2, 6, '#ac7841'); R(hx + 2, hy, 6, 2, '#a7abad'); R(hx + 1, hy + 1, 8, 1, '#797879');
+      for (const x of [hx, hx + 8]) { R(x, hy + 2, 2, 7, '#8c9297'); R(x, hy + 3, 1, 1, '#373537'); R(x, hy + 6, 1, 1, '#373537'); R(x, hy + 8, 2, 1, '#d3d1c8'); }
+    }
     R(236, 6, 1, 26, '#55504a'); R(232, 32, 9, 5, '#b98a34'); R(233, 31, 7, 1, '#dcae48'); E.lamp(236, 33);
     E.sign(76, 22, $t('places.PLACE_SCENES.smith.the_forge_pips', { pips: E.pips(lv, 4) }), lv >= 4);
     // the grindstone, where fittings are put on, out from the wall as the bench is: it stands still in a village smithy, and in a better one a journeyman turns it and lays a blade to it
@@ -1079,7 +1247,7 @@ const PLACE_SCENES = {
       E.P(396, 154, -1, { tunic: '#6a5a4a', apron: '#3a2a1c', hair: '#8a8a8a', skin: '#c9966c', item: 'hammer', swing: sw2, hit: [12, -20], tap: true });
       E.sign(374, 166, $t('places.PLACE_SCENES.smith.your_armourer_pips', { pips: E.pips(G.staff.faber.skill, 3) }), G.staff.faber.skill >= 3);      // (on the floor before him)
     } else if ((G.hires || []).some(h => h.role === 'faber')) {
-      E.P(558, 147, -1, { tunic: '#6a5a4a', apron: '#3a2a1c', hair: '#2a1c14', item: 'bag' }); E.sign(534, 172, $t('places.PLACE_SCENES.smith.an_armourer_seeks_a_place'), true);      // (just inside the door, clear of your racks and of where the master of the house waits)
+      E.P(558, 147, -1, { tunic: '#6a5a4a', apron: '#3a2a1c', hair: '#2a1c14', item: 'bag' }); E.sign(534, 156, $t('places.PLACE_SCENES.smith.an_armourer_seeks_a_place'), true);      // (just inside the door, clear of your racks and of where the master of the house waits)
     }
     // a commission, under its cloth until the next games: on a stand of its own, beyond the anvil
     if (G.smith.order) { E.stands(142); R(259, 140, 14, 2, '#4a3520'); R(265, 116, 2, 24, '#5e4426'); R(258, 108, 16, 2, '#5e4426');
