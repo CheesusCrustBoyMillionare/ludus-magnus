@@ -8615,6 +8615,68 @@ test('Town navigation: the market line and the school rank leave a clear lane at
   } finally { vilPerson = person; yardForce = force; }
 }));
 
+test('Market square: a hold follows its fighter from his price board to the pen through the next market', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; G.denarii = 5000;
+  const cv = document.createElement('canvas'), draw = PLACE_SCENES.market.draw, force = yardForce;
+  cv.width = 1180; cv.height = 380;
+  const ties = [], pen = [], gold = [];
+  PLACE_SCENES.market.draw = E => draw({ ...E, R(x, y, w, h, c) {
+    if (y === 66 && c === '#862327') ties.push(x + 3);
+    if (y === 72 && c === '#fff3b6') gold.push(x + Math.floor(w / 2));
+    E.R(x, y, w, h, c);
+  }, P(x, y, d, o) { if (x >= 554 && y <= 132) pen.push(o); E.P(x, y, d, o); } });
+  const paint = i => { ties.length = pen.length = gold.length = 0; ui.msel = G.market[i].id; drawPlace(cv, 7, 'market');
+    assert(gold.length === 1 && gold[0] === GUEST.market().point.x, 'the bright rim does not follow the selection'); };
+  try {
+    yardForce = { u: 0.3, weather: 'clear' };
+    const man = G.market[1]; assert(holdMan(man)); paint(2);
+    assert(ties.join() === '274' && pen.length === 1 && pen[0].seed === faceSeed(man), 'the seal is on the wrong board or the wrong man is held');
+    genMarket(); paint(0);
+    assert(man.kept && ties.join() === '238' && pen[0].skin === man.look.skin && pen[0].hair === man.look.hair, 'the man who stayed another week');
+    genMarket(); paint(1); assert(!ties.length && !pen.length, 'the hold has run out');
+    while (G.market.length < 8) G.market.push(makeGladiator(40));
+    G.market[7].held = true; paint(4);
+    assert(!ties.length && pen.length === 2 && pen[0].seed === faceSeed(G.market[7]) && pen[1].seed === faceSeed(G.market[6]), 'a hold off the block should go first and only once');
+  } finally { PLACE_SCENES.market.draw = draw; yardForce = force; }
+}));
+
+test('Market square: the prize and its stand leave together and the bidders lower their hands at an empty block', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const cv = document.createElement('canvas'), draw = PLACE_SCENES.market.draw, force = yardForce;
+  cv.width = 1180; cv.height = 380;
+  const lot = G.roster[0], bids = [], prizes = [], stand = () => guestRects('market').some(r => r[0] === 398 && r[1] === 130 && r[3] === 135);
+  G.auction = { g: lot, h: G.houses[0].id, worth: 500, cap: 600, done: false, won: false };
+  PLACE_SCENES.market.draw = E => draw({ ...E, P(x, y, d, o) {
+    if (x === 409 && y === 122) prizes.push(o);
+    if (o.hand && o.hand[1] === -40) bids.push(x);
+    E.P(x, y, d, o);
+  } });
+  try {
+    yardForce = { u: 0.84, weather: 'clear' }; drawPlace(cv, 1, 'market');
+    assert(stand() && prizes.length === 1 && prizes[0].seed === faceSeed(lot), 'the prize on its stand');
+    G.auction.won = true; drawPlace(cv, 3, 'market'); assert(!stand(), 'a stand is still in the way after the sale');
+    G.auction.won = false; G.auction.done = true; drawPlace(cv, 5, 'market');
+    assert(!stand() && prizes.length === 1 && bids.join() === '236,250,224', 'one bidder at a time');
+    G.market = []; drawPlace(cv, 6, 'market'); assert(bids.length === 3, 'a hand went up though no man was on the block');
+  } finally { PLACE_SCENES.market.draw = draw; yardForce = force; }
+}));
+
+test('Market square: the wind lifts the scallops and their trim together on all four awnings', () => wholeGame()(function () {
+  for (const [x, y, n, w, h] of [[18, 80, 8, 9, 9], [106, 80, 8, 9, 9], [448, 80, 8, 9, 9], [190, 58, 14, 15, 7]]) {
+    const hem = (T, gust) => {
+      const dots = [];
+      marketAwning({ R: (...a) => dots.push(a), T, wx: { gust } }, x, y, n, w, h, '#b93a2e');
+      assert(dots.some(([a, b, width]) => a === x && b === y && width === w * n), 'the beam has moved');
+      return Array.from({ length: n }, (_, i) => {
+        const left = x + w * i, edge = dots.find(([a, b, width]) => a === left + 2 && width === w - 4)[1];
+        assert(dots.some(([a, b, width, height, c]) => a === left + 1 && b === edge - 3 && width === w - 2 && c === (i % 2 ? '#c99750' : '#f3cc76')), 'trim off the cloth');
+        return edge;
+      });
+    };
+    assert(hem(0, 0).every(b => b === y + h + 1) && hem(0, 1).join() !== hem(0.3, 1).join(), 'the awning at ' + x);
+  }
+}));
+
 test('the town: an arena as great as the games, the doctore and the stables at the school, and the way out at every door', () => {
   const v = read('js/village.js'), m = read('js/main.js'), p = read('js/province.js'), pl = read('js/places.js'), y = read('js/yard.js');
   const w = read('js/wilds.js');
