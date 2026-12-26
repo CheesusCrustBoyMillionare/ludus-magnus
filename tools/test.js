@@ -8748,6 +8748,100 @@ test('Forge interior: sparks cool in flight and the quench throws water only as 
   } finally { PLACE_SCENES.smith.draw = draw; }
 }));
 
+test('Town staging: a visitor walks in, raises his goods, turns and goes, leaving every path open', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; G.day = GAMES_EVERY; G.shuts = []; G.festival = null;
+  G.hires = [{ name: 'Celer', role: 'cook', skill: 2 }]; G.log.push({ t: 'A visit' });
+  const cv = document.createElement('canvas'), visit = townVisit, force = yardForce;
+  cv.width = 1180; cv.height = 380;
+  let who, skip;
+  townVisit = (E, walkY, x, y, o, goods) => !skip && visit({ ...E, passer(a, b, d, look) {
+    const marks = [];
+    look.on((u, v, w, h, c) => marks.push([u, v, w, h, c]), () => {});
+    who = { a, b, d, look, marks, goods }; E.passer(a, b, d, look);
+  } }, walkY, x, y, o, goods);
+  const paint = (tab, t) => { who = null; drawPlace(cv, t, tab); return who; };
+  try {
+    yardForce = { u: 0.31, weather: 'clear' };
+    const before = JSON.stringify(G);
+    for (const tab of Object.keys(GUEST)) {
+      skip = true; paint(tab, 8); skip = false;
+      const floor = JSON.stringify(guestRects(tab)), arriving = paint(tab, 3), stopped = paint(tab, 6), up = paint(tab, 8);
+      assert(JSON.stringify(guestRects(tab)) === floor, tab + ': he shuts the ground under him');
+      const out = paint(tab, 13);
+      assert(arriving && stopped && up && out && up.look.moving && !up.look.walk, tab + ': a missing visitor or feet still moving');
+      assert((stopped.a - arriving.a) * arriving.d > 0 && stopped.a === up.a && stopped.b === up.b && arriving.a === out.a && out.d === -arriving.d, tab + ': the way there and back');
+      assert(arriving.goods === out.goods && up.marks[0][1] < arriving.marks[0][1] && up.look.hand[1] < arriving.look.hand[1], tab + ': the goods do not rise with the hand');
+      assert(!paint(tab, 17), tab + ': somebody still in the way');
+    }
+    assert(before === JSON.stringify(G), 'an errand changed the campaign');
+    G.smith.stock = []; G.market = []; G.hires = []; G.contracts = []; G.log = []; G.day++;
+    for (const tab of ['smith', 'market', 'facilities', 'contracts', 'chronicle', 'arena']) assert(!paint(tab, 8), tab + ': a visitor with no business');
+    assert(paint('patrons', 8).goods === townBasket);
+    G.request = { patron: 'guild', done: false }; assert(paint('patrons', 8).goods === townRoll);
+    G.request.done = true; assert(paint('patrons', 8).goods === townBasket);
+    yardForce = { u: 0.83, weather: 'clear' };
+    assert(!paint('rivals', 8) && !paint('patrons', 8), 'a new errand after dark');
+  } finally { townVisit = visit; yardForce = force; }
+}));
+
+test('Town staging: he greets at every door and points only on reaching a selection', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  ui.isel = G.smith.stock[0].id; ui.msel = G.market[0].id; ui.csel = G.contracts[0].id; ui.hsel = G.houses[0].id;
+  const before = JSON.stringify(G);
+  let pointers = 0;
+  for (const tab of Object.keys(GUEST)) {
+    vil.inside = tab; vil.insideT++; vil.leaving = null; drawPlace(cv, 0, tab);
+    const guest = sceneGuests[tab], o = GUEST[tab]();
+    let look;
+    const frame = T => placeGuest({ T, P0(x, y, d, a) { look = a; } }, tab).draw();
+    assert(Math.abs(guest.x - o.door) < 16, tab + ': he missed the door');
+    for (let i = 1; i <= 6; i++) frame(i / 10);
+    assert(look.moving && look.hand && look.hand[1] < -30 && !look.held, tab + ': no greeting');
+    for (let i = 7; i <= 150; i++) frame(i / 10);
+    assert(!look.moving && !!look.held === !!o.point && look.laurel && look.on, tab + ': the wrong pose at rest');
+    if (o.point) {
+      pointers++;
+      assert(look.held.to[1] < look.hand[1] && look.face === 'up', 'pointing away from ' + tab);
+      assert(sceneWalk(tab, o.wait, o.y)); frame(15.1); assert(!look.held, 'still pointing on a walk');
+    }
+    vil.leaving = { key: tab }; frame(15.2); assert(!look.held && !look.hand, 'still pointing on the way out');
+  }
+  assert(pointers === 4 && before === JSON.stringify(G), 'a selection went missing or a gesture changed the game');
+}));
+
+test('Town staging: one price follows the selected piece or fighter and the coin breaks only when short', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const cv = document.createElement('canvas'), price = townPrice, write = provText;
+  cv.width = 1180; cv.height = 380;
+  let words, split;
+  townPrice = (E, x, y, amount) => {
+    provText = (ctx, s, ...args) => { words.push(s); write(ctx, s, ...args); };
+    try { price({ ...E, R(u, v, w, h, c) { if (c === '#401719') split++; E.R(u, v, w, h, c); } }, x, y, amount); }
+    finally { provText = write; }
+  };
+  const paint = (tab, n) => {
+    words = []; split = 0; drawPlace(cv, 7, tab);
+    assert(words.length === (n == null ? 0 : 1) && (n == null || words[0] === String(n)), tab + ': price ' + words);
+    assert(!!split === (n != null && G.denarii < n), tab + ': the coin says otherwise');
+  };
+  try {
+    delete G.dynasty.map;
+    ui.isel = G.smith.stock[0].id; words = []; drawPlace(cv, 7, 'smith');
+    assert(!G.dynasty.map, 'reading the price drew a new province');
+    wildMap().tales = { widower: { done: true, end: 'smith' } };
+    for (const [tab, lot, key] of [['smith', G.smith.stock, 'isel'], ['market', G.market, 'msel']]) {
+      for (const it of lot.slice(0, 2)) {
+        ui[key] = it.id;
+        if (tab === 'smith') it.pride = true;
+        const n = tab === 'smith' ? buyPrice(it) : it.price;
+        G.denarii = n; paint(tab, n); G.denarii--; paint(tab, n);
+      }
+      lot.splice(1, 1); paint(tab, null);
+    }
+  } finally { townPrice = price; }
+}));
+
 test('Record house: the shelves fill from the keeper’s end and the doors never cover a roll', () => wholeGame()(function () {
   titleEnd(); newGame(); G.tut.on = false;
   const cv = document.createElement('canvas'), panel = placePanel, cells = [], doors = [];

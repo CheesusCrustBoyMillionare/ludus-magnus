@@ -273,7 +273,7 @@ function drawPlace(cv, T, tab) {
   // Those who walk through a place go round the front of whatever stands in their way (walkY), so they are painted when
   // the place has painted everything that stands in it (walkers: below, after scene.draw), the furthest of them first,
   // and not where the place happened to ask for them: or a fountain they are walking in front of would be over them.
-  const walkers = [];
+  const walkers = []; let visit = null;
   const walkY = (x, y) => { let out = y; for (const r of inWay) { if (y < r[1] || y >= r[3]) continue; const dx = x < r[0] - 6 ? r[0] - 6 - x : x > r[2] + 6 ? x - r[2] - 6 : 0; if (dx < 26) { const k = 1 - dx / 26, e = k * k * (3 - 2 * k); out = Math.max(out, Math.round(y + (Math.min(186, r[3] + 1) - y) * e)); } } return out; };
   const E = {
     T, R, sky, wx, night: sky.night, games: isGamesDay(), snow: snowK, season: SE, key: tab,
@@ -317,7 +317,9 @@ function drawPlace(cv, T, tab) {
     // someone walking the length of the picture and coming round again
     walker: (i, y, speed, o) => { const ph = (((i * 137 + T * speed) % 660) + 660) % 660, dark = yardSky(T - (speed > 0 ? ph : 660 - ph) / (Math.abs(speed) || 1)).night > 0.6; if (dark && i > 0) return; const x = ph - 35, lap = Math.floor((i * 137 + T * speed) / 660), k = Math.abs(i * 5 + lap * 3) % 8, carry = (o && o.item) || dark ? {} : k === 1 ? { item: 'basket' } : k === 3 ? { item: 'jar' } : k === 5 ? { item: 'sack' } : {}; walkers.push([Math.round(x), walkY(x, y), speed > 0 ? 1 : -1, Object.assign({ tunic: '#8a4a3a', moving: true, walk: T * 9 + i }, o, carry)]); },      // some of them are carrying something home, and not the same thing each time they come by. After dark all but one have gone in, as on the map of the town, and he carries nothing: it is the hour at which each came into the street that says so, and whoever was on his way when night fell goes on to the end of it
     passer: (x, y, d, o) => { walkers.push([Math.round(x), Math.round(y), d, Object.assign({ tunic: '#8a4a3a' }, o)]); },      // one who crosses the place by a way of his own: painted with the walkers, once everything that stands in it is, so that he cuts nothing he passes before out of what is known of it
+    visit: (x, y, o, goods) => { visit = () => townVisit(E, walkY, x, y, o, goods); },
     sign: (x, y, text, gold) => { if (!(typeof cineOn === 'function' && cineOn())) late.push(() => sceneSign(ctx, x, y, text, gold)); },      // (shown in a run of pictures, intro.js, a place has nothing written over it)
+    price: (x, y, amount) => { if (!(typeof cineOn === 'function' && cineOn())) late.push(() => townPrice(E, x, y, amount)); },
     lamp: (x, y, foot) => lamps.push([x, y, foot === undefined ? y : foot]),      // (foot: how far down the picture the thing that carries it stands, if that is lower than the flame: a lamp on a post)
     glow: (x, y, r) => glows.push([x, y, r]),            // a lit window or doorway out of doors: the dark of the hour is laid over the whole place, and takes the light out of it; this is its glow, put back over the dark
     fire: (x, y, r) => fires.push([x, y, r]),            // a hearth: it lights the room about it, and flickers
@@ -386,6 +388,7 @@ function drawPlace(cv, T, tab) {
     }
   }
   drawing = true; scene.draw(E); drawing = false; footNow = 0; thingEnd();
+  if (visit) visit();
   walkers.sort((a, b) => a[1] - b[1]);
   for (const [wx0, wy0, wd, wo] of walkers) person(wx0, wy0, wd, wo);      // (behind whoever stands nearer than he passes)
   placeSolid[tab] = solid;            // (before the master of the house is asked where he is: he comes in round what stands there)
@@ -518,6 +521,49 @@ function drawPlace(cv, T, tab) {
 const TOWN_TUNICS = ['#8a4a3a', '#4a6a8a', '#7a7a3a', '#6a4a7a', '#3f7a5a', '#a8763a', '#8a8a8a', '#b06a8a', '#5a8a9a'];
 const TOWN_SKINS = ['#d9a57c', '#c9966c', '#8a5a3a', '#e3b48f'];
 const townsman = i => ({ tunic: TOWN_TUNICS[i % 9], skin: TOWN_SKINS[i % 4], hair: i % 2 ? '#2a1c14' : '#6a4a2a' });
+
+// Someone with business here walks in, shows what he has in hand and takes the same way home.
+// He can finish an errand after dark. Even while stopped he is a passer-by, so he never shuts a path.
+function townVisit(E, walkY, stop, y, o, goods) {
+  const t = E.T % 22;
+  if (t < 0 || t >= 16 || yardSky(E.T - t).night > 0.6) return;
+  const from = stop < 295 ? -18 : 608, d = from < stop ? 1 : -1, leg = Math.min(t, 6, 16 - t);
+  const x = Math.round(from + (stop - from) * leg / 6), lift = clamp(Math.min(t - 6, 10 - t), 0, 1);
+  const hx = 4 + Math.round(4 * lift), hy = -19 - Math.round(8 * lift);
+  E.passer(x, walkY(x, y), t < 10 ? d : -d, Object.assign(o, {
+    moving: true, walk: leg === 6 ? 0 : Math.abs(x - from) * 0.24, hand: [hx, hy],
+    face: lift > 0.8 ? 'up' : undefined, on: (P, A) => goods(P, A, hx + 2, hy)
+  }));
+}
+
+function townRoll(P, A, x, y) {
+  P(x, y - 2, 9, 4, '#c99b60'); A(x, y - 2, 9, 2, '#fff0bd'); A(x + 7, y - 1, 2, 2, '#926439');
+  P(x + 3, y - 3, 2, 6, '#9b2822'); A(x + 3, y - 1, 2, 2, '#f4bf54');
+}
+function townBlade(P, A, x, y) {
+  P(x, y - 15, 2, 15, '#839099'); A(x, y - 15, 1, 13, '#f5f1de'); P(x, y - 16, 1, 1, '#fff7cf');
+  P(x - 2, y - 2, 6, 2, '#b17a32'); A(x - 2, y - 2, 6, 1, '#f8ce63'); P(x, y, 2, 4, '#733e25'); A(x, y + 3, 2, 1, '#edb246');
+}
+function townBasket(P, A, x, y) {
+  P(x + 1, y - 3, 7, 3, '#829338'); P(x + 3, y - 4, 3, 4, '#b52c22'); A(x + 4, y - 4, 2, 1, '#ffb565');
+  P(x, y, 9, 4, '#9b6032'); A(x, y, 9, 1, '#f4c76d'); A(x + 1, y + 2, 7, 1, '#c38c42'); P(x + 1, y + 4, 7, 1, '#774425');
+}
+function townWine(P, A, x, y) {
+  P(x + 1, y - 6, 4, 10, '#a74b2c'); P(x, y - 3, 6, 6, '#ba6034'); P(x, y - 7, 6, 2, '#e18347');
+  A(x, y - 2, 6, 1, '#edbd67'); A(x + 1, y - 1, 1, 3, '#eb9656'); A(x + 5, y - 3, 1, 6, '#873a27');
+}
+function townToken(P, A, x, y) {
+  P(x, y - 3, 4, 4, '#aa6127'); A(x, y - 3, 4, 1, '#ffdf85'); A(x + 1, y - 2, 2, 2, '#edaf39'); A(x + 1, y - 2, 1, 1, '#fffcd6');
+}
+
+// The selected price has a bright denarius. When the purse falls short the coin is split and the figures turn red.
+function townPrice(E, x, y, price) {
+  const { R, T } = E, short = G.denarii < price, rim = short ? '#cb593a' : '#d99c35', light = short ? '#ffad8a' : '#ffe9a0';
+  R(x + 1, y, 3, 5, rim); R(x, y + 1, 5, 3, rim); R(x + 1, y + 1, 3, 3, light);
+  if (short) { for (let i = 0; i < 5; i++) R(x + i, y + 4 - i, 1, 1, '#401719'); }
+  else { R(x + 2, y + 1, 1, 3, rim); R(x + 1 + Math.round(1 + Math.sin(T * 4)), y, 1, 2, '#fffddd'); }
+  provText(E.ctx(), String(price), x + 7, y, light);
+}
 
 // The lanista, in the picture of whatever place he has gone into (vil.inside, see village.js). He comes in at the side
 // the door is on, goes to whatever is being read in the list beside the picture, and points it out; with nothing of
@@ -783,7 +829,7 @@ function guestSteps(Gs, dt) { Gs.stepT = (Gs.stepT || 0) - dt; if (Gs.stepT <= 0
 function placeGuest(E, tab) {
   if (typeof vil === 'undefined' || vil.inside !== tab || !GUEST[tab] || typeof ui === 'undefined') return null;
   const { R, T } = E, o = GUEST[tab](), Gs = sceneGuests[tab] || (sceneGuests[tab] = { token: 0 }), pt = o.point;
-  if (Gs.token !== vil.insideT) { const in0 = guestFree(tab, o, o.door, o.y); Gs.token = vil.insideT; Gs.x = in0.x; Gs.y = in0.y; Gs.d = o.door > 295 ? -1 : 1; Gs.t = T; Gs.walk = 0; Gs.goal = null; Gs.sel = null; Gs.rk = null; }      // just in: he starts at the door
+  if (Gs.token !== vil.insideT) { const in0 = guestFree(tab, o, o.door, o.y); Gs.token = vil.insideT; Gs.x = in0.x; Gs.y = in0.y; Gs.d = o.door > 295 ? -1 : 1; Gs.t = T; Gs.entered = T; Gs.walk = 0; Gs.goal = null; Gs.sel = null; Gs.rk = null; }      // just in: he starts at the door
   if (Gs.y === undefined) Gs.y = o.y;
   const sel = pt ? pt.x + ':' + pt.y : ''; if (Gs.sel !== sel) { if (Gs.sel !== null) Gs.goal = null; Gs.sel = sel; }      // something new chosen in the list: he leaves where he was sent and goes to it
   const dt = clamp(T - Gs.t, 0, 0.1); Gs.t = T;
@@ -799,14 +845,33 @@ function placeGuest(E, tab) {
   const X = Math.round(Gs.x), Y = Math.round(Gs.y), d = Gs.d * (!moving && !lv && !(pt && !goal) && guestGlance(T) ? -1 : 1);      // with nothing to point at he looks about him now and then
   return { x: X, y: Y, marks() {
   if (goal && moving) E.at(0, () => { E.ctx().globalAlpha = 0.45 + 0.35 * Math.sin(T * 6); R(goal.x - 4, goal.y - 1, 9, 2, '#f5d584'); R(goal.x - 2, goal.y - 2, 5, 4, '#f5d584'); E.ctx().globalAlpha = 1; });      // where he has been sent, marked on the floor: under whoever and whatever stands there
-  if (pt && pt.frame && !lv) { const [fw, fh] = pt.frame, c = '#f5d584'; E.ctx().globalAlpha = 0.55 + 0.35 * Math.sin(T * 5); R(pt.x - fw / 2, pt.y - fh / 2, fw, 1, c); R(pt.x - fw / 2, pt.y + fh / 2, fw, 1, c); R(pt.x - fw / 2, pt.y - fh / 2, 1, fh, c); R(pt.x + fw / 2 - 1, pt.y - fh / 2, 1, fh + 1, c); E.ctx().globalAlpha = 1; }      // the thing in question, ringed
-  }, draw() {
-  E.P0(X, Y, d, { tunic: '#f1ead8', hair: '#4a3320', moving, walk: Gs.walk, item: 'lanista', stripe: '#7a2a8a', laurel: true });      // in his purple stripe and his laurel
-  if (!moving && pt && !lv && !goal) {                                                              // his arm up, and his stick to reach what his arm cannot: gold at the tip
-    const sx = X + d * 3, sy = Y - 26, ax = pt.x - d * 8 - sx, ay = pt.y - sy, n = Math.hypot(ax, ay) || 1, reach = 11 + (Math.sin(T * 2.2) > 0.6 ? 1 : 0);
-    for (let q = 0; q <= reach; q += 2) R(Math.round(sx + ax / n * q) - (d > 0 ? 0 : 1), Math.round(sy + ay / n * q), 2, 2, q > reach - 3 ? '#e3b48f' : '#d9a57c');
-    const far = Math.max(reach + 2, Math.min(n - 16, reach + 30)); for (let q = reach + 1; q <= far; q++) R(Math.round(sx + ax / n * q), Math.round(sy + ay / n * q), 1, 1, q > far - 2 ? '#e8b545' : '#7a5a2a');
+  if (pt && pt.frame && !lv) {
+    const [fw, fh] = pt.frame, l = pt.x - fw / 2, top = pt.y - fh / 2;
+    for (const a of [0, 1]) for (const b of [0, 1]) {
+      const x = l + a * (fw - 1), y = b ? top + fh : top + (tab === 'market' ? 5 : 0);      // below the price, even on the taller frame
+      R(x - a * 5 - 1, y - 1, 8, 3, '#472918'); R(x - 1, y - b * 5 - 1, 3, 8, '#472918');
+      R(x - a * 5, y, 6, 1, '#f5d584'); R(x, y - b * 5, 1, 6, '#f5d584');
+      if (Math.sin(T * 4) > 0) R(x - a, y - b, 2, 2, '#fff6c1');
+    }
   }
+  }, draw() {
+    // His greeting at the door and his pointer are part of his figure, in the same light as his hand.
+    const age = T - Gs.entered, look = { tunic: '#f1ead8', hair: '#4a3320', moving, walk: Gs.walk, item: 'lanista', stripe: '#7a2a8a', laurel: true, staff: true,
+      on(P, A) {
+        P(-3, -27, 3, 3, '#a36b24'); A(-3, -27, 2, 2, '#ffda66'); A(-3, -27, 1, 1, '#fff1b2');
+        P(-5, -18, 5, 5, '#633a26'); A(-5, -18, 5, 2, '#a56535'); A(-3, -17, 1, 2, '#ffcc57');
+      }
+    };
+    if (!moving && pt && !lv && !goal) {
+      const ax = (pt.x - X) * d - 2, ay = pt.y - Y + 26, n = Math.hypot(ax, ay) || 1;
+      const reach = clamp(n - (pt.frame ? 18 : 11), 12, 30) + Math.round(Math.sin(T * 2.2));
+      look.face = 'up'; look.hand = [5 + Math.round(6 * ax / n), -26 + Math.round(8 * ay / n)];
+      look.held = { to: [2 + Math.round(reach * ax / n), -26 + Math.round(reach * ay / n)], c: '#a47536', tip: '#ffd465' };
+    } else if (!lv && !goal && age >= 0 && age < 1.2) {
+      const wave = Math.sin(age * Math.PI / 1.2);
+      look.hand = [3 + Math.round(6 * wave), -17 - Math.round(16 * wave)];
+    }
+    E.P0(X, Y, d, look);
   } };
 }
 // The dealer and the three traders stretch striped canvas over their stands. Each scallop lifts with its stripe.
@@ -1688,7 +1753,7 @@ const PLACE_SCENES = {
     { const call = men.length && Math.sin(T * 2.2) > 0.2;      // the dealer, his staff in one hand and the other up as he calls a price
       E.P(212, 125, 1, { tunic: '#7a2a8a', hair: '#3a2a1c', item: 'staff', stripe: '#e7b054', far: call ? [8, -34] : null }); }
     men.forEach((m, i) => {
-      const x = 238 + i * step, t = String(m.price || ''), w = provTextW(t) + 6, x0 = Math.round(x - w / 2), selected = typeof ui !== 'undefined' && m.id === ui.msel, gold = m.held || m.kept || selected;
+      const x = 238 + i * step, selected = typeof ui !== 'undefined' && m.id === ui.msel, t = String(m.price ?? ''), w = provTextW(t) + (selected && t ? 11 : 6), x0 = Math.round(x - w / 2), gold = m.held || m.kept || selected;
       R(x0 + 1, 67, 1, 5, '#8a7a5a'); R(x0 + w - 2, 67, 1, 5, '#8a7a5a'); R(x0 - 1, 71, w + 2, 11, '#2a1c14'); R(x0, 72, w, 9, gold ? '#e8b545' : '#8a6a3a'); R(x0 + 1, 73, w - 2, 7, '#1c1310');
       // A red tie with a gilt seal marks a hold, even while the gold frame has moved on to another man.
       if (m.held || m.kept) {
@@ -1699,12 +1764,14 @@ const PLACE_SCENES = {
         for (const a of [x0 - 1, x0 + w - 2]) R(a, 71, 3, 2, '#ffe9a0');
         if (dark) E.glow(x - 6, 111, 22);
       }
-      provText(E.ctx(), t, x0 + 3, 74, gold ? '#ffe9a0' : '#f2e6cc');
+      if (selected && t) E.price(x0 + 2, 74, m.price);
+      else provText(E.ctx(), t, x0 + 3, 74, gold ? '#ffe9a0' : '#f2e6cc');
     });
 
     const triumph = typeof festToday === 'function' && festToday('triumph');
     E.sign(296, triumph ? 49 : 54, men.length ? $t('places.PLACE_SCENES.market.on_the_block_this_week_length', { length: G.market.length }) : $t('places.PLACE_SCENES.market.the_block_is_empty'), men.length > 0);
-    for (let i = 0; i < 4; i++) E.walker(i, 168 + (i % 2) * 10, i % 2 ? -14 : 17, townsman(i + 2));
+    for (let i = 0; i < 3; i++) E.walker(i, 168 + (i % 2) * 10, i % 2 ? -14 : 17, townsman(i + 2));
+    if (men.length) E.visit(453, 166, townsman(5), townBasket);
     // a third stall, of fruit; a clerk at his table taking the money; and buyers come to look at the block
     E.at(132, () => stall(110, '#c9a21e', x => {
       for (let i = 0; i < 5; i++) {
@@ -1728,6 +1795,7 @@ const PLACE_SCENES = {
       const knot = [[236, 164, 1], [250, 170, 1], [224, 172, 1], [306, 166, 1], [322, 168, -1]];
       for (let i = 0; i < n; i++) { const [x, y, d] = knot[i], o = townsman(i + 6), up = i < 3 && men.length && Math.floor(T * 0.5) % Math.min(3, n) === i;
         if (i >= 3 && offer === (i === 3)) o.hand = [5, -23];
+        if (up) o.on = (P, A) => townToken(P, A, 5, -40);
         E.P(x, y, d, Object.assign(o, { face: i < 3 ? 'up' : undefined, hand: up ? [4, -40] : o.hand })); }
       if (men.length && (G.houses || []).length) { const H = G.houses.slice().sort((a, b) => (b.grudge || 0) - (a.grudge || 0))[0], hc = (houseDef(H.id) || {}).col || '#7a2a2a';
         E.P(360, 168, -1, { staff: 1, tunic: hc, hair: '#2a1c14', skin: '#c9966c', face: 'up', cloak: '#e8dcc0' });      // (a cloak over his shoulder)
@@ -1938,7 +2006,15 @@ const PLACE_SCENES = {
       R(x - 5, y + 25, 10, 5, '#211614'); R(x - 4, y + 26, 8, 3, c); R(x - 4, y + 26, 8, 1, shade(c, 1.3));
       if (it.pride) { R(x + 4, y - 7, 4, 7, '#b83329'); R(x + 3, y - 6, 6, 3, '#edb946'); R(x + 5, y - 7, 2, 5, '#ffdf79'); }
     });
-    E.sign(406, 82, stock.length ? $t('places.PLACE_SCENES.smith.length_piece_v_for_sale', { length: G.smith.stock.length, v: G.smith.stock.length === 1 ? '' : 'S' }) : $t('places.PLACE_SCENES.smith.sold_out'));
+    const notice = stock.length ? $t('places.PLACE_SCENES.smith.length_piece_v_for_sale', { length: G.smith.stock.length, v: G.smith.stock.length === 1 ? '' : 'S' }) : $t('places.PLACE_SCENES.smith.sold_out');
+    const chosen = typeof ui !== 'undefined' && stock.find(it => it.id === ui.isel);
+    if (stock.length) E.visit(416, 172, townsman(8), townBlade);
+    if (chosen) {
+      const price = buyPrice(chosen), w = provTextW(String(price)) + 13, x = 406 + Math.round((provTextW(notice) + 8 - w) / 2) + 3;
+      R(x - 1, 73, w + 2, 13, '#211914'); R(x, 74, w, 11, '#bc8639'); R(x, 74, w, 1, '#fbe599'); R(x + 1, 75, w - 2, 9, '#251917');
+      E.price(x + 3, 77, price);
+      E.sign(406 - Math.round(w / 2) - 3, 82, notice);
+    } else E.sign(406, 82, notice);
     R(552, 60, 34, 80, '#e8dcc0'); R(552, 60, 34, 80, 'rgba(255,240,200,.25)'); R(550, 58, 38, 3, '#6b4f2c'); R(550, 58, 3, 82, '#6b4f2c');      // the door, and daylight
     // tools on the wall by the hearth, coal, a bench, and your own spare pieces in a crate by the door
     R(136, 58, 34, 3, '#633d24'); R(136, 58, 34, 1, '#bc8d50');
@@ -2243,9 +2319,13 @@ const PLACE_SCENES = {
         const cheer = (T + 14 - i * 0.1) % 11 < 1.4, o = townsman(i);
         if (i % 4 === 1) o.item = 'bag';
         if (cheer) { o.face = 'up'; o.far = [5, -40]; }
-        else if (i % 3 === 0 && !o.item) o.hand = [7, -22];
+        if (i % 3 === 0 && !o.item) {
+          const h = cheer ? -32 : -22;
+          o.hand = [7, h]; o.on = (P, A) => townToken(P, A, 8, h);
+        }
         E.P(330 + i * 14 + (i % 2) * 3, 150 + (i % 3) * 8, -1, o);
       }
+      if (!shut) E.visit(88, 161, townsman(16), townToken);
       E.P(250, 156, 1, { tunic: '#e3b04a', hair: '#2a1c14', apron: '#f1ead8', item: 'ladle' });                  // someone selling hot sausage to it
       // (and his grill beside him: an iron trough of coals on four legs with the sausages over it, the smoke of it going up
       // and off downwind, and a jar of something to wash them down with at its foot)
@@ -2553,7 +2633,8 @@ const PLACE_SCENES = {
       E.at(171, () => { R(203, 164, 16, 7, '#c9c2ae'); R(202, 163, 18, 2, '#d8d2c0'); R(203, 170, 16, 1, '#a39a84'); R(202, 171, 18, 1, 'rgba(0,0,0,.18)'); }); E.P(211, 164, 1, { tunic: '#a8261c', hair: '#2a1c14', item: 'scroll' }); }
     // Their patron's seal and how far they have gone, on the packs left by the road.
     (G.jobs || []).slice(0, 4).forEach((J, i) => forumPack(E, 520 + i * 14, J, SEAL[J.patron] || '#a02d22'));
-    for (let i = 0; i < 4; i++) E.walker(i, 164 + (i % 2) * 10, i % 2 ? -12 : 15, townsman(i + 1));
+    for (let i = 0; i < 3; i++) E.walker(i, 164 + (i % 2) * 10, i % 2 ? -12 : 15, townsman(i + 1));
+    if (offers.length) E.visit(433, 172, townsman(4), townRoll);
     E.shade(30, 120, 530);
     // A set of scales, an ear of wheat and the flame on the altar move with the cloth of the three patrons.
     for (const [k, centre] of [['magistrate', 62], ['guild', 458], ['temple', 502]]) {
@@ -2753,7 +2834,7 @@ const PLACE_SCENES = {
       for (let q = -5; q < 5; q += 2) R(x + q, y - 25, 1, 1, Math.sin(T * 5 + x + q) > 0 ? '#ffab33' : '#c84b26');
       face(x, y - 12); E.stands();
       E.flame(x, y - 24, 4 + Math.round(f / 6), col); E.glow(x, y - 30, 18 + f / 6); E.glow(x, y + 2, 20 + f / 5);
-      E.sign(x, y + 14, `${name} ${Math.round(f)}`, f >= 60); };
+      E.sign(x, x === TX ? y + 14 : 40, `${name} ${Math.round(f)}`, f >= 60); };
     const seal = (x, y, eagle, c) => {
       R(x - 6, y - 4, 12, 8, '#856432'); R(x - 5, y - 5, 10, 10, '#dea947'); R(x - 5, y - 4, 10, 8, c);
       templeSeal(R, x, y, eagle, eagle ? '#ffdc76' : '#53321c');
@@ -2778,14 +2859,15 @@ const PLACE_SCENES = {
     // and on the other side of the stair the basin where hands are washed before going up to her
     { const ice = E.season === 3; E.stands(140); R(383, 139, 19, 2, 'rgba(0,0,0,.16)'); R(387, 137, 10, 3, '#bdb49d'); R(387, 137, 10, 1, '#d6cdb6'); R(389, 130, 6, 7, '#cfc6b0'); R(389, 130, 1, 7, '#e6dfcc'); R(394, 130, 1, 7, '#aaa28d'); R(388, 129, 8, 1, '#c2b9a2');
       R(383, 124, 18, 2, '#e6dfcc'); R(383, 124, 18, 1, '#f8f4ea'); R(384, 126, 16, 2, '#d2cab5'); R(386, 128, 12, 1, '#b9b19c'); R(384, 126, 2, 2, '#e2dbc8'); R(385, 124, 14, 1, ice ? '#e6f0f6' : '#6fa9cc'); R(387, 124, 4, 1, ice ? '#f6fafc' : '#a6d0e6'); E.stands(); }
-    for (let i = 0; i < 3; i++) E.walker(i, 172 + (i % 2) * 8, i % 2 ? -10 : 12, townsman(i + 5));
+    for (let i = 0; i < 2; i++) E.walker(i, 172 + (i % 2) * 8, i % 2 ? -10 : 12, townsman(i + 5));
+    E.visit(134, 150, townsman(7), G.request && !G.request.done ? townRoll : townBasket);
     // your own shrine, to the right of the stair: a stone, an altar, the goddess, a roof over her
     { const sh = G.fac.shrine || 0, x = 436;
       templeShrine(E, x, sh);
       E.sign(x + 6, 178, $t('places.PLACE_SCENES.patrons.your_shrine_pips', { pips: E.pips(sh, 3) }), sh >= 3); }
     // what is being asked of you, and what has been granted
     if (G.request && !G.request.done) { const k = G.request.patron, hx = k === 'magistrate' ? 118 : k === 'guild' ? 546 : 336, c = k === 'magistrate' ? '#7a2a8a' : k === 'guild' ? '#c9a21e' : '#f1ead8';
-      E.P(hx, 170, k === 'guild' ? -1 : 1, { tunic: c, hair: '#2a1c14', item: 'scroll' }); E.sign(hx, 186, $t('places.PLACE_SCENES.patrons.a_request_for_you'), true); }
+      E.P(hx, 170, k === 'guild' ? -1 : 1, { tunic: c, hair: '#2a1c14', item: 'scroll' }); E.sign(k === 'guild' ? 506 : hx, k === 'guild' ? 54 : 186, $t('places.PLACE_SCENES.patrons.a_request_for_you'), true); }
     if (G.blessed && G.blessed >= G.day) { for (let i = 0; i < 14; i++) if (Math.sin(T * 4 + i * 2.3) > 0.2) R(206 + (i * 37) % 180, 12 + (i * 23) % 90, 1, 1, '#fff0b0'); E.sign(TX, 62, $t('places.PLACE_SCENES.patrons.the_school_is_blessed'), true); }
   } },
 
@@ -2958,7 +3040,7 @@ const PLACE_SCENES = {
         if (cast) E.air(die); else die();
       }
       for (let k = 0; k < 3; k++) R(x - 14 + k * 2, 167 - (k % 2), 2, 1, '#e8b545'); E.stands(); }
-    E.walker(2, 182, 11, { tunic: '#b06a8a', hair: '#3a2a1c', skin: '#d9a57c', apron: '#e8dcc0', item: 'pot', long: true });      // the girl who carries the wine
+    E.visit(211, 182, { tunic: '#b06a8a', hair: '#3a2a1c', skin: '#d9a57c', apron: '#e8dcc0', long: true }, townWine);      // the girl who carries the wine
     for (let i = 0; i < 4; i++) { const p = (T * 0.012 + i / 4) % 1; R(-80 + p * 720, 13 + i * 5, 70, 2, `rgba(226,214,190,${(0.07 * Math.sin(p * Math.PI)).toFixed(3)})`); }      // the smoke of the lamps and the hearth, hanging under the joists
   } },
 
@@ -3115,6 +3197,7 @@ const PLACE_SCENES = {
     { const waiting = (G.hires || []).filter(h => VILLA_POSTS[h.role]), seek = waiting.length;
       E.stands(127); R(108, 122, 60, 3, '#7a5a34'); R(108, 122, 60, 1, '#94703f'); R(112, 125, 2, 5, '#5e4426'); R(162, 125, 2, 5, '#5e4426'); E.stands();      // (its foot is said a little behind its legs: whoever waits there stands before it)
       waiting.slice(0, 4).forEach((h, i) => E.P(118 + i * 14, 128, 1, villaPerson(h.role, h)));
+      if (seek) E.visit(97, 156, townsman(12), townRoll);
       E.sign(138, 71, seek ? $t('places.PLACE_SCENES.facilities.seek_seeking_a_place', { seek }) : $t('places.PLACE_SCENES.facilities.the_hall_is_empty'), seek > 0); }
     // the granary at the corner: sacks, then a store on its staddles, then a garden, then a pig
     { const gl = G.fac.stores || 0, x = 546;
@@ -3232,6 +3315,7 @@ const PLACE_SCENES = {
     // dust in the light of the window, by day
     if (E.night < 0.5 && !(E.wx.over > 0.6)) for (let i = 0; i < 14; i++) { const q = (T * 0.03 + i * 0.0714) % 1, y = 60 + q * 122, x = 475 - (y - 54) * 0.55 + Math.sin(T * 0.4 + i * 2.1) * (14 + (i % 5) * 4); R(Math.round(x), Math.round(y), 1, 1, 'rgba(255,244,214,' + (0.55 * Math.sin(q * Math.PI)).toFixed(2) + ')'); }
     if ((G.bestStreak || 0) >= 3) E.sign(322, 136, $t('places.PLACE_SCENES.chronicle.longest_run_of_victories', { bestStreak: G.bestStreak }));
+    if (G.log.length) E.visit(500, 170, townsman(11), townRoll);
     E.lamp(404, 59);
   } },
 };
