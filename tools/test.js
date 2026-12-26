@@ -176,6 +176,14 @@ function throughPlace(pick) {         // plays the place the column is in to its
   }
   return last;
 }
+// A single landmark on the travelling map, with the same light, fog and story checks as a whole frame.
+function mapMark(name, t, night, seen = true) {
+  const m = { name, x: 800, y: 900, r: 20 }, ink = [], smoke = [], ctx = { fillRect(x, y, w, h) { ink.push([x - m.x, y - m.y, w, h, this.fillStyle]); } };
+  prov.marks = [m]; prov.lit = []; provRec.begin(); wildMap().fog.fill(seen ? 255 : 0);
+  const R = (x, y, w, h, c) => ink.push([x - m.x, y - m.y, w, h, c]);
+  drawMarks(ctx, t, R, () => true, night, (x, y, n) => smoke.push([x - m.x, y - m.y, n]), { fillRect() {} });
+  return { ink, smoke, lamps: prov.lit.length / 3, has: c => ink.some(a => a[4] === c) };
+}
 function everyScene(cv, paint) {       // paints every scene there is, handing paint what each is and what paints it: the yard and the places of the town, the opening pictures, every landmark in every state of its story and with whatever a quest sets waiting there, every room of a place. Leaves another game behind it
   const sites = landSites;
   try {
@@ -4446,6 +4454,85 @@ test('the bee garden is first seen on a fair evening, and watching the sun go do
 // some sites are at landmarks, whose places are the map's to give. That asking once began the painting again from
 // nothing, and was let off only where the whole thing took under a second: on a slower machine a campaign left out in
 // the province hung the page as it opened. (The clock here is made to run two seconds at every look, as on such a machine.)
+test('Province landmarks: each miniature has its own details on the land and keeps the same drawing at every visit', () => drawingGame()(function () {
+  newGame();
+  const ink = [], foot = [], brush = { R: (...a) => ink.push(a), house: y => foot.push(y), lmDab() {}, lmSoft() {}, lmSdw() {} }, dress = provDress(brush);
+  assert(LANDMARKS.length === 43 && Object.keys(dress).length === LANDMARKS.length);
+  const seen = new Set(), before = JSON.stringify(G);
+  for (const name of LANDMARKS) {
+    const draw = () => {
+      ink.length = foot.length = 0;
+      dress[name].o(0, 0);
+      assert(ink.length && ink.every(([x, y, w, h, col]) => [x, y, w, h].every(Number.isFinite) && w > 0 && h > 0 && col), name);
+      assert(foot.length % 2 === 0 && foot.every((y, i) => i % 2 ? y === undefined : Number.isInteger(y)), name + ' left a foot open');
+      return JSON.stringify(ink);
+    };
+    const first = draw();
+    assert(first === draw() && !seen.has(first), name);
+    seen.add(first);
+  }
+  assert(before === JSON.stringify(G));
+}));
+test('Province landmarks: the seat and both ropes stay together as the child swings, and the swing goes with the limb', () => drawingGame()(function () {
+  newGame(); const M = wildMap(), oak = 'The great oak', offsets = new Set();
+  M.tales = { oak: { done: true, end: 'stands' } };
+  for (let i = 0; i < 36; i++) {
+    const a = mapMark(oak, i / 10, 0), seats = a.ink.filter(b => b[4] === '#5b321d');
+    assert(seats.length === 1 && a.has('#be3624') && a.has('#d4341f'));
+    const [x, y] = seats[0]; offsets.add(x);
+    for (const q of [0, 3]) {
+      let last = 24 + q;
+      for (let v = -6; v < y; v++) {
+        const link = a.ink.find(b => b[4] === '#dfc27e' && b[1] === v && Math.abs(b[0] - last) <= 1);
+        assert(link); last = link[0];
+      }
+      assert(Math.abs(last - x - q) <= 1);
+    }
+  }
+  assert(offsets.size === 7 && !mapMark(oak, 4, 1).has('#be3624'));
+  M.tales.oak.end = 'felled';
+  const cut = mapMark(oak, 5, 0);
+  assert(cut.has('#f5bf71') && !cut.has('#5b321d') && !cut.has('#dfc27e') && !cut.has('#be3624'));
+}));
+test('Province landmarks: the signal, smoke and firelight follow the beacon and kiln stories', () => drawingGame()(function () {
+  newGame(); const M = wildMap();
+  M.tales = { beacon: { done: true, end: 'dark' }, kiln: { done: true, end: 'out' } };
+  const dark = mapMark('The beacon', 4, 1), cold = mapMark('The lime kiln', 4, 1);
+  for (const a of [dark, cold]) assert(!a.lamps && !a.smoke.length && !a.has('#f5c04a'));
+  M.tales.beacon.end = 'lit';
+  const lit = mapMark('The beacon', 4, 1);
+  assert(lit.lamps === 2 && lit.smoke.some(([x, y]) => x === 8 && y === -36));
+  M.tales.kiln = { step: 1 };
+  const low = mapMark('The lime kiln', 4, 1);
+  delete M.tales.kiln;
+  const hot = mapMark('The lime kiln', 4, 1);
+  assert(low.lamps === 1 && hot.lamps === 1 && low.smoke[0][2] === 1 && hot.smoke[0][2] === 4);
+}));
+test('Province landmarks: both falls have running water, and the hot spring stays open under snow', () => drawingGame()(function () {
+  newGame(); prov.landSe = 3;
+  assert(mapMark('The hot spring', 5, 0).has('#79c8c5'));
+  for (let t = 0; t < 3; t += 0.1) {
+    const { ink } = mapMark('The great waterfall', t, 0);
+    const high = ink.filter(a => a[2] === 1 && a[3] === 2), low = ink.filter(a => a[2] === 1 && a[3] === 3);
+    assert(high.length === 5 && high.every(([x, y]) => x >= 14 && x < 18 && y >= -29 && y < -13));
+    assert(low.length === 5 && low.every(([x, y]) => x >= 10 && x < 18 && y >= -10 && y < 3));
+  }
+}));
+test('Province landmarks: the shaft, post and cove move by day, light at night and stay hidden under fog', () => drawingGame()(function () {
+  newGame(); const M = wildMap(); M.fog.fill(255);
+  const before = JSON.stringify(G);
+  for (const name of ['The silver mine', 'The posting station', "The smugglers' cove"]) {
+    const a = mapMark(name, 0, 0), b = mapMark(name, 2, 0), c = mapMark(name, 0, 1);
+    assert(!a.lamps && c.lamps > 0 && JSON.stringify(a.ink) !== JSON.stringify(b.ink), name);
+    if (name === 'The posting station') assert(c.smoke.length === 1 && a.has('#a12822') && !c.has('#a12822'));
+    if (name === 'The silver mine') assert(a.has('#f3c669') && !c.has('#f3c669'));
+    const hidden = mapMark(name, 0, 1, false);
+    assert(!hidden.lamps && !hidden.smoke.length && !hidden.ink.length, name);
+  }
+  M.fog.fill(255);
+  assert(JSON.stringify(G) === before);
+}));
+
 test('the province map names only seen landmarks, keeps their plates apart and lets a click find the right place', () => drawingGame()(function () {
   newGame(); const M = wildMap(), F = { x: 1440, y: 1080 };
   prov.camX = F.x - PROV.VW / 2; prov.camY = F.y - PROV.VH / 2;
