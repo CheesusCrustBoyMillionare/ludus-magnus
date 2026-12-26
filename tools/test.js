@@ -4613,6 +4613,91 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Province temple: the six columns face the paved way from the north road and all four shrines fit on the same sheet', () => drawingGame()(function () {
+  newGame(); wildMap(); const p = outPlace('patrons'), before = JSON.stringify(G), fronts = new Set(), shrines = new Set();
+  assert(wildTile(p.x - 21, p.y + 4) === T_ROAD);
+  for (let sh = 0; sh <= 3; sh++) {
+    const front = [], shrine = [];
+    provTempleBlocks((px, py, w, h, c) => {
+      const x = px - p.x, y = py - p.y;
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && x >= -20 && x + w <= 28 && y >= -28 && y + h <= 7);
+      (x < 17 ? front : shrine).push([x, y, w, h, c]);
+    }, p, sh);
+    assert(front.filter(([x, y, w, h]) => w === 2 && h === 10 && y === -15).length === 6);
+    for (let q = -20; q <= 0; q++) assert(front.some(([x, y, w, h]) => x <= q && x + w > q && y <= 4 && y + h > 4), 'a gap in the paving');
+    fronts.add(JSON.stringify(front)); shrines.add(JSON.stringify(shrine));
+  }
+  assert(fronts.size === 1 && shrines.size === 4 && JSON.stringify(G) === before);
+}));
+test('Province temple: a gift lifts its own fire and the garlands come out with the favour of the temple', () => drawingGame()(function () {
+  newGame(); const p = outPlace('patrons'), keys = ['magistrate', 'temple', 'guild'];
+  const fires = () => {
+    const tops = [], flowers = [];
+    provTempleLife((x, y, w, h, col) => {
+      if (col === '#fff6ac') tops.push([x - p.x, y]);
+      if (col === '#c23b2e') flowers.push(x);
+    }, p, outLook(p), 1);
+    tops.sort((a, b) => a[0] - b[0]);
+    assert(tops.length === 3 && tops[0][0] < 0 && tops[1][0] === 0 && tops[2][0] > 0);
+    assert(!!flowers.length === (G.patrons.temple >= 35));
+    return tops.map(t => t[1]);
+  };
+  for (const k of keys) G.patrons[k] = 0;
+  const low = fires();
+  for (const k of keys) {
+    G.patrons[k] = 100; const high = fires();
+    assert(keys.every((name, i) => name === k ? high[i] < low[i] : high[i] === low[i]));
+    G.patrons[k] = 0;
+  }
+  G.patrons.temple = 34; G.denarii = 9999; fires(); assert(sendGift('temple')); fires();
+}));
+test('Province temple: only a built shrine burns incense and each fire lifts the dark where it stands', () => drawingGame()(function () {
+  newGame(); arenaRaised(); const p = outPlace('patrons'), ctx = { fillRect() {} };
+  for (let sh = 0; sh <= 3; sh++) for (const night of [0, 1]) {
+    G.fac.shrine = sh; G.works = sh ? { shrine: G.day } : {};
+    const before = JSON.stringify(G), peaks = [], ink = [];
+    prov.lit = [];
+    const R = (x, y, w, h, col) => {
+      ink.push(col);
+      if (col === '#fff6ac') peaks.push([x, y + h]);
+    };
+    drawOutPlaces(ctx, 3, R, x => x === p.x, night, night, 0);
+    assert(peaks.length === (sh ? 4 : 3) && prov.lit.length === peaks.length * 3 * night);
+    for (let i = 0; i < prov.lit.length; i += 3) assert(peaks.some(([x, y]) => x === prov.lit[i] && y - 2 === prov.lit[i + 1]));
+    assert(ink.includes('#fff2a2') === !!night && ink.includes('#57351f') === !!sh);
+    assert(ink.some(c => c.startsWith('rgba(247,234,206,')) === !!sh);
+    assert(JSON.stringify(G) === before, 'painting the temple changed the campaign');
+  }
+}));
+test('Province temple: the visitor climbs the steps, stays to pray and walks back to the road without crossing the priest', () => drawingGame()(function () {
+  newGame(); const p = outPlace('patrons'), people = T => {
+    const pair = []; provTempleFolk(p, T, (x, y, o) => pair.push({ x, y, ...o })); return pair;
+  };
+  let last = people(0);
+  assert(last[0].x === p.x - 20 && last[0].face === 'right');
+  for (let i = 1; i <= 48 * 20; i++) {
+    const now = people(i / 20);
+    assert(now[0].x <= p.x && now[1].x > p.x && now[1].x < p.x + 17);
+    for (let j = 0; j < 2; j++) assert(Math.hypot(now[j].x - last[j].x, now[j].y - last[j].y) < 0.15);
+    last = now;
+  }
+  const prayer = people(12)[0];
+  assert(!prayer.moving && prayer.y < p.y && prayer.face === 'up' && people(15)[0].face === 'down' && people(22)[0].face === 'left');
+  assert(JSON.stringify(last.map(m => [m.x, m.y])) === JSON.stringify(people(0).map(m => [m.x, m.y])));
+}));
+test('Province temple: both visitors wear hoods in the rain and leave by nightfall', () => drawingGame()(function () {
+  newGame(); const p = outPlace('patrons');
+  const folk = (rain, night) => {
+    const colours = [], ctx = { fillRect() { colours.push(this.fillStyle); } };
+    prov.rainy = rain; provRec.begin();
+    drawOutFolk(ctx, 12, (x, y) => Math.abs(x - p.x) <= 20 && Math.abs(y - p.y) < 8, night);
+    return colours;
+  };
+  const day = folk(false, 0), rain = folk(true, 0);
+  assert(day.includes('#994535') && day.includes('#f1ead8') && !day.includes('#5a4a38') && rain.filter(c => c === '#5a4a38').length >= 10);
+  assert(!folk(true, 1).length);
+}));
+
 test('Province arena: every tier fits the snow sheet and its steps reach the road at the same door', () => drawingGame()(function () {
   newGame(); wildMap(); const p = outPlace('arena'), before = JSON.stringify(G), looks = new Set();
   assert(wildTile(p.x, p.y + 16) === T_ROAD, 'the track should meet the east road');
