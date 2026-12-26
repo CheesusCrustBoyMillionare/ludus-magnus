@@ -4613,6 +4613,88 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Province farms: the drills turn with the field, and the two courses of a wall break together at the gate', () => drawingGame()(function () {
+  const plot = (c, se, pl) => {
+    const dots = [];
+    provPlot((x, y, w, h, col) => {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && x >= 0 && y >= 0 && x + w <= 10 && y + h <= 10, 'a crop has spread out of its tile');
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) dots[x + i + (y + j) * 10] = col;
+    }, 0, 0, c, se, pl, 0.8, true);
+    assert(dots.length === 100 && dots.filter(Boolean).length === 100);
+    return dots;
+  };
+  for (let se = 0; se < 4; se++) for (let c = 0; c < 11; c++) plot(c, se, 0.5);
+  const wheat = plot(0, 1, 0.7), turned = plot(0, 1, 0.2);
+  assert(wheat[3] !== wheat[33] && turned[3] === wheat[33] && turned[30] !== wheat[30]);
+  assert(plot(0, 2, 0.7).join() === plot(6, 2, 0.7).join(), 'wheat and barley are both cut by autumn');
+  const ridge = row => {
+    const rgb = parseInt(provDrill('plough', row, 1, 0.5, false).slice(1), 16);
+    return (rgb >> 16) + (rgb >> 8 & 255) + (rgb & 255);
+  };
+  assert(ridge(0) > ridge(1) && ridge(1) > ridge(2) && ridge(0) === ridge(4));
+  for (const foot of [0, 1]) {
+    const edge = (x, stone) => provFieldEdge(x, foot, stone, 6);
+    for (let i = 6; i < 10; i++) assert(edge(i, true) === edge(6, false));
+    assert(edge(5, true) === edge(10, false) && edge(5, true) !== edge(6, true));
+    assert(edge(3, false) !== edge(3, true));
+  }
+}));
+
+test('Province farms: spring blossom, pears, bare boughs and evergreen olives, and grapes hanging below the wire both ways', () => drawingGame()(function () {
+  const tree = (se, olive) => { const colours = []; provFruitTree((x, y, w, h, c) => colours.push(c), 4, 8, se, olive, true); return colours; };
+  assert(tree(0, false).includes('#ffced5') && !tree(0, false).includes('#ffcf43'));
+  for (const se of [1, 2]) assert(tree(se, false).includes('#ffcf43') && !tree(se, false).includes('#ffced5'));
+  assert(tree(3, false).length < tree(0, false).length && tree(3, true).join() === tree(0, true).join());
+  for (const north of [false, true]) for (let se = 0; se < 4; se++) {
+    const berries = [], grape = '#73264c';
+    for (let x = 0; x < 20; x++) provVine((i, j, w, h, c) => { if (c === grape) berries.push([i, j]); }, x, 0, se, grape, true, north);
+    if (se === 1 || se === 2) assert(berries.length && berries.every(([i, j]) => j === 2 || j === 3) && berries.some(([i, j]) => j === 3));
+    else assert(!berries.length);
+  }
+}));
+
+test('Province farms: stock stands between the rails, and every farmstead has its foot on the map', () => (paintedLand || drawingGame())(function () {
+  if (!prov.land) { newGame(); wildMap(); provLand(); }
+  for (const pig of [false, true]) {
+    const ink = [];
+    provPen((...a) => ink.push(a), 0, 0, pig, true);
+    const stock = ink.filter(a => a[4] === (pig ? '#f5ac91' : '#eed2a2'));
+    assert(stock.length === 2 && stock.every(([x, y, w, h]) => x > 0 && x + w <= 9 && y > 2 && y + h <= 9));
+    const rail = ink.findIndex(a => a[2] === 10 && a[1] === 2 && a[3] === 1);
+    assert(rail >= 0 && rail < ink.indexOf(stock[0]) && ink.findIndex(a => a[2] === 10 && a[1] === 9) > ink.indexOf(stock[1]));
+  }
+  const tx = Math.floor(WILD.TOWN.x / 10), ty = Math.floor(WILD.TOWN.y / 10);
+  for (const [dx, dy] of [[-6, -5], [7, 6], [-8, 4], [6, -7], [-3, 8]]) {
+    const x = (tx + dx) * 10, y = (ty + dy) * 10;
+    if (![T_GRASS, T_MEADOW].includes(wildTile(x, y))) continue;
+    assert(prov.houses.some(h => h.base === y + 9 && h.x0 <= x && h.x1 > x + 10 && h.y0 < y && h.y1 >= y + 9), 'a farmer can walk over the roof at ' + x + ',' + y);
+  }
+}));
+
+test('Province farms: the tools move, the rows stay put and the workers disappear in rain, darkness and fog', () => drawingGame()(function () {
+  newGame(); const fog = wildMap().fog; fog.fill(255);
+  let seed = 1; while (wildHash(seed, 1 + G.day * 7, 1900) > 0.6) seed++;
+  const work = prov.work = [{ x0: 400, x1: 432, y: 450, ya: 441, yb: 459, kind: 'hoe', seed }];
+  const draw = T => {
+    const dots = [];
+    provRec.begin(); drawFieldWork(provRec.ctx, T, (...a) => dots.push(a), () => true);
+    assert(dots.every(([x, y, w, h, c]) => [x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && c));
+    return dots;
+  };
+  for (const kind of ['hoe', 'mow', 'reap', 'glean', 'plough', 'ploughV', 'olives']) {
+    work[0].kind = kind;
+    const before = JSON.stringify(work), frames = new Set();
+    for (let t = 0; t < 12; t++) frames.add(JSON.stringify(draw(t / 4)));
+    assert(frames.size > 3 && JSON.stringify(work) === before, kind);
+  }
+  work[0].kind = 'reap';
+  assert(draw(1).length && JSON.stringify(draw(1)) === JSON.stringify(draw(1)));
+  prov.rainy = true; assert(!draw(1).length); prov.rainy = false;
+  prov.darkNow = 0.5; assert(!draw(1).length); prov.darkNow = 0;
+  prov.white = 1; assert(!draw(1).length); prov.white = 0;
+  fog.fill(0); assert(!draw(1).length);
+}));
+
 test('Province roads: wheels follow the shoulders, lanes have a worn middle and the gate has staggered paving', () => drawingGame()(function () {
   const w = 64, band = new Uint8Array(w * w);
   for (let y = 0; y < w; y++) {
