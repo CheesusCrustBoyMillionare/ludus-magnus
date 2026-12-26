@@ -8748,6 +8748,120 @@ test('Forge interior: sparks cool in flight and the quench throws water only as 
   } finally { PLACE_SCENES.smith.draw = draw; }
 }));
 
+test('Record house: the shelves fill from the keeper’s end and the doors never cover a roll', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const cv = document.createElement('canvas'), panel = placePanel, cells = [], doors = [];
+  cv.width = 1180; cv.height = 380;
+  placePanel = (E, key, x, y, w, h, paint) => {
+    if (key.startsWith('archive.rolls.')) cells.push([x, y, +key.split('.').pop()]);
+    if (key === 'archive.door') doors.push(x);
+    panel(E, key, x, y, w, h, R => paint((u, v, a, b, c) => {
+      assert(u >= 0 && v >= 0 && u + a <= w && v + b <= h, key + ' clipped on its sheet');
+      R(u, v, a, b, c);
+    }));
+  };
+  try {
+    delete G.dynasty.map;
+    for (const n of [1, 5, 6, 11, 12, 13, 25, 37, 48, 49, 96, 97, 144, 201]) {
+      G.day = 1; G.log = Array.from({ length: 2 * (n - 1) }, () => ({ d: 1, t: 'A win', k: 'good' }));
+      const before = JSON.stringify(G);
+      cells.length = doors.length = 0; drawPlace(cv, 1, 'chronicle');
+      assert(before === JSON.stringify(G), 'reading the Chronicle changed the campaign or opened the map');
+      assert(cells.length === Math.min(n, 48) && cells.reduce((a, b) => a + b[2], 0) === Math.min(144, n), 'lost rolls at ' + n);
+      assert(doors.length === [5, 6, 11, 12].filter(i => i > n).length, 'door did not open at ' + n);
+      cells.forEach(([x, y], i) => {
+        assert(x === 367 - 31 * (i % 12) && y === [77, 51, 103, 25][Math.floor(i / 12)], 'wrong shelf at ' + i);
+        assert(!doors.includes(x - 1), 'closed door over a roll');
+      });
+    }
+  } finally { placePanel = panel; }
+}));
+
+test('Record house: the family fills both ledges and only the latest bust has a red drape', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const cv = document.createElement('canvas'), panel = placePanel, line = [], faces = new Set();
+  cv.width = 1180; cv.height = 380;
+  placePanel = (E, key, x, y, w, h, paint) => {
+    if (!key.startsWith('archive.bust.')) return panel(E, key, x, y, w, h, paint);
+    const head = [];
+    let red = false;
+    panel(E, key, x, y, w, h, R => paint((u, v, a, b, c) => {
+      if (v < 11) head.push([u, v, a, b]);
+      if (c === '#b0402b') red = true;
+      R(u, v, a, b, c);
+    }));
+    faces.add(JSON.stringify(head)); line.push({ x, red, head: JSON.stringify(head) });
+  };
+  try {
+    let previous = [];
+    for (let gen = 1; gen <= 12; gen++) {
+      G.dynasty.gen = gen; line.length = 0; drawPlace(cv, 1, 'chronicle');
+      assert(line.length === Math.min(gen, 10) && line.every((b, i) => b.red === (i === line.length - 1)), 'wrong heir at ' + gen);
+      assert(line.every((b, i) => !i || b.x >= line[i - 1].x + 16), 'overlapping busts');
+      if (gen > 10) previous.shift();
+      assert(previous.every((b, i) => line[i].head === b.head), 'a forebear changed his face');
+      previous = line.slice();
+    }
+    assert(faces.size === 10, 'two of the ten look alike');
+  } finally { placePanel = panel; }
+}));
+
+test('Record house: the assistant climbs four rungs by day and the keeper’s pen follows the ink', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const cv = document.createElement('canvas'), scene = PLACE_SCENES.chronicle, draw = scene.draw, force = yardForce;
+  cv.width = 1180; cv.height = 380;
+  const feet = new Set(), strokes = new Set();
+  let ink, pen, up, reach = false, lifted = false;
+  scene.draw = E => draw({ ...E,
+    R(x, y, w, h, c) { if (x === 457 && y === 143 && c === '#382719') ink = w; E.R(x, y, w, h, c); },
+    P(x, y, d, o) {
+      if (o.aloft) { up = true; feet.add(y); if (y === 76 && o.hand[0] === 13 && o.on) reach = true; }
+      if (o.sit) o.on((u, v, w, h, c) => { if (c === '#241c16' && !pen) pen = [x - u - w, y + v + 6]; }, () => {});
+      E.P(x, y, d, o);
+    }
+  });
+  try {
+    yardForce = { weather: 'clear', u: 0.3 };
+    for (let i = 0; i <= 40; i++) {
+      ink = 0; pen = null; up = false; drawPlace(cv, i / 4, 'chronicle');
+      assert(up && pen, 'empty ladder or no pen');
+      if (pen[1] < 143) lifted = true;
+      else { assert(pen[0] === 457 + ink, 'ink away from the tip'); strokes.add(ink); }
+    }
+    assert(reach && feet.size > 8 && feet.has(124) && lifted && strokes.size >= 9, 'still hands or feet');
+    yardForce = { weather: 'clear', u: 0.83 }; up = false; pen = null; drawPlace(cv, 5, 'chronicle');
+    assert(!up && pen, 'the wrong man stayed after dark');
+  } finally { scene.draw = draw; yardForce = force; }
+}));
+
+test('Record house: the ninth urn clears the crowns and the champion’s name stays clear of Leave', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const cv = document.createElement('canvas'), scene = PLACE_SCENES.chronicle, draw = scene.draw, urns = [], crowns = [], names = [];
+  cv.width = 1180; cv.height = 380;
+  const g = G.roster[0]; g.name = 'Zalmos';
+  G.fallen = Array.from({ length: 12 }, () => ({ name: 'Vitus', wins: 1, day: 2 }));
+  G.trophies = { games: 12 }; G.title = { name: g.name, gid: g.id, house: null };
+  scene.draw = E => draw({ ...E,
+    R(x, y, w, h, c) {
+      if (y === 58 && c === '#c9a04a' && w === 3) urns.push(x + 1);
+      if (x >= 524 && c === '#ebb553') crowns.push(x);
+      E.R(x, y, w, h, c);
+    },
+    sign(x, y, text, gold) {
+      if (text.includes(g.name.toUpperCase())) names.push(x + Math.ceil((provTextW(text) + 8) / 2));
+      E.sign(x, y, text, gold);
+    }
+  });
+  try {
+    drawPlace(cv, 1, 'chronicle');
+    assert(urns.length === 9 && Math.max(...urns) + 5 < 524 && crowns.length === 10, 'a missing or hidden urn or crown');
+    assert(names.length === 1 && names[0] < 525, 'a hidden champion');
+    G.title = null; G.trophies = {}; G.fallen = [];
+    names.length = urns.length = crowns.length = 0; drawPlace(cv, 1, 'chronicle');
+    assert(!names.length && !urns.length && !crowns.length, 'a record left over from the previous house');
+  } finally { scene.draw = draw; }
+}));
+
 test('Villa interior: the five shutters bear different tools and the rail shows the skill of each appointment', () => wholeGame()(function () {
   titleEnd(); newGame(); G.tut.on = false;
   const cv = document.createElement('canvas'), panel = placePanel, tools = new Set(), studs = [], bays = [];
