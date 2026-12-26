@@ -4613,6 +4613,106 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Province roads: wheels follow the shoulders, lanes have a worn middle and the gate has staggered paving', () => drawingGame()(function () {
+  const w = 64, band = new Uint8Array(w * w);
+  for (let y = 0; y < w; y++) {
+    const left = 5 + Math.floor(y / 4);
+    band.fill(1, y * w + left, y * w + left + 10);
+    band.fill(2, y * w + 42, y * w + 46);
+  }
+  const light = (x, y, paved) => provRoadLight(band, w, x, y, paved, 0.5);
+  for (let y = 4; y < w - 4; y++) {
+    const x = 5 + Math.floor(y / 4);
+    assert(light(x + 2, y) < light(x + 3, y) && light(x + 7, y) < light(x + 6, y), 'a wheel left the bend');
+    assert(light(42, y) < light(43, y) && light(44, y) > light(45, y), 'no shoulders on the lane');
+  }
+  const joints = y => Array.from({ length: 7 }, (_, j) => light(10 + j, y, true) < -20);
+  const a = joints(6), b = joints(10);
+  assert(a.some(Boolean) && b.some(Boolean) && a.every((joint, j) => !joint || !b[j]));
+}));
+
+test('Province roads: a dry deck on both bearings, water between the piers and a way across the ford', () => drawingGame()(function () {
+  for (const wide of [true, false]) for (const style of [0, 1, 2, 3]) {
+    const ink = new Map(), dry = (i, v) => {
+      const c = ink.get(i * 64 + v);
+      if (!c || !c.startsWith('#')) return false;
+      const n = parseInt(c.slice(1), 16);
+      return !provWet(n >> 16, n >> 8 & 255, n & 255, true);
+    };
+    const R = (x, y, w, h, c) => {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0);
+      for (let a = x; a < x + w; a++) for (let b = y; b < y + h; b++) ink.set(wide ? a * 64 + b : b * 64 + a, c);
+    };
+    for (let i = 0; i <= 44; i++) provCrossing(R, wide ? i : 0, wide ? 0 : i, i, 44, wide, style, true);
+    if (style === 3) {
+      for (let i = 2; i < 44; i += 5) assert(dry(i, 0) && !dry(i + 2, 0), 'a missing step or no water through the ford');
+    } else {
+      for (let i = 0; i <= 44; i++) for (let v = -2; v <= 2; v++) assert(dry(i, v), 'the deck runs as water');
+      if (wide && style === 1) assert(dry(15, 13) && !dry(7, 13) && !dry(22, 13), 'a blocked arch or a missing pier');
+    }
+  }
+}));
+
+test('Province roads: the cart follows the bend and its dust rises behind it on the dry road', () => drawingGame()(function () {
+  newGame();
+  const tr = [{ x: 365, y: 415 }, { x: 365, y: 405 }, { x: 355, y: 405 }, { x: 345, y: 405 }];
+  const pos = provCartBack(tr, 0, 15), end = provCartBack(tr, 3, 5);
+  assert(pos.x === 360 && pos.y === 405 && end.x === 340 && end.y === 405);
+  const fog = wildMap().fog, land = wildLand().t, row = WILD.TW * 40;
+  const dust = T => {
+    const puffs = [];
+    provRec.begin();
+    provDust((...a) => puffs.push(a), off => provCartBack(tr, 1, -off), 8, T, 1);
+    return puffs;
+  };
+  land.fill(T_ROAD, row + 32, row + 37); fog.fill(0);
+  assert(!dust(5).length, 'a hidden road gives itself away');
+  fog.fill(255);
+  const seen = dust(5);
+  assert(seen.length && seen.every(([x, y]) => x < 365 && y <= 406));
+  assert(seen.some(([x, y, w]) => y < 401 && w > 2) && JSON.stringify(seen) !== JSON.stringify(dust(5.2)));
+  land.fill(T_BRIDGE, row + 32, row + 37);
+  assert(!dust(5).length, 'dust on a bridge');
+}));
+
+test('Province roads: a boot and a hoof leave different prints that stay put as the traveller moves on', () => drawingGame()(function () {
+  newGame();
+  const land = wildLand().t, row = WILD.TW * 40;
+  wildMap().fog.fill(255); land.fill(T_ROAD, row + 21, row + 41);
+  const prints = (since, hoof) => {
+    const dots = [], C = { x: 240 + since, y: 405, moving: true, along: off => ({ x: 240 + since + off, y: 405 }) };
+    rutTrail({}, (x, y) => { if (x >= 320 && x < 360) dots.push([x, y]); }, () => true, 1, C, since, 200, 8, { hoof });
+    return dots;
+  };
+  for (const hoof of [true, false]) {
+    const first = prints(136.5, hoof), next = prints(141.75, hoof);
+    assert(first.length && JSON.stringify(first) === JSON.stringify(next), 'a print slid over the ground');
+  }
+  assert(prints(136, true).length > prints(136, false).length, 'a hoof is a boot');
+  for (const type of [T_WATER, T_BRIDGE]) {
+    land[row + 33] = type;
+    assert(prints(136, true).every(([x]) => x < 330 || x >= 340), 'a print ran off the bank');
+  }
+}));
+
+test('Province roads: the two wheel marks begin at the cart and fade out with the column’s track', () => drawingGame()(function () {
+  newGame();
+  const row = WILD.TW * 40, land = wildLand().t, fog = wildMap().fog;
+  land.fill(T_ROAD, row + 21, row + 41); fog.fill(255);
+  const ctx = {}, now = performance.now(), point = j => ({ x: 395 - 5 * j, y: 405, step: 30 - j, t: now, wet: true });
+  G.field = point(0); prov.trail = Array.from({ length: 16 }, (_, j) => point(j));
+  prov.tracks = Array.from({ length: 31 }, (_, j) => point(30 - j));
+  const track = () => { const out = []; provTracks(ctx, (x, y) => out.push([x, y]), () => true); return out; };
+  const dots = track(), cart = prov.trail[4 + 2 * Math.min(4, G.roster.filter(g => !g.away).length)];
+  for (const y of [404, 407]) for (let x = 250; x <= cart.x; x++) assert(dots.some(p => p[0] === x && p[1] === y), 'a break in a rut');
+  assert(!dots.some(([x, y]) => x > cart.x && y === 404), 'a wheel ran ahead of the cart');
+  land[row + 29] = T_BRIDGE;
+  assert(track().every(([x]) => x < 290 || x >= 300), 'a wheel cut the bridge');
+  fog.fill(0); assert(!track().length);
+  fog.fill(255); for (const p of prov.tracks) p.t -= TRACK_LIFE + 1;
+  assert(!track().length && !prov.tracks.length && ctx.globalAlpha === 1);
+}));
+
 test('Province planting: the early woods keep their kind, the larch sheds and the orchard flowers in spring', () => drawingGame()(function () {
   const year = (kind, early) => [0, 1, 2, 3].map(se => provTreeSeason(kind, se, 0.1, early)).join();
   assert(year('oak', 2) === '0,0,2,-1' && year('oak', 0) === '0,0,0,-1');

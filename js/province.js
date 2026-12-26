@@ -1043,34 +1043,94 @@ function provBush(R, x, y, w, h, form, se) {
   }
 }
 
-// The stone spans carry a pale coping on either side. For a bridge seen broadside, build each vault down
-// from the deck to the water. Keep the dark underside blue so the reflected light runs under the arch.
+// A course of stones turns with the arch. Below the springing of the vault
+// a wider foot breaks the water. The dark under the bridge is still water.
 function provSpan(R, x, y, i, length, wide) {
   const arches = Math.max(1, Math.round(length / 15)), span = length / arches;
-  const offset = Math.abs(i - Math.round(i / span) * span), pier = offset < 1.45, edge = i === 0 || i === length;
+  const off = i - Math.round(i / span) * span, gap = Math.abs(off), pier = gap < 1.45;
+  const block = (v, h, c) => wide ? R(x, y + v, 1, h, c) : R(x + v, y, h, 1, c);
   if (wide) {
-    const rise = Math.sqrt(Math.max(0, offset * (span - offset)));
-    const depth = pier ? 12 : Math.round(12 - rise * 16 / span);
-    R(x, y + 5, 1, 13, 'rgba(0,34,52,.55)');
-    R(x, y + 5, 1, depth, '#603723');
-    R(x, y + 6, 1, depth - 2, i % 4 === 0 ? '#af7548' : '#d99d60');
-    R(x, y + 3 + depth, 1, 1, '#ffdc98');
+    const rise = Math.sqrt(Math.max(0, gap * (span - gap))), depth = Math.round(13 - rise * 16 / span);
+    block(6, 13, 'rgba(0,32,50,.48)');
+    block(6, depth - 1, '#573226');
+    block(6, depth - 3, i % 5 === 0 ? '#a46940' : '#c68c52');
     if (pier) {
-      R(x, y + 6, 1, 10, offset < 0.6 ? '#ffd089' : '#a8673a');
-      R(x, y + 13, 1, 1, '#f6cd93');
-      R(x - 1, y + 17, 3, 1, '#91e7d9');
+      block(7, 10, off < -0.45 ? '#f4ca82' : off > 0.45 ? '#774129' : '#bb7a44');
+      for (const v of [8, 12, 16]) block(v, 1, v === 16 ? '#634337' : '#995532');
+      block(9, 1, '#ffdc95');
+    } else {
+      const key = span / 2 - gap < 0.9;
+      block(3 + depth, 2, key ? '#f6c877' : i % 3 === 0 ? '#aa683d' : '#eab673');
+      block(3 + depth, 1, key ? '#fff2b1' : off < 0 ? '#f3d196' : '#d39656');
+    }
+    if (gap < 2.4) {
+      block(15, 3, off < 0 ? '#a77951' : '#684334'); block(15, 1, '#e7b977');
+      block(17, 1, '#376a6c'); block(18, 1, gap < 1.6 ? '#94ded2' : '#5bb8ad');
+    }
+  } else {
+    block(6, 4, 'rgba(0,31,44,.37)');
+    if (gap < 2.4) { block(7, 2, '#77503a'); block(9, 1, '#91d8cc'); }
+  }
+  // The joints of the two courses fall between one another. Wheels wear
+  // the middle light and leave the chips at the foot of each parapet.
+  block(-7, 14, '#633d2a');
+  for (const v of [-4, 0]) {
+    const upper = v < 0, along = i + (upper ? 3 : 0), pale = along % 12 < 6;
+    const stone = upper ? pale ? '#f6cf8a' : '#eec37b' : pale ? '#deb06d' : '#e8b875';
+    const joint = along % 6 === 0;
+    block(v, 4, joint ? '#ac7747' : stone);
+    block(v, 1, joint ? '#956337' : upper ? '#ffedaf' : '#c5925e');
+    if (!joint && wildHash(x, y, 3060 + v) < 0.72) block(v + (upper ? 1 : 2), 1, upper ? '#ffe2a0' : '#f3cd85');
+  }
+  for (const side of [-6, 4]) {
+    block(side, 1, i % 4 ? '#ffebb0' : '#ce9761');
+    block(side + 1, 1, side < 0 ? '#774432' : '#a1643a');
+    if (pier) {
+      block(side - 2, 4, off > 0.45 ? '#71452e' : off < -0.45 ? '#f5d598' : '#d59759');
+      block(side - 2, 1, off > 0.45 ? '#e4b16d' : '#fff2bb');
     }
   }
-  const block = (a, b, w, h, c) => wide ? R(x + a, y + b, w, h, c) : R(x + b, y + a, h, w, c);
-  block(0, -7, 1, 14, '#683c25');
-  block(0, -6, 1, 12, i % 5 === 0 ? '#b97746' : '#edb978');
-  block(0, -4, 1, 4, (i + 2) % 5 === 0 ? '#cf935b' : '#ffdc92');
-  for (const side of [-6, 4]) {
-    block(0, side, 1, 1, i % 4 === 0 ? '#d39c66' : '#ffebba');
-    block(0, side + 1, 1, 1, '#a2623a');
-    if (pier || edge) {
-      block(0, side - 2, 1, 4, offset < 0.6 ? '#edb574' : '#72442a');
-      block(0, side - 2, 1, 1, '#fff1b8');
+}
+
+// Two sorts of timber crossing, the sleepers of the broad one pinned to
+// the stringers and the poles of the other lashed together. A ford has
+// only the tops of a few flat stones above the current.
+function provCrossing(R, x, y, i, length, wide, style, over) {
+  if (style === 1) { provSpan(R, x, y, i, length, wide); return; }
+  const block = (u, v, w, h, c) => wide ? R(x + u, y + v, w, h, c) : R(x + v, y + u, h, w, c);
+  if (style === 3) {
+    if (!over || i % 5 !== 2) return;
+    const v = Math.floor(wildHash(x, y, 3061) * 3) - 2, pale = i % 10 === 2;
+    block(-2, v - 2, 4, 6, 'rgba(13,61,68,.40)');
+    block(-2, v - 2, 3, 1, '#b7efe0'); block(1, v + 3, 2, 1, '#7fdbd0');
+    block(-2, v, 4, 3, '#695243'); block(-1, v - 1, 3, 3, pale ? '#c6ad87' : '#a7967b');
+    block(-2, v, 1, 2, '#b49e7b'); block(-1, v - 1, 2, 1, '#fbe4ba');
+    block(-1, v + 2, 2, 1, '#8a7359');
+    if (pale) { block(0, v + 4, 2, 1, '#bdb395'); block(-1, v + 5, 2, 1, '#9fe4db'); }
+    return;
+  }
+  const poles = style === 2, bay = length / Math.max(1, Math.round(length / 11));
+  const off = i - Math.round(i / bay) * bay, gap = Math.round(Math.abs(off));
+  const post = gap < 2, seam = i % (poles ? 2 : 3) === 0;
+  if (over) {
+    block(0, 4, 1, wide ? 6 : 4, 'rgba(0,28,38,.42)');
+    if (post) {
+      block(0, 4, 1, wide ? 6 : 3, gap ? '#493226' : '#91603a');
+      block(0, wide ? 10 : 7, 1, 1, '#75c7bd');
+    } else if (wide && gap <= 4) block(0, 9 - gap, 1, 2, '#533720');
+  }
+  block(0, -4, 1, 9, seam ? '#654127' : poles ? '#ac7a42' : i % 3 === 1 ? '#d89d58' : '#bc7a40');
+  if (!seam) {
+    block(0, -3, 1, 2, poles ? '#bd915c' : '#e9b970');
+    block(0, 2, 1, 1, poles ? '#77542c' : '#9c5b2f');
+    if (wildHash(x, y, 3062) < 0.42) block(0, -1, 1, 2, poles ? '#916031' : '#dda157');
+  }
+  if (length > 24 && i === Math.floor(length * 0.6)) block(0, -1, 1, 2, '#493021');
+  for (const v of [-5, 4]) {
+    block(0, v, 1, 2, '#4a301e'); block(0, v, 1, 1, poles ? '#906039' : '#ca8e49');
+    if (post) {
+      block(0, v - 1, 1, 4, off > 0.45 ? '#55361e' : off < -0.45 ? '#a26534' : '#824820');
+      block(0, v - 1, 1, 1, '#fad086'); block(0, v, 1, 1, poles ? '#d2ac68' : '#36251e');
     }
   }
 }
@@ -1244,6 +1304,31 @@ function provPeakCut(R, x, y, tops) {
   for (let i = 0; i < tops.length; i++) if (tops[i]) R(left + i, y - tops[i], 1, tops[i], '#000');
 }
 
+// Follow the actual edge of the road, including the places where the
+// bends have been eased. The wheel runs two dots inside the shoulder.
+// At a fork the ruts wear away in the press of feet.
+function provRoadLight(band, w, x, y, paved, grain) {
+  const i = y * w + x, lane = band[i] === 2;
+  const near = !band[i - 1] || !band[i - w], far = !band[i + 1] || !band[i + w];
+  if (lane) {
+    if (near || far) return near ? -28 : -13;
+    return grain < 0.08 ? -7 : 14;
+  }
+  if (near || far) return paved ? near ? 28 : -49 : near ? -32 : -18;
+  if (paved) {
+    // Stagger the courses. A chipped corner leaves a speck of dark mortar.
+    const row = Math.floor(y / 4), u = x + (row % 2) * 3, col = Math.floor(u / 7);
+    const a = u % 7, b = y % 4, tone = Math.round(wildHash(col, row, 3071) * 22) - 11;
+    if (!a || !b || (a === 6 && b === 3 && grain < 0.3)) return -33;
+    return tone + (b === 1 || a === 1 ? 33 : b === 3 ? -7 : 12);
+  }
+  const shoulder = !band[i - 2] || !band[i + 2] || !band[i - 2 * w] || !band[i + 2 * w];
+  if (shoulder) return grain < 0.13 ? -4 : 16;
+  const wheel = !band[i - 3] || !band[i + 3] || !band[i - 3 * w] || !band[i + 3 * w];
+  if (wheel) return grain < 0.16 ? -8 : -32;
+  return grain < 0.08 ? -9 : grain > 0.9 ? 27 : 8;
+}
+
 // A second, finer pass over the turf, paving and water, before anything stands on them. The big patches of
 // sunlight break up into smaller drifts of grass and flowers. Work in strips like the snow, once a season.
 function* provGround(land, band, se) {
@@ -1280,10 +1365,8 @@ function* provGround(land, band, se) {
         const r = d[i], g = d[i + 1], b = d[i + 2], way = band[y * W + x];
         const grain = wildHash(x, y, 2910);
         if (way && r > g && g > b && r > 108) {
-          // Stagger the joints of the flagstones. The narrower lanes are still beaten earth.
-          const edge = way === 1 && (!band[y * W + x - 1] || !band[y * W + x + 1] || !band[(y - 1) * W + x] || !band[(y + 1) * W + x]);
-          const joint = (x + 2 * Math.floor(y / 3)) % 5 === 0 || y % 3 === 0;
-          const l = edge ? -47 : way === 2 ? -5 : joint ? -18 : y % 3 === 1 ? 32 : 11;
+          const paved = Math.hypot(Math.floor(x / 10) - Math.floor(WILD.TOWN.x / 10), Math.floor(y / 10) - Math.floor(WILD.TOWN.y / 10)) < 9;
+          const l = provRoadLight(band, W, x, y, paved, grain);
           d[i] = r + l + grain * 15; d[i + 1] = g + l + grain * 19; d[i + 2] = b + l * 0.8 + grain * 14;
         } else if (g > b + 18 && g > 66 && g > r - 45 && b <= r + 12) {
           // Keep the colours of the different soils in the shade. The same sun
@@ -1762,9 +1845,11 @@ function* provLandSteps(fresh, se) {
         if (band[i - 1] && band[i + 1] && band[i - PW] && band[i + PW]) continue;      // not on the edge
         const [tx, ty] = tileOf(x, y); if (Math.hypot(tx - tx0, ty - ty0) < 9 || wet(at(tx, ty)) || at(tx, ty) === T_BRIDGE) continue;
         const r = h(x, y, 1701);
-        if (r < (v === 2 ? 0.5 : 0.36)) R(x, y, 1, 1, groundAt(x, y));                                   // grass over the edge of it
-        else if (r > 0.93) R(x, y, 1, 1, h(x, y, 1702) > 0.5 ? '#6f9a48' : '#8aa652');                   // a tuft
-        else if (r > 0.8) R(x, y, 1, 1, tint(roadCol(tx, ty), 0.86));                                    // the rut at the edge, darker
+        if (r < (v === 2 ? 0.31 : 0.29)) R(x, y, 1, 1, groundAt(x, y));
+        else if (r > 0.95) {
+          R(x, y, 1, 1, '#486331');
+          R(x, y - 1, 1, 1, h(x, y, 1702) > 0.5 ? '#acc359' : '#8ba84c');
+        } else if (r > 0.82) R(x, y, 1, 1, tint(roadCol(tx, ty), 0.89));
       } else if (band[i - 1] || band[i + 1] || band[i - PW] || band[i + PW]) {
         const [tx, ty] = tileOf(x, y), k = at(tx, ty); if (wet(k) || k === T_BRIDGE || Math.hypot(tx - tx0, ty - ty0) < 9) continue;
         const r = h(x, y, 1703), lane2 = (band[i - 1] | band[i + 1] | band[i - PW] | band[i + PW]) === 2;
@@ -1843,25 +1928,41 @@ function* provLandSteps(fresh, se) {
         });
       } else {
       { const c = roadMid2(tx, ty); x += c[0] - (tx * 10 + 5); y += c[1] - (ty * 10 + 5); }      // the ribbon is laid already (below): what lies on it follows where it runs
-      if (isLane(tx, ty)) { if (a > 0.7) R(x + 4 + Math.floor(b * 2), y + 4, 1, 1, '#8aa652'); if (a < 0.12) R(x + 3, y + 5, 2, 1, tint(road, 0.86)); continue; }      // a track: a tuft in it, a worn place, nothing more
+      if (isLane(tx, ty)) {
+        const u = x + 4 + Math.floor(b * 2);
+        if (a > 0.72) { R(u, y + 5, 1, 1, '#626c32'); R(u, y + 4, 1, 1, '#98ad4e'); }
+        else if (a < 0.26) { R(u, y + 5, 1, 1, tint(road, 0.79)); R(u, y + 4, 1, 1, tint(road, 1.32)); }
+        continue;
+      }
       if (!paved && dTown >= 9) {
         const ways = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => isRd(at(tx + dx, ty + dy))).length, lanes = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => isLane(tx + dx, ty + dy));
         if (ways >= 3 && !lanes && h(tx, ty, 1601) > 0.25 && ![[1, 0], [0, 1]].some(([dx, dy]) => isRd(at(tx + dx, ty + dy)) && [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([ex, ey]) => isRd(at(tx + dx + ex, ty + dy + ey))).length >= 3))
           posts.push({ y: ty * 10 + 9, d: () => { const sx = tx * 10 + (h(tx, ty, 1602) > 0.5 ? 9 : -1), sy = ty * 10; R(sx - 1, sy + 8, 4, 1, 'rgba(0,0,0,.2)'); R(sx, sy - 3, 1, 12, '#4a3620'); R(sx - 4, sy - 2, 5, 2, '#b89a64'); R(sx - 5, sy - 1, 1, 1, '#b89a64'); R(sx + 1, sy + 1, 5, 2, '#a88a54'); R(sx + 6, sy + 2, 1, 1, '#a88a54'); R(sx - 3, sy - 2, 3, 1, '#d4b884'); R(sx, sy - 4, 1, 1, '#6b4f2c'); } });      // a fingerpost where the ways part: one board to each
       }
       }
-      if (k === T_BRIDGE) { }
-      else if (paved) { R(x + 2 + ((tx + ty) % 2) * 3, y + 2, 1, 6, '#a89f8a'); R(x + 2, y + 4 + ((tx * 3 + ty) % 2), 6, 1, '#a89f8a'); if (a > 0.8) R(x + 3 + Math.floor(b * 3), y + 3, 2, 2, '#d6cfbc'); }      // dressed stone, close to the gate
-      else {
+      if (k === T_ROAD && !paved) {
         const vert = at(tx, ty - 1) === T_ROAD || at(tx, ty + 1) === T_ROAD || at(tx, ty - 1) === T_BRIDGE || at(tx, ty + 1) === T_BRIDGE, r1 = h(tx, ty, 1082), r2 = h(tx, ty, 1083);
-        if (rreg === 'Blackmere') { for (let i = 0; i < 6; i += 2) { if (vert) R(x + 1, y + 2 + i, 8, 1, i % 4 ? '#6b5236' : '#7d6242'); else R(x + 2 + i, y + 1, 1, 8, i % 4 ? '#6b5236' : '#7d6242'); } if (r1 > 0.8) R(x + 3 + Math.floor(r2 * 3), y + 3 + Math.floor(r1 * 10) % 3, 2, 2, '#3d5a52'); }      // logs laid side by side over the wet, one or two gone under
+        if (rreg === 'Blackmere') {      // short logs across the road, their ends sunk in the mud
+          const across = isRd(at(tx - 1, ty)) || isRd(at(tx + 1, ty));
+          const slant = vert || across ? 0 : isRd(at(tx + 1, ty + 1)) || isRd(at(tx - 1, ty - 1)) ? 1 : -1;
+          for (let i = 1; i < 10; i += slant ? 2 : 3) {
+            const u = 1 + Math.floor(h(tx + i, ty, 3068) * 2);
+            if (slant) {
+              for (let q = -2; q <= 2; q++) {
+                const px = x + (slant > 0 ? i : 9 - i) + q, py = y + i - slant * q;
+                if (roadBand[py * TW * 10 + px] !== 1) continue;
+                R(px, py - 1, 1, 1, q === -2 ? '#e0b371' : '#bc8c53'); R(px, py, 1, 1, '#69452a');
+              }
+            } else if (vert) { R(x + u, y + i, 9 - u, 1, '#65452b'); R(x + u, y + i - 1, 7 - u, 1, '#ba8852'); }
+            else { R(x + i, y + u, 1, 9 - u, '#65452b'); R(x + i - 1, y + u, 1, 7 - u, '#ba8852'); }
+          }
+        }
         else if (rreg === 'The High Fells') { for (let q = 0; q < 2 + Math.floor(r1 * 2); q++) { const sx = x + 2 + Math.floor(h(tx, ty, 1084 + q) * 5), sy = y + 2 + Math.floor(h(tx, ty, 1088 + q) * 5); R(sx, sy, 2, 1, '#c4c8cc'); R(sx, sy + 1, 2, 1, '#7a7e84'); } }                                                                                          // a track over bare rock
         else if (rreg === 'The Long Meadows') { for (let i = 0; i < 10; i += 2) if (h(tx + i, ty, 1092) > 0.3) { if (vert) R(x + 4 + (i % 4 ? 1 : 0), y + i, 1, 2, '#8aa652'); else R(x + i, y + 4 + (i % 4 ? 1 : 0), 2, 1, '#8aa652'); } }                                                                              // two ruts, and grass down the middle
         else if (rreg === 'Greywood') { for (let q = 0; q < 3; q++) R(x + 2 + Math.floor(h(tx, ty, 1084 + q) * 6), y + 2 + Math.floor(h(tx, ty, 1088 + q) * 6), 1, 1, ['#b45f2c', '#d4a43a', '#6b4f2c'][q]); if (r1 > 0.85) R(x + 2, y + 4 + Math.floor(r2 * 2), 5, 1, '#5a4326'); }                                              // leaves down on it, and a root across
         else if (rreg === 'The Salt Shore') { R(x + 2 + Math.floor(r1 * 3), y + 3 + Math.floor(r2 * 4), 3, 1, '#ead8a4'); if (r1 > 0.7) R(x + 3 + Math.floor(r2 * 4), y + 5, 1, 1, '#f4ece0'); }                                                                                                                              // sand, and a shell trodden in
-        else if (rreg === 'The Quarry Hills') { for (let q = 0; q < 3; q++) R(x + 2 + Math.floor(h(tx, ty, 1084 + q) * 6), y + 2 + Math.floor(h(tx, ty, 1088 + q) * 6), 1, 1, '#f2eee2'); if (vert) { R(x + 3, y, 1, 10, '#b0a88e'); R(x + 6, y, 1, 10, '#b0a88e'); } else { R(x, y + 3, 10, 1, '#b0a88e'); R(x, y + 6, 10, 1, '#b0a88e'); } }      // chippings, and the ruts the stone carts cut
+        else if (rreg === 'The Quarry Hills') { for (let q = 0; q < 3; q++) R(x + 2 + Math.floor(h(tx, ty, 1084 + q) * 6), y + 2 + Math.floor(h(tx, ty, 1088 + q) * 6), 1, 1, '#f2eee2'); }      // pale chippings from the stone carts
         else if (rreg === 'The Barrow Downs') { if (r1 > 0.5) { R(x + 2 + Math.floor(r2 * 3), y + 3 + Math.floor(r1 * 10) % 3, 3, 2, '#e6e2d2'); } }                                                                                                                                                                      // the chalk showing through
-        if (a > 0.6) R(x + 3 + Math.floor(b * 4), y + 3 + Math.floor(a * 3), 2, 1, tint(road, 0.9)); if (a < 0.2) R(x + 4, y + 5, 1, 2, tint(road, 1.1));       // ruts
         const e = h(tx, ty, 45);
         if (e > 0.94) { R(x + 3, y + 4, 4, 2, '#8fa8b8'); R(x + 4, y + 4, 2, 1, '#b8ccd8'); }                                                           // a puddle
         else if (e > 0.88 && dTown > 40) { R(x + 4, y + 2 + Math.floor(b * 4), 1, 2, '#8a9a4a'); R(x + 5, y + 4 + Math.floor(a * 3), 1, 2, '#93a85c'); }      // grass coming up the middle, far from anywhere
@@ -2529,33 +2630,14 @@ function* provLandSteps(fresh, se) {
     if (straight === 'h') { A = [Math.min(...bxs) - 1, bys[0]]; Z = [Math.max(...bxs) + 1, bys[0]]; }
     else if (straight === 'v') { A = [bxs[0], Math.min(...bys) - 1]; Z = [bxs[0], Math.max(...bys) + 1]; }
     const legs = [[A, Z]]; if (!straight) for (const e of ends) if (e !== A && e !== Z && Math.min(Math.hypot(e[0] - A[0], e[1] - A[1]), Math.hypot(e[0] - Z[0], e[1] - Z[1])) > 2) legs.push([e, [Math.round((A[0] + Z[0]) / 2), Math.round((A[1] + Z[1]) / 2)]]);      // a third road coming onto it: a spur to the middle
-    const ST = [{ deck: '#ae7039', line: '#754428', rail: '#5f4622', lit: '#deaa61', post: '#4a3620' }, null, { deck: '#6b4f2c', line: '#5a4326', rail: '#3a2a1c', lit: '#a07647', post: '#3a2a1c' }][B.style] || null;
     for (const [P, Q] of legs) {
       // from the edge of the one road tile to the edge of the other, so that it stands on both banks
       const ax = P[0] * 10 + 5, ay = P[1] * 10 + 5, zx = Q[0] * 10 + 5, zy = Q[1] * 10 + 5, wide = Math.abs(zx - ax) >= Math.abs(zy - ay), n = Math.max(Math.abs(zx - ax), Math.abs(zy - ay)), sx = Math.sign(zx - ax), sy = Math.sign(zy - ay);
       feats.push({ y: Math.min(ay, zy) - 6, d: () => {
         for (let i = 3; i <= n - 3; i++) {
           const u = wide ? ax + sx * i : Math.round(ax + (zx - ax) * i / n), v = wide ? Math.round(ay + (zy - ay) * i / n) : ay + sy * i, over = wet(at(Math.floor(u / 10), Math.floor(v / 10))) || at(Math.floor(u / 10), Math.floor(v / 10)) === T_BRIDGE;
-          if (B.style === 1) { provSpan(R, u, v, i - 3, n - 6, wide); continue; }
-          if (!ST) {                           // a ford: flat stones set in the shallows, one after another
-            if (!over) continue;
-            if (i % 4 === 0) { const off = Math.floor(h(u, v, 601) * 5) - 2, sw = 3 + Math.floor(h(u, v, 609) * 2), px = wide ? u : u + off - 1, py = wide ? v + off - 1 : v; R(px - 1, py + 2, sw + 2, 2, 'rgba(230,243,250,.45)'); R(px, py, sw, 3, i % 8 ? '#a39a8a' : '#b5ad9c'); R(px, py, sw, 1, '#d0c8b6'); R(px, py + 3, sw, 1, 'rgba(0,30,60,.3)'); }
-            else if (i % 4 === 2) R(wide ? u : u + 3, wide ? v + 3 : v, 2, 1, 'rgba(230,243,250,.5)');
-            continue;
-          }
-          const plank = B.style === 2 ? (i % 2 ? ST.line : ST.lit) : i % 3 === 0 ? ST.line : ST.deck;
-          if (wide) {
-            if (over) R(u, v + 5, 1, 2, 'rgba(0,20,40,.28)');
-            if (over && i % 10 === 5) R(u, v + 4, 2, 3, ST.post);                                              // a trestle, or a pier, standing in the water
-            R(u, v - 4, 1, 9, plank); R(u, v - 4, 1, 1, ST.rail); R(u, v + 4, 1, 1, ST.rail);
-            if (i % 10 === 5) { R(u, v - 5, 1, 2, ST.post); R(u, v + 3, 1, 2, ST.post); }                        // the posts of the rail
-          } else {
-            if (over) R(u + 5, v, 2, 1, 'rgba(0,20,40,.28)');
-            R(u - 4, v, 9, 1, plank); R(u - 4, v, 1, 1, ST.rail); R(u + 4, v, 1, 1, ST.rail);
-            if (i % 10 === 5) { R(u - 5, v, 2, 1, ST.post); R(u + 4, v, 2, 1, ST.post); }
-          }
+          provCrossing(R, u, v, i - 3, n - 6, wide, B.style, over);
         }
-        if (ST && B.style === 0 && n > 30) { const i = Math.floor(n * 0.6), u = wide ? ax + sx * i : Math.round(ax + (zx - ax) * i / n), v = wide ? Math.round(ay + (zy - ay) * i / n) : ay + sy * i; R(u - 1, v - 1, 2, 2, '#4a3620'); }      // a plank gone
       } });
     }
   }
@@ -4244,10 +4326,35 @@ function giveWay(C) {
   if (!wildWalk(nx, ny)) return C;
   C.x = nx; C.y = ny; return C;
 }
-// Dust, off a dry road, behind wheels and hooves: so far back along the way (tail), and hanging a moment before it goes.
+// Follow the bend behind the column's cart. Beyond the last mark still
+// kept for it, carry on in the direction of the last few steps.
+function provCartBack(tr, ci, back) {
+  for (let j = Math.min(ci, tr.length - 2); j < tr.length - 1; j++) {
+    const a = tr[j], b = tr[j + 1], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+    if (d < 0.01) continue;
+    if (j < ci) back += d;
+    if (back <= d || j === tr.length - 2) return { x: a.x + dx * back / d, y: a.y + dy * back / d };
+    back -= d;
+  }
+  return tr[ci];
+}
+
+// The foot throws up a few grains. The dust opens out as it rises,
+// warm underneath and lit on top, and drifts a little to the east.
 function provDust(R, along, tail, T, quick) {
-  const p0 = along(-tail); provAt(p0.x, p0.y - 0.5, 6, 'flat');
-  for (let i = 0; i < 4; i++) { const q = (T * 0.8 * quick + i / 4) % 1, p = along(-tail - q * 12 * quick); R(p.x - 2 + Math.sin(q * 5 + i * 2) * 2, p.y - 1 - q * 7, 2 + Math.round(q * 2), 1 + Math.round(q * 1.4), 'rgba(242,232,206,' + (0.6 * (1 - q)).toFixed(2) + ')'); }      // paler than the road it comes off, or it would not be seen against it
+  const p0 = along(-tail);
+  provAt(p0.x, p0.y - 0.5, 6, 'flat');
+  for (let i = 0; i < 5; i++) {
+    const q = (T * 0.84 * quick + i / 5) % 1, p = along(-tail - q * 14 * quick);
+    if (wildTile(p.x, p.y) !== T_ROAD || !wildSeen(p.x, p.y) || inTownWalls(p.x, p.y)) continue;
+    const x = Math.round(p.x + Math.sin(q * 5 + i * 2) * 2 + q * q * 4), y = Math.round(p.y - q * (i % 2 ? 7 : 10));
+    const w = 1 + Math.round(q * 3), a = Math.round(16 * (1 - q)) / 16;
+    if (!a || !wildSeen(x - w, y - 2) || !wildSeen(x + w, y - 2) || !wildSeen(x - w, y + 1) || !wildSeen(x + w, y + 1)) continue;
+    R(x - w, y, 2 * w, 1, 'rgba(235,190,114,' + a * 0.65 + ')');
+    R(x - w, y - 1, w + 1, 1, 'rgba(255,245,213,' + a * 0.88 + ')');
+    if (q > 0.22) R(x, y - 2, w, 1, 'rgba(255,233,193,' + a * 0.5 + ')');
+    if (q < 0.45) R(x + w, y + 1, 1, 1, 'rgba(140,88,42,' + a * 0.8 + ')');
+  }
 }
 // Birds put up by the column as it goes: out of a wood, a covey out of the long grass, duck off the marsh. They are
 // remembered (prov.flush) for the few seconds they are in sight: where they rose, when, and which way they went.
@@ -6282,7 +6389,7 @@ function provStep(dt) {
     if (knew !== undefined && prov.known > knew) SFX.ui('discover');
     prov.stepT = (prov.stepT || 0) - dt; if (prov.stepT <= 0) { prov.stepT = 0.34; SFX.ui('march'); }
     { const tk = prov.tracks || (prov.tracks = []), was = tk[tk.length - 1];      // and leaves its track behind it (provTracks)
-      if (!was || Math.hypot(was.x - F.x, was.y - F.y) > 4) { tk.push({ x: F.x, y: F.y, t: performance.now(), snow: (prov.white || 0) > 0.2, wet: (prov.wetNow || 0) > 0.3 }); if (tk.length > 520) tk.shift(); } }
+      if (!was || Math.hypot(was.x - F.x, was.y - F.y) > 4) { tk.push({ x: F.x, y: F.y, t: performance.now(), step: was ? was.step + 1 : 0, snow: (prov.white || 0) > 0.2, wet: (prov.wetNow || 0) > 0.3 }); if (tk.length > 520) tk.shift(); } }
     prov.flushIn = (prov.flushIn === undefined ? 30 : prov.flushIn) - moved; if (prov.flushIn <= 0) { prov.flushIn = 50 + Math.random() * 70; provFlush(F.x, F.y); }      // every so often it puts something up
   }
   // roaming bands: they wander their own ground; outlaws stronger than the column come for it if it strays close
@@ -6989,6 +7096,28 @@ function provSeason(ctx, x0, y0, w, h, step, wx) {
     else if (k === T_PEAK || k === T_HILL ? v > 0.25 : k === T_FOREST ? v > 0.6 : (k === T_GRASS || k === T_MEADOW || k === T_ROAD) && v > 0.82) { ctx.fillStyle = k === T_PEAK || k === T_HILL ? 'rgba(250,252,255,.8)' : 'rgba(244,248,252,.6)'; ctx.fillRect(px, py, k === T_PEAK || k === T_HILL ? 3 : 2, 1); }
   }
 }
+// A wheel can be over the bank while its fellow is still on the bridge.
+// Test the ground at the mark, right out to the rim of each wheel.
+function provTrackDot(R, u, v, col) {
+  const x = Math.round(u), y = Math.round(v);
+  if (!wildSeen(x, y) || inTownWalls(x, y)) return;
+  const k = wildTile(x, y);
+  if (k !== T_BRIDGE && k !== T_WATER) R(x, y, 1, 1, col);
+}
+
+// A boot leaves heel and toe in line with the stride. A hoof leaves
+// two points abreast and the round of its toe ahead of them.
+function provPrint(R, x, y, dx, dy, col, hoof) {
+  const u = Math.round(dx), v = Math.round(dy);
+  x = Math.round(x); y = Math.round(y);
+  provTrackDot(R, x + u, y + v, col);
+  if (hoof && u && v) {
+    provTrackDot(R, x + u, y, col); provTrackDot(R, x, y + v, col);
+  } else if (hoof) {
+    provTrackDot(R, x - v, y + u, col); provTrackDot(R, x + v, y - u, col);
+  } else provTrackDot(R, x, y, col);
+}
+
 // Where the column has gone, for a while: two files of feet and the ruts of its cart. Dark in snow, and plain there;
 // plain too in sand, in the long grass it has trodden down, in the marsh and on wet ground; hardly to be seen on turf;
 // and nothing on a dry road or under trees. It fades in half a minute. (prov.tracks: where it was, when, and whether
@@ -7002,31 +7131,43 @@ function provTracks(ctx, R, inView) {
   // last: they begin under it and not under him (cartBack: how far behind him it is, by the way the column came).
   // Each rut is one unbroken line, drawn from each point of the track to the next so that it goes round a turn as the
   // wheel did; the two are as far apart as the cart's wheels when it is seen end on, and closer when it goes across.
-  // Where the cart has been the feet are single dots between its ruts, since marks reaching from rut to rut made the
-  // track a ladder.
+  // The marks between the wheels are kept narrow. The foot stays where it
+  // fell when the oldest part of the trail fades out of sight.
+  const mounts = G.fac && G.fac.stables;
   const tr = prov.trail || [], F = G.field, head = tk[tk.length - 1], men = Math.min(4, G.roster.filter(g => !g.away).length), ci = Math.min(tr.length - 1, 4 + men * 2);
   let cartBack = (4 + men * 2) * 5.5;
   if (tr.length > 3) { cartBack = Math.hypot(F.x - tr[0].x, F.y - tr[0].y); for (let j = 0; j < ci; j++) cartBack += Math.hypot(tr[j].x - tr[j + 1].x, tr[j].y - tr[j + 1].y); }
-  const join = (a, b, col) => { const dx = b[0] - a[0], dy = b[1] - a[1], n = Math.max(Math.abs(dx), Math.abs(dy)); if (n > 14) return; for (let s = 1; s <= n; s++) R(a[0] + Math.round(dx * s / n), a[1] + Math.round(dy * s / n), 1, 1, col); };
+  const join = (a, b, col) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], n = Math.max(Math.abs(dx), Math.abs(dy));
+    if (n > 14) return;
+    for (let s = 1; s < n; s++) provTrackDot(R, a[0] + dx * s / n, a[1] + dy * s / n, col);
+  };
   let ahead = Math.hypot(F.x - head.x, F.y - head.y), A = null, B = null;      // (ahead: how far the lanista has gone on from this point of the track. A, B: where each rut was at the point after this one)
   for (let i = tk.length - 1; i >= 1; i--) {
     const p = tk[i], q = tk[i - 1], dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy), on = ahead;
     if (d > 12) { ahead = 1e9; A = B = null; continue; }      // (it was set down somewhere else between the two: what lies before that, the cart has long since gone over)
     ahead += d;
     if (d < 0.01) continue;
-    if (!inView(p.x, p.y, 8)) { A = B = null; continue; }
+    if (!inView(p.x, p.y, 8) || !wildSeen(p.x, p.y)) { A = B = null; continue; }
     const k = wildTile(p.x, p.y), age = 1 - (now - p.t) / TRACK_LIFE;
     // (in snow, on the road itself, the snow is trodden thin and what shows is the wet earth; off it, the blue of a hollow in snow: as for everyone else's track, rutTrail)
     const [col, strong, ruts] = k === T_BRIDGE || k === T_WATER || inTownWalls(p.x, p.y) ? [null, 0, false] : p.snow && k !== T_FOREST ? [k === T_ROAD ? '#3e2e20' : '#46587a', 0.6, true] : k === T_SAND ? ['#7a6032', 0.5, true] : k === T_MEADOW ? ['#2c4c22', 0.4, false] : k === T_MARSH ? ['#22302a', 0.45, true] : p.wet && (k === T_ROAD || k === T_GRASS || k === T_HILL) ? ['#3c2c1a', 0.4, true] : k === T_GRASS || k === T_HILL ? ['#2c4c22', 0.2, false] : [null, 0, false];
     if (!col) { A = B = null; continue; }
-    const px = -dy / d, py = dx / d, side = i & 1 ? 1 : -1, x = Math.round(p.x), y = Math.round(p.y);
+    const px = -dy / d, py = dx / d, side = p.step & 1 ? 1 : -1, x = Math.round(p.x), y = Math.round(p.y);
     ctx.globalAlpha = Math.round(age * strong * 16) / 16;
     const carted = ruts && on >= cartBack;
-    if (carted) R(Math.round(x + px * side), Math.round(y + 0.5 + py * 0.5 * side), 1, 1, col);
-    else { R(x + px * 2 * side - 1, y + py * 2 * side, 2, 1, col); if (i % 3 === 0) R(x - px * 3 * side, y - py * 3 * side + 1, 1, 1, col); }
+    if (carted) provTrackDot(R, x + px * side, y + 0.5 + py * 0.5 * side, col);
+    else {
+      provPrint(R, x + px * 2 * side, y + py * 2 * side, py, -px, col, mounts);
+      if (p.step % 3 === 0) provTrackDot(R, x - px * 3 * side, y - py * 3 * side + 1, col);
+    }
     if (!carted) { A = B = null; continue; }
     const a = [Math.ceil(x + px * 3.5 - 0.5), Math.round(y + 0.5 + py * 1.5)], b = [Math.ceil(x - px * 3.5 - 0.5), Math.round(y + 0.5 - py * 1.5)];
-    R(a[0], a[1], 1, 1, col); R(b[0], b[1], 1, 1, col);
+    provTrackDot(R, a[0], a[1], col); provTrackDot(R, b[0], b[1], col);
+    if (p.snow) {
+      const wheel = side > 0 ? a : b;
+      provTrackDot(R, wheel[0] + px * side, wheel[1] + py * side, '#f6f4de');
+    }
     if (A) { join(a, A, col); join(b, B, col); }
     A = a; B = b;
   }
@@ -7051,7 +7192,7 @@ function provRuts(ctx, T, R, inView) {
       let C;
       if (feast) { const P = occasionAt(W, T, sp, occ.phase); if (P.d < 0 || P.d > W.total) continue; const at = wayAt(W, P.d); C = { x: at.x, y: at.y, d: P.d, leg: P.home ? 3 : 1, moving: false, along: off => wayOn(W, P.d + (P.home ? -off : off)) }; }      // (an occasion goes its own way: see occasionAt. No track while whoever leads it is out of sight.)
       else C = shuttleAt(W, T, sp, TRAVEL_HALT, hv(2));
-      rutTrail(ctx, R, inView, deep, C, C.leg === 1 ? C.d : C.leg === 3 ? W.total - C.d : 1e9, W.total, sp, RUT_ROW[kind] ? { row: RUT_ROW[kind] } : { many: feast || kind === 'mules' || kind === 'soldiers' || kind === 'herdsman' || kind === 'litter' || kind === 'family' });
+      rutTrail(ctx, R, inView, deep, C, C.leg === 1 ? C.d : C.leg === 3 ? W.total - C.d : 1e9, W.total, sp, RUT_ROW[kind] ? { row: RUT_ROW[kind] } : { hoof: kind === 'rider' || kind === 'mules', many: feast || kind === 'mules' || kind === 'soldiers' || kind === 'herdsman' || kind === 'litter' || kind === 'family' });
     }
   });
   // The miller's cart, on the mill road; and whoever carries the trade of the province (drawTrade), each where the
@@ -7087,27 +7228,46 @@ function rutTrail(ctx, R, inView, deep, C, since, total, sp, o) {
   // back to the road's own line within a few steps.
   let cartAt = 0, dip = 0;
   if (wheels) { const row = o.row.map(([off, h]) => ({ off, h })), slant = rowFar(row, C.along); cartAt = row.find(q => q.off === o.row[0][0]).far; dip = 2 * Math.min(1, slant * 2); }
-  const mark = (off, a) => {      // one step of it, so far along his road from where he is (behind him: less than nothing)
-    const p = C.along(off), q = C.along(off - 2), dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy); if (d < 0.01 || !inView(p.x, p.y, 6) || inTownWalls(p.x, p.y) || !wildSeen(p.x, p.y)) return;
+  const mark = (off, a, step, back) => {
+    const p = C.along(off), q = C.along(off + (back ? 2 : -2)), dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy); if (d < 0.01 || !inView(p.x, p.y, 6) || inTownWalls(p.x, p.y) || !wildSeen(p.x, p.y)) return;
     const k = wildTile(p.x, p.y); if (k === T_BRIDGE || k === T_WATER) return;
     const col = k === T_ROAD ? '#3e2e20' : '#46587a';      // (on the road itself the snow is trodden thin, and what shows in a rut is the wet earth; off it, the blue of a hollow in snow)
-    const px = -dy / d, py = dx / d, x = Math.round(p.x), y = Math.round(p.y), step = Math.round(Math.abs(off) / 2), side = step & 1 ? 1 : -1;
+    const px = -dy / d, py = dx / d, x = Math.round(p.x), y = Math.round(p.y), side = step & 1 ? 1 : -1;
     ctx.globalAlpha = Math.round(a * deep * 16) / 16; if (!ctx.globalAlpha) return;
     if (wheels) {      // (the ruts unbroken: a dot at each step and one between. Ahead of the cart there are only the beast's feet, unless it is what he left coming the other way.)
-      if (off <= cartAt || off > 0) { const low = off > 0 ? 0 : Math.round(dip * Math.max(0, 1 - (cartAt - off) / 14)); for (const half of [0, 0.5]) for (const s of [-g, g]) R(x - dx * half + px * s, y + low - dy * half + py * s, 1, 1, col); }
-      if (step % 2 === 0) R(x + px * side, y + py * side, 1, 1, col);
+      if (off <= cartAt || off > 0) {
+        const low = off > 0 ? 0 : Math.round(dip * Math.max(0, 1 - (cartAt - off) / 14));
+        for (const half of [0, 0.5]) for (const s of [-g, g]) provTrackDot(R, x - dx * half + px * s, y + low - dy * half + py * s, col);
+      }
+      if (step % 2 === 0) {
+        const foot = step % 4 ? 1 : -1;
+        provPrint(R, x + px * foot, y + py * foot, py, -px, col, true);
+      }
     }
     else if (many) {
-      R(x + px * 2 * side, y + py * 2 * side, 1, 1, col); if (step % 3 === 0) R(x - px * 2 * side, y - py * 2 * side, 1, 1, col);
-      if (o.wide) { R(x - px * 4 * side, y - py * 4 * side, 1, 1, col); if (step % 2 === 0) R(x + px * 5 * side, y + py * 5 * side, 1, 1, col); }      // (a flock: as wide as the sheep go)
-      if (o.drag && (o.drag < 0 ? off <= -24 : off > 0)) for (const half of [0, 0.5]) R(x - dx * half, y - dy * half, 1, 1, col);      // the furrow of the log
+      provPrint(R, x + px * 2 * side, y + py * 2 * side, py, -px, col, o.hoof || o.wide);
+      if (step % 3 === 0) provTrackDot(R, x - px * 2 * side, y - py * 2 * side, col);
+      if (o.wide) { provTrackDot(R, x - px * 4 * side, y - py * 4 * side, col); if (step % 2 === 0) provTrackDot(R, x + px * 5 * side, y + py * 5 * side, col); }
+      if (o.drag && (o.drag < 0 ? off <= -24 : off > 0)) for (const half of [0, 0.5]) provTrackDot(R, x - dx * half, y - dy * half, col);
     }
-    else if (step % 2 === 0) R(x + px * ((step >> 1) & 1 ? 1 : -1), y + py * ((step >> 1) & 1 ? 1 : -1), 1, 1, col);
+    else if (step % 2 === 0) {
+      const foot = step % 4 ? 1 : -1;
+      provPrint(R, x + px * foot, y + py * foot, py, -px, col, o.hoof);
+    }
   };
-  for (let off = 2, far = Math.min(RUT_REACH, since, total); off <= far; off += 2) mark(-off, 1 - off / RUT_REACH);
-  if (old > 0) for (let was = Math.ceil(since / 2) * 2 + 2; was < RUT_REACH; was += 2) mark(was - since, (1 - was / RUT_REACH) * old);
-  if (wheels && cartAt > 0) for (let on = 0; on <= cartAt; on += 2) mark(on, 1);      // (a cart that is pushed: its ruts run on under the man to where its wheel is)
-  if (o.ahead) for (let on = 0; on <= o.ahead; on += 2) mark(on, 1);      // (a flock, reckoned from whoever comes last in it: trodden all the way up to whoever leads)
+  // Count the steps from the start of the journey. A heel stays planted
+  // as its owner walks on. The older prints face the way he came.
+  const walked = Math.min(since, total), front = Math.max(0, cartAt, o.ahead || 0);
+  for (let step = Math.floor((walked + front) / 2); step >= 0; step--) {
+    const off = step * 2 - walked;
+    if (off <= -RUT_REACH) break;
+    mark(off, 1 + Math.min(0, off) / RUT_REACH, step, false);
+  }
+  if (old > 0) for (let step = Math.ceil((total - since) / 2) - 1; step >= 0; step--) {
+    const was = total - step * 2;
+    if (was >= RUT_REACH) break;
+    mark(was - since, (1 - was / RUT_REACH) * old, step, true);
+  }
 }
 // Snow on what is not part of the painted land: the town, and the places you have found. Each is drawn afresh every
 // frame, so the snow painted into the winter's land (snowLie) cannot lie on it. Instead its picture is drawn once on
@@ -7262,7 +7422,7 @@ function provMovers(ctx, T, R, inView) {
   }
   // the column: the men strung out behind, the mule cart last, you in front
   const men = G.roster.filter(g => !g.away).slice(0, 4), tr = prov.trail, easy = !prov.moving && (prov.still || 0) > 2.5;      // (easy: halted long enough that the men stop facing the way they were going, and look about them; the lanista turns to you)
-  const cart = tr[Math.min(tr.length - 1, 4 + men.length * 2)] || { x: F.x - 14, y: F.y };
+  const ci = Math.min(tr.length - 1, 4 + men.length * 2), cart = tr[ci] || { x: F.x - 14, y: F.y };
   const folk = [];
   if (tr.length > 3) folk.push({ x: cart.x, y: cart.y, wide: 8, draw: () => { R(cart.x - 6, cart.y + 1, 13, 2, 'rgba(0,0,0,.25)'); R(cart.x - 5, cart.y - 6, 10, 5, '#8a6a3a'); R(cart.x - 5, cart.y - 7, 10, 1, '#a8834a'); R(cart.x - 4, cart.y - 10, 8, 3, '#d9c9a0'); R(cart.x - 5, cart.y - 1, 3, 3, '#3a2a1c'); R(cart.x + 2, cart.y - 1, 3, 3, '#3a2a1c'); } });
   const mounts = (G.fac && G.fac.stables) | 0;      // with stables the school rides: and the better the stables, the better the horses are turned out
@@ -7331,7 +7491,7 @@ function provMovers(ctx, T, R, inView) {
     return;
   }
   for (const f of folk) { provAt(f.x, f.y, f.wide, 'ink').folk = true; const gk = gateEnter(ctx, f.x, f.y); if (gk >= 0) { f.draw(); gateLeave(ctx, gk); } }      // (its cart is of a size with its men)
-  if (prov.dry && prov.moving && tr.length > 3 && wildTile(cart.x, cart.y) === T_ROAD) { const ux = cart.x - F.x, uy = cart.y - F.y, n = Math.hypot(ux, uy) || 1; provDust(R, off => ({ x: cart.x - ux / n * off, y: cart.y - uy / n * off }), 8, T, 1); }      // the column's own, behind its cart
+  if (prov.dry && prov.moving && tr.length > 3 && wildTile(cart.x, cart.y) === T_ROAD) provDust(R, off => provCartBack(tr, ci, -off), 8, T, 1);
 }
 // The runs of a piece of the land that the wind may move: in each row of it, every stretch of dots with nothing firm
 // in it (firm: see provLandSteps), as the row, where the stretch begins and where it ends, three numbers to each. Null
