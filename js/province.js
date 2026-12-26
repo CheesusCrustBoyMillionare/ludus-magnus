@@ -8077,6 +8077,133 @@ function provDial(ctx, x, y) {
   ctx.fillStyle = '#2a2418'; ctx.fillRect(x + 64, y + 19, 28, 5); ctx.fillStyle = p > 0.86 ? '#e2695c' : '#e0aa3e'; ctx.fillRect(x + 64, y + 19, Math.round(28 * (1 - p)), 5);
 }
 
+// Count back from the destination so the studs stay put as the column passes them.
+// Lay the order over the parchment as well. The survey stops at the hollow studs.
+function provMarchInk(ctx, T, draw, inView, sites) {
+  const path = prov.path, F = G.field;
+  if (!path || !path.length) return;
+  const end = path[path.length - 1], ink = '#381d16', gold = '#ffbf36', light = '#fff2ae';
+  for (let i = path.length - 2; i >= 0; i--) {
+    const a = path[i], x = Math.round(a.x), y = Math.round(a.y);
+    if (!inView(x, y, 5)) continue;
+    const arrow = (path.length - 1 - i) % 2 === 0;
+    if (!arrow && (Math.hypot(a.x - F.x, a.y - F.y) < 7 || Math.hypot(a.x - end.x, a.y - end.y) < 14)) continue;
+    provDry(ctx, x - 3, y - 3, 7, 7);
+    if (arrow) {
+      const b = path[i + 1];
+      wayArrow((u, v) => draw(u - 1, v - 1, 3, 3, ink), x, y, b.x - a.x, b.y - a.y, ink, 1);
+    } else {
+      const known = wildSeen(a.x, a.y);
+      draw(x - 2, y - 1, 5, 3, ink); draw(x - 1, y - 2, 3, 5, ink);
+      draw(x - 1, y - 1, 3, 3, known ? gold : light);
+      if (known) draw(x - 1, y - 1, 2, 2, light);
+      else draw(x, y, 1, 1, ink);
+    }
+  }
+  const R = (x, y, w, h, c) => { if (inView(x, y, 1)) draw(x, y, w, h, c); };
+  wayArrows(R, prov.path, 2);
+  const x = Math.round(end.x), y = Math.round(end.y);
+  if (!inView(x, y, 18)) return;
+  // Fold the sight down to the stud before the party steps onto it.
+  const left = Math.hypot(end.x - F.x, end.y - F.y);
+  if (left < 12) {
+    if (left >= 5) { provDry(ctx, x - 2, y - 2, 5, 5); R(x - 2, y - 2, 5, 5, ink); R(x - 1, y - 1, 3, 3, '#ff7636'); R(x, y, 1, 1, light); }
+    return;
+  }
+  // Leave a place, or the cross on a clue, clear inside the four corners.
+  const place = sites.some(s => s.x === end.x && s.y === end.y && siteKnown(s));
+  const r = (place ? 14 : 7) + (Math.sin(T * 5) > 0 ? 1 : 0), h = place ? 10 : r;
+  const cy = y - (place ? 6 : 0);
+  provDry(ctx, x - r - 2, cy - h - 2, 2 * r + 5, 2 * h + 5);
+  for (const dx of [-1, 1]) for (const dy of [-1, 1]) {
+    const px = x + dx * r, py = cy + dy * h;
+    const u = px - (dx > 0 ? 3 : 0), v = py - (dy > 0 ? 3 : 0);
+    R(u - 1, py - 1, 6, 3, ink); R(px - 1, v - 1, 3, 6, ink);
+    R(u, py, 4, 1, gold); R(px, v, 1, 4, gold); R(px, py, 1, 1, light);
+  }
+  if (!place) {
+    R(x - 3, y - 1, 7, 3, ink); R(x - 1, y - 3, 3, 7, ink);
+    R(x - 2, y - 2, 5, 5, ink); R(x - 2, y - 1, 5, 3, '#cc4827');
+    R(x - 1, y - 2, 3, 5, '#ff7636'); R(x - 1, y - 1, 2, 2, light);
+  }
+}
+// The wax beside a visited place is on the map. It does not take snow or turn
+// to ash with the walls of a camp. Grey wax marks a place laid waste.
+function provVisit(R, x, y, gone, k = 1) {
+  const S = (i, j, w, h, c) => R(x + i * k, y + j * k, w * k, h * k, c);
+  const rim = gone ? '#aa9e8c' : '#e0a443', dark = '#301810';
+  S(-5, -3, 11, 7, dark); S(-3, -5, 7, 11, dark);
+  S(-4, -3, 9, 7, rim); S(-3, -4, 7, 9, rim);
+  S(-4, -2, 9, 5, dark); S(-3, -3, 7, 7, gone ? '#4c423f' : '#722620');
+  for (const [i, j] of [[-3, -1], [-2, 0], [-1, 1], [0, 0], [1, -1], [2, -2], [3, -3]]) S(i, j, 1, 2, gone ? '#eee5cf' : '#fff19b');
+}
+function provQuestMark(R, T, x, y, unseen) {
+  const ink = '#371909', gold = '#ffbd32', top = y - (22 + Math.round(Math.sin(T * 5)));
+  const S = (i, j, w, h, c) => R(x + i, top + j, w, h, c);
+  S(-4, -6, 9, 11, ink); S(-5, -4, 11, 7, ink); S(-2, 5, 5, 1, ink); S(-1, 6, 3, 1, ink);
+  S(-3, -5, 7, 9, gold); S(-4, -3, 9, 6, gold); S(-1, 4, 3, 1, gold);
+  S(-3, -5, 7, 1, '#fff2a8'); S(-3, -4, 1, 5, '#ffe287');
+  S(-1, -4, 3, 3, ink); S(0, -1, 1, 1, ink); S(-1, 1, 3, 2, ink);
+  if (unseen) provClue(R, x, y, 1);
+}
+function provClue(R, x, y, k) {
+  for (let i = -4; i <= 4; i++) {
+    R(x + i * k - k, y + i * k - k, 3 * k, 2 * k, '#8a2a20');
+    R(x + i * k - k, y - i * k - k, 3 * k, 2 * k, '#8a2a20');
+  }
+}
+// The same little slip gives the walking time over any ground. A fold of
+// blank parchment stands in for the ground the column has yet to see.
+function provGroundGlyph(R, tile) {
+  const pale = '#ffe8a5', green = '#98bf62', blue = '#7fc5da';
+  if (tile === null) {
+    R(1, 0, 5, 7, '#d5ac71'); R(6, 2, 2, 5, '#d5ac71'); R(5, 1, 2, 2, pale);
+    R(2, 2, 2, 1, '#986738'); R(3, 4, 3, 1, '#986738');
+  } else if (tile === T_WATER || tile === T_BRIDGE) {
+    R(0, 4, 5, 1, blue); R(5, 3, 4, 1, blue); R(2, 6, 6, 1, blue);
+    if (tile === T_BRIDGE) { R(0, 1, 9, 2, pale); R(1, 3, 2, 2, '#be8545'); R(6, 3, 2, 2, '#be8545'); }
+    else { R(0, 1, 3, 1, pale); R(3, 0, 5, 1, blue); }
+  } else if (tile === T_HILL || tile === T_PEAK) {
+    for (let i = 0; i <= 4; i++) R(4 - i, i + 2, 2 * i + 1, 1, tile === T_PEAK ? '#ae9a87' : '#bc844a');
+    R(4, 1, 1, 2, pale); R(2, 4, 2, 1, pale);
+    if (tile === T_PEAK) { R(3, 2, 3, 2, '#fffae7'); R(4, 0, 1, 2, '#fffae7'); }
+  } else if (tile === T_ROAD) {
+    for (let i = 0; i < 3; i++) { R(5 - i * 2, 2 * i, 4, 2, pale); R(6 - i * 2, 2 * i, 2, 1, '#a67a49'); }
+    R(0, 6, 4, 1, pale);
+  } else if (tile === T_FOREST) {
+    R(3, 4, 2, 3, '#d09952'); R(0, 2, 8, 3, '#488450'); R(2, 0, 4, 4, green); R(1, 1, 3, 2, '#c5db68');
+  } else if (tile === T_SAND) {
+    R(0, 5, 9, 2, '#cf9050'); R(1, 4, 4, 1, pale); R(3, 3, 4, 1, pale); R(6, 1, 2, 1, pale);
+  } else {
+    R(0, 6, 9, 1, tile === T_MARSH ? blue : green);
+    for (const i of [1, 4, 7]) {
+      const h = i === 4 ? 5 : 3;
+      R(i, 6 - h, 1, h, green);
+      if (tile === T_MARSH || tile === T_MEADOW) R(i - 1, 5 - h, 2, 2, tile === T_MARSH ? '#b97437' : '#ffe68a');
+    }
+  }
+}
+function provGroundHover(ctx, R, days, place) {
+  const mx = prov.mouse.u * PROV.VW, my = prov.mouse.v * PROV.VH;
+  const text = daysWord(days).toUpperCase(), w = provTextW(text) + (place ? 10 : 23), h = 13;
+  const x = Math.round(clamp(mx + w + 10 > PROV.VW ? mx - w - 8 : mx + 8, 2, PROV.VW - w - 2));
+  const y = Math.round(clamp(my > PROV.VH - 60 ? my - h - 10 : my + (place ? 16 : 10), 2, PROV.VH - 38 - h));
+  const col = days < 0 ? '#ff9779' : days === 0 ? '#a7de90' : '#ffda77';
+  provPlate(ctx, x, y, w, h);
+  if (!place) {
+    const u = prov.camX + mx, v = prov.camY + my, known = wildSeen(u, v);
+    const a = Math.floor(u / 10) * 10 - prov.camX, b = Math.floor(v / 10) * 10 - prov.camY;
+    provDry(ctx, a - 1, b - 1, 12, 12);
+    for (const i of [0, 9]) for (const j of [0, 9]) {
+      const dx = a + (i ? 7 : 0), dy = b + (j ? 7 : 0);
+      R(dx - 1, b + j - 1, 5, 3, '#381d16'); R(a + i - 1, dy - 1, 3, 5, '#381d16');
+      R(dx, b + j, 3, 1, col); R(a + i, dy, 1, 3, col);
+    }
+    provGroundGlyph((i, j, w, h, c) => R(x + 4 + i, y + 3 + j, w, h, c), known ? wildTile(u, v) : null);
+    R(x + 15, y + 2, 1, 9, '#926133');
+  }
+  provText(ctx, text, x + (place ? 5 : 18), y + 4, col);
+}
 // What the march to wherever the mouse is would take, by the way the column would really go. Worked out a few times a second.
 function provPeek() {
   const m = prov.mouse, F = G.field;
@@ -8488,15 +8615,11 @@ function provIcon(ctx, s, T, done) {
     else if (k === 'healer') { R(2, -1, 2, 4, 'rgba(0,0,0,.12)'); R(-3, -8, 1, 3, '#7fbf6a'); R(-1, -8, 1, 2, '#c9e8a0'); R(1, -8, 1, 3, '#5f9a4a'); R(-10, 2, 9, 1, '#6b4f2c'); }      // bundles hung under the eaves to dry
     else if (!k.startsWith('errand')) { puff(1, -6, 2); R(2, -1, 2, 4, 'rgba(0,0,0,.12)'); }
   }
-  if (done && !gone) {                         // been to, and still standing: a small gold mark beside it, and whatever the visit left behind
+  if (done && !gone) {                         // whatever the visit left behind
     const P = (ox, oy, w, hh, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(s.x + ox), Math.round(s.y + oy), w, hh); };
     if (k === 'ruin') { P(-3, 5, 6, 2, '#3a2a1c'); P(-2, 5, 4, 1, '#1c1310'); P(4, 5, 3, 2, '#8a7450'); P(5, 4, 1, 1, '#a08860'); }                          // the hole the men dug, and the spoil beside it
     else if (k === 'cache') { P(-3, 2, 7, 3, '#3a2a1c'); P(-2, 2, 5, 1, '#1c1310'); P(-6, 3, 3, 2, '#8a7450'); P(4, 3, 3, 2, '#8a7450'); P(1, 0, 1, 3, '#6b4f2c'); }      // dug, the spade left standing
     else if (k === 'herb') { for (let q = 0; q < 4; q++) P(-4 + q * 3, 2, 1, 2, '#8a9a52'); }                                                             // cut stalks
-    const mx = 12, my = -3;                                                                                                                               // the mark: a gold tick on a dark tablet
-    P(mx - 1, my - 1, 9, 8, 'rgba(18,12,8,.62)'); P(mx - 1, my - 1, 9, 1, 'rgba(232,181,69,.55)');
-    for (const [dx, dy] of [[1, 3], [2, 4], [3, 5], [4, 4], [5, 3], [6, 2]]) { P(mx + dx - 1, my + dy - 1, 1, 2, '#e8b545'); }
-    P(mx + 5, my + 1, 1, 1, '#fff0b0');
   }
   if (gone) {                                  // laid waste: nobody there, the fire cold, and the grass already coming up through it
     const G2 = (ox, oy, w, hh, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(s.x + (flip ? -ox - w : ox)), Math.round(s.y + oy), w, hh); };
@@ -9484,17 +9607,6 @@ function drawProvince(cv, T) {
   drawAmbient(ctx, T, R, camX, camY, false);
   // the morning's mist over the low ground: most in autumn and least in summer, and none in wind or rain
   provMist(ctx, T, camX, camY, clamp(1 - dayPart() / 0.22, 0, 1) * [0.8, 0.45, 1, 0.9][typeof sceneSeason === 'function' ? sceneSeason() : 0] * (1 - (wx.gust || 0)) * (1 - (wx.rain || 0)) * (1 - (wx.snow || 0) * 0.6));
-  if (prov.path && prov.path.length) {         // alternate the arrows with gold studs, counted from the destination
-    for (let i = prov.path.length - 2; i >= 0; i -= 2) {
-      const a = prov.path[i];
-      if (!inView(a.x, a.y, 4) || Math.hypot(a.x - F.x, a.y - F.y) < 7) continue;
-      R(a.x - 2, a.y - 1, 5, 3, '#57230b'); R(a.x - 1, a.y - 2, 3, 5, '#57230b');
-      R(a.x - 1, a.y - 1, 3, 3, '#ffcd50'); R(a.x - 1, a.y - 1, 2, 2, '#fff6b3');
-    }
-    const e = prov.path[prov.path.length - 1];
-    wayArrows(R, prov.path, 2);
-    ctx.globalAlpha = 0.5 + 0.4 * Math.sin(T * 6); R(e.x - 3, e.y - 1, 7, 2, '#f5d584'); R(e.x - 1, e.y - 3, 2, 7, '#f5d584'); ctx.globalAlpha = 1;
-  }
   // smoke from the town's hearths, and from any camp you can see
   if (inView(tx, ty, 70)) provTownSmoke(R, T, tx, ty, gustNow);
   { const tv = outPlace('rivals'); if (inView(tv.x, tv.y, 40)) smoke(tv.x + 5, tv.y - 23, 3); }      // and from the tavern's
@@ -9540,6 +9652,7 @@ function drawProvince(cv, T) {
     else {
       prov.fogWas = null;
       fc.globalCompositeOperation = 'source-over'; fc.clearRect(0, 0, PROV.VW, PROV.VH); fc.fillStyle = '#000';
+      const edge = [];
       for (let fy = Math.floor(camY / Fg); fy <= Math.floor((camY + PROV.VH) / Fg); fy++) for (let fx = Math.floor(camX / Fg); fx <= Math.floor((camX + PROV.VW) / Fg); fx++) {
         if (fogAt(fx, fy)) continue;
         any = true;
@@ -9550,7 +9663,11 @@ function drawProvince(cv, T) {
           if (!open) { fc.fillRect(X, Y, 10, 10); continue; }
           for (let py = 0; py < 10; py += 2) for (let px = 0; px < 10; px += 2) {
             const near = Math.min(qx ? (cr ? 8 - px : 99) : (cl ? px : 99), qy ? (cd ? 8 - py : 99) : (cu ? py : 99));       // how far in from the open side
-            if (wildHash(X + camX + px, Y + camY + py, 3) * 9 < near + (open > 1 ? -1 : 1.5)) fc.fillRect(X + px, Y + py, 2, 2);
+            const grain = wildHash(X + camX + px, Y + camY + py, 3);
+            if (grain * 9 < near + (open > 1 ? -1 : 1.5)) {
+              fc.fillRect(X + px, Y + py, 2, 2);
+              if (near <= 4 && grain < 0.13 && X + px < PROV.VW && Y + py < PROV.VH && X + px >= -1 && Y + py >= -1) edge.push(X + px, Y + py);
+            }
           }
         }
       }
@@ -9559,6 +9676,11 @@ function drawProvince(cv, T) {
         fc.imageSmoothingEnabled = false; fc.globalCompositeOperation = 'source-in';
         fc.drawImage(chart, camX * q, camY * q, PROV.VW * q, PROV.VH * q, 0, 0, PROV.VW, PROV.VH);
         fc.globalCompositeOperation = 'source-atop'; fc.fillStyle = 'rgba(220,202,162,.32)'; fc.fillRect(0, 0, PROV.VW, PROV.VH);      // old ink, gone pale
+        // A trace of umber and a pale lip on the torn edge, fixed to the land.
+        for (let i = 0; i < edge.length; i += 2) {
+          fc.fillStyle = 'rgba(101,55,25,.55)'; fc.fillRect(edge[i], edge[i + 1], 2, 1);
+          fc.fillStyle = 'rgba(255,239,181,.85)'; fc.fillRect(edge[i], edge[i + 1] + 1, 2, 1);
+        }
         fc.globalCompositeOperation = 'source-over';
         ctx.drawImage(sheet, camX, camY);
       }
@@ -9580,6 +9702,7 @@ function drawProvince(cv, T) {
   if (dark > 0.3) drawAmbient(ctx, T, (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); }, camX, camY, true);      // what shows only in the dark
   ctx.save(); ctx.translate(camX, camY); provRain(ctx, camX, camY, T, wx.rain, wx.gust || 0); if (typeof sceneSnow === 'function') { sceneSnow(ctx, PROV.VW, PROV.VH, T, wx.snow, 140); sceneStorm(ctx, PROV.VW, PROV.VH, T, wx); } sceneVignette(ctx, PROV.VW, PROV.VH, 0.26); ctx.restore();
 
+  provMarchInk(ctx, T, R, inView, sites);
   if (!camped && F.y > camY + 44) provStandard(ctx, R, F, T, flagOffset);
   const el = facLvl('eagle');
   if (el > 0) provEagle(R, F, T, el);
@@ -9604,10 +9727,19 @@ function drawProvince(cv, T) {
   for (const s of sites) {
     if (!inView(s.x, s.y, 40)) continue;
     const seen = wildSeen(s.x, s.y), mark = M.marks[s.id] && !siteDone(s);
-    if (mark) { const b = Math.round(Math.sin(T * 5) * 2); ctx.globalAlpha = 0.9; R(s.x - 1, s.y - 26 + b, 3, 7, '#f5d584'); R(s.x - 1, s.y - 17 + b, 3, 2, '#f5d584'); ctx.globalAlpha = 1; if (!seen) for (let i = -3; i <= 3; i++) { R(s.x + i, s.y + i, 2, 2, '#8a2a20'); R(s.x + i, s.y - i, 2, 2, '#8a2a20'); } }
+    if (mark) {
+      provDry(ctx, s.x - 5, s.y - 29, 11, 15);
+      provQuestMark(R, T, s.x, s.y, !seen);
+    }
     if (!(seen && siteShown(s)) && !mark) continue;
     const near = Math.hypot(s.x - F.x, s.y - F.y) < 90;
-    if (siteDone(s)) { if (near) tag(s.x, s.y + 16, s.name.toUpperCase() + '  -  ' + doneWord(s).toUpperCase(), SITE_GONE.includes(s.kind) ? '#a8947a' : '#c9b47e'); continue; }
+    if (siteDone(s)) {
+      const gone = SITE_GONE.includes(s.kind);
+      provDry(ctx, s.x + 10, s.y - 9, 11, 11);
+      provVisit(R, s.x + 15, s.y - 4, gone);
+      if (near) tag(s.x, s.y + 16, s.name.toUpperCase() + '  -  ' + doneWord(s).toUpperCase(), gone ? '#a8947a' : '#c9b47e');
+      continue;
+    }
     if (near || mark) tag(s.x, s.y + 16, s.name.toUpperCase(), mark ? '#f5d584' : '#f2e6cc', null, siteDanger(s));
   }
   provSigns(F, sites, LU, tag);
@@ -9664,10 +9796,7 @@ function drawProvince(cv, T) {
   };
   const slip = (text, y, col, bg) => { const w = provTextW(text) + 12, x0 = Math.round(PROV.VW / 2 - w / 2); foot(w, () => { provPlate(ctx, x0, y - 1, w, 13, bg); provText(ctx, text, x0 + 6, y + 3, col); }); };
   if (mw) slip(mw.text, PROV.VH - 31, mw.miss ? '#f08a7c' : '#f5d584', 'rgba(24,16,10,.88)');
-  if (pk && prov.mouse) {                    // by the mouse: what the march there would take
-    const t = daysWord(pk.days).toUpperCase(), w = provTextW(t) + 8, mx = Math.round(clamp(prov.mouse.u * PROV.VW + 8, 2, PROV.VW - w - 2)), my = Math.round(clamp(prov.mouse.v * PROV.VH + (hv ? 16 : 10), 12, PROV.VH - 36));
-    ctx.fillStyle = 'rgba(24,16,10,.88)'; ctx.fillRect(mx, my, w, 9); provDry(ctx, mx, my, w, 9); provText(ctx, t, mx + 4, my + 2, pk.days < 0 ? '#f08a7c' : pk.days === 0 ? '#9fce86' : '#f5d584');
-  }
+  if (pk && prov.mouse) provGroundHover(ctx, R, pk.days, hv);
   prov.hot = hv && hv.out ? hv.out.key : null;
   const tip = prov.tied > performance.now() ? tiedWord() : prov.hint > performance.now() ? $t('province.drawProvince.tip.you_cannot_walk_there') : homeGround(F.x, F.y) && !mw ? $t('province.drawProvince.tip.w_a_s_d_or_click_to_walk_click_a', { v: wildFree() ? $t('province.drawProvince.tip.m_for_the_whole_map') : '' }) : '';
   if (tip) slip(tip, PROV.VH - 17, '#f5d584', 'rgba(24,16,10,.8)');
@@ -9933,7 +10062,10 @@ function provVeil() {
       const edge = clamp((0.95 - v) * 2, 0, 1);
       const tile = land.t[Math.floor(y * WILD.TH / H) * WILD.TW + Math.floor(x * WILD.TW / W)], sea = tile === T_WATER || tile === T_BRIDGE;
       d[i * 4] = (sea ? 202 : 238) - 99 * edge; d[i * 4 + 1] = 211 - 119 * edge; d[i * 4 + 2] = (sea ? 188 : 158) - 105 * edge;
-      d[i * 4 + 3] = 139 - 50 * edge;
+      // Old paper carries a fine diagonal hatch. The cut edge has the
+      // same flecks of ink as on the close map, even on a still frame.
+      const grain = wildHash(x, y, 842), hatch = (x + y) % 5 === 0 ? 10 : 0;
+      d[i * 4 + 3] = 144 + hatch + 10 * grain + (grain * 66 - 58) * edge;
     } else {
       d[i * 4] = 255; d[i * 4 + 1] = 238; d[i * 4 + 2] = 156; d[i * 4 + 3] = Math.min(132, v * 260);
     }
@@ -10135,9 +10267,9 @@ function drawOverview(cv, T) {
       ctx.strokeStyle = '#f5d584'; ctx.lineWidth = 5; ctx.strokeRect(s.x - 40 - b, s.y - 42 - b, 80 + b * 2, 74 + b * 2);
     }
     if (hv && s.id === hv.id) { ctx.strokeStyle = '#fff6d8'; ctx.lineWidth = 3; ctx.strokeRect(s.x - 36, s.y - 38, 72, 66); }
-    if (unseen) { for (let q = -14; q <= 14; q += 2) { R(s.x + q - 3, s.y + q - 3, 7, 7, '#8a2a20'); R(s.x + q - 3, s.y - q - 3, 7, 7, '#8a2a20'); } }
+    if (unseen) provClue(R, s.x, s.y, 3);
     else { provInkIcon(ctx, s, T, 2.5); ctx.save(); ctx.translate(s.x, s.y); ctx.scale(2.5, 2.5); ctx.translate(-Math.round(s.x), -Math.round(s.y)); provIcon(ctx, s, T, siteDone(s)); ctx.restore(); }      // its picture, as it is in the country, gone round with ink as a map-maker would set it down
-    if (siteDone(s)) { R(s.x + 12, s.y - 34, 22, 22, '#281913'); R(s.x + 15, s.y - 31, 16, 16, '#ada798'); }
+    if (siteDone(s)) provVisit(R, s.x + 30, s.y - 23, SITE_GONE.includes(s.kind), 3);
   }
   for (const pk of F.packs) if (wildSeen(pk.x, pk.y)) {      // a roaming band: outlaws under their rag of a banner, wolves by their track; and it jumps when they are after you
     const x = Math.round(pk.x), y = Math.round(pk.y) - (packMind(pk).chasing && Math.sin(T * 12) > 0 ? 6 : 0), ink = '#371817', red = '#d74827';
