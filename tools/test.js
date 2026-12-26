@@ -4718,6 +4718,90 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Province enemies: the file shows the band to be fought, with the wolves first, without rolling a fight', () => drawingGame()(function () {
+  newGame(); wildMap().fog.fill(255);
+  const F = G.field = { x: 710, y: 510, packs: [] }, who = [];
+  const man = provOutlaw, animal = provPackBeast;
+  provOutlaw = (...a) => { who.push('man'); man(...a); };
+  provPackBeast = (...a) => { who.push(a[5] ? 'boar' : 'wolf'); animal(...a); };
+  for (const kind of ['patrol', 'wolves']) for (let tier = 1; tier <= 5; tier++) {
+    const p = { id: ++G.nextId, x: 512, y: 512, kind, tier };
+    F.packs = [p]; who.length = 0;
+    const expected = kind === 'wolves' ? packBeasts(p).sort().reverse() : Array(packSize(p)).fill('man');
+    const before = JSON.stringify(G);
+    provRec.begin(); provBand(provRec.ctx, 0, provRec.R, p);
+    assert(who.join() === expected.join() && who.length === packSize(p), kind + ' ' + tier);
+    const lamps = []; provRec.lamps(g => lamps.push(g));
+    assert(kind === 'wolves' ? !lamps.length : lamps.length === 1 && lamps[0].folk && lamps[0].x === p.x);
+    assert(JSON.stringify(G) === before && !p.might, 'painting judged their strength');
+  }
+}));
+test('Province enemies: a man turns where the leader turned and the warning stays off the file', () => drawingGame()(function () {
+  newGame(); wildMap().fog.fill(255);
+  G.field = { x: 250, y: 270 };
+  const p = { id: 12, kind: 'patrol', x: 300, y: 270, tier: 5, face: 'down' }, m = packMind(p), men = [];
+  m.trail = [{ x: 300, y: 244 }, { x: 245, y: 244 }]; m.moving = true;
+  prov.hunt = p.id;
+  provOutlaw = (ctx, t, R, x, y, o, q, last) => men.push({ x, y, face: o.face, last });
+  const saved = JSON.stringify(m);
+  provRec.begin(); provBand(provRec.ctx, 1, provRec.R, p);
+  assert(men.map(a => a.face).join() === 'down,down,down,right,right,right');
+  assert(men[1].x < men[2].x && men[2].y === 246 && men[3].x < 290 && men[3].x > men[4].x, 'the men stagger at the turn');
+  assert(men[5].last && men.filter(a => a.last).length === 1);
+  assert(provRec.here().flat && provRec.here().x > men[2].x + 10 && JSON.stringify(m) === saved, 'the warning or the trail moved');
+  for (const x of [300.25, 300.75]) {
+    p.x = x; m.trail = [{ x, y: 266 }, { x, y: 201 }];
+    provRec.begin(); provBand(provRec.ctx, 1, provRec.R, p);
+    assert(provRec.here().x < x, 'the warning jumps across a straight file between dots');
+  }
+  men.length = 0; m.moving = false;
+  provBand(provRec.ctx, 2, provRec.R, p);
+  assert(men[0].face === 'left', 'at a halt he turns to the column');
+}));
+test('Province enemies: a hidden leader gives no sign and a visible one does not disclose followers in the mist', () => drawingGame()(function () {
+  newGame(); G.field = { x: 268, y: 212 };
+  const fog = wildMap().fog, p = { id: 14, kind: 'wolves', tier: 4, x: WILD.FOG * 10 + 2, y: WILD.FOG * 10 + 8 };
+  fog.fill(0); prov.hunt = p.id;
+  provRec.begin(); provBand(provRec.ctx, 1, provRec.R, p);
+  assert(!provRec.here(), 'unseen but marked');
+  const bit = 10 * WILD.FW + 10;
+  fog[bit >> 3] |= 1 << (bit & 7);
+  let n = 0; provPackBeast = () => n++;
+  provBand(provRec.ctx, 1, provRec.R, p);
+  assert(n === 1 && provRec.here().flat && provRec.here().ink);
+}));
+test('Province enemies: sight, scent, actual pursuit and the order to track have distinct marks', () => drawingGame()(function () {
+  newGame(); wildMap().fog.fill(255);
+  const p = { id: 5, x: 540, y: 540, kind: 'patrol', tier: 1 }, m = packMind(p), F = G.field = { y: 540 };
+  const mark = (d, track, chase) => {
+    F.x = p.x + d; prov.hunt = track ? p.id : 6; m.chasing = !!chase;
+    const colours = [];
+    provRec.begin(); provBand(provRec.ctx, 1, (x, y, w, h, c) => { if (provRec.here().flat) colours.push(c); }, p);
+    return [colours.includes('#b92d28'), colours.includes('#ffbd35'), colours.includes('#ff432b'), colours.includes('#fff5ae')].map(Number).join('');
+  };
+  assert(mark(PACK.sight) === '1000' && mark(PACK.sight - 1) === '0100');
+  assert(mark(30) === '0100' && mark(30, true) === '0101', 'proximity alone is not a pursuit');
+  assert(mark(30, true, true) === '0011' && mark(30, false, true) === '0010');
+  p.kind = 'wolves';
+  assert(mark(PACK.scent, true) === '1001' && mark(PACK.scent - 1) === '0100');
+}));
+test('Province enemies: paws pass, the snout turns with the beast and only boars have tusks', () => drawingGame()(function () {
+  const draw = (boar, face, walk, moving) => {
+    const dots = [];
+    provRec.begin(); provPackBeast((...a) => dots.push(a), 0, 0, { face, walk, moving }, 1, boar, () => 0.3);
+    assert(provRec.here().ink && !provRec.here().flat);
+    return dots;
+  };
+  for (const boar of [false, true]) {
+    const right = draw(boar, 'right', 1.5, true), left = draw(boar, 'left', 1.5, true);
+    assert(right.some(a => a[4] === '#fff0cb') === boar);
+    assert(right.every(([x, y, w, h, c], i) => [1 - x - w, y, w, h, c].join() === left[i].join()));
+    const feet = a => a.filter(([x, y, w, h]) => w === 1 && y + h === 0).map(a => a[0]).join();
+    assert(feet(right) !== feet(draw(boar, 'right', 4.5, true)));
+    assert(feet(draw(boar, 'right', 1.5, false)) === feet(draw(boar, 'right', 4.5, false)));
+  }
+}));
+
 test('Province camp: the lamp comes before the fire, goes out after it and neither follows the column', () => drawingGame()(function () {
   newGame(); G.field = { x: 940, y: 1052 }; prov.night = 100;
   const lamps = [];

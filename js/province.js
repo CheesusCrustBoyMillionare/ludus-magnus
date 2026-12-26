@@ -7541,8 +7541,8 @@ const RIDE_GAP = 20;
 // Measure back along the road already taken. A man comes into sight as soon as
 // there is room for him, and turns the corner when he comes to it. On a road running north and
 // south they walk a little to either side so that one man's head does not hide the next man's feet.
-function provColumnFile(F, tr, count, mounts) {
-  const file = [], gap = mounts ? RIDE_GAP : 12, width = mounts ? 6 : 4;
+function provColumnFile(F, tr, count, mounts, gap = mounts ? RIDE_GAP : 12) {
+  const file = [], width = mounts ? 6 : 4;
   let a = F, left = gap, spread = 0;
   for (const b of tr) {
     if (file.length === count) break;
@@ -8769,6 +8769,114 @@ function provInkIcon(ctx, s, T, big) {      // (big: how many times life size th
   ctx.fillStyle = PROV_INK;
   for (let q = 0; q < runs.length; q += 3) ctx.fillRect(X0 + runs[q] * k, Y0 + runs[q + 1] * k, runs[q + 2] * k, k);
 }
+// The outlaws wear what they have stolen. Keep the pack, the iron and the torn cloth
+// on the same slip as their owner, so they go behind a hedge and rise with him.
+function provOutlaw(ctx, T, R, x, y, o, q, last, pv) {
+  provAt(x, y, 9, 'ink').lamp = q ? 0 : 12;
+  const cloth = ['#853e2c', '#606039', '#703336', '#384d63', '#886533', '#563d50'], hair = ['#2a1c14', '#6a4a2a', '#918378', '#201819'];
+  o.tunic = cloth[Math.floor(pv(20 + q) * cloth.length)]; o.hair = hair[Math.floor(pv(30 + q) * hair.length)];
+  if (prov.rainy) o.hood = shade(o.tunic, 0.8);
+  provMan(ctx, x, y, o);
+  const up = o.moving && (Math.floor(o.walk / 1.5708) & 1), d = o.face === 'left' ? -1 : 1;
+  const S = (i, j, w, h, c) => R(x + (d > 0 ? i : 1 - i - w), y + j - up, w, h, c);
+  const dark = '#42261c', hide = '#92542c', band = '#b83b28', edge = '#f0dac0';
+  S(-3, -6, 7, 1, dark); S(1, -6, 1, 1, '#e4ac54');
+  if (!o.hood && (!q || q % 2)) { S(-2, -14, 5, 1, band); S(-4, -13, 2, 1, band); S(-2, -14, 2, 1, '#ed6740'); }
+  const a = o.face === 'up' ? -2 : -5;
+  S(a, -10, 4, 5, dark);
+  if (!q) {      // the leader's round shield
+    S(a - 1, -9, 6, 3, dark); S(a, -10, 4, 4, '#ad7335'); S(a, -9, 4, 3, '#78291f'); S(a + 1, -9, 2, 2, '#efbc62');
+  } else {
+    S(a, -10, 4, 3, hide); S(a, -10, 4, 1, '#d39554'); S(a + 2, -9, 1, 3, dark);
+  }
+  const top = !q || last ? -19 : -14;
+  S(5, top, 1, -3 - top, '#815329'); S(4, -8, 2, 2, '#da9667');
+  if (last) {
+    const lift = provFlap(x, y, T), red = pv(4) < 0.5 ? '#952820' : '#69313a';
+    S(5, top - 1, 1, 1, '#e8b758'); S(6, top, 4, 5, red); S(6, top, 4, 1, '#ed6242');
+    S(7, top + 2, 2, 1, edge); S(10, top - lift, 3, 2, red); S(10, top + 3 - lift, 2, 1, red);
+  } else if (q % 2 === 0) {
+    S(4, top - 1, 3, 2, '#8c969e'); S(5, top - 3, 1, 4, edge);
+  } else {
+    S(4, top, 4, 2, '#8996a2'); S(7, top - 1, 1, 4, edge);
+  }
+}
+// The wolves run high at the shoulder, tails out behind them. The boars follow
+// with their snouts down. The paws on the far side pass the near ones at a trot.
+function provPackBeast(R, x, y, o, q, boar, pv) {
+  provAt(x, y, 9, 'ink');
+  const lf = o.face === 'left', big = !q ? 1 : 0, step = o.moving ? Math.round(Math.sin(o.walk)) : 0, up = o.moving && !step ? 1 : 0;
+  const S = (i, j, w, h, c) => R(x + (lf ? 1 - i - w : i), y + j, w, h, c);
+  const B = (i, j, w, h, c) => S(i, j - up, w, h, c);
+  const coats = [['#757781', '#c5c4bd', '#46414a'], ['#49424a', '#978885', '#2d2630'], ['#917455', '#dec18e', '#4f3931'], ['#aca89f', '#eee0cc', '#625c59']];
+  const [fur, light, dark] = boar ? (pv(40 + q) > 0.5 ? ['#754631', '#b97c4c', '#412721'] : ['#57413a', '#986a53', '#312022']) : coats[Math.floor(pv(10 + q) * coats.length)];
+  R(x - 5, y - 1, 11, 2, 'rgba(0,0,0,.25)');
+  for (const i of [-3, 2]) {
+    const k = i < 0 ? step : -step;
+    S(i + 1 - k, -3 - up, 1, 3 + up - (k > 0 ? 1 : 0), dark);
+    S(i + k, -3 - up, 1, 3 + up - (k < 0 ? 1 : 0), fur);
+  }
+  B(-4, -6 - big, 8, 4 + big, fur); B(-3, -3, 6, 1, dark);
+  if (boar) {
+    B(-3, -7, 6, 1, dark); B(-1, -8, 1, 1, dark); B(1, -8, 2, 1, dark); B(-3, -6, 4, 1, light);
+    B(-5, -6, 1, 2, dark); B(-6, -6, 1, 1, dark);
+    B(3, -6, 3, 4, fur); B(3, -7, 1, 2, dark); B(4, -5, 1, 1, '#ffd777');
+    B(5, -4, 2, 2, dark); B(7, -3, 1, 2, '#c88b6f'); B(6, -4, 1, 2, '#fff0cb');
+  } else {
+    const h = -7 - big - (o.alert ? 1 : 0);
+    B(-3, -6 - big, 5, 1, dark); B(-6, -6 + step, 3, 2, fur); B(-7, -5 + step, 2, 1, light);
+    B(1, h + 1, 3, -4 - h, fur); B(2, h, 4, 3, fur); B(2, h - 1, 1, 2, dark); B(4, h - 1, 1, 1, dark);
+    B(2, h + 2, 4, 1, light); B(2, h + 3, 2, 1, light); B(4, h + 1, 1, 1, '#ffd575');
+    B(5, h + 2, 2, 1, light); B(7, h + 2, 1, 1, '#21191d');
+  }
+}
+// The gold notches belong to the column's order. A band can be coming for
+// the column at the same time, or have caught its scent and be standing still.
+function provBandSign(R, T, x, y, wary, chase, tracked) {
+  provAt(x, y + 0.2, 10, 'sign');
+  const top = y - 27 - (Math.sin(T * (chase ? 14 : 4)) > 0 ? 1 : 0);
+  const S = (i, j, w, h, c) => R(x + i, top + j, w, h, c);
+  if (chase) {
+    S(-1, 0, 3, 4, '#ff432b'); S(0, 0, 1, 5, '#ffcf94'); S(-1, 6, 3, 2, '#ff432b');
+    if (!tracked) for (const d of [-1, 1]) { S(3 * d, 2, 1, 2, '#ff6a3e'); S(4 * d, 1, 1, 1, '#ffb357'); }
+  } else if (wary) {
+    const c = '#ffbd35';
+    S(-2, 0, 5, 1, '#fff099'); S(-3, 1, 2, 2, c); S(2, 1, 2, 2, c);
+    S(1, 3, 2, 1, c); S(0, 4, 2, 1, c); S(0, 6, 2, 2, c);
+  } else {
+    S(-2, 2, 5, 3, '#b92d28'); S(-1, 1, 3, 5, '#e44a35'); S(0, 2, 1, 2, '#ffd18b'); S(0, 6, 1, 1, '#b92d28');
+  }
+  if (tracked) for (const d of [-1, 1]) {
+    const k = 8 + (Math.sin(T * 5) > 0 ? 1 : 0);
+    S(d * k, 2, 1, 4, '#ffbe38'); S(d * (k - 1), 3, 1, 2, '#fff5ae');
+  }
+}
+function provBand(ctx, T, R, p) {
+  if (!wildSeen(p.x, p.y)) return;
+  const F = G.field, pm = packMind(p), beasts = p.kind === 'wolves', pv = n => wildHash(p.id, n, 640);
+  const chase = pm.chasing, wary = !chase && Math.hypot(p.x - F.x, p.y - F.y) < (beasts ? PACK.scent : PACK.sight);
+  const kinds = beasts && packBeasts(p).slice().sort((a, b) => (a === 'wolf' ? 0 : 1) - (b === 'wolf' ? 0 : 1));
+  const n = beasts ? kinds.length : packSize(p), file = provColumnFile(p, pm.trail, n - 1, false, beasts ? 15 : 12);
+  file.unshift(p);
+  // When they come south, set the warning just clear of whoever is behind the leader.
+  const X = Math.round(p.x), Y = Math.round(p.y), tracked = prov.hunt === p.id, room = tracked ? 16 : 12;
+  let left = 0, right = 0;
+  for (let q = 0; q < file.length; q++) {
+    const a = file[q], x = Math.round(a.x), y = Math.round(a.y);
+    if (q && !wildSeen(x, y)) continue;
+    const dx = x - X;
+    if (q && y < Y - 3 && y > Y - 31 && Math.abs(dx) < room) {
+      left = Math.min(left, dx - room); right = Math.max(right, dx + room);
+    }
+    let face = a.face || 'down';
+    if (wary && !pm.moving) face = beasts ? (F.x < x ? 'left' : 'right') : faceOf(F.x - x, F.y - y, face);
+    else if (beasts && face !== 'left' && face !== 'right') face = pm.dir < 0 ? 'left' : 'right';
+    const o = { face, t: T, moving: pm.moving, walk: (p.walk || 0) + q * 1.7, alert: wary };
+    if (beasts) provPackBeast(R, x, y, o, q, kinds[q] === 'boar', pv);
+    else provOutlaw(ctx, T, R, x, y, o, q, q === n - 1, pv);
+  }
+  provBandSign(R, T, X + (right < -left ? right : left), Y, wary, chase, tracked);
+}
 // Everything that moves, set down on the slate (see provRec) for drawProvince to paint in one turn: the boats, the
 // herds, whoever is on the roads, the roaming bands and the column.
 function provMovers(ctx, T, R, inView, camp) {
@@ -8820,40 +8928,7 @@ function provMovers(ctx, T, R, inView, camp) {
   drawTraffic(ctx, T, R, inView);
   drawMillCart(ctx, T, R, inView);
   drawTrade(ctx, T, R, inView);
-  // roaming bands: each of them gone round with a line, as the column is, so that they are seen for what they are
-  for (const p of F.packs) {
-    if (!inView(p.x, p.y, 20) || !wildSeen(p.x, p.y)) continue;
-    // each of them where the leader was a little while ago, as the men of the column follow the lanista, and a step to one side of it
-    // A band that has seen the column shows it before anything comes of it: its mark turns to a question, and standing, it
-    // turns to face you. When outlaws come on (packStep) the mark is the cry itself. Wolves do not come on: they hold their
-    // ground, and it is for you to keep off it.
-    const pv = n => wildHash(p.id, n, 640), pm = packMind(p), near = Math.hypot(p.x - F.x, p.y - F.y), wary = !pm.chasing && near < (p.kind === 'wolves' ? PACK.scent : PACK.sight), eyes = wary && !pm.moving;
-    const pface = eyes ? (F.x < p.x ? 'left' : 'right') : pm.dir < 0 ? 'left' : 'right';
-    const n = packSize(p), spots = [...Array(n).keys()].map(q => { if (!q) return [0, 0]; const t = pm.trail[Math.min(pm.trail.length - 1, q * 2 + (p.kind === 'wolves' ? 0 : 1))]; return [Math.round(t.x - p.x) + (q % 2 ? 2 : -2), Math.round(t.y - p.y) + (q % 2 ? 2 : -1)]; });
-    if (p.kind === 'wolves') {                 // as many as will be fought, grey, black or brown, one bigger than the rest
-      const coats = [['#77777a', '#8a8a8e', '#55555a'], ['#3a3a40', '#4a4a52', '#26262a'], ['#7a6a52', '#8f7e62', '#57493a'], ['#9a9a9e', '#b0b0b4', '#6a6a70']];
-      const kinds = packBeasts(p).slice().sort((a, b) => (a === 'wolf' ? 0 : 1) - (b === 'wolf' ? 0 : 1));      // what will be fought: the wolves in front, and any boars that run with them behind
-      for (const q of [...Array(n).keys()].sort((a, b) => spots[a][1] - spots[b][1])) { const [ox, oy] = spots[q], c = coats[Math.floor(pv(10 + q) * (q ? 4 : 3))], big = q === 0 ? 1 : 0, b = pm.moving && Math.sin((p.walk || 0) + q * 1.9) > 0 ? 1 : 0;
-        provAt(p.x + ox, p.y + oy, 6, 'ink');
-        if (kinds[q] === 'boar') {             // a boar: low and thick, dark, a ridge of bristles down its back and a tusk showing
-          const X = p.x + ox, Y = p.y + oy, lf = pface === 'left', hide = pv(40 + q) > 0.5 ? '#4a3a2c' : '#3e3430', dk = '#2a211a';
-          R(X - 4, Y - 1, 9, 2, 'rgba(0,0,0,.25)'); R(X - 4, Y - 6, 8, 4, hide); R(X - 3, Y - 7, 5, 1, dk); R(X - 4, Y - 3, 8, 1, shade(hide, 0.8));
-          R(X + (lf ? -7 : 4), Y - 5, 3, 3, shade(hide, 0.85)); R(X + (lf ? -8 : 7), Y - 4, 1, 2, '#6a5444'); R(X + (lf ? -7 : 6), Y - 3, 1, 1, '#f1ead8'); R(X + (lf ? -5 : 4), Y - 6, 1, 1, dk);
-          R(X + (lf ? 4 : -5), Y - 6, 1, 2, dk); R(X - 3, Y - 2, 1, 2 - b, dk); R(X + 2, Y - 2, 1, 1 + b, dk);
-          continue;
-        }
-        R(p.x + ox - 4, p.y + oy - 1, 8 + big, 2, 'rgba(0,0,0,.25)'); R(p.x + ox - 4, p.y + oy - 5 - big, 7 + big, 3 + big, c[0]); R(p.x + ox + (pface === 'left' ? -6 : 3 + big), p.y + oy - 6 - big, 3, 3, c[1]); R(p.x + ox + (pface === 'left' ? 3 + big : -5), p.y + oy - 5 - big, 2, 1, c[2]);
-        R(p.x + ox - 3, p.y + oy - 2, 1, 2 - b, c[2]); R(p.x + ox + 2, p.y + oy - 2, 1, 1 + b, c[2]); }
-    } else {                                   // as many men as will be fought, each in what he stole, and one carrying their rag of a banner
-      const tun = ['#6a3a2a', '#4a4a3a', '#5a3a3a', '#3a4a5a', '#6a5a2a', '#4a3a4a'], hair = ['#2a1c14', '#6a4a2a', '#8a8a8a', '#1c1c1c'];
-      for (const q of [...Array(n).keys()].sort((a, b) => spots[a][1] - spots[b][1])) { const [ox, oy] = spots[q]; provAt(p.x + ox, p.y + oy, 6, 'ink').lamp = q ? 0 : 12; provMan(ctx, p.x + ox, p.y + oy, { face: eyes ? faceOf(F.x - p.x, F.y - p.y, p.face || 'down') : p.face || 'down', t: T, walk: (p.walk || 0) + q * 1.7, moving: pm.moving, tunic: tun[Math.floor(pv(20 + q) * 6)], hair: hair[Math.floor(pv(30 + q) * 4)] }); }
-      if (pv(3) > 0.4) { const [ox, oy] = spots[n - 1]; provAt(p.x + ox + 4, p.y + oy + 0.1, 6, 'ink'); R(p.x + ox + 4, p.y + oy - 20, 1, 14, '#3a2a1c'); R(p.x + ox + 5, p.y + oy - 20, 5, 3, ['#5a5a4a', '#7a2a20', '#2a3a5a'][Math.floor(pv(4) * 3)]); R(p.x + ox + 5, p.y + oy - 17, 2, 1, '#3a2a1c'); }
-    }
-    provAt(p.x, p.y + 0.2, 6, 'sign');      // the mark over them
-    if (pm.chasing) { const b = Math.sin(T * 14) > 0 ? 1 : 0; R(p.x - 1, p.y - 28 - b, 2, 6, '#ff4a36'); R(p.x - 1, p.y - 28 - b, 1, 5, '#ffb09a'); R(p.x - 1, p.y - 21 - b, 2, 2, '#ff4a36'); }      // they are coming
-    else if (wary) { const c = '#f5c04a', y0 = p.y - 27 + (Math.sin(T * 4) > 0 ? 1 : 0); R(p.x - 1, y0, 3, 1, c); R(p.x - 2, y0 + 1, 1, 1, c); R(p.x + 2, y0 + 1, 1, 2, c); R(p.x + 1, y0 + 3, 1, 1, c); R(p.x, y0 + 4, 1, 1, c); R(p.x, y0 + 6, 1, 1, c); }      // they have seen you
-    else { R(p.x - 1, p.y - 22, 3, 3, '#c23b2e'); R(p.x, p.y - 18, 1, 1, '#c23b2e'); }
-  }
+  for (const p of F.packs) if (inView(p.x, p.y, 75)) provBand(ctx, T, R, p);
   return provColumn(ctx, T, R, camp);
 }
 
