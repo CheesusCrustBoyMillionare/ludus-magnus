@@ -1282,10 +1282,41 @@ function provTreeSize(kind, sz) {
   return { wd, up };
 }
 
-function provTreePaint(R, x, y, kind, sz, coat, C) {
+// A dead tree may stand among its neighbours, but a snag cannot seed
+// a whole stand. In Greywood the younger trees come up under the same
+// patch of light, firs in the shade and birches where the sun gets in.
+const GREY_LEAF = {
+  fir:   ['#193824', '#365840', '#608969', '#b6d794'],
+  yew:   ['#142f1f', '#31603b', '#518c54', '#b7c974'],
+  oak:   ['#1c3b27', '#3b753a', '#88ac50', '#e1dc7a'],
+  birch: ['#324922', '#658943', '#afcf72', '#fff3ae']
+};
+function provGreyStand(tx, ty, lead) {
+  if (lead !== 'dead') return lead;
+  const light = wildNoise(tx / 4, ty / 4, 3260);
+  return light < 0.32 ? 'fir' : light < 0.5 ? 'yew' : light < 0.73 ? 'oak' : 'birch';
+}
+
+// Lichen catches on the forks and leaves a beard under the older boughs.
+// Draw it with the crown so it bends and casts its shadow with the tree.
+function provGreyMoss(R, x, y, kind, sz, coat, C) {
+  if (sz < 4 || (kind !== 'oak' && kind !== 'yew' && kind !== 'dead')) return;
+  const h = wildHash(x, y, 3261), lit = C('#b2bc73'), low = C('#748450');
+  if (h < 0.32) return;
+  R(x - 2, y - 1, 2, 1, low); R(x - 2, y - 1, 1, 1, lit);
+  if (coat < 0) {
+    R(x - 1, y - sz, 1, 2, low); R(x - 1, y - sz, 1, 1, lit);
+    return;
+  }
+  const u = x - Math.round(sz * 0.73), v = y - sz + Math.floor(sz * 0.4);
+  R(u, v, 1, 3, low); R(u - 1, v - 1, 1, 2, lit);
+  if (h > 0.72) R(u + 2, v + 1, 1, 2, low);
+}
+
+function provTreePaint(R, x, y, kind, sz, coat, C, grey) {
   provTwigs(R, x, y, kind, sz, coat < 0);
   if (coat < 0) return;
-  const tones = (PROV_TURN[coat] || PROV_LEAF[kind]).map(C), [dark, low, high, sun] = tones;
+  const tones = (PROV_TURN[coat] || (grey && GREY_LEAF[kind]) || PROV_LEAF[kind]).map(C), [dark, low, high, sun] = tones;
   const h = q => wildHash(x, y, 3012 + q);
   if (kind === 'pine' || kind === 'fir' || kind === 'larch') {
     provNeedles(R, x, y, sz, tones);
@@ -1880,6 +1911,73 @@ function* provGround(land, band, se) {
   }
 }
 
+
+// Flecks of light lie in drifts, each crossing the joins in the ground.
+// Frost lies on the timber and the ferns after the toadstools go.
+function provGreyFloor(R, x, y, se, a, b) {
+  const frost = se === 3, fall = se === 2, h = q => wildHash(x, y, 3263 + q);
+  const green = frost ? '#acb598' : fall ? '#b27b33' : '#699346';
+  const tip = frost ? '#f3efda' : fall ? '#edbc5f' : '#b6ce6b';
+  for (let j = 0; j < 10; j++) {
+    const i = Math.floor(h(j) * 8), sun = wildNoise((x + i) / 11, (y + j) / 7, 3310);
+    if (sun > 0.55) R(x + i, y + j, sun > 0.7 ? 3 : 1, 1, frost ? 'rgba(247,244,225,.45)' : 'rgba(255,236,142,.34)');
+    else if (sun < 0.35) R(x + i, y + j, 2, 1, 'rgba(22,44,29,.26)');
+  }
+  const u = x + 2 + Math.floor(b * 6), v = y + 4 + Math.floor(6 * h(11));
+  if (a > 0.94) {
+    R(u - 2, v, 5, 1, 'rgba(19,34,23,.45)');
+    R(u - 2, v - 2, 4, 3, '#543323'); R(u - 1, v - 1, 1, 2, '#966137');
+    R(u - 2, v - 3, 4, 2, '#875027'); R(u - 2, v - 3, 3, 1, frost ? tip : '#f2c678');
+    R(u - 2, v, 2, 1, green); R(u + 1, v - 1, 2, 1, tip);
+  } else if (a > 0.87) {
+    const left = x + Math.floor(b * 3), d = h(12) < 0.5 ? -1 : 1;
+    for (let i = 0; i < 8; i++) {
+      const top = Math.min(v, y + 8) - 2 + d * Math.floor(i / 3);
+      R(left + i, top, 1, 2, i === 7 ? '#d8994e' : '#482f21');
+      if (i < 6) R(left + i, top, 1, 1, i === 2 || i === 3 ? tip : green);
+    }
+  } else if (a > 0.78 && !frost) {
+    for (const dx of b > 0.8 ? [-1] : [-1, 2]) {
+      const top = v - (dx < 0 ? 3 : 2);
+      R(u + dx, top + 1, 1, v - top, '#ffeab9');
+      R(u + dx - 1, top, 3, 1, '#b43a21'); R(u + dx, top - 1, 1, 1, '#ffab62');
+    }
+  } else if (a > 0.6) {
+    R(u, v - 2, 1, 3, '#385632');
+    for (const d of [-1, 1]) {
+      R(u + d, v - 2, 1, 2, green);
+      R(u + d * 2, v - 3, 1, 1, tip); R(u + d * 2, v - 1, 1, 1, green);
+    }
+    R(u, v - 4, 1, 2, tip);
+  } else if (a > 0.3) {
+    for (let j = 0; j < 3; j++) {
+      const px = x + 1 + Math.floor(h(13 + j) * 8), py = y + 3 + Math.floor(h(16 + j) * 7);
+      if (se < 2 && b > 0.48) provFlower(R, px, py, ['#9082c7', '#e3dfff'], j === 1 && py >= y + 5);
+      else if (se < 3) R(px, py, 2, 1, fall ? ['#c57833', '#823a1e', '#e19838'][j] : green);
+    }
+  }
+}
+
+// The meadow in the deep wood has its own light. Keep the middle bare
+// for whoever sits at the foot of a rainbow.
+function provGreyGlade(R, x, y, se) {
+  const sun = ['255,241,128', '255,222,103', '255,181,76', '247,240,213'][se];
+  for (let j = -9; j <= 9; j++) {
+    const w = Math.round(12 * Math.sqrt(1 - j * j / 88)), left = x - w + Math.round(j / 3);
+    R(left, y + j, 2 * w, 1, 'rgba(' + sun + ',.16)');
+    for (let i = 0; i < 2 * w - 2; i += 3) {
+      const h = wildHash(left + i, y + j, 3265);
+      if (h > 0.76) R(left + i, y + j, h > 0.9 ? 3 : 1, 1, 'rgba(' + sun + ',.5)');
+    }
+  }
+  for (let q = 0; q < 24; q++) {
+    const turn = q * Math.PI / 12, h = wildHash(x, y, 3270 + q);
+    const u = x + Math.round(Math.cos(turn) * (10 + 3 * h)), v = y + Math.round(Math.sin(turn) * (7 + 3 * h));
+    if (h < 0.3) continue;
+    if (se < 2 && h > 0.6) provFlower(R, u, v, se ? ['#f8bd55', '#fff0a5'] : ['#8570c1', '#e1deff'], q % 2);
+    else provTuft(R, u, v, q % 2 ? 1 : -1, se);
+  }
+}
 
 // On the Salt Shore the last tide leaves a scalloped line in the sand.
 // Follow the same slope as the wet sand on the other beaches. The little
@@ -3186,20 +3284,22 @@ function* provLandSteps(fresh, se) {
   const WOOD = { blight: 0.14, thin: 0.72, old: 0.64, young: 0.28, turn: 0.885 };
   fresh.wood = WOOD;
   const peakDepth = (tx, ty) => { for (let r = 1; r <= 4; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && at(tx + dx, ty + dy) !== T_PEAK) return r; return 5; };
-  const tree = (cx, cy, kind, sz, f, early) => {
+  const tree = (cx, cy, kind, sz, f, early, grey) => {
     const stood = firmK, was = keep;
     firmK = 2; keep = true;      // the tree has already taken its colours for the season
     try {
       const coat = provTreeSeason(kind, se, h(cx, cy, 2401), early);
       if (!solid) {
         const { wd, up } = provTreeSize(kind, sz);
-        overs.push({ x0: cx - wd, x1: cx + wd + 1, y0: cy - up, base: cy + 1, tree: true, soft: true, kind, d: () => tree(cx, cy, kind, sz, f, early) });
+        overs.push({ x0: cx - wd, x1: cx + wd + 1, y0: cy - up, base: cy + 1, tree: true, soft: true, kind, d: () => tree(cx, cy, kind, sz, f, early, grey) });
         if (se === 2 && kind === 'blossom' && h(cx, cy, 2403) > 0.78) fresh.work.push({ x0: cx, x1: cx, y: cy + 1, kind: 'ladder', seed: cx * 31 + cy, wd, up });      // (a fruit tree, picked from a ladder)
         if (coat > 0) fresh.shed.push(cx, cy, coat, Math.round(up * 0.67));
         R(cx - sz, cy + 1, sz * 2 + 1, 1, coat < 0 ? 'rgba(0,0,0,.16)' : 'rgba(14,26,28,.37)');
       }
       const light = se === 0 && coat === 0 && !provEvergreen(kind) ? f * 1.05 : f;
-      provTreePaint(R, cx, cy, kind, sz, coat, c => tint(c, light));
+      const C = c => tint(c, light);
+      provTreePaint(R, cx, cy, kind, sz, coat, C, grey);
+      if (grey) provGreyMoss(R, cx, cy, kind, sz, coat, C);
     } finally { keep = was; firmK = stood; }
   };
   // which trees grow where
@@ -3712,31 +3812,39 @@ function* provLandSteps(fresh, se) {
 
   // what has befallen a tile of wood: 0 nothing, 1 burnt, 2 blown down, 3 drowned (as the wood has it, below; known for any tile, so that a tile knows of those beside it)
   const blightOf = new Int8Array(TW * TH).fill(-1);
+  const greywood = $t('province.provMarks.greywood');
   const woodEdge = (ax, ay) => at(ax - 1, ay) !== T_FOREST || at(ax + 1, ay) !== T_FOREST || at(ax, ay - 1) !== T_FOREST || at(ax, ay + 1) !== T_FOREST;
+  const inGap = (ax, ay) => wildNoise(ax / 4, ay / 4, 77) < 0.13;
   const blightAt = (ax, ay) => {
     if (ax < 0 || ay < 0 || ax >= TW || ay >= TH) return 0;
     const i = ay * TW + ax; if (blightOf[i] >= 0) return blightOf[i];
-    return (blightOf[i] = at(ax, ay) !== T_FOREST || woodEdge(ax, ay) || wildNoise(ax / 4, ay / 4, 77) < 0.13 || !(wildNoise(ax / 5, ay / 5, 874) < WOOD.blight) ? 0 : woodReg(ax, ay) === 'Blackmere' ? 3 : wildNoise(ax / 22, ay / 22, 877) > 0.5 ? 1 : 2);
+    return (blightOf[i] = at(ax, ay) !== T_FOREST || woodEdge(ax, ay) || inGap(ax, ay) || !(wildNoise(ax / 5, ay / 5, 874) < WOOD.blight) ? 0 : woodReg(ax, ay) === 'Blackmere' ? 3 : wildNoise(ax / 22, ay / 22, 877) > 0.5 ? 1 : 2);
   };
   // where the canopy is open and the light comes down to the floor of the wood (as the wood has it, below; known for any tile, for the same reason)
   const openOf = new Int8Array(TW * TH).fill(-1);
   const openAt = (ax, ay) => {
     if (ax < 0 || ay < 0 || ax >= TW || ay >= TH) return false;
-    const i = ay * TW + ax; if (openOf[i] < 0) openOf[i] = at(ax, ay) === T_FOREST && !woodEdge(ax, ay) && !(wildNoise(ax / 4, ay / 4, 77) < 0.13) && !(wildNoise(ax / 5, ay / 5, 874) < WOOD.blight) && wildNoise(ax / 6, ay / 6, 875) > WOOD.thin ? 1 : 0;
+    const i = ay * TW + ax; if (openOf[i] < 0) openOf[i] = at(ax, ay) === T_FOREST && !woodEdge(ax, ay) && !inGap(ax, ay) && !(wildNoise(ax / 5, ay / 5, 874) < WOOD.blight) && wildNoise(ax / 6, ay / 6, 875) > WOOD.thin ? 1 : 0;
     return openOf[i] === 1;
   };
+  const greyGap = (ax, ay) => at(ax, ay) === T_FOREST && !woodEdge(ax, ay) && (inGap(ax, ay) || openAt(ax, ay)) && wildRegion(ax * 10 + 5, ay * 10 + 5) === greywood;
+  const greyLight = se === 3 ? '197,205,179' : se === 2 ? '221,172,79' : '170,203,75';
   for (let ty = 0; ty < TH; ty++) { yield; for (let tx = 0; tx < TW; tx++) {
     const k = at(tx, ty), x = tx * 10, y = ty * 10, a = h(tx, ty, 60), b = h(tx, ty, 61);
     if (k === T_FOREST) {
       const reg = woodReg(tx, ty), edge = woodEdge(tx, ty);
-      const glade = !edge && wildNoise(tx / 4, ty / 4, 77) < 0.13;
+      const grey = wildRegion(x + 5, y + 5) === greywood, glade = !edge && inGap(tx, ty);
       { let any = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) any |= 1 << blightAt(tx + dx, ty + dy);      // a burn, a windfall or drowned ground, here or beside here: laid as a blot, not as a square (softIn, poolIn)
         if (any & 2) feats.push({ y: y - 14, d: () => softIn(x, y, tx, ty, (ax, ay) => blightAt(ax, ay) === 1, '34,26,20', 0.42, 1974) });
         if (any & 4) feats.push({ y: y - 14, d: () => softIn(x, y, tx, ty, (ax, ay) => blightAt(ax, ay) === 2, '120,110,60', 0.18, 1975) });
         if (any & 8) feats.push({ flat: true, y: y - 14, d: () => poolIn(x, y, tx, ty, (ax, ay) => blightAt(ax, ay) === 3, ['#34504a', '#3d5a52', '#4f7470'], 1976) }); }
       { let lit = false; for (let dy = -1; dy <= 1 && !lit; dy++) for (let dx = -1; dx <= 1; dx++) if (openAt(tx + dx, ty + dy)) { lit = true; break; }      // light on the floor of the wood, here or beside here: the same way
         if (lit) feats.push({ y: y - 14, d: () => softIn(x, y, tx, ty, openAt, '240,240,170', 0.07, 1977) }); }
-      if (glade) {                               // a clearing: stumps, a log, toadstools, sun on the grass
+      if (grey && !edge) {
+        feats.push({ flat: true, y: y - 14, d: () => softIn(x, y, tx, ty, greyGap, greyLight, 0.29, 3262) });
+        if (glade || openAt(tx, ty)) feats.push({ flat: true, y: y + 5, d: () => provGreyFloor(R, x, y, se, a, b) });
+        if (glade) continue;
+      } else if (glade) {                               // a clearing: stumps, a log, toadstools, sun on the grass
         feats.push({ y: y + 5, d: () => {
           if (a > 0.86) { R(x + 3, y + 5, 3, 2, '#6b4f2c'); R(x + 3, y + 5, 3, 1, '#c9a763'); }                                         // a stump
           else if (a > 0.74) logs(x, y, tx, ty, ['#5a4326', '#7a5a34', '#c9a763']);          // a log
@@ -3749,6 +3857,7 @@ function* provLandSteps(fresh, se) {
       // the trees are few and great, there it is a thicket; in places the leaf has turned, the canopy opens over
       // fern and bluebell, or a patch has burned, blown down or drowned.
       const stand = Math.max(0, Math.min(0.999, (wildNoise(tx / 9, ty / 9, 871) - 0.5) * 2.4 + 0.5)), lead = species(tx, ty, reg, (Math.floor(stand * 7) + 0.5) / 7);
+      const dominant = grey ? provGreyStand(tx, ty, lead) : lead;
       const age = wildNoise(tx / 7, ty / 7, 872), turn = wildNoise(tx / 11, ty / 11, 873), blight = wildNoise(tx / 5, ty / 5, 874), thin = wildNoise(tx / 6, ty / 6, 875);
       if (!edge && blight < WOOD.blight) {
         const what = reg === 'Blackmere' ? 'drowned' : wildNoise(tx / 22, ty / 22, 877) > 0.5 ? 'burnt' : 'blown', c1 = h(tx, ty, 886), c2 = h(tx, ty, 887);
@@ -3775,7 +3884,7 @@ function* provLandSteps(fresh, se) {
         continue;
       }
       const open = !edge && thin > WOOD.thin, old = !edge && !open && age > WOOD.old, young = !open && age < WOOD.young, fall = turn > WOOD.turn;
-      if (open) {                                // light on the floor of the wood
+      if (open && !grey) {                                // light on the floor of the wood
         const fl = wildNoise(tx / 3, ty / 3, 878), c1 = h(tx, ty, 894), c2 = h(tx, ty, 895);
         feats.push({ y: y - 14, d: () => {      // (the light itself is laid already: above)
           if (a > 0.93) { const bx = x + 2 + Math.floor(c1 * 4), by = y + 4 + Math.floor(c2 * 3); R(bx - 1, by + 2, 6, 1, 'rgba(0,0,0,.2)'); R(bx, by, 4, 2, '#8a8478'); R(bx + 1, by - 1, 2, 1, '#a39a8a'); R(bx, by - 1 + (c1 > 0.5 ? 1 : 0), 2 + Math.floor(c2 * 2), 1, '#6f8a4a'); }      // a boulder under moss
@@ -3790,10 +3899,10 @@ function* provLandSteps(fresh, se) {
       const n = open ? (b > 0.6 ? 1 : 0) : edge ? (young ? 2 : 1) + (b > 0.6 ? 1 : 0) : old ? 1 + (b > 0.78 ? 1 : 0) : young ? 3 + (b > 0.5 ? 1 : 0) : 1 + (b > 0.35 ? 1 : 0) + (b > 0.8 ? 1 : 0);
       for (let q = 0; q < n; q++) {
         const cx = x + 1 + Math.floor(h(tx, ty, 63 + q) * 9), cy = y + 2 + Math.floor(h(tx, ty, 66 + q) * 8), f = 0.86 + h(tx, ty, 75 + q) * 0.26;
-        const kind = h(tx, ty, 860 + q) < 0.66 ? lead : species(tx, ty, reg, h(tx, ty, 69 + q));
+        const kind = h(tx, ty, 860 + q) < 0.66 ? dominant : species(tx, ty, reg, h(tx, ty, 69 + q));
         const early = fall && h(tx, ty, 864 + q) < 0.6 ? h(tx, ty, 868 + q) > 0.5 ? 1 : 2 : 0;
         const sz = edge ? 2 + Math.floor(h(tx, ty, 72 + q) * 2) : old ? 5 + Math.floor(h(tx, ty, 72 + q) * 3) : young ? 2 + Math.floor(h(tx, ty, 72 + q) * 2) : 3 + Math.floor(h(tx, ty, 72 + q) * 3);
-        if (!nearMark(cx, cy) && !siteTiles.some(([sx, sy]) => Math.abs(cx - (sx * 10 + 5)) < 24 && cy > sy * 10 - 9 && cy < sy * 10 + 24)) feats.push({ y: cy, d: () => tree(cx, cy, kind, sz, f, early) });      // nor where a place stands: there the wood has been cut back
+        if (!nearMark(cx, cy) && !siteTiles.some(([sx, sy]) => Math.abs(cx - (sx * 10 + 5)) < 24 && cy > sy * 10 - 9 && cy < sy * 10 + 24)) feats.push({ y: cy, d: () => tree(cx, cy, kind, sz, f, early, grey) });      // nor where a place stands: there the wood has been cut back
       }
       if (edge && a > 0.45) {                    // along the wood's edge: bramble, fern, a felled strip, thorn in blossom, flowers at its foot, or plain brush
         const ez = zq(wildNoise(tx / 6, ty / 6, 1130), 6), e1 = h(tx, ty, 1131), e2 = h(tx, ty, 1132), bx = x + 1 + Math.floor(b * 5);
@@ -3965,6 +4074,10 @@ function* provLandSteps(fresh, se) {
   } }
   yield;
   yield* provGround(cv, roadBand, se);
+  for (const g of L.glades) {
+    const x = g.tx * 10 + 5, y = g.ty * 10 + 5;
+    if (wildRegion(x, y) === greywood) provGreyGlade(R, x, y, se);
+  }
   provBanks(R, at, fresh.wetLie);
   for (let j = 0; j < rushes.length; j += 2) provRushes(R, rushes[j], rushes[j + 1]);
   feats.sort((p1, p2) => p1.y - p2.y);
@@ -3975,7 +4088,7 @@ function* provLandSteps(fresh, se) {
   // An old wood, gone grey: a haze over Greywood's trees. It thins out where the wood ends and where the country ends,
   // a little at a time (see shareOf), and stops at the side of a square on neither. (It lies a little above the ground
   // the trees stand on, which is where their heads are.)
-  { const greyAt = shareOf([$t('province.provMarks.greywood')]), woodV = (ax, ay) => (L.t[clT(ay, TH) * TW + clT(ax, TW)] === T_FOREST ? 1 : 0);
+  { const greyAt = shareOf([greywood]), woodV = (ax, ay) => (L.t[clT(ay, TH) * TW + clT(ax, TW)] === T_FOREST ? 1 : 0);
     const wood = (X, Y) => { const u = X / 10 - 0.5, v = Y / 10 - 0.5, x0 = Math.floor(u), y0 = Math.floor(v), fu = u - x0, fv = v - y0; return (woodV(x0, y0) * (1 - fu) + woodV(x0 + 1, y0) * fu) * (1 - fv) + (woodV(x0, y0 + 1) * (1 - fu) + woodV(x0 + 1, y0 + 1) * fu) * fv; };      // how much wood there is at a spot, taken between the tiles
     for (let ty = 0; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) {
       let n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) n += woodV(tx + dx, ty + dy);
