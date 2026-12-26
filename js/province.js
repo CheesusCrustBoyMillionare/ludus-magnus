@@ -7811,44 +7811,116 @@ function drawOverview(cv, T) {
   }
 }
 
-// The whole province on a hand's breadth: what you have walked, where you are, and what is marked.
-// The country on it is the chart's (provChart), a dot to a tile: parchment, with a wash for each kind of ground, the
-// water pale and its shores inked; faint where you have not walked, as on the chart itself. It is kept, and made again
-// only when more is known.
-const MINI_WASH = [[220, 202, 162], [176, 186, 132], [206, 184, 138], [178, 190, 166], [232, 212, 158], [150, 104, 62], [110, 76, 46], [208, 202, 150], [164, 194, 190], [184, 172, 154]];      // in the order of the T_ kinds in wilds.js
+// The whole province on a hand's breadth. One dot to a tile, lit from the west.
+// Keep this ink separate from the survey. A march clears the same veil here and
+// on the large chart without having to paint either piece of country again.
+const MINI_WASH = [[236, 203, 139], [77, 110, 53], [199, 131, 63], [99, 140, 103], [249, 218, 144], [127, 62, 29], [86, 48, 29], [186, 183, 96], [43, 109, 126], [135, 104, 82]];      // in the order of the T_ kinds in wilds.js
 function provMiniBase() {
-  const TW = WILD.TW, TH = WILD.TH, L = wildLand(), fog = wildMap().fog; let n = 0;
-  for (const b of fog) { let v = b; while (v) { n += v & 1; v >>= 1; } }
-  if (prov.miniCv && prov.miniN === n) return prov.miniCv;
-  const sheet = prov.miniCv || (prov.miniCv = Object.assign(document.createElement('canvas'), { width: TW, height: TH })), c = sheet.getContext('2d'), img = c.createImageData(TW, TH), d = img.data;
-  const wetK = k => k === T_WATER || k === T_BRIDGE, at = (x, y) => L.t[Math.max(0, Math.min(TH - 1, y)) * TW + Math.max(0, Math.min(TW - 1, x))];
-  for (let ty = 0; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) {
-    const k = L.t[ty * TW + tx], shore = !wetK(k) && (wetK(at(tx + 1, ty)) || wetK(at(tx - 1, ty)) || wetK(at(tx, ty + 1)) || wetK(at(tx, ty - 1)));
-    const col = shore ? [106, 82, 54] : MINI_WASH[k] || MINI_WASH[0], known = fogAt(tx >> 1, ty >> 1), f = known ? 1 : 0.3, i = (ty * TW + tx) * 4;
-    d[i] = 220 + (col[0] - 220) * f; d[i + 1] = 202 + (col[1] - 202) * f; d[i + 2] = 162 + (col[2] - 162) * f; d[i + 3] = 255;
+  const L = wildLand(), w = WILD.TW, h = WILD.TH;
+  if (prov.miniLand === L) return prov.miniCv;
+  const sheet = prov.miniCv || (prov.miniCv = Object.assign(document.createElement('canvas'), { width: w, height: h }));
+  const c = sheet.getContext('2d'), img = c.createImageData(w, h), d = img.data;
+  const wet = k => k === T_WATER || k === T_BRIDGE;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, k = L.t[i], west = x ? L.t[i - 1] : k, east = x < w - 1 ? L.t[i + 1] : k;
+    const north = y ? L.t[i - w] : k, south = y < h - 1 ? L.t[i + w] : k;
+    const grain = wildHash(x, y, 2180);
+    let col = MINI_WASH[k], light = (grain - 0.5) * 13;
+    if (k === T_WATER) {
+      if (!wet(west) || !wet(east) || !wet(north) || !wet(south)) col = [104, 176, 173];
+      else if (y % 4 === 1 && wildHash(x >> 2, y, 2181) < 0.17) light += 26;
+    } else if (k !== T_ROAD && k !== T_BRIDGE) {
+      if (wet(west) || wet(east) || wet(north) || wet(south)) col = [104, 76, 43];
+      else if (k === T_HILL || k === T_PEAK) {
+        const ridge = wildNoise(x / 4, y / 3, 2182);
+        light += west !== k || north !== k ? 49 : east !== k || south !== k ? -35 : (ridge - 0.5) * 94;
+        if (k === T_PEAK && north !== k && y < h / 3) col = [205, 192, 161];
+      } else if (k === T_FOREST) light += west !== k || north !== k ? 35 : grain < 0.36 ? -20 : 4;
+      else if (k === T_MARSH && y % 3 === 0) light += 32;
+      else if (west === T_ROAD || north === T_ROAD) light += 21;
+    }
+    d[i * 4] = col[0] + light; d[i * 4 + 1] = col[1] + light; d[i * 4 + 2] = col[2] + light; d[i * 4 + 3] = 255;
   }
-  c.putImageData(img, 0, 0); prov.miniN = n;
+  c.putImageData(img, 0, 0); prov.miniLand = L;
   return sheet;
 }
-function drawMini(cv) {
-  const ctx = cv.getContext('2d'), M = wildMap(), F = G.field;
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(provMiniBase(), 0, 0, cv.width, cv.height);
-  ctx.save(); ctx.scale(cv.width / WILD.W, cv.height / WILD.H);
-  ctx.strokeStyle = '#65472f'; ctx.lineWidth = 12; ctx.strokeRect(prov.camX, prov.camY, PROV.VW, PROV.VH);
-  chartRoad(ctx, prov.path, 18);
-  const dot = (x, y, c, r) => {
-    ctx.fillStyle = '#1a110c'; ctx.fillRect(x - r - 9, y - r - 9, r * 2 + 18, r * 2 + 18);
-    ctx.fillStyle = c; ctx.fillRect(x - r, y - r, r * 2, r * 2);
-  };
-  for (const st of wildSites()) if (siteKnown(st) && !siteDone(st)) {
-    if (M.marks[st.id]) dot(st.x, st.y, '#ffdc68', 22);
-    else dot(st.x, st.y, '#90c8c2', 13);
+
+// The four brass corners are just inside the bit of country on the screen, even
+// hard against a coast. Use the same crop as the travelling view, including its lead.
+function miniFrame(R, x, y) {
+  const w = PROV.VW / WILD.TILE, h = PROV.VH / WILD.TILE;
+  R(x, y, w, h, 'rgba(255,243,173,.18)');
+  for (const [i, col] of [[0, '#351d18'], [1, '#351d18'], [2, '#fff3c0']]) {
+    R(x + i, y + i, w - i * 2, 1, col); R(x + i, y + h - i - 1, w - i * 2, 1, col);
+    R(x + i, y + i, 1, h - i * 2, col); R(x + w - i - 1, y + i, 1, h - i * 2, col);
   }
-  for (const band of F.packs) if (wildSeen(band.x, band.y)) dot(band.x, band.y, '#e13d2b', 18);
-  dot(WILD.TOWN.x, WILD.TOWN.y, '#fff6df', 26);
-  if (prov.path && prov.path.length) chartTarget(ctx, prov.path[prov.path.length - 1], false);
-  dot(F.x, F.y, '#a843c6', 27);
+  for (const dx of [0, 1]) for (const dy of [0, 1]) {
+    const u = x + dx * (w - 4), v = y + dy * (h - 4);
+    R(u - dx * 5, v, 9, 4, '#381810'); R(u, v - dy * 5, 4, 9, '#381810');
+    R(u - dx * 5 + 1, v + 1, 7, 2, '#ffc440'); R(u + 1, v - dy * 5 + 1, 2, 7, '#ffc440');
+  }
+}
+
+// The standard turns inwards at the edge of the sheet. Its foot stays on the
+// party, even at the gate where the white towers stand just to the west.
+function miniParty(R, x, y) {
+  const ink = '#24152a', left = x > WILD.TW - 16 ? x - 12 : x, top = y < 18 ? y + 7 : y - 15;
+  R(x - 1, top < y ? top - 2 : y, 3, 17, ink);
+  R(left, top, 13, 9, ink); R(left + 2, top + 1, 9, 6, '#a230ca');
+  R(left + 4, top + 3, 5, 2, '#fff0ad'); R(left + 6, top + 5, 2, 1, '#fff0ad');
+  R(x - 3, y - 4, 7, 9, ink); R(x - 4, y - 3, 9, 7, ink);
+  R(x - 2, y - 2, 5, 5, '#d159ff'); R(x - 1, y - 1, 3, 3, '#fff5cf');
+}
+function drawMini(cv, between) {
+  const F = G.field, w = WILD.TW, h = WILD.TH, tile = WILD.TILE;
+  const X = x => clamp(Math.round(x / tile), 0, w - 1), Y = y => clamp(Math.round(y / tile), 0, h - 1);
+  const x = X(F.x), y = Y(F.y), cx = X(prov.camX), cy = Y(prov.camY), last = cv._mini;
+  // Between updates of the list, follow the march as soon as the column or the
+  // camera crosses a dot. A new road or a cancelled one shows at once too.
+  if (between && last && last.x === x && last.y === y && last.cx === cx && last.cy === cy && last.path === prov.path) return;
+  cv._mini = { x, y, cx, cy, path: prov.path };
+  if (typeof dotPlace === 'function' && dotPlace(cv)) dotFit(cv, w, h);
+  const ctx = cv.getContext('2d'), M = wildMap(), ink = '#281819', cream = '#fff9dc';
+  const R = (u, v, a, b, col) => { ctx.fillStyle = col; ctx.fillRect(u, v, a, b); };
+  ctx.save(); ctx.setTransform(cv.width / w, 0, 0, cv.height / h, 0, 0); ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(provMiniBase(), 0, 0);
+  ctx.drawImage(provVeil(), 0, 0, w, h);
+  miniFrame(R, cx, cy);
+  ctx.save(); ctx.scale(1 / tile, 1 / tile); chartRoad(ctx, prov.path, 24); ctx.restore();
+  // A blue bead for a place found, a red shield for a band on seen ground.
+  // Keep the gold lozenges for unfinished business above the others.
+  const marks = [];
+  for (const st of wildSites()) if (siteKnown(st) && !siteDone(st)) {
+    if (M.marks[st.id]) { marks.push(st); continue; }
+    const x = X(st.x), y = Y(st.y);
+    R(x - 2, y - 3, 5, 7, ink); R(x - 3, y - 2, 7, 5, ink); R(x - 2, y - 2, 5, 5, '#1474b5'); R(x - 1, y - 1, 3, 3, '#73e9ff');
+  }
+  for (const band of F.packs) if (wildSeen(band.x, band.y)) {
+    const x = X(band.x), y = Y(band.y);
+    R(x - 2, y - 3, 4, 7, ink); R(x - 3, y - 2, 7, 5, ink);
+    R(x - 2, y - 2, 5, 3, '#ff4322'); R(x - 1, y + 1, 3, 1, '#e32f1b'); R(x, y + 2, 1, 1, '#e32f1b');
+  }
+  for (const st of marks) {
+    const x = X(st.x), y = Y(st.y);
+    for (let q = -5; q <= 5; q++) {
+      const r = 5 - Math.abs(q);
+      R(x - r, y + q, r * 2 + 1, 1, ink);
+      if (r >= 2) R(x - r + 2, y + q, r * 2 - 3, 1, '#ffcb12');
+    }
+    R(x - 1, y - 1, 3, 2, '#fff6a5');
+  }
+  const tx = X(WILD.TOWN.x), ty = Y(WILD.TOWN.y);
+  R(tx - 11, ty - 8, 14, 11, ink); R(tx - 10, ty - 6, 12, 7, cream);
+  for (const dx of [-11, -2]) {
+    R(tx + dx, ty - 11, 5, 5, ink); R(tx + dx + 1, ty - 9, 3, 4, cream);
+  }
+  R(tx - 6, ty - 3, 4, 6, ink); R(tx - 5, ty - 4, 2, 1, ink);
+  if (prov.path && prov.path.length) {
+    const end = prov.path[prov.path.length - 1];
+    ctx.save(); ctx.translate(X(end.x), Y(end.y)); ctx.scale(0.16, 0.16);
+    chartTarget(ctx, { x: 0, y: 0 }, false); ctx.restore();
+  }
+  miniParty(R, x, y);
   ctx.restore();
 }
 
@@ -7996,8 +8068,10 @@ function provFrame(ts) {
       if (busy || prov.big) villageStill(); else if (prov.scene) landStep(dt); else provStep(dt);      // (prov.scene: a place is being looked at, lands.js; nothing moves on the map meanwhile, and the keys walk the lanista about the place)
       if (G.field && !(arena && !arena.hidden)) {
         if (prov.scene && typeof landDraw === 'function') landDraw(T); else { drawProvince(cv, T); if (!prov.big && typeof sceneShade === 'function') sceneShade(cv, cv.width / PROV.VW); }      // (the graphics card goes over the country, shade.js; not over the chart of it, which is ink on a table)
-        if (ts - prov.mini > 400) {
-          prov.mini = ts; const m = document.getElementById('wildMini'); if (m) drawMini(m);
+        const tick = ts - prov.mini > 400, mini = document.getElementById('wildMini');
+        if (mini) drawMini(mini, !tick);
+        if (tick) {
+          prov.mini = ts;
           SFX.mood({ danger: wildTier(G.field.x, G.field.y) });
           campUpdate();
         }

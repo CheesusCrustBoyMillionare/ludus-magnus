@@ -4613,6 +4613,79 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Province minimap: terrain keeps its ink under the changing survey, with the shore, roads and high ground distinct', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), L = wildLand(), tiles = L.t.slice(), proto = Object.getPrototypeOf(document.createElement('canvas').getContext('2d'));
+  const put = proto.putImageData, images = [];
+  proto.putImageData = function (img) { images.push(img); return put.apply(this, arguments); };
+  try {
+    const base = provMiniBase(), img = images[0], left = M.fog.slice();
+    assert(img.width === WILD.TW && img.height === WILD.TH && L.t.every((k, i) => k === tiles[i]));
+    const tones = MINI_WASH.map(() => new Set());
+    for (let i = 0; i < tiles.length; i++) {
+      const d = img.data, j = i * 4;
+      assert(d[j + 3] === 255, 'a hole in the parchment');
+      tones[tiles[i]].add(d[j] - d[j + 2]);
+    }
+    assert(tones[T_WATER].size >= 2 && [...tones[T_WATER]].every(v => v < 0), 'a single blue, or water like the earth');
+    assert(tones[T_PEAK].size >= 2 && tones[T_ROAD].size && tones[T_BRIDGE].size, 'no snow, road or crossing');
+    M.fog.fill(0); provVeil(); M.fog.fill(255); provVeil();
+    assert(provMiniBase() === base && images.length === 3 && images[1].data[3] > 0 && images[2].data[3] === 0, 'the survey changed the land or the veil did not lift');
+    M.fog = left;
+  } finally { proto.putImageData = put; }
+}));
+
+test('Province minimap: four corners enclose the ground in view and the purple standard points to the party at every edge', () => drawingGame()(function () {
+  const w = WILD.TW, h = WILD.TH;
+  for (const x of [0, 96, w - 48]) for (const y of [0, 74, h - 36]) {
+    let brass = 0;
+    miniFrame((u, v, a, b, colour) => {
+      assert(u >= x && v >= y && u + a <= x + 48 && v + b <= y + 36, 'the frame runs past the edge');
+      if (colour === '#ffc440') brass++;
+    }, x, y);
+    assert(brass === 8, 'a corner is missing');
+  }
+  for (const x of [0, 77, w - 1]) for (const y of [0, 102, h - 1]) {
+    let purple = false, foot = false;
+    miniParty((u, v, a, b, colour) => {
+      if (colour === '#a230ca') purple = u >= 0 && v >= 0 && u + a <= w && v + b <= h;
+      if (colour === '#fff5cf') foot = u + 1 === x && v + 1 === y;
+    }, x, y);
+    assert(purple && foot, 'the standard went off the map or moved the party');
+  }
+}));
+
+test('Province minimap: only unfinished places and visible bands, with the road, the column and the moving camera kept together', () => wholeGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const F = G.field, M = wildMap(), [a, b, done] = wildSites().filter(s => s.kind === 'ruin');
+  M.fog.fill(0); M.marks = { [a.id]: true, [done.id]: true }; M.seen = { [b.id]: true }; M.done[done.id] = true;
+  F.packs = [{ x: 100, y: 100 }, { x: 700, y: 900 }];
+  const bit = 5 * WILD.FW + 5; M.fog[bit >> 3] |= 1 << (bit & 7);
+  const cv = document.createElement('canvas'), c = cv.getContext('2d'), colours = [], sheets = [], road = [];
+  cv.clientWidth = 128; cv.clientHeight = 96;
+  c.fillRect = function () { colours.push(this.fillStyle); };
+  c.drawImage = sheet => sheets.push(sheet);
+  c.lineTo = (x, y) => road.push([x, y]);
+  const count = col => colours.filter(k => k === col).length;
+  F.x = 970; F.y = 680; provFollow(F, 0); F.x += 15; provFollow(F, 0.15);
+  const before = JSON.stringify(G);
+  drawMini(cv);
+  assert(cv.width === 240 && cv.height === 180 && cv.style.imageRendering === 'auto', 'the small map drops whole rows of dots');
+  assert(sheets[0] === provMiniBase() && sheets[1] === provVeil());
+  assert(count('#fff6a5') === 1 && count('#73e9ff') === 1 && count('#ff4322') === 1, 'a finished mark, a hidden place or an unseen band');
+  assert(count('#fff9dc') && count('#a230ca') && cv._mini.cx === Math.round(prov.camX / 10) && cv._mini.cx > (F.x - 240) / 10, 'the town, party or camera lead is missing');
+  sheets.length = 0; drawMini(cv, true); assert(!sheets.length, 'a still view painted again');
+  const path = prov.path = [{ x: 1165, y: 705 }, { x: a.x, y: a.y }];
+  drawMini(cv, true);
+  assert(road[0][0] === 1165 && road[1][0] === a.x && road[1][1] === a.y && prov.path === path && path.length === 2, 'a new road was missed or changed');
+  prov.path = null; drawMini(cv, true); assert(sheets.length === 4, 'the road did not clear');
+  assert(before === JSON.stringify(G), 'looking at the small map changed the campaign');
+  F.x += 10; drawMini(cv, true); prov.camY += 10; drawMini(cv, true);
+  assert(sheets.length === 8, 'the party or the view was left behind');
+  M.fog.fill(0); colours.length = 0; drawMini(cv);
+  assert(!count('#ff4322') && count('#fff6a5') === 1, 'a band under the veil or a lost clue');
+}));
+
 test('Whole-province chart: a new survey replaces an old one of the same size and the fog conceals roofs and landmarks', () => drawingGame()(function () {
   newGame();
   const M = wildMap(), marks = [], c = document.createElement('canvas').getContext('2d');
