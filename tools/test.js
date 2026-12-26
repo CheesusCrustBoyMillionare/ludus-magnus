@@ -3841,7 +3841,10 @@ test('a picture tells the graphics card its hour, where its fires are, where its
   // trough on its floor is water, and what stands behind it is seen in it, but not the trough's own rim
   drawPlace(cv, 1000.3, 'smith'); a = told();
   assert(shadeHour.indoor === 1 && a.heat.some(h => h[4] >= 0.6 && Math.abs(h[0] - 76 * 2) < 2), 'the forge');
-  assert(a.glass && wet(a, 250, 171) && pool(a, 250, 171) >= 128 && !wet(a, 250, 168) && pool(a, 250, 168) < 128 && a.water.every(w => w[1] >= 170 * 2 && w[3] <= 173 * 2), 'the trough in the forge, and nothing else there, is water: ' + [pool(a, 250, 171), pool(a, 250, 168)]);
+  assert(a.glass && wet(a, 250, 171) && pool(a, 250, 171) >= 128 && !wet(a, 250, 168) && pool(a, 250, 168) < 128, 'the water and the rim of the long trough');
+  assert(wet(a, 188, 126) && pool(a, 188, 127) >= 128 && !wet(a, 180, 126) && pool(a, 188, 128) < 128, 'the water inside the hoops of the slack tub');
+  assert(a.water.every(w => (w[0] >= 227 * 2 && w[2] <= 277 * 2 && w[1] >= 170 * 2 && w[3] <= 173 * 2) ||
+    (w[0] >= 181 * 2 && w[2] <= 195 * 2 && w[1] >= 126 * 2 && w[3] <= 128 * 2)), 'only the long trough and the slack tub hold water in the forge');
   // the fountain in the forum: its bowl stands on a stem in the water at the back of the basin, and says that foot, so that it
   // is seen in the pool; the rim of the basin before it is nearer, and is not
   drawPlace(cv, 1000.3, 'contracts'); a = told();
