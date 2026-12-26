@@ -516,7 +516,10 @@ function vilPenBars(R, x, y) {
     R(a, y, 1, 12, '#593b23'); R(a, y + 1, 1, 4, '#b4844b'); R(a, y + 6, 1, 5, '#976637');
     R(a, y + 5, 1, 1, '#e5b665');
   }
+  // Straps hold the gate to the left post. A ring hangs below its latch.
+  for (const b of [y + 2, y + 9]) { R(x + 9, b, 3, 1, '#412c21'); R(x + 10, b, 1, 1, '#b6905b'); }
   R(x + 13, y + 5, 2, 2, '#40372d'); R(x + 14, y + 5, 1, 2, '#c1c7cc');
+  R(x + 13, y + 7, 2, 1, '#b89562');
 }
 
 // The door of a shop stands to the right of its counter.
@@ -1235,6 +1238,216 @@ function vilHouseDoor(R, p, i) {
   }
 }
 
+// Travertine slabs with a border of red tesserae. Larger towns add a pair of lozenges.
+function vilSquarePaving(R, size) {
+  const red = '#a36145', chalk = '#f4e5c6';
+  R(254, 92, 92, 60, '#b5a98e');
+  for (let j = 0; j < 10; j++) for (let i = 0; i < 10; i++) {
+    const a = 254 + i * 10 - (j % 2) * 5, x = Math.max(a, 254), y = 92 + j * 6, w = Math.min(a + 9, 346) - x;
+    const n = Math.floor(wildHash(i, j, 227) * 12);
+    R(x, y, w, 5, ['#d5caae', '#c9bea4', '#d3c6aa', '#dcd0b5'][n % 4]);
+    R(x, y, w, 1, '#e3d6b9');
+    if (n < 3 && w > 4) R(x + 1, y + 3, 2, 1, '#bdb095');
+  }
+  for (const y of [93, 149]) {
+    R(255, y, 90, 2, red); R(256, y, 88, 1, '#cd9364');
+    for (let x = 258; x < 344; x += 6) R(x, y, 2, 2, chalk);
+  }
+  for (const x of [255, 343]) {
+    R(x, 93, 2, 58, red); R(x, 94, 1, 56, '#cd9364');
+    for (let y = 96; y < 149; y += 6) R(x, y, 2, 2, chalk);
+  }
+  if (size) for (const x of [279, 313]) {
+    R(x - 2, 119, 5, 3, red); R(x - 1, 118, 3, 5, red); R(x - 1, 119, 3, 3, chalk);
+    if (size < 2) continue;
+    R(x, 120, 1, 1, '#475d60');
+    for (const a of [-1, 1]) {
+      R(x + a * 3, 120, 1, 1, red); R(x, 120 + a * 3, 1, 1, red);
+    }
+  }
+}
+
+// The old magistrate in his toga. A prosperous town gilds him, but leaves the plinth in stone.
+function vilMagistrate(R, gold) {
+  const lit = gold ? '#fff198' : '#fff2d2', mid = gold ? '#e7ad38' : '#b7b4a9', low = gold ? '#a76524' : '#76736a';
+  const edge = gold ? '#773e19' : '#625947';
+  R(293, 93, 6, 5, edge); R(292, 96, 8, 5, edge); R(293, 101, 6, 2, edge);
+  R(299, 97, 3, 2, edge); R(300, 95, 2, 2, edge);
+  R(291, 106, 10, 2, '#89775f'); R(292, 103, 8, 3, '#b7a88c'); R(291, 103, 10, 1, '#ffefc9');
+  R(294, 104, 4, 2, '#806045'); R(295, 104, 2, 1, '#e6bb64');
+  R(294, 93, 4, 4, low); R(294, 93, 3, 3, mid); R(294, 93, 4, 1, lit);
+  R(296, 94, 1, 1, low); R(294, 94, 1, 2, lit);
+  R(293, 97, 6, 3, mid); R(294, 99, 4, 4, low); R(293, 97, 1, 3, lit);
+  R(294, 100, 1, 3, lit); R(296, 99, 1, 4, mid); R(298, 97, 3, 1, low); R(300, 95, 1, 2, lit);
+  for (let i = 0; i < 3; i++) R(297 - i, 97 + i, 2, 1, lit);
+}
+
+// A stepped lip in pale stone, with a bronze bowl above the water. In winter its streams hang as icicles.
+function vilFountain(R, ell, ice) {
+  ell(297, 122, 12, 8, 'rgba(62,44,24,.28)');
+  ell(296, 121, 11, 7, '#766754'); ell(296, 120, 11, 7, '#b39879');
+  for (let x = 286; x <= 306; x += 4) R(x, 123 - Math.floor(Math.abs(x - 296) / 3), 1, 4, '#8d775c');
+  ell(296, 118, 11, 7, '#ead8b9'); ell(296, 118, 10, 6, '#fff2d1');
+  ell(296, 118, 9, 5, ice ? '#9bb8ce' : '#256677'); ell(296, 119, 9, 4, ice ? '#c7deed' : '#4798a9');
+  ell(295, 119, 7, 3, ice ? '#e0eff6' : '#65bdc5');
+  R(292, 123, 8, 1, ice ? '#f6fbff' : '#abebe1'); R(294, 119, 6, 1, ice ? '#abccdf' : '#3c848d');
+  R(294, 112, 4, 7, '#867454'); R(294, 113, 3, 6, '#c7ab7a'); R(294, 114, 1, 4, '#fff2cc');
+  R(292, 111, 8, 2, '#704124'); R(293, 112, 6, 1, '#ce8637'); R(291, 110, 10, 1, '#f4c068');
+  R(293, 110, 4, 1, '#fff0a7'); R(294, 109, 4, 1, '#996235');
+  if (ice) {
+    R(292, 109, 8, 1, '#faffff'); R(295, 108, 2, 1, '#c5e1f3');
+    for (const x of [292, 299]) { R(x, 110, 1, 5, '#edf7ff'); R(x + 1, 110, 1, 3, '#b7d9ed'); }
+    R(289, 118, 4, 1, '#ffffff'); R(300, 120, 3, 1, '#ffffff');
+  }
+}
+
+// The wind carries both streams to the lee side of the basin. A bright drop falls down each in turn.
+function vilFountainWater(R, t, gust) {
+  const wind = gust * (0.6 + 0.4 * Math.sin(t * 5.3));
+  R(295, 108, 2, 2, '#ade0ec'); R(295 + wind * 2, 108, 1, 1, '#ffffff');
+  for (const d of [-1, 1]) {
+    const side = 295.5 + d * 4, phase = Math.floor(t * 12 + d * 2 + 9) % 9;
+    for (let i = 0; i < 9; i++) {
+      const x = side + d * Math.min(2, i * 0.6) + wind * i * 0.25;
+      R(x, 110 + i, 1, 1, phase === i ? '#ffffff' : i < 5 ? '#a6dfed' : '#78cbda');
+    }
+    const x = side + d * 2 + wind * 2;
+    R(x - 1, 119, 3, 1, '#f6ffff'); R(x - (phase >> 2), 120, 1 + (phase >> 2), 1, '#aae5eb');
+    if (wind > 0.3) R(side + d + wind * phase * 0.6, 110 + phase, 1, 1, '#d6ecf8');
+  }
+}
+
+// The little beds by the granary are planted in the same rows as the long ones below the market.
+function vilGardenBed(R, x, y, small, season, i) {
+  const w = small ? 8 : 10, h = small ? 5 : 9;
+  R(x, y, w, h, '#644321'); R(x, y, w, 1, '#ad7743');
+  for (let b = y + 1; b < y + h; b += 4) {
+    R(x + 1, b, w - 2, 2, '#905831');
+    if (season === 3) continue;
+    for (let a = x + 1; a <= x + w - 3; a += 3) {
+      const leaf = season === 2 ? '#b79535' : i % 2 ? '#638d38' : '#92b746';
+      R(a, b + 1, 2, 2, '#3c5122'); R(a, b, 2, 2, leaf);
+      R(a + 1, b + 1, 1, 1, season === 2 ? '#ffa32a' : season === 1 && i % 2 ? '#ed5538' : '#c6db64');
+    }
+  }
+}
+
+// Light catches the upper left of each clump, leaving deep pockets between them. The orchard
+// uses the same brush as the trees of the streets, in a smaller compass.
+function vilLeaves(R, ell, x, y, r, dark, light) {
+  // Only colours in hex put the leaves on the sheet of what a walker passes behind.
+  const rim = hexShade(dark, 0.67), flash = hexShade(light, 1.23), d = Math.floor(r / 2);
+  ell(x, y + 1, r, r - 1, rim); ell(x, y, r, r - 1, dark);
+  for (const [dx, dy] of [[d, 1], [0, d - 1], [-d, 1], [d - 1, 1 - d], [1 - d, -d]]) {
+    const u = x + dx, v = y + dy, hi = dx <= 0 || dy < 0;
+    ell(u, v, d, d, dark);
+    ell(u - 1, v - 1, d - 1, d - 1, hi ? light : rim);
+    R(u - 1, v - d + 1, 2, 1, hi ? flash : light);
+  }
+  R(x + d, y + d, 2, 1, rim); R(x - d, y + d, 1, 1, rim); R(x, y - 1, 2, 1, light);
+}
+
+function vilBareTree(R, x, base, r) {
+  const wood = '#654128', edge = '#99704e';
+  R(x - 1, base - 2 * r, 2, 2 * r + 1, wood); R(x - 1, base - 2 * r, 1, 2 * r, edge);
+  for (const d of [-1, 1]) {
+    const y = base - r + (d < 0 ? 1 : -1);
+    for (let k = 0; k < r - 1; k++) R(x + d * k, y - (k >> 1), 1, 2, wood);
+    const tip = x + d * (r - 2), b = y - ((r - 2) >> 1);
+    R(tip, b - 2, 1, 3, wood); R(tip + d, b - 3, 1, 2, edge);
+    R(x + d * 2, y - 3, 1, 3, wood); R(Math.min(x, x + d * 2), y - 1, 2, 1, '#eef6fa');
+  }
+  R(x + 1, base - 2 * r + 1, 1, 2, wood); R(x + 2, base - 2 * r, 1, 2, edge);
+}
+
+function vilHive(R, x, y) {
+  R(x, y + 2, 5, 5, '#966031'); R(x + 1, y, 3, 2, '#ce9139');
+  for (let i = 1; i <= 5; i += 2) { R(x, y + i, 5, 1, '#e3b850'); R(x, y + i, 2, 1, '#ffe183'); }
+  R(x + 2, y + 5, 1, 2, '#412817'); R(x - 1, y + 7, 7, 1, '#715031');
+}
+
+// The pig stands behind the near rail of the pen.
+function vilPigPen(R, x, y) {
+  R(x, y, 8, 6, '#895430'); R(x, y, 8, 1, '#d69752');
+  R(x + 1, y + 2, 5, 3, '#c67b71'); R(x + 1, y + 2, 4, 2, '#f3b09d');
+  R(x + 4, y + 1, 1, 2, '#eb948e'); R(x + 5, y + 2, 1, 1, '#432320'); R(x + 6, y + 3, 1, 1, '#ffb7a6');
+  for (const a of [x, x + 7]) { R(a, y, 1, 6, '#59351e'); R(a, y, 1, 1, '#f6c280'); }
+  R(x, y + 5, 8, 1, '#cd8944');
+}
+
+// Reed beds on the bank, pale gravel under the shallows and a shelf of ice in winter.
+function vilPond(R, ell, ice) {
+  ell(381, 178, 17, 6, '#506831'); ell(381, 177, 16, 5, '#907344');
+  ell(381, 177, 15, 4, ice ? '#93b4ca' : '#305e6f');
+  ell(381, 178, 15, 3, ice ? '#c1dbea' : '#4996ac');
+  ell(380, 178, 12, 2, ice ? '#e1eff3' : '#6cb8c4');
+  for (const [x, y] of [[375, 173], [392, 174], [368, 179], [376, 181], [389, 181]]) {
+    R(x, y, 3, 1, '#bda274'); R(x + 1, y, 1, 1, '#e6d3a9');
+  }
+  if (ice) {
+    R(372, 178, 6, 1, '#a9c3d6'); R(377, 179, 2, 1, '#a9c3d6'); R(385, 176, 5, 1, '#eef5f9');
+    R(389, 179, 4, 1, '#a9c3d6'); R(376, 175, 3, 1, '#f6fafc');
+  } else {
+    R(376, 175, 7, 1, '#4c929e'); R(383, 176, 8, 1, '#74bbd3'); R(374, 179, 5, 1, '#c2e9e3');
+    for (const [x, y] of [[368, 177], [371, 179], [391, 178]]) {
+      R(x, y, 3, 1, '#3b6544'); R(x + 1, y - 1, 2, 1, '#91ad40');
+    }
+  }
+}
+
+function vilDucks(R, t, dark, ice) {
+  const still = dark || ice, front = !still && Math.sin(t * 0.22) > 0;
+  for (const i of front ? [1, 0] : [0, 1]) {
+    const a = t * 0.22 + i * 3.3, x = still ? 375 + i * 10 : Math.round(381 + Math.cos(a) * (9 - i * 3));
+    const y = still ? 177 : Math.round(177 + Math.sin(a) * 2), d = still ? (i ? -1 : 1) : Math.sin(a) < 0 ? 1 : -1;
+    const coat = i ? '#92613f' : '#fff2d7', head = i ? '#265643' : '#fff8eb';
+    if (ice) { R(x - 1, y, 1, 1, '#ac6825'); R(x + 1, y, 1, 1, '#ac6825'); }
+    else {
+      R(x - 2, y, 5, 1, '#285e6e');
+      if (!dark) R(x - d * 4 - 1, y, 3, 1, '#bde7e8');
+    }
+    R(x - 2, y - 2, 5, 2, coat); R(x - d * 2, y - 3, 1, 1, coat);
+    R(x - 1, y - 2, 2, 1, i ? '#dbc79c' : '#d9bd91');
+    const hx = x + (dark ? 0 : d * 2), hy = y - (dark ? 3 : 4);
+    R(hx - (d < 0 ? 1 : 0), hy, 2, 3, head);
+    if (!dark) { R(hx + d, hy + 1, 1, 1, '#2e211a'); R(hx + d * 2, hy + 2, 1, 1, '#f09a24'); }
+  }
+}
+
+// On the map a pigeon is five dots long. Its head dips to the stones, and the wings fold up
+// between strokes as it leaves. The smaller sparrows have the same flight over the tiles.
+function vilBird(R, x, y, left, fly, t, sparrow, pale) {
+  const d = left ? -1 : 1, beat = Math.sin(t * 22) > 0;
+  const back = sparrow ? '#6e503a' : pale ? '#ebe7d6' : '#7b849c', breast = sparrow ? '#d9b98b' : '#c6d4dd';
+  if (fly) {
+    R(x - 1, y, 3, 1, back);
+    for (const side of [-1, 1]) {
+      R(x + side, y - 1, 1, 1, breast); R(x + side * 2, y - (beat ? 2 : 0), 1, 1, back);
+      if (!sparrow) R(x + side * 3, y - (beat ? 2 : 0), 1, 1, breast);
+    }
+    return;
+  }
+  const dip = Math.sin(t * 5) > 0.5;
+  R(x - 1, y - 1, 3, 1, breast); R(x - 1, y - 2, 3, 1, back);
+  R(x - d * 2, y - 2, 1, 1, sparrow ? '#503025' : '#505066');
+  R(x + d, y - (dip ? 2 : 3), 1, 1, sparrow ? '#412b20' : '#355865');
+  R(x + d * 2, y - (dip ? 1 : 2), 1, 1, '#b27232');
+}
+
+// The dog running with the children. The far paws go forward as the near ones go back.
+function vilTownDog(R, x, y, left, t) {
+  const d = left ? -1 : 1, step = Math.sin(t * 18) > 0 ? 1 : 0;
+  R(x - 4, y + 1, 8, 1, 'rgba(60,37,18,.22)');
+  for (const u of [-2, 2]) {
+    R(x + u - step, y - 1, 1, 2, '#55341e'); R(x + u + step, y - 1, 1, 2 - step, '#ad6330');
+  }
+  R(x - 3, y - 4, 7, 3, '#9f5b2d'); R(x - 2, y - 4, 4, 1, '#cc8441');
+  R(x + d * 2, y - 4, 1, 3, '#fff0c9'); R(x + d * 3 - 1, y - 6, 3, 3, '#b27136');
+  R(x + d * 2, y - 6, 1, 2, '#60301c'); R(x + d * 4, y - 5, 1, 1, '#331c18');
+  R(x + d * 5, y - 4, 1, 1, '#422318'); R(x - d * 4, y - 5, 1, 2, '#844423');
+  R(x - d * 5, y - 5 - step, 1, 1, '#ffe2b1');
+}
+
 // Everything that does not move, drawn once.
 function villageLayer() {
   // What you have built shows on the map, so the map is painted again whenever a level changes.
@@ -1271,19 +1484,38 @@ function villageLayer() {
   // lighter and darker stretches, so the green is not one flat colour
   for (let y = 0; y < 190; y += 5) for (let x = 0; x < 590; x += 5) { const n = wildNoise(x / 55, y / 55, 77); if (n > 0.62) R(x, y, 5, 5, 'rgba(255,255,210,.07)'); else if (n < 0.36) R(x, y, 5, 5, 'rgba(0,30,0,.08)'); }
   // a kitchen garden and an orchard along the south wall
-  for (let i = 0; i < 6; i++) { R(40 + i * 13, 176, 10, 9, '#6b5028'); if (SE < 3) for (let k = 0; k < 3; k++) R(41 + i * 13 + k * 3, 177 + (k % 2), 2, 6, SE === 2 ? (i % 2 ? '#8a8a3a' : '#a89a48') : i % 2 ? '#6f9a3a' : '#8ab04a'); }
-  for (let i = 0; i < 6; i++) mark(40 + i * 13, 176, 10, 9, 6);
-  // a hedge under the north wall, an orchard and beehives along the south, and the duck pond
-  for (let x = 6; x < 584; x += 5) { const hgt = 3 + Math.round(rnd(x, 2)); R(x, 5, 6, hgt, x % 15 < 5 ? '#3f6a2c' : '#4a7a36'); R(x + 1, 5, 3, 1, '#63903f'); if (SE < 2 && rnd(x + 9, 1) > 0.85) R(x + 2, 6, 1, 1, '#e8a0a0'); }
-  for (let i = 0; i < 5; i++) { const ox = 240 + i * 13, oy = 180; foot = oy + 3; ell(ox + 1, oy + 2, 5, 2, 'rgba(0,0,0,.2)'); R(ox, oy - 2, 1, 4, '#5a3c20');
-    if (SE === 3) { R(ox - 3, oy - 5, 7, 1, '#5a3c20'); R(ox - 2, oy - 7, 1, 2, '#5a3c20'); R(ox + 2, oy - 8, 1, 3, '#5a3c20'); R(ox, oy - 8, 1, 4, '#6b4a2a'); continue; }      // the orchard bare in winter
-    ell(ox, oy - 5, 5, 4, SE === 2 ? '#a8742a' : '#4a7a36'); ell(ox - 1, oy - 6, 3, 2, SE === 2 ? '#cf9a3a' : '#63903f');
-    if (SE === 0) { R(ox - 2, oy - 4, 1, 1, '#f8e0e8'); R(ox + 2, oy - 6, 1, 1, '#ffffff'); R(ox + 1, oy - 3, 1, 1, '#f8e0e8'); }                                                    // in blossom in spring, in fruit after
-    else { R(ox - 2, oy - 4, 1, 1, '#c23b2e'); R(ox + 2, oy - 6, 1, 1, '#c23b2e'); R(ox + 1, oy - 3, 1, 1, '#e3b04a'); } }
-  foot = 184; for (let i = 0; i < 3; i++) { const bx = 328 + i * 8; R(bx, 177, 5, 6, '#d9c070'); R(bx, 177, 5, 1, '#e6d088'); R(bx, 179, 5, 1, '#b89a4a'); R(bx, 181, 5, 1, '#b89a4a'); R(bx + 2, 182, 1, 1, '#3a2a1c'); } foot = 0;
-  ell(381, 178, 16, 5, '#5f7f3f'); ell(381, 177, 15, 4, '#4f8fb8'); ell(379, 176, 11, 2, '#6fa8cc');
-  if (SE === 3) { ell(381, 177, 15, 4, '#c6d9e6'); ell(379, 176, 11, 2, '#dde9f1'); R(372, 178, 6, 1, '#a9c3d6'); R(385, 176, 5, 1, '#eef5f9'); R(389, 179, 4, 1, '#a9c3d6'); R(376, 175, 3, 1, '#f6fafc'); }      // in winter it is frozen over: grey ice, a crack or two, and where the light lies on it
-  for (const [rx, ry] of [[366, 176], [369, 180], [395, 175], [392, 181]]) { R(rx, ry - 4, 1, 5, '#6f8a3a'); R(rx + 1, ry - 3, 1, 4, '#8aa64a'); R(rx, ry - 5, 1, 1, '#7a5a2a'); }
+  for (let i = 0; i < 6; i++) {
+    const x = 40 + i * 13;
+    vilGardenBed(R, x, 176, false, SE, i); mark(x, 176, 10, 9, 6);
+  }
+  cur = 4;
+  for (let x = 6; x < 584; x += 5) {
+    const h = 3 + Math.round(rnd(x, 2));
+    R(x, 5, 6, h, '#304f26'); R(x, 5, 5, h - 1, x % 15 < 5 ? '#42672c' : '#4a7a36');
+    R(x + 1, 5, 3, 1, '#729840'); R(x + 3, 6, 1, 1, '#84ad59');
+    if (SE < 2 && rnd(x + 9, 1) > 0.85) R(x + 2, 6, 1, 1, '#ffada8');
+  }
+  cur = 2;
+  for (let i = 0; i < 5; i++) {
+    const x = 239 + i * 12, y = 181;
+    foot = y + 2; ell(x + 1, y + 1, 5, 2, 'rgba(0,0,0,.2)');
+    if (SE === 3) { vilBareTree(R, x, y, 5); continue; }
+    R(x, y - 4, 1, 5, '#5a3c20');
+    vilLeaves(R, ell, x, y - 6, 5, SE === 2 ? '#a25728' : '#446d33', SE === 2 ? '#dc9536' : '#6c993c');
+    for (const [a, b] of [[-3, -6], [0, -8], [2, -5]]) {
+      R(x + a, y + b, 1, 2, SE ? '#bb3321' : '#f5aaba'); R(x + a, y + b, 1, 1, SE ? '#ffb536' : '#fff2e9');
+    }
+  }
+  foot = 184;
+  for (let i = 0; i < 3; i++) vilHive(R, 328 + i * 8, 175);
+  foot = 0;
+  vilPond(R, ell, SE === 3);
+  for (const [x, y] of [[366, 176], [369, 180], [395, 175], [392, 181]]) {
+    foot = y + 2;
+    R(x, y - 4, 1, 5, '#51652d'); R(x + 1, y - 3, 1, 4, SE === 3 ? '#aa8946' : '#97ac45');
+    R(x, y - 6, 1, 2, '#854826'); R(x - 1, y - 2, 1, 2, '#739337');
+  }
+  foot = 0; cur = 0;
   vilStreets(R, TS);
   for (let i = 0; i < 26; i++) {                 // bushes and clumps of wild flowers on the open ground, kept off the streets
     const bx = 8 + rnd(i * 17 + 5, 572), by = [14, 40, 58, 92, 110, 128, 146, 174][i % 8] + rnd(i * 3 + 1, 8);
@@ -1292,22 +1524,56 @@ function villageLayer() {
     else if (SE < 2) for (let q = 0; q < 5; q++) R(bx + rnd(i + q * 7, 7), by + rnd(i * 5 + q, 4), 1, 1, [['#f2e6a0', '#f4f4f0'], ['#e8a0a0', '#b9a0e0'], ['#f4f4f0', '#e06a8a']][i % 3][q % 2]);
   }
   // the square, paved, with the fountain in it
-  R(254, 92, 92, 60, '#b9b29c');
-  for (let y = 92; y < 150; y += 7) for (let x = 254 + (((y - 92) / 7) % 2 ? 0 : 5); x < 346; x += 10) { R(x, y, Math.min(9, 346 - x), 6, (x + y) % 3 ? '#c9c3ae' : '#d4cfbc'); }
-  R(254, 92, 92, 1, '#8f8872'); R(254, 151, 92, 1, '#8f8872');
-  ell(296, 121, 11, 8, 'rgba(0,0,0,.25)'); ell(296, 119, 11, 8, '#a39d8a'); ell(296, 119, 9, 6, '#5d9ac2'); ell(296, 118, 7, 4, '#7fb6d8'); if (SE === 3) { ell(296, 119, 9, 6, '#c6d9e6'); ell(296, 118, 7, 4, '#dde9f1'); R(289, 121, 5, 1, '#a9c3d6'); R(299, 116, 4, 1, '#f6fafc'); } R(294, 112, 4, 8, '#bdb7a3'); R(293, 111, 6, 2, '#d4cfbc'); if (SE === 3) { R(295, 108, 2, 4, '#e8f1f6'); R(294, 112, 1, 3, '#e8f1f6'); R(297, 112, 1, 2, '#e8f1f6'); }      // (and the fountain with it in winter: its basin ice, and an icicle where the water came out)
-  // the square: a statue of some forgotten magistrate, and benches to argue on
-  foot = 109; R(291, 104, 10, 4, '#a39d8a'); R(292, 103, 8, 1, '#d4cfbc'); R(294, 95, 4, 8, '#c9c3ae'); R(294, 92, 4, 3, '#d9d2bd'); R(293, 96, 1, 5, '#b5af9b'); R(298, 97, 2, 1, '#c9c3ae');
-  if (TS >= 3) { R(294, 95, 4, 8, '#e8b545'); R(294, 92, 4, 3, '#f5d584'); R(293, 96, 1, 5, '#b6832c'); R(298, 97, 2, 1, '#e8b545'); }
-  if (TS >= 2) for (const [qx, qy] of [[257, 95], [339, 95], [257, 145], [339, 145]]) { foot = qy + 7; R(qx, qy + 2, 5, 4, '#8a6a3a'); R(qx, qy + 2, 5, 1, '#a8834a'); R(qx, qy - 2, 5, 4, SE === 3 ? '#3f5a34' : '#3f6a2c'); R(qx + 1, qy - 3, 3, 1, '#57863a'); }
-  for (const [bx, by] of VIL_BENCHES) { foot = by + 6; R(bx, by, 12, 3, '#8a6a3a'); R(bx, by, 12, 1, '#a8834a'); R(bx + 1, by + 3, 1, 2, '#5a4326'); R(bx + 10, by + 3, 1, 2, '#5a4326'); } foot = 0;
-  // a bed of flowers by the upper street, crates by the market, hay by the school, washing by the forge
-  for (const fx of [468]) { R(fx, 66, 8, 5, '#5a4326'); for (let k = 0; k < 4; k++) R(fx + k * 2, 66 + (k % 2), 2, 2, ['#e06a8a', '#f2e6a0', '#b9a0e0', '#e8a0a0'][k]); }
-  foot = 148; R(138, 140, 7, 7, '#a8834a'); R(138, 140, 7, 1, '#c9a25a'); R(141, 135, 6, 6, '#a8834a'); R(141, 135, 6, 1, '#c9a25a'); foot = 0;
-  foot = 125; R(238, 112, 1, 12, '#5a4326'); R(250, 112, 1, 12, '#5a4326'); R(238, 113, 13, 1, '#3a2a1c'); foot = 0;      // (what hangs on the line is drawn as it blows: see drawVillage)
-  // a well on the grass by the kitchen garden, and a cart by the lower street
-  foot = 183; R(126, 176, 8, 6, '#8f8872'); R(127, 177, 6, 4, '#2c3f52'); R(125, 172, 1, 5, '#6b4a2a'); R(134, 172, 1, 5, '#6b4a2a'); R(125, 171, 10, 1, '#6b4a2a');
-  foot = 180; R(214, 172, 14, 5, '#8a6a3a'); R(214, 171, 14, 1, '#a8834a'); R(216, 176, 3, 3, '#3a2a1c'); R(223, 176, 3, 3, '#3a2a1c'); R(216, 168, 10, 3, '#d9c27a'); foot = 0;
+  vilSquarePaving(R, TS);
+  cur = 2; foot = 109; vilMagistrate(R, TS >= 3);
+  foot = 129; vilFountain(R, ell, SE === 3);
+  if (TS >= 2) for (const [x, y] of [[260, 99], [329, 99], [258, 145], [336, 145]]) {
+    foot = y + 5;
+    R(x, y, 5, 4, '#944728'); R(x, y, 3, 3, '#c36735'); R(x - 1, y, 7, 1, '#e59a53');
+    cur = 4; R(x, y - 4, 5, 4, '#385633'); R(x + 1, y - 5, 3, 4, '#628337'); cur = 2;
+    if (SE < 3) { R(x, y - 3, 1, 1, '#ffad87'); R(x + 3, y - 4, 1, 1, '#ffdb65'); }
+  }
+  for (const [x, y] of VIL_BENCHES) {
+    foot = y + 6;
+    R(x, y + 4, 13, 2, 'rgba(72,46,25,.2)');
+    for (const a of [x + 1, x + 9]) { R(a, y + 2, 2, 3, '#5e3921'); R(a, y + 3, 1, 2, '#a16c3a'); }
+    R(x, y, 12, 3, '#6b4128'); R(x, y, 12, 1, '#e0ae6c'); R(x, y + 1, 11, 1, '#ad7340');
+    for (const a of [x + 1, x + 10]) R(a, y, 1, 1, '#855726');
+    if (SE === 3) R(x + 2, y, 6, 1, '#ebf3f8');
+  }
+  // Flower trough, market crates and the posts that carry the washing.
+  foot = 72;
+  R(468, 67, 8, 4, '#66391c'); R(468, 68, 8, 1, '#b67c42'); R(469, 69, 6, 1, '#936030');
+  cur = 4;
+  for (let k = 0; k < 4; k++) {
+    const x = 468 + k * 2;
+    R(x, 65 + k % 2, 2, 2, '#415d2c');
+    if (SE < 3) R(x, 65 + k % 2, 1, 1, SE === 2 ? '#e78927' : ['#ed7685', '#ffe982', '#ba98e6', '#ffa8aa'][k]);
+  }
+  cur = 2;
+  for (const [x, y] of [[138, 140], [141, 135]]) {
+    foot = y + 8;
+    R(x, y, 7, 7, '#5b341d'); R(x, y, 6, 6, '#ab7341'); R(x, y, 7, 1, '#dbab6c');
+    for (let k = 1; k <= 5; k++) R(x + k, y + k, 1, 1, '#704625');
+    R(x, y + 5, 6, 1, '#dc9c54');
+  }
+  foot = 125; R(238, 113, 13, 1, '#3a2a1c');
+  for (const x of [238, 250]) { R(x, 112, 1, 12, '#5a4326'); R(x, 112, 1, 1, '#dfae6a'); }
+
+  // The well with its bucket, and a cart loaded with bound sheaves.
+  foot = 183;
+  R(125, 176, 10, 6, '#756453'); R(126, 176, 8, 5, '#b19770'); R(125, 176, 10, 1, '#f6dda9');
+  R(127, 177, 6, 2, '#33474d'); R(128, 178, 4, 1, '#5493a0'); R(125, 179, 10, 1, '#e5c594');
+  for (const x of [125, 133]) { R(x, 171, 2, 7, '#54341d'); R(x, 171, 1, 7, '#aa7441'); }
+  R(124, 170, 12, 2, '#643e26'); R(124, 170, 12, 1, '#cc9048'); R(129, 170, 1, 5, '#dcc183');
+  R(128, 174, 3, 3, '#794525'); R(128, 174, 3, 1, '#dba160');
+  foot = 180;
+  R(214, 171, 14, 5, '#693819'); R(214, 171, 14, 1, '#d8a059'); R(215, 173, 12, 1, '#b47240');
+  for (const x of [215, 222]) {
+    R(x, 174, 5, 5, '#422819'); R(x + 1, 175, 3, 3, '#905632'); R(x + 2, 176, 1, 1, '#d9ad71');
+    R(x, 168, 5, 3, '#d6a145'); R(x, 168, 5, 1, '#ffe385'); R(x + 2, 168, 1, 3, '#946126');
+  }
+  foot = 0; cur = 0;
 
   // ----- buildings -----
   // The far slope takes the sun, the near slope lies in shade. The ridge is raised over both.
@@ -1664,8 +1930,11 @@ function villageLayer() {
   // the granary and garden beside your house: beds and a pig, then a round store, then a great one with more beds
   { const l = F.stores | 0, gx = 90, gy = 70;
     if (l >= 1) {
-      for (let q = 0; q < (l >= 3 ? 3 : 2); q++) { R(gx, gy - 6 - q * 6, 8, 5, '#6b5028'); for (let k = 0; k < 3; k++) R(gx + 1 + k * 2, gy - 5 - q * 6, 2, 3, (q + k) % 2 ? '#6f9a3a' : '#8ab04a'); }
-      R(gx + 10, gy - 5, 6, 1, '#7a5a2a'); R(gx + 10, gy - 1, 6, 1, '#7a5a2a'); R(gx + 10, gy - 5, 1, 5, '#7a5a2a'); R(gx + 15, gy - 5, 1, 5, '#7a5a2a'); R(gx + 11, gy - 3, 3, 2, '#e0a8a0'); R(gx + 14, gy - 3, 1, 1, '#c88880');
+      for (let q = 0; q < (l >= 3 ? 3 : 2); q++) {
+        const y = gy - 6 - q * 6;
+        vilGardenBed(R, gx, y, true, SE, q); mark(gx, y, 8, 5, 6);
+      }
+      cur = 2; foot = gy + 1; vilPigPen(R, gx + 9, gy - 6); foot = 0; cur = 0;
       if (l >= 2) { const gr = l >= 3 ? 5 : 4; ell(gx + 13, gy - 9, gr + 2, 2, 'rgba(0,0,0,.2)'); R(gx + 13 - gr, gy - 16, gr * 2, 7, '#d8c9a2'); R(gx + 13 + gr - 2, gy - 16, 2, 7, '#bcae88'); ell(gx + 13, gy - 17, gr + 1, 3, l >= 3 ? '#a8482a' : '#9a7a42'); ell(gx + 12, gy - 18, gr - 1, 2, l >= 3 ? '#c9684a' : '#b8964e'); R(gx + 12, gy - 13, 2, 4, '#3a2416'); }
       if (l >= 3) { R(gx + 3, gy - 22, 4, 4, '#d9c070'); R(gx + 3, gy - 22, 4, 1, '#e6d088'); R(gx + 3, gy - 20, 4, 1, '#b89a4a'); } } }
   vilRampart(R);
@@ -1690,20 +1959,21 @@ function villageLayer() {
     const kind = (i * 7 + 3) % 5; foot = ty + 2;
     ell(tx + 2, ty + 1, kind === 2 ? 5 : 8, 3, 'rgba(0,0,0,.22)'); ell(tx + 1, ty + 1, kind === 2 ? 4 : 6, 2, 'rgba(0,0,0,.14)');
     if (kind === 2) {                            // a cypress: tall and dark, and the same all the year
-      R(tx - 1, ty - 3, 2, 4, '#4a3320'); cur = 4; ell(tx, ty - 11, 3, 9, '#2f5234'); ell(tx - 1, ty - 12, 2, 7, '#3f6844'); R(tx - 1, ty - 19, 1, 3, '#57806a'); R(tx + 2, ty - 10, 1, 6, '#213a26'); cur = 0;
-      if (SE === 3) { R(tx - 1, ty - 18, 1, 2, 'rgba(255,255,255,.5)'); R(tx - 2, ty - 12, 1, 2, 'rgba(255,255,255,.35)'); }
+      R(tx - 1, ty - 3, 2, 4, '#4a3320'); cur = 4;
+      for (let b = 0; b < 4; b++) {
+        const y = ty - 16 + b * 3, r = b < 2 ? 2 : 3;
+        ell(tx, y, r, 4, '#23462c'); ell(tx - 1, y - 1, r - 1, 3, '#3d6a40'); R(tx - 1, y - 3, 1, 2, '#648748');
+      }
+      cur = 0;
     } else {
       const r = 6 + (i % 3);
       let dk = kind === 3 ? '#4c7f38' : kind === 4 ? '#4a6a2a' : '#3f6a2c', lt = kind === 3 ? '#69a04a' : kind === 4 ? '#7a9a3a' : '#57863a';
-      if (SE === 1) { dk = shade(dk, 0.94); lt = shade(lt, 0.98); }                                                                 // the deep green of summer
+      if (SE === 1) { dk = hexShade(dk, 0.94); lt = hexShade(lt, 0.98); }      // the deep green of summer
       if (SE === 2) [dk, lt] = [['#a8622a', '#d08a3a'], ['#b8862e', '#dcae4a'], ['#8f4a26', '#bf6e34'], ['#7f7a34', '#a8a04a']][i % 4];      // autumn: rust, gold, red, and a few that hold their green
-      R(tx - 1, ty - 4, 2, 5, '#5a3c20'); R(tx - 1, ty - 4, 1, 5, '#7a5630');
-      if (SE === 3) {                              // winter: the bare tree, a few leaves that have not let go, frost on the boughs
-        R(tx - 1, ty - 4 - r, 2, r, '#5a3c20'); R(tx - 1, ty - 4 - r, 1, r, '#7a5630');
-        for (let q = 0; q < 5; q++) { const bx2 = (q % 2 ? 1 : -1) * (2 + (q >> 1) * 2), by2 = ty - 4 - r + 1 + q * 2; R(Math.min(tx, tx + bx2), by2, Math.abs(bx2) + 1, 1, '#5a3c20'); R(tx + bx2, by2 - 2, 1, 2, '#6b4a2a'); if (q % 2) R(tx + bx2, by2 - 3, 2, 1, 'rgba(255,255,255,.55)'); }
-        for (let q = 0; q < 3; q++) R(tx - r + 2 + rnd(i * 9 + q, r * 2 - 4), ty - 2 - r * 2 + 3 + rnd(i * 5 + q + 40, r * 1.3), 1, 1, '#8a6a3a');
-      } else {
-        ell(tx, ty - 3 - r, r, r - 1, dk); ell(tx + 2, ty - 2 - r, r - 2, r - 3, shade(dk, 0.86)); ell(tx - 1, ty - 4 - r, r - 2, r - 2, lt); ell(tx - 2, ty - 5 - r, Math.max(2, r - 4), Math.max(1, r - 5), shade(lt, 1.18));
+      if (SE === 3) vilBareTree(R, tx, ty, r);
+      else {
+        R(tx - 1, ty - 4, 2, 5, '#5a3c20'); R(tx - 1, ty - 4, 1, 5, '#7a5630');
+        vilLeaves(R, ell, tx, ty - 3 - r, r, dk, lt);
         if (SE === 0 && (kind === 3 || kind === 4)) for (let q = 0; q < 6; q++) R(tx - r + 2 + rnd(i * 9 + q, r * 2 - 4), ty - 2 - r * 2 + 2 + rnd(i * 5 + q + 40, r * 1.4), 1, 1, q % 2 ? '#f8e0e8' : '#ffffff');      // in blossom in spring
         else if (SE > 0 && kind === 4) for (let q = 0; q < 4; q++) R(tx - r + 2 + rnd(i * 9 + q, r * 2 - 4), ty - 2 - r * 2 + 3 + rnd(i * 5 + q + 40, r * 1.3), 1, 1, q % 2 ? '#e8902a' : '#d8382a');   // in fruit in summer and autumn
       }
@@ -1824,37 +2094,35 @@ function drawVillage(cv, T) {
   if (typeof SFX !== 'undefined') { SFX.ambience(wx.rain, night); SFX.mood({ night: night > 0.6 }); }            // rain on the roofs, crickets after dark
   if (wx.wet > 0) { R(0, 0, 590, 190, `rgba(40,45,60,${(0.13 * wx.wet).toFixed(3)})`); for (let i = 0; i < 9; i++) { const px = (i * 67 + 20) % (VIL_BEND[0] - 20), py = i % 2 ? 80 + (i * 3) % 8 : 156 + (i * 5) % 8, w = Math.round((8 + (i % 3) * 4) * wx.wet); if (w > 3) { R(px, py, w, 2, 'rgba(160,190,215,.55)'); R(px + 1, py + 2, w - 2, 1, 'rgba(160,190,215,.4)'); } } }
 
+  const quiet = typeof motionOff === 'function' && motionOff(), schoolT = quiet ? 0 : T, wind = quiet ? 0 : wx.gust || 0;
   // the pond: two ducks about their business, and a ring where one has just dabbled
   const iced = (typeof seasonNo === 'function' ? seasonNo(G.day) : 0) === 3;      // (in winter the pond and the fountain are frozen: see villageLayer. The ducks stand about on the ice, and no water moves.)
   const villa = placeOf('facilities');
   if (!iced) vilVillaWater(R, villa, T);
   if (!iced && typeof shadeWater === 'function') shadeWater(ctx, 366, 173, 30, 8, true, 0.7);      // (and while it is open the graphics card has it move a little: shade.js)
-  for (let i = 0; i < 2; i++) {
-    const a = T * 0.22 + i * 3.3, dx = 381 + Math.cos(a) * (9 - i * 3), dy = 177 + Math.sin(a) * 2.5, fwd = -Math.sin(a) > 0 ? 1 : -1, still = night > 0.6 || iced;
-    const px = still ? 372 + i * 6 : dx, py = still ? 177 : dy;
-    R(px - 2, py - 1, 4, 2, i ? '#8a6a4a' : '#f1ead8'); R(px + (fwd > 0 ? 2 : -3), py - 2, 2, 2, i ? '#3f6a4a' : '#f1ead8'); R(px + (fwd > 0 ? 4 : -4), py - 1, 1, 1, '#e3b04a');
-    if (!still) { ctx.globalAlpha = 0.5; R(px - fwd * 4, py, 2, 1, '#bfe0f4'); R(px - fwd * 6, py + 1, 2, 1, '#bfe0f4'); ctx.globalAlpha = 1; }
+  if (!iced && !dark && !quiet) {
+    const q = (T * 0.25) % 1;
+    ctx.globalAlpha = 0.6 * (1 - q); R(388 - q * 4, 178, 2 + Math.round(q * 8), 1, '#d6ecf8'); ctx.globalAlpha = 1;
+    for (let i = 0; i < 4; i++) if (Math.sin(T * 2.6 + i * 1.9) > 0.75) R(372 + i * 6, 176 + (i % 2) * 2, 1, 1, '#ffffff');
   }
-  if (!iced) { const q = (T * 0.25) % 1; ctx.globalAlpha = 0.6 * (1 - q); R(388 - q * 4, 178, 2 + Math.round(q * 8), 1, '#d6ecf8'); ctx.globalAlpha = 1; }
   if (!iced && (wx.rain || 0) > 0.05) {          // and rain on it, and in the basin of the fountain: a drop, and the ring it leaves
     for (let i = 0; i < 7; i++) {
-      const t = T * 1.4 + i * 0.37, turn = Math.floor(t), u = t - turn, basin = i > 4, rx = basin ? 292 + wildHash(i, turn, 1681) * 8 : 370 + wildHash(i, turn, 1681) * 22, ry = basin ? 116 + wildHash(turn, i, 1682) * 4 : 175 + wildHash(turn, i, 1682) * 5, w = u < 0.3 || basin ? 1 : 3;
+      const t = T * 1.4 + i * 0.37, turn = Math.floor(t), u = t - turn, basin = i > 4, rx = basin ? (i === 5 ? 291 : 299) + wildHash(i, turn, 1681) * 2 : 370 + wildHash(i, turn, 1681) * 22, ry = basin ? 116 + wildHash(turn, i, 1682) * 4 : 175 + wildHash(turn, i, 1682) * 5, w = u < 0.3 || basin ? 1 : 3;
       ctx.globalAlpha = Math.min(1, 0.9 * wx.rain) * (1 - u); R(rx - (w >> 1), ry, w, 1, '#e4f2f8');
     }
     ctx.globalAlpha = 1;
   }
-  // A wisp leaves each end of the hot pool.
-  const school = placeOf('ludus'), levels = G.fac || {}, quiet = typeof motionOff === 'function' && motionOff(), schoolT = quiet ? 0 : T, wind = quiet ? 0 : wx.gust || 0;
+  vilDucks(R, schoolT, dark, iced);
+  if (!iced) vilFountainWater(R, schoolT, wind);
+  const school = placeOf('ludus'), levels = G.fac || {};
   vilSchoolFlag(R, school, schoolT, wind);
+  // A wisp leaves each end of the hot pool.
   if ((levels.baths | 0) >= 2 && night < 0.7) for (let q = 0; q < 2; q++) {
     const a = (schoolT * 0.3 + q / 2) % 1;
     const sx = school.x + school.w - 26 + q * 4 + Math.sin(a * 5) * 2 + a * wind * 14, sy = school.y + 20 - a * (9 - wind * 4);
     R(sx, sy, 3, 2, 'rgba(238,246,248,' + (0.4 * (1 - a)).toFixed(3) + ')');
   }
-  // what moves on the buildings: water, smoke, the forge fire, flags
-  if (!iced) { const fg = wx.gust || 0, fb = fg > 0.02 ? fg * (0.6 + 0.4 * Math.sin(T * 5.3)) : 0;      // the fountain: in a wind its jet is bent over and its spray carried off the basin's lee side
-    for (let i = 0; i < 4; i++) { const a = T * 2 + i * 1.6; R(296 + Math.cos(a) * 5 + fb * 3, 118 + Math.sin(a) * 3, 2, 1, '#d6ecf8'); }
-    R(295 + Math.round(fb * 2), 109 - Math.abs(Math.sin(T * 3)) * 2, 2, 3, '#bfe0f4'); if (fb > 0.3) { const q = (T * 1.7) % 1; ctx.globalAlpha = 0.7 * (1 - q); R(298 + q * fb * 12, 110 + q * 7, 1, 1, '#d6ecf8'); R(297 + ((q + 0.5) % 1) * fb * 12, 110 + ((q + 0.5) % 1) * 7, 1, 1, '#eef6f8'); ctx.globalAlpha = 1; } }
+  // what moves on the buildings: smoke, the forge fire, flags
   const f = placeOf('smith'), hearths = vilForgeHearths(f, G.smith ? G.smith.level : 0);
   for (const h of hearths) vilForgeFire(R, h, T, wx.gust || 0);
 
@@ -2059,13 +2327,19 @@ function drawVillage(cv, T) {
     // children chasing each other round the fountain, and the dog that goes with them (none of them, nor the pigeons, when it rains)
     const dryNow = !(wx.rain > 0.3);
     for (let i = 0; i < 2 && dryNow; i++) { const an = T * 1.3 + i * 0.8, g = goIn(296 + Math.cos(an) * 24, 124 + Math.sin(an) * 14, 296, 124), cx = g ? g.x : 296 + Math.cos(an) * 24, cy = g ? g.y : 124 + Math.sin(an) * 14; folk.push({ y: cy, draw: () => vilChild(ctx, cx, cy, Math.sin(an) > 0 ? 'left' : 'right', T * 16 + i, i ? '#b06a8a' : '#5a8a9a') }); }
-    if (dryNow) { const an = T * 1.3 - 0.55, g = goIn(296 + Math.cos(an) * 26, 125 + Math.sin(an) * 15, 296, 124), dx = g ? g.x : 296 + Math.cos(an) * 26, dy = g ? g.y : 125 + Math.sin(an) * 15, lf = Math.sin(an) > 0; folk.push({ y: dy, draw: () => { R(dx - 3, dy - 3, 6, 3, '#8a6a4a'); R(dx + (lf ? -5 : 3), dy - 5, 3, 3, '#8a6a4a'); R(dx - 3, dy, 1, 1 + (Math.sin(T * 18) > 0 ? 1 : 0), '#6a4a2a'); R(dx + 2, dy, 1, 1 + (Math.sin(T * 18) > 0 ? 0 : 1), '#6a4a2a'); R(dx + (lf ? 3 : -4), dy - 4, 1, 2, '#8a6a4a'); } }); }
-    // pigeons in the square: pecking, or up and away
-    for (let i = 0; i < 7 && dryNow; i++) {
-      const hx = 268 + (i * 37) % 56, hy = 134 + (i * 23) % 12;
-      if (vil.flock > 0 || homeK > 0) { const q = Math.max(vil.flock > 0 ? 1 - vil.flock / 2.6 : 0, homeK), fx = hx + (i % 2 ? 1 : -1) * q * (30 + i * 6), fy = hy - q * (50 + i * 5), fl = Math.sin(T * 22 + i) > 0 ? 1 : 0; ctx.globalAlpha = 1 - q * 0.8; R(fx - 2, fy - fl, 2, 1, '#c9d1d9'); R(fx + 1, fy - fl, 2, 1, '#c9d1d9'); R(fx, fy, 1, 1, '#8f97a0'); ctx.globalAlpha = 1; }
-      else { const peck = Math.sin(T * 5 + i * 1.7) > 0.5 ? 1 : 0; R(hx, hy - 2, 3, 2, i % 3 ? '#8f97a0' : '#c9d1d9'); R(hx + 2, hy - 3 + peck, 1, 1, '#6f7780'); }
+    if (dryNow) {
+      const an = T * 1.3 - 0.55, x = 296 + Math.cos(an) * 26, y = 125 + Math.sin(an) * 15;
+      const g = goIn(x, y, 296, 124) || { x, y };
+      folk.push({ y: g.y, draw: () => vilTownDog(R, g.x, g.y, Math.sin(an) > 0, T) });
     }
+    // Pigeons peck between the benches, then rise as a flock when a walker comes through.
+    if (dryNow) [[265, 133], [276, 147], [283, 143], [303, 135], [304, 146], [311, 131], [328, 134]].forEach(([x, y], i) => {
+      const q = Math.max(vil.flock > 0 ? 1 - vil.flock / 2.6 : 0, homeK), left = i % 2 === 0;
+      const fx = x + (left ? -1 : 1) * q * (30 + i * 6), fy = y - q * (50 + i * 5);
+      ctx.globalAlpha = 1 - q * 0.8;
+      vilBird(R, fx, fy, left, vil.flock > 0 || homeK > 0, T + i * 0.34, false, i % 3 === 0);
+      ctx.globalAlpha = 1;
+    });
     if (homeK > 0) { notes.length = notes0; talks.length = talks0; }      // (nothing is asked of, and nothing is said by, people who are going home)
   }
   // a festival: its procession goes along the upper street and out at the east gate, for the arena, over and over, all day (and the one that is in the street when night falls goes on out)
@@ -2144,10 +2418,13 @@ function drawVillage(cv, T) {
   if (night < 0.5 && wx.rain < 0.3) VIL_DOORS.forEach((p, i) => {
     if (p.kind === 'market') return;
     for (let q = 0; q < 2; q++) { const cyc = (T * 0.07 + i * 0.31 + q * 0.5) % 1, away = cyc > 0.86 || roost > 0, sx = p.x + 6 + ((i * 13 + q * 23 + Math.floor(T * 0.07 + i * 0.31 + q * 0.5) * 7) % Math.max(4, p.w - 12)), sy = p.y + 3 + q * 3, hop = Math.sin(T * 6 + i + q) > 0.7 ? 1 : 0;
-      if (away) { const k = roost > 0 ? roost * (4 + (i + q) % 3) : (cyc - 0.86) / 0.14; if (sy - k * 16 < -2) continue; R(sx + k * 30, sy - k * 16, 2, 1, '#5a4a3a'); R(sx + k * 30 - 1, sy - k * 16 - (Math.sin(T * 20) > 0 ? 1 : 0), 1, 1, '#5a4a3a'); }
-      else { R(sx, sy - hop, 2, 2, '#6a5a48'); R(sx + (q ? 2 : -1), sy - hop, 1, 1, '#4a3a2c'); R(sx, sy + 1 - hop, 1, 1, '#c8b898'); } }
+      if (away) {
+        const k = roost > 0 ? roost * (4 + (i + q) % 3) : (cyc - 0.86) / 0.14;
+        if (sy - k * 16 < -2) continue;
+        vilBird(R, sx + k * 30, sy - k * 16, false, true, T + i, true);
+      } else vilBird(R, sx, sy + 2 - hop, q === 0, false, T + i + q, true);
+    }
   });
-  if (!iced) for (let i = 0; i < 4; i++) if (Math.sin(T * 2.6 + i * 1.9) > 0.75) R(372 + i * 6, 176 + (i % 2) * 2, 1, 1, '#ffffff');      // the sun on the pond
   sceneRain(ctx, 590, 190, T, wx.rain, 150, Object.assign({ part: 2, hid: vilBlocked }, VIL_RAIN));      // where the rain strikes the ground (not the roofs: it is seen to go, there, and that is all)
   // PASS 28. leaves turning in the light on every tree
   if (night < 0.6 && SEn < 3) VIL_TREES.forEach(([tx, ty], i) => behind(ty + 2, () => { for (let q = 0; q < 2; q++) { const a = T * 1.1 + (typeof sceneRun === 'function' ? sceneRun('gust', T, wx.gust || 0) : 0) * 3 + i * 1.7 + q * 2.4; if (Math.sin(a * 1.3) > 0.2) R(tx - 3 + Math.cos(a) * 3, ty - 10 + Math.sin(a * 0.7) * 3, 1, 1, SEn === 2 ? 'rgba(250,210,130,.75)' : 'rgba(200,236,150,.75)'); } }));
