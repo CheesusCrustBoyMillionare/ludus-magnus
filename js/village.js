@@ -334,7 +334,7 @@ function townStep(dt) {
   // townsfolk, going from door to door about their own business
   if (!vil.npcs.length) {
     const tunics = ['#8a4a3a', '#4a6a8a', '#7a7a3a', '#6a4a7a', '#3f7a5a', '#a8763a', '#8a8a8a', '#b06a8a', '#5a8a9a'];
-    for (let i = 0; i < 12; i++) { const p = VIL_DOORS[(i * 4 + 2) % VIL_DOORS.length]; vil.npcs.push({ x: p.dx + (i % 3) * 6 - 6, y: p.dy + 6 + (i % 2) * 4, face: 'down', walk: i, wait: 1 + i * 0.9, path: null, tunic: tunics[i % 9], hair: i % 2 ? '#2a1c14' : '#6a4a2a', skin: ['#d9a57c', '#c9966c', '#8a5a3a', '#e3b48f'][i % 4] }); }
+    for (let i = 0; i < 12; i++) { const p = VIL_DOORS[(i * 4 + 2) % VIL_DOORS.length]; vil.npcs.push({ x: p.dx + (i % 3) * 6 - 6, y: p.dy + 6 + (i % 2) * 4, face: 'down', walk: i, wait: 1 + i * 0.9, path: null, tunic: tunics[i % 9], long: i % 5 === 1, beard: i % 5 === 2, apron: i % 6 === 3, hair: i % 2 ? '#2a1c14' : '#6a4a2a', skin: ['#d9a57c', '#c9966c', '#8a5a3a', '#e3b48f'][i % 4] }); }
   }
   for (const [i, n] of vil.npcs.entries()) {
     // By night all but two of them are indoors. At dusk (vil.dusk, as the map was last painted) each of the others makes for
@@ -360,12 +360,93 @@ function townStep(dt) {
 }
 
 // A child: half the size of a man and twice as quick.
-function vilChild(ctx, X, Y, face, walk, tunic) {
-  const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(X + x), Math.round(Y + y), w, h); }, st = Math.sin(walk) > 0 ? 1 : 0;
-  R(-2, -1, 5, 1, 'rgba(0,0,0,.25)'); R(-1, -3 + st, 1, 2, '#d9a57c'); R(1, -3 + (1 - st), 1, 2, '#d9a57c');
-  R(-2, -7, 4, 4, tunic); R(-1, -10, 3, 3, '#d9a57c'); R(-1, -11, 3, 1, '#3a2a1c');
-  if (face !== 'up') R(face === 'left' ? -1 : 1, -9, 1, 1, '#1c1310');
+function vilChild(ctx, X, Y, face, walk, tunic, held) {
+  const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(X + x), Math.round(Y + y), w, h); };
+  const d = face === 'left' ? -1 : 1, stride = held ? 0 : Math.round(Math.sin(walk)), up = !held && !stride ? 1 : 0, skin = '#d9a57c', hair = '#482818';
+  const P = (x, y, w, h, c) => R(d > 0 ? x : 1 - x - w, y - up, w, h, c);
+  R(-2, -1, 5, 1, 'rgba(0,0,0,.25)');
+  for (const s of [-1, 1]) {
+    const x = s * (1 + Math.abs(stride)), lift = stride === s ? 1 : 0;
+    R(x, -4, 1, 2 - lift, skin); R(x, -2 - lift, 1, 1, '#542e20');
+  }
+  P(-2, -7, 5, 4, tunic); P(-2, -7, 1, 4, hexShade(tunic, 0.65)); P(-2, -5, 5, 1, '#f0c16d');
+  P(-2, -7, 1, 2, skin); P(2, -7 - stride, 1, 2, skin);
+  if (held) P(3, -7, 1, 1, skin);
+  P(-1, -10, 3, 3, skin); P(-1, -11, 3, 1, hair); P(-2, -10, 2, 1, hair); P(-2, -9, 1, 1, hair);
+  if (face === 'up') P(-1, -10, 3, 2, hair);
+  else { P(1, -9, 1, 1, '#1c1310'); P(2, -8, 1, 1, skin); }
 }
+
+// At the scale of the street a fold is one dot wide. Keep the school colours above and below
+// the belt, the light on one sleeve and the hand on the same side as the load it carries.
+function vilTownTunic(B, o, ph, skin) {
+  const t = o.tunic, dark = hexShade(t, 0.66), light = hexShade(t, 1.23), d = o.face === 'left' ? -1 : 1, back = o.face === 'up';
+  B(-3, -10, 7, 6, t); B(-3, -10, 1, 6, dark); B(-1, -6, 1, 2, dark); B(2, -10, 1, 6, light);
+  for (const s of [-1, 1]) {
+    const swing = s === d && o.carry ? -1 : ph === 0 ? s : ph === 2 ? -s : 0;
+    B(s * 4, -9, 1, 2, s < 0 ? dark : light); B(s * 4, -7 + swing, 1, 2, skin);
+  }
+  if (o.apron && !back) { B(-1, -10, 3, 5, '#854528'); B(-2, -7, 5, 3, '#ad693e'); B(-1, -6, 2, 1, '#d49058'); }
+  if (o.guard) { B(-2, -10, 5, 4, '#656776'); B(-2, -9, 5, 1, '#c0c4bf'); B(1, -8, 2, 1, '#999eaa'); }
+  B(-3, -7, 7, 1, '#633722'); if (!back) B(0, -7, 1, 1, '#f1bd52');
+  if (o.stripe) {
+    for (let i = 0; i < 4; i++) B(d > 0 ? 2 - i : i - 3, i - 10, 2, 1, o.stripe);
+    B(-3, -5, 7, 1, o.stripe); B(d * 2, -10, 1, 1, '#ffcf61');
+  }
+  if (o.long) { B(-3, -5, 7, 2, t); B(-3, -4, 7, 1, dark); B(1, -5, 1, 1, light); }
+}
+
+// The same hand holds a purchase on the walk home, a tablet by the forum or a purse at the fountain.
+function vilTownLoad(P, carry) {
+  switch (carry) {
+    case 'tablet':
+      P(2, -10, 4, 5, '#683921'); P(3, -9, 3, 3, '#efe3c4'); P(3, -8, 2, 1, '#bb8152'); break;
+    case 'basket':
+      P(3, -9, 3, 3, '#b08a4a'); P(3, -10, 3, 1, '#f3c669'); P(3, -8, 3, 1, '#7a4826'); P(3, -11, 2, 1, '#c23b2e'); P(5, -11, 1, 1, '#749637'); break;
+    case 'jar':
+      P(3, -10, 3, 4, '#b5653a'); P(4, -12, 1, 2, '#994525'); P(3, -12, 3, 1, '#713719'); P(4, -10, 1, 2, '#ffad66'); P(3, -7, 3, 1, '#8a4326'); break;
+    case 'roll':
+      P(4, -11, 2, 5, '#f1ead8'); P(5, -11, 1, 5, '#c8a977'); P(4, -9, 2, 1, '#a12822'); break;
+    case 'purse':
+      P(3, -9, 3, 3, '#8a572a'); P(4, -10, 1, 5, '#b87c32'); P(3, -11, 3, 1, '#e8b545'); P(4, -8, 1, 1, '#ffe182'); break;
+    case 'crook':
+      P(5, -15, 1, 14, '#653b22'); P(3, -16, 3, 1, '#ad773b'); P(3, -15, 1, 1, '#653b22'); break;
+  }
+}
+
+function vilTownDress(B, o, hair, skin) {
+  const d = o.face === 'left' ? -1 : 1, back = o.face === 'up', side = o.face === 'left' || o.face === 'right';
+  const P = (x, y, w, h, c) => B(d > 0 ? x : 1 - x - w, y, w, h, c);
+  if (side) P(3, -11, 1, 1, skin);
+  if (!o.hood) {
+    P(-2, -14, 1, 2, hair); P(-1, -15, 2, 1, hexShade(hair, 1.25));
+    if (o.long && side) P(-3, -15, 2, 2, hair);
+    if (!side && !back) P(2, -14, 1, 2, hair);
+  } else {
+    const fold = hexShade(o.hood, 0.68), rim = hexShade(o.hood, 1.27);
+    P(-2, -16, 4, 1, rim); P(-3, -15, 1, 6, fold); P(-2, -11, 1, 3, o.hood);
+    if (back) { P(-2, -12, 5, 2, fold); P(-1, -10, 3, 1, fold); }
+    else P(1, -10, 1, 1, '#e3b04a');
+  }
+  if (o.beard && !back) { P(side ? -1 : -2, -11, side ? 4 : 5, 1, hair); P(side ? 0 : -1, -10, 3, 1, hexShade(hair, 0.78)); }
+  if (o.laurel) {
+    for (const x of [-3, 1]) { P(x, -15, 3, 1, '#ae701e'); P(x + 1, -16, 1, 2, '#ffda61'); }
+    P(-1, -14, 3, 1, '#e3b04a'); P(0, -14, 1, 1, '#fff5a0');
+  }
+  if (o.guard) {
+    P(-2, -16, 5, 2, '#83909c'); P(-1, -16, 3, 1, '#e1e4dc'); P(-3, -14, 7, 1, '#43414b'); P(0, -14, 4, 1, '#e8b545');
+    P(-2, -13, 1, 3, '#8b9bad'); if (!side) P(2, -13, 1, 3, '#8b9bad');
+    P(-4, -9, 4, 6, '#62201a'); P(-3, -9, 2, 6, '#c53c28'); P(-4, -7, 4, 1, '#e8b545'); P(-3, -7, 2, 2, '#9a673a'); P(-3, -7, 1, 1, '#ffda82');
+  }
+  if (o.carry) { vilTownLoad(P, o.carry); P(3, -7, 2, 1, skin); }
+}
+
+// A visitor keeps his own dress when he comes back with the money.
+const VIL_GIVER_DRESS = {
+  shepherd: { beard: true, carry: 'crook' }, widow: { long: true, hood: '#403446' }, merchant: { stripe: '#edba53', beard: true },
+  hunter: { beard: true, hood: '#485432' }, priest: { stripe: '#a43422' }, veteran: { beard: true, stripe: '#e2b462' },
+  clerk: { carry: 'tablet' }, scholar: { beard: true, carry: 'roll' }, physician: { carry: 'jar', stripe: '#447876' }, noble: { stripe: '#773473' },
+};
 
 // ---------- drawing ----------
 
@@ -385,17 +466,22 @@ function vilPerson(ctx, X, Y, o) {
   if (rec) _spr.n = 0;
   const put = (x, y, w, h, c) => { const px = Math.round(X + x), py = Math.round(Y + y); if (rec) sprPut(px, py, w, h, c, 1); if (only) return; ctx.fillStyle = c; ctx.fillRect(px, py, w, h); };
   const R = (x, y, w, h, c) => { if (c[3] === 'a' && c[0] === 'r') { if (!only) { ctx.fillStyle = c; ctx.fillRect(Math.round(X + x), Math.round(Y + y), w, h); } return; } put(x, y, w, h, c); };      // (his shadow is no part of him)
-  const f = o.face, skin = o.skin || '#d9a57c', hair = o.hair || '#3a2a1c', t = o.tunic, tD = shade(t, 0.72), side = f === 'left' || f === 'right', d = f === 'left' ? -1 : 1;
+  const f = o.face, skin = o.skin || '#d9a57c', hair = o.hair || '#3a2a1c', t = o.tunic, side = f === 'left' || f === 'right', d = f === 'left' ? -1 : 1;
   const ph = o.moving ? Math.floor((((o.walk % 6.2832) + 6.2832) % 6.2832) / 1.5708) & 3 : -1, up = ph === 1 || ph === 3 ? 1 : 0;      // which moment of the step; and whether he is risen
   const B = (x, y, w, h, c) => R(x, y - up, w, h, c);                                                    // whatever of him is above the legs
   R(-3, -1, 7, 2, vilDim >= 1 ? 'rgba(0,0,0,.28)' : 'rgba(0,0,0,' + (0.28 * vilDim).toFixed(3) + ')');
-  if (ph < 0 || up) { R(-2, -4 - up, 2, 3 + up, skin); R(1, -4 - up, 2, 3 + up, skin); }                // legs: standing, or passing under him
-  else if (side) { const lead = ph === 0 ? d : -d; R(lead > 0 ? 2 : -3, -4, 2, 3, skin); R(lead > 0 ? -3 : 2, -5, 2, 3, skin); }      // one forward and planted, the other back and lifted
-  else { R(-2, ph === 0 ? -5 : -4, 2, 3, skin); R(1, ph === 2 ? -5 : -4, 2, 3, skin); }                 // lifted by turns
-  B(-3, -10, 7, 6, t); B(-3, -10, 1, 6, tD); B(3, -10, 1, 6, tD);                                       // body
-  if (o.stripe) { B(f === 'left' ? -1 : 1, -10, 1, 6, o.stripe); }
-  else B(-3, -6, 7, 1, tD);
-  if (side) B(f === 'left' ? -4 : 4, -9 + (ph === 0 ? 1 : 0), 1, 3, skin); else { B(-4, -9 + (ph === 0 ? 1 : 0), 1, 3, skin); B(4, -9 + (ph === 2 ? 1 : 0), 1, 3, skin); }   // arms, swinging
+  const leg = (x, y, h) => { R(x, y, 2, h, skin); if (o.town) R(x, y + h - 1, 2, 1, '#522d1c'); };
+  if (ph < 0 || up) { leg(-2, -4 - up, 3 + up); leg(1, -4 - up, 3 + up); }                // legs: standing, or passing under him
+  else if (side) { const lead = ph === 0 ? d : -d; leg(lead > 0 ? 2 : -3, -4, 3); leg(lead > 0 ? -3 : 2, -5, 3); }      // one forward and planted, the other back and lifted
+  else { leg(-2, ph === 0 ? -5 : -4, 3); leg(1, ph === 2 ? -5 : -4, 3); }                 // lifted by turns
+  if (o.town) vilTownTunic(B, o, ph, skin);
+  else {
+    const tD = shade(t, 0.72);
+    B(-3, -10, 7, 6, t); B(-3, -10, 1, 6, tD); B(3, -10, 1, 6, tD);                                       // body
+    if (o.stripe) { B(f === 'left' ? -1 : 1, -10, 1, 6, o.stripe); }
+    else B(-3, -6, 7, 1, tD);
+    if (side) B(f === 'left' ? -4 : 4, -9 + (ph === 0 ? 1 : 0), 1, 3, skin); else { B(-4, -9 + (ph === 0 ? 1 : 0), 1, 3, skin); B(4, -9 + (ph === 2 ? 1 : 0), 1, 3, skin); }   // arms, swinging
+  }
   B(-2, -14, 5, 4, skin); B(-2, -15, 5, 2, hair);                                                       // head
   const blink = o.t !== undefined && !o.moving && Math.sin(o.t * 0.83 + X * 0.37 + Y * 0.11) > 0.992;
   if (f === 'up') B(-2, -14, 5, 3, hair);
@@ -404,11 +490,12 @@ function vilPerson(ctx, X, Y, o) {
   if (o.long) {                                                                                         // a woman's hair, worn long: down her back, or to her shoulders either side of her face
     if (f === 'up') B(-2, -14, 5, 7, hair); else if (f === 'down') { B(-3, -14, 1, 6, hair); B(3, -14, 1, 6, hair); } else B(f === 'left' ? 2 : -3, -14, 2, 7, hair);
   }
-  if (o.laurel) { B(-2, -15, 5, 1, '#e3b04a'); }
+  if (o.laurel && !o.town) { B(-2, -15, 5, 1, '#e3b04a'); }
   if (o.hood) {                                                                                         // a hood up against the weather, and the cloak's edge on the shoulders
     B(-3, -16, 7, 2, o.hood); B(-3, -14, 1, 3, o.hood); B(3, -14, 1, 3, o.hood); B(-3, -10, 7, 1, o.hood);
     if (f === 'up') B(-2, -14, 5, 4, o.hood); else if (f === 'left') B(1, -14, 2, 3, o.hood); else if (f === 'right') B(-2, -14, 2, 3, o.hood);
   }
+  if (o.town) vilTownDress(B, o, hair, skin);
   if (rec) sprLight(ctx, o.light);
   if (vil.cold && !only) vilBreath(ctx, X, Y, o);      // (in the town, in winter: see drawVillage. Out in the province it is asked for by whoever draws him there: provBreath)
 }
@@ -2194,8 +2281,12 @@ function drawVillage(cv, T) {
   // dark has come down over the map (below, with the lamps), the moon and whatever burns near them.
   const litOver = Math.min(1, wx.over || 0), litLow = sky.sun ? clamp((sky.shadow.len - 2) / 12, 0, 1) : 0;
   const sunL = sky.sun && typeof sprLight === 'function' && typeof mixHex === 'function' ? (() => { const a = Math.min(0.3, (0.18 + 0.3 * litLow) * (1 - litOver * 0.85)) * sky.up, c = [1, 3, 5].map(i => parseInt(mixHex(sky.sunCol, '#ffffff', 0.45).slice(i, i + 2), 16)).join(','), top = 0.2 * (1 - litLow) * (1 - litOver * 0.7) * sky.up; return sky.sun[0] > 295 ? { la: 0, lc: c, ra: a, rc: c, ta: top, tc: c } : { la: a, lc: c, ra: 0, rc: c, ta: top, tc: c }; })() : null;
-  const hoodsUp = (wx.rain || 0) > 0.25 || (wx.snow || 0) > 0.25;      // (in rain and in snow whoever is out in the town has his hood up, as in the province: all but the master, who goes bareheaded under his laurel)
-  const drawn = [], person = (x, y, o) => { if (sunL) o = Object.assign({ light: sunL }, o); if (hoodsUp && !o.hood && !o.laurel) o = Object.assign({}, o, { hood: typeof shade === 'function' && o.tunic ? shade(o.tunic, 0.62) : '#5a4a38' }); vilPerson(ctx, x, y, o); drawn.push({ x, y, o }); };
+  const hoodsUp = (wx.rain || 0) > 0.25 || (wx.snow || 0) > 0.25;
+  const drawn = [], person = (x, y, o) => {
+    o = Object.assign({ town: true, t: T, light: sunL }, o);
+    if (hoodsUp && !o.hood && !o.laurel && !o.guard) o.hood = hexShade(o.tunic, 0.62);
+    vilPerson(ctx, x, y, o); drawn.push({ x, y, o });
+  };
   // Whoever is standing about, and not walking, turns to the lanista when he comes near.
   const toHim = (x, y) => !vil.inside && !vil.enter && Math.hypot(vil.x - x, vil.y - y) < 24 && Math.hypot(vil.x - x, vil.y - y) > 3 ? faceOf(vil.x - x, vil.y - y, 'down') : null;
   // The night watch: when the others have gone in he comes out of the door nearest his round (VIL_WATCH), with a
@@ -2233,16 +2324,16 @@ function drawVillage(cv, T) {
   const folk = vil.npcs.slice(0, abroad).filter((n, i) => i < 2 || !(n.in || (vil.deep && !n.home))).map(n => ({ y: n.y, draw: () => { const f = n.path ? null : toHim(n.x, n.y); person(n.x, n.y, f ? Object.assign({}, n, { face: f }) : n); } }));
   const still = (x, y, o) => { const g = goIn(x, y); if (g) folk.push({ y: g.y, draw: () => person(g.x, g.y, Object.assign({}, o, { face: g.face, moving: true, walk: T * 8 + x })) }); else stand(x, y, o); };
   const stand = (x, y, o) => folk.push({ y, draw: () => { const f = o && o.moving ? null : toHim(x, y); person(x, y, Object.assign({ face: 'down', walk: 0, moving: false }, o, f ? { face: f } : null)); } });
-  if (watch) folk.push({ y: watch.y, draw: () => person(watch.x, watch.y, { tunic: '#4a5068', hair: '#2a1c14', skin: '#d9a57c', face: watch.face, moving: watch.moving, walk: T * 8 }) });
+  if (watch) folk.push({ y: watch.y, draw: () => person(watch.x, watch.y, { tunic: '#4a5068', hood: '#303655', stripe: '#9897b2', beard: true, hair: '#2a1c14', skin: '#d9a57c', face: watch.face, moving: watch.moving, walk: T * 8 }) });
   // The people with errands (VIL_ERRANDS): more of them in a greater town, each with what he went for in his hand on
   // the way home; when the light fails whoever of them is out makes for the nearest door, as everyone does.
   if (homeK < 1) VIL_ERRANDS.slice(0, [2, 3, 4, 4][townSize()]).forEach((e, i) => { const r = vilErrandAt(i, T); if (r.end === 0) return;
-    const g = goIn(r.x, r.y), x = g ? g.x : r.x, y = g ? g.y : r.y, face = g ? g.face : r.end === 1 ? 'up' : r.face, hx = Math.round(x) + (face === 'left' ? -5 : 3), hy = Math.round(y) - 9;
-    folk.push({ y, draw: () => person(x, y, Object.assign({}, e.look, { face, moving: g ? true : r.moving, walk: T * 8 + i })) });
-    if (r.back) folk.push({ y: y + 0.1, draw: () => { if (e.carry === 'basket') { R(hx, hy + 1, 3, 3, '#b08a4a'); R(hx, hy, 3, 1, '#7a5a2a'); R(hx + 1, hy + 1, 1, 1, '#c23b2e'); } else if (e.carry === 'jar') { R(hx, hy, 3, 4, '#b5653a'); R(hx, hy, 3, 1, '#8a4a2a'); R(hx + 1, hy + 2, 1, 1, '#d98a5a'); } else R(hx + 1, hy, 1, 4, '#f1ead8'); } }); });
+    const g = goIn(r.x, r.y), x = g ? g.x : r.x, y = g ? g.y : r.y, face = g ? g.face : r.end === 1 ? 'up' : r.face;
+    folk.push({ y, draw: () => person(x, y, Object.assign({}, e.look, { face, carry: r.back ? e.carry : null, moving: g ? true : r.moving, walk: T * 8 + i })) });
+  });
   // And the guard of the wall, who walks the top of the south wall by day and by night, his spear on his shoulder.
   { const r = vilRoundAt(VIL_WALL_WALK, T * 12, 90), sx = Math.round(r.x) + (r.face === 'left' ? 3 : -3);
-    folk.push({ y: r.y, draw: () => person(r.x, r.y, { tunic: '#a02d22', hair: '#b4bec8', skin: '#d9a57c', face: r.face, moving: r.moving, walk: T * 8 }) });
+    folk.push({ y: r.y, draw: () => person(r.x, r.y, { guard: true, tunic: '#a02d22', hair: '#b4bec8', skin: '#d9a57c', face: r.face, moving: r.moving, walk: T * 8 }) });
     folk.push({ y: r.y + 0.1, draw: () => { R(sx, r.y - 21, 1, 15, '#5a4326'); R(sx, r.y - 23, 1, 2, '#c1c7cc'); } }); }
   const notes = [];                    // marks over the heads of people who are waiting for you: [x, y, colour]
   const talks = [];                    // two with something to say to each other: [one, the other, a name for the pair]
@@ -2256,24 +2347,34 @@ function drawVillage(cv, T) {
       R(cx - 1, cy - 5, 4, 1, '#5a4326');                                                                                                            // the shaft
       R(cx + 3, cy - 8, 10, 5, '#7a5e48'); R(cx + 3, cy - 8, 10, 1, '#94765c'); R(cx + 12, cy - 11, 4, 5, '#7a5e48'); R(cx + 12, cy - 13, 1, 3, '#5e4636'); R(cx + 15, cy - 9, 1, 1, '#1c1310');      // the mule
       R(cx + 4 + st, cy - 3, 1, 4, '#5e4636'); R(cx + 7 - st, cy - 3, 1, 4, '#5e4636'); R(cx + 10 + st, cy - 3, 1, 4, '#5e4636'); R(cx + 2, cy - 7, 1, 3, '#5e4636');
-      R(cx - 6, cy - 14, 3, 3, '#d9a57c'); R(cx - 7, cy - 11, 4, 4, '#4a6a8a'); R(cx - 6, cy - 15, 3, 1, '#c9a763');                                      // the carter, in a straw hat
+      R(cx - 7, cy - 11, 4, 4, '#4a6a8a'); R(cx - 7, cy - 11, 1, 4, '#2b405c'); R(cx - 4, cy - 10, 3, 1, '#d9a57c');
+      R(cx - 6, cy - 14, 3, 3, '#d9a57c'); R(cx - 4, cy - 13, 1, 1, '#3a2a1c'); R(cx - 8, cy - 15, 7, 1, '#a16b34'); R(cx - 6, cy - 16, 3, 1, '#ebc673');      // the carter in a straw hat
     } });
   }
-  // two men on the gate, with spears
-  // whoever has come to the fountain with something to ask of the school: they stand and wait, with a gold mark over them
-  if (typeof fountainFolk === 'function') fountainFolk().forEach(({ q, owed }, i) => { const Gv = GIVERS[q.giver.kind], gx = [276, 316, 296][i], gy = [138, 140, 146][i]; folk.push({ y: gy, draw: () => { person(gx, gy, { face: i === 1 ? 'left' : 'right', walk: 0, moving: false, tunic: Gv.tunic, hair: Gv.hair, skin: Gv.skin }); if (owed) { R(gx + (i === 1 ? -6 : 4), gy - 12, 3, 4, '#8a6a3a'); R(gx + (i === 1 ? -6 : 4), gy - 12, 3, 1, '#e8b545'); } } }); notes.push([gx, gy - 22, owed ? '#7fb85a' : '#e8b545']); });      // green over one who has come to pay, gold over one who has come to ask
-  for (const gy of [VIL_GATE.y - 11, VIL_GATE.y + 23]) folk.push({ y: gy, draw: () => { person(568, gy, { face: 'left', walk: 0, moving: false, tunic: '#a02d22', hair: '#b4bec8', skin: '#d9a57c' }); R(563, gy - 20, 1, 20, '#5a4326'); R(562, gy - 22, 3, 3, '#c9d1d9'); } });
+  // The same places at the fountain are used to find a visitor with the mouse.
+  if (typeof fountainFolk === 'function') fountainFolk().forEach(({ q, owed }, i) => {
+    const kind = q.giver.kind, Gv = GIVERS[kind], [gx, gy] = GIVER_AT[i];
+    const look = Object.assign({ face: i === 1 ? 'left' : 'right', walk: 0, moving: false, tunic: Gv.tunic, hair: Gv.hair, skin: Gv.skin }, VIL_GIVER_DRESS[kind]);
+    if (owed) look.carry = 'purse';
+    folk.push({ y: gy, draw: () => person(gx, gy, look) });
+    notes.push([gx, gy - 22, owed ? '#7fb85a' : '#e8b545']);
+  });
+  // Two men on the gate. The butt of each spear rests on the paving.
+  for (const gy of [VIL_GATE.y - 11, VIL_GATE.y + 23]) folk.push({ y: gy, draw: () => {
+    person(568, gy, { face: 'left', walk: 0, moving: false, guard: true, tunic: '#a02d22', hair: '#b4bec8', skin: '#d9a57c' });
+    R(563, gy - 20, 1, 20, '#5a4326'); R(562, gy - 21, 3, 2, '#7d8c9c'); R(563, gy - 23, 1, 4, '#e1e5de'); R(563, gy - 18, 1, 2, '#e3b04a');
+  } });
   if (!dark) {
     const m = placeOf('market'), notes0 = notes.length, talks0 = talks.length;
     // the market by day: the potter by his stall and the fruit seller behind her barrow; the dealer up on the block with
     // whoever he has to sell this week, as many as it holds (in a week of games his new men are roped in the street
     // instead: below); a guard by the pen, his spear grounded; and somebody come to look them over
     { const nod = i => (Math.sin(T * 1.5 + i * 2) > 0.6 ? -1 : 0), lot = (G.market || []).slice(games ? 4 : 0).slice(0, 4);
-      still(m.x + 25, m.y + 31 + nod(0), { tunic: '#2f6db8', hair: '#2a1c14', skin: '#c9966c' });
-      still(m.x + 10, m.y + 37 + nod(1), { tunic: '#3f7a5a', hair: '#6a4a2a', long: true });
-      still(m.x + 62, m.y + 28 + nod(2), { tunic: '#7a2a8a', hair: '#2a1c14', skin: '#c9966c', face: 'left' });
+      still(m.x + 25, m.y + 31 + nod(0), { tunic: '#2f6db8', apron: true, beard: true, hair: '#2a1c14', skin: '#c9966c' });
+      still(m.x + 10, m.y + 37 + nod(1), { tunic: '#3f7a5a', hood: '#ae633f', hair: '#6a4a2a', long: true });
+      still(m.x + 62, m.y + 28 + nod(2), { tunic: '#7a2a8a', stripe: '#e3b04a', hair: '#2a1c14', skin: '#c9966c', face: 'left' });
       lot.forEach((g, i) => still(m.x + 34 + i * 7, m.y + 28, { tunic: '#b8a888', hair: g.look ? g.look.hair : '#2a1c14', skin: g.look ? g.look.skin : '#c9966c' }));
-      still(m.x + 90, m.y + 37, { tunic: '#a02d22', hair: '#b4bec8', skin: '#d9a57c' }); if (!homeK) folk.push({ y: m.y + 37.1, draw: () => { R(m.x + 94, m.y + 20, 1, 17, '#5a4326'); R(m.x + 94, m.y + 18, 1, 2, '#c1c7cc'); } });
+      still(m.x + 90, m.y + 37, { guard: true, tunic: '#a02d22', hair: '#b4bec8', skin: '#d9a57c' }); if (!homeK) folk.push({ y: m.y + 37.1, draw: () => { R(m.x + 94, m.y + 20, 1, 17, '#5a4326'); R(m.x + 94, m.y + 18, 1, 2, '#c1c7cc'); } });
       if (lot.length) still(m.x + 38, m.y + 42, { tunic: '#6a4a7a', hair: '#8a8a8a', skin: '#e3b48f', face: 'up' }); }
     // the town knows how your house stands, and shows it at the doors
     const hh = villa, forum = placeOf('contracts');
@@ -2284,7 +2385,7 @@ function drawVillage(cv, T) {
     const asked = (G.contracts || []).find(c => c.asked);
     if (asked) {                                                          // a patron's man waiting at the forum with a message for you
       const mx = forum.dx + 17;      // under the east lamp, so his mark stays clear of the last tablet
-      still(mx, forum.dy + 2, { tunic: (VIL_PATRONS[asked.patron] || VIL_PATRONS.magistrate).colour, hair: '#2a1c14' });
+      still(mx, forum.dy + 2, { carry: 'roll', tunic: (VIL_PATRONS[asked.patron] || VIL_PATRONS.magistrate).colour, hair: '#2a1c14' });
       notes.push([mx, forum.dy - 20, '#e3b04a']);
     }
     const call = (G.bouts || []).find(b => b.grudge && !b.done);
@@ -2303,8 +2404,8 @@ function drawVillage(cv, T) {
     // the steps waiting to be seen. More offers posted, more people.
     { const fo = placeOf('contracts'), fy = fo.y, n = clamp(3 + (G.contracts || []).length, 3, 6) + (games ? 1 : 0), lean = i => Math.sin(T * 0.6 + i * 2.1) > 0.9 ? 1 : 0;
       const men = [
-        [fo.x + fo.w - 22, fy + 43, { tunic: '#e8dcc0', hair: '#8a8a8a', face: n >= 6 ? 'right' : 'down' }],
-        [fo.x + 23, fy + 43, { tunic: '#a8763a', hair: '#2a1c14', face: 'left' }], [fo.x + 16, fy + 48, { tunic: '#4f7f86', hair: '#8a8a8a', skin: '#e3b48f', face: 'right' }],
+        [fo.x + fo.w - 22, fy + 43, { tunic: '#e8dcc0', carry: 'tablet', stripe: '#85456c', hair: '#8a8a8a', face: n >= 6 ? 'right' : 'down' }],
+        [fo.x + 23, fy + 43, { tunic: '#a8763a', beard: true, hair: '#2a1c14', face: 'left' }], [fo.x + 16, fy + 48, { tunic: '#4f7f86', hair: '#8a8a8a', skin: '#e3b48f', face: 'right' }],
         [fo.dx - 9, fy + 51, { tunic: '#7a7a3a', hair: '#2a1c14', face: 'up' }],      // a hood must clear the seals even as he leans in
         [fo.dx + 6, fy + 51, { tunic: '#4a6a8a', hair: '#6a4a2a', skin: '#c9966c', face: 'up' }],
         [fo.x + fo.w - 8, fy + 48, { tunic: '#3f7a5a', hair: '#2a1c14', skin: '#8a5a3a', face: 'left' }],
@@ -2314,7 +2415,7 @@ function drawVillage(cv, T) {
       if (men.length >= 6) talks.push([{ x: men[0][0], y: men[0][1] }, { x: men[5][0], y: men[5][1] }, 'clerk']);
       if (n >= 7) { const u = (T * 0.035) % 2, k = u < 1 ? u : 2 - u; still(fo.x + 2 + k * 30, fy + 53, { tunic: '#8a4a3a', hair: '#6a4a2a', face: u < 1 ? 'right' : 'left', moving: true, walk: T * 7 }); } }
     // two who meet every morning on the east side of the square, and have never yet run out of things to say
-    still(327, 112, { tunic: '#b06a8a', hair: '#3a2a1c', skin: '#e3b48f', face: 'right' }); still(336, 113, { tunic: '#5a8a9a', hair: '#c9c2b2', face: 'left' }); talks.push([{ x: 327, y: 112 }, { x: 336, y: 113 }, 'square']);
+    still(327, 112, { tunic: '#b06a8a', long: true, hair: '#3a2a1c', skin: '#e3b48f', face: 'right' }); still(336, 113, { tunic: '#5a8a9a', beard: true, hair: '#c9c2b2', face: 'left' }); talks.push([{ x: 327, y: 112 }, { x: 336, y: 113 }, 'square']);
     // games week: the school's men are marched from their own gate to the east gate, on the way to the arena, once, and
     // wait there in a rank while there are bouts still to fight and the master is in the town
     if (games && !G.field && !vil.out && (G.bouts || []).some(b => !b.done)) {
@@ -2322,12 +2423,16 @@ function drawVillage(cv, T) {
       if (vil.march !== G.day) { vil.march = G.day; vil.marchT = T; }
       const t = T - vil.marchT, x0 = lu.dx, x1 = 560, dur = (x1 - x0) / 46;
       men.forEach((g, i) => { const tx = x1 - i * 7, s = clamp((t - i * 0.4) / dur, 0, 1), px = x0 + (tx - x0) * s + (604 - tx) * homeK * s, py = Math.round(streetY(px)) - 4 + (i % 2) * 3, going = s < 1 || homeK > 0;      // (along the street, and round its turn)
-        if (s > 0 && px < 580) folk.push({ y: py, draw: () => person(px, py, { face: dawn && homeK > 0 ? 'left' : 'right', moving: going, walk: T * 9 + i * 2, tunic: '#c23b2e', hair: g.look.hair, skin: g.look.skin }) }); });
+        if (s > 0 && px < 580) folk.push({ y: py, draw: () => person(px, py, { face: dawn && homeK > 0 ? 'left' : 'right', moving: going, walk: T * 9 + i * 2, tunic: '#c23b2e', stripe: '#e7c075', hair: g.look.hair, skin: g.look.skin }) }); });
     }
     // children chasing each other round the fountain, and the dog that goes with them (none of them, nor the pigeons, when it rains)
     const dryNow = !(wx.rain > 0.3);
-    for (let i = 0; i < 2 && dryNow; i++) { const an = T * 1.3 + i * 0.8, g = goIn(296 + Math.cos(an) * 24, 124 + Math.sin(an) * 14, 296, 124), cx = g ? g.x : 296 + Math.cos(an) * 24, cy = g ? g.y : 124 + Math.sin(an) * 14; folk.push({ y: cy, draw: () => vilChild(ctx, cx, cy, Math.sin(an) > 0 ? 'left' : 'right', T * 16 + i, i ? '#b06a8a' : '#5a8a9a') }); }
+    for (let i = 0; i < 2 && dryNow; i++) { const an = T * 1.3 + i * 0.8, g = goIn(296 + Math.cos(an) * 24, 124 + Math.sin(an) * 14, 296, 124), cx = g ? g.x : 296 + Math.cos(an) * 24, cy = g ? g.y : 124 + Math.sin(an) * 14; folk.push({ y: cy, draw: () => vilChild(ctx, cx, cy, g ? g.face : Math.sin(an) > 0 ? 'left' : 'right', T * 16 + i, i ? '#b06a8a' : '#5a8a9a') }); }
     if (dryNow) {
+      // A mother and child by the west bench make for the same door when the light fails.
+      still(259, 119, { face: 'right', long: true, tunic: '#9a503a', hair: '#3a2a1c', hood: '#667e86' });
+      const child = goIn(266, 120, 259, 119) || { x: 266, y: 120, face: 'left' };
+      folk.push({ y: child.y, draw: () => vilChild(ctx, child.x, child.y, child.face, T * 12, '#667e86', !homeK) });
       const an = T * 1.3 - 0.55, x = 296 + Math.cos(an) * 26, y = 125 + Math.sin(an) * 15;
       const g = goIn(x, y, 296, 124) || { x, y };
       folk.push({ y: g.y, draw: () => vilTownDog(R, g.x, g.y, Math.sin(an) > 0, T) });
@@ -2347,29 +2452,64 @@ function drawVillage(cv, T) {
     const kind = (G.festival.shown || G.festival.type) === 'funeral' ? 'funeral' : (G.festival.shown || G.festival.type) === 'triumph' ? 'triumph' : 'rite', hx = ((T * 15) % 780) - 100, hy = 82, late = nightAt((hx + 100) / 15) >= 0.6;
     const one = (off, o, extra) => { const px = hx - off, py = Math.round(streetY(px)) - 1 + (off % 3); if (late || px < 6 || px > 572) return; folk.push({ y: py, draw: () => { person(px, py, Object.assign({ face: 'right', moving: true, walk: T * 8 + off }, o)); if (extra) extra(px, py); } }); };
     if (kind === 'funeral') {
-      one(0, { tunic: '#2a2a30', hair: '#2a1c14' }, (px, py) => { R(px + 4, py - 17, 1, 9, '#3a2a1c'); R(px + 3, py - 19 - (Math.sin(T * 11) > 0 ? 1 : 0), 3, 3, '#e2702a'); });                  // a torch before the dead, by day
-      one(12, { tunic: '#3a3a44', hair: '#6a4a2a' }); one(24, { tunic: '#3a3a44', hair: '#2a1c14' }, (px, py) => { R(px - 3, py - 13, 18, 2, '#5e4426'); R(px - 1, py - 16, 14, 3, '#e8e2d2'); R(px + 10, py - 17, 3, 2, '#d9a57c'); });      // the bier, on two men's shoulders
-      for (let q = 0; q < 4; q++) one(40 + q * 8, { tunic: q % 2 ? '#2a2a30' : '#4a3a3a', hair: q % 2 ? '#c9c2b2' : '#2a1c14' });                                                                // the mourners
+      one(0, { tunic: '#2a2a30', hair: '#2a1c14' }, (px, py) => {
+        const fl = Math.sin(T * 11) > 0 ? 1 : 0;
+        R(px + 4, py - 17, 1, 10, '#3a2a1c'); R(px + 3, py - 17, 3, 1, '#ab7332'); R(px + 3, py - 20, 3, 3, '#d15321'); R(px + 4, py - 21 - fl, 1, 4 + fl, '#ffca52');
+      });
+      one(12, { tunic: '#3a3a44', hair: '#6a4a2a' }); one(24, { tunic: '#3a3a44', hair: '#2a1c14' }, (px, py) => {
+        for (const dx of [-3, 9]) R(px + dx, py - 17, 1, 7, '#694226');
+        R(px - 4, py - 18, 20, 2, '#5e4426'); R(px - 2, py - 21, 16, 3, '#e8e2d2'); R(px + 10, py - 22, 3, 2, '#b47d52');
+        R(px + 2, py - 21, 6, 4, '#754466'); R(px + 2, py - 18, 6, 1, '#deab56');
+        for (let j = 0; j < 4; j++) R(px + 1 + j * 2, py - 22, 2, 1, j % 2 ? '#c75c45' : '#698034');
+      });
+      for (let q = 0; q < 4; q++) one(40 + q * 8, { hood: '#312939', tunic: q % 2 ? '#2a2a30' : '#4a3a3a', hair: q % 2 ? '#c9c2b2' : '#2a1c14' });                                                                // the mourners
     } else if (kind === 'triumph') {
-      one(0, { tunic: '#a02d22', hair: '#b4bec8' }, (px, py) => { R(px + 4, py - 24, 1, 16, '#8a6230'); R(px + 1, py - 27, 7, 4, '#e8b545'); R(px + 3, py - 29, 3, 2, '#e8b545'); });                 // the eagle carried before them
-      for (let q = 0; q < 5; q++) one(10 + q * 7, { tunic: '#a02d22', hair: '#b4bec8' }, (px, py) => R(px + 4, py - 18, 1, 14, '#c1c7cc'));                                                              // soldiers, spears up
-      for (let q = 0; q < 3; q++) one(52 + q * 7, { tunic: '#8a7a5a', hair: '#2a1c14', skin: '#c9966c' }, (px, py) => { if (q) R(px + 3, py - 9, 5, 1, '#6b5334'); });                                   // captives, roped
-      one(80, { tunic: '#7a5e48', hair: '#2a1c14' }, (px, py) => { R(px - 16, py - 8, 13, 6, '#8a6a3a'); R(px - 16, py - 9, 13, 1, '#a8834a'); R(px - 14, py - 13, 9, 4, '#e8b545'); R(px - 14, py - 2, 4, 4, '#3a2a1c'); R(px - 8, py - 2, 4, 4, '#3a2a1c'); });      // a cart of what was taken
+      one(0, { guard: true, tunic: '#a02d22', hair: '#b4bec8' }, (px, py) => {
+        R(px + 4, py - 24, 1, 18, '#8a6230'); R(px + 2, py - 23, 5, 2, '#8d291c'); R(px + 3, py - 27, 3, 4, '#d58b22');
+        for (const d of [-1, 1]) for (let j = 0; j < 4; j++) {
+          const x = px + 4 + d * (2 + j), y = py - 27 - (j >> 1);
+          R(x, y, 1, 4 - (j % 2), '#ab601d'); R(x, y, 1, 2, '#ffcf56');
+        }
+        R(px + 4, py - 29, 1, 5, '#ffe582'); R(px + 5, py - 29, 2, 1, '#e8b545');
+      });
+      for (let q = 0; q < 5; q++) one(10 + q * 9, { guard: true, tunic: '#a02d22', hair: '#b4bec8' }, (px, py) => {
+        R(px + 4, py - 18, 1, 14, '#633722'); R(px + 4, py - 21, 1, 4, '#c1c7cc'); R(px + 4, py - 17, 2, 1, '#b13522');
+      });
+      for (let q = 0; q < 3; q++) one(58 + q * 8, { tunic: '#8a7a5a', hair: '#2a1c14', skin: '#c9966c' }, (px, py) => { if (q) R(px + 3, py - 9, 5, 1, '#6b5334'); });                                   // captives, roped
+      one(86, { tunic: '#7a5e48', hair: '#2a1c14', beard: true }, (px, py) => {      // the spoils, heaped on a handcart
+        R(px - 16, py - 8, 13, 6, '#8a6a3a'); R(px - 16, py - 9, 13, 1, '#a8834a'); R(px - 16, py - 6, 13, 1, '#633d24');
+        for (const dx of [-14, -8]) { R(px + dx, py - 4, 4, 5, '#3a2a1c'); R(px + dx + 1, py - 3, 2, 2, '#ad814f'); }
+        R(px - 14, py - 12, 9, 3, '#daa236'); R(px - 11, py - 14, 4, 4, '#f8c759'); R(px - 13, py - 12, 4, 1, '#ffe384');
+      });
     } else {
-      one(0, { tunic: '#f1ead8', hair: '#c9c2b2' }, (px, py) => { R(px + 4, py - 24, 1, 16, '#8a6230'); R(px + 2, py - 26, 6, 6, '#7a2a8a'); R(px + 2, py - 26, 6, 1, '#e8b545'); R(px + 4, py - 24, 2, 2, '#e8b545'); });      // the standard of the games
-      one(10, { tunic: '#f1ead8', hair: '#3a2a1c' }); one(18, { tunic: '#f1ead8', hair: '#6a4a2a' });                                                                                             // priests
-      one(28, { tunic: '#4a6a8a', hair: '#2a1c14' }, (px, py) => R(px + 4, py - 12, 4, 1, '#e8dcc0')); one(36, { tunic: '#7a7a3a', hair: '#2a1c14' }, (px, py) => { R(px + 3, py - 9, 4, 4, '#a8763a'); R(px + 3, py - 9, 4, 1, '#e8dcc0'); });      // a piper, and a drum
-      one(52, { tunic: '#8a4a3a', hair: '#2a1c14' }, (px, py) => { R(px + 6, py - 9, 12, 6, '#e8e2d2'); R(px + 16, py - 12, 5, 5, '#e8e2d2'); R(px + 20, py - 13, 1, 2, '#c9c2ae'); R(px + 7, py - 3, 2, 4, '#c9c2ae'); R(px + 14, py - 3, 2, 4, '#c9c2ae'); for (let q = 0; q < 4; q++) R(px + 7 + q * 3, py - 10, 2, 1, q % 2 ? '#c23b2e' : '#4a6a2a'); });      // a white ox, garlanded, and the man who leads it
-      for (let q = 0; q < 3; q++) one(78 + q * 8, { tunic: ['#a8763a', '#6a4a7a', '#3f7a5a'][q], hair: q % 2 ? '#6a4a2a' : '#2a1c14' });                                                              // and whoever cares to follow
+      one(0, { tunic: '#f1ead8', stripe: '#a43422', hair: '#c9c2b2' }, (px, py) => {
+        R(px + 4, py - 28, 1, 22, '#8a6230'); R(px + 1, py - 26, 7, 7, '#7a2a8a'); R(px, py - 27, 9, 1, '#e8b545');
+        R(px + 3, py - 24, 3, 1, '#e8b545'); R(px + 4, py - 25, 1, 3, '#ffe187');
+        for (let i = 0; i < 4; i++) R(px + 1 + i * 2, py - 20, 1, 2, '#e8b545');
+      });
+      for (const off of [11, 21]) one(off, { tunic: '#f1ead8', stripe: '#a43422', hair: off === 11 ? '#3a2a1c' : '#6a4a2a' });
+      one(33, { tunic: '#4a6a8a', hair: '#2a1c14' }, (px, py) => { R(px + 3, py - 11, 5, 1, '#efd083'); R(px + 7, py - 12, 1, 3, '#9c6024'); });
+      one(44, { tunic: '#7a7a3a', hair: '#2a1c14' }, (px, py) => {
+        R(px + 2, py - 9, 5, 5, '#9f4527'); R(px + 2, py - 9, 5, 1, '#e8dcc0'); R(px + 2, py - 5, 5, 1, '#cc983c');
+        R(px + 3, py - 8, 1, 3, '#d39052'); R(px + 5, py - 8, 1, 3, '#d39052'); R(px + 4, py - 11 + (Math.sin(T * 12) > 0 ? 1 : 0), 3, 1, '#633722');
+      });
+      one(71, { tunic: '#8a4a3a', hair: '#2a1c14', beard: true }, (px, py) => {      // a drover and his garlanded ox
+        const step = Math.sin(T * 8) > 0 ? 1 : -1;
+        R(px + 4, py - 7, 14, 1, '#77582c');
+        for (const dx of [8, 15]) { R(px + dx - step, py - 4, 2, 4, '#a59d87'); R(px + dx + step, py - 4, 2, 5, '#d4cab7'); }
+        R(px + 6, py - 9, 12, 6, '#e8e2d2'); R(px + 16, py - 12, 5, 5, '#e8e2d2'); R(px + 19, py - 10, 1, 1, '#3a2a1c');
+        R(px + 19, py - 8, 3, 2, '#c79678'); R(px + 20, py - 13, 1, 2, '#a98a52'); R(px + 16, py - 10, 1, 5, '#a42f1e');
+        for (let q = 0; q < 4; q++) R(px + 7 + q * 3, py - 10, 2, 1, q % 2 ? '#c23b2e' : '#4a6a2a');
+      });
+      for (let q = 0; q < 3; q++) one(83 + q * 10, { tunic: ['#a8763a', '#6a4a7a', '#3f7a5a'][q], long: q === 1, hair: q % 2 ? '#6a4a2a' : '#2a1c14' });                                                              // and whoever cares to follow
     }
   }
   if (vil.stew) { const s = vil.stew; folk.push({ y: s.y, draw: () => {      // the steward, with his tablets under his arm
     const f = s.moving ? s.face : toHim(s.x, s.y) || s.face;
-    person(s.x, s.y, { face: f, walk: s.walk, moving: s.moving, tunic: STEW.tunic, hair: STEW.hair, skin: STEW.skin });
-    if (f !== 'up') R(s.x + (f === 'left' ? -5 : 4), s.y - 9, 2, 3, '#efe3c4');
+    person(s.x, s.y, { face: f, walk: s.walk, moving: s.moving, tunic: STEW.tunic, beard: true, carry: 'tablet', hair: STEW.hair, skin: STEW.skin });
   } }); }
   if (!vil.inside) folk.push({ y: vil.y, draw: () => {
-    const look = { face: vil.face, walk: vil.walk, moving: vil.moving, tunic: '#f1ead8', stripe: '#7a2a8a', hair: '#4a3320', laurel: true };
+    const look = { town: true, t: T, face: vil.face, walk: vil.walk, moving: vil.moving, tunic: '#f1ead8', stripe: '#7a2a8a', hair: '#4a3320', laurel: true };
     if (vil.idleT > 4 && !vil.path) look.face = ['left', 'down', 'right', 'down'][Math.floor((vil.idleT - 4) / 2.4) % 4];      // left standing, he looks up and down the street
     const k = vil.enter ? clamp(vil.enter.t / DOOR_IN, 0, 1) : vil.outT > 0 ? vil.outT / DOOR_OUT : 0;      // how far into the doorway he is
     if (k <= 0) { person(vil.x, vil.y, look); return; }
@@ -2483,7 +2623,7 @@ function drawVillage(cv, T) {
     { const bx = mk.x + 60, by = mk.y + 36; behind(mk.y + 43, () => { R(bx - 2, by - 3 - fl, 4, 3 + fl, '#e2702a'); R(bx - 1, by - 2 - fl, 2, 2, '#f5c04a'); }); ctx.globalAlpha = 1; glow(bx, by - 2, 10, 0.34); ctx.globalAlpha = la; }
     for (const lx of [fm.dx - 20, fm.dx + 19]) { const ly = fm.y + 26; R(lx - 1, ly, 3, 3, '#e2702a'); R(lx, ly + 1 - fl, 1, 2, '#f5c04a'); ctx.globalAlpha = 1; glow(lx + 0.5, ly + 1, 8, 0.3); ctx.globalAlpha = la; }
     if (!vil.inside) behind(vil.y, () => { if (typeof sceneLean === 'function') sceneLean(ctx, vil.x + (vil.face === 'left' ? -5 : 5), vil.y - 13 - fl, 2, 3 + fl, '#e2702a', vil.y - 10, sceneLeanOf(T, 7, wx)); else R(vil.x + (vil.face === 'left' ? -5 : 5), vil.y - 13 - fl, 2, 3 + fl, '#e2702a'); R(vil.x + (vil.face === 'left' ? -5 : 5), vil.y - 10, 1, 4, '#3a2a1c'); });     // he carries a brand (and takes it in with him: indoors he is not on the map, and no more is it)
-    if (lamp) { const [lx, ly] = lamp; behind(watch.y, () => { R(lx, ly + 2, 1, 12, '#3a2a1c'); R(lx - 1, ly - 2, 3, 4, '#5a4326'); R(lx - 1, ly - 1, 3, 2, '#e2702a'); R(lx, ly - 1 - fl, 1, 2, '#f5c04a'); }); ctx.globalAlpha = 1; glow(lx + 0.5, ly, 9, 0.32); ctx.globalAlpha = la; }      // the lantern of the watch, at the head of its pole
+    if (lamp) { const [lx, ly] = lamp; behind(watch.y, () => { R(lx, ly + 2, 1, 12, '#3a2a1c'); R(lx - 2, ly - 2, 5, 5, '#55361e'); R(lx - 1, ly - 3, 3, 1, '#c38c3a'); R(lx - 1, ly + 1, 3, 1, '#e5a543'); R(lx - 1, ly - 1, 3, 2, '#e2702a'); R(lx, ly - 1 - fl, 1, 2, '#f5c04a'); }); ctx.globalAlpha = 1; glow(lx + 0.5, ly, 9, 0.32); ctx.globalAlpha = la; }      // the lantern of the watch, at the head of its pole
     ctx.globalAlpha = 1; if (!vil.inside) glow(vil.x + (vil.face === 'left' ? -5 : 5), vil.y - 12, 9, 0.32);
     // And an edge of that light on whoever is still abroad: cold from the moon, warm from an open door, a torch, or
     // the brand the master carries, on the side of him it is on and by how near he is. Whoever stands in front of
