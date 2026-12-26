@@ -8530,6 +8530,91 @@ test('Town people: the family, the visitors, the procession and the change of wa
   } finally { vilPerson = person; vilChild = child; yardForce = force; }
 }));
 
+test('Town navigation: the walking order lights its own door or the gate and gives way to the next order', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; villagePlace('ludus'); vil.inside = null;
+  const cv = document.createElement('canvas'), force = yardForce, ov = document.getElementById('vlabels');
+  cv.width = cv.offsetWidth = cv.clientWidth = VILLAGE.W * 2; cv.height = cv.clientHeight = VILLAGE.H * 2;
+  const goal = vilGoal, route = vilRoute, corners = vilCorners, lights = [];
+  let end, path;
+  vilGoal = (R, x, y, t) => { end = [x, y]; goal(R, x, y, t); };
+  vilRoute = (R, t) => { path = vil.path.slice(); route(R, t); };
+  vilCorners = (R, x, y, w, h, strong) => { if (strong) lights.push([x, y]); corners(R, x, y, w, h, strong); };
+  const draw = () => {
+    lights.length = 0; end = path = null; vil.prev = 8; drawVillage(cv, 8);
+    return ov.innerHTML.match(/class="vl[^"]* on\b[^"]*"/g) || [];
+  };
+  try {
+    yardForce = { u: 0.86, weather: 'rain' };
+    villageWalkTo('arena'); const gate = draw();
+    assert(gate.length === 1 && gate[0].includes('gate') && end[0] === VIL_GATE.x && end[1] === VIL_GATE.y && path.length > 3);
+    const shop = placeOf('smith'); villageWalkTo(shop.key); const smith = draw();
+    assert(smith.length === 1 && !smith[0].includes('gate') && end[0] === shop.dx && end[1] === shop.dy && lights.length === 1 && lights[0][0] === shop.x - 2);
+    vil.path = null;
+    assert(!draw().length && !lights.length && !path && !end, 'a stale destination after steering');
+    ui.wayTo = 'smith';
+    assert(!draw().length && lights.length === 1 && ov.innerHTML.includes(' cut lit'), 'the steward has no way to show');
+  } finally { vilGoal = goal; vilRoute = route; vilCorners = corners; yardForce = force; }
+}));
+
+test('Town navigation: the names fit beside their counts and gossip fits between the names', () => wholeGame()(function () {
+  const marks = { facilities: '!', ludus: 10, market: '!', smith: 1, contracts: 5, arena: 12 };
+  for (const w of [290, 320, 360, 480, 610, 846, 1102, 1600]) {
+    const sc = w / VILLAGE.W, h = Math.round(sc * VILLAGE.H), px = v => Math.round(sc * v);
+    const labels = vilSetOut(PLACES.map(p => ({ key: p.key, cx: px(p.dx), top: Math.max(0, px(p.y) - 16), bw: (provTextW(p.name) + provTextW(marks[p.key])) * 2 + 16 })), w);
+    assert(labels && labels.length === PLACES.length);
+    for (const a of labels) {
+      assert(a.x0 >= 0 && a.x0 + a.bw <= w);
+      assert(labels.every(b => a === b || Math.abs(a.top - b.top) >= 16 || a.x0 + a.bw < b.x0 || b.x0 + b.bw < a.x0));
+    }
+    for (const [x, y] of [[330, 112], [378, 145]]) {
+      const bw = Math.min(w - 12, 385), bh = 66, spot = vilSpeechSpot(w, h, bw, bh, px(x), px(y - 27), px(y + 6), labels);
+      assert(spot.x >= 0 && spot.y >= 0 && spot.x + bw <= w && spot.y + bh <= h);
+      assert(labels.every(a => spot.hidden.includes(a) || a.x0 + a.bw < spot.x || a.x0 > spot.x + bw || a.top + 16 < spot.y || a.top > spot.y + bh));
+      if (w >= 610) assert(!spot.hidden.length, 'a door name gave way with room for both at ' + w);
+    }
+  }
+}));
+
+test('Town navigation: the torch burns low in a shower, smoke bends and puddles settle', () => wholeGame()(function () {
+  const torch = air => {
+    const dots = [], ctx = { fillRect(x, y, w, h) { dots.push([x, y, w, h, this.fillStyle]); } };
+    vilTorch(ctx, (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }, 70, 12, 2, air);
+    assert(dots.every(([x, y, w, h]) => y >= 0 && x >= 0 && w > 0 && h > 0 && [x, y, w, h].every(Number.isInteger)));
+    return dots;
+  };
+  const top = a => Math.min(...a.map(b => b[1]));
+  assert(top(torch({})) < top(torch({ rain: 1 })));
+  const reach = a => Math.max(...a.filter(r => r[1] < 6).map(([x, y, w]) => x + w));
+  assert(reach(torch({ gust: 1 })) > reach(torch({})), 'the gust did not bend the flame');
+  const smoke = (wind, rain) => { const dots = []; vilSmoke((...r) => dots.push(r), 50, 65, 2, wind, rain); return dots; };
+  const plume = smoke(0, 0), gust = smoke(1, 0);
+  assert(top(plume) < top(smoke(0, 1)) && gust.some((r, i) => r[0] > plume[i][0] + 8));
+  const puddles = (t, rain) => { const dots = []; vilPuddles((...r) => dots.push(r), t, 1, rain); return JSON.stringify(dots); };
+  assert(puddles(0, 1) !== puddles(0.2, 1) && puddles(0, 0) === puddles(2, 0));
+}));
+
+test('Town navigation: the market line and the school rank leave a clear lane at the gate', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const cv = document.createElement('canvas'), force = yardForce, person = vilPerson, market = placeOf('market');
+  cv.width = cv.offsetWidth = VILLAGE.W * 2; cv.height = VILLAGE.H * 2;
+  G.day = GAMES_EVERY; G.bouts = [{ done: false }]; G.market = Array(8).fill(G.roster[0]);
+  G.roster = Array(6).fill(G.roster[0]); vil.march = G.day; vil.marchT = 1;
+  const rank = [], line = [];
+  vilPerson = (ctx, x, y, o) => {
+    if (!o.lightOnly && o.tunic === '#c23b2e' && o.stripe) rank.push(x);
+    if (!o.lightOnly && o.tunic === '#b8a888' && x >= market.x + market.w) line.push(x);
+    person(ctx, x, y, o);
+  };
+  const spaced = (xs, gap) => xs.sort((a, b) => a - b).every((x, i) => i === 0 || x - xs[i - 1] >= gap);
+  try {
+    yardForce = { u: 0.3, weather: 'clear' }; vil.prev = 30; drawVillage(cv, 30);
+    assert(line.length === 4 && spaced(line, 7) && Math.max(...line) + 4 < placeOf('smith').x);
+    assert(rank.length === 6 && spaced(rank, 9) && Math.max(...rank) + 4 < VIL_GATE.x);
+    G.bouts[0].done = true; rank.length = 0; drawVillage(cv, 31);
+    assert(!rank.length, 'a rank is waiting after the last bout');
+  } finally { vilPerson = person; yardForce = force; }
+}));
+
 test('the town: an arena as great as the games, the doctore and the stables at the school, and the way out at every door', () => {
   const v = read('js/village.js'), m = read('js/main.js'), p = read('js/province.js'), pl = read('js/places.js'), y = read('js/yard.js');
   const w = read('js/wilds.js');

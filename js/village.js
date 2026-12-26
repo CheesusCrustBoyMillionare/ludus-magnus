@@ -2128,6 +2128,114 @@ function villageLayer() {
   return (vil.layer = cv);
 }
 
+// The curl starts just inside the mouth. A gust lays it over and the rain cuts it short.
+function vilSmoke(R, x, y, t, wind, rain) {
+  for (let i = 0; i < 4; i++) {
+    const q = (t * 0.31 + x * 0.17 + i / 4) % 1, w = 2 + Math.round(q * 5), h = 2 + Math.round(q * 2);
+    const cx = x + Math.round(q * (2 + wind * 20 + Math.sin(t * 1.7 + q * 7 + x) * 4)), top = y - Math.round(q * (17 - wind * 4 - rain * 5)) - h;
+    const a = (1 - q) * (0.51 - rain * 0.17);
+    R(cx - (w >> 1), top + 1, w, h, 'rgba(185,173,158,' + a.toFixed(3) + ')');
+    R(cx - (w >> 1) + 1, top, w - 1, h - 1, 'rgba(249,239,218,' + (a * 0.8).toFixed(3) + ')');
+  }
+}
+
+// The puddles stay for a while after the shower. Only fresh drops break their reflections.
+function vilPuddles(R, t, wet, rain) {
+  R(0, 0, 590, 190, 'rgba(40,45,60,' + (0.13 * wet).toFixed(3) + ')');
+  for (let i = 0; i < 9; i++) {
+    const x = (i * 67 + 20) % (VIL_BEND[0] - 20), y = i % 2 ? 80 + (i * 3) % 8 : 156 + (i * 5) % 8, w = Math.round((8 + (i % 3) * 4) * wet);
+    if (w < 4) continue;
+    R(x + 2, y, w - 3, 1, 'rgba(54,72,94,.48)'); R(x, y + 1, w, 2, 'rgba(151,182,210,.57)');
+    R(x + 1, y + 3, w - 3, 1, 'rgba(180,206,220,.46)'); R(x + 1, y + 1, Math.ceil(w / 3), 1, 'rgba(248,248,234,.57)');
+    const q = (t * 1.45 + i * 0.39) % 1;
+    if (rain > 0.12 && q < 0.48 && w > 7) {
+      const r = Math.floor(q * 6), mid = x + Math.floor(w / 2);
+      for (const d of [-1, 1]) R(mid + d * r, y + 2, 1, 1, 'rgba(237,249,255,.82)');
+      if (r === 2) R(mid - 1, y + 3, 3, 1, 'rgba(237,249,255,.48)');
+    }
+  }
+}
+
+// A bronze cup on an iron arm. Each flame gutters in its own time, down to the coals in a shower.
+function vilTorch(ctx, R, x, y, t, air) {
+  const k = Math.floor(t * 9 + x + y * 0.7), wet = air.rain > 0.3, h = (wet ? 2 : 4) + k % 2;
+  const lean = typeof sceneLeanOf === 'function' ? sceneLeanOf(t, x + y, air) : 0;
+  const flame = (dx, dy, w, n, c) => sceneLean(ctx, x + dx, y - 6 + dy, w, n, c, y - 6, lean);
+  R(x, y - 6, 1, 7, '#362223'); R(x - 1, y - 2, 3, 1, '#724025');
+  R(x - 1, y - 6, 3, 2, '#633525'); R(x - 2, y - 6, 5, 1, '#ac6b33'); R(x - 1, y - 6, 2, 1, '#ffd473');
+  flame(-1, 1 - h, 3, h - 1, '#dc4c17'); flame(k % 3 - 1, -h, 1, 2, '#ff9025');
+  flame(0, 1 - h, 1, h - 1, '#ffcf49'); flame(0, -1, 1, 1, '#fff5a3');
+  if (!wet && k % 4 === 0 && y > 12) flame(1, -h - 2, 1, 1, '#ffd364');
+}
+
+function vilWindowLight(R, x, y, t) {
+  R(x, y, 3, 4, '#ffd98a'); R(x, y + 3, 3, 1, '#d88532');
+  R(x + 1, y, 1, 3, '#9a502b'); R(x, y + 1, 3, 1, '#c47a36');
+  R(x + (x % 2) * 2, y + 2, 1, 1, Math.sin(t * 5 + x) > 0 ? '#fff6ba' : '#ffe187');
+  R(x - 1, y + 4, 5, 1, 'rgba(254,159,62,.38)');
+}
+
+// The directions are laid on after the hour and weather. The road still passes under feet and trees.
+function vilRoute(R, t) {
+  for (let i = vil.path.length - 2; i >= 0; i--) {
+    if ((vil.path.length - 1 - i) % 3 === 0) continue;
+    const p = vil.path[i];
+    R(p.x - 1, p.y, 2, 2, '#744321'); R(p.x - 1, p.y, 2, 1, '#ffde81');
+  }
+  for (let i = vil.path.length - 4; i >= 0; i -= 3) {
+    const p = vil.path[i], x = Math.round(p.x), y = Math.round(p.y);
+    R(x - 3, y - 2, 7, 5, 'rgba(46,24,10,.82)'); R(x - 2, y - 3, 5, 1, '#70461e'); R(x - 2, y + 3, 5, 1, '#432715');
+    if ((Math.floor(t * 4) + (vil.path.length - 1 - i) / 3) % 4 === 0) R(x - 2, y - 2, 5, 5, '#ac621e');
+  }
+  wayArrows(R, vil.path, 3);
+}
+
+// A setting of gold at the end of a walk. Its centre is the very dot he is making for.
+function vilGoal(R, x, y, t) {
+  const a = Math.round(Math.sin(t * 5));
+  for (const d of [-1, 1]) {
+    const side = x + d * (6 + a);
+    R(side - 1, y - 2, 3, 5, '#482515'); R(side, y - 1, 1, 3, '#ffcd54');
+    R(x - 4, y + d * 2, 9, 1, '#75411c'); R(x - 3, y + d, 7, 1, '#ffdb75');
+  }
+  R(x - 2, y, 5, 1, '#4a2612'); R(x - 1, y, 3, 1, '#fff3ad');
+}
+
+// The same gilt corners pick out a door, a visitor and the east gate. A steward adds an arrow.
+function vilCorners(R, x, y, w, h, strong) {
+  const n = w < 20 ? 4 : 7, edge = strong ? '#ffcc43' : '#f6d688';
+  for (const u of [-1, 1]) for (const v of [-1, 1]) {
+    const a = x + (u < 0 ? w - 1 : 0), b = y + (v < 0 ? h - 1 : 0), l = u > 0 ? a : a - n + 1, top = v > 0 ? b : b - n + 1;
+    R(l, b - 1, n, 3, '#4a2613'); R(a - 1, top, 3, n, '#4a2613');
+    R(l, b, n, 1, edge); R(a, top, 1, n, edge); R(a + u, b + v, 1, 1, '#fff3bc');
+    if (strong) { R(l, b + v, n, 1, edge); R(a + u, top, 1, n, edge); R(a, b, 1, 1, '#fff6bd'); }
+  }
+}
+function vilPointer(R, x, y, guide) {
+  if (guide) { R(x - 2, y - 6, 5, 7, '#472116'); R(x - 1, y - 5, 3, 5, '#ffbb2e'); R(x, y - 5, 1, 5, '#fff49f'); }
+  const n = guide ? 4 : 3;
+  for (let i = n; i >= 0; i--) {
+    R(x - i - 1, y + n - i, 2 * i + 3, 1, '#432313');
+    if (i < n) R(x - i, y + n - i, 2 * i + 1, 1, i === n - 1 ? '#fff5b8' : '#ffc137');
+  }
+  R(x, y + n + 1, 1, 1, '#432313');
+}
+
+function vilSpeech(R, x, y, n) {
+  const edge = '#492b1c', paper = '#fff0cb';
+  R(x - 4, y - 25, 9, 8, edge); R(x - 5, y - 24, 11, 6, edge); R(x - 2, y - 18, 3, 2, edge);
+  R(x - 4, y - 24, 9, 6, paper); R(x - 3, y - 24, 7, 1, '#fffbe8'); R(x - 1, y - 18, 1, 1, paper);
+  for (let i = 0; i < n; i++) R(x - 3 + i * 3, y - 22, 1, 2, edge);
+}
+
+// The visitors at the fountain keep their gold and green, the challenge at the gate its red.
+function vilNotice(R, x, y, c) {
+  R(x - 3, y - 5, 7, 9, '#1a110c'); R(x - 2, y - 4, 5, 7, c); R(x - 2, y + 3, 5, 2, '#1a110c'); R(x - 1, y + 5, 3, 1, '#1a110c');
+  R(x - 1, y + 3, 3, 1, c); R(x - 2, y - 4, 5, 1, '#ffe692');
+  const ink = c === '#c23b2e' ? '#fff7cc' : '#321f14';
+  R(x, y - 3, 1, 3, ink); R(x, y + 1, 1, 1, ink);
+}
+
 function drawVillage(cv, T) {
   const dt = Math.min(0.25, Math.max(0, T - (vil.prev || T))); vil.prev = T;      // a slow frame still moves him its full distance
   const modal = document.getElementById('modal'), frozen = (modal && !modal.hidden) || !!G.ruin;
@@ -2179,9 +2287,8 @@ function drawVillage(cv, T) {
   if (dark) for (const p of VIL_HOUSES) if (p.kind === 2) vilShop(R, p, true);
   vilLongShadows(R, sky, wx);
   if (typeof SFX !== 'undefined') { SFX.ambience(wx.rain, night); SFX.mood({ night: night > 0.6 }); }            // rain on the roofs, crickets after dark
-  if (wx.wet > 0) { R(0, 0, 590, 190, `rgba(40,45,60,${(0.13 * wx.wet).toFixed(3)})`); for (let i = 0; i < 9; i++) { const px = (i * 67 + 20) % (VIL_BEND[0] - 20), py = i % 2 ? 80 + (i * 3) % 8 : 156 + (i * 5) % 8, w = Math.round((8 + (i % 3) * 4) * wx.wet); if (w > 3) { R(px, py, w, 2, 'rgba(160,190,215,.55)'); R(px + 1, py + 2, w - 2, 1, 'rgba(160,190,215,.4)'); } } }
-
   const quiet = typeof motionOff === 'function' && motionOff(), schoolT = quiet ? 0 : T, wind = quiet ? 0 : wx.gust || 0;
+  if (wx.wet > 0 && snowK <= 0.3) vilPuddles(R, schoolT, wx.wet, quiet ? 0 : wx.rain);
   // the pond: two ducks about their business, and a ring where one has just dabbled
   const iced = (typeof seasonNo === 'function' ? seasonNo(G.day) : 0) === 3;      // (in winter the pond and the fountain are frozen: see villageLayer. The ducks stand about on the ice, and no water moves.)
   const villa = placeOf('facilities');
@@ -2226,16 +2333,13 @@ function drawVillage(cv, T) {
     const bx = 257 + i * 6, by = 88 + Math.round(Math.sin(i / 14 * Math.PI) * 4);
     R(bx, by, 6, 1, '#4a6a2a'); R(bx + 2, by + 1, 2, 2, ['#e3b04a', '#c23b2e', '#f1ead8'][i % 3]);
   }
-  // hearth smoke: from your own house, and from every other chimney of the east quarter
-  for (const [sx, sy, box] of [[villa.x + 62, villa.y, true]].concat(VIL_HOUSES.filter((p, i) => p.cx !== undefined && i % 2 === 0).map(p => [p.cx, p.y + 6, false]))) {
-    if (box) { R(sx, sy - 3, 4, 5, '#8f8a84'); R(sx, sy - 3, 4, 1, '#b5b0a8'); }
-    for (let i = 0; i < 3; i++) { const q = (T * 0.3 + i / 3 + sx) % 1; ctx.globalAlpha = 0.45 * (1 - q); R(sx + Math.sin(q * 5 + i) * 2 + q * (4 + wx.gust * 20), sy - 5 - q * 14, 3 + Math.round(q * 3), 2 + Math.round(q * 2), '#d8d4cc'); }
-    ctx.globalAlpha = 1;
+  // The Household chimney, and the fires lit in the east quarter.
+  { const x = villa.x + 62, y = villa.y - 3;
+    R(x, y, 4, 5, '#75412a'); R(x, y, 3, 4, '#bd8056'); R(x - 1, y, 6, 2, '#985534');
+    R(x - 1, y, 6, 1, '#efc283'); R(x + 1, y, 2, 1, '#362117');
+    vilSmoke(R, x + 2, y, schoolT, wind, wx.rain);
   }
-  if (vil.path && vil.path.length) {             // the way he has been sent, in arrows
-    wayArrows(R, vil.path, 3);
-    const e = vil.path[vil.path.length - 1]; ctx.globalAlpha = 0.5 + 0.4 * Math.sin(T * 6); R(e.x - 4, e.y - 1, 9, 2, '#f5d584'); ctx.globalAlpha = 1;
-  }
+  VIL_HOUSES.forEach((p, i) => { if (p.cx !== undefined && i % 2 === 0) vilSmoke(R, p.cx + 2, p.y + 2, schoolT, wind, wx.rain); });
   // What his feet raise is of the ground as the day has left it: dust off a dry street, and it goes down the wind;
   // a little water where it is raining or has rained, low and soon gone; and snow where snow lies.
   { const snowy = snowK > 0.3, wetK = snowy ? 0 : Math.min(1, Math.max(wx.wet || 0, (wx.rain || 0) > 0.05 ? 1 : 0) / 0.3), col = snowy ? '#f6f9fd' : wetK >= 1 ? '#c4d6e8' : '#e2cf9c', a = snowy ? 0.75 : wetK >= 1 ? 0.45 : 0.5 * (1 - wetK * 0.6);
@@ -2254,7 +2358,6 @@ function drawVillage(cv, T) {
     }
     ctx.globalAlpha = 1;
   }
-  if (ui.wayTo === 'gate' || isOut(ui.wayTo)) { const ay = gy0 - 2 + Math.round(Math.sin(T * 6) * 2); R(572, ay, 3, 6, '#f5d584'); R(570, ay + 6, 7, 1, '#f5d584'); R(571, ay + 7, 5, 1, '#f5d584'); R(572, ay + 8, 3, 1, '#f5d584'); }
   // building work: whatever was improved this week stands in scaffolding until the day is ended, and comes down in dust
   { const lu = school, sm = placeOf('smith');
     arenaRaised();
@@ -2263,9 +2366,7 @@ function drawVillage(cv, T) {
     const jobs = [[['barracks', 'infirmary', 'baths'], lu.x, lu.y, lu.w, lu.h], [['ground'], lu.x + 16, lu.y + 8, lu.w - 32, 18], [['stables', 'eagle'], VIL_STABLE.x, VIL_STABLE.y - 4, VIL_STABLE.w, VIL_STABLE.h + 4], [['stores'], 88, 46, 20, 24], [['smith'], sm.x, sm.y, sm.w, sm.h]];
     for (const [keys, bx, by, bw, bh] of jobs) sceneWork(ctx, T, keys, bx, by, bw, bh, { ground: keys[0] === 'ground', gust: wx.gust });
   }
-  // The doorstep he is heading for.
-  const to = villageDestination(), cur = PLACES.find(p => p.key === to);
-  if (cur) { ctx.globalAlpha = 0.5 + 0.3 * Math.sin(T * 4); R(cur.dx - 6, cur.dy - 4, 12, 5, '#f5d584'); ctx.globalAlpha = 1; }
+  const to = villageDestination(), east = to === 'gate' || isOut(to);
 
   // people, the nearer drawn over the farther. By night most of the town is indoors: and they are seen to go there. As the
   // light fails whoever stands about by day makes for the nearest door (homeK: how far he has got; goIn: where that puts
@@ -2395,9 +2496,11 @@ function drawVillage(cv, T) {
         notes.push([556, cy - 22, '#c23b2e']); }
     }
     if (games) (G.market || []).slice(0, 4).forEach((g, i) => {           // games week: the dealer's new men, roped in a line by the stalls
-      const x = m.x + m.w + 5 + i * 6, y = m.dy - 3 + (i % 2);
+      const x = m.x + m.w + 5 + i * 7, y = m.dy - 3 + (i % 2);
       still(x, y, { tunic: '#b8a888', hair: g.look ? g.look.hair : '#2a1c14', skin: g.look ? g.look.skin : '#c9966c', face: 'left' });
-      if (i && !homeK) folk.push({ y: y + 0.1, draw: () => R(x - 6, y - 9, 6, 1, '#6b5334') });
+      if (i && !homeK) folk.push({ y: y + 0.1, draw: () => {
+        R(x - 7, y - 9, 7, 1, '#58381e'); R(x - 5, y - 8, 4, 1, '#ab733c'); R(x - 2, y - 10, 1, 2, '#e0b676');
+      } });
     });
     // the forum is never empty by day: the clerk behind his desk, the money-changer behind his bench and a man stopped to
     // talk to him, men reading the board, another with business before the clerk, and one walking up and down before
@@ -2422,7 +2525,7 @@ function drawVillage(cv, T) {
       const men = G.roster.filter(g => !g.away && g.injury <= 0).slice(0, 6), lu = placeOf('ludus');
       if (vil.march !== G.day) { vil.march = G.day; vil.marchT = T; }
       const t = T - vil.marchT, x0 = lu.dx, x1 = 560, dur = (x1 - x0) / 46;
-      men.forEach((g, i) => { const tx = x1 - i * 7, s = clamp((t - i * 0.4) / dur, 0, 1), px = x0 + (tx - x0) * s + (604 - tx) * homeK * s, py = Math.round(streetY(px)) - 4 + (i % 2) * 3, going = s < 1 || homeK > 0;      // (along the street, and round its turn)
+      men.forEach((g, i) => { const tx = x1 - i * 9, s = clamp((t - i * 0.4) / dur, 0, 1), px = x0 + (tx - x0) * s + (604 - tx) * homeK * s, py = Math.round(streetY(px)) - 4 + (i % 2) * 3, going = s < 1 || homeK > 0;      // (along the street, and round its turn)
         if (s > 0 && px < 580) folk.push({ y: py, draw: () => person(px, py, { face: dawn && homeK > 0 ? 'left' : 'right', moving: going, walk: T * 9 + i * 2, tunic: '#c23b2e', stripe: '#e7c075', hair: g.look.hair, skin: g.look.skin }) }); });
     }
     // children chasing each other round the fountain, and the dog that goes with them (none of them, nor the pigeons, when it rains)
@@ -2532,19 +2635,14 @@ function drawVillage(cv, T) {
     talks.push([p, q, 'pair' + i + j]);
   }
   let heard = null;
+  const speakers = [];
   talks.forEach(([p, q, id], ti) => {
-    const who = Math.floor(T / 1.4 + ti * 0.37) % 2 ? p : q, n = 1 + Math.floor(T * 3 + ti) % 3;
-    R(who.x - 4, who.y - 24, 9, 6, '#f4ecd8'); R(who.x - 1, who.y - 18, 2, 2, '#f4ecd8'); for (let k = 0; k < n; k++) R(who.x - 3 + k * 3, who.y - 22, 1, 2, '#3a2a1c');
+    const who = Math.floor(schoolT / 1.4 + ti * 0.37) % 2 ? p : q, n = quiet ? 3 : 1 + Math.floor(T * 3 + ti) % 3;
+    if (!speakers.some(s => Math.abs(s.x - who.x) < 12 && Math.abs(s.y - who.y) < 10)) speakers.push({ x: who.x, y: who.y, n });
     const m = vil.hover; if (m && !heard && [p, q].some(o => Math.abs(m.x - o.x) <= 7 && m.y >= o.y - 26 && m.y <= o.y + 3)) heard = { p, q, id };
   });
   if (heard) { for (const o of [heard.p, heard.q]) if (o.wait !== undefined) o.wait = Math.max(o.wait, 1.2); }      // they do not walk off while they are being listened to
   vil.heard = heard ? heard.id : null;
-  for (const [nx, ny, nc] of notes) {                                    // someone here wants a word
-    const nb = Math.round(Math.sin(T * 6) * 1.5);
-    R(nx - 3, ny - 5 + nb, 7, 9, '#1a110c'); R(nx - 2, ny - 4 + nb, 5, 7, nc); R(nx, ny - 3 + nb, 1, 3, '#fff6e0'); R(nx, ny + 1 + nb, 1, 1, '#fff6e0');
-  }
-  const bob = Math.round(Math.sin(T * 5));                              // a mark over your own head, so you can find him
-  R(vil.x - 2, vil.y - 21 + bob, 5, 1, '#f5d584'); R(vil.x - 1, vil.y - 20 + bob, 3, 1, '#f5d584'); R(vil.x, vil.y - 19 + bob, 1, 1, '#f5d584');
 
   // small life: butterflies by day, a leaf coming down from a tree, sparrows on the roofs, light on the water, rings where rain falls
   const SEn = typeof seasonNo === 'function' ? seasonNo(G.day) : 0;
@@ -2609,14 +2707,13 @@ function drawVillage(cv, T) {
     }
     for (const p of VIL_DOORS) if (p.kind !== 'market') { ctx.fillStyle = `rgba(170,190,255,${(0.22 * la).toFixed(3)})`; ctx.fillRect(p.x, p.y, p.w, 1); ctx.fillRect(p.x, p.y, 1, 14); ctx.fillStyle = `rgba(170,190,255,${(0.1 * la).toFixed(3)})`; ctx.fillRect(p.x, p.y + 1, p.w, 2); }      // PASS 31: the moon along the ridges and gable ends of the roofs
     ctx.globalAlpha = la;
-    for (const [wx2, wy] of wins) { R(wx2, wy, 3, 4, '#ffd98a'); R(wx2, wy, 3, 1, '#fff0c0'); }
+    for (const [x, y, foot] of wins) behind(foot, () => vilWindowLight(R, x, y, schoolT));
     // A lamp in the gallery over the Household door, behind the lattice.
     R(villa.dx - 2, villa.y + 26, 4, 3, '#b8743a'); R(villa.dx - 1, villa.y + 27, 2, 2, '#ffd482');
-    R(villa.dx, villa.y + 27, 1, 1, Math.sin(T * 7) > 0 ? '#fff5c0' : '#ffe399');
+    R(villa.dx, villa.y + 27, 1, 1, Math.sin(schoolT * 7) > 0 ? '#fff5c0' : '#ffe399');
     ctx.globalAlpha = 1; for (const pl of PLACES) if (pl.kind !== 'market' && pl.kind !== 'forum') glow(pl.dx, pl.y + pl.h + 1, 11, 0.26); ctx.globalAlpha = la;
     for (const [lx, ly] of torches) {
-      const ln = typeof sceneLeanOf === 'function' ? sceneLeanOf(T, lx, wx) : 0, low = wx.rain > 0.3 ? 1 : 0;      // laid over in a wind, and low in the rain
-      behind(ly + 2, () => { R(lx, ly - 7, 1, 8, '#3a2a1c'); if (ln) { sceneLean(ctx, lx - 1, ly - 10 - fl, 3, 4 + fl, '#e2702a', ly - 6, ln); sceneLean(ctx, lx, ly - 9 - fl, 1, 2, '#f5c04a', ly - 6, ln); } else { R(lx - 1, ly - 10 - fl + low, 3, 4 + fl - low, '#e2702a'); R(lx, ly - 9 - fl + low, 1, 2, '#f5c04a'); } });      // (behind whoever stands in front of it)
+      behind(ly + 2, () => vilTorch(ctx, R, lx, ly, schoolT, quiet ? { rain: wx.rain } : wx));
       ctx.globalAlpha = 1; glow(lx, ly - 8, 10, 0.34); ctx.globalAlpha = la;
     }
     // the coals of the market's brazier, alight; and the two lamps of the forum's porch
@@ -2654,17 +2751,39 @@ function drawVillage(cv, T) {
   if (wx.rain > 0) {
     sceneRain(ctx, 590, 190, T, wx.rain, 150, Object.assign({ part: 1 }, VIL_RAIN));
   }
-  if (wx.gust > 0) { ctx.globalAlpha = wx.gust; for (let i = 0; i < 6; i++) R((i * 211 + T * 120) % 640 - 20, 20 + (i * 43) % 160 - Math.abs(Math.sin(T * 5 + i)) * 8, 2, 1, i % 2 ? '#6f8a3a' : '#a8722e'); ctx.globalAlpha = 1; }
+  if (wind > 0) {
+    ctx.globalAlpha = wind;
+    for (let i = 0; i < 6; i++) {
+      const x = (i * 211 + T * 120) % 640 - 20, y = 20 + (i * 43) % 160 - Math.abs(Math.sin(T * 5 + i)) * 8;
+      const turn = Math.round(Math.sin(T * 10 + i)), dry = SEn >= 2 || i % 2 === 0;
+      R(x, y, 2, 1, dry ? '#a8722e' : '#557135'); R(x + 1, y + turn, 1, 1, dry ? '#e6ae54' : '#b1bf59');
+    }
+    ctx.globalAlpha = 1;
+  }
 
   sceneGrade(ctx, sky, wx);
   sceneVignette(ctx, 590, 190, 0.3);
 
-  // what the mouse is resting on: a gold line round it, and a word about it along the foot of the map
-  const hov = vil.hover ? villageAt(vil.hover.x, vil.hover.y) : null, hg = giverOf(hov), hp = hov && hov !== 'gate' && hov !== 'fountain' && hg < 0 ? placeOf(hov) : null;
-  if (hg >= 0) { const [gx, gy] = GIVER_AT[hg]; ctx.globalAlpha = 0.6 + 0.3 * Math.sin(T * 6); R(gx - 7, gy - 19, 14, 1, '#f5d584'); R(gx - 7, gy + 3, 14, 1, '#f5d584'); R(gx - 7, gy - 19, 1, 23, '#f5d584'); R(gx + 6, gy - 19, 1, 23, '#f5d584'); ctx.globalAlpha = 1; }
-  if (hp) { ctx.globalAlpha = 0.6 + 0.3 * Math.sin(T * 6); R(hp.x - 2, hp.y - 2, hp.w + 4, 1, '#f5d584'); R(hp.x - 2, hp.y + hp.h + 1, hp.w + 4, 1, '#f5d584'); R(hp.x - 2, hp.y - 2, 1, hp.h + 4, '#f5d584'); R(hp.x + hp.w + 1, hp.y - 2, 1, hp.h + 4, '#f5d584'); ctx.globalAlpha = 1; }
+  // On snow and after dark the directions and the marks over people's heads keep their colours.
+  const end = vil.path && vil.path[vil.path.length - 1], guide = ui.wayTo, guideEast = guide === 'gate' || isOut(guide);
+  if (end) behind(0, () => { vilRoute(R, schoolT); vilGoal(R, end.x, end.y, schoolT); });
+  const hov = vil.hover ? villageAt(vil.hover.x, vil.hover.y) : null;
+  for (const p of PLACES) {
+    const going = p.key === to, led = p.key === guide;
+    if (going || led || p.key === hov) vilCorners(R, p.x - 2, p.y - 2, p.w + 4, p.h + 6, led || going);
+    if (led && !going) vilPointer(R, p.dx, p.dy - 16 + Math.round(Math.sin(schoolT * 5)), true);
+  }
+  if (hov === 'gate' || east || guideEast) vilCorners(R, 564, VIL_GATE.y - 27, 25, 48, east || guideEast);
+  if (guideEast && !east) vilPointer(R, 576, gy0 - 4 + Math.round(Math.sin(schoolT * 5)), true);
+  const hg = giverOf(hov), tg = giverOf(to);
+  for (let i = 0; i < GIVER_AT.length; i++) if (i === hg || i === tg) {
+    const [x, y] = GIVER_AT[i]; vilCorners(R, x - 7, y - 18, 15, 22, i === tg);
+  }
+  for (const s of speakers) vilSpeech(R, s.x, s.y, s.n);
+  for (const [x, y, c] of notes) vilNotice(R, x, y - 1 + Math.round(Math.sin(schoolT * 5)), c);
+  if (!vil.inside && !vil.enter) vilPointer(R, vil.x, vil.y - 23 + Math.round(Math.sin(schoolT * 5)), false);
 
-  // names over the doors, the open one in gold, and how many things wait inside. They are written over the map as text of
+  // Names over the doors, the destination in gold, and how many things wait inside. They are written over the map as text of
   // the page (see villageLabels), so that they are sharp and never smaller than can be read; on the canvas only where
   // there is no page to write on.
   const marks = typeof villageMarks === 'function' ? villageMarks() : {};
@@ -2674,19 +2793,12 @@ function drawVillage(cv, T) {
   const labelOf = p => p.name.toUpperCase();
   const say = !vil.hover ? '' : heard ? $t('village.drawVillage.say.the_talk_of_the_town_what_these') : hov === 'gate' ? $t('village.drawVillage.say.the_east_gate_out_to_the_arena', { v: open ? $t('village.drawVillage.say.and_the_province_beyond') : $t('village.drawVillage.say.the_roads_beyond_them_open_after') }) : hg >= 0 && fountainFolk()[hg] ? (fountainFolk()[hg].owed ? $t('village.drawVillage.say.name_what_has_come_to_pay_what', { name: fountainFolk()[hg].q.giver.name.toUpperCase(), what: GIVERS[fountainFolk()[hg].q.giver.kind].what.toUpperCase() }) : $t('village.drawVillage.say.name_what_has_work_for_you_click', { name: fountainFolk()[hg].q.giver.name.toUpperCase(), what: GIVERS[fountainFolk()[hg].q.giver.kind].what.toUpperCase() })) : hov ? PLACE_INFO[hov].split(':')[0] + ': ' + (typeof villageStatus === 'function' ? villageStatus(hov) : PLACE_INFO[hov].split(': ')[1]) + (hov === vil.inside ? $t('village.drawVillage.say.open_now') : $t('village.drawVillage.say.click_to_walk_there')) : $t('village.drawVillage.say.v_w_a_s_d_to_walk_click_a', { v: fountainFolk().length ? $t('village.drawVillage.say.click_anyone_waiting_by_the') : '' });
   const rumour = heard ? (list => list.length ? list[(vilWord(heard.id) + G.day * 5) % list.length] : '')(typeof townRumours === 'function' ? townRumours() : []) : '';
-  const frame = (x, y, w, h) => { ctx.globalAlpha = 0.65 + 0.35 * Math.sin(T * 6); R(x, y, w, 2, '#f5d584'); R(x, y + h - 2, w, 2, '#f5d584'); R(x, y, 2, h, '#f5d584'); R(x + w - 2, y, 2, h, '#f5d584'); ctx.globalAlpha = 1; };
-  if (ui.wayTo === 'gate' || isOut(ui.wayTo)) frame(564, VIL_GATE.y - 27, 26, 48);      // the gate, when the steward is taking you out at it
-  for (const p of PLACES) if (ui.wayTo === p.key && p.key !== to) {      // where the steward is taking you: a gold frame round it, and his arrow over its door
-    frame(p.x - 4, p.y - 4, p.w + 8, p.h + 14);
-    const ay = p.dy - 20 + Math.round(Math.sin(T * 6) * 2);
-    R(p.dx - 1, ay, 3, 6, '#f5d584'); R(p.dx - 3, ay + 6, 7, 1, '#f5d584'); R(p.dx - 2, ay + 7, 5, 1, '#f5d584'); R(p.dx - 1, ay + 8, 3, 1, '#f5d584'); R(p.dx, ay + 9, 1, 1, '#f5d584');
-  }
-  if (ov) villageLabels(ov, cv, sc, { labelOf, marks, games, open, gate: gateLabel, say, gold: !!(hov || heard), rumour, at: heard ? { x: (heard.p.x + heard.q.x) / 2, top: Math.min(heard.p.y, heard.q.y) - 27, foot: Math.max(heard.p.y, heard.q.y) + 6 } : null });
+  if (ov) villageLabels(ov, cv, sc, { labelOf, marks, to, east, hov, guide, guideEast, games, open, gate: gateLabel, say, gold: !!(hov || heard), rumour, at: heard ? { x: (heard.p.x + heard.q.x) / 2, top: Math.min(heard.p.y, heard.q.y) - 27, foot: Math.max(heard.p.y, heard.q.y) + 6 } : null });
   else {
-    { const w = provTextW(gateLabel) + 6; R(590 - w - 1, VIL_GATE.y + 23, w, 8, 'rgba(24,16,10,.82)'); provText(ctx, gateLabel, 590 - w + 2, VIL_GATE.y + 24, '#f5d584'); if (marks.arena) { R(590 - w - 10, VIL_GATE.y + 23, 8, 8, '#c23b2e'); provText(ctx, String(marks.arena), 590 - w - 6 - Math.floor(provTextW(String(marks.arena)) / 2), VIL_GATE.y + 24, '#fff'); } }
+    { const w = provTextW(gateLabel) + 6; R(590 - w - 1, VIL_GATE.y + 23, w, 8, east ? '#f5d584' : 'rgba(24,16,10,.92)'); provText(ctx, gateLabel, 590 - w + 2, VIL_GATE.y + 24, east ? '#2a1a0c' : '#f5d584'); if (marks.arena) { R(590 - w - 10, VIL_GATE.y + 23, 8, 8, '#c23b2e'); provText(ctx, String(marks.arena), 590 - w - 6 - Math.floor(provTextW(String(marks.arena)) / 2), VIL_GATE.y + 24, '#fff'); } }
     for (const p of PLACES) {
       const label = labelOf(p), on = p.key === to, w = provTextW(label) + 6, lx = p.dx - Math.floor(w / 2), ly = Math.max(1, p.y - 8);
-      R(lx, ly, w, 8, on ? '#f5d584' : 'rgba(24,16,10,.82)'); R(lx, ly + 7, w, 1, on ? '#b6832c' : '#000');
+      R(lx, ly, w, 8, on ? '#f5d584' : 'rgba(24,16,10,.92)'); R(lx, ly + 7, w, 1, on ? '#b6832c' : '#9c6a38');
       provText(ctx, label, lx + 3, ly + 1, on ? '#2a1a0c' : '#f2e6cc');
       if (marks[p.key]) { R(lx + w + 1, ly, 8, 8, marks[p.key] === '!' ? '#e8b545' : '#c23b2e'); provText(ctx, String(marks[p.key]), lx + w + 5 - Math.floor(provTextW(String(marks[p.key])) / 2), ly + 1, marks[p.key] === '!' ? '#2a1a0c' : '#fff'); }
     }
@@ -2695,27 +2807,42 @@ function drawVillage(cv, T) {
   if (typeof dayTurn === 'function') dayTurn(ctx, 590, 190);      // the night that goes over when a day is ended
 }
 
+// A slip of gossip goes as near the speakers as it can, above them first. Try the gaps
+// between the names. On the smallest maps only the names covered by the slip give way.
+function vilSpeechSpot(w, h, bw, bh, cx, top, foot, names) {
+  const x = Math.round(Math.max(2, Math.min(w - bw - 2, cx - bw / 2))), above = top - bh - 4, below = foot + 4;
+  const across = names.filter(p => p.x0 < x + bw + 2 && p.x0 + p.bw > x - 2), tries = [above, below];
+  for (const p of across) tries.push(p.top - bh - 3, p.top + 19);
+  let best = null;
+  for (const ty of tries) {
+    const y = Math.max(2, Math.min(h - bh - 2, ty)), hidden = across.filter(p => p.top < y + bh + 2 && p.top + 18 > y);
+    const score = hidden.length * 3 * h + (y < foot && y + bh > top ? h : 0) + Math.min(Math.abs(y - above), Math.abs(y - below));
+    if (!best || score < best.score) best = { x, y, hidden, score };
+  }
+  return best;
+}
+
 // The words on the map of the town, written as text of the page over the canvas: the names over the doors with what
 // waits inside, the gate's (with the bouts that wait at the arena beyond it), the line along the foot for what the mouse is on, and the slip that reads out what two townsfolk
 // are saying. Sized with the map, but never below what can be read; rewritten only when something in them changes.
 function villageLabels(ov, cv, sc, L) {
-  const left = cv.offsetLeft + cv.clientLeft, top = cv.offsetTop + cv.clientTop, w = cv.clientWidth, h = cv.clientHeight, fs = Math.max(10, Math.round(6 * sc * 10) / 10), H = Math.round(fs * 1.2) + 3;
+  const left = cv.offsetLeft + cv.clientLeft, top = cv.offsetTop + cv.clientTop, w = cv.clientWidth, h = cv.clientHeight, fs = Math.max(10, Math.round(6 * sc * 10) / 10), H = 16;
   const box = [left, top, w, h, fs].join();
   if (ov._box !== box) { ov._box = box; ov.style.left = left + 'px'; ov.style.top = top + 'px'; ov.style.width = w + 'px'; ov.style.height = h + 'px'; ov.style.fontSize = fs + 'px'; }
+  const names = PLACES.map(L.labelOf), key = JSON.stringify([box, names, L.marks, L.gate, L.to, L.hov, L.guide, L.say, L.gold, L.rumour, L.at]);
+  if (ov._words === key) { if (ov.hidden) ov.hidden = false; return; }
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'), px = v => Math.round(v * sc);
   // The names are in the letters of the map of the province (vilLetters), two dots of the page to a dot of a letter. Where
   // the map is shown small they would run into one another, so they are set out first (vilSetOut): each as near over its
   // own door as its neighbours leave room for. Only if there is no setting them out at all are they in the type of the
   // page, which is narrower.
   const can = typeof provTextW === 'function', wide = t => provTextW(t) * 2;
-  const set = can ? vilSetOut(PLACES.map(p => { const t = L.labelOf(p), m = L.marks[p.key], ly = Math.max(1, p.y - 8); return { key: p.key, bw: wide(t) + 8 + (m ? wide(String(m)) + 7 : 0), cx: px(p.dx), top: Math.max(0, px(ly + 8) - H) }; }), w) : null;
-  const to = villageDestination(), cut = !!set, word = t => cut ? vilLetters(t) : esc(t);
-  let html = '';
-  for (const p of PLACES) {
-    const on = p.key === to, ly = Math.max(1, p.y - 8), m = L.marks[p.key], at = set && set.find(q => q.key === p.key);
-    html += '<span class="vl' + (cut ? ' cut' : '') + (on ? ' on' : '') + '" style="' + (at ? 'transform:none;left:' + at.x0 + 'px;top:' + at.top : 'left:' + px(p.dx) + 'px;top:' + Math.max(0, px(ly + 8) - H)) + 'px">' + word(L.labelOf(p)) + (m ? '<i class="vm' + (m === '!' ? ' new' : '') + '">' + word(m) + '</i>' : '') + '</span>';
-  }
-  html += '<span class="vl gate' + (cut ? ' cut' : '') + $t('village.villageLabels.gold_style_top') + px(VIL_GATE.y + 23) + 'px">' + word(L.gate) + (L.marks.arena ? '<i class="vm">' + word(L.marks.arena) + '</i>' : '') + '</span>';
+  const width = (t, m) => wide(t) + 10 + (m ? wide(m) + 6 : 0);
+  // A walk can follow the upper street right against the south roofs. While he walks,
+  // hang those signs on the tiles, clear of the arrows, if there is room above the foot.
+  const nameTop = p => L.to && p.y > VILLAGE.H / 2 && h >= 170 ? px(p.y) : Math.max(0, px(p.y) - H);
+  const set = can ? vilSetOut(PLACES.map((p, i) => ({ key: p.key, bw: width(names[i], L.marks[p.key]), cx: px(p.dx), top: nameTop(p) })), w) : null;
+  const cut = !!set, word = t => cut ? vilLetters(t) : esc(t);
   // the line along the foot: on one line if it will go on one, else broken where it says two things, and over three at most
   const fill = (t, max) => { const out = []; let line = '';
     for (const part of String(t).split('  -  ')) {
@@ -2726,21 +2853,48 @@ function villageLabels(ov, cv, sc, L) {
     if (line) out.push(line); return out; };
   const rows = (t, max) => { let out = fill(t, max); for (let m = max - 8; out.length > 1 && m > max / 2; m -= 8) { const even = fill(t, m); if (even.length > out.length) break; out = even; } return out; };      // (and of a length, as near as may be: not a full line and then one word)
   const lines = ls => ls.map(l => '<span class="ln">' + vilLetters(l) + '</span>').join('');
-  const foot = L.say && can ? rows(L.say, w - 16) : null, footOk = !!foot && foot.length <= 3 && foot.every(l => wide(l) <= w - 16), footTop = h - 2 - (footOk ? 6 + foot.length * 14 - 4 : H);
-  let under = false;      // (the slip has come down over the foot of the picture: the line there, which only says whose talk it is, gives way to it)
-  // what two of the town are saying: a slip over their heads, or under their feet where there is no room above. It is
-  // kept inside the picture, both ways.
-  if (L.rumour && L.at) {
-    const ls = can ? rows('"' + L.rumour + '"', Math.min(w - 8, Math.max(Math.round(w * 0.46), 340)) - 16) : null, ok = ls && ls.every(l => wide(l) <= w - 24);
-    if (ok) { const bw = Math.max(wide($t('village.villageLabels.bw.the_talk_of_the_town')), ...ls.map(wide)) + 16, bh = 28 + ls.length * 10 + (ls.length - 1) * 4, above = px(L.at.top), below = h - px(L.at.foot), up = above >= bh + 4 || above >= below;
-      const x = Math.round(Math.max(2, Math.min(w - bw - 2, L.at.x * sc - bw / 2))), y = up ? Math.max(1, above - 3 - bh) : Math.max(1, Math.min(px(L.at.foot) + 3, h - bh - 1));
-      under = y + bh > footTop - 2;
-      html += '<span class="vsay cut" style="left:' + x + 'px;top:' + y + 'px"><b>' + vilLetters($t('village.villageLabels.bw.the_talk_of_the_town')) + '</b>' + lines(ls) + '</span>'; }
-    else { const up = px(L.at.top) > h * 0.36, x = Math.max(24, Math.min(76, L.at.x / VILLAGE.W * 100));
-      html += `<span class="vsay ${up ? 'up' : 'down'}" style="left:${x.toFixed(1)}%;${up ? 'bottom:' + (h - px(L.at.top)) : 'top:' + px(L.at.foot)}px">${$t('village.villageLabels.the_talk_of_the_town_rumour', { rumour: esc(L.rumour) })}</span>`; }
+  const foot = L.say && can ? rows(L.say, w - 18) : null;
+  const footOk = !!foot && foot.length <= (h < 135 ? 2 : 3) && foot.every(l => wide(l) <= w - 18);
+  const footTop = L.say ? h - 2 - (footOk ? 4 + foot.length * 14 : 42) : h;
+  // If a long line at the foot would cover the gate, move its name above that row.
+  const gate = { key: 'gate', style: $t('village.villageLabels.gold_style_top'), x0: w - 1, top: px(VIL_GATE.y + 23), bw: cut ? width(L.gate, L.marks.arena) : 0 };
+  gate.x0 -= gate.bw;
+  if (gate.top + H + 2 > footTop) {
+    gate.top = footTop - H - 2;
+    if (set) for (const p of set.slice().sort((a, b) => b.top - a.top)) {
+      if (p.x0 + p.bw + 2 > gate.x0 && Math.abs(gate.top - p.top) < H + 2) gate.top = p.top - H - 2;
+    }
+    gate.top = Math.max(0, gate.top);
   }
+
+  let slip = '', hidden = [], under = false;
+  if (L.rumour && L.at) {
+    const heading = $t('village.villageLabels.bw.the_talk_of_the_town');
+    const ls = can ? rows('"' + L.rumour + '"', Math.min(w - 8, Math.max(Math.round(w * 0.46), 340)) - 16) : null;
+    if (ls && [heading, ...ls].every(l => wide(l) <= w - 24) && 28 + ls.length * 14 <= h) {
+      const bw = Math.max(wide(heading), ...ls.map(wide)) + 16, bh = 24 + ls.length * 14;
+      const spot = vilSpeechSpot(w, h, bw, bh, px(L.at.x), px(L.at.top), px(L.at.foot), (set || []).concat(gate));
+      hidden = spot.hidden.map(p => p.key); under = spot.y + bh > footTop - 2;
+      slip = '<span class="vsay cut" style="left:' + spot.x + 'px;top:' + spot.y + 'px"><b>' + vilLetters(heading) + '</b>' + lines(ls) + '</span>';
+    } else {
+      // A long rumour on a very small map needs the whole width in the narrower type.
+      hidden = PLACES.map(p => p.key).concat('gate'); under = true;
+      slip = '<span class="vsay" style="left:50%;top:2px">' + $t('village.villageLabels.the_talk_of_the_town_rumour', { rumour: esc(L.rumour) }) + '</span>';
+    }
+  }
+  const state = k => (cut ? ' cut' : '') + ((k === 'gate' ? L.east : L.to === k) ? ' on' : (L.hov === k || (k === 'gate' ? L.guideEast : L.guide === k)) ? ' lit' : '');
+  let html = '';
+  PLACES.forEach((p, i) => {
+    if (hidden.includes(p.key)) return;
+    const m = L.marks[p.key], at = set && set[i];
+    const pos = at ? 'transform:none;left:' + at.x0 + 'px;top:' + at.top : 'left:' + px(p.dx) + 'px;top:' + nameTop(p);
+    html += '<span class="vl' + state(p.key) + '" style="' + pos + 'px">' + word(names[i]) + (m ? '<i class="vm' + (m === '!' ? ' new' : '') + '">' + word(m) + '</i>' : '') + '</span>';
+  });
+  if (!hidden.includes('gate')) html += '<span class="vl gate' + state('gate') + gate.style + gate.top + 'px">' + word(L.gate) + (L.marks.arena ? '<i class="vm">' + word(L.marks.arena) + '</i>' : '') + '</span>';
+  html += slip;
   if (L.say && !under) html += '<span class="vfoot' + (footOk ? ' cut' : '') + (L.gold ? ' gold' : '') + '">' + (footOk ? lines(foot) : esc(L.say)) + '</span>';
   if (ov._html !== html) { ov._html = html; ov.innerHTML = html; }
+  ov._words = key;
   if (ov.hidden) ov.hidden = false;
 }
 
@@ -2749,7 +2903,7 @@ function villageLabels(ov, cv, sc, L) {
 // its longest a line lower, over its own wall. What comes back is the list with the left edge (x0) and top of each; or
 // nothing, if they cannot be set out even so.
 function vilSetOut(list, w) {
-  const GAP = 2, TALL = 16;
+  const GAP = 2, TALL = 18;
   for (let turn = 0; turn < 3; turn++) {
     const rows = []; list.slice().sort((a, b) => a.top - b.top).forEach(q => { const r = rows[rows.length - 1]; if (r && q.top - r[0].top < TALL) r.push(q); else rows.push([q]); });
     let long = null;
