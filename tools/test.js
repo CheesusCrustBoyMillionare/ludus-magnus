@@ -4718,6 +4718,81 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Greywood: a snag cannot seed a whole stand, and living stands keep their kind', () => drawingGame()(function () {
+  const kinds = new Set();
+  for (let tx = 18; tx < 120; tx++) for (let ty = 0; ty < 63; ty += 3) {
+    const k = provGreyStand(tx, ty, 'dead');
+    assert(GREY_LEAF[k] && provGreyStand(tx, ty, k) === k);
+    kinds.add(k);
+  }
+  assert(kinds.size === 4 && provGreyStand(1, 1, 'burnt') === 'burnt');
+}));
+
+test('Greywood: the living wood closes round scattered snags and can be painted again over a traveller', () => (paintedLand || drawingGame())(function () {
+  if (!prov.land) { newGame(); wildMap(); provLand(); }
+  const trees = prov.overs.filter(o => {
+    if (!o.tree) return false;
+    const x = (o.x0 + o.x1 - 1) / 2, y = o.base - 1;
+    return wildRegion(x, y) === WILD_REGIONS[1].name && wildTile(x, y) === T_FOREST;
+  });
+  const dead = trees.filter(o => o.kind === 'dead').length, n = prov.overs.length, fallen = prov.shed.length;
+  assert(dead > 0 && dead < trees.length / 5, dead + ' snags among ' + trees.length + ' trees');
+  for (const o of trees) {
+    let marks = 0;
+    prov.paintOver({ fillRect(x, y, w, h) {
+      assert(x >= o.x0 && x + w <= o.x1 && y >= o.y0 && y + h <= o.base, o.kind + ' stands outside its cut');
+      marks++;
+    } }, o.d);
+    assert(marks);
+  }
+  assert(prov.overs.length === n && prov.shed.length === fallen, 'the wood grew as it was painted again');
+}));
+
+test('Greywood: the moss stays in the crown and the new greens give way to the autumn coat', () => drawingGame()(function () {
+  let moss = 0;
+  for (const k of [...Object.keys(GREY_LEAF), 'dead']) for (let sz = 2; sz <= 8; sz++) for (let se = 0; se < 4; se++) {
+    const x = 70 + 17 * sz, y = 38 + 21 * se, coat = provTreeSeason(k, se, 0.69, 0);
+    const { wd, up } = provTreeSize(k, sz), colours = new Set();
+    const R = (u, v, w, h, c) => {
+      assert(u >= x - wd && u + w <= x + wd + 1 && v >= y - up && v + h <= y + 1, k + ' escapes its box');
+      const n = parseInt(c.slice(1), 16);
+      assert(!provWet(n >> 16, n >> 8 & 255, n & 255, true), k + ' runs as water');
+      colours.add(c);
+    };
+    provTreePaint(R, x, y, k, sz, coat, c => c, true);
+    if (coat >= 0) assert((PROV_TURN[coat] || GREY_LEAF[k]).some(c => colours.has(c)), 'wrong coat for ' + k);
+    provGreyMoss(R, x, y, k, sz, coat, c => c);
+    if (colours.has('#b2bc73')) moss++;
+  }
+  assert(moss, 'no moss on the older trees');
+}));
+
+test('Greywood: ground cover stays on its patch and the frost takes the toadstools', () => drawingGame()(function () {
+  for (let se = 0; se < 4; se++) for (let x = 0; x < 360; x += 10) for (const a of [0.15, 0.45, 0.67, 0.83, 0.89, 0.97]) for (const b of [0.01, 0.48, 0.78, 0.88, 0.999]) {
+    const colours = new Set();
+    provGreyFloor((u, v, w, h, c) => {
+      assert(u >= x && u + w <= x + 10 && v >= 0 && v + h <= 10, 'ground cover crosses the edge of the wood');
+      colours.add(c);
+    }, x, 0, se, a, b);
+    assert(colours.has('#b43a21') === (a === 0.83 && se < 3));
+    assert(colours.has('#9082c7') === (a === 0.45 && b > 0.48 && se < 2));
+  }
+}));
+
+test('Greywood: the flowers change with the season and leave room for the fellow at the foot of a rainbow', () => drawingGame()(function () {
+  newGame(); wildMap();
+  const glades = wildClearings().filter(p => wildRegion(p.x, p.y) === WILD_REGIONS[1].name);
+  assert(glades.length);
+  for (const { x, y } of glades) for (let se = 0; se < 4; se++) {
+    const colours = new Set();
+    provGreyGlade((u, v, w, h, c) => {
+      if (c[0] === '#') assert(u + w <= x - 1 || u > x + 1 || v + h <= y - 1 || v > y + 1, 'the heart of the meadow is overgrown');
+      colours.add(c);
+    }, x, y, se);
+    assert(colours.has('#8570c1') === (se === 0) && colours.has('#f8bd55') === (se === 1));
+  }
+}));
+
 test('Salt Shore: the tide line follows the slope of the sand across each join', () => drawingGame()(function () {
   const paint = (slope, reverse) => {
     const dots = new Map();
