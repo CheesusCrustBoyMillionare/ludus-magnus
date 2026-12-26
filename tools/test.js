@@ -4718,6 +4718,125 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Province rainbow: seven colours meet all the way round the arch and fade at its feet', () => drawingGame()(function () {
+  const make = document.createElement;
+  let ink;
+  document.createElement = name => {
+    const cv = make(name);
+    cv.getContext('2d').putImageData = im => { ink = im.data; };
+    return cv;
+  };
+  const cv = bowArch(), r = cv.width >> 1;
+  assert(cv === bowArch(), 'one sheet for a whole shower');
+  const dot = (a, d) => {
+    const x = r + Math.round((BOW_R - d) * Math.cos(a)), y = r + Math.round((BOW_R - d) * Math.sin(a));
+    const i = (y * cv.width + x) * 4;
+    return ink.slice(i, i + 4);
+  };
+  for (let i = 0; i <= 320; i++) {
+    const a = BOW_A0 + 0.03 + (BOW_A1 - BOW_A0 - 0.06) * i / 320;
+    for (let d = 0; d <= 12; d++) assert(dot(a, d)[3] > 0, 'daylight through the bow');
+  }
+  const top = Math.PI * 1.5, red = dot(top, 0), green = dot(top, 6), violet = dot(top, 12);
+  assert(red[0] > red[2] && green[1] > green[0] && violet[2] > violet[1]);
+  const foot = dot(BOW_A0 + 0.02, 6)[3];
+  assert(foot > 0 && foot < green[3] && foot === dot(BOW_A1 - 0.02, 6)[3]);
+  assert(!dot(top, -5)[3] && !dot(top, 17)[3]);
+}));
+
+test('Province rainbow: the light weakens as the land dries and stays in place as the school marches', () => drawingGame()(function () {
+  newGame();
+  const c = document.createElement('canvas').getContext('2d'), marks = [];
+  c.drawImage = (cv, x, y) => marks.push({ cv, x, y, a: c.globalAlpha });
+  const sky = (wet, x = 0, rain = 0, night = 0) => drawSky(c, 3, x, 0, { night }, { wet, rain });
+  const bow = prov.bow = { cx: 300, cy: 325, lep: null };
+  sky(1); sky(0.16, 75); sky(1, 1000);
+  const [a, b] = marks;
+  assert(marks.length === 2 && a.cv === b.cv && a.x === b.x && a.y === b.y && prov.bow === bow);
+  assert(a.a > b.a && b.a > 0 && c.globalAlpha === 1);
+  sky(0.15); assert(!prov.bow);
+  prov.bow = bow; sky(1, 0, 0.25); assert(!prov.bow);
+  prov.bow = bow; sky(1, 0, 0, 0.2); assert(!prov.bow && marks.length === 2);
+}));
+
+test('Province rainbow: his hat, hands, pot and shoes fit every pose from counting to running', () => drawingGame()(function () {
+  const make = document.createElement, poses = new Set();
+  document.createElement = name => {
+    const cv = make(name), c = cv.getContext('2d'), dots = cv.dots = [];
+    c.fillRect = (x, y, w, h) => {
+      assert(x >= 0 && y >= 0 && x + w <= cv.width && y + h <= cv.height, 'part of him was cut off');
+      dots[y * cv.width + x] = c.fillStyle;
+    };
+    return cv;
+  };
+  const pose = (stride, lift = 0, count = 0, blink = false) => {
+    const { cv, py } = lepFigure(stride, lift, count, blink);
+    assert(cv === lepFigure(stride, lift, count, blink).cv);
+    for (const k of 'gahym') assert(cv.dots.includes(LEP_INK[k]), 'lost a colour in the clothes, beard or pot');
+    poses.add(cv.dots.join());
+    return py;
+  };
+  const floor = pose(-1);
+  pose(-1, 0, 0, true); pose(-1, 0, 1); pose(-1, 0, 2);
+  assert(pose(-1, 1) < floor && pose(-1, 2) < floor);
+  for (let i = 0; i < 4; i++) assert(pose(i) < floor);
+  assert(poses.size === 10, 'two poses painted alike');
+}));
+
+test('Province rainbow: the clearing hides its guest until seen and he leaves just one coin as he fades', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), { x, y } = wildClearings()[0], c = document.createElement('canvas').getContext('2d');
+  G.field = { x: x - 120, y };
+  const left = x - PROV.VW / 2, top = y - PROV.VH / 2, { lep } = bowPlace(left, top);
+  const paint = (t, cam = left) => drawLeprechaun(c, t, lep, false, cam, top);
+  let figures = 0, sparks = 0, faded = false;
+  c.drawImage = () => { figures++; if (c.globalAlpha > 0 && c.globalAlpha < 1) faded = true; };
+  c.fillRect = () => { if (c.fillStyle === '#ffffed') sparks++; };
+  M.fog.fill(0); paint(1); assert(!figures && !sparks);
+  M.fog.fill(255); paint(2, x + 100); assert(!figures && !sparks);
+  paint(3); assert(figures === 1 && !prov.coin && lep.state === 'sit');
+  G.field.x = x - 40; paint(4);
+  const coin = prov.coin;
+  assert(coin.x === x + 3 && coin.y === y + 2 && coin.v === lepCoin(x, y));
+  let scatter = false;
+  for (let i = 1; i <= 70; i++) {
+    sparks = 0; paint(4 + i / 25);
+    if (lep.a < 1 && sparks >= 3) scatter = true;
+  }
+  assert(lep.state === 'gone' && faded && scatter && prov.coin === coin);
+  figures = sparks = 0; paint(8); assert(!figures && !sparks);
+}));
+
+test('Province rainbow: the coin turns above the rim and glints where it lands, out of sight in fog', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), c = document.createElement('canvas').getContext('2d'), coin = { x: 200, y: 150, t: 0, v: 15 };
+  G.field = { x: 100, y: 150 };
+  const marks = [];
+  c.fillRect = (x, y, w, h) => marks.push({ x, y, w, colour: c.fillStyle });
+  const frame = (t, left = 0) => { marks.length = 0; drawCoin(c, t, coin, left, 0); return marks[1]; };
+  M.fog.fill(0); frame(1); assert(!marks.length);
+  M.fog.fill(255); frame(1, 300); assert(!marks.length);
+  const first = frame(0), edge = frame(0.35 / 4), high = frame(0.14), down = frame(0.35);
+  assert(high.y < first.y && first.y < down.y && edge.w < first.w && down.w === first.w);
+  assert(down.x + (down.w - 1) / 2 === coin.x && down.y + 2 === coin.y);
+  const peak = (Math.PI * 66.5 - coin.x) / 4;
+  frame(peak); assert(marks.some(m => m.colour === '#ffffed'));
+  frame(peak + Math.PI / 4); assert(!marks.some(m => m.colour === '#ffffed'));
+}));
+
+test('Province rainbow: the coin can still be taken once from nine dots away after the bow has gone', () => drawingGame()(function () {
+  newGame();
+  const c = document.createElement('canvas').getContext('2d'), before = G.denarii;
+  let saves = 0, updates = 0;
+  save = () => { saves++; }; renderWilds = () => { updates++; };
+  G.field = { x: 190, y: 150 };
+  prov.coin = { x: 200, y: 150, v: 25, t: 0 };
+  const paint = () => drawSky(c, 20, 0, 0, { night: 1 }, { wet: 0, rain: 0 });
+  paint(); assert(!prov.bow && prov.coin && G.denarii === before);
+  G.field.x++; paint(); paint();
+  assert(!prov.coin && G.denarii === before + 25 && saves === 1 && updates === 1);
+}));
+
 test('Province weather: puddles shrink in place and stay off trees, walls, water, snow and unseen ground', () => drawingGame()(function () {
   newGame();
   const M = wildMap(), tiles = new Uint8Array(WILD.TW * WILD.TH).fill(T_ROAD);
