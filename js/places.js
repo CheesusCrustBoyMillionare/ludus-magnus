@@ -2010,7 +2010,7 @@ const PLACE_SCENES = {
     const chosen = typeof ui !== 'undefined' && stock.find(it => it.id === ui.isel);
     if (stock.length) E.visit(416, 172, townsman(8), townBlade);
     if (chosen) {
-      const price = buyPrice(chosen), w = provTextW(String(price)) + 13, x = 406 + Math.round((provTextW(notice) + 8 - w) / 2) + 3;
+      const price = buyPrice(chosen, true), w = provTextW(String(price)) + 13, x = 406 + Math.round((provTextW(notice) + 8 - w) / 2) + 3;
       R(x - 1, 73, w + 2, 13, '#211914'); R(x, 74, w, 11, '#bc8639'); R(x, 74, w, 1, '#fbe599'); R(x + 1, 75, w - 2, 9, '#251917');
       E.price(x + 3, 77, price);
       E.sign(406 - Math.round(w / 2) - 3, 82, notice);
