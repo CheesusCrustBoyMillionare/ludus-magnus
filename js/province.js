@@ -6553,12 +6553,19 @@ function coinTake(coin) {
 }
 function drawCoin(ctx, T, coin, camX, camY) {
   if (coinTake(coin)) { prov.coin = null; if (typeof SFX !== 'undefined') SFX.ui('coin'); if (typeof save === 'function') save(); if (typeof renderWilds === 'function') renderWilds(); return; }
-  if (!wildSeen(coin.x, coin.y) || coin.x < camX - 4 || coin.y < camY - 4 || coin.x > camX + PROV.VW + 4 || coin.y > camY + PROV.VH + 4) return;
-  const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
-  const age = T - coin.t, fall = age < 0.35 ? Math.round(Math.sin(age / 0.35 * Math.PI) * 5) : 0, x = Math.round(coin.x), y = Math.round(coin.y) - fall;      // it bounces once
-  R(x - 1, Math.round(coin.y) + 1, 3, 1, 'rgba(0,0,0,.22)');
-  R(x - 1, y - 1, 3, 2, '#e8b545'); R(x - 1, y - 1, 3, 1, '#f5d584'); R(x - 1, y, 1, 1, '#b8862a');
-  if (Math.sin(T * 4 + coin.x) > 0.75) { R(x, y - 3, 1, 1, '#fffbe0'); R(x - 2, y - 1, 1, 1, '#fffbe0'); R(x + 2, y - 1, 1, 1, '#fffbe0'); }      // so that it can be found
+  if (!wildSeen(coin.x, coin.y) || coin.x < camX - 10 || coin.y < camY - 4 || coin.x > camX + PROV.VW + 5 || coin.y > camY + PROV.VH + 24) return;
+  // Over the rim, turning edge on, then lying face up in the grass.
+  const t = clamp((T - coin.t) / 0.35, 0, 1), x = Math.round(coin.x + (1 - t) * (4 + 12 * t)), floor = Math.round(coin.y);
+  const y = floor - Math.round((10 + 52 * t) * (1 - t)), turn = Math.abs(Math.cos(t * Math.PI * 2));
+  const r = turn > 0.56 ? 2 : 1;
+  ctx.fillStyle = 'rgba(32,18,14,.45)'; ctx.fillRect(x - 2, floor + 1, 5, 1);
+  ctx.fillStyle = '#3b200f'; ctx.fillRect(x - r, y - 2, 2 * r + 1, 3);
+  ctx.fillRect(x - r + 1, y - 3, 2 * r - 1, 5);
+  ctx.fillStyle = '#c27519'; ctx.fillRect(x - r + 1, y - 2, 2 * r - 1, 3);
+  ctx.fillStyle = '#ffda4f'; ctx.fillRect(x - r + 1, y - 2, 2 * r - 1, 1); ctx.fillRect(x - r + 1, y - 1, r, 1);
+  ctx.fillStyle = '#fff2ac'; ctx.fillRect(x - r + 1, y - 2, 1, 1);
+  const shine = t < 1 ? 0.8 * Math.sin(t * Math.PI) : (Math.sin(T * 4 + coin.x) - 0.73) / 0.27;
+  lepSpark(ctx, x - r + 1, y - 2, shine);
 }
 function lepStep(lep, dt, fading) {
   const F = G && G.field;
@@ -6589,27 +6596,113 @@ function drawLeprechaun(ctx, T, lep, fading, camX, camY) {
   lepStep(lep, dt, fading);
   if (lep.drop) { lep.drop = false; prov.coin = { x: lep.hx + 3, y: lep.hy + 2, v: lepCoin(lep.hx, lep.hy), t: T }; }
   if (lep.state === 'gone' || !wildSeen(lep.hx, lep.hy)) return;
-  if (lep.x < camX - 12 || lep.y < camY - 16 || lep.x > camX + PROV.VW + 12 || lep.y > camY + PROV.VH + 12) return;
-  const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
-  const run = lep.state === 'run' && lep.t >= 0.25, f = lep.face || 1, x = Math.round(lep.x), y = Math.round(lep.y);
-  const pot = (px, py) => {                                // black iron, three stub legs, and more gold than it should hold
-    R(px - 3, py - 4, 7, 4, '#1c1a1c'); R(px - 4, py - 5, 9, 1, '#2e2a2e'); R(px - 3, py, 1, 1, '#1c1a1c'); R(px + 3, py, 1, 1, '#1c1a1c'); R(px - 3, py - 4, 1, 3, '#3a363a');
-    R(px - 3, py - 6, 7, 1, '#e8b545'); R(px - 2, py - 7, 5, 1, '#f5d584'); R(px, py - 8, 2, 1, '#e8b545');
-    if (Math.sin(T * 5 + px) > 0.6) R(px - 1 + Math.round(Math.sin(T * 3) * 2), py - 8, 1, 1, '#fffbe0');      // a glint off it
-  };
+  if (lep.x < camX - 16 || lep.y < camY - 5 || lep.x > camX + PROV.VW + 16 || lep.y > camY + PROV.VH + 23) return;
+  const hurry = lep.state === 'run', run = hurry && lep.t >= 0.25, f = run ? lep.face || 1 : 1;
+  const x = Math.round(lep.x), y = Math.round(lep.y), beat = (T + lep.hx * 0.13) % 3.2;
+  const stride = run ? Math.floor((lep.t - 0.25) * 14) % 4 : -1;
+  const lift = hurry && !run ? 1 + Math.floor(lep.t * 8) : 0;
+  const count = hurry || beat > 1.25 ? 0 : beat < 0.24 || beat > 1.02 ? 1 : 2;
+  const frame = lepFigure(stride, lift, count, !hurry && beat > 2.4 && beat < 2.53);
+  ctx.save(); ctx.translate(x + (f < 0 ? 1 : 0), y); ctx.scale(f, 1);
   ctx.globalAlpha = lep.a;
-  if (!run) { R(x - 5, y + 1, 13, 1, 'rgba(0,0,0,.2)'); pot(x + 6, y); }
-  else R(x - 3, y + 1, 7, 1, 'rgba(0,0,0,.2)');
-  const bob = run ? (Math.sin(T * 22) > 0 ? 1 : 0) : 0, by = y - bob;
-  // legs: striding when he runs
-  if (run) { const s = Math.sin(T * 22) > 0 ? 1 : -1; R(x - 1 + s, by - 2, 1, 2, '#2a4a22'); R(x + 1 - s, by - 2, 1, 2, '#2a4a22'); R(x - 1 + s * 2, by, 1, 1, '#1c1310'); R(x + 1 - s * 2, by, 1, 1, '#1c1310'); }
-  else { R(x - 1, by - 2, 1, 2, '#2a4a22'); R(x + 1, by - 2, 1, 2, '#2a4a22'); R(x - 2, by, 2, 1, '#1c1310'); R(x + 1, by, 2, 1, '#1c1310'); }
-  R(x - 2, by - 6, 5, 4, '#3f8f3a'); R(x - 2, by - 6, 1, 4, '#2f6f2c'); R(x - 2, by - 3, 5, 1, '#1c1310'); R(x, by - 3, 1, 1, '#e8b545');      // the green coat, its belt and buckle
-  R(x - 1, by - 9, 3, 3, '#e3b48f'); R(x - 1, by - 7, 3, 2, '#c8551e'); R(x + (f > 0 ? 1 : -1), by - 8, 1, 1, '#1c1310');                          // face, and the red beard
-  R(x - 3, by - 10, 7, 1, '#2f6f2c'); R(x - 2, by - 13, 5, 3, '#3f8f3a'); R(x - 2, by - 11, 5, 1, '#1c1310'); R(x, by - 11, 1, 1, '#e8b545');     // the hat
-  if (run) pot(x + f * 5, by - 3);                                                                                                                // the pot goes with him
-  else if (Math.sin(T * 0.7) > 0.4) R(x + 3, by - 5, 2, 1, '#e3b48f');                                                                              // counting it, now and then
-  ctx.globalAlpha = 1;
+  ctx.fillStyle = 'rgba(18,16,17,.35)'; ctx.fillRect(-4, 1, run ? 11 : 15, 1);
+  ctx.drawImage(frame.cv, -14, -21);
+  lepSpark(ctx, frame.px + 1, frame.py - 8, (Math.sin(T * 4.7 + lep.hx) - 0.68) / 0.32);
+  // A scatter of light where the wood takes him, gone with the last of him.
+  if (lep.a < 1) {
+    const p = 1 - lep.a, flash = Math.sin(Math.PI * p);
+    ctx.globalAlpha = flash;
+    for (const [dx, dy, k] of [[-6, -5, 1], [2, -14, 0.68], [6, -3, 0.45], [-3, -11, 0.3]]) {
+      lepSpark(ctx, dx - Math.round(p * 5), dy - Math.round(p * k * 7), flash * k);
+    }
+  }
+  ctx.restore();
+}
+
+// The little man is smaller than a traveller on the road. Keep the pot,
+// his hands and the hat on one sheet so they fade together in the trees.
+const LEP_INK = {
+  k: '#231719', d: '#10372c', g: '#288544', l: '#6abf40', n: '#a6db58',
+  r: '#873216', a: '#d55718', h: '#ff912a', p: '#ffcb89', t: '#cc7540',
+  b: '#ae5816', o: '#ed9920', y: '#ffe261', w: '#fff5bd', s: '#535361', m: '#30303d'
+};
+function lepFigure(stride, lift, count, blink) {
+  const kept = prov.lepFrames || (prov.lepFrames = new Map()), key = [stride, lift, count, blink].join();
+  if (kept.has(key)) return kept.get(key);
+  const cv = Object.assign(document.createElement('canvas'), { width: 29, height: 25 }), c = cv.getContext('2d');
+  const lay = (x, y, rows) => {
+    for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) {
+      const col = LEP_INK[rows[j][i]];
+      if (col) { c.fillStyle = col; c.fillRect(14 + x + i, 21 + y + j, 1, 1); }
+    }
+  };
+  const run = stride >= 0, raised = run && !(stride & 1), up = raised ? 1 : 0;
+  const lean = run || lift ? 1 : 0, body = -up + (lift === 1 ? 1 : 0);
+  // Buckled shoes. A foot goes out ahead of the coat, the other kicks
+  // back. Between strides he has one foot on the ground.
+  if (run) {
+    if (raised) lay(-6, -4, ['.kk.dddkdk..', '.skkdkk.dk..', '.kykk..kykk.', '..kk...kkkk.']);
+    else lay(-4, -3, ['.kkkdkk.', 'kykkdk..', 'kk.kykk.', '...kkkk.']);
+    lay(-5, body - 6, ['...kdggk', '.kdgglgk', 'kdgkdkkk']);
+  } else lay(-4, -3, ['..kdkdk..', '.kkdkdkk.', 'kkykkkykk', 'kkkk.kkkk']);
+  // Coat and belt, with the near elbow back on every other stride.
+  lay(-3, body - 8, ['.kkkkkk', 'kllggdk', 'klglggk', 'kdgglgk', 'kdkkyok', '.klggdk', '.kkdkk.']);
+  if (run && stride >= 2) lay(-5, body - 7, ['..kkk', '.kllg', 'ktpgd', '.kkk.']);
+  else lay(-3, body - 7, ['.kk..', 'klgk.', 'kdgdk', '.kptk', '..kk.']);
+  // A red beard, the point of an ear, and his eye under the brim.
+  lay(lean - 4, body - 12, ['.krrrttk.', '.kaahppk.', blink ? 'ktrarttk.' : 'ktrapkpk.',
+    '.krahttpk', '.karahar.', '..krhhak.', '...krak..', '....kk...']);
+  lay(lean - 4, body - 18, ['.kkkkkkk.', '.knlllgk.', '.klgggdk.', '..kggdk..', '.kkkyokk.', 'kllggggdk', 'dkkkkkkkd']);
+  // He counts his gold, snatches up the kettle and carries it by its ear.
+  const px = 7, py = run ? body - 2 : -lift;
+  lay(px - 4, py - 8, ['....oy...', '..bywyob.', '.wyoboyyk', 'ksssmssmk', '.kmmmkmk.', 'ksmmmmmkk', 'kmmmmmkmk', '.kkkkkkk.', '..k...k..']);
+  if (run || lift) lay(px - 6, py - 6, ['..kkk', 'klgpp', 'kdgtt', '.kkkk']);
+  else if (count) {
+    const x = count === 1 ? 4 : 3, y = count === 1 ? -6 : -8;
+    lay(1, -6, ['.kgk', 'kgdk', 'kkk.']);
+    lay(x, y, ['ppk', 'ttk']);
+    if (count === 2) lay(x, y - 2, ['.wy', '.ob']);
+  }
+  const frame = { cv, px, py };
+  kept.set(key, frame);
+  return frame;
+}
+
+// A point of light opens into a cross, then closes down to a dot again.
+function lepSpark(ctx, x, y, k) {
+  if (k <= 0) return;
+  const r = k > 0.76 ? 2 : k > 0.36 ? 1 : 0;
+  if (r) {
+    ctx.fillStyle = '#ffd059'; ctx.fillRect(x - r, y, r * 2 + 1, 1); ctx.fillRect(x, y - r, 1, r * 2 + 1);
+    if (r === 2) { ctx.fillStyle = '#fff3b3'; ctx.fillRect(x - 1, y, 3, 1); ctx.fillRect(x, y - 1, 1, 3); }
+  }
+  ctx.fillStyle = '#ffffed'; ctx.fillRect(x, y, 1, 1);
+}
+
+// One sheet for the bow, whether or not its foot is in a clearing. Read
+// the colour of each dot from its distance to the centre so there are no
+// gaps between the bands, even on the steep sides of the arch.
+function bowArch() {
+  if (prov.arch) return prov.arch;
+  const r = Math.ceil(BOW_R) + 4, w = r * 2 + 1, h = r + Math.ceil(Math.sin(BOW_A1) * BOW_R) + 6;
+  const cv = Object.assign(document.createElement('canvas'), { width: w, height: h });
+  const c = cv.getContext('2d'), im = c.createImageData(w, h), ink = im.data;
+  const bands = [[255, 90, 78], [255, 162, 63], [255, 229, 96], [124, 221, 111], [83, 207, 216], [91, 139, 253], [193, 121, 239]];
+  for (let y = -r; y < h - r; y++) for (let x = -r; x <= r; x++) {
+    const d = BOW_R - Math.sqrt(x * x + y * y);
+    if (d < -4 || d > 16) continue;
+    const angle = Math.atan2(y, x) + Math.PI * 2, end = BOW_R * Math.min(angle - BOW_A0, BOW_A1 - angle);
+    if (end < 0) continue;
+    const i = ((y + r) * w + x + r) * 4, k = clamp(d / 2, 0, 6), a = Math.floor(k), b = Math.min(a + 1, 6);
+    // The colours meet in a half tone, and the last few dots of each
+    // foot break into the light over the grass.
+    const f = Math.round((k - a) * 2) / 2, edge = clamp((4 - Math.max(-d, d - 12)) / 4, 0, 1);
+    const veil = end < 32 ? 0.22 + 0.78 * end / 32 : 1;
+    for (let j = 0; j < 3; j++) ink[i + j] = bands[a][j] * (1 - f) + bands[b][j] * f;
+    ink[i + 3] = Math.round(255 * edge * veil);
+  }
+  c.putImageData(im, 0, 0);
+  return prov.arch = cv;
 }
 
 // ---------- the shadows of the clouds ----------
@@ -6701,9 +6794,12 @@ function drawSky(ctx, T, camX, camY, sky, wx) {
   // somebody is sitting there with what is always said to be at the end of one.
   if (wx.wet > 0.15 && wx.rain < 0.25 && sky.night < 0.2) {
     const bow = prov.bow || (prov.bow = bowPlace(camX, camY));
-    const a0 = Math.min(0.3, wx.wet * 0.3), bands = ['220,60,50', '236,150,50', '240,220,80', '90,180,90', '70,130,210', '130,90,190'];
-    if (bow.cx + BOW_R + 4 > camX && bow.cx - BOW_R - 4 < camX + PROV.VW && bow.cy - BOW_R - 4 < camY + PROV.VH && bow.cy > camY - 4)
-      bands.forEach((c, bi) => { ctx.fillStyle = `rgba(${c},${a0.toFixed(3)})`; const r = BOW_R - bi * 2; for (let an = BOW_A0; an < BOW_A1; an += 0.012) ctx.fillRect(Math.round(bow.cx + Math.cos(an) * r), Math.round(bow.cy + Math.sin(an) * r), 2, 2); });
+    if (bow.cx + BOW_R + 4 > camX && bow.cx - BOW_R - 4 < camX + PROV.VW && bow.cy - BOW_R - 4 < camY + PROV.VH && bow.cy > camY - 4) {
+      const arch = bowArch(), r = arch.width >> 1;
+      ctx.globalAlpha = Math.min(1, wx.wet) * 0.44;
+      ctx.drawImage(arch, Math.round(bow.cx) - r, Math.round(bow.cy) - r);
+      ctx.globalAlpha = 1;
+    }
     if (bow.lep) drawLeprechaun(ctx, T, bow.lep, wx.wet < 0.3, camX, camY);      // the bow is going: so is he
   } else prov.bow = null;
   if (wx.rain > 0.7) {                                               // lightning: the whole country white for an instant, and the stroke itself
