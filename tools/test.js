@@ -4718,6 +4718,116 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Salt Shore: the tide line follows the slope of the sand across each join', () => drawingGame()(function () {
+  const paint = (slope, reverse) => {
+    const dots = new Map();
+    for (const x of reverse ? [10, 0] : [0, 10]) {
+      provSaltSand((u, v, w, h, col) => {
+        assert(u >= x && u + w <= x + 10 && v >= 0 && v < 10 && w > 0 && h === 1);
+        for (let i = u; i < u + w; i++) dots.set(v * 20 + i, col);
+      }, x, 0, slope);
+    }
+    return Array.from({ length: 200 }, (_, i) => dots.get(i));
+  };
+  const slope = (x, y) => (y - 5) * 0.03 - 0.145 + (x - 10) * 0.01;
+  const sand = paint(slope, false);
+  assert(JSON.stringify(sand) === JSON.stringify(paint(slope, true)), 'turning back changed the sand');
+  const line = [];
+  sand.forEach((col, i) => {
+    if (col === '#ffedbd' || col === '#edbf80') line.push([i % 20, Math.floor(i / 20)]);
+  });
+  assert(line.some(([x]) => x < 10) && line.some(([x]) => x >= 10));
+  for (const [x, y] of line) assert(Math.abs(slope(x + 0.5, y + 0.5) + 0.145) < 0.07, 'the salt mark left the high water line');
+  assert(!paint(() => -0.46, false).includes('#ffedbd'), 'a tide line on dry dunes');
+}));
+
+test('Salt Shore: every piece fits its sand and the marks of a net, a rack and a boat say where to pass behind them', () => drawingGame()(function () {
+  for (const rows of Object.values(STRAND_PIECES)) {
+    assert(rows.length <= 10 && rows[0].length <= 10);
+    for (const line of rows) {
+      assert(line.length === rows[0].length);
+      for (const dot of line) assert(dot === '.' || STRAND_INK[dot], 'no ink for a dot');
+    }
+  }
+  for (const col of Object.values(STRAND_INK)) {
+    const rgb = parseInt(col.slice(1), 16);
+    assert(!provWet(rgb >> 16, rgb >> 8 & 255, rgb & 255, false), 'the tide moves a piece on the sand');
+  }
+  const seen = new Set(), tall = new Set();
+  for (let i = 0; i < 100; i++) for (const b of [0.2, 0.8]) {
+    const blocks = [];
+    let foot, base;
+    const house = y => { if (y !== undefined) base = y; foot = y; };
+    provStrand((x, y, w, h, col) => {
+      assert(x >= 80 && x + w <= 90 && y >= 30 && y + h <= 40 && w > 0 && h === 1);
+      assert(col && base === foot);
+      blocks.push([x, y, w, col]);
+    }, house, 80, 30, () => -0.46, i / 100, b);
+    assert(foot === undefined, 'the next tile would be part of this piece');
+    if (!blocks.length) continue;
+    const key = JSON.stringify(blocks);
+    seen.add(key);
+    if (base) {
+      assert(blocks.every(([x, y]) => y <= base) && blocks.some(([x, y]) => y === base));
+      tall.add(key);
+    }
+  }
+  assert(seen.size === Object.keys(STRAND_PIECES).length && tall.size === 4);
+}));
+
+test('Salt Shore: a wave reaching one end of a piece leaves the whole piece off the beach', () => drawingGame()(function () {
+  const run = (a, b, lie) => {
+    const blocks = [];
+    provStrand((x, y, w) => blocks.push([x, y, w]), () => {}, 100, 150, lie, a, b);
+    return blocks;
+  };
+  for (let i = 0; i <= 100; i++) for (const b of [0, 1]) {
+    const blocks = run(i / 100, b, () => -0.46);
+    if (!blocks.length) continue;
+    const [x, y, w] = blocks.pop();
+    const inlet = (u, v) => Math.floor(u) === x + w - 1 && Math.floor(v) === y ? 0.1 : -0.46;
+    assert(!run(i / 100, b, inlet).length, 'a piece was cut in half at the waterline');
+  }
+}));
+
+test('Salt Shore: the breakers follow both coasts and leave other beaches alone', () => (paintedLand || drawingGame())(function () {
+  if (!prov.land) { newGame(); wildMap(); provLand(); }
+  const here = (x, y) => wildTile(x, y) === T_SAND && wildRegion(x, y) === WILD_REGIONS[0].name;
+  const salt = prov.surf.filter(p => p.salt);
+  assert(salt.some(p => p.nx < -0.8) && salt.some(p => p.ny > 0.8) && salt.length < prov.surf.length);
+  for (const { x, y } of salt) {
+    const u = 10 * Math.floor(x / 10) + 5, v = 10 * Math.floor(y / 10) + 5;
+    assert([-10, 0, 10].some(dx => [-10, 0, 10].some(dy => here(u + dx, v + dy))), 'a breaker far from the strand');
+  }
+}));
+
+test('Salt Shore: foam draws back through the crest and spray rises with the wind on seen, open water', () => drawingGame()(function () {
+  newGame();
+  const fog = wildMap().fog, wash = prov.wash = new Uint8Array(WILD.W * WILD.H);
+  fog.fill(255); wash.fill(255);
+  const marks = [], c = { fillRect(x, y, w) { marks.push({ x, y, w, colour: this.fillStyle }); } };
+  const point = { x: 100, y: 100, nx: -1, ny: 0, seed: 0.04, phase: 0, salt: true };
+  prov.surf = [point];
+  const paint = (p, wind = 0) => {
+    marks.length = 0; provSurf(c, p / 0.24, 0, 0, wind);
+    assert(c.globalAlpha === 1);
+    return Object.fromEntries(marks.map(m => [m.colour, m]));
+  };
+  const back = '#e1fff9', lip = '#f4fff3', drop = '#fffde4';
+  const early = paint(0.18), late = paint(0.67);
+  assert(late[lip].x > early[lip].x && late[back].x < early[back].x);
+  assert(paint(0.67, 1)[drop].y < late[drop].y);
+  point.nx = 0; point.ny = 1;
+  const south = paint(0.67);
+  assert(south[back].y > 100 && south[drop]);
+  point.salt = false;
+  const ordinary = paint(0.67);
+  assert(ordinary[lip] && !ordinary[back] && !ordinary[drop]);
+  point.salt = true;
+  fog.fill(0); paint(0.67); assert(!marks.length);
+  fog.fill(255); wash.fill(0); paint(0.67); assert(!marks.length);
+}));
+
 test('Province rainbow: seven colours meet all the way round the arch and fade at its feet', () => drawingGame()(function () {
   const make = document.createElement;
   let ink;
