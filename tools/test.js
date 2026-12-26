@@ -4613,6 +4613,90 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Province arena: every tier fits the snow sheet and its steps reach the road at the same door', () => drawingGame()(function () {
+  newGame(); wildMap(); const p = outPlace('arena'), before = JSON.stringify(G), looks = new Set();
+  assert(wildTile(p.x, p.y + 16) === T_ROAD, 'the track should meet the east road');
+  for (let L = 0; L <= 4; L++) for (const shut of [false, true]) for (const lit of [false, true]) {
+    const o = { L, shut, lit, games: !shut, works: shut, night: lit ? 1 : 0 }, dots = [];
+    const R = (x, y, w, h, c) => {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && x >= p.x - 50 && y >= p.y - 60 && x + w <= p.x + 50 && y + h <= p.y + 16 && c);
+      dots.push([x, y, w, h, c]);
+    };
+    const a = drawOutPlace(p, 0, R, o);
+    for (let j = 0; j < 16; j++) assert(dots.some(([x, y, w, h, c]) => c[0] === '#' && x <= p.x && x + w > p.x && y <= p.y + j && y + h > p.y + j), 'a gap in the approach');
+    if (!lit && !shut) looks.add(JSON.stringify(dots));
+    for (const T of [0, 2.5, 7]) provArenaLife(R, a, o, T);
+  }
+  assert(looks.size === 5 && JSON.stringify(G) === before);
+}));
+test('Province arena: the two men meet on games day, the rake passes on a quiet day and only the crane swings in a shut month', () => drawingGame()(function () {
+  newGame(); const p = outPlace('arena');
+  G.fame = TIERS[3].fame; G.day = GAMES_EVERY;
+  const paint = (T, night = 0) => {
+    const o = Object.assign(outLook(p), { night, lit: night > 0.3 }), dots = [], a = provArenaShape(p, o);
+    provArenaLife((...dot) => dots.push(dot), a, o, T);
+    return c => dots.filter(d => d[4] === c);
+  };
+  const close = paint(0), apart = paint(0.8);
+  assert(close('#ad241c')[0][0] > apart('#ad241c')[0][0] && close('#264e83')[0][0] < apart('#264e83')[0][0]);
+  assert(close('#fff5a1').length && !apart('#fff5a1').length && close('#eee2c5').length);
+  G.shuts = [[G.day, G.day + 30]];
+  const shut = paint(0);
+  assert(!shut('#ad241c').length && !shut('#eee2c5').length && !shut('#72411e').length);
+  assert(shut('#f8e6bd')[0][0] !== paint(2.5)('#f8e6bd')[0][0]);
+  G.shuts = []; G.day++;
+  assert(paint(1)('#72411e')[0][0] !== paint(9)('#72411e')[0][0] && !paint(1, 1)('#72411e').length && !paint(1)('#ad241c').length);
+}));
+test('Province arena: the lights that lift the dark stand over burning bowls, with only the gate lit during repairs', () => drawingGame()(function () {
+  newGame(); const p = outPlace('arena'), ctx = { fillRect() {} };
+  for (let L = 0; L <= 4; L++) for (const shut of [false, true]) for (const lit of [false, true]) {
+    const o = { L, shut, lit, night: lit ? 1 : 0 }, flames = [], windows = [];
+    prov.lit = [];
+    const R = (x, y, w, h, c) => {
+      if (c === '#fffbbe') flames.push([x, y + h - 1]);
+      if (c === '#ffd67a') windows.push(x);
+    };
+    const a = drawOutPlace(p, 1, R, o);
+    provArenaLife(R, a, o, 1, ctx, o.night);
+    assert(flames.length === (lit ? L >= 2 && !shut ? 4 : 2 : 0) && prov.lit.length === flames.length * 3);
+    assert(!!windows.length === (lit && !shut && L >= 2));
+    for (let i = 0; i < prov.lit.length; i += 3) assert(flames.some(([x, y]) => x === prov.lit[i] && y === prov.lit[i + 1]));
+  }
+}));
+test('Province arena: the two lines take turns at the gate and fade before starting again', () => drawingGame()(function () {
+  newGame(); const p = outPlace('arena');
+  for (const i of [0, 1]) {
+    let last = provArenaGuest(p, 0, i), turns = 0;
+    for (let tick = 1; tick <= 1200; tick++) {
+      const T = tick / 60, g = provArenaGuest(p, T, i), other = provArenaGuest(p, T, 1 - i);
+      assert(g.scale > 0 && g.scale <= 1 && g.alpha >= 0 && g.alpha <= 1 && Math.abs(g.y - other.y) > 8);
+      if (g.y > last.y) {
+        assert(last.alpha < 0.02 && g.alpha < 0.02 && last.scale < 0.4 && Math.abs(last.x - p.x) < 1 && last.y < p.y - 2 && g.y > p.y + 14);
+        turns++;
+      } else assert(Math.abs(g.x - last.x) < 0.1 && last.y - g.y < 0.1 && g.scale <= last.scale);
+      last = g;
+    }
+    assert(turns === 2);
+  }
+}));
+test('Province arena: games bring visitors, a closure brings the watchman and both leave at night', () => drawingGame()(function () {
+  newGame(); const p = outPlace('arena');
+  const folk = night => {
+    provRec.begin();
+    drawOutFolk(provRec.ctx, 3.5, (x, y) => Math.abs(x - p.x) < 14 && Math.abs(y - p.y) < 18, night);
+    assert(provRec.ctx.globalAlpha === 1);
+    return provRec.here();
+  };
+  G.day = GAMES_EVERY;
+  const g = folk(0);
+  assert(g.folk && g.i === 1 && g.flat && !folk(1));
+  G.shuts = [[G.day, G.day + 30]];
+  const guard = folk(0);
+  assert(guard.folk && guard.i === 0 && guard.x === p.x + 9 && !guard.flat && !folk(1));
+  G.shuts = []; G.day++;
+  assert(!folk(0));
+}));
+
 test('Province town: each road has an arch where its traffic goes in, and no gate stands over open grass', () => drawingGame()(function () {
   newGame(); const { x, y } = WILD.TOWN, land = wildLand().t;
   const roads = [[0, 20], [0, -35], [-52, 0]];
