@@ -8748,11 +8748,79 @@ test('Forge interior: sparks cool in flight and the quench throws water only as 
   } finally { PLACE_SCENES.smith.draw = draw; }
 }));
 
+test('Villa interior: the five shutters bear different tools and the rail shows the skill of each appointment', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const cv = document.createElement('canvas'), panel = placePanel, tools = new Set(), studs = [], bays = [];
+  const scene = PLACE_SCENES.facilities, draw = scene.draw, roles = ['medicus', 'unctor', 'cook', 'dispensator', 'scout'];
+  cv.width = 1180; cv.height = 380;
+  placePanel = (E, key, x, y, w, h, paint) => {
+    const shape = [];
+    panel(E, key, x, y, w, h, R => paint((u, v, a, b, c) => {
+      assert(u >= 0 && v >= 0 && u + a <= w && v + b <= h, key + ' is cut off on its sheet');
+      if (c === '#4a2b1b') shape.push([u, v]); R(u, v, a, b, c);
+    }));
+    if (key.startsWith('villa.')) { bays.push(key); if (shape.length) tools.add(JSON.stringify(shape)); }
+  };
+  scene.draw = E => draw({ ...E, R(x, y, w, h, c) {
+    if (y === 56 && c === '#ffda65') studs.push(x);
+    E.R(x, y, w, h, c);
+  } });
+  try {
+    G.staff = {}; G.hires = []; drawPlace(cv, 1, 'facilities');
+    assert(tools.size === 5 && !studs.length && bays.join() === roles.map(k => 'villa.' + k + '.shut').join(), 'a repeated tool or an occupied post');
+    roles.forEach((k, i) => { G.staff[k] = { name: 'Celer', skill: 1 + i % 3, wage: 4 }; });
+    bays.length = 0; drawPlace(cv, 1, 'facilities');
+    assert(bays.join() === roles.map(k => 'villa.' + k + '.held').join() && studs.join() === '245,267,272,289,294,299,311,333,338', 'wrong appointment or skill');
+  } finally { placePanel = panel; scene.draw = draw; }
+}));
+
+test('Villa interior: a candidate keeps his face at work and leaves his post when dismissed', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const cv = document.createElement('canvas'), scene = PLACE_SCENES.facilities, draw = scene.draw, people = [];
+  cv.width = 1180; cv.height = 380;
+  const offer = role => ({ id: ++G.nextId, name: 'Celer', role, fee: 40, wage: 4, skill: 2 });
+  const h = offer('cook'), face = folkFace(h.name, h.role);
+  G.staff = {}; G.hires = [offer('doctore'), h, offer('faber')]; G.denarii = 500;
+  scene.draw = E => draw({ ...E, P(x, y, d, o) { if (o.staff) people.push({ x, o }); E.P(x, y, d, o); } });
+  const read = () => { people.length = 0; drawPlace(cv, 1, 'facilities'); return people[0]; };
+  try {
+    const bench = read();
+    assert(people.length === 1 && bench.x === 118 && bench.o.hair === face.hair && bench.o.skin === face.skin && !bench.o.held, 'wrong applicant');
+    assert(hireStaff(h), 'could not hire');
+    const court = read();
+    assert(people.length === 1 && court.x === 388 && court.o.hair === face.hair && court.o.skin === face.skin && court.o.held && court.o.apron, 'wrong cook or no ladle');
+    assert(dismissStaff('cook') && !read(), 'the cook stayed behind');
+  } finally { scene.draw = draw; }
+}));
+
+test('Villa interior: the cook stirs and tastes, the steward writes and the fountain freezes in winter', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const cv = document.createElement('canvas'), scene = PLACE_SCENES.facilities, draw = scene.draw, heights = new Set(), pen = new Set();
+  cv.width = 1180; cv.height = 380;
+  G.day = 6; G.hires = []; G.fac.stores = 3;
+  G.staff = { cook: { name: 'Celer', skill: 2, wage: 5 }, dispensator: { name: 'Titus', skill: 1, wage: 3 } };
+  let pigs = 0, pools = 0, streams = 0;
+  scene.draw = E => draw({ ...E,
+    P(x, y, d, o) { if (x === 388) heights.add(o.held.to[1]); if (x === 440) pen.add(o.hand[0]); E.P(x, y, d, o); },
+    animal(k, ...args) { if (k === 'pig') pigs++; E.animal(k, ...args); },
+    water(x, y, w, h, o) { if (x === 254 && y === 153 && w === 82 && h === 12) pools++; E.water(x, y, w, h, o); },
+    R(x, y, w, h, c) { if (c === '#74b8cf' && x === 294) streams++; E.R(x, y, w, h, c); }
+  });
+  try {
+    const before = JSON.stringify(G);
+    for (let i = 0; i < 12; i++) drawPlace(cv, i / 6, 'facilities');
+    assert(before === JSON.stringify(G) && heights.has(-15) && heights.has(-24) && pen.size === 3, 'still hands or a change to the household');
+    assert(pigs === 12 && pools === 12 && streams === 12, 'missing pig or fountain');
+    G.day = 43; G.fac.stores = 2; drawPlace(cv, 2, 'facilities');
+    assert(pigs === 12 && pools === 12 && streams === 12, 'a pig too early or water on the ice');
+  } finally { scene.draw = draw; }
+}));
+
 test('Tavern interior: every shield has its own device, and the pointer and click follow it up the wall', () => wholeGame()(function () {
   titleEnd(); newGame(); G.tut.on = false;
-  const cv = document.createElement('canvas'), panel = tavernPanel, hung = [], devices = new Set();
+  const cv = document.createElement('canvas'), panel = placePanel, hung = [], devices = new Set();
   cv.width = 1180; cv.height = 380;
-  tavernPanel = (E, key, x, y, w, h, paint) => {
+  placePanel = (E, key, x, y, w, h, paint) => {
     const marks = [];
     panel(E, key, x, y, w, h, R => paint((u, v, a, b, c) => {
       assert(u >= 0 && v >= 0 && u + a <= w && v + b <= h, key + ' is cut off on its sheet');
@@ -8771,7 +8839,7 @@ test('Tavern interior: every shield has its own device, and the pointer and clic
         assert(pt.x === x && pt.y === y && sceneHit(x, y).house === id && sceneHit(x, 78).house === id, 'shield, rank and pointer disagree for ' + id);
       }
     }
-  } finally { tavernPanel = panel; }
+  } finally { placePanel = panel; }
 }));
 
 test('Tavern interior: championship, last laurel, challenge and open feud can share a shield and come off separately', () => wholeGame()(function () {
