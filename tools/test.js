@@ -4613,6 +4613,77 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Province rock: the shadow follows each summit and leaves the saddle between them open', () => drawingGame()(function () {
+  const stone = provStone('#a2aab4', '#646c78');
+  let split = 0;
+  for (let i = 0; i < 48; i++) {
+    const rows = [], heights = {}, painted = new Set(), shadow = {};
+    const draw = (x, y, w, h, c) => {
+      if (!c.startsWith('#')) return;
+      assert(y + h <= 80 && w > 0 && h > 0);
+      for (let u = x; u < x + w; u++) {
+        heights[u] = Math.max(80 - y, heights[u] || 0);
+        for (let v = y; v < y + h; v++) painted.add(v * 100 + u);
+      }
+    };
+    const tops = provPeak(draw, rows, stone, '#888279', 0.3, 50, 80, 25 + (i % 18), 40, i % 2 ? -0.2 : 0.2, 12, i * 31, i % 4);
+    provPeakCut((x, y, w, h) => {
+      for (let u = x; u < x + w; u++) for (let v = y; v < y + h; v++) assert(painted.delete(v * 100 + u), 'cover beyond the crest');
+    }, 50, 80, tops);
+    assert(!painted.size, 'a traveller showed through a cliff');
+    assert(rows.length && rows.length % 3 === 0);
+    for (let j = 0; j < rows.length; j += 3) {
+      const up = rows[j], x = rows[j + 1], w = rows[j + 2];
+      if (j && up === rows[j - 3]) split++;
+      for (let u = x; u < x + w; u++) {
+        assert(heights[u] >= up - 1, 'a shadow across a gap');
+        shadow[u] = up;
+      }
+    }
+    for (const u of Object.keys(heights)) assert(Math.abs(shadow[u] - heights[u]) <= 1, 'the shadow lost a spur');
+  }
+  assert(split, 'all the shoulders joined up');
+}));
+
+test('Province rock: snow retreats to the higher summits and never changes their outline or runs as water', () => drawingGame()(function () {
+  const stone = provStone('#a2aab4', '#646c78');
+  assert(provPeakSnow(11, true, 1, 0.5) === 0 && provPeakSnow(11, true, 3, 0.5) > 0);
+  assert(provPeakSnow(28, true, 0, 0.5) > provPeakSnow(28, false, 0, 0.5));
+  const counts = [], ground = '#797b84', rock = new Set([ground, ...Object.values(stone), mixHex(ground, stone.foot, 0.42)]);
+  let outline;
+  for (const se of [1, 2, 0, 3]) {
+    const dots = new Map(), rows = [];
+    const draw = (x, y, w, h, c) => {
+      if (!c.startsWith('#')) return;
+      const v = parseInt(c.slice(1), 16);
+      assert(!provWet(v >> 16, v >> 8 & 255, v & 255, true), c + ' ripples beside a river');
+      for (let u = x; u < x + w; u++) dots.set(y * 100 + u, c);
+    };
+    provPeak(draw, rows, stone, ground, 0.3, 50, 80, 42, 47, 0.14, provPeakSnow(47, true, se, 0.5), 426, 0);
+    const shape = JSON.stringify([rows, Array.from(dots.keys())]);
+    assert(!outline || shape === outline, 'a new shape with the season'); outline = shape;
+    const inks = new Set(dots.values());
+    assert(inks.has(stone.lit) && inks.has(stone.dark) && inks.has(stone.foot), 'a flat face');
+    counts.push(Array.from(dots.values()).filter(c => !rock.has(c)).length);
+  }
+  assert(counts.every((n, i) => n > (counts[i - 1] || 0)), 'snow cover from summer to winter ' + counts);
+}));
+
+test('Province rock: a cut in the quarry and a broken slab take light from above and to the west', () => drawingGame()(function () {
+  const light = c => { const n = parseInt(c.slice(1), 16); return (n >> 16) * 3 + (n >> 8 & 255) * 5 + (n & 255) * 2; };
+  for (let w = 3; w <= 12; w++) {
+    const ink = new Map(), draw = (x, y, width, h, c) => {
+      if (!c.startsWith('#')) return;
+      assert(x >= 0 && x + width <= w && width > 0 && h > 0 && y >= 0 && y + h <= 5, 'outside the face');
+      for (let u = x; u < x + width; u++) for (let v = y; v < y + h; v++) ink.set(v * w + u, light(c));
+    };
+    provBench(draw, 0, 0, w, 5, w % 2);
+    assert(ink.size === w * 5 && ink.get(0) > ink.get(w) && ink.get(w) > ink.get(w * 2 - 1) && ink.get(w * 2 - 1) > ink.get(w * 4));
+    ink.clear(); provOutcrop(draw, 0, 5, w, 5, provStone('#d2cbb6', '#8f8876'));
+    assert(ink.get(1) > ink.get(w * 4 + 1) && ink.get(w * 4) > ink.get(w * 5 - 1), 'no sun on the slab');
+  }
+}));
+
 test('Province water: a wave breaks at the bank, the ice and the edge of the survey, even on a reflection sheet', () => drawingGame()(function () {
   newGame();
   const fog = wildMap().fog, w = WILD.W, wash = prov.wash = new Uint8Array(w * WILD.H);
