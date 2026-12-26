@@ -8748,6 +8748,81 @@ test('Forge interior: sparks cool in flight and the quench throws water only as 
   } finally { PLACE_SCENES.smith.draw = draw; }
 }));
 
+test('Tavern interior: every shield has its own device, and the pointer and click follow it up the wall', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const cv = document.createElement('canvas'), panel = tavernPanel, hung = [], devices = new Set();
+  cv.width = 1180; cv.height = 380;
+  tavernPanel = (E, key, x, y, w, h, paint) => {
+    const marks = [];
+    panel(E, key, x, y, w, h, R => paint((u, v, a, b, c) => {
+      assert(u >= 0 && v >= 0 && u + a <= w && v + b <= h, key + ' is cut off on its sheet');
+      marks.push([u, v, a, b]); R(u, v, a, b, c);
+    }));
+    if (key !== 'shelves') { devices.add(JSON.stringify(marks)); hung.push([key, x + w / 2, y + h / 2]); }
+  };
+  try {
+    for (const fame of [0, 100, 500]) {
+      G.fame = fame; hung.length = 0; drawPlace(cv, 1, 'rivals');
+      assert(hung.length === HOUSES.length + 1 && devices.size === hung.length, 'two shields distinguished only by colour');
+      assert(yardHits.filter(h => h.house).length === HOUSES.length, 'missing house');
+      for (const [id, x, y] of hung) {
+        if (id === 'school') { assert(!sceneHit(x, y) && x === 196 + G.houses.filter(h => h.prestige >= fame).length * 62, 'our rank'); continue; }
+        ui.hsel = id; const pt = GUEST.rivals().point;
+        assert(pt.x === x && pt.y === y && sceneHit(x, y).house === id && sceneHit(x, 78).house === id, 'shield, rank and pointer disagree for ' + id);
+      }
+    }
+  } finally { tavernPanel = panel; }
+}));
+
+test('Tavern interior: championship, last laurel, challenge and open feud can share a shield and come off separately', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const cv = document.createElement('canvas'), scene = PLACE_SCENES.rivals, draw = scene.draw, H = G.houses[0];
+  cv.width = 1180; cv.height = 380; H.prestige = 600; ui.hsel = H.id;
+  const read = () => {
+    const dots = [], wreaths = [];
+    scene.draw = E => draw(Object.assign({}, E, {
+      R(x, y, w, h, c) { dots.push([x, y, c]); E.R(x, y, w, h, c); },
+      wreath(x, y, c) { wreaths.push(x); E.wreath(x, y, c); }
+    }));
+    try { drawPlace(cv, 1, 'rivals'); } finally { scene.draw = draw; }
+    const at = (x, y, c) => dots.some(([u, v, col]) => x === u && y === v && c === col);
+    assert(at(184, 68, '#ffdb76'), 'the selected house lost its mark');
+    return [at(189, 21, '#8a491e'), wreaths.includes(209), at(205, 20, '#ffcb60'), at(196, 56, '#e95838')].map(Number).join('');
+  };
+  G.title = { house: H.id, gid: H.roster[0].id }; G.laurels = [{ hid: H.id }]; H.grudge = 39; H.called = true;
+  assert(read() === '1110', 'a feud below 40 or a missing honour');
+  H.grudge = 40; assert(read() === '1111', 'the cuts cover a mark');
+  H.called = false; G.title.gid = -1; assert(read() === '0101', 'a spent challenge or a crown without a champion');
+  G.laurels = []; H.grudge = 0; assert(read() === '0000', 'a mark stayed behind');
+}));
+
+test('Tavern interior: the keeper wipes his cup, the diners drink and the two dice come down apart', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const cv = document.createElement('canvas'), scene = PLACE_SCENES.rivals, draw = scene.draw, hands = new Set(), dice = [], lamps = [];
+  cv.width = 1180; cv.height = 380;
+  let raised = false, down = false, cast = false, landed = false;
+  scene.draw = E => draw(Object.assign({}, E, {
+    R(x, y, w, h, c) { if (c === '#fff2cc' && w === 4 && h === 3) dice.push([x, y]); E.R(x, y, w, h, c); },
+    lamp(x, y) { lamps.push(x); E.lamp(x, y); },
+    P(x, y, d, o) {
+      if (x === 84 && y === 122 && o.behind && o.on) hands.add(o.hand[0]);
+      if (x === 206 && o.sit && o.on) { if (o.hand[1] === -25) raised = true; if (o.hand[1] === -19) down = true; }
+      E.P(x, y, d, o);
+    }
+  }));
+  const before = JSON.stringify(G);
+  try {
+    for (let i = 0; i < 12; i++) {
+      dice.length = lamps.length = 0; drawPlace(cv, i / 6, 'rivals');
+      assert(lamps.join() === '167,227,351,475', 'a dark lamp');
+      assert(dice.length === 2 && dice[0][0] + 4 <= dice[1][0], 'the two dice became one');
+      if (dice.every(d => d[1] === 165)) landed = true; if (dice.every(d => d[1] < 165)) cast = true;
+      assert(sceneHit(165, 168).tavern === 'dice' && sceneHit(500, 149).tavern === 'book', 'the wrong table opens');
+    }
+  } finally { scene.draw = draw; }
+  assert(raised && down && hands.size > 2 && cast && landed && before === JSON.stringify(G), 'still hands, stuck dice or a change to the game');
+}));
+
 test('Temple interior: a gift changes only its own brazier, and the standards and their seals agree', () => wholeGame()(function () {
   titleEnd(); newGame(); G.tut.on = false;
   const cv = document.createElement('canvas'), scene = PLACE_SCENES.patrons, draw = scene.draw, seal = templeSeal;
