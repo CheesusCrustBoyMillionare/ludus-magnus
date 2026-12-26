@@ -1117,6 +1117,158 @@ function templeShrine(E, x, sh) {
   E.stands();
 }
 
+// The pots on the shelves and the paint on a shield stay the same. The marks of a feud or a victory go on afterwards.
+const tavernKept = new Map();
+function tavernPanel(E, key, x, y, w, h, paint) {
+  const ctx = E.ctx(), S = sceneKeeps(ctx);
+  if (!S) return paint((u, v, a, b, c) => E.R(x + u, y + v, a, b, c));
+  let sheet = tavernKept.get(key);
+  if (!sheet || sheet.width !== w * S) {
+    const [cv, p] = sceneKeep(w, h, S);
+    paint((u, v, a, b, c) => { p.fillStyle = c; p.fillRect(u, v, a, b); });
+    sheet = cv; tavernKept.set(key, sheet);
+  }
+  sceneLay(ctx, sheet, x, y, S);
+}
+
+// The devices are those on the banners behind the five lanistae in their portraits.
+function tavernShield(R, house) {
+  const c = house.col, hi = shade(c, 1.35), lo = shade(c, 0.64), rim = house.you ? '#ffcf54' : '#cc8939', edge = house.you ? '#fff19e' : '#ffe291';
+  const iron = '#43291c', gold = '#ffc653', ink = '#1d1721', bone = '#fff1cc';
+  // A curved scutum, bound with bronze. The two middle rivets hold the grip to the back.
+  R(3, 0, 22, 34, iron); R(0, 3, 28, 28, iron); R(1, 1, 26, 32, iron);
+  R(3, 1, 22, 31, rim); R(1, 3, 26, 28, rim); R(2, 2, 24, 1, edge); R(1, 3, 1, 27, edge);
+  R(2, 30, 24, 1, '#865329'); R(25, 4, 2, 26, '#935525');
+  R(3, 4, 22, 26, c); R(5, 3, 18, 28, c); R(3, 4, 3, 25, hi); R(6, 4, 17, 1, hi);
+  R(22, 4, 3, 26, lo); R(6, 29, 16, 1, lo); R(6, 6, 16, 2, lo); R(6, 26, 16, 2, lo);
+  for (const v of [6, 26]) {
+    R(8, v, 12, 1, rim); R(13, v, 2, 2, edge);
+    for (const u of [4, 22]) { R(u, v, 2, 2, iron); R(u, v, 1, 1, edge); }
+  }
+  if (house.id === 'corvinus') {      // the raven, with a gilt beak and a folded wing
+    R(7, 16, 11, 5, ink); R(10, 14, 9, 6, ink); R(14, 11, 6, 5, ink); R(15, 10, 4, 1, ink);
+    R(19, 12, 3, 2, gold); R(22, 13, 1, 1, gold); R(17, 12, 1, 1, bone);
+    R(6, 20, 4, 2, ink); R(5, 22, 3, 1, ink); R(10, 16, 5, 1, '#676782'); R(8, 18, 5, 1, '#4a465e');
+    for (const u of [12, 16]) { R(u, 21, 1, 3, ink); R(u, 23, 3, 1, ink); }
+    R(8, 24, 13, 1, gold);
+  } else if (house.id === 'vespa') {      // black bands on yellow, and the wasp itself
+    for (const v of [10, 16, 22]) R(3, v, 22, 2, ink);
+    for (const d of [-1, 1]) {
+      const u = 12 + 6 * d;
+      R(u, 12, 4, 2, bone); R(u - 2 * d, 14, 4, 2, '#e7e2c1');
+      R(u, 18, 3, 1, bone); R(u - d, 19, 3, 1, '#e7e2c1');
+    }
+    R(12, 10, 4, 11, ink); R(11, 14, 6, 6, ink); R(13, 21, 2, 3, ink);
+    R(11, 16, 6, 1, gold); R(12, 19, 4, 1, gold); R(12, 11, 1, 1, bone); R(15, 11, 1, 1, bone);
+  } else if (house.id === 'ferox') {      // three hooked claws
+    for (let i = 0; i < 3; i++) {
+      const u = 6 + i * 5, v = 9 + i;
+      for (let j = 0; j < 4; j++) {
+        R(u + j + 1, v + j * 3 + 1, 3, 4, '#1c412b'); R(u + j, v + j * 3, 3, 3, '#dbc794');
+        R(u + j, v + j * 3, 2, 3, bone);
+      }
+      R(u + 4, v + 12, 2, 1, bone); R(u + 5, v + 13, 1, 1, bone);
+    }
+  } else if (house.id === 'dis') {      // the skull
+    R(9, 11, 11, 10, ink); R(7, 13, 14, 7, ink); R(10, 20, 9, 5, ink);
+    R(8, 12, 12, 7, '#d7bf97'); R(10, 10, 8, 11, bone); R(8, 12, 10, 6, bone); R(11, 20, 6, 4, '#e6d6b1');
+    R(9, 15, 4, 3, ink); R(15, 15, 4, 3, ink); R(13, 18, 2, 2, ink);
+    R(12, 22, 1, 2, ink); R(15, 22, 1, 2, ink);
+  } else if (house.id === 'aquila') {      // the eagle, wings spread
+    for (const d of [-1, 1]) for (let i = 0; i < 4; i++) {
+      const u = 13 + d * (3 + i * 2), v = 14 - i;
+      R(u, v, 2, 7 - i, '#9e5822'); R(u, v, 2, 5 - i, gold); R(u, v, 2, 1, bone);
+    }
+    R(12, 11, 4, 10, gold); R(13, 10, 4, 3, bone); R(17, 11, 2, 2, gold); R(15, 11, 1, 1, ink);
+    R(13, 14, 1, 5, bone); R(11, 20, 6, 2, gold); R(10, 22, 2, 2, gold); R(16, 22, 2, 2, gold);
+  } else {      // the sword and the laurel of your school
+    R(12, 11, 4, 8, '#deac5c'); R(13, 9, 2, 10, bone); R(12, 11, 1, 8, '#fff5cb'); R(15, 11, 1, 8, '#764524');
+    R(9, 18, 10, 2, ink); R(9, 18, 10, 1, gold); R(13, 20, 2, 4, ink); R(12, 23, 4, 1, gold);
+    for (const d of [-1, 1]) for (let i = 0; i < 5; i++) {
+      const u = 13 + d * (8 - Math.max(0, i - 1)), v = 12 + i * 2;
+      R(u, v, 2, 3, gold); R(u + d, v, 2, 1, bone);
+    }
+  }
+}
+
+// Two shelves in the shadow of the loft. The wine jars have seals on their necks and bands of slip on their bellies.
+function tavernShelves(R) {
+  R(16, 33, 122, 50, '#52301e'); R(18, 34, 118, 46, '#62311f'); R(18, 34, 118, 3, '#43241b');
+  for (let i = 0; i < 7; i++) {
+    const x = 28 + i * 16, c = ['#d56332', '#efaa5a', '#ad3f24'][i % 3], line = i % 3 === 1 ? '#823422' : '#ffdb96';
+    R(x - 3, 39, 6, 17, '#502419'); R(x - 6, 44, 12, 8, '#502419'); R(x - 5, 42, 10, 12, '#502419');
+    R(x - 5, 44, 10, 7, c); R(x - 4, 43, 8, 10, c); R(x - 2, 40, 4, 15, c); R(x + 3, 44, 2, 7, '#76351e');
+    for (const u of [x - 6, x + 3]) { R(u, 40, 3, 1, '#e9a34e'); R(u < x ? u : u + 2, 41, 1, 4, '#cb773b'); }
+    R(x - 3, 38, 6, 2, c); R(x - 2, 37, 4, 1, '#5a3223'); R(x - 3, 38, 6, 1, '#ffb964');
+    R(x - 1, 40, 2, 3, i % 2 ? '#983125' : '#e5b05a'); R(x - 4, 46, 8, 1, line); R(x - 4, 49, 8, 1, line);
+    R(x - 3, 44, 2, 4, '#ffba62'); R(x - 3, 44, 1, 2, '#ffeda7'); R(x, 47, 2, 2, line); R(x - 3, 55, 6, 1, '#b96436');
+  }
+  for (const y of [56, 80]) {
+    R(15, y, 124, 3, '#4a2b1c'); R(15, y, 124, 1, '#b37642'); R(18, y + 3, 118, 2, '#412418');
+    for (const u of [19, 74, 130]) R(u, y + 1, 2, 1, '#dcaa62');
+  }
+  for (const x of [18, 73, 132]) { R(x, 61, 4, 19, '#57311d'); R(x, 61, 1, 19, '#b77b4a'); }
+  for (const x of [27, 62, 83, 118]) {
+    R(x, 71, 7, 9, '#cb733a'); R(x, 71, 1, 8, '#ffbb71'); R(x + 5, 71, 2, 9, '#934523'); R(x + 1, 68, 4, 4, '#d28043');
+    R(x, 68, 6, 1, '#f6b05b'); R(x + 7, 72, 2, 4, '#e9a24e'); R(x, 76, 7, 1, '#7e321f');
+  }
+  for (const x of [40, 51, 96, 107]) for (let j = 0; j < (x % 2 ? 1 : 3); j++) {
+    const y = 76 - j * 3;
+    R(x, y, 8, 3, '#b49872'); R(x, y, 8, 1, '#fff6db'); R(x + 1, y + 1, 4, 1, '#ece0c5'); R(x + 2, y + 3, 4, 1, '#e9c892');
+  }
+  // A string of sausages, a ham on the bone and three salami, bound in twine.
+  for (let i = 0; i < 7; i++) {
+    const x = 11 + i * 3, y = 11 + Math.round(Math.sin(i / 6 * Math.PI) * 9);
+    R(x + 1, y, 1, 7, '#deb477'); R(x, y + 1, 3, 5, i % 2 ? '#7f251d' : '#ab3826'); R(x, y + 2, 1, 2, '#ee7843');
+  }
+  R(40, 10, 2, 6, '#64442c'); R(40, 14, 2, 5, '#fff0c4'); R(38, 17, 5, 4, '#893422');
+  R(34, 20, 11, 10, '#67251c'); R(36, 18, 8, 13, '#b84e30'); R(33, 22, 12, 6, '#c96643');
+  R(34, 24, 9, 4, '#f3bc85'); R(35, 25, 7, 3, '#b84331'); R(37, 25, 2, 2, '#ffd998'); R(36, 21, 2, 3, '#ee9560');
+  for (let i = 0; i < 3; i++) {
+    const x = 133 + 8 * i, y = 14 + (i % 2) * 3;
+    R(x + 2, 10, 1, y - 10, '#d3ad74'); R(x, y, 5, 11, '#76251c'); R(x + 1, y - 1, 3, 13, '#a83927');
+    R(x + 1, y, 1, 10, '#d65e34'); R(x, y + 2, 5, 1, '#e8a96b'); R(x, y + 8, 5, 1, '#e8a96b');
+  }
+}
+
+function tavernLamp(E, x, y, hanging) {
+  const { R } = E;
+  if (hanging) {
+    R(x, 8, 1, 6, '#38221b'); R(x - 1, 12, 3, 2, '#bd7d37');
+    for (const d of [-1, 1]) for (let i = 0; i < 6; i++) R(x + d * (i + 1), 14 + i * 2, 1, 3, i % 2 ? '#563523' : '#976032');
+  } else { R(x - 6, y + 4, 13, 2, '#32211c'); R(x - 3, y + 6, 7, 2, '#4a2a1a'); }
+  R(x - 7, y, 15, 2, '#78411c'); R(x - 7, y, 15, 1, '#ffdc76'); R(x - 5, y + 2, 11, 2, '#a76125');
+  R(x - 4, y + 2, 4, 1, '#efb449'); R(x - 2, y + 4, 5, 1, '#693c20'); R(x, y + 4, 1, 1, '#ffc44e');
+  E.lamp(x, y);
+}
+
+// The hand goes to the lip and the cup goes with it. The seated figure's upper body rests six dots lower.
+function tavernCup(lift, sit) {
+  const f = clamp((lift - 0.42) * 2.5, 0, 1), x = Math.round((sit ? 11 : 7) * (1 - f) + 4 * f), y = Math.round((sit ? -19 : -21) * (1 - f) + (sit ? -25 : -31) * f);
+  return { hand: [x, y], cup: false, on: (P, A) => {
+    const v = y - (sit ? 6 : 0);
+    P(x + 1, v - 2, 4, 4, '#c0a57e'); P(x, v - 2, 6, 1, '#fff1ca'); A(x + 1, v - 2, 4, 1, '#8d2524'); A(x + 1, v - 1, 2, 2, '#f8ddb1');
+  } };
+}
+function tavernTable(R, x, y) {
+  R(x - 20, y, 40, 3, '#96532b'); R(x - 20, y, 40, 1, '#e8a95a'); R(x - 20, y + 3, 40, 1, '#452319');
+  R(x - 9, y + 10, 18, 2, '#422517'); R(x - 9, y + 10, 18, 1, '#7b4424');
+  for (const u of [x - 12, x + 9]) {
+    R(u, y + 4, 3, 13, '#4a261b'); R(u, y + 5, 1, 11, '#a66b35'); R(u - 1, y + 4, 5, 2, '#65371f');
+    R(u, y + 6, 3, 1, '#bc7940'); R(u + 1, y + 1, 1, 1, '#ffca6c');
+  }
+}
+function tavernMeal(R, x, c, i) {
+  R(x - 7, 149, 14, 7, shade(c, 0.78)); R(x - 7, 149, 14, 1, shade(c, 1.3)); R(x - 7, 154, 14, 1, '#e5b24e');
+  for (let j = 0; j < 5; j++) R(x - 7 + j * 3, 156, 2, 1, c);
+  R(x - 4, 142, 7, 6, '#bf612b'); R(x - 3, 148, 5, 1, '#6c331b'); R(x - 3, 142, 1, 5, '#ef9854');
+  R(x - 2, 139, 3, 3, '#b75a29'); R(x - 3, 139, 5, 1, '#ffb951'); R(x + 2, 141, 3, 1, '#dd924b');
+  R(x + 4, 142, 1, 3, '#bb6329'); R(x + 3, 145, 2, 1, '#7e381e'); R(x - 4, 144, 7, 1, '#69351c');
+  R(x + 4, 148, 5, 1, '#e8cfac');
+  if (i === 1) { R(x + 5, 146, 4, 2, '#462337'); R(x + 6, 145, 2, 2, '#ac7397'); R(x + 7, 144, 2, 1, '#8aa749'); }
+  else { R(x + 5, 146, 4, 2, '#e69b3e'); R(x + 6, 145, 2, 1, '#ffd17a'); R(x + 7, 146, 1, 1, '#9c5228'); }
+}
+
 const PLACE_SCENES = {
   // ---- the slave market: stalls, and the block with this week's men on it ----
   market: { draw(E) {
@@ -2335,7 +2487,6 @@ const PLACE_SCENES = {
   rivals: { indoor: true, floor: 142, draw(E) {
     const { R, T } = E, dark = E.night > 0.6;
     const flick = 0.78 + 0.22 * Math.sin(T * 9 + 1) * Math.sin(T * 5.3) + 0.08 * Math.sin(T * 23);      // (the light of the hearth on what is near it, never twice the same)
-    const cup = up => ({ hand: up ? [5, -30] : [6, -21], held: { to: up ? [7, -30] : [8, -21], c: '#c9c2ae', tip: '#c9c2ae' } });      // (a cup in the hand of a man on his feet: at his mouth, or held before him)
     E.fire(567, 126, 88); E.shaft([[0, 144], [12, 144], [74, 188], [0, 188]]);
     // the wall, painted as the town paints one: ochre above, in panels, and a red dado under a black band with a row of
     // pale dots along it; the posts that carry the floor over, and the ends of its joists along under the ceiling
@@ -2359,12 +2510,7 @@ const PLACE_SCENES = {
       if (!dark) for (let q = 0; q < 3; q++) R(0, 40 + q * 20, 10 - q * 3, 20, 'rgba(255,255,255,.12)'); }
     // behind the bar: the wine on the upper shelf and the cups on the lower, with garlic, herbs and onions hung under
     // that; sausages and a ham from the joists by the door; and what the wine costs, on a whitened board
-    for (const y of [56, 80]) { R(18, y, 118, 3, '#4a3520'); R(18, y, 118, 1, '#644a2c'); R(18, y + 3, 118, 2, 'rgba(0,0,0,.2)'); }
-    for (const x of [22, 76, 130]) { R(x, 59, 2, 6, '#3a2818'); R(x, 83, 2, 5, '#3a2818'); }
-    for (let i = 0; i < 7; i++) E.amphora(30 + i * 16, 56, i % 3 ? '#b8703c' : '#8a5028');
-    for (let i = 0; i < 13; i++) { const x = 22 + i * 8 + (i % 2), k = i % 4; if (k === 0) { R(x, 73, 5, 7, '#c98a4a'); R(x + 1, 71, 3, 2, '#c98a4a'); R(x + 5, 74, 1, 3, '#8a5028'); R(x, 73, 1, 7, '#dba466'); } else if (k === 2) { R(x, 77, 6, 3, '#8f8f84'); R(x, 77, 6, 1, '#b3b3a6'); } else { R(x, 76, 4, 4, '#d8cdb6'); R(x, 76, 4, 1, '#f1ead8'); } }
-    for (let i = 0; i < 8; i++) { const y = 12 + Math.round(Math.sin(i / 7 * Math.PI) * 8); R(15 + i * 3, y, 3, 3, i % 2 ? '#8a3226' : '#6f261c'); R(15 + i * 3, y, 1, 1, '#a84a3a'); }
-    R(42, 11, 1, 5, '#c9b48a'); R(38, 16, 8, 11, '#a85a48'); R(39, 17, 2, 8, '#c47a66'); R(44, 18, 2, 8, '#8a4234'); R(40, 27, 4, 2, '#e8dcc0');
+    tavernPanel(E, 'shelves', 0, 0, 162, 85, tavernShelves);
     for (let i = 0; i < 4; i++) R(101 + (i % 2) * 2, 85 + i * 4, 3, 3, i % 2 ? '#e8e2d2' : '#d6cfbc');
     R(115, 85, 1, 3, '#c9b48a'); R(112, 88, 8, 9, '#5f7f3f'); R(113, 90, 2, 6, '#7a9a4b'); R(117, 92, 2, 5, '#4a6a34');
     for (let i = 0; i < 3; i++) { R(126 + (i % 2) * 2, 86 + i * 5, 4, 4, '#b8703c'); R(126 + (i % 2) * 2, 86 + i * 5, 1, 2, '#d89060'); }
@@ -2373,41 +2519,68 @@ const PLACE_SCENES = {
     // the man who keeps the house, behind his counter with a cup and a cloth. The counter is of masonry, as they are in
     // any street: its front plastered and painted (a dog on his chain, the swords of the house in a wreath, a cock by a
     // jar), a slab of grey stone on top, and let into that the jars of the day's wine and of the stew that is kept hot
-    { const wipe = Math.sin(T * 3) > 0 ? 1 : 0; E.P(84, 122, 1, { tunic: '#7a7a3a', apron: '#e8dcc0', hair: '#2a1c14', hand: [7, -20 - wipe], held: { to: [9, -20 - wipe], c: '#d8cdb6', tip: '#d8cdb6' }, behind: true }); }      // (behind his counter, which is painted next)
+    { const wipe = Math.round(2 * Math.sin(T * 4)), lift = Math.round(Math.sin(T * 2));
+      E.P(84, 122, 1, { tunic: '#7a7a3a', apron: '#e8dcc0', hair: '#2a1c14', behind: true, face: 'down', hand: [7 + wipe, -24 + lift], far: [10, -21 + lift],
+        on: (P, A) => {
+          P(9, -25 + lift, 5, 5, '#cf792e'); P(8, -26 + lift, 7, 1, '#ffd597'); A(12, -25 + lift, 1, 4, '#873725');
+          P(7 + wipe, -25 + lift, 5, 3, '#fff3d9'); P(7 + wipe, -24 + lift, 3, 4, '#dcd0ae'); A(7 + wipe, -22 + lift, 3, 1, '#ae4230');
+        } }); }
     R(14, 108, 152, 34, '#a08660'); R(14, 108, 152, 2, 'rgba(0,0,0,.28)'); R(14, 137, 152, 5, '#57432f'); R(14, 137, 152, 1, '#6e5840'); R(163, 108, 3, 34, '#7c6548');
+    for (const u of [16, 64, 112, 160]) { R(u, 110, 4, 27, '#683821'); R(u + 1, 110, 1, 26, '#d5974a'); for (let v = 113; v < 136; v += 5) R(u + 1, v, 2, 2, '#e8bb6a'); }
     R(12, 103, 156, 5, '#8c8c84'); R(12, 103, 156, 1, '#c6c6bc'); R(12, 107, 156, 1, '#62625c'); for (let q = 0; q < 11; q++) R(20 + q * 14, 104 + (q % 2), 6, 1, 'rgba(255,255,255,.16)');
     [20, 68, 116].forEach((x, i) => { const ink = '#221611';
       R(x, 111, 44, 24, '#5f241b'); R(x + 1, 112, 42, 22, i === 1 ? ink : '#c7a04a'); R(x + 1, 112, 42, 1, 'rgba(255,255,255,.14)'); R(x + 5, 131, 34, 1, i === 1 ? '#4a3520' : '#8f6f2a');
       if (i === 0) { R(x + 13, 123, 14, 5, ink); R(x + 26, 120, 5, 5, ink); R(x + 27, 119, 1, 1, ink); R(x + 30, 119, 1, 1, ink); R(x + 31, 122, 2, 2, ink); R(x + 14, 128, 2, 3, ink); R(x + 18, 128, 2, 3, ink); R(x + 23, 128, 2, 3, ink); R(x + 11, 120, 2, 4, ink); R(x + 25, 123, 1, 3, '#c23b2e'); for (let q = 0; q < 4; q++) R(x + 9 - q * 2, 121 - q * 2, 1, 1, '#5a5a54'); }
       if (i === 1) { for (let k = 0; k < 8; k++) { R(x + 14 + k * 2, 114 + k * 2, 2, 2, '#e8dcc0'); R(x + 28 - k * 2, 114 + k * 2, 2, 2, '#e8dcc0'); } R(x + 12, 129, 4, 2, '#e8b545'); R(x + 28, 129, 4, 2, '#e8b545'); for (let q = 0; q < 6; q++) { R(x + 5 + Math.round(q * 0.6), 116 + q * 2, 2, 2, q % 2 ? '#5d7f3f' : '#7a9a4b'); R(x + 37 - Math.round(q * 0.6), 116 + q * 2, 2, 2, q % 2 ? '#5d7f3f' : '#7a9a4b'); } }
       if (i === 2) { R(x + 16, 121, 9, 7, '#a02d22'); R(x + 10, 117, 6, 8, '#2f5a3a'); R(x + 9, 120, 2, 6, '#3f7a4a'); R(x + 23, 117, 4, 6, '#c9642a'); R(x + 25, 114, 4, 4, '#c9642a'); R(x + 26, 112, 3, 2, '#c23b2e'); R(x + 29, 116, 2, 1, '#8a5a1a'); R(x + 27, 115, 1, 1, ink); R(x + 19, 128, 1, 3, '#8a5a1a'); R(x + 22, 128, 1, 3, '#8a5a1a'); R(x + 33, 124, 5, 7, '#5f241b'); R(x + 34, 122, 3, 2, '#5f241b'); } });
-    for (let i = 0; i < 4; i++) { R(20 + i * 6, 99, 4, 4, '#d8cdb6'); R(20 + i * 6, 99, 4, 1, '#f1ead8'); }
-    for (const [x, hot] of [[54, 1], [134, 0]]) { R(x - 6, 101, 12, 2, '#5e4426'); R(x - 6, 101, 12, 1, '#7a5a34'); R(x - 1, 99, 2, 2, '#7a5a34'); if (hot) for (let i = 0; i < 3; i++) { const p = (T * 0.3 + i / 3) % 1; E.ctx().globalAlpha = 0.3 * (1 - p); R(x - 2 + Math.sin(p * 5 + i) * 3, 97 - p * 16, 3 + Math.round(p * 3), 2, '#e8e4dc'); } E.ctx().globalAlpha = 1; }
+    for (const x of [20, 26, 32, 38]) { R(x, 99, 4, 4, '#d8c5a6'); R(x - 1, 99, 6, 1, '#fff3d9'); R(x + 3, 100, 1, 3, '#92724a'); }
+    for (const [x, hot] of [[54, true], [134, false]]) {
+      R(x - 8, 101, 16, 2, '#562b1e'); R(x - 6, 100, 12, 2, '#df984f'); R(x - 5, 100, 10, 1, hot ? '#8f4124' : '#791c29');
+      R(x - 4, 100, 3, 1, hot ? '#e4a544' : '#cd4751'); R(x + 4, 95, 1, 6, '#562b1e');
+      if (hot) for (let i = 0; i < 3; i++) { const p = (T * 0.32 + i / 3) % 1; R(x - 2 + Math.sin(p * 5 + i) * 3, 98 - p * 15, 2 + Math.round(p * 2), 2, 'rgba(255,242,210,' + (0.48 * (1 - p)).toFixed(3) + ')'); }
+    }
     R(106, 98, 14, 5, '#b8904a'); R(106, 98, 14, 1, '#d8b06a'); R(106, 101, 14, 1, '#8a6a30'); R(107, 95, 5, 3, '#d8a860'); R(113, 94, 6, 4, '#c9964a'); R(113, 94, 6, 1, '#e0b870');
     R(148, 93, 6, 10, '#8a5028'); R(149, 90, 4, 3, '#8a5028'); R(148, 93, 1, 10, '#a8683a'); R(154, 94, 1, 5, '#6b3c1c'); R(148, 90, 5, 1, '#a8683a');
-    R(162, 67, 11, 2, '#3a3532'); R(164, 64, 7, 3, '#b98a34'); R(164, 64, 7, 1, '#dcae48'); R(171, 65, 2, 1, '#b98a34'); E.lamp(167, 64);      // a lamp on the post at the end of it
+    R(161, 67, 13, 3, '#38291f'); tavernLamp(E, 167, 63, false);
     // the wall of shields: every school in the province, the most renowned first, yours among them. Each is a shield as
     // it is carried on the sand, in the colours of its house, hung from a peg by its grip
-    const rows = G.houses.map(H => ({ id: H.id, called: H.called, name: houseDef(H.id).name, col: houseDef(H.id).col, p: H.prestige, feud: H.grudge })).concat([{ name: 'YOU', col: '#c23b2e', p: G.fame, you: true }]).sort((a, b) => b.p - a.p);
+    const rows = G.houses.map(H => ({ id: H.id, called: H.called, col: houseDef(H.id).col, p: H.prestige, feud: H.grudge })).concat([{ col: '#c23b2e', p: G.fame, you: true }]).sort((a, b) => b.p - a.p);
+    const title = titleHolder() ? G.title : null, last = G.laurels && G.laurels[G.laurels.length - 1];
     rows.forEach((h, i) => {
-      const x = 196 + i * 62, y = 30, hi = shade(h.col, 1.32), lo = shade(h.col, 0.66), rim = h.you ? '#f0c95a' : '#a8803a', rimD = h.you ? '#b98a2a' : '#6f5222';
-      if (!h.you) { yardHits.push({ x0: x - 16, y0: y - 12, x1: x + 16, y1: y + 56, house: h.id }); if (typeof ui !== 'undefined' && ui.hsel === h.id) { sceneGlow(E.ctx(), x, y + 17, 30, '255,214,120', 0.42); R(x - 12, y + 38, 24, 1, '#f5d584'); R(x - 2, y + 39, 4, 1, '#f5d584'); R(x - 1, y + 40, 2, 1, '#f5d584'); } }      // click a shield to read that house: the one read has a light about it, and a mark under it
-      R(x - 10, y + 4, 26, 34, 'rgba(30,14,4,.28)'); R(x - 1, y - 5, 2, 6, '#241812'); R(x - 2, y - 6, 4, 2, '#3a2a1c');
-      R(x - 12, y, 24, 34, rim); R(x - 13, y + 2, 26, 30, rim); R(x + 11, y + 3, 2, 28, rimD); R(x - 11, y + 32, 23, 2, rimD);
-      R(x - 11, y + 2, 22, 30, h.col); R(x - 11, y + 2, 22, 2, hi); R(x - 11, y + 2, 3, 30, hi); R(x + 6, y + 4, 5, 28, lo); R(x - 8, y + 29, 19, 3, lo);
-      R(x - 1, y + 4, 2, 26, shade(h.col, 0.8)); R(x - 2, y + 4, 1, 26, shade(h.col, 1.18));
-      { const line = mixHex(h.col, '#f0e6c8', 0.55); R(x - 8, y + 6, 16, 1, line); R(x - 8, y + 27, 16, 1, line); R(x - 8, y + 6, 1, 22, line); R(x + 7, y + 6, 1, 22, shade(line, 0.8)); }      // (a line painted round it inside the rim)
-      R(x - 5, y + 12, 10, 10, '#a8803a'); R(x - 4, y + 11, 8, 12, '#a8803a'); R(x - 3, y + 13, 6, 8, h.you ? '#f5d584' : '#d8b45a'); R(x - 3, y + 13, 3, 3, '#fff0b8'); R(x + 1, y + 18, 2, 3, '#8a6a2a'); R(x - 4, y + 22, 8, 1, '#6f5222');
-      if (h.you) for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { R(x + sx * 16 - (sx > 0 ? 4 : 0), y + 17 + sy * 20, 5, 1, '#f5d584'); R(x + sx * 16 - (sx > 0 ? 0 : 0), y + 17 + sy * 20 - (sy > 0 ? 4 : 0), 1, 5, '#f5d584'); }      // (and round your own, corners of gold)
-      if (h.feud >= 40) for (let k = -8; k <= 8; k++) { R(x + k, y + 17 + k, 2, 2, '#1c1310'); R(x + k, y + 17 - k, 2, 2, '#1c1310'); }      // an open feud: a blade scored across it
+      const x = 196 + i * 62, y = 30, selected = !h.you && typeof ui !== 'undefined' && ui.hsel === h.id;
+      if (!h.you) yardHits.push({ x0: x - 16, y0: y - 12, x1: x + 16, y1: y + 56, house: h.id });
+      if (selected) {
+        sceneGlow(E.ctx(), x, y + 17, 30, '255,214,120', 0.42);
+        R(x - 12, y + 38, 24, 1, '#ffdb76'); R(x - 2, y + 39, 4, 1, '#ffdb76'); R(x - 1, y + 40, 2, 1, '#ffdb76');
+        for (const d of [-1, 1]) for (let j = 0; j < 3; j++) R(x + d * (18 - j), y + 14 + j, 1, 6 - 2 * j, '#ffe594');
+      }
+      R(x - 10, y + 4, 26, 33, 'rgba(30,14,4,.28)'); R(x - 1, y - 5, 2, 6, '#241812'); R(x - 2, y - 6, 4, 2, '#3a2a1c');
+      tavernPanel(E, h.id || 'school', x - 14, y, 28, 34, paint => tavernShield(paint, h));
+      if (h.you) for (const d of [-1, 1]) for (const v of [y - 3, y + 36]) {
+        R(x + (d < 0 ? -17 : 11), v, 6, 1, '#fff19e'); R(x + (d < 0 ? -17 : 16), v < y ? v : v - 5, 1, 6, '#fff19e');
+      }
+      // The cuts cross low on the shield so that the device can still be read.
+      if (h.feud >= 40) for (let k = -7; k <= 7; k++) for (const d of [-1, 1]) {
+        R(x + k - 1, y + 26 + d * k, 2, 2, '#24151b'); R(x + k, y + 26 + d * k, 1, 1, '#e95838');
+      }
       E.sign(x, 80, `${i + 1}. ${h.p}`, h.you);
-      // a crown over the house that holds the championship, a laurel for the last tournament, a dagger where you have called them out
-      const T0 = G.title, lastL = G.laurels && G.laurels[G.laurels.length - 1];
-      if (T0 && (h.you ? T0.house === null : T0.house === h.id) && titleHolder()) { R(x - 7, y - 9, 14, 4, '#e8b545'); for (let q = 0; q < 4; q++) R(x - 7 + q * 4, y - 12, 2, 3, '#e8b545'); R(x - 7, y - 9, 14, 1, '#f6d878'); R(x - 1, y - 8, 2, 2, '#a02d22'); }
-      if (lastL && (h.you ? !lastL.hid : lastL.hid === h.id)) E.wreath(x + 13, y + 30, '#5d7f3f');
-      if (h.called) { R(x + 8, y - 2, 2, 12, '#c1c7cc'); R(x + 6, y - 4, 6, 2, '#6b4526'); R(x + 8, y - 8, 2, 4, '#3a2a1c'); }
+      // The champion, the last tournament winner and a house called out can be the same school.
+      if (title && (h.you ? title.house === null : title.house === h.id)) {
+        R(x - 7, y - 9, 14, 4, '#8a491e'); R(x - 7, y - 9, 14, 2, '#ffce54');
+        for (let q = -6; q <= 6; q += 4) { R(x + q - 1, y - 12, 2, 3, '#ffcd56'); R(x + q - 1, y - 12, 2, 1, '#fff4b6'); }
+        R(x - 1, y - 9, 2, 3, '#af2c26'); R(x - 1, y - 9, 1, 1, '#ff9f6a');
+      }
+      if (last && (h.you ? !last.hid : last.hid === h.id)) {
+        R(x + 11, y + 33, 2, 4, '#a02d22'); R(x + 14, y + 33, 2, 3, '#d44d30');
+        E.wreath(x + 13, y + 30, '#314b2d');
+        for (const d of [-1, 1]) for (let q = 0; q < 4; q++) R(x + 12 + d * (q === 0 || q === 3 ? 2 : 4), y + 26 + q * 2, 2, 2, q % 2 ? '#739c43' : '#b2c76b');
+      }
+      if (h.called) {
+        R(x + 10, y - 2, 3, 13, '#544536'); R(x + 10, y - 2, 2, 12, '#a3b4cd'); R(x + 10, y - 2, 1, 12, '#fff7db');
+        R(x + 7, y - 4, 8, 2, '#683b24'); R(x + 7, y - 4, 8, 1, '#ffcb60'); R(x + 10, y - 9, 2, 5, '#3a2a1c'); R(x + 9, y - 10, 4, 2, '#ffcb60');
+      }
     });
-    for (const x of [227, 351, 475]) { R(x, 8, 1, 13, '#2a201a'); R(x - 3, 21, 7, 3, '#b98a34'); R(x - 3, 21, 7, 1, '#dcae48'); R(x + 4, 21, 2, 1, '#b98a34'); R(x - 1, 24, 3, 1, '#8a6a2a'); E.lamp(x, 21); }      // lamps hung from the joists, between the shields
+    for (const x of [227, 351, 475]) tavernLamp(E, x, 26, true);
     // the talk of the town, pinned up by the hearth
     { const news = Math.min(6, (G.rivalNews || []).length);
       R(495, 99, 38, 32, '#33241a'); R(497, 101, 34, 28, '#8a6a3a'); R(497, 101, 34, 1, '#a8834a'); for (let q = 0; q < 3; q++) R(497, 108 + q * 7, 34, 1, 'rgba(0,0,0,.1)');
@@ -2435,22 +2608,22 @@ const PLACE_SCENES = {
     E.animal('cat', 556, 153, 1, { c: '#4a443e', seed: 7, lie: true, open: true });
     E.stands(158); R(571, 157, 19, 2, 'rgba(0,0,0,.2)'); for (const [x, y] of [[572, 152], [578, 152], [584, 152], [575, 146], [581, 146]]) { R(x + 1, y, 4, 6, '#6b4f2c'); R(x, y + 1, 6, 4, '#6b4f2c'); R(x + 1, y + 1, 4, 4, '#c9a468'); R(x + 2, y + 2, 2, 2, '#a8834a'); } E.stands();
     // somebody of the town at the counter with his cup, and the stools nobody is on
-    E.P(66, 154, 1, Object.assign({}, townsman(2), cup(Math.sin(T * 0.9 + 1) > 0.75)));
+    E.P(66, 154, 1, Object.assign({}, townsman(2), tavernCup(Math.sin(T * 0.9 + 1))));
     for (const x of [140, 158]) { E.stands(160); R(x - 6, 159, 12, 2, 'rgba(0,0,0,.18)'); R(x - 5, 150, 10, 2, '#6b4f2c'); R(x - 5, 150, 10, 1, '#8a6a3a'); R(x - 4, 152, 2, 8, '#4a3520'); R(x + 2, 152, 2, 8, '#4a3520'); E.stands(); }
     // tables, with men of the other houses drinking at them: two to a table, a jug between them
     G.houses.slice(0, 3).forEach((H, i) => {
-      const x = 232 + i * 92, c = houseDef(H.id).col, up = Math.sin(T * 1.3 + i * 2) > 0.7, up2 = Math.sin(T * 1.1 + i * 3 + 2) > 0.78;
+      const x = 232 + i * 92, c = houseDef(H.id).col;
       R(x - 22, 165, 44, 2, 'rgba(0,0,0,.2)');
-      E.P(x - 26, 166, 1, { sit: true, tunic: c, hair: '#2a1c14', skin: TOWN_SKINS[i % 4], hand: up ? [5, -26] : undefined }); E.P(x + 26, 166, -1, { sit: true, tunic: mixHex(c, '#000000', 0.2), hair: '#6a4a2a', skin: TOWN_SKINS[(i + 1) % 4], hand: up2 ? [5, -26] : undefined });
-      E.stands(166); R(x - 20, 149, 40, 3, '#8a6a3a'); R(x - 20, 149, 40, 1, '#a8834a'); R(x - 20, 152, 40, 1, '#5e4426'); R(x - 12, 153, 3, 13, '#5e4426'); R(x + 9, 153, 3, 13, '#5e4426'); R(x - 9, 159, 18, 2, '#4a3520');
-      R(x - 3, 141, 5, 8, '#8a5028'); R(x - 2, 139, 3, 2, '#8a5028'); R(x - 3, 141, 1, 8, '#a8683a'); R(x + 2, 142, 1, 4, '#6b3c1c'); R(x + 4, 147, 5, 2, '#d8a860'); R(x + 4, 147, 5, 1, '#e8c080'); E.stands();
+      E.P(x - 26, 166, 1, Object.assign({ sit: true, tunic: c, hair: '#2a1c14', skin: TOWN_SKINS[i % 4] }, tavernCup(Math.sin(T * 1.3 + i * 2), true)));
+      E.P(x + 26, 166, -1, Object.assign({ sit: true, tunic: mixHex(c, '#000000', 0.2), hair: '#6a4a2a', skin: TOWN_SKINS[(i + 1) % 4] }, tavernCup(Math.sin(T * 1.1 + i * 3 + 2), true)));
+      E.stands(166); tavernTable(R, x, 149); tavernMeal(R, x, c, i); E.stands();
     });
     // the man who keeps the book, at a table of his own under the town's talk, with his tablet, his scales and his strongbox
     { const tv = G.tavern || {}, bet = tv.bet, x = 500, write = Math.sin(T * 5) > 0 ? 1 : 0;
       yardHits.push({ x0: 478, y0: 130, x1: 534, y1: 190, tavern: 'book' });
       R(x - 22, 165, 44, 2, 'rgba(0,0,0,.2)');
       E.P(x + 26, 166, -1, { sit: true, tunic: '#4a5a6a', hair: '#8a8478', skin: TOWN_SKINS[2], hand: [12 + write, -19], cup: false });
-      E.stands(166); R(x - 20, 149, 40, 3, '#8a6a3a'); R(x - 20, 149, 40, 1, '#a8834a'); R(x - 20, 152, 40, 1, '#5e4426'); R(x - 12, 153, 3, 13, '#5e4426'); R(x + 9, 153, 3, 13, '#5e4426'); R(x - 9, 159, 18, 2, '#4a3520');
+      E.stands(166); tavernTable(R, x, 149);
       R(x - 18, 142, 11, 7, '#5e4426'); R(x - 18, 142, 11, 1, '#8a6a3a'); R(x - 18, 145, 11, 1, '#3a3532'); R(x - 14, 144, 3, 3, '#c9a21e');                    // the strongbox
       R(x - 2, 141, 1, 8, '#6f5222'); R(x - 6, 141, 9, 1, '#a8803a'); R(x - 6, 142, 1, 3, '#6f5222'); R(x + 2, 142, 1, 3, '#6f5222'); R(x - 8, 145, 5, 1, '#c9a24a'); R(x, 145, 5, 1, '#c9a24a');      // the scales
       R(x + 6, 147, 9, 2, '#3a2818'); R(x + 7, 147, 7, 1, '#e8dcc0'); R(x + 8, 147, 4, 1, '#6b573c');                                                              // the tablet
@@ -2458,17 +2631,27 @@ const PLACE_SCENES = {
       E.stands();
       E.sign(504, 178, bet ? $t('places.PLACE_SCENES.rivals.your_stake_is_down') : $t('places.PLACE_SCENES.rivals.the_book'), !!bet);
       // your own men, the night they are stood one
-      if (tv.nightDay === G.day) { const up = Math.sin(T * 1.7) > 0.5;
-        E.P(84, 170, 1, Object.assign({ tunic: '#c23b2e', hair: '#2a1c14', skin: TOWN_SKINS[1] }, cup(up))); E.P(112, 170, -1, Object.assign({ tunic: '#a8261c', hair: '#6a4a2a', skin: TOWN_SKINS[3] }, cup(!up && Math.sin(T * 1.1) > 0)));
+      if (tv.nightDay === G.day) { const up = Math.sin(T * 1.7);
+        E.P(84, 170, 1, Object.assign({ tunic: '#c23b2e', hair: '#2a1c14', skin: TOWN_SKINS[1] }, tavernCup(up))); E.P(112, 170, -1, Object.assign({ tunic: '#a8261c', hair: '#6a4a2a', skin: TOWN_SKINS[3] }, tavernCup(-up)));
         E.sign(86, 186, $t('places.PLACE_SCENES.rivals.your_men_at_liberty'), true); } }
     E.stands(178); E.barrel(24, 176); E.barrel(38, 178); E.barrel(31, 164); E.stands();      // barrels by the door (two on the floor and one on top of them: one thing, with the foot of the nearer)
     // a game of dice in the corner: the two who are at it, what is staked, and the dice as they fall
     yardHits.push({ x0: 130, y0: 148, x1: 200, y1: 192, tavern: 'dice' });
-    { const x = 165, roll = Math.floor(T * 1.5) % 3, cast = (T * 1.5) % 1 < 0.3;
+    { const x = 165, roll = Math.floor(T * 1.5) % 3, t = (T * 1.5) % 1, cast = t < 0.42;
       R(x - 22, 184, 44, 2, 'rgba(0,0,0,.2)');
       E.P(x - 26, 185, 1, Object.assign({ sit: true }, townsman(4), { hand: cast ? [10, -24] : [11, -19], cup: false })); E.P(x + 26, 185, -1, Object.assign({ sit: true }, townsman(7)));
-      E.stands(185); R(x - 20, 168, 40, 3, '#8a6a3a'); R(x - 20, 168, 40, 1, '#a8834a'); R(x - 20, 171, 40, 1, '#5e4426'); R(x - 12, 172, 3, 13, '#5e4426'); R(x + 9, 172, 3, 13, '#5e4426'); R(x - 9, 178, 18, 2, '#4a3520');
-      R(x - 5 + roll * 3, 165, 3, 3, '#f1ead8'); R(x + 3 - roll, 165, 3, 3, '#f1ead8'); R(x - 4 + roll * 3, 166, 1, 1, '#1c1310'); R(x + 4 - roll, 166, 1, 1, '#1c1310'); for (let k = 0; k < 3; k++) R(x - 14 + k * 2, 167 - (k % 2), 2, 1, '#e8b545'); E.stands(); }
+      E.stands(185); tavernTable(R, x, 168);
+      // Two lips on the tray. The dice land apart, one on each side of the middle.
+      R(x - 9, 165, 1, 3, '#b37e3a'); R(x + 8, 165, 1, 3, '#b37e3a');
+      for (const d of [-1, 1]) {
+        const u = x + d * (4 + roll) - 2, v = 165 - (cast ? Math.round((4 + d) * Math.sin(Math.PI * t / 0.42)) : 0);
+        const die = () => {
+          R(u, v, 4, 3, '#fff2cc'); R(u, v + 2, 4, 1, '#c0aa86'); R(u, v, 1, 1, '#3f201c'); R(u + 3, v + 1, 1, 1, '#3f201c');
+          if (roll + d > 0) R(u + 2, v, 1, 1, '#3f201c');
+        };
+        if (cast) E.air(die); else die();
+      }
+      for (let k = 0; k < 3; k++) R(x - 14 + k * 2, 167 - (k % 2), 2, 1, '#e8b545'); E.stands(); }
     E.walker(2, 182, 11, { tunic: '#b06a8a', hair: '#3a2a1c', skin: '#d9a57c', apron: '#e8dcc0', item: 'pot', long: true });      // the girl who carries the wine
     for (let i = 0; i < 4; i++) { const p = (T * 0.012 + i / 4) % 1; R(-80 + p * 720, 13 + i * 5, 70, 2, `rgba(226,214,190,${(0.07 * Math.sin(p * Math.PI)).toFixed(3)})`); }      // the smoke of the lamps and the hearth, hanging under the joists
   } },
