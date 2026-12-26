@@ -4613,6 +4613,64 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Province water: a wave breaks at the bank, the ice and the edge of the survey, even on a reflection sheet', () => drawingGame()(function () {
+  newGame();
+  const fog = wildMap().fog, w = WILD.W, wash = prov.wash = new Uint8Array(w * WILD.H);
+  fog.fill(0); fog[0] = 1;
+  const bars = [], c = { fillRect: (x, y, w, h) => bars.push([x, y, w, h]) };
+  wash.fill(255, 7 * w, 8 * w); wash[7 * w + 11] = 0;
+  provRipple(c, 8, 7, 16, '#fff', 1, 3, 4);
+  assert(JSON.stringify(bars) === JSON.stringify([[5, 3, 3, 1], [9, 3, WILD.FOG - 12, 1]]));
+  fog.fill(255); wash.fill(255); bars.length = 0;
+  provRipple(c, -2, 7, 5, '#fff', 1); provRipple(c, w - 1, 7, 6, '#fff', 1);
+  provRipple(c, 10, -1, 4, '#fff', 1); provRipple(c, 10, WILD.H, 4, '#fff', 1);
+  assert(bars.length === 2 && bars[0][0] === 0 && bars[0][2] === 3 && bars[1][2] === 1, 'a wave wraps round the map');
+}));
+
+test('Province water: the sea rolls in, the river follows its bed and rings spread from the rushes until the pools freeze', () => drawingGame()(function () {
+  newGame(); wildMap().fog.fill(255);
+  const wash = prov.wash = new Uint8Array(WILD.W * WILD.H).fill(255);
+  prov.surf = [{ x: 100, y: 80, nx: -1, ny: 0, phase: 0.17, seed: 0.45 }]; prov.rushes = [35, 35];
+  const bars = [], c = { fillRect(x, y, w) { bars.push([x, y, w, this.fillStyle]); } };
+  const crest = [], rings = new Set();
+  for (let i = 0; i < 60; i++) {
+    bars.length = 0; provSurf(c, i / 12, 0, 0, 0);
+    const line = bars.find(b => b[3] === '#f4fff3'); if (line) crest.push(line[0]);
+    bars.length = 0; provPools(c, i / 12, 0, 0); for (const b of bars) rings.add(b[0]);
+  }
+  assert(Math.min(...crest) <= 91 && Math.max(...crest) === 100 && rings.size > 6, 'the water is standing still');
+  const head = t => {
+    bars.length = 0; provCurrent(c, t, 8, 7, [-0.6, 0.8], true);
+    return bars.find(b => b[3] === '#fcfff5');
+  };
+  const time = p => (p + 1 - wildHash(8, 7, 1750)) / (0.85 * (0.8 + wildHash(7, 8, 1760) * 0.4));
+  const up = head(time(0.2)), down = head(time(0.8));
+  assert(down[0] < up[0] && down[1] > up[1], 'the current ran across the river');
+  wash.fill(0); bars.length = 0;
+  for (let i = 0; i < 12; i++) { provSurf(c, i, 0, 0, 1); provPools(c, i, 0, 0); provCurrent(c, i, 8, 7, [0, 1], true); }
+  assert(!bars.length && c.globalAlpha === 1, 'a glint on the ice or a faint map');
+}));
+
+test('Province water: a wake turns with the ship and only the water holds her reflection', () => drawingGame()(function () {
+  newGame(); wildMap().fog.fill(255); prov.overs = [];
+  const wash = prov.wash = new Uint8Array(WILD.W * WILD.H).fill(255);
+  const path = { pts: [{ x: 20, y: 80 }, { x: 80, y: 80 }, { x: 80, y: 140 }], len: [0, 60, 120], total: 120 };
+  const wake = [], c = { fillRect: (x, y) => wake.push([x, y]) }, ship = boatAt(path, 7, 10, 0);
+  provWake(c, 7, ship.along, 11);
+  assert(wake.some(([x, y]) => x < 70 && y < 82) && wake.some(([x, y]) => x < 70 && y > 82), 'no wake on the earlier reach');
+  assert(wake.every(([x, y]) => y < ship.y + 2) && c.globalAlpha === 1, 'the wake ran ahead');
+  const ctx = document.createElement('canvas').getContext('2d'), rows = [];
+  const paint = t => {
+    provRec.begin(); provAt(40, 50, 8, 'flat').afloat = true; provRec.R(35, 39, 10, 10, '#fbde91');
+    rows.length = 0; provRec.paint(ctx, 0, 0, null, t);
+    return JSON.stringify(rows);
+  };
+  paint(0);
+  prov.mirrorCv.getContext('2d').fillRect = function (x, y, w) { rows.push([x, y, w, this.globalAlpha]); };
+  const first = paint(0); assert(rows.length && first !== paint(0.7) && first === paint(0), 'a still reflection or a second clock');
+  wash.fill(0); paint(0); assert(!rows.length, 'the sail reflected on land');
+}));
+
 test('Province ground: eight soils, with the road and the turf changing together across a border', () => drawingGame()(function () {
   const rgb = c => c.slice(1).match(/../g).map(h => parseInt(h, 16));
   assert(PROV_SOIL.length === WILD_REGIONS.length);
