@@ -18,7 +18,7 @@ const EAGLE = { speed: 104, lag: 0.55, turn: 0.07 };
 const prov = { land: null, raf: 0, last: 0, prev: 0, path: null, trail: [], face: 'down', walk: 0, moving: false, mini: 0, saved: 0, camX: 0, camY: 0, hint: 0, big: false, plan: null, night: -1e9, listed: null };
 
 // ---------- the landmarks, as the land paints them ----------
-// The pictures of the forty landmarks on the map are written here, outside the painting of the land (provLandSteps,
+// The pictures of the 43 landmarks on the map are written here, outside the painting of the land (provLandSteps,
 // below), which is long enough without them. It hands them what they are painted with, its brushes: R a block, sh2
 // the shadow under a thing, tree, house (which says where a thing's foot is: house(foot) … house()), and the dabbed,
 // soft and rocky shapes (lmDab, lmSoft, lmSdw, lmRock). And to find each its ground it hands over what it knows of the
@@ -45,7 +45,6 @@ function provMarks(setDown, { R, sh2, tree, house }, { on, GR, HL, SD, MS, FO, b
       provBough(R, x + u - 3, y + v - 1, 4, ['#294e21', '#638521', '#bec638', '#fff398']);
     }
 
-    R(x + 24, y - 6, 1, 9, '#c9b890'); R(x + 27, y - 6, 1, 9, '#c9b890'); R(x + 24, y + 3, 4, 1, '#6b4f2c');      // a swing
   });
   setDown(2, on(GR, $t('province.provMarks.the_home_fields')), 22, $t('province.provMarks.a_villa_in_its_garden'), (x, y) => {
     sh2(x - 2, y + 10, 42); R(x, y - 6, 38, 16, '#e8dcc0'); R(x, y - 6, 38, 1, '#f8f0dc'); R(x - 2, y - 13, 42, 7, '#b5522e'); R(x - 2, y - 13, 42, 1, '#d06a3e'); for (let q = 0; q < 42; q += 5) R(x - 2 + q, y - 13, 1, 7, '#963f22');
@@ -102,7 +101,7 @@ function provMarks(setDown, { R, sh2, tree, house }, { on, GR, HL, SD, MS, FO, b
   });
   setDown(10, (tx, ty) => on([T_SAND, T_GRASS], $t('province.provMarks.the_salt_shore'))(tx, ty) && byWater(tx, ty), 14, $t('province.provMarks.the_beacon'), (x, y) => {
     sh2(x, y + 10, 18); R(x + 2, y + 6, 14, 4, '#8f8a80'); R(x + 2, y + 6, 14, 1, '#b5ad9c'); R(x + 4, y - 24, 9, 30, '#e8e2d2'); R(x + 11, y - 24, 2, 30, '#c9c2ae'); R(x + 4, y - 24, 1, 30, '#f8f4ea');
-    R(x + 4, y - 14, 9, 3, '#a8452e'); R(x + 4, y - 4, 9, 3, '#a8452e'); R(x + 7, y + 1, 3, 5, '#3a2416'); R(x + 2, y - 27, 13, 3, '#8a6a3a'); R(x + 6, y - 32, 5, 5, '#f5c04a'); R(x + 7, y - 34, 3, 3, '#fff0b0');
+    R(x + 4, y - 14, 9, 3, '#a8452e'); R(x + 4, y - 4, 9, 3, '#a8452e'); R(x + 7, y + 1, 3, 5, '#3a2416'); R(x + 2, y - 27, 13, 3, '#8a6a3a');
   });
   setDown(11, on(SD, $t('province.provMarks.the_salt_shore')), 16, $t('province.provMarks.the_bones_of_a_whale'), (x, y) => {
     R(x, y + 5, 30, 2, '#e8e2d2'); R(x - 6, y + 1, 8, 6, '#f1ead8'); R(x - 6, y + 1, 8, 1, '#ffffff'); R(x - 4, y + 4, 2, 2, '#b5ad9c');
@@ -191,8 +190,8 @@ function provMarks(setDown, { R, sh2, tree, house }, { on, GR, HL, SD, MS, FO, b
     R(x + 51, y + 9, 3, 1, '#3a2a1c');
   });
   setDown(27, on(HL, $t('province.provMarks.the_quarry_hills')), 16, $t('province.provMarks.the_lime_kiln'), (x, y) => {
-    sh2(x, y + 10, 22); R(x + 2, y - 4, 16, 14, '#b8ab94'); R(x + 4, y - 8, 12, 4, '#a39a84'); R(x + 6, y - 11, 8, 3, '#8f8676'); R(x + 2, y - 4, 2, 14, '#d8cdb6'); R(x + 7, y + 3, 6, 7, '#2a1c14'); R(x + 8, y + 6, 4, 4, '#e2702a'); R(x + 9, y + 7, 2, 2, '#f5c04a');
-    for (let q = 0; q < 4; q++) R(x + 8 + q * 2, y - 15 - q * 3, 3 + q, 2, `rgba(230,230,225,${(0.55 - q * 0.11).toFixed(2)})`); R(x + 20, y + 6, 6, 4, '#f0ece0'); R(x + 21, y + 5, 4, 1, '#ffffff');
+    sh2(x, y + 10, 22); R(x + 2, y - 4, 16, 14, '#b8ab94'); R(x + 4, y - 8, 12, 4, '#a39a84'); R(x + 6, y - 11, 8, 3, '#8f8676'); R(x + 2, y - 4, 2, 14, '#d8cdb6'); R(x + 7, y + 3, 6, 7, '#2a1c14');
+    R(x + 20, y + 6, 6, 4, '#f0ece0'); R(x + 21, y + 5, 4, 1, '#ffffff');
   });
   setDown(28, on(HL, $t('province.provMarks.the_quarry_hills')), 20, $t('province.provMarks.the_unfinished_columns'), (x, y) => {
     sh2(x - 1, y + 10, 38); for (const [cx, cy, l] of [[0, 4, 22], [6, 8, 26], [14, 0, 18]]) { R(x + cx, y + cy, l, 3, '#e8e4d8'); R(x + cx, y + cy, l, 1, '#f8f6ee'); for (let q = 3; q < l; q += 5) R(x + cx + q, y + cy, 1, 3, '#b8b2a0'); R(x + cx + l - 1, y + cy, 1, 3, '#c4bfae'); }
@@ -206,7 +205,6 @@ function provMarks(setDown, { R, sh2, tree, house }, { on, GR, HL, SD, MS, FO, b
   });
   setDown(18, on(HL, $t('province.provMarks.the_high_fells')), 14, $t('province.provMarks.the_hot_spring'), (x, y) => {
     R(x, y + 2, 22, 8, '#f2efe6'); R(x + 2, y, 18, 2, '#f2efe6'); R(x + 2, y + 3, 18, 6, '#7fd0c8'); R(x + 4, y + 2, 14, 1, '#a8e4dc'); R(x + 6, y + 5, 8, 2, '#5fb8b0'); R(x - 1, y + 10, 24, 1, '#d8d4c8');
-    for (let q = 0; q < 5; q++) R(x + 4 + q * 3, y - 3 - (q % 3) * 3, 2 + (q % 2), 2, `rgba(255,255,255,${(0.5 - (q % 3) * 0.12).toFixed(2)})`);
   });
   setDown(19, on(HL, $t('province.provMarks.the_high_fells')), 14, $t('province.provMarks.the_eagle_rock'), (x, y) => {
     sh2(x, y + 10, 18); for (let q = 0; q < 30; q++) { const w = 2 + Math.round(q * 0.22 + (wildHash(q, 5, 702) - 0.5) * 2); R(x + 8 - w, y - 20 + q, w, 1, q % 6 === 5 ? '#8a929c' : '#a2aab4'); R(x + 8, y - 20 + q, w + 1, 1, '#646c78'); }
@@ -256,7 +254,7 @@ function provMarks(setDown, { R, sh2, tree, house }, { on, GR, HL, SD, MS, FO, b
   });
   // -- anywhere there is a road, far from the town --
   setDown(25, (tx, ty) => on(GR)(tx, ty) && byRoad(tx, ty) && Math.hypot(tx - tx0, ty - ty0) > 45, 14, $t('province.provMarks.the_gallows'), (x, y) => {
-    sh2(x + 2, y + 10, 18); R(x + 4, y - 18, 2, 28, '#5a4326'); R(x + 4, y - 18, 15, 2, '#5a4326'); for (let q = 0; q < 5; q++) R(x + 6 + q, y - 12 + q, 1, 2, '#6b4f2c'); R(x + 16, y - 16, 1, 7, '#c9b890'); R(x + 15, y - 9, 3, 3, '#c9b890'); R(x + 16, y - 8, 1, 1, '#d9b877');
+    sh2(x + 2, y + 10, 18); R(x + 4, y - 18, 2, 28, '#5a4326'); R(x + 4, y - 18, 15, 2, '#5a4326'); R(x + 16, y - 16, 1, 7, '#c9b890');
     R(x + 8, y - 20, 2, 1, '#1c1310'); R(x + 12, y - 20, 2, 1, '#1c1310'); R(x + 1, y + 8, 8, 2, '#6f8a4a');
   });
   setDown(26, (tx, ty) => on(GR)(tx, ty) && ![$t('province.provMarks.the_home_fields')].includes(wildRegion(tx * 10, ty * 10)), 22, $t('province.provMarks.the_broken_aqueduct'), (x, y) => {
@@ -373,7 +371,6 @@ function provMarks(setDown, { R, sh2, tree, house }, { on, GR, HL, SD, MS, FO, b
     sh2(x - 2, y + 10, 44);
     for (let q = 0; q < 22; q++) { const w = Math.round(6 + q * 1.1); R(x + 14 - w, y - 12 + q, w * 2, 1, q < 2 ? '#a9a070' : q % 4 === 3 ? '#8a8258' : '#9c9466'); R(x + 14 + w - Math.round(w * 0.35), y - 12 + q, Math.round(w * 0.35), 1, '#7c7550'); }      // the hill it is cut into
     R(x + 8, y - 2, 12, 12, '#1c1612'); R(x + 9, y - 1, 10, 11, '#2a201a'); R(x + 7, y - 4, 14, 2, '#6b4f2c'); R(x + 7, y - 4, 14, 1, '#8a6a3a'); R(x + 7, y - 2, 2, 12, '#6b4f2c'); R(x + 19, y - 2, 2, 12, '#5a4326');      // the mouth, and its timbers
-    R(x + 13, y + 3, 2, 2, '#f5c04a');                                                                                                                   // a lamp inside
     for (let q = 0; q < 7; q++) R(x + 24 + q, y + 4 - Math.round(q * 0.6), 14 - q, 1, q % 2 ? '#8f8a84' : '#a39e96'); R(x + 24, y + 9, 16, 1, '#6d6858');           // the spoil heap
     R(x + 34, y - 12, 1, 14, '#5a4326'); R(x + 41, y - 12, 1, 14, '#5a4326'); R(x + 33, y - 13, 10, 2, '#6b4f2c'); R(x + 36, y - 11, 4, 3, '#7a5a34'); R(x + 38, y - 8, 1, 8, '#c9b890');      // the windlass over the shaft
     R(x - 2, y + 6, 8, 3, '#5e4426'); R(x - 1, y + 4, 6, 2, '#8f8a84'); R(x - 1, y + 9, 2, 1, '#2a1c14'); R(x + 4, y + 9, 2, 1, '#2a1c14');                            // a cart of ore
@@ -411,6 +408,27 @@ function provAvenue({ R, tree, house }) {
 }
 // What a landmark is dressed with: under its picture (u: the ground it stands on, what lies about it) and over it (o).
 function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
+  // A lit lip and a dark return give the same tiles, thatch and pots their shape at every stop.
+  const tiles = (x, y, w, red) => {
+    R(x, y + 5, w, 1, red ? '#682c1b' : '#49311b');
+    for (let j = 0; j < 2; j++) {
+      const v = y + j * 3;
+      R(x, v, w, 1, red ? '#d36a35' : '#ad7745');
+      for (let q = j; q < w - 1; q += 3) {
+        R(x + q, v, 1, 1, red ? '#f09450' : '#ce9957'); R(x + q + 1, v + 1, 1, 1, red ? '#903820' : '#664023');
+      }
+    }
+  };
+  const reeds = (x, y, w) => {
+    R(x, y, w, 1, '#e1b966'); R(x - 1, y + 4, w + 2, 1, '#5b401f');
+    for (let i = 0; i < w; i += 2) {
+      R(x + i, y + 1, 1, 2 + (i % 3), '#c28c3e'); R(x + i + 1, y + 3, 1, 1 + (i % 3), '#795325');
+    }
+  };
+  const pot = (x, y) => {
+    R(x, y - 3, 4, 3, '#8a3d25'); R(x + 1, y - 4, 2, 3, '#d67237'); R(x, y - 5, 4, 1, '#68311f'); R(x + 1, y - 3, 1, 2, '#ffc170');
+  };
+  const rim = (x, y, w) => { R(x, y, w, 2, '#817662'); R(x, y, w - 1, 1, '#fff1cc'); };
   return {
     'The great oak': {
       u: (x, y) => { lmSoft(x + 18, y + 10, 21, 4, 'rgba(20,40,10,.16)', 5); lmDab(x - 2, y + 7, 36, 6, 9, ['#8a6a3a', '#b89040', '#6b4f2c'], 6); },
@@ -418,6 +436,10 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x + 10, y + 9, 3, 1, '#4a3320'); R(x + 18, y + 9, 4, 1, '#3a2818'); R(x + 14, y + 1, 1, 6, '#3a2818'); R(x + 15, y - 4, 2, 2, '#2a1c14');      // roots, the grain of the bark, a hollow
         R(x + 12, y - 5, 2, 4, '#4a3320'); R(x + 17, y - 6, 3, 2, '#4a3320'); R(x + 19, y - 8, 2, 2, '#4a3320');                                                                                   // the boughs going up into it
         R(x + 4, y + 6, 8, 1, '#a8834a'); R(x + 4, y + 7, 1, 2, '#6b4f2c'); R(x + 11, y + 7, 1, 2, '#6b4f2c');                                                                                      // a bench in its shade
+        // The fork, a little basket of windfalls and the cuts where the ropes bite.
+        for (let i = 0; i < 7; i++) R(x + 17 + i, y - 4 - Math.floor(i / 2), 2, 2, i % 2 ? '#673b1c' : '#724627');
+        R(x + 23, y - 8, 6, 2, '#53301c'); R(x + 23, y - 8, 5, 1, '#aa6330'); R(x + 12, y + 2, 1, 5, '#a9693c'); R(x + 13, y + 6, 1, 2, '#ce9551');
+        R(x + 4, y + 4, 5, 2, '#995727'); R(x + 4, y + 4, 5, 1, '#e3ac4a'); R(x + 5, y + 3, 2, 1, '#b63425'); R(x + 7, y + 2, 1, 2, '#edb43a');
       } },
     'A villa in its garden': {
       u: (x, y) => { lmSoft(x + 19, y + 13, 26, 4, 'rgba(214,204,176,.55)', 8); lmSdw(x + 38, y - 4, 5, 6);
@@ -428,6 +450,12 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         for (const wx of [4, 28]) { R(x + wx - 1, y - 2, 1, 5, '#5a8a6a'); R(x + wx + 5, y - 2, 1, 5, '#5a8a6a'); R(x + wx - 1, y + 3, 7, 1, '#d6ccb8'); }                                  // shutters
         for (const px of [10, 26]) { R(x + px, y + 8, 2, 2, '#b5522e'); R(x + px - 1, y + 5, 4, 3, '#4c7f38'); R(x + px, y + 4, 2, 1, '#69a04a'); }                                          // bay trees in pots
         R(x + 33, y - 17, 3, 5, '#d8cdb6'); R(x + 33, y - 17, 3, 1, '#8f8676'); for (let q = -10; q < 50; q += 6) R(x + q, y + 9, 1, 2, '#8f8676');                                            // a chimney, and the posts of the garden wall
+        tiles(x - 2, y - 13, 42, true); R(x, y - 7, 38, 1, '#692918'); R(x, y - 6, 38, 1, '#bb966e');
+        R(x + 10, y - 5, 18, 1, '#ffecb2'); R(x + 11, y - 4, 16, 1, '#aa4924'); R(x + 18, y, 1, 10, '#733b1f'); R(x + 17, y + 4, 1, 1, '#ffbe4c');
+        for (const q of [1, 27]) {
+          R(x + q, y + 7, 10, 3, '#426029'); R(x + q, y + 6, 9, 2, '#67822d');
+          for (let i = 0; i < 4; i++) { R(x + q + 1 + i * 2, y + 5 + i % 2, 2, 2, '#b42d41'); R(x + q + 1 + i * 2, y + 5 + i % 2, 1, 1, '#ffa58d'); }
+        }
       } },
     'The old arch': {
       u: (x, y) => { R(x + 3, y + 8, 18, 4, 'rgba(196,188,166,.55)'); lmSdw(x + 23, y + 2, 6, 8); lmSdw(x + 6, y + 9, 4, 3); },
@@ -437,15 +465,32 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x + 6, y - 12, 11, 1, '#9a9280'); R(x + 6, y - 11, 1, 3, '#b5aa94'); R(x + 16, y - 11, 1, 3, '#9a9280'); R(x + 7, y - 12, 1, 1, '#d8d2c0'); R(x + 15, y - 12, 1, 1, '#d8d2c0');      // the soffit in shade, and the spring of the vault
         R(x + 21, y - 4, 2, 9, '#5f8f3a'); R(x + 22, y - 9, 1, 5, '#5f8f3a'); R(x + 20, y + 2, 1, 3, '#7aa84a'); R(x + 23, y - 13, 1, 4, '#4f7a30'); R(x + 3, y - 2, 1, 4, '#8f8876'); R(x + 2, y + 1, 1, 2, '#8f8876');      // ivy up one pier, a crack down the other
         R(x + 8, y - 26, 2, 1, '#8a6420'); R(x + 13, y - 26, 2, 1, '#8a6420'); R(x - 3, y + 9, 2, 1, '#6f9a48'); R(x + 24, y + 9, 3, 1, '#6f9a48');
+        // A bronze trophy of arms above the inscription.
+        R(x + 7, y - 22, 9, 1, '#7b4420'); R(x + 10, y - 27, 3, 5, '#c08833'); R(x + 10, y - 28, 3, 1, '#f8c753'); R(x + 11, y - 27, 1, 3, '#fff2a3');
+        for (const d of [-1, 1]) for (let j = 0; j < 4; j++) {
+          R(x + 11 + d * (j + 2), y - 25 - j, 1, 3, '#955422'); R(x + 11 + d * (j + 2), y - 25 - j, 1, 1, '#fad366');
+        }
+        R(x - 1, y - 16, 25, 1, '#ac9065'); R(x + 10, y - 14, 3, 3, '#815526'); R(x + 11, y - 14, 1, 2, '#ffc95b');
       } },
     'The wine press': {
       u: (x, y) => { lmSoft(x + 14, y + 10, 22, 3, 'rgba(120,60,90,.16)', 9); for (let q = 0; q < 5; q++) { R(x - 8 + q * 9, y - 12, 1, 6, '#6b4f2c'); R(x - 10 + q * 9, y - 13, 6, 3, '#557a36'); R(x - 9 + q * 9, y - 11, 1, 1, '#6a3a7a'); R(x - 6 + q * 9, y - 12, 1, 1, '#6a3a7a'); } },      // the vines it serves, behind
       o: (x, y) => {
-        R(x - 2, y - 8, 2, 18, '#6b4f2c'); R(x - 2, y - 8, 1, 18, '#8a6a3a'); R(x + 18, y - 8, 2, 11, '#5a4326'); R(x - 2, y - 9, 22, 1, '#94703f'); for (let q = 0; q < 5; q++) R(x + 8, y - 6 + q * 2, 2, 1, '#94703f');      // the frame, and the thread of the screw
+        R(x - 2, y - 8, 2, 18, '#6b4f2c'); R(x - 2, y - 8, 1, 18, '#8a6a3a'); R(x + 18, y - 8, 2, 11, '#5a4326'); R(x - 2, y - 9, 22, 1, '#94703f');      // the frame
         for (let q = 4; q < 16; q += 4) R(x + q, y + 3, 1, 7, '#9a8f7a'); R(x + 2, y + 9, 14, 1, '#8f8676'); R(x + 5, y + 4, 8, 1, '#9a3a5a'); R(x + 16, y + 8, 3, 1, '#7a2a4a'); R(x + 14, y + 2, 2, 8, 'rgba(0,0,0,.14)');      // the stones of the vat, the must in it, and where it runs out
         for (const bx of [20, 26]) { R(x + bx, y + 3, 5, 1, '#94703f'); R(x + bx + 4, y + 4, 1, 6, '#5e4426'); R(x + bx + 2, y + 6, 1, 1, '#2a1c14'); }
         for (const gx of [-9, -15]) { R(x + gx, y + 6, 5, 4, '#a8834a'); R(x + gx, y + 6, 5, 1, '#c9a763'); R(x + gx + 1, y + 5, 3, 1, '#5a2a4a'); R(x + gx + 2, y + 4, 1, 1, '#7a3a6a'); }      // baskets of grapes waiting
         R(x + 36, y + 5, 3, 5, '#b8703c'); R(x + 37, y + 3, 1, 2, '#b8703c'); R(x + 36, y + 5, 3, 1, '#d08a54'); lmDab(x + 2, y + 10, 18, 2, 5, ['#7a2a4a', '#5a2a4a'], 10);
+        // Threads on the screw, the beam's iron shoes and the staves of the casks.
+        R(x - 2, y - 8, 22, 1, '#d9883b'); R(x + 7, y - 10, 4, 2, '#653118'); R(x + 6, y - 11, 6, 1, '#be8e48');
+        for (let j = 0; j < 4; j++) { R(x + 8, y - 6 + j * 2, 2, 1, '#d18b43'); R(x + 9, y - 5 + j * 2, 1, 1, '#452719'); }
+        for (const q of [-1, 17]) {
+          R(x + q, y - 8, 2, 2, '#483027'); R(x + q, y - 8, 1, 1, '#ffcc5c');
+        }
+        for (const q of [20, 26]) {
+          R(x + q, y + 3, 4, 1, '#d69446'); R(x + q + 1, y + 5, 1, 3, '#b77936'); R(x + q, y + 8, 5, 1, '#4f2d23');
+          R(x + q, y + 1, 4, 2, '#6b2d5c'); R(x + q + 1, y, 2, 2, '#9b5297'); R(x + q, y + 1, 1, 1, '#d087ae');
+        }
+        R(x + 4, y + 8, 10, 1, '#771e37'); R(x + 10, y + 5, 3, 1, '#d35d76');
       } },
     'The fallen colossus': {
       u: (x, y) => { lmSoft(x + 20, y + 10, 30, 3, 'rgba(0,0,0,.14)', 11); R(x + 42, y - 2, 14, 10, '#b5af9b'); R(x + 42, y - 2, 14, 1, '#e4dfcd'); R(x + 54, y - 1, 2, 9, '#8f8a78'); R(x + 41, y + 8, 16, 2, '#a8a290');      // the plinth it stood on
@@ -456,6 +501,14 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x + 7, y - 1, 1, 5, '#6d6858'); R(x + 8, y + 3, 1, 3, '#6d6858'); R(x + 22, y + 5, 8, 1, '#a8a290'); R(x + 24, y + 4, 1, 4, '#8f8a78'); R(x + 20, y + 8, 12, 1, '#8f8a78');          // a crack through the face, and the folds of the robe
         R(x + 16, y - 2, 4, 4, '#c9c3ae'); R(x + 16, y - 2, 4, 1, '#e4dfcd'); R(x + 36, y + 7, 6, 3, '#b5af9b'); R(x + 36, y + 7, 6, 1, '#d8d2c0');
         lmDab(x, y - 2, 32, 11, 7, ['#9aa85a', '#c9b860', '#7a8a4a'], 12); R(x + 13, y + 9, 5, 1, '#6f9a48'); R(x + 30, y + 9, 5, 1, '#6f9a48'); R(x + 46, y + 9, 3, 1, '#6f9a48');
+        // Deep sockets and a chipped nose. The laurel is broken across the brow.
+        R(x, y - 1, 1, 10, '#fff2cf'); R(x + 2, y + 1, 4, 1, '#977953'); R(x + 3, y + 2, 2, 2, '#544537'); R(x + 4, y + 2, 1, 1, '#eadaac');
+        R(x + 6, y + 2, 1, 4, '#ffefc5'); R(x + 5, y + 5, 3, 1, '#937a58'); R(x + 3, y + 7, 4, 1, '#74503b'); R(x + 4, y + 8, 3, 1, '#ffdda3');
+        for (const q of [0, 3, 6, 10]) {
+          R(x + q, y - 4, 3, 2, '#907132'); R(x + q + 1, y - 5, 2, 2, '#e2b450'); R(x + q + 1, y - 5, 1, 1, '#ffe38a');
+        }
+        R(x + 20, y + 4, 5, 1, '#fff1d4'); R(x + 26, y + 5, 4, 1, '#f8e2b4'); R(x + 30, y + 3, 2, 5, '#997549');
+        R(x + 1, y, 9, 1, '#f6e5b8'); R(x + 2, y + 2, 1, 3, '#ab9066'); R(x + 8, y + 2, 2, 2, '#634b33'); R(x + 8, y + 2, 1, 1, '#eadaac');
       } },
     'An old battlefield': {
       u: (x, y) => { lmSoft(x + 18, y + 6, 26, 6, 'rgba(90,70,40,.16)', 13); lmSoft(x + 20, y - 8, 12, 4, '#7fa850', 14); R(x + 12, y - 5, 16, 1, 'rgba(0,0,0,.16)'); for (let q = 0; q < 4; q++) R(x + 17 + q * 2 - (q > 1 ? 1 : 0), y - 13 + (q % 2), 3, 2, q % 2 ? '#a8a290' : '#b8b2a0'); },      // the mound where they were buried, and the cairn on it
@@ -464,6 +517,13 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x + 38, y + 3, 6, 6, '#6b4f2c'); R(x + 39, y + 4, 4, 4, '#8f7a5a'); R(x + 40, y + 5, 2, 2, '#3a2a1c'); R(x + 41, y + 3, 1, 6, '#6b4f2c'); R(x + 38, y + 6, 6, 1, '#6b4f2c');      // a chariot wheel, sunk to the axle
         lmDab(x, y + 4, 36, 7, 8, ['#e8e2d2', '#c1c7cc', '#f1ead8'], 15); R(x + 16, y + 9, 2, 1, '#b98a34'); R(x + 8, y + 9, 3, 1, '#8f8a84'); R(x + 29, y + 4, 1, 3, '#8f8a84');
         lmDab(x - 4, y - 2, 44, 13, 12, ['#c23b2e', '#d8382a'], 16);                                                                                                                           // poppies
+        // Two curved shields sunk in the grass, split by the blows that felled their bearers.
+        for (const [u, v, c] of [[4, 5, '#af331f'], [22, 4, '#305b91']]) {
+          R(x + u, y + v, 5, 5, '#613d25'); R(x + u + 1, y + v - 1, 3, 7, '#d99736'); R(x + u, y + v, 5, 4, c);
+          R(x + u + 2, y + v, 1, 4, '#e2b052'); R(x + u + 1, y + v + 1, 3, 2, '#e2b052'); R(x + u + 2, y + v + 1, 1, 1, '#fff2bf');
+          R(x + u + 4, y + v + 3, 2, 1, '#699236');
+        }
+        R(x + 30, y + 5, 3, 3, '#ebe1c0'); R(x + 30, y + 6, 1, 1, '#734a28'); R(x + 32, y + 6, 1, 1, '#734a28'); R(x + 31, y + 8, 1, 1, '#e8dab3');
       } },
     'The bee garden': {
       u: (x, y) => { lmSoft(x + 15, y + 6, 24, 9, 'rgba(160,190,90,.22)', 17); lmDab(x - 24, y - 4, 58, 20, 30, ['#b9a0e0', '#f2e6a0', '#e8a0c0', '#f4f4f0', '#9a7ad0'], 18);
@@ -473,6 +533,16 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x, y + 7, 30, 1, '#94703f'); R(x - 22, y - 1, 9, 9, '#cdbd94'); R(x - 22, y - 1, 2, 9, '#e0d2ac'); R(x - 23, y - 5, 11, 4, '#9a7a42'); R(x - 23, y - 5, 11, 1, '#b8964e'); R(x - 19, y + 3, 3, 5, '#3a2416');      // the bee-man's hut
         for (let q = 0; q < 7; q++) { R(x - 4 + q * 6, y + 12, 4, 2, '#6f8a5a'); R(x - 3 + q * 6, y + 11, 2, 1, '#9a7ad0'); R(x - 4 + q * 6, y + 12, 1, 1, '#b9a0e0'); }                    // lavender, in a row before them
         R(x - 9, y + 5, 3, 4, '#b8703c'); R(x - 9, y + 5, 3, 1, '#d08a54');
+        for (let i = 0; i < 5; i++) {
+          const u = x + 1 + 6 * i;
+          R(u + 1, y, 3, 1, '#b97730'); R(u + 1, y + 1, 3, 1, '#ffe597');
+          for (const h of [2, 4]) { R(u, y + h, 5, 1, '#f9c558'); R(u + 4, y + h, 1, 2, '#ab6323'); }
+          R(u + 2, y + 5, 1, 2, '#3b200e');
+        }
+        for (let i = 0; i < 9; i++) {
+          const u = x + 3 * i, v = y + 10 + (i * 5) % 3;
+          R(u, v, 1, 2, '#436826'); R(u - 1, v - 1, 3, 1, i % 2 ? '#9c509a' : '#f9f0e1'); R(u, v - 2, 1, 2, '#ffca3e');
+        }
       } },
     'The mill': {
       u: (x, y) => { for (let q = 0; q < 16; q++) { R(x - 18 + q, y + 10 - Math.round(q * 0.1), 1, 3, q % 3 ? '#5a9cc6' : '#8fc3e0'); } R(x - 18, y + 8, 16, 1, '#b5aa94'); R(x - 18, y + 12, 16, 1, '#8f8676'); lmSdw(x + 28, y - 4, 5, 7); },      // the race that brings the water to the wheel
@@ -483,6 +553,10 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x - 6, y + 10, 8, 2, '#e6f3fa'); R(x - 9, y + 12, 6, 1, '#cfe6f2');                                                                                                                                                             // white water off the tail of it
         for (const [sx, sy] of [[29, 6], [32, 7], [30, 3]]) { R(x + sx, y + sy, 4, 3, '#d8c9a0'); R(x + sx, y + sy, 4, 1, '#efe2bc'); R(x + sx + 1, y + sy - 1, 2, 1, '#b8a67c'); }                                                       // sacks of flour by the door
         R(x + 36, y + 4, 2, 6, '#b5ad9c'); R(x + 35, y + 5, 4, 4, '#b5ad9c'); R(x + 36, y + 6, 2, 2, '#6d6858'); R(x + 35, y + 5, 1, 4, '#d6cfbc');                                                                                      // a worn stone, leaned against the wall
+        tiles(x + 8, y - 12, 22);
+        for (const q of [10, 15, 22, 27]) { R(x + q, y - 6, 1, 16, '#684222'); R(x + q, y - 5, 1, 2, '#8c5d34'); }
+        R(x + 10, y + 1, 18, 1, '#704325'); R(x + 17, y + 2, 1, 8, '#a76732'); R(x + 20, y + 5, 1, 1, '#f8c56d'); R(x + 11, y - 4, 3, 4, '#433222');
+        R(x - 2, y - 2, 12, 1, '#b78347'); R(x - 2, y - 1, 1, 10, '#af7335'); R(x, y + 8, 9, 1, '#472918'); R(x - 4, y + 9, 3, 1, '#ccf5fa');
       } },
     'A wreck on the strand': {
       u: (x, y) => { lmSoft(x + 15, y + 8, 22, 4, 'rgba(150,130,90,.3)', 20); R(x - 6, y + 10, 8, 2, '#8fc3e0'); R(x - 5, y + 10, 5, 1, '#cfe6f2'); },      // wet sand under her, and a pool the tide left
@@ -493,6 +567,11 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x + 28, y - 4, 4, 1, '#a39a84'); R(x + 30, y - 3, 3, 3, '#b5ad9c');
         R(x - 8, y + 2, 1, 6, '#3a3a3a'); R(x - 10, y + 7, 5, 1, '#3a3a3a'); R(x - 10, y + 6, 1, 1, '#3a3a3a'); R(x - 6, y + 6, 1, 1, '#3a3a3a'); R(x - 9, y + 1, 3, 1, '#3a3a3a');      // her anchor, in the sand where it was let go
         for (const [ax, ay] of [[34, 6], [38, 8], [36, 3]]) { R(x + ax, y + ay, 2, 3, '#b8703c'); R(x + ax, y + ay, 2, 1, '#d08a54'); } R(x + 41, y + 6, 4, 3, '#7a5a34'); R(x + 41, y + 6, 4, 1, '#94703f');      // what she carried
+        // The prow and a run of red boards still fastened to the ribs.
+        R(x - 1, y - 2, 2, 9, '#603721'); R(x - 3, y - 4, 4, 3, '#733520'); R(x - 3, y - 4, 4, 1, '#df8e3f'); R(x - 2, y - 3, 1, 1, '#fff3c3');
+        R(x, y + 4, 17, 2, '#953921'); R(x + 1, y + 4, 14, 1, '#d56a32'); R(x + 1, y + 7, 26, 1, '#432d20'); R(x + 17, y + 3, 5, 1, '#e6ac51');
+        for (let q = 2; q < 14; q += 4) R(x + q, y + 5, 1, 1, '#ffc955');
+        pot(x + 25, y + 6);
       } },
     'The beacon': {
       u: (x, y) => { lmSdw(x + 14, y - 2, 6, 10); for (const [rx0, ry0, rw] of [[-4, 8, 5], [16, 9, 4], [-1, 10, 3]]) { R(x + rx0, y + ry0, rw, 2, '#8f8a80'); R(x + rx0, y + ry0, rw, 1, '#b5ad9c'); } },
@@ -503,6 +582,10 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x + 6, y, 5, 1, '#c9c2ae'); R(x + 2, y + 9, 14, 1, '#6d6860'); R(x + 5, y + 10, 8, 1, '#b5ad9c');
         R(x + 18, y + 1, 10, 9, '#e8e2d2'); R(x + 18, y + 1, 2, 9, '#f8f4ea'); R(x + 17, y - 3, 12, 4, '#b5522e'); R(x + 17, y - 3, 12, 1, '#d06a3e'); R(x + 21, y + 5, 3, 5, '#3a2416'); R(x + 25, y + 3, 2, 2, '#3a2a1c');      // the keeper's house
         for (let q = 0; q < 3; q++) R(x + 30, y + 8 - q * 2, 5 - q, 2, q % 2 ? '#7a5a34' : '#6b4f2c');                                                                                // and the wood he burns
+        // Iron around the gallery and brackets beneath it.
+        R(x + 1, y - 27, 15, 1, '#4c3623'); R(x + 3, y - 24, 11, 1, '#b79365'); R(x + 5, y - 12, 6, 1, '#872e20'); R(x + 5, y - 2, 6, 1, '#872e20');
+        for (const q of [3, 12]) { R(x + q, y - 26, 2, 2, '#543621'); R(x + q, y - 26, 1, 1, '#f5b542'); }
+        rim(x + 3, y + 6, 12); R(x + 8, y + 3, 1, 3, '#ab632c'); R(x + 17, y + 2, 1, 8, '#b46a3a');
       } },
     'The bones of a whale': {
       u: (x, y) => { for (let q = 0; q < 6; q++) { const hh = 6 + Math.round(Math.sin((q + 0.5) / 6 * Math.PI) * 6); for (let i = 0; i < hh; i += 2) R(x + 6 + q * 4 + i, y + 7 + Math.round(i * 0.4), 2, 1, 'rgba(60,40,10,.14)'); R(x + 6 + q * 4, y + 6 - hh + 2, 1, hh - 2, '#d8d0bc'); } },      // the far ribs, and the shadow of the near ones on the sand
@@ -511,6 +594,14 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x - 12, y + 7, 12, 1, '#f1ead8'); R(x - 13, y + 6, 3, 1, '#f1ead8'); R(x - 11, y + 9, 10, 1, '#e0d8c4'); R(x - 3, y + 2, 2, 2, '#8f8676'); R(x - 6, y + 6, 6, 1, '#d8d0bc'); R(x + 1, y + 2, 1, 4, '#d8d0bc');      // the long jaws, and the socket of the eye
         for (let q = 0; q < 6; q++) R(x + 5 + q * 4, y + 5 - (6 + Math.round(Math.sin((q + 0.5) / 6 * Math.PI) * 6)), 1, 3, '#ffffff');
         R(x + 12, y + 8, 6, 1, '#e2d2a0'); R(x + 24, y + 8, 5, 1, '#e2d2a0'); R(x + 20, y + 9, 2, 1, '#c23b2e'); R(x + 8, y - 8, 2, 1, '#f4f4f0'); R(x + 9, y - 7, 1, 1, '#e3b04a');      // sand blown over it, a crab, a gull
+        // The eye socket, long jaw and knobs along the backbone.
+        R(x - 7, y + 2, 5, 6, '#e7d7b2'); R(x - 7, y + 3, 4, 3, '#75654d'); R(x - 7, y + 3, 4, 1, '#a28f70'); R(x - 11, y + 6, 9, 1, '#fff1d2');
+        R(x - 10, y + 8, 13, 1, '#c4a87d'); R(x - 8, y + 7, 8, 1, '#fff6dd'); R(x - 2, y + 1, 4, 1, '#fff6d7');
+        for (let j = 0; j < 6; j++) {
+          const u = x + 4 + 4 * j, v = y - 1 - Math.round(Math.sin((j + 0.5) * Math.PI / 6) * 6);
+          R(u - 1, v, 2, 1, '#fffdf6'); R(u - 2, v + 1, 1, 3, '#d5bd92');
+          R(u - 1, y + 6, 3, 2, '#b69f77'); R(u - 1, y + 6, 2, 1, '#fffdf6');
+        }
       } },
     "The fishers' huts": {
       u: (x, y) => { lmSoft(x + 18, y + 10, 26, 3, 'rgba(120,100,60,.2)', 22); R(x - 14, y + 8, 12, 3, '#5e4426'); R(x - 14, y + 8, 12, 1, '#8a6a3a'); R(x - 15, y + 9, 1, 1, '#5e4426'); R(x - 2, y + 9, 1, 1, '#5e4426'); R(x - 12, y + 6, 8, 1, '#c9b890'); R(x - 13, y + 11, 12, 1, 'rgba(0,0,0,.2)'); },      // a second boat, hauled out, her oars laid across
@@ -519,6 +610,12 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x + 27, y + 7, 10, 1, '#94703f'); R(x + 29, y + 5, 2, 1, '#d8d2c0'); R(x + 33, y + 5, 3, 1, '#8a6a3a'); R(x + 31, y - 3, 3, 2, '#c9c0aa');
         for (const px of [42, 52]) R(x + px, y - 2, 1, 12, '#6b4f2c'); R(x + 42, y - 1, 11, 1, '#8a6a3a'); R(x + 42, y + 3, 11, 1, '#8a6a3a'); for (let q = 0; q < 5; q++) { R(x + 43 + q * 2, y, 1, 2, q % 2 ? '#c1c7cc' : '#e8e2d2'); R(x + 44 + q * 2 - (q > 3 ? 2 : 0), y + 4, 1, 2, '#c1c7cc'); }      // fish, split and hung to dry
         for (const [bx, by] of [[9, 8], [24, 9], [38, 8]]) { R(x + bx, y + by, 3, 2, '#a8834a'); R(x + bx, y + by, 3, 1, '#c9a763'); } lmDab(x + 24, y + 10, 14, 2, 5, ['#c9a21e', '#c23b2e'], 23);      // baskets, and the floats of a net
+        for (const q of [0, 13]) {
+          reeds(x + q, y - 4, 10);
+          R(x + q, y + 2, 1, 8, '#7f472a'); R(x + q, y + 8, 3, 2, '#366981'); R(x + q + 7, y + 8, 3, 2, '#366981');
+        }
+        R(x + 26, y + 6, 12, 1, '#ffdf91'); R(x + 27, y + 8, 10, 1, '#96402b'); R(x + 31, y, 5, 1, '#eee1ba'); R(x + 31, y + 1, 3, 1, '#c54626');
+        R(x + 1, y + 3, 2, 1, '#c74e28'); R(x + 14, y + 3, 2, 1, '#366991');
       } },
     'The charcoal burners': {
       u: (x, y) => { lmSoft(x + 10, y + 7, 20, 6, 'rgba(30,26,22,.3)', 24); for (const [lx, ly] of [[-12, 3], [-12, 7]]) { R(x + lx, y + ly, 10, 3, '#7a5a34'); R(x + lx, y + ly, 10, 1, '#94703f'); for (let q = 0; q < 10; q += 3) R(x + lx + q, y + ly + 1, 2, 2, '#c9a763'); } },      // black ground, and the cordwood stacked ready
@@ -528,6 +625,14 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x + 21, y - 4, 8, 1, '#7a6a52'); R(x + 23, y + 5, 3, 5, '#2a1c14'); R(x + 27, y + 4, 1, 6, '#5e4426');
         for (const [sx, sy] of [[30, 6], [33, 7], [31, 3]]) { R(x + sx, y + sy, 3, 3, '#2a2620'); R(x + sx, y + sy, 3, 1, '#4a443a'); }                                          // sacks of what they make
         R(x - 4, y - 4, 4, 3, '#8a6a3a'); R(x - 4, y - 4, 4, 1, '#c9a763'); R(x - 2, y - 8, 1, 4, '#6b4f2c'); R(x - 3, y - 9, 3, 1, '#8f8a84'); R(x + 36, y + 2, 1, 8, '#6b4f2c'); R(x + 35, y + 1, 3, 1, '#8f8a84');      // an axe in a stump, a rake
+        // The ends of the cordwood catch the light. Turf peels back from the vent.
+        R(x + 5, y, 10, 2, '#4a5732'); R(x + 7, y - 2, 6, 1, '#877044'); R(x + 8, y - 2, 4, 1, '#241f18');
+        for (let q = 0; q < 4; q++) {
+          R(x + 2 + q * 4, y + 3 + q % 2, 2, 1, '#796440'); R(x + 3 + q * 3, y + 5 + q % 2, 1, 3, '#211c19');
+        }
+        for (let j = 0; j < 3; j++) for (let q = 0; q < 3; q++) {
+          R(x + 20 + 3 * q - j % 2, y + 4 + 2 * j, 2, 2, '#ad6b38'); R(x + 20 + 3 * q - j % 2, y + 4 + 2 * j, 2, 1, '#e9a85e');
+        }
       } },
     "The hunters' lodge": {
       u: (x, y) => { lmSoft(x + 12, y + 10, 22, 3, 'rgba(150,126,82,.4)', 26); lmSdw(x + 24, y - 4, 4, 6); },
@@ -538,6 +643,18 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x - 10, y - 2, 1, 12, '#6b4f2c'); R(x - 3, y - 2, 1, 12, '#6b4f2c'); R(x - 10, y - 2, 8, 1, '#6b4f2c'); R(x - 8, y, 4, 7, '#b8905a'); R(x - 8, y, 4, 1, '#d0a870'); R(x - 7, y + 2, 2, 3, '#a07848');                 // a hide stretched on a frame
         R(x + 30, y - 6, 1, 16, '#6b4f2c'); R(x + 30, y - 6, 8, 1, '#6b4f2c'); R(x + 33, y - 5, 2, 5, '#8a6a4a'); R(x + 36, y - 5, 2, 4, '#b8a890'); R(x + 33, y, 2, 1, '#5e4426');                                         // game hung up out of reach
         R(x + 4, y + 9, 3, 2, '#7a6a52'); R(x + 3, y + 8, 2, 2, '#7a6a52'); R(x + 6, y + 10, 1, 1, '#3a2a1c');                                                                                                         // a dog asleep by the door
+        // Split shingles, the ends of the logs and a branching rack over the door.
+        for (let q = 0; q < 10; q++) {
+          R(x + 2 * q + 1, y - 8, 2, 1, q % 2 ? '#88715a' : '#b68a5b'); R(x + 2 * q + 2, y - 5, 1, 2, '#5a412a');
+        }
+        for (const d of [-1, 1]) {
+          for (let q = 0; q < 4; q++) {
+            R(x + 11 + (2 + q) * d, y - 1 - q, 2, 2, '#eed3a2');
+            R(x + 11 + 10 * d, y - 2 + 3 * q, 2, 2, '#bc7a42');
+          }
+          R(x + 11 + 3 * d, y - 5, 1, 3, '#fff2be');
+        }
+        R(x + 10, y - 1, 3, 3, '#fff0cd'); R(x + 11, y + 1, 1, 2, '#af8852');
       } },
     'A burnt village': {
       u: (x, y) => { lmSoft(x + 18, y + 6, 28, 7, 'rgba(40,34,28,.22)', 27); lmDab(x - 4, y, 46, 12, 12, ['#8a8478', '#b5aea4', '#5a544c'], 28); },      // ash, lying where it fell
@@ -548,6 +665,13 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x + 40, y + 3, 6, 5, '#8f8a80'); R(x + 40, y + 3, 6, 1, '#b5aea4'); R(x + 41, y + 4, 4, 3, '#1c2a30'); R(x + 39, y - 3, 1, 7, '#2a241e'); R(x + 46, y - 3, 1, 7, '#2a241e'); R(x + 39, y - 3, 8, 1, '#2a241e');      // the well
         R(x - 8, y - 8, 2, 18, '#1c1612'); R(x - 11, y - 6, 3, 1, '#1c1612'); R(x - 6, y - 10, 4, 1, '#1c1612'); R(x - 10, y - 2, 2, 1, '#1c1612');                                                                  // a tree that burned with it
         for (const [gx, gy] of [[5, 10], [18, 11], [33, 10], [-4, 9], [26, 11]]) { R(x + gx, y + gy, 1, 2, '#6f9a48'); R(x + gx + 1, y + gy, 1, 1, '#8ab04a'); }                                                    // and green coming up through it
+        // The cut ends of the rafters are pale against the charcoal.
+        for (const q of [0, 13, 28]) {
+          for (let j = 0; j < 5; j++) { R(x + q + j, y - 2 - j, 2, 2, '#41302a'); R(x + q + j, y - 3 - j, 1, 1, '#958071'); }
+          R(x + q, y - 1, 1, 9, '#785748'); R(x + q + 2, y + 4, 5, 1, '#544032'); R(x + q, y + 8, 4, 1, '#806753');
+          R(x + q + 2, y + 9, 6, 1, '#a6957b');
+        }
+        R(x + 19, y - 10, 3, 12, '#61483b'); R(x + 19, y - 9, 1, 10, '#ae8868'); R(x + 18, y - 11, 5, 2, '#41332e'); R(x + 18, y - 11, 3, 1, '#c09d7e');
       } },
     'The lime kiln': {
       u: (x, y) => { lmSoft(x + 12, y + 9, 24, 4, 'rgba(240,236,224,.4)', 29); for (let i = 0; i < 10; i++) R(x - 10 + i, y + 9 - i, 12 - i, 1, i % 2 ? '#a89a78' : '#b8a888'); R(x - 10, y + 10, 12, 1, 'rgba(0,0,0,.2)'); },      // lime dust on everything, and the ramp they charge it from
@@ -556,6 +680,13 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x + 6, y + 2, 8, 1, '#8f8676'); R(x + 6, y + 3, 1, 7, '#8f8676'); R(x + 13, y + 3, 1, 7, '#8f8676'); R(x + 5, y - 12, 10, 1, '#6d6658'); R(x + 7, y - 11, 6, 1, '#2a1c14');                                                                            // the arch of the draw-hole, and the black of its throat
         for (const [cx, cy, cw] of [[-12, 4, 4], [-8, 6, 3], [-13, 7, 5]]) { R(x + cx, y + cy, cw, 3, '#d8d4c6'); R(x + cx, y + cy, cw, 1, '#f0ece0'); }                                                                                                    // stone waiting to be burned
         R(x + 20, y + 4, 4, 1, '#ffffff'); R(x + 26, y + 8, 5, 2, '#f0ece0'); R(x + 28, y + 5, 3, 4, '#8a6a3a'); R(x + 28, y + 5, 3, 1, '#a8834a'); R(x + 31, y + 6, 4, 1, '#6b4f2c'); R(x + 28, y + 9, 2, 2, '#3a2a1c');                                    // and a barrow for what comes out
+        // Iron hoops clasp the drum. The coals are laid in only while the kiln is in use.
+        rim(x + 5, y - 11, 10); R(x + 6, y - 9, 8, 1, '#534337'); R(x + 4, y - 6, 12, 1, '#654b36');
+        for (const q of [-3, 1]) {
+          R(x + 2, y + q, 16, 2, '#564435'); R(x + 3, y + q, 13, 1, '#86603c');
+          for (const i of [4, 9, 14]) R(x + i, y + q, 1, 1, '#dfb271');
+        }
+        R(x + 7, y + 3, 6, 7, '#302016'); R(x + 8, y + 2, 4, 2, '#382319'); R(x + 9, y + 1, 2, 2, '#dbbf8c'); R(x + 8, y + 9, 4, 1, '#655142');
       } },
     'The unfinished columns': {
       u: (x, y) => { lmSoft(x + 16, y + 9, 26, 3, 'rgba(232,226,208,.4)', 30); R(x - 10, y - 8, 22, 7, '#cfc5a8'); R(x - 10, y - 8, 22, 1, '#f1ead6'); R(x - 10, y - 2, 22, 1, '#9c9278'); R(x - 6, y - 6, 14, 3, '#e2d9c0'); R(x - 6, y - 6, 14, 1, '#ffffff'); for (let q = -4; q < 8; q += 4) R(x + q, y - 6, 1, 3, '#b9ae90'); lmSdw(x + 34, y - 2, 4, 8); },      // the bed of rock, with one still lying in it uncut
@@ -564,6 +695,14 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x + 31, y - 9, 1, 18, '#d8d4c6'); R(x + 33, y - 10, 1, 20, '#b8b2a0'); R(x + 29, y - 13, 6, 3, '#e8e4d8'); R(x + 29, y - 13, 6, 1, '#ffffff'); R(x + 34, y - 13, 1, 3, '#b8b2a0'); R(x + 29, y + 8, 6, 2, '#d8d4c6'); R(x + 29, y + 8, 6, 1, '#f8f6ee');      // the one they stood up: its flutes, and the block left rough for the capital
         for (const lx of [8, 16, 24]) { R(x + lx, y + 11, 3, 1, '#6b4f2c'); R(x + lx, y + 11, 1, 1, '#94703f'); }                                                                                                                                               // the rollers it was moving on
         R(x + 38, y + 5, 5, 4, '#e8e4d8'); R(x + 38, y + 5, 5, 1, '#ffffff'); R(x + 42, y + 6, 1, 3, '#b8b2a0'); R(x + 37, y + 3, 1, 3, '#5a5a5a'); R(x + 36, y + 2, 3, 1, '#8f8a84'); lmDab(x - 4, y + 9, 40, 3, 8, ['#f8f6ee', '#c4bfae'], 31);                      // a mallet left on a block, and chips
+        // Timber rollers, rope slings and the first flutes cut into the upright.
+        for (const [u, v, length] of [[0, 4, 22], [6, 8, 26], [14, 0, 18]]) {
+          R(x + u, y + v + 2, length, 1, '#b6a687');
+          for (const q of [u + 4, u + length - 6]) {
+            R(x + q - 2, y + v + 3, 5, 1, '#765032'); R(x + q, y + v, 2, 3, '#986334'); R(x + q, y + v, 1, 2, '#efc06e');
+          }
+        }
+        R(x + 32, y - 9, 1, 15, '#b29972'); R(x + 34, y - 7, 1, 16, '#846b54'); R(x + 29, y - 10, 6, 1, '#c7a677');
       } },
     'The watchtower': {
       u: (x, y) => { lmSdw(x + 16, y - 6, 6, 14); for (let q = -8; q < 30; q += 4) if (q < 2 || q > 16) { R(x + q, y + 8, 3, 3, '#8f8a80'); R(x + q, y + 8, 3, 1, '#b5aea4'); } },      // a ring of wall round its foot
@@ -574,6 +713,12 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x + 14, y - 23, 3, 2, '#3a3a3a'); R(x + 15, y - 21, 1, 3, '#3a3a3a'); R(x + 14, y - 24, 3, 1, '#e2702a');                                                                                                  // the iron basket they light at night
         R(x + 18, y + 1, 10, 8, '#7a5a34'); R(x + 17, y - 2, 12, 3, '#5a4a3a'); R(x + 17, y - 2, 12, 1, '#7a6a52'); R(x + 20, y + 3, 6, 6, '#2a1c14'); R(x + 21, y + 5, 3, 2, '#8a6a4a'); R(x + 23, y + 4, 2, 2, '#8a6a4a');      // a lean-to for the horse
         R(x - 6, y + 2, 1, 7, '#5a4326'); R(x - 5, y + 2, 4, 1, '#5a4326'); R(x - 4, y + 3, 2, 3, '#c1c7cc');
+        // The ladder reaches the lookout's hatch above the doorway.
+        R(x + 3, y - 18, 14, 2, '#625b50'); R(x + 3, y - 18, 14, 1, '#e4d5b2'); R(x + 6, y - 14, 1, 12, '#b5ab91');
+        R(x + 10, y - 6, 4, 4, '#3c3027'); R(x + 9, y - 2, 6, 1, '#60391d');
+        for (const q of [10, 13]) R(x + q, y - 2, 1, 12, '#714629');
+        for (let q = 0; q < 12; q += 2) R(x + 10, y - 2 + q, 4, 1, '#dea55e');
+        R(x + 5, y - 21, 1, 2, '#ded0ad'); R(x + 9, y - 21, 2, 1, '#f2eacb');
       } },
     'The hot spring': {
       u: (x, y) => { lmSoft(x + 14, y + 7, 24, 6, 'rgba(236,232,220,.5)', 32); },
@@ -582,6 +727,10 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         for (const [px, py, pw] of [[22, 6, 7], [27, 9, 8], [33, 11, 6]]) { R(x + px - 1, y + py, pw + 2, 3, '#f2efe6'); R(x + px, y + py, pw, 2, '#7fd0c8'); R(x + px, y + py, pw - 2, 1, '#a8e4dc'); R(x + px - 1, y + py + 3, pw + 2, 1, '#d8d4c8'); }      // it runs off down the slope from basin to basin
         for (const [sx, sy] of [[-5, 7], [-2, 10], [24, 2]]) { R(x + sx, y + sy, 4, 3, '#a2aab4'); R(x + sx, y + sy, 4, 1, '#c8ced6'); }
         R(x - 8, y + 2, 1, 6, '#6b4f2c'); R(x - 8, y + 2, 5, 1, '#6b4f2c'); R(x - 7, y + 3, 3, 3, '#f1ead8'); R(x - 3, y + 2, 1, 6, '#6b4f2c');                                                                  // somebody's linen, on a rail
+        // Mineral ledges, clear at the lip and deep blue in the hollow.
+        R(x + 1, y + 1, 11, 1, '#e3d2aa'); R(x + 14, y + 1, 7, 1, '#d5c39d'); R(x + 2, y + 3, 3, 1, '#b7f5ee'); R(x + 7, y + 3, 9, 1, '#44aeae');
+        R(x + 9, y + 4, 6, 1, '#31979c'); R(x + 14, y + 7, 6, 1, '#c7f6ed'); R(x + 5, y + 8, 8, 1, '#dafaf8'); R(x - 1, y + 9, 8, 1, '#fffdf4');
+        R(x + 13, y + 10, 9, 1, '#ac9269'); R(x + 17, y + 9, 5, 1, '#fff3d2'); R(x + 22, y + 9, 3, 1, '#7ccec1'); R(x + 23, y + 10, 2, 2, '#aff3ed');
       } },
     'The eagle rock': {
       u: (x, y) => { lmSdw(x + 14, y - 2, 6, 12); for (let q = 0; q < 16; q++) { const w = 1 + Math.round(q * 0.3); R(x + 20 - w, y - 6 + q, w, 1, '#a2aab4'); R(x + 20, y - 6 + q, w + 1, 1, '#646c78'); } },      // a lesser crag beside the great one
@@ -590,6 +739,12 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x + 7, y - 20, 1, 7, '#e8e2d2'); R(x + 6, y - 15, 1, 3, '#e8e2d2'); R(x + 4, y - 22, 9, 1, '#5e4426'); R(x + 3, y - 23, 2, 1, '#8a6a3a'); R(x + 12, y - 23, 2, 1, '#8a6a3a');                            // the white below the nest, and the sticks of it
         R(x + 2, y - 4, 4, 3, '#2d5236'); R(x + 3, y - 6, 2, 2, '#3a6442'); R(x + 4, y - 1, 1, 2, '#4a3320'); R(x + 13, y + 2, 3, 2, '#2d5236'); R(x + 14, y, 1, 2, '#3a6442');                                // a pine or two, holding on
         lmDab(x - 4, y + 7, 30, 4, 9, ['#a2aab4', '#7d8692', '#c8ced6'], 34); R(x + 1, y + 9, 3, 1, '#efe8d8'); R(x + 3, y + 8, 1, 1, '#efe8d8');                                                                  // scree, and what the eagles dropped
+        // A ledge of split slate under the sticks of the eyrie.
+        R(x + 2, y - 21, 12, 2, '#485160'); R(x + 2, y - 21, 8, 1, '#c2c6bf'); R(x + 5, y - 24, 2, 2, '#b67835'); R(x + 10, y - 23, 3, 1, '#dd9e53');
+        R(x + 9, y - 26, 1, 2, '#443022'); R(x + 10, y - 25, 2, 1, '#f0a934'); R(x + 7, y - 25, 1, 2, '#744321');
+        for (let q = 0; q < 6; q++) {
+          R(x + 5 - Math.floor(q / 2), y - 17 + q * 3, 3, 1, '#d1d2c1'); R(x + 9, y - 16 + q * 3, 2, 2, '#484f5b');
+        }
       } },
     'The ring of stones': {
       u: (x, y) => { lmSoft(x + 16, y + 3, 12, 5, 'rgba(160,150,100,.25)', 35); for (let an = 0; an < Math.PI * 2; an += 0.5) R(Math.round(x + 16 + Math.cos(an) * 9), Math.round(y + 4 + Math.sin(an) * 4), 1, 1, an % 1 ? '#f4f4f0' : '#c9a21e'); R(x + 36, y + 8, 9, 3, '#a8a290'); R(x + 36, y + 8, 9, 1, '#c9c3ae'); R(x + 36, y + 11, 10, 1, 'rgba(0,0,0,.2)'); },      // the ground trodden inside it, a ring of pale caps in the grass, and one stone long fallen
@@ -597,6 +752,16 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         const cx = x + 16, cy = y + 3;
         for (let q = 0; q < 9; q++) { const an = q / 9 * Math.PI * 2 + 0.3, sx = Math.round(cx + Math.cos(an) * 15), sy = Math.round(cy + Math.sin(an) * 7), hh = 6 + (q * 3) % 4; R(sx + 1, sy - hh + 1, 1, hh, '#8a8474'); if (q % 2) R(sx - 1, sy - hh, 2, 1, '#8aa04a'); if (q % 3 === 0) R(sx, sy - hh + 3, 1, 2, '#6d6858'); for (let i = 0; i < 4; i++) R(sx + 2 + i, sy + 1 + Math.round(i * 0.4), 2, 1, 'rgba(0,0,0,.10)'); }
         R(cx + 11, cy - 14, 8, 1, '#c9c3ae'); R(cx + 11, cy - 11, 8, 1, '#6d6858'); R(cx - 4, cy + 2, 8, 1, '#6d6858'); R(cx - 2, cy - 1, 2, 1, '#c23b2e'); R(cx + 1, cy - 1, 2, 1, '#f2e6a0'); R(cx - 1, cy - 2, 1, 1, '#6f9a48');      // the lintel, and what was left on the altar this morning
+        // The sun on the altar, and paired cuts on the stones that flank it.
+        house(y + 6);
+        rim(x + 11, y + 2, 10); R(x + 13, y + 4, 6, 2, '#6b5642'); R(x + 15, y + 3, 2, 3, '#c78c32'); R(x + 15, y + 3, 1, 1, '#ffe386');
+        house();
+        for (const q of [0, 4, 6, 8]) {
+          const a = q / 9 * Math.PI * 2 + 0.3, u = cx + Math.round(Math.cos(a) * 15), v = cy + Math.round(Math.sin(a) * 7), up = 6 + (q * 3) % 4;
+          house(v + 1);
+          R(u - 1, v - up, 1, up, '#f1dfb7'); R(u, v - up + 2, 2, 1, '#7a5137'); R(u, v - up + 4, 2, 1, '#935739');
+          house();
+        }
       } },
     "The giant's table": {
       u: (x, y) => { lmSdw(x + 24, y - 8, 6, 10); for (let an = 0; an < Math.PI * 2; an += 0.45) { const sx = Math.round(x + 12 + Math.cos(an) * 22), sy = Math.round(y + 7 + Math.sin(an) * 5); R(sx, sy, 3, 2, an % 0.9 < 0.45 ? '#9a9484' : '#857f70'); R(sx, sy, 3, 1, '#bdb8a8'); } },      // the kerb of the cairn that once covered it
@@ -604,6 +769,13 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x + 7, y - 5, 9, 15, 'rgba(0,0,0,.3)'); R(x + 6, y - 6, 1, 16, '#6d6858'); R(x + 16, y - 5, 1, 15, '#a8a290'); R(x + 20, y - 5, 1, 15, '#5f5a4c');      // the dark of the chamber between the uprights
         R(x - 2, y - 7, 28, 1, '#8a8474'); R(x + 22, y - 11, 4, 6, 'rgba(0,0,0,.14)'); lmDab(x - 1, y - 11, 26, 4, 8, ['#c9a23a', '#8aa04a', '#d8d2c0', '#e0b050'], 36); R(x + 4, y - 12, 4, 1, '#6f9a48'); R(x + 19, y - 12, 3, 1, '#86b058');      // lichen, gold and grey, on the capstone
         R(x + 10, y - 9, 1, 1, '#6d6858'); R(x + 14, y - 8, 1, 1, '#6d6858'); R(x + 3, y + 2, 2, 1, '#bdb8a8'); R(x + 17, y + 4, 2, 1, '#6d6858'); lmDab(x - 8, y + 6, 40, 6, 12, ['#b070c0', '#9a5aa8', '#c890d0'], 37);                          // cups cut in it, and heather all round
+        // Faults in the capstone and heather growing out of the joints.
+        R(x - 1, y - 10, 25, 1, '#cdbf9f'); R(x, y - 6, 24, 1, '#5d5648'); R(x + 14, y - 10, 1, 2, '#756952'); R(x + 15, y - 8, 2, 1, '#716451');
+        for (const q of [0, 17]) {
+          R(x + q, y - 12, 6, 2, '#6d8236'); R(x + q + 1, y - 13, 3, 2, '#93a442');
+          R(x + q, y - 13, 2, 1, '#ac5785'); R(x + q + 3, y - 14, 1, 2, '#e997c4');
+        }
+        R(x + 5, y - 4, 2, 11, '#685f51'); R(x + 16, y - 4, 1, 10, '#bbb394');
       } },
     'The needle': {
       u: (x, y) => { for (let i = 0; i < 20; i++) R(x + 8 + i * 2, y + 9 + Math.round(i * 0.35), 3, 1, 'rgba(0,0,0,.10)'); R(x - 2, y + 7, 15, 4, '#8f8876'); R(x - 2, y + 7, 15, 1, '#b5af9b'); R(x, y + 5, 11, 2, '#a8a290'); R(x, y + 5, 11, 1, '#cfc9b6'); R(x + 9, y + 5, 2, 6, '#6d6858'); },      // its long shadow, and the steps it stands on
@@ -612,6 +784,11 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         for (let q = 0; q < 5; q++) R(x + 4, y - 20 + q * 5, 1, 2, '#857f70'); lmDab(x + 3, y - 10, 4, 14, 4, ['#8aa04a', '#c9a23a'], 38);                              // more of what is cut on it, and lichen low down
         R(x + 2, y - 3, 7, 1, '#c23b2e'); R(x + 8, y - 2, 1, 4, '#c23b2e'); R(x + 2, y - 7, 7, 1, '#f1ead8'); R(x + 2, y - 6, 1, 3, '#f1ead8');                            // ribbons tied round it by those who came asking
         R(x - 1, y + 9, 3, 2, '#b8703c'); R(x - 1, y + 9, 3, 1, '#d08a54'); R(x + 10, y + 9, 2, 1, '#c23b2e'); R(x + 4, y + 10, 2, 1, '#f2e6a0'); R(x + 7, y + 10, 1, 1, '#e8a0c0');
+        R(x + 2, y - 22, 7, 1, '#78512a'); R(x + 3, y - 23, 5, 1, '#d99a27'); R(x + 4, y - 25, 3, 2, '#f5be35'); R(x + 5, y - 26, 1, 3, '#fff197');
+        for (const v of [-19, -14, -10, 1, 5]) {
+          R(x + 4, y + v, 3, 1, '#624b38'); R(x + 5, y + v + 1, 1, 1, '#875720'); R(x + 4, y + v + 2, 2, 1, '#f3e0ac');
+        }
+        rim(x + 2, y + 8, 7);
       } },
     'The drowned temple': {
       u: (x, y) => { lmSoft(x + 15, y + 8, 26, 6, '#2e4842', 39); lmSoft(x + 15, y + 8, 20, 4, '#28403a', 40); },
@@ -621,6 +798,12 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x + 2, y + 10, 26, 1, '#587a78'); R(x + 5, y + 12, 20, 1, '#48686a'); R(x + 13, y + 7, 5, 2, '#b5aa94'); R(x + 13, y + 7, 5, 1, '#d8d2c0'); R(x + 32, y + 4, 6, 3, '#c9c2ae'); R(x + 32, y + 4, 6, 1, '#e8e2d2'); R(x + 33, y + 7, 5, 1, '#587a78');      // its steps, under water, and what has fallen
         for (const [rx0, ry0] of [[-4, 3], [-2, 5], [30, 8], [36, 9], [34, 1]]) { R(x + rx0, y + ry0 - 4, 1, 5, '#8a9a4a'); R(x + rx0 + 1, y + ry0 - 3, 1, 4, '#6a7a3a'); R(x + rx0, y + ry0 - 5, 1, 1, '#5a4326'); }                                              // reeds
         R(x + 6, y + 11, 3, 1, '#5f8f4a'); R(x + 21, y + 9, 3, 1, '#5f8f4a'); R(x + 22, y + 9, 1, 1, '#f4d0d8'); R(x + 34, y - 4, 1, 4, '#f4f4f0'); R(x + 35, y - 5, 2, 1, '#f4f4f0'); R(x + 34, y, 1, 3, '#3a3a3a');                                                // lilies, and a heron fishing off the fallen stone
+        // The bell below the last lintel, and the green line of the flood.
+        R(x + 24, y - 12, 1, 4, '#66432a'); R(x + 23, y - 9, 3, 3, '#a47836'); R(x + 22, y - 6, 5, 1, '#d5a44b'); R(x + 23, y - 9, 1, 3, '#ffdd7a'); R(x + 24, y - 5, 1, 1, '#edc260');
+        for (const q of [1, 9, 18, 26]) {
+          R(x + q, y + 3, 4, 2, '#6e8863'); R(x + q - 1, y + 5, 6, 1, '#739c91'); R(x + q, y + 5, 2, 1, '#c9e9cc');
+        }
+        rim(x + 16, y - 15, 14);
       } },
     'The causeway': {
       u: (x, y) => { lmSoft(x + 16, y + 9, 24, 4, '#2e4842', 41); for (let q = 0; q < 9; q++) R(x + q * 4, y + 8 + Math.round(Math.sin(q * 0.9) * 2), 3, 1, 'rgba(0,0,0,.25)'); },
@@ -630,6 +813,13 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x + 6, y + 12, 10, 2, '#3a322a'); R(x + 6, y + 12, 10, 1, '#5a4a3a'); R(x + 5, y + 12, 1, 1, '#3a322a'); R(x + 16, y + 11, 1, 2, '#3a322a'); R(x + 9, y + 10, 1, 2, '#8a7a5a');                                                                                // a punt tied under it
         for (const [rx0, ry0] of [[-6, 6], [-4, 9], [38, 8], [40, 5], [22, 13]]) { R(x + rx0, y + ry0 - 4, 1, 5, '#8a9a4a'); R(x + rx0 + 1, y + ry0 - 3, 1, 4, '#6a7a3a'); R(x + rx0, y + ry0 - 5, 1, 1, '#5a4326'); }
         R(x + 33, y - 8, 3, 1, '#4a4038'); R(x - 4, y - 5, 3, 2, '#7a2a20');
+        for (let q = 0; q < 9; q++) {
+          const u = x + q * 4, v = y + 4 + Math.round(Math.sin(q * 0.9) * 2);
+          R(u, v, 3, 1, '#d7c79f'); R(u, v + 2, 3, 1, '#564531');
+          if (!(q % 2)) { R(u + 1, v - 6, 1, 6, '#795037'); R(u, v - 6, 3, 1, '#e8b465'); }
+          else R(u, v + 5, 4, 1, '#5a8982');
+        }
+        R(x + 32, y - 9, 5, 1, '#503320'); R(x + 33, y - 10, 3, 1, '#a86a30'); R(x + 32, y - 5, 5, 1, '#785229');
       } },
     'The bog oak': {
       u: (x, y) => { lmSoft(x + 14, y + 9, 20, 4, '#2e4842', 42); lmDab(x - 2, y + 7, 32, 5, 9, ['#5a7a3a', '#4a6a34', '#7a8a4a'], 43); },      // black water standing round its foot, and the green on it
@@ -638,6 +828,16 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x + 14, y - 14, 1, 22, '#241e18'); R(x + 13, y - 2, 1, 4, '#57493c'); R(x + 15, y + 2, 1, 4, '#57493c');
         for (const [mx, my, ml] of [[6, -15, 4], [22, -18, 5], [8, -7, 3], [21, -11, 4], [10, -20, 3], [19, -22, 3]]) { R(x + mx, y + my, 1, ml, '#7a8a6a'); R(x + mx + 1, y + my, 1, ml - 1, '#5f6f52'); }            // grey moss hanging from every bough
         R(x + 4, y - 17, 1, 3, '#7a2a20'); R(x + 24, y - 20, 1, 3, '#d8d2c0'); R(x + 17, y - 12, 1, 3, '#c9a21e'); R(x + 11, y + 6, 2, 2, '#efe8d8'); R(x + 12, y + 7, 1, 1, '#2a1c14');                              // rags tied on it, and a skull set in the roots
+        // Split bark, long fingers of moss and roots showing above black water.
+        R(x + 12, y - 15, 1, 18, '#877451'); R(x + 15, y - 9, 1, 17, '#1e221e');
+        for (const d of [-1, 1]) {
+          for (let i = 0; i < 9; i++) {
+            R(x + 13 + d * (i + 1), y + 4 + Math.floor(i * 0.6), 2, 2, '#332922');
+            R(x + 13 + d * (i + 1), y + 3 + Math.floor(i * 0.6), 1, 1, '#746448');
+          }
+          for (const i of [3, 5, 6]) R(x + 14 + d * i, y - 11 - i, 1, 3 + (i * 2) % 5, i === 5 ? '#8ca341' : '#526f37');
+        }
+        R(x + 11, y, 6, 1, '#a03623'); R(x + 13, y, 3, 1, '#f4aa48'); R(x + 9, y + 10, 7, 1, '#a0b492');
       } },
     'The huts on stilts': {
       u: (x, y) => { lmSoft(x + 18, y + 9, 26, 5, '#2e4842', 44); for (const [hx, hy] of [[0, 0], [14, -3], [26, 1]]) for (let q = 0; q < 3; q++) R(x + hx + 1 + (q % 2), y + hy + 11 + q, 7, 1, 'rgba(138,122,90,.22)'); },      // the water under them, and the huts again in it
@@ -647,6 +847,13 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x + 9, y, 6, 1, '#8a7a5a'); R(x + 23, y + 1, 4, 1, '#8a7a5a'); for (let q = 0; q < 4; q++) R(x + 10 + q * 4 - (q > 1 ? 2 : 0), y - 1 + (q % 2), 1, 3, q % 2 ? '#c1c7cc' : '#e8e2d2');                    // a rail along the walk, and fish hung from it
         R(x + 38, y + 5, 4, 5, '#8a7a52'); R(x + 38, y + 5, 4, 1, '#a89a70'); R(x + 39, y + 7, 2, 1, '#544628'); R(x + 4, y + 10, 8, 1, '#8a7a5a'); R(x + 7, y + 7, 1, 3, '#a39270');                              // a trap of withies, and the pole of the canoe
         for (const [rx0, ry0] of [[-6, 8], [-3, 11], [40, 12], [44, 9]]) { R(x + rx0, y + ry0 - 4, 1, 5, '#8a9a4a'); R(x + rx0 + 1, y + ry0 - 3, 1, 4, '#6a7a3a'); }
+        for (const [dx, dy] of [[0, 0], [14, -3], [26, 1]]) {
+          const u = x + dx, v = y + dy;
+          reeds(u, v - 8, 9); R(u, v + 3, 10, 1, '#cc8a47'); R(u + 1, v - 3, 1, 6, '#c4a066');
+          R(u + 7, v - 3, 1, 6, '#51311b');
+          for (let i = 0; i < 5; i++) R(u + 2 + i, v + 5 + i, 1, 2, '#976337');
+        }
+        R(x + 9, y + 3, 6, 1, '#e0ae5b'); R(x + 10, y + 5, 3, 1, '#f0bd76'); R(x + 10, y + 8, 3, 1, '#f0bd76');
       } },
     'The wolf stone': {
       u: (x, y) => { lmSdw(x + 14, y + 2, 5, 8); for (let an = 0; an < Math.PI * 2; an += 0.6) { const sx = Math.round(x + 9 + Math.cos(an) * 14), sy = Math.round(y + 8 + Math.sin(an) * 4); R(sx, sy, 2, 2, '#8a8a86'); R(sx, sy, 2, 1, '#a8a8a2'); } },      // small stones set round it by somebody
@@ -655,6 +862,11 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x + 6, y - 1, 7, 1, '#66665f'); R(x + 7, y + 2, 1, 1, '#efe8d8'); R(x + 9, y + 2, 1, 1, '#efe8d8'); R(x + 11, y + 2, 1, 1, '#efe8d8'); R(x + 8, y - 2, 3, 1, '#4a4a46'); R(x + 9, y - 1, 1, 2, '#2a241e');      // the muzzle, and the teeth
         for (const [cx, cy] of [[4, 4], [5, 6], [4, 8]]) R(x + cx, y + cy, 3, 1, '#66665f'); for (let q = 0; q < 3; q++) R(x + 12 + (q % 2), y + 4 + q * 2, 2, 1, '#a8a8a2');                                                // old marks cut down its flanks
         lmDab(x + 3, y - 10, 11, 18, 6, ['#6f8a5a', '#8aa06a', '#5a7248'], 45); R(x + 1, y + 9, 4, 1, '#efe8d8'); R(x + 16, y + 9, 3, 1, '#efe8d8'); R(x + 18, y + 8, 1, 1, '#efe8d8'); R(x + 20, y + 6, 2, 3, '#7a2a20');      // moss, bones, and a rag on a stick
+        // The line of the brows leaves both sockets clear after dark.
+        R(x + 5, y - 12, 1, 5, '#d5c9a8'); R(x + 12, y - 13, 2, 1, '#cabfa6'); R(x + 13, y - 11, 1, 4, '#514f47');
+        R(x + 5, y - 6, 3, 1, '#c8c1ae'); R(x + 6, y - 5, 3, 1, '#48463f'); R(x + 10, y - 5, 4, 1, '#464742'); R(x + 11, y - 6, 3, 1, '#c5baa0');
+        R(x + 8, y - 2, 3, 3, '#c6bda4'); R(x + 7, y, 5, 2, '#47443e'); R(x + 8, y + 1, 3, 2, '#282723'); R(x + 7, y + 3, 1, 2, '#eee4ce'); R(x + 11, y + 3, 1, 2, '#e3d9c0');
+        for (let j = 0; j < 3; j++) R(x + 16 + 2 * j, y + 3 + j, 1, 4, '#69685c');
       } },
     "The shepherds' fold": {
       u: (x, y) => { R(x + 1, y - 2, 24, 10, 'rgba(150,126,82,.4)'); lmDab(x + 2, y - 1, 22, 8, 8, ['#8a6a3a', '#c9a763', '#6b4f2c'], 46); },      // the ground inside, trodden bare
@@ -664,15 +876,25 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x + 2, y - 3, 6, 2, '#d9c070'); R(x + 2, y - 3, 6, 1, '#e6d088'); R(x + 3, y - 1, 1, 2, '#6b4f2c'); R(x + 6, y - 1, 1, 2, '#6b4f2c'); R(x + 18, y + 6, 5, 2, '#6b4f2c'); R(x + 19, y + 6, 3, 1, '#6fa8c8');                                      // a rack of hay, and the trough
         for (let q = 27; q < 35; q += 2) R(x + q, y - 8, 1, 2, '#7a5e30'); R(x + 27, y - 6, 8, 1, '#6b5028'); R(x + 32, y - 5, 2, 7, 'rgba(60,40,20,.14)'); R(x + 28, y - 6, 1, 8, '#e0d2ac');
         R(x + 36, y + 6, 4, 2, '#3a322c'); R(x + 39, y + 5, 2, 2, '#3a322c'); R(x + 40, y + 4, 1, 1, '#3a322c'); R(x + 36, y + 8, 1, 1, '#2a1c14'); R(x + 38, y + 8, 1, 1, '#2a1c14'); R(x + 35, y - 4, 1, 12, '#8a6a3a'); R(x + 35, y - 5, 2, 1, '#8a6a3a');      // the dog, and a crook leaned by the door
+        house(y + 2); reeds(x + 28, y - 10, 6); R(x + 28, y - 5, 1, 7, '#845631'); R(x + 33, y - 5, 1, 7, '#704525'); house();
+        // The hurdle lifts out between two posts.
+        house(y + 11);
+        for (const q of [4, 14]) { R(x + q, y + 5, 2, 6, '#754022'); R(x + q, y + 5, 2, 1, '#efc881'); }
+        for (const q of [6, 9]) { R(x + 6, y + q, 8, 2, '#613e26'); R(x + 6, y + q, 8, 1, '#b07a37'); }
+        for (let i = 0; i < 4; i++) R(x + 6 + i * 2, y + 9 - i, 2, 1, '#dda557');
+        house();
       } },
     'The gallows': {
       u: (x, y) => { lmSoft(x + 9, y + 9, 16, 3, 'rgba(110,90,60,.4)', 47); lmSdw(x + 6, y + 6, 14, 5); },
       o: (x, y) => {
         R(x - 2, y + 5, 16, 5, '#6b4f2c'); R(x - 2, y + 5, 16, 1, '#94703f'); for (let q = 0; q < 16; q += 4) R(x - 2 + q, y + 6, 1, 4, '#4a3620'); R(x - 2, y + 9, 16, 1, '#3a2a1c'); R(x + 14, y + 7, 3, 3, '#5a4326'); R(x + 17, y + 9, 3, 1, '#5a4326');      // the scaffold under it, and the steps up
         R(x + 4, y - 18, 1, 23, '#7a5a34'); R(x + 4, y - 19, 15, 1, '#7a5a34'); R(x + 18, y - 18, 1, 3, '#5a4326'); for (let q = 0; q < 4; q++) R(x + 3 - q, y + 1 + q, 1, 2, '#5a4326');                                                                    // a second brace, on the other side
-        R(x + 15, y - 9, 3, 1, '#8a7a5a'); R(x + 15, y - 7, 3, 1, '#8a7a5a'); R(x + 14, y - 9, 1, 4, '#8a7a5a'); R(x + 18, y - 9, 1, 4, '#8a7a5a');                                                                                                          // the cage
         R(x + 22, y - 4, 1, 14, '#5a4326'); R(x + 20, y - 4, 6, 4, '#d8c9a0'); R(x + 21, y - 3, 4, 1, '#8a6a3a'); R(x + 21, y - 1, 3, 1, '#8a6a3a');                                                                                                        // a board, with what he did written on it
         R(x + 8, y + 10, 2, 1, '#efe8d8'); R(x + 11, y + 11, 3, 1, '#efe8d8'); R(x - 4, y + 10, 2, 2, '#efe8d8'); R(x - 4, y + 11, 1, 1, '#2a1c14');
+        R(x + 3, y - 19, 17, 1, '#ac713a'); R(x + 4, y - 17, 1, 25, '#97602e'); R(x + 6, y - 16, 12, 1, '#40291c'); R(x + 4, y - 18, 1, 1, '#f6d287'); R(x + 16, y - 18, 1, 2, '#f0c169');
+        for (let j = 0; j < 6; j++) R(x + 6 + j, y - 10 - j, 1, 2, '#5c3b24');
+        R(x + 2, y - 4, 6, 6, '#e4bb71'); R(x + 3, y - 3, 4, 4, '#ffe3a1'); R(x + 4, y - 3, 2, 1, '#56301b'); R(x + 3, y - 1, 3, 1, '#945a33'); R(x + 6, y + 1, 1, 1, '#b02b21');
+        R(x - 3, y + 7, 14, 1, '#c18740'); R(x - 4, y + 9, 17, 1, '#482e1e');
       } },
     'The broken aqueduct': {
       u: (x, y) => { lmSdw(x + 28, y - 8, 5, 10); lmDab(x + 26, y + 5, 22, 6, 12, ['#c9c2ae', '#b5ad9c', '#e4dfcd'], 48); },
@@ -682,6 +904,16 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x + 1, y - 19, 27, 1, '#6fa8c8'); R(x + 3, y - 19, 3, 1, '#9ccbe8'); R(x + 14, y - 19, 4, 1, '#9ccbe8'); R(x, y - 21, 28, 1, '#f8f4ea'); R(x + 28, y - 20, 2, 1, '#6fa8c8');                                                                   // water still running in what is left of the channel
         for (const [bx, by, bw] of [[31, 3, 5], [35, 6, 6], [42, 5, 4], [45, 8, 5], [30, 8, 3]]) { R(x + bx, y + by, bw, 3, '#c9c2ae'); R(x + bx, y + by, bw, 1, '#e4dfcd'); R(x + bx + bw - 1, y + by + 1, 1, 2, '#a39a84'); }                           // where the rest of it lies
         R(x + 25, y - 12, 2, 9, '#5f8f3a'); R(x + 26, y - 16, 1, 4, '#5f8f3a'); R(x + 37, y - 6, 2, 3, '#7aa84a'); R(x + 1, y - 2, 1, 6, '#5f8f3a'); R(x + 28, y + 9, 6, 2, '#5a9cc6'); R(x + 29, y + 9, 3, 1, '#b4d6ea');                              // ivy, and the pool the leak has made
+        // Two surviving brick arches, with the teeth of a third where the water escapes.
+        for (const q of [4, 16]) for (let j = 0; j < 8; j++) {
+          const v = y - 15 + Math.round((j - 3.5) ** 2 / 4);
+          R(x + q + j, v, 1, 2, j % 2 ? '#a6522c' : '#c37746'); R(x + q + j, v + 2, 1, 1, '#754329');
+        }
+        for (const q of [0, 12, 24]) {
+          rim(x + q - 1, y - 11, 6);
+          for (const h of [-7, 1, 8]) R(x + q, y + h, 4, 1, '#ac8762');
+        }
+        R(x + 27, y - 15, 3, 2, '#ad6940'); R(x + 29, y - 14, 2, 1, '#8b492a');
       } },
     'The salt pans': {
       u: (x, y) => { lmSoft(x + 22, y + 3, 30, 11, 'rgba(184,162,106,.5)', 49); R(x - 12, y - 1, 12, 2, '#6fa8c8'); R(x - 12, y - 1, 12, 1, '#b4d6ea'); R(x - 12, y - 2, 12, 1, '#a08a52'); R(x - 12, y + 1, 12, 1, '#a08a52'); },      // the channel that lets the sea in
@@ -691,6 +923,13 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x - 8, y - 8, 7, 7, '#6b4f2c'); R(x - 7, y - 7, 5, 5, '#3a6a80'); R(x - 5, y - 8, 1, 7, '#8a6a3a'); R(x - 8, y - 5, 7, 1, '#8a6a3a'); R(x - 9, y - 1, 9, 1, '#5e4426');                                                           // the wheel that lifts the water
         R(x + 46, y - 4, 2, 3, '#e0d2ac'); R(x + 45, y - 11, 11, 1, '#d0c070'); R(x + 53, y - 8, 2, 7, 'rgba(60,40,20,.14)'); for (const [sx, sy] of [[57, -3], [60, -2], [58, -6]]) { R(x + sx, y + sy, 4, 3, '#d8c9a0'); R(x + sx, y + sy, 4, 1, '#efe2bc'); }      // sacks of it by the store
         R(x + 30, y + 11, 1, 5, '#8a6a3a'); R(x + 28, y + 11, 5, 1, '#8a6a3a'); R(x + 12, y + 11, 6, 1, '#8a6a3a'); R(x + 12, y + 12, 1, 2, '#6b4f2c');                                                                                      // a rake, and a board to scrape with
+        // A sluice along the bank feeds each bed in turn.
+        R(x - 1, y - 7, 44, 2, '#42797a'); R(x, y - 7, 41, 1, '#7fc2c8');
+        for (let i = 0; i < 4; i++) {
+          const u = x + 1 + 11 * i;
+          R(u, y - 8, 3, 4, '#83522d'); R(u, y - 8, 3, 1, '#edb660'); R(u + 1, y - 6, 1, 3, '#85ccdb');
+          R(u, y + 7, 6, 1, '#edffff'); R(u + 4, y + 6, 3, 1, '#ffffff'); R(u + 6, y + 8, 2, 1, '#cfe2df');
+        }
       } },
     'The sacred grove': {
       u: (x, y) => { lmSoft(x + 19, y + 6, 14, 5, 'rgba(196,188,166,.4)', 51); for (const [sx, sy] of [[17, 11], [20, 13], [17, 15], [21, 17]]) { R(x + sx, y + sy, 4, 2, '#b8b0a0'); R(x + sx, y + sy, 4, 1, '#d8d2c0'); } },      // the way in, stone by stone
@@ -699,6 +938,10 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x + 19, y - 8, 3, 9, '#d8d2c0'); R(x + 19, y - 8, 1, 9, '#f0e8d6'); R(x + 21, y - 8, 1, 9, '#a39a84'); R(x + 18, y - 11, 5, 3, '#d8d2c0'); R(x + 18, y - 11, 5, 1, '#f0e8d6'); R(x + 19, y - 10, 1, 1, '#6d6858'); R(x + 21, y - 10, 1, 1, '#6d6858'); R(x + 18, y - 12, 5, 1, '#5f8f3a');      // the god of the place, on his post, crowned with leaves
         for (const [bx, by] of [[11, 8], [27, 8]]) { R(x + bx, y + by, 3, 2, '#b8703c'); R(x + bx, y + by, 3, 1, '#d08a54'); R(x + bx + 1, y + by - 1, 1, 1, '#f1ead8'); }                                                                                    // bowls of milk
         lmDab(x + 2, y + 4, 36, 8, 8, ['#f4f4f0', '#c9a21e', '#b9a0e0'], 52); R(x + 6, y + 9, 2, 1, '#f4f4f0'); R(x + 7, y + 8, 1, 1, '#f4f4f0'); R(x + 31, y + 10, 2, 1, '#f4f4f0'); R(x + 5, y + 10, 1, 1, '#b5522e'); R(x + 33, y + 10, 1, 1, '#b5522e');      // flowers, and two white doves
+        // The cords pass behind the god. The loose ends move in the wind.
+        for (const d of [-1, 1]) for (let i = 0; i < 8; i++) R(x + 20 + d * (4 + 2 * i), y - 9 - Math.floor(i * i / 12), 2, 1, '#c09551');
+        R(x + 18, y - 12, 5, 1, '#96b141'); R(x + 20, y - 13, 1, 2, '#ffce4e'); R(x + 16, y + 6, 7, 1, '#8b4430'); R(x + 19, y + 5, 1, 3, '#ffce4e');
+        rim(x + 13, y + 9, 14);
       } },
     'The white temple': {
       u: (x, y) => { lmSoft(x + 18, y + 10, 30, 4, 'rgba(240,236,224,.5)', 53); lmSdw(x + 34, y - 10, 6, 12); },
@@ -708,6 +951,14 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x + 12, y - 21, 12, 2, '#e8e4d8'); R(x + 16, y - 22, 4, 1, '#e8e4d8'); R(x + 14, y - 20, 2, 1, '#c4bfae'); R(x + 18, y - 21, 1, 2, '#c4bfae'); R(x + 21, y - 20, 2, 1, '#c4bfae'); R(x + 2, y - 14, 32, 1, '#c4bfae');                      // figures in the gable
         for (const sx of [-4, 37]) { R(x + sx, y + 4, 4, 6, '#e0dccf'); R(x + sx, y + 4, 4, 1, '#ffffff'); R(x + sx + 1, y - 3, 2, 7, '#f0ece0'); R(x + sx + 1, y - 5, 2, 2, '#f8f6ee'); R(x + sx + 3, y - 2, 1, 4, '#c4bfae'); }                    // a figure on a plinth to either side of the steps
         for (let q = 0; q < 3; q++) R(x + 14 + q, y + 4 + q * 2, 8 - q * 2, 1, '#c4bfae'); R(x + 14, y + 13, 8, 1, 'rgba(60,54,40,.25)'); R(x + 16, y + 9, 4, 1, '#7a2a20');
+        // Flutes, painted capitals and the gold disc in the pediment.
+        R(x + 3, y - 13, 30, 1, '#925337'); R(x + 4, y - 12, 28, 1, '#997956');
+        for (let q = 0; q < 6; q++) {
+          const u = x + 4 + q * 5 + (q > 2 ? 1 : 0);
+          R(u - 1, y - 12, 5, 1, '#f2c565'); R(u, y - 11, 3, 1, '#be873b'); R(u, y - 10, 1, 13, '#fffef0');
+          R(u + 2, y - 10, 1, 13, '#bfa581'); R(u - 1, y + 3, 5, 1, '#fffae8');
+        }
+        R(x + 12, y - 19, 12, 2, '#934325'); R(x + 16, y - 20, 4, 4, '#db922c'); R(x + 17, y - 20, 2, 3, '#ffe67e'); R(x + 18, y - 1, 1, 5, '#c2852f');
       } },
     'The barrow of kings': {
       u: (x, y) => { lmSoft(x + 24, y + 9, 34, 5, 'rgba(40,60,20,.22)', 54); lmSoft(x + 24, y + 13, 12, 3, 'rgba(196,188,166,.45)', 55); },      // the ditch round it, and the forecourt worn pale
@@ -717,6 +968,16 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x + 19, y, 1, 1, '#6d6858'); R(x + 19, y + 3, 1, 1, '#6d6858'); R(x + 29, y + 1, 1, 1, '#5f5a4c'); R(x + 29, y + 4, 1, 1, '#5f5a4c'); R(x + 20, y - 5, 2, 1, '#6d6858'); R(x + 24, y - 5, 2, 1, '#6d6858'); R(x + 28, y - 5, 2, 1, '#6d6858'); R(x + 16, y - 3, 17, 1, '#8f8876');      // what is cut on the door-stones and the lintel
         R(x + 22, y - 2, 5, 11, 'rgba(0,0,0,.35)'); R(x + 9, y - 5, 1, 14, '#8f8876'); R(x + 40, y - 3, 1, 12, '#6d6858');
         for (const [sx, sy] of [[20, 11], [25, 12], [22, 14], [27, 15]]) { R(x + sx, y + sy, 4, 2, '#b8b2a0'); R(x + sx, y + sy, 4, 1, '#d8d2c0'); } R(x + 17, y + 9, 2, 2, '#b8703c'); R(x + 30, y + 9, 2, 2, '#b8703c');                                    // flags laid up to the door, and jars left there
+        // A corbelled mouth, with the king's crown over the entrance.
+        house(y + 9);
+        rim(x + 15, y - 6, 19); rim(x + 18, y - 8, 13); rim(x + 20, y - 10, 9);
+        R(x + 21, y - 6, 7, 3, '#745233'); R(x + 22, y - 5, 5, 1, '#f8bc40');
+        for (const q of [22, 24, 26]) R(x + q, y - 6, 1, 1, '#ffe89a');
+        for (const q of [18, 28]) {
+          R(x + q + 2, y - 3, 1, 12, '#685946');
+          for (const h of [0, 4, 8]) R(x + q, y + h, 2, 1, '#847052');
+        }
+        house();
       } },
     'The fort': {
       u: (x, y) => { lmSoft(x + 24, y - 1, 34, 16, 'rgba(70,60,30,.22)', 57); lmSoft(x + 24, y - 1, 30, 14, 'rgba(110,96,60,.2)', 58); },      // the ditch dug round it
@@ -726,6 +987,15 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x + 22, y - 2, 4, 2, '#3a342c'); R(x + 23, y - 3, 2, 1, '#e2702a'); R(x + 20, y - 1, 1, 1, '#8f8a84'); R(x + 27, y - 1, 1, 1, '#8f8a84'); for (const sx of [8, 12, 36, 40]) { R(x + sx, y + 3, 2, 3, sx % 8 ? '#a8261c' : '#c9a21e'); R(x + sx, y + 3, 2, 1, '#e8e2d2'); }                          // the cook-fire, and shields stacked by the gate
         R(x + 17, y - 5, 15, 1, '#94703f'); R(x + 21, y + 1, 7, 9, '#5a4326'); R(x + 24, y + 1, 1, 9, '#3a2a1c'); for (let q = 2; q < 9; q += 3) R(x + 21, y + q, 7, 1, '#3a2a1c');                                                                                                                           // the gate itself, shut
         for (const [hx, c] of [[52, '#8a6a4a'], [59, '#6f5a48'], [55, '#b8a890']]) { const hy = hx === 55 ? 9 : 5; R(x + hx, y + hy + 4, 6, 1, 'rgba(0,0,0,.2)'); R(x + hx, y + hy, 5, 3, c); R(x + hx + 4, y + hy - 2, 2, 3, c); R(x + hx + 1, y + hy + 3, 1, 1, '#3a2a1c'); R(x + hx + 3, y + hy + 3, 1, 1, '#3a2a1c'); } R(x + 51, y + 3, 14, 1, '#6b4f2c');      // horses on a picket line outside
+        for (const q of [0, 40]) {
+          for (const h of [-20, 4]) {
+            R(x + q - 2, y + h, 10, 2, '#663418'); R(x + q - 2, y + h, 10, 1, '#c06f34');
+            R(x + q - 1, y + h - 1, 8, 1, '#eb9e53'); R(x + q + 1, y + h - 2, 4, 1, '#8b3c1f');
+            R(x + q + 2, y + h + 3, 2, 3, '#281f16');
+          }
+        }
+        R(x + 17, y - 3, 15, 1, '#dc8a41'); R(x + 20, y - 1, 8, 2, '#4a2d1a'); R(x + 22, y - 4, 4, 5, '#9f281c'); R(x + 23, y - 3, 2, 3, '#f3b73f');
+        for (const q of [4, 32]) for (let j = 0; j < 6; j++) R(x + q + j * 2, y + 6, 1, 4, '#986333');
       } },
     'The old arena': {
       u: (x, y) => { lmSoft(x + 22, y + 2, 30, 13, 'rgba(120,110,70,.2)', 59); },
@@ -736,6 +1006,20 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         house(cy + 13); R(cx - 3, cy + 9, 7, 4, '#c9c2ae'); R(cx - 3, cy + 9, 7, 1, '#f0e8d6'); R(cx - 1, cy + 10, 3, 3, '#2a241e'); R(cx - 4, cy + 8, 9, 1, '#d8d2c0'); house();                                                                                                                                                       // the gate the men came in by
         lmDab(cx - 13, cy - 5, 26, 10, 10, ['#c8bc8c', '#98905c', '#6f9a48'], 60); R(cx - 6, cy - 1, 1, 4, '#8a6a3a'); R(cx - 7, cy - 1, 3, 1, '#8a6a3a'); R(cx + 3, cy + 2, 5, 2, '#f1ead8'); R(cx + 7, cy + 1, 2, 2, '#f1ead8'); R(cx + 3, cy + 4, 1, 1, '#2a1c14'); R(cx + 6, cy + 4, 1, 1, '#2a1c14');      // a post still in the sand, and a sheep grazing where men died
         for (const [bx, by] of [[-8, 11], [44, 6], [47, 9], [-6, -6]]) { R(x + bx, y + by, 4, 3, '#c9c2ae'); R(x + bx, y + by, 4, 1, '#e8e2d2'); } R(x + 12, y - 12, 3, 1, '#6f9a48'); R(x + 36, y - 9, 2, 3, '#5f8f3a');
+        // Daylight through the empty arcade. The openings follow the curve of the back row.
+        for (let i = -3; i <= 3; i++) {
+          const u = x + 22 + i * 5, v = y - 10 + Math.round(i * i * 0.5);
+          house(v + 1);
+          R(u - 2, v - 12, 5, 13, '#dac9a4'); R(u - 2, v - 13, 5, 1, '#f5e6c4');
+          for (const h of [5, 11]) {
+            R(u - 2, v - h - 1, 5, 1, '#b1a184'); R(u - 1, v - h + 1, 3, 4, '#786552'); R(u, v - h, 1, 4, '#594838');
+            R(u - 2, v - h + 1, 1, 4, '#fff0c9');
+          }
+          if (i === 2 || i === -3) {
+            R(u - 1, v - 14, 4, 2, '#859839'); R(u + 1, v - 12, 2, 7, '#648240'); R(u + 2, v - 6, 1, 3, '#445e2a');
+          }
+          house();
+        }
       } },
     'The ferry': {
       u: (x, y) => { lmSoft(x + 8, y + 10, 16, 3, 'rgba(150,126,82,.4)', 61); lmSdw(x + 14, y, 4, 6); for (let q = 0; q < 9; q++) R(x + 23 + q * 2, y + 11, 2, 1, 'rgba(0,20,40,.25)'); },
@@ -744,6 +1028,62 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x + 22, y + 5, 18, 1, '#c9a763'); for (const px of [22, 30, 39]) { R(x + px, y + 2, 1, 4, '#5a4326'); R(x + px, y + 1, 1, 1, '#8a6a3a'); } R(x + 22, y + 3, 18, 1, '#8a7a5a'); R(x + 39, y - 2, 1, 4, '#5a4326'); R(x + 38, y - 4, 3, 2, '#f5c04a');      // a rail along the jetty, and a lamp at the end of it
         for (const [bx, by] of [[24, 3], [27, 4]]) { R(x + bx, y + by, 3, 3, '#7a5a34'); R(x + bx, y + by, 3, 1, '#94703f'); R(x + bx, y + by + 1, 3, 1, '#3a2a1c'); } R(x - 6, y + 6, 6, 1, '#a8834a'); R(x - 6, y + 7, 1, 3, '#6b4f2c'); R(x - 1, y + 7, 1, 3, '#6b4f2c');      // casks waiting to cross, and a bench for those who are
         for (const [rx0, ry0] of [[16, 12], [20, 13], [14, 14]]) { R(x + rx0, y + ry0 - 4, 1, 5, '#8a9a4a'); R(x + rx0 + 1, y + ry0 - 3, 1, 4, '#6a7a3a'); R(x + rx0, y + ry0 - 5, 1, 1, '#5a4326'); } R(x + 17, y - 9, 3, 1, '#5a4326');
+        tiles(x - 1, y - 8, 16);
+        R(x, y - 2, 1, 12, '#704425'); R(x + 13, y - 2, 1, 12, '#704425'); R(x, y + 3, 14, 1, '#73452b'); R(x + 4, y + 3, 6, 1, '#ae6637');
+        R(x + 17, y - 9, 8, 1, '#623719'); R(x + 21, y - 7, 2, 2, '#fac342'); R(x + 20, y - 5, 4, 1, '#ffe58c'); R(x + 21, y - 3, 1, 1, '#5e3318');
+        for (const q of [22, 30, 38]) { R(x + q, y + 6, 1, 4, '#472f1c'); R(x + q, y + 6, 1, 1, '#ffe293'); }
+      } },
+    'The great quarry': {
+      o: (x, y) => {
+        // Chisel slots in the benches. The wedges are iron with pale struck faces.
+        for (const [u, v, n] of [[2, -23, 7], [-4, -14, 4], [23, -13, 4], [25, -4, 5]]) {
+          for (let j = 0; j < n; j++) {
+            const bx = x + u + j * 3;
+            R(bx, y + v, 1, 2, '#746552'); R(bx - 1, y + v - 1, 2, 1, '#fff3d6');
+          }
+        }
+        R(x + 24, y + 4, 7, 1, '#b09672'); R(x + 26, y + 5, 1, 4, '#967859'); R(x + 33, y + 1, 2, 2, '#ae7a38'); R(x + 34, y + 2, 6, 1, '#78401d');
+      } },
+    'The great waterfall': {
+      o: (x, y) => {
+        // Wet steps behind the two falls and two little tongues of white water where the main fall strikes.
+        for (const [u, v] of [[10, -26], [18, -18], [5, -8], [18, -5]]) {
+          R(x + u, y + v, 4, 2, '#40586a'); R(x + u, y + v, 3, 1, '#90abb6');
+        }
+        R(x + 12, y - 25, 2, 10, '#729bb6'); R(x + 13, y - 11, 6, 1, '#fffef3'); R(x + 9, y - 6, 1, 9, '#6caccc'); R(x + 7, y + 5, 3, 1, '#fffdfa');
+        R(x + 18, y + 6, 5, 1, '#fffcf1'); R(x + 5, y + 7, 5, 1, '#b9e8f8'); R(x + 21, y + 8, 4, 1, '#b9e8f8'); R(x + 15, y + 10, 4, 1, '#336986');
+      } },
+    'The silver mine': {
+      o: (x, y) => {
+        // A vein of silver, raking shores and the chain of the hanging lamp.
+        for (let j = 0; j < 10; j++) {
+          const u = x + 17 + j, v = y - 9 + Math.floor(j * 0.6);
+          R(u, v, 2, 3, '#66625b'); R(u, v, 1, 1, j % 3 ? '#d4e5e6' : '#fffdf2');
+        }
+        for (const d of [-1, 1]) for (let j = 0; j < 4; j++) R(x + 13 + (j + 1) * d, y - 2 + j, 2, 2, '#986335');
+        R(x + 6, y - 5, 16, 1, '#c48c4d'); R(x + 8, y - 2, 1, 12, '#a8713e'); R(x + 13, y - 2, 1, 5, '#735739'); R(x + 12, y + 2, 4, 1, '#b78943'); R(x + 12, y + 5, 4, 1, '#ad7431');
+        for (const q of [0, 4, 26, 29, 32, 36]) { R(x + q, y + 5 - q % 3, 3, 2, '#75726f'); R(x + q, y + 5 - q % 3, 2, 1, '#d2dfde'); }
+      } },
+    'The posting station': {
+      o: (x, y) => {
+        tiles(x - 2, y - 15, 30, true); R(x - 2, y - 9, 30, 1, '#632a17'); R(x, y - 8, 26, 1, '#aa8155'); R(x, y, 26, 1, '#7c3422');
+        for (const q of [0, 8, 16, 25]) { R(x + q, y - 7, 1, 17, '#84512c'); R(x + q, y + 8, 1, 2, '#503927'); }
+        for (const q of [3, 11, 19]) {
+          R(x + q - 1, y - 6, 6, 1, '#9f6435'); R(x + q - 1, y - 2, 6, 1, '#bd6b30'); R(x + q + 1, y - 5, 1, 3, '#b07743');
+        }
+        R(x, y + 8, 9, 2, '#ab4027'); R(x + 17, y + 8, 9, 2, '#ab4027'); R(x + 20, y + 3, 3, 3, '#823521'); R(x + 21, y + 2, 1, 5, '#daa53e');
+        R(x + 27, y - 2, 18, 1, '#4c301f'); R(x + 30, y + 1, 12, 1, '#cb9151'); R(x + 37, y + 3, 2, 4, '#b2794c'); R(x + 38, y + 2, 3, 2, '#9f582b'); R(x + 38, y + 1, 1, 2, '#b17a43'); R(x + 39, y + 2, 1, 1, '#ffdb96');
+        for (const q of [33, 38]) R(x + q, y + 7, 1, 3, '#945333');
+      } },
+    "The smugglers' cove": {
+      o: (x, y) => {
+        // Blocky fractures round the mouth of the cave. A torn square of sail on the mast.
+        for (const [u, v, w] of [[6, -13, 9], [12, -10, 12], [2, -7, 9], [17, -4, 8], [-3, -1, 7], [20, 1, 8]]) {
+          R(x + u, y + v, w, 2, '#79654f'); R(x + u, y + v, w - 3, 1, '#dac197'); R(x + u, y + v + 2, 1, 2, '#857058');
+        }
+        R(x + 6, y + 1, 1, 7, '#503927'); R(x + 7, y, 2, 2, '#594535'); R(x + 14, y, 2, 1, '#473623'); R(x + 16, y + 2, 1, 7, '#2d2018');
+        R(x + 27, y - 1, 9, 1, '#6d462c'); R(x + 31, y, 4, 3, '#d6bc91'); R(x + 31, y, 2, 5, '#fff2d0'); R(x + 25, y + 7, 12, 1, '#aa5128');
+        pot(x + 1, y + 10); R(x + 18, y + 6, 6, 1, '#d89d57'); R(x + 19, y + 8, 4, 1, '#4d3223');
       } },
   };
 }
@@ -3066,7 +3406,7 @@ function* provLandSteps(fresh, se) {
   yield;
   const laterRoad = L.under ? [...L.under].map(([k, was]) => [k, L.t[k], was]) : [];
   for (const [k, , was] of laterRoad) L.t[k] = was;
-  provMarks(setDown, BRUSH, { on, GR, HL, SD, MS, FO, byRoad, byWater, tx0, ty0, wet, at });      // (the forty of them, each with its picture: above this function)
+  provMarks(setDown, BRUSH, { on, GR, HL, SD, MS, FO, byRoad, byWater, tx0, ty0, wet, at });      // (all 43, each with its picture: above this function)
   // Where people live and work, out in the country. Every one is built up from parts for its own spot: its walls,
   // its roof, its size, which way it faces and what stands in its yard, so that no two are the same building.
   const dwell = (seed, ok, name, draw) => {
@@ -5817,12 +6157,24 @@ function drawMarks(ctx, T, R, inView, night, smoke, light) {
   const beast = (bx, by, c, d) => apart(bx + 2, by + 4, 5, () => { R(bx - 1, by + 3, 6, 1, 'rgba(0,0,0,.2)'); R(bx, by, 5, 3, c); R(d > 0 ? bx + 4 : bx - 2, by - 1 + (Math.sin(T * 1.7 + bx) > 0.3 ? 2 : 0), 3, 2, c); R(bx + 1, by + 3, 1, 1, '#2a1c14'); R(bx + 3, by + 3, 1, 1, '#2a1c14'); });
   const win = (wx, wy, w, hh) => { if (!lit) return; R(wx, wy, w, hh, '#f5c04a'); glow(wx + 1, wy + 1, 9, '255,180,90', 0.06); };
   const MORE = {
+    'The hot spring': (x, y) => {
+      // The spring runs warm even when the slope is under snow.
+      if (prov.landSe === 3) {
+        R(x + 2, y + 3, 18, 6, '#79c8c5'); R(x + 4, y + 2, 14, 1, '#b2ece2'); R(x + 6, y + 4, 9, 3, '#45a3a7');
+        for (const [u, v, w] of [[22, 6, 7], [27, 9, 8], [33, 11, 6]]) R(x + u, y + v, w, 2, '#7fd0c8');
+      }
+      R(x + 4 + Math.floor(T * 3) % 10, y + 7, 4, 1, '#b5efec');
+    },
     'The fallen colossus': (x, y) => { const pc = pace(x + 8, x + 34, 0.03, 0.2); beast(pc.x, y + 13, '#f1ead8', pc.face === 'right' ? 1 : -1); beast(x + 44, y + 12, '#e8e0cc', -1); const dz = Math.floor(T * 0.4) % 3; R(x + 3 + dz * 4, y - 3, 2, 1, '#5f8f3a'); R(x + 5 + dz * 4, y - 3, 1, 1, '#7aa84a'); for (let q = 0; q < 2; q++) { const an = T * 1.6 + q * 3; R(x + 24 + Math.cos(an) * 6, y + Math.sin(an * 1.4) * 4, 1, 1, q ? '#f4f4f0' : '#e8c040'); } },      // sheep grazing round it, a lizard on its brow, butterflies
     'The bones of a whale': (x, y) => { const rib = Math.floor(T * 0.35) % 6, hh = 6 + Math.round(Math.sin((rib + 0.5) / 6 * Math.PI) * 6), hop = Math.sin(T * 6) > 0.7 ? 1 : 0; R(x + 4 + rib * 4, y + 3 - hh - hop, 2, 2, '#f4f4f0'); R(x + 6 + rib * 4, y + 3 - hh - hop, 1, 1, '#e3b04a'); const pc = pace(x + 2, x + 30, 0.06, 0.4); R(pc.x, y + 9, 2, 1, '#c23b2e'); R(pc.x - 1, y + 9 + (Math.floor(T * 8) % 2), 1, 1, '#c23b2e'); R(pc.x + 2, y + 9 + (Math.floor(T * 8 + 1) % 2), 1, 1, '#c23b2e'); },      // a gull going from rib to rib, and a crab
-    "The fishers' huts": (x, y) => { smoke(x + 5, y - 5, 3); const sw = stir(x + 24, y); R(x + 24 + sw, y + 2, 6, 1, '#b5ad9c'); const pc = pace(x + 26, x + 38, 0.05, 0.1); man(pc.x, y + 15, { face: pc.face, tunic: '#4a6a8a' }); win(x + 1, y + 4, 2, 2); win(x + 14, y + 4, 2, 2); for (let q = 0; q < 2; q++) { const an = T * 0.5 + q * 3; R(x + 30 + Math.cos(an) * 16, y - 14 + Math.sin(an) * 5, 3, 1, '#f4f4f0'); } },      // smoke, a net stirring, a man at his boat, gulls over it
-    "The hunters' lodge": (x, y) => { smoke(x + 19, y - 13, 3); const tw = Math.sin(T * 7) > 0 ? 1 : 0; R(x + 2 - tw, y + 8, 1, 1, '#7a6a52'); const sg = Math.round(Math.sin(T * 0.9) * 1); R(x + 33 + sg, y, 2, 1, '#5e4426'); win(x + 16, y + 1, 4, 4); const pc = pace(x + 26, x + 40, 0.04, 0.6); man(pc.x, y + 14, { face: pc.face, tunic: '#5a6a3a' }); },      // smoke, the dog's tail, a hunter about the yard
+    "The fishers' huts": (x, y) => { const sw = stir(x + 24, y); R(x + 24 + sw, y + 2, 6, 1, '#b5ad9c'); const pc = pace(x + 26, x + 38, 0.05, 0.1); man(pc.x, y + 15, { face: pc.face, tunic: '#4a6a8a' }); win(x + 1, y + 4, 2, 2); win(x + 14, y + 4, 2, 2); for (let q = 0; q < 2; q++) { const an = T * 0.5 + q * 3; R(x + 30 + Math.cos(an) * 16, y - 14 + Math.sin(an) * 5, 3, 1, '#f4f4f0'); } },      // a net stirring, a man at his boat, gulls over it
+    "The hunters' lodge": (x, y) => { const tw = Math.sin(T * 7) > 0 ? 1 : 0; R(x + 2 - tw, y + 8, 1, 1, '#7a6a52'); const sg = Math.round(Math.sin(T * 0.9) * 1); R(x + 33 + sg, y, 2, 1, '#5e4426'); win(x + 16, y + 1, 4, 4); const pc = pace(x + 26, x + 40, 0.04, 0.6); man(pc.x, y + 14, { face: pc.face, tunic: '#5a6a3a' }); },      // the dog's tail, a hunter about the yard
     'The unfinished columns': (x, y) => { const hit = Math.sin(T * 4.4) > 0.3; man(x + 46, y + 12, { face: 'left', moving: false, tunic: '#7a6a4a' }); R(x + 41, y + (hit ? 5 : 2), 3, 1, '#6b4f2c'); R(x + 40, y + (hit ? 4 : 1), 2, 2, '#8f8a84'); if (hit) { R(x + 38, y + 3, 1, 1, '#ffffff'); R(x + 36, y + 5, 1, 1, '#f0ece0'); } for (let q = 0; q < 2; q++) { const p2 = (T * 0.2 + q / 2) % 1; ctx.globalAlpha = 0.3 * (1 - p2); R(x + 34 + q * 4 + Math.sin(p2 * 4) * 2, y + 4 - p2 * 8, 3, 2, '#f4f0e4'); } ctx.globalAlpha = 1; },      // one mason still at it
-    "The giant's table": (x, y) => { const u = (T * 0.08) % 1; if (u < 0.8) { const hp = Math.floor(T * 0.7) % 4; R(x + 4 + hp * 5, y - 13 - (Math.sin(T * 5) > 0.8 ? 1 : 0), 2, 1, '#1c1310'); R(x + 6 + hp * 5, y - 13, 1, 1, '#1c1310'); } else { const f = (u - 0.8) / 0.2; R(x + 12 + f * 30, y - 14 - f * 22, 3, 1, '#1c1310'); R(x + 13 + f * 30, y - 15 - f * 22 + (Math.sin(T * 14) > 0 ? 1 : 0), 1, 1, '#1c1310'); } if (lit) { glow(x + 11, y + 2, 9, '150,180,255', 0.035 + 0.02 * Math.sin(T * 1.3)); } },      // a crow on the capstone, that goes; and something in the chamber after dark
+    "The giant's table": (x, y) => {
+      if (taleEnd('giant') === 'fed') {
+        R(x + 8, y - 12, 8, 1, '#efe4c8'); R(x + 9, y - 13, 3, 1, '#f9ad3e'); R(x + 14, y - 14, 2, 2, '#a1381c');
+      }
+      const u = (T * 0.08) % 1; if (u < 0.8) { const hp = Math.floor(T * 0.7) % 4; R(x + 4 + hp * 5, y - 13 - (Math.sin(T * 5) > 0.8 ? 1 : 0), 2, 1, '#1c1310'); R(x + 6 + hp * 5, y - 13, 1, 1, '#1c1310'); } else { const f = (u - 0.8) / 0.2; R(x + 12 + f * 30, y - 14 - f * 22, 3, 1, '#1c1310'); R(x + 13 + f * 30, y - 15 - f * 22 + (Math.sin(T * 14) > 0 ? 1 : 0), 1, 1, '#1c1310'); } if (lit) { glow(x + 11, y + 2, 9, '150,180,255', 0.035 + 0.02 * Math.sin(T * 1.3)); } },      // a crow on the capstone, that goes; and something in the chamber after dark
     'The needle': (x, y) => { const wv = provFlap(x, y, T); R(x + 8, y - 3, 2 + wv, 1, '#c23b2e'); R(x + 9 + wv, y - 2, 1, 2 + wv, '#c23b2e'); R(x, y - 7 + wv, 2, 1, '#f1ead8'); R(x + 5, y + 4 - fl, 1, 1 + fl, lit ? '#f5c04a' : '#c9a21e'); if (lit) glow(x + 5, y + 5, 8, '255,190,100', 0.05); const pc = pace(x + 14, x + 26, 0.03, 0.8); man(pc.x, y + 14, { face: pc.face, tunic: '#d8c9a0', hair: '#8a8a8a' }); },      // the ribbons in the wind, a lamp at its foot, an old man who has come to ask
     "The shepherds' fold": (x, y) => { for (const [sx, sy, ph] of [[4, 0, 0], [10, 3, 2], [7, 5, 4], [19, 4, 1]]) { const dn = Math.sin(T * 0.9 + ph) > 0.2 ? 1 : 0; R(x + sx + 3, y + sy + dn, 1, 1, '#2a1c14'); } const tw = Math.sin(T * 8) > 0 ? 1 : 0; R(x + 35, y + 5 + tw, 1, 1, '#3a322c'); smoke(x + 31, y - 10, 2); win(x + 30, y - 4, 2, 2); const pc = pace(x + 38, x + 50, 0.03, 0.4); man(pc.x, y + 13, { face: pc.face, tunic: '#8a7a5a', hair: '#c9c2b2' }); R(pc.x + (pc.face === 'right' ? 3 : -3), y + 1, 1, 12, '#8a6a3a'); },      // the sheep with their heads down, the dog, the shepherd with his crook
     'The beacon': (x, y) => { if (taleEnd('beacon') === 'dark') return; win(x + 25, y + 3, 2, 2); smoke(x + 26, y - 4, 2); },
@@ -5835,11 +6187,36 @@ function drawMarks(ctx, T, R, inView, night, smoke, light) {
     'The lime kiln': (x, y) => { const pc = pace(x + 22, x + 34, 0.06, 0.2); man(pc.x, y + 14, { face: pc.face, tunic: '#d8d4c6' }); },
     'A villa in its garden': (x, y) => { win(x + 5, y - 1, 3, 3); win(x + 29, y - 1, 3, 3); smoke(x + 34, y - 18, 2); },
     'The bee garden': (x, y) => { win(x - 18, y + 1, 2, 2); },
+    'The silver mine': (x, y) => {
+      const drop = 2 + Math.round((1 + Math.sin(T * 0.85)) * 3);
+      R(x + 36 + Math.floor(T * 3) % 3, y - 11, 1, 3, '#bc894e'); R(x + 38, y - 8, 1, drop, '#ddbb77');
+      R(x + 36, y - 8 + drop, 5, 4, '#62381e'); R(x + 36, y - 8 + drop, 5, 1, '#c2ada0'); R(x + 37, y - 9 + drop, 2, 1, '#ecf5fa');
+      R(x + 13, y + 3, 2, 2, '#e2842e'); R(x + 13, y + 4 - fl, 1, 1 + fl, '#fff5af');
+      if (lit) glow(x + 14, y + 4, 13, '255,162,58', 0.06 + 0.009 * fl);
+    },
+    'The posting station': (x, y) => {
+      smoke(x + 23, y - 20, 3);
+      const w = stir(x + 5, y);
+      R(x + 4, y - 20, 1, 6, '#5d3b21'); R(x + 5, y - 20, 3, 4, '#b22b21'); R(x + 8, y - 19 + w, 2 + w, 2, '#8e221c'); R(x + 5, y - 19, 2, 1, '#ffc04b');
+      for (const q of [3, 11, 19]) { win(x + q, y - 5, 4, 3); if (lit) R(x + q + 1, y - 5, 1, 3, '#a74d20'); }
+      if (lit) { R(x + 12, y + 2, 2, 8, '#ffa939'); glow(x + 13, y + 7, 12, '255,162,65', 0.07); }
+    },
+    "The smugglers' cove": (x, y) => {
+      for (let q = 0; q < 3; q++) {
+        const wave = (T * 0.34 + q / 3) % 1;
+        R(x + 2 + q * 11 + Math.floor(wave * 4), y + 10 + Math.floor(wave * 3), 2 + Math.round(Math.sin(wave * Math.PI) * 5), 1, 'rgba(205,247,252,.65)');
+      }
+      if (lit) {
+        const sway = stir(x + 10, y);
+        R(x + 10 + sway, y + 5, 1, 1 + fl, '#ffba53'); R(x + 10 + sway, y + 10, 1, 1, '#d58a50');
+        glow(x + 11, y + 6, 9, '255,163,71', 0.045);
+      }
+    },
     'The great oak': (x, y) => { const sq = (T * 0.15) % 1, up = sq < 0.5; R(x + 17, y + 6 - Math.round((up ? sq : 1 - sq) * 20), 2, 1, '#a8703c'); R(x + 18, y + 5 - Math.round((up ? sq : 1 - sq) * 20), 1, 1, '#a8703c'); },      // a squirrel, up the trunk and down again
   };
   // who is to be found at each by day, where there was nobody: they go in when the lamps are lit
   const FOLK = {
-    'The mill': (x, y) => { const pc = pace(x + 18, x + 36, 0.05, 0.3); man(pc.x, y + 15, { face: pc.face, tunic: '#e8e2d2' }); R(pc.x - 2, y + 2, 4, 3, '#d8c9a0'); },      // the miller, with a sack on his shoulder
+    'The mill': (x, y) => { if (millerGone()) return; const pc = pace(x + 18, x + 36, 0.05, 0.3); man(pc.x, y + 15, { face: pc.face, tunic: '#e8e2d2' }); R(pc.x - 2, y + 2, 4, 3, '#d8c9a0'); },      // the miller, with a sack on his shoulder
     'A villa in its garden': (x, y) => { const pc = pace(x - 12, x + 4, 0.03, 0.1); man(pc.x, y + 17, { face: pc.face, tunic: '#5a8a46', hair: '#c9c2b2' }); const p2 = pace(x + 30, x + 46, 0.025, 0.7); man(p2.x, y + 18, { face: p2.face, tunic: '#f1ead8', stripe: '#7a2a8a' }); },      // the gardener, and the master walking
     'The hot spring': (x, y) => { const bob = Math.sin(T * 1.1) > 0 ? 1 : 0; R(x + 9, y + 3 + bob, 2, 2, '#d9a57c'); R(x + 9, y + 2 + bob, 2, 1, '#3a2a1c'); R(x + 14, y + 5, 2, 2, '#d9a57c'); R(x + 14, y + 4, 2, 1, '#c9c2b2'); },      // two of them up to their necks in it
     'The ring of stones': (x, y) => { const an = T * 0.12, px = Math.round(x + 16 + Math.cos(an) * 10), py = Math.round(y + 12 + Math.sin(an) * 4); man(px, py, { face: Math.sin(an) > 0 ? 'left' : 'right', tunic: '#f1ead8', hair: '#c9c2b2' }); },      // an old man walking the round of it
@@ -5850,7 +6227,8 @@ function drawMarks(ctx, T, R, inView, night, smoke, light) {
     'The causeway': (x, y) => { const u = (T * 0.02) % 2, f = u < 1 ? u : 2 - u, px = Math.round(x - 14 + f * 62); man(px, y + 6 + Math.round(Math.sin((px - x) / 4 * 0.9) * 2), { face: u < 1 ? 'right' : 'left', tunic: '#7a6a4a' }); },      // somebody crossing
     'The old arch': (x, y) => { R(x + 27, y + 6, 2, 2, '#d9a57c'); R(x + 27, y + 8, 3, 2, '#8a4a3a'); R(x + 27, y + 5, 2, 1, '#3a2a1c'); R(x + 31, y + 2, 1, 8, '#6b4f2c'); },      // a traveller sat down in its shade, his staff beside him
     'The barrow of kings': (x, y) => { const pc = pace(x + 4, x + 14, 0.02, 0.4); man(pc.x, y + 18, { face: pc.face, tunic: '#5a4a6a', hair: '#c9c2b2' }); },
-    'The great oak': (x, y) => { const sw = Math.round(Math.sin(T * 2) * 2); R(x + 25 + sw, y - 1, 2, 2, '#d9a57c'); R(x + 25 + sw, y + 1, 2, 2, '#c23b2e'); R(x + 24 + sw, y + 3, 4, 1, '#6b4f2c'); },      // a child on the swing
+    'The silver mine': (x, y) => { const pc = pace(x + 14, x + 34, 0.067, 0.25); man(pc.x, y + 11, { town: true, face: pc.face, tunic: '#816049', hair: '#45352a', carry: 'basket' }); },
+    'The posting station': (x, y) => { const pc = pace(x + 11, x + 40, 0.095, 0.2); man(pc.x, y + 14, { town: true, face: pc.face, tunic: '#983724', hair: '#4c2f1f', carry: 'roll' }); },
   };
   // What a story left behind it: drawn where the school stood when it ended, a little to one side.
   const AFTER = {
@@ -5859,7 +6237,6 @@ function drawMarks(ctx, T, R, inView, night, smoke, light) {
       R(m.x + 13, m.y + 4 + bob, 2, 2, '#e8a58c'); R(m.x + 13, m.y + 3 + bob, 2, 1, '#f0c0a8');                                        // the miller, to his chin
       if (up < 0.22) { R(m.x + 17, m.y + 2, 2, 2, '#d8e6da'); R(m.x + 16, m.y + 1, 4, 1, '#6f9a8a'); R(m.x + 16, m.y + 2, 1, 2, '#6f9a8a'); R(m.x + 19, m.y + 2, 1, 3, '#6f9a8a'); } },      // and now and then, somebody else
     'The mill': (sx, sy) => { if (!millerGone()) return; R(sx - 13, sy - 4, 1, 7, '#6b4f2c'); R(sx - 12, sy - 3 + (Math.sin(T * 2) > 0.6 ? 1 : 0), 3, 4, '#f1ead8'); R(sx - 12, sy - 3, 3, 1, '#d8d2c0'); },      // his apron on the fence, for the birds
-    'The beacon': (sx, sy, m) => { if (taleEnd('beacon') !== 'lit') return; R(m.x + 25, m.y - 6 - fl, 3, 3 + fl, '#f5a040'); R(m.x + 26, m.y - 7 - fl, 1, 2, '#fff0b0'); glow(m.x + 26, m.y - 5, lit ? 22 : 9, '255,170,80', lit ? 0.1 : 0.05); },
     'The great oak': (sx, sy) => { if (taleEnd('oak') !== 'stands') return; const wv = provFlap(sx, sy, T); R(sx - 12, sy - 1, 4, 1, 'rgba(0,0,0,.2)'); R(sx - 11, sy - 5, 3, 4, '#7a9a5a'); R(sx - 11, sy - 8, 3, 3, '#d9a57c'); R(sx - 11, sy - 9, 3, 1, '#6a4a2a'); R(sx - 8, sy - 6, 2 + wv, 1, '#c23b2e'); R(sx - 7 + wv, sy - 5, 1, 2, '#c23b2e'); },      // Senna, with her ribbon
     'A burnt village': (sx, sy) => { const e = taleEnd('watch'); if (e !== 'back' && e !== 'oath') return; R(sx + 8, sy, 8, 2, '#5a4a3a'); R(sx + 9, sy - 1, 6, 1, '#6a5a48'); R(sx + 11, sy - 5, 3, 5, '#b8b0a0'); R(sx + 11, sy - 5, 3, 1, '#d8d2c0'); R(sx + 9, sy - 1, 1, 1, '#e8c040'); R(sx + 15, sy, 1, 1, '#f1ead8'); },      // one grave with a stone on it
     "The giant's table": (sx, sy) => { if (taleEnd('giant') !== 'fed') return; R(sx + 9, sy, 8, 1, 'rgba(0,0,0,.22)'); R(sx + 10, sy - 7, 6, 7, '#8a6a4a'); R(sx + 10, sy - 7, 1, 7, '#a8834a'); R(sx + 11, sy - 11, 4, 4, '#d9a57c'); R(sx + 11, sy - 12, 4, 1, '#6a5a4a'); R(sx + 17, sy - 2, 2, 1, '#f1ead8'); R(sx + 16, sy - 3 - (Math.sin(T * 1.4) > 0.7 ? 1 : 0), 1, 2, '#d9a57c'); },      // Buccio, at his supper
@@ -5911,7 +6288,21 @@ function drawMarks(ctx, T, R, inView, night, smoke, light) {
         const u = (T * 0.05 + x * 0.01) % 2, f = u < 1 ? u : 2 - u, gx = Math.round(x + 2 + f * (m.r * 2 - 4)), gy = y + 6 + Math.round(Math.sin(T * 0.7) * 1);
         ctx.globalAlpha = 0.22 + 0.14 * Math.sin(T * 1.7 + x); R(gx, gy - 8, 2, 2, '#dfeaff'); R(gx - 1, gy - 6, 4, 4, '#cfe0ff'); R(gx, gy - 2, 2, 2, '#b8ccf0'); R(gx, gy, 1, 2, '#a8bce0'); ctx.globalAlpha = 1; }
     }
-    if (n === 'The beacon') { const [cl, hh] = burn(x + 6, y - 28, 5, 5 + fl); sceneLean(ctx, x + 7, y - 30 - hh, 3, 3, '#fff0b0', y - 28, cl); sceneLean(ctx, x + 8 - fl, y - 32 - hh + fl, 1, 2, '#e2702a', y - 28, cl); if (lit) { glow(x + 8, y - 31, 30, '255,190,90', 0.08); const an = T * 0.6; ctx.fillStyle = 'rgba(255,230,160,.10)'; for (let q = 4; q < 60; q += 3) ctx.fillRect(Math.round(x + 8 + Math.cos(an) * q), Math.round(y - 31 + Math.sin(an) * q * 0.5), 3 + (q >> 3), 2 + (q >> 4)); } }
+    if (n === 'The beacon') {
+      // Only the keeper with oil can light the signal. The basket stays on the tower either way.
+      R(x + 5, y - 29, 7, 2, '#503725'); R(x + 4, y - 30, 9, 1, '#93592f');
+      if (taleEnd('beacon') === 'lit') {
+        const [cl, hh] = burn(x + 6, y - 30, 5, 5 + fl);
+        sceneLean(ctx, x + 7, y - 32 - hh, 3, 3, '#fff0b0', y - 30, cl);
+        sceneLean(ctx, x + 8 - fl, y - 34 - hh + fl, 1, 2, '#e2702a', y - 30, cl);
+        smoke(x + 8, y - 36, 2);
+        if (lit) {
+          glow(x + 8, y - 32, 30, '255,190,90', 0.08); const an = T * 0.6;
+          ctx.fillStyle = 'rgba(255,230,160,.10)';
+          for (let q = 4; q < 60; q += 3) ctx.fillRect(Math.round(x + 8 + Math.cos(an) * q), Math.round(y - 32 + Math.sin(an) * q * 0.5), 3 + (q >> 3), 2 + (q >> 4));
+        }
+      }
+    }
     else if (n === 'The mill') { const ph = Math.floor(T * 3) % 4, cx = x + 4, cy = y + 4; R(x, y, 8, 8, '#3d6d92'); for (let q = 0; q < 4; q++) { const an = (q + ph / 4) * Math.PI / 2 + 0.2; for (let rr = 1; rr < 6; rr++) R(Math.round(cx + Math.cos(an) * rr), Math.round(cy + Math.sin(an) * rr), 1, 1, rr === 5 ? '#c9a763' : '#7a5a34'); } R(cx, cy, 1, 1, '#c9a763'); for (let q = 0; q < 3; q++) { const p2 = (T * 1.5 + q * 0.33) % 1; R(x - 3 + q * 5 + p2 * 3, y + 10 - Math.sin(p2 * Math.PI) * 3, 2, 1, '#e6f3fa'); } if (lit) R(x + 23, y - 2, 3, 3, '#f5c04a'); smoke(x + 26, y - 13, 3); }
     else if (n === 'The hot spring') { const g0 = prov.gustNow || 0, bl = Math.min(1, g0 * 0.5 + provWind(x, y, T, g0) * (0.35 + 0.5 * g0)); for (let q = 0; q < 6; q++) { const p2 = (T * 0.25 + q * 0.17) % 1; ctx.globalAlpha = 0.55 * (1 - p2) * (1 - 0.35 * bl); R(x + 4 + q * 3 + Math.sin(p2 * 6 + q) * 2 * (1 - 0.6 * bl) + p2 * 26 * bl, y + 2 - p2 * (16 - 9 * bl), 2 + Math.round(p2 * 3), 2, '#ffffff'); } ctx.globalAlpha = 1; if (Math.sin(T * 2) > 0.6) R(x + 8 + Math.floor(T) % 5, y + 5, 1, 1, '#d8f4f0'); }
     else if (n === 'The lime kiln') { const ks = kilnState();      // fed, it roars; with no stone coming it is kept in on fence rails, and smokes thin; and out is out
@@ -5920,7 +6311,21 @@ function drawMarks(ctx, T, R, inView, night, smoke, light) {
     else if (n === 'The charcoal burners') { smoke(x + 10, y - 3, 4); if (lit) { R(x + 9, y + 9, 2, 1, '#e2702a'); glow(x + 10, y + 6, 12, '255,130,60', 0.06); } const pc = pace(x + 20, x + 30, 0.12, 0.3); man(pc.x, y + 12, { face: pc.face, tunic: '#5a4a3a' }); }
     else if (n === 'The watchtower') { const wv = provFlap(x, y, T); R(x + 10, y - 30, 1, 10, '#5a4326'); R(x + 11, y - 30 + wv, 4, 3, '#a8261c'); R(x + 15, y - 29 - wv + 1, 2, 2, '#8a2018'); if (lit) { R(x + 9, y - 10, 2, 3, '#f5c04a'); R(x + 6, y - 22 - fl, 1, 2 + fl, '#f5c04a'); glow(x + 6, y - 22, 12, '255,180,90', 0.07); } const pc = pace(x + 5, x + 13, 0.1, 0); R(pc.x, y - 22, 1, 1, '#d9a57c'); R(pc.x, y - 21, 1, 2, '#a8261c'); R(pc.x + (pc.face === 'right' ? 1 : -1), y - 24, 1, 4, '#c1c7cc'); }
     else if (n === 'The bee garden') { for (let q = 0; q < 8; q++) { const an = T * (2 + q % 3) + q * 1.7; R(x + 3 + q * 3.4 + Math.cos(an) * 3, y - 1 + Math.sin(an * 1.3) * 3, 1, 1, q % 3 ? '#2a1c14' : '#e8c040'); } const pc = pace(x - 4, x + 32, 0.05, 0.5); man(pc.x, y + 14, { face: pc.face, tunic: '#e8e2d2', hair: '#c9c2b2' }); }
-    else if (n === 'The great oak') { for (let q = 0; q < 2; q++) { const p2 = (T * 0.14 + q * 0.5) % 1.5; if (p2 < 1) R(x + 6 + q * 14 + Math.sin(p2 * 9) * 4, y - 12 + p2 * 22, Math.sin(p2 * 18) > 0 ? 2 : 1, 1, q ? '#8ab04a' : '#b8a040'); } const sw = Math.round(Math.sin(T * 1.6) * 2); R(x + 24 + sw, y + 2, 4, 2, '#8a4a3a'); R(x + 25 + sw, y, 2, 2, '#d9a57c'); }      // somebody on the swing
+    else if (n === 'The great oak') {
+      for (let q = 0; q < 2; q++) { const p2 = (T * 0.14 + q * 0.5) % 1.5; if (p2 < 1) R(x + 6 + q * 14 + Math.sin(p2 * 9) * 4, y - 12 + p2 * 22, Math.sin(p2 * 18) > 0 ? 2 : 1, 1, q ? '#8ab04a' : '#b8a040'); }
+      // Both ropes and the child follow the same seat. Only the cut shows once the limb has gone.
+      const oak = taleEnd('oak');
+      if (oak === 'felled') { R(x + 20, y - 8, 3, 3, '#f5bf71'); R(x + 21, y - 7, 1, 1, '#ab6832'); }
+      else {
+        const sw = Math.sin(T * 2) * (day * 3 + air.gust), h = Math.round(Math.sqrt(81 - sw * sw)), u = x + 24 + Math.round(sw), v = y - 6 + h;
+        for (let i = 0; i < h; i++) for (const q of [24, 27]) R(x + q + Math.round(sw * i / h), y - 6 + i, 1, 1, '#dfc27e');
+        R(u, v, 4, 1, '#5b321d');
+        byDay(() => {
+          R(u + 1, v - 5, 2, 1, '#552f20'); R(u + 1, v - 4, 2, 2, '#ffc789'); R(u + 1, v - 2, 2, 2, '#be3624'); R(u + 1, v + 1, 2, 1, '#b97747');
+        });
+        if (oak === 'stands') { R(x + 14, y + 1, 5, 1, '#d4341f'); R(x + 18, y + 2, 1 + stir(x, y), 2, '#f45528'); }
+      }
+    }
     else if (n === 'A villa in its garden') { const sp = Math.sin(T * 6) > 0 ? 1 : 0; R(x + 17, y + 13, 5, 2, '#b8ab94'); R(x + 18, y + 13, 3, 1, '#6fa8c8'); R(x + 19, y + 10 + sp, 1, 3 - sp, '#cfe6f2'); R(x + 18 - sp, y + 11, 1, 1, '#cfe6f2'); R(x + 20 + sp, y + 11, 1, 1, '#cfe6f2'); if (lit) { for (const wx of [4, 28]) R(x + wx, y - 2, 5, 5, '#f5c04a'); glow(x + 19, y, 26, '255,200,110', 0.05); } smoke(x + 32, y - 15, 3); const pc = pace(x - 2, x + 12, 0.08, 0.2); man(pc.x, y + 16, { face: pc.face, tunic: '#6a5a3a' }); }
     else if (n === 'The wine press') { const st = Math.sin(T * 4) > 0 ? 1 : 0; R(x + 6, y - 2 - st, 2, 2, '#d9a57c'); R(x + 6, y - st, 2, 4, '#8a6a4a'); R(x + 10, y - 2 - (1 - st), 2, 2, '#d9a57c'); R(x + 10, y - (1 - st), 2, 4, '#6a5a3a'); if (Math.sin(T * 3) > 0.5) R(x + 16, y + 6, 1, 3, '#7a2a4a'); }      // two men treading the grapes
     else if (n === 'The great quarry') {
@@ -5951,17 +6356,36 @@ function drawMarks(ctx, T, R, inView, night, smoke, light) {
     else if (n === 'The broken aqueduct') { for (let q = 0; q < 4; q++) { const p2 = (T * 0.9 + q * 0.25) % 1; R(x + 29, y - 17 + p2 * 24, 1, 2, '#9ccbe8'); } R(x + 26, y + 8, 7, 2, '#5a9cc6'); R(x + 27, y + 8, 4, 1, '#b4d6ea'); const sp = Math.sin(T * 9) > 0 ? 1 : 0; R(x + 28 - sp, y + 7, 1, 1, '#e6f3fa'); R(x + 30 + sp, y + 7, 1, 1, '#e6f3fa'); }
     else if (n === 'A wreck on the strand') { const p2 = (T * 0.3) % 1; ctx.globalAlpha = 0.6 * Math.sin(p2 * Math.PI); R(x - 4 + p2 * 4, y + 11, 36, 1, '#e6f3fa'); ctx.globalAlpha = 1; const sw = Math.sin(T * 2) > 0 ? 1 : 0; R(x + 28 + sw, y - 7, 5, 3, '#c9c0aa'); }
     else if (n === 'An old battlefield') { for (const [bx, by, ph] of [[9, -4, 0], [27, -3, 2], [20, 3, 4]]) { const peck = Math.sin(T * 3 + ph) > 0.4 ? 1 : 0; R(x + bx + 2, y + by + peck, 1, 1, '#1c1310'); } const wv = provFlap(x, y, T); R(x + 11 + wv, y - 3, 3, 2, '#8a2a20'); }
-    else if (n === 'The gallows') { const sw = Math.round(Math.sin(T * 1.1) * 1); R(x + 15 + sw, y - 9, 3, 3, '#c9b890'); R(x + 16 + sw, y - 6, 1, 3, '#8a7a5c'); }
+    else if (n === 'The gallows') {
+      const sw = stir(x, y);
+      R(x + 16, y - 10, 1 + sw, 1, '#b39055'); R(x + 15 + sw, y - 9, 3, 1, '#e6c27b'); R(x + 15 + sw, y - 5, 3, 1, '#b38a4e');
+      for (const q of [15, 17]) R(x + q + sw, y - 8, 1, 3, '#e1b569');
+    }
     else if (n === 'The old arch') { if (lit) { for (const px of [-2, 24]) { R(x + px, y + 2 - fl, 1, 2 + fl, '#f5c04a'); R(x + px, y + 4, 1, 5, '#5a4326'); } glow(x + 11, y + 2, 20, '255,190,100', 0.04); } const pc = pace(x - 14, x + 36, 0.03, 0.7); if (Math.floor(T * 0.03 + 0.7) % 3 === 0) man(pc.x, y + 12, { face: pc.face, tunic: '#9a9a8a' }); }
-    else if (n === 'The great waterfall') { for (let q = 0; q < 8; q++) { const p2 = (T * 1.3 + q / 8) % 1; R(x + 11 + (q * 3) % 7, y - 26 + p2 * 30, 1, 3, q % 2 ? '#ffffff' : '#d8ecf6'); } for (let q = 0; q < 5; q++) { const p2 = (T * 0.5 + q * 0.2) % 1; ctx.globalAlpha = 0.5 * (1 - p2); R(x + 8 + q * 3 + Math.sin(p2 * 5 + q) * 2, y + 4 - p2 * 9, 3, 2, '#ffffff'); } ctx.globalAlpha = 1; const rp = (T * 0.6) % 1; ctx.globalAlpha = 0.5 * (1 - rp); R(x + 9 - rp * 5, y + 8, 12 + Math.round(rp * 10), 1, '#e6f3fa'); ctx.globalAlpha = 1; }
+    else if (n === 'The great waterfall') {
+      // Each thread of white water stays inside its own fall, with a separate break on the shelf.
+      for (let q = 0; q < 5; q++) {
+        const f = (T * 0.92 + q / 5) % 1, u = (T * 1.14 + q / 5) % 1;
+        R(x + 14 + q % 4, y - 29 + Math.floor(f * 16), 1, 2, q % 2 ? '#ffffff' : '#bee6f8');
+        R(x + 10 + q * 3 % 8, y - 10 + Math.floor(u * 13), 1, 3, q % 2 ? '#ffffff' : '#d8ecf6');
+        R(x + 12 + q * 2, y - 12 - Math.round(Math.sin(f * Math.PI) * 2), 1, 1, '#f0fbff');
+        ctx.globalAlpha = 0.5 * (1 - u); R(x + 8 + q * 3 + Math.sin(u * 5 + q) * 2, y + 4 - u * 9, 3, 2, '#ffffff'); ctx.globalAlpha = 1;
+      }
+      const rp = (T * 0.6) % 1; ctx.globalAlpha = 0.5 * (1 - rp); R(x + 9 - rp * 5, y + 8, 12 + Math.round(rp * 10), 1, '#e6f3fa'); ctx.globalAlpha = 1;
+    }
     else if (n === 'The salt pans') { const pc = pace(x + 2, x + 38, 0.04, 0.1); man(pc.x, y + 14, { face: pc.face, tunic: '#e8e2d2' }); R(pc.x + (pc.face === 'right' ? 4 : -6), y + 8, 3, 1, '#8a6a3a'); for (let q = 0; q < 4; q++) if (Math.sin(T * 2.3 + q * 1.9) > 0.8) R(x + 4 + q * 11, y - 2 + (q % 2) * 8, 1, 1, '#ffffff'); smoke(x + 50, y - 12, 3); }
-    else if (n === 'The sacred grove') { for (const lx of [9, 29]) { R(x + lx, y - 3 - fl, 1, 2 + fl, '#f5c04a'); if (lit) glow(x + lx, y - 2, 11, '255,190,100', 0.07); } const pc = pace(x + 4, x + 34, 0.035, 0.6); man(pc.x, y + 15, { face: pc.face, tunic: '#f4f0e4', hair: '#c9c2b2' }); for (let q = 0; q < 3; q++) { const p2 = (T * 0.13 + q * 0.4) % 1.4; if (p2 < 1) R(x + 6 + q * 12 + Math.sin(p2 * 8) * 4, y - 14 + p2 * 24, 1, 1, q % 2 ? '#b45f2c' : '#d4a43a'); } for (const [rx0, ry0] of [[3, -6], [33, -8], [20, -18]]) if (Math.sin(T * 2 + rx0) > 0) R(x + rx0 + 1, y + ry0 + 1, 1, 2, '#f1ead8'); }
+    else if (n === 'The sacred grove') { for (const lx of [9, 29]) { R(x + lx, y - 3 - fl, 1, 2 + fl, '#f5c04a'); if (lit) glow(x + lx, y - 2, 11, '255,190,100', 0.07); } const pc = pace(x + 4, x + 34, 0.035, 0.6); man(pc.x, y + 15, { face: pc.face, tunic: '#f4f0e4', hair: '#c9c2b2' }); for (let q = 0; q < 3; q++) { const p2 = (T * 0.13 + q * 0.4) % 1.4; if (p2 < 1) R(x + 6 + q * 12 + Math.sin(p2 * 8) * 4, y - 14 + p2 * 24, 1, 1, q % 2 ? '#b45f2c' : '#d4a43a'); }
+      for (const [dx, dy, col] of [[6, -12, '#d83723'], [12, -9, '#f6bc32'], [27, -9, '#eb3e28'], [33, -11, '#fff4c9']]) {
+        const sw = stir(x + dx, y + dy);
+        R(x + dx, y + dy, 2, 3, col); R(x + dx + sw, y + dy + 3, 2, 2, col); R(x + dx + sw, y + dy + 4, 1, 1, '#fff09d');
+      }
+    }
     else if (n === 'The white temple') { const [cl, hh] = burn(x + 17, y + 10, 2, 2 + fl); sceneLean(ctx, x + 17, y + 9 - hh, 1, 1, '#fff0b0', y + 10, cl); smoke(x + 18, y + 5, 2); if (lit) { R(x + 16, y - 6, 5, 10, '#e8a040'); glow(x + 18, y - 1, 24, '255,200,120', 0.05); } }
     else if (n === 'The barrow of kings') { if (lit) { const pu = 0.5 + 0.5 * Math.sin(T * 1.2); ctx.globalAlpha = 0.35 + pu * 0.4; R(x + 22, y - 1, 5, 9, '#a8c8ff'); ctx.globalAlpha = 1; glow(x + 24, y + 3, 14, '150,190,255', (0.04 + pu * 0.04).toFixed(3)); } }
     else if (n === 'The fort') { const wv = provFlap(x, y, T); R(x + 24, y - 11 + wv, 4, 3, '#a8261c'); R(x + 28, y - 10 - wv + 1, 2, 2, '#8a2018'); R(x + 36, y - 2 - fl, 2, 2 + fl, '#e2702a'); R(x + 36, y - 3 - fl, 1, 1, '#f5c04a'); smoke(x + 37, y - 4, 2); if (lit) glow(x + 37, y - 1, 12, '255,160,80', 0.07);
       for (let q = 0; q < 2; q++) { const pc = pace(x + 2 + q * 30, x + 14 + q * 30, 0.09, q * 0.5); man(pc.x, y + 16, { face: pc.face, tunic: '#a8261c', hair: '#2a1c14' }); R(pc.x + (pc.face === 'right' ? 4 : -4), y - 2, 1, 14, '#6b4f2c'); R(pc.x + (pc.face === 'right' ? 4 : -4), y - 4, 1, 2, '#c1c7cc'); } }
     else if (n === 'The old arena') { for (let q = 0; q < 3; q++) { const an = T * 0.5 + q * 2.1, bx = x + 22 + Math.cos(an) * 16, by = y - 14 + Math.sin(an) * 5, f2 = Math.sin(T * 9 + q) > 0 ? 1 : 0; R(bx - 1, by - f2, 1, 1, '#c8ccd0'); R(bx, by, 1, 1, '#8a8e94'); R(bx + 1, by - f2, 1, 1, '#c8ccd0'); } }
-    else if (n === 'The ferry') { const bob = Math.sin(T * 1.4) > 0 ? 1 : 0, u = (T * 0.03) % 2, f = u < 1 ? u : 2 - u, fx = x + 42 + Math.round(f * 14); R(fx - 6, y + 9 + bob, 13, 1, 'rgba(20,40,60,.3)'); R(fx - 6, y + 6 + bob, 12, 3, '#6b4f2c'); R(fx - 6, y + 6 + bob, 12, 1, '#8a6a3a'); R(fx - 1, y + 1 + bob, 2, 2, '#d9a57c'); R(fx - 1, y + 3 + bob, 2, 3, '#6a5a3a'); R(fx + 2, y - 2 + bob, 1, 10, '#8a7a5c'); R(fx - 5, y + 3 + bob, 3, 3, '#c9b890'); const sw = Math.round(Math.sin(T * 2.2)); R(x + 21 + sw, y - 4, 2, 1, '#e8c040'); smoke(x + 11, y - 9, 3); if (lit) { R(x + 10, y, 3, 3, '#f5c04a'); R(x + 19, y - 9 - fl, 1, 2, '#f5c04a'); } }
+    else if (n === 'The ferry') { const bob = Math.sin(T * 1.4) > 0 ? 1 : 0, u = (T * 0.03) % 2, f = u < 1 ? u : 2 - u, fx = x + 42 + Math.round(f * 14); R(fx - 6, y + 9 + bob, 13, 1, 'rgba(20,40,60,.3)'); R(fx - 6, y + 6 + bob, 12, 3, '#6b4f2c'); R(fx - 6, y + 6 + bob, 12, 1, '#8a6a3a'); R(fx - 1, y + 1 + bob, 2, 2, '#d9a57c'); R(fx - 1, y + 3 + bob, 2, 3, '#6a5a3a'); R(fx + 2, y - 2 + bob, 1, 10, '#8a7a5c'); R(fx - 5, y + 3 + bob, 3, 3, '#c9b890'); const sw = Math.round(Math.sin(T * 2.2)); R(x + 21 + sw, y - 4, 2, 1, '#e8c040'); if (lit) R(x + 19, y - 9 - fl, 1, 2, '#f5c04a'); }
     else if (n === 'The eagle rock') { if (Math.sin(T * 0.7) > 0.6) R(x + 7, y - 26, 4, 1, '#e8e2d2'); }
     else if (n === 'The bog oak') { if (lit && Math.sin(T * 0.9) > 0) { R(x + 13, y - 6, 1, 1, '#e8d040'); R(x + 14, y - 5, 1, 1, '#e8d040'); } }
   }
