@@ -8748,6 +8748,83 @@ test('Forge interior: sparks cool in flight and the quench throws water only as 
   } finally { PLACE_SCENES.smith.draw = draw; }
 }));
 
+test('Forum interior: each tablet is picked where it hangs, with a seal, a week count and separate marks for travel and danger', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const cv = document.createElement('canvas'), tablet = forumTablet, seals = { guild: '#c9a21e', magistrate: '#7a2a8a', temple: '#f1ead8' };
+  cv.width = 1180; cv.height = 380;
+  G.contracts = ['caravan', 'tutor', 'procession', 'bodyguard', 'shipguard', 'debts', 'wedding', 'escort'].map(type => makeContract(type, 2));
+  G.contracts[4].days = 8; G.contracts[6].asked = true; ui.csel = G.contracts[7].id;
+  const seen = [];
+  forumTablet = (R, x, y, c, seal, sel) => {
+    const marks = [];
+    tablet((u, v, w, h, colour) => { marks.push([u - x, v - y, w, h, colour]); R(u, v, w, h, colour); }, x, y, c, seal, sel);
+    const D = CONTRACTS[c.type], has = (a, b, colour) => marks.some(([u, v, w, h, col]) => u === a && v === b && col === colour);
+    assert(has(20, 10, seals[c.patron]) && has(0, 0, c.asked ? '#efb743' : '#f5e7c3'), 'wrong seal or gilding on ' + c.type);
+    assert(has(2, 2, D.danger >= 0.3 ? '#872f22' : '#3d613c') && has(13, 2, '#51351f') === !!D.travel, 'the work and its marks disagree on ' + c.type);
+    assert(marks.filter(([u, v, w, h, col]) => w === 1 && h === 1 && col === '#51351f').length === c.days, 'one cut per week');
+    assert(marks.filter(([u, v, w, h, col]) => col === '#39281b').length === c.size, 'one stud per man');
+    assert(has(-2, -2, '#ffdb70') === (c.id === ui.csel), 'selection confused with a personal request');
+    seen.push([x + 13, y + 8, c.id]);
+  };
+  try {
+    drawPlace(cv, 1, 'contracts');
+    assert(seen.length === 8 && yardHits.filter(h => h.offer).length === 8, 'two rows of tablets');
+    for (const [x, y, id] of seen) {
+      ui.csel = id; const pt = GUEST.contracts().point;
+      assert(sceneHit(x, y).offer === id && pt.x === x && pt.y === y, 'the master points at the wrong offer');
+    }
+    G.contracts = []; seen.length = 0; drawPlace(cv, 2, 'contracts');
+    assert(!seen.length && !yardHits.some(h => h.offer) && !GUEST.contracts().point, 'a scrap still takes a click');
+  } finally { forumTablet = tablet; }
+}));
+
+test('Forum interior: sending a man trades the tablet for a pack with the same seal until he returns', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const cv = document.createElement('canvas'), c = makeContract('tutor', 0), g = G.roster.find(canSend), draw = PLACE_SCENES.contracts.draw;
+  cv.width = 1180; cv.height = 380;
+  c.days = 4; c.asked = true; G.contracts = [c]; ui.csel = c.id;
+  let wax, braid, messenger;
+  PLACE_SCENES.contracts.draw = E => draw({ ...E,
+    R(x, y, w, h, col) {
+      if (x === 523 && y === 161 && w === 3 && h === 3) wax = col;
+      if (x === 520 && y === 159 && col === '#ffdf78') braid = w;
+      E.R(x, y, w, h, col);
+    },
+    P(x, y, d, o) { if (x === 362 && y === 150) messenger = o.tunic; E.P(x, y, d, o); }
+  });
+  const paint = () => {
+    wax = messenger = null; braid = 0; drawPlace(cv, 3, 'contracts');
+    return guestRects('contracts').some(([x, y, end]) => x === 520 && y === 165 && end === 529);
+  };
+  try {
+    assert(!paint() && messenger === '#7a2a8a' && yardHits.some(h => h.offer === c.id), 'the patron waits by his notice');
+    const colour = messenger;
+    assert(sendContract(c.id, [g.id]) && paint() && !messenger && wax === colour && !braid && !yardHits.some(h => h.offer), 'the pack replaces the offer');
+    G.day += 2; assert(paint() && braid === 5 && wax === colour, 'the braid shows half the work done');
+    G.day = G.jobs[0].end; jobsTick();
+    assert(!paint() && !wax && !braid && !g.away, 'the pack or its footprint remained after the party came home');
+  } finally { PLACE_SCENES.contracts.draw = draw; }
+}));
+
+test('Forum interior: the reed follows the writing and the coin tips the balance, then both trades start again', () => wholeGame()(function () {
+  const sample = T => {
+    let reed, ink = 0, left, right, coin = false;
+    const E = { T, at: (y, paint) => paint(), P(x, y, d, o) {
+      if (o.on) o.on((u, v) => { if (!reed) reed = [x + u, y + v]; });
+    }, R(x, y, w, h, c) {
+      if (x === 548 && (c === '#674831' || c === '#896546')) ink += w;
+      if (c === '#f2c454') { if (x === 148) left = y; else right = y; }
+      if (c === '#ffefab') coin = true;
+    } };
+    forumScales(E); forumScribe(E); return { reed, ink, left, right, coin };
+  };
+  const fresh = sample(0), weighed = sample(2), dip = sample(3.5), next = sample(4);
+  assert(!fresh.coin && fresh.left === fresh.right && !fresh.ink, 'clear pans and a fresh roll');
+  assert(weighed.coin && weighed.left > weighed.right && weighed.reed.join() === '550,103' && weighed.ink === 8, 'the coin goes down as the scribe starts the second line');
+  assert(dip.reed.join() === '556,100' && dip.ink === 11, 'the reed returns to the ink well');
+  assert(!next.coin && next.left === next.right && !next.ink && next.reed.join() === fresh.reed.join(), 'the next account');
+}));
+
 test('Arena street: the galleries rise with fame, the eagle stays after the summons and the gate shuts for the builders', () => wholeGame()(function () {
   titleEnd(); newGame(); G.tut.on = false; G.festival = null; G.day = GAMES_EVERY; G.shuts = [];
   const cv = document.createElement('canvas'), bay = arenaBay, bench = arenaBench, eagle = arenaEagle, draw = PLACE_SCENES.arena.draw;
