@@ -1856,6 +1856,104 @@ function provQuarryWork(R, house, x, y, a, b, stock, deep, lift) {
   }
 }
 
+// Foxtails grow in long drifts. The heads ripen through the summer and
+// only the bent stems of the old growth stand through the winter.
+function provMeadowGrass(R, x, y, se, seed) {
+  const thick = wildNoise(x / 43, y / 19, 3601);
+  if (thick < 0.49 || seed > 0.64) return;
+  const stem = se < 2 ? '#698333' : '#89733e', head = ['#d8ea79', '#ffe28b', '#edba65', '#ccb786'][se];
+  const u = x + 1 + Math.floor(seed * 5), v = y + 6 + Math.floor(wildHash(x, y, 3605) * 4);
+  const n = thick > 0.62 ? 3 : 2, lean = seed > 0.23 ? 1 : -1;
+  R(u - 1, v, n * 2, 1, 'rgba(42,55,16,.20)');
+  for (let q = 0; q < n; q++) {
+    const a = wildHash(x + q, y, 3602), i = u + q * 2 - (q && a > 0.7 ? 1 : 0);
+    const h = (se === 3 ? 1 : 2) + Math.floor(a * 3);
+    R(i, v - h, 1, h, stem);
+    R(i + lean, v - h - 1, 1, 2, head);
+    if (se < 3 && a > 0.35) R(i - lean, v - 2, 1, 2, se === 0 ? '#accc4b' : '#cbad4b');
+  }
+}
+
+// The flock has cropped a hollow in the grass. Clover survives round
+// the rim and the cattle have worn a path through its middle.
+function provPasture(R, x, y, se, cattle) {
+  const seed = q => wildHash(x + q, y, 3603), rise = seed(0) > 0.5 ? 1 : -1;
+  for (let j = -11; j <= 11; j++) {
+    const w = Math.round(22 * Math.sqrt(1 - j * j / 132)), i = x - w + Math.floor(seed(j) * 6) - 3;
+    R(i, y + j, w * 2, 1, Math.abs(j) > 8 ? 'rgba(124,159,51,.16)' : 'rgba(156,183,71,.34)');
+    const u = i + Math.floor(seed(j + 25) * (w * 2 - 5));
+    R(u, y + j, 5, 1, 'rgba(255,233,131,.35)');
+    if (j % 2 === 0) {
+      const edge = j % 4 ? i : i + w * 2;
+      R(edge - 1, y + j, 4, 1, '#587535'); R(edge, y + j - 1, 2, 1, '#86a346');
+      if (se < 2) R(edge + 1, y + j - 2, 1, 2, j % 4 ? '#ffdfde' : '#dd83a1');
+    }
+  }
+  if (cattle) for (let j = -6; j <= 6; j++) {
+    const u = x + j * 4, v = y + Math.round(rise * j + 2 * Math.sin(j * 0.7));
+    R(u, v, 4, 2, 'rgba(150,96,44,.36)');
+    R(u + 1, v, 2, 1, 'rgba(255,222,149,.48)');
+    if (seed(j + 42) > 0.55) R(u, v + 1, 1, 1, '#805931');
+  }
+}
+
+// Hay dries in short, uneven windrows. The cut below a rick has
+// already been raked clean in the middle.
+function provWindrows(R, x, y, se, d) {
+  for (let j = -1; j <= 1; j++) for (let q = -3; q < 3; q++) {
+    if (!j && q >= -2 && q <= 1) continue;
+    const a = wildHash(x + q, y + j, 3604);
+    if (a < 0.15) continue;
+    const u = x + q * 4, v = y + j * 4 + Math.round(q * d * 0.6);
+    R(u, v, 4, 1, 'rgba(91,62,18,.26)');
+    R(u + 1, v - 1, a > 0.42 ? 4 : 2, 1, se === 2 ? '#e4ae53' : '#e2cf73');
+    if (a > 0.68) R(u + 2, v - 2, 2, 1, '#ffea9a');
+  }
+}
+
+// An uneven bank can run under the high side of the hay even when
+// its foot is dry. Leave room for the whole stack before setting it down.
+function provHayClear(x, foot, rick, water, road) {
+  // Include the shadow just beyond the foot.
+  for (let v = foot - (rick ? 11 : 7); v <= foot + 1; v++) for (let u = x - 4; u <= x + 5; u++) {
+    if (water(u, v) > 0 || road[v * WILD.W + u]) return false;
+  }
+  return true;
+}
+
+// A loose rick is combed down from the stake. A pair of smaller
+// sheaves lean together and are bound just below the ears.
+function provMeadowHay(R, house, x, foot, se, rick, d) {
+  const old = se === 0 || se === 3;
+  const sun = old ? '#edcf85' : '#ffdf75', straw = old ? '#c49b56' : '#e7a83b';
+  const shade = old ? '#8d6741' : '#ac6829', dark = '#714327';
+  R(x - 4, foot, 10, 1, 'rgba(57,31,9,.34)'); R(x, foot + 1, 6, 1, 'rgba(57,31,9,.18)');
+  house(foot);
+  if (rick) {
+    R(x, foot - 11, 1, 4, dark); R(x, foot - 11, 1, 1, '#e9bd72');
+    const widths = [1, 2, 3, 3, 4, 4, 4, 4, 3];
+    for (let j = 0; j < widths.length; j++) {
+      const w = widths[j], y = foot - 9 + j, u = x - w;
+      R(u, y, w * 2 + 1, 1, j === 8 ? dark : shade);
+      R(u, y, w + (j < 5 ? 2 : 1), 1, j === 8 ? shade : straw);
+      if (j < 7) R(u + (j % 3 === 0 ? 0 : 1), y, j < 4 ? 2 : 1, 1, sun);
+      if (j > 3 && j < 8) R(x + w - 1, y, 1, 1, j % 2 ? dark : straw);
+    }
+    R(x - 1, foot - 5, 1, 3, sun); R(x + 1, foot - 4, 1, 3, shade);
+    R(x + d * 2, foot - 6, 1, 2, straw);
+  } else {
+    for (const side of [-1, 1]) {
+      const u = x + side * 2, y = foot - (side === d ? 7 : 6);
+      R(u - 1, foot - 3, 3, 3, shade); R(u - 1, foot - 3, 2, 2, straw);
+      R(u - side - 1, y + 1, 3, foot - y - 2, straw);
+      R(u - side - 1, y, 1, 3, sun); R(u - side + 1, y + 1, 1, 2, shade);
+      R(u - 1, foot - 2, 1, 2, sun);
+    }
+    R(x - 2, foot - 4, 5, 1, dark); R(x - 1, foot - 4, 1, 1, '#ffdf99');
+  }
+  house();
+}
+
 // Chalk shows through the close turf in ledges. Some of the bed has
 // broken away and lies in chips a little way down the slope.
 const DOWN_STONE = {
@@ -2869,6 +2967,7 @@ function* provLandSteps(fresh, se) {
   // log one of eight, a bush one of seven, and each takes its size and place from the spot it lies in.
   const quarryHills = $t('province.provMarks.the_quarry_hills');
   const barrowDowns = $t('province.provMarks.the_barrow_downs');
+  const longMeadows = $t('province.provMarks.the_long_meadows');
   const homeFields = $t('province.provMarks.the_home_fields');
   const highFells = $t('province.provMarks.the_high_fells');
   const rockPal = reg => reg === quarryHills ? ['#d2cbb6', '#b3ac98', '#8f8876'] : reg === highFells ? [FELL_STONE.lit, FELL_STONE.mid, FELL_STONE.dark] : reg === 'The Barrow Downs' ? ['#b8b4a0', '#8c8676', '#5f5a4c'] : reg === 'Blackmere' ? ['#8a8a7a', '#6a6a5c', '#4a4a40'] : reg === 'The Salt Shore' ? ['#c8c0a8', '#a39a8a', '#7d7668'] : ['#bdb8ac', '#9a958a', '#6b665c'];
@@ -3722,6 +3821,7 @@ function* provLandSteps(fresh, se) {
   fresh.lights = [];
   // flocks and herds: each has a home with room to wander, and is drawn live, moving (see drawHerds)
   fresh.herds = [];
+  const hay = [], pasture = [T_GRASS, T_MEADOW];
   const roomFor = (tx, ty, kinds, r) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (!kinds.includes(at(tx + dx, ty + dy))) return false; return true; };
   const herd = (kind, tx, ty, n, kinds, far, room) => {
     const x = tx * 10 + 5, y = ty * 10 + 5;
@@ -3770,10 +3870,10 @@ function* provLandSteps(fresh, se) {
       if (a > 0.94) provQuarryWork(R, house, x, y, a, b, v1, v2, v3);
     } else if (saltSand[ty * TW + tx]) {
       provStrand(R, house, x, y, waterLie, a, b);
-    } else if (reg === 'The Long Meadows' && (k === T_MEADOW || k === T_GRASS) && !farmland(tx, ty)) {
-      if (a > 0.972) { if (v2 > 0.6) provBale(R, x + 5, y + 8, true); else provStook(R, x + 4 + Math.floor(b * 3), y + 8); }
-      else if (a > 0.94) herd('sheep', tx, ty, 3 + Math.floor(v1 * 5), [T_GRASS, T_MEADOW], 70);                       // a flock of sheep makes its home here
-      else if (a > 0.925) herd('cattle', tx, ty, 2 + Math.floor(v1 * 3), [T_GRASS, T_MEADOW], 90);                     // or a few head of cattle
+    } else if (reg === longMeadows && pasture.includes(k) && !farmland(tx, ty)) {
+      if (a > 0.972) hay.push({ tx, ty, rick: v2 > 0.6, d: b > 0.5 ? 1 : -1 });
+      else if (a > 0.94) herd('sheep', tx, ty, 3 + Math.floor(v1 * 5), pasture, 70);
+      else if (a > 0.925) herd('cattle', tx, ty, 2 + Math.floor(v1 * 3), pasture, 90);
     } else if (reg === highFells && k === T_HILL) {
       if (a > 0.82) provFellHollow(R, house, x, y, se, a, b, v1, waterLie);
     } else if (reg === homeFields && k === T_GRASS && !farmland(tx, ty)) {
@@ -4381,8 +4481,18 @@ function* provLandSteps(fresh, se) {
       'The drowned temple': ['heron', 1, 26], 'The causeway': ['heron', 1, 30], 'The huts on stilts': ['duck', 4, 30], 'The great oak': ['starling', 14, 26], 'The bee garden': ['swallow', 2, 20], 'The great quarry': ['kestrel', 1, 34] };
     for (const m of marks) { const b = LB[m.name]; if (b) fresh.birds.push({ x: m.x + m.r, y: m.y - (b[0] === 'duck' ? 4 : 26), kind: b[0], n: b[1], r: b[2] }); } }      // gulls over the beacon, crows over the gallows, an eagle over its rock
   // nothing grows wild in a ploughed field or between the vines: the farm's own trees are set down with its plots
-  const inFields = (cx, cy) => marks.some(m => { const k = SET_OF[m.name]; if (k !== 'corn' && k !== 'vines') return false; const rx = m.r + (k === 'corn' ? 66 : 40), ry = k === 'corn' ? 48 : 31, dx = (cx - m.x - m.r) / rx, dy = (cy - m.y) / ry; return dx * dx + dy * dy < 0.92; });
+  const inFields = (cx, cy, margin = 0) => marks.some(m => { const k = SET_OF[m.name]; if (k !== 'corn' && k !== 'vines') return false; const rx = m.r + margin + (k === 'corn' ? 66 : 40), ry = margin + (k === 'corn' ? 48 : 31), dx = (cx - m.x - m.r) / rx, dy = (cy - m.y) / ry; return dx * dx + dy * dy < 0.92; });
   const nearMark = (cx, cy) => marks.some(m => cx > m.x - 6 && cx < m.x + m.r * 2 + 4 && cy > m.y - m.r * 1.6 && cy < m.y + 16) || inFields(cx, cy);
+  // Leave the yards of the farms and the ground of the landmarks clear.
+  for (const { x, y, kind } of fresh.herds) {
+    if ((kind === 'cattle' || kind === 'sheep') && wildRegion(x, y) === longMeadows && !inFields(x, y, 22)) provPasture(offRoad, x, y, se, kind === 'cattle');
+  }
+  for (const { tx, ty, rick, d } of hay) {
+    const x = tx * 10 + 5, foot = ty * 10 + 9;
+    if (nearMark(x, foot) || !provHayClear(x, foot, rick, waterLie, roadBand)) continue;
+    if ((se === 1 || se === 2) && !inFields(x, foot, 13) && roomFor(tx, ty, pasture, 1)) provWindrows(offRoad, x, foot - 4, se, d);
+    feats.push({ y: foot, d: () => provMeadowHay(offRoad, house, x, foot, se, rick, d) });
+  }
 
   // what has befallen a tile of wood: 0 nothing, 1 burnt, 2 blown down, 3 drowned (as the wood has it, below; known for any tile, so that a tile knows of those beside it)
   const blightOf = new Int8Array(TW * TH).fill(-1);
@@ -4590,6 +4700,7 @@ function* provLandSteps(fresh, se) {
     if (k !== T_HILL && farmland(tx, ty)) continue;
     const x = tx * 10, y = ty * 10, e1 = h(tx, ty, 820), e2 = h(tx, ty, 821), e3 = h(tx, ty, 822), reg = wildRegion(x + 5, y + 5);
     if (nearMark(x + 5, y + 5)) continue;
+    if (reg === longMeadows && k === T_MEADOW && !inFields(x + 5, y + 5, 10) && roomFor(tx, ty, pasture, 1)) provMeadowGrass(offRoad, x, y, se, h(tx, ty, 90));
     const dPeak = nearKind(tx, ty, T_PEAK);
     if (dPeak && e1 < (dPeak === 1 ? 0.5 : 0.22)) {              // rock come down off the range
       const rock = reg === 'The Quarry Hills' ? ['#d2cbb6', '#8f8876'] : reg === 'The Barrow Downs' ? ['#8c8676', '#4f4a3c'] : ['#aaa496', '#6b665c'];
@@ -7599,6 +7710,23 @@ function drawSky(ctx, T, camX, camY, sky, wx) {
   }
 }
 
+// A tuft of silk lifts on the west wind and settles again. The
+// brown seed turns under it as it falls. Winter stalks are bare.
+function provMeadowSeed(ctx, x, y, T, a, se) {
+  if (se === 3) return;
+  const wind = provWind(x, y, T, prov.gustNow || 0);
+  for (let q = 0; q < 3; q++) {
+    const p = (T * 0.12 + a * 5 + q / 3) % 1, lift = Math.sin(p * Math.PI);
+    const u = Math.round(x + p * 39 + q * 5), v = Math.round(y - 3 - lift * (8 + q * 3 + wind * 4) + Math.sin(T * 1.4 + q) * 2);
+    const lean = Math.round(Math.sin(T * 2 + q * 3));
+    ctx.fillStyle = 'rgba(125,77,28,' + (lift * 0.65).toFixed(2) + ')';
+    ctx.fillRect(u - lean, v + 1, 1, 1);
+    ctx.fillStyle = (se === 2 ? 'rgba(255,222,135,' : 'rgba(255,253,224,') + (lift * 0.82).toFixed(2) + ')';
+    ctx.fillRect(u, v, 1, 1);
+    if (lean) ctx.fillRect(u + lean, v, 1, 1);
+  }
+}
+
 // Thin banks of mist settle in the hollows. Their ends trail off at
 // different speeds as the sun takes the mist out of the grass.
 function provDownMist(ctx, x, y, T, hour, seed) {
@@ -7636,7 +7764,7 @@ function drawAmbient(ctx, T, R, camX, camY, night) {
     } else if (reg === 'Greywood' && k === T_FOREST && b > 0.6) {                        // a leaf coming down through the old wood
       const p2 = (T * 0.16 + a * 9) % 1.6; if (p2 < 1) { ctx.fillStyle = ['#b45f2c', '#d4a43a', '#8f4422'][Math.floor(b * 30) % 3]; ctx.fillRect(Math.round(x0 + Math.sin(p2 * 9) * 4), Math.round(y0 - 16 + p2 * 22), Math.sin(p2 * 18) > 0 ? 2 : 1, 1); }
     } else if (reg === 'The Long Meadows' && k === T_MEADOW && b > 0.7) {                // seed on the wind
-      for (let q = 0; q < 3; q++) { const p2 = (T * 0.12 + a * 5 + q * 0.33) % 1; ctx.fillStyle = `rgba(250,250,244,${(0.7 * Math.sin(p2 * Math.PI)).toFixed(2)})`; ctx.fillRect(Math.round(x0 + p2 * 40 + q * 6), Math.round(y0 - 4 - p2 * 14 + Math.sin(T * 0.9 + q * 2) * 3), 1, 1); }
+      provMeadowSeed(ctx, x0, y0, T, a, sceneSeason());
     } else if (reg === 'The Quarry Hills' && k === T_HILL && b > 0.9) {                  // a dust devil crossing the dry hills
       const cyc = (T * 0.1 + a * 6) % 3; if (cyc < 1) { const dx0 = x0 - 20 + cyc * 40; for (let q = 0; q < 7; q++) { const an = T * 7 + q * 0.9, rr = 1 + q * 0.7; ctx.fillStyle = `rgba(214,200,160,${(0.55 * Math.sin(cyc * Math.PI) * (1 - q / 9)).toFixed(2)})`; ctx.fillRect(Math.round(dx0 + Math.cos(an) * rr), Math.round(y0 - q * 3), 2, 1); } }
     } else if (reg === 'The Barrow Downs' && (k === T_GRASS || k === T_HILL || k === T_MEADOW) && b > 0.55) {      // fog lying in the hollows of the downs, thick at either end of the day

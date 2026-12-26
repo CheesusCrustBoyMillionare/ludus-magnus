@@ -4718,6 +4718,110 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Long Meadows: each rick and pair of sheaves stands on its own foot, with the shadow left on the ground', () => drawingGame()(function () {
+  for (const rick of [true, false]) for (const d of [-1, 1]) for (let se = 0; se < 4; se++) {
+    const rows = new Set(), dots = [];
+    let foot, count = 0;
+    provMeadowHay((x, y, w, h, c) => {
+      if (foot === undefined) { assert(c.startsWith('rgba') && y >= 20); return; }
+      assert(foot === 20 && x >= 16 && x + w <= 25 && y + h <= foot && c[0] === '#');
+      for (let j = y; j < y + h; j++) {
+        rows.add(j);
+        for (let i = x; i < x + w; i++) dots[j * 40 + i] = c;
+      }
+    }, y => { foot = y; if (y !== undefined) count++; }, 20, 20, se, rick, d);
+    assert(!foot && count === 1 && rows.size === (rick ? 11 : 7), 'hole in the hay');
+    assert(dots.includes(se === 0 || se === 3 ? '#edcf85' : '#ffdf75'));
+    if (rick) assert(dots[9 * 40 + 20] && dots[19 * 40 + 20], 'missing stake or base');
+    else assert(dots[16 * 40 + 20] === '#714327' && !dots[19 * 40 + 20], 'the sheaves have lost their tie or their gap');
+  }
+}));
+
+test('Long Meadows: a bend of the river above the foot or a road under the shadow leaves no room for hay', () => drawingGame()(function () {
+  const band = new Uint8Array(WILD.W * 40), river = (x, y) => x === 18 && y === 11 ? 1 : 0;
+  assert(!provHayClear(20, 20, true, river, band), 'high side of the rick on water');
+  assert(provHayClear(20, 20, false, river, band), 'the sheaves should fit');
+  band[21 * WILD.W + 25] = 1;
+  assert(!provHayClear(20, 20, false, river, band), 'shadow on the road');
+}));
+
+test('Long Meadows: grass ripens and shortens, clover survives the grazing and cattle wear a path', () => drawingGame()(function () {
+  const grass = se => {
+    const heads = new Set();
+    for (let y = 1230; y < 1430; y += 10) for (let x = 1180; x < 1410; x += 10) {
+      provMeadowGrass((u, v, w, h, c) => {
+        assert(u >= x && u + w <= x + 10 && v >= y && v + h <= y + 10, 'foxtail in the next field');
+        if (se === 3) assert(h <= 3, 'long grass in winter');
+        heads.add(c);
+      }, x, y, se, wildHash(x, y, 3609));
+    }
+    return heads;
+  };
+  assert(grass(0).has('#d8ea79') && grass(1).has('#ffe28b') && grass(2).has('#edba65') && grass(3).has('#ccb786'));
+  const grazed = (cattle, se) => {
+    const ink = new Set();
+    provPasture((x, y, w, h, c) => {
+      assert(x >= 5 && x + w <= 65 && y >= 20 && y + h <= 50, 'beyond the grazing ground');
+      ink.add(c);
+    }, 35, 35, se, cattle);
+    return ink;
+  };
+  const sheep = grazed(false, 0), cattle = grazed(true, 1);
+  assert(sheep.has('#dd83a1') && cattle.has('#ffdfde') && !grazed(false, 3).has('#dd83a1'));
+  assert(cattle.has('#805931') && !sheep.has('#805931'));
+}));
+
+test('Long Meadows: the wind carries the seed above the field and leaves the winter stalks bare', () => drawingGame()(function () {
+  const drift = (t, se) => {
+    const dots = [];
+    provMeadowSeed({ fillRect(x, y, w, h) {
+      assert(Number.isInteger(x) && Number.isInteger(y) && x >= 19 && x <= 70 && y < 40 && y >= 15);
+      const a = parseFloat(this.fillStyle.split(',')[3]);
+      assert(a >= 0 && a < 1);
+      dots.push([x, y, this.fillStyle]);
+    } }, 20, 40, t, 0.34, se);
+    return dots;
+  };
+  const first = drift(6, 0), second = drift(7, 0);
+  assert(first.length >= 6 && first[0][0] < second[0][0] && first[0][1] !== second[0][1]);
+  assert(drift(6, 2).some(d => d[2].includes('255,222,135')) && !drift(6, 3).length);
+}));
+
+test('Long Meadows: hay stays off the road, river and landmarks, with the windrows under the summer stacks', () => drawingGame()(function () {
+  const yieldLand = provGround, stack = provMeadowHay, swath = provWindrows, hay = [], rows = [], straw = [];
+  let road;
+  provGround = function* (cv, band, se) { road = band; yield* yieldLand(cv, band, se); };
+  provMeadowHay = (R, house, x, y, se, rick, d) => {
+    hay.push({ x, y, rick });
+    stack(R, house, x, y, se, rick, d);
+  };
+  provWindrows = (R, x, y, se, d) => {
+    rows.push([x, y + 4]);
+    swath((u, v, w, h, c) => {
+      for (let i = u; i < u + w; i++) straw.push(v * WILD.W + i);
+      R(u, v, w, h, c);
+    }, x, y, se, d);
+  };
+  try { newGame(); G.day = SEASON + 2; wildMap(); provLand(); }
+  finally { provGround = yieldLand; provMeadowHay = stack; provWindrows = swath; }
+  assert(hay.some(h => h.rick) && hay.some(h => !h.rick) && rows.length);
+  assert(straw.length && straw.every(i => !road[i]), 'straw on the road');
+  assert(rows.every(([x, y]) => hay.some(h => h.x === x && h.y === y)), 'a cut with no hay');
+  for (const { x, y, rick } of hay) {
+    assert(wildRegion(x, y - 4) === WILD_REGIONS[7].name);
+    assert(!prov.marks.some(m => x > m.x - 6 && x < m.x + 2 * m.r + 4 && y > m.y - 1.6 * m.r && y < m.y + 16), 'hay on a landmark');
+    const here = prov.houses.filter(h => h.base === y && h.x0 <= x && h.x1 > x && h.x1 - h.x0 <= 9);
+    assert(here.length === 1 && here[0].y0 === y - (rick ? 11 : 7) && here[0].y1 === y, 'bad outline at ' + x + ',' + y);
+    const at = here[0].at;
+    for (let i = 0; i < at.length; i += 4) {
+      const [u, v, w, h] = at.slice(i, i + 4);
+      for (let j = v; j < v + h; j++) for (let k = u; k < u + w; k++) {
+        assert(!road[j * WILD.W + k] && prov.wetLieM(k, j) <= 0, 'hay on the road or the water');
+      }
+    }
+  }
+}));
+
 test('Barrow Downs: both leaning stones carry the lintel and the broken slabs lie flat', () => drawingGame()(function () {
   for (const lean of [0.2, 0.7, 0.9]) {
     const dots = new Set(), base = [];
