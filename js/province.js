@@ -1856,6 +1856,99 @@ function provQuarryWork(R, house, x, y, a, b, stock, deep, lift) {
   }
 }
 
+// Pale slate on the fells. The shady face is cold even at noon. Keep its
+// blues out of the colours that move with the water below the pass.
+const FELL_STONE = {
+  edge: '#f2dfbd', lit: '#b9b7aa', mid: '#898e95',
+  seam: '#666672', dark: '#494a55', foot: '#302e3a'
+};
+const FELL_SNOW = { sun: '#fffce8', white: '#edf2f5', sky: '#cfdadb', shade: '#b3bcbf', ice: '#91999d' };
+
+// A buttress splits off from the spine as it descends. The wind scours
+// its nose bare but leaves a ribbon of snow behind it, even below the cap.
+function provFellFace(dx, i, depth, fold, step, dip, snow, seed) {
+  const day = dx < 0, lip = dx === -1, cleft = fold >= 0 && fold < step;
+  const pitch = 5 + seed % 4, run = Math.abs(dx) - Math.floor(i / 3);
+  const rib = ((run + seed) % pitch + pitch) % pitch, nose = rib === 1 || rib === 2;
+  const joint = (i + dip * Math.floor(dx / 3) + seed) % 9;
+  const line = snow + (cleft ? step * 2 : nose ? -2 : day ? -1 : 1);
+  if (snow && (i < line || (!rib && i < snow + step && depth <= snow))) {
+    if (!depth || lip) return FELL_SNOW.sun;
+    if (cleft || (!rib && i > snow * 0.65)) return day ? FELL_SNOW.shade : FELL_SNOW.ice;
+    if (i === line - 1 && !nose) return day ? FELL_SNOW.white : FELL_SNOW.ice;
+    if (day) return nose ? FELL_SNOW.sun : FELL_SNOW.white;
+    return fold === -1 ? FELL_SNOW.white : nose ? FELL_SNOW.sky : FELL_SNOW.shade;
+  }
+  const { edge, lit, mid, seam, dark, foot } = FELL_STONE;
+  if (!depth || lip) return day ? edge : mid;
+  if (cleft) return day ? seam : foot;
+  if (!joint && rib > 2) return day ? seam : foot;
+  if (joint === 1 && rib > 3) return day ? edge : mid;
+  if (!rib) return day ? seam : dark;
+  if (nose) return day ? lit : seam;
+  return day ? fold < 0 ? mid : lit : fold < 0 ? seam : dark;
+}
+
+// The long shoulders below the high peaks show a spine of broken slate.
+// Follow the hill's own outline, leaving grass between the ribs of rock.
+function provFellRidge(R, cx, cy, rx, ry, sh, se) {
+  if (ry < 5 || sh >= 3) return null;
+  const lean = wildHash(cx, cy, 3072) - 0.65, long = sh === 1;
+  const frost = Math.round(ry * [0.25, 0, 0.12, 0.52][se]);
+  return (xa, xb, y) => {
+    const down = y - cy + ry, f = down / ry;
+    if (f > (long ? 0.72 : 0.8)) return;
+    const spine = cx + Math.round(rx * f * lean), width = Math.max(2, Math.round(rx * (long ? 0.72 : 0.38)));
+    for (let x = Math.max(xa, spine - width); x < Math.min(xb, spine + width); x++) {
+      const dx = x - spine, q = dx + width - (down >> 1), slab = wildHash(cx + (q >> 2), cy, 3073);
+      const rise = 1 - Math.abs(dx) / width;
+      if (f > rise * (0.27 + slab * 0.62)) continue;
+      const split = (q & 3) === 0, rim = dx < 0 && (dx === -1 || (q & 3) === 1);
+      const ice = down < frost && (split || slab > 0.33 || !down);
+      R(x, y, 1, 1, ice ? rim || !down ? FELL_SNOW.sun : dx < 0 ? FELL_SNOW.white : FELL_SNOW.shade
+        : !down || rim ? FELL_STONE.edge : split ? FELL_STONE.dark : dx < 0 ? FELL_STONE.lit : FELL_STONE.seam);
+    }
+  };
+}
+
+// A drift thins to a point downwind. The shelf of blue-grey snow beneath
+// its lip goes last in the thaw.
+function provFellDrift(R, x, y, w, h, lean) {
+  for (let j = 0; j < h; j++) {
+    const inset = Math.floor(j * (w - 2) / h), sx = x + (lean > 0 ? inset : 0);
+    R(sx, y + j, w - inset, 1, j === h - 1 ? FELL_SNOW.shade : FELL_SNOW.white);
+    if (!j) R(sx + 1, y, Math.max(1, w - 3), 1, FELL_SNOW.sun);
+  }
+}
+
+function provFellHollow(R, house, x, y, se, a, b, v, waterLie) {
+  const { edge, lit, mid, seam, dark, foot } = FELL_STONE;
+  if (a > 0.9) {
+    if (se === 1) return;
+    for (const dx of [1, 8]) for (const dy of [1, 7]) if (waterLie(x + dx, y + dy) > 0) return;
+    const lean = b < 0.5 ? -1 : 1, sy = y + (b > 0.3 ? 3 : 2);
+    provFellDrift(R, x + 1, sy, 5 + Math.floor(v * 4), se === 3 ? 5 : 3, lean);
+    if (se !== 2) provFellDrift(R, x + (lean > 0 ? 2 : 5), sy - 1, 4, 2, lean);
+    R(x + (lean > 0 ? 2 : 6), sy + 3, 2, 1, mid);
+  } else if (a > 0.84) {
+    const w = 4 + Math.floor(b * 3), h = 2 + Math.floor(v * 3);
+    provOutcrop(R, x + 1, y + 8, w, h, FELL_STONE);
+    if (v > 0.7) R(x + 2, y + 9 - h, 2, 1, '#76804c');
+    R(x + w + 2, y + 7, 1, 1, lit);
+  } else {
+    // The flat stones of a waymark stand one upon the next.
+    R(x + 2, y + 8, 7, 1, 'rgba(29,18,33,.28)');
+    house(y + 8);
+    for (let j = 0; j < 3; j++) {
+      const u = x + 2 + j, v0 = y + 6 - 2 * j, w = 6 - j * 2;
+      R(u, v0, w, 2, j ? dark : foot);
+      R(u, v0, w - 1, 1, j === 2 && se === 3 ? FELL_SNOW.sun : edge);
+      R(u, v0 + 1, w >> 1, 1, j ? mid : seam);
+    }
+    house();
+  }
+}
+
 // How far snow comes down from a summit. The high fells keep their snow in
 // summer, the crags at the foot of the range lose theirs first.
 function provPeakSnow(height, cold, se, drift) {
@@ -1906,15 +1999,18 @@ function provPeak(R, rows, stone, ground, creep, mx, mby, mw, mh, ml, sr, seed, 
         const fold = day ? c - left : right - c, ledge = (i + Math.floor((c + hw) / 4) * dip + 80) % 7;
         const gully = fold >= 0 && fold < step, lip = !depth || c === ridge - 1;
         const snow = sr + Math.floor(sr * (hv((c + dip * (i >> 2)) >> 1, 7) - 0.5) * 0.42);
-        if (sr && i < snow + (gully ? step * 2 : day ? -1 : 1) && (depth < snow || gully)) {
+        if (stone !== FELL_STONE && sr && i < snow + (gully ? step * 2 : day ? -1 : 1) && (depth < snow || gully)) {
           ink = !depth ? '#fffdf1' : gully ? '#a2a7ae' : lip ? '#fff9e3' : day ? '#f4f4ef' : fold === -1 ? '#e1e4eb' : '#bcc2c8';
         } else {
-          ink = day ? lip ? edge : gully ? seam : fold < 0 ? mid : lit
-            : !depth || fold === -1 ? mid : gully ? foot : fold < 0 ? seam : dark;
-          if (stone === QUARRY_STONE && best >= 10) {
-            if (depth && !lip && !gully) ink = provQuarryCrag(c, i, dip, day, ink, seed);
-          } else if (shp === 3 && depth && !ledge) ink = day ? seam : foot;
-          else if (ledge === 1 && !gully && !lip && hv(c >> 2, i >> 2) > 0.43) ink = day ? edge : seam;
+          if (stone === FELL_STONE) ink = provFellFace(c - ridge, i, depth, fold, step, dip, snow, seed);
+          else {
+            ink = day ? lip ? edge : gully ? seam : fold < 0 ? mid : lit
+              : !depth || fold === -1 ? mid : gully ? foot : fold < 0 ? seam : dark;
+            if (stone === QUARRY_STONE && best >= 10) {
+              if (depth && !lip && !gully) ink = provQuarryCrag(c, i, dip, day, ink, seed);
+            } else if (shp === 3 && depth && !ledge) ink = day ? seam : foot;
+            else if (ledge === 1 && !gully && !lip && hv(c >> 2, i >> 2) > 0.43) ink = day ? edge : seam;
+          }
           // Chips and turf climb the foot in little fans below the clefts.
           if (fr > 1 - creep && hv(c >> 1, i + 19) < (fr + creep - 1) / creep) {
             ink = hv(c, 14) < 0.28 ? mid : day ? ground : soil;
@@ -2549,7 +2645,8 @@ function* provLandSteps(fresh, se) {
   // The small things lying about are made, not stamped: a stone is one of eight builds in the rock of its country, a
   // log one of eight, a bush one of seven, and each takes its size and place from the spot it lies in.
   const quarryHills = $t('province.provMarks.the_quarry_hills');
-  const rockPal = reg => reg === quarryHills ? ['#d2cbb6', '#b3ac98', '#8f8876'] : reg === 'The High Fells' ? ['#a2aab4', '#7d8692', '#646c78'] : reg === 'The Barrow Downs' ? ['#b8b4a0', '#8c8676', '#5f5a4c'] : reg === 'Blackmere' ? ['#8a8a7a', '#6a6a5c', '#4a4a40'] : reg === 'The Salt Shore' ? ['#c8c0a8', '#a39a8a', '#7d7668'] : ['#bdb8ac', '#9a958a', '#6b665c'];
+  const highFells = $t('province.provMarks.the_high_fells');
+  const rockPal = reg => reg === quarryHills ? ['#d2cbb6', '#b3ac98', '#8f8876'] : reg === highFells ? [FELL_STONE.lit, FELL_STONE.mid, FELL_STONE.dark] : reg === 'The Barrow Downs' ? ['#b8b4a0', '#8c8676', '#5f5a4c'] : reg === 'Blackmere' ? ['#8a8a7a', '#6a6a5c', '#4a4a40'] : reg === 'The Salt Shore' ? ['#c8c0a8', '#a39a8a', '#7d7668'] : ['#bdb8ac', '#9a958a', '#6b665c'];
   // The winter sheet reads these colours back from the finished land.
   // A steep face shows through the snow even when the grass below is buried.
   const cliffInk = new Set();
@@ -2584,13 +2681,15 @@ function* provLandSteps(fresh, se) {
   // brow is bright, the flank falls through two middle tones into shade on the south-east, and the foot is dark;
   // the lines between the tones are broken, not ruled. It throws a soft shadow down and to the right, and has
   // no outline: its foot runs out into the ground. sh is its build: dome 0, ridge 1, cone 2, tor 3, table 4, scarp 5.
-  const hillMound = (cx, cy, rx, ry, sh, pal, rk, t, gc, quarry) => {
+  const hillMound = (cx, cy, rx, ry, sh, pal, rk, t, gc, reg) => {
+    const quarry = reg === quarryHills, fell = reg === highFells;
+    const ridge = fell && provFellRidge(R, cx, cy, rx, ry, sh, se);
     const beds = quarry && provQuarryBeds(R, cx, cy, rx, ry, sh);
     // its colours are the ground's own, lifted where the light falls and lowered where it does not, with only a little of the hill country's hue: a hill is the same turf as the land it rises from
     const body = gc ? mixHex(tint(pal[0], t), gc, 0.52) : tint(pal[0], t), seed = cx * 7 + cy * 13;
     const hi = mixHex(body, '#ffeabc', 0.37), lt = mixHex(body, '#ffdd95', 0.17), md = body;
     const sd = mixHex(body, '#3b3340', 0.39), dk = mixHex(body, '#2e2736', 0.57);
-    const stone = sh < 3 ? null : quarry ? QUARRY_STONE : provStone(...rk);
+    const stone = sh < 3 ? null : quarry ? QUARRY_STONE : fell ? FELL_STONE : provStone(...rk);
     const scar = h(cx, cy, 2984), breakAt = 3 + Math.floor(h(cx, cy, 2985) * 6);
     const sry = Math.max(2, Math.round(ry * 0.4));
     for (let dy = -sry; dy <= sry; dy++) {
@@ -2617,7 +2716,8 @@ function* provLandSteps(fresh, se) {
         R(fold - 1, cy + dy, 2, 1, hi);
         if (fr > 0.15) R(fold + 1, cy + dy, Math.min(xb - fold - 1, Math.ceil(fr * rx * 0.48)), 1, sd);
       }
-      if (beds) beds(xa, xb, cy + dy);
+      if (ridge) ridge(xa, xb, cy + dy);
+      else if (beds) beds(xa, xb, cy + dy);
       else if (sh === 4 || sh === 5) {
         const table = sh === 4, lip = table ? 1 : Math.round(ry * 0.34), down = dy + ry - lip;
         if (down < 0 || dy === 0) continue;
@@ -3096,10 +3196,10 @@ function* provLandSteps(fresh, se) {
       const quarry = reg === quarryHills;
       const pal = quarry ? [mixHex('#bb9c56', '#869749', wildNoise(tx / 5, ty / 5, 3352)), '#d6c987', '#837a43', '#675733'] : reg === 'The High Fells' ? ['#8f9a78', '#a6b08e', '#6c765a', '#5a634a'] : reg === 'The Barrow Downs' ? ['#86a05a', '#9ab56c', '#64803f', '#52692f'] : ['#a3a866', '#b9be7c', '#7f8548', '#6b703a'];
       const hillN = (at(tx - 1, ty) === T_HILL) + (at(tx + 1, ty) === T_HILL) + (at(tx, ty - 1) === T_HILL) + (at(tx, ty + 1) === T_HILL);
-      const rk = quarry ? [QUARRY_STONE.lit, QUARRY_STONE.dark] : reg === 'The High Fells' ? ['#a2aab4', '#646c78'] : reg === 'The Barrow Downs' ? ['#e6e2d2', '#b4b09c'] : ['#aaa496', '#6b665c'];
+      const rk = quarry ? [QUARRY_STONE.lit, QUARRY_STONE.dark] : reg === highFells ? [FELL_STONE.lit, FELL_STONE.dark] : reg === 'The Barrow Downs' ? ['#e6e2d2', '#b4b09c'] : ['#aaa496', '#6b665c'];
       // a hill is a dome (0), a long ridge (1), a steep cone (2), a tor with rock on its crown (3), a flat-topped
       // table with a band of rock under the rim (4), or a scarp with a broken face to the south-east (5)
-      const gcol = col(k, tx, ty), mound = (cx, cy, rx, ry, sh) => hillMound(cx, cy, rx, ry, sh, pal, rk, t, gcol, quarry);
+      const gcol = col(k, tx, ty), mound = (cx, cy, rx, ry, sh) => hillMound(cx, cy, rx, ry, sh, pal, rk, t, gcol, reg);
       const hd = hillDepth(tx, ty), quiet = h(tx, ty, 1360) > 0.5;
       if (a > (hd === 1 ? 0.6 : hd === 2 ? 0.66 : hd === 3 ? 0.72 : 0.76)) {
         const form = h(tx, ty, 911) < 0.6 ? zq(wildNoise(tx / 8, ty / 8, 910), 6) : Math.floor(h(tx, ty, 912) * 6);
@@ -3134,7 +3234,7 @@ function* provLandSteps(fresh, se) {
       else if (a < 0.34) { R(x + 2 + Math.floor(b * 4), y + 5, 3, 2, '#55703a'); R(x + 3 + Math.floor(b * 4), y + 4, 2, 1, '#6f8a4a'); if (b > 0.5) R(x + 3 + Math.floor(b * 4), y + 5, 1, 1, '#e8d040'); }      // gorse
       else if (a < 0.346 && hillN === 4) { const pw = 5 + Math.floor(b * 4), px = x + Math.floor(h(tx, ty, 921) * (10 - pw)); R(px, y + 4, pw, 3, '#3f6f96'); R(px + 1, y + 3, pw - 2, 1, '#3f6f96'); R(px + 1, y + 7, pw - 2, 1, '#3f6f96'); R(px + 1, y + 4, pw - 3, 1, '#7fb0d0'); R(px, y + 7, pw, 1, 'rgba(0,0,0,.15)'); if (b > 0.6) { R(px + pw, y + 3, 1, 3, '#8a9a4a'); R(px + pw, y + 2, 1, 1, '#6b4a2a'); } }      // a tarn
       else if (a < 0.41) { for (let q = 0, n = 3 + Math.floor(b * 4); q < n; q++) { const sx = x + Math.floor(h(tx, ty, 922 + q) * 9), sy = y + 1 + Math.floor(h(tx, ty, 929 + q) * 8), sw = 1 + Math.floor(h(tx, ty, 936 + q) * 3); R(sx, sy, sw, 1 + (sw > 2 ? 1 : 0), q % 2 ? rk[1] : rk[0]); } }      // a field of broken rock
-      else if (a < 0.44) { const sx = x + 1 + Math.floor(b * 3), sw = 5 + Math.floor(h(tx, ty, 943) * 4); provOutcrop(R, sx, y + 7, sw, 4, provStone(...rk)); if (b > 0.5) R(sx + 1, y + 4, 2, 1, '#6f8a4a'); }      // a slab of rock breaking the turf
+      else if (a < 0.44) { const sx = x + 1 + Math.floor(b * 3), sw = 5 + Math.floor(h(tx, ty, 943) * 4); provOutcrop(R, sx, y + 7, sw, 4, reg === highFells ? FELL_STONE : provStone(...rk)); if (b > 0.5) R(sx + 1, y + 4, 2, 1, '#6f8a4a'); }      // a slab of rock breaking the turf
       else if (a < 0.48) { let gx = x + 3 + Math.floor(b * 4); for (let q = 0; q < 10; q++) { gx += h(tx + q, ty, 944) > 0.6 ? 1 : h(tx, ty + q, 945) > 0.6 ? -1 : 0; R(gx, y + q, 1, 1, tint(pal[3], t * 0.9)); if (q % 3 === 0) R(gx + 1, y + q, 1, 1, '#7fb0d0'); } }      // a gully, water in the bottom of it
       else if (a < 0.52) { for (let q = 0, n = 2 + Math.floor(b * 3); q < n; q++) { const gx = x + 1 + Math.floor(h(tx, ty, 946 + q) * 8), gy = y + 3 + Math.floor(h(tx, ty, 951 + q) * 5); R(gx, gy, 1, 3, '#7a8a4a'); R(gx - 1, gy, 1, 1, '#7a8a4a'); R(gx + 1, gy + 1, 1, 1, '#7a8a4a'); if (q === 0) R(gx, gy - 1, 1, 1, '#b070c0'); } }      // thistles
     }
@@ -3458,12 +3558,8 @@ function* provLandSteps(fresh, se) {
       if (a > 0.972) { if (v2 > 0.6) provBale(R, x + 5, y + 8, true); else provStook(R, x + 4 + Math.floor(b * 3), y + 8); }
       else if (a > 0.94) herd('sheep', tx, ty, 3 + Math.floor(v1 * 5), [T_GRASS, T_MEADOW], 70);                       // a flock of sheep makes its home here
       else if (a > 0.925) herd('cattle', tx, ty, 2 + Math.floor(v1 * 3), [T_GRASS, T_MEADOW], 90);                     // or a few head of cattle
-    } else if (reg === 'The High Fells' && k === T_HILL) {
-      if (a > 0.9) {      // snow lying in the hollows
-        if (se !== 1) for (let q = 0, n = 2 + Math.floor(v1 * 2); q < n; q++) { const sw = 3 + Math.floor(h(tx, ty, 494 + q) * 5), sx = x + Math.floor(h(tx, ty, 497 + q) * (10 - sw)), sy = y + 2 + q * 2; R(sx, sy, sw, 2, '#f2efe6'); R(sx + 1, sy + 2, Math.max(1, sw - 2), 1, '#d8d4c8'); }
-      }
-      else if (a > 0.84) { const bw = 3 + Math.floor(b * 4), bh = 2 + Math.floor(v1 * 3), bx = x + 1 + Math.floor(v2 * (8 - bw)); sh(bx, y + 8, bw + 1); R(bx, y + 8 - bh, bw, bh, '#8a8478'); R(bx + 1, y + 7 - bh, Math.max(1, bw - 2), 1, '#a39c88'); R(bx, y + 8 - bh, Math.max(1, bw >> 1), 1, '#bdb8ac'); if (v3 > 0.7) R(bx + 1, y + 6 - bh, 2, 1, '#6f8a5a'); }      // a boulder, some with moss
-      else if (a > 0.82) { sh(x + 3, y + 8, 5); R(x + 3, y + 6, 5, 2, '#9a958a'); R(x + 4, y + 4, 3, 2, '#a8a398'); R(x + 5, y + 2, 1, 2, '#bdb8ac'); }      // a cairn, to mark the way
+    } else if (reg === highFells && k === T_HILL) {
+      if (a > 0.82) provFellHollow(R, house, x, y, se, a, b, v1, waterLie);
     } else if (reg === 'The Home Fields' && k === T_GRASS && !farmland(tx, ty)) {
       const d = Math.hypot(tx - tx0, ty - ty0), px = Math.floor(tx / 3), py = Math.floor(ty / 3), plot = h(px, py, 93), pv = h(px, py, 94);
       if (d > 10.5 && d < 17 && plot > 0.7) {                         // vineyards, olive groves and orchards beyond the fields
@@ -4182,7 +4278,7 @@ function* provLandSteps(fresh, se) {
       const d = peakDepth(tx, ty), reg = wildRegion(x + 5, y + 5), r = h(tx, ty, 80);
       // the rock of its country; and near a border, something of the rock of the country over it, so that brown mountains do not stand hard against grey ones
       const rock = blendOver(tx, ty, (qx, qy) => { const rg = REG_NAMES[regT[qy * TW + qx]]; return rg === 'The High Fells' ? ['#a2aab4', '#646c78', '#7d8692'] : rg === 'The Quarry Hills' ? ['#d2cbb6', '#8f8876', '#b3ac98'] : rg === 'The Barrow Downs' ? ['#8c8676', '#4f4a3c', '#6d6858'] : ['#aaa496', '#6b665c', '#8a8478']; });
-      const stone = reg === quarryHills ? QUARRY_STONE : provStone(rock[0], rock[1]);
+      const stone = reg === quarryHills ? QUARRY_STONE : reg === highFells ? FELL_STONE : provStone(rock[0], rock[1]);
       // scree and broken rock on the ground between
       feats.push({ flat: true, y: y, d: () => {
         // A fan of scree. Chips lie farther out than the slab they fell from.
@@ -4196,7 +4292,8 @@ function* provLandSteps(fresh, se) {
           const g = h(tx, ty, 1025), g2 = h(tx, ty, 1026), cold = reg === 'The High Fells' || north(tx, ty) > 0.62;
           if (cold && g < 0.26) {
             const sw = 4 + Math.floor(g2 * 7), sh2 = 2 + Math.floor(h(tx, ty, 1027) * 3), sx = x - 2 + Math.floor(h(tx, ty, 1028) * (13 - sw)), sy = y + Math.floor(h(tx, ty, 1029) * 6), lean2 = h(tx, ty, 1030) > 0.5 ? 1 : -1;      // (a drift of its own shape, lying where it happens to: they were all one shape at one corner of the tile, and stood in rows)
-            if (se !== 1) {
+            if (se !== 1 && reg === highFells) provFellDrift(R, sx, sy, sw, sh2 + 2, lean2);
+            else if (se !== 1) {
               R(sx, sy + 1, sw, sh2, '#eef2f8'); R(sx + 1 + lean2, sy, Math.max(1, sw - 3), 1, '#eef2f8'); R(sx + 1 - lean2, sy + sh2 + 1, Math.max(1, sw - 2), 1, '#cdd3d9'); if (sw > 7) R(sx + sw - 1, sy + 2, 2, Math.max(1, sh2 - 1), '#eef2f8'); if (g2 > 0.7) R(x + 3, y + 4, 2, 1, '#c3c9ce');
             }
           }
@@ -4277,9 +4374,9 @@ function* provLandSteps(fresh, se) {
     if (nearMark(x + 5, y + 5)) continue;
     const dPeak = nearKind(tx, ty, T_PEAK);
     if (dPeak && e1 < (dPeak === 1 ? 0.5 : 0.22)) {              // rock come down off the range
-      const rock = reg === 'The High Fells' ? ['#a2aab4', '#646c78'] : reg === 'The Quarry Hills' ? ['#d2cbb6', '#8f8876'] : reg === 'The Barrow Downs' ? ['#8c8676', '#4f4a3c'] : ['#aaa496', '#6b665c'];
+      const rock = reg === 'The Quarry Hills' ? ['#d2cbb6', '#8f8876'] : reg === 'The Barrow Downs' ? ['#8c8676', '#4f4a3c'] : ['#aaa496', '#6b665c'];
       const w = 3 + Math.floor(e2 * 5), hh = 2 + Math.floor(e3 * (dPeak === 1 ? 6 : 3)), cx = x + 1 + Math.floor(e3 * (9 - w)), cy = y + 5 + Math.floor(e2 * 4);
-      feats.push({ y: cy, d: () => provOutcrop(R, cx, cy, w, hh, provStone(...rock)) });
+      feats.push({ y: cy, d: () => provOutcrop(R, cx, cy, w, hh, reg === highFells ? FELL_STONE : provStone(...rock)) });
       continue;
     }
     if (k === T_HILL) continue;

@@ -4718,6 +4718,88 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('High Fells: the buttresses leave the gaps in the skyline and the moving shadow open', () => drawingGame()(function () {
+  const paint = (stone, shape, seed) => {
+    const rows = [], dots = [], R = (x, y, w, h, c) => {
+      if (c[0] === '#') for (let u = x; u < x + w; u++) dots.push(y * 100 + u);
+    };
+    const tops = provPeak(R, rows, stone, '#797b84', 0.3, 50, 80, 40, 48, 0.13, 15, seed, shape);
+    return JSON.stringify([tops, rows, dots]);
+  };
+  for (let shape = 0; shape < 4; shape++) for (const seed of [37, 735, 8101]) {
+    assert(paint(FELL_STONE, shape, seed) === paint(provStone('#a2aab4', '#646c78'), shape, seed), 'changed the outline of peak ' + shape);
+  }
+}));
+
+test('High Fells: the snow outlasts summer in the high clefts and the bare rock stays still by a river', () => drawingGame()(function () {
+  const snow = new Set(Object.values(FELL_SNOW)), counts = [];
+  for (const se of [1, 2, 0, 3]) {
+    const cap = provPeakSnow(49, true, se, 0.5), dots = new Map();
+    const R = (x, y, w, h, c) => {
+      if (c[0] !== '#') return;
+      const v = parseInt(c.slice(1), 16);
+      assert(!provWet(v >> 16, v >> 8 & 255, v & 255, true), c + ' took the ripple of the water');
+      for (let u = x; u < x + w; u++) dots.set(y * 100 + u, c);
+    };
+    const tops = provPeak(R, null, FELL_STONE, '#797b84', 0.3, 50, 80, 44, 49, -0.12, cap, 423, 0);
+    const start = 80 - Math.max(...tops), inks = new Set(dots.values());
+    assert(inks.has(FELL_STONE.lit) && inks.has(FELL_STONE.foot) && inks.has(FELL_SNOW.sun) && inks.has(FELL_SNOW.ice), 'lost the planes of the face');
+    const white = Array.from(dots).filter(([k, c]) => snow.has(c));
+    assert(white.some(([k]) => Math.floor(k / 100) >= start + cap), 'no snow below the cap');
+    counts.push(white.length);
+  }
+  assert(counts.every((n, i) => n > (counts[i - 1] || 0)), 'snow from summer to winter ' + counts);
+}));
+
+test('High Fells: the ridges follow the turf of the shoulders and melt clear in summer', () => drawingGame()(function () {
+  const snow = new Set(Object.values(FELL_SNOW));
+  for (const shape of [0, 1, 2]) for (const se of [0, 1, 2, 3]) {
+    let left, right, row, rock = 0, white = 0;
+    const ridge = provFellRidge((x, y, w, h, c) => {
+      assert(x >= left && x + w <= right && y === row && h === 1, 'over the edge of a hill');
+      if (snow.has(c)) white++; else rock++;
+    }, 30, 25, 22, 12, shape, se);
+    for (row = 13; row <= 25; row++) {
+      left = 29 - (row - 13) * 2; right = 31 + row - 13;
+      ridge(left, right, row);
+    }
+    assert(rock && (se === 1 ? !white : white), 'missing rock or wrong season ' + se);
+  }
+}));
+
+test('High Fells: a drift tapers to either side of the hollow and stops at the river', () => drawingGame()(function () {
+  for (const lean of [-1, 1]) {
+    const rows = [];
+    provFellDrift((x, y, w, h, c) => {
+      assert(w > 0 && x >= 0 && x + w <= 8 && h === 1);
+      if (!rows[y]) rows[y] = [x, w, c];
+    }, 0, 0, 8, 5, lean);
+    assert(rows.length === 5 && rows[4][2] === FELL_SNOW.shade);
+    assert(rows.every(([x, w], i) => (!i || w < rows[i - 1][1]) && (lean > 0 ? x + w === 8 : x === 0)));
+  }
+  const hollow = (se, wet) => {
+    let dots = 0;
+    provFellHollow((x, y, w, h) => { dots += w * h; }, () => assert(false), 0, 0, se, 0.98, 0.8, 0.5, () => wet);
+    return dots;
+  };
+  assert(hollow(3, 0) > hollow(0, 0) && hollow(0, 0) > hollow(2, 0) && hollow(2, 0) > 0);
+  assert(!hollow(1, 0) && !hollow(0, 1));
+}));
+
+test('High Fells: each cairn on the map keeps its foot for a traveller to pass behind it', () => (paintedLand || drawingGame())(function () {
+  if (!prov.land) { newGame(); wildMap(); provLand(); }
+  let cairns = 0;
+  for (let ty = 1; ty < WILD.TH - 1; ty++) for (let tx = 1; tx < WILD.TW - 1; tx++) {
+    const x = tx * 10, y = ty * 10, a = wildHash(tx, ty, 181);
+    if (a <= 0.82 || a > 0.84 || wildTile(x + 5, y + 5) !== T_HILL || wildRegion(x + 5, y + 5) !== WILD_REGIONS[4].name) continue;
+    const own = prov.houses.filter(h => h.base === y + 8 && h.x0 === x + 2 && h.x1 === x + 8 && h.y0 === y + 2);
+    assert(own.length === 1 && own[0].y1 === own[0].base, 'missing or doubled cairn at ' + x + ',' + y);
+    cairns++;
+  }
+  assert(cairns);
+  return cairns + ' cairns';
+}));
+
 test('Blackmere: a dark pool moves as water but its peat and the moss above it stay still', () => drawingGame()(function () {
   const wet = c => { const n = parseInt(c.slice(1), 16); return provWet(n >> 16, n >> 8 & 255, n & 255, true); };
   assert(MERE_WATER.every(wet));
