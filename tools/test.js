@@ -8290,6 +8290,78 @@ test('Contracts exterior: new work appears without rebuilding the forum and the 
   } finally { can.fillRect = fill; yardForce = force; }
 }));
 
+test('Town houses: seven doorsteps stay clear and the jar and water butts stand in front of passers-by', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const school = placeOf('ludus'), at = (x, y) => vil.stands[y * VILLAGE.W + x];
+  assert(VIL_HOUSES.length === 7 && new Set(VIL_HOUSES.map(p => p.kind)).size === 4 && VIL_HUTS.length === 2);
+  for (let season = 0; season < 4; season++) {
+    G.day = 1 + season * SEASON; G.fame = TIERS[season].fame; villageLayer();
+    VIL_HOUSES.forEach((p, i) => {
+      const base = p.y + p.h, cx = vilThreshold(p);
+      assert(!vilBlocked(cx, p.dy) && vilPath(school.dx, school.dy, cx, p.dy), 'no path to the door at ' + cx);
+      for (let y = base - 6; y < base + 2; y++) for (let x = cx - 3; x < cx + 3; x++) assert(!at(x, y), 'the way in is blocked');
+      if (i % 3 === 1) assert(at(p.x - 4, base - 6) === base + 1, 'the butt has lost its foot');
+      if (p.w === 20) assert(at(p.x + 15, base - 4) === base + 1, 'the jar has lost its foot');
+    });
+    VIL_HUTS.forEach(([x, y], i) => assert(at(x + (i ? 20 : -4), y + 15) === y + 18, 'the butt by the cottage has lost its foot'));
+  }
+}));
+
+test('Town houses: the counter shows its wares by day and closes over them at night without hiding the door', () => wholeGame()(function () {
+  titleEnd(); newGame();
+  const shops = VIL_HOUSES.filter(p => p.kind === 2);
+  assert(shops.length === 2 && new Set(shops.map(p => p.trade)).size === 2);
+  for (const p of shops) {
+    const goods = new Set(), base = p.y + p.h, ware = p.trade === 'bread' ? '#ffde8e' : '#dc8546';
+    let awning = false;
+    for (const shut of [false, true]) {
+      vilShop((x, y, w, h, c) => {
+        assert(x >= p.x + 2 && x + w <= vilThreshold(p) - 4 && y >= p.y + p.r && y + h <= base, 'a shop is over its door or off the wall');
+        if (!shut && c !== ware) return;
+        for (let a = x; a < x + w; a++) for (let b = y; b < y + h; b++) {
+          if (shut) goods.delete(b * VILLAGE.W + a);
+          else goods.add(b * VILLAGE.W + a);
+        }
+      }, p, shut, (x, y, w, h, cover) => { awning = cover === 3 && x <= p.x + 5 && x + w >= p.x + p.w - 17 && y + h <= base - 9; });
+      assert(awning && (shut ? !goods.size : goods.size), 'a bare stall or goods left out overnight');
+    }
+  }
+}));
+
+test('Town houses: the lamps shine only through real windows, even in a hut or the narrowest house', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const cv = document.createElement('canvas'), force = yardForce;
+  cv.width = cv.offsetWidth = VILLAGE.W * 2; cv.height = VILLAGE.H * 2;
+  const can = Object.getPrototypeOf(cv.getContext('2d')), fill = can.fillRect;
+  const windows = new Set(), lamps = new Map();
+  const bounds = VIL_HOUSES.concat(VIL_HUTS.map(([x, y]) => ({ x, y, w: 18, h: 17 })));
+  const inside = (p, x, y) => x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h;
+  let shut = 0;
+  can.fillRect = function (x, y, w, h) {
+    if (this.fillStyle === '#b38a46' && w === 2 && h === 2 && bounds.some(p => p.kind === 2 && inside(p, x, y))) shut++;
+    if (w === 3 && h === 4 && bounds.some(p => inside(p, x, y))) {
+      const key = y * VILLAGE.W + x;
+      if (this.fillStyle === '#3a2e24') windows.add(key);
+      if (this.fillStyle === '#ffd98a') lamps.set(key, (lamps.get(key) || 0) + 1);
+    }
+    return fill.call(this, x, y, w, h);
+  };
+  try {
+    yardForce = { u: 0.3, weather: 'clear' }; drawVillage(cv, 20);
+    assert(!lamps.size && !shut, 'a lamp or a closed shop at noon');
+    const layer = vil.layer;
+    yardForce = { u: 0.86, weather: 'clear' };
+    for (G.day = 1; G.day <= 4; G.day++) drawVillage(cv, 20 + G.day);
+    assert(layer === vil.layer && shut === 8, 'the shops did not close on the same street');
+    for (const p of bounds) {
+      const here = [...lamps.keys()].filter(k => inside(p, k % VILLAGE.W, Math.floor(k / VILLAGE.W)));
+      if (p.kind === 2) { assert(!here.length, 'a lamp on a shutter'); continue; }
+      assert(here.length === 1 && windows.has(here[0]) && lamps.get(here[0]) === 3, 'a missing lamp or a light on plaster at ' + p.x);
+      if (p.dx) assert(Math.abs(here[0] % VILLAGE.W + 1 - p.dx) >= 5, 'a lamp in the door');
+    }
+  } finally { can.fillRect = fill; yardForce = force; }
+}));
+
 test('the town: an arena as great as the games, the doctore and the stables at the school, and the way out at every door', () => {
   const v = read('js/village.js'), m = read('js/main.js'), p = read('js/province.js'), pl = read('js/places.js'), y = read('js/yard.js');
   const w = read('js/wilds.js');

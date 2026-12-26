@@ -27,9 +27,9 @@ const isOut = key => typeof outPlace === 'function' && !!outPlace(key);
 // two floors, 2 a shop with an awning over its counter, 3 a big house round a court. They are in the way, they throw
 // their shade, their chimneys smoke and their windows are lit at night, as any building's are.
 const VIL_HOUSES = [
-  { x: 238, y: 30,  w: 46, h: 40, r: 24, kind: 1 }, { x: 292, y: 38,  w: 36, h: 32, r: 18, kind: 2 }, { x: 336, y: 32,  w: 20, h: 38, r: 22, kind: 0 },
+  { x: 238, y: 30,  w: 46, h: 40, r: 24, kind: 1 }, { x: 292, y: 38,  w: 36, h: 32, r: 18, kind: 2, trade: 'bread' }, { x: 336, y: 32,  w: 20, h: 38, r: 22, kind: 0 },
   { x: 384, y: 24,  w: 66, h: 46, r: 30, kind: 3 }, { x: 492, y: 34,  w: 36, h: 36, r: 20, kind: 1 },
-  { x: 488, y: 112, w: 30, h: 36, r: 20, kind: 2 }, { x: 544, y: 22,  w: 28, h: 34, r: 18, kind: 0 },
+  { x: 488, y: 112, w: 30, h: 36, r: 20, kind: 2, trade: 'oil' }, { x: 544, y: 22,  w: 28, h: 34, r: 18, kind: 0 },
 ];
 VIL_HOUSES.forEach(p => { p.dx = Math.round(p.x + p.w / 2); p.dy = p.y + p.h + 6; });
 // The east gate stands in the middle of the east wall, between the two streets, and both streets turn in to meet before
@@ -1124,6 +1124,117 @@ function vilForumNotices(R, p, offers, favour, t, gust) {
   }
 }
 
+// The windows of the lower floor are also the places a lamp can be lit. Even the narrow house has one,
+// between the frame of its door and the corner of its wall. The shops have a counter there instead.
+function vilHouseWindows(p) {
+  const { x, w, kind } = p;
+  if (kind === 2) return [];
+  if (kind === 0) return w === 20 ? [x + 3] : [x + 5, x + w - 8];
+  if (w < 40) return [x + 6, x + w - 9];
+  const inner = kind === 3 ? 15 : 13;
+  return [x + 6, x + inner, x + w - inner - 3, x + w - 9];
+}
+
+// A porch round the door of the big house, and inside the roof a shaded walk, two planted urns and a pool.
+function vilHouseCourt(R, p, season) {
+  const x = p.dx, y = p.y, eave = y + p.r, base = y + p.h;
+  R(x - 14, y + 6, 28, 18, '#70301d'); R(x - 13, y + 7, 26, 16, '#584333');
+  R(x - 12, y + 10, 24, 12, '#b59670'); R(x - 10, y + 11, 20, 10, '#e1cda3');
+  for (let a = x - 11; a <= x + 9; a += 5) {
+    R(a, y + 7, 2, 4, '#c4af8d'); R(a, y + 7, 1, 4, '#f4e3c2'); R(a, y + 21, 2, 2, '#f4e3c2');
+  }
+  for (const a of [x - 10, x + 7]) {
+    R(a, y + 16, 3, 3, '#a44f2c'); R(a, y + 16, 3, 1, '#e29b5a');
+    R(a, y + 13, 3, 3, '#3b542b'); R(a + 1, y + 12, 1, 3, season === 3 ? '#ecf4fa' : '#94ab48');
+    if (season === 2) R(a, y + 14, 2, 1, '#dc9229');
+  }
+  R(x - 6, y + 12, 12, 8, '#98744f'); R(x - 6, y + 12, 12, 7, '#fff0cd');
+  R(x - 5, y + 13, 10, 5, season === 3 ? '#bbd6e4' : '#4995a3'); R(x - 5, y + 13, 10, 1, season === 3 ? '#a0becd' : '#366c7d');
+  R(x - 4, y + 17, 8, 1, season === 3 ? '#f2f8ff' : '#91d1ca'); R(x + 1, y + 15, 3, 1, '#d7eff4');
+  R(x - 14, y + 23, 28, 1, '#e1a17a');
+  for (const a of [x - 9, x + 6]) {
+    R(a, eave + 3, 3, base - eave - 3, '#bfaa87'); R(a, eave + 3, 2, base - eave - 4, '#fff4d9');
+    for (const b of [eave + 2, base - 2]) R(a - 1, b, 5, 1, '#f0dfc0');
+  }
+  for (let i = 0; i < 5; i++) {
+    const a = x - 11 + 2 * i, b = eave + 1 - i;
+    R(a, b, 22 - 4 * i, 1, '#fff4db'); R(a + 2, b, 18 - 4 * i, 1, '#c6b28d');
+  }
+  R(x - 2, eave - 1, 4, 2, '#ae742f'); R(x - 1, eave - 1, 2, 1, '#ffdc76');
+}
+
+// The shop fronts face the street beside their doors. One has loaves on its board, the other jars of oil.
+// After dark the shutters close over the same opening, under the striped cloth.
+function vilShop(R, p, shut, mark) {
+  const x = p.x + 5, y = p.y + p.h, w = p.w - 22, bread = p.trade === 'bread';
+  if (shut) {
+    R(x, y - 9, w, 4, '#684025');
+    for (let a = x; a < x + w; a += 3) R(a, y - 9, 1, 4, '#986639');
+    R(x, y - 8, w, 1, '#392b23'); R(x + w / 2 - 1, y - 8, 2, 2, '#b38a46');
+    return;
+  }
+  R(x - 1, y - 10, w + 2, 10, '#4d2d19'); R(x, y - 9, w, 4, '#2f201b');
+  R(x, y - 4, w, 3, '#a06e3f'); R(x - 1, y - 5, w + 2, 1, '#f1c274');
+  for (let a = x + 1; a < x + w; a += 4) R(a, y - 4, 1, 3, '#754329');
+  if (bread) {
+    for (let a = x + 1; a + 2 < x + w; a += 4) {
+      R(a, y - 7, 4, 2, '#b9662c'); R(a, y - 7, 3, 1, '#f3ac4e'); R(a + 1, y - 8, 2, 1, '#ffde8e');
+    }
+  } else {
+    for (const a of [x, x + 5]) {
+      R(a, y - 8, 3, 2, '#c76835'); R(a + 1, y - 9, 1, 4, '#dc8546'); R(a + 1, y - 8, 1, 1, '#ffcf72');
+    }
+  }
+  const dye = bread ? '#2f6db8' : '#367759', top = y - 13;
+  for (let i = 0; i < w + 2; i += 2) {
+    const a = x - 1 + i, c = i % 4 ? '#f4e4c3' : dye;
+    R(a, top, 2, 4, c); R(a, top, 2, 1, shade(c, 1.16)); R(a, top + 3, 2, 1, shade(c, 0.73));
+  }
+  mark(x - 1, top, w + 2, 3, 3);
+}
+
+// A water butt in the alley, bound with two iron hoops.
+function vilButt(R, x, base, height) {
+  const y = base - height;
+  R(x, y, 4, height, '#59351e'); R(x + 1, y + 1, 2, height - 1, '#9a6234');
+  R(x, y, 4, 1, '#cb924c'); R(x + 1, y, 2, 1, '#52656a');
+  for (const b of [y + 1, base - 2]) { R(x, b, 4, 1, '#443a30'); R(x + 1, b, 1, 1, '#ab9784'); }
+}
+
+// A second floor of timber and plaster, with the ends of the joists showing below the beam.
+function vilHouseUpper(R, p, season, sill) {
+  const x = p.x, y = p.y + p.r, end = x + p.w;
+  R(x + 2, y + 5, p.w - 4, 2, '#624029'); R(x + 2, y + 5, p.w - 4, 1, '#99623b');
+  for (let a = x + 3; a < end - 3; a += 7) {
+    R(a, y, 1, 6, '#754128'); R(a, y + 6, 2, 2, '#583520');
+    if (a + 5 >= end - 2) break;
+    R(a + 3, y + 2, 3, 3, '#493324'); R(a + 4, y + 2, 1, 3, '#ae7950');
+  }
+  // A box of flowers on the last sill. In winter only the dark leaves show through the snow.
+  const b = p.y + p.h - 4;
+  R(sill - 2, b, 7, 3, '#773719');
+  R(sill - 1, b + 1, 4, 1, '#aa4a26'); R(sill - 2, b, 7, 1, '#445524');
+  for (let j = 0; j < 3; j++) {
+    const a = sill - 2 + j * 3;
+    R(a, b, j === 1 ? 2 : 1, 1, season === 3 ? '#e9f2fa' : ['#ff9896', '#ffe982', '#eb932f'][season]);
+    if (j !== 1) R(a, b - 1, 1, 1, '#6d893c');
+  }
+}
+
+function vilHouseDoor(R, p, i) {
+  const cx = vilThreshold(p), base = p.y + p.h;
+  const w = p.w === 20 ? 4 : p.kind === 3 ? 8 : 6, h = p.kind === 3 ? 11 : p.kind === 1 ? 8 : 9;
+  const x = cx - w / 2, y = base - h, wood = ['#7a4127', '#754c2e', '#4e6245'][i % 3];
+  R(x - 1, y - 1, w + 2, h + 1, '#432b1f'); R(x, y, w, h, wood);
+  R(x - 1, y - 1, w + 2, 1, '#81532e'); R(x, y, w, 1, '#50311d');
+  for (let a = x; a < x + w; a += 2) R(a, y + 1, 1, h - 1, shade(wood, 1.23));
+  R(cx, y + 1, 1, h - 1, '#432b1f'); R(cx - 1, base - 4, 1, 1, '#ffcc61');
+  if (p.kind === 3) {
+    R(cx + 1, base - 4, 1, 1, '#ffcc61');
+    for (const b of [y + 2, base - 2]) for (const a of [x, x + w - 2]) R(a, b, 2, 1, '#392820');
+  }
+}
+
 // Everything that does not move, drawn once.
 function villageLayer() {
   // What you have built shows on the map, so the map is painted again whenever a level changes.
@@ -1491,34 +1602,55 @@ function villageLayer() {
   // One of two floors: a row of small windows under the eaves besides. A shop: its counter open to the street under a
   // striped awning, with what it sells set out. The big house: built round a court with a pool in it, and a porch of
   // two columns to its door. In a town that has grown, more of them are tiled: thatch is for a village.
+  vil.houseLamps = [];
   VIL_HOUSES.forEach((p, i) => {
     const { x, y, w, h, r } = p, hv = q => rnd(i * 31 + q + 1200, 1);
     const tile = TS === 0 && p.kind === 0 ? '#9a7a42' : ['#b5522e', '#a8482a', '#9a4228', '#b8603a', '#a85a36'][Math.floor(hv(1) * 5)], plaster = ['#ead9b4', '#e2d2a8', '#dccba0', '#e6d6ae', '#d8c9a2'][Math.floor(hv(2) * 5)];
     shadow(p);
     tiles(x, y, w, r, tile);
-    if (p.kind === 3) { R(x + 22, y + 8, w - 44, r - 16, '#5a2a18'); R(x + 23, y + 9, w - 46, r - 18, '#c9bd9c'); R(x + 28, y + 12, w - 56, r - 24, '#6fb0d0'); R(x + 28, y + 12, w - 56, 1, '#a8d4e8'); R(x + 25, y + 10, 2, 2, '#3f6a2a'); R(x + w - 27, y + r - 12, 2, 2, '#3f6a2a'); }      // the court, open to the sky, and its pool
-    else { const cx = x + 4 + Math.floor(hv(3) * (w - 12)); R(cx, y + 3, 4, 4, '#8f8a84'); R(cx, y + 3, 4, 1, '#b5b0a8'); R(cx + 1, y + 4, 2, 2, '#1c1614'); p.cx = cx; }      // a chimney
     wall(x + 2, y + r, w - 4, h - r, plaster);
-    const wy = y + r + Math.max(3, Math.floor((h - r) / 2) - 3), dw = p.kind === 3 ? 8 : 6, dh = Math.min(h - r - 3, p.kind === 3 ? 11 : 9), ddx = vilThreshold(p);
-    if (p.kind === 2) {                          // the shop: a counter open to the street, and an awning over it
-      const sx = x + 5, sw = w - 22, ac = [['#b93a2e', '#efe6cf'], ['#2f6db8', '#efe6cf'], ['#3f7a5a', '#e8dcc0']][i % 3];
-      R(sx, wy - 1, sw, h - r - (wy - y - r) - 1, '#3a2416'); R(sx, y + h - 6, sw, 4, '#8a6a3a'); R(sx, y + h - 6, sw, 1, '#a8834a');
-      for (let q = 0; q < sw - 3; q += 4) R(sx + 1 + q, y + h - 8, 2, 2, ['#c23b2e', '#e3b04a', '#6f9a3a', '#d8cca8'][(q / 4 + i) % 4]);      // what is for sale
-      for (let q = 0; q < sw + 2; q += 4) { R(sx - 1 + q, wy - 4, 2, 4, ac[0]); R(sx + 1 + q, wy - 4, 2, 4, ac[1]); } R(sx - 1, wy, sw + 2, 1, shade(ac[0], 0.6)); mark(sx - 1, wy - 4, sw + 2, 4, 3);
-    } else for (let cx = x + 6; cx < x + w - 8; cx += 10) { if (Math.abs(cx + 1 - ddx) <= dw) continue; win(cx, wy); }
-    if (p.kind === 1) for (let cx = x + 6; cx < x + w - 6; cx += 8) { R(cx, y + r + 2, 3, 3, '#3a2e24'); R(cx, y + r + 2, 3, 1, '#8a7a5a'); }      // the upper floor
-    R(ddx - Math.floor(dw / 2) - 1, y + h - dh - 1, dw + 2, dh + 1, '#5a4326'); R(ddx - Math.floor(dw / 2), y + h - dh, dw, dh, ['#3a2416', '#4a2c18', '#2f3a2a'][i % 3]); R(ddx - 4, y + h, 8, 2, '#b8a888');
-    if (p.kind === 3) { for (const qx of [ddx - 8, ddx + 6]) { R(qx, y + r + 2, 2, h - r - 2, '#f4ecd8'); R(qx + 1, y + r + 2, 1, h - r - 2, '#d8d0bc'); } for (let q = 0; q < 3; q++) R(ddx - 9 + q * 2, y + r + 1 - q, 18 - q * 4, 1, '#f0e8d6'); }      // the porch
-    if (i % 3 === 1) { R(x - 5, y + h - 7, 4, 7, '#7a5a2a'); R(x - 5, y + h - 7, 4, 1, '#3a2a1c'); R(x - 5, y + h - 4, 4, 1, '#3a2a1c'); }      // a water butt at the corner
-    if (i % 4 === 0) { R(x + w + 1, y + h - 5, 5, 5, '#8a6a3a'); R(x + w + 1, y + h - 5, 5, 1, '#a8834a'); for (let k = 0; k < 2; k++) R(x + w + 2 + k * 2, y + h - 7, 2, 2, SE === 3 ? '#5a7848' : ['#e06a8a', '#f2e6a0'][k]); }      // a box of flowers
+    const base = y + h, cx = vilThreshold(p);
+    cur = 2;
+    if (p.kind === 3) vilHouseCourt(R, p, SE);
+    else {
+      const a = x + 4 + Math.floor(hv(3) * (w - 12));
+      p.cx = a;
+      R(a, y + 3, 4, 5, '#694533'); R(a, y + 3, 3, 4, '#c28a57');
+      R(a - 1, y + 2, 6, 3, '#976343'); R(a - 1, y + 2, 6, 1, '#efd19b'); R(a + 1, y + 3, 2, 1, '#251c19');
+    }
+    const row = vilHouseWindows(p), wy = base - 8;
+    if (!row.length) vilShop(R, p, false, mark);
+    else {
+      for (const a of row) {
+        win(a, wy); R(a - 1, wy - 1, 5, 1, '#96633b'); R(a - 1, wy + 4, 5, 1, '#fff2cd');
+        R(a + 1, wy + 1, 1, 3, '#9d7852');
+      }
+      vil.houseLamps.push([row[i % row.length], wy, base, i]);
+      if (p.kind === 1) vilHouseUpper(R, p, SE, row[row.length - 1]);
+      if (w === 20) {      // a jar beside the narrow door
+        foot = base + 1;
+        R(x + 15, base - 5, 2, 5, '#934627'); R(x + 14, base - 4, 4, 3, '#a9582e');
+        R(x + 15, base - 4, 1, 2, '#f09c55'); R(x + 14, base - 6, 4, 1, '#cc6934');
+        foot = 0;
+      }
+    }
+    vilHouseDoor(R, p, i);
+    if (i % 3 === 1) { foot = base + 1; vilButt(R, x - 5, base, 7); foot = 0; }
+    cur = 0;
+    R(cx - 4, base, 8, 2, '#a08a66'); R(cx - 4, base, 8, 1, '#e4cfa3');
   });
-  // two cottages at the back of the east quarter, under the north wall
-  VIL_HUTS.forEach(([hx, hy], i) => { const hw = 18;
-    shadow({ x: hx, y: hy, w: hw, h: 17 });
-    tiles(hx, hy, hw, 10, '#9a7a42');
-    wall(hx + 1, hy + 10, hw - 2, 7, '#cdb78c'); R(hx + (i ? 4 : 11), hy + 12, 3, 5, '#3a2416'); R(hx + (i ? 11 : 4), hy + 12, 2, 2, '#3a2e24');
-    R(hx + (i ? hw + 2 : -5), hy + 13, 3, 4, '#7a5a2a'); R(hx + (i ? hw + 2 : -5), hy + 13, 3, 1, '#a8834a');                                                  // a water butt by the wall
-    if (SE === 3) { R(hx + 2, hy + 1, 5, 1, 'rgba(255,255,255,.4)'); R(hx + 10, hy + 6, 4, 1, 'rgba(255,255,255,.4)'); } });
+  // Two cottages by the north wall, with the doors facing inwards and a water butt at the far end of each.
+  VIL_HUTS.forEach(([hx, hy], i) => {
+    const base = hy + 17, dx = hx + (i ? 4 : 11), wx = hx + (i ? 11 : 4);
+    shadow({ x: hx, y: hy, w: 18, h: 17 });
+    tiles(hx, hy, 18, 10, '#9a7a42');
+    wall(hx + 1, hy + 10, 16, 7, '#cdb78c');
+    cur = 2;
+    for (const a of [hx + 1, hx + 8, hx + 16]) R(a, hy + 10, 1, 7, '#875931');
+    win(wx, hy + 11); vil.houseLamps.push([wx, hy + 11, base, VIL_HOUSES.length + i]);
+    R(dx - 1, hy + 11, 5, 6, '#4e321e'); R(dx, hy + 12, 2, 5, '#995e33'); R(dx + 2, hy + 14, 1, 1, '#e3aa50');
+    foot = base + 1; vilButt(R, hx + (i ? 19 : -5), base, 5); foot = 0; cur = 0;
+  });
   // the school's stables, against its east wall: a shed and a mule, then stalls and hay, then a tiled range; and the eagle on its block
   { const l = F.stables | 0, el = F.eagle | 0, S0 = VIL_STABLE;
     if (l >= 1) { const sw = l >= 2 ? 19 : 15, sx = S0.x, sy = S0.y;
@@ -1587,7 +1719,7 @@ function villageLayer() {
   if (SE === 3) for (const p of VIL_DOORS) { if (p.kind === 'market') continue;
     for (let q = 0, n = Math.floor(p.w / 5); q < n; q++) {
       const x = p.x + 2 + Math.round(rnd(q + p.x, p.w - 6)), y = p.y + 1 + Math.round(rnd(q + p.y + 9, 11)), i = y * VILLAGE.W + x;
-      if ((p.kind === 'villa' || p.kind === 'ludus' || p.kind === 'forge' || p.kind === 'forum') && (cover[i] !== 1 || cover[i + 2] !== 1)) continue;
+      if (cover[i] !== 1 || cover[i + 2] !== 1) continue;
       R(x, y, 3, 1, 'rgba(250,252,255,.42)');
     }
   }
@@ -1687,6 +1819,7 @@ function drawVillage(cv, T) {
   vilDim = sky.shadow ? vilDimOf(sky, wx) : 1;
   const snowK = vil.snow ? Math.min(1, (wx.white || 0) * 1.5) : 0;      // snow lying, where snow would lie (vil.snow: see villageLayer)
   if (snowK > 0.03) { ctx.globalAlpha = snowK; ctx.drawImage(vil.snow, 0, 0, VILLAGE.W, VILLAGE.H); ctx.globalAlpha = 1; }
+  if (dark) for (const p of VIL_HOUSES) if (p.kind === 2) vilShop(R, p, true);
   vilLongShadows(R, sky, wx);
   if (typeof SFX !== 'undefined') { SFX.ambience(wx.rain, night); SFX.mood({ night: night > 0.6 }); }            // rain on the roofs, crickets after dark
   if (wx.wet > 0) { R(0, 0, 590, 190, `rgba(40,45,60,${(0.13 * wx.wet).toFixed(3)})`); for (let i = 0; i < 9; i++) { const px = (i * 67 + 20) % (VIL_BEND[0] - 20), py = i % 2 ? 80 + (i * 3) % 8 : 156 + (i * 5) % 8, w = Math.round((8 + (i % 3) * 4) * wx.wet); if (w > 3) { R(px, py, w, 2, 'rgba(160,190,215,.55)'); R(px + 1, py + 2, w - 2, 1, 'rgba(160,190,215,.4)'); } } }
@@ -1812,7 +1945,7 @@ function drawVillage(cv, T) {
       const row = pl.kind === 'ludus' ? vilSchoolWindows(pl, levels) : pl.kind === 'forge' ? vilForgeLamps(pl) : [pl.x + 9, pl.x + pl.w - 12];
       for (const wx2 of [row[0], row[row.length - 1]]) wins.push([wx2, pl.y + pl.h - 11, pl.y + pl.h]);
     }
-    VIL_HOUSES.forEach((p, i) => { if ((i * 7 + G.day) % 4 === 0 || p.kind === 2) return; wins.push([p.x + 6 + (i % 2) * 10, p.y + p.r + Math.max(3, Math.floor((p.h - p.r) / 2) - 3), p.y + p.h]); });
+    for (const lamp of vil.houseLamps) if ((lamp[3] * 7 + G.day) % 4 !== 0) wins.push(lamp);
   }
   // and what all of that lights: [x, y, how far it reaches, how much of the dark it takes off, how flat it lies (1: a round glow; less: a pool on the ground)]
   const lit = [];
