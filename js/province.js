@@ -11,7 +11,7 @@ const CAMP_MS = 6800, CAMP_PITCH = 2400;      // how long camp is on the screen 
 // falling again as it is struck. The dark follows it, late enough that the work is seen, and the fire is the last thing lit.
 function campUp() { const t = performance.now() - (prov.night || -1e9); return t >= 0 && t < CAMP_MS ? Math.min(1, t / CAMP_PITCH, (CAMP_MS - t) / CAMP_PITCH) : -1; }
 function campNight() { const k = Math.max(0, Math.min(1, (campUp() - 0.3) / 0.7)); return k * k * (3 - 2 * k); }
-function campFlame() { return Math.max(0, Math.min(1, (campUp() - 0.78) / 0.22)); }
+function campFlame(up = campUp()) { return Math.max(0, Math.min(1, (up - 0.78) / 0.22)); }
 // The eagle over the column: how fast she flies, how far behind the column's own movements she is (seconds), and how
 // slowly she comes round to a new heading (the share of the old heading she still has after a second).
 const EAGLE = { speed: 104, lag: 0.55, turn: 0.07 };
@@ -8771,7 +8771,7 @@ function provInkIcon(ctx, s, T, big) {      // (big: how many times life size th
 }
 // Everything that moves, set down on the slate (see provRec) for drawProvince to paint in one turn: the boats, the
 // herds, whoever is on the roads, the roaming bands and the column.
-function provMovers(ctx, T, R, inView) {
+function provMovers(ctx, T, R, inView, camp) {
   const F = G.field;
   // boats off the Salt Shore, riding the swell: each its own hull and sail, some under oars, one or two with a net out
   (prov.boats || []).forEach(([hx, hy, bk], bi) => {
@@ -8854,16 +8854,251 @@ function provMovers(ctx, T, R, inView) {
     else if (wary) { const c = '#f5c04a', y0 = p.y - 27 + (Math.sin(T * 4) > 0 ? 1 : 0); R(p.x - 1, y0, 3, 1, c); R(p.x - 2, y0 + 1, 1, 1, c); R(p.x + 2, y0 + 1, 1, 2, c); R(p.x + 1, y0 + 3, 1, 1, c); R(p.x, y0 + 4, 1, 1, c); R(p.x, y0 + 6, 1, 1, c); }      // they have seen you
     else { R(p.x - 1, p.y - 22, 3, 3, '#c23b2e'); R(p.x, p.y - 18, 1, 1, '#c23b2e'); }
   }
-  return provColumn(ctx, T, R);
+  return provColumn(ctx, T, R, camp);
+}
+
+// Pick a patch for the picture only. At a crossing try the banks before pitching
+// on the bridge, and keep the tents and the picket line inside the map.
+function provCampSite(F) {
+  const x = Math.round(F.x) + 10, y = Math.round(F.y) + 2;
+  const near = prov.overs ? provNear(prov.camX, prov.camY) : [];
+  let best, least = Infinity;
+  for (const [dx, dy] of [[0, 0], [0, 10], [0, -10], [-10, 0], [10, 0], [-20, 0], [20, 0], [0, -20], [0, 20], [-20, -20], [20, -20], [-20, 20], [20, 20], [-40, 0], [40, 0], [0, -40], [0, 40]]) {
+    const fx = clamp(x + dx, 52, WILD.W - 53), fy = clamp(y + dy, 80, WILD.H - 46);
+    const bad = (u, v) => { const t = wildTile(fx + u, fy + v); return t >= T_WATER || t === T_BRIDGE || inTownWalls(fx + u, fy + v); };
+    // Go a few paces for a clearing, further only to stay on dry ground.
+    const far = Math.hypot(dx, dy) > 22, covered = near.some(o => o.base > fy - 3 && o.y0 < fy + 9 && o.x1 > fx - 15 && o.x0 < fx + 15);
+    const cost = (bad(0, 0) ? 12 : 0) + bad(-19, -13) + bad(13, -13) + bad(36, -7) + bad(-42, -2) + bad(-30, 18) + bad(-9, 9) + bad(9, 9) + (covered ? 0.5 : 0) + (far ? 0.6 : 0);
+    if (cost < least) { best = { fx, fy }; least = cost; }
+    if (!cost) break;
+  }
+  return best;
+}
+
+// The column, the tents and the pools of light are drawn on different passes.
+// They take the same moment in the pitching and the same measure of the flame.
+function provCamp(T) {
+  const up = campUp(), F = G.field;
+  if (up < 0 || inTownWalls(F.x, F.y)) return null;
+  const air = { gust: prov.gustNow || 0, rain: prov.rainNow || 0 }, fl = Math.sin(T * 14) > 0 ? 1 : 0;
+  const fire = campFlame(up) * (1 - 0.35 * air.rain), lamp = clamp((up - 0.56) / 0.16, 0, 1);
+  // Keep the clearing even if the land is repainted for a change of season overnight.
+  const last = prov.campSite;
+  if (!last || last.night !== prov.night || last.x !== F.x || last.y !== F.y) prov.campSite = { ...provCampSite(F), night: prov.night, x: F.x, y: F.y };
+  const { fx, fy } = prov.campSite;
+  return { fx, fy, up, back: performance.now() - prov.night > CAMP_MS / 2, air, fl, fire, lamp, snow: prov.landSe === 3 && prov.white > 0.25 };
+}
+
+function provCampLights(ctx, camp) {
+  const { fx, fy, fire, lamp, fl } = camp;
+  if (lamp > 0.04) provGlow(ctx, fx - 19, fy - 17, Math.round(14 * lamp), '255,157,67', (0.054 * lamp).toFixed(3));
+  if (fire > 0.05) {
+    provGlow(ctx, fx, fy, Math.round((32 + fl * 2) * fire), '255,121,39', (0.052 * fire).toFixed(3));
+    provGlow(ctx, fx, fy - 2, Math.round((10 + fl) * fire), '255,177,66', (0.065 * fire).toFixed(3));
+  }
+}
+
+// A roll with the pole lashed to it. Drive the pegs first, then raise
+// the ridge between them. The lanista hangs a lamp in his doorway.
+function provCampTent(R, x, y, big, k, T, camp) {
+  const { snow, lamp, fire } = camp, w = big ? 10 : 8, h = Math.round((big ? 14 : 12) * k);
+  const line = '#43271c', cord = '#d7b77c', trim = big ? '#792754' : '#9a3820';
+  provAt(x, y, w + 5);
+  if (h < 2) {
+    R(x - 5, y - 2, 11, 4, line); R(x - 4, y - 2, 9, 3, '#c39a5f'); R(x - 4, y - 2, 9, 1, '#f5dda0');
+    for (const d of [-1, 1]) R(x + d * 2, y - 2, 1, 3, trim);
+    R(x - 6, y - 3, 13, 1, '#6d4125');
+    return;
+  }
+  const peak = x - 2, top = y - h;
+  R(peak - w - 1, y + 1, 2 * w + 6, 2, 'rgba(30,13,9,.33)');
+  for (const d of [-1, 1]) {
+    const reach = w + (d > 0 ? 6 : 3), peg = peak + d * reach;
+    for (let j = 0; j < h; j++) R(peak + d * Math.round(j * reach / h), top + j, 1, 1, cord);
+    R(peg, y - 1, 1, 3, line);
+  }
+  // The cloth falls in folds on the far slope. A seam runs from the pole to each corner.
+  for (let j = 0; j <= h; j++) {
+    const a = Math.round(w * j / h), u = peak + a, v = top + j;
+    R(peak - a - 1, v, 2 * a + 7, 1, line);
+    R(peak - a, v, 2 * a + 1, 1, big ? '#ead098' : '#c8a472');
+    R(u + 1, v, 4, 1, big && fire > 0.4 ? '#b56530' : '#885738');
+    R(u + 3, v, 1, 1, '#66402d');
+    if (a) {
+      R(peak, v, a + 1, 1, big ? '#bc874e' : '#a27849');
+      R(peak - a, v, 1, 1, '#fff0c2'); R(u, v, 1, 1, '#e7bf78');
+      if (a > 3) R(peak - a + 2, v, 1, 1, '#c19760');
+    }
+    if (j === h - 1) R(peak - a, v, 2 * a + 1, 1, trim);
+    if (snow && k === 1) R(peak - a, v, j < 3 ? 2 * a + 5 : 1 + (j % 3 === 0), 1, j % 3 ? '#fffaf1' : '#cfdbeb');
+  }
+  if (h < 6) return;
+  const slit = Math.min(big ? 8 : 6, h - 4);
+  for (let j = 0; j < slit; j++) {
+    const a = Math.floor((j + 1) / 2), v = y - slit + j + 1;
+    R(peak - a, v, 2 * a + 1, 1, '#301c1b');
+    R(peak - a - 1, v, 1, 1, trim); R(peak + a + 1, v, 1, 1, '#ffe3a1');
+    if (big && lamp > 0.04 && j >= 2) R(peak - a + 1, v, a + 1, 1, j < 5 ? '#a9481f' : '#70311b');
+  }
+  R(peak, top - 2, 1, 3, line);
+  if (big && k === 1) {
+    R(peak, top - 5, 1, 5, line); R(peak, top - 6, 1, 1, '#ffdb74');
+    const flap = provFlap(x, y, T);
+    R(peak + 1, top - 5, 4, 3, '#792b73'); R(peak + 1, top - 5, 4, 1, '#bc5290');
+    R(peak + 5, top - 4 - flap, 3, 2, '#792b73'); R(peak + 2, top - 4, 1, 1, '#ffda70');
+    if (lamp > 0.04) { R(peak + 2, y - 7, 1, 4, line); R(peak + 1, y - 5, 3, 3, '#e47922'); R(peak + 2, y - 5, 1, 2, '#fff2a8'); }
+  }
+}
+
+// The spears are stacked one at a time, with a shield leaning against them.
+function provCampArms(R, x, y, k) {
+  if (!k) return;
+  provAt(x, y, 5, 'ink');
+  R(x - 4, y, 9, 2, 'rgba(0,0,0,.23)');
+  for (const d of [-1, 1, 0]) {
+    if ((d === 1 && k <= 0.33) || (!d && k <= 0.66)) continue;
+    const h = d ? 10 : 13;
+    for (let j = 0; j < h; j++) R(x + d * Math.round(2 - j * 0.36), y - j, 1, 1, KIT.wood);
+    R(x - d * 2, y - h - 1, 1, 3, KIT.steel);
+  }
+  if (k < 1) return;
+  R(x - 3, y - 5, 7, 5, '#ad281a'); R(x - 2, y - 6, 5, 7, '#d33e1e');
+  R(x - 2, y - 6, 5, 1, '#ffca61'); R(x - 2, y, 5, 1, '#bc6925');
+  R(x - 1, y - 4, 3, 3, '#8d3116'); R(x, y - 4, 1, 2, '#ffdc78'); R(x + 1, y - 3, 1, 1, '#bd7e39');
+  for (const d of [-1, 1]) R(x + d * 2, y - 4, 1, 1, '#ffbe50');
+}
+
+function provCampCart(R, x, y, parked, snow) {
+  provAt(x, y, 10, 'ink');
+  R(x - 6, y + 1, 13, 2, 'rgba(0,0,0,.25)');
+  R(x - 5, y - 6, 11, 5, '#895028'); R(x - 5, y - 5, 11, 1, '#ca8747');
+  R(x - 5, y - 7, 11, 1, '#e8ae59'); R(x - 4, y - 10, 9, 3, '#dac79d');
+  for (const d of [-1, 1]) {
+    R(x + d * 3, y - 10, 1, 7, '#63361c');
+    R(x + d * 4 - 1, y - 3, 3, 5, '#3a261a'); R(x + d * 4, y - 2, 1, 2, '#ce924f');
+  }
+  if (parked) {
+    if (snow) R(x - 4, y - 10, 9, 1, '#f6f8fb');
+    R(x + 6, y - 3, 3, 1, '#ad7540'); R(x + 8, y - 2, 2, 2, '#805332');
+  }
+}
+
+// The stones and split logs go down before the first spark. At daybreak the
+// smoke hangs over the ash after the last of the coals goes black.
+function provHearth(ctx, R, T, camp) {
+  const { fx: x, fy: y, up, back, air, fl, fire } = camp, laid = up > 0.64;
+  if (!laid && !(back && up > 0.14)) return;
+  provAt(x, y, 7, 'flat');
+  R(x - 4, y, 9, 2, '#412d26'); R(x - 2, y - 1, 5, 1, '#604636');
+  if (laid) {
+    for (const d of [-1, 1]) {
+      R(x + d * 5 - 1, y, 3, 2, '#45352e'); R(x + d * 5 - 1, y, 2, 1, '#ad9174');
+      R(x + d * 3 - 1, y + 2, 3, 1, '#806452');
+      R(x + d * 4 - 1, y - 2, 3, 2, '#522613'); R(x + d * 4 - 1, y - 2, 2, 1, '#ba7440');
+    }
+    R(x - 4, y, 9, 1, fire ? '#b63b13' : '#8a502e');
+    if (!fire && !back && fl) R(x, y - 1, 1, 1, '#ffda69');
+  } else {
+    R(x - 3, y, 6, 1, '#211d1b'); R(x + 1, y + 1, 2, 1, '#958278');
+  }
+  if (fire > 0) {
+    const lean = sceneLeanOf(T, x, air), h = Math.max(1, Math.round((7 + fl) * fire * (1 - 0.22 * lean)));
+    for (const d of [-1, 1]) {
+      const side = Math.max(1, h - 2 - (d > 0 ? 2 * fl : 2 - 2 * fl));
+      sceneLean(ctx, x + d * 2 - 1, y - side, 3, side, '#ed5e15', y, lean);
+      R(x + d * (3 + fl), y + 1, 1, 1, '#ff8c1d');
+    }
+    sceneLean(ctx, x - 1, y - h, 3, h, '#ff9820', y, lean);
+    sceneLean(ctx, x - fl, y - Math.ceil(h * 0.65), 2, Math.ceil(h * 0.65), '#ffeb83', y, lean);
+    if (h > 3) {
+      sceneLean(ctx, x + fl, y - h - 1, 1, 2, '#ff7d22', y, lean);
+      R(x, y - 2, 1, 2, '#fffbd8');
+      sceneSparks(ctx, T, x, y - h, air, lean * h);
+    }
+  }
+  const reek = back && up > 0.3 ? 0.9 : fire;
+  if (!reek) return;
+  for (let q = 0; q < 4; q++) {
+    const p = (T * 0.35 + q / 4) % 1, drift = p * (5 + 28 * air.gust) + Math.sin(p * 6 + q) * 2;
+    ctx.globalAlpha = 0.38 * reek * (1 - p) * (1 - 0.3 * air.gust);
+    R(x - 1 + drift, y - 2 - fire * 7 - p * (18 - air.gust * 11), 2 + Math.round(p * 3), 2, '#cfc7be');
+  }
+  ctx.globalAlpha = 1;
+}
+
+// The party walks to the tents in pairs. One man leaves early to kindle the fire.
+// They strike camp in the other order, returning to their own places in the file.
+function provMakeCamp(ctx, T, R, camp, men, file, mounts, cart) {
+  const F = G.field, { fx, fy, up, fire, fl, snow, back } = camp;
+  const st = (a, b) => clamp((up - a) / (b - a), 0, 1), turn = back ? -1 : 1;
+  // File positions can end on half a dot. Walk back to the same whole dot the column draws.
+  const go = (p, x, y, k) => {
+    const ax = Math.round(p.x), ay = Math.round(p.y);
+    return { x: Math.round(ax + (x - ax) * k), y: Math.round(ay + (y - ay) * k), face: faceOf((x - ax) * turn, (y - ay) * turn, 'down'), moving: k > 0 && k < 1 };
+  };
+  const col = men.map((g, i) => file[i] || { x: F.x + (i % 2 ? 3 : -3), y: F.y });
+  const tents = [[fx + 13, fy - 13], [fx + 36, fy - 7]];
+  if (up > 0.14) {
+    provCampTent(R, fx - 19, fy - 13, true, st(0.22, 0.6), T, camp);
+    for (let i = 0; i < men.length / 2; i++) provCampTent(R, tents[i][0], tents[i][1], false, st(0.26 + i * 0.04, 0.66 + i * 0.04), T, camp);
+  }
+  provCampArms(R, fx - 3, fy - 16, st(0.45, 0.62));
+  const c = go(cart, fx - 42, fy - 2, st(0, 0.3));
+  provCampCart(R, c.x, c.y, up >= 0.3, snow);
+  for (let i = 0, n = mounts ? Math.min(3, men.length + 1) : 0; i < n; i++) {
+    const m = go(i ? col[i - 1] : F, fx - 39 + i * 9, fy + 8 + i * 10, st(0, 0.3));
+    if (up >= 0.3) {
+      provAt(m.x - 10, m.y, 4);
+      R(m.x - 11, m.y - 7, 2, 8, '#59341e'); R(m.x - 11, m.y - 7, 2, 1, '#c39256');
+      R(m.x - 10, m.y - 5, 5, 1, '#d0ad76');
+    }
+    provAt(m.x, m.y, 11, 'ink').folk = true;
+    provRider(ctx, m.x, m.y, { face: m.moving ? m.face : 'left', t: T + i * 3, moving: m.moving, walk: T * 8 + i, empty: true, tunic: '#000000' }, mounts, i);
+  }
+  provHearth(ctx, R, T, camp);
+  const seat = [[-12, -3], [12, -3], [-9, 9], [9, 9]];
+  const byFire = (left, k) => {
+    if (!fire) return null;
+    const a = (0.42 + 0.1 * fl) * fire * k, c = '255,176,90';
+    return { la: left ? 0 : a, lc: c, ra: left ? a : 0, rc: c, ta: 0, tc: c };
+  };
+  men.forEach((g, i) => {
+    const [x, y] = tents[i >> 1], peg = { x: x + (i % 2 ? 11 : -11), y: y + 1 };
+    const t1 = i ? 0.7 : 0.5, t2 = i ? 0.86 : 0.64;
+    const m = up < 0.22 ? go(col[i], peg.x, peg.y, st(0, 0.22)) : go(peg, fx + seat[i][0], fy + seat[i][1], st(t1, t2));
+    const busy = !m.moving && up >= 0.22 && up < 0.86, left = m.x < fx, d = left ? 1 : -1;
+    const down = Math.round(4 * st(0.88, 0.96)) || (busy && Math.sin(T * 10 + i * 2) > 0 ? 1 : 0);
+    const skin = g.look.skin, tunic = g.injury > 0 ? '#8a8a8a' : '#c23b2e';
+    provAt(m.x, m.y, 7, 'ink').folk = true;
+    if (down >= 3) {
+      R(m.x - 4 - d * (4 + fl), m.y - 1, 10 + fl, 2, 'rgba(0,0,0,.3)');
+      R(m.x - 5, m.y - 1, 11, 2, '#704025'); R(m.x - 4, m.y - 1, 9, 1, '#b47b40');
+    }
+    ctx.save(); ctx.beginPath(); ctx.rect(m.x - 12, m.y - 34, 24, 34); ctx.clip();
+    const right = up >= t2 ? left : i % 2 === 0;
+    provRider(ctx, m.x, m.y + down, { face: m.moving ? m.face : right ? 'right' : 'left', t: T, moving: m.moving, walk: T * 8 + i * 1.7, tunic, hair: g.look.hair, skin, kit: up < 0.45 ? g.cls : null, hood: prov.rainy ? (g.injury > 0 ? '#5e5e5e' : '#7a2018') : null, light: byFire(left, 1) }, 0, 1 + i);
+    ctx.restore();
+    // A bent knee and sandal in front of the log, hands lifted to the flame.
+    if (down >= 3) {
+      const knee = m.x + d * 4, reach = Math.sin(T * 2 + i * 3) > 0 ? 1 : 0;
+      R(knee - 1, m.y - 2, 3, 2, shade(tunic, 0.82)); R(knee + d, m.y - 1, 1, 2, skin);
+      R(knee + d * 2 - 1, m.y + 1, 3, 1, '#502718'); R(knee - 1, m.y - 4, 3, 1, skin);
+      R(knee + 2 * d, m.y - 5 - reach, 1, 2 + reach, '#ffcb84');
+    }
+  });
+  const m = go(F, fx - 30, fy - 6, st(0, 0.22));
+  provAt(m.x, m.y, 5, 'ink').folk = true;
+  provRider(ctx, m.x, m.y, { face: m.moving ? m.face : 'right', t: T, moving: m.moving, walk: T * 8, tunic: '#f1ead8', stripe: '#7a2a8a', hair: '#4a3320', laurel: true, light: byFire(true, 0.6) }, 0, 0);
 }
 
 // The men strung out behind, the mule cart last, you in front. The standard asks how far to one side to fly.
-function provColumn(ctx, T, R) {
+function provColumn(ctx, T, R, camp = provCamp(T)) {
   const F = G.field;
   const men = G.roster.filter(g => !g.away).slice(0, 4), tr = prov.trail, easy = !prov.moving && (prov.still || 0) > 2.5;      // (easy: halted long enough that the men stop facing the way they were going, and look about them; the lanista turns to you)
   const mounts = (G.fac && G.fac.stables) | 0;      // with stables the school rides: and the better the stables, the better the horses are turned out
   const wheels = provCartPlace(F, tr, mounts, men.length), cart = wheels.at || tr[tr.length - 1] || { x: F.x - 14, y: F.y };
   const file = provColumnFile(F, tr, men.length, mounts), folk = [];
+  if (camp) return provMakeCamp(ctx, T, R, camp, men, file, mounts, cart);
   if (wheels.at) folk.push({ x: cart.x, y: cart.y, wide: 8, draw: () => { R(cart.x - 6, cart.y + 1, 13, 2, 'rgba(0,0,0,.25)'); R(cart.x - 5, cart.y - 6, 10, 5, '#8a6a3a'); R(cart.x - 5, cart.y - 7, 10, 1, '#a8834a'); R(cart.x - 4, cart.y - 10, 8, 3, '#d9c9a0'); R(cart.x - 5, cart.y - 1, 3, 3, '#3a2a1c'); R(cart.x + 2, cart.y - 1, 3, 3, '#3a2a1c'); } });
   file.forEach((p, i) => {
     const g = men[i], face = easy ? ['down', 'left', 'right'][Math.floor(T * 0.13 + i * 0.6 + wildHash(g.id | 0, 3, 77) * 3) % 3] : p.face;
@@ -8874,66 +9109,6 @@ function provColumn(ctx, T, R) {
   folk.push({ x: F.x, y: F.y + 0.1, wide: mounts ? 11 : 6, draw: () => mounts ? provRider(ctx, F.x, F.y, leader, mounts, 0) : provWalker(ctx, F.x, F.y, leader) });
   // The column goes out at the gate and in at it as everybody on the roads does (gateEnter): small in the arch, and its
   // full size a few steps out. A man does not stand as tall as the temple under the town's own wall.
-  // Camp. When night is made (prov.night) the column is not standing in the road in the dark: it has pitched. The
-  // lanista's tent with his pennon on it and one to every two men, the arms stacked, the cart with its shafts down, the
-  // horses tethered if the school rides, a fire with the men sitting round it, and the lanista on his feet before his
-  // tent. It is there for as long as the night is on the screen (CAMP_MS), and in the morning the column is standing
-  // where it halted. (The dark, and the fire's light in it, are laid by drawProvince.)
-  const up = campUp();
-  if (up >= 0 && !inTownWalls(F.x, F.y)) {
-    const fx = Math.round(F.x) + 10, fy = Math.round(F.y) + 2, fl = Math.sin(T * 14) > 0 ? 1 : 0, campSnow = prov.landSe === 3 && (prov.white || 0) > 0.25;      // (campSnow: snow is lying, and lies on the tents and the cart as on everything else)
-    // The camp is not there all at once. As the light goes the column walks off the road to its places, the cart is
-    // drawn up, the tents are raised from their rolls, the arms are stacked spear by spear, one man lays the fire and
-    // strikes it, and they sit. In the morning the same is done the other way, and they walk back into column.
-    // (st: how far along one piece of that work is; back: it is morning; go: a walk from one place to another)
-    const st = (a, b) => clamp((up - a) / (b - a), 0, 1), back = performance.now() - prov.night > CAMP_MS / 2, flame = campFlame(), turn = back ? -1 : 1;
-    const go = (ax, ay, bx, by, k) => ({ x: Math.round(ax + (bx - ax) * k), y: Math.round(ay + (by - ay) * k), face: faceOf((bx - ax) * turn, (by - ay) * turn, 'down'), moving: k > 0 && k < 1 });
-    const col = men.map((g, i) => file[i] || { x: F.x + (i % 2 ? 3 : -3), y: F.y });      // where each man stood in the column, and stands again
-    const tent = (x, y, c, big, k) => {
-      const h = big ? 13 : 11, hh = Math.round(h * k); provAt(x, y, h);
-      if (hh < 2) { R(x - 3, y - 1, 7, 2, c); R(x - 3, y, 7, 1, shade(c, 0.74)); R(x - 4, y - 2, 9, 1, '#5a4326'); return; }      // not up yet, or down again: the canvas rolled on the ground with its pole across it
-      R(x - h, y + 1, h * 2 + 1, 1, 'rgba(0,0,0,.22)');
-      for (let j = 0; j < hh; j++) { const i = Math.round(j * (h - 1) / (hh - 1)), yy = y - hh + j + 1; R(x - i, yy, i * 2 + 1, 1, i % 4 < 2 ? c : shade(c, 0.92)); if (i) R(x + 1, yy, i, 1, shade(c, 0.74)); }      // (pegged out to its full width from the first, and the ridge going up)
-      R(x, y - hh - 1, 1, 2, '#5a4326');
-      if (hh < h) return;
-      if (campSnow) { for (let i = 0; i < 3; i++) { R(x - i, y - h + i + 1, i + 1, 1, '#f6f8fb'); if (i) R(x + 1, y - h + i + 1, i, 1, '#c9d2de'); } for (let i = 3; i < h; i++) R(x - i, y - h + i + 1, i % 3 ? 1 : 2, 1, '#eef1f6'); }      // snow lying on it: a cap at the peak, and a line of it down the slope the weather comes from
-      R(x - 1, y - 4, 3, 5, '#2a1c14'); if (big) R(x + 1, y - h - 1, 3, 2, '#7a2a8a');
-    };
-    if (up > 0.14) {
-      tent(fx - 19, fy - 9, '#d9c9a0', true, st(0.22, 0.6));
-      for (let i = 0; i < Math.ceil(men.length / 2); i++) tent(fx + 14 + i * 18, fy - 9 + i * 5, i ? '#b8a67c' : '#c9b890', false, st(0.26 + i * 0.04, 0.66 + i * 0.04));
-    }
-    { const k = st(0.45, 0.62), ax = fx - 2, ay = fy - 12; if (k > 0) { provAt(ax, ay, 4); R(ax - 2, ay + 1, 5, 1, 'rgba(0,0,0,.2)'); R(ax - 2, ay - 9, 1, 10, KIT.wood); if (k > 0.33) R(ax + 2, ay - 9, 1, 10, KIT.wood); if (k > 0.66) { R(ax, ay - 11, 1, 12, KIT.wood); R(ax, ay - 13, 1, 2, KIT.steel); } if (k >= 1) { R(ax - 2, ay - 3, 5, 4, '#a8261c'); R(ax - 2, ay - 3, 5, 1, '#c23b2e'); R(ax, ay - 2, 1, 1, '#e8b545'); } } }      // the arms, stacked: a spear, another, a third, and a shield leaning on them
-    { const k = st(0, 0.3), cx = Math.round(cart.x + (fx - 43 - cart.x) * k), cy = Math.round(cart.y + (fy + 2 - cart.y) * k); provAt(cx, cy, 8); R(cx - 6, cy + 1, 13, 2, 'rgba(0,0,0,.25)'); R(cx - 5, cy - 6, 10, 5, '#8a6a3a'); R(cx - 5, cy - 7, 10, 1, '#a8834a'); R(cx - 4, cy - 10, 8, 3, '#d9c9a0'); if (campSnow && k >= 1) R(cx - 4, cy - 10, 8, 1, '#f6f8fb'); R(cx - 5, cy - 1, 3, 3, '#3a2a1c'); R(cx + 2, cy - 1, 3, 3, '#3a2a1c'); if (k >= 1) { R(cx + 5, cy - 3, 4, 1, '#6b4f2c'); R(cx + 8, cy - 2, 1, 3, '#6b4f2c'); } }      // the cart, drawn up off the road, and its shafts on the ground
-    for (let i = 0, n = mounts ? Math.min(3, men.length + 1) : 0; i < n; i++) { const from = i ? col[i - 1] : F, m = go(from.x, from.y, fx - 32 + i * 3, fy + 13 + i * 7, st(0, 0.3)); provAt(m.x, m.y, 11, 'ink').folk = true; provRider(ctx, m.x, m.y, { face: m.moving ? m.face : i % 2 ? 'right' : 'left', t: T + i * 3, moving: m.moving, walk: T * 8 + i, empty: true, tunic: '#000000' }, mounts, i); }      // the horses, led off and tethered
-    const air = { gust: prov.gustNow || 0, rain: prov.rainNow || 0 }, laid = up > 0.64;
-    if (laid || back) provAt(fx, fy, 5, 'flat');                                                                       // the fire
-    if (laid) { R(fx - 4, fy, 8, 2, '#3a2a1c'); R(fx - 4, fy - 1, 2, 1, '#5a4326'); R(fx + 2, fy - 1, 2, 1, '#5a4326'); } else if (back) R(fx - 3, fy, 6, 1, '#2a2420');      // (laid; and in the morning, when the wood is taken up, the black where it was)
-    if (laid && !flame && !back && fl) R(fx, fy - 1, 1, 1, '#f5c04a');                                                // a spark struck into it
-    if (flame > 0) {
-      const cl = sceneLeanOf(T, fx, air), ch = Math.max(1, Math.round((5 + fl) * flame * (1 - 0.35 * air.rain) * (1 - 0.22 * Math.min(1, cl))));      // (the fire leans from a wind and burns low in rain, as every other fire does)
-      sceneLean(ctx, fx - 2, fy - ch, 4, ch, '#e2702a', fy, cl); sceneLean(ctx, fx - 1, fy - Math.min(3, ch) - fl, 2, Math.min(3, ch), '#f5c04a', fy, cl); if (ch > 3) sceneLean(ctx, fx - 1 + fl, fy - ch - 2, 1, 2, '#e2702a', fy, cl);
-      if (flame > 0.6) { for (let q = 0; q < (air.rain > 0.3 ? 1 : 3); q++) { const p = (T * 0.9 + q / 3) % 1; ctx.globalAlpha = (1 - p) * (1 - air.rain * 0.5); R(fx - 2 + ((q * 3 + Math.floor(T * 0.9 + q / 3)) % 5) + cl * ch + p * air.gust * 18, fy - 8 - p * (12 - air.gust * 7 - air.rain * 4), 1, 1, '#f5c04a'); } ctx.globalAlpha = 1; }
-    }
-    const reek = Math.max(flame, back && up > 0.3 ? 0.9 : 0);      // (smoke while it burns, and more of it when it is put out)
-    if (reek > 0) { for (let q = 0; q < 3; q++) { const p = (T * 0.3 + q / 3) % 1; ctx.globalAlpha = 0.4 * reek * (1 - p) * (1 - 0.3 * air.gust); R(fx - 1 + Math.sin(p * 5 + q) * 2 * (1 - 0.6 * air.gust) + p * (5 + air.gust * 30), fy - 10 - p * (18 - air.gust * 11), 2 + Math.round(p * 2), 2, '#b8b4ac'); } ctx.globalAlpha = 1; }
-    const seat = [[-10, -1, 'right'], [10, 0, 'left'], [-8, 6, 'right'], [8, 7, 'left']];      // (to either side of the fire, so that it is seen between them)
-    const fa = (0.42 + 0.1 * fl) * (1 - 0.35 * air.rain) * flame, fc = '255,176,90', byFire = (left, k) => flame > 0 && typeof sprLight === 'function' ? (left ? { la: 0, lc: fc, ra: fa * k, rc: fc, ta: 0, tc: fc } : { la: fa * k, lc: fc, ra: 0, rc: fc, ta: 0, tc: fc }) : null;      // (the fire is the light on them once it burns: an edge of it down the side of each man that is to it, and his shadow thrown away from it)
-    // Each man: off the road to his tent, at work on it with his mate, then to his place by the fire, and down. The
-    // first of them leaves the tent early, for the fire is his to lay and light.
-    men.forEach((g, i) => {
-      const j = i >> 1, ax = fx + 14 + j * 18 + (i % 2 ? 12 : -12), ay = fy - 8 + j * 5, sx = fx + seat[i][0], sy = fy + seat[i][1], t1 = i ? 0.7 : 0.5, t2 = i ? 0.86 : 0.64;
-      const m = up < 0.22 ? go(col[i].x, col[i].y, ax, ay, st(0, 0.22)) : go(ax, ay, sx, sy, st(t1, t2)), busy = !m.moving && up >= 0.22 && up < 0.86, atFire = up >= t2, left = m.x < fx;
-      const down = Math.round(4 * st(0.88, 0.96)) || (busy && Math.sin(T * 10 + i * 2) > 0 ? 1 : 0);      // (sitting, set down into the ground to the hips; at work, stooping to it and up again)
-      provAt(m.x, m.y, 5, 'ink').folk = true;
-      if (down >= 4 && flame > 0.5) R(m.x - 3 + (left ? -3 - fl : 2), m.y - 1, 8 + fl, 2, 'rgba(0,0,0,.28)');
-      ctx.save(); ctx.beginPath(); ctx.rect(m.x - 12, m.y - 34, 24, 34); ctx.clip();
-      provRider(ctx, m.x, m.y + down, { face: m.moving ? m.face : atFire ? seat[i][2] : i % 2 ? 'left' : 'right', t: T, moving: m.moving, walk: T * 8 + i * 1.7, tunic: g.injury > 0 ? '#8a8a8a' : '#c23b2e', hair: g.look.hair, skin: g.look.skin, kit: up < 0.45 ? g.cls : null, hood: prov.rainy ? (g.injury > 0 ? '#5e5e5e' : '#7a2018') : null, light: byFire(left, 1) }, 0, 1 + i);
-      ctx.restore();
-    });
-    { const m = go(F.x, F.y, fx - 28, fy - 5, st(0, 0.22)); provAt(m.x, m.y, 5, 'ink').folk = true; provRider(ctx, m.x, m.y, { face: m.moving ? m.face : 'right', t: T, moving: m.moving, walk: T * 8, tunic: '#f1ead8', stripe: '#7a2a8a', hair: '#4a3320', laurel: true, light: byFire(true, 0.6) }, 0, 0); }      // the lanista, on his feet by the door of his tent
-    return;
-  }
   for (const f of folk) { provAt(f.x, f.y, f.wide, 'ink').folk = true; const gk = gateEnter(ctx, f.x, f.y); if (gk >= 0) { f.draw(); gateLeave(ctx, gk); } }      // (its cart is of a size with its men)
   if (prov.dry && prov.moving && wheels.at && wildTile(cart.x, cart.y) === T_ROAD) provDust(R, off => provCartBack(tr, wheels.i, wheels.along - off), 8, T, 1);
   return provColumnFlag(F, folk, mounts);
@@ -9221,7 +9396,7 @@ function drawProvince(cv, T) {
     for (let i = 0; i < n; i++) { const q = (T * 0.28 + i / n) % 1; ctx.globalAlpha = 0.5 * (1 - q) * (1 - 0.35 * blow); R(sx + Math.sin(q * 5 + i) * 3 * (1 - 0.6 * blow) + q * (6 + 30 * blow), sy - q * (22 - 13 * blow), 3 + Math.round(q * 3), 2 + Math.round(q * 2), '#d8d4cc'); } ctx.globalAlpha = 1; };
   prov.white = wx.white || 0; prov.wetNow = wx.wet || 0;      // (for the track the column leaves: see provStep)
   prov.rainy = wx.rain > 0.25 || wx.snow > 0.25; prov.rainNow = wx.rain || 0; prov.dry = !prov.rainy && !(wx.wet > 0.25) && !(wx.white > 0.2);      // hoods go up in the one, and dust rises off the roads in the other
-  provRec.begin(); const flagOffset = provMovers(provRec.ctx, T, provRec.R, inView); drawMarks(provRec.ctx, T, provRec.R, inView, dark, smoke, ctx); drawOutFolk(provRec.ctx, T, inView, dark);
+  provRec.begin(); const camp = provCamp(T), flagOffset = provMovers(provRec.ctx, T, provRec.R, inView, camp); drawMarks(provRec.ctx, T, provRec.R, inView, dark, smoke, ctx); drawOutFolk(provRec.ctx, T, inView, dark);
   provRec.paint(ctx, camX, camY, prov.sunNow, T);
   if (lamps) provRec.lamps(g => {      // those who carry a light: the flame of it, and its round on the ground
     const fk = g.folk ? PROV.FIG : 1, lx = Math.round(g.x) + Math.round(4 * fk), ly = Math.round(g.y) - Math.round(11 * fk), fl = Math.sin(T * 11 + g.x) > 0 ? 1 : 0;
@@ -9322,9 +9497,9 @@ function drawProvince(cv, T) {
   if (sky.tint !== '#ffffff') { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = sky.tint; ctx.fillRect(camX, camY, PROV.VW, PROV.VH); ctx.globalCompositeOperation = 'source-over'; }
   if (wx.over > 0) { ctx.fillStyle = `rgba(40,45,60,${(0.12 * wx.over).toFixed(3)})`; ctx.fillRect(camX, camY, PROV.VW, PROV.VH); }
   // The column's own light comes from the lanista’s lantern on foot, his brand on horseback or the campfire.
-  const camped = campUp() >= 0, flame = campFlame();
-  if (camped) { if (flame > 0.15) provGlow(ctx, Math.round(F.x) + 10, Math.round(F.y) + 1, Math.round(36 * flame), '255,150,60', (0.1 * flame).toFixed(3)); }
-  else if (lamps) provGlow(ctx, F.x, F.y - Math.round(8 * PROV.FIG), 24, '255,170,80', (0.08 * lamps).toFixed(3));
+  const camped = campUp() >= 0;
+  if (camp) provCampLights(ctx, camp);
+  else if (!camped && lamps) provGlow(ctx, F.x, F.y - Math.round(8 * PROV.FIG), 24, '255,170,80', (0.08 * lamps).toFixed(3));
   provNight(ctx, camX, camY, provGloom(sky), T);
   if (dark > 0.3 && !(wx.over > 0.6)) provGlitter(ctx, T * 0.6, camX, camY, F, 1, '#dbe6f6', Math.min(0.7, (dark - 0.3) * 1.4) * (1 - (wx.over || 0)));      // the moon's road on the water: over the dark, which it is the one thing to break
   if (dark > 0.3) drawAmbient(ctx, T, (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); }, camX, camY, true);      // what shows only in the dark
@@ -9401,10 +9576,7 @@ function drawProvince(cv, T) {
   }
   // night falls when camp is made, and lifts again
   if (campUp() >= 0) {
-    const a = campNight();
-    const fx = F.x - camX + 10, fy = F.y - camY + 2, fl = Math.sin(T * 14) > 0 ? 1 : 0;      // (the dark itself, and the fire's light in it, are laid with the rest: provNight)
-    ctx.globalAlpha = a;
-    // (the fire is the camp's own now, with the tents and the men about it: see provMovers)
+    ctx.globalAlpha = campNight();
     { const nx = Math.round(PROV.VW / 2 - provTextW($t('province.drawProvince.nx.the_week_ends'), 'tall', { fat: 1 }) / 2); provText(ctx, $t('province.drawProvince.nx.the_week_ends'), nx, 32, '#e8dcc0', 'tall', { fat: 1 }); }      // (in the tall hand, as the regions are named)
     ctx.globalAlpha = 1;
   }

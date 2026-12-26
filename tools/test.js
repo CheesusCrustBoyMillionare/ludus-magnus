@@ -4718,6 +4718,97 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Province camp: the lamp comes before the fire, goes out after it and neither follows the column', () => drawingGame()(function () {
+  newGame(); G.field = { x: 940, y: 1052 }; prov.night = 100;
+  const lamps = [];
+  provGlow = (ctx, x, y, r) => lamps.push([x, y, r]);
+  const at = t => {
+    performance.now = () => prov.night + t;
+    const c = provCamp(2); lamps.length = 0;
+    if (c) provCampLights({}, c);
+    return c;
+  };
+  assert(!at(-1) && at(0).up === 0 && !lamps.length);
+  const dusk = at(1700);
+  assert(!dusk.back && lamps.length === 1 && lamps[0][0] === dusk.fx - 19 && !dusk.fire);
+  const night = at(CAMP_PITCH);
+  assert(night.up === 1 && campNight() === 1 && lamps.length === 3);
+  assert(lamps[1][0] === night.fx && lamps[1][1] === night.fy && lamps[1][2] > lamps[2][2]);
+  const dawn = at(CAMP_MS - 1700);
+  assert(dawn.back && dawn.lamp === dusk.lamp && !dawn.fire && lamps.length === 1);
+  assert(!at(CAMP_MS) && campNight() === 0 && !lamps.length);
+  G.field = { ...WILD.TOWN }; assert(!at(CAMP_MS / 2), 'a fire lit inside the walls');
+}));
+test('Province camp: the fire stays on the bank at a crossing, with room for the cart and picket line', () => drawingGame()(function () {
+  newGame();
+  const t = wildLand().t;
+  for (let y = 45; y <= 65; y++) for (let x = 40; x <= 60; x++) t[y * WILD.TW + x] = x === 50 ? T_BRIDGE : x === 51 ? T_WATER : T_GRASS;
+  const F = { x: 505, y: 555 }, site = provCampSite(F);
+  assert(wildTile(site.fx, site.fy) === T_GRASS && F.x === 505 && F.y === 555);
+  for (const x of [12, WILD.W - 12]) for (const y of [12, WILD.H - 12]) {
+    const { fx, fy } = provCampSite({ x, y });
+    assert(fx - 51 >= 0 && fx + 48 < WILD.W && fy - 33 >= 0 && fy + 29 < WILD.H);
+  }
+}));
+test('Province camp: a roll rises to a pegged tent, with snow on the slope and a pennon only on the big one', () => drawingGame()(function () {
+  const draw = (big, k, snow) => {
+    const dots = [];
+    provRec.begin();
+    provCampTent((x, y, w, h, c) => {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && y + h <= 3);
+      dots.push([x, y, w, h, c]);
+    }, 0, 0, big, k, 4, { lamp: k, fire: k, snow });
+    return { height: -Math.min(...dots.map(p => p[1])), colours: new Set(dots.map(p => p[4])) };
+  };
+  for (const big of [true, false]) {
+    const roll = draw(big, 0, false), half = draw(big, 0.5, true), up = draw(big, 1, false);
+    assert(roll.height < half.height && half.height < up.height && up.colours.has('#792b73') === big);
+    assert(!half.colours.has('#cfdbeb') && !up.colours.has('#cfdbeb') && draw(big, 1, true).colours.has('#cfdbeb'));
+  }
+}));
+test('Province camp: only the men present pitch tents, sit facing the fire and walk back to their marks', () => drawingGame()(function () {
+  newGame();
+  G.field = { x: 940, y: 1052 }; prov.trail = Array.from({ length: 21 }, (_, i) => ({ x: 940 - 5 * i, y: 1052 }));
+  const g = G.roster[0], people = [], tents = [], tent = provCampTent;
+  provCampTent = (...a) => { tents.push(a[3]); tent(...a); };
+  provRider = (ctx, x, y, o, lvl, who) => people.push({ x, y, o, lvl, who });
+  prov.night = 1000;
+  const at = t => {
+    performance.now = () => prov.night + t; people.length = tents.length = 0; provRec.begin();
+    provColumn(provRec.ctx, 3, provRec.R);
+    return people.map(p => [p.x, p.y]).join();
+  };
+  for (const m of [0, 3]) for (let n = 0; n <= 5; n++) {
+    G.fac.stables = m;
+    G.roster = Array.from({ length: n + 1 }, (_, i) => ({ ...g, id: i, away: i === 0, injury: i === 1 ? 1 : 0 }));
+    const count = Math.min(4, n), before = JSON.stringify(G), marks = at(0);
+    at(CAMP_MS / 2);
+    const seated = people.filter(p => !p.lvl && p.who), camp = provCamp(3);
+    assert(seated.length === count && people.filter(p => p.o.empty).length === (m ? Math.min(3, n + 1) : 0));
+    assert(tents.length === 1 + Math.ceil(count / 2) && tents.filter(Boolean).length === 1);
+    assert(seated.every(p => !p.o.kit && !p.o.moving && (p.x < camp.fx ? p.o.face === 'right' && p.o.light.ra : p.o.face === 'left' && p.o.light.la)));
+    assert(!count || seated[0].o.tunic === '#8a8a8a');
+    assert(at(CAMP_MS - 1) === marks, 'the men did not return to their marks');
+    assert(before === JSON.stringify(G), 'pitching the camp changed the campaign');
+  }
+}));
+test('Province camp: the gust bends the fire, rain shortens it and only ash and smoke remain at dawn', () => drawingGame()(function () {
+  newGame(); G.field = { x: 940, y: 1052 }; prov.night = 1000;
+  const burn = (t, rain, gust) => {
+    prov.rainNow = rain; prov.gustNow = gust; performance.now = () => prov.night + t;
+    const c = provCamp(2), dots = [], put = (x, y, w, h, colour) => dots.push({ x: x - c.fx, y: y - c.fy, w, h, colour });
+    const ctx = { globalAlpha: 1, fillRect(x, y, w, h) { put(x, y, w, h, this.fillStyle); } };
+    provRec.begin(); provHearth(ctx, put, 2, c);
+    assert(ctx.globalAlpha === 1);
+    return dots;
+  };
+  const hot = a => a.filter(p => p.colour === '#ff9820'), dry = hot(burn(3000, 0, 0)), wet = hot(burn(3000, 1, 0)), wind = hot(burn(3000, 0, 1));
+  assert(dry[0].h > wet[0].h && wind[0].x > wind[wind.length - 1].x);
+  const after = burn(CAMP_MS - 1200, 0, 0);
+  assert(!hot(after).length && after.some(p => p.colour === '#211d1b') && after.some(p => p.colour === '#cfc7be'));
+  assert(!burn(1200, 0, 0).length && !burn(CAMP_MS - 100, 0, 0).length);
+}));
+
 test('Province mounted: a horse comes out when there is room, turns with the road, and leaves space for the cart', () => drawingGame()(function () {
   const F = { x: 220, y: 140 }, tr = Array.from({ length: 21 }, (_, i) => ({ x: F.x - 5 * i, y: F.y }));
   for (let lvl = 1; lvl <= 3; lvl++) for (let n = 0; n <= 4; n++) {
