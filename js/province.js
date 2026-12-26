@@ -5563,6 +5563,96 @@ function provRecordLife(R, p, o, T, ctx, lamps) {
   }
 }
 
+// The Crossed Swords. The paving stones outside the taproom run down to the east road.
+function provTavernBlocks(R, p) {
+  const x = p.x, y = p.y;
+  for (let j = 0; j < 5; j++) {
+    const left = x - 14 - j, w = 36 - j * j;
+    R(left, y - 2 + j * 2, w, 2, '#ba955e');
+    for (let k = 0; k < w - 2; k += 5) {
+      const dx = left + k, dy = y - 2 + j * 2;
+      R(dx, dy, 4, 1, (k + j) % 3 ? '#d9b877' : '#cfae6f'); R(dx, dy + 1, 3, 1, '#c9a869');
+    }
+  }
+  R(x - 12, y - 1, 35, 2, 'rgba(49,30,18,.35)');
+  R(x - 4, y - 1, 9, 2, '#887054'); R(x - 4, y - 1, 9, 1, '#e1c290');
+  // Whitewash over the red skirting, with shutters folded back against the timbers.
+  R(x - 12, y - 13, 24, 12, '#43281c'); R(x - 11, y - 9, 22, 6, '#f2d5a0'); R(x - 11, y - 3, 22, 2, '#a43e26');
+  for (const q of [-11, -4, 4, 10]) { R(x + q, y - 9, 1, 8, '#663617'); R(x + q, y - 2, 1, 1, '#422719'); }
+  for (const d of [-1, 1]) {
+    const wx = x + 7 * d;
+    R(wx - 2, y - 7, 5, 4, '#9a562b'); R(wx - 1, y - 7, 3, 4, '#35251d'); R(wx, y - 7, 1, 4, '#734524');
+    R(wx - 2, y - 3, 5, 1, '#f5cd84');
+  }
+  R(x - 3, y - 7, 7, 6, '#6f3b20'); R(x - 2, y - 8, 5, 7, '#482818'); R(x - 1, y - 7, 3, 6, '#241a16');
+  R(x - 2, y - 6, 1, 5, '#ae6631'); R(x + 2, y - 6, 1, 5, '#8a4923'); R(x - 2, y - 4, 1, 1, '#ebbd51');
+  // Three courses of pantiles. The smoke starts a dot above the chimney pot.
+  for (let j = 0; j < 3; j++) {
+    const rx = x - 11 - j, ry = y - 20 + 2 * j, w = 22 + 2 * j;
+    R(rx, ry, w, 2, '#873922'); R(rx, ry, w, 1, '#c16136');
+    for (let q = 0; q < w - 1; q += 3) {
+      R(rx + q, ry, 1, 1, '#e18a48'); R(rx + q + 1, ry + 1, 1, 1, '#a84e2d');
+    }
+  }
+  R(x - 13, y - 14, 26, 1, '#58311e'); R(x - 10, y - 20, 20, 1, '#e68a46');
+  R(x + 4, y - 21, 3, 4, '#844733'); R(x + 4, y - 21, 2, 3, '#cd956f'); R(x + 3, y - 22, 5, 1, '#5c3626'); R(x + 4, y - 22, 2, 1, '#e9b583');
+  // Two bright blades on a wine-red board above the cask.
+  R(x - 18, y - 17, 7, 1, '#43281c');
+  for (const q of [-17, -13]) R(x + q, y - 16, 1, 2, '#553b2b');
+  R(x - 18, y - 15, 7, 8, '#482317'); R(x - 17, y - 14, 5, 6, '#9d2821');
+  for (const d of [-1, 1]) {
+    for (let j = -2; j <= 2; j++) R(x - 15 + d * j, y - 12 + j, 1, 1, '#fff0c8');
+    R(x - 15 + d * 2, y - 11, 1, 1, '#ffa62c'); R(x - 15 + d, y - 10, 1, 1, '#ffa62c'); R(x - 15 + d * 2, y - 9, 1, 1, '#ffdb6f');
+  }
+  R(x - 17, y - 6, 5, 6, '#58341c'); R(x - 17, y - 6, 4, 5, '#ab6433'); R(x - 16, y - 6, 1, 5, '#d0924e');
+  for (const q of [-5, -2]) R(x - 17, y + q, 5, 1, '#493122');
+  // A trestle table, a jug and two cups under the vine.
+  R(x + 22, y - 11, 1, 11, '#513320'); R(x + 11, y - 12, 13, 1, '#724527');
+  for (let j = 0; j < 3; j++) R(x + 19 + j, y - 11 + j, 1, 1, '#714924');
+  for (const q of [13, 20]) R(x + q, y - 3, 1, 3, '#53311e');
+  R(x + 12, y - 4, 10, 2, '#7c4525'); R(x + 12, y - 4, 10, 1, '#d29244');
+  R(x + 16, y - 7, 3, 3, '#9c452a'); R(x + 17, y - 8, 1, 3, '#ee8a43');
+  for (const q of [14, 20]) R(x + q, y - 5, 1, 1, '#fff0be');
+}
+
+// The shields hang in the same order as on the wall inside. The vine, the standings and the lights
+// are painted after the snow, so the signboard and roof can be kept from one week to the next.
+function provTavernLife(R, p, o, T, ctx, lamps) {
+  const x = p.x, y = p.y;
+  const rows = G.houses.map(h => ({ col: houseDef(h.id).col, p: h.prestige })).concat([{ col: '#c23b2e', p: G.fame, you: true }]).sort((a, b) => b.p - a.p);
+  rows.forEach((h, i) => {
+    const sx = x - 11 + i * 4;
+    R(sx, y - 13, 3, 3, h.col); R(sx + 1, y - 10, 1, 1, h.col);
+    R(sx + 1, y - 12, 1, 1, '#ffe495');
+    if (h.you) R(sx, y - 13, 3, 1, '#ffc83f');
+  });
+  const se = prov.landSe, breeze = Math.round(provWind(x + 16, y, T, prov.gustNow || 0));
+  for (let j = 0; j < 6; j++) {
+    const vx = x + 12 + 2 * j, vy = y - 13 - (j % 3 ? 1 : 0);
+    R(vx, vy, 2, 1, '#69482b'); R(vx, vy + 1, 1, 2, '#5f391e');
+    if (se === 3) continue;
+    R(vx, vy + 1, 2, 2, se === 2 ? '#a24f1d' : '#355728');
+    R(vx + breeze, vy, 2, 2, se === 2 ? '#cc7925' : se === 1 ? '#58802c' : '#7ca337');
+    R(vx + breeze, vy, 1, 1, se === 2 ? '#ffbd49' : '#b5ca52');
+    if (se && j % 2 === 0) {
+      R(vx, vy + 3, 2, 2, '#61335e'); R(vx + 1, vy + 5, 1, 1, '#442544'); R(vx, vy + 3, 1, 1, '#af7197');
+    }
+  }
+  R(x + 19, y - 11, 1, 2, '#44271b'); R(x + 18, y - 10, 3, 4, '#58301a'); R(x + 19, y - 9, 1, 2, '#c88032');
+  if (!o.lit) return;
+  const glow = (px, py, r) => {
+    if (lamps) provGlow(ctx, px, py, r, '255,156,61', ((0.044 + Math.sin(T * 9 + px) * 0.006) * lamps).toFixed(3));
+  };
+  for (const d of [-1, 1]) {
+    const wx = x + 7 * d;
+    for (const q of [-1, 1]) { R(wx + q, y - 7, 1, 4, '#dd7326'); R(wx + q, y - 6, 1, 3, '#ffcf67'); }
+    glow(wx, y - 5, 9);
+  }
+  R(x - 1, y - 7, 3, 6, '#d77027'); R(x, y - 6, 2, 5, '#ffb03b'); R(x, y - 5, 1, 4, '#ffee91');
+  R(x - 2, y, 6, 1, '#dda14d'); R(x - 3, y + 1, 8, 1, '#cf9046'); glow(x, y - 3, 11);
+  R(x + 18, y - 9, 3, 2, '#fa972d'); R(x + 19, y - 9, 1, 2, '#fff2a1'); glow(x + 19, y - 8, 10);
+}
+
 // The arena, the temple, the record house and the tavern (OUT_PLACES, in wilds.js) stand outside the town, a bowshot
 // from its east gate. Like the town they are drawn live, because they change: the arena is as great as the school's
 // name has made the games (arenaLevel, in village.js: a pit, a ring of timber, an amphitheatre of stone, the great
@@ -5571,8 +5661,7 @@ function provRecordLife(R, p, o, T, ctx, lamps) {
 // Each is drawn from its doorstep (p.x, p.y), which is where the column goes in. o: what the day is (games, shut,
 // lit: lamps showing), and which arena (L) and shrine (shrine) stand.
 function drawOutPlace(p, T, R, o, ctx) {
-  const x = Math.round(p.x), y = Math.round(p.y) - 2, lit = !!o.lit, fl = Math.sin(T * 11 + x) > 0 ? 1 : 0, hv = q => wildHash(q, x, 1700);
-  const torch = (qx, qy) => { R(qx, qy - 3, 1, 4, '#3a2a1c'); if (lit) { R(qx, qy - 5 - fl, 1, 2 + fl, '#f5c04a'); R(qx, qy - 6 - fl, 1, 1, '#fff0b0'); } };
+  const x = Math.round(p.x), y = Math.round(p.y) - 2, lit = !!o.lit, hv = q => wildHash(q, x, 1700);
   // The ground about it: worn to earth by feet and carts, raggedly, as it is round the town.
   { const rx = p.w / 2 + 5, ry = p.h / 2 + 4, mx = x, my = y - p.h / 2 + 5, bare = prov.landSe === 3 ? 1 - 0.6 * Math.min(1, (prov.white || 0) * 1.5) : 1;
     for (let dy = -ry; dy <= ry; dy++) {
@@ -5618,19 +5707,16 @@ function drawOutPlace(p, T, R, o, ctx) {
       sceneLay(ctx, prov.recordWalls.cv, ox, oy, scale);
     } else provRecordBlocks(R, p);
   } else {
-    // ----- the tavern: timber and plaster under brown tile, a vine over its yard, and its sign out -----
-    R(x - 11, y + 1, 26, 2, 'rgba(0,0,0,.2)');
-    R(x - 12, y - 9, 22, 10, '#e2d2a8'); R(x - 12, y - 9, 1, 10, '#f0e2bc'); R(x + 8, y - 9, 2, 10, '#c4b48c'); R(x - 12, y, 22, 1, '#b8a67c');
-    for (const q of [-12, -5, 3, 9]) R(x + q, y - 9, 1, 10, '#5a3c20'); R(x - 12, y - 5, 22, 1, '#5a3c20');                                 // its timbers
-    R(x - 13, y - 16, 24, 7, '#7a5232'); R(x - 13, y - 16, 24, 1, '#9a6a42'); for (let q = 0; q < 24; q += 3) R(x - 13 + q, y - 15, 1, 6, '#684428'); R(x - 13, y - 13, 24, 1, '#9a6a42'); R(x - 13, y - 10, 24, 1, '#55361e');
-    R(x + 4, y - 20, 3, 5, '#8f8a84'); R(x + 4, y - 20, 3, 1, '#b5b0a8');                                                                    // the chimney
-    R(x - 2, y - 6, 4, 7, '#5a4326'); R(x - 1, y - 5, 2, 6, lit ? '#f5c04a' : '#3a2416');
-    for (const q of [-9, 5]) { R(x + q, y - 8, 2, 2, lit ? '#f5c04a' : '#3a2e24'); R(x + q, y - 4, 2, 3, lit ? '#ffd98a' : '#3a2e24'); }
-    R(x - 5, y - 9, 1, 3, '#3a2a1c'); R(x - 7, y - 6, 4, 4, '#8a2a20'); R(x - 6, y - 5, 2, 2, '#e3b04a');                                    // the sign
-    R(x + 11, y - 9, 1, 10, '#5a3c20'); R(x + 18, y - 9, 1, 10, '#5a3c20'); R(x + 10, y - 10, 10, 1, '#5a3c20'); for (let q = 0; q < 9; q += 2) R(x + 10 + q, y - 11 + (q % 4 ? 0 : 1), 2, 2, prov.landSe === 3 ? '#6b5a3a' : prov.landSe === 2 ? '#a8742a' : '#4c7f38');      // the vine, on its poles
-    R(x + 12, y - 2, 6, 1, '#8a6a3a'); R(x + 12, y - 1, 1, 2, '#5a4326'); R(x + 17, y - 1, 1, 2, '#5a4326');                                // a table under it
-    R(x - 17, y - 4, 4, 5, '#7a5a2a'); R(x - 17, y - 4, 4, 1, '#3a2a1c'); R(x - 17, y - 2, 4, 1, '#3a2a1c'); R(x - 16, y - 7, 3, 3, '#7a5a2a'); R(x - 16, y - 7, 3, 1, '#3a2a1c');      // barrels by the wall
-    torch(x + 2, y - 1);
+    const scale = ctx && typeof sceneKeeps === 'function' && sceneKeeps(ctx);
+    if (scale) {
+      const ox = p.x - 18, oy = p.y - 22;
+      if (!prov.tavernWalls || prov.tavernWalls.scale !== scale) {
+        const [cv, c] = sceneKeep(42, 30, scale);
+        provTavernBlocks((px, py, w, h, col) => { c.fillStyle = col; c.fillRect(px - ox, py - oy, w, h); }, p);
+        prov.tavernWalls = { cv, scale };
+      }
+      sceneLay(ctx, prov.tavernWalls.cv, ox, oy, scale);
+    } else provTavernBlocks(R, p);
   }
 }
 // What each of them shows this week.
@@ -5651,7 +5737,7 @@ function drawOutPlaces(ctx, T, R, inView, night, lamps, snowOn) {
     if (arena) provArenaLife(R, arena, o, T, ctx, lamps);
     else if (p.key === 'patrons') provTempleLife(R, p, o, T, ctx, lamps);
     else if (p.key === 'chronicle') provRecordLife(R, p, o, T, ctx, lamps);
-    else if (lamps) provGlow(ctx, p.x, p.y - 3, 13, '255,180,90', (0.05 * lamps).toFixed(3));
+    else if (p.key === 'rivals') provTavernLife(R, p, o, T, ctx, lamps);
   }
 }
 // Two lines come in off the road. They meet at the step, in turn, and each man grows small in the gate.
@@ -5679,6 +5765,15 @@ function provRecordFolk(p, T, man) {
   const k = clamp(t - 5, 0, 3);
   man(p.x + 11 - k * 2, p.y + 2 + k * 2 / 3, { town: true, face: back || k === 0 ? 'right' : 'left', moving: k > 0 && k < 3, walk: T * 5, tunic: '#e8dcc0', stripe: '#4c6a5e', hair: '#8a8a8a', carry: 'tablet' });
 }
+// A jar goes up from the road to the taproom. The school's men at leisure keep the table by the vine.
+function provTavernFolk(p, T, man) {
+  const t = T % 16, back = t >= 8, k = clamp((back ? 16 - t : t) - 1, 0, 5);
+  man(p.x - 14 + k * 2, p.y + 4 - k * 0.4, { town: true, face: back ? 'left' : 'right', moving: k > 0 && k < 5, walk: T * 5, tunic: '#818744', hair: '#2a1c14', carry: 'jar' });
+  G.roster.filter(g => !g.away && g.injury <= 0 && g.activity === 'rest').slice(0, 3).forEach((g, i) => {
+    const face = i === 0 || (i === 1 && Math.sin(T * 0.7) > 0) ? 'right' : 'left';
+    man(p.x + 4 + i * 7, p.y + 2 + (i % 2) * 2, { town: true, tunic: '#c23b2e', hair: g.look.hair, skin: g.look.skin, face });
+  });
+}
 // Whoever is about them, standing for himself among the travellers and the column (provRec): the school's own men at
 // liberty outside the tavern, a priest and a visitor at the temple, the town going in at the arena on a games week and an old
 // watchman at its gate in a month without any, a clerk hearing a visitor at the record house.
@@ -5698,8 +5793,7 @@ function drawOutFolk(ctx, T, inView, night) {
   }
   provTempleFolk(Tp, T, man);
   provRecordFolk(Ch, T, man);
-  G.roster.filter(g => !g.away && g.injury <= 0 && g.activity === 'rest').slice(0, 3).forEach((g, i) => man(Tv.x + 13 + i * 5, Tv.y + 3 + (i % 2) * 2, { tunic: '#c23b2e', hair: g.look.hair, skin: g.look.skin, face: i % 2 ? 'left' : 'right' }));
-  man(Tv.x - 9, Tv.y + 3, { tunic: '#7a7a3a', hair: '#2a1c14', face: Math.sin(T * 0.4) > 0 ? 'right' : 'down' });
+  provTavernFolk(Tv, T, man);
   provRec.fade(1);
 }
 

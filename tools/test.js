@@ -4613,6 +4613,92 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Province tavern: the building fits its sheet and the jar comes off the road over the paving', () => drawingGame()(function () {
+  newGame(); const p = outPlace('rivals'), stone = [];
+  provTavernBlocks((x, y, w, h, c) => {
+    assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && x >= p.x - 18 && x + w <= p.x + 24 && y >= p.y - 22 && y + h <= p.y + 8 && c);
+    stone.push([x, y, w, h]);
+  }, p);
+  const covered = (x, y) => stone.some(([px, py, w, h]) => x >= px && x < px + w && y >= py && y < py + h);
+  assert(covered(p.x + 5, p.y - 22) && covered(p.x, p.y));
+  let last;
+  for (let i = 0; i <= 16 * 10; i++) provTavernFolk(p, i / 10, (x, y, o) => {
+    if (!o.carry) return;
+    assert(o.carry === 'jar' && covered(Math.round(x), Math.round(y)));
+    if (last) assert(Math.hypot(x - last.x, y - last.y) < 0.21);
+    if (i === 0 || i === 160) assert(!o.moving && wildTile(x, y) === T_ROAD);
+    if (i === 70) assert(!o.moving && x === p.x - 4 && o.face === 'right');
+    if (i === 120) assert(o.moving && o.face === 'left');
+    last = { x, y };
+  });
+  assert(last);
+}));
+test('Province tavern: the shields keep the order of the wall inside, even in a tie', () => drawingGame()(function () {
+  newGame(); const p = outPlace('rivals');
+  G.houses.forEach((h, i) => { h.prestige = (i + 1) * 10; });
+  const rivals = G.houses.map(h => houseDef(h.id).col).reverse();
+  for (const [fame, place] of [[0, 5], [30, 3], [31, 2], [999, 0]]) {
+    G.fame = fame;
+    const before = JSON.stringify(G), colours = rivals.slice(), seen = [];
+    colours.splice(place, 0, '#c23b2e');
+    provTavernLife((x, y, w, h, c) => {
+      if (y === p.y - 13 && w === 3 && h === 3) seen[(x - p.x + 11) / 4] = c;
+    }, p, outLook(p), 2);
+    assert(seen.join() === colours.join() && before === JSON.stringify(G));
+  }
+}));
+test('Province tavern: the vine stirs, carries grapes in summer and autumn and stands bare in winter', () => drawingGame()(function () {
+  newGame(); const p = outPlace('rivals');
+  prov.gustNow = 1;
+  for (const se of [0, 1, 2, 3]) {
+    prov.landSe = se;
+    const leaves = new Set();
+    for (let t = 0; t < 40; t++) {
+      let fruit = 0;
+      provTavernLife((x, y, w, h, c) => {
+        if (c === '#61335e') fruit++;
+        if (c === '#b5ca52' || c === '#ffbd49') leaves.add(x % 2);
+      }, p, outLook(p), t);
+      assert(fruit === (se === 1 || se === 2 ? 3 : 0));
+    }
+    assert(leaves.size === (se === 3 ? 0 : 2));
+  }
+}));
+test('Province tavern: the windows, the door and the lantern by the table shine after dusk', () => drawingGame()(function () {
+  newGame(); arenaRaised(); const p = outPlace('rivals'), ctx = { fillRect() {} };
+  for (const night of [0, 1]) {
+    const ink = [], before = JSON.stringify(G);
+    prov.lit = [];
+    drawOutPlaces(ctx, 2, (...a) => ink.push(a), x => x === p.x, night, night, 0);
+    assert(prov.lit.length === night * 12);
+    for (const [dx, dy] of [[-7, -5], [7, -5], [0, -3], [19, -8]]) {
+      assert(prov.lit.some((v, i) => i % 3 === 0 && v === p.x + dx && prov.lit[i + 1] === p.y + dy && prov.lit[i + 2] > 0) === !!night);
+    }
+    assert(ink.some(a => a[4] === '#fff2a1') === !!night && ink.filter(a => a[4] === '#ffcf67').length === night * 4);
+    assert(JSON.stringify(G) === before);
+  }
+}));
+test('Province tavern: only three fit at the table, only men at rest come, and everyone leaves by night', () => drawingGame()(function () {
+  newGame(); const p = outPlace('rivals');
+  G.roster = Array.from({ length: 7 }, (_, i) => ({ ...G.roster[0], look: { ...G.roster[0].look, hair: '#43211' + i }, activity: i === 2 ? 'train' : 'rest', away: i === 0, injury: i === 1 ? 2 : 0 }));
+  const guests = [], before = JSON.stringify(G);
+  provTavernFolk(p, 4, (x, y, o) => { if (!o.carry) guests.push({ x, y, ...o }); });
+  assert(guests.length === 3 && JSON.stringify(G) === before);
+  guests.forEach((a, i) => {
+    assert(a.hair === G.roster[i + 3].look.hair && a.skin === G.roster[i + 3].look.skin && a.tunic === '#c23b2e');
+    assert(a.y < p.y + 6 && (!i || a.x - guests[i - 1].x >= 7));
+  });
+  const folk = (rain, night) => {
+    const colours = [], ctx = { fillRect() { colours.push(this.fillStyle); } };
+    prov.rainy = rain; provRec.begin();
+    drawOutFolk(ctx, 4, (x, y) => Math.abs(x - p.x) < 20 && Math.abs(y - p.y) < 7, night);
+    return colours;
+  };
+  const day = folk(false, 0), rain = folk(true, 0);
+  for (const c of ['#ffad66', '#c23b2e']) assert(day.includes(c) && rain.includes(c));
+  assert(!day.includes('#5a4a38') && rain.includes('#5a4a38') && !folk(false, 1).length);
+}));
+
 test('Province chronicle: the dome, steps and memorial fit the sheet and both walks stay on the paving', () => drawingGame()(function () {
   newGame(); const p = outPlace('chronicle'), stone = [];
   provRecordBlocks((x, y, w, h, c) => {
