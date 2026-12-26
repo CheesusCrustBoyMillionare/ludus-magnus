@@ -2128,9 +2128,8 @@ function* provLandSteps(fresh, se) {
   const tree = (cx, cy, kind, sz, f) => { const stood = firmK; firmK = 2; try { treeOne(cx, cy, kind, sz, f); } finally { firmK = stood; } };      // (a tree, and nothing that stands firm: see firm)
   const treeOne = (cx, cy, kind, sz, f) => {
     const C = c => tint(c, f * fresh2);
-    // A tree is something to go behind. As it is painted it is kept, with the ground it covers, so that the map can paint
-    // it again over whoever is north of the foot of it (provRec.paint): thinly, if that is the column or a roaming band,
-    // so that they are seen through the leaves and never lost in a wood.
+    // Keep the tree's shape for whoever passes behind it. The branches are cut out of his
+    // figure together, so that the ground, the wind and the snow on them stay as they were.
     if (!solid) {
       const spire = kind === 'cypress' || kind === 'poplar', needle = kind === 'pine' || kind === 'fir' || kind === 'larch', bare = kind === 'dead' || kind === 'burnt', broad = !spire && !needle && !bare && kind !== 'stone' && kind !== 'birch' && kind !== 'willow';
       const wd = spire ? 2 : bare ? 3 : broad ? Math.ceil(sz * 1.7) : sz + 1, up = spire ? sz * 2 + 8 : needle ? 6 + (2 + Math.floor(sz / 2)) * 2 : broad ? 5 + Math.ceil(sz * 1.8) : sz + 6;
@@ -2158,13 +2157,7 @@ function* provLandSteps(fresh, se) {
     }
     const fall = se === 2 && leafy ? (kind === 'birch' || kind === 'poplar' || kind === 'larch' ? ['#b89a2a', '#d8bc3e', '#ecd45c'] : turn < 0.3 ? null : turn < 0.58 ? LEAF.gold : turn < 0.84 ? LEAF.russet : ['#8a5a22', '#b07a2e', '#c8963e']) : null;
     const fresh2 = se === 0 && leafy ? 1.06 : 1;      // (and in spring their leaf is new)
-    if (!solid) {
-      for (let j = 0; j < sz; j++) {
-        const w = sz * 2 - Math.abs(sz - 2 * j);
-        R(cx - (w >> 1) + 2 * j, cy + j, w + 2, 1, 'rgba(9,34,42,.36)');
-      }
-      R(cx - sz, cy + 1, sz * 2 + 1, 1, 'rgba(14,26,28,.4)');
-    }
+    if (!solid) R(cx - sz, cy + 1, sz * 2 + 1, 1, 'rgba(14,26,28,.4)');      // only the shade at the root is fixed. The rest goes round with the sun.
     if (kind === 'pine' || kind === 'fir' || kind === 'larch') {
       const dk = fall ? fall[0] : kind === 'fir' ? '#27483a' : kind === 'larch' ? '#5a7a34' : '#2c5230', lt = fall ? fall[1] : kind === 'fir' ? '#3c6450' : kind === 'larch' ? '#84a04c' : '#437046', tiers = 2 + Math.floor(sz / 2);
       R(cx, cy - 1, 1, 3, '#4a3320');
@@ -2885,7 +2878,7 @@ function* provLandSteps(fresh, se) {
         if (w > 20 && h(tx, ty, 100) > 0.6) { const px = cx - Math.round(w * 0.3); for (let q = 0; q < 3; q++) R(px + q * 2, by - 2 - q * 2, 2, 2, '#35543a'); }                                                              // pines at its foot
       };
       feats.push({ y: by, d: whole });
-      overs.push({ x0: cx - w, x1: cx + w + 1, y0: by - Math.round(hg * 1.3) - 2, base: by, soft: true, d: whole });      // kept, like a tree or a tower: it is painted again over whoever is behind it, and its shadow goes round with the sun (provRec)
+      overs.push({ x0: cx - w, x1: cx + w + 1, y0: by - Math.round(hg * 1.3) - 2, base: by, soft: true, d: whole });      // kept, like a tree or a tower: its outline is kept off whoever is behind it, and its shadow goes round with the sun (provRec)
     }
   } }
   // ---- the trees of the woods, out over the whole country: the same kinds that make each region's forest, standing
@@ -3254,7 +3247,7 @@ function provLandAhead() {
 // to the south, so that whoever is nearer is in front, whatever kind of thing he is, and whatever stands tall (an
 // arch, the aqueduct) is painted again over those behind it; and whoever is behind a house is painted with the outline
 // of the house left out of him (layBehind). Before any of them it lays every shadow on the ground,
-// thrown south and east as the land's own shadows are, short at noon and long when the sun is low. And it goes round
+// pointing away from the sun, short at noon and long when the sun is low. And it goes round
 // those that must be picked out at a glance (the column, a roaming band) with a dark line.
 //   kind: 'ink' to be gone round with the line; 'flat' to throw no shadow (a boat, a bee); 'sign' for both.
 // provAt hands back what it has opened, so that whoever carries a light after dark can say so (lamp).
@@ -3264,7 +3257,7 @@ const provRec = (() => {
   let n = 0, gn = 0, cur = null, tx = 0, ty = 0, sc = 1, alpha = 1, dim = 1, style = '#000', clip = null, path = null;
   const open = (x, y, wide, kind) => {
     const g = groups[gn] || (groups[gn] = {});
-    g.i = gn++; g.x = x; g.y = y; g.wide = wide || 6; g.ink = kind === 'ink' || kind === 'sign'; g.flat = kind === 'flat' || kind === 'sign'; g.from = g.to = n; g.over = null; g.lamp = 0; g.folk = false; g.afloat = false; g.behind = null; g.box = null;
+    g.i = gn++; g.x = x; g.y = y; g.wide = wide || 6; g.ink = kind === 'ink' || kind === 'sign'; g.flat = kind === 'flat' || kind === 'sign'; g.from = g.to = n; g.over = null; g.lamp = 0; g.folk = false; g.afloat = false; g.behind = null; g.cover = null; g.box = null;
     return (cur = g);
   };
   const ctx = {
@@ -3309,9 +3302,18 @@ const provRec = (() => {
     if (!hs.mask) { const cv = hs.mask = Object.assign(document.createElement('canvas'), { width: hs.x1 - hs.x0, height: hs.y1 - hs.y0 }), c = cv.getContext('2d'); c.fillStyle = '#000'; for (let i = 0; i < hs.at.length; i += 4) c.fillRect(hs.at[i] - hs.x0, hs.at[i + 1] - hs.y0, hs.at[i + 2], hs.at[i + 3]); }
     return hs.mask;
   };
-  // One who is behind a house (g.behind: see paint). He is painted on a slip as he would be on the map, dot for dot; the
-  // outline of every house he is behind is rubbed out of him there, wholly, or by less than half if he is one who is
-  // gone round with the dark line, the column or a band, which are never lost; and the slip is laid on the map.
+  // A crown can be made of many overlapping dabs. Take its shape once, in the wind
+  // it has this frame, so that even a whole wood takes only one share of a man's colour.
+  const swayAt = (o, y) => !o.sway ? 0 : y < o.crownEnd ? o.sway : y < o.boughEnd && o.sway > 1 ? 1 : 0;
+  const cover = (ax, o, x0, y0) => {
+    prov.paintOver({ fillStyle: '#000', fillRect(x, y, w, height) {
+      if (!o.sway) { ax.fillRect(x - x0, y - y0, w, height); return; }
+      for (let r = y; r < y + height; r++) ax.fillRect(x + swayAt(o, r) - x0, r - y0, w, 1);
+    } }, o.d);
+  };
+  // Whoever goes behind a house, a tree or a mountain is painted on a slip his own size.
+  // Cut the shapes in front of him out of it. Leave more than half the ink of the column
+  // or a roaming band so that neither can be lost.
   const layBehind = (to, g) => {
     const S = PROV.S, [x0, y0, x1, y1] = g.box, w = x1 - x0, h = y1 - y0, pw = Math.ceil(w * S), ph = Math.ceil(h * S);
     const slip = prov.slipCv || (prov.slipCv = document.createElement('canvas')), sx = slip.getContext('2d');
@@ -3320,10 +3322,12 @@ const provRec = (() => {
     sx.setTransform(S, 0, 0, S, -x0 * S, -y0 * S);
     lay(sx, g);
     sx.globalCompositeOperation = 'destination-out'; sx.globalAlpha = g.ink ? PROV_THIN : 1;
-    if (g.ink && g.behind.length > 1) {      // (behind several that lie over one another, the pieces of one wall: they are put together first, so that he is thinned once and not once for each)
+    if (g.cover || g.ink && g.behind.length > 1) {      // (behind several that lie over one another, the pieces of one wall: they are put together first, so that he is thinned once and not once for each)
       const all = prov.slipAll || (prov.slipAll = document.createElement('canvas')), ax = all.getContext('2d');
       if (all.width < w || all.height < h) { all.width = Math.max(all.width, w, 64); all.height = Math.max(all.height, h, 64); }
-      ax.clearRect(0, 0, w, h); for (const hs of g.behind) ax.drawImage(maskOf(hs), hs.x0 - x0, hs.y0 - y0);
+      ax.clearRect(0, 0, w, h);
+      if (g.behind) for (const hs of g.behind) ax.drawImage(maskOf(hs), hs.x0 - x0, hs.y0 - y0);
+      if (g.cover) for (const o of g.cover) cover(ax, o, x0, y0);
       sx.drawImage(all, 0, 0, w, h, x0, y0, w, h);
     } else for (const hs of g.behind) sx.drawImage(maskOf(hs), hs.x0, hs.y0);
     sx.globalCompositeOperation = 'source-over'; sx.globalAlpha = 1;
@@ -3341,7 +3345,7 @@ const provRec = (() => {
     lamps(fn) { for (let i = 0; i < gn; i++) if (groups[i].lamp) fn(groups[i]); },
     // one of several things that go together (the mule of a cart, the man behind it): standing so far from the first
     sub(base, dx, dy, kind) { const g = open(base.x + dx, base.y + dy, 8, kind); g.ink = g.ink || base.ink; return g; },
-    // sun: how far a shadow runs east and south for each unit of height (kx, ky), and how dark it lies (a)
+    // sun: how far a shadow runs across and down for each unit of height (kx, ky), and how dark it lies (a)
     paint(to, camX, camY, sun) {
       const list = []; for (let i = 0; i < gn; i++) if (groups[i].to > groups[i].from) list.push(groups[i]);
       // Whatever has a man in it (provMan) is brought to the size men are drawn at out here, about the spot it stands on:
@@ -3355,13 +3359,17 @@ const provRec = (() => {
       const order = list.slice();
       if (prov.overs && prov.paintOver) for (const o of provNear(camX, camY)) {
         if (o.x1 < camX - 40 || o.x0 > camX + PROV.VW + 40 || o.base < camY - 40 || o.y0 > camY + PROV.VH + 40) continue;
-        let hit = false, seen = false;      // (a tree or a mountain with the column or a band behind it is painted thinly, so that they are never lost: see the tree, in provLand)
-        for (const g of list) if (g.y < o.base && g.y > o.y0 - 2 && g.x + g.wide > o.x0 && g.x - g.wide < o.x1) { hit = true; if (!o.soft) break; if (g.ink) { seen = true; break; } }
-        if (hit) order.push({ y: o.base, i: 1e9, over: o, a: seen ? PROV_THIN : 1 });
+        for (const g of list) {
+          if (g.y >= o.base || g.y <= o.y0 - 2 || g.x + g.wide < o.x0 || g.x - g.wide > o.x1 + 2) continue;
+          if (!o.soft) { order.push({ y: o.base, i: 1e9, over: o }); break; }
+          if (g.flat) continue;
+          const b = g.box || (g.box = boxOf(g));
+          if (b[0] < o.x1 + (o.sway || 0) && b[2] > o.x0 && b[3] > o.y0) (g.cover || (g.cover = [])).push(o);
+        }
       }
       order.sort((a, b) => a.y - b.y || a.i - b.i);
       // Who is behind a house (prov.houses: see houses, in provLandSteps): whoever stands on the ground north of the line
-      // of its foot, with anything of his over its box. The house is not painted again over him, as a tree is: it is left
+      // of its foot, with anything of his over its box. The house is not painted again over him, as an arch is: it is left
       // out of him as he is painted (layBehind), so that it stays as the land has it, with its snow and with whatever
       // stands before it. Whoever throws no shadow (a bird, a boat, a mark over a place) is not on the ground, and is
       // behind nothing.
@@ -3375,7 +3383,7 @@ const provRec = (() => {
         }
       }
       if (sun && sun.a > 0.01) {      // the shadows: all on one sheet, so that where two cross it is no darker, and the sheet laid on the ground
-        const pad = 40, lw = PROV.VW + pad * 2, lh = PROV.VH + pad * 2, ox = camX - pad, oy = camY - pad, fat = Math.max(0, Math.ceil(sun.kx) - 1);
+        const pad = 40, lw = PROV.VW + pad * 2, lh = PROV.VH + pad * 2, ox = camX - pad, oy = camY - pad, fat = Math.max(0, Math.ceil(Math.abs(sun.kx)) - 1);
         const sheet = prov.shadeCv || (prov.shadeCv = Object.assign(document.createElement('canvas'), { width: lw, height: lh })), sh = sheet.getContext('2d');
         sh.clearRect(0, 0, lw, lh);
         let faint = 1;
@@ -3385,7 +3393,7 @@ const provRec = (() => {
             if (!solid(i)) continue;
             if (D[i] !== faint) sh.globalAlpha = faint = D[i];
             const x = Math.round(X[i]), w = Math.ceil(W[i]) + fat, bot = Math.min(foot, Math.round(Y[i] + H[i]));
-            for (let yy = Math.round(Y[i]); yy < bot; yy++) { const up = foot - yy; sh.fillRect(x + Math.round(up * sun.kx) - ox, foot + Math.round(up * sun.ky) - oy, w, 1); }
+            for (let yy = Math.round(Y[i]); yy < bot; yy++) { const up = foot - yy; sh.fillRect(x + Math.round(up * sun.kx) - ox - (sun.kx < 0 ? fat : 0), foot + Math.round(up * sun.ky) - oy, w, 1); }
           }
         };
         // Whoever is behind a house throws his shadow on ground that the house hides: theirs are laid first, and the
@@ -3399,11 +3407,11 @@ const provRec = (() => {
         // (All of them are laid as one stroke of the brush, which is far quicker than a stroke each; and where the hour puts
         // two bands of a tree on the same line of the ground they are laid as one.)
         if (prov.overs && prov.paintOver) { sh.fillStyle = 'rgba(14,10,6,.6)'; sh.beginPath();
-          const tall = Math.max(2, Math.round(3 * sun.ky) + 1);
+          const tall = Math.max(2, Math.round(3 * sun.ky) + 1), spread = fat + Math.round(2 * Math.abs(sun.kx)), left = sun.kx < 0 ? spread : 0;
           for (const o of provNear(camX, camY)) {
-            if (o.wet || o.x1 < ox - 90 || o.x0 > ox + lw || o.base < oy - 50 || o.y0 > oy + lh) continue;
+            if (o.wet || o.x1 < ox - 90 || o.x0 > ox + lw + 90 || o.base < oy - 50 || o.y0 > oy + lh) continue;
             const rows = provRows(o), foot = Math.round(o.base);
-            for (let q = 0; q < rows.length; q += 3) { const up = rows[q]; sh.rect(rows[q + 1] + Math.round(up * sun.kx) - ox, foot + Math.round((up - 1) * sun.ky) - oy, rows[q + 2] + fat + Math.round(2 * sun.kx), tall); }
+            for (let q = 0; q < rows.length; q += 3) { const up = rows[q]; sh.rect(rows[q + 1] + swayAt(o, foot - up) + Math.round(up * sun.kx) - ox - left, foot + Math.round((up - 1) * sun.ky) - oy, rows[q + 2] + spread, tall); }
           }
           sh.fill(); }
         sh.fillStyle = PROV_SHADE;
@@ -3432,8 +3440,8 @@ const provRec = (() => {
         to.globalAlpha = 0.3; to.drawImage(sheet, ox, oy); to.globalAlpha = 1;
       }
       for (const g of order) {
-        if (g.over) { to.globalAlpha = g.a; prov.paintOver(to, g.over.d); }
-        else if (g.behind) layBehind(to, g);
+        if (g.over) { to.globalAlpha = 1; prov.paintOver(to, g.over.d); }
+        else if (g.behind || g.cover) layBehind(to, g);
         else lay(to, g);
       }
       to.globalAlpha = 1;
@@ -3457,14 +3465,14 @@ function provBreath(ctx, x, y, o) { if (prov.landSe === 3 && typeof vilBreath ==
 // whether it is in view: where each is painted again over whoever is behind it, where its shadow is laid, and where
 // the wind leans the trees. Those near the view are kept as a list of their own (prov.nearAt), in the order they are
 // in, and the three loops go over that: each still asks its own question of every one in it. The list takes in the
-// widest of the three questions (the shadows': 130 dots west of the view and 90 north of it, 40 east and south) and
+// widest of the three questions (the shadows reach in from 130 dots either side, 90 north and 40 south) and
 // PROV_NEAR dots more each way, and is made again when the view has gone further than that from where it was made,
 // or the land is another.
 const PROV_NEAR = 32;
 function provNear(camX, camY) {
   const k = prov.nearAt, m = PROV_NEAR, all = prov.overs;
   if (k && k.overs === all && k.n === all.length && Math.abs(k.x - camX) <= m && Math.abs(k.y - camY) <= m) return k.list;
-  const list = all.filter(o => o.x1 >= camX - 130 - m && o.x0 <= camX + PROV.VW + 40 + m && o.base >= camY - 90 - m && o.y0 <= camY + PROV.VH + 40 + m);
+  const list = all.filter(o => o.x1 >= camX - 130 - m && o.x0 <= camX + PROV.VW + 130 + m && o.base >= camY - 90 - m && o.y0 <= camY + PROV.VH + 40 + m);
   prov.nearAt = { overs: all, n: all.length, x: camX, y: camY, list };
   return list;
 }
@@ -3624,9 +3632,8 @@ function provWrap(text, max) {
 const SEASON_TURN = 5000;      // how long the land of one season takes to give way to the next, in thousandths of a second
 // The sun's road on the water, and the moon's. Open water throws the light back at whoever looks across it toward the
 // light: a road of sparks from where he stands to under the sun, which goes with him as he walks. Faint and white at
-// noon, when the sun is overhead; long and the colour of the sun when it is low; silver under the moon. (east: 1 if the
-// light stands to the north-east of him, -1 to the north-west, which is where the sun always is here: every shadow on
-// this map falls to the south-east. k: how bright, 0 to 1.)
+// noon, when the sun is overhead, long and the colour of the sun when it is low, silver under the moon.
+// East is the light's bearing from -1 in the north-west to 1 in the north-east. k is how bright it is.
 function provGlitter(ctx, T, camX, camY, F, east, col, k) {
   if (!(k > 0.04)) return;
   const wet = prov.wetLieM, HALF = 56;
@@ -3644,10 +3651,12 @@ function provGlitter(ctx, T, camX, camY, F, east, col, k) {
   }
   ctx.globalAlpha = 1;
 }
-// How the sun throws a shadow at this hour, under this sky: see provRec.paint.
+// All the shadows turn together, pointing away from the sun on the dial. How far the sun
+// is from noon also gives the direction of the glitter on open water and the shafts of light.
 function provSun(sky, wx) {
-  const low = sky.sun ? clamp((sky.shadow.len - 2) / 12, 0, 1) : 0, k = 0.3 + low * 0.9;
-  return { kx: k * 0.9, ky: k * 0.45, a: 0.36 * (1 - ((wx && wx.over) || 0) * 0.6) * clamp(1 - sky.night * 3, 0, 1) };
+  const lean = sky.sun ? (295 - sky.sun[0]) / 255 : 0, low = 1 - Math.cos(lean * Math.PI / 2);
+  const day = sky.sun ? sky.up * clamp(1 - provGloom(sky) * 3, 0, 1) : 0;
+  return { lean, kx: 1.12 * lean, ky: 0.16 + low * 0.38, a: 0.36 * (1 - (wx.over || 0) * 0.6) * day };
 }
 
 // ---------- the dark, and what lifts it ----------
@@ -4180,8 +4189,9 @@ function drawTown(ctx, T, R, tx, ty, tr, night) {
       if (px > X0 - 4 && px < X1 + 4 && py > Y0 - 6 && py < Y1 + 6) continue;
       if (q % 3 === 0) { R(px, py, 2, 1, '#a39a84'); R(px, py - 1, 1, 1, '#c9c2ae'); } else if (q % 3 === 1) { R(px, py, 1, 2, '#6f9a48'); R(px + 1, py + 1, 1, 1, '#8aa652'); } else R(px, py, 3, 1, 'rgba(120,100,60,.35)'); }
   }
-  { const sn = prov.sunNow, long = sn ? sn.kx / 0.27 : 1, dim = sn ? sn.a / 0.36 : 1, south = Math.max(1, Math.round(1 + long * 2)), east = Math.max(1, Math.round(long * 4));      // the walls' shadow, thrown south and east: short at noon, long when the sun is low
-    R(X0 - 1, Y1 + 3, W + 3 + east, south, 'rgba(0,0,0,' + (0.2 * dim).toFixed(3) + ')'); R(X1 + 2, Y0 + 1, east, Y1 - Y0 + 2 + south, 'rgba(0,0,0,' + (0.13 * dim).toFixed(3) + ')'); }
+  { const sn = prov.sunNow, dim = sn ? sn.a / 0.36 : 1, south = sn ? Math.round(sn.ky * 18) : 3, dx = sn ? Math.round(sn.kx * 15) : 4;
+    R(X0 - 1 + Math.min(0, dx), Y1 + 3, W + 3 + Math.abs(dx), south, 'rgba(0,0,0,' + (0.2 * dim).toFixed(3) + ')');
+    if (dx) R(dx < 0 ? X0 - 2 + dx : X1 + 2, Y0 + 1, Math.abs(dx), Y1 - Y0 + 2 + south, 'rgba(0,0,0,' + (0.13 * dim).toFixed(3) + ')'); }
   // the ground inside, the north wall behind everything, and the streets
   R(X0, Y0, W, Y1 - Y0, '#cdbfa0'); for (let q = 0; q < 26; q++) R(X0 + 2 + Math.floor(hv(q + 200) * (W - 5)), Y0 + 4 + Math.floor(hv(q + 230) * (Y1 - Y0 - 8)), 2, 1, q % 2 ? '#bfb192' : '#d8cbae');
   R(X0 - 2, Y0 - 3, W + 4, 5, wall); R(X0 - 2, Y0 - 3, W + 4, 1, wl); R(X0 - 2, Y0 + 1, W + 4, 1, wd); for (let q = 0; q < W + 4; q += 4) R(X0 - 2 + q, Y0 - 5, 2, 2, wl);
@@ -5931,40 +5941,87 @@ function provStandard(ctx, R, F, T) {
   R(x - 1, y - 29, 2, 1, '#fff3b0'); R(x, y - 28, 1, 8, '#ffe79a');
 }
 
-// Light scattered across the slopes in the direction of the sun. Let the shafts go away under cloud,
-// in camp and after dark. They drift slowly with the sky.
+// The light high over the land crosses the view more slowly than the ground underfoot.
+// The shafts repeat in the east and west. Paint the ones that cross the seam on both sides,
+// keeping their sheet through a turn of the camera. Only the shade at the edges stays put.
 function provDaylight(ctx, T, camX, camY, sky, wx) {
   const sun = (1 - Math.min(1, provGloom(sky) * 3)) * (1 - (wx.over || 0));
   if (!sky.sun || sun <= 0.03) return;
-  // A broad wash, at half the resolution of the land. Keep it as the camera moves, until either the
-  // direction of the light changes or the cloud has had time to drift another fraction of a dot.
-  const w = PROV.VW, h = PROV.VH, lean = Math.round(295 - sky.sun[0]) / 255, time = Math.floor(T * 8) / 8;
-  const rays = prov.rays || (prov.rays = { cv: Object.assign(document.createElement('canvas'), { width: w / 2, height: h / 2 }) });
+  const w = PROV.VW, h = PROV.VH, lean = Math.round(prov.sunNow.lean * 128) / 128, time = Math.floor(T * 8) / 8;
+  const sheet = () => Object.assign(document.createElement('canvas'), { width: w / 2, height: h / 2 });
+  if (!prov.rays) {
+    prov.rays = { cv: sheet(), rim: sheet() };
+    const rim = prov.rays.rim.getContext('2d'), shade = rim.createRadialGradient(w / 4, h / 4, 65, w / 4, h / 4, 152);
+    shade.addColorStop(0, 'rgba(9,24,23,0)'); shade.addColorStop(1, 'rgba(6,18,21,.44)');
+    rim.fillStyle = shade; rim.fillRect(0, 0, w / 2, h / 2);
+  }
+  const rays = prov.rays;
   if (rays.time !== time || rays.lean !== lean) {
     rays.time = time; rays.lean = lean;
     const brush = rays.cv.getContext('2d');
     brush.setTransform(0.5, 0, 0, 0.5, 0, 0); brush.clearRect(0, 0, w, h);
     const light = brush.createLinearGradient(0, 0, 0, h);
-    light.addColorStop(0, '#ffda80'); light.addColorStop(0.76, 'rgba(255,201,75,0)');
-    brush.globalCompositeOperation = 'lighter'; brush.fillStyle = light;
-    for (let i = 0; i < 7; i++) {
-      const x = -78 + i * 102 + 40 * Math.sin(i * 19 + time * 0.045);
-      const b = 5 + 19 * wildHash(i, 7, 2972), foot = x + lean * 524;
-      brush.globalAlpha = (0.041 + 0.046 * Math.sin(time * 0.32 + i) ** 2) * Math.min(1, Math.abs(lean) + 0.35);
-      for (let n = 0; n <= 12; n += 4) {
-        brush.beginPath(); brush.moveTo(x - n, 0); brush.lineTo(x + b + n, 0);
-        brush.lineTo(foot + b + 24 + n * 2, h); brush.lineTo(foot - 24 - n * 2, h); brush.fill();
+    light.addColorStop(0, mixHex('#ffeaa0', '#ffad55', Math.abs(lean)));
+    light.addColorStop(0.85, 'rgba(255,209,93,0)');
+    brush.fillStyle = light;
+    for (let i = 0; i < 5; i++) {
+      const x = 26 + i * 96 + 29 * Math.sin(i * 19 + time * 0.065), foot = x + lean * 372;
+      const breadth = 9 + 21 * wildHash(i, 7, 2972);
+      const a = (0.12 + 0.14 * Math.sin(time * 0.37 + i) ** 2) * (0.32 + Math.abs(lean));
+      for (let shift = -w; shift <= w; shift += w) {
+        if (Math.max(x, foot) + shift < -96 || Math.min(x, foot) + shift > w + 96) continue;
+        for (const n of [0, 5, 12, 23]) {
+          brush.globalAlpha = a * (n ? 0.19 : 0.36);
+          brush.beginPath(); brush.moveTo(x + shift - n, 0); brush.lineTo(x + shift + breadth + n, 0);
+          brush.lineTo(foot + shift + breadth + 18 + n * 2, h); brush.lineTo(foot + shift - 18 - n * 2, h); brush.fill();
+        }
       }
     }
     brush.globalAlpha = 1;
-    brush.globalCompositeOperation = 'source-over';
-    const shade = brush.createRadialGradient(w / 2, h / 2, 132, w / 2, h / 2, 303);
-    shade.addColorStop(0, 'rgba(9,24,23,0)'); shade.addColorStop(1, 'rgba(6,18,21,.44)');
-    brush.fillStyle = shade; brush.fillRect(0, 0, w, h);
   }
-  ctx.save(); ctx.globalAlpha = sun;
-  ctx.drawImage(rays.cv, camX, camY, w, h);
+  const offset = Math.round((camX - (camY - WILD.H / 2) * prov.sunNow.lean) * 0.4), first = camX - ((offset % w) + w) % w;
+  ctx.save(); ctx.globalAlpha = sun * sky.up;
+  ctx.drawImage(rays.cv, first, camY, w, h);
+  if (first < camX) ctx.drawImage(rays.cv, first + w, camY, w, h);
+  ctx.drawImage(rays.rim, camX, camY, w, h);
   ctx.restore();
+}
+
+// High swifts. The nearer pair passes faster than its shadows when the view moves.
+// A few strokes of the wing, a long glide, then a bank as the two change height.
+function provSwifts(R, T, camX, camY, wx) {
+  const sun = prov.sunNow;
+  if (sun.a < 0.05 || wx.rain > 0.25 || wx.snow > 0.25) return;
+  const span = WILD.W + 280, across = camX + PROV.VW / 2, down = camY + PROV.VH / 2;
+  for (let i = 0; i < 7; i++) {
+    const d = i % 2 ? -1 : 1, run = i * 617 + T * (31 + i * 2), lap = Math.floor(run / span);
+    const x = (d > 0 ? run % span : span - run % span) - 140;
+    if (Math.abs(x - across) > PROV.VW / 2 + 96) continue;
+    const y = 120 + (i * 371 + 619 * lap) % (WILD.H - 240) + Math.sin(T * 0.62 + i) * 32;
+    if (Math.abs(y - down) > PROV.VH / 2 + 96) continue;
+    for (let j = 0; j < 2; j++) {
+      const t = T + i * 0.7 - j * 0.32, bank = Math.cos(t * 0.62 + i), high = 29 + 8 * Math.sin(t * 1.3);
+      const gx = x - j * d * 18, gy = y + j * (12 + bank * 6), sx = gx + high * sun.kx, sy = gy + high * sun.ky;
+      const bx = gx + (gx - across) * 0.12, by = gy + (gy - down) * 0.12 - high;
+      const beat = t % 2.6 < 0.9 ? Math.sin(t * 19) : 0, dark = '#27212a';
+      const shade = 'rgba(20,19,18,.24)';
+      R(sx - 2, sy, 5, 1, shade);
+      R(bx - 2, by, 5, 1, dark); R(bx - (d < 0 ? 2 : 0), by - 1, 2, 2, dark);
+      for (const side of [-1, 1]) {
+        const spread = 4 + Math.round(side * bank - Math.abs(beat));
+        let prev = 1;
+        for (let k = 1; k <= spread; k++) {
+          const at = 1 - Math.round(k * k * 0.19 + beat * k * 0.4);
+          const w = Math.max(k < spread ? 2 : 1, prev - at);
+          R(bx + at * d - (d < 0 ? w - 1 : 0), by + side * k, w, 1, dark);
+          prev = at;
+        }
+        R(bx - 3 * d, by + side, 1, 1, dark);
+        R(sx, sy + side, 2, 1, shade); R(sx - d, sy + side * 2, 1, 1, shade);
+      }
+      R(bx + d, by, 1, 1, '#ffedbd');
+    }
+  }
 }
 
 // The dial: the sun on its arc as the week goes by, how far on the week is in a word, the week, and what is left of its march.
@@ -6854,13 +6911,34 @@ function eagleFlight(R, x, ground, el, d, beat, going, bank) {
   if (el === 3) { P(1, 2, 1, 2, red); P(Math.cos(beat) > 0 ? 0 : 1, 4, 1, 2, red); }
 }
 
+// Look a little way along the march. Follow the distance actually walked, so a man pushing
+// against a wall has a still view. Only the final crop is in whole dots. The water, names,
+// clicks and little map all use that same corner, whatever the size of the canvas.
+function provFollow(F, T) {
+  const last = prov.look, dt = last ? T - last.t : 0;
+  let leadX = 0, leadY = 0;
+  if (last && last.field === F && dt >= 0 && dt <= 0.4) {
+    const dx = F.x - last.x, dy = F.y - last.y, distance = Math.hypot(dx, dy);
+    if (distance <= dt * PROV.SPEED * 2 + 0.01) {
+      const k = 1 - Math.exp(-6 * dt), ahead = Math.min(0.34 / (dt || 1), 32 / (distance || 1));
+      leadX = last.leadX + (dx * ahead - last.leadX) * k;
+      leadY = last.leadY + (dy * ahead - last.leadY) * k;
+      if (!distance && Math.hypot(leadX, leadY) < 0.1) leadX = leadY = 0;
+    }
+  }
+  prov.look = { field: F, t: T, x: F.x, y: F.y, leadX, leadY };
+  prov.camX = clamp(Math.round(F.x + leadX - PROV.VW / 2), 0, WILD.W - PROV.VW);
+  prov.camY = clamp(Math.round(F.y + leadY - PROV.VH / 2), 0, WILD.H - PROV.VH);
+}
+
 function drawProvince(cv, T) {
   provLandAhead();      // (the season may have turned: the land is painted again for it, behind this one)
   (prov.lit || (prov.lit = [])).length = 0;      // the lights of this frame: see provNight
   prov.washed = false;                           // (and no water handed to the graphics card yet: see provWash)
-  if (prov.big) { prov.signs = null; return drawOverview(cv, T); }
+  if (prov.big) { prov.look = null; prov.signs = null; return drawOverview(cv, T); }
   const F = G.field, ctx = cv.getContext('2d'), S = PROV.S = cv.width / PROV.VW;      // a whole number, chosen for the screen (see fitScenes in main.js)
-  const camX = prov.camX = clamp(Math.round(F.x - PROV.VW / 2), 0, WILD.W - PROV.VW), camY = prov.camY = clamp(Math.round(F.y - PROV.VH / 2), 0, WILD.H - PROV.VH);
+  provFollow(F, T);
+  const { camX, camY } = prov;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
   ctx.drawImage(provLand(), camX, camY, PROV.VW, PROV.VH, 0, 0, PROV.VW * S, PROV.VH * S);
   ctx.setTransform(S, 0, 0, S, -camX * S, -camY * S);
@@ -6869,6 +6947,7 @@ function drawProvince(cv, T) {
   const LU = clamp(10 / (6 * ((cv.clientWidth || PROV.VW * 2) / PROV.VW)), 1, 2);
   // the same hour and the same weather as over the town
   const sky = provSky(), wx = yardWeather(sceneClock());
+  prov.sunNow = provSun(sky, wx);      // how the sun throws a shadow at this hour: for the town's walls, and for everything that is painted by provRec
   if (typeof vilDimOf === 'function') vilDim = vilDimOf(sky, wx);
   if (typeof shadeMood === 'function') shadeMood(Math.min(1, provGloom(sky)), wx.over, wx.rain, wx.white, typeof sceneSeason === 'function' ? sceneSeason() : 0, false);      // (the hour and the weather of the country, for the graphics card: shade.js)
   if (typeof shadeWash === 'function') provWash(ctx, camX, camY);      // (and its water, which the card moves)
@@ -6882,10 +6961,12 @@ function drawProvince(cv, T) {
   if (prov.overs) { const land = provLand(), gust = wx.gust || 0, x1 = camX + PROV.VW + 4, y1 = camY + PROV.VH + 2;
     for (const o of provNear(camX, camY)) {
       if (!o.tree || o.x1 < camX - 4 || o.x0 > x1 || o.base < camY - 2 || o.y0 > y1) continue;
+      o.sway = 0;
       const g = provWind(o.x0, o.base, T, gust); if (g <= 0.12) continue;
-      const lean = g > 0.75 && gust > 0.3 ? 2 : g > 0.4 || Math.sin(T * 8 + o.x0 * 1.3) > 0 ? 1 : 0; if (!lean) continue;
+      const lean = o.sway = g > 0.75 && gust > 0.3 ? 2 : g > 0.4 || Math.sin(T * 8 + o.x0 * 1.3) > 0 ? 1 : 0; if (!lean) continue;
       const h = o.base - o.y0, top = Math.max(2, Math.round(h * 0.55)), x = o.x0 - 2, w = o.x1 - o.x0 + 4, y = o.y0 - 1;
       const mid = Math.max(1, Math.round(h * 0.2));
+      o.crownEnd = y + top; o.boughEnd = o.crownEnd + mid;      // the shadow and the cut round a traveller follow the same branches
       if (o.runs === undefined) o.runs = provRuns(prov.firm, x, y, w + 2, top + mid);
       if (!o.runs) { ctx.drawImage(land, x, y, w, top, x + lean, y, w, top); if (lean > 1) ctx.drawImage(land, x, y + top, w, mid, x + 1, y + top, w, mid); continue; }
       for (let i = 0, q = o.runs; i < q.length; i += 3) { const d = q[i] < y + top ? lean : lean > 1 ? 1 : 0, n = Math.min(q[i + 2] - d, x + w) - q[i + 1]; if (d && n > 0) ctx.drawImage(land, q[i + 1], q[i], n, 1, q[i + 1] + d, q[i], n, 1); }
@@ -6981,7 +7062,7 @@ function drawProvince(cv, T) {
       }
       ctx.globalAlpha = 1; }
     // and the sun's road across it (provGlitter): by how low the sun stands, and how much of it the sky lets through
-    { const low = sky.sun ? clamp((sky.shadow.len - 2) / 12, 0, 1) : 0; provGlitter(ctx, T, camX, camY, G.field, -1, sky.sunCol || '#fbeab0', Math.min(1, (provSun(sky, wx).a / 0.36) * (0.4 + 0.9 * low))); }
+    { const low = sky.sun ? clamp((sky.shadow.len - 2) / 12, 0, 1) : 0; provGlitter(ctx, T, camX, camY, G.field, -prov.sunNow.lean, sky.sunCol || '#fbeab0', Math.min(1, (prov.sunNow.a / 0.36) * (0.4 + 0.9 * low))); }
   }
 
   // The sea comes in. Along every open shore (prov.surf: see the shore, in provLand) a line of white rides in from a
@@ -7008,7 +7089,6 @@ function drawProvince(cv, T) {
   const tx = WILD.TOWN.x, ty = WILD.TOWN.y;
   const dark = prov.darkNow = provDark(), lamps = dark > 0.3 ? Math.min(1, (dark - 0.3) * 3) : 0;      // how dark it is, and how far the lamps are lit (as the windows are: see drawMarks)
   const gustNow = prov.gustNow = wx.gust || 0;      // how hard it is blowing this week: for the smoke, and for the flags on the town
-  prov.sunNow = provSun(sky, wx);      // how the sun throws a shadow at this hour: for the town's walls, and for everything that is painted by provRec
   const snowOn = prov.landSe === 3 && typeof document !== 'undefined' ? Math.min(1, (wx.white || 0) * 1.5) : 0;      // how far the snow has come on what is drawn afresh (provSnowCap), as it has on the land
   if (inView(tx, ty, 70)) { drawTown(ctx, T, R, tx, ty, tier(), dark);
     if (snowOn > 0.03) { ctx.globalAlpha = snowOn; ctx.drawImage(townSnow(Math.round(tx), Math.round(ty), tier()), Math.round(tx) - 72, Math.round(ty) - 44); ctx.globalAlpha = 1; }
@@ -7076,11 +7156,7 @@ function drawProvince(cv, T) {
   // the shadows of the clouds, on the country and all that stands on it: under the birds, and under the chart of what
   // has not been walked, which is ink on a table and has no weather
   provClouds(ctx, T, camX, camY, sky, wx);
-  // birds over the country
-  for (let i = 0; i < 5; i++) {
-    const bx = ((i * 613 + T * (18 + i * 3)) % (WILD.W + 300)) - 150, by = (i * 397) % WILD.H + Math.sin(T * 0.7 + i) * 30;
-    if (inView(bx, by, 20)) { const flap = Math.sin(T * 9 + i) > 0 ? 1 : 0; R(bx - 3, by - flap, 3, 1, '#2a2118'); R(bx + 1, by - flap, 3, 1, '#2a2118'); R(bx, by + 1 - flap, 1, 1, '#2a2118'); }
-  }
+  provSwifts(R, T, camX, camY, wx);
 
   provDaylight(ctx, T, camX, camY, sky, wx);
   // Fog. Over whatever you have not walked lies what the old maps say of it: the chart of the province itself (provChart),

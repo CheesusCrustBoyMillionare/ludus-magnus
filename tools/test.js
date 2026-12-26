@@ -4518,6 +4518,101 @@ test('the province: every cottage, mill, kiln, lodge and standing stone says whe
   return hs.length + ' of them, ' + dw.length + ' dwellings';
 }));
 
+test('Province travel: the view looks along a march, settles on a halt and never leaves the map', () => drawingGame()(function () {
+  const { VW, VH } = PROV, F = { x: 1000, y: 800 };
+  const frame = t => {
+    provFollow(F, t);
+    assert(Number.isInteger(prov.camX) && Number.isInteger(prov.camY), 'a fraction of a dot');
+    assert(prov.camX >= 0 && prov.camY >= 0 && prov.camX + VW <= WILD.W && prov.camY + VH <= WILD.H, 'past the edge');
+    return [prov.camX + VW / 2 - F.x, prov.camY + VH / 2 - F.y];
+  };
+  for (const hz of [15, 30, 60, 120]) {
+    prov.look = null; F.x = 1000; F.y = 800;
+    assert(frame(0).join() === '0,0');
+    for (let i = 1; i <= hz; i++) { F.x = 1000 + i * 80 / hz; frame(i / hz); }
+    const ahead = frame(1);
+    assert(ahead[0] === 27 && !ahead[1], hz + ': a different view at a different speed of drawing');
+    F.y += 1; const turn = frame(1 + 1 / hz);
+    assert(turn[0] > 0 && turn[0] <= ahead[0] && turn[1] > 0, 'the turn jerked the view round');
+    for (let i = 2; i <= hz; i++) frame(1 + i / hz);
+    assert(frame(2).join() === '0,0', 'still looking ahead after a halt');
+  }
+  F.x += 20; assert(frame(2.2)[0] > 0);
+  F.x = 1500; assert(frame(2.25)[0] === 0, 'a jump to a different place carries the last view with it');
+  for (const x of [1, WILD.W - 1]) for (const y of [1, WILD.H - 1]) { F.x = x; F.y = y; frame(3); }
+}));
+
+test('Province travel: the same corner serves the eye, a click and a hover at every scale', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const F = G.field, on = provOn, march = provMarch;
+  F.x = 1400; F.y = 700; provFollow(F, 0); F.x -= 15; F.y -= 8; provFollow(F, 0.2);
+  assert(prov.camX < F.x - 240 && prov.camY < F.y - 180);
+  let order;
+  try {
+    provMarch = o => { order = o; };
+    provOn = (x, y) => ({ x, y, name: 'Here' });
+    const before = JSON.stringify(G);
+    for (const s of [1, 2, 3, 4]) {
+      const cv = { getBoundingClientRect: () => ({ left: 15, top: 20, width: 480 * s, height: 360 * s }) };
+      prov.mouse = { u: 0.25, v: 0.75 };
+      const h = provHover(); provClick(cv, { clientX: 15 + 120 * s, clientY: 20 + 270 * s });
+      assert(h.x === prov.camX + 120 && h.y === prov.camY + 270 && order.x === h.x && order.y === h.y, s + ': the click missed');
+    }
+    assert(before === JSON.stringify(G), 'looking round changed the campaign');
+  } finally { provOn = on; provMarch = march; }
+}));
+
+test('Province travel: overlapping crowns leave the column visible once and bend with the wind', () => drawingGame()(function () {
+  const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), proto = Object.getPrototypeOf(ctx);
+  const image = proto.drawImage, fill = proto.fillRect, cuts = [], leaves = [], slips = [];
+  const crown = x => ({ x0: x, x1: x + 8, y0: 30, base: 46, tree: true, soft: true, sway: 2, crownEnd: 36, boughEnd: 39,
+    d(c) { c.fillRect(x, 33, 6, 7); c.fillRect(x, 34, 4, 2); } });
+  prov.overs = [crown(36), crown(37)]; prov.paintOver = (c, draw) => draw(c);
+  proto.drawImage = function (im, ...r) {
+    if (this.globalCompositeOperation === 'destination-out') cuts.push([im, this.globalAlpha]);
+    if (im === prov.slipCv && this === ctx) slips.push(r);
+    return image.apply(this, arguments);
+  };
+  proto.fillRect = function (x, y, w, h) { if (prov.slipAll && this === prov.slipAll.getContext('2d')) leaves.push([x, y]); return fill.apply(this, arguments); };
+  const paint = (y, kind) => {
+    cuts.length = leaves.length = slips.length = 0;
+    provRec.begin(); provAt(40, y, 5, kind); provRec.R(38, 33, 4, 10, '#bc4734'); provRec.paint(ctx, 0, 0, null);
+  };
+  try {
+    for (const s of [1, 2, 3]) {
+      PROV.S = s; paint(43, 'ink');
+      assert(cuts.length === 1 && cuts[0][0] === prov.slipAll && cuts[0][1] === PROV_THIN, 'each leaf took another share');
+      assert(slips.length === 1 && slips[0][2] === 6 * s && slips[0][3] === 12 * s, 'scale or outline lost');
+      assert(leaves.length === 18 && leaves[0][0] === leaves[3][0] + 1 && leaves[3][0] === leaves[6][0] + 1, 'the trunk leans or the crown stands still');
+      paint(43); assert(cuts.length === 1 && cuts[0][1] === 1, 'a passer-by shows through a tree');
+      paint(46, 'ink'); assert(!cuts.length && !slips.length, 'a tree covers the man in front of it');
+      paint(42, 'flat'); assert(!cuts.length, 'a bird is behind a tree');
+    }
+  } finally { proto.drawImage = image; proto.fillRect = fill; }
+}));
+
+test('Province travel: the shadows change sides and the swifts cross faster than their shadows', () => drawingGame()(function () {
+  const light = (x, over) => provSun({ sun: [x, 60], up: 1, night: 0 }, { over });
+  const am = light(100, 0), noon = light(295, 0), pm = light(490, 0);
+  assert(am.kx > 0 && pm.kx === -am.kx && !noon.kx && am.ky === pm.ky && am.ky > noon.ky);
+  assert(light(100, 1).a < am.a && !provSun({ night: 1, sun: null }, {}).a, 'a shadow as dark under cloud or after dark');
+  const tree = { x0: 560, x1: 575, y0: 50, base: 90 };
+  prov.overs = [tree]; assert(provNear(0, 0).includes(tree), 'a shadow cannot come in from the east');
+  prov.sunNow = am;
+  const flight = (cx, t, rain) => {
+    const birds = [], shadows = [];
+    provSwifts((x, y, w, h, c) => {
+      if (c === '#ffedbd') birds.push(x);
+      if (w === 5 && c.startsWith('rgba')) shadows.push(x);
+    }, t, cx, 710, { rain });
+    return { birds, shadows };
+  };
+  const a = flight(860, 0, 0), b = flight(910, 0, 0);
+  assert(a.birds.length === 2 && a.shadows.length === 2 && b.shadows.join() === a.shadows.join(), 'the camera moves a shadow on the ground');
+  assert(b.birds[0] === a.birds[0] - 6 && flight(860, 0.5, 0).birds[0] > a.birds[0], 'still wings');
+  assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
+}));
+
 // The water of the map is moved by the graphics card, as the water of a place is (shade.js). A place says where its
 // water is a piece at a time; the map keeps a sheet of all of it, read off the land once that is painted, and hands
 // the card the piece in view, with nothing under the fog. (Nothing painted on the stand-in page is kept, so the sheet
