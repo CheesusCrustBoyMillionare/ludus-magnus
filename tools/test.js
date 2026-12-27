@@ -6760,6 +6760,101 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Killing ground: the horns and the five ribs stay in view as the grass grows over the kill', () => drawingGame()(function () {
+  const lit = prov.lit;
+  prov.lit = null;
+  try {
+    for (const marsh of [false, true]) for (const flip of [false, true]) for (const gone of [false, true]) {
+      const dots = new Map(), at = (x, y) => dots.get(x + y * 64);
+      const R = (x, y, w, h, c) => {
+        const left = flip ? -x - w : x;
+        assert(left >= -25 && left + w <= 25 && y >= -13 && y + h <= 7 && w > 0 && h > 0);
+        if (!gone) assert(left + w <= 4, 'snow on the feeding lion');
+        for (let j = y; j < y + h; j++) for (let i = left; i < left + w; i++) dots.set(i + j * 64, c);
+      };
+      provKillingGround(R, R, 0, () => 0.45, 0, gone, flip, marsh);
+      assert(at(-21, -8) === '#fffcdd' && at(-10, -8) === '#fffcdd');
+      assert(at(-18, -2) === '#130f13' && at(-13, -2) === '#130f13');
+      assert(marsh ? at(-24, -6) === '#f9c166' : at(-23, -2) === '#e4ebe8');
+      for (let x = -9; x <= 3; x += 3) assert(at(x, gone ? -1 : -5) === '#fff9dd');
+      if (gone) assert(!at(-6, -5) && at(-12, 1) === '#ffdb69' && at(9, 5) === '#d7bb90');
+      else assert(at(-10, 5) === '#8d2b19' && at(-5, 5) === '#ffedc7');
+    }
+  } finally { prov.lit = lit; }
+}));
+
+test('Killing ground: the crow hops and bends to the bone without ever landing on a horn or the lion', () => drawingGame()(function () {
+  const skull = new Set();
+  provOxSkull((x, y, w, h) => {
+    for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) skull.add(i + j * 64);
+  });
+  for (const gone of [false, true]) {
+    const spine = gone ? -1 : -5, heights = new Set(), pecks = new Set();
+    for (let i = 0; i < 160; i++) {
+      let foot = -20, beak;
+      provCarrionCrow((x, y, w, h, c) => {
+        assert(x + w <= 4 && y >= -13 && y + h <= spine);
+        for (let j = y; j < y + h; j++) for (let k = x; k < x + w; k++) assert(!skull.has(k + j * 64));
+        if (c === '#191720') foot = Math.max(foot, y + h);
+        if (c === '#d39347') beak = [x, y];
+      }, i / 20, gone);
+      heights.add(foot);
+      if (beak[1] === spine - 1) { assert(foot === spine); pecks.add(beak[0]); }
+    }
+    assert(heights.has(spine) && heights.has(spine - 2) && pecks.has(-8) && pecks.has(3));
+  }
+}));
+
+test('Killing ground: the feeding lion lifts his head and catches the light only while the lair stands', () => drawingGame()(function () {
+  const dark = provDark, lit = prov.lit;
+  try {
+    for (const night of [0, 0.85]) for (const gone of [true, false]) for (const still of [true, false]) {
+      provDark = () => night;
+      prov.lit = still ? null : [];
+      const noses = new Set(), eyes = new Set(), tails = new Set(), wings = new Set();
+      const R = (x, y, w, h, c) => {
+        if (c === '#381c1a' && w === 3) noses.add(y);
+        if (c === '#fff7a6' || c === '#ffdb6a') eyes.add(c);
+        if (c === '#432116') tails.add(x);
+        if (c === '#595872') wings.add(x);
+      };
+      for (let i = 0; i < 200; i++) provKillingGround(R, R, 0, () => 0.3, i / 20, gone, false, false);
+      assert(still ? !wings.size : wings.size > 1);
+      if (gone || still) assert(!noses.size && !eyes.size && !tails.size);
+      else {
+        assert(noses.size === 5 && noses.has(-5) && noses.has(-1) && tails.size === 3);
+        assert(eyes.size === 1 && eyes.has(night ? '#fff7a6' : '#ffdb6a'));
+      }
+    }
+  } finally { provDark = dark; prov.lit = lit; }
+}));
+
+test('Killing ground: only tier five lairs use the marker at all six sites before and after clearing', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), old = M.seed, draw = provKillingGround, sites = new Set();
+  const ctx = { globalAlpha: 1, fillRect() {} };
+  let shown;
+  provKillingGround = (...a) => { shown = a[5]; draw(...a); };
+  try {
+    for (let seed = 1; seed <= 3; seed++) {
+      M.seed = seed;
+      for (const s of wildSites()) if (s.kind === 'lair' || s.kind === 'camp') {
+        const kill = s.kind === 'lair' && s.tier === 5;
+        shown = null;
+        provIcon(ctx, s, 7, siteDone(s));
+        assert(shown === (kill ? siteDone(s) : null), s.name);
+        if (kill && !sites.has(s.id)) {
+          assert(s.name === SITE_NAMES.lair[4] && !shown);
+          sites.add(s.id); siteFinish(s.id);
+          provIcon(ctx, s, 7, siteDone(s));
+          assert(shown === true);
+        }
+      }
+    }
+    assert(sites.size === 6);
+  } finally { M.seed = old; provKillingGround = draw; }
+}));
+
 test('Lions on the ridge: both shelves, the kill and the bones fit between the name, quest and seal', () => drawingGame()(function () {
   const lit = prov.lit;
   prov.lit = null;
