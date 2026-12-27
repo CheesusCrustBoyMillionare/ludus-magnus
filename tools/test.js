@@ -6760,6 +6760,132 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Slaver camps: the two ridges and both enclosures hold still for the ink and snow', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit, gust = prov.gustNow, s = { id: 'slavers', x: 1725, y: 1415 };
+  const tent = provSlaverTent, pen = provSlaverPen;
+  try {
+    prov.lit = null;
+    const slip = (t, gone, flip) => {
+      const blocks = [], shelters = [], cages = [];
+      provSlaverTent = (L, right) => { shelters.push(right); tent(L, right); };
+      provSlaverPen = (L, T, cart) => { cages.push(cart); pen(L, T, cart); };
+      const R = (x, y, w, h, c) => {
+        const u = flip ? -x - w : x;
+        assert(u >= -39 && u + w <= 39 && y >= -49 && y + h <= 29);
+        assert(u + w <= -5 || u > 5 || y > -15, 'clear of the quest mark');
+        blocks.push([u, y, w, h, c]);
+      };
+      prov.gustNow = t % 2;
+      provSlaversCamp({}, s, R, R, t, gone, flip);
+      assert(blocks.length && prov.lit === null);
+      assert(shelters.join() === (gone ? '' : 'false,true') && cages.join() === shelters.join());
+      return JSON.stringify(blocks);
+    };
+    for (const gone of [false, true]) assert(slip(0, gone, false) === slip(7.45, gone, true));
+    assert(slip(0, false, false) !== slip(0, true, false));
+  } finally { prov.lit = lit; prov.gustNow = gust; provSlaverTent = tent; provSlaverPen = pen; }
+}));
+
+test('Slaver camps: three in the pen and two on the wagon look both ways and reach for the bars', () => drawingGame()(function () {
+  const lit = prov.lit, captive = provCampCaptive;
+  const eyes = Array.from({ length: 5 }, () => new Set()), hands = eyes.map(() => new Set());
+  try {
+    prov.lit = [];
+    provCampCaptive = (L, x, y, i, t) => {
+      assert(i < 3 ? x >= -24 && x + 6 <= -6 : x >= 24 && x + 6 <= 36);
+      captive((u, j, w, h, c) => {
+        assert(u >= x && u + w <= x + 7 && j >= y && j + h <= y + 9);
+        if (c === '#241722') eyes[i].add(u - x);
+        if (w === 2 && h === 1 && (u === x || u === x + 5)) hands[i].add(j - y);
+      }, x, y, i, t);
+    };
+    for (let t = 0; t < 8; t += 0.1) for (const cart of [true, false]) provSlaverPen(() => {}, t, cart);
+    assert(eyes.every(a => a.has(1) && a.has(4)) && hands.every(a => a.has(4) && a.has(7)));
+  } finally { prov.lit = lit; provCampCaptive = captive; }
+}));
+
+test('Slaver camps: the watch keeps its spear and torch clear of the wagon and the hearth', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit, dark = provDark, ctx = { globalAlpha: 0.75, fillRect() {} };
+  const s = { id: 'slavers', x: 1725, y: 1415 };
+  try {
+    for (const night of [false, true]) {
+      provDark = () => night ? 0.85 : 0;
+      const steps = new Set();
+      for (let i = 0; i < 160; i++) {
+        let shaft, tip;
+        const R = (x, y, w, h, c) => {
+          if (c === '#59331d') shaft = x;
+          if (c === (night ? '#ffd957' : '#f0e8d9')) tip = x;
+        };
+        prov.lit = [];
+        provSlaversCamp(ctx, s, R, R, i / 20, false, false);
+        assert(ctx.globalAlpha === 0.75 && tip === shaft && shaft >= 9 && shaft <= 22);
+        if (night) {
+          const [x, y, r, tx, ty, tr] = prov.lit;
+          assert(prov.lit.length === 6 && x === s.x + 1 && y === s.y + 2 && r === 13);
+          assert(tx === s.x + shaft && (ty === s.y - 7 || ty === s.y - 8) && tr === 7);
+        } else assert(!prov.lit.length);
+        steps.add(shaft);
+      }
+      assert(steps.size === 8 && steps.has(9) && steps.has(22));
+    }
+  } finally { prov.lit = lit; provDark = dark; }
+}));
+
+test('Slaver camps: the embers cool, the smoke clears and a crow comes to the broken gate', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), s = { id: 'slavers' }, lit = prov.lit;
+  try {
+    G.day = 14;
+    for (let age = 0; age <= 6; age++) {
+      M.done[s.id] = G.day - age;
+      let coal = 0, smoke = 0, crow = 0, wheels = 0;
+      const R = (x, y, w, h, c) => {
+        if (c === '#ffca50' || c === '#da5c23') coal++;
+        if (c.startsWith('rgba(80,69,65,')) smoke++;
+        if (c === '#191720') { assert(x + w < 10); crow++; }
+        if (c === '#3a2a1c' && w === 4 && h === 4) wheels++;
+      };
+      prov.lit = [];
+      provSlaversCamp({}, s, () => assert(false), R, 1.25, true, false);
+      assert(!prov.lit.length && wheels === 1 && coal === (age <= 1 ? 3 : 0));
+      assert(smoke === (age <= 3 ? 3 : 0) && !!crow === (age > 3));
+    }
+  } finally { prov.lit = lit; }
+}));
+
+test('Slaver camps: only victory empties the camp and brings the captain to judgement', () => drawingGame()(function () {
+  newGame();
+  G.tally.wins = 1;
+  const g = G.roster[0], lit = prov.lit, dark = provDark, captive = provCampCaptive;
+  g.quest = { id: 'village', since: G.day };
+  assert(wildEnter());
+  const s = siteById('slavers'), ctx = { globalAlpha: 1, fillRect() {} };
+  wildMark(s.id); wildMap().seen[s.id] = true;
+  function picture(gone) {
+    const before = JSON.stringify(G);
+    let people = 0;
+    provCampCaptive = (...args) => { people++; captive(...args); };
+    prov.lit = [];
+    provIcon(ctx, s, 2, siteDone(s));
+    assert(people === (gone ? 0 : 5) && prov.lit.length === (gone ? 0 : 6));
+    assert(siteDone(s) === gone && siteShown(s) && JSON.stringify(G) === before);
+  }
+  try {
+    provDark = () => 0.85;
+    assert(wildVisit(s)); answerEvent(1);
+    picture(false);
+    assert(wildVisit(s)); answerEvent(0);
+    assert(G.field.fight.win === 'slavers' && G.field.fight.foes.length === 5);
+    picture(false);
+    WILD_WINS.slavers(G.field.fight);
+    assert(!wildMap().marks[s.id] && G.pendingEvent.id === 'questVillage');
+    picture(true);
+  } finally { prov.lit = lit; provDark = dark; provCampCaptive = captive; }
+}));
+
 test('Stone quarries: the three shelves and cart hold still for snow and the outline', () => drawingGame()(function () {
   newGame();
   const s = { id: 'quarry', kind: 'quarry', x: 1105, y: 225 }, lit = prov.lit, wind = prov.gustNow;
