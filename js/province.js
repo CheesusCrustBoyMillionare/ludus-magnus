@@ -2671,6 +2671,109 @@ function provLimeKiln(P, house, x, y, v) {
   return top;
 }
 
+// The rooms look out over the road. Below them a striped awning
+// shades the open arches, with a lamp hung over the middle one.
+function provInnFront(P, house, x, y, v) {
+  const chimney = v(18) > 0.4 ? x + 4 + Math.floor(v(19) * 14) : null;
+  P(x, y + 7, 23, 2, 'rgba(50,27,13,.28)');
+  house(y + 7);
+  P(x + 1, y - 6, 20, 13, '#b97946'); P(x + 2, y - 6, 18, 12, '#ffdf9f');
+  // The light catches the ridge and the round ends of the tiles.
+  P(x, y - 7, 22, 2, '#6b301e');
+  for (let j = 0; j < 4; j++) {
+    const u = j >> 1, t = y - 7 - j;
+    P(x + u, t, 22 - 2 * u, 1, ['#a0321b', '#c34820', '#bc3d1d', '#d85c28'][j]);
+    for (let i = 2; i < 21; i += 3) P(x + i, t, 1, 1, j % 2 ? '#ff9443' : '#dc6228');
+  }
+  P(x + 2, y - 11, 18, 1, '#ffb454'); P(x + 3, y - 12, 16, 1, '#ab4321');
+  if (chimney !== null) {
+    P(chimney - 1, y - 13, 2, 4, '#834028'); P(chimney - 1, y - 13, 1, 3, '#efad6a');
+    P(chimney - 2, y - 14, 4, 1, '#6a3422');
+  }
+  const shutters = v(6) > 0.5 ? '#396257' : '#9b4324';
+  for (let j = 0; j < 4; j++) {
+    const u = x + 3 + j * 5;
+    P(u, y - 5, 2, 3, '#362019'); P(u - 1, y - 5, 1, 3, shutters);
+    P(u + 2, y - 5, 1, 3, shutters); P(u - 1, y - 2, 4, 1, '#fff0bd');
+    if (v(23 + j) > 0.5) {
+      P(u - 1, y - 2, 3, 1, '#688237'); P(u, y - 3, 1, 1, '#f77546');
+    }
+  }
+  P(x + 1, y + 1, 20, 6, '#6e361f');
+  for (const u of [x + 2, x + 9, x + 16]) {
+    P(u, y + 2, 4, 5, '#341d17'); P(u, y + 2, 1, 1, '#bd7440'); P(u + 3, y + 2, 1, 1, '#bd7440');
+    for (const post of [u - 1, u + 4]) {
+      P(post, y + 2, 1, 5, '#f7c882'); P(post, y + 6, 1, 1, '#be7d46');
+    }
+  }
+  P(x + 9, y + 6, 4, 1, '#9d643d'); P(x + 2, y + 4, 4, 3, '#95582d');
+  P(x + 2, y + 4, 4, 1, '#dca357'); P(x + 3, y + 3, 1, 1, '#ffe8a5');
+  P(x, y - 1, 22, 3, '#8b2418');
+  for (let j = 0; j < 7; j++) {
+    const u = x + j * 3;
+    P(u, y - 1, 3, 2, j % 2 ? '#f3ba65' : '#d33a1b');
+    P(u, y + 1, 3, 1, j % 2 ? '#b6793e' : '#a92815');
+    P(u + 1, y - 1, 2, 1, j % 2 ? '#ffe399' : '#ff7834');
+  }
+  house();
+  return { window: x + 4 + 5 * Math.floor(v(17) * 4), lamp: x + 13, chimney };
+}
+
+// A cup on the board, a stone trough under it and a horse still
+// saddled where a traveller has stopped for a drink.
+function provInnYard(P, house, x, y, v) {
+  const horse = v(4) > 0.5;
+  const colours = ['#bd301e', '#355b8b', '#b57515', '#396335'];
+  P(x + 1, y + 8, 22, 3, 'rgba(139,96,47,.34)');
+  for (let j = 0; j < 9; j++) P(x + 1 + Math.floor(v(40 + j) * 22), y + 8 + Math.floor(v(50 + j) * 4), 2, 1, j % 2 ? 'rgba(244,210,140,.62)' : 'rgba(106,69,34,.4)');
+  house(y + 7);
+  P(x + 21, y - 7, 5, 1, '#744725'); P(x + 21, y - 6, 2, 1, '#533221');
+  P(x + 23, y - 6, 1, 1, '#49301d'); P(x + 25, y - 6, 1, 1, '#49301d');
+  P(x + 22, y - 5, 5, 7, '#512c1a');
+  P(x + 22, y - 5, 5, 6, colours[Math.floor(v(3) * colours.length)]);
+  P(x + 23, y - 4, 3, 2, '#fff3bc'); P(x + 24, y - 2, 1, 1, '#ffe194'); P(x + 23, y - 1, 3, 1, '#fff3bc');
+  house();
+  // At an empty hitching rail the trough stands by the other arch.
+  const trough = x + (horse ? 13 : 1);
+  P(trough - 1, y + 12, 10, 1, 'rgba(47,27,12,.29)');
+  house(y + 12);
+  P(trough, y + 9, 8, 3, '#65462e'); P(trough, y + 9, 7, 2, '#d5b277');
+  P(trough + 1, y + 9, 6, 1, '#3e7896'); P(trough + 4, y + 9, 2, 1, '#ace1df');
+  P(trough + 2, y + 11, 4, 1, '#987248');
+  house();
+  const rail = x + (horse ? 1 : 14);
+  house(y + 12);
+  for (const u of [rail, rail + 6]) {
+    P(u, y + 8, 1, 4, '#62361d'); P(u, y + 8, 1, 1, '#e8b56f');
+  }
+  P(rail, y + 9, 7, 1, '#85502d');
+  house();
+  if (!horse) return;
+  P(x + 20, y + 12, 11, 1, 'rgba(43,23,12,.25)');
+  house(y + 12);
+  for (const u of [x + 22, x + 28]) {
+    P(u, y + 8, 1, 4, '#47251b'); P(u - 1, y + 8, 1, 3, '#65351e');
+  }
+  P(x + 21, y + 5, 8, 4, '#8b4722'); P(x + 21, y + 5, 7, 2, '#b9662d');
+  P(x + 29, y + 6, 1, 4, '#49271b'); P(x + 30, y + 9, 1, 2, '#301d18');
+  P(x + 19, y + 4, 3, 3, '#cf7532'); P(x + 18, y + 6, 2, 3, '#85411e');
+  P(x + 19, y + 5, 1, 1, '#241412'); P(x + 20, y + 5, 1, 2, '#ffe3a8'); P(x + 20, y + 3, 1, 1, '#56321a');
+  P(x + 21, y + 4, 2, 1, '#442519'); P(x + 18, y + 7, 2, 1, '#f8c977');
+  P(x + 23, y + 5, 4, 3, '#8f2319'); P(x + 23, y + 7, 4, 1, '#e9b345');
+  P(x + 24, y + 4, 3, 2, '#492a19');
+  house();
+}
+
+function provInnLamp(R, glow, x, y, T, wind, lit) {
+  const sway = wind < 0.06 ? 0 : wind > 0.6 ? 1 + (Math.sin(T * 4.1 + x) > 0 ? 1 : 0) : Math.sin(T * 1.3 + x) > 0 ? 1 : 0;
+  R(x - 1, y + 1, 2, 1, '#61351b');
+  R(x - 1 + Math.ceil(sway / 2), y + 2, 1, 1, '#9d692f');
+  R(x - 1 + sway, y + 3, 2, 2, lit ? '#f8a629' : '#b37432');
+  R(x - 1 + sway, y + 3, 1, 1, lit ? '#fff6b2' : '#ffe29b');
+  R(x - 1 + sway, y + 5, 2, 1, '#61341a');
+  if (lit) glow(x + sway, y + 4, 14, '255,180,90', 0.06);
+}
+
 // The millrace comes out from under the stones and runs east to the
 // river. The banks end where the water begins, whichever way the
 // miller's door faces.
@@ -4932,6 +5035,24 @@ function* provLandSteps(fresh, se) {
     }
   };
   const fieldBarn = (x, y, P, v) => provFieldBarn(P, house, x, y, v, se);
+  const innYard = (x, y, P, v, mark) => {
+    // Where the road bends across the yard, move the inn back
+    // from the verge until the sign and the roof are clear of it.
+    const across = (a, b, t) => {
+      const left = Math.min(P.at(a), P.at(b));
+      for (let i = 0; i < b - a; i++) if (roadBand[t * WILD.W + left + i]) return true;
+      return false;
+    };
+    let u = x - 5;
+    while (u > x - 13 && (across(u, u + 22, y - 12) || across(u + 21, u + 26, y - 7) || across(u + 22, u + 27, y - 5))) u--;
+    const inn = provInnFront(P, house, u, y, v);
+    provInnYard(P, house, u, y, v);
+    if (!solid) {
+      mark.innLamp = P.at(inn.lamp);
+      fresh.lights.push({ x: P.at(inn.window), y: y - 4 });
+      if (inn.chimney !== null) fresh.smokes.push({ x: P.at(inn.chimney), y: y - 15 });
+    }
+  };
   const limeYard = (x, y, P, v) => {
     // Chips from the blocks lie in the dust.
     for (let q = 0; q < 9; q++) P(x + 10 + Math.floor(v(40 + q) * 16), y + 10 + Math.floor(v(50 + q) * 4), 2, 1, q % 2 ? 'rgba(252,235,190,.86)' : 'rgba(135,94,60,.65)');
@@ -4959,17 +5080,18 @@ function* provLandSteps(fresh, se) {
       const x = tx * 10, y = ty * 10;
       if (marks.some(m => Math.hypot(m.x - x, m.y - y) < 78)) continue;
       const flip = wildHash(seed, 3, 1112) > 0.5;
-      marks.push({ x, y, r: 12, name, dw: true, fl: flip });
+      const mark = { x, y, r: 12, name, dw: true, fl: flip };
+      marks.push(mark);
       const P = (px, py, w, hh, c) => R(flip ? 2 * x + 24 - px - w : px, py, w, hh, c), v = q => wildHash(seed, q, 1113);
       P.at = px => flip ? 2 * x + 24 - px : px;
       feats.push({ y: y - 61, flat: true, d: () => setting(x, y, 12, name, seed) });
       feats.push({ y: y - 60, flat: true, d: () => apron(x, y, 12, name, tx, ty) });      // a path worn from its door to the nearest road
-      mirrors.push({ x0: x - 12, x1: x + 36, y0: y - 12, base: y + 10, wide: true, d: () => draw(x, y, P, v) });      // (what stands by the house is seen in the water with it: a mill's wheel, a kiln, nets on their poles. The house itself is not painted a second time: see cot.)
+      mirrors.push({ x0: x - 12, x1: x + 36, y0: y - 12, base: y + 10, wide: true, d: () => draw(x, y, P, v, mark) });      // (what stands by the house is seen in the water with it: a mill's wheel, a kiln, nets on their poles. The house itself is not painted a second time: see cot.)
       { const regD = wildRegion(x, y), wet2 = regD === 'Blackmere' || at(tx, ty) === T_SAND, hill2 = at(tx, ty) === T_HILL, encl = v(74), nt = wet2 ? 0 : 1 + Math.floor(v(75) * 3);
         // an orchard tree or two behind it, of whatever grows there
         for (let q = 0; q < nt; q++) { const ox = x - 8 + Math.floor(v(76 + q) * 40), oy = y - 5 - Math.floor(v(79 + q) * 6), kd = hill2 ? 'pine' : regD === 'The Salt Shore' || regD === 'The Quarry Hills' ? 'olive' : v(82 + q) > 0.5 ? 'blossom' : 'oak'; feats.push({ y: oy, d: () => tree(ox, oy, kd, 2 + Math.floor(v(85 + q) * 2), 1) }); }
         // and round the front of it a hedge, a fence, or in the hills a wall of field stone, with a gap where the path goes in
-        if (!wet2 && encl > 0.3) feats.push({ y: y + 19, d: () => { for (let q = -12; q < (draw === watermill ? 20 : 38); q += 2) { if (q > 8 && q < 16) continue; const fy = y + 18 + (Math.abs(q - 12) > 20 ? -2 : 0);
+        if (!wet2 && draw !== innYard && encl > 0.3) feats.push({ y: y + 19, d: () => { for (let q = -12; q < (draw === watermill ? 20 : 38); q += 2) { if (q > 8 && q < 16) continue; const fy = y + 18 + (Math.abs(q - 12) > 20 ? -2 : 0);
           if (hill2) { R(x + q, fy, 2, 2, q % 4 ? '#b5aa94' : '#a39a84'); R(x + q, fy, 2, 1, '#d6ccb8'); }
           else if (encl > 0.65) { R(x + q, fy - 1, 2, 3, q % 4 ? '#4f7038' : '#5f7f3f'); R(x + q, fy - 2, 1, 1, '#6f9a48'); }
           else { if (q % 4 === 0) R(x + q, fy - 3, 1, 5, '#6b4f2c'); R(x + q, fy - 2, 2, 1, '#8a6a3a'); R(x + q, fy, 2, 1, '#8a6a3a'); } }
@@ -4995,7 +5117,7 @@ function* provLandSteps(fresh, se) {
         // place of the ordinary yard, which would stand in the water.
         if (draw === fishingYard || draw === watermill || draw === peatYard) { draw(x, y, P, v); return; }
         lmSoft(x + 12, y + 9, 17, 4, 'rgba(150,126,82,.34)', 90 + (seed % 7));
-        if (draw === limeYard) { draw(x, y, P, v); return; }
+        if (draw === limeYard || draw === innYard) { draw(x, y, P, v, mark); return; }
         if (plot) { const fx = P.at ? (flip ? x + 30 : x - 22) : x - 22, fy = y - 3; R(fx + 1, fy, 14, 9, 'rgba(120,96,56,.3)'); R(fx, fy + 1, 16, 7, 'rgba(120,96,56,.2)'); for (let q = 0; q < 9; q += 2) { R(fx + (q % 4 ? 0 : 1), fy + q, 15, 1, 'rgba(104,80,48,.75)'); for (let i = 0; i < 16; i += 2) R(fx + i + (q % 4 ? 1 : 0), fy + q - 1, 1, 1, i % 4 ? '#5f9a4a' : '#7fb060'); } for (let q = 0; q < 5; q++) R(fx - 1 + Math.floor(v(80 + q) * 18), fy - 2 + (q % 2) * 11, 2, 1, '#6b8f3e'); R(fx - 1, fy - 1, 1, 11, '#6b4f2c'); R(fx + 16, fy + 2, 1, 8, '#6b4f2c'); }      // a plot of its own, tilled in rows, with a post at each corner
         YARD[y1](flip ? x + 27 : x - 11, y + 8); for (let q = 0; q < 6; q++) R(x - 3 + Math.floor(v(40 + q) * 30), y + 6 + Math.floor(v(46 + q) * 6), 2, 1, q % 2 ? 'rgba(110,90,56,.5)' : 'rgba(196,176,128,.5)'); draw(x, y, P, v); YARD[y2](x + 4 + Math.floor(v(73) * 10), y + 15); for (let q = 0; q < 4; q++) { const gx = x - 4 + Math.floor(v(52 + q) * 32), gy = y + 11 + Math.floor(v(56 + q) * 3); R(gx, gy, 1, 2, '#6b8f3e'); R(gx + 1, gy, 1, 1, '#8aa85a'); } } });      // the yard it stands in, trodden; then the place itself; then the grass coming back at its edges
       return;
@@ -5067,20 +5189,7 @@ function* provLandSteps(fresh, se) {
     [4, $t('province.provLandSteps.DWELL.a_field_barn'), inReg(GR, [$t('province.provMarks.the_long_meadows'), $t('province.provMarks.the_home_fields'), $t('province.provMarks.the_barrow_downs')]), fieldBarn],
     [3, $t('province.provLandSteps.DWELL.a_peat_cutters_hut'), inReg(MS, [$t('province.provMarks.blackmere')]), peatYard],
     [3, $t('province.provLandSteps.DWELL.a_lime_kiln'), inReg(HL, [$t('province.provMarks.the_quarry_hills')]), limeYard],
-    [4, $t('province.provLandSteps.DWELL.a_wayside_inn'), (tx, ty) => on(GR)(tx, ty) && byRoad(tx, ty), (x, y, P, v) => {
-      const c = cot(P, v, x - 4, y - 6, { w: 21, h: 13, roof: 'tile', wall: '#ffdc9d' });
-      house(y + 7);
-      for (let i = 0; i < 5; i++) {
-        const u = x - 5 + i * 5;
-        P(u, y - 10, 4, 4, '#b53415'); P(u, y - 10, 1, 4, '#f57821');
-        P(u, y - 10, 4, 1, '#ffb749'); P(u, y - 6, 5, 1, '#713321');
-        P(u + 1, y - 4, 2, 3, '#412419'); P(u, y - 1, 4, 1, '#cd915a');
-        P(u, y + 1, 5, 6, '#401d13'); P(u, y + 2, 1, 5, '#ffcf80');
-        P(u, y, 5, 2, i % 2 ? '#98201a' : '#cf321c'); P(u, y + 2, 5, 1, '#ff8542');
-      }
-      P(x - 6, y + 7, 26, 1, '#ebbf83');
-      house();
-      const sx = x + 3 + c.w; P(sx, y - 3, 1, 10, '#5a4326'); P(sx, y - 3, 5, 1, '#5a4326'); P(sx + 2, y - 2, 3, 3, ['#c23b2e', '#3a6ea8', '#c9a21e', '#35602b'][Math.floor(v(3) * 4)]); P(sx + 3, y - 1, 1, 1, '#f1ead8'); P(sx + 2, y + 6, 6, 2, '#6b4f2c'); P(sx + 3, y + 6, 4, 1, '#6fa8c8'); if (v(4) > 0.5) { P(sx + 9, y + 3, 5, 3, '#7a5234'); P(sx + 13, y + 1, 2, 3, '#7a5234'); P(sx + 9, y + 6, 1, 2, '#5a3a24'); P(sx + 13, y + 6, 1, 2, '#5a3a24'); } }],
+    [4, $t('province.provLandSteps.DWELL.a_wayside_inn'), (tx, ty) => on(GR)(tx, ty) && byRoad(tx, ty), innYard],
     [2, $t('province.provLandSteps.DWELL.a_hermits_cell'), (tx, ty) => on([T_HILL, T_GRASS])(tx, ty) && [[0, -2], [1, -2], [2, -2], [1, -3]].some(([dx, dy]) => at(tx + dx, ty + dy) === T_PEAK) && ![1, 2, 3, 4].some(dy => [-2, -1, 0, 1, 2, 3, 4].some(dx => at(tx + dx, ty + dy) === T_PEAK)), (x, y, P, v) => { const c = cot(P, v, x + 3, y + 3, { w: 5, h: 4, roof: 'slate', wall: '#a8a090', smoke: false }); P(x + 5, y - 3 - c.rh + 3, 1, 3, '#d8d2c0'); P(x + 4, y - 2 - c.rh + 3, 3, 1, '#d8d2c0'); P(x + 10, y + 5, 6, 4, '#6a5a3a'); for (let q = 0; q < 3; q++) P(x + 11 + q * 2, y + 6 + (q % 2), 1, 2, '#55803a'); P(x + 17, y + 7, 2, 2, '#8a8478'); }],
     [3, $t('province.provLandSteps.DWELL.a_beekeepers_cottage'), (tx, ty) => on([T_MEADOW, T_GRASS])(tx, ty) && at(tx, ty) === T_MEADOW, (x, y, P, v) => { const c = cot(P, v, x + 1, y + 1, { roof: 'thatch' }); const bx = x + 4 + c.w; for (let q = 0; q < 3 + Math.floor(v(1) * 3); q++) { P(bx + q * 4, y + 5, 3, 4, '#c9a763'); P(bx + q * 4 + 1, y + 4, 1, 1, '#c9a763'); P(bx + q * 4, y + 6, 3, 1, '#a8853f'); P(bx + q * 4 + 1, y + 8, 1, 1, '#2a1c14'); } P(bx, y + 9, 16, 1, '#8a6a3a'); for (let q = 0; q < 4; q++) P(bx + Math.floor(v(5 + q) * 14), y + Math.floor(v(9 + q) * 4), 1, 1, '#2a1c14'); }],
     [3, $t('province.provLandSteps.DWELL.a_vineyard_house'), inReg(GR, [$t('province.provMarks.the_salt_shore'), $t('province.provMarks.the_quarry_hills'), $t('province.provMarks.the_home_fields')]), (x, y, P, v) => { const c = cot(P, v, x + 1, y, { roof: 'tile', wall: '#f0e8d6' }); const vx = x + 4 + c.w; for (let r0 = 0; r0 < 3; r0++) { P(vx, y + 1 + r0 * 4, 14, 1, '#6b4f2c'); for (let q = 0; q < 14; q += 3) { P(vx + q, y - 1 + r0 * 4, 2, 2, '#4f7a3a'); if (v(q + r0 * 5) > 0.5) P(vx + q + 1, y + 1 + r0 * 4, 1, 1, '#6a3a7a'); } } if (v(2) > 0.5) { P(x + 2, y + 8, 4, 3, '#8a5a34'); P(x + 2, y + 9, 4, 1, '#5a3a24'); } }],
@@ -8035,7 +8144,7 @@ function drawMarks(ctx, T, R, inView, night, smoke, light) {
     if (!m.dw && AFTER[m.name]) AFTER[m.name](m.x + m.r, m.y + 14, m);
     if (m.dw) {                                // somebody about the yard, or the hens, or the dog: each dwelling has its own
       const g0 = prov.gustNow || 0, pw = provWind(m.x, m.y, T, g0), bl = pw + g0 * 0.4, blow = Math.min(1, g0 * 0.5 + pw * (0.35 + 0.5 * g0));      // (the wind at this house: for the lamp at the inn, and the sparks of the hearth)
-      if (m.name === 'A wayside inn') { const sw = bl < 0.06 ? 0 : bl > 0.6 ? 1 + (Math.sin(T * 4.1 + m.x) > 0 ? 1 : 0) : Math.sin(T * 1.3 + m.x) > 0 ? 1 : 0; R(m.x + (m.fl ? 6 : 18) + sw, m.y + 3, 1, 1, lit ? '#f5c04a' : '#8a6a3a'); if (lit) glow(m.x + 12, m.y + 4, 14, '255,180,90', 0.06); }      // a lamp hung out at the inn
+      if (m.innLamp !== undefined) provInnLamp(R, glow, m.innLamp, m.y, T, bl, lit);
       if (night > 0.15 && night < 0.6 && wildHash(m.x, m.y, 1961) > 0.4) { provRec.fade(Math.min(clamp((night - 0.15) / 0.1, 0, 1), clamp((0.6 - night) / 0.15, 0, 1))); R(m.x + 9, m.y + 6, 2, 2, '#d9a57c'); R(m.x + 9, m.y + 8, 2, 3, '#8a6a4a'); provRec.fade(1); }      // at dusk, somebody stood in the yard looking at the sky
       if (lit && wildHash(m.x, m.y, 1962) > 0.3) for (let q = 0; q < 2; q++) { const p2 = (T * 0.5 + q * 0.5 + m.x) % 1; ctx.globalAlpha = 1 - p2; R(m.x + 8 + q * 5 + Math.sin(p2 * 6) * 2 * (1 - 0.6 * blow) + p2 * blow * 16, m.y - 6 - p2 * (12 - 6 * blow), 1, 1, '#f5a040'); ctx.globalAlpha = 1; }      // and sparks going up from the hearth after dark
       const dv = wildHash(m.x, m.y, 1950), d2 = wildHash(m.y, m.x, 1951);

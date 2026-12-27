@@ -4718,6 +4718,88 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Wayside inns: a tile roof above four rooms, a light in one window and smoke only above a chimney', () => drawingGame()(function () {
+  for (const smoke of [0, 1]) for (let room = 0; room < 4; room++) {
+    const dots = [], at = (x, y) => dots[(y + 14) * 22 + x];
+    let foot;
+    const inn = provInnFront((x, y, w, h, c) => {
+      if (foot === undefined) { assert(c.startsWith('rgba')); return; }
+      assert(foot === 7 && x >= 0 && x + w <= 22 && y >= -14 && y + h <= foot);
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots[(j + 14) * 22 + i] = c;
+    }, b => { foot = b; }, 0, 0, q => q === 18 ? smoke : room / 4);
+    assert(foot === undefined && at(8, -11) === '#ffb454');
+    if (smoke) assert(at(inn.chimney, -14) === '#6a3422');
+    else assert(inn.chimney === null);
+    assert(inn.window === 4 + room * 5);
+    for (let i = 0; i < 4; i++) for (const u of [3, 4]) assert(at(u + i * 5, -4) === '#362019');
+    for (const u of [2, 9, 16]) assert(at(u, 3) === '#341d17');
+  }
+}));
+
+test('Wayside inns: the cup hangs above the horse and a trough stands clear of the hitching rail', () => drawingGame()(function () {
+  for (const horse of [0, 1]) for (let sign = 0; sign < 4; sign++) {
+    const stands = [];
+    let own;
+    provInnYard((x, y, w, h, c) => {
+      if (!own) { assert(c.startsWith('rgba')); return; }
+      assert(y + h <= own.foot);
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) own.dots.set(j * 40 + i, c);
+    }, b => {
+      if (b === undefined) own = null;
+      else stands.push(own = { foot: b, dots: new Map() });
+    }, 0, 0, q => q === 4 ? horse : sign / 4);
+    const [board, trough, rail, mount] = stands;
+    assert(!own && stands.length === 3 + horse && board.foot === 7 && board.dots.get(-4 * 40 + 24) === '#fff3bc');
+    assert(trough.foot === 12 && rail.foot === 12 && [...trough.dots.values()].includes('#ace1df'));
+    assert([...rail.dots.keys()].every(k => !trough.dots.has(k)));
+    if (horse) {
+      assert(mount.foot === 12 && mount.dots.has(8 * 40 + 18) && trough.dots.has(9 * 40 + 18));
+      assert([...mount.dots.keys()].every(k => !board.dots.has(k) && !trough.dots.has(k)));
+    }
+  }
+}));
+
+test('Wayside inns: the lamp hangs from its hook and its glow follows the glass as it swings', () => drawingGame()(function () {
+  const shifts = new Set();
+  for (const lit of [false, true]) for (const wind of [0, 0.3, 1]) for (let i = 0; i < 32; i++) {
+    const dots = [], halo = [];
+    provInnLamp((...a) => dots.push(a), (...a) => halo.push(a), 60, 40, i / 5, wind, lit);
+    const glass = dots.find(p => p[4] === (lit ? '#f8a629' : '#b37432'));
+    assert(dots[0][0] === 59 && glass && glass[0] >= 59 && glass[0] <= 61 && glass[1] === 43);
+    if (!wind) assert(glass[0] === 59);
+    if (lit) assert(halo.length === 1 && halo[0][0] === glass[0] + 1 && halo[0][1] === glass[1] + 1);
+    else assert(halo.length === 0);
+    shifts.add(glass[0]);
+  }
+  assert(shifts.size === 3);
+}));
+
+test('Wayside inns: all four lodging yards leave the road free, even where it bends behind the inn', () => drawingGame()(function () {
+  let road;
+  const ground = provGround;
+  provGround = function* (cv, band, se) { road = band; yield* ground(cv, band, se); };
+  try { newGame(); wildMap(); provLand(); } finally { provGround = ground; }
+  const inns = prov.marks.filter(m => m.name === $t('province.provLandSteps.DWELL.a_wayside_inn'));
+  let horses = 0, smoking = 0;
+  assert(inns.length === 4);
+  for (const { x, y, innLamp } of inns) {
+    const yard = prov.houses.filter(h => h.at.length && h.x0 >= x - 16 && h.x1 <= x + 44 && h.y0 >= y - 18 && h.y1 <= y + 12);
+    const hall = yard.find(h => h.base === y + 7 && h.x0 < innLamp && h.x1 > innLamp);
+    assert(hall && yard.filter(h => h.base === y + 7).length === 2);
+    const front = yard.filter(h => h.base === y + 12);
+    assert(front.length === 2 || front.length === 3);
+    if (front.length === 3) horses++;
+    const lights = prov.lights.filter(p => p.x > hall.x0 && p.x < hall.x1 && p.y === y - 4);
+    assert(lights.length === 1 && wildHash(lights[0].x, lights[0].y, 1330) >= 0.2);
+    smoking += prov.smokes.filter(p => p.x > hall.x0 && p.x < hall.x1 && p.y === hall.y0 - 1).length;
+    for (const h of yard) for (let k = 0; k < h.at.length; k += 4) {
+      const [u, v, w, d] = h.at.slice(k, k + 4);
+      for (let j = v; j < v + d; j++) for (let i = u; i < u + w; i++) assert(!road[j * WILD.W + i], 'road blocked at ' + i + ',' + j);
+    }
+  }
+  assert(horses === 2 && smoking === 3);
+}));
+
 test('Lime kilns: two hoops hold the tapering wall above the fire arch and below the open throat', () => drawingGame()(function () {
   for (const high of [0, 1]) {
     const dots = [], at = (x, y) => dots[14 * (y + 9) + x];
