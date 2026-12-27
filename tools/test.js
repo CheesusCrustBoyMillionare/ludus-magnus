@@ -6760,6 +6760,102 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Outlaw cache: the snow lies on the willow and stones, clear of the cross and the moving skin', () => drawingGame()(function () {
+  newGame();
+  const s = { id: 'cacheB', kind: 'cache', x: 1225, y: 1415 }, lit = prov.lit;
+  const slip = (dug, t) => {
+    const blocks = [];
+    provRobberCache({}, s, (x, y, w, h, c) => {
+      assert(w > 0 && h > 0 && x >= -25 && x + w <= 26 && y >= -20 && y + h <= 7);
+      assert(x + w <= -7 || x > 7 || y >= -12, 'clear of the clue and the seal');
+      assert(c !== '#8a2a20' && c !== '#efbf67' && c !== '#afffff');
+      blocks.push([x, y, w, h, c]);
+    }, t, dug);
+    assert(blocks.some(a => a[4] === '#89999f') === dug);
+    return JSON.stringify(blocks);
+  };
+  try {
+    prov.lit = null;
+    for (const dug of [false, true]) assert(slip(dug, 3.1) === slip(dug, 7.45));
+  } finally { prov.lit = lit; }
+}));
+
+test('Outlaw cache: the cross, skin and glint leave together, and the reeds stand through winter', () => drawingGame()(function () {
+  newGame();
+  const s = { id: 'cacheB', kind: 'cache', x: 1225, y: 1415 }, lit = prov.lit, se = prov.landSe, dark = provDark;
+  try {
+    provDark = () => 0;
+    for (const dug of [false, true]) for (prov.landSe = 0; prov.landSe < 4; prov.landSe++) {
+      prov.lit = [];
+      let cross = 0, skin = 0, glint = 0, tips = 0, leaves = 0;
+      provRobberCache({}, s, (x, y, w, h, c) => {
+        if (c === '#8a2a20') { cross++; assert(Math.abs(x + 1) === Math.abs(y + 6)); }
+        if (c === '#efbf67') skin++;
+        if (c === '#ffffeb') glint++;
+        if (c === '#efba62') tips++;
+        if (c === '#839c32' || c === '#d96319') leaves++;
+      }, 0.3, dug);
+      assert(cross === (dug ? 0 : 18) && skin === (dug ? 0 : 1) && glint === skin);
+      assert(tips === 3 && leaves === (prov.landSe === 3 ? 0 : 5));
+    }
+  } finally { prov.lit = lit; prov.landSe = se; provDark = dark; }
+}));
+
+test('Outlaw cache: a bead falls from the moving seam without crossing the stone', () => drawingGame()(function () {
+  newGame();
+  const swings = new Set(), drops = new Set();
+  for (const gust of [0, 1]) for (const rain of [0, 1]) for (let i = 0; i < 120; i++) {
+    let seam;
+    provOutlawSkin((x, y, w, h, c) => {
+      assert(x >= -18 && x + w <= -10 && y >= -14 && y + h <= 5);
+      if (c === '#efbf67') { seam = x + 3; swings.add(seam); }
+      if (c === '#afffff') { assert(x === seam); drops.add(y); }
+    }, i / 12, { gust, rain });
+  }
+  assert(swings.size === 3 && drops.size === 5);
+}));
+
+test('Outlaw cache: the march corners allow for the willow only once the stones can be seen', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), s = { id: 'cacheB', kind: 'cache', x: 1225, y: 1415 }, path = prov.path;
+  G.field = { x: s.x - 30, y: s.y - 110 }; M.chain.word = 1; wildMark(s.id, 'dig');
+  try {
+    prov.path = [{ x: s.x, y: s.y }];
+    for (const seen of [false, true]) {
+      M.fog.fill(seen ? 255 : 0);
+      const corners = [];
+      provMarchInk({}, 0, (x, y, w, h, c) => { if (c === '#fff2ae') corners.push(x - s.x); }, () => true, [s]);
+      const r = seen ? 31 : 14;
+      assert(corners.join() === [-r, -r, r, r].join());
+    }
+  } finally { prov.path = path; }
+}));
+
+test('Outlaw cache: leaving keeps the word, digging once leaves the other cache and its relic alone', () => drawingGame()(function () {
+  newGame();
+  G.tally.wins = 1; assert(wildEnter());
+  const M = wildMap(), a = siteById('cacheA'), b = siteById('cacheB'), lit = prov.lit, skin = provOutlawSkin, chest = provEmptyCache;
+  M.chain.map = M.chain.word = 1;
+  for (const s of [a, b]) { wildMark(s.id, 'dig'); M.seen[s.id] = true; }
+  const picture = () => {
+    const before = JSON.stringify(G), calls = [];
+    prov.lit = [];
+    provOutlawSkin = (R, t, air) => { calls.push('skin'); skin(R, t, air); };
+    provEmptyCache = (R, iron) => { assert(iron); calls.push('chest'); chest(R, iron); };
+    for (const s of [a, b]) provIcon({ globalAlpha: 1, fillRect() {} }, s, 4, siteDone(s));
+    assert(calls.join() === (siteDone(b) ? 'chest' : 'skin'));
+    assert(siteShown(b) && siteLive(a) && M.marks.cacheA && JSON.stringify(G) === before);
+  };
+  try {
+    const n = M.relics.length;
+    assert(wildVisit(b)); answerEvent(1);
+    assert(siteLive(b) && M.marks.cacheB && M.relics.length === n); picture();
+    assert(wildVisit(b)); answerEvent(0);
+    assert(siteDone(b) && !M.marks.cacheB && M.chain.word === 2 && M.chain.map === 1);
+    assert(!wildVisit(b) && M.relics.length === n); picture();
+  } finally { prov.lit = lit; provOutlawSkin = skin; provEmptyCache = chest; }
+}));
+
 test('Robber map: the dotted trail leads to the red cross, and the emptied chest has its own outline', () => drawingGame()(function () {
   newGame();
   const s = { id: 'cacheA', kind: 'cache', x: 405, y: 625 }, lit = prov.lit;
