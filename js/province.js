@@ -2561,6 +2561,64 @@ function provTimberYard(P, house, x, y, v) {
   house();
 }
 
+// Turf and loose earth keep the air out of a charcoal clamp.
+// Only the little draught holes round the foot show the fire.
+function provCharcoalClamp(P, house, x, y, v) {
+  const r = 7 + Math.floor(v(1) * 2), vent = x + 1 + r;
+  P(x, y + 7, r * 2 + 4, 4, 'rgba(35,25,20,.4)');
+  for (let i = 0; i < 10; i++) P(x + Math.floor(v(30 + i) * r * 2), y + 9 + Math.floor(v(40 + i) * 3), 2, 1, i % 3 ? 'rgba(38,32,28,.62)' : 'rgba(202,184,153,.52)');
+  house(y + 9);
+  for (let j = 0; j < 8; j++) {
+    const w = r - [4, 3, 2, 1, 1, 0, 0, 0][j], left = vent - w, t = y + 1 + j;
+    P(left, t, w * 2, 1, j < 3 ? '#514234' : '#332b27');
+    P(left, t, w + 1, 1, j < 3 ? '#80694b' : '#54463a');
+    P(left, t, 1, 1, j < 5 ? '#a58b62' : '#75604b');
+    P(vent + w - 2, t, 2, 1, '#211d1b');
+    P(left + 1 + Math.floor(v(12 + j) * (w - 1)), t, 2, 1, j < 3 ? '#5d6738' : '#41372f');
+  }
+  // The crown is capped with sods, drawn back from the smoke hole.
+  P(vent - 3, y, 6, 1, '#827547'); P(vent - 3, y, 2, 1, '#c0a05b');
+  P(vent - 1, y, 2, 1, '#211c19'); P(vent - 2, y + 1, 4, 1, '#453728');
+  P(vent - 5, y + 2, 3, 1, '#919047'); P(vent + 2, y + 2, 3, 2, '#414c2a');
+  // Two poles keep the covering in place. A little of the fire
+  // shows through the bank on one side as well as at the mouth.
+  for (const side of [-1, 1]) {
+    const u = vent + side * (r - 4) - (side > 0 ? 1 : 0);
+    for (let i = 0; i < 3; i++) {
+      P(u + side * i, y + 3 + i * 2, 1, 2, side < 0 ? '#cb955c' : '#926140');
+      P(u + side * i + 1, y + 3 + i * 2, 1, 2, '#35251e');
+    }
+    P(u, y + 3, 1, 1, '#ecc784');
+  }
+  const hole = vent + (v(3) > 0.7 ? 2 : -3);
+  P(hole, y + 5, 1, 2, '#211918'); P(hole, y + 6, 1, 1, '#f78229');
+  P(vent - 2, y + 5, 3, 1, '#75614b'); P(vent - 3, y + 7, 6, 2, '#1e1917');
+  P(vent - 2, y + 6, 4, 1, '#29221c'); P(vent - 2, y + 7, 3, 1, '#913b22');
+  P(vent - 2, y + 8, 4, 1, '#f26a21'); P(vent - 1, y + 8, 2, 1, '#ffd566');
+  house();
+  return vent;
+}
+
+// Split cordwood dries between stakes. The fresh cuts are pale
+// against the bark, with the last row shorter than the rest.
+function provCordwood(P, house, x, y, v) {
+  P(x - 1, y + 10, 11, 1, 'rgba(42,21,9,.36)');
+  house(y + 10);
+  for (let j = 0; j < 3; j++) {
+    const t = y + 8 - 2 * j, n = j === 2 ? 2 : 3, start = x + (j === 2 ? 1 + Math.floor(v(6) * 2) : 0);
+    P(start, t, n * 3, 2, '#47291b');
+    for (let i = 0; i < n; i++) {
+      const u = start + i * 3;
+      P(u, t, 3, 1, '#a46030'); P(u, t, 2, 1, v(20 + i + j * 3) < 0.5 ? '#ffd488' : '#edaa59');
+      P(u, t + 1, 1, 1, '#a65c29');
+    }
+  }
+  for (const u of [x - 1, x + 9]) {
+    P(u, y + 5, 1, 5, '#61341d'); P(u, y + 4, 1, 1, '#e7b268');
+  }
+  house();
+}
+
 // Worn limestone with a band of red facing the road. Poppies grow
 // between the stones in spring and summer, hips linger into autumn.
 function provHomeVerge(R, house, x, cx, foot, se, stone) {
@@ -4125,8 +4183,8 @@ function* provLandSteps(fresh, se) {
       const coat = provTreeSeason(kind, se, h(cx, cy, 2401), early);
       if (!solid) {
         const { wd, up } = provTreeSize(kind, sz);
-        // A tree rooted in the woodcutter's yard and hanging over
-        // the block has been cut for the stack. Its stump remains.
+        // Trees hanging over the chopping block or the charcoal
+        // clamp have gone into the woodpile. Their stumps remain.
         if (timberYards.some(m => cx >= m.x && cx < m.x + 24 && cy > m.y + 10 && cy - up < m.y + 8)) {
           R(cx - 2, cy + 1, 6, 1, 'rgba(41,23,12,.3)');
           R(cx - 2, cy, 5, 1, '#57311b'); R(cx - 1, cy - 1, 3, 2, '#8b4724');
@@ -4521,7 +4579,15 @@ function* provLandSteps(fresh, se) {
         if (cabin.chimney !== null) fresh.smokes.push({ x: P.at(cabin.chimney), y: cabin.smokeY });
       }
     }],
-    [3, $t('province.provLandSteps.DWELL.a_charcoal_burners_clamp'), (tx, ty) => on(FO)(tx, ty) || edgeOfWood(tx, ty), (x, y, P, v) => { const rw = 5 + Math.floor(v(1) * 2); P(x + 3 - 1, y + 9, rw * 2 + 3, 2, 'rgba(0,0,0,.25)'); house(y + 9); for (let i = 0; i < 6; i++) { const w = Math.round(rw * Math.sqrt(1 - (i * i) / 40)); P(x + 3 + rw - w, y + 8 - i, w * 2, 1, i % 3 === 2 ? '#4a4038' : '#3a322c'); } P(x + 3 + rw - 1, y + 8, 2, 1, '#d8742a'); house(); if (!solid) fresh.smokes.push({ x: P.at(x + 3 + rw), y: y + 2 }); P(x + 6 + rw * 2, y + 6, 6, 3, '#6b4f2c'); P(x + 6 + rw * 2, y + 6, 6, 1, '#8a6a3a'); if (v(2) > 0.4) cot(P, v, x + 14 + rw, y + 1, { w: 5, h: 3, roof: 'turf', wall: '#7a5a34', smoke: false }); }],
+    [3, $t('province.provLandSteps.DWELL.a_charcoal_burners_clamp'), (tx, ty) => on(FO)(tx, ty) || edgeOfWood(tx, ty), (x, y, P, v) => {
+      const vent = provCharcoalClamp(P, house, x, y, v);
+      if (v(2) > 0.4) cot(P, v, vent + 11, y + 1, { w: 5, h: 3, roof: 'turf', wall: '#7a5a34', smoke: false });
+      provCordwood(P, house, vent + 9, y, v);
+      if (!solid) {
+        timberYards.push({ x, y });
+        fresh.smokes.push({ x: P.at(vent), y, clamp: true });
+      }
+    }],
     [4, $t('province.provLandSteps.DWELL.a_fishermans_hut'), (tx, ty) => on([T_SAND, T_GRASS])(tx, ty) && at(tx, ty) === T_SAND, (x, y, P, v) => { const c = cot(P, v, x + 2, y, { w: 6 + Math.floor(v(1) * 2), h: 4, roof: 'reed', wall: '#b89a6a', smoke: false }); P(x + 2, y + 4, 1, 4, '#5a4326'); P(x + 1 + c.w, y + 4, 1, 4, '#5a4326'); P(x + 4, y + 4, 1, 3, '#5a4326'); const nx = x + 5 + c.w; P(nx, y + 2, 1, 7, '#6b4f2c'); P(nx + 7, y + 2, 1, 7, '#6b4f2c'); for (let q = 0; q < 3; q++) P(nx + 1, y + 3 + q * 2, 6, 1, 'rgba(232,226,208,.7)'); for (let q = 0; q < 3; q++) P(nx + 2 + q * 2, y + 3, 1, 5, 'rgba(232,226,208,.5)'); if (v(2) > 0.4) { P(x + 3, y + 10, 8, 2, '#6b4f2c'); P(x + 4, y + 9, 6, 1, '#8a6a3a'); } }],
     [3, $t('province.provLandSteps.DWELL.a_mill_on_the_water'), (tx, ty) => on(GR)(tx, ty) && wet(at(tx + 3, ty)) && !wet(at(tx + 3, ty - 3)), (x, y, P, v) => { const c = cot(P, v, x + 2, y, { w: 10 + Math.floor(v(1) * 3), h: 7 }); const wx = x + 3 + c.w; house(y + 8); P(wx, y, 8, 8, '#5a4326'); P(wx + 1, y + 1, 6, 6, '#6fa8c8'); P(wx + 3, y, 2, 8, '#7a5a34'); P(wx, y + 3, 8, 2, '#7a5a34'); P(wx + 3, y + 3, 2, 2, '#3a2a1c'); house(); P(wx, y + 8, 8, 1, '#e6f3fa'); if (v(2) > 0.5) { P(x - 2, y + 6, 4, 3, '#e8dcc0'); P(x - 2, y + 6, 4, 1, '#f4ecd8'); } }],
     [3, $t('province.provLandSteps.DWELL.a_windmill'), (tx, ty) => on([T_HILL, T_GRASS])(tx, ty) && [[0, 1], [1, 1], [-1, 0], [3, 0]].some(([dx, dy]) => at(tx + dx, ty + dy) === T_HILL), (x, y, P, v) => { const tw = v(1) > 0.5 ? '#d8cdb6' : '#b8ab94'; P(x + 3, y + 9, 12, 2, 'rgba(0,0,0,.22)'); house(y + 9); for (let i = 0; i < 15; i++) { const w = 5 + Math.floor(i / 5); P(x + 9 - w + (w >> 1), y - 6 + i, w, 1, tw); P(x + 9 - w + (w >> 1), y - 6 + i, 1, 1, tint(tw, 1.1)); } P(x + 6, y - 9, 6, 3, v(2) > 0.5 ? '#a8482a' : '#6b4f2c'); P(x + 8, y + 6, 2, 3, '#3a2416'); const hx = x + 8, hy = y - 5; P(hx - 1, hy - 1, 3, 3, '#5a4326'); P(hx, hy, 1, 1, '#3a2a1c'); house(); }],
@@ -6637,6 +6703,24 @@ function provTownLife(R, T, tx, ty, lit) {
     R(x + dx, y - 3, 1, 2, '#60301a'); R(x + dx, y - 5 - f, 1, 2 + f, '#ff8d16'); R(x + dx, y - 4, 1, 1, '#fff8ab');
   }
 }
+// The clamp breathes through a narrow hole. A slow roll of smoke
+// spreads as it rises. In a gust it trails close to the turf.
+function provClampSmoke(R, x, y, T, gust) {
+  const wind = Math.min(1, gust * 0.5 + provWind(x, y, T, gust) * (0.35 + 0.5 * gust));
+  const phase = (x + y * 3) * 0.013;
+  R(x - 1, y - 2, 2, 2, 'rgba(177,176,167,.68)');
+  for (let i = 0; i < 10; i++) {
+    const u = (T * 0.23 + phase + i / 10) % 1, curl = Math.sin(u * 10 - T * 1.6 + phase);
+    const w = 2 + Math.floor(7 * u), h = 3 + Math.floor(3 * u);
+    const drift = u * (4 + 20 * wind + curl * (5 - 3 * wind)), rise = u * (23 - wind * 14);
+    const left = x + Math.round(drift) - (w >> 1), top = y - Math.round(rise) - h;
+    const fade = (1 - u) * (1 - 0.38 * wind);
+    R(left, top, w, h, 'rgba(139,151,157,' + (fade * 0.62).toFixed(3) + ')');
+    R(left + (curl > 0 ? 1 : 0), top, w - 1, 1, 'rgba(246,240,222,' + (fade * 0.72).toFixed(3) + ')');
+    if (w > 3) R(left + (curl > 0 ? w : -2), top + 1, 2, h - 2, 'rgba(192,200,199,' + (fade * 0.48).toFixed(3) + ')');
+  }
+}
+
 // The first wisp comes straight out of the flue. Each one spreads and
 // thins as it rises, lying low over the tiles when the wind is up.
 function provTownSmoke(R, T, tx, ty, gust) {
@@ -11122,7 +11206,12 @@ function drawProvince(cv, T) {
       R(gx - 1, gy - 10, steep ? 1 : 2, steep ? 2 : 1, q % 3 ? '#b4d6ea' : '#e6f3fa'); if (q % 4 === 0) R(steep ? gx : gx + 2, steep ? gy - 8 : gy - 10, 1, 1, '#9ccbe8');
     }
   }
-  for (const sm of (prov.smokes || [])) if (inView(sm.x, sm.y, 30) && wildSeen(sm.x, sm.y)) smoke(sm.x, sm.y, 3);      // every hearth out in the country
+  for (const sm of (prov.smokes || [])) if (inView(sm.x, sm.y, sm.clamp ? 32 : 30) && wildSeen(sm.x, sm.y)) {
+    if (sm.clamp) {
+      provClampSmoke(R, sm.x, sm.y, T, gustNow);
+      if (lamps) provGlow(ctx, sm.x, sm.y + 8, 9, '255,130,52', (lamps * (0.05 + 0.008 * Math.sin(T * 3.7 + sm.x))).toFixed(3));
+    } else smoke(sm.x, sm.y, 3);
+  }
   // the smoke of a place stands up over it and can be seen a long way: thin and pale from a hearth, thick and dark
   // from the fires of a camp, and the more men in the camp the higher it goes
   for (const s of sites) { if (!inView(s.x, s.y, 80) || !wildSeen(s.x, s.y) || !siteShown(s) || siteDone(s)) continue;
