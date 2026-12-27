@@ -2671,6 +2671,101 @@ function provLimeKiln(P, house, x, y, v) {
   return top;
 }
 
+// Only the roof over the door is still on its timbers. Two bare rafters
+// stick out past the last course and one has fallen into the breach.
+function provFallenRoof(P, x, y, v, roof, snow) {
+  const [dark, light, ridge] = roof, end = v(1) > 0.5 ? 2 : 0;
+  P(x + 3, y - 9, 12 + end, 2, '#503623'); P(x + 4, y - 9, 12 + end, 1, '#916240');
+  P(x, y - 3, 13, 2, '#4a2d20'); P(x + 1, y - 2, 10, 1, '#825534');
+  const width = [9 + end, 8 + end, 8, 6, 8, 9];
+  for (let j = 0; j < 6; j++) {
+    const t = y - 8 + j, dx = 2 - (j >> 1);
+    P(x + 11 + dx, t, 2, 1, '#573621'); P(x + 11 + dx, t, 1, 1, '#b6814c');
+    if (j < 3) P(x + 13 + end + dx, t, 2, 1, '#503623');
+    const u = x + dx, w = width[j];
+    P(u, t, w, 1, j % 2 ? dark : light);
+    for (let a = 1; a < w; a += 3) if (v(10 + j * 3 + a) > 0.3) P(u + a, t, 1, 1, j % 2 ? light : ridge);
+  }
+  P(x + 3, y - 10, 8 + end, 1, ridge);
+  if (snow) {
+    P(x + 3, y - 10, 7 + end, 1, '#f6f2dd'); P(x + 2, y - 9, 4, 1, '#e3dfcd');
+    P(x + 1, y - 5, 4, 1, '#f6f2dd'); P(x + 1, y - 4, 2, 1, '#e3dfcd');
+  }
+}
+
+// The far wall can be seen through the empty door. Leave the bottom
+// of the opening clear for whoever walks between the two walls.
+function provFallenHouse(P, house, x, y, v, roof, stone, snow) {
+  P(x, y + 4, 23, 6, 'rgba(52,33,18,.28)'); P(x + 3, y + 4, 15, 4, 'rgba(38,25,16,.48)');
+  P(x + 4, y + 9, 5, 1, '#bca681');
+  house(y + 4);
+  P(x + 3, y - 2, 9, 6, '#493323'); P(x + 5, y + 1, 4, 3, '#302119');
+  P(x + 11, y, 3, 4, '#795f45'); P(x + 12, y, 2, 1, '#bda47b');
+  P(x + 14, y + 2, 5, 2, '#584431'); P(x + 15, y + 2, 3, 1, '#927552');
+  house();
+  // The fallen timber leans against the near wall.
+  house(y + 9);
+  for (let j = 0; j < 5; j++) {
+    P(x + 11 + j, y - 5 + 2 * j, 2, 3, '#51311e');
+    P(x + 12 + j, y - 5 + 2 * j, 1, 2, '#b08050');
+  }
+  P(x + 1, y - 2, 10, 5, '#917155'); P(x + 1, y - 1, 9, 3, stone);
+  P(x + 1, y + 2, 4, 7, '#87684d'); P(x + 1, y + 1, 3, 7, stone);
+  P(x + 8, y + 2, 3, 7, '#795d44'); P(x + 9, y + 2, 2, 6, stone);
+  P(x + 11, y + 5, 2, 4, '#94795c'); P(x + 11, y + 5, 2, 1, '#e5d2aa');
+  P(x + 3, y + 1, 7, 2, '#603c25'); P(x + 4, y + 1, 5, 1, '#ac7041');
+  for (const dx of [4, 8]) for (const t of [3, 5, 7]) P(x + dx, y + t, 1, 1, '#b59874');
+  P(x + 1, y + 4, 2, 1, '#b19979'); P(x + 2, y + 7, 1, 1, '#a08769');
+  P(x + 10, y, 1, 2, '#6f523a'); P(x + 9, y + 2, 1, 1, '#6f523a');
+  provFallenRoof(P, x, y, v, roof, snow);
+  // Ivy comes in through the eaves.
+  for (const [a, b] of [[0, -3], [2, -2], [1, 0], [1, 2], [3, -1], [-1, 1], [0, 3]]) {
+    P(x + a, y + b, 2, 2, '#405328'); P(x + a, y + b, 1, 1, '#9eba46');
+  }
+  house();
+  // The other end has lost its plaster down to the field stones.
+  house(y + 9);
+  const tall = v(6) > 0.5, top = tall ? -5 : -2;
+  for (const [dx, t] of [[15, 6], [17, tall ? 1 : 4], [19, top + 2], [21, top]]) {
+    P(x + dx, y + t, 2, 9 - t, '#866b50');
+    P(x + dx, y + t, 2, 1, snow ? '#f6f2dd' : '#eddbb6');
+    for (let j = t + 1; j < 8; j += 2) P(x + dx, y + j, 2, 1, j % 4 ? stone : '#b29a75');
+  }
+  P(x + 21, y + top + 1, 1, 5, stone); P(x + 22, y + top + 3, 1, 4, '#6f563e');
+  if (tall) {
+    P(x + 18, y + 1, 3, 4, '#402e24'); P(x + 18, y + 1, 1, 3, '#997450');
+    P(x + 18, y + 5, 4, 1, stone); P(x + 17, y, 4, 1, '#674329');
+  } else {
+    P(x + 20, y + 1, 1, 3, '#69533a'); P(x + 19, y + 3, 1, 2, '#69533a');
+  }
+  P(x + 18, y + 6, 3, 2, '#4e6630'); P(x + 19, y + 5, 2, 2, '#789039');
+  P(x + 19, y + 4, 1, 2, '#a2b653');
+  house();
+}
+
+// A knee-high length of wall and a scatter of roofing in the weeds.
+function provFallenYard(P, house, x, y, v, roof, snow) {
+  P(x - 4, y + 12, 8, 2, 'rgba(42,30,14,.24)'); P(x + 11, y + 13, 8, 2, 'rgba(42,30,14,.28)');
+  house(y + 13);
+  for (let j = 0; j < 3; j++) {
+    const u = x - 3 + j * 2, t = y + 9 + j;
+    P(u, t, 2, 4 - j, '#826347'); P(u, t, 2, 1, snow ? '#f6f2dd' : '#e1cda6');
+    P(u, t + 1, 1, 1, '#b09571');
+  }
+  P(x - 4, y + 11, 2, 2, '#4d6631'); P(x - 4, y + 10, 1, 2, '#839d42');
+  house();
+  house(y + 14);
+  for (const j of [0, 2, 3, 5]) {
+    const u = x + 10 + j * 2, h = 1 + Math.floor(v(31 + j) * 3);
+    P(u, y + 13 - h, 2, h + 1, '#795c45'); P(u, y + 13 - h, 2, 1, j % 2 ? roof[1] : '#eddcb6');
+  }
+  P(x + 12, y + 13, 3, 1, '#57351e'); P(x + 14, y + 12, 3, 1, '#79502b');
+  P(x + 16, y + 11, 3, 1, '#94663b'); P(x + 18, y + 10, 2, 1, '#653f21');
+  P(x + 8, y + 13, 1, 1, roof[1]); P(x + 23, y + 12, 2, 1, '#c6ad87');
+  P(x + 20, y + 12, 3, 2, '#52642f'); P(x + 21, y + 11, 1, 2, '#98ad50');
+  house();
+}
+
 // The farmhouse is whitewashed over a footing of field stone.
 // The vines come right up to the door and shade the lintel.
 function provVineHouse(P, house, x, y, v, se, grape) {
@@ -5283,6 +5378,13 @@ function* provLandSteps(fresh, se) {
     }
   };
   const fieldBarn = (x, y, P, v) => provFieldBarn(P, house, x, y, v, se);
+  const fallenYard = (x, y, P, v) => {
+    const reg = wildRegion(x, y), hill = reg === $t('province.provMarks.the_high_fells'), snow = se === 3 || hill;
+    const roof = hill ? ['#535052', '#76716e', '#b5aca0'] : reg === $t('province.provMarks.blackmere') ? ['#8b6431', '#b28a43', '#dfb767'] : ['#973e26', '#c15b30', '#ef9654'];
+    const stone = reg === $t('province.provMarks.the_salt_shore') ? '#f6e5bd' : hill ? '#c4b9a2' : '#dbc49d';
+    provFallenHouse(P, house, x, y, v, roof, stone, snow);
+    provFallenYard(P, house, x, y, v, roof, snow);
+  };
   const vineYard = (x, y, P, v, mark) => {
     const was = keep;
     keep = true;      // the vines have taken the colours of the season already
@@ -5350,7 +5452,7 @@ function* provLandSteps(fresh, se) {
     }
   };
   const dwell = (seed, ok, name, draw) => {
-    const ownYard = draw === innYard || draw === cellYard || draw === beeYard || draw === vineYard;
+    const ownYard = draw === innYard || draw === cellYard || draw === beeYard || draw === vineYard || draw === fallenYard;
     for (let n = 0; n < 5000; n++) {
       const tx = 4 + Math.floor(wildHash(n, seed, 1110) * (TW - 9)), ty = 4 + Math.floor(wildHash(seed, n, 1111) * (TH - 8));
       if (!ok(tx, ty) || Math.hypot(tx - tx0, ty - ty0) < 13) continue;
@@ -5473,7 +5575,7 @@ function* provLandSteps(fresh, se) {
     [2, $t('province.provLandSteps.DWELL.a_hermits_cell'), (tx, ty) => on([T_HILL, T_GRASS])(tx, ty) && [[0, -2], [1, -2], [2, -2], [1, -3]].some(([dx, dy]) => at(tx + dx, ty + dy) === T_PEAK) && ![1, 2, 3, 4].some(dy => [-2, -1, 0, 1, 2, 3, 4].some(dx => at(tx + dx, ty + dy) === T_PEAK)), cellYard],
     [3, $t('province.provLandSteps.DWELL.a_beekeepers_cottage'), (tx, ty) => on([T_MEADOW, T_GRASS])(tx, ty) && at(tx, ty) === T_MEADOW, beeYard],
     [3, $t('province.provLandSteps.DWELL.a_vineyard_house'), inReg(GR, [$t('province.provMarks.the_salt_shore'), $t('province.provMarks.the_quarry_hills'), $t('province.provMarks.the_home_fields')]), vineYard],
-    [4, $t('province.provLandSteps.DWELL.a_house_fallen_in'), on(GR), (x, y, P, v) => { const w = 9 + Math.floor(v(1) * 5), wc = v(2) > 0.5 ? '#b8ab94' : '#cdbd94'; P(x + 1, y + 8, w + 2, 2, 'rgba(0,0,0,.2)'); house(y + 9); P(x + 2, y + 2 + Math.floor(v(3) * 3), 1, 7, wc); P(x + 1 + w, y + 4 + Math.floor(v(4) * 3), 1, 5, wc); P(x + 2, y + 8, w, 1, wc); for (let q = 0; q < w; q += 2) if (v(5 + q) > 0.35) P(x + 2 + q, y + 2 + Math.floor(v(20 + q) * 4), 2, 6 - Math.floor(v(20 + q) * 4), tint(wc, 0.9)); P(x + 4, y + 6, 2, 3, '#2a1d12'); house(); for (let q = 0; q < 4; q++) P(x + 2 + Math.floor(v(30 + q) * w), y + 3 + Math.floor(v(34 + q) * 4), 2, 2, '#4c7f38'); for (let q = 0; q < 3; q++) P(x + 4 + w + q * 2, y + 8 - (q % 2), 2, 1, '#a39a8a'); if (v(6) > 0.5) { P(x + 3 + (w >> 1), y - 2, 1, 5, '#5a5046'); P(x + 4 + (w >> 1), y - 1, 2, 1, '#5a5046'); } }],
+    [4, $t('province.provLandSteps.DWELL.a_house_fallen_in'), on(GR), fallenYard],
   ];
   DWELL.forEach(([count, name, ok, draw], kn) => { for (let q = 0; q < count; q++) dwell(4000 + kn * 37 + q * 11, ok, name, draw); });
   // The aqueduct that waters the town. It takes its water where the river comes out of the mountains, far to the
@@ -8415,6 +8517,7 @@ function drawMarks(ctx, T, R, inView, night, smoke, light) {
   };
   for (const m of (prov.marks || [])) {
     if (!inView(m.x, m.y, 70) || !wildSeen(m.x + m.r, m.y)) continue;
+    if (m.dw && m.name === $t('province.provLandSteps.DWELL.a_house_fallen_in')) continue;      // no household or hearth left here
     // A single candle in the window. No farmyard or hearth here.
     if (m.cellLight !== undefined) {
       if (lit) {
