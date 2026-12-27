@@ -2402,6 +2402,91 @@ function provPen(R, x, y, pig, pair) {
   if (pair) provSmallStock(R, x + 3, y + 6, pig ? 'pig' : 'goat', true);
   provSmallStock(R, x + (pair ? 6 : 5), y + 7, pig ? 'pig' : 'goat', false); rail(y + 9);
 }
+// A hill hut is of rough stone with a roof of turf. One end
+// has a little shutter, and a crook leans against the gable.
+function provShepherdHut(P, house, x, y, v, se) {
+  const span = 2 + Math.floor(v(1) * 2), dx = x + 2 + Math.floor(v(17) * span);
+  const smoke = v(18) > 0.4, ridge = y - Math.floor(v(13) * 2), ch = x + 2 + Math.floor(v(19) * span);
+  const chalk = v(16) > 0.45, stone = chalk ? '#cabc98' : '#aca18c', light = chalk ? '#f7dfa9' : '#ddd3b5';
+  const dark = '#564333', wood = '#764926', gold = '#db9c54';
+  P(x - 2, y + 7, 13, 2, 'rgba(47,26,14,.28)');
+  P(x + 7, y + 4, 4, 3, 'rgba(47,26,14,.18)');
+  P(dx - 1, y + 7, 4, 1, light);
+  house(y + 7);
+  P(x - 1, y + 1, 10, 6, dark); P(x - 1, y + 2, 9, 4, stone);
+  P(x - 1, y + 2, 1, 4, light); P(x + 6, y + 2, 2, 4, '#8c7960');
+  for (let q = 0; q < 5; q++) {
+    P(x - 1 + q * 2, y + 6, 1, 1, q < 3 ? '#ac936c' : '#796551');
+    P(x + q + 2, y + 2 + Math.floor(v(30 + q) * 4), 1, 1, q % 2 ? light : '#8e7959');
+  }
+  P(dx - 1, y + 2, 4, 1, wood); P(dx, y + 3, 2, 4, '#321f18'); P(dx + 1, y + 4, 1, 3, '#60412b');
+  const wx = dx > x + 2 ? x : x + 6;
+  P(wx, y + 3, 2, 2, '#422c20'); P(wx, y + 3, 1, 2, gold); P(wx, y + 5, 2, 1, light);
+  // The turf overhangs the ends of the rafters.
+  P(x - 2, y, 12, 2, '#493322');
+  for (let i = 0; i < 4; i++) P(x - 1 + i * 3, y + 1, 1, 1, '#bc8b52');
+  P(x - 2, y, 12, 1, '#486031'); P(x - 1, ridge - 1, 10, y - ridge + 1, '#729043');
+  P(x + 6, ridge - 1, 3, y - ridge + 1, '#526b38');
+  P(x, ridge - 2, 8, 1, '#95ab51'); P(x + 1, ridge - 2, 4, 1, '#bdc45e');
+  if (!smoke && v(16) > 0.45) P(x + 2, ridge - 3, 4, 1, '#afbd62');
+  for (let q = 0; q < 4; q++) {
+    const u = x + q * 2 + Math.floor(v(36 + q) * 2);
+    P(u, ridge - 1, 1, 2, se < 2 ? '#8ca748' : '#c6a055');
+    if (v(40 + q) > 0.5 && (!smoke || u < ch - 1 || u > ch + 2)) P(u, ridge - 3, 1, 1, se < 2 ? '#d5ce75' : '#eac78b');
+  }
+  if (smoke) {
+    P(ch, ridge - 2, 2, 3, dark); P(ch, ridge - 2, 1, 2, '#c1ac88');
+    P(ch - 1, ridge - 2, 4, 1, '#4d3b2c'); P(ch - 1, ridge - 2, 2, 1, '#897661');
+  }
+  P(x - 2, y + 2, 1, 5, wood); P(x - 4, y + 1, 3, 1, gold); P(x - 4, y + 2, 1, 1, wood);
+  house();
+  return { door: dx + 1, chimney: smoke ? ch + 1 : null, smokeY: ridge - 3 };
+}
+
+// Each hurdle has two courses of willow woven round the uprights.
+// The gate is the space left beside the short hurdle nearest the hut.
+function provHurdle(P, house, x, foot, w) {
+  P(x, foot, w + 1, 1, 'rgba(53,32,12,.24)');
+  house(foot);
+  for (let i = 0; i < w; i++) {
+    const post = i === w - 1 || (i % 4 === 0 && i < w - 2);
+    if (post) {
+      P(x + i, foot - 4, 1, 4, '#593519'); P(x + i, foot - 4, 1, 1, '#f6d794');
+    }
+    P(x + i, foot - 2, 1, 1, post && i % 8 ? '#613818' : '#ad743c');
+    P(x + i, foot - 3, 1, 1, post && !(i % 8) ? '#734321' : i % 4 === 1 ? '#ce8c48' : '#e4b66e');
+  }
+  house();
+}
+
+function provShepherdPen(P, house, x, y, v) {
+  const w = 14 + Math.floor(v(2) * 2), end = x + w - 1;
+  P(x, y - 1, w, 11, 'rgba(122,87,36,.38)');
+  for (let i = 0; i < 13; i++) {
+    const u = x + 1 + Math.floor(v(100 + i) * (w - 3)), j = y + Math.floor(v(120 + i) * 9);
+    P(u, j, 2, 1, i % 3 ? 'rgba(229,205,112,.76)' : 'rgba(102,62,26,.58)');
+  }
+  P(x + 3, y + 8, 4, 4, 'rgba(125,76,32,.25)');
+  provHurdle(P, house, x, y, w);
+  for (const side of [x, end]) for (let j = 0; j < 9; j += 3) {
+    house(y + j + 3);
+    P(side, y + j, 1, 3, '#7d512b'); P(side, y + j, 1, 2, '#cb944b');
+    P(side, y + j - 1, 1, 1, '#f1cd86');
+    house();
+  }
+  const ewe = (u, foot, left) => {
+    house(foot);
+    provSmallStock(P, u, foot - 1, 'sheep', left);
+    P(u - 1, foot - 5, 2, 1, '#fff7e3');
+    house();
+  };
+  ewe(x + 3 + Math.floor(v(6) * 2), y + 4, v(3) < 0.5);
+  ewe(end - 3, y + 5, v(3) >= 0.5);
+  if (v(4) > 0.35) ewe(x + 8, y + 9, v(5) > 0.5);
+  provHurdle(P, house, x, y + 10, 3);
+  provHurdle(P, house, x + 7, y + 10, w - 7);
+}
+
 // Worn limestone with a band of red facing the road. Poppies grow
 // between the stones in spring and summer, hips linger into autumn.
 function provHomeVerge(R, house, x, cx, foot, se, stone) {
@@ -4336,7 +4421,14 @@ function* provLandSteps(fresh, se) {
   const inReg =(kinds, regs) => (tx, ty) => on(kinds)(tx, ty) && regs.includes(wildRegion(tx * 10 + 5, ty * 10 + 5));
   const edgeOfWood = (tx, ty) => on(GR)(tx, ty) && [[0, -1], [0, -2], [-1, 0], [3, 0], [1, -2]].some(([dx, dy]) => at(tx + dx, ty + dy) === T_FOREST);
   const DWELL = [
-    [5, $t('province.provLandSteps.DWELL.a_shepherds_hut'), (tx, ty) => on([T_HILL, T_GRASS])(tx, ty) && at(tx, ty) === T_HILL, (x, y, P, v) => { cot(P, v, x + 1, y + 3, { w: 5 + Math.floor(v(1) * 2), h: 4, roof: 'turf', wall: '#a89c88' }); const pw = 8 + Math.floor(v(2) * 4); P(x + 10, y + 2, pw, 1, '#a8a090'); P(x + 10, y + 9, pw, 1, '#a8a090'); P(x + 10, y + 2, 1, 8, '#c8c2b2'); P(x + 9 + pw, y + 2, 1, 4 + Math.floor(v(3) * 2), '#a8a090'); for (let q = 0; q < 1 + Math.floor(v(4) * 3); q++) { P(x + 12 + q * 2, y + 5 + (q % 2) * 2, 2, 1, '#f1ead8'); P(x + 12 + q * 2, y + 5 + (q % 2) * 2, 1, 1, '#3a2a1c'); } }],
+    [5, $t('province.provLandSteps.DWELL.a_shepherds_hut'), (tx, ty) => on([T_HILL, T_GRASS])(tx, ty) && at(tx, ty) === T_HILL, (x, y, P, v) => {
+      const hut = provShepherdHut(P, house, x, y, v, se);
+      provShepherdPen(P, house, x + 11, y, v);
+      if (!solid) {
+        fresh.lights.push({ x: P.at(hut.door), y: y + 5 });
+        if (hut.chimney !== null) fresh.smokes.push({ x: P.at(hut.chimney), y: hut.smokeY });
+      }
+    }],
     [5, $t('province.provLandSteps.DWELL.a_woodcutters_cabin'), edgeOfWood, (x, y, P, v) => { const c = cot(P, v, x + 2, y + 3, { wall: '#7a5a34', roof: v(1) > 0.5 ? 'shingle' : 'turf' }); for (let q = 1; q < c.hh; q += 2) P(x + 3, y + 3 + q, c.w - 2, 1, '#5a4326'); const px = x + 5 + c.w; P(px, y + 6, 5 + Math.floor(v(2) * 3), 3, '#8a6a3a'); for (let q = 0; q < 3; q++) P(px + 1 + q * 2, y + 7, 1, 1, '#c9a763'); P(px + 2, y + 10, 2, 2, '#6b4f2c'); P(px + 2, y + 10, 2, 1, '#c9a763'); if (v(3) > 0.5) { P(px + 4, y + 8, 1, 3, '#8a6a3a'); P(px + 4, y + 8, 2, 1, '#b8c0c8'); } }],
     [3, $t('province.provLandSteps.DWELL.a_charcoal_burners_clamp'), (tx, ty) => on(FO)(tx, ty) || edgeOfWood(tx, ty), (x, y, P, v) => { const rw = 5 + Math.floor(v(1) * 2); P(x + 3 - 1, y + 9, rw * 2 + 3, 2, 'rgba(0,0,0,.25)'); house(y + 9); for (let i = 0; i < 6; i++) { const w = Math.round(rw * Math.sqrt(1 - (i * i) / 40)); P(x + 3 + rw - w, y + 8 - i, w * 2, 1, i % 3 === 2 ? '#4a4038' : '#3a322c'); } P(x + 3 + rw - 1, y + 8, 2, 1, '#d8742a'); house(); if (!solid) fresh.smokes.push({ x: P.at(x + 3 + rw), y: y + 2 }); P(x + 6 + rw * 2, y + 6, 6, 3, '#6b4f2c'); P(x + 6 + rw * 2, y + 6, 6, 1, '#8a6a3a'); if (v(2) > 0.4) cot(P, v, x + 14 + rw, y + 1, { w: 5, h: 3, roof: 'turf', wall: '#7a5a34', smoke: false }); }],
     [4, $t('province.provLandSteps.DWELL.a_fishermans_hut'), (tx, ty) => on([T_SAND, T_GRASS])(tx, ty) && at(tx, ty) === T_SAND, (x, y, P, v) => { const c = cot(P, v, x + 2, y, { w: 6 + Math.floor(v(1) * 2), h: 4, roof: 'reed', wall: '#b89a6a', smoke: false }); P(x + 2, y + 4, 1, 4, '#5a4326'); P(x + 1 + c.w, y + 4, 1, 4, '#5a4326'); P(x + 4, y + 4, 1, 3, '#5a4326'); const nx = x + 5 + c.w; P(nx, y + 2, 1, 7, '#6b4f2c'); P(nx + 7, y + 2, 1, 7, '#6b4f2c'); for (let q = 0; q < 3; q++) P(nx + 1, y + 3 + q * 2, 6, 1, 'rgba(232,226,208,.7)'); for (let q = 0; q < 3; q++) P(nx + 2 + q * 2, y + 3, 1, 5, 'rgba(232,226,208,.5)'); if (v(2) > 0.4) { P(x + 3, y + 10, 8, 2, '#6b4f2c'); P(x + 4, y + 9, 6, 1, '#8a6a3a'); } }],

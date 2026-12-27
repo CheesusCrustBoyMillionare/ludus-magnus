@@ -4718,6 +4718,82 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Shepherd huts: the lamp is in the doorway and the flue is clear of the turf in every season', () => drawingGame()(function () {
+  for (let seed = 0; seed < 80; seed++) for (let se = 0; se < 4; se++) {
+    const v = i => wildHash(seed, i, 1113), dots = [], bases = [];
+    let foot;
+    const hut = provShepherdHut((x, y, w, h, c) => {
+      if (foot === undefined) return;
+      assert(y + h <= foot && w > 0 && h > 0 && c[0] === '#', 'a shadow or the step stands up');
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots[50 * j + i] = c;
+    }, y => { foot = y; if (y !== undefined) bases.push(y); }, 20, 20, v, se);
+    assert(foot === undefined && bases.length === 1 && bases[0] === 27);
+    assert(dots[25 * 50 + hut.door - 1] === '#321f18' && dots[25 * 50 + hut.door] === '#60412b');
+    assert(dots.includes(se < 2 ? '#8ca748' : '#c6a055'), 'bare roof');
+    assert((hut.chimney !== null) === (v(18) > 0.4));
+    if (hut.chimney !== null) {
+      const i = hut.smokeY * 50 + hut.chimney;
+      assert(!dots[i] && dots[i + 50] === '#4d3b2c', 'smoke from a tuft or open air');
+    }
+  }
+}));
+
+test('Shepherd huts: willow passes behind each alternate upright and the daylight between them is left alone', () => drawingGame()(function () {
+  for (const w of [3, 7, 8, 14, 15]) {
+    const dots = [];
+    let foot;
+    provHurdle((x, y, width, height, c) => {
+      if (foot === undefined) { assert(c.startsWith('rgba')); return; }
+      assert(foot === 10 && y + height <= 10 && x >= 0 && x + width <= w);
+      for (let v = y; v < y + height; v++) dots[v * 20 + x] = c;
+    }, y => { foot = y; }, 0, 10, w);
+    assert(foot === undefined && dots[180] && dots[180 + w - 1]);
+    for (let x = 0; x < w; x++) {
+      assert(dots[140 + x] && dots[160 + x], 'a break in the weave');
+      if (!dots[120 + x]) assert(!dots[180 + x], 'closed the space below the willow');
+    }
+    if (w >= 7) assert(dots[140] === '#734321' && dots[164] === '#613818');
+  }
+}));
+
+test('Shepherd huts: the sheep have feet of their own and the front hurdles leave an open gate', () => drawingGame()(function () {
+  for (const a of [0.12, 0.88]) {
+    const sheep = [], gate = new Set();
+    let foot;
+    provShepherdPen((x, y, w, h, c) => {
+      if (foot === undefined) return;
+      assert(y + h <= foot && x >= 0 && x + w <= 15, 'beyond the pen');
+      if (c === '#fff7e3') sheep.push(foot);
+      if (foot === 10) for (let i = x; i < x + w; i++) gate.add(i);
+    }, y => { foot = y; }, 0, 0, () => a);
+    assert(foot === undefined && sheep.join() === (a < 0.35 ? '4,5' : '4,5,9'));
+    assert(gate.has(2) && gate.has(7) && [3, 4, 5, 6].every(x => !gate.has(x)));
+  }
+}));
+
+test('Shepherd huts: the five hillside yards face both ways and keep their doors, chimneys and the way up from the fold', () => (paintedLand || drawingGame())(function () {
+  if (!prov.land) { newGame(); wildMap(); provLand(); }
+  const huts = prov.marks.filter(m => m.name === $t('province.provLandSteps.DWELL.a_shepherds_hut'));
+  assert(huts.length === 5 && huts.some(m => m.fl) && huts.some(m => !m.fl));
+  for (const [i, { x, y, fl }] of huts.entries()) {
+    const v = q => wildHash(4000 + i * 11, q, 1113), at = dx => x + (fl ? 24 - dx : dx);
+    const span = 2 + Math.floor(v(1) * 2), lamp = at(3 + Math.floor(v(17) * span));
+    assert(prov.lights.filter(l => l.x === lamp && l.y === y + 5).length === 1, 'lamp at the wrong end');
+    const smoke = prov.smokes.filter(s => Math.abs(s.x - lamp) < 4 && Math.abs(s.y - y) < 6);
+    assert(smoke.length === (v(18) > 0.4 ? 1 : 0));
+    if (smoke.length) assert(smoke[0].x === at(3 + Math.floor(v(19) * span)) && smoke[0].y === y - 3 - Math.floor(v(13) * 2));
+    const here = prov.houses.filter(h => h.x0 >= x - 4 && h.x1 <= x + 28 && h.y0 >= y - 4 && h.y1 <= y + 10 && h.at.length);
+    const wall = here.find(h => h.base === y + 7 && h.x0 < lamp && h.x1 > lamp);
+    assert(wall && here.filter(h => h.base === y + 10).length === 2, 'lost the hut or its gate');
+    for (const h of here) for (let j = 0; j < h.at.length; j += 4) {
+      const [u, t, w, ht] = h.at.slice(j, j + 4);
+      for (let yy = t; yy < t + ht; yy++) for (let xx = u; xx < u + w; xx++) assert(prov.wetLieM(xx, yy) <= 0, 'yard in water');
+    }
+  }
+  const route = tradeWays().flock, last = route.pts[route.pts.length - 1];
+  assert(huts.some(m => m.x + 14 === last.x && m.y + 18 === last.y), 'the flock no longer reaches a hut');
+}));
+
 test('Long Meadows: each rick and pair of sheaves stands on its own foot, with the shadow left on the ground', () => drawingGame()(function () {
   for (const rick of [true, false]) for (const d of [-1, 1]) for (let se = 0; se < 4; se++) {
     const rows = new Set(), dots = [];
