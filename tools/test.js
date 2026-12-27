@@ -4718,6 +4718,79 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Charcoal clamps: earth covers the fire, with the crown open and a draught hole to one side', () => drawingGame()(function () {
+  for (let seed = 0; seed < 80; seed++) {
+    const v = i => wildHash(seed, i, 1113), dots = [], at = (x, y) => dots[40 * y + x];
+    let foot, steps = 0;
+    const vent = provCharcoalClamp((x, y, w, h, c) => {
+      if (foot === undefined) { assert(c.startsWith('rgba')); return; }
+      assert(foot === 19 && y + h <= foot && w > 0 && h > 0 && c[0] === '#');
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots[40 * j + i] = c;
+    }, y => { foot = y; if (y !== undefined) steps++; }, 10, 10, v);
+    assert(steps === 1 && foot === undefined && vent === 18 + Math.floor(v(1) * 2));
+    assert(at(vent - 1, 10) === '#211c19' && at(vent, 10) === '#211c19' && !at(vent, 9));
+    assert(at(vent, 18) === '#ffd566' && dots.filter(c => c === '#f78229').length === 1);
+    let width = 0;
+    for (let y = 10; y < 19; y++) {
+      const row = dots.slice(40 * y, 40 * (y + 1)), n = row.filter(Boolean).length;
+      assert(n >= width && row.slice(vent - n / 2, vent + n / 2).filter(Boolean).length === n, 'a break in the bank');
+      width = n;
+    }
+  }
+}));
+
+test('Charcoal clamps: cordwood has a foot of its own with two stakes and eight cut ends', () => drawingGame()(function () {
+  for (const a of [0.2, 0.8]) {
+    let foot;
+    const dots = [];
+    provCordwood((x, y, w, h, c) => {
+      if (foot === undefined) { assert(c.startsWith('rgba')); return; }
+      assert(foot === 20 && y + h <= foot && x >= 9 && x + w <= 20);
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots[j * 30 + i] = c;
+    }, y => { foot = y; }, 10, 10, () => a);
+    assert(foot === undefined && dots.filter(c => c === '#e7b268').length === 2);
+    for (const [row, n] of [[14, 2], [16, 3], [18, 3]]) {
+      const ends = dots.slice(row * 30, (row + 1) * 30).filter(c => c === '#ffd488' || c === '#edaa59');
+      assert(ends.length === n * 2, 'lost a piece of wood');
+    }
+  }
+}));
+
+test('Charcoal clamps: the smoke stays on the vent and trails low in a gale', () => drawingGame()(function () {
+  const plume = (T, gust) => {
+    const dots = [];
+    provClampSmoke((...p) => dots.push(p), 100, 80, T, gust);
+    assert(dots.every(([x, y, w, h, c]) => [x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && y + h <= 80 && c.startsWith('rgba')));
+    assert(dots.some(([x, y, w, h]) => x <= 99 && x + w >= 101 && y + h === 80), 'smoke adrift');
+    return dots;
+  };
+  const height = d => 80 - Math.min(...d.map(p => p[1])), reach = d => Math.max(...d.map(p => p[0] + p[2])) - 100;
+  let last;
+  for (let i = 0; i < 40; i++) {
+    const calm = plume(i / 4, 0), gust = plume(i / 4, 1);
+    assert(height(calm) > height(gust) && reach(gust) > reach(calm), 'smoke does not bend with the wind');
+    assert(reach(gust) <= 32 && height(calm) <= 32, 'smoke cut short at the edge of the view');
+    assert(JSON.stringify(calm) !== last, 'smoke stood still');
+    last = JSON.stringify(calm);
+  }
+}));
+
+test('Charcoal clamps: all three clearings have a single plume, a mound and a stack to pass behind', () => (paintedLand || drawingGame())(function () {
+  if (!prov.land) { newGame(); wildMap(); provLand(); }
+  const yards = prov.marks.filter(m => m.name === $t('province.provLandSteps.DWELL.a_charcoal_burners_clamp'));
+  const plumes = prov.smokes.filter(s => s.clamp);
+  assert(yards.length === 3 && plumes.length === yards.length && yards.some(m => m.fl) && yards.some(m => !m.fl));
+  for (const [i, { x, y, fl }] of yards.entries()) {
+    const vent = 8 + Math.floor(wildHash(4074 + i * 11, 1, 1113) * 2), at = u => x + (fl ? 24 - u : u);
+    assert(plumes.some(s => s.x === at(vent) && s.y === y), 'smoke at the wrong end');
+    const stands = (u, foot) => prov.houses.find(h => h.base === y + foot && h.x0 < at(u) && h.x1 > at(u));
+    const mound = stands(vent, 9), stack = stands(vent + 13, 10);
+    assert(mound && stack && mound.y0 === y && stack.y0 === y + 4);
+    assert(mound.x1 <= stack.x0 || stack.x1 <= mound.x0, 'wood in the fire');
+    assert(!prov.overs.some(o => o.tree && o.x0 < at(vent) && o.x1 > at(vent) && o.base > y + 10 && o.y0 < y + 8), 'tree across the vent');
+  }
+}));
+
 test('Woodcutters: the logs stop at the door and the smoke rises from the cap, on turf, shingles and snow', () => drawingGame()(function () {
   for (let seed = 0; seed < 120; seed++) for (const snow of [false, true]) {
     const v = i => wildHash(seed, i, 1113), dots = [], at = (x, y) => dots[y * 40 + x];
