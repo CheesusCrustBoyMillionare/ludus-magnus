@@ -6760,6 +6760,138 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Wise women: the hut, rail and soil hold still under snow while the flowers come and go', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit, season = prov.landSe;
+  try {
+    const s = { x: 355, y: 405 }, v = () => 0.7;
+    const still = (t, done, flip) => {
+      const blocks = [];
+      prov.lit = null;
+      provHealerSite({}, s, (x, y, w, h, c) => {
+        const u = flip ? -x - w : x;
+        assert(u >= -5 && u + w <= 39 && y >= -49 && y + h <= 29);
+        blocks.push([u, y, w, h, c]);
+      }, 33, v, t, done, flip);
+      return JSON.stringify(blocks);
+    };
+    prov.landSe = 0;
+    const spring = still(3.1, false, false);
+    prov.landSe = 3;
+    assert(spring === still(7.45, true, true));
+    prov.lit = [];
+    for (const inlet of [false, true]) for (let se = 0; se < 4; se++) {
+      const tips = [], leaves = [];
+      provHealerBeds((x, y, w, h, c) => {
+        if (['#ebb1ff', '#ffe15b', '#ff712c'].includes(c)) tips.push(y);
+        if (c === '#c9e8a0') leaves.push(y);
+      }, inlet, v, se, false);
+      assert(leaves.length === (inlet ? 3 : 5) && tips.length === (se === 3 ? 0 : inlet ? 2 : 3));
+    }
+  } finally { prov.lit = lit; prov.landSe = season; }
+}));
+
+test('Wise women: the pestle lifts and comes down, the healer pauses and the herbs stir on the rack', () => drawingGame()(function () {
+  const lit = prov.lit, person = vilPerson, faces = new Set(), ends = new Set(), sway = new Set();
+  const ctx = { globalAlpha: 1, fillRect() {} };
+  try {
+    prov.lit = [];
+    vilPerson = (c, x, y, o) => { assert(o.long && o.town); faces.add(o.face); person(c, x, y, o); };
+    for (let i = 0; i < 100; i++) {
+      let bowl = 0, ties = 0;
+      provWiseWoman(ctx, (x, y, w, h, c) => {
+        if (c === '#efdfbf') { assert(x === 1 && w === 5 && y === -2); bowl++; }
+        if (c === '#50311c') { assert(x === 4); ends.add(y + h); }
+      }, { x: 355, y: 405 }, 0, i / 20);
+      provHealerRack((x, y, w, h, c) => {
+        if (c === '#a53329') ties++;
+        if (c === '#735077') sway.add(x);
+      }, true, i / 20, false, 1);
+      assert(bowl === 1 && ties === 3);
+    }
+    assert(faces.has('down') && faces.has('right') && sway.size === 2);
+    assert(ends.has(-2) && ends.has(-3) && ends.has(-4));
+  } finally { prov.lit = lit; vilPerson = person; }
+}));
+
+test('Wise women: the light falls between the two panes as the healer goes indoors', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit, dark = provDark, ctx = { globalAlpha: 0.7, fillRect() {} };
+  try {
+    for (const [x, y, lamp] of [[195, 1135, 3], [355, 405, 6]]) for (const night of [0, 0.25, 0.32, 0.85]) {
+      prov.lit = []; provDark = () => night;
+      const panes = [], bowl = [];
+      provHealerSite(ctx, { x, y }, (u, j, w, h, c) => {
+        if (c === '#fff6a5') { assert(j === -1); panes.push(u); }
+        if (c === '#efdfbf') bowl.push(ctx.globalAlpha);
+      }, 1, () => 0.4, 11, false, false);
+      if (night > 0.3) {
+        assert(panes.length === 2 && panes[0] === lamp - 1 && panes[1] === lamp + 1);
+        assert(prov.lit.length === 3 && prov.lit[0] === x + lamp && prov.lit[1] === y - 1 && prov.lit[2] === 11);
+      } else assert(!panes.length && !prov.lit.length);
+      assert(ctx.globalAlpha === 0.7 && bowl.length === (night < 0.36 ? 1 : 0));
+      if (night && bowl.length) assert(bowl[0] > 0 && bowl[0] < 0.7);
+    }
+  } finally { prov.lit = lit; provDark = dark; }
+}));
+
+test('Wise women: every garden is on dry land and the visit seal leaves the healer and her plants clear', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), seed = M.seed, lit = prov.lit, dark = provDark, seen = new Set();
+  const woman = provWiseWoman, beds = provHealerBeds, ctx = { globalAlpha: 1, fillRect() {} };
+  let s, count;
+  function check(x, y, w, h) {
+    assert(x + w <= 10 || x > 20 || y > 1 || y + h <= -9, 'seal at ' + s.id);
+    for (let u = x; u < x + w; u++) assert(wildTile(s.x + u, s.y + y + h - 1) !== T_WATER, s.id);
+  }
+  try {
+    provDark = () => 0; prov.lit = [];
+    provWiseWoman = (c, L, site, x, t) => { check(x - 4, -10, 10, 16); count++; woman(c, L, site, x, t); };
+    provHealerBeds = (L, inlet, v, se, done) => { count++; beds(check, inlet, v, se, done); };
+    for (let n = 1; n <= 150 && seen.size < 40; n++) {
+      M.seed = n;
+      for (s of wildSites()) if (s.kind === 'healer' && !seen.has(s.id)) {
+        seen.add(s.id);
+        count = 0;
+        provIcon(ctx, s, 3, true);
+        assert(count === 2);
+      }
+    }
+    assert(seen.size === 40);
+  } finally { M.seed = seed; prov.lit = lit; provDark = dark; provWiseWoman = woman; provHealerBeds = beds; }
+}));
+
+test('Wise women: she cuts the flowers and lays out linen only when the party takes treatment', () => drawingGame()(function () {
+  newGame();
+  G.tally.wins = 1; G.denarii = 1000;
+  assert(wildEnter());
+  const lit = prov.lit, season = prov.landSe, ctx = { globalAlpha: 1, fillRect() {} };
+  const [first, other] = wildSites().filter(s => s.kind === 'healer');
+  function picture(s, paid) {
+    const before = JSON.stringify(G);
+    let linen = false, tall = false, flowers = 0;
+    provHealerSite(ctx, s, (x, y, w, h, c) => {
+      if (c === '#fff6d8') linen = true;
+      if (c === '#ebb1ff') { flowers++; if (x < 21 && y < 2) tall = true; }
+    }, 3, () => 0.6, 7, siteDone(s), false);
+    assert(linen === paid && tall === !paid && flowers > 0);
+    assert(siteDone(s) === paid && JSON.stringify(G) === before);
+  }
+  try {
+    prov.lit = []; prov.landSe = 0;
+    const g = G.roster[0];
+    g.injury = 3; g.hp = 1;
+    picture(first, false);
+    assert(wildVisit(first)); answerEvent(1);
+    assert(siteLive(first) && g.injury === 3);
+    picture(first, false);
+    assert(wildVisit(first)); answerEvent(0);
+    assert(!siteLive(first) && !g.injury && g.hp === maxHp(g));
+    picture(first, true);
+    picture(other, false);
+  } finally { prov.lit = lit; prov.landSe = season; }
+}));
+
 test('Hidden hamlets: the roofs and the hearth stand still while the men, windows and smoke change', () => drawingGame()(function () {
   newGame();
   const lit = prov.lit, dark = provDark;
