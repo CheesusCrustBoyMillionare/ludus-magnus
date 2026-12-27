@@ -2701,6 +2701,74 @@ function provMillTurn(R, x, y, T) {
   R(x + 5 + (phase >> 1), y + 6 - Math.round(2 * Math.sin(phase * Math.PI / 7)), 1, 1, '#daf3e8');
 }
 
+// The mill tower narrows twice on the way to the timber cap. A
+// little of the rough stone shows through the lime on its sides.
+function provWindmill(P, house, x, y, v) {
+  const cx = x + 8, lime = v(1) > 0.5, tile = v(2) > 0.5;
+  P(cx - 6, y + 9, 14, 2, 'rgba(46,31,21,.22)');
+  house(y + 9);
+  for (let i = -7; i <= 8; i++) {
+    const r = i < -2 ? 3 : i < 4 ? 4 : 5;
+    P(cx - r, y + i, 2 * r + 1, 1, '#7e6954');
+    P(cx - r, y + i, 2 * r - 1, 1, lime ? '#e5d8b5' : '#cfb994');
+    P(cx - r, y + i, 1, 1, lime ? '#fff2d0' : '#ecd9af');
+    P(cx + r - 1, y + i, 1, 1, lime ? '#bba889' : '#ad936e');
+  }
+  for (const [u, j] of [[-3, -2], [1, -1], [-2, 2], [2, 4], [-4, 6]]) P(cx + u, y + j, 2, 1, lime ? '#caba98' : '#b39b77');
+  P(cx - 5, y + 8, 11, 1, '#695341');
+  for (let i = -5; i < 5; i += 3) P(cx + i, y + 8, 2, 1, '#9a856a');
+  P(cx - 2, y + 4, 5, 1, '#95724c'); P(cx - 1, y + 4, 3, 5, '#3c281e');
+  P(cx - 1, y + 5, 1, 4, '#82512f'); P(cx + 1, y + 6, 1, 1, '#d49b48');
+  P(cx, y - 1, 2, 3, '#462f22'); P(cx - 1, y + 2, 4, 1, '#a67b50');
+  P(cx - 4, y - 7, 9, 1, '#513422');
+  for (let i = 0; i < 4; i++) {
+    P(cx - 4 + i, y - 8 - i, 9 - 2 * i, 1, tile ? '#893821' : '#533423');
+    P(cx - 4 + i, y - 8 - i, 7 - 2 * i, 1, tile ? '#c75a30' : '#996038');
+    P(cx - 4 + i, y - 8 - i, 1, 1, tile ? '#e88d48' : '#bc894f');
+  }
+  P(cx, y - 12, 1, 2, '#513422');
+  P(cx - 1, y - 7, 3, 3, '#593a25'); P(cx, y - 6, 1, 1, '#e6aa54');
+  house();
+}
+
+// All four sails are alike, so a quarter turn brings them round
+// again. Read each dot along and across its spar. That keeps the
+// cloth against the timber even on the slant. The edges are set
+// between dots so the sails keep their breadth on the diagonal.
+// Keep the rows for the next mill to come round this way.
+const WIND_SAILS = [];
+function provSailFrame(step) {
+  if (WIND_SAILS[step]) return WIND_SAILS[step];
+  const angle = step * Math.PI / 32, ca = Math.cos(angle), sa = Math.sin(angle), rows = [];
+  const colour = (x, y) => {
+    if (Math.abs(x) <= 1 && Math.abs(y) <= 1) return x || y ? '#58361f' : '#f3bd60';
+    const u = x * ca + y * sa, v = y * ca - x * sa, side = Math.abs(u) >= Math.abs(v);
+    const along = Math.abs(side ? u : v), across = side ? (u > 0 ? v : -v) : (v > 0 ? -u : u);
+    if (along > 10.5 || across < -3.35 || across > 0.72) return;
+    if (across >= -0.72) return '#633c23';
+    if (along < 3.65) return;
+    if (along > 9.5 || along < 4.5) return '#ae6938';
+    if (across < -2.55) return '#d7b882';
+    return along < 7 && along >= 6 ? '#e2cba1' : '#fff5d9';
+  };
+  for (let y = -11; y <= 11; y++) {
+    let left = -11, last;
+    for (let x = -11; x <= 12; x++) {
+      const c = colour(x, y);
+      if (c === last) continue;
+      if (last) rows.push([left, y, x - left, last]);
+      left = x; last = c;
+    }
+  }
+  return WIND_SAILS[step] = rows;
+}
+function provWindSails(R, m, T) {
+  const x = m.x + (m.fl ? 15 : 8), y = m.y - 6;
+  const angle = T * (0.5 + wildHash(m.x, m.y, 1960) * 0.5) + provRun * 1.8;
+  provAt(x, m.y + 9, 12, 'flat');
+  for (const [dx, dy, w, c] of provSailFrame(Math.round(angle * 32 / Math.PI) & 15)) R(x + dx, y + dy, w, 1, c);
+}
+
 // A hut on the strand stands clear of the sand on three posts.
 // A short ladder comes down from the door through the open space.
 // Paint near the water must stay out of its colours (provWet).
@@ -4772,7 +4840,7 @@ function* provLandSteps(fresh, se) {
     }],
     [4, $t('province.provLandSteps.DWELL.a_fishermans_hut'), (tx, ty) => on([T_SAND, T_GRASS])(tx, ty) && at(tx, ty) === T_SAND, fishingYard],
     [3, $t('province.provLandSteps.DWELL.a_mill_on_the_water'), (tx, ty) => on(GR)(tx, ty) && wet(at(tx + 3, ty)) && !wet(at(tx + 3, ty - 3)), watermill],
-    [3, $t('province.provLandSteps.DWELL.a_windmill'), (tx, ty) => on([T_HILL, T_GRASS])(tx, ty) && [[0, 1], [1, 1], [-1, 0], [3, 0]].some(([dx, dy]) => at(tx + dx, ty + dy) === T_HILL), (x, y, P, v) => { const tw = v(1) > 0.5 ? '#d8cdb6' : '#b8ab94'; P(x + 3, y + 9, 12, 2, 'rgba(0,0,0,.22)'); house(y + 9); for (let i = 0; i < 15; i++) { const w = 5 + Math.floor(i / 5); P(x + 9 - w + (w >> 1), y - 6 + i, w, 1, tw); P(x + 9 - w + (w >> 1), y - 6 + i, 1, 1, tint(tw, 1.1)); } P(x + 6, y - 9, 6, 3, v(2) > 0.5 ? '#a8482a' : '#6b4f2c'); P(x + 8, y + 6, 2, 3, '#3a2416'); const hx = x + 8, hy = y - 5; P(hx - 1, hy - 1, 3, 3, '#5a4326'); P(hx, hy, 1, 1, '#3a2a1c'); house(); }],
+    [3, $t('province.provLandSteps.DWELL.a_windmill'), (tx, ty) => on([T_HILL, T_GRASS])(tx, ty) && [[0, 1], [1, 1], [-1, 0], [3, 0]].some(([dx, dy]) => at(tx + dx, ty + dy) === T_HILL), (x, y, P, v) => provWindmill(P, house, x, y, v)],
     [4, $t('province.provLandSteps.DWELL.a_field_barn'), inReg(GR, [$t('province.provMarks.the_long_meadows'), $t('province.provMarks.the_home_fields'), $t('province.provMarks.the_barrow_downs')]), (x, y, P, v) => { const c = cot(P, v, x + 1, y + 1, { w: 12 + Math.floor(v(1) * 4), h: 6, roof: v(2) > 0.5 ? 'thatch' : 'shingle', wall: v(3) > 0.5 ? '#8a6a3a' : '#b8ab94', smoke: false }); P(x + 4, y + 3, 4, 4, '#3a2416'); P(x + 5, y + 3, 1, 4, '#5a4326'); const rx = x + 4 + c.w; if (v(4) > 0.5) { P(rx, y + 3, 6, 5, '#d9c070'); P(rx + 1, y + 2, 4, 1, '#e6d088'); P(rx, y + 8, 7, 1, 'rgba(0,0,0,.18)'); } else { P(rx, y + 5, 7, 2, '#8a6a3a'); P(rx + 7, y + 6, 3, 1, '#6b4f2c'); P(rx + 1, y + 7, 2, 2, '#3a2a1c'); P(rx + 4, y + 7, 2, 2, '#3a2a1c'); P(rx + 1, y + 3, 5, 2, '#d9c070'); } }],
     [3, $t('province.provLandSteps.DWELL.a_peat_cutters_hut'), inReg(MS, [$t('province.provMarks.blackmere')]), (x, y, P, v) => { cot(P, v, x + 1, y + 2, { w: 6, h: 4, roof: 'turf', wall: '#6a5a44' }); const px = x + 10; P(px, y + 6, 9 + Math.floor(v(1) * 4), 3, '#241c16'); P(px + 1, y + 7, 6, 1, '#3d5a52'); for (let q = 0; q < 2 + Math.floor(v(2) * 3); q++) { P(px + q * 4, y + 1, 3, 4, '#3a2e24'); P(px + q * 4, y + 1, 3, 1, '#5a4a3a'); P(px + q * 4, y + 3, 3, 1, '#2a2018'); } }],
     [3, $t('province.provLandSteps.DWELL.a_lime_kiln'), inReg(HL, [$t('province.provMarks.the_quarry_hills')]), (x, y, P, v) => { P(x + 1, y + 9, 12, 2, 'rgba(0,0,0,.22)'); house(y + 9); P(x + 2, y - 1, 9, 10, '#b8b0a0'); P(x + 2, y - 1, 2, 10, '#d0c8b8'); P(x + 3, y - 2, 7, 1, '#8f8876'); P(x + 5, y + 5, 3, 4, '#2a1c14'); P(x + 5, y + 7, 3, 2, '#e2702a'); P(x + 6, y + 6, 1, 1, '#f0c040'); house(); if (!solid) fresh.smokes.push({ x: P.at(x + 6), y: y - 3 }); for (let q = 0; q < 2 + Math.floor(v(1) * 3); q++) { P(x + 13 + q * 3, y + 6 - (q % 2) * 2, 3, 3, '#f0ece0'); P(x + 13 + q * 3, y + 8 - (q % 2) * 2, 3, 1, '#c8c2b2'); } if (v(2) > 0.5) cot(P, v, x + 14, y - 4, { w: 6, h: 4, roof: 'slate', wall: '#b8ab94', smoke: false }); }],
@@ -5935,6 +6003,12 @@ function letterOf(L, ch) {
   return r;
 }
 function provTextW(text, hand, o) { const L = LETTER[hand || 'small'], s = String(text).toUpperCase(), k = (o && o.k) || 1, sp = L.gap + ((o && o.track) || 0); let w = 0; for (let i = 0; i < s.length; i++) w += letterOf(L, s[i]).wide + sp; return Math.max(0, w - sp) * k + ((o && o.fat) || 0); }
+// Leave the last letter of the Long Meadows clear of the sails on
+// the hill at its eastern end. Only the ink moves.
+function provRegionLeft(r) {
+  const mid = r.x - (r.name === $t('wilds.WILD_REGIONS.name.the_long_meadows') ? 12 : 0);
+  return Math.round(mid - provTextW(r.name, 'tall') / 2);
+}
 // And the line itself, its top left corner at x, y, in one colour (each letter laid down as runs of ink, row by row).
 // (Where the canvas may have it (sceneKeeps, in yard.js) and the colour is a solid one, a line is written once on a slip
 // of its own and the slip laid down whole after that: the same dots, in one block and not one for each run of ink. The
@@ -7730,14 +7804,10 @@ function drawMarks(ctx, T, R, inView, night, smoke, light) {
       provAt(m.x + 21, m.y + 10, 10, 'flat');
       provMillTurn(R, m.x + 21, m.y + 3, T);
     }
+    if (m.dw && m.name === $t('province.provLandSteps.DWELL.a_windmill')) provWindSails(R, m, T);
     provAt(m.x + m.r, m.y + 20, m.r + 20, 'flat');      // its dressing: see above
     if (!m.dw && AFTER[m.name]) AFTER[m.name](m.x + m.r, m.y + 14, m);
     if (m.dw) {                                // somebody about the yard, or the hens, or the dog: each dwelling has its own
-      if (m.name === 'A windmill') {             // the sails, going round as fast as the wind over that hill
-        const hx = m.fl ? m.x + 15 : m.x + 8, hy = m.y - 5, an0 = T * (0.5 + wildHash(m.x, m.y, 1960) * 0.5) + provRun * 1.8;
-        for (let q = 0; q < 4; q++) { const an = an0 + q * Math.PI / 2, ca = Math.cos(an), sa = Math.sin(an); for (let i = 1; i < 9; i++) { R(Math.round(hx + ca * i), Math.round(hy + sa * i), 1, 1, '#6b4f2c'); if (i > 2) R(Math.round(hx + ca * i - sa * 1.4), Math.round(hy + sa * i + ca * 1.4), 1, 1, '#f1ead8'); } }
-        R(hx, hy, 1, 1, '#3a2a1c');
-      }
       const g0 = prov.gustNow || 0, pw = provWind(m.x, m.y, T, g0), bl = pw + g0 * 0.4, blow = Math.min(1, g0 * 0.5 + pw * (0.35 + 0.5 * g0));      // (the wind at this house: for the lamp at the inn, and the sparks of the hearth)
       if (m.name === 'A wayside inn') { const sw = bl < 0.06 ? 0 : bl > 0.6 ? 1 + (Math.sin(T * 4.1 + m.x) > 0 ? 1 : 0) : Math.sin(T * 1.3 + m.x) > 0 ? 1 : 0; R(m.x + (m.fl ? 6 : 18) + sw, m.y + 3, 1, 1, lit ? '#f5c04a' : '#8a6a3a'); if (lit) glow(m.x + 12, m.y + 4, 14, '255,180,90', 0.06); }      // a lamp hung out at the inn
       if (night > 0.15 && night < 0.6 && wildHash(m.x, m.y, 1961) > 0.4) { provRec.fade(Math.min(clamp((night - 0.15) / 0.1, 0, 1), clamp((0.6 - night) / 0.15, 0, 1))); R(m.x + 9, m.y + 6, 2, 2, '#d9a57c'); R(m.x + 9, m.y + 8, 2, 3, '#8a6a4a'); provRec.fade(1); }      // at dusk, somebody stood in the yard looking at the sky
@@ -11484,7 +11554,7 @@ function drawProvince(cv, T) {
   if (el > 0) provEagle(R, F, T, el);
   // the regions' names, written across the country in old ink
   // ink with a pale edge, so a name reads over forest and fell as it does over open ground
-  for (const r of WILD_REGIONS) if (inView(r.x, r.y, 120)) { const nm = r.name.toUpperCase(), nx = Math.round(r.x - provTextW(nm, 'tall') / 2), ny = Math.round(r.y) - 7, dim = 1 - 0.8 * Math.min(1, provGloom(sky)); ctx.globalAlpha = dim * 0.5; for (const [ox, oy] of [[-1, 0], [2, 0], [0, -1], [1, -1], [0, 1], [1, 1]]) provText(ctx, nm, nx + ox, ny + oy, '#ecdcb4', 'tall'); ctx.globalAlpha = dim * 0.92; provText(ctx, nm, nx, ny, '#3a2610', 'tall'); provText(ctx, nm, nx + 1, ny, '#3a2610', 'tall'); ctx.globalAlpha = 1; }      // (each stroke two dots thick, as ink is; and the pale edge round it)
+  for (const r of WILD_REGIONS) if (inView(r.x, r.y, 120)) { const nm = r.name.toUpperCase(), nx = provRegionLeft(r), ny = Math.round(r.y) - 7, dim = 1 - 0.8 * Math.min(1, provGloom(sky)); ctx.globalAlpha = dim * 0.5; for (const [ox, oy] of [[-1, 0], [2, 0], [0, -1], [1, -1], [0, 1], [1, 1]]) provText(ctx, nm, nx + ox, ny + oy, '#ecdcb4', 'tall'); ctx.globalAlpha = dim * 0.92; provText(ctx, nm, nx, ny, '#3a2610', 'tall'); provText(ctx, nm, nx + 1, ny, '#3a2610', 'tall'); ctx.globalAlpha = 1; }      // (each stroke two dots thick, as ink is; and the pale edge round it)
 
   // Names and marks that show even through the fog.
   const where = wildRegion(F.x, F.y).toUpperCase(), ww = provTextW(where, 'tall', { track: -2 }), danger = wildTier(F.x, F.y);
