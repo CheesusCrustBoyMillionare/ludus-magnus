@@ -6760,6 +6760,129 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Beekeeper huts: both boards stay put for the outline and the snow when two hives go to the school', () => drawingGame()(function () {
+  newGame();
+  const s = { id: 'master', kind: 'master', x: 965, y: 625 }, lit = prov.lit, se = prov.landSe;
+  const slip = (t, flip, n) => {
+    const blocks = [], boards = [], mouths = [];
+    prov.landSe = t ? 3 : 0;
+    provMasterSite({}, s, (x, y, w, h, c) => {
+      const u = flip ? -x - w : x;
+      assert(u >= -38 && u + w <= 38 && y >= -16 && y + h <= 8);
+      assert(u + w <= -5 || u > 5 || y > -15, 'clear of the quest mark');
+      if (c === '#593620') boards.push(u, w);
+      if (c === '#352218') mouths.push(u);
+      blocks.push([u, y, w, h, c]);
+    }, 0, () => 0.7, t, true, flip);
+    assert(boards.join() === '-36,19,11,25');
+    assert(mouths.join() === [-33, -27, -21, 14, 20, 26, 32].slice(0, n).join());
+    return JSON.stringify(blocks);
+  };
+  try {
+    prov.lit = null;
+    const key = provSiteSlip(s, true), full = slip(0, false, 7);
+    assert(slip(7.45, true, 7) === full);
+    G.staff.doctore = { name: QUESTS.master.name, skill: 3, wage: 5 };
+    assert(provSiteSlip(s, true) !== key && slip(0, false, 5) === slip(7.45, true, 5));
+    G.staff.doctore = { name: STAFF_NAMES[0], skill: 3, wage: 5 };
+    assert(provSiteSlip(s, true) === key && slip(3.1, true, 7) === full);
+  } finally { prov.lit = lit; prov.landSe = se; }
+}));
+
+test('Beekeeper huts: the champion lifts the comb between the eaves and the first hive in fair weather', () => drawingGame()(function () {
+  const se = prov.landSe, wet = prov.rainy, s = { x: 965, y: 625 };
+  const ctx = { globalAlpha: 1, fillRect() {} };
+  try {
+    for (const season of [0, 1, 2, 3]) for (const rain of [false, true]) {
+      prov.landSe = season; prov.rainy = rain;
+      const heights = new Set();
+      for (let i = 0; i < 96; i++) provBeekeeper(ctx, (x, y, w, h, c) => {
+        assert(x > 0 && x + w <= 12 && y >= -10 && y + h <= 7);
+        if (c === '#fff19a') heights.add(y);
+      }, s, i / 12);
+      if (season === 3 || rain) assert(!heights.size);
+      else assert(heights.size === 5 && heights.has(-7) && heights.has(-3));
+    }
+  } finally { prov.landSe = se; prov.rainy = wet; }
+}));
+
+test('Beekeeper huts: the bees fly only from occupied places and stay in for winter, rain and night', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit, dark = provDark, se = prov.landSe, wet = prov.rainy;
+  const s = { x: 965, y: 625 }, ctx = { globalAlpha: 0.7, fillRect() {} };
+  try {
+    for (const away of [false, true]) for (const stop of ['clear', 'winter', 'rain', 'night']) {
+      G.staff.doctore = away ? { name: QUESTS.master.name } : null;
+      prov.landSe = stop === 'winter' ? 3 : 0; prov.rainy = stop === 'rain';
+      provDark = () => stop === 'night' ? 0.9 : 0;
+      const flight = new Set();
+      for (let i = 0; i < 96; i++) {
+        prov.lit = [];
+        provMasterSite(ctx, s, (x, y, w, h, c) => {
+          if (c !== '#301d12') return;
+          const first = x < 0 ? -35 : 12;
+          assert(x >= first && x < first + (x < 0 ? 18 : away ? 12 : 24) && y <= 4);
+          flight.add(first + Math.floor((x - first) / 6) * 6);
+        }, 5147, () => 0.7, i / 12, true, false);
+        assert(ctx.globalAlpha === 0.7);
+      }
+      assert(flight.size === (stop === 'clear' ? away ? 5 : 7 : 0));
+    }
+  } finally { prov.lit = lit; provDark = dark; prov.landSe = se; prov.rainy = wet; }
+}));
+
+test('Beekeeper huts: the chimney and dusk lamp go out when he takes the post', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit, dark = provDark, smoke = provHearthSmoke, keeper = provBeekeeper;
+  const s = { id: 'master', kind: 'master', x: 965, y: 625 }, ctx = { globalAlpha: 0.6, fillRect() {} };
+  try {
+    for (const away of [false, true]) for (const night of [0, 0.25, 0.8]) {
+      let chimneys = 0, men = 0;
+      G.staff.doctore = away ? { name: QUESTS.master.name, skill: 4 } : null;
+      provDark = () => night; prov.lit = [];
+      provHearthSmoke = (L, x, y) => { assert(x === -13 && y === -16); chimneys++; };
+      provBeekeeper = () => { men++; };
+      provIcon(ctx, s, 4, true);
+      assert(chimneys === (away ? 0 : 1) && men === (away || night > 0.36 ? 0 : 1));
+      assert(prov.lit.join() === (!away && night > 0.3 ? [s.x - 12, s.y - 3, 11].join() : ''));
+      assert(ctx.globalAlpha === 0.6);
+    }
+  } finally { prov.lit = lit; provDark = dark; provHearthSmoke = smoke; provBeekeeper = keeper; }
+}));
+
+test('Beekeeper huts: a lesson for money or wood leaves the master at home, hiring him takes two hives', () => drawingGame()(function () {
+  const rows = provSkeps, lit = prov.lit;
+  try {
+    for (const choice of [0, 1, 2]) {
+      newGame();
+      G.tally.wins = 1; G.denarii = 10000;
+      delete G.staff.doctore;
+      const g = G.roster[0];
+      g.quest = { id: 'master', since: G.day }; g.stats.skl = 4;
+      assert(wildEnter());
+      const s = siteById('master');
+      wildMark(s.id); wildMap().seen[s.id] = true;
+      const picture = n => {
+        const before = JSON.stringify(G);
+        let count = 0;
+        prov.lit = null;
+        provSkeps = (L, foot, x, y, num, ...rest) => { count += num; rows(L, foot, x, y, num, ...rest); };
+        provIcon({ fillRect() {} }, s, 2, siteDone(s));
+        assert(count === n && siteShown(s) && JSON.stringify(G) === before);
+      };
+      assert(wildVisit(s)); answerEvent(1);
+      assert(!siteDone(s) && wildMap().marks[s.id]); picture(7);
+      assert(wildVisit(s)); answerEvent(0);
+      assert(G.pendingEvent.id === 'questMaster' && siteDone(s) && !wildMap().marks[s.id]);
+      picture(7);
+      answerEvent(choice);
+      assert(!g.quest && g.traits.includes('oldschool') && g.stats.skl === 6 - choice);
+      if (choice === 2) assert(staffLvl('doctore') === 3);
+      picture(choice === 2 ? 5 : 7);
+    }
+  } finally { prov.lit = lit; provSkeps = rows; }
+}));
+
 test('Shore shrines: the roof and olive hold still for the outline and snow, with a gap for the priest', () => drawingGame()(function () {
   newGame();
   const s = siteById('vow'), lit = prov.lit, gust = prov.gustNow;
