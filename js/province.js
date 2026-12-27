@@ -11413,6 +11413,98 @@ function provWolfDen(R, G2, sd, v, T, gone, flip, shore) {
   provPackBody(L, back ? 14 - dx : 7 + dx, 6, { face: back ? 'left' : 'right', moving: leg < 2, alert: leg >= 3 && leg < 5, walk: leg * 6 }, 0, false, () => v(12));
 }
 
+// The boars tread the rim of the pool down into steps of wet clay.
+// The tall rushes stand on the left, clear of the mark on the chart.
+function provWallowBank(L, v, region, gone) {
+  const shore = region === $t('province.provMarks.the_salt_shore'), wood = region === $t('province.provMarks.greywood');
+  const meadow = region === $t('province.provMarks.the_long_meadows');
+  const clay = shore ? '#b67942' : wood ? '#714133' : '#95552e', dry = shore ? '#f5d28a' : '#d09250';
+  const leaf = shore ? '#a48c38' : wood ? '#49682f' : '#748b32', tip = shore ? '#ffdf88' : '#bfd961';
+  L(-20, 2, 40, 4, 'rgba(39,24,14,.36)'); L(-16, 4, 32, 3, '#4b2b20');
+  L(-18, -1, 28, 6, '#593327'); L(-13, -3, 19, 8, clay); L(-8, -4, 14, 1, dry);
+  L(-17, -1, 27, 2, dry); L(-12, -2, 22, 2, clay); L(-15, 0, 25, 5, '#4c3027');
+  L(-12, -1, 22, 3, '#402a25'); L(-16, 4, 32, 2, clay); L(-11, 5, 12, 1, dry); L(4, 4, 6, 1, dry);
+  L(-10, -3, 4, 1, dry); L(-11, -2, 3, 1, '#503224'); L(3, -3, 3, 1, '#553422');
+  for (const x of [-20, -15, 9, 16]) {
+    const y = 4 + Math.floor(v(32 + x) * 2);
+    L(x, y, 5, 2, '#4e3227'); L(x, y - 1, 4, 2, clay); L(x, y - 1, 3, 1, dry);
+    L(x + 2, y, 1, 1, '#59352a');
+  }
+  for (const [x, top] of [[-19, -8], [-16, -12], [-13, -9]]) {
+    L(x, top + 3, 1, 2 - top, leaf); L(x, top, 2, 4, '#59301b');
+    L(x, top, 1, 3, '#c57631'); L(x, top - 1, 1, 1, '#ffe7a1');
+    L(x - 1, -3, 1, 5, leaf); L(x - 2, -5, 1, 3, tip);
+    L(x + 1, -1, 1, 4, tip); L(x + 2, -2, 1, 2, leaf);
+  }
+  L(-21, 3, 6, 2, '#677234'); L(-20, 2, 3, 1, tip);
+  L(-19, 4, 4, 2, '#716147'); L(-18, 3, 3, 2, '#9d8f71'); L(-18, 3, 2, 1, '#efe1b2');
+  L(17, 3, 4, 3, leaf); L(20, 2, 1, 2, tip); L(18, 2, 1, 2, tip);
+  if (meadow || wood) {
+    L(-21, 0, 1, 3, leaf); L(-22, -1, 3, 1, wood ? '#c84825' : '#ffb8c3');
+    L(-21, -2, 1, 1, wood ? '#ffa550' : '#fff390');
+  }
+  if (!gone) {
+    L(-14, 1, 27, 2, '#665543'); L(-11, 0, 21, 4, '#928063');
+    L(-8, 1, 16, 2, '#656151'); L(-12, 3, 4, 1, '#deb674'); L(5, 0, 4, 1, '#ebcb8f');
+    L(9, 2, 10, 2, '#603421'); L(11, 2, 7, 1, dry); L(17, 0, 2, 3, leaf); L(19, -1, 1, 3, tip);
+    for (const x of [-10, -4, 2]) { L(x, 5, 1, 1, '#39211b'); L(x + 2, 5, 1, 1, '#39211b'); }
+  }
+}
+
+// Water settles in the empty wallow. A dragonfly skims past the tusks.
+function provWallowClear(F, T, sd) {
+  F(-13, 1, 21, 2, '#375b53'); F(-10, 0, 15, 4, '#517868');
+  F(-11, 1, 7, 1, '#8fac89'); F(-7, 3, 5, 1, '#adbf92');
+  F(-9, -1, 6, 1, '#61782b'); F(-8, -3, 1, 3, '#88a840'); F(-6, -2, 1, 3, '#b3cc4d'); F(-7, -3, 1, 1, '#fff691');
+  F(-11, 4, 4, 1, '#789336'); F(-9, 4, 1, 1, '#c9da5d');
+  for (const x of [-15, -12, 15, 18]) {
+    F(x, 3, 2, 3, '#58792f'); F(x + 1, 2, 1, 3, '#96c44d'); F(x - 1, 3, 1, 2, '#b1d258');
+  }
+  F(-14, 1, 1, 1, '#fff8a8'); F(17, 3, 1, 1, '#ffc1bc');
+  F(-2, 4, 17, 3, '#473729'); F(-2, 3, 10, 1, '#b4a589');
+  for (let x = 0; x <= 6; x += 2) {
+    F(x, 2, 2, 1, '#f9e6bc'); F(x, 3, 1, 3, '#f5ecd8'); F(x, 5, 1, 1, '#b09b79');
+  }
+  F(8, 1, 2, 4, '#d4c1a0'); F(8, 2, 4, 3, '#fcf2d4'); F(9, 3, 1, 1, '#261814');
+  F(11, 4, 4, 2, '#d9c9ac'); F(14, 4, 1, 1, '#352422');
+  F(11, 5, 2, 1, '#fff9db'); F(12, 3, 1, 2, '#fff9db'); F(13, 2, 1, 2, '#fff9db');
+  if (prov.lit === null) return;
+  const x = -4 + Math.round(Math.sin(T * 1.2 + sd) * 6), y = -7 + Math.round(Math.sin(T * 3 + sd) * 2);
+  const wing = Math.sin(T * 19) > 0 ? 1 : 0;
+  F(x, y, 1, 3, '#223944'); F(x - 2, y - wing, 2, 1, '#b9f1e4'); F(x + 1, y - wing, 2, 1, '#b9f1e4');
+  F(x, y, 1, 1, '#4fd1d1');
+}
+
+// The boar wades across, sinks into the mud and shakes it off.
+// The striped piglet noses the bank just beyond the water.
+function provBoarWallow(R, G2, sd, v, T, gone, flip, region, wind) {
+  const L = (x, y, w, h, c) => R(flip ? -x - w : x, y, w, h, c);
+  provWallowBank(L, v, region, gone);
+  if (gone) return provWallowClear((x, y, w, h, c) => G2(flip ? -x - w : x, y, w, h, c), T, sd);
+  if (prov.lit === null) return;
+  for (const x of [-19, -16, -13]) L(x - 2 + wind, -6, 1, 2, '#d2db6a');
+  const t = (T + sd * 0.17) % 10, back = t >= 5, leg = t % 5;
+  const dx = Math.min(6, Math.round(leg * 3)), x = back ? 1 - dx : -5 + dx;
+  const dip = Math.round(2 * Math.max(0, 1 - Math.abs(leg - 3.25)));
+  provPackBody(L, x, 1 + dip, { face: back ? 'left' : 'right', moving: leg < 2, walk: leg * 6 }, 0, true, v);
+  const wave = Math.round(Math.sin(leg * 6));
+  L(x - 5, 2, 11, 2, '#837052'); L(x - 6, 2, 5, 1, '#dab879'); L(x + 2, 2, 4, 1, '#ffe7b5');
+  L(x - 3 + wave, 3, 5, 1, '#574735'); L(x - 6 - wave, 4, 6, 1, '#f5d9a6');
+  if (leg > 3.5 && leg < 4.5) {
+    const q = leg - 3.5, d = back ? -1 : 1;
+    for (let i = 0; i < 3; i++) {
+      const h = Math.round(4 * q * (1 - q) * (7 - i * 2));
+      L(x + d * (6 + Math.round(q * (i + 3))), 1 - h, 1, 1, i === 2 ? '#f5d8a0' : '#774629');
+    }
+  }
+  const p = 15 + Math.round(Math.sin(t * Math.PI * 0.4)), nose = Math.sin(t * Math.PI) > 0 ? 1 : 0;
+  L(p - 4, 2, 9, 2, 'rgba(38,23,18,.36)'); L(p - 2, 1, 1, 2, '#341d19'); L(p + 1, 1, 1, 2, '#341d19');
+  L(p - 3, -3, 6, 5, '#47251c'); L(p - 2, -3, 4, 1, '#eb9d50'); L(p - 3, -2, 6, 3, '#a94f23');
+  L(p - 2, -1, 4, 1, '#ffe3a1'); L(p + 3, -3, 1, 2, '#57291c');
+  L(p - 4, -3 + nose, 2, 4, '#432219'); L(p - 4, -2 + nose, 3, 3, '#d98039'); L(p - 3, -4 + nose, 1, 2, '#56251a');
+  L(p - 4, -1 + nose, 1, 1, '#231416'); L(p - 5, nose, 1, 2, '#ffad8b');
+}
+
 function provIcon(ctx, s, T, done) {
   const gone = done && SITE_GONE.includes(s.kind);
   // each place has a number of its own, from its name: it decides which way the picture faces and how it is tinted
@@ -11444,8 +11536,8 @@ function provIcon(ctx, s, T, done) {
   else if (k === 'bounty') { tent(-3, 4, '#8a3a2a'); R(4, -8, 1, 12, '#5a4326'); R(5, -8, 5, 4, '#c23b2e'); R(6, -7, 2, 2, '#f1ead8'); R(-8, 2, 3, 2, '#efe8d8'); R(-7, 1, 1, 1, '#efe8d8'); }
   else if (k === 'lair') {
     if (tr === 1) return provWolfDen(R, G2, sd, v, T, gone, flip, wildRegion(s.x, s.y) === $t('province.provMarks.the_salt_shore'));
-    if (tr === 2) { R(-8, -1, 16, 6, '#5a4a34'); R(-6, 0, 12, 4, '#3d3426'); R(-3, 1, 6, 2, '#57492f'); R(-9, -4, 1, 4, '#8a9a4a'); R(7, -5, 1, 5, '#8a9a4a'); R(-7, -5, 1, 4, '#9aaa5a'); R(3, 3, 3, 2, '#efe8d8'); R(6, 3, 1, 1, '#efe8d8'); }                 // a wallow, churned to mud
-    else if (tr === 3) { R(-8, -6, 16, 11, '#77705f'); R(-7, -8, 13, 2, '#8f8a78'); R(-5, -10, 8, 2, '#8f8a78'); R(-3, -3, 7, 8, '#1a1410'); R(-2, -4, 5, 1, '#1a1410'); R(5, 3, 2, 1, '#efe8d8'); R(-8, 2, 2, 3, '#6a6352'); R(6, -6, 2, 2, '#a39c88'); }               // a cave in the rock
+    if (tr === 2) return provBoarWallow(R, G2, sd, v, T, gone, flip, wildRegion(s.x, s.y), provFlap(s.x, s.y, T));
+    if (tr === 3) { R(-8, -6, 16, 11, '#77705f'); R(-7, -8, 13, 2, '#8f8a78'); R(-5, -10, 8, 2, '#8f8a78'); R(-3, -3, 7, 8, '#1a1410'); R(-2, -4, 5, 1, '#1a1410'); R(5, 3, 2, 1, '#efe8d8'); R(-8, 2, 2, 3, '#6a6352'); R(6, -6, 2, 2, '#a39c88'); }               // a cave in the rock
     else if (tr === 4) { R(-9, 0, 18, 5, '#8f8a78'); R(-7, -3, 12, 3, '#a39c88'); R(-9, 0, 18, 1, '#b5ae9a'); R(-3, -6, 7, 3, '#c9a05a'); R(3, -7, 3, 3, '#c9a05a'); R(-4, -7, 3, 2, '#a8803c'); R(-5, -5, 2, 1, '#c9a05a'); R(6, 2, 2, 1, '#efe8d8'); R(-6, 3, 3, 1, '#efe8d8'); }      // a ridge, and what lies sunning on it
     else { R(-8, 0, 16, 5, 'rgba(120,30,20,.35)'); for (let q = 0; q < 5; q++) R(-6 + q * 3, -5 + Math.abs(q - 2), 1, 6 - Math.abs(q - 2), '#efe8d8'); R(-7, 1, 14, 1, '#e0d8c4'); R(-9, -1, 3, 3, '#efe8d8'); R(-8, 0, 1, 1, '#1a1410'); R(6, 2, 3, 2, '#efe8d8'); R(3, 4, 4, 1, '#efe8d8'); }      // a killing ground: what is left of everything that came here
   }
@@ -11572,7 +11664,7 @@ function provIcon(ctx, s, T, done) {
     } else if (k === 'lair') {
       // the worse the beast, the more it has killed: bones, a carcass, the ground torn
       for (let q = 0; q < tr * 2; q++) R(-13 + Math.floor(v(20 + q) * 26), 4 + Math.floor(v(30 + q) * 4), 1 + Math.floor(v(40 + q) * 2), 1, q % 3 ? '#efe8d8' : '#d8d0bc');
-      if (tr >= 3) { R(9, 3, 5, 2, '#7a4a3a'); R(9, 3, 5, 1, '#9a5a4a'); R(13, 2, 2, 1, '#efe8d8'); R(10, 5, 1, 1, '#8a2a20'); for (let q = 0; q < 3; q++) R(-13 + q, 1 + q * 2, 1, 2, '#3d3426'); }
+      R(9, 3, 5, 2, '#7a4a3a'); R(9, 3, 5, 1, '#9a5a4a'); R(13, 2, 2, 1, '#efe8d8'); R(10, 5, 1, 1, '#8a2a20'); for (let q = 0; q < 3; q++) R(-13 + q, 1 + q * 2, 1, 2, '#3d3426');
       if (tr >= 4) { R(-14, 4, 3, 2, '#efe8d8'); R(-13, 3, 1, 1, '#efe8d8'); R(-14, 4, 1, 1, '#2a1c14'); const cw = Math.floor(T * 0.5 + sd) % 2; R(11 + cw, 1, 2, 1, '#1c1310'); }
       if (lit2 && tr === 3) { R(-1, 0, 1, 1, '#fff0a0'); R(1, 0, 1, 1, '#fff0a0'); }
     } else if (k === 'battlefield' || k === 'barrow') {
@@ -11606,8 +11698,6 @@ function provIcon(ctx, s, T, done) {
       const dg = beat(-8, 0, 0.09); R(dg, 9, 3, 2, '#7a6a52'); R(dg + 3, 8, 1, 2, '#7a6a52');
     } else if (k === 'shrine' || k === 'vow') {
       const hp = Math.floor(T * 0.8 + sd) % 3; R(-4 + hp * 3, -9, 1, 1, '#f4f4f0'); R(2 - hp, -9, 1, 1, '#f4f4f0'); R(-16, 3, 1, 5, '#4a3320'); R(-18, -1, 5, 5, '#3f6844'); R(-17, -3, 3, 2, '#2f5234'); R(15, 4, 1, 4, '#4a3320'); R(13, 0, 5, 5, '#3f6844'); R(14, -2, 3, 2, '#2f5234');      // doves on its roof, a dark tree to either side
-    } else if (k === 'lair') {
-      if (tr === 2 && Math.sin(T * 0.5 + sd) > 0) { R(3, 2, 3, 2, '#5a4a34'); R(6, 1, 2, 2, '#5a4a34'); R(7, 1, 1, 1, '#1a1410'); }      // the young of it, out in front, some of the time
     } else if (homely2) {
       const tl = Math.sin(T * 7 + sd) > 0 ? 1 : 0; R(-8, 6, 3, 2, '#7a6a52'); R(-5, 5, 2, 2, '#7a6a52'); R(-9, 5 + tl, 1, 2, '#7a6a52');                                              // a dog by the door
       R(16, 6, 4, 2, '#e8e2d2'); R(19, 5, 2, 2, '#e8e2d2'); R(16, 8, 1, 1, '#3a2a1c'); R(19, 8, 1, 1, '#3a2a1c'); R(20, 4, 1, 1, '#8a8478');                                           // a goat on a tether
@@ -11616,12 +11706,12 @@ function provIcon(ctx, s, T, done) {
     if (k === 'lair') {
       // rock piled about it, more of it the worse the beast
       for (let q = 0; q < tr; q++) { const bx = (q % 2 ? 17 : -22) + (q >> 1) * (q % 2 ? 5 : -5), by = 3 + (q % 3); R(bx, by + 3, 6, 1, 'rgba(0,0,0,.2)'); R(bx, by, 5, 3, '#8a8478'); R(bx + 1, by - 1, 3, 1, '#a39c88'); R(bx, by, 2, 1, '#b5ae9a'); R(bx + 3, by + 1, 2, 2, '#6a6352'); }
-      // and the beast, out in front of its den for part of every while: boar, bear, lion
+      // and the beast, out in front of its den for part of every while: bear, lion
       const out = Math.sin(T * 0.11 + sd) > -0.25;
-      if (out) { const bx = beat(-15, 13, 0.045), dirR = ((T * 0.045 + sd * 0.13) % 2) < 1, c = tr === 2 ? '#5a4a34' : tr === 3 ? '#4a3a2c' : '#c9a05a', big = tr >= 3 ? 1 : 0, st = Math.sin(T * 6) > 0 ? 1 : 0, by = 9;
-        R(bx - 1, by + 3 + big, 8 + big * 2, 1, 'rgba(0,0,0,.25)'); R(bx, by - big, 6 + big * 2, 3 + big, c); R(dirR ? bx + 5 + big * 2 : bx - 3, by - 1 - big, 3, 3, shade(c, 1.1)); R(dirR ? bx + 7 + big * 2 : bx - 3, by - big, 1, 1, '#1a1410');
-        R(bx + 1, by + 3, 1, 1 + st, shade(c, 0.7)); R(bx + 4 + big, by + 3, 1, 2 - st, shade(c, 0.7)); R(dirR ? bx - 1 : bx + 6 + big * 2, by - big + (tr >= 4 ? -1 : 0), 1, 2, shade(c, 0.8));
-        if (tr >= 4) R(dirR ? bx + 4 + big * 2 : bx - 2, by - 2 - big, 3, 2, '#a8803c'); if (tr === 2) { R(dirR ? bx + 8 : bx - 4, by, 1, 1, '#efe8d8'); }      // a mane; tusks
+      if (out) { const bx = beat(-15, 13, 0.045), dirR = ((T * 0.045 + sd * 0.13) % 2) < 1, c = tr === 3 ? '#4a3a2c' : '#c9a05a', st = Math.sin(T * 6) > 0 ? 1 : 0, by = 9;
+        R(bx - 1, by + 4, 10, 1, 'rgba(0,0,0,.25)'); R(bx, by - 1, 8, 4, c); R(dirR ? bx + 7 : bx - 3, by - 2, 3, 3, shade(c, 1.1)); R(dirR ? bx + 9 : bx - 3, by - 1, 1, 1, '#1a1410');
+        R(bx + 1, by + 3, 1, 1 + st, shade(c, 0.7)); R(bx + 5, by + 3, 1, 2 - st, shade(c, 0.7)); R(dirR ? bx - 1 : bx + 8, by - 1 + (tr >= 4 ? -1 : 0), 1, 2, shade(c, 0.8));
+        if (tr >= 4) R(dirR ? bx + 6 : bx - 2, by - 3, 3, 2, '#a8803c');      // a mane
       }
     } else if (hostile2) {
       if (lit2) { const tx3 = beat(-12, 9, 0.07); R(tx3 + 3, 0 - fl, 1, 2 + fl, '#f5c04a'); glowAt(tx3 + 3, 1, 7); }                                              // the sentry carries a torch at night
@@ -11658,8 +11748,7 @@ function provIcon(ctx, s, T, done) {
     else if (reg === 'The Barrow Downs') { for (let q = 0; q < 6; q++) R(-14 + Math.floor(v(126 + q) * 28), 4 + Math.floor(v(132 + q) * 4), 1, 1, q % 2 ? '#b070c0' : '#c890d0'); }
     else if (reg === 'The Long Meadows') { for (let q = 0; q < 6; q++) R(-14 + Math.floor(v(138 + q) * 28), 4 + Math.floor(v(144 + q) * 4), 1, 1, ['#f2e6a0', '#f4f4f0', '#e8a0c0'][q % 3]); }
     if (k === 'lair') {
-      if (tr === 2) { R(-6, 0, 12, 1, '#4a3f2c'); R(-2, 2, 4, 1, '#6a5a3a'); for (const rx of [-9, -7, 7]) R(rx + wv, -6, 1, 2, '#aaba6a'); R(-4, 1, 2, 1, '#7a5a3a'); R(0, 2, 3, 1, '#3a2e20'); R(5, 0, 2, 1, '#8a9a4a'); }                // the wallow churned, and the rushes moving
-      else if (tr === 3) { R(-8, -6, 2, 11, '#928a76'); R(4, -6, 4, 11, 'rgba(0,0,0,.2)'); R(-7, -8, 13, 1, '#a8a290'); R(-5, -10, 8, 1, '#a8a290'); R(-6, -5, 3, 1, '#6f8a4a'); R(2, -9, 3, 1, '#6f8a4a'); eyes(-1, 0); R(-4, 4, 8, 1, '#3a342c'); R(7, 3, 2, 2, '#8f8a78'); }      // a cave: the dark side of the rock, moss, and eyes in it
+      if (tr === 3) { R(-8, -6, 2, 11, '#928a76'); R(4, -6, 4, 11, 'rgba(0,0,0,.2)'); R(-7, -8, 13, 1, '#a8a290'); R(-5, -10, 8, 1, '#a8a290'); R(-6, -5, 3, 1, '#6f8a4a'); R(2, -9, 3, 1, '#6f8a4a'); eyes(-1, 0); R(-4, 4, 8, 1, '#3a342c'); R(7, 3, 2, 2, '#8f8a78'); }      // a cave: the dark side of the rock, moss, and eyes in it
       else if (tr === 4) { R(-9, 4, 18, 1, '#77705f'); R(4, -3, 5, 3, 'rgba(0,0,0,.14)'); R(-7, -3, 12, 1, '#c2bba6'); R(-6 - wv, -5, 2, 1, '#a8803c'); R(4, -6, 1, 1, '#2a1c14'); R(-8, 1, 3, 1, '#6f8a4a'); R(1, 2, 4, 1, '#8a2a20'); }           // the ledge in the sun, the tail flicking, and what was eaten there
       else { R(-8, 1, 16, 1, 'rgba(60,10,10,.3)'); const hp = Math.floor(T * 0.6 + sd) % 3; R(-5 + hp * 4, -7, 2, 1, '#1c1310'); R(-3 + hp * 4, -7, 1, 1, '#1c1310'); R(-9, 3, 4, 1, '#e0d8c4'); R(4, 4, 5, 1, '#e0d8c4'); R(-1, -6, 1, 2, '#ffffff'); }      // crows going from rib to rib
     }

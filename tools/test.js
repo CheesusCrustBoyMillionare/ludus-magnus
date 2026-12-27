@@ -6760,6 +6760,107 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Boar wallows: rushes and churned banks fit between the quest, seal and name in all four regions', () => drawingGame()(function () {
+  const lit = prov.lit;
+  prov.lit = null;
+  try {
+    const shore = $t('province.provMarks.the_salt_shore'), wood = $t('province.provMarks.greywood');
+    const meadow = $t('province.provMarks.the_long_meadows'), fields = $t('province.provMarks.the_home_fields');
+    for (const region of [shore, wood, meadow, fields]) for (const flip of [false, true]) for (const gone of [false, true]) {
+      const dots = new Map(), at = (x, y) => dots.get(x + y * 64);
+      const R = (x, y, w, h, c) => {
+        const left = flip ? -x - w : x;
+        assert(left >= -22 && left + w <= 22 && y >= -13 && y + h <= 7 && w > 0 && h > 0);
+        if (gone) assert((left + w <= 6 || y > -3) && (left + w <= 10 || y > 1));
+        for (let j = y; j < y + h; j++) for (let i = left; i < left + w; i++) dots.set(i + j * 64, c);
+      };
+      provBoarWallow(R, R, 0, () => 0.7, 1, gone, flip, region, 0);
+      assert(at(-16, -13) === '#ffe7a1' && at(-8, -4) === (region === shore ? '#f5d28a' : '#d09250'));
+      assert(at(-21, -1) === (region === meadow ? '#ffb8c3' : region === wood ? '#c84825' : undefined));
+      assert(at(-4, 2) === (gone ? '#517868' : '#656151'));
+      if (gone) assert(at(9, 3) === '#261814' && at(13, 2) === '#fff9db' && at(-7, -3) === '#fff691');
+      else assert(at(-4, 5) === '#39211b' && at(-2, 5) === '#39211b');
+    }
+  } finally { prov.lit = lit; }
+}));
+
+test('Boar wallows: the boar wades in both directions, dips and throws mud while the piglet roots on the bank', () => drawingGame()(function () {
+  const body = provPackBody, lit = prov.lit;
+  const ways = new Set(), heights = new Set(), snout = new Set(), drops = new Set();
+  prov.lit = [];
+  provPackBody = (R, x, y, o, q, boar, pv) => {
+    assert(boar && !q && x >= -5 && x <= 1);
+    if (o.moving) ways.add(o.face);
+    heights.add(y);
+    body(R, x, y, o, q, boar, pv);
+  };
+  try {
+    for (let i = 0; i < 100; i++) {
+      let tusk = 0, stripe = 0;
+      const R = (x, y, w, h, c) => {
+        assert(x >= -22 && x + w <= 22 && y >= -13 && y + h <= 7);
+        if (c === '#fff0cb') tusk++;
+        if (c === '#ffe3a1') { stripe++; assert(x >= 12 && y === -1); }
+        if (c === '#ffad8b') snout.add(y);
+        if (c === '#774629') drops.add(y);
+      };
+      provBoarWallow(R, R, 0, () => 0.3, i / 10, false, false, $t('province.provMarks.greywood'), i % 2);
+      assert(tusk === 1 && stripe === 1);
+    }
+    assert(ways.has('left') && ways.has('right') && heights.has(1) && heights.has(3));
+    assert(snout.size === 2 && drops.size >= 4);
+  } finally { provPackBody = body; prov.lit = lit; }
+}));
+
+test('Boar wallows: only the dragonfly moves after clearing and the outline and snow hold still', () => drawingGame()(function () {
+  const lit = prov.lit, region = $t('province.provMarks.the_long_meadows');
+  try {
+    for (const gone of [true, false]) for (const still of [true, false]) {
+      prov.lit = still ? null : [];
+      const flights = new Set(), frames = new Set();
+      for (let i = 0; i < 32; i++) {
+        const dots = [];
+        const R = (x, y, w, h, c) => {
+          if (c === '#4fd1d1') { assert(x < 6 && y < -4); flights.add(x); }
+          if (c === '#fff0cb' || c === '#ffe3a1' || c === '#774629') assert(!gone && !still);
+          if (c === '#fff9db') assert(gone);
+          if (!gone || !['#223944', '#4fd1d1', '#b9f1e4'].includes(c)) dots.push([x, y, w, h, c]);
+        };
+        provBoarWallow(R, R, 1, () => 0.8, i / 3, gone, false, region, i % 2);
+        frames.add(JSON.stringify(dots));
+      }
+      assert(gone && !still ? flights.size > 6 : !flights.size);
+      assert(gone || still ? frames.size === 1 : frames.size > 10);
+    }
+  } finally { prov.lit = lit; }
+}));
+
+test('Boar wallows: only tier two lairs use the marker at all nine sites before and after clearing', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), old = M.seed, draw = provBoarWallow, sites = new Set();
+  const ctx = { globalAlpha: 1, fillRect() {} };
+  let shown;
+  provBoarWallow = (...a) => { shown = a[5]; draw(...a); };
+  try {
+    for (let seed = 1; seed <= 12; seed++) {
+      M.seed = seed;
+      for (const s of wildSites()) if (s.kind === 'lair' || s.kind === 'camp') {
+        const wallow = s.kind === 'lair' && s.tier === 2;
+        shown = null;
+        provIcon(ctx, s, 7, siteDone(s));
+        assert(shown === (wallow ? siteDone(s) : null), s.name);
+        if (wallow && !sites.has(s.id)) {
+          assert(s.name === SITE_NAMES.lair[1] && !shown);
+          sites.add(s.id); siteFinish(s.id);
+          provIcon(ctx, s, 7, siteDone(s));
+          assert(shown === true);
+        }
+      }
+    }
+    assert(sites.size === 9);
+  } finally { M.seed = old; provBoarWallow = draw; }
+}));
+
 test('Wolf dens: the bank fits above the name and the cleared site leaves room for the seal', () => drawingGame()(function () {
   const lit = prov.lit;
   prov.lit = null;
