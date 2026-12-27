@@ -6760,6 +6760,113 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Hill-king barrow: the standing stones ring the mound and the broken lintel has its own outline', () => drawingGame()(function () {
+  newGame();
+  const s = { id: 'barrow', kind: 'barrow', x: 2305, y: 125 }, lit = prov.lit;
+  const slip = (open, flip, t) => {
+    const blocks = [], stones = [], stone = provKingStone;
+    const L = (x, y, w, h, c) => {
+      const u = flip ? -x - w : x;
+      assert(w > 0 && h > 0 && u >= -30 && u + w <= 31 && y >= -20 && y + h <= 7);
+      assert(u + w <= -7 || u > 7 || y >= -13, 'clear of the quest mark and seal');
+      blocks.push([u, y, w, h, c]);
+    };
+    try {
+      provKingStone = (...a) => { stones.push(a[1]); stone(...a); };
+      provHillKing({}, s, L, L, t, open, flip);
+    } finally { provKingStone = stone; }
+    assert(stones.join() === '-18,13,-28,24,23');
+    assert(blocks.some(a => a[4] === '#ffbf2e') === !open);
+    assert(blocks.some(a => a[4] === '#cb8734') === open);
+    return JSON.stringify(blocks);
+  };
+  try {
+    prov.lit = null;
+    for (const open of [false, true]) assert(slip(open, false, 3.1) === slip(open, true, 7.45));
+  } finally { prov.lit = lit; }
+}));
+
+test('Hill-king barrow: the heather turns with the season and the fire and the king cast separate lights', () => drawingGame()(function () {
+  newGame();
+  const s = { id: 'barrow', kind: 'barrow', x: 2305, y: 125 }, lit = prov.lit, se = prov.landSe, dark = provDark;
+  const colours = new Set(), ctx = { globalAlpha: 0.6, fillRect() {} };
+  try {
+    for (let i = 0; i < 4; i++) for (const hour of [0, 0.3, 0.31, 0.86]) for (const open of [false, true]) {
+      provDark = () => hour; prov.lit = []; prov.landSe = i;
+      const L = (x, y, w, h, c) => { if (y === -9 && w === 2 && x >= 10 && x <= 13) colours.add(c); };
+      provHillKing(ctx, s, L, L, 1, open, false);
+      const a = prov.lit;
+      if (open || hour <= 0.3) assert(!a.length);
+      else {
+        assert(a.length === 6 && a[0] === s.x - 17 && a[1] === s.y + 2 && a[2] === 11);
+        assert(a[3] >= s.x + 13 && a[3] <= s.x + 15 && a[5] === 12);
+      }
+      assert(ctx.globalAlpha === 0.6);
+    }
+    assert(colours.size === 4);
+  } finally { prov.lit = lit; prov.landSe = se; provDark = dark; }
+}));
+
+test('Hill-king barrow: the crowned shade keeps his ring below the snow and clear of the doorway', () => drawingGame()(function () {
+  newGame();
+  const ctx = { globalAlpha: 0.7, fillRect() {} }, lit = prov.lit, steps = new Set(), hems = new Set();
+  try {
+    for (let i = 0; i < 240; i++) {
+      let eyes = 0, rings = 0, points = 0;
+      prov.lit = [];
+      provKingShade(ctx, (x, y, w, h, c) => {
+        assert(x >= 8 && x + w <= 20 && y >= -9 && y + h <= 7);
+        if (c === '#ffe096') points++;
+        if (c === '#f3ffff') eyes++;
+        if (c === '#ffe696') { rings++; steps.add(x); }
+        if (c === '#8bcfff') hems.add(h);
+      }, { x: 2305, y: 125 }, i / 12);
+      assert(ctx.globalAlpha === 0.7 && eyes === 2 && rings === 1 && points === 2);
+    }
+    assert(steps.size === 3 && hems.size === 3);
+  } finally { prov.lit = lit; }
+}));
+
+test('Hill-king barrow: the march corners widen only when the mound itself is in sight', () => drawingGame()(function () {
+  newGame();
+  G.tally.wins = 1; assert(wildEnter());
+  const s = siteById('barrow'), M = wildMap(), path = prov.path;
+  M.story = 4; wildMark(s.id, 'eagle');
+  try {
+    prov.path = [{ x: s.x, y: s.y }];
+    for (const seen of [false, true]) {
+      M.fog.fill(seen ? 255 : 0);
+      const xs = [];
+      provMarchInk({}, 0, (x, y, w, h, col) => { if (col === '#fff2ae') xs.push(x - s.x); }, () => true, [s]);
+      const r = seen ? 34 : 14;
+      assert(xs.join() === [-r, -r, r, r].join());
+    }
+  } finally { prov.path = path; }
+}));
+
+test('Hill-king barrow: turning back leaves two guards, taking the eagle breaks the lintel and ends the watch', () => drawingGame()(function () {
+  newGame();
+  G.tally.wins = 1; G.fac.barracks = 3;
+  while (G.roster.length < 9) G.roster.push(welcome(makeGladiator(40)));
+  assert(wildEnter());
+  const M = wildMap(), s = siteById('barrow'), lit = prov.lit, watch = provKingWatch, dark = provDark;
+  M.story = 4; wildMark(s.id, 'eagle'); M.seen[s.id] = true;
+  const picture = open => {
+    const before = JSON.stringify(G), guards = [];
+    prov.lit = []; provDark = () => 0.9;
+    provKingWatch = (...a) => { guards.push(a[1]); watch(...a); };
+    provIcon({ globalAlpha: 1, fillRect() {} }, s, 4, siteDone(s));
+    assert(guards.join() === (open ? '' : '-24,-10') && prov.lit.length === (open ? 0 : 6));
+    assert(siteShown(s) && JSON.stringify(G) === before);
+  };
+  try {
+    assert(wildVisit(s)); answerEvent(2);
+    assert(!placeNow() && !siteDone(s) && M.marks.barrow); picture(false);
+    assert(wildVisit(s) && throughPlace().win);
+    assert(siteDone(s) && M.story === 5 && M.relics.includes('vambrace')); picture(true);
+  } finally { prov.lit = lit; provKingWatch = watch; provDark = dark; }
+}));
+
 test('One-Eye stockade: the pointed logs flank the gate and the broken hall has its own outline', () => drawingGame()(function () {
   newGame();
   const s = { id: 'chief', kind: 'chief', x: 2065, y: 1515 }, lit = prov.lit;
