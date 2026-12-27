@@ -4718,6 +4718,73 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Hermit cells: a cross above the slate and one narrow window beside the arch', () => drawingGame()(function () {
+  for (const snow of [false, true]) {
+    const dots = new Map(), at = (x, y) => dots.get(x + 32 * y);
+    let foot;
+    const slit = provHermitCell((x, y, w, h, c) => {
+      if (foot === undefined) { assert(c.startsWith('rgba')); return; }
+      assert(foot === 8 && x >= 3 && x + w <= 19 && y >= -11 && y + h <= foot);
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots.set(i + 32 * j, c);
+    }, b => { foot = b; }, 0, 0, snow);
+    assert(foot === undefined);
+    for (let x = 6; x < 11; x++) assert(at(x, -9) === '#fff3d4');
+    for (let y = -11; y < -5; y++) assert(at(8, y) === '#fff3d4');
+    assert(at(12, -5) === (snow ? '#d2deeb' : '#758451'));
+    assert(at(8, 3) === '#352722' && at(8, 7) === '#241d1b');
+    for (const x of [slit - 1, slit]) for (let y = 2; y < 5; y++) assert(at(x, y) === '#28232a');
+  }
+}));
+
+test('Hermit cells: the herbs flower above the stones until winter and the bread stays beside the jar', () => drawingGame()(function () {
+  for (let se = 0; se < 4; se++) {
+    const dots = new Map(), at = (x, y) => dots.get(x + 32 * y);
+    let foot;
+    provCellGarden((x, y, w, h, c) => {
+      if (foot === undefined) { assert(c.startsWith('rgba')); return; }
+      assert(foot === 9 ? x >= 19 && x + w <= 27 : foot === 11 && x >= -3 && x + w <= 4);
+      assert(y + h <= foot);
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots.set(i + 32 * j, c);
+    }, b => { foot = b; }, 0, 0, se);
+    assert(foot === undefined && at(-2, 3) === '#753b25' && at(1, 5) === '#ffe18b');
+    for (const x of [21, 23, 25]) assert(!!at(x, x === 23 ? 2 : 3) === (se !== 3));
+    assert((at(19, 7) === '#e8eef6') === (se === 3));
+  }
+}));
+
+test('Hermit cells: at night the candle stays in the slit, and the fog hides it', () => drawingGame()(function () {
+  newGame(); wildMap();
+  for (const fl of [false, true]) for (const seen of [false, true]) for (const night of [0, 0.8]) for (const t of [0, 0.1]) {
+    const x = 800, y = 900, cellLight = x + (fl ? 9 : 15), ink = [];
+    prov.marks = [{ x, y, r: 12, dw: true, fl, name: $t('province.provLandSteps.DWELL.a_hermits_cell'), cellLight }];
+    wildMap().fog.fill(seen ? 255 : 0); prov.lit = []; provRec.begin();
+    const put = (...a) => {
+      const g = provRec.here();
+      assert(g.flat && g.y < y + 8 && g.x === cellLight, 'the candle would be painted on someone at the foot of the wall');
+      ink.push(a);
+    };
+    drawMarks(provRec.ctx, t, put, () => true, night, () => assert(false, 'smoke at the cell'), { fillRect() {} });
+    if (!seen || !night) { assert(!ink.length && !prov.lit.length); continue; }
+    assert(prov.lit.length === 3 && prov.lit[0] === cellLight && prov.lit[1] === y + 4);
+    assert(ink.length === 2 && ink[1][3] === (t ? 2 : 1));
+    for (const [u, v, w, h] of ink) assert(u >= cellLight - 1 && u + w <= cellLight + 1 && v >= y + 2 && v + h <= y + 5);
+  }
+}));
+
+test('Hermit cells: the two hillsides face opposite ways and each bench and bed has its own foot', () => (paintedLand || drawingGame())(function () {
+  if (!prov.land) { newGame(); wildMap(); provLand(); }
+  const cells = prov.marks.filter(m => m.name === $t('province.provLandSteps.DWELL.a_hermits_cell'));
+  assert(cells.length === 2 && cells[0].fl !== cells[1].fl);
+  for (const { x, y, fl, cellLight } of cells) {
+    const yard = prov.houses.filter(h => h.at.length && h.x0 >= x - 3 && h.x1 <= x + 27 && h.y0 >= y - 11 && h.y1 <= y + 11);
+    assert(yard.length === 3 && cellLight === x + (fl ? 9 : 15));
+    const cell = yard.find(h => h.base === y + 8), herbs = yard.find(h => h.base === y + 9), bench = yard.find(h => h.base === y + 11);
+    assert(cell && herbs && bench && cell.x0 < cellLight && cellLight < cell.x1);
+    assert(fl ? herbs.x1 <= cell.x0 && bench.x0 >= cell.x1 - 1 : herbs.x0 >= cell.x1 && bench.x1 <= cell.x0 + 1);
+    assert(!prov.smokes.some(p => p.x >= cell.x0 && p.x < cell.x1 && Math.abs(p.y - y) < 18));
+  }
+}));
+
 test('Wayside inns: a tile roof above four rooms, a light in one window and smoke only above a chimney', () => drawingGame()(function () {
   for (const smoke of [0, 1]) for (let room = 0; room < 4; room++) {
     const dots = [], at = (x, y) => dots[(y + 14) * 22 + x];

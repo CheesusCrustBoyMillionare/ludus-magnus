@@ -2671,6 +2671,87 @@ function provLimeKiln(P, house, x, y, v) {
   return top;
 }
 
+// The stone cell has one room. A pale cross stands on the gable
+// above the arch. The one window looks out over the herbs.
+function provHermitCell(P, house, x, y, snow) {
+  P(x + 3, y + 7, 17, 3, 'rgba(36,28,24,.27)');
+  P(x + 4, y + 8, 14, 1, 'rgba(36,28,24,.39)');
+  // Worn flags lead up to the door.
+  P(x + 7, y + 8, 4, 1, 'rgba(236,221,188,.98)');
+  P(x + 6, y + 9, 6, 1, 'rgba(85,70,52,.72)');
+  P(x + 6, y + 10, 7, 1, 'rgba(209,195,166,.86)');
+  P(x + 7, y + 11, 6, 1, 'rgba(85,70,52,.64)');
+  P(x + 9, y + 12, 4, 2, 'rgba(193,180,148,.56)');
+  P(x + 13, y + 13, 2, 1, 'rgba(216,194,157,.5)');
+  house(y + 8);
+  P(x + 4, y, 14, 8, '#63594e');
+  for (let j = 0; j < 4; j++) {
+    const t = y + j * 2;
+    P(x + 4, t, 9, 2, j % 2 ? '#c3b69e' : '#d8ccb0');
+    P(x + 4, t, 2, 1, '#f3e6c5');
+    P(x + 13, t, 4, 2, j % 2 ? '#8b8172' : '#a19986');
+    P(x + (j % 2 ? 11 : 5), t + 1, 2, 1, '#ad9e87');
+    P(x + (j % 2 ? 16 : 13), t + 1, 1, 1, '#736657');
+  }
+  P(x + 4, y + 7, 13, 1, '#8b7964');
+  P(x + 4, y, 14, 1, '#675a4f');
+  // Pale stones round a dark opening. The plank door stands ajar.
+  P(x + 6, y + 3, 6, 5, '#998770'); P(x + 7, y + 2, 4, 2, '#f2e2bf');
+  P(x + 6, y + 3, 1, 4, '#f2e2bf'); P(x + 11, y + 3, 1, 4, '#e0cca7');
+  P(x + 8, y + 1, 2, 2, '#b09a78'); P(x + 8, y + 1, 2, 1, '#fff0cc');
+  P(x + 7, y + 4, 4, 4, '#241d1b'); P(x + 8, y + 3, 2, 1, '#352722');
+  P(x + 7, y + 4, 1, 4, '#77432a'); P(x + 7, y + 5, 1, 1, '#bb7b43');
+  P(x + 14, y + 2, 2, 3, '#28232a'); P(x + 13, y + 5, 4, 1, '#cabea7');
+  // Slate laid across the pitch, with moss in the lee of the ridge.
+  for (let j = 0; j < 5; j++) {
+    const t = y - 1 - j;
+    P(x + 3 + j, t, 16 - 2 * j, 1, j % 2 ? '#535664' : '#404452');
+    P(x + 3 + j, t, 2, 1, '#a2abb1'); if (j < 3) P(x + 11 - j, t, 2, 1, '#7a8290');
+    if (j < 3) P(x + 5 + j, t, 6 - j * 2, 1, j === 2 ? '#ad9e87' : '#d8ccb0');
+    P(x + 14 - j, t, 2, 1, j % 2 ? '#747990' : '#5d6578');
+  }
+  P(x + 8, y - 2, 1, 1, '#6e5b46');
+  P(x + 7, y - 6, 7, 1, snow ? '#f4f6fa' : '#8d969e');
+  P(x + 12, y - 5, 3, 1, snow ? '#d2deeb' : '#758451');
+  P(x + 15, y - 3, 2, 1, snow ? '#f4f6fa' : '#62713f');
+  if (snow) { P(x + 3, y - 1, 3, 1, '#eff4f8'); P(x + 4, y + 7, 2, 1, '#e8eef6'); }
+  P(x + 9, y - 11, 1, 6, '#594e42'); P(x + 7, y - 8, 5, 1, '#594e42');
+  P(x + 8, y - 11, 1, 6, '#fff3d4'); P(x + 6, y - 9, 5, 1, '#fff3d4');
+  house();
+  return x + 15;
+}
+
+// Bread and a water jar on the bench outside. The stones of the
+// herb bed hold the soil back on the slope.
+function provCellGarden(P, house, x, y, se) {
+  P(x + 18, y + 8, 10, 2, 'rgba(43,28,16,.25)');
+  house(y + 9);
+  P(x + 19, y + 5, 8, 4, '#5e4735'); P(x + 20, y + 5, 6, 2, '#87613c');
+  for (let j = 0; j < 3; j++) {
+    const u = x + 20 + 2 * j, t = y + (j === 1 ? 4 : 5);
+    P(u, t, 2, 2, '#394628'); P(u, t, 1, 1, '#94b34b');
+    if (se !== 3) {
+      P(u + 1, t - 1, 1, 2, '#607b32');
+      P(u + 1, t - 2, 1, 1, ['#c9a4fa', '#f2e09c', '#d68944'][se]);
+    }
+  }
+  for (let j = 0; j < 3; j++) {
+    const u = x + 19 + 3 * j;
+    P(u, y + 7, j === 2 ? 2 : 3, 1, se === 3 ? '#e8eef6' : '#c4b599');
+    P(u, y + 8, 2, 1, '#88735a');
+  }
+  house();
+  P(x - 3, y + 10, 8, 2, 'rgba(38,25,15,.3)');
+  house(y + 11);
+  P(x - 2, y + 9, 6, 2, '#776353'); P(x - 3, y + 8, 7, 1, '#d1c6ac');
+  P(x - 2, y + 9, 2, 2, '#a89c88'); P(x + 1, y + 10, 2, 1, '#9b8a71');
+  P(x - 3, y + 5, 3, 2, '#9e4830'); P(x - 2, y + 7, 1, 1, '#6b3428');
+  P(x - 2, y + 3, 1, 2, '#753b25'); P(x - 3, y + 5, 1, 1, '#f49956');
+  P(x, y + 7, 4, 1, '#884726'); P(x, y + 6, 4, 1, '#e8a343');
+  P(x + 1, y + 5, 2, 1, '#ffe18b'); P(x + 2, y + 6, 1, 1, '#bb6427');
+  house();
+}
+
 // The rooms look out over the road. Below them a striped awning
 // shades the open arches, with a lamp hung over the middle one.
 function provInnFront(P, house, x, y, v) {
@@ -5035,6 +5116,12 @@ function* provLandSteps(fresh, se) {
     }
   };
   const fieldBarn = (x, y, P, v) => provFieldBarn(P, house, x, y, v, se);
+  const cellYard = (x, y, P, v, mark) => {
+    const snow = se === 3 || wildRegion(x, y) === $t('province.provMarks.the_high_fells');
+    const slit = provHermitCell(P, house, x, y, snow);
+    provCellGarden(P, house, x, y, se);
+    if (!solid) mark.cellLight = P.at(slit);
+  };
   const innYard = (x, y, P, v, mark) => {
     // Where the road bends across the yard, move the inn back
     // from the verge until the sign and the roof are clear of it.
@@ -5091,7 +5178,7 @@ function* provLandSteps(fresh, se) {
         // an orchard tree or two behind it, of whatever grows there
         for (let q = 0; q < nt; q++) { const ox = x - 8 + Math.floor(v(76 + q) * 40), oy = y - 5 - Math.floor(v(79 + q) * 6), kd = hill2 ? 'pine' : regD === 'The Salt Shore' || regD === 'The Quarry Hills' ? 'olive' : v(82 + q) > 0.5 ? 'blossom' : 'oak'; feats.push({ y: oy, d: () => tree(ox, oy, kd, 2 + Math.floor(v(85 + q) * 2), 1) }); }
         // and round the front of it a hedge, a fence, or in the hills a wall of field stone, with a gap where the path goes in
-        if (!wet2 && draw !== innYard && encl > 0.3) feats.push({ y: y + 19, d: () => { for (let q = -12; q < (draw === watermill ? 20 : 38); q += 2) { if (q > 8 && q < 16) continue; const fy = y + 18 + (Math.abs(q - 12) > 20 ? -2 : 0);
+        if (!wet2 && draw !== innYard && draw !== cellYard && encl > 0.3) feats.push({ y: y + 19, d: () => { for (let q = -12; q < (draw === watermill ? 20 : 38); q += 2) { if (q > 8 && q < 16) continue; const fy = y + 18 + (Math.abs(q - 12) > 20 ? -2 : 0);
           if (hill2) { R(x + q, fy, 2, 2, q % 4 ? '#b5aa94' : '#a39a84'); R(x + q, fy, 2, 1, '#d6ccb8'); }
           else if (encl > 0.65) { R(x + q, fy - 1, 2, 3, q % 4 ? '#4f7038' : '#5f7f3f'); R(x + q, fy - 2, 1, 1, '#6f9a48'); }
           else { if (q % 4 === 0) R(x + q, fy - 3, 1, 5, '#6b4f2c'); R(x + q, fy - 2, 2, 1, '#8a6a3a'); R(x + q, fy, 2, 1, '#8a6a3a'); } }
@@ -5117,7 +5204,7 @@ function* provLandSteps(fresh, se) {
         // place of the ordinary yard, which would stand in the water.
         if (draw === fishingYard || draw === watermill || draw === peatYard) { draw(x, y, P, v); return; }
         lmSoft(x + 12, y + 9, 17, 4, 'rgba(150,126,82,.34)', 90 + (seed % 7));
-        if (draw === limeYard || draw === innYard) { draw(x, y, P, v, mark); return; }
+        if (draw === limeYard || draw === innYard || draw === cellYard) { draw(x, y, P, v, mark); return; }
         if (plot) { const fx = P.at ? (flip ? x + 30 : x - 22) : x - 22, fy = y - 3; R(fx + 1, fy, 14, 9, 'rgba(120,96,56,.3)'); R(fx, fy + 1, 16, 7, 'rgba(120,96,56,.2)'); for (let q = 0; q < 9; q += 2) { R(fx + (q % 4 ? 0 : 1), fy + q, 15, 1, 'rgba(104,80,48,.75)'); for (let i = 0; i < 16; i += 2) R(fx + i + (q % 4 ? 1 : 0), fy + q - 1, 1, 1, i % 4 ? '#5f9a4a' : '#7fb060'); } for (let q = 0; q < 5; q++) R(fx - 1 + Math.floor(v(80 + q) * 18), fy - 2 + (q % 2) * 11, 2, 1, '#6b8f3e'); R(fx - 1, fy - 1, 1, 11, '#6b4f2c'); R(fx + 16, fy + 2, 1, 8, '#6b4f2c'); }      // a plot of its own, tilled in rows, with a post at each corner
         YARD[y1](flip ? x + 27 : x - 11, y + 8); for (let q = 0; q < 6; q++) R(x - 3 + Math.floor(v(40 + q) * 30), y + 6 + Math.floor(v(46 + q) * 6), 2, 1, q % 2 ? 'rgba(110,90,56,.5)' : 'rgba(196,176,128,.5)'); draw(x, y, P, v); YARD[y2](x + 4 + Math.floor(v(73) * 10), y + 15); for (let q = 0; q < 4; q++) { const gx = x - 4 + Math.floor(v(52 + q) * 32), gy = y + 11 + Math.floor(v(56 + q) * 3); R(gx, gy, 1, 2, '#6b8f3e'); R(gx + 1, gy, 1, 1, '#8aa85a'); } } });      // the yard it stands in, trodden; then the place itself; then the grass coming back at its edges
       return;
@@ -5190,7 +5277,7 @@ function* provLandSteps(fresh, se) {
     [3, $t('province.provLandSteps.DWELL.a_peat_cutters_hut'), inReg(MS, [$t('province.provMarks.blackmere')]), peatYard],
     [3, $t('province.provLandSteps.DWELL.a_lime_kiln'), inReg(HL, [$t('province.provMarks.the_quarry_hills')]), limeYard],
     [4, $t('province.provLandSteps.DWELL.a_wayside_inn'), (tx, ty) => on(GR)(tx, ty) && byRoad(tx, ty), innYard],
-    [2, $t('province.provLandSteps.DWELL.a_hermits_cell'), (tx, ty) => on([T_HILL, T_GRASS])(tx, ty) && [[0, -2], [1, -2], [2, -2], [1, -3]].some(([dx, dy]) => at(tx + dx, ty + dy) === T_PEAK) && ![1, 2, 3, 4].some(dy => [-2, -1, 0, 1, 2, 3, 4].some(dx => at(tx + dx, ty + dy) === T_PEAK)), (x, y, P, v) => { const c = cot(P, v, x + 3, y + 3, { w: 5, h: 4, roof: 'slate', wall: '#a8a090', smoke: false }); P(x + 5, y - 3 - c.rh + 3, 1, 3, '#d8d2c0'); P(x + 4, y - 2 - c.rh + 3, 3, 1, '#d8d2c0'); P(x + 10, y + 5, 6, 4, '#6a5a3a'); for (let q = 0; q < 3; q++) P(x + 11 + q * 2, y + 6 + (q % 2), 1, 2, '#55803a'); P(x + 17, y + 7, 2, 2, '#8a8478'); }],
+    [2, $t('province.provLandSteps.DWELL.a_hermits_cell'), (tx, ty) => on([T_HILL, T_GRASS])(tx, ty) && [[0, -2], [1, -2], [2, -2], [1, -3]].some(([dx, dy]) => at(tx + dx, ty + dy) === T_PEAK) && ![1, 2, 3, 4].some(dy => [-2, -1, 0, 1, 2, 3, 4].some(dx => at(tx + dx, ty + dy) === T_PEAK)), cellYard],
     [3, $t('province.provLandSteps.DWELL.a_beekeepers_cottage'), (tx, ty) => on([T_MEADOW, T_GRASS])(tx, ty) && at(tx, ty) === T_MEADOW, (x, y, P, v) => { const c = cot(P, v, x + 1, y + 1, { roof: 'thatch' }); const bx = x + 4 + c.w; for (let q = 0; q < 3 + Math.floor(v(1) * 3); q++) { P(bx + q * 4, y + 5, 3, 4, '#c9a763'); P(bx + q * 4 + 1, y + 4, 1, 1, '#c9a763'); P(bx + q * 4, y + 6, 3, 1, '#a8853f'); P(bx + q * 4 + 1, y + 8, 1, 1, '#2a1c14'); } P(bx, y + 9, 16, 1, '#8a6a3a'); for (let q = 0; q < 4; q++) P(bx + Math.floor(v(5 + q) * 14), y + Math.floor(v(9 + q) * 4), 1, 1, '#2a1c14'); }],
     [3, $t('province.provLandSteps.DWELL.a_vineyard_house'), inReg(GR, [$t('province.provMarks.the_salt_shore'), $t('province.provMarks.the_quarry_hills'), $t('province.provMarks.the_home_fields')]), (x, y, P, v) => { const c = cot(P, v, x + 1, y, { roof: 'tile', wall: '#f0e8d6' }); const vx = x + 4 + c.w; for (let r0 = 0; r0 < 3; r0++) { P(vx, y + 1 + r0 * 4, 14, 1, '#6b4f2c'); for (let q = 0; q < 14; q += 3) { P(vx + q, y - 1 + r0 * 4, 2, 2, '#4f7a3a'); if (v(q + r0 * 5) > 0.5) P(vx + q + 1, y + 1 + r0 * 4, 1, 1, '#6a3a7a'); } } if (v(2) > 0.5) { P(x + 2, y + 8, 4, 3, '#8a5a34'); P(x + 2, y + 9, 4, 1, '#5a3a24'); } }],
     [4, $t('province.provLandSteps.DWELL.a_house_fallen_in'), on(GR), (x, y, P, v) => { const w = 9 + Math.floor(v(1) * 5), wc = v(2) > 0.5 ? '#b8ab94' : '#cdbd94'; P(x + 1, y + 8, w + 2, 2, 'rgba(0,0,0,.2)'); house(y + 9); P(x + 2, y + 2 + Math.floor(v(3) * 3), 1, 7, wc); P(x + 1 + w, y + 4 + Math.floor(v(4) * 3), 1, 5, wc); P(x + 2, y + 8, w, 1, wc); for (let q = 0; q < w; q += 2) if (v(5 + q) > 0.35) P(x + 2 + q, y + 2 + Math.floor(v(20 + q) * 4), 2, 6 - Math.floor(v(20 + q) * 4), tint(wc, 0.9)); P(x + 4, y + 6, 2, 3, '#2a1d12'); house(); for (let q = 0; q < 4; q++) P(x + 2 + Math.floor(v(30 + q) * w), y + 3 + Math.floor(v(34 + q) * 4), 2, 2, '#4c7f38'); for (let q = 0; q < 3; q++) P(x + 4 + w + q * 2, y + 8 - (q % 2), 2, 1, '#a39a8a'); if (v(6) > 0.5) { P(x + 3 + (w >> 1), y - 2, 1, 5, '#5a5046'); P(x + 4 + (w >> 1), y - 1, 2, 1, '#5a5046'); } }],
@@ -8135,6 +8222,16 @@ function drawMarks(ctx, T, R, inView, night, smoke, light) {
   };
   for (const m of (prov.marks || [])) {
     if (!inView(m.x, m.y, 70) || !wildSeen(m.x + m.r, m.y)) continue;
+    // A single candle in the window. No farmyard or hearth here.
+    if (m.cellLight !== undefined) {
+      if (lit) {
+        provAt(m.cellLight, -1e6, 2, 'flat');      // under the travellers, like the other windows
+        R(m.cellLight - 1, m.y + 2, 2, 3, '#ef7724');
+        R(m.cellLight - 1, m.y + 4 - fl, 2, 1 + fl, '#ffcb55');
+        glow(m.cellLight, m.y + 4, 9, '255,174,80', 0.08);
+      }
+      continue;
+    }
     if (m.dw && m.name === $t('province.provLandSteps.DWELL.a_mill_on_the_water')) {
       provAt(m.x + 21, m.y + 10, 10, 'flat');
       provMillTurn(R, m.x + 21, m.y + 3, T);
