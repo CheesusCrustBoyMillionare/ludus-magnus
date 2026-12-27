@@ -4718,6 +4718,68 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Shore huts: the reed roof clears the window, and the ladder reaches the sand between the posts', () => drawingGame()(function () {
+  for (let seed = 0; seed < 60; seed++) {
+    const dots = [], at = (x, y) => dots[40 * y + x];
+    let foot;
+    provFisherHut((x, y, w, h, c) => {
+      if (foot === undefined) { assert(c.startsWith('rgba')); return; }
+      assert(foot === 18 && y + h <= foot && w > 0 && h > 0);
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots[40 * j + i] = c;
+    }, y => { foot = y; }, 10, 10, i => wildHash(seed, i, 1113));
+    assert(foot === undefined && at(14, 4) && at(14, 13) === '#362016' && at(17, 11) === '#302a2d');
+    assert(at(14, 14) && !at(14, 15) && at(14, 16) && !at(14, 17), 'no space between rungs');
+    assert(at(13, 17) && at(15, 17) && dots.slice(17 * 40).filter(c => c === '#492d21').length === 6);
+  }
+}));
+
+test('Shore huts: the floats sag in the middle of the net and the mesh has open diamonds', () => drawingGame()(function () {
+  const dots = [], at = (x, y) => dots[10 * y + x];
+  let foot;
+  provDryingNet((x, y, w, h, c) => {
+    if (foot === undefined) { assert(c.startsWith('rgba')); return; }
+    assert(foot === 9 && y + h <= foot && x >= 0 && x + w <= 10);
+    for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots[10 * j + i] = c;
+  }, y => { foot = y; }, 0, 0);
+  assert(foot === undefined && at(0, 8) && at(9, 8) && !at(5, 8));
+  assert(at(1, 1) === '#fff6d7' && at(4, 2) === '#fff6d7' && at(7, 1) === '#fff6d7');
+  for (let y = 4; y <= 6; y++) for (let x = 1; x < 9; x++) assert(!!at(x, y) === !!((x + y) % 2), 'closed mesh');
+}));
+
+test('Shore huts: the boat, catch and net stand separately and none of the shore colours swims', () => drawingGame()(function () {
+  for (const boat of [0.1, 0.9]) for (const coat of [0.2, 0.8]) {
+    const bases = [], v = i => i === 2 ? boat : coat;
+    let foot;
+    const house = y => { foot = y; if (y !== undefined) bases.push(y); };
+    const P = (x, y, w, h, c) => {
+      if (foot === undefined) { assert(c.startsWith('rgba')); return; }
+      assert(y + h <= foot && w > 0 && h > 0 && c[0] === '#');
+      const rgb = parseInt(c.slice(1), 16);
+      for (const marsh of [false, true]) assert(!provWet(rgb >> 16, rgb >> 8 & 255, rgb & 255, marsh), 'a piece of the shore takes the waves: ' + c);
+    };
+    provFisherHut(P, house, 0, 0, v); provDryingNet(P, house, 13, 0); provShoreCatch(P, house, 0, 0, v);
+    assert(foot === undefined && bases.join() === (boat > 0.4 ? '8,9,15,16' : '8,9,16'));
+  }
+}));
+
+test('Shore huts: all four face the strand, the two boats are drawn up and no yard stands out at sea', () => (paintedLand || drawingGame())(function () {
+  if (!prov.land) { newGame(); wildMap(); provLand(); }
+  const huts = prov.marks.filter(m => m.name === $t('province.provLandSteps.DWELL.a_fishermans_hut'));
+  assert(huts.length === 4 && huts.some(m => m.fl) && huts.some(m => !m.fl));
+  let boats = 0;
+  for (const [i, { x, y, fl }] of huts.entries()) {
+    const at = u => x + (fl ? 24 - u : u);
+    const stands = (u, foot) => prov.houses.some(h => h.base === y + foot && h.x0 < at(u) && h.x1 > at(u));
+    assert(stands(5, 8) && stands(18, 9) && stands(19, 16), 'lost the hut, the net or the creel');
+    assert(stands(7, 15) === (wildHash(4111 + i * 11, 2, 1113) > 0.4), 'boat on the wrong beach');
+    if (stands(7, 15)) boats++;
+    for (let j = y - 6; j < y + 17; j++) for (let k = x - 12; k < x + 36; k++) {
+      if (prov.firm[j * WILD.W + k]) assert(prov.wetLieM(k + 0.5, j + 0.5) <= 0, 'something built in the water at ' + k + ',' + j);
+    }
+  }
+  assert(boats === 2);
+}));
+
 test('Charcoal clamps: earth covers the fire, with the crown open and a draught hole to one side', () => drawingGame()(function () {
   for (let seed = 0; seed < 80; seed++) {
     const v = i => wildHash(seed, i, 1113), dots = [], at = (x, y) => dots[40 * y + x];
