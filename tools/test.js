@@ -6760,6 +6760,113 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Robber camps: the tether holds as the horse dips its head, with all four feet on the beach', () => drawingGame()(function () {
+  newGame();
+  const heads = new Set(), tails = new Set();
+  for (let i = 0; i < 160; i++) {
+    const dots = new Map();
+    provRobberHorse((x, y, w, h, c) => {
+      assert(x >= -31 && x + w <= -12 && y >= -7 && y + h <= 7 && w > 0 && h > 0);
+      if (c === '#130e12') heads.add(y);
+      if (c === '#241715' && y === 3 && h === 2) tails.add(x);
+      for (let j = y; j < y + h; j++) for (let k = x; k < x + w; k++) {
+        assert(wildTile(195 + k, 1135 + j) !== T_WATER);
+        if (!c.startsWith('rgba(')) dots.set(k + j * 80, c);
+      }
+    }, i / 20, () => i % 2);
+    for (const x of [-24, -22, -18, -16]) assert(dots.get(x + 5 * 80) === '#241715');
+    // From the peg there is a way along the rope to every dot of the horse.
+    const todo = [-31];
+    while (todo.length) {
+      const n = todo.pop();
+      if (dots.delete(n)) todo.push(n - 1, n + 1, n - 80, n + 80);
+    }
+    assert(!dots.size);
+  }
+  assert(heads.size === 5 && tails.size === 3);
+}));
+
+test('Robber camps: three tent poles, canvas of the region and a brass lock, with snow clear of the horse and fire', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit;
+  try {
+    prov.lit = null;
+    for (const [x, y, cloth] of [[195, 1135, '#6497ac'], [455, 845, '#ba6231'], [785, 615, '#8d9957'], [1065, 1245, '#c38a3a']]) {
+      for (const flip of [false, true]) {
+        const dots = new Map(), at = (x, y) => dots.get(x + y * 80);
+        const R = (x, y, w, h, c) => {
+          const left = flip ? -x - w : x;
+          assert(w > 0 && h > 0 && left >= -31 && left + w <= 31);
+          for (let j = y; j < y + h; j++) for (let k = left; k < left + w; k++) dots.set(k + j * 80, c);
+        };
+        provRobbersCamp({}, { x, y }, R, R, 0, () => 0.5, 0, false, flip);
+        assert(at(-23, -11) === '#fccc72' && at(-17, -13) === '#fccc72' && at(-11, -12) === '#ffdb8e');
+        assert(at(-11, -7) === cloth && at(-11, -1) === '#2b191b' && at(28, 3) === '#ffe181');
+        for (let j = 2; j <= 6; j++) for (let k = -5; k < 8; k++) assert(!at(k, j));
+        for (let t = 0; t < 8; t += 0.25) provRobberHorse((x, y, w, h) => {
+          for (let j = y; j < y + h; j++) for (let k = x; k < x + w; k++) assert(!at(k, j));
+        }, t, () => 0.5);
+      }
+    }
+  } finally { prov.lit = lit; }
+}));
+
+test('Robber camps: the torch and fire go out, leaving an empty rope, burnt poles and an open chest', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), s = { id: 's19', x: 195, y: 1135 }, lit = prov.lit, dark = provDark;
+  const ctx = { globalAlpha: 1, fillRect() {} };
+  G.day = 14;
+  try {
+    provDark = () => 0.85;
+    for (let age = -1; age <= 5; age++) {
+      if (age >= 0) M.done[s.id] = G.day - age;
+      let smoke = 0, coal = 0, poles = 0, crow = 0, rope = 0, lid = 0, eye = 0;
+      const R = (x, y, w, h, c) => {
+        if (c.startsWith('rgba(80,69,65,')) smoke++;
+        if (c === '#ffca50' || c === '#da5c23') coal++;
+        if (c === '#191720') crow++;
+        if (c === '#261818' && y === -5) poles++;
+        if (c === '#ba8857' && x === -30) rope++;
+        if (c === '#4b3328' && w === 6) lid++;
+        if (c === '#130e12') eye++;
+      };
+      prov.lit = [];
+      provRobbersCamp(ctx, s, R, R, 0, () => 0.3, 1.25, age >= 0, false);
+      if (age < 0) assert(prov.lit.length === 6 && eye === 1 && !poles && !lid && !rope);
+      else {
+        assert(!prov.lit.length && !eye && poles === 2 && lid === 1 && rope === 1);
+        assert(coal === (age <= 1 ? 3 : 0) && smoke === (age <= 3 ? 3 : 0) && !!crow === (age > 3));
+      }
+    }
+  } finally { prov.lit = lit; provDark = dark; }
+}));
+
+test('Robber camps: only tier two camps use the marker at all nine sites before and after clearing', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), old = M.seed, draw = provRobbersCamp, sites = new Set();
+  const ctx = { globalAlpha: 1, fillRect() {} };
+  let shown;
+  provRobbersCamp = (...a) => { shown = a[7]; draw(...a); };
+  try {
+    for (let seed = 1; seed <= 7; seed++) {
+      M.seed = seed;
+      for (const s of wildSites()) if (s.kind === 'lair' || s.kind === 'camp') {
+        const camp = s.kind === 'camp' && s.tier === 2;
+        shown = null;
+        provIcon(ctx, s, 7, siteDone(s));
+        assert(shown === (camp ? siteDone(s) : null), s.name);
+        if (camp && !sites.has(s.id)) {
+          assert(s.name === SITE_NAMES.camp[1] && !shown);
+          sites.add(s.id); siteFinish(s.id);
+          provIcon(ctx, s, 7, siteDone(s));
+          assert(shown === true);
+        }
+      }
+    }
+    assert(sites.size === 9);
+  } finally { M.seed = old; provRobbersCamp = draw; }
+}));
+
 test('Footpad fires: only the lean-to takes snow and ink, with sailcloth at the shore', () => drawingGame()(function () {
   newGame();
   const lit = prov.lit;

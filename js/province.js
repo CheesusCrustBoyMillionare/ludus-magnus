@@ -11927,13 +11927,13 @@ function provFootpadHearth(ctx, L, s, t, air, dark) {
 
 // A lookout in the colours of the bands on the road. At the ends
 // of the beat he stands and listens. At dusk he takes up a torch.
-function provFootpadWatch(ctx, L, s, t, dark) {
+function provFootpadWatch(ctx, L, s, t, dark, tunic = '#853e2c') {
   const leg = t % 4, left = t % 8 >= 4, d = left ? -1 : 1;
   const moving = leg < 2, step = Math.min(4, Math.round(leg * 2));
   const x = left ? 18 - step : 14 + step, walk = leg * 6.2832;
   const phase = moving ? Math.floor(walk % 6.2832 / 1.5708) : -1, up = phase === 1 || phase === 3 ? 1 : 0;
   vilPerson(ctx, s.x + x, s.y + 6, {
-    face: left ? 'left' : 'right', moving, walk, t, hair: '#2a1c14', tunic: '#853e2c',
+    face: left ? 'left' : 'right', moving, walk, t, hair: '#2a1c14', tunic,
     hood: prov.rainy ? '#473333' : null, skin: '#efb077'
   });
   const S = (i, j, w, h, c) => L(x + (left ? 1 - i - w : i), j - up, w, h, c);
@@ -11973,6 +11973,11 @@ function provFootpadAsh(F, s, t, air) {
     F(-21 + i, 3 - i, 2, 2, '#2a1d1b'); F(-20 + i, 3 - i, 1, 1, '#65514a');
     F(-12 + i, 4 - i, 2, 2, '#1e1818');
   }
+  provCampCinders(F, s, t, air);
+}
+
+// The same fire burns down in both roadside camps.
+function provCampCinders(F, s, t, air) {
   F(-4, 3, 11, 3, '#423430'); F(-2, 3, 7, 2, '#978479'); F(0, 4, 4, 1, '#352622');
   for (const x of [-4, 4]) {
     F(x, 4, 3, 2, '#5a4c47'); F(x, 4, 2, 1, '#d4c4a3');
@@ -12004,6 +12009,116 @@ function provFootpadsFire(ctx, s, R, G2, sd, v, T, gone, flip) {
   const dark = provDark() > 0.3;
   provFootpadHearth(ctx, L, s, t, air, dark);
   provFootpadWatch(ctx, L, s, t, dark);
+}
+
+// Three tents inside a shallow ditch. Two are pitched close together
+// behind the horse. The largest opens towards the fire.
+function provRobberTents(L, region, v) {
+  const shore = region === $t('province.provMarks.the_salt_shore'), wood = region === $t('province.provMarks.greywood');
+  const field = region === $t('province.provMarks.the_long_meadows');
+  const cloth = shore ? '#6497ac' : wood ? '#8d9957' : field ? '#c38a3a' : '#ba6231';
+  const edge = shore ? '#bbdece' : wood ? '#dae38a' : '#ffcf70', seam = shore ? '#385469' : wood ? '#505738' : '#853c25';
+  L(-24, 4, 21, 3, 'rgba(41,24,18,.4)'); L(-24, 5, 18, 2, '#513325');
+  L(-22, 5, 13, 1, '#a2693e'); L(8, 6, 21, 1, '#4f3525'); L(22, 5, 7, 1, '#c2884e');
+  for (const x of [-23, -17]) {
+    const rear = x === -23, peak = rear ? -9 : -11, light = rear ? '#c2b5b7' : edge;
+    L(x, peak - 2, 1, 4, '#432819'); L(x, peak - 2, 1, 1, '#fccc72');
+    for (let y = peak; y < 3; y++) {
+      const w = Math.min(6, Math.floor((y - peak + 1) * 0.6));
+      L(x - w, y, 2 * w + 1, 1, rear ? '#483749' : seam);
+      L(x - w, y, w + 1, 1, rear ? '#706378' : cloth);
+      L(x - w, y, 1, 1, light);
+    }
+    L(x - 1, peak + 3, 3, 1, '#813329'); L(x - 2, peak + 4, 5, 1, '#edb651');
+  }
+  L(-11, -12, 1, 5, '#53321f'); L(-11, -12, 1, 1, '#ffdb8e');
+  for (let j = 0; j < 14; j++) {
+    const w = Math.floor((j + 1) / 2), y = j - 10;
+    L(-11 - w, y, 2 * w + 1, 1, seam);
+    L(-11 - w, y, w + 1, 1, cloth); L(-11 - w, y, 1, 1, edge);
+    L(-11 + w, y, 1, 1, '#ffc679');
+    if (j >= 6) {
+      const gap = Math.floor((j - 6) / 2);
+      L(-11 - gap, y, gap * 2 + 1, 1, '#2b191b');
+      L(-12 - gap, y, 1, 1, '#ffe7ab'); L(-10 + gap, y, 1, 1, edge);
+    }
+  }
+  L(-13, -6, 5, 1, '#852622'); L(-13, -5, 5, 1, '#ffc05c');
+  L(-11, -6, 1, 2, '#fff1ab'); L(-12, 2, 4, 2, '#873b27'); L(-11, 2, 3, 1, '#ec7e40');
+  // A little chest with a brass lock and a bundle tied across the lid.
+  L(25, 1, 6, 5, '#412620'); L(26, 1, 4, 4, '#a25629'); L(25, 2, 6, 1, '#ed9c40');
+  L(27, 3, 2, 2, '#ffe181'); L(27, 4, 1, 1, '#784425');
+  L(26, -1, 5, 2, v(3) > 0.5 ? '#983528' : '#67587c'); L(28, -1, 1, 2, '#ffcc7d');
+  L(24, 5, 1, 2, '#9bb04c'); L(23, 4, 1, 2, field ? '#ffbca2' : '#bab75a');
+}
+
+// The horse wears a red saddlecloth. His feet stay on dry ground
+// even at the camp on the beach, where the tide comes up to the peg.
+function provRobberHorse(L, t, v) {
+  const pale = v(9) > 0.5, coat = pale ? '#c58b55' : '#a8582c', sun = pale ? '#ffe1a1' : '#ed9741';
+  const hoof = '#241715', mane = '#311c1a', belly = '#64311d';
+  const low = Math.round(4 * Math.max(0, Math.min(1, 2 - Math.abs(t - 4))));
+  const swish = Math.round(Math.sin(t * 4));
+  L(-24, 5, 11, 2, 'rgba(36,21,15,.38)');
+  for (const x of [-24, -18]) {
+    L(x + 1, 1, 2, 4, belly); L(x + 2, 4, 1, 2, hoof);
+    L(x, 1, 1, 4, coat); L(x, 4, 1, 1, '#ffe5b9'); L(x, 5, 1, 1, hoof);
+  }
+  L(-24, 2, 2, 1, belly); L(-18, 2, 2, 1, belly);
+  L(-17, -2, 3, 2, mane); L(-15, -1, 2, 3, mane);
+  L(-15 + swish, 1, 2, 3, hoof); L(-14 + swish, 3, 1, 2, hoof);
+  L(-25, -2, 10, 4, belly); L(-25, -2, 9, 3, coat); L(-24, -3, 8, 2, coat);
+  L(-24, -3, 7, 1, sun); L(-18, -2, 2, 1, sun); L(-19, 0, 2, 2, coat);
+  L(-22, -3, 4, 4, '#952820'); L(-22, 0, 4, 1, '#ffc25f'); L(-22, -4, 4, 2, '#40221c');
+  L(-21, -3, 2, 1, '#8f5436'); L(-20, -2, 1, 2, '#da964b');
+  L(-27, -5 + low, 3, 6 - low, belly); L(-26, -5 + low, 3, 6 - low, coat); L(-25, -6 + low, 2, 4, mane);
+  L(-27, -7 + low, 1, 2, hoof); L(-28, -6 + low, 3, 3, coat);
+  L(-28, -6 + low, 2, 1, sun); L(-28, -5 + low, 1, 2, '#ffdf9c'); L(-27, -5 + low, 1, 1, '#130e12');
+  L(-29, -4 + low, 3, 2, belly); L(-28, -4 + low, 1, 1, '#ffdf9c'); L(-29, -4 + low, 1, 1, '#ffe8ba'); L(-29, -3 + low, 1, 1, hoof);
+  L(-27, -4 + low, 1, 2, '#efb04b');
+  // The halter runs to the peg and slackens when he dips his head.
+  L(-31, -1, 1, 6, '#5a3724'); L(-31, -1, 1, 1, '#efbf73');
+  L(-30, 0, 1, 1 + Math.floor(low / 2), '#e4b16a'); L(-29, -2 + low, 1, 3 - Math.floor(low / 2), '#c48b49');
+}
+
+// Two pairs of burnt poles lean together. The chest has sprung
+// open and the only thing still tied to the peg is its rope.
+function provRobberAsh(F, s, t, air) {
+  F(-24, 3, 31, 4, 'rgba(38,22,18,.43)'); F(-24, 2, 19, 3, '#49332c');
+  F(-22, 3, 12, 1, '#ac9680'); F(-18, 4, 6, 1, '#79665b');
+  F(-31, -1, 1, 6, '#39241b'); F(-30, 0, 1, 3, '#ba8857'); F(-29, 2, 3, 1, '#91653d');
+  for (const x of [-22, -11]) {
+    for (let j = 0; j < 7; j++) {
+      const w = Math.floor((j + 1) * 0.7), y = -3 + j;
+      F(x - w, y, 2, 1, '#201a1a'); F(x + w, y, 2, 1, '#392824');
+      if (j % 2) F(x + w, y, 1, 1, '#735448');
+    }
+    F(x - 1, -5, 1, 3, '#261818'); F(x + 1, -5, 1, 3, '#46302b');
+  }
+  F(-18, -4, 14, 2, '#241c1b'); F(-14, -4, 7, 1, '#806552');
+  F(24, 3, 7, 3, '#36201a'); F(25, 3, 5, 1, '#967253'); F(25, 1, 6, 1, '#4b3328'); F(30, 1, 1, 3, '#4b3328');
+  F(22, 5, 2, 1, '#efbf65'); F(13, 5, 6, 1, '#6e533c'); F(12, 5, 2, 1, '#cfcdba');
+  provCampCinders(F, s, t, air);
+}
+
+function provRobbersCamp(ctx, s, R, G2, sd, v, T, gone, flip) {
+  const air = { gust: prov.gustNow || 0, rain: prov.rainNow || 0 }, t = T + sd * 0.17;
+  const brush = gone ? G2 : R;
+  const L = (x, y, w, h, c) => brush(flip ? -x - w : x, y, w, h, c);
+  if (gone) return provRobberAsh(L, s, t, air);
+  // Leave the ground under the horse and the hearth off the snow
+  // and ink sheets, including the swing of the tail and the lowered head.
+  const tents = prov.lit === null ? (x, y, w, h, c) => {
+    const left = Math.max(x, y + h > -4 ? -12 : y + h > -7 ? -23 : -31);
+    const right = x < 0 && y + h > 2 ? Math.min(-5, x + w) : x + w;
+    if (left < right) L(left, y, right - left, h, c);
+  } : L;
+  provRobberTents(tents, wildRegion(s.x, s.y), v);
+  if (prov.lit === null) return;
+  const dark = provDark() > 0.3;
+  provRobberHorse(L, t % 8, v);
+  provFootpadHearth(ctx, L, s, t, air, dark);
+  provFootpadWatch(ctx, L, s, t, dark, '#3c556d');
 }
 
 function provIcon(ctx, s, T, done) {
@@ -12045,9 +12160,9 @@ function provIcon(ctx, s, T, done) {
   }
   else if (k === 'camp') {
     if (tr === 1) return provFootpadsFire(ctx, s, R, G2, sd, v, T, gone, flip);
-    const c1 = pick(1, ['#b8a880', '#a89868', '#9a8a70', '#b09a7a']), c2 = pick(2, ['#a89868', '#8a7a5a', '#b8a880']);
-    if (tr === 2) { tent(-4, 3, c1); tent(4, 4, c2); R(0, 2, 2, 2, '#e2702a'); R(0, 1, 1, 1, '#f5c04a'); if (v(3) > 0.5) { R(8, -2, 1, 6, '#5a4326'); R(6, -1, 5, 1, '#5a4326'); } }                                                                           // two tents round a fire
-    else if (tr === 3) { for (let q = -9; q <= 8; q += 2) { R(q, -3 + (q % 4 ? 0 : -1), 2, 7, '#6b4f2c'); R(q, -4 + (q % 4 ? 0 : -1), 2, 1, '#8a6a3a'); } R(-2, -1, 4, 5, '#2a1d12'); tent(-5, 1, c1); R(4, -8, 1, 6, '#3a2a1c'); R(5, -8, 4, 3, '#5a5a4a'); }          // a stockade
+    if (tr === 2) return provRobbersCamp(ctx, s, R, G2, sd, v, T, gone, flip);
+    const c1 = pick(1, ['#b8a880', '#a89868', '#9a8a70', '#b09a7a']);
+    if (tr === 3) { for (let q = -9; q <= 8; q += 2) { R(q, -3 + (q % 4 ? 0 : -1), 2, 7, '#6b4f2c'); R(q, -4 + (q % 4 ? 0 : -1), 2, 1, '#8a6a3a'); } R(-2, -1, 4, 5, '#2a1d12'); tent(-5, 1, c1); R(4, -8, 1, 6, '#3a2a1c'); R(5, -8, 4, 3, '#5a5a4a'); }          // a stockade
     else if (tr === 4) { R(-9, -5, 18, 10, '#8a7a5a'); R(-9, -5, 18, 2, '#a8966e'); for (let q = -9; q < 9; q += 4) R(q, -7, 2, 2, '#8a7a5a'); R(-2, 0, 4, 5, '#2a1d12'); R(-7, -2, 3, 3, '#6a5a44'); R(4, -2, 3, 3, '#6a5a44'); R(0, -13, 1, 7, '#3a2a1c'); R(1, -13, 5, 3, '#8a2a20'); R(2, -12, 2, 1, '#c9a21e'); }      // a fort, under a stolen standard
     else { R(-10, -2, 20, 7, '#5e4c3a'); for (let q = -10; q < 10; q += 3) R(q, -4, 2, 3, '#6b4f2c'); R(-4, -12, 8, 12, '#6a6052'); R(-4, -12, 2, 12, '#857a68'); R(-5, -14, 10, 2, '#4a4038'); R(-1, -5, 2, 5, '#1a1410'); R(-2, -9, 1, 2, '#1a1410'); R(1, -9, 1, 2, '#1a1410');
       for (const px of [-9, 8]) { R(px, -9, 1, 7, '#3a2a1c'); R(px - 1, -11, 3, 2, '#efe8d8'); } }                                                                                                                                                                  // a hold: a tower, a palisade, and skulls on poles
@@ -12224,8 +12339,7 @@ function provIcon(ctx, s, T, done) {
     else if (reg === 'The Barrow Downs') { for (let q = 0; q < 6; q++) R(-14 + Math.floor(v(126 + q) * 28), 4 + Math.floor(v(132 + q) * 4), 1, 1, q % 2 ? '#b070c0' : '#c890d0'); }
     else if (reg === 'The Long Meadows') { for (let q = 0; q < 6; q++) R(-14 + Math.floor(v(138 + q) * 28), 4 + Math.floor(v(144 + q) * 4), 1, 1, ['#f2e6a0', '#f4f4f0', '#e8a0c0'][q % 3]); }
     if (k === 'camp') {
-      if (tr === 2) { fire(0, 3); puff(0, 0, 2); R(-1, 0, 2, 4, 'rgba(0,0,0,.14)'); R(7, 1, 2, 4, 'rgba(0,0,0,.14)'); R(-9, 3, 3, 2, '#7a5a34'); R(-9, 3, 3, 1, '#94703f'); }
-      else if (tr === 3) { for (let q = -9; q <= 8; q += 4) R(q + 1, -2, 1, 6, '#4a3620'); R(-9, 3, 18, 1, '#4a3620'); flag(5, -8, '#7a2a20'); R(-3, -2, 6, 1, '#8a6a3a'); fire(6, 2); puff(-5, -6, 2); }                                             // the stakes of the stockade, the bar over its gate, their colours
+      if (tr === 3) { for (let q = -9; q <= 8; q += 4) R(q + 1, -2, 1, 6, '#4a3620'); R(-9, 3, 18, 1, '#4a3620'); flag(5, -8, '#7a2a20'); R(-3, -2, 6, 1, '#8a6a3a'); fire(6, 2); puff(-5, -6, 2); }                                             // the stakes of the stockade, the bar over its gate, their colours
       else if (tr === 4) { R(5, -5, 4, 10, 'rgba(0,0,0,.16)'); for (let q = -8; q < 9; q += 3) R(q, -1, 2, 1, '#77684a'); R(-9, 4, 18, 1, '#5e5038'); flag(1, -13, '#8a2a20'); R(-4, 1, 1, 2 + fl, '#f5c04a'); R(3, 1, 1, 2 + fl, '#f5c04a'); puff(5, -4, 2); }      // a stone hold: its courses, torches by the gate
       else { R(1, -12, 3, 12, 'rgba(0,0,0,.18)'); R(-4, -8, 8, 1, '#857a68'); R(-4, -4, 8, 1, '#4a4038'); R(-2, -9, 1, 2, fl ? '#f5c04a' : '#e2702a'); R(1, -9, 1, 2, '#f5c04a'); flag(-1, -18, '#1c1310'); R(-1, -18, 1, 5, '#3a2a1c'); for (let q = -10; q < 10; q += 3) R(q, -1, 2, 1, '#4a3c2e'); puff(-7, -4, 2); }      // the keep: lit windows, a black flag
     }
