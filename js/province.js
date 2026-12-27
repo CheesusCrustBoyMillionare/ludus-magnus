@@ -11927,10 +11927,10 @@ function provFootpadHearth(ctx, L, s, t, air, dark) {
 
 // A lookout in the colours of the bands on the road. At the ends
 // of the beat he stands and listens. At dusk he takes up a torch.
-function provFootpadWatch(ctx, L, s, t, dark, tunic = '#853e2c') {
+function provFootpadWatch(ctx, L, s, t, dark, tunic = '#853e2c', span = 4) {
   const leg = t % 4, left = t % 8 >= 4, d = left ? -1 : 1;
-  const moving = leg < 2, step = Math.min(4, Math.round(leg * 2));
-  const x = left ? 18 - step : 14 + step, walk = leg * 6.2832;
+  const moving = leg < 2, step = Math.min(span, Math.round(leg * span / 2));
+  const x = left ? 14 + span - step : 14 + step, walk = leg * 6.2832;
   const phase = moving ? Math.floor(walk % 6.2832 / 1.5708) : -1, up = phase === 1 || phase === 3 ? 1 : 0;
   vilPerson(ctx, s.x + x, s.y + 6, {
     face: left ? 'left' : 'right', moving, walk, t, hair: '#2a1c14', tunic,
@@ -13433,6 +13433,137 @@ function provQuarrySite(ctx, s, R, t, flip) {
   }
 }
 
+// The slavers pitch the two tents with their open ends towards
+// the fire. The red cloth belongs to the captain.
+function provSlaverTent(L, right) {
+  const x = right ? 10 : -9, d = right ? 1 : -1;
+  const P = (u, y, w, h, c) => L(x + (right ? u : 1 - u - w), y, w, h, c);
+  const cloth = right ? '#b54b32' : '#c58143', lit = right ? '#ff9360' : '#ffcd7c';
+  const fold = right ? '#72222a' : '#844426', hem = '#442524';
+  L(x, -19, 1, 5, '#513323'); L(x, -19, 1, 1, '#ffd976');
+  L(x + d * 8, -18, 1, 4, '#563122');
+  for (let j = 0; j < 17; j++) {
+    const y = j - 17, w = Math.min(right ? 6 : 7, Math.floor((j + 1) / 2));
+    P(-w, y, 9 + 2 * w, 1, hem);
+    P(w + 1, y, 7, 1, j < 2 ? lit : j % 5 ? fold : cloth);
+    P(w + 5, y, 1, 1, j < 2 ? cloth : hem);
+    P(-w, y, 2 * w + 1, 1, cloth); P(-w, y, 1, 1, lit);
+    if (w) P(w, y, 1, 1, fold);
+    if (j === 4 || j === 5) P(-w, y, 2 * w + 1, 1, j === 4 ? '#712329' : '#ffc95a');
+    if (j > 6) {
+      const gap = Math.floor((j - 6) * 0.45);
+      P(-gap, y, 2 * gap + 1, 1, '#281921'); P(gap + 1, y, 1, 1, lit);
+    }
+  }
+  P(-7, 0, 22, 2, hem); P(5, 0, 9, 1, cloth);
+  P(1, -10, 1, 2, '#ffc16d'); P(10, -9, 2, 2, '#582525'); P(10, -9, 2, 1, '#d49155');
+  P(-6, 0, 2, 1, lit); P(-7, 1, 1, 2, '#7a4e26');
+}
+
+// The three in the pen and the two in the wagon turn to the road
+// one at a time. A hand comes through to grip the upright.
+function provCampCaptive(L, x, y, i, t) {
+  const skin = ['#bf7145', '#f2ae73', '#db8d55', '#ffbf87', '#b9714a'][i];
+  const hair = ['#2b1d19', '#703c23', '#352119', '#412424', '#29202a'][i];
+  const rag = ['#6488a2', '#90769c', '#b46c34', '#668c70', '#a96540'][i];
+  const beat = (t + i * 1.7) % 8, left = beat < 4;
+  const lift = beat > 2 && beat < 3.6, down = beat > 6 ? 1 : 0;
+  const P = (u, v, w, h, c) => L(x + (left ? u : 6 - u - w), y + v, w, h, c);
+  P(1, 5, 4, 4, rag); P(4, 5, 1, 4, shade(rag, 0.65)); P(2, 4, 2, 2, skin);
+  P(1, down, 4, 5, hair); P(1, 1 + down, 3, 3, skin);
+  P(1, 1 + down, 2, 1, shade(skin, 1.18));
+  if (beat < 5.75 || beat > 5.93) P(1, 2 + down, 1, 1, '#241722');
+  if (i % 2) P(1, 4 + down, 3, 1, skin);
+  P(1, lift ? 4 : 6, 1, lift ? 3 : 2, skin);
+  P(0, lift ? 4 : 7, 2, 1, shade(skin, 1.2));
+}
+
+function provSlaverPen(L, t, cart) {
+  const x = cart ? 24 : -24, y = cart ? -10 : -9, floor = cart ? 1 : 4;
+  const n = cart ? 2 : 3, w = n * 6 + 1;
+  L(x, y, w, floor - y, '#332124'); L(x + 1, y + 3, w - 2, 5, '#583431');
+  L(x, y, w, 2, '#4a271d'); L(x, y, w, 1, '#d1924e');
+  L(x, floor, w, 2, '#40201c'); L(x, floor, w, 1, '#b36b37');
+  for (let j = 0; j <= n; j++) {
+    const u = x + j * 6;
+    L(u, y + 1, 1, floor - y, '#1b1820'); L(u, y + 2, 1, 3, '#797071');
+    L(u, y, 1, 1, '#ffe193'); L(u, floor, 1, 1, '#ffb83f');
+  }
+  if (cart) {
+    cartWheel(L, x, 2, 0, 1); cartWheel(L, x + 9, 2, 2, 1);
+    L(x + 5, y - 1, 3, 1, '#99623a');
+  } else {
+    L(x, y - 1, 1, 15, '#4f2e23'); L(x, y, 1, 12, '#8f562d');
+    L(x + 6, 2, 1, 2, '#453441');
+  }
+  if (prov.lit === null) return;
+  for (let i = 0; i < n; i++) provCampCaptive(L, x + i * 6, floor - 9, i + (cart ? 3 : 0), t);
+  L(x + 5, floor - 1, 3, 2, '#552e20'); L(x + 6, floor - 1, 1, 2, '#ffc738');
+}
+
+// The tent poles have fallen in. The gate of the pen hangs open,
+// and one wheel still stands under the burnt bed of the wagon.
+function provSlaverAsh(L, s, t, air) {
+  L(-27, 0, 61, 6, 'rgba(38,24,21,.43)');
+  for (const x of [-9, 10]) {
+    L(x - 7, 1, 16, 3, '#463632'); L(x - 6, 1, 9, 1, '#8a7765');
+    for (let j = 0; j < 6; j++) {
+      L(x - 7 + j, 2 - j, 2, 2, '#281b1c'); L(x + 5 - j, 2 - j, 2, 2, '#261b20');
+      L(x - 7 + j, 2 - j, 1, 1, '#674b3a');
+    }
+  }
+  L(-24, -7, 2, 13, '#22191c'); L(-24, -5, 1, 8, '#685045');
+  L(-22, -5, 3, 2, '#753229'); L(-21, -4, 2, 3, '#511d1b');
+  L(-18, -4, 2, 9, '#281f20'); L(-13, -4, 2, 8, '#221b1d');
+  L(-19, -4, 13, 2, '#241919'); L(-16, -4, 4, 1, '#765a47');
+  for (let i = 0; i < 5; i++) L(-22 + i, i, 2, 2, '#362623');
+  L(23, 2, 14, 2, '#281b1b'); L(25, 1, 9, 1, '#634a38');
+  L(32, -3, 1, 5, '#382829'); L(35, -1, 1, 4, '#281b1c');
+  cartWheel(L, 25, 2, 2, 1); L(33, 5, 5, 1, '#241715');
+  provCampCinders(L, s, t, air);
+}
+
+// The wagon and the pen stand on opposite sides of the fire.
+// The lookout walks between the captain's tent and the wagon.
+function provSlaversCamp(ctx, s, R, G2, t, gone, flip) {
+  const still = prov.lit === null, brush = gone ? G2 : R;
+  // The red tent cloth and rails take snow on top. Their colours
+  // on the snow sheet would give them the cover of a tiled roof.
+  const L = (x, y, w, h, c) => brush(flip ? -x - w : x, y, w, h, still && !gone ? '#b3a087' : c);
+  const air = { gust: prov.gustNow || 0, rain: prov.rainNow || 0 };
+  if (gone) return provSlaverAsh(L, s, t, air);
+  if (!still) {
+    for (let y = -2; y < 8; y++) {
+      const cut = Math.round(0.5 * (y - 4) ** 2);
+      L(-37 + cut, y, 74 - 2 * cut, 1, y < 3 ? 'rgba(74,39,26,.55)' : 'rgba(179,127,66,.49)');
+    }
+    L(-36, 5, 30, 2, 'rgba(30,21,18,.4)'); L(24, 5, 13, 2, 'rgba(30,21,18,.4)');
+  }
+  // Snow lies on the ridges, clear of the sentry and the fire.
+  const roof = still ? (x, y, w, h, c) => {
+    const a = x < 0 ? x : Math.max(8, x), b = Math.min(x + w, x < 0 ? -4 : 21);
+    if (b > a) L(a, y, b - a, h, c);
+  } : L;
+  provSlaverTent(roof, false); provSlaverTent(roof, true);
+  L(-24, -19, 1, 24, '#482319'); L(-24, -20, 1, 2, '#ffe090');
+  provSlaverPen(L, t, false); provSlaverPen(L, t, true);
+  if (still) return;
+  const lift = Math.sin(t * 4) + air.gust > 0.3 ? 1 : 0;
+  provOutlawFlag((x, y, w, h, c) => L(-15 - x - w, y - 1, w, h, c), lift);
+  roadBeast(L, -32, 5, '#a96639', true, 1, 'right', -1);
+  L(-36, -2, 8, 1, '#e7a04c'); L(-34, -2, 4, 4, '#8a2620');
+  L(-34, 1, 4, 1, '#eead3f'); L(-34, -3, 5, 2, '#40211e');
+  L(-31, -4, 2, 3, '#47291f'); L(-30, -7, 2, 4, '#412621');
+  L(-29, -9, 1, 3, '#40221e'); L(-29, -7, 3, 5, '#a96639');
+  L(-29, -7, 3, 1, '#efac68'); L(-27, -6, 1, 1, '#261d21');
+  L(-27, -4, 2, 2, '#f0c58c'); L(-26, -3, 1, 1, '#502918');
+  L(-29, -5, 1, 4, '#492b1c'); L(-28, -4, 1, 1, '#efae3d');
+  L(-28, -2, 4, 1, '#b47838');
+  const dark = provDark() > 0.3;
+  provFootpadHearth(ctx, L, s, t, air, dark);
+  provFootpadWatch(ctx, L, s, t, dark, '#672540', 3);
+}
+
 function provIcon(ctx, s, T, done) {
   const gone = done && SITE_GONE.includes(s.kind);
   // each place has a number of its own, from its name: it decides which way the picture faces and how it is tinted
@@ -13444,11 +13575,12 @@ function provIcon(ctx, s, T, done) {
   if (s.kind === 'healer') return provHealerSite(ctx, s, R, sd, v, T, done, flip);
   if (s.kind === 'merchant') return provMerchantSite(ctx, s, R, sd, v, T, done, flip);
   if (s.kind === 'quarry') return provQuarrySite(ctx, s, R, T, flip);
+  if (s.kind === 'slavers') return provSlaversCamp(ctx, s, R, G2, T, gone, flip);
   const hut = (ox, oy) => { R(ox - 4, oy - 3, 8, 5, '#d9c9a0'); R(ox - 4, oy - 3, 1, 5, '#eadcb6'); R(ox + 2, oy - 3, 2, 5, '#b8a67c'); R(ox - 4, oy + 1, 8, 1, '#b8a67c'); R(ox - 5, oy - 6, 10, 3, '#8a5a32'); R(ox - 4, oy - 7, 8, 1, '#a8703c'); R(ox + 1, oy - 6, 4, 3, '#6f4424'); R(ox - 5, oy - 3, 10, 1, '#5e3a1e'); R(ox - 1, oy - 1, 2, 3, '#3a2416'); R(ox - 1, oy - 2, 2, 1, '#8a6a3a'); R(ox - 3, oy - 1, 1, 1, '#3a2a1c'); R(ox + 2, oy - 9, 2, 3, '#8a8478'); R(ox + 2, oy - 9, 2, 1, '#a39c88'); };      // a wall with a light and a dark end, a roof with a ridge, a door under its lintel, a window, a chimney
   const tent = (ox, oy, c) => { for (let i = 0; i < 6; i++) { R(ox - i, oy - 6 + i, i * 2 + 1, 1, i % 4 < 2 ? c : shade(c, 0.9)); if (i) R(ox + 1, oy - 6 + i, i, 1, shade(c, 0.76)); } R(ox, oy - 8, 1, 2, '#3a2a1c'); R(ox - 1, oy - 2, 2, 3, '#2a1d12'); R(ox - 2, oy - 2, 1, 3, shade(c, 1.15)); R(ox - 7, oy, 1, 1, '#c9b890'); R(ox + 7, oy, 1, 1, '#c9b890'); };      // the pole through its peak, one side in shade, the flap tied back, and its pegs
   const seaCave = s.kind === 'lair' && s.tier === 3 && wildTile(s.x - 8, s.y + 3) === T_WATER;
   const pier = s.kind === 'camp' && s.tier === 3 && wildTile(s.x - 8, s.y + 3) === T_WATER;
-  if (!gone && !seaCave && !pier) { const kk = s.kind, gc = kk === 'camp' || kk === 'slavers' || kk === 'chief' || kk === 'bounty' ? '120,96,60' : kk === 'lair' ? '70,58,34' : kk === 'ruin' || kk === 'battlefield' || kk === 'shrine' || kk === 'vow' ? '200,192,170' : '150,126,82';
+  if (!gone && !seaCave && !pier) { const kk = s.kind, gc = kk === 'camp' || kk === 'chief' || kk === 'bounty' ? '120,96,60' : kk === 'lair' ? '70,58,34' : kk === 'ruin' || kk === 'battlefield' || kk === 'shrine' || kk === 'vow' ? '200,192,170' : '150,126,82';
     const bare = prov.landSe === 3 ? 1 - 0.75 * Math.min(1, (prov.white || 0) * 1.5) : 1;      // (under snow the ground about it is white with the rest: only a little of it shows, where it is walked on)
     const rg0 = wildRegion(s.x, s.y), gc2 = rg0 === 'The Salt Shore' ? '226,208,156' : rg0 === 'The High Fells' ? '226,230,238' : rg0 === 'Blackmere' ? '52,76,66' : rg0 === 'The Quarry Hills' && gc === '150,126,82' ? '206,196,168' : gc;
     if (!['cache', 'herb'].includes(kk) && !kk.startsWith('errand') && kk !== 'tale' && kk !== 'vault') for (let dy = -6; dy <= 6; dy++) { const w = Math.round(20 * Math.sqrt(1 - (dy * dy) / 43)); R(-w, 3 + dy, w * 2, 1, `rgba(${gc2},${(0.16 * bare).toFixed(3)})`); }
@@ -13481,7 +13613,6 @@ function provIcon(ctx, s, T, done) {
     if (tr === 4) return provDesertersFort(ctx, s, R, G2, sd, v, T, gone, flip);
     return provReaversHold(ctx, s, R, G2, sd, v, T, gone, flip);
   }
-  else if (k === 'slavers') { tent(-4, 3, '#a05a48'); tent(4, 4, '#8a4a3a'); R(0, 2, 2, 2, '#e2702a'); R(0, 1, 1, 1, '#f5c04a'); R(7, -8, 1, 8, '#3a2a1c'); R(8, -8, 4, 3, '#8a2a20'); for (let q = 0; q < 4; q++) R(-10 + q * 2, -2, 1, 6, '#3a2a1c'); R(-10, -2, 7, 1, '#3a2a1c'); }
   else if (k === 'chief') { for (let i = -8; i <= 7; i += 3) { R(i, -4 + ((i + 8) % 6 ? 0 : -1), 2, 8, '#6b4f2c'); R(i, -5 + ((i + 8) % 6 ? 0 : -1), 2, 1, '#8a6a3a'); } R(-3, -1, 6, 5, '#2a1d12'); R(-1, -11, 1, 7, '#3a2a1c'); R(0, -11, 5, 3, '#8a2a20'); }
   else if (k === 'ruin') {
     if (tr === 1) return provFallenShrine(ctx, R, sd, v, T, done, wildRegion(s.x, s.y) === $t('province.provMarks.the_salt_shore'));
@@ -13514,7 +13645,7 @@ function provIcon(ctx, s, T, done) {
   else if (k === 'master') { hut(0, 2); for (let q = 0; q < 3; q++) { R(6 + q * 3, 1, 2, 3, '#d9b060'); R(6 + q * 3, 2, 2, 1, '#b89040'); } R(-8, 3, 4, 1, '#6f9a48'); }      // the beekeeper's: skeps by the door
   else hut(0, 2);
   {
-    const hostile = k === 'slavers' || k === 'chief' || k === 'bounty', old = k === 'battlefield' || k === 'barrow', skip = k === 'cache' || k === 'herb';
+    const hostile = k === 'chief' || k === 'bounty', old = k === 'battlefield' || k === 'barrow', skip = k === 'cache' || k === 'herb';
     const P = hostile ? [
       (x, y) => { R(x, y - 4, 1, 6, '#6b4f2c'); R(x + 3, y - 4, 1, 6, '#6b4f2c'); R(x, y - 3, 4, 1, '#6b4f2c'); R(x + 1, y - 6, 1, 6, '#c1c7cc'); R(x + 2, y - 5, 1, 5, '#c1c7cc'); },      // a rack of spears
       (x, y) => { R(x + 1, y - 6, 1, 8, '#3a2a1c'); R(x, y - 8, 3, 2, '#efe8d8'); },                                                                                                  // a skull on a pole
@@ -13552,7 +13683,7 @@ function provIcon(ctx, s, T, done) {
     const flag = (ox, oy, c) => { R(ox, oy + wv, 3, 3, c); R(ox + 3, oy + 1 - wv, 2, 2, shade(c, 0.85)); };
     // ---- what every site of a kind has in common: how dangerous it is, the country it lies in, the hour, who is there ----
     const reg = wildRegion(s.x, s.y), nightNow = typeof provDark === 'function' ? provDark() : 0, lit2 = nightNow > 0.3;
-    const hostile2 = k === 'slavers' || k === 'chief' || k === 'bounty', homely2 = ['deserter', 'master'].includes(k) || !['lair', 'slavers', 'chief', 'bounty', 'battlefield', 'barrow', 'vow', 'cache', 'herb'].includes(k) && !k.startsWith('errand');
+    const hostile2 = k === 'chief' || k === 'bounty', homely2 = ['deserter', 'master'].includes(k) || !['lair', 'chief', 'bounty', 'battlefield', 'barrow', 'vow', 'cache', 'herb'].includes(k) && !k.startsWith('errand');
     const glowAt = (ox, oy, r) => provGlow(ctx, s.x + (flip ? -ox : ox), s.y + oy, r, '255,170,80', 0.07);
     const dayK = clamp((0.36 - nightNow) / 0.22, 0, 1), byDay = f => { if (dayK <= 0) return; const was = ctx.globalAlpha; ctx.globalAlpha = was * dayK; f(); ctx.globalAlpha = was; };      // (whoever is about by day: lost in the dusk by degrees, as at the landmarks)
     const fig = (ox, oy, tunic, spear) => { R(ox, oy + 1, 3, 1, 'rgba(0,0,0,.22)'); R(ox, oy - 5, 2, 2, '#d9a57c'); R(ox, oy - 6, 2, 1, '#3a2a1c'); R(ox, oy - 3, 2, 3, tunic); R(ox, oy, 1, 1, '#3a2a1c'); R(ox + 1, oy, 1, 1, '#3a2a1c'); if (spear) { R(ox + 2, oy - 8, 1, 9, '#6b4f2c'); R(ox + 2, oy - 9, 1, 1, '#c1c7cc'); } };
@@ -13583,7 +13714,7 @@ function provIcon(ctx, s, T, done) {
       if (lit2) { R(-3, 1, 1, 1, '#f5c04a'); glowAt(0, 1, 9); }
     }
     // ---- more of the place the greater it is: tents beyond the first, cots beyond the two, columns beyond the wall ----
-    if (k === 'slavers' || k === 'chief') {
+    if (k === 'chief') {
       const c3 = ['#b8a880', '#a89868', '#9a8a70'][sd % 3];
       if (tr >= 2) tent(-22, 5, c3); if (tr >= 3) tent(22, 6, shade(c3, 0.92)); if (tr >= 4) { tent(-28, 1, shade(c3, 0.86)); R(26, -3, 6, 5, '#6a5a44'); R(25, -5, 8, 2, '#4a4038'); R(28, -1, 2, 3, '#1a1410'); }      // and at the last a store, built to stay
       if (tr >= 5) { tent(30, 6, c3); R(-34, 2, 1, 6, '#3a2a1c'); R(-35, 0, 3, 2, '#efe8d8'); }
@@ -13597,7 +13728,6 @@ function provIcon(ctx, s, T, done) {
     // What a camp holds, who trades, what walks.
     if (hostile2) {
       if (lit2) { const tx3 = beat(-12, 9, 0.07); R(tx3 + 3, 0 - fl, 1, 2 + fl, '#f5c04a'); glowAt(tx3 + 3, 1, 7); }                                              // the sentry carries a torch at night
-      if (k === 'slavers') { R(19, 4, 10, 6, '#5a4326'); for (let q = 0; q < 10; q += 2) R(19 + q, 4, 1, 6, '#2a1d12'); R(19, 4, 10, 1, '#7a5a34'); R(20, 10, 3, 3, '#3a2a1c'); R(26, 10, 3, 3, '#3a2a1c'); R(22, 6, 1, 2, '#d9a57c'); R(25, 7, 1, 2, '#d9a57c'); }      // the cage wagon, with two more in it
       if (k === 'chief') { R(-3, -6, 6, 2, '#c9a21e'); R(-2, -7, 4, 1, '#e8c040'); R(12, 4, 4, 3, '#6b4526'); R(12, 4, 4, 1, '#b98a34'); R(13, 5, 1, 1, '#e8b545'); }       // gilt over his gate, and what he has taken
       if (k === 'bounty') { for (let q = 0; q < 3; q++) R(9 + q * 2 - (q === 2 ? 3 : 0), 5 - (q === 2 ? 2 : 0), 2, 2, '#efe8d8'); R(-12, 1, 1, 8, '#5a4326'); R(-14, 1, 5, 3, '#d8c9a0'); R(-13, 2, 3, 1, '#8a2a20'); }      // skulls, and the notice of what is offered for him
     } else if (k === 'deserter') {
@@ -13621,8 +13751,7 @@ function provIcon(ctx, s, T, done) {
     else if (reg === 'The Quarry Hills') { for (let q = 0; q < 5; q++) R(-13 + Math.floor(v(116 + q) * 26), 5 + Math.floor(v(121 + q) * 3), 2, 1, q % 2 ? '#e2d9c0' : '#b9ae90'); }
     else if (reg === 'The Barrow Downs') { for (let q = 0; q < 6; q++) R(-14 + Math.floor(v(126 + q) * 28), 4 + Math.floor(v(132 + q) * 4), 1, 1, q % 2 ? '#b070c0' : '#c890d0'); }
     else if (reg === 'The Long Meadows') { for (let q = 0; q < 6; q++) R(-14 + Math.floor(v(138 + q) * 28), 4 + Math.floor(v(144 + q) * 4), 1, 1, ['#f2e6a0', '#f4f4f0', '#e8a0c0'][q % 3]); }
-    if (k === 'slavers') { fire(0, 3); puff(0, 0, 2); flag(8, -8, '#8a2a20'); R(-10, -3, 7, 1, '#3a2a1c'); R(-10, 3, 7, 1, '#3a2a1c'); for (const [hx, hy] of [[-9, 0], [-7, 1], [-5, 0]]) { R(hx, hy, 1, 1, '#d9a57c'); R(hx, hy + 1, 1, 2, '#8a7a66'); } R(-1, 0, 2, 4, 'rgba(0,0,0,.14)'); }      // the pen, with people in it
-    else if (k === 'chief') { for (let i = -8; i <= 7; i += 3) R(i + 1, -3, 1, 7, '#4a3620'); R(-8, 3, 17, 1, '#4a3620'); flag(0, -11, '#8a2a20'); R(-4, -2, 8, 1, '#8a6a3a'); R(-10, -6, 1, 8, '#3a2a1c'); R(-11, -8, 3, 2, '#efe8d8'); R(9, -6, 1, 8, '#3a2a1c'); R(8, -8, 3, 2, '#efe8d8'); fire(6, 3); puff(-5, -6, 2); }      // skulls on poles either side of his gate
+    if (k === 'chief') { for (let i = -8; i <= 7; i += 3) R(i + 1, -3, 1, 7, '#4a3620'); R(-8, 3, 17, 1, '#4a3620'); flag(0, -11, '#8a2a20'); R(-4, -2, 8, 1, '#8a6a3a'); R(-10, -6, 1, 8, '#3a2a1c'); R(-11, -8, 3, 2, '#efe8d8'); R(9, -6, 1, 8, '#3a2a1c'); R(8, -8, 3, 2, '#efe8d8'); fire(6, 3); puff(-5, -6, 2); }      // skulls on poles either side of his gate
     else if (k === 'bounty') { flag(5, -8, '#c23b2e'); fire(-8, 4); R(-4, 0, 2, 4, 'rgba(0,0,0,.14)'); }
     else if (k === 'battlefield') { flag(0, -10, '#7e241c'); R(-8, 3, 4, 1, '#efe8d8'); R(4, 4, 3, 1, '#c1c7cc'); R(-3, 3, 1, 2, '#5a4326'); const hp = Math.floor(T * 0.5 + sd) % 2; R(6 + hp * 2, -5, 2, 1, '#1c1310'); R(-6, -8, 2, 1, '#1c1310'); }
     else if (k === 'barrow') { for (let i = 1; i < 6; i += 2) R(-7 + i, -1 - i, 6, 1, '#86a85a'); R(4, -4, 4, 4, 'rgba(0,0,0,.14)'); R(-3, -1, 1, 4, '#c9c3ae'); R(2, -1, 1, 4, '#8f8876'); R(-5, -4, 1, 1, '#f4f4f0'); R(5, -2, 1, 1, '#f2e6a0'); R(-1, -8, 2, 3, '#a8a290'); R(-1, -8, 1, 3, '#cfc9b6'); }
@@ -13648,7 +13777,7 @@ function provIcon(ctx, s, T, done) {
     for (let q = 0; q < 7; q++) { const gx = -12 + Math.floor(v(150 + q) * 24), gy = -2 + Math.floor(v(157 + q) * 8); G2(gx, gy, 1, 2, '#6b8f3e'); G2(gx + 1, gy, 1, 1, '#8aa85a'); }
     G2(-9, 4, 2, 1, '#f2e6a0'); G2(7, 3, 1, 1, '#e8a0c0'); G2(1, 3, 3, 1, '#3a342c'); G2(2, 2, 1, 1, '#6a645c');
     const cw = Math.floor(T * 0.4 + sd) % 3; G2(-5 + cw * 4, -8, 2, 1, '#1c1310'); G2(-3 + cw * 4, -8, 1, 1, '#1c1310');
-    if (k === 'slavers' || k === 'chief' || k === 'bounty') { for (let dy = -3; dy <= 3; dy++) { const w = Math.round(13 * Math.sqrt(1 - (dy * dy) / 12)); G2(-w, 4 + dy, w * 2, 1, 'rgba(24,18,14,.3)'); } for (const [bx, d] of [[-9, 1], [6, -1], [-2, 1]]) for (let q = 0; q < 6; q++) G2(bx + q * d, 3 - q, 1, 2, '#1c1612'); G2(-12, 5, 4, 1, '#8a8478'); G2(8, 6, 3, 1, '#b5aea4'); }      // burnt: the poles of the tents, black, and ash
+    if (k === 'chief' || k === 'bounty') { for (let dy = -3; dy <= 3; dy++) { const w = Math.round(13 * Math.sqrt(1 - (dy * dy) / 12)); G2(-w, 4 + dy, w * 2, 1, 'rgba(24,18,14,.3)'); } for (const [bx, d] of [[-9, 1], [6, -1], [-2, 1]]) for (let q = 0; q < 6; q++) G2(bx + q * d, 3 - q, 1, 2, '#1c1612'); G2(-12, 5, 4, 1, '#8a8478'); G2(8, 6, 3, 1, '#b5aea4'); }      // burnt: the poles of the tents, black, and ash
   }
 }
 
