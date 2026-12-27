@@ -6760,6 +6760,113 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Mereswort: the pool and its rushes stay put under the snow as the flowers move', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit;
+  const slip = (t, cut) => {
+    const blocks = [];
+    provMereswortSite({}, {}, (x, y, w, h, c) => {
+      assert(w > 0 && h > 0 && x >= -24 && x + w <= 25 && y >= -13 && y + h <= 7);
+      assert(c !== '#e8f4c8' && c !== '#b78037' && c !== '#ffffa6');
+      blocks.push([x, y, w, h, c]);
+    }, t, cut);
+    assert(blocks.some(a => a[4] === '#102737') && blocks.some(a => a[4] === '#d28c37'));
+    return JSON.stringify(blocks);
+  };
+  try {
+    prov.lit = null;
+    assert(slip(3.1, false) === slip(7.45, false) && slip(3.1, true) === slip(7.45, false));
+  } finally { prov.lit = lit; }
+}));
+
+test('Mereswort: the three flowers bend clear of the rushes and leave four cut stems', () => drawingGame()(function () {
+  newGame();
+  const tops = new Set(), petals = new Set(), ripples = new Set();
+  for (const cut of [false, true]) for (const gust of [0, 1]) for (let i = 0; i < 120; i++) {
+    const t = i / 12;
+    let flowers = 0, ends = 0;
+    provMereswort((x, y, w, h, c) => {
+      assert(x >= -14 && x + w <= 15 && y >= -13 && y + h <= 3, 'clear of rushes and clue');
+      if (c === '#ffff84') tops.add(x);
+      if (c === '#ffff84' || c === '#fff9dc') flowers++;
+      if (c === '#b78037') ends++;
+    }, t, cut, { gust });
+    assert(flowers === (cut ? 0 : 3) && ends === (cut ? 4 : 0));
+    provMereswortWater((x, y, w, h, c) => {
+      if (c === '#eb9c9c') { assert(cut); petals.add(x); }
+      if (c === '#b1eff1') ripples.add(x);
+      if (c === '#c2ba70') assert(!cut);
+    }, t, cut);
+  }
+  assert(tops.size === 4 && petals.size === 5 && ripples.size > 2);
+}));
+
+test('Mereswort: the flies shine only in the dark over uncut flowers in fair weather', () => drawingGame()(function () {
+  newGame();
+  const s = { x: 1885, y: 1285 }, ctx = { globalAlpha: 0.6, fillRect() {} };
+  const lit = prov.lit, dark = provDark, se = prov.landSe, rainy = prov.rainy;
+  try {
+    for (const cut of [false, true]) for (const rain of [false, true]) for (const season of [0, 1, 2, 3]) for (const night of [false, true]) {
+      prov.landSe = season; prov.rainy = rain; provDark = () => night ? 0.85 : 0;
+      const fair = !cut && !rain && season !== 3, sides = new Set();
+      for (let i = 0; i < 48; i++) {
+        prov.lit = [];
+        let flies = 0;
+        provMereswortSite(ctx, s, (x, y, w, h, c) => {
+          if (c === '#ffb317') flies++;
+          if (c === '#ffffa6') {
+            assert(prov.lit.slice(-3).join() === [s.x + x, s.y + y, 6].join());
+            sides.add(Math.sign(x));
+          }
+        }, i / 8, cut);
+        assert(flies === (fair && !night ? 2 : 0) && ctx.globalAlpha === 0.6);
+        if (!night || !fair) assert(!prov.lit.length);
+      }
+      assert(sides.size === (night && fair ? 2 : 0));
+    }
+  } finally { prov.lit = lit; provDark = dark; prov.landSe = se; prov.rainy = rainy; }
+}));
+
+test('Mereswort: the march corners open round the pool when it comes into sight', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), s = { id: 'herb', kind: 'herb', x: 1885, y: 1285 }, path = prov.path;
+  G.field = { x: 1815, y: 1185 }; M.chain.herb = 1; wildMark(s.id, 'herb');
+  try {
+    prov.path = [{ x: s.x, y: s.y }];
+    for (const seen of [false, true]) {
+      M.fog.fill(seen ? 255 : 0);
+      const corners = [];
+      provMarchInk({}, 0, (x, y, w, h, c) => { if (c === '#fff2ae') corners.push(x - s.x); }, () => true, [s]);
+      const r = seen ? 31 : 14;
+      assert(corners.join() === [-r, -r, r, r].join());
+    }
+  } finally { prov.path = path; }
+}));
+
+test('Mereswort: leaving spares the bloom and the cut lasts after delivery to the old fighter', () => drawingGame()(function () {
+  newGame();
+  G.tally.wins = 1; assert(wildEnter());
+  const M = wildMap(), s = siteById('herb'), man = wildSites().find(p => p.kind === 'hermit');
+  const lit = prov.lit, plant = provMereswort;
+  const picture = cut => {
+    const before = JSON.stringify(G), calls = [];
+    prov.lit = [];
+    provMereswort = (R, t, taken, air) => { calls.push(taken); plant(R, t, taken, air); };
+    provIcon({ globalAlpha: 1, fillRect() {} }, s, 4, siteDone(s));
+    assert(calls.length === 1 && calls[0] === cut && JSON.stringify(G) === before);
+  };
+  try {
+    assert(!siteLive(s) && wildVisit(man)); answerEvent(0);
+    assert(siteLive(s) && M.marks.herb && M.chain.hermit === man.id); M.seen.herb = true;
+    assert(wildVisit(s)); answerEvent(1);
+    assert(M.chain.herb === 1 && M.marks.herb); picture(false);
+    assert(wildVisit(s)); answerEvent(0);
+    assert(M.chain.herb === 2 && !M.marks.herb && siteDone(s) && !wildVisit(s)); picture(true);
+    assert(wildVisit(man)); answerEvent(0);
+    assert(M.chain.herb === 3 && siteShown(s) && !wildVisit(s)); picture(true);
+  } finally { prov.lit = lit; provMereswort = plant; }
+}));
+
 test('Outlaw cache: the snow lies on the willow and stones, clear of the cross and the moving skin', () => drawingGame()(function () {
   newGame();
   const s = { id: 'cacheB', kind: 'cache', x: 1225, y: 1415 }, lit = prov.lit;
