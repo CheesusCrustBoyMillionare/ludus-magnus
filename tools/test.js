@@ -4718,6 +4718,80 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Vineyard houses: the eaves and the pergola leave the window and door clear', () => drawingGame()(function () {
+  for (const se of [0, 1, 2, 3]) for (const smoke of [false, true]) {
+    const dots = new Map(), at = (x, y) => dots.get(x + y * 32);
+    let foot;
+    const chimney = provVineHouse((x, y, w, h, c) => {
+      if (foot === undefined) { assert(c.startsWith('rgba') || y === 6); return; }
+      assert(foot === 6 && x >= -6 && x + w <= 12 && y >= -13 && y + h <= foot);
+      const rgb = parseInt(c.slice(1), 16);
+      assert(!provWet(rgb >> 16, rgb >> 8 & 255, rgb & 255, false), 'the river would move ' + c);
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots.set(i + j * 32, c);
+    }, b => { foot = b; }, 0, 0, q => q === 18 ? +smoke : wildHash(q, se, 1113), se, '#5b1f40');
+    assert(foot === undefined && at(7, 1) === '#36201c' && at(7, 5) === '#36201c');
+    for (const x of [0, 1]) for (const y of [0, 1]) assert(at(x, y) === '#38211c');
+    if (smoke) assert(at(chimney, -13) === '#76361f' && at(chimney, -9) === '#955139');
+    else assert(chimney === null && !at(0, -13));
+  }
+}));
+
+test('Vineyard houses: five stocks on each terrace follow the season of the surrounding vines', () => drawingGame()(function () {
+  for (const se of [0, 1, 2, 3]) for (const grape of ['#5b1f40', '#8b9026']) {
+    const feet = [], dots = new Map(), at = (x, y) => dots.get(x + y * 32);
+    let foot;
+    provVineRows((x, y, w, h, c) => {
+      if (foot === undefined) { assert(c.startsWith('rgba')); return; }
+      assert(x >= 12 && x + w <= 29 && y >= foot - 5 && y + h <= foot);
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots.set(i + j * 32, c);
+    }, b => { foot = b; if (b !== undefined) feet.push(b); }, 0, 0, se, grape);
+    assert(foot === undefined && feet.join() === '1,7,13');
+    for (const y of feet) for (let x = 13; x <= 25; x += 3) {
+      if (x === 13 || x === 25 || se === 3) assert(at(x, y - 2) === '#56351f');
+      assert(at(x + 1, y - 4) === (se === 3 ? '#58402c' : se === 2 ? '#a66c21' : '#608c31'));
+      assert(at(x + 1, y - 1));
+    }
+    assert([...dots.values()].includes(grape) === (se === 1 || se === 2));
+  }
+}));
+
+test('Vineyard houses: a cask or two jars beside the basket, with a path to the door', () => drawingGame()(function () {
+  for (const se of [0, 1, 2, 3]) for (const cask of [false, true]) {
+    const grape = cask ? '#8b9026' : '#5b1f40', dots = new Map(), at = (x, y) => dots.get(x + y * 32);
+    let foot;
+    provVineYard((x, y, w, h, c) => {
+      if (foot === undefined) { assert(c.startsWith('rgba')); return; }
+      assert(foot === 12 && x >= -7 && x + w <= 5 && y >= 5 && y + h <= foot);
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots.set(i + j * 32, c);
+    }, b => { foot = b; }, 0, 0, se, grape, cask);
+    assert(foot === undefined && at(1, 9) === '#e8b85e' && !at(0, 9));
+    assert((at(1, 8) === grape) === (se === 1 || se === 2));
+    if (cask) assert(at(-3, 7) === '#4d3831' && at(-3, 10) === '#4d3831');
+    else assert(at(-6, 9) && at(-2, 9) && !at(-4, 9));
+  }
+}));
+
+test('Vineyard houses: three lit windows, two chimneys and a separate foot for each row', () => drawingGame()(function () {
+  let road;
+  const ground = provGround;
+  provGround = function* (cv, band, se) { road = band; yield* ground(cv, band, se); };
+  try { newGame(); wildMap(); provLand(); } finally { provGround = ground; }
+  const farms = prov.marks.filter(m => m.name === $t('province.provLandSteps.DWELL.a_vineyard_house'));
+  assert(farms.length === 3 && farms.filter(m => m.hearth).length === 2);
+  assert(farms.filter(m => m.grape === '#5b1f40').length === 2 && farms.some(m => m.grape === '#8b9026'));
+  for (const { x, y, fl, hearth } of farms) {
+    const yard = prov.houses.filter(h => h.at.length && h.x0 >= x - 8 && h.x1 <= x + 32 && h.y0 >= y - 13 && h.y1 <= y + 13);
+    assert(yard.map(h => h.base - y).sort((a, b) => a - b).join() === '1,6,7,12,13');
+    const wx = x + (fl ? 23 : 1);
+    assert(prov.lights.filter(l => l.x === wx && l.y === y + 1).length === 1 && wildHash(wx, y + 1, 1330) >= 0.2);
+    if (hearth) assert(hearth.y === y - 14 && prov.smokes.some(s => s.x === hearth.x && s.y === hearth.y));
+    for (const h of yard) for (let k = 0; k < h.at.length; k += 4) {
+      const [u, t, w, d] = h.at.slice(k, k + 4);
+      for (let j = t; j < t + d; j++) for (let i = u; i < u + w; i++) assert(!road[j * WILD.W + i] && prov.wetLieM(i + 0.5, j + 0.5) <= 0);
+    }
+  }
+}));
+
 test('Beekeeper cottages: the window clears the thatch and the chimney comes through the ridge', () => drawingGame()(function () {
   for (const se of [0, 3]) for (const smoke of [false, true]) {
     const dots = new Map(), at = (x, y) => dots.get(x + y * 32);
