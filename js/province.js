@@ -10619,7 +10619,7 @@ function provMarchInk(ctx, T, draw, inView, sites) {
   // Leave a place, or the cross on a clue, clear inside the four corners.
   const place = sites.find(s => s.x === end.x && s.y === end.y && siteKnown(s));
   const seen = place && wildSeen(x, y);
-  const span = !place ? 7 : seen && place.kind === 'barrow' ? 34 : seen && place.kind === 'cache' ? 31 : 14;
+  const span = !place ? 7 : seen && place.kind === 'barrow' ? 34 : seen && (place.kind === 'cache' || place.kind === 'herb') ? 31 : 14;
   const r = span + (Math.sin(T * 5) > 0 ? 1 : 0), h = place ? 10 : r;
   const cy = y - (place ? 6 : 0);
   provDry(ctx, x - r - 2, cy - h - 2, 2 * r + 5, 2 * h + 5);
@@ -10652,7 +10652,7 @@ function provSiteSeal(ctx, R, s, chart) {
   if (s.kind === 'master' || s.kind === 'battlefield' || s.kind === 'chief' || s.kind === 'deserter') {
     dx = s.kind === 'deserter' ? (chart ? -37 : -18) : (chart ? 50 : 20);
     dy = chart ? 45 : 17;
-  } else if (s.kind === 'barrow' || s.kind === 'cache') {
+  } else if (s.kind === 'barrow' || s.kind === 'cache' || s.kind === 'herb') {
     dx = 0; dy = chart ? 55 : 22;
   }
   if (!chart) provDry(ctx, s.x + dx - 5, s.y - dy - 5, 11, 11);
@@ -14576,6 +14576,118 @@ function provRobberCache(ctx, s, R, t, dug) {
   }
 }
 
+// At Blackmere the water in the pool is almost black. Only the
+// banks and the rushes take snow.
+function provMereswortPool(R, se) {
+  R(-21, 2, 42, 3, 'rgba(24,29,20,.39)'); R(-15, 5, 31, 2, 'rgba(24,29,20,.28)');
+  R(-19, -2, 38, 7, '#172729'); R(-22, 0, 44, 4, '#172729');
+  R(-15, -3, 29, 9, '#172729'); R(-10, 5, 21, 2, '#172729');
+  R(-18, -1, 36, 5, '#254449'); R(-16, 1, 31, 4, '#173042');
+  R(-13, -2, 28, 2, '#38595a'); R(-10, 0, 20, 4, '#102737');
+  R(-11, -2, 7, 1, '#719891'); R(2, -2, 4, 1, '#86aaa0'); R(10, -1, 4, 1, '#49878a');
+  R(-12, 4, 26, 1, '#346068'); R(-8, 5, 17, 1, '#3b7579');
+  for (const d of [-1, 1]) {
+    const B = (x, y, w, h, c) => R(d < 0 ? 1 - x - w : x, y, w, h, c);
+    B(16, 0, 7, 4, '#272d21'); B(17, 0, 5, 2, '#76613e'); B(18, 0, 3, 1, '#c5a262');
+    B(16, 3, 5, 1, '#666238'); B(13, 2, 5, 1, '#739343'); B(14, 1, 3, 1, '#afc250');
+    const stalk = se < 2 ? '#869334' : '#aa7933';
+    B(22, -3, 1, 5, '#425825'); B(23, -5, 1, 3, stalk); B(24, -6, 1, 2, '#b3b549');
+    B(15, -5, 1, 5, '#47622f'); B(14, -6, 1, 2, stalk);
+    for (const [x, h] of [[17, d < 0 ? 10 : 7], [20, d < 0 ? 7 : 12]]) {
+      B(x, -h + 2, 2, h, '#282f21'); B(x, -h + 3, 1, h - 2, stalk);
+      B(x, -h, 2, 4, '#642f22'); B(x, -h, 1, 3, '#d28c37'); B(x, -h, 1, 1, '#ffe7a2');
+      B(x - 1, -3, 1, 4, stalk); B(x - 2, -4, 1, 2, stalk); B(x, -2, 1, 4, '#3f5327');
+    }
+  }
+}
+
+// Ripples open round the stems. After cutting, two loose petals
+// float in the place of the flower's reflection.
+function provMereswortWater(R, t, cut) {
+  const drift = Math.round(Math.sin(t * 2.2) * 2);
+  R(-15 + drift, 1, 4, 1, '#6bbfae'); R(11 - drift, 3, 4, 1, '#7bc5ba');
+  R(-9 - drift, 4, 4, 1, '#69aaaa'); R(3 + drift, 5, 3, 1, '#8ad4c9');
+  if (cut) {
+    R(5 + drift, 2, 3, 1, '#f2dcac'); R(-6 - drift, 3, 2, 1, '#eb9c9c');
+  } else {
+    R(-2, 3, 5, 1, '#61836b'); R(drift - 1, 4, 3, 1, '#c2ba70'); R(-drift, 5, 2, 1, '#80a47b');
+  }
+  const p = (t * 0.83) % 1, r = 1 + Math.floor(p * 5);
+  if (p < 0.8) for (const d of [-1, 1]) R(d * r - 1, 2 + Math.floor(p * 3), 2, 1, p < 0.5 ? '#b1eff1' : '#59989f');
+}
+
+// The pale leaf and flower are the ones he hangs by his door.
+function provMereswortBloom(R, x) {
+  const ink = '#332e24', shade = '#f2c87c', petal = '#e8f4c8';
+  R(x - 2, -12, 5, 8, ink); R(x - 1, -13, 3, 1, ink);
+  R(x - 4, -11, 9, 5, ink); R(x - 5, -10, 11, 3, ink);
+  R(x - 1, -12, 3, 5, petal); R(x - 1, -12, 2, 2, '#ffffff');
+  for (const d of [-1, 1]) {
+    const u = x + d * 3;
+    R(u - 1, -7, 3, 3, ink); R(x + d * 2 - 1, -5, 3, 2, ink);
+    R(u - 1, -10, 3, 3, petal); R(u - 1, -10, 3, 1, '#fffef1');
+    R(u, -8, 1, 1, shade); R(u - d, -7, 1, 1, '#ffe7a7');
+    R(x + d * 2 - 1, -6, 3, 2, petal); R(x + d * 2, -4, 1, 1, shade);
+  }
+  R(x - 1, -9, 3, 3, '#b45618'); R(x - 1, -9, 3, 2, '#ffba17');
+  R(x, -9, 1, 1, '#ffff84');
+}
+
+function provMereswort(R, t, cut, air) {
+  const lean = Math.round(Math.sin(2.1 * t) * 0.75 + sceneLeanOf(t, 0, air));
+  if (!cut) {
+    R(-2, -6, 5, 9, '#132e22'); R(-1, -6, 3, 8, '#48842a');
+    R(-1, -5, 1, 7, '#c9e8a0'); R(lean - 1, -6, 3, 4, '#7fbf6a');
+  }
+  for (const d of [-1, 1]) {
+    const B = (x, y, w, h, c) => R(d < 0 ? 1 - x - w : x, y, w, h, c);
+    if (cut) {
+      for (const x of [2, 9]) {
+        const y = x === 9 ? -1 : d < 0 ? -3 : -2;
+        B(x - 1, y, 3, 3 - y, '#193623'); B(x, y, 2, 2 - y, '#69984a');
+        B(x - 1, y, 3, 1, '#ffe6a2'); B(x, y, 1, 1, '#b78037');
+      }
+      continue;
+    }
+    // The two smaller flowers brush the tips of the leaves.
+    const x = 10 + d * Math.min(1, lean);
+    B(8, -3, 3, 6, '#183c2b'); B(9, -3, 1, 5, '#aaca4e');
+    B(10, 0, 2, 2, '#48842a'); B(11, -1, 2, 2, '#9fd88a');
+    B(Math.min(x, 9), -4, Math.abs(x - 9) + 1, 2, '#7fbf6a');
+    B(x - 3, -7, 7, 3, '#35291d'); B(x - 2, -8, 5, 5, '#35291d');
+    B(x - 2, -6, 5, 2, d < 0 ? '#ec769d' : '#e79920'); B(x - 1, -7, 3, 3, d < 0 ? '#ffb4cc' : '#fff183');
+    B(x - 1, -7, 2, 1, '#fff9dc'); B(x, -5, 2, 1, '#c66427');
+    B(x + 2, -7, 1, 1, d < 0 ? '#ffd6d9' : '#ffe66a'); B(x, -4, 1, 1, '#578630');
+    B(2, -3, 5, 4, '#193623'); B(4, -5, 5, 4, '#193623');
+    B(3, -3, 4, 3, '#408642'); B(5, -4, 3, 2, '#7fbf6a');
+    B(7, -5, 1, 1, '#91c84a'); B(2, -1, 2, 1, '#9fd88a'); B(4, -2, 2, 1, '#c9e8a0'); B(6, -3, 2, 1, '#c9e8a0');
+    B(5, 0, 3, 2, '#315432'); B(6, 0, 2, 1, '#7fbf6a');
+  }
+  if (!cut) provMereswortBloom(R, lean);
+}
+
+function provMereswortSite(ctx, s, R, t, cut) {
+  const se = prov.landSe || 0;
+  provMereswortPool(R, prov.lit === null ? 0 : se);
+  if (prov.lit === null) return;
+  provMereswortWater(R, t, cut);
+  provMereswort(R, t, cut, { gust: prov.gustNow || 0 });
+  if (cut || se === 3 || prov.rainy) return;
+  // A pair of flies among the flowers, only their lights after dusk.
+  const night = provDark() > 0.3;
+  for (const d of [-1, 1]) {
+    const a = t * 1.9 + d, x = d * 12 + Math.round(2 * Math.cos(a)), y = -11 + Math.round(Math.sin(a * 1.7));
+    if (night) {
+      if (Math.sin(a * 2) < -0.35) continue;
+      provGlow(ctx, s.x + x, s.y + y, 6, '216,251,100', 0.11);
+    } else {
+      R(x - 1, y, 3, 1, '#372c22'); R(x, y - 1, 1, 1, '#d0fff5');
+      if (Math.sin(t * 26) > 0) R(x + d, y - 1, 1, 1, '#fffde8');
+    }
+    R(x, y, 1, 1, night ? '#ffffa6' : '#ffb317');
+  }
+}
+
 function provIcon(ctx, s, T, done) {
   const gone = done && SITE_GONE.includes(s.kind);
   // each place has a number of its own, from its name: it decides which way the picture faces and how it is tinted
@@ -14593,6 +14705,7 @@ function provIcon(ctx, s, T, done) {
   if (s.kind === 'chief') return provCrixosHold(ctx, s, R, G2, sd, v, T, gone, flip);
   if (s.kind === 'barrow') return provHillKing(ctx, s, R, G2, T, gone, flip);
   if (s.kind === 'cache') return provRobberCache(ctx, s, R, T, done);
+  if (s.kind === 'herb') return provMereswortSite(ctx, s, R, T, done);
   if (s.kind === 'slavers') return provSlaversCamp(ctx, s, R, G2, T, gone, flip);
   const hut = (ox, oy) => { R(ox - 4, oy - 3, 8, 5, '#d9c9a0'); R(ox - 4, oy - 3, 1, 5, '#eadcb6'); R(ox + 2, oy - 3, 2, 5, '#b8a67c'); R(ox - 4, oy + 1, 8, 1, '#b8a67c'); R(ox - 5, oy - 6, 10, 3, '#8a5a32'); R(ox - 4, oy - 7, 8, 1, '#a8703c'); R(ox + 1, oy - 6, 4, 3, '#6f4424'); R(ox - 5, oy - 3, 10, 1, '#5e3a1e'); R(ox - 1, oy - 1, 2, 3, '#3a2416'); R(ox - 1, oy - 2, 2, 1, '#8a6a3a'); R(ox - 3, oy - 1, 1, 1, '#3a2a1c'); R(ox + 2, oy - 9, 2, 3, '#8a8478'); R(ox + 2, oy - 9, 2, 1, '#a39c88'); };      // a wall with a light and a dark end, a roof with a ridge, a door under its lintel, a window, a chimney
   const tent = (ox, oy, c) => { for (let i = 0; i < 6; i++) { R(ox - i, oy - 6 + i, i * 2 + 1, 1, i % 4 < 2 ? c : shade(c, 0.9)); if (i) R(ox + 1, oy - 6 + i, i, 1, shade(c, 0.76)); } R(ox, oy - 8, 1, 2, '#3a2a1c'); R(ox - 1, oy - 2, 2, 3, '#2a1d12'); R(ox - 2, oy - 2, 1, 3, shade(c, 1.15)); R(ox - 7, oy, 1, 1, '#c9b890'); R(ox + 7, oy, 1, 1, '#c9b890'); };      // the pole through its peak, one side in shade, the flap tied back, and its pegs
@@ -14601,8 +14714,8 @@ function provIcon(ctx, s, T, done) {
   if (!gone && !seaCave && !pier) { const kk = s.kind, gc = kk === 'camp' || kk === 'bounty' ? '120,96,60' : kk === 'lair' ? '70,58,34' : kk === 'ruin' || kk === 'shrine' || kk === 'vow' ? '200,192,170' : '150,126,82';
     const bare = prov.landSe === 3 ? 1 - 0.75 * Math.min(1, (prov.white || 0) * 1.5) : 1;      // (under snow the ground about it is white with the rest: only a little of it shows, where it is walked on)
     const rg0 = wildRegion(s.x, s.y), gc2 = rg0 === 'The Salt Shore' ? '226,208,156' : rg0 === 'The High Fells' ? '226,230,238' : rg0 === 'Blackmere' ? '52,76,66' : rg0 === 'The Quarry Hills' && gc === '150,126,82' ? '206,196,168' : gc;
-    if (kk !== 'herb' && !kk.startsWith('errand') && kk !== 'tale' && kk !== 'vault') for (let dy = -6; dy <= 6; dy++) { const w = Math.round(20 * Math.sqrt(1 - (dy * dy) / 43)); R(-w, 3 + dy, w * 2, 1, `rgba(${gc2},${(0.16 * bare).toFixed(3)})`); }
-    if (kk !== 'herb' && !kk.startsWith('errand') && kk !== 'tale' && kk !== 'vault') for (let dy = -5; dy <= 5; dy++) { const w = Math.round(17 * Math.sqrt(1 - (dy * dy) / 30)) + (((sd0 >> (dy + 5)) & 1) ? 1 : -1); R(-w, 3 + dy, w * 2, 1, `rgba(${gc},${(0.3 * bare).toFixed(3)})`); }      // the ground about it: trodden, fouled, paved or white with dust
+    if (!kk.startsWith('errand') && kk !== 'tale' && kk !== 'vault') for (let dy = -6; dy <= 6; dy++) { const w = Math.round(20 * Math.sqrt(1 - (dy * dy) / 43)); R(-w, 3 + dy, w * 2, 1, `rgba(${gc2},${(0.16 * bare).toFixed(3)})`); }
+    if (!kk.startsWith('errand') && kk !== 'tale' && kk !== 'vault') for (let dy = -5; dy <= 5; dy++) { const w = Math.round(17 * Math.sqrt(1 - (dy * dy) / 30)) + (((sd0 >> (dy + 5)) & 1) ? 1 : -1); R(-w, 3 + dy, w * 2, 1, `rgba(${gc},${(0.3 * bare).toFixed(3)})`); }      // the ground about it: trodden, fouled, paved or white with dust
     for (let i = 0; i < 5; i++) R(-6 + i * 2, 4 + i, 15, 1, 'rgba(0,0,0,.09)'); }      // and its shadow, lying away to the south-east
   if (!seaCave && !pier) R(-7, 3, 15, 2, 'rgba(0,0,0,.22)');
   const k = s.kind, tr = s.tier || 1;
@@ -14638,11 +14751,10 @@ function provIcon(ctx, s, T, done) {
     return provWarlordTomb(ctx, R, sd, v, T, done, flip, wildRegion(s.x, s.y), wildTile(s.x, s.y) === T_MARSH);
   }
   else if (k === 'shrine' || k === 'vow') return provWildShrine(ctx, s, R, sd, v, T, done, flip);
-  else if (k === 'herb') { R(-1, -2, 2, 6, '#3f6a2a'); R(-4, -5, 3, 3, '#7fbf6a'); R(1, -6, 3, 3, '#7fbf6a'); R(-1, -8, 2, 2, '#c9e8a0'); }
   else if (k === 'hermit') return provHermitSite(ctx, s, R, sd, v, T, done, flip);
   else hut(0, 2);
   {
-    const hostile = k === 'bounty', skip = k === 'herb';
+    const hostile = k === 'bounty';
     const P = hostile ? [
       (x, y) => { R(x, y - 4, 1, 6, '#6b4f2c'); R(x + 3, y - 4, 1, 6, '#6b4f2c'); R(x, y - 3, 4, 1, '#6b4f2c'); R(x + 1, y - 6, 1, 6, '#c1c7cc'); R(x + 2, y - 5, 1, 5, '#c1c7cc'); },      // a rack of spears
       (x, y) => { R(x + 1, y - 6, 1, 8, '#3a2a1c'); R(x, y - 8, 3, 2, '#efe8d8'); },                                                                                                  // a skull on a pole
@@ -14662,7 +14774,7 @@ function provIcon(ctx, s, T, done) {
       (x, y) => { R(x, y - 2, 6, 3, '#8a6a3a'); R(x, y - 3, 6, 1, '#a8834a'); R(x + 1, y + 1, 2, 2, '#3a2a1c'); R(x + 4, y + 1, 2, 2, '#3a2a1c'); },                                  // a handcart
       (x, y) => { R(x + 1, y - 6, 1, 8, '#4a3320'); R(x - 1, y - 9, 5, 4, '#4c7f38'); R(x, y - 10, 3, 1, '#69a04a'); R(x, y - 7, 1, 1, '#c23b2e'); },                                // an apple tree
     ];
-    if (!skip) { const a = Math.floor(v(11) * P.length) % P.length, b = (a + 1 + Math.floor(v(12) * (P.length - 1))) % P.length; P[a](-15, 2); if (v(13) > 0.25) P[b](11, 3); }
+    const a = Math.floor(v(11) * P.length) % P.length, b = (a + 1 + Math.floor(v(12) * (P.length - 1))) % P.length; P[a](-15, 2); if (v(13) > 0.25) P[b](11, 3);
   }
   if (!gone) {                                 // ---- what was added to each since: the light and dark of it, what it is made of, and what moves there ----
     const fl = Math.sin(T * 11 + sd) > 0 ? 1 : 0, wv = Math.sin(T * 5 + sd) > 0 ? 1 : 0;
@@ -14671,13 +14783,13 @@ function provIcon(ctx, s, T, done) {
     const flag = (ox, oy, c) => { R(ox, oy + wv, 3, 3, c); R(ox + 3, oy + 1 - wv, 2, 2, shade(c, 0.85)); };
     // ---- what every site of a kind has in common: how dangerous it is, the country it lies in, the hour, who is there ----
     const reg = wildRegion(s.x, s.y), nightNow = typeof provDark === 'function' ? provDark() : 0, lit2 = nightNow > 0.3;
-    const hostile2 = k === 'bounty', homely2 = !['lair', 'bounty', 'herb'].includes(k) && !k.startsWith('errand');
+    const hostile2 = k === 'bounty', homely2 = !['lair', 'bounty'].includes(k) && !k.startsWith('errand');
     const glowAt = (ox, oy, r) => provGlow(ctx, s.x + (flip ? -ox : ox), s.y + oy, r, '255,170,80', 0.07);
     const dayK = clamp((0.36 - nightNow) / 0.22, 0, 1), byDay = f => { if (dayK <= 0) return; const was = ctx.globalAlpha; ctx.globalAlpha = was * dayK; f(); ctx.globalAlpha = was; };      // (whoever is about by day: lost in the dusk by degrees, as at the landmarks)
     const fig = (ox, oy, tunic, spear) => { R(ox, oy + 1, 3, 1, 'rgba(0,0,0,.22)'); R(ox, oy - 5, 2, 2, '#d9a57c'); R(ox, oy - 6, 2, 1, '#3a2a1c'); R(ox, oy - 3, 2, 3, tunic); R(ox, oy, 1, 1, '#3a2a1c'); R(ox + 1, oy, 1, 1, '#3a2a1c'); if (spear) { R(ox + 2, oy - 8, 1, 9, '#6b4f2c'); R(ox + 2, oy - 9, 1, 1, '#c1c7cc'); } };
     const beat = (x0, x1, sp) => { const u = (T * sp + sd * 0.13) % 2; return Math.round(x0 + (x1 - x0) * (u < 1 ? u : 2 - u)); };
     // the way in: a track worn to it from the south
-    if (k !== 'herb' && !k.startsWith('errand')) for (let q = 0; q < 4; q++) R(-1 + Math.round(Math.sin(q * 1.3 + sd) * 2), 6 + q * 2, 3, 1, q % 2 ? 'rgba(170,148,100,.55)' : 'rgba(128,106,66,.5)');
+    if (!k.startsWith('errand')) for (let q = 0; q < 4; q++) R(-1 + Math.round(Math.sin(q * 1.3 + sd) * 2), 6 + q * 2, 3, 1, q % 2 ? 'rgba(170,148,100,.55)' : 'rgba(128,106,66,.5)');
     if (hostile2) {
       // the more dangerous the place, the more it is dug in: a ditch, then stakes set in it, then heads on poles and a second fire
       if (tr >= 2) for (let q = -14; q <= 13; q += 2) R(q, 7 + Math.round(Math.abs(q) * 0.12), 2, 1, 'rgba(40,30,16,.4)');
@@ -14701,8 +14813,6 @@ function provIcon(ctx, s, T, done) {
     if (hostile2) {
       if (lit2) { const tx3 = beat(-12, 9, 0.07); R(tx3 + 3, 0 - fl, 1, 2 + fl, '#f5c04a'); glowAt(tx3 + 3, 1, 7); }                                              // the sentry carries a torch at night
       for (let q = 0; q < 3; q++) R(9 + q * 2 - (q === 2 ? 3 : 0), 5 - (q === 2 ? 2 : 0), 2, 2, '#efe8d8'); R(-12, 1, 1, 8, '#5a4326'); R(-14, 1, 5, 3, '#d8c9a0'); R(-13, 2, 3, 1, '#8a2a20');      // skulls, and the notice of what is offered for him
-    } else if (k === 'herb') {
-      for (let q = 0; q < 2; q++) { const an = T * 1.5 + q * 3 + sd; R(Math.round(Math.cos(an) * 6), -4 + Math.round(Math.sin(an * 1.3) * 3), 1, 1, q ? '#f4f4f0' : '#e8c040'); }
     }
     if (wildTile(s.x, s.y) === T_FOREST) for (const [sx2, sy2] of [[-19, 7], [17, 9], [-14, -7], [24, -2]]) { R(sx2, sy2, 3, 2, '#6b4f2c'); R(sx2, sy2, 3, 1, '#c9a763'); }      // in a wood: the stumps of what was cut to make room
     // the country it lies in shows on it
@@ -14714,12 +14824,7 @@ function provIcon(ctx, s, T, done) {
     else if (reg === 'The Barrow Downs') { for (let q = 0; q < 6; q++) R(-14 + Math.floor(v(126 + q) * 28), 4 + Math.floor(v(132 + q) * 4), 1, 1, q % 2 ? '#b070c0' : '#c890d0'); }
     else if (reg === 'The Long Meadows') { for (let q = 0; q < 6; q++) R(-14 + Math.floor(v(138 + q) * 28), 4 + Math.floor(v(144 + q) * 4), 1, 1, ['#f2e6a0', '#f4f4f0', '#e8a0c0'][q % 3]); }
     if (k === 'bounty') { flag(5, -8, '#c23b2e'); fire(-8, 4); R(-4, 0, 2, 4, 'rgba(0,0,0,.14)'); }
-    else if (k === 'herb') { R(-5 + wv, -6, 2, 1, '#9fd88a'); R(2 - wv, -7, 2, 1, '#9fd88a'); R(-6, 3, 3, 2, '#5f9a4a'); R(4, 2, 3, 2, '#5f9a4a'); R(-5, 2, 1, 1, '#e8a0c0'); R(5, 1, 1, 1, '#f2e6a0'); R(-1, -9, 2, 1, '#e8f4c8'); }
     else if (!k.startsWith('errand')) { puff(1, -6, 2); R(2, -1, 2, 4, 'rgba(0,0,0,.12)'); }
-  }
-  if (done && !gone && k === 'herb') {                         // cut stalks
-    const P = (ox, oy, w, hh, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(s.x + ox), Math.round(s.y + oy), w, hh); };
-    for (let q = 0; q < 4; q++) P(-4 + q * 3, 2, 1, 2, '#8a9a52');
   }
   if (gone) {                                  // laid waste: nobody there, the fire cold, and the grass already coming up through it
     const age = provBurnAge(s);
@@ -16413,10 +16518,10 @@ function drawOverview(cv, T) {
       provText(ctx, b.t, x + 8, y + 4, b.col, 'small', { k: 2 });
     }
   });
-  // The stones and the spade stand wide of the cross. Keep the
+  // The cache and the pool both need the wider sight. Keep the
   // upper corners low enough to leave the name above them clear.
   const target = end && sites.find(s => s.x === end.x && s.y === end.y && (M.seen[s.id] || siteDone(s)));
-  if (target && target.kind === 'cache') chartTarget(ctx, end, plan && !path, 76, 48);
+  if (target && (target.kind === 'cache' || target.kind === 'herb')) chartTarget(ctx, end, plan && !path, 76, 48);
   else chartTarget(ctx, end, plan && !path, target && target.kind === 'barrow' ? 66 : 48);
   glass(() => chartStandard(ctx, F, T));
   ctx.setTransform(U, 0, 0, U, 0, 0);
