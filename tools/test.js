@@ -6760,6 +6760,106 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Wolf dens: the bank fits above the name and the cleared site leaves room for the seal', () => drawingGame()(function () {
+  const lit = prov.lit;
+  prov.lit = null;
+  try {
+    for (const flip of [false, true]) for (const shore of [false, true]) for (const gone of [false, true]) {
+      const dots = new Map(), at = (x, y) => dots.get(x + y * 64);
+      const R = (x, y, w, h, c) => {
+        const left = flip ? -x - w : x;
+        assert(left >= -22 && left + w <= 22 && y >= -13 && y + h <= 7 && w > 0 && h > 0);
+        if (gone) assert((left + w <= 6 || y > -3) && (left + w <= 10 || y > 1));
+        for (let j = y; j < y + h; j++) for (let i = left; i < left + w; i++) dots.set(i + j * 64, c);
+      };
+      provWolfDen(R, R, 0, () => 0.4, 2, gone, flip, shore);
+      assert(at(-13, -13) === (shore ? '#f0c37b' : '#c28b4c'));
+      assert(at(-10, -7) === (shore ? '#f9dd87' : '#b9cf62'));
+      assert(at(-8, 0) === (gone ? '#806349' : '#0d0c11'));
+      assert(gone ? at(2, 3) === '#ede2c6' && at(11, 3) === '#2d201a' && at(-11, 1) === '#fff095' : !at(11, 3));
+    }
+  } finally { prov.lit = lit; }
+}));
+
+test('Wolf dens: a wolf walks both ways, stops to listen and never steps on the name', () => drawingGame()(function () {
+  const body = provPackBody, dark = provDark, lit = prov.lit, positions = new Set(), looks = new Set();
+  let count = 0;
+  provPackBody = (R, x, y, o, q, boar, pv) => {
+    assert(!boar && !q && y === 6);
+    if (o.moving) positions.add(x);
+    if (!o.moving && o.alert) looks.add(o.face);
+    count++;
+    body((i, j, w, h, c) => {
+      assert(i >= 0 && i + w <= 22 && j + h <= 7);
+      R(i, j, w, h, c);
+    }, x, y, o, q, boar, pv);
+  };
+  try {
+    provDark = () => 0;
+    const R = () => {};
+    for (const gone of [false, true]) for (const still of [false, true]) {
+      prov.lit = still ? null : [];
+      count = 0;
+      for (let q = 0; q < 120; q++) provWolfDen(R, R, 0, () => 0.5, q / 10, gone, false, false);
+      assert(count === (gone || still ? 0 : 120));
+    }
+    assert(positions.size === 8 && looks.has('left') && looks.has('right'));
+  } finally { provPackBody = body; provDark = dark; prov.lit = lit; }
+}));
+
+test('Wolf dens: the pup blinks and retreats, the crow comes after clearing and neither leaves a print in snow', () => drawingGame()(function () {
+  const dark = provDark, lit = prov.lit;
+  try {
+    for (const night of [0, 0.8]) for (const gone of [false, true]) for (const still of [false, true]) {
+      provDark = () => night;
+      prov.lit = still ? null : [];
+      const flight = new Set(), pup = new Set();
+      for (let q = 0; q < 120; q++) {
+        let nose = false, eyes = 0;
+        const R = (x, y, w, h, c) => {
+          if (c === '#211a1b') flight.add(x);
+          if (c === '#20191b') nose = true;
+          if (c === '#ffbf4a' || c === '#fff7a7') {
+            assert(c === (night ? '#fff7a7' : '#ffbf4a') && (x === -8 || x === -6));
+            eyes++;
+          }
+        };
+        provWolfDen(R, R, 0, () => 0.4, q / 10, gone, false, false);
+        assert(!eyes || (nose && eyes === 2));
+        pup.add(nose ? eyes ? 'out' : 'blink' : 'in');
+      }
+      assert(!still && gone ? flight.size > 4 : !flight.size);
+      assert(pup.has('in') && pup.size === (gone || still ? 1 : 3));
+    }
+  } finally { provDark = dark; prov.lit = lit; }
+}));
+
+test('Wolf dens: only tier one lairs use the marker at all five sites before and after clearing', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), old = M.seed, draw = provWolfDen, sites = new Set();
+  const ctx = { globalAlpha: 1, fillRect() {} };
+  let shown;
+  provWolfDen = (...a) => { shown = a[5]; draw(...a); };
+  try {
+    for (let seed = 1; seed <= 6; seed++) {
+      M.seed = seed;
+      for (const s of wildSites()) if (s.kind === 'lair' || s.kind === 'camp') {
+        const den = s.kind === 'lair' && s.tier === 1;
+        shown = null;
+        provIcon(ctx, s, 7, siteDone(s));
+        assert(shown === (den ? siteDone(s) : null), s.name);
+        if (den && !sites.has(s.id)) {
+          assert(s.name === SITE_NAMES.lair[0] && !shown);
+          sites.add(s.id); siteFinish(s.id);
+          provIcon(ctx, s, 7, siteDone(s));
+          assert(shown === true);
+        }
+      }
+    }
+    assert(sites.size === 5);
+  } finally { M.seed = old; provWolfDen = draw; }
+}));
+
 test('Warlord tombs: the crested helm and both shields stay clear of the map and chart marks', () => drawingGame()(function () {
   const lit = prov.lit;
   prov.lit = null;
