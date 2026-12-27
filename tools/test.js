@@ -6760,6 +6760,137 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Outlaw stockades: three roofs behind the pointed logs, a landing on the beach and a ditch inland', () => drawingGame()(function () {
+  newGame();
+  for (const [x, y, cloth] of [[355, 405, '#71acc7'], [505, 445, '#99a552'], [905, 135, '#a093ab'], [1085, 1595, '#eda44e'], [1275, 1665, '#678787']]) {
+    const pier = wildTile(x - 8, y + 3) === T_WATER, dots = new Map(), at = (i, j) => dots.get(i + j * 80);
+    const L = (i, j, w, h, c) => {
+      assert(i >= -32 && i + w <= 32 && j >= -18 && j + h <= 7 && w > 0 && h > 0);
+      for (let b = j; b < j + h; b++) for (let a = i; a < i + w; a++) dots.set(a + b * 80, c);
+    };
+    provStockadeFoot(L, pier, false);
+    if (pier) {
+      for (const i of [-31, -24, -17, -10]) assert(at(i, 4) === '#321f19' && at(i, 5) === '#aa7142');
+      for (let i = -32; i < -4; i++) assert(at(i, 3) === '#a56032');
+    } else assert(at(-16, 2) === '#ffe7a2' && !at(-31, 4));
+    provStockadeWall(L, wildRegion(x, y), () => 0.5, pier);
+    assert(at(-17, -12) === cloth && at(1, -9) === cloth && at(19, -12) === cloth);
+    assert(at(-8, -8) === '#edab55' && at(-8, 0) === '#120e15');
+    assert(at(-15, -8) === '#ffe396' && at(6, -8) === '#ffe396');
+  }
+}));
+
+test('Outlaw stockades: the lookout turns, two horses stand on land and the torch follows the sentry', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit, dark = provDark, person = vilPerson, gust = prov.gustNow;
+  const ctx = { globalAlpha: 1, fillRect() {} };
+  try {
+    provDark = () => 0.85;
+    prov.gustNow = 1;
+    for (const pier of [true, false]) {
+      const s = pier ? { x: 355, y: 405 } : { x: 505, y: 445 };
+      const faces = new Set(), flag = new Set(), heads = new Set(), steps = new Set();
+      vilPerson = (c, x, y, o) => {
+        if (x === s.x - 8) faces.add(o.face);
+        else { assert(y === s.y + (pier ? 3 : 6)); steps.add(x - s.x); }
+        person(c, x, y, o);
+      };
+      for (let i = 0; i < 160; i++) {
+        let eyes = 0, torch;
+        const R = (x, y, w, h, c) => {
+          if (pier) x = -x - w;
+          if (c === '#130e12') {
+            eyes++;
+            if (x === 23) assert(y === -10);
+            else { assert(x === 27); heads.add(y); }
+          }
+          if (c === '#241715' && y + h === 6) assert(wildTile(s.x + x, s.y + 5) !== T_WATER);
+          if (c === '#ffd957') torch = x;
+          if (c === '#ac2125') flag.add(y);
+        };
+        prov.lit = [];
+        provOutlawStockade(ctx, s, R, R, 0, () => 0.5, i / 20, false, pier, pier);
+        assert(eyes === 2 && prov.lit.length === 6);
+        assert(prov.lit[0] === s.x + 1 && prov.lit[3] === s.x + torch && torch >= -30 && torch <= -16);
+      }
+      assert(faces.size === 3 && steps.size === 5 && heads.size === 5 && flag.size === 2);
+    }
+  } finally { prov.lit = lit; provDark = dark; vilPerson = person; prov.gustNow = gust; }
+}));
+
+test('Outlaw stockades: the snow on the gate and roof keeps off the fire, horses and patrol', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit;
+  try {
+    prov.lit = null;
+    for (const flip of [false, true]) {
+      const s = { x: 355, y: 405 }, dots = new Set();
+      const R = (x, y, w, h) => {
+        const left = flip ? -x - w : x;
+        for (let j = y; j < y + h; j++) for (let i = left; i < left + w; i++) dots.add(i + j * 80);
+      };
+      provOutlawStockade({}, s, R, R, 0, () => 0.5, 0, false, flip, true);
+      assert(dots.has(-8 - 8 * 80) && dots.has(19 - 13 * 80));
+      for (const k of dots) {
+        const y = Math.round(k / 80), x = k - y * 80;
+        assert(x >= -14 && x < -5 && y >= -8 || x >= 10 && x < 20 && y < -8);
+      }
+    }
+  } finally { prov.lit = lit; }
+}));
+
+test('Outlaw stockades: burnt posts, fallen colours and a crow on the cold gate, with the landing still standing', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), lit = prov.lit, s = { id: 's32', x: 355, y: 405 };
+  G.day = 14;
+  try {
+    for (const pier of [true, false]) for (let age = 0; age <= 5; age++) {
+      let grass = 0, piles = 0, pennant = 0, posts = 0, ash = 0, smoke = 0, crow = 0;
+      const F = (x, y, w, h, c) => {
+        if (c === '#688237' && x < 0) grass++;
+        if (c === '#392627') piles++;
+        if (c === '#92242a' && x > 20) pennant++;
+        if (c === '#978171') posts++;
+        if (c === '#ffca50' || c === '#da5c23') ash++;
+        if (c.startsWith('rgba(80,69,65,')) smoke++;
+        if (c === '#191720') { assert(y + h <= -4); crow++; }
+      };
+      M.done[s.id] = G.day - age;
+      prov.lit = [];
+      provOutlawStockade({}, s, () => assert(false), F, 0, () => 0.5, 3, true, false, pier);
+      assert(piles === (pier ? 4 : 0) && grass === (pier ? 0 : 3));
+      assert(!prov.lit.length && pennant === 1 && posts === 11);
+      assert(ash === (age < 2 ? 3 : 0) && smoke === (age < 4 ? 3 : 0) && !!crow === (age >= 4));
+    }
+  } finally { prov.lit = lit; }
+}));
+
+test('Outlaw stockades: only tier three camps use the marker at all eleven sites before and after clearing', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), old = M.seed, draw = provOutlawStockade, sites = new Set();
+  const ctx = { globalAlpha: 1, fillRect() {} };
+  let shown;
+  provOutlawStockade = (...a) => { shown = a[7]; assert(a[9] === (a[1].id === 's32')); draw(...a); };
+  try {
+    for (let seed = 1; seed <= 16; seed++) {
+      M.seed = seed;
+      for (const s of wildSites()) if (s.kind === 'lair' || s.kind === 'camp') {
+        const camp = s.kind === 'camp' && s.tier === 3;
+        shown = null;
+        provIcon(ctx, s, 7, siteDone(s));
+        assert(shown === (camp ? siteDone(s) : null), s.name);
+        if (camp && !sites.has(s.id)) {
+          assert(s.name === SITE_NAMES.camp[2] && !shown);
+          sites.add(s.id); siteFinish(s.id);
+          provIcon(ctx, s, 7, siteDone(s));
+          assert(shown === true);
+        }
+      }
+    }
+    assert(sites.size === 11);
+  } finally { M.seed = old; provOutlawStockade = draw; }
+}));
+
 test('Robber camps: the tether holds as the horse dips its head, with all four feet on the beach', () => drawingGame()(function () {
   newGame();
   const heads = new Set(), tails = new Set();
