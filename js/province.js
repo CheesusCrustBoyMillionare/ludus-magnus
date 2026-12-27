@@ -1801,6 +1801,17 @@ function provQuarryBlock(R, x, y, w) {
   R(x + w - 2, y - 1, 1, 2, '#c4a888'); R(x + w - 1, y, 1, 1, '#634637');
 }
 
+function provQuarryStack(R, house, u, v, n, w) {
+  R(u, v, n > 1 ? 10 : w + 1, 2, 'rgba(53,29,21,.29)');
+  R(u, v, n > 1 ? 9 : w, 1, '#664933');
+  house(v);
+  provQuarryBlock(R, u, v - 1, w);
+  if (n > 1) provQuarryBlock(R, u + 5, v - 1, w);
+  if (n > 2) provQuarryBlock(R, u + (n === 4 ? 0 : 2), v - 4, w);
+  if (n === 4) provQuarryBlock(R, u + 5, v - 4, w);
+  house();
+}
+
 // A little working in the side of the hill. Only the blocks and the
 // gear stand up from the ground. The floor of the cut is white with dust.
 function provQuarryWork(R, house, x, y, a, b, stock, deep, lift) {
@@ -1808,14 +1819,7 @@ function provQuarryWork(R, house, x, y, a, b, stock, deep, lift) {
   if (a > 0.972) {
     const n = 1 + Math.floor(stock * 4), w = n > 1 ? 4 : 5 + Math.floor(b * 3);
     const u = x + (n > 1 ? 0 : Math.floor(h(1) * (10 - w))), v = y + 8;
-    R(u, v, n > 1 ? 10 : w + 1, 2, 'rgba(53,29,21,.29)');
-    R(u, v, n > 1 ? 9 : w, 1, '#664933');
-    house(v);
-    provQuarryBlock(R, u, v - 1, w);
-    if (n > 1) provQuarryBlock(R, u + 5, v - 1, w);
-    if (n > 2) provQuarryBlock(R, u + (n === 4 ? 0 : 2), v - 4, w);
-    if (n === 4) provQuarryBlock(R, u + 5, v - 4, w);
-    house();
+    provQuarryStack(R, house, u, v, n, w);
   } else if (a > 0.955) {
     const w = 7 + Math.floor(b * 4), u = x + Math.floor(stock * (11 - w));
     R(u, y + 5, w, 4, '#c8ab80');
@@ -2627,6 +2631,44 @@ function provCordwood(P, house, x, y, v) {
     P(u, y + 5, 1, 5, '#61341d'); P(u, y + 4, 1, 1, '#e7b268');
   }
   house();
+}
+
+// A lime kiln is built wider at the foot. Iron holds the courses
+// together where the stone grows hot. The top is black with soot.
+function provLimeKiln(P, house, x, y, v) {
+  const high = v(13) > 0.5, top = y - (high ? 8 : 6);
+  P(x - 1, y + 9, 17, 2, 'rgba(48,27,17,.27)'); P(x + 1, y + 9, 13, 1, 'rgba(36,19,13,.45)');
+  P(x + 3, y + 9, 8, 1, 'rgba(100,45,19,.63)');
+  P(x + 5, y + 9, 4, 1, 'rgba(251,124,28,.65)');
+  house(y + 9);
+  for (let t = y + 7, j = 0; t > top; t -= 2, j++) {
+    const inset = j < 2 ? 0 : j < 5 ? 1 : 2, u = x + inset, w = 14 - inset * 2;
+    P(u, t, w, 2, '#74523d'); P(u, t, w - 2, 2, '#a8805c');
+    P(u + 1, t, w - 4, 2, '#d3b487'); P(u + 1, t, 2, 2, '#f7e0b2');
+    P(u + 2, t, w - 5, 1, '#ecd5a8');
+    for (let k = j % 2 ? 2 : 4; k < w - 1; k += 5) P(u + k, t, 1, 1, '#99704e');
+  }
+  for (const t of [y - 2, top + 2]) {
+    const u = t === y - 2 ? x + 1 : x + 2, w = 14 - (u - x) * 2;
+    P(u, t, w, 1, '#4a3930'); P(u + 1, t, 3, 1, '#866a50'); P(u + w - 3, t, 1, 1, '#b7844f');
+  }
+  P(x + 1, top, 12, 1, '#78533b'); P(x + 2, top - 1, 10, 1, '#dfb676');
+  P(x + 4, top - 1, 6, 1, '#664533'); P(x + 4, top, 6, 1, '#382720'); P(x + 5, top, 4, 1, '#211a18');
+  P(x + 3, top + 1, 8, 1, '#887059'); P(x + 4, top + 1, 3, 1, '#b59b79');
+  // The fire is seen through the draw arch between two stone cheeks.
+  P(x + 2, y + 4, 10, 5, '#8d4929'); P(x + 3, y + 3, 8, 2, '#a36137');
+  P(x + 4, y + 2, 6, 2, '#70402b'); P(x + 6, y + 1, 2, 2, '#ffe6a6');
+  for (const u of [x + 2, x + 10]) {
+    for (const t of [y + 5, y + 7]) P(u, t, 2, 1, '#efb769');
+    P(u === x + 2 ? x + 3 : x + 9, y + 3, 2, 1, '#ffc677');
+  }
+  P(x + 4, y + 2, 2, 1, '#e19346'); P(x + 8, y + 2, 2, 1, '#c87737');
+  P(x + 4, y + 5, 6, 4, '#291818'); P(x + 5, y + 4, 4, 2, '#351917');
+  P(x + 4, y + 8, 6, 1, '#d24116'); P(x + 5, y + 7, 4, 2, '#ff7c1d');
+  P(x + 5, y + 6, 1, 2, '#f85d16'); P(x + 7, y + 5, 1, 3, '#ff9a22');
+  P(x + 6, y + 7, 2, 2, '#fff18b'); P(x + 8, y + 8, 1, 1, '#ffbc2e');
+  house();
+  return top;
 }
 
 // The millrace comes out from under the stones and runs east to the
@@ -4890,6 +4932,15 @@ function* provLandSteps(fresh, se) {
     }
   };
   const fieldBarn = (x, y, P, v) => provFieldBarn(P, house, x, y, v, se);
+  const limeYard = (x, y, P, v) => {
+    // Chips from the blocks lie in the dust.
+    for (let q = 0; q < 9; q++) P(x + 10 + Math.floor(v(40 + q) * 16), y + 10 + Math.floor(v(50 + q) * 4), 2, 1, q % 2 ? 'rgba(252,235,190,.86)' : 'rgba(135,94,60,.65)');
+    if (v(2) > 0.5) cot(P, v, x + 16, y - 4, { w: 6, h: 4, roof: 'slate', wall: '#b8ab94', smoke: false });
+    const vent = provLimeKiln(P, house, x, y, v);
+    provQuarryStack(P, house, x + 16, y + 9, 2 + Math.floor(v(1) * 3), 4);
+    provCordwood(P, house, x - 11, y, v);
+    if (!solid) fresh.smokes.push({ x: P.at(x + 7), y: vent, kiln: true, fireY: y + 7 });
+  };
   const peatCount = v => 2 + Math.floor(v(2) * 3);
   const peatYard = (x, y, P, v) => {
     const hut = provPeatHut(P, house, x, y, v);
@@ -4944,6 +4995,7 @@ function* provLandSteps(fresh, se) {
         // place of the ordinary yard, which would stand in the water.
         if (draw === fishingYard || draw === watermill || draw === peatYard) { draw(x, y, P, v); return; }
         lmSoft(x + 12, y + 9, 17, 4, 'rgba(150,126,82,.34)', 90 + (seed % 7));
+        if (draw === limeYard) { draw(x, y, P, v); return; }
         if (plot) { const fx = P.at ? (flip ? x + 30 : x - 22) : x - 22, fy = y - 3; R(fx + 1, fy, 14, 9, 'rgba(120,96,56,.3)'); R(fx, fy + 1, 16, 7, 'rgba(120,96,56,.2)'); for (let q = 0; q < 9; q += 2) { R(fx + (q % 4 ? 0 : 1), fy + q, 15, 1, 'rgba(104,80,48,.75)'); for (let i = 0; i < 16; i += 2) R(fx + i + (q % 4 ? 1 : 0), fy + q - 1, 1, 1, i % 4 ? '#5f9a4a' : '#7fb060'); } for (let q = 0; q < 5; q++) R(fx - 1 + Math.floor(v(80 + q) * 18), fy - 2 + (q % 2) * 11, 2, 1, '#6b8f3e'); R(fx - 1, fy - 1, 1, 11, '#6b4f2c'); R(fx + 16, fy + 2, 1, 8, '#6b4f2c'); }      // a plot of its own, tilled in rows, with a post at each corner
         YARD[y1](flip ? x + 27 : x - 11, y + 8); for (let q = 0; q < 6; q++) R(x - 3 + Math.floor(v(40 + q) * 30), y + 6 + Math.floor(v(46 + q) * 6), 2, 1, q % 2 ? 'rgba(110,90,56,.5)' : 'rgba(196,176,128,.5)'); draw(x, y, P, v); YARD[y2](x + 4 + Math.floor(v(73) * 10), y + 15); for (let q = 0; q < 4; q++) { const gx = x - 4 + Math.floor(v(52 + q) * 32), gy = y + 11 + Math.floor(v(56 + q) * 3); R(gx, gy, 1, 2, '#6b8f3e'); R(gx + 1, gy, 1, 1, '#8aa85a'); } } });      // the yard it stands in, trodden; then the place itself; then the grass coming back at its edges
       return;
@@ -5014,7 +5066,7 @@ function* provLandSteps(fresh, se) {
     [3, $t('province.provLandSteps.DWELL.a_windmill'), (tx, ty) => on([T_HILL, T_GRASS])(tx, ty) && [[0, 1], [1, 1], [-1, 0], [3, 0]].some(([dx, dy]) => at(tx + dx, ty + dy) === T_HILL), (x, y, P, v) => provWindmill(P, house, x, y, v)],
     [4, $t('province.provLandSteps.DWELL.a_field_barn'), inReg(GR, [$t('province.provMarks.the_long_meadows'), $t('province.provMarks.the_home_fields'), $t('province.provMarks.the_barrow_downs')]), fieldBarn],
     [3, $t('province.provLandSteps.DWELL.a_peat_cutters_hut'), inReg(MS, [$t('province.provMarks.blackmere')]), peatYard],
-    [3, $t('province.provLandSteps.DWELL.a_lime_kiln'), inReg(HL, [$t('province.provMarks.the_quarry_hills')]), (x, y, P, v) => { P(x + 1, y + 9, 12, 2, 'rgba(0,0,0,.22)'); house(y + 9); P(x + 2, y - 1, 9, 10, '#b8b0a0'); P(x + 2, y - 1, 2, 10, '#d0c8b8'); P(x + 3, y - 2, 7, 1, '#8f8876'); P(x + 5, y + 5, 3, 4, '#2a1c14'); P(x + 5, y + 7, 3, 2, '#e2702a'); P(x + 6, y + 6, 1, 1, '#f0c040'); house(); if (!solid) fresh.smokes.push({ x: P.at(x + 6), y: y - 3 }); for (let q = 0; q < 2 + Math.floor(v(1) * 3); q++) { P(x + 13 + q * 3, y + 6 - (q % 2) * 2, 3, 3, '#f0ece0'); P(x + 13 + q * 3, y + 8 - (q % 2) * 2, 3, 1, '#c8c2b2'); } if (v(2) > 0.5) cot(P, v, x + 14, y - 4, { w: 6, h: 4, roof: 'slate', wall: '#b8ab94', smoke: false }); }],
+    [3, $t('province.provLandSteps.DWELL.a_lime_kiln'), inReg(HL, [$t('province.provMarks.the_quarry_hills')]), limeYard],
     [4, $t('province.provLandSteps.DWELL.a_wayside_inn'), (tx, ty) => on(GR)(tx, ty) && byRoad(tx, ty), (x, y, P, v) => {
       const c = cot(P, v, x - 4, y - 6, { w: 21, h: 13, roof: 'tile', wall: '#ffdc9d' });
       house(y + 7);
@@ -7132,18 +7184,21 @@ function provTownLife(R, T, tx, ty, lit) {
 }
 // The clamp breathes through a narrow hole. A slow roll of smoke
 // spreads as it rises. In a gust it trails close to the turf.
-function provClampSmoke(R, x, y, T, gust) {
+// The hotter fire in a lime kiln sends up a taller, paler plume.
+function provClampSmoke(R, x, y, T, gust, kiln = false) {
   const wind = Math.min(1, gust * 0.5 + provWind(x, y, T, gust) * (0.35 + 0.5 * gust));
-  const phase = (x + y * 3) * 0.013;
+  const phase = (x + y * 3) * 0.013, count = kiln ? 12 : 10;
+  const shadow = kiln ? 'rgba(137,142,155,' : 'rgba(139,151,157,';
+  const light = kiln ? 'rgba(255,254,238,' : 'rgba(246,240,222,';
   R(x - 1, y - 2, 2, 2, 'rgba(177,176,167,.68)');
-  for (let i = 0; i < 10; i++) {
-    const u = (T * 0.23 + phase + i / 10) % 1, curl = Math.sin(u * 10 - T * 1.6 + phase);
-    const w = 2 + Math.floor(7 * u), h = 3 + Math.floor(3 * u);
-    const drift = u * (4 + 20 * wind + curl * (5 - 3 * wind)), rise = u * (23 - wind * 14);
+  for (let i = 0; i < count; i++) {
+    const u = (T * (kiln ? 0.32 : 0.23) + phase + i / count) % 1, curl = Math.sin(u * 10 - T * 1.6 + phase);
+    const w = (kiln ? 4 : 2) + Math.floor(7 * u), h = 3 + Math.floor(3 * u);
+    const drift = u * (4 + 20 * wind + curl * (5 - 3 * wind)), rise = u * ((kiln ? 26 : 23) - wind * 14);
     const left = x + Math.round(drift) - (w >> 1), top = y - Math.round(rise) - h;
     const fade = (1 - u) * (1 - 0.38 * wind);
-    R(left, top, w, h, 'rgba(139,151,157,' + (fade * 0.62).toFixed(3) + ')');
-    R(left + (curl > 0 ? 1 : 0), top, w - 1, 1, 'rgba(246,240,222,' + (fade * 0.72).toFixed(3) + ')');
+    R(left, top, w, h, shadow + (fade * 0.62).toFixed(3) + ')');
+    R(left + (curl > 0 ? 1 : 0), top, w - 1, kiln ? 2 : 1, light + (fade * (kiln ? 0.9 : 0.72)).toFixed(3) + ')');
     if (w > 3) R(left + (curl > 0 ? w : -2), top + 1, 2, h - 2, 'rgba(192,200,199,' + (fade * 0.48).toFixed(3) + ')');
   }
 }
@@ -11633,10 +11688,11 @@ function drawProvince(cv, T) {
       R(gx - 1, gy - 10, steep ? 1 : 2, steep ? 2 : 1, q % 3 ? '#b4d6ea' : '#e6f3fa'); if (q % 4 === 0) R(steep ? gx : gx + 2, steep ? gy - 8 : gy - 10, 1, 1, '#9ccbe8');
     }
   }
-  for (const sm of (prov.smokes || [])) if (inView(sm.x, sm.y, sm.clamp ? 32 : 30) && wildSeen(sm.x, sm.y)) {
-    if (sm.clamp) {
-      provClampSmoke(R, sm.x, sm.y, T, gustNow);
-      if (lamps) provGlow(ctx, sm.x, sm.y + 8, 9, '255,130,52', (lamps * (0.05 + 0.008 * Math.sin(T * 3.7 + sm.x))).toFixed(3));
+  // The light from a kiln reaches below the mouth of its fire.
+  for (const sm of (prov.smokes || [])) if (inView(sm.x, sm.y, sm.kiln ? 38 : sm.clamp ? 32 : 30) && wildSeen(sm.x, sm.y)) {
+    if (sm.clamp || sm.kiln) {
+      provClampSmoke(R, sm.x, sm.y, T, gustNow, sm.kiln);
+      if (lamps) provGlow(ctx, sm.x, sm.kiln ? sm.fireY : sm.y + 8, sm.kiln ? 12 : 9, '255,130,52', (lamps * (0.05 + 0.008 * Math.sin(T * 3.7 + sm.x))).toFixed(3));
     } else smoke(sm.x, sm.y, 3);
   }
   // the smoke of a place stands up over it and can be seen a long way: thin and pale from a hearth, thick and dark

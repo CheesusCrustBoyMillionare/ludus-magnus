@@ -4718,6 +4718,76 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Lime kilns: two hoops hold the tapering wall above the fire arch and below the open throat', () => drawingGame()(function () {
+  for (const high of [0, 1]) {
+    const dots = [], at = (x, y) => dots[14 * (y + 9) + x];
+    let foot;
+    const vent = provLimeKiln((x, y, w, h, c) => {
+      if (foot === undefined) { assert(c.startsWith('rgba')); return; }
+      assert(foot === 9 && x >= 0 && x + w <= 14 && y >= -9 && y + h <= foot && w > 0 && h > 0);
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots[14 * (j + 9) + i] = c;
+    }, b => { foot = b; }, 0, 0, () => high);
+    assert(foot === undefined && vent === -6 - 2 * high);
+    assert(!at(0, vent) && at(0, 8) && at(13, 8));
+    for (const i of [6, 7]) {
+      assert(at(i, vent) === '#211a18' && at(i, vent + 2) === '#4a3930' && at(i, -2) === '#4a3930');
+      assert(at(i, 1) === '#ffe6a6' && at(i, 4) === '#351917' && at(i, 8) === '#fff18b');
+    }
+  }
+}));
+
+test('Lime kilns: two to four blocks lie on the same timber as at the quarry', () => drawingGame()(function () {
+  for (let n = 2; n <= 4; n++) {
+    const load = [], quarry = [];
+    let foot;
+    provQuarryStack((x, y, w, h, c) => {
+      if (foot === undefined) { assert(y >= 8); return; }
+      assert(foot === 8 && y + h <= foot);
+      load.push([x, y, w, h, c]);
+    }, b => { foot = b; }, 0, 8, n, 4);
+    provQuarryWork((...p) => { if (foot !== undefined) quarry.push(p); }, b => { foot = b; }, 0, 0, 0.99, 0, (n - 1) / 4, 0, 0);
+    assert(foot === undefined && load.filter(p => p[4] === '#9b795b').length === n);
+    assert(JSON.stringify(load) === JSON.stringify(quarry));
+  }
+}));
+
+test('Lime kilns: pale smoke rises from the throat, spreading downwind and staying within view', () => drawingGame()(function () {
+  const plume = (T, gust) => {
+    const dots = [];
+    provClampSmoke((...p) => dots.push(p), 100, 80, T, gust, true);
+    assert(dots.some(([x, y, w, h]) => x <= 99 && x + w >= 101 && y + h === 80));
+    assert(dots.some(p => p[4].startsWith('rgba(255,254,238,')));
+    for (const [x, y, w, h] of dots) assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && x >= 62 && x + w <= 138 && y >= 42 && y + h <= 80);
+    return { top: Math.min(...dots.map(p => p[1])), edge: Math.max(...dots.map(p => p[0] + p[2])), paint: JSON.stringify(dots) };
+  };
+  let last;
+  for (let i = 0; i < 40; i++) {
+    const still = plume(i / 4, 0), blown = plume(i / 4, 1);
+    assert(still.top < blown.top && still.edge < blown.edge && still.paint !== last);
+    last = still.paint;
+  }
+}));
+
+test('Lime kilns: one plume and one fire to each yard, between the cordwood and the stone', () => (paintedLand || drawingGame())(function () {
+  if (!prov.land) { newGame(); wildMap(); provLand(); }
+  const yards = prov.marks.filter(m => m.name === $t('province.provLandSteps.DWELL.a_lime_kiln')), smoke = prov.smokes.filter(s => s.kiln);
+  assert(yards.length === 3 && smoke.length === 3 && yards.some(m => m.fl) && yards.some(m => !m.fl));
+  let sheds = 0;
+  for (const { x, y, fl } of yards) {
+    const at = u => x + (fl ? 24 - u : u);
+    const stand = (u, foot) => prov.houses.find(h => h.base === y + foot && h.x0 < at(u) && h.x1 > at(u));
+    const kiln = stand(7, 9), wood = stand(-6, 10), stone = stand(20, 9), shed = stand(19, 0);
+    assert(kiln && wood && stone && smoke.some(s => s.x === at(7) && s.y === kiln.y0 + 1 && s.fireY === y + 7));
+    assert(fl ? stone.x1 < kiln.x0 && kiln.x1 < wood.x0 : wood.x1 < kiln.x0 && kiln.x1 < stone.x0);
+    if (shed) { assert(shed.base <= stone.y0); sheds++; }
+    for (const h of [kiln, wood, stone]) for (let k = 0; k < h.at.length; k += 4) {
+      const [u, v, w, d] = h.at.slice(k, k + 4);
+      for (let j = v; j < v + d; j++) for (let i = u; i < u + w; i++) assert(prov.firm[j * WILD.W + i]);
+    }
+  }
+  assert(sheds === 2);
+}));
+
 test('Peat huts: the lamp sits in the window under the sods and the smoke starts at the chimney', () => drawingGame()(function () {
   for (const high of [0, 1]) for (const lit of [0, 1]) {
     const dots = {}, at = (i, j) => dots[i + ',' + j];
