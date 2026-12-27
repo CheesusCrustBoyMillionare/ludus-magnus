@@ -12580,6 +12580,155 @@ function provReaversHold(ctx, s, R, G2, sd, v, T, gone, flip) {
   }
 }
 
+// A low shrine at a spring. The gold disc over the lintel
+// fits below the quest mark and the lamp between the inner shafts.
+function provWildAltar(L, v, region, done) {
+  const north = region === $t('province.provMarks.the_high_fells'), wood = region === $t('province.provMarks.greywood');
+  const pale = north ? '#f2f7f7' : '#fff1c7', stone = north ? '#b3b6bf' : '#dbb981', shade = north ? '#72707a' : '#936644';
+  const tile = v(46) < 0.5 ? '#bc4224' : '#ad3723';
+  L(-10, 2, 22, 4, 'rgba(41,25,23,.42)');
+  // Three worn steps and the dark hollow behind the lamp.
+  for (let i = 0; i < 3; i++) {
+    L(-9 - i, 1 + i * 2, 19 + i * 2, 2, shade);
+    L(-9 - i, 1 + i * 2, 18 + i * 2, 1, i === 1 ? stone : pale);
+    L(-4 + Math.floor(v(20 + i) * 8), 1 + i * 2, 1, 1, shade);
+  }
+  L(-9, -9, 19, 10, '#502328'); L(-8, -7, 17, 8, '#802c25');
+  L(-3, -7, 7, 8, '#2a1720'); L(-2, -8, 5, 1, '#341b20');
+  for (const x of [-9, -5, 4, 8]) {
+    L(x, -8, 2, 9, shade); L(x, -7, 1, 7, pale);
+    L(x - 1, -8, 4, 1, stone); L(x - 1, 0, 4, 1, stone); L(x - 1, 0, 2, 1, pale);
+  }
+  L(-11, -10, 23, 2, '#692625'); L(-10, -9, 21, 1, pale);
+  for (let j = 0; j < 5; j++) {
+    const x = 10 - j * 2;
+    L(-x, -10 - j, 2 * x + 1, 1, tile); L(-x, -10 - j, 3, 1, '#ff9a4d');
+    L(x - 1, -10 - j, 2, 1, '#762124');
+  }
+  L(-2, -12, 5, 1, '#ffe893'); L(-1, -13, 3, 3, '#ffcc58'); L(0, -12, 1, 1, '#fffbd8');
+  // Ivy hangs down from one end of the roof.
+  const leaves = wood ? 6 : 3;
+  for (let j = 0; j < leaves; j++) {
+    const x = -10 + (j % 2);
+    L(x, -9 + j, 2, 1, '#354c25'); L(x, -9 + j, 1, 1, '#8da944');
+  }
+  L(-2, -1, 5, 3, shade); L(-1, 0, 3, 2, stone); L(-1, 0, 1, 2, pale);
+  L(-3, -2, 7, 2, '#692d22'); L(-2, -1, 5, 1, '#e2912c'); L(-3, -2, 7, 1, '#ffdf70');
+  // A clay jar and a few petals. After the men have stopped
+  // to pray there is a garland across the altar.
+  L(6, 0, 3, 4, '#6f3027'); L(6, 1, 2, 2, '#db522b'); L(6, -1, 3, 1, '#ffb95c');
+  L(-8, 3, 2, 1, '#ca442d'); L(-5, 4, 1, 1, '#fff4d3');
+  if (done) {
+    for (let x = -5; x <= 5; x++) {
+      const y = 3 - Math.floor(Math.abs(x) / 2);
+      L(x, y, 1, 2, '#395325'); L(x, y, 1, 1, x % 2 ? '#94bc45' : x % 4 ? '#fffacf' : '#e62f27');
+    }
+    L(0, 4, 1, 2, '#9d1520');
+  }
+}
+
+// Water wells up through the stones behind the basin.
+function provShrineSpring(L, x, t, still, marsh) {
+  const F = (dx, y, w, h, c) => L(x + dx, y, w, h, c);
+  F(-6, 4, 13, 3, 'rgba(38,31,23,.38)');
+  F(-5, -2, 10, 6, '#54453e'); F(-3, -5, 6, 7, '#80766b');
+  F(-2, -6, 4, 2, '#a8977a'); F(-2, -6, 3, 1, '#ead8ae');
+  F(-5, -2, 3, 1, '#aeaf64'); F(3, -3, 2, 4, '#596e34'); F(3, -3, 2, 1, '#aabc56');
+  F(-1, -4, 3, 3, '#302729'); F(-6, 1, 13, 4, '#775946');
+  F(-5, 0, 11, 6, '#b49371'); F(-5, 1, 11, 3, '#246472'); F(-4, 2, 9, 2, '#36acaa');
+  F(-5, 4, 11, 1, '#f6dfa6'); F(-2, 5, 1, 1, '#795f50');
+  for (const d of [-1, 1]) {
+    F(d * 6, 0, 1, 6, '#656e2c'); F(d * 5, -1, 1, 3, '#9cad4d');
+    if (marsh) { F(d * 6, -4, 1, 6, '#a7a64c'); F(d * 6, -5, 1, 2, '#88441f'); }
+  }
+  if (still) return;
+  const step = Math.floor(t * 9) % 5;
+  F(0, -3, 1, 6, '#86e3dc'); F(0, -3 + step, 1, 2, '#f9ffff');
+  F(-1, 2, 3, 1, '#dafff6');
+  const r = 2 + Math.floor(t * 3) % 3;
+  F(-r, 3, 1, 1, '#a5f5eb'); F(r, 3, 1, 1, '#a5f5eb');
+}
+
+// The two doves on the eaves tuck their heads under their wings
+// at night. By day they peck at the tiles in turn.
+function provShrineDoves(L, t, dark) {
+  for (const d of [-1, 1]) {
+    const F = (x, y, w, h, c) => L(d < 0 ? -x - w + 1 : x, y, w, h, c);
+    const peck = (t + d * 2 + 4) % 8 < 0.65;
+    F(11, -11, 1, 1, '#bd6233'); F(10, -13, 4, 2, '#fff8e6'); F(13, -13, 2, 1, '#dad9ce');
+    F(11, -12, 3, 1, '#acabb1'); F(11, -13, 2, 1, '#ece9dc');
+    if (dark) {
+      F(10, -14, 3, 2, '#f1ead8'); F(11, -13, 1, 1, '#625254');
+      continue;
+    }
+    const x = peck ? 8 : 9, y = peck ? -13 : -15;
+    F(x, y, 2, 2, '#fffdf3'); F(x, y, 1, 1, '#392328'); F(x - 1, y + 1, 1, 1, '#ffb038');
+  }
+}
+
+// Each place keeps its own flame, even after a visit. The roof
+// shelters it from rain and only the tip bends in the wind.
+function provShrineFlame(ctx, L, s, t, kind, dark) {
+  const teal = kind === 2, edge = teal ? '#14877f' : kind ? '#df7727' : '#de3916';
+  const gold = teal ? '#53f1da' : kind ? '#ffe894' : '#ff941b';
+  const high = Math.round(4 + Math.sin(t * 9)), air = { gust: prov.gustNow || 0 };
+  const lean = Math.round(sceneLeanOf(t, s.x, air) * 1.2 + 0.48 * Math.sin(t * 7));
+  if (dark) provGlow(ctx, s.x, s.y - 4, 11, teal ? '79,253,216' : kind ? '255,222,123' : '255,155,55', 0.085);
+  L(-1, -5, 3, 3, edge); L(-2, -4, 4, 1, edge);
+  if (high > 3) L(2, -5, 1, 2, edge);
+  L(-1, -4, 3, 2, gold); if (high === 5) L(-1, -5, 1, 1, gold);
+  L(0, -1 - high, 1, high - 1, gold); L(lean, -2 - high, 1, 2, gold);
+  L(0, -4, 1, 2, '#fffce5');
+}
+
+// A cypress to either side. There is only sand to the east of
+// the inlet, so the spring and both trees stand on that bank.
+function provWildShrine(ctx, s, R, sd, v, T, done, flip) {
+  const L = (x, y, w, h, c) => R(flip ? -x - w : x, y, w, h, c);
+  const region = wildRegion(s.x, s.y), inlet = wildTile(s.x - 10, s.y + 3) === T_WATER;
+  const still = prov.lit === null, t = T + sd * 0.17;
+  if (inlet) {
+    L(-11, 3, 9, 4, '#574743'); L(-10, 7, 5, 1, '#82c2b5');
+    L(-10, 5, 2, 2, '#d8c2a0'); L(-7, 5, 1, 2, '#b7ab92');
+  }
+  for (const x of inlet ? [24, 30] : [-20, 23]) {
+    const top = -15 - Math.floor(v(x + 33) * 5);
+    L(x - 1, -6, 2, 11, '#482b21'); L(x - 1, 1, 1, 4, '#96663e');
+    for (let j = 0; j < 5; j++) {
+      const w = Math.min(3, j), y = top + 3 * j;
+      L(x - w, y, w * 2 + 1, 5, '#13352a'); L(x - w, y, w + 1, 4, '#326022');
+      L(x - w, y, 1, 3, j % 2 ? '#729038' : '#526f2f');
+    }
+  }
+  provShrineSpring(L, inlet ? 27 : -18, t, still, region === $t('province.provMarks.blackmere'));
+  provWildAltar(L, v, region, done);
+  if (still) return;
+  const dark = provDark() > 0.3;
+  // Wildflowers grow between the last paving stones.
+  L(12, 5, 6, 2, '#857352'); L(13, 5, 4, 1, '#c8b38b');
+  for (const x of [12, 18, 20]) {
+    const y = x === 18 ? 2 : 3;
+    L(x, y, 1, 4, '#53642d'); L(x - 1, y + 1, 1, 2, '#9da948');
+    L(x, y - 1, 1, 2, x === 18 ? '#d94824' : '#ffdb7e');
+  }
+  provShrineDoves(L, t, dark);
+  provShrineFlame(ctx, L, s, t, Math.floor(v(1) * 3), dark);
+  // From time to time a priest in white comes to the steps.
+  if (!done && !dark) {
+    const visit = t % 32, u = Math.min(visit, 32 - visit);
+    if (u < 6) {
+      const alpha = ctx.globalAlpha;
+      ctx.globalAlpha *= Math.min(1, 6 - u);
+      vilPerson(ctx, s.x + 15 + Math.round(Math.max(0, u - 3) / 3), s.y + 6, {
+        face: visit < 3 || visit >= 26 ? 'left' : 'right', t, moving: u >= 3, walk: t * 4,
+        town: true, long: true, stripe: '#a34231', hood: '#dbc798',
+        tunic: '#f1ead8', hair: '#8a795c', skin: '#d9a57c'
+      });
+      ctx.globalAlpha = alpha;
+    }
+  }
+}
+
 function provIcon(ctx, s, T, done) {
   const gone = done && SITE_GONE.includes(s.kind);
   // each place has a number of its own, from its name: it decides which way the picture faces and how it is tinted
@@ -12636,7 +12785,8 @@ function provIcon(ctx, s, T, done) {
   }
   else if (k === 'battlefield') { R(-6, -6, 3, 9, '#c9c3ae'); R(-7, -7, 5, 1, '#e4dfcd'); R(1, -2, 3, 5, '#c9c3ae'); R(5, -4, 3, 7, '#b5af9b'); R(-2, 2, 6, 2, '#b5af9b'); R(-1, -10, 1, 9, '#5a4326'); R(0, -10, 4, 3, '#7e241c'); R(-5, 4, 3, 1, '#efe8d8'); }
   else if (k === 'barrow') { for (let i = 0; i < 6; i++) R(-9 + i, -1 - i, 18 - i * 2, 1, i < 2 ? '#5f7f3f' : '#6f8f48'); R(-9, 0, 18, 3, '#5f7f3f'); R(-2, -1, 4, 4, '#1a1410'); R(-3, -2, 6, 1, '#c9c3ae'); for (const ox of [-11, -7, 7, 10]) R(ox, 1, 2, 4, '#a8a290'); }
-  else if (k === 'shrine' || k === 'vow') {
+  else if (k === 'shrine') return provWildShrine(ctx, s, R, sd, v, T, done, flip);
+  else if (k === 'vow') {
     const fl = pick(1, ['#e2702a', '#f0e0a0', '#7fd0c8']);
     R(-8, -8, 16, 10, '#744633'); R(-3, -6, 6, 8, '#432419');
     for (const u of [-8, -4, 2, 6]) {
@@ -12648,7 +12798,7 @@ function provIcon(ctx, s, T, done) {
       R(-10 + j * 2, -10 - j, 20 - j * 4, 2, '#bc3818');
       R(-9 + j * 2, -9 - j, 18 - j * 4, 1, '#ffc769');
     }
-    R(-1, -1, 2, 2, fl); R(-1, -2, 1, 1, '#f5c04a'); if (k === 'vow') R(5, -1, 2, 2, '#8a2a20');
+    R(-1, -1, 2, 2, fl); R(-1, -2, 1, 1, '#f5c04a'); R(5, -1, 2, 2, '#8a2a20');
   }
   else if (k === 'hamlet') {
     const roofs = ['#8a5a32', '#9a7a42', '#a8482a', '#7a6a4a'], cot = (ox, oy, n) => { R(ox - 4, oy - 3, 8, 5, pick(n, ['#d9c9a0', '#cdbd94', '#e2d2a8'])); R(ox - 5, oy - 6, 10, 3, roofs[Math.floor(v(n + 4) * 4)]); R(ox - 4, oy - 7, 8, 1, '#a8703c'); R(ox - 1, oy - 1, 2, 3, '#3a2416'); };
@@ -12710,7 +12860,7 @@ function provIcon(ctx, s, T, done) {
     const flag = (ox, oy, c) => { R(ox, oy + wv, 3, 3, c); R(ox + 3, oy + 1 - wv, 2, 2, shade(c, 0.85)); };
     // ---- what every site of a kind has in common: how dangerous it is, the country it lies in, the hour, who is there ----
     const reg = wildRegion(s.x, s.y), nightNow = typeof provDark === 'function' ? provDark() : 0, lit2 = nightNow > 0.3;
-    const hostile2 = k === 'slavers' || k === 'chief' || k === 'bounty', homely2 = ['hamlet', 'healer', 'deserter', 'master', 'merchant'].includes(k) || !['lair', 'slavers', 'chief', 'bounty', 'battlefield', 'barrow', 'shrine', 'vow', 'quarry', 'cache', 'herb', 'hermit'].includes(k) && !k.startsWith('errand');
+    const hostile2 = k === 'slavers' || k === 'chief' || k === 'bounty', homely2 = ['hamlet', 'healer', 'deserter', 'master', 'merchant'].includes(k) || !['lair', 'slavers', 'chief', 'bounty', 'battlefield', 'barrow', 'vow', 'quarry', 'cache', 'herb', 'hermit'].includes(k) && !k.startsWith('errand');
     const glowAt = (ox, oy, r) => provGlow(ctx, s.x + (flip ? -ox : ox), s.y + oy, r, '255,170,80', 0.07);
     const dayK = clamp((0.36 - nightNow) / 0.22, 0, 1), byDay = f => { if (dayK <= 0) return; const was = ctx.globalAlpha; ctx.globalAlpha = was * dayK; f(); ctx.globalAlpha = was; };      // (whoever is about by day: lost in the dusk by degrees, as at the landmarks)
     const fig = (ox, oy, tunic, spear) => { R(ox, oy + 1, 3, 1, 'rgba(0,0,0,.22)'); R(ox, oy - 5, 2, 2, '#d9a57c'); R(ox, oy - 6, 2, 1, '#3a2a1c'); R(ox, oy - 3, 2, 3, tunic); R(ox, oy, 1, 1, '#3a2a1c'); R(ox + 1, oy, 1, 1, '#3a2a1c'); if (spear) { R(ox + 2, oy - 8, 1, 9, '#6b4f2c'); R(ox + 2, oy - 9, 1, 1, '#c1c7cc'); } };
@@ -12730,7 +12880,7 @@ function provIcon(ctx, s, T, done) {
       for (let q = 0; q < 1 + tr; q++) { const fx = -14 + Math.floor(v(50 + q) * 28), fy = 4 + Math.floor(v(60 + q) * 4); R(fx, fy, 3, 2, q % 2 ? '#b5af9b' : '#c9c3ae'); R(fx, fy, 3, 1, '#e4dfcd'); }      // the greater it was, the further its stones lie
       if (tr >= 4) { R(-14, -3, 2, 7, '#c9c3ae'); R(-14, -3, 1, 7, '#e4dfcd'); R(-15, -4, 4, 1, '#d9d2bd'); R(12, -1, 2, 5, '#b5af9b'); R(11, -2, 4, 1, '#c9c3ae'); }
       if (lit2 && k !== 'battlefield' && v(70) > 0.5) { ctx.globalAlpha = 0.5 + 0.3 * Math.sin(T * 1.4 + sd); R(-1, 0, 2, 2, '#b8d8ff'); ctx.globalAlpha = 1; }                                             // and after dark, sometimes, a light in it that is not a lamp
-    } else if (k === 'shrine' || k === 'vow') {
+    } else if (k === 'vow') {
       if (Math.floor(T * 0.03 + v(71) * 4) % 3 === 0) fig(beat(-10, -5, 0.04), 5, '#f1ead8');      // a priest, some of the time
       if (lit2) glowAt(0, 0, 11);
       for (let q = -9; q <= 8; q += 5) R(q, 6, 3, 1, '#c9c3ae');
@@ -12755,7 +12905,7 @@ function provIcon(ctx, s, T, done) {
       if (v(160) > 0.3) hut(-20, 4); if (v(161) > 0.45) hut(21, 5); if (v(162) > 0.6) hut(-12, -8);
       const tl = Math.sin(T * 2.5 + sd) > 0.5 ? 1 : 0; R(14, 8, 6, 3, '#c9b890'); R(19, 6, 3, 3, '#c9b890'); R(13, 8 + tl, 1, 2, '#8a7a5a'); R(15, 11, 1, 1, '#3a2a1c'); R(18, 11, 1, 1, '#3a2a1c'); R(16, 8, 2, 2, '#f1ead8');      // a cow, in the lane
       const dg = beat(-8, 0, 0.09); R(dg, 9, 3, 2, '#7a6a52'); R(dg + 3, 8, 1, 2, '#7a6a52');
-    } else if (k === 'shrine' || k === 'vow') {
+    } else if (k === 'vow') {
       const hp = Math.floor(T * 0.8 + sd) % 3; R(-4 + hp * 3, -9, 1, 1, '#f4f4f0'); R(2 - hp, -9, 1, 1, '#f4f4f0'); R(-16, 3, 1, 5, '#4a3320'); R(-18, -1, 5, 5, '#3f6844'); R(-17, -3, 3, 2, '#2f5234'); R(15, 4, 1, 4, '#4a3320'); R(13, 0, 5, 5, '#3f6844'); R(14, -2, 3, 2, '#2f5234');      // doves on its roof, a dark tree to either side
     } else if (homely2) {
       const tl = Math.sin(T * 7 + sd) > 0 ? 1 : 0; R(-8, 6, 3, 2, '#7a6a52'); R(-5, 5, 2, 2, '#7a6a52'); R(-9, 5 + tl, 1, 2, '#7a6a52');                                              // a dog by the door
@@ -12783,8 +12933,8 @@ function provIcon(ctx, s, T, done) {
       const tw = Math.floor(T * 3 + sd) % 5; if (tw < 2) { R(-1 + tw * 2, -1 + tw, 1, 1, '#fff0b0'); R(-2 + tw * 2, -1 + tw, 3, 1, 'rgba(255,240,176,.4)'); }      // something in it catching the light
     } else if (k === 'herb') {
       for (let q = 0; q < 2; q++) { const an = T * 1.5 + q * 3 + sd; R(Math.round(Math.cos(an) * 6), -4 + Math.round(Math.sin(an * 1.3) * 3), 1, 1, q ? '#f4f4f0' : '#e8c040'); }
-    } else if (k === 'shrine' || k === 'vow') {
-      if (k === 'vow') { R(-20, -2, 1, 9, '#4a3320'); R(-22, -6, 5, 5, '#4c7f38'); for (let q = 0; q < 4; q++) R(-22 + q, -3 + (q % 2) + (wv && q % 2 ? 1 : 0), 1, 2, ['#c23b2e', '#f1ead8', '#c9a21e', '#2f6db8'][q]); }      // a tree hung with what people have promised
+    } else if (k === 'vow') {
+      R(-20, -2, 1, 9, '#4a3320'); R(-22, -6, 5, 5, '#4c7f38'); for (let q = 0; q < 4; q++) R(-22 + q, -3 + (q % 2) + (wv && q % 2 ? 1 : 0), 1, 2, ['#c23b2e', '#f1ead8', '#c9a21e', '#2f6db8'][q]);      // a tree hung with what people have promised
     }
     if (lit2 && (k === 'battlefield' || k === 'barrow')) provWanderingDead(ctx, R, sd, T);
     if (wildTile(s.x, s.y) === T_FOREST) for (const [sx2, sy2] of [[-19, 7], [17, 9], [-14, -7], [24, -2]]) { R(sx2, sy2, 3, 2, '#6b4f2c'); R(sx2, sy2, 3, 1, '#c9a763'); }      // in a wood: the stumps of what was cut to make room
@@ -12801,7 +12951,7 @@ function provIcon(ctx, s, T, done) {
     else if (k === 'bounty') { flag(5, -8, '#c23b2e'); fire(-8, 4); R(-4, 0, 2, 4, 'rgba(0,0,0,.14)'); }
     else if (k === 'battlefield') { flag(0, -10, '#7e241c'); R(-8, 3, 4, 1, '#efe8d8'); R(4, 4, 3, 1, '#c1c7cc'); R(-3, 3, 1, 2, '#5a4326'); const hp = Math.floor(T * 0.5 + sd) % 2; R(6 + hp * 2, -5, 2, 1, '#1c1310'); R(-6, -8, 2, 1, '#1c1310'); }
     else if (k === 'barrow') { for (let i = 1; i < 6; i += 2) R(-7 + i, -1 - i, 6, 1, '#86a85a'); R(4, -4, 4, 4, 'rgba(0,0,0,.14)'); R(-3, -1, 1, 4, '#c9c3ae'); R(2, -1, 1, 4, '#8f8876'); R(-5, -4, 1, 1, '#f4f4f0'); R(5, -2, 1, 1, '#f2e6a0'); R(-1, -8, 2, 3, '#a8a290'); R(-1, -8, 1, 3, '#cfc9b6'); }
-    else if (k === 'shrine' || k === 'vow') { R(-7, 3, 14, 1, '#b5af9b'); R(-6, -7, 12, 1, '#f0ead8'); R(3, -5, 3, 6, 'rgba(0,0,0,.10)'); R(-1, -1 - fl, 2, 1 + fl, '#f5c04a'); R(-8, 1, 2, 3, '#b8703c'); R(-8, 1, 2, 1, '#d08a54'); R(7, 2, 2, 2, '#b8703c'); R(-4, 4, 2, 1, '#c23b2e'); R(2, 4, 2, 1, '#f2e6a0'); }      // the lamp alight, jars and flowers left on the step
+    else if (k === 'vow') { R(-7, 3, 14, 1, '#b5af9b'); R(-6, -7, 12, 1, '#f0ead8'); R(3, -5, 3, 6, 'rgba(0,0,0,.10)'); R(-1, -1 - fl, 2, 1 + fl, '#f5c04a'); R(-8, 1, 2, 3, '#b8703c'); R(-8, 1, 2, 1, '#d08a54'); R(7, 2, 2, 2, '#b8703c'); R(-4, 4, 2, 1, '#c23b2e'); R(2, 4, 2, 1, '#f2e6a0'); }      // the lamp alight, jars and flowers left on the step
     else if (k === 'hamlet') { puff(-5, -6, 2); R(-2, -1, 2, 4, 'rgba(0,0,0,.12)'); R(8, 0, 2, 4, 'rgba(0,0,0,.12)'); const pk = Math.sin(T * 6 + sd) > 0 ? 1 : 0; R(-1, 5 + pk, 1, 1, '#f1ead8'); R(2, 5 + (1 - pk), 1, 1, '#8a5a32'); R(-1, 4, 1, 1, '#c23b2e'); R(-9, 4, 4, 1, '#6f9a48'); R(6, 5, 4, 1, '#6f9a48'); }      // a hearth lit, hens in the lane
     else if (k === 'merchant') { R(-4, -5, 1, 3, '#f1ead8'); R(-2, -5, 1, 3, '#f1ead8'); R(0, -5, 1, 3, '#f1ead8'); R(-7 + wv, -5, 1, 1, '#6f5a48'); flag(6, -9, '#c9a21e'); R(6, -9, 1, 10, '#5a4326'); R(-1, 3, 3, 2, '#b8703c'); R(3, 3, 2, 2, '#7a5a34'); }      // the awning in stripes, the mule's ear, his pennant
     else if (k === 'quarry') { const hit = Math.sin(T * 4.5 + sd) > 0.3; R(-4, hit ? 0 : -2, 1, 2, '#8f8a84'); if (hit) R(-2, -1, 1, 1, '#ffffff'); for (let i = 0; i < 2; i++) { const q = (T * 0.2 + i / 2) % 1; ctx.globalAlpha = 0.3 * (1 - q); R(-3 + i * 5, 0 - Math.round(q * 8), 3, 2, '#f4f0e4'); } ctx.globalAlpha = 1; }
