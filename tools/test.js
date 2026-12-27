@@ -6760,6 +6760,106 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Robber map: the dotted trail leads to the red cross, and the emptied chest has its own outline', () => drawingGame()(function () {
+  newGame();
+  const s = { id: 'cacheA', kind: 'cache', x: 405, y: 625 }, lit = prov.lit;
+  const slip = (dug, t) => {
+    const blocks = [], dots = [], cross = [];
+    provRobberCache({}, s, (x, y, w, h, c) => {
+      assert(w > 0 && h > 0 && x >= -23 && x + w <= 23 && y >= -17 && y + h <= 7);
+      assert(x + w <= -7 || x > 7 || y >= -12, 'clear of the clue and the seal');
+      if (c === '#77351c') dots.push([x, y]);
+      if (c === '#8a2a20') cross.push([x, y]);
+      blocks.push([x, y, w, h, c]);
+    }, t, dug);
+    assert(blocks.some(a => a[4] === '#1e131b') === dug);
+    if (dug) assert(!dots.length && !cross.length);
+    else {
+      assert(dots.length === 7 && dots[0][0] === -9 && dots[6][0] === -2);
+      assert(cross.length === 18 && cross.every(([x, y]) => Math.abs(x - 2) === Math.abs(y + 6)));
+    }
+    return JSON.stringify(blocks);
+  };
+  try {
+    prov.lit = null;
+    for (const dug of [false, true]) assert(slip(dug, 3.1) === slip(dug, 7.45));
+  } finally { prov.lit = lit; }
+}));
+
+test('Robber map: the knot holds on the grip and the loose end moves clear of the march corners', () => drawingGame()(function () {
+  newGame();
+  const ends = new Set();
+  for (const gust of [0, 1]) for (const rain of [0, 1]) for (let i = 0; i < 120; i++) {
+    let knots = 0, tails = 0;
+    provCacheRibbon((x, y, w, h, c) => {
+      assert(x >= 15 && x + w <= 26 && y >= -15 && y + h <= -4);
+      if (c === '#a52122') { knots++; assert(x === 15 && y === -12); }
+      if (x === 25 && h === 2) { ends.add(y); tails++; }
+    }, i / 12, { gust, rain });
+    assert(knots === 1 && tails === 1);
+  }
+  assert(ends.size >= 5);
+}));
+
+test('Robber map: only the brass catch lights up and only while the chest is buried', () => drawingGame()(function () {
+  newGame();
+  const s = { id: 'cacheA', kind: 'cache', x: 405, y: 625 }, lit = prov.lit, dark = provDark;
+  const glints = new Set(), ctx = { globalAlpha: 0.7, fillRect() {} };
+  try {
+    for (const dug of [false, true]) for (const night of [0, 0.85]) for (let i = 0; i < 180; i++) {
+      provDark = () => night; prov.lit = [];
+      let glint = null;
+      provRobberCache(ctx, s, (x, y, w, h, c) => {
+        if (c === '#ffffeb') { glint = x; glints.add(x); assert(!dug && x >= 0 && x <= 4 && y === 2); }
+      }, i / 18, dug);
+      const light = night && glint !== null ? [s.x + glint, s.y + 2, 7] : [];
+      assert(prov.lit.join() === light.join() && ctx.globalAlpha === 0.7);
+    }
+    assert(glints.size === 5);
+  } finally { prov.lit = lit; provDark = dark; }
+}));
+
+test('Robber map: the sight opens around the cairn only once it can be seen', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), s = { kind: 'cache', id: 'cacheA', x: 405, y: 625 }, path = prov.path;
+  G.field = { x: 530, y: 730 }; M.chain.map = 1; wildMark(s.id, 'dig');
+  try {
+    prov.path = [{ x: s.x, y: s.y }];
+    for (const seen of [false, true]) {
+      M.fog.fill(seen ? 255 : 0);
+      const corners = [];
+      provMarchInk({}, 0, (x, y, w, h, c) => { if (c === '#fff2ae') corners.push(x - s.x); }, () => true, [s]);
+      const r = seen ? 31 : 14;
+      assert(corners.join() === [-r, -r, r, r].join());
+    }
+  } finally { prov.path = path; }
+}));
+
+test('Robber map: declining leaves the clue, digging opens just this chest and gives the relic once', () => drawingGame()(function () {
+  newGame();
+  G.tally.wins = 1; assert(wildEnter());
+  const M = wildMap(), a = siteById('cacheA'), b = siteById('cacheB'), lit = prov.lit, map = provRobberMap, chest = provEmptyCache;
+  M.chain.map = M.chain.word = 1;
+  for (const s of [a, b]) { wildMark(s.id, 'dig'); M.seen[s.id] = true; }
+  const picture = () => {
+    const before = JSON.stringify(G), calls = [];
+    prov.lit = [];
+    provRobberMap = R => { calls.push('lid'); map(R); };
+    provEmptyCache = R => { calls.push('chest'); chest(R); };
+    for (const s of [a, b]) provIcon({ globalAlpha: 1, fillRect() {} }, s, 4, siteDone(s));
+    assert(calls.join() === (siteDone(a) ? 'chest' : 'lid'));
+    assert(siteShown(a) && siteLive(b) && M.marks.cacheB && JSON.stringify(G) === before);
+  };
+  try {
+    const n = M.relics.length;
+    assert(wildVisit(a)); answerEvent(1);
+    assert(siteLive(a) && M.marks.cacheA && M.relics.length === n); picture();
+    assert(wildVisit(a)); answerEvent(0);
+    assert(siteDone(a) && !M.marks.cacheA && M.chain.map === 2 && M.chain.word === 1);
+    assert(!wildVisit(a) && M.relics.length === n + 1); picture();
+  } finally { prov.lit = lit; provRobberMap = map; provEmptyCache = chest; }
+}));
+
 test('Hill-king barrow: the standing stones ring the mound and the broken lintel has its own outline', () => drawingGame()(function () {
   newGame();
   const s = { id: 'barrow', kind: 'barrow', x: 2305, y: 125 }, lit = prov.lit;
