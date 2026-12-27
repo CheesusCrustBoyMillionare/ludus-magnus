@@ -11873,6 +11873,139 @@ function provKillingGround(R, G2, sd, v, T, gone, flip, marsh) {
   provCarrionCrow(F, t % 8, gone);
 }
 
+// A stolen sheet stretched over two forked branches. At the shore
+// the footpads rig their shelter with a piece of blue sailcloth.
+function provFootpadShelter(L, v, shore) {
+  const cloth = shore ? '#658795' : v(1) < 0.5 ? '#be7240' : '#bd8e57';
+  const edge = shore ? '#a5c2c8' : '#f3c47e', seam = shore ? '#395069' : '#79432e';
+  L(-23, 3, 20, 4, 'rgba(40,21,15,.37)'); L(-21, 3, 15, 3, '#5c3924');
+  L(-17, -5, 11, 9, '#39211b'); L(-11, -3, 4, 7, '#24171a');
+  L(-15, -9, 2, 13, '#4c2d1b'); L(-7, -9, 2, 14, '#5b351e');
+  L(-8, -10, 1, 2, '#563320'); L(-5, -11, 1, 3, '#563320');
+  L(-6, -8, 1, 12, '#d28346'); L(-7, -6, 2, 1, '#ffd18b');
+  for (let j = 0; j < 11; j++) {
+    const x = -15 - Math.floor(j * 0.7), y = j - 7;
+    L(x - 1, y, 10, 1, seam); L(x, y, 8, 1, cloth);
+    L(x, y, 1, 1, edge); L(x + 5, y, 1, 1, seam); L(x + 8, y, 1, 1, '#ffdf9c');
+  }
+  L(-16, -8, 12, 1, '#4b291c'); L(-15, -8, 8, 1, '#d49354'); L(-14, -7, 8, 1, edge);
+  L(-19, 3, 6, 1, seam); L(-22, 3, 1, 3, '#473228'); L(-22, 3, 1, 1, '#dbc09a');
+  L(-17, -2, 3, 3, '#77432e'); L(-17, -2, 2, 2, '#e5c997'); L(-15, -1, 1, 1, '#ac8859');
+  // Bedding, and a leather chest with the catch towards the fire.
+  L(-12, 2, 5, 2, '#973426'); L(-11, 2, 4, 1, '#e2663c'); L(-9, 2, 1, 2, '#ffbc69');
+  L(-21, 2, 8, 4, '#3b221b'); L(-20, 1, 6, 4, '#8d4726'); L(-20, 1, 6, 1, '#e99b49');
+  L(-20, 3, 6, 1, '#522920'); L(-18, 3, 2, 2, '#ffc452'); L(-18, 3, 1, 1, '#fff1a0');
+  L(-24, 4, 1, 2, '#6b852b'); L(-23, 3, 1, 2, '#bdd255');
+}
+
+// The coals show through a ring of stones. Wind lays the flames over
+// towards the east and takes the smoke and sparks the same way.
+function provFootpadHearth(ctx, L, s, t, air, dark) {
+  const x = s.x + 1, y = s.y + 4, lean = sceneLeanOf(t, x, air);
+  const high = Math.round((7 + Math.sin(t * 11)) * (1 - 0.35 * air.rain) * (1 - 0.22 * lean));
+  if (dark) provGlow(ctx, x, y - 2, 13, '255,150,58', 0.09);
+  L(-4, 3, 11, 3, '#4c2b20'); L(-3, 3, 9, 2, '#b53512'); L(-1, 4, 5, 1, '#ff9d1c');
+  for (const d of [-1, 1]) {
+    const h = Math.max(2, Math.round(high * (0.65 + 0.22 * Math.sin(t * (8 + d) + 2 * d))));
+    L(d * 5, 3, 3, 2, '#473529'); L(d * 5, 3, 2, 1, '#a38565');
+    L(d * 3, 5, 3, 2, '#654539'); L(d * 3, 5, 2, 1, '#e09651');
+    sceneLean(ctx, x + d * 2 - 1, y - h + 1, 3, h - 1, '#d44015', y, lean);
+    sceneLean(ctx, x + d * 2, y - h - 1, 1, h, '#ff7720', y, lean);
+  }
+  const sway = Math.round(Math.sin(t * 7)), core = Math.round(high * 0.5);
+  sceneLean(ctx, x - 1, y - high + 2, 3, high - 2, '#ff931b', y, lean);
+  sceneLean(ctx, x + sway, y - high, 1, 3, '#ffb52e', y, lean);
+  sceneLean(ctx, x - 1, y - core, 3, core, '#ffdb47', y, lean);
+  sceneLean(ctx, x, y - core - 1, 1, core + 1, '#fff7bd', y, lean);
+  for (let i = 0; i < 3; i++) {
+    const p = (t * 0.45 + i / 3) % 1, dx = Math.round(lean * high + p * air.gust * 9 + Math.sin(5 * p + i) * 2);
+    L(dx, 3 - high - Math.round(p * 9), 2 + Math.round(p * 2), 2, 'rgba(197,180,154,' + (0.5 * (1 - p)).toFixed(3) + ')');
+    // Sparks die out before the smoke reaches the lookout.
+    if (p < 0.68 && dx < 6 && air.rain < 0.35) L(dx + 2, 3 - high - Math.round(p * 9), 1, 1, '#ffbd42');
+  }
+}
+
+// A lookout in the colours of the bands on the road. At the ends
+// of the beat he stands and listens. At dusk he takes up a torch.
+function provFootpadWatch(ctx, L, s, t, dark) {
+  const leg = t % 4, left = t % 8 >= 4, d = left ? -1 : 1;
+  const moving = leg < 2, step = Math.min(4, Math.round(leg * 2));
+  const x = left ? 18 - step : 14 + step, walk = leg * 6.2832;
+  const phase = moving ? Math.floor(walk % 6.2832 / 1.5708) : -1, up = phase === 1 || phase === 3 ? 1 : 0;
+  vilPerson(ctx, s.x + x, s.y + 6, {
+    face: left ? 'left' : 'right', moving, walk, t, hair: '#2a1c14', tunic: '#853e2c',
+    hood: prov.rainy ? '#473333' : null, skin: '#efb077'
+  });
+  const S = (i, j, w, h, c) => L(x + (left ? 1 - i - w : i), j - up, w, h, c);
+  // The forward foot is planted, the other just off the ground.
+  if (!moving || up) { S(-2, 4 + up, 2, 1, '#462920'); S(1, 4 + up, 2, 1, '#462920'); }
+  else { S(2, phase ? 3 : 4, 2, 1, '#462920'); S(-3, phase ? 4 : 3, 2, 1, '#462920'); }
+  if (!prov.rainy) {
+    S(-2, -8, 5, 1, '#b83b28'); S(-4, -7, 2, 1, '#ed6740'); S(0, -8, 2, 1, '#f58545');
+  }
+  S(-3, 0, 7, 1, '#42261c'); S(1, 0, 1, 1, '#e4ac54');
+  S(-4, -3, 4, 4, '#48251a'); S(-4, -3, 3, 3, '#92542c'); S(-4, -3, 3, 1, '#d39554');
+  S(5, -7, 1, 11, '#59331d'); S(4, -2, 2, 2, '#efb077');
+  if (dark) {
+    const fl = Math.sin(t * 13) > 0 ? 1 : 0;
+    provGlow(ctx, s.x + x + 5 * d, s.y - 7 - up, 7, '255,170,80', 0.08);
+    S(4, -7, 3, 2, '#47251d'); S(4, -9, 3, 2, '#f16017');
+    S(5, -10 - fl, 1, 4 + fl, '#ffd957'); S(5, -8, 1, 1, '#fffbd2');
+  } else {
+    S(4, -9, 3, 2, '#8996a2'); S(5, -11, 1, 4, '#f0e8d9');
+  }
+}
+
+function provBurnAge(s) {
+  return typeof wildMap === 'function' && G && G.dynasty && wildMap().done[s.id] ? G.day - wildMap().done[s.id] : 99;
+}
+
+// A black crossbar survives the sheet. The embers last a night,
+// the smoke another two days. A crow finds the pole when it cools.
+function provFootpadAsh(F, s, t, air) {
+  F(-21, 2, 28, 4, 'rgba(34,24,20,.49)'); F(-17, 2, 20, 3, '#463630');
+  F(-17, 3, 14, 1, '#938575'); F(-14, 4, 7, 1, '#6d5c51');
+  for (const x of [-16, -7]) {
+    F(x, -5, 2, 10, '#261d1b'); F(x, -4, 1, 5, '#61483e'); F(x, -6, 1, 2, '#33231c');
+  }
+  F(-18, -4, 14, 2, '#231b1c'); F(-15, -4, 6, 1, '#65514a');
+  for (let i = 0; i < 6; i++) {
+    F(-21 + i, 3 - i, 2, 2, '#2a1d1b'); F(-20 + i, 3 - i, 1, 1, '#65514a');
+    F(-12 + i, 4 - i, 2, 2, '#1e1818');
+  }
+  F(-4, 3, 11, 3, '#423430'); F(-2, 3, 7, 2, '#978479'); F(0, 4, 4, 1, '#352622');
+  for (const x of [-4, 4]) {
+    F(x, 4, 3, 2, '#5a4c47'); F(x, 4, 2, 1, '#d4c4a3');
+  }
+  for (const x of [-22, -14, -6, 8, 18]) {
+    F(x, 3, 2, 3, '#688237'); F(x + 1, 2, 1, 3, '#bfce64'); F(x - 1, 4, 1, 1, '#95b44f');
+  }
+  F(-14, 1, 2, 1, '#ffe497'); F(18, 2, 2, 1, '#ffc18d');
+  if (prov.lit === null) return;
+  const age = provBurnAge(s);
+  if (age > 3) return provCarrionCrow((x, y, w, h, c) => F(x - 9, y - 3, w, h, c), t % 8, true);
+  for (let i = 0; i < 3; i++) {
+    const p = (t * 0.24 + i / 3) % 1, dy = Math.round(p * (15 - 7 * air.gust));
+    const dx = Math.round(p * 17 * air.gust + 2 * Math.sin(t + i));
+    F(dx - 1, 2 - dy, 3 + Math.round(2 * p), 2, 'rgba(80,69,65,' + (0.48 * (1 - p) * (1 - age / 5)).toFixed(3) + ')');
+    if (age <= 1) F(2 * i - 1, 4 - i % 2, 1, 1, p < 0.4 ? '#ffca50' : '#da5c23');
+  }
+}
+
+function provFootpadsFire(ctx, s, R, G2, sd, v, T, gone, flip) {
+  const air = { gust: prov.gustNow || 0, rain: prov.rainNow || 0 }, t = T + sd * 0.17;
+  // The guard keeps to the right. Once the place is burnt the seal
+  // hangs there, clear of the two charred uprights.
+  const brush = gone ? G2 : R;
+  const L = (x, y, w, h, c) => brush(flip ? -x - w : x, y, w, h, c);
+  if (gone) return provFootpadAsh(L, s, t, air);
+  provFootpadShelter(L, v, wildRegion(s.x, s.y) === $t('province.provMarks.the_salt_shore'));
+  if (prov.lit === null) return;      // Only the shelter takes snow and ink.
+  const dark = provDark() > 0.3;
+  provFootpadHearth(ctx, L, s, t, air, dark);
+  provFootpadWatch(ctx, L, s, t, dark);
+}
+
 function provIcon(ctx, s, T, done) {
   const gone = done && SITE_GONE.includes(s.kind);
   // each place has a number of its own, from its name: it decides which way the picture faces and how it is tinted
@@ -11911,9 +12044,9 @@ function provIcon(ctx, s, T, done) {
     return provKillingGround(R, G2, sd, v, T, gone, flip, wildRegion(s.x, s.y) === $t('province.provMarks.blackmere'));
   }
   else if (k === 'camp') {
+    if (tr === 1) return provFootpadsFire(ctx, s, R, G2, sd, v, T, gone, flip);
     const c1 = pick(1, ['#b8a880', '#a89868', '#9a8a70', '#b09a7a']), c2 = pick(2, ['#a89868', '#8a7a5a', '#b8a880']);
-    if (tr === 1) { R(-6, -3, 7, 1, '#6b4f2c'); for (let q = 0; q < 5; q++) R(-6 + q, -2 + q, 7 - q, 1, c1); R(2, 2, 2, 2, '#e2702a'); R(2, 1, 1, 1, '#f5c04a'); R(5, 3, 4, 1, '#5a4326'); R(-8, 4, 2, 1, '#8f8a84'); }                                                // a fire and a lean-to
-    else if (tr === 2) { tent(-4, 3, c1); tent(4, 4, c2); R(0, 2, 2, 2, '#e2702a'); R(0, 1, 1, 1, '#f5c04a'); if (v(3) > 0.5) { R(8, -2, 1, 6, '#5a4326'); R(6, -1, 5, 1, '#5a4326'); } }                                                                           // two tents round a fire
+    if (tr === 2) { tent(-4, 3, c1); tent(4, 4, c2); R(0, 2, 2, 2, '#e2702a'); R(0, 1, 1, 1, '#f5c04a'); if (v(3) > 0.5) { R(8, -2, 1, 6, '#5a4326'); R(6, -1, 5, 1, '#5a4326'); } }                                                                           // two tents round a fire
     else if (tr === 3) { for (let q = -9; q <= 8; q += 2) { R(q, -3 + (q % 4 ? 0 : -1), 2, 7, '#6b4f2c'); R(q, -4 + (q % 4 ? 0 : -1), 2, 1, '#8a6a3a'); } R(-2, -1, 4, 5, '#2a1d12'); tent(-5, 1, c1); R(4, -8, 1, 6, '#3a2a1c'); R(5, -8, 4, 3, '#5a5a4a'); }          // a stockade
     else if (tr === 4) { R(-9, -5, 18, 10, '#8a7a5a'); R(-9, -5, 18, 2, '#a8966e'); for (let q = -9; q < 9; q += 4) R(q, -7, 2, 2, '#8a7a5a'); R(-2, 0, 4, 5, '#2a1d12'); R(-7, -2, 3, 3, '#6a5a44'); R(4, -2, 3, 3, '#6a5a44'); R(0, -13, 1, 7, '#3a2a1c'); R(1, -13, 5, 3, '#8a2a20'); R(2, -12, 2, 1, '#c9a21e'); }      // a fort, under a stolen standard
     else { R(-10, -2, 20, 7, '#5e4c3a'); for (let q = -10; q < 10; q += 3) R(q, -4, 2, 3, '#6b4f2c'); R(-4, -12, 8, 12, '#6a6052'); R(-4, -12, 2, 12, '#857a68'); R(-5, -14, 10, 2, '#4a4038'); R(-1, -5, 2, 5, '#1a1410'); R(-2, -9, 1, 2, '#1a1410'); R(1, -9, 1, 2, '#1a1410');
@@ -12019,7 +12152,7 @@ function provIcon(ctx, s, T, done) {
       if (tr >= 5) { R(-17, 1, 1, 6, '#3a2a1c'); R(-17, 0, 3, 1, '#3a2a1c'); R(-16, 1, 1, 3, '#8a7a66'); R(16, 0, 1, 7, '#3a2a1c'); R(15, -1, 3, 1, '#3a2a1c'); R(16, 0, 1, 3, '#8a7a66'); }      // and a man hung up at either end, to say whose ground it is
       // a sentry walking his beat in front of it, and at night the fires show a long way
       fig(beat(-12, 9, 0.07), 6, tr >= 4 ? '#7a2a20' : '#6a5a3a', true); if (tr >= 3) fig(beat(10, -10, 0.05), 8, '#5a4a3a', true);
-      if (lit2) { glowAt(k === 'bounty' ? -8 : k === 'camp' && tr === 1 ? 2 : k === 'camp' && tr >= 3 ? 6 : k === 'chief' ? 6 : 0, 2, 13); if (tr >= 4) glowAt(-11, 3, 10); }
+      if (lit2) { glowAt(k === 'bounty' ? -8 : k === 'camp' && tr >= 3 ? 6 : k === 'chief' ? 6 : 0, 2, 13); if (tr >= 4) glowAt(-11, 3, 10); }
     } else if (k === 'battlefield' || k === 'barrow') {
       for (let q = 0; q < 1 + tr; q++) { const fx = -14 + Math.floor(v(50 + q) * 28), fy = 4 + Math.floor(v(60 + q) * 4); R(fx, fy, 3, 2, q % 2 ? '#b5af9b' : '#c9c3ae'); R(fx, fy, 3, 1, '#e4dfcd'); }      // the greater it was, the further its stones lie
       if (tr >= 4) { R(-14, -3, 2, 7, '#c9c3ae'); R(-14, -3, 1, 7, '#e4dfcd'); R(-15, -4, 4, 1, '#d9d2bd'); R(12, -1, 2, 5, '#b5af9b'); R(11, -2, 4, 1, '#c9c3ae'); }
@@ -12091,8 +12224,7 @@ function provIcon(ctx, s, T, done) {
     else if (reg === 'The Barrow Downs') { for (let q = 0; q < 6; q++) R(-14 + Math.floor(v(126 + q) * 28), 4 + Math.floor(v(132 + q) * 4), 1, 1, q % 2 ? '#b070c0' : '#c890d0'); }
     else if (reg === 'The Long Meadows') { for (let q = 0; q < 6; q++) R(-14 + Math.floor(v(138 + q) * 28), 4 + Math.floor(v(144 + q) * 4), 1, 1, ['#f2e6a0', '#f4f4f0', '#e8a0c0'][q % 3]); }
     if (k === 'camp') {
-      if (tr === 1) { fire(2, 3); puff(2, 0, 2); R(-7, 3, 5, 1, '#8a7a5a'); R(-6, -3, 1, 6, '#5a4326'); R(6, 2, 2, 2, '#7a5a34'); }
-      else if (tr === 2) { fire(0, 3); puff(0, 0, 2); R(-1, 0, 2, 4, 'rgba(0,0,0,.14)'); R(7, 1, 2, 4, 'rgba(0,0,0,.14)'); R(-9, 3, 3, 2, '#7a5a34'); R(-9, 3, 3, 1, '#94703f'); }
+      if (tr === 2) { fire(0, 3); puff(0, 0, 2); R(-1, 0, 2, 4, 'rgba(0,0,0,.14)'); R(7, 1, 2, 4, 'rgba(0,0,0,.14)'); R(-9, 3, 3, 2, '#7a5a34'); R(-9, 3, 3, 1, '#94703f'); }
       else if (tr === 3) { for (let q = -9; q <= 8; q += 4) R(q + 1, -2, 1, 6, '#4a3620'); R(-9, 3, 18, 1, '#4a3620'); flag(5, -8, '#7a2a20'); R(-3, -2, 6, 1, '#8a6a3a'); fire(6, 2); puff(-5, -6, 2); }                                             // the stakes of the stockade, the bar over its gate, their colours
       else if (tr === 4) { R(5, -5, 4, 10, 'rgba(0,0,0,.16)'); for (let q = -8; q < 9; q += 3) R(q, -1, 2, 1, '#77684a'); R(-9, 4, 18, 1, '#5e5038'); flag(1, -13, '#8a2a20'); R(-4, 1, 1, 2 + fl, '#f5c04a'); R(3, 1, 1, 2 + fl, '#f5c04a'); puff(5, -4, 2); }      // a stone hold: its courses, torches by the gate
       else { R(1, -12, 3, 12, 'rgba(0,0,0,.18)'); R(-4, -8, 8, 1, '#857a68'); R(-4, -4, 8, 1, '#4a4038'); R(-2, -9, 1, 2, fl ? '#f5c04a' : '#e2702a'); R(1, -9, 1, 2, '#f5c04a'); flag(-1, -18, '#1c1310'); R(-1, -18, 1, 5, '#3a2a1c'); for (let q = -10; q < 10; q += 3) R(q, -1, 2, 1, '#4a3c2e'); puff(-7, -4, 2); }      // the keep: lit windows, a black flag
@@ -12120,7 +12252,7 @@ function provIcon(ctx, s, T, done) {
     else if (k === 'herb') { for (let q = 0; q < 4; q++) P(-4 + q * 3, 2, 1, 2, '#8a9a52'); }                                                             // cut stalks
   }
   if (gone) {                                  // laid waste: nobody there, the fire cold, and the grass already coming up through it
-    const age = typeof wildMap === 'function' && G && G.dynasty && wildMap().done[s.id] ? G.day - wildMap().done[s.id] : 99;
+    const age = provBurnAge(s);
     if (age <= 3 && k !== 'battlefield') {                                                                                                 // it smokes for some days after, and glows the first night
       const g0 = prov.gustNow || 0, bl = Math.min(1, g0 * 0.5 + provWind(s.x, s.y, T, g0) * (0.35 + 0.5 * g0));      // (its smoke goes flat downwind, as the smoke of the chimneys does)
       for (let i = 0; i < 3; i++) { const q = (T * 0.22 + i / 3 + sd * 0.1) % 1, a = (0.34 * (1 - q) * (1 - age / 5) * (1 - 0.3 * bl)).toFixed(3); G2(-3 + i * 3 + Math.round(Math.sin(T * 0.8 + i * 2) * 2 * q * (1 - 0.6 * bl)) + (flip ? -1 : 1) * Math.round(q * 28 * bl), -3 - Math.round(q * (15 - 9 * bl)), 3 + Math.round(q * 2), 2, 'rgba(74,70,66,' + a + ')'); }
