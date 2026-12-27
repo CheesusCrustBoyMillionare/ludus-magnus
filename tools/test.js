@@ -4718,6 +4718,64 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Woodcutters: the logs stop at the door and the smoke rises from the cap, on turf, shingles and snow', () => drawingGame()(function () {
+  for (let seed = 0; seed < 120; seed++) for (const snow of [false, true]) {
+    const v = i => wildHash(seed, i, 1113), dots = [], at = (x, y) => dots[y * 40 + x];
+    let foot, base;
+    const hut = provLogCabin((x, y, w, h, c) => {
+      if (foot === undefined) return;
+      assert(w > 0 && h > 0 && y + h <= foot && c[0] === '#');
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots[j * 40 + i] = c;
+    }, y => { foot = y; if (y !== undefined) base = y; }, 10, 10, v, snow);
+    assert(foot === undefined && base === hut.lightY + 2);
+    for (let j = base - 4; j < base; j++) assert(at(hut.lamp - 1, j) === '#271a14', 'a course of logs across the door');
+    assert(at(hut.lamp, hut.lightY) === '#67371f' && dots.includes('#ffbf57'), 'lost the lamp or window');
+    assert(dots.includes(snow ? '#f6faff' : v(1) > 0.5 ? '#feb971' : '#bdc95c'));
+    assert((hut.chimney !== null) === (v(18) > 0.4));
+    if (hut.chimney !== null) assert(!at(hut.chimney, hut.smokeY) && at(hut.chimney, hut.smokeY + 1) === '#483024');
+  }
+}));
+
+test('Woodcutters: all six cut ends show, the axe bites the stump and the loose wood stands apart', () => drawingGame()(function () {
+  for (const high of [false, true]) {
+    const dots = [], bases = [], at = (x, y) => dots[y * 40 + x];
+    let foot;
+    provTimberYard((x, y, w, h, c) => {
+      if (foot === undefined) { assert(c.startsWith('rgba')); return; }
+      assert(y + h <= foot && w > 0 && h > 0 && x >= 10 && x + w <= 21);
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots[j * 40 + i] = c;
+    }, y => { foot = y; if (y !== undefined) bases.push(y); }, 10, 10, () => high ? 0.8 : 0.2);
+    assert(foot === undefined && bases.sort((a, b) => a - b).join() === '11,20,21');
+    for (let i = 0; i < 3; i++) {
+      const row = dots.slice((8 - i * 3) * 40, (9 - i * 3) * 40);
+      assert(row.filter(c => c === '#ffe0a1').length === 2 * (3 - i), 'one log covers another');
+    }
+    assert(at(12, 17) === '#f2faff' && at(12, 18) === '#d38739' && at(12, 20), 'axe clear of the wood');
+    assert(at(high ? 16 : 19, high ? 12 : 13) === '#ffc668' && at(17, 19) && !at(16, 19));
+  }
+}));
+
+test('Woodcutters: five clear yards face both ways and keep the lights, chimneys and road to the charcoal burners', () => (paintedLand || drawingGame())(function () {
+  if (!prov.land) { newGame(); wildMap(); provLand(); }
+  const yards = prov.marks.filter(m => m.name === $t('province.provLandSteps.DWELL.a_woodcutters_cabin'));
+  assert(yards.length === 5 && yards.some(m => m.fl) && yards.some(m => !m.fl));
+  for (const [i, { x, y, fl }] of yards.entries()) {
+    const v = q => wildHash(4037 + 11 * i, q, 1113), span = 4 + Math.floor(v(11) * 5), at = q => x + (fl ? 24 - q : q);
+    const base = y + 8 + Math.floor(v(12) * 2), door = at(4 + Math.floor(v(17) * span));
+    assert(prov.lights.filter(l => l.x === door && l.y === base - 2).length === 1, 'door unlit');
+    const smoke = prov.smokes.filter(s => Math.abs(s.x - x - 12) < 13 && Math.abs(s.y - y) < 6);
+    assert(smoke.length === (v(18) > 0.4 ? 1 : 0));
+    if (smoke.length) assert(smoke[0].x === at(4 + Math.floor(v(19) * span)) && smoke[0].y === y - 3 - Math.floor(v(13) * 2));
+    const here = prov.houses.filter(h => h.at.length && h.x0 >= x - 2 && h.x1 <= x + 26 && h.y0 >= y - 9 && h.y1 <= y + 11);
+    for (const [foot, u] of [[base, door], [y + 1, at(18)], [y + 11, at(17)], [y + 10, at(23)]]) {
+      assert(here.some(h => h.base === foot && h.x0 < u && h.x1 > u), 'nothing to pass behind at ' + u + ',' + foot);
+    }
+    assert(!prov.overs.some(o => o.tree && o.x0 + o.x1 - 1 >= x * 2 && o.x0 + o.x1 - 1 < (x + 24) * 2 && o.base > y + 11 && o.y0 < y + 8), 'tree over the chopping ground');
+  }
+  const way = tradeWays().logs, start = way.pts[0], end = way.pts[way.pts.length - 1], burners = landmarkAt($t('province.provMarks.the_charcoal_burners'));
+  assert(yards.some(m => m.x + 14 === start.x && m.y + 18 === start.y) && end.x === burners.x && end.y === burners.y, 'lost the timber run');
+}));
+
 test('Shepherd huts: the lamp is in the doorway and the flue is clear of the turf in every season', () => drawingGame()(function () {
   for (let seed = 0; seed < 80; seed++) for (let se = 0; se < 4; se++) {
     const v = i => wildHash(seed, i, 1113), dots = [], bases = [];
