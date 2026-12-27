@@ -194,9 +194,9 @@ function mountedDots(lvl, face, extra = {}, g, who = 1) {
   const seen = new Set(colours.values());
   return { dots, at: (x, y) => colours.get(x + 32 * y), has: c => seen.has(c) };
 }
-// A single landmark on the travelling map, with the same light, fog and story checks as a whole frame.
-function mapMark(name, t, night, seen = true) {
-  const m = { name, x: 800, y: 900, r: 20 }, ink = [], smoke = [], ctx = { fillRect(x, y, w, h) { ink.push([x - m.x, y - m.y, w, h, this.fillStyle]); } };
+// A single landmark or dwelling on the travelling map, with the same light, fog and story checks as a whole frame.
+function mapMark(name, t, night, seen = true, dw = false) {
+  const m = { name, dw, x: 800, y: 900, r: dw ? 12 : 20 }, ink = [], smoke = [], ctx = { fillRect(x, y, w, h) { ink.push([x - m.x, y - m.y, w, h, this.fillStyle]); } };
   prov.marks = [m]; prov.lit = []; provRec.begin(); wildMap().fog.fill(seen ? 255 : 0);
   const R = (x, y, w, h, c) => ink.push([x - m.x, y - m.y, w, h, c]);
   drawMarks(ctx, t, R, () => true, night, (x, y, n) => smoke.push([x - m.x, y - m.y, n]), { fillRect() {} });
@@ -4716,6 +4716,71 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(a.birds.length === 2 && a.shadows.length === 2 && b.shadows.join() === a.shadows.join(), 'the camera moves a shadow on the ground');
   assert(b.birds[0] === a.birds[0] - 6 && flight(860, 0.5, 0).birds[0] > a.birds[0], 'still wings');
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
+}));
+
+test('Watermills: the race reaches the bank, the wheel, house and sacks have their own feet and the timber stays still', () => drawingGame()(function () {
+  for (let bank = 27; bank <= 39; bank++) {
+    const bases = [], dots = [], at = (x, y) => dots[y * 48 + x];
+    let foot;
+    const mill = provWatermill((x, y, w, h, c) => {
+      assert(w > 0 && h > 0);
+      if (foot !== undefined) {
+        const rgb = parseInt(c.slice(1), 16);
+        assert(y + h <= foot && !provWet(rgb >> 16, rgb >> 8 & 255, rgb & 255, true));
+      }
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots[j * 48 + i] = c;
+    }, base => { foot = base; if (base !== undefined) bases.push(base); }, 5, 10, () => bank % 2, x => x >= 5 + bank ? 1 : 0);
+    assert(foot === undefined && bases.join() === '18,20,20');
+    assert(at(mill.lamp, 14) === '#38291e' && at(mill.chimney, 1) === '#604738');
+    assert(at(1, 16) === '#e7b352' && at(5, 16) === '#f6edd3');
+    for (let i = 26; i <= bank + 5; i++) assert(at(i, 20) === '#499fa6', 'gap in the race');
+    assert(!at(bank + 7, 20), 'race goes out into the river');
+  }
+}));
+
+test('Watermills: six paddles turn with the water and no spoke comes off the wheel', () => drawingGame()(function () {
+  const rim = new Set(), poses = new Set();
+  let foot;
+  provWatermill((x, y, w, h) => {
+    if (foot === 10) for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) rim.add(j * 48 + i);
+  }, b => { foot = b; }, 0, 0, () => 0, x => x >= 32 ? 1 : 0);
+  for (let phase = 0; phase <= 8; phase++) {
+    const tips = [];
+    provMillTurn((x, y, w, h, c) => {
+      if (c === '#e2f5ec' || c === '#daf3e8') { assert(y >= 7 && x > 21); return; }
+      assert(rim.has(y * 48 + x), 'loose spoke');
+      if (c === '#f1d196') tips.push([x, y]);
+    }, 21, 3, phase / 12);
+    assert(tips.length === 6 && new Set(tips.map(p => p.join())).size === 6);
+    if (phase === 4) assert(tips.some(([x, y]) => x === 21 && y === 9));
+    if (phase === 5) assert(tips.some(([x, y]) => x === 22 && y === 9), 'the bottom paddle ought to go east');
+    if (phase === 8) assert(poses.values().next().value === tips.join());
+    poses.add(tips.join());
+  }
+  assert(poses.size === 8);
+}));
+
+test('Watermills: the wheel turns at night too, but nothing moves under the fog', () => drawingGame()(function () {
+  newGame();
+  const mill = $t('province.provLandSteps.DWELL.a_mill_on_the_water');
+  const wheel = (t, night, seen) => mapMark(mill, t, night, seen, true).ink.filter(a => a[4] === '#f1d196');
+  for (const night of [0, 1]) {
+    const tips = wheel(0, night, true);
+    assert(tips.length === 6 && tips.join() !== wheel(0.25, night, true).join());
+    assert(!wheel(0, night, false).length);
+  }
+}));
+
+test('Watermills: the river is east of both yards, even where the house faces the other way', () => (paintedLand || drawingGame())(function () {
+  if (!prov.land) { newGame(); wildMap(); provLand(); }
+  const mills = prov.marks.filter(m => m.name === $t('province.provLandSteps.DWELL.a_mill_on_the_water'));
+  assert(mills.length === 2 && mills[0].fl !== mills[1].fl);
+  for (const { x, y } of mills) {
+    assert(prov.houses.some(h => h.base === y + 10 && h.x0 === x + 14 && h.x1 === x + 28 && h.y0 === y - 3));
+    assert(prov.houses.some(h => h.base === y + 8 && h.x0 < x + 6 && h.x1 > x + 14));
+    assert(prov.lights.filter(l => l.y === y + 4 && Math.abs(l.x - x - 10) <= 4).length === 1);
+    assert(prov.smokes.filter(s => s.y === y - 10 && s.x === x + 4).length === 1);
+  }
 }));
 
 test('Shore huts: the reed roof clears the window, and the ladder reaches the sand between the posts', () => drawingGame()(function () {
