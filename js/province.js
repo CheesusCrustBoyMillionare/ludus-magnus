@@ -12244,6 +12244,185 @@ function provOutlawStockade(ctx, s, R, G2, sd, v, T, gone, flip, pier) {
   provFootpadWatch(ctx, (x, y, w, h, c) => L(x - 39, y + dy, w, h, c), { x: s.x - 39, y: s.y + dy }, t, dark, '#5a6340');
 }
 
+// Two square towers and an arch of dressed stone. Snow lies on
+// the merlons and the courses project a dot beyond the wall.
+function provFortWall(L, region, v) {
+  const north = region === $t('province.provMarks.the_high_fells'), marsh = region === $t('province.provMarks.blackmere');
+  const quarry = region === $t('province.provMarks.the_quarry_hills');
+  const stone = north ? '#99a3b2' : marsh ? '#819081' : quarry ? '#bdad9b' : '#c9a87a';
+  const light = north ? '#e0eef1' : marsh ? '#c1d3ab' : quarry ? '#f3e2c8' : '#ffe1a0';
+  const shade = north ? '#52586a' : marsh ? '#465351' : '#715847';
+  L(-15, 3, 30, 3, 'rgba(37,24,22,.46)');
+  L(-7, -7, 15, 12, '#36232a'); L(-6, -7, 13, 11, stone);
+  L(-6, -7, 13, 1, light); L(-6, -6, 13, 1, shade);
+  for (let x = -5; x <= 5; x += 3) {
+    L(x, -9, 2, 2, stone); L(x, -9, 2, 1, light);
+  }
+  // The keystone, the two open leaves and the teeth of the portcullis.
+  L(-4, -2, 9, 7, shade); L(-3, -3, 7, 8, '#291c21'); L(-2, -4, 5, 8, '#160f18');
+  L(-1, -6, 3, 2, '#fff1c0'); L(0, -5, 1, 1, '#dba44f');
+  for (const d of [-1, 1]) {
+    L(d * 3, -4, 1, 1, light); L(d * 4, -3, 1, 7, light);
+    L(d * 3, -1, 1, 5, '#a05b34'); L(d * 3, 1, 1, 1, '#ffbd58');
+  }
+  for (let x = -2; x < 3; x += 2) L(x, -3, 1, 2, '#9d8872');
+  L(-3, 4, 7, 1, '#795e50'); L(-4, 5, 9, 1, '#c59060'); L(-5, 6, 11, 1, '#78503b');
+  for (const x of [-14, 6]) {
+    L(x, -9, 9, 14, '#352731'); L(x, -9, 8, 13, shade);
+    L(x, -8, 6, 12, stone); L(x, -8, 1, 12, light);
+    for (let j = 0; j < 4; j++) {
+      const y = -7 + 3 * j, k = x + (j % 2 ? 4 : 2);
+      L(x, y, 8, 1, shade); L(k, y + 1, 1, 2, shade);
+      L(k + 1, y + 1, 2, 1, v(j + x + 17) > 0.5 ? stone : light);
+    }
+    L(x - 1, -10, 11, 3, shade); L(x - 1, -10, 11, 1, light); L(x - 1, -9, 9, 1, stone);
+    for (const dx of [-1, 3, 7]) {
+      L(x + dx, -12, 3, 2, shade); L(x + dx, -12, 2, 2, stone); L(x + dx, -12, 2, 1, light);
+    }
+    L(x + 3, -6, 2, 4, '#3a2a2b'); L(x + 3, -6, 1, 3, '#14121c');
+    L(x + 2, -2, 4, 1, light); L(x - 1, 4, 11, 1, '#533b32');
+  }
+  // The ditch has a gap for the road. A skull stands on either side.
+  for (const d of [-1, 1]) {
+    const x = 14 * d;
+    L(x - 1, -4, 2, 10, '#49281d'); L(x, -4, 1, 9, '#9b5a30');
+    L(x - 2, -7, 5, 4, '#372320'); L(x - 2, -7, 5, 3, '#fff1c8'); L(x - 1, -8, 3, 1, '#f3d8a6');
+    L(x - 1, -4, 3, 1, '#dbc28b'); L(x - 1, -6, 1, 1, '#2b1719'); L(x + 1, -6, 1, 1, '#2b1719'); L(x, -5, 1, 1, '#82543a');
+    L(d < 0 ? -17 : 6, 5, 12, 2, '#4f352d');
+    for (const i of [9, 12, 15, 17]) {
+      L(d * i, 3, 1, 4, '#77432b'); L(d * i, 3, 1, 1, '#ffe0a3');
+    }
+  }
+}
+
+// Three tents to the west and a lean-to for the horses to the east.
+function provFortYard(L, v, still) {
+  if (!still) {
+    for (const x of [-30, -25, -20]) {
+      const y = x === -25 ? -13 : -10, cloth = v(37 + x) < 0.5 ? '#8e795c' : '#c19a61';
+      L(x, y - 2, 1, 4, '#613721'); L(x, y - 2, 1, 1, '#ffde86');
+      for (let j = 0; j < 10; j++) {
+        const w = Math.min(4, Math.floor((j + 1) * 0.6));
+        L(x - w, y + j, w * 2 + 1, 1, '#5a3732'); L(x - w, y + j, w + 1, 1, cloth); L(x - w, y + j, 1, 1, '#ffe1a6');
+      }
+      L(x - 3, y + 6, 7, 9, '#5a3326'); L(x - 2, y + 6, 4, 9, '#291929');
+      L(x - 3, y + 5, 1, 9, '#ecb864'); L(x - 2, y + 12, 4, 2, '#853124'); L(x - 2, y + 12, 3, 1, '#e27a46');
+    }
+    L(-34, 5, 16, 2, 'rgba(57,29,20,.38)');
+    L(18, -10, 18, 16, '#261b22'); L(18, 5, 18, 2, '#4f2f27');
+    for (const x of [18, 24, 30, 35]) {
+      L(x, -10, 1, 16, '#75482c'); L(x, 1, 1, 2, '#efaa5e');
+    }
+  }
+  for (let j = 0; j < 4; j++) {
+    L(21 - j, -15 + j, 12 + 2 * j, 1, j % 2 ? '#763429' : '#c75630');
+    L(21 - j, -15 + j, 2, 1, '#ffbc69');
+  }
+  L(18, -11, 18, 1, '#401f21'); L(19, -10, 16, 1, '#c88647');
+}
+
+// The three horses put their heads out over the rail. Each
+// has an ear pricked and a white blaze down to the nose.
+function provFortHorses(L, t) {
+  for (let i = 0; i < 3; i++) {
+    const x = 18 + 6 * i, u = (t + i * 3) % 9;
+    const y = -7 + Math.round(3 * Math.max(0, Math.min(1, 2 - Math.abs(u - 4))));
+    const coat = ['#dc8e49', '#a69db0', '#a85e31'][i], mane = i === 1 ? '#57485b' : '#492524';
+    L(x + 2, y, 4, 4 - y, mane); L(x + 2, y, 3, 3 - y, coat);
+    L(x + 4, y - 2, 1, 3, coat); L(x + 2, y - 1, 1, 2, coat);
+    L(x + 1, y, 3, 3, coat); L(x + 1, y, 1, 3, '#fff4c5');
+    L(x + 2, y + 1, 1, 1, '#171116'); L(x + 3, y + 1, 1, 3, '#dc5121');
+    L(x, y + 2, 3, 2, '#f0ad6a'); L(x, y + 3, 2, 1, '#432529'); L(x, y + 2, 1, 1, '#fff0bb');
+    L(x + 1, 4, 4, 1, '#d39247'); L(x + 2, 3, 2, 1, '#ffcd5a');
+  }
+  L(18, 2, 18, 2, '#533222'); L(18, 2, 18, 1, '#cd8651');
+  L(18, 5, 18, 1, '#996037'); L(18, 6, 18, 1, '#533222');
+}
+
+// The stolen standard has the two gold wings of a legion.
+function provFortStandard(L, s, t) {
+  const lift = provFlap(s.x, s.y, t);
+  L(-12, -21, 1, 11, '#4a241b'); L(-12, -21, 1, 2, '#ffdd68');
+  L(-17, -19, 11, 2, '#5d1d1d'); L(-17, -19, 11, 1, '#ffc54a');
+  L(-16, -18, 9, 5, '#7d1319'); L(-16, -18, 8, 4, '#bb2019');
+  L(-16 + lift, -14, 9, 2, '#8c1c1c'); L(-15 + lift, -13, 7, 1, '#e19029');
+  L(-16 + lift, -13, 1, 2 - lift, '#84211f'); L(-8 + lift, -13, 1, 2 - lift, '#84211f');
+  for (const d of [-1, 1]) {
+    L(-12 + 3 * d, -17, 1, 2, '#ffef91'); L(-12 + 2 * d, -16, 1, 1, '#ffda59');
+    L(-12 + d, -15, 1, 1, '#ffbf44');
+  }
+  L(-12, -17, 1, 4, '#ffe981'); L(-11, -17, 1, 1, '#fff3bc');
+}
+
+// The two iron baskets flank the arch. The wind carries the
+// smoke over the battlements and rain beats down the flames.
+function provFortFires(ctx, L, s, t, air, dark) {
+  for (const d of [-1, 1]) {
+    const x = 7 * d, X = s.x + x, Y = s.y + 2, lean = sceneLeanOf(t, X, air) * 0.55;
+    const high = Math.round((5 + Math.sin(9 * t + d)) * (1 - air.rain * 0.42));
+    if (dark) provGlow(ctx, X, Y - 2, 10, '255,145,57', 0.095);
+    L(x - 1, 2, 3, 3, '#342127'); L(x, 2, 1, 3, '#ad6333');
+    L(x - 2, 1, 5, 2, '#4e302b'); L(x - 2, 1, 5, 1, '#f79738');
+    sceneLean(ctx, X - 1, Y - high, 3, high - 1, '#d33716', Y, lean);
+    sceneLean(ctx, X, Y - high - 1, 1, high, '#ff9218', Y, lean);
+    sceneLean(ctx, X - 1, Y - 3, 2, 2, '#ffce32', Y, lean);
+    sceneLean(ctx, X, Y - 2, 1, 2, '#fff6b0', Y, lean);
+    for (let i = 0; i < 2; i++) {
+      const p = (t * 0.43 + i * 0.5 + d * 0.15 + 1) % 1;
+      const dx = Math.round(high * lean + p * air.gust * 8 + Math.sin(4 * p + d));
+      const y = -high - Math.round(p * 10);
+      L(x + dx - 1, y, 3, 2, 'rgba(174,155,133,' + (0.44 * (1 - p)).toFixed(3) + ')');
+      if (p < 0.38 && y > -6 && air.rain < 0.3) L(x + dx, y, 1, 1, '#ffbd45');
+    }
+  }
+}
+
+// The left tower is down to a ledge, the other split through
+// its window. The pole with the gold wings lies among the stones.
+function provFortRuin(L, s, t, air, v) {
+  L(-32, 3, 66, 4, 'rgba(53,35,26,.41)');
+  for (let i = 0; i < 11; i++) {
+    const x = -31 + 6 * i, y = 2 + Math.floor(v(i) * 3);
+    L(x, y, 4, 2, '#513b35'); L(x, y, 3, 1, '#9a8266'); L(x + 4, y + 1, 1, 1, '#d3b585');
+  }
+  for (const [x, y, w] of [[-15, -4, 10], [-6, -4, 4], [3, -2, 6], [6, -6, 3], [11, -10, 4], [14, -7, 2]]) {
+    L(x, y, w, 4 - y, '#392e32'); L(x, y, w - 1, 3 - y, '#645759');
+    L(x, y, w, 1, '#b29876');
+    for (let j = y + 2; j < 3; j += 3) L(x, j, w - 1, 1, '#483939');
+  }
+  L(8, -7, 4, 2, '#413135'); L(9, -8, 3, 2, '#291e22'); L(10, -9, 3, 1, '#b19679');
+  L(-4, -5, 5, 2, '#49343a'); L(-4, -5, 3, 1, '#af8665'); L(-1, -3, 3, 2, '#31292d'); L(0, -2, 2, 3, '#695856');
+  L(-31, 0, 15, 1, '#4c2e1d'); L(-27, -1, 7, 4, '#681e1a'); L(-26, 0, 2, 1, '#ffb83e');
+  L(-24, 1, 1, 2, '#ebb744'); L(-23, 0, 2, 1, '#efbb4f');
+  L(19, 0, 16, 2, '#2f2122'); L(24, -1, 4, 1, '#773d2b'); L(25, -2, 2, 1, '#aa7952'); L(19, -2, 2, 6, '#241b1e'); L(33, -1, 2, 6, '#392528');
+  L(22, 2, 9, 1, '#934328'); L(23, 2, 2, 1, '#f3934d');
+  provCampCinders(L, s, t, air);
+}
+
+function provDesertersFort(ctx, s, R, G2, sd, v, T, gone, flip) {
+  const air = { gust: prov.gustNow || 0, rain: prov.rainNow || 0 }, t = T + sd * 0.17;
+  const brush = gone ? G2 : R;
+  const L = (x, y, w, h, c) => brush(flip ? -x - w : x, y, w, h, c);
+  if (gone) return provFortRuin(L, s, t, air, v);
+  const still = prov.lit === null;
+  provFortYard(L, v, still);
+  if (!still) {
+    // The man on the east tower has kept his helmet and its crest.
+    const face = ['left', 'down', 'right', 'down'][Math.floor(t / 2) % 4];
+    vilPerson(ctx, s.x + 10, s.y - 2, { face, t, hair: '#342527', tunic: '#a03626', skin: '#fcb773' });
+    L(7, -19, 7, 2, '#713529'); L(8, -19, 5, 1, '#ed3c20');
+    L(7, -17, 7, 2, '#995229'); L(8, -17, 3, 1, '#ffde72'); L(7, -16, 7, 1, '#ffc450');
+    L(14, -19, 1, 9, '#61371a'); L(14, -21, 1, 3, '#ffeeb4');
+  }
+  provFortWall(L, wildRegion(s.x, s.y), v);
+  if (still) return;
+  provFortStandard(L, s, T);
+  provFortHorses(L, t);
+  const dark = provDark() > 0.3;
+  provFortFires(ctx, L, s, t, air, dark);
+  provFootpadWatch(ctx, (x, y, w, h, c) => L(x - 43, y, w, h, c), { x: s.x - 43, y: s.y }, t, dark, '#9c3126');
+}
+
 function provIcon(ctx, s, T, done) {
   const gone = done && SITE_GONE.includes(s.kind);
   // each place has a number of its own, from its name: it decides which way the picture faces and how it is tinted
@@ -12286,9 +12465,9 @@ function provIcon(ctx, s, T, done) {
     if (tr === 1) return provFootpadsFire(ctx, s, R, G2, sd, v, T, gone, flip);
     if (tr === 2) return provRobbersCamp(ctx, s, R, G2, sd, v, T, gone, flip);
     if (tr === 3) return provOutlawStockade(ctx, s, R, G2, sd, v, T, gone, flip, pier);
-    if (tr === 4) { R(-9, -5, 18, 10, '#8a7a5a'); R(-9, -5, 18, 2, '#a8966e'); for (let q = -9; q < 9; q += 4) R(q, -7, 2, 2, '#8a7a5a'); R(-2, 0, 4, 5, '#2a1d12'); R(-7, -2, 3, 3, '#6a5a44'); R(4, -2, 3, 3, '#6a5a44'); R(0, -13, 1, 7, '#3a2a1c'); R(1, -13, 5, 3, '#8a2a20'); R(2, -12, 2, 1, '#c9a21e'); }      // a fort, under a stolen standard
-    else { R(-10, -2, 20, 7, '#5e4c3a'); for (let q = -10; q < 10; q += 3) R(q, -4, 2, 3, '#6b4f2c'); R(-4, -12, 8, 12, '#6a6052'); R(-4, -12, 2, 12, '#857a68'); R(-5, -14, 10, 2, '#4a4038'); R(-1, -5, 2, 5, '#1a1410'); R(-2, -9, 1, 2, '#1a1410'); R(1, -9, 1, 2, '#1a1410');
-      for (const px of [-9, 8]) { R(px, -9, 1, 7, '#3a2a1c'); R(px - 1, -11, 3, 2, '#efe8d8'); } }                                                                                                                                                                  // a hold: a tower, a palisade, and skulls on poles
+    if (tr === 4) return provDesertersFort(ctx, s, R, G2, sd, v, T, gone, flip);
+    R(-10, -2, 20, 7, '#5e4c3a'); for (let q = -10; q < 10; q += 3) R(q, -4, 2, 3, '#6b4f2c'); R(-4, -12, 8, 12, '#6a6052'); R(-4, -12, 2, 12, '#857a68'); R(-5, -14, 10, 2, '#4a4038'); R(-1, -5, 2, 5, '#1a1410'); R(-2, -9, 1, 2, '#1a1410'); R(1, -9, 1, 2, '#1a1410');
+    for (const px of [-9, 8]) { R(px, -9, 1, 7, '#3a2a1c'); R(px - 1, -11, 3, 2, '#efe8d8'); }      // a hold: a tower, a palisade, and skulls on poles
   }
   else if (k === 'slavers') { tent(-4, 3, '#a05a48'); tent(4, 4, '#8a4a3a'); R(0, 2, 2, 2, '#e2702a'); R(0, 1, 1, 1, '#f5c04a'); R(7, -8, 1, 8, '#3a2a1c'); R(8, -8, 4, 3, '#8a2a20'); for (let q = 0; q < 4; q++) R(-10 + q * 2, -2, 1, 6, '#3a2a1c'); R(-10, -2, 7, 1, '#3a2a1c'); }
   else if (k === 'chief') { for (let i = -8; i <= 7; i += 3) { R(i, -4 + ((i + 8) % 6 ? 0 : -1), 2, 8, '#6b4f2c'); R(i, -5 + ((i + 8) % 6 ? 0 : -1), 2, 1, '#8a6a3a'); } R(-3, -1, 6, 5, '#2a1d12'); R(-1, -11, 1, 7, '#3a2a1c'); R(0, -11, 5, 3, '#8a2a20'); }
@@ -12462,8 +12641,7 @@ function provIcon(ctx, s, T, done) {
     else if (reg === 'The Barrow Downs') { for (let q = 0; q < 6; q++) R(-14 + Math.floor(v(126 + q) * 28), 4 + Math.floor(v(132 + q) * 4), 1, 1, q % 2 ? '#b070c0' : '#c890d0'); }
     else if (reg === 'The Long Meadows') { for (let q = 0; q < 6; q++) R(-14 + Math.floor(v(138 + q) * 28), 4 + Math.floor(v(144 + q) * 4), 1, 1, ['#f2e6a0', '#f4f4f0', '#e8a0c0'][q % 3]); }
     if (k === 'camp') {
-      if (tr === 4) { R(5, -5, 4, 10, 'rgba(0,0,0,.16)'); for (let q = -8; q < 9; q += 3) R(q, -1, 2, 1, '#77684a'); R(-9, 4, 18, 1, '#5e5038'); flag(1, -13, '#8a2a20'); R(-4, 1, 1, 2 + fl, '#f5c04a'); R(3, 1, 1, 2 + fl, '#f5c04a'); puff(5, -4, 2); }      // a stone hold: its courses, torches by the gate
-      else { R(1, -12, 3, 12, 'rgba(0,0,0,.18)'); R(-4, -8, 8, 1, '#857a68'); R(-4, -4, 8, 1, '#4a4038'); R(-2, -9, 1, 2, fl ? '#f5c04a' : '#e2702a'); R(1, -9, 1, 2, '#f5c04a'); flag(-1, -18, '#1c1310'); R(-1, -18, 1, 5, '#3a2a1c'); for (let q = -10; q < 10; q += 3) R(q, -1, 2, 1, '#4a3c2e'); puff(-7, -4, 2); }      // the keep: lit windows, a black flag
+      R(1, -12, 3, 12, 'rgba(0,0,0,.18)'); R(-4, -8, 8, 1, '#857a68'); R(-4, -4, 8, 1, '#4a4038'); R(-2, -9, 1, 2, fl ? '#f5c04a' : '#e2702a'); R(1, -9, 1, 2, '#f5c04a'); flag(-1, -18, '#1c1310'); R(-1, -18, 1, 5, '#3a2a1c'); for (let q = -10; q < 10; q += 3) R(q, -1, 2, 1, '#4a3c2e'); puff(-7, -4, 2);      // the keep: lit windows, a black flag
     }
     else if (k === 'slavers') { fire(0, 3); puff(0, 0, 2); flag(8, -8, '#8a2a20'); R(-10, -3, 7, 1, '#3a2a1c'); R(-10, 3, 7, 1, '#3a2a1c'); for (const [hx, hy] of [[-9, 0], [-7, 1], [-5, 0]]) { R(hx, hy, 1, 1, '#d9a57c'); R(hx, hy + 1, 1, 2, '#8a7a66'); } R(-1, 0, 2, 4, 'rgba(0,0,0,.14)'); }      // the pen, with people in it
     else if (k === 'chief') { for (let i = -8; i <= 7; i += 3) R(i + 1, -3, 1, 7, '#4a3620'); R(-8, 3, 17, 1, '#4a3620'); flag(0, -11, '#8a2a20'); R(-4, -2, 8, 1, '#8a6a3a'); R(-10, -6, 1, 8, '#3a2a1c'); R(-11, -8, 3, 2, '#efe8d8'); R(9, -6, 1, 8, '#3a2a1c'); R(8, -8, 3, 2, '#efe8d8'); fire(6, 3); puff(-5, -6, 2); }      // skulls on poles either side of his gate
