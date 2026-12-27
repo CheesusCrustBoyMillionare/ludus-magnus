@@ -4718,6 +4718,82 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Fallen houses: the roof ends in bare rafters above a breach in the walls', () => drawingGame()(function () {
+  for (const snow of [false, true]) for (const tall of [false, true]) {
+    const dots = new Map(), at = (x, y) => dots.get(x + y * 32), feet = [];
+    let foot;
+    provFallenHouse((x, y, w, h, c) => {
+      if (foot === undefined) { assert(c.startsWith('rgba') || y === 9); return; }
+      assert(x >= -1 && x + w <= 23 && y >= -10 && y + h <= foot);
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots.set(i + j * 32, { c, foot });
+    }, b => { foot = b; if (b !== undefined) feet.push(b); }, 0, 0, () => tall ? 0.8 : 0.2, ['#973e26', '#c15b30', '#ef9654'], '#dbc49d', snow);
+    assert(foot === undefined && feet.join() === '4,9,9');
+    assert(at(5, -10).c === (snow ? '#f6f2dd' : '#ef9654') && at(12, -6).c === '#b6814c');
+    assert(!at(10, -5) && !at(16, -3) && at(14, 1).foot === 9);
+    assert(!!at(21, -5) === tall && (at(19, 2).c === '#402e24') === tall);
+    for (let x = 5; x <= 7; x++) {
+      assert(at(x, 2).foot === 9 && at(x, 3).foot === 4);
+      for (let y = 4; y < 9; y++) assert(!at(x, y), 'the open doorway is walled up');
+    }
+  }
+}));
+
+test('Fallen houses: a low wall and fallen tiles leave the approach to the door open', () => drawingGame()(function () {
+  for (const snow of [false, true]) for (const flip of [false, true]) {
+    let foot;
+    const feet = [], dots = new Map(), at = (x, y) => dots.get((flip ? 23 - x : x) + y * 32);
+    provFallenYard((x, y, w, h, c) => {
+      if (foot === undefined) { assert(c.startsWith('rgba')); return; }
+      assert(y >= 9 && y + h <= foot && (foot === 13 ? x + w <= 3 : x >= 8));
+      if (flip) x = 24 - x - w;
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots.set(i + j * 32, c);
+    }, b => { foot = b; if (b !== undefined) feet.push(b); }, 0, 0, q => wildHash(q, 1, 1113), ['#973e26', '#c15b30', '#ef9654'], snow);
+    assert(foot === undefined && feet.join() === '13,14');
+    assert(at(-3, 9) === (snow ? '#f6f2dd' : '#e1cda6') && at(8, 13) === '#c15b30');
+    for (let x = 5; x <= 7; x++) for (let y = 9; y <= 14; y++) assert(!at(x, y));
+  }
+}));
+
+test('Fallen houses: no household in the yard and no sparks at dusk', () => drawingGame()(function () {
+  newGame(); wildMap().fog.fill(255);
+  const name = $t('province.provLandSteps.DWELL.a_house_fallen_in');
+  prov.marks = [[2230, 1360], [580, 800], [2130, 890], [360, 1180]].map(([x, y]) => ({ x, y, name, dw: true, r: 12 }));
+  prov.lights = []; prov.smokes = [];
+  for (const night of [0, 0.4, 0.9]) {
+    const ink = [];
+    provRec.begin(); prov.lit = [];
+    drawMarks(provRec.ctx, 3, (...a) => ink.push(a), () => true, night, () => assert(false, 'smoke above the ruins'), { fillRect() {} });
+    assert(!ink.length && !prov.lit.length);
+  }
+}));
+
+test('Fallen houses: four empty shells, with their walls and rubble off the roads and out of the water', () => drawingGame()(function () {
+  let road;
+  const ground = provGround;
+  provGround = function* (cv, band, se) { road = band; yield* ground(cv, band, se); };
+  try { newGame(); wildMap(); provLand(); } finally { provGround = ground; }
+  const ruins = prov.marks.filter(m => m.name === $t('province.provLandSteps.DWELL.a_house_fallen_in'));
+  assert(ruins.length === 4);
+  for (const { x, y, dw } of ruins) {
+    const yard = prov.houses.filter(h => h.at.length && h.x0 >= x - 4 && h.x1 <= x + 28 && h.y0 >= y - 10 && h.y1 <= y + 14);
+    assert(dw && yard.map(h => h.base - y).sort((a, b) => a - b).join() === '4,9,9,13,14');
+    assert(!prov.lights.concat(prov.smokes).some(o => Math.abs(o.x - x - 12) < 25 && Math.abs(o.y - y) < 18));
+    const leaves = new Set();
+    for (const o of prov.overs) if (o.tree && o.base > y + 10 && o.x0 < x + 28 && o.x1 > x - 4 && o.y0 < y + 14)
+      prov.paintOver({ fillRect(u, t, w, d) {
+        for (let j = t; j < t + d; j++) for (let i = u; i < u + w; i++) leaves.add(j * WILD.W + i);
+      } }, o.d);
+    for (const h of yard) for (let k = 0; k < h.at.length; k += 4) {
+      const [u, t, w, d] = h.at.slice(k, k + 4);
+      for (let j = t; j < t + d; j++) for (let i = u; i < u + w; i++) {
+        const p = j * WILD.W + i;
+        assert(!road[p] && prov.wetLieM(i + 0.5, j + 0.5) <= 0);
+        assert(prov.firm[p] || leaves.has(p), 'the wind would move a wall at ' + i + ',' + j);
+      }
+    }
+  }
+}));
+
 test('Vineyard houses: the eaves and the pergola leave the window and door clear', () => drawingGame()(function () {
   for (const se of [0, 1, 2, 3]) for (const smoke of [false, true]) {
     const dots = new Map(), at = (x, y) => dots.get(x + y * 32);
