@@ -4718,6 +4718,94 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Beekeeper cottages: the window clears the thatch and the chimney comes through the ridge', () => drawingGame()(function () {
+  for (const se of [0, 3]) for (const smoke of [false, true]) {
+    const dots = new Map(), at = (x, y) => dots.get(x + y * 32);
+    let foot;
+    const hut = provBeeCottage((x, y, w, h, c) => {
+      if (foot === undefined) { assert(c.startsWith('rgba')); return; }
+      assert(foot === 6 && x >= -8 && x + w <= 9 && y >= -12 && y + h <= foot);
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots.set(i + j * 32, c);
+    }, b => { foot = b; }, 0, 0, q => q === 18 ? +smoke : wildHash(q, se, 1113), se);
+    assert(foot === undefined && at(-2, 5) === '#2c201a');
+    assert((at(0, -9) === '#f5f3e9') === (se === 3));
+    for (const x of [hut.window - 1, hut.window]) for (const y of [0, 1]) assert(at(x, y) === '#33281f');
+    if (smoke) assert(at(hut.chimney, -12) === '#5a4331' && at(hut.chimney, -9) === '#895034');
+    else assert(hut.chimney === null && !at(5, -12));
+  }
+}));
+
+test('Beekeeper cottages: every skep stands on the board, with flowers clear of the legs and the river', () => drawingGame()(function () {
+  for (const count of [3, 4, 5]) for (const se of [0, 1, 2, 3]) {
+    const dots = new Map(), at = (x, y) => dots.get(x + y * 40);
+    let foot;
+    provSkeps((x, y, w, h, c) => {
+      if (c.startsWith('rgba')) { assert(foot === undefined); return; }
+      const rgb = parseInt(c.slice(1), 16);
+      assert(!provWet(rgb >> 16, rgb >> 8 & 255, rgb & 255, false), 'the river would move ' + c);
+      if (foot === undefined) assert(y >= 14 && y + h <= 17);
+      else assert(foot === 14 && y >= 4 && y + h <= foot);
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots.set(i + j * 40, c);
+    }, b => { foot = b; }, 0, 0, count, se);
+    assert(foot === undefined && !at(count * 6, 11));
+    for (let q = 0; q < count; q++) {
+      const u = q * 6;
+      for (let i = -1; i <= 5; i++) assert(at(u + i, 11) && at(u + i, 12));
+      assert(at(u + 2, 9) === '#352218' && at(u + 2, 10) === '#352218');
+      assert(!!at(u + 4, 14) === (se !== 3));
+    }
+  }
+}));
+
+test('Beekeeper cottages: bees fly from the mouths to the flowers in fair daylight only', () => drawingGame()(function () {
+  newGame(); wildMap();
+  const m = { x: 310, y: 1490, r: 12, dw: true, name: $t('province.provLandSteps.DWELL.a_beekeepers_cottage'), skeps: 4 };
+  prov.marks = [m]; prov.lights = [];
+  const frame = (t, fl, seen = true, night = 0, rainy = false, se = 0) => {
+    const dots = [];
+    m.fl = fl; wildMap().fog.fill(seen ? 255 : 0); prov.rainy = rainy; prov.landSe = se;
+    provRec.begin();
+    drawMarks(provRec.ctx, t, (x, y, w, h, c) => {
+      const dx = fl ? 23 - (x - m.x) : x - m.x;
+      if (c === '#301d12' || c === '#ffd746' || c === '#fff3cf') assert(dx >= 0 && dx < m.skeps * 6);
+      if (c === '#301d12') dots.push([dx, y - m.y]);
+    }, () => true, night, () => {}, { fillRect() {} });
+    return dots;
+  };
+  const flight = new Set();
+  for (let i = 0; i < 160; i++) {
+    const t = i / 20, a = frame(t, false);
+    assert(JSON.stringify(a) === JSON.stringify(frame(t, true)));
+    for (const [x, y] of a) { assert(x >= 0 && x <= 23 && y >= 0 && y <= 14); flight.add(x + ',' + y); }
+  }
+  for (let q = 0; q < 4; q++) assert(flight.has((2 + 6 * q) + ',10') && flight.has((4 + 6 * q) + ',14'));
+  assert(flight.size > 80 && !frame(1, true, false).length && !frame(1, true, true, 1).length);
+  assert(!frame(1, false, true, 0, true).length && !frame(1, false, true, 0, false, 3).length);
+}));
+
+test('Beekeeper cottages: fourteen hives across three yards, with a separate foot for each bench', () => drawingGame()(function () {
+  let road;
+  const ground = provGround;
+  provGround = function* (cv, band, se) { road = band; yield* ground(cv, band, se); };
+  try { newGame(); wildMap(); provLand(); } finally { provGround = ground; }
+  const huts = prov.marks.filter(m => m.name === $t('province.provLandSteps.DWELL.a_beekeepers_cottage'));
+  assert(huts.length === 3 && huts.reduce((n, m) => n + m.skeps, 0) === 14);
+  let smoking = 0;
+  for (const { x, y, fl, skeps } of huts) {
+    const yard = prov.houses.filter(h => h.at.length && h.x0 >= x - 8 && h.x1 <= x + 32 && h.y0 >= y - 12 && h.y1 <= y + 14);
+    const hut = yard.find(h => h.base === y + 6), bench = yard.find(h => h.base === y + 14);
+    assert(hut && bench && bench.x1 - bench.x0 === 6 * skeps + 1);
+    const wx = x + (fl ? 20 : 4);
+    assert(prov.lights.filter(l => l.x === wx && l.y === y + 1).length === 1 && wildHash(wx, y + 1, 1330) >= 0.2);
+    smoking += prov.smokes.filter(s => s.x === x + (fl ? 19 : 5) && s.y === y - 13).length;
+    for (const h of [hut, bench]) for (let k = 0; k < h.at.length; k += 4) {
+      const [u, t, w, d] = h.at.slice(k, k + 4);
+      for (let j = t; j < t + d; j++) for (let i = u; i < u + w; i++) assert(!road[j * WILD.W + i] && prov.wetLieM(i + 0.5, j + 0.5) <= 0);
+    }
+  }
+  assert(smoking === 1);
+}));
+
 test('Hermit cells: a cross above the slate and one narrow window beside the arch', () => drawingGame()(function () {
   for (const snow of [false, true]) {
     const dots = new Map(), at = (x, y) => dots.get(x + 32 * y);
