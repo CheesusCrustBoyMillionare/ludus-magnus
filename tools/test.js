@@ -6760,6 +6760,112 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Story flag: a story keeps its name as it moves, but the post never wears the snow of the speaker', () => drawingGame()(function () {
+  newGame();
+  G.tally.wins = 1; assert(wildEnter());
+  const lit = prov.lit, read = (s, t) => {
+    const blocks = [];
+    provStoryFlag({}, s, (...a) => blocks.push(a), t, false);
+    return JSON.stringify(blocks);
+  };
+  try {
+    prov.lit = null;
+    const id = 't_miller', first = siteById(id), speaker = read(first, 3.1);
+    assert(first.waiting && speaker === read(first, 7.45));
+    taleMove('miller', 'wait'); assert(!siteById(id));
+    G.day += 6; assert(siteById(id).waiting);
+    taleMove('miller', 1);
+    const next = siteById(id), post = read(next, 3.1);
+    assert(!next.waiting && next.id === first.id && (first.x !== next.x || first.y !== next.y));
+    assert(post === read(next, 7.45) && post !== speaker);
+    assert(provSiteSlip(first, false) !== provSiteSlip(next, false));
+    taleMove('miller', 2);
+    const back = siteById(id);
+    assert(back.x === first.x && back.y === first.y && post === read(back, 5));
+    assert(provSiteSlip(next, false) === provSiteSlip(back, false));
+    taleMove('miller', 'end'); assert(!siteById(id) && !wildMap().marks[id]);
+  } finally { prov.lit = lit; }
+}));
+
+test('Story flag: a waiting speaker waves under one sign, including a meeting marked by the main story', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit, big = prov.big, M = wildMap();
+  try {
+    prov.lit = [];
+    for (const tale of ['miller', 'watch', 'giant', 'brennus', 'glycon']) {
+      const id = 't_' + tale;
+      G.dynasty.saga.ch = TALES[tale].saga || 0;
+      const s = siteById(id), hand = new Set(), sign = new Set();
+      assert(s.waiting);
+      for (const chart of [false, true]) for (const marked of [false, true]) {
+        prov.big = chart;
+        if (marked) M.marks[id] = 'tale'; else delete M.marks[id];
+        const before = JSON.stringify(G);
+        for (let i = 0; i < 32; i++) {
+          let signs = 0;
+          provStoryFlag({}, s, (x, y, w, h, c) => {
+            if (c === '#ffe59c') hand.add(x + ',' + y);
+            if (c === '#111b38') { signs++; sign.add(y); }
+            assert(w > 0 && h > 0 && x >= -6 && x + w <= 7 && y >= -16 && y + h <= 5);
+          }, i / 8, false);
+          assert(signs === (marked && !chart ? 0 : 1));
+        }
+        assert(JSON.stringify(G) === before);
+      }
+      assert(hand.size === 3 && sign.size === 2 && !prov.lit.length);
+    }
+  } finally { prov.lit = lit; prov.big = big; }
+}));
+
+test('Story flag: the seal stays put, the ends stream in the wind and only danger takes a red tie', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit, gust = prov.gustNow, dark = provDark, tips = new Set();
+  const ctx = { globalAlpha: 0.6, fillRect() {} };
+  try {
+    for (const danger of [0, 3]) for (const flip of [false, true]) for (const night of [0, 0.9]) {
+      const s = { kind: 'tale', x: 985, y: 545, danger };
+      provDark = () => night;
+      for (let i = 0; i < 100; i++) {
+        prov.lit = []; prov.gustNow = i < 50 ? 0 : 1;
+        let seal = 0, tie = 0;
+        provStoryFlag(ctx, s, (x, y, w, h, c) => {
+          assert(x >= -9 && x + w <= 10 && y >= -15 && y + h <= 5 && w > 0 && h > 0, 'outside the sight: ' + [x, y, w, h, c]);
+          if (c === '#b51924') { assert(x === 0 && y === -7); seal++; }
+          if (c === '#c52921') tie++;
+          if (x === 9 && c === '#81d5ff') tips.add(y);
+        }, i / 10, flip);
+        assert(seal === 1 && tie === (danger ? 6 : 0) && ctx.globalAlpha === 0.6);
+        if (night) assert(prov.lit.join() === [s.x + (flip ? 4 : -5), s.y - 1, 8].join());
+        else assert(!prov.lit.length);
+      }
+    }
+    assert(tips.size >= 4);
+  } finally { prov.lit = lit; prov.gustNow = gust; provDark = dark; }
+}));
+
+test('Story flag: a story and an errand at one landmark share a destination and leave each other room', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), a = siteById('t_oak'), b = { id: 'e1', kind: 'errand_fight', x: a.x, y: a.y }, sites = [b, a];
+  G.field = { x: a.x, y: a.y + 90 }; M.fog.fill(255); M.seen = { e1: 1 }; M.marks = { e1: 'quest' };
+  prov.path = [{ x: a.x, y: a.y }];
+  const corners = r => {
+    const xs = [];
+    provMarchInk({}, 0, (x, y, w, h, c) => { if (c === '#fff2ae') xs.push(x - a.x); }, () => true, sites);
+    assert(xs.join() === [-r, -r, r, r].join());
+  };
+  corners(17);
+  assert(!provStoryRow(b, sites, false) && !provStoryRow(b, sites, true), 'an unknown story moved the errand');
+  M.seen[a.id] = 1;
+  const before = JSON.stringify(sites);
+  corners(28);
+  for (const chart of [false, true]) {
+    const left = provStoryRow(b, sites, chart), right = provStoryRow(a, sites, chart);
+    assert(left.dx === -right.dx && right.dx === 11 * (chart ? 2.5 : 1));
+  }
+  M.fog.fill(0); corners(14);
+  assert(JSON.stringify(sites) === before && prov.path[0].x === a.x && prov.path[0].y === a.y);
+}));
+
 test('Errand flag: each task has its own seal and the wind takes only the point', () => drawingGame()(function () {
   newGame();
   const lit = prov.lit, gust = prov.gustNow, dark = provDark, seals = new Set(), tips = new Set();
