@@ -13307,6 +13307,132 @@ function provMerchantSite(ctx, s, R, sd, v, T, done, flip) {
   if (dark > 0.3) provGlow(ctx, s.x + stall + 6, s.y - 4, 10, '255,164,58', 0.09);
 }
 
+// The quarry at the end of the north road is cut down in steps.
+// Each shelf has a pale lip, a row of wedge holes and a dark return.
+function provQuarryFace(R) {
+  const { edge, lit, mid, seam, dark, foot } = QUARRY_STONE;
+  R(-16, -12, 20, 15, dark); R(-16, -15, 11, 3, mid);
+  R(-15, -16, 9, 2, '#979448'); R(-13, -17, 5, 1, '#c2ba5e');
+  R(-15, -14, 2, 9, seam); R(-14, -14, 1, 8, lit);
+  for (let j = 0; j < 3; j++) {
+    const x = -14 + 2 * j, y = j * 5 - 13, end = [8, 12, 17][j], w = end - x;
+    R(x, y, w, 6, dark); R(x, y, w - 3, 5, j === 1 ? mid : lit);
+    R(x, y, w, 1, edge); R(x + 1, y + 1, w - 4, 1, '#f9e5bf');
+    R(end - 3, y + 1, 2, 4, seam); R(end - 2, y + 2, 2, 1, dark);
+    R(end - 1, y + 4, 1, 2, foot);
+    for (let u = x + 3; u < end - 4; u += 5) {
+      R(u, y + 2, 1, 3, seam); R(u + 1, y + 2, 1, 2, edge);
+      R(u - 2, y + 1, 1, 1, dark);
+    }
+    R(x, y + 4, 2, 1, seam);
+  }
+  R(-10, 2, 27, 1, foot);
+  for (const [x, y] of [[-14, 3], [-11, 5], [9, 5], [16, 4], [19, 5], [21, 2]]) {
+    R(x, y, 2, 1, seam); R(x, y - 1, 1, 1, edge);
+  }
+  provQuarryBlock(R, 10, 4, 5); provQuarryBlock(R, 16, 3, 4);
+  provQuarryBlock(R, 12, 0, 5);
+  // The dressed stone is lashed across the bed of the cart.
+  R(21, -1, 11, 4, '#523121'); R(21, 0, 11, 1, '#c6843d'); R(31, 1, 4, 1, '#8a5129');
+  provQuarryBlock(R, 22, -2, 9);
+  for (const i of [22, 28]) {
+    R(i + 1, -5, 1, 6, '#8a4b28'); R(i + 1, -4, 1, 1, '#e49d4c');
+    cartWheel(R, i, 2, 1, 1);
+  }
+}
+
+// The lifting rope runs over the end of the jib. The drum turns
+// with the load and stops when the slings come to rest at night.
+function provQuarryHoist(R, t, day) {
+  R(-20, -19, 3, 23, '#47291c'); R(-19, -18, 1, 21, '#ba7438');
+  R(-21, -18, 14, 3, '#58341f'); R(-21, -18, 14, 1, '#de9f52');
+  for (let i = 0; i < 6; i++) {
+    R(-18 + i, -11 - i, 2, 2, '#72411e'); R(-17 + i, -11 - i, 1, 1, '#c88339');
+  }
+  R(-21, 3, 6, 2, '#563621'); R(-20, 3, 5, 1, '#b17140');
+  R(-11, -18, 3, 3, '#3c2d27'); R(-10, -17, 1, 1, '#efae3b');
+  R(-20, -9, 3, 1, '#deb269'); R(-20, -8, 3, 1, '#58351e');
+  R(-19, -15, 1, 12, '#df9e4c'); R(-18, -16, 7, 1, '#d29a52');
+  if (prov.lit === null) return;
+  const lift = Math.round(day * 11 * clamp(0.5 - 0.65 * Math.cos(t * 0.87), 0, 1)), y = 3 - lift;
+  cartWheel(R, -21, -3, lift, -1);
+  R(-10, -15, 1, y + 10, '#48291c'); R(-11, y - 6, 3, 2, '#734722');
+  R(-13, 4, 6, 1, lift > 4 ? 'rgba(42,22,17,.22)' : 'rgba(42,22,17,.48)');
+  R(-13, y - 3, 6, 4, '#533a2e'); provQuarryBlock(R, -13, y, 6);
+  for (const i of [-12, -9]) {
+    R(i, y - 4, 1, 5, '#773515'); R(i, y - 2, 1, 1, '#e9aa4a');
+  }
+}
+
+// The two men strike the wedges in turn. A blow throws a chip
+// across the stone and a little dust hangs over it in dry weather.
+function provQuarryCutter(R, t, d) {
+  const P = (x, y, w, h, c) => R(d > 0 ? x - 5 : 6 - x - w, y, w, h, c);
+  const q = (t + (d > 0 ? 0 : 1)) % 2;
+  const swing = q < 0.3 ? q / 0.3 : clamp((1.45 - q) / 0.95, 0, 1);
+  const bend = Math.round(2 * swing), skin = d > 0 ? '#d58950' : '#f6af6c', hair = '#392024';
+  const cloth = d > 0 ? '#923328' : '#385678';
+  P(-2, 2, 1, 3, skin); P(1, 2, 1, 3, skin);
+  P(-2, 5, 2, 1, hair); P(1, 5, 2, 1, hair); P(0, 4, 2, 1, '#454248');
+  P(-2, -4 + bend, 4, 5 - bend, '#834225'); P(-1, -4 + bend, 3, 5 - bend, skin);
+  P(-2, 0, 4, 3, cloth); P(-2, 0, 4, 1, '#452622'); P(-1, 1, 1, 2, shade(cloth, 1.45));
+  const x = bend === 2 ? -1 : -2, y = -8 + bend;
+  P(x, y, 4, 5, hair); P(x + 1, y + 1, 3, 3, skin); P(x + 3, y + 2, 1, 1, '#231621');
+  if (d > 0) { P(x, y, 4, 1, '#ffe099'); P(x, y + 1, 1, 2, '#8f4834'); }
+  else P(x + 1, y + 4, 3, 1, skin);
+  // As the head descends, the man leans forward and lowers his hands.
+  const rise = 6 - Math.round(6 * swing), hand = Math.round(rise * 0.55);
+  P(3, -1 - rise, 1, rise - hand + 2, '#542b18');
+  P(3, -1 - rise, 2, 2, '#273042'); P(3, -1 - rise, 2, 1, '#74848a');
+  P(-1, -3 + bend, 1, 2, '#f9b871'); P(0, -2 + bend, 3, 1, '#a04a26');
+  P(2, -1 - hand, 1, bend + hand, skin); P(2, -1 - hand, 1, 1, '#ffc987');
+  if (q >= 0.3 && q < 0.84) {
+    const f = (q - 0.3) / 0.54;
+    P(4 + Math.round(3 * f), -Math.round(14 * f * (1 - f)), 1, 1, '#fffce2');
+    if (!prov.rainy) P(3, -1 - Math.round(6 * f), 2 + Math.round(2 * f), 2, f < 0.4 ? 'rgba(255,241,202,.52)' : 'rgba(255,241,202,.24)');
+  }
+}
+
+// Finding a brother here ends his journey. The quarry keeps working.
+// At dusk the men put down their hammers and the watch lights its lamp.
+function provQuarrySite(ctx, s, R, t, flip) {
+  const L = (x, y, w, h, c) => R(flip ? -x - w : x, y, w, h, c);
+  const still = prov.lit === null, dark = still ? 0 : provDark(), day = clamp((0.36 - dark) / 0.22, 0, 1);
+  if (!still) {
+    for (let j = 0; j < 8; j++) {
+      const cut = Math.round(0.7 * (j - 4) ** 2);
+      L(-33 + cut, j, 67 - 2 * cut, 1, j < 3 ? 'rgba(98,68,44,.48)' : 'rgba(239,213,159,.59)');
+    }
+    L(-7, 4, 16, 2, 'rgba(54,36,23,.56)'); L(20, 5, 13, 2, 'rgba(54,36,23,.4)');
+  }
+  provQuarryFace(L);
+  provQuarryHoist(L, t, day);
+  provQuarryBlock(L, -3, 4, 7);
+  L(-33, -14, 2, 20, '#452718'); L(-33, -13, 1, 18, '#ae6433');
+  L(-33, -15, 2, 2, '#ebaf37'); L(-33, -9, 2, 1, '#e1b05e');
+  L(-17, -8, 3, 1, '#563622'); L(-16, -7, 3, 5, '#392223');
+  if (still) return;
+  const wave = Math.sin(4 * t) + (prov.gustNow || 0) > 0.35 ? -1 : 0;
+  L(-31, -13, 4, 4, '#882118'); L(-31, -13, 4, 1, '#f0a534');
+  L(-27, -12 + wave, 3, 3, '#bd3020'); L(-27, -12 + wave, 3, 1, '#ffc149');
+  vilPerson(ctx, s.x - 26, s.y + 6, {
+    face: t % 8 < 6 ? 'right' : 'down', t, town: true, guard: true, tunic: '#962b22', hair: '#352018'
+  });
+  L(-15, -6, 1, 3, dark > 0.3 ? '#ff9424' : '#a85926');
+  if (dark > 0.3) {
+    L(-15, -5 - wave, 1, 1, '#fffca6');
+    provGlow(ctx, s.x - 15, s.y - 5, 16, '255,151,47', 0.08);
+  }
+  if (day > 0) {
+    const was = ctx.globalAlpha;
+    ctx.globalAlpha = was * day;
+    provQuarryCutter(L, t, 1); provQuarryCutter(L, t, -1);
+    L(-4, 4, 1, 1, '#20202a'); L(4, 4, 1, 1, '#20202a');
+    for (let i = -3; i <= 3; i++) L(i, Math.abs(i) === 3 ? 5 : 6, 1, 1, i % 2 ? '#29252d' : '#777278');
+    ctx.globalAlpha = was;
+  }
+}
+
 function provIcon(ctx, s, T, done) {
   const gone = done && SITE_GONE.includes(s.kind);
   // each place has a number of its own, from its name: it decides which way the picture faces and how it is tinted
@@ -13317,11 +13443,12 @@ function provIcon(ctx, s, T, done) {
   if (s.kind === 'hamlet') return provHiddenHamlet(ctx, s, R, sd, v, T, done, flip);
   if (s.kind === 'healer') return provHealerSite(ctx, s, R, sd, v, T, done, flip);
   if (s.kind === 'merchant') return provMerchantSite(ctx, s, R, sd, v, T, done, flip);
+  if (s.kind === 'quarry') return provQuarrySite(ctx, s, R, T, flip);
   const hut = (ox, oy) => { R(ox - 4, oy - 3, 8, 5, '#d9c9a0'); R(ox - 4, oy - 3, 1, 5, '#eadcb6'); R(ox + 2, oy - 3, 2, 5, '#b8a67c'); R(ox - 4, oy + 1, 8, 1, '#b8a67c'); R(ox - 5, oy - 6, 10, 3, '#8a5a32'); R(ox - 4, oy - 7, 8, 1, '#a8703c'); R(ox + 1, oy - 6, 4, 3, '#6f4424'); R(ox - 5, oy - 3, 10, 1, '#5e3a1e'); R(ox - 1, oy - 1, 2, 3, '#3a2416'); R(ox - 1, oy - 2, 2, 1, '#8a6a3a'); R(ox - 3, oy - 1, 1, 1, '#3a2a1c'); R(ox + 2, oy - 9, 2, 3, '#8a8478'); R(ox + 2, oy - 9, 2, 1, '#a39c88'); };      // a wall with a light and a dark end, a roof with a ridge, a door under its lintel, a window, a chimney
   const tent = (ox, oy, c) => { for (let i = 0; i < 6; i++) { R(ox - i, oy - 6 + i, i * 2 + 1, 1, i % 4 < 2 ? c : shade(c, 0.9)); if (i) R(ox + 1, oy - 6 + i, i, 1, shade(c, 0.76)); } R(ox, oy - 8, 1, 2, '#3a2a1c'); R(ox - 1, oy - 2, 2, 3, '#2a1d12'); R(ox - 2, oy - 2, 1, 3, shade(c, 1.15)); R(ox - 7, oy, 1, 1, '#c9b890'); R(ox + 7, oy, 1, 1, '#c9b890'); };      // the pole through its peak, one side in shade, the flap tied back, and its pegs
   const seaCave = s.kind === 'lair' && s.tier === 3 && wildTile(s.x - 8, s.y + 3) === T_WATER;
   const pier = s.kind === 'camp' && s.tier === 3 && wildTile(s.x - 8, s.y + 3) === T_WATER;
-  if (!gone && !seaCave && !pier) { const kk = s.kind, gc = kk === 'camp' || kk === 'slavers' || kk === 'chief' || kk === 'bounty' ? '120,96,60' : kk === 'lair' ? '70,58,34' : kk === 'ruin' || kk === 'battlefield' || kk === 'shrine' || kk === 'vow' ? '200,192,170' : kk === 'quarry' ? '232,226,208' : '150,126,82';
+  if (!gone && !seaCave && !pier) { const kk = s.kind, gc = kk === 'camp' || kk === 'slavers' || kk === 'chief' || kk === 'bounty' ? '120,96,60' : kk === 'lair' ? '70,58,34' : kk === 'ruin' || kk === 'battlefield' || kk === 'shrine' || kk === 'vow' ? '200,192,170' : '150,126,82';
     const bare = prov.landSe === 3 ? 1 - 0.75 * Math.min(1, (prov.white || 0) * 1.5) : 1;      // (under snow the ground about it is white with the rest: only a little of it shows, where it is walked on)
     const rg0 = wildRegion(s.x, s.y), gc2 = rg0 === 'The Salt Shore' ? '226,208,156' : rg0 === 'The High Fells' ? '226,230,238' : rg0 === 'Blackmere' ? '52,76,66' : rg0 === 'The Quarry Hills' && gc === '150,126,82' ? '206,196,168' : gc;
     if (!['cache', 'herb'].includes(kk) && !kk.startsWith('errand') && kk !== 'tale' && kk !== 'vault') for (let dy = -6; dy <= 6; dy++) { const w = Math.round(20 * Math.sqrt(1 - (dy * dy) / 43)); R(-w, 3 + dy, w * 2, 1, `rgba(${gc2},${(0.16 * bare).toFixed(3)})`); }
@@ -13380,15 +13507,6 @@ function provIcon(ctx, s, T, done) {
     }
     R(-1, -1, 2, 2, fl); R(-1, -2, 1, 1, '#f5c04a'); R(5, -1, 2, 2, '#8a2a20');
   }
-  else if (k === 'quarry') {                 // a quarry worked by chained men: the cut face in two steps, blocks on the floor, a hoist, and the overseer's post
-    R(-10, 5, 21, 2, 'rgba(0,0,0,.2)'); R(-10, 1, 20, 5, 'rgba(232,226,208,.5)');
-    R(-9, -9, 18, 5, '#cfc5a8'); R(-9, -9, 18, 1, '#f1ead6'); R(-9, -5, 18, 1, '#9c9278'); R(3, -8, 6, 3, '#b9ae90'); for (const c of [-5, -1, 4]) R(c, -8, 1, 3, '#9c9278');
-    R(-7, -4, 14, 4, '#b9ae90'); R(-7, -4, 14, 1, '#e2d9c0'); R(-7, -1, 14, 1, '#7f775f'); R(-10, -10, 20, 1, '#a9a070');
-    R(-9, -4, 2, 8, '#cfc5a8'); R(7, -4, 2, 8, '#7f775f'); R(-7, 0, 14, 5, '#ddd5bd');
-    R(-5, 1, 4, 3, '#f1ead6'); R(-5, 1, 4, 1, '#ffffff'); R(0, 2, 3, 2, '#e2d9c0'); R(0, 2, 3, 1, '#f8f6ee');
-    R(5, -13, 1, 13, '#6b4f2c'); R(1, -13, 5, 1, '#7a5a34'); R(1, -12, 1, 4, '#c9b890'); R(0, -8, 3, 2, '#f1ead6');
-    R(-13, -6, 1, 11, '#3a2a1c'); R(-12, -6, 3, 2, '#7a2a20');
-  }
   else if (k === 'cache') { for (let i = -4; i <= 4; i++) { R(i, i, 2, 2, '#8a2a20'); R(i, -i, 2, 2, '#8a2a20'); } }
   else if (k === 'herb') { R(-1, -2, 2, 6, '#3f6a2a'); R(-4, -5, 3, 3, '#7fbf6a'); R(1, -6, 3, 3, '#7fbf6a'); R(-1, -8, 2, 2, '#c9e8a0'); }
   else if (k === 'hermit') return provHermitSite(ctx, s, R, sd, v, T, done, flip);
@@ -13434,7 +13552,7 @@ function provIcon(ctx, s, T, done) {
     const flag = (ox, oy, c) => { R(ox, oy + wv, 3, 3, c); R(ox + 3, oy + 1 - wv, 2, 2, shade(c, 0.85)); };
     // ---- what every site of a kind has in common: how dangerous it is, the country it lies in, the hour, who is there ----
     const reg = wildRegion(s.x, s.y), nightNow = typeof provDark === 'function' ? provDark() : 0, lit2 = nightNow > 0.3;
-    const hostile2 = k === 'slavers' || k === 'chief' || k === 'bounty', homely2 = ['deserter', 'master'].includes(k) || !['lair', 'slavers', 'chief', 'bounty', 'battlefield', 'barrow', 'vow', 'quarry', 'cache', 'herb'].includes(k) && !k.startsWith('errand');
+    const hostile2 = k === 'slavers' || k === 'chief' || k === 'bounty', homely2 = ['deserter', 'master'].includes(k) || !['lair', 'slavers', 'chief', 'bounty', 'battlefield', 'barrow', 'vow', 'cache', 'herb'].includes(k) && !k.startsWith('errand');
     const glowAt = (ox, oy, r) => provGlow(ctx, s.x + (flip ? -ox : ox), s.y + oy, r, '255,170,80', 0.07);
     const dayK = clamp((0.36 - nightNow) / 0.22, 0, 1), byDay = f => { if (dayK <= 0) return; const was = ctx.globalAlpha; ctx.globalAlpha = was * dayK; f(); ctx.globalAlpha = was; };      // (whoever is about by day: lost in the dusk by degrees, as at the landmarks)
     const fig = (ox, oy, tunic, spear) => { R(ox, oy + 1, 3, 1, 'rgba(0,0,0,.22)'); R(ox, oy - 5, 2, 2, '#d9a57c'); R(ox, oy - 6, 2, 1, '#3a2a1c'); R(ox, oy - 3, 2, 3, tunic); R(ox, oy, 1, 1, '#3a2a1c'); R(ox + 1, oy, 1, 1, '#3a2a1c'); if (spear) { R(ox + 2, oy - 8, 1, 9, '#6b4f2c'); R(ox + 2, oy - 9, 1, 1, '#c1c7cc'); } };
@@ -13458,8 +13576,6 @@ function provIcon(ctx, s, T, done) {
       if (Math.floor(T * 0.03 + v(71) * 4) % 3 === 0) fig(beat(-10, -5, 0.04), 5, '#f1ead8');      // a priest, some of the time
       if (lit2) glowAt(0, 0, 11);
       for (let q = -9; q <= 8; q += 5) R(q, 6, 3, 1, '#c9c3ae');
-    } else if (k === 'quarry') {
-      fig(-11, 5, '#7a2a20', true); fig(beat(2, 7, 0.06), 6, '#8a7a66'); for (let q = 0; q < 5; q++) R(-12 + q * 5, 7 + (q % 2), 2, 1, q % 2 ? '#f1ead6' : '#cfc5a8');      // the overseer, a man carrying, and chips everywhere
     } else if (homely2) {
       // people who live there: a fence round the back of it, somebody about by day, the window lit at night
       for (const px of [-14, -12, -10, 10, 12, 14]) R(px, -3 + Math.abs(Math.abs(px) - 12), 1, 4, '#6b4f2c'); R(-14, -1, 5, 1, '#8a6a3a'); R(10, -1, 5, 1, '#8a6a3a');
@@ -13484,8 +13600,6 @@ function provIcon(ctx, s, T, done) {
       if (k === 'slavers') { R(19, 4, 10, 6, '#5a4326'); for (let q = 0; q < 10; q += 2) R(19 + q, 4, 1, 6, '#2a1d12'); R(19, 4, 10, 1, '#7a5a34'); R(20, 10, 3, 3, '#3a2a1c'); R(26, 10, 3, 3, '#3a2a1c'); R(22, 6, 1, 2, '#d9a57c'); R(25, 7, 1, 2, '#d9a57c'); }      // the cage wagon, with two more in it
       if (k === 'chief') { R(-3, -6, 6, 2, '#c9a21e'); R(-2, -7, 4, 1, '#e8c040'); R(12, 4, 4, 3, '#6b4526'); R(12, 4, 4, 1, '#b98a34'); R(13, 5, 1, 1, '#e8b545'); }       // gilt over his gate, and what he has taken
       if (k === 'bounty') { for (let q = 0; q < 3; q++) R(9 + q * 2 - (q === 2 ? 3 : 0), 5 - (q === 2 ? 2 : 0), 2, 2, '#efe8d8'); R(-12, 1, 1, 8, '#5a4326'); R(-14, 1, 5, 3, '#d8c9a0'); R(-13, 2, 3, 1, '#8a2a20'); }      // skulls, and the notice of what is offered for him
-    } else if (k === 'quarry') {
-      const cg = beat(-9, 3, 0.03); for (let q = 0; q < 3; q++) { fig(cg + q * 4, 9, '#8a7a66'); if (q) R(cg + q * 4 - 2, 8, 2, 1, '#3a3a3a'); } R(12, 6, 7, 4, '#6b4f2c'); R(13, 3, 5, 3, '#f1ead6'); R(13, 3, 5, 1, '#ffffff'); R(13, 10, 2, 2, '#3a2a1c'); R(17, 10, 2, 2, '#3a2a1c');      // men in a chain, and a wagon loaded
     } else if (k === 'deserter') {
       R(-16, -4, 1, 11, '#6b4f2c'); R(-17, -1, 3, 4, '#a8261c'); R(-17, -1, 3, 1, '#c9a21e'); R(-17, -5, 3, 1, '#6b4f2c'); R(13, 2, 1, 7, '#c1c7cc'); R(12, 3, 3, 1, '#8a6a3a'); R(15, 6, 4, 3, '#8f8a84'); R(15, 6, 4, 1, '#c1c7cc');      // the post he still practises at, his sword in the ground, his helmet on a stone
     } else if (k === 'master') {
@@ -13513,7 +13627,6 @@ function provIcon(ctx, s, T, done) {
     else if (k === 'battlefield') { flag(0, -10, '#7e241c'); R(-8, 3, 4, 1, '#efe8d8'); R(4, 4, 3, 1, '#c1c7cc'); R(-3, 3, 1, 2, '#5a4326'); const hp = Math.floor(T * 0.5 + sd) % 2; R(6 + hp * 2, -5, 2, 1, '#1c1310'); R(-6, -8, 2, 1, '#1c1310'); }
     else if (k === 'barrow') { for (let i = 1; i < 6; i += 2) R(-7 + i, -1 - i, 6, 1, '#86a85a'); R(4, -4, 4, 4, 'rgba(0,0,0,.14)'); R(-3, -1, 1, 4, '#c9c3ae'); R(2, -1, 1, 4, '#8f8876'); R(-5, -4, 1, 1, '#f4f4f0'); R(5, -2, 1, 1, '#f2e6a0'); R(-1, -8, 2, 3, '#a8a290'); R(-1, -8, 1, 3, '#cfc9b6'); }
     else if (k === 'vow') { R(-7, 3, 14, 1, '#b5af9b'); R(-6, -7, 12, 1, '#f0ead8'); R(3, -5, 3, 6, 'rgba(0,0,0,.10)'); R(-1, -1 - fl, 2, 1 + fl, '#f5c04a'); R(-8, 1, 2, 3, '#b8703c'); R(-8, 1, 2, 1, '#d08a54'); R(7, 2, 2, 2, '#b8703c'); R(-4, 4, 2, 1, '#c23b2e'); R(2, 4, 2, 1, '#f2e6a0'); }      // the lamp alight, jars and flowers left on the step
-    else if (k === 'quarry') { const hit = Math.sin(T * 4.5 + sd) > 0.3; R(-4, hit ? 0 : -2, 1, 2, '#8f8a84'); if (hit) R(-2, -1, 1, 1, '#ffffff'); for (let i = 0; i < 2; i++) { const q = (T * 0.2 + i / 2) % 1; ctx.globalAlpha = 0.3 * (1 - q); R(-3 + i * 5, 0 - Math.round(q * 8), 3, 2, '#f4f0e4'); } ctx.globalAlpha = 1; }
     else if (k === 'cache') { R(-5, 3, 10, 2, '#7a5a34'); R(-5, 3, 10, 1, '#94703f'); R(-2, 1, 4, 2, '#8a8478'); R(-2, 1, 4, 1, '#a39c88'); R(6, -4, 1, 8, '#6b4f2c'); R(5, 3, 3, 2, '#8f8a84'); }      // turned earth, a stone set on it, and a spade left standing
     else if (k === 'herb') { R(-5 + wv, -6, 2, 1, '#9fd88a'); R(2 - wv, -7, 2, 1, '#9fd88a'); R(-6, 3, 3, 2, '#5f9a4a'); R(4, 2, 3, 2, '#5f9a4a'); R(-5, 2, 1, 1, '#e8a0c0'); R(5, 1, 1, 1, '#f2e6a0'); R(-1, -9, 2, 1, '#e8f4c8'); }
     else if (k === 'deserter') { puff(1, -6, 2); flag(7, -4, '#8a2a20'); R(2, -1, 2, 4, 'rgba(0,0,0,.12)'); R(-8, 2, 3, 1, '#c9a763'); }
