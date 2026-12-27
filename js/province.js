@@ -2890,8 +2890,8 @@ function provBeeCottage(P, house, x, y, v, se) {
 
 // The skeps stand on one raised board. Each coil of straw has a
 // warm side and a side in shade, with a dark mouth at the foot.
-function provSkeps(P, house, x, y, count, se) {
-  const span = count * 6 + 1;
+function provSkeps(P, house, x, y, count, se, places = count) {
+  const span = places * 6 + 1;
   P(x - 2, y + 13, span + 2, 2, 'rgba(47,28,15,.23)');
   house(y + 14);
   for (const dx of [0, Math.floor(span / 2) - 1, span - 4]) {
@@ -13645,6 +13645,93 @@ function provSlaversCamp(ctx, s, R, G2, t, gone, flip) {
   provFootpadWatch(ctx, L, s, t, dark, '#672540', 3);
 }
 
+// The old champion takes two of the seven skeps with him while
+// he teaches at the school. A different trainer leaves all seven.
+function provMasterAway(done) {
+  return done && G?.staff?.doctore?.name === QUESTS.master.name;
+}
+
+// He lifts a piece of comb to the light and turns to the road.
+// In winter or rain he keeps his hood up.
+function provBeekeeper(ctx, L, s, t) {
+  const working = !prov.rainy && prov.landSe !== 3;
+  const time = t % 8, lift = working ? clamp(Math.min(time - 1, 5 - time), 0, 1) : 0;
+  const x = 5, up = Math.round(4 * lift), face = lift ? 'right' : time < 6 ? 'down' : 'left';
+  const F = (u, y, w, h, c) => L(x + u, y, w, h, c);
+  F(-4, 5, 9, 2, 'rgba(44,26,20,.35)');
+  vilPerson(ctx, s.x + x, s.y + 6, {
+    face, t, town: true, beard: true, tunic: '#923226', stripe: '#f3b340',
+    hair: '#e4d6b2', skin: '#cf8953', hood: !working ? '#62452f' : null
+  });
+  const chin = face === 'right' ? 1 : face === 'left' ? -1 : 0;
+  F(chin - 1, -4, 3, 1, '#efdbb4'); F(chin, -3, 1, 1, '#b0a089');
+  F(-3, 1, 7, 1, '#512e23'); F(0, 1, 1, 1, '#ffca55');
+  if (!working) return;
+  F(3, -1 - up, 2, up + 2, '#854025'); F(3, -1 - up, 1, up + 1, '#de995e');
+  F(3, -3 - up, 4, 4, '#76361a');
+  F(4, -3 - up, 3, 3, '#ffb423');
+  F(4, -3 - up, 3, 1, '#fff19a'); F(5, -2 - up, 1, 1, '#cf6d13');
+  F(4, -up, 2, 1, '#ffbd77');
+}
+
+// The red practice shield hangs over the door. The logs are the
+// winter wood a pupil can cut in lieu of paying his fee.
+function provMasterHut(L, v, still, lit, away, t) {
+  const centre = -8, H = (x, y, w, h, c) => L(centre - x - w + 1, y, w, h, c);
+  L(-15, 1, 15, 3, '#675346'); L(-14, 2, 13, 1, '#b59d79');
+  L(-8, 3, 6, 2, '#7c5f42'); L(-8, 3, 6, 1, '#eed59e');
+  L(-9, 5, 8, 1, '#c59a65');
+  const hut = provBeeCottage(H, () => {}, 0, -4, v, 0);
+  L(-10, -10, 5, 5, '#722025'); L(-9, -5, 3, 1, '#722025');
+  L(-10, -10, 5, 1, '#edb64c'); L(-10, -9, 1, 3, '#e27327'); L(-9, -9, 3, 3, '#c32620');
+  L(-8, -9, 1, 4, '#ffba41'); L(-9, -8, 3, 1, '#ffba41'); L(-8, -8, 1, 1, '#fff1ba');
+  for (const [x, y] of [[-17, 2], [-14, 2], [-11, 2], [-16, 0], [-13, 0]]) {
+    L(x, y, 3, 3, '#512b1a'); L(x, y, 2, 2, '#be7440'); L(x, y, 2, 1, '#ffd179');
+  }
+  if (still) return;
+  const x = centre - hut.window;
+  if (away) {
+    L(x, -4, 2, 2, '#28504b'); L(x, -3, 2, 1, '#4c7964');
+  } else if (lit) {
+    L(x, -4, 2, 2, '#ff9a24'); L(x, -4, 1, 2, '#ffdd65');
+    L(x + (Math.sin(t * 7) > 0 ? 1 : 0), -3, 1, 1, '#fff8ac');
+  }
+  return { window: x, chimney: hut.chimney === null ? null : centre - hut.chimney };
+}
+
+function provMasterSite(ctx, s, R, sd, v, T, done, flip) {
+  const L = (x, y, w, h, c) => R(flip ? -x - w : x, y, w, h, c);
+  const still = prov.lit === null, t = T + sd * 0.17, dark = still ? 0 : provDark();
+  const away = provMasterAway(done), lit = !away && dark > 0.3, se = still ? undefined : prov.landSe;
+  const left = { x: -35, y: -10, skeps: 3 }, right = { x: 12, y: -10, skeps: away ? 2 : 4 };
+  if (!still) {
+    for (let j = -1; j < 7; j++) {
+      const cut = Math.round((j - 3) ** 2 * 0.35);
+      L(-36 + cut, j, 72 - cut * 2, 1, j < 3 ? 'rgba(58,47,27,.26)' : 'rgba(188,142,73,.36)');
+    }
+  }
+  const hut = provMasterHut(L, v, still, lit, away, t);
+  provSkeps(L, () => {}, left.x, left.y, left.skeps, se);
+  provSkeps(L, () => {}, right.x, right.y, right.skeps, se, 4);
+  if (still) return;
+  L(-1, 4, 12, 2, 'rgba(83,52,28,.36)');
+  L(0, 4, 3, 1, '#d8bb7e'); L(5, 5, 4, 1, '#e1cc95');
+  if (!away && hut.chimney !== null) {
+    const gust = prov.gustNow || 0;
+    provHearthSmoke(L, hut.chimney, -16, t, done, Math.min(1, gust * 0.5 + provWind(s.x, s.y, T, gust) * 0.5));
+  }
+  if (lit) provGlow(ctx, s.x + hut.window, s.y - 3, 11, '255,174,72', 0.095);
+  const day = clamp((0.36 - dark) / 0.22, 0, 1);
+  if (day > 0) {
+    const was = ctx.globalAlpha;
+    ctx.globalAlpha *= day;
+    if (!away) provBeekeeper(ctx, L, s, t);
+    provHiveBees(L, left, t);
+    provHiveBees(L, right, t);
+    ctx.globalAlpha = was;
+  }
+}
+
 function provIcon(ctx, s, T, done) {
   const gone = done && SITE_GONE.includes(s.kind);
   // each place has a number of its own, from its name: it decides which way the picture faces and how it is tinted
@@ -13656,6 +13743,7 @@ function provIcon(ctx, s, T, done) {
   if (s.kind === 'healer') return provHealerSite(ctx, s, R, sd, v, T, done, flip);
   if (s.kind === 'merchant') return provMerchantSite(ctx, s, R, sd, v, T, done, flip);
   if (s.kind === 'quarry') return provQuarrySite(ctx, s, R, T, flip);
+  if (s.kind === 'master') return provMasterSite(ctx, s, R, sd, v, T, done, flip);
   if (s.kind === 'slavers') return provSlaversCamp(ctx, s, R, G2, T, gone, flip);
   const hut = (ox, oy) => { R(ox - 4, oy - 3, 8, 5, '#d9c9a0'); R(ox - 4, oy - 3, 1, 5, '#eadcb6'); R(ox + 2, oy - 3, 2, 5, '#b8a67c'); R(ox - 4, oy + 1, 8, 1, '#b8a67c'); R(ox - 5, oy - 6, 10, 3, '#8a5a32'); R(ox - 4, oy - 7, 8, 1, '#a8703c'); R(ox + 1, oy - 6, 4, 3, '#6f4424'); R(ox - 5, oy - 3, 10, 1, '#5e3a1e'); R(ox - 1, oy - 1, 2, 3, '#3a2416'); R(ox - 1, oy - 2, 2, 1, '#8a6a3a'); R(ox - 3, oy - 1, 1, 1, '#3a2a1c'); R(ox + 2, oy - 9, 2, 3, '#8a8478'); R(ox + 2, oy - 9, 2, 1, '#a39c88'); };      // a wall with a light and a dark end, a roof with a ridge, a door under its lintel, a window, a chimney
   const tent = (ox, oy, c) => { for (let i = 0; i < 6; i++) { R(ox - i, oy - 6 + i, i * 2 + 1, 1, i % 4 < 2 ? c : shade(c, 0.9)); if (i) R(ox + 1, oy - 6 + i, i, 1, shade(c, 0.76)); } R(ox, oy - 8, 1, 2, '#3a2a1c'); R(ox - 1, oy - 2, 2, 3, '#2a1d12'); R(ox - 2, oy - 2, 1, 3, shade(c, 1.15)); R(ox - 7, oy, 1, 1, '#c9b890'); R(ox + 7, oy, 1, 1, '#c9b890'); };      // the pole through its peak, one side in shade, the flap tied back, and its pegs
@@ -13708,7 +13796,6 @@ function provIcon(ctx, s, T, done) {
   else if (k === 'herb') { R(-1, -2, 2, 6, '#3f6a2a'); R(-4, -5, 3, 3, '#7fbf6a'); R(1, -6, 3, 3, '#7fbf6a'); R(-1, -8, 2, 2, '#c9e8a0'); }
   else if (k === 'hermit') return provHermitSite(ctx, s, R, sd, v, T, done, flip);
   else if (k === 'deserter') { hut(0, 2); R(6, -4, 1, 8, '#6b4f2c'); R(7, -4, 3, 2, '#8a2a20'); R(-8, 1, 3, 3, '#6b4f2c'); R(-8, 1, 3, 1, '#8a6a3a'); }      // an old soldier's hut: a faded pennant, and wood split and stacked
-  else if (k === 'master') { hut(0, 2); for (let q = 0; q < 3; q++) { R(6 + q * 3, 1, 2, 3, '#d9b060'); R(6 + q * 3, 2, 2, 1, '#b89040'); } R(-8, 3, 4, 1, '#6f9a48'); }      // the beekeeper's: skeps by the door
   else hut(0, 2);
   {
     const hostile = k === 'chief' || k === 'bounty', old = k === 'battlefield' || k === 'barrow', skip = k === 'cache' || k === 'herb';
@@ -13749,7 +13836,7 @@ function provIcon(ctx, s, T, done) {
     const flag = (ox, oy, c) => { R(ox, oy + wv, 3, 3, c); R(ox + 3, oy + 1 - wv, 2, 2, shade(c, 0.85)); };
     // ---- what every site of a kind has in common: how dangerous it is, the country it lies in, the hour, who is there ----
     const reg = wildRegion(s.x, s.y), nightNow = typeof provDark === 'function' ? provDark() : 0, lit2 = nightNow > 0.3;
-    const hostile2 = k === 'chief' || k === 'bounty', homely2 = ['deserter', 'master'].includes(k) || !['lair', 'chief', 'bounty', 'battlefield', 'barrow', 'cache', 'herb'].includes(k) && !k.startsWith('errand');
+    const hostile2 = k === 'chief' || k === 'bounty', homely2 = !['lair', 'chief', 'bounty', 'battlefield', 'barrow', 'cache', 'herb'].includes(k) && !k.startsWith('errand');
     const glowAt = (ox, oy, r) => provGlow(ctx, s.x + (flip ? -ox : ox), s.y + oy, r, '255,170,80', 0.07);
     const dayK = clamp((0.36 - nightNow) / 0.22, 0, 1), byDay = f => { if (dayK <= 0) return; const was = ctx.globalAlpha; ctx.globalAlpha = was * dayK; f(); ctx.globalAlpha = was; };      // (whoever is about by day: lost in the dusk by degrees, as at the landmarks)
     const fig = (ox, oy, tunic, spear) => { R(ox, oy + 1, 3, 1, 'rgba(0,0,0,.22)'); R(ox, oy - 5, 2, 2, '#d9a57c'); R(ox, oy - 6, 2, 1, '#3a2a1c'); R(ox, oy - 3, 2, 3, tunic); R(ox, oy, 1, 1, '#3a2a1c'); R(ox + 1, oy, 1, 1, '#3a2a1c'); if (spear) { R(ox + 2, oy - 8, 1, 9, '#6b4f2c'); R(ox + 2, oy - 9, 1, 1, '#c1c7cc'); } };
@@ -13792,8 +13879,6 @@ function provIcon(ctx, s, T, done) {
       if (k === 'bounty') { for (let q = 0; q < 3; q++) R(9 + q * 2 - (q === 2 ? 3 : 0), 5 - (q === 2 ? 2 : 0), 2, 2, '#efe8d8'); R(-12, 1, 1, 8, '#5a4326'); R(-14, 1, 5, 3, '#d8c9a0'); R(-13, 2, 3, 1, '#8a2a20'); }      // skulls, and the notice of what is offered for him
     } else if (k === 'deserter') {
       R(-16, -4, 1, 11, '#6b4f2c'); R(-17, -1, 3, 4, '#a8261c'); R(-17, -1, 3, 1, '#c9a21e'); R(-17, -5, 3, 1, '#6b4f2c'); R(13, 2, 1, 7, '#c1c7cc'); R(12, 3, 3, 1, '#8a6a3a'); R(15, 6, 4, 3, '#8f8a84'); R(15, 6, 4, 1, '#c1c7cc');      // the post he still practises at, his sword in the ground, his helmet on a stone
-    } else if (k === 'master') {
-      for (let q = 0; q < 4; q++) { R(-21 + q * 3, 3, 2, 3, '#d9b060'); R(-21 + q * 3, 4, 2, 1, '#b89040'); R(-21 + q * 3, 2, 2, 1, '#e6c478'); } R(-22, 6, 13, 1, '#7a5a34'); for (let q = 0; q < 6; q++) R(-20 + q * 2, 8 + (q % 2), 1, 1, q % 2 ? '#b9a0e0' : '#f2e6a0');      // a second row of skeps, and what the bees work
     } else if (k === 'cache') {
       const tw = Math.floor(T * 3 + sd) % 5; if (tw < 2) { R(-1 + tw * 2, -1 + tw, 1, 1, '#fff0b0'); R(-2 + tw * 2, -1 + tw, 3, 1, 'rgba(255,240,176,.4)'); }      // something in it catching the light
     } else if (k === 'herb') {
@@ -13816,7 +13901,6 @@ function provIcon(ctx, s, T, done) {
     else if (k === 'cache') { R(-5, 3, 10, 2, '#7a5a34'); R(-5, 3, 10, 1, '#94703f'); R(-2, 1, 4, 2, '#8a8478'); R(-2, 1, 4, 1, '#a39c88'); R(6, -4, 1, 8, '#6b4f2c'); R(5, 3, 3, 2, '#8f8a84'); }      // turned earth, a stone set on it, and a spade left standing
     else if (k === 'herb') { R(-5 + wv, -6, 2, 1, '#9fd88a'); R(2 - wv, -7, 2, 1, '#9fd88a'); R(-6, 3, 3, 2, '#5f9a4a'); R(4, 2, 3, 2, '#5f9a4a'); R(-5, 2, 1, 1, '#e8a0c0'); R(5, 1, 1, 1, '#f2e6a0'); R(-1, -9, 2, 1, '#e8f4c8'); }
     else if (k === 'deserter') { puff(1, -6, 2); flag(7, -4, '#8a2a20'); R(2, -1, 2, 4, 'rgba(0,0,0,.12)'); R(-8, 2, 3, 1, '#c9a763'); }
-    else if (k === 'master') { puff(1, -6, 2); for (let q = 0; q < 4; q++) { const an = T * (2 + q % 3) + q * 1.7 + sd; R(9 + Math.round(Math.cos(an) * 4), -1 + Math.round(Math.sin(an * 1.3) * 3), 1, 1, q % 2 ? '#2a1c14' : '#e8c040'); } R(2, -1, 2, 4, 'rgba(0,0,0,.12)'); }
     else if (!k.startsWith('errand')) { puff(1, -6, 2); R(2, -1, 2, 4, 'rgba(0,0,0,.12)'); }
   }
   if (done && !gone) {                         // whatever the visit left behind
@@ -14073,16 +14157,22 @@ function townSnow(tx, ty, tr) {
   const ox = tx - 72, oy = ty - 44, deep = townSnow.deep || (townSnow.deep = new Map(Object.entries(TOWN_SNOW).map(([c, d]) => [parseInt(c.slice(1), 16), d])));
   return provSnowCap('town:' + tr, 124, 88, c => provTownBlocks((x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x - ox, y - oy, w, h); }, tx, ty, tr, false), (r, g, b) => deep.get(r << 16 | g << 8 | b) || 0);
 }
+// His bench stays up after two hives go to the school. Give the
+// empty places their own outline and snow, even on the day he is hired.
+function provSiteSlip(s, done) {
+  if (s.kind === 'master' && provMasterAway(done)) return s.id + ':away';
+  return s.id + (done ? ':done' : '');
+}
 function iconSnow(s, T) {
   const done = siteDone(s);
-  return provSnowCap(s.id + (done ? ':done' : ''), 80, 80, (c, t) => { c.translate(40 - Math.round(s.x), 50 - Math.round(s.y)); provIcon(c, s, t, done); });
+  return provSnowCap(provSiteSlip(s, done), 80, 80, (c, t) => { c.translate(40 - Math.round(s.x), 50 - Math.round(s.y)); provIcon(c, s, t, done); });
 }
 // A place that is marked for you is gone round with the dark line the column has, so that it is picked out among the
 // rest at a glance. Its picture is not made of plain paint as a man is (it has lamps that add their light, and stains),
 // so the line is found another way: the picture is drawn once on a slip of its own, and wherever there is nothing next
 // to something the line goes.
 function provIconEdge(s, T) {      // the line, as strokes: where each begins from the middle of the place, and how long it is, three numbers to a stroke. Found once for a place (and again when it is dealt with, and its picture changes).
-  const kept = prov.edges || (prov.edges = new Map()), done = siteDone(s), key = s.id + (done ? ':done' : '');
+  const kept = prov.edges || (prov.edges = new Map()), done = siteDone(s), key = provSiteSlip(s, done);
   let runs = kept.get(key); if (runs) return runs;
   const N = 80, ox = 40, oy = 50, slip = prov.inkCv || (prov.inkCv = Object.assign(document.createElement('canvas'), { width: N, height: N })), c = slip.getContext('2d', { willReadFrequently: true }), lit = prov.lit;
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, N, N);
@@ -14824,7 +14914,7 @@ function drawProvince(cv, T) {
   // the smoke of a place stands up over it and can be seen a long way: thin and pale from a hearth, thick and dark
   // from the fires of a camp, and the more men in the camp the higher it goes
   for (const s of sites) { if (!inView(s.x, s.y, 80) || !wildSeen(s.x, s.y) || !siteShown(s) || siteDone(s)) continue;
-    const host = s.kind === 'camp' || s.kind === 'chief' || s.kind === 'slavers', home = ['deserter', 'master'].includes(s.kind);
+    const host = s.kind === 'camp' || s.kind === 'chief' || s.kind === 'slavers', home = s.kind === 'deserter';
     if (!host && !home) continue;
     const n = host ? 4 + (s.tier || 1) : 3, rise = host ? 30 + (s.tier || 1) * 7 : 24, lean = Math.sin(T * 0.13 + s.x) * 5 + 6;
     for (let i = 0; i < n; i++) { const q = (T * 0.2 + i / n + s.x * 0.01) % 1; ctx.globalAlpha = (host ? 0.5 : 0.42) * (1 - q); R(s.x + Math.sin(q * 5 + i) * 3 + q * lean, s.y - 6 - q * rise, 3 + Math.round(q * (host ? 6 : 3)), 2 + Math.round(q * (host ? 4 : 2)), host ? '#a8a49c' : '#dcd8d0'); } ctx.globalAlpha = 1; }
@@ -14941,8 +15031,10 @@ function drawProvince(cv, T) {
     const near = Math.hypot(s.x - F.x, s.y - F.y) < 90;
     if (siteDone(s)) {
       const gone = SITE_GONE.includes(s.kind);
-      provDry(ctx, s.x + 10, s.y - 9, 11, 11);
-      provVisit(R, s.x + 15, s.y - 4, gone);
+      // Keep the seal above the bees and the two places he leaves empty.
+      const vx = s.x + (s.kind === 'master' ? 20 : 15), vy = s.y - (s.kind === 'master' ? 17 : 4);
+      provDry(ctx, vx - 5, vy - 5, 11, 11);
+      provVisit(R, vx, vy, gone);
       if (near) tag(s.x, s.y + 16, s.name.toUpperCase() + '  -  ' + doneWord(s).toUpperCase(), gone ? '#a8947a' : '#c9b47e');
       continue;
     }
@@ -15472,7 +15564,7 @@ function drawOverview(cv, T) {
     if (hv && s.id === hv.id) { ctx.strokeStyle = '#fff6d8'; ctx.lineWidth = 3; ctx.strokeRect(s.x - 36, s.y - 38, 72, 66); }
     if (unseen) provClue(R, s.x, s.y, 3);
     else { provInkIcon(ctx, s, T, 2.5); ctx.save(); ctx.translate(s.x, s.y); ctx.scale(2.5, 2.5); ctx.translate(-Math.round(s.x), -Math.round(s.y)); provIcon(ctx, s, T, siteDone(s)); ctx.restore(); }      // its picture, as it is in the country, gone round with ink as a map-maker would set it down
-    if (siteDone(s)) provVisit(R, s.x + 30, s.y - 23, SITE_GONE.includes(s.kind), 3);
+    if (siteDone(s)) provVisit(R, s.x + (s.kind === 'master' ? 50 : 30), s.y - (s.kind === 'master' ? 45 : 23), SITE_GONE.includes(s.kind), 3);
   }
   for (const pk of F.packs) if (wildSeen(pk.x, pk.y)) {      // a roaming band: outlaws under their rag of a banner, wolves by their track; and it jumps when they are after you
     const x = Math.round(pk.x), y = Math.round(pk.y) - (packMind(pk).chasing && Math.sin(T * 12) > 0 ? 6 : 0), ink = '#371817', red = '#d74827';
