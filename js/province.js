@@ -12580,12 +12580,12 @@ function provReaversHold(ctx, s, R, G2, sd, v, T, gone, flip) {
   }
 }
 
-// A low shrine at a spring. The gold disc over the lintel
+// Both shrines have the same four columns. The disc over the lintel
 // fits below the quest mark and the lamp between the inner shafts.
-function provWildAltar(L, v, region, done) {
+function provWildAltar(L, v, region, done, vow) {
   const north = region === $t('province.provMarks.the_high_fells'), wood = region === $t('province.provMarks.greywood');
   const pale = north ? '#f2f7f7' : '#fff1c7', stone = north ? '#b3b6bf' : '#dbb981', shade = north ? '#72707a' : '#936644';
-  const tile = v(46) < 0.5 ? '#bc4224' : '#ad3723';
+  const tile = vow ? '#155669' : v(46) < 0.5 ? '#bc4224' : '#ad3723';
   L(-10, 2, 22, 4, 'rgba(41,25,23,.42)');
   // Three worn steps and the dark hollow behind the lamp.
   for (let i = 0; i < 3; i++) {
@@ -12593,7 +12593,7 @@ function provWildAltar(L, v, region, done) {
     L(-9 - i, 1 + i * 2, 18 + i * 2, 1, i === 1 ? stone : pale);
     L(-4 + Math.floor(v(20 + i) * 8), 1 + i * 2, 1, 1, shade);
   }
-  L(-9, -9, 19, 10, '#502328'); L(-8, -7, 17, 8, '#802c25');
+  L(-9, -9, 19, 10, '#502328'); L(-8, -7, 17, 8, vow ? '#381c30' : '#802c25');
   L(-3, -7, 7, 8, '#2a1720'); L(-2, -8, 5, 1, '#341b20');
   for (const x of [-9, -5, 4, 8]) {
     L(x, -8, 2, 9, shade); L(x, -7, 1, 7, pale);
@@ -12602,12 +12602,12 @@ function provWildAltar(L, v, region, done) {
   L(-11, -10, 23, 2, '#692625'); L(-10, -9, 21, 1, pale);
   for (let j = 0; j < 5; j++) {
     const x = 10 - j * 2;
-    L(-x, -10 - j, 2 * x + 1, 1, tile); L(-x, -10 - j, 3, 1, '#ff9a4d');
-    L(x - 1, -10 - j, 2, 1, '#762124');
+    L(-x, -10 - j, 2 * x + 1, 1, tile); L(-x, -10 - j, 3, 1, vow ? '#66cac4' : '#ff9a4d');
+    L(x - 1, -10 - j, 2, 1, vow ? '#10344b' : '#762124');
   }
   L(-2, -12, 5, 1, '#ffe893'); L(-1, -13, 3, 3, '#ffcc58'); L(0, -12, 1, 1, '#fffbd8');
   // Ivy hangs down from one end of the roof.
-  const leaves = wood ? 6 : 3;
+  const leaves = vow ? 0 : wood ? 6 : 3;
   for (let j = 0; j < leaves; j++) {
     const x = -10 + (j % 2);
     L(x, -9 + j, 2, 1, '#354c25'); L(x, -9 + j, 1, 1, '#8da944');
@@ -12683,10 +12683,8 @@ function provShrineFlame(ctx, L, s, t, kind, dark) {
 
 // A cypress to either side. There is only sand to the east of
 // the inlet, so the spring and both trees stand on that bank.
-function provWildShrine(ctx, s, R, sd, v, T, done, flip) {
-  const L = (x, y, w, h, c) => R(flip ? -x - w : x, y, w, h, c);
-  const region = wildRegion(s.x, s.y), inlet = wildTile(s.x - 10, s.y + 3) === T_WATER;
-  const still = prov.lit === null, t = T + sd * 0.17;
+function provShrineBank(L, s, v, region, t, still) {
+  const inlet = wildTile(s.x - 10, s.y + 3) === T_WATER;
   if (inlet) {
     L(-11, 3, 9, 4, '#574743'); L(-10, 7, 5, 1, '#82c2b5');
     L(-10, 5, 2, 2, '#d8c2a0'); L(-7, 5, 1, 2, '#b7ab92');
@@ -12701,8 +12699,91 @@ function provWildShrine(ctx, s, R, sd, v, T, done, flip) {
     }
   }
   provShrineSpring(L, inlet ? 27 : -18, t, still, region === $t('province.provMarks.blackmere'));
-  provWildAltar(L, v, region, done);
+}
+
+// At the end of the south road the wind has bent an olive over
+// the steps. People tie strips of cloth to its lower branches.
+function provVowTree(L, s, t, air, still, done) {
+  L(-25, 4, 14, 2, 'rgba(58,37,29,.38)');
+  L(-23, 3, 7, 2, '#482928'); L(-22, 2, 5, 2, '#734328');
+  L(-21, -6, 3, 10, '#482928'); L(-21, -4, 1, 7, '#977246');
+  L(-20, -8, 3, 6, '#714325'); L(-19, -10, 3, 4, '#4c2b25');
+  L(-17, -12, 2, 4, '#865337'); L(-23, -8, 3, 2, '#4c2b25');
+  L(-25, -10, 3, 3, '#744029'); L(-24, -8, 3, 1, '#c58a50');
+  L(-18, -9, 5, 2, '#4c2b25'); L(-18, -9, 4, 1, '#b78a54');
+  for (const [x, y, w] of [[-27, -13, 8], [-24, -16, 8], [-20, -14, 5], [-27, -11, 6], [-23, -12, 7]]) {
+    L(x, y, w, 3, '#17382c'); L(x + 1, y - 1, w - 1, 3, '#3a6537');
+    L(x + 1, y - 1, w - 3, 2, '#829843'); L(x + 2, y - 2, 3, 1, '#abc366');
+    L(x + w - 2, y + 1, 1, 1, '#829843'); L(x, y, 1, 1, '#cad88a');
+  }
   if (still) return;
+  const tie = (x, y, n, light, shade) => {
+    const bend = sceneLeanOf(t, s.x + x, air);
+    for (let i = 0; i < n; i++) {
+      const dx = Math.round(i * (bend * 0.68 + 0.16 * Math.sin(t * 4 + x - i * 0.8)));
+      L(x + dx, y + i, 2, 1, shade); L(x + dx, y + i, 1, 1, light);
+    }
+    L(x, y, 2, 1, '#ffdf87');
+  };
+  tie(-25, -8, 6, '#ff3824', '#931934'); tie(-22, -7, 4, '#fff5d4', '#c98750');
+  tie(-17, -9, 5, '#52dee1', '#0e6580'); tie(-14, -9, 4, '#ffc14b', '#ba3b1d');
+  if (done) tie(-20, -4, 5, '#ff3824', '#931934');
+}
+
+// The two pins stay on the capitals. The wind lifts the gold
+// hems clear of the marble without drawing them over the lamp.
+function provVowCloth(L, s, t, air) {
+  for (const d of [-1, 1]) {
+    const u = 6 * d - 1, lean = sceneLeanOf(t, s.x + u, air);
+    for (let i = 1; i <= 6; i++) {
+      const fold = Math.round((0.72 * Math.sin(t * 3.2 + d - i * 0.6) + lean) * i / 6);
+      const x = u + clamp(fold, -1, 1);
+      if (i === 6) {
+        L(x, -2, 3, 1, '#ffb833'); L(x + 1, -1, 2, 1, '#c31928');
+      } else {
+        L(x, -8 + i, 3, 1, '#89142a'); L(x, -8 + i, 2, 1, '#e61722');
+        L(x, -8 + i, 1, 1, i === 3 ? '#ffad54' : '#ff4a30');
+      }
+    }
+    L(u, -8, 3, 1, '#ffe398'); L(u + 1, -7, 1, 1, '#ffc23a');
+  }
+}
+
+// A gap in the cliff wall leaves the way open for the priest.
+function provVowLedge(L) {
+  L(-18, 1, 28, 5, '#62483f'); L(-18, 1, 28, 2, '#fff3c6');
+  for (const x of [-17, -12]) {
+    L(x, 3, 4, 3, '#b69773'); L(x, 3, 3, 2, '#ddc29c'); L(x, 1, 1, 2, '#d5b98d');
+    L(x + 2, 5, 3, 1, '#87674e');
+  }
+  // A painted jar on the last block of the wall.
+  L(21, 1, 8, 5, '#654639'); L(22, 2, 5, 3, '#c79f75');
+  L(21, 1, 8, 1, '#fff1cd'); L(22, 2, 1, 3, '#ebd6a2');
+  L(24, 4, 3, 1, '#af775b'); L(26, 3, 1, 1, '#99664c');
+  L(21, -4, 7, 4, '#743d2b'); L(22, -3, 5, 2, '#fff3c6');
+  L(22, -4, 5, 5, '#422837'); L(23, -6, 3, 8, '#8c2822');
+  L(22, -4, 4, 4, '#e34929'); L(22, -7, 5, 1, '#ffc355');
+  L(22, -3, 5, 2, '#165569'); L(23, -3, 1, 1, '#5dd1cf'); L(25, -2, 1, 1, '#5dd1cf');
+}
+
+function provWildShrine(ctx, s, R, sd, v, T, done, flip) {
+  const L = (x, y, w, h, c) => R(flip ? -x - w : x, y, w, h, c);
+  const region = wildRegion(s.x, s.y), vow = s.kind === 'vow';
+  const air = vow && { gust: prov.gustNow || 0 };
+  const still = prov.lit === null, t = T + sd * 0.17;
+  if (vow) {
+    provVowLedge(L);
+    provVowTree(L, s, t, air, still, done);
+  } else provShrineBank(L, s, v, region, t, still);
+  provWildAltar(L, v, region, done, vow);
+  if (still) return;
+  if (vow) {
+    provVowCloth(L, s, t, air);
+    // The path is trodden clear. Leave it off the slip that takes snow.
+    L(9, 4, 20, 3, 'rgba(54,38,32,.36)');
+    L(10, 3, 11, 2, '#574641'); L(11, 3, 3, 1, '#c8ae85');
+    L(15, 3, 4, 1, '#ead3a8'); L(18, 5, 4, 1, '#b6a385');
+  }
   const dark = provDark() > 0.3;
   // Wildflowers grow between the last paving stones.
   L(12, 5, 6, 2, '#857352'); L(13, 5, 4, 1, '#c8b38b');
@@ -13588,7 +13669,6 @@ function provIcon(ctx, s, T, done) {
     for (let i = 0; i < 5; i++) R(-6 + i * 2, 4 + i, 15, 1, 'rgba(0,0,0,.09)'); }      // and its shadow, lying away to the south-east
   if (!seaCave && !pier) R(-7, 3, 15, 2, 'rgba(0,0,0,.22)');
   const k = s.kind, tr = s.tier || 1;
-  const pick = (n, list) => list[Math.floor(v(n) * list.length) % list.length];
   if (k === 'tale' || k === 'vault') {      // (a story, and the cellar the main story leads to: a flag at the landmark it stands at)
     const wv = provFlap(s.x, s.y, T);
     if (s.waiting) { const up = Math.sin(T * 3) > 0.2 ? 1 : 0, bob = Math.sin(T * 2) > 0 ? 1 : 0;
@@ -13623,21 +13703,7 @@ function provIcon(ctx, s, T, done) {
   }
   else if (k === 'battlefield') { R(-6, -6, 3, 9, '#c9c3ae'); R(-7, -7, 5, 1, '#e4dfcd'); R(1, -2, 3, 5, '#c9c3ae'); R(5, -4, 3, 7, '#b5af9b'); R(-2, 2, 6, 2, '#b5af9b'); R(-1, -10, 1, 9, '#5a4326'); R(0, -10, 4, 3, '#7e241c'); R(-5, 4, 3, 1, '#efe8d8'); }
   else if (k === 'barrow') { for (let i = 0; i < 6; i++) R(-9 + i, -1 - i, 18 - i * 2, 1, i < 2 ? '#5f7f3f' : '#6f8f48'); R(-9, 0, 18, 3, '#5f7f3f'); R(-2, -1, 4, 4, '#1a1410'); R(-3, -2, 6, 1, '#c9c3ae'); for (const ox of [-11, -7, 7, 10]) R(ox, 1, 2, 4, '#a8a290'); }
-  else if (k === 'shrine') return provWildShrine(ctx, s, R, sd, v, T, done, flip);
-  else if (k === 'vow') {
-    const fl = pick(1, ['#e2702a', '#f0e0a0', '#7fd0c8']);
-    R(-8, -8, 16, 10, '#744633'); R(-3, -6, 6, 8, '#432419');
-    for (const u of [-8, -4, 2, 6]) {
-      R(u, -8, 2, 10, '#d09c67'); R(u, -8, 1, 10, '#fff5cf');
-      R(u - 1, -8, 4, 1, '#ffdf9a'); R(u - 1, 1, 4, 1, '#ffe9b1');
-    }
-    for (let j = 0; j < 3; j++) R(-8 - j, 2 + j, 16 + j * 2, 1, j === 1 ? '#a8734c' : '#ffefbe');
-    for (let j = 0; j < 5; j++) {
-      R(-10 + j * 2, -10 - j, 20 - j * 4, 2, '#bc3818');
-      R(-9 + j * 2, -9 - j, 18 - j * 4, 1, '#ffc769');
-    }
-    R(-1, -1, 2, 2, fl); R(-1, -2, 1, 1, '#f5c04a'); R(5, -1, 2, 2, '#8a2a20');
-  }
+  else if (k === 'shrine' || k === 'vow') return provWildShrine(ctx, s, R, sd, v, T, done, flip);
   else if (k === 'cache') { for (let i = -4; i <= 4; i++) { R(i, i, 2, 2, '#8a2a20'); R(i, -i, 2, 2, '#8a2a20'); } }
   else if (k === 'herb') { R(-1, -2, 2, 6, '#3f6a2a'); R(-4, -5, 3, 3, '#7fbf6a'); R(1, -6, 3, 3, '#7fbf6a'); R(-1, -8, 2, 2, '#c9e8a0'); }
   else if (k === 'hermit') return provHermitSite(ctx, s, R, sd, v, T, done, flip);
@@ -13683,7 +13749,7 @@ function provIcon(ctx, s, T, done) {
     const flag = (ox, oy, c) => { R(ox, oy + wv, 3, 3, c); R(ox + 3, oy + 1 - wv, 2, 2, shade(c, 0.85)); };
     // ---- what every site of a kind has in common: how dangerous it is, the country it lies in, the hour, who is there ----
     const reg = wildRegion(s.x, s.y), nightNow = typeof provDark === 'function' ? provDark() : 0, lit2 = nightNow > 0.3;
-    const hostile2 = k === 'chief' || k === 'bounty', homely2 = ['deserter', 'master'].includes(k) || !['lair', 'chief', 'bounty', 'battlefield', 'barrow', 'vow', 'cache', 'herb'].includes(k) && !k.startsWith('errand');
+    const hostile2 = k === 'chief' || k === 'bounty', homely2 = ['deserter', 'master'].includes(k) || !['lair', 'chief', 'bounty', 'battlefield', 'barrow', 'cache', 'herb'].includes(k) && !k.startsWith('errand');
     const glowAt = (ox, oy, r) => provGlow(ctx, s.x + (flip ? -ox : ox), s.y + oy, r, '255,170,80', 0.07);
     const dayK = clamp((0.36 - nightNow) / 0.22, 0, 1), byDay = f => { if (dayK <= 0) return; const was = ctx.globalAlpha; ctx.globalAlpha = was * dayK; f(); ctx.globalAlpha = was; };      // (whoever is about by day: lost in the dusk by degrees, as at the landmarks)
     const fig = (ox, oy, tunic, spear) => { R(ox, oy + 1, 3, 1, 'rgba(0,0,0,.22)'); R(ox, oy - 5, 2, 2, '#d9a57c'); R(ox, oy - 6, 2, 1, '#3a2a1c'); R(ox, oy - 3, 2, 3, tunic); R(ox, oy, 1, 1, '#3a2a1c'); R(ox + 1, oy, 1, 1, '#3a2a1c'); if (spear) { R(ox + 2, oy - 8, 1, 9, '#6b4f2c'); R(ox + 2, oy - 9, 1, 1, '#c1c7cc'); } };
@@ -13703,10 +13769,6 @@ function provIcon(ctx, s, T, done) {
       for (let q = 0; q < 1 + tr; q++) { const fx = -14 + Math.floor(v(50 + q) * 28), fy = 4 + Math.floor(v(60 + q) * 4); R(fx, fy, 3, 2, q % 2 ? '#b5af9b' : '#c9c3ae'); R(fx, fy, 3, 1, '#e4dfcd'); }      // the greater it was, the further its stones lie
       if (tr >= 4) { R(-14, -3, 2, 7, '#c9c3ae'); R(-14, -3, 1, 7, '#e4dfcd'); R(-15, -4, 4, 1, '#d9d2bd'); R(12, -1, 2, 5, '#b5af9b'); R(11, -2, 4, 1, '#c9c3ae'); }
       if (lit2 && k !== 'battlefield' && v(70) > 0.5) { ctx.globalAlpha = 0.5 + 0.3 * Math.sin(T * 1.4 + sd); R(-1, 0, 2, 2, '#b8d8ff'); ctx.globalAlpha = 1; }                                             // and after dark, sometimes, a light in it that is not a lamp
-    } else if (k === 'vow') {
-      if (Math.floor(T * 0.03 + v(71) * 4) % 3 === 0) fig(beat(-10, -5, 0.04), 5, '#f1ead8');      // a priest, some of the time
-      if (lit2) glowAt(0, 0, 11);
-      for (let q = -9; q <= 8; q += 5) R(q, 6, 3, 1, '#c9c3ae');
     } else if (homely2) {
       // people who live there: a fence round the back of it, somebody about by day, the window lit at night
       for (const px of [-14, -12, -10, 10, 12, 14]) R(px, -3 + Math.abs(Math.abs(px) - 12), 1, 4, '#6b4f2c'); R(-14, -1, 5, 1, '#8a6a3a'); R(10, -1, 5, 1, '#8a6a3a');
@@ -13719,8 +13781,6 @@ function provIcon(ctx, s, T, done) {
       if (tr >= 2) tent(-22, 5, c3); if (tr >= 3) tent(22, 6, shade(c3, 0.92)); if (tr >= 4) { tent(-28, 1, shade(c3, 0.86)); R(26, -3, 6, 5, '#6a5a44'); R(25, -5, 8, 2, '#4a4038'); R(28, -1, 2, 3, '#1a1410'); }      // and at the last a store, built to stay
       if (tr >= 5) { tent(30, 6, c3); R(-34, 2, 1, 6, '#3a2a1c'); R(-35, 0, 3, 2, '#efe8d8'); }
       for (let q = 0, n = Math.min(3, tr - 1); q < n; q++) { const hx = 17 + q * 7 - (tr >= 3 ? 34 + q * 14 : 0), hy = 9 + (q % 2), c = ['#6f5a48', '#8a6a4a', '#b8a890'][q % 3], tl = Math.sin(T * 3 + q + sd) > 0.5 ? 1 : 0; R(hx - 1, hy + 3, 7, 1, 'rgba(0,0,0,.2)'); R(hx, hy, 5, 3, c); R(hx + 4, hy - 2, 2, 3, c); R(hx - 1, hy + tl, 1, 2, '#3a2a22'); R(hx + 1, hy + 3, 1, 1, '#3a2a22'); R(hx + 3, hy + 3, 1, 1, '#3a2a22'); }      // their horses, picketed: one for every rank of danger past the first
-    } else if (k === 'vow') {
-      const hp = Math.floor(T * 0.8 + sd) % 3; R(-4 + hp * 3, -9, 1, 1, '#f4f4f0'); R(2 - hp, -9, 1, 1, '#f4f4f0'); R(-16, 3, 1, 5, '#4a3320'); R(-18, -1, 5, 5, '#3f6844'); R(-17, -3, 3, 2, '#2f5234'); R(15, 4, 1, 4, '#4a3320'); R(13, 0, 5, 5, '#3f6844'); R(14, -2, 3, 2, '#2f5234');      // doves on its roof, a dark tree to either side
     } else if (homely2) {
       const tl = Math.sin(T * 7 + sd) > 0 ? 1 : 0; R(-8, 6, 3, 2, '#7a6a52'); R(-5, 5, 2, 2, '#7a6a52'); R(-9, 5 + tl, 1, 2, '#7a6a52');                                              // a dog by the door
       R(16, 6, 4, 2, '#e8e2d2'); R(19, 5, 2, 2, '#e8e2d2'); R(16, 8, 1, 1, '#3a2a1c'); R(19, 8, 1, 1, '#3a2a1c'); R(20, 4, 1, 1, '#8a8478');                                           // a goat on a tether
@@ -13738,8 +13798,6 @@ function provIcon(ctx, s, T, done) {
       const tw = Math.floor(T * 3 + sd) % 5; if (tw < 2) { R(-1 + tw * 2, -1 + tw, 1, 1, '#fff0b0'); R(-2 + tw * 2, -1 + tw, 3, 1, 'rgba(255,240,176,.4)'); }      // something in it catching the light
     } else if (k === 'herb') {
       for (let q = 0; q < 2; q++) { const an = T * 1.5 + q * 3 + sd; R(Math.round(Math.cos(an) * 6), -4 + Math.round(Math.sin(an * 1.3) * 3), 1, 1, q ? '#f4f4f0' : '#e8c040'); }
-    } else if (k === 'vow') {
-      R(-20, -2, 1, 9, '#4a3320'); R(-22, -6, 5, 5, '#4c7f38'); for (let q = 0; q < 4; q++) R(-22 + q, -3 + (q % 2) + (wv && q % 2 ? 1 : 0), 1, 2, ['#c23b2e', '#f1ead8', '#c9a21e', '#2f6db8'][q]);      // a tree hung with what people have promised
     }
     if (lit2 && (k === 'battlefield' || k === 'barrow')) provWanderingDead(ctx, R, sd, T);
     if (wildTile(s.x, s.y) === T_FOREST) for (const [sx2, sy2] of [[-19, 7], [17, 9], [-14, -7], [24, -2]]) { R(sx2, sy2, 3, 2, '#6b4f2c'); R(sx2, sy2, 3, 1, '#c9a763'); }      // in a wood: the stumps of what was cut to make room
@@ -13755,7 +13813,6 @@ function provIcon(ctx, s, T, done) {
     else if (k === 'bounty') { flag(5, -8, '#c23b2e'); fire(-8, 4); R(-4, 0, 2, 4, 'rgba(0,0,0,.14)'); }
     else if (k === 'battlefield') { flag(0, -10, '#7e241c'); R(-8, 3, 4, 1, '#efe8d8'); R(4, 4, 3, 1, '#c1c7cc'); R(-3, 3, 1, 2, '#5a4326'); const hp = Math.floor(T * 0.5 + sd) % 2; R(6 + hp * 2, -5, 2, 1, '#1c1310'); R(-6, -8, 2, 1, '#1c1310'); }
     else if (k === 'barrow') { for (let i = 1; i < 6; i += 2) R(-7 + i, -1 - i, 6, 1, '#86a85a'); R(4, -4, 4, 4, 'rgba(0,0,0,.14)'); R(-3, -1, 1, 4, '#c9c3ae'); R(2, -1, 1, 4, '#8f8876'); R(-5, -4, 1, 1, '#f4f4f0'); R(5, -2, 1, 1, '#f2e6a0'); R(-1, -8, 2, 3, '#a8a290'); R(-1, -8, 1, 3, '#cfc9b6'); }
-    else if (k === 'vow') { R(-7, 3, 14, 1, '#b5af9b'); R(-6, -7, 12, 1, '#f0ead8'); R(3, -5, 3, 6, 'rgba(0,0,0,.10)'); R(-1, -1 - fl, 2, 1 + fl, '#f5c04a'); R(-8, 1, 2, 3, '#b8703c'); R(-8, 1, 2, 1, '#d08a54'); R(7, 2, 2, 2, '#b8703c'); R(-4, 4, 2, 1, '#c23b2e'); R(2, 4, 2, 1, '#f2e6a0'); }      // the lamp alight, jars and flowers left on the step
     else if (k === 'cache') { R(-5, 3, 10, 2, '#7a5a34'); R(-5, 3, 10, 1, '#94703f'); R(-2, 1, 4, 2, '#8a8478'); R(-2, 1, 4, 1, '#a39c88'); R(6, -4, 1, 8, '#6b4f2c'); R(5, 3, 3, 2, '#8f8a84'); }      // turned earth, a stone set on it, and a spade left standing
     else if (k === 'herb') { R(-5 + wv, -6, 2, 1, '#9fd88a'); R(2 - wv, -7, 2, 1, '#9fd88a'); R(-6, 3, 3, 2, '#5f9a4a'); R(4, 2, 3, 2, '#5f9a4a'); R(-5, 2, 1, 1, '#e8a0c0'); R(5, 1, 1, 1, '#f2e6a0'); R(-1, -9, 2, 1, '#e8f4c8'); }
     else if (k === 'deserter') { puff(1, -6, 2); flag(7, -4, '#8a2a20'); R(2, -1, 2, 4, 'rgba(0,0,0,.12)'); R(-8, 2, 3, 1, '#c9a763'); }

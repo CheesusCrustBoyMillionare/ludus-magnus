@@ -6760,6 +6760,122 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Shore shrines: the roof and olive hold still for the outline and snow, with a gap for the priest', () => drawingGame()(function () {
+  newGame();
+  const s = siteById('vow'), lit = prov.lit, gust = prov.gustNow;
+  try {
+    prov.lit = null;
+    const slip = (t, flip, done) => {
+      const blocks = [];
+      prov.gustNow = t % 2;
+      provWildShrine({}, s, (x, y, w, h, c) => {
+        const u = flip ? -x - w : x;
+        assert(u >= -30 && u + w <= 30 && y >= -19 && y + h <= 8);
+        assert(u + w <= -5 || u > 5 || y > -15, 'clear of the quest mark');
+        if (c[0] === '#') assert(u + w <= 12 || u >= 21, 'no snow over the priest');
+        blocks.push([u, y, w, h, c]);
+      }, 0, () => 0.5, t, done, flip);
+      assert(blocks.some(b => b[4] === '#155669') && blocks.some(b => b[4] === '#17382c'));
+      assert(!blocks.some(b => b[4] === '#e61722' || b[4] === '#ff3824'));
+      return JSON.stringify(blocks);
+    };
+    for (const done of [false, true]) assert(slip(0, false, done) === slip(7.45, true, done));
+    assert(slip(0, true, false) !== slip(0, true, true));
+  } finally { prov.lit = lit; prov.gustNow = gust; }
+}));
+
+test('Shore shrines: the two red hangings stay pinned and their hems swing clear of the flame', () => drawingGame()(function () {
+  const hems = [new Set(), new Set()];
+  for (const gust of [0, 1]) for (let i = 0; i < 128; i++) {
+    const pins = [], red = [0, 0], ends = [];
+    provVowCloth((x, y, w, h, c) => {
+      assert(x >= -8 && x + w <= 9 && y >= -8 && y + h <= 0);
+      assert(x + w <= -3 || x >= 4);
+      const side = x > 0 ? 1 : 0;
+      if (c === '#ffe398') pins.push(x, y);
+      if (c === '#e61722') red[side]++;
+      if (c === '#ffb833') { hems[side].add(x); ends.push(y); }
+    }, { x: 605 }, i / 12, { gust });
+    assert(pins.join() === '-7,-8,5,-8' && ends.join() === '-2,-2');
+    assert(red.every(n => n > 0));
+  }
+  assert(hems.every(e => e.size === 3));
+}));
+
+test('Shore shrines: the four ties move in the wind and the kept vow adds a fifth', () => drawingGame()(function () {
+  const tips = new Set();
+  for (const done of [false, true]) for (const gust of [0, 1]) for (let i = 0; i < 64; i++) {
+    const ties = [];
+    let red = 0;
+    provVowTree((x, y, w, h, c) => {
+      if (c === '#ffdf87') ties.push(x, y);
+      if (c === '#ff3824') {
+        red++;
+        if (y === -3 && x <= -21) tips.add(x);
+      }
+    }, { x: 605 }, i / 8, { gust }, false, done);
+    assert(ties.join() === '-25,-8,-22,-7,-17,-9,-14,-9' + (done ? ',-20,-4' : ''));
+    assert(red === (done ? 11 : 6));
+  }
+  assert(tips.size > 2);
+}));
+
+test('Shore shrines: doves and the lamp stay after the visit and the priest leaves at dusk', () => drawingGame()(function () {
+  newGame();
+  const s = siteById('vow'), lit = prov.lit, dark = provDark, person = vilPerson, doves = provShrineDoves;
+  const ctx = { globalAlpha: 0.8, fillRect() {} };
+  try {
+    for (const done of [false, true]) for (const night of [false, true]) {
+      provDark = () => night ? 0.85 : 0;
+      let visits = 0, birds = 0;
+      vilPerson = (c, x, y) => { assert(x >= s.x + 15 && x <= s.x + 16 && y === s.y + 6); visits++; };
+      provShrineDoves = (L, t, asleep) => { assert(asleep === night); birds++; doves(L, t, asleep); };
+      for (let i = 0; i < 64; i++) {
+        prov.lit = [];
+        provIcon(ctx, s, i / 2, done);
+        assert(ctx.globalAlpha === 0.8 && birds === i + 1);
+        assert(prov.lit.length === (night ? 3 : 0));
+        if (night) assert(prov.lit[0] === s.x && prov.lit[1] === s.y - 4);
+      }
+      assert(done || night ? visits === 0 : visits > 0 && visits < 64);
+    }
+  } finally { prov.lit = lit; provDark = dark; vilPerson = person; provShrineDoves = doves; }
+}));
+
+test('Shore shrines: postponing the vigil leaves the marker up and either offering keeps the vow', () => drawingGame()(function () {
+  const tree = provVowTree, lit = prov.lit, dark = provDark;
+  const ctx = { globalAlpha: 1, fillRect() {} };
+  try {
+    provDark = () => 0.85;
+    for (const choice of [0, 1]) {
+      newGame();
+      G.tally.wins = 1; G.denarii = 10000;
+      const g = G.roster[0];
+      g.quest = { id: 'shrine', since: G.day };
+      assert(wildEnter());
+      const s = siteById('vow');
+      wildMark(s.id); wildMap().seen[s.id] = true;
+      const picture = done => {
+        const before = JSON.stringify(G);
+        let kept;
+        provVowTree = (L, site, t, air, still, paid) => { kept = paid; tree(L, site, t, air, still, paid); };
+        prov.lit = [];
+        provIcon(ctx, s, 3, siteDone(s));
+        assert(siteShown(s) && siteDone(s) === done && kept === done && prov.lit.length === 3);
+        assert(JSON.stringify(G) === before);
+      };
+      assert(wildVisit(s)); answerEvent(1);
+      assert(wildMap().marks[s.id] && g.quest);
+      picture(false);
+      assert(wildVisit(s)); answerEvent(0);
+      assert(G.pendingEvent.id === 'questShrine' && !wildMap().marks[s.id]);
+      answerEvent(choice);
+      assert(!g.quest && g.grateful && g.traits.includes(choice ? 'atpeace' : 'blessed'));
+      picture(true);
+    }
+  } finally { provVowTree = tree; prov.lit = lit; provDark = dark; }
+}));
+
 test('Slaver camps: the two ridges and both enclosures hold still for the ink and snow', () => drawingGame()(function () {
   newGame();
   const lit = prov.lit, gust = prov.gustNow, s = { id: 'slavers', x: 1725, y: 1415 };
