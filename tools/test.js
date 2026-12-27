@@ -6760,6 +6760,129 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Footpad fires: only the lean-to takes snow and ink, with sailcloth at the shore', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit;
+  prov.lit = null;
+  try {
+    for (const shore of [false, true]) for (const flip of [false, true]) {
+      const s = { x: 605, y: shore ? 1275 : 955 }, dots = new Map(), at = (x, y) => dots.get(x + y * 64);
+      const R = (x, y, w, h, c) => {
+        const left = flip ? -x - w : x;
+        assert(left >= -24 && left + w <= -3 && y >= -11 && y + h <= 7 && w > 0 && h > 0);
+        for (let j = y; j < y + h; j++) for (let i = left; i < left + w; i++) dots.set(i + j * 64, c);
+      };
+      provFootpadsFire({}, s, R, R, 0, () => 0.3, 0, false, flip);
+      assert(at(-14, -6) === (shore ? '#658795' : '#be7240'));
+      assert(at(-17, -2) === '#e5c997' && at(-18, 3) === '#fff1a0' && at(-9, 2) === '#ffbc69');
+    }
+  } finally { prov.lit = lit; }
+}));
+
+test('Footpad fires: rain shortens the flame, wind bends it and the sparks die short of the watch', () => drawingGame()(function () {
+  const s = { x: 465, y: 1015 };
+  function watch(air, t) {
+    let top = 10, right = -10, sparks = 0, smoke = 0;
+    const ctx = { fillRect(x, y, w, h) {
+      assert(w > 0 && h > 0 && y + h <= s.y + 4);
+      top = Math.min(top, y - s.y);
+      right = Math.max(right, x + w - 1 - s.x);
+    } };
+    provFootpadHearth(ctx, (x, y, w, h, c) => {
+      if (c === '#ffbd42') { assert(x < 8); sparks++; }
+      if (c.startsWith('rgba(')) smoke++;
+    }, s, t, air, false);
+    assert(smoke === 3);
+    return { top, right, sparks };
+  }
+  let bent = 0;
+  for (let i = 0; i < 160; i++) {
+    const dry = watch({ gust: 0, rain: 0 }, i / 20), wet = watch({ gust: 0, rain: 1 }, i / 20);
+    assert(dry.sparks && !wet.sparks && wet.top > dry.top);
+    if (watch({ gust: 1, rain: 0 }, i / 20).right > dry.right) bent++;
+  }
+  assert(bent > 80);
+}));
+
+test('Footpad fires: the torch follows the lookout at dusk and the hearth stays in its ring', () => drawingGame()(function () {
+  newGame();
+  const s = { x: 605, y: 955 }, lit = prov.lit, dark = provDark, ctx = { globalAlpha: 1, fillRect() {} };
+  try {
+    for (const night of [false, true]) {
+      provDark = () => night ? 0.85 : 0;
+      const steps = new Set();
+      for (let i = 0; i < 160; i++) {
+        let shaft, tip, torch;
+        const R = (x, y, w, h, c) => {
+          if (c === '#59331d') shaft = x;
+          if (c === '#f0e8d9') tip = x;
+          if (c === '#ffd957') torch = x;
+        };
+        prov.lit = [];
+        provFootpadsFire(ctx, s, R, R, 0, () => 0.4, i / 20, false, false);
+        if (night) {
+          assert(torch === shaft && !tip && prov.lit.length === 6);
+          const [x, y, r, tx, ty, tr] = prov.lit;
+          assert(x === s.x + 1 && y === s.y + 2 && r === 13);
+          assert(tx === s.x + shaft && (ty === s.y - 7 || ty === s.y - 8) && tr === 7);
+        } else assert(tip === shaft && !torch && !prov.lit.length);
+        steps.add(shaft);
+      }
+      assert(steps.size === 10 && steps.has(9) && steps.has(23));
+    }
+  } finally { prov.lit = lit; provDark = dark; }
+}));
+
+test('Footpad fires: embers fade first, then the smoke, and the crow takes the burnt crossbar', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), s = { id: 's35', x: 605, y: 955 }, lit = prov.lit;
+  G.day = 14;
+  try {
+    for (const still of [false, true]) for (let age = 0; age <= 5; age++) {
+      M.done[s.id] = G.day - age;
+      prov.lit = still ? null : [];
+      let smoke = 0, coal = 0, crow = 0, bar = 0;
+      const F = (x, y, w, h, c) => {
+        assert(x >= -24 && x + w <= 25 && y >= -13 && y + h <= 7);
+        if (c.startsWith('rgba(80,69,65,')) smoke++;
+        if (c === '#ffca50' || c === '#da5c23') coal++;
+        if (c === '#191720') { assert(y + h <= -4); crow++; }
+        if (c === '#231b1c' && y === -4) bar++;
+      };
+      provFootpadsFire({}, s, () => assert(false), F, 0, () => 0, 1.25, true, false);
+      assert(bar === 1 && (!prov.lit || !prov.lit.length));
+      assert(coal === (!still && age <= 1 ? 3 : 0) && smoke === (!still && age <= 3 ? 3 : 0));
+      assert(!!crow === (!still && age > 3));
+    }
+  } finally { prov.lit = lit; }
+}));
+
+test('Footpad fires: only tier one camps use the marker at all five sites before and after clearing', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), old = M.seed, draw = provFootpadsFire, sites = new Set();
+  const ctx = { globalAlpha: 1, fillRect() {} };
+  let shown;
+  provFootpadsFire = (...a) => { shown = a[7]; draw(...a); };
+  try {
+    for (let seed = 1; seed <= 10; seed++) {
+      M.seed = seed;
+      for (const s of wildSites()) if (s.kind === 'lair' || s.kind === 'camp') {
+        const camp = s.kind === 'camp' && s.tier === 1;
+        shown = null;
+        provIcon(ctx, s, 7, siteDone(s));
+        assert(shown === (camp ? siteDone(s) : null), s.name);
+        if (camp && !sites.has(s.id)) {
+          assert(s.name === SITE_NAMES.camp[0] && !shown);
+          sites.add(s.id); siteFinish(s.id);
+          provIcon(ctx, s, 7, siteDone(s));
+          assert(shown === true);
+        }
+      }
+    }
+    assert(sites.size === 5);
+  } finally { M.seed = old; provFootpadsFire = draw; }
+}));
+
 test('Killing ground: the horns and the five ribs stay in view as the grass grows over the kill', () => drawingGame()(function () {
   const lit = prov.lit;
   prov.lit = null;
