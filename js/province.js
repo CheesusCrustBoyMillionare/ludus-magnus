@@ -10583,6 +10583,18 @@ function provDial(ctx, x, y) {
   ctx.fillStyle = '#24140e'; for (let i = 1; i < 4; i++) ctx.fillRect(x + 64 + 7 * i, y + 22, 1, 2);
 }
 
+// A story can lead to the very place an errand or another story
+// has marked. Give each a place in the row, but leave the march,
+// the names and the mouse at the landmark they have in common.
+function provStoryRow(s, sites, chart) {
+  const flag = p => p.kind === 'tale' || p.kind.startsWith('errand');
+  if (!flag(s)) return null;
+  const row = sites.filter(p => p.x === s.x && p.y === s.y && flag(p) && (chart ? wildMap().seen[p.id] : siteShown(p)));
+  if (row.length < 2 || !row.some(p => p.kind === 'tale')) return null;
+  const i = row.indexOf(s), half = 11 * (chart ? 2.5 : 1);
+  return i < 0 ? null : { dx: (2 * i - row.length + 1) * half, extra: (row.length - 1) * half };
+}
+
 // Count back from the destination so the studs stay put as the column passes them.
 // Lay the order over the parchment as well. The survey stops at the hollow studs.
 function provMarchInk(ctx, T, draw, inView, sites) {
@@ -10623,7 +10635,10 @@ function provMarchInk(ctx, T, draw, inView, sites) {
   if (seen) {
     if (place.kind === 'barrow') span = 34;
     else if (place.kind === 'cache' || place.kind === 'herb' || place.kind === 'bounty') span = 31;
-    else if (place.kind.startsWith('errand')) span = 17;
+    else if (place.kind.startsWith('errand') || place.kind === 'tale') {
+      const row = provStoryRow(place, sites, false);
+      span = 17 + (row ? row.extra : 0);
+    }
   }
   const r = span + (Math.sin(T * 5) > 0 ? 1 : 0), h = place ? 10 : r;
   const cy = y - (place ? 6 : 0);
@@ -14817,14 +14832,26 @@ function provErrandSeal(R, kind) {
   }
 }
 
-// A pennon pegged into a few stones at the landmark. Only the post
-// and the stones are still enough for snow to settle on them.
-function provErrandFlag(ctx, s, R, T, flip) {
+// The gold and blue flags are pegged into the same few stones.
+function provFlagPost(R) {
   R(-9, 3, 16, 2, 'rgba(0,0,0,.22)'); R(-8, 2, 11, 2, 'rgba(0,0,0,.25)');
   R(-8, -14, 2, 17, '#391b10'); R(-8, -13, 1, 15, '#ba6b2b');
   R(-9, -15, 4, 2, '#512319'); R(-8, -15, 2, 2, '#ffad28'); R(-8, -15, 1, 1, '#fff7a8');
   R(-9, 1, 8, 3, '#3c2824'); R(-8, 0, 4, 3, '#846854'); R(-8, 0, 4, 1, '#ffdb91');
   R(-9, 2, 4, 1, '#b69974'); R(-4, 1, 2, 2, '#c3a578'); R(-2, 3, 3, 1, '#6c4d34');
+}
+
+function provFlagLamp(ctx, s, R, T, flip) {
+  // A little oil lamp tied to the post guides the last travellers in.
+  R(-7, -3, 5, 1, '#5a2b15'); R(-6, -2, 3, 3, '#542116');
+  if (provDark() > 0.3) {
+    provGlow(ctx, s.x + (flip ? 4 : -5), s.y - 1, 8, '255,147,41', 0.09);
+    R(-6, -2, 3, 2, '#ff7913'); R(-5, -2, 1, 2, Math.sin(T * 13) > 0 ? '#fffdb3' : '#ffda37');
+  } else R(-5, -2, 1, 2, '#ffb841');
+}
+
+function provErrandFlag(ctx, s, R, T, flip) {
+  provFlagPost(R);
   if (prov.lit === null) return;
 
   const gust = prov.gustNow || 0, wind = provWind(s.x, s.y, T, gust);
@@ -14841,12 +14868,67 @@ function provErrandFlag(ctx, s, R, T, flip) {
     R(x, y - half, 1, half * 2 + 1, i < 2 ? '#ef9310' : '#ffc41b');
     R(x, y - half, 1, 1, i < 2 ? '#ffcd42' : '#fff28d');
   }
-  // A little oil lamp tied to the post guides the last travellers in.
-  R(-7, -3, 5, 1, '#5a2b15'); R(-6, -2, 3, 3, '#542116');
-  if (provDark() > 0.3) {
-    provGlow(ctx, s.x + (flip ? 4 : -5), s.y - 1, 8, '255,147,41', 0.09);
-    R(-6, -2, 3, 2, '#ff7913'); R(-5, -2, 1, 2, Math.sin(T * 13) > 0 ? '#fffdb3' : '#ffda37');
-  } else R(-5, -2, 1, 2, '#ffb841');
+  provFlagLamp(ctx, s, R, T, flip);
+}
+
+// At the first meeting somebody calls out. The little blue sign above
+// the speaker is the colour of the flag at the next place.
+function provStorySpeaker(s, R, T) {
+  const old = ['giant', 'sweeper', 'brennus'].includes(s.tale), soldier = s.tale === 'watch';
+  const gown = ['miller', 'giant', 'oak', 'cook'].includes(s.tale);
+  const ink = '#2a1820', hair = old ? '#ded1af' : '#54291e', skin = '#efa663';
+  R(-5, 3, 11, 2, 'rgba(0,0,0,.24)');
+  R(-2, 1, 2, 3, ink); R(1, 1, 2, 3, ink);
+  R(-3, -3, 6, 5, ink); R(-2, -4, 5, 6, ink);
+  R(-2, -3, 4, 5, '#523672'); R(-1, -3, 3, 4, '#9457a4');
+  if (gown) {
+    R(-3, 0, 6, 3, ink); R(-2, 0, 4, 2, '#6f3983'); R(-1, 0, 2, 2, '#c36cb0');
+  } else R(-2, 0, 4, 1, '#482635');
+  R(-2, -3, 3, 1, '#fece62'); R(1, -2, 1, 1, '#ffedac');
+  R(-2, -8, 4, 5, ink); R(-3, -7, 6, 3, ink);
+  R(-2, -7, 4, 2, hair); R(-1, -6, 3, 3, skin);
+  R(-1, -6, 2, 1, '#ffdc93'); R(1, -5, 1, 1, ink);
+  if (gown) R(-2, -5, 1, 2, hair);
+  if (soldier) {
+    R(-3, -7, 6, 2, '#62442b'); R(-2, -7, 4, 1, '#ffd57e'); R(-1, -8, 2, 1, '#cf3720');
+  }
+  if (prov.lit === null) return;
+  const wave = Math.sin(T * 3), x = wave > 0.7 ? 4 : 5, y = wave > 0 ? -6 : -4;
+  R(2, -3, 4, 3, ink); R(x - 1, y - 1, 3, -1 - y, ink);
+  R(2, -3, 2, 1, '#b372b5'); R(3, -2, 2, 1, skin);
+  R(4, -3, 1, 1, skin); R(x, y, 1, -2 - y, skin); R(x, y, 1, 1, '#ffe59c');
+  // On a march the main story already puts a gold sign over its speaker.
+  if (!prov.big && wildMap().marks[s.id]) return;
+  const top = Math.sin(T * 2) > 0 ? -16 : -15;
+  R(-3, top, 6, 7, '#111b38'); R(-2, top + 1, 4, 5, '#2457a1');
+  R(-1, top + 1, 2, 3, '#fff6ac'); R(-1, top + 5, 2, 1, '#ffbe27');
+}
+
+// The sealed roll stays legible while the two ends of the cloth
+// stream past it. A red lower tie goes with the skulls under the name.
+function provStoryFlag(ctx, s, R, T, flip) {
+  if (s.waiting) return provStorySpeaker(s, R, T);
+  provFlagPost(R);
+  if (prov.lit === null) return;
+  const ink = '#101933', blue = '#1860b8', light = '#81d5ff';
+  R(-6, -14, 11, 11, ink); R(-6, -13, 10, 9, blue);
+  R(-6, -13, 10, 1, light); R(-6, -5, 10, 1, '#11377f');
+  R(-6, -12, 1, 7, '#398fee'); R(3, -12, 1, 7, '#12428c');
+  R(-4, -12, 7, 7, '#163358'); R(-5, -12, 8, 2, '#ffe094');
+  R(-4, -12, 6, 1, '#fffbe4'); R(-4, -11, 6, 5, '#fff1bd');
+  R(-3, -10, 4, 1, '#986239'); R(-3, -8, 2, 1, '#b97945');
+  R(-5, -7, 7, 2, '#ffda88'); R(-4, -7, 6, 1, '#fffbe2');
+  R(0, -7, 2, 3, '#b51924'); R(0, -7, 1, 1, '#ff5422');
+  const gust = prov.gustNow || 0, wind = provWind(s.x, s.y, T, gust);
+  for (let i = 0; i < 6; i++) {
+    const x = 4 + i, h = 4 - Math.floor(i / 2);
+    const dy = Math.round((1 - (gust + wind) * 0.5 + Math.sin(T * 5 + s.y - i * 0.6) * (1 + wind * 0.45)) * (i + 1) / 6);
+    const top = -13 + dy, foot = -4 + dy;
+    R(x, top - 1, 1, h + 2, ink); R(x, top, 1, h, blue); R(x, top, 1, 1, light);
+    R(x, foot - h - 1, 1, h + 2, ink); R(x, foot - h, 1, h, s.danger ? '#c52921' : '#224997');
+    R(x, foot - h, 1, 1, s.danger ? '#ff7741' : '#408fe1');
+  }
+  provFlagLamp(ctx, s, R, T, flip);
 }
 
 function provIcon(ctx, s, T, done) {
@@ -14857,6 +14939,7 @@ function provIcon(ctx, s, T, done) {
   const R = (x, y, w, h, c) => G2(x, y, w, h, gone ? ashOf(c, x, y) : c[0] === '#' ? shade(c, hue) : c);
   const sd = sd0, v = n => ((sd * (n * 2 + 3) * 7919) % 1000) / 1000;
   if (s.kind.startsWith('errand')) return provErrandFlag(ctx, s, R, T, flip);
+  if (s.kind === 'tale') return provStoryFlag(ctx, s, R, T, flip);
   if (s.kind === 'hamlet') return provHiddenHamlet(ctx, s, R, sd, v, T, done, flip);
   if (s.kind === 'healer') return provHealerSite(ctx, s, R, sd, v, T, done, flip);
   if (s.kind === 'merchant') return provMerchantSite(ctx, s, R, sd, v, T, done, flip);
@@ -14875,18 +14958,14 @@ function provIcon(ctx, s, T, done) {
   if (!gone && !seaCave && !pier) { const kk = s.kind, gc = kk === 'camp' || kk === 'bounty' ? '120,96,60' : kk === 'lair' ? '70,58,34' : kk === 'ruin' || kk === 'shrine' || kk === 'vow' ? '200,192,170' : '150,126,82';
     const bare = prov.landSe === 3 ? 1 - 0.75 * Math.min(1, (prov.white || 0) * 1.5) : 1;      // (under snow the ground about it is white with the rest: only a little of it shows, where it is walked on)
     const rg0 = wildRegion(s.x, s.y), gc2 = rg0 === 'The Salt Shore' ? '226,208,156' : rg0 === 'The High Fells' ? '226,230,238' : rg0 === 'Blackmere' ? '52,76,66' : rg0 === 'The Quarry Hills' && gc === '150,126,82' ? '206,196,168' : gc;
-    if (kk !== 'tale' && kk !== 'vault') for (let dy = -6; dy <= 6; dy++) { const w = Math.round(20 * Math.sqrt(1 - (dy * dy) / 43)); R(-w, 3 + dy, w * 2, 1, `rgba(${gc2},${(0.16 * bare).toFixed(3)})`); }
-    if (kk !== 'tale' && kk !== 'vault') for (let dy = -5; dy <= 5; dy++) { const w = Math.round(17 * Math.sqrt(1 - (dy * dy) / 30)) + (((sd0 >> (dy + 5)) & 1) ? 1 : -1); R(-w, 3 + dy, w * 2, 1, `rgba(${gc},${(0.3 * bare).toFixed(3)})`); }      // the ground about it: trodden, fouled, paved or white with dust
+    if (kk !== 'vault') for (let dy = -6; dy <= 6; dy++) { const w = Math.round(20 * Math.sqrt(1 - (dy * dy) / 43)); R(-w, 3 + dy, w * 2, 1, `rgba(${gc2},${(0.16 * bare).toFixed(3)})`); }
+    if (kk !== 'vault') for (let dy = -5; dy <= 5; dy++) { const w = Math.round(17 * Math.sqrt(1 - (dy * dy) / 30)) + (((sd0 >> (dy + 5)) & 1) ? 1 : -1); R(-w, 3 + dy, w * 2, 1, `rgba(${gc},${(0.3 * bare).toFixed(3)})`); }      // the ground about it: trodden, fouled, paved or white with dust
     for (let i = 0; i < 5; i++) R(-6 + i * 2, 4 + i, 15, 1, 'rgba(0,0,0,.09)'); }      // and its shadow, lying away to the south-east
   if (!seaCave && !pier) R(-7, 3, 15, 2, 'rgba(0,0,0,.22)');
   const k = s.kind, tr = s.tier || 1;
-  if (k === 'tale' || k === 'vault') {      // (a story, and the cellar the main story leads to: a flag at the landmark it stands at)
+  if (k === 'vault') {
     const wv = provFlap(s.x, s.y, T);
-    if (s.waiting) { const up = Math.sin(T * 3) > 0.2 ? 1 : 0, bob = Math.sin(T * 2) > 0 ? 1 : 0;
-      R(-2, 3, 5, 1, 'rgba(0,0,0,.25)'); R(-1, -3, 3, 5, '#8a6a9a'); R(-1, -6, 3, 3, '#d9a57c'); R(-1, -7, 3, 1, '#5a4326'); R(-1, 2, 1, 2, '#3a2a1c'); R(1, 2, 1, 2, '#3a2a1c');
-      if (up) { R(2, -6, 1, 3, '#d9a57c'); R(2, -7, 1, 1, '#d9a57c'); } else R(2, -3, 1, 3, '#d9a57c');
-      R(-1, -15 - bob, 3, 5, '#f5d584'); R(0, -14 - bob, 1, 2, '#2a1a0c'); R(0, -11 - bob, 1, 1, '#2a1a0c'); R(0, -10 - bob, 1, 1, '#f5d584'); }      // and over their head, the sign that they have something to say
-    else { R(-1, -12, 1, 16, '#5a4326'); R(0, -12 + wv, 6, 4, '#4a7ab8'); R(0, -12 + wv, 6, 1, '#b4d6ea'); R(2, -11 + wv, 2, 2, '#f1ead8'); R(6, -11 - wv + 1, 2, 2, '#3a5a8a'); R(-3, 3, 5, 2, '#8f8a80'); }
+    R(-1, -12, 1, 16, '#5a4326'); R(0, -12 + wv, 6, 4, '#4a7ab8'); R(0, -12 + wv, 6, 1, '#b4d6ea'); R(2, -11 + wv, 2, 2, '#f1ead8'); R(6, -11 - wv + 1, 2, 2, '#3a5a8a'); R(-3, 3, 5, 2, '#8f8a80');
   }
   else if (k === 'bounty') return provBountyCamp(ctx, s, R, G2, T, gone);
   else if (k === 'lair') {
@@ -15194,6 +15273,8 @@ function townSnow(tx, ty, tr) {
 // empty places their own outline and snow, even on the day he is hired.
 function provSiteSlip(s, done) {
   if (s.kind === 'master' && provMasterAway(done)) return s.id + ':away';
+  // A story keeps its name when the speaker gives way to the flag.
+  if (s.kind === 'tale' && s.waiting) return s.id + ':waiting';
   // The magistrate reuses one name for camps with different defences.
   if (s.kind === 'bounty' && !done) return s.id + ':' + (s.tier || 1);
   return s.id + (done ? ':done' : '');
@@ -15900,9 +15981,14 @@ function drawProvince(cv, T) {
   }
   drawOutPlaces(ctx, T, R, inView, dark, lamps, snowOn);      // the arena, the temple, the record house and the tavern, under its walls
   // places: the ones you have come upon, and anything a clue has marked
-  const sites = wildSites(), flags = [];
+  const sites = wildSites(), flags = [], storySpace = [];
   let stockade = null;
   const drawSite = s => {
+    const row = provStoryRow(s, sites, false);
+    if (row) {
+      if (s.kind === 'tale') storySpace.push([s.x - camX - 17 - row.extra, s.y - camY - 30, s.x - camX + 17 + row.extra, s.y - camY + 5]);
+      s = { ...s, x: s.x + row.dx };
+    }
     const taken = siteDone(s);
     if (s.kind === 'chief') stockade = { x: s.x, y: s.y, taken };
     if (M.marks[s.id] && !taken) provInkIcon(ctx, s, T);
@@ -15913,7 +15999,7 @@ function drawProvince(cv, T) {
     if (!inView(s.x, s.y, 30) || !siteShown(s) || !wildSeen(s.x, s.y)) continue;
     // Keep the seal in front of the people going about the landmark.
     // Once the column reaches it, let the men walk in front as usual.
-    if (s.kind.startsWith('errand')) {
+    if (s.kind.startsWith('errand') || s.kind === 'tale') {
       const near = p => Math.abs(p.x - s.x) < 24 && Math.abs(p.y - s.y) < 30;
       if (!near(F) && !prov.trail.some(near)) { flags.push(s); continue; }
     }
@@ -16054,7 +16140,7 @@ function drawProvince(cv, T) {
   const head = Math.max(96, ww + 14 + danger * 6), rose = LU <= 1.25 && (F.x - camX < PROV.VW - 55 || F.y - camY > 90);
   const keep = [[0, 0, (head + 5) * LU, 46 * LU], [F.x - camX - 13, F.y - camY - 40, F.x - camX + 14, F.y - camY + 5]];
   if (rose) keep.push([PROV.VW - 48, 4, PROV.VW - 4, 48]);
-  const mw = marchWord(), space = keep.slice();
+  const mw = marchWord(), space = keep.concat(storySpace);
   space.push([0, PROV.VH - 90, PROV.VW / 4, PROV.VH]);
   if (mw || homeGround(F.x, F.y) || prov.hint > performance.now() || prov.tied > performance.now()) space.push([PROV.VW / 4, PROV.VH - (mw ? 32 : 18) * LU, PROV.VW, PROV.VH]);
   const tag = (x, y, text, col, bg, skulls, mark, fixed) => provTag(ctx, x - camX, y - camY, text, col, bg, skulls, mark, LU, space, fixed);
@@ -16514,7 +16600,10 @@ function chartNames(c, sites, F, plan, end, path) {
   const hits = (x, y, w, h) => occupied.reduce((n, b) => n + (x < b[2] + 2 && x + w > b[0] - 2 && y < b[3] + 2 && y + h > b[1] - 2 ? 1 : 0), 0);
   const overRoad = (x, y, w, h) => path && path.some(p => p.x * m > x - 4 && p.x * m < x + w + 4 && p.y * m > y - 4 && p.y * m < y + h + 4);
   const home = { x: WILD.TOWN.x, y: WILD.TOWN.y, home: true, name: $t('province.chart.home') };
-  for (const s of [home, ...sites]) keep(s.x * m - 19, s.y * m - 19, 38, 38);
+  for (const s of [home, ...sites]) {
+    const row = s.kind === 'tale' && provStoryRow(s, sites, true), half = 19 + (row ? row.extra * m : 0);
+    keep(s.x * m - half, s.y * m - 19, 2 * half, 38);
+  }
   for (const p of F.packs) if (wildSeen(p.x, p.y)) keep(p.x * m - 6, p.y * m - 14, 20, 18);
   if (end) keep(end.x * m - 21, end.y * m - 21, 42, 42);
   keep(F.x * m - (F.x * m > 921 ? 23 : 6), F.y * m - (F.y * m < 43 ? 6 : 35), 30, 42);
@@ -16604,12 +16693,13 @@ function drawOverview(cv, T) {
   const hv = provHover();
   for (const s of sites) {
     const mark = M.marks[s.id] && !siteDone(s), unseen = mark && !M.seen[s.id];
+    const row = !unseen && provStoryRow(s, sites, true), extra = row ? row.extra : 0;
     if (mark) {
       const b = Math.sin(T * 5) > 0 ? 3 : 0;
-      ctx.strokeStyle = '#523216'; ctx.lineWidth = 10; ctx.strokeRect(s.x - 40 - b, s.y - 42 - b, 80 + b * 2, 74 + b * 2);
-      ctx.strokeStyle = '#f5d584'; ctx.lineWidth = 5; ctx.strokeRect(s.x - 40 - b, s.y - 42 - b, 80 + b * 2, 74 + b * 2);
+      ctx.strokeStyle = '#523216'; ctx.lineWidth = 10; ctx.strokeRect(s.x - 40 - b - extra, s.y - 42 - b, 80 + (b + extra) * 2, 74 + b * 2);
+      ctx.strokeStyle = '#f5d584'; ctx.lineWidth = 5; ctx.strokeRect(s.x - 40 - b - extra, s.y - 42 - b, 80 + (b + extra) * 2, 74 + b * 2);
     }
-    if (hv && s.id === hv.id) { ctx.strokeStyle = '#fff6d8'; ctx.lineWidth = 3; ctx.strokeRect(s.x - 36, s.y - 38, 72, 66); }
+    if (hv && s.id === hv.id) { ctx.strokeStyle = '#fff6d8'; ctx.lineWidth = 3; ctx.strokeRect(s.x - 36 - extra, s.y - 38, 72 + extra * 2, 66); }
     if (unseen) provClue(R, s.x, s.y, 3);
     else {
       ctx.save();
@@ -16618,6 +16708,7 @@ function drawOverview(cv, T) {
       if (s.kind === 'deserter') ctx.translate(15, 0);
       // Keep the crest and the top of the flag below the name.
       if (s.kind === 'chief' && !siteDone(s)) ctx.translate(0, 13);
+      if (row) ctx.translate(row.dx, 0);
       provInkIcon(ctx, s, T, 2.5);
       ctx.translate(s.x, s.y); ctx.scale(2.5, 2.5); ctx.translate(-Math.round(s.x), -Math.round(s.y));
       provIcon(ctx, s, T, siteDone(s)); ctx.restore();
@@ -16648,7 +16739,9 @@ function drawOverview(cv, T) {
   // The wider sites need room on either side. Keep the
   // upper corners low enough to leave the name above them clear.
   const target = end && sites.find(s => s.x === end.x && s.y === end.y && (M.seen[s.id] || siteDone(s)));
-  if (target && target.kind === 'bounty') chartTarget(ctx, end, plan && !path, 96, 48);
+  const shared = target && provStoryRow(target, sites, true);
+  if (shared) chartTarget(ctx, end, plan && !path, 48 + shared.extra, 48);
+  else if (target && target.kind === 'bounty') chartTarget(ctx, end, plan && !path, 96, 48);
   else if (target && (target.kind === 'cache' || target.kind === 'herb')) chartTarget(ctx, end, plan && !path, 76, 48);
   else chartTarget(ctx, end, plan && !path, target && target.kind === 'barrow' ? 66 : 48);
   glass(() => chartStandard(ctx, F, T));
