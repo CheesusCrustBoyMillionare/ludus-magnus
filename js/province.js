@@ -10930,6 +10930,80 @@ function ashOf(c, x, y) {
   const mix = v => Math.max(0, Math.min(255, Math.round((grey * 0.78 + v * 0.22) * k)));
   return 'rgb(' + mix(r * 1.04) + ',' + mix(g) + ',' + mix(b * 0.94) + ')';
 }
+// A path up to three worn steps. The column on the right fell outwards,
+// with its capital in the grass. Leave room above it for the seal.
+function provWaysideStones(R, v, shore, done) {
+  const grass = ['#547331', '#688232', '#947237', '#887958'][prov.landSe] || '#547331';
+  for (let j = 0; j < 4; j++) {
+    const x = Math.floor(v(41 + j) * 4) - 3;
+    R(x, 6 + j * 2, 4, 1, j % 2 ? 'rgba(170,148,100,.55)' : 'rgba(128,106,66,.5)');
+  }
+  // A small votive stone or an old jar beside the path.
+  R(-16, 3, 6, 2, 'rgba(47,27,12,.3)');
+  if (v(11) < 0.5) {
+    R(-15, -1, 4, 5, '#82674f'); R(-15, -1, 3, 4, '#caba97');
+    R(-14, -2, 2, 1, '#eddfbc'); R(-15, -1, 1, 4, '#fff0cf');
+    R(-14, 0, 2, 1, '#9b8566'); R(-14, 2, 1, 1, grass);
+  } else {
+    R(-15, 0, 4, 3, '#914529'); R(-14, -2, 2, 6, '#bc6332');
+    R(-15, -2, 4, 1, '#68331d'); R(-15, 0, 1, 2, '#ffc37b');
+    R(-14, 1, 3, 1, '#7d341c');
+  }
+  for (const x of [-15, -11, 16]) {
+    const y = 4 + Math.floor(v(55 + x) * 3);
+    R(x - 1, y, 4, 1, 'rgba(45,30,16,.26)');
+    R(x, y - 1, 2, 2, '#948165'); R(x, y - 1, 2, 1, shore ? '#fff0c2' : '#d5c4a0');
+    R(x - 1, y - 2, 1, 3, grass); R(x - 2, y - 1, 1, 1, grass);
+  }
+  R(-8, 3, 13, 2, '#75614d'); R(-8, 3, 12, 1, '#d0bb91');
+  R(-7, 1, 12, 2, '#9b8162'); R(-7, 1, 11, 1, '#ffedbf');
+  R(-6, 0, 11, 1, '#b79f78');
+  R(-5, 3, 1, 1, '#9c8562'); R(2, 1, 1, 1, '#887052');
+  R(4, 2, 2, 2, '#715037'); R(4, 2, 1, 1, '#deca9f');
+  R(5, 0, 1, 2, grass); R(6, 1, 1, 2, grass);
+  R(7, 4, 8, 2, '#65513d'); R(7, 2, 6, 3, '#c9b996'); R(7, 2, 5, 1, '#fff2d3');
+  R(8, 4, 5, 1, '#a28e72'); R(10, 2, 1, 3, '#877050');
+  R(13, 2, 2, 4, '#a28d72'); R(13, 2, 1, 3, '#f7e6bc');
+  if (done) {
+    // The men have lifted a paving stone and dug beneath it.
+    R(-4, 5, 8, 2, '#855532'); R(-3, 5, 6, 2, '#382216'); R(-2, 5, 4, 1, '#1e1511');
+    R(-2, 7, 5, 1, '#b27d40'); R(4, 5, 4, 2, '#865331'); R(5, 4, 2, 2, '#cc9047');
+    R(-8, 5, 3, 2, '#987e60'); R(-8, 5, 3, 1, '#f2dfb2');
+  }
+}
+
+function provFallenShrine(ctx, R, sd, v, T, done, shore) {
+  provWaysideStones(R, v, shore, done);
+  // The niche and one fluted column still hold half the pediment.
+  R(-6, -6, 9, 6, '#865a3c'); R(-3, -5, 6, 5, '#a34629');
+  R(-2, -4, 4, 4, '#502619'); R(-1, -5, 2, 1, '#502619');
+  R(-7, -6, 3, 6, '#b79f7e'); R(-7, -6, 1, 5, '#fff0c5'); R(-5, -5, 1, 5, '#e4d2ad');
+  R(-8, -1, 5, 2, '#927c60'); R(-8, -1, 5, 1, '#faeac3');
+  R(-8, -7, 5, 2, '#b5a181'); R(-8, -7, 5, 1, '#ffedc4');
+  R(-8, -8, 10, 1, '#69361f'); R(-7, -9, 7, 1, '#be5428');
+  R(-5, -10, 6, 1, '#e4753b'); R(-3, -11, 5, 1, '#ffb353');
+  R(-3, -8, 3, 1, '#f1d39b'); R(-1, -9, 1, 1, '#ffd675');
+  R(-4, -7, 7, 1, '#aa865d'); R(-3, -7, 4, 1, '#f1d39b');
+  R(3, -2, 2, 3, '#a28a68'); R(3, -2, 1, 2, '#f1dfbf'); R(2, 0, 4, 1, '#d9c89e'); R(4, -3, 1, 1, '#c5a77c');
+  R(-8, -6, 2, 3, '#405326'); R(-7, -6, 3, 1, '#859a3f'); R(-8, -3, 1, 2, '#688136');
+  // The plinth stands empty once the ruin has been searched.
+  R(-2, -1, 4, 2, '#937251'); R(-2, -1, 4, 1, '#eed7a8');
+  if (!done) { R(-1, -2, 2, 1, '#d77a26'); R(-2, -3, 4, 1, '#ffdb60'); R(-2, -3, 1, 1, '#fff4bc'); }
+  const alpha = ctx.globalAlpha;
+  if (typeof provDark === 'function' && provDark() > 0.3 && v(70) > 0.5) {
+    ctx.globalAlpha = alpha * (0.5 + 0.3 * Math.sin(T * 1.4 + sd));
+    R(-1, -4, 2, 2, '#b8d8ff');
+  }
+  // The bat passes over the breach. Its wings leave no line on the chart.
+  const bat = (T * 0.5 + sd) % 6;
+  if (!done && bat < 1) {
+    const x = 3 + Math.round(bat * 11), y = -11 - Math.round(Math.sin(bat * 6)), wing = Math.sin(bat * 25) > 0 ? -1 : 0;
+    ctx.globalAlpha = alpha * 0.75;
+    R(x, y, 1, 1, '#231919'); R(x - 1, y + wing, 1, 1, '#231919'); R(x + 1, y + wing, 1, 1, '#231919');
+  }
+  ctx.globalAlpha = alpha;
+}
+
 function provIcon(ctx, s, T, done) {
   const gone = done && SITE_GONE.includes(s.kind);
   // each place has a number of its own, from its name: it decides which way the picture faces and how it is tinted
@@ -10977,8 +11051,8 @@ function provIcon(ctx, s, T, done) {
   else if (k === 'slavers') { tent(-4, 3, '#a05a48'); tent(4, 4, '#8a4a3a'); R(0, 2, 2, 2, '#e2702a'); R(0, 1, 1, 1, '#f5c04a'); R(7, -8, 1, 8, '#3a2a1c'); R(8, -8, 4, 3, '#8a2a20'); for (let q = 0; q < 4; q++) R(-10 + q * 2, -2, 1, 6, '#3a2a1c'); R(-10, -2, 7, 1, '#3a2a1c'); }
   else if (k === 'chief') { for (let i = -8; i <= 7; i += 3) { R(i, -4 + ((i + 8) % 6 ? 0 : -1), 2, 8, '#6b4f2c'); R(i, -5 + ((i + 8) % 6 ? 0 : -1), 2, 1, '#8a6a3a'); } R(-3, -1, 6, 5, '#2a1d12'); R(-1, -11, 1, 7, '#3a2a1c'); R(0, -11, 5, 3, '#8a2a20'); }
   else if (k === 'ruin') {
-    if (tr === 1) { R(-5, 1, 10, 3, '#b5af9b'); R(-3, -5, 2, 6, '#c9c3ae'); R(-4, -6, 4, 1, '#e4dfcd'); R(2, -1, 5, 2, '#c9c3ae'); R(2, -1, 5, 1, '#e4dfcd'); R(-7, 3, 2, 1, '#a39c88'); R(5, 3, 3, 1, '#a39c88'); R(-1, 0, 2, 1, '#6f8a4a'); }                           // a wayside shrine, its column down
-    else if (tr === 2) { R(-8, -4, 16, 8, '#8f8676'); R(-8, -4, 2, 8, '#c9bca8'); R(-8, -7, 3, 3, '#c9bca8'); R(5, -6, 3, 2, '#b5aa94'); R(-5, -2, 10, 6, '#2a241e'); R(-3, -5, 1, 4, '#3a322c'); R(1, -6, 1, 5, '#3a322c'); R(-6, 4, 12, 1, '#57504a'); R(3, 1, 2, 3, '#120c0a'); }      // a villa, burnt out
+    if (tr === 1) return provFallenShrine(ctx, R, sd, v, T, done, wildRegion(s.x, s.y) === $t('province.provMarks.the_salt_shore'));
+    if (tr === 2) { R(-8, -4, 16, 8, '#8f8676'); R(-8, -4, 2, 8, '#c9bca8'); R(-8, -7, 3, 3, '#c9bca8'); R(5, -6, 3, 2, '#b5aa94'); R(-5, -2, 10, 6, '#2a241e'); R(-3, -5, 1, 4, '#3a322c'); R(1, -6, 1, 5, '#3a322c'); R(-6, 4, 12, 1, '#57504a'); R(3, 1, 2, 3, '#120c0a'); }      // a villa, burnt out
     else if (tr === 3) { R(-6, -5, 12, 9, '#c9c3ae'); R(-6, -5, 2, 9, '#e4dfcd'); R(-7, -7, 14, 2, '#b5af9b'); R(-4, -9, 8, 2, '#c9c3ae'); R(-2, -2, 4, 6, '#1a1410'); R(3, 2, 3, 2, '#b5af9b'); R(4, 1, 2, 1, '#d9d2bd'); R(-8, 3, 2, 1, '#a39c88'); }                 // a tomb, its door broken in
     else if (tr === 4) { R(-7, -5, 14, 9, '#d9d2bd'); R(-7, -5, 2, 9, '#f0ead8'); R(5, -5, 2, 9, '#b5af9b'); R(-8, -7, 16, 2, '#c9c3ae'); for (let q = 0; q < 4; q++) R(-6 + q, -8 - q, 12 - q * 2, 1, '#d9d2bd'); R(-2, -2, 4, 6, '#a39c88'); R(-2, -2, 4, 1, '#c9c3ae'); R(-1, 0, 2, 1, '#8a2a20'); }      // a tomb still sealed
     else { for (let q = 0; q < 5; q++) R(-10 + q * 2, 2 - q * 3, 20 - q * 4, 3, q % 2 ? '#a39c88' : '#b5af9b'); R(-10, 2, 20, 1, '#c9c3ae'); R(-2, -1, 4, 4, '#1a1410'); R(-3, -2, 6, 1, '#d9d2bd'); R(-1, -13, 2, 3, '#b98a34'); for (const px of [-11, 10]) { R(px, -3, 1, 8, '#5a4326'); R(px - 1, -5, 3, 2, '#8a2a20'); } }      // a warlord's tomb, stepped, with his trophies

@@ -6760,6 +6760,92 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Wayside shrine: the standing shaft, the broken roof and the fallen column leave room for the seal', () => drawingGame()(function () {
+  const dark = provDark;
+  provDark = () => 0;
+  try {
+    for (const shore of [false, true]) for (const stone of [false, true]) {
+      const dots = new Map(), at = (x, y) => dots.get(x + y * 48);
+      const R = (x, y, w, h, c) => {
+        assert(x >= -20 && x + w <= 20 && y >= -13 && y + h <= 13 && w > 0 && h > 0);
+        if (c[0] !== '#') return;
+        for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots.set(i + j * 48, c);
+      };
+      provFallenShrine({ globalAlpha: 1 }, R, 2, () => stone ? 0.25 : 0.75, 0, false, shore);
+      assert(at(-2, -11) && !at(2, -9) && at(-6, -4) && !at(4, -4));
+      assert(at(7, 2) === '#fff2d3' && at(10, 2) === '#877050' && at(13, 5));
+      assert(at(-14, -2) === (stone ? '#eddfbc' : '#68331d'));
+      for (let y = -9; y <= 1; y++) for (let x = 10; x <= 20; x++) assert(!at(x, y));
+    }
+  } finally { provDark = dark; }
+}));
+
+test('Wayside shrine: searching empties the plinth and opens the paving without pulling down the shrine', () => drawingGame()(function () {
+  const dark = provDark;
+  provDark = () => 0;
+  const frame = done => {
+    const dots = new Map();
+    provFallenShrine({ globalAlpha: 1 }, (x, y, w, h, c) => {
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots.set(i + j * 48, c);
+    }, 2, q => wildHash(2, q, 17), 0, done, false);
+    return (x, y) => dots.get(x + y * 48);
+  };
+  try {
+    const a = frame(false), b = frame(true);
+    assert(a(0, -3) === '#ffdb60' && b(0, -3) === '#502619' && b(0, -1) === '#eed7a8');
+    assert(a(0, 5) !== '#1e1511' && b(0, 5) === '#1e1511' && b(5, 4) === '#cc9047');
+    for (let j = -11; j <= 3; j++) for (let i = -18; i < 18; i++) {
+      if (i < -2 || i >= 2 || j < -3 || j > -2) assert(a(i, j) === b(i, j));
+    }
+  } finally { provDark = dark; }
+}));
+
+test('Wayside shrine: the bat leaves no ink on the chart and the night light stays in the niche', () => drawingGame()(function () {
+  const dark = provDark;
+  try {
+    for (const night of [0, 0.8]) for (const done of [false, true]) {
+      provDark = () => night;
+      const wings = new Set();
+      for (let q = 0; q < 96; q++) {
+        const ctx = { globalAlpha: 1 };
+        let light = 0;
+        provFallenShrine(ctx, (x, y, w, h, c) => {
+          if (c === '#231919') {
+            assert(y >= -13 && y < -8 && ctx.globalAlpha * 255 <= 200);
+            wings.add(x + ',' + y);
+          }
+          if (c === '#b8d8ff') { assert(x === -1 && y === -4 && ctx.globalAlpha < 1); light++; }
+        }, 0, () => 0.8, q / 8, done, false);
+        assert(ctx.globalAlpha === 1 && light === (night ? 1 : 0));
+      }
+      assert(done ? !wings.size : wings.size > 14);
+    }
+  } finally { provDark = dark; }
+}));
+
+test('Wayside shrine: only tier one ruins use the marker, in all five places near town', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), old = M.seed, draw = provFallenShrine, dark = provDark, sites = new Map();
+  let count = 0;
+  provDark = () => 0;
+  provFallenShrine = (...a) => { count++; draw(...a); };
+  try {
+    for (let seed = 1; seed <= 8; seed++) {
+      M.seed = seed;
+      for (const s of wildSites()) if (s.kind === 'ruin' || s.kind === 'shrine') {
+        const shrine = s.kind === 'ruin' && s.tier === 1;
+        if (shrine) sites.set(s.id, s.name);
+        for (const done of [false, true]) {
+          count = 0;
+          provIcon({ globalAlpha: 1, fillRect() {} }, s, 7, done);
+          assert(count === +shrine, s.name);
+        }
+      }
+    }
+    assert(sites.size === 5 && [...sites.values()].every(name => name === SITE_NAMES.ruin[0]));
+  } finally { M.seed = old; provFallenShrine = draw; provDark = dark; }
+}));
+
 test('Province discovery: the march crosses the veil without lifting it and the arrows stay put as the party advances', () => drawingGame()(function () {
   newGame();
   const F = G.field = { x: 110, y: 105 }, M = wildMap(), bit = 5 * WILD.FW + 6;
