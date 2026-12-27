@@ -11505,6 +11505,127 @@ function provBoarWallow(R, G2, sd, v, T, gone, flip, region, wind) {
   L(p - 4, -1 + nose, 1, 1, '#231416'); L(p - 5, nose, 1, 2, '#ffad8b');
 }
 
+// A deep cleft between two shelves of rock. On the strip of sand in
+// Greywood the sea comes right up to the left wall.
+function provBearCrag(L, v, region, mouth, gone) {
+  const shore = mouth === 0, hill = region === $t('province.provMarks.the_quarry_hills'), marsh = region === $t('province.provMarks.blackmere');
+  const A = (x, y, w, h, c) => L(mouth + x, y, w, h, c);
+  const rock = hill ? '#a17957' : '#766e60', light = hill ? '#f6d28b' : '#c8bb97', moss = marsh ? '#648549' : '#788f3e';
+  const edge = shore ? -5 : -10;
+  if (shore) A(-5, 3, 27, 4, 'rgba(92,55,26,.25)');
+  A(edge, 3, 14 - edge, 3, 'rgba(30,21,17,.32)');
+  if (!shore) {
+    // A broken pine, three scratches through its bark.
+    L(-21, -7, 4, 12, '#452d21'); L(-20, -9, 2, 13, '#815131'); L(-21, -8, 1, 8, '#ad7843');
+    L(-23, -6, 3, 2, '#633e26'); L(-24, -8, 2, 3, '#633e26'); L(-24, -8, 2, 1, '#ddb06d');
+    for (let i = -4; i <= 0; i += 2) { L(-21, i, 2, 1, '#f1be73'); L(-19, i - 1, 1, 1, '#e59d53'); }
+    L(-23, 3, 6, 3, rock); L(-22, 2, 4, 2, light); L(-23, 5, 3, 1, '#554739');
+    if (marsh) {
+      for (const x of [-25, -22, -18]) { L(x, 0, 1, 6, '#57754a'); L(x, -2, 1, 3, '#d3ad5f'); }
+    } else if (region === $t('province.provMarks.the_long_meadows')) {
+      L(-24, 2, 1, 4, moss); L(-25, 1, 3, 1, '#ffe888'); L(-22, 4, 2, 1, '#f7c6aa');
+    }
+  }
+  A(edge, -3, 6 - edge, 8, '#463e39'); A(edge, -6, 5 - edge, 8, rock);
+  A(-5, -9, 11, 5, rock); A(-4, -11, 8, 3, '#998970'); A(-3, -12, 5, 2, light);
+  A(-5, -9, 8, 1, light); A(1, -11, 1, 3, '#635344'); A(2, -9, 1, 2, '#635344');
+  A(-5, -7, 10, 2, '#544638'); A(-4, -7, 5, 1, '#918066');
+  A(-4, -3, 8, 7, '#231b19'); A(-3, -5, 6, 4, '#231b19'); A(-2, -6, 3, 2, '#3a2922');
+  A(-3, -2, 6, 6, '#0e0d12'); A(-2, -4, 4, 2, '#0e0d12'); A(-4, 0, 1, 3, '#0e0d12');
+  A(-4, 3, 8, 2, '#36261e'); A(-2, 4, 6, 1, '#67442d');
+  A(4, -5, 2, 9, '#584f4a'); A(5, -4, 1, 5, '#897863'); A(4, -2, 4, 2, rock);
+  A(4, 0, 5, 4, '#655a4a'); A(5, 0, 3, 1, light); A(6, 2, 5, 3, '#544534');
+  A(7, 2, 3, 2, rock); A(6, 2, 3, 1, light);
+  if (shore) {
+    A(-5, -6, 1, 9, light); A(-5, -3, 2, 2, '#827364'); A(-5, 4, 5, 2, '#dfa765'); A(-4, 4, 3, 1, '#ffde9f');
+  } else {
+    A(-9, -7, 5, 5, rock); A(-8, -8, 4, 2, light); A(-9, -5, 3, 6, '#a19376');
+    A(-10, 0, 6, 4, '#655c4f'); A(-9, -1, 4, 2, light); A(-9, 1, 2, 3, rock);
+    A(-7, -4, 3, 1, '#655949'); A(-6, -3, 1, 2, '#655949'); A(-5, -1, 1, 2, moss);
+    A(-8, 3, 3, 2, '#a19072'); A(-9, 4, 4, 1, '#665643');
+  }
+  A(-4, -11, 4, 2, moss); A(-5, -10, 2, 2, '#4b642f'); A(-3, -12, 2, 1, '#b3c45e');
+  A(3, -7, 3, 1, moss); A(5, -7, 1, 2, '#515f2f');
+  for (const x of [13, 18]) {
+    const y = 3 + Math.floor(v(x) * 2);
+    L(x, y, 5, 3, '#51483e'); L(x, y - 1, 4, 3, rock); L(x + 1, y - 1, 3, 1, light);
+  }
+  if (!gone) {
+    L(9, 4, 7, 2, '#6b271d'); L(10, 4, 4, 1, '#ad4633'); L(15, 3, 3, 1, '#ede1bd'); L(17, 2, 1, 3, '#fff2ce');
+    L(mouth - 1, 5, 4, 1, '#ebd8af'); L(mouth - 1, 4, 1, 2, '#fff1c6');
+  }
+}
+
+// The hind paws stay planted while the shoulders rise and the forepaws
+// fold against the chest. The near wall hides the bear on its way in and out.
+function provCaveBear(L, mouth, x, back, step, up) {
+  const B = (i, j, w, h, c) => {
+    const a = x + (back ? 1 - i - w : i), left = Math.max(mouth - 4, a);
+    if (left < a + w) L(left, 6 + j, a + w - left, h, c);
+  };
+  const dark = '#382119', fur = '#6b4a2e', lit = '#a06b3b', chest = 2 - up, top = -10 - 2 * up;
+  B(-6, -1, 13 - up, 2, 'rgba(26,16,14,.35)');
+  B(-3 - step, -5, 3, 5, dark); B(-5 + step, -5, 3, 5, fur); B(-5 + step, -1, 4, 1, dark);
+  B(-6, -7, 10 - up, 4, dark); B(-6, -7, 9 - up, 3, fur); B(-5, -9, 7 - up, 4, fur);
+  B(-4, -9, 4, 1, lit); B(-6, -7, 2, 2, lit);
+  B(chest - 3, top + 2, 6, 6 + up, dark); B(chest - 2, top + 1, 6, 7 + up, fur);
+  B(chest - 1, top, 4, 1, lit); B(chest - 2, top + 1, 2, 3 + up, '#85542f');
+  if (up) {
+    B(-5, -9, 5, 5, fur); B(-6, -8, 2, 4, '#82542e'); B(-3, -6, 3, 3, '#ba8550');
+    B(chest + 2, top + 5, 2, 5 + up, '#ba8550');
+    B(chest, top + 6, 3, 3, dark); B(chest + 2, top + 7, 4, 2, dark);
+    B(chest, top + 5, 2, 3, '#89542d'); B(chest + 5, top + 8, 1, 2, '#261817');
+  } else {
+    B(1 + step, -5, 2, 5, dark); B(3 - step, -6, 2, 6, fur); B(3 - step, -1, 3, 1, dark);
+  }
+  // Round ears, a broad forehead and a pale muzzle.
+  B(chest + 2, top, 4, 5, fur); B(chest + 6, top + 1, 1, 4, fur);
+  B(chest + 2, top - 1, 2, 2, dark); B(chest + 5, top - 1, 1, 1, dark);
+  B(chest + 4, top, 2, 1, lit); B(chest + 5, top + 2, 1, 1, '#181016');
+  B(chest + 5, top + 3, 4, 2, '#c8965b'); B(chest + 5, top + 5, 3, 1, dark); B(chest + 8, top + 3, 1, 1, '#1c1310');
+}
+
+function provBearCave(R, G2, sd, v, T, gone, flip, region, shore) {
+  const L = (x, y, w, h, c) => R(flip ? -x - w : x, y, w, h, c), mouth = shore ? 0 : -7;
+  provBearCrag(L, v, region, mouth, gone);
+  if (gone) {
+    // A broad skull with two fangs. Grass has come up through the ribs.
+    const F = (x, y, w, h, c) => G2(flip ? -x - w : x, y, w, h, c);
+    const start = shore ? 3 : -2;
+    F(start - 1, 4, 17, 3, '#443426'); F(start, 3, 10, 1, '#c4ad83');
+    for (let x = start; x < start + 8; x += 2) {
+      F(x, 2, 2, 1, '#f4e4bf'); F(x, 3, 1, 3, '#efe6ce'); F(x, 5, 1, 1, '#b29e79');
+    }
+    const s = start + 9;
+    F(s, 2, 5, 4, '#e0cda7'); F(s + 1, 2, 3, 1, '#fff7dd'); F(s + 2, 3, 2, 1, '#37241c');
+    F(s + 3, 4, 4, 1, '#f5e7c3'); F(s + 4, 5, 1, 2, '#fff4dd'); F(s + 6, 5, 1, 2, '#fff4dd');
+    for (const x of [mouth - 4, start + 3, 19]) {
+      F(x, 3, 1, 3, '#81a33c'); F(x + 1, 5, 2, 1, '#55782a'); F(x - 1, 4, 1, 1, '#bbcc51');
+    }
+    F(mouth - 4, 2, 1, 1, '#ffda6d');
+    if (prov.lit === null) return;
+    // A crow pecks on the right ledge.
+    const x = shore ? 7 : 0, y = shore ? 3 : 0, peck = Math.sin(T * 3 + sd) > 0.6 ? 2 : 0;
+    F(x, y - 3, 3, 3, '#15141a'); F(x + 1, y - 3, 2, 1, '#555567');
+    F(x - 1, y - 5 + peck, 2, 3, '#15141a'); F(x - 2, y - 4 + peck, 1, 1, '#ce9249');
+    F(x - 1, y - 4 + peck, 1, 1, '#c3d9d6');
+    return;
+  }
+  if (prov.lit === null) return;
+  const t = (T + sd * 0.16) % 16;
+  if (t < 2 || t >= 14) {
+    if (Math.abs(t - 1) > 0.1) {
+      const eye = typeof provDark === 'function' && provDark() > 0.3 ? '#fff5a0' : '#ffab3e';
+      L(mouth - 2, -1, 1, 1, eye); L(mouth + 1, -1, 1, 1, eye);
+    }
+    return;
+  }
+  const back = t >= 11, walk = Math.min(3, t - 2, 14 - t), from = mouth - (back ? 11 : 15);
+  const x = from + Math.round((12 - from) * walk / 3), step = walk < 3 ? Math.round(Math.sin(walk * 9)) : 0;
+  const up = Math.round(4 * Math.max(0, Math.min(1, t - 6, 10 - t)));
+  provCaveBear(L, mouth, x, back, step, up);
+}
+
 function provIcon(ctx, s, T, done) {
   const gone = done && SITE_GONE.includes(s.kind);
   // each place has a number of its own, from its name: it decides which way the picture faces and how it is tinted
@@ -11513,13 +11634,14 @@ function provIcon(ctx, s, T, done) {
   const R = (x, y, w, h, c) => G2(x, y, w, h, gone ? ashOf(c, x, y) : c[0] === '#' ? shade(c, hue) : c);
   const hut = (ox, oy) => { R(ox - 4, oy - 3, 8, 5, '#d9c9a0'); R(ox - 4, oy - 3, 1, 5, '#eadcb6'); R(ox + 2, oy - 3, 2, 5, '#b8a67c'); R(ox - 4, oy + 1, 8, 1, '#b8a67c'); R(ox - 5, oy - 6, 10, 3, '#8a5a32'); R(ox - 4, oy - 7, 8, 1, '#a8703c'); R(ox + 1, oy - 6, 4, 3, '#6f4424'); R(ox - 5, oy - 3, 10, 1, '#5e3a1e'); R(ox - 1, oy - 1, 2, 3, '#3a2416'); R(ox - 1, oy - 2, 2, 1, '#8a6a3a'); R(ox - 3, oy - 1, 1, 1, '#3a2a1c'); R(ox + 2, oy - 9, 2, 3, '#8a8478'); R(ox + 2, oy - 9, 2, 1, '#a39c88'); };      // a wall with a light and a dark end, a roof with a ridge, a door under its lintel, a window, a chimney
   const tent = (ox, oy, c) => { for (let i = 0; i < 6; i++) { R(ox - i, oy - 6 + i, i * 2 + 1, 1, i % 4 < 2 ? c : shade(c, 0.9)); if (i) R(ox + 1, oy - 6 + i, i, 1, shade(c, 0.76)); } R(ox, oy - 8, 1, 2, '#3a2a1c'); R(ox - 1, oy - 2, 2, 3, '#2a1d12'); R(ox - 2, oy - 2, 1, 3, shade(c, 1.15)); R(ox - 7, oy, 1, 1, '#c9b890'); R(ox + 7, oy, 1, 1, '#c9b890'); };      // the pole through its peak, one side in shade, the flap tied back, and its pegs
-  if (!gone) { const kk = s.kind, gc = kk === 'camp' || kk === 'slavers' || kk === 'chief' || kk === 'bounty' ? '120,96,60' : kk === 'lair' ? '70,58,34' : kk === 'ruin' || kk === 'battlefield' || kk === 'shrine' || kk === 'vow' ? '200,192,170' : kk === 'quarry' ? '232,226,208' : '150,126,82';
+  const seaCave = s.kind === 'lair' && s.tier === 3 && wildTile(s.x - 8, s.y + 3) === T_WATER;
+  if (!gone && !seaCave) { const kk = s.kind, gc = kk === 'camp' || kk === 'slavers' || kk === 'chief' || kk === 'bounty' ? '120,96,60' : kk === 'lair' ? '70,58,34' : kk === 'ruin' || kk === 'battlefield' || kk === 'shrine' || kk === 'vow' ? '200,192,170' : kk === 'quarry' ? '232,226,208' : '150,126,82';
     const bare = prov.landSe === 3 ? 1 - 0.75 * Math.min(1, (prov.white || 0) * 1.5) : 1;      // (under snow the ground about it is white with the rest: only a little of it shows, where it is walked on)
     const rg0 = wildRegion(s.x, s.y), gc2 = rg0 === 'The Salt Shore' ? '226,208,156' : rg0 === 'The High Fells' ? '226,230,238' : rg0 === 'Blackmere' ? '52,76,66' : rg0 === 'The Quarry Hills' && gc === '150,126,82' ? '206,196,168' : gc;
     if (!['cache', 'herb'].includes(kk) && !kk.startsWith('errand') && kk !== 'tale' && kk !== 'vault') for (let dy = -6; dy <= 6; dy++) { const w = Math.round(20 * Math.sqrt(1 - (dy * dy) / 43)); R(-w, 3 + dy, w * 2, 1, `rgba(${gc2},${(0.16 * bare).toFixed(3)})`); }
     if (!['cache', 'herb'].includes(kk) && !kk.startsWith('errand') && kk !== 'tale' && kk !== 'vault') for (let dy = -5; dy <= 5; dy++) { const w = Math.round(17 * Math.sqrt(1 - (dy * dy) / 30)) + (((sd0 >> (dy + 5)) & 1) ? 1 : -1); R(-w, 3 + dy, w * 2, 1, `rgba(${gc},${(0.3 * bare).toFixed(3)})`); }      // the ground about it: trodden, fouled, paved or white with dust
     for (let i = 0; i < 5; i++) R(-6 + i * 2, 4 + i, 15, 1, 'rgba(0,0,0,.09)'); }      // and its shadow, lying away to the south-east
-  R(-7, 3, 15, 2, 'rgba(0,0,0,.22)');
+  if (!seaCave) R(-7, 3, 15, 2, 'rgba(0,0,0,.22)');
   const k = s.kind, tr = s.tier || 1;
   // a number from the place's own name, so that two of a kind are still not two of a picture
   const sd = [...String(s.id || s.kind)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7), v = n => ((sd * (n * 2 + 3) * 7919) % 1000) / 1000;
@@ -11537,8 +11659,8 @@ function provIcon(ctx, s, T, done) {
   else if (k === 'lair') {
     if (tr === 1) return provWolfDen(R, G2, sd, v, T, gone, flip, wildRegion(s.x, s.y) === $t('province.provMarks.the_salt_shore'));
     if (tr === 2) return provBoarWallow(R, G2, sd, v, T, gone, flip, wildRegion(s.x, s.y), provFlap(s.x, s.y, T));
-    if (tr === 3) { R(-8, -6, 16, 11, '#77705f'); R(-7, -8, 13, 2, '#8f8a78'); R(-5, -10, 8, 2, '#8f8a78'); R(-3, -3, 7, 8, '#1a1410'); R(-2, -4, 5, 1, '#1a1410'); R(5, 3, 2, 1, '#efe8d8'); R(-8, 2, 2, 3, '#6a6352'); R(6, -6, 2, 2, '#a39c88'); }               // a cave in the rock
-    else if (tr === 4) { R(-9, 0, 18, 5, '#8f8a78'); R(-7, -3, 12, 3, '#a39c88'); R(-9, 0, 18, 1, '#b5ae9a'); R(-3, -6, 7, 3, '#c9a05a'); R(3, -7, 3, 3, '#c9a05a'); R(-4, -7, 3, 2, '#a8803c'); R(-5, -5, 2, 1, '#c9a05a'); R(6, 2, 2, 1, '#efe8d8'); R(-6, 3, 3, 1, '#efe8d8'); }      // a ridge, and what lies sunning on it
+    if (tr === 3) return provBearCave(R, G2, sd, v, T, gone, flip, wildRegion(s.x, s.y), seaCave);
+    if (tr === 4) { R(-9, 0, 18, 5, '#8f8a78'); R(-7, -3, 12, 3, '#a39c88'); R(-9, 0, 18, 1, '#b5ae9a'); R(-3, -6, 7, 3, '#c9a05a'); R(3, -7, 3, 3, '#c9a05a'); R(-4, -7, 3, 2, '#a8803c'); R(-5, -5, 2, 1, '#c9a05a'); R(6, 2, 2, 1, '#efe8d8'); R(-6, 3, 3, 1, '#efe8d8'); }      // a ridge, and what lies sunning on it
     else { R(-8, 0, 16, 5, 'rgba(120,30,20,.35)'); for (let q = 0; q < 5; q++) R(-6 + q * 3, -5 + Math.abs(q - 2), 1, 6 - Math.abs(q - 2), '#efe8d8'); R(-7, 1, 14, 1, '#e0d8c4'); R(-9, -1, 3, 3, '#efe8d8'); R(-8, 0, 1, 1, '#1a1410'); R(6, 2, 3, 2, '#efe8d8'); R(3, 4, 4, 1, '#efe8d8'); }      // a killing ground: what is left of everything that came here
   }
   else if (k === 'camp') {
@@ -11641,7 +11763,6 @@ function provIcon(ctx, s, T, done) {
     const fl = Math.sin(T * 11 + sd) > 0 ? 1 : 0, wv = Math.sin(T * 5 + sd) > 0 ? 1 : 0;
     const puff = (ox, oy, n) => { for (let i = 0; i < n; i++) { const q = (T * 0.28 + i / n + sd * 0.01) % 1; ctx.globalAlpha = 0.5 * (1 - q); R(ox + Math.round(Math.sin(q * 5 + i) * 2 + q * 4), oy - Math.round(q * 12), 2 + Math.round(q * 2), 2, '#d8d4cc'); } ctx.globalAlpha = 1; };
     const fire = (ox, oy) => { R(ox - 1, oy, 4, 1, '#3a342c'); R(ox, oy - 1 - fl, 2, 2 + fl, '#e2702a'); R(ox + fl, oy - 2 - fl, 1, 1, '#f5c04a'); };
-    const eyes = (ox, oy) => { if (Math.sin(T * 0.8 + sd) > -0.3) { R(ox, oy, 1, 1, '#e8c040'); R(ox + 2, oy, 1, 1, '#e8c040'); } };
     const flag = (ox, oy, c) => { R(ox, oy + wv, 3, 3, c); R(ox + 3, oy + 1 - wv, 2, 2, shade(c, 0.85)); };
     // ---- what every site of a kind has in common: how dangerous it is, the country it lies in, the hour, who is there ----
     const reg = wildRegion(s.x, s.y), nightNow = typeof provDark === 'function' ? provDark() : 0, lit2 = nightNow > 0.3;
@@ -11665,8 +11786,7 @@ function provIcon(ctx, s, T, done) {
       // the worse the beast, the more it has killed: bones, a carcass, the ground torn
       for (let q = 0; q < tr * 2; q++) R(-13 + Math.floor(v(20 + q) * 26), 4 + Math.floor(v(30 + q) * 4), 1 + Math.floor(v(40 + q) * 2), 1, q % 3 ? '#efe8d8' : '#d8d0bc');
       R(9, 3, 5, 2, '#7a4a3a'); R(9, 3, 5, 1, '#9a5a4a'); R(13, 2, 2, 1, '#efe8d8'); R(10, 5, 1, 1, '#8a2a20'); for (let q = 0; q < 3; q++) R(-13 + q, 1 + q * 2, 1, 2, '#3d3426');
-      if (tr >= 4) { R(-14, 4, 3, 2, '#efe8d8'); R(-13, 3, 1, 1, '#efe8d8'); R(-14, 4, 1, 1, '#2a1c14'); const cw = Math.floor(T * 0.5 + sd) % 2; R(11 + cw, 1, 2, 1, '#1c1310'); }
-      if (lit2 && tr === 3) { R(-1, 0, 1, 1, '#fff0a0'); R(1, 0, 1, 1, '#fff0a0'); }
+      R(-14, 4, 3, 2, '#efe8d8'); R(-13, 3, 1, 1, '#efe8d8'); R(-14, 4, 1, 1, '#2a1c14'); const cw = Math.floor(T * 0.5 + sd) % 2; R(11 + cw, 1, 2, 1, '#1c1310');
     } else if (k === 'battlefield' || k === 'barrow') {
       for (let q = 0; q < 1 + tr; q++) { const fx = -14 + Math.floor(v(50 + q) * 28), fy = 4 + Math.floor(v(60 + q) * 4); R(fx, fy, 3, 2, q % 2 ? '#b5af9b' : '#c9c3ae'); R(fx, fy, 3, 1, '#e4dfcd'); }      // the greater it was, the further its stones lie
       if (tr >= 4) { R(-14, -3, 2, 7, '#c9c3ae'); R(-14, -3, 1, 7, '#e4dfcd'); R(-15, -4, 4, 1, '#d9d2bd'); R(12, -1, 2, 5, '#b5af9b'); R(11, -2, 4, 1, '#c9c3ae'); }
@@ -11706,12 +11826,12 @@ function provIcon(ctx, s, T, done) {
     if (k === 'lair') {
       // rock piled about it, more of it the worse the beast
       for (let q = 0; q < tr; q++) { const bx = (q % 2 ? 17 : -22) + (q >> 1) * (q % 2 ? 5 : -5), by = 3 + (q % 3); R(bx, by + 3, 6, 1, 'rgba(0,0,0,.2)'); R(bx, by, 5, 3, '#8a8478'); R(bx + 1, by - 1, 3, 1, '#a39c88'); R(bx, by, 2, 1, '#b5ae9a'); R(bx + 3, by + 1, 2, 2, '#6a6352'); }
-      // and the beast, out in front of its den for part of every while: bear, lion
+      // and the lion out on the ledge for part of every while
       const out = Math.sin(T * 0.11 + sd) > -0.25;
-      if (out) { const bx = beat(-15, 13, 0.045), dirR = ((T * 0.045 + sd * 0.13) % 2) < 1, c = tr === 3 ? '#4a3a2c' : '#c9a05a', st = Math.sin(T * 6) > 0 ? 1 : 0, by = 9;
+      if (out) { const bx = beat(-15, 13, 0.045), dirR = ((T * 0.045 + sd * 0.13) % 2) < 1, c = '#c9a05a', st = Math.sin(T * 6) > 0 ? 1 : 0, by = 9;
         R(bx - 1, by + 4, 10, 1, 'rgba(0,0,0,.25)'); R(bx, by - 1, 8, 4, c); R(dirR ? bx + 7 : bx - 3, by - 2, 3, 3, shade(c, 1.1)); R(dirR ? bx + 9 : bx - 3, by - 1, 1, 1, '#1a1410');
-        R(bx + 1, by + 3, 1, 1 + st, shade(c, 0.7)); R(bx + 5, by + 3, 1, 2 - st, shade(c, 0.7)); R(dirR ? bx - 1 : bx + 8, by - 1 + (tr >= 4 ? -1 : 0), 1, 2, shade(c, 0.8));
-        if (tr >= 4) R(dirR ? bx + 6 : bx - 2, by - 3, 3, 2, '#a8803c');      // a mane
+        R(bx + 1, by + 3, 1, 1 + st, shade(c, 0.7)); R(bx + 5, by + 3, 1, 2 - st, shade(c, 0.7)); R(dirR ? bx - 1 : bx + 8, by - 2, 1, 2, shade(c, 0.8));
+        R(dirR ? bx + 6 : bx - 2, by - 3, 3, 2, '#a8803c');      // a mane
       }
     } else if (hostile2) {
       if (lit2) { const tx3 = beat(-12, 9, 0.07); R(tx3 + 3, 0 - fl, 1, 2 + fl, '#f5c04a'); glowAt(tx3 + 3, 1, 7); }                                              // the sentry carries a torch at night
@@ -11748,8 +11868,7 @@ function provIcon(ctx, s, T, done) {
     else if (reg === 'The Barrow Downs') { for (let q = 0; q < 6; q++) R(-14 + Math.floor(v(126 + q) * 28), 4 + Math.floor(v(132 + q) * 4), 1, 1, q % 2 ? '#b070c0' : '#c890d0'); }
     else if (reg === 'The Long Meadows') { for (let q = 0; q < 6; q++) R(-14 + Math.floor(v(138 + q) * 28), 4 + Math.floor(v(144 + q) * 4), 1, 1, ['#f2e6a0', '#f4f4f0', '#e8a0c0'][q % 3]); }
     if (k === 'lair') {
-      if (tr === 3) { R(-8, -6, 2, 11, '#928a76'); R(4, -6, 4, 11, 'rgba(0,0,0,.2)'); R(-7, -8, 13, 1, '#a8a290'); R(-5, -10, 8, 1, '#a8a290'); R(-6, -5, 3, 1, '#6f8a4a'); R(2, -9, 3, 1, '#6f8a4a'); eyes(-1, 0); R(-4, 4, 8, 1, '#3a342c'); R(7, 3, 2, 2, '#8f8a78'); }      // a cave: the dark side of the rock, moss, and eyes in it
-      else if (tr === 4) { R(-9, 4, 18, 1, '#77705f'); R(4, -3, 5, 3, 'rgba(0,0,0,.14)'); R(-7, -3, 12, 1, '#c2bba6'); R(-6 - wv, -5, 2, 1, '#a8803c'); R(4, -6, 1, 1, '#2a1c14'); R(-8, 1, 3, 1, '#6f8a4a'); R(1, 2, 4, 1, '#8a2a20'); }           // the ledge in the sun, the tail flicking, and what was eaten there
+      if (tr === 4) { R(-9, 4, 18, 1, '#77705f'); R(4, -3, 5, 3, 'rgba(0,0,0,.14)'); R(-7, -3, 12, 1, '#c2bba6'); R(-6 - wv, -5, 2, 1, '#a8803c'); R(4, -6, 1, 1, '#2a1c14'); R(-8, 1, 3, 1, '#6f8a4a'); R(1, 2, 4, 1, '#8a2a20'); }           // the ledge in the sun, the tail flicking, and what was eaten there
       else { R(-8, 1, 16, 1, 'rgba(60,10,10,.3)'); const hp = Math.floor(T * 0.6 + sd) % 3; R(-5 + hp * 4, -7, 2, 1, '#1c1310'); R(-3 + hp * 4, -7, 1, 1, '#1c1310'); R(-9, 3, 4, 1, '#e0d8c4'); R(4, 4, 5, 1, '#e0d8c4'); R(-1, -6, 1, 2, '#ffffff'); }      // crows going from rib to rib
     }
     else if (k === 'camp') {
