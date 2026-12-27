@@ -6760,6 +6760,136 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Hidden hamlets: the roofs and the hearth stand still while the men, windows and smoke change', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit, dark = provDark;
+  try {
+    const picture = (s, time, done, night, flip) => {
+      provDark = () => night;
+      prov.lit = null;
+      const blocks = [];
+      provHiddenHamlet({}, s, (i, y, w, h, c) => {
+        const x = flip ? -i - w : i;
+        assert(x >= -39 && x + w <= 39 && y >= -49 && y + h <= 29 && w > 0 && h > 0);
+        blocks.push([x, y, w, h, c]);
+      }, 2, () => 0.5, time, done, flip);
+      assert(blocks.filter(r => r[2] === 11 && r[3] === 8).length === 3);
+      assert(blocks.filter(r => r[4] === '#807260').length === 1);
+      return JSON.stringify(blocks);
+    };
+    for (const s of [{ x: 355, y: 405 }, { x: 1945, y: 455 }]) {
+      const first = picture(s, 3.1, false, 0, false);
+      assert(first === picture(s, 7.45, true, 0.9, true));
+    }
+  } finally { prov.lit = lit; provDark = dark; }
+}));
+
+test('Hidden hamlets: the villagers and animals keep separate on their way along the lane', () => drawingGame()(function () {
+  for (const inlet of [false, true]) {
+    const paths = [new Set(), new Set()], tail = new Set(), beaks = new Set();
+    for (let i = 0; i < 160; i++) {
+      const t = i / 20, dots = new Map();
+      let who = 0;
+      const L = (x, y, w, h, c) => {
+        if (c.startsWith('rgba')) return;
+        if (c === '#503424') tail.add(y);
+        if (c === '#ffbf41') beaks.add(y);
+        if (c === '#fff2cd') paths[who - 1].add(x);
+        for (let u = x; u < x + w; u++) for (let j = y; j < y + h; j++) {
+          const k = u + j * 80;
+          assert(!dots.has(k) || dots.get(k) === who, 'collision at ' + u + ',' + j);
+          assert((u < 10 || u > 20 || j > 1) && j < 7, 'under the seal or name');
+          dots.set(k, who);
+        }
+      };
+      provHamletLane(L, inlet, t);
+      who = 1; provHamletWalker(L, inlet ? -3 : -10, t, true, '#326583');
+      who = 2; provHamletWalker(L, inlet ? 23 : 4, t + 1.5, false, '#a83221');
+    }
+    assert(paths.every(p => p.size === 4) && tail.size === 2 && beaks.size === 2);
+  }
+}));
+
+test('Hidden hamlets: three windows give light at night and the families go indoors at dusk', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit, dark = provDark, ctx = { globalAlpha: 0.8, fillRect() {} };
+  try {
+    for (const [x, y] of [[195, 1135], [355, 405]]) for (const night of [0, 0.25, 0.32, 0.85]) {
+      provDark = () => night;
+      prov.lit = [];
+      const lights = [], people = [];
+      provHiddenHamlet(ctx, { x, y }, (u, j, w, h, c) => {
+        if (c === '#fff294') lights.push(x + u + 1, y + j, 8);
+        if (c === '#fff2cd') people.push(ctx.globalAlpha);
+      }, 7, () => 0.25, 0.5, true, false);
+      assert(lights.length === (night > 0.3 ? 9 : 0) && JSON.stringify(prov.lit) === JSON.stringify(lights));
+      assert(people.length === (night < 0.36 ? 2 : 0));
+      if (people.length) assert(night ? people[0] > 0 && people[0] < 0.8 : people[0] === 0.8);
+      assert(ctx.globalAlpha === 0.8);
+    }
+  } finally { prov.lit = lit; provDark = dark; }
+}));
+
+test('Hidden hamlets: all forty sites stand on land with their windows clear of the visit seal', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), old = M.seed, lit = prov.lit, dark = provDark, seen = new Set();
+  const ctx = { globalAlpha: 1, fillRect(x, y, w, h) {
+    if (y >= s.y && y <= s.y + 6) for (let u = x; u < x + w; u++) assert(wildTile(u, y) !== T_WATER, s.id);
+  } };
+  let s;
+  try {
+    provDark = () => 0.8;
+    for (let seed = 1; seed <= 92; seed++) {
+      M.seed = seed;
+      for (s of wildSites()) if (s.kind === 'hamlet' && !seen.has(s.id)) {
+        seen.add(s.id);
+        prov.lit = [];
+        provIcon(ctx, s, 1, true);
+        assert(prov.lit.length === 9);
+        for (let i = 0; i < 9; i += 3) {
+          const dx = prov.lit[i] - s.x;
+          assert(dx < 10 || dx > 21);
+          assert(wildTile(prov.lit[i], s.y) !== T_WATER);
+        }
+      }
+    }
+    assert(seen.size === 40);
+  } finally { M.seed = old; prov.lit = lit; provDark = dark; }
+}));
+
+test('Hidden hamlets: all three choices leave the cottages standing and a smaller fire on the hearth', () => drawingGame()(function () {
+  const lit = prov.lit, dark = provDark, ctx = { globalAlpha: 1, fillRect() {} };
+  try {
+    for (let choice = 0; choice < 3; choice++) {
+      newGame();
+      G.tally.wins = 1; G.denarii = 10000;
+      assert(wildEnter());
+      const s = wildSites().find(q => q.kind === 'hamlet');
+      wildMap().seen[s.id] = true;
+      function picture(done) {
+        const before = JSON.stringify(G);
+        let walls = 0, villagers = 0, wisps = 0;
+        provDark = () => 0;
+        prov.lit = [];
+        provHiddenHamlet(ctx, s, (x, y, w, h, c) => {
+          if (w === 11 && h === 8) walls++;
+          if (c === '#fff2cd') villagers++;
+          if (c.startsWith('rgba(238,233,220,')) wisps++;
+        }, 1, () => 0.5, 7, siteDone(s), false);
+        assert(JSON.stringify(G) === before && siteDone(s) === done);
+        assert(walls === 3 && villagers === 2 && wisps === (done ? 2 : 4), 'hamlet after choice ' + choice);
+      }
+      picture(false);
+      assert(wildVisit(s) && G.pendingEvent && G.pendingEvent.c.sid === s.id);
+      const recruit = G.pendingEvent.c.g;
+      answerEvent(choice);
+      assert(siteShown(s) && doneWord(s) === 'Visited' && !siteLive(s));
+      assert(G.roster.includes(recruit) === (choice === 0));
+      picture(true);
+    }
+  } finally { prov.lit = lit; provDark = dark; }
+}));
+
 test('Old fighters: only the rock, garden and sword cast a fixed outline under the snow', () => drawingGame()(function () {
   newGame();
   const lit = prov.lit, se = prov.landSe;
