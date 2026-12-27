@@ -4718,6 +4718,77 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Field barns: the hayloft opens above the braced door under thatch or shingles', () => drawingGame()(function () {
+  for (let w = 12; w <= 15; w++) for (const thatch of [0, 1]) for (const boards of [0, 1]) {
+    const dots = [], mid = Math.ceil(w / 2), at = (x, y) => dots[(y + 8) * 20 + x];
+    let foot;
+    provFieldBarn((x, y, width, height, c) => {
+      if (foot !== 8) return;
+      assert(x >= 0 && x + width <= w + 2 && y >= -8 && y + height <= foot);
+      for (let i = x; i < x + width; i++) for (let j = y; j < y + height; j++) dots[(j + 8) * 20 + i] = c;
+    }, b => { foot = b; }, 0, 0, i => [0, (w - 12) / 4, thatch, boards, 1][i], 1);
+    assert(foot === undefined && at(mid, -8) === (thatch ? '#f4cf74' : '#b9824e'));
+    assert(at(2, 0) === (boards ? '#794825' : '#e6d3a7'));
+    assert(at(mid, -1) === '#edbc57' && at(mid + 1, 2) === '#f6d577', 'straw missing from the loft');
+    for (let j = 0; j < 3; j++) assert(at(mid, 4 + j) === '#35231b' && at(mid + 3 - j, 4 + j) === '#d49752');
+  }
+}));
+
+test('Field barns: the straw by the shed is the meadow hay of that season, clear of the building', () => drawingGame()(function () {
+  for (let se = 0; se < 4; se++) {
+    const rick = [], meadow = [], feet = [];
+    let foot;
+    provFieldBarn((x, y, w, h, c) => {
+      if (foot !== 10) return;
+      assert(x >= 18 && y + h <= foot);
+      rick.push([x, y, w, h, c]);
+    }, b => { foot = b; if (b !== undefined) feet.push(b); }, 0, 0, () => 0.9, se);
+    provMeadowHay((...a) => { if (a[4][0] === '#') meadow.push(a); }, () => {}, 22, 10, se, true, 1);
+    assert(foot === undefined && feet.join() === '8,10' && rick.length && JSON.stringify(rick) === JSON.stringify(meadow));
+  }
+}));
+
+test('Field barns: the loaded cart rests on two wheels with a rope round the straw above each', () => drawingGame()(function () {
+  const dots = [], at = (x, y) => dots[20 * y + x];
+  let foot;
+  provStrawCart((x, y, w, h, c) => {
+    if (foot === undefined) { assert(c.startsWith('rgba')); return; }
+    assert(y + h <= foot && foot === 10);
+    for (let i = x; i < x + w; i++) for (let j = y; j < y + h; j++) dots[j * 20 + i] = c;
+  }, b => { foot = b; }, 5, 10);
+  assert(foot === undefined && at(5, 0) === '#f6d577' && at(5, 9) === undefined);
+  for (const x of [3, 7]) {
+    assert(at(x, 8) === '#8a6a3a');
+    for (let j = 1; j < 5; j++) assert(at(x, j) === '#80502b');
+  }
+}));
+
+test('Field barns: all four sheds, three ricks, two pairs of sheaves and both carts stand apart on firm ground', () => (paintedLand || drawingGame())(function () {
+  if (!prov.land) { newGame(); wildMap(); provLand(); }
+  const barns = prov.marks.filter(m => m.name === $t('province.provLandSteps.DWELL.a_field_barn'));
+  assert(barns.length === 4 && barns.some(b => b.fl) && barns.some(b => !b.fl));
+  let stacks = 0, carts = 0, sheaves = 0;
+  for (const { x, y } of barns) {
+    const yard = prov.houses.filter(h => h.x0 >= x - 12 && h.x1 <= x + 37 && h.y0 >= y - 10 && h.y1 <= y + 16 && h.at.length);
+    const shed = yard.find(h => h.base === y + 8);
+    assert(shed && shed.y0 === y - 8 && yard.some(h => h.base === y + 10));
+    for (const h of yard) {
+      if (h.base === y + 10) {
+        assert(h.x1 <= shed.x0 || h.x0 >= shed.x1, 'a load against the wall');
+        if (h.x1 - h.x0 === 9) stacks++;
+        if (h.x1 - h.x0 === 13) carts++;
+      } else if (h.base === y + 16) {
+        assert(h.x1 <= x + 8 || h.x0 > x + 16, 'sheaves in the gate'); sheaves++;
+      }
+      for (let n = 0; n < h.at.length; n += 4) {
+        const [u, v, w, d] = h.at.slice(n, n + 4);
+        for (let j = v; j < v + d; j++) for (let i = u; i < u + w; i++) assert(prov.firm[j * WILD.W + i]);
+      }
+    }
+  }
+  assert(stacks === 3 && carts === 2 && sheaves === 2);
+}));
+
 test('Windmills: a quarter turn has four equal sails and every dot joins the timber', () => drawingGame()(function () {
   const poses = new Set();
   for (let step = 0; step < 16; step++) {

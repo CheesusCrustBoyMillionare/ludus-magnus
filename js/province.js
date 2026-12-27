@@ -1921,13 +1921,23 @@ function provHayClear(x, foot, rick, water, road) {
   return true;
 }
 
+function provMeadowHay(R, house, x, foot, se, rick, d) {
+  R(x - 4, foot, 10, 1, 'rgba(57,31,9,.34)'); R(x, foot + 1, 6, 1, 'rgba(57,31,9,.18)');
+  provHayStack(R, house, x, foot, se, rick, d);
+}
+
+// In the yard the shadow stays under the straw, clear of the gate.
+function provBarnHay(P, house, x, foot, se, rick) {
+  P(x - (rick ? 4 : 3), foot, rick ? 9 : 7, 1, 'rgba(48,27,12,.26)');
+  provHayStack(P, house, x, foot, se, rick, rick ? 1 : -1);
+}
+
 // A loose rick is combed down from the stake. A pair of smaller
 // sheaves lean together and are bound just below the ears.
-function provMeadowHay(R, house, x, foot, se, rick, d) {
+function provHayStack(R, house, x, foot, se, rick, d) {
   const old = se === 0 || se === 3;
   const sun = old ? '#edcf85' : '#ffdf75', straw = old ? '#c49b56' : '#e7a83b';
   const shade = old ? '#8d6741' : '#ac6829', dark = '#714327';
-  R(x - 4, foot, 10, 1, 'rgba(57,31,9,.34)'); R(x, foot + 1, 6, 1, 'rgba(57,31,9,.18)');
   house(foot);
   if (rick) {
     R(x, foot - 11, 1, 4, dark); R(x, foot - 11, 1, 1, '#e9bd72');
@@ -2699,6 +2709,65 @@ function provMillTurn(R, x, y, T) {
   }
   R(x + 1 + (phase >> 1), y + 7, 3, 1, '#e2f5ec');
   R(x + 5 + (phase >> 1), y + 6 - Math.round(2 * Math.sin(phase * Math.PI / 7)), 1, 1, '#daf3e8');
+}
+
+// The mow is open above the big doors. Straw hangs over its sill
+// and shows in the dark at the back of the threshing floor.
+function provFieldBarn(P, house, x, y, v, se) {
+  const w = 12 + Math.floor(v(1) * 4), thatch = v(2) > 0.5, boards = v(3) > 0.5;
+  const mid = x + Math.ceil(w / 2), beam = '#603a22', light = '#b77a42', dark = '#35231b';
+  P(x, y + 8, w + 3, 2, 'rgba(48,27,12,.26)');
+  house(y + 8);
+  P(x + 1, y - 2, w, 10, beam); P(x + 2, y - 1, w - 2, 8, boards ? '#976036' : '#c3b18d');
+  if (boards) {
+    for (let q = 2; q < w; q += 2) P(x + q, y - 1, 1, 8, '#794825');
+  } else {
+    for (let q = 0; q < 4; q++) {
+      P(x + 2 + q % 2, y + q * 2, 2, 1, '#e6d3a7');
+      P(x + w - 2 - q % 2, y + q * 2, 2, 1, '#a38a69');
+    }
+  }
+  P(x + 1, y - 1, 1, 8, light); P(x + 1, y + 2, w, 1, beam);
+  P(mid - 2, y - 2, 5, 4, dark);
+  P(mid - 2, y, 4, 2, '#cb8938'); P(mid - 1, y - 1, 2, 2, '#edbc57');
+  P(mid - 3, y + 1, 7, 1, light); P(mid + 1, y, 1, 3, '#f6d577');
+  P(mid - 3, y + 3, 7, 5, dark); P(mid - 3, y + 3, 1, 5, light);
+  P(mid - 2, y + 6, 2, 2, '#94602c'); P(mid - 2, y + 6, 1, 1, '#eebc56');
+  P(mid + 1, y + 3, 3, 5, '#87512f'); P(mid + 1, y + 3, 3, 1, light); P(mid + 1, y + 7, 3, 1, light);
+  for (let q = 0; q < 3; q++) P(mid + 1 + q, y + 6 - q, 1, 1, '#d49752');
+
+  // The straw roof is combed down to a ragged edge. The courses of
+  // shingles break joint and end in a straight line.
+  P(x, y - 3, w + 2, 1, '#54331e');
+  for (let i = 0; i < 4; i++) {
+    const row = y - 4 - i, span = w + 2 - 2 * i;
+    P(x + i, row, span, 1, thatch ? '#b87b36' : '#73432a');
+    P(x + i, row, Math.ceil(span * 0.65), 1, thatch ? '#dba64d' : '#996137');
+    for (let q = 1 + (thatch ? 0 : i % 2); q < span; q += 3) {
+      P(x + i + q, row, 1, 1, thatch ? '#ecc46b' : '#563422');
+    }
+  }
+  if (thatch) for (let i = 0; i <= w; i += 2) P(x + i, y - 3, 1, 1, i % 4 ? '#ab722f' : '#deb354');
+  P(x + 3, y - 8, w - 4, 1, thatch ? '#f4cf74' : '#b9824e');
+  house();
+
+  const cx = x + w + 7;
+  if (v(4) > 0.5) provBarnHay(P, house, cx, y + 10, se, true);
+  else provStrawCart(P, house, cx, y + 10);
+}
+
+// Two ropes keep the load in place. The wheels are the ones that
+// go up and down the mill road.
+function provStrawCart(P, house, x, foot) {
+  P(x - 5, foot, 12, 1, 'rgba(48,27,12,.26)');
+  house(foot);
+  P(x - 4, foot - 6, 9, 3, '#694226'); P(x + 5, foot - 4, 4, 1, '#85502d');
+  P(x - 4, foot - 5, 9, 1, '#b67a44');
+  P(x - 4, foot - 8, 9, 2, '#cb8835'); P(x - 3, foot - 9, 7, 2, '#eab454');
+  P(x - 2, foot - 10, 4, 2, '#f6d577'); P(x + 3, foot - 8, 2, 1, '#f6d577');
+  for (const i of [-2, 2]) P(x + i, foot - 9, 1, 4, '#80502b');
+  cartWheel(P, x - 4, foot - 4, 0, 1); cartWheel(P, x + 1, foot - 4, 2, 1);
+  house();
 }
 
 // The mill tower narrows twice on the way to the timber cap. A
@@ -4732,6 +4801,7 @@ function* provLandSteps(fresh, se) {
       fresh.smokes.push({ x: mill.chimney, y: y - 10 });
     }
   };
+  const fieldBarn = (x, y, P, v) => provFieldBarn(P, house, x, y, v, se);
   const dwell = (seed, ok, name, draw) => {
     for (let n = 0; n < 5000; n++) {
       const tx = 4 + Math.floor(wildHash(n, seed, 1110) * (TW - 9)), ty = 4 + Math.floor(wildHash(seed, n, 1111) * (TH - 8));
@@ -4759,10 +4829,13 @@ function* provLandSteps(fresh, se) {
       const YARD = [
         (ax, ay) => { R(ax - 1, ay + 2, 7, 1, 'rgba(0,0,0,.2)'); R(ax, ay - 1, 5, 3, '#b8ab94'); R(ax, ay - 1, 5, 1, '#d8cdb6'); R(ax + 1, ay, 3, 1, '#4f8fb8'); R(ax, ay - 6, 1, 5, '#6b4f2c'); R(ax + 4, ay - 6, 1, 5, '#6b4f2c'); R(ax, ay - 7, 5, 1, '#8a6a3a'); R(ax + 2, ay - 6, 1, 3, '#c9b890'); },      // a well under its windlass
         (ax, ay) => { R(ax - 1, ay + 2, 8, 1, 'rgba(0,0,0,.2)'); for (let q = 0; q < 3; q++) { R(ax + (q % 2), ay - q * 2, 6 - q, 2, q % 2 ? '#7a5a34' : '#6b4f2c'); for (let i = 0; i < 6 - q; i += 2) R(ax + (q % 2) + i, ay - q * 2, 1, 1, '#c9a763'); } },                                                  // wood cut and stacked
-        (ax, ay) => { R(ax - 1, ay + 2, 8, 1, 'rgba(0,0,0,.2)'); for (let i = 0; i < 6; i++) { const w = 1 + i; R(ax + 3 - (w >> 1), ay - 4 + i, w, 1, i % 2 ? '#d9c070' : '#e6d088'); } R(ax + 3, ay - 6, 1, 2, '#6b4f2c'); },                                                                                  // a rick, round its pole
+        // At a barn the last sheaves stand clear of the gate.
+        draw === fieldBarn ? () => provBarnHay(P, house, x + 4, y + 16, se, false) :
+          (ax, ay) => { R(ax - 1, ay + 2, 8, 1, 'rgba(0,0,0,.2)'); for (let i = 0; i < 6; i++) { const w = 1 + i; R(ax + 3 - (w >> 1), ay - 4 + i, w, 1, i % 2 ? '#d9c070' : '#e6d088'); } R(ax + 3, ay - 6, 1, 2, '#6b4f2c'); },                                                                                  // a rick, round its pole
         (ax, ay) => { R(ax, ay - 6, 1, 8, '#6b4f2c'); R(ax + 8, ay - 6, 1, 8, '#6b4f2c'); R(ax, ay - 5, 9, 1, '#c9b890'); R(ax + 1, ay - 4, 2, 3, '#f1ead8'); R(ax + 4, ay - 4, 2, 4, '#8fa8c8'); R(ax + 7, ay - 4, 1, 2, '#c23b2e'); },                                                                         // washing on a line
         (ax, ay) => { for (let q = 0; q < 3; q++) { R(ax, ay - 3 + q * 2, 8, 1, '#6b4f2c'); for (let i = 0; i < 8; i += 2) R(ax + i + (q % 2), ay - 4 + q * 2, 1, 1, i % 4 ? '#5f9a4a' : '#7fbf6a'); } R(ax + 2, ay - 4, 1, 1, '#c23b2e'); R(ax + 6, ay, 1, 1, '#e8c040'); },                                    // a kitchen garden, in rows
-        (ax, ay) => { R(ax - 1, ay + 2, 9, 1, 'rgba(0,0,0,.2)'); R(ax, ay - 2, 7, 3, '#8a6a3a'); R(ax, ay - 3, 7, 1, '#a8834a'); R(ax + 1, ay + 1, 2, 2, '#3a2a1c'); R(ax + 5, ay + 1, 2, 2, '#3a2a1c'); R(ax - 3, ay - 1, 3, 1, '#6b4f2c'); R(ax + 1, ay - 5, 5, 2, '#d9c070'); },                              // a cart, loaded
+        draw === fieldBarn ? (ax, ay) => provStrawCart(R, house, ax + 1, ay + 2) :
+          (ax, ay) => { R(ax - 1, ay + 2, 9, 1, 'rgba(0,0,0,.2)'); R(ax, ay - 2, 7, 3, '#8a6a3a'); R(ax, ay - 3, 7, 1, '#a8834a'); R(ax + 1, ay + 1, 2, 2, '#3a2a1c'); R(ax + 5, ay + 1, 2, 2, '#3a2a1c'); R(ax - 3, ay - 1, 3, 1, '#6b4f2c'); R(ax + 1, ay - 5, 5, 2, '#d9c070'); },                              // a cart, loaded
         (ax, ay) => { for (let q = 0; q < 3; q++) { R(ax + q * 3, ay - 2, 2, 4, '#d9b060'); R(ax + q * 3, ay - 1, 2, 1, '#b89040'); R(ax + q * 3, ay - 3, 2, 1, '#e6c478'); } R(ax - 1, ay + 2, 10, 1, '#7a5a34'); },                                                                                         // skeps on a bench
         (ax, ay) => { R(ax, ay - 1, 7, 3, '#6b4f2c'); R(ax + 1, ay - 1, 5, 1, '#6fa8c8'); R(ax, ay + 2, 1, 1, '#4a3620'); R(ax + 6, ay + 2, 1, 1, '#4a3620'); },                                                                                                                                      // a trough
         (ax, ay) => { for (let q = 0; q < 9; q += 2) R(ax + q, ay - 3, 1, 5, '#6b4f2c'); R(ax, ay - 2, 9, 1, '#8a6a3a'); R(ax, ay, 9, 1, '#8a6a3a'); R(ax + 2, ay - 1, 3, 2, '#e8c8b8'); R(ax + 5, ay - 1, 1, 1, '#e8c8b8'); },                                                                             // a sty, with a pig in it
@@ -4841,7 +4914,7 @@ function* provLandSteps(fresh, se) {
     [4, $t('province.provLandSteps.DWELL.a_fishermans_hut'), (tx, ty) => on([T_SAND, T_GRASS])(tx, ty) && at(tx, ty) === T_SAND, fishingYard],
     [3, $t('province.provLandSteps.DWELL.a_mill_on_the_water'), (tx, ty) => on(GR)(tx, ty) && wet(at(tx + 3, ty)) && !wet(at(tx + 3, ty - 3)), watermill],
     [3, $t('province.provLandSteps.DWELL.a_windmill'), (tx, ty) => on([T_HILL, T_GRASS])(tx, ty) && [[0, 1], [1, 1], [-1, 0], [3, 0]].some(([dx, dy]) => at(tx + dx, ty + dy) === T_HILL), (x, y, P, v) => provWindmill(P, house, x, y, v)],
-    [4, $t('province.provLandSteps.DWELL.a_field_barn'), inReg(GR, [$t('province.provMarks.the_long_meadows'), $t('province.provMarks.the_home_fields'), $t('province.provMarks.the_barrow_downs')]), (x, y, P, v) => { const c = cot(P, v, x + 1, y + 1, { w: 12 + Math.floor(v(1) * 4), h: 6, roof: v(2) > 0.5 ? 'thatch' : 'shingle', wall: v(3) > 0.5 ? '#8a6a3a' : '#b8ab94', smoke: false }); P(x + 4, y + 3, 4, 4, '#3a2416'); P(x + 5, y + 3, 1, 4, '#5a4326'); const rx = x + 4 + c.w; if (v(4) > 0.5) { P(rx, y + 3, 6, 5, '#d9c070'); P(rx + 1, y + 2, 4, 1, '#e6d088'); P(rx, y + 8, 7, 1, 'rgba(0,0,0,.18)'); } else { P(rx, y + 5, 7, 2, '#8a6a3a'); P(rx + 7, y + 6, 3, 1, '#6b4f2c'); P(rx + 1, y + 7, 2, 2, '#3a2a1c'); P(rx + 4, y + 7, 2, 2, '#3a2a1c'); P(rx + 1, y + 3, 5, 2, '#d9c070'); } }],
+    [4, $t('province.provLandSteps.DWELL.a_field_barn'), inReg(GR, [$t('province.provMarks.the_long_meadows'), $t('province.provMarks.the_home_fields'), $t('province.provMarks.the_barrow_downs')]), fieldBarn],
     [3, $t('province.provLandSteps.DWELL.a_peat_cutters_hut'), inReg(MS, [$t('province.provMarks.blackmere')]), (x, y, P, v) => { cot(P, v, x + 1, y + 2, { w: 6, h: 4, roof: 'turf', wall: '#6a5a44' }); const px = x + 10; P(px, y + 6, 9 + Math.floor(v(1) * 4), 3, '#241c16'); P(px + 1, y + 7, 6, 1, '#3d5a52'); for (let q = 0; q < 2 + Math.floor(v(2) * 3); q++) { P(px + q * 4, y + 1, 3, 4, '#3a2e24'); P(px + q * 4, y + 1, 3, 1, '#5a4a3a'); P(px + q * 4, y + 3, 3, 1, '#2a2018'); } }],
     [3, $t('province.provLandSteps.DWELL.a_lime_kiln'), inReg(HL, [$t('province.provMarks.the_quarry_hills')]), (x, y, P, v) => { P(x + 1, y + 9, 12, 2, 'rgba(0,0,0,.22)'); house(y + 9); P(x + 2, y - 1, 9, 10, '#b8b0a0'); P(x + 2, y - 1, 2, 10, '#d0c8b8'); P(x + 3, y - 2, 7, 1, '#8f8876'); P(x + 5, y + 5, 3, 4, '#2a1c14'); P(x + 5, y + 7, 3, 2, '#e2702a'); P(x + 6, y + 6, 1, 1, '#f0c040'); house(); if (!solid) fresh.smokes.push({ x: P.at(x + 6), y: y - 3 }); for (let q = 0; q < 2 + Math.floor(v(1) * 3); q++) { P(x + 13 + q * 3, y + 6 - (q % 2) * 2, 3, 3, '#f0ece0'); P(x + 13 + q * 3, y + 8 - (q % 2) * 2, 3, 1, '#c8c2b2'); } if (v(2) > 0.5) cot(P, v, x + 14, y - 4, { w: 6, h: 4, roof: 'slate', wall: '#b8ab94', smoke: false }); }],
     [4, $t('province.provLandSteps.DWELL.a_wayside_inn'), (tx, ty) => on(GR)(tx, ty) && byRoad(tx, ty), (x, y, P, v) => {
