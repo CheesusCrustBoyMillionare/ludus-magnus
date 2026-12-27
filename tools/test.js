@@ -6760,6 +6760,122 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Field of the Seventeenth: the poles and stones take snow, the moving cloth, crow and men do not', () => drawingGame()(function () {
+  newGame();
+  const s = { id: 'battlefield', kind: 'battlefield', x: 1865, y: 645 }, lit = prov.lit;
+  const slip = (t, done, flip) => {
+    const blocks = [];
+    const R = (x, y, w, h, c) => {
+      const u = flip ? -x - w : x;
+      assert(u >= -34 && u + w <= 34 && y >= -15 && y + h <= 7);
+      assert(u + w <= -5 || u > 5 || y > -15, 'clear of the quest mark');
+      assert(!done || u + w <= 13 || y > -11, 'clear of the visit seal');
+      assert(!['#ffdf77', '#191720', '#435064', '#dfeaff'].includes(c));
+      blocks.push([u, y, w, h, c]);
+    };
+    provLegionField({}, s, R, R, 6212, t, done, flip);
+    const has = c => blocks.some(b => b[4] === c);
+    assert(has('#ffda6b') && has('#efe6cc') && has('#fff7d1'));
+    assert(has('#fff3a2') === !done && has('#21171d') === done);
+    return JSON.stringify(blocks);
+  };
+  try {
+    prov.lit = null;
+    for (const done of [false, true]) assert(slip(0, done, false) === slip(7.45, done, true));
+  } finally { prov.lit = lit; }
+}));
+
+test('Field of the Seventeenth: the torn hem stirs clear of the helmet while the number stays sewn fast', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit, gust = prov.gustNow;
+  try {
+    prov.lit = [];
+    const s = { x: 1865 }, hems = new Set(), numbers = new Set();
+    for (const wind of [0, 1]) for (let i = 0; i < 120; i++) {
+      prov.gustNow = wind;
+      const hem = [], letters = [];
+      provLegionCloth((x, y, w, h, c) => {
+        if (c === '#ffdf77') letters.push([x, y, w, h]);
+        if (c === '#821929' || c === '#b22321') {
+          assert(y >= -3 && y < 1 && x + w <= 8);
+          hem.push([x, y, w]);
+        }
+      }, s, i / 12);
+      assert(letters.reduce((n, b) => n + b[2] * b[3], 0) === 28);
+      hems.add(JSON.stringify(hem)); numbers.add(JSON.stringify(letters));
+    }
+    assert(hems.size > 3 && numbers.size === 1);
+  } finally { prov.lit = lit; prov.gustNow = gust; }
+}));
+
+test('Field of the Seventeenth: the spade bites the pit before the clod leaves it and falls on the lip', () => drawingGame()(function () {
+  newGame();
+  const stroke = t => {
+    let edge, clod;
+    provScavenger((x, y, w, h, c) => {
+      assert(x >= 17 && x + w <= 32 && y >= -10 && y + h <= 7);
+      if (c === '#ede2bf') edge = y;
+      if (c === '#643624') clod = y;
+    }, t);
+    return [edge, clod];
+  };
+  for (let i = 0; i < 360; i++) stroke(i / 120);
+  assert(stroke(0)[0] === 3 && stroke(1)[0] === 6 && stroke(1)[1] === undefined);
+  assert(stroke(1.95).join() === '-1,-3' && stroke(2.07)[1] < -3);
+  assert(stroke(2.33)[1] >= 2 && stroke(2.4)[1] === undefined && stroke(3)[0] === 3);
+}));
+
+test('Field of the Seventeenth: a scavenger by day and a shade over the pit at night until the party wins', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit, dark = provDark, dig = provScavenger, crow = provCarrionCrow;
+  const s = { id: 'battlefield', kind: 'battlefield', x: 1865, y: 645 }, ctx = { globalAlpha: 0.6, fillRect() {} };
+  try {
+    const watch = new Set();
+    for (const done of [false, true]) for (const night of [0, 0.25, 0.31, 0.8]) for (let t = 0; t < 20; t++) {
+      let men = 0, birds = 0;
+      provDark = () => night; prov.lit = [];
+      provScavenger = (...args) => { men++; dig(...args); };
+      provCarrionCrow = (...args) => { birds++; crow(...args); };
+      provIcon(ctx, s, t, done);
+      assert(birds === +(night < 0.36) && men === +(!done && night < 0.36));
+      assert(ctx.globalAlpha === 0.6);
+      if (done || night <= 0.3) assert(!prov.lit.length);
+      else {
+        const [x, y, r] = prov.lit;
+        assert(prov.lit.length === 3 && x >= s.x + 21 && x <= s.x + 28 && y === s.y && r === 11);
+        watch.add(x);
+      }
+    }
+    assert(watch.size === 8);
+  } finally { prov.lit = lit; provDark = dark; provScavenger = dig; provCarrionCrow = crow; }
+}));
+
+test('Field of the Seventeenth: leaving keeps the helmet there and victory opens the chest and marks the stockade', () => drawingGame()(function () {
+  newGame();
+  G.tally.wins = 1; G.fac.barracks = 3;
+  assert(wildEnter());
+  const M = wildMap(), s = siteById('battlefield'), lit = prov.lit, loot = provLegionLoot;
+  ruinLoot(wildSites().find(x => x.kind === 'ruin' && x.tier >= 2), 1);
+  assert(wildVisit(siteById('deserter'))); answerEvent(0);
+  M.seen[s.id] = true;
+  const picture = done => {
+    const before = JSON.stringify(G);
+    let open;
+    prov.lit = [];
+    provLegionLoot = (L, gone) => { open = gone; loot(L, gone); };
+    provIcon({ globalAlpha: 1, fillRect() {} }, s, 2, siteDone(s));
+    assert(open === done && siteShown(s) && JSON.stringify(G) === before);
+  };
+  try {
+    assert(wildVisit(s)); answerEvent(1);
+    assert(M.story === 2 && M.marks.battlefield); picture(false);
+    assert(wildVisit(s)); answerEvent(0);
+    assert(G.field.fight.win === 'battlefield'); picture(false);
+    WILD_WINS.battlefield(G.field.fight); G.field.fight = null;
+    assert(M.story === 3 && !M.marks.battlefield && M.marks.chief); picture(true);
+  } finally { prov.lit = lit; provLegionLoot = loot; }
+}));
+
 test('Old soldier huts: the hut, post and block keep the same outline for snow before and after the visit', () => drawingGame()(function () {
   newGame();
   const s = { id: 'deserter', kind: 'deserter', x: 1465, y: 745 }, lit = prov.lit;
