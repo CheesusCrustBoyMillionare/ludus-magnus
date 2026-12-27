@@ -6760,6 +6760,121 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Stone quarries: the three shelves and cart hold still for snow and the outline', () => drawingGame()(function () {
+  newGame();
+  const s = { id: 'quarry', kind: 'quarry', x: 1105, y: 225 }, lit = prov.lit, wind = prov.gustNow;
+  try {
+    prov.lit = null;
+    function slip(t, done) {
+      const blocks = [], edges = [];
+      prov.gustNow = t % 2;
+      provQuarrySite({}, s, (x, y, w, h, c) => {
+        assert(x >= -39 && x + w <= 39 && y >= -49 && y + h <= 29);
+        assert(x + w <= -5 || x > 5 || y > -15, 'clear of the journey mark');
+        if (c === QUARRY_STONE.edge && w > 10) edges.push([x + w, y]);
+        blocks.push([x, y, w, h, c]);
+      }, t, false);
+      assert(edges.length === 3);
+      for (let i = 1; i < edges.length; i++) assert(edges[i][0] > edges[i - 1][0] && edges[i][1] > edges[i - 1][1]);
+      const ctx = { fillRect(x, y, w, h) { blocks.push([x, y, w, h, this.fillStyle]); } };
+      provIcon(ctx, s, t, done);
+      return JSON.stringify(blocks);
+    }
+    assert(slip(0, false) === slip(7.45, true) && prov.lit === null);
+  } finally { prov.lit = lit; prov.gustNow = wind; }
+}));
+
+test('Stone quarries: the hoist takes the strain, lifts the dressed stone and lowers it to the floor', () => drawingGame()(function () {
+  const lit = prov.lit, block = provQuarryBlock, wheel = cartWheel, heights = new Set();
+  let drum, bottom, rope;
+  try {
+    prov.lit = [];
+    cartWheel = (R, x, y, n, d) => { drum = n; wheel(R, x, y, n, d); };
+    provQuarryBlock = (R, x, y, w) => { bottom = y; block(R, x, y, w); };
+    for (const day of [1, 0.5, 0]) for (let i = 0; i <= 160; i++) {
+      drum = bottom = rope = null;
+      provQuarryHoist((x, y, w, h, c) => {
+        if (c === '#48291c') { assert(h > 0); rope = y + h; }
+      }, i / 20, day);
+      assert(rope === bottom - 5 && bottom === 3 - drum);
+      if (day === 1) heights.add(bottom);
+      if (!day) assert(bottom === 3 && !drum);
+    }
+    assert(heights.size === 12 && heights.has(-8) && heights.has(3));
+  } finally { prov.lit = lit; provQuarryBlock = block; cartWheel = wheel; }
+}));
+
+test('Stone quarries: the cutters take turns on one block and rain lays the dust', () => drawingGame()(function () {
+  const wet = prov.rainy;
+  try {
+    for (const rain of [false, true]) {
+      prov.rainy = rain;
+      const blows = [];
+      let dust = 0, chips = 0;
+      for (let i = 0; i < 80; i++) {
+        const down = [];
+        for (const d of [1, -1]) provQuarryCutter((x, y, w, h, c) => {
+          assert(x + w <= 10 && y + h <= 6, 'clear of the seal and name');
+          if (c === '#273042' && y + h === 1) { assert(x >= -3 && x + w <= 4); down.push(d); }
+          if (c === '#fffce2') chips++;
+          if (c.startsWith('rgba(')) dust++;
+        }, i / 20, d);
+        assert(down.length <= 1);
+        if (down.length && down[0] !== blows[blows.length - 1]) blows.push(down[0]);
+      }
+      assert(blows.join() === '1,-1,1,-1' && chips > 0 && (rain ? dust === 0 : dust === chips));
+    }
+  } finally { prov.rainy = wet; }
+}));
+
+test('Stone quarries: at dusk the men leave and the guard stays by the lamp', () => drawingGame()(function () {
+  newGame();
+  const s = { id: 'quarry', kind: 'quarry', x: 1105, y: 225 }, lit = prov.lit, dark = provDark, man = vilPerson, cut = provQuarryCutter;
+  const ctx = { globalAlpha: 0.7, fillRect() {} };
+  try {
+    for (const night of [0, 0.25, 0.31, 0.86]) {
+      const crew = [];
+      let guard = 0;
+      prov.lit = []; provDark = () => night;
+      vilPerson = (c, x, y, o) => { if (o.guard) guard++; man(c, x, y, o); };
+      provQuarryCutter = (R, t, d) => { crew.push(ctx.globalAlpha); cut(R, t, d); };
+      provIcon(ctx, s, 1.3, false);
+      assert(guard === 1 && crew.length === (night < 0.36 ? 2 : 0) && ctx.globalAlpha === 0.7);
+      if (night && crew.length) assert(crew.every(a => a > 0 && a < 0.7));
+      if (night > 0.3) assert(prov.lit.join() === [s.x - 15, s.y - 5, 16].join());
+      else assert(!prov.lit.length);
+    }
+  } finally { prov.lit = lit; provDark = dark; vilPerson = man; provQuarryCutter = cut; }
+}));
+
+test('Stone quarries: the journey can wait, and the quarry keeps working after the brother is found', () => drawingGame()(function () {
+  newGame();
+  G.tally.wins = 1; G.denarii = 10000;
+  assert(wildEnter());
+  const s = siteById('quarry'), g = G.roster[0], lit = prov.lit, dark = provDark;
+  const ctx = { globalAlpha: 1, fillRect() {} };
+  function work(done) {
+    const before = JSON.stringify(G);
+    let hammers = 0;
+    provQuarrySite(ctx, s, (x, y, w, h, c) => { if (c === '#273042') hammers++; }, 3, false);
+    assert(hammers === 2 && siteDone(s) === done && siteShown(s) && siteLive(s) !== done);
+    assert(JSON.stringify(G) === before);
+  }
+  try {
+    prov.lit = []; provDark = () => 0;
+    g.quest = { id: 'brother', since: G.day };
+    wildMap().seen[s.id] = true;
+    assert(wildVisit(s)); answerEvent(1);
+    work(false);
+    assert(wildVisit(s)); answerEvent(0);
+    assert(G.pendingEvent.id === 'questBrother' && siteDone(s));
+    const n = G.roster.length;
+    answerEvent(0);
+    assert(G.roster.length === n + 1 && !g.quest);
+    work(true);
+  } finally { prov.lit = lit; provDark = dark; }
+}));
+
 test('Wandering merchants: snow rests on the stall, leaving the travellers, pennant and lamp free', () => drawingGame()(function () {
   newGame();
   const lit = prov.lit, wind = prov.gustNow;
