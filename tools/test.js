@@ -6760,6 +6760,93 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Burnt villas: the broken rafters, tiles and two arches stand clear of the map and chart seals', () => drawingGame()(function () {
+  const dark = provDark;
+  provDark = () => 0;
+  try {
+    for (const flip of [false, true]) for (const high of [false, true]) {
+      const dots = new Map(), shift = flip ? 3 : -3, at = (x, y) => dots.get(x + shift + y * 48);
+      const R = (x, y, w, h, c) => {
+        const left = flip ? -x - w : x;
+        assert(left >= -20 && left + w <= 20 && y >= -13 && y + h <= 13 && w > 0 && h > 0);
+        if (c[0] !== '#') return;
+        assert(y + h <= 8 && (left + w <= 6 || y > -3) && (left + w <= 10 || y > 1));
+        for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots.set(i + j * 48, c);
+      };
+      provBurntVilla({ globalAlpha: 1 }, R, 2, () => high ? 0.75 : 0.25, 0, false, flip, $t('province.provMarks.greywood'));
+      assert(at(-6, -9) === '#ee8a43' && at(-2, -10) && !at(0, -9) && !!at(1, -11) === high);
+      assert(at(-2, -3) === '#2a1e1c' && at(-2, 0) === '#20191a' && at(3, 0) === '#20191a');
+      assert(at(1, 0) === '#f7dcac' && dots.get((flip ? 13 : -16) + 48));
+    }
+  } finally { provDark = dark; }
+}));
+
+test('Burnt villas: the search breaks through the mosaic below the stone sill and leaves the walls in place', () => drawingGame()(function () {
+  const dark = provDark;
+  provDark = () => 0;
+  const frame = (done, region) => {
+    const dots = new Map();
+    provBurntVilla({ globalAlpha: 1 }, (x, y, w, h, c) => {
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots.set(i + j * 48, c);
+    }, 2, () => 0.25, 0, done, false, region);
+    return (x, y) => dots.get(x + y * 48);
+  };
+  try {
+    const shore = $t('province.provMarks.the_salt_shore'), wood = $t('province.provMarks.greywood');
+    const a = frame(false, shore), b = frame(true, shore), c = frame(false, wood);
+    assert(a(-17, 3) === '#ffedc4' && c(-17, 3) === '#d6c4a0' && c(-19, 3) === '#38522b');
+    assert(a(0, 4) === '#9a4427' && a(1, 4) === '#4c392f' && b(0, 4) === '#171414');
+    assert(b(0, 3) === '#e3c899' && b(5, 4) === '#cb8842' && b(-5, 5) === '#f4deab');
+    for (let j = -13; j <= 3; j++) for (let i = -20; i < 20; i++) assert(a(i, j) === b(i, j));
+  } finally { provDark = dark; }
+}));
+
+test('Burnt villas: the light stays in the second arch and only an unsearched house has a bat', () => drawingGame()(function () {
+  const dark = provDark;
+  try {
+    for (const night of [0, 0.8]) for (const done of [false, true]) for (const flip of [false, true]) {
+      provDark = () => night;
+      const wings = new Set(), shift = flip ? 3 : -3;
+      for (let q = 0; q < 96; q++) {
+        const ctx = { globalAlpha: 1 };
+        let light = 0;
+        provBurntVilla(ctx, (x, y, w, h, c) => {
+          if (c === '#231919') {
+            assert(y >= -13 && y <= -10 && x - shift > 1 && ctx.globalAlpha * 255 <= 200);
+            wings.add(x + ',' + y);
+          }
+          if (c === '#b8d8ff') { assert(x === shift + 2 && y === 0 && ctx.globalAlpha < 1); light++; }
+        }, 0, () => 0.8, q / 8, done, flip, $t('province.provMarks.greywood'));
+        assert(ctx.globalAlpha === 1 && light === (night ? 1 : 0));
+      }
+      assert(done ? !wings.size : wings.size > 14);
+    }
+  } finally { provDark = dark; }
+}));
+
+test('Burnt villas: only tier two ruins use the marker, at all nine possible sites', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), old = M.seed, draw = provBurntVilla, dark = provDark, sites = new Map();
+  let count = 0;
+  provDark = () => 0;
+  provBurntVilla = (...a) => { count++; draw(...a); };
+  try {
+    for (let seed = 1; seed <= 16; seed++) {
+      M.seed = seed;
+      for (const s of wildSites()) if (s.kind === 'ruin' || s.kind === 'shrine') {
+        const villa = s.kind === 'ruin' && s.tier === 2;
+        if (villa) sites.set(s.id, s.name);
+        for (const done of [false, true]) {
+          count = 0;
+          provIcon({ globalAlpha: 1, fillRect() {} }, s, 7, done);
+          assert(count === +villa, s.name);
+        }
+      }
+    }
+    assert(sites.size === 9 && [...sites.values()].every(name => name === SITE_NAMES.ruin[1]));
+  } finally { M.seed = old; provBurntVilla = draw; provDark = dark; }
+}));
+
 test('Wayside shrine: the standing shaft, the broken roof and the fallen column leave room for the seal', () => drawingGame()(function () {
   const dark = provDark;
   provDark = () => 0;
