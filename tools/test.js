@@ -6760,6 +6760,106 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Old soldier huts: the hut, post and block keep the same outline for snow before and after the visit', () => drawingGame()(function () {
+  newGame();
+  const s = { id: 'deserter', kind: 'deserter', x: 1465, y: 745 }, lit = prov.lit;
+  const slip = (t, done, flip) => {
+    const blocks = [];
+    provSoldierSite({}, s, (x, y, w, h, c) => {
+      const u = flip ? -x - w : x;
+      assert(u >= -30 && u + w <= 30 && y >= -22 && y + h <= 7);
+      assert(u + w <= -5 || u > 5 || y > -15, 'clear of the quest mark');
+      blocks.push([u, y, w, h, c]);
+    }, 5040, () => 0.7, t, done, flip);
+    assert(blocks.some(b => b[4] === '#ffcd50') && blocks.some(b => b[4] === '#f8cf82'));
+    return JSON.stringify(blocks);
+  };
+  try {
+    prov.lit = null;
+    assert(slip(0, false, false) === slip(2.6, true, true));
+  } finally { prov.lit = lit; }
+}));
+
+test('Old soldier huts: the two tails fly clear of the sword and both ties stay on the pole', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit, gust = prov.gustNow, wet = prov.rainy;
+  try {
+    prov.lit = [];
+    for (const wind of [0, 1]) for (const rain of [false, true]) {
+      prov.gustNow = wind; prov.rainy = rain;
+      const tips = new Set();
+      for (let i = 0; i < 96; i++) {
+        const top = [], bottom = [];
+        provSoldierPennant((x, y, w, h, c) => {
+          if (c === '#ffbe48') { assert(x === 13 + top.length); top.push(y); }
+          if (c === '#e08425') { assert(y < -6); bottom.push(y); }
+        }, { x: 1465 }, i / 12);
+        assert(top[0] === -17 && top.length >= 13 && top.length <= 15);
+        assert(bottom.length === top.length && bottom.every((y, j) => y === top[j] + 7));
+        tips.add(top[top.length - 1]);
+      }
+      assert(tips.size >= 3);
+    }
+  } finally { prov.lit = lit; prov.gustNow = gust; prov.rainy = wet; }
+}));
+
+test('Old soldier huts: the axe pauses above the block and two chips fly only at the cut', () => drawingGame()(function () {
+  newGame();
+  const axe = provSoldierAxe, ctx = { globalAlpha: 1, fillRect() {} };
+  try {
+    for (const [t, angle, bits, chips] of [[0, 1, 2, 0], [1.8, 0, 0, 0], [2.1, 0, 0, 0], [2.3, 0.25, 0, 0], [2.5, 1, 2, 2], [2.7, 1, 2, 2], [3, 1, 2, 0]]) {
+      let swing, halves = 0, flying = 0;
+      provSoldierAxe = (L, a) => { swing = a; axe(L, a); };
+      provSoldierChop(ctx, (x, y, w, h, c) => {
+        if (c === '#854122') halves++;
+        if (c === '#ffdb8c') flying++;
+      }, { x: 1465, y: 745 }, t);
+      assert(Math.abs(swing - angle) < 0.0001 && halves === bits && flying === chips);
+    }
+  } finally { provSoldierAxe = axe; }
+}));
+
+test('Old soldier huts: one axe at dusk, a map after the visit and a lamp by night', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit, dark = provDark, axe = provSoldierAxe, reader = provOldFighter;
+  const s = { id: 'deserter', kind: 'deserter', x: 1465, y: 745 }, ctx = { globalAlpha: 0.6, fillRect() {} };
+  try {
+    for (const done of [false, true]) for (const night of [0, 0.25, 0.31, 0.8]) {
+      let strokes = 0, rest = 0, maps = 0;
+      provDark = () => night; prov.lit = [];
+      provSoldierAxe = (L, a) => { if (a === null) rest++; else strokes++; axe(L, a); };
+      provOldFighter = (ctx, L, s, x, t, map) => { if (map) maps++; reader(ctx, L, s, x, t, map); };
+      provIcon(ctx, s, 4, done);
+      assert(strokes + rest === 1 && strokes === +(!done && night < 0.36));
+      assert(maps === +(done && night < 0.36) && ctx.globalAlpha === 0.6);
+      assert(prov.lit.join() === (night > 0.3 ? [s.x - 2, s.y - 1, 11].join() : ''));
+    }
+  } finally { prov.lit = lit; provDark = dark; provSoldierAxe = axe; provOldFighter = reader; }
+}));
+
+test('Old soldier huts: leaving him at his work keeps the mark until the party hears his story', () => drawingGame()(function () {
+  newGame();
+  G.tally.wins = 1; G.fac.barracks = 3;
+  assert(wildEnter());
+  const M = wildMap(), s = siteById('deserter'), lit = prov.lit, dark = provDark;
+  ruinLoot(wildSites().find(x => x.kind === 'ruin' && x.tier >= 2), 1);
+  M.seen[s.id] = true;
+  const picture = done => {
+    assert(siteDone(s) === done && siteShown(s));
+    const before = JSON.stringify(G);
+    prov.lit = [];
+    provIcon({ globalAlpha: 1, fillRect() {} }, s, 2, done);
+    assert(JSON.stringify(G) === before);
+  };
+  try {
+    provDark = () => 0;
+    assert(wildVisit(s)); answerEvent(1);
+    assert(M.story === 1 && M.marks.deserter); picture(false);
+    assert(wildVisit(s)); answerEvent(0);
+    assert(M.story === 2 && !M.marks.deserter && M.marks.battlefield); picture(true);
+  } finally { prov.lit = lit; provDark = dark; }
+}));
+
 test('Beekeeper huts: both boards stay put for the outline and the snow when two hives go to the school', () => drawingGame()(function () {
   newGame();
   const s = { id: 'master', kind: 'master', x: 965, y: 625 }, lit = prov.lit, se = prov.landSe;
