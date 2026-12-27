@@ -11078,6 +11078,97 @@ function provBurntVilla(ctx, R, sd, v, T, done, flip, region) {
   provVillaCourt(R, v, flip, region, done);
   provRuinAir(ctx, P, sd, v, T, done, 2, 0);
 }
+// A shade crosses the ground at night where the dead lie.
+function provWanderingDead(ctx, R, sd, T) {
+  const u = (T * 0.05 + sd) % 2, f = u < 1 ? u : 2 - u, gx = -10 + Math.round(f * 20);
+  const alpha = ctx.globalAlpha;
+  ctx.globalAlpha = alpha * (0.2 + 0.14 * Math.sin(T * 1.7 + sd));
+  R(gx, -2, 2, 2, '#dfeaff'); R(gx - 1, 0, 4, 4, '#cfe0ff'); R(gx, 4, 2, 2, '#b8ccf0');
+  ctx.globalAlpha = alpha;
+}
+
+// What is left of the porch, with a cypress behind it. On the narrow
+// beach only the stones on the landward side have ground to stand on.
+function provTombGround(L, v, region, bank) {
+  const marsh = region === $t('province.provMarks.blackmere'), quarry = region === $t('province.provMarks.the_quarry_hills');
+  const meadow = region === $t('province.provMarks.the_long_meadows');
+  const grass = ['#5d7835', '#788535', '#a17b3d', '#867953'][prov.landSe] || '#5d7835';
+  if (!bank) {
+    const h = v(23) > 0.5 ? 11 : 9;
+    L(-19, 4, 9, 2, 'rgba(38,31,19,.35)');
+    L(-17, -2, 2, 7, '#54371e'); L(-19, -h + 4, 5, h - 3, '#243f30'); L(-18, -h + 2, 3, 3, '#314e2b');
+    L(-18, -h + 2, 2, h - 3, '#3c5c32'); L(-17, -h, 1, 3, '#576d3a');
+    L(-18, -h + 4, 1, 3, '#637f3e'); L(-15, -2, 1, 2, '#1c342b'); L(-19, -2, 2, 2, '#53682c');
+    L(-14, -4, 3, 9, '#8c816e'); L(-14, -4, 2, 8, '#e0d6b9'); L(-14, -3, 1, 6, '#fff2d0');
+    L(-15, -5, 4, 2, '#b7a98a'); L(-15, -5, 3, 1, '#eadfca'); L(-14, -6, 1, 1, '#e4dabd');
+    L(-15, 4, 5, 1, '#cabea2');
+  }
+  L(8, 4, 10, 2, 'rgba(49,37,25,.32)');
+  L(7, 0, 3, 5, '#8e8066'); L(7, 0, 2, 4, '#d3c4a1'); L(7, -1, 1, 4, '#f7eacc');
+  L(6, 4, 5, 1, '#b7aa8b');
+  for (const x of bank ? [6, 13, 16] : [-18, -10, 6, 13, 16]) {
+    const y = 5 + Math.floor(v(50 + x) * 2);
+    L(x, y - 1, 3, 2, '#81745e'); L(x, y - 1, 2, 1, quarry ? '#fff3d7' : '#d0bf9c');
+    L(x - 1, y - 2, 1, 3, grass); L(x - 2, y - 1, 1, 1, grass);
+    if (marsh) { L(x, y, 3, 1, '#44645d'); L(x + 2, y - 3, 1, 3, '#879240'); }
+    else if (meadow) L(x - 1, y - 3, 1, 1, '#ffd467');
+  }
+  // The lip of an earthenware urn is broken off beside it.
+  L(14, 3, 4, 3, '#763823'); L(15, 2, 2, 4, '#b9582f'); L(14, 3, 1, 2, '#f3a255');
+  L(16, 2, 1, 1, '#492b22'); L(12, 6, 2, 1, '#d98546');
+  for (let j = 0; j < 3; j++) L(Math.floor(v(45 + j) * 4) - 3, 8 + j * 2, 4, 1, 'rgba(119,90,53,.44)');
+}
+
+// The thieves broke the door out long ago. Its slab leans against
+// one jamb. What the school opens is the paving at the foot of the steps.
+function provRobbedTomb(ctx, R, sd, v, T, done, flip, region, bank) {
+  const L = (x, y, w, h, c) => R(flip ? -x - w : x, y, w, h, c);
+  provTombGround(L, v, region, bank);
+  const side = bank ? 5 : 8;
+  const P = (x, y, w, h, c) => bank ? L(x, y, w, h, c) : R(x + (flip ? 2 : -2), y, w, h, c);
+  P(-side, 2, 2 * side, 3, '#675c4d');
+  P(1 - side, -6, 2 * side - 2, 9, '#ab9d84');
+  if (!bank) {
+    for (const x of [-7, 4]) {
+      P(x, -5, 3, 8, '#776b5c'); P(x, -5, 2, 7, '#d7ceb4'); P(x, -4, 1, 5, '#f8eaca');
+      P(x, 2, 3, 1, '#ecdcb8'); P(x, -1, 2, 1, '#ada083');
+    }
+  }
+  // A split in the stone runs down from the crest to the lintel.
+  P(-side, -7, side * 2, 2, '#746859'); P(-side, -7, side * 2, 1, '#ede2c7');
+  P(1 - side, -9, side * 2 - 2, 2, '#bbae92'); P(-4, -10, 6, 2, '#d9caaa');
+  P(-3, -11, 4, 1, '#faedca'); P(-4, -10, 2, 1, '#f6e6c4');
+  P(2, -9, 1, 2, '#736450'); P(3, -8, 1, 1, '#57493c');
+  P(-3, -9, 2, 1, '#917543'); P(-2, -9, 1, 1, '#f2c567');
+  P(0, -10, 1, 2, '#776858'); P(-1, -8, 1, 2, '#5a5045'); P(0, -6, 1, 1, '#342c29');
+  P(-4, -5, 8, 8, '#68584b'); P(-4, -5, 1, 8, '#eee0bf'); P(3, -4, 1, 6, '#c0ad90');
+  P(-3, -4, 6, 7, '#231d20'); P(-2, -4, 5, 6, '#100f14');
+  P(-3, -5, 6, 1, '#433733'); P(1, -5, 2, 1, '#211b1b');
+  P(-3, 2, 4, 1, '#57493d'); P(-2, 1, 3, 1, '#312525');
+  P(-3, -3, 1, 3, '#4f3e30'); P(1, 0, 1, 2, '#141417');
+  // Ivy trails down from the broken cornice.
+  const ix = 1 - side, ivy = region === $t('province.provMarks.greywood') ? '#496833' : '#677135';
+  P(ix, -8, 3, 2, ivy); P(ix + 1, -9, 2, 1, '#8b9a48'); P(ix + 1, -6, 1, 3, ivy);
+  if (v(17) < 0.5) { P(ix, -5, 1, 3, '#759039'); P(ix + 1, -3, 1, 2, ivy); }
+  P(-side, 3, side * 2, 1, '#d5c5a6'); P(-5, 4, 10, 1, '#928267');
+  P(-5, 5, 10, 2, '#635642'); P(-5, 5, 10, 1, '#c6b694'); P(-2, 5, 1, 1, '#796850');
+  for (let i = 0; i < 4; i++) {
+    const x = 2 + i, y = -3 + i * 2;
+    P(x, y, 4, 2, '#584b40'); P(x, y, 3, 2, '#c3af88'); P(x, y, 1, 2, '#f7e1b2');
+    P(x + 1, y, 1, 1, '#846949');
+  }
+  if (done) {
+    P(-3, 4, 6, 3, '#855637'); P(-2, 4, 4, 2, '#241b19'); P(-2, 4, 4, 1, '#131014');
+    P(-5, 5, 3, 2, '#886945'); P(-5, 4, 2, 2, '#daa354'); P(-4, 4, 2, 1, '#f6d18b');
+    P(3, 5, 4, 2, '#9d8565'); P(4, 5, 3, 1, '#efddb9');
+  }
+  // The snow and outline are taken with the lamps off. A passing shade
+  // would otherwise leave a bare patch in the snow for the whole winter.
+  if (prov.lit === null) return;
+  provRuinAir(ctx, P, sd, v, T, done, -1, -1);
+  if (typeof provDark === 'function' && provDark() > 0.3) provWanderingDead(ctx, R, sd, T);
+}
+
 function provIcon(ctx, s, T, done) {
   const gone = done && SITE_GONE.includes(s.kind);
   // each place has a number of its own, from its name: it decides which way the picture faces and how it is tinted
@@ -11127,8 +11218,8 @@ function provIcon(ctx, s, T, done) {
   else if (k === 'ruin') {
     if (tr === 1) return provFallenShrine(ctx, R, sd, v, T, done, wildRegion(s.x, s.y) === $t('province.provMarks.the_salt_shore'));
     if (tr === 2) return provBurntVilla(ctx, R, sd, v, T, done, flip, wildRegion(s.x, s.y));
-    if (tr === 3) { R(-6, -5, 12, 9, '#c9c3ae'); R(-6, -5, 2, 9, '#e4dfcd'); R(-7, -7, 14, 2, '#b5af9b'); R(-4, -9, 8, 2, '#c9c3ae'); R(-2, -2, 4, 6, '#1a1410'); R(3, 2, 3, 2, '#b5af9b'); R(4, 1, 2, 1, '#d9d2bd'); R(-8, 3, 2, 1, '#a39c88'); }                 // a tomb, its door broken in
-    else if (tr === 4) { R(-7, -5, 14, 9, '#d9d2bd'); R(-7, -5, 2, 9, '#f0ead8'); R(5, -5, 2, 9, '#b5af9b'); R(-8, -7, 16, 2, '#c9c3ae'); for (let q = 0; q < 4; q++) R(-6 + q, -8 - q, 12 - q * 2, 1, '#d9d2bd'); R(-2, -2, 4, 6, '#a39c88'); R(-2, -2, 4, 1, '#c9c3ae'); R(-1, 0, 2, 1, '#8a2a20'); }      // a tomb still sealed
+    if (tr === 3) return provRobbedTomb(ctx, R, sd, v, T, done, flip, wildRegion(s.x, s.y), wildTile(s.x - 12, s.y + 3) === T_WATER);
+    if (tr === 4) { R(-7, -5, 14, 9, '#d9d2bd'); R(-7, -5, 2, 9, '#f0ead8'); R(5, -5, 2, 9, '#b5af9b'); R(-8, -7, 16, 2, '#c9c3ae'); for (let q = 0; q < 4; q++) R(-6 + q, -8 - q, 12 - q * 2, 1, '#d9d2bd'); R(-2, -2, 4, 6, '#a39c88'); R(-2, -2, 4, 1, '#c9c3ae'); R(-1, 0, 2, 1, '#8a2a20'); }      // a tomb still sealed
     else { for (let q = 0; q < 5; q++) R(-10 + q * 2, 2 - q * 3, 20 - q * 4, 3, q % 2 ? '#a39c88' : '#b5af9b'); R(-10, 2, 20, 1, '#c9c3ae'); R(-2, -1, 4, 4, '#1a1410'); R(-3, -2, 6, 1, '#d9d2bd'); R(-1, -13, 2, 3, '#b98a34'); for (const px of [-11, 10]) { R(px, -3, 1, 8, '#5a4326'); R(px - 1, -5, 3, 2, '#8a2a20'); } }      // a warlord's tomb, stepped, with his trophies
   }
   else if (k === 'battlefield') { R(-6, -6, 3, 9, '#c9c3ae'); R(-7, -7, 5, 1, '#e4dfcd'); R(1, -2, 3, 5, '#c9c3ae'); R(5, -4, 3, 7, '#b5af9b'); R(-2, 2, 6, 2, '#b5af9b'); R(-1, -10, 1, 9, '#5a4326'); R(0, -10, 4, 3, '#7e241c'); R(-5, 4, 3, 1, '#efe8d8'); }
@@ -11315,7 +11406,7 @@ function provIcon(ctx, s, T, done) {
     } else if (k === 'shrine' || k === 'vow') {
       if (k === 'vow') { R(-20, -2, 1, 9, '#4a3320'); R(-22, -6, 5, 5, '#4c7f38'); for (let q = 0; q < 4; q++) R(-22 + q, -3 + (q % 2) + (wv && q % 2 ? 1 : 0), 1, 2, ['#c23b2e', '#f1ead8', '#c9a21e', '#2f6db8'][q]); }      // a tree hung with what people have promised
     }
-    if (lit2 && (k === 'battlefield' || k === 'barrow' || (k === 'ruin' && tr >= 3))) { const u = (T * 0.05 + sd) % 2, f = u < 1 ? u : 2 - u, gx = -10 + Math.round(f * 20); ctx.globalAlpha = 0.2 + 0.14 * Math.sin(T * 1.7 + sd); R(gx, -2, 2, 2, '#dfeaff'); R(gx - 1, 0, 4, 4, '#cfe0ff'); R(gx, 4, 2, 2, '#b8ccf0'); ctx.globalAlpha = 1; }      // and in the old places, at night, the dead
+    if (lit2 && (k === 'battlefield' || k === 'barrow' || (k === 'ruin' && tr >= 3))) provWanderingDead(ctx, R, sd, T);
     if (wildTile(s.x, s.y) === T_FOREST) for (const [sx2, sy2] of [[-19, 7], [17, 9], [-14, -7], [24, -2]]) { R(sx2, sy2, 3, 2, '#6b4f2c'); R(sx2, sy2, 3, 1, '#c9a763'); }      // in a wood: the stumps of what was cut to make room
     // the country it lies in shows on it
     if (reg === 'The High Fells') { for (let q = 0; q < 6; q++) R(-9 + Math.floor(v(80 + q) * 18), -9 + Math.floor(v(86 + q) * 3), 2 + Math.floor(v(92 + q) * 2), 1, '#f4f6fa'); R(-13, 5, 4, 1, '#f4f6fa'); R(9, 6, 5, 1, '#e2e8f0'); }                 // snow lying on it

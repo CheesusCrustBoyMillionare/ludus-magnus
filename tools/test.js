@@ -6760,6 +6760,94 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Robbed tombs: the porch stays on land and clear of both seals, whichever way the doorway faces', () => drawingGame()(function () {
+  const lit = prov.lit;
+  prov.lit = null;
+  try {
+    for (const flip of [false, true]) for (const bank of [false, true]) {
+      const dots = new Map(), at = (x, y) => dots.get(x + y * 48);
+      const R = (x, y, w, h, c) => {
+        const left = flip ? -x - w : x;
+        assert(left >= (bank ? -5 : -20) && left + w <= 20 && y >= -13 && y + h <= 13 && w > 0 && h > 0);
+        if (c[0] !== '#') return;
+        assert(y + h <= 8 && (left + w <= 6 || y > -3) && (left + w <= 10 || y > 1));
+        for (let j = y; j < y + h; j++) for (let i = left; i < left + w; i++) dots.set(i + j * 48, c);
+      };
+      provRobbedTomb({ globalAlpha: 1 }, R, 2, () => 0.8, 0, false, flip, $t('province.provMarks.greywood'), bank);
+      assert(at(7, -1) === '#f7eacc' && at(15, 3) === '#b9582f');
+      assert(!!at(-14, 0) === !bank && !!at(-17, -11) === !bank);
+      const local = (x, y) => at(bank ? x : flip ? -3 - x : x - 2, y);
+      assert(local(-1, -8) === '#5a5045' && local(0, -2) === '#100f14');
+      for (let i = 0; i < 4; i++) assert(local(2 + i, -3 + i * 2) === '#f7e1b2');
+    }
+  } finally { prov.lit = lit; }
+}));
+
+test('Robbed tombs: the search opens the paving and shifts a flagstone, leaving the old breach alone', () => drawingGame()(function () {
+  const frame = (done, region) => {
+    const dots = new Map();
+    provRobbedTomb({ globalAlpha: 1 }, (x, y, w, h, c) => {
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots.set(i + j * 48, c);
+    }, 2, () => 0.25, 0, done, false, region, false);
+    return (x, y) => dots.get(x + y * 48);
+  };
+  const lit = prov.lit;
+  prov.lit = null;
+  try {
+    const hills = $t('province.provMarks.the_quarry_hills'), a = frame(false, hills), b = frame(true, hills);
+    assert(a(-18, 4) === '#fff3d7' && frame(false, $t('province.provMarks.blackmere'))(-18, 5) === '#44645d');
+    assert(frame(false, $t('province.provMarks.the_long_meadows'))(-19, 2) === '#ffd467');
+    assert(a(-2, 5) === '#c6b694' && b(-2, 5) === '#241b19' && b(2, 5) === '#efddb9' && b(-6, 4) === '#f6d18b');
+    for (let j = -13; j <= 3; j++) for (let i = -20; i < 20; i++) assert(a(i, j) === b(i, j));
+  } finally { prov.lit = lit; }
+}));
+
+test('Robbed tombs: the shade walks at night, the bat leaves after the search and neither disturbs the snow', () => drawingGame()(function () {
+  const dark = provDark, lit = prov.lit;
+  try {
+    for (const night of [0, 0.8]) for (const done of [false, true]) for (const still of [false, true]) {
+      provDark = () => night;
+      prov.lit = still ? null : [];
+      const shade = new Set(), bat = new Set(), ctx = { globalAlpha: 0.7 };
+      let lights = 0;
+      for (let q = 0; q < 80; q++) {
+        provRobbedTomb(ctx, (x, y, w, h, c) => {
+          if (c === '#dfeaff') { assert(y === -2 && ctx.globalAlpha <= 0.24); shade.add(x); }
+          if (c === '#b8d8ff') { assert(x === -3 && y === -1 && ctx.globalAlpha < 0.7); lights++; }
+          if (c === '#231919') { assert(y >= -13 && y <= -10); bat.add(x); }
+        }, 0, () => 0.8, q / 2, done, false, $t('province.provMarks.greywood'), false);
+        assert(ctx.globalAlpha === 0.7);
+      }
+      assert(lights === (night && !still ? 80 : 0));
+      assert(night && !still ? shade.has(-10) && shade.has(10) : !shade.size);
+      assert(done || still ? !bat.size : bat.size > 4);
+    }
+  } finally { prov.lit = lit; provDark = dark; }
+}));
+
+test('Robbed tombs: only tier three ruins use the marker, at all eleven possible sites', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), old = M.seed, draw = provRobbedTomb, dark = provDark, sites = new Map();
+  let count = 0;
+  provDark = () => 0;
+  provRobbedTomb = (...a) => { count++; draw(...a); };
+  try {
+    for (let seed = 1; seed <= 16; seed++) {
+      M.seed = seed;
+      for (const s of wildSites()) if (s.kind === 'ruin' || s.kind === 'shrine') {
+        const tomb = s.kind === 'ruin' && s.tier === 3;
+        if (tomb) sites.set(s.id, s.name);
+        for (const done of [false, true]) {
+          count = 0;
+          provIcon({ globalAlpha: 1, fillRect() {} }, s, 7, done);
+          assert(count === +tomb, s.name);
+        }
+      }
+    }
+    assert(sites.size === 11 && [...sites.values()].every(name => name === SITE_NAMES.ruin[2]));
+  } finally { M.seed = old; provRobbedTomb = draw; provDark = dark; }
+}));
+
 test('Burnt villas: the broken rafters, tiles and two arches stand clear of the map and chart seals', () => drawingGame()(function () {
   const dark = provDark;
   provDark = () => 0;
