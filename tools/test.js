@@ -6760,6 +6760,116 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Bounty camp: a new posting gets the outline and snow of its own defences', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit, slips = new Set(), drawings = new Set();
+  const slip = (s, t) => {
+    const blocks = [];
+    provBountyCamp({}, s, (x, y, w, h, c) => {
+      assert(w > 0 && h > 0 && x >= -26 && x + w <= -4 && y >= -23 && y + h <= 7);
+      assert(c !== '#d51d18' && c !== '#ff9d1c', 'the moving flag and the coals have no snow');
+      blocks.push([x, y, w, h, c]);
+    }, null, t, false);
+    assert(blocks.some(a => a[4] === '#fff2c2') && blocks.some(a => a[4] === '#d4592d'));
+    return JSON.stringify(blocks);
+  };
+  try {
+    prov.lit = null;
+    for (let tier = 1; tier <= 5; tier++) {
+      const s = { id: 'bounty', kind: 'bounty', tier }, key = provSiteSlip(s, false);
+      const early = slip(s, 3.1);
+      assert(key !== provSiteSlip(s, true) && early === slip(s, 7.45));
+      slips.add(key); drawings.add(early);
+    }
+    assert(slips.size === 5 && drawings.size === 5);
+  } finally { prov.lit = lit; }
+}));
+
+test('Bounty camp: the fork flies clear of the clue while the blades or paw stay on the cloth', () => drawingGame()(function () {
+  newGame();
+  const flies = new Set(), marks = new Set();
+  for (const beast of [false, true]) {
+    let first;
+    for (const gust of [0, 1]) for (let i = 0; i < 120; i++) {
+      const mark = [];
+      provBountyFlag((x, y, w, h, c) => {
+        assert(x >= -20 && x + w <= -6 && y >= -23 && y + h <= -11);
+        if (x === -7) flies.add(y);
+        if (c === '#fff4cd') {
+          assert(x >= -19 && x + w <= -11 && y >= -21 && y + h <= -14);
+          mark.push([x, y, w, h]);
+        }
+      }, beast, i / 12, { gust });
+      const shape = JSON.stringify(mark);
+      if (!first) first = shape;
+      assert(mark.length && first === shape); marks.add(shape);
+    }
+  }
+  assert(marks.size === 2 && flies.size >= 6);
+}));
+
+test('Bounty camp: the hearth and watchman light up at dusk, the high camps have a second fire', () => drawingGame()(function () {
+  newGame();
+  const s = { id: 'bounty', kind: 'bounty', x: 675, y: 335 }, lit = prov.lit, dark = provDark;
+  const ctx = { globalAlpha: 0.7, fillRect() {} };
+  try {
+    for (const night of [0, 0.8]) for (s.tier = 1; s.tier <= 5; s.tier++) {
+      provDark = () => night;
+      const torches = new Set();
+      for (let i = 0; i < 64; i++) {
+        prov.lit = [];
+        provBountyCamp(ctx, s, () => {}, null, i / 8, false);
+        assert(ctx.globalAlpha === 0.7);
+        if (!night) { assert(!prov.lit.length); continue; }
+        assert(prov.lit.length === (s.tier >= 4 ? 9 : 6));
+        if (s.tier >= 4) assert(prov.lit.slice(0, 3).join() === [s.x - 25, s.y - 11, 7].join());
+        assert(prov.lit.slice(-6, -3).join() === [s.x + 1, s.y + 2, 13].join());
+        torches.add(prov.lit[prov.lit.length - 3] - s.x);
+      }
+      if (night) assert(torches.size >= 6);
+    }
+  } finally { prov.lit = lit; provDark = dark; }
+}));
+
+test('Bounty camp: the sight opens round the watch only after the clue is seen', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), s = { id: 'bounty', kind: 'bounty', x: 675, y: 335 }, path = prov.path;
+  G.field = { x: s.x, y: s.y + 110 }; wildMark(s.id, 'bounty');
+  try {
+    prov.path = [{ x: s.x, y: s.y }];
+    for (const seen of [false, true]) {
+      M.fog.fill(seen ? 255 : 0);
+      const corners = [];
+      provMarchInk({}, 0, (x, y, w, h, c) => { if (c === '#fff2ae') corners.push(x - s.x); }, () => true, [s]);
+      const r = seen ? 31 : 14;
+      assert(corners.join() === [-r, -r, r, r].join());
+    }
+  } finally { prov.path = path; }
+}));
+
+test('Bounty camp: the red flag follows the magistrate’s posting and leaves with it', () => drawingGame()(function () {
+  newGame();
+  G.tally.wins = 1; assert(wildEnter());
+  const lit = prov.lit, flag = provBountyFlag, M = wildMap();
+  try {
+    const calls = [];
+    provBountyFlag = (R, beast, t, air) => { calls.push(beast); flag(R, beast, t, air); };
+    for (const kind of ['outlaws', 'beast']) {
+      const b = postBounty(true); assert(b); b.kind = kind;
+      const s = siteById('bounty'), before = JSON.stringify(G);
+      assert(s.x === b.x && s.y === b.y && siteShown(s) && M.marks.bounty);
+      prov.lit = [];
+      provIcon({ globalAlpha: 1, fillRect() {} }, s, 4, false);
+      assert(calls.length === 1 && calls.pop() === (kind === 'beast') && JSON.stringify(G) === before);
+      prov.lit = [];
+      provIcon({ globalAlpha: 1, fillRect() {} }, s, 4, true);
+      assert(!calls.length && !prov.lit.length);
+      G.day = b.until + 1;
+      assert(!bountyLive() && !siteById('bounty'));
+    }
+  } finally { prov.lit = lit; provBountyFlag = flag; }
+}));
+
 test('Mereswort: the pool and its rushes stay put under the snow as the flowers move', () => drawingGame()(function () {
   newGame();
   const lit = prov.lit;
