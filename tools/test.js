@@ -6760,6 +6760,129 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Wild shrines: the altar stays on its steps after prayer and only the garland changes', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit;
+  try {
+    prov.lit = null;
+    for (const s of [{ x: 355, y: 405 }, { x: 1945, y: 455 }]) for (const flip of [false, true]) {
+      const picture = (done, t) => {
+        const dots = new Map();
+        provWildShrine({}, s, (x, y, w, h, c) => {
+          const left = flip ? -x - w : x;
+          assert(left >= -24 && left + w <= 34 && y >= -19 && y + h <= 8 && w > 0 && h > 0);
+          for (let j = y; j < y + h; j++) for (let i = left; i < left + w; i++) dots.set(i + j * 80, c);
+        }, 0, () => 0.4, t, done, flip);
+        return dots;
+      };
+      const before = picture(false, 3.1), after = picture(true, 3.1), later = picture(true, 7.45);
+      assert(before.size === after.size && after.size === later.size);
+      assert(before.get(-12 * 80) === '#fffbd8' && after.get(-2 * 80) === '#ffdf70');
+      assert(before.get(5 * 80) !== '#9d1520' && after.get(5 * 80) === '#9d1520');
+      for (const [k, c] of after) {
+        assert(later.get(k) === c);
+        if (before.get(k) !== c) assert(k >= 75 && k <= 405);
+      }
+    }
+  } finally { prov.lit = lit; }
+}));
+
+test('Wild shrines: the three flames stay inside the niche in a gust and light the altar after dark', () => drawingGame()(function () {
+  const lit = prov.lit, gust = prov.gustNow, s = { x: 195, y: 1135 }, edges = new Set(), tips = new Set();
+  try {
+    for (const wind of [0, 1]) for (const dark of [false, true]) for (let kind = 0; kind < 3; kind++) {
+      prov.gustNow = wind;
+      for (let i = 0; i < 90; i++) {
+        let base = 0;
+        const R = (x, y, w, h, c) => {
+          assert(x >= -2 && x + w <= 3 && y >= -7 && y + h <= -2);
+          if (y === -5 && w === 3) edges.add(c);
+          if (y <= -6 && w === 1) tips.add(x);
+          if (c === '#fffce5' && x === 0 && y + h === -2) base++;
+        };
+        prov.lit = [];
+        provShrineFlame({ fillRect() {} }, R, s, i / 20, kind, dark);
+        assert(base === 1 && prov.lit.length === (dark ? 3 : 0));
+        if (dark) assert(prov.lit[0] === s.x && prov.lit[1] === s.y - 4 && prov.lit[2] === 11);
+      }
+    }
+    assert(edges.size === 3 && tips.has(0) && tips.has(1));
+  } finally { prov.lit = lit; prov.gustNow = gust; }
+}));
+
+test('Wild shrines: the spring runs into the basin and the ripples widen without moving its rim', () => drawingGame()(function () {
+  const drops = new Set(), ripples = new Set();
+  for (const still of [true, false]) for (let i = 0; i < 90; i++) {
+    let rim = 0, moving = 0;
+    provShrineSpring((x, y, w, h, c) => {
+      assert(x >= -6 && x + w <= 7 && y >= -6 && y + h <= 7);
+      if (c === '#f6dfa6') { assert(x === -5 && y === 4 && w === 11); rim++; }
+      if (c === '#f9ffff') { assert(x === 0 && y >= -3 && y + h <= 3); drops.add(y); moving++; }
+      if (c === '#a5f5eb') { assert(y === 3 && Math.abs(x) <= 4); ripples.add(Math.abs(x)); moving++; }
+    }, 0, i / 20, still, true);
+    assert(rim === 1 && moving === (still ? 0 : 3));
+  }
+  assert(drops.size === 5 && ripples.size === 3);
+}));
+
+test('Wild shrines: the doves peck in turn and the visiting priest leaves the flame and the seal clear', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit, dark = provDark, draw = vilPerson, s = { x: 355, y: 405 };
+  const ctx = { globalAlpha: 0.8, fillRect() {} }, sides = new Set();
+  let visits = 0;
+  try {
+    vilPerson = (c, x, y, o) => {
+      assert(x >= s.x + 15 && x <= s.x + 16 && y === s.y + 6 && c.globalAlpha <= 0.8);
+      visits++; draw(c, x, y, o);
+    };
+    for (const night of [true, false]) for (const done of [true, false]) {
+      provDark = () => night ? 0.8 : 0;
+      visits = 0;
+      for (let i = 0; i < 128; i++) {
+        let beaks = 0, down = 0;
+        provShrineDoves((x, y, w, h, c) => {
+          assert(Math.abs(x) >= 6 && y + h <= -10);
+          if (c === '#ffb038') { beaks++; if (y === -12) { down++; sides.add(Math.sign(x)); } }
+        }, i / 4, night);
+        assert(beaks === (night ? 0 : 2) && down <= 1);
+        prov.lit = [];
+        provWildShrine(ctx, s, () => {}, 0, () => 0.5, i / 4, done, false);
+        assert(ctx.globalAlpha === 0.8 && prov.lit.length === (night ? 3 : 0));
+      }
+      assert(night || done ? visits === 0 : visits > 0 && visits < 128);
+    }
+    assert(sides.size === 2);
+  } finally { vilPerson = draw; provDark = dark; prov.lit = lit; }
+}));
+
+test('Wild shrines: all forty sites keep the spring on land and the fixed shore shrine keeps its own picture', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), old = M.seed, draw = provShrineSpring, sites = new Set();
+  const ctx = { globalAlpha: 1, fillRect() {} };
+  let spring;
+  provShrineSpring = (L, x, ...rest) => { spring = x; draw(L, x, ...rest); };
+  try {
+    for (let seed = 1; seed <= 116; seed++) {
+      M.seed = seed;
+      for (const s of wildSites()) if (s.kind === 'shrine' && !sites.has(s.id)) {
+        sites.add(s.id);
+        for (const done of [false, true]) {
+          if (done) siteFinish(s.id);
+          spring = null;
+          provIcon(ctx, s, 7, siteDone(s));
+          assert(siteDone(s) === done && s.name === SITE_NAMES.shrine && (spring === -18 || spring === 27));
+          for (let dx = -6; dx <= 6; dx++) assert(wildTile(s.x + spring + dx, s.y + 4) !== T_WATER, s.id);
+        }
+      }
+    }
+    assert(sites.size === 40);
+    const shore = wildSites().find(s => s.kind === 'vow');
+    spring = null;
+    for (const done of [false, true]) provIcon(ctx, shore, 7, done);
+    assert(shore.fixed && spring === null);
+  } finally { M.seed = old; provShrineSpring = draw; }
+}));
+
 test('Reaver holds: the keep faces west in both countries and only the masonry and stable take snow above the wall', () => drawingGame()(function () {
   newGame();
   const lit = prov.lit;
