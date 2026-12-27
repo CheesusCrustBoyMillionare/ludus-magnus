@@ -11169,6 +11169,97 @@ function provRobbedTomb(ctx, R, sd, v, T, done, flip, region, bank) {
   if (typeof provDark === 'function' && provDark() > 0.3) provWanderingDead(ctx, R, sd, T);
 }
 
+// Two columns still bear their beam on the left of the tomb. The
+// fallen length on the right lies below the mark of a finished search.
+function provSealedCourt(L, v, region) {
+  const fell = region === $t('province.provMarks.the_high_fells'), marsh = region === $t('province.provMarks.blackmere');
+  const hill = region === $t('province.provMarks.the_quarry_hills'), wood = region === $t('province.provMarks.greywood');
+  const grass = ['#567236', '#788038', '#ab7331', '#867650'][prov.landSe] || '#567236';
+  const top = v(26) < 0.5 ? -7 : -5;
+  L(-26, 4, 11, 2, 'rgba(39,26,20,.32)');
+  for (const x of [-25, -19]) {
+    L(x, top, 3, 4 - top, '#897962'); L(x, top, 2, 3 - top, '#d9c7a4');
+    L(x, top + 1, 1, 2 - top, '#fff0cc'); L(x, top + 2, 2, 1, '#b7a27a'); L(x - 1, 3, 5, 1, '#cabc9f');
+  }
+  L(-26, top - 2, 11, 3, '#736453'); L(-26, top - 2, 11, 1, fell ? '#fffdf1' : '#f3e3bf');
+  L(-25, top - 1, 9, 1, '#bcab8e'); L(-20, top - 2, 1, 2, '#847257');
+  if (fell) { L(-26, top - 3, 5, 1, '#f0f1ed'); L(-19, top - 3, 3, 1, '#fffdf1'); }
+  if (wood || marsh) {
+    L(-25, top - 2, 4, 2, '#435933'); L(-24, top - 2, 2, 1, '#81933f');
+    L(-22, top, 1, 4, '#506f37'); L(-23, top + 2, 1, 1, '#849445');
+  }
+  L(7, 4, 14, 2, 'rgba(35,23,17,.35)');
+  L(7, -1, 3, 6, '#81745f'); L(7, -1, 2, 5, '#eadab6'); L(7, 0, 1, 3, '#ffefcc');
+  L(6, 4, 5, 1, '#bfaa88'); L(7, -2, 1, 1, '#f7eaca');
+  L(12, 3, 9, 3, '#84745e'); L(12, 3, 8, 2, '#cbb997'); L(12, 3, 7, 1, fell ? '#f4f4ed' : '#f9e9bd');
+  L(11, 2, 2, 5, '#ac9a7c'); L(11, 2, 1, 4, '#f8e9c8'); L(17, 3, 1, 2, '#998564');
+  L(13, 5, 7, 1, '#645242'); L(13, 4, 1, 1, '#e3d0a4');
+  for (const x of [-24, -18, 9, 19]) {
+    const y = v(44 + x) > 0.5 ? 5 : 6;
+    L(x - 1, y, 4, 1, marsh ? '#476661' : '#8e7c5f'); L(x, y - 1, 2, 1, hill || fell ? '#fff3d7' : '#d1bf98');
+    L(x - 1, y - 2, 1, 3, grass); L(x - 2, y - 1, 1, 1, grass);
+    if (marsh) L(x + 2, y - 3, 1, 3, '#65783a');
+    else if (!hill && !fell && !wood) L(x - 1, y - 3, 1, 1, '#ffe996');
+  }
+  for (let j = 0; j < 3; j++) L(Math.floor(v(75 + j) * 4) - 5, 8 + j * 2, 4, 1, 'rgba(120,90,52,.45)');
+}
+
+// The cord and its lump of red wax hold the two leaves together.
+// After the search a little wax lies on the steps and the stair goes down into the dark.
+function provTombDoor(P, done) {
+  P(-5, -5, 10, 8, '#5f503e'); P(-4, -4, 8, 7, '#1d1919');
+  P(-5, -6, 10, 1, '#e2c895'); P(-4, -5, 8, 1, '#393031');
+  if (done) {
+    P(-4, -4, 1, 7, '#b99d69'); P(3, -4, 1, 7, '#997853');
+    P(-3, -4, 6, 7, '#121118'); P(-3, 2, 6, 1, '#85735b'); P(-2, 1, 4, 1, '#4b4036');
+    P(1, 4, 2, 1, '#8e2418'); P(3, 5, 1, 1, '#c34823');
+  } else {
+    for (const x of [-4, 1]) {
+      P(x, -4, 3, 7, '#826645'); P(x, -4, 1, 7, '#b99d69');
+      P(x, -3, 3, 1, '#d0ad68'); P(x, 1, 3, 1, '#64432c');
+    }
+    P(-4, -1, 8, 1, '#f5cf76'); P(-2, -2, 4, 3, '#5a1918'); P(-1, -3, 2, 5, '#781c18');
+    P(-2, -2, 3, 2, '#ca3721'); P(-1, -2, 2, 3, '#ac2219');
+    P(-1, -1, 2, 1, '#ffc449'); P(-1, -2, 1, 1, '#f5783b');
+  }
+}
+
+// The whole pediment is still in place here. The eye of the sun looks
+// out above the doors, with a band of blue and gold beneath it.
+function provSealedTomb(ctx, R, sd, v, T, done, flip, region) {
+  const L = (x, y, w, h, c) => R(flip ? -x - w : x, y, w, h, c);
+  const P = (x, y, w, h, c) => R(x + (flip ? 4 : -4), y, w, h, c);
+  provSealedCourt(L, v, region);
+  P(-10, 3, 20, 2, '#7d6c59'); P(-10, 3, 20, 1, '#f3dfb6');
+  P(-9, 5, 18, 2, '#827059'); P(-9, 5, 18, 1, '#cbba99');
+  for (const x of [-6, 5]) { P(x, 3, 1, 1, '#9e8965'); P(x + 1, 5, 1, 1, '#8e7859'); }
+  P(-9, -6, 18, 9, '#ac9671'); P(-8, -5, 16, 8, '#caba9b');
+  for (const x of [-9, 6]) {
+    P(x, -5, 3, 8, '#857158'); P(x, -5, 2, 7, '#e3d3b1'); P(x, -4, 1, 6, '#fff1cc');
+    P(x - 1, -6, 5, 2, '#816d54'); P(x - 1, -6, 5, 1, '#f8eaca');
+    P(x - 1, 2, 5, 1, '#ab9673'); P(x, 1, 3, 1, '#f1ddba');
+  }
+  P(-10, -8, 20, 2, '#354b50'); P(-10, -8, 20, 1, '#f4e1bd');
+  for (let x = -9; x <= 9; x += 3) P(x, -7, 1, 1, '#d7a44c');
+  for (let j = 0; j < 4; j++) {
+    const w = 8 - j * 2;
+    P(-w, -9 - j, 2 * w, 1, '#aa9371'); P(-w, -9 - j, 2, 1, '#fff1ce'); P(w - 2, -9 - j, 2, 1, '#ddc7a1');
+  }
+  P(-2, -11, 4, 3, '#79552e'); P(-1, -12, 2, 4, '#b17b33');
+  P(-1, -11, 2, 2, '#ffda66'); P(-1, -11, 1, 1, '#fff1a0');
+  if (region === $t('province.provMarks.the_high_fells')) {
+    P(-7, -10, 3, 1, '#f5f3e9'); P(2, -11, 3, 1, '#f7f5ed'); P(6, -9, 3, 1, '#dce1df');
+  }
+  provTombDoor(P, done);
+  if (done) {
+    P(-4, 5, 5, 2, '#835334'); P(-3, 5, 4, 1, '#281d17'); P(-3, 4, 3, 1, '#b09164');
+    P(-8, 5, 4, 2, '#92633a'); P(-7, 4, 2, 2, '#d79947'); P(-7, 4, 2, 1, '#f2c476');
+  }
+  if (prov.lit === null) return;
+  provRuinAir(ctx, L, sd, v, T, done, -5, done ? -1 : -11);
+  if (typeof provDark === 'function' && provDark() > 0.3) provWanderingDead(ctx, R, sd, T);
+}
+
 function provIcon(ctx, s, T, done) {
   const gone = done && SITE_GONE.includes(s.kind);
   // each place has a number of its own, from its name: it decides which way the picture faces and how it is tinted
@@ -11219,8 +11310,8 @@ function provIcon(ctx, s, T, done) {
     if (tr === 1) return provFallenShrine(ctx, R, sd, v, T, done, wildRegion(s.x, s.y) === $t('province.provMarks.the_salt_shore'));
     if (tr === 2) return provBurntVilla(ctx, R, sd, v, T, done, flip, wildRegion(s.x, s.y));
     if (tr === 3) return provRobbedTomb(ctx, R, sd, v, T, done, flip, wildRegion(s.x, s.y), wildTile(s.x - 12, s.y + 3) === T_WATER);
-    if (tr === 4) { R(-7, -5, 14, 9, '#d9d2bd'); R(-7, -5, 2, 9, '#f0ead8'); R(5, -5, 2, 9, '#b5af9b'); R(-8, -7, 16, 2, '#c9c3ae'); for (let q = 0; q < 4; q++) R(-6 + q, -8 - q, 12 - q * 2, 1, '#d9d2bd'); R(-2, -2, 4, 6, '#a39c88'); R(-2, -2, 4, 1, '#c9c3ae'); R(-1, 0, 2, 1, '#8a2a20'); }      // a tomb still sealed
-    else { for (let q = 0; q < 5; q++) R(-10 + q * 2, 2 - q * 3, 20 - q * 4, 3, q % 2 ? '#a39c88' : '#b5af9b'); R(-10, 2, 20, 1, '#c9c3ae'); R(-2, -1, 4, 4, '#1a1410'); R(-3, -2, 6, 1, '#d9d2bd'); R(-1, -13, 2, 3, '#b98a34'); for (const px of [-11, 10]) { R(px, -3, 1, 8, '#5a4326'); R(px - 1, -5, 3, 2, '#8a2a20'); } }      // a warlord's tomb, stepped, with his trophies
+    if (tr === 4) return provSealedTomb(ctx, R, sd, v, T, done, flip, wildRegion(s.x, s.y));
+    for (let q = 0; q < 5; q++) R(-10 + q * 2, 2 - q * 3, 20 - q * 4, 3, q % 2 ? '#a39c88' : '#b5af9b'); R(-10, 2, 20, 1, '#c9c3ae'); R(-2, -1, 4, 4, '#1a1410'); R(-3, -2, 6, 1, '#d9d2bd'); R(-1, -13, 2, 3, '#b98a34'); for (const px of [-11, 10]) { R(px, -3, 1, 8, '#5a4326'); R(px - 1, -5, 3, 2, '#8a2a20'); }      // a warlord's tomb, stepped, with his trophies
   }
   else if (k === 'battlefield') { R(-6, -6, 3, 9, '#c9c3ae'); R(-7, -7, 5, 1, '#e4dfcd'); R(1, -2, 3, 5, '#c9c3ae'); R(5, -4, 3, 7, '#b5af9b'); R(-2, 2, 6, 2, '#b5af9b'); R(-1, -10, 1, 9, '#5a4326'); R(0, -10, 4, 3, '#7e241c'); R(-5, 4, 3, 1, '#efe8d8'); }
   else if (k === 'barrow') { for (let i = 0; i < 6; i++) R(-9 + i, -1 - i, 18 - i * 2, 1, i < 2 ? '#5f7f3f' : '#6f8f48'); R(-9, 0, 18, 3, '#5f7f3f'); R(-2, -1, 4, 4, '#1a1410'); R(-3, -2, 6, 1, '#c9c3ae'); for (const ox of [-11, -7, 7, 10]) R(ox, 1, 2, 4, '#a8a290'); }
