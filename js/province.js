@@ -12729,6 +12729,145 @@ function provWildShrine(ctx, s, R, sd, v, T, done, flip) {
   }
 }
 
+// The old fighter has fitted a door to a hollow in the rock.
+// The grass above the lintel grows in the seams of the stone.
+function provHermitRock(L, v, region, inlet) {
+  const high = region === $t('province.provMarks.the_high_fells'), wood = region === $t('province.provMarks.greywood');
+  const face = high ? '#9394a3' : wood ? '#817970' : '#9b8268', sun = high ? '#e2e4e5' : '#ecd3aa';
+  const lee = high ? '#515362' : '#54494a', moss = high ? '#eef6fc' : wood ? '#84a243' : '#a1a44b';
+  L(-8, 4, 19, 3, 'rgba(36,21,16,.37)');
+  if (inlet) {
+    L(-8, 1, 7, 5, '#3c4043'); L(-8, 4, 3, 1, '#717d73'); L(-9, 6, 5, 1, '#96d6c9');
+  }
+  // A low ledge to the west, a higher shoulder to the east.
+  for (const [x, y, w] of [[-9, -5, 6], [-7, -9, 7], [-4, -12, 9], [3, -10, 6], [7, -6, 4]]) {
+    L(x, y, w, 5 - y, '#3d3336'); L(x, y, w - 1, 4 - y, lee);
+    L(x, y, w - 2, 3 - y, face); L(x, y, w - 1, 1, sun);
+    L(x + 1, y + 1, 1, 2, sun); L(x, y + 4, w - 1, 1, lee);
+    const n = 1 + Math.floor(v(49 + x) * (w - 2));
+    L(x, y - 1, n, 1, moss); L(x, y, 1, 2, '#586436');
+    if (wood) L(x - 1, y + 1, 2, 1, '#95ae47');
+  }
+  L(-6, -7, 10, 12, '#433338'); L(-4, -8, 6, 13, '#301f26');
+  L(-3, -6, 5, 11, '#19141d');
+  for (let j = 0; j < 5; j++) {
+    for (const x of [-6, 2]) {
+      const y = 3 - j * 2;
+      L(x, y, 2, 2, face); L(x, y, 2, 1, j % 2 ? sun : '#cdb995');
+    }
+  }
+  L(-6, -7, 10, 2, '#bca280'); L(-6, -7, 10, 1, sun);
+  L(-2, -8, 2, 3, '#dec694'); L(-2, -8, 2, 1, '#ffefc6');
+  L(-4, -5, 2, 9, '#703921'); L(-4, -5, 1, 9, '#ba6530');
+  L(-4, -4, 2, 1, '#46241f'); L(-4, 2, 2, 1, '#46241f'); L(-3, -1, 1, 1, '#ffbd47');
+  L(-5, 4, 8, 2, lee); L(-5, 4, 7, 1, sun); L(-4, 6, 9, 1, '#b3a28c');
+  // His old round shield still hangs by the door.
+  L(3, -3, 7, 3, '#3e2025'); L(4, -4, 5, 5, '#3e2025'); L(5, -5, 3, 7, '#3e2025');
+  if (prov.lit === null) return;
+  L(3, -3, 6, 3, '#efb949'); L(4, -4, 5, 4, '#c28337'); L(5, -5, 3, 6, '#e29c39');
+  L(4, -3, 5, 3, '#7d1724'); L(5, -4, 3, 5, '#a52b1c');
+  L(5, -2, 3, 1, '#ffbb44'); L(6, -3, 1, 3, '#fb9530'); L(6, -2, 1, 1, '#fff3b7');
+  L(4, -4, 1, 1, '#fff2b8'); L(7, 0, 1, 1, '#da6040');
+}
+
+// The cairn stands at the far end of his little herb bed.
+function provHermitGarden(L, v, inlet) {
+  const end = inlet ? 16 : 22;
+  L(10, 4, end - 6, 3, '#49372a'); L(10, 4, end - 7, 1, '#996c40');
+  for (let x = 10; x < end; x += 3) {
+    L(x, 5, 3, 2, '#766150'); L(x, 5, 2, 1, '#c6b799');
+    L(x + 1, 6, 1, 1, '#524243');
+  }
+  for (let i = 0; i < 5; i++) {
+    const w = 8 - i, x = end - Math.floor(w / 2) + (i % 2), y = 5 - 2 * i;
+    L(x, y, w, 2, '#52474a'); L(x, y, w - 1, 1, i % 2 ? '#aba399' : '#d9c9ac');
+    L(x + 1, y, 1, 2, i % 2 ? '#7e766b' : '#a99782');
+  }
+  const flower = ['#cc96de', '#ffe68b', '#d78c4c'][prov.landSe];
+  for (let x = 10; x < end - 2; x += 3) {
+    const y = v(21 + x) > 0.5 ? 2 : 3;
+    L(x, y, 1, 5 - y, '#466130'); L(x - 1, y + 1, 3, 1, '#80982b'); L(x + 1, y, 1, 1, '#a5bb4c');
+    if (flower) L(x, y - 1, 1, 1, flower);
+  }
+}
+
+// He sits on the same stone with an open book across his knees.
+// Now and again he lifts his eyes from the page.
+function provOldFighter(ctx, L, s, x, t) {
+  const look = t % 9, face = look > 6 ? x < 0 ? 'right' : 'left' : 'down';
+  const F = (i, j, w, h, c) => L(x + i, j, w, h, c);
+  const skin = '#d8935f', grey = '#e1d7bf', leather = '#5c3629';
+  F(-5, 5, 11, 2, 'rgba(49,31,20,.42)');
+  vilPerson(ctx, s.x + x, s.y + 5, { face, t, town: true, beard: true, tunic: '#85422b', hair: grey, skin });
+  F(-4, 1, 9, 5, '#494044'); F(-4, 1, 8, 2, '#a9977c'); F(-4, 1, 2, 1, '#e0c9a3');
+  F(-1, 2, 3, 3, '#4d3d39');
+  for (const i of [-3, 2]) {
+    F(i, 1, 2, 4, skin); F(i, 1, 2, 1, '#ffb77c'); F(i, 3, 2, 1, leather);
+    F(i < 0 ? i - 1 : i, 5, 3, 1, '#311e1c'); F(i < 0 ? i : i + 1, 4, 1, 1, '#92523b');
+  }
+  const chin = face === 'left' ? -1 : face === 'right' ? 1 : 0;
+  F(-2, -10, 3, 1, '#fffcdb'); F(-2, -9, 1, 2, '#b9afa2');
+  F(-2, -6, 5, 1, grey); F(chin - 1, -5, 3, 1, '#b4ad9b'); F(chin, -4, 1, 1, '#fbf5dd');
+  F(-4, -3, 9, 4, leather);
+  for (const i of [-3, 1]) {
+    F(i, -3, 3, 3, '#edd09b'); F(i, -3, 3, 1, '#fff3cc');
+    F(i + 1, -2, 2, 1, '#a67646');
+  }
+  F(-4, -2, 1, 2, skin); F(4, -2, 1, 2, skin); F(-3, -1, 1, 1, '#ffc184'); F(3, -1, 1, 1, '#ffc184');
+  const turn = look % 3;
+  if (look < 6 && turn < 0.6) {
+    const i = 2 - Math.floor(turn * 8);
+    F(i, -4, 1, 4, '#fffbd8'); F(i + 1, -4, 1, 3, '#c29962');
+  }
+}
+
+// A blackbird on the grip of his staff turns to watch him.
+function provStaffBird(L, x, t) {
+  const back = t % 8 >= 4, dip = t % 4 > 3.45 ? 1 : 0;
+  const F = (i, j, w, h, c) => L(x + (back ? 1 - i - w : i), j, w, h, c);
+  F(-1, -12, 1, 1, '#643322'); F(1, -12, 1, 1, '#643322');
+  F(-2, -14, 4, 2, '#1c1621'); F(-3, -14, 2, 1, '#292131');
+  F(-2, -14, 3, 1, '#545066'); F(-1, -13, 2, 1, '#342c3e');
+  F(0, -16 + dip, 3, 3, '#1c1621'); F(1, -15 + dip, 1, 1, '#f8fbff'); F(3, -14 + dip, 1, 1, '#efaa37');
+}
+
+// At the inlet his reading stone is on the landward side,
+// beyond the seal that says the school has called on him.
+function provHermitSite(ctx, s, R, sd, v, T, done, flip) {
+  const L = (x, y, w, h, c) => R(flip ? -x - w : x, y, w, h, c);
+  const inlet = wildTile(s.x - 10, s.y + 3) === T_WATER;
+  const staff = inlet ? 32 : -22, reader = inlet ? 25 : -15, lamp = inlet ? 30 : -20;
+  provHermitRock(L, v, wildRegion(s.x, s.y), inlet);
+  provHermitGarden(L, v, inlet);
+  // A wooden practice sword leans against the stone after the lesson.
+  if (done) L(-8, -4, 2, 9, '#261920');
+  if (prov.lit === null) return;
+  // Only the man who was brought mereswort has it drying by his door.
+  if (done) {
+    L(-8, -3, 1, 7, '#db9b51'); L(-9, -2, 4, 1, '#ffcb69');
+    const chain = G && G.dynasty && G.dynasty.map && G.dynasty.map.chain;
+    if (chain && chain.herb === 3 && chain.hermit === s.id) {
+      L(-7, -7, 5, 1, '#5a3920'); L(-7, -6, 3, 4, '#315432');
+      L(-7, -5, 3, 2, '#7fbf6a'); L(-6, -6, 2, 1, '#c9e8a0');
+      L(-7, -4, 1, 2, '#e8f4c8'); L(-6, -5, 1, 3, '#48842a'); L(-5, -4, 1, 3, '#9fd88a'); L(-7, -7, 3, 1, '#c23b2e');
+    }
+  }
+  const t = T + sd * 0.17, dark = provDark() > 0.3;
+  L(staff, -11, 1, 17, '#5a3021'); L(staff, -10, 1, 2, '#d28e44');
+  L(staff - 2, -11, 5, 1, '#7e431f'); L(staff - 1, -11, 3, 1, '#ebaf5d');
+  provStaffBird(L, staff, t);
+  provOldFighter(ctx, L, s, reader, t);
+  // A light inside the cell and a lantern on the staff for his book.
+  const high = Math.sin(8 * t) > 0 ? 1 : 0;
+  L(-1, 1, 2, 2, '#ab5730'); L(-1, -1 - high, 1, 2 + high, '#ff9823'); L(-1, 0, 1, 1, '#fff390');
+  L(lamp, -10, 1, 3, '#623722'); L(lamp - 1, -9, 3, 5, '#40262b');
+  L(lamp, -8, 1, 3, dark ? '#ffb322' : '#bd7334'); L(lamp, -7 + high, 1, 1, dark ? '#fff6a4' : '#ffe290');
+  if (dark) {
+    provGlow(ctx, s.x - 1, s.y, 8, '255,156,51', 0.08);
+    provGlow(ctx, s.x + lamp, s.y - 7, 11, '255,185,81', 0.075);
+  }
+}
+
 function provIcon(ctx, s, T, done) {
   const gone = done && SITE_GONE.includes(s.kind);
   // each place has a number of its own, from its name: it decides which way the picture faces and how it is tinted
@@ -12817,7 +12956,7 @@ function provIcon(ctx, s, T, done) {
   else if (k === 'cache') { for (let i = -4; i <= 4; i++) { R(i, i, 2, 2, '#8a2a20'); R(i, -i, 2, 2, '#8a2a20'); } }
   else if (k === 'herb') { R(-1, -2, 2, 6, '#3f6a2a'); R(-4, -5, 3, 3, '#7fbf6a'); R(1, -6, 3, 3, '#7fbf6a'); R(-1, -8, 2, 2, '#c9e8a0'); }
   else if (k === 'healer') { hut(0, 2); for (let q = 0; q < 4; q++) R(-9 + q * 2, 3 + (q % 2), 1, 2, q % 2 ? '#7fbf6a' : '#5f9a4a'); R(6, 1, 1, 4, '#6b4f2c'); R(5, 0, 3, 1, '#7fbf6a'); R(7, 2, 1, 1, '#c9e8a0'); { const g0 = prov.gustNow || 0, bl = Math.min(1, g0 * 0.5 + provWind(s.x, s.y, T, g0) * (0.35 + 0.5 * g0)); for (let q = 0; q < 3; q++) { const p = (T * 0.25 + q / 3 + sd0 * 0.1) % 1; R(2 + Math.round(Math.sin(p * 5 + q) * 1.5 * (1 - 0.6 * bl)) + (flip ? -1 : 1) * Math.round(p * (2 + 20 * bl)), -9 - Math.round(p * (11 - 6 * bl)), 2 + Math.round(p), 1 + Math.round(p), 'rgba(230,230,225,' + (0.6 * (1 - p) * (1 - 0.3 * bl)).toFixed(2) + ')'); } } }      // herbs in rows, a bunch hung to dry, smoke from the roof
-  else if (k === 'hermit') { R(-6, -3, 12, 7, '#8a8478'); R(-5, -5, 9, 2, '#a39c88'); R(-2, -1, 4, 5, '#1a1410'); R(6, -6, 1, 10, '#6b4f2c'); R(5, -4, 3, 1, '#6b4f2c'); R(-8, 3, 2, 1, '#efe8d8'); }      // a cell in the rock, and his staff outside it
+  else if (k === 'hermit') return provHermitSite(ctx, s, R, sd, v, T, done, flip);
   else if (k === 'deserter') { hut(0, 2); R(6, -4, 1, 8, '#6b4f2c'); R(7, -4, 3, 2, '#8a2a20'); R(-8, 1, 3, 3, '#6b4f2c'); R(-8, 1, 3, 1, '#8a6a3a'); }      // an old soldier's hut: a faded pennant, and wood split and stacked
   else if (k === 'master') { hut(0, 2); for (let q = 0; q < 3; q++) { R(6 + q * 3, 1, 2, 3, '#d9b060'); R(6 + q * 3, 2, 2, 1, '#b89040'); } R(-8, 3, 4, 1, '#6f9a48'); }      // the beekeeper's: skeps by the door
   else hut(0, 2);
@@ -12860,7 +12999,7 @@ function provIcon(ctx, s, T, done) {
     const flag = (ox, oy, c) => { R(ox, oy + wv, 3, 3, c); R(ox + 3, oy + 1 - wv, 2, 2, shade(c, 0.85)); };
     // ---- what every site of a kind has in common: how dangerous it is, the country it lies in, the hour, who is there ----
     const reg = wildRegion(s.x, s.y), nightNow = typeof provDark === 'function' ? provDark() : 0, lit2 = nightNow > 0.3;
-    const hostile2 = k === 'slavers' || k === 'chief' || k === 'bounty', homely2 = ['hamlet', 'healer', 'deserter', 'master', 'merchant'].includes(k) || !['lair', 'slavers', 'chief', 'bounty', 'battlefield', 'barrow', 'vow', 'quarry', 'cache', 'herb', 'hermit'].includes(k) && !k.startsWith('errand');
+    const hostile2 = k === 'slavers' || k === 'chief' || k === 'bounty', homely2 = ['hamlet', 'healer', 'deserter', 'master', 'merchant'].includes(k) || !['lair', 'slavers', 'chief', 'bounty', 'battlefield', 'barrow', 'vow', 'quarry', 'cache', 'herb'].includes(k) && !k.startsWith('errand');
     const glowAt = (ox, oy, r) => provGlow(ctx, s.x + (flip ? -ox : ox), s.y + oy, r, '255,170,80', 0.07);
     const dayK = clamp((0.36 - nightNow) / 0.22, 0, 1), byDay = f => { if (dayK <= 0) return; const was = ctx.globalAlpha; ctx.globalAlpha = was * dayK; f(); ctx.globalAlpha = was; };      // (whoever is about by day: lost in the dusk by degrees, as at the landmarks)
     const fig = (ox, oy, tunic, spear) => { R(ox, oy + 1, 3, 1, 'rgba(0,0,0,.22)'); R(ox, oy - 5, 2, 2, '#d9a57c'); R(ox, oy - 6, 2, 1, '#3a2a1c'); R(ox, oy - 3, 2, 3, tunic); R(ox, oy, 1, 1, '#3a2a1c'); R(ox + 1, oy, 1, 1, '#3a2a1c'); if (spear) { R(ox + 2, oy - 8, 1, 9, '#6b4f2c'); R(ox + 2, oy - 9, 1, 1, '#c1c7cc'); } };
@@ -12886,8 +13025,6 @@ function provIcon(ctx, s, T, done) {
       for (let q = -9; q <= 8; q += 5) R(q, 6, 3, 1, '#c9c3ae');
     } else if (k === 'quarry') {
       fig(-11, 5, '#7a2a20', true); fig(beat(2, 7, 0.06), 6, '#8a7a66'); for (let q = 0; q < 5; q++) R(-12 + q * 5, 7 + (q % 2), 2, 1, q % 2 ? '#f1ead6' : '#cfc5a8');      // the overseer, a man carrying, and chips everywhere
-    } else if (k === 'hermit') {
-      R(8, 2, 2, 2, '#d9a57c'); R(8, 4, 3, 2, '#8a7a66'); R(8, 1, 2, 1, '#c9c2b2'); for (let q = 0; q < 3; q++) R(-11 + q * 2, 4 + (q % 2), 1, 2, '#5f9a4a'); if (lit2) glowAt(-1, 1, 8);      // the man himself, sat outside; a few herbs he grows
     } else if (homely2) {
       // people who live there: a fence round the back of it, somebody about by day, the window lit at night
       for (const px of [-14, -12, -10, 10, 12, 14]) R(px, -3 + Math.abs(Math.abs(px) - 12), 1, 4, '#6b4f2c'); R(-14, -1, 5, 1, '#8a6a3a'); R(10, -1, 5, 1, '#8a6a3a');
@@ -12927,8 +13064,6 @@ function provIcon(ctx, s, T, done) {
       R(-16, -4, 1, 11, '#6b4f2c'); R(-17, -1, 3, 4, '#a8261c'); R(-17, -1, 3, 1, '#c9a21e'); R(-17, -5, 3, 1, '#6b4f2c'); R(13, 2, 1, 7, '#c1c7cc'); R(12, 3, 3, 1, '#8a6a3a'); R(15, 6, 4, 3, '#8f8a84'); R(15, 6, 4, 1, '#c1c7cc');      // the post he still practises at, his sword in the ground, his helmet on a stone
     } else if (k === 'master') {
       for (let q = 0; q < 4; q++) { R(-21 + q * 3, 3, 2, 3, '#d9b060'); R(-21 + q * 3, 4, 2, 1, '#b89040'); R(-21 + q * 3, 2, 2, 1, '#e6c478'); } R(-22, 6, 13, 1, '#7a5a34'); for (let q = 0; q < 6; q++) R(-20 + q * 2, 8 + (q % 2), 1, 1, q % 2 ? '#b9a0e0' : '#f2e6a0');      // a second row of skeps, and what the bees work
-    } else if (k === 'hermit') {
-      for (let q = 0; q < 4; q++) R(-15 + (q % 2), 6 - q * 2, 4 - (q > 1 ? 1 : 0), 2, q % 2 ? '#8a8478' : '#a39c88'); R(-17, 5, 1, 4, '#5f9a4a'); R(13, 5, 3, 2, '#d8c9a0'); R(13, 5, 3, 1, '#f1ead8');      // a cairn he builds a stone at a time, and what he is reading
     } else if (k === 'cache') {
       const tw = Math.floor(T * 3 + sd) % 5; if (tw < 2) { R(-1 + tw * 2, -1 + tw, 1, 1, '#fff0b0'); R(-2 + tw * 2, -1 + tw, 3, 1, 'rgba(255,240,176,.4)'); }      // something in it catching the light
     } else if (k === 'herb') {
@@ -12957,7 +13092,6 @@ function provIcon(ctx, s, T, done) {
     else if (k === 'quarry') { const hit = Math.sin(T * 4.5 + sd) > 0.3; R(-4, hit ? 0 : -2, 1, 2, '#8f8a84'); if (hit) R(-2, -1, 1, 1, '#ffffff'); for (let i = 0; i < 2; i++) { const q = (T * 0.2 + i / 2) % 1; ctx.globalAlpha = 0.3 * (1 - q); R(-3 + i * 5, 0 - Math.round(q * 8), 3, 2, '#f4f0e4'); } ctx.globalAlpha = 1; }
     else if (k === 'cache') { R(-5, 3, 10, 2, '#7a5a34'); R(-5, 3, 10, 1, '#94703f'); R(-2, 1, 4, 2, '#8a8478'); R(-2, 1, 4, 1, '#a39c88'); R(6, -4, 1, 8, '#6b4f2c'); R(5, 3, 3, 2, '#8f8a84'); }      // turned earth, a stone set on it, and a spade left standing
     else if (k === 'herb') { R(-5 + wv, -6, 2, 1, '#9fd88a'); R(2 - wv, -7, 2, 1, '#9fd88a'); R(-6, 3, 3, 2, '#5f9a4a'); R(4, 2, 3, 2, '#5f9a4a'); R(-5, 2, 1, 1, '#e8a0c0'); R(5, 1, 1, 1, '#f2e6a0'); R(-1, -9, 2, 1, '#e8f4c8'); }
-    else if (k === 'hermit') { R(3, -3, 3, 7, 'rgba(0,0,0,.16)'); R(-5, -5, 9, 1, '#b5ae9a'); R(-1, 1, 1, 1 + fl, '#f5c04a'); R(-7, -4, 2, 1, '#6f8a4a'); R(7, -7, 2, 1, '#1c1310'); R(-9, 4, 3, 1, '#6f9a48'); }      // a light in the cell, a bird on his staff
     else if (k === 'deserter') { puff(1, -6, 2); flag(7, -4, '#8a2a20'); R(2, -1, 2, 4, 'rgba(0,0,0,.12)'); R(-8, 2, 3, 1, '#c9a763'); }
     else if (k === 'master') { puff(1, -6, 2); for (let q = 0; q < 4; q++) { const an = T * (2 + q % 3) + q * 1.7 + sd; R(9 + Math.round(Math.cos(an) * 4), -1 + Math.round(Math.sin(an * 1.3) * 3), 1, 1, q % 2 ? '#2a1c14' : '#e8c040'); } R(2, -1, 2, 4, 'rgba(0,0,0,.12)'); }
     else if (k === 'healer') { R(2, -1, 2, 4, 'rgba(0,0,0,.12)'); R(-3, -8, 1, 3, '#7fbf6a'); R(-1, -8, 1, 2, '#c9e8a0'); R(1, -8, 1, 3, '#5f9a4a'); R(-10, 2, 9, 1, '#6b4f2c'); }      // bundles hung under the eaves to dry

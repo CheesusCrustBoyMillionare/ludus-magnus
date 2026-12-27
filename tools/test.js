@@ -6760,6 +6760,137 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Old fighters: only the rock, garden and sword cast a fixed outline under the snow', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit, se = prov.landSe;
+  try {
+    prov.lit = null;
+    for (const s of [{ x: 355, y: 405 }, { x: 1945, y: 455 }]) for (const flip of [false, true]) {
+      const picture = (done, t) => {
+        const dots = new Map();
+        provHermitSite({}, s, (x, y, w, h, c) => {
+          const left = flip ? -x - w : x;
+          assert(left >= -10 && left + w <= 27 && y >= -13 && y + h <= 7 && w > 0 && h > 0, [left, y, w, h].join(','));
+          for (let j = y; j < y + h; j++) for (let i = left; i < left + w; i++) dots.set(i + j * 80, c);
+        }, 0, () => 0.4, t, done, flip);
+        return dots;
+      };
+      prov.landSe = 3;
+      const before = picture(false, 7), after = picture(true, 3.1), later = picture(true, 7.45);
+      assert(after.size === later.size && after.get(-8) !== before.get(-8), 'the blade');
+      assert(after.get(-1) === '#19141d' && after.get(6 - 2 * 80) === '#3e2025', 'door and shield');
+      for (const [k, c] of after) assert(later.get(k) === c);
+      for (let season = 0; season < 4; season++) {
+        prov.landSe = season;
+        const flowers = [...picture(false, 1).values()].filter(c => ['#cc96de', '#ffe68b', '#d78c4c'].includes(c));
+        assert(!!flowers.length === (season < 3), 'garden in season ' + season);
+      }
+    }
+  } finally { prov.lit = lit; prov.landSe = se; }
+}));
+
+test('Old fighters: the reader turns a page and looks up while the bird stays on his staff', () => drawingGame()(function () {
+  newGame();
+  const draw = vilPerson, faces = new Set(), pages = new Set(), beaks = new Set();
+  const ctx = { globalAlpha: 1, fillRect() {} };
+  try {
+    vilPerson = (c, x, y, o) => { assert(o.beard); faces.add(o.face); draw(c, x, y, o); };
+    for (let i = 0; i < 180; i++) {
+      let feet = 0, lines = 0;
+      provStaffBird((x, y, w, h, c) => {
+        assert(x >= -3 && x + w <= 4 && y >= -16 && y + h <= -11);
+        if (c === '#643322') { assert(y === -12 && Math.abs(x) === 1); feet++; }
+        if (c === '#efaa37') beaks.add(x);
+      }, 0, i / 20);
+      provOldFighter(ctx, (x, y, w, h, c) => {
+        if (c === '#fffbd8') { assert(x >= -17 && x <= -13); pages.add(x); }
+        if (c === '#a67646') lines++;
+      }, { x: 195, y: 1135 }, -15, i / 20);
+      assert(feet === 2 && lines === 2);
+    }
+    assert(faces.has('down') && faces.has('right') && pages.size === 5 && beaks.has(-3) && beaks.has(3));
+  } finally { vilPerson = draw; }
+}));
+
+test('Old fighters: the lantern on the staff and the candle in the door lift the night in both layouts', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit, dark = provDark, ctx = { globalAlpha: 1, fillRect() {} };
+  try {
+    for (const [x, y, lamp] of [[195, 1135, -20], [355, 405, 30]]) for (const night of [false, true]) {
+      provDark = () => night ? 0.8 : 0;
+      const heights = new Set();
+      for (let i = 0; i < 64; i++) {
+        prov.lit = [];
+        provHermitSite(ctx, { x, y }, (u, v, w, h, c) => {
+          if (c === '#fff6a4' || c === '#ffe290') { assert(u === lamp); heights.add(v); }
+        }, 0, () => 0.6, i / 16, i % 2 === 0, false);
+        assert(ctx.globalAlpha === 1 && prov.lit.length === (night ? 6 : 0));
+        if (night) {
+          assert(prov.lit[0] === x - 1 && prov.lit[1] === y && prov.lit[2] === 8);
+          assert(prov.lit[3] === x + lamp && prov.lit[4] === y - 7 && prov.lit[5] === 11);
+        }
+      }
+      assert(heights.has(-7) && heights.has(-6));
+    }
+  } finally { prov.lit = lit; provDark = dark; }
+}));
+
+test('Old fighters: a sword after the lesson, mereswort only at the cell where it was delivered', () => drawingGame()(function () {
+  newGame();
+  G.tally.wins = 1;
+  assert(wildEnter());
+  const M = wildMap(), lit = prov.lit, ctx = { globalAlpha: 1, fillRect() {} };
+  const [first, other] = wildSites().filter(s => s.kind === 'hermit');
+  function visit(s) {
+    assert(wildVisit(s) && G.pendingEvent && G.pendingEvent.c.sid === s.id);
+    answerEvent(0);
+  }
+  function check(s, sword, sprig) {
+    const before = JSON.stringify(G), colors = new Set();
+    prov.lit = [];
+    provHermitSite(ctx, s, (x, y, w, h, c) => colors.add(c), 0, () => 0.3, 7, siteDone(s), false);
+    assert(colors.has('#ffcb69') === sword && colors.has('#e8f4c8') === sprig);
+    assert(JSON.stringify(G) === before);
+  }
+  try {
+    check(first, false, false);
+    visit(first); assert(M.chain.herb === 1 && M.chain.hermit === first.id);
+    check(first, false, false);
+    visit(siteById('herb')); assert(M.chain.herb === 2);
+    check(first, false, false);
+    visit(first); assert(M.chain.herb === 3);
+    check(first, true, true);
+    visit(other);
+    check(other, true, false);
+  } finally { prov.lit = lit; }
+}));
+
+test('Old fighters: all forty cells keep the reader on dry land and clear of the visit seal', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), old = M.seed, draw = provOldFighter, sites = new Set();
+  const ctx = { globalAlpha: 1, fillRect() {} };
+  let reader;
+  provOldFighter = (c, L, s, x, t) => { reader = x; draw(c, L, s, x, t); };
+  try {
+    for (let seed = 1; seed <= 78; seed++) {
+      M.seed = seed;
+      for (const s of wildSites()) if (s.kind === 'hermit' && !sites.has(s.id)) {
+        sites.add(s.id);
+        for (const done of [false, true]) {
+          if (done) siteFinish(s.id);
+          reader = null;
+          provIcon(ctx, s, 7, siteDone(s));
+          assert(siteDone(s) === done && s.name === SITE_NAMES.hermit && reader !== null);
+          for (let dx = reader - 4; dx <= reader + 4; dx++) {
+            assert((dx < 10 || dx > 20) && wildTile(s.x + dx, s.y + 5) !== T_WATER, s.id);
+          }
+        }
+      }
+    }
+    assert(sites.size === 40);
+  } finally { M.seed = old; provOldFighter = draw; }
+}));
+
 test('Wild shrines: the altar stays on its steps after prayer and only the garland changes', () => drawingGame()(function () {
   newGame();
   const lit = prov.lit;
