@@ -6887,7 +6887,7 @@ function provPools(ctx, T, camX, camY) {
 // light: a road of sparks from where he stands to under the sun, which goes with him as he walks. Faint and white at
 // noon, when the sun is overhead, long and the colour of the sun when it is low, silver under the moon.
 // East is the light's bearing from -1 in the north-west to 1 in the north-east. k is how bright it is.
-function provGlitter(ctx, T, camX, camY, F, east, col, k) {
+function provGlitter(ctx, T, camX, camY, F, east, col, k, hold) {
   if (!(k > 0.04)) return;
   const wet = prov.wetLieM, HALF = 56;
   for (let y = camY - (camY & 1); y < camY + PROV.VH; y += 2) {
@@ -6897,6 +6897,12 @@ function provGlitter(ctx, T, camX, camY, F, east, col, k) {
       const u = T * 2.4 + q * 0.37 + (y % 7) * 0.13, slot = Math.floor(u), p = u - slot, off = wildHash(y, q + slot * 7, 2350) * 2 - 1;
       const x = Math.round(mid + off * Math.abs(off) * HALF);
       if (x < camX || x >= camX + PROV.VW || wildTile(x, y) !== T_WATER || !wildSeen(x, y) || (wet && !(wet(x + 0.5, y + 0.5) > 0.2))) continue;
+      // Moonlight is laid down after the dark. A bar of it may
+      // lie on the mere, but never across the fort built over it.
+      if (hold && y <= hold.y + 7 && Math.abs(x - hold.x) <= 38) {
+        const dx = x - hold.x, high = hold.taken ? 11 : (dx >= -22 && dx <= -4 || dx >= 16) ? 26 : 17;
+        if (y >= hold.y - high) continue;
+      }
       // Long bars in the middle of the reflection break into pinpoints
       // towards the banks. Even a bright point must stay on the water.
       const shine = Math.sin(p * Math.PI) * k * fade, core = Math.abs(off);
@@ -10637,11 +10643,11 @@ function provVisit(R, x, y, gone, k = 1) {
   S(-4, -2, 9, 5, dark); S(-3, -3, 7, 7, gone ? '#4c423f' : '#722620');
   for (const [i, j] of [[-3, -1], [-2, 0], [-1, 1], [0, 0], [1, -1], [2, -2], [3, -3]]) S(i, j, 1, 2, gone ? '#eee5cf' : '#fff19b');
 }
-// Keep the seal clear of the hives, the pennant and the open chest.
+// Keep the seal clear of the hives, the pennant and the two places taken on the eagle quest.
 // On the chart the check is three times as large.
 function provSiteSeal(ctx, R, s, chart) {
   let dx = chart ? 30 : 15, dy = chart ? 23 : 4;
-  if (s.kind === 'master' || s.kind === 'battlefield' || s.kind === 'deserter') {
+  if (s.kind === 'master' || s.kind === 'battlefield' || s.kind === 'chief' || s.kind === 'deserter') {
     dx = s.kind === 'deserter' ? (chart ? -37 : -18) : (chart ? 50 : 20);
     dy = chart ? 45 : 17;
   }
@@ -14042,6 +14048,191 @@ function provLegionField(ctx, s, R, G2, sd, T, gone, flip) {
   if (!gone && dark > 0.3) provWanderingDead(ctx, L, sd, T, s);
 }
 
+// The causeway comes up from the west. The other way in lies
+// among the reeds below the east end of the palisade.
+function provCrixosIsland(L, s, t, air, gone) {
+  L(-33, -2, 66, 7, '#39281e'); L(-32, -3, 64, 7, '#776036');
+  L(-34, 3, 68, 3, '#23342c'); L(-31, 5, 59, 2, '#244a43');
+  for (let x = -31; x < 33; x += 6) {
+    L(x, 2, 3, 4, '#30211b'); L(x, 3, 1, 3, '#856341');
+    L(x - 1, 6, 3, 1, '#639d93');
+  }
+  L(-34, 2, 67, 2, '#3a2219'); L(-34, 2, 67, 1, gone ? '#7c6956' : '#cc9149');
+  // A short ramp runs out from the gate above the stone bridge.
+  for (let i = 0; i < 3; i++) {
+    L(-18 - i, 1 + 2 * i, 10 + i * 2, 2, '#603921');
+    L(-18 - i, 1 + 2 * i, 10 + i * 2, 1, gone ? '#b69b77' : '#e7b767');
+    L(-12 + i % 2, 1 + 2 * i, 1, 1, '#906035');
+  }
+  const lean = sceneLeanOf(t, s.x + 32, air);
+  for (const x of [-35, -32, 23, 26, 30, 33]) {
+    const h = 5 + Math.abs(x % 4), d = Math.round(lean + Math.sin(t * 2.6 + x) * 0.5);
+    L(x, 6 - h, 1, h, '#7e8a36'); L(x + 1, 3, 1, 4, '#bbab4c');
+    L(x + d, 5 - h, 1, 2, '#ebc960'); L(x + d, 3 - h, 1, 2, '#9b4e20');
+    L(x - 1 + Math.round(Math.sin(t * 2 + x)), 6, 2, 1, '#91c9af');
+  }
+}
+
+// The long roof of the hall rises above the sharpened logs.
+function provCrixosHall(L) {
+  L(5, -9, 19, 10, '#45251c'); L(7, -10, 15, 8, '#844122');
+  for (let i = 0; i < 6; i++) {
+    L(10 - i, -15 + i, 9 + 2 * i, 2, '#542a20');
+    L(10 - i, -15 + i, 6 + 2 * i, 1, i % 2 ? '#995127' : '#bb7130');
+    L(10 - i, -15 + i, 2, 1, '#f7bb5c');
+  }
+  L(9, -16, 11, 2, '#633623'); L(10, -16, 9, 1, '#e2a050');
+  L(4, -10, 21, 2, '#40201c'); L(5, -10, 18, 1, '#e39843');
+  for (const x of [8, 13, 18]) L(x, -8, 3, 4, '#1e1722');
+  L(20, -24, 2, 14, '#43231c'); L(20, -24, 1, 13, '#bb7931');
+  L(20, -25, 2, 2, '#fed566');
+}
+
+// One gold eye on the outlaw's banner. The folds travel out
+// along the cloth from the two brass rings on the staff.
+function provCrixosFlag(L, s, t, air) {
+  const wind = sceneLeanOf(t, s.x + 20, air);
+  for (let j = 0; j < 13; j++) {
+    const f = j / 12, wave = Math.sin(t * 5 - f * 5.4);
+    const y = -23 + Math.round(f * (0.5 + air.rain * 0.5 - wind * 0.5 + wave * (1 + wind * 0.5)));
+    const x = 22 + j, h = j === 11 ? 6 : 7;
+    L(x, y, 1, h, wave < -0.4 ? '#8e1724' : wave > 0.4 ? '#e3311d' : '#b51b24');
+    L(x, y + h - 1, 1, 1, '#67152a');
+    const d = Math.abs(j - 6);
+    if (d < 5) {
+      const k = d > 3 ? 0 : d > 1 ? 1 : 2;
+      L(x, y + 3 - k, 1, 2 * k + 1, '#ffcf5b');
+      if (d < 2) L(x, y + 2, 1, 3, '#441924');
+      if (j === 5) L(x, y + 2, 1, 1, '#fff9cb');
+    }
+  }
+  for (const y of [-23, -18]) L(19, y, 4, 1, '#ffbe41');
+}
+
+function provCrixosWall(L, v, gone) {
+  for (const [start, end] of [[-32, -20], [-5, 31]]) {
+    for (let x = start; x < end; x += 3) {
+      const n = Math.floor(v(42 + x) * 3), y = gone ? -1 - n * 2 : -6 - n;
+      const wood = gone ? '#473230' : n === 1 ? '#73411d' : '#71341c';
+      L(x, y, 3, 2 - y, '#2f1918'); L(x, y, 2, 1 - y, wood);
+      L(x, y, 1, 3, gone ? '#775448' : '#cf9845');
+      if (gone) L(x, y, 2, 1, '#9c826a');
+      else {
+        L(x, y, 2, 1, '#eb9e47'); L(x + 1, y - 2, 1, 2, '#ffcf6b');
+        L(x + 2, y, 1, 2, '#502713'); L(x, y + 1, 1, 1, '#bc7334');
+      }
+    }
+    for (const y of gone ? [0] : [-4, 0]) {
+      L(start, y, end - start, 2, '#301b17'); L(start, y, end - start, 1, gone ? '#563c32' : '#8a602f');
+      if (!gone) for (let x = start + 1; x < end; x += 6) L(x, y, 1, 1, '#ffcb65');
+    }
+  }
+}
+
+// The three men at the hurdle look out over their javelins.
+function provCrixosGuard(ctx, L, s, x, t) {
+  const d = x < 0 ? -1 : 1, h = Math.sin(2 * t + x) > 0.6 ? 1 : 0;
+  const face = Math.sin(t * 0.9 + x);
+  vilPerson(ctx, s.x + x, s.y + 2, {
+    face: face < -0.55 ? 'left' : face > 0.55 ? 'right' : 'down', t, tunic: '#80301c',
+    hair: '#342022', skin: x ? '#f6b574' : '#cd814d'
+  });
+  L(x - 2, -13, 5, 1, '#d34324'); L(x - 2, -13, 2, 1, '#ff9450');
+  const point = (x < 0 ? -15 : -13) + h;
+  L(x + 4 * d, point + 2, 1, 10, '#562d19'); L(x + 4 * d, point, 1, 4, '#d4e4e9');
+  L(x + 4 * d - 1, point + 2, 3, 1, '#96a2a5');
+}
+
+// On the gate tower Crixos wears the red crest missing from
+// the centurion's helmet. He leans over the rail to watch the road.
+function provCrixos(ctx, L, s, t, air) {
+  const down = Math.sin(t * 1.5) > 0.5 ? 1 : 0, y = -4 + down;
+  vilPerson(ctx, s.x - 13, s.y + y, { face: 'down', t, hair: '#31191a', tunic: '#8b201c', stripe: '#ffb536', skin: '#f5a85e' });
+  const P = (x, j, w, h, c) => L(x - 13, y + j, w, h, c);
+  P(-3, -11, 7, 2, '#58241b'); P(-1, -11, 3, 1, '#ce713d');
+  P(-2, -12, 1, 1, '#ffcf8b'); P(0, -13, 3, 1, '#36191e'); P(1, -13, 2, 2, '#23151a');
+  P(-3, -16, 7, 3, '#cc7627'); P(-2, -17, 5, 2, '#f1a02b'); P(-2, -16, 2, 2, '#ffdf6a');
+  P(-4, -14, 9, 1, '#ffe57c');
+  for (const x of [-4, 3]) {
+    P(x, -13, 2, 3, '#a4501c'); P(x, -13, 1, 2, '#fdc54e');
+    P(x - 1, -10, 3, 2, '#cb3823'); P(x - 1, -10, 3, 1, '#f7af44');
+  }
+  const lean = Math.round(sceneLeanOf(t, s.x - 13, air) + Math.sin(t * 4) * 0.55);
+  P(-3, -18, 7, 1, '#61301b'); P(-5, -20, 11, 2, '#7b1022');
+  P(-4 + lean, -21, 9, 2, '#d51e1f'); P(-3 + lean, -21, 5, 1, '#ff6d32');
+  for (const x of [-5, 4]) { P(x, -19, 2, 2, '#a41b21'); P(x, -20, 1, 2, '#ee3422'); }
+  for (const x of [-3, 0, 3]) P(x, -20, 1, 2, '#fb4024');
+}
+
+function provCrixosGate(L) {
+  L(-20, -10, 15, 13, '#28161b'); L(-17, -6, 9, 8, '#5a291c');
+  for (const x of [-17, -15, -12, -10]) {
+    L(x, -6, 1, 8, '#9c5328'); L(x, -5, 1, 3, '#c07b35');
+  }
+  for (const y of [-4, 0]) {
+    L(-17, y, 9, 1, '#301b1d');
+    for (const x of [-16, -10]) L(x, y, 1, 1, '#c4792f');
+  }
+  L(-13, -6, 1, 8, '#2b1618'); L(-14, -2, 3, 1, '#ffbe3d');
+  for (const x of [-20, -8]) {
+    L(x, -9, 3, 12, '#482319'); L(x, -8, 2, 10, '#6e371c'); L(x, -8, 1, 10, '#ac7837');
+    L(x, -6, 3, 1, '#ffbf50'); L(x, 1, 3, 1, '#f9a343');
+  }
+  L(-21, -12, 17, 6, '#321719'); L(-21, -12, 17, 1, '#f7b950');
+  for (let x = -20; x < -4; x += 2) L(x, -11, 1, 4, '#713818');
+  L(-21, -8, 17, 1, '#cd752a'); L(-17, -10, 9, 3, '#641a1e');
+  L(-16, -9, 7, 1, '#efa72a'); L(-14, -10, 3, 3, '#ffdb62'); L(-13, -9, 1, 1, '#48162b');
+}
+
+// The lintel rests on one post. The broken end of the hall
+// stands above the ash and the landing is still there.
+function provCrixosRuin(L, s, t, air) {
+  L(4, -3, 18, 5, '#312324'); L(6, -5, 3, 6, '#543833'); L(7, -6, 1, 2, '#846557');
+  for (let j = 0; j < 9; j++) {
+    L(8 + j, -10 + j, 3, 2, '#24191c'); L(8 + j, -10 + j, 2, 1, '#785853');
+    L(11 - j, -9 + j, 2, 2, '#352122');
+  }
+  L(-20, -9, 3, 12, '#28191b'); L(-19, -9, 1, 7, '#694339');
+  L(-8, -4, 3, 7, '#21191b'); L(-8, -4, 2, 1, '#92735c');
+  L(-18, -4, 11, 2, '#251815'); L(-17, -4, 9, 1, '#947761');
+  for (let i = 0; i < 6; i++) L(-18 + i, -3 + i, 3, 2, '#3f2926');
+  L(-20, 1, 6, 2, '#41231f'); L(-15, 2, 7, 2, '#2e1a1f'); L(-13, 2, 3, 1, '#9c5930');
+  L(21, -9, 2, 10, '#361f1b'); L(21, -8, 1, 7, '#694739');
+  L(22, -8, 5, 2, '#641924'); L(24, -6, 2, 2, '#491e28'); L(23, -7, 2, 1, '#c17b3a');
+  for (const x of [-30, 7, 25]) {
+    L(x, 0, 6, 2, '#1d1818'); L(x + 1, -1, 4, 1, '#847064'); L(x + 1, -1, 2, 1, '#b6a48a');
+  }
+  provCampCinders(L, s, t, air);
+}
+
+function provCrixosHold(ctx, s, R, G2, sd, v, T, gone, flip) {
+  const brush = gone ? G2 : R;
+  const L = (x, y, w, h, c) => brush(flip ? -x - w : x, y, w, h, c);
+  const still = prov.lit === null, air = { gust: prov.gustNow || 0, rain: prov.rainNow || 0 }, t = T + sd * 0.17;
+  if (!still) provCrixosIsland(L, s, t, air, gone);
+  if (gone) {
+    provCrixosWall(L, v, true);
+    return provCrixosRuin(L, s, t, air);
+  }
+  provCrixosHall(L);
+  if (!still) {
+    provCrixosFlag(L, s, t, air);
+    provCrixos(ctx, L, s, t, air);
+    for (const x of [-26, 1, 28]) provCrixosGuard(ctx, L, s, x, t);
+  }
+  provCrixosWall(L, v, false);
+  provCrixosGate(L);
+  if (still) return;
+  const dark = provDark() > 0.3;
+  for (const x of [-17, -11]) L(x, -12, 3, 2, '#f1a359');
+  if (dark) {
+    for (const x of [8, 13, 18]) L(x, -8, 2, 1, '#ffc13c');
+    provGlow(ctx, s.x + 14, s.y - 8, 10, '255,161,66', 0.065);
+    provGlow(ctx, s.x - 13, s.y - 14, 9, '255,157,54', 0.075);
+  }
+  provFortFires(ctx, (x, y, w, h, c) => L(x - 13, y, w, h, c), { x: s.x - 13, y: s.y }, t, air, dark);
+}
+
 function provIcon(ctx, s, T, done) {
   const gone = done && SITE_GONE.includes(s.kind);
   // each place has a number of its own, from its name: it decides which way the picture faces and how it is tinted
@@ -14056,12 +14247,13 @@ function provIcon(ctx, s, T, done) {
   if (s.kind === 'master') return provMasterSite(ctx, s, R, sd, v, T, done, flip);
   if (s.kind === 'deserter') return provSoldierSite(ctx, s, R, sd, v, T, done, flip);
   if (s.kind === 'battlefield') return provLegionField(ctx, s, R, G2, sd, T, gone, flip);
+  if (s.kind === 'chief') return provCrixosHold(ctx, s, R, G2, sd, v, T, gone, flip);
   if (s.kind === 'slavers') return provSlaversCamp(ctx, s, R, G2, T, gone, flip);
   const hut = (ox, oy) => { R(ox - 4, oy - 3, 8, 5, '#d9c9a0'); R(ox - 4, oy - 3, 1, 5, '#eadcb6'); R(ox + 2, oy - 3, 2, 5, '#b8a67c'); R(ox - 4, oy + 1, 8, 1, '#b8a67c'); R(ox - 5, oy - 6, 10, 3, '#8a5a32'); R(ox - 4, oy - 7, 8, 1, '#a8703c'); R(ox + 1, oy - 6, 4, 3, '#6f4424'); R(ox - 5, oy - 3, 10, 1, '#5e3a1e'); R(ox - 1, oy - 1, 2, 3, '#3a2416'); R(ox - 1, oy - 2, 2, 1, '#8a6a3a'); R(ox - 3, oy - 1, 1, 1, '#3a2a1c'); R(ox + 2, oy - 9, 2, 3, '#8a8478'); R(ox + 2, oy - 9, 2, 1, '#a39c88'); };      // a wall with a light and a dark end, a roof with a ridge, a door under its lintel, a window, a chimney
   const tent = (ox, oy, c) => { for (let i = 0; i < 6; i++) { R(ox - i, oy - 6 + i, i * 2 + 1, 1, i % 4 < 2 ? c : shade(c, 0.9)); if (i) R(ox + 1, oy - 6 + i, i, 1, shade(c, 0.76)); } R(ox, oy - 8, 1, 2, '#3a2a1c'); R(ox - 1, oy - 2, 2, 3, '#2a1d12'); R(ox - 2, oy - 2, 1, 3, shade(c, 1.15)); R(ox - 7, oy, 1, 1, '#c9b890'); R(ox + 7, oy, 1, 1, '#c9b890'); };      // the pole through its peak, one side in shade, the flap tied back, and its pegs
   const seaCave = s.kind === 'lair' && s.tier === 3 && wildTile(s.x - 8, s.y + 3) === T_WATER;
   const pier = s.kind === 'camp' && s.tier === 3 && wildTile(s.x - 8, s.y + 3) === T_WATER;
-  if (!gone && !seaCave && !pier) { const kk = s.kind, gc = kk === 'camp' || kk === 'chief' || kk === 'bounty' ? '120,96,60' : kk === 'lair' ? '70,58,34' : kk === 'ruin' || kk === 'shrine' || kk === 'vow' ? '200,192,170' : '150,126,82';
+  if (!gone && !seaCave && !pier) { const kk = s.kind, gc = kk === 'camp' || kk === 'bounty' ? '120,96,60' : kk === 'lair' ? '70,58,34' : kk === 'ruin' || kk === 'shrine' || kk === 'vow' ? '200,192,170' : '150,126,82';
     const bare = prov.landSe === 3 ? 1 - 0.75 * Math.min(1, (prov.white || 0) * 1.5) : 1;      // (under snow the ground about it is white with the rest: only a little of it shows, where it is walked on)
     const rg0 = wildRegion(s.x, s.y), gc2 = rg0 === 'The Salt Shore' ? '226,208,156' : rg0 === 'The High Fells' ? '226,230,238' : rg0 === 'Blackmere' ? '52,76,66' : rg0 === 'The Quarry Hills' && gc === '150,126,82' ? '206,196,168' : gc;
     if (!['cache', 'herb'].includes(kk) && !kk.startsWith('errand') && kk !== 'tale' && kk !== 'vault') for (let dy = -6; dy <= 6; dy++) { const w = Math.round(20 * Math.sqrt(1 - (dy * dy) / 43)); R(-w, 3 + dy, w * 2, 1, `rgba(${gc2},${(0.16 * bare).toFixed(3)})`); }
@@ -14093,7 +14285,6 @@ function provIcon(ctx, s, T, done) {
     if (tr === 4) return provDesertersFort(ctx, s, R, G2, sd, v, T, gone, flip);
     return provReaversHold(ctx, s, R, G2, sd, v, T, gone, flip);
   }
-  else if (k === 'chief') { for (let i = -8; i <= 7; i += 3) { R(i, -4 + ((i + 8) % 6 ? 0 : -1), 2, 8, '#6b4f2c'); R(i, -5 + ((i + 8) % 6 ? 0 : -1), 2, 1, '#8a6a3a'); } R(-3, -1, 6, 5, '#2a1d12'); R(-1, -11, 1, 7, '#3a2a1c'); R(0, -11, 5, 3, '#8a2a20'); }
   else if (k === 'ruin') {
     if (tr === 1) return provFallenShrine(ctx, R, sd, v, T, done, wildRegion(s.x, s.y) === $t('province.provMarks.the_salt_shore'));
     if (tr === 2) return provBurntVilla(ctx, R, sd, v, T, done, flip, wildRegion(s.x, s.y));
@@ -14108,7 +14299,7 @@ function provIcon(ctx, s, T, done) {
   else if (k === 'hermit') return provHermitSite(ctx, s, R, sd, v, T, done, flip);
   else hut(0, 2);
   {
-    const hostile = k === 'chief' || k === 'bounty', old = k === 'barrow', skip = k === 'cache' || k === 'herb';
+    const hostile = k === 'bounty', old = k === 'barrow', skip = k === 'cache' || k === 'herb';
     const P = hostile ? [
       (x, y) => { R(x, y - 4, 1, 6, '#6b4f2c'); R(x + 3, y - 4, 1, 6, '#6b4f2c'); R(x, y - 3, 4, 1, '#6b4f2c'); R(x + 1, y - 6, 1, 6, '#c1c7cc'); R(x + 2, y - 5, 1, 5, '#c1c7cc'); },      // a rack of spears
       (x, y) => { R(x + 1, y - 6, 1, 8, '#3a2a1c'); R(x, y - 8, 3, 2, '#efe8d8'); },                                                                                                  // a skull on a pole
@@ -14146,7 +14337,7 @@ function provIcon(ctx, s, T, done) {
     const flag = (ox, oy, c) => { R(ox, oy + wv, 3, 3, c); R(ox + 3, oy + 1 - wv, 2, 2, shade(c, 0.85)); };
     // ---- what every site of a kind has in common: how dangerous it is, the country it lies in, the hour, who is there ----
     const reg = wildRegion(s.x, s.y), nightNow = typeof provDark === 'function' ? provDark() : 0, lit2 = nightNow > 0.3;
-    const hostile2 = k === 'chief' || k === 'bounty', homely2 = !['lair', 'chief', 'bounty', 'barrow', 'cache', 'herb'].includes(k) && !k.startsWith('errand');
+    const hostile2 = k === 'bounty', homely2 = !['lair', 'bounty', 'barrow', 'cache', 'herb'].includes(k) && !k.startsWith('errand');
     const glowAt = (ox, oy, r) => provGlow(ctx, s.x + (flip ? -ox : ox), s.y + oy, r, '255,170,80', 0.07);
     const dayK = clamp((0.36 - nightNow) / 0.22, 0, 1), byDay = f => { if (dayK <= 0) return; const was = ctx.globalAlpha; ctx.globalAlpha = was * dayK; f(); ctx.globalAlpha = was; };      // (whoever is about by day: lost in the dusk by degrees, as at the landmarks)
     const fig = (ox, oy, tunic, spear) => { R(ox, oy + 1, 3, 1, 'rgba(0,0,0,.22)'); R(ox, oy - 5, 2, 2, '#d9a57c'); R(ox, oy - 6, 2, 1, '#3a2a1c'); R(ox, oy - 3, 2, 3, tunic); R(ox, oy, 1, 1, '#3a2a1c'); R(ox + 1, oy, 1, 1, '#3a2a1c'); if (spear) { R(ox + 2, oy - 8, 1, 9, '#6b4f2c'); R(ox + 2, oy - 9, 1, 1, '#c1c7cc'); } };
@@ -14161,7 +14352,7 @@ function provIcon(ctx, s, T, done) {
       if (tr >= 5) { R(-17, 1, 1, 6, '#3a2a1c'); R(-17, 0, 3, 1, '#3a2a1c'); R(-16, 1, 1, 3, '#8a7a66'); R(16, 0, 1, 7, '#3a2a1c'); R(15, -1, 3, 1, '#3a2a1c'); R(16, 0, 1, 3, '#8a7a66'); }      // and a man hung up at either end, to say whose ground it is
       // a sentry walking his beat in front of it, and at night the fires show a long way
       fig(beat(-12, 9, 0.07), 6, tr >= 4 ? '#7a2a20' : '#6a5a3a', true); if (tr >= 3) fig(beat(10, -10, 0.05), 8, '#5a4a3a', true);
-      if (lit2) { glowAt(k === 'bounty' ? -8 : k === 'chief' ? 6 : 0, 2, 13); if (tr >= 4) glowAt(-11, 3, 10); }
+      if (lit2) { glowAt(-8, 2, 13); if (tr >= 4) glowAt(-11, 3, 10); }
     } else if (k === 'barrow') {
       for (let q = 0; q < 1 + tr; q++) { const fx = -14 + Math.floor(v(50 + q) * 28), fy = 4 + Math.floor(v(60 + q) * 4); R(fx, fy, 3, 2, q % 2 ? '#b5af9b' : '#c9c3ae'); R(fx, fy, 3, 1, '#e4dfcd'); }      // the greater it was, the further its stones lie
       if (tr >= 4) { R(-14, -3, 2, 7, '#c9c3ae'); R(-14, -3, 1, 7, '#e4dfcd'); R(-15, -4, 4, 1, '#d9d2bd'); R(12, -1, 2, 5, '#b5af9b'); R(11, -2, 4, 1, '#c9c3ae'); }
@@ -14172,21 +14363,14 @@ function provIcon(ctx, s, T, done) {
       byDay(() => fig(beat(-11, -5, 0.05), 7, ['#8a6a4a', '#5a6a8a', '#8a4a3a', '#b8a888'][Math.floor(v(72) * 4)]));
       if (lit2) { R(-3, 1, 1, 1, '#f5c04a'); glowAt(0, 1, 9); }
     }
-    // ---- more of the place the greater it is: tents beyond the first, cots beyond the two, columns beyond the wall ----
-    if (k === 'chief') {
-      const c3 = ['#b8a880', '#a89868', '#9a8a70'][sd % 3];
-      if (tr >= 2) tent(-22, 5, c3); if (tr >= 3) tent(22, 6, shade(c3, 0.92)); if (tr >= 4) { tent(-28, 1, shade(c3, 0.86)); R(26, -3, 6, 5, '#6a5a44'); R(25, -5, 8, 2, '#4a4038'); R(28, -1, 2, 3, '#1a1410'); }      // and at the last a store, built to stay
-      if (tr >= 5) { tent(30, 6, c3); R(-34, 2, 1, 6, '#3a2a1c'); R(-35, 0, 3, 2, '#efe8d8'); }
-      for (let q = 0, n = Math.min(3, tr - 1); q < n; q++) { const hx = 17 + q * 7 - (tr >= 3 ? 34 + q * 14 : 0), hy = 9 + (q % 2), c = ['#6f5a48', '#8a6a4a', '#b8a890'][q % 3], tl = Math.sin(T * 3 + q + sd) > 0.5 ? 1 : 0; R(hx - 1, hy + 3, 7, 1, 'rgba(0,0,0,.2)'); R(hx, hy, 5, 3, c); R(hx + 4, hy - 2, 2, 3, c); R(hx - 1, hy + tl, 1, 2, '#3a2a22'); R(hx + 1, hy + 3, 1, 1, '#3a2a22'); R(hx + 3, hy + 3, 1, 1, '#3a2a22'); }      // their horses, picketed: one for every rank of danger past the first
-    } else if (homely2) {
+    if (homely2) {
       const tl = Math.sin(T * 7 + sd) > 0 ? 1 : 0; R(-8, 6, 3, 2, '#7a6a52'); R(-5, 5, 2, 2, '#7a6a52'); R(-9, 5 + tl, 1, 2, '#7a6a52');                                              // a dog by the door
       R(16, 6, 4, 2, '#e8e2d2'); R(19, 5, 2, 2, '#e8e2d2'); R(16, 8, 1, 1, '#3a2a1c'); R(19, 8, 1, 1, '#3a2a1c'); R(20, 4, 1, 1, '#8a8478');                                           // a goat on a tether
     }
     // What a camp holds, who trades, what walks.
     if (hostile2) {
       if (lit2) { const tx3 = beat(-12, 9, 0.07); R(tx3 + 3, 0 - fl, 1, 2 + fl, '#f5c04a'); glowAt(tx3 + 3, 1, 7); }                                              // the sentry carries a torch at night
-      if (k === 'chief') { R(-3, -6, 6, 2, '#c9a21e'); R(-2, -7, 4, 1, '#e8c040'); R(12, 4, 4, 3, '#6b4526'); R(12, 4, 4, 1, '#b98a34'); R(13, 5, 1, 1, '#e8b545'); }       // gilt over his gate, and what he has taken
-      if (k === 'bounty') { for (let q = 0; q < 3; q++) R(9 + q * 2 - (q === 2 ? 3 : 0), 5 - (q === 2 ? 2 : 0), 2, 2, '#efe8d8'); R(-12, 1, 1, 8, '#5a4326'); R(-14, 1, 5, 3, '#d8c9a0'); R(-13, 2, 3, 1, '#8a2a20'); }      // skulls, and the notice of what is offered for him
+      for (let q = 0; q < 3; q++) R(9 + q * 2 - (q === 2 ? 3 : 0), 5 - (q === 2 ? 2 : 0), 2, 2, '#efe8d8'); R(-12, 1, 1, 8, '#5a4326'); R(-14, 1, 5, 3, '#d8c9a0'); R(-13, 2, 3, 1, '#8a2a20');      // skulls, and the notice of what is offered for him
     } else if (k === 'cache') {
       const tw = Math.floor(T * 3 + sd) % 5; if (tw < 2) { R(-1 + tw * 2, -1 + tw, 1, 1, '#fff0b0'); R(-2 + tw * 2, -1 + tw, 3, 1, 'rgba(255,240,176,.4)'); }      // something in it catching the light
     } else if (k === 'herb') {
@@ -14202,8 +14386,7 @@ function provIcon(ctx, s, T, done) {
     else if (reg === 'The Quarry Hills') { for (let q = 0; q < 5; q++) R(-13 + Math.floor(v(116 + q) * 26), 5 + Math.floor(v(121 + q) * 3), 2, 1, q % 2 ? '#e2d9c0' : '#b9ae90'); }
     else if (reg === 'The Barrow Downs') { for (let q = 0; q < 6; q++) R(-14 + Math.floor(v(126 + q) * 28), 4 + Math.floor(v(132 + q) * 4), 1, 1, q % 2 ? '#b070c0' : '#c890d0'); }
     else if (reg === 'The Long Meadows') { for (let q = 0; q < 6; q++) R(-14 + Math.floor(v(138 + q) * 28), 4 + Math.floor(v(144 + q) * 4), 1, 1, ['#f2e6a0', '#f4f4f0', '#e8a0c0'][q % 3]); }
-    if (k === 'chief') { for (let i = -8; i <= 7; i += 3) R(i + 1, -3, 1, 7, '#4a3620'); R(-8, 3, 17, 1, '#4a3620'); flag(0, -11, '#8a2a20'); R(-4, -2, 8, 1, '#8a6a3a'); R(-10, -6, 1, 8, '#3a2a1c'); R(-11, -8, 3, 2, '#efe8d8'); R(9, -6, 1, 8, '#3a2a1c'); R(8, -8, 3, 2, '#efe8d8'); fire(6, 3); puff(-5, -6, 2); }      // skulls on poles either side of his gate
-    else if (k === 'bounty') { flag(5, -8, '#c23b2e'); fire(-8, 4); R(-4, 0, 2, 4, 'rgba(0,0,0,.14)'); }
+    if (k === 'bounty') { flag(5, -8, '#c23b2e'); fire(-8, 4); R(-4, 0, 2, 4, 'rgba(0,0,0,.14)'); }
     else if (k === 'barrow') { for (let i = 1; i < 6; i += 2) R(-7 + i, -1 - i, 6, 1, '#86a85a'); R(4, -4, 4, 4, 'rgba(0,0,0,.14)'); R(-3, -1, 1, 4, '#c9c3ae'); R(2, -1, 1, 4, '#8f8876'); R(-5, -4, 1, 1, '#f4f4f0'); R(5, -2, 1, 1, '#f2e6a0'); R(-1, -8, 2, 3, '#a8a290'); R(-1, -8, 1, 3, '#cfc9b6'); }
     else if (k === 'cache') { R(-5, 3, 10, 2, '#7a5a34'); R(-5, 3, 10, 1, '#94703f'); R(-2, 1, 4, 2, '#8a8478'); R(-2, 1, 4, 1, '#a39c88'); R(6, -4, 1, 8, '#6b4f2c'); R(5, 3, 3, 2, '#8f8a84'); }      // turned earth, a stone set on it, and a spade left standing
     else if (k === 'herb') { R(-5 + wv, -6, 2, 1, '#9fd88a'); R(2 - wv, -7, 2, 1, '#9fd88a'); R(-6, 3, 3, 2, '#5f9a4a'); R(4, 2, 3, 2, '#5f9a4a'); R(-5, 2, 1, 1, '#e8a0c0'); R(5, 1, 1, 1, '#f2e6a0'); R(-1, -9, 2, 1, '#e8f4c8'); }
@@ -14224,7 +14407,7 @@ function provIcon(ctx, s, T, done) {
     for (let q = 0; q < 7; q++) { const gx = -12 + Math.floor(v(150 + q) * 24), gy = -2 + Math.floor(v(157 + q) * 8); G2(gx, gy, 1, 2, '#6b8f3e'); G2(gx + 1, gy, 1, 1, '#8aa85a'); }
     G2(-9, 4, 2, 1, '#f2e6a0'); G2(7, 3, 1, 1, '#e8a0c0'); G2(1, 3, 3, 1, '#3a342c'); G2(2, 2, 1, 1, '#6a645c');
     const cw = Math.floor(T * 0.4 + sd) % 3; G2(-5 + cw * 4, -8, 2, 1, '#1c1310'); G2(-3 + cw * 4, -8, 1, 1, '#1c1310');
-    if (k === 'chief' || k === 'bounty') { for (let dy = -3; dy <= 3; dy++) { const w = Math.round(13 * Math.sqrt(1 - (dy * dy) / 12)); G2(-w, 4 + dy, w * 2, 1, 'rgba(24,18,14,.3)'); } for (const [bx, d] of [[-9, 1], [6, -1], [-2, 1]]) for (let q = 0; q < 6; q++) G2(bx + q * d, 3 - q, 1, 2, '#1c1612'); G2(-12, 5, 4, 1, '#8a8478'); G2(8, 6, 3, 1, '#b5aea4'); }      // burnt: the poles of the tents, black, and ash
+    if (k === 'bounty') { for (let dy = -3; dy <= 3; dy++) { const w = Math.round(13 * Math.sqrt(1 - (dy * dy) / 12)); G2(-w, 4 + dy, w * 2, 1, 'rgba(24,18,14,.3)'); } for (const [bx, d] of [[-9, 1], [6, -1], [-2, 1]]) for (let q = 0; q < 6; q++) G2(bx + q * d, 3 - q, 1, 2, '#1c1612'); G2(-12, 5, 4, 1, '#8a8478'); G2(8, 6, 3, 1, '#b5aea4'); }      // burnt: the poles of the tents, black, and ash
   }
 }
 
@@ -15172,8 +15355,15 @@ function drawProvince(cv, T) {
   drawOutPlaces(ctx, T, R, inView, dark, lamps, snowOn);      // the arena, the temple, the record house and the tavern, under its walls
   // places: the ones you have come upon, and anything a clue has marked
   const sites = wildSites();
-  for (const s of sites) { if (!inView(s.x, s.y, 30) || !siteShown(s) || !wildSeen(s.x, s.y)) continue; if (M.marks[s.id] && !siteDone(s)) provInkIcon(ctx, s, T); provIcon(ctx, s, T, siteDone(s));
-    if (snowOn > 0.03) { ctx.globalAlpha = snowOn; ctx.drawImage(iconSnow(s, T), Math.round(s.x) - 40, Math.round(s.y) - 50); ctx.globalAlpha = 1; } }
+  let stockade = null;
+  for (const s of sites) {
+    if (!inView(s.x, s.y, 30) || !siteShown(s) || !wildSeen(s.x, s.y)) continue;
+    const taken = siteDone(s);
+    if (s.kind === 'chief') stockade = { x: s.x, y: s.y, taken };
+    if (M.marks[s.id] && !taken) provInkIcon(ctx, s, T);
+    provIcon(ctx, s, T, taken);
+    if (snowOn > 0.03) { ctx.globalAlpha = snowOn; ctx.drawImage(iconSnow(s, T), Math.round(s.x) - 40, Math.round(s.y) - 50); ctx.globalAlpha = 1; }
+  }
   // Everything that moves: north to south, so that whoever is nearer is in front, each with its shadow under it, and
   // whatever stands tall painted again over those behind it (provRec).
   // smoke: from the town's hearths, and from any hearth or camp you can see
@@ -15291,7 +15481,7 @@ function drawProvince(cv, T) {
   if (camp) provCampLights(ctx, camp);
   else if (!camped && lamps) provGlow(ctx, F.x, F.y - Math.round(8 * PROV.FIG), 24, '255,170,80', (0.08 * lamps).toFixed(3));
   provNight(ctx, camX, camY, provGloom(sky), T);
-  if (dark > 0.3 && !(wx.over > 0.6)) provGlitter(ctx, T * 0.6, camX, camY, F, 1, '#dbe6f6', Math.min(0.7, (dark - 0.3) * 1.4) * (1 - (wx.over || 0)));      // the moon's road on the water: over the dark, which it is the one thing to break
+  if (dark > 0.3 && !(wx.over > 0.6)) provGlitter(ctx, T * 0.6, camX, camY, F, 1, '#dbe6f6', Math.min(0.7, (dark - 0.3) * 1.4) * (1 - (wx.over || 0)), stockade);      // the moon's road on the water: over the dark, which it is the one thing to break
   if (dark > 0.3) drawAmbient(ctx, T, (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); }, camX, camY, true);      // what shows only in the dark
   ctx.save(); ctx.translate(camX, camY); provRain(ctx, camX, camY, T, wx.rain, wx.gust || 0); if (typeof sceneSnow === 'function') { sceneSnow(ctx, PROV.VW, PROV.VH, T, wx.snow, 140); sceneStorm(ctx, PROV.VW, PROV.VH, T, wx); } sceneVignette(ctx, PROV.VW, PROV.VH, 0.26); ctx.restore();
 
@@ -15869,6 +16059,8 @@ function drawOverview(cv, T) {
       // The country is reduced on the chart but the markers are enlarged.
       // Keep the woodpile and the old soldier on this bank of the river.
       if (s.kind === 'deserter') ctx.translate(15, 0);
+      // Keep the crest and the top of the flag below the name.
+      if (s.kind === 'chief' && !siteDone(s)) ctx.translate(0, 13);
       provInkIcon(ctx, s, T, 2.5);
       ctx.translate(s.x, s.y); ctx.scale(2.5, 2.5); ctx.translate(-Math.round(s.x), -Math.round(s.y));
       provIcon(ctx, s, T, siteDone(s)); ctx.restore();

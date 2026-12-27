@@ -6760,6 +6760,119 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('One-Eye stockade: the pointed logs flank the gate and the broken hall has its own outline', () => drawingGame()(function () {
+  newGame();
+  const s = { id: 'chief', kind: 'chief', x: 2065, y: 1515 }, lit = prov.lit;
+  const slip = (gone, t, flip) => {
+    const blocks = [], stakes = [];
+    const R = (x, y, w, h, c) => {
+      const u = flip ? -x - w : x;
+      assert(u >= -37 && u + w <= 35 && y >= -25 && y + h <= 7);
+      assert(u + w <= -5 || u > 5 || y > -15, 'clear of the quest mark');
+      assert(!gone || u + w <= 13 || y > -11, 'clear of the visit seal');
+      if (c === '#ffcf6b') stakes.push(u);
+      blocks.push([u, y, w, h, c]);
+    };
+    provCrixosHold({}, s, R, R, 3779, i => i % 5 / 5, t, gone, flip);
+    assert(stakes.length === (gone ? 0 : 16) && stakes.every(x => x < -20 || x > -5));
+    assert(blocks.some(b => b[4] === '#fed566') === !gone);
+    assert(blocks.some(b => b[4] === '#641924') === gone);
+    return JSON.stringify(blocks);
+  };
+  try {
+    prov.lit = null;
+    for (const gone of [false, true]) assert(slip(gone, 3.1, false) === slip(gone, 7.45, true));
+  } finally { prov.lit = lit; }
+}));
+
+test('One-Eye stockade: the eye flies above the javelins and the crest moves clear of the mark', () => drawingGame()(function () {
+  newGame();
+  const s = { x: 2065, y: 1515 }, ctx = { fillRect() {} }, crests = new Set(), tails = new Set();
+  for (const gust of [0, 1]) for (const rain of [0, 1]) for (let i = 0; i < 120; i++) {
+    const t = i / 12, air = { gust, rain };
+    let pupils = 0, rings = 0;
+    provCrixosFlag((x, y, w, h, c) => {
+      assert(x >= 19 && x + w <= 35 && y >= -25 && y + h <= -14);
+      if (c === '#441924') pupils++;
+      if (c === '#ffbe41') { assert(x === 19 && (y === -23 || y === -18)); rings++; }
+      if (x === 34 && h === 7) tails.add(y);
+    }, s, t, air);
+    assert(pupils === 3 && rings === 2);
+    provCrixos(ctx, (x, y, w, h, c) => {
+      assert(x + w <= -6 && y >= -25);
+      if (c === '#d51e1f') crests.add(x);
+    }, s, t, air);
+  }
+  assert(crests.size >= 3 && tails.size >= 3);
+}));
+
+test('One-Eye stockade: three guards, two fire baskets and the lights of the hall and gate tower', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit, dark = provDark, guard = provCrixosGuard, chief = provCrixos;
+  const s = { id: 'chief', kind: 'chief', x: 2065, y: 1515 }, ctx = { globalAlpha: 0.6, fillRect() {} };
+  try {
+    for (const night of [0, 0.31, 0.8]) for (const taken of [false, true]) {
+      const men = [];
+      provDark = () => night; prov.lit = [];
+      provCrixos = (...a) => { men.push('chief'); chief(...a); };
+      provCrixosGuard = (...a) => { men.push(a[3]); guard(...a); };
+      provIcon(ctx, s, 4, taken);
+      assert(men.join() === (taken ? '' : 'chief,-26,1,28') && ctx.globalAlpha === 0.6);
+      const lights = [s.x + 14, s.y - 8, 10, s.x - 13, s.y - 14, 9, s.x - 20, s.y, 10, s.x - 6, s.y, 10];
+      assert(prov.lit.join() === (taken || night <= 0.3 ? '' : lights.join()));
+    }
+  } finally { prov.lit = lit; provDark = dark; provCrixosGuard = guard; provCrixos = chief; }
+}));
+
+test('One-Eye stockade: moonlight skips the tower and the flag only while they stand', () => drawingGame()(function () {
+  newGame();
+  G.tally.wins = 1;
+  assert(wildEnter());
+  const wet = prov.wetLieM, ripple = provRipple;
+  const land = wildLand(), tiles = land.t, fog = wildMap().fog;
+  const s = { x: 2065, y: 1515 };
+  try {
+    land.t = tiles.slice().fill(T_WATER); wildMap().fog = fog.slice().fill(255); prov.wetLieM = null;
+    for (const hold of [null, s, { ...s, taken: true }]) {
+      let tower = 0, flag = 0, water = 0;
+      provRipple = (ctx, x, y, w) => {
+        if (y > s.y + 9) water++;
+        if (y < s.y - 25 || y > s.y - 15) return;
+        if (x < s.x - 6 && x + w > s.x - 19) tower++;
+        if (x < s.x + 35 && x + w > s.x + 20) flag++;
+      };
+      for (let i = 0; i < 30; i++) provGlitter({}, i, s.x - 120, s.y - 70, { x: s.x, y: s.y + 20 }, 0, '#dbe6f6', 0.7, hold);
+      assert(water && (hold === s ? !tower && !flag : tower && flag));
+    }
+  } finally { land.t = tiles; wildMap().fog = fog; prov.wetLieM = wet; provRipple = ripple; }
+}));
+
+test('One-Eye stockade: turning back leaves the watch, victory takes the crest and the crow waits for the ash to cool', () => drawingGame()(function () {
+  newGame();
+  G.tally.wins = 1; G.fac.barracks = 3;
+  while (G.roster.length < 9) G.roster.push(welcome(makeGladiator(40)));
+  assert(wildEnter());
+  const M = wildMap(), s = siteById('chief'), lit = prov.lit, watch = provCrixos, crow = provCarrionCrow;
+  M.story = 3; wildMark(s.id, 'eagle'); M.seen[s.id] = true;
+  const picture = age => {
+    const before = JSON.stringify(G);
+    let men = 0, birds = 0, sparks = 0;
+    prov.lit = [];
+    provCrixos = (...a) => { men++; watch(...a); };
+    provCarrionCrow = (...a) => { birds++; crow(...a); };
+    provIcon({ globalAlpha: 1, fillRect() { if (['#ffca50', '#da5c23'].includes(this.fillStyle)) sparks++; } }, s, 2, siteDone(s));
+    assert(men === +(age < 0) && birds === +(age > 3) && sparks === (age >= 0 && age <= 1 ? 3 : 0));
+    assert(siteShown(s) && JSON.stringify(G) === before);
+  };
+  try {
+    assert(wildVisit(s)); answerEvent(2);
+    assert(!placeNow() && !siteDone(s) && M.marks.chief); picture(-1);
+    assert(wildVisit(s) && throughPlace().win);
+    assert(siteDone(s) && M.story === 4 && M.marks.barrow && M.relics.includes('crest'));
+    for (const age of [0, 1, 2, 3, 4, 10]) { G.day = M.done.chief + age; picture(age); }
+  } finally { prov.lit = lit; provCrixos = watch; provCarrionCrow = crow; }
+}));
+
 test('Field of the Seventeenth: the poles and stones take snow, the moving cloth, crow and men do not', () => drawingGame()(function () {
   newGame();
   const s = { id: 'battlefield', kind: 'battlefield', x: 1865, y: 645 }, lit = prov.lit;
