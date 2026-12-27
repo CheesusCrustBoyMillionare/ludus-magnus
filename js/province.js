@@ -10989,10 +10989,15 @@ function provFallenShrine(ctx, R, sd, v, T, done, shore) {
   // The plinth stands empty once the ruin has been searched.
   R(-2, -1, 4, 2, '#937251'); R(-2, -1, 4, 1, '#eed7a8');
   if (!done) { R(-1, -2, 2, 1, '#d77a26'); R(-2, -3, 4, 1, '#ffdb60'); R(-2, -3, 1, 1, '#fff4bc'); }
+  provRuinAir(ctx, R, sd, v, T, done, -1, -4);
+}
+
+// A pale light in some ruins after dark and a bat over the roofless part.
+function provRuinAir(ctx, R, sd, v, T, done, lightX, lightY) {
   const alpha = ctx.globalAlpha;
   if (typeof provDark === 'function' && provDark() > 0.3 && v(70) > 0.5) {
     ctx.globalAlpha = alpha * (0.5 + 0.3 * Math.sin(T * 1.4 + sd));
-    R(-1, -4, 2, 2, '#b8d8ff');
+    R(lightX, lightY, 2, 2, '#b8d8ff');
   }
   // The bat passes over the breach. Its wings leave no line on the chart.
   const bat = (T * 0.5 + sd) % 6;
@@ -11004,6 +11009,75 @@ function provFallenShrine(ctx, R, sd, v, T, done, shore) {
   ctx.globalAlpha = alpha;
 }
 
+
+// Only one column of the walk round the court still stands. Keep it on
+// the left of the picture, clear of the wax seal on the right.
+function provVillaCourt(R, v, flip, region, done) {
+  const shore = region === $t('province.provMarks.the_salt_shore'), wood = region === $t('province.provMarks.greywood');
+  const grass = ['#53722f', '#708032', '#9b7135', '#807454'][prov.landSe] || '#53722f';
+  const u = flip ? 13 : -16, top = v(11) < 0.5 ? -1 : -4;
+  R(u - 1, 4, 5, 1, 'rgba(39,25,14,.35)');
+  R(u, top, 3, 4 - top, '#988364'); R(u, top, 2, 4 - top, '#d3bf95'); R(u, top, 1, 3 - top, '#fff0cd');
+  R(u - 1, 3, 5, 1, '#baa37d');
+  if (top < -1) { R(u - 1, top, 5, 2, '#ad9674'); R(u - 1, top, 5, 1, '#f4e4c1'); }
+  else R(u + 1, top - 1, 2, 1, '#f4e4c1');
+  R(u, top, 1, 1, '#675043');
+  // Stone, tile and charcoal on either side of the paving.
+  for (const x of [-17, -11, 9, 14]) {
+    const y = 4 + Math.floor(v(x + 54) * 2);
+    R(x - 1, y, 5, 2, 'rgba(43,26,15,.27)');
+    R(x, y - 1, 3, 2, '#76654e'); R(x, y - 1, 2, 1, shore ? '#ffedc4' : '#d6c4a0');
+    R(x + 2, y - 2, 1, 2, '#46312a'); R(x + 3, y - 1, 1, 1, '#2b201e');
+    R(x + 2, y + 1, 2, 1, '#a04c29'); R(x + 3, y, 1, 1, '#e5823d');
+    R(x - 1, y - 1, 1, 2, grass); R(x - 2, y - 2, 1, 2, grass);
+    if (wood) R(x - 2, y - 1, 2, 1, '#38522b');
+  }
+  for (let j = 0; j < 3; j++) R(Math.floor(v(j + 30) * 4) - 3, 8 + j * 2, 4, 1, 'rgba(140,108,71,.5)');
+  // A strip of red and black mosaic runs up to the arches.
+  R(-6, 3, 12, 4, '#725642'); R(-6, 3, 12, 3, '#e3c899'); R(-6, 4, 12, 1, '#9a4427');
+  for (let x = -5; x < 6; x += 3) R(x, 4, 1, 1, '#4c392f');
+  if (done) {
+    R(-3, 4, 7, 3, '#886142'); R(-2, 4, 5, 2, '#36241b'); R(-2, 4, 4, 1, '#171414');
+    R(-6, 5, 3, 2, '#a2825b'); R(-6, 5, 3, 1, '#f4deab');
+    R(4, 5, 4, 2, '#805033'); R(5, 4, 2, 2, '#cb8842');
+  }
+}
+
+// The roof is gone from the middle of the house. The last tiles sit
+// over one wing and the black ends of the rafters stand above the arches.
+function provBurntVilla(ctx, R, sd, v, T, done, flip, region) {
+  const shift = flip ? 3 : -3;
+  const P = (x, y, w, h, c) => R(x + shift, y, w, h, c);
+  P(-9, 2, 18, 3, 'rgba(41,25,15,.36)');
+  P(-8, -4, 16, 8, '#4d3931'); P(-8, 3, 16, 1, '#897154');
+  P(-8, -6, 5, 9, '#d6b484'); P(-8, -5, 1, 7, '#f9dfaa');
+  P(-8, 1, 5, 2, '#a14a2b'); P(-7, -4, 2, 4, '#422c23'); P(-7, -4, 2, 1, '#201818');
+  P(-9, -7, 7, 1, '#633525'); P(-8, -8, 6, 1, '#b14b24'); P(-7, -9, 4, 1, '#ee8a43');
+  P(-6, -8, 1, 1, '#f7a25d'); P(-4, -7, 1, 2, '#312421');
+  P(5, -6, 3, 9, '#8b6d51'); P(6, -5, 2, 7, '#c8a881'); P(7, -5, 1, 3, '#e7ce9d');
+  P(6, -7, 2, 1, '#605047'); P(5, -4, 2, 3, '#46312a'); P(6, 1, 2, 2, '#963b23');
+  const high = v(12) > 0.5;
+  for (const [x, y] of [[-2, -10], [1, high ? -11 : -9], [4, -7]]) {
+    P(x, y, 1, -3 - y, '#2b201e'); P(x, y, 1, 1, '#796457');
+  }
+  P(-3, -8, 2, 2, '#281d1b'); P(-1, -7, 2, 2, '#362422'); P(1, -6, 2, 1, '#201919');
+  P(2, -5, 3, 1, '#221c1a');
+  // Soot on the plaster above the openings and on the keys of the arches.
+  P(-4, -4, 10, 7, '#b99c77'); P(-4, -4, 10, 1, '#5b473d');
+  for (const x of [-3, 2]) {
+    P(x, -1, 3, 4, '#20191a'); P(x + 1, -2, 1, 1, '#20191a');
+    P(x + 1, -3, 1, 1, '#7b6450'); P(x - 1, -1, 1, 4, '#f7dcac');
+    P(x - 1, -2, 2, 1, '#e2c699'); P(x - 1, 2, 1, 1, '#9f4929');
+  }
+  // A charred beam has dropped through the first arch.
+  for (let j = 0; j < 4; j++) {
+    P(-4 + j, -5 + j, 2, 2, '#2a1e1c'); P(-4 + j, -4 + j, 1, 1, '#72503b');
+  }
+  P(-2, 1, 2, 1, '#67534a'); P(-3, 2, 2, 1, '#947553');
+  P(4, -4, 2, 1, '#352726'); P(5, -3, 1, 2, '#614335');
+  provVillaCourt(R, v, flip, region, done);
+  provRuinAir(ctx, P, sd, v, T, done, 2, 0);
+}
 function provIcon(ctx, s, T, done) {
   const gone = done && SITE_GONE.includes(s.kind);
   // each place has a number of its own, from its name: it decides which way the picture faces and how it is tinted
@@ -11052,8 +11126,8 @@ function provIcon(ctx, s, T, done) {
   else if (k === 'chief') { for (let i = -8; i <= 7; i += 3) { R(i, -4 + ((i + 8) % 6 ? 0 : -1), 2, 8, '#6b4f2c'); R(i, -5 + ((i + 8) % 6 ? 0 : -1), 2, 1, '#8a6a3a'); } R(-3, -1, 6, 5, '#2a1d12'); R(-1, -11, 1, 7, '#3a2a1c'); R(0, -11, 5, 3, '#8a2a20'); }
   else if (k === 'ruin') {
     if (tr === 1) return provFallenShrine(ctx, R, sd, v, T, done, wildRegion(s.x, s.y) === $t('province.provMarks.the_salt_shore'));
-    if (tr === 2) { R(-8, -4, 16, 8, '#8f8676'); R(-8, -4, 2, 8, '#c9bca8'); R(-8, -7, 3, 3, '#c9bca8'); R(5, -6, 3, 2, '#b5aa94'); R(-5, -2, 10, 6, '#2a241e'); R(-3, -5, 1, 4, '#3a322c'); R(1, -6, 1, 5, '#3a322c'); R(-6, 4, 12, 1, '#57504a'); R(3, 1, 2, 3, '#120c0a'); }      // a villa, burnt out
-    else if (tr === 3) { R(-6, -5, 12, 9, '#c9c3ae'); R(-6, -5, 2, 9, '#e4dfcd'); R(-7, -7, 14, 2, '#b5af9b'); R(-4, -9, 8, 2, '#c9c3ae'); R(-2, -2, 4, 6, '#1a1410'); R(3, 2, 3, 2, '#b5af9b'); R(4, 1, 2, 1, '#d9d2bd'); R(-8, 3, 2, 1, '#a39c88'); }                 // a tomb, its door broken in
+    if (tr === 2) return provBurntVilla(ctx, R, sd, v, T, done, flip, wildRegion(s.x, s.y));
+    if (tr === 3) { R(-6, -5, 12, 9, '#c9c3ae'); R(-6, -5, 2, 9, '#e4dfcd'); R(-7, -7, 14, 2, '#b5af9b'); R(-4, -9, 8, 2, '#c9c3ae'); R(-2, -2, 4, 6, '#1a1410'); R(3, 2, 3, 2, '#b5af9b'); R(4, 1, 2, 1, '#d9d2bd'); R(-8, 3, 2, 1, '#a39c88'); }                 // a tomb, its door broken in
     else if (tr === 4) { R(-7, -5, 14, 9, '#d9d2bd'); R(-7, -5, 2, 9, '#f0ead8'); R(5, -5, 2, 9, '#b5af9b'); R(-8, -7, 16, 2, '#c9c3ae'); for (let q = 0; q < 4; q++) R(-6 + q, -8 - q, 12 - q * 2, 1, '#d9d2bd'); R(-2, -2, 4, 6, '#a39c88'); R(-2, -2, 4, 1, '#c9c3ae'); R(-1, 0, 2, 1, '#8a2a20'); }      // a tomb still sealed
     else { for (let q = 0; q < 5; q++) R(-10 + q * 2, 2 - q * 3, 20 - q * 4, 3, q % 2 ? '#a39c88' : '#b5af9b'); R(-10, 2, 20, 1, '#c9c3ae'); R(-2, -1, 4, 4, '#1a1410'); R(-3, -2, 6, 1, '#d9d2bd'); R(-1, -13, 2, 3, '#b98a34'); for (const px of [-11, 10]) { R(px, -3, 1, 8, '#5a4326'); R(px - 1, -5, 3, 2, '#8a2a20'); } }      // a warlord's tomb, stepped, with his trophies
   }
