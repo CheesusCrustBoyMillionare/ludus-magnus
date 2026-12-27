@@ -4718,6 +4718,80 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Windmills: a quarter turn has four equal sails and every dot joins the timber', () => drawingGame()(function () {
+  const poses = new Set();
+  for (let step = 0; step < 16; step++) {
+    const rows = provSailFrame(step), dots = new Map();
+    assert(provSailFrame(step) === rows);
+    for (const [x, y, w, c] of rows) {
+      assert(w > 0 && x >= -11 && x + w <= 12 && Math.abs(y) <= 11);
+      for (let i = x; i < x + w; i++) dots.set(i + 32 * y, c);
+    }
+    assert(dots.get(0) === '#f3bd60' && dots.size >= 125 && dots.size <= 141, 'the sails lose their breadth');
+    for (const [at, colour] of dots) {
+      const y = Math.round(at / 32), x = at - y * 32;
+      assert(dots.get(32 * x - y) === colour, 'unequal sails in frame ' + step);
+    }
+    const todo = [0];
+    while (todo.length) { const at = todo.pop(); if (dots.delete(at)) todo.push(at + 1, at - 1, at + 32, at - 32); }
+    assert(!dots.size, 'part of a sail comes loose in frame ' + step);
+    poses.add(JSON.stringify(rows));
+  }
+  assert(poses.size === 16);
+}));
+
+test('Windmills: the sail pin stays in the cap when the tower faces the other way, and a gust carries the sails on', () => drawingGame()(function () {
+  const before = provRun, time = provRunT;
+  try {
+    for (const fl of [false, true]) {
+      const m = { x: 850, y: 540, fl }, centre = m.x + (fl ? 15 : 8), pin = m.y - 6;
+      const turn = t => {
+        provRec.begin();
+        const blocks = [];
+        provWindSails((x, y, w, h, c) => blocks.push([x - centre, y - pin, w, c]), m, t);
+        const g = provRec.here();
+        assert(g.flat && g.y === m.y + 9 && g.x === centre);
+        return JSON.stringify(blocks);
+      };
+      provRun = 0; provRunT = 0;
+      const rate = 0.5 + wildHash(m.x, m.y, 1960) * 0.5;
+      assert(turn(0) === turn(Math.PI / (2 * rate)));
+      provWind(m.x, m.y, 0.25, 1);
+      const gust = turn(0.25);
+      assert(gust === JSON.stringify(provSailFrame(Math.round((rate * 0.25 + 0.45) * 32 / Math.PI))));
+      provRun = 0; assert(turn(0.25) !== gust);
+    }
+  } finally { provRun = before; provRunT = time; }
+}));
+
+test('Windmills: fog hides the moving sails as well as the tower', () => drawingGame()(function () {
+  newGame();
+  const name = $t('province.provLandSteps.DWELL.a_windmill');
+  for (const night of [0, 1]) {
+    const view = mapMark(name, 0, night, true, true);
+    assert(view.has('#fff5d9') && view.has('#f3bd60'));
+    assert(!mapMark(name, 1, night, false, true).ink.length);
+  }
+}));
+
+test('Windmills: each tower stands under its pin and the lettering clears the turn of the sails', () => (paintedLand || drawingGame())(function () {
+  if (!prov.land) { newGame(); wildMap(); provLand(); }
+  const mills = prov.marks.filter(m => m.name === $t('province.provLandSteps.DWELL.a_windmill'));
+  assert(mills.length === 3 && mills.some(m => m.fl) && mills.some(m => !m.fl));
+  for (const { x, y, fl } of mills) {
+    const cx = x + (fl ? 15 : 8), cy = y - 6;
+    const tower = prov.houses.find(h => h.x0 === cx - 5 && h.x1 === cx + 6 && h.base === y + 9);
+    assert(tower && tower.y0 === y - 12);
+    let pin = false;
+    for (let i = 0; i < tower.at.length; i += 4) if (tower.at[i] === cx && tower.at[i + 1] === cy && tower.at[i + 2] === 1 && tower.at[i + 3] === 1) pin = true;
+    assert(pin);
+    for (const r of WILD_REGIONS) {
+      const left = provRegionLeft(r), right = left + provTextW(r.name, 'tall') + 1;
+      if (r.y - 8 <= cy + 11 && r.y + 1 >= cy - 11) assert(right < cx - 11 || left - 1 > cx + 11, r.name);
+    }
+  }
+}));
+
 test('Watermills: the race reaches the bank, the wheel, house and sacks have their own feet and the timber stays still', () => drawingGame()(function () {
   for (let bank = 27; bank <= 39; bank++) {
     const bases = [], dots = [], at = (x, y) => dots[y * 48 + x];
