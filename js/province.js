@@ -2671,6 +2671,93 @@ function provLimeKiln(P, house, x, y, v) {
   return top;
 }
 
+// A low thatch, tied down at the ridge. The shutters open on the
+// hives and the door is left clear at the end of the bench.
+function provBeeCottage(P, house, x, y, v, se) {
+  const chimney = v(18) > 0.4, pale = v(14) > 0.5, wall = pale ? '#f3dfb2' : '#e2c598';
+  P(x - 8, y + 5, 18, 3, 'rgba(48,26,14,.26)');
+  P(x - 7, y + 6, 15, 1, 'rgba(44,26,15,.4)');
+  P(x - 4, y + 6, 5, 1, 'rgba(246,214,157,.94)');
+  house(y + 6);
+  P(x - 7, y - 2, 15, 8, '#684327'); P(x - 6, y - 1, 13, 6, wall);
+  P(x - 6, y, 1, 5, '#ffedc8'); P(x + 5, y - 1, 2, 6, '#bd9569');
+  P(x - 7, y + 5, 15, 1, '#90785b');
+  for (const dx of [-7, -4, 0, 7]) P(x + dx, y - 1, 1, 7, '#6a4127');
+  P(x - 4, y, 5, 1, '#854c2c'); P(x - 3, y + 1, 3, 5, '#2c201a');
+  P(x - 3, y + 2, 1, 4, '#995831'); P(x - 3, y + 3, 1, 1, '#e69a45');
+  P(x + 3, y, 2, 2, '#33281f'); P(x + 2, y + 2, 4, 1, '#986335');
+  for (const dx of [2, 5]) {
+    P(x + dx, y, 1, 2, '#35605b'); P(x + dx, y, 1, 1, '#60948a');
+  }
+  P(x - 8, y - 2, 17, 1, '#533323'); P(x - 7, y - 1, 15, 1, '#ab7741');
+  for (let j = 0; j < 6; j++) {
+    const u = x - 8 + (j >> 1), t = y - 3 - j, w = 17 - 2 * (j >> 1);
+    P(u, t, w, 1, j % 2 ? '#b77731' : '#9b602c');
+    P(u, t, w - 4, 1, j % 2 ? '#e6b953' : '#d49a42');
+    for (let k = 1; k < w - 1; k += 3) {
+      const long = v(42 + k + 6 * j) > 0.6 && j > 0;
+      P(u + k, t, 1, long ? 2 : 1, k >= w - 4 ? '#82502b' : long ? '#f5cd76' : '#bb7d33');
+    }
+  }
+  for (let j = 0; j < 6; j++) P(x - 8 + 3 * j, y - 2, 1, 1, '#b07b3e');
+  P(x - 5, y - 9, 11, 1, '#f2d178');
+  for (const dx of [-4, 3]) P(x + dx, y - 9, 1, 2, '#7b4d2a');
+  if (se === 3) {
+    P(x - 5, y - 9, 10, 1, '#f5f3e9'); P(x - 6, y - 8, 4, 1, '#e2e7ea');
+    P(x + 3, y - 6, 4, 1, '#e2e7ea');
+  }
+  if (chimney) {
+    P(x + 4, y - 11, 2, 6, '#895034'); P(x + 4, y - 11, 1, 5, '#c5845a');
+    P(x + 3, y - 12, 4, 1, '#5a4331'); P(x + 3, y - 11, 3, 1, '#b69677');
+  }
+  house();
+  return { window: x + 4, chimney: chimney ? x + 5 : null };
+}
+
+// The skeps stand on one raised board. Each coil of straw has a
+// warm side and a side in shade, with a dark mouth at the foot.
+function provSkeps(P, house, x, y, count, se) {
+  const span = count * 6 + 1;
+  P(x - 2, y + 13, span + 2, 2, 'rgba(47,28,15,.23)');
+  house(y + 14);
+  for (const dx of [0, Math.floor(span / 2) - 1, span - 4]) {
+    P(x + dx, y + 12, 2, 2, '#52321d'); P(x + dx, y + 13, 1, 1, '#a36332');
+  }
+  P(x - 1, y + 11, span, 2, '#593620'); P(x - 1, y + 11, span, 1, '#b87d42');
+  for (let q = 0; q < count; q++) {
+    const u = x + 6 * q, t = y + 4 + q % 2;
+    P(u, t + 2, 5, y + 9 - t, '#945228'); P(u, t + 2, 4, y + 9 - t, '#d99236');
+    P(u + 1, t + 1, 3, 1, '#f4c354'); P(u + 2, t, 1, 1, '#985323');
+    P(u + 1, t + 1, 1, 1, '#ffe997'); P(u + 4, y + 10, 1, 1, '#724124');
+    for (let j = y + 9; j >= t + 2; j -= 2) {
+      P(u, j, 4, 1, '#f0ba4e'); P(u, j, 1, 1, '#ffe18c');
+    }
+    P(u + 2, y + 9, 1, 2, '#352218'); P(u + 1, y + 11, 3, 1, '#edb966');
+    if (se === 3) { P(u + 1, t + 1, 3, 1, '#f8f4eb'); P(u + 2, t, 1, 1, '#e6e7e9'); }
+  }
+  house();
+  if (se < 3) for (let q = 0; q < count; q++) {
+    provFlower(P, x + q * 6 + 4, y + 16, se === 2 ? ['#bd682e', '#f9cb60'] : ['#bd5b8f', '#f7bfd8'], false);
+  }
+}
+
+// Each bee leaves its own skep, rises above the straw and comes
+// down to the flowers before it finds its way home.
+function provHiveBees(R, m, T) {
+  if (prov.rainy || prov.landSe === 3) return;
+  for (let q = 0; q < m.skeps; q++) {
+    const p = (T * (0.19 + 0.013 * q) + q * 0.38 + m.x * 0.01) % 1;
+    if (p < 0.12) continue;
+    const a = (p - 0.12) / 0.88 * Math.PI * 2;
+    const rise = Math.sin(a);
+    const dx = 2 + q * 6 + Math.round(1.5 * rise + 1 - Math.cos(a) + 0.7 * Math.sin(3 * a));
+    const dy = 10 + Math.round(2 * (1 - Math.cos(a)) - (11 + rise) * rise * rise);
+    const x = m.x + (m.fl ? 23 - dx : dx), y = m.y + dy;
+    R(x, y, 1, 1, '#301d12'); R(x + (m.fl ? 1 : -1), y, 1, 1, '#ffd746');
+    if (Math.sin(T * 28 + q) > 0) R(x, y - 1, 1, 1, '#fff3cf');
+  }
+}
+
 // The stone cell has one room. A pale cross stands on the gable
 // above the arch. The one window looks out over the herbs.
 function provHermitCell(P, house, x, y, snow) {
@@ -5116,6 +5203,15 @@ function* provLandSteps(fresh, se) {
     }
   };
   const fieldBarn = (x, y, P, v) => provFieldBarn(P, house, x, y, v, se);
+  const beeYard = (x, y, P, v, mark) => {
+    const hut = provBeeCottage(P, house, x, y, v, se), count = 3 + Math.floor(v(1) * 3);
+    provSkeps(P, house, x, y, count, se);
+    if (!solid) {
+      mark.skeps = count;
+      fresh.lights.push({ x: P.at(hut.window), y: y + 1 });
+      if (hut.chimney !== null) fresh.smokes.push({ x: P.at(hut.chimney), y: y - 13 });
+    }
+  };
   const cellYard = (x, y, P, v, mark) => {
     const snow = se === 3 || wildRegion(x, y) === $t('province.provMarks.the_high_fells');
     const slit = provHermitCell(P, house, x, y, snow);
@@ -5178,7 +5274,7 @@ function* provLandSteps(fresh, se) {
         // an orchard tree or two behind it, of whatever grows there
         for (let q = 0; q < nt; q++) { const ox = x - 8 + Math.floor(v(76 + q) * 40), oy = y - 5 - Math.floor(v(79 + q) * 6), kd = hill2 ? 'pine' : regD === 'The Salt Shore' || regD === 'The Quarry Hills' ? 'olive' : v(82 + q) > 0.5 ? 'blossom' : 'oak'; feats.push({ y: oy, d: () => tree(ox, oy, kd, 2 + Math.floor(v(85 + q) * 2), 1) }); }
         // and round the front of it a hedge, a fence, or in the hills a wall of field stone, with a gap where the path goes in
-        if (!wet2 && draw !== innYard && draw !== cellYard && encl > 0.3) feats.push({ y: y + 19, d: () => { for (let q = -12; q < (draw === watermill ? 20 : 38); q += 2) { if (q > 8 && q < 16) continue; const fy = y + 18 + (Math.abs(q - 12) > 20 ? -2 : 0);
+        if (!wet2 && draw !== innYard && draw !== cellYard && draw !== beeYard && encl > 0.3) feats.push({ y: y + 19, d: () => { for (let q = -12; q < (draw === watermill ? 20 : 38); q += 2) { if (q > 8 && q < 16) continue; const fy = y + 18 + (Math.abs(q - 12) > 20 ? -2 : 0);
           if (hill2) { R(x + q, fy, 2, 2, q % 4 ? '#b5aa94' : '#a39a84'); R(x + q, fy, 2, 1, '#d6ccb8'); }
           else if (encl > 0.65) { R(x + q, fy - 1, 2, 3, q % 4 ? '#4f7038' : '#5f7f3f'); R(x + q, fy - 2, 1, 1, '#6f9a48'); }
           else { if (q % 4 === 0) R(x + q, fy - 3, 1, 5, '#6b4f2c'); R(x + q, fy - 2, 2, 1, '#8a6a3a'); R(x + q, fy, 2, 1, '#8a6a3a'); } }
@@ -5204,7 +5300,7 @@ function* provLandSteps(fresh, se) {
         // place of the ordinary yard, which would stand in the water.
         if (draw === fishingYard || draw === watermill || draw === peatYard) { draw(x, y, P, v); return; }
         lmSoft(x + 12, y + 9, 17, 4, 'rgba(150,126,82,.34)', 90 + (seed % 7));
-        if (draw === limeYard || draw === innYard || draw === cellYard) { draw(x, y, P, v, mark); return; }
+        if (draw === limeYard || draw === innYard || draw === cellYard || draw === beeYard) { draw(x, y, P, v, mark); return; }
         if (plot) { const fx = P.at ? (flip ? x + 30 : x - 22) : x - 22, fy = y - 3; R(fx + 1, fy, 14, 9, 'rgba(120,96,56,.3)'); R(fx, fy + 1, 16, 7, 'rgba(120,96,56,.2)'); for (let q = 0; q < 9; q += 2) { R(fx + (q % 4 ? 0 : 1), fy + q, 15, 1, 'rgba(104,80,48,.75)'); for (let i = 0; i < 16; i += 2) R(fx + i + (q % 4 ? 1 : 0), fy + q - 1, 1, 1, i % 4 ? '#5f9a4a' : '#7fb060'); } for (let q = 0; q < 5; q++) R(fx - 1 + Math.floor(v(80 + q) * 18), fy - 2 + (q % 2) * 11, 2, 1, '#6b8f3e'); R(fx - 1, fy - 1, 1, 11, '#6b4f2c'); R(fx + 16, fy + 2, 1, 8, '#6b4f2c'); }      // a plot of its own, tilled in rows, with a post at each corner
         YARD[y1](flip ? x + 27 : x - 11, y + 8); for (let q = 0; q < 6; q++) R(x - 3 + Math.floor(v(40 + q) * 30), y + 6 + Math.floor(v(46 + q) * 6), 2, 1, q % 2 ? 'rgba(110,90,56,.5)' : 'rgba(196,176,128,.5)'); draw(x, y, P, v); YARD[y2](x + 4 + Math.floor(v(73) * 10), y + 15); for (let q = 0; q < 4; q++) { const gx = x - 4 + Math.floor(v(52 + q) * 32), gy = y + 11 + Math.floor(v(56 + q) * 3); R(gx, gy, 1, 2, '#6b8f3e'); R(gx + 1, gy, 1, 1, '#8aa85a'); } } });      // the yard it stands in, trodden; then the place itself; then the grass coming back at its edges
       return;
@@ -5278,7 +5374,7 @@ function* provLandSteps(fresh, se) {
     [3, $t('province.provLandSteps.DWELL.a_lime_kiln'), inReg(HL, [$t('province.provMarks.the_quarry_hills')]), limeYard],
     [4, $t('province.provLandSteps.DWELL.a_wayside_inn'), (tx, ty) => on(GR)(tx, ty) && byRoad(tx, ty), innYard],
     [2, $t('province.provLandSteps.DWELL.a_hermits_cell'), (tx, ty) => on([T_HILL, T_GRASS])(tx, ty) && [[0, -2], [1, -2], [2, -2], [1, -3]].some(([dx, dy]) => at(tx + dx, ty + dy) === T_PEAK) && ![1, 2, 3, 4].some(dy => [-2, -1, 0, 1, 2, 3, 4].some(dx => at(tx + dx, ty + dy) === T_PEAK)), cellYard],
-    [3, $t('province.provLandSteps.DWELL.a_beekeepers_cottage'), (tx, ty) => on([T_MEADOW, T_GRASS])(tx, ty) && at(tx, ty) === T_MEADOW, (x, y, P, v) => { const c = cot(P, v, x + 1, y + 1, { roof: 'thatch' }); const bx = x + 4 + c.w; for (let q = 0; q < 3 + Math.floor(v(1) * 3); q++) { P(bx + q * 4, y + 5, 3, 4, '#c9a763'); P(bx + q * 4 + 1, y + 4, 1, 1, '#c9a763'); P(bx + q * 4, y + 6, 3, 1, '#a8853f'); P(bx + q * 4 + 1, y + 8, 1, 1, '#2a1c14'); } P(bx, y + 9, 16, 1, '#8a6a3a'); for (let q = 0; q < 4; q++) P(bx + Math.floor(v(5 + q) * 14), y + Math.floor(v(9 + q) * 4), 1, 1, '#2a1c14'); }],
+    [3, $t('province.provLandSteps.DWELL.a_beekeepers_cottage'), (tx, ty) => on([T_MEADOW, T_GRASS])(tx, ty) && at(tx, ty) === T_MEADOW, beeYard],
     [3, $t('province.provLandSteps.DWELL.a_vineyard_house'), inReg(GR, [$t('province.provMarks.the_salt_shore'), $t('province.provMarks.the_quarry_hills'), $t('province.provMarks.the_home_fields')]), (x, y, P, v) => { const c = cot(P, v, x + 1, y, { roof: 'tile', wall: '#f0e8d6' }); const vx = x + 4 + c.w; for (let r0 = 0; r0 < 3; r0++) { P(vx, y + 1 + r0 * 4, 14, 1, '#6b4f2c'); for (let q = 0; q < 14; q += 3) { P(vx + q, y - 1 + r0 * 4, 2, 2, '#4f7a3a'); if (v(q + r0 * 5) > 0.5) P(vx + q + 1, y + 1 + r0 * 4, 1, 1, '#6a3a7a'); } } if (v(2) > 0.5) { P(x + 2, y + 8, 4, 3, '#8a5a34'); P(x + 2, y + 9, 4, 1, '#5a3a24'); } }],
     [4, $t('province.provLandSteps.DWELL.a_house_fallen_in'), on(GR), (x, y, P, v) => { const w = 9 + Math.floor(v(1) * 5), wc = v(2) > 0.5 ? '#b8ab94' : '#cdbd94'; P(x + 1, y + 8, w + 2, 2, 'rgba(0,0,0,.2)'); house(y + 9); P(x + 2, y + 2 + Math.floor(v(3) * 3), 1, 7, wc); P(x + 1 + w, y + 4 + Math.floor(v(4) * 3), 1, 5, wc); P(x + 2, y + 8, w, 1, wc); for (let q = 0; q < w; q += 2) if (v(5 + q) > 0.35) P(x + 2 + q, y + 2 + Math.floor(v(20 + q) * 4), 2, 6 - Math.floor(v(20 + q) * 4), tint(wc, 0.9)); P(x + 4, y + 6, 2, 3, '#2a1d12'); house(); for (let q = 0; q < 4; q++) P(x + 2 + Math.floor(v(30 + q) * w), y + 3 + Math.floor(v(34 + q) * 4), 2, 2, '#4c7f38'); for (let q = 0; q < 3; q++) P(x + 4 + w + q * 2, y + 8 - (q % 2), 2, 1, '#a39a8a'); if (v(6) > 0.5) { P(x + 3 + (w >> 1), y - 2, 1, 5, '#5a5046'); P(x + 4 + (w >> 1), y - 1, 2, 1, '#5a5046'); } }],
   ];
@@ -8237,19 +8333,23 @@ function drawMarks(ctx, T, R, inView, night, smoke, light) {
       provMillTurn(R, m.x + 21, m.y + 3, T);
     }
     if (m.dw && m.name === $t('province.provLandSteps.DWELL.a_windmill')) provWindSails(R, m, T);
+    if (m.skeps) {
+      provAt(m.x + m.r, m.y + 14, 21, 'flat');
+      byDay(() => provHiveBees(R, m, T));
+    }
     provAt(m.x + m.r, m.y + 20, m.r + 20, 'flat');      // its dressing: see above
     if (!m.dw && AFTER[m.name]) AFTER[m.name](m.x + m.r, m.y + 14, m);
     if (m.dw) {                                // somebody about the yard, or the hens, or the dog: each dwelling has its own
       const g0 = prov.gustNow || 0, pw = provWind(m.x, m.y, T, g0), bl = pw + g0 * 0.4, blow = Math.min(1, g0 * 0.5 + pw * (0.35 + 0.5 * g0));      // (the wind at this house: for the lamp at the inn, and the sparks of the hearth)
       if (m.innLamp !== undefined) provInnLamp(R, glow, m.innLamp, m.y, T, bl, lit);
-      if (night > 0.15 && night < 0.6 && wildHash(m.x, m.y, 1961) > 0.4) { provRec.fade(Math.min(clamp((night - 0.15) / 0.1, 0, 1), clamp((0.6 - night) / 0.15, 0, 1))); R(m.x + 9, m.y + 6, 2, 2, '#d9a57c'); R(m.x + 9, m.y + 8, 2, 3, '#8a6a4a'); provRec.fade(1); }      // at dusk, somebody stood in the yard looking at the sky
-      if (lit && wildHash(m.x, m.y, 1962) > 0.3) for (let q = 0; q < 2; q++) { const p2 = (T * 0.5 + q * 0.5 + m.x) % 1; ctx.globalAlpha = 1 - p2; R(m.x + 8 + q * 5 + Math.sin(p2 * 6) * 2 * (1 - 0.6 * blow) + p2 * blow * 16, m.y - 6 - p2 * (12 - 6 * blow), 1, 1, '#f5a040'); ctx.globalAlpha = 1; }      // and sparks going up from the hearth after dark
+      if (!m.skeps && night > 0.15 && night < 0.6 && wildHash(m.x, m.y, 1961) > 0.4) { provRec.fade(Math.min(clamp((night - 0.15) / 0.1, 0, 1), clamp((0.6 - night) / 0.15, 0, 1))); R(m.x + 9, m.y + 6, 2, 2, '#d9a57c'); R(m.x + 9, m.y + 8, 2, 3, '#8a6a4a'); provRec.fade(1); }      // at dusk, somebody stood in the yard looking at the sky
+      if (!m.skeps && lit && wildHash(m.x, m.y, 1962) > 0.3) for (let q = 0; q < 2; q++) { const p2 = (T * 0.5 + q * 0.5 + m.x) % 1; ctx.globalAlpha = 1 - p2; R(m.x + 8 + q * 5 + Math.sin(p2 * 6) * 2 * (1 - 0.6 * blow) + p2 * blow * 16, m.y - 6 - p2 * (12 - 6 * blow), 1, 1, '#f5a040'); ctx.globalAlpha = 1; }      // and sparks going up from the hearth after dark
       const dv = wildHash(m.x, m.y, 1950), d2 = wildHash(m.y, m.x, 1951);
       if (dv < 0.4) byDay(() => { const pc = pace(m.x - 4, m.x + 26, 0.03 + d2 * 0.03, d2); man(pc.x, m.y + 15, { face: pc.face, tunic: ['#8a6a4a', '#7a6a4a', '#5a6a8a', '#8a4a3a', '#b8a888'][Math.floor(d2 * 5)], hair: d2 > 0.6 ? '#c9c2b2' : '#3a2a1c' }); });
       else if (dv < 0.7 && !prov.rainy) byDay(() => { for (let q = 0; q < 3; q++) { const pk = Math.sin(T * 5 + q * 2 + dv * 9) > 0 ? 1 : 0, hx = m.x + 2 + q * 5 + Math.round(Math.sin(T * 0.2 + q) * 2); R(hx, m.y + 12 + (q % 2), 2, 2, q % 2 ? '#8a5a32' : '#f1ead8'); R(hx + 2, m.y + 12 + (q % 2) + pk, 1, 1, '#c23b2e'); } });
       else if (dv >= 0.88) { const gz = Math.sin(T * 0.7 + dv * 9) > 0 ? 1 : 0, gx = m.x - 6; R(gx - 1, m.y + 15, 6, 1, 'rgba(0,0,0,.2)'); R(gx, m.y + 12, 4, 2, '#e8e2d2'); R(gx + 4, m.y + 11 + gz, 2, 2, '#e8e2d2'); R(gx, m.y + 14, 1, 1, '#3a2a1c'); R(gx + 3, m.y + 14, 1, 1, '#3a2a1c'); R(gx - 4, m.y + 9, 1, 5, '#6b4f2c'); }      // a goat on its tether
       if (d2 > 0.75 && !(prov.rainNow > 0.25)) byDay(() => { for (let q = 0; q < 2; q++) { const an = T * 1.4 + q * Math.PI, cx2 = Math.round(m.x + 14 + Math.cos(an) * 6), cy2 = Math.round(m.y + 20 + Math.sin(an) * 2); R(cx2, cy2 - 3, 2, 2, '#d9a57c'); R(cx2, cy2 - 1, 2, 2, q ? '#c23b2e' : '#4a6a8a'); R(cx2, cy2 + 1, 2, 1, '#3a2a1c'); } });      // children, running round each other
-      if (dv >= 0.7 && dv < 0.88) { const tw = Math.sin(T * 8) > 0 ? 1 : 0, gx = m.x + 20; R(gx - 1, m.y + 14, 6, 1, 'rgba(0,0,0,.2)'); R(gx, m.y + 11, 4, 3, '#7a6a52'); R(gx + 4, m.y + 10, 2, 2, '#7a6a52'); R(gx - 1, m.y + 10 + tw, 1, 2, '#7a6a52'); }
+      if (dv >= 0.7 && dv < 0.88) { const tw = Math.sin(T * 8) > 0 ? 1 : 0, gx = m.x + (m.skeps ? (m.fl ? 27 : -8) : 20); R(gx - 1, m.y + 14, 6, 1, 'rgba(0,0,0,.2)'); R(gx, m.y + 11, 4, 3, '#7a6a52'); R(gx + 4, m.y + 10, 2, 2, '#7a6a52'); R(gx - 1, m.y + 10 + tw, 1, 2, '#7a6a52'); }
       continue;
     }
     const x = m.x, y = m.y, n = m.name;
