@@ -6760,6 +6760,134 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Deserter forts: the snow and ink follow the towers, arch and stable roof in each country', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit;
+  try {
+    prov.lit = null;
+    for (const [x, y, stone] of [[485, 85, '#c9a87a'], [1175, 85, '#bdad9b'], [1625, 135, '#99a3b2'], [1755, 1695, '#819081']]) {
+      for (const flip of [false, true]) {
+        const dots = new Map(), at = (x, y) => dots.get(x + y * 80);
+        const R = (x, y, w, h, c) => {
+          const left = flip ? -x - w : x;
+          assert(left >= -17 && left + w <= 36 && y >= -15 && y + h <= 7 && w > 0 && h > 0);
+          for (let j = y; j < y + h; j++) for (let k = left; k < left + w; k++) dots.set(k + j * 80, c);
+        };
+        provDesertersFort({}, { x, y }, R, R, 0, () => 0.5, 1, false, flip);
+        assert(at(-14, -9) === stone && at(6, -9) === stone);
+        assert(at(0, -6) === '#fff1c0' && at(0, 0) === '#160f18' && at(0, -2) === '#9d8872');
+        assert(at(25, -11) === '#401f21' && !at(25, -8) && !at(10, -14) && !at(-12, -15));
+      }
+    }
+  } finally { prov.lit = lit; }
+}));
+
+test('Deserter forts: the horses dip their noses in turn without crossing the roof or rail', () => drawingGame()(function () {
+  const heights = [new Set(), new Set(), new Set()];
+  for (let i = 0; i < 180; i++) {
+    const noses = new Map();
+    provFortHorses((x, y, w, h, c) => {
+      assert(x >= 18 && x + w <= 36 && y > -10 && y + h <= 7);
+      if (c === '#432529') noses.set(x, y);
+    }, i / 20);
+    assert(noses.size === 3);
+    for (let j = 0; j < 3; j++) {
+      const y = noses.get(18 + j * 6);
+      assert(y >= -4 && y <= -1);
+      heights[j].add(y);
+    }
+    assert([...noses.values()].filter(y => y === -1).length <= 1);
+  }
+  assert(heights.every(h => h.size === 4));
+}));
+
+test('Deserter forts: both braziers burn lower in rain, the standard lifts and a third light walks the ditch', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit, dark = provDark, gust = prov.gustNow, s = { x: 485, y: 85 };
+  const flags = new Set(), torches = new Set();
+  let sparks = 0;
+  function flames(t, rain) {
+    const top = [10, 10];
+    const ctx = { fillRect(x, y) {
+      const i = x < s.x ? 0 : 1;
+      top[i] = Math.min(top[i], y - s.y);
+    } };
+    provFortFires(ctx, (x, y, w, h, c) => {
+      if (c === '#ffbd45') { assert(!rain && y > -6); sparks++; }
+    }, s, t, { rain, gust: 1 }, false);
+    return top;
+  }
+  try {
+    provDark = () => 0.85;
+    prov.gustNow = 1;
+    for (let i = 0; i < 160; i++) {
+      const dry = flames(i / 20, 0), wet = flames(i / 20, 1);
+      assert(dry.every((y, j) => y < wet[j]));
+      let torch;
+      const R = (x, y, w, h, c) => {
+        if (c === '#ffd957') torch = x;
+        if (c === '#e19029') flags.add(x);
+      };
+      prov.lit = [];
+      provDesertersFort({ globalAlpha: 1, fillRect() {} }, s, R, R, 0, () => 0.3, i / 20, false, false);
+      assert(prov.lit.length === 9 && prov.lit[0] === s.x - 7 && prov.lit[3] === s.x + 7);
+      assert(prov.lit[6] === s.x + torch && torch >= -34 && torch <= -20);
+      torches.add(torch);
+    }
+    assert(flags.size === 2 && torches.size === 10 && sparks > 0);
+  } finally { prov.lit = lit; provDark = dark; prov.gustNow = gust; }
+}));
+
+test('Deserter forts: the fallen standard and broken masonry remain after the embers and smoke go out', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), s = { id: 's8', x: 485, y: 85 }, lit = prov.lit;
+  G.day = 14;
+  try {
+    for (const still of [false, true]) for (let age = 0; age <= 5; age++) {
+      let wings = 0, tower = 0, coal = 0, smoke = 0, crow = 0;
+      const F = (x, y, w, h, c) => {
+        if (c === '#ffb83e' || c === '#efbb4f') { assert(y === 0 && x < -20); wings++; }
+        if (c === '#392e32' && y === -10) tower++;
+        if (c === '#ffca50' || c === '#da5c23') coal++;
+        if (c.startsWith('rgba(80,69,65,')) smoke++;
+        if (c === '#191720') { assert(y + h <= -4); crow++; }
+      };
+      M.done[s.id] = G.day - age;
+      prov.lit = still ? null : [];
+      provDesertersFort({}, s, () => assert(false), F, 0, () => 0.4, 2, true, false);
+      assert(wings === 2 && tower === 1 && (still || !prov.lit.length));
+      assert(coal === (!still && age < 2 ? 3 : 0) && smoke === (!still && age < 4 ? 3 : 0));
+      assert(!!crow === (!still && age >= 4));
+    }
+  } finally { prov.lit = lit; }
+}));
+
+test('Deserter forts: only tier four camps use the marker at all nine sites before and after clearing', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), old = M.seed, draw = provDesertersFort, sites = new Set();
+  const ctx = { globalAlpha: 1, fillRect() {} };
+  let shown;
+  provDesertersFort = (...a) => { shown = a[7]; draw(...a); };
+  try {
+    for (let seed = 1; seed <= 5; seed++) {
+      M.seed = seed;
+      for (const s of wildSites()) if (s.kind === 'lair' || s.kind === 'camp') {
+        const camp = s.kind === 'camp' && s.tier === 4;
+        shown = null;
+        provIcon(ctx, s, 7, siteDone(s));
+        assert(shown === (camp ? siteDone(s) : null), s.name);
+        if (camp && !sites.has(s.id)) {
+          assert(s.name === SITE_NAMES.camp[3] && !shown);
+          sites.add(s.id); siteFinish(s.id);
+          provIcon(ctx, s, 7, siteDone(s));
+          assert(shown === true);
+        }
+      }
+    }
+    assert(sites.size === 9);
+  } finally { M.seed = old; provDesertersFort = draw; }
+}));
+
 test('Outlaw stockades: three roofs behind the pointed logs, a landing on the beach and a ditch inland', () => drawingGame()(function () {
   newGame();
   for (const [x, y, cloth] of [[355, 405, '#71acc7'], [505, 445, '#99a552'], [905, 135, '#a093ab'], [1085, 1595, '#eda44e'], [1275, 1665, '#678787']]) {
