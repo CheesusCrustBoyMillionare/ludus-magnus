@@ -2711,6 +2711,94 @@ function provMillTurn(R, x, y, T) {
   R(x + 5 + (phase >> 1), y + 6 - Math.round(2 * Math.sin(phase * Math.PI / 7)), 1, 1, '#daf3e8');
 }
 
+// The peat comes out in straight cuts. A skin of sky lies on the
+// water at the bottom, with the black face of the bank above it.
+function provPeatBank(P, x, y, v, n) {
+  const w = 9 + Math.floor(v(1) * 4), end = x + 12 + 5 * n;
+  P(x - 7, y + 6, end - x + 8, 5, 'rgba(43,32,20,.38)');
+  P(x - 5, y + 4, end - x + 5, 6, '#555033');
+  P(x - 7, y + 7, end - x + 5, 3, '#756339');
+  P(x - 4, y + 10, w + 17, 2, '#49412b');
+  P(x - 2, y + 10, w + 14, 1, '#816038');
+  for (let j = 0; j < 13; j++) {
+    const u = x - 6 + Math.floor(v(30 + j) * (end - x + 4)), t = y + 7 + Math.floor(v(45 + j) * 3);
+    P(u, t, 2, 1, j % 3 ? '#53402b' : '#a08a4b');
+  }
+  P(x + 10, y + 7, w + 3, 5, '#241916'); P(x + 11, y + 7, w + 1, 1, '#503122');
+  P(x + 12, y + 9, w, 3, '#164344'); P(x + 11, y + 10, w, 2, '#27635d');
+  P(x + 13, y + 10, 4, 1, '#65a59a'); P(x + w + 8, y + 11, 2, 1, '#8fc7bb');
+  P(x + 12, y + 12, w - 1, 1, '#373423'); P(x + 16, y + 12, 3, 1, '#889048');
+  // Tufts cling to the lip where the cutter has left a little turf.
+  for (const r of [x - 4, x + 8, Math.max(x + w + 13, end - 3)]) {
+    P(r - 1, y + 9, 3, 1, '#59642c'); P(r, y + 8, 1, 2, '#99a73e');
+    P(r - 1, y + 8, 1, 1, '#d8c967'); P(r + 1, y + 10, 2, 1, '#727b32');
+  }
+  // Short boards from the door across the soft ground.
+  P(x - 2, y + 9, 10, 2, '#303225'); P(x - 2, y + 10, 8, 1, '#205353');
+  P(x - 1, y + 10, 2, 1, '#679e8b');
+  P(x, y + 8, 4, 1, '#d6aa69'); P(x + 2, y + 10, 4, 1, '#c29759');
+}
+
+// Turf hangs over the gable. The ends of the rafters show under
+// the sods and a few rushes still grow on the ridge.
+function provPeatHut(P, house, x, y, v) {
+  const high = v(13) > 0.5, ridge = y - (high ? 4 : 3), smoke = v(18) > 0.4;
+  P(x - 3, y + 7, 14, 2, 'rgba(32,17,12,.32)');
+  house(y + 8);
+  P(x - 2, y + 1, 12, 7, '#38231c'); P(x - 1, y + 2, 10, 5, '#815032');
+  for (const t of [y + 3, y + 5, y + 7]) {
+    P(x - 2, t, 7, 1, '#b68049'); P(x + 5, t, 4, 1, '#966034');
+  }
+  for (const u of [x - 1, x + 4, x + 8]) P(u, y + 2, 1, 6, '#593522');
+  P(x + 1, y + 4, 2, 4, '#241818'); P(x, y + 3, 4, 1, '#dda958');
+  P(x + 6, y + 4, 2, 2, '#23201a'); P(x + 5, y + 6, 3, 1, '#d5924a');
+  P(x - 3, y + 1, 14, 1, '#39241a');
+  for (let j = 0; j <= y - ridge; j++) {
+    const u = x - 3 + j, w = 14 - j - (j >> 1);
+    P(u, y - j, w, 1, ['#465525', '#688139', '#809842', '#93ad4b', '#b6c85b'][j]);
+    P(u, y - j, 2, 1, j % 2 ? '#82552d' : '#674023');
+    P(u, y - j, 1, 1, '#d4aa61'); P(u + w - 1, y - j, 1, 1, '#384323');
+    P(u + 3 + Math.floor(v(60 + j) * (w - 5)), y - j, 2, 1, j % 2 ? '#aec45a' : '#58722e');
+  }
+  P(x + 2, ridge - 1, 5, 1, '#c4d668'); P(x + 3, ridge - 2, 1, 1, '#a5bb52');
+  for (const u of [x, x + 4, x + 8]) P(u, y + 1, 1, 1, '#ac763e');
+  if (smoke) {
+    P(x + 7, ridge - 3, 2, 4, '#5f4530'); P(x + 7, ridge - 2, 1, 3, '#bd9564');
+    P(x + 6, ridge - 3, 4, 1, '#e1c18c');
+  }
+  house();
+  // The iron shoe of the spade is still in the bank.
+  house(y + 9);
+  P(x - 5, y + 3, 1, 5, '#bb8245'); P(x - 6, y + 2, 3, 1, '#eabe73');
+  P(x - 6, y + 6, 3, 3, '#43362b'); P(x - 6, y + 6, 3, 1, '#c8c4a9'); P(x - 5, y + 7, 1, 1, '#9b917a');
+  house();
+  return { lamp: x + 7, chimney: smoke ? x + 8 : null, top: ridge - 4 };
+}
+
+// The cut sods are laid across one another with air between them.
+// The top ones dry out to the colour of the grass roots.
+function provPeatStacks(P, house, x, y, v, n) {
+  for (let j = 0; j < n; j++) {
+    const u = x + 12 + 5 * j, foot = y + 5 + j % 2, rows = v(5 + j) > 0.4 ? 3 : 2;
+    P(u, foot, 5, 1, 'rgba(24,14,12,.42)');
+    house(foot);
+    for (let k = 0; k < rows; k++) {
+      const t = foot - 2 - k * 2, dry = k === rows - 1;
+      P(u, t, 4, 2, '#261818');
+      P(u, t, 4, 1, dry ? '#ae7144' : '#77462e');
+      P(u + ((k + j) % 2 ? 1 : 2), t, 1, 1, '#362016');
+      P(u + (k % 2 ? 3 : 0), t + 1, 1, 1, dry ? '#724228' : '#50291b');
+    }
+    P(u + (j % 2), foot - 2 * rows - 1, 3, 1, '#cb8e56');
+    house();
+  }
+  const edge = x + 11 + 5 * n;
+  house(y + 10);
+  P(edge, y + 6, 1, 4, '#74742c'); P(edge, y + 4, 1, 2, '#b35a26');
+  P(edge - 1, y + 8, 1, 2, '#d1bc52'); P(edge + 1, y + 7, 1, 2, '#a2b43c');
+  house();
+}
+
 // The mow is open above the big doors. Straw hangs over its sill
 // and shows in the dark at the back of the threshing floor.
 function provFieldBarn(P, house, x, y, v, se) {
@@ -4802,6 +4890,15 @@ function* provLandSteps(fresh, se) {
     }
   };
   const fieldBarn = (x, y, P, v) => provFieldBarn(P, house, x, y, v, se);
+  const peatCount = v => 2 + Math.floor(v(2) * 3);
+  const peatYard = (x, y, P, v) => {
+    const hut = provPeatHut(P, house, x, y, v);
+    provPeatStacks(P, house, x, y, v, peatCount(v));
+    if (!solid) {
+      fresh.lights.push({ x: P.at(hut.lamp), y: y + 5 });
+      if (hut.chimney !== null) fresh.smokes.push({ x: P.at(hut.chimney), y: hut.top });
+    }
+  };
   const dwell = (seed, ok, name, draw) => {
     for (let n = 0; n < 5000; n++) {
       const tx = 4 + Math.floor(wildHash(n, seed, 1110) * (TW - 9)), ty = 4 + Math.floor(wildHash(seed, n, 1111) * (TH - 8));
@@ -4841,10 +4938,11 @@ function* provLandSteps(fresh, se) {
         (ax, ay) => { for (let q = 0; q < 9; q += 2) R(ax + q, ay - 3, 1, 5, '#6b4f2c'); R(ax, ay - 2, 9, 1, '#8a6a3a'); R(ax, ay, 9, 1, '#8a6a3a'); R(ax + 2, ay - 1, 3, 2, '#e8c8b8'); R(ax + 5, ay - 1, 1, 1, '#e8c8b8'); },                                                                             // a sty, with a pig in it
       ];
       const y1 = Math.floor(v(70) * YARD.length), y2 = (y1 + 1 + Math.floor(v(71) * (YARD.length - 1))) % YARD.length, plot = v(72) > 0.45 && !/clamp|kiln|cell|mill|peat|fisher/.test(name) && ![$t('province.provMarks.blackmere'), $t('province.provMarks.the_salt_shore'), $t('province.provMarks.the_high_fells')].includes(wildRegion(x, y)) && at(tx, ty) !== T_HILL;
+      if (draw === peatYard) feats.push({ y: y + 10, flat: true, d: () => provPeatBank(P, x, y, v, peatCount(v)) });
       feats.push({ y: y + 10, d: () => {
-        // The millrace and the drying nets take the place of the
-        // ordinary yard, whose far end would stand in the water.
-        if (draw === fishingYard || draw === watermill) { draw(x, y, P, v); return; }
+        // The millrace, the drying nets and the peat cuts take the
+        // place of the ordinary yard, which would stand in the water.
+        if (draw === fishingYard || draw === watermill || draw === peatYard) { draw(x, y, P, v); return; }
         lmSoft(x + 12, y + 9, 17, 4, 'rgba(150,126,82,.34)', 90 + (seed % 7));
         if (plot) { const fx = P.at ? (flip ? x + 30 : x - 22) : x - 22, fy = y - 3; R(fx + 1, fy, 14, 9, 'rgba(120,96,56,.3)'); R(fx, fy + 1, 16, 7, 'rgba(120,96,56,.2)'); for (let q = 0; q < 9; q += 2) { R(fx + (q % 4 ? 0 : 1), fy + q, 15, 1, 'rgba(104,80,48,.75)'); for (let i = 0; i < 16; i += 2) R(fx + i + (q % 4 ? 1 : 0), fy + q - 1, 1, 1, i % 4 ? '#5f9a4a' : '#7fb060'); } for (let q = 0; q < 5; q++) R(fx - 1 + Math.floor(v(80 + q) * 18), fy - 2 + (q % 2) * 11, 2, 1, '#6b8f3e'); R(fx - 1, fy - 1, 1, 11, '#6b4f2c'); R(fx + 16, fy + 2, 1, 8, '#6b4f2c'); }      // a plot of its own, tilled in rows, with a post at each corner
         YARD[y1](flip ? x + 27 : x - 11, y + 8); for (let q = 0; q < 6; q++) R(x - 3 + Math.floor(v(40 + q) * 30), y + 6 + Math.floor(v(46 + q) * 6), 2, 1, q % 2 ? 'rgba(110,90,56,.5)' : 'rgba(196,176,128,.5)'); draw(x, y, P, v); YARD[y2](x + 4 + Math.floor(v(73) * 10), y + 15); for (let q = 0; q < 4; q++) { const gx = x - 4 + Math.floor(v(52 + q) * 32), gy = y + 11 + Math.floor(v(56 + q) * 3); R(gx, gy, 1, 2, '#6b8f3e'); R(gx + 1, gy, 1, 1, '#8aa85a'); } } });      // the yard it stands in, trodden; then the place itself; then the grass coming back at its edges
@@ -4915,7 +5013,7 @@ function* provLandSteps(fresh, se) {
     [3, $t('province.provLandSteps.DWELL.a_mill_on_the_water'), (tx, ty) => on(GR)(tx, ty) && wet(at(tx + 3, ty)) && !wet(at(tx + 3, ty - 3)), watermill],
     [3, $t('province.provLandSteps.DWELL.a_windmill'), (tx, ty) => on([T_HILL, T_GRASS])(tx, ty) && [[0, 1], [1, 1], [-1, 0], [3, 0]].some(([dx, dy]) => at(tx + dx, ty + dy) === T_HILL), (x, y, P, v) => provWindmill(P, house, x, y, v)],
     [4, $t('province.provLandSteps.DWELL.a_field_barn'), inReg(GR, [$t('province.provMarks.the_long_meadows'), $t('province.provMarks.the_home_fields'), $t('province.provMarks.the_barrow_downs')]), fieldBarn],
-    [3, $t('province.provLandSteps.DWELL.a_peat_cutters_hut'), inReg(MS, [$t('province.provMarks.blackmere')]), (x, y, P, v) => { cot(P, v, x + 1, y + 2, { w: 6, h: 4, roof: 'turf', wall: '#6a5a44' }); const px = x + 10; P(px, y + 6, 9 + Math.floor(v(1) * 4), 3, '#241c16'); P(px + 1, y + 7, 6, 1, '#3d5a52'); for (let q = 0; q < 2 + Math.floor(v(2) * 3); q++) { P(px + q * 4, y + 1, 3, 4, '#3a2e24'); P(px + q * 4, y + 1, 3, 1, '#5a4a3a'); P(px + q * 4, y + 3, 3, 1, '#2a2018'); } }],
+    [3, $t('province.provLandSteps.DWELL.a_peat_cutters_hut'), inReg(MS, [$t('province.provMarks.blackmere')]), peatYard],
     [3, $t('province.provLandSteps.DWELL.a_lime_kiln'), inReg(HL, [$t('province.provMarks.the_quarry_hills')]), (x, y, P, v) => { P(x + 1, y + 9, 12, 2, 'rgba(0,0,0,.22)'); house(y + 9); P(x + 2, y - 1, 9, 10, '#b8b0a0'); P(x + 2, y - 1, 2, 10, '#d0c8b8'); P(x + 3, y - 2, 7, 1, '#8f8876'); P(x + 5, y + 5, 3, 4, '#2a1c14'); P(x + 5, y + 7, 3, 2, '#e2702a'); P(x + 6, y + 6, 1, 1, '#f0c040'); house(); if (!solid) fresh.smokes.push({ x: P.at(x + 6), y: y - 3 }); for (let q = 0; q < 2 + Math.floor(v(1) * 3); q++) { P(x + 13 + q * 3, y + 6 - (q % 2) * 2, 3, 3, '#f0ece0'); P(x + 13 + q * 3, y + 8 - (q % 2) * 2, 3, 1, '#c8c2b2'); } if (v(2) > 0.5) cot(P, v, x + 14, y - 4, { w: 6, h: 4, roof: 'slate', wall: '#b8ab94', smoke: false }); }],
     [4, $t('province.provLandSteps.DWELL.a_wayside_inn'), (tx, ty) => on(GR)(tx, ty) && byRoad(tx, ty), (x, y, P, v) => {
       const c = cot(P, v, x - 4, y - 6, { w: 21, h: 13, roof: 'tile', wall: '#ffdc9d' });
