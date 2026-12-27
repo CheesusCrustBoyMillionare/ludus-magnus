@@ -6760,6 +6760,92 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Sealed tombs: the porch, fallen column and sun stay clear of the map and chart marks', () => drawingGame()(function () {
+  const lit = prov.lit;
+  prov.lit = null;
+  try {
+    for (const flip of [false, true]) for (const done of [false, true]) for (const fell of [false, true]) {
+      const dots = new Map(), at = (x, y) => dots.get(x + y * 64);
+      const R = (x, y, w, h, c) => {
+        const left = flip ? -x - w : x;
+        assert(left >= -26 && left + w <= 22 && y >= -13 && y + h <= 13 && w > 0 && h > 0);
+        if (c[0] !== '#') return;
+        assert(y + h <= 8 && (left + w <= 6 || y > -3) && (left + w <= 10 || y > 1));
+        for (let j = y; j < y + h; j++) for (let i = left; i < left + w; i++) dots.set(i + j * 64, c);
+      };
+      const region = fell ? $t('province.provMarks.the_high_fells') : $t('province.provMarks.greywood');
+      provSealedTomb({ globalAlpha: 1 }, R, 2, () => fell ? 0.25 : 0.75, 0, done, flip, region);
+      assert(at(-25, 0) && at(-19, 0) && !at(-15, -5) && at(7, -2) && at(14, 5) === '#645242');
+      assert(fell ? at(-25, -10) === '#f0f1ed' : at(-22, -3) === '#506f37');
+      assert(at(-5, -10) === '#ffda66' && at(-4, -1) === (done ? '#121118' : '#ffc449'));
+    }
+  } finally { prov.lit = lit; }
+}));
+
+test('Sealed tombs: the cord gives way, the steps lead down and the wax lies below the doorway', () => drawingGame()(function () {
+  const frame = done => {
+    const dots = new Map();
+    provTombDoor((x, y, w, h, c) => {
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots.set(i + j * 32, c);
+    }, done);
+    return (x, y) => dots.get(x + y * 32);
+  };
+  const a = frame(false), b = frame(true);
+  assert(a(-3, -1) === '#f5cf76' && a(3, -1) === '#f5cf76' && a(0, -2) === '#ac2219');
+  for (let i = -3; i < 3; i++) assert(b(i, -1) === '#121118');
+  assert(b(0, 1) === '#4b4036' && b(0, 2) === '#85735b');
+  assert(!a(1, 4) && b(1, 4) === '#8e2418' && b(3, 5) === '#c34823');
+}));
+
+test('Sealed tombs: the pale light moves from the sun to the doorway and the shade leaves no line in the snow', () => drawingGame()(function () {
+  const dark = provDark, lit = prov.lit;
+  try {
+    for (const night of [0, 0.8]) for (const done of [false, true]) for (const still of [false, true]) {
+      provDark = () => night;
+      prov.lit = still ? null : [];
+      const shade = new Set(), bat = new Set(), ctx = { globalAlpha: 0.7 };
+      let lights = 0;
+      for (let q = 0; q < 80; q++) {
+        provSealedTomb(ctx, (x, y, w, h, c) => {
+          if (c === '#dfeaff') { assert(y === -2 && ctx.globalAlpha <= 0.24); shade.add(x); }
+          if (c === '#b8d8ff') { assert(x === 3 && y === (done ? -1 : -11) && ctx.globalAlpha < 0.7); lights++; }
+          if (c === '#231919') { assert(y >= -13 && y <= -10); bat.add(x); }
+        }, 0, () => 0.8, q / 2, done, true, $t('province.provMarks.blackmere'));
+        assert(ctx.globalAlpha === 0.7);
+      }
+      assert(lights === (night && !still ? 80 : 0));
+      assert(night && !still ? shade.has(-10) && shade.has(10) : !shade.size);
+      assert(done || still ? !bat.size : bat.size > 4);
+    }
+  } finally { prov.lit = lit; provDark = dark; }
+}));
+
+test('Sealed tombs: only tier four ruins use this marker and finishing one opens its doors', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), old = M.seed, draw = provSealedTomb, sites = new Set();
+  const ctx = { globalAlpha: 1, fillRect() {} };
+  let shown;
+  provSealedTomb = (...a) => { shown = a[5]; draw(...a); };
+  try {
+    for (let seed = 1; seed <= 8; seed++) {
+      M.seed = seed;
+      for (const s of wildSites()) if (s.kind === 'ruin' || s.kind === 'barrow') {
+        const tomb = s.kind === 'ruin' && s.tier === 4;
+        shown = null;
+        provIcon(ctx, s, 7, siteDone(s));
+        assert(shown === (tomb ? siteDone(s) : null), s.name);
+        if (tomb && !sites.has(s.id)) {
+          assert(s.name === SITE_NAMES.ruin[3] && !shown);
+          sites.add(s.id); siteFinish(s.id);
+          provIcon(ctx, s, 7, siteDone(s));
+          assert(shown === true);
+        }
+      }
+    }
+    assert(sites.size === 9);
+  } finally { M.seed = old; provSealedTomb = draw; }
+}));
+
 test('Robbed tombs: the porch stays on land and clear of both seals, whichever way the doorway faces', () => drawingGame()(function () {
   const lit = prov.lit;
   prov.lit = null;
