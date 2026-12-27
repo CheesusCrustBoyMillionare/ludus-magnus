@@ -11976,16 +11976,17 @@ function provFootpadAsh(F, s, t, air) {
   provCampCinders(F, s, t, air);
 }
 
-// The same fire burns down in both roadside camps.
-function provCampCinders(F, s, t, air) {
+// The fire dies down the same way in the camps along the road.
+function provCampCinders(F, s, t, air, pier = false) {
   F(-4, 3, 11, 3, '#423430'); F(-2, 3, 7, 2, '#978479'); F(0, 4, 4, 1, '#352622');
   for (const x of [-4, 4]) {
     F(x, 4, 3, 2, '#5a4c47'); F(x, 4, 2, 1, '#d4c4a3');
   }
-  for (const x of [-22, -14, -6, 8, 18]) {
+  for (const x of pier ? [8, 18] : [-22, -14, -6, 8, 18]) {
     F(x, 3, 2, 3, '#688237'); F(x + 1, 2, 1, 3, '#bfce64'); F(x - 1, 4, 1, 1, '#95b44f');
   }
-  F(-14, 1, 2, 1, '#ffe497'); F(18, 2, 2, 1, '#ffc18d');
+  if (!pier) F(-14, 1, 2, 1, '#ffe497');
+  F(18, 2, 2, 1, '#ffc18d');
   if (prov.lit === null) return;
   const age = provBurnAge(s);
   if (age > 3) return provCarrionCrow((x, y, w, h, c) => F(x - 9, y - 3, w, h, c), t % 8, true);
@@ -12054,10 +12055,10 @@ function provRobberTents(L, region, v) {
 
 // The horse wears a red saddlecloth. His feet stay on dry ground
 // even at the camp on the beach, where the tide comes up to the peg.
-function provRobberHorse(L, t, v) {
-  const pale = v(9) > 0.5, coat = pale ? '#c58b55' : '#a8582c', sun = pale ? '#ffe1a1' : '#ed9741';
-  const hoof = '#241715', mane = '#311c1a', belly = '#64311d';
-  const low = Math.round(4 * Math.max(0, Math.min(1, 2 - Math.abs(t - 4))));
+function provRobberHorse(L, t, v, grey = false) {
+  const pale = v(9) > 0.5, coat = grey ? '#998fa2' : pale ? '#c58b55' : '#a8582c', sun = grey ? '#e0e5e8' : pale ? '#ffe1a1' : '#ed9741';
+  const hoof = '#241715', mane = grey ? '#3b3444' : '#311c1a', belly = grey ? '#635963' : '#64311d';
+  const low = grey ? 0 : Math.round(4 * Math.max(0, Math.min(1, 2 - Math.abs(t - 4))));
   const swish = Math.round(Math.sin(t * 4));
   L(-24, 5, 11, 2, 'rgba(36,21,15,.38)');
   for (const x of [-24, -18]) {
@@ -12121,6 +12122,128 @@ function provRobbersCamp(ctx, s, R, G2, sd, v, T, gone, flip) {
   provFootpadWatch(ctx, L, s, t, dark, '#3c556d');
 }
 
+// The stockade on the beach has one end in the sea. The sentry
+// walks out along a landing there, and along a ditch everywhere else.
+function provStockadeFoot(L, pier, gone) {
+  if (pier) {
+    for (const x of [-31, -24, -17, -10]) {
+      L(x, 2, 3, 5, '#392627'); L(x, 4, 1, 2, '#aa7142');
+      L(x - 1, 6, 2, 1, '#81d4d2'); L(x + 2, 5, 2, 1, '#439ba4');
+    }
+    L(-32, 2, 28, 3, '#321f19'); L(-32, 2, 28, 1, gone ? '#695043' : '#f9c271');
+    L(-32, 3, 28, 1, gone ? '#473439' : '#a56032');
+    for (let x = -29; x < -4; x += 4) L(x, 2, 1, 1, '#64432e');
+  } else {
+    L(-30, 5, 18, 2, 'rgba(43,24,21,.47)'); L(-19, 4, 14, 2, '#48291e');
+    for (const x of [-19, -16, -13, -6, -3]) {
+      L(x, 3, 2, 4, '#4c331f'); L(x, 2, 1, 4, gone ? '#271f1d' : '#a45e2a');
+      L(x, 2, 1, 1, gone ? '#917767' : '#ffe7a2');
+    }
+  }
+  L(8, 5, 22, 2, 'rgba(43,26,21,.46)'); L(11, 5, 14, 1, '#53331e');
+}
+
+// The pointed logs are bound in pairs of rails. Behind them the
+// three roofs are of sailcloth, wool or hide according to the country.
+function provStockadeWall(L, region, v, pier) {
+  const marsh = region === $t('province.provMarks.blackmere'), wood = region === $t('province.provMarks.greywood');
+  const field = region === $t('province.provMarks.the_long_meadows');
+  const cloth = pier ? '#71acc7' : marsh ? '#678787' : wood ? '#99a552' : field ? '#eda44e' : '#a093ab';
+  for (const x of [-17, 1, 19]) {
+    const high = x === 1 ? -10 : -13;
+    L(x, high - 2, 1, 3, '#5d341e'); L(x, high - 2, 1, 1, '#ffe997');
+    for (let j = 0; j < 10; j++) {
+      const w = Math.floor((j * 3 + 2) / 4);
+      L(x - w, high + j, 2 * w + 1, 1, '#563f35');
+      L(x - w, high + j, w + 1, 1, cloth); L(x - w, high + j, 1, 1, '#fff2bf');
+      if (j) L(x + 1, high + j, 1, 1, '#e18134');
+    }
+  }
+  L(-19, -3, 38, 7, '#38201a');
+  for (let x = -19; x < 18; x += 3) {
+    if (x === -10 || x === -7) continue;
+    const y = -5 - Math.round(v(x + 30) * 2), log = v(x + 50) > 0.5 ? '#975529' : '#744122';
+    L(x, y, 3, 4 - y, '#321b19'); L(x, y, 2, 3 - y, log);
+    L(x, y + 1, 1, 4, '#c38c4a'); L(x, y, 2, 1, '#f2b867');
+    L(x + 1, y - 2, 1, 2, '#593224'); L(x + 1, y - 2, 1, 1, '#ffe396');
+  }
+  for (const y of [-2, 2]) {
+    L(-19, y, 38, 2, '#412419'); L(-19, y, 38, 1, '#965929');
+    for (let x = -18; x < 18; x += 6) L(x, y, 1, 1, '#ffce7c');
+  }
+  // The gate is left open. The man above rests his hands on the lintel.
+  L(-12, -7, 10, 11, '#231819'); L(-10, -4, 6, 7, '#120e15');
+  L(-10, -4, 1, 7, '#622f20'); L(-5, -3, 1, 6, '#784328'); L(-9, 2, 4, 1, '#552815');
+  for (const x of [-13, -4]) {
+    L(x, -8, 3, 12, '#4e2718'); L(x, -7, 1, 10, '#e59747');
+    L(x, -4, 3, 1, '#e1b675'); L(x, 1, 3, 1, '#b5844f');
+  }
+  L(-14, -8, 14, 3, '#40211a'); L(-14, -8, 14, 1, '#edab55');
+  L(-12, -7, 10, 1, '#8a4322'); L(-10, 3, 6, 1, '#a5703f'); L(-11, 4, 8, 1, '#e09c57');
+  L(8, -18, 1, 13, '#4b2c20'); L(8, -18, 1, 1, '#fff0ac');
+}
+
+// A forked red pennant. The two tails lift together in a gust.
+function provOutlawFlag(L, lift) {
+  L(9, -17, 6, 5, '#852324'); L(9, -17, 5, 4, '#d33726'); L(9, -17, 5, 1, '#ff9060');
+  L(14, -17 - lift, 4, 2, '#ac2125'); L(15, -17 - lift, 3, 1, '#f25f35');
+  L(14, -14 - lift, 4, 2, '#831e20'); L(14, -14 - lift, 2, 1, '#e54129');
+  L(10, -16, 1, 2, '#ffcb58'); L(11, -15, 1, 2, '#ffec9c'); L(12, -16, 1, 2, '#ffcb58');
+}
+
+// After the fire the gate hangs by one end and a strip of the
+// pennant is still caught on its pole. The landing survives.
+function provStockadeAsh(L, s, t, air, pier) {
+  L(-18, 0, 38, 3, '#423131'); L(-14, 1, 12, 1, '#795248');
+  for (let x = -19; x <= 20; x += 3) {
+    if (x >= -11 && x < -3) continue;
+    const y = -1 - (x + 21) % 4;
+    L(x, y, 2, 3 - y, '#201b21'); L(x, y, 1, 3, '#50403c'); L(x, y, 2, 1, '#978171');
+  }
+  L(-15, -4, 12, 2, '#21181b'); L(-14, -4, 7, 1, '#855849');
+  L(-8, -3, 4, 2, '#261c19'); L(-6, -2, 4, 2, '#402e2a'); L(-4, -1, 4, 2, '#181419');
+  L(8, -5, 1, 6, '#23191a'); L(19, 0, 9, 1, '#28191a'); L(26, -1, 2, 2, '#996248');
+  L(23, 0, 3, 3, '#92242a'); L(24, 1, 2, 1, '#e98543'); L(23, 2, 1, 2, '#68232b');
+  L(18, 3, 12, 2, '#382521'); L(21, 3, 6, 1, '#b07a56'); L(29, 1, 1, 4, '#271b1e');
+  L(27, 2, 2, 1, '#efa44e');
+  provCampCinders(L, s, t, air, pier);
+}
+
+function provOutlawStockade(ctx, s, R, G2, sd, v, T, gone, flip, pier) {
+  const air = { gust: prov.gustNow || 0, rain: prov.rainNow || 0 }, t = T + sd * 0.17;
+  const brush = gone ? G2 : R;
+  const L = (x, y, w, h, c) => brush(flip ? -x - w : x, y, w, h, c);
+  if (gone) {
+    provStockadeFoot(L, pier, true);
+    return provStockadeAsh(L, s, t, air, pier);
+  }
+  const still = prov.lit === null;
+  if (!still) {
+    provStockadeFoot(L, pier, false);
+    const face = ['left', 'down', 'right', 'down'][Math.floor(t / 2) % 4];
+    vilPerson(ctx, s.x - 8, s.y - 1, { face, t, tunic: '#8d2825', hair: '#2b1818', hood: prov.rainy ? '#72262a' : null, skin: '#f5b67b' });
+    L(-11, -11, 7, 1, '#af4130'); L(-10, -10, 5, 1, '#73322b'); L(-10, -10, 1, 1, '#ffcc66');
+  }
+  // Only fixed timber and canvas take the snow. Leave clear the
+  // watch on the left, both horses on the right and the fire between.
+  const wood = still ? (x, y, w, h, c) => {
+    if (x > 9 && y + h <= -9 && x + w <= 20) L(x, y, w, h, c);
+    const left = Math.max(x, -14), right = Math.min(x + w, -5);
+    if (left < right && y >= -8) L(left, y, right - left, h, c);
+  } : L;
+  provStockadeWall(wood, wildRegion(s.x, s.y), v, pier);
+  if (still) return;
+  L(-11, -9, 2, 1, '#ffcf94'); L(-6, -9, 2, 1, '#ffcf94');
+  provOutlawFlag(L, provFlap(s.x, s.y, T));
+  const dark = provDark() > 0.3;
+  // The nearer horse dips his head. The other keeps his ears up.
+  provRobberHorse((x, y, w, h, c) => L(-x - w - 3, y - 5, w, h, c), t + 1, v, true);
+  provRobberHorse((x, y, w, h, c) => L(1 - x - w, y, w, h, c), t % 8, v);
+  provFootpadHearth(ctx, L, s, t, air, dark);
+  const dy = pier ? -3 : 0;
+  provFootpadWatch(ctx, (x, y, w, h, c) => L(x - 39, y + dy, w, h, c), { x: s.x - 39, y: s.y + dy }, t, dark, '#5a6340');
+}
+
 function provIcon(ctx, s, T, done) {
   const gone = done && SITE_GONE.includes(s.kind);
   // each place has a number of its own, from its name: it decides which way the picture faces and how it is tinted
@@ -12130,13 +12253,14 @@ function provIcon(ctx, s, T, done) {
   const hut = (ox, oy) => { R(ox - 4, oy - 3, 8, 5, '#d9c9a0'); R(ox - 4, oy - 3, 1, 5, '#eadcb6'); R(ox + 2, oy - 3, 2, 5, '#b8a67c'); R(ox - 4, oy + 1, 8, 1, '#b8a67c'); R(ox - 5, oy - 6, 10, 3, '#8a5a32'); R(ox - 4, oy - 7, 8, 1, '#a8703c'); R(ox + 1, oy - 6, 4, 3, '#6f4424'); R(ox - 5, oy - 3, 10, 1, '#5e3a1e'); R(ox - 1, oy - 1, 2, 3, '#3a2416'); R(ox - 1, oy - 2, 2, 1, '#8a6a3a'); R(ox - 3, oy - 1, 1, 1, '#3a2a1c'); R(ox + 2, oy - 9, 2, 3, '#8a8478'); R(ox + 2, oy - 9, 2, 1, '#a39c88'); };      // a wall with a light and a dark end, a roof with a ridge, a door under its lintel, a window, a chimney
   const tent = (ox, oy, c) => { for (let i = 0; i < 6; i++) { R(ox - i, oy - 6 + i, i * 2 + 1, 1, i % 4 < 2 ? c : shade(c, 0.9)); if (i) R(ox + 1, oy - 6 + i, i, 1, shade(c, 0.76)); } R(ox, oy - 8, 1, 2, '#3a2a1c'); R(ox - 1, oy - 2, 2, 3, '#2a1d12'); R(ox - 2, oy - 2, 1, 3, shade(c, 1.15)); R(ox - 7, oy, 1, 1, '#c9b890'); R(ox + 7, oy, 1, 1, '#c9b890'); };      // the pole through its peak, one side in shade, the flap tied back, and its pegs
   const seaCave = s.kind === 'lair' && s.tier === 3 && wildTile(s.x - 8, s.y + 3) === T_WATER;
-  if (!gone && !seaCave) { const kk = s.kind, gc = kk === 'camp' || kk === 'slavers' || kk === 'chief' || kk === 'bounty' ? '120,96,60' : kk === 'lair' ? '70,58,34' : kk === 'ruin' || kk === 'battlefield' || kk === 'shrine' || kk === 'vow' ? '200,192,170' : kk === 'quarry' ? '232,226,208' : '150,126,82';
+  const pier = s.kind === 'camp' && s.tier === 3 && wildTile(s.x - 8, s.y + 3) === T_WATER;
+  if (!gone && !seaCave && !pier) { const kk = s.kind, gc = kk === 'camp' || kk === 'slavers' || kk === 'chief' || kk === 'bounty' ? '120,96,60' : kk === 'lair' ? '70,58,34' : kk === 'ruin' || kk === 'battlefield' || kk === 'shrine' || kk === 'vow' ? '200,192,170' : kk === 'quarry' ? '232,226,208' : '150,126,82';
     const bare = prov.landSe === 3 ? 1 - 0.75 * Math.min(1, (prov.white || 0) * 1.5) : 1;      // (under snow the ground about it is white with the rest: only a little of it shows, where it is walked on)
     const rg0 = wildRegion(s.x, s.y), gc2 = rg0 === 'The Salt Shore' ? '226,208,156' : rg0 === 'The High Fells' ? '226,230,238' : rg0 === 'Blackmere' ? '52,76,66' : rg0 === 'The Quarry Hills' && gc === '150,126,82' ? '206,196,168' : gc;
     if (!['cache', 'herb'].includes(kk) && !kk.startsWith('errand') && kk !== 'tale' && kk !== 'vault') for (let dy = -6; dy <= 6; dy++) { const w = Math.round(20 * Math.sqrt(1 - (dy * dy) / 43)); R(-w, 3 + dy, w * 2, 1, `rgba(${gc2},${(0.16 * bare).toFixed(3)})`); }
     if (!['cache', 'herb'].includes(kk) && !kk.startsWith('errand') && kk !== 'tale' && kk !== 'vault') for (let dy = -5; dy <= 5; dy++) { const w = Math.round(17 * Math.sqrt(1 - (dy * dy) / 30)) + (((sd0 >> (dy + 5)) & 1) ? 1 : -1); R(-w, 3 + dy, w * 2, 1, `rgba(${gc},${(0.3 * bare).toFixed(3)})`); }      // the ground about it: trodden, fouled, paved or white with dust
     for (let i = 0; i < 5; i++) R(-6 + i * 2, 4 + i, 15, 1, 'rgba(0,0,0,.09)'); }      // and its shadow, lying away to the south-east
-  if (!seaCave) R(-7, 3, 15, 2, 'rgba(0,0,0,.22)');
+  if (!seaCave && !pier) R(-7, 3, 15, 2, 'rgba(0,0,0,.22)');
   const k = s.kind, tr = s.tier || 1;
   // a number from the place's own name, so that two of a kind are still not two of a picture
   const sd = [...String(s.id || s.kind)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7), v = n => ((sd * (n * 2 + 3) * 7919) % 1000) / 1000;
@@ -12161,9 +12285,8 @@ function provIcon(ctx, s, T, done) {
   else if (k === 'camp') {
     if (tr === 1) return provFootpadsFire(ctx, s, R, G2, sd, v, T, gone, flip);
     if (tr === 2) return provRobbersCamp(ctx, s, R, G2, sd, v, T, gone, flip);
-    const c1 = pick(1, ['#b8a880', '#a89868', '#9a8a70', '#b09a7a']);
-    if (tr === 3) { for (let q = -9; q <= 8; q += 2) { R(q, -3 + (q % 4 ? 0 : -1), 2, 7, '#6b4f2c'); R(q, -4 + (q % 4 ? 0 : -1), 2, 1, '#8a6a3a'); } R(-2, -1, 4, 5, '#2a1d12'); tent(-5, 1, c1); R(4, -8, 1, 6, '#3a2a1c'); R(5, -8, 4, 3, '#5a5a4a'); }          // a stockade
-    else if (tr === 4) { R(-9, -5, 18, 10, '#8a7a5a'); R(-9, -5, 18, 2, '#a8966e'); for (let q = -9; q < 9; q += 4) R(q, -7, 2, 2, '#8a7a5a'); R(-2, 0, 4, 5, '#2a1d12'); R(-7, -2, 3, 3, '#6a5a44'); R(4, -2, 3, 3, '#6a5a44'); R(0, -13, 1, 7, '#3a2a1c'); R(1, -13, 5, 3, '#8a2a20'); R(2, -12, 2, 1, '#c9a21e'); }      // a fort, under a stolen standard
+    if (tr === 3) return provOutlawStockade(ctx, s, R, G2, sd, v, T, gone, flip, pier);
+    if (tr === 4) { R(-9, -5, 18, 10, '#8a7a5a'); R(-9, -5, 18, 2, '#a8966e'); for (let q = -9; q < 9; q += 4) R(q, -7, 2, 2, '#8a7a5a'); R(-2, 0, 4, 5, '#2a1d12'); R(-7, -2, 3, 3, '#6a5a44'); R(4, -2, 3, 3, '#6a5a44'); R(0, -13, 1, 7, '#3a2a1c'); R(1, -13, 5, 3, '#8a2a20'); R(2, -12, 2, 1, '#c9a21e'); }      // a fort, under a stolen standard
     else { R(-10, -2, 20, 7, '#5e4c3a'); for (let q = -10; q < 10; q += 3) R(q, -4, 2, 3, '#6b4f2c'); R(-4, -12, 8, 12, '#6a6052'); R(-4, -12, 2, 12, '#857a68'); R(-5, -14, 10, 2, '#4a4038'); R(-1, -5, 2, 5, '#1a1410'); R(-2, -9, 1, 2, '#1a1410'); R(1, -9, 1, 2, '#1a1410');
       for (const px of [-9, 8]) { R(px, -9, 1, 7, '#3a2a1c'); R(px - 1, -11, 3, 2, '#efe8d8'); } }                                                                                                                                                                  // a hold: a tower, a palisade, and skulls on poles
   }
@@ -12339,8 +12462,7 @@ function provIcon(ctx, s, T, done) {
     else if (reg === 'The Barrow Downs') { for (let q = 0; q < 6; q++) R(-14 + Math.floor(v(126 + q) * 28), 4 + Math.floor(v(132 + q) * 4), 1, 1, q % 2 ? '#b070c0' : '#c890d0'); }
     else if (reg === 'The Long Meadows') { for (let q = 0; q < 6; q++) R(-14 + Math.floor(v(138 + q) * 28), 4 + Math.floor(v(144 + q) * 4), 1, 1, ['#f2e6a0', '#f4f4f0', '#e8a0c0'][q % 3]); }
     if (k === 'camp') {
-      if (tr === 3) { for (let q = -9; q <= 8; q += 4) R(q + 1, -2, 1, 6, '#4a3620'); R(-9, 3, 18, 1, '#4a3620'); flag(5, -8, '#7a2a20'); R(-3, -2, 6, 1, '#8a6a3a'); fire(6, 2); puff(-5, -6, 2); }                                             // the stakes of the stockade, the bar over its gate, their colours
-      else if (tr === 4) { R(5, -5, 4, 10, 'rgba(0,0,0,.16)'); for (let q = -8; q < 9; q += 3) R(q, -1, 2, 1, '#77684a'); R(-9, 4, 18, 1, '#5e5038'); flag(1, -13, '#8a2a20'); R(-4, 1, 1, 2 + fl, '#f5c04a'); R(3, 1, 1, 2 + fl, '#f5c04a'); puff(5, -4, 2); }      // a stone hold: its courses, torches by the gate
+      if (tr === 4) { R(5, -5, 4, 10, 'rgba(0,0,0,.16)'); for (let q = -8; q < 9; q += 3) R(q, -1, 2, 1, '#77684a'); R(-9, 4, 18, 1, '#5e5038'); flag(1, -13, '#8a2a20'); R(-4, 1, 1, 2 + fl, '#f5c04a'); R(3, 1, 1, 2 + fl, '#f5c04a'); puff(5, -4, 2); }      // a stone hold: its courses, torches by the gate
       else { R(1, -12, 3, 12, 'rgba(0,0,0,.18)'); R(-4, -8, 8, 1, '#857a68'); R(-4, -4, 8, 1, '#4a4038'); R(-2, -9, 1, 2, fl ? '#f5c04a' : '#e2702a'); R(1, -9, 1, 2, '#f5c04a'); flag(-1, -18, '#1c1310'); R(-1, -18, 1, 5, '#3a2a1c'); for (let q = -10; q < 10; q += 3) R(q, -1, 2, 1, '#4a3c2e'); puff(-7, -4, 2); }      // the keep: lit windows, a black flag
     }
     else if (k === 'slavers') { fire(0, 3); puff(0, 0, 2); flag(8, -8, '#8a2a20'); R(-10, -3, 7, 1, '#3a2a1c'); R(-10, 3, 7, 1, '#3a2a1c'); for (const [hx, hy] of [[-9, 0], [-7, 1], [-5, 0]]) { R(hx, hy, 1, 1, '#d9a57c'); R(hx, hy + 1, 1, 2, '#8a7a66'); } R(-1, 0, 2, 4, 'rgba(0,0,0,.14)'); }      // the pen, with people in it
