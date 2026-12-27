@@ -6760,6 +6760,102 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Lions on the ridge: both shelves, the kill and the bones fit between the name, quest and seal', () => drawingGame()(function () {
+  const lit = prov.lit;
+  prov.lit = null;
+  try {
+    const fell = $t('province.provMarks.the_high_fells'), hill = $t('province.provMarks.the_quarry_hills');
+    const wood = $t('province.provMarks.greywood'), marsh = $t('province.provMarks.blackmere'), meadow = $t('province.provMarks.the_long_meadows');
+    for (const region of [fell, hill, wood, marsh, meadow]) for (const flip of [false, true]) for (const gone of [false, true]) {
+      const dots = new Map(), at = (x, y) => dots.get(x + y * 64);
+      const R = (x, y, w, h, c) => {
+        const left = flip ? -x - w : x;
+        assert(left >= -25 && left + w <= 25 && y >= -13 && y + h <= 7 && w > 0 && h > 0);
+        if (gone) assert((left + w <= 6 || y > -3) && (left + w <= 10 || y > 1));
+        for (let j = y; j < y + h; j++) for (let i = left; i < left + w; i++) dots.set(i + j * 64, c);
+      };
+      provLionsRidge(R, R, 0, () => 0.5, 0, gone, flip, region);
+      assert(at(-17, -4) === (region === fell ? '#fffae6' : '#ffda8e'));
+      if (region === hill) assert(at(-13, -3) === '#efb96b');
+      if (region === marsh) assert(at(-24, -7) === '#b87737');
+      if (region === wood) assert(at(-16, 1) === '#afcb64');
+      if (region === meadow) assert(at(-24, -3) === '#ffe48a' && at(-24, -2) === '#71953b');
+      if (gone && region === marsh) assert(!at(23, 2) && at(-4, -3) === '#35201a' && at(-1, 0) === '#fff9de');
+      else if (gone) assert(!at(23, 2) && at(9, 3) === '#35201a' && at(12, 6) === '#fff9de');
+      else assert(at(23, 2) === '#fff1ce' && at(19, 4) === '#ce6037');
+    }
+  } finally { prov.lit = lit; }
+}));
+
+test('Lions on the ridge: the tails, paws, jaws and the vulture’s bending neck stay joined to the animal', () => drawingGame()(function () {
+  const lit = prov.lit;
+  prov.lit = [];
+  try {
+    for (const draw of [provRestingLion, provLioness, provRidgeAfter]) for (let i = 0; i < 240; i++) {
+      const dots = new Set();
+      draw((x, y, w, h, c) => {
+        assert(x >= -25 && x + w <= 25 && y >= -13 && y + h <= 7 && w > 0 && h > 0);
+        if (c[0] !== '#' || (draw === provRidgeAfter && y >= 0)) return;
+        for (let j = y; j < y + h; j++) for (let k = x; k < x + w; k++) dots.add(j * 64 + k);
+      }, i / 20);
+      assert(dots.size);
+      const todo = [dots.values().next().value];
+      while (todo.length) {
+        const a = todo.pop();
+        if (dots.delete(a)) todo.push(a - 1, a + 1, a - 64, a + 64);
+      }
+      assert(!dots.size, draw.name + ' at ' + i / 20);
+    }
+  } finally { prov.lit = lit; }
+}));
+
+test('Lions on the ridge: one yawns, one goes to the kill and only the vulture visits after clearing', () => drawingGame()(function () {
+  const lit = prov.lit, region = $t('province.provMarks.greywood');
+  try {
+    for (const gone of [true, false]) for (const still of [true, false]) {
+      prov.lit = still ? null : [];
+      const jaws = new Set(), nose = new Set(), head = new Set(), beak = new Set();
+      for (let i = 0; i < 120; i++) {
+        const R = (x, y, w, h, c) => {
+          if (c === '#3e201b') jaws.add(y);
+          if (c === '#50261b') { nose.add(x); head.add(y); }
+          if (c === '#ffca58') beak.add(x);
+        };
+        provLionsRidge(R, R, 0, () => 0.6, i / 10, gone, false, region);
+      }
+      assert(gone && !still ? beak.size === 3 : !beak.size);
+      if (gone || still) assert(!nose.size && !jaws.size);
+      else assert(jaws.size === 2 && nose.has(0) && nose.has(22) && head.has(-2) && head.has(1));
+    }
+  } finally { prov.lit = lit; }
+}));
+
+test('Lions on the ridge: only tier four lairs use the marker at all nine sites before and after clearing', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), old = M.seed, draw = provLionsRidge, sites = new Set();
+  const ctx = { globalAlpha: 1, fillRect() {} };
+  let shown;
+  provLionsRidge = (...a) => { shown = a[5]; draw(...a); };
+  try {
+    for (let seed = 1; seed <= 14; seed++) {
+      M.seed = seed;
+      for (const s of wildSites()) if (s.kind === 'lair' || s.kind === 'camp') {
+        const ridge = s.kind === 'lair' && s.tier === 4;
+        shown = null;
+        provIcon(ctx, s, 7, siteDone(s));
+        assert(shown === (ridge ? siteDone(s) : null), s.name);
+        if (ridge && !sites.has(s.id)) {
+          assert(s.name === SITE_NAMES.lair[3] && !shown);
+          sites.add(s.id); siteFinish(s.id);
+          provIcon(ctx, s, 7, siteDone(s));
+          assert(shown === true);
+        }
+      }
+    }
+    assert(sites.size === 9);
+  } finally { M.seed = old; provLionsRidge = draw; }
+}));
+
 test('Bear caves: the cleft, tree and kill fit between the quest, seal and name and off the sea', () => drawingGame()(function () {
   const lit = prov.lit;
   prov.lit = null;
