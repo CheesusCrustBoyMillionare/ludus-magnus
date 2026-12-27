@@ -6760,6 +6760,97 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Warlord tombs: the crested helm and both shields stay clear of the map and chart marks', () => drawingGame()(function () {
+  const lit = prov.lit;
+  prov.lit = null;
+  try {
+    for (const flip of [false, true]) for (const wet of [false, true]) for (const done of [false, true]) {
+      const dots = new Map(), at = (x, y) => dots.get(x + y * 64);
+      const R = (x, y, w, h, c) => {
+        const left = flip ? -x - w : x;
+        assert(left >= -27 && left + w <= (wet ? 16 : 24) && y >= -13 && y + h <= 7 && w > 0 && h > 0);
+        assert((left + w <= 6 || y > -3) && (left + w <= 10 || y > 1));
+        for (let j = y; j < y + h; j++) for (let i = left; i < left + w; i++) dots.set(i + j * 64, c);
+      };
+      const region = wet ? $t('province.provMarks.blackmere') : $t('province.provMarks.the_high_fells');
+      provWarlordTomb({ globalAlpha: 1 }, R, 2, () => wet ? 0.75 : 0.25, 0, done, flip, region, wet);
+      assert(at(-3, -13) === '#eb5b27' && at(flip ? -2 : -5, -11) === '#fff0a3');
+      assert(at(-18, -1) === '#f7c752' && at(12, 4) === '#ffdd70');
+      assert(wet ? at(-27, 6) === '#345552' && !at(20, 3) : at(-27, -8) === '#f6f6ed' && at(23, 3) === '#ffdb6b');
+    }
+  } finally { prov.lit = lit; }
+}));
+
+test('Warlord tombs: the gold cup is gone and the step is lifted after a search', () => drawingGame()(function () {
+  const frame = done => {
+    const dots = new Map();
+    provWarlordTomb({ globalAlpha: 1 }, (x, y, w, h, c) => {
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots.set(i + j * 64, c);
+    }, 2, () => 0.75, 0, done, false, $t('province.provMarks.blackmere'), false);
+    return (x, y) => dots.get(x + y * 64);
+  };
+  const lit = prov.lit;
+  prov.lit = null;
+  try {
+    const a = frame(false), b = frame(true);
+    assert(a(-3, -2) === '#ffda52' && a(-6, -1) === '#edb640' && a(-1, -1) === '#c18a27');
+    assert(b(-3, -2) === '#110f14' && b(-3, 1) === '#40312a');
+    assert(a(-3, 4) === '#645244' && b(-3, 4) === '#1a1314' && b(2, 4) === '#fac373');
+    for (let y = -13; y <= 6; y++) for (let x = -27; x < 24; x++) {
+      if (y < -2 || x < -12 || x > 4) assert(a(x, y) === b(x, y));
+    }
+  } finally { prov.lit = lit; }
+}));
+
+test('Warlord tombs: the night light and shade outlast the bat and stay off the snow and outline', () => drawingGame()(function () {
+  const dark = provDark, lit = prov.lit;
+  try {
+    for (const night of [0, 0.8]) for (const done of [false, true]) for (const still of [false, true]) {
+      provDark = () => night;
+      prov.lit = still ? null : [];
+      const shade = new Set(), bat = new Set(), ctx = { globalAlpha: 0.7 };
+      let lights = 0;
+      for (let q = 0; q < 80; q++) {
+        provWarlordTomb(ctx, (x, y, w, h, c) => {
+          if (c === '#dfeaff') { assert(y === -2 && ctx.globalAlpha <= 0.24); shade.add(x); }
+          if (c === '#b8d8ff') { assert(x === -4 && y === -3 && ctx.globalAlpha < 0.7); lights++; }
+          if (c === '#231919') { assert(x >= 2 && y >= -13 && y <= -10); bat.add(x); }
+        }, 0, () => 0.8, q / 2, done, false, $t('province.provMarks.the_high_fells'), false);
+        assert(ctx.globalAlpha === 0.7);
+      }
+      assert(lights === (night && !still ? 80 : 0));
+      assert(night && !still ? shade.has(-10) && shade.has(10) : !shade.size);
+      assert(done || still ? !bat.size : bat.size > 4);
+    }
+  } finally { prov.lit = lit; provDark = dark; }
+}));
+
+test('Warlord tombs: only tier five ruins use the marker at all six sites before and after a search', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), old = M.seed, draw = provWarlordTomb, sites = new Set();
+  const ctx = { globalAlpha: 1, fillRect() {} };
+  let shown;
+  provWarlordTomb = (...a) => { shown = a[5]; draw(...a); };
+  try {
+    for (let seed = 1; seed <= 4; seed++) {
+      M.seed = seed;
+      for (const s of wildSites()) if (s.kind === 'ruin' || s.kind === 'barrow') {
+        const tomb = s.kind === 'ruin' && s.tier === 5;
+        shown = null;
+        provIcon(ctx, s, 7, siteDone(s));
+        assert(shown === (tomb ? siteDone(s) : null), s.name);
+        if (tomb && !sites.has(s.id)) {
+          assert(s.name === SITE_NAMES.ruin[4] && !shown);
+          sites.add(s.id); siteFinish(s.id);
+          provIcon(ctx, s, 7, siteDone(s));
+          assert(shown === true);
+        }
+      }
+    }
+    assert(sites.size === 6);
+  } finally { M.seed = old; provWarlordTomb = draw; }
+}));
+
 test('Sealed tombs: the porch, fallen column and sun stay clear of the map and chart marks', () => drawingGame()(function () {
   const lit = prov.lit;
   prov.lit = null;
