@@ -4718,6 +4718,86 @@ test('Province travel: the shadows change sides and the swifts cross faster than
   assert(!flight(860, 0, 1).birds.length, 'still flying in heavy rain');
 }));
 
+test('Peat huts: the lamp sits in the window under the sods and the smoke starts at the chimney', () => drawingGame()(function () {
+  for (const high of [0, 1]) for (const lit of [0, 1]) {
+    const dots = {}, at = (i, j) => dots[i + ',' + j];
+    let foot;
+    const hut = provPeatHut((x, y, w, h, c) => {
+      if (foot === undefined) { assert(c.startsWith('rgba')); return; }
+      assert(y + h <= foot && (foot === 8 ? x >= -3 && x + w <= 11 : foot === 9 && x + w <= -3));
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots[i + ',' + j] = c;
+    }, b => { foot = b; }, 0, 0, q => q === 13 ? high : q === 18 ? lit : 0.5);
+    assert(foot === undefined && at(-5, 6) === '#c8c4a9' && at(1, 7) === '#241818');
+    for (const x of [hut.lamp - 1, hut.lamp]) for (const y of [4, 5]) assert(at(x, y) === '#23201a');
+    assert(at(3, -4 - high) === '#c4d668');
+    if (lit) assert(at(hut.chimney, hut.top + 1) === '#e1c18c' && !at(hut.chimney, hut.top));
+    else assert(hut.chimney === null && !at(8, hut.top + 1));
+  }
+}));
+
+test('Peat huts: the trench and the puddle take the waves and the bank and boards stay still', () => drawingGame()(function () {
+  for (let w = 9; w <= 12; w++) for (let n = 2; n <= 4; n++) {
+    const water = new Set(), wet = (x, y) => water.has(y * 50 + x);
+    provPeatBank((x, y, width, h, c) => {
+      if (c[0] !== '#') return;
+      const col = parseInt(c.slice(1), 16), wave = provWet(col >> 16, col >> 8 & 255, col & 255, true);
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + width; i++) {
+        if (wave) water.add(j * 50 + i); else water.delete(j * 50 + i);
+      }
+    }, 0, 0, () => (w - 9) / 4, n);
+    assert(wet(-1, 10) && !wet(2, 10) && !wet(5, 10));
+    for (let i = 11; i < 11 + w; i++) assert(!wet(i, 8) && wet(i, 10) && wet(i, 11) && !wet(i, 12));
+    assert(!wet(10, 10) && !wet(12 + w, 10));
+  }
+}));
+
+test('Peat huts: each stack stands apart, with a dry top and two or three courses of cut peat', () => drawingGame()(function () {
+  for (let n = 2; n <= 4; n++) for (const tall of [0, 1]) {
+    let foot, count = 0, top, bottom, cap;
+    provPeatStacks((x, y, w, h, c) => {
+      if (foot === undefined) { assert(c.startsWith('rgba')); return; }
+      assert(y + h <= foot);
+      if (foot === 10) return;
+      const left = 12 + 5 * count;
+      assert(x >= left && x + w <= left + 4 && foot === 5 + count % 2);
+      if (y < top) { top = y; cap = c; }
+      bottom = Math.max(bottom, y + h);
+    }, b => {
+      if (b !== undefined) { top = Infinity; bottom = -Infinity; }
+      else if (foot !== 10) {
+        assert(cap === '#cb8e56' && bottom === foot && bottom - top === 5 + 2 * tall); count++;
+      }
+      foot = b;
+    }, 0, 0, () => tall, n);
+    assert(count === n && foot === undefined);
+  }
+}));
+
+test('Peat huts: all three yards face the right way and keep their lights, smoke and feet', () => (paintedLand || drawingGame())(function () {
+  if (!prov.land) { newGame(); wildMap(); provLand(); }
+  const huts = prov.marks.filter(m => m.name === $t('province.provLandSteps.DWELL.a_peat_cutters_hut'));
+  assert(huts.length === 3 && huts.some(m => m.fl) && huts.some(m => !m.fl));
+  const counts = [];
+  let smoking = 0;
+  for (const { x, y, fl } of huts) {
+    const yard = prov.houses.filter(h => h.x0 >= x - 12 && h.x1 <= x + 36 && h.y0 >= y - 10 && h.y1 <= y + 10 && h.at.length);
+    const hut = yard.find(h => h.base === y + 8), stacks = yard.filter(h => h.base === y + 5 || h.base === y + 6);
+    counts.push(stacks.length);
+    assert(hut && yard.some(h => h.base === y + 9) && yard.some(h => h.base === y + 10));
+    assert(stacks.every(h => fl ? h.x1 < hut.x0 : h.x0 > hut.x1));
+    const lamps = prov.lights.filter(p => p.x > hut.x0 && p.x < hut.x1 && p.y === y + 5);
+    assert(lamps.length === 1 && lamps[0].x === x + (fl ? 17 : 7));
+    assert(wildHash(lamps[0].x, lamps[0].y, 1330) >= 0.2, 'the window stays dark at dusk');
+    const smoke = prov.smokes.filter(p => p.x === x + (fl ? 16 : 8) && p.y === hut.y0 - 1);
+    assert(smoke.length <= 1); smoking += smoke.length;
+    for (const h of yard) for (let k = 0; k < h.at.length; k += 4) {
+      const [u, v, w, d] = h.at.slice(k, k + 4);
+      for (let j = v; j < v + d; j++) for (let i = u; i < u + w; i++) assert(prov.firm[j * WILD.W + i]);
+    }
+  }
+  assert(counts.sort().join() === '2,3,4' && smoking === 2);
+}));
+
 test('Field barns: the hayloft opens above the braced door under thatch or shingles', () => drawingGame()(function () {
   for (let w = 12; w <= 15; w++) for (const thatch of [0, 1]) for (const boards of [0, 1]) {
     const dots = [], mid = Math.ceil(w / 2), at = (x, y) => dots[(y + 8) * 20 + x];
