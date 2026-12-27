@@ -6760,6 +6760,107 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Errand flag: each task has its own seal and the wind takes only the point', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit, gust = prov.gustNow, dark = provDark, seals = new Set(), tips = new Set();
+  const kinds = new Set(['errand_journey']);
+  for (const q of Object.values(ERRANDS)) {
+    if (q.type === 'rescue') { kinds.add('errand_clue'); kinds.add('errand_fight'); }
+    else kinds.add('errand_' + q.type);
+  }
+  try {
+    provDark = () => 0; prov.lit = [];
+    for (const kind of kinds) {
+      const s = { kind, x: 555, y: 535 };
+      let first;
+      for (const air of [0, 1]) for (let i = 0; i < 100; i++) {
+        prov.gustNow = air;
+        const mark = [];
+        provErrandFlag({}, s, (x, y, w, h, c) => {
+          assert(w > 0 && h > 0 && x >= -9 && x + w <= 10 && y >= -15 && y + h <= 5);
+          if (c === '#871d16') {
+            assert(x >= -5 && x + w <= 2 && y >= -12 && y + h <= -5, 'the seal stays on the gold');
+            mark.push([x, y, w, h]);
+          }
+          if (x === 9 && c === '#672811') tips.add(y);
+        }, i / 10, false);
+        const shape = JSON.stringify(mark);
+        if (!first) first = shape;
+        assert(mark.length && first === shape);
+        seals.add(shape);
+      }
+    }
+    assert(seals.size === kinds.size && tips.size >= 5 && !prov.lit.length);
+  } finally { prov.lit = lit; prov.gustNow = gust; provDark = dark; }
+}));
+
+test('Errand flag: only the post and stones take snow, and the lamp follows the post when it faces the other way', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit, dark = provDark;
+  try {
+    const s = { kind: 'errand_give', x: 1235, y: 1255 }, ctx = { globalAlpha: 0.7, fillRect() {} };
+    const draw = (t, flip) => {
+      const a = [];
+      provErrandFlag(ctx, s, (...p) => a.push(p), t, flip);
+      assert(ctx.globalAlpha === 0.7);
+      return a;
+    };
+    prov.lit = null;
+    const slip = draw(3.1, false);
+    assert(slip.length && JSON.stringify(slip) === JSON.stringify(draw(7.45, false)));
+    assert(slip.every(([x, y, w]) => y >= 0 || x + w <= -5), 'the cloth was on the snow sheet');
+    for (const flip of [false, true]) for (const night of [0, 0.8]) {
+      provDark = () => night; prov.lit = [];
+      const a = draw(7, flip);
+      assert(a.some(p => p[4] === '#ffbf16'));
+      if (night) assert(prov.lit.join() === [s.x + (flip ? 4 : -5), s.y - 1, 8].join());
+      else assert(!prov.lit.length);
+    }
+  } finally { prov.lit = lit; provDark = dark; }
+}));
+
+test('Errand flag: a witness sends the same flag on with a new seal, and the journey ends with its owner', () => drawingGame()(function () {
+  newGame();
+  G.tally.wins = 1; assert(wildEnter());
+  const seal = provErrandSeal, lit = prov.lit, calls = [];
+  const read = (s, kind) => {
+    const before = JSON.stringify(G);
+    provIcon({ globalAlpha: 1, fillRect() {} }, s, 3, false);
+    assert(calls.length === 1 && calls.pop() === kind && JSON.stringify(G) === before);
+  };
+  try {
+    prov.lit = [];
+    provErrandSeal = (R, kind) => { calls.push(kind); seal(R, kind); };
+    const q = errandNew('rescue'), id = 'e' + q.id;
+    errands().push(q); q.until = G.day + q.days;
+    const a = siteById(id);
+    read(a, 'errand_clue');
+    EVENTS.wErrandClue.opts[0].run({ sid: id });
+    const b = siteById(id);
+    assert(b.x === q.x2 && b.y === q.y2 && provSiteSlip(a, false) === provSiteSlip(b, false));
+    read(b, 'errand_fight');
+    errandDone(q, []); assert(!siteById(id));
+    const g = G.roster[0], jid = 'j' + g.id;
+    g.quest = { id: 'grave', since: G.day, ...questSpot('grave') };
+    read(siteById(jid), 'errand_journey');
+    endQuest(g, 'done'); assert(!siteById(jid));
+  } finally { provErrandSeal = seal; prov.lit = lit; }
+}));
+
+test('Errand flag: the corners leave room for the pennon only on ground already seen', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), s = { id: 'e1', kind: 'errand_fetch', x: 785, y: 1255 };
+  G.field = { x: s.x + 62, y: s.y }; M.marks[s.id] = 'quest';
+  prov.path = [{ x: s.x, y: s.y }];
+  for (const seen of [false, true]) {
+    M.fog.fill(seen ? 255 : 0);
+    const corners = [];
+    provMarchInk({}, 0, (x, y, w, h, c) => { if (c === '#fff2ae') corners.push(x - s.x); }, () => true, [s]);
+    const r = seen ? 17 : 14;
+    assert(corners.join() === [-r, -r, r, r].join());
+  }
+}));
+
 test('Bounty camp: a new posting gets the outline and snow of its own defences', () => drawingGame()(function () {
   newGame();
   const lit = prov.lit, slips = new Set(), drawings = new Set();
