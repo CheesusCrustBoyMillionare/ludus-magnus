@@ -6760,6 +6760,126 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Wandering merchants: snow rests on the stall, leaving the travellers, pennant and lamp free', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit, wind = prov.gustNow;
+  try {
+    prov.lit = null;
+    for (const s of [{ x: 355, y: 405 }, { x: 195, y: 1135 }]) {
+      const still = (done, t, flip) => {
+        const blocks = [];
+        prov.gustNow = t % 2;
+        provMerchantSite({}, s, (x, y, w, h) => {
+          const u = flip ? -x - w : x;
+          assert(u >= -10 && u + w <= 15 && y >= -18 && y + h <= 6);
+          blocks.push([u, y, w, h]);
+        }, 33, () => 0.5, t, done, flip);
+        assert(blocks.length && prov.lit === null);
+        return JSON.stringify(blocks);
+      };
+      for (const done of [true, false]) assert(still(done, 0, false) === still(done, 3, true));
+      assert(still(true, 0, false) !== still(false, 0, false));
+    }
+  } finally { prov.lit = lit; prov.gustNow = wind; }
+}));
+
+test('Wandering merchants: the fringe and pennant lift, the ears twitch and the merchant raises a coin', () => drawingGame()(function () {
+  const lit = prov.lit, hem = new Set(), tip = new Set(), ear = new Set(), coin = new Set();
+  try {
+    prov.lit = [];
+    for (let i = 0; i < 100; i++) {
+      const t = i / 10;
+      provTraderAwning((x, y, w, h, c) => {
+        if (x === -5 && c === '#d5a553') hem.add(y);
+        if (c === '#fbb832') tip.add(y);
+      }, '#b93a2e', t, 0, false);
+      provTraderMule((x, y, w, h, c) => { if (c === '#4a2d20') ear.add(x); }, 0, 1, '#b93a2e', t);
+      provTraderCounter((x, y, w, h, c) => { if (c === '#fff8b9') coin.add(y); }, t, false);
+    }
+    assert(hem.size === 2 && tip.size === 2 && ear.size === 2 && coin.size === 3);
+  } finally { prov.lit = lit; }
+}));
+
+test('Wandering merchants: the buyer goes home at dusk and the lamp burns beside the seller', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit, dark = provDark, person = vilPerson, ctx = { globalAlpha: 0.7, fillRect() {} };
+  try {
+    for (const [x, y, lamp] of [[195, 1135, 6], [355, 405, 11]]) for (const night of [0, 0.25, 0.32, 0.85]) {
+      prov.lit = []; provDark = () => night;
+      const vendors = [], buyers = [], flames = [];
+      vilPerson = (c, u, j, o) => { (o.beard ? vendors : buyers).push(c.globalAlpha); person(c, u, j, o); };
+      provMerchantSite(ctx, { x, y }, (u, j, w, h, c) => {
+        if (c === '#fffda1') { assert(j === -4 && u === lamp); flames.push(u); }
+      }, 31, () => 0.8, 7, false, false);
+      if (night > 0.3) {
+        assert(flames.length === 1 && prov.lit.length === 3);
+        assert(prov.lit[0] === x + lamp && prov.lit[1] === y - 4 && prov.lit[2] === 10);
+      } else assert(!flames.length && !prov.lit.length);
+      assert(ctx.globalAlpha === 0.7 && vendors.length === 1 && vendors[0] === 0.7);
+      assert(buyers.length === (night < 0.36 ? 1 : 0));
+      if (night && buyers.length) assert(buyers[0] > 0 && buyers[0] < 0.7);
+    }
+  } finally { prov.lit = lit; provDark = dark; vilPerson = person; }
+}));
+
+test('Wandering merchants: every site keeps its dye and the mule, buyer and counter stand on dry ground', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), seed = M.seed, lit = prov.lit, dark = provDark, awning = provTraderAwning;
+  const seen = new Set(), dyes = new Set();
+  let s, dye;
+  const ctx = { globalAlpha: 1, fillRect(x, y, w, h) {
+    assert(x >= s.x - 40 && x + w <= s.x + 40 && y >= s.y - 50 && y + h <= s.y + 30, s.id);
+    if (y + h <= s.y + 2 || this.fillStyle.startsWith('rgba(')) return;
+    for (let u = x; u < x + w; u++) assert(wildTile(u, y + h - 1) !== T_WATER, s.id);
+  } };
+  try {
+    provDark = () => 0; prov.lit = [];
+    provTraderAwning = (L, c, t, gust, done) => { dye = c; awning(L, c, t, gust, done); };
+    for (let n = 1; n <= 150 && seen.size < 40; n++) {
+      M.seed = n;
+      for (s of wildSites()) if (s.kind === 'merchant' && !seen.has(s.id)) {
+        seen.add(s.id);
+        const sd = [...s.id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7);
+        for (const done of [true, false]) {
+          dye = null;
+          provIcon(ctx, s, done ? 2 : 7, done);
+          assert(dye === ['#c9a25a', '#b93a2e', '#2f6db8', '#7a2a8a'][Math.floor((sd * 5 * 7919 % 1000) / 250)]);
+          dyes.add(dye);
+        }
+      }
+    }
+    assert(seen.size === 40 && dyes.size === 4);
+  } finally { M.seed = seed; prov.lit = lit; provDark = dark; provTraderAwning = awning; }
+}));
+
+test('Wandering merchants: buying the piece or passing leaves a tied awning and bare boards at that stall alone', () => drawingGame()(function () {
+  newGame();
+  G.tally.wins = 1; G.denarii = 10000;
+  assert(wildEnter());
+  const [a, b] = wildSites().filter(s => s.kind === 'merchant'), count = G.armoury.length, money = G.denarii;
+  const lit = prov.lit, dark = provDark, ctx = { globalAlpha: 1, fillRect() {} };
+  function picture(s, gone) {
+    const before = JSON.stringify(G), colours = new Set();
+    prov.lit = [];
+    provMerchantSite(ctx, s, (x, y, w, h, c) => colours.add(c), 3, () => 0.6, 7, siteDone(s), false);
+    assert(colours.has('#683122') === gone && colours.has('#fff8b9') !== gone && colours.has('#ffc044') !== gone);
+    assert(prov.lit.length === (gone ? 0 : 3) && siteLive(s) !== gone && JSON.stringify(G) === before);
+  }
+  try {
+    provDark = () => 0.85;
+    picture(a, false);
+    assert(wildVisit(a));
+    const cost = G.pendingEvent.c.cost;
+    answerEvent(0);
+    assert(G.armoury.length === count + 1 && G.denarii === money - cost);
+    picture(a, true);
+    picture(b, false);
+    assert(wildVisit(b)); answerEvent(1);
+    assert(G.armoury.length === count + 1 && G.denarii === money - cost);
+    picture(b, true);
+  } finally { prov.lit = lit; provDark = dark; }
+}));
+
 test('Wise women: the hut, rail and soil hold still under snow while the flowers come and go', () => drawingGame()(function () {
   newGame();
   const lit = prov.lit, season = prov.landSe;

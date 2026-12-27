@@ -13172,6 +13172,141 @@ function provHealerSite(ctx, s, R, sd, v, T, done, flip) {
   }
 }
 
+// The stripes keep the colours of the merchant's old awning. The
+// loose edge lifts a fold at a time. Once he leaves, it is rolled
+// and lashed to the crossbar, with the same stripes showing.
+function provTraderAwning(L, dye, t, gust, done) {
+  for (const u of [-9, 8]) {
+    L(u, -12, 2, 18, '#4b2a1d'); L(u, -11, 1, 16, '#b5753d');
+    L(u, -2, 2, 1, '#e3b06a'); L(u, 5, 2, 1, '#7a5742');
+  }
+  L(-9, -10, 19, 2, '#6c3d23');
+  const still = prov.lit === null;
+  if (!done) {
+    L(8, -17, 1, 7, '#603822'); L(8, -18, 1, 2, '#ffe282');
+    if (!still) {
+      const tip = Math.sin(5 * t) + gust > 0.4 ? -1 : 0;
+      L(9, -17, 3, 4, '#e09620'); L(9, -17, 3, 1, '#ffdd57');
+      L(12, -16 + tip, 3, 3, '#fbb832'); L(15, -16 + tip, 1, 1, '#ffe582');
+      L(15, -14 + tip, 1, 1, '#ffe582'); L(10, -16, 1, 2, '#8e3222');
+    }
+  }
+  if (still) {
+    L(-10, done ? -11 : -14, 20, done ? 3 : 5, '#a99882');
+    return;
+  }
+  for (let j = 0; j < 5; j++) {
+    const x = j * 4 - 10, c = j % 2 ? '#f8ebca' : dye;
+    const hi = shade(c, 1.32), lo = shade(c, 0.69);
+    if (done) {
+      L(x, -11, 4, 3, lo); L(x, -10, 4, 1, c); L(x, -11, 4, 1, hi);
+      if (j % 2) { L(x + 1, -12, 1, 5, '#683122'); L(x + 2, -9, 1, 2, '#ce8239'); }
+    } else {
+      const start = x + (j === 0 ? 1 : 0), w = j === 0 || j === 4 ? 3 : 4;
+      L(start, -14, w, 3, c); L(start, -14, w, 1, hi); L(start + w - 1, -13, 1, 2, lo);
+      L(x, -11, 4, 2, c); L(x, -11, 4, 1, hi); L(x + 3, -11, 1, 2, lo);
+      const hem = Math.sin(4 * t - j * 1.2) + gust > 0.75 ? -11 : -10;
+      L(x, hem, 4, 1, lo); L(x + 1, hem + 1, 2, 1, j % 2 ? '#d5a553' : c);
+    }
+  }
+}
+
+// His mule wears the same pack it bears on the road. Its ears
+// twitch and the tail sweeps flies away from its flanks.
+function provTraderMule(R, x, d, dye, t) {
+  roadBeast(R, x, 5, '#9a8a72', false, d, d > 0 ? 'right' : 'left', -1);
+  const M = (i, j, w, h, c) => R(x + (d > 0 ? i : 1 - i - w), j, w, h, c);
+  const ear = Math.sin(t * 3) > 0.75 ? 1 : 0, fly = Math.sin(t * 4) > 0 ? 1 : 0;
+  M(2, -3, 2, 5, '#6f5543'); M(3, -4, 3, 4, '#a38262');
+  M(3 - ear, -7, 1, 3, '#4a2d20'); M(3, -5, 1, 2, '#6c4732');
+  M(5, -6, 1, 3, '#694831'); M(3, -4, 3, 1, '#ccb289');
+  M(4, -3, 1, 1, '#251923'); M(5, -2, 2, 2, '#e2c79a'); M(6, -1, 1, 1, '#432920');
+  M(3, -2, 1, 3, '#714421'); M(4, -2, 1, 1, '#e7bb72');
+  M(-4 - fly, 2, 1 + fly, 1, '#483124'); M(-4 - fly, 3, 1, 1, '#35211b');
+  M(-3, -4, 5, 5, '#55301f'); M(-3, -3, 5, 4, dye); M(-3, -3, 5, 1, '#fff0cf');
+  M(-2, -5, 4, 1, '#c2874a'); M(-1, -4, 1, 5, '#693621'); M(-1, -1, 1, 1, '#ffc044');
+  M(-3, 1, 5, 1, '#714833'); M(2, 1, 1, 1, '#e5c58b');
+}
+
+// A red cloth with a gold border covers the boards. The merchant
+// lifts a coin beside the helmet, then sets it back on the pile.
+function provTraderCounter(L, t, done) {
+  L(-8, 0, 16, 2, '#4c281d');
+  for (const x of [-7, 5]) {
+    L(x, 2, 2, 4, '#452516'); L(x, 2, 1, 3, '#875136');
+  }
+  if (prov.lit === null) return;
+  L(-8, 0, 16, 1, '#daa260'); L(-7, 1, 14, 1, '#8c522b');
+  if (done) {
+    L(-5, 2, 10, 1, '#623b29');
+    L(-4, 5, 7, 1, 'rgba(69,40,22,.4)');
+    return;
+  }
+  L(-6, 0, 12, 6, '#702125'); L(-5, 0, 10, 5, '#a3271e');
+  L(-6, 0, 12, 1, '#e65030'); L(-6, 4, 12, 1, '#f9b238');
+  for (let i = -5; i <= 5; i += 2) L(i, 5, 1, 1, '#ffc951');
+  L(-2, 2, 4, 1, '#ffbc42'); L(-1, 1, 2, 3, '#ffd568'); L(-1, 2, 2, 1, '#ba4923');
+  // A bronze cheek guard, a dark slit under the brim and the crest above.
+  L(-7, -4, 4, 4, '#533025'); L(-7, -4, 4, 2, '#dc8c27'); L(-6, -4, 3, 2, '#ffcb49');
+  L(-6, -5, 3, 1, '#b12620'); L(-7, -5, 1, 2, '#901e1b');
+  L(-6, -4, 1, 1, '#fff2a8'); L(-7, -3, 5, 1, '#f7ad30'); L(-6, -2, 2, 2, '#bf7929');
+  L(-3, -1, 1, 1, '#ffd759');
+  const up = Math.round(1 - Math.cos(1.6 * t));
+  L(2, -1, 5, 1, '#e8a52e'); L(5, -2, 2, 1, '#fff0a7');
+  L(2, -2 - up, 1, up + 2, '#c5804c'); L(2, -2 - up, 2, 1, '#ffc78a');
+  L(3, -3 - up, 2, 1, '#eda328'); L(3, -3 - up, 1, 1, '#fff8b9');
+}
+
+// The traveller who sells a piece of kit has pitched his stall.
+// At the inlet he has led his mule past the counter onto dry ground.
+function provMerchantSite(ctx, s, R, sd, v, T, done, flip) {
+  const L = (x, y, w, h, c) => R(flip ? -x - w : x, y, w, h, c);
+  const inlet = wildTile(s.x - 10, s.y + 3) === T_WATER, stall = inlet ? 5 : 0;
+  const S = (x, y, w, h, c) => L(stall + x, y, w, h, c);
+  const dye = ['#c9a25a', '#b93a2e', '#2f6db8', '#7a2a8a'][Math.floor(v(1) * 4)];
+  const t = T + sd * 0.17, gust = prov.gustNow || 0, still = prov.lit === null;
+  const dark = still || done ? 0 : provDark();
+  if (!still) {
+    const left = inlet ? -5 : -24, w = inlet ? 42 : 49;
+    for (let y = 0; y <= 7; y++) {
+      const cut = Math.round(0.26 * (y - 4) ** 2);
+      L(left + cut, y, w - cut * 2, 1, y < 4 ? 'rgba(102,66,34,.36)' : 'rgba(192,146,82,.5)');
+    }
+    S(-9, 4, 19, 3, 'rgba(32,18,12,.36)');
+    for (let i = 0; i < 5; i++) {
+      const u = inlet ? 20 + 3 * i : -23 + 2 * i;
+      L(u, 3 + i % 3, 1, 2, 'rgba(74,46,21,.45)');
+    }
+  }
+  provTraderAwning(S, dye, t, gust, done);
+  if (!still && !done) {
+    const day = clamp((0.36 - dark) / 0.22, 0, 1);
+    S(-7, -8, 15, 9, '#462126'); S(-6, -8, 12, 8, '#633427');
+    provTraderMule(L, inlet ? 31 : -18, inlet ? -1 : 1, dye, t);
+    vilPerson(ctx, s.x + stall, s.y + 6, {
+      face: t % 7 < 4 ? 'right' : 'down', t, town: true, beard: true,
+      tunic: v(2) < 0.5 ? '#7a2a8a' : '#3f7a5a', skin: '#e6a467', hair: '#40241d'
+    });
+    S(-2, -8, 5, 1, '#ffd467'); S(-1, -9, 3, 1, '#b03725');
+    // The lamp hangs from the right-hand upright.
+    S(6, -8, 1, 4, '#6b4622'); S(5, -6, 3, 4, '#452526');
+    S(6, -5, 1, 2, dark > 0.3 ? '#ff9a22' : '#ba6b2a'); S(6, -4, 1, 1, dark > 0.3 ? '#fffda1' : '#ffc33c');
+    if (day > 0) {
+      const was = ctx.globalAlpha, q = t % 10, back = q > 5;
+      const step = Math.min(1, (back ? 10 - q : q) / 2);
+      const x = inlet ? 20 - Math.round(step) : 19 - Math.round(step * 4);
+      ctx.globalAlpha = was * day;
+      vilPerson(ctx, s.x + x, s.y + 6, {
+        face: back && step < 1 ? 'right' : 'left', t, town: true, walk: t * 5, moving: step < 1,
+        tunic: '#496491', stripe: '#9ccbe0', hair: '#72381f', hood: prov.rainy ? '#593c31' : null
+      });
+      ctx.globalAlpha = was;
+    }
+  }
+  provTraderCounter(S, t, done);
+  if (dark > 0.3) provGlow(ctx, s.x + stall + 6, s.y - 4, 10, '255,164,58', 0.09);
+}
+
 function provIcon(ctx, s, T, done) {
   const gone = done && SITE_GONE.includes(s.kind);
   // each place has a number of its own, from its name: it decides which way the picture faces and how it is tinted
@@ -13181,6 +13316,7 @@ function provIcon(ctx, s, T, done) {
   const sd = sd0, v = n => ((sd * (n * 2 + 3) * 7919) % 1000) / 1000;
   if (s.kind === 'hamlet') return provHiddenHamlet(ctx, s, R, sd, v, T, done, flip);
   if (s.kind === 'healer') return provHealerSite(ctx, s, R, sd, v, T, done, flip);
+  if (s.kind === 'merchant') return provMerchantSite(ctx, s, R, sd, v, T, done, flip);
   const hut = (ox, oy) => { R(ox - 4, oy - 3, 8, 5, '#d9c9a0'); R(ox - 4, oy - 3, 1, 5, '#eadcb6'); R(ox + 2, oy - 3, 2, 5, '#b8a67c'); R(ox - 4, oy + 1, 8, 1, '#b8a67c'); R(ox - 5, oy - 6, 10, 3, '#8a5a32'); R(ox - 4, oy - 7, 8, 1, '#a8703c'); R(ox + 1, oy - 6, 4, 3, '#6f4424'); R(ox - 5, oy - 3, 10, 1, '#5e3a1e'); R(ox - 1, oy - 1, 2, 3, '#3a2416'); R(ox - 1, oy - 2, 2, 1, '#8a6a3a'); R(ox - 3, oy - 1, 1, 1, '#3a2a1c'); R(ox + 2, oy - 9, 2, 3, '#8a8478'); R(ox + 2, oy - 9, 2, 1, '#a39c88'); };      // a wall with a light and a dark end, a roof with a ridge, a door under its lintel, a window, a chimney
   const tent = (ox, oy, c) => { for (let i = 0; i < 6; i++) { R(ox - i, oy - 6 + i, i * 2 + 1, 1, i % 4 < 2 ? c : shade(c, 0.9)); if (i) R(ox + 1, oy - 6 + i, i, 1, shade(c, 0.76)); } R(ox, oy - 8, 1, 2, '#3a2a1c'); R(ox - 1, oy - 2, 2, 3, '#2a1d12'); R(ox - 2, oy - 2, 1, 3, shade(c, 1.15)); R(ox - 7, oy, 1, 1, '#c9b890'); R(ox + 7, oy, 1, 1, '#c9b890'); };      // the pole through its peak, one side in shade, the flap tied back, and its pegs
   const seaCave = s.kind === 'lair' && s.tier === 3 && wildTile(s.x - 8, s.y + 3) === T_WATER;
@@ -13244,7 +13380,6 @@ function provIcon(ctx, s, T, done) {
     }
     R(-1, -1, 2, 2, fl); R(-1, -2, 1, 1, '#f5c04a'); R(5, -1, 2, 2, '#8a2a20');
   }
-  else if (k === 'merchant') { const awn = pick(1, ['#c9a25a', '#b93a2e', '#2f6db8', '#7a2a8a']); R(-6, -2, 7, 4, '#8a6a4a'); R(-7, -4, 3, 3, '#8a6a4a'); R(-5, 2, 1, 2, '#5a4326'); R(-1, 2, 1, 2, '#5a4326'); R(-4, -5, 5, 3, awn); R(3, -5, 3, 6, pick(2, ['#7a2a8a', '#3f7a5a', '#a8763a'])); R(3, -8, 3, 3, '#d9a57c'); if (v(3) > 0.5) { R(7, 0, 3, 3, '#b8703c'); R(8, -1, 1, 1, '#b8703c'); } }
   else if (k === 'quarry') {                 // a quarry worked by chained men: the cut face in two steps, blocks on the floor, a hoist, and the overseer's post
     R(-10, 5, 21, 2, 'rgba(0,0,0,.2)'); R(-10, 1, 20, 5, 'rgba(232,226,208,.5)');
     R(-9, -9, 18, 5, '#cfc5a8'); R(-9, -9, 18, 1, '#f1ead6'); R(-9, -5, 18, 1, '#9c9278'); R(3, -8, 6, 3, '#b9ae90'); for (const c of [-5, -1, 4]) R(c, -8, 1, 3, '#9c9278');
@@ -13299,7 +13434,7 @@ function provIcon(ctx, s, T, done) {
     const flag = (ox, oy, c) => { R(ox, oy + wv, 3, 3, c); R(ox + 3, oy + 1 - wv, 2, 2, shade(c, 0.85)); };
     // ---- what every site of a kind has in common: how dangerous it is, the country it lies in, the hour, who is there ----
     const reg = wildRegion(s.x, s.y), nightNow = typeof provDark === 'function' ? provDark() : 0, lit2 = nightNow > 0.3;
-    const hostile2 = k === 'slavers' || k === 'chief' || k === 'bounty', homely2 = ['deserter', 'master', 'merchant'].includes(k) || !['lair', 'slavers', 'chief', 'bounty', 'battlefield', 'barrow', 'vow', 'quarry', 'cache', 'herb'].includes(k) && !k.startsWith('errand');
+    const hostile2 = k === 'slavers' || k === 'chief' || k === 'bounty', homely2 = ['deserter', 'master'].includes(k) || !['lair', 'slavers', 'chief', 'bounty', 'battlefield', 'barrow', 'vow', 'quarry', 'cache', 'herb'].includes(k) && !k.startsWith('errand');
     const glowAt = (ox, oy, r) => provGlow(ctx, s.x + (flip ? -ox : ox), s.y + oy, r, '255,170,80', 0.07);
     const dayK = clamp((0.36 - nightNow) / 0.22, 0, 1), byDay = f => { if (dayK <= 0) return; const was = ctx.globalAlpha; ctx.globalAlpha = was * dayK; f(); ctx.globalAlpha = was; };      // (whoever is about by day: lost in the dusk by degrees, as at the landmarks)
     const fig = (ox, oy, tunic, spear) => { R(ox, oy + 1, 3, 1, 'rgba(0,0,0,.22)'); R(ox, oy - 5, 2, 2, '#d9a57c'); R(ox, oy - 6, 2, 1, '#3a2a1c'); R(ox, oy - 3, 2, 3, tunic); R(ox, oy, 1, 1, '#3a2a1c'); R(ox + 1, oy, 1, 1, '#3a2a1c'); if (spear) { R(ox + 2, oy - 8, 1, 9, '#6b4f2c'); R(ox + 2, oy - 9, 1, 1, '#c1c7cc'); } };
@@ -13330,7 +13465,6 @@ function provIcon(ctx, s, T, done) {
       for (const px of [-14, -12, -10, 10, 12, 14]) R(px, -3 + Math.abs(Math.abs(px) - 12), 1, 4, '#6b4f2c'); R(-14, -1, 5, 1, '#8a6a3a'); R(10, -1, 5, 1, '#8a6a3a');
       byDay(() => fig(beat(-11, -5, 0.05), 7, ['#8a6a4a', '#5a6a8a', '#8a4a3a', '#b8a888'][Math.floor(v(72) * 4)]));
       if (lit2) { R(-3, 1, 1, 1, '#f5c04a'); glowAt(0, 1, 9); }
-      if (k === 'merchant') { fig(-9, 5, '#7a2a8a'); R(2, 3, 2, 2, '#c9a21e'); R(5, 4, 2, 1, '#b93a2e'); }
     }
     // ---- more of the place the greater it is: tents beyond the first, cots beyond the two, columns beyond the wall ----
     if (k === 'slavers' || k === 'chief') {
@@ -13352,8 +13486,6 @@ function provIcon(ctx, s, T, done) {
       if (k === 'bounty') { for (let q = 0; q < 3; q++) R(9 + q * 2 - (q === 2 ? 3 : 0), 5 - (q === 2 ? 2 : 0), 2, 2, '#efe8d8'); R(-12, 1, 1, 8, '#5a4326'); R(-14, 1, 5, 3, '#d8c9a0'); R(-13, 2, 3, 1, '#8a2a20'); }      // skulls, and the notice of what is offered for him
     } else if (k === 'quarry') {
       const cg = beat(-9, 3, 0.03); for (let q = 0; q < 3; q++) { fig(cg + q * 4, 9, '#8a7a66'); if (q) R(cg + q * 4 - 2, 8, 2, 1, '#3a3a3a'); } R(12, 6, 7, 4, '#6b4f2c'); R(13, 3, 5, 3, '#f1ead6'); R(13, 3, 5, 1, '#ffffff'); R(13, 10, 2, 2, '#3a2a1c'); R(17, 10, 2, 2, '#3a2a1c');      // men in a chain, and a wagon loaded
-    } else if (k === 'merchant') {
-      R(8, 6, 9, 4, '#8a2a20'); R(8, 6, 9, 1, '#b93a2e'); for (let q = 0; q < 4; q++) R(9 + q * 2, 7 + (q % 2), 1, 1, ['#e8b545', '#f1ead8', '#3f7a5a', '#c9a21e'][q]); byDay(() => { fig(beat(18, 13, 0.03), 10, '#5a6a8a'); fig(6, 11, '#8a6a4a'); });      // his goods laid out on a cloth, and somebody looking
     } else if (k === 'deserter') {
       R(-16, -4, 1, 11, '#6b4f2c'); R(-17, -1, 3, 4, '#a8261c'); R(-17, -1, 3, 1, '#c9a21e'); R(-17, -5, 3, 1, '#6b4f2c'); R(13, 2, 1, 7, '#c1c7cc'); R(12, 3, 3, 1, '#8a6a3a'); R(15, 6, 4, 3, '#8f8a84'); R(15, 6, 4, 1, '#c1c7cc');      // the post he still practises at, his sword in the ground, his helmet on a stone
     } else if (k === 'master') {
@@ -13381,7 +13513,6 @@ function provIcon(ctx, s, T, done) {
     else if (k === 'battlefield') { flag(0, -10, '#7e241c'); R(-8, 3, 4, 1, '#efe8d8'); R(4, 4, 3, 1, '#c1c7cc'); R(-3, 3, 1, 2, '#5a4326'); const hp = Math.floor(T * 0.5 + sd) % 2; R(6 + hp * 2, -5, 2, 1, '#1c1310'); R(-6, -8, 2, 1, '#1c1310'); }
     else if (k === 'barrow') { for (let i = 1; i < 6; i += 2) R(-7 + i, -1 - i, 6, 1, '#86a85a'); R(4, -4, 4, 4, 'rgba(0,0,0,.14)'); R(-3, -1, 1, 4, '#c9c3ae'); R(2, -1, 1, 4, '#8f8876'); R(-5, -4, 1, 1, '#f4f4f0'); R(5, -2, 1, 1, '#f2e6a0'); R(-1, -8, 2, 3, '#a8a290'); R(-1, -8, 1, 3, '#cfc9b6'); }
     else if (k === 'vow') { R(-7, 3, 14, 1, '#b5af9b'); R(-6, -7, 12, 1, '#f0ead8'); R(3, -5, 3, 6, 'rgba(0,0,0,.10)'); R(-1, -1 - fl, 2, 1 + fl, '#f5c04a'); R(-8, 1, 2, 3, '#b8703c'); R(-8, 1, 2, 1, '#d08a54'); R(7, 2, 2, 2, '#b8703c'); R(-4, 4, 2, 1, '#c23b2e'); R(2, 4, 2, 1, '#f2e6a0'); }      // the lamp alight, jars and flowers left on the step
-    else if (k === 'merchant') { R(-4, -5, 1, 3, '#f1ead8'); R(-2, -5, 1, 3, '#f1ead8'); R(0, -5, 1, 3, '#f1ead8'); R(-7 + wv, -5, 1, 1, '#6f5a48'); flag(6, -9, '#c9a21e'); R(6, -9, 1, 10, '#5a4326'); R(-1, 3, 3, 2, '#b8703c'); R(3, 3, 2, 2, '#7a5a34'); }      // the awning in stripes, the mule's ear, his pennant
     else if (k === 'quarry') { const hit = Math.sin(T * 4.5 + sd) > 0.3; R(-4, hit ? 0 : -2, 1, 2, '#8f8a84'); if (hit) R(-2, -1, 1, 1, '#ffffff'); for (let i = 0; i < 2; i++) { const q = (T * 0.2 + i / 2) % 1; ctx.globalAlpha = 0.3 * (1 - q); R(-3 + i * 5, 0 - Math.round(q * 8), 3, 2, '#f4f0e4'); } ctx.globalAlpha = 1; }
     else if (k === 'cache') { R(-5, 3, 10, 2, '#7a5a34'); R(-5, 3, 10, 1, '#94703f'); R(-2, 1, 4, 2, '#8a8478'); R(-2, 1, 4, 1, '#a39c88'); R(6, -4, 1, 8, '#6b4f2c'); R(5, 3, 3, 2, '#8f8a84'); }      // turned earth, a stone set on it, and a spade left standing
     else if (k === 'herb') { R(-5 + wv, -6, 2, 1, '#9fd88a'); R(2 - wv, -7, 2, 1, '#9fd88a'); R(-6, 3, 3, 2, '#5f9a4a'); R(4, 2, 3, 2, '#5f9a4a'); R(-5, 2, 1, 1, '#e8a0c0'); R(5, 1, 1, 1, '#f2e6a0'); R(-1, -9, 2, 1, '#e8f4c8'); }
@@ -14394,7 +14525,7 @@ function drawProvince(cv, T) {
   // the smoke of a place stands up over it and can be seen a long way: thin and pale from a hearth, thick and dark
   // from the fires of a camp, and the more men in the camp the higher it goes
   for (const s of sites) { if (!inView(s.x, s.y, 80) || !wildSeen(s.x, s.y) || !siteShown(s) || siteDone(s)) continue;
-    const host = s.kind === 'camp' || s.kind === 'chief' || s.kind === 'slavers', home = ['deserter', 'master', 'merchant'].includes(s.kind);
+    const host = s.kind === 'camp' || s.kind === 'chief' || s.kind === 'slavers', home = ['deserter', 'master'].includes(s.kind);
     if (!host && !home) continue;
     const n = host ? 4 + (s.tier || 1) : 3, rise = host ? 30 + (s.tier || 1) * 7 : 24, lean = Math.sin(T * 0.13 + s.x) * 5 + 6;
     for (let i = 0; i < n; i++) { const q = (T * 0.2 + i / n + s.x * 0.01) % 1; ctx.globalAlpha = (host ? 0.5 : 0.42) * (1 - q); R(s.x + Math.sin(q * 5 + i) * 3 + q * lean, s.y - 6 - q * rise, 3 + Math.round(q * (host ? 6 : 3)), 2 + Math.round(q * (host ? 4 : 2)), host ? '#a8a49c' : '#dcd8d0'); } ctx.globalAlpha = 1; }
