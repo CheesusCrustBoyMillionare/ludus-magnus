@@ -6760,6 +6760,126 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Reaver holds: the keep faces west in both countries and only the masonry and stable take snow above the wall', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit;
+  try {
+    prov.lit = null;
+    for (const [x, y, stone] of [[1945, 455, '#cdb5a8'], [2195, 1305, '#a3b495']]) {
+      for (const flip of [false, true]) {
+        const dots = new Map(), at = (i, j) => dots.get(i + j * 80);
+        const R = (i, j, w, h, c) => {
+          const left = flip ? -i - w : i;
+          assert(left >= -18 && left + w <= 36 && j >= -19 && j + h <= 7 && w > 0 && h > 0);
+          for (let r = j; r < j + h; r++) for (let k = left; k < left + w; k++) dots.set(k + r * 80, c);
+        };
+        provReaversHold({}, { x, y }, R, R, 0, () => 0.5, 1, false, flip);
+        assert(at(-18, -19) === stone && at(-6, -19) === stone && at(-13, -10) === '#211b27');
+        assert(at(25, -11) === '#401f21' && !at(25, -8) && !at(11, -10) && !at(0, -10));
+      }
+    }
+  } finally { prov.lit = lit; }
+}));
+
+test('Reaver holds: the forked flag lifts clear of the tower and stays west of the quest mark', () => drawingGame()(function () {
+  const gust = prov.gustNow, tips = new Set();
+  try {
+    prov.gustNow = 1;
+    for (let i = 0; i < 180; i++) {
+      let last = -25, edges = 0, eyes = 0;
+      provBlackFlag((x, y, w, h, c) => {
+        assert(x >= -18 && x + w <= -6 && y >= -27 && y + h <= -19);
+        if (c === '#554359') {
+          assert(Math.abs(y - last) <= 1);
+          if (x === -7) tips.add(y);
+          last = y;
+        }
+        if (c === '#8a2929') { assert(y === last + 3); edges++; }
+        if (c === '#201927') { assert(y === -23); eyes++; }
+      }, { x: 1945, y: 455 }, i / 20);
+      assert(edges === 3 && eyes === 2);
+    }
+    assert(tips.size > 1);
+  } finally { prov.gustNow = gust; }
+}));
+
+test('Reaver holds: Blackmere has piles and the night lights follow the gate, patrol and windows', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit, dark = provDark, lamps = new Set();
+  try {
+    for (const s of [{ x: 1945, y: 455 }, { x: 2195, y: 1305 }]) for (const night of [false, true]) {
+      provDark = () => night ? 0.85 : 0;
+      for (let i = 0; i < 90; i++) {
+        let piles = 0, rocks = 0, skulls = 0, torch;
+        const R = (x, y, w, h, c) => {
+          if (c === '#75b4a7') piles++;
+          if (c === '#d0bba4') rocks++;
+          if (c === '#fff6d0') skulls++;
+          if (c === '#ffd957') torch = x;
+          if (x === -13 && y === -10) lamps.add(c);
+        };
+        prov.lit = [];
+        provReaversHold({ globalAlpha: 1, fillRect() {} }, s, R, R, 0, () => 0.3, i / 10, false, false);
+        assert(skulls === 3 && (s.x === 1945 ? rocks && !piles : piles && !rocks));
+        if (!night) { assert(!prov.lit.length); continue; }
+        assert(prov.lit.length === 12 && prov.lit[0] === s.x - 7 && prov.lit[3] === s.x + 7);
+        assert(prov.lit[6] === s.x + torch && prov.lit[9] === s.x - 10 && prov.lit[10] === s.y - 10);
+      }
+    }
+    assert(lamps.has('#fff3a5') && lamps.has('#ffb03a'));
+  } finally { prov.lit = lit; provDark = dark; }
+}));
+
+test('Reaver holds: the flag falls, both windows go dark and a crow lands on the cold keep', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), s = { id: 's3', x: 1945, y: 455 }, lit = prov.lit;
+  G.day = 14;
+  try {
+    for (const still of [false, true]) for (let age = 0; age <= 5; age++) {
+      let flag = 0, windows = 0, coal = 0, smoke = 0, crow = 0;
+      const F = (x, y, w, h, c) => {
+        if (c === '#1c1824') { assert(y === -2 && x < -20); flag++; }
+        if (c === '#130e17' && y === -10) windows++;
+        if (c === '#ffca50' || c === '#da5c23') coal++;
+        if (c.startsWith('rgba(80,69,65,')) smoke++;
+        if (c === '#191720') { assert(y + h <= -12); crow++; }
+      };
+      M.done[s.id] = G.day - age;
+      prov.lit = still ? null : [];
+      provReaversHold({}, s, () => assert(false), F, 0, () => 0.4, 2, true, false);
+      assert(flag === 1 && windows === 2 && (still || !prov.lit.length));
+      assert(coal === (!still && age < 2 ? 3 : 0) && smoke === (!still && age < 4 ? 3 : 0));
+      assert(!!crow === (!still && age >= 4));
+    }
+  } finally { prov.lit = lit; }
+}));
+
+test('Reaver holds: only tier five camps use the marker at all six sites before and after clearing', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), old = M.seed, draw = provReaversHold, sites = new Set();
+  const ctx = { globalAlpha: 1, fillRect() {} };
+  let shown;
+  provReaversHold = (...a) => { shown = a[7]; draw(...a); };
+  try {
+    for (let seed = 1; seed <= 8; seed++) {
+      M.seed = seed;
+      for (const s of wildSites()) if (s.kind === 'lair' || s.kind === 'camp') {
+        const camp = s.kind === 'camp' && s.tier === 5;
+        shown = null;
+        provIcon(ctx, s, 7, siteDone(s));
+        assert(shown === (camp ? siteDone(s) : null), s.name);
+        if (camp && !sites.has(s.id)) {
+          assert(s.name === SITE_NAMES.camp[4] && !shown);
+          sites.add(s.id); siteFinish(s.id);
+          provIcon(ctx, s, 7, siteDone(s));
+          assert(shown === true);
+        }
+      }
+    }
+    assert(sites.size === 6);
+  } finally { M.seed = old; provReaversHold = draw; }
+}));
+
 test('Deserter forts: the snow and ink follow the towers, arch and stable roof in each country', () => drawingGame()(function () {
   newGame();
   const lit = prov.lit;
