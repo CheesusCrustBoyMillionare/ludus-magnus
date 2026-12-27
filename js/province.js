@@ -10637,12 +10637,12 @@ function provVisit(R, x, y, gone, k = 1) {
   S(-4, -2, 9, 5, dark); S(-3, -3, 7, 7, gone ? '#4c423f' : '#722620');
   for (const [i, j] of [[-3, -1], [-2, 0], [-1, 1], [0, 0], [1, -1], [2, -2], [3, -3]]) S(i, j, 1, 2, gone ? '#eee5cf' : '#fff19b');
 }
-// Leave room for the hives on the right and the soldier's pennant.
+// Keep the seal clear of the hives, the pennant and the open chest.
 // On the chart the check is three times as large.
 function provSiteSeal(ctx, R, s, chart) {
   let dx = chart ? 30 : 15, dy = chart ? 23 : 4;
-  if (s.kind === 'master' || s.kind === 'deserter') {
-    dx = s.kind === 'master' ? (chart ? 50 : 20) : (chart ? -37 : -18);
+  if (s.kind === 'master' || s.kind === 'battlefield' || s.kind === 'deserter') {
+    dx = s.kind === 'deserter' ? (chart ? -37 : -18) : (chart ? 50 : 20);
     dy = chart ? 45 : 17;
   }
   if (!chart) provDry(ctx, s.x + dx - 5, s.y - dy - 5, 11, 11);
@@ -11090,11 +11090,24 @@ function provBurntVilla(ctx, R, sd, v, T, done, flip, region) {
   provRuinAir(ctx, P, sd, v, T, done, 2, 0);
 }
 // A shade crosses the ground at night where the dead lie.
-function provWanderingDead(ctx, R, sd, T) {
-  const u = (T * 0.05 + sd) % 2, f = u < 1 ? u : 2 - u, gx = -10 + Math.round(f * 20);
-  const alpha = ctx.globalAlpha;
-  ctx.globalAlpha = alpha * (0.2 + 0.14 * Math.sin(T * 1.7 + sd));
+function provWanderingDead(ctx, R, sd, T, field) {
+  const u = (T * (field ? 0.12 : 0.05) + sd) % 2, f = u < 1 ? u : 2 - u;
+  const gx = field ? 21 + Math.round(f * 7) : -10 + Math.round(f * 20);
+  const alpha = ctx.globalAlpha, pulse = Math.sin(T * 1.7 + sd);
+  // On the field the shade keeps watch over the open pit.
+  if (field) provGlow(ctx, field.x + gx, field.y, 11, '88,194,255', 0.1 + 0.04 * pulse);
+  ctx.globalAlpha = alpha * ((field ? 0.42 : 0.2) + 0.14 * pulse);
   R(gx, -2, 2, 2, '#dfeaff'); R(gx - 1, 0, 4, 4, '#cfe0ff'); R(gx, 4, 2, 2, '#b8ccf0');
+  if (field) {
+    // One of the Seventeenth still carries his shield and spear.
+    const d = u < 1 ? 1 : -1;
+    ctx.globalAlpha = alpha * (0.72 + 0.16 * pulse);
+    R(gx - 1, -4, 4, 2, '#c2f5ff'); R(gx, -5, 2, 1, '#97d8ff');
+    R(gx + (d > 0 ? 1 : 0), -2, 1, 1, '#edffff');
+    R(gx + 4 * d, -6, 1, 11, '#94dfff'); R(gx + 4 * d, -7, 1, 2, '#d7ffff');
+    R(gx - 2 * d - 1, 0, 4, 5, '#80cafa'); R(gx - 2 * d, 1, 2, 2, '#ebffff');
+    R(gx + (d > 0 ? 1 : -3), 0, 4, 1, '#d1faff');
+  }
   ctx.globalAlpha = alpha;
 }
 
@@ -13888,6 +13901,147 @@ function provSoldierSite(ctx, s, R, sd, v, T, done, flip) {
   ctx.globalAlpha = was;
 }
 
+// The eagle is gone. The number of the legion can still be read
+// on a scrap of red cloth hung from a broken crossbar.
+function provLegionCloth(L, s, t) {
+  L(-2, -13, 3, 18, '#46271c'); L(-2, -12, 1, 16, '#896541');
+  L(-9, -12, 17, 2, '#472119'); L(-8, -12, 15, 1, '#e99637');
+  for (const x of [-9, 6]) {
+    L(x, -12, 2, 2, '#ffda6b'); L(x, -12, 1, 1, '#fffab6');
+  }
+  if (prov.lit === null) return;
+  L(-8, -10, 15, 8, '#73162a'); L(-7, -10, 12, 7, '#af2024');
+  L(-7, -10, 3, 7, '#ce3127'); L(3, -10, 2, 7, '#951826');
+  L(-7, -10, 13, 1, '#fe7c33');
+  // XVII in worn gold thread. The top is sewn fast and only
+  // the torn ends below the stitching move in the wind.
+  const gold = '#ffdf77';
+  for (const x of [-7, -5]) { L(x, -9, 1, 2, gold); L(x, -6, 1, 2, gold); }
+  L(-6, -7, 1, 1, gold);
+  for (const d of [-1, 1]) { L(-1 + d * 2, -9, 1, 2, gold); L(-1 + d, -7, 1, 2, gold); }
+  L(-1, -5, 1, 1, gold); L(3, -9, 1, 5, gold); L(5, -9, 1, 5, gold);
+  const wind = sceneLeanOf(t, s.x, { gust: prov.gustNow || 0 });
+  for (const [x, w, len] of [[-8, 3, 4], [-5, 2, 2], [-2, 4, 3], [3, 2, 2], [5, 2, 4]]) {
+    for (let j = 0; j < len; j++) {
+      const dx = Math.round(j * (wind + Math.sin(t * 4 + x * 0.4 - j * 0.6)) * 0.25);
+      L(x + dx, j - 3, w - (j === len - 1 ? 1 : 0), 1, x < -2 ? '#b22321' : '#821929');
+    }
+  }
+}
+
+// Two broken shafts behind a split shield. A crow walks the
+// length of the fallen capital above the bones in the grass.
+function provLegionStones(L, F) {
+  for (let j = 0; j < 15; j++) {
+    const x = -25 - Math.round(j * 0.38);
+    L(x, 2 - j, 2, 1, '#502b1c'); L(x, 2 - j, 1, 1, '#b6794a');
+    if (j < 9) L(-26 + Math.round(j * 0.52), 2 - j, 2, 1, '#6e4024');
+  }
+  L(-32, -14, 3, 3, '#70818a'); L(-32, -15, 1, 3, '#e4e6dc'); L(-22, -7, 1, 2, '#e6b96e');
+  L(-30, -4, 10, 10, '#46201a'); L(-29, -5, 8, 11, '#df9337');
+  L(-29, -3, 8, 8, '#932025'); L(-29, -3, 4, 7, '#c53a22');
+  L(-27, -1, 4, 4, '#5f2f26'); L(-27, -1, 3, 3, '#b47029'); L(-27, -1, 2, 1, '#ffe977');
+  L(-29, -3, 2, 1, '#ffbe52'); L(-28, -2, 1, 1, '#ffbe52'); L(-24, 3, 2, 1, '#d89232');
+  L(-23, -5, 2, 3, '#45231e'); L(-24, -3, 1, 2, '#57241c'); L(-28, 4, 2, 2, '#60331e');
+  L(-18, -3, 7, 8, '#6e6053'); L(-17, -3, 4, 7, '#b9b099'); L(-17, -3, 1, 5, '#ece4c6');
+  L(-19, -5, 10, 3, '#7d7263'); L(-19, -5, 10, 1, '#efe6cc'); L(-19, -4, 7, 1, '#c9c2aa');
+  L(-16, -5, 1, 2, '#968a7a'); L(-15, -4, 1, 2, '#968a7a');
+  // The skull and the ribs lying out from it.
+  F(-19, 1, 6, 5, '#3e2920'); F(-19, 1, 6, 3, '#e6d6ad'); F(-18, 0, 4, 2, '#fff7d1');
+  F(-18, 2, 2, 2, '#43251e'); F(-15, 2, 1, 2, '#43251e'); F(-17, 4, 3, 2, '#f9e5b8');
+  F(-12, 3, 8, 3, '#473427'); F(-12, 3, 8, 1, '#e9cfa4');
+  for (let i = 0; i < 3; i++) {
+    F(-11 + i * 2, 2, 1, 4, '#ffefc7'); F(-10 + i * 2, 5, 1, 1, '#cbab7e');
+  }
+}
+
+// A centurion's helmet with the crest stripped off it sits on
+// the chest. The party finds it when it scatters the scavengers.
+function provLegionLoot(L, gone) {
+  L(8, 1, 9, 5, '#48261c'); L(9, 3, 7, 2, '#98532e');
+  for (const x of [9, 15]) L(x, 2, 1, 4, '#dc993e');
+  if (gone) {
+    L(8, -2, 9, 4, '#60341f'); L(9, -1, 7, 2, '#bc7a3a');
+    L(8, 1, 9, 2, '#d4974e'); L(9, 1, 7, 2, '#21171d');
+    return;
+  }
+  L(8, 1, 9, 1, '#e0a354'); L(12, 2, 2, 2, '#ffca55');
+  L(9, -5, 7, 6, '#33232a'); L(10, -6, 5, 4, '#a4622b'); L(10, -5, 3, 3, '#ea9725');
+  L(11, -7, 3, 1, '#553628'); L(11, -6, 2, 1, '#fff3a2'); L(10, -5, 1, 2, '#ffd36c');
+  L(8, -3, 9, 1, '#ffdf70'); L(9, -2, 2, 3, '#ffbc46'); L(15, -2, 1, 3, '#d69437');
+  L(12, -2, 1, 2, '#ecc172'); L(9, 0, 1, 1, '#9c5625');
+}
+
+// He drives the spade into the pit, levers it up and throws
+// the earth onto the lip nearest the chest.
+function provScavenger(L, t) {
+  const u = t % 3, drive = clamp((u - 0.45) / 0.45, 0, 1), lift = clamp((u - 1.25) / 0.7, 0, 1);
+  const down = drive * (1 - lift), bend = Math.round(3 * down);
+  const skin = '#d98951', boot = '#332022', coat = '#435064';
+  L(23, 5, 9, 2, 'rgba(35,22,21,.48)');
+  for (const x of [25, 29]) {
+    L(x, 2, 2, 3, skin); L(x - 1, 5, 3, 1, boot);
+  }
+  L(24, 0, 7, 3, coat); L(25, 1, 2, 2, '#788698'); L(24, 0, 7, 1, '#492523');
+  L(24 - bend, -5 + bend, 6 + bend, 5 - bend, coat); L(25 - bend, -5 + bend, 4, 2, '#808994');
+  const x = 23 - bend, y = -9 + bend;
+  L(x, y, 6, 5, boot); L(x, y + 1, 4, 3, '#f4ac6c'); L(x + 1, y + 2, 1, 1, boot);
+  L(x, y - 1, 5, 1, '#c64a24'); L(x - 1, y, 7, 1, '#e87138'); L(x + 5, y + 1, 2, 2, '#982328');
+  const scoop = lift * (1 - clamp((u - 2) / 0.65, 0, 1));
+  const bx = 20 - Math.round(2 * scoop), by = 3 + bend - Math.round(4 * scoop);
+  for (let i = 0; i < 7; i++) {
+    const sx = bx + Math.round(i * (0.45 + 0.36 * scoop)), sy = by - 1 - Math.round(i * (1 - 0.46 * scoop));
+    L(sx, sy, 2, 2, '#5c321e'); L(sx, sy, 1, 1, '#e9a055');
+  }
+  L(bx - 1, by - 2, 3, 3, '#33313b'); L(bx - 1, by - 2, 2, 2, '#8496a1'); L(bx - 1, by, 3, 1, '#ede2bf');
+  L(22, -3 + bend, 4, 2, skin); L(22, -3 + bend, 2, 1, '#ffc078');
+  L(21, -1 + bend - Math.round(2 * scoop), 2, 2, skin);
+  if (u >= 1.35 && u < 2.34) {
+    const f = clamp((u - 1.95) / 0.39, 0, 1);
+    const a = f ? 17 : bx - 1, b = f ? -3 + Math.round(f * (17 * f - 11)) : by - 2;
+    L(a, b, 3, 2, '#643624'); L(a, b, 2, 1, prov.rainy ? '#955730' : '#d8964b');
+    if (f) L(a + 3, b - 1, 1, 1, '#ab6536');
+  }
+}
+
+function provLegionField(ctx, s, R, G2, sd, T, gone, flip) {
+  // Keep the legion number the right way round. The bones and
+  // the grass keep their colour when the old gear goes grey.
+  const L = (x, y, w, h, c) => R(flip ? -x - w : x, y, w, h, c);
+  const F = gone ? (x, y, w, h, c) => G2(flip ? -x - w : x, y, w, h, c) : L;
+  const still = prov.lit === null, t = T + sd * 0.17;
+  if (!still) {
+    for (let j = 0; j < 9; j++) {
+      const cut = Math.round((j - 4) ** 2 * 0.45);
+      F(-34 + cut, j - 2, 68 - cut * 2, 1, j < 4 ? 'rgba(64,42,22,.4)' : 'rgba(176,139,84,.52)');
+    }
+    F(-31, 4, 62, 3, 'rgba(44,24,19,.48)');
+  }
+  provLegionStones(L, F);
+  provLegionCloth(L, s, t);
+  provLegionLoot(L, gone);
+  // The fresh earth round the pit is still bare in the snow.
+  L(17, 4, 8, 3, '#4f331e'); L(18, 4, 6, 2, '#291a1a'); L(17, 3, 3, 2, '#4f331e');
+  L(16, 4, 3, 1, '#7f6039'); L(-4, 4, 9, 2, '#86705c'); L(-3, 3, 4, 2, '#d0c2a6');
+  L(1, 4, 4, 1, '#f1e7ce'); L(3, 2, 3, 2, '#ad9e90');
+  if (still) return;
+  const grass = ['#99bc4c', '#d1bb54', '#cf833b', '#b49f78'][prov.landSe] || '#99bc4c';
+  const wind = sceneLeanOf(t, s.x, { gust: prov.gustNow || 0 });
+  for (const x of (gone ? [-33, -29, -22, -5, 4, 7, 16, 20, 25, 30] : [-33, -29, -22, -5, 4, 7, 31])) {
+    const h = 2 + Math.abs(x % 3), lean = Math.round(wind + Math.sin(t * 2 + x) * 0.65);
+    F(x - 1, 5, 4, 2, '#475126'); F(x, 6 - h, 1, h, '#778532');
+    F(x + lean, 5 - h, 1, 2, grass); F(x + 1, 4, 1, 2, grass);
+  }
+  const dark = provDark(), day = clamp((0.36 - dark) / 0.22, 0, 1), alpha = ctx.globalAlpha;
+  if (day) {
+    ctx.globalAlpha = alpha * day;
+    provCarrionCrow((x, y, w, h, c) => F(x - 12, y, w, h, c), t % 8, false);
+    if (!gone) provScavenger(L, t);
+    ctx.globalAlpha = alpha;
+  }
+  if (!gone && dark > 0.3) provWanderingDead(ctx, L, sd, T, s);
+}
+
 function provIcon(ctx, s, T, done) {
   const gone = done && SITE_GONE.includes(s.kind);
   // each place has a number of its own, from its name: it decides which way the picture faces and how it is tinted
@@ -13901,12 +14055,13 @@ function provIcon(ctx, s, T, done) {
   if (s.kind === 'quarry') return provQuarrySite(ctx, s, R, T, flip);
   if (s.kind === 'master') return provMasterSite(ctx, s, R, sd, v, T, done, flip);
   if (s.kind === 'deserter') return provSoldierSite(ctx, s, R, sd, v, T, done, flip);
+  if (s.kind === 'battlefield') return provLegionField(ctx, s, R, G2, sd, T, gone, flip);
   if (s.kind === 'slavers') return provSlaversCamp(ctx, s, R, G2, T, gone, flip);
   const hut = (ox, oy) => { R(ox - 4, oy - 3, 8, 5, '#d9c9a0'); R(ox - 4, oy - 3, 1, 5, '#eadcb6'); R(ox + 2, oy - 3, 2, 5, '#b8a67c'); R(ox - 4, oy + 1, 8, 1, '#b8a67c'); R(ox - 5, oy - 6, 10, 3, '#8a5a32'); R(ox - 4, oy - 7, 8, 1, '#a8703c'); R(ox + 1, oy - 6, 4, 3, '#6f4424'); R(ox - 5, oy - 3, 10, 1, '#5e3a1e'); R(ox - 1, oy - 1, 2, 3, '#3a2416'); R(ox - 1, oy - 2, 2, 1, '#8a6a3a'); R(ox - 3, oy - 1, 1, 1, '#3a2a1c'); R(ox + 2, oy - 9, 2, 3, '#8a8478'); R(ox + 2, oy - 9, 2, 1, '#a39c88'); };      // a wall with a light and a dark end, a roof with a ridge, a door under its lintel, a window, a chimney
   const tent = (ox, oy, c) => { for (let i = 0; i < 6; i++) { R(ox - i, oy - 6 + i, i * 2 + 1, 1, i % 4 < 2 ? c : shade(c, 0.9)); if (i) R(ox + 1, oy - 6 + i, i, 1, shade(c, 0.76)); } R(ox, oy - 8, 1, 2, '#3a2a1c'); R(ox - 1, oy - 2, 2, 3, '#2a1d12'); R(ox - 2, oy - 2, 1, 3, shade(c, 1.15)); R(ox - 7, oy, 1, 1, '#c9b890'); R(ox + 7, oy, 1, 1, '#c9b890'); };      // the pole through its peak, one side in shade, the flap tied back, and its pegs
   const seaCave = s.kind === 'lair' && s.tier === 3 && wildTile(s.x - 8, s.y + 3) === T_WATER;
   const pier = s.kind === 'camp' && s.tier === 3 && wildTile(s.x - 8, s.y + 3) === T_WATER;
-  if (!gone && !seaCave && !pier) { const kk = s.kind, gc = kk === 'camp' || kk === 'chief' || kk === 'bounty' ? '120,96,60' : kk === 'lair' ? '70,58,34' : kk === 'ruin' || kk === 'battlefield' || kk === 'shrine' || kk === 'vow' ? '200,192,170' : '150,126,82';
+  if (!gone && !seaCave && !pier) { const kk = s.kind, gc = kk === 'camp' || kk === 'chief' || kk === 'bounty' ? '120,96,60' : kk === 'lair' ? '70,58,34' : kk === 'ruin' || kk === 'shrine' || kk === 'vow' ? '200,192,170' : '150,126,82';
     const bare = prov.landSe === 3 ? 1 - 0.75 * Math.min(1, (prov.white || 0) * 1.5) : 1;      // (under snow the ground about it is white with the rest: only a little of it shows, where it is walked on)
     const rg0 = wildRegion(s.x, s.y), gc2 = rg0 === 'The Salt Shore' ? '226,208,156' : rg0 === 'The High Fells' ? '226,230,238' : rg0 === 'Blackmere' ? '52,76,66' : rg0 === 'The Quarry Hills' && gc === '150,126,82' ? '206,196,168' : gc;
     if (!['cache', 'herb'].includes(kk) && !kk.startsWith('errand') && kk !== 'tale' && kk !== 'vault') for (let dy = -6; dy <= 6; dy++) { const w = Math.round(20 * Math.sqrt(1 - (dy * dy) / 43)); R(-w, 3 + dy, w * 2, 1, `rgba(${gc2},${(0.16 * bare).toFixed(3)})`); }
@@ -13946,7 +14101,6 @@ function provIcon(ctx, s, T, done) {
     if (tr === 4) return provSealedTomb(ctx, R, sd, v, T, done, flip, wildRegion(s.x, s.y));
     return provWarlordTomb(ctx, R, sd, v, T, done, flip, wildRegion(s.x, s.y), wildTile(s.x, s.y) === T_MARSH);
   }
-  else if (k === 'battlefield') { R(-6, -6, 3, 9, '#c9c3ae'); R(-7, -7, 5, 1, '#e4dfcd'); R(1, -2, 3, 5, '#c9c3ae'); R(5, -4, 3, 7, '#b5af9b'); R(-2, 2, 6, 2, '#b5af9b'); R(-1, -10, 1, 9, '#5a4326'); R(0, -10, 4, 3, '#7e241c'); R(-5, 4, 3, 1, '#efe8d8'); }
   else if (k === 'barrow') { for (let i = 0; i < 6; i++) R(-9 + i, -1 - i, 18 - i * 2, 1, i < 2 ? '#5f7f3f' : '#6f8f48'); R(-9, 0, 18, 3, '#5f7f3f'); R(-2, -1, 4, 4, '#1a1410'); R(-3, -2, 6, 1, '#c9c3ae'); for (const ox of [-11, -7, 7, 10]) R(ox, 1, 2, 4, '#a8a290'); }
   else if (k === 'shrine' || k === 'vow') return provWildShrine(ctx, s, R, sd, v, T, done, flip);
   else if (k === 'cache') { for (let i = -4; i <= 4; i++) { R(i, i, 2, 2, '#8a2a20'); R(i, -i, 2, 2, '#8a2a20'); } }
@@ -13954,7 +14108,7 @@ function provIcon(ctx, s, T, done) {
   else if (k === 'hermit') return provHermitSite(ctx, s, R, sd, v, T, done, flip);
   else hut(0, 2);
   {
-    const hostile = k === 'chief' || k === 'bounty', old = k === 'battlefield' || k === 'barrow', skip = k === 'cache' || k === 'herb';
+    const hostile = k === 'chief' || k === 'bounty', old = k === 'barrow', skip = k === 'cache' || k === 'herb';
     const P = hostile ? [
       (x, y) => { R(x, y - 4, 1, 6, '#6b4f2c'); R(x + 3, y - 4, 1, 6, '#6b4f2c'); R(x, y - 3, 4, 1, '#6b4f2c'); R(x + 1, y - 6, 1, 6, '#c1c7cc'); R(x + 2, y - 5, 1, 5, '#c1c7cc'); },      // a rack of spears
       (x, y) => { R(x + 1, y - 6, 1, 8, '#3a2a1c'); R(x, y - 8, 3, 2, '#efe8d8'); },                                                                                                  // a skull on a pole
@@ -13992,7 +14146,7 @@ function provIcon(ctx, s, T, done) {
     const flag = (ox, oy, c) => { R(ox, oy + wv, 3, 3, c); R(ox + 3, oy + 1 - wv, 2, 2, shade(c, 0.85)); };
     // ---- what every site of a kind has in common: how dangerous it is, the country it lies in, the hour, who is there ----
     const reg = wildRegion(s.x, s.y), nightNow = typeof provDark === 'function' ? provDark() : 0, lit2 = nightNow > 0.3;
-    const hostile2 = k === 'chief' || k === 'bounty', homely2 = !['lair', 'chief', 'bounty', 'battlefield', 'barrow', 'cache', 'herb'].includes(k) && !k.startsWith('errand');
+    const hostile2 = k === 'chief' || k === 'bounty', homely2 = !['lair', 'chief', 'bounty', 'barrow', 'cache', 'herb'].includes(k) && !k.startsWith('errand');
     const glowAt = (ox, oy, r) => provGlow(ctx, s.x + (flip ? -ox : ox), s.y + oy, r, '255,170,80', 0.07);
     const dayK = clamp((0.36 - nightNow) / 0.22, 0, 1), byDay = f => { if (dayK <= 0) return; const was = ctx.globalAlpha; ctx.globalAlpha = was * dayK; f(); ctx.globalAlpha = was; };      // (whoever is about by day: lost in the dusk by degrees, as at the landmarks)
     const fig = (ox, oy, tunic, spear) => { R(ox, oy + 1, 3, 1, 'rgba(0,0,0,.22)'); R(ox, oy - 5, 2, 2, '#d9a57c'); R(ox, oy - 6, 2, 1, '#3a2a1c'); R(ox, oy - 3, 2, 3, tunic); R(ox, oy, 1, 1, '#3a2a1c'); R(ox + 1, oy, 1, 1, '#3a2a1c'); if (spear) { R(ox + 2, oy - 8, 1, 9, '#6b4f2c'); R(ox + 2, oy - 9, 1, 1, '#c1c7cc'); } };
@@ -14008,10 +14162,10 @@ function provIcon(ctx, s, T, done) {
       // a sentry walking his beat in front of it, and at night the fires show a long way
       fig(beat(-12, 9, 0.07), 6, tr >= 4 ? '#7a2a20' : '#6a5a3a', true); if (tr >= 3) fig(beat(10, -10, 0.05), 8, '#5a4a3a', true);
       if (lit2) { glowAt(k === 'bounty' ? -8 : k === 'chief' ? 6 : 0, 2, 13); if (tr >= 4) glowAt(-11, 3, 10); }
-    } else if (k === 'battlefield' || k === 'barrow') {
+    } else if (k === 'barrow') {
       for (let q = 0; q < 1 + tr; q++) { const fx = -14 + Math.floor(v(50 + q) * 28), fy = 4 + Math.floor(v(60 + q) * 4); R(fx, fy, 3, 2, q % 2 ? '#b5af9b' : '#c9c3ae'); R(fx, fy, 3, 1, '#e4dfcd'); }      // the greater it was, the further its stones lie
       if (tr >= 4) { R(-14, -3, 2, 7, '#c9c3ae'); R(-14, -3, 1, 7, '#e4dfcd'); R(-15, -4, 4, 1, '#d9d2bd'); R(12, -1, 2, 5, '#b5af9b'); R(11, -2, 4, 1, '#c9c3ae'); }
-      if (lit2 && k !== 'battlefield' && v(70) > 0.5) { ctx.globalAlpha = 0.5 + 0.3 * Math.sin(T * 1.4 + sd); R(-1, 0, 2, 2, '#b8d8ff'); ctx.globalAlpha = 1; }                                             // and after dark, sometimes, a light in it that is not a lamp
+      if (lit2 && v(70) > 0.5) { ctx.globalAlpha = 0.5 + 0.3 * Math.sin(T * 1.4 + sd); R(-1, 0, 2, 2, '#b8d8ff'); ctx.globalAlpha = 1; }                                             // and after dark, sometimes, a light in it that is not a lamp
     } else if (homely2) {
       // people who live there: a fence round the back of it, somebody about by day, the window lit at night
       for (const px of [-14, -12, -10, 10, 12, 14]) R(px, -3 + Math.abs(Math.abs(px) - 12), 1, 4, '#6b4f2c'); R(-14, -1, 5, 1, '#8a6a3a'); R(10, -1, 5, 1, '#8a6a3a');
@@ -14038,7 +14192,7 @@ function provIcon(ctx, s, T, done) {
     } else if (k === 'herb') {
       for (let q = 0; q < 2; q++) { const an = T * 1.5 + q * 3 + sd; R(Math.round(Math.cos(an) * 6), -4 + Math.round(Math.sin(an * 1.3) * 3), 1, 1, q ? '#f4f4f0' : '#e8c040'); }
     }
-    if (lit2 && (k === 'battlefield' || k === 'barrow')) provWanderingDead(ctx, R, sd, T);
+    if (lit2 && k === 'barrow') provWanderingDead(ctx, R, sd, T);
     if (wildTile(s.x, s.y) === T_FOREST) for (const [sx2, sy2] of [[-19, 7], [17, 9], [-14, -7], [24, -2]]) { R(sx2, sy2, 3, 2, '#6b4f2c'); R(sx2, sy2, 3, 1, '#c9a763'); }      // in a wood: the stumps of what was cut to make room
     // the country it lies in shows on it
     if (reg === 'The High Fells') { for (let q = 0; q < 6; q++) R(-9 + Math.floor(v(80 + q) * 18), -9 + Math.floor(v(86 + q) * 3), 2 + Math.floor(v(92 + q) * 2), 1, '#f4f6fa'); R(-13, 5, 4, 1, '#f4f6fa'); R(9, 6, 5, 1, '#e2e8f0'); }                 // snow lying on it
@@ -14050,7 +14204,6 @@ function provIcon(ctx, s, T, done) {
     else if (reg === 'The Long Meadows') { for (let q = 0; q < 6; q++) R(-14 + Math.floor(v(138 + q) * 28), 4 + Math.floor(v(144 + q) * 4), 1, 1, ['#f2e6a0', '#f4f4f0', '#e8a0c0'][q % 3]); }
     if (k === 'chief') { for (let i = -8; i <= 7; i += 3) R(i + 1, -3, 1, 7, '#4a3620'); R(-8, 3, 17, 1, '#4a3620'); flag(0, -11, '#8a2a20'); R(-4, -2, 8, 1, '#8a6a3a'); R(-10, -6, 1, 8, '#3a2a1c'); R(-11, -8, 3, 2, '#efe8d8'); R(9, -6, 1, 8, '#3a2a1c'); R(8, -8, 3, 2, '#efe8d8'); fire(6, 3); puff(-5, -6, 2); }      // skulls on poles either side of his gate
     else if (k === 'bounty') { flag(5, -8, '#c23b2e'); fire(-8, 4); R(-4, 0, 2, 4, 'rgba(0,0,0,.14)'); }
-    else if (k === 'battlefield') { flag(0, -10, '#7e241c'); R(-8, 3, 4, 1, '#efe8d8'); R(4, 4, 3, 1, '#c1c7cc'); R(-3, 3, 1, 2, '#5a4326'); const hp = Math.floor(T * 0.5 + sd) % 2; R(6 + hp * 2, -5, 2, 1, '#1c1310'); R(-6, -8, 2, 1, '#1c1310'); }
     else if (k === 'barrow') { for (let i = 1; i < 6; i += 2) R(-7 + i, -1 - i, 6, 1, '#86a85a'); R(4, -4, 4, 4, 'rgba(0,0,0,.14)'); R(-3, -1, 1, 4, '#c9c3ae'); R(2, -1, 1, 4, '#8f8876'); R(-5, -4, 1, 1, '#f4f4f0'); R(5, -2, 1, 1, '#f2e6a0'); R(-1, -8, 2, 3, '#a8a290'); R(-1, -8, 1, 3, '#cfc9b6'); }
     else if (k === 'cache') { R(-5, 3, 10, 2, '#7a5a34'); R(-5, 3, 10, 1, '#94703f'); R(-2, 1, 4, 2, '#8a8478'); R(-2, 1, 4, 1, '#a39c88'); R(6, -4, 1, 8, '#6b4f2c'); R(5, 3, 3, 2, '#8f8a84'); }      // turned earth, a stone set on it, and a spade left standing
     else if (k === 'herb') { R(-5 + wv, -6, 2, 1, '#9fd88a'); R(2 - wv, -7, 2, 1, '#9fd88a'); R(-6, 3, 3, 2, '#5f9a4a'); R(4, 2, 3, 2, '#5f9a4a'); R(-5, 2, 1, 1, '#e8a0c0'); R(5, 1, 1, 1, '#f2e6a0'); R(-1, -9, 2, 1, '#e8f4c8'); }
@@ -14063,7 +14216,7 @@ function provIcon(ctx, s, T, done) {
   }
   if (gone) {                                  // laid waste: nobody there, the fire cold, and the grass already coming up through it
     const age = provBurnAge(s);
-    if (age <= 3 && k !== 'battlefield') {                                                                                                 // it smokes for some days after, and glows the first night
+    if (age <= 3) {  // it smokes for some days after, and glows the first night
       const g0 = prov.gustNow || 0, bl = Math.min(1, g0 * 0.5 + provWind(s.x, s.y, T, g0) * (0.35 + 0.5 * g0));      // (its smoke goes flat downwind, as the smoke of the chimneys does)
       for (let i = 0; i < 3; i++) { const q = (T * 0.22 + i / 3 + sd * 0.1) % 1, a = (0.34 * (1 - q) * (1 - age / 5) * (1 - 0.3 * bl)).toFixed(3); G2(-3 + i * 3 + Math.round(Math.sin(T * 0.8 + i * 2) * 2 * q * (1 - 0.6 * bl)) + (flip ? -1 : 1) * Math.round(q * 28 * bl), -3 - Math.round(q * (15 - 9 * bl)), 3 + Math.round(q * 2), 2, 'rgba(74,70,66,' + a + ')'); }
       if (age <= 1) for (let i = 0; i < 3; i++) if (Math.sin(T * 6 + i * 2.1 + sd) > 0.2) G2(-5 + i * 4, 3 + (i % 2), 1, 1, i % 2 ? '#e2702a' : '#f5c04a');
