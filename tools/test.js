@@ -6760,6 +6760,110 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Bear caves: the cleft, tree and kill fit between the quest, seal and name and off the sea', () => drawingGame()(function () {
+  const lit = prov.lit;
+  prov.lit = null;
+  try {
+    const hill = $t('province.provMarks.the_quarry_hills'), wood = $t('province.provMarks.greywood');
+    const marsh = $t('province.provMarks.blackmere'), meadow = $t('province.provMarks.the_long_meadows');
+    for (const region of [wood, hill, marsh, meadow]) for (const shore of region === wood ? [false, true] : [false]) for (const flip of [false, true]) for (const gone of [false, true]) {
+      const dots = new Map(), at = (x, y) => dots.get(x + y * 64), mouth = shore ? 0 : -7;
+      const R = (x, y, w, h, c) => {
+        const left = flip ? -x - w : x;
+        assert(left >= (shore ? -5 : -25) && left + w <= 23 && y >= -13 && y + h <= 7 && w > 0 && h > 0);
+        if (gone) assert((left + w <= 6 || y > -3) && (left + w <= 10 || y > 1));
+        for (let j = y; j < y + h; j++) for (let i = left; i < left + w; i++) dots.set(i + j * 64, c);
+      };
+      provBearCave(R, R, 0, () => 0.7, 7, gone, flip, region, shore);
+      assert(at(mouth, -1) === '#0e0d12' && at(mouth - 2, -9) === (region === hill ? '#f6d28b' : '#c8bb97'));
+      assert(shore ? at(-5, 0) === '#c8bb97' : at(-21, -4) === '#f1be73');
+      if (gone) assert(at(shore ? 16 : 11, 6) === '#fff4dd' && at(mouth - 4, 2) === '#ffda6d');
+      else assert(at(10, 4) === '#ad4633' && at(17, 3) === '#fff2ce');
+    }
+  } finally { prov.lit = lit; }
+}));
+
+test('Bear caves: the near wall hides the bear on its way through and its hind paws stay down as it rises', () => drawingGame()(function () {
+  for (const mouth of [0, -7]) for (const back of [true, false]) for (const step of [-1, 0, 1]) {
+    for (let x = mouth - 15; x <= 12; x++) {
+      let blocks = 0;
+      provCaveBear((i, j, w, h) => {
+        assert(i >= mouth - 4 && i + w <= 23 && j >= -13 && j + h <= 7 && w > 0 && h > 0);
+        blocks++;
+      }, mouth, x, back, step, 0);
+      if (x === mouth - 15) assert(!blocks);
+      if (x >= mouth) assert(blocks);
+    }
+  }
+  for (let up = 0; up <= 4; up++) {
+    const feet = new Set();
+    let nose;
+    provCaveBear((x, y, w, h, c) => {
+      if (c === '#1c1310') nose = y;
+      if (y + h === 6 && c === '#382119') for (let i = x; i < x + w; i++) feet.add(i);
+    }, -7, 12, false, 0, up);
+    assert(nose === -1 - 2 * up && feet.has(7) && feet.has(11));
+    assert(feet.has(16) === !up);
+  }
+}));
+
+test('Bear caves: the eyes blink while the bear is inside, the crow comes after clearing and neither takes snow or ink', () => drawingGame()(function () {
+  const dark = provDark, lit = prov.lit;
+  try {
+    for (const night of [0, 0.8]) for (const gone of [true, false]) for (const still of [true, false]) {
+      provDark = () => night;
+      prov.lit = still ? null : [];
+      const crow = new Set(), noses = new Set(), inside = new Set();
+      for (let i = 0; i < 160; i++) {
+        let eyes = 0;
+        const R = (x, y, w, h, c) => {
+          assert(x >= -5 && x + w <= 23 && y >= -13 && y + h <= 7);
+          if (gone) assert((x + w <= 6 || y > -3) && (x + w <= 10 || y > 1));
+          if (c === '#ffab3e' || c === '#fff5a0') {
+            assert((i < 20 || i >= 140) && c === (night ? '#fff5a0' : '#ffab3e'));
+            eyes++;
+          }
+          if (c === '#1c1310') noses.add(y);
+          if (c === '#c3d9d6') { assert(x > 3); crow.add(y); }
+        };
+        provBearCave(R, R, 0, () => 0.3, i / 10, gone, false, $t('province.provMarks.greywood'), true);
+        if (i < 20 || i >= 140) inside.add(eyes);
+      }
+      assert(!still && gone ? crow.size === 2 : !crow.size);
+      if (still || gone) assert(!noses.size && !inside.has(2));
+      else assert(noses.has(-1) && noses.has(-9) && inside.has(2) && inside.has(0));
+    }
+  } finally { provDark = dark; prov.lit = lit; }
+}));
+
+test('Bear caves: only tier three lairs use the marker at all eleven sites and no shadow falls in the sea', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), old = M.seed, draw = provBearCave, sites = new Set(), coast = new Set();
+  let shown, limit;
+  const ctx = { globalAlpha: 1, fillRect(x) { if (limit) assert(x >= limit); } };
+  provBearCave = (...a) => { shown = a[5]; assert(a[8] === !!limit); draw(...a); };
+  try {
+    for (let seed = 1; seed <= 6; seed++) {
+      M.seed = seed;
+      for (const s of wildSites()) if (s.kind === 'lair' || s.kind === 'camp') {
+        const cave = s.kind === 'lair' && s.tier === 3;
+        limit = cave && wildTile(s.x - 8, s.y + 3) === T_WATER ? s.x - 5 : 0;
+        if (limit) coast.add(s.id);
+        shown = null;
+        provIcon(ctx, s, 7, siteDone(s));
+        assert(shown === (cave ? siteDone(s) : null), s.name);
+        if (cave && !sites.has(s.id)) {
+          assert(s.name === SITE_NAMES.lair[2] && !shown);
+          sites.add(s.id); siteFinish(s.id);
+          provIcon(ctx, s, 7, siteDone(s));
+          assert(shown === true);
+        }
+      }
+    }
+    assert(sites.size === 11 && coast.size === 1);
+  } finally { M.seed = old; provBearCave = draw; }
+}));
+
 test('Boar wallows: rushes and churned banks fit between the quest, seal and name in all four regions', () => drawingGame()(function () {
   const lit = prov.lit;
   prov.lit = null;
