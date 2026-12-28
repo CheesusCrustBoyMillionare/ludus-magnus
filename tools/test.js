@@ -6760,6 +6760,96 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('People at work: a crew fits the plot, steps through the rows and stoops to cut without losing its footing', () => drawingGame()(function () {
+  newGame(); G.day = SEASON + 2; wildMap().fog.fill(255);
+  prov.darkNow = 0; prov.rainy = false; prov.white = 0;
+  let seed = 1;
+  const h = q => wildHash(seed, q + G.day * 7, 1900);
+  while (h(1) > 0.6 || h(7) <= 0.4) seed++;
+  const man = provMan, work = { x0: 705, x1: 745, y: 805, kind: 'reap', seed };
+  prov.work = [work];
+  const visit = (kind, span, t) => {
+    work.kind = kind; work.x1 = work.x0 + span;
+    const hands = [], before = JSON.stringify(work);
+    provMan = (ctx, x, y, o) => {
+      hands.push({ x, y, ...o }); man(ctx, x, y, o);
+    };
+    provRec.begin(); drawFieldWork(provRec.ctx, t, provRec.R, () => true);
+    assert(JSON.stringify(work) === before);
+    return hands;
+  };
+  try {
+    for (const [span, count] of [[12, 1], [18, 2], [30, 3]]) assert(visit('reap', span, 0).length === count);
+    assert(visit('hoe', 30, 0).length === 1 && visit('hoe', 31, 0).length === 2);
+    assert(visit('glean', 23, 0).length === 1 && visit('glean', 24, 0).length === 2);
+    const d = new Set(), stoop = new Set();
+    for (let i = 0; i < 60; i++) {
+      const row = visit('reap', 30, i);
+      row.forEach((p, j) => {
+        assert(p.town && p.straw && p.y === work.y - 3 + 3 * j);
+        assert(p.x === row[0].x - p.handOut * j * 7 && p.handOut === (p.face === 'right' ? 1 : -1));
+        d.add(p.face); stoop.add(p.stoop);
+      });
+    }
+    assert(d.size === 2 && stoop.has(2) && stoop.has(0));
+    prov.white = 0.4;
+    assert(!visit('plough', 40, 0).length && visit('glean', 40, 0).length === 2);
+  } finally { provMan = man; }
+}));
+
+test('People at work: fruit, sheaves, blades and loads clear the face on both sides at map scale', () => drawingGame()(function () {
+  newGame(); prov.overs = []; prov.rainy = false;
+  const ctx = provRec.ctx, R = provRec.R, dots = new Map();
+  const sheet = { fillRect(x, y, w, h) {
+    assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0);
+    for (let i = x; i < x + w; i++) for (let j = y; j < y + h; j++) dots.set(i + j * 1000, this.fillStyle);
+  } };
+  const coat = '#92734a', hair = '#482619';
+  for (const face of ['left', 'right']) for (const k of ['hoe', 'reap', 'mow', 'fork', 'fruit', 'shepherd', 'mill', 'vines', 'logs']) {
+    const seen = new Set();
+    for (let i = 0; i < 24; i++) {
+      const a = i * Math.PI / 12, stoop = Math.max(0, Math.round(2 * Math.sin(a)));
+      provRec.begin(); provAt(505, 705, 18);
+      if (['mill', 'shepherd', 'vines', 'logs'].includes(k)) provYardHand(ctx, R, a, 505, 705, face, k, coat, hair);
+      else {
+        const B = provWorker(ctx, R, a, 505, 705, face, i & 3, coat, { hair, straw: k !== 'fruit', stoop });
+        if (k === 'fruit') provPickFruit(B, a, '#c23b2e', coat);
+        else if (k === 'fork') provPitch(B, a, coat);
+        else provCut(B, k, a, coat);
+      }
+      dots.clear(); provRec.paint(sheet, 310, 570, null, a);
+      assert([...dots.values()].includes('#1c1310'), k + ' covered the eye facing ' + face + ' at ' + i);
+      seen.add(JSON.stringify([...dots]));
+    }
+    assert(seen.size > 1, k + ' never moved');
+  }
+}));
+
+test('People at work: the miller leaves and comes home, the shepherd watches his flock by lantern light', () => drawingGame()(function () {
+  newGame(); prov.rainy = false;
+  const M = wildMap(), mill = (t, night = 0, seen = true) => mapMark('The mill', t, night, seen);
+  assert(mill(0).has('#f2e8d7') && mill(18).has('#d7953e'));
+  assert(!mill(0, 0.5).has('#f2e8d7') && !mill(0, 0, false).has('#f2e8d7'));
+  M.tales = { miller: { done: true, end: 'stayed' } };
+  assert(!mill(0).has('#f2e8d7'));
+  M.tales.widower = { done: true, end: 'taken' };
+  assert(mill(0).has('#f2e8d7'));
+  let seed = 1; while (wildHash(seed, 5, 670) <= 0.45) seed++;
+  prov.herds = [{ x: 505, y: 705, n: 5, kind: 'sheep', seed }];
+  const watch = dark => {
+    const light = [], colours = [];
+    prov.darkNow = dark; provRec.begin();
+    drawHerds(provRec.ctx, 5, (x, y, w, h, c) => colours.push(c), () => true);
+    provRec.lamps(g => light.push(g.wick));
+    return { crook: colours.includes('#ffc368'), light };
+  };
+  const day = watch(0), night = watch(0.8);
+  assert(day.crook && !day.light.length && night.crook && night.light.length === 1);
+  assert(night.light[0][0] === 8 && night.light[0][1] === -6);
+  prov.herds[0].n = 3; assert(!watch(0.8).crook);
+  M.fog.fill(0); prov.herds[0].n = 5; assert(!watch(0.8).light.length);
+}));
+
 test('Water traffic: hull, crew and gear turn together, while the sail fills and the oars pull and recover', () => drawingGame()(function () {
   const paint = (draw, d = 1) => {
     const dots = new Map();
