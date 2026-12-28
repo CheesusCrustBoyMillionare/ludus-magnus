@@ -10583,14 +10583,15 @@ function provDial(ctx, x, y) {
   ctx.fillStyle = '#24140e'; for (let i = 1; i < 4; i++) ctx.fillRect(x + 64 + 7 * i, y + 22, 1, 2);
 }
 
+const provStoryMark = s => s.kind === 'tale' || s.kind === 'vault';
+const provLandmarkFlag = s => provStoryMark(s) || s.kind.startsWith('errand');
 // A story can lead to the very place an errand or another story
-// has marked. Give each a place in the row, but leave the march,
-// the names and the mouse at the landmark they have in common.
+// has marked. Give each a place in the row, but leave the march
+// and the names at the landmark they have in common.
 function provStoryRow(s, sites, chart) {
-  const flag = p => p.kind === 'tale' || p.kind.startsWith('errand');
-  if (!flag(s)) return null;
-  const row = sites.filter(p => p.x === s.x && p.y === s.y && flag(p) && (chart ? wildMap().seen[p.id] : siteShown(p)));
-  if (row.length < 2 || !row.some(p => p.kind === 'tale')) return null;
+  if (!provLandmarkFlag(s)) return null;
+  const row = sites.filter(p => p.x === s.x && p.y === s.y && provLandmarkFlag(p) && (chart ? wildMap().seen[p.id] : siteShown(p)));
+  if (row.length < 2 || !row.some(provStoryMark)) return null;
   const i = row.indexOf(s), half = 11 * (chart ? 2.5 : 1);
   return i < 0 ? null : { dx: (2 * i - row.length + 1) * half, extra: (row.length - 1) * half };
 }
@@ -10635,7 +10636,7 @@ function provMarchInk(ctx, T, draw, inView, sites) {
   if (seen) {
     if (place.kind === 'barrow') span = 34;
     else if (place.kind === 'cache' || place.kind === 'herb' || place.kind === 'bounty') span = 31;
-    else if (place.kind.startsWith('errand') || place.kind === 'tale') {
+    else if (provLandmarkFlag(place)) {
       const row = provStoryRow(place, sites, false);
       span = 17 + (row ? row.extra : 0);
     }
@@ -10667,13 +10668,18 @@ function provVisit(R, x, y, gone, k = 1) {
 }
 // Keep the seal clear of the hives, the pennant, the spade and the places taken on the eagle quest.
 // On the chart the check is three times as large.
-function provSiteSeal(ctx, R, s, chart) {
+function provSiteSeal(ctx, R, s, chart, sites) {
   let dx = chart ? 30 : 15, dy = chart ? 23 : 4;
   if (s.kind === 'master' || s.kind === 'battlefield' || s.kind === 'chief' || s.kind === 'deserter') {
     dx = s.kind === 'deserter' ? (chart ? -37 : -18) : (chart ? 50 : 20);
     dy = chart ? 45 : 17;
   } else if (s.kind === 'barrow' || s.kind === 'cache' || s.kind === 'herb') {
     dx = 0; dy = chart ? 55 : 22;
+  }
+  if (s.kind === 'vault') {
+    // The wax hangs over the open stair, even beside another flag.
+    const row = provStoryRow(s, sites, chart);
+    dx = row ? row.dx : 0; dy = chart ? 25 : 10;
   }
   if (!chart) provDry(ctx, s.x + dx - 5, s.y - dy - 5, 11, 11);
   provVisit(R, s.x + dx, s.y - dy, SITE_GONE.includes(s.kind), chart ? 3 : 1);
@@ -10878,7 +10884,18 @@ function provOn(x, y) {
   const reach = prov.big ? 46 : 15;
   if (!prov.big) { const op = outAt(x, y, 0); if (op) return { out: op, x: op.x, y: op.y }; }
   let best = null, bd = reach;
-  for (const st of wildSites()) { if (!siteKnown(st)) continue; const d = Math.hypot(st.x - x, st.y - y); if (d < bd) { bd = d; best = st; } }
+  const sites = wildSites(), k = prov.big ? 2.5 : 1;
+  for (const st of sites) {
+    if (!siteKnown(st)) continue;
+    const d = Math.hypot(st.x - x, st.y - y);
+    if (d < bd) { bd = d; best = st; }
+    // A row of flags shares one destination. Ask the flag under the
+    // mouse which business brought us here, but never through the fog.
+    if (provLandmarkFlag(st) && y >= st.y - 15 * k && y <= st.y + 5 * k && (prov.big || wildSeen(st.x, st.y))) {
+      const row = provStoryRow(st, sites, prov.big);
+      if (row && Math.abs(x - st.x - row.dx) <= 10 * k) return st;
+    }
+  }
   if (!best && (Math.hypot(WILD.TOWN.x - x, WILD.TOWN.y - y) < reach + 8 || (x > WILD.TOWN.x - 46 && x < WILD.TOWN.x + 21 && y > WILD.TOWN.y - 30 && y < WILD.TOWN.y + 14))) return { home: true, x: WILD.TOWN.x, y: WILD.TOWN.y };
   if (!best && !prov.big) {                     // a landmark, once it has been seen
     const m = (prov.marks || []).find(q => x > q.x - 4 && x < q.x + q.r * 2 + 4 && y > q.y - q.r * 1.6 && y < q.y + 14 && wildSeen(q.x + q.r, q.y));
@@ -14931,6 +14948,56 @@ function provStoryFlag(ctx, s, R, T, flip) {
   provFlagLamp(ctx, s, R, T, flip);
 }
 
+// The way down is between the fingers of the fallen hand. Once the
+// school has the account, the steps and the folded blue cloth remain.
+function provVaultSteps(R) {
+  R(-10, 3, 20, 2, 'rgba(29,19,14,.27)');
+  R(-8, -2, 16, 6, '#352722'); R(-7, -1, 14, 4, '#19131c');
+  for (let i = 0; i < 3; i++) {
+    const x = -2 - i, y = 2 * i - 1;
+    R(x, y, -2 * x, 1, ['#58403c', '#a37c56', '#efc189'][i]);
+  }
+  for (const x of [-8, 4]) {
+    const y = x < 0 ? -3 : -2;
+    R(x, y, 4, 6, '#49372f'); R(x, y, 3, 5, '#b3a388');
+    R(x, y, 3, 1, '#fff0bb'); R(x + 1, y + 2, 2, 1, '#7b664d');
+    R(x - 1, 2, 5, 2, '#695748'); R(x, 2, 3, 1, '#dcc69e');
+  }
+  R(-9, -1, 5, 2, '#173365'); R(-8, -1, 3, 1, '#388ad5'); R(-6, 0, 1, 2, '#ffbd3d');
+  R(8, 1, 2, 2, '#49372f'); R(8, 1, 1, 1, '#ffe1a0');
+}
+
+// A gold key on blue, hung from a crossbar. The weight of the key
+// holds the cloth down while the wind lifts the three ends of the hem.
+function provVaultFlag(ctx, s, R, T, done, flip) {
+  if (done) return provVaultSteps(R);
+  provFlagPost(R);
+  R(1, 2, 8, 2, '#453428'); R(2, 1, 4, 2, '#ad9577');
+  R(2, 1, 4, 1, '#ffde9a'); R(7, 2, 2, 1, '#e2c795');
+  if (prov.lit === null) return;
+  const ink = '#0d1837', gold = '#ffbc23', light = '#fff194';
+  R(-6, -14, 15, 11, ink); R(-6, -14, 15, 1, '#b76a25');
+  R(8, -15, 2, 2, '#673719'); R(8, -15, 1, 1, light);
+  R(-5, -13, 13, 9, '#123983'); R(-5, -13, 13, 1, '#66b8ff');
+  R(-5, -12, 1, 7, '#3787d3'); R(7, -12, 1, 7, '#1d5aad');
+  R(-5, -5, 13, 1, '#3179c4');
+  // The bow of the key, the shaft and the two teeth.
+  R(-3, -12, 4, 6, gold); R(-4, -11, 6, 4, gold);
+  R(-2, -10, 2, 2, ink); R(-3, -12, 4, 1, light); R(-4, -11, 1, 2, light);
+  R(1, -10, 6, 2, gold); R(3, -8, 1, 2, gold); R(5, -8, 2, 2, gold);
+  R(1, -10, 6, 1, light);
+  const gleam = Math.floor(T * 8) % 32;
+  if (gleam < 6) R(1 + gleam, -10, 1, 1, '#ffffff');
+  const gust = prov.gustNow || 0, wind = provWind(s.x, s.y, T, gust);
+  for (let i = 0; i < 3; i++) {
+    const x = -2 + 4 * i, wave = Math.sin(T * 5 - i + s.x);
+    const dx = Math.round(((wind + gust) * 0.6 + wave) * 0.65), h = (i === 1 ? 3 : 2) - (wave + wind > 1 ? 1 : 0);
+    R(x, -4, 4, h + 1, ink); R(x + 1, -4, 2, h, '#2064b5');
+    R(x + 1 + dx, -4 + h, 2, 1, gold); R(x + 1 + dx, -4 + h, 1, 1, light);
+  }
+  provFlagLamp(ctx, s, R, T, flip);
+}
+
 function provIcon(ctx, s, T, done) {
   const gone = done && SITE_GONE.includes(s.kind);
   // each place has a number of its own, from its name: it decides which way the picture faces and how it is tinted
@@ -14940,6 +15007,7 @@ function provIcon(ctx, s, T, done) {
   const sd = sd0, v = n => ((sd * (n * 2 + 3) * 7919) % 1000) / 1000;
   if (s.kind.startsWith('errand')) return provErrandFlag(ctx, s, R, T, flip);
   if (s.kind === 'tale') return provStoryFlag(ctx, s, R, T, flip);
+  if (s.kind === 'vault') return provVaultFlag(ctx, s, R, T, done, flip);
   if (s.kind === 'hamlet') return provHiddenHamlet(ctx, s, R, sd, v, T, done, flip);
   if (s.kind === 'healer') return provHealerSite(ctx, s, R, sd, v, T, done, flip);
   if (s.kind === 'merchant') return provMerchantSite(ctx, s, R, sd, v, T, done, flip);
@@ -14958,16 +15026,12 @@ function provIcon(ctx, s, T, done) {
   if (!gone && !seaCave && !pier) { const kk = s.kind, gc = kk === 'camp' || kk === 'bounty' ? '120,96,60' : kk === 'lair' ? '70,58,34' : kk === 'ruin' || kk === 'shrine' || kk === 'vow' ? '200,192,170' : '150,126,82';
     const bare = prov.landSe === 3 ? 1 - 0.75 * Math.min(1, (prov.white || 0) * 1.5) : 1;      // (under snow the ground about it is white with the rest: only a little of it shows, where it is walked on)
     const rg0 = wildRegion(s.x, s.y), gc2 = rg0 === 'The Salt Shore' ? '226,208,156' : rg0 === 'The High Fells' ? '226,230,238' : rg0 === 'Blackmere' ? '52,76,66' : rg0 === 'The Quarry Hills' && gc === '150,126,82' ? '206,196,168' : gc;
-    if (kk !== 'vault') for (let dy = -6; dy <= 6; dy++) { const w = Math.round(20 * Math.sqrt(1 - (dy * dy) / 43)); R(-w, 3 + dy, w * 2, 1, `rgba(${gc2},${(0.16 * bare).toFixed(3)})`); }
-    if (kk !== 'vault') for (let dy = -5; dy <= 5; dy++) { const w = Math.round(17 * Math.sqrt(1 - (dy * dy) / 30)) + (((sd0 >> (dy + 5)) & 1) ? 1 : -1); R(-w, 3 + dy, w * 2, 1, `rgba(${gc},${(0.3 * bare).toFixed(3)})`); }      // the ground about it: trodden, fouled, paved or white with dust
+    for (let dy = -6; dy <= 6; dy++) { const w = Math.round(20 * Math.sqrt(1 - (dy * dy) / 43)); R(-w, 3 + dy, w * 2, 1, `rgba(${gc2},${(0.16 * bare).toFixed(3)})`); }
+    for (let dy = -5; dy <= 5; dy++) { const w = Math.round(17 * Math.sqrt(1 - (dy * dy) / 30)) + (((sd0 >> (dy + 5)) & 1) ? 1 : -1); R(-w, 3 + dy, w * 2, 1, `rgba(${gc},${(0.3 * bare).toFixed(3)})`); }      // the ground about it: trodden, fouled, paved or white with dust
     for (let i = 0; i < 5; i++) R(-6 + i * 2, 4 + i, 15, 1, 'rgba(0,0,0,.09)'); }      // and its shadow, lying away to the south-east
   if (!seaCave && !pier) R(-7, 3, 15, 2, 'rgba(0,0,0,.22)');
   const k = s.kind, tr = s.tier || 1;
-  if (k === 'vault') {
-    const wv = provFlap(s.x, s.y, T);
-    R(-1, -12, 1, 16, '#5a4326'); R(0, -12 + wv, 6, 4, '#4a7ab8'); R(0, -12 + wv, 6, 1, '#b4d6ea'); R(2, -11 + wv, 2, 2, '#f1ead8'); R(6, -11 - wv + 1, 2, 2, '#3a5a8a'); R(-3, 3, 5, 2, '#8f8a80');
-  }
-  else if (k === 'bounty') return provBountyCamp(ctx, s, R, G2, T, gone);
+  if (k === 'bounty') return provBountyCamp(ctx, s, R, G2, T, gone);
   else if (k === 'lair') {
     if (tr === 1) return provWolfDen(R, G2, sd, v, T, gone, flip, wildRegion(s.x, s.y) === $t('province.provMarks.the_salt_shore'));
     if (tr === 2) return provBoarWallow(R, G2, sd, v, T, gone, flip, wildRegion(s.x, s.y), provFlap(s.x, s.y, T));
@@ -15986,7 +16050,7 @@ function drawProvince(cv, T) {
   const drawSite = s => {
     const row = provStoryRow(s, sites, false);
     if (row) {
-      if (s.kind === 'tale') storySpace.push([s.x - camX - 17 - row.extra, s.y - camY - 30, s.x - camX + 17 + row.extra, s.y - camY + 5]);
+      if (provStoryMark(s)) storySpace.push([s.x - camX - 17 - row.extra, s.y - camY - 30, s.x - camX + 17 + row.extra, s.y - camY + 5]);
       s = { ...s, x: s.x + row.dx };
     }
     const taken = siteDone(s);
@@ -15999,7 +16063,7 @@ function drawProvince(cv, T) {
     if (!inView(s.x, s.y, 30) || !siteShown(s) || !wildSeen(s.x, s.y)) continue;
     // Keep the seal in front of the people going about the landmark.
     // Once the column reaches it, let the men walk in front as usual.
-    if (s.kind.startsWith('errand') || s.kind === 'tale') {
+    if (provLandmarkFlag(s)) {
       const near = p => Math.abs(p.x - s.x) < 24 && Math.abs(p.y - s.y) < 30;
       if (!near(F) && !prov.trail.some(near)) { flags.push(s); continue; }
     }
@@ -16167,7 +16231,7 @@ function drawProvince(cv, T) {
     const near = Math.hypot(s.x - F.x, s.y - F.y) < 90;
     if (siteDone(s)) {
       const gone = SITE_GONE.includes(s.kind);
-      provSiteSeal(ctx, R, s, false);
+      provSiteSeal(ctx, R, s, false, sites);
       if (near) tag(s.x, s.y + 16, s.name.toUpperCase() + '  -  ' + doneWord(s).toUpperCase(), gone ? '#a8947a' : '#c9b47e');
       continue;
     }
@@ -16601,7 +16665,7 @@ function chartNames(c, sites, F, plan, end, path) {
   const overRoad = (x, y, w, h) => path && path.some(p => p.x * m > x - 4 && p.x * m < x + w + 4 && p.y * m > y - 4 && p.y * m < y + h + 4);
   const home = { x: WILD.TOWN.x, y: WILD.TOWN.y, home: true, name: $t('province.chart.home') };
   for (const s of [home, ...sites]) {
-    const row = s.kind === 'tale' && provStoryRow(s, sites, true), half = 19 + (row ? row.extra * m : 0);
+    const row = provStoryMark(s) && provStoryRow(s, sites, true), half = 19 + (row ? row.extra * m : 0);
     keep(s.x * m - half, s.y * m - 19, 2 * half, 38);
   }
   for (const p of F.packs) if (wildSeen(p.x, p.y)) keep(p.x * m - 6, p.y * m - 14, 20, 18);
@@ -16713,7 +16777,7 @@ function drawOverview(cv, T) {
       ctx.translate(s.x, s.y); ctx.scale(2.5, 2.5); ctx.translate(-Math.round(s.x), -Math.round(s.y));
       provIcon(ctx, s, T, siteDone(s)); ctx.restore();
     }
-    if (siteDone(s)) provSiteSeal(ctx, R, s, true);
+    if (siteDone(s)) provSiteSeal(ctx, R, s, true, sites);
   }
   for (const pk of F.packs) if (wildSeen(pk.x, pk.y)) {      // a roaming band: outlaws under their rag of a banner, wolves by their track; and it jumps when they are after you
     const x = Math.round(pk.x), y = Math.round(pk.y) - (packMind(pk).chasing && Math.sin(T * 12) > 0 ? 6 : 0), ink = '#371817', red = '#d74827';

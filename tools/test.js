@@ -6760,6 +6760,85 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Vault flag: only the last chapter of the search raises it and the open stair stays', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; assert(wildEnter());
+  G.dynasty.saga.ch = 9; assert(!siteById('vault'));
+  G.dynasty.saga.ch = 10; wildMark('vault', 'tale');
+  const s = siteById('vault'), M = wildMap();
+  assert(siteKnown(s) && !siteDone(s));
+  M.seen[s.id] = 1;
+  PLACE_PRIZE.vault(s);
+  const after = siteById('vault');
+  assert(G.dynasty.saga.ch === 11 && siteDone(after) && siteShown(after) && !M.marks[s.id]);
+  assert(after.x === s.x && after.y === s.y && provSiteSlip(s, false) !== provSiteSlip(after, true));
+}));
+
+test('Vault flag: the wind lifts the hem under the key and the lamp lights only a standing post', () => drawingGame()(function () {
+  const lit = prov.lit, dark = provDark, gust = prov.gustNow;
+  const s = { x: 1505, y: 1285 }, ctx = { globalAlpha: 0.6, fillRect() {} }, tips = new Set(), shine = new Set();
+  try {
+    for (const night of [0, 1]) for (const done of [false, true]) for (let i = 0; i < 80; i++) {
+      provDark = () => night; prov.lit = []; prov.gustNow = i < 40 ? 0 : 1;
+      let bow = 0, steps = 0;
+      provVaultFlag(ctx, s, (x, y, w, h, c) => {
+        assert(x >= -10 && x + w <= 10 && y >= -15 && y + h <= 5 && w > 0 && h > 0);
+        if (c === '#ffbc23' && y === -12) { assert(x === -3 && w === 4 && h === 6); bow++; }
+        if (c === '#ffbc23' && y > -5) tips.add(x + ',' + y);
+        if (c === '#ffffff') shine.add(x);
+        if (c === '#efc189') steps++;
+      }, i / 10, done, false);
+      assert(bow === (done ? 0 : 1) && steps === (done ? 1 : 0) && ctx.globalAlpha === 0.6);
+      if (night && !done) assert(prov.lit.join() === [s.x - 5, s.y - 1, 8].join());
+      else assert(!prov.lit.length);
+    }
+    assert(tips.size > 3 && shine.size === 6);
+  } finally { prov.lit = lit; provDark = dark; prov.gustNow = gust; }
+}));
+
+test('Vault flag: snow rests on stone and the post, never on the moving cloth', () => drawingGame()(function () {
+  const lit = prov.lit, cap = (done, t) => {
+    const blocks = [];
+    provVaultFlag({}, { x: 1505, y: 1285 }, (...a) => blocks.push(a), t, done, false);
+    assert(!blocks.some(r => r[4] === '#ffbc23'));
+    return JSON.stringify(blocks);
+  };
+  try {
+    prov.lit = null;
+    assert(cap(false, 1) === cap(false, 4.3) && cap(true, 1) === cap(true, 4.3) && cap(false, 1) !== cap(true, 1));
+  } finally { prov.lit = lit; }
+}));
+
+test('Vault flag: two errands at the colossus leave room for the key, the wax and a click on each flag', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; assert(wildEnter()); G.dynasty.saga.ch = 10;
+  const M = wildMap(), vault = siteById('vault'), { x, y } = vault;
+  G.asks = []; M.seen = {}; M.marks = {}; M.fog.fill(255);
+  for (const tpl of ['survey', 'relic_colossus']) {
+    const q = errandNew(tpl);
+    errands().push({ ...q, x, y, mark: SAGA_VAULT, until: G.day + 20 });
+    M.seen['e' + q.id] = 1;
+  }
+  const sites = wildSites().filter(s => s.x === x && s.y === y && provLandmarkFlag(s));
+  assert(sites.length === 3);
+  for (const chart of [false, true]) {
+    prov.big = chart;
+    delete M.seen.vault;
+    assert(!provStoryRow(sites[0], sites, chart));
+    M.seen.vault = 1;
+    const k = chart ? 2.5 : 1, wax = chart ? 3 : 1;
+    for (const [i, s] of sites.entries()) {
+      const dx = provStoryRow(s, sites, chart).dx;
+      assert(dx === (i - 1) * 22 * k);
+      const hit = provOn(x + dx, y - 9 * k);
+      assert(hit && hit.id === s.id && hit.x === x && hit.y === y);
+      if (s.id === 'vault') {
+        const blocks = [];
+        provSiteSeal({}, (...a) => blocks.push(a), s, chart, sites);
+        assert(blocks[0][0] === x + dx - 5 * wax && blocks[0][1] === y - 10 * k - 3 * wax);
+      }
+    }
+  }
+}));
+
 test('Story flag: a story keeps its name as it moves, but the post never wears the snow of the speaker', () => drawingGame()(function () {
   newGame();
   G.tally.wins = 1; assert(wildEnter());
