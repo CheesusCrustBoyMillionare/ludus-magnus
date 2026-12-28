@@ -9314,6 +9314,119 @@ function beastBreath(R, mx, my, d, key) {
   const qw = p < 0.25 ? 1 : p < 0.6 ? 2 : 3, qh = p < 0.25 ? 1 : 2, a = 1 - p * p, qx = Math.round(d > 0 ? mx + p * 3 : d < 0 ? mx - p * 3 : mx + p * 2) - (d < 0 ? qw - 1 : 0), qy = Math.round(my - p * 3);
   R(qx, qy - qh + 2, qw, qh, 'rgba(125,144,170,' + (0.7 * a).toFixed(2) + ')'); R(qx, qy - qh + 1, qw, qh, 'rgba(255,255,255,' + (0.9 * a).toFixed(2) + ')');
 }
+
+// On a light cart both wheels are on one axle. A bright nail comes
+// round the iron tyre in eight steps, one for each turn of rollOf.
+function provCartRim(P, roll) {
+  const ink = '#2b1c19', oak = '#b3642c';
+  P(-2, -5, 5, 7, ink); P(-3, -4, 7, 5, ink);
+  P(-1, -4, 3, 5, oak); P(-2, -3, 5, 3, oak);
+  P(-1, -3, 3, 3, ink);
+  for (const d of [-1, 1]) {
+    const i = roll & 1 ? d : 0;
+    P(d, -2 + i, 1, 1, '#edb85a'); P(-i, -2 + d, 1, 1, '#edb85a');
+  }
+  P(0, -2, 1, 1, '#fff0ac');
+  const q = roll & 7, rim = [0, 2, 3, 2, 0, -2, -3, -2];
+  P(rim[q], rim[(q + 6) & 7] - 2, 1, 1, '#dfd3b0');
+}
+
+// One cart takes two clay jars, the other a bound bale.
+// The load and rails ride together over the stones.
+function provCartBed(R, x, y, face, roll, jars) {
+  const end = face === 'up' || face === 'down', front = face === 'down', w = end ? 4 : 6;
+  const P = (i, j, a, b, c) => R(x + (face === 'left' ? 1 - i - a : i), y + j, a, b, c);
+  const ink = '#392018', dark = '#693419', edge = '#f5b654', lift = (roll & 3) === 2 ? 1 : 0;
+  const B = (i, j, a, b, c) => P(i, j - lift, a, b, c);
+  P(-w, 1, w * 2 + 1, 2, 'rgba(0,0,0,.25)');
+  P(-w, -3, 2 * w + 1, 2, ink);
+  B(-w, -8, 2 * w + 1, 6, ink);
+  if (jars) {
+    for (const i of end ? [-2, 2] : [-3, 3]) {
+      B(i - 1, -11, 3, 5, ink); B(i - 2, -10, 5, 4, ink);
+      B(i - 1, -10, 3, 4, '#bf4c24'); B(i - 1, -10, 1, 3, '#ff9660');
+      B(i - 1, -12, 3, 1, dark); B(i - 1, -12, 2, 1, edge); B(i, -11, 1, 1, '#df692c');
+      B(i - 1, -8, 3, 1, '#ffe29a');
+    }
+  } else {
+    const u = w - 1;
+    B(-u, -11, 2 * u + 1, 5, dark); B(1 - u, -12, 2 * u - 1, 5, '#b8814e');
+    B(1 - u, -11, 2 * u - 2, 4, '#efd39b'); B(1 - u, -12, 2 * u - 2, 1, '#ffefc1');
+    B(-u, -9, 2 * u + 1, 1, '#b13d24');
+    for (const i of [2 - u, u - 2]) B(i, -12, 1, 5, '#6b3e23');
+  }
+  B(-w, -7, 2 * w + 1, 1, edge);
+  B(1 - w, -6, 2 * w - 1, 3, front ? dark : '#a85021');
+  B(1 - w, -5, 2 * w - 1, 1, front ? ink : dark);
+  for (const i of [1 - w, w - 1]) {
+    B(i, -8, 1, 6, '#804624'); B(i, -8, 1, 1, '#ffe69c'); B(i, -6, 1, 1, '#ffd16b');
+  }
+  if (!end) return provCartRim(P, roll);
+  if (front) { P(-1, -6, 3, 4, ink); P(0, -6, 1, 4, edge); }
+  else { B(-1, -6, 3, 2, dark); B(0, -6, 1, 2, '#ffcf79'); }
+  // Seen from the end, the tyres run in the two ruts. The nail goes
+  // up the back of the wheel as the cart goes away from us.
+  for (const i of [-4, 3]) {
+    P(i, -5, 2, 7, '#291e19'); P(i, -4, 1, 5, '#795035');
+    const q = (roll + (front ? 0 : 4)) & 7;
+    if (q < 5) P(i, front ? q - 4 : -q, 1, 1, '#eedda7');
+  }
+}
+
+// A red breastband and a brass ring where each shaft meets the harness.
+function provCartMule(R, C, coat, gait) {
+  const { x, y, dir: d, face } = C;
+  roadBeast(R, x, y, coat, false, d, face, gait);
+  if (face === 'up' || face === 'down') {
+    for (const i of [-2, 2]) {
+      R(x + i, y - 8, 1, 1, '#e3b588'); R(x + i, y - 5, 1, 2, '#9f2e21');
+      R(x + i, y - 4, 1, 1, '#ffd673');
+    }
+    if (face === 'down') R(x - 1, y - 4, 3, 1, '#e7bf88');
+    else R(x - 1, y - 7, 3, 1, '#34201a');
+    return;
+  }
+  const M = (i, j, w, h, c) => R(x + (d > 0 ? i : -i - w), y + j, w, h, c);
+  M(-3, -5, 5, 1, shade(coat, 1.3)); M(1, -6, 2, 4, '#522119');
+  M(2, -6, 1, 4, '#ce3a21'); M(1, -4, 1, 1, '#ffd76e');
+  M(-3, -4, 4, 1, '#4a2719');
+  M(3, -9, 1, 2, '#39241c'); M(4, -8, 1, 1, '#563824');
+  M(4, -7, 1, 1, '#21140f'); M(4, -6, 2, 1, '#eed195');
+  M(4, -5, 2, 1, '#4a2719'); M(5, -7, 1, 1, '#b48e65');
+}
+
+function provRoadCart(row, C, R, hv, man, gait, roll) {
+  // The snow and the painting use the same places and heights.
+  const { x, y, dir: d } = C, [[axle, bed], [animal, back], [guide, height]] = RUT_ROW.cart;
+  const cx = x + axle * d, mx = x + guide * d;
+  // At a corner the mule has already turned. The shafts still point
+  // from the axle to the mule, so the cart comes round a little later.
+  const a = C.along(axle), b = C.along(0), dx = b.x - a.x, dy = b.y - a.y;
+  const end = Math.abs(dy) > Math.abs(dx) * 1.25, dir = dx < 0 ? -1 : 1;
+  const face = end ? (dy < 0 ? 'up' : 'down') : dir < 0 ? 'left' : 'right';
+  if (end) {
+    for (const i of [-2, 2]) row.link(axle, cx + i, y - 4, animal, x + i, y - 4, '#713917');
+  } else {
+    row.link(axle, cx + 4 * dir, y - 3, animal, x, y - 3, '#50291a');
+    row.link(axle, cx + 4 * dir, y - 4, animal, x, y - 4, '#ca893e');
+  }
+  const side = C.face === 'left' || C.face === 'right';
+  row.link(animal, x + (side ? 4 * d : 2), y - 6, guide, mx + (side ? -2 * d : 3), y - 5, '#77411f');
+  const jars = hv(5) > 0.5;
+  row.part(axle, () => provCartBed(R, cx, y, face, roll, jars), bed);
+  row.part(animal, () => provCartMule(R, C, hv(4) > 0.5 ? '#a5794c' : '#826557', gait), back);
+  row.part(guide, () => {
+    const pace = C.moving ? Math.floor(wentOf(C) / 2) & 3 : 0;
+    man(guide * d, 1, jars ? '#237676' : '#a43924', '#39231c', { walk: pace * 1.5708 + 0.1, stripe: '#ffcb66' });
+    R(mx - 3, y - 5 - (pace & 1), 7, 1, '#56301e');
+    if (!prov.rainy) {
+      const top = y - 15 - (pace & 1);
+      R(mx - 4, top, 9, 1, '#60351c'); R(mx - 3, top - 1, 7, 1, '#eead43');
+      R(mx - 2, top - 2, 5, 1, '#ffda7f');
+    }
+  }, height);
+}
+
 function drawTraffic(ctx, T, R, inView) {
   const occ = provOccasion();
   (prov.ways || []).forEach((way, wi) => {
@@ -9331,10 +9444,8 @@ function drawTraffic(ctx, T, R, inView) {
       const row = rowOf(ctx, d, face, C.along);
       const man = (ox, oy, tunic, hair, extra) => provMan(ctx, x + ox, y + oy, Object.assign({ face, t: T, walk: walk + ox, moving: C.moving, tunic, hair: hair || '#3a2a1c', hood: prov.rainy ? shade(tunic, 0.62) : null }, extra));
       const beast = (bx, by, c, big) => roadBeast(R, bx, by, c, big, d, face, gait);
-      if (kind === 'cart') {
-        const cx = x - d * 12; row.link(-12, cx + d * 5, y - 4, 0, x - d * 3, y - 4, '#6b4f2c'); row.part(-12, () => { R(cx - 6, y + 1, 13, 2, 'rgba(0,0,0,.25)'); R(cx - 5, y - 6, 10, 5, '#8a6a3a'); R(cx - 5, y - 7, 10, 1, '#a8834a'); R(cx - 4, y - 10, 8, 3, hv(3) > 0.5 ? '#d9c9a0' : '#b8703c'); cartWheel(R, cx - 4, y - 2, roll, d); cartWheel(R, cx + 1, y - 2, roll + 2, d); }, 14);
-        row.part(0, () => beast(x, y, hv(4) > 0.5 ? '#8a6a4a' : '#6f5a48'), 10); row.part(8, () => man(d * 8, 1, hv(5) > 0.5 ? '#7a6a4a' : '#8a4a3a'), 20);
-      } else if (kind === 'pilgrim') { man(0, 0, hv(3) > 0.5 ? '#e8e2d2' : '#9a9a8a', hv(4) > 0.5 ? '#c9c2b2' : '#3a2a1c'); R(x + d * 5, y - 18, 1, 18, '#6b4f2c'); if (hv(5) > 0.5) row.part(-8, () => man(-d * 8, 2, '#b8b0a0', '#8a8a8a'), 20); }
+      if (kind === 'cart') provRoadCart(row, C, R, hv, man, gait, roll);
+      else if (kind === 'pilgrim') { man(0, 0, hv(3) > 0.5 ? '#e8e2d2' : '#9a9a8a', hv(4) > 0.5 ? '#c9c2b2' : '#3a2a1c'); R(x + d * 5, y - 18, 1, 18, '#6b4f2c'); if (hv(5) > 0.5) row.part(-8, () => man(-d * 8, 2, '#b8b0a0', '#8a8a8a'), 20); }
       else if (kind === 'soldiers') { for (let q = 0; q < 2 + Math.floor(hv(3) * 2); q++) { row.part(-q * 8, () => { man(-d * q * 8, (q % 2) * 2, '#a8261c', '#2a1c14'); R(x - d * q * 8 + d * 4, y + (q % 2) * 2 - 20, 1, 16, '#6b4f2c'); R(x - d * q * 8 + d * 4, y + (q % 2) * 2 - 22, 1, 2, '#c1c7cc'); R(x - d * q * 8 - d * 4, y + (q % 2) * 2 - 12, 3, 6, '#8a2a20'); R(x - d * q * 8 - d * 4 + 1, y + (q % 2) * 2 - 10, 1, 2, '#c9a21e'); }, 20); } }
       else if (kind === 'merchant') { row.part(-10, () => { beast(x - d * 10, y, '#9a8a72'); R(x - d * 10 - 3, y - 9, 7, 4, hv(3) > 0.5 ? '#b93a2e' : '#2f6db8'); R(x - d * 10 - 3, y - 9, 7, 1, '#f1ead8'); }, 10); row.part(0, () => man(0, 0, hv(4) > 0.5 ? '#7a2a8a' : '#3f7a5a'), 20); }
       else if (kind === 'rider') { beast(x, y, hv(3) > 0.5 ? '#5a3a26' : '#c9c2ae', true); R(x - 1, y - 12, 3, 6, hv(4) > 0.5 ? '#a8261c' : '#4a6a8a'); R(x - 1, y - 15, 3, 3, '#d9a57c'); R(x - 1, y - 16, 3, 1, '#3a2a1c'); R(x - d * 2, y - 11, 2, 3, '#7a2a20'); provBreath(ctx, x, y - 3, { face: face === 'up' || face === 'down' ? face : d > 0 ? 'right' : 'left', t: T, moving: C.moving, tunic: 'rider', hair: String(wi * 17 + j) }); }      // (a man on a horse breathes as one on foot does, from where his head is)
@@ -9369,7 +9480,7 @@ function drawTraffic(ctx, T, R, inView) {
       else if (kind === 'family') { row.part(0, () => man(0, 0, ['#7a6a4a', '#5a6a8a', '#8a4a3a'][Math.floor(hv(3) * 3)]), 20); row.part(-8, () => { man(-d * 8, 1, ['#b8703c', '#8a2a6a', '#3f7a5a', '#c9b25a'][Math.floor(hv(4) * 4)], hv(5) > 0.5 ? '#6a4a2a' : '#2a1c14'); R(x - d * 8 - 2, y - 21, 5, 3, '#c9a763'); }, 23); const dg = x - d * 16; row.part(-16, () => { R(dg - 2, y + 3, 5, 1, 'rgba(0,0,0,.2)'); R(dg - 2, y, 4, 2, hv(6) > 0.5 ? '#8a6a4a' : '#e8e2d2'); R(d > 0 ? dg + 2 : dg - 3, y - 1, 2, 2, hv(6) > 0.5 ? '#8a6a4a' : '#e8e2d2'); R(dg - 2 + step, y + 2, 1, 1, '#2a1c14'); R(dg + 1, y + 2, 1, 1, '#2a1c14'); }, 6); }      // a man and a woman with a basket on her head, and their dog
       else { row.part(0, () => { man(0, 0, '#8a6a4a', '#6a4a2a'); R(x + d * 5, y - 14, 1, 14, '#6b4f2c'); }, 20); for (let q = 0; q < 3; q++) { const gx = x + d * (9 + q * 5), gy = y + (q % 2) * 3; row.part(9 + q * 5, () => { R(gx - 2, gy + 1, 5, 1, 'rgba(0,0,0,.2)'); R(gx - 2, gy - 3, 4, 2, q === 1 ? '#8a7a66' : '#e8e2d2'); R(d > 0 ? gx + 2 : gx - 3, gy - 4, 2, 2, q === 1 ? '#8a7a66' : '#e8e2d2'); R(gx - 2 + step, gy - 1, 1, 2, '#3a2a22'); R(gx + 1 - step, gy - 1, 1, 2, '#3a2a22'); }, 6); } }      // a herdsman driving goats to market
       row.draw();
-      if (prov.dry && C.moving && !gk && wildTile(x, y) === T_ROAD) { const tail = kind === 'cart' ? 20 : kind === 'oxwagon' ? 30 : kind === 'mules' ? 34 : kind === 'rider' ? 5 : 0; if (tail) provDust(R, C.along, tail, T + j, kind === 'rider' ? 1.6 : 1); }
+      if (prov.dry && C.moving && !gk && wildTile(x, y) === T_ROAD) { const tail = kind === 'cart' ? 22 : kind === 'oxwagon' ? 30 : kind === 'mules' ? 34 : kind === 'rider' ? 5 : 0; if (tail) provDust(R, C.along, tail, T + j, kind === 'rider' ? 1.6 : 1); }
       gateLeave(ctx, gk);
     }
   });
@@ -15201,7 +15312,7 @@ function provTracks(ctx, R, inView) {
 // than he has come since he last turned round; and when he turns, what he left coming in lies before him for a few
 // seconds more and goes, as he drives back over it.
 const RUT_REACH = 84, RUT_FADE = 9;
-const RUT_ROW = { cart: [[-12, 14], [0, 10], [8, 20]], oxwagon: [[-20, 16], [-6, 12], [4, 12], [12, 20]], mill: [[-12, 18], [0, 10], [8, 20]], stone: [[-17, 20], [0, 12], [10, 20]], fish: [[7, 14], [-3, 20]], jars: [[-14, 18], [0, 10], [8, 20]] };      // the row each wheeled thing goes in, as drawTraffic, drawMillCart and drawTrade set it out (how far ahead of the leader, how tall), the wheels first
+const RUT_ROW = { cart: [[-14, 18], [0, 14], [12, 20]], oxwagon: [[-20, 16], [-6, 12], [4, 12], [12, 20]], mill: [[-12, 18], [0, 10], [8, 20]], stone: [[-17, 20], [0, 12], [10, 20]], fish: [[7, 14], [-3, 20]], jars: [[-14, 18], [0, 10], [8, 20]] };      // the row each wheeled thing goes in, as drawTraffic, drawMillCart and drawTrade set it out (how far ahead of the leader, how tall), the wheels first
 function provRuts(ctx, T, R, inView) {
   const white = prov.white || 0; if (!(white > 0.2)) return;
   const deep = Math.min(1, white * 1.6) * 0.75;

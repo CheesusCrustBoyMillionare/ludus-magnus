@@ -6760,6 +6760,82 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Travelling cart: the two loads turn with the rails and the nail makes one round of the rim in eight steps', () => drawingGame()(function () {
+  const bed = (face, roll, jars) => {
+    const rows = [];
+    provCartBed((...a) => rows.push(a), 0, 0, face, roll, jars);
+    return rows;
+  };
+  for (const jars of [true, false]) {
+    const nails = new Set();
+    for (let i = 0; i < 8; i++) {
+      const r = bed('right', i, jars), l = bed('left', i, jars);
+      assert(r.length === l.length && r.every(([x, y, w, h, c], j) => l[j].join() === [1 - x - w, y, w, h, c].join()));
+      nails.add(r.find(a => a[4] === '#dfd3b0').slice(0, 2).join());
+      for (const side of [r, l, bed('up', i, jars), bed('down', i, jars)]) {
+        assert(side.some(a => a[4] === (jars ? '#bf4c24' : '#efd39b')));
+        assert(side.every(([x, y, w, h]) => x >= -6 && x + w <= 7 && y >= -13 && y + h <= 3));
+      }
+    }
+    assert(nails.size === 8 && bed('right', 8, jars).join() === bed('right', 0, jars).join());
+    const away = bed('up', 0, jars), near = bed('down', 0, jars);
+    assert(away.join() !== near.join());
+    for (const a of [away, near]) for (const rut of [-3, 3]) assert(a.some(([x, y, w, h, c]) => c === '#291e19' && x <= rut && x + w > rut && y + h === 2));
+  }
+}));
+
+test('Travelling cart: the mule turns first, the axle follows its ruts and the team stands at either end', () => drawingGame()(function () {
+  const W = lineOf([[200, 300], [310, 300], [310, 190]]), bed = provCartBed;
+  const at = t => {
+    const C = shuttleAt(W, t, 11, TRAVEL_HALT, 0), lead = C.along(0), parts = RUT_ROW.cart.map(([off, h]) => ({ off, h }));
+    const axle = parts[0];
+    rowFar(parts, C.along, C.face);
+    const mark = C.along(axle.far);
+    let tx, ty, facing, pace;
+    const ctx = { save() {}, restore() {}, translate(x, y) { tx = x; ty = y; }, fillRect() {} };
+    const row = rowOf(ctx, C.dir, C.face, C.along);
+    provCartBed = (R, x, y, face) => {
+      assert(x + tx === C.x + Math.round(mark.x - lead.x) && y + ty === C.y + Math.round(mark.y - lead.y));
+      facing = face;
+    };
+    provRoadCart(row, C, () => {}, () => 1, (x, y, coat, hair, o) => { pace = o.walk; }, gaitOf(C), rollOf(C));
+    row.draw();
+    assert(facing && Number.isFinite(pace));
+    return [C.face, facing, gaitOf(C), rollOf(C), pace];
+  };
+  try {
+    for (let i = 0; i < 200; i++) at(i / 4);
+    assert(at(15.25).slice(0, 2).join() === 'up,right');
+    assert(at(16.5).slice(0, 2).join() === 'up,up');
+    assert(at(35).slice(0, 2).join() === 'down,down');
+    assert(at(45).slice(0, 2).join() === 'left,left');
+    for (const halt of [0, 25]) assert(at(halt)[2] === -1 && at(halt).join() === at(halt + 4).join());
+  } finally { provCartBed = bed; }
+}));
+
+test('Travelling cart: the two teams keep their loads on the way home and stay out of unseen country', () => drawingGame()(function () {
+  newGame();
+  G.field = { x: 1600, y: 1600 };
+  const fog = wildMap().fog, occ = provOccasion, bed = provCartBed;
+  prov.ways = [];
+  prov.ways[1] = Array.from({ length: 81 }, (_, i) => [505 + 10 * i, 705]);
+  const loads = t => {
+    const seen = [];
+    provCartBed = (R, x, y, face, roll, jars) => seen.push(jars);
+    provRec.begin();
+    drawTraffic(provRec.ctx, t, provRec.R, () => true);
+    return seen;
+  };
+  try {
+    provOccasion = () => null;
+    fog.fill(255);
+    const both = loads(10);
+    assert(both.length === 2 && both[0] !== both[1] && both.join() === loads(10 + 800 / 11 + TRAVEL_HALT).join());
+    fog.fill(0);
+    assert(!loads(10).length);
+  } finally { provCartBed = bed; provOccasion = occ; }
+}));
+
 test('Marker variations: two campaigns drawing different places at the same number keep their own snow and outlines', () => drawingGame()(function () {
   newGame();
   const M = wildMap(), draw = seed => {
