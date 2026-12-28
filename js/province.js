@@ -9499,19 +9499,82 @@ function provPilgrim(R, man, C, hv, ox, face, second) {
   B(4, -9, shaft - 3, 2, '#d69763'); B(shaft, -9, 1, 1, '#ffdb9d');
 }
 
+// Each walker takes his own turn at a bend, a few steps after the
+// man ahead. Only the front of the file has already been seen to.
+function provWalkingFile(row, C, count, gap, height, draw) {
+  row.part(0, () => draw(0, C.face, 0), height);
+  for (let i = 1; i < count; i++) {
+    const off = -i * gap;
+    row.part(off, q => {
+      const ox = off * C.dir, x = C.x + ox + q.tx, y = C.y + q.ty;
+      if (!wildSeen(x, y) || inTownWalls(x, y)) return;
+      const a = C.along(q.far - FACE_REACH), b = C.along(q.far + FACE_REACH);
+      draw(ox, travelFace(b.x - a.x, b.y - a.y), i);
+    }, height);
+  }
+}
+
 function provPilgrims(row, C, R, hv, man) {
-  // Both belong in the row. With only the second in it his feet
-  // come down on the first man's as soon as the road runs north.
-  row.part(0, () => provPilgrim(R, man, C, hv, 0, C.face, false), 24);
-  if (hv(5) <= 0.5) return;
-  const off = -15;
-  row.part(off, q => {
-    const ox = off * C.dir, x = C.x + ox + q.tx, y = C.y + q.ty;
-    if (!wildSeen(x, y) || inTownWalls(x, y)) return;
-    // He takes his own turn at a bend, a few steps after his fellow.
-    const a = C.along(q.far - FACE_REACH), b = C.along(q.far + FACE_REACH);
-    provPilgrim(R, man, C, hv, ox, travelFace(b.x - a.x, b.y - a.y), true);
-  }, 24);
+  provWalkingFile(row, C, hv(5) > 0.5 ? 2 : 1, 15, 24, (ox, face, i) => provPilgrim(R, man, C, hv, ox, face, i > 0));
+}
+
+// The guards of the town on the march. The crest belongs to the
+// first man. All keep his step, and ground their spears at a halt.
+function provRoadSoldier(R, man, C, ox, face, first, step) {
+  const side = face === 'left' || face === 'right', back = face === 'up', d = face === 'left' ? -1 : 1;
+  const up = step > 0 ? step & 1 : 0, x = C.x + ox, y = C.y;
+  const P = (i, j, w, h, c) => R(x + (d > 0 ? i : 1 - i - w), y + j - up, w, h, c);
+  const red = '#c63320', wine = '#72201c', gold = '#ecad45', glint = '#ffeb92', rim = '#49261c';
+  man(ox, 0, '#a32a20', '#533529', { town: true, guard: 'road', face, hood: null, walk: (step + 0.25) * 1.5708 });
+
+  // Bronze across the brow, and the neck guard below the bowl.
+  if (back) {
+    P(-2, -13, 5, 3, '#596576'); P(-2, -12, 5, 1, '#a6b6bd');
+    P(-3, -11, 7, 1, '#e4e5d4');
+  } else if (side) {
+    P(-3, -13, 2, 3, '#616979'); P(-3, -11, 2, 1, '#d3dee1');
+  }
+  P(-3, -14, 7, 1, gold); P(0, -14, 3, 1, glint);
+  if (first) {
+    P(-3, -16, 6, 2, '#ab6327'); P(0, -16, 2, 1, gold);
+    const end = side ? -5 : -3;
+    P(end, -19, 7, 2, wine); P(end + 1, -20, 5, 2, red);
+    P(end + 2, -20, 3, 1, '#ff7750'); P(-1, -17, 2, 1, gold);
+    if (side) P(end - up, -18, 2, 3, '#94271b');
+  }
+
+  if (back) {
+    // The shield is edge on. A woollen cloak covers the mail in rain.
+    const cloak = first || prov.rainy;
+    P(-3, -10, 7, 6, cloak ? wine : '#535362');
+    P(-1, -10, 4, 5, cloak ? red : '#84919b');
+    P(-1, -9, 1, 4, cloak ? '#9d281d' : '#bfcac8');
+    P(-5, -11, 3, 9, rim); P(-5, -10, 1, 7, gold); P(-4, -10, 1, 7, wine);
+    if (!first) {
+      P(-2, -11, 6, 3, '#693d28'); P(-2, -11, 6, 1, '#e5ad6c');
+      P(0, -11, 1, 3, '#4b2f26');
+    }
+  } else {
+    // Raised brass bands across a red shield with a bright boss.
+    const a = side ? -5 : -6;
+    P(a, -10, 7, 7, rim); P(a + 1, -11, 5, 9, rim);
+    P(a + 1, -10, 5, 7, wine); P(a + 1, -10, 4, 7, red);
+    P(a + 1, -10, 5, 1, gold); P(a + 1, -4, 5, 1, '#ce7929');
+    P(a + 2, -8, 3, 3, rim); P(a + 2, -8, 2, 2, gold);
+    P(a + 2, -8, 1, 1, glint); P(a + 4, -6, 1, 1, '#ffbd4d');
+  }
+  const shaft = side ? 6 : 5, foot = step < 0 ? 0 : -3;
+  P(shaft, -20, 1, 20 + foot, '#512b1b'); P(shaft, -18, 1, 8, '#995422');
+  P(shaft - 1, -22, 3, 3, '#536472'); P(shaft + 1, -22, 1, 2, '#95afbe'); P(shaft, -24, 1, 4, '#e2f3f2');
+  P(shaft, -20, 1, 1, gold); P(shaft, foot - 1, 1, 1, '#32201b');
+  P(4, -9, shaft - 3, 2, '#c1875f'); P(shaft, -9, 1, 1, '#ffdb9d');
+}
+
+function provRoadSoldiers(row, C, R, hv, man) {
+  const step = C.moving ? Math.floor(wentOf(C) / 2.75) & 3 : -1;
+  // The file may still run up the road when the leader has turned
+  // across it. Keep room for a raised spear either way.
+  provWalkingFile(row, C, 2 + Math.floor(hv(3) * 2), 19, 26, (ox, face, i) => provRoadSoldier(R, man, C, ox, face, i === 0, step));
 }
 
 function drawTraffic(ctx, T, R, inView) {
@@ -9523,7 +9586,7 @@ function drawTraffic(ctx, T, R, inView) {
       const speed = TRAVEL_SPEED[kind] || 1.4;      // road tiles a second
       if (feast) { const W = lineOf(way), P = occasionAt(W, T, speed * 10, occ.phase), lead = wayOn(W, Math.max(0, Math.min(W.total, P.d))); if (inView(lead.x, lead.y, 190)) drawOccasion(ctx, T, R, W, P, kind, occ.seed, inView); continue; }
       const C = giveWay(shuttleAt(lineOf(way), T, speed * 10, TRAVEL_HALT, hv(2))), x = C.x, y = C.y;      // up the road and down it, with a halt at each end
-      if (!inView(x, y, 30) || !wildSeen(x, y) || inTownWalls(x, y)) continue;
+      if (!inView(x, y, kind === 'soldiers' ? 64 : 30) || !wildSeen(x, y) || inTownWalls(x, y)) continue;
       const lead = provAt(x, y, 8);
       const gk = gateEnter(ctx, x, y); if (gk < 0) continue;      // in at the gate, or coming out of it
       if (!gk) lead.lamp = 10;      // a lantern, for the road after dusk
@@ -9536,7 +9599,7 @@ function drawTraffic(ctx, T, R, inView) {
         lead.folk = true;      // the lamp stays at a man's height when both men have their own place in the row
         provPilgrims(row, C, R, hv, man);
       }
-      else if (kind === 'soldiers') { for (let q = 0; q < 2 + Math.floor(hv(3) * 2); q++) { row.part(-q * 8, () => { man(-d * q * 8, (q % 2) * 2, '#a8261c', '#2a1c14'); R(x - d * q * 8 + d * 4, y + (q % 2) * 2 - 20, 1, 16, '#6b4f2c'); R(x - d * q * 8 + d * 4, y + (q % 2) * 2 - 22, 1, 2, '#c1c7cc'); R(x - d * q * 8 - d * 4, y + (q % 2) * 2 - 12, 3, 6, '#8a2a20'); R(x - d * q * 8 - d * 4 + 1, y + (q % 2) * 2 - 10, 1, 2, '#c9a21e'); }, 20); } }
+      else if (kind === 'soldiers') provRoadSoldiers(row, C, R, hv, man);
       else if (kind === 'merchant') { row.part(-10, () => { beast(x - d * 10, y, '#9a8a72'); R(x - d * 10 - 3, y - 9, 7, 4, hv(3) > 0.5 ? '#b93a2e' : '#2f6db8'); R(x - d * 10 - 3, y - 9, 7, 1, '#f1ead8'); }, 10); row.part(0, () => man(0, 0, hv(4) > 0.5 ? '#7a2a8a' : '#3f7a5a'), 20); }
       else if (kind === 'rider') { beast(x, y, hv(3) > 0.5 ? '#5a3a26' : '#c9c2ae', true); R(x - 1, y - 12, 3, 6, hv(4) > 0.5 ? '#a8261c' : '#4a6a8a'); R(x - 1, y - 15, 3, 3, '#d9a57c'); R(x - 1, y - 16, 3, 1, '#3a2a1c'); R(x - d * 2, y - 11, 2, 3, '#7a2a20'); provBreath(ctx, x, y - 3, { face: face === 'up' || face === 'down' ? face : d > 0 ? 'right' : 'left', t: T, moving: C.moving, tunic: 'rider', hair: String(wi * 17 + j) }); }      // (a man on a horse breathes as one on foot does, from where his head is)
       else if (kind === 'litter') {            // somebody of account, carried: a couch under a canopy on four posts, on two poles, a bearer before and one behind
