@@ -15365,6 +15365,57 @@ test('The bones of a whale: the jaw blocks the sand only after it is set down, a
   } finally { landSites = sites; }
 }));
 
+test("The shepherds' fold: the boy's dog, the bowl and the flock follow the ending at the wolf stone", () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const M = wildMap(), sites = landSites, force = yardForce, place = LAND_SCENES[FOLD.name], scene = PLACE_SCENES[place.key], draw = scene.draw, cv = document.createElement('canvas');
+  cv.width = 1180; cv.height = 380;
+  try {
+    landSites = () => []; M.used = {};
+    for (const end of ['', 'dog', 'left', 'killed']) for (const night of [false, true]) {
+      M.tales = { whitewolf: { step: end ? 1 : 0, done: end ? G.day : 0, end } };
+      const f = place.facts(), sheep = [], dogs = [], open = end === 'left' && night;
+      assert(f.open === !end && place.spots(f).some(s => s.id === 'dog') === (end === 'dog'));
+      scene.draw = E => draw({ ...E, animal(kind, x, y, d, o) {
+        if (kind === 'sheep') sheep.push([x, y, o.open]);
+        if (kind === 'hound') dogs.push(o);
+        E.animal(kind, x, y, d, o);
+      } });
+      yardForce = { u: night ? 0.84 : 0.35, weather: 'clear' };
+      drawPlace(cv, 4, place.key);
+      assert(dogs.length === (end === 'dog' && !night ? 1 : 0));
+      if (dogs.length) assert(dogs[0].lie && dogs[0].on);
+      const inside = sheep.filter(s => !s[2]);
+      assert(inside.length === (open ? 9 : 11) && sheep.length === inside.length + 3);
+      for (const [x, y] of inside) assert(inside.filter(([a, b]) => Math.abs(a - x) < 26 && Math.abs(b - y) < 11).length === 1);
+      const boxes = placeSolid[place.key].map(b => b.slice(0, 4).join());
+      for (const box of ['40,148,110,162', open ? '250,148,482,167' : '250,148,481,167', '154,176,175,181']) assert(boxes.includes(box), end + ' ' + night + ' ' + box);
+    }
+  } finally { scene.draw = draw; landSites = sites; yardForce = force; }
+}));
+
+test("The shepherds' fold: the hurdle folds back against its pier and only the bowl left overnight holds food", () => drawingGame()(function () {
+  for (const [open, bowl] of [[false, false], [false, true], [true, true]]) {
+    const dots = new Map();
+    foldHurdle((x, y, w, h, c) => {
+      for (let v = y; v < y + h; v++) for (let u = x; u < x + w; u++) dots.set(v * 590 + u, c);
+    }, open, bowl);
+    assert(dots.has(149 * 590 + 453) === !open && dots.has(149 * 590 + 476) === open);
+    assert(dots.has(165 * 590 + 448) === bowl && (dots.get(161 * 590 + 448) === '#ffeed0') === open);
+  }
+}));
+
+test("The shepherds' fold: the pot steams when the school sits for supper and the fire dies late at night", () => drawingGame()(function () {
+  for (const used of [false, true]) for (const night of [0, 0.94, 0.95, 1]) {
+    const ctx = { globalAlpha: 1 }, flames = [], steam = [], lights = [];
+    foldPot({ T: 5, sky: { night }, ctx: () => ctx, flame(...args) { flames.push(args); }, fire(...args) { lights.push(args); },
+      air: fn => fn(), R(x, y, w, h, c) { if (c === '#fff4dd') steam.push(y); } }, used);
+    assert(steam.length === (used ? 3 : 0) && ctx.globalAlpha === 1);
+    assert(flames.length === (night < 0.95 ? 1 : 0) && lights.length === flames.length);
+    if (flames.length) assert(flames[0].join() === (used ? '163,178,6' : '163,178,3'));
+    assert(LAND_SCENES[FOLD.name].walk.rest({ used }) === (used ? FOLD_SEATS : null));
+  }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
