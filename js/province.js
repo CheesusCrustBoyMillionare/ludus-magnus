@@ -5661,6 +5661,7 @@ function* provLandSteps(fresh, se) {
         if (!last || last[0] !== pt[0] || last[1] !== pt[1]) pts.push(pt);
       }
     }
+    if (poly === WILD_ROADS[1]) pts.herdsman = true;
     return pts;
   };
   fresh.ways = WILD_ROADS.filter(q => q.length >= 3).map(wayOf).filter(w => w.length > 12);
@@ -9090,6 +9091,19 @@ function drawAmbient(ctx, T, R, camX, camY, night) {
 const TRAVEL_HALT = 5;      // seconds a traveller stands at the end of his road before he turns back
 const TRAVEL_SPEED = { rider: 3.4, runner: 2.8, cart: 1.1, oxwagon: 0.8, litter: 1.2, soldiers: 1.8, wedding: 1, funeral: 0.7, rite: 0.8 };      // road tiles a second; anybody else, 1.4 (see drawTraffic, and provRuts)
 const TRAVELLERS = ['cart', 'pilgrim', 'soldiers', 'merchant', 'rider', 'herdsman', 'litter', 'mules', 'woodman', 'oxwagon', 'runner', 'family'];
+
+// The drawing and the tracks in snow must have the very same travellers.
+// None of the usual places on the five roads falls to a herdsman. Give
+// him one of his own on the way down from the quarry hills to market.
+function* roadTraffic(way, wi, occ) {
+  const n = way.length - 1 > 60 ? 3 : 2;
+  for (let j = 0; j < n + (way.herdsman ? 1 : 0); j++) {
+    const hv = q => wildHash(wi * 17 + j, q, 680);
+    yield { j, hv, kind: j === n ? 'herdsman' : TRAVELLERS[Math.floor(hv(1) * TRAVELLERS.length)] };
+  }
+  if (occ && occ.wi === wi) yield { feast: true, kind: occ.kind };
+}
+
 // The town's gates, as doorways. Whoever comes up a road to the town goes in at a gate as the lanista goes in at a door
 // in the town itself (village.js): up to the arch, growing small in it (a little smaller than the gateway), and gone;
 // and whoever leaves comes out of it the same way. A gate stands only where a road comes in, as the town is drawn.
@@ -9499,8 +9513,8 @@ function provPilgrim(R, man, C, hv, ox, face, second) {
   B(4, -9, shaft - 3, 2, '#d69763'); B(shaft, -9, 1, 1, '#ffdb9d');
 }
 
-// Each walker takes his own turn at a bend, a few steps after the
-// man ahead. Only the front of the file has already been seen to.
+// Each walker takes his own turn at a bend. A negative gap puts
+// him ahead of the man whose place has already been seen to.
 function provWalkingFile(row, C, count, gap, height, draw) {
   row.part(0, () => draw(0, C.face, 0), height);
   for (let i = 1; i < count; i++) {
@@ -9651,16 +9665,72 @@ function provRoadRider(ctx, C, hv, T) {
   }, 2, hv(3) > 0.5 ? 2 : 0);
 }
 
+// A pale goat to either side of a brown one. The leader wears the bell.
+// Each has its own step, and the little hop of the goats on the hills.
+function provRoadGoat(R, x, y, face, i, gait) {
+  const d = face === 'left' ? -1 : 1, side = face === 'left' || face === 'right';
+  const ph = gait < 0 ? -1 : (gait + i) & 3, hop = ph === 1 ? 1 : 0;
+  const coat = i === 2 ? '#ad7951' : i === 1 ? '#e1d1b9' : '#fff4d8';
+  const light = i === 2 ? '#efbe82' : '#fffbea', dark = i === 2 ? '#6a4029' : '#987757';
+  const horn = '#533c28', leg = '#3a2a22', eye = '#221610';
+  const B = (a, b, w, h, c) => R(x + (d > 0 ? a : 1 - a - w), y + b - hop, w, h, c);
+  R(x - 3, y + 1, 7, 1, 'rgba(0,0,0,.22)');
+  if (side) {
+    beastLegs(R, x - d * 2, x + d * 2, y - 2 - hop, 3, leg, d, ph);
+    B(-3, -5, 6, 3, coat); B(-2, -5, 5, 1, light); B(-2, -3, 3, 1, dark);
+    B(-4, -6, 1, 2, coat); B(1, -6, 2, 3, coat);
+    B(1, -9, 2, 1, horn); B(2, -8, 1, 2, horn);
+    B(2, -7, 3, 2, light); B(3, -7, 1, 1, eye); B(4, -5, 1, 1, dark);
+    if (i === 3) { B(1, -5, 2, 1, '#bf3021'); B(2, -4, 1, 2, '#ffbf36'); }
+    beastBreath(R, x + d * 5, y - 5 - hop, d, x);
+  } else {
+    for (const a of [-1, 1]) {
+      B(a, -2, 1, ph === (a < 0 ? 0 : 2) ? 2 : 3, leg);
+      B(a * 2, -9, 1, 2, horn); B(a, -8, 1, 1, horn);
+    }
+    B(-2, -5, 5, 3, coat); B(-2, -3, 5, 1, dark); B(-2, -7, 5, 1, light);
+    if (face === 'up') { B(-1, -6, 3, 1, i === 3 ? '#bf3021' : dark); B(0, -5, 1, 2, light); }
+    else {
+      B(-1, -6, 3, 2, light); B(-1, -6, 1, 1, eye); B(1, -6, 1, 1, eye); B(0, -5, 1, 1, leg);
+      if (i === 3) { B(-1, -4, 3, 1, '#bf3021'); B(0, -3, 1, 2, '#ffbf36'); }
+      beastBreath(R, x + 2, y - 5 - hop, 0, x);
+    }
+  }
+}
+
+// Twenty dots between them, both across the map and up it (rowFar).
+const GOAT_GAP = 20;
+function provRoadHerdsman(row, C, R, man, gait) {
+  // He drives the goats before him. The one with the bell turns first.
+  provWalkingFile(row, C, 4, -GOAT_GAP, 24, (ox, face, i) => {
+    if (i) return provRoadGoat(R, C.x + ox, C.y, face, i, gait);
+    const step = C.moving ? Math.floor(wentOf(C) / 2.75) & 3 : -1;
+    const d = face === 'left' ? -1 : 1, y = C.y - (step > 0 ? step & 1 : 0);
+    const B = (a, b, w, h, c) => R(C.x + (d > 0 ? a : 1 - a - w), y + b, w, h, c);
+    man(0, 0, '#617246', '#543121', { town: true, beard: true, carry: 'crook', hood: null, walk: (step + 0.25) * 1.5708 });
+    // A sheepskin about his shoulders, and a woollen cap.
+    B(-4, -10, 3, 4, '#a77742'); B(-4, -10, 3, 2, '#f1d29a');
+    B(-3, -8, 1, 2, '#edbd74'); B(-2, -10, 1, 1, '#fff0c1');
+    if (face === 'up') { B(-2, -10, 6, 4, '#d1a163'); B(-2, -10, 6, 2, '#f1d29a'); B(1, -8, 2, 3, '#efc885'); }
+    else { B(2, -10, 2, 2, '#f1d29a'); B(-1, -9, 3, 1, '#7a3d21'); B(0, -9, 1, 1, '#ffda68'); }
+    if (prov.rainy) {
+      B(-4, -15, 2, 6, '#703222');
+      if (face === 'up') B(-3, -15, 6, 5, '#8a3923');
+      else if (face === 'down') B(3, -14, 1, 4, '#8a3923');
+    }
+    B(-3, -17, 5, 3, '#ad4023'); B(-2, -18, 3, 1, '#f38c39'); B(-3, -15, 5, 1, '#7e2d1c');
+    B(5, -15, 1, 6, '#cd8842'); B(3, -17, 3, 1, '#f3c275'); B(3, -15, 1, 2, '#8a5227');
+  });
+}
+
 function drawTraffic(ctx, T, R, inView) {
   const occ = provOccasion();
   (prov.ways || []).forEach((way, wi) => {
-    const len = way.length - 1, n0 = len > 60 ? 3 : 2, n = n0 + (occ && occ.wi === wi ? 1 : 0);
-    for (let j = 0; j < n; j++) {
-      const feast = j === n0, hv = q => wildHash(wi * 17 + j, q, 680), kind = feast ? occ.kind : TRAVELLERS[Math.floor(hv(1) * TRAVELLERS.length)];      // (feast: the day's occasion, which has this road: see provOccasion)
+    for (const { j, hv, kind, feast } of roadTraffic(way, wi, occ)) {
       const speed = TRAVEL_SPEED[kind] || 1.4;      // road tiles a second
       if (feast) { const W = lineOf(way), P = occasionAt(W, T, speed * 10, occ.phase), lead = wayOn(W, Math.max(0, Math.min(W.total, P.d))); if (inView(lead.x, lead.y, 190)) drawOccasion(ctx, T, R, W, P, kind, occ.seed, inView); continue; }
       const C = giveWay(shuttleAt(lineOf(way), T, speed * 10, TRAVEL_HALT, hv(2))), x = C.x, y = C.y;      // up the road and down it, with a halt at each end
-      if (!inView(x, y, kind === 'soldiers' ? 64 : kind === 'merchant' ? 36 : 30) || !wildSeen(x, y) || inTownWalls(x, y)) continue;
+      if (!inView(x, y, kind === 'herdsman' ? 72 : kind === 'soldiers' ? 64 : kind === 'merchant' ? 36 : 30) || !wildSeen(x, y) || inTownWalls(x, y)) continue;
       const lead = provAt(x, y, 8);
       const gk = gateEnter(ctx, x, y); if (gk < 0) continue;      // in at the gate, or coming out of it
       if (!gk) lead.lamp = 10;      // a lantern, for the road after dusk
@@ -9705,7 +9775,7 @@ function drawTraffic(ctx, T, R, inView) {
       else if (kind === 'oxwagon') { const wx = x - d * 20, load = hv(3); row.link(-20, wx + d * 8, y - 4, -6, x - d * 10, y - 4, '#5e4426'); row.part(-20, () => { R(wx - 9, y + 1, 19, 2, 'rgba(0,0,0,.25)'); R(wx - 8, y - 6, 16, 5, '#7a5a34'); R(wx - 8, y - 7, 16, 1, '#a8834a'); if (load > 0.6) { R(wx - 6, y - 12, 12, 5, '#d8d2c0'); R(wx - 6, y - 12, 12, 1, '#f0ece0'); R(wx + 4, y - 12, 2, 5, '#b8b0a0'); } else if (load > 0.3) for (let q = 0; q < 3; q++) { R(wx - 6 + q * 4, y - 11, 3, 4, '#8a5a34'); R(wx - 6 + q * 4, y - 10, 3, 1, '#3a2a1c'); } else { R(wx - 7, y - 11, 14, 4, '#d9c070'); R(wx - 5, y - 12, 10, 1, '#e6d088'); } for (const o of [-6, 3]) cartWheel(R, wx + o, y - 2, roll + (o > 0 ? 1 : 0), d); }, 16); row.part(-6, () => beast(x - d * 6, y, '#e8e2d2', true), 12); row.part(4, () => beast(x + d * 4, y + 1, hv(4) > 0.5 ? '#8a6a4a' : '#d8d0b8', true), 12); row.part(12, () => man(d * 12, 1, '#7a6a4a'), 20); }      // oxen, and a wagon of stone, wine or hay
       else if (kind === 'runner') { man(0, 0, hv(3) > 0.5 ? '#e8e2d2' : '#c9a21e', '#2a1c14'); R(x - d * 3, y - 10, 3, 3, '#6b4f2c'); R(x - d * 2, y - 13, 1, 3, '#6b4f2c'); }      // a runner with a satchel of letters
       else if (kind === 'family') { row.part(0, () => man(0, 0, ['#7a6a4a', '#5a6a8a', '#8a4a3a'][Math.floor(hv(3) * 3)]), 20); row.part(-8, () => { man(-d * 8, 1, ['#b8703c', '#8a2a6a', '#3f7a5a', '#c9b25a'][Math.floor(hv(4) * 4)], hv(5) > 0.5 ? '#6a4a2a' : '#2a1c14'); R(x - d * 8 - 2, y - 21, 5, 3, '#c9a763'); }, 23); const dg = x - d * 16; row.part(-16, () => { R(dg - 2, y + 3, 5, 1, 'rgba(0,0,0,.2)'); R(dg - 2, y, 4, 2, hv(6) > 0.5 ? '#8a6a4a' : '#e8e2d2'); R(d > 0 ? dg + 2 : dg - 3, y - 1, 2, 2, hv(6) > 0.5 ? '#8a6a4a' : '#e8e2d2'); R(dg - 2 + step, y + 2, 1, 1, '#2a1c14'); R(dg + 1, y + 2, 1, 1, '#2a1c14'); }, 6); }      // a man and a woman with a basket on her head, and their dog
-      else { row.part(0, () => { man(0, 0, '#8a6a4a', '#6a4a2a'); R(x + d * 5, y - 14, 1, 14, '#6b4f2c'); }, 20); for (let q = 0; q < 3; q++) { const gx = x + d * (9 + q * 5), gy = y + (q % 2) * 3; row.part(9 + q * 5, () => { R(gx - 2, gy + 1, 5, 1, 'rgba(0,0,0,.2)'); R(gx - 2, gy - 3, 4, 2, q === 1 ? '#8a7a66' : '#e8e2d2'); R(d > 0 ? gx + 2 : gx - 3, gy - 4, 2, 2, q === 1 ? '#8a7a66' : '#e8e2d2'); R(gx - 2 + step, gy - 1, 1, 2, '#3a2a22'); R(gx + 1 - step, gy - 1, 1, 2, '#3a2a22'); }, 6); } }      // a herdsman driving goats to market
+      else if (kind === 'herdsman') provRoadHerdsman(row, C, R, man, gait);
       row.draw();
       if (prov.dry && C.moving && !gk && wildTile(x, y) === T_ROAD) { const tail = kind === 'cart' ? 22 : kind === 'oxwagon' ? 30 : kind === 'mules' ? 34 : kind === 'rider' ? 5 : 0; if (tail) provDust(R, C.along, tail, T + j, kind === 'rider' ? 1.6 : 1); }
       gateLeave(ctx, gk);
@@ -15576,13 +15646,15 @@ function provRuts(ctx, T, R, inView) {
   const deep = Math.min(1, white * 1.6) * 0.75;
   const occ = provOccasion();
   (prov.ways || []).forEach((way, wi) => {
-    const W = lineOf(way), n0 = way.length - 1 > 60 ? 3 : 2, n = n0 + (occ && occ.wi === wi ? 1 : 0);
-    for (let j = 0; j < n; j++) {
-      const feast = j === n0, hv = q => wildHash(wi * 17 + j, q, 680), kind = feast ? occ.kind : TRAVELLERS[Math.floor(hv(1) * TRAVELLERS.length)], sp = (TRAVEL_SPEED[kind] || 1.4) * 10;
+    const W = lineOf(way);
+    for (const { hv, kind, feast } of roadTraffic(way, wi, occ)) {
+      const sp = (TRAVEL_SPEED[kind] || 1.4) * 10;
       let C;
       if (feast) { const P = occasionAt(W, T, sp, occ.phase); if (P.d < 0 || P.d > W.total) continue; const at = wayAt(W, P.d); C = { x: at.x, y: at.y, d: P.d, leg: P.home ? 3 : 1, moving: false, along: off => wayOn(W, P.d + (P.home ? -off : off)) }; }      // (an occasion goes its own way: see occasionAt. No track while whoever leads it is out of sight.)
       else C = shuttleAt(W, T, sp, TRAVEL_HALT, hv(2));
-      rutTrail(ctx, R, inView, deep, C, C.leg === 1 ? C.d : C.leg === 3 ? W.total - C.d : 1e9, W.total, sp, RUT_ROW[kind] ? { row: RUT_ROW[kind] } : { hoof: kind === 'rider' || kind === 'mules', many: feast || kind === 'mules' || kind === 'soldiers' || kind === 'herdsman' || kind === 'litter' || kind === 'family' });
+      const tracks = kind === 'herdsman' ? { hoof: true, many: true, ahead: 3 * GOAT_GAP } :
+        RUT_ROW[kind] ? { row: RUT_ROW[kind] } : { hoof: kind === 'rider' || kind === 'mules', many: feast || kind === 'mules' || kind === 'soldiers' || kind === 'litter' || kind === 'family' };
+      rutTrail(ctx, R, inView, deep, C, C.leg === 1 ? C.d : C.leg === 3 ? W.total - C.d : 1e9, W.total, sp, tracks);
     }
   });
   // The miller's cart, on the mill road; and whoever carries the trade of the province (drawTrade), each where the

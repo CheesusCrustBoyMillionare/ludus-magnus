@@ -6760,6 +6760,76 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Road herdsman: the quarry road keeps both carts and its procession, and the prints go as far as the first goat', () => drawingGame()(function () {
+  newGame(); wildMap(); provLand();
+  const road = prov.ways.findIndex(way => way.herdsman), way = prov.ways[road];
+  assert(road >= 0 && prov.ways.filter(w => w.herdsman).length === 1);
+  const lot = [...roadTraffic(way, road, { wi: road, kind: 'rite' })];
+  assert(lot.map(p => p.kind).join() === 'litter,cart,cart,herdsman,rite' && lot[4].feast);
+  const W = lineOf(way), t = (1 - lot[3].hv(2)) * 2 * (W.total / 14 + TRAVEL_HALT) + TRAVEL_HALT + W.total / 28;
+  const fog = wildMap().fog, occ = provOccasion, herd = provRoadHerdsman, goat = provRoadGoat, trail = rutTrail;
+  let man, bell, tracks;
+  try {
+    G.field = { x: 1600, y: 1600 };
+    fog.fill(255); prov.white = 1;
+    provOccasion = () => null;
+    provRoadHerdsman = (row, C, ...args) => { man = C; herd(row, C, ...args); };
+    provRoadGoat = (R, x, y, face, i) => { if (i === 3) { const g = provRec.here(); bell = [g.x, g.y]; } };
+    rutTrail = (ctx, R, view, deep, C, since, total, speed, o) => {
+      if (o.ahead && o.hoof) { assert(o.many && speed === 14); tracks = { C, front: C.along(o.ahead) }; }
+    };
+    provRec.begin();
+    drawTraffic(provRec.ctx, t, provRec.R, () => true);
+    provRuts(provRec.ctx, t, provRec.R, () => true);
+    assert(man && bell && tracks && man.x === tracks.C.x && man.y === tracks.C.y);
+    assert(Math.hypot(bell[0] - tracks.front.x, bell[1] - tracks.front.y) < 1.5);
+  } finally { provOccasion = occ; provRoadHerdsman = herd; provRoadGoat = goat; rutTrail = trail; }
+}));
+
+test('Road herdsman: the bell goat takes the bend first in either direction, all three stop and fog hides each in turn', () => drawingGame()(function () {
+  newGame();
+  const fog = wildMap().fog, goat = provRoadGoat, W = lineOf([[545, 705], [685, 705], [685, 565]]);
+  const at = t => {
+    const C = shuttleAt(W, t, 14, TRAVEL_HALT, 0), row = rowOf(provRec.ctx, C.dir, C.face, C.along), file = [];
+    provRoadGoat = (R, x, y, face, i, gait) => {
+      const g = provRec.here();
+      file[i] = [g.x, g.y, face, gait];
+    };
+    provRec.begin(); provAt(C.x, C.y, 8);
+    provRoadHerdsman(row, C, () => {}, () => { file[0] = [C.x, C.y, C.face]; }, gaitOf(C));
+    row.draw();
+    return file;
+  };
+  try {
+    fog.fill(255);
+    const faces = t => at(t).map(p => p[2]).join();
+    assert(faces(12.8) === 'right,right,up,up' && faces(14) === 'right,up,up,up');
+    assert(faces(37.8) === 'down,down,left,left' && faces(39) === 'down,left,left,left');
+    for (const t of [0, 25]) assert(at(t).join() === at(t + 4).join() && at(t).slice(1).every(p => p[3] === -1));
+    const line = at(7);
+    fog.fill(0);
+    assert(at(7).length === 1);
+    for (let i = 1; i <= 3; i++) {
+      const [x, y] = line[i], bit = Math.floor(y / WILD.FOG) * WILD.FW + Math.floor(x / WILD.FOG);
+      fog[bit >> 3] |= 1 << (bit & 7);
+      assert(at(7).length === i + 1);
+    }
+  } finally { provRoadGoat = goat; }
+}));
+
+test('Road herdsman: horn, eye and collar turn with each goat and only the leader has a bell', () => drawingGame()(function () {
+  for (let i = 1; i <= 3; i++) for (const face of ['left', 'right', 'up', 'down']) for (let gait = -1; gait < 4; gait++) {
+    const dots = new Map(), R = (x, y, w, h, c) => {
+      for (let a = x; a < x + w; a++) for (let b = y; b < y + h; b++) dots.set(100 * b + a, c);
+    };
+    provRoadGoat(R, 50, 50, face, i, gait);
+    const n = c => [...dots.values()].filter(v => v === c).length;
+    assert(n('#533c28') && !!n('#bf3021') === (i === 3) && !!n('#ffbf36') === (i === 3 && face !== 'up'));
+    assert(n('#221610') === (face === 'up' ? 0 : face === 'down' ? 2 : 1));
+    if (face === 'left' || face === 'right') assert(([...dots].find(([p, c]) => c === '#221610')[0] % 100 < 50) === (face === 'left'));
+  }
+}));
+
 test('Road rider: the travelling cloak streams behind him, settles at a halt and leaves both faces clear', () => drawingGame()(function () {
   newGame();
   const paint = (face, step, wet, red) => {
