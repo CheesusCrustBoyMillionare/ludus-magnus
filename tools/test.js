@@ -6760,6 +6760,74 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Road merchant: the ledger stays in hand and the bales leave the face of the mule clear at map scale', () => drawingGame()(function () {
+  newGame();
+  wildMap().fog.fill(255);
+  const paint = (face, step, red, wet) => {
+    const C = { x: 60, y: 60, face, dir: face === 'left' ? -1 : 1, run: step * 2.75, moving: step >= 0 };
+    C.along = n => ({ x: C.x + (face === 'left' ? -n : face === 'right' ? n : 0), y: C.y + (face === 'up' ? -n : face === 'down' ? n : 0) });
+    const dots = new Map(), row = rowOf(provRec.ctx, C.dir, face, C.along);
+    const ctx = { fillRect(x, y, w, h) {
+      for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) dots.set(100 * (y + j) + x + i, this.fillStyle);
+    } };
+    const man = (ox, oy, tunic, hair, o) => provMan(provRec.ctx, C.x + ox, C.y + oy, { tunic, hair, face, moving: C.moving, ...o });
+    prov.rainy = wet;
+    provRec.begin(); provAt(C.x, C.y, 8);
+    provRoadMerchant(row, C, provRec.R, () => red ? 0.8 : 0.2, man, gaitOf(C));
+    row.draw(); provRec.paint(ctx, 0, 0, null);
+    const n = c => [...dots.values()].filter(v => v === c).length;
+    const end = face === 'down' || face === 'up';
+    assert(n('#1c1310') === (end ? face === 'down' ? 4 : 0 : 2), face + ' ' + step + ': ' + n('#1c1310') + ' eyes');
+    assert(n('#efe3c4') && !!n('#ffcf62') === !wet);
+    assert(n('#ffed97') === (end ? 2 : 1) && n(red ? '#c53924' : '#2861ab') && !n(red ? '#2861ab' : '#c53924'));
+  };
+  for (const face of ['right', 'left', 'up', 'down']) for (let step = -1; step < 4; step++) {
+    paint(face, step, false, false); paint(face, step, true, true);
+  }
+}));
+
+test('Road merchant: the mule takes its own turn at a bend, waits at each end and stays out of sight in fog', () => drawingGame()(function () {
+  newGame();
+  G.field = { x: 1600, y: 1600 };
+  const fog = wildMap().fog, man = provMan, beast = roadBeast, occ = provOccasion;
+  prov.ways = [];
+  const way = prov.ways[3] = [[545, 705], [685, 705], [685, 565]];
+  const at = t => {
+    const C = shuttleAt(lineOf(way), t, 14, TRAVEL_HALT, 0), lamps = [];
+    let leader, mule;
+    provMan = (ctx, x, y, o) => { leader = [x, y, o.face, o.moving, o.walk]; man(ctx, x, y, o); };
+    roadBeast = (R, x, y, coat, big, dir, face, gait) => {
+      const g = provRec.here();
+      mule = [g.x, g.y, face, gait];
+      beast(R, x, y, coat, big, dir, face, gait);
+    };
+    provRec.begin();
+    drawTraffic(provRec.ctx, t + (1 - wildHash(3 * 17 + 1, 2, 680)) * 50, provRec.R, (x, y) => x === C.x && y === C.y);
+    provRec.lamps(g => lamps.push([g.x, g.y, g.lamp]));
+    assert(lamps.join() === (leader ? [C.x, C.y, 10].join() : ''));
+    if (mule) {
+      assert(leader && Math.abs(leader[0] - mule[0]) + Math.abs(leader[1] - mule[1]) >= 20);
+      assert(leader[3] === (mule[3] >= 0));
+    }
+    return [leader, mule];
+  };
+  try {
+    provOccasion = () => null;
+    fog.fill(255);
+    const faces = t => at(t).map(m => m[2]).join();
+    assert(faces(15.25) === 'up,right' && faces(17) === 'up,up');
+    assert(faces(40.25) === 'left,down' && faces(42) === 'left,left');
+    for (const t of [15, 40]) for (let i = 0; i <= 30; i++) assert(at(t + i / 14).every(Boolean));
+    for (const t of [0, 25]) assert(at(t).join() === at(t + 4).join());
+    fog.fill(0);
+    assert(!at(20).some(Boolean));
+    const i = Math.floor(635 / WILD.FOG) * WILD.FW + Math.floor(685 / WILD.FOG);
+    fog[i >> 3] |= 1 << (i & 7);
+    const [leader, mule] = at(20);
+    assert(leader && !mule);
+  } finally { provMan = man; roadBeast = beast; provOccasion = occ; }
+}));
+
 test('Road soldiers: the cheek pieces leave the eyes clear at map scale and only the leader has a crest', () => drawingGame()(function () {
   const paint = (face, first, step) => {
     const C = { x: 60, y: 60, moving: step >= 0 }, dots = new Map();

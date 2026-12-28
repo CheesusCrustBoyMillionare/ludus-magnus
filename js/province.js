@@ -9577,6 +9577,68 @@ function provRoadSoldiers(row, C, R, hv, man) {
   provWalkingFile(row, C, 2 + Math.floor(hv(3) * 2), 19, 26, (ox, face, i) => provRoadSoldier(R, man, C, ox, face, i === 0, step));
 }
 
+// The merchant carries his accounts. His beast carries the cloth,
+// a bale on either side with a roll of linen lashed across the top.
+function provMerchantMule(R, x, y, face, gait, red) {
+  const d = face === 'left' ? -1 : 1, end = face === 'up' || face === 'down';
+  const coat = '#a49179', dark = '#473326', light = '#e9d6b8', leather = '#723a21';
+  const cloth = red ? '#c53924' : '#2861ab', fold = red ? '#792321' : '#253969', edge = red ? '#ff7743' : '#5fa8de';
+  roadBeast(R, x, y, coat, false, d, face, gait);
+  const P = (i, j, w, h, c) => R(x + (d > 0 ? i : -i - w), y + j, w, h, c);
+  const bale = (i, w) => {
+    P(i, -8, w, 5, fold); P(i, -8, w, 4, cloth); P(i, -8, w, 1, edge);
+    P(i, -5, w, 1, '#ffc959'); P(i + (w >> 1), -8, 1, 5, leather); P(i + (w >> 1), -6, 1, 1, '#ffed97');
+  };
+  if (end) {
+    bale(-6, 4); bale(3, 4);
+    for (const i of [-2, 2]) {
+      P(i, -13, 1, 5, dark); P(i, -12, 1, 2, coat);
+      P(i, -9, 1, 4, leather); P(i, -6, 1, 1, '#ffcb59');
+    }
+    P(-1, -10, 3, 3, coat); P(0, -10, 1, 2, dark);
+    if (face === 'down') {
+      for (const i of [-4, 3]) P(i, -9, 2, 1, '#fff2c9');
+      P(-1, -4, 3, 1, light);
+      return;
+    }
+    P(0, -5, 1, 4, dark);
+  } else {
+    P(3, -11, 1, 4, dark); P(4, -10, 1, 3, coat); P(4, -7, 1, 1, '#1c1310');
+    P(5, -7, 1, 1, coat); P(4, -6, 2, 1, light); P(4, -5, 2, 1, dark);
+    P(3, -7, 1, 4, leather); P(3, -5, 1, 1, '#ffcb59'); P(-4, -4, 1, 3, dark);
+    P(-3, -5, 6, 2, '#c8b497'); bale(-3, 5);
+  }
+  const i = end ? -3 : -4;
+  P(i, -10, 7, 2, '#cc9350'); P(i, -10, 6, 1, '#fff2c9');
+  for (const a of [i + 1, i + 5]) P(a, -10, 1, 2, leather);
+}
+
+function provRoadMerchant(row, C, R, hv, man, gait) {
+  const step = C.moving ? Math.floor(wentOf(C) / 2.75) & 3 : -1;
+  // Leave room for the brim and both bales as they round a corner.
+  provWalkingFile(row, C, 2, 20, 26, (ox, face, i) => {
+    if (i) return provMerchantMule(R, C.x + ox, C.y, face, gait, hv(3) > 0.5);
+    const tunic = hv(4) > 0.5 ? '#7a2a8a' : '#327356';
+    const side = face === 'left' || face === 'right', hood = prov.rainy && hexShade(tunic, 0.62);
+    man(0, 0, tunic, '#482418', { town: true, beard: true, stripe: '#eaa633', carry: 'tablet', hood: side ? null : hood, walk: (step + 0.25) * 1.5708 });
+    const x = C.x, y = C.y - (step > 0 ? step & 1 : 0);
+    // In profile the front edge of the town hood would cover his
+    // eye at map size. Turn it back and pin it at his shoulder.
+    if (hood) {
+      if (side) {
+        const d = face === 'left' ? -1 : 1;
+        R(x - 3, y - 16, 7, 3, hood); R(x - 2, y - 16, 5, 1, tunic);
+        R(x - d * 2 - 1, y - 14, 3, 5, hood); R(x - d * 3, y - 14, 1, 6, hexShade(hood, 0.68));
+        R(x - d * 2, y - 10, 1, 1, '#ffce61');
+      }
+      return;
+    }
+    R(x - 2, y - 19, 5, 3, '#d28a32'); R(x - 2, y - 19, 4, 1, '#ffe18b');
+    R(x - 3, y - 16, 7, 1, tunic); R(x - 5, y - 15, 11, 2, '#713b1b');
+    R(x - 5, y - 15, 11, 1, '#ffcf62'); R(x - 4, y - 15, 4, 1, '#fff0ab');
+  });
+}
+
 function drawTraffic(ctx, T, R, inView) {
   const occ = provOccasion();
   (prov.ways || []).forEach((way, wi) => {
@@ -9586,7 +9648,7 @@ function drawTraffic(ctx, T, R, inView) {
       const speed = TRAVEL_SPEED[kind] || 1.4;      // road tiles a second
       if (feast) { const W = lineOf(way), P = occasionAt(W, T, speed * 10, occ.phase), lead = wayOn(W, Math.max(0, Math.min(W.total, P.d))); if (inView(lead.x, lead.y, 190)) drawOccasion(ctx, T, R, W, P, kind, occ.seed, inView); continue; }
       const C = giveWay(shuttleAt(lineOf(way), T, speed * 10, TRAVEL_HALT, hv(2))), x = C.x, y = C.y;      // up the road and down it, with a halt at each end
-      if (!inView(x, y, kind === 'soldiers' ? 64 : 30) || !wildSeen(x, y) || inTownWalls(x, y)) continue;
+      if (!inView(x, y, kind === 'soldiers' ? 64 : kind === 'merchant' ? 36 : 30) || !wildSeen(x, y) || inTownWalls(x, y)) continue;
       const lead = provAt(x, y, 8);
       const gk = gateEnter(ctx, x, y); if (gk < 0) continue;      // in at the gate, or coming out of it
       if (!gk) lead.lamp = 10;      // a lantern, for the road after dusk
@@ -9600,7 +9662,7 @@ function drawTraffic(ctx, T, R, inView) {
         provPilgrims(row, C, R, hv, man);
       }
       else if (kind === 'soldiers') provRoadSoldiers(row, C, R, hv, man);
-      else if (kind === 'merchant') { row.part(-10, () => { beast(x - d * 10, y, '#9a8a72'); R(x - d * 10 - 3, y - 9, 7, 4, hv(3) > 0.5 ? '#b93a2e' : '#2f6db8'); R(x - d * 10 - 3, y - 9, 7, 1, '#f1ead8'); }, 10); row.part(0, () => man(0, 0, hv(4) > 0.5 ? '#7a2a8a' : '#3f7a5a'), 20); }
+      else if (kind === 'merchant') provRoadMerchant(row, C, R, hv, man, gait);
       else if (kind === 'rider') { beast(x, y, hv(3) > 0.5 ? '#5a3a26' : '#c9c2ae', true); R(x - 1, y - 12, 3, 6, hv(4) > 0.5 ? '#a8261c' : '#4a6a8a'); R(x - 1, y - 15, 3, 3, '#d9a57c'); R(x - 1, y - 16, 3, 1, '#3a2a1c'); R(x - d * 2, y - 11, 2, 3, '#7a2a20'); provBreath(ctx, x, y - 3, { face: face === 'up' || face === 'down' ? face : d > 0 ? 'right' : 'left', t: T, moving: C.moving, tunic: 'rider', hair: String(wi * 17 + j) }); }      // (a man on a horse breathes as one on foot does, from where his head is)
       else if (kind === 'litter') {            // somebody of account, carried: a couch under a canopy on four posts, on two poles, a bearer before and one behind
         const lc = ['#8a2a6a', '#a8261c', '#2f6db8', '#c9a21e'][Math.floor(hv(3) * 4)], lcL = shade(lc, 1.25), lcD = shade(lc, 0.78), wood = '#6b4f2c', woodL = '#8a6a3a', gilt = '#e3b04a', vert = face === 'up' || face === 'down';
