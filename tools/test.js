@@ -15042,6 +15042,84 @@ test("The giant's table: the footprints lead east and only Brica's invitation se
   } finally { landSites = sites; }
 }));
 
+test('The ring of stones: nine uprights on the far bank and only one lintel, borne at both ends', () => drawingGame()(function () {
+  for (const sun of [-1, 1]) for (const snow of [0, 1]) {
+    const rows = [], put = (x, y, w, h, c) => {
+      assert(w > 0 && h > 0 && x >= 0 && x + w <= 590);
+      for (let j = y; j < y + h; j++) {
+        if (!rows[j]) rows[j] = [];
+        for (let i = x; i < x + w; i++) rows[j][i] = c;
+      }
+    };
+    assert(RING_FAR.length === 9);
+    for (const s of RING_FAR) {
+      ringPost(put, ...s, sun, snow);
+      const [x, y, w, h, lean] = s;
+      for (let j = 0; j < h; j++) assert(rows[y - h + j][x + (w >> 1) + Math.round(lean * (1 - j / h))], 'broken upright at ' + x);
+    }
+    ringPost(put, 410, 164, 18, 93, 0, sun, snow);
+    ringPost(put, 449, 162, 18, 91, 0, sun, snow);
+    ringLintel(put, sun, snow);
+    for (let i = 410; i < 467; i++) assert(rows[64][i]);
+    for (let j = 64; j < 162; j++) assert(rows[j][419] && rows[j][458] && (j < 72 || !rows[j][438]));
+    assert(!!(rows[53] && rows[53][426]) === !!snow);
+  }
+}));
+
+test('The ring of stones: the walker lifts his hand as he comes to a stone and lowers it between stones', () => drawingGame()(function () {
+  for (const d of [-1, 1]) {
+    const hand = x => {
+      let p;
+      ringElder({ T: 1, P: (a, b, dir, o) => { assert(a === x && dir === d && o.moving); p = o.hand; } }, { x0: x, k: 0, home: x }, (x - 60) / 330, d);
+      return p;
+    };
+    for (const [x, , w, , lean] of RING_FAR.slice(1, 7)) {
+      const a = x + (w >> 1) + lean;
+      assert(hand(a - 10 * d)[1] === -26 && hand(a - 28 * d)[1] === -14);
+    }
+  }
+}));
+
+test('The ring of stones: Buccio raises the scarred arm without moving his feet, and the loose bracken blows away', () => drawingGame()(function () {
+  for (const wave of [false, true]) for (const breath of [-1, 0, 1]) {
+    let scars = 0, high = 190, left = 590, right = 0;
+    landGiant((x, y, w, h, c) => {
+      if (c === '#f3bf94') { scars++; high = Math.min(high, y); }
+      if ((c[0] === '#' || c.startsWith('rgb(')) && y + h >= 163) { left = Math.min(left, x); right = Math.max(right, x + w); }
+    }, 428, 167, -1, { sit: true, wave, breath });
+    assert(scars === 3 && (high < 150) === wave, 'arm ' + [scars, wave, breath, high]);
+    assert(left === 406 && right === 427, 'ground ' + [wave, breath, left, right]);
+  }
+  const bed = (taken, T) => {
+    const bits = [];
+    ringBed((x, y, w, h, c) => { if (x < 380) bits.push([x, y]); }, T, taken);
+    return JSON.stringify(bits);
+  };
+  assert(bed(false, 0) === '[]' && bed(true, 0) !== bed(true, 1), 'bed ' + bed(true, 1));
+}));
+
+test('The ring of stones: only Buccio left in peace stays, and sleeping puts the fire between the beds', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const M = wildMap(), place = LAND_SCENES[STONE_RING.name], cv = document.createElement('canvas'), sites = landSites;
+  cv.width = 1180; cv.height = 380;
+  try {
+    landSites = () => [];
+    for (const end of ['fed', 'oath', 'taken']) {
+      const t = { step: 0 }; M.tales = { giant: t }; M.used = {};
+      assert(!ringFacts().buccio); t.step = 1; assert(ringFacts().buccio);
+      t.done = G.day; t.end = end;
+      assert(place.spots(ringFacts()).some(s => s.id === 'buccio') === (end === 'fed'));
+      assert(!place.walk.rest(ringFacts()));
+      M.used[STONE_RING.name] = G.day;
+      const beds = place.walk.rest(ringFacts());
+      assert(beds.length === 8 && beds.every(([x]) => x < 270 || x > 310));
+      drawPlace(cv, 5, place.key);
+      const ground = placeSolid[place.key].map(b => b.slice(0, 4).join());
+      for (const box of ['409,161,429,166', '448,159,468,164', '281,158,325,166', '284,177,302,182']) assert(ground.includes(box), box);
+    }
+  } finally { landSites = sites; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
