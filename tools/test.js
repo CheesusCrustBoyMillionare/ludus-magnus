@@ -6850,7 +6850,7 @@ test('Road pilgrims: the lone pilgrim and the pair each have one lamp and nobody
 test('Road pilgrims: a companion beside an arch leaves its snow in place and one behind a pier is covered', () => drawingGame()(function () {
   const ctx = document.createElement('canvas').getContext('2d');
   let over = 0;
-  prov.overs = [{ x0: 18, x1: 86, y0: 16, base: 60, d(c) { c.fillRect(30, 30, 5, 30); c.fillRect(47, 30, 5, 30); } }];
+  prov.overs = [{ x0: 18, x1: 86, y0: 16, base: 60, d(c) { c.fillRect(30, 30, 5, 30); c.fillRect(47, 30, 5, 30); c.fillRect(77, 57, 5, 3); } }];
   prov.paintOver = (c, draw) => { if (c === ctx) over++; draw(c); };
   const paint = (x, y) => {
     over = 0;
@@ -6860,7 +6860,7 @@ test('Road pilgrims: a companion beside an arch leaves its snow in place and one
     provRec.paint(ctx, 0, 0, null);
     return over;
   };
-  assert(!paint(79, 54) && paint(49, 54) === 1 && !paint(49, 62));
+  assert(!paint(79, 54) && paint(79, 59) === 1 && paint(49, 54) === 1 && !paint(49, 62));
 }));
 
 test('Travelling cart: the two loads turn with the rails and the nail makes one round of the rim in eight steps', () => drawingGame()(function () {

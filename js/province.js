@@ -6388,6 +6388,8 @@ const provRec = (() => {
               const b = g.box || (g.box = boxOf(g)), rows = provRows(o);
               let clear = true;
               for (let i = 0; i < rows.length; i += 3) {
+                const y = Math.round(o.base) - rows[i];      // each row stands for three heights
+                if (y + 2 <= b[1] || y - 1 >= b[3]) continue;
                 if (rows[i + 1] < b[2] && rows[i + 1] + rows[i + 2] > b[0]) { clear = false; break; }
               }
               if (clear && rows.length) continue;
