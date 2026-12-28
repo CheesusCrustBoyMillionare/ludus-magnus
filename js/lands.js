@@ -7307,15 +7307,46 @@ function dolmenFacts() {
 // A very big man: Buccio the Ox, standing to his supper or sat down against a stone.
 function landGiant(R, x, y, d, o) {
   const skin = '#c98e62', skinD = '#a8744c', tunic = o.tunic || '#8a6a4a', tunicD = shade(tunic, 0.78), hair = '#6a5a4a', b = o.breath || 0;
+  const put = ink => (a, b, w, h, c) => sprPut(x + 1 + (d > 0 ? a : -a - w), y + b, w, h, c, ink);
+  const P = put(1), A = put(0);
+  _spr.n = 0;
   if (o.sit) {
-    R(x - 7, y - 24 + b, 15, 18, tunic); R(x - 7, y - 24 + b, 3, 18, tunicD); R(x - 7, y - 24 + b, 15, 1, shade(tunic, 1.2)); R(x - 4, y - 34 + b, 9, 10, skin); R(x - 4, y - 35 + b, 9, 3, hair); R(d > 0 ? x - 5 : x + 4, y - 33 + b, 2, 5, hair); R(x + d * 3 - (d < 0 ? 1 : 0), y - 30 + b, 2, 1, '#1c1310'); R(x - 3, y - 27 + b, 7, 2, hair);
-    R(x + d * 2 - (d < 0 ? 16 : 0), y - 8, 17, 6, skin); R(x + d * 2 - (d < 0 ? 16 : 0), y - 8, 17, 1, tunicD); R(x + d * 17 - (d < 0 ? 5 : 0), y - 9, 6, 8, skinD); R(x + d * 8 - (d < 0 ? 4 : 0), y - 22 + b + (o.wave ? -8 : 0), 5, o.wave ? 9 : 13, skin);
-    for (let q = 0; q < 3; q++) R(x + d * 9 - (d < 0 ? 2 : 0), y - 19 + b + q * 3 + (o.wave ? -6 : 0), 3, 1, '#e8c0a0'); return; }      // (the scars on his arm)
+    // His back is against the stone. The hand that takes the bowl at the table is the one he lifts in greeting.
+    const up = o.wave, face = { staff: 1, seed: 15, skin, hair, face: up ? 'up' : 'down' };
+    R(x - 23, y - 1, 30, 2, 'rgba(0,0,0,.28)');
+    P(5, -10, 10, 5, skinD); P(12, -9, 6, 8, skinD); P(15, -3, 7, 3, skinD);
+    P(-5, -10, 14, 5, tunicD); P(2, -7, 8, 7, tunicD);
+    P(-6, -24 + b, 13, 18 - b, tunic); P(-4, -26 + b, 9, 4, tunic);
+    A(-6, -23 + b, 3, 16 - b, tunicD); A(-3, -25 + b, 7, 2, '#b59262');
+    A(-6, -13, 13, 3, '#503626'); A(4, -13, 3, 3, '#ba8846');
+    const head = brush => (a, h, w, ht, c) => brush(a + 1, h + 2 + b, w, ht, c);
+    personHead(head(P), head(A), face, personKind(face));
+    P(1, -25 + b, 4, 2, hair);
+    P(4, -7, 8, 6, skin); P(9, -9, 6, 7, skin); P(12, -10, 5, 6, skin);
+    P(14, -8, 4, 5, skin); P(16, -6, 4, 5, skin); P(18, -3, 5, 3, skin);
+    A(5, -3, 7, 2, skinD); A(12, -5, 4, 1, skinD); A(17, -3, 2, 2, skinD);
+    A(11, -7, 3, 1, '#eab383'); A(15, -8, 2, 1, '#f3bb88'); A(20, -3, 2, 1, '#f3bb88');
+    P(-4, -22 + b, 7, 8, '#a57e53'); A(-4, -17 + b, 7, 2, tunicD);
+    P(-2, -15 + b, 5, 8, skinD); P(1, -11 + b, 4, 4, skin);
+    const hx = up ? 10 : 12, hy = (up ? -24 : -14) + b;
+    for (let i = 0; i <= 10; i++) {
+      const a = 2 + Math.round((hx - 2) * i / 10), h = Math.round((-11 + b) * (1 - i / 10) + hy * i / 10);
+      P(a, h, 4, 4, skin); A(a, h + 3, 4, 1, skinD);
+    }
+    for (const i of [2, 5, 8]) {
+      const a = 2 + Math.round((hx - 2) * i / 10), h = Math.round((-11 + b) * (1 - i / 10) + hy * i / 10);
+      A(a, h, up ? 3 : 1, up ? 1 : 3, '#f3bf94');
+    }
+    if (up) {
+      P(hx, hy - 5, 5, 7, skin); P(hx - 2, hy - 2, 2, 3, skin);
+      A(hx, hy - 5, 4, 1, '#f3bb88'); A(hx + 4, hy - 4, 1, 4, skinD);
+    }
+    personLay(R);
+    return;
+  }
   // Standing, he is a head taller than the other men. His forearm and the three scars
   // on it rise with the bowl. His feet are bare, like the prints on the track.
-  const put = ink => (a, b, w, h, c) => sprPut(x + 1 + (d > 0 ? a : -a - w), y + b, w, h, c, ink);
-  const P = put(1), A = put(0), sip = o.sip, hand = 12 - Math.round(4 * sip), high = -27 - Math.round(13 * sip);
-  _spr.n = 0;
+  const sip = o.sip, hand = 12 - Math.round(4 * sip), high = -27 - Math.round(13 * sip);
   R(x - 8, y - 1, 19, 2, 'rgba(0,0,0,.3)');
   for (const a of [-5, 1]) {
     P(a < 0 ? a - 1 : a, -2, 5, 2, skin);
@@ -7717,49 +7748,245 @@ LAND_SCENES[STONE_RING.name] = { key: 'land_ring', facts: ringFacts,
     out.push(landWayOut());
     return out;
   } };
+// The turf was cut away in a circle and piled on the outside. The old man's path is the pale line on its inner lip.
+const RING_FAR = [[50, 150, 15, 38, 0], [98, 144, 14, 43, 5], [150, 140, 16, 54, -2], [206, 138, 14, 40, -6], [260, 137, 14, 33, 2],
+  [328, 137, 15, 47, 0], [376, 139, 14, 39, 5], [484, 146, 15, 45, 1], [532, 152, 15, 38, -6]];
+function ringDowns(R, turf, sun, snow) {
+  const dark = shade(turf, 0.77), pale = shade(turf, 1.14), lit = shade(turf, 1.28);
+  const hollow = shade(turf, 0.88), earth = mixHex(turf, '#cea776', 0.42), chalk = mixHex(turf, '#eddaab', 0.57);
+  R(0, 122, 590, 68, turf);
+  for (let i = 0; i < 148; i++) {
+    const x = i * 4, y = 121 + Math.round(4 * Math.sin(x * 0.045) + 2 * Math.sin(x * 0.014));
+    R(x, y, 4, 8, pale); R(x, y, 4, 1, lit); R(x, y + 8, 4, 2, dark);
+    if (snow > 0.03 && y < 122) R(x, y, 4, 122 - y, landWhite({ snow }, pale));
+  }
+  // The barrows stand on the skyline behind it.
+  for (const [x, y, w, h] of [[72, 122, 48, 12], [124, 123, 27, 8], [364, 122, 48, 9], [550, 123, 62, 14]]) {
+    landBlob(R, x, y, w, h, landWhite({ snow }, dark));
+    landBlob(R, x - sun * 4, y - 1, w - 5, h - 1, landWhite({ snow }, turf));
+    for (let j = 0; j < 4; j++) {
+      const a = Math.round(w * (0.32 + j * 0.12));
+      R(x - sun * 3 - a, y - h + j, a * 2, 1, landWhite({ snow }, j ? pale : lit));
+    }
+    R(x - w, y + 1, w * 2, h, dark); R(x - w - 2, y + 3, w * 2 + 4, h, turf);
+    for (let j = 0; j < w; j++) {
+      const a = x - w + j * 2, b = y + Math.round(2 * Math.sin(j * 0.13)) - Math.round(h * Math.sin(Math.PI * j / w) * 0.44);
+      R(a, b, 2, 4, landWhite({ snow }, dark)); R(a, b, 2, 1, landWhite({ snow }, pale));
+      if (j % 3) R(a, b + 5, 2, 1, dark);
+    }
+  }
+  for (let i = 0; i < 250; i++) {
+    const x = i * 71 % 585, y = 127 + i * 41 % 35;
+    R(x, y, 3 + i % 6, 1, i % 3 ? dark : pale);
+  }
+  for (let x = 16; x < 576; x += 4) {
+    const u = (x - 296) / 280, y = 159 - Math.round(31 * Math.sqrt(1 - u * u)), h = 4 + Math.round(wildHash(x, 2, 415) * 2);
+    R(x, y - h, 4, h, pale); R(x, y - h, 4, 1, lit);
+    R(x, y, 4, 5, dark); R(x, y + 3, 4, 3, hollow);
+    R(x, y + 7, 4, 4, earth); R(x, y + 8, 4, 2, chalk);
+    if (x % 12) R(x + 1, y + 7 + x % 5, 2, 1, pale);
+    if (x % 16) R(x + 1, y - h - 2, 1, 3, y - h <= 123 ? landWhite({ snow }, pale) : pale);
+  }
+  for (let i = 0; i < 22; i++) {
+    const x = 13 + i * 79 % 562, y = 151 + i * 17 % 12;
+    R(x, y, 8, 1, dark); R(x + 3, y - 2, 1, 3, pale); R(x + 5, y - 1, 2, 1, lit);
+  }
+}
+// Every upright has a broken shoulder and a side in shadow. Only the two carrying the lintel have level heads.
+const RING_FLINT = ['#e4d9b9', '#b7ac92', '#837d73', '#54515a'];
+function ringPost(R, x, foot, w, h, lean, sun, snow) {
+  const high = h > 70, y = foot - h, H = (a, b) => wildHash(a, b, x + 761);
+  const [light, stone, dim, deep] = RING_FLINT, moss = ['#64703a', '#89924d', '#b8b763'];
+  const crown = high ? 0 : 3 + x % 5, cut = x % 3 ? 1 : -1;
+  const side = (a, b, ww, ht, col) => R(sun > 0 ? a : 2 * x + w - a - ww, b, ww, ht, col);
+  // Wide planes, with a notch out of one edge and a chipped face below the break.
+  for (let j = 0; j < h;) {
+    const n = Math.min(h - j, j < crown + 2 ? 1 : 3 + j % 4), shift = Math.round(lean * (1 - j / h));
+    const nick = Math.max(0, 2 - Math.floor(Math.abs(j - Math.floor(h * (0.33 + H(3, 2) * 0.4))) / 3));
+    const narrow = Math.max(0, crown - j), wide = j + n >= h - 3 ? 0 : 1 + Math.floor(H(j, 4) * 2);
+    const left = x + shift - wide + (cut > 0 ? narrow + nick : 0), right = x + w + shift + wide - (cut < 0 ? narrow + nick : 0);
+    const e = Math.max(2, Math.round((right - left) * (0.2 + H(j >> 3, 2) * 0.12))), a = sun > 0 ? left : 2 * x + w - right;
+    R(left, y + j, right - left, n, j < 2 ? light : j > h - 8 ? dim : stone);
+    side(a, y + j, e - 1, n, j > h - 8 ? stone : light);
+    side(a + right - left - e, y + j, e, n, j < 2 ? stone : dim);
+    side(a + right - left - 2, y + j, 2, n, deep);
+    j += n;
+  }
+  const top = x + lean, mid = top + (w >> 1);
+  if (!high) {
+    const a = top + (cut > 0 ? crown : 0);
+    R(a, y - 1, w - crown, 2, snow > 0.18 ? '#edf2f7' : light);
+    if (snow > 0.18) R(a + 1, y + 1, w - crown - 2, 2, '#c4d3df');
+    else if (x % 3) { R(a + 1, y - 2, 5, 2, moss[1]); R(a + 3, y - 2, 3, 1, moss[2]); }
+  } else {
+    R(x, y, w, 4, deep); R(x + 2, y + 4, w - 4, 2, dim);
+  }
+  for (let j = 0; j < h / 3; j++) {
+    const b = 9 + Math.floor(H(j, 6) * (h - 17)), a = mid - Math.round(lean * b / h) - 4 + Math.floor(H(j, 1) * 8);
+    R(a, y + b, 1 + j % 2, 1 + j % 3, j % 4 === 0 ? light : dim);
+    if (j % 5 === 2) R(a + 1, y + b, 2, 1, '#d1a854');
+  }
+  // A vein in some stones, in others a little gold lichen.
+  for (let j = 0; j < (high ? 4 : 1); j++) {
+    const b = high ? 10 + j * 18 : crown + 2, a = mid - Math.round(lean * b / h);
+    const step = H(j, 7) > 0.5 ? 1 : -1;
+    if ((x + j) % 4 < 2) {
+      for (let k = 0; k < 5; k++) {
+        const xx = a + (k - 2) * step, yy = y + b + k * 2 + Math.round(H(k, 5));
+        R(xx, yy, 1, 3, k === 2 ? deep : dim); R(xx - step, yy + 2, 1, 2, light);
+      }
+    } else {
+      R(a - 4, y + b + 2, 6, 2, '#968951'); R(a - 2, y + b + 1, 2, 4, '#c59e46');
+      R(a, y + b + 1, 3, 1, '#ddbc71'); R(a + 3, y + b + 4, 1, 2, '#9c934f');
+    }
+  }
+  for (let j = 0; j < w; j++) {
+    const n = 2 + Math.round(H(j, 3) * (j < 4 ? 5 : 3));
+    R(x + j, foot - n, 1, n, moss[j % 2]); R(x + j, foot - n, 1, 1, moss[2]);
+  }
+  R(x - 1, foot - 3, 2, 3, moss[0]); R(x + w - 1, foot - 3, 2, 3, moss[1]);
+}
+// The last lintel, darker underneath. You can see the cups cut round a hollow in the middle of it.
+function ringLintel(R, sun, snow) {
+  const [light, stone, dim, deep] = RING_FLINT;
+  R(403, 58, 71, 12, dim); R(405, 56, 67, 16, dim); R(406, 55, 63, 2, light);
+  R(403, 58, 69, 9, stone); R(405, 57, 65, 2, light); R(408, 56, 34, 1, '#f3e6cf');
+  R(405, 69, 67, 3, deep); R(417, 68, 24, 1, deep); R(457, 68, 12, 1, deep);
+  R(sun > 0 ? 403 : 470, 59, 4, 8, light); R(sun > 0 ? 470 : 403, 59, 4, 9, dim);
+  for (const a of [412, 422, 445, 453, 463]) {
+    R(a, 61, 4, 4, dim); R(a + 1, 61, 2, 2, deep); R(a + 1, 64, 3, 1, light);
+  }
+  R(430, 60, 11, 6, dim); R(431, 59, 9, 8, dim); R(432, 60, 7, 6, stone);
+  R(434, 61, 3, 4, deep); R(433, 62, 5, 2, deep); R(433, 66, 6, 1, light);
+  for (const a of [418, 459]) {
+    R(a, 56, 1, 5, dim); R(a - 2, 61, 2, 2, deep); R(a - 3, 63, 1, 4, dim);
+  }
+  for (const [a, w] of [[406, 8], [421, 5], [451, 9], [466, 5]]) {
+    R(a, 55, w, 3, '#839252'); R(a + 1, 54, w - 2, 2, '#adb264'); R(a + 2, 58, 2, 2, '#c5a44a');
+  }
+  if (snow > 0.03) {
+    R(405, 54, 66, 3, '#eef3f9'); R(411, 53, 31, 2, '#fafafa'); R(442, 57, 25, 1, '#c5d2e3');
+    R(408, 57, 6, 2, '#d6e1ed'); R(462, 57, 5, 2, '#d6e1ed');
+  }
+}
+function ringAltar(E, sun) {
+  const { R, season } = E;
+  E.stands(155);
+  landStone(R, 232, 149, 22, 6, RING_FLINT, 8, sun, { flat: true });
+  R(237, 148, 8, 2, '#85944b'); R(240, 148, 4, 1, '#b1b55a');
+  E.stands(164, { deep: 6 });
+  R(281, 156, 44, 8, '#5b5853'); R(284, 159, 36, 5, '#817967'); R(285, 159, 2, 5, '#beb088');
+  R(282, 164, 44, 2, 'rgba(0,0,0,.2)');
+  landStone(R, 277, 151, 52, 6, RING_FLINT, 10, sun, { flat: true });
+  R(279, 156, 48, 2, '#514e4c'); R(289, 151, 28, 2, '#a59a83'); R(293, 153, 23, 1, '#d9cead');
+  if (E.snow > 0.18) { R(279, 150, 48, 2, '#e5edf4'); R(283, 149, 12, 2, '#fafafa'); }
+  // A little bunch of cut flowers, or a spray of holly.
+  R(293, 150, 19, 2, '#526234'); R(291, 149, 9, 1, '#abb94f'); R(303, 149, 8, 1, '#748f39');
+  if (season === 3) {
+    R(308, 147, 6, 3, '#335d36'); R(305, 148, 3, 3, '#b63522'); R(310, 146, 2, 2, '#da5231');
+  } else for (const [a, b, c] of [[302, 148, '#ca3845'], [307, 146, '#ffd17a'], [310, 149, '#faf1ca'], [315, 147, '#e67870']]) {
+    R(a, b - 1, 2, 4, c); R(a - 1, b, 4, 2, c); R(a, b, 1, 1, '#fff8c8');
+  }
+  E.stands();
+}
+// The empty bed shows where he slept. If he was taken the wind is already carrying it away.
+function ringBed(R, T, taken) {
+  landBlob(R, 397, 161, 14, 4, '#6b5f34'); landBlob(R, 397, 161, 11, 2, '#463f27');
+  for (let j = 0; j < 13; j++) {
+    const x = 383 + j * 7 % 24, y = j % 2 ? 157 + j % 3 : 162 + j % 3;
+    R(x, y, 5, 1, '#aa863f'); R(x + 2, y - 1, 3, 1, '#cda658'); R(x + 1, y + 1, 3, 1, '#847037');
+  }
+  if (taken) for (let i = 0; i < 5; i++) {
+    const u = (T * 0.23 + i / 5) % 1, x = 388 - Math.round(55 * u), y = 161 - Math.round(10 * Math.sin(u * Math.PI) + Math.sin(15 * u + i) * 3);
+    R(x, y, 3, 1, '#c79d56'); R(x + 2, y + (i % 2 ? 1 : -1), 2, 1, '#977342');
+  }
+}
+function ringElder(E, go, tri, direction) {
+  const ex = go.home < 225 ? -36 : 626;
+  const x = Math.round(go.x0 + (ex - go.x0) * go.k), d = go.k ? ((ex > go.x0) === go.out ? 1 : -1) : direction;
+  const y = 150 - Math.round(Math.sin((go.k ? clamp((go.x0 - 60) / 330, 0, 1) : tri) * Math.PI) * 12);
+  // His hand rises before each stone, brushes it and falls away.
+  let reach = 0;
+  for (const [a, , w, , lean] of RING_FAR) {
+    const distance = d * (a + (w >> 1) + lean - x) - 10;
+    reach = Math.max(reach, 1 - Math.abs(distance) / 16);
+  }
+  E.P(x, y, d, { tunic: '#eee3c8', skin: '#c9a080', hair: '#c9c2b2', staff: 1, seed: 15, moving: true, walk: E.T * 4,
+    hand: [4 + Math.round(7 * reach), -14 - Math.round(12 * reach)], face: reach > 0.6 ? 'up' : 'down' });
+}
+// The cool light that comes to the ring after dark. It rises through the grass, even when nobody has lit a fire.
+function ringLights(E) {
+  const { R, T } = E, c = E.ctx(), ga = c.globalAlpha;
+  c.globalAlpha = ga * (0.09 + 0.035 * Math.sin(T * 0.8));
+  landBlob(R, 302, 159, 174, 25, '#aabeff'); landBlob(R, 302, 158, 84, 14, '#97d4ff');
+  c.globalAlpha = ga;
+  for (let i = 0; i < 15; i++) {
+    const a = i * 2.4 + T * 0.075, u = (T * 0.18 + i * 0.31) % 1;
+    const x = 292 + Math.round(172 * Math.cos(a)), y = 160 + Math.round(13 * Math.sin(a) - u * 25);
+    c.globalAlpha = ga * Math.sin(u * Math.PI);
+    R(x - 2, y - 1, 5, 3, 'rgba(131,192,255,.34)'); R(x - 1, y - 2, 3, 5, 'rgba(123,200,249,.25)');
+    R(x, y, 1, 1, '#effcff');
+  }
+  c.globalAlpha = ga;
+}
 PLACE_SCENES.land_ring = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = ringFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
-  const turf = ['#86a04c', '#8e9a48', '#92884a', '#7e805c'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14), stone = '#a8a290', stoneL = '#d0cab6', stoneD = '#8a8474', stoneDD = '#6d6858', P = [stoneL, stone, stoneD, stoneDD];
-  const { scn, me, nearTo } = landHere(STONE_RING.name);
-  const dark = night > 0.45;
-  // ---- the downs, and a barrow on the skyline ----
-  landDowns(E, turf, { seed: 5, to: 163, clear: [40, 560, 152] });
-  E.bare(() => { landBlob(R, 96, 122, 36, 6, landWhite(E, turfD)); landBlob(R, 96 - sun * 3, 121, 30, 4, landWhite(E, turf)); R(70, 116, 50, 1, landWhite(E, turfL));
-    for (let x = 60; x < 392; x += 5) R(x, Math.round(153 - Math.sin((x - 60) / 330 * Math.PI) * 12), 4, 1, 'rgba(196,180,128,.5)'); });      // (and the round the old man walks, worn pale)
+  const turf = ['#829b4d', '#919944', '#9a844b', '#7e805c'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14);
+  const { nearTo } = landHere(STONE_RING.name), dark = night > 0.45;
+  const downs = put => ringDowns(put, turf, sun, E.snow);
+  if (sceneKeeps(ctx)) landKept(E, 'ring-downs|' + SE + '|' + sun + '|' + (E.snow > 0.03 ? Math.round(72 * E.snow) : 0), 100, 90, downs);
+  else E.bare(() => downs(R));
   for (let i = 0; i < 40; i++) { const gx = (i * 197 + 5) % 586, gy = 134 + Math.round(wildHash(i, 9, 26) * 25), sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); E.stands(gy + 1, { open: true }); R(gx, gy - 4, 1, 5, turfD); R(gx + 2 + sw, gy - 6, 1, 7, turfL); } E.stands();      // (grass: he walks through it, and is behind the tuft he has passed)
   landAir(E, 122, { to: 163 });
   E.wet(122);
   landSnow(E, 122, 68);
-  // ---- the far half of the ring ----
-  // (each stone stands at its foot: whoever goes round the back of it is behind it)
-  const st = (x, foot, w, h, lean) => { landCast(E, x, foot, w, h); R(x - 2, foot, w + 6, 2, 'rgba(0,0,0,.2)'); E.stands(foot); landStone(R, x, foot - h, w, h, P, x, sun, { lean: lean * 5, taper: 1 }); if ((x + h) % 3 === 0) R(x + lean * 5 + 2, foot - h, w - 4, 2, SE === 3 ? '#7a8060' : '#8aa04a'); R(x - 1, foot - 2, 2, 2, turfD); R(x + w - 1, foot - 3, 2, 3, turfL); };
-  const far = [[50, 150, 15, 32, 0], [98, 144, 14, 36, 1], [150, 140, 16, 44, 0], [206, 138, 14, 38, -1], [260, 137, 14, 30, 0], [328, 137, 15, 40, 0], [376, 139, 14, 34, 1], [484, 146, 15, 38, 0], [532, 152, 15, 30, -1]];
-  for (const s of far) st(...s);
-  E.stands();
-  // the two tallest, and the lintel on them
-  st(410, 164, 18, 93, 0); st(449, 162, 18, 91, 0); landStone(R, 403, 60, 71, 12, P, 3, sun, { flat: true }); R(420, 59, 10, 2, '#c9a23a'); R(446, 59, 6, 2, '#8aa04a'); E.stands();
-  if (f.oath || f.taken) E.bare(() => { landBlob(R, 398, 162, 12, 3, '#8a7a3a'); R(388, 160, 20, 1, '#a8964a'); });                                                 // (a bed of bracken, left)
-  E.stands(155); landStone(R, 232, 149, 22, 6, P, 8, sun, { flat: true }); E.stands();                                               // one long fallen
-  // the altar stone, and what was left on it this morning
-  E.stands(164, { deep: 6 });      // (as far back as the top of it goes)
-  landStone(R, 281, 156, 44, 8, [stone, stoneD, stoneDD, stoneDD], 9, sun, { flat: true }); landStone(R, 277, 151, 52, 6, P, 10, sun, { flat: true }); R(282, 164, 44, 2, 'rgba(0,0,0,.2)');
-  if (SE !== 3) { R(294, 150, 2, 2, '#c23b2e'); R(298, 150, 2, 2, '#f2e6a0'); R(302, 149, 2, 2, '#e8a0c0'); R(296, 151, 8, 1, '#6f9a48'); } else R(296, 150, 6, 2, '#6a8a4a');
-  E.stands();
-  // after dark: a light in it that is not a fire
-  if (dark) landFaint(E, landAfter(night, 0.45), () => { const ga = ctx.globalAlpha; { ctx.globalAlpha = ga * (0.07 + 0.03 * Math.sin(T * 0.8)); landBlob(R, 302, 160, 150, 22, '#aabeff'); ctx.globalAlpha = ga; for (let q = 0; q < 6; q++) if (Math.sin(T * 0.8 + q * 1.7) > 0.5) R(120 + q * 70 + Math.round(Math.sin(T * 0.3 + q) * 10), 130 + (q * 13) % 24, 1, 1, '#d8e0ff'); } });
-  // ---- the ground inside ----
-  landTurf(E, 163, turf);
-  E.bare(() => { landCast(E, 410, 164, 18, 93); landCast(E, 449, 162, 18, 91); landCast(E, 280, 164, 46, 12); landBlob(R, 300, 176, 200, 9, shade(turf, 0.93)); for (let i = 0; i < 24; i++) { const mx = 70 + (i * 61) % 450, my = 168 + (i * 37) % 18; R(mx, my, 2, 2, '#f4f4f0'); R(mx, my + 2, 1, 1, '#c9c3ae'); } });      // pale caps in the grass, in a ring of their own
-  E.wetOn(163);
-  if (E.snow > 0.03) { landSnow(E, 163, 27); ctx.globalAlpha = 0.72 * E.snow; R(405, 60, 67, 2, '#eef3f9'); ctx.globalAlpha = 1; }
+  // The circle comes round in front of us too. The feet of those stones are beyond the edge of the picture.
+  for (const [x, y, w, h, lean] of RING_FAR) {
+    landCast(E, x, y, w, h);
+    R(x - 3, y, w + 7, 2, 'rgba(0,0,0,.22)');
+    E.stands(y);
+    ringPost(R, x, y, w, h, lean, sun, E.snow);
+    E.stands();
+  }
+  landTurf(E, 163, turf, { flowers: false });
+  E.bare(() => {
+    landBlob(R, 300, 176, 200, 9, shade(turf, 0.93));
+    // A second ring, of little pale caps in the grass.
+    for (let i = 0; i < 37; i++) {
+      const a = Math.PI * i / 36, x = 295 + Math.round(242 * Math.cos(a)), y = 163 + Math.round(25 * Math.sin(a)) + i % 3;
+      R(x - 1, y, 4, 1, turfD); R(x, y - 2, 1, 2, '#c9c3ae'); R(x - 1, y - 3, 3, 2, '#f4f1d7');
+    }
+    landCast(E, 410, 164, 18, 93); landCast(E, 449, 162, 18, 91); landCast(E, 280, 164, 46, 12);
+  });
+  E.wetOn(163); landSnow(E, 163, 27);
+  if (f.oath || f.taken) E.bare(() => ringBed(R, T, f.taken));
+  E.stands(164); ringPost(R, 410, 164, 18, 93, 0, sun, E.snow);
+  E.stands(162); ringPost(R, 449, 162, 18, 91, 0, sun, E.snow);
+  ringLintel(R, sun, E.snow); E.stands();
+  ringAltar(E, sun);
+  if (dark) landFaint(E, landAfter(night, 0.45), () => ringLights(E));
   // ---- whoever is here ----
   const people = [];
-  // the old man, walking the round: along behind the far stones, a hand out to each
-  if (night < 0.6 && !(wx.rain > 0.3)) people.push([120, () => { const u = (T * 0.012) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, go = landGo(E, night, 0.6, Math.round(60 + tri * 330)), ex = go.home < 225 ? -36 : 626, ox = Math.round(go.x0 + (ex - go.x0) * go.k), d = go.k ? ((ex > go.x0) === go.out ? 1 : -1) : u < 0.5 ? 1 : -1, oy = go.k ? Math.round(150 - Math.sin(clamp((go.x0 - 60) / 330, 0, 1) * Math.PI) * 12) : Math.round(150 - Math.sin(tri * Math.PI) * 12); E.P(ox, oy, d, { tunic: '#f1ead8', skin: '#c9a080', hair: '#c9c2b2', moving: true, walk: T * 4, hand: [6, -26] }); }]);
-  // Buccio, sat against the tallest stone
-  if (f.buccio && !(f.fed && dark)) people.push([166, () => landFaint(E, f.fed ? landBy(night, 0.45) : 1, () => { const near = nearTo(428, 174, 90), b = Math.round(Math.sin(T * 1.1) * 0.6); landGiant(R, 428, 167, -1, { sit: true, breath: b, wave: f.fed && near }); if (f.fed) { R(446, 163, 6, 3, '#b8703c'); R(447, 162, 4, 1, '#8a5028'); } })]);
-  // a night slept in it: a fire, burned low by morning
-  if (f.used) people.push([180, () => { for (let q = 0; q < 7; q++) { const an = q / 7 * Math.PI * 2; R(Math.round(291 + Math.cos(an) * 8), Math.round(178 + Math.sin(an) * 3), 3, 2, stoneD); } R(285, 177, 13, 2, '#3a2a1c'); R(288, 175, 7, 2, '#5a3a22'); E.flame(291, 177, dark ? 8 : 4); E.fire(291, 172, dark ? 22 : 10); }]);
+  const u = T * 0.012 % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2;
+  if (night < 0.6 && !(wx.rain > 0.3)) people.push([120, () => ringElder(E, landGo(E, night, 0.6, Math.round(60 + tri * 330)), tri, u < 0.5 ? 1 : -1)]);
+  if (f.buccio && !(f.fed && dark)) people.push([166, () => landFaint(E, f.fed ? landBy(night, 0.45) : 1, () => {
+    const near = nearTo(428, 174, 90), b = Math.round(Math.sin(T * 1.1) * 0.6);
+    landGiant(R, 428, 167, -1, { sit: true, breath: b, wave: f.fed && near });
+    if (f.fed) {
+      R(444, 162, 8, 4, '#713d2b'); R(445, 163, 6, 2, '#bc642f');
+      R(444, 161, 8, 2, '#de8e52'); R(445, 161, 6, 1, '#552d26');
+    }
+  })]);
+  // A night slept in it. By morning the logs have burned down to ash.
+  if (f.used) people.push([180, () => {
+    for (let q = 0; q < 7; q++) {
+      const an = q / 7 * Math.PI * 2, x = Math.round(291 + Math.cos(an) * 8), y = Math.round(178 + Math.sin(an) * 3);
+      R(x, y, 3, 2, RING_FLINT[2]); R(x, y, 2, 1, RING_FLINT[0]);
+    }
+    R(285, 177, 13, 2, '#3a2a1c'); R(288, 175, 7, 2, '#5a3a22');
+    for (let j = 0; j < 5; j++) R(287 + j * 2, 178 - j % 2, 2, 1, dark ? '#e56f28' : '#a49b8e');
+    E.flame(291, 177, dark ? 8 : 4); E.fire(291, 172, dark ? 22 : 10);
+  }]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(532, 176, -1, { tunic: '#a8261c', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword', on: soldierKit({ steel: '#c9a21e' }) }); E.P(556, 182, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(574, 176, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); }]);      // somebody's champion, come to be fought here, and those who came with him
     else people.push([178, () => { E.P(548, 178, -1, Object.assign({ item: 'staff' }, townsman(2))); E.P(562, 180, -1, townsman(8)); }]);
@@ -7767,8 +7994,12 @@ PLACE_SCENES.land_ring = { wild: true, draw(E) {
   people.push(...landParty(E, { from: 0, mule: [40, 180], lanista: [120, 180],
     at: [[98, 179], [80, 185], [62, 179], [44, 185], [108, 186], [26, 182], [88, 172], [70, 171]], rest: f.used ? RING_BEDS : null }));
   E.byDepth(people);
-  // ---- the near half of the ring, in front of everything ----
-  for (const [nx, nw, nh] of [[20, 16, 20], [150, 18, 12], [470, 18, 14], [556, 16, 22]]) E.at(190, () => landStone(R, nx, 190 - nh, nw, nh + 2, [stone, stoneD, stoneDD, '#4a463c'], nx, sun, { taper: 1 }));      // (their feet are below the foot of the picture: nobody is nearer)
+  for (const [x, w, h] of [[20, 16, 20], [150, 18, 12], [470, 18, 14], [556, 16, 22]]) E.at(190, () => {
+    const y = 190 - h;
+    landStone(R, x, y, w, h + 2, ['#afa78e', '#787365', '#555053', '#36343a'], x, sun, { taper: 1 });
+    R(x + 3, y - 1, w - 7, 2, E.snow > 0.18 ? '#dde4ee' : '#878c53');
+    R(x + 5, y + 2, 3, 2, '#a89645'); R(x + 7, y + 4, 1, 2, '#514d43');
+  });
   landShown(E, STONE_RING.name, f);
 } };
 
