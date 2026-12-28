@@ -9033,8 +9033,8 @@ PLACE_SCENES.land_fishers = { wild: true, draw(E) {
 // bone loaded and gone, and only a hollow in the sand.
 // =====================================================================================================
 const WHALE = { name: $t('lands.WHALE.name.the_bones_of_a_whale') };
-const WHALE_LIFT = [[176, 174, 1], [200, 178, 1], [226, 174, 1], [250, 178, 1], [164, 184, 1], [212, 186, 1], [238, 186, 1], [262, 184, 1]];      // (where each man sets his end of the jawbone down)
-const WHALE_CART = [[410, 172, -1], [430, 176, -1], [450, 172, -1], [470, 176, -1], [420, 184, -1], [440, 186, -1], [460, 184, -1], [400, 180, -1]];      // (where each man takes hold of it, at the cart)
+const WHALE_LIFT = [[176, 174, 1], [250, 178, 1], [200, 178, 1], [226, 174, 1], [164, 184, 1], [212, 186, 1], [238, 186, 1], [262, 184, 1]];      // (where each man sets his end of the jawbone down)
+const WHALE_CART = [[410, 172, -1], [470, 176, -1], [430, 176, -1], [450, 172, -1], [400, 180, -1], [420, 184, -1], [440, 186, -1], [460, 184, -1]];      // (where each man takes hold of it, at the cart)
 const WHALE_LOAD = [[290, 172, 1], [326, 176, -1], [360, 172, 1], [396, 176, -1], [308, 184, 1], [344, 186, -1], [378, 184, 1], [270, 180, 1]];      // (where each man works a rib out of the sand)
 const WHALE_TOUCH = [[286, 170, 1], [310, 170, 1], [334, 170, -1], [358, 170, -1], [298, 178, 1], [346, 178, -1], [274, 176, 1], [370, 176, -1]];     // (and where each breaks off his sliver)
 function whaleFacts() {
@@ -9046,7 +9046,7 @@ LAND_SCENES[WHALE.name] = { key: 'land_whale', facts: whaleFacts,
   // the hard sand below the bones
   walk: { top: 148, foot: 188, start: [100, 181],
     rest(f) { const sc = landOn(), now = sceneClock(); if (!sc) return null;
-      if (sc.liftT !== undefined && now - sc.liftT < 11.5) return now - sc.liftT < 4 ? WHALE_CART : WHALE_LIFT;
+      if (sc.liftT !== undefined && now - sc.liftT < 11.5) return whaleBearers(now - sc.liftT);
       if (sc.loadT !== undefined && now - sc.loadT < 14) return WHALE_LOAD;
       if (sc.takeT !== undefined && (sc.takeEnd === undefined || now < sc.takeEnd)) return WHALE_TOUCH;
       return null; } },
@@ -9062,9 +9062,241 @@ LAND_SCENES[WHALE.name] = { key: 'land_whale', facts: whaleFacts,
     out.push(landWayOut());
     return out;
   } };
+// The same inlet as the huts, beyond a pair of outcrops. The last tide has left shells in the
+// hollows. When the whale is gone there are three sets of wheel tracks leading away from its bed.
+function whaleBeach(E, rough, gone) {
+  const { R, T, wx } = E;
+  fishersTide(E, rough);
+  E.bare(() => {
+    for (const [x, y, w, h] of [[6, 139, 48, 28], [37, 140, 36, 16], [92, 131, 14, 6], [560, 130, 30, 24], [532, 133, 23, 13]]) {
+      for (let i = 0; i < h; i += 2) {
+        const a = Math.round(w * (0.27 + 0.72 * i / h)), j = (i * 7 + x) % 5;
+        R(x - a + j, y - h + i, a * 2, 2, '#4b4b50');
+        R(x - a + j, y - h + i, a, 2, i < h / 3 ? '#98816d' : '#76665e');
+        if (i % 6 === 0) R(x - a + j, y - h + i, a + 2, 1, i ? '#ab9478' : landWhite(E, '#ddbf8f'));
+      }
+      R(x - w + 2, y, 2 * w, 1, '#aacdc2'); R(x - 6, y + 1, 14, 1, '#f0f5de');
+    }
+    for (const [x, y] of [[28, 156], [131, 178], [155, 151], [275, 185], [420, 169], [545, 177], [567, 149]]) {
+      R(x, y, 6, 1, '#9b704e'); R(x + 1, y - 2, 4, 2, '#fff0c5'); R(x + 2, y - 2, 1, 2, '#d78b60');
+    }
+    landBlob(R, 320, 161, 180, 6, 'rgba(99,63,44,.28)');
+    if (!gone) {
+      landBlob(R, 203, 151, 55, 5, 'rgba(92,61,43,.34)');
+      landBlob(R, 208, 150, 47, 3, 'rgba(67,41,34,.32)');
+    }
+    if (gone) {
+      landBlob(R, 210, 155, 64, 9, '#b58a60'); landBlob(R, 214, 154, 50, 7, '#a77856');
+      landBlob(R, 355, 157, 127, 7, '#b58a60'); landBlob(R, 355, 155, 121, 4, '#98694e');
+      for (let r = 0; r < 13; r++) {
+        const x = 259 + r * 13;
+        R(x, 154, 6, 7, '#906043'); R(x, 160, 5, 2, '#805539'); R(x - 2, 162, 7, 1, '#edcd94');
+      }
+      for (let i = 0; i < 3; i++) for (let x = 424 + 16 * i; x < 590; x += 5) {
+        const y = 159 + (i - 1) * (4 + Math.round((x - 424) / 17)) + Math.round(Math.sin(x / 22));
+        for (const v of [y, y + 5]) {
+          R(x, v, 5, 1, '#976648'); R(x, v + 1, 5, 1, '#f2cf93');
+          if (x % 3 === 0) R(x + 1, v - 1, 2, 1, '#ae7950');
+        }
+      }
+    }
+  });
+  for (const x of [10, 19, 44, 56, 82, 122, 535, 554, 572, 582]) {
+    E.stands(152, { open: true });
+    for (let j = 0; j < 4; j++) {
+      const u = x + j * 2, sw = Math.round(Math.sin(T * 1.4 + x + j) * (1 + (wx.gust || 0) * 2));
+      const y = 143 - (u * 11) % 7;
+      R(u, y + 3, 1, 149 - y, '#677143'); R(u + sw, y, 1, 4, '#95a05a');
+      if (j === 2) R(u + sw, y - 4, 2, 5, '#c69449');
+    }
+    E.stands();
+  }
+  landFoot(E, 164); E.wet(139); landSnow(E, 139, 51);
+}
+// The beak runs down almost to the sand. Behind the ridges of the nose the bone turns under at
+// the great hollow of the eye. Each row between two changes of slope takes its width from them.
+function whaleSkull(E, whole) {
+  const { R } = E, cap = landWhite(E, '#fff6d3');
+  const plate = (colour, rows) => {
+    for (let i = 1; i < rows.length; i++) {
+      const [y, a, b] = rows[i - 1], [v, l, r] = rows[i];
+      for (let j = y; j < v; j++) {
+        const t = (j - y) / (v - y), left = Math.round(a + t * (l - a)), right = Math.round(b + t * (r - b));
+        R(left, j, right - left, 1, colour);
+      }
+    }
+  };
+  E.stands(150);
+  plate('#6d5044', [[103, 223, 235], [108, 211, 244], [117, 200, 253], [128, 181, 256], [135, 164, 249], [141, 152, 244], [145, 152, 240], [149, 152, 240], [150, 157, 233]]);
+  plate('#b08b69', [[104, 223, 235], [110, 210, 245], [123, 200, 254], [128, 183, 253], [139, 164, 242], [146, 156, 238], [148, 157, 224]]);
+  plate('#dac298', [[104, 222, 233], [108, 213, 241], [120, 200, 251], [126, 184, 248], [141, 157, 238], [144, 154, 208]]);
+  plate('#f4e3ba', [[104, 223, 234], [108, 212, 236], [116, 204, 232], [122, 191, 220], [135, 165, 192], [140, 157, 174]]);
+  plate(cap, [[103, 223, 235], [106, 216, 228], [111, 208, 215], [117, 201, 205], [123, 189, 195], [137, 161, 165]]);
+  // The joint of the neck and the seam down the cheek.
+  plate('#806047', [[108, 234, 236], [117, 240, 244], [127, 241, 250], [135, 235, 246], [140, 234, 238]]);
+  plate('#e5cd9f', [[111, 239, 243], [117, 244, 251], [123, 249, 255], [129, 244, 251], [134, 243, 246]]);
+  R(246, 119, 7, 2, cap); R(245, 128, 5, 2, '#b18966');
+  plate('#ac825d', [[115, 218, 223], [122, 208, 216], [130, 190, 203], [135, 176, 187]]);
+  plate('#806044', [[120, 212, 215], [127, 194, 202], [132, 184, 189]]);
+  plate('#594339', [[129, 202, 205], [136, 178, 195], [140, 165, 187], [143, 157, 164]]);
+  plate('#fff1c8', [[128, 211, 214], [139, 179, 195], [143, 158, 179], [146, 154, 160]]);
+  for (let i = 0; i < 12; i++) {
+    const x = 166 + i * 4, y = 145 - Math.round(i * 0.55);
+    R(x, y, 2, 2, '#83624b'); R(x, y - 1, 2, 1, '#ffe7b7');
+  }
+  landBlob(R, 225, 130, 14, 14, '#f3dfb4'); landBlob(R, 226, 131, 12, 12, '#98704e');
+  landBlob(R, 226, 131, 10, 10, '#523d37'); landBlob(R, 224, 129, 8, 7, '#29262b');
+  R(220, 138, 11, 1, '#d6b389'); R(222, 139, 7, 1, '#ffedc7');
+  plate('#fff3cd', [[115, 223, 230], [118, 215, 235], [120, 211, 225], [124, 207, 212]]);
+  R(224, 108, 1, 5, '#b39572'); R(223, 112, 2, 2, '#a58362'); R(219, 113, 4, 1, '#b39572');
+  R(238, 134, 2, 5, '#96704e'); R(236, 139, 3, 1, '#a37c56');
+  plate('#ae8663', [[133, 206, 211], [140, 197, 207], [144, 192, 204], [147, 190, 196]]);
+  R(202, 140, 1, 4, '#8d684c'); R(199, 143, 3, 1, '#8d684c'); R(197, 144, 2, 2, '#8d684c');
+  R(232, 141, 4, 3, '#7e5845'); R(231, 142, 3, 2, '#4f382e'); R(227, 145, 5, 1, '#f3d795');
+  for (let i = 0; i < 10; i++) R(208 + i * 2, 144 + (i * 11) % 4, i % 3 ? 1 : 2, 1, i % 2 ? '#896851' : '#efcf96');
+  if (whole) {
+    R(229, 146, 9, 5, '#805e4a'); R(231, 145, 7, 6, '#c8a57c'); R(233, 146, 3, 5, '#ead1a0');
+    R(229, 151, 11, 2, '#987259');
+  }
+  if (!whole) { R(153, 147, 40, 2, '#986c4d'); R(156, 146, 20, 1, '#d8ad6f'); }
+  E.stands();
+}
+// Each pair of ribs meets the same vertebra. The far bank is in shade and stops short of
+// the near one. Long upright runs of the near edge are laid down together.
+function whaleRibs(E, count, plaster) {
+  const { R } = E, light = sceneSun > 0, edge = landWhite(E, '#fff6d9');
+  E.stands(161, { deep: 13 });
+  for (let r = 0; r < count; r++) {
+    const x = 262 + r * 13, y = whaleSpineY(x) + 4;
+    const bow = 7 + Math.round(Math.sin(r / 13 * Math.PI) * 5);
+    for (let j = 0; j <= 11; j++) {
+      const k = j / 11, u = x - Math.round(Math.sin(k * Math.PI) * (bow - 2)) + Math.round(k * 2);
+      const a = Math.round(y + k * (149 - y)), b = Math.round(y + (k + 1 / 11) * (149 - y));
+      R(u, a, 3, b - a, '#846453'); R(u + 1, a, 2, b - a, '#b59a78');
+    }
+  }
+  for (let r = 0; r < count; r++) {
+    const x = 262 + r * 13, y = whaleSpineY(x) + 4, h = 160 - y;
+    const bow = 7 + Math.round(Math.sin(r / 13 * Math.PI) * 5);
+    R(x - 7, 159, 10, 3, 'rgba(71,48,29,.27)');
+    let a = y, prev = x, width = 6;
+    for (let j = 1; j <= h + 1; j++) {
+      const k = j / h, u = x + Math.round(Math.sin(k * Math.PI) * bow) - Math.round(k * 4);
+      const w = j >= h - 4 ? 3 : k > 0.68 ? 4 : j < 6 ? 6 : 5;
+      if (u === prev && width === w && j <= h) continue;
+      const n = y + j - a;
+      R(prev, a, width, n, '#825e46'); R(prev + (light ? 0 : 1), a, width - 1, n, '#e1c398');
+      R(light ? prev : prev + width - 2, a, width > 3 ? 2 : 1, n, edge);
+      prev = u; width = w; a += n;
+    }
+    R(x, y + 1, 6, 3, '#bd9c77'); R(x + 1, y + 2, 4, 1, '#ffeabe');
+    R(x - 4, 159, 4, 2, '#956a49'); R(x - 4, 159, 3, 1, '#e3bd82');
+    if (r % 3 === 0 && plaster > 9.4 + r * 0.12) {
+      const px = x + bow - 2, py = y + Math.round(h / 2);
+      R(px, py - 3, 5, 7, '#dce3df'); R(px, py - 3, 3, 6, '#ffffff'); R(px + 1, py + 3, 1, 4, '#f6fffd');
+    }
+  }
+  E.stands();
+}
+function whaleSpineY(x) {
+  return 118 - Math.round(Math.sin((x - 250) / 230 * Math.PI) * 14) + (x > 440 ? Math.round((x - 440) * 0.45) : 0);
+}
+function whaleSpine(E, kept) {
+  if (kept <= 0) return;
+  const { R } = E, cap = landWhite(E, '#fff6d6');
+  for (let x = 250; x < 500 && (x - 250) / 250 <= kept + 0.05; x += 6) {
+    const y = whaleSpineY(x), h = 5 + Math.round(9 * Math.sin((x - 250) / 250 * Math.PI));
+    E.stands(x < 424 ? 161 : 151);
+    if (x < 484) {
+      const rise = h + (x % 5) - 2, lean = x < 298 ? -1 : x < 340 ? 1 : 3;
+      for (let i = 0; i < 3; i++) {
+        const u = x + 1 + Math.round(lean * i / 2), a = y - Math.round(rise * (i + 1) / 3);
+        R(u, a, 3, Math.ceil(rise / 3) + 1, '#977653'); R(u + 1, a, 2, Math.ceil(rise / 3), '#e2c8a0');
+      }
+      R(x + 1 + lean, y - rise - 1, 4, 3, '#c89f75'); R(x + 1 + lean, y - rise - 1, 4, 1, cap);
+      R(x + 1, y - 2, 4, 8, '#907052');
+    }
+    R(x, y, 5, 5, '#88664e'); R(x, y, 5, 4, '#ead0a5'); R(x, y, 5, 1, cap);
+    R(x + 5, y + 1, 1, 3, '#977352');
+    if (x < 478) { R(x, y + 3, 3, 3, '#b6906a'); R(x, y + 3, 3, 1, '#fff0ca'); }
+  }
+  E.stands();
+  if (kept > 0.98) for (let x = 502; x < 540; x += 6) {
+    const y = 150 + Math.round((x - 500) * 0.3), w = x > 526 ? 4 : 6;
+    E.stands(y + 3, { open: true });
+    R(x, y, w, 4, '#917052'); R(x, y, w - 1, 3, '#d9b98c'); R(x, y, w - 1, 1, cap);
+  }
+  E.stands();
+}
+// One bowed jaw, from the straw in the cart to the hollows under the skull. Its thick end
+// is the hinge. The lifted bone and the men bearing it share the same journey.
+const whaleCarry = age => clamp((age - 4) / 4.4, 0, 1);
+function whaleBearers(age) {
+  if (age <= 4) return WHALE_CART;
+  if (age >= 8.4) return WHALE_LIFT;
+  const u = whaleCarry(age);
+  return WHALE_CART.map(([x, y], i) => [x + (WHALE_LIFT[i][0] - x) * u, y + (WHALE_LIFT[i][1] - y) * u, -1]);
+}
+function whaleGrip(y, u) {
+  const hand = clamp(Math.round(142 + 16 * u - 2 * Math.sin(Math.PI * u)) - y, -34, -16);
+  return { hand: [5, hand], far: [6, hand - 1] };
+}
+function whaleJaw(R, x, y) {
+  for (let i = 0; i < 110; i += 2) {
+    const a = x + i, b = y - Math.round(Math.sin(i / 110 * Math.PI) * 5), h = i < 24 ? 4 : 5;
+    R(a, b - 1, 2, h + 1, '#83634e'); R(a, b, 2, h - 1, '#ddb989'); R(a, b, 2, 2, '#fff1c7');
+    if (i % 12 === 2) R(a, b + 2, 2, 1, '#b3936e');
+  }
+  R(x, y - 3, 4, 5, '#e4c395'); R(x, y - 4, 3, 2, '#fff2cf');
+  R(x + 103, y - 7, 9, 8, '#af8665'); R(x + 104, y - 8, 8, 5, '#e2c599');
+  R(x + 105, y - 8, 6, 2, '#fff2cf'); R(x + 104, y - 3, 4, 4, '#eed3a3');
+  R(x + 97, y - 5, 4, 5, '#d0ad80'); R(x + 97, y - 6, 3, 2, '#f9e6b7');
+}
+// The straw is below the load, the rails and lashings in front. The spokes turn through the
+// distance their rim has rolled along the sand.
+function whaleWagon(E, gone, jaw, load) {
+  const { R, T } = E, x = Math.round(424 + gone * 180), wood = '#673620', rope = '#d7ab61';
+  R(x - 2, 164, 66, 2, 'rgba(0,0,0,.23)');
+  R(x, 146, 58, 11, wood); R(x, 146, 58, 3, '#ad6536'); R(x, 146, 58, 1, '#df9752');
+  R(x + 2, 143, 54, 5, '#c99343');
+  for (let i = 0; i < 13; i++) {
+    const a = x + 3 + i * 4;
+    R(a, 141 + i % 3, 4, 2, '#ecd078'); R(a + 1, 144, 1, 4, '#ffe1a3');
+  }
+  if (jaw) {
+    whaleJaw(R, x - 32, 142);
+    for (const a of [x + 12, x + 44]) {
+      R(a, 136, 3, 12, '#7c482b'); R(a + 1, 136, 1, 12, '#e1ac5b'); R(a, 137, 3, 1, '#ffda7c');
+    }
+  }
+  for (let i = 0; i < load; i++) {
+    const a = x + 5 + (i * 7) % 42, y = 141 - i - (i % 3);
+    R(a, y, 10, 4, '#b39470'); R(a, y, 9, 2, '#f9e9bd'); R(a - 2, y - 1, 4, 5, '#dfc096');
+    R(a - 2, y - 1, 3, 1, '#fff4d7'); R(a + 9, y + 1, 3, 5, '#f1d9b0');
+  }
+  for (const a of [x + 2, x + 53]) {
+    R(a, 137, 3, 17, wood); R(a, 137, 1, 17, '#ca793f'); R(a, 139, 3, 2, rope);
+  }
+  R(x, 148, 58, 7, '#4a2a21'); R(x, 148, 58, 2, '#c27c3b'); R(x + 1, 151, 56, 2, '#934529');
+  for (let i = 0; i < 6; i++) R(x + i * 10 + 2, 149, 2, 2, '#d4aa67');
+  for (let i = 0; i < 5; i++) { R(x + 57 + i * 2, 151 - i * 2, 4, 3, wood); R(x + 57 + i * 2, 151 - i * 2, 3, 1, '#d89953'); }
+  for (const a of [x + 10, x + 44]) {
+    landBlob(R, a, 158, 7, 7, '#402d2a'); landBlob(R, a, 158, 6, 6, '#c68947'); landBlob(R, a, 158, 5, 5, '#563429');
+    for (let i = 0; i < 8; i++) {
+      const angle = i * Math.PI / 4 + (x - 424) / 7;
+      landLimb(R, a, 158, a + Math.round(Math.cos(angle) * 5), 158 + Math.round(Math.sin(angle) * 5), 1, 1, '#cd8743');
+    }
+    R(a - 1, 157, 3, 3, '#756866'); R(a - 1, 157, 2, 1, '#e1ccb1');
+  }
+  if (E.sky.night > 0.4) {
+    R(x - 1, 129, 1, 19, wood); R(x - 7, 128, 7, 2, wood); R(x - 8, 130, 6, 8, '#423639'); R(x - 7, 131, 4, 5, '#f6a135');
+    R(x - 6, 132, 2, 4, '#fff1ac'); E.fire(x - 5, 134, 22);
+  }
+  E.animal('mule', x + 80, 165, 1, { c: '#7a6a5a', seed: 6, load: 'harness', moving: gone > 0, walk: T * 6 });
+}
 PLACE_SCENES.land_whale = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = whaleFacts(), sun = sceneSun, night = sky.night, gust = wx.gust || 0, rough = Math.min(1, gust + (wx.rain || 0) * 0.6);
-  const sand = '#dccfa6', sandD = '#c0ae80', sandL = '#eee2bc', sea = '#3d6d92', bone = '#e8e2d0', boneL = '#f8f4e8', boneD = '#b8b09a', boneDD = '#8f8876', tim = '#6e5a40', timD = '#4a3a28', timL = '#8f7a58';
+  const { R, T, sky, wx } = E, f = whaleFacts(), night = sky.night, gust = wx.gust || 0, rough = Math.min(1, gust + (wx.rain || 0) * 0.6);
+  const bone = '#e8d1a4', boneL = '#fff4d4';
   const { scn, me, nearTo } = landHere(WHALE.name);
   // what the place remembers while it is looked at: the jawbone just to go back (liftT), the rest just to be loaded (loadT), the plaster just agreed (castT), a sliver just taken (takeT)
   if (scn) { if (scn.openWas === true && f.back) scn.liftT = T; if (scn.openWas === true && f.carted) scn.loadT = T; if (scn.openWas === true && f.cast) scn.castT = scn.liftT = T;      // (the copy agreed, the jawbone goes back as it would have: carried)
@@ -9075,56 +9307,45 @@ PLACE_SCENES.land_whale = { wild: true, draw(E) {
   const lifting = liftU < 11.5, loading = loadU < 14, taking = !!scn && scn.takeT !== undefined && (scn.takeEnd === undefined || T < scn.takeEnd);
   const bones = !f.carted || loading, kept = loading ? 1 - loadU / 12 : 1;                                             // (how much of it is still in the sand)
   const jawHome = (f.back || f.cast) && liftU > 8.4, pollio = f.open || lifting || loading || castU < 13.5, cart = f.open || lifting || loading || castU < 13.5, jawOnCart = cart && !jawHome && !(lifting && liftU > 4);
-  // ---- the sea, and the strand ----
-  R(0, 114, 590, 22, sea); R(0, 114, 590, 1, '#8ab8d0'); E.water(0, 115, 590, 19, { far: true }); landGlitter(E, 115, 19); for (let y = 117; y < 134; y += 4) R(0, y, 590, 1, 'rgba(111,156,184,.5)');
-  for (let i = 0; i < 30; i++) { const u = (T * (0.05 + rough * 0.05) + i * 0.19) % 1; ctx.globalAlpha = 0.7 * Math.sin(u * Math.PI); R((i * 97 + 11) % 580, 117 + (i * 5) % 16, 8 + (i % 3) * 5, 1, '#cfe6f0'); } ctx.globalAlpha = 1;
-  { const s = Math.sin(T * 0.7) * 2; R(0, 134 + Math.round(s), 590, 3, '#e8f0ec'); R(0, 137 + Math.round(s), 590, 1, 'rgba(232,240,236,.5)'); }
-  E.bare(() => { R(0, 138, 590, 52, sand); for (let i = 0; i < 180; i++) R((i * 89 + 7) % 588, 140 + Math.round(wildHash(i, 7, 48) * 47), 3 + (i % 3), 1, i % 2 ? sandD : sandL);
-  for (let i = 0; i < 12; i++) { const wxx = (i * 157 + 20) % 570; R(wxx, 140 + (i % 3), 10 + (i % 4) * 4, 1, '#4a5a3a'); } });
-  for (let i = 0; i < 9; i++) { const gx = (i * 173 + 12) % 580; if (gx > 130 && gx < 500) continue; const sw = Math.round(Math.sin(T * 1.4 + i) * (0.5 + gust * 2)); E.stands(152, { open: true }); R(gx, 146, 1, 6, '#8a9a5a'); R(gx + 2 + sw, 143, 1, 9, '#a0aa66'); } E.stands();      // (sea-grass: he walks through it, and is behind the tuft he has passed)
-  // the hollow it lies in, or lay in
-  landBlob(R, 320, 162, 180, 5, 'rgba(120,104,70,.35)'); if (f.carted && !loading) { landBlob(R, 320, 161, 150, 3, 'rgba(90,76,50,.35)'); for (let q = 0; q < 3; q++) for (const wy of [158 + q * 2, 163 + q * 2]) for (let x = 480; x < 590; x += 6) R(x, wy - q * 3, 4, 1, 'rgba(90,76,50,.4)'); }      // (and the tracks of the carts)
-  landLea(E, 144, 164, { seed: 91, flowers: false });
-  E.wet(139);
-  landSnow(E, 139, 51);
-  // ---- the bones ----
-  const spineY = x => 118 - Math.round(Math.sin(((x - 250) / 230) * Math.PI) * 14) + (x > 440 ? Math.round((x - 440) * 0.45) : 0);
+  whaleBeach(E, rough, f.carted && loadU >= 12);
   if (bones) {
-    // the tail of the spine, then the ribs from the far end forward (they go first, when it is carted), then the skull
-    const NR = 13, ribs = Math.ceil(NR * kept);
-    // (the spine stands where the ribs under it do; past the last rib it comes down to the sand, further up the shore, and stands there; and the small bones of the end of the tail are stepped over)
-    for (let x = 250; x < 500; x += 6) { if ((x - 250) / 250 > kept + 0.05) break; const y = spineY(x); E.stands(x < 424 ? 161 : 151); R(x, y, 5, 5, bone); R(x, y, 5, 1, boneL); R(x, y + 4, 5, 1, boneD); R(x + 5, y + 1, 1, 3, boneDD); } E.stands();
-    for (let x = 500; x < 540; x += 6) if (kept > 0.98) { const y = 150 + Math.round((x - 500) * 0.3); E.stands(y + 3, { open: true }); R(x, y, 4, 3, bone); R(x, y + 2, 4, 1, boneD); } E.stands();
-    E.stands(161, { deep: 13 });      // (the ribs: all the ground under them, as far back as it goes: nobody walks in among them)
-    for (let r = 0; r < ribs; r++) { const rx = 262 + r * 13, top = spineY(rx) + 4, foot = 160, h = foot - top, bow = 7 + Math.round(Math.sin((r / NR) * Math.PI) * 5);
-      for (let q = 0; q <= h; q++) { const k = q / h, ox = Math.round(Math.sin(k * Math.PI) * bow) - Math.round(k * 4); R(rx + ox, top + q, 3, 1, bone); R(rx + ox, top + q, 1, 1, sun > 0 ? boneL : boneD); R(rx + ox + 2, top + q, 1, 1, sun > 0 ? boneD : boneL); } R(rx - 6, foot, 6, 2, 'rgba(0,0,0,.14)');
-      if (f.cast && castU > 9.4 + r * 0.12 && r % 3 === 0) R(rx + bow - 2, top + Math.round(h / 2), 4, 4, '#ffffff'); } E.stands();                                                                                    // (plaster, where the mould was taken)
-    if (kept > 0.15) { E.stands(150); landBlob(R, 204, 136, 46, 13, bone); R(160, 126, 84, 2, boneL); landBlob(R, 172, 142, 20, 8, bone); R(152, 146, 30, 3, boneD); R(226, 132, 8, 7, '#3a3228'); R(227, 133, 6, 2, '#1c1310'); R(190, 146, 50, 2, boneD); for (let q = 0; q < 6; q++) R(170 + q * 12, 131 + (q % 2) * 3, 5, 1, boneD); R(246, 128, 8, 10, bone); R(246, 128, 8, 1, boneL); E.stands(); }      // the skull, and the hole of its eye
-    if (f.back && !lifting && night < 0.7) E.bare(() => { R(318, 156, 9, 3, '#c8d4dc'); R(318, 156, 9, 1, '#e8f0f4'); R(326, 155, 3, 5, '#8a9aa4'); });                                 // the first fish of the catch, laid between the ribs
+    whaleSpine(E, kept);
+    whaleRibs(E, Math.ceil(13 * kept), f.cast ? castU : 0);
+    if (kept > 0.15) whaleSkull(E, jawHome);
+    if (f.back && !lifting && night < 0.7) landFaint(E, landBy(night, 0.7), () => E.bare(() => {
+      R(315, 159, 13, 2, '#715541'); R(316, 156, 10, 4, '#416274'); R(316, 157, 9, 2, '#8fc1c2');
+      R(317, 158, 6, 1, '#fff4d7'); R(317, 157, 1, 1, '#231b23'); R(325, 155, 3, 5, '#527a88');
+    }));
   }
-  // the jawbone: where it lay, under the skull (o: what E.stands is told of it: carried, it is in nobody's way)
-  const jaw = (x, y, lean, o) => { E.stands(y + 4 + Math.max(0, lean), o); for (let q = 0; q < 110; q += 2) { const k = q / 110, jy = y - Math.round(Math.sin(k * Math.PI) * 5) + Math.round(k * lean); R(x + q, jy, 2, 4 - (k > 0.85 ? 1 : 0), bone); R(x + q, jy, 2, 1, boneL); R(x + q, jy + 3, 2, 1, boneD); } R(x, y - 3, 5, 6, bone); R(x + 108, y - 2 + lean, 4, 4, boneD); E.stands(); };
-  if (jawHome && !f.carted) jaw(150, 158, 0, { deep: 9 });      // (it lies bowed on the sand: the middle of it is that much further up the shore than its ends)
-  if (lifting && liftU > 4 && liftU <= 8.4) { const u = (liftU - 4) / 4.4; jaw(Math.round(404 - u * 254), Math.round(144 + Math.sin(u * Math.PI) * -4 + u * 14), 0, { open: true }); }    // (being carried back)
-  // gulls on it; crabs under it
-  if (bones && night < 0.6 && !lifting && !loading && !taking) landFaint(E, landBy(night, 0.6), () => { [[180, 124], [300, spineY(300)], [404, spineY(404)]].forEach(([gx, gy], i) => { if (nearTo(gx, 176, 50)) return; R(gx, gy - 4, 6, 3, '#f4f4f0'); R(gx - 2, gy - 3, 3, 1, '#b8bcc0'); R(gx + 5, gy - 6, 3, 3, '#f4f4f0'); R(gx + 8, gy - 5 + ((Math.sin(T * 0.8 + i * 2) > 0.8) ? 2 : 0), 2, 1, '#e3b04a'); }); });
-  if (night < 0.7) landFaint(E, landBy(night, 0.7), () => { for (let c = 0; c < 2; c++) { const u = (T * 0.05 + c * 0.5) % 1, cx = Math.round(c ? 120 + u * 80 : 540 - u * 60), cy = 164 + c * 2; R(cx, cy, 4, 2, '#c8642a'); R(cx - 1, cy + 2, 1, 1, '#8a4420'); R(cx + 4, cy + 2, 1, 1, '#8a4420'); R(cx - 1 + (Math.sin(T * 9) > 0 ? 0 : 5), cy - 1, 1, 1, '#c8642a'); } });
-  // ---- the hard sand ----
-  E.bare(() => { R(0, 164, 590, 26, '#cfc096'); landFringe(E, 164, sandD, 5); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 167 + Math.round(wildHash(i, 8, 22) * 21), 3, 1, i % 3 ? sandD : sandL); });
-  if (f.cast && castU > 9) { E.bare(() => { landBlob(R, 440, 172, 14, 3, '#f4f4f0'); R(430, 170, 12, 1, '#ffffff'); }); E.stands(172); R(456, 166, 8, 6, tim); R(456, 166, 8, 1, '#f4f4f0'); E.stands(); }      // (white mud, and the tub it was mixed in)
-  landFoot(E, 164);
-  E.wetOn(164);
-  if (E.snow > 0.03) { landSnow(E, 150, 40); ctx.globalAlpha = 0.72 * E.snow; ctx.globalAlpha = 1; }
+  const carrying = lifting && liftU > 4 && liftU <= 8.4, u = whaleCarry(liftU);
+  if (jawHome) { E.stands(162, { deep: 9 }); R(229, 152, 10, 4, '#c29a70'); R(230, 152, 6, 3, '#edd3a0'); whaleJaw(R, 150, 158); E.stands(); }
+  if (carrying) {
+    const x = Math.round(392 - 242 * u), y = Math.round(142 + 16 * u - 2 * Math.sin(Math.PI * u));
+    E.stands(y + 4, { open: true }); whaleJaw(R, x, y); E.stands();
+  }
+  if (bones && night < 0.6 && !lifting && !loading && !taking) landFaint(E, landBy(night, 0.6), () => {
+    for (const [x, y, d] of [[184, 125, -1], [300, whaleSpineY(298) - 13, 1], [405, whaleSpineY(400) - 12, -1]]) {
+      if (!nearTo(x, 176, 50)) beaconGull(R, x, d, T, y);
+    }
+  });
+  if (night < 0.7) landFaint(E, landBy(night, 0.7), () => {
+    for (let c = 0; c < 2; c++) {
+      const phase = (T * 0.05 + c * 0.5) % 1, x = Math.round(c ? 120 + phase * 80 : 540 - phase * 60), y = 164 + c * 2, step = Math.sin(T * 9) > 0 ? 1 : 0;
+      R(x, y, 7, 3, '#8d3823'); R(x + 1, y, 5, 2, '#dc642e'); R(x + 2, y, 3, 1, '#ffb847');
+      for (const d of [-1, 1]) { const a = x + 3 + d * 4; R(a, y - 2 + d * step, 2, 3, '#c54928'); R(a, y + 2, 1, 1 + step, '#77371f'); R(a - d * 2, y - 1, 1, 1, '#352525'); }
+    }
+  });
+  if (f.cast && castU > 9) {
+    E.bare(() => { landBlob(R, 440, 172, 14, 3, '#d2c8b2'); landBlob(R, 441, 171, 12, 2, '#fffdf4'); R(430, 169, 6, 1, '#f6f6f2'); });
+    E.stands(172); R(456, 164, 8, 8, '#643820'); R(457, 165, 5, 6, '#ad7136'); R(456, 164, 8, 2, '#fffdf4'); R(457, 166, 2, 3, '#d8dedd'); R(456, 170, 8, 1, '#474445'); E.stands();
+  }
   // ---- whoever is here ----
   const people = [], po = { tunic: '#f4f0e4', skin: '#c9966c', hair: '#2a1c14' };
   // the cart among the ribs, and the mule in its shafts; the jawbone on it in straw; and, when the rest is loaded, the ribs
-  if (cart) people.push([165, () => { const gone = loading && loadU > 12 ? (loadU - 12) / 2 : castU > 11.5 && castU < 99 ? (castU - 11.5) / 2 : 0, cx = Math.round(424 + gone * 180), cy = 164;
-    R(cx - 2, cy, 66, 2, 'rgba(0,0,0,.2)'); R(cx, cy - 14, 58, 6, tim); R(cx, cy - 14, 58, 1, timL); R(cx, cy - 9, 58, 1, timD); R(cx, cy - 20, 2, 7, timD); R(cx + 56, cy - 20, 2, 7, timD); for (let q = 0; q < 4; q++) R(cx + 58 + q * 2, cy - 13 - q * 2, 3, 2, timD);      // (and its shafts, up to the collar)
-    for (const wxx of [cx + 10, cx + 44]) { landBlob(R, wxx, cy - 6, 7, 7, timD); landBlob(R, wxx, cy - 6, 5, 5, tim); R(wxx - 1, cy - 12, 2, 12, timD); R(wxx - 6, cy - 7, 12, 2, timD); R(wxx - 1, cy - 7, 2, 2, '#8d9094'); }
-    R(cx + 2, cy - 17, 54, 3, '#d8c070'); for (let q = 0; q < 9; q++) R(cx + 4 + q * 6, cy - 18 - (q % 2), 3, 1, '#e8d890');                                                           // straw
-    if (jawOnCart) { for (let q = 0; q < 70; q += 2) { const k = q / 70, jy = cy - 21 - Math.round(Math.sin(k * Math.PI) * 3); R(cx - 6 + q, jy, 2, 4, bone); R(cx - 6 + q, jy, 2, 1, boneL); } }
-    if (loading) for (let q = 0; q < Math.min(8, Math.floor(loadU * 0.7)); q++) { R(cx + 4 + q * 6, cy - 22 - (q % 3), 3, 6, bone); R(cx + 4 + q * 6, cy - 22 - (q % 3), 1, 6, boneL); }
-    if (night > 0.4) { R(cx + 1, cy - 30, 1, 10, timD); R(cx - 3, cy - 30, 5, 1, timD); R(cx - 6, cy - 29, 6, 7, '#f5c04a'); R(cx - 6, cy - 29, 6, 1, '#3a3f48'); R(cx - 6, cy - 29 + 6, 6, 1, '#3a3f48'); E.fire(cx - 3, cy - 26, 22); } E.animal('mule', cx + 80, cy + 1, 1, { c: '#7a6a5a', seed: 6, load: 'harness', moving: gone > 0, walk: T * 6 }); }, { deep: 17 }]);      // (it stands across the tail of the ribs, as far back as the ground goes: there is no way round the back of it)
+  if (cart) people.push([165, () => {
+    const gone = loading && loadU > 12 ? (loadU - 12) / 2 : castU > 11.5 && castU < 99 ? (castU - 11.5) / 2 : 0;
+    whaleWagon(E, gone, jawOnCart, loading ? Math.min(8, Math.floor(loadU * 0.7)) : 0);
+  }, { deep: 17 }]);
   // Master Pollio: measuring; shouting, the governor's letter over his head, while the bone goes back; counting, while the rest is loaded
   if (pollio) people.push([168, () => { const near = nearTo(379, 174, 80), u = (T * 0.04) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, busy = lifting || loading || castU < 8;
     const px = busy || near || f.tale ? 379 : Math.round(300 + tri * 100), d = lifting ? -1 : near ? (me.x > px ? 1 : -1) : busy ? 1 : u < 0.5 ? 1 : -1, moving = !busy && !near && !f.tale;
@@ -9136,8 +9357,16 @@ PLACE_SCENES.land_whale = { wild: true, draw(E) {
     else people.push([178, () => { E.P(560, 178, -1, townsman(1)); }]);
   }
   people.push(...landParty(E, { from: 0, mule: [36, 181], lanista: [100, 181],
-    pose: (x, y, d, look) => { if (loading) { const up = Math.sin(T * 4 + x) > 0 ? 3 : 0; E.P(x, y, d, Object.assign({ hand: [4, -21 - up], far: [4, -27 - up], on: (P, A, arm) => { P(5, -30 - up, 3, 14, bone); A(5, -30 - up, 1, 14, boneL); arm(4, -21 - up); } }, look)); }      // (a rib worked out of the sand, and up)
-      else if (lifting) E.P(x, y, d, Object.assign(liftU > 8.4 ? { hand: [4, -19] } : {}, look));
+    afoot: (x, y) => carrying ? whaleGrip(y, u) : {},
+    pose: (x, y, d, look) => { if (loading && loadU >= 12) { E.P(x, y, 1, look); return; }
+      if (loading) {
+      const up = Math.round(2 + 2 * Math.sin(T * 4 + x));
+      E.P(x, y, d, Object.assign({ hand: [4, -21 - up], far: [4, -27 - up], on: (P, A, arm) => {
+        P(5, -30 - up, 3, 14, bone); A(5, -30 - up, 1, 14, boneL); P(4, -33 - up, 3, 4, bone); P(3, -35 - up, 3, 3, bone);
+        P(4, -17 - up, 3, 4, bone); P(2, -14 - up, 3, 2, bone); arm(4, -21 - up);
+      } }, look));
+    }
+      else if (lifting) E.P(x, y, d, Object.assign(whaleGrip(y, u), look));
       else { const rc = Math.sin(T * 2 + x) > 0.3; E.P(x, y, d, Object.assign(rc ? { hand: [5, -34], face: 'up' } : { hand: [5, -29], on: P => P(7, -31, 1, 3, boneL) }, look)); } },      // (a hand up to a rib; and a sliver of it, looked at)
     at: [[78, 180], [60, 187], [42, 181], [24, 188], [88, 189], [10, 184], [68, 173], [50, 172]], rest: null }));
   E.byDepth(people);

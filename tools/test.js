@@ -15311,6 +15311,60 @@ test("The fishers' huts: only a paid supper sets three fish above the fire and s
   }
 }));
 
+test('The bones of a whale: both ends of the jaw travel with their bearers from cart to skull', () => drawingGame()(function () {
+  assert(whaleBearers(4) === WHALE_CART && whaleBearers(8.4) === WHALE_LIFT);
+  const jaw = [];
+  whaleJaw((x, y, w, h) => jaw.push([x, x + w]), 0, 0);
+  assert(Math.min(...jaw.map(b => b[0])) === 0 && Math.max(...jaw.map(b => b[1])) === 112);
+  for (let i = 0; i <= 88; i++) {
+    const age = 4 + i / 20, u = whaleCarry(age), x = 392 - 242 * u, men = whaleBearers(age);
+    assert(men[0][0] < x + 32 && men[1][0] > x + 70);
+    for (const [a, b] of men) {
+      assert(a >= x && a <= x + 112 && b >= 172 && b <= 186);
+      const hand = whaleGrip(b, u).hand;
+      assert(hand[1] >= -34 && hand[1] <= -16);
+    }
+  }
+}));
+
+test('The bones of a whale: no spine floats above the empty bed when the last rib leaves', () => drawingGame()(function () {
+  const marks = [], E = { R(...r) { marks.push(r); }, stands() {}, snow: 0 };
+  for (const kept of [0, -0.09]) { whaleSpine(E, kept); whaleRibs(E, Math.ceil(13 * kept), 0); assert(!marks.length); }
+  whaleSpine(E, 1); assert(marks.some(([x]) => x >= 530));
+  for (const age of [0, 9.5, 11]) {
+    marks.length = 0;
+    whaleRibs(E, 13, age);
+    assert(marks.filter(([x, y, w, h, c]) => y === 159 && w === 4 && c === '#956a49').length === 13);
+    assert(marks.filter(([x, y, w, h, c]) => c === '#ffffff').length === (age === 0 ? 0 : age === 9.5 ? 1 : 5));
+  }
+}));
+
+test('The bones of a whale: the jaw blocks the sand only after it is set down, and the cart clears the beach', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const M = wildMap(), sites = landSites, place = LAND_SCENES[WHALE.name], cv = document.createElement('canvas');
+  cv.width = 1180; cv.height = 380;
+  try {
+    landSites = () => []; M.used = {};
+    for (const end of ['back', 'cast', 'carted']) {
+      M.tales = { whale: { step: 1, done: 0 } };
+      const sc = prov.scene = { name: WHALE.name, t0: 0, told: null };
+      const draw = t => { drawPlace(cv, t, place.key); return placeSolid[place.key].map(b => b.slice(0, 4).join()); };
+      const first = draw(1);
+      for (const box of ['258,148,419,163', '152,147,240,152', '428,148,474,167']) assert(first.includes(box), box);
+      M.tales.whale = { step: 1, done: G.day, end };
+      const jaw = '150,153,262,164';
+      assert(!draw(2).includes(jaw) && !draw(8).includes(jaw));
+      const down = draw(11);
+      assert(down.includes(jaw) === (end !== 'carted'));
+      const done = draw(17);
+      assert(!done.includes('428,148,474,167'));
+      assert(done.includes('456,169,464,174') === (end === 'cast'));
+      assert(done.includes('258,148,419,163') === (end !== 'carted'));
+      assert((end === 'carted' ? sc.loadT : sc.liftT) === 2);
+    }
+  } finally { landSites = sites; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
