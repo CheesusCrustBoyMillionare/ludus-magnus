@@ -2472,10 +2472,300 @@ LAND_SCENES[SPRING.name] = { key: 'land_spring', facts: springFacts,
     out.push(landWayOut());
     return out;
   } };
+// Where the water comes up, then the three bowls it spills into on the way down.
+// Each has a low place in its lip, and a narrower run beside the main one.
+const SPRING_STEPS = [
+  { x: 490, y: 98, r: 36, fall: 472, width: 6 },
+  { x: 476, y: 111, r: 55, fall: 494, width: 9 },
+  { x: 469, y: 123, r: 65, fall: 446, width: 8 },
+  { x: 454, y: 135, r: 73, fall: 422, width: 8 }
+];
+
+// The wall grows out in little fans, with a dark line under each new ledge.
+// From the lip down there are flutes of chalk and streaks of iron.
+function springWall(R, x, y, w, h, sun) {
+  const side = sun > 0 ? x : x + w - 3;
+  R(x, y, w, h, '#aba793'); R(x + 1, y, w - 2, h - 1, '#dad4bd');
+  R(x + 2, y, w - 5, h - 2, '#f5eace'); R(side, y, 3, h - 1, '#c1bda9');
+  R(x, y, w, 1, '#fffff1');
+  R(x + 3, y + 1, 2, h - 3, '#fffbee');
+  if (w > 10) {
+    R(x + w - 6, y + 1, 2, h - 2, '#d69a59');
+    R(x + w - 7, y + 1, 1, h - 3, '#f9cc85');
+    R(x + w - 3, y, 1, h - 2, '#fffbee');
+  }
+}
+
+function springShelf(R, step, sun) {
+  const { x, y, r } = step;
+  landBlob(R, x, y + 7, r + 9, 9, '#918d7d');
+  landBlob(R, x, y + 5, r + 8, 9, '#cec5a5');
+  const face = u => y + Math.round(6 * Math.sqrt(1 - u * u / (r * r)));
+  for (let u = -r; u < r;) {
+    const w = 8 + Math.floor(wildHash(x, u, 2405) * 11);
+    springWall(R, x + u - 4, face(u) - 1, w + 3, 9 + (w % 3), sun);
+    u += w;
+  }
+  landBlob(R, x, y, r + 6, 8, '#efe1bb');
+  landBlob(R, x, y, r + 4, 7, '#fffef0');
+  landBlob(R, x, y, r + 1, 6, '#e3ba7d');
+  landBlob(R, x, y, r, 5, '#a1e5d5');
+  landBlob(R, x, y - 1, r - 4, 4, '#46b9b3');
+  landBlob(R, x + 2, y - 2, r - 11, 2, '#238e94');
+  for (let i = 0; i < 14; i++) {
+    const q = Math.round((wildHash(x, i, 2423) * 2 - 1) * (r - 10));
+    R(x + q, y - 2 + i % 5, 2 + i % 8, 1, i % 3 ? '#78d5c9' : '#d8fff2');
+  }
+  // The dry corners grow little shelves of their own.
+  for (const d of [-1, 1]) {
+    const sx = x + (r - 2) * d, sy = y + (d === 1 ? 2 : 1);
+    landBlob(R, sx, sy + 1, 10, 4, '#d3b680'); landBlob(R, sx, sy, 10, 4, '#fff8dc');
+    landBlob(R, sx, sy, 7, 2, '#89d8c1');
+    R(sx - 4, sy + 1, 7, 1, '#d6f8df');
+  }
+  for (let u = -r + 2; u < r - 2; u += 6) {
+    const v = face(u);
+    R(x + u, v, 5, 1, '#fffdee');
+    R(x + u + 1, v + 1, 2, 2 + ((r + u) % 3), '#fffdee');
+  }
+}
+
+// The flat crust is walked on. Each place where a little water ran over
+// has grown a lower rim of its own, all the way round the pool.
+function springStone(R, sun) {
+  const shelves = [[301, 155, 136, 23], [206, 158, 49, 17], [373, 153, 68, 19],
+    [243, 170, 55, 10], [313, 170, 59, 11], [403, 163, 48, 12], [404, 142, 52, 11]];
+  // The back of the spring runs under a low outcrop. On the warm
+  // side the junipers keep their green even in the snow.
+  const juniper = ['#344939', '#536739', '#8a9850'];
+  for (const [x, y, w, h] of [[198, 141, 33, 16], [217, 139, 24, 22], [237, 137, 21, 11],
+    [253, 136, 23, 7], [305, 136, 21, 7], [320, 136, 19, 12], [360, 136, 23, 7], [384, 136, 28, 15]]) {
+    landRock(R, x, y, w, h, LAND_ROCK, x, sun);
+  }
+  for (const [x, y, w] of [[188, 140, 19], [207, 139, 13], [234, 136, 15], [331, 135, 12], [373, 134, 19]]) {
+    landBush(R, x, y, w, 8, juniper, sun, '#e8b960', x);
+  }
+  for (const [dy, pad, c] of [[4, 4, 'rgba(48,47,40,.4)'], [3, 3, '#aaa892'], [2, 2, '#d4cab1'], [0, 0, '#fff7dc']]) {
+    for (const [x, y, w, h] of shelves) landBlob(R, x, y + dy, w + pad, h, c);
+  }
+  for (const [x, y, w] of [[218, 146, 47], [272, 139, 54], [350, 141, 53], [400, 141, 42]]) {
+    landBlob(R, x, y - 1, w, 6, '#daccad');
+    landBlob(R, x, y - 2, w - 2, 5, '#fffbee');
+    landBlob(R, x, y - 2, w - 8, 3, '#b5dad1');
+    landBlob(R, x, y - 3, w - 16, 2, '#77bcb3');
+  }
+  for (let i = 0; i < 19; i++) {
+    const x = 170 + i * 14, y = 157 + Math.round(Math.sin(i / 18 * Math.PI) * 16);
+    const w = 12 + Math.round(wildHash(i, 1, 2421) * 9);
+    springWall(R, x, y, w, 5 + i % 3, sun);
+    landBlob(R, x + 7, y - 1, w - 3, 4, '#fffef3');
+    landBlob(R, x + 7, y - 1, w - 6, 2, i % 4 ? '#eddbb0' : '#aed7c6');
+  }
+  for (let i = 0; i < 55; i++) {
+    const x = 177 + Math.floor(wildHash(i, 3, 2405) * 246), y = 164 + Math.floor(wildHash(i, 4, 2406) * 12);
+    R(x, y, 2 + i % 5, 1, i % 3 ? '#e2c696' : '#fbfffe');
+  }
+  for (const step of SPRING_STEPS) springShelf(R, step, sun);
+
+  // The deep colour is under the bathers. The warm shallows at the back
+  // reach all the way up to the last step, where Thalna comes up.
+  const bays = [[300, 153, 108, 14], [235, 154, 40, 11], [335, 155, 56, 12],
+    [367, 151, 43, 11], [405, 143, 29, 7]];
+  for (const [pad, c] of [[4, '#fffef0'], [3, '#e9ba75'], [2, '#f7dd9f'], [1, '#c2efdb'], [0, '#83dfcd'], [-2, '#4dc8bc'], [-4, '#2bb1af']]) {
+    for (const [x, y, w, h] of bays) landBlob(R, x, y, w + pad * 2, h + pad, c);
+  }
+  landBlob(R, 295, 154, 80, 8, '#21999f');
+  landBlob(R, 290, 154, 55, 6, '#17858e');
+  landBlob(R, 314, 157, 42, 4, '#239e9f');
+  for (let i = 0; i < 63; i++) {
+    const a = i * 2.4, r = (i % 5) * 0.125 + 0.35;
+    const x = 300 + Math.round(Math.cos(a) * 106 * r), y = 154 + Math.round(Math.sin(a) * 13 * r);
+    R(x, y, 2 + i % 8, 1, i % 3 ? 'rgba(210,255,233,.22)' : 'rgba(11,95,97,.16)');
+  }
+  // A shallow rill winds down over ochre and green stone.
+  for (let i = 0; i < 26; i++) {
+    const x = springRill(i), next = springRill(i + 1), y = 164 + i;
+    R(x - 7, y, next - x + 14, 1, '#d99b58'); R(x - 5, y, next - x + 10, 1, '#f8dc97');
+    R(x - 3, y, next - x + 6, 1, '#60beb1'); R(x - 1, y, next - x + 1, 1, '#d6f5d6');
+  }
+}
+const springRill = i => 363 + 6 * i + Math.round(Math.sin(i * 0.44) * 8);
+
+// A ring opens, breaks at the sides and loses its colour.
+function springRing(E, x, y, u, reach) {
+  const R = E.R, w = 3 + Math.round(u * reach), h = 1 + Math.round(u * 2), l = Math.ceil(w * 0.55);
+  landFaint(E, (1 - u) * 0.95, () => {
+    R(x - w, y, 2, 1, '#eeffff'); R(x + w - 2, y, 2, 1, '#eeffff');
+    R(x - w + 2, y + h - 1, w - l, 1, '#cafff5'); R(x + l - 1, y - h + 1, w - l, 1, '#cafff5');
+    R(x - l, y - h, l * 2, 1, '#bdfff1'); R(x - l + 1, y + h, l * 2, 1, '#f5fffa');
+  });
+}
+
+function springWater(E) {
+  const { R, T } = E;
+  E.water(192, 139, 216, 28, { round: true, k: 0.48 });
+  E.water(376, 136, 58, 14, { round: true, k: 0.6 });
+  E.heat(490, 98, 50, 24, 0.32);
+  E.heat(422, 138, 44, 29, 0.23);
+  for (const [j, { x, y, r, fall, width }] of SPRING_STEPS.entries()) {
+    E.water(x - r + 4, y - 4, r * 2 - 8, 8, { round: true, k: 0.4 });
+    const top = y + 3, foot = j + 1 < SPRING_STEPS.length ? SPRING_STEPS[j + 1].y : 144;
+    const glint = Math.round(x + (r - 14) * Math.sin(T * 0.7 + j));
+    R(glint, y - 1, 9, 1, '#dcfff0'); R(2 * x - glint, y + 1, 5, 1, '#8be3cd');
+    // Start in the bowl, cutting through the whole lip, even where
+    // the bank of the bathing pool comes up over the lowest step.
+    R(fall + 2, y, width, top - y, '#55cec6');
+    R(fall + 1, y + 1, width - 2, top - y, '#88e5d8');
+    R(fall - 4, y + 2, 2, foot - y - 2, '#bcebdd');
+    R(fall - 1, top, width + 2, foot - top, '#258f90');
+    R(fall, top, width, foot - top, '#55cec6');
+    R(fall + 2, top, width - 3, foot - top, '#acf1df');
+    for (let i = 0; i < width; i++) {
+      const t = (T * (1.5 + i % 3 * 0.25) + i * 0.61) % 1, yy = top + Math.floor(t * (foot - top));
+      R(fall + i, yy, 1, Math.min(foot - yy, 2 + i % 3), i % 3 ? '#ecfff8' : '#87e7dd');
+    }
+    R(fall - 3, top, width + 5, 1, '#dbfff8'); R(fall + 1, top - 1, 3, 1, '#ecfff8');
+    R(fall - 4, foot, width + 8, 1, '#d2fff8');
+    R(fall - 1, foot + 1, width + 2, 1, '#a3efdc');
+    for (let i = 0; i < 6; i++) {
+      const u = (T * 2.5 + i * 0.39) % 1;
+      R(fall - 2 + i * 2, foot - Math.round(Math.sin(u * Math.PI) * (1 + i % 3)), 2, 1, '#ffffff');
+    }
+  }
+  // The water boils up at the very top.
+  for (const x of [481, 490, 495, 503]) {
+    const u = (T * 0.9 + x * 0.13) % 1;
+    if (u < 0.45) {
+      const y = 98 - Math.round(Math.sin(u / 0.45 * Math.PI) * (3 + x % 4));
+      R(x - 1, y, 3, 2, '#96e7dc'); R(x, y, 1, 1, '#ffffff');
+    } else springRing(E, x, 98, (u - 0.45) / 0.55, 7);
+  }
+  for (let i = 0; i < 27; i++) {
+    const u = (T * (0.05 + (i % 3) * 0.01) + i * 0.412) % 1;
+    const dy = (i * 7) % 21 - 10 + (i % 3), width = Math.round(94 * Math.sqrt(1 - dy * dy / 169));
+    const x = 300 + Math.round(width * (1 - 2 * u)), y = 153 + dy;
+    R(x, y, 2 + Math.round(Math.sin(u * Math.PI) * (i % 9)), 1, i % 4 ? '#86ded2' : '#e5fff0');
+    if (i % 6 === 0) R(x + 3, y + 1, 3, 1, '#52c7bf');
+  }
+  for (const [x, y] of [[216, 155], [265, 147], [316, 156], [366, 151], [385, 154]]) {
+    const u = (T * 0.45 + x * 0.17) % 1;
+    if (u < 0.18) R(x, y - Math.round(Math.sin(u / 0.18 * Math.PI) * 2), 2, 1, '#f4ffff');
+    else springRing(E, x, y, (u - 0.18) / 0.82, 9);
+  }
+  for (let i = 0; i < 6; i++) {
+    const p = Math.floor(T * 7 + i * 4) % 26;
+    R(springRill(p) + 1, 164 + p, 4, 1, '#eafff8');
+  }
+}
+
+// A narrow thread off the water opens out as it rises. In a wind its head
+// is carried away while its foot stays at the same hot patch.
+function springSteam(E) {
+  const { R, T, season, sky, wx } = E, gust = wx.gust || 0;
+  const cold = (season === 3 ? 1 : 0) + sky.night * 0.65;
+  const vents = [[224, 152], [257, 146], [283, 153], [310, 146], [350, 151], [386, 145],
+    [407, 141], [426, 140], [455, 123], [486, 111], [500, 98], [476, 98]];
+  for (let i = 0; i < vents.length; i++) {
+    const [x, y] = vents[i], h = 26 + i % 4 * 6 + (i >= 6 ? 9 : 0) + cold * 8;
+    const t = T * (0.15 + 0.015 * (i % 3)) + i * 0.43;
+    const drift = u => Math.round(gust * 43 * u + Math.sin(t * 4 - u * 6) * (2 + u * 6));
+    const c = i % 3 ? '#fffcf1' : '#e7ffff';
+    for (let j = 0; j < 10; j++) {
+      const u = t % 0.1 + j * 0.1, w = 1 + Math.round((3 + cold) * u);
+      const a = Math.sin(u * Math.PI) * (0.24 + cold * 0.05 + (i >= 6 ? 0.04 : 0));
+      landFaint(E, a, () => R(x + drift(u) - w, y - Math.round(u * h), w * 2 + 1, Math.ceil(h / 10), c));
+    }
+    for (let k = 0; k < 2; k++) {
+      const u = (t + k * 0.5) % 1, xx = x + drift(u), yy = y - Math.round(u * h * 1.3);
+      const w = 3 + Math.round(u * (10 + cold * 4)), d = i % 2 ? 1 : -1;
+      landFaint(E, Math.sin(u * Math.PI) * (0.25 + cold * 0.05), () => {
+        landBlob(R, xx, yy, w, 2 + Math.round(u * 3), c);
+        landBlob(R, xx + d * Math.round(w * 0.45), yy - 4, Math.round(w * 0.62), 3, c);
+      });
+    }
+  }
+}
+
+// The line that closes round a bather rises and falls with him. His
+// reflection is broken up as the rings go by.
+function springSoak(E, x, y, o) {
+  const { R, T } = E;
+  x = Math.round(x); y = Math.round(y);
+  const bob = Math.sin(T * 1.1 + x) > 0.4 ? 1 : 0, foot = y + 1 + bob;
+  const u = (T * 0.38 + x * 0.15) % 1;
+  springRing(E, x, foot, 0.3 + u * 0.7, 13);
+  R(x - 5, foot + 1, 11, 1, 'rgba(15,72,72,.48)');
+  R(x - 3 + bob, foot + 2, 5, 1, 'rgba(251,199,152,.38)');
+  R(x - 9, foot, 3, 1, '#faffff'); R(x + 6, foot, 4, 1, '#faffff');
+  landBather(R, x, foot, o.d || 1, Object.assign({ wet: '#baffed' }, o));
+}
+
+// Thalna comes up at the last fall and moves through the steam to give
+// the pearl. The water cuts her off at the same row as she sinks.
+function springThalna(E, a, pearl) {
+  const { R, T } = E, x = Math.round(404 - pearl * 44);
+  const y = Math.round(141 + pearl * 8) + (Math.sin(T * 0.9) > 0 ? 1 : 0);
+  const sink = Math.round((1 - a) * 12);
+  if (sink >= 12) return;
+  springRing(E, x, y, (T * 0.5) % 1, 16);
+  R(x - 10, y, 21, 1, '#c1f7e9');
+  const above = (px, py, w, h, c) => { if (py < y) R(px, py, w, Math.min(h, y - py), c); };
+  landBather(above, x, y + sink, -1, { long: true, skin: '#ffe0be', hair: '#3d8275', on(P, A) {
+    P(-7, -3, 3, 3, '#296459'); A(-6, -2, 1, 1, '#86baa1');
+    P(-4, -8, 3, 1, '#fff2c8'); A(-4, -7, 1, 1, '#fff2c8'); A(-2, -7, 1, 1, '#fff2c8');
+    if (pearl <= 0.9) return;
+    P(4, -2, 7, 2, '#ffdfba'); P(9, -3, 4, 2, '#ffdfba');
+    A(5, -1, 5, 1, '#c98c66'); P(10, -5, 2, 2, '#c5e7ef');
+    A(10, -5, 1, 1, '#ffffff');
+    if (Math.sin(T * 6) > 0.7) {
+      A(9, -5, 4, 1, 'rgba(255,255,218,.9)'); A(10, -7, 1, 4, 'rgba(255,255,218,.9)');
+    }
+  } });
+}
+
+function springWave(P, A, T) {
+  const w = Math.round(Math.sin(T * 7) * 2);
+  P(4, -3, 3, 3, '#db8865'); P(6, -7, 3, 6, '#e99e78');
+  A(6, -6, 1, 4, '#bc664b');
+  for (let i = 0; i < 6; i++) P(6 + Math.round(w * i / 5), -7 - i, 2, 2, '#ffb18c');
+  P(5 + w, -15, 4, 4, '#ffb18c'); A(5 + w, -15, 3, 1, '#ffddae');
+  A(6 + w, -12, 2, 1, '#de8567');
+}
+
+// The offering bowl and a little red wool on the altar.
+function springAltar(E, sun) {
+  const { R } = E;
+  R(142, 170, 22, 2, 'rgba(0,0,0,.2)');
+  E.stands(170);
+  R(144, 166, 18, 4, '#686058'); R(144, 166, 18, 2, '#d9c9a1');
+  R(145, 156, 16, 10, '#c1af8b'); R(sun > 0 ? 145 : 158, 156, 3, 10, '#938364');
+  R(142, 153, 22, 4, '#86765c'); R(142, 153, 22, 2, '#f8e6b9');
+  R(149, 158, 8, 8, '#635448'); R(151, 157, 4, 2, '#635448');
+  R(152, 159, 2, 5, '#d89437'); R(151, 160, 4, 2, '#ffc351'); R(152, 159, 1, 2, '#fff8c0');
+  R(144, 149, 7, 2, '#9e4524'); R(145, 151, 5, 2, '#c86c3e'); R(145, 149, 5, 1, '#ffeaca');
+  R(156, 151, 4, 2, '#e25432'); R(158, 152, 2, 7, '#a6291d'); R(158, 156, 2, 1, '#ffbd52');
+  E.stands();
+}
+
+function springClothes(E, heap) {
+  const { R } = E;
+  R(196, 172, 16, 5, '#767378'); R(196, 172, 16, 2, '#b1b5b4');
+  R(197, 169, 12, 4, '#958565'); R(198, 168, 10, 2, '#ffedc4');
+  R(196, 170, 11, 2, '#d6b785'); R(199, 169, 2, 5, '#b03c25'); R(200, 170, 1, 2, '#f1935e');
+  R(210, 175, 5, 2, '#6b4526'); R(211, 174, 2, 2, '#b47940');
+  if (heap) E.bare(() => {
+    R(118, 176, 24, 5, '#662d26');
+    for (const [x, y] of [[118, 177], [129, 176], [124, 172]]) {
+      R(x, y, 12, 4, '#a53b29'); R(x + 1, y, 10, 1, '#d3643d');
+      R(x + 7, y, 2, 4, '#f1bc54'); R(x + 3, y + 3, 8, 1, '#7c2b20');
+    }
+    R(142, 179, 6, 2, '#6b4526'); R(112, 180, 5, 2, '#6b4526');
+  });
+}
+
 PLACE_SCENES.land_spring = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = springFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = springFacts(), SE = E.season, sun = sceneSun, night = sky.night;
   const turf = ['#8a9a5a', '#93945a', '#8f8652', '#84836a'][SE], turfD = shade(turf, 0.8), turfL = shade(turf, 1.15), rockD = '#646c78', rockM = '#8a929c', rockL = '#c4cad2';
-  const dusk = (c, k) => mixHex(c, '#16283c', k * night), crust = dusk('#f2efe6', 0.3), crustD = dusk('#d8d4c8', 0.3), hot = dusk('#7fd0c8', 0.5), hotD = dusk('#5fb8b0', 0.5), hotL = dusk('#a8e4dc', 0.5);      // (pale water in a white bowl: the dark of the hour, which is laid over the whole place, left it as good as shining, so it is darkened here as the night comes on)
   // who is where, for whatever takes notice; and what the place remembers while it is looked at: how the miller's story
   // went, the moment it was settled here (endT, endKind: dragged, home or stayed; pearl: the woman in the water was spoken to)
   const { scn, me, nearTo } = landHere(SPRING.name);
@@ -2509,69 +2799,70 @@ PLACE_SCENES.land_spring = { wild: true, draw(E) {
   landAir(E, 122, { far: 10 });
   if (E.snow > 0.03) { ctx.globalAlpha = 0.8 * E.snow; R(0, 122, 590, 68, '#eef3f9'); ctx.globalAlpha = E.snow; for (let i = 0; i < 70; i++) R((i * 97 + 13) % 580, 126 + Math.round(wildHash(i, 8, 62) * 61), 6 + (i % 4) * 4, 1, i % 3 ? 'rgba(176,196,222,.5)' : 'rgba(255,255,255,.9)'); ctx.globalAlpha = 1; }
   E.wet(122);
-  // ---- what the water has built (no snow lies on it): the shelf it comes up on, the steps it runs down, and the basin ----
-  E.bare(() => { const lobes = [[304, 158, 138, 19]]; for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2 + wildHash(i, 6, 2408), r = 12 + Math.round(wildHash(i, 7, 2409) * 20); lobes.push([Math.round(304 + Math.cos(a) * 128), Math.round(158 + Math.sin(a) * 17), r, Math.max(3, Math.round(r * 0.22))]); }      // (its edge is not a line: it has run over here and there, and set)
-    for (const [x, y, rx, ry] of lobes) landBlob(R, x + 1, y + 2, rx + 4, ry + 2, turfD); for (const [x, y, rx, ry] of lobes) landBlob(R, x, y + 1, rx + 2, ry + 1, crustD); for (const [x, y, rx, ry] of lobes) landBlob(R, x, y, rx, ry, crust);
-    for (let i = 0; i < 30; i++) { const a = wildHash(i, 8, 2410) * Math.PI * 2, r = 1.08 + wildHash(i, 9, 2411) * 0.4, w = 3 + (i % 4) * 2; R(304 + Math.cos(a) * 138 * r, 158 + Math.sin(a) * 19 * r, w, 2, crust); R(304 + Math.cos(a) * 138 * r, 160 + Math.sin(a) * 19 * r, w, 1, crustD); } });      // (the crust lies on the ground: its near lip is walked on)
-  for (let i = 0; i < 46; i++) { const a = wildHash(i, 3, 2405) * Math.PI * 2, r = 0.72 + wildHash(i, 4, 2406) * 0.26; R(304 + Math.cos(a) * 138 * r, 158 + Math.sin(a) * 19 * r, 4 + (i % 4) * 3, 1, ['#e0b070', '#c9d8a0', '#e8c890', '#d8d4c8'][i % 4]); }      // stained, by what is in it
-  for (let s2 = 0; s2 < 4; s2++) { const cx = 482 + [0, -5, 3, -1][s2], hw = 66 - s2 * 9 - (s2 % 2) * 3, y = 134 - s2 * 7; landBlob(R, cx, y + 2, hw + 2, 6, crustD); landBlob(R, cx, y, hw, 5, crust); landBlob(R, cx - sun * 6, y - 2, Math.round(hw * 0.7), 2, '#ffffff'); for (let q = -hw + 6; q < hw - 4; q += 7) { const d = 2 + (((q + 80) * 5 + s2 * 3) % 5), yy = y + Math.round(5 * Math.sqrt(Math.max(0, 1 - (q * q) / (hw * hw)))); R(cx + q, yy, 2, d, crust); R(cx + q, yy + d, 2, 1, s2 % 2 ? '#e0b070' : '#c9d8a0'); } }
-  landBlob(R, 481, 112, 33, 3, hot); R(456, 111, 50, 1, hotL); R(462, 113, 38, 1, hotD);                                                                      // the upper basin, where it comes up
-  for (let q = 0; q < 3; q++) { const u = (T * 0.8 + q * 0.33) % 1; R(470 + q * 12, 110 - Math.round(Math.sin(u * Math.PI) * 2), 3, 1, '#ffffff'); }  // and can be seen to
-  for (let s2 = 0; s2 < 4; s2++) for (const cx of [426 + s2 * 2, 434 + s2 * 3]) { const y = 111 + s2 * 7; R(cx - s2 * 6 + 4, y, 2, 8, (Math.floor(T * 6) + s2 + cx) % 3 ? hotL : '#ffffff'); }      // over the lip, and down
-  landBlob(R, 300, 154, 106, 13, hotD); landBlob(R, 300, 153, 104, 12, hot); landBlob(R, 296, 155, 74, 7, hotD); landBlob(R, 290, 156, 40, 3, '#4aa49c'); E.water(196, 141, 208, 24, { round: true, k: 0.5 });
-  for (let i = 0; i < 16; i++) { const u = (T * 0.05 + i * 0.0625) % 1, x = 398 - u * 190 + (i % 3) * 8, y = 145 + (i * 5) % 16; if (Math.abs(x - 300) / 100 + Math.abs(y - 153) / 12 < 0.95) R(x, y, 5 + (i % 3) * 3, 1, i % 4 ? hotL : '#d8f4f0'); }                              // it moves across, from where it comes in
-  E.bare(() => { for (let i = 0; i < 40; i++) { const k = i / 40, px = 372 + k * 150 + Math.sin(k * 5) * 6, py = 168 + k * 22; R(px - 3, py, 12, 2, i % 3 ? '#e0b070' : '#c9d8a0'); R(px, py, 6, 2, i % 2 ? hot : hotL); } });      // and away down the hill, colouring the stones (a trickle: it is stepped over)
-  // the little altar, and what is left on it
-  R(142, 170, 22, 2, 'rgba(0,0,0,.2)'); E.stands(170); R(144, 156, 18, 14, rockM); R(144, 156, 18, 1, rockL); R(sun > 0 ? 158 : 144, 157, 4, 13, rockD); R(142, 154, 22, 3, rockL); R(142, 156, 22, 1, rockD); R(149, 160, 8, 7, '#3a3f48'); R(152, 162, 2, 4, '#c9a21e'); R(146, 151, 4, 3, '#b8703c'); R(146, 151, 4, 1, '#f2ecd8'); R(156, 152, 2, 2, '#c23b2e'); R(159, 153, 1, 1, '#e8e2d2'); E.stands();
-  // whoever is in it, to his neck: he rides the water a dot up and down, and it closes round him in a line of light, with a ripple either side
-  const soak = (x, y, o) => { x = Math.round(x); y = Math.round(y); const bob = Math.sin(T * 1.1 + x) > 0.4 ? 1 : 0; landBather(R, x, y + 1 + bob, o.d || 1, Object.assign({ wet: hotL }, o)); R(x - 9, y + 2, 4, 1, '#d8f4f0'); R(x + 6, y + 2, 4, 1, '#d8f4f0'); };
+  // No snow settles on the warm stone or on the run below the pool.
+  E.bare(() => {
+    landKept(E, 'spring-stone|' + sun, 86, 104, R => springStone(R, sun));
+    springWater(E);
+  });
+  springAltar(E, sun);
   // The woman in the water: grey-green hair and a pale shoulder, and no more of her than that. She is there while the
   // miller is spoken to, and afterwards whenever nobody is near her end of the basin; she is under, with a ring spreading
   // where she was, as soon as anybody comes that way. Spoken to herself, she comes to the edge of the steam and holds out a hand.
   { const staged = !!G.pendingEvent && landShows(G.pendingEvent), pearlK = scn && scn.pearl && endU < 7.5 ? (endU < 2 ? endU / 2 : endU < 5.5 ? 1 : 1 - (endU - 5.5) / 2) : 0, hers = f.miller && f.known;
     const want = staged || pearlK > 0 || (hers && !(me && me.x > 236)), V = scn ? (scn.th || (scn.th = { up: want, t: -99 })) : { up: f.tale || f.stayed, t: -99 };
     if (scn && V.up !== want) { V.up = want; V.t = T; }
-    const k = clamp((T - V.t) / 0.7, 0, 1), a = V.up ? k : 1 - k, tx = Math.round(401 - pearlK * 44), ty = Math.round(133 + pearlK * 8), bob = Math.sin(T * 0.9) > 0 ? 1 : 0;
-    if (a > 0) { const sink = Math.round((1 - a) * 7); R(tx - 3, ty + 7 + bob, 12, 1, hotL); if (sink < 7) { R(tx, ty + bob + sink, 7, 7 - sink, '#7a9a8a'); R(tx - 1, ty + 3 + bob + sink, 2, Math.max(0, 6 - sink), '#6a8a7a'); R(tx + 6, ty + 2 + bob + sink, 2, Math.max(0, 6 - sink), '#7a9a8a'); if (sink < 4) R(tx + 2, ty + 3 + bob + sink, 4, 4 - sink, '#e4ece6'); if (sink < 2) R(tx + 7, ty + 6 + bob, 5, 2, '#e8ece4'); }
-      if (pearlK > 0.9) { R(tx - 8, ty + 6 + bob, 8, 1, '#e8ece4'); R(tx - 9, ty + 5 + bob, 2, 2, '#ffffff'); } R(tx - 7, ty + 8, 22, 1, '#d8f4f0'); }                                             // (her hand, held out under the water, and what is in it)
-    if (a < 1 && hers) { const u = V.up ? 0 : clamp((T - V.t) / 1.6, 0, 1), u2 = (T * 0.12) % 1; ctx.globalAlpha = 0.7 * (1 - u); R(404 - u * 16, 141, 8 + u * 32, 1, '#ffffff'); ctx.globalAlpha = 0.5 * (1 - u2); R(404 - u2 * 10, 143, 8 + u2 * 18, 1, '#ffffff'); ctx.globalAlpha = 1; } }      // or only where she was
-  // the old man from the fells, and the miller: each looks round at whoever comes to the edge near him
-  soak(237, 155, { staff: 1, skin: '#c9966c', hair: '#c9c2b2', d: nearTo(237, 172, 70) ? (me.x > 237 ? 1 : -1) : 1 });
-  if (f.miller || (leaving && endU < outAt)) { const near = nearTo(299, 172, 90), wave = endKind === 'stayed' && endU > 5 && endU < 13; soak(299, 152, { staff: 1, skin: '#e8a58c', hair: '#8a8a8a', d: near ? (me.x > 299 ? 1 : -1) : -1, shut: !(f.tale || near || endU < 13), on: wave ? P => { const wv = Math.sin(T * 7) > 0 ? 1 : 0; P(5, -12, 2, 11, '#e8a58c'); P(5 + wv, -15, 3, 3, '#e8a58c'); } : null });
-    }                                                                              // (staying, he waves the school off: an arm up out of the water)
+    const k = clamp((T - V.t) / 0.7, 0, 1), a = V.up ? k : 1 - k;
+    if (a > 0) springThalna(E, a, pearlK);
+    if (a < 1 && hers) {
+      if (!V.up && T - V.t < 1.6) springRing(E, 404, 141, (T - V.t) / 1.6, 20);
+      springRing(E, 404, 143, (T * 0.12) % 1, 11);
+    }
+  }
+  // The old man from the fells and the miller each look round at whoever
+  // comes to the edge near him. Staying, the miller waves the school off.
+  springSoak(E, 237, 155, { staff: 1, skin: '#c9966c', hair: '#ebe3c8', bald: true,
+    d: nearTo(237, 172, 70) ? (me.x > 237 ? 1 : -1) : 1,
+    on(P, A) { P(0, -3, 3, 3, '#e4d6bc'); A(0, -1, 3, 1, '#b7aa92'); } });
+  if (f.miller || (leaving && endU < outAt)) {
+    const near = nearTo(299, 172, 90), wave = endKind === 'stayed' && endU > 5 && endU < 13;
+    springSoak(E, 299, 152, { staff: 1, skin: '#e8a58c', hair: '#908577', d: near && me.x > 299 ? 1 : -1,
+      shut: !(f.tale || near || endU < 13), on: wave ? (P, A) => springWave(P, A, T) : null });
+  }
   // lizards, on the warm stone of the near lip: gone a little way off, very quickly, when anybody's foot comes near
   if (SE !== 3 && night < 0.5 && !(wx.rain > 0.3)) landFaint(E, landBy(night, 0.5), () => { [[236, 174], [332, 177], [404, 173]].forEach(([lx, ly], i) => { const Z = scn ? (scn.liz || (scn.liz = {})) : {}, cur = Z[i] === undefined ? lx : Z[i], flee = me && Math.hypot(me.x - cur, (me.y - ly) * 1.5) < 26, tgt = flee ? clamp(cur + (cur >= me.x ? 1 : -1) * 30, 180, 440) : cur, nx = !scn ? lx : cur + clamp(tgt - cur, -3, 3); if (scn) Z[i] = nx;
     const x = Math.round(nx), d = i % 2 ? 1 : -1; R(x - 3, ly, 6, 1, '#6a7a4a'); R(x + d * 3, ly, 2, 1, '#7a8a5a'); R(x - d * 6, ly, 3, 1, '#5a6a3e'); R(x - 2, ly + 1, 1, 1, '#5a6a3e'); R(x + 2, ly - 1, 1, 1, '#5a6a3e'); }); });
   // ---- whoever is here ----
   const people = [];
-  people.push([174, () => { R(196, 172, 16, 5, rockM); R(196, 172, 16, 1, rockL); R(198, 168, 10, 4, '#b8a888'); R(198, 168, 10, 1, '#d8c8a8'); R(210, 175, 5, 2, '#6b4526'); if (heap) E.bare(() => { R(118, 176, 24, 5, '#8a3a2e'); R(118, 176, 24, 1, '#a84a3a'); R(124, 172, 12, 4, '#7a2e24'); R(124, 172, 12, 1, '#a84a3a'); R(142, 179, 6, 2, '#6b4526'); R(112, 180, 5, 2, '#6b4526'); }); }]);      // clothes on a stone; and the school's, in a heap, when the school is in the water (theirs, and stepped over)
+  people.push([174, () => springClothes(E, heap)]);
   // the miller on the bank, years on: his arms round his knees, and in his hand what she wore in her hair; and on his feet, once he is asked to come
   { const look = { staff: 1, tunic: '#b8a888', skin: '#c9966c', hair: '#8a8a8a' }, comb = (P, A) => { P(8, -11, 3, 3, '#f1ead8'); A(8, -9, 1, 1, '#b8b0a0'); A(10, -9, 1, 1, '#b8b0a0'); };
     if (f.bank) people.push([174, () => landSitter(R, 292, 174, 1, Object.assign({ face: 'down', hand: [7, -10], on: comb }, look))]);
     else if (f.led && scn && scn.bankWas) people.push([176, () => E.P(280, 176, me && me.x > 280 ? 1 : -1, look)]); }
-  if (f.grave) people.push([174, () => { for (const [gx, gy, w] of [[404, 174, 9], [414, 175, 10], [425, 174, 8], [409, 170, 10], [419, 170, 9], [414, 166, 8]]) { R(gx, gy - 5, w, 5, rockM); R(gx, gy - 5, w, 1, rockL); R(gx + w - 2, gy - 4, 2, 4, rockD); } if (f.taken) { R(415, 157, 7, 4, '#c08a44'); R(415, 157, 7, 1, '#e0b060'); } }, { deep: 8 }]);      // (and the stones over her, with a loaf on them when he has bread to bring)
+  if (f.grave) people.push([174, () => {
+    for (const [gx, gy, w] of [[404, 174, 9], [414, 175, 10], [425, 174, 8], [409, 170, 10], [419, 170, 9], [414, 166, 8]]) {
+      R(gx, gy - 4, w, 4, rockD); R(gx + 1, gy - 5, w - 2, 4, rockM);
+      R(gx + 2, gy - 5, w - 4, 1, rockL); R(gx + 1, gy - 4, 2, 2, rockL);
+    }
+    if (f.taken) millLoaf(R, 414, 161);
+  }, { deep: 8 }]);      // the stones over her, with a loaf from the mill when he has bread to bring
   if (leaving && endU >= outAt) { const k = clamp((endU - outAt) / 3.4, 0, 1), from = [298, 168], to = endKind === 'dragged' ? [226, 182] : [214, 180], gx = Math.round(from[0] + (to[0] - from[0]) * k), gy = Math.round(from[1] + (to[1] - from[1]) * k), mv = k < 1;      // the miller, out of it: hauled by two of the school, or on his own feet, and standing on the bank in a cloth, running with water
-    people.push([gy, () => E.P(gx, gy, mv ? -1 : nearTo(gx, gy, 200) && me.x > gx ? 1 : -1, { staff: 1, tunic: '#e8e2d2', skin: '#e8a58c', hair: '#8a8a8a', moving: mv, walk: T * 9, on: endU < outAt + 14 ? (P, A) => { const run = 'rgba(' + colourOf(hotL).slice(0, 3).join(',') + ',.9)'; for (let q = 0; q < 3; q++) { const u = (T * 1.6 + q * 0.33) % 1; A(-4 + q * 4, -10 + Math.round(u * 9), 1, 2, run); } } : undefined })]); }      // (the water that runs off him is his, and is seen through)
+    people.push([gy, () => E.P(gx, gy, mv ? -1 : nearTo(gx, gy, 200) && me.x > gx ? 1 : -1, { staff: 1, tunic: '#e8e2d2', skin: '#e8a58c', hair: '#8a8a8a', moving: mv, walk: T * 9, on: endU < outAt + 14 ? (P, A) => { const run = 'rgba(186,255,237,.9)'; for (let q = 0; q < 3; q++) { const u = (T * 1.6 + q * 0.33) % 1; A(-4 + q * 4, -10 + Math.round(u * 9), 1, 2, run); } } : undefined })]); }      // (the water that runs off him is his, and is seen through)
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([97, () => { R(72, 90, 22, 6, '#4a4844'); R(66, 86, 8, 7, '#55524c'); R(66, 84, 2, 3, '#3a3834'); R(71, 84, 2, 3, '#3a3834'); R(67, 89, 1, 1, night > 0.4 ? '#e8d060' : '#c8b040'); R(92, 88, 6, 2, '#4a4844'); R(74, 96, 2, 1, '#3a3834'); R(88, 96, 2, 1, '#3a3834'); }]);      // whatever has to be fought, lying out on the ledge, looking down
     else if (f.errand.kind === 'errand_fetch') people.push([180, () => { for (const [sx, sy, w] of [[476, 178, 10], [488, 180, 12], [482, 173, 9], [500, 177, 8]]) { R(sx, sy - 5, w, 5, rockM); R(sx, sy - 5, w, 1, rockL); R(sx + w - 2, sy - 4, 2, 4, rockD); } R(494, 168, 4, 5, '#c23b2e'); R(495, 164, 1, 5, '#7a5a2a'); }, { deep: 10 }]);      // stones somebody has piled, and marked with a rag (the pile goes back as far as its furthest stone)
     else people.push([180, () => E.P(494, 180, -1, townsman(3))]);
   }
   const bathe = SPRING_BATHE.map(([x, y], i) => [x, y, i % 2 ? -1 : 1]);
-  people.push(...landParty(E, { from: 0, graze: true, wade: (x, y, d, look, m) => (inWater(x, y) ? (soak(x, y, Object.assign({ d }, look)), true) : stripU >= 0.9 && stripU < 99 && f.used ? (bareMan(x, y, d, look, { moving: m.moving, walk: m.walk }), true) : false), mule: [30, 182], lanista: [172, 186],
+  people.push(...landParty(E, { from: 0, graze: true, wade: (x, y, d, look, m) => (inWater(x, y) ? (springSoak(E, x, y, Object.assign({ d }, look)), true) : stripU >= 0.9 && stripU < 99 && f.used ? (bareMan(x, y, d, look, { moving: m.moving, walk: m.walk }), true) : false), mule: [30, 182], lanista: [172, 186],
     at: [[150, 184], [128, 188], [106, 183], [84, 188], [62, 184], [118, 177], [96, 176], [48, 189]],
     rest: f.used ? bathe : null, pose: (x, y, d, look) => {
-      if (stripU >= 2 || !f.used) { soak(x, y, Object.assign({ d, shut: true }, look)); return; }
+      if (stripU >= 2 || !f.used) { springSoak(E, x, y, Object.assign({ d, shut: true }, look)); return; }
       if (stripU < 0) { E.P(x, y, d, look); return; }                                                             // on the bank, waiting for the rest
       if (stripU >= 0.9) { bareMan(x, y, d, look); return; }
       const k = stripU / 0.9, up = Math.round(k * 6), ty = Math.round(-30 - k * 16); bareMan(x, y, d, look, { hand: [4, -37 - up], far: [-6, -37 - up], on: (P, A) => { P(-5, ty, 10, Math.max(3, Math.round(12 * (1 - k * 0.6))), '#8a3a2e'); A(-5, ty, 10, 1, '#a84a3a'); } }); } }));      // the tunic, going up over his head in his two hands
 
   E.byDepth(people);
-  // ---- the steam off it: more of it in the cold, and at night ----
-  { const n = 16 + (SE === 3 ? 10 : 0) + Math.round(night * 6), src = [[300, 150, 96], [300, 150, 96], [480, 106, 34], [424, 124, 8]];
-    for (let q = 0; q < n; q++) { const s2 = src[q % src.length], u = (T * (0.07 + (q % 4) * 0.012) + q * 0.173) % 1, x = s2[0] + (wildHash(q, 5, 2407) * 2 - 1) * s2[2] + Math.sin(u * 5 + q) * 5 + gust * u * 50, y = s2[1] - u * (44 + (q % 5) * 8), w = 5 + Math.round(u * 12);
-      ctx.globalAlpha = 0.34 * Math.sin(Math.min(1, u * 1.15) * Math.PI); landBlob(R, Math.round(x), Math.round(y), w, Math.max(2, Math.round(w * 0.45)), '#ffffff'); }
-    ctx.globalAlpha = 1; }
+  E.air(() => springSteam(E));
   landShown(E, SPRING.name, f);
 } };
 
