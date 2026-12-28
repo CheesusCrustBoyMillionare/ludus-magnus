@@ -14113,6 +14113,75 @@ test('The mill: Varia keeps hold of the cord and the apron and the work change h
   assert(!d.Gn && d.apron && d.V.item === 'basket');
 }));
 
+test('The hot spring: water spills from every bowl into the next and still runs when it snows', () => drawingGame()(function () {
+  const paint = (T, season) => {
+    const water = [], heat = [], spray = [], runs = [], c = { globalAlpha: 1 };
+    springWater({ T, season, snow: season === 3 ? 1 : 0, ctx: () => c,
+      R(x, y, w, h, col) {
+        if (col === '#ffffff') spray.push([x, y]);
+        if (y < 145) runs.push([x, y, x + w, y + h]);
+      },
+      water: (...r) => water.push(r), heat: (...r) => heat.push(r) });
+    assert(c.globalAlpha === 1 && water.length === 6 && heat.length === 2);
+    assert(SPRING_STEPS.length === 4);
+    for (const [i, step] of SPRING_STEPS.entries()) {
+      const x = step.fall + Math.floor(step.width / 2);
+      const [a, b, w, h] = water[i + 2], [p, q, r, s] = water[i + 3] || water[1];
+      assert(step.y === b + h / 2 && x >= a && x < a + w && x >= p && x < p + r);
+      for (let y = step.y; y <= q + s / 2; y++) {
+        assert(runs.some(([x0, y0, x1, y1]) => x >= x0 && x < x1 && y >= y0 && y < y1), 'dry lip at ' + x + ',' + y);
+      }
+    }
+    assert(spray.length >= 4);
+    return JSON.stringify(spray);
+  };
+  assert(paint(0, 0) === paint(0, 3));
+  assert(paint(0, 3) !== paint(0.25, 3));
+}));
+
+test('The hot spring: steam rises higher in the cold, drifts in a wind and leaves the brush as it was', () => drawingGame()(function () {
+  const cloud = (season, night, gust, T) => {
+    const c = { globalAlpha: 0.8 }, dots = [];
+    springSteam({ T, season, sky: { night }, wx: { gust }, ctx: () => c, R(x, y, w, h) {
+      assert(c.globalAlpha > 0 && c.globalAlpha < 0.8 && w > 0 && h > 0);
+      dots.push([x, y]);
+    } });
+    assert(c.globalAlpha === 0.8 && dots.length);
+    return { top: Math.min(...dots.map(p => p[1])), right: Math.max(...dots.map(p => p[0])), positions: JSON.stringify(dots) };
+  };
+  const day = cloud(0, 0, 0, 1);
+  assert(cloud(3, 0, 0, 1).top < day.top && cloud(0, 1, 0, 1).top < day.top);
+  assert(cloud(0, 0, 1, 1).right > day.right + 20);
+  assert(cloud(0, 0, 0, 1.5).positions !== day.positions);
+}));
+
+test('The hot spring: Thalna sinks when approached, offers the pearl when asked and is gone when the miller sits on the bank', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const M = wildMap(), cv = document.createElement('canvas');
+  cv.width = 1180; cv.height = 380;
+  const tale = { step: 1 }, bathers = [], bread = [], wet = landBather, loaf = millLoaf, sites = landSites;
+  const sc = prov.scene = { name: SPRING.name, t0: 0, told: null };
+  M.tales = { miller: tale };
+  let pearl = false;
+  const paint = T => { pearl = false; bathers.length = 0; bread.length = 0; drawPlace(cv, T, 'land_spring'); };
+  try {
+    landSites = () => [];
+    landBather = (R, x, y, d, o) => { bathers.push(x); wet((a, b, w, h, c) => { if (c === '#c5e7ef') pearl = true; R(a, b, w, h, c); }, x, y, d, o); };
+    millLoaf = (R, x, y) => { bread.push(x); loaf(R, x, y); };
+    paint(1);
+    assert(bathers.includes(237) && bathers.includes(299) && bathers.includes(404) && !pearl);
+    sc.party.me.x = 275; paint(2); paint(3);
+    assert(!bathers.includes(404) && bathers.includes(299));
+    sc.told = { html: 'pearl' }; tale.step = 2; tale.end = 'home'; paint(4); paint(5); paint(7);
+    assert(pearl && bathers.includes(360) && !bathers.includes(299));
+    tale.done = G.day; tale.end = 'widowed'; paint(12); paint(15);
+    assert(springFacts().bank && bathers.join() === '237' && !bread.length);
+    M.tales.widower = { step: 3, done: G.day, end: 'taken', grave: true };
+    paint(16); assert(bread.join() === '414' && !springFacts().bank);
+    M.tales.widower.end = 'smith'; paint(17); assert(!bread.length);
+  } finally { landBather = wet; millLoaf = loaf; landSites = sites; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
