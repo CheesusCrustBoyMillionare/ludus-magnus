@@ -9639,6 +9639,18 @@ function provRoadMerchant(row, C, R, hv, man, gait) {
   });
 }
 
+// A traveller rides with a saddle and bags, whatever the school
+// has in its stables. His lantern keeps its place on the road.
+function provRoadRider(ctx, C, hv, T) {
+  const red = hv(4) > 0.5, cloak = red ? '#bb3021' : '#3569a5';
+  provAt(C.x, C.y, 11).folk = true;
+  provRider(ctx, C.x, C.y, {
+    face: C.face, moving: C.moving, walk: wentOf(C) * 0.4, t: T,
+    town: true, hair: '#3a2a1c', tunic: red ? '#e79b45' : '#d0b680',
+    cloak, blaze: '#ffeaca', hood: prov.rainy ? hexShade(cloak, 0.7) : null,
+  }, 2, hv(3) > 0.5 ? 2 : 0);
+}
+
 function drawTraffic(ctx, T, R, inView) {
   const occ = provOccasion();
   (prov.ways || []).forEach((way, wi) => {
@@ -9663,7 +9675,7 @@ function drawTraffic(ctx, T, R, inView) {
       }
       else if (kind === 'soldiers') provRoadSoldiers(row, C, R, hv, man);
       else if (kind === 'merchant') provRoadMerchant(row, C, R, hv, man, gait);
-      else if (kind === 'rider') { beast(x, y, hv(3) > 0.5 ? '#5a3a26' : '#c9c2ae', true); R(x - 1, y - 12, 3, 6, hv(4) > 0.5 ? '#a8261c' : '#4a6a8a'); R(x - 1, y - 15, 3, 3, '#d9a57c'); R(x - 1, y - 16, 3, 1, '#3a2a1c'); R(x - d * 2, y - 11, 2, 3, '#7a2a20'); provBreath(ctx, x, y - 3, { face: face === 'up' || face === 'down' ? face : d > 0 ? 'right' : 'left', t: T, moving: C.moving, tunic: 'rider', hair: String(wi * 17 + j) }); }      // (a man on a horse breathes as one on foot does, from where his head is)
+      else if (kind === 'rider') provRoadRider(ctx, C, hv, T);
       else if (kind === 'litter') {            // somebody of account, carried: a couch under a canopy on four posts, on two poles, a bearer before and one behind
         const lc = ['#8a2a6a', '#a8261c', '#2f6db8', '#c9a21e'][Math.floor(hv(3) * 4)], lcL = shade(lc, 1.25), lcD = shade(lc, 0.78), wood = '#6b4f2c', woodL = '#8a6a3a', gilt = '#e3b04a', vert = face === 'up' || face === 'down';
         row.part(12, () => man(d * 12, 0, '#8a6a4a'), 20); row.part(-12, () => man(-d * 12, 0, '#8a6a4a'), 20);
@@ -10138,7 +10150,7 @@ function provRider(ctx, X, Y, o, lvl, who, g) {
   const F = (x, y, w, h, c) => R(d > 0 ? x : 1 - x - w, y, w, h, c);
   const B = (x, y, w, h, c) => F(x, y - bob, w, h, c);
   const coat = HORSE_COATS[who % HORSE_COATS.length], dk = shade(coat, 0.66), lt = shade(coat, 1.18);
-  const mane = who === 0 ? '#f4f0e6' : '#2a1c14', cloth = who === 0 ? '#7a2a8a' : '#a8261c', plume = who === 0 ? '#fff4cc' : '#d73d25';
+  const mane = who === 0 ? '#f4f0e6' : '#2a1c14', cloth = o.cloak || (who === 0 ? '#7a2a8a' : '#a8261c'), plume = who === 0 ? '#fff4cc' : '#d73d25';
   const hoof = '#35241c', eye = '#1c1310', gold = '#e8b545', bronze = '#c9a23a', shine = '#f5d584', leather = '#6b4424', hide = '#ac6937';
   const strap = lvl === 1 ? '#d6bc88' : leather, trim = lvl === 3 ? gold : lvl === 2 ? '#d27439' : '#d8c9a0';
   const flick = ph < 0 ? (o.t !== undefined && Math.sin(o.t * 1.3 + who * 2.1) > 0.92 ? 2 : 0) : ph === 2 ? 1 : 0;
@@ -10190,7 +10202,7 @@ function provRider(ctx, X, Y, o, lvl, who, g) {
     const H = (x, y, w, h, c) => B(x, y + nod, w, h, c);
     H(7, -17, 1, 2, dk); H(9, -17, 1, 2, lt); H(7, -15, 4, 4, coat); H(9, -13, 4, 3, coat);
     H(10, -11, 3, 2, dk); H(12, -11, 1, 1, eye); H(7, -15, 1, 4, strap); H(10, -13, 1, 4, strap);
-    H(8, -14, 1, 1, eye); H(9, -15, 2, 1, lt); H(9, -11, 1, 1, lvl === 1 ? strap : gold);
+    H(8, -14, 1, 1, eye); H(9, -15, 2, 1, o.blaze || lt); H(9, -11, 1, 1, lvl === 1 ? strap : gold);
     if (lvl === 3) {
       H(7, -16, 4, 2, bronze); H(7, -16, 4, 1, shine); H(10, -14, 2, 2, bronze); H(10, -14, 1, 1, shine);
       H(7, -19, 2, 3, plume); H(5 - nod, -19, 3 + nod, 2, plume); H(6, -19, 2, 1, '#fff2b5');
@@ -10209,7 +10221,7 @@ function provRider(ctx, X, Y, o, lvl, who, g) {
     } else {
       const y = -12 + nod;
       B(-2, y, 5, 7, coat); B(-1, y, 3, 2, mane);
-      B(0, y + 2, 1, 3, who ? lt : '#ffffff'); B(-2, y + 5, 5, 2, dk);
+      B(0, y + 2, 1, 3, o.blaze || (who ? lt : '#ffffff')); B(-2, y + 5, 5, 2, dk);
       B(-2, y + 4, 5, 1, strap); B(-1, y + 6, 1, 1, eye); B(1, y + 6, 1, 1, eye);
       if (lvl >= 2) for (const x of [-3, 3]) { B(x, y, 1, 5, leather); B(x, y + 4, 1, 1, gold); }
       if (lvl === 3) { B(-2, y, 5, 2, bronze); B(-2, y, 5, 1, shine); B(0, y + 2, 1, 3, shine); }
@@ -10225,6 +10237,12 @@ function provRider(ctx, X, Y, o, lvl, who, g) {
   // either side of the horse. The same kit he carries on foot still shows above the packs.
   const sit = side ? 7 : 8, rx = X + (side ? -d : 0), ry = Y - sit - bob;
   const rider = Object.assign(lit ? { light: lit } : {}, o, { moving: false });
+  // The traveller breathes at a moving man's pace but sits still
+  // in the saddle. Turn back his hood in profile to leave his eye clear.
+  if (o.cloak) {
+    rider.moving = o.moving; rider.walk = 0;
+    if (side) rider.hood = null;
+  }
   ctx.save(); ctx.beginPath(); ctx.rect(Math.round(rx - 7), Math.round(ry - 20), 15, 16); ctx.clip();
   vilPerson(ctx, rx, ry, rider);
   ctx.restore();
@@ -10232,6 +10250,30 @@ function provRider(ctx, X, Y, o, lvl, who, g) {
   const shin = greave ? greave.m : lvl >= 3 ? bronze : skin;
   const hip = side ? -1 : 0;
   B(hip - 3, -sit - 6, 7, 1, leather); B(hip, -sit - 6, 1, 1, '#f2c75a');
+  // A travelling cloak fastened at one shoulder. The free end
+  // streams over the saddlebag and falls against it at a halt.
+  if (o.cloak) {
+    const c = o.cloak, fold = hexShade(c, 0.6), edge = hexShade(c, 1.4);
+    if (side) {
+      if (o.hood) {
+        B(-4, -23, 6, 3, o.hood); B(-5, -22, 3, 5, o.hood); B(-5, -21, 1, 4, fold);
+      }
+      B(-5, -17, 5, 4, fold); B(-5, -17, 4, 3, c); B(-4, -17, 4, 1, edge);
+      if (ph < 0) { B(-6, -16, 2, 4, c); B(-6, -13, 2, 1, shine); }
+      else {
+        const end = ph === 0 ? -16 : ph === 2 ? -19 : -18;
+        B(-8, -17 - bob, 4, 4, fold); B(-8, -17 - bob, 4, 3, c);
+        B(-11, end, 4, 3, fold); B(-11, end, 4, 2, c); B(-10, end, 1, 2, shine);
+      }
+      B(-1, -17, 2, 2, gold); B(-1, -17, 1, 1, '#fff5ac');
+    } else if (back) {
+      B(-4, -18, 9, 6, fold); B(-3, -18, 7, 6, c); B(-2, -18, 5, 1, edge);
+      B(-2, -16, 1, 4, fold); B(1, -16, 1, 4, edge); B(-4, -13, 9, 1, shine);
+    } else {
+      for (const x of [-4, 2]) { B(x, -18, 3, 4, c); B(x, -18, 3, 1, edge); }
+      B(-2, -17, 4, 1, fold); B(1, -18, 2, 2, gold); B(1, -18, 1, 1, '#fff5ac');
+    }
+  }
   if (o.laurel) {
     const purple = o.stripe || '#7a2a8a';
     B(hip - 4, -sit - 10, 6, 2, purple); B(hip - 4, -sit - 8, back ? 8 : 2, 4, '#591e64');
