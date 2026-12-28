@@ -13944,6 +13944,94 @@ test('The great oak: Senna is freed, the cutters carry the saw or leave it, and 
   } finally { oakSwing = swing; oakSaw = saw; oakGifts = gifts; }
 }));
 
+test('The sacred grove: a strip is fast at the knot, even when the long end blows about in winter', () => drawingGame()(function () {
+  for (const w of [0, 15, 38]) {
+    let knot;
+    const ends = new Set();
+    for (let i = 0; i < 32; i++) {
+      const dots = [], E = { R: (...r) => dots.push(r), T: i / 5, wx: { gust: i / 32 } };
+      groveCloth(E, 229, 70, w, 1, 2);
+      const tie = dots.find(r => r[1] === 70 && r[2] === 5);
+      assert(tie && (!knot || tie[0] === knot[0]));
+      knot = tie;
+      const hem = dots.find(r => r[4] === '#ffbd47');
+      assert(hem && hem[1] > 80);
+      ends.add(hem[0]);
+    }
+    assert(ends.size >= 5);
+  }
+  for (const season of [0, 1, 2, 3]) {
+    const knots = [];
+    groveRoof({ season, T: 0, snow: season === 3 ? 1 : 0, wx: {}, R(x, y, w, h, c) {
+      if (w === 5 && h === 4 && GROVE_CLOTH.some(lot => lot[2] === c)) knots.push(x);
+    } }, () => 0, 1);
+    assert(knots.length === 10 && knots.every(x => x < 220 || x > 370));
+  }
+}));
+
+test('The sacred grove: the writing leaves the hollow once, at her fingertips, even with an early answer', () => drawingGame()(function () {
+  newGame();
+  prov.scene = { name: GROVE.name, fetchT: 1, told: true };
+  const f = { t: { step: 1 } }, seal = (x, y, w, h, c) => { if (c === '#8b201c') seals.push([x, y]); };
+  const E = { R: seal, T: 0, sky: { night: 0 } }, seals = [];
+  const where = t => {
+    seals.length = 0;
+    const p = grovePriestess(f, t);
+    groveHollow(E, p);
+    const put = (x, y, w, h, c) => seal(p.x + p.d * x, p.y + y, w, h, c);
+    groveDress(p, t, f.t.gift).on(put, put);
+    return seals.map(row => row.join(',')).join(' ');
+  };
+  assert(where(1) === '447,134');
+  f.t.step = 2; f.t.gift = true;
+  assert(where(2) === '447,134' && where(3.54) === '447,134' && where(3.56) === '447,134');
+  assert(where(3.95) !== '447,134');
+  for (let i = 0; i < 51; i++) { where(1 + i / 10); assert(seals.length === 1); }
+  assert(where(7) === '');
+  prov.scene.fetchT = undefined;
+  f.t = { step: 0, done: G.day, end: 'stands' };
+  assert(where(8) === '447,134');
+}));
+
+test('The sacred grove: the gift leaves silver, smoke and a prayer, and both lamps light the same ground', () => drawingGame()(function () {
+  newGame(); G.day = 2; G.tally.wins = 1; wildEnter();
+  const M = wildMap(), cv = document.createElement('canvas'), J = LAND_SCENES[GROVE.name];
+  cv.width = 590; cv.height = 190;
+  M.tales = { oak: { step: 2, done: G.day, end: 'stands' } }; M.used = {};
+  prov.scene = { name: GROVE.name, t0: 0, told: null, look: '', hover: null };
+  const cloth = groveCloth, stone = groveStone;
+  let prayer, silver, smoke;
+  groveCloth = (E, x, y, w, kind, i) => {
+    if (x === 44 && kind === 1) prayer = true;
+    cloth(E, x, y, w, kind, i);
+  };
+  groveStone = (E, used) => stone({ ...E, R(x, y, w, h, c) {
+    if (c === '#d5e0ec') silver++;
+    if (c.startsWith('rgba(255,245,219,')) smoke++;
+    E.R(x, y, w, h, c);
+  } }, used);
+  const frame = (t, u) => {
+    prayer = false; silver = smoke = 0;
+    yardForce = { u, weather: 'clear' };
+    drawPlace(cv, t, J.key);
+    assert(JSON.stringify(placeLit[J.key].lamps) === '[[239,135,169],[365,135,169]]');
+    return JSON.stringify(landBlocks(J.walk).map(b => b.slice(0, 4)));
+  };
+  try {
+    const ground = frame(1, 0.37);
+    assert(!silver && !smoke && !prayer);
+    M.used[GROVE.name] = G.day;
+    assert(frame(2, 0.81) === ground && silver === 5 && smoke && prayer);
+    assert(prov.scene.blessT === 2);
+    prov.scene.blessStart = 3;
+    assert(grovePriestess(groveFacts(), 4).bless);
+    G.day++;
+    M.tales.oak.end = 'felled';
+    frame(6, 0.37);
+    assert(!silver && !smoke && !prayer && grovePriestess(groveFacts(), 6).item === 'broom');
+  } finally { groveCloth = cloth; groveStone = stone; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();

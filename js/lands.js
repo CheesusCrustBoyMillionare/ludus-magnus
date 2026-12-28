@@ -1331,12 +1331,6 @@ PLACE_SCENES.land_oak = { wild: true, draw(E) {
   landShown(E, OAK.name, f);
 } };
 
-// A trunk standing from its foot up to top (which may be out of the picture), w across, spreading at the root.
-function landTrunk(R, x, foot, w, top, c, sun) {
-  const cd = shade(c, 0.8), cl = shade(c, 1.22), e = Math.max(2, Math.round(w / 6)), e2 = Math.max(1, e >> 1);
-  for (let y = top; y <= foot; y++) { const k = y - (foot - 14), hw = Math.round(w / 2) + (k > 0 ? Math.round(k * k / 26 * (w / 30)) : 0); R(x - hw, y, hw * 2, 1, c); R(sun > 0 ? x + hw - e : x - hw, y, e, 1, cd); R(sun > 0 ? x - hw : x + hw - e2, y, e2, 1, cl); }
-  for (let i = 0; i < Math.round(w * 0.7); i++) R(x - (w >> 1) + 2 + (i * 7) % Math.max(1, w - 4), top + (i * 29) % Math.max(1, foot - top - 14), 1, 6 + (i * 5) % 14, i % 3 ? cd : cl);
-}
 // Smaller masses of leaves standing out of a greater one, all the way round it (b: [x, y, rx, ry]).
 function landTufts(R, b, i, n, c, cl, sun, sway) {
   for (let q = 0; q < n; q++) { const a = (q / n) * Math.PI * 2 + wildHash(i, q, 2111) * 0.7, r = 0.8 + wildHash(q, i, 2112) * 0.24, tr = 7 + Math.round(wildHash(i * 7 + q, 3, 2113) * 8), tx = Math.round(b[0] + Math.cos(a) * b[2] * r) + sway(i + q * 3), ty = Math.round(b[1] + Math.sin(a) * b[3] * r); landBlob(R, tx, ty, tr, Math.round(tr * 0.62), c); if (cl && Math.sin(a) < 0.3) landBlob(R, tx - sun * 2, ty - 2, Math.round(tr * 0.6), Math.max(1, Math.round(tr * 0.28)), cl); }
@@ -1367,13 +1361,18 @@ const GROVE_LINE = [[322, 181, 1], [308, 186, 1], [294, 181, 1], [280, 186, 1], 
 const groveLineEnd = () => { const n = Math.min(GROVE_LINE.length, G.roster.filter(g => !g.away).length); return n ? GROVE_LINE[n - 1][0] + 6 : 338; };      // (how far along the line she has to go)
 function grovePriestess(f, T) {
   const sc = landOn(), scn = sc && sc.name === GROVE.name ? sc : null, me = scn && scn.party ? scn.party.me : null;
-  const out = { x: 340, y: 172, d: f.felled ? 1 : -1, item: f.felled ? 'broom' : 'staff', moving: false, walk: T * 9, sweep: undefined };
+  const out = { x: 340, y: 172, d: f.felled ? 1 : -1, item: f.felled ? 'broom' : 'staff', moving: false, walk: T * 9, sweep: undefined, inHollow: f.t.step < 2 };
   if (!scn) return out;
   const pe = G.pendingEvent, telling = !!pe && pe.id === 'wTale' && !f.t.done && f.t.step === 1 && landShows(pe);
   if (telling && scn.fetchT === undefined) scn.fetchT = T;
   if (scn.fetchT !== undefined) { const u = T - scn.fetchT, go = 2.1, wait = 0.9;      // to the hollow oak, a hand into it, and back
+    // Even if the answer comes early, the writing stays here until her hand reaches it.
+    out.inHollow = u < go + wait / 2;
     if (u < go) return Object.assign(out, { x: 340 + (432 - 340) * u / go, y: 172 - 8 * u / go, d: 1, moving: true });
-    if (u < go + wait) return Object.assign(out, { x: 432, y: 164, d: 1, item: undefined });
+    if (u < go + wait) {
+      const k = (u - go) / wait;
+      return Object.assign(out, { x: 432, y: 164, d: 1, item: undefined, reach: Math.min(1, k * 2.5, (1 - k) * 2.5), taken: !out.inHollow });
+    }
     if (u < go * 2 + wait) { const k = (u - go - wait) / go; return Object.assign(out, { x: 432 - (432 - 340) * k, y: 164 + 8 * k, d: -1, moving: true, item: 'scroll' }); }
     if (telling || (scn.told && !f.t.done && f.t.step === 1)) return Object.assign(out, { item: 'scroll' }); }
   if (f.stands && scn.blessStart !== undefined) { const end = groveLineEnd(), span = 338 - end, p = (T - scn.blessStart - 0.4) * 24;
@@ -1402,6 +1401,327 @@ LAND_SCENES[GROVE.name] = { key: 'land_grove', facts: groveFacts,
     out.push(landWayOut());
     return out;
   } };
+// The last fourteen rows spread out at the roots. The same foot is used by
+// the walker whether the bark above it is lit from the left or the right.
+function groveTrunk(R, x, foot, w, bark, sun, season) {
+  const dark = shade(bark, 0.63), low = shade(bark, 0.79), lit = shade(bark, 1.36), rim = shade(bark, 1.48);
+  const half = Math.round(w / 2), left = x - half, side = sun > 0 ? -1 : 1, tall = foot - 14;
+  const slice = (y, n, h) => {
+    R(x - n, y, n * 2, h, dark); R(x - n + 1, y, n * 2 - 2, h, bark);
+    R(side > 0 ? x - n + 1 : x + n - 5, y, 4, h, low);
+    R(side > 0 ? x + n - 3 : x - n + 1, y, 2, h, lit);
+  };
+  slice(0, half, tall);
+  for (let i = 0; i <= 14; i++) slice(tall + i, half + Math.round(i * i / 26 * (w / 30)), 1);
+  // The long furrows break up in the light and run out into the roots.
+  for (let q = 3; q < w - 1; q += 4) {
+    const a = left + q, bend = q > half ? 1 : -1;
+    for (let j = 0; j < 7; j++) {
+      const y = 9 + j * 20 + (x + q * 3) % 10, b = a + (q + j + x) % 3 - 1;
+      if (y >= tall) break;
+      const h = Math.min(tall - y, 14 + (x + j * q) % 10);
+      R(b, y, 1, h, j % 3 ? dark : low); R(b + side, y, 1, Math.min(7, h), (q * j + x) % 5 ? lit : rim);
+    }
+    for (let j = 0; j < 7; j++) {
+      const b = a + bend * Math.round(j * j * w / 220);
+      R(b - 1, tall + j * 2, 2, 2, dark);
+      if (q % 3) R(b + side, tall + j * 2, 1, 2, lit);
+    }
+  }
+  const moss = ['#668539', '#527333', '#828039', '#74744e'][season];
+  for (let i = 0; i < w; i++) {
+    const u = left + (i * 7) % (w - 3), v = foot - 1 - (i * 5 + x) % 6;
+    R(u, v, 3, 1, i % 3 ? moss : low);
+  }
+  if (w < 32) return;
+  // The two trees the path goes between carry old knots and shelves of fungus.
+  for (const [k, y] of [[-7, 62], [8, 137]]) {
+    const a = x + (x < 300 ? k : -k);
+    landBlob(R, a, y, 5, 9, lit); landBlob(R, a, y - 1, 4, 7, dark);
+    R(a - 2, y - 4, 4, 8, low); R(a - 1, y - 2, 2, 6, dark);
+  }
+  for (let q = 0; q < 4; q++) {
+    const u = x + (x < 300 ? 14 : -18) + q % 2 * 4, v = 123 + q * 7 + (x < 300 ? 8 : -42);
+    R(u - 1, v, 7, 3, '#502b24'); R(u, v - 1, 5, 2, '#b45e2c');
+    R(u - 1, v + 1, 7, 1, season === 3 ? '#d5cfb9' : '#f1af57');
+  }
+}
+
+// A bent arm of an oak. The lower edge carries a line of shade and
+// the snow follows the upper edge, even where the arm turns upwards.
+function groveBough(E, arm, bark, sun) {
+  const R = E.R, dark = shade(bark, 0.63), high = shade(bark, 1.4), snow = E.snow > 0.03 ? 'rgba(247,250,255,' + E.snow.toFixed(2) + ')' : '';
+  for (let i = 1; i < arm.length; i++) {
+    const [x, y, w] = arm[i - 1], [a, b, h] = arm[i];
+    const n = Math.ceil(Math.max(Math.abs(x - a), Math.abs(y - b)) / (h < 5 ? 2 : 3));
+    for (let j = 0; j < n; j++) {
+      const k = j / n, u = Math.round(x + (a - x) * k), v = Math.round(y + (b - y) * k);
+      const d = Math.max(3, Math.round(w + (h - w) * k)), left = u - (d >> 1), top = v - (d >> 1);
+      R(left, top, d, d, dark);
+      R(left, top, d, d - (d > 7 ? 2 : 1), bark);
+      if (snow || d > 4) R(left, top, d, snow && d > 7 ? 2 : 1, snow || high);
+      if (d > 7 && j % 2) R(u - sun, v, 3, 1, dark);
+    }
+  }
+}
+
+// The trees on the other side of the glade grow paler with every rank.
+function groveWood(E) {
+  const { R, season } = E, winter = season === 3;
+  const [mist, far, mid, near] = [
+    ['#9fbc80', '#789b66', '#436c50', '#25483a'], ['#94af76', '#61885c', '#365e47', '#203f35'],
+    ['#e6b46c', '#be8550', '#815137', '#4a3229'], ['#a4adb0', '#879490', '#686e68', '#434341']
+  ][season];
+  const top = winter ? 71 : 38;
+  R(0, top, 590, 122 - top, mist);
+  for (let i = 0; i < 26; i++) {
+    const h = Math.round(wildHash(i, 2, 2201) * 12);
+    landBlob(R, i * 24, top + 3 + h, 26, 9 + h, mist);
+  }
+  for (let i = 0; i < 48; i++) {
+    const x = Math.floor(wildHash(i, 4, 2202) * 590), y = top + i % 7;
+    R(x, y, 2 + i % 3, 117 - y, far);
+    R(x - 3, y + i % 18, 4, 9, far);
+  }
+  for (let i = 0; i < 5; i++) R(0, 77 + i * 6, 590, 6, 'rgba(232,228,170,' + (0.08 + i * 0.03).toFixed(2) + ')');
+  R(0, 105, 590, 17, mid);
+  for (let j = 0; j < 2; j++) {
+    const c = j ? mid : far;
+    for (let i = 0; i < 29; i++) {
+      const k = Math.floor(wildHash(i, j + 1, 2202) * 19), x = i * 21 + k, w = 2 + j + k % 4;
+      const y = (winter ? 46 : 38) + k + j * 10;
+      const branch = k % 4 ? near : mid;
+      R(x, y, w, 122 - y, c);
+      for (const d of [-1, 1]) for (let q = 0; q < 5; q++) R(x + (d > 0 ? w - 2 : 0) + d * q * 3, y + 7 - q * (2 + i % 3) + d * (k % 5), 4, 5, c);
+      if (j) {
+        R(x, y + 5, w - 1, 117 - y, branch);
+        R(x + 1, y + 21, 1, 101 - y, mid);
+      }
+      if (!winter) {
+        R(x - 12, y - 9, 29, 10, c); R(x - 6, y - 13, 15, 17, c);
+        R(x + 8, y - 4, 12, 7, c); R(x - 8, y - 10, 6, 2, j ? far : mist);
+        for (let q = 0; q < 6; q++) {
+          const u = x - 14 + (q * 13 + k) % 32, v = y - 13 + (q * 3 + k) % 16;
+          R(u, v, 4 + q % 3, 3, q % 2 ? c : j ? far : mist);
+          R(u - 2, v + 1, 3, 1, c);
+        }
+      }
+      const v = 105 + j * 10 - k % 8;
+      R(x - 10, v, 28, 122 - v, j ? near : mid);
+      R(x - 4, v - 3, 14, 4, j ? near : mid);
+      for (let q = 0; q < 9; q++) {
+        const u = x - 12 + (q * 17 + k) % 30, z = v - 5 + (q * 13 + i) % 11;
+        R(u, z, 2 + q % 5, 3, q % 3 ? j ? near : mid : j ? mid : far);
+        if (q % 3 === 1) R(u - 1, z, 3, 1, j ? far : mist);
+      }
+    }
+  }
+}
+
+// Faded linen, madder, saffron and the old strips that have gone the colour of bark.
+// A strip has a tight knot, a short end and a long one. Only the loose ends move.
+const GROVE_CLOTH = [
+  ['#fcf3d7', '#e4d4af', '#a68968'], ['#ff9061', '#d63c28', '#7c211d'],
+  ['#fff192', '#e9a62c', '#9c5920'], ['#b99a6e', '#947550', '#604631']
+];
+function groveCloth(E, x, y, w, kind, i) {
+  const { R, T, wx } = E, [light, cloth, dark] = GROVE_CLOTH[kind], d = i % 2 ? -1 : 1;
+  const knot = x - Math.round(w * 0.36) * d, len = (w ? 12 : 17) + i % 4 * 2;
+  if (w) {
+    const left = x - (w >> 1);
+    R(left, y, w, 3, dark); R(left, y, w - 1, 2, cloth); R(left + 2, y, Math.round(w / 2), 1, light);
+    R(left + 4, y + 2, w - 8, 1, cloth);
+  } else R(x - 1, y - 3, 3, 5, dark);
+  const pull = (wx.gust || 0) * 6 + Math.sin(T * 2.1 + i * 1.9) * 2;
+  for (let q = 0; q < len; q += 2) {
+    const k = q / len, u = knot + Math.round((pull + Math.sin(T * 3.1 - k * 4 + i) * 2.5 - d * 2) * k);
+    R(u - 1, y + 2 + q, 4, 2, dark); R(u - 1, y + 2 + q, 3, 2, cloth);
+    R(u + (q % 8 < 4 ? -1 : 1), y + 2 + q, 1, 2, light);
+    if (q + 2 >= len) {
+      R(u - 1, y + q + 1, 3, 1, kind === 1 ? '#ffbd47' : light);
+      R(u - 1, y + q + 4, 1, 2, cloth); R(u + 1, y + q + 4, 1, 1, dark);
+    }
+  }
+  R(knot - 2, y, 5, 4, dark); R(knot - 1, y, 4, 3, cloth); R(knot - 1, y, 3, 1, light);
+  R(knot + d * 2, y + 3, 2, 4, cloth); R(knot + d * 3, y + 6, 2, 3, light);
+}
+
+// The long boughs on either side leave a shaft of daylight above the stone.
+// The strips still hang there when the leaves have gone.
+function groveRoof(E, sway, sun) {
+  const { R, season, T, wx } = E;
+  for (const arm of [
+    [[45, 78, 20], [81, 52, 15], [125, 50, 12], [166, 37, 9], [204, 38, 7], [237, 27, 4], [254, 9, 2]],
+    [[552, 77, 20], [516, 55, 16], [469, 50, 12], [435, 38, 9], [392, 39, 7], [370, 30, 6], [327, 16, 2]],
+    [[115, 53, 9], [137, 24, 6], [132, 3, 2]], [[471, 50, 9], [456, 23, 7], [470, -4, 2]]
+  ]) groveBough(E, arm, '#583528', sun);
+  if (season !== 3) {
+    const [deep, shade0, leaf, light, rim] = [
+      ['#1c412f', '#356436', '#578435', '#86b53e', '#c6d858'],
+      ['#183931', '#255837', '#417737', '#76a73b', '#b8ce63'],
+      ['#5c2e25', '#923d20', '#bd5726', '#df802e', '#ffbf4a']
+    ][season];
+    // Broad clumps of leaves, with the smaller sprays catching the sun.
+    const crowns = [[32, 10, 68], [113, 4, 66], [182, 2, 52], [227, 1, 33], [5, 45, 43],
+      [95, 25, 47], [554, 12, 69], [480, 1, 66], [408, 8, 44], [370, 2, 34], [574, 52, 43], [500, 30, 42]];
+    const clump = (x, y, w, h, c) => {
+      R(x - w, y - h + 4, w * 2, h * 2 - 8, c); R(x - w + 4, y - h + 2, w * 2 - 8, h * 2 - 4, c);
+      R(x - w + 7, y - h, w * 2 - 14, h * 2, c);
+    };
+    crowns.forEach(([x, y, w], i) => {
+      const h = Math.round(w / 2);
+      landBlob(R, x, y + 2, w, h, deep);
+      for (let j = 0; j < 18; j++) {
+        const k = i * 23 + j, a = j * 2.4, r = Math.sqrt(1 - j / 19), dx = r * Math.cos(a), dy = r * Math.sin(a);
+        const u = x + Math.round(dx * w) + sway(k), v = y + Math.round(dy * h), wide = 11 + k % 7, tall = 6 + j % 5;
+        if (v + tall < -3) continue;
+        const lit = dy + dx * sun * 0.42 < 0.51;
+        clump(u, v + 2, wide, tall, lit ? shade0 : deep);
+        clump(u - sun * 2, v - 1, wide - 2, tall - 1, lit ? leaf : shade0);
+        R(u - 6 - sun * 3, v - tall + 1, 12, 3, lit ? light : leaf);
+        R(u - 4 - sun * 3, v - tall, 6, 1, lit ? rim : leaf);
+        for (let q = 0; q < 6; q++) {
+          const b = u + Math.round((wildHash(k, q, 2206) * 2 - 1) * wide), z = v + (q * 7 + k) % 15 - 6;
+          R(b, z, 2 + q % 3, 1, lit && q % 2 ? light : q % 3 ? leaf : deep);
+        }
+      }
+    });
+    if (season === 2) for (let q = 0; q < 8; q++) {
+      const u = (T * 0.08 + q * 0.125) % 1;
+      R(70 + (q * 97) % 450 + Math.sin(u * 8) * 10 + (wx.gust || 0) * u * 60, 30 + u * 146, 2, 2, q % 2 ? light : rim);
+    }
+  } else {
+    for (const x of [44, 118, 229, 372, 452, 480, 552]) for (const d of [-1, 1]) {
+      const y = 26 + x % 33;
+      groveBough(E, [[x, y, 7], [x + 18 * d, y - 24, 5], [x + 40 * d, y - 28, 3], [x + 54 * d, y - 46, 1]], '#50372c', sun);
+      landLimb(R, x + 18 * d, y - 24, x + 15 * d, y - 48, 2, 1, '#473026', 0, 0);
+      landLimb(R, x + 33 * d, y - 28, x + 37 * d, y - 40, 2, 1, '#473026', 0, 0);
+    }
+  }
+  [[96, 50, 3], [126, 50, 0], [149, 43, 2], [175, 37, 1], [199, 38, 0], [390, 38, 1],
+    [412, 39, 0], [434, 38, 2], [464, 48, 3], [501, 53, 1]].forEach(([x, y, c], i) => groveCloth(E, x, y, 0, c, i));
+}
+
+// The stone stands on two older stones. The red wool hangs over the front,
+// clear of the dish. The silver and the smoke are there only after a gift.
+function groveStone(E, used) {
+  const { R, T, wx } = E;
+  R(264, 168, 62, 3, 'rgba(0,0,0,.23)');
+  E.stands(169);
+  for (const x of [272, 309]) {
+    R(x, 156, 9, 13, '#51453b'); R(x, 159, 7, 9, '#887459'); R(x, 160, 2, 7, '#bfab84');
+    R(x + 3, 161, 2, 5, '#635845'); R(x + 5, 161, 1, 5, '#a89a75'); R(x, 167, 9, 1, '#756e51');
+  }
+  R(264, 150, 62, 8, '#604e43'); R(265, 149, 60, 8, '#a19379');
+  R(265, 149, 60, 2, '#ead5ad'); R(265, 151, 58, 1, '#cbb395'); R(266, 156, 58, 1, '#87725d');
+  for (let q = 0; q < 14; q++) {
+    const x = 267 + q * 4;
+    R(x, 153, 2, 2, '#766047'); R(x + 1, 154, 2, 1, '#d5bd93');
+  }
+  for (const x of [265, 318, 322]) {
+    R(x, 149, 4, 2, '#788045'); R(x + 1, 151, 2, 2, '#5c653c'); R(x + 2, 148, 2, 1, '#b5bd62');
+  }
+  R(305, 149, 11, 13, '#762321'); R(306, 149, 8, 12, '#bb3422'); R(306, 149, 1, 12, '#ef7643');
+  R(305, 149, 11, 1, '#ec8643'); R(305, 159, 11, 1, '#ffbc48');
+  R(309, 153, 3, 4, '#e19830'); R(308, 152, 5, 2, '#ffe496'); R(310, 151, 1, 1, '#ffe496');
+  for (let x = 306; x < 316; x += 2) R(x, 162, 1, 2 + x % 3, '#df9a40');
+  // A small clay bird and a sprig of oak. The bowl is full of dark ashes.
+  R(309, 145, 6, 4, '#954724'); R(309, 145, 5, 2, '#e59a54'); R(308, 142, 3, 4, '#d68143');
+  R(307, 143, 2, 1, '#ffcb71'); R(309, 143, 1, 1, '#46281e'); R(314, 144, 2, 2, '#d68143');
+  R(267, 148, 11, 1, '#79552c'); R(269, 146, 5, 2, '#5d8037'); R(268, 145, 3, 2, '#94ae43');
+  R(274, 144, 2, 4, '#76932f'); R(275, 143, 3, 2, '#adc754'); R(271, 147, 2, 2, '#e1a135');
+  R(287, 146, 11, 4, '#713220'); R(286, 145, 13, 3, '#be5129'); R(285, 143, 15, 3, '#ee8d43');
+  R(286, 144, 13, 1, '#4b2b26'); R(287, 146, 10, 1, '#f4b656'); R(289, 148, 5, 1, '#e1702d');
+  if (used) {
+    for (const [x, y] of [[279, 148], [282, 148], [281, 146], [300, 148], [303, 148]]) {
+      R(x, y, 3, 2, '#676e88'); R(x, y - 1, 3, 2, '#d5e0ec'); R(x, y - 1, 1, 1, '#ffffff');
+    }
+    R(288, 144, 8, 1, '#bf3c1b'); R(290 + Math.round(Math.sin(T * 6)), 143, 3, 2, '#ffbf4c');
+    E.heat(287, 136, 10, 8, 0.25);
+  }
+  E.stands();
+  if (!used) return;
+  for (let q = 0; q < 15; q++) {
+    const u = (T * 0.19 + q / 15) % 1, curl = Math.sin(u * 9 - T * 1.2) * u * 6;
+    const x = 292 + Math.round(curl + (wx.gust || 0) * u * u * 24);
+    R(x, 142 - Math.round(u * 31), 2 + Math.round(u * 3), 3, 'rgba(255,245,219,' + (0.53 * (1 - u)).toFixed(2) + ')');
+  }
+}
+
+// Two bronze lamps on slender posts. The place lights the wicks at dusk.
+function groveLamp(E, x) {
+  const { R } = E;
+  R(x - 4, 168, 9, 2, 'rgba(0,0,0,.24)');
+  E.stands(169);
+  R(x - 1, 140, 2, 29, '#432821'); R(x, 141, 1, 27, '#d38c45');
+  for (const y of [142, 145, 162]) {
+    R(x - 2, y, 5, 3, '#693a21'); R(x - 2, y, 5, 1, '#db9238'); R(x - 1, y, 2, 1, '#ffdf78');
+  }
+  R(x - 1, 139, 4, 3, '#916237'); R(x - 4, 137, 9, 3, '#733923');
+  R(x - 5, 136, 11, 2, '#c47d32'); R(x - 3, 137, 4, 1, '#ffcf61');
+  R(x - 6, 135, 13, 1, '#5a3224'); R(x - 1, 134, 2, 2, '#40231b');
+  for (const d of [-1, 1]) {
+    R(x + d * 5 - 1, 133, 3, 3, '#a46126'); R(x + d * 5, 133, 1, 1, '#ffcb65');
+  }
+  E.lamp(x, 135, 169);
+  E.stands();
+}
+
+// A writing wrapped in oilcloth, tied with a cord. The same seal is seen
+// in the hollow and in her hand. A gift earns a second mark beside it.
+function groveWriting(P, A, x, y, mark) {
+  P(x, y, 9, 6, '#ad7645'); A(x, y, 9, 1, '#ffe1a6'); A(x, y + 1, 8, 3, '#e7bc74');
+  A(x + 1, y + 2, 7, 1, '#916248'); A(x + 4, y, 1, 6, '#7f3c20');
+  P(x + 3, y + 3, 3, 4, '#8b201c'); A(x + 3, y + 3, 3, 3, '#dd3020'); A(x + 4, y + 3, 1, 1, '#ff9851');
+  if (mark) { P(x + 6, y + 4, 2, 3, '#a41f19'); A(x + 6, y + 4, 2, 1, '#ff6742'); }
+}
+
+function groveHollow(E, p) {
+  const { R, T, sky } = E;
+  landBlob(R, 452, 117, 12, 24, '#a47548'); landBlob(R, 452, 116, 11, 24, '#42271e');
+  landBlob(R, 452, 117, 10, 22, '#1d1216'); R(442, 138, 22, 3, '#583321');
+  R(442, 137, 21, 2, '#97653d'); R(444, 137, 13, 1, '#d68e51');
+  for (const y of [130, 134]) {
+    R(452, y, 9, 3, '#94582c'); R(452, y, 8, 1, '#ffe096'); R(458, y, 1, 3, '#482a22');
+  }
+  if (p.inHollow) groveWriting(R, R, 444, 131, false);
+  if (sky.night <= 0.5) return;
+  landFaint(E, landAfter(sky.night, 0.5), () => {
+    const blink = Math.sin(T * 0.7) > 0.95;
+    landBlob(R, 452, 117, 6, 10, '#5c4132'); landBlob(R, 452, 119, 4, 7, '#a27c53');
+    for (const x of [448, 453]) {
+      R(x, 110, 4, 5, '#c3a679'); R(x + 1, 111, 2, 3, blink ? '#503021' : '#ffce58');
+      R(x + 1, 112, 1, 1, '#160f15'); R(x, 118, 2, 1, '#6c4731'); R(x + 1, 121, 2, 1, '#6c4731');
+    }
+    R(452, 114, 1, 3, '#cc8130'); R(445, 126, 14, 2, '#75452b');
+  });
+}
+
+// The oak leaves on her brow and at the head of her staff are the same green
+// as the woven band on her gown. She reaches into the hollow with her free hand.
+function groveDress(p, T, mark) {
+  const green = '#367053', gold = '#e19f35', light = '#ffdf7d';
+  const o = { tunic: '#fff1cf', skin: '#d39b74', hair: '#e3dfd3', long: true, stripe: green, hem: green,
+    moving: p.moving, walk: p.walk, item: p.item, sweep: p.sweep, face: p.item === 'broom' ? 'down' : undefined };
+  if (p.bless) o.hand = [5, -32 - (Math.sin(T * 5) > 0 ? 1 : 0)];
+  if (p.reach !== undefined) o.hand = [3 + Math.round(p.reach * 8), -21 - Math.round(p.reach * 8)];
+  o.on = (P, A) => {
+    A(-4, -4, 9, 1, gold); A(-1, -10, 2, 6, green); A(-4, -19, 8, 1, gold); A(0, -19, 2, 1, light);
+    P(-4, -37, 7, 2, green); A(-3, -36, 5, 1, '#81a543'); P(1, -38, 2, 2, '#759539');
+    A(1, -36, 2, 1, light); A(-4, -27, 2, 1, gold);
+    if (p.item === 'staff') {
+      P(4, -39, 3, 4, '#92512a'); A(4, -38, 3, 1, gold);
+      P(3, -39, 3, 2, green); P(6, -41, 2, 3, '#7f9c35'); A(5, -36, 1, 1, light);
+      A(5, -32, 1, 3, gold);
+    }
+    if (p.item === 'scroll' || p.taken) {
+      const [x, y] = o.hand || [3, -21];
+      groveWriting(P, A, x + 1, y - 4, mark);
+    }
+  };
+  return o;
+}
+
 PLACE_SCENES.land_grove = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = groveFacts(), SE = E.season, sun = sceneSun, bare = SE === 3, day = (1 - sky.night) * (1 - (wx.over || 0) * 0.6);
   // who is where, for whatever takes notice; and what the place remembers while it is looked at (the offering just made)
@@ -1410,22 +1730,32 @@ PLACE_SCENES.land_grove = { wild: true, draw(E) {
     // (she does not begin until the men are in their line, or have been long enough about it; and they keep it until she has done)
     if (scn.blessT !== undefined && scn.blessStart === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.blessT > 9) { scn.blessStart = T; scn.blessEnd = T + (f.stands ? ((338 - groveLineEnd()) * 2 + 30) / 24 + 1.2 : 4.5); } } }
   const gust = wx.gust || 0, sway = i => Math.round(Math.sin(T * 0.7 + sceneRun('gust', T, gust) * 1.6 + i * 1.9) * (0.7 + gust * 2.2));
-  const leaf = [['#3f6f30', '#5a8a3a', '#7fa94e'], ['#35602a', '#4c7a34', '#6c9844'], ['#7c5224', '#a4702a', '#c89236'], ['#5a4a30', '#6e5a38', '#8a7448']][SE];
-  const far = ['#5f8458', '#557a50', '#8a7446', '#9a9c92'][SE], bark = '#55432f', barkFar = '#4f4a3a';
-  // ---- the wood behind: trees past counting, going off into their own shade ----
-  if (bare) ctx.globalAlpha = 0.72;
-  R(0, bare ? 60 : 40, 590, bare ? 62 : 82, far); R(0, 88, 590, 34, shade(far, 0.84)); R(0, 108, 590, 14, shade(far, 0.7));
-  ctx.globalAlpha = 1;
-  if (!bare) for (let x = -10; x < 600; x += 22) { const h = wildHash(x, 1, 2201); landBlob(R, x + Math.round(h * 10), 38 + Math.round(h * 8), 20, 9, far); if (h > 0.5) landBlob(R, x + 4 - sun * 3, 34 + Math.round(h * 8), 10, 4, shade(far, 1.12)); }
-  for (let i = 0; i < 46; i++) { const h = wildHash(i, 2, 2202), x = Math.round(h * 590), w = 2 + (i % 3), top = bare ? 40 + (i % 5) * 6 : 52 + (i % 4) * 8; R(x, top, w, 122 - top, shade(far, i % 3 ? 0.66 : 0.56)); if (bare) { landLimb(R, x, top + 4, x - 8, top - 10, 1, 1, shade(far, 0.6), 0, 0); landLimb(R, x + w, top + 8, x + w + 9, top - 8, 1, 1, shade(far, 0.6), 0, 0); } }
+  groveWood(E);
   // ---- the floor of it ----
   const floor = ['#5f7a40', '#647a3e', '#7a6a3c', '#77745c'][SE], floorD = shade(floor, 0.8), floorL = shade(floor, 1.16);
   R(0, 122, 590, 68, floor); R(0, 122, 590, 3, 'rgba(10,20,10,.35)'); R(0, 125, 590, 6, 'rgba(10,20,10,.16)');
   for (let x = 0; x < 590; x += 5) { const h = wildHash(x, 3, 2203); if (h > 0.45) { const fy = 123 + Math.round(h * 4), c = SE >= 2 ? '#7a7040' : '#4f7a3a'; R(x, fy - 4, 1, 5, c); R(x - 2, fy - 2, 2, 1, c); R(x + 1, fy - 3, 2, 1, shade(c, 1.2)); R(x - 3, fy - 1, 1, 1, c); R(x + 3, fy - 2, 1, 1, c); } }      // ferns, along the edge of the trees
   for (let i = 0; i < 9; i++) { const u = wildHash(i, 4, 2204), v = wildHash(i, 5, 2205); landBlob(R, 20 + u * 550, 136 + v * 48, 14 + (i % 3) * 8, 3, 'rgba(60,96,44,.35)'); }                                                                    // moss
   for (let i = 0; i < 260; i++) { const gx = (i * 97 + 13) % 588, gy = 130 + Math.round(wildHash(i, 8, 59) * 58); R(gx, gy, i % 4 ? 2 : 1, 1, i % 5 === 0 ? ['#8a6a3a', '#8a6a3a', '#c08a30', '#6a5a3a'][SE] : i % 2 ? floorD : floorL); }      // last year's leaves, and this year's in autumn
+  // Patches of wood sorrel grow at the edge of the shade.
+  if (!bare) for (let i = 0; i < 26; i++) {
+    const x = (i % 2 ? 68 : 390) + i * 17 % 138, y = 131 + i * 29 % 54, spring = SE === 0;
+    R(x - 4, y, 10, 1, floorD);
+    for (let j = 0; j < 3; j++) {
+      const u = x - 3 + j * 3, v = y - 2 - (j + i) % 3;
+      R(u, v, 1, y - v, '#445528'); R(u - 1, v, 3, 2, SE === 2 ? '#cb7632' : '#7a9c3b');
+      R(u - 1, v, 2, 1, SE === 2 ? '#e6a442' : '#aec75a');
+      if (spring && (j + i) % 4 === 0) R(u, v - 2, 2, 2, '#ffefcc');
+    }
+  }
   for (let i = 0; i < 50; i++) { const k = i / 50, px = -6 + k * 262, py = 181 - k * 10 - Math.sin(k * Math.PI) * 4; R(px, py, 6, 2, 'rgba(150,126,86,.6)'); if (i % 4 === 0) R(px + 1, py + 2, 4, 1, 'rgba(70,56,30,.3)'); }      // the path in, trodden by everybody who ever wanted anything
-  if (!bare && day > 0.3) landBlob(R, 300, 162, 128, 17, `rgba(255,246,190,${(0.1 * day).toFixed(3)})`);                                                                                                                                 // the light in the clearing
+  if (!bare && day > 0.3) {
+    landBlob(R, 300, 162, 128, 17, `rgba(255,246,190,${(0.13 * day).toFixed(3)})`);
+    for (let i = 0; i < 62; i++) {
+      const x = 125 + (i * 129) % 349, y = 132 + (i * 17) % 56;
+      R(x + sway(i), y, 2 + i % 6, 1, 'rgba(255,241,158,.26)');
+    }
+  }
   for (const [gx0, gx1] of [[0, 170], [590, 420]]) { const g = ctx.createLinearGradient(gx0, 0, gx1, 0); g.addColorStop(0, 'rgba(10,22,10,.3)'); g.addColorStop(1, 'rgba(10,22,10,0)'); ctx.fillStyle = g; ctx.fillRect(Math.min(gx0, gx1), 122, 170, 68); }      // the shade of the wood on either hand, thinning toward the clearing
   landFoot(E, 122);
   if (SE === 2) for (let i = 0; i < 12; i++) { const mx = (i * 131 + 44) % 560, my = 140 + (i * 37) % 44; R(mx, my - 2, 3, 2, i % 3 ? '#c8342a' : '#e8dcc0'); R(mx + 1, my, 1, 2, '#e8e2d2'); }      // toadstools
@@ -1442,45 +1772,58 @@ PLACE_SCENES.land_grove = { wild: true, draw(E) {
       if (graze) { F(6, -10, 3, 6, c); F(7, -5, 5, 3, c); F(7, -6, 1, 1, cd); F(11, -3, 1, 1, '#2a1c14'); } else { F(5, -17, 3, 7, c); F(6, -20, 5, 4, c); F(6, -22, 1, 2, cd); F(8, -22, 1, 2, cd); F(10, -18, 1, 1, '#2a1c14'); F(9, -19, 1, 1, '#1c1310'); } } } });
 
   // ---- the ring: the oaks on the far side of the clearing ----
-  const cloth = (x, y, w, c, i) => { const wv = Math.round(Math.sin(T * 2.2 + i * 1.3) * 1.2 + gust * 2); R(x - (w >> 1), y, w, 2, c); R(x - (w >> 1) - 1 - (wv > 0 ? wv : 0), y + 2, 2, 5 + (i % 3), c); R(x - (w >> 1) - 2 - wv, y + 6 + (i % 3), 2, 3, shade(c, 0.8)); };
-  for (const [tx, foot, w] of [[118, 138, 20], [480, 138, 20], [229, 131, 15], [372, 131, 15]]) { R(tx - w, foot - 1, w * 2, 4, 'rgba(10,20,8,.25)'); landTrunk(R, tx, foot, w, 0, barkFar, sun); }
-  [[229, 70, '#c23b2e'], [229, 84, '#e8e2d2'], [229, 96, '#c9a21e'], [229, 110, '#8a7a5a'], [372, 76, '#e8e2d2'], [372, 92, '#c23b2e'], [372, 108, '#8a7a5a'], [118, 92, '#c9a21e'], [118, 106, '#8a7a5a'], [480, 98, '#c23b2e'], [480, 112, '#e8e2d2']].forEach(([cx, cy, c], i) => cloth(cx, cy, cx === 118 || cx === 480 ? 20 : 15, c, i));
-  // ---- the stone, and the lamps each side of it ----
-  R(264, 168, 62, 3, 'rgba(0,0,0,.22)');
-  E.stands(169); R(272, 158, 9, 11, '#8f8676'); R(272, 158, 2, 11, '#a39a84'); R(309, 158, 9, 11, '#8f8676'); R(309, 158, 2, 11, '#a39a84');
-  R(264, 150, 62, 9, '#b8b0a0'); R(264, 150, 62, 1, '#dad4c2'); R(264, 157, 62, 2, '#8f8676'); R(322, 151, 4, 8, '#9c9482'); for (let i = 0; i < 7; i++) R(266 + (i * 17) % 56, 151 + (i * 3) % 6, 3, 1, i % 2 ? '#7a8a5a' : '#a39a84');
-  R(286, 146, 12, 4, '#b5522e'); R(286, 146, 12, 1, '#d87650'); R(288, 150, 8, 1, '#8a3a1e');                                    // the bowl
-  R(306, 150, 9, 10, '#7a2a20'); R(306, 150, 9, 1, '#a02d22'); R(308, 160, 5, 2, '#7a2a20');                                    // a red cloth over the edge of it
-  R(270, 148, 5, 2, '#8a9a5a'); R(272, 146, 2, 2, '#a8b86a'); E.stands();                                                                  // oak leaves, laid there
+  for (const [tx, foot, w] of [[118, 138, 20], [480, 138, 20], [229, 131, 15], [372, 131, 15]]) {
+    R(tx - w, foot - 1, w * 2, 4, 'rgba(10,20,8,.25)');
+    groveTrunk(R, tx, foot, w, '#604733', sun, SE);
+  }
+  [[229, 70, 1], [229, 84, 0], [229, 96, 2], [229, 110, 3], [372, 76, 0], [372, 92, 1], [372, 108, 3],
+    [118, 92, 2], [118, 106, 3], [480, 98, 1], [480, 112, 0]].forEach(([x, y, c], i) => groveCloth(E, x, y, x === 118 || x === 480 ? 20 : 15, c, i));
+  groveStone(E, f.used);
+  for (const x of [239, 365]) groveLamp(E, x);
   // doves, on the stone, at whatever was left there: they go up into the boughs when anybody comes to it, and come down again when he has gone
   const doves = () => landFaint(E, landBy(sky.night, 0.5), () => { if (sky.night > 0.5 || wx.rain > 0.4) return; const V = scn ? (scn.doves || (scn.doves = { up: false, t: -99, last: -99 })) : { up: false, t: -99, last: -99 }, by = nearTo(296, 174, 50) || (scn && scn.blessT !== undefined && (scn.blessEnd === undefined || T < scn.blessEnd));
     if (scn) { if (by) { V.last = T; if (!V.up) { V.up = true; V.t = T; } } else if (V.up && T - V.last > 5) { V.up = false; V.t = T; } }
     const k = clamp((T - V.t) / 1.1, 0, 1), a = V.up ? k : 1 - k;
-    [[276, 148, 206, 36], [300, 148, 388, 36], [314, 148, 222, 28]].forEach(([sx, sy, tx, ty], i) => { const x = Math.round(sx + (tx - sx) * a + (a > 0 && a < 1 ? Math.sin(a * 6 + i) * 8 : 0)), y = Math.round(sy + (ty - sy) * a - (a > 0 && a < 1 ? Math.sin(a * Math.PI) * 14 : 0)), fly = a > 0 && a < 1, wg = Math.sin(T * 24 + i) > 0 ? 1 : 0, peck = !fly && a === 0 && Math.sin(T * 5 + i * 1.7) > 0.5 ? 1 : 0;
-      if (fly) { R(x, y, 4, 2, '#e8e2d8'); R(x - 3, y - wg, 3, 1, '#c9c2b2'); R(x + 4, y - wg, 3, 1, '#c9c2b2'); } else { R(x, y - 2, 4, 3, '#e8e2d8'); R(x + (i % 2 ? 4 : -1), y - 3 + peck, 2, 2, '#e8e2d8'); R(x + (i % 2 ? 6 : -2), y - 2 + peck, 1, 1, '#c98a4a'); R(x + (i % 2 ? -1 : 4), y - 1, 2, 1, '#b8b0a0'); } }); });
-  if (f.used) { E.stands(169); for (const [cx2, cy2] of [[278, 149], [281, 148], [300, 149], [283, 149]]) { R(cx2, cy2, 2, 1, '#e8e2d8'); R(cx2, cy2 - 1, 1, 1, '#ffffff'); } E.stands();      // silver on the stone
-    for (let q = 0; q < 6; q++) { const u = (T * 0.16 + q * 0.17) % 1; ctx.globalAlpha = 0.4 * (1 - u); R(291 + Math.round(Math.sin(u * 7 + q) * 3 + gust * u * 14), 144 - Math.round(u * 34), 2 + Math.round(u * 2), 2, '#e8e2d8'); } ctx.globalAlpha = 1; }      // and something burning in the bowl
-  for (const lx of [238, 364]) { R(lx - 3, 168, 8, 2, 'rgba(0,0,0,.2)'); E.stands(169); R(lx, 140, 2, 29, '#5a4326'); R(lx, 140, 1, 29, '#7a5a34'); R(lx - 2, 137, 6, 3, '#3a2a1c'); R(lx - 3, 136, 8, 1, '#5a4326'); E.lamp(lx + 1, 136, 169); }
+    [[277, 148, 206, 34], [299, 148, 388, 34], [316, 148, 222, 28]].forEach(([sx, sy, tx, ty], i) => {
+      const fly = a > 0 && a < 1, d = i % 2 ? 1 : -1;
+      const x = Math.round(sx + (tx - sx) * a + (fly ? Math.sin(a * 6 + i) * 8 : 0));
+      const y = Math.round(sy + (ty - sy) * a - (fly ? Math.sin(a * Math.PI) * 14 : 0));
+      const peck = !fly && a === 0 && Math.sin(T * 5 + i * 1.7) > 0.5 ? 1 : 0;
+      R(x - 2, y - 2, 5, 3, '#fff5dc'); R(x - 3 * d, y - 2, 2, 1, '#bcafa0');
+      R(x + 2 * d, y - 4 + peck, 2, 3, '#fff7df'); R(x + 2 * d, y - 3 + peck, 1, 1, '#453633');
+      R(x + (d > 0 ? 4 : -3), y - 2 + peck, 1, 1, '#e08e31');
+      if (fly) {
+        const flap = Math.round(Math.sin(T * 24 + i) * 3);
+        for (let j = 0; j < 3; j++) R(x - d * j, y - 2 + Math.round(j * flap / 2), 3, 2, j ? '#eee6cf' : '#c4b8ac');
+      } else R(x - 1, y - 1, 3, 1, '#c4b8ac');
+    });
+  });
+  // The hollow oak is at the back of the walking ground. She stands in
+  // front of it when she reaches in, one hand on the writing.
+  const priestess = grovePriestess(f, T);
+  R(424, 150, 56, 4, 'rgba(10,20,8,.28)');
+  E.stands(152, { deep: 4 });
+  groveTrunk(R, 452, 152, 30, '#75472e', sun, SE);
+  groveHollow(E, priestess);
+  groveCloth(E, 452, 86, 30, 0, 4); groveCloth(E, 452, 74, 30, 1, 7);
   E.stands();
-  // ---- the oaks on this side: the hollow one, and the two the path comes in between ----
-  R(424, 150, 56, 4, 'rgba(10,20,8,.28)'); E.stands(152, { deep: 4 }); landTrunk(R, 452, 152, 30, 0, bark, sun);      // (it stands at the back of the ground: there is no going round it)
-  landBlob(R, 452, 118, 8, 22, '#2a1e14'); landBlob(R, 453, 120, 6, 19, '#120c08'); R(443, 98, 18, 1, shade(bark, 1.3)); R(448, 132, 9, 6, '#8a7a5a'); R(448, 132, 9, 1, '#a8976e'); R(451, 131, 3, 1, '#c23b2e');      // the hollow, and what is kept in it
-  cloth(452, 86, 30, '#e8e2d2', 4); cloth(452, 74, 30, '#c23b2e', 7); E.stands();
-  for (const [tx, foot, w] of [[44, 178, 38], [552, 180, 40]]) { R(tx - w, foot, w * 2, 4, 'rgba(10,20,8,.3)'); E.stands(foot); landTrunk(R, tx, foot, w, 0, mixHex(bark, '#000000', 0.1), sun); E.bare(() => { for (const [rx, rw] of [[-w * 0.9, 12], [w * 0.5, 14]]) { R(tx + rx, foot - 1, rw, 4, shade(bark, 0.9)); R(tx + rx, foot - 1, rw, 1, shade(bark, 1.15)); } }); for (let i = 0; i < 8; i++) R(tx - w * 0.6 + (i * 11) % (w * 1.2), foot - 5 + (i * 5) % 6, 3, 1, bare ? '#6a7052' : '#5f8a3a'); }      // (each stands at its foot, and its roots lie along the ground)
-  E.stands(178); cloth(44, 112, 38, '#c9a21e', 2); E.stands(180); cloth(552, 104, 40, '#8a7a5a', 5); E.stands(178); if (f.used) cloth(44, 98, 38, '#e0564a', 9); E.stands();      // (and a new one this week, for the school's)
-  if (sky.night > 0.5) landFaint(E, landAfter(sky.night, 0.5), () => { { const bl = Math.sin(T * 0.7) > 0.95; landBlob(R, 452, 114, 5, 6, '#3a3028'); if (!bl) { R(449, 111, 2, 2, '#f5d060'); R(454, 111, 2, 2, '#f5d060'); R(450, 112, 1, 1, '#1c1310'); R(455, 112, 1, 1, '#1c1310'); } R(452, 115, 1, 2, '#8a7a5a'); } });      // an owl, in the hollow, when it is dark
-  // ---- the roof of it: leaves, open to the sky only over the stone ----
-  const roof = [[40, 8, 74, 30], [132, 6, 72, 24], [196, 16, 40, 16], [18, 44, 42, 18], [92, 34, 52, 14], [550, 8, 74, 30], [458, 6, 72, 24], [396, 16, 40, 16], [572, 44, 42, 18], [498, 34, 52, 14]];
-  if (!bare) {
-    landBlob(R, 295, -4, 300, 14, leaf[0]);
-    roof.forEach((b, i) => { landBlob(R, b[0] + sway(i), b[1], b[2], b[3], leaf[0]); landTufts(R, b, i, 12, leaf[0], null, sun, sway); });
-    roof.forEach((b, i) => { const dx = sway(i + 5), m = [b[0] + dx, b[1] - 3, Math.round(b[2] * 0.72), Math.round(b[3] * 0.62)]; landBlob(R, m[0], m[1], m[2], m[3], leaf[1]); landBlob(R, m[0] - sun * Math.round(m[2] * 0.2), m[1] - Math.round(m[3] * 0.3), Math.round(m[2] * 0.55), Math.round(m[3] * 0.5), leaf[2]); landTufts(R, m, i + 20, 8, leaf[1], leaf[2], sun, sway); });
-    for (let i = 0; i < 420; i++) { const b = roof[i % roof.length], u = wildHash(i, 5, 2206) * 2.2 - 1.1, v = wildHash(i, 6, 2207) * 2.2 - 1.1; if (u * u + v * v > 1.15) continue; R(b[0] + u * b[2] + sway(i % 9), b[1] + v * b[3], i % 5 === 0 ? 3 : 2, 1, i % 4 === 0 ? shade(leaf[2], 1.12) : i % 4 === 1 ? shade(leaf[0], 0.8) : leaf[1]); }
-    [[206, 34, '#c23b2e'], [186, 40, '#e8e2d2'], [150, 46, '#c9a21e'], [388, 34, '#e8e2d2'], [408, 40, '#c23b2e'], [436, 46, '#c9a21e']].forEach(([vx, vy, c], i) => { const wv = Math.round(Math.sin(T * 1.8 + i * 2.1) * 1.4 + gust * 3); R(vx, vy, 1, 4, '#3a2a1c'); R(vx + (wv > 0 ? 1 : wv < 0 ? -1 : 0), vy + 4, 2, 5, c); R(vx + wv, vy + 9, 2, 4, shade(c, 0.82)); });      // and cloths hung from the boughs, where a long arm can reach
-    if (SE === 2) for (let q = 0; q < 8; q++) { const u = (T * 0.08 + q * 0.125) % 1; R(70 + ((q * 97) % 450) + Math.sin(u * 9 + q) * 8 + gust * u * 40, 30 + u * 150, Math.sin(u * 20 + q) > 0 ? 2 : 1, 1, q % 2 ? '#c89236' : '#a4702a'); }
-  } else {
-    for (let i = 0; i < 70; i++) { const tx = [44, 118, 229, 372, 452, 480, 552][i % 7], h = wildHash(i, 7, 2208), by = 6 + h * 60, sx = (i % 2 ? 1 : -1) * (14 + wildHash(i, 8, 2209) * 46); landLimb(R, tx, by + 14, tx + sx, by - 6, 3, 1, barkFar, barkFar, barkFar); landLimb(R, tx + sx, by - 6, tx + sx * 1.5, by - 22, 1, 1, bark, bark, bark); if (E.snow > 0.03 && i % 2) { ctx.globalAlpha = E.snow; R(Math.min(tx, tx + sx), by + 1, Math.abs(sx) * 0.6, 1, '#fbfcfe'); ctx.globalAlpha = 1; } }
+  for (const [x, y, w] of [[44, 178, 38], [552, 180, 40]]) {
+    R(x - w, y, w * 2, 4, 'rgba(10,20,8,.3)');
+    E.stands(y);
+    groveTrunk(R, x, y, w, '#583423', sun, SE);
+    if (x === 44) {
+      groveCloth(E, x, 112, w, 2, 2);
+      if (f.used) groveCloth(E, x, 98, w, 1, 9);
+    } else groveCloth(E, x, 104, w, 3, 5);
+    E.stands();
+    E.bare(() => {
+      for (const d of [-1, 1]) for (let j = 0; j < 6; j++) {
+        const u = x + d * ((w >> 1) + j * 4), v = y - 4 + Math.round(j * 1.5);
+        R(u - 3, v, 7, 7 - j, '#39241e'); R(u - 3, v, 7, 6 - j, '#75462d'); R(u - 3, v, 5, 1, '#995d36');
+      }
+    });
   }
+  groveRoof(E, sway, sun);
   // the day coming down through the gap, on the stone
   if (!bare && sky.sun && day > 0.45 && wx.rain < 0.2) { const lit = [[262, 300, 250], [306, 336, 318]];      // (each shaft is laid four times, narrower each time, so that it is soft at its edges; it thins as it comes down and is gone where it meets the ground; and the dust turns in it)
     for (const [x0, x1, bx] of lit) for (let q = 0; q < 4; q++) { const w = x1 - x0, in0 = q * w * 0.11, fx = bx - sun * 30, g = ctx.createLinearGradient(0, 0, 0, 174); g.addColorStop(0, `rgba(255,244,200,${(0.036 * day).toFixed(3)})`); g.addColorStop(0.72, `rgba(255,244,200,${(0.024 * day).toFixed(3)})`); g.addColorStop(1, 'rgba(255,244,200,0)'); ctx.fillStyle = g;
@@ -1490,8 +1833,7 @@ PLACE_SCENES.land_grove = { wild: true, draw(E) {
 
   // ---- whoever is here ----
   const people = [];
-  { const p = grovePriestess(f, T), x = Math.round(p.x), y = Math.round(p.y);      // the priestess: about her ground, to the hollow oak for the writing when it is wanted, down the line of the men when she blesses them; and with her back turned and her broom going when the grove wants nothing of the school
-    people.push([y, () => { E.P(x, y, p.d, Object.assign({ tunic: '#f4f0e4', skin: '#d6a47a', hair: '#c9c2b2', long: true, moving: p.moving, walk: p.walk }, p.item ? { item: p.item } : null, p.sweep !== undefined ? { sweep: p.sweep } : null, p.bless ? { hand: [5, -32 - (Math.sin(T * 5) > 0 ? 1 : 0)] } : null)); }]); }      // (in her gown, her white hair down her back; and her thumb, to each forehead)
+  people.push([Math.round(priestess.y), () => E.P(Math.round(priestess.x), Math.round(priestess.y), priestess.d, groveDress(priestess, T, f.t.gift))]);
   people.push([150.5, doves, { open: true }]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fetch') people.push([180, () => { for (const fx of [142, 150, 160]) { R(fx, 174, 1, 6, '#4f7a3a'); R(fx - 2, 176, 2, 1, '#4f7a3a'); R(fx + 1, 175, 2, 1, '#6c9844'); } R(164, 174, 8, 5, '#b8904a'); R(164, 174, 8, 1, '#d8b06a'); R(167, 171, 2, 3, '#8a6a30'); }]);      // what is to be looked for, among the roots, and a basket for it
