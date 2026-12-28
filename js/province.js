@@ -5661,7 +5661,8 @@ function* provLandSteps(fresh, se) {
         if (!last || last[0] !== pt[0] || last[1] !== pt[1]) pts.push(pt);
       }
     }
-    if (poly === WILD_ROADS[1]) pts.herdsman = true;
+    if (poly === WILD_ROADS[0]) pts.extraTraveller = 'mules';
+    if (poly === WILD_ROADS[1]) pts.extraTraveller = 'herdsman';
     return pts;
   };
   fresh.ways = WILD_ROADS.filter(q => q.length >= 3).map(wayOf).filter(w => w.length > 12);
@@ -6278,7 +6279,7 @@ const provRec = (() => {
   let n = 0, gn = 0, cur = null, tx = 0, ty = 0, sc = 1, alpha = 1, dim = 1, style = '#000', clip = null, path = null;
   const open = (x, y, wide, kind) => {
     const g = groups[gn] || (groups[gn] = {});
-    g.i = gn++; g.x = x; g.y = y; g.wide = wide || 6; g.ink = kind === 'ink' || kind === 'sign'; g.flat = kind === 'flat' || kind === 'sign'; g.from = g.to = n; g.over = null; g.lamp = 0; g.folk = false; g.afloat = false; g.behind = null; g.cover = null; g.box = null;
+    g.i = gn++; g.x = x; g.y = y; g.wide = wide || 6; g.ink = kind === 'ink' || kind === 'sign'; g.flat = kind === 'flat' || kind === 'sign'; g.from = g.to = n; g.over = null; g.lamp = 0; g.folk = false; g.underArch = false; g.afloat = false; g.behind = null; g.cover = null; g.box = null;
     return (cur = g);
   };
   const ctx = {
@@ -6382,7 +6383,9 @@ const provRec = (() => {
         if (o.x1 < camX - 40 || o.x0 > camX + PROV.VW + 40 || o.base < camY - 40 || o.y0 > camY + PROV.VH + 40) continue;
         for (const g of list) {
           if (g.y >= o.base || g.y <= o.y0 - 2 || g.x + g.wide < o.x0 || g.x - g.wide > o.x1 + 2) continue;
-          if (!o.soft) {
+          // Let the arch cut its shape out of the mule train and its dust
+          // as the trees do. This leaves the snow on the stone.
+          if (!o.soft && !g.underArch) {
             // The old arch's box reaches the pilgrims' road. Painting it
             // again there would wipe its snow off as a man walked past.
             if (g.folk) {
@@ -6397,7 +6400,7 @@ const provRec = (() => {
             }
             order.push({ y: o.base, i: 1e9, over: o }); break;
           }
-          if (g.flat) continue;
+          if (g.flat && !g.underArch) continue;
           const b = g.box || (g.box = boxOf(g));
           if (b[0] < o.x1 + (o.sway || 0) && b[2] > o.x0 && b[3] > o.y0) (g.cover || (g.cover = [])).push(o);
         }
@@ -7078,9 +7081,9 @@ function provCartBack(tr, ci, back) {
 
 // The foot throws up a few grains. The dust opens out as it rises,
 // warm underneath and lit on top, and drifts a little to the east.
-function provDust(R, along, tail, T, quick) {
+function provDust(R, along, tail, T, quick, underArch) {
   const p0 = along(-tail);
-  provAt(p0.x, p0.y - 0.5, 6, 'flat');
+  provAt(p0.x, p0.y - 0.5, 6, 'flat').underArch = underArch;
   for (let i = 0; i < 5; i++) {
     const q = (T * 0.84 * quick + i / 5) % 1, p = along(-tail - q * 14 * quick);
     if (wildTile(p.x, p.y) !== T_ROAD || !wildSeen(p.x, p.y) || inTownWalls(p.x, p.y)) continue;
@@ -9093,13 +9096,13 @@ const TRAVEL_SPEED = { rider: 3.4, runner: 2.8, cart: 1.1, oxwagon: 0.8, litter:
 const TRAVELLERS = ['cart', 'pilgrim', 'soldiers', 'merchant', 'rider', 'herdsman', 'litter', 'mules', 'woodman', 'oxwagon', 'runner', 'family'];
 
 // The drawing and the tracks in snow must have the very same travellers.
-// None of the usual places on the five roads falls to a herdsman. Give
-// him one of his own on the way down from the quarry hills to market.
+// None of the usual places falls to a mule train or a herdsman.
+// The east road has its own mules, the quarry road its own goats.
 function* roadTraffic(way, wi, occ) {
   const n = way.length - 1 > 60 ? 3 : 2;
-  for (let j = 0; j < n + (way.herdsman ? 1 : 0); j++) {
+  for (let j = 0; j < n + (way.extraTraveller ? 1 : 0); j++) {
     const hv = q => wildHash(wi * 17 + j, q, 680);
-    yield { j, hv, kind: j === n ? 'herdsman' : TRAVELLERS[Math.floor(hv(1) * TRAVELLERS.length)] };
+    yield { j, hv, kind: j === n ? way.extraTraveller : TRAVELLERS[Math.floor(hv(1) * TRAVELLERS.length)] };
   }
   if (occ && occ.wi === wi) yield { feast: true, kind: occ.kind };
 }
@@ -9820,6 +9823,84 @@ function provRoadLitter(row, C, R, hv, man) {
   }, 20);
 }
 
+// A pannier each side, under a roll of linen, a pair of jars or a
+// lidded hamper. The loads ride a little higher as the hooves come up.
+function provRoadMule(R, x, y, face, i, step, cloth) {
+  const d = face === 'left' ? -1 : 1, side = face === 'left' || face === 'right';
+  const coat = ['#a28d78', '#824a31', '#c3b9a6'][i], light = hexShade(coat, 1.28), dark = '#43281f';
+  const strap = '#612d19', brass = '#ffce58', edge = hexShade(cloth, 1.38), fold = hexShade(cloth, 0.6);
+  const ph = step < 0 ? -1 : (step + i) & 3, lift = ph === 1 || ph === 3 ? 1 : 0;
+  roadBeast(R, x, y, coat, false, d, face, ph);
+  const P = (a, b, w, h, c) => R(x + (d > 0 ? a : -a - w), y + b, w, h, c);
+  const pannier = (a, w) => {
+    const top = -8 - lift, belt = a + (w >> 1);
+    P(a, top, w, 6, fold); P(a, top, w, 5, cloth); P(a, top, w, 1, edge);
+    P(a, top + 4, w, 1, '#efb44f'); P(belt, top, 1, 6, strap); P(belt, top + 2, 1, 1, brass);
+  };
+  if (side) {
+    P(-5, -5, 1, 3, dark); P(-5 - lift, -3, 1 + lift, 2, dark);
+    P(-3, -5, 6, 2, light); P(2, -8, 2, 5, coat);
+    P(2, -12, 1, 5, dark); P(4, -11 - lift, 1, 3 + lift, dark); P(3, -11, 1, 2, light);
+    P(3, -9, 3, 3, coat); P(4, -8, 2, 1, light); P(4, -7, 1, 1, '#1c1310');
+    P(5, -6, 2, 2, '#f4ddb6'); P(6, -5, 1, 1, dark);
+    P(3, -8, 1, 5, strap); P(4, -6, 1, 2, strap); P(3, -5, 1, 1, brass);
+    pannier(-4, 6);
+  } else {
+    for (const s of [-1, 1]) {
+      pannier(s < 0 ? -6 : 3, 4);
+      P(s * 2, -14, 1, 5, dark); P(s * 3, -13, 1, 3, coat); P(s * 2, -12, 1, 1, light);
+      P(s * 2, -8, 1, 4, strap); P(s * 2, -5, 1, 1, brass);
+    }
+    P(-1, -10, 3, 3, coat); P(0, -10, 1, 3, dark);
+    if (face === 'down') {
+      P(-1, -4, 3, 1, '#f4ddb6');
+      for (const a of [-5, 4]) P(a, -9 - lift, 2, 1, '#ffe398');
+      return;
+    }
+    P(0, -6, 1, 5, dark); P(-lift, -2, 1 + lift, 2, dark);
+  }
+  const a = side ? -4 : -3, top = -9 - lift;
+  if (i === 0) {
+    P(a, top - 1, 6, 2, '#c28d56'); P(a, top - 1, 6, 1, '#fff5dc');
+    for (const q of [1, 4]) P(a + q, top - 1, 1, 2, strap);
+  } else if (i === 1) {
+    for (const q of [a, a + 3]) {
+      P(q, top - 1, 3, 2, '#c05a29'); P(q + 1, top - 2, 1, 2, '#f09a49');
+      P(q, top - 3, 2, 1, '#ffd879'); P(q, top, 1, 1, '#86331f');
+    }
+  } else {
+    P(a, top - 2, 6, 3, '#92522d'); P(a, top - 2, 6, 1, '#ffcf72');
+    for (let q = 0; q < 6; q += 2) P(a + q, top - 1, 1, 2, '#ce9145');
+  }
+}
+
+// Twenty-three dots either way (rowFar), so the dust rises behind the
+// last mule on the way up a hill as it does on the level.
+const MULE_GAP = 23;
+const muleCount = hv => 2 + Math.floor(hv(3) * 2);
+function provRoadMules(row, C, R, hv, man) {
+  const step = C.moving ? Math.floor(wentOf(C) / 2.75) & 3 : -1;
+  provWalkingFile(row, C, 1 + muleCount(hv), MULE_GAP, 28, (ox, face, i) => {
+    if (R === provRec.R) provRec.here().underArch = true;
+    if (i) {
+      const cloth = ['#b53224', '#d99820', '#458056', '#326aa8'][Math.floor(hv(4 + i) * 4)];
+      return provRoadMule(R, C.x + ox, C.y, face, i - 1, step, cloth);
+    }
+    // The muleteer has a loop of rope on his arm and a red headcloth.
+    const d = face === 'left' ? -1 : 1, y = C.y - (step > 0 ? step & 1 : 0);
+    const B = (a, b, w, h, c) => R(C.x + (d > 0 ? a : 1 - a - w), y + b, w, h, c);
+    man(0, 0, hv(4) > 0.5 ? '#54704c' : '#426a83', '#3b251d', { town: true, beard: true, hood: null, walk: (step + 0.25) * 1.5708 });
+    if (prov.rainy) {
+      B(-4, -15, 2, 6, '#702517');
+      if (face === 'up') B(-3, -15, 7, 6, '#8e261c');
+      if (face === 'down') B(3, -14, 1, 5, '#8e261c');
+    }
+    B(-3, -16, 7, 2, '#b32c1c'); B(-2, -16, 5, 1, '#ff8c43'); B(-4, -15, 2, 4, '#852114');
+    B(-6, -10, 6, 6, '#edb457'); B(-4, -8, 3, 2, '#64351f');
+    B(-4, -10, 2, 1, '#fff1a3'); B(-5, -5, 1, 3, '#db9341');
+  });
+}
+
 function drawTraffic(ctx, T, R, inView) {
   const occ = provOccasion();
   (prov.ways || []).forEach((way, wi) => {
@@ -9827,7 +9908,7 @@ function drawTraffic(ctx, T, R, inView) {
       const speed = TRAVEL_SPEED[kind] || 1.4;      // road tiles a second
       if (feast) { const W = lineOf(way), P = occasionAt(W, T, speed * 10, occ.phase), lead = wayOn(W, Math.max(0, Math.min(W.total, P.d))); if (inView(lead.x, lead.y, 190)) drawOccasion(ctx, T, R, W, P, kind, occ.seed, inView); continue; }
       const C = giveWay(shuttleAt(lineOf(way), T, speed * 10, TRAVEL_HALT, hv(2))), x = C.x, y = C.y;      // up the road and down it, with a halt at each end
-      if (!inView(x, y, kind === 'herdsman' ? 72 : kind === 'soldiers' ? 64 : kind === 'litter' ? 48 : kind === 'merchant' ? 36 : 30) || !wildSeen(x, y) || inTownWalls(x, y)) continue;
+      if (!inView(x, y, kind === 'mules' ? 88 : kind === 'herdsman' ? 72 : kind === 'soldiers' ? 64 : kind === 'litter' ? 48 : kind === 'merchant' ? 36 : 30) || !wildSeen(x, y) || inTownWalls(x, y)) continue;
       const lead = provAt(x, y, 8);
       const gk = gateEnter(ctx, x, y); if (gk < 0) continue;      // in at the gate, or coming out of it
       if (!gk) lead.lamp = 10;      // a lantern, for the road after dusk
@@ -9844,14 +9925,14 @@ function drawTraffic(ctx, T, R, inView) {
       else if (kind === 'merchant') provRoadMerchant(row, C, R, hv, man, gait);
       else if (kind === 'rider') provRoadRider(ctx, C, hv, T);
       else if (kind === 'litter') provRoadLitter(row, C, R, hv, man);
-      else if (kind === 'mules') { for (let q = 0, n2 = 2 + Math.floor(hv(3) * 2); q < n2; q++) { const mx = x - d * (10 + q * 11); row.part(-(10 + q * 11), () => { beast(mx, y + (q % 2), ['#9a8a72', '#6f5a48', '#b8a888'][q % 3]); R(mx - 3, y - 9 + (q % 2), 7, 4, ['#b93a2e', '#c9b25a', '#5a6a4a', '#8a6a3a'][Math.floor(hv(5 + q) * 4)]); R(mx - 3, y - 9 + (q % 2), 7, 1, '#3a2a1c'); }, 13); } row.part(0, () => man(0, 0, hv(4) > 0.5 ? '#6a5a3a' : '#7a4a3a'), 20); }      // a string of pack mules
+      else if (kind === 'mules') provRoadMules(row, C, R, hv, man);
       else if (kind === 'woodman') { man(0, 0, '#6a5a3a', hv(3) > 0.5 ? '#8a8a8a' : '#3a2a1c'); R(x - d * 4 - 1, y - 17, 4, 7, '#6b4f2c'); R(x - d * 4 - 2, y - 18, 6, 1, '#8a6a3a'); R(x - d * 4, y - 16, 1, 6, '#8a6a3a'); R(x - d * 4 - 1, y - 14, 4, 1, '#c8b890'); if (hv(4) > 0.5) { R(x + d * 5, y - 9, 1, 6, '#6b4f2c'); R(x + d * 5, y - 10, 2, 2, '#b8c0c8'); } }      // a man under a load of sticks
       else if (kind === 'oxwagon') { const wx = x - d * 20, load = hv(3); row.link(-20, wx + d * 8, y - 4, -6, x - d * 10, y - 4, '#5e4426'); row.part(-20, () => { R(wx - 9, y + 1, 19, 2, 'rgba(0,0,0,.25)'); R(wx - 8, y - 6, 16, 5, '#7a5a34'); R(wx - 8, y - 7, 16, 1, '#a8834a'); if (load > 0.6) { R(wx - 6, y - 12, 12, 5, '#d8d2c0'); R(wx - 6, y - 12, 12, 1, '#f0ece0'); R(wx + 4, y - 12, 2, 5, '#b8b0a0'); } else if (load > 0.3) for (let q = 0; q < 3; q++) { R(wx - 6 + q * 4, y - 11, 3, 4, '#8a5a34'); R(wx - 6 + q * 4, y - 10, 3, 1, '#3a2a1c'); } else { R(wx - 7, y - 11, 14, 4, '#d9c070'); R(wx - 5, y - 12, 10, 1, '#e6d088'); } for (const o of [-6, 3]) cartWheel(R, wx + o, y - 2, roll + (o > 0 ? 1 : 0), d); }, 16); row.part(-6, () => beast(x - d * 6, y, '#e8e2d2', true), 12); row.part(4, () => beast(x + d * 4, y + 1, hv(4) > 0.5 ? '#8a6a4a' : '#d8d0b8', true), 12); row.part(12, () => man(d * 12, 1, '#7a6a4a'), 20); }      // oxen, and a wagon of stone, wine or hay
       else if (kind === 'runner') { man(0, 0, hv(3) > 0.5 ? '#e8e2d2' : '#c9a21e', '#2a1c14'); R(x - d * 3, y - 10, 3, 3, '#6b4f2c'); R(x - d * 2, y - 13, 1, 3, '#6b4f2c'); }      // a runner with a satchel of letters
       else if (kind === 'family') { row.part(0, () => man(0, 0, ['#7a6a4a', '#5a6a8a', '#8a4a3a'][Math.floor(hv(3) * 3)]), 20); row.part(-8, () => { man(-d * 8, 1, ['#b8703c', '#8a2a6a', '#3f7a5a', '#c9b25a'][Math.floor(hv(4) * 4)], hv(5) > 0.5 ? '#6a4a2a' : '#2a1c14'); R(x - d * 8 - 2, y - 21, 5, 3, '#c9a763'); }, 23); const dg = x - d * 16; row.part(-16, () => { R(dg - 2, y + 3, 5, 1, 'rgba(0,0,0,.2)'); R(dg - 2, y, 4, 2, hv(6) > 0.5 ? '#8a6a4a' : '#e8e2d2'); R(d > 0 ? dg + 2 : dg - 3, y - 1, 2, 2, hv(6) > 0.5 ? '#8a6a4a' : '#e8e2d2'); R(dg - 2 + step, y + 2, 1, 1, '#2a1c14'); R(dg + 1, y + 2, 1, 1, '#2a1c14'); }, 6); }      // a man and a woman with a basket on her head, and their dog
       else if (kind === 'herdsman') provRoadHerdsman(row, C, R, man, gait);
       row.draw();
-      if (prov.dry && C.moving && !gk && wildTile(x, y) === T_ROAD) { const tail = kind === 'cart' ? 22 : kind === 'oxwagon' ? 30 : kind === 'mules' ? 34 : kind === 'rider' ? 5 : 0; if (tail) provDust(R, C.along, tail, T + j, kind === 'rider' ? 1.6 : 1); }
+      if (prov.dry && C.moving && !gk && wildTile(x, y) === T_ROAD) { const tail = kind === 'cart' ? 22 : kind === 'oxwagon' ? 30 : kind === 'mules' ? MULE_GAP * muleCount(hv) + 4 : kind === 'rider' ? 5 : 0; if (tail) provDust(R, C.along, tail, T + j, kind === 'rider' ? 1.6 : 1, kind === 'mules'); }
       gateLeave(ctx, gk);
     }
   });

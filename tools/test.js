@@ -6760,6 +6760,105 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Pack mules: the arch masks both mules without painting over the snow on the stone', () => drawingGame()(function () {
+  newGame(); wildMap().fog.fill(255);
+  const ctx = document.createElement('canvas').getContext('2d');
+  const C = { x: 705, y: 705, face: 'right', dir: 1, moving: false, along: n => ({ x: 705 + n, y: 705 }) };
+  const row = rowOf(provRec.ctx, C.dir, C.face, C.along);
+  let over = 0, cuts = 0;
+  prov.overs = [{ x0: 650, x1: 690, y0: 680, base: 710, d(c) { c.fillRect(656, 680, 5, 30); c.fillRect(680, 680, 5, 30); } }];
+  prov.paintOver = (c, draw) => { if (c === ctx) over++; else cuts++; draw(c); };
+  provRec.begin(); provAt(C.x, C.y, 8);
+  provRoadMules(row, C, provRec.R, () => 0.1, () => {});
+  row.draw();
+  provRec.paint(ctx, 500, 500, null);
+  assert(!over && cuts === 2, 'arch painted ' + over + ' times, masked ' + cuts);
+}));
+
+test('Pack mules: the east road keeps its travellers, with hoofprints under the train and dust behind it', () => drawingGame()(function () {
+  newGame(); wildMap(); provLand();
+  const way = prov.ways[0], W = lineOf(way), lot = [...roadTraffic(way, 0, { wi: 0, kind: 'funeral' })];
+  assert(lot.map(p => p.kind).join() === 'runner,woodman,family,mules,funeral' && lot[4].feast);
+  assert(prov.ways.filter(w => w.extraTraveller === 'mules').length === 1);
+  const hv = lot[3].hv, cycle = 2 * (W.total / 14 + TRAVEL_HALT);
+  const t = (1 - hv(2)) * cycle + TRAVEL_HALT + W.total / 100, C = shuttleAt(W, t, 14, TRAVEL_HALT, hv(2));
+  const occ = provOccasion, trail = rutTrail, mule = provRoadMule, dust = provDust, line = [], lamps = [];
+  let tracks, puff;
+  try {
+    G.field = { x: 1600, y: 1600 };
+    wildMap().fog.fill(255);
+    provOccasion = () => null;
+    provRoadMule = (R, x, y, face, i) => { const g = provRec.here(); line[i] = [g.x, g.y]; };
+    provDust = (R, along, tail) => { puff = along(-tail); };
+    rutTrail = (ctx, R, view, deep, p, since, total, speed, o) => {
+      if (p.x === C.x && p.y === C.y && o.hoof && o.many && speed === 14) tracks = p;
+    };
+    provRec.begin(); prov.dry = true;
+    drawTraffic(provRec.ctx, t, provRec.R, (x, y, reach) => x === C.x && y === C.y && reach >= 3 * MULE_GAP + 14);
+    provRec.lamps(g => lamps.push([g.x, g.y, g.lamp]));
+    assert(lamps.join() === [C.x, C.y, 10].join() && line.length === 2, 'one lantern and two mules');
+    prov.dry = false; prov.white = 1;
+    provRuts(provRec.ctx, t, provRec.R, () => true);
+    assert(tracks && puff, 'snow and dust');
+    line.forEach(([x, y], i) => {
+      const p = tracks.along(-(i + 1) * MULE_GAP);
+      assert(Math.hypot(x - p.x, y - p.y) < 1.5, 'prints under each mule');
+    });
+    assert(Math.hypot(line[1][0] - puff.x, line[1][1] - puff.y) <= 5.5, 'dust at the last mule');
+  } finally { provOccasion = occ; rutTrail = trail; provRoadMule = mule; provDust = dust; }
+}));
+
+test('Pack mules: each turns at the bend, comes to a halt at both ends and can be lost in fog', () => drawingGame()(function () {
+  newGame();
+  const fog = wildMap().fog, mule = provRoadMule, W = lineOf([[545, 705], [685, 705], [685, 565]]);
+  const at = t => {
+    const C = shuttleAt(W, t, 14, TRAVEL_HALT, 0), row = rowOf(provRec.ctx, C.dir, C.face, C.along), line = [];
+    provRoadMule = (R, x, y, face, i, step, cloth) => {
+      const g = provRec.here();
+      line[i] = [g.x, g.y, face, step, cloth];
+    };
+    provRec.begin(); provAt(C.x, C.y, 8);
+    provRoadMules(row, C, provRec.R, n => n === 3 ? 0.8 : (n - 5) / 4, () => {});
+    row.draw();
+    return line;
+  };
+  try {
+    fog.fill(255);
+    const faces = t => at(t).map(m => m[2]).join();
+    assert(faces(17.5) === 'up,right,right' && faces(19) === 'up,up,right');
+    assert(faces(42.5) === 'left,down,down' && faces(44) === 'left,left,down');
+    for (const t of [0, 25]) assert(at(t).join() === at(t + 4).join() && at(t).every(m => m[3] === -1));
+    const line = at(11);
+    assert(line.map(m => m[4]).join() === at(42).map(m => m[4]).join() && line[0][3] !== at(11.2)[0][3]);
+    fog.fill(0);
+    assert(!at(11).length);
+    line.forEach(([x, y], i) => {
+      const bit = Math.floor(y / WILD.FOG) * WILD.FW + Math.floor(x / WILD.FOG);
+      fog[bit >> 3] |= 1 << (bit & 7);
+      assert(at(11).length === i + 1);
+    });
+  } finally { provRoadMule = mule; }
+}));
+
+test('Pack mules: the panniers leave the eyes clear and the loads lift with alternate steps', () => drawingGame()(function () {
+  newGame();
+  for (const face of ['right', 'left', 'up', 'down']) for (let i = 0; i < 3; i++) {
+    const tops = [], end = face === 'down' || face === 'up';
+    for (const step of [-1, 0, 1, 2, 3]) {
+      const dots = new Map(), R = (x, y, w, h, c) => {
+        for (let a = 0; a < w; a++) for (let b = 0; b < h; b++) dots.set((y + b) * 100 + x + a, c);
+      };
+      provRoadMule(R, 40, 40, face, i, step, '#b53224');
+      const count = c => [...dots.values()].filter(v => v === c).length;
+      assert(count('#1c1310') === (end ? face === 'down' ? 2 : 0 : 1));
+      assert(count('#ffce58') === (end ? 4 : 2) && count('#b53224'));
+      if (face !== 'down') assert(count(['#fff5dc', '#ffd879', '#ffcf72'][i]), 'load ' + i);
+      tops.push(Math.min(...[...dots].filter(([p, c]) => c === '#b53224').map(([p]) => Math.floor(p / 100))));
+    }
+    assert(tops[0] === tops[1 + (i & 1)] && tops[1] === tops[3] && tops[2] === tops[4] && Math.abs(tops[1] - tops[2]) === 1);
+  }
+}));
+
 test('Road litter: the passenger looks out except at the back, and the poles rise with both men', () => drawingGame()(function () {
   newGame();
   const paint = (face, step, wet) => {
@@ -6831,8 +6930,8 @@ test('Road litter: the bearers turn together, the servant follows the road, and 
 
 test('Road herdsman: the quarry road keeps both carts and its procession, and the prints go as far as the first goat', () => drawingGame()(function () {
   newGame(); wildMap(); provLand();
-  const road = prov.ways.findIndex(way => way.herdsman), way = prov.ways[road];
-  assert(road >= 0 && prov.ways.filter(w => w.herdsman).length === 1);
+  const road = prov.ways.findIndex(way => way.extraTraveller === 'herdsman'), way = prov.ways[road];
+  assert(road >= 0 && prov.ways.filter(w => w.extraTraveller === 'herdsman').length === 1);
   const lot = [...roadTraffic(way, road, { wi: road, kind: 'rite' })];
   assert(lot.map(p => p.kind).join() === 'litter,cart,cart,herdsman,rite' && lot[4].feast);
   const W = lineOf(way), t = (1 - lot[3].hv(2)) * 2 * (W.total / 14 + TRAVEL_HALT) + TRAVEL_HALT + W.total / 28;
