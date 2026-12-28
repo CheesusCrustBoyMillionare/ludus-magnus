@@ -6760,6 +6760,109 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Road pilgrims: the ribbon and staff turn with the leader, the roll stays with the companion and both rest', () => drawingGame()(function () {
+  const draw = (face, run, moving, second) => {
+    const rows = [], C = { x: 0, y: 0, run, moving };
+    let dress;
+    provPilgrim((...r) => rows.push(r), (x, y, tunic, hair, o) => { dress = o; }, C, () => 1, 0, face, second);
+    assert(dress.face === face && !!dress.hood === !!prov.rainy);
+    assert(rows.every(([x, y, w, h]) => x >= -9 && x + w <= 10 && y >= -22 && y + h <= 0));
+    assert(rows.some(r => r[4] === '#ffdf92') === second);
+    assert(rows.some(r => r[4] === '#c93220') !== second);
+    return { rows, walk: dress.walk };
+  };
+  for (const wet of [false, true]) {
+    prov.rainy = wet;
+    const strides = new Set(), lifts = new Set();
+    for (const run of [0, 3, 6, 9]) {
+      const r = draw('right', run, true, false), l = draw('left', run, true, false);
+      const left = new Set(l.rows.map(a => a.join()));
+      assert(r.rows.every(([x, y, w, h, c]) => left.has([1 - x - w, y, w, h, c].join())));
+      strides.add(r.walk);
+      const shaft = r.rows.find(a => a[4] === '#46261c');
+      lifts.add(shaft[1] + shaft[3]);
+      assert(draw('up', run, true, true).walk !== r.walk);
+    }
+    assert(strides.size === 4 && lifts.has(0) && lifts.has(-2));
+    for (const face of ['up', 'down', 'right', 'left']) for (const second of [false, true]) {
+      const still = run => JSON.stringify(draw(face, run, false, second));
+      assert(still(0) === still(39));
+    }
+  }
+}));
+
+test('Road pilgrims: the pair walk apart in both directions and the second turns when he reaches the bend', () => drawingGame()(function () {
+  newGame();
+  wildMap().fog.fill(255);
+  const W = lineOf([[505, 705], [645, 705], [645, 565]]);
+  const at = t => {
+    const C = shuttleAt(W, t, 14, TRAVEL_HALT, 0), row = rowOf(provRec.ctx, C.dir, C.face, C.along), men = [];
+    provRec.begin();
+    provAt(C.x, C.y, 8);
+    provPilgrims(row, C, () => {}, () => 1, (x, y, tunic, hair, o) => {
+      const g = provRec.here();
+      men.push({ x: g.x, y: g.y, face: o.face, walk: o.walk });
+    });
+    row.draw();
+    assert(men.length === 2);
+    const [a, b] = men.sort((a, b) => a.y - b.y || a.x - b.x);
+    assert(Math.hypot(b.x - a.x, b.y - a.y) >= 11);
+    if (b.x === a.x) assert(b.y - a.y >= 17);
+    if (a.x !== C.x || a.y !== C.y) men.reverse();
+    assert(men[0].x === C.x && men[0].y === C.y && men[0].face === C.face);
+    return men;
+  };
+  for (let i = 0; i < 400; i++) at(i / 8);
+  const faces = t => at(t).map(m => m.face).join();
+  assert(faces(15.5) === 'up,right' && faces(18) === 'up,up');
+  assert(faces(40.5) === 'left,down' && faces(43) === 'left,left');
+  for (const t of [0, 25]) assert(JSON.stringify(at(t)) === JSON.stringify(at(t + 4)));
+}));
+
+test('Road pilgrims: the lone pilgrim and the pair each have one lamp and nobody steps out of the fog early', () => drawingGame()(function () {
+  newGame();
+  G.field = { x: 1600, y: 1600 };
+  const fog = wildMap().fog, man = provMan, occ = provOccasion;
+  const at = (wi, j) => {
+    prov.ways = [];
+    prov.ways[wi] = [[645, 705], [645, 565]];
+    const t = (1 - wildHash(wi * 17 + j, 2, 680)) * 30 + 10;
+    const feet = [], lamps = [];
+    provMan = (...a) => { feet.push(provRec.here().y); man(...a); };
+    provRec.begin();
+    drawTraffic(provRec.ctx, t, provRec.R, (x, y) => x === 645 && y === 635);
+    provRec.lamps(g => { assert(g.folk); lamps.push(g.y); });
+    assert(lamps.join() === (feet.length ? '635' : ''));
+    return feet;
+  };
+  try {
+    provOccasion = () => null;
+    fog.fill(255);
+    assert(at(2, 1).join() === '635' && at(4, 0).join() === '635,655');
+    fog.fill(0);
+    assert(!at(4, 0).length);
+    const i = Math.floor(635 / WILD.FOG) * WILD.FW + Math.floor(645 / WILD.FOG);
+    fog[i >> 3] |= 1 << (i & 7);
+    assert(at(4, 0).join() === '635');
+  } finally { provMan = man; provOccasion = occ; }
+}));
+
+test('Road pilgrims: a companion beside an arch leaves its snow in place and one behind a pier is covered', () => drawingGame()(function () {
+  const ctx = document.createElement('canvas').getContext('2d');
+  let over = 0;
+  prov.overs = [{ x0: 18, x1: 86, y0: 16, base: 60, d(c) { c.fillRect(30, 30, 5, 30); c.fillRect(47, 30, 5, 30); } }];
+  prov.paintOver = (c, draw) => { if (c === ctx) over++; draw(c); };
+  const paint = (x, y) => {
+    over = 0;
+    provRec.begin();
+    provAt(x, y, 8);
+    provPilgrim(provRec.R, (ox, oy, tunic, hair, o) => provMan(provRec.ctx, x + ox, y + oy, { ...o, tunic, hair }), { x, y, moving: false }, () => 1, 0, 'right', true);
+    provRec.paint(ctx, 0, 0, null);
+    return over;
+  };
+  assert(!paint(79, 54) && paint(49, 54) === 1 && !paint(49, 62));
+}));
+
 test('Travelling cart: the two loads turn with the rails and the nail makes one round of the rim in eight steps', () => drawingGame()(function () {
   const bed = (face, roll, jars) => {
     const rows = [];
