@@ -9172,7 +9172,7 @@ function rowFar(parts, along, face) {
   parts.forEach(q => { q.down = q.y - ref; q.far = q.off + (v * q.down - q.off) * vert; });
   return vert;
 }
-function rowOf(ctx, d, face, along) {
+function rowOf(ctx, d, face, along, visible) {
   const parts = [], links = [];
   return {
     part(off, fn, h) { parts.push({ off, fn, h: h || 12 }); return this; },
@@ -9188,16 +9188,17 @@ function rowOf(ctx, d, face, along) {
         parts.forEach(q => { const at = along(q.far); q.tx = Math.round(at.x - lead.x) - d * q.off; q.ty = Math.round(at.y - lead.y); });
         parts.sort((a, b) => a.ty - b.ty);
       }
+      if (visible) for (const q of parts) q.hidden = !visible(d * q.off + q.tx, q.ty);
       // on the slate each of them stands for itself, to be put in its turn among whatever else is on the road; and what
       // joins them goes down before the first of them
       const rec = ctx === provRec.ctx ? provRec : null, base = rec && rec.here();
       if (base && links.length) rec.sub(base, 0, Math.min(...parts.map(q => q.ty)) - 0.01, 'flat');
       for (const l of links) {
-        const a = parts.find(q => q.off === l.offA), b = parts.find(q => q.off === l.offB); if (!a || !b) continue;
+        const a = parts.find(q => q.off === l.offA), b = parts.find(q => q.off === l.offB); if (!a || !b || a.hidden || b.hidden) continue;
         const x0 = l.xa + a.tx, y0 = l.ya + a.ty, x1 = l.xb + b.tx, y1 = l.yb + b.ty, n = Math.max(1, Math.abs(x1 - x0), Math.abs(y1 - y0));
         ctx.fillStyle = l.c; for (let i = 0; i <= n; i++) ctx.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), 1, 1);
       }
-      parts.forEach(q => { if (base) rec.sub(base, q.tx + d * q.off, q.ty); ctx.save(); ctx.translate(q.tx, q.ty); q.fn(q); ctx.restore(); });
+      parts.forEach(q => { if (q.hidden) return; if (base) rec.sub(base, q.tx + d * q.off, q.ty); ctx.save(); ctx.translate(q.tx, q.ty); q.fn(q); ctx.restore(); });
     },
   };
 }
@@ -9963,7 +9964,8 @@ function provOxBed(R, x, y, face, roll, load) {
   P(-w, 1, 2 * w + 1, 2, 'rgba(0,0,0,.25)');
   P(-w, -4, 2 * w + 1, 3, ink);
   B(-w, -9, 2 * w + 1, 7, ink);
-  if (load > 0.6) {
+  if (typeof load === 'function') load(B, w, end);
+  else if (load > 0.6) {
     // Two courses of cut stone with staggered joints.
     B(1 - w, -14, 2 * w - 1, 6, '#645958');
     for (const j of [-14, -11]) {
@@ -9978,7 +9980,7 @@ function provOxBed(R, x, y, face, roll, load) {
       B(i - 1, -12, 3, 4, '#bf4523'); B(i - 1, -12, 1, 3, '#ff9964');
       B(i - 1, -10, 3, 1, '#ffe29a');
     }
-  } else {
+  } else if (load != null) {
     // Loose hay drawn down with two ropes.
     B(-w, -12, 2 * w + 1, 5, '#a06423'); B(1 - w, -13, 2 * w - 1, 4, '#e7a72f');
     B(3 - w, -15, 2 * w - 5, 5, '#f9c547'); B(4 - w, -15, 2 * w - 7, 1, '#fff499');
@@ -10247,33 +10249,109 @@ function millCartAt(T) {
     full: leg === 0 ? t / w : leg === 2 ? Math.abs((t - w - go) / w - 0.5) * 2 : 1,
     face: Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 'right' : 'left') : (dy >= 0 ? 'down' : 'up') };
 }
-function drawMillCart(ctx, T, R, inView) {
-  const C = giveWay(millCartAt(T)); if (!C) return;
-  const { x, y } = C;
-  if (!inView(x, y, 30) || !wildSeen(x, y)) return;
-  const d = C.face === 'left' ? -1 : 1, walk = T * 8, gait = gaitOf(C), roll = rollOf(C), jog = C.moving && (roll % 5 === 0) ? 1 : 0;      // (it jolts now and then, by the road)
-  provAt(x, y, 8).lamp = C.moving ? 10 : 0;
-  const cx = x - d * 12, cy = y - jog, row = rowOf(ctx, d, C.face, C.along);
-  row.part(-12, () => {
-  R(cx - 7, y + 1, 15, 2, 'rgba(0,0,0,.25)');
-  R(cx - 6, cy - 6, 12, 5, '#8a6a3a'); R(cx - 6, cy - 7, 12, 1, '#a8834a'); R(cx - 6, cy - 2, 12, 1, '#6b4f2c');      // the bed, and its rails
-  R(cx - 6, cy - 10, 1, 4, '#6b4f2c'); R(cx + 5, cy - 10, 1, 4, '#6b4f2c');
-  const sack = C.flour ? ['#f2eee2', '#d8d2c0', '#b8b0a0'] : ['#c9a763', '#a8853f', '#8a6a34'], n = Math.max(0, Math.min(5, Math.round(C.full * 5)));
-  const spots = [[-5, -10], [-1, -10], [3, -10], [-3, -13], [1, -13]];
-  for (let q = 0; q < n; q++) { const [ox, oy] = spots[q]; R(cx + ox, cy + oy, 3, 3, sack[0]); R(cx + ox, cy + oy + 2, 3, 1, sack[1]); R(cx + ox + 1, cy + oy - 1, 1, 1, sack[2]); }      // sacks, tied at the neck
-  cartWheel(R, cx - 5, y - 2, roll, d); cartWheel(R, cx + 2, y - 2, roll + 2, d);      // the wheels, going round
-  if (C.flour && C.moving && Math.floor(T * 3) % 4 === 0) R(cx - d * 8, cy - 9 - Math.floor(T * 6) % 3, 1, 1, 'rgba(255,255,255,.7)');      // flour, shaken out of the weave
-  }, 18);
-  row.link(-12, cx + d * 6, cy - 5, 0, x - d * 3, y - 5, '#6b4f2c');                                                 // the shafts
-  const mc = '#9a8a72', bx = x;                                                                                      // the mule
-  row.part(0, () => {
-  if (C.face === 'up' || C.face === 'down') { beastEnd(R, bx, y, mc, C.face === 'up', false, gait === 0 ? 1 : gait === 2 ? 2 : 0); return; }
-  R(bx - 3, y + 1, 8, 1, 'rgba(0,0,0,.22)'); R(bx - 3, y - 5, 7, 3, mc); R(d > 0 ? bx + 3 : bx - 5, y - 7, 2, 4, mc); R(d > 0 ? bx + 4 : bx - 6, y - 7, 2, 2, mc);
-  R(d > 0 ? bx + 3 : bx - 4, y - 9, 1, 2, '#6a5c4a'); beastLegs(R, d > 0 ? bx - 3 : bx + 3, d > 0 ? bx + 3 : bx - 3, y - 2, 3, '#5c5244', d, gait); R(d > 0 ? bx - 4 : bx + 4, y - 4, 1, 3, '#5c5244');
-  beastBreath(R, d > 0 ? bx + 6 : bx - 7, y - 5, d, bx);      // (its breath, in the cold)
-  }, 10);
-  row.part(8, () => provMan(ctx, x + d * 8, y + 1, { face: C.face, t: T, walk, moving: C.moving, tunic: C.flour ? '#ece6d6' : '#b8a888', hair: C.flour ? '#d8d2c4' : '#3a2a1c', hood: prov.rainy ? '#8a7c62' : null }), 20);
+
+// A long delivery may run past the edge of the ground the school has seen.
+// Hide each part there, and any rope or shaft leading to it.
+function provTradeRow(ctx, C) {
+  return rowOf(ctx, C.dir || (C.face === 'left' ? -1 : 1), C.face, C.along,
+    (dx, dy) => wildSeen(C.x + dx, C.y + dy));
+}
+
+// Each part faces along its own piece of road. The carter has turned
+// the corner before the wheels come round it.
+function provTradeFace(C, off) {
+  const a = C.along(off - 9), b = C.along(off + 9);
+  return travelFace(b.x - a.x, b.y - a.y);
+}
+
+function provTradeMan(ctx, R, T, x, y, face, step, tunic, dress) {
+  const d = face === 'left' || face === 'up' ? -1 : 1, lift = step > 0 ? step & 1 : 0;
+  provMan(ctx, x, y, { town: true, t: T, face, moving: step >= 0, walk: (step + 0.25) * 1.5708,
+    tunic, hair: '#3a2a1c', hood: prov.rainy ? shade(tunic, 0.62) : null, ...dress });
+  return (i, j, w, h, c) => R(x + (d > 0 ? i : 1 - i - w), y + j - lift, w, h, c);
+}
+
+function provTradeOx(R, x, y, face, coat, gait) {
+  if (face === 'left' || face === 'right') {
+    const d = face === 'left' ? -1 : 1;
+    provFarmOx(R, x, y, d, coat, gait);
+    beastBreath(R, x + d * 8, y - (gait < 0 ? 1 : 5), d, x);
+    return;
+  }
+  roadBeast(R, x, y, coat, true, 1, face, gait);
+  for (const d of [-1, 1]) {
+    R(x + d * 3 - 1, y - 10, 3, 1, '#fff2ca'); R(x + d * 4, y - 12, 1, 2, '#fff2ca');
+    if (face === 'down') R(x + d, y - 7, 1, 1, '#2c1915');
+  }
+  R(x - 3, y - 5, 7, 1, '#603322'); R(x, y - 5, 1, 1, '#ffd268');
+}
+
+// Five sacks, first the bottom course, then two in the hollows.
+// At the mill they go off one at a time and come back white.
+function provMillSacks(B, w, end, C, T) {
+  const n = clamp(Math.round(C.full * 5), 0, 5), gap = end ? 4 : 6;
+  const [light, sack, seam] = C.flour ? ['#fffbed', '#e4dcca', '#a9907c'] : ['#ffe083', '#db9e34', '#975023'];
+  for (let i = 0; i < n; i++) {
+    const x = (i < 3 ? i - 1 : i - 3.5) * gap, y = i < 3 ? -13 : -17;
+    B(x - 2, y, 5, 5, '#58341d'); B(x - 1, y - 1, 3, 5, sack);
+    B(x - 2, y + 1, 4, 2, sack); B(x - 1, y, 1, 3, light); B(x + 1, y + 1, 1, 3, seam);
+    B(x, y - 2, 1, 1, '#74411e'); B(x - 1, y - 3, 3, 1, light);
+  }
+  if (n && C.flour && C.moving && Math.floor(T * 3) % 4 === 0) {
+    B(-w - 1, -9 - Math.floor(T * 6) % 3, 1, 1, '#fffbed'); B(-w - 3, -7, 1, 1, 'rgba(255,255,255,.6)');
+  }
+}
+
+function provMarketCloth(B, w, cloth) {
+  B(-w, -13, 2 * w + 1, 5, shade(cloth, 0.65)); B(1 - w, -15, 2 * w - 1, 5, cloth);
+  B(3 - w, -16, 2 * w - 5, 2, shade(cloth, 1.36));
+  B(1 - w, -11, 2 * w - 1, 1, '#ffe4a1');
+  for (let i = 2 - w; i < w; i += 3) B(i, -12, 1, 3, '#ffca69');
+  for (const i of [3 - w, w - 3]) {
+    B(i, -16, 1, 8, '#49291c'); B(i, -15, 1, 2, '#b7793a'); B(i - 1, -10, 3, 1, '#754025');
+  }
+}
+
+function provDeliveryCart(ctx, T, R, C, kind, struck, hv) {
+  const { x, y, face } = C, d = C.dir || (face === 'left' ? -1 : 1);
+  const [[axle, bed], [team, back], [guide, height]] = DELIVERY_ROW, wx = x + axle * d, gx = x + guide * d;
+  const row = provTradeRow(ctx, C), gait = gaitOf(C), loaded = C.leg === 1 || C.leg === 2;
+  const stone = kind === 'stone', mill = kind === 'mill', market = kind === 'market';
+  const coat = stone ? '#a3653d' : market && hv(4) > 0.5 ? '#814529' : '#9e7450';
+  const cargo = mill ? (B, w, end) => provMillSacks(B, w, end, C, T)
+    : market ? (B, w) => provMarketCloth(B, w, ['#b93a2e', '#2f6db8', '#c9b25a', '#5a8a4a'][Math.floor(hv(3) * 4)])
+    : !loaded ? null : stone ? 0.9 : 0.45;
+  row.link(axle, wx, y - 4, team, x, y - 4, '#50291a');
+  row.link(axle, wx + 1, y - 5, team, x + 1, y - 5, '#c57b34');
+  row.part(axle, q => {
+    if (R === provRec.R) provRec.here().wide = 9;
+    provOxBed(R, wx, y, provTradeFace(C, q.far / 2), rollOf(C), cargo);
+  }, bed);
+  row.part(team, () => {
+    if (stone) provTradeOx(R, x, y, face, coat, gait);
+    else provCartMule(R, { x, y, dir: d, face }, coat, gait);
+  }, back);
+  row.part(guide, q => {
+    if (struck) {
+      // Waiting out the strike, sitting on a block beside his ox.
+      R(gx - 4, y + 1, 10, 1, 'rgba(0,0,0,.22)'); R(gx - 3, y - 3, 6, 4, '#9c9083');
+      R(gx - 3, y - 3, 6, 1, '#f1dfb9'); R(gx - 2, y - 8, 5, 6, '#935131');
+      R(gx - 2, y - 11, 4, 4, '#e5a368'); R(gx - 2, y - 10, 1, 1, '#321914');
+      R(gx - 2, y - 12, 5, 2, '#57311e'); R(gx - 4, y - 11, 8, 1, '#f3ca75');
+      R(gx - 5, y - 4, 6, 2, '#c67b43'); R(gx - 5, y - 2, 2, 3, '#48241a'); R(gx - 3, y - 6, 2, 2, '#ffbc7c');
+      return;
+    }
+    const tunic = mill ? (C.flour ? '#ece6d6' : '#c58939') : stone ? '#986039' : market ? (hv(5) > 0.5 ? '#7a6a4a' : '#8a4a3a') : '#8b3961';
+    provTradeMan(ctx, R, T, gx, y, provTradeFace(C, q.far), C.moving ? Math.floor(wentOf(C) / 2.75) & 3 : -1, tunic,
+      { beard: stone, stripe: mill && C.flour ? '#935133' : '#f9c765', hair: C.flour ? '#d8d2c4' : '#3a2a1c' });
+  }, height);
   row.draw();
+}
+
+function drawMillCart(ctx, T, R, inView) {
+  const C = giveWay(millCartAt(T)); if (!C || !inView(C.x, C.y, 44) || !wildSeen(C.x, C.y)) return;
+  provAt(C.x, C.y, 8).lamp = C.moving ? 10 : 0;
+  provDeliveryCart(ctx, T, R, C, 'mill');
 }
 
 // ---------- vessels under way ----------
@@ -10417,44 +10495,230 @@ const watchRelief = () => G.day % WATCH_EVERY === 0;
 const FLOCK_PACE = 24;      // a flock goes at the pace of an outlaw band walking its round (see the packs in provStep)
 // How far out the day has taken them: 0 at home at dawn and dusk, 1 through the middle of the day.
 const dayOut = () => { const u = dayPart(); return u < 0.1 ? 0 : u < 0.36 ? (u - 0.1) / 0.26 : u < 0.66 ? 1 : u < 0.92 ? 1 - (u - 0.66) / 0.26 : 0; };
+// The catch is laid head to tail across the barrow. In the sun
+// a different fish catches the light each time.
+function provFishCart(ctx, T, R, C) {
+  const { x, y, dir: d } = C, row = provTradeRow(ctx, C);
+  const [[axle, bed], [man, height]] = RUT_ROW.fish, wx = x + axle * d, mx = x + man * d;
+  for (const i of [0, 1]) row.link(axle, wx + i, y - 6, man, mx + i, y - 7, i ? '#bc7534' : '#633018');
+  row.part(axle, q => {
+    const face = provTradeFace(C, q.far), end = face === 'up' || face === 'down', w = end ? 4 : 6;
+    const B = (i, j, a, b, c) => R(wx + (face === 'left' ? 1 - i - a : i), y + j, a, b, c);
+    B(-w, 1, 2 * w + 1, 1, 'rgba(0,0,0,.24)'); B(-w, -7, 2 * w + 1, 5, '#492415');
+    B(1 - w, -6, 2 * w - 1, 3, '#b46529'); B(-w, -7, 2 * w + 1, 1, '#ffbc59');
+    if (C.leg === 1 || C.leg === 2) for (let i = 0; i < 2; i++) {
+      const s = i ? -1 : 1, h = -9 - 4 * i;
+      B(-3, h, 7, 2, '#254558'); B(-2, h - 1, 5, 4, '#254558');
+      B(-2, h, 5, 2, '#68b9c8'); B(-2, h + 1, 5, 1, '#e8f3df'); B(s * 3, h + 1, 1, 1, '#92d6da');
+      B(-s * 4, h, 1, 2, '#276885'); B(-s * 5, h - 1, 1, 4, '#27829c');
+      B(-s * 6, h - 1, 1, 1, '#254558'); B(-s * 6, h + 2, 1, 1, '#254558');
+      B(s, h - 1, 1, 3, '#f9fff4'); B(s * 2, h, 1, 1, '#172530'); B(-s, h + 1, 1, 1, '#468092');
+      if (Math.floor(T * 4) % 5 === i) B(-s, h - 1, 1, 2, '#ffffff');
+    }
+    if (end) provCartTyres(B, rollOf(C), face === 'down', 2);
+    else provCartRim(B, rollOf(C));
+  }, bed);
+  row.part(man, q => {
+    const B = provTradeMan(ctx, R, T, mx, y, provTradeFace(C, q.far), C.moving ? Math.floor(C.run / 2.75) & 3 : -1, '#39688b', { beard: true });
+    B(3, -8, 3, 2, '#e2a26b'); B(-3, -15, 7, 1, '#78c5cd');
+  }, height);
+  row.draw();
+}
+
+// A dark bag of charcoal, a salt crust on a tied parcel, or
+// the red jar and the barley ration bound for the watch.
+function provTradePack(R, x, y, face, gait, kind, loaded) {
+  const end = face === 'down' || face === 'up', sign = face === 'left' ? -1 : 1;
+  const coat = kind === 'coal' ? '#735140' : kind === 'salt' ? '#ac8f74' : '#99552e';
+  provCartMule(R, { x, y, face, dir: sign }, coat, gait);
+  const lift = gait > 0 ? gait & 1 : 0;
+  const B = (i, j, w, h, c) => R(x + (sign > 0 ? i : 1 - i - w), y + j - lift, w, h, c);
+  if (!end) { B(-3, -6, 5, 2, '#7d251a'); B(-3, -6, 5, 1, '#ffaf3d'); }
+  if (!loaded || kind === 'logs') return;
+  for (const s of [-1, 1]) {
+    const i = s * (end ? 4 : 2) - (end ? 0 : 1);
+    if (kind === 'coal') {
+      B(i - 2, -9, 4, 6, '#231b1d'); B(i - 1, -10, 2, 6, '#483c3a');
+      B(i - 1, -8, 1, 3, '#75655c'); B(i - 1, -11, 2, 1, '#251e1a'); B(i - 1, -10, 2, 1, '#d7953d');
+    } else if (kind === 'salt') {
+      B(i - 2, -9, 4, 6, '#907762'); B(i - 2, -9, 4, 4, '#ddd6bd'); B(i - 2, -10, 4, 2, '#fff9e5');
+      B(i - 2, -6, 4, 1, '#b4763a'); B(i - 1, -10, 1, 7, '#945126');
+    } else {
+      B(i - 2, -9, 4, 6, '#572619'); B(i - 2, -8, 3, 4, s < 0 ? '#c64a1f' : '#e0a239');
+      B(i - 2, -8, 1, 3, s < 0 ? '#ff8750' : '#ffe89b'); B(i - 2, -6, 4, 1, '#ffe79a');
+      B(i - 1, -11, 2, 3, s < 0 ? '#a64222' : '#ba7d30'); B(i - 2, -11, 4, 1, '#ffc362');
+    }
+  }
+}
+
+function provFirewood(R, x, y, face, scrape) {
+  const end = face === 'up' || face === 'down', w = end ? 4 : 7;
+  const B = (i, j, a, b, c) => R(x + (face === 'left' ? 1 - i - a : i), y + j, a, b, c);
+  B(-w, 1, w * 2 + 1, 1, 'rgba(0,0,0,.27)');
+  for (let n = 0; n < 2; n++) {
+    const j = -3 * n, i = end ? n * 4 - 4 : n - 7;
+    B(i, j - 2, end ? 4 : 14, 3, '#572918'); B(i, j - 2, end ? 4 : 13, 1, '#bc7437');
+    B(i, j - 2, 3, 3, '#e5aa58'); B(i + 1, j - 1, 1, 1, '#804220');
+    if (!end) B(i + 4, j - 1, 4, 1, '#874527');
+  }
+  for (const i of end ? [-1, 0] : [-2, 4]) {
+    B(i, -5, 1, 6, '#b88d51'); B(i, -5, 1, 2, '#ffe699');
+  }
+  if (scrape) B(end ? -2 : -9, face === 'down' ? -7 : 1, 1, 1, '#edcd88');
+}
+
+function provPackDelivery(ctx, T, R, C, kind) {
+  const { x, y, face, dir: d } = C, row = provTradeRow(ctx, C), mx = x - d * 13;
+  const logs = kind === 'logs', loaded = C.leg === 1 || C.leg === 2;
+  if (logs && C.leg === 1) {
+    const lx = x - d * 28;
+    row.link(-13, mx, y - 4, -28, lx, y - 2, '#603219');
+    row.part(-28, q => provFirewood(R, lx, y, provTradeFace(C, q.far), C.moving && Math.sin(T * 9) > 0.4), 14);
+  }
+  row.link(-13, mx, y - 5, 0, x, y - 7, '#854f27');
+  row.part(-13, q => provTradePack(R, mx, y, provTradeFace(C, q.far), gaitOf(C), kind, loaded), 16);
+  row.part(0, () => {
+    const tunic = logs ? '#657035' : kind === 'coal' ? '#574538' : kind === 'salt' ? '#ded2af' : '#b12f22';
+    const B = provTradeMan(ctx, R, T, x, y, face, C.moving ? Math.floor(C.run / 2.75) & 3 : -1, tunic,
+      { beard: kind === 'coal' || logs, stripe: kind === 'salt' ? '#376988' : '#e5a454' });
+    if (logs) {
+      B(-4, -17, 1, 11, '#673015'); B(-3, -15, 1, 8, '#c88339'); B(-6, -17, 4, 3, '#504743');
+      B(-6, -17, 3, 2, '#aab7b8'); B(-6, -17, 1, 4, '#fff2ce'); B(-4, -9, 2, 2, '#df945e');
+    }
+  }, 23);
+  row.draw();
+}
+
+function provFlockSheep(R, x, y, face, dark, step, graze) {
+  const side = face === 'left' || face === 'right', d = face === 'left' ? -1 : 1;
+  const lift = step === 1 ? 1 : 0, wool = dark ? '#9d8367' : '#efddbb', light = dark ? '#c5a379' : '#fff9e5';
+  const B = (i, j, w, h, c) => R(x + (d > 0 ? i : 1 - i - w), y + j - lift, w, h, c);
+  R(x - 3, y + 1, 7, 1, 'rgba(0,0,0,.2)');
+  beastLegs(R, x - d * 2, x + d * 2, y - 2 - lift, 3, '#45261c', d, step);
+  B(-3, -5, 7, 3, wool); B(-2, -6, 5, 2, light); B(-2, -3, 5, 2, dark ? '#72503a' : '#c59b69');
+  B(-3, -5, 2, 1, light); B(0, -4, 2, 1, light); B(-1, -2, 2, 1, wool);
+  if (face === 'up') { B(-1, -8, 3, 2, '#422a21'); B(0, -3, 1, 2, light); return; }
+  const i = side ? 3 : -1, j = graze ? -3 : -6;
+  B(i, j, 3, 3, '#402820'); B(i - 1, j, 4, 1, '#6a4737'); B(i + 1, j + 1, 1, 1, '#ffdc98');
+  B(i, j - 1, 2, 1, light);
+}
+
+function provVintageBasket(B, full) {
+  B(-6, -12, 5, 7, '#743316'); B(-7, -12, 7, 2, '#a54d20');
+  for (const j of [-11, -9, -7]) B(-6, j, 5, 1, '#edaa44');
+  B(-5, -11, 1, 6, '#bd7029'); B(-3, -11, 1, 6, '#bd7029'); B(-2, -12, 2, 1, '#ffdb72');
+  if (!full) return;
+  B(-7, -14, 6, 2, '#50213e'); B(-6, -15, 4, 3, '#893771');
+  for (const i of [-6, -4, -2]) B(i, -13 - (i === -4 ? 1 : 0), 1, 1, '#f591ba');
+  B(-7, -16, 3, 2, '#486529'); B(-8, -16, 3, 1, '#a6bf44'); B(-3, -16, 1, 2, '#84411a');
+}
+
+function provHunt(ctx, T, R, C) {
+  const { x, y, dir: d, face } = C, home = C.leg === 3, gait = gaitOf(C);
+  const step = C.moving ? Math.floor(C.run / 2.75) & 3 : -1, lift = step > 0 ? step & 1 : 0;
+  const row = provTradeRow(ctx, C), gap = home ? 28 : 17;
+  if (home) {
+    // The pole and both bindings follow the shoulders around a bend.
+    const h = Math.round(y - (13 + lift) * PROV.FIG), mx = x - 14 * d;
+    for (const off of [0, -28]) row.link(off, x + d * off, h, -14, mx, h, '#552915');
+    row.part(-14, q => {
+      const turn = provTradeFace(C, q.far), side = turn === 'right' || turn === 'left';
+      const B = (i, j, w, a, c) => R(mx + (turn === 'left' ? 1 - i - w : i), h + j, w, a, c);
+      const w = side ? 5 : 3;
+      B(-w, 0, 2 * w + 1, 1, '#78401e');
+      for (const i of [1 - w, w - 1]) {
+        B(i, -1, 1, 6, '#532615'); B(i, 0, 1, 2, '#ffcf78'); B(i - 1, 2, 2, 3, '#b36732');
+      }
+      B(-w, 4, w * 2 + 1, 4, '#773619'); B(1 - w, 4, w * 2 - 1, 3, '#b9662d');
+      B(1 - w, 4, w * 2 - 2, 1, '#f7ce8d'); B(w, 4, 2, 2, '#ffe4b3');
+      B(-w - 2, 5, 3, 4, '#a55327'); B(-w - 3, 3, 1, 3, '#e9b760'); B(-w - 4, 4, 2, 1, '#ffd28b'); B(-w - 3, 7, 3, 2, '#ce7735'); B(-w - 4, 8, 1, 1, '#352117');
+      B(-w - 2, 7, 1, 1, '#352117'); B(-w - 3, 5, 1, 2, '#ffcb7e');
+    }, 15);
+  }
+  for (const off of [0, -gap]) row.part(off, q => {
+    const B = provTradeMan(ctx, R, T, x + off * d, y, provTradeFace(C, q.far), step, off ? '#516531' : '#925131',
+      { beard: !off, stripe: '#d59943' });
+    if (home) {
+      B(-3, -13, 7, 1, '#713618'); B(2, -14, 2, 3, '#ecaa6c');
+    } else if (off) {
+      B(-3, -17, 1, 14, '#f4d395'); B(-4, -16, 1, 2, '#85411d'); B(-4, -6, 1, 2, '#85411d');
+      B(-5, -14, 1, 8, '#d78c38'); B(-5, -10, 2, 2, '#ffb978');
+    } else {
+      B(4, -19, 1, 17, '#61331a'); B(3, -20, 3, 3, '#626365'); B(4, -22, 1, 5, '#e5e5d7');
+      B(3, -17, 3, 1, '#a85e23'); B(3, -9, 2, 2, '#ffb978');
+    }
+  }, 24);
+  for (let i = 0; i < 2; i++) {
+    const off = home ? -42 - i * 13 : 14 + i * 13;
+    row.part(off, q => provFamilyDog(R, x + off * d, y, provTradeFace(C, q.far), !i, gait < 0 ? -1 : (gait + i) & 3), 14);
+  }
+  row.draw();
+}
+
+function provMarket(ctx, T, R, C, kind, hv) {
+  if (!kind) return provDeliveryCart(ctx, T, R, C, 'market', false, hv);
+  const { x, y, face } = C, row = rowOf(ctx, C.dir, face, C.along), step = Math.floor(C.run / 2.75) & 3;
+  if (kind === 1) {
+    provWalkingFile(row, C, 4, -16, 21, (ox, f, i) => {
+      if (!i) return provTradeMan(ctx, R, T, x, y, f, step, '#905337', { beard: true, carry: 'crook' });
+      const coat = ['#e8e2d2', '#8a6444', '#3a2e24'][Math.floor(hv(5 + i) * 3)], gait = (gaitOf(C) + i) & 3;
+      if (hv(9) > 0.5) provTradeOx(R, x + ox, y, f, coat, gait);
+      else provCartMule(R, { x: x + ox, y, face: f, dir: f === 'left' ? -1 : 1 }, coat, gait);
+    });
+  } else if (kind === 2) {
+    provWalkingFile(row, C, 2, 13, 27, (ox, f, i) => {
+      if (!i) {
+        const tunic = ['#b8703c', '#8a2a6a', '#3f7a5a'][Math.floor(hv(3) * 3)];
+        const B = provTradeMan(ctx, R, T, x, y, f, step, tunic, { hair: '#2a1c14', long: true, hood: null });
+        provFamilyBasket(B, f === 'left' || f === 'right', f === 'up', tunic);
+        B(0, -22, 2, 2, ['#d8382a', '#e8c040', '#55803a'][Math.floor(hv(4) * 3)]);
+        return;
+      }
+      // A child keeps up with two steps to her one.
+      const cx = x + ox, d = f === 'left' ? -1 : 1, up = Math.floor(C.run / 1.375) & 1;
+      R(cx - 2, y, 5, 1, 'rgba(0,0,0,.2)'); R(cx - 1 - up, y - 3, 1, 3, '#562916'); R(cx + 1, y - 3, 1, 3 - up, '#562916');
+      R(cx - 2, y - 7 - up, 5, 5, '#c67823'); R(cx - 1, y - 7 - up, 3, 4, '#ffbf45');
+      R(cx - 1, y - 10 - up, 3, 3, f === 'up' ? '#3b2017' : '#e9a462');
+      R(cx - 2, y - 11 - up, 5, 2, '#422219'); R(cx - 2 * d, y - 10 - up, 1, 3, '#422219');
+      if (f !== 'up') R(cx + d, y - 9 - up, 1, 1, '#311817');
+    });
+  } else {
+    const B = provTradeMan(ctx, R, T, x, y, face, step, '#52673b', { beard: true });
+    B(-8, -11, 17, 1, '#562712'); B(3, -12, 2, 3, '#e7a168');
+    for (const i of [-7, 6]) {
+      B(i, -11, 1, 4, '#ed9f27'); B(i - 1, -8, 4, 4, '#ca944c');
+      B(i - 1, -8, 3, 3, '#fff4ca'); B(i, -7, 2, 2, '#e8c891'); B(i + 1, -5, 2, 2, '#fff4ca');
+      B(i + 1, -3, 2, 1, '#c6341d'); B(i + 3, -4, 1, 1, '#ffae36');
+    }
+  }
+  row.draw();
+}
+
 function drawTrade(ctx, T, R, inView) {
   const W = tradeWays();
-  const shown = (x, y) => inView(x, y, 36) && wildSeen(x, y) && !inTownWalls(x, y), rowC = C => { tface = C.face; return rowOf(ctx, C.dir, C.face, C.along); };
-  let tface = 'right';      // which way whoever is being drawn is going: a beast going up or down the map is drawn end on
-  const man = (x, y, face, moving, tunic, hair, long) => provMan(ctx, x, y, { face, t: T, walk: T * 8 + x, moving, tunic, hair: hair || '#3a2a1c', long: !!long, hood: prov.rainy ? shade(tunic, 0.62) : null });
-  const beast = (bx, by, c, d, big, gait) => { if (tface === 'up' || tface === 'down') return beastEnd(R, bx, by, c, tface === 'up', big, gait === 0 ? 1 : gait === 2 ? 2 : 0); const w = big ? 10 : 7, h = big ? 5 : 3; R(bx - (w >> 1), by + 1, w + 1, 1, 'rgba(0,0,0,.22)'); R(bx - (w >> 1), by - h - 2, w, h, c); R(d > 0 ? bx + (w >> 1) : bx - (w >> 1) - 3, by - h - 4, 3, 4, c);
-    beastLegs(R, d > 0 ? bx - (w >> 1) : bx + (w >> 1) - 1, d > 0 ? bx + (w >> 1) - 1 : bx - (w >> 1), by - 2, 3, shade(c, 0.6), d, gait, big ? shade(c, 0.42) : null); R(d > 0 ? bx - (w >> 1) - 1 : bx + (w >> 1), by - h, 1, 3, shade(c, 0.6));
-    if (big) { R(d > 0 ? bx + (w >> 1) + 2 : bx - (w >> 1) - 4, by - h - 6, 2, 1, '#f1ead8'); R(d > 0 ? bx + (w >> 1) : bx - (w >> 1) - 2, by - h - 6, 2, 1, '#f1ead8'); }
-    beastBreath(R, d > 0 ? bx + (w >> 1) + 3 : bx - (w >> 1) - 4, by - h - 2, d, bx); };      // (and its breath, in the cold)
+  const shown = (x, y, reach = 36) => inView(x, y, reach) && wildSeen(x, y) && !inTownWalls(x, y);
   // ---- the stone wagon, quarry to kiln
   if (W.stone) {
     const struck = kilnState() !== 'burning', C = struck ? Object.assign(shuttleAt(W.stone, 0, 6, 1e9, 0), { moving: false, leg: 0 }) : giveWay(tradeAt('stone', T));
-    if (shown(C.x, C.y)) { provAt(C.x, C.y, 8).lamp = C.moving ? 10 : 0; const d = C.dir, gait = gaitOf(C), step = gait >= 0 && (gait & 1) ? 1 : 0, wx = C.x - d * 17, loaded = C.leg === 1 || C.leg === 2;
-      const row = rowC(C); row.part(-17, () => { R(wx - 9, C.y + 1, 19, 2, 'rgba(0,0,0,.25)'); R(wx - 8, C.y - 6, 17, 5, '#7a5a34'); R(wx - 8, C.y - 7, 17, 1, '#a8834a'); R(wx - 8, C.y - 2, 17, 1, '#5e4426');
-      if (loaded) { R(wx - 6, C.y - 12, 6, 5, '#d6ccb8'); R(wx - 6, C.y - 12, 6, 1, '#f0e8d6'); R(wx + 1, C.y - 11, 6, 4, '#c9c0aa'); R(wx + 1, C.y - 11, 6, 1, '#e4dcc8'); R(wx - 3, C.y - 16, 6, 4, '#d6ccb8'); R(wx - 3, C.y - 16, 6, 1, '#f0e8d6'); }
-      for (const ox of [-6, 3]) { R(wx + ox, C.y - 3, 5, 5, '#3a2a1c'); R(wx + ox + 1, C.y - 2, 3, 3, '#8a6a3a'); R(wx + ox + 2, C.y - 1, 1, 1, '#3a2a1c'); const q = (((d > 0 ? 1 : -1) * (rollOf(C) + (ox > 0 ? 1 : 0))) % 4 + 4) % 4, sp = [[2, 1], [3, 2], [2, 3], [1, 2]][q]; R(wx + ox + sp[0], C.y - 3 + sp[1], 1, 1, '#b89a5e'); } }, 20);      // (its wheels: bigger than a cart's, with the same pale spoke going round as they roll)
-      row.link(-17, wx + d * 9, C.y - 5, 0, C.x - d * 4, C.y - 5, '#5e4426');
-      row.part(0, () => beast(C.x, C.y, '#8a6444', d, true, gait), 12);
-      row.part(10, () => { if (!struck) man(C.x + d * 10, C.y + 1, C.face, C.moving, '#8a7a5a'); else { R(C.x + d * 9, C.y - 3, 4, 3, '#8a7a5a'); R(C.x + d * 9, C.y - 6, 3, 3, '#d9a57c'); } }, 20); row.draw();      // on strike, the carter sits by his ox
-      }
+    if (shown(C.x, C.y, 44)) {
+      provAt(C.x, C.y, 8).lamp = C.moving ? 10 : 0;
+      provDeliveryCart(ctx, T, R, C, 'stone', struck);
+    }
   }
-  // ---- fish in a handcart, huts to salt pans; fewer loads when half the boats are drawn up
-  if (W.fish) {
-    const C = giveWay(tradeAt('fish', T));
-    if (shown(C.x, C.y)) { provAt(C.x, C.y, 8); const d = C.dir, loaded = C.leg === 1 || C.leg === 2, cx = C.x + d * 7;
-      const row = rowC(C); row.part(7, () => { R(cx - 5, C.y + 1, 11, 2, 'rgba(0,0,0,.22)'); R(cx - 4, C.y - 6, 9, 4, '#8a6a3a'); R(cx - 4, C.y - 7, 9, 1, '#a8834a'); cartWheel(R, cx - 1, C.y - 3, rollOf(C), d); R(cx - d * 5, C.y - 6, -d * 4, 1, '#6b4f2c');
-      if (loaded) { R(cx - 3, C.y - 9, 7, 3, '#b8c6d0'); R(cx - 2, C.y - 9, 2, 1, '#e6f0f6'); R(cx + 1, C.y - 8, 2, 1, '#8fa2b0'); if (Math.sin(T * 3) > 0.8) R(cx + 2, C.y - 10, 1, 1, '#ffffff'); } }, 14);
-      row.part(-3, () => man(C.x - d * 3, C.y + 1, C.face, C.moving, '#4a6a8a'), 20); row.draw();
-      }
-  }
-  // ---- salt fish on a mule, salt pans to the town gate
-  if (W.salt) {
-    const C = giveWay(tradeAt('salt', T));
-    if (shown(C.x, C.y)) { const lead = provAt(C.x, C.y, 8); const gk = gateEnter(ctx, C.x, C.y); if (gk >= 0) { lead.lamp = !gk && C.moving ? 10 : 0; const d = C.dir, gait = gaitOf(C), step = gait >= 0 && (gait & 1) ? 1 : 0, loaded = C.leg === 1 || C.leg === 2, mx = C.x - d * 9;
-      const row = rowC(C); row.part(-9, () => { beast(mx, C.y, '#9a8a72', d, false, gait);
-      if (loaded) { R(mx - 3, C.y - 9, 7, 4, '#e8e2d2'); R(mx - 3, C.y - 9, 7, 1, '#fbf6ea'); R(mx - 3, C.y - 6, 7, 1, '#b8b0a0'); R(mx, C.y - 9, 1, 4, '#6b4f2c'); } else { R(mx - 2, C.y - 7, 5, 1, '#6b4f2c'); } }, 13);
-      row.part(0, () => man(C.x, C.y, C.face, C.moving, '#b8b0a0', '#5a4326'), 20); row.draw();
-      gateLeave(ctx, gk); } }
+  // Only goods for town go in at the gate. The watch takes its
+  // provisions up to the tower. The log goes no further than the burners.
+  for (const kind of ['fish', 'salt', 'coal', 'logs', 'jars', 'watch']) {
+    if (!W[kind]) continue;
+    const C = giveWay(tradeAt(kind, T));
+    if (!shown(C.x, C.y, 44)) continue;
+    const lead = provAt(C.x, C.y, 8), town = kind === 'salt' || kind === 'coal' || kind === 'jars';
+    const gk = town ? gateEnter(ctx, C.x, C.y) : 0;
+    if (gk < 0) continue;
+    if ((town || kind === 'watch') && C.moving && !gk) lead.lamp = 10;
+    if (kind === 'fish') provFishCart(ctx, T, R, C);
+    else if (kind === 'jars') provDeliveryCart(ctx, T, R, C, kind);
+    else provPackDelivery(ctx, T, R, C, kind);
+    if (town) gateLeave(ctx, gk);
   }
   // ---- the flock, out to the hill with the morning and home with the evening, the dog behind
   if (W.flock) {
@@ -10465,90 +10729,67 @@ function drawTrade(ctx, T, R, inView) {
     const d0 = st.d, sgn = st.sgn, moving = Math.abs(gap) > 0.5, grazing = d0 > W.flock.total - 3;
     if (d0 > 2) {
       const lead = wayAt(W.flock, d0), white = taleEnd('whitewolf') === 'dog';
-      if (shown(lead.x, lead.y)) {
-        const ahead = wayAt(W.flock, d0 + sgn * 6), dir = (ahead.x - lead.x) * 1 >= 0 ? 1 : -1, face = dir > 0 ? 'right' : 'left';
+      if (shown(lead.x, lead.y, 75)) {
+        const facing = at => {
+          const a = wayOn(W.flock, at - sgn * 6), b = wayOn(W.flock, at + sgn * 6);
+          return travelFace(b.x - a.x, b.y - a.y);
+        };
         for (let i = 0; i < 8; i++) {               // the sheep: strung out behind on the way, spread about when they are let graze
           const h1 = wildHash(i, 3, 2710), h2 = wildHash(3, i, 2711);
           let sx, sy;
           if (!grazing) { const at = wayAt(W.flock, d0 - sgn * (9 + i * 5)); sx = at.x + (h1 - 0.5) * 10; sy = at.y + (h2 - 0.5) * 8 + 2; }
           else { sx = lead.x + (h1 - 0.5) * 46 + Math.sin(T * 0.11 + i * 2) * 4; sy = lead.y + (h2 - 0.5) * 26 + 4; }
           { const shy = herdShy('sheep', sx, sy); if (shy) { sx += shy.x; sy += shy.y; } }
-          sx = Math.round(sx); sy = Math.round(sy); provAt(sx, sy, 5);
-          const bob = moving && Math.sin(T * 7 + i) > 0 ? 1 : 0, graze = !moving && Math.sin(T * 0.8 + i * 1.7) > 0.2 ? 1 : 0, sd = !grazing ? dir : (h1 > 0.5 ? 1 : -1);
-          R(sx - 2, sy + 1, 6, 1, 'rgba(0,0,0,.2)'); R(sx - 2, sy - 3 - bob, 5, 3, i === 5 ? '#8a7a66' : '#f1ead8'); R(sx - 1, sy - 4 - bob, 3, 1, i === 5 ? '#9a8a76' : '#fbf6ea');
-          R(sd > 0 ? sx + 3 : sx - 4, sy - 3 - bob + graze, 2, 2, '#3a322c'); R(sx - 1, sy, 1, 1, '#3a322c'); R(sx + 1, sy, 1, 1, '#3a322c');
+          sx = Math.round(sx); sy = Math.round(sy);
+          if (!shown(sx, sy)) continue;
+          provAt(sx, sy, 5);
+          const face = grazing ? (h1 > 0.5 ? 'right' : 'left') : facing(d0 - sgn * (9 + i * 5));
+          const graze = !moving && Math.sin(T * 0.8 + i * 1.7) > 0.2;
+          provFlockSheep(R, sx, sy, face, i === 5, moving ? (Math.floor(d0 * 0.9) + i) & 3 : -1, graze);
         }
         const sh = !grazing ? wayAt(W.flock, d0 + sgn * 9) : { x: lead.x + 26, y: lead.y - 6 };      // the shepherd goes in front, and stands off on his crook while they graze
-        provAt(Math.round(sh.x), Math.round(sh.y), 6); man(Math.round(sh.x), Math.round(sh.y), face, moving, '#8a6a4a', '#8a8a8a'); R(Math.round(sh.x) + dir * 4, Math.round(sh.y) - 15, 1, 15, '#6b4f2c'); R(Math.round(sh.x) + dir * 4, Math.round(sh.y) - 16, 2, 1, '#6b4f2c');
-        { const at = !grazing ? wayAt(W.flock, d0 - sgn * 54) : { x: lead.x - 28, y: lead.y + 8 }, wv = moving ? Math.sin(T * 2.2) * 8 : 0, gx = Math.round(at.x + wv * 0.4), gy = Math.round(at.y + wv), c = white ? '#f1ead8' : '#8a6a4a', run = moving && Math.sin(T * 9) > 0 ? 1 : 0, wag = Math.sin(T * 8) > 0 ? 1 : 0;      // the dog behind, working from side to side
-          provAt(gx, gy, 5); R(gx - 3, gy + 1, 7, 1, 'rgba(0,0,0,.2)'); R(gx - 3, gy - 3, 6 + (white ? 1 : 0), white ? 3 : 2, c); R(dir > 0 ? gx + 3 : gx - 5, gy - 5, 2, 3, c); R(dir > 0 ? gx - 4 : gx + 3, gy - 4 - wag, 1, 2, c);
-          R(gx - 2 + run, gy - 1, 1, 2, shade(c, 0.7)); R(gx + 2 - run, gy - 1, 1, 2, shade(c, 0.7)); if (!moving) R(dir > 0 ? gx + 4 : gx - 5, gy - 4, 1, 1, '#1c1310'); }
+        const x = Math.round(sh.x), y = Math.round(sh.y);
+        if (shown(x, y)) {
+          provAt(x, y, 6);
+          provTradeMan(ctx, R, T, x, y, grazing ? 'left' : facing(d0 + sgn * 9), moving ? Math.floor(d0 / 2.75) & 3 : -1,
+            '#865439', { hair: '#aaaa95', beard: true, carry: 'crook' });
+        }
+        const at = !grazing ? wayAt(W.flock, d0 - sgn * 54) : { x: lead.x - 28, y: lead.y + 8 };
+        const wv = moving ? Math.sin(T * 2.2) * 8 : 0, gx = Math.round(at.x + wv * 0.4), gy = Math.round(at.y + wv);
+        if (shown(gx, gy)) {
+          provAt(gx, gy, 5);
+          provFamilyDog(R, gx, gy, grazing ? 'right' : facing(d0 - sgn * 54), !white, moving ? Math.floor(T * 11) & 3 : -1);
+        }
       }
     }
-  }
-  // ---- charcoal for the town's hearths and forges, on a mule
-  if (W.coal) {
-    const C = giveWay(tradeAt('coal', T));
-    if (shown(C.x, C.y)) { const lead = provAt(C.x, C.y, 8); const gk = gateEnter(ctx, C.x, C.y); if (gk >= 0) { lead.lamp = !gk && C.moving ? 10 : 0; const d = C.dir, gait = gaitOf(C), step = gait >= 0 && (gait & 1) ? 1 : 0, loaded = C.leg === 1 || C.leg === 2, mx = C.x - d * 9;
-      const row = rowC(C); row.part(-9, () => { beast(mx, C.y, '#6f5a48', d, false, gait);
-      if (loaded) { R(mx - 4, C.y - 10, 4, 6, '#2a2420'); R(mx + 1, C.y - 10, 4, 6, '#2a2420'); R(mx - 4, C.y - 10, 4, 1, '#4a4038'); R(mx + 1, C.y - 10, 4, 1, '#4a4038'); R(mx - 3, C.y - 11, 2, 1, '#8a6a3a'); R(mx + 2, C.y - 11, 2, 1, '#8a6a3a'); } else R(mx - 2, C.y - 7, 5, 1, '#6b4f2c'); }, 13);
-      row.part(0, () => man(C.x, C.y, C.face, C.moving, '#4a4038', '#2a1c14'), 20); row.draw();
-      gateLeave(ctx, gk); } }
-  }
-  // ---- a log dragged in from the woodcutter's, to be stacked and burned
-  if (W.logs) {
-    const C = giveWay(tradeAt('logs', T));
-    if (shown(C.x, C.y)) { provAt(C.x, C.y, 8); const d = C.dir, gait = gaitOf(C), step = gait >= 0 && (gait & 1) ? 1 : 0, loaded = C.leg === 1, mx = C.x - d * 9;
-      const row = rowC(C); if (loaded) row.link(-9, mx - d * 4, C.y - 1, -24, mx - d * 10, C.y - 1, '#6b4f2c'); row.part(-24, () => { if (loaded) { const lx = mx - d * 15; R(lx - 6, C.y - 2, 12, 3, '#7a5a34'); R(lx - 6, C.y - 2, 12, 1, '#94703f'); R(d > 0 ? lx - 6 : lx + 5, C.y - 2, 1, 3, '#d8c090'); R(lx - 6, C.y + 1, 13, 1, 'rgba(0,0,0,.2)'); if (C.moving && Math.sin(T * 9) > 0.4) R(lx - d * 8, C.y, 1, 1, '#c8b078'); } }, 8);
-      row.part(-9, () => beast(mx, C.y, '#8a6a4a', d, false, gait), 10);
-      row.part(0, () => { man(C.x, C.y, C.face, C.moving, '#6a5a3a', '#6a4a2a'); R(C.x - d * 4, C.y - 14, 1, 8, '#6b4f2c'); R(C.x - d * 4 - (d > 0 ? 2 : 0), C.y - 15, 3, 2, '#b8c0c8'); }, 20); row.draw();      // his axe over his shoulder
-      }
   }
   // ---- the vintage: pickers down from the vineyard houses with their baskets, for the month it lasts
   if (isVintage()) (W.pick || []).forEach((way, wi) => { for (let k = 0; k < 2; k++) {
     const C = giveWay(shuttleAt(way, T, 9, 6, 0.2 + wi * 0.31 + k * 0.5));
     if (!shown(C.x, C.y)) continue;
-    const d = C.dir, full = C.leg === 1 || C.leg === 2;
     provAt(C.x, C.y, 8);
-    man(C.x, C.y, C.face, C.moving, k ? '#8a4a6a' : '#7a7a4a', k ? '#3a2a1c' : '#6a4a2a');
-    R(C.x - d * 4 - 2, C.y - 15, 5, 4, '#b89a5a'); R(C.x - d * 4 - 2, C.y - 15, 5, 1, '#d0b46e'); if (full) { R(C.x - d * 4 - 2, C.y - 17, 5, 2, '#6a2a6a'); R(C.x - d * 4 - 1, C.y - 18, 2, 1, '#8a4a8a'); R(C.x - d * 4 + 1, C.y - 17, 1, 1, '#4a8a3a'); }      // the basket on the shoulder, heaped going down and empty coming back
+    const B = provTradeMan(ctx, R, T, C.x, C.y, C.face, C.moving ? Math.floor(C.run / 2.75) & 3 : -1,
+      k ? '#963d60' : '#69703a', { long: !!k, stripe: '#ffc060' });
+    provVintageBasket(B, C.leg === 1 || C.leg === 2);
   } });
-  // ---- wine for the town, in jars bedded in straw
-  if (W.jars) {
-    const C = giveWay(tradeAt('jars', T));
-    if (shown(C.x, C.y)) { const lead = provAt(C.x, C.y, 8); const gk = gateEnter(ctx, C.x, C.y); if (gk >= 0) { lead.lamp = !gk && C.moving ? 10 : 0; const d = C.dir, gait = gaitOf(C), step = gait >= 0 && (gait & 1) ? 1 : 0, loaded = C.leg === 1 || C.leg === 2, cx = C.x - d * 14;
-      const row = rowC(C); row.part(-14, () => { R(cx - 7, C.y + 1, 15, 2, 'rgba(0,0,0,.25)'); R(cx - 6, C.y - 6, 12, 5, '#8a6a3a'); R(cx - 6, C.y - 7, 12, 1, '#a8834a'); R(cx - 6, C.y - 2, 12, 1, '#6b4f2c');
-      if (loaded) { R(cx - 5, C.y - 8, 10, 2, '#d9c070'); for (let q = 0; q < 3; q++) { const jx = cx - 5 + q * 4; R(jx, C.y - 12, 3, 5, '#b8703c'); R(jx + 1, C.y - 14, 1, 2, '#b8703c'); R(jx, C.y - 12, 1, 5, '#d08a54'); R(jx + 1, C.y - 15, 1, 1, '#6b4f2c'); } }
-      for (const ox of [-5, 2]) cartWheel(R, cx + ox, C.y - 2, rollOf(C) + (ox > 0 ? 2 : 0), d); }, 18);
-      row.link(-14, cx + d * 6, C.y - 5, 0, C.x - d * 3, C.y - 5, '#6b4f2c'); row.part(0, () => beast(C.x, C.y, '#9a8a72', d, false, gait), 10);
-      row.part(8, () => man(C.x + d * 8, C.y + 1, C.face, C.moving, '#7a4a6a'), 20); row.draw();
-      gateLeave(ctx, gk); } }
-  }
-  // ---- the watch: a supply mule to the tower, and every third day the relief out in the morning and the old watch home after noon
-  if (W.watch) {
-    { const C = giveWay(tradeAt('watch', T));
-      if (shown(C.x, C.y)) { provAt(C.x, C.y, 8); const d = C.dir, gait = gaitOf(C), step = gait >= 0 && (gait & 1) ? 1 : 0, loaded = C.leg === 1 || C.leg === 2, mx = C.x - d * 9;
-        const row = rowC(C); row.part(-9, () => { beast(mx, C.y, '#8a6a4a', d, false, gait);
-        if (loaded) { R(mx - 4, C.y - 9, 4, 4, '#b8703c'); R(mx + 1, C.y - 9, 4, 4, '#c9a763'); R(mx - 4, C.y - 9, 9, 1, '#3a2a1c'); } else R(mx - 2, C.y - 7, 5, 1, '#a8261c'); }, 13);
-        row.part(0, () => man(C.x, C.y, C.face, C.moving, '#8a3a2a', '#2a1c14'), 20); row.draw();
-        } }
-    if (watchRelief()) {
-      const u = dayPart(), e = taleEnd('watch'), n = e === 'gone' || e === 'oath' ? 1 : 2;      // one man short, if Rufio never came back to it
-      // Where the hour would have them on the road, and where they have got to: they march at a walk (FLOCK_PACE, the pace of
-      // a band on its round) however fast the day goes by, and are seen only while they are on the way.
-      const total = W.watch.total, want = u < 0.08 ? 0 : u < 0.46 ? (u - 0.08) / 0.38 * total : u < 0.54 ? total : u < 0.92 ? (1 - (u - 0.54) / 0.38) * total : 0;
-      const st = prov.relief && prov.relief.day === G.day ? prov.relief : (prov.relief = { day: G.day, d: want, t: T, sgn: 1 }), wdt = clamp(T - st.t, 0, 0.25), gap = want - st.d;
-      st.t = T; if (Math.abs(gap) > 0.5) { st.sgn = gap > 0 ? 1 : -1; st.d += clamp(gap, -FLOCK_PACE * wdt, FLOCK_PACE * wdt); }
-      const f = st.d > 3 && st.d < total - 3 ? st.d / total : -1;
-      if (f >= 0) { const sgn = st.sgn, onRoad = Math.abs(gap) > 0.5;
-        for (let k = 0; k < n; k++) {
-          const d0 = clamp(f * W.watch.total - sgn * k * 9, 0, W.watch.total), at = wayAt(W.watch, d0), on = wayAt(W.watch, d0 + sgn * 5), dx = on.x - at.x, dy = on.y - at.y, x = Math.round(at.x), y = Math.round(at.y) + (k % 2);
-          if (!shown(x, y)) continue;
-          const face = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 'right' : 'left') : (dy >= 0 ? 'down' : 'up'), d = dx >= 0 ? 1 : -1;
-          provAt(x, y, 8); man(x, y, face, onRoad, '#a8261c', '#2a1c14');
-          R(x + d * 4, y - 21, 1, 17, '#6b4f2c'); R(x + d * 4, y - 23, 1, 2, '#c1c7cc'); R(x - d * 4 - 1, y - 13, 3, 7, '#8a2a20'); R(x - d * 4, y - 11, 1, 2, '#c9a21e'); R(x - 1, y - 20, 3, 1, '#c1c7cc');      // spear, shield and helmet
-        } }
-    }
+  // The relief goes out in the morning and the old watch comes home after noon.
+  if (W.watch && watchRelief()) {
+    const u = dayPart(), e = taleEnd('watch'), n = e === 'gone' || e === 'oath' ? 1 : 2;      // one man short, if Rufio never came back to it
+    // Where the hour would have them on the road, and where they have got to: they march at a walk (FLOCK_PACE, the pace of
+    // a band on its round) however fast the day goes by, and are seen only while they are on the way.
+    const total = W.watch.total, want = u < 0.08 ? 0 : u < 0.46 ? (u - 0.08) / 0.38 * total : u < 0.54 ? total : u < 0.92 ? (1 - (u - 0.54) / 0.38) * total : 0;
+    const st = prov.relief && prov.relief.day === G.day ? prov.relief : (prov.relief = { day: G.day, d: want, t: T, sgn: 1 }), wdt = clamp(T - st.t, 0, 0.25), gap = want - st.d;
+    st.t = T; if (Math.abs(gap) > 0.5) { st.sgn = gap > 0 ? 1 : -1; st.d += clamp(gap, -FLOCK_PACE * wdt, FLOCK_PACE * wdt); }
+    const f = st.d > 3 && st.d < total - 3 ? st.d / total : -1;
+    if (f >= 0) { const sgn = st.sgn, onRoad = Math.abs(gap) > 0.5;
+      for (let k = 0; k < n; k++) {
+        const d0 = clamp(f * W.watch.total - sgn * k * 19, 0, W.watch.total), at = wayAt(W.watch, d0), on = wayAt(W.watch, d0 + sgn * 5), dx = on.x - at.x, dy = on.y - at.y, x = Math.round(at.x), y = Math.round(at.y) + (k % 2);
+        if (!shown(x, y)) continue;
+        const face = travelFace(dx, dy), step = onRoad ? Math.floor(d0 / 2.75) & 3 : -1;
+        provAt(x, y, 8);
+        const man = (ox, oy, tunic, hair, o) => provMan(ctx, x + ox, y + oy, { t: T, moving: onRoad, tunic, hair, ...o });
+        provRoadSoldier(R, man, { x, y }, 0, face, false, step);
+      } }
   }
   // ---- the ferry: over and back all day; and tied up when the bell story says it is
   if (W.ferry) {
@@ -10570,25 +10811,26 @@ function drawTrade(ctx, T, R, inView) {
     for (let q = 0; q < 14; q++) { const sp = 26 + (q % 4) * 5, back = q % 2, f = ((T * sp + q * 97) % W.bees.total) / W.bees.total, at = wayAt(W.bees, (back ? 1 - f : f) * W.bees.total);
       const x = Math.round(at.x + Math.sin(T * 5 + q * 1.9) * 3 + (q % 3 - 1) * 5), y = Math.round(at.y + Math.cos(T * 6.3 + q * 2.3) * 3 + ((q >> 1) % 3 - 1) * 4);
       if (!inView(x, y, 6) || !wildSeen(x, y)) continue;
-      R(x, y, 1, 1, q % 3 ? '#2a1c14' : '#e8c040'); if (Math.sin(T * 30 + q) > 0) R(x, y - 1, 1, 1, 'rgba(255,255,255,.5)'); }
+      R(x - 1, y, 3, 1, '#382019'); R(x, y, 1, 1, '#ffbf25');
+      R(x + (back ? 1 : -1), y - 1, 1, 1, 'rgba(255,249,208,.85)');
+      if (Math.sin(T * 30 + q) > 0) R(x + (back ? -1 : 1), y - 1, 1, 1, '#fffae3');
+    }
   }
   // ---- and, where it ended in a supper, the vintner himself going over in the evening with a jar
   if (W.court && taleEnd('vintner') === 'supper') { const u = dayPart(), f = (u - 0.62) / 0.3;
     if (f > 0 && f < 1) { const d0 = f * W.court.total, at = wayAt(W.court, d0), on = wayAt(W.court, d0 + 5), dx = on.x - at.x, dy = on.y - at.y, x = Math.round(at.x), y = Math.round(at.y);
-      if (shown(x, y)) { const face = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 'right' : 'left') : (dy >= 0 ? 'down' : 'up'), d = dx >= 0 ? 1 : -1; provAt(x, y, 8); man(x, y, face, true, '#f4f0e4', '#5a4326'); R(x + d * 4, y - 9, 2, 4, '#8a4a3a'); R(x + d * 4, y - 10, 2, 1, '#b8703c'); } } }
+      if (shown(x, y)) {
+        provAt(x, y, 8);
+        provTradeMan(ctx, R, T, x, y, travelFace(dx, dy), Math.floor(d0 / 2.75) & 3, '#f4f0e4', { carry: 'jar', hair: '#5a4326', stripe: '#89315d' });
+      }
+    }
+  }
   // ---- the hunters: out with spears and dogs, home with a deer on a pole
   if (W.hunt) {
     const C = giveWay(shuttleAt(W.hunt, T, 12, 22, 0.35));
-    if (shown(C.x, C.y) && C.leg !== 2) {      // in the wood, they are not to be seen
-      const d = C.dir, home = C.leg === 3, gait = gaitOf(C), step = gait >= 0 && (gait & 1) ? 1 : 0;
-      const dog = (gx, gy, c) => { R(gx - 3, gy + 1, 6, 1, 'rgba(0,0,0,.2)'); R(gx - 2, gy - 3, 5, 2, c); R(d > 0 ? gx + 3 : gx - 4, gy - 4, 2, 2, c); R(d > 0 ? gx - 3 : gx + 3, gy - 4, 1, 2, c); R(gx - 2 + step, gy - 1, 1, 2, shade(c, 0.7)); R(gx + 2 - step, gy - 1, 1, 2, shade(c, 0.7)); };
-      const a = { x: C.x, y: C.y }, b = { x: C.x - d * 12, y: C.y + 1 };
+    if (shown(C.x, C.y, 86) && C.leg !== 2) {      // in the wood, they are not to be seen
       provAt(C.x, C.y, 8);
-      const row = rowC(C);
-      if (home) row.link(-12, b.x, C.y - 13, 0, a.x, C.y - 13, '#6b4f2c').part(-6, () => { const mx = Math.round((a.x + b.x) / 2); R(mx - 4, C.y - 12, 8, 4, '#a8703c'); R(mx - 4, C.y - 9, 8, 1, '#8a5a2c'); R(mx - 3, C.y - 14, 1, 2, '#a8703c'); R(mx + 2, C.y - 14, 1, 2, '#a8703c'); R(d > 0 ? mx - 6 : mx + 4, C.y - 11, 2, 3, '#a8703c'); R(d > 0 ? mx - 7 : mx + 5, C.y - 13, 1, 2, '#d8c8a0'); }, 8);      // the deer, slung by its feet
-      row.part(-12, () => { man(b.x, b.y, C.face, C.moving, '#5a6a3a', '#6a4a2a'); if (!home) { R(b.x - d * 3, b.y - 16, 1, 9, '#6b4f2c'); R(b.x - d * 4, b.y - 15, 1, 7, '#c9b890'); } }, 20);      // a bow
-      row.part(0, () => { man(a.x, a.y, C.face, C.moving, '#6a5a3a', '#2a1c14'); if (!home) { R(a.x + d * 4, a.y - 20, 1, 16, '#6b4f2c'); R(a.x + d * 4, a.y - 22, 1, 2, '#c1c7cc'); } }, 20);      // a boar-spear
-      const o1 = home ? -26 : 14, o2 = home ? -32 : 20; row.part(o1, () => dog(C.x + d * o1, C.y + 3, '#8a6a4a'), 6); row.part(o2, () => dog(C.x + d * o2, C.y - 2, '#3a2e24'), 6); row.draw();
+      provHunt(ctx, T, R, C);
     }
   }
   // ---- the marsh people's punts, poled between the huts and the peat
@@ -10608,26 +10850,13 @@ function drawTrade(ctx, T, R, inView) {
       const hv = q => wildHash(wi * 23 + j, q, 2950), kind = Math.floor(hv(1) * 4), speed = kind === 0 ? 1.1 : kind === 1 ? 0.9 : 1.5;
       const along = (T * speed + hv(2) * len) % len, idx = townEnd === 0 ? len - along : along, i0 = clamp(Math.floor(idx), 0, len - 1), fr = idx - i0, a = way[i0], b = way[i0 + 1];
       const x = Math.round(a[0] + (b[0] - a[0]) * fr), y = Math.round(a[1] + (b[1] - a[1]) * fr);
-      if (!shown(x, y)) continue;
+      if (!shown(x, y, 70)) continue;
       const lead = provAt(x, y, 8);
       const gk = gateEnter(ctx, x, y); if (gk < 0) continue;
       if (!gk) lead.lamp = 10;
-      const sg = townEnd === 0 ? -1 : 1, dx = (b[0] - a[0]) * sg, dy = (b[1] - a[1]) * sg, face = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 'right' : 'left') : (dy >= 0 ? 'down' : 'up'), d = face === 'left' ? -1 : 1, ML = lineOf(way), far = ML.len[i0] + (ML.len[i0 + 1] - ML.len[i0]) * fr, gait = Math.floor(far * 0.9) & 3, step = gait & 1, roll = Math.floor(sg * far / 2.2), row = (tface = face, rowOf(ctx, d, face, off => wayOn(ML, far + sg * off)));
-      if (kind === 0) {                             // a cart of stuff to sell, under a cloth
-        const cx = x - d * 12, cloth = ['#b93a2e', '#2f6db8', '#c9b25a', '#5a8a4a'][Math.floor(hv(3) * 4)];
-        row.link(-12, cx + d * 5, y - 4, 0, x - d * 3, y - 4, '#6b4f2c');
-        row.part(-12, () => { R(cx - 6, y + 1, 13, 2, 'rgba(0,0,0,.25)'); R(cx - 5, y - 6, 10, 5, '#8a6a3a'); R(cx - 5, y - 7, 10, 1, '#a8834a'); R(cx - 4, y - 11, 8, 4, cloth); R(cx - 4, y - 11, 8, 1, shade(cloth, 1.25)); cartWheel(R, cx - 4, y - 2, roll, d); cartWheel(R, cx + 1, y - 2, roll + 2, d); }, 16);
-        row.part(0, () => beast(x, y, hv(4) > 0.5 ? '#8a6a4a' : '#6f5a48', d, false, gait), 10); row.part(8, () => man(x + d * 8, y + 1, face, true, hv(5) > 0.5 ? '#7a6a4a' : '#8a4a3a'), 20);
-      } else if (kind === 1) {                      // a drover, and what he means to sell on the hoof
-        row.part(-4, () => { man(x - d * 4, y, face, true, '#8a6a4a', '#6a4a2a'); R(x - d * 8, y - 13, 1, 13, '#6b4f2c'); }, 20);
-        for (let q = 0; q < 3; q++) row.part(8 + q * 10, () => beast(x + d * (8 + q * 10), y + (q % 2) * 3, ['#e8e2d2', '#8a6444', '#3a2e24'][Math.floor(hv(6 + q) * 3)], d, hv(9) > 0.5, (gait + q) & 3), 10);
-      } else if (kind === 2) {                      // a woman with a basket on her head, and a child
-        man(x, y, face, true, ['#b8703c', '#8a2a6a', '#3f7a5a'][Math.floor(hv(3) * 3)], '#2a1c14', true); R(x - 2, y - 22, 5, 3, '#c9a763'); R(x - 2, y - 22, 5, 1, '#e0c488'); R(x - 1, y - 23, 3, 1, ['#d8382a', '#e8c040', '#55803a'][Math.floor(hv(4) * 3)]);
-        row.part(-7, () => { R(x - d * 7 - 1, y - 7, 2, 2, '#d9a57c'); R(x - d * 7 - 1, y - 5, 2, 3, '#c9b25a'); R(x - d * 7 - 1 + step, y - 2, 1, 2, '#3a2a1c'); }, 22);
-      } else {                                      // a man with fowls slung on a stick
-        man(x, y, face, true, '#6a5a3a', '#3a2a1c'); R(x - 5, y - 15, 11, 1, '#6b4f2c'); for (const ox of [-5, 4]) { R(x + ox, y - 14, 2, 4, '#f1ead8'); R(x + ox, y - 10, 1, 1, '#c23b2e'); }
-      }
-      row.draw();
+      const sg = townEnd === 0 ? -1 : 1, ML = lineOf(way), far = ML.len[i0] + (ML.len[i0 + 1] - ML.len[i0]) * fr;
+      const alongRoad = off => wayOn(ML, far + sg * off), face = provTradeFace({ along: alongRoad }, 0);
+      provMarket(ctx, T, R, { x, y, face, dir: face === 'left' ? -1 : 1, moving: true, run: sg * far, along: alongRoad }, kind, hv);
       gateLeave(ctx, gk);
     }
   });
@@ -16088,7 +16317,11 @@ function provTracks(ctx, R, inView) {
 // seconds more and goes, as he drives back over it.
 const RUT_REACH = 84, RUT_FADE = 9;
 const OX_GAUGE = 5;
-const RUT_ROW = { cart: [[-14, 18], [0, 14], [12, 20]], oxwagon: [[-24, 29], [0, 29], [18, 21]], mill: [[-12, 18], [0, 10], [8, 20]], stone: [[-17, 20], [0, 12], [10, 20]], fish: [[7, 14], [-3, 20]], jars: [[-14, 18], [0, 10], [8, 20]] };      // the row each wheeled thing goes in, as drawTraffic, drawMillCart and drawTrade set it out (how far ahead of the leader, how tall), the wheels first
+const DELIVERY_ROW = [[-18, 29], [0, 17], [14, 24]];
+const RUT_ROW = {
+  cart: [[-14, 18], [0, 14], [12, 20]], oxwagon: [[-24, 29], [0, 29], [18, 21]],
+  mill: DELIVERY_ROW, stone: DELIVERY_ROW, fish: [[9, 18], [-5, 23]], jars: DELIVERY_ROW
+};      // The wheels come first, with each part's distance ahead and height as it is painted.
 function provRuts(ctx, T, R, inView) {
   const white = prov.white || 0; if (!(white > 0.2)) return;
   const deep = Math.min(1, white * 1.6) * 0.75;
@@ -16109,11 +16342,11 @@ function provRuts(ctx, T, R, inView) {
   // hour has him on his own way: the stone wagon unless the kiln is on strike and it has stood so long that the snow
   // has covered what it left, the fish cart that is pushed and so goes before the man, the wine cart, the mules and
   // their men, and the log, which is dragged, and ploughs a furrow while there is a log.
-  { const M = millCartAt(T); if (M) rutTrail(ctx, R, inView, deep, M, M.since, M.total, MILL_CART.speed * 10, { row: RUT_ROW.mill }); }
+  { const M = millCartAt(T); if (M) rutTrail(ctx, R, inView, deep, M, M.since, M.total, MILL_CART.speed * 10, { row: RUT_ROW.mill, gauge: OX_GAUGE }); }
   const TW = tradeWays();
   for (const k in TRADE_RUN) {
     if (!TW[k] || (k === 'stone' && kilnState() !== 'burning')) continue;
-    const C = tradeAt(k, T), o = RUT_ROW[k] ? { row: RUT_ROW[k], gauge: k === 'fish' ? 2 : 3 } : { many: true, drag: k !== 'logs' ? 0 : C.leg === 1 || C.leg === 2 ? -1 : C.leg === 3 ? 1 : 0 };
+    const C = tradeAt(k, T), o = RUT_ROW[k] ? { row: RUT_ROW[k], gauge: k === 'fish' ? 2 : OX_GAUGE } : { many: true, drag: k !== 'logs' ? 0 : C.leg === 1 || C.leg === 2 ? -1 : C.leg === 3 ? 1 : 0 };
     rutTrail(ctx, R, inView, deep, C, C.leg === 1 ? C.d : C.leg === 3 ? TW[k].total - C.d : 1e9, TW[k].total, TRADE_RUN[k][0], o);
   }
   // And the flock, on its own way between the fold and the hill (drawTrade keeps how far it has got, prov.flock):
@@ -16159,7 +16392,7 @@ function rutTrail(ctx, R, inView, deep, C, since, total, sp, o) {
       provPrint(R, x + px * 2 * side, y + py * 2 * side, py, -px, col, o.hoof || o.wide);
       if (step % 3 === 0) provTrackDot(R, x - px * 2 * side, y - py * 2 * side, col);
       if (o.wide) { provTrackDot(R, x - px * 4 * side, y - py * 4 * side, col); if (step % 2 === 0) provTrackDot(R, x + px * 5 * side, y + py * 5 * side, col); }
-      if (o.drag && (o.drag < 0 ? off <= -24 : off > 0)) for (const half of [0, 0.5]) provTrackDot(R, x - dx * half, y - dy * half, col);
+      if (o.drag && (o.drag < 0 ? off <= -28 : off > 0)) for (const half of [0, 0.5]) provTrackDot(R, x - dx * half, y - dy * half, col);
     }
     else if (step % 2 === 0) {
       const foot = step % 4 ? 1 : -1;

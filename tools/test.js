@@ -6760,6 +6760,132 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Trade journeys: carts, livestock, fruit and fowls come to market for the games', () => drawingGame()(function () {
+  newGame();
+  G.field = { x: 1600, y: 1600 };
+  wildMap().fog.fill(255);
+  prov.trade = {};
+  prov.ways = Array.from({ length: 8 }, (_, j) => Array.from({ length: 65 }, (_, i) => [505 + i * 10, 505 + 20 * j]));
+  const market = provMarket, games = daysToGames;
+  const at = days => {
+    const stalls = new Set(), colours = new Set();
+    daysToGames = () => days;
+    provMarket = (ctx, T, R, C, kind, hv) => {
+      stalls.add(kind);
+      market(ctx, T, R, C, kind, hv);
+    };
+    provRec.begin();
+    drawTrade(provRec.ctx, 9, (x, y, w, h, c) => colours.add(c), () => true);
+    if (stalls.size) for (const c of ['#ffe4a1', '#fff2ca', '#ffbf45', '#c6341d']) assert(colours.has(c), c);
+    return stalls.size;
+  };
+  try {
+    assert(!at(2) && at(1) === 4 && at(0) === 4);
+    wildMap().fog.fill(0);
+    assert(!at(0));
+  } finally { provMarket = market; daysToGames = games; }
+}));
+
+test('Trade journeys: five sacks off the cart at the mill and five back on in white', () => drawingGame()(function () {
+  newGame();
+  G.field = { x: 1600, y: 1600 };
+  prov.millWay = Array.from({ length: 61 }, (_, i) => [505 + i * 10, 705]);
+  const fog = wildMap().fog, wait = MILL_CART.wait, go = 60 / MILL_CART.speed;
+  const at = t => {
+    const dots = [], lamps = [], R = (x, y, w, h, c) => dots.push([x, y, c]);
+    provRec.begin();
+    drawMillCart(provRec.ctx, t, R, () => true);
+    provRec.lamps(g => lamps.push(g.lamp));
+    const colours = c => dots.filter(q => q[2] === c);
+    return [colours('#74411e').length, !!colours('#db9e34').length, !!colours('#e4dcca').length, lamps.join(), colours('#dfd3b0').join()];
+  };
+  fog.fill(255);
+  for (let i = 0; i <= 5; i++) {
+    assert(at(i * wait / 5)[0] === i);
+    const grain = at(go + wait * (1 + i / 10)), flour = at(go + wait * (1.5 + i / 10));
+    assert(grain[0] === 5 - i && grain[1] === (i < 5) && !grain[2]);
+    assert(flour[0] === i && flour[2] === (i > 0) && !flour[1]);
+  }
+  assert(!at(0)[3] && !at(go + wait * 1.5)[3]);
+  const t = wait + go / 2, C = millCartAt(t);
+  assert(at(t)[3] === '10' && at(t)[4] !== at(t + 0.4)[4]);
+  fog.fill(0);
+  assert(!at(t)[3] && !at(t)[0]);
+  const bit = Math.floor(C.y / WILD.FOG) * WILD.FW + Math.floor(C.x / WILD.FOG);
+  fog[bit >> 3] |= 1 << (bit & 7);
+  assert(at(t)[3] === '10' && !at(t)[0]);
+}));
+
+test('Trade journeys: each delivery unloads, the quarry stops on strike and the hunt vanishes into the wood', () => drawingGame()(function () {
+  newGame();
+  G.day = 10;
+  G.field = { x: 1600, y: 1600 };
+  wildMap().fog.fill(255);
+  const way = lineOf([[705, 705], [905, 705], [905, 505]]);
+  const look = (kind, leg) => {
+    prov.trade = { [kind]: way };
+    const [speed, wait, phase] = kind === 'hunt' ? [12, 22, 0.35] : TRADE_RUN[kind];
+    const go = way.total / speed, cycle = 2 * (wait + go);
+    const t = cycle * (1 - phase) + [wait / 2, wait + go / 2, go + wait * 1.5, 2 * wait + go * 1.5][leg];
+    const colours = new Set(), lamps = [];
+    provRec.begin();
+    drawTrade(provRec.ctx, t, (x, y, w, h, c) => {
+      assert(Number.isInteger(x) && Number.isInteger(y) && w > 0 && h > 0);
+      colours.add(c);
+    }, () => true);
+    provRec.lamps(g => lamps.push(g.lamp));
+    return { colours, lamp: lamps.join() };
+  };
+  for (const [k, c] of Object.entries({ stone: '#fff4db', fish: '#e8f3df', jars: '#ff9964', coal: '#75655c', salt: '#fff9e5', logs: '#e5aa58', watch: '#ff8750' })) {
+    for (let leg = 0; leg < 4; leg++) {
+      const { colours, lamp } = look(k, leg);
+      assert(colours.size > 5 && colours.has(c) === (leg === 1 || leg === 2 && k !== 'logs'), k + ' leg ' + leg);
+      assert(lamp === (leg % 2 && k !== 'logs' && k !== 'fish' ? '10' : ''));
+    }
+  }
+  wildMap().tales = { kiln: { step: 1 } };
+  const strike = look('stone', 1);
+  assert(!strike.lamp && !strike.colours.has('#fff4db') && strike.colours.has('#f3ca75'));
+  assert(look('hunt', 1).colours.has('#e5e5d7') && !look('hunt', 2).colours.size && look('hunt', 3).colours.has('#f7ce8d'));
+}));
+
+test('Trade journeys: the pickers, bees, shepherd, vintner and relief keep their days and hours', () => drawingGame()(function () {
+  newGame();
+  G.field = { x: 1600, y: 1600 };
+  wildMap().fog.fill(255);
+  const way = lineOf([[705, 705], [1105, 705]]);
+  const count = (kind, colour, day, u) => {
+    G.day = day;
+    G.field.march = marchDay() * u;
+    prov.trade = { [kind]: kind === 'pick' ? [way] : way };
+    prov.flock = prov.relief = null;
+    let n = 0;
+    provRec.begin();
+    drawTrade(provRec.ctx, 7, (x, y, w, h, c) => { if (c === colour) n++; }, () => true);
+    return n;
+  };
+  const people = provMan;
+  let guards = 0, jars = 0;
+  try {
+    provMan = (ctx, x, y, o) => {
+      if (o.guard === 'road') guards++;
+      if (o.carry === 'jar') jars++;
+      people(ctx, x, y, o);
+    };
+    assert(count('pick', '#743316', 60, 0.4) === 2 && !count('pick', '#743316', 90, 0.4));
+    assert(count('bees', '#ffbf25', 2, 0.4) === 14 && !count('bees', '#ffbf25', 2, 0.95));
+    assert(count('flock', '#efddbb', 2, 0.5) === 14 && !count('flock', '#efddbb', 2, 0.01));
+    assert(count('flock', '#a86432', 2, 0.5));
+    count('watch', '', 2, 0.3); count('court', '', 2, 0.75);
+    assert(!guards && !jars);
+    count('watch', '', 3, 0.3);
+    assert(guards === 2);
+    wildMap().tales = { watch: { done: true, end: 'gone' }, vintner: { done: true, end: 'supper' }, whitewolf: { done: true, end: 'dog' } };
+    count('watch', '', 6, 0.7); count('court', '', 6, 0.75); count('court', '', 6, 0.2);
+    assert(guards === 3 && jars === 1 && !count('flock', '#a86432', 6, 0.5));
+  } finally { provMan = people; }
+}));
+
 test('Road family: the dog trots, turns his muzzle and wags the white end of his tail', () => drawingGame()(function () {
   const paint = (face, step, brown) => {
     const dots = new Map();
