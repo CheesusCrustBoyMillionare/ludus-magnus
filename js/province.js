@@ -9901,6 +9901,53 @@ function provRoadMules(row, C, R, hv, man) {
   });
 }
 
+// The sticks stand on a sling over his shoulder. The cut ends and the
+// bark are the colours of the wood in the timber yard.
+function provRoadWoodman(R, C, hv, man) {
+  const side = C.face === 'left' || C.face === 'right', back = C.face === 'up';
+  const d = C.face === 'left' || back ? -1 : 1;
+  const step = C.moving ? Math.floor(wentOf(C) / 2.75) & 3 : -1, rise = step > 0 ? step & 1 : 0;
+  const B = (i, j, w, h, c) => R(C.x + (d > 0 ? i : 1 - i - w), C.y + j - rise, w, h, c);
+  const bark = '#492618', split = '#b56a34', end = '#ffe0a1', cord = '#efbc67', strap = '#70371d';
+  const sticks = () => {
+    const a = side ? -9 : -8;
+    B(a, -16, 7, 10, bark);
+    for (const [i, top] of [-18, -20, -17].entries()) {
+      const x = a + 3 * i;
+      B(x, top, 2, -6 - top, i === 1 ? '#74361c' : split);
+      B(x, top + 1, 1, -8 - top, i === 1 ? split : '#e99b4d');
+      B(x, top, 2, 1, end);
+    }
+    B(a - 1, -16, 2, 1, bark); B(a - 2, -18, 2, 2, split); B(a - 2, -19, 1, 1, end);
+    for (const j of [-14, -9]) {
+      B(a, j, 8, 2, strap); B(a, j, 8, 1, cord); B(a + 2, j, 1, 2, '#fff2b5');
+    }
+  };
+  if (!back) sticks();
+  man(0, 0, '#63723e', hv(3) > 0.5 ? '#a99c86' : '#42251c', { town: true, beard: true, hood: null, walk: (step + 0.25) * 1.5708 });
+  if (prov.rainy) {
+    B(-3, -16, 7, 2, '#305442'); B(-2, -17, 5, 1, '#8ab276');
+    B(-3, -14, 2, 5, '#233b32'); B(-4, -10, 8, 2, '#407057');
+    if (back) B(-3, -14, 7, 5, '#305442');
+    else if (!side) B(3, -14, 1, 5, '#233b32');
+  } else {
+    B(-3, -15, 7, 1, '#ba3924'); B(-3, -15, 2, 1, '#f67e39');
+  }
+  if (back) sticks();
+  else {
+    B(-4, -10, 3, 2, strap); B(-2, -9, 3, 2, '#ae6230');
+    B(1, -8, 1, 3, strap); B(-3, -9, 2, 3, '#e6a876'); B(1, -7, 1, 1, cord);
+  }
+  // He carries the axe close to the head. Its edge is turned out.
+  if (hv(4) > 0.5) {
+    const x = side && step === 0 ? 6 : 5;
+    const hand = -7 + (step === 0 ? d : step === 2 ? -d : 0);
+    B(x, hand - 4, 1, 9, bark); B(x, hand - 2, 1, 5, split);
+    B(x - 1, hand - 4, 5, 2, '#37424f'); B(x + 1, hand - 3, 3, 2, '#88a9b9');
+    B(x + 3, hand - 4, 1, 4, '#f2faff'); B(4, hand, x - 2, 2, '#e6a876');
+  }
+}
+
 function drawTraffic(ctx, T, R, inView) {
   const occ = provOccasion();
   (prov.ways || []).forEach((way, wi) => {
@@ -9926,7 +9973,7 @@ function drawTraffic(ctx, T, R, inView) {
       else if (kind === 'rider') provRoadRider(ctx, C, hv, T);
       else if (kind === 'litter') provRoadLitter(row, C, R, hv, man);
       else if (kind === 'mules') provRoadMules(row, C, R, hv, man);
-      else if (kind === 'woodman') { man(0, 0, '#6a5a3a', hv(3) > 0.5 ? '#8a8a8a' : '#3a2a1c'); R(x - d * 4 - 1, y - 17, 4, 7, '#6b4f2c'); R(x - d * 4 - 2, y - 18, 6, 1, '#8a6a3a'); R(x - d * 4, y - 16, 1, 6, '#8a6a3a'); R(x - d * 4 - 1, y - 14, 4, 1, '#c8b890'); if (hv(4) > 0.5) { R(x + d * 5, y - 9, 1, 6, '#6b4f2c'); R(x + d * 5, y - 10, 2, 2, '#b8c0c8'); } }      // a man under a load of sticks
+      else if (kind === 'woodman') provRoadWoodman(R, C, hv, man);
       else if (kind === 'oxwagon') { const wx = x - d * 20, load = hv(3); row.link(-20, wx + d * 8, y - 4, -6, x - d * 10, y - 4, '#5e4426'); row.part(-20, () => { R(wx - 9, y + 1, 19, 2, 'rgba(0,0,0,.25)'); R(wx - 8, y - 6, 16, 5, '#7a5a34'); R(wx - 8, y - 7, 16, 1, '#a8834a'); if (load > 0.6) { R(wx - 6, y - 12, 12, 5, '#d8d2c0'); R(wx - 6, y - 12, 12, 1, '#f0ece0'); R(wx + 4, y - 12, 2, 5, '#b8b0a0'); } else if (load > 0.3) for (let q = 0; q < 3; q++) { R(wx - 6 + q * 4, y - 11, 3, 4, '#8a5a34'); R(wx - 6 + q * 4, y - 10, 3, 1, '#3a2a1c'); } else { R(wx - 7, y - 11, 14, 4, '#d9c070'); R(wx - 5, y - 12, 10, 1, '#e6d088'); } for (const o of [-6, 3]) cartWheel(R, wx + o, y - 2, roll + (o > 0 ? 1 : 0), d); }, 16); row.part(-6, () => beast(x - d * 6, y, '#e8e2d2', true), 12); row.part(4, () => beast(x + d * 4, y + 1, hv(4) > 0.5 ? '#8a6a4a' : '#d8d0b8', true), 12); row.part(12, () => man(d * 12, 1, '#7a6a4a'), 20); }      // oxen, and a wagon of stone, wine or hay
       else if (kind === 'runner') { man(0, 0, hv(3) > 0.5 ? '#e8e2d2' : '#c9a21e', '#2a1c14'); R(x - d * 3, y - 10, 3, 3, '#6b4f2c'); R(x - d * 2, y - 13, 1, 3, '#6b4f2c'); }      // a runner with a satchel of letters
       else if (kind === 'family') { row.part(0, () => man(0, 0, ['#7a6a4a', '#5a6a8a', '#8a4a3a'][Math.floor(hv(3) * 3)]), 20); row.part(-8, () => { man(-d * 8, 1, ['#b8703c', '#8a2a6a', '#3f7a5a', '#c9b25a'][Math.floor(hv(4) * 4)], hv(5) > 0.5 ? '#6a4a2a' : '#2a1c14'); R(x - d * 8 - 2, y - 21, 5, 3, '#c9a763'); }, 23); const dg = x - d * 16; row.part(-16, () => { R(dg - 2, y + 3, 5, 1, 'rgba(0,0,0,.2)'); R(dg - 2, y, 4, 2, hv(6) > 0.5 ? '#8a6a4a' : '#e8e2d2'); R(d > 0 ? dg + 2 : dg - 3, y - 1, 2, 2, hv(6) > 0.5 ? '#8a6a4a' : '#e8e2d2'); R(dg - 2 + step, y + 2, 1, 1, '#2a1c14'); R(dg + 1, y + 2, 1, 1, '#2a1c14'); }, 6); }      // a man and a woman with a basket on her head, and their dog
