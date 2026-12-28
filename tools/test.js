@@ -15120,6 +15120,78 @@ test('The ring of stones: only Buccio left in peace stays, and sleeping puts the
   } finally { landSites = sites; }
 }));
 
+test('The watchtower: the parapet hides the men below the chest and the ladder reaches the high door', () => drawingGame()(function () {
+  for (const sun of [-1, 1]) for (const snow of [0, 1]) {
+    const roof = [], put = (x, y, w, h) => {
+      assert(w > 0 && h > 0);
+      for (let j = y; j < y + h; j++) {
+        if (!roof[j]) roof[j] = [];
+        for (let i = x; i < x + w; i++) roof[j][i] = true;
+      }
+    };
+    watchParapet(put, sun, snow);
+    for (let y = 43; y < 68; y++) for (let x = 284; x < 330; x++) assert(roof[y][x], 'a gap at ' + x + ',' + y);
+    assert(!roof[40][289] && !roof[40][325] && roof[40][306]);
+    assert(!!roof[34] === !!snow);
+    watchLadder(put);
+    for (let y = 103; y < 164; y++) assert(roof[y][300] && roof[y][311]);
+    for (let j = 0; j < 9; j++) assert(roof[121 + j * 5][306], 'missing rung ' + j);
+  }
+}));
+
+test('The watchtower: Rufio climbs down and walks over to the school, then retraces his steps', () => drawingGame()(function () {
+  const path = [], me = { x: 262 }, E = { P: (x, y, d, o) => path.push({ x, y, d, o }) };
+  for (let k = 0; k <= 420; k++) {
+    const u = k / 30;
+    E.T = 100 + u; watchReport(E, u, me);
+    const { x, y, d, o } = path[k];
+    assert(o.skin === TOWN_SKINS[2] && y >= 120 && y <= 166 && x >= 280 && x <= 306);
+    if (k) assert(Math.hypot(x - path[k - 1].x, y - path[k - 1].y) <= 2, 'jump at ' + u);
+    if (y < 166) assert(x === 306 && o.moving && x + o.hand[0] === 310 && x + o.far[0] === 300);
+    if (u >= 3 && u <= 11) assert(!o.moving && d === -1 && x === 280 && y === 166 && o.hand[0] === 12);
+  }
+  assert(path[0].y === 120 && path[420].y === 120);
+  for (let k = 0; k < 90; k++) assert(path[k].x === path[420 - k].x && path[k].y === path[420 - k].y);
+}));
+
+test('The watchtower: the basket burns above the bracket and the shed lamp stays clear of the horse', () => drawingGame()(function () {
+  for (const lit of [true, false]) {
+    const fires = [], glows = [], layers = [];
+    const E = { T: 1, snow: 0, stands() {}, R(x, y, w, h, c) { if (c === '#a66b3a' && w === 3 && h === 2) layers.push('brace'); },
+      flame(x, y) { fires.push([x, y]); }, fire() {}, glow(x, y) { glows.push([x, y]); },
+      animal(kind, x, y, d, o) { assert(kind === 'horse' && x === 381 && y === 163 && d === -1 && o.seed === 5); layers.push(kind); } };
+    watchStable(E, lit); watchBasket(E, lit);
+    assert(layers.includes('brace') && layers[layers.length - 1] === 'horse');
+    assert(fires.length === (lit ? 1 : 0) && glows.length === (lit ? 2 : 0));
+    if (lit) assert(fires[0][0] === 341 && fires[0][1] < 35 && glows[0][0] < 350 && glows[1][0] === 341);
+  }
+}));
+
+test('The watchtower: only a returned Rufio comes down to give the report, and only once per visit', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const M = wildMap(), sites = landSites, place = LAND_SCENES[WATCHTOWER.name], cv = document.createElement('canvas');
+  cv.width = 1180; cv.height = 380;
+  try {
+    landSites = () => [];
+    for (const end of ['back', 'gone', 'oath']) {
+      const sc = prov.scene = { name: WATCHTOWER.name, t0: 0, told: null };
+      M.tales = { watch: { step: 1, done: G.day, end } }; M.used = {};
+      const draw = t => {
+        drawPlace(cv, t, place.key);
+        const blocks = placeSolid[place.key], ground = blocks.map(b => b.slice(0, 4).join());
+        for (const box of ['282,148,332,164', '300,161,312,166', '350,148,410,166']) assert(ground.includes(box), box);
+        assert(ground.includes('276,163,284,168') === (end === 'back' && t === 8));
+        return blocks.filter(b => b[1] >= 60 && b[1] <= 62).length;
+      };
+      const heads = end === 'back' ? 2 : 1;
+      assert(draw(1) === heads);
+      M.used[WATCHTOWER.name] = G.day;
+      assert(draw(2) === 1 && draw(8) === 1 && draw(15) === 1 && draw(16) === heads);
+      assert(sc.askT === 2 && draw(30) === heads && sc.askT === 2);
+    }
+  } finally { landSites = sites; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();

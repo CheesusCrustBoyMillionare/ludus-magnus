@@ -8037,79 +8037,318 @@ LAND_SCENES[WATCHTOWER.name] = { key: 'land_watch', facts: watchFacts,
     out.push(landWayOut());
     return out;
   } };
+// The road going north winds between the folds of the hill. The pale ruts get further apart as they come down.
+function watchHill(R, grass, season, snow) {
+  const high = shade(grass, 1.2), turf = shade(grass, 1.07), shade1 = shade(grass, 0.88), shade2 = shade(grass, 0.74);
+  const tree = ['#4c7038', '#506431', '#8b582f', '#5b5c49'][season], crest = landWhite({ snow }, high);
+  R(0, 122, 590, 68, grass);
+  for (let x = 0; x < 590; x += 4) {
+    const y = 114 + Math.round(Math.sin(x * 0.011 + 1) * 6 + Math.sin(x * 0.04) * 2);
+    R(x, y, 4, 15, landWhite({ snow }, turf)); R(x, y, 4, 1, crest);
+    R(x, y + 10, 4, 5, y + 10 < 122 ? landWhite({ snow }, shade1) : shade1);
+    R(x, y + 14, 4, 1, y + 14 < 122 ? landWhite({ snow }, shade2) : shade2);
+    const h = 128 + Math.round(4 * Math.sin(x * 0.032));
+    R(x, h, 4, 7, turf); R(x, h, 4, 1, high); R(x, h + 7, 4, 3, shade1);
+    R(x, h + 8, 4, 1, shade2);
+  }
+  // Low woods over the far fields.
+  for (const [a, w] of [[0, 78], [166, 62], [379, 44], [513, 77]]) {
+    for (let j = 0; j < w; j += 3) {
+      const x = a + j, y = 116 + Math.round(Math.sin(x * 0.011 + 1) * 6 + Math.sin(x * 0.04) * 2), h = 2 + Math.floor(wildHash(x, 3, 650) * 6);
+      R(x, y - h, 4, h + 2, landWhite({ snow }, tree)); R(x + 1, y - h - 1, 2, 2, landWhite({ snow }, shade1));
+      R(x, y + 2, 4, 1, landWhite({ snow }, shade2));
+    }
+  }
+  for (let j = 0; j < 40; j++) {
+    const x = j * 79 % 580, y = 139 + j * 23 % 22;
+    R(x, y, j % 8 + 5, 1, j % 3 ? shade1 : turf); R(x + 3, y + 1, 3, 1, shade1);
+  }
+  for (let j = 0; j < 56; j++) {
+    const k = j / 55, w = 2 + Math.round(19 * k), y = 109 + j;
+    const x = Math.round(456 + Math.sin(k * 9) * 14 + k * 28 - k * k * 84);
+    const white = c => y < 122 ? landWhite({ snow }, c) : c;
+    R(x, y, w, 1, white('#b9a475')); R(x + 1, y, Math.max(1, w - 2), 1, white('#dfc797'));
+    if (w > 8) { R(x + 2, y, 2, 1, white('#b09b6b')); R(x + w - 4, y, 2, 1, white('#b09b6b')); }
+    if (w > 12 && j % 4) R(x + (w >> 1), y, 2, 1, shade1);
+  }
+}
+function watchYard(E, grass) {
+  const { R } = E;
+  landTurf(E, 164, grass, { flowers: false });
+  E.bare(() => {
+    landBlob(R, 306, 174, 90, 8, '#a49061');
+    for (let j = 0; j < 26; j++) {
+      const x = 406 - Math.round(j * 2.6 + j * j * 0.054), y = 164 + j, w = 24 + j * 2;
+      R(x - 3, y, w + 6, 1, '#a49061'); R(x, y, w, 1, '#c3ab7e');
+      R(x + 3, y, 4, 1, '#ad9563'); R(x + w - 8, y, 4, 1, '#af9866');
+      R(x + 5 + j * 7 % (w - 9), y, 3, 1, '#d5c093'); R(x + j * 13 % w, y, 2, 1, '#a79264');
+    }
+    landBlob(R, 310, 173, 80, 7, '#c3ab7e');
+    for (let i = 0; i < 64; i++) {
+      const x = 229 + i * 53 % 155, y = 168 + i * 31 % 11;
+      R(x, y, 2 + i % 4, 1, i % 3 ? '#a78e62' : '#dfc591');
+    }
+    landCast(E, 284, 162, 46, 114); landCast(E, 354, 164, 50, 34, 0.7);
+    R(222, 164, 176, 2, 'rgba(0,0,0,.16)'); R(281, 164, 53, 3, 'rgba(0,0,0,.19)');
+  });
+  E.wetOn(164); landSnow(E, 164, 26);
+}
+// The ring wall is broken at the foot of the ladder.
+function watchWall(E) {
+  const { R } = E;
+  E.stands(163, { deep: 15 });
+  for (let j = 0; j < 22; j++) {
+    if (j > 8 && j < 13) continue;
+    const x = 222 + j * 8, y = 149 + j % 2 + (j === 0 || j === 8 ? 2 : 0);
+    R(x, y, 8, 163 - y, '#63564c');
+    R(x, y + 2, 7, 4, j % 3 ? '#a79a80' : '#bcae8e');
+    R(x + 1, y + 6, 7, 4, '#897d69'); R(x, y, 8, 2, E.snow > 0.15 ? '#e5ebf3' : '#d6c6a5');
+    R(x + 1, 161, 4, 2, j % 2 ? '#6a7440' : '#515c38');
+  }
+  E.stands();
+}
+// The horse is painted between the wall of the shed and its front posts. The bridle hangs from a peg.
+function watchStable(E, lit) {
+  const { R, T } = E, oak = '#563321', edge = '#a66b3a', shadow = '#36231e';
+  E.stands(164, { deep: 16 });
+  R(352, 118, 56, 46, shadow);
+  for (let i = 0; i < 11; i++) {
+    const x = 352 + i * 5;
+    R(x, 122, 4, 40, i % 3 ? '#4e3223' : '#63432c'); R(x, 124, 1, 34, '#69482b');
+  }
+  R(352, 125, 56, 3, oak); R(352, 155, 56, 3, shadow); R(352, 160, 56, 4, '#876133');
+  for (let i = 0; i < 24; i++) R(353 + i * 29 % 51, 159 + i * 7 % 5, 2 + i % 3, 1, i % 2 ? '#c89643' : '#e4c074');
+  R(395, 126, 2, 9, '#a26331'); R(400, 126, 2, 9, '#ab6f38');
+  R(396, 134, 5, 2, '#d1a257'); R(394, 126, 8, 1, '#d79e59');
+  for (const x of [350, 407]) for (let j = 0; j < 8; j++) R(x + (x === 350 ? j : -j), 129 - j, 3, 2, edge);
+  E.animal('horse', 381, 163, -1, { c: '#8a6a4a', seed: 5, graze: Math.sin(T * 0.4) > 0.5 });
+  for (const x of [350, 407]) {
+    R(x, 119, 3, 45, oak); R(x, 121, 1, 38, edge);
+    R(x, 156, 3, 2, shadow); R(x, 160, 3, 4, '#665449');
+  }
+  R(345, 116, 70, 6, shadow); R(347, 117, 66, 2, edge);
+  for (let x = 348; x < 414; x += 7) { R(x, 119, 4, 4, oak); R(x, 119, 3, 2, '#ac7045'); }
+  for (let row = 0; row < 4; row++) {
+    const y = 103 + row * 4, x = 352 - row * 2;
+    R(x, y, 56 + row * 4, 5, '#783d29');
+    for (let i = 0; i < 14 + row; i++) {
+      const a = x + 4 * i;
+      R(a, y, 3, 4, i % 3 ? '#b95532' : '#c46d43'); R(a, y, 1, 4, '#de8651');
+      R(a + 1, y + 3, 2, 1, '#8c3926');
+    }
+  }
+  R(351, 102, 58, 3, '#933b28'); R(352, 102, 56, 1, '#f09556');
+  if (E.snow > 0.15) {
+    R(350, 102, 60, 5, '#eef3f9'); R(349, 107, 62, 3, '#cfdde9');
+    for (let i = 0; i < 8; i++) R(347 + i * 8, 110, 6, 2 + i % 3, '#dee9f1');
+  }
+  if (lit) { R(349, 122, 1, 3, shadow); R(347, 125, 5, 6, oak); R(348, 126, 3, 4, '#ffb53f'); R(349, 127, 1, 2, '#ffefd3'); E.glow(349, 128, 10); }
+  E.stands(164);
+  R(416, 156, 10, 8, oak); R(416, 157, 10, 3, edge); R(417, 161, 8, 2, '#8b5531');
+  for (let i = 0; i < 8; i++) {
+    const y = 151 + i * 5 % 4;
+    R(417 + i, y, 1, 157 - y, i % 2 ? '#b78846' : '#efd07b');
+  }
+  R(416, 156, 10, 1, '#e2ab62'); E.stands();
+}
+// The tower has alternating courses of squared stone, with two bands of red tile. The top three courses
+// are laid in front of the watch, hiding the men from the chest down whichever way they are turned.
+function watchStone(R, sun, first, last) {
+  const face = ['#baad97', '#c7bba4', '#b5ab98', '#bfb49e'], side = ['#817568', '#918477', '#8e8276', '#81786f'];
+  const lit = sun > 0 ? 284 : 318, dim = sun > 0 ? 318 : 284;
+  R(284, 50 + first * 6, 46, (last - first) * 6, '#6f6256');
+  for (let j = first; j < last; j++) {
+    const y = 50 + j * 6;
+    for (let x = 284, i = 0; x < 330; i++) {
+      const w = Math.min(330 - x, !i && j % 2 ? 6 : 11 + (i % 2)), k = Math.floor(wildHash(i, j, 157) * 4);
+      const dark = x >= dim && x < dim + 12 || x < dim && x + w > dim + 4;
+      R(x, y, w - 1, 5, (dark ? side : face)[k]);
+      R(x, y, w - 1, 1, dark ? '#ac9c86' : '#d9ccb0');
+      if (w > 6 && k % 2) R(x + 2, y + 3, k, 1, dark ? '#6c6056' : '#9f9382');
+      x += w;
+    }
+    R(lit + (sun > 0 ? 0 : 9), y, 3, 5, '#e2d2b2'); R(dim + (sun > 0 ? 9 : 0), y, 3, 5, '#655f5c');
+    if (j === 4 || j === 13) {
+      R(283, y, 48, 4, '#763a2b'); R(284, y, 46, 1, '#cc7d4c'); R(284, y + 2, 46, 1, '#ad5438');
+    }
+  }
+}
+function watchDoor(E, lit) {
+  const { R } = E;
+  // A dark recess behind the arch. The planks of the open door are in the light from inside.
+  R(294, 86, 24, 33, '#655549'); R(296, 81, 20, 9, '#776557'); R(299, 78, 14, 8, '#837362');
+  R(297, 86, 18, 33, '#211b1a'); R(299, 83, 14, 4, '#211b1a'); R(301, 81, 10, 3, '#211b1a');
+  for (const d of [-1, 1]) {
+    for (let i = 0; i < 5; i++) {
+      const x = d < 0 ? 293 + i : 315 - i, y = 86 - i * 2;
+      R(x, y, 4, 4, i % 2 ? '#b99670' : '#d0b792'); R(x, y, 4, 1, '#f6ddac');
+    }
+    for (let i = 0; i < 5; i++) {
+      const x = d < 0 ? 293 : 315, y = 89 + i * 6;
+      R(x, y, 4, 5, d < 0 ? '#cebb9f' : '#a38f79'); R(x, y, 1, 5, '#e5cca1');
+    }
+  }
+  R(303, 76, 6, 6, '#a88d64'); R(304, 76, 4, 5, '#e8cca0'); R(303, 76, 6, 1, '#f6dea7');
+  R(298, 87, 5, 31, '#533021'); R(299, 88, 2, 29, '#895031');
+  for (const y of [92, 110]) { R(298, y, 5, 2, '#241c19'); R(301, y, 1, 1, '#cc9649'); }
+  if (lit) {
+    R(303, 89, 11, 29, '#693721'); R(304, 91, 8, 27, '#ae582a'); R(304, 97, 4, 21, '#db8535');
+    for (const y of [94, 101, 108, 115]) R(305, y, 8, 1, '#76371b');
+    R(303, 117, 11, 1, '#ffce66'); E.glow(306, 106, 14);
+  }
+  R(293, 118, 26, 4, '#675340'); R(294, 118, 24, 2, lit ? '#e8a652' : '#e1c994');
+  // The horn hangs from a leather thong beside the door.
+  R(323, 97, 1, 9, '#593523'); R(322, 96, 3, 2, '#473123');
+  R(320, 103, 2, 4, '#ce8a32'); R(321, 106, 5, 2, '#975623'); R(325, 101, 2, 6, '#e39b3d');
+  R(324, 100, 4, 2, '#ffd373'); R(321, 106, 4, 1, '#f3c26a');
+}
+function watchLadder(R) {
+  for (const x of [300, 310]) {
+    R(x, 103, 2, 61, '#502c1d'); R(x, 104, 1, 59, '#b67942');
+    R(x, 105, 2, 1, '#e5bc73'); R(x, 118, 2, 3, '#a37a44'); R(x, 119, 2, 1, '#f2c77e');
+  }
+  for (let i = 0; i < 9; i++) {
+    const y = 121 + i * 5;
+    R(300, y, 12, 2, '#513120'); R(301, y, 10, 1, '#cf9756'); R(302, y + 2, 8, 1, 'rgba(24,13,8,.28)');
+  }
+}
+// The basket is hung out beyond the wall on a braced iron arm.
+function watchBasket(E, lit) {
+  const { R } = E, iron = '#30292a';
+  R(330, 35, 16, 2, iron); R(331, 36, 2, 13, iron);
+  for (let i = 0; i < 9; i++) R(332 + i, 44 - i, 2, 2, '#544648');
+  R(336, 28, 10, 7, '#412927'); R(337, 30, 8, 4, lit ? '#f87c26' : '#1a1717');
+  if (lit) {
+    E.flame(341, 31, 14); E.fire(341, 26, 32); E.glow(341, 27, 17);
+    R(338, 30, 6, 2, '#ffbd42');
+  }
+  for (let x = 336; x < 347; x += 3) R(x, 27, 1, 8, iron);
+  R(335, 27, 12, 2, iron); R(335, 27, 12, 1, '#8b7670'); R(336, 34, 10, 1, '#8b7670');
+}
+function watchTower(E, sun, lit) {
+  const { R } = E;
+  E.stands(162, { deep: 14 });
+  // Also behind the men on top, to keep the depth of the whole tower.
+  R(284, 45, 46, 23, '#81786f');
+  watchStone(R, sun, 3, 18);
+  for (const y of [69, 137]) for (const x of [288, 322]) {
+    R(x, y, 4, 9, '#635547'); R(x + 1, y + 1, 2, 8, '#251d1b');
+    R(x - 1, y + 9, 6, 1, '#d9c499');
+  }
+  R(282, 156, 50, 6, '#6b625a'); R(282, 156, 50, 2, '#a79d89');
+  for (let i = 0; i < 6; i++) R(284 + i * 8, 158, 7, 3, i % 2 ? '#918375' : '#867964');
+  watchDoor(E, lit);
+  E.at(164, () => watchLadder(R));
+  for (const x of [284, 326]) {
+    for (let j = 0; j < 16; j++) {
+      const y = 158 - j, a = x + Math.round(Math.sin(j * 0.63));
+      R(a, y, 2, 2, '#40532c');
+      if (E.season !== 3) R(a + (j % 2 ? 1 : -1), y, 2, 1, j % 3 ? '#65813d' : '#9ba14d');
+    }
+  }
+  watchBasket(E, lit);
+  E.stands();
+}
+function watchRack(E) {
+  const { R } = E;
+  E.stands(162);
+  for (const x of [246, 268]) { R(x, 140, 2, 22, '#51311f'); R(x, 141, 1, 21, '#966238'); }
+  R(244, 146, 28, 3, '#563524'); R(244, 146, 28, 1, '#b27d48');
+  for (let i = 0; i < 4; i++) {
+    const x = 250 + i * 5, y = 121 + i % 3 * 2;
+    R(x, y, 1, 162 - y, '#6c3e26'); R(x - 1, y + 2, 3, 5, '#555356');
+    R(x, y, 1, 6, '#ece2cb'); R(x - 1, y + 3, 1, 3, '#a9b2b0'); R(x, y + 7, 1, 2, '#dda949');
+  }
+  for (const x of [248, 259]) {
+    R(x, 142, 10, 17, '#56241c'); R(x + 1, 143, 8, 15, '#cc913c'); R(x + 2, 144, 6, 13, '#ad3020');
+    R(x + 4, 145, 2, 11, '#dd9c38'); R(x + 2, 148, 6, 5, '#7c4020');
+    R(x + 3, 149, 4, 3, '#cea347'); R(x + 3, 149, 3, 1, '#ffe192');
+  }
+  E.stands();
+}
+// The tiles, projecting stones under the parapet and its five merlons are in front of both soldiers.
+function watchParapet(R, sun, snow) {
+  watchStone(R, sun, 0, 3);
+  R(284, 50, 46, 7, '#77675b');
+  for (let x = 284; x < 330; x += 8) {
+    R(x, 50, 5, 8, '#544d49'); R(x, 49, 4, 7, '#ae9e83'); R(x, 49, 1, 6, '#d1b893');
+  }
+  R(279, 43, 56, 8, '#665449'); R(279, 49, 56, 2, '#8a3e2a'); R(280, 49, 54, 1, '#d8804b');
+  for (let j = 0; j < 7; j++) {
+    const x = 279 + j * 8;
+    R(x, 44, 7, 4, j % 2 ? '#ab9985' : '#c1b395'); R(x, 43, 8, 1, '#e6ceaa');
+  }
+  for (let j = 0; j < 5; j++) {
+    const x = 279 + j * 12;
+    R(x, 37, 8, 8, '#675c55'); R(x + (sun > 0 ? 0 : 2), 37, 6, 7, '#bbae94');
+    R(x + (sun > 0 ? 0 : 7), 38, 1, 6, '#e1cba8');
+    R(x - 1, 36, 10, 2, '#96765b'); R(x - 1, 36, 10, 1, '#eacd9b');
+    if (snow > 0.15) { R(x - 1, 35, 10, 2, '#f4f6f8'); R(x + 1, 34, 6, 1, '#d7e3ed'); }
+  }
+}
+function watchRufio(P, A) {
+  P(-1, -40, 2, 2, '#bd6c29'); A(-1, -40, 2, 1, '#ffca60');
+  A(-3, -35, 6, 1, '#d8a950'); A(-3, -37, 2, 1, '#ffe399');
+}
+// He takes three seconds each way. Between the last rung and the place he speaks from he has a few paces to go.
+function watchReport(E, u, me) {
+  const t = Math.min(u, 14 - u), coming = u < 3, going = u > 11;
+  const who = { skin: TOWN_SKINS[2], on: watchRufio };
+  if (t < 2.3) {
+    const y = 120 + Math.round(t * 20), step = (y - 120) * Math.PI / 5;
+    const k = Math.round(Math.sin(step) * 3), reach = Math.max(-27, 103 - y);
+    landSoldier(E, 306, y, 1, { ...who, moving: true, walk: step, hand: [4, reach + k], far: [-6, reach - k] });
+  } else if (coming || going) {
+    const x = 280 + Math.round((3 - t) * 26 / 0.7);
+    landSoldier(E, x, 166, coming ? -1 : 1, { ...who, moving: true, walk: (306 - x) * 0.45 });
+  } else {
+    const d = me && me.x < 280 ? -1 : 1;
+    landSoldier(E, 280, 166, d, { ...who, hand: [12, -28 - Math.round(Math.sin(E.T * 3) * 2)] });
+  }
+}
+function watchGuard(E, f, askU, below, me) {
+  const pace = below ? 0 : Math.round(Math.sin(E.T * 0.25) * 5);
+  const points = askU < 8 && !f.back, d = below ? (me.x > 306 ? 1 : -1) : f.open ? -1 : 1;
+  const spear = (P, A) => {
+    P(5, -44, 1, 44, '#794929'); P(4, -46, 3, 4, '#7a7774'); P(5, -48, 1, 5, '#b7c3c9');
+    A(4, -46, 1, 3, '#fff2d2'); A(5, -41, 1, 2, '#c2934e');
+  };
+  landSoldier(E, 298 + pace - (below ? 4 : 0), 63 + (below ? 2 : 0), points ? 1 : d, {
+    skin: TOWN_SKINS[1], hand: points ? [12, -28] : [4, -24], far: points ? [4, -24] : undefined, on: spear });
+}
 PLACE_SCENES.land_watch = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = watchFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
-  const grass = ['#86a04c', '#8e9a48', '#92884a', '#7e805c'][SE], grassD = shade(grass, 0.82), grassL = shade(grass, 1.14), stone = '#a8a298', stoneL = '#c9c3b8', stoneD = '#85817a', stoneDD = '#5a564e', wood = '#5a4326', woodL = '#7a5a34';
+  const grass = ['#86a04c', '#8e9a48', '#92884a', '#7e805c'][SE], grassD = shade(grass, 0.82), grassL = shade(grass, 1.14), wood = '#5a4326';
   const { scn, me, nearTo } = landHere(WATCHTOWER.name);
   // what the place remembers while it is looked at: what they have seen just asked for (askT)
   if (scn && scn.usedWas === false && f.used) scn.askT = T;
   if (scn) scn.usedWas = !!f.used;
   const askU = scn && scn.askT !== undefined ? T - scn.askT : 99, lit = night > 0.35, below = nearTo(306, 176, 120);
-  // ---- the rise, and the road going north over it ----
-  E.bare(() => { R(0, 122, 590, 68, grass);
-  for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.011 + 1) * 4 + Math.sin(x * 0.04) * 1.5); landRise(E, x, 122 + h - 5, 8, grassL, shade(grass, 1.25)); }
-  for (let q = 0; q < 26; q++) { const k = q / 26, rx = Math.round(470 + Math.sin(k * 3) * 30 - k * 60), ry = 124 + Math.round(k * 40); R(rx, ry, 4 + Math.round(k * 12), 2, '#c8b88a'); } });
+  const hill = put => watchHill(put, grass, SE, E.snow);
+  if (sceneKeeps(ctx)) landKept(E, 'watch-hill|' + SE + '|' + (E.snow > 0.03 ? Math.round(72 * E.snow) : 0), 96, 94, hill);
+  else E.bare(() => hill(R));
   for (let i = 0; i < 40; i++) { const gx = (i * 197 + 5) % 586, gy = 132 + Math.round(wildHash(i, 9, 28) * 27), sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); E.stands(gy + 1, { open: true }); R(gx, gy - 4, 1, 5, grassD); R(gx + 2 + sw, gy - 6, 1, 7, grassL); }      // (grass: he walks through it, and is behind the tuft he has passed)
   landLea(E, 128, 164, { seed: 11 });
   { const bp = SE === 3 ? ['#4a5038', '#5a6044', '#6a7052'] : SE === 2 ? ['#5a5a2a', '#7a7036', '#948a44'] : ['#35602f', '#4a7a3a', '#6a9a4a']; for (const [bx, by] of [[80, 140], [190, 134], [520, 138], [440, 150]]) { E.stands(by + 4); R(bx - 9, by + 3, 18, 2, 'rgba(0,0,0,.16)'); landBush(R, bx, by + 4, 18, 10, bp, sun, SE === 0 ? '#f2e08a' : 0, bx); } E.stands(); }      // gorse, in flower in the spring
   landAir(E, 122, { to: 164 });
   E.wet(122);
   landSnow(E, 122, 68);
-  // ---- the ring of wall at its foot ----
-  E.stands(163, { deep: 15 });      // (a ring: the ground inside it is the tower's, and nobody walks in behind the wall)
-  for (let q = 0; q < 22; q++) { const wxx = 222 + q * 8; if (wxx > 286 && wxx < 326) continue; R(wxx, 154 + (q % 2), 8, 9 - (q % 2), q % 3 ? stone : stoneD); R(wxx, 154 + (q % 2), 8, 1, stoneL); } E.stands(); R(222, 163, 176, 2, 'rgba(0,0,0,.18)');
-  // ---- the lean-to, and the horse in it ----
-  E.stands(164, { deep: 16 });      // (it goes back as far as the ground does)
-  R(352, 122, 56, 42, shade(woodL, 0.62)); for (let q = 0; q < 11; q++) R(352 + q * 5, 122, 1, 42, shade(wood, 0.6));      // its back wall, in the shade of its roof
-  R(346, 114, 68, 3, '#7a6a52'); R(346, 117, 68, 5, '#5a4a3a'); R(346, 122, 68, 1, 'rgba(20,14,10,.4)');
-  for (let q = 0; q < 6; q++) R(356 + q * 9, 161 + (q % 2), 6, 2, '#d8c070');      // straw under it
-  E.animal('horse', 381, 163, -1, { c: '#8a6a4a', seed: 5, graze: Math.sin(T * 0.4) > 0.5 });
-  R(350, 120, 3, 44, wood); R(350, 120, 1, 44, woodL); R(407, 120, 3, 44, wood); R(407, 120, 1, 44, woodL);      // (the posts the roof stands on are before the horse)
-  E.stands(164); R(416, 156, 10, 8, '#8a6a3a'); R(416, 156, 10, 1, '#a88a4a'); R(418, 152, 6, 4, '#d8c070'); E.stands();                                         // a crib of hay
-  // ---- the tower ----
-  const X0 = 284, X1 = 330, TOP = 48, W = X1 - X0;
-  R(X0 - 2, 162, W + 10, 3, 'rgba(0,0,0,.22)'); landCast(E, X0, 162, W, 114); landCast(E, 354, 164, 50, 34, 0.7);
-  E.stands(162, { deep: 14 });      // (it stands on all the ground behind its foot)
-  R(X0, TOP, W, 114, stone); R(X0, TOP, 3, 114, sun > 0 ? stoneL : stoneD); R(X1 - 4, TOP, 4, 114, sun > 0 ? stoneD : stoneL); R(sun > 0 ? X1 - 12 : X0, TOP, 12, 114, 'rgba(40,36,30,.12)');
-  for (let c = 0; c < 14; c++) { const cy = TOP + 6 + c * 8; R(X0, cy, W, 1, 'rgba(60,56,48,.28)'); for (let q = 0; q < 4; q++) R(X0 + 6 + q * 11 + (c % 2) * 5, cy - 7, 1, 7, 'rgba(60,56,48,.22)'); }
-  for (let q = 0; q < 46; q++) { const c = q % 14, k = 1 + Math.floor(wildHash(q, 1, 2811) * 3); R(X0 + 7 + (k - 1) * 11 + (c % 2) * 5, TOP + c * 8, 10, 6, wildHash(q, 2, 2812) > 0.5 ? 'rgba(255,250,235,.11)' : 'rgba(40,36,30,.1)'); }      // no two stones of it one colour
-  for (let q = 0; q < 7; q++) R(X0 + 4 + q * 6 + (q % 2), TOP + 2, 1, 10 + (q * 5) % 14, 'rgba(50,46,40,.16)');      // where the rain has run down from the top
-  for (let q = 0; q < 5; q++) R(X0 + 3 + (q * 17) % (W - 8), TOP + 20 + (q * 23) % 80, 3, 2, 'rgba(196,186,96,.3)');      // lichen
-  R(X0 - 2, 156, W + 4, 6, stoneD); R(X0 - 2, 156, W + 4, 1, stone);                                                                                             // its footing
-  R(X0 - 2, TOP - 2, W + 4, 3, stoneD); R(X0 - 2, TOP - 3, W + 4, 1, stoneL);                                                                                     // the string course under the battlements
-  for (const sy of [66, 136]) { R(X0 + 8, sy, 2, 8, '#2a241e'); R(X1 - 11, sy + 6, 2, 8, '#2a241e'); }                                                             // slits
-  R(298, 96, 16, 22, '#2a1c14'); R(296, 94, 20, 2, stoneL); R(296, 94, 2, 24, stoneD); R(314, 94, 2, 24, stoneDD); R(296, 118, 20, 2, stoneD); if (lit) { ctx.globalAlpha = 0.5; R(300, 100, 12, 16, '#f0c060'); ctx.globalAlpha = 1; E.glow(306, 108, 13); }      // the door, a ladder's height up
-  E.at(164, () => { for (const lx of [300, 310]) R(lx, 118, 2, 46, woodL); for (let q = 0; q < 9; q++) R(300, 122 + q * 5, 12, 1, wood); });                       // and the ladder (its foot is out in front of the tower's)
-  for (let q = 0; q < 6; q++) { const vx = X0 + 2 + (q * 13) % (W - 6), vy = 150 - (q * 17) % 40; R(vx, vy, 2, 6 + (q % 3) * 3, SE === 3 ? '#5a6044' : '#4a7a3a'); }      // ivy, at the foot of it
-  // the iron basket, lit at night; and a horn hung by the door
-  R(X1 + 2, 36, 12, 1, '#3a3a3a'); R(X1 + 2, 36, 1, 12, '#3a3a3a'); R(X1 + 8, 30, 8, 6, '#3a3a3a'); R(X1 + 9, 31, 6, 4, lit ? '#e2702a' : '#1c1310'); R(X1 + 7, 29, 10, 1, '#5a5a5a');
-  if (lit) { E.flame(X1 + 12, 30, 9); E.fire(X1 + 12, 26, 30); }
-  R(318, 104, 4, 2, '#c9a05a'); R(321, 102, 2, 3, '#c9a05a');
-  E.stands();
-  // a rack of javelins by the wall
-  E.stands(162); R(246, 140, 2, 22, wood); R(268, 140, 2, 22, wood); R(244, 146, 28, 2, woodL); for (let q = 0; q < 4; q++) { R(250 + q * 5, 126, 1, 36, woodL); R(250 + q * 5, 123, 1, 4, '#c1c7cc'); } E.stands();
-  // ---- the trodden ground ----
-  E.bare(() => { R(0, 164, 590, 26, grass); landFringe(E, 164, grassD, 4); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 167 + Math.round(wildHash(i, 8, 22) * 21), 3, 1, i % 3 ? grassD : grassL);
-  landBlob(R, 306, 174, 90, 7, '#a89868'); for (let i = 0; i < 30; i++) R(226 + (i * 53) % 160, 169 + (i * 31) % 11, 3, 1, i % 2 ? '#94845a' : '#b8a878'); });
-  landFoot(E, 164);
-  E.wetOn(164);
-  if (E.snow > 0.03) { landSnow(E, 164, 26); ctx.globalAlpha = 0.72 * E.snow; R(X0 - 2, TOP - 12, W + 4, 2, '#eef3f9'); R(352, 130, 54, 2, '#eef3f9'); ctx.globalAlpha = 1; }
-  // ---- whoever is here ----
-  const people = [], FOOT = 63;
-  // on the top: the man who was left; he leans out over the wall to whoever is below, and points north when he is asked what he has seen
-  const down = f.back && askU < 14;      // (Rufio, come down the ladder to tell it himself)
-  // (whoever is on the top of it is given the foot of the tower for his place, and so is not behind it: the tower stands at 162)
-  people.push([162, () => { const lean = below ? 2 : 0, d = below ? (me.x > 306 ? 1 : -1) : f.open ? -1 : 1, pace = below ? 0 : Math.round(Math.sin(T * 0.25) * 5); { const points = askU < 8 && !f.back, spear = P => { P(6, -44, 1, 44, woodL); P(6, -47, 1, 4, '#c1c7cc'); }; landSoldier(E, 298 + pace - (below ? 4 : 0), FOOT + lean, points ? 1 : d, points ? { skin: TOWN_SKINS[1], hand: [12, -28], far: [4, -24], on: spear } : { skin: TOWN_SKINS[1], hand: [4, -24], on: spear }); }      // (his spear in his hand; in the other, while he points)
-    }]);
-  if (f.back && !down) people.push([162.1, () => { const pace = below ? 0 : Math.round(Math.sin(T * 0.2 + 2) * 4); landSoldier(E, 318 + pace, FOOT, below && me.x < 306 ? -1 : 1, { skin: TOWN_SKINS[2], hand: below ? [5, -36] : undefined }); }]);      // and Rufio, a hand up to the school
-  // the battlements, in front of them
-  people.push([162.2, () => { R(X0 - 2, 44, W + 4, 6, stone); R(X0 - 2, 44, W + 4, 1, stoneL); for (let q = 0; q < 5; q++) { R(X0 - 2 + q * 10, 37, 6, 8, stone); R(X0 - 2 + q * 10, 37, 6, 1, stoneL); R(X0 + 3 + q * 10, 38, 1, 7, stoneD); } R(X0 - 2, 49, W + 4, 1, stoneD);
-    // (and the wall under them: they stand on the roof behind it, and nothing of them below the battlements is to be seen through the stone)
-    const y0 = 50, y1 = 68, h = y1 - y0; R(X0, y0, W, h, stone); R(X0, y0, 3, h, sun > 0 ? stoneL : stoneD); R(X1 - 4, y0, 4, h, sun > 0 ? stoneD : stoneL); R(sun > 0 ? X1 - 12 : X0, y0, 12, h, 'rgba(40,36,30,.12)');
-    for (let c = 0; c < 3; c++) { const cy = TOP + 6 + c * 8; if (cy < y1) R(X0, cy, W, 1, 'rgba(60,56,48,.28)'); const a = Math.max(y0, cy - 7), b = Math.min(y1, cy); if (b > a) for (let q = 0; q < 4; q++) R(X0 + 6 + q * 11 + (c % 2) * 5, a, 1, b - a, 'rgba(60,56,48,.22)'); }
-    R(X0 + 8, 66, 2, 2, '#2a241e'); }]);
-  if (down) people.push([167, () => { const u = askU, ry = u < 3 ? Math.round(120 + (u / 3) * 46) : u > 11 ? Math.round(166 - ((u - 11) / 3) * 46) : 166, onL = u < 3 || u > 11, rx = onL ? 306 : 280, d = onL ? 1 : (me && me.x < rx ? -1 : 1), talk = !onL && Math.sin(T * 3) > 0;
-    landSoldier(E, rx, ry, d, { skin: TOWN_SKINS[2], moving: onL, walk: T * 8, hand: onL ? undefined : [12, -27 - (talk ? 2 : 0)] }); }]);      // (his arm out as he talks)
+  watchWall(E);
+  watchStable(E, lit);
+  watchTower(E, sun, lit);
+  watchRack(E);
+  watchYard(E, grass);
+  // The fort's colours fly from the other end of the parapet, clear of the basket.
+  E.stands(162); fortFlag((x, y, w, h, c) => R(571 - x - w, y, w, h, c), T, gust); E.stands();
+  const people = [], down = f.back && askU < 14;
+  // The men on top have the foot of the tower and stand behind the battlements.
+  people.push([162, () => watchGuard(E, f, askU, below, me)]);
+  if (f.back && !down) people.push([162.1, () => {
+    const pace = below ? 0 : Math.round(Math.sin(T * 0.2 + 2) * 4);
+    landSoldier(E, 318 + pace, 63, below && me.x < 306 ? -1 : 1, { skin: TOWN_SKINS[2], hand: below ? [5, -36] : undefined, on: watchRufio });
+  }]);
+  people.push([162.2, () => watchParapet(R, sun, E.snow)]);
+  if (down) people.push([167, () => watchReport(E, askU, me)]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(524, 176, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(546, 184, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(566, 176, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); R(580, 150, 2, 30, wood); R(572, 152, 16, 2, wood); }]);      // those who mean to have the tower, and a ladder of their own
     else people.push([178, () => { landSoldier(E, 484, 178, -1, { shield: true }); }]);                                                                         // a man sent from the fort, waiting on the school
