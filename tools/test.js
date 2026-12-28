@@ -15546,6 +15546,70 @@ test('The lime kiln: the two men left to help carry a block up and come back emp
   } finally { scene.draw = draw; landSites = sites; }
 }));
 
+test('The great quarry: the walkers, drum and load go together and stop together', () => drawingGame()(function () {
+  function turn(T, working) {
+    const men = [], rope = [], load = [];
+    quarryCrane({ T, stands() {}, P(x, y, d, o) { men.push([d, o.walk, o.moving]); },
+      R(x, y, w, h, c) {
+        if (c === '#654124') rope.push(y + h);
+        if (c === '#7c6555') load.push(y);
+      }
+    }, working, () => ({}));
+    assert(load.length === 1 && rope.length === 2 && rope.every(y => y === load[0] - 7));
+    assert(men.length === (working ? 2 : 0) && men.every(m => m[2]));
+    return { y: load[0], men, angle: quarryHoist(T, working).angle };
+  }
+  const low = turn(0, true), high = turn(6, true), up = turn(3, true), down = turn(9, true);
+  assert(low.y === 70 && high.y === 28 && up.y === down.y && up.y === 49);
+  assert(high.angle > up.angle && up.angle > low.angle && turn(12, true).y === low.y);
+  assert(up.men.every(m => m[0] === 1) && down.men.every(m => m[0] === -1));
+  assert(up.men[0][1] !== high.men[0][1] && up.men[0][1] !== up.men[1][1]);
+  assert(JSON.stringify(turn(0, false)) === JSON.stringify(turn(6, false)));
+}));
+
+test('The great quarry: the mouth splits, the beard falls in pieces and the dust settles', () => drawingGame()(function () {
+  function wall(end, age) {
+    const ctx = { globalAlpha: 1 }, dots = new Set();
+    quarryFace({ ctx: () => ctx, R(x, y, w, h, c) { if (w > 0 && h > 0) dots.add(c); } }, { broken: end === 'broken', round: end === 'round' }, age);
+    assert(ctx.globalAlpha === 1);
+    return { split: dots.has('#372d2b'), dust: dots.has('#f4dfc0'), flowers: dots.has('#d3452c'), jar: dots.has('#cb7039') };
+  }
+  const about = wall('broken', 0.4), fell = wall('broken', 0.41), still = wall('broken', 2.5);
+  assert(!about.split && about.dust && fell.split && fell.dust && still.split && !still.dust && !still.flowers);
+  for (const end of ['', 'round', 'out']) {
+    const v = wall(end, 10);
+    assert(!v.split && !v.dust && v.flowers === (end === 'round') && v.jar === v.flowers);
+  }
+}));
+
+test('The great quarry: the stone, the pool and the men at work in each ending, by day, in rain and after dark', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const M = wildMap(), sites = landSites, force = yardForce, place = LAND_SCENES[QUARRY.name], scene = PLACE_SCENES[place.key], draw = scene.draw, cv = document.createElement('canvas');
+  cv.width = 1180; cv.height = 380;
+  try {
+    landSites = () => []; M.used = {};
+    for (const end of ['', 'round', 'broken', 'out']) {
+      M.tales = { kiln: { step: 1, done: end ? G.day : 0, end } };
+      const { u } = landUseState(QUARRY.name);
+      assert(!!u.off === (end === 'broken') && u.fx.coin[0] === (end === 'round' ? 12 : 8));
+      for (const [night, rain] of [[false, 0.5], [false, 0.51], [true, 0]]) {
+        let wheel = 0, water = 0, watch = 0;
+        scene.draw = E => draw({ ...E, wx: { ...E.wx, rain },
+          P(x, y, d, o) { if (o && o.aloft) wheel++; E.P(x, y, d, o); },
+          water(x, y, w, h, o) { if (x === 152 && y === 152 && w === 52 && h === 12 && o.round) water++; E.water(x, y, w, h, o); },
+          flame(x, y, h) { if (x === 374) watch++; E.flame(x, y, h); }
+        });
+        yardForce = { u: night ? 0.84 : 0.35, weather: 'clear' };
+        drawPlace(cv, 4, place.key);
+        const boxes = placeSolid[place.key].map(b => b.slice(0, 4).join()), work = !!end && !night && rain <= 0.5;
+        assert(wheel === (work ? 2 : 0) && water === 1 && watch === (end && night ? 1 : 0));
+        for (const box of ['96,160,150,168', end === 'broken' ? '424,160,496,168' : '444,160,496,168', '152,152,204,164', '250,158,272,166', '276,160,294,168', '336,156,362,164', '292,160,334,168']) assert(boxes.includes(box), end + ' ' + box);
+        assert(boxes.includes('232,138,240,143') === work && boxes.includes('426,164,434,169') === (work && end !== 'out'));
+      }
+    }
+  } finally { scene.draw = draw; landSites = sites; yardForce = force; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
