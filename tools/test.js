@@ -14087,9 +14087,13 @@ test('The mill: Varia keeps hold of the cord and the apron and the work change h
   M.tales = { miller: { step: 0 } };
   for (const T of [0, 1]) {
     const { V, sack } = millFolk(millFacts(), T);
+    const cord = [];
+    millLoad({ sack() {}, R(x, y, w, h, c) { if (c === '#97632d') cord.push([x, y]); } }, V, sack);
+    assert(cord[0][0] === sack[0] && cord[0][1] === sack[1] - 10);
     millWorker({ P(x, y, d, o) {
       assert(o.long && o.hand && d === -1);
-      assert(x - o.held.to[0] - 1 === sack[0] && y + o.held.to[1] === sack[1] - 10);
+      const end = cord[cord.length - 1];
+      assert(end[0] === x - o.hand[0] - 4 && end[1] === y + o.hand[1]);
     } }, V, true, sack);
   }
   M.tales.miller.step = 1;

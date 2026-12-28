@@ -2277,6 +2277,18 @@ function millLoaf(R, x, y) {
   }
 }
 
+function millGrip(p, sack) {
+  const x = Math.round(p.x);
+  return sack && !p.moving && !p.item && x > sack[0] && x - sack[0] <= 20 ? [8, x === 318 ? -15 : -17] : null;
+}
+// The cord belongs to the sack. Its end meets the dark line of her hand
+// without making the ground over the sack part of her silhouette.
+function millLoad(E, p, sack) {
+  const [x, y] = sack, hand = millGrip(p, sack);
+  millSack(E, x, y, true);
+  if (hand) landLimb(E.R, x, y - 10, Math.round(p.x) - hand[0] - 4, Math.round(p.y) + hand[1], 1, 1, '#97632d', 0, 0);
+}
+
 // The cloth in Varia's hands is the one she leaves on the fence. The
 // strings are coming out of it where the sparrows have been at them.
 function millApron(P, A, x, y, flutter) {
@@ -2289,15 +2301,14 @@ function millApron(P, A, x, y, flutter) {
 
 function millWorker(E, p, varia, sack) {
   const x = Math.round(p.x), y = Math.round(p.y), seller = p.item === 'basket', hang = p.item === 'bag';
-  const tug = varia && sack && !p.moving && !p.item && x - sack[0] <= 20 && x > sack[0];
+  const tug = varia && millGrip(p, sack);
   const o = varia ? { long: true, up: true, tunic: '#42736c', hem: '#e6ac54', skin: '#da9d72', hair: '#683419' } :
     { staff: 1, tunic: '#a04c35', skin: '#c9966c', hair: '#908577', beard: true };
   o.moving = p.moving; o.walk = p.walk; o.item = hang ? undefined : p.item;
   if (p.apron || varia) o.apron = '#f5e6bf';
   if (tug) {
     // When she looks at somebody her hands still have hold of the cord.
-    o.hand = [8, x === 318 ? -15 : -17]; o.turn = p.d === 1;
-    o.held = { to: [x - sack[0] - 1, sack[1] - y - 10], c: '#97632d' };
+    o.hand = tug; o.turn = p.d === 1;
   } else if (hang) o.hand = [3, -22];
   o.on = (P, A) => {
     if (varia) {
@@ -2407,7 +2418,7 @@ PLACE_SCENES.land_mill = { wild: true, draw(E) {
   const people = [];
   people.push([Math.round(folk.V.y), () => millWorker(E, folk.V, true, folk.sack)]);
   if (folk.Gn) people.push([Math.round(folk.Gn.y), () => millWorker(E, folk.Gn, false, null)]);
-  if (folk.sack) people.push([folk.sack[1] + 0.5, () => millSack(E, folk.sack[0], folk.sack[1], true)]);
+  if (folk.sack) people.push([folk.sack[1] + 0.5, () => millLoad(E, folk.V, folk.sack)]);
   people.push([166, sparrows, { open: true }]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fetch') people.push([174, () => { E.crate(396, 174, 14, 9); E.crate(412, 174, 12, 12); R(400, 163, 6, 2, '#f2ecd8'); }]);      // what is to be searched: whatever was left in the yard
