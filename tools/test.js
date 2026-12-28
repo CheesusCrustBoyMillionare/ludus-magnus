@@ -14431,6 +14431,71 @@ test('The old arena: Hirpus judges the seventh fight, leaves the palm on the rai
   } finally { landSites = sites; oldPalm = palm; }
 }));
 
+test('The old arch: the helmet and both shields stand clear of the cornice and the road leads through the vault to the gate', () => drawingGame()(function () {
+  const rows = [];
+  let top = 0, end = 85;
+  const R = (x, y, w, h, c) => {
+    assert(w > 0 && h > 0 && y >= top && y + h <= end, 'a stroke outside the kept picture at ' + x + ',' + y);
+    for (let j = y; j < y + h; j++) {
+      if (!rows[j]) rows[j] = [];
+      for (let i = x; i < x + w; i++) rows[j][i] = c;
+    }
+  };
+  for (const sun of [-1, 1]) {
+    rows.length = 0; top = 0; end = 85;
+    archVault(R, sun);
+    assert(rows[8][300] && rows[20][289] && rows[20][311] && rows[20][300]);
+    assert(rows[65][300] && !rows[76][300] && rows[76][270] && rows[76][330]);
+    top = 60; end = 190;
+    archFields(R, 0, sun, '#7fa24a');
+    assert(rows[121][300] === '#4d3c39' && rows[122][300] !== '#7fa24a');
+    assert(rows[140][330] === '#7fa24a' && rows[189][330] !== '#7fa24a');
+  }
+}));
+
+test('The old arch: Sagaris can be made out low on the left pier once Hirpus has told his name', () => drawingGame()(function () {
+  const lines = [];
+  const R = (x, y, w, h, c) => { if (c === '#624333') lines.push([x, y]); };
+  archPier(R, 254, -1, false); archPier(R, 346, -1, false);
+  assert(!lines.length);
+  archPier(R, 254, 1, true);
+  assert(lines.length && lines.every(([x, y]) => x >= 241 && x <= 267 && y >= 141 && y <= 145));
+  for (let i = 0; i < 7; i++) assert(lines.some(([x]) => x === 241 + 4 * i));
+}));
+
+test('The old arch: the opened road, the palm and the three stones put back on the next visit', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const M = wildMap(), cv = document.createElement('canvas'), sites = landSites, palm = oldPalm;
+  cv.width = 1180; cv.height = 380;
+  const sc = prov.scene = { name: ARCH.name, t0: 0, told: null }, tale = { step: 1, asked: true };
+  M.tales = { sweeper: tale }; M.used = {};
+  let found = false, blocks;
+  const draw = t => {
+    found = false; drawPlace(cv, t, 'land_arch');
+    blocks = placeSolid.land_arch.map(b => b.slice(0, 4).join());
+    assert(blocks.includes('233,146,275,162') && blocks.includes('325,146,367,162'));
+  };
+  try {
+    landSites = () => [];
+    oldPalm = (P, x, y) => { found = true; palm(P, x, y); };
+    draw(1);
+    assert(!sc.hole && !found && !archFacts().dug && archFacts().asked);
+    G.pendingEvent = { id: 'wTale', c: { land: ARCH.name } };
+    draw(2);
+    assert(sc.hole && !found && blocks.includes('291,166,322,175') && blocks.includes('318,171,342,176'));
+    G.pendingEvent = null; sc.told = { html: 'found' }; tale.step = 2;
+    draw(3);
+    assert(found && blocks.includes('338,170,352,175') && archFacts().dug);
+    prov.scene = { name: ARCH.name, t0: 0, told: null };
+    draw(4);
+    assert(!found && !blocks.includes('291,166,322,175') && !blocks.includes('318,171,342,176'));
+    assert(LAND_SCENES[ARCH.name].spots(archFacts()).some(s => s.id === 'earth'));
+    let stones = 0;
+    archDig({ bare: paint => paint(), R: (x, y, w, h, c) => { if (c === '#77604b') stones++; } }, false);
+    assert(stones === 3);
+  } finally { landSites = sites; oldPalm = palm; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
