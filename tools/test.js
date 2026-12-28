@@ -15260,6 +15260,57 @@ test('A burnt village: the rafters catch snow and the gap between the houses sta
   for (const [x, y] of [[96, 84], [418, 99], [509, 113]]) assert(dry.some(([a, b, w, h]) => a <= x && a + w > x && b <= y && b + h > y));
 }));
 
+test("The fishers' huts: the jawbone, light and rain decide which hulls are on the shingle", () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const M = wildMap(), sites = landSites, weather = yardWeather, force = yardForce, place = LAND_SCENES[FISHERS.name], cv = document.createElement('canvas');
+  cv.width = 1180; cv.height = 380;
+  try {
+    landSites = () => []; M.used = {};
+    for (const end of ['', 'back', 'cast', 'carted']) {
+      M.tales = { whale: { step: 1, done: end ? G.day : 0, end } };
+      const out = end === 'back' || end === 'cast', cart = end === 'carted';
+      assert(place.facts().out === out && place.facts().carted === cart);
+      for (const [u, rain] of [[0.35, 0], [0.35, 0.5], [0.35, 0.51], [0.84, 0]]) {
+        yardForce = { u, weather: 'clear' }; yardWeather = t => Object.assign({}, weather(t), { rain });
+        drawPlace(cv, 4, place.key);
+        const boxes = placeSolid[place.key].map(b => b.slice(0, 4).join()), fishing = out && u === 0.35 && rain <= 0.5;
+        for (const box of ['64,149,110,154', '124,149,176,154', '190,149,234,154', '286,159,340,164', '414,155,466,163', '256,164,270,169', '355,175,376,180']) assert(boxes.includes(box), box);
+        for (const box of ['470,153,522,161', '442,146,494,154', '502,145,554,153']) assert(boxes.includes(box) === (!cart && !fishing), end + ' ' + u + ' ' + rain + ' ' + box);
+        for (const box of ['476,153,522,161', '448,146,494,154']) assert(boxes.includes(box) === cart);
+      }
+    }
+  } finally { landSites = sites; yardWeather = weather; yardForce = force; }
+}));
+
+test("The fishers' huts: three sails carry the rail colours, and only wet nets sag to the weed", () => drawingGame()(function () {
+  const sails = [];
+  fishersSails({ T: 4, R(x, y, w, h, c) { if (w === 23 && h === 1) sails.push(c); } }, 0.4, 0.4);
+  assert(sails.join() === FISHERS_BOATS.slice(1).map(b => b[2]).join());
+  for (const wet of [false, true]) {
+    const floats = [], weed = [], poles = [];
+    fishersNets({ T: 4, stands() {}, R(x, y, w, h, c) {
+      if (w === 2 && h === 43) poles.push(x);
+      if (c === '#ed8039') floats.push(y);
+      if (c === '#546433') weed.push(x);
+    } }, wet);
+    assert(poles.join() === '286,312,338' && floats.length === 8);
+    assert(Math.max(...floats) === (wet ? 128 : 125) && weed.length === (wet ? 8 : 0));
+  }
+}));
+
+test("The fishers' huts: only a paid supper sets three fish above the fire and seats the school", () => drawingGame()(function () {
+  for (const used of [false, true]) for (const out of [false, true]) for (const night of [0, 1]) {
+    const f = { used, out }, flames = [], fish = [], lights = [], ctx = { globalAlpha: 1 };
+    const E = { T: 5, wx: {}, sky: { night }, ctx: () => ctx, flame(...args) { flames.push(args); }, fire(...args) { lights.push(args); },
+      R(x, y, w, h, c) { if (c === '#ea9747') fish.push(x); } };
+    fishersFire(E, f);
+    assert(flames.length === (used || out || night ? 1 : 0) && lights.length === flames.length);
+    if (flames.length) assert(flames[0].join() === (used ? '364,176,7' : '364,176,4'));
+    assert(fish.join() === (used ? '357,363,369' : '') && ctx.globalAlpha === 1);
+    assert(LAND_SCENES[FISHERS.name].walk.rest(f) === (used ? FISHERS_SEATS : null));
+  }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();

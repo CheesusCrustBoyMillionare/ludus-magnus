@@ -8696,47 +8696,312 @@ LAND_SCENES[FISHERS.name] = { key: 'land_fishers', facts: fishersFacts,
     out.push(landWayOut());
     return out;
   } };
+// The far shore of the inlet and the shingle can be kept together. The light on the water, the sails
+// and the edge of the breaking wave belong to this moment.
+function fishersBay(R) {
+  R(0, 96, 590, 46, '#386984'); R(0, 96, 590, 1, '#a2c4c9');
+  R(0, 100, 590, 7, '#447d96'); R(0, 107, 590, 10, '#408598'); R(0, 117, 590, 14, '#38909b'); R(0, 131, 590, 11, '#73b1ae');
+  for (let i = 0; i < 255; i++) {
+    const x = (i * 167) % 590, y = 98 + Math.floor(wildHash(i, 47, 209) * 41);
+    R(x, y, 3 + i % 17, 1, y > 125 ? (i % 4 ? '#5ba6a9' : '#90c4ba') : (i % 4 ? '#5393a7' : '#336d8c'));
+  }
+  for (const [x, d, w] of [[0, 1, 87], [586, -1, 68]]) {
+    for (let a = 0; a < w; a += 4) {
+      const u = x + d * a, h = Math.round((1 - a / w) * 17 + wildHash(a >> 3, x, 792) * 6);
+      R(u, 102 - h, 4, h, '#616b70'); R(u, 102 - h, 3, h - 2, '#887e74'); R(u, 102 - h, 4, 2, '#748364');
+      if (a % 12 === 0 && h > 8) R(u, 104 - h, 2, h - 6, '#b39e82');
+      if (h > 6) {
+        R(u, 100 - h, 3, 3, a % 8 ? '#56706a' : '#5d7562'); R(u + 1, 99 - h, 2, 1, '#798d66');
+        R(u, 100, 4, 2, '#4d5c64'); R(u + 2, 104 - h + (a % 3), 2, 2, '#a69a84');
+        if (a % 16 === 4) { R(u, 91 - h, 2, 10, '#3d5b55'); R(u + 1, 89 - h, 1, 4, '#475d51'); R(u - 1, 94 - h, 1, 5, '#5e7759'); }
+      }
+      if (a % 8 === 0) { R(u, 103, 6, 1, '#7ba6aa'); R(u + 3, 104 + a % 3, 8, 1, '#659099'); }
+    }
+    R(d === 1 ? 0 : 590 - w, 102, w, 1, '#a6cecd');
+  }
+  R(0, 142, 590, 48, '#dfc398'); R(0, 142, 590, 6, '#bd9c79');
+  for (let i = 0; i < 44; i++) {
+    const x = Math.round(wildHash(i, 21, 453) * 590), y = 148 + Math.round(wildHash(i, 31, 456) * 39);
+    landBlob(R, x, y, 10 + (i * 7) % 31, 2 + i % 2, i % 3 ? '#d7b98c' : '#e8cc9d');
+  }
+  for (let i = 0; i < 310; i++) {
+    const x = (i * 89 + 7) % 588, y = 144 + Math.round(wildHash(i, 7, 44) * 44), w = 1 + i % 4;
+    R(x, y, w, 1, ['#c4a079', '#fae2b3', '#a68869', '#817568'][i % 4]);
+    if (i % 6 === 0) { R(x - 1, y - 1, w, 1, '#a08b77'); R(x, y - 2, 2, 1, '#ffe0ac'); }
+  }
+  for (let i = 0; i < 16; i++) {
+    const x = (i * 157 + 20) % 570, y = 144 + (i % 3);
+    R(x, y, 12 + i % 7, 1, '#656345'); R(x + 2, y - 1, 6, 1, '#75814b'); R(x + 8, y + 1, 3, 1, '#899245');
+  }
+}
+function fishersTide(E, rough) {
+  const { R, T, wx } = E;
+  if (sceneKeeps(E.ctx())) landKept(E, 'fishers-bay', 60, 130, fishersBay);
+  else E.bare(() => fishersBay(R));
+  E.water(0, 97, 590, 41, { far: true }); landGlitter(E, 97, 41);
+  for (let i = 0; i < 48; i++) {
+    const u = (T * (0.09 + rough * 0.05) + i * 0.19) % 1;
+    landFaint(E, 0.74 * Math.sin(u * Math.PI), () => R((i * 97 + 11) % 580 + u * 8, 101 + (i * 7) % 33, 3 + (i % 4) * 4, 1, '#d4f3ea'));
+  }
+  const phase = T * 0.8 + sceneRun('gust', T, wx.gust || 0) * 0.9;
+  E.bare(() => {
+    for (let x = 0; x < 590; x += 8) {
+      const y = 138 + Math.round((1 + rough * 2) * Math.sin(phase + x / 41) + Math.sin(x / 12 + phase * 1.6));
+      if (y < 142) R(x, y, 8, 142 - y, '#c2b18b');
+      R(x, y - 2, 8, 2, '#90cac3'); R(x, y, 8, 2, '#dff2de');
+      if (Math.sin(x + phase) > -0.3) R(x + 1, y - 1, 4, 2, '#fffce5');
+      if (x % 24 === 0) R(x + 3, y + 2, 3, 1, '#eee2bc');
+    }
+  });
+}
+// Three lugsails between the poles and the headland. Each has the colour of the rail on its own boat.
+const FISHERS_BOATS = [[420, 160, '#357c83'], [476, 158, '#a94430'], [448, 151, '#297384'], [508, 150, '#c68336']];
+function fishersSails(E, gust, rough) {
+  const { R, T } = E, wind = sceneRun('gust', T, gust);
+  for (let b = 0; b < 3; b++) {
+    const x = Math.round(356 + b * 79 + Math.sin(T * 0.05 + b * 2) * 24);
+    const y = 112 + b * 6 + Math.round(Math.sin(T * 1.3 + wind * 1.2 + b * 2) * (1 + rough * 1.5)), stripe = FISHERS_BOATS[b + 1][2];
+    const h = 13 + b * 3;
+    R(x - 10, y + 1, 21, 1, '#214759'); R(x - 8, y + 2, 16, 1, '#284554');
+    R(x - 11, y - 1, 23, 2, '#593826'); R(x - 11, y - 1, 23, 1, stripe); R(x + 10, y - 3, 2, 3, '#513733');
+    R(x - 2, y - h - 5, 1, h + 4, '#634434'); R(x - 1, y - h - 5, 5, 2, stripe); R(x + 4, y - h - 5, 2, 1, stripe);
+    for (let i = 0; i < h; i++) {
+      const bulge = Math.round(Math.sin(i / h * Math.PI) * (1.5 + gust * 2)), w = 2 + b + Math.round(i / h * 9);
+      R(x - 1 + bulge, y - h - 2 + i, w, 1, i === h - 3 ? stripe : '#ffefc6');
+      R(x - 2 + bulge, y - h - 2 + i, 1, 1, '#d4af83');
+      if (i > 3) R(x - 4 - (i >> 2), y - h + i - 1, 1 + (i >> 2), 1, '#ddc6a2');
+    }
+    R(x - 14, y + 3, 18, 1, '#9bc6c6'); R(x + 6, y + 3, 5, 1, '#d2e6d6');
+  }
+}
+const FISHERS_HUTS = [[64, 46, 119, 88, 3, '#3a7980'], [124, 52, 111, 72, -2, '#a44331'], [190, 44, 121, 93, -4, '#3d7164']];
+// Everything under the straw is ship timber. The roof is carried down over the wall, bound in three
+// courses and weighted at the ridge. Only the dressing within those shapes is kept on a sheet.
+function fishersThatch(R, sun, snow) {
+  const rope = landWhite({ snow }, '#dfb36a'), straw = landWhite({ snow }, '#ffda81');
+  for (const [x, w, eave, top, lean, paint] of FISHERS_HUTS) {
+    const mid = x + (w >> 1), ridge = mid + lean;
+    for (let a = 1; a < w - 2; a += 4) {
+      const col = ['#855236', '#965f3e', '#73432d', '#ab7247'][((a >> 2) + x) % 4];
+      R(x + a, eave, 3, 148 - eave, col); R(x + a + (sun > 0 ? 0 : 2), eave + 3, 1, 144 - eave, '#c58955');
+      R(x + a + 1, eave + 5 + (a * 5) % 9, 1, 6, '#693c2b');
+    }
+    R(x, eave + 2, w, 6, '#563526'); R(x, eave + 9, w, 2, '#673f2a');
+    R(x, 145, w, 3, '#593a2d'); R(x, 145, w, 1, '#c3824a');
+    if (w > 50) {
+      const u = x + w - 13;
+      R(u, 130, 2, 7, '#46352e'); R(u - 2, 131, 6, 2, '#edbe74');
+      for (let i = 0; i < 3; i++) {
+        const r = 5 - i;
+        R(u - r, 133 + i, 2, 8, '#735235'); R(u + r, 133 + i, 2, 8, '#60452f');
+        R(u - r + 1, 133 + i, r * 2, 1, '#d39f58'); R(u - r + 1, 140 - i, r * 2, 1, '#c28f55');
+      }
+      R(u + 4, 139, 1, 7, '#dda455');
+    }
+    for (const post of [x + 1, x + w - 5]) {
+      R(post, eave + 4, 4, 143 - eave, '#4d3026'); R(post + 1, eave + 5, 2, 141 - eave, '#966342');
+      for (const y of [eave + 8, 142]) { R(post, y, 4, 3, '#704633'); R(post, y, 4, 1, '#deb67b'); }
+    }
+    for (let y = top; y < eave; y++) {
+      const t = (y - top) / (eave - top), a = ridge - 3 - Math.floor(t * (ridge - x + 3)), b = ridge + 3 + Math.floor(t * (x + w - ridge + 3));
+      const seam = Math.floor(t * 30) % 10;
+      R(a, y, b - a, 1, seam > 7 ? '#81512b' : seam > 4 ? '#ba782e' : '#d99b40');
+      for (let u = a + 2; u < b - 1; u += 3) {
+        const k = wildHash(u, y, x);
+        R(u, y, k > 0.4 ? 2 : 1, 1, k < 0.36 ? '#a5672e' : seam > 7 ? '#df9b45' : '#f2bb55');
+      }
+      if (snow > 0.03 && (seam < 2 || t < 0.15)) {
+        R(a + 1, y, b - a - 2, 1, landWhite({ snow }, '#d5a34c'));
+        if (seam === 0 && b - a > 10) R(a + 4, y, b - a - 9, 1, landWhite({ snow }, '#ffdd88'));
+      }
+      const bright = sun > 0 ? a : b - 2;
+      R(bright, y, 2, 1, straw); R(sun > 0 ? b - 2 : a, y, 2, 1, '#86532c');
+    }
+    for (let i = 0; i < w + 8; i += 2) {
+      const xx = x - 4 + i, n = Math.round(wildHash(i, x, 88) * 4);
+      R(xx, eave - 2, 2, 4 + n, '#714023'); R(xx, eave - 3, 1, 4 + n, i % 6 ? '#df963c' : '#f0c264');
+    }
+    for (const d of [-1, 1]) {
+      const u = mid + d * Math.round(w * 0.37);
+      landLimb(R, ridge + d, top + 1, u, eave + 2, 2, 2, '#754229');
+      landLimb(R, ridge + d, top + 1, u, eave + 2, 1, 1, rope);
+      R(u - 1, eave + 1, 3, 4, '#4d3027'); R(u, eave + 2, 1, 2, '#dbaf60');
+    }
+    R(ridge - 5, top - 1, 10, 3, '#754329'); R(ridge - 4, top - 1, 8, 1, straw);
+    // A little round vent in the high roof, and a painted shutter beside each door.
+    if (w > 50) {
+      R(ridge - 5, top + 16, 11, 10, '#81502e'); R(ridge - 3, top + 14, 7, 14, '#825332');
+      landBlob(R, ridge, top + 21, 5, 6, '#d0954b'); landBlob(R, ridge, top + 21, 4, 5, '#352729');
+      R(ridge, top + 17, 1, 9, '#a86a43'); R(ridge - 4, top + 21, 8, 1, '#c48b4b');
+    }
+    const windowX = x === 190 ? x + w - 13 : x + 5;
+    R(windowX, 129, 9, 11, '#3b2522'); R(windowX + 1, 130, 7, 8, paint); R(windowX + 4, 130, 1, 8, '#473835');
+    R(windowX, 132, 9, 1, '#bca273'); R(windowX - 1, 139, 11, 2, '#b88048');
+    R(mid - 8, 125, 16, 23, '#533226'); R(mid - 6, 127, 12, 21, '#241b22'); R(mid - 7, 128, 1, 19, '#c48746');
+    R(mid - 11, 123, 22, 4, '#3f2825'); R(mid - 10, 123, 20, 1, '#d29959'); R(mid - 9, 124, 18, 2, paint);
+    for (const dx of [-11, 8]) { R(mid + dx, 121, 3, 4, '#623727'); R(mid + dx, 121, 3, 1, '#d9a263'); R(mid + dx + 1, 124, 1, 1, '#ffdea0'); }
+  }
+}
+function fishersHuts(E) {
+  const { R, T, sky, snow } = E, dusk = landAfter(sky.night, 0.45);
+  for (const [x, w, eave, top, lean] of FISHERS_HUTS) {
+    const ridge = x + (w >> 1) + lean;
+    landCast(E, x, 152, w, 152 - top);
+    E.stands(152);
+    R(x, eave, w, 152 - eave, '#482f29'); R(x, 148, w, 2, '#714832');
+    R(x - 5, eave - 1, w + 10, 4, '#552f26');
+    for (let y = top; y < eave; y++) {
+      const t = (y - top) / (eave - top), a = ridge - 4 - Math.floor(t * (ridge - x + 3)), b = ridge + 4 + Math.floor(t * (x + w - ridge + 3));
+      R(a, y, b - a, 1, '#613d2a');
+    }
+    for (let i = 0; i < w + 8; i += 2) R(x - 4 + i, eave - 2, 2, 4 + Math.round(wildHash(i, x, 88) * 4), '#714023');
+    R(ridge - 5, top - 2, 10, 3, '#513327');
+    if (w > 50) { R(160, 69, 6, 21, '#6c4136'); R(160, 69, 2, 21, '#b06d43'); R(158, 66, 10, 4, '#58372e'); R(159, 66, 8, 1, landWhite(E, '#d58b59')); }
+    R(x + (w >> 1) - 7, 148, 14, 3, '#bf894e');
+  }
+  E.stands();
+  const dress = put => fishersThatch(put, sceneSun, snow);
+  if (sceneKeeps(E.ctx())) landKept(E, 'fishers-huts|' + sceneSun + '|' + (snow > 0.03 ? Math.round(snow * 72) : 0), 70, 79, dress);
+  else E.bare(() => dress(R));
+  if (dusk) for (const [x, w] of FISHERS_HUTS) {
+    const mid = x + (w >> 1);
+    landFaint(E, dusk, () => {
+      R(mid - 5, 128, 10, 20, '#8c432a'); R(mid - 4, 129, 8, 19, '#ca6a2b'); R(mid - 2, 132, 5, 16, '#ef9735');
+      R(mid - 5, 142, 10, 2, '#693624'); R(mid + 1, 127, 1, 5, '#552f21'); R(mid, 132, 3, 4, '#ffe496');
+    });
+    E.glow(mid, 137, dusk * 19);
+  }
+  beaconSmoke(E, 163, 64, 39, landBy(sky.night, 0.8), '#ebe1d2');
+  E.stands(152); R(112, 124, 1, 28, '#513427'); R(101, 128, 24, 2, '#74472a');
+  for (let i = 0; i < 4; i++) {
+    const x = 103 + i * 5, y = 131 + i % 2;
+    R(x + 1, 128, 1, 4, '#d7b07f'); R(x, y, 3, 7, '#81462d'); R(x, y, 2, 6, '#dfa963'); R(x, y + 1, 1, 4, '#fbe6ae');
+    R(x - 1, y + 7, 2, 1, '#6f5450'); R(x + 2, y + 7, 2, 1, '#6f5450');
+  }
+  E.stands(152); R(238, 140, 12, 12, '#482e23');
+  for (let x = 239; x < 250; x += 3) R(x, 140, 2, 11, '#985c30');
+  for (const y of [141, 148]) { R(238, y, 12, 2, '#374148'); R(239, y, 8, 1, '#95a1a0'); }
+  R(240, 134, 8, 6, '#874128'); R(241, 135, 4, 4, '#ce6436'); R(241, 132, 6, 2, '#713e2b'); R(241, 132, 5, 1, '#e79049');
+  E.stands();
+  if (sky.night < 0.6) landFaint(E, landBy(sky.night, 0.6), () => beaconGull(R, 208, -1, T, 90));
+}
+// Each length of net is laced between two poles. With the boats out, its floats hang low over weed
+// and a little water runs from the weights.
+function fishersNets(E, wet) {
+  const { R, T } = E;
+  E.stands(162);
+  for (const x of [286, 312, 338]) {
+    R(x, 119, 2, 43, '#513628'); R(x, 119, 1, 40, '#aa7241'); R(x - 1, 119, 4, 2, '#694123');
+    R(x - 1, 122, 4, 5, '#77502f'); R(x - 1, 123, 4, 1, '#f4c96d'); R(x - 1, 125, 4, 1, '#d7a458');
+  }
+  for (const a of [287, 313]) for (let i = 1; i < 26; i++) {
+    const x = a + i, sag = Math.round(Math.sin(i * Math.PI / 26) * (wet ? 5 : 2)), y = 124 + sag, h = wet ? 22 : 17;
+    R(x, y, 1, 2, '#60422d');
+    for (let j = 2; j < h; j++) if ((i + j) % 6 === 0 || (i + 24 - j) % 6 === 0) R(x, y + j, 1, 1, wet ? '#264652' : '#805c40');
+    R(x, y + h, 1, 1, wet ? '#405449' : '#916c45');
+    if (i % 6 === 3) {
+      R(x - 1, y - 1, 3, 4, '#9d4026'); R(x - 1, y - 1, 3, 2, '#ed8039'); R(x - 1, y - 1, 2, 1, '#ffe293');
+      R(x, y + h + 1, 2, 2, '#5a5350');
+      if (wet) {
+        R(x - 1, y + h - 6, 2, 6, '#546433'); R(x + 1, y + h - 5, 2, 3, '#819047');
+        const fall = (T * 0.72 + x * 0.17) % 1;
+        if (fall < 0.56) R(x, y + h + 2 + fall * fall * 13, 1, 2, '#d1f9eb');
+      }
+    }
+  }
+  E.stands();
+}
+// The same four hulls are seen from the beach or under sail. Two lie bottom up for good if the bones went by cart.
+function fishersBoat(E, hull, over, mend) {
+  const { R } = E, [x, y, c] = hull;
+  E.stands(y + 1, { deep: 6 });
+  R(x - 2, y + 1, 50, 2, 'rgba(50,28,21,.23)');
+  if (over) {
+    for (let i = 0; i < 5; i++) {
+      const u = x + i * 2, v = y - i * 2 - 1, w = 46 - i * 4;
+      R(u, v, w, 2, '#603927'); R(u + 1, v, w - 2, 1, i === 0 ? c : '#bf8650');
+    }
+    for (const a of [9, 22, 35]) { R(x + a, y - 8, 2, 9, '#78452b'); R(x + a, y - 8, 1, 8, '#cb9559'); }
+    R(x + 8, y - 11, 30, 2, '#533023'); R(x + 9, y - 11, 26, 1, landWhite(E, '#daa26c'));
+  } else {
+    R(x - 2, y - 10, 50, 3, '#3f2a29'); R(x + 1, y - 11, 44, 1, '#bc7744');
+    for (let i = 0; i < 4; i++) {
+      const u = x + i * 2, v = y - 8 + i * 2, w = 46 - 4 * i;
+      R(u, v, w, 2, '#4d2b25'); R(u + 1, v, w - 2, 1, i ? '#b16d3f' : '#f2b962');
+    }
+    R(x, y - 8, 46, 3, c); R(x, y - 9, 46, 1, '#f3b86a');
+    for (const u of [x - 3, x + 44]) {
+      R(u, y - 13, 5, 8, '#543127'); R(u + 1, y - 12, 3, 6, c); R(u, y - 13, 5, 1, '#edb269');
+      const end = u < x ? u - 1 : u + 3;
+      R(end, y - 16, 3, 5, '#563427'); R(end, y - 16, 3, 1, '#edb269');
+    }
+    for (const u of [x + 5, x + 14, x + 26, x + 36]) {
+      R(u, y - 12, 3, 3, '#84442e'); R(u, y - 12, 2, 1, '#e2a357'); R(u, y - 7, 1, 1, '#f4d890');
+    }
+    R(x + 6, y - 13, 34, 1, '#765035'); R(x + 5, y - 14, 9, 2, '#e2ad6e');
+    for (const u of [x - 2, x + 41]) {
+      R(u, y - 10, 7, 2, '#512c21'); R(u, y - 11, 7, 1, '#e8b364');
+      R(u + 2, y - 7, 2, 3, '#4a3425'); R(u + 2, y - 7, 2, 1, '#f9cc73');
+    }
+    R(x + 6, y - 1, 34, 2, '#472d29'); R(x + 10, y - 1, 26, 1, '#995732');
+    R(x - 6, y - 2, 4, 5, '#513428'); R(x - 6, y - 2, 4, 1, '#b68852');
+    R(x - 2, y - 2, 8, 2, '#694226'); R(x + 40, y - 2, 6, 2, '#654127');
+    if (mend) { const dab = Math.sin(E.T * 1.5) > 0 ? 1 : 0; R(x + 19, y - 6, 9, 2, '#201920'); R(x + 23, y - 10 + dab, 2, 6, '#302126'); }
+  }
+  E.stands();
+}
+function fishersFire(E, f) {
+  const { R, sky } = E, hot = f.used || f.out || sky.night > 0.4;
+  landBlob(R, 365, 177, 10, 4, '#57423b');
+  for (let q = 0; q < 10; q++) {
+    const an = q * Math.PI / 5, x = Math.round(364 + Math.cos(an) * 9), y = Math.round(177 + Math.sin(an) * 3);
+    R(x, y, 3, 2, '#544742'); R(x, y - 1, 3, 2, q % 2 ? '#908174' : '#a68b71'); R(x, y - 1, 2, 1, '#dbbc92');
+  }
+  R(358, 175, 13, 3, '#40261d'); R(360, 174, 8, 2, '#784125');
+  if (hot) {
+    R(359, 176, 10, 1, '#e75b27'); R(362, 175, 4, 2, '#ffc954');
+    E.flame(364, 176, f.used ? 7 : 4); E.fire(364, 171, sky.night > 0.4 ? 22 : 10);
+    beaconSmoke(E, 364, 166, 30, f.used ? 0.56 : 0.28, '#f9ecd7');
+  }
+  if (!f.used) return;
+  for (const x of [355, 373]) { R(x, 165, 2, 11, '#372d2c'); R(x, 165, 1, 9, '#726052'); }
+  R(354, 167, 22, 2, '#3b3334'); R(355, 168, 18, 1, '#a35c30');
+  for (const x of [357, 363, 369]) {
+    R(x, 164, 4, 3, '#984729'); R(x, 164, 4, 2, '#ea9747'); R(x, 164, 3, 1, '#ffde92');
+    R(x + 4, 163, 1, 2, '#c26830'); R(x + 4, 166, 1, 1, '#c26830'); R(x, 165, 1, 1, '#522d25');
+  }
+}
 PLACE_SCENES.land_fishers = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = fishersFacts(), sun = sceneSun, night = sky.night, gust = wx.gust || 0, rough = Math.min(1, gust + (wx.rain || 0) * 0.6);
-  const sand = '#d8c9a0', sandD = '#bca87a', sandL = '#eadcb4', sea = '#3d6d92', tim = '#6e5a40', timD = '#4a3a28', timL = '#8f7a58', thatch = '#b89a50', thatchD = '#94783a';
+  const { R, T, sky, wx } = E, f = fishersFacts(), night = sky.night, gust = wx.gust || 0, rough = Math.min(1, gust + (wx.rain || 0) * 0.6);
+  const tim = '#6e5a40', timL = '#8f7a58';
   const { scn, me, nearTo } = landHere(FISHERS.name);
   const fishing = f.out && night < 0.55 && !(wx.rain > 0.5), up = f.out ? (fishing ? 1 : 4) : f.carted ? 3 : 4;      // (how many are on the beach just now)
-  // ---- the sea ----
-  R(0, 114, 590, 26, sea); R(0, 114, 590, 1, '#8ab8d0'); E.water(0, 115, 590, 23, { far: true }); landGlitter(E, 115, 23); for (let y = 117; y < 138; y += 4) R(0, y, 590, 1, 'rgba(111,156,184,.5)');
-  for (let i = 0; i < 34; i++) { const u = (T * (0.05 + rough * 0.05) + i * 0.19) % 1; ctx.globalAlpha = 0.7 * Math.sin(u * Math.PI); R((i * 97 + 11) % 580, 117 + (i * 5) % 20, 8 + (i % 3) * 5, 1, '#cfe6f0'); } ctx.globalAlpha = 1;
-  // the boats that are out: small sails, a long way off
-  if (fishing) for (let b = 0; b < (f.carted ? 1 : 3); b++) { const bx = Math.round(330 + b * 84 + (Math.sin(T * 0.05 + b * 2) * 26)), by = 121 + b * 3, bob = Math.round(Math.sin(T * 1.3 + sceneRun('gust', T, gust) * 1.2 + b * 2) * (1 + rough * 1.5)), belly = Math.round(gust * 2); R(bx - 6, by + bob, 13, 2, timD); R(bx, by - 10 + bob, 1, 10, timD); R(bx + 1, by - 9 + bob, 6, 7, '#e8e2d2'); R(bx + 1, by - 9 + bob, 6, 1, '#f8f4ea'); if (belly) { R(bx + 7, by - 8 + bob, belly, 5, '#e8e2d2'); R(bx + 6 + belly, by - 7 + bob, 1, 3, '#d2cab4'); } R(bx - 3, by - 2 + bob, 2, 2, '#8a3a2e'); R(bx - 7, by + 2 + bob, 15, 1, 'rgba(207,230,240,.5)'); }
-  // the surf, and the shingle
-  { const s = Math.sin(T * 0.7 + sceneRun('gust', T, gust) * 0.9) * (2 + rough * 3), sh = 3 + Math.round(rough * 2); R(0, 138 + Math.round(s), 590, sh, '#e8f0ec'); R(0, 138 + sh + Math.round(s), 590, 1, 'rgba(232,240,236,.5)'); }
-  E.bare(() => { R(0, 142, 590, 48, sand); for (let i = 0; i < 220; i++) { const px = (i * 89 + 7) % 588, py = 144 + Math.round(wildHash(i, 7, 44) * 43); R(px, py, 2 + (i % 3), 1 + (i % 5 === 0 ? 1 : 0), [sandD, sandL, '#a89878', '#8a8474'][i % 4]); }
-  for (let i = 0; i < 12; i++) { const wxx = (i * 157 + 20) % 570; R(wxx, 144 + (i % 3), 10 + (i % 4) * 4, 1, '#4a5a3a'); } });                                                // the tide line: weed
-  E.bare(() => { for (let i = 0; i < 34; i++) { const gx = (i % 3 ? 352 : 2) + Math.round(wildHash(i, 1, 3001) * (i % 3 ? 234 : 52)), gy = 147 + Math.round(wildHash(i, 2, 3002) * 5), sw = Math.round(Math.sin(T * 1.4 + i) * (0.5 + gust * 2)); R(gx, gy - 5, 1, 6, '#8a9a5a'); R(gx + 2 + sw, gy - 7, 1, 8, '#a0aa66'); } });      // marram, along the back of the beach
-  landLea(E, 150, 190, { seed: 71, flowers: false });
+  // No boat puts out in a downpour or after dark. The one drawn up for pitch is always here.
+  fishersTide(E, rough);
+  if (fishing) fishersSails(E, gust, rough);
+  E.bare(() => {
+    for (let i = 0; i < 28; i++) {
+      const x = (i % 3 ? 352 : 2) + Math.round(wildHash(i, 1, 3001) * (i % 3 ? 234 : 52)), y = 147 + Math.round(wildHash(i, 2, 3002) * 5);
+      const sw = Math.round(Math.sin(T * 1.4 + i) * (0.5 + gust * 2));
+      R(x, y - 5, 1, 6, '#848649'); R(x + 1, y - 3, 2, 4, '#939456'); R(x + 2 + sw, y - 7, 1, 6, '#b3ae62');
+    }
+  });
   landFoot(E, 143);
   E.wet(143);
   landSnow(E, 143, 47);
-  // ---- the huts ----
-  // (each stands at its foot, on the back of the ground: nobody walks into the wall of it)
-  const hut = (x, w, h, lean) => { R(x - 2, 152, w + 6, 2, 'rgba(0,0,0,.2)'); landCast(E, x, 152, w, h + 10); E.stands(152); R(x, 152 - h, w, h, tim); R(x, 152 - h, 2, h, sun > 0 ? timL : timD); R(x + w - 2, 152 - h, 2, h, sun > 0 ? timD : timL); for (let q = 4; q < w; q += 5) R(x + q, 152 - h, 1, h, timD);
-    for (let q = 0; q < 12; q++) R(x - 5 + q + lean, 152 - h - q, w + 10 - q * 2, 1, q % 2 ? thatch : thatchD); R(x - 5 + lean, 152 - h, w + 10, 2, thatchD);
-    const dx = x + Math.round(w / 2) - 5; R(dx, 152 - 20, 10, 20, '#1c1310'); R(dx - 2, 152 - 23, 14, 3, timD); R(dx - 2, 152 - 23, 14, 1, '#8a8474'); if (night > 0.45) { ctx.globalAlpha = 0.6; R(dx + 1, 152 - 18, 8, 18, '#f0c060'); ctx.globalAlpha = 1; E.glow(dx + 5, 143, 14); } };
-  hut(64, 46, 26, 0); hut(124, 52, 30, 1); hut(190, 44, 24, -1);
-  E.stands(152); R(112, 126, 1, 26, timD); for (let q = 0; q < 4; q++) { R(104 + q * 5, 130 + (q % 2) * 2, 2, 7, '#c9b890'); R(104 + q * 5, 130 + (q % 2) * 2, 2, 1, '#8a8474'); } R(102, 129, 22, 1, timD);      // fish split and hung to dry
-  E.stands(152); R(238, 142, 12, 10, tim); R(238, 142, 12, 1, timL); R(240, 138, 8, 4, '#b8703c'); E.stands();                                                                   // a barrel, and a crock on it
-  if (night < 0.8) for (let q = 0; q < 4; q++) { const u = (T * 0.14 + q * 0.25) % 1; ctx.globalAlpha = 0.3 * (1 - u); R(152 + Math.sin(u * 5 + q) * 3 + u * gust * 26, 108 - u * 30, 3 + u * 4, 3, '#d8d4cc'); } ctx.globalAlpha = 1;
-  // the nets on their poles: dry and stiff, or wet and heavy
-  E.stands(162); for (const px of [286, 312, 338]) { R(px, 124, 2, 38, timD); R(px, 124, 1, 38, tim); } R(284, 126, 58, 1, timD);      // (from the first pole to the last: nobody walks through a net)
-  for (let q = 0; q < 26; q++) { const nx = 288 + q * 2, sag = f.out ? Math.round(Math.sin((q / 26) * Math.PI) * 6) : Math.round(Math.sin((q / 26) * Math.PI * 2) * 1), len = f.out ? 22 : 16; for (let r = 0; r < len; r += 2) if ((q + r / 2) % 2 === 0) R(nx, 128 + sag + r, 1, 1, f.out ? '#5a6a5a' : '#a89878'); } if (f.out) for (let q = 0; q < 5; q++) R(292 + q * 10, 140 + (q % 2) * 5, 2, 2, '#4a5a3a');
-  E.stands();
-  // ---- the boats that are drawn up ----
-  // (a boat stands on as much of the shingle as its beam: six dots back from its keel)
-  const boat = (x, y, over, c) => { E.stands(y + 1, { deep: 6 }); R(x - 2, y + 1, 50, 2, 'rgba(0,0,0,.2)'); if (over) { for (let q = 0; q < 8; q++) R(x + q * 2, y - q, 46 - q * 4, 1, q % 2 ? c : shade(c, 0.85)); R(x + 4, y - 8, 38, 1, timD); R(x + 22, y - 9, 2, 9, timD); E.stands(); return; }
-    R(x, y - 8, 46, 8, c); R(x, y - 8, 46, 1, shade(c, 1.25)); R(x + 2, y - 1, 42, 1, timD); R(x - 3, y - 10, 5, 5, c); R(x + 44, y - 10, 5, 5, c); for (let q = 6; q < 44; q += 8) R(x + q, y - 7, 1, 6, 'rgba(20,14,10,.3)'); R(x + 14, y - 10, 2, 3, timD); R(x + 30, y - 10, 2, 3, timD); R(x + 8, y - 11, 30, 1, timL); R(x - 6, y - 2, 4, 5, timD); E.stands(); };      // (its thwarts, an oar laid across, and a chock under the bow)
-  [[420, 160, '#7a5a3a'], [476, 158, '#6a6a5a'], [448, 151, '#8a5a3a'], [508, 150, '#5a6a6a']].slice(0, up).forEach(([bx, by, c], i) => boat(bx, by, f.carted && i > 0, c));
-  if (f.out && up === 1) { const dab = Math.sin(T * 1.5) > 0 ? 1 : 0; R(444, 146 + dab, 2, 5, '#1c1310'); }                                                                 // (pitch going on a seam)
-  // gulls: a great many when there is fish; a few, bored, when there is none
-  for (let g = 0; g < (f.out ? 5 : 2); g++) { const gx = 380 + g * 44 + (Math.sin(T * 0.4 + g * 2) * 30), gy = 86 + (g * 13) % 22 + (Math.sin(T * 0.7 + g) * 4), fl = (Math.sin(T * 8 + g) > 0) ? 1 : 0; if (night < 0.6) landFaint(E, landBy(night, 0.6), () => { { R(gx, gy, 3, 1, '#f4f4f0'); R(gx - 3, gy - fl, 3, 1, '#f4f4f0'); R(gx + 3, gy - fl, 3, 1, '#f4f4f0'); } }); }
-  if (E.snow > 0.03) { landSnow(E, 150, 40); ctx.globalAlpha = 0.72 * E.snow; ctx.globalAlpha = 1; }
+  fishersHuts(E);
+  fishersNets(E, f.out);
+  for (let i = up - 1; i >= 0; i--) fishersBoat(E, FISHERS_BOATS[i], f.carted && i > 0, up === 1);
+  if (night < 0.6) landFaint(E, landBy(night, 0.6), () => {
+    for (let g = 0; g < (f.out ? 5 : 2); g++) {
+      const x = 366 + g * 44 + Math.sin(T * 0.4 + g * 2) * 30, y = 66 + (g * 13) % 22 + Math.sin(T * 0.7 + g) * 4;
+      const fl = Math.round(Math.min(1, Math.sin(T * 8 + g) + 0.6) * 2);
+      R(x - 2, y, 5, 2, '#fff5dd'); R(x + 2, y - 1, 2, 2, '#fffff1'); R(x + 4, y, 2, 1, '#e19c4b');
+      for (const d of [-1, 1]) {
+        R(x + d * 2 - 1, y - fl, 3, 2, '#f5f4ed'); R(x + d * 4 - 1, y - 2 * fl, 3, 2, '#e4e9e7'); R(x + d * 6, y - 2 * fl, 2, 1, '#55606a');
+      }
+    }
+  });
   // ---- whoever is here ----
   const people = [], tu = { tunic: '#5a6a7a', hair: '#e8e2d2', skin: '#b8865c', shawl: '#3a4a5a' };
   // Mamma Tutia, on a fish-box before the huts: her hands idle while the boats are in, at a net when they are out
@@ -8747,8 +9012,7 @@ PLACE_SCENES.land_fishers = { wild: true, draw(E) {
   if (f.out && night < 0.6) people.push([163, () => landFaint(E, landBy(night, 0.6), () => { const hop = (Math.sin(T * 3) > 0.6) ? 1 : 0; R(322, 150 - hop, 6, 9, '#c9a05a'); R(323, 144 - hop, 4, 5, '#c9966c'); R(323, 143 - hop, 4, 2, '#2a1c14'); R(323, 159, 2, 4, '#c9966c'); R(326, 159, 2, 4, '#c9966c'); R(322, 152 - hop, 1, 6, '#c9966c');
     R(312, 159, 3, 1, '#c8d4dc'); E.animal('cat', 305, 162, 1, { c: '#3a3a3a', seed: 4, open: true }); })]);      // (and the cat, which has its eye on a fish)
   // the fire on the shingle: a ring of stones, and, when fish has been bought, the fish
-  people.push([178, () => { for (let q = 0; q < 8; q++) { const an = q / 8 * Math.PI * 2; R(Math.round(364 + Math.cos(an) * 9), Math.round(177 + Math.sin(an) * 3), 3, 2, '#8a8474'); } R(358, 176, 13, 2, '#3a2a1c'); R(360, 174, 8, 2, '#5a3a22');
-    const hot = f.used || f.out || night > 0.4; if (hot) { E.flame(364, 176, f.used ? 7 : 4); E.fire(364, 171, night > 0.4 ? 22 : 10); } if (f.used) { R(355, 168, 19, 1, '#3a3f48'); R(355, 168, 1, 8, '#3a3f48'); R(373, 168, 1, 8, '#3a3f48'); for (let q = 0; q < 3; q++) { R(358 + q * 5, 166, 4, 2, '#c8d4dc'); R(358 + q * 5, 166, 4, 1, '#e8f0f4'); R(361 + q * 5, 165, 2, 1, '#8a9aa4'); } } }]);
+  people.push([178, () => fishersFire(E, f)]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => landBand(E, [[530, 176], [552, 184], [572, 176]])]);
     else people.push([178, () => { E.P(556, 178, -1, townsman(3)); }]);
