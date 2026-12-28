@@ -5259,9 +5259,327 @@ LAND_SCENES[FORT.name] = { key: 'land_fort', facts: fortFacts,
     out.push(landWayOut());
     return out;
   } };
+
+// The wall is seen from the parade ground. Its high walk hides
+// the sentry from the waist down. At the gate it joins two towers.
+function fortWall(R, sun, snow) {
+  const dark = '#422a21', end = '#5b3726', timber = '#845030', edge = '#bf8a55';
+  for (let i = 0; i < 99; i++) {
+    const x = i * 6;
+    if (x >= 264 && x < 316) continue;
+    const y = 76 + Math.floor(wildHash(i, 1, 3014) * 4), h = 122 - y;
+    const wood = ['#925a37', '#81472a', '#9e6840', '#8d5832'][Math.floor(wildHash(i, 2, 3014) * 4)];
+    R(x, y, 6, h, dark); R(x, y, 5, h, end); R(x + (sun > 0 ? 0 : 1), y, 4, h, wood);
+    R(x + (sun > 0 ? 0 : 4), y, 1, h, edge);
+    R(x + 1, y - 3, 4, 3, timber); R(x + 2, y - 5, 2, 2, edge);
+    R(x + (sun > 0 ? 1 : 3), y - 3, 2, 3, edge);
+    if (snow) { R(x + 2, y - 5, 2, 2, '#eef3f9'); R(x + 1, y - 3, 4, 1, '#b8c7d3'); }
+    for (let j = 0; j < 3; j++) {
+      const a = x + 1 + (i + j) % 3, b = 80 + j * 12 + Math.round(5 * wildHash(i, j, 3015));
+      R(a, b, 1, 4 + i % 4, j % 2 ? end : '#ac7142');
+      if ((i + j) % 6 === 0) { R(a - 1, b + 1, 3, 3, end); R(a, b + 3, 1, 1, edge); }
+    }
+  }
+  for (const [x, w] of [[0, 264], [316, 274]]) {
+    R(x, 112, w, 10, 'rgba(31,18,12,.24)'); R(x, 119, w, 3, dark);
+    for (const y of [84, 103]) {
+      R(x, y, w, 6, dark); R(x, y, w, 4, '#754328'); R(x, y, w, 1, snow ? '#ccd9df' : edge);
+      for (let j = 3; j < w; j += 12) {
+        R(x + j, y + 1, 2, 2, '#332729'); R(x + j, y + 1, 1, 1, '#ae9980');
+        R(x + j + 5, y + 3, 4, 1, end);
+      }
+    }
+    for (let a = x + 14; a < x + w - 5; a += 48) {
+      R(a, 78, 8, 44, dark); R(a + 1, 79, 6, 41, timber); R(a + 4 - 2 * sun, 79, 1, 41, edge);
+      R(a - 1, 78, 10, 2, snow ? '#d5e1eb' : edge);
+      for (const y of [84, 103]) gallowsIron(R, a - 1, y, 10, 4);
+      R(a - 1, 118, 10, 4, '#796653'); R(a - 1, 118, 10, 1, '#ac967b');
+    }
+  }
+  // A covered way. The ends of the joists show under the rail.
+  R(254, 47, 72, 38, dark);
+  R(263, 52, 54, 17, '#302324');
+  for (const x of [268, 282, 296, 310]) {
+    R(x, 50, 4, 18, timber); R(x, 51, 1, 17, edge);
+  }
+  for (const d of [-1, 1]) landLimb(R, 290 + d * 15, 53, 290 + d * 4, 65, 3, 3, end);
+  R(261, 66, 58, 12, '#995e37');
+  for (let x = 262; x < 318; x += 5) { R(x, 66, 1, 11, end); R(x + 1, 66, 1, 11, edge); }
+  R(260, 65, 60, 2, snow ? '#e1e8ea' : edge);
+  R(260, 76, 60, 3, end); R(260, 76, 60, 1, edge);
+  for (let x = 266; x < 316; x += 8) { R(x, 79, 5, 5, '#2e201c'); R(x, 79, 4, 3, timber); }
+  fortRoof(R, 255, 43, 70, 3, snow);
+  for (const x of [232, 316]) {
+    R(x, 42, 32, 80, dark);
+    for (let y = 53; y < 117; y += 6) {
+      R(x + 1, y, 30, 5, timber); R(x + 2, y, 27, 1, '#a2693f');
+      R(x + 5 + y % 11, y + 3, 10, 1, end);
+    }
+    for (const j of [0, 26]) {
+      const a = x + j;
+      R(a, 36, 6, 86, end); R(a + 1, 36, 4, 82, '#9c6238'); R(a + 3 - 2 * sun, 36, 1, 82, edge);
+      for (const y of [60, 81, 111]) gallowsIron(R, a - 1, y, 8, 4);
+    }
+    R(x - 2, 117, 36, 5, '#68554b'); R(x - 2, 117, 36, 1, '#b59d7f');
+    for (const y of [69, 94]) {
+      R(x + 13, y, 6, 12, '#b07b4c'); R(x + 14, y, 4, 11, '#2e201c');
+    }
+    R(x, 30, 32, 17, '#362524');
+    for (const j of [0, 10, 19, 28]) {
+      R(x + j, 31, 4, 16, timber); R(x + j, 34, 1, 13, edge);
+    }
+    R(x - 3, 46, 38, 12, end);
+    for (let j = -2; j < 34; j += 4) {
+      R(x + j, 46, 3, 10, '#a66c3e'); R(x + j + 2, 46, 1, 10, timber);
+    }
+    R(x - 4, 45, 40, 2, snow ? '#eef3f9' : edge); R(x - 4, 55, 40, 3, dark);
+    for (const j of [2, 23]) landLimb(R, x + j + 2, 65, x + j + 5, 58, 4, 4, timber, dark, edge);
+    fortRoof(R, x - 6, 20, 44, 6, snow);
+    R(x + 12, 17, 8, 4, '#9e4329'); R(x + 13, 17, 6, 1, snow ? '#eef3f9' : '#dc7845');
+    R(x + 13, 87, 6, 3, '#392c2b'); R(x + 12, 86, 8, 1, '#a28a68');
+  }
+}
+
+function fortRoof(R, x, y, w, rows, snow) {
+  for (let j = 0; j < rows; j++) {
+    const inset = (rows - j - 1) * 3, l = x + inset, n = w - 2 * inset;
+    R(l, y, n, 2, '#a34129'); R(l, y, n, 1, snow && j < rows - 1 ? '#ecf1f3' : '#db7844');
+    for (let i = j % 2; i < n; i += 5) R(l + i, y, 1, 2, snow && j < rows - 1 ? '#bdd0d9' : '#73301f');
+    y += 2;
+  }
+  R(x, y, w, 3, '#4e2a21'); R(x, y, w, 1, '#7a3725');
+}
+
+// At a siege the two leaves meet behind the bar. On other days
+// the road runs out between them and away over the fields.
+function fortGate(R, closed, season, night, snow) {
+  const dark = '#412b25', iron = '#352c2b';
+  if (closed) {
+    R(264, 84, 52, 38, dark);
+    for (let i = 0; i < 10; i++) {
+      const x = 265 + 5 * i;
+      R(x, 85, 4, 36, i % 3 ? '#784727' : '#8f5633'); R(x, 85, 1, 35, '#a8673a');
+    }
+    R(289, 84, 2, 38, '#221a1b');
+    for (const d of [-1, 1]) {
+      landLimb(R, 290 + d * 22, 117, 290 + d * 4, 89, 4, 4, '#85512f', dark, '#b27b4b');
+      for (const y of [88, 114]) gallowsIron(R, d < 0 ? 264 : 301, y, 15, 4);
+    }
+    R(260, 99, 60, 7, iron); R(260, 99, 60, 5, '#754024'); R(260, 99, 60, 1, '#b98652');
+    for (const x of [266, 306]) gallowsIron(R, x, 98, 8, 8);
+    for (const [x, y] of [[272, 94], [300, 95], [284, 111]]) {
+      R(x, y, 9, 1, '#dab97e'); R(x + 7, y - 1, 2, 3, '#a8a9a1'); R(x, y - 1, 3, 1, '#a42f22');
+    }
+    return;
+  }
+  // The fields beyond the gate darken with the sky.
+  const far = c => mixHex(c, '#141c34', 0.62 * night);
+  R(264, 84, 52, 38, far(['#8fa98a', '#8fa680', '#a39a72', '#8a9088'][season]));
+  R(264, 104, 52, 18, far(['#9cae62', '#a0a85a', '#a89858', '#8a8c68'][season]));
+  for (let i = 0; i < 12; i++) {
+    const h = 2 + i * 5 % 4;
+    R(266 + i * 4, 104 - h, 4, h + 1, far('#50683e'));
+  }
+  for (let y = 103; y < 122; y++) {
+    const w = 2 + Math.round((y - 103) * 0.95);
+    R(290 - w, y, w * 2, 1, far('#b8a47a'));
+    for (const d of [-1, 1]) R(290 + Math.round(w * 0.57) * d, y, 1, 1, far('#917c58'));
+  }
+  if (snow > 0.03) R(264, 84, 52, 38, 'rgba(223,231,237,' + (0.7 * snow * (1 - night * 0.6)).toFixed(2) + ')');
+  for (const x of [264, 310]) {
+    R(x, 84, 6, 38, dark); R(x + 2, 84, 2, 38, '#6c4429');
+    for (const y of [88, 114]) R(x, y, 6, 3, iron);
+  }
+  R(264, 84, 52, 3, dark); R(270, 87, 40, 4, 'rgba(32,18,14,.28)');
+}
+
+// A sentry takes a moment at each end of the walk. He looks
+// towards a visitor without breaking stride or changing hands.
+function fortWatch(E, me, nearTo) {
+  const c = (E.T * 0.03) % 1, d = c < 0.5 ? 1 : -1;
+  const u = clamp(((c < 0.5 ? c : 1 - c) - 0.025) / 0.45, 0, 1), x = Math.round(60 + 150 * u);
+  const watch = nearTo(x, 172, 130), kit = soldierKit({ knob: '#e8b545' });
+  E.P0(x, 96, d, { staff: 1, tunic: '#a8261c', skin: TOWN_SKINS[1], hair: '#2a1c14',
+    behind: true, turn: watch && (me.x > x ? 1 : -1) !== d, moving: u > 0 && u < 1, walk: E.T * 7,
+    hand: [4, -26], held: { to: [6, -47], c: '#693e25' }, on(P, A) {
+      kit(P, A);
+      P(5, -48, 3, 5, '#7a8189'); P(6, -50, 1, 7, '#e5dacf');
+      P(5, -43, 3, 2, '#9a2921'); P(6, -26, 1, 14, '#70442a');
+      P(-4, -28, 7, 4, '#6c6661'); A(-4, -28, 7, 1, '#d8cdc1'); A(-4, -26, 6, 1, '#aaa6a1');
+    } });
+}
+
+// The same four keep their places, even as the front foot changes.
+// They step in together, put their blades out, then take guard again.
+function fortSquad(E, people) {
+  const beat = Math.sin(E.T * 1.6), fwd = Math.round(beat * 4), reach = clamp((beat - 0.25) / 0.6, 0, 1);
+  const thrust = Math.round(3 * reach), kit = soldierKit({ steel: '#929ba5' });
+  for (let i = 0; i < 4; i++) {
+    const x = 214 + 26 * i + fwd;
+    people.push([166 + i * 0.01, () => E.P(x, 166, 1, {
+      staff: 1, skin: TOWN_SKINS[i], tunic: '#a8261c', hair: '#2a1c14',
+      moving: Math.abs(beat) < 0.8, walk: E.T * 6,
+      hand: [5 + thrust, -23], held: { to: [7 + Math.round(11 * reach), -36 + Math.round(12 * reach)], c: '#d6e0e1' },
+      on(P, A) {
+        kit(P, A);
+        P(-4, -27, 7, 9, '#6c737d');
+        for (let y = -27; y < -18; y += 3) {
+          A(-4, y, 7, 1, '#adb3b2'); A(-4, y + 2, 7, 1, '#494850');
+        }
+        A(-3, -27, 1, 8, '#73402a'); A(-3, -24, 1, 1, '#efb956');
+        if (thrust < 2) P(6 + thrust, -24, 4, 1, '#c88a3d');
+        else P(8 + thrust, -25, 1, 4, '#c88a3d');
+        const a = 1 + Math.floor(thrust / 2);
+        P(a, -28, 7, 17, '#762322'); P(a + 1, -28, 5, 17, '#b83427');
+        A(a, -28, 7, 1, '#f1bf64'); A(a, -12, 7, 1, '#c99045'); A(a, -27, 1, 15, '#e39a49');
+        A(a + 3, -26, 1, 13, '#e3a347'); A(a + 2, -21, 4, 4, '#682e24');
+        A(a + 2, -21, 3, 3, '#d79535'); A(a + 2, -21, 2, 1, '#ffdc80');
+      }
+    })]);
+  }
+}
+
+// The raised roof carries the same red flag as the little fort
+// seen from the gallows. The cloth moves away from its pole in waves.
+function fortFlag(R, T, gust) {
+  R(289, 7, 2, 36, '#583422'); R(289, 7, 1, 36, '#986238');
+  R(288, 6, 4, 4, '#b47b2d'); R(289, 5, 2, 3, '#ffdc70');
+  for (let j = 0; j < 25; j++) {
+    const wave = Math.sin(T * 3.6 - j * 0.36), y = 11 + Math.round(wave * (1.8 + 2 * gust) * j / 24);
+    const h = j < 20 ? 12 : 10;
+    R(291 + j, y, 1, h, wave < -0.3 ? '#891d1c' : wave > 0.45 ? '#ce3924' : '#af2720');
+    R(291 + j, y, 1, 1, '#ed8745');
+    R(291 + j, y + h - 1, 1, 1, '#741d1d');
+    if (j < 3 || j === 18) R(291 + j, y + 1, 1, h - 2, '#e7ae41');
+    if (Math.abs(j - 10) <= 3) {
+      const k = 3 - Math.abs(j - 10);
+      R(291 + j, y + 5 - k, 1, k * 2 + 1, '#ffcf62');
+    }
+  }
+}
+
+// The cohort's eagle, the discs below it, and two locks on the chest.
+function fortStandard(E, T, gust) {
+  const R = E.R, gold = '#dc9a37', light = '#ffe289', deep = '#784124';
+  E.stands(168);
+  R(185, 79, 2, 89, '#5d3424'); R(185, 80, 1, 83, '#be8240');
+  for (const d of [-1, 1]) {
+    for (let i = 0; i < 8; i++) {
+      const x = 186 + d * (i + 2), y = 76 - Math.floor(i / 2);
+      R(x, y, 1, 6 - Math.floor(i / 2), deep); R(x, y, 1, 4 - Math.floor(i / 2), gold);
+      R(x, y, 1, 1, light);
+    }
+  }
+  R(184, 75, 5, 8, deep); R(185, 74, 3, 8, gold); R(185, 72, 4, 3, light);
+  R(188, 73, 3, 1, gold); R(187, 73, 1, 1, '#442421');
+  R(178, 83, 17, 3, deep); R(178, 83, 17, 1, light); R(179, 84, 15, 1, gold);
+  for (let j = 0; j < 17; j++) {
+    const y = 87 + Math.round(j / 16 * (1.2 + gust) * Math.sin(T * 3.2 - j * 0.35));
+    R(178 + j, y, 1, 19, j < 3 || j >= 14 ? '#83231e' : '#b62c1d');
+    R(178 + j, y + 17, 1, j % 2 ? 2 : 4, gold);
+    if (j === 1 || j === 15) R(178 + j, y, 1, 16, light);
+    if (j > 3 && j < 13) {
+      const h = 4 - Math.abs(8 - j);
+      R(178 + j, y + 8 - h, 1, 2 * h + 1, gold);
+      R(178 + j, y + 8 - h, 1, 1, light);
+    }
+  }
+  for (const y of [115, 126, 137]) {
+    landBlob(R, 186, y, 4, 5, deep); landBlob(R, 186, y - 1, 3, 3, gold); R(184, y - 3, 3, 1, light);
+  }
+  E.stands(168);
+  R(194, 155, 20, 13, '#442923'); R(195, 156, 18, 10, '#915130');
+  R(194, 159, 20, 2, '#533226'); R(195, 155, 18, 1, '#c78e4d');
+  for (const x of [195, 211]) { R(x, 155, 2, 12, '#474244'); R(x, 156, 1, 10, '#77706a'); }
+  for (const x of [198, 206]) {
+    R(x + 1, 157, 3, 4, '#383237'); R(x, 159, 5, 5, deep);
+    R(x, 159, 4, 4, gold); R(x + 1, 159, 3, 1, light); R(x + 2, 161, 1, 2, '#48221b');
+  }
+  E.stands();
+}
+
+// Wheel marks lead from the gate. In front of the chest the same
+// four pairs of boots have worn the dust away in short lines.
+function fortGround(R) {
+  R(0, 122, 590, 68, '#b29a70');
+  for (let y = 122; y < 190; y++) {
+    const w = 19 + Math.round((y - 122) * 0.67);
+    R(290 - w, y, w * 2, 1, '#bea77c');
+    for (const d of [-1, 1]) {
+      const x = 290 + d * Math.round(w * 0.57);
+      if (y % 12 !== 5) R(x - 1, y, 3, 1, '#a38b64');
+      R(x + 2, y, 1, 1, '#cdb78e');
+    }
+  }
+  landBlob(R, 273, 165, 104, 9, '#b8a175');
+  for (let i = 0; i < 320; i++) {
+    const x = (i * 97 + 13) % 588, y = 126 + Math.round(wildHash(i, 8, 62) * 61);
+    R(x, y, 2 + i % 6, 1, i % 3 ? '#a38e65' : '#d1bd95');
+  }
+  for (const x of [214, 240, 266, 292]) {
+    R(x - 9, 165, 18, 2, '#9f805a'); R(x - 7, 167, 13, 1, '#d4b780');
+    for (let j = 0; j < 4; j++) R(x - 7 + j * 4, 164 + j % 2, 2, 1, '#8b6b47');
+  }
+  for (let i = 0; i < 40; i++) {
+    const y = 184 - Math.round(Math.sin(i / 40 * Math.PI) * 2);
+    R(i * 4, y, 4, 2, '#9f8459'); R(i * 4, y + 2, 4, 1, '#c5ae85');
+  }
+}
+
+// Headquarters and stores have the same deep eaves. A tent shows
+// its long side and the flap tied back on the side towards the gate.
+function fortEaves(R, x, y, w, snow) {
+  const dark = '#4d3024';
+  for (let j = 0; j < 4; j++) {
+    const a = x + 6 - 2 * j, n = w - 12 + j * 4, b = y + j * 3;
+    R(a, b, n, 3, snow ? '#adb9be' : '#865733');
+    R(a, b, n, 1, snow ? '#f1f3f4' : '#c58a52');
+    for (let q = 2 + j % 2 * 4; q < n; q += 8) R(a + q, b + 1, 1, 2, snow ? '#899ca9' : dark);
+  }
+  R(x, y + 12, w, 2, dark);
+  for (let j = 5; j < w; j += 10) R(x + j, y + 14, 3, 2, dark);
+}
+
+function fortCamp(R, snow) {
+  for (const [x, w] of [[60, 114], [346, 56]]) {
+    R(x, 108, w, 42, '#98643c');
+    for (let q = 0; q < w; q += 7) {
+      R(x + q, 108, 1, 42, '#6f4027'); R(x + q + 1, 108, 1, 42, '#b27c46');
+    }
+    R(x, 144, w, 5, '#764928'); R(x, 149, w, 1, '#513222');
+    for (const a of [x, x + w - 5]) {
+      R(a, 103, 5, 47, '#5d3724'); R(a, 103, 1, 47, '#be884c');
+    }
+  }
+  R(60, 103, 114, 6, '#694029'); fortEaves(R, 54, 90, 126, snow);
+  R(98, 117, 28, 33, '#583122'); R(102, 120, 20, 30, '#34241e');
+  R(96, 116, 32, 3, '#502b1e'); R(96, 116, 32, 1, '#cd995b');
+  R(101, 149, 22, 1, '#c7a077');
+  for (const x of [91, 129]) {
+    R(x, 112, 4, 33, '#673922'); R(x, 112, 1, 33, '#d39a58');
+  }
+  for (const x of [73, 142]) {
+    R(x, 116, 15, 13, '#603720'); R(x + 2, 118, 11, 9, '#382520');
+    R(x - 1, 128, 17, 2, '#4d3024'); R(x - 1, 128, 17, 1, '#ab703f');
+  }
+  R(350, 112, 48, 38, '#34241e'); fortEaves(R, 342, 98, 64, snow);
+  for (let r = 0; r < 2; r++) for (let q = 0; q < 4; q++) {
+    const x = 412 + q * 39 + r * 7, y = 130 + r * 21, h = 15 + r * 6;
+    const side = 9 + r * 3, pale = snow ? '#e3e5dc' : '#dec392', hem = snow ? '#a9b5bc' : '#a47851';
+    R(x, y - 1, side + h, 2, 'rgba(0,0,0,.22)');
+    for (let j = 0; j < h; j++) {
+      const w = Math.round(j * 0.54), a = x + Math.floor(h / 2), b = y - h + j;
+      R(a - w, b, side + 2 * w, 1, hem); R(a - w, b, 1 + 2 * w, 1, pale);
+      R(a + w, b, 1, 1, '#865236'); R(a + w + side - 2, b, 1, 1, '#8e6744');
+      if (j > h * 0.42) R(a - Math.floor(w / 3), b, 1 + Math.floor(w * 0.68), 1, '#452f28');
+    }
+    R(x + Math.floor(h / 2), y - h - 1, side, 2, pale);
+  }
+}
+
 PLACE_SCENES.land_fort = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = fortFacts(), night = sky.night, gust = wx.gust || 0;
-  const earth = '#b8a47a', earthD = '#a08c62', earthL = '#cbb88e', wood = '#7a5a34', woodD = '#5a4326', woodL = '#94703f', red = '#a8261c';
+  const woodD = '#5a4326', red = '#a8261c', snow = E.snow > 0.3;
   const { scn, me, nearTo } = landHere(FORT.name);
   // what the place remembers while it is looked at: Sulca just found out (marched off, marchT; or only found out, loose), a day's drill just begun (drillT)
   if (scn) { if (scn.lockedWas === false && f.locked) { if (scn.told && /locked up/.test(scn.told.html)) scn.marchT = T; else scn.loose = true; }
@@ -5269,34 +5587,33 @@ PLACE_SCENES.land_fort = { wild: true, draw(E) {
     if (scn.drillT !== undefined && scn.drillEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.drillT > 9) scn.drillEnd = T + 9; } }
   if (scn) { scn.lockedWas = !!f.locked; scn.usedWas = !!f.used; }
   const F = fortFolk(f, T), drilling = scn && scn.drillT !== undefined && (scn.drillEnd === undefined || T < scn.drillEnd);
-  const soldier = (x, y, d, o) => { o = o || {}; E.P(x, y, d, Object.assign({ staff: 1, tunic: red, skin: TOWN_SKINS[(x >> 3) % 4], hair: '#2a1c14', moving: !!o.moving, walk: o.walk || 0, on: soldierKit({ shield: o.shield !== false && red }) }, o.item ? { item: o.item } : {})); };
-  // ---- the sentry on the wall-walk (behind the palisade: only as much of him as it does not hide), and the palisade ----
-  { const c = (T * 0.03) % 1, k = c < 0.5 ? c * 2 : 2 - c * 2, sx = Math.round(60 + k * 150), watch = nearTo(sx, 172, 130), d = watch ? (me.x > sx ? 1 : -1) : c < 0.5 ? 1 : -1; E.P0(sx, 96, d, { staff: 1, tunic: red, skin: TOWN_SKINS[1], hair: '#2a1c14', moving: !watch, walk: T * 7, item: 'staff', on: soldierKit({}), behind: true }); }
-  for (let x = 0; x < 590; x += 4) { const c = (x >> 2) % 3 === 0 ? woodD : (x >> 2) % 3 === 1 ? wood : '#6b4f2c'; if (x >= 264 && x < 316) continue; R(x, 76, 4, 46, c); R(x, 76, 1, 46, woodL); R(x + 1, 73, 2, 3, c); R(x + 1, 72, 1, 1, woodL); }
-  R(0, 98, 264, 2, woodD); R(316, 98, 274, 2, woodD); R(0, 120, 590, 2, 'rgba(0,0,0,.3)');
-  // the gate, and its tower
-  R(256, 44, 68, 8, woodD); R(256, 44, 68, 1, woodL); for (const px of [258, 316]) { R(px, 44, 6, 78, wood); R(px, 44, 2, 78, woodL); } R(252, 38, 76, 6, '#6b4f2c'); for (let q = 0; q < 76; q += 6) R(252 + q, 33, 3, 5, wood); R(264, 52, 52, 4, woodD);
-  if (f.errand && f.errand.kind === 'errand_fight') { R(264, 84, 52, 38, woodD); for (let q = 0; q < 52; q += 6) R(264 + q, 84, 1, 38, '#3f2e1a'); R(264, 100, 52, 3, '#22262c'); for (const [ax, ay] of [[276, 90], [300, 96], [288, 110]]) { R(ax, ay, 6, 1, '#c9b48a'); R(ax + 6, ay - 1, 2, 3, '#8d9094'); } }      // (shut and barred, with arrows standing in it)
-  else { const far = c => mixHex(c, '#141c34', 0.62 * sky.night); R(264, 84, 52, 38, far(['#8fa98a', '#8fa680', '#a39a72', '#8a9088'][E.season])); R(264, 104, 52, 18, far(['#9cae62', '#a0a85a', '#a89858', '#8a8c68'][E.season])); for (let y = 104; y < 122; y++) { const w = 2 + (y - 104) * 0.9; R(290 - w, y, w * 2, 1, far('#b8a47a')); } if (E.snow > 0.03) { ctx.globalAlpha = 0.7 * E.snow; R(264, 84, 52, 38, mixHex('#eef3f9', '#141c34', 0.45 * sky.night)); ctx.globalAlpha = 1; } R(264, 84, 6, 38, woodD); R(310, 84, 6, 38, woodD); R(264, 84, 52, 2, woodD); }      // open, and the road beyond (the country there turns with the year, lies white when the yard does, and is dark after dark: it is pale ground in a dark wall, and the night that dims the yard left it glowing)
+  fortWatch(E, me, nearTo);
+  // When the brush is keeping the lamplight off the hidden part
+  // of the sentry it must see each timber laid over him.
+  if (sceneKeeps(ctx)) landKept(E, 'fort-wall|' + sceneSun + '|' + snow, 14, 108, put => fortWall(put, sceneSun, snow));
+  else fortWall(R, sceneSun, snow);
+  fortGate(R, f.errand && f.errand.kind === 'errand_fight', E.season, night, E.snow);
+  fortFlag(R, T, gust);
+  E.lamp(248, 85, 122); E.lamp(332, 85, 122);
   // ---- the parade ground ----
-  R(0, 122, 590, 68, earth); for (let i = 0; i < 200; i++) R((i * 97 + 13) % 588, 126 + Math.round(wildHash(i, 8, 62) * 61), 3 + (i % 3) * 2, 1, i % 3 ? earthD : earthL); for (let y = 132; y < 190; y += 12) R(0, y, 590, 1, 'rgba(60,44,20,.06)');
-  for (let i = 0; i < 40; i++) { const k = i / 40, px = -6 + k * 150, py = 184 - Math.sin(k * Math.PI) * 2; R(px, py, 6, 2, 'rgba(120,100,60,.3)'); }
+  E.bare(() => landKept(E, 'fort-ground', 122, 68, fortGround));
   { const g = ctx.createLinearGradient(0, 122, 0, 136); g.addColorStop(0, 'rgba(30,20,8,.26)'); g.addColorStop(1, 'rgba(30,20,8,0)'); ctx.fillStyle = g; ctx.fillRect(0, 122, 590, 14); }      // the shade of the palisade, lying along its foot
   landAir(E, 122, { far: 0 });
   E.wet(122);
   if (E.snow > 0.03) { ctx.globalAlpha = 0.6 * E.snow; R(0, 122, 590, 68, '#eef3f9'); ctx.globalAlpha = 1; }
   // ---- the headquarters hut, the lock-up at its end, the standard and the pay chest ----
   E.shade(26, 150, 150);
-  R(60, 104, 114, 46, '#9a7a4a'); for (let q = 0; q < 114; q += 8) R(60 + q, 104, 1, 46, woodD); R(60, 104, 114, 1, woodL); R(54, 90, 126, 14, '#8a7a4a'); for (let r = 0; r < 4; r++) { R(54 + r, 90 + r * 3, 126 - r * 2, 1, '#a8976a'); for (let q = (r % 2) * 3; q < 124; q += 6) R(55 + q, 91 + r * 3, 1, 2, '#6e6038'); } R(54, 103, 126, 2, '#5e5230');
-  R(104, 122, 16, 28, woodD); R(106, 124, 12, 26, '#2a1c14'); R(136, 118, 12, 10, woodD); R(138, 120, 8, 6, night > 0.4 ? '#f5c04a' : '#3a2a1c');
+  E.shade(344, 150, 60);
+  landKept(E, 'fort-camp|' + snow, 88, 64, put => fortCamp(put, snow));
+  for (const x of [75, 144]) {
+    if (night > 0.4) R(x, 118, 11, 9, '#f5bc58');
+    for (let j = 2; j < 11; j += 3) R(x + j, 118, 1, 9, '#59351e');
+  }
   R(28, 112, 32, 38, '#8a6a3a'); for (let q = 0; q < 32; q += 8) R(28 + q, 112, 1, 38, woodD); R(26, 108, 36, 5, '#6e6038'); R(34, 124, 20, 18, '#17100a'); for (let q = 0; q < 20; q += 4) R(34 + q, 124, 1, 18, '#6e757c'); R(34, 132, 20, 1, '#6e757c');      // the lock-up, and its bars
   if (F.caged) { R(40, 128, 7, 7, '#d6a47a'); R(40, 127, 7, 2, '#3a2a1c'); R(42, 131, 1, 1, '#1c1310'); R(45, 131, 1, 1, '#1c1310'); R(37, 136, 3, 3, '#d6a47a'); R(48, 136, 3, 3, '#d6a47a'); for (let q = 0; q < 20; q += 4) R(34 + q, 124, 1, 18, '#6e757c'); }      // Sulca, looking out
-  E.stands(168); R(185, 86, 2, 82, woodD); R(180, 84, 12, 3, '#e8b545'); landBlob(R, 186, 80, 5, 4, '#e8b545'); R(184, 78, 4, 2, '#fff0b0'); { const fl = Math.round(Math.sin(T * 3.2) * 1.5 + gust * 2); R(187, 90, 12, 8 + (fl > 0 ? 1 : 0), red); R(187, 90, 12, 1, '#c84a3a'); R(197 + (fl > 0 ? 1 : 0), 92 + fl, 4, 6, '#8a2018'); R(190, 93, 4, 3, '#e8b545'); }      // the standard
-  E.stands(168); E.crate(194, 168, 20, 12); R(198, 160, 3, 3, '#6e757c'); R(207, 160, 3, 3, '#6e757c'); R(194, 156, 20, 2, woodD); E.stands();                                                                           // the pay chest, and its two locks
+  fortStandard(E, T, gust);
   // ---- the quartermaster's store, the tent lines, the cook's fire, the horse lines ----
-  E.shade(344, 150, 60); R(346, 108, 56, 42, '#9a7a4a'); R(346, 108, 56, 1, woodL); R(350, 116, 48, 34, '#3a2a1c'); R(342, 100, 64, 9, '#8a7a4a'); R(342, 100, 64, 1, '#a8976a'); R(342, 108, 64, 1, '#5e5230'); for (const px of [346, 398]) R(px, 108, 4, 42, woodD);
   E.amphora(358, 150); E.amphora(366, 150, '#a8643a'); E.sack(380, 150); E.sack(390, 150, '#d8cfc0'); E.crate(384, 140, 12, 8); R(354, 122, 40, 1, woodD); for (let q = 0; q < 5; q++) R(356 + q * 8, 117, 4, 5, q % 2 ? '#b8703c' : '#8d9094');
-  for (let r = 0; r < 2; r++) for (let q = 0; q < 4; q++) { const tx = 420 + q * 34 + r * 12, ty = 130 + r * 22, s2 = 9 + r * 4; for (let i = 0; i <= s2; i++) R(tx + s2 - i, ty - s2 + i, i * 2 + 1, 1, i % 3 ? '#8a6a4a' : '#9a7a56'); R(tx + s2 - 1, ty - 4 - r, 3, 4 + r, '#2a1d12'); R(tx, ty, s2 * 2 + 1, 1, 'rgba(0,0,0,.25)'); }      // the tent lines
   E.stands(176, { deep: 8 });      // (the fire: as far back as its ring of stones goes)
   for (let q = 0; q < 8; q++) { const a = q / 8 * Math.PI * 2; R(Math.round(472 + Math.cos(a) * 8) - 2, Math.round(172 + Math.sin(a) * 3) - 1, 4, 3, q % 2 ? '#8f8a80' : '#b5ad9c'); } R(468, 164, 9, 6, '#2e2a28'); R(467, 163, 11, 1, '#4a4440'); R(466, 156, 1, 14, woodD); R(478, 156, 1, 14, woodD); R(466, 156, 13, 1, woodD); E.flame(472, 172, 6); E.fire(472, 168, 18); E.lamp(472, 168);
   E.stands();
@@ -5304,10 +5621,10 @@ PLACE_SCENES.land_fort = { wild: true, draw(E) {
   E.stands(162); R(530, 150, 52, 2, woodD); R(532, 150, 2, 12, woodD); R(578, 150, 2, 12, woodD); E.stands(); E.animal('horse', 543, 164, -1, { c: '#6a4a2e', seed: 1 }); E.animal('mule', 565, 167, -1, { c: '#8a7a6a', seed: 2, graze: landGrazes(T, 2) });      // (an officer's horse, and the mule that thinks it is one)
   // ---- whoever is here ----
   const people = [];
-  { const beat = Math.sin(T * 1.6), fwd = Math.round(beat * 4); [214, 240, 266, 292].forEach((x, i) => people.push([166 + i * 0.01, () => soldier(x + fwd, 166, 1, { moving: Math.abs(beat) < 0.8, walk: T * 6, item: 'sword' })])); }      // the squad: forward, and back
+  fortSquad(E, people);
   if (F.C) { const p = F.C, x = Math.round(p.x), y = Math.round(p.y); people.push([y, () => { const kit = soldierKit({ steel: '#c1c7cc', across: red }); E.P(x, y, p.d, { tunic: red, skin: '#c9966c', hair: '#8a8a8a', item: 'staff', moving: !!p.moving, walk: T * 8, on: (P, A) => { kit(P, A); A(-4, -26, 8, 12, 'rgba(193,199,204,.55)'); if (p.point && Math.sin(T * 3) > 0) P(6, -30, 6, 1, '#7a5a2a'); } }); }]); }      // the centurion: his crest across, his mail, and his vine staff
   if (F.Q) { const p = F.Q, x = Math.round(p.x), y = Math.round(p.y); people.push([y, () => { E.P(x, y, p.d, p.thin ? { staff: 1, tunic: '#c9c0aa', skin: '#d6a47a', hair: '#2a1c14', item: 'scroll' } : { staff: 1, tunic: '#7a8a5a', skin: '#e3b48f', hair: '#6a4a2a', boots: '#a8452e', on: (P, A) => { P(-5, -24, 10, 8, '#7a8a5a'); A(-5, -24, 2, 8, '#5a6a3e'); A(-5, -17, 10, 1, '#5a6a3e'); if (f.contract && Math.sin(T * 2) > 0.3) { P(4, -22, 2, 3, '#e3b48f'); P(2, -22, 2, 3, '#e3b48f'); } } }); }]); }      // Sulca: the belly, and the new boots (rubbing his hands, if the school is in it with him); or the thin man who has his store
-  if (F.march) { const p = F.march, x = Math.round(p.x), y = Math.round(p.y); people.push([y, () => { E.P(x, y, -1, { staff: 1, tunic: '#7a8a5a', skin: '#e3b48f', hair: '#6a4a2a', boots: '#a8452e', moving: true, walk: T * 8, on: (P, A) => { P(-5, -24, 10, 8, '#7a8a5a'); A(-5, -24, 2, 8, '#5a6a3e'); } }); }]); people.push([y - 0.5, () => soldier(x + 16, y - 2, -1, { moving: true, walk: T * 8 + 1, shield: false, item: 'staff' })]); people.push([y + 0.5, () => soldier(x - 16, y + 2, -1, { moving: true, walk: T * 8 + 2, shield: false })]); }      // marched across his own parade ground, a soldier before and behind
+  if (F.march) { const p = F.march, x = Math.round(p.x), y = Math.round(p.y); people.push([y, () => { E.P(x, y, -1, { staff: 1, tunic: '#7a8a5a', skin: '#e3b48f', hair: '#6a4a2a', boots: '#a8452e', moving: true, walk: T * 8, on: (P, A) => { P(-5, -24, 10, 8, '#7a8a5a'); A(-5, -24, 2, 8, '#5a6a3e'); } }); }]); people.push([y - 0.5, () => landSoldier(E, x + 16, y - 2, -1, { moving: true, walk: T * 8 + 1, skin: TOWN_SKINS[2], item: 'staff' })]); people.push([y + 0.5, () => landSoldier(E, x - 16, y + 2, -1, { moving: true, walk: T * 8 + 2, skin: TOWN_SKINS[3] })]); }      // marched across his own parade ground, a soldier before and behind
   people.push([173, () => { const st = Math.sin(T * 3) > 0; E.P(488, 174, -1, { tunic: '#8a8a7a', apron: '#e8e2d2', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'ladle' }); if (st) R(476, 162, 2, 1, '#e8e0d0'); }]);                                                                 // the cook, at his pot
   if (f.errand && !landWaiting(E, people, f.errand) && f.errand.kind !== 'errand_fight') people.push([178, () => { landSoldier(E, 520, 178, -1, landTablet('#f2ecd8')); }]);      // an optio with a tablet, sent to find the school
   people.push(...landParty(E, { from: 0, mule: [40, 176], lanista: [140, 182],
