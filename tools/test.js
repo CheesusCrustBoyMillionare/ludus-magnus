@@ -15678,6 +15678,67 @@ test('The wine press: bees and the sieve, Sergius at supper and a crock for the 
   } finally { scene.draw = draw; landSites = sites; yardForce = force; }
 }));
 
+test('The bee garden: five woven skeps and a flight from each door to the lavender and back', () => drawingGame()(function () {
+  const doors = [], feet = [];
+  beeBench({ R(x, y, w, h, c) { if (c === '#2c1a16') doors.push(x + 2); }, stands(y, o) { if (y) feet.push([y, o.deep]); },
+    sky: { shadow: { len: 0 }, night: 1 }, wx: {}, snow: 0 });
+  assert(doors.join() === '269,303,337,371,405' && feet.join() === '166,14');
+  for (let i = 0; i < doors.length; i++) for (let q = 0; q < 3; q++) {
+    const T = a => (3 + a - i * 0.31 - q / 3) / 0.22;
+    const out = beeRound(T(0), 1, i, q, 0), back = beeRound(T(1), 1, i, q, 0);
+    assert([out, back].every(b => Math.round(b.x) === doors[i] && Math.round(b.y) === 148));
+    const t = T(0.5), b = beeRound(t, 1, i, q, 0), [x, y] = beeSpike(t, 1, 4 + i * 12 + q * 3);
+    assert(b.down && Math.round(b.x) === x && Math.round(b.y) === y - 4);
+    const last = beeRound(t, 1, i, q, 1);
+    assert(last.x === doors[i] && last.y === 148 && !last.down);
+  }
+}));
+
+test('The bee garden: the bees come home as the sun sets and fly again in the morning', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const sc = prov.scene = { name: BEEGARDEN.name, t0: 0, told: null, look: '', hover: null };
+  LAND_SCENES[sc.name].first(sc);
+  assert(beeHome(sc) === 0);
+  EVENTS.landSunset.opts[0].run({});
+  tally.now += 4000;
+  assert(beeHome(sc) > 0 && beeHome(sc) < 1);
+  tally.now += 4000;
+  assert(beeHome(sc) === 1 && beeHome(null) === 0);
+  landHourSet(sc, LAND_MORNING, 0);
+  assert(beeHome(sc) === 0);
+}));
+
+test('The bee garden: weather, the supper table and honey for wounds', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const name = BEEGARDEN.name, book = wildMap(), scene = PLACE_SCENES.land_bees, draw = scene.draw;
+  const cv = document.createElement('canvas'), sites = landSites, force = yardForce;
+  cv.width = 1180; cv.height = 380;
+  try {
+    landSites = () => [];
+    for (const end of ['', 'supper', 'quits']) {
+      book.tales = { vintner: { step: 1, done: end ? G.day : 0, end } }; book.used = {};
+      const visit = (season, rain, u) => {
+        let wings = 0, light = 0;
+        scene.draw = E => draw({ ...E, season, wx: { ...E.wx, rain },
+          R(x, y, w, h, c) { if (c === '#ffc330' && w === 1 && h === 2) wings++; E.R(x, y, w, h, c); },
+          fire(x, y, r) { if (x === 167) light++; E.fire(x, y, r); }
+        });
+        yardForce = { u, weather: 'clear' };
+        drawPlace(cv, 5, 'land_bees');
+        const boxes = placeSolid.land_bees.map(b => b.slice(0, 4).join()), table = end === 'supper' && u === 0.7;
+        assert(!!light === table && boxes.includes('153,161,181,169') === table);
+        assert(boxes.includes('142,165,150,170') === table && boxes.includes('186,165,194,170') === table);
+        for (const box of ['72,152,134,162', '256,152,415,168', '239,165,438,170', '228,164,236,169']) assert(boxes.includes(box));
+        assert((wings > 0) === (season !== 3 && rain <= 0.3 && u < 0.7));
+      };
+      visit(0, 0.3, 0.35); visit(1, 0.31, 0.35); visit(2, 0, 0.7); visit(3, 0, 0.35); visit(1, 0, 0.84);
+      assert(landUseState(name).cost === (end === 'supper' ? 10 : 15));
+      book.used[name] = G.day;
+      assert(landUseState(name).wait === 3 && LAND_SCENES[name].walk.rest(beeFacts()) === BEE_SEATS);
+    }
+  } finally { scene.draw = draw; landSites = sites; yardForce = force; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();

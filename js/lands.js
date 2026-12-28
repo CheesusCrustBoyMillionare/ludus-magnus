@@ -11409,62 +11409,326 @@ LAND_SCENES[BEEGARDEN.name] = { key: 'land_bees', facts: beeFacts,
     out.push(landWayOut());
     return out;
   } };
-PLACE_SCENES.land_bees = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = beeFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
-  const grass = ['#8ab050', '#92a84a', '#96924a', '#80845c'][SE], grassD = shade(grass, 0.82), grassL = shade(grass, 1.15), straw = '#d9b060', strawL = '#e6c478', strawD = '#b89040', wood = '#7a5a34', woodL = '#a8834a', woodD = '#5e4426', FL = ['#b9a0e0', '#f2e6a0', '#e8a0c0', '#f4f4f0', '#9a7ad0'];
-  const { scn, me, nearTo } = landHere(BEEGARDEN.name);
-  const bloom = SE !== 3, bees = night < 0.55 && bloom && !(wx.rain > 0.3), evening = f.supper && night > 0.3 && night < 0.9;
-  // ---- the meadow, gone to flowers ----
-  R(0, 122, 590, 68, grass);
-  for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.015) * 3); landRise(E, x, 122 + h - 3, 5, grassL, grassL); }
-  for (let i = 0; i < 60; i++) { const gx = (i * 197 + 5) % 586, gy = 130 + Math.round(wildHash(i, 9, 34) * 33), sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 3, 1, 4, grassD); R(gx + 2 + sw, gy - 5, 1, 6, grassL); }
-  if (bloom) for (let i = 0; i < 230; i++) { const fx = Math.round(wildHash(i, 1, 3901) * 586), fy = 126 + Math.round(wildHash(i, 2, 3902) * 40), sw = Math.round(Math.sin(T * 1.4 + i) * gust * 2); R(fx + sw, fy, 2, 2, FL[i % 5]); if (i % 3 === 0) R(fx + sw, fy + 2, 1, 2, '#5a8a46'); }
-  landLea(E, 130, 168, { seed: 41, flowers: false });
-  landAir(E, 122, { to: 168 });
-  E.wet(122);
-  landSnow(E, 122, 68);
-  // apple trees beyond the fence: in blossom, in leaf, in fruit, and bare
-  { const ap = SE === 2 ? ['#5a5a2a', '#7a7a36', '#9a9648'] : ['#35602f', '#4a8040', '#6aa058'], sw = Math.sin(T * 0.8) * (0.4 + gust * 2.5);
-    for (const [ax, ay, ah] of [[452, 128, 40], [520, 127, 46], [572, 129, 38]]) { landTree(R, ax, ay, ah, ap, sun, sw, { trunk: 0.36, wide: 0.44, round: 0.62, bare: SE === 3, bark: '#5a4630' });
-      if (SE === 0 || SE === 2) for (let i = 0; i < 16; i++) R(ax - Math.round(ah * 0.4) + Math.round(wildHash(i, ax, 3903) * ah * 0.8), ay - ah + 4 + Math.round(wildHash(i, ax, 3904) * ah * 0.46), SE === 0 ? 2 : 1, SE === 0 ? 1 : 2, SE === 0 ? (i % 3 ? '#f8eef0' : '#f0c0cc') : '#c8342a'); } }
-  // a wattle fence against the wind
-  for (let x = 150; x < 590; x += 8) R(x, 126, 2, 14, '#8a6a3a'); for (let r = 0; r < 4; r++) for (let x = 150; x < 590; x += 16) { R(x + (r % 2) * 8, 128 + r * 3, 9, 1, r % 2 ? '#94703f' : woodL); }
-  // ---- the keeper's hut ----
-  R(68, 160, 72, 2, 'rgba(0,0,0,.2)'); landCast(E, 72, 160, 62, 46); E.stands(160, { deep: 8 }); R(72, 122, 62, 38, '#cdbd94'); R(sun > 0 ? 72 : 129, 122, 5, 38, '#e0d2ac'); R(sun > 0 ? 126 : 72, 122, 8, 38, 'rgba(60,40,20,.14)');
-  for (let q = 0; q < 16; q++) R(64 + q, 122 - q, 78 - q * 2, 1, q % 2 ? '#9a7a42' : '#b8964e'); R(64, 122, 78, 2, '#7a5a2a');
-  R(94, 136, 14, 24, '#3a2416'); R(92, 134, 18, 2, wood); if (night > 0.45) { ctx.globalAlpha = 0.6; R(96, 138, 10, 22, '#f0c060'); ctx.globalAlpha = 1; E.glow(101, 149, 14); E.glow(120, 138, 9); } R(116, 134, 9, 8, night > 0.45 ? '#f0c060' : '#3a3228');
-  for (let q = 0; q < 4; q++) { R(76 + q * 4, 150 - (q % 2) * 2, 4, 10 + (q % 2) * 2, '#b8703c'); R(76 + q * 4, 150 - (q % 2) * 2, 4, 1, '#d08a54'); } E.stands();                     // jars along the wall
-  // her table, set out before it in the evenings
-  if (evening) { E.stands(167, { deep: 6 }); R(150, 156, 34, 3, wood); R(150, 156, 34, 1, woodL); R(153, 159, 2, 8, woodD); R(179, 159, 2, 8, woodD); R(156, 152, 5, 4, '#b8703c'); R(164, 153, 3, 3, '#c9a05a'); R(170, 153, 3, 3, '#c9a05a'); R(176, 150, 4, 6, '#b8703c'); E.fire(167, 150, 10); R(166, 150, 2, 4, '#f0c060'); E.stands(); }
-  // ---- the bench, and the five skeps on it ----
-  const BX = 250, BW = 172;
-  landCast(E, BX, 166, BW, 30, 0.8);
-  E.stands(166, { deep: 14 });      // (the bench is as far back as the ground goes: there is no going behind the skeps, nor under them)
-  R(BX - 2, 165, BW + 6, 2, 'rgba(0,0,0,.2)'); R(BX, 152, BW, 4, wood); R(BX, 152, BW, 1, woodL); for (const px of [6, 82, 160]) { R(BX + px, 156, 5, 10, woodD); R(BX + px, 156, 1, 10, wood); }
-  for (let q = 0; q < 5; q++) { const hx = BX + 6 + q * 34, w = 26; for (let r = 0; r < 6; r++) { const rw = w - (r > 3 ? (r - 3) * 6 : 0), ry = 148 - r * 4; R(hx + (w - rw) / 2, ry, rw, 4, r % 2 ? straw : '#cfa652'); R(hx + (w - rw) / 2, ry, 2, 4, strawL); R(hx + (w - rw) / 2 + rw - 3, ry, 3, 4, strawD); R(hx + (w - rw) / 2, ry + 3, rw, 1, strawD); } R(hx + 10, 122, 6, 3, straw); R(hx + 12, 120, 2, 2, strawD); R(hx + 11, 146, 4, 4, '#2a1c14'); R(hx + 9, 150, 8, 1, strawL); }
+// The low hill is open where the sun goes down. Beyond the cut grass the flowers are in
+// drifts, with a little more of one colour than another wherever the seed has fallen.
+const BEE_GRASS = ['#8caf53', '#99a94d', '#a99a4c', '#898653'];
+const BEE_PETALS = [
+  ['#fff2c7', '#e798a9', '#f9c942', '#c5a3df'],
+  ['#fff1cc', '#cf5441', '#ffce42', '#978ada'],
+  ['#f4d79d', '#b7492e', '#e8a735', '#ad79ac']
+];
+function beeMeadow(R, season, sun, snow) {
+  const grass = BEE_GRASS[season], white = c => landWhite({ snow }, c);
+  const flowers = BEE_PETALS[season], crest = white(shade(grass, 1.27)), far = white(shade(grass, 1.16)), lea = white(grass), fold = white(shade(grass, 0.89));
+  for (let x = 0; x < 590; x += 5) {
+    const y = 104 + Math.round(6 * Math.sin(x * 0.024) - 4 * Math.cos(x * 0.039));
+    const low = 118 + Math.round(3 * Math.sin(x * 0.045));
+    R(x, y, 5, 127 - y, far);
+    R(x, low, 5, 128 - low, lea);
+    R(x, y, 5, 1, crest);
+    if (x % 3) R(x, y + 3, 3, 1, lea);
+  }
+  R(0, 128, 590, 40, lea);
+  for (let i = 0; i < 21; i++) {
+    const x = i * 28 + 6, y = 115 + Math.round(4 * Math.sin(x * 0.024)), seed = 900 + i;
+    R(x - 8, y + 1, 22, 1, fold);
+    if (flowers) for (let j = 0; j < 13; j++) {
+      const px = x + Math.floor(wildHash(j, i, seed) * 38), py = y + Math.round(wildHash(j, 7, seed) * 7);
+      R(px, py, j % 2 + 1, 1, j % 4 ? shade(flowers[i % 4], 0.91) : far);
+    }
+  }
+  // Two belts of apple trees frame the line of bees that comes in from the right.
+  const leaf = season === 2 ? ['#654b2c', '#918133', '#c09a3e'] : ['#324933', '#517138', '#839e45'];
+  for (const [x, h] of [[4, 47], [46, 60], [158, 39], [211, 26], [445, 32], [568, 52], [592, 34]]) {
+    landTree(R, x, 131, h, leaf, sun, 0, { trunk: 0.38, wide: 0.45, round: 0.64, bare: season === 3, bark: '#563a2b' });
+    if (season === 3) continue;
+    for (let i = 0; i < 26; i++) {
+      const dx = Math.round((wildHash(i, x, 291) - 0.5) * h * 0.82);
+      const a = x + dx, b = 131 - Math.round(h * (0.46 + wildHash(i, x, 177) * 0.41) - Math.abs(dx) * 0.18);
+      if (season === 0) {
+        R(a, b, 3, 2, '#f0a3a0'); R(a, b, 2, 1, '#fff3dc'); R(a + 2, b - 1, 1, 1, '#f8ccd1');
+      } else if (season === 2 && i % 2) {
+        R(a, b, 2, 3, '#a83523'); R(a, b, 1, 1, '#f7ac62');
+      } else R(a, b, 3, 1, i % 2 ? leaf[0] : leaf[2]);
+    }
+  }
+  // Willow withies pass alternately in front of and behind the stakes.
+  R(0, 128, 590, 11, '#634327');
+  for (let x = 0; x < 590; x += 11) {
+    R(x, 125, 3, 16, '#533928'); R(x, 125, 2, 14, '#a3733c'); R(x, 125, 3, 1, white('#e1b870'));
+    for (let i = 0; i < 5; i++) {
+      const a = x + ((i + x) % 2 ? 0 : 3), b = 128 + i * 2;
+      R(a, b, 11, 1, i % 2 ? '#c6985a' : '#ac7d47'); R(a + 3, b + 1, 5, 1, '#876038');
+    }
+  }
+  // Dark thyme behind the skeps sets off the straw.
+  for (let i = 0; i < 32; i++) {
+    const x = 6 + i * 19, h = 8 + Math.round(wildHash(i, 6, 913) * 13);
+    landBush(R, x, 145, 23, h, season === 3 ? ['#62573c', '#8a855d', white('#afae88')] : ['#33452c', '#516936', '#748e42'], sun,
+      flowers && (i % 3 ? '#efd4d3' : '#d28ea7'), i + 1);
+  }
+  for (let i = 0; i < 33; i++) {
+    const x = 6 + i * 18, y = 148 + Math.round(4 * Math.sin(i * 1.32));
+    landBlob(R, x, y + 5, 15, 5, fold);
+    if (!flowers || (x > 229 && x < 440)) continue;
+    for (let j = 0; j < 15; j++) {
+      const px = x - 9 + j * 7 % 22, py = y + Math.round(13 * wildHash(i, j, 203)) - 6;
+      R(px, py, 1, 6, '#506331');
+      R(px - 1, py, 3, 1, flowers[(i + (j % 4 ? 0 : 1)) % 4]); R(px, py - 1, 1, 1, '#fff0ba');
+    }
+  }
+}
+function beeWalk(E) {
+  const { R, season, T, wx } = E, grass = BEE_GRASS[season], flowers = BEE_PETALS[season];
+  const dark = shade(grass, 0.79), light = shade(grass, 1.15);
+  for (let i = 0; i < 64; i++) {
+    const x = 3 + i * 37 % 583, y = 158 + i * 13 % 10, sw = Math.round(Math.sin(T * 1.6 + x * 0.09) * (0.5 + (wx.gust || 0) * 2));
+    R(x, y - 5, 1, 5, dark); R(x + sw, y - 8, 1, 3, dark);
+    if (flowers) {
+      const petal = flowers[i % 4];
+      R(x + sw - 2, y - 9, 5, 2, petal); R(x + sw - 1, y - 10, 3, 4, petal); R(x + sw, y - 9, 1, 2, '#f7b435');
+    }
+  }
+  R(0, 168, 590, 22, grass);
+  landFringe(E, 168, dark, 4);
+  for (let i = 0; i < 120; i++) {
+    const x = (i * 97 + 13) % 588, y = 171 + Math.round(wildHash(i, 8, 18) * 17);
+    R(x, y, 3 + i % 6, 1, i % 3 ? dark : light);
+    if (flowers && y >= 184) { R(x, y - 2, 1, 3, dark); R(x - 1, y - 3, 3, 2, flowers[i % 4]); }
+  }
+  landFoot(E, 168); E.wet(122); E.wetOn(168); landSnow(E, 122, 68);
+}
+// The wax and honey stand in the shade of the eaves. A light spills from the open door
+// after dark. If she has company there are two cups and a little wick in a dish of oil.
+function beeHut(E, evening) {
+  const { R, sky } = E, lit = sky.night > 0.45, light = lit ? '#ffd574' : '#35251e';
+  landCast(E, 72, 160, 62, 59);
+  E.stands(160, { deep: 8 });
+  R(72, 106, 62, 54, '#72462d'); R(74, 108, 58, 50, '#deb983');
+  R(75, 118, 55, 7, '#b3875b'); R(124, 119, 8, 39, '#c29968');
+  for (let x = 74; x < 130; x += 8) {
+    R(x, 155, 7, 5, '#91755b'); R(x, 155, 6, 1, '#c7ad84');
+  }
+  R(92, 129, 20, 31, '#623b25'); R(94, 131, 16, 29, light);
+  R(90, 127, 24, 4, '#75442c'); R(91, 127, 22, 1, '#c57f43');
+  R(94, 132, 5, 28, '#935632'); R(95, 133, 1, 26, '#cf8d50');
+  R(94, 137, 5, 2, '#493028'); R(94, 151, 5, 2, '#493028');
+  R(115, 130, 12, 13, '#77462d'); R(116, 131, 10, 10, light);
+  R(120, 130, 2, 11, '#77462d'); R(114, 141, 14, 2, '#996337'); R(114, 141, 14, 1, '#f7d294');
+  R(112, 151, 20, 2, '#73422c'); R(112, 152, 2, 8, '#62391e'); R(130, 152, 2, 8, '#62391e');
+  for (const [x, y] of [[76, 148], [84, 148], [113, 139], [122, 139], [119, 148]]) {
+    R(x + 1, y + 4, 6, 8, '#8b4024'); R(x, y + 4, 8, 5, '#bb5b2e'); R(x + 1, y + 4, 2, 5, '#e79549');
+    R(x + 2, y + 2, 4, 2, '#864323'); R(x + 1, y + 1, 6, 2, '#d98b46');
+  }
+  if (lit) { E.glow(103, 146, 18); E.glow(121, 136, 12); }
+  // Reed bundles tied to the lower rails of the roof.
+  for (let y = 0; y < 30; y++) {
+    const x = 89 - Math.round(y * 0.92), w = (103 - x) * 2;
+    R(x, 88 + y, w, 1, y % 10 < 2 ? '#975b27' : y % 3 ? '#b57536' : '#d19548');
+    R(x, 88 + y, Math.floor(w * 0.24), 1, '#8b512a'); R(x + w - 3, 88 + y, 3, 1, '#f2bc68');
+  }
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 32 + i * 18; j++) {
+    const x = 87 - i * 9 + j, off = Math.round(wildHash(i, j, 352) * 4);
+    R(x, 91 + i * 10 + off, 1, 6 - off, j % 3 ? '#a4612f' : '#e0a950');
+  }
+  R(60, 118, 86, 4, '#553320');
+  for (let x = 61; x < 146; x += 3) R(x, 116, 2, 3 + x % 4, '#c38d46');
+  R(87, 86, 32, 5, '#794527'); R(87, 86, 32, 2, landWhite(E, '#edb564'));
+  for (let x = 90; x < 118; x += 8) R(x, 86, 2, 5, '#5f4027');
+  if (E.snow > 0.03) for (let i = 0; i < 3; i++) R(79 - 9 * i, 96 + i * 10, 48 + 18 * i, 3, landWhite(E, '#c18e4b'));
   E.stands();
-  if (bees) landFaint(E, landBy(night, 0.55), () => { { for (let q = 0; q < 5; q++) landBees(E, T + q * 3, BX + 19 + q * 34, 142, 14, 10, 6); landBees(E, T, 336, 112, 110, 14, 14); } });
-  // lavender, in a row before them; and thyme
-  E.stands(168);      // (the row of it is one bed, and not walked in)
-  for (let q = 0; q < 22; q++) { const lx = 240 + q * 9, sw = Math.round(Math.sin(T * 1.5 + q) * (0.4 + gust * 2)); landBlob(R, lx + 4, 166, 5, 3, SE === 3 ? '#7a8a6a' : '#6f8a5a'); if (bloom) { R(lx + 1 + sw, 158, 1, 6, '#9a7ad0'); R(lx + 4 + sw, 156, 1, 8, '#b9a0e0'); R(lx + 7 + sw, 159, 1, 5, '#9a7ad0'); } }
-  // a jar set down by the bench, and a butterfly or two
-  E.stands(167); R(228, 158, 8, 9, '#b8703c'); R(228, 158, 8, 1, '#d08a54'); R(230, 156, 4, 2, '#8a5028'); E.stands();
-  if (bees) landFaint(E, landBy(night, 0.55), () => { for (let q = 0; q < 3; q++) { const bx = 60 + q * 220 + Math.sin(T * 0.5 + q * 2) * 40, by = 136 + Math.sin(T * 0.9 + q) * 10, fl = Math.sin(T * 12 + q) > 0; R(bx, by, 1, 2, '#3a2a1c'); R(bx - (fl ? 2 : 1), by, fl ? 2 : 1, 2, q % 2 ? '#f4f4f0' : '#e8a040'); R(bx + 1, by, fl ? 2 : 1, 2, q % 2 ? '#f4f4f0' : '#e8a040'); } });
-  // ---- the mown path ----
-  R(0, 168, 590, 22, shade(grass, 0.92)); landFringe(E, 168, grassD, 4); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 171 + Math.round(wildHash(i, 8, 18) * 17), 3, 1, i % 3 ? grassD : grassL);
-  if (bloom) for (let i = 0; i < 26; i++) { const fx = (i * 139 + 20) % 580; R(fx, 184 + (i % 3) * 2, 2, 2, FL[i % 5]); }
-  landFoot(E, 168);
-  E.wetOn(168);
-  if (E.snow > 0.03) { landSnow(E, 168, 22); ctx.globalAlpha = 0.72 * E.snow; R(64, 108, 78, 3, '#eef3f9'); ctx.globalAlpha = 1; }
-  // ---- whoever is here ----
+  if (!evening) return;
+  E.stands(167, { deep: 6 });
+  R(150, 156, 34, 4, '#653923'); R(150, 156, 34, 2, '#d69957');
+  for (const x of [153, 179]) {
+    R(x, 159, 2, 8, '#513423'); R(x, 160, 1, 6, '#a67142');
+  }
+  R(156, 156, 21, 7, '#b94c38'); R(156, 156, 21, 2, '#ffe2ae'); R(156, 161, 21, 1, '#edaa4f');
+  for (const x of [157, 173]) {
+    R(x, 152, 4, 4, '#a34d29'); R(x - 1, 152, 6, 1, '#f6c464'); R(x, 153, 1, 2, '#e09a4e');
+  }
+  R(164, 154, 7, 2, '#cd783a'); R(166, 151, 2, 3, '#5f3d26');
+  E.fire(167, 150, 17); E.glow(167, 150, 10);
+  R(166, 148, 3, 5, '#ffb339'); R(167, 149, 1, 4, '#fff8bb');
+  E.stands();
+}
+// The landing board of each skep is where the bees take off and where they come back to.
+// Each coil is bound to the one below it, the stitches falling between the last ones.
+const BEE_DOORS = [269, 303, 337, 371, 405];
+function beeSkep(R, x, i, snow, sun) {
+  const high = [10, 11, 12, 10, 11][i], cap = 150 - high * 3;
+  const straw = ['#e3a446', '#d08b31', '#efb548', '#d49436', '#e8a142'][i];
+  const gold = shade(straw, 1.23), dark = shade(straw, 0.66), edge = '#60331e';
+  // A plaited loop on the crown.
+  R(x - 3, cap - 4, 7, 5, edge); R(x - 1, cap - 5, 3, 2, edge);
+  R(x - 2, cap - 3, 5, 4, gold); R(x - 1, cap - 2, 3, 3, edge);
+  for (let r = 0; r < high; r++) {
+    const y = cap + 3 * r, w = [5, 9, 11, 13][r] || (r === high - 1 ? 15 : 14);
+    const a = x - w, b = x + w, bright = sun > 0 ? a + 3 : b - w + 1;
+    R(a, y, 2 * w, 3, edge); R(a + 1, y, 2 * w - 2, 3, dark);
+    R(a + (sun > 0 ? 1 : 5), y, w * 2 - 6, 2, straw); R(bright, y, w - 3, 1, gold);
+    R(a + 1, y - 1, 3, 2, dark); R(b - 4, y - 1, 3, 2, dark);
+    for (let j = 0; j < w * 2 - 6; j += 7) {
+      const sx = a + 1 + j + ((r + i) % 2) * 3;
+      R(sx, y + 1, 1, 2, '#bf802d'); R(sx + 1, y + 2, 1, 2, '#ffda84');
+    }
+    if (r === 3) {
+      R(a + 1, y, 2 * w - 2, 2, ['#96442b', '#705331', '#984429', '#715234', '#9f482e'][i]);
+      R(bright, y, 7, 1, '#ec9a50');
+    }
+    if (snow > 0.03 && r < 3) R(a, y, w * 2, 1, landWhite({ snow }, gold));
+  }
+  R(x - 3, 144, 7, 6, edge); R(x - 2, 143, 5, 1, edge); R(x - 2, 145, 5, 5, '#2c1a16');
+  R(x - 6, 150, 13, 2, '#74462a'); R(x - 6, 150, 13, 1, '#f5cd83');
+}
+function beeBench(E) {
+  const { R, snow } = E;
+  landCast(E, 250, 166, 172, 54, 0.8);
+  E.stands(166, { deep: 14 });
+  R(249, 164, 176, 3, 'rgba(44,30,19,.24)');
+  for (const x of [256, 332, 410]) {
+    R(x, 156, 5, 10, '#53311d'); R(x + 1, 157, 2, 8, '#966033');
+    for (let j = 0; j < 5; j++) {
+      R(x - 5 + j, 156 + j, 3, 1, '#67432a'); R(x + 7 - j, 156 + j, 3, 1, '#67432a');
+    }
+  }
+  R(248, 151, 176, 6, '#56301b'); R(249, 151, 174, 4, '#a66633'); R(248, 151, 176, 1, landWhite(E, '#ffc878'));
+  for (let x = 252; x < 420; x += 13) R(x, 153, 8, 1, '#c3894c');
+  for (const x of [258, 334, 412]) R(x, 153, 2, 2, '#463328');
+  for (let i = 0; i < BEE_DOORS.length; i++) beeSkep(R, BEE_DOORS[i], i, snow, sceneSun);
+  E.stands();
+}
+// Lavender spikes in front of the bench. The bees stop on the nodding tops.
+function beeSpike(T, gust, i) {
+  const h = 3 + (i * 7 % 4), x = 242 + i * 3;
+  const dx = Math.round(Math.sin(T * 1.8 + x * 0.08) * (0.6 + gust * 2));
+  return [x + dx, 164 - h + (i % 3 === 1 ? -1 : 1)];
+}
+function beeBed(E) {
+  const { R, season, T, wx } = E;
+  E.stands(168);
+  R(239, 164, 199, 5, '#37482d');
+  for (let i = 0; i < 22; i++) {
+    const x = 244 + 9 * i;
+    landBlob(R, x, 165, 5, 4, season === 3 ? '#777c51' : '#506735');
+    R(x - 3, 162, 6, 2, landWhite(E, '#839c54')); R(x + 1, 166, 3, 1, '#93ad6b');
+  }
+  if (season !== 3) for (let i = 0; i < 64; i++) {
+    const [x, y] = beeSpike(T, wx.gust || 0, i);
+    R(x, y, 1, 166 - y, '#465d3b'); R(x - 1, y + 4, 3, 1, '#adbd72');
+    R(x - 1, y - 2, 2, 5, '#553b7a'); R(x, y - 3, 1, 5, i % 3 ? '#ad82df' : '#ba94eb');
+    R(x - 1, y - 1, 1, 1, '#e5c5ff'); R(x, y - 3, 1, 1, '#f0d6ff');
+  }
+  E.stands();
+  E.stands(167);
+  R(228, 157, 8, 10, '#8d4123'); R(229, 158, 6, 8, '#ce6934'); R(229, 158, 2, 7, '#ed9344');
+  R(230, 155, 4, 2, '#6e3922'); R(229, 154, 6, 2, '#efa64e'); R(230, 154, 4, 1, '#834827');
+  R(228, 160, 8, 2, '#ffcc71'); R(232, 161, 2, 3, '#e5a041');
+  E.stands();
+}
+// One bee, with a flash of the wings as it flies. Further up the hill it is a dot.
+function beeFlight(R, x, y, T, far, down) {
+  x = Math.round(x); y = Math.round(y);
+  if (far) { R(x, y, 1, 1, '#3d291b'); return; }
+  R(x - 1, y, 3, 2, '#321a12'); R(x, y, 1, 2, '#ffc330');
+  if (!down) R(x - 1, y - 1, Math.sin(T * 28) > 0 ? 2 : 1, 1, '#fff4ce');
+}
+// Out to the lavender and back to the same door. For a moment the bee is quite still
+// on a spike, then it rises the long way round to the board below the door.
+function beeRound(T, gust, i, q, home) {
+  const a = (T * 0.22 + i * 0.31 + q / 3) % 1;
+  const door = BEE_DOORS[i], [x, y] = beeSpike(T, gust, 4 + i * 12 + q * 3);
+  const out = a < 0.4, down = a >= 0.4 && a <= 0.6, k = Math.min(1, (out ? a : 1 - a) / 0.4);
+  const arc = Math.sin(Math.PI * k);
+  return { x: door + (1 - home) * ((x - door) * k + (out ? 8 : -9) * arc),
+    y: 148 + (1 - home) * ((y - 4 - 148) * k - (out ? 7 : 13) * arc), down: down && home === 0 };
+}
+// The garden keeps its own hour for the first sunset. On the next morning the bees fly again.
+function beeHome(sc) {
+  if (!sc || !sc.fair || wildMap().beeEve !== 'watched') return 0;
+  const u = landHour(((sceneClock() / YARD_DAY) + 0.2) % 1);
+  return clamp((u - 0.62) / (BEE_SUNSET - 0.62), 0, 1);
+}
+function beeFlights(E, home) {
+  const { R, T, wx } = E;
+  E.air(() => {
+    for (let i = 0; i < BEE_DOORS.length; i++) {
+      for (let q = 0; q < 3; q++) {
+        const b = beeRound(T, wx.gust || 0, i, q, home);
+        beeFlight(R, b.x, b.y, T + q + i, false, b.down);
+      }
+      // The last line of bees comes out of the light over the hill.
+      for (let j = 0; j < 4; j++) {
+        const a = (T * 0.17 + j * 0.25 + i * 0.147) % 1;
+        const u = a + home * (1 - a), back = 1 - u;
+        const x = 516 - (516 - BEE_DOORS[i]) * u + back * (j * 7 + 4 * Math.cos(T * 4 + i));
+        const y = 148 - back * (58 + i * 4 + Math.sin(T * 4 + i + j) * 4) - Math.sin(u * Math.PI) * 21;
+        beeFlight(R, x, y, T + j, u < 0.34, false);
+      }
+    }
+    for (let i = 0; i < 3; i++) {
+      const x = Math.round(44 + i * 226 + Math.sin(T * 0.51 + i * 2) * 31);
+      const y = Math.round(127 + Math.sin(T * 0.9 + i) * 10), w = Math.sin(T * 12 + i) > 0 ? 2 : 1;
+      R(x, y, 1, 3, '#4a3225');
+      for (const d of [-1, 1]) R(d < 0 ? x - w : x + 1, y - 1, w, 3, i === 1 ? '#fff2d2' : '#ff9838');
+    }
+  });
+}
+// Albia keeps her hands on the pot even when she looks up. She puts the lid on as the
+// last of the bees comes in. Smoke hangs in front of the hives and drifts to the left.
+function beeKeeper(E, al, turn, home) {
+  const { R, T } = E, lift = Math.round((1 - home) * (1 + Math.sin(T * 2)) * 1.5);
+  const y = -22 - lift, lid = Math.round(2 * home);
+  landLady(E, 455, 169, -1, {
+    ...al, turn, hand: [5, y + 2], far: [8, y], apron: '#c49250',
+    on: (P, A) => {
+      strawHat(P, A);
+      A(-4, -36, 10, 8, 'rgba(244,244,240,.35)'); A(5, -36, 1, 9, 'rgba(251,243,219,.65)');
+      P(5, y, 6, 6, '#40352f'); A(6, y + 1, 3, 4, '#956042'); A(5, y + 1, 6, 1, '#e5aa61');
+      P(6, y - 2, 4, 2, '#66402e'); P(4 + lid, y - 3, 4, 1, '#55352b');
+    }
+  });
+  if (home >= 1) return;
+  E.air(() => landFaint(E, 1 - home, () => {
+    for (let i = 0; i < 7; i++) {
+      const u = (T * 0.43 + i / 7) % 1;
+      const x = 447 - Math.round(u * (16 + (E.wx.gust || 0) * 13) + Math.sin(T * 3 + i) * 2);
+      const w = 2 + Math.round(5 * u);
+      R(x - (w >> 1), 165 + y - Math.round(18 * u), w, 3, 'rgba(255,249,216,' + (0.55 * (1 - u)).toFixed(2) + ')');
+    }
+  }));
+}
+PLACE_SCENES.land_bees = { wild: true, draw(E) {
+  const { R, T, sky, wx, season, snow } = E, f = beeFacts(), night = sky.night;
+  const { scn, me, nearTo } = landHere(BEEGARDEN.name);
+  const home = beeHome(scn);
+  const bees = night < 0.55 && season !== 3 && !(wx.rain > 0.3) && home < 1;
+  const evening = f.supper && night > 0.3 && night < 0.9;
+  const meadow = brush => beeMeadow(brush, season, sceneSun, snow);
+  if (sceneKeeps(E.ctx())) {
+    const key = [season, sceneSun, snow > 0.03 ? Math.round(snow * 72) : 0].join('|');
+    landKept(E, 'bee-meadow|' + key, 48, 120, meadow);
+  } else E.bare(() => meadow(R));
+  E.bare(() => beeWalk(E));
+  landAir(E, 102, { to: 168, far: 25 });
+  beeHut(E, evening);
+  beeBench(E);
+  beeBed(E);
+  if (bees) landFaint(E, landBy(night, 0.55), () => beeFlights(E, home));
   const people = [], al = { tunic: '#e8e2d2', hair: '#6a4a2a', skin: '#c9966c', hem: '#c9a05a' };
-  // Albia: at the last of the skeps with her smoking pot; she turns her head, and not her hands
-  if (night < 0.6 || f.tale || evening) people.push([170, () => landFaint(E, f.tale ? 1 : landBy(night, f.supper ? 0.9 : 0.6), () => { const near = nearTo(455, 178, 80), d = near && me.x > 455 ? 1 : -1, puff = Math.sin(T * 1.2) > 0;
-    if (evening) { landLady(E, 190, 168, -1, al); return; }
-    landLady(E, 455, 169, -1, Object.assign({ turn: d > 0, hand: [4, -19], on: (P, A) => { strawHat(P, A); A(-4, -36, 9, 8, 'rgba(244,244,240,.35)'); P(5, -23, 5, 6, '#3a3f48'); P(6, -25, 3, 2, '#5a5f68'); } }, al));                // her hat, the veil on it, and the smoking pot in her hand
-    for (let q = 0; q < 3; q++) { const u = (T * 0.4 + q * 0.33) % 1; ctx.globalAlpha = 0.4 * (1 - u); R(446 - u * 14 - (puff ? 2 : 0), 142 - u * 12, 3, 3, '#d8d4cc'); } ctx.globalAlpha = 1; })]);
-  // Sergius, come to supper: a clean tunic, and a jar of his own
-  if (evening) people.push([168.5, () => landFaint(E, Math.min(landAfter(night, 0.3), landBy(night, 0.9)), () => { E.P(146, 168, 1, { tunic: '#f4f0e4', skin: '#c9966c', hair: '#3a2a1c' }); const up = (Math.sin(T * 0.8) > 0.5) ? 4 : 0; R(151, 148 - up, 3, 4, '#b8703c'); })]);
+  if (night < 0.6 || f.tale || evening) people.push([170, () => landFaint(E, f.tale ? 1 : landBy(night, f.supper ? 0.9 : 0.6), () => {
+    if (evening) landLady(E, 190, 168, -1, { ...al, shawl: '#aa5744' });
+    else beeKeeper(E, al, nearTo(455, 178, 80) && me.x > 455, home);
+  })]);
+  if (evening) people.push([168.5, () => landFaint(E, Math.min(landAfter(night, 0.3), landBy(night, 0.9)), () => {
+    const up = Math.round((1 + Math.sin(T * 1.5)) * 2);
+    E.P(146, 168, 1, { tunic: '#f4f0e4', skin: '#c9966c', hair: '#3a2a1c', hand: [5, -19 - up],
+      on: (P, A) => {
+        P(5, -21 - up, 4, 6, '#a34f29'); P(6, -23 - up, 2, 2, '#863c22');
+        A(5, -21 - up, 4, 1, '#ffd983'); A(6, -20 - up, 1, 4, '#e6913c');
+      }
+    });
+  })]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { for (let q = 0; q < 3; q++) E.animal('wolf', 540 + q * 18, 177 + (q % 2) * 8, -1, { seed: q + 1, low: Math.sin(T * 0.7 + q * 2) > 0.5 ? 6 : 0 }); }]);      // wolves, that have been at the skeps (each stands on its own ground)
     else people.push([179, () => { E.P(560, 179, -1, townsman(3)); }]);
