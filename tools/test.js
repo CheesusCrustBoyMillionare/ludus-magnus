@@ -15817,6 +15817,22 @@ test('The huts on stilts: the bog man, the children fishing and their mother bri
   } finally { prov.scene = null; scene.draw = draw; landSites = sites; yardForce = force; }
 }));
 
+test('The bog oak: the roots cut the same dots out of the pool when the light or the snow changes', () => drawingGame()(function () {
+  for (const snow of [0, 0.38, 1, 0]) for (const sun of [-1, 1]) {
+    const dots = new Map();
+    bogRootWood((x, y, w, h, c) => {
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots.set(j * 590 + i, c);
+    }, sun, snow);
+    const runs = bogRootRuns(sun, snow);
+    assert(dots.size > 1000 && bogRootRuns(sun, snow) === runs);
+    for (const [x, y, w, c] of runs) for (let i = x; i < x + w; i++) {
+      const p = y * 590 + i;
+      assert(dots.get(p) === c); dots.delete(p);
+    }
+    assert(!dots.size);
+  }
+}));
+
 test('The bog oak: the wind takes the cloth by the loose end and leaves each knot on its bough', () => drawingGame()(function () {
   const knots = [[225, 66], [271, 82], [348, 64], [389, 45], [377, 85]], tails = new Set();
   for (let i = 0; i < 90; i++) {

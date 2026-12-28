@@ -12332,8 +12332,9 @@ function bogWater(E) {
   if (sceneKeeps(E.ctx())) landKept(E, 'bog-crown|' + [season, sun, snow > 0.03 ? Math.round(snow * 72) : 0].join('|'), 6, 148, paint);
   else E.bare(() => paint(R));
   const green = ['#7a904a', '#738545', '#977542', '#7d7757'][season];
-  const turf = landWhite(E, green), mud = landWhite(E, '#4b5337'), light = landWhite(E, shade(green, 1.34));
-  R(0, 122, 590, 46, mud);
+  const turf = landWhite(E, green), light = landWhite(E, shade(green, 1.34));
+  R(0, 122, 590, 46, '#4b5337');
+  landSnow(E, 122, 46);
   for (let i = 0; i < 130; i++) {
     const x = (i * 89 + 7) % 588, y = 123 + Math.round(wildHash(i, 7, 42) * 42);
     R(x, y, 5 + (i % 9), 1, i % 3 ? turf : light);
@@ -12368,8 +12369,10 @@ function bogWater(E) {
     }
   }
 }
-function bogRoots(E, lit) {
-  const { R, T } = E, b = bogWood(R, sceneSun, E.snow);
+// A root laid over the pool has to go through the brush so that the water stops at its edge.
+// Keep the finished runs of colour, leaving the grain underneath them out of the next frame.
+function bogRootWood(R, sun, snow) {
+  const b = bogWood(R, sun, snow);
   for (const [x, y, w] of [[219, 154, 36], [300, 158, 57], [385, 151, 31]]) {
     landBlob(R, x, y, w, 4, '#162526');
     R(x - w + 2, y + 2, w, 1, '#5c847a'); R(x + 8, y + 3, 12, 1, '#91aa91');
@@ -12388,18 +12391,43 @@ function bogRoots(E, lit) {
   b(305, 129, 16, 317, 147, 11, 308, 158, 8, 319, 165, 3);
   b(317, 144, 8, 334, 141, 5, 350, 147, 2, 366, 145, 1);
   b(302, 139, 11, 299, 155, 8, 284, 164, 3);
-  for (const [x, y] of [[211, 155], [223, 161], [392, 149], [252, 163], [415, 152]]) {
-    const w = Math.round(6 + 3 * Math.sin(T * 1.7 + x));
-    R(x - w, y, w, 1, '#8aaaa1'); R(x + 1, y + 1, 5, 1, '#598475');
-  }
   for (const [x, y, w] of [[220, 148, 4], [231, 142, 5], [245, 155, 6], [256, 143, 10], [280, 143, 6], [295, 149, 3], [309, 155, 4], [323, 133, 7], [351, 125, 6], [389, 142, 3]]) {
     R(x, y, w, 1, '#87a098'); R(x + 1, y + 1, 2, 1, '#cad9b1');
   }
   for (const [x, y] of [[234, 139], [257, 127], [269, 135], [281, 124], [309, 132], [339, 131], [364, 124], [378, 131]]) {
     for (let j = 0; j < 4; j++) {
       const a = x + 2 * j, h = 3 + Math.floor(8 * wildHash(x, j, 9));
-      R(a, y - 1, 2, h, '#4a5c36'); R(a, y - 2, 2, 3, '#849044'); R(a, y - 2, 1, 1, landWhite(E, '#ccbf68'));
+      R(a, y - 1, 2, h, '#4a5c36'); R(a, y - 2, 2, 3, '#849044'); R(a, y - 2, 1, 1, landWhite({ snow }, '#ccbf68'));
     }
+  }
+}
+let bogPrint;
+function bogRootRuns(sun, snow) {
+  const white = snow > 0.03 ? Math.round(72 * snow) : 0;
+  if (bogPrint && bogPrint.sun === sun && bogPrint.white === white) return bogPrint.runs;
+  const rows = [], runs = [];
+  bogRootWood((x, y, w, h, c) => {
+    for (let j = y; j < y + h; j++) {
+      const row = rows[j] || (rows[j] = []);
+      for (let i = x; i < x + w; i++) row[i] = c;
+    }
+  }, sun, snow);
+  rows.forEach((row, y) => {
+    for (let x = 0; x < row.length;) {
+      const start = x, c = row[x++];
+      while (x < row.length && row[x] === c) x++;
+      if (c) runs.push([start, y, x - start, c]);
+    }
+  });
+  bogPrint = { sun, white, runs };
+  return runs;
+}
+function bogRoots(E, lit) {
+  const { R, T } = E;
+  for (const [x, y, w, c] of bogRootRuns(sceneSun, E.snow)) R(x, y, w, 1, c);
+  for (const [x, y] of [[211, 155], [223, 161], [392, 149], [252, 163], [415, 152]]) {
+    const w = Math.round(6 + 3 * Math.sin(T * 1.7 + x));
+    R(x - w, y, w, 1, '#8aaaa1'); R(x + 1, y + 1, 5, 1, '#598475');
   }
   // A long jaw, broken teeth and the glow low in the socket.
   R(278, 155, 11, 9, '#19191c'); R(277, 156, 11, 5, '#c4b38a'); R(279, 154, 7, 3, '#f0deaf');
