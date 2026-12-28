@@ -6760,6 +6760,104 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Road family: the dog trots, turns his muzzle and wags the white end of his tail', () => drawingGame()(function () {
+  const paint = (face, step, brown) => {
+    const dots = new Map();
+    provFamilyDog((x, y, w, h, c) => {
+      for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) dots.set((y + j) * 100 + x + i, c);
+    }, 40, 40, face, brown, step);
+    const at = c => [...dots].filter(([p, colour]) => colour === c).map(([p]) => p);
+    const eyes = at('#1c1310'), collar = at('#c53322');
+    assert(eyes.length === (face === 'up' ? 0 : face === 'down' ? 2 : 1));
+    assert(collar.length && at(brown ? '#a86432' : '#e8e2d2').length);
+    if (eyes.length === 1) assert(eyes[0] % 100 === (face === 'left' ? 37 : 43));
+    return Math.min(...at('#fff1cb'));
+  };
+  for (const brown of [false, true]) for (const face of ['left', 'right', 'up', 'down']) {
+    const rest = paint(face, -1, brown), trot = [0, 1, 2, 3].map(i => paint(face, i, brown));
+    if (face === 'left' || face === 'right') assert(trot[0] === rest - 100 && trot[2] === rest + 100);
+    if (face === 'up') assert(trot[0] === rest - 1 && trot[2] === rest + 1);
+    assert(trot[1] === rest - 100 && trot[3] === rest - 100);
+  }
+}));
+
+test('Road family: the man turns first, then the basket and then the dog, each at the edge of the fog', () => drawingGame()(function () {
+  newGame();
+  G.field = { x: 1600, y: 1600 };
+  const way = Array.from({ length: 71 }, (_, i) => i < 35 ? [535 + i * 10, 705] : [885, 705 - (i - 35) * 10]);
+  const fog = wildMap().fog, man = provMan, dog = provFamilyDog, occ = provOccasion;
+  const at = (t, wi = 0, j = 2) => {
+    const line = [], lamps = [];
+    let slot = 0;
+    prov.ways = []; prov.ways[wi] = way;
+    provMan = (ctx, x, y, o) => {
+      const g = provRec.here();
+      assert(o.town && g.underArch);
+      line[o.long ? 1 : 0] = [g.x, g.y, o.face, o.walk, o.tunic, o.hair];
+      man(ctx, x, y, o);
+    };
+    provFamilyDog = (R, x, y, face, brown, gait) => {
+      const g = provRec.here();
+      assert(g.underArch);
+      line[2] = [g.x, g.y, face, gait, brown];
+      dog(R, x, y, face, brown, gait);
+    };
+    provRec.begin();
+    drawTraffic(provRec.ctx, t + (1 - wildHash(wi * 17 + j, 2, 680)) * 110, provRec.R, (x, y, reach) => slot++ === j && reach >= 54);
+    provRec.lamps(g => lamps.push([g.x, g.y, g.lamp]));
+    assert(lamps.join() === (line.length ? [line[0][0], line[0][1], 10].join() : ''));
+    return line;
+  };
+  try {
+    provOccasion = () => null;
+    fog.fill(255);
+    const faces = t => at(t).map(p => p[2]).join();
+    assert(faces(30.5) === 'up,right,right' && faces(32.2) === 'up,up,right' && faces(34) === 'up,up,up');
+    assert(faces(85.5) === 'left,down,down' && faces(87.2) === 'left,left,down' && faces(89) === 'left,left,left');
+    for (const t of [0, 55]) assert(at(t).join() === at(t + 4).join() && at(t)[2][3] === -1);
+    const line = at(15);
+    assert(line[0][3] !== line[1][3] && line[2][3] !== at(15.2)[2][3]);
+    assert(line[0][4] === '#8a4a3a' && line[1][4] === '#8a2a6a' && line[1][5] === '#6a4a2a' && line[2][4]);
+    assert(at(15, 29, 1)[2][4] === false);
+    fog.fill(0);
+    assert(!at(15).length);
+    line.forEach(([x, y], i) => {
+      const bit = Math.floor(y / WILD.FOG) * WILD.FW + Math.floor(x / WILD.FOG);
+      fog[bit >> 3] |= 1 << (bit & 7);
+      assert(at(15).length === i + 1);
+    });
+  } finally { provMan = man; provFamilyDog = dog; provOccasion = occ; }
+}));
+
+test('Road family: the basket sits on the cloth through the stride and the blanket and dog turn with the road', () => drawingGame()(function () {
+  newGame(); wildMap().fog.fill(255);
+  const paint = (face, step, rain) => {
+    const dx = face === 'right' ? 1 : face === 'left' ? -1 : 0, dy = face === 'up' ? -1 : face === 'down' ? 1 : 0;
+    const C = { face, dir: dx || 1, x: 545, y: 705, run: step * 2.75, moving: step >= 0, along: n => ({ x: 545 + dx * n, y: 705 + dy * n }) };
+    const row = rowOf(provRec.ctx, C.dir, face, C.along), dots = new Map();
+    const man = (ox, oy, tunic, hair, o) => provMan(provRec.ctx, C.x + ox, C.y + oy, { moving: C.moving, tunic, hair, ...o });
+    provRec.begin(); provAt(C.x, C.y, 8); prov.rainy = rain;
+    provRoadFamily(row, C, provRec.R, () => 0.7, man);
+    row.draw();
+    provRec.paint({ fillRect(x, y, w, h) {
+      for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) dots.set((y + j) * 1000 + x + i, this.fillStyle);
+    } }, 300, 500, null);
+    const at = c => [...dots].filter(([p, colour]) => colour === c).map(([p]) => p);
+    const rim = at('#713517'), cloth = at('#ffedbc'), roll = at('#193d45');
+    assert(rim.length && cloth.length && roll.length && at('#c72f1e').length && at('#c53322').length, 'the load and collar');
+    assert(at('#1c1310').length === (face === 'up' ? 0 : face === 'down' ? 6 : 3), face + ' eyes at ' + step);
+    const y = Math.floor(Math.min(...rim) / 1000), x = C.x - dx * 24;
+    assert(Math.floor(Math.min(...cloth) / 1000) === y + 3, 'basket on the headcloth');
+    for (let j = y; j <= y + 3; j++) assert(dots.has(j * 1000 + x), 'no gap under the basket');
+    return [y, Math.floor(Math.min(...roll) / 1000)];
+  };
+  for (const face of ['right', 'left', 'up', 'down']) for (const rain of [false, true]) {
+    const rest = paint(face, -1, rain), poses = [0, 1, 2, 3].map(i => paint(face, i, rain));
+    assert(poses.map(p => rest[0] - p[0]).join() === '1,0,1,0');
+    assert(poses.map(p => rest[1] - p[1]).join() === '0,1,0,1');
+  }
+}));
+
 test('Road runner: two landings and two leaps in a stride, with the letters on his hip and his eyes clear', () => drawingGame()(function () {
   newGame();
   const paint = (face, step, rain) => {
