@@ -7311,11 +7311,35 @@ function landGiant(R, x, y, d, o) {
     R(x - 7, y - 24 + b, 15, 18, tunic); R(x - 7, y - 24 + b, 3, 18, tunicD); R(x - 7, y - 24 + b, 15, 1, shade(tunic, 1.2)); R(x - 4, y - 34 + b, 9, 10, skin); R(x - 4, y - 35 + b, 9, 3, hair); R(d > 0 ? x - 5 : x + 4, y - 33 + b, 2, 5, hair); R(x + d * 3 - (d < 0 ? 1 : 0), y - 30 + b, 2, 1, '#1c1310'); R(x - 3, y - 27 + b, 7, 2, hair);
     R(x + d * 2 - (d < 0 ? 16 : 0), y - 8, 17, 6, skin); R(x + d * 2 - (d < 0 ? 16 : 0), y - 8, 17, 1, tunicD); R(x + d * 17 - (d < 0 ? 5 : 0), y - 9, 6, 8, skinD); R(x + d * 8 - (d < 0 ? 4 : 0), y - 22 + b + (o.wave ? -8 : 0), 5, o.wave ? 9 : 13, skin);
     for (let q = 0; q < 3; q++) R(x + d * 9 - (d < 0 ? 2 : 0), y - 19 + b + q * 3 + (o.wave ? -6 : 0), 3, 1, '#e8c0a0'); return; }      // (the scars on his arm)
-  R(x - 5, y - 16, 5, 16, skin); R(x + 1, y - 16, 5, 16, skin); R(x - 5, y - 1, 6, 1, skinD); R(x + 1, y - 1, 6, 1, skinD);
-  R(x - 8, y - 38, 16, 23, tunic); R(x - 8, y - 38, 3, 23, tunicD); R(x - 8, y - 38, 16, 1, shade(tunic, 1.2)); R(x - 8, y - 22, 16, 2, '#4a3320');
-  R(x - 4, y - 48, 9, 10, skin); R(x - 4, y - 49, 9, 3, hair); R(d > 0 ? x - 5 : x + 4, y - 47, 2, 5, hair); R(x + d * 3 - (d < 0 ? 1 : 0), y - 44, 2, 1, '#1c1310'); R(x - 3, y - 41, 7, 2, hair);
-  const up = o.eat ? -6 : 0; R(x + d * 8 - (d < 0 ? 4 : 0), y - 36 + up, 5, 14, skin); for (let q = 0; q < 3; q++) R(x + d * 9 - (d < 0 ? 2 : 0), y - 33 + up + q * 3, 3, 1, '#e8c0a0');
-  if (o.bowl) { R(x + d * 9 - (d < 0 ? 6 : 0), y - 40 + up, 7, 3, '#b8703c'); R(x + d * 9 - (d < 0 ? 6 : 0), y - 40 + up, 7, 1, '#d08a50'); }
+  // Standing, he is a head taller than the other men. His forearm and the three scars
+  // on it rise with the bowl. His feet are bare, like the prints on the track.
+  const put = ink => (a, b, w, h, c) => sprPut(x + 1 + (d > 0 ? a : -a - w), y + b, w, h, c, ink);
+  const P = put(1), A = put(0), sip = o.sip, hand = 12 - Math.round(4 * sip), high = -27 - Math.round(13 * sip);
+  _spr.n = 0;
+  R(x - 8, y - 1, 19, 2, 'rgba(0,0,0,.3)');
+  for (const a of [-5, 1]) {
+    P(a < 0 ? a - 1 : a, -2, 5, 2, skin);
+    P(a, -17, 4, 17, skin); A(a, -16, 1, 16, skinD); A(a, -16, 4, 3, skinD);
+    A(a + 1, -10, 3, 1, '#e9ad76'); A(a + 2, -2, 2, 1, '#f3bb88');
+  }
+  P(-7, -37, 14, 23, tunic); P(-5, -39, 10, 3, tunic);
+  A(-7, -37, 3, 22, tunicD); A(-4, -38, 7, 2, '#b59262'); A(5, -35, 2, 19, '#a68258');
+  A(-7, -22, 14, 3, '#503626'); A(3, -22, 3, 3, '#ba8846'); A(-7, -16, 14, 1, '#68412f');
+  const face = { staff: 1, seed: 15, hair, skin, face: sip > 0.8 ? 'up' : 'down' };
+  const head = brush => (a, b, w, h, c) => brush(a + 2, b - 11, w, h, c);
+  personHead(head(P), head(A), face, personKind(face));
+  P(2, -38, 4, 2, hair); P(3, -37, 2, 2, hair);
+  P(-3, -35, 6, 8, '#a57e53'); A(-3, -30, 6, 2, tunicD);
+  P(-2, -28, 5, 5, skinD);
+  for (let i = 0; i <= 10; i++) {
+    const a = Math.round(hand * i / 10), b = -26 + Math.round((high + 26) * i / 10);
+    P(a, b, 4, 4, skin); A(a, b + 3, 4, 1, skinD);
+    if (i === 2 || i === 5 || i === 8) A(a, b, 1, 3, '#f3bf94');
+  }
+  P(hand - 3, high - 4, 10, 5, '#b2502d'); P(hand - 4, high - 5, 12, 2, '#e28b4a');
+  A(hand - 3, high - 5, 10, 1, '#fff2d1'); A(hand - 3, high - 2, 10, 1, '#e8a54f');
+  A(hand - 1, high - 1, 5, 2, skin);
+  personLay(R);
 }
 LAND_SCENES[DOLMEN.name] = { key: 'land_dolmen', facts: dolmenFacts,
   // the turf before it, worn by everybody who has ever left bread
@@ -7333,61 +7357,323 @@ LAND_SCENES[DOLMEN.name] = { key: 'land_dolmen', facts: dolmenFacts,
     out.push(landWayOut());
     return out;
   } };
+// The barrows behind the table have their earth on them still. A path of paler turf
+// comes over the shoulder of the last hill to the breach in the kerb.
+function dolmenDowns(R, season, sun, snow, turf) {
+  const far = ['#8da873', '#a6b262', '#b0a16d', '#92967b'][season], hollow = ['#698656', '#77874c', '#8e754d', '#767967'][season];
+  const ground = { R, season, snow, bare: paint => paint() };
+  for (let j = 0; j < 3; j++) {
+    const edge = landWhite(ground, [far, shade(far, 1.04), shade(turf, 1.18)][j]), grass = landWhite(ground, [shade(far, 0.96), hollow, turf][j]);
+    for (let x = 0; x < 590; x += 3) {
+      const a = Math.min(3, 590 - x);
+      const y = 97 + 10 * j + Math.round(6 * Math.sin(x * 0.016 + j * 2) + 3 * Math.sin(x * 0.032 + j * 0.8));
+      R(x, y, a, 128 - y, grass); R(x, y, a, 1, edge);
+      if (j && wildHash(x, j, 6572) < 0.48) R(x, y + 2, a, 1, edge);
+    }
+    if (!j) for (const [x, y, w, h] of [[128, 105, 34, 11], [169, 103, 19, 6], [494, 101, 45, 14], [533, 98, 17, 6]]) {
+      landBlob(R, x, y, w, h, grass);
+      landBlob(R, x - sun * 5, y - 2, w - 7, h - 2, edge);
+      landBlob(R, x + sun * 6, y + 2, w - 6, h - 1, grass);
+    }
+  }
+  landDowns(ground, turf, { seed: 3, to: 164, clear: [160, 452, 128], heath: false,
+    walls: [[[0, 134], [110, 130], [150, 133]], [[110, 130], [136, 123]], [[462, 135], [520, 131], [590, 134]], [[520, 131], [540, 123]]] });
+  landBlob(R, 306, 150, 151, 20, shade(turf, 0.76));
+  landBlob(R, 306 - sun * 6, 147, 140, 18, turf);
+  landBlob(R, 306 - sun * 14, 143, 103, 11, shade(turf, 1.09));
+  for (let i = 0; i < 85; i++) {
+    const a = wildHash(i, 1, 3520) * Math.PI * 2, r = Math.sqrt(wildHash(i, 2, 3520)), x = Math.round(306 + Math.cos(a) * 132 * r), y = Math.round(148 + Math.sin(a) * 15 * r);
+    R(x, y, 3 + i % 3, 2, i % 2 ? '#8c8778' : '#6e6b54'); R(x, y - 1, 2 + i % 3, 1, '#c9c39f');
+  }
+  for (let i = 0; i < 25; i++) {
+    const x = 10 + (i * 113) % 570, y = 123 + (i * 17) % 22;
+    if (x < 236 || x > 378) dolmenHeath(R, x, y, 8 + i % 12, 3, season, 0);
+  }
+}
+// The bells of the heather open from the foot of each spray. The taller shoots move in
+// the wind. In winter there are only the stems and the snow caught between them.
+function dolmenHeath(R, x, y, w, h, season, sway) {
+  const green = ['#4c6739', '#485734', '#73513e', '#514736'][season], tips = ['#879c54', '#786042', '#b67347', '#8a7656'][season];
+  const bloom = ['#9b628d', '#a35194', '#8a5058', null][season], light = ['#db9ebe', '#f39bcd', '#db8876'][season];
+  R(x - w, y - 1, w * 2, 2, '#464630');
+  for (let i = -w + 1; i < w; i += 2) {
+    const k = wildHash(x + i * 71, y * 31, 6492), len = 2 + Math.round((1 - i * i / (w * w)) * h * (0.24 + k * 0.97));
+    const a = x + i, b = y - len;
+    R(a - 1, b, 3, len, green); R(a, b - 1, 2, 2, tips);
+    if (season === 3) {
+      R(a, b - 2, 1, len, tips);
+      if (i % 3) R(a, b + 2, 2, 1, '#b0a087');
+      if (k > 0.3 && sway === 0) R(a - 1, b - 1, 3, 1, '#bab3a6');
+    } else if (k > 0.3) R(a, b + 2, 1, 2, tips);
+    if (bloom && k > (season === 1 ? 0.1 : 0.34)) {
+      const tip = a + sway;
+      R(tip, b - 3, 1, 4, bloom); R(tip - 1, b - 1, 3, 1, bloom);
+      R(tip, b - 3, 1, 1, light); R(tip - 1, b, 1, 1, light);
+    }
+  }
+}
+function dolmenKerb(E, sun, snow) {
+  const { R, T, season } = E, gust = E.wx.gust || 0;
+  const pal = ['#e5dcc3', '#b5ae99', '#968d7c', '#736854', '#4f4a42'];
+  for (let q = 0; q < 26; q++) {
+    const a = q * Math.PI / 13, x = Math.round(306 + Math.cos(a) * 150), foot = Math.round(156 + Math.sin(a) * 12);
+    if (Math.sin(a) > 0.59 || Math.abs(x - 413) < 22 && foot < 149) continue;
+    const w = 12 + (q * 7) % 9, h = 6 + (q * 3) % 5;
+    E.stands(foot, { open: true });
+    R(x - 10, foot - 1, 22, 2, 'rgba(23,20,16,.25)');
+    landRock(R, x, foot, w, h, pal, q + 40, sun);
+    if (snow) R(x - 4, foot - h + 1, 9, 2, '#e7edea');
+    R(x - sun * 3, foot - 4, 3, 1, '#879041');
+  }
+  for (const [x, y, w, h] of [[21, 152, 20, 8], [56, 162, 24, 9], [106, 158, 25, 7], [136, 156, 15, 12], [175, 160, 14, 8], [203, 163, 15, 9],
+    [254, 155, 12, 7], [365, 157, 12, 7], [392, 161, 18, 6], [445, 163, 18, 7], [478, 154, 17, 10], [514, 159, 23, 12], [567, 155, 22, 10]]) {
+    E.stands(y, { open: true });
+    dolmenHeath(R, x, y, w, h, season, Math.round(Math.sin(T * 1.9 + x) * (0.5 + gust)));
+    if (snow) for (let i = -w + 3; i < w - 2; i += 5) {
+      const a = Math.round((1 - i * i / (w * w)) * h * 0.56);
+      R(x + i, y - a - 1, 4, 2, '#ccd4da');
+      R(x + i, y - a - 1, 3, 1, '#f2f6f3');
+    }
+  }
+  E.stands();
+}
+// Heel, ball and toes. The stride goes east and the toes of either foot turn out a little.
+function dolmenPath(R, turf, prints) {
+  const dust = mixHex(turf, '#d4b783', 0.66), verge = mixHex(dust, turf, 0.5);
+  for (let i = 0; i < 26; i++) {
+    const w = 32 + Math.round(i * 2.8 + Math.sin(i * 0.55) * 4), x = 306 - Math.round(i * 1.2);
+    R(x - w - 9, 164 + i, w * 2 + 18, 1, verge);
+    R(x - w, 164 + i, w * 2, 1, dust);
+  }
+  for (let i = 0; i < 138; i++) {
+    const y = Math.floor(wildHash(i, 3, 6312) * 25), w = 29 + 3 * y;
+    const x = 306 - y + Math.round((wildHash(i, 4, 6312) * 2 - 1) * w);
+    R(x, 165 + y, 1 + i % 4, 1, i % 3 ? '#9e8756' : '#d3bd82');
+    if (i % 7 === 0) R(x, 164 + y, 3, 1, '#cec197');
+  }
+  if (!prints) return;
+  for (let q = 0; q < 9; q++) {
+    const x = 372 + q * 25, y = 169 + (q % 2) * 5, d = q % 2 ? 1 : -1;
+    const clay = 'rgba(75,56,36,.64)';
+    R(x - 1, y + 1, 12, 4, 'rgba(203,180,116,.55)');
+    R(x, y + 1, 4, 3, clay); R(x + 4, y + 1 + d, 2, 2, clay);
+    R(x + 6, y, 4, 4, clay); R(x + 11, y + 1 - d, 2, 2, clay); R(x + 11, y + 1 + d, 1, 1, clay); R(x + 10, y + 1 + 2 * d, 1, 1, clay);
+  }
+}
+// The slab is worn smooth where the bowl stands. The front edge has split in shelves
+// along the grain. Three cups cut in that edge have outlasted the men who made them.
+const DOLMEN_ROCK = ['#e1d5b4', '#b2aa92', '#777671', '#4e4b4d'];
+function dolmenRoof(R, sun, snow) {
+  const [light, stone, dark, deep] = DOLMEN_ROCK;
+  for (let i = 0; i < 33; i++) {
+    const y = 92 + i, end = i < 7 ? (7 - i) * 3 : i > 24 ? (i - 24) * 4 : 0;
+    const left = 238 + end + Math.round(wildHash(i >> 1, 0, 6101) * 3);
+    const right = 378 - end - Math.round(wildHash(i >> 1, 1, 6101) * 4);
+    const w = right - left, lip = i < 10 ? 4 : 12 + (i >> 1) % 4;
+    R(left, y, w, 1, i < 10 ? '#cac3a9' : i < 22 ? stone : i < 26 ? dark : deep);
+    R(sun > 0 ? left : right - lip, y, lip, 1, i < 23 ? light : dark);
+    R(sun > 0 ? right - lip : left, y, lip, 1, i < 9 ? stone : i < 21 ? '#858074' : deep);
+  }
+  for (let i = 0; i < 31; i++) {
+    const x = 246 + i * 4, k = wildHash(i, 1, 6154), len = 1 + Math.round(4 * k);
+    R(x, 101, 4, 2 + len, light); R(x, 103 + len, 4, 1, '#958d77');
+    R(x, 115 - len, 4, len, '#928b7c'); R(x, 115, 4, 1, '#675f58');
+    if (i > 3 && i < 27) R(x, 118, 4, len, '#635e5c');
+    if (i > 1 && i < 29) {
+      R(x, 92, 4, len, snow ? '#e9eff9' : light);
+      if (i % 4 === 0) R(x, 94 + len, 5, 1, stone);
+    }
+  }
+  for (const [x, y, d] of [[261, 99, 1], [284, 106, -1], [324, 101, 1], [358, 99, -1]]) {
+    for (let q = 0; q < 17; q++) {
+      const a = x + d * (Math.floor(q / 2) - (q > 6 ? 3 : 0));
+      R(a, y + q, 1, 1, deep);
+      if (q < 10) R(a - sun, y + q, 1, 1, light);
+    }
+  }
+  for (let i = 0; i < 62; i++) {
+    const x = 248 + Math.round(wildHash(i, 1, 6160) * 117), y = 104 + Math.round(wildHash(i, 2, 6160) * 11);
+    R(x, y, 1 + i % 3, 1, i % 3 ? dark : '#dfd0a4');
+  }
+  for (const [x, y] of [[249, 103], [265, 108], [287, 114], [334, 111], [365, 105]]) {
+    R(x - 3, y, 8, 3, '#747637'); R(x - 1, y - 1, 4, 5, '#8b943f');
+    R(x - 3, y, 5, 1, '#bfba59'); R(x + 1, y - 2, 2, 2, '#c5bc70'); R(x + 5, y + 4, 2, 1, '#717639');
+  }
+  for (const x of [276, 306, 347]) {
+    for (let i = -3; i <= 3; i++) {
+      const w = 5 - Math.max(0, Math.abs(i) - 1);
+      R(x - w, 110 + i, w * 2, 1, i < 0 ? dark : light);
+      if (Math.abs(i) < 3) R(x - w + 1, 110 + i, w * 2 - 2, 1, stone);
+    }
+    R(x - 2, 109, 4, 2, deep); R(x - 1, 111, 2, 1, light);
+  }
+  // The old ring in the stone shows through when there is no bowl to cover it.
+  for (const y of [95, 99]) R(307, y, 12, 1, '#827155');
+  for (const x of [305, 319]) R(x, 96, 2, 3, '#827155');
+  if (snow) {
+    R(242, 100, 22, 3, '#e4edf6'); R(350, 99, 22, 4, '#ecf1f5');
+    for (const x of [246, 251, 262, 355, 364, 368]) R(x, 102, 2, x % 5 + 1, '#c8d8e2');
+  }
+}
+function dolmenPier(R, x, w, d, sun, snow) {
+  const [light, stone, dark, deep] = DOLMEN_ROCK;
+  landStone(R, x, 119, w, 45, DOLMEN_ROCK, d > 0 ? 34 : 35, sun, { lean: d * 3, taper: 1 });
+  for (let i = 0; i < 36; i++) {
+    const a = x + Math.round(w / 2) + d * (Math.floor((36 - i) / 9) + Math.floor(Math.sin(i * 0.32) * 2));
+    R(a, 124 + i, 3, 1, i < 6 ? deep : dark); R(a - sun * 2, 124 + i, 2, 1, i < 6 ? dark : light);
+    if (i < 5) R(x + 3, 124 + i, w - 5, 1, i < 2 ? deep : dark);
+  }
+  for (let i = 0; i < 14; i++) {
+    const a = x + 1 + Math.round(wildHash(i, x, 6250) * (w - 5)), y = 157 + (i * 3) % 6;
+    R(a, y - 1, 3, 2, i % 3 === 0 ? '#4d572f' : '#80833b');
+    R(a, y - 2, 2, 1, snow ? '#dae7eb' : '#abab53');
+    if (i % 4 === 0) R(a, y - 6, 2, 1, stone);
+  }
+  R(x, 162, w, 2, '#555445');
+}
+function dolmenVault(E, dark, snow) {
+  const { R, T } = E, sun = sceneSun;
+  // The smaller chamber still has its capstone and some of the mound at its back.
+  landCast(E, 394, 148, 42, 32);
+  E.stands(148);
+  R(403, 125, 23, 23, '#363332'); R(409, 127, 12, 20, '#201e1e');
+  for (const x of [397, 422]) landStone(R, x, 124, 11, 24, DOLMEN_ROCK, x, sun, { lean: x < 410 ? 2 : -2 });
+  landStone(R, 385, 112, 60, 14, DOLMEN_ROCK, 33, sun, { flat: true });
+  for (let q = 0; q < 8; q++) {
+    const x = 388 + q * 7, y = 116 + q % 4;
+    R(x, y, 2 + q % 3, 1, q % 2 ? '#77823e' : '#726d5a'); R(x + 1, y - 1, 2, 1, '#dcd5af');
+  }
+  R(394, 124, 42, 2, '#4c4948'); R(398, 146, 34, 2, '#66654e');
+  if (snow) R(389, 112, 51, 2, '#e4edf6');
+  E.stands();
+  // The rear stone shows through the opening. There is the faintest movement of light
+  // on the walls either side of it after dark.
+  E.stands(164, { deep: 16 });
+  R(280, 119, 57, 45, '#1c1a1d'); R(285, 123, 46, 40, '#302c2c');
+  for (let i = 0; i < 7; i++) {
+    R(285 + i, 124 + 4 * i, 46 - i * 2, 4, i % 2 ? '#292628' : '#232023');
+    R(285 + i, 158 - i, 46 - i * 2, 1, i % 2 ? '#4b4239' : '#403935');
+  }
+  R(300, 121, 14, 37, '#474242'); R(300, 121, 3, 36, '#686154'); R(311, 125, 3, 32, '#353032');
+  R(301, 142, 3, 12, '#5a5247'); R(306, 131, 1, 8, '#342f30');
+  if (dark) landFaint(E, landAfter(E.sky.night, 0.45), () => {
+    for (const side of [-1, 1]) {
+      const x = side < 0 ? 295 : 320, y = 143 + Math.round(Math.sin(T * 1.3 + side) * 4);
+      landBlob(R, x, y, 6, 12, 'rgba(132,170,225,.09)'); landBlob(R, x, y + 1, 3, 7, 'rgba(153,191,223,.1)');
+    }
+  });
+  dolmenPier(R, 268, 22, 1, sun, snow); dolmenPier(R, 326, 22, -1, sun, snow);
+  if (sceneKeeps(E.ctx())) landKept(E, 'dolmen-roof|' + sun + '|' + snow, 92, 33, put => dolmenRoof(put, sun, snow));
+  else dolmenRoof(R, sun, snow);
+}
+// A scored round loaf. The one left by the school is on the near end, by the crow.
+function dolmenLoaf(R, x, y) {
+  R(x - 7, y - 1, 14, 2, '#754026'); R(x - 7, y - 4, 14, 3, '#aa5427');
+  R(x - 6, y - 6, 12, 4, '#d88b39'); R(x - 4, y - 7, 8, 2, '#f2b956');
+  for (const a of [-4, 0, 4]) {
+    R(x + a, y - 6, 1, 3, '#965026'); R(x + a - 1, y - 6, 1, 3, '#ffe09a');
+  }
+  R(x - 5, y - 2, 3, 1, '#cf7632');
+}
+function dolmenSupper(R, f, dark, leftU) {
+  const y = 97;
+  if (!f.brica) return;
+  R(305, y, 16, 2, '#6a5444');
+  if (f.fed && dark) {
+    // Washed and set back upside down.
+    R(306, y - 3, 14, 4, '#833c25'); R(308, y - 5, 10, 4, '#c36139');
+    R(309, y - 6, 8, 2, '#8b4426'); R(309, y - 6, 8, 1, '#de8e52'); R(307, y - 2, 12, 1, '#ecaf66');
+    return;
+  }
+  // The earthen bowl with a pale band fired into it, full to the lip with milk.
+  R(308, y - 4, 10, 5, '#883d25'); R(306, y - 6, 14, 5, '#ae4928'); R(307, y - 4, 12, 1, '#f6b765');
+  R(305, y - 7, 16, 3, '#643121'); R(306, y - 8, 14, 3, '#cc6533');
+  R(307, y - 7, 12, 2, '#fffbe7'); R(309, y - 8, 8, 1, '#e0ecf5');
+  dolmenLoaf(R, 293, y);
+  R(325, y - 4, 10, 5, '#a87025'); R(325, y - 5, 10, 4, '#f7ca50');
+  R(329, y - 7, 6, 3, '#ffe68a'); R(327, y - 6, 3, 1, '#fff3bb'); R(331, y - 4, 2, 2, '#d79b35');
+  if (f.fed) dolmenLoaf(R, 346, y);
+  else {
+    R(340, y - 5, 8, 5, '#783e51'); R(341, y - 6, 6, 6, '#b5607a');
+    R(342, y - 5, 2, 4, '#f2a9ae'); R(343, y - 8, 3, 3, '#b58670');
+    R(344, y - 11, 1, 4, '#6e8131'); R(345, y - 10, 2, 2, '#47652f');
+  }
+  if (leftU < 99 && !f.fed) dolmenLoaf(R, 275, y);
+}
+// The crow sidles up to the offering, pecks at the crust, then takes wing when approached.
+function dolmenCrow(E, shy, peck) {
+  const { R, T } = E, ink = '#211b22', wing = '#383440';
+  if (shy) {
+    const u = (T * 0.4) % 1, x = Math.round(360 + u * 60), y = Math.round(83 - u * 30);
+    R(x - 3, y, 9, 2, ink); R(x + 4, y - 1, 3, 2, ink);
+    for (let i = 0; i < 4; i++) R(x - i, y + Math.round(Math.sin(T * 14) * i), 4, 2, wing);
+    return;
+  }
+  const x = peck ? 260 : 254 + Math.floor(T * 0.5) % 3 * 4, dip = Math.sin(T * (peck ? 6 : 2)) > 0.6;
+  const head = dip ? 89 : 84;
+  R(x, 93, 1, 5, ink); R(x + 3, 93, 1, 5, ink); R(x - 7, 88, 6, 2, ink); R(x - 5, 89, 9, 4, ink);
+  R(x - 3, 87, 9, 7, ink); R(x - 3, 88, 6, 4, wing); R(x - 3, 88, 4, 1, '#5d586a'); R(x - 1, 91, 2, 1, ink);
+  R(x + 3, head, 5, 5, ink); R(x + 4, head - 1, 3, 2, ink); R(x + 6, head + 1, 1, 1, '#ebd7ad');
+  R(x + 8, head + 2, 3, 1, '#443331'); R(x + 8, head + 3, 2, 1, '#775b40');
+  if (dip && peck) R(x + 11, head + 3, 1, 1, '#ffe49b');
+}
+function dolmenKestrel(R, T) {
+  const x = 460 + Math.round(Math.sin(T * 0.3) * 20), y = 58 + Math.round(Math.sin(T * 0.7) * 3), beat = Math.round(Math.sin(T * 16));
+  R(x - 1, y - 2, 4, 5, '#633e2e'); R(x, y - 1, 2, 3, '#cf9056');
+  R(x - 1, y + 3, 4, 2, '#af7043'); R(x - 1, y + 5, 4, 1, '#483436');
+  for (const d of [-1, 1]) {
+    R(x + 4 * d - 2, y - 1, 5, 2, '#88462b');
+    R(x + 7 * d - 1, y - 2 + beat, 3, 2, '#6a4033'); R(x + 9 * d, y - 2 + beat * 2, 2, 1, '#392831');
+  }
+}
 PLACE_SCENES.land_dolmen = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = dolmenFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
-  const turf = ['#8a9a4e', '#929648', '#94864a', '#80805e'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14), stone = '#9a9484', stoneL = '#bdb8a8', stoneD = '#6d6858', stoneDD = '#57524a', P = [stoneL, stone, stoneD, stoneDD], P5 = [stoneL, stone, mixHex(stone, stoneD, 0.5), stoneD, stoneDD];
+  const turf = ['#82974b', '#8c9546', '#978349', '#797962'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14), snow = E.snow > 0.3;
   const { scn, me, nearTo } = landHere(DOLMEN.name);
   // what the place remembers while it is looked at: bread just left on it (leftT)
   if (scn && scn.usedWas === false && f.used) scn.leftT = T;
   if (scn) scn.usedWas = !!f.used;
-  const leftU = scn && scn.leftT !== undefined ? T - scn.leftT : 99, dark = night > 0.45, supper = f.brica && (f.open || f.oath || (f.fed && !dark));
-  // ---- the downs ----
-  landDowns(E, turf, { seed: 3, to: 164, clear: [160, 452, 128], walls: [[[0, 134], [110, 130], [150, 133]], [[110, 130], [136, 123]], [[462, 135], [520, 131], [590, 134]], [[520, 131], [540, 123]]] });
-  // what is left of the cairn that was over it all: a rise in the turf, and the last of its stones
-  E.bare(() => { landBlob(R, 306, 150, 144, 20, shade(turf, 0.9)); landBlob(R, 306 - sun * 6, 147, 130, 15, turf); landBlob(R, 306 - sun * 14, 143, 96, 8, shade(turf, 1.07));
-    for (let i = 0; i < 34; i++) { const a = wildHash(i, 1, 3520) * Math.PI * 2, r = Math.sqrt(wildHash(i, 2, 3520)), sx = Math.round(306 + Math.cos(a) * 132 * r), sy = Math.round(148 + Math.sin(a) * 15 * r); R(sx, sy, 3 + (i % 3), 2, i % 2 ? stone : stoneD); R(sx, sy - 1, 2 + (i % 3), 1, stoneL); } });
+  const leftU = scn && scn.leftT !== undefined ? T - scn.leftT : 99, dark = night > 0.45;
+  const downs = put => dolmenDowns(put, SE, sun, E.snow, turf);
+  if (sceneKeeps(ctx)) landKept(E, 'dolmen-downs|' + SE + '|' + sun + '|' + (E.snow > 0.03 ? Math.round(72 * E.snow) : 0), 80, 110, downs);
+  else E.bare(() => downs(R));
   for (let i = 0; i < 30; i++) { const gx = (i * 197 + 5) % 586, gy = 136 + Math.round(wildHash(i, 9, 28) * 27), sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); E.stands(gy + 1, { open: true }); R(gx, gy - 4, 1, 5, turfD); R(gx + 2 + sw, gy - 6, 1, 7, turfL); } E.stands();      // (grass: he walks through it, and is behind the tuft he has passed)
   landAir(E, 122, { to: 164 });
   E.wet(122);
   landSnow(E, 122, 68);
   landThorn(E, 86, 147, 42, 8);      // a thorn, bent the way the wind goes
-  // the second chamber, behind, its capstone still on
-  landCast(E, 394, 148, 42, 24); E.stands(148); R(404, 133, 22, 15, 'rgba(0,0,0,.4)'); landStone(R, 397, 132, 8, 16, P, 31, sun); landStone(R, 425, 133, 8, 15, P, 32, sun); landStone(R, 390, 123, 50, 10, P, 33, sun, { flat: true }); E.stands();
-  // the kerb of the cairn (low stones, and stepped over)
-  for (let q = 0; q < 16; q++) { const an = q / 16 * Math.PI * 2, kx = Math.round(306 + Math.cos(an) * 150), ky = Math.round(160 + Math.sin(an) * 9); if (Math.sin(an) > 0.5) continue; E.stands(ky + 2, { open: true }); landRock(R, kx, ky + 2, 10 + (q % 3), 5 + (q % 2), P5, q + 40, sun); R(kx - 4, ky + 2, 10, 1, 'rgba(0,0,0,.2)'); } E.stands();
-  // ---- the table: three uprights, and the roof on them ----
-  landCast(E, 264, 164, 92, 58); R(262, 164, 96, 3, 'rgba(0,0,0,.22)');
-  E.stands(164, { deep: 16 });      // (it stands on all the ground under it, as far back as the ground goes: nobody is inside it)
-  R(284, 124, 50, 40, 'rgba(10,8,6,.82)');                                                                                                                    // the dark of the chamber
-  if (dark) landFaint(E, landAfter(night, 0.45), () => { const ga = ctx.globalAlpha; { ctx.globalAlpha = ga * (0.10 + 0.05 * Math.sin(T * 1.3)); R(292, 136, 34, 24, '#96b4ff'); ctx.globalAlpha = ga; } });                              // (and something in it, after dark)
-  R(300, 126, 12, 38, stoneDD); R(300, 126, 2, 38, stoneD);
-  landStone(R, 268, 121, 18, 43, P, 34, sun, { lean: 3 }); landStone(R, 331, 121, 17, 43, P, 35, sun, { lean: -3 });
-  for (let q = 0; q < 4; q++) R(270 + q * 7, 123 + q, 78 - q * 14, 1, stoneDD);      // (the belly of the roof, in its own shade)
-  landStone(R, 254, 106, 108, 17, P, 36, sun, { flat: true });
-  for (const cx of [276, 300, 338]) R(cx, 114, 2, 2, stoneD);                                                                                                  // cups cut in it
-  // what is on it
-  const top = 106;
-  if (supper) { R(310, top - 3, 8, 3, '#b8703c'); R(310, top - 3, 8, 1, '#f4f0e8'); R(322, top - 3, 7, 3, '#c9a05a'); R(322, top - 3, 7, 1, '#e0c080'); R(332, top - 2, 4, 2, '#e8d27a'); if (!f.fed) R(338, top - 3, 3, 3, '#c9b0d0'); if (f.fed) { R(296, top - 3, 7, 3, '#c9a05a'); R(296, top - 3, 7, 1, '#e0c080'); } }      // a bowl of milk, bread, cheese, and an onion (and, for Buccio, twice the bread and no onion)
-  else if (f.fed) { R(310, top - 3, 8, 3, '#b8703c'); R(311, top - 4, 6, 1, '#8a5028'); }                                                                       // (the bowl washed, and turned over)
-  if (leftU < 99 && !f.fed) { R(284, top - 3, 7, 3, '#c9a05a'); R(284, top - 3, 7, 1, '#e0c080'); }                                                               // bread just left there
-  E.stands();
-  // a crow on the capstone, that goes when somebody comes; and comes down to what has been left
-  if (night < 0.6) landFaint(E, landBy(night, 0.6), () => { { const shy = nearTo(310, 172, 70), peck = leftU > 3 && leftU < 99 && !shy; if (!shy) { const cx = peck ? 290 : 270 + ((Math.floor(T * 0.5) % 3) * 4), dn = (Math.sin(T * (peck ? 6 : 2)) > 0.6) ? 2 : 0; R(cx, top - 6, 6, 4, '#1c1310'); R(cx + 5, top - 8 + dn, 3, 3, '#1c1310'); R(cx + 8, top - 7 + dn, 2, 1, '#5a5048'); R(cx - 2, top - 5, 3, 1, '#1c1310'); R(cx + 2, top - 2, 1, 2, '#5a5048'); } else { const u = (T * 0.4) % 1; R(360 + u * 60, 90 - u * 30, 4, 1, '#1c1310'); R(361 + u * 60, 89 - u * 30 + (Math.sin(T * 14) > 0 ? 1 : -1), 2, 1, '#1c1310'); } } });
-  // a kestrel, standing on the wind
-  if (night < 0.4 && !(wx.rain > 0.3)) landFaint(E, landBy(night, 0.4), () => { { const kx = 460 + (Math.round(Math.sin(T * 0.3) * 20)), ky = 58 + (Math.round(Math.sin(T * 0.7) * 3)), fl = (Math.sin(T * 16) > 0) ? 1 : 0; R(kx, ky, 4, 2, '#8a5a34'); R(kx - 4, ky - fl, 4, 1, '#8a5a34'); R(kx + 4, ky - fl, 4, 1, '#8a5a34'); R(kx + 1, ky + 2, 2, 2, '#6a4326'); } });
-  // ---- the worn turf ----
-  landTurf(E, 164, turf);
-  E.bare(() => { landCast(E, 264, 164, 92, 58); landBlob(R, 300, 176, 118, 9, mixHex(turf, '#a89868', 0.45)); landBlob(R, 300, 176, 96, 6, '#a89868'); for (let i = 0; i < 40; i++) R(200 + (i * 53) % 200, 170 + (i * 31) % 13, 3, 1, i % 2 ? '#94845a' : '#b8a878');
-  if (f.sent || f.fed) for (let q = 0; q < 9; q++) { const px = 372 + q * 25, py = 169 + (q % 2) * 5; R(px, py, 7, 3, 'rgba(60,70,30,.45)'); R(px + 7, py, 2, 1, 'rgba(60,70,30,.45)'); R(px + 7, py + 2, 2, 1, 'rgba(60,70,30,.45)'); } });      // the prints of very big feet, going east
+  dolmenKerb(E, sun, snow);
+  landTurf(E, 164, turf, { flowers: false });
+  E.bare(() => {
+    dolmenPath(R, turf, f.sent || f.fed);
+    for (const x of [14, 39, 184, 528, 556, 579]) dolmenHeath(R, x, 188, 13, 5 + x % 3, SE, 0);
+    landCast(E, 264, 164, 92, 72); R(262, 164, 96, 3, 'rgba(0,0,0,.22)');
+  });
   E.wetOn(164);
-  if (E.snow > 0.03) { landSnow(E, 164, 26); ctx.globalAlpha = 0.72 * E.snow; R(256, 106, 104, 3, '#eef3f9'); ctx.globalAlpha = 1; }
+  if (E.snow > 0.03) landSnow(E, 164, 26);
+  dolmenVault(E, dark, snow);
+  dolmenSupper(R, f, dark, leftU);
+  E.stands();
+  if (night < 0.6) landFaint(E, landBy(night, 0.6), () => dolmenCrow(E, nearTo(310, 172, 70), leftU > 3 && leftU < 99 && !f.fed));
+  if (night < 0.4 && !(wx.rain > 0.3)) landFaint(E, landBy(night, 0.4), () => dolmenKestrel(R, T));
   // ---- whoever is here ----
-  const people = [], br = { tunic: '#6a5a6a', hair: '#d8d4cc', skin: '#c9a080', shawl: '#4a4a5a' };
+  const people = [], br = { tunic: '#8a5264', hair: '#d8d4cc', skin: '#c9a080', shawl: '#4a4056' };
   // old Brica: setting it out, a hand up to the table; or sat by with her basket; and her stick
   if (f.brica && !(f.fed && dark)) people.push([166, () => landFaint(E, f.fed ? landBy(night, 0.45) : 1, () => { const near = nearTo(236, 172, 90), d = near ? (me.x > 236 ? 1 : -1) : 1, setting = !near && (f.open || f.oath) && !f.sent, reach = setting && Math.sin(T * 0.9) > 0.2;
-    landLady(E, 238, 166, d, Object.assign({ hand: reach ? [4, -42] : undefined }, br)); R(238 - d * 7, 140, 1, 26, '#6b4f2c'); R(222, 158, 10, 8, '#b8904a'); R(222, 158, 10, 1, '#d8b06a'); R(224, 155, 6, 3, '#c9a05a'); })]);
-  // Buccio at his supper, after dark: standing up to it, the bowl in his hand
-  if (f.fed && dark) people.push([167, () => landFaint(E, landAfter(night, 0.45), () => { const eat = Math.sin(T * 1.4) > 0.3; landGiant(R, 322, 167, -1, { eat, bowl: true }); })]);
+    landLady(E, 238, 166, d, { ...br, hand: reach ? [7, -40] : undefined, on: (P, A) => {
+      A(-4, -26, 1, 9, '#796780'); A(-2, -27, 2, 2, '#e1ae50');
+    } });
+    R(238 - d * 7, 140, 1, 26, '#6b4f2c');
+    R(222, 158, 10, 8, '#8c562a'); R(223, 159, 8, 6, '#c68943');
+    for (let i = 0; i < 3; i++) R(223, 159 + i * 2, 8, 1, '#dfa858');
+    R(223, 154, 1, 5, '#80502a'); R(230, 154, 1, 5, '#80502a'); R(224, 153, 6, 1, '#80502a');
+    R(224, 155, 6, 3, '#e8aa53'); R(225, 155, 2, 2, '#ffe49c'); R(222, 158, 10, 1, '#724425');
+  })]);
+  // Buccio at supper, only after dark.
+  if (f.fed && dark) people.push([167, () => landFaint(E, landAfter(night, 0.45), () => {
+    const sip = Math.max(0, Math.min(1, 0.4 + Math.sin(T * 1.4)));
+    landGiant(R, 322, 167, -1, { sip });
+  })]);
   // or, if he went to the sand, a fox
   if (f.oath && night > 0.2) people.push([168, () => landFaint(E, landAfter(night, 0.2), () => { if (!nearTo(346, 174, 80)) E.animal('fox', 346, 168, 1, { seed: 1, low: Math.sin(T * 3) > 0.2 ? 3 : 0, open: true }); }), { open: true }]);      // (it is gone before anybody is near enough to be in its way)
   if (f.errand && !landWaiting(E, people, f.errand)) {
