@@ -5663,6 +5663,7 @@ function* provLandSteps(fresh, se) {
     }
     if (poly === WILD_ROADS[0]) pts.extraTraveller = 'mules';
     if (poly === WILD_ROADS[1]) pts.extraTraveller = 'herdsman';
+    if (poly === WILD_ROADS[3]) pts.extraTraveller = 'oxwagon';
     return pts;
   };
   fresh.ways = WILD_ROADS.filter(q => q.length >= 3).map(wayOf).filter(w => w.length > 12);
@@ -9096,8 +9097,8 @@ const TRAVEL_SPEED = { rider: 3.4, runner: 2.8, cart: 1.1, oxwagon: 0.8, litter:
 const TRAVELLERS = ['cart', 'pilgrim', 'soldiers', 'merchant', 'rider', 'herdsman', 'litter', 'mules', 'woodman', 'oxwagon', 'runner', 'family'];
 
 // The drawing and the tracks in snow must have the very same travellers.
-// None of the usual places falls to a mule train or a herdsman.
-// The east road has its own mules, the quarry road its own goats.
+// None of the usual places falls to the mules, the herdsman or the ox wagon.
+// The east road has its mules, the quarry road its goats and Blackmere its oxen.
 function* roadTraffic(way, wi, occ) {
   const n = way.length - 1 > 60 ? 3 : 2;
   for (let j = 0; j < n + (way.extraTraveller ? 1 : 0); j++) {
@@ -9395,9 +9396,13 @@ function provCartBed(R, x, y, face, roll, jars) {
   if (!end) return provCartRim(P, roll);
   if (front) { P(-1, -6, 3, 4, ink); P(0, -6, 1, 4, edge); }
   else { B(-1, -6, 3, 2, dark); B(0, -6, 1, 2, '#ffcf79'); }
-  // Seen from the end, the tyres run in the two ruts. The nail goes
-  // up the back of the wheel as the cart goes away from us.
-  for (const i of [-4, 3]) {
+  provCartTyres(P, roll, front, 3);
+}
+
+// Seen from the end, the tyres run in the two ruts. The nail goes
+// up the back of the wheel as the cart goes away from us.
+function provCartTyres(P, roll, front, gauge) {
+  for (const i of [-gauge - 1, gauge]) {
     P(i, -5, 2, 7, '#291e19'); P(i, -4, 1, 5, '#795035');
     const q = (roll + (front ? 0 : 4)) & 7;
     if (q < 5) P(i, front ? q - 4 : -q, 1, 1, '#eedda7');
@@ -9948,6 +9953,121 @@ function provRoadWoodman(R, C, hv, man) {
   }
 }
 
+// A heavy wagon has a wheel at each corner. The load rides on the
+// boards, the wheels stay on the ground.
+function provOxBed(R, x, y, face, roll, load) {
+  const end = face === 'up' || face === 'down', w = end ? 6 : 9, lift = (roll & 3) === 2 ? 1 : 0;
+  const P = (i, j, a, b, c) => R(x + (face === 'left' ? 1 - i - a : i), y + j, a, b, c);
+  const B = (i, j, a, b, c) => P(i, j - lift, a, b, c);
+  const ink = '#392018', oak = '#874322', gold = '#f5b654';
+  P(-w, 1, 2 * w + 1, 2, 'rgba(0,0,0,.25)');
+  P(-w, -4, 2 * w + 1, 3, ink);
+  B(-w, -9, 2 * w + 1, 7, ink);
+  if (load > 0.6) {
+    // Two courses of cut stone with staggered joints.
+    B(1 - w, -14, 2 * w - 1, 6, '#645958');
+    for (const j of [-14, -11]) {
+      B(1 - w, j, 2 * w - 2, 2, '#c0b9a4'); B(1 - w, j, 2 * w - 3, 1, '#fff4db');
+      B(j === -14 ? -2 : 2, j, 1, 2, '#786f65');
+    }
+  } else if (load > 0.3) {
+    // The necks of the wine jars stand out of the straw.
+    for (const i of end ? [-3, 3] : [-6, 0, 6]) {
+      B(i - 1, -14, 3, 5, ink); B(i - 2, -12, 5, 5, ink);
+      B(i - 1, -14, 3, 1, gold); B(i, -13, 1, 2, '#d34e25');
+      B(i - 1, -12, 3, 4, '#bf4523'); B(i - 1, -12, 1, 3, '#ff9964');
+      B(i - 1, -10, 3, 1, '#ffe29a');
+    }
+  } else {
+    // Loose hay drawn down with two ropes.
+    B(-w, -12, 2 * w + 1, 5, '#a06423'); B(1 - w, -13, 2 * w - 1, 4, '#e7a72f');
+    B(3 - w, -15, 2 * w - 5, 5, '#f9c547'); B(4 - w, -15, 2 * w - 7, 1, '#fff499');
+    for (let i = 1 - w; i < w; i += 3) {
+      B(i, -13 - (i & 1), 2, 1, '#ffe779'); B(i, -11, 1, 2 + (i & 1), '#ffda59');
+    }
+    for (const i of [3 - w, w - 3]) {
+      B(i, -15, 1, 7, '#744322'); B(i, -12, 1, 1, '#cf7831');
+    }
+  }
+  B(-w, -8, 2 * w + 1, 1, gold); B(1 - w, -7, 2 * w - 1, 4, oak);
+  B(1 - w, -6, 2 * w - 1, 1, '#522616'); B(1 - w, -5, 2 * w - 1, 1, '#c66c2f');
+  for (const i of [1 - w, 0, w - 1]) {
+    B(i, -9, 1, 6, ink); B(i, -9, 1, 1, '#ffe69c'); B(i, -7, 1, 1, gold);
+  }
+  if (end) {
+    if (face === 'down') { P(-1, -6, 3, 5, ink); P(0, -6, 1, 5, gold); }
+    else B(-2, -7, 5, 1, '#ffd385');
+    provCartTyres(P, roll, face === 'down', OX_GAUGE);
+  } else {
+    for (const axle of [-5, 5]) provCartRim((i, ...a) => P(i + axle, ...a), roll + (axle > 0 ? 2 : 0));
+  }
+}
+
+// The two walk abreast. From the side the far ox shows over the
+// shoulder of the near one, a little ahead of it.
+function provOxPair(R, C, coat, gait) {
+  const { x, y, dir: d, face } = C, side = face === 'left' || face === 'right';
+  const horn = '#fff2bd', ink = '#422417', brass = '#ffcb4f';
+  for (const far of [true, false]) {
+    const f = far ? 1 : -1, bx = x + (side ? f * d * 3 : (face === 'up' ? -6 : 6) * f), by = y + (side ? (far ? -4 : 1) : 0);
+    const c = far ? '#e8e2d2' : coat;
+    roadBeast(R, bx, by, c, true, d, face, far && gait >= 0 ? (gait + 2) & 3 : gait);
+    if (side) {
+      const B = (i, j, a, b, col) => R(bx + (d > 0 ? i : 1 - i - a), by + j, a, b, col);
+      B(-3, -7, 7, 2, c); B(-3, -7, 6, 1, shade(c, 1.12)); B(-3, -3, 7, 1, shade(c, 0.74));
+      B(-5, -6, 1, 4, shade(c, 0.6)); B(-5, -3, 1, 2, ink);
+      B(3, -9, 4, 4, c); B(5, -8, 1, 1, '#201612'); B(6, -6, 2, 2, ink);
+      B(3, -10, 5, 1, ink); B(6, -12, 1, 3, '#925423'); B(2, -11, 1, 2, ink);
+      B(4, -10, 3, 1, horn); B(7, -12, 1, 3, horn); B(3, -11, 1, 2, horn);
+      if (far) for (let j = 0; j < 5; j++) {
+        B(1 - j, -9 + j, 2, 2, ink); B(1 - j, -9 + j, 1, 1, '#cc762c');
+      }
+      B(2, -8, 1, 6, '#9c311e'); B(1, -9, 3, 2, ink); B(2, -9, 1, 1, brass);
+    } else {
+      for (const i of [-1, 1]) {
+        R(bx + i * 3 - 1, by - 10, 3, 1, horn); R(bx + i * 4, by - 12, 1, 2, horn);
+      }
+      if (face === 'down') R(bx - 1, by - 4, 3, 1, ink);
+      else R(bx, by - 3, 1, 2, ink);
+    }
+  }
+  if (!side) {
+    const top = y - (face === 'down' ? 3 : 9);
+    R(x - 10, top, 21, 2, ink); R(x - 10, top, 21, 1, '#cc762c');
+    for (const i of [-9, -3, 0, 3, 9]) { R(x + i, top - 1, 1, 3, ink); R(x + i, top, 1, 1, brass); }
+  }
+}
+
+function provRoadOxwagon(row, C, R, hv, man, gait, roll) {
+  const { x, y, dir: d } = C, [[axle, bed], [team, back], [guide, height]] = RUT_ROW.oxwagon;
+  const wx = x + axle * d, mx = x + guide * d;
+  // The pole turns with the wagon. The team and the oxherd can
+  // already be round the bend while the wheels are still on the straight.
+  const a = C.along(axle), b = C.along(team), face = travelFace(b.x - a.x, b.y - a.y);
+  const side = C.face === 'left' || C.face === 'right', yoke = y - (C.face === 'down' ? 2 : 8);
+  row.link(axle, wx, y - 3, team, x, yoke, '#46261b');
+  row.link(axle, wx + 1, y - 4, team, x + 1, yoke - 1, '#cf873d');
+  row.link(team, x + (side ? 4 * d : 3), yoke, guide, mx, y - 5, '#734222');
+  row.part(axle, () => {
+    if (R === provRec.R) provRec.here().wide = 9;
+    provOxBed(R, wx, y, face, roll, hv(3));
+  }, bed);
+  row.part(team, () => {
+    if (R === provRec.R) provRec.here().wide = 11;
+    provOxPair(R, C, hv(4) > 0.5 ? '#a95d36' : '#d7bc8a', gait);
+  }, back);
+  row.part(guide, q => {
+    const p = C.along(q.far - FACE_REACH), r = C.along(q.far + FACE_REACH), look = travelFace(r.x - p.x, r.y - p.y);
+    const step = C.moving ? Math.floor(wentOf(C) / 2.75) & 3 : -1, top = y - (step > 0 ? step & 1 : 0);
+    man(guide * d, 0, '#28736c', '#482516', { town: true, face: look, beard: true, hood: null, walk: (step + 0.25) * 1.5708 });
+    R(mx - 5, top - 15, 11, 1, '#713817'); R(mx - 4, top - 16, 9, 1, '#f7bc48');
+    R(mx - 2, top - 18, 5, 2, '#ce782a'); R(mx - 2, top - 18, 4, 1, '#ffde7d');
+    const hand = look === 'left' ? -1 : 1, pole = mx + hand * 5;
+    R(pole, top - 13, 1, 14, '#572c19'); R(pole, top - 14, 1, 2, '#f6b64d');
+    R(mx + (hand > 0 ? 3 : -5), top - 7, 3, 2, '#e6a876');
+  }, height);
+}
+
 function drawTraffic(ctx, T, R, inView) {
   const occ = provOccasion();
   (prov.ways || []).forEach((way, wi) => {
@@ -9955,14 +10075,13 @@ function drawTraffic(ctx, T, R, inView) {
       const speed = TRAVEL_SPEED[kind] || 1.4;      // road tiles a second
       if (feast) { const W = lineOf(way), P = occasionAt(W, T, speed * 10, occ.phase), lead = wayOn(W, Math.max(0, Math.min(W.total, P.d))); if (inView(lead.x, lead.y, 190)) drawOccasion(ctx, T, R, W, P, kind, occ.seed, inView); continue; }
       const C = giveWay(shuttleAt(lineOf(way), T, speed * 10, TRAVEL_HALT, hv(2))), x = C.x, y = C.y;      // up the road and down it, with a halt at each end
-      if (!inView(x, y, kind === 'mules' ? 88 : kind === 'herdsman' ? 72 : kind === 'soldiers' ? 64 : kind === 'litter' ? 48 : kind === 'merchant' ? 36 : 30) || !wildSeen(x, y) || inTownWalls(x, y)) continue;
+      if (!inView(x, y, kind === 'mules' ? 88 : kind === 'herdsman' ? 72 : kind === 'soldiers' ? 64 : kind === 'oxwagon' ? 52 : kind === 'litter' ? 48 : kind === 'merchant' ? 36 : 30) || !wildSeen(x, y) || inTownWalls(x, y)) continue;
       const lead = provAt(x, y, 8);
       const gk = gateEnter(ctx, x, y); if (gk < 0) continue;      // in at the gate, or coming out of it
       if (!gk) lead.lamp = 10;      // a lantern, for the road after dusk
       const face = C.face, d = C.dir, walk = T * 9 + j * 3, gait = gaitOf(C), step = gait >= 0 && (gait & 1) ? 1 : 0, roll = rollOf(C);
       const row = rowOf(ctx, d, face, kind === 'litter' ? litterLine(C) : C.along);
       const man = (ox, oy, tunic, hair, extra) => provMan(ctx, x + ox, y + oy, Object.assign({ face, t: T, walk: walk + ox, moving: C.moving, tunic, hair: hair || '#3a2a1c', hood: prov.rainy ? shade(tunic, 0.62) : null }, extra));
-      const beast = (bx, by, c, big) => roadBeast(R, bx, by, c, big, d, face, gait);
       if (kind === 'cart') provRoadCart(row, C, R, hv, man, gait, roll);
       else if (kind === 'pilgrim') {
         lead.folk = true;      // the lamp stays at a man's height when both men have their own place in the row
@@ -9974,12 +10093,12 @@ function drawTraffic(ctx, T, R, inView) {
       else if (kind === 'litter') provRoadLitter(row, C, R, hv, man);
       else if (kind === 'mules') provRoadMules(row, C, R, hv, man);
       else if (kind === 'woodman') provRoadWoodman(R, C, hv, man);
-      else if (kind === 'oxwagon') { const wx = x - d * 20, load = hv(3); row.link(-20, wx + d * 8, y - 4, -6, x - d * 10, y - 4, '#5e4426'); row.part(-20, () => { R(wx - 9, y + 1, 19, 2, 'rgba(0,0,0,.25)'); R(wx - 8, y - 6, 16, 5, '#7a5a34'); R(wx - 8, y - 7, 16, 1, '#a8834a'); if (load > 0.6) { R(wx - 6, y - 12, 12, 5, '#d8d2c0'); R(wx - 6, y - 12, 12, 1, '#f0ece0'); R(wx + 4, y - 12, 2, 5, '#b8b0a0'); } else if (load > 0.3) for (let q = 0; q < 3; q++) { R(wx - 6 + q * 4, y - 11, 3, 4, '#8a5a34'); R(wx - 6 + q * 4, y - 10, 3, 1, '#3a2a1c'); } else { R(wx - 7, y - 11, 14, 4, '#d9c070'); R(wx - 5, y - 12, 10, 1, '#e6d088'); } for (const o of [-6, 3]) cartWheel(R, wx + o, y - 2, roll + (o > 0 ? 1 : 0), d); }, 16); row.part(-6, () => beast(x - d * 6, y, '#e8e2d2', true), 12); row.part(4, () => beast(x + d * 4, y + 1, hv(4) > 0.5 ? '#8a6a4a' : '#d8d0b8', true), 12); row.part(12, () => man(d * 12, 1, '#7a6a4a'), 20); }      // oxen, and a wagon of stone, wine or hay
+      else if (kind === 'oxwagon') provRoadOxwagon(row, C, R, hv, man, gait, roll);
       else if (kind === 'runner') { man(0, 0, hv(3) > 0.5 ? '#e8e2d2' : '#c9a21e', '#2a1c14'); R(x - d * 3, y - 10, 3, 3, '#6b4f2c'); R(x - d * 2, y - 13, 1, 3, '#6b4f2c'); }      // a runner with a satchel of letters
       else if (kind === 'family') { row.part(0, () => man(0, 0, ['#7a6a4a', '#5a6a8a', '#8a4a3a'][Math.floor(hv(3) * 3)]), 20); row.part(-8, () => { man(-d * 8, 1, ['#b8703c', '#8a2a6a', '#3f7a5a', '#c9b25a'][Math.floor(hv(4) * 4)], hv(5) > 0.5 ? '#6a4a2a' : '#2a1c14'); R(x - d * 8 - 2, y - 21, 5, 3, '#c9a763'); }, 23); const dg = x - d * 16; row.part(-16, () => { R(dg - 2, y + 3, 5, 1, 'rgba(0,0,0,.2)'); R(dg - 2, y, 4, 2, hv(6) > 0.5 ? '#8a6a4a' : '#e8e2d2'); R(d > 0 ? dg + 2 : dg - 3, y - 1, 2, 2, hv(6) > 0.5 ? '#8a6a4a' : '#e8e2d2'); R(dg - 2 + step, y + 2, 1, 1, '#2a1c14'); R(dg + 1, y + 2, 1, 1, '#2a1c14'); }, 6); }      // a man and a woman with a basket on her head, and their dog
       else if (kind === 'herdsman') provRoadHerdsman(row, C, R, man, gait);
       row.draw();
-      if (prov.dry && C.moving && !gk && wildTile(x, y) === T_ROAD) { const tail = kind === 'cart' ? 22 : kind === 'oxwagon' ? 30 : kind === 'mules' ? MULE_GAP * muleCount(hv) + 4 : kind === 'rider' ? 5 : 0; if (tail) provDust(R, C.along, tail, T + j, kind === 'rider' ? 1.6 : 1, kind === 'mules'); }
+      if (prov.dry && C.moving && !gk && wildTile(x, y) === T_ROAD) { const tail = kind === 'cart' ? 22 : kind === 'oxwagon' ? 34 : kind === 'mules' ? MULE_GAP * muleCount(hv) + 4 : kind === 'rider' ? 5 : 0; if (tail) provDust(R, C.along, tail, T + j, kind === 'rider' ? 1.6 : 1, kind === 'mules'); }
       gateLeave(ctx, gk);
     }
   });
@@ -15842,7 +15961,8 @@ function provTracks(ctx, R, inView) {
 // than he has come since he last turned round; and when he turns, what he left coming in lies before him for a few
 // seconds more and goes, as he drives back over it.
 const RUT_REACH = 84, RUT_FADE = 9;
-const RUT_ROW = { cart: [[-14, 18], [0, 14], [12, 20]], oxwagon: [[-20, 16], [-6, 12], [4, 12], [12, 20]], mill: [[-12, 18], [0, 10], [8, 20]], stone: [[-17, 20], [0, 12], [10, 20]], fish: [[7, 14], [-3, 20]], jars: [[-14, 18], [0, 10], [8, 20]] };      // the row each wheeled thing goes in, as drawTraffic, drawMillCart and drawTrade set it out (how far ahead of the leader, how tall), the wheels first
+const OX_GAUGE = 5;
+const RUT_ROW = { cart: [[-14, 18], [0, 14], [12, 20]], oxwagon: [[-24, 29], [0, 29], [18, 21]], mill: [[-12, 18], [0, 10], [8, 20]], stone: [[-17, 20], [0, 12], [10, 20]], fish: [[7, 14], [-3, 20]], jars: [[-14, 18], [0, 10], [8, 20]] };      // the row each wheeled thing goes in, as drawTraffic, drawMillCart and drawTrade set it out (how far ahead of the leader, how tall), the wheels first
 function provRuts(ctx, T, R, inView) {
   const white = prov.white || 0; if (!(white > 0.2)) return;
   const deep = Math.min(1, white * 1.6) * 0.75;
@@ -15855,7 +15975,7 @@ function provRuts(ctx, T, R, inView) {
       if (feast) { const P = occasionAt(W, T, sp, occ.phase); if (P.d < 0 || P.d > W.total) continue; const at = wayAt(W, P.d); C = { x: at.x, y: at.y, d: P.d, leg: P.home ? 3 : 1, moving: false, along: off => wayOn(W, P.d + (P.home ? -off : off)) }; }      // (an occasion goes its own way: see occasionAt. No track while whoever leads it is out of sight.)
       else C = shuttleAt(W, T, sp, TRAVEL_HALT, hv(2));
       const tracks = kind === 'herdsman' ? { hoof: true, many: true, ahead: 3 * GOAT_GAP } :
-        RUT_ROW[kind] ? { row: RUT_ROW[kind] } : { hoof: kind === 'rider' || kind === 'mules', many: feast || kind === 'mules' || kind === 'soldiers' || kind === 'litter' || kind === 'family' };
+        RUT_ROW[kind] ? { row: RUT_ROW[kind], gauge: kind === 'oxwagon' ? OX_GAUGE : 3 } : { hoof: kind === 'rider' || kind === 'mules', many: feast || kind === 'mules' || kind === 'soldiers' || kind === 'litter' || kind === 'family' };
       rutTrail(ctx, R, inView, deep, C, C.leg === 1 ? C.d : C.leg === 3 ? W.total - C.d : 1e9, W.total, sp, tracks);
     }
   });
@@ -15904,8 +16024,9 @@ function rutTrail(ctx, R, inView, deep, C, since, total, sp, o) {
         for (const half of [0, 0.5]) for (const s of [-g, g]) provTrackDot(R, x - dx * half + px * s, y + low - dy * half + py * s, col);
       }
       if (step % 2 === 0) {
-        const foot = step % 4 ? 1 : -1;
+        const pair = o.row === RUT_ROW.oxwagon, foot = (pair ? 4 : 0) + (step % 4 ? 1 : -1);
         provPrint(R, x + px * foot, y + py * foot, py, -px, col, true);
+        if (pair) provPrint(R, x - px * foot, y - py * foot, py, -px, col, true);
       }
     }
     else if (many) {

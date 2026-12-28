@@ -6760,6 +6760,100 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Ox wagon: the three loads ride on the boards, the wheels turn and the tyres fit the ruts', () => drawingGame()(function () {
+  const bed = (face, roll, load) => {
+    const marks = [];
+    provOxBed((...a) => marks.push(a), 0, 0, face, roll, load);
+    return marks;
+  };
+  for (const [load, colour] of [[0.2, '#f9c547'], [0.5, '#bf4523'], [0.9, '#c0b9a4']]) {
+    const nails = new Set();
+    for (let i = 0; i < 8; i++) {
+      const r = bed('right', i, load), l = bed('left', i, load);
+      assert(l.length === r.length && r.every(([x, y, w, h, c], j) => l[j].join() === [1 - x - w, y, w, h, c].join()));
+      const pair = r.filter(a => a[4] === '#dfd3b0');
+      assert(pair.length === 2 && pair[0][0] < 0 && pair[1][0] > 0);
+      nails.add(pair.join());
+      const up = bed('up', i, load), down = bed('down', i, load);
+      assert(up.join() !== down.join());
+      for (const view of [r, l, up, down]) {
+        const cargo = view.find(a => a[4] === colour), rail = view.find(a => a[4] === '#f5b654' && a[2] > 10);
+        assert(cargo && rail && cargo[1] < rail[1] && rail[1] === ((i & 3) === 2 ? -9 : -8));
+      }
+      for (const view of [up, down]) for (const rut of [-OX_GAUGE, OX_GAUGE]) {
+        assert(view.some(([x, y, w, h, c]) => c === '#291e19' && x <= rut && x + w > rut && y + h === 2));
+      }
+    }
+    assert(nails.size === 8 && bed('right', 8, load).join() === bed('right', 0, load).join());
+  }
+}));
+
+test('Ox wagon: the guide turns first, then the pair and then the wagon, and all three stand at each end', () => drawingGame()(function () {
+  newGame(); wildMap().fog.fill(255);
+  const W = lineOf([[605, 705], [685, 705], [685, 625]]), bed = provOxBed, pair = provOxPair;
+  const at = t => {
+    const C = shuttleAt(W, t, 8, TRAVEL_HALT, 0), row = rowOf(provRec.ctx, C.dir, C.face, C.along), line = [];
+    const parts = RUT_ROW.oxwagon.map(([off, h]) => ({ off, h })), axle = parts[0];
+    rowFar(parts, C.along, C.face);
+    const p = C.along(axle.far), lead = C.along(0);
+    provOxBed = (R, x, y, face, roll) => {
+      const g = provRec.here();
+      assert(g.x === C.x + Math.round(p.x - lead.x) && g.y === C.y + Math.round(p.y - lead.y));
+      line[2] = face; line[4] = roll;
+    };
+    provOxPair = (R, ox, coat, gait) => { line[1] = ox.face; line[3] = gait; };
+    provRec.begin(); provAt(C.x, C.y, 8);
+    provRoadOxwagon(row, C, provRec.R, () => 0.2, (x, y, tunic, hair, o) => { line[0] = o.face; line[5] = o.walk; }, gaitOf(C), rollOf(C));
+    row.draw();
+    return line;
+  };
+  try {
+    for (let i = 0; i < 200; i++) assert(at(i / 4).length === 6);
+    const faces = t => at(t).slice(0, 3).join();
+    assert(faces(14) === 'up,right,right' && faces(15.5) === 'up,up,right' && faces(17) === 'up,up,up');
+    assert(faces(39) === 'left,down,down' && faces(40.5) === 'left,left,down' && faces(42) === 'left,left,left');
+    for (const halt of [0, 25]) assert(at(halt)[3] === -1 && at(halt).join() === at(halt + 4).join());
+  } finally { provOxBed = bed; provOxPair = pair; }
+}));
+
+test('Ox wagon: one team for Blackmere, with hay, a lantern, dust and two files of hoofprints in snow', () => drawingGame()(function () {
+  newGame(); wildMap(); provLand();
+  const way = prov.ways[3], W = lineOf(way), lot = [...roadTraffic(way, 3, { wi: 3, kind: 'rite' })];
+  assert(lot.map(p => p.kind).join() === 'litter,merchant,rider,oxwagon,rite' && lot[4].feast);
+  assert(prov.ways.filter(w => w.extraTraveller === 'oxwagon').length === 1);
+  const hv = lot[3].hv, t = (1 - hv(2)) * 2 * (W.total / 8 + TRAVEL_HALT) + TRAVEL_HALT + W.total * 0.14 / 8;
+  const C = shuttleAt(W, t, 8, TRAVEL_HALT, hv(2)), lamps = [], prints = [];
+  const occ = provOccasion, trail = rutTrail, bed = provOxBed, dust = provDust, print = provPrint;
+  let load, tracks, tail;
+  try {
+    G.field = { x: 1600, y: 1600 };
+    wildMap().fog.fill(255);
+    provOccasion = () => null;
+    provOxBed = (R, x, y, face, roll, cargo) => { load = cargo; };
+    provDust = (R, along, n) => { tail = n; };
+    rutTrail = (ctx, R, view, deep, p, since, total, speed, o) => {
+      if (o.row === RUT_ROW.oxwagon && p.x === C.x && p.y === C.y && speed === 8) tracks = o;
+    };
+    const draw = () => {
+      provRec.begin(); prov.dry = true;
+      drawTraffic(provRec.ctx, t, provRec.R, (x, y, reach) => x === C.x && y === C.y && reach >= 44);
+      provRec.lamps(g => lamps.push([g.x, g.y, g.lamp]));
+    };
+    draw();
+    assert(load === hv(3) && load <= 0.3 && tail === 34 && lamps.join() === [C.x, C.y, 10].join());
+    prov.dry = false; prov.white = 1;
+    provRuts(provRec.ctx, t, provRec.R, () => true);
+    assert(tracks && tracks.gauge === OX_GAUGE);
+    provPrint = (R, x, y, dx, dy, c, hoof) => { if (hoof) prints.push([x, y]); };
+    trail(provRec.ctx, () => {}, () => true, 1, C, C.d, W.total, 8, tracks);
+    assert(prints.length >= 2 && prints.length % 2 === 0);
+    for (let i = 0; i < prints.length; i += 2) assert(Math.hypot(prints[i][0] - prints[i + 1][0], prints[i][1] - prints[i + 1][1]) > 5);
+    wildMap().fog.fill(0); load = tail = null; lamps.length = 0;
+    draw();
+    assert(load === null && tail === null && !lamps.length);
+  } finally { provOccasion = occ; rutTrail = trail; provOxBed = bed; provDust = dust; provPrint = print; }
+}));
+
 test('Road woodman: the load turns behind the shoulder and rises with the stride, the axe with the hand', () => drawingGame()(function () {
   newGame();
   const paint = (face, step, rain, axe) => {
