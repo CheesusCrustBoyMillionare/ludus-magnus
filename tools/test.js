@@ -6760,6 +6760,84 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Herds and wildlife: coats, young, antlers, a four-beat stride and a shadow under a bound', () => drawingGame()(function () {
+  newGame(); prov.landSe = 1;
+  const draw = (kind, o = {}) => {
+    const dots = [], b = { x: 0, y: 0, i: 0, right: true, ph: -1, end: 0, b1: 0.4, b2: 0.5, b3: 0.4, ...o };
+    provGrazer((x, y, w, h, c) => {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0);
+      if (c.startsWith('rgba')) { assert(y === 1 && h === 1 && x * 2 + w === 1); return; }
+      assert(/^#[0-9a-f]{6}$/i.test(c) && y + h <= 1 && y >= -18 && x >= -9 && x + w <= 10);
+      dots.push([x, y, w, h, c]);
+    }, kind, b, 0.2, 0);
+    return dots;
+  };
+  for (const kind of ['sheep', 'goats', 'pigs', 'cattle', 'horses', 'deer']) {
+    for (const b3 of [0.09, 0.5, 0.95]) for (const ph of [-1, 0, 1, 2, 3]) for (const run of ph < 0 ? [false] : [false, true]) {
+      const b = { ph, b3, run }, right = draw(kind, b), left = draw(kind, { ...b, right: false });
+      assert(JSON.stringify(left) === JSON.stringify(right.map(([x, y, w, h, c]) => [1 - x - w, y, w, h, c])));
+      assert(JSON.stringify(draw(kind, { ...b, end: 1 })) !== JSON.stringify(draw(kind, { ...b, end: -1 })));
+    }
+    const still = JSON.stringify(draw(kind));
+    assert(still !== JSON.stringify(draw(kind, { graze: true })));
+    assert(still !== JSON.stringify(draw(kind, { graze: true, down: true })));
+    if (['sheep', 'pigs', 'horses'].includes(kind)) {
+      const width = b3 => Math.max(...draw(kind, { b3 }).map(r => r[2]));
+      assert(width(0.05) < width(0.55));
+    }
+  }
+  const crown = o => Math.min(...draw('deer', o).map(r => r[1]));
+  assert(crown({}) < crown({ i: 1 }) && crown({ run: true, ph: 1 }) === crown({}) - 2);
+  assert(draw('deer', { run: true, ph: 1 }).every(([x, y, w, h]) => y + h < 0));
+  const now = performance.now;
+  try {
+    performance.now = () => 0; prov.landSe = 3;
+    const breath = (end, graze) => {
+      const mist = [];
+      provGrazer((x, y, w, h, c) => { if (c.startsWith('rgba(255,')) mist.push(y); }, 'horses',
+        { x: 0, y: 0, i: 0, right: true, ph: -1, end, b1: 0.4, b2: 0.5, b3: 0.4, graze }, 0, 0);
+      return mist;
+    };
+    assert(breath(0, true)[0] > breath(0, false)[0] && breath(1).length === 1 && !breath(-1).length);
+  } finally { performance.now = now; }
+}));
+
+test('Herds and wildlife: out of sight, asleep, running from the column and leaving tracks in snow', () => drawingGame()(function () {
+  newGame(); G.field = { x: 1600, y: 1600, march: marchDay() * 0.4 };
+  const fog = wildMap().fog, H = { x: 805, y: 805, seed: 87, kind: 'deer', n: 3 };
+  prov.herds = [H]; prov.herdT = 30; prov.darkNow = 0; prov.landSe = 3;
+  const grazer = provGrazer, seen = [], prints = [];
+  const visit = t => {
+    seen.length = 0; provRec.begin(); drawHerds(provRec.ctx, t, provRec.R, () => true);
+    return seen.slice();
+  };
+  const tracks = () => {
+    prints.length = 0; herdTracks(provRec.ctx, (x, y) => prints.push({ x, y }), () => true);
+    return prints.length;
+  };
+  try {
+    provGrazer = (R, k, b, t, key) => { seen.push(b); grazer(R, k, b, t, key); };
+    fog.fill(0); assert(!visit(30).length);
+    fog.fill(255); const day = visit(31);
+    assert(day.length === 3 && day.every(b => !b.run && !b.down));
+    prov.white = 0; assert(!tracks()); prov.white = 1; assert(tracks() > 0);
+    prov.herdT = 30; const feet = visit(31);
+    prov.herdT = 30.5; tracks();
+    assert(feet.every(b => prints.some(p => Math.abs(b.x - p.x) <= 1 && Math.abs(b.y + 1 - p.y) <= 1)));
+    const clock = prov.herdT; prov.darkNow = 0.6;
+    const bed = visit(32);
+    assert(bed.every(b => b.down) && JSON.stringify(bed) === JSON.stringify(visit(49)) && prov.herdT === clock);
+    prov.darkNow = 0; G.field.x = H.x; G.field.y = H.y;
+    assert(visit(50).every(b => b.run && !b.graze && !b.down) && prov.herdT > clock && !tracks());
+    H.kind = 'sheep'; H.n = 1; G.field.x = 1600;
+    const sheep = visit(51)[0];
+    G.field.x = sheep.x - 6; G.field.y = sheep.y; prov.moving = true;
+    const shy = visit(51)[0];
+    assert(shy.right && shy.run && shy.x > sheep.x && !shy.graze);
+    prov.moving = false; assert(!visit(51)[0].run);
+  } finally { provGrazer = grazer; }
+}));
+
 test('People at work: a crew fits the plot, steps through the rows and stoops to cut without losing its footing', () => drawingGame()(function () {
   newGame(); G.day = SEASON + 2; wildMap().fog.fill(255);
   prov.darkNow = 0; prov.rainy = false; prov.white = 0;

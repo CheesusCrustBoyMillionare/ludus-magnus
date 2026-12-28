@@ -7614,6 +7614,15 @@ function coatOf(base, a, b) {
 }
 // How far a herd of each kind wanders from its home, and how briskly.
 function herdRoam(K) { return [K === 'cattle' ? 12 : K === 'deer' ? 22 : K === 'horses' ? 36 : K === 'pigs' ? 14 : K === 'geese' ? 13 : K === 'cranes' ? 8 : 28, K === 'cattle' ? 0.8 : K === 'goats' ? 2.4 : K === 'deer' ? 1.6 : K === 'horses' ? 2 : K === 'pigs' ? 1.2 : K === 'geese' ? 1.6 : K === 'cranes' ? 0.5 : 2.4]; }
+// A loose spiral gives the animals room to pass across one another as they drift.
+// Their hoofprints take the same places in the herd. The birds keep their own scatter.
+function herdPlace(H, i, b1, b2) {
+  const k = H.kind;
+  if (k === 'geese' || k === 'cranes') return [(b1 - 0.5) * 18, (b2 - 0.5) * 18 * 0.7];
+  const angle = wildHash(H.seed, 0, 670) * Math.PI * 2 + i * 2.399963, big = k === 'cattle' || k === 'horses' || k === 'deer';
+  const radius = H.n === 1 ? 0 : Math.sqrt(i + 0.5) * (big ? 8 : 6.5);
+  return [Math.cos(angle) * radius * 1.15, Math.sin(angle) * radius * 0.8];
+}
 // What the herds leave in lying snow: each beast's own track, where it has been this last quarter of a minute, by the
 // same clock that says where it is now (prov.herdT: see drawHerds, whose reckoning of where a beast stands this is).
 // A dot at each half second of that, to one side and the other as its feet fall, fainter the older it is; so where it
@@ -7625,15 +7634,15 @@ function herdTracks(ctx, R, inView) {
   const DT = 0.5, N = 30, n0 = Math.floor(Th / DT);
   for (const H of (prov.herds || [])) {
     const K = H.kind; if (K === 'cranes' || !inView(H.x, H.y, 60) || !wildSeen(H.x, H.y)) continue;
-    const hv = n => wildHash(H.seed, n, 670), [roam, pace] = herdRoam(K), w1 = (0.035 + hv(1) * 0.02) * pace, w2 = (0.061 + hv(2) * 0.03) * pace, p1 = hv(3) * 9, p2 = hv(4) * 9, spread = K === 'cattle' ? 12 : 9, heavy = K === 'cattle' || K === 'horses';
+    const hv = n => wildHash(H.seed, n, 670), [roam, pace] = herdRoam(K), w1 = (0.035 + hv(1) * 0.02) * pace, w2 = (0.061 + hv(2) * 0.03) * pace, p1 = hv(3) * 9, p2 = hv(4) * 9, heavy = K === 'cattle' || K === 'horses';
     const hx = th => H.x + roam * (Math.sin(th * w1 + p1) * 0.65 + Math.sin(th * w2 + p2) * 0.35), hy = th => H.y + roam * 0.7 * (Math.cos(th * w1 * 0.9 + p2) * 0.65 + Math.cos(th * w2 * 1.1 + p1) * 0.35);
     let bolt = 0; if (K === 'deer' && F) { const d = Math.hypot(F.x - hx(Th), F.y - hy(Th)); if (d < 70) bolt = (70 - d) / 70; }
     const fade = deep * (1 - bolt * 4) * (K === 'geese' ? 0.6 : 1); if (!(fade > 0)) continue;
     for (let i = 0; i < H.n; i++) {
-      const b1 = hv(10 + i), b2 = hv(30 + i), a1 = 0.22 + hv(50 + i) * 0.16, a2 = 0.19 + b1 * 0.14;
+      const b1 = hv(10 + i), b2 = hv(30 + i), [px, py] = herdPlace(H, i, b1, b2), a1 = 0.22 + hv(50 + i) * 0.16, a2 = 0.19 + b1 * 0.14;
       let wx = 0, wy = 0;
       for (let j = N + 1; j >= 1; j--) {      // (the oldest first, so that each is known to have come from the one before)
-        const n = n0 - j, th = n * DT, tx = hx(th) + (b1 - 0.5) * 2 * spread + Math.sin(th * a1 + b1 * 20) * 5, ty = hy(th) + (b2 - 0.5) * 2 * spread * 0.7 + Math.cos(th * a2 + b2 * 20) * 3.5;
+        const n = n0 - j, th = n * DT, tx = hx(th) + px + Math.sin(th * a1 + b1 * 20) * 5, ty = hy(th) + py + Math.cos(th * a2 + b2 * 20) * 3.5;
         if (j <= N) {
           const dx = tx - wx, dy = ty - wy, d = Math.hypot(dx, dy), side = n & 1 ? 1 : -1, ox = d > 0.3 ? Math.round(-dy / d * side) : 0, oy = d > 0.3 ? Math.round(dx / d * side) : 0, k = wildTile(tx, ty);
           ctx.globalAlpha = Math.round((1 - j / (N + 1)) * fade * 16) / 16;
@@ -7648,6 +7657,168 @@ function herdTracks(ctx, R, inView) {
   }
   ctx.globalAlpha = 1;
 }
+// The colours belong to the animal, wherever it has turned. The flock on the hill road
+// has one brown sheep among the seven white ones. Out on the grass some are black.
+function provHerdCoat(kind, b) {
+  const { b1, b2, b3 } = b;
+  if (kind === 'sheep') {
+    if (b.flock) return b1 ? '#9d8367' : '#efddbb';
+    return b3 > 0.88 ? '#3a322c' : b1 > 0.5 ? '#f1ead8' : '#e6dcc4';
+  }
+  if (kind === 'goats') return b1 > 0.5 ? '#c9c2ae' : b1 > 0.25 ? '#8a7a66' : '#e8e2d2';
+  if (kind === 'cattle') return b1 > 0.6 ? '#8a5a32' : b1 > 0.3 ? '#e8e2d2' : '#3a2a22';
+  if (kind === 'horses') return coatOf(['#7a4a2a', '#2a2220', '#c9c2ae', '#a8642e', '#c8a868'][Math.floor(b1 * 5)], b2, b3);
+  if (kind === 'pigs') return b1 > 0.6 ? '#e0a8a0' : b1 > 0.3 ? '#5a4a44' : '#c8907c';
+  return b1 > 0.5 ? '#a8764a' : '#96683e';
+}
+
+// The ground stays under the shadow. In a bound the feet reach out, tuck up under
+// the belly and come down together again. A sleeping horse stays on its feet.
+function provHooves(P, span, height, step, leg, far, running, end, down) {
+  if (down) {
+    P(-span, 0, 2, 1, leg); P(span - 1, 0, 2, 1, leg);
+  } else if (end) {
+    for (const side of [-1, 1]) {
+      const lift = step === (side < 0 ? 0 : 2) ? 1 : 0;
+      if (height > lift) P(span * side, 1 - height, 1, height - lift, leg);
+    }
+  } else if (!running) {
+    beastLegs(P, -span, span, 1 - height, height, leg, 1, step, far);
+  } else {
+    for (const side of [-1, 1]) {
+      const ankle = side * (span + [0, 2, 0, -1][step]), tip = step === 3 ? -1 : 0;
+      if (far) P(side * (span - 1), 1 - height, 1, height - 1, far);
+      provRigLine(P, side * span, 1 - height, ankle, tip, leg);
+      P(ankle, tip, 1, 1, '#302019');
+    }
+  }
+}
+
+function provAntlers(P, mid, crown) {
+  for (const side of [-1, 1]) {
+    P(mid + side, crown - 3, 1, 4, '#ad7841'); P(mid + side, crown - 3, 1, 1, '#ffdf9e');
+    P(mid + 2 * side, crown - 2, 1, 1, '#dca765'); P(mid + 3 * side, crown - 4, 1, 3, '#f9df98');
+  }
+}
+
+// The beasts of the open ground and those of the flock on the road. P faces with the
+// animal. Its nose gives the breath a place even when its head is down in the grass.
+function provGrazer(R, kind, b, T, key) {
+  const { x, y, end, ph, down, run, b2, b3 } = b, up = end < 0, d = !end && !b.right ? -1 : 1;
+  const sheep = kind === 'sheep', goat = kind === 'goats', pig = kind === 'pigs', cow = kind === 'cattle';
+  const horse = kind === 'horses', deer = kind === 'deer', stag = deer && b.i === 0;
+  const young = sheep && b3 < 0.16 || pig && b3 < 0.25 || horse && b3 < 0.2;
+  const rest = !horse && (down || sheep && ph < 0 && b2 > 0.82), graze = b.graze && !rest && !run;
+  const step = rest ? -1 : run && deer ? Math.floor(T * 6.4 + b.i) & 3 : ph;
+  const leap = run && deer ? [0, 2, 2, 1][step] : run && !cow ? [0, 1, 0, 1][step]
+    : (goat && ph >= 0 && Math.sin(T * 6 + b.i) > 0.6) || (horse && (ph === 1 || ph === 3)) ? 1 : 0;
+  const tail = down ? 0 : Math.round(Math.sin(T * (run ? 9 : 3) + key)), nod = ph === 1 || ph === 3 ? 1 : 0;
+  const P = (i, j, w, h, c) => R(x + (d > 0 ? i : 1 - i - w), y + j - leap, w, h, c);
+  const breath = (i, j) => beastBreath(R, x + d * i, y + j - leap, end ? 0 : d, key);
+  const coat = provHerdCoat(kind, b), light = hexShade(coat, 1.31), dusk = hexShade(coat, 0.66);
+  const wool = sheep && b3 > 0.88 ? '#1c1614' : '#452c24', mane = hexShade(coat, 0.45);
+  const eye = '#211714', cream = '#fff0cc', horn = '#55361e', iron = '#35251e';
+  const patch = cow ? (coat === '#e8e2d2' ? '#402c22' : '#efe2ca') : pig ? (coat === '#5a4a44' ? '#efa094' : '#6f4334') : '#f9e6bc';
+  const leg = horse ? mane : deer ? '#6a4022' : pig ? '#663b32' : '#3a2921';
+  const h = rest ? 1 : horse ? young ? 3 : 4 : deer ? 4 : cow ? 3 : young || pig ? 1 : 2;
+  const half = end ? cow ? 3 : young ? 1 : 2 : cow || horse && !young ? 4 : young ? 2 : 3;
+  const deep = cow ? 5 : young ? 3 : goat || deer ? 3 : 4, top = 1 - h - deep;
+  R(x - half, y + 1, 2 * half + 1, 1, 'rgba(24,14,10,.24)');
+  provHooves(P, Math.max(1, half - 1), h, step, leg, h > 2 ? hexShade(leg, 0.6) : null, run, end, rest);
+  P(-half, top + 1, 2 * half + 1, deep - 1, coat);
+  P(1 - half, top, half * 2 - 1, 1, light);
+  P(1 - half, -h, half * 2 - 1, 1, dusk);
+  if (sheep) {
+    P(-half, top, 2, 1, light); P(0, top - 1, 2, 2, light);
+    P(-1, top + 1, 2, 1, light); P(-1, -h, 2, 1, coat);
+  } else if (cow || pig && b2 > 0.6 && !young || horse && b2 > 0.7) {
+    const mark = half > 2 ? (b2 > 0.5 ? 0 : -2) : -1;
+    P(mark, top, 2, 2, patch); P(mark + 1, top + 1, 2, 1, patch);
+    if (cow) { P(-half, top + 2, 2, 2, patch); P(half - 1, top + 1, 1, 3, patch); }
+  } else if (deer) {
+    P(1 - half, -h, half + 1, 1, '#e7b579');
+    if (!stag) { P(-1, top + 1, 1, 1, cream); P(1, top, 1, 1, cream); }
+  }
+  if (end) {
+    const head = top - (horse || deer ? 4 : goat || cow ? 2 : 1) + (cow ? nod : 0);
+    const face = sheep ? wool : coat;
+    P(-1, head, 3, top - head + 1, face);
+    for (const a of [-1, 1]) {
+      P(a * 2, head, 1, 1, sheep ? wool : dusk);
+      if (cow) { P(a * 2, head - 1, 1, 1, cream); P(a * 3, head - 2, 1, 2, '#ffe4a6'); }
+      if (goat) { P(a, head - 1, 1, 2, horn); P(a * 2, head - 3, 1, 3, horn); }
+      if (horse || deer || pig) P(a, head - 1, 1, 1, horse ? mane : dusk);
+    }
+    if (stag) provAntlers(P, 0, head - 1);
+    if (horse || deer) P(-1, head + 2, 1, 2, dusk);
+    if (up) {
+      if (deer) { P(-1, top + 1, 3, 2, cream); P(0, top, 1, 2, '#fffadc'); }
+      else if (horse) { P(0, head, 1, 4, mane); P(-1, top, 2, 4, mane); P(tail, top + 3, 1, 3, mane); }
+      else if (pig) { P(-1, top + 1, 2, 1, '#eb9d84'); P(0, top + 2, 1, 1, '#a64e42'); }
+      else if (cow) { P(0, top + 1, 1, 4, dusk); P(tail, top + 4, 1, rest ? 1 : 2, mane); }
+      else P(0, top + 1, 1, 2, cream);
+    } else {
+      const nose = head + (horse || deer ? 3 : 2);
+      P(-1, head, 3, nose - head, face); P(-1, head, 3, 1, horse ? mane : light);
+      P(-1, head + 1, 1, 1, sheep ? '#ffc06b' : eye); P(1, head + 1, 1, 1, sheep ? '#ffc06b' : eye);
+      P(-1, nose, 3, 1, cow || pig ? '#e98b78' : iron);
+      if (cow || pig) P(0, nose, 1, 1, '#89483d');
+      if (horse) P(0, head + 1, 1, 2, cream);
+      if (goat) P(0, nose + 1, 1, 1, mane);
+      breath(2, nose);
+    }
+    return;
+  }
+
+  if (sheep) {
+    const j = (graze || rest ? -2 : top) - (young ? 0 : 1);
+    P(-half - 1, top + 1, 1, 2, light); P(half - 1, j, 3, 3, wool);
+    P(half - 2, j, 5, 1, '#64412e'); P(half, j + 1, 1, 1, '#ffc06b');
+    P(half - 1, j - 1, 2, 1, light); P(half + 1, j + 2, 1, 1, '#271a16');
+    breath(half + 2, j + 2);
+  } else if (goat) {
+    const j = graze || rest ? -3 : top - 2;
+    P(-4, top, 1, 2, light); P(2, j, 2, 3, coat); P(3, j, 3, 2, light);
+    P(2, j - 1, 2, 1, horn); P(1, j - 2, 2, 1, horn); P(1, j - 3, 1, 1, '#b78f58');
+    P(2, j + 1, 1, 1, dusk); P(4, j, 1, 1, eye); P(5, j + 1, 1, 1, iron);
+    P(4, j + 2, 1, graze || rest ? 1 : 2, mane); breath(6, j + 1);
+  } else if (pig) {
+    const j = graze || rest ? -2 : top + 1, snout = '#db7968';
+    P(-half - 1, top, 2, 1, snout); P(-half - 2, top - 1, 1, 2, '#a34c40'); P(-half - 1, top - 1, 1, 1, '#f5c7ab');
+    P(half - 1, j, 3, 2, coat); P(half - 1, j - 1, 2, 1, dusk); P(half - 1, j, 1, 1, '#c77b66');
+    P(half + 1, j, 1, 1, eye); P(half + 2, j + 1, 2, 1, snout); P(half + 3, j + 1, 1, 1, '#67302a');
+    breath(half + 4, j + 1);
+  } else if (cow) {
+    const j = graze || rest ? -3 : top + nod;
+    P(-5, top + 1, 1, 4, dusk); P(-5 - Math.abs(tail), top + 4, 1, rest ? 1 : 2, mane);
+    P(3, j, 4, 3, coat); P(4, j, 1, 2, '#f3daac'); P(5, j + 1, 1, 1, eye);
+    P(3, j - 1, 1, 2, cream); P(6, j - 1, 1, 2, cream); P(7, j - 2, 1, 2, '#ffda90');
+    P(5, j + 2, 3, 1, '#f2ae94'); P(7, j + 2, 1, 1, '#733929'); breath(8, j + 2);
+  } else {
+    const j = graze ? -3 : rest ? top - 1 : top - (horse ? 3 : 4), neck = half - 1, nose = half + 3;
+    if (horse) {
+      const length = young ? 3 : 5;
+      P(-half - 1, top, 2, 3, mane); P(-half - 1 + tail, top + 2, 1, length - 1, mane);
+      P(-half - 1 + tail, top + 2, 1, 1, dusk);
+    } else {
+      P(-half, top + 1, 2, 2, cream); P(-half - 1, top + (run ? 0 : 1), 1, 2, '#fff8e2');
+    }
+    if (graze) {
+      P(neck, top + 1, 2, j - top + 1, coat); P(neck + 1, j - 1, 2, 2, coat);
+      if (horse) P(half + 1, top + 1, 1, j - top, mane);
+    } else {
+      P(neck, j + 1, 2, top - j + 1, coat);
+      P(neck, j - 1, 1, 2, dusk);
+      if (horse) { P(neck - 1, j, 1, 4, mane); P(neck - 2, j + 2, 1, 3, mane); }
+    }
+    P(half, j, 3, 2, coat); P(half + 1, j, 1, 1, eye);
+    P(half + 2, j + 1, 2, 1, iron);
+    if (horse) P(half + 2, j, 1, 1, cream);
+    if (stag && !graze) provAntlers(P, half, j - 1);
+    breath(nose + 1, j + 1);
+  }
+}
+
 function drawHerds(ctx, T, R, inView) {
   const F = G.field;
   // After dark they lie down where they are. A herd wanders by a clock of its own, which stops while it is abed and goes
@@ -7669,8 +7840,8 @@ function drawHerds(ctx, T, R, inView) {
     // it turns the way it is going: side on when that is across the map, and end on when it is up it or down it.
     const beasts = [], RATE = K === 'cattle' ? 1.2 : K === 'horses' || K === 'deer' ? 1.0 : 1.6;
     for (let i = 0; i < H.n; i++) {
-      const b1 = hv(10 + i), b2 = hv(30 + i), b3 = hv(50 + i), spread = K === 'cattle' ? 12 : 9, a1 = 0.22 + b3 * 0.16, a2 = 0.19 + b1 * 0.14;
-      const x = cx + (b1 - 0.5) * 2 * spread + Math.sin(Th * a1 + b1 * 20) * 5, y = cy + (b2 - 0.5) * 2 * spread * 0.7 + Math.cos(Th * a2 + b2 * 20) * 3.5;
+      const b1 = hv(10 + i), b2 = hv(30 + i), b3 = hv(50 + i), [px, py] = herdPlace(H, i, b1, b2), a1 = 0.22 + b3 * 0.16, a2 = 0.19 + b1 * 0.14;
+      const x = cx + px + Math.sin(Th * a1 + b1 * 20) * 5, y = cy + py + Math.cos(Th * a2 + b2 * 20) * 3.5;
       const own = Math.cos(Th * a1 + b1 * 20), bvx = vx + 5 * a1 * own, bvy = vy - 3.5 * a2 * Math.sin(Th * a2 + b2 * 20);      // which way this one is going: the herd's drift, and its own
       const moving = bolt > 0.1 || (!abed && Math.hypot(bvx, bvy) > 0.9);
       const right = bolt > 0.1 ? (F ? cx > F.x : true) : moving ? bvx > 0 : own > 0;
@@ -7678,90 +7849,21 @@ function drawHerds(ctx, T, R, inView) {
       const graze = !moving && Math.sin(T * 0.45 + b2 * 30) > 0.1;
       const shy = K === 'deer' ? null : herdShy(K, x, y);      // the column among them: they give it room
       const fx = shy ? x + shy.x : x, fy = shy ? y + shy.y : y, ph = (shy ? shy.run : moving) ? Math.floor((fx * 1.3 + fy * 1.7) * RATE) & 3 : -1, step = ph >= 0 && (ph & 1) ? 1 : 0;
-      if (shy) beasts.push({ x: Math.round(fx), y: Math.round(fy), right: shy.right, graze: false, step, moving: shy.run, ph, end: 0, b1, b2, b3, i });
-      else beasts.push({ x: Math.round(x), y: Math.round(y), right, graze: graze || (abed && !moving), step, moving, ph, end, b1, b2, b3, i, down: abed && !moving });      // (down: lying, its head on the ground)
+      if (shy) beasts.push({ x: Math.round(fx), y: Math.round(fy), right: shy.right, graze: false, step, moving: shy.run, run: shy.run, ph, end: 0, b1, b2, b3, i });
+      else beasts.push({ x: Math.round(x), y: Math.round(y), right, graze: graze || (abed && !moving), step, moving, run: bolt > 0.1, ph, end, b1, b2, b3, i, down: abed && !moving });      // (down: lying, its head on the ground)
     }
     beasts.sort((p, q) => p.y - q.y);
-    let bk = 0;      // (the beast being drawn, for its breath: see endOn, and each kind below)
-    // Its legs, side on (hind and fore where they stand at rest, the top of them, how long): in four moments, the hind
-    // foot lifted and set forward, the fore foot following, each drawn back under the beast as it goes over it. The
-    // larger beasts show the pair on the far side too (far: their colour), half a stride behind.
-    const OFF_H = [0, 1, 1, 0], OFF_F = [0, 0, -1, -1];
-    const legs = (hx, fx, top, lg, c, d, ph, far) => {
-      const leg = (lx, pk, fore, col) => R(lx + (ph < 0 ? 0 : (fore ? OFF_F : OFF_H)[pk] * d), top, 1, lg - (ph >= 0 && lg > 1 && pk === (fore ? 0 : 1) ? 1 : 0), col);
-      if (far) { leg(hx + d, (ph + 2) & 3, false, far); leg(fx - d, (ph + 2) & 3, true, far); }
-      leg(hx, ph & 3, false, c); leg(fx, ph & 3, true, c);
-    };
-    // And end on: narrower than it is long, two legs showing and lifted in turn, the barrel of it, and its head: from in
-    // front its face (and a muzzle: nose), from behind the poll of its head beyond its rump, and its tail. (o: the colour
-    // of its legs; horn: horns or ears at the corners of its head; neck: how far its head is carried above its back;
-    // rise: how far it is off the ground, hopping or leaping.)
-    const endOn = (x, y, w, h, lg, c, up, ph, o) => {
-      const x0 = x - (w >> 1), rise = o.rise || 0, top = y - lg - h + 1 - rise, ft = y - lg + 1 - rise, fw = Math.max(1, w - 2), hx0 = x0 + ((w - fw) >> 1), hy0 = top - 1 - (o.neck || 0), fh = o.faceH || 2;
-      R(x0, y + 1, w + 1, 1, 'rgba(0,0,0,.2)');
-      if (lg > 1 || ph !== 0) R(x0, ft, 1, lg - (ph === 0 && lg > 1 ? 1 : 0), o.leg); if (lg > 1 || ph !== 2) R(x0 + w - 1, ft, 1, lg - (ph === 2 && lg > 1 ? 1 : 0), o.leg);
-      R(x0, top, w, h, c); if (w > 2) R(x0 + w - 1, top, 1, h, shade(c, 0.76));
-      if (up) { R(hx0, hy0, fw, top - hy0, o.poll || c); if (o.rump) R(x0 + 1, top + 1, w - 2, 2, o.rump); if (o.tail) R(x0 + ((w - 1) >> 1), top + 1, 1, o.tailLen || Math.max(1, h - 1), o.tail); }
-      else { R(hx0, hy0, fw, Math.max(fh, top - hy0 + 1), o.face || c); if (o.nose) R(hx0, hy0 + fh - 1, fw, 1, o.nose); beastBreath(R, hx0 + fw, hy0 + fh - 1, 0, bk); }      // (and its breath, in the cold, to one side of its face)
-      if (o.horn) { R(hx0 - 1, hy0 - 1, 1, 1, o.horn); R(hx0 + fw, hy0 - 1, 1, 1, o.horn); }
-    };
     for (const B of beasts) {
-      // A beast lying down is the same beast set lower, by the length of its legs, and cut off at the ground. (A horse sleeps on its feet, and so does a crane.)
-      const low = B.down ? (K === 'cattle' || K === 'goats' ? 2 : K === 'deer' ? 3 : K === 'horses' || K === 'cranes' ? 0 : 1) : 0;
-      const { x, right, graze, step, moving, ph, end } = B, d = right ? 1 : -1, y = B.y + low, up = end < 0;
-      provAt(x, B.y, 6); bk = H.seed % 97 + B.i * 31;
-      // (Each of them breathes in the cold, as the beasts of the roads do: beastBreath, from its muzzle, wherever its
-      // head is, up or down at the grass. Not the birds.)
+      if (K !== 'geese' && K !== 'cranes') {
+        provAt(B.x, B.y, 10);
+        provGrazer(R, K, B, T, H.seed % 97 + B.i * 31);
+        continue;
+      }
+      const low = B.down && K === 'geese' ? 1 : 0;
+      const { x, right, graze, step, moving, end } = B, y = B.y + low, up = end < 0;
+      provAt(x, B.y, 6);
       if (low) { ctx.save(); ctx.beginPath(); ctx.rect(x - 14, B.y - 30, 28, 31); ctx.clip(); }
-      if (K === 'sheep') {
-        const black = B.b3 > 0.88, lamb = B.b3 < 0.16, wool = black ? '#3a322c' : B.b1 > 0.5 ? '#f1ead8' : '#e6dcc4', w = lamb ? 3 : 5, hh = lamb ? 2 : 3, lying = !moving && B.b2 > 0.82, dark = black ? '#1c1614' : '#2a1c14';
-        if (end) endOn(x, y, lamb ? 2 : 4, hh, 1, wool, up, ph, { leg: '#2a1c14', face: dark, poll: dark });
-        else {
-          R(x - (w >> 1), y + 1, w + 1, 1, 'rgba(0,0,0,.2)'); R(x - (w >> 1), y - hh, w, hh, wool); R(x - (w >> 1) + 1, y - hh - 1, w - 2, 1, wool);
-          R(right ? x + (w >> 1) + 1 : x - (w >> 1) - 2, y - hh + (graze ? 2 : 0), 2, 2, dark);
-          if (!lying) { if (lamb) { R(x - 1, y, 1, 1, '#2a1c14'); R(x + 1 - step, y, 1, 1, '#2a1c14'); } else legs(x - 2 * d, x + 2 * d, y, 1, '#2a1c14', d, ph); }
-          beastBreath(R, x + d * ((w >> 1) + 3), y - hh + (graze ? 2 : 0) + 1, d, bk);
-        }
-      } else if (K === 'cattle') {
-        const c = B.b1 > 0.6 ? '#8a5a32' : B.b1 > 0.3 ? '#e8e2d2' : '#3a2a22', patch = c === '#e8e2d2' ? '#3a2a22' : '#e8e2d2';
-        if (end) { endOn(x, y, 6, 4, 2, c, up, ph, { leg: '#2a1c14', horn: '#e8e2d2', faceH: 3, nose: c === '#e8e2d2' ? '#c9a898' : '#d8c8b8', tail: shade(c, 0.7) }); if (up && B.b2 > 0.5) R(x, y - 4, 2, 2, patch); }
-        else {
-          const hy = (graze ? 2 : 0) + (ph === 1 || ph === 3 ? 1 : 0);      // (its head nods as it walks)
-          R(x - 4, y + 1, 9, 1, 'rgba(0,0,0,.22)'); legs(d > 0 ? x - 3 : x + 2, d > 0 ? x + 2 : x - 3, y - 1, 2, '#2a1c14', d, ph, '#4a3a2c');
-          R(x - 4, y - 5, 8, 4, c); R(x - 2 + (B.b2 > 0.5 ? 2 : 0), y - 5, 2, 2, patch); R(x - 3, y - 2, 2, 1, patch);
-          R(right ? x + 4 : x - 6, y - 5 + hy, 2, 3, c); R(right ? x + 4 : x - 6, y - 6 + hy, 1, 1, '#e8e2d2'); R(right ? x + 5 : x - 5, y - 6 + hy, 1, 1, '#e8e2d2');
-          R(right ? x - 5 : x + 4, y - 4, 1, 3, shade(c, 0.8));
-          beastBreath(R, right ? x + 6 : x - 7, y - 3 + hy, d, bk);
-        }
-      } else if (K === 'goats') {
-        const c = B.b1 > 0.5 ? '#c9c2ae' : B.b1 > 0.25 ? '#8a7a66' : '#e8e2d2', hop = moving && Math.sin(T * 6 + B.i) > 0.6 ? 1 : 0;
-        if (end) endOn(x, y, 3, 2, 2, c, up, ph, { leg: '#3a2a22', horn: '#5a4a3a', rise: hop });
-        else {
-          R(x - 2, y + 1, 5, 1, 'rgba(0,0,0,.2)'); R(x - 2, y - 3 - hop, 4, 2, c); R(right ? x + 2 : x - 3, y - 4 - hop + (graze ? 1 : 0), 2, 2, c); R(right ? x + 2 : x - 2, y - 5 - hop + (graze ? 1 : 0), 1, 1, '#5a4a3a'); R(right ? x + 3 : x - 4, y - 3 - hop + (graze ? 1 : 0), 1, 1, c);
-          legs(d > 0 ? x - 2 : x + 1, d > 0 ? x + 1 : x - 2, y - 1 - hop, 2, '#3a2a22', d, ph);
-          beastBreath(R, right ? x + 4 : x - 5, y - 3 - hop + (graze ? 1 : 0), d, bk);
-        }
-      } else if (K === 'horses') {
-        // five coats, and no two horses of a coat quite the same: each a little lighter or darker than the next, and a little redder or duller
-        const base = ['#7a4a2a', '#2a2220', '#c9c2ae', '#a8642e', '#c8a868'][Math.floor(B.b1 * 5)], c = coatOf(base, B.b2, B.b3), dk = shade(c, 0.6), foal = B.b3 < 0.2, w = foal ? 5 : 8, bh = foal ? 3 : 4, lg = foal ? 2 : 3, hw = w >> 1, hx = right ? x + hw - 1 : x - hw - 1, trot = ph === 1 || ph === 3 ? 1 : 0;      // (it rises a dot between the pairs, as the horses of the column do)
-        if (end) endOn(x, y - 1, foal ? 3 : 5, bh + 1, lg, c, up, ph, { leg: dk, tail: dk, horn: c, neck: 2, faceH: 4, nose: dk, rise: trot });
-        else {
-          R(x - hw, y + 1, w + 1, 1, 'rgba(0,0,0,.22)'); legs(d > 0 ? x - hw : x + hw - 1, d > 0 ? x + hw - 1 : x - hw, y - lg, lg, dk, d, ph, foal ? null : shade(c, 0.42));
-          R(x - hw, y - lg - bh - trot, w, bh, c); if (B.b2 > 0.7 && base !== '#c9c2ae') R(x - 1, y - lg - bh - trot, 2, 2, '#e8e2d2');
-          if (graze) { R(hx, y - lg - bh + 1, 2, bh, c); R(right ? hx + 1 : hx - 1, y - lg, 2, 2, c); } else { R(hx, y - lg - bh - 3 - trot, 2, 4, c); R(right ? hx + 1 : hx - 2, y - lg - bh - 3 - trot, 3, 2, c); R(right ? hx - 1 : hx + 2, y - lg - bh - 2 - trot, 1, 3, dk); }
-          R(right ? x - hw - 1 : x + hw, y - lg - bh + 1 - trot, 1, 3, dk);
-          if (graze) beastBreath(R, right ? hx + 3 : hx - 2, y - lg + 1, d, bk); else beastBreath(R, right ? hx + 4 : hx - 3, y - lg - bh - 2 - trot, d, bk);
-        }
-      } else if (K === 'pigs') {
-        const c = B.b1 > 0.6 ? '#e0a8a0' : B.b1 > 0.3 ? '#5a4a44' : '#c8907c', piglet = B.b3 < 0.25, w = piglet ? 3 : 5;
-        if (end) endOn(x, y, piglet ? 2 : 4, 3, 1, c, up, ph, { leg: '#3a2a22', nose: shade(c, 0.8), tail: shade(c, 0.8), tailLen: 1 });
-        else {
-          R(x - (w >> 1), y + 1, w + 1, 1, 'rgba(0,0,0,.2)'); R(x - (w >> 1), y - 3, w, 3, c); if (B.b2 > 0.6 && !piglet) R(x - 1, y - 3, 2, 2, c === '#5a4a44' ? '#e0a8a0' : '#5a4a44');
-          R(right ? x + (w >> 1) + 1 : x - (w >> 1) - 2, y - 3 + (graze ? 1 : 0), 2, 2, c); R(right ? x + (w >> 1) + 3 : x - (w >> 1) - 3, y - 2 + (graze ? 1 : 0), 1, 1, shade(c, 0.8)); R(right ? x - (w >> 1) - 1 : x + (w >> 1) + 1, y - 3, 1, 1, c);
-          if (piglet) { R(x - 1, y, 1, 1, '#3a2a22'); R(x + 1 - step, y, 1, 1, '#3a2a22'); } else legs(x - 2 * d, x + 2 * d, y, 1, '#3a2a22', d, ph);
-          beastBreath(R, x + d * ((w >> 1) + 4), y - 2 + (graze ? 1 : 0), d, bk);
-        }
-      } else if (K === 'geese') {
+      if (K === 'geese') {
         const c = B.b1 > 0.3 ? '#f4f4f0' : '#a8a498', headUp = !graze, wad = moving && Math.sin(T * 10 + B.i) > 0 ? 1 : 0;
         if (end) {      // end on: its neck straight up out of the middle of it, and its feet going one and then the other
           R(x - 1, y + 1, 4, 1, 'rgba(0,0,0,.18)'); R(x - 1, y - 2, 3, 2, c); R(x + 1, y - 2, 1, 2, shade(c, 0.86)); R(x, y - 5, 1, 3, c); if (!up) R(x, y - 4, 1, 1, '#e8902a');
@@ -7775,27 +7877,20 @@ function drawHerds(ctx, T, R, inView) {
         const c = B.b1 > 0.5 ? '#c8ccd0' : '#e8e8e4', down = graze;
         R(x - 2, y + 1, 5, 1, 'rgba(0,0,0,.16)'); R(x - 1, y - 4, 1, 4, '#3a3a40'); R(x + 1, y - 4 + (moving && step ? 1 : 0), 1, 4 - (moving && step ? 1 : 0), '#3a3a40'); R(x - 2, y - 6, 5, 2, c); R(right ? x - 3 : x + 3, y - 5, 1, 2, '#3a3a40');
         if (down) { R(right ? x + 3 : x - 3, y - 5, 1, 4, c); R(right ? x + 4 : x - 5, y - 2, 2, 1, '#c8a040'); } else { R(right ? x + 3 : x - 3, y - 10, 1, 5, c); R(right ? x + 3 : x - 3, y - 11, 1, 1, '#c23b2e'); R(right ? x + 4 : x - 5, y - 10, 2, 1, '#c8a040'); }
-      } else {                                   // deer
-        const stag = B.i === 0, c = B.b1 > 0.5 ? '#a8764a' : '#96683e', headUp = !graze || bolt > 0.1, leap = bolt > 0.1 && Math.sin(T * 10 + B.i) > 0 ? 2 : 0;
-        if (end) { endOn(x, y, 4, 3, 3, c, up, ph, { leg: '#5a3f26', horn: c, neck: 2, nose: '#3a2a1c', rump: '#f1ead8', rise: leap });      // (its white scut is what you see of a deer going away)
-          if (stag) { const ay = y - 12 - leap; R(x - 3, ay, 1, 3, '#d8c9a2'); R(x + 2, ay, 1, 3, '#d8c9a2'); R(x - 4, ay + 1, 1, 1, '#d8c9a2'); R(x + 3, ay + 1, 1, 1, '#d8c9a2'); } }
-        else {
-          R(x - 3, y + 1, 7, 1, 'rgba(0,0,0,.2)'); R(x - 3, y - 5 - leap, 6, 3, c); R(right ? x - 4 : x + 3, y - 5 - leap, 1, 2, '#f1ead8');
-          R(right ? x + 3 : x - 4, y - (headUp ? 8 : 4) - leap, 1, headUp ? 3 : 2, c); R(right ? x + 3 : x - 5, y - (headUp ? 9 : 3) - leap, 2, 2, c);
-          if (stag && headUp) { R(right ? x + 3 : x - 5, y - 12 - leap, 1, 3, '#d8c9a2'); R(right ? x + 5 : x - 3, y - 12 - leap, 1, 3, '#d8c9a2'); R(right ? x + 2 : x - 6, y - 11 - leap, 1, 1, '#d8c9a2'); R(right ? x + 6 : x - 2, y - 11 - leap, 1, 1, '#d8c9a2'); }
-          legs(d > 0 ? x - 2 : x + 1, d > 0 ? x + 1 : x - 2, y - 2 - leap, 3, '#5a3f26', d, ph);
-          beastBreath(R, right ? x + 5 : x - 6, y - (headUp ? 9 : 3) - leap + 1, d, bk);
-        }
       }
       if (low) ctx.restore();
     }
     // the shepherd and his dog, with the larger flocks
     if ((K === 'sheep' || K === 'pigs' || K === 'geese') && hv(5) > 0.45 && H.n >= 4) {
-      const sx = Math.round(cx - (vx >= 0 ? 16 : -16)), sy = Math.round(cy + 6), mv = Math.abs(vx) > 0.9;
+      const gap = K === 'sheep' ? 21 : 16, sx = Math.round(cx - (vx >= 0 ? gap : -gap)), sy = Math.round(cy + 6), mv = Math.abs(vx) > 0.9;
       provAt(sx, sy, 8).lamp = abed ? 9 : 0;
       provHerdHand(ctx, R, T, sx, sy, vx >= 0 ? 'right' : 'left', mv && !abed ? Math.floor(T * 6 / 1.5708) & 3 : -1,
         ['#8a6a4a', '#6a5a3a', '#7a4a3a'][Math.floor(hv(6) * 3)], hv(7) > 0.5 ? '#8a8a8a' : '#2a1c14', abed);
-      if (K === 'sheep' && hv(8) > 0.35) { const an = Th * 0.5 + hv(9) * 6, dx = Math.round(cx + Math.cos(an) * 15), dy = Math.round(cy + Math.sin(an) * 9), dr = -Math.sin(an) > 0; provAt(dx, dy, 5); R(dx - 2, dy + 1, 5, 1, 'rgba(0,0,0,.2)'); R(dx - 2, dy - 2, 4, 2, '#2a241e'); R(dr ? dx + 2 : dx - 3, dy - 3, 2, 2, '#2a241e'); R(dr ? dx - 3 : dx + 2, dy - 3, 1, 1, '#f1ead8'); R(dx - 2 + (Math.sin(T * 12) > 0 ? 1 : 0), dy, 1, 1, '#1c1614'); R(dx + 1, dy, 1, 1, '#1c1614'); }
+      if (K === 'sheep' && hv(8) > 0.35) {
+        const an = Th * 0.5 + hv(9) * 6, dx = Math.round(cx + Math.cos(an) * 22), dy = Math.round(cy + Math.sin(an) * 14);
+        provAt(dx, dy, 6);
+        provFamilyDog(R, dx, dy, -Math.sin(an) > 0 ? 'right' : 'left', false, abed ? -1 : Math.floor(Th * 11) & 3, true);
+      }
     }
   }
 }
@@ -10680,9 +10775,9 @@ function provRoadRunner(R, C, hv, man) {
 
 // The family's dog trots behind them. His ears lift on the spring
 // of the step, and his white-tipped tail shows above his back.
-function provFamilyDog(R, x, y, face, brown, step) {
+function provFamilyDog(R, x, y, face, brown, step, sheepdog = false) {
   const side = face === 'left' || face === 'right', d = face === 'left' ? -1 : 1;
-  const coat = brown ? '#a86432' : '#e8e2d2', light = brown ? '#e79a4b' : '#fff6da';
+  const coat = sheepdog ? '#2a241e' : brown ? '#a86432' : '#e8e2d2', light = sheepdog ? '#685745' : brown ? '#e79a4b' : '#fff6da';
   const paw = '#49271b', ear = '#63321d', eye = '#1c1310', tip = '#fff1cb', collar = '#c53322';
   const lift = step === 1 || step === 3 ? 1 : 0, wag = step < 0 ? 0 : step === 0 ? -1 : step === 2 ? 1 : 0;
   const B = (i, j, w, h, c) => R(x + (d > 0 ? i : 1 - i - w), y + j - lift, w, h, c);
@@ -11170,20 +11265,6 @@ function provPackDelivery(ctx, T, R, C, kind) {
   row.draw();
 }
 
-function provFlockSheep(R, x, y, face, dark, step, graze) {
-  const side = face === 'left' || face === 'right', d = face === 'left' ? -1 : 1;
-  const lift = step === 1 ? 1 : 0, wool = dark ? '#9d8367' : '#efddbb', light = dark ? '#c5a379' : '#fff9e5';
-  const B = (i, j, w, h, c) => R(x + (d > 0 ? i : 1 - i - w), y + j - lift, w, h, c);
-  R(x - 3, y + 1, 7, 1, 'rgba(0,0,0,.2)');
-  beastLegs(R, x - d * 2, x + d * 2, y - 2 - lift, 3, '#45261c', d, step);
-  B(-3, -5, 7, 3, wool); B(-2, -6, 5, 2, light); B(-2, -3, 5, 2, dark ? '#72503a' : '#c59b69');
-  B(-3, -5, 2, 1, light); B(0, -4, 2, 1, light); B(-1, -2, 2, 1, wool);
-  if (face === 'up') { B(-1, -8, 3, 2, '#422a21'); B(0, -3, 1, 2, light); return; }
-  const i = side ? 3 : -1, j = graze ? -3 : -6;
-  B(i, j, 3, 3, '#402820'); B(i - 1, j, 4, 1, '#6a4737'); B(i + 1, j + 1, 1, 1, '#ffdc98');
-  B(i, j - 1, 2, 1, light);
-}
-
 function provVintageBasket(B, full) {
   B(-6, -12, 5, 7, '#743316'); B(-7, -12, 7, 2, '#a54d20');
   for (const j of [-11, -9, -7]) B(-6, j, 5, 1, '#edaa44');
@@ -11320,13 +11401,16 @@ function drawTrade(ctx, T, R, inView) {
           let sx, sy;
           if (!grazing) { const at = wayAt(W.flock, d0 - sgn * (9 + i * 5)); sx = at.x + (h1 - 0.5) * 10; sy = at.y + (h2 - 0.5) * 8 + 2; }
           else { sx = lead.x + (h1 - 0.5) * 46 + Math.sin(T * 0.11 + i * 2) * 4; sy = lead.y + (h2 - 0.5) * 26 + 4; }
-          { const shy = herdShy('sheep', sx, sy); if (shy) { sx += shy.x; sy += shy.y; } }
+          const shy = herdShy('sheep', sx, sy);
+          if (shy) { sx += shy.x; sy += shy.y; }
           sx = Math.round(sx); sy = Math.round(sy);
           if (!shown(sx, sy)) continue;
-          provAt(sx, sy, 5);
-          const face = grazing ? (h1 > 0.5 ? 'right' : 'left') : facing(d0 - sgn * (9 + i * 5));
-          const graze = !moving && Math.sin(T * 0.8 + i * 1.7) > 0.2;
-          provFlockSheep(R, sx, sy, face, i === 5, moving ? (Math.floor(d0 * 0.9) + i) & 3 : -1, graze);
+          provAt(sx, sy, 8);
+          const face = shy ? (shy.right ? 'right' : 'left') : grazing ? (h1 > 0.5 ? 'right' : 'left') : facing(d0 - sgn * (9 + i * 5));
+          const graze = !shy && !moving && Math.sin(T * 0.8 + i * 1.7) > 0.2, run = !!(shy && shy.run);
+          const ph = run ? Math.floor(sx * 1.3 + sy * 1.7) & 3 : moving && !shy ? (Math.floor(d0 * 0.9) + i) & 3 : -1;
+          provGrazer(R, 'sheep', { x: sx, y: sy, right: face === 'right', end: face === 'up' ? -1 : face === 'down' ? 1 : 0,
+            ph, graze, run, flock: true, b1: i === 5 ? 1 : 0, b2: 0.5, b3: 0.5, i }, T, i * 31);
         }
         const sh = !grazing ? wayAt(W.flock, d0 + sgn * 9) : { x: lead.x + 26, y: lead.y - 6 };      // the shepherd goes in front, and stands off on his crook while they graze
         const x = Math.round(sh.x), y = Math.round(sh.y);
