@@ -6823,6 +6823,8 @@ function provWake(ctx, T, along, half) {
     const p = (i + (T * 2.4) % 1) / n, back = stern + p * n * 2.2;
     const a = along(-back), b = along(-back - 2), dx = a.x - b.x, dy = a.y - b.y;
     const spread = 0.52 + p * n * 0.26, fade = (1 - p) * 0.85;
+    // Broken foam in the trough between the arms, strongest just astern.
+    if (p < 0.6) provRipple(ctx, a.x + Math.sin(back + T * 3), a.y + 2, i % 2 + 1, '#caeef1', fade * 0.64);
     for (const d of [-1, 1]) {
       const x = a.x + d * dy * spread, y = a.y + 2 - d * dx * spread;
       provRipple(ctx, x - 1, y + 1, 3, '#113858', fade * 0.58);
@@ -7110,6 +7112,163 @@ function provFlush(x, y) {
 }
 
 // ---------- at the water ----------
+// A vessel is drawn from the waterline out, bow to the right. The men, their gear and the net
+// turn with the hull. The wake alone follows the course she has actually taken.
+function provBoatBrush(R, x, y, d) {
+  return (i, j, w, h, c) => R(x + (d > 0 ? i : 1 - i - w), y + j, w, h, c);
+}
+
+function provRigLine(B, x, y, u, v, c) {
+  const n = Math.max(1, Math.abs(u - x), Math.abs(v - y));
+  for (let i = 0; i <= n; i++) B(x + Math.round((u - x) * i / n), y + Math.round((v - y) * i / n), 1, 1, c);
+}
+
+function provHull(B, h, coat, tall) {
+  const top = tall ? -4 : -2, rim = tall ? '#dba65f' : '#cd9959', pitch = '#32221c';
+  B(1 - h, 1, h * 2 - 1, 1, 'rgba(16,39,51,.48)');
+  B(-h, top, 2 * h + 1, -top, pitch); B(1 - h, 0, 2 * h - 1, 1, pitch);
+  B(1 - h, top + 1, 2 * h - 1, -top - 1, coat); B(-h, top, h * 2 + 1, 1, rim);
+  if (tall) {
+    B(1 - h, -3, h * 2 - 2, 1, '#7c432c'); B(2 - h, -1, h * 2 - 3, 1, '#a36539');
+    B(-h - 1, -7, 2, 4, pitch); B(-h - 2, -8, 2, 2, rim); B(h, -6, 2, 4, coat);
+    B(h + 1, -7, 2, 2, rim); B(h, -5, 1, 2, rim); B(h - 2, -3, 2, 1, '#fff0cb'); B(h - 2, -3, 1, 1, pitch);
+  } else {
+    B(-h - 1, -3, 2, 2, pitch); B(h, -3, 2, 2, pitch); B(h + 1, -4, 1, 2, rim);
+  }
+  for (let i = 2 - h; i < h; i += 4) B(i, top, 1, 1, '#ffe3a1');
+}
+
+function provBoatman(B, x, foot, coat, hat, lean = 0) {
+  const u = x + lean, y = foot - 8;
+  B(x - 1, y + 4, 3, 4, '#322325'); B(x, y + 4, 2, 3, coat); B(u - 1, y + 4, 3, 1, hexShade(coat, 1.34));
+  B(u - 1, y + 1, 3, 3, '#603923'); B(u, y + 1, 2, 3, '#e2a676'); B(u + 1, y + 2, 1, 1, '#271b1a');
+  B(u - 1, y, 3, 1, hat); B(u - 1, y + 1, 1, 1, hat);
+  if (hat === '#dbb367') { B(u - 2, y + 1, 5, 1, hat); B(u - 1, y, 2, 1, '#ffe39f'); }
+  B(x + 1, y + 5, 2, 1, '#db9660');
+}
+
+// The pole slides through his hands, bites, then lifts clear for the next push.
+function provPoler(B, x, coat, phase, moving) {
+  const lean = moving ? Math.round(Math.cos(phase)) : 0, reach = moving ? Math.round(4 * Math.sin(phase)) : 0;
+  const wet = moving && Math.cos(phase) < 0, end = x + 2 + reach, y = wet ? 2 : 0;
+  provRigLine(B, x + 3 - Math.round(reach / 2), y - 13, end, y, '#482e20');
+  provBoatman(B, x, -2, coat, '#dbb367', lean);
+  B(x + 2, -5, 2, 1, '#ffce8a'); B(end, y - 1, 1, 2, '#b78b54');
+  if (wet) B(end - 1, 2, 3, 1, 'rgba(219,251,242,.82)');
+}
+
+function provPunt(B, coat, phase, moving, load) {
+  if (load === 'peat') {
+    for (let i = 0; i < 3; i++) {
+      const x = i === 2 ? 1 : i * 3, y = i === 2 ? -6 : -4;
+      B(x, y, 3, 2, '#35261e'); B(x, y, 2, 1, '#795635');
+    }
+  } else if (load) { B(1, -5, 4, 3, '#88512b'); B(1, -5, 4, 1, '#e8bd76'); B(2, -4, 1, 2, '#c69553'); }
+  provPoler(B, -3, coat, phase, moving);
+  provHull(B, 6, '#735032', false);
+}
+
+function provFerry(B, phase, moving, fares, trip, tied) {
+  if (tied) {
+    B(-15, -5, 2, 6, '#59371f'); B(-15, -5, 2, 1, '#e8bd76');
+    provRigLine(B, -14, -4, -10, -2, '#e1c58b');
+  }
+  for (let i = 0; i < fares; i++) provBoatman(B, -1 + i * 4, -1, ['#b34930', '#899342', '#f1ddbc'][(trip + i) % 3], i === 1 ? '#985036' : '#362625');
+  provPoler(B, -7, '#497c9f', phase, moving);
+  provHull(B, 10, '#874a30', false);
+  for (let i = -3; i <= 9; i += 4) B(i, -5, 1, 4, '#58321d');
+  B(-3, -5, 13, 1, '#c69456'); B(-10, -2, 4, 1, '#bb4631');
+}
+
+function provLakeBoat(B, bk, tun, T, sd, s2) {
+  if (bk === 'punt') provPunt(B, tun, T * 1.1 + sd * 5, true, s2 > 0.5);
+  else if (bk === 'raft') {
+    B(-6, 1, 13, 1, 'rgba(16,39,51,.48)');
+    B(-5, -13, 1, 13, '#53321f');
+    if (sd > 0.5) { const dip = Math.round(Math.sin(T * 4)); B(-4, -13, 2, 2, '#e8dcc0'); B(-2, -13 + dip, 2, 2, '#ba3926'); }
+    B(2, -5, 5, 4, '#532e1f'); B(2, -5, 4, 3, s2 > 0.5 ? '#be7e47' : '#d7c492'); B(4, -5, 1, 4, '#6e452b');
+    provPoler(B, -2, tun, T * 1.2 + sd * 5, true);
+    for (let i = -6; i <= 6; i += 2) { B(i, -1, 2, 2, '#432b1b'); B(i, -1, 2, 1, '#936232'); B(i, 0, 1, 1, '#d6a866'); }
+    for (const i of [-4, 5]) B(i, -2, 1, 3, '#edd597');
+  } else {      // the hide boat, paddled first on one side and then the other
+    const beat = T * 1.6 + sd * 5, side = Math.sin(beat) > 0 ? 1 : -1, dip = Math.round(Math.abs(Math.sin(beat)) * 2);
+    provBoatman(B, 0, -1, tun, '#432818', side);
+    B(-4, -2, 9, 2, '#3b281f'); B(-3, 0, 7, 1, '#38251c'); B(-2, 1, 5, 1, '#281e1a');
+    B(-4, -2, 9, 1, '#ac8457'); B(-2, -1, 4, 1, '#74513d'); B(-3, -2, 1, 2, '#efca8c');
+    provRigLine(B, side * 2, -5, side * 5, dip, '#e4ab5f'); B(side * 2, -5, 1, 1, '#edb684'); B(side * 5 - 1, dip, 2, 2, '#653e25');
+    if (dip === 2) B(side * 5 - 1, 3, 3, 1, 'rgba(234,255,237,.8)');
+  }
+}
+
+// All the blades on a bank turn together about their tholes. The pale side shows on the return.
+function provOar(B, x, y, phase) {
+  const wet = Math.cos(phase) < 0, tip = x + Math.round(Math.sin(phase) * 3), low = wet ? 3 : 1;
+  provRigLine(B, x, y, tip, low, wet ? '#ba8a54' : '#edc688');
+  B(x, y, 1, 1, '#41291f'); B(tip - 1, low, 2, 1, wet ? '#754322' : '#d2974f');
+  if (wet) B(tip - 1, low + 1, 2, 1, 'rgba(216,255,255,.85)');
+}
+
+// The yard stays on the mast. The canvas falls into folds in a lull and bellies out ahead of it in a gust.
+function provSail(B, cloth, air, T, large, war, stripe) {
+  const slack = air < 0.06, shake = air > 0.6 && Math.sin(T * 6) > 0 ? 1 : 0;
+  const y = large ? -18 : -13, rows = large ? 10 : 7, left = large ? -6 : 0, w = large ? 13 : 6;
+  const light = hexShade(cloth, 1.22), fold = hexShade(cloth, 0.72);
+  B(0, y - 2, 1, -y, '#492c1b'); B(left - 1, y - 1, w + 2, 1, '#754321');
+  for (let i = 0; i < rows; i++) {
+    const arc = Math.sin(i * Math.PI / rows), bow = Math.round(arc * (slack ? 0 : 1 + air + shake));
+    const x = left + bow + (slack && large ? 2 : 0), width = slack ? large ? 9 : 3 : w;
+    B(x, y + i, width, 1, i === 0 ? light : i === rows - 1 ? fold : cloth);
+    B(x + width - 1, y + i, 1, 1, fold); B(x, y + i, 1, 1, light);
+    if (large) { B(x + 1, y + i, 1, 1, fold); B(x + width - 3, y + i, 1, 1, light); }
+    if (stripe && !slack && i === rows - 3) B(x, y + i, width, 1, '#ac402e');
+    if (war && i > 1 && i < 8) {      // the thunderbolt of the fleet
+      const mid = x + (width >> 1);
+      B(mid - (i < 5 ? 1 : 0), y + i, 2, 1, '#ffdc65');
+      if (i === 4) B(mid - 3, y + i, 7, 1, '#ffe694');
+    }
+  }
+}
+
+function provShip(B, h, hull, sail, war, air, T, phase, lamp) {
+  provRigLine(B, -h, -6, -6, -19, '#76543b'); provRigLine(B, h, -5, 6, -19, '#76543b');
+  provSail(B, sail, air, T, true, war, !war);
+  B(-4, -22, 5, 2, war ? '#c52f20' : '#edd477'); B(-6, -22 + Math.round(Math.sin(T * 4)), 2, 1, '#e08945'); B(0, -22, 1, 3, '#673d26');
+  provBoatman(B, 2 - h, -4, war ? '#ac3323' : '#507592', war ? '#dcaa59' : '#432819');
+  provBoatman(B, h - 4, -4, '#ded3b6', '#49261a');
+  if (lamp) { B(-h - 1, -11, 1, 4, '#482616'); B(-h - 2, -11, 3, 1, '#843821'); B(-h - 1, -10, 1, 2, '#ffdb75'); }
+  provHull(B, h, hull, true);
+  if (war) { B(h + 1, -1, 4, 1, '#dbbb76'); B(h + 2, 0, 2, 1, '#95612d'); }
+  for (let i = 0; i < (war ? 8 : 6); i++) {
+    const x = (war ? -11 : -8) + i * 3;
+    if (war) { B(x, -5, 2, 3, '#97281e'); B(x - 1, -4, 3, 1, '#c58d38'); B(x, -4, 1, 1, '#ffe481'); }
+    provOar(B, x + 1, -2, phase);
+  }
+}
+
+function provFishingBoat(B, h, hull, sail, air, T, phase, stripe, net) {
+  if (sail === 'furled') {
+    B(0, -14, 1, 12, '#593622'); B(0, -13, 2, 7, '#c2a979');
+    for (const j of [-12, -8]) B(0, j, 2, 1, '#694126');
+  } else if (sail) provSail(B, sail, air, T, false, false, stripe);
+  else { B(1, -5, 3, 3, '#a46335'); B(1, -5, 3, 1, '#ecbf6c'); }
+  provBoatman(B, -3, -2, '#46768a', '#ad3a27', sail ? 0 : Math.round(Math.sin(phase)));
+  provHull(B, h, hull, false);
+  if (!sail) provOar(B, -1, -2, phase);
+  for (let q = 0; q < net; q++) {
+    const x = -h - 3 - q * 3, y = 1 + Math.round(Math.sin(T * 2 - q * 0.9));
+    B(x + 1, y, 2, 1, 'rgba(67,49,30,.76)'); B(x, y - 1, 1, 2, q % 2 ? '#e47436' : '#fbe4ac');
+    B(x + 1, y + 1, 1, 1, 'rgba(215,248,251,.72)');
+  }
+}
+
+// A fish turns its bright side to the light and lashes its tail on the hook.
+function provCatch(B, x, y, T) {
+  const wag = Math.round(Math.sin(T * 18));
+  B(x - 1, y, 3, 5, '#344656'); B(x - 1, y + 1, 2, 3, '#9ebbc6'); B(x - 1, y + 1, 1, 1, '#202023');
+  B(x, y + 2, 1, 2, '#fcf7dc'); B(x + 2, y + 2, 1, 2, '#be703c');
+  B(x + wag, y + 4, 1, 2, '#6a8fa2'); B(x - 1 + wag, y + 6, 3, 1, '#d08349');
+}
+
 // Somebody fishing from the bank, here and there along a lake or the river, and one at the end of the ferry's jetty
 // (prov.fish: where, set down as the land is painted). He stands with his rod out over the water and his creel by
 // him; the float lies and nods, and on the river goes down with the stream until it is cast again. At the end of
@@ -7121,36 +7280,47 @@ function drawAnglers(ctx, T, R, inView) {
   for (let j = 0; j < fish.length; j++) {
     const A = fish[j], hv = q => wildHash(A.seed, q + day * 7, 1950);
     if (hv(1) > (A.pier ? 0.75 : 0.6) || !inView(A.x, A.y, 30) || !wildSeen(A.x, A.y)) continue;
-    if (A.ice) {      // in winter, on a lake: out on the ice with a hole cut in it, a short stick and a line down the hole; hooded against the cold, and what he has caught lying by him
-      if (prov.landSe !== 3) continue;
-      const x = A.x, y = A.y, d = A.d, hx = x + d * 6, u = T / (15 + hv(2) * 12) + hv(3) * 9, cast = Math.floor(u), f = u - cast, luck = wildHash(A.seed, cast, 1951), up = f > 0.88, jig = !up && Math.sin(T * 2.6 + A.seed) > 0.5 ? 1 : 0;
+    const x = A.x, y = A.y, d = A.d, face = d > 0 ? 'right' : 'left';
+    if (A.ice && prov.landSe !== 3) continue;
+    const u = T / ((A.ice ? 15 : 13) + hv(2) * 12) + hv(3) * 9, cast = Math.floor(u), f = u - cast, luck = wildHash(A.seed, cast, 1951);
+    provAt(x, y, 17);
+    if (A.ice) {
       const wool = ['#6a5a4a', '#5a5046', '#7a6a52', '#4f5a5a'][Math.floor(hv(4) * 4)];
-      provAt(x, y + 1, 7);
-      R(hx - 3, y - 1, 7, 4, '#f4f8fb'); R(hx - 4, y, 1, 2, '#f4f8fb'); R(hx + 4, y, 1, 2, '#f4f8fb'); R(hx - 2, y, 5, 2, '#27425c'); R(hx - 1, y, 2, 1, '#4f7396'); R(hx - 3, y + 3, 7, 1, '#b9cbdb');      // the hole, and the ice chipped out of it heaped round
-      for (let q = 0, n = hv(6) > 0.65 ? 2 : hv(6) > 0.3 ? 1 : 0; q < n; q++) { const fx = x - d * (7 + q * 4); R(fx, y + q, 3, 1, '#6f8496'); R(fx + 1, y + q, 1, 1, '#b9c6d2'); R(fx + (d > 0 ? -1 : 3), y + q, 1, 1, '#46586a'); }      // his catch, on the ice behind him (dark, to be seen on it)
-      provMan(ctx, x, y + 1, { face: d > 0 ? 'right' : 'left', t: T, walk: 0, moving: false, tunic: wool, hair: hv(5) > 0.5 ? '#8a8a8a' : '#3a2a1c', hood: shade(wool, 0.68) });
-      R(x + d * 3, y - 8 - jig, 1, 1, wood); R(x + d * 4, y - 9 - jig, 1, 1, wood); R(x + d * 5, y - 10 - jig, 1, 1, wood);      // the stick
-      const cord = 'rgba(58,66,78,.7)';      // (a dark line: a pale one would not show against the ice)
-      if (up) { for (let q = 0; q < 5; q++) R(hx, y - 10 + q, 1, 1, cord); if (luck > 0.4) { const wag = Math.sin(T * 18) > 0 ? 1 : 0; R(hx - (d > 0 ? 0 : 1), y - 5, 2, 3, '#6f8496'); R(hx - (d > 0 ? 0 : 1), y - 5, 1, 3, '#b9c6d2'); R(hx - 1 + wag, y - 2, 2, 1, '#46586a'); } }      // drawn up, and what is on it
-      else for (let q = 0; q < 10 + jig; q++) R(hx, y - 10 - jig + q, 1, 1, cord);
+      const up = f > 0.88, jig = !up && Math.sin(T * 2.6 + A.seed) > 0.5 ? 1 : 0;
+      const B = provTradeMan(ctx, R, T, x, y, face, -1, wool, { hair: hv(5) > 0.5 ? '#8a8a8a' : '#3a2a1c', hood: shade(wool, 0.68) });
+      B(4, -1, 9, 4, '#f4f8fb'); B(3, 0, 11, 2, '#c7dae3'); B(5, 0, 7, 2, '#25445b'); B(6, 1, 5, 1, '#437292');
+      B(11, -2, 2, 1, '#fcffff'); B(13, 3, 2, 1, '#f4f8fb'); B(2, -12, 1, 1, '#1c1310');
+      for (let q = 0, n = hv(6) > 0.65 ? 2 : hv(6) > 0.3 ? 1 : 0; q < n; q++) {
+        const i = -9 - q * 7;
+        B(i, q, 5, 2, '#425469'); B(i + 1, q, 3, 1, '#aac5d3'); B(i - 1, q - 1, 1, 3, '#9f5938');
+      }
+      const top = up ? -15 : -11 - jig;
+      provRigLine(B, 2, -8, 8, top, wood); B(3, -9, 1, 2, '#eeb47b');
+      B(8, top + 1, 1, (up ? -8 : 0) - top, 'rgba(46,60,75,.8)');
+      if (up && luck > 0.4) provCatch(B, 8, -7, T);
       continue;
     }
-    const x = A.x, y = A.y, d = A.d, u = T / (13 + hv(2) * 12) + hv(3) * 9, cast = Math.floor(u), f = u - cast, luck = wildHash(A.seed, cast, 1951), bite = f > 0.86, up = f > 0.9;
     const tunic = ['#8a6a4a', '#5a6a7a', '#7a6a4a', '#6a7a4a', '#9a8a6a'][Math.floor(hv(4) * 5)], hair = hv(5) > 0.6 ? '#8a8a8a' : hv(5) > 0.3 ? '#3a2a1c' : '#6a4a2a';
-    provAt(x, y, 6);
-    R(x - d * 6 - 1, y - 2, 4, 3, '#c9a763'); R(x - d * 6 - 1, y - 2, 4, 1, '#a8853f');                                   // his creel
-    provMan(ctx, x, y, { face: d > 0 ? 'right' : 'left', t: T, walk: 0, moving: false, tunic, hair });
-    if (summer) { R(x - 3, y - 18, 7, 1, '#d9c070'); R(x - 2, y - 19, 5, 1, '#e6d088'); }
-    if (up) {      // the rod brought up, the line in to his hand, and what is on it
-      for (let q = 0; q < 13; q++) R(x + d * (2 + (q >> 2)), y - 8 - q, 1, 1, wood);
-      for (let q = 0; q < 7; q++) R(x + d * 6, y - 20 + q, 1, 1, gut);
-      if (luck > 0.45) { const wag = Math.sin(T * 18) > 0 ? 1 : 0; R(x + d * 6 - (d > 0 ? 0 : 1), y - 13, 2, 3, '#cfdae2'); R(x + d * 6 - (d > 0 ? 0 : 1), y - 13, 1, 3, '#f1f5f8'); R(x + d * 6 - 1 + wag, y - 10, 2, 1, '#8fa0ac'); }
-    } else {      // the rod out, and the float on the water
-      for (let q = 0; q < 10; q++) R(x + d * (2 + q), y - 8 - q, 1, 1, wood);
-      const fx = x + d * 15, fy = y + 2 + (A.run ? Math.floor(f * 7) : 0), nod = !bite && Math.sin(T * 2.3 + A.seed) > 0.72 ? 1 : 0, drop = fy - (y - 17);
-      for (let q = 1; q < drop; q++) R(x + d * (11 + Math.round(4 * q / drop)), y - 17 + q, 1, 1, gut);
-      if (bite) R(fx - 2, fy, 5, 1, 'rgba(255,255,255,.42)');                                                               // gone under: a ring where it was
-      else { R(fx, fy - 1 + nod, 1, 1, '#c23b2e'); R(fx, fy + nod, 1, 1, '#f1ead8'); if (nod) R(fx - 1, fy + 1, 3, 1, 'rgba(255,255,255,.3)'); }
+    const B = provTradeMan(ctx, R, T, x, y, face, -1, tunic, { hair, beard: true });
+    B(2, -12, 1, 1, '#1c1310');
+    B(-9, -3, 5, 4, '#704522'); B(-10, -4, 7, 2, '#c49349'); B(-9, -4, 5, 1, '#56301d');
+    for (let i = -9; i < -4; i += 2) B(i, -2, 1, 2, '#e7bb6d');
+    if (summer) { B(-4, -16, 9, 1, '#c69549'); B(-3, -17, 7, 1, '#ffe6a0'); B(-2, -19, 5, 2, '#dcbd6e'); }
+    const bite = f > 0.86, up = f > 0.9, tip = up ? 7 : bite ? 16 : 15, high = up ? -23 : bite ? -14 : -17;
+    provRigLine(B, 2, -8, up ? 5 : 9, up ? -17 : -15, '#452d1c');
+    provRigLine(B, up ? 5 : 9, up ? -17 : -15, tip, high, wood); B(3, -10, 1, 2, '#f2bc86');
+    if (up) {
+      B(tip, high + 1, 1, 10, gut);
+      if (luck > 0.45) provCatch(B, tip, -12, T);
+      else B(tip, -12, 2, 1, '#455562');
+    } else {
+      const fy = 2 + (A.run ? Math.floor(f * 7) : 0), nod = !bite && Math.sin(T * 2.3 + A.seed) > 0.72 ? 1 : 0;
+      provRigLine(B, tip, high + 1, 20, fy + nod, gut);
+      if (bite) {
+        B(16, fy, 8, 1, 'rgba(235,255,255,.8)'); B(18, fy - 2, 1, 1, '#fff9dd'); B(22, fy - 3, 1, 2, '#cbedef');
+      } else {
+        B(17, fy + 1 + nod, 6, 1, 'rgba(230,255,255,.55)'); B(19, fy - 2 + nod, 2, 2, '#d33224'); B(19, fy + nod, 2, 1, '#fff4ce');
+      }
     }
   }
 }
@@ -8707,7 +8877,11 @@ function drawMarks(ctx, T, R, inView, night, smoke, light) {
     else if (n === 'The fort') { const wv = provFlap(x, y, T); R(x + 24, y - 11 + wv, 4, 3, '#a8261c'); R(x + 28, y - 10 - wv + 1, 2, 2, '#8a2018'); R(x + 36, y - 2 - fl, 2, 2 + fl, '#e2702a'); R(x + 36, y - 3 - fl, 1, 1, '#f5c04a'); smoke(x + 37, y - 4, 2); if (lit) glow(x + 37, y - 1, 12, '255,160,80', 0.07);
       for (let q = 0; q < 2; q++) { const pc = pace(x + 2 + q * 30, x + 14 + q * 30, 0.09, q * 0.5); man(pc.x, y + 16, { face: pc.face, tunic: '#a8261c', hair: '#2a1c14' }); R(pc.x + (pc.face === 'right' ? 4 : -4), y - 2, 1, 14, '#6b4f2c'); R(pc.x + (pc.face === 'right' ? 4 : -4), y - 4, 1, 2, '#c1c7cc'); } }
     else if (n === 'The old arena') { for (let q = 0; q < 3; q++) { const an = T * 0.5 + q * 2.1, bx = x + 22 + Math.cos(an) * 16, by = y - 14 + Math.sin(an) * 5, f2 = Math.sin(T * 9 + q) > 0 ? 1 : 0; R(bx - 1, by - f2, 1, 1, '#c8ccd0'); R(bx, by, 1, 1, '#8a8e94'); R(bx + 1, by - f2, 1, 1, '#c8ccd0'); } }
-    else if (n === 'The ferry') { const bob = Math.sin(T * 1.4) > 0 ? 1 : 0, u = (T * 0.03) % 2, f = u < 1 ? u : 2 - u, fx = x + 42 + Math.round(f * 14); R(fx - 6, y + 9 + bob, 13, 1, 'rgba(20,40,60,.3)'); R(fx - 6, y + 6 + bob, 12, 3, '#6b4f2c'); R(fx - 6, y + 6 + bob, 12, 1, '#8a6a3a'); R(fx - 1, y + 1 + bob, 2, 2, '#d9a57c'); R(fx - 1, y + 3 + bob, 2, 3, '#6a5a3a'); R(fx + 2, y - 2 + bob, 1, 10, '#8a7a5c'); R(fx - 5, y + 3 + bob, 3, 3, '#c9b890'); const sw = Math.round(Math.sin(T * 2.2)); R(x + 21 + sw, y - 4, 2, 1, '#e8c040'); if (lit) R(x + 19, y - 9 - fl, 1, 2, '#f5c04a'); }
+    else if (n === 'The ferry') {
+      const bob = Math.sin(T * 1.4) > 0 ? 1 : 0, u = (T * 0.03) % 2, f = u < 1 ? u : 2 - u, fx = x + 42 + Math.round(f * 14);
+      provPunt(provBoatBrush(R, fx, y + 8 + bob, u < 1 ? 1 : -1), '#6a5a3a', T * 1.4, true, true);
+      const sw = Math.round(Math.sin(T * 2.2)); R(x + 21 + sw, y - 4, 2, 1, '#e8c040'); if (lit) R(x + 19, y - 9 - fl, 1, 2, '#f5c04a');
+    }
     else if (n === 'The eagle rock') { if (Math.sin(T * 0.7) > 0.6) R(x + 7, y - 26, 4, 1, '#e8e2d2'); }
     else if (n === 'The bog oak') { if (lit && Math.sin(T * 0.9) > 0) { R(x + 13, y - 6, 1, 1, '#e8d040'); R(x + 14, y - 5, 1, 1, '#e8d040'); } }
   }
@@ -11041,13 +11215,10 @@ function drawTrade(ctx, T, R, inView) {
     const e = taleEnd('ferry'), u = dayPart(), runs = e === 'silent' ? true : e === 'noon' ? u >= 0.45 : u < 0.8;      // any hour, once the bell is cut down; from noon, where it rings at noon; and by day only, otherwise
     const go = W.ferry.total / 7, cyc = (go + 9) * 2, trip = Math.floor(T / cyc), C = runs ? shuttleAt(W.ferry, T, 7, 9, 0) : Object.assign(shuttleAt(W.ferry, 0, 7, 1e9, 0), { moving: false, leg: 0 });
     if (inView(C.x, C.y, 30) && wildSeen(C.x, C.y)) {
-      const bob = Math.sin(T * 1.5) > 0 ? 1 : 0, x = C.x, y = C.y + bob, d = C.dir, fares = runs && (C.leg === 1 || C.leg === 3) ? 1 + Math.floor(wildHash(trip, C.leg, 2901) * 2.2) : 0, dip = C.moving && Math.sin(T * 1.6) > 0 ? 1 : 0;
-      provAt(x, y, 10, 'flat').afloat = true;
-      if (C.moving) provWake(ctx, T, C.along, 8);
-      R(x - 8, y + 2, 17, 1, 'rgba(20,40,60,.3)'); R(x - 8, y - 1, 16, 3, '#6b4f2c'); R(x - 8, y - 1, 16, 1, '#8a6a3a'); R(x - 9, y - 2, 1, 2, '#5e4426'); R(x + 8, y - 2, 1, 2, '#5e4426'); R(x - 7, y - 4, 1, 3, '#5e4426'); R(x + 6, y - 4, 1, 3, '#5e4426'); R(x - 7, y - 4, 14, 1, '#7a5a34');
-      R(x - d * 5 - 1, y - 8, 2, 3, '#d9a57c'); R(x - d * 5 - 1, y - 5, 2, 4, '#5a6a8a'); R(x - d * 7 - (d > 0 ? 0 : 0), y - 11 + dip, 1, 13, '#8a7a5c');      // the ferryman at his pole
-      for (let q = 0; q < fares; q++) { const px = x + d * (1 + q * 4); R(px, y - 7, 2, 2, '#d9a57c'); R(px, y - 5, 2, 4, ['#8a4a3a', '#7a7a3a', '#e8e2d2'][(trip + q) % 3]); }
-      if (!runs) { R(x - d * 9, y - 1, -d * 5, 1, '#c9b890'); R(x - d * 14, y - 4, 1, 5, '#5e4426'); }      // made fast to its post
+      const bob = Math.sin(T * 1.5) > 0 ? 1 : 0, x = C.x, y = C.y + bob, d = C.dir, fares = runs && (C.leg === 1 || C.leg === 3) ? 1 + Math.floor(wildHash(trip, C.leg, 2901) * 2.2) : 0;
+      provAt(x, y, 16, 'flat').afloat = true;
+      if (C.moving) provWake(ctx, T, C.along, 10);
+      provFerry(provBoatBrush(R, x, y, d), T * 1.6, C.moving, fares, trip, !runs);
     }
   }
   // ---- bees, between the garden and the press all the daylight hours
@@ -11082,10 +11253,10 @@ function drawTrade(ctx, T, R, inView) {
   if (W.punt) for (let k = 0; k < 2; k++) {
     const C = shuttleAt(W.punt, T, 6, 12, k * 0.5);
     if (!inView(C.x, C.y, 24) || !wildSeen(C.x, C.y)) continue;
-    const x = C.x, y = C.y + (Math.sin(T * 1.4 + k) > 0 ? 1 : 0), d = C.dir, dip = C.moving && Math.sin(T * 1.2 + k) > 0 ? 1 : 0, laden = !W.punt.idle && (C.leg === 3 || C.leg === 0);
-    provAt(x, y, 8, 'flat'); R(x - 5, y + 1, 11, 1, 'rgba(20,40,60,.3)'); R(x - 5, y - 1, 10, 2, '#4a3a2a'); R(x - 5, y - 1, 10, 1, '#6b5a40'); R(x - 6, y - 1, 1, 1, '#4a3a2a'); R(x + 5, y - 1, 1, 1, '#4a3a2a');
-    R(x - d * 3, y - 7, 2, 3, '#b8946c'); R(x - d * 3, y - 4, 2, 3, k ? '#5a6a4a' : '#6a5a3a'); R(x - d * 5, y - 9 + dip, 1, 11, '#8a7a5c');
-    if (laden) { R(x + d * 0 - 1, y - 4, 5, 3, '#3a2c20'); R(x - 1, y - 4, 5, 1, '#5a4630'); R(x, y - 6, 3, 2, '#3a2c20'); }      // peat, cut and stacked amidships
+    const x = C.x, y = C.y + (Math.sin(T * 1.4 + k) > 0 ? 1 : 0), d = C.dir, laden = !W.punt.idle && (C.leg === 3 || C.leg === 0);
+    provAt(x, y, 9, 'flat').afloat = true;
+    if (C.moving) provWake(ctx, T, C.along, 6);
+    provPunt(provBoatBrush(R, x, y, d), k ? '#5a6a4a' : '#6a5a3a', T * 1.2 + k, C.moving, laden ? 'peat' : null);
   }
   // ---- market: the day before the games and the day of them, the whole country is on the road to town
   if (typeof daysToGames === 'function' && daysToGames() <= 1) (prov.ways || []).forEach((way, wi) => {
@@ -11113,11 +11284,11 @@ function drawTrade(ctx, T, R, inView) {
       const an = (i - (n - 1) / 2) * 0.34, ca = Math.cos(an), sa = Math.sin(an), dx = S.dx * ca - S.dy * sa, dy = S.dx * sa + S.dy * ca, far = 6 + i * 9 + out * (S.far * (0.55 + i * 0.2));
       const bx = Math.round(S.x + dx * far + Math.sin(T * 0.09 + i * 2) * 3), by = Math.round(S.y + dy * far + Math.sin(T * 1.5 + i) * 1);
       if (!inView(bx, by, 30) || !wildSeen(bx, by)) continue;
-      const hull = ['#6b4f2c', '#4a5a6a', '#7a4a3a'][i], sail = out > 0.05 && out < 1, g0 = prov.gustNow || 0, bl = provWind(bx, by, T, g0) + g0 * 0.4, tilt = bl > 0.6 && Math.sin(T * 6 + i) > 0 ? 1 : 0;
-      provAt(bx, by, 8, 'flat'); R(bx - 5, by + 1, 11, 1, 'rgba(20,40,60,.3)'); R(bx - 5, by - 2, 10, 3, hull); R(bx - 4, by + 1, 8, 1, shade(hull, 0.7)); R(bx - 5, by - 2, 10, 1, shade(hull, 1.25));
-      R(bx - 2, by - 4, 2, 2, '#d9a57c'); R(bx - 2, by - 3, 2, 2, '#4a6a8a');
-      R(bx + 1, by - 10, 1, 8, '#3a2a1c'); if (sail && bl < 0.06) { R(bx + 2, by - 9, 3, 6, '#e8dcc0'); R(bx + 2, by - 9, 3, 1, '#fbf6ea'); R(bx + 3, by - 8, 1, 5, '#c9bfa8'); } else if (sail) { R(bx + 2, by - 9 + tilt, 5, 6, '#e8dcc0'); R(bx + 2, by - 9 + tilt, 5, 1, '#fbf6ea'); if (bl > 0.6) R(bx + 7, by - 8 + tilt, 1, 4, '#e8dcc0'); } else R(bx + 1, by - 9, 2, 5, '#c9bfa8');      // sail set on the way out and home; furled at the nets and at the mooring
-      if (out >= 1) for (let q = 0; q < 5; q++) R(bx - 8 - q * 3, by + 1 + (q % 2), 1, 1, '#d8d2c0');      // the floats of the net, astern
+      const hull = ['#6b4f2c', '#4a5a6a', '#7a4a3a'][i], sail = out > 0.05 && out < 1, g0 = prov.gustNow || 0, bl = provWind(bx, by, T, g0) + g0 * 0.4;
+      const sg = u0 >= home[0] ? -1 : 1, d = (dx < 0 ? -1 : 1) * sg;
+      provAt(bx, by, 21, 'flat').afloat = true;
+      if (sail) provWake(ctx, T, off => ({ x: bx + dx * sg * off, y: by + dy * sg * off }), 5);
+      provFishingBoat(provBoatBrush(R, bx, by, d), 5, hull, sail ? '#e8dcc0' : 'furled', bl, T + i, 0, i === 1, out >= 1 ? 5 : 0);
     }
   }
 }
@@ -16912,10 +17083,7 @@ function provBand(ctx, T, R, p) {
   }
   provBandSign(R, T, X + (right < -left ? right : left), Y, wary, chase, tracked);
 }
-// Everything that moves, set down on the slate (see provRec) for drawProvince to paint in one turn: the boats, the
-// herds, whoever is on the roads, the roaming bands and the column.
-function provMovers(ctx, T, R, inView, camp) {
-  const F = G.field;
+function drawBoats(ctx, T, R, inView) {
   // boats off the Salt Shore, riding the swell: each its own hull and sail, some under oars, one or two with a net out
   (prov.boats || []).forEach(([hx, hy, bk], bi) => {
     // some lie at their nets; the ships, and most of the fishing boats, are under way
@@ -16924,39 +17092,36 @@ function provMovers(ctx, T, R, inView, camp) {
     if (U && U.d) (prov.heads || (prov.heads = {}))[bi] = U.d;
     const bx0 = U ? U.x : hx, by0 = U ? U.y : hy, hd = (prov.heads && prov.heads[bi]) || 1;
     if (!inView(bx0, by0, 60) || !wildSeen(bx0, by0)) return;
-    { const bg = provAt(bx0, by0, 16, 'flat'); bg.lamp = ship && U ? 12 : 0; bg.afloat = true; }      // a ship under way shows a lamp after dark; and whatever floats is seen in the water (provRec.paint)
-    if (bk) {
-      const sd = wildHash(hx, hy, 660), s2 = wildHash(hy, hx, 661), bob = Math.sin(T * 1.4 + hx) > 0 ? 1 : 0;
-      if (bk === 'galley' || bk === 'warship') {            // a ship under oar and sail, beating up and down the coast
-        const war = bk === 'warship', ph = T * 0.05 + sd * 9, bx = U ? bx0 : bx0 + Math.round(Math.sin(ph * 0.7) * 8), by = U ? by0 + bob : by0 + Math.round(Math.sin(ph) * 30) + bob, d = U ? hd : Math.cos(ph) > 0 ? 1 : -1, len = war ? 26 : 20 + Math.floor(s2 * 5), half = len >> 1;
-        const hull = war ? '#3a2a22' : ['#6b4f2c', '#5a3a2a', '#7a5a34'][Math.floor(sd * 3)], sail = war ? '#a8261c' : ['#e8dcc0', '#d8b860', '#b85a48', '#e8dcc0'][Math.floor(s2 * 4)], F = (px, py, w, hh, c) => R(d > 0 ? px : 2 * bx - px - w, py, w, hh, c);
-        if (U) provWake(ctx, T, U.along, half);
-        F(bx - half, by + 2, len + 2, 1, 'rgba(20,40,60,.3)'); F(bx - half, by - 3, len, 4, hull); F(bx - half + 1, by + 1, len - 2, 1, shade(hull, 0.7)); F(bx - half, by - 3, len, 1, shade(hull, 1.3));
-        F(bx - half - 1, by - 6, 2, 4, hull); F(bx - half - 2, by - 7, 2, 1, hull); F(bx + half, by - 4, 2, 3, hull);                                   // the stern curling up, and the stem
-        if (war) { F(bx + half + 2, by, 3, 1, '#c1c7cc'); for (let q = 0; q < 6; q++) F(bx - half + 3 + q * 3, by - 2, 2, 2, q % 2 ? '#c9a21e' : '#a8261c'); }      // a ram at the bow, and shields along the rail
-        const pull = Math.sin(T * 2.4 + sd * 6) > 0 ? 1 : 0; for (let q = 0; q < (war ? 8 : 6); q++) F(bx - half + 3 + q * 3 - pull, by + 1, 1, 2 + pull, '#c9b890');      // the oars, all together
-        { const g0 = prov.gustNow || 0, bl = provWind(bx, by, T, g0) + g0 * 0.4, sw = bl < 0.06 ? 9 : 11, s0 = bx - (sw >> 1);      // her sail: slack in a lull, and bellied to leeward in a gale
-          F(bx, by - 15, 1, 12, '#3a2a1c'); F(s0, by - 14 + bob, sw, 8, sail); F(s0, by - 14 + bob, sw, 1, shade(sail, 1.2)); F(s0, by - 7 + bob, sw, 1, shade(sail, 0.8));
-          if (bl < 0.06) { F(s0 + 2, by - 13 + bob, 1, 6, shade(sail, 0.85)); F(s0 + 6, by - 13 + bob, 1, 6, shade(sail, 0.85)); } else if (bl > 0.6) R(bx + 6, by - 13 + bob, 1, 6, sail); }
-        if (war) { F(bx - 1, by - 12 + bob, 3, 4, '#c9a21e'); F(bx, by - 11 + bob, 1, 2, '#a8261c'); } else if (s2 > 0.4) { F(bx - 2, by - 14 + bob, 2, 8, shade(sail, 0.8)); F(bx + 2, by - 14 + bob, 2, 8, shade(sail, 0.8)); }
-        F(bx - half + 2, by - 6, 2, 3, '#d9a57c'); F(bx - half + 2, by - 5, 2, 2, war ? '#a8261c' : '#4a6a8a');                                           // the steersman
-      } else {
-        const bx = bx0 + Math.round(Math.sin(T * 0.06 + sd * 9) * 6), by = by0 + bob, d = Math.cos(T * 0.06 + sd * 9) > 0 ? 1 : -1, tun = ['#8a4a3a', '#4a6a8a', '#7a7a3a', '#6a5a3a'][Math.floor(s2 * 4)];
-        if (bk === 'punt') { R(bx - 4, by + 1, 9, 1, 'rgba(20,40,60,.3)'); R(bx - 4, by - 1, 8, 2, '#6b4f2c'); R(bx - 4, by - 1, 8, 1, '#8a6a3a'); R(bx + d * 2, by - 7, 2, 3, '#d9a57c'); R(bx + d * 2, by - 4, 2, 3, tun); const dip = Math.sin(T * 1.1 + sd * 5) > 0 ? 1 : 0; R(bx + d * 4 + (d > 0 ? 0 : -1), by - 9 + dip, 1, 11, '#8a7a5c'); if (s2 > 0.5) R(bx - d * 3, by - 3, 2, 2, '#c9a763'); }      // a punt, poled along
-        else if (bk === 'raft') { R(bx - 5, by + 1, 11, 1, 'rgba(20,40,60,.3)'); for (let q = 0; q < 5; q++) R(bx - 5 + q * 2, by - 1, 2, 2, q % 2 ? '#7a5a34' : '#8a6a3a'); R(bx - 5, by - 1, 10, 1, '#a8834a'); R(bx - 1, by - 7, 2, 3, '#d9a57c'); R(bx - 1, by - 4, 2, 3, tun); R(bx + 2, by - 4, 3, 3, s2 > 0.5 ? '#8a5a34' : '#c9b890'); R(bx - 4, by - 8, 1, 8, '#6b4f2c'); if (sd > 0.5) R(bx - 3, by - 8, 3, 2, ['#c23b2e', '#e8dcc0'][Math.floor(s2 * 2)]); }      // a raft of logs, a load on it
-        else { R(bx - 3, by + 1, 6, 1, 'rgba(20,40,60,.3)'); R(bx - 2, by - 1, 5, 2, '#3a2e24'); R(bx - 3, by - 1, 1, 1, '#3a2e24'); R(bx + 3, by - 1, 1, 1, '#3a2e24'); R(bx - 2, by - 1, 5, 1, '#5a4a3a'); R(bx, by - 6, 2, 3, '#d9a57c'); R(bx, by - 3, 2, 2, tun); const side = Math.sin(T * 1.6 + sd * 5) > 0 ? 1 : -1; R(bx + side * 3, by - 3, 1, 5, '#8a7a5c'); R(bx + side * 3, by + 1, 2, 1, '#8a7a5c'); }      // a coracle of hide, paddled from one side then the other
-      }
+    const sd = wildHash(hx, hy, 660), s2 = wildHash(hy, hx, 661), bob = Math.sin(T * 1.4 + hx) > 0 ? 1 : 0;
+    if (bk && !ship) {
+      const bx = bx0 + Math.round(Math.sin(T * 0.06 + sd * 9) * 6), by = by0 + bob, d = Math.cos(T * 0.06 + sd * 9) > 0 ? 1 : -1, tun = ['#8a4a3a', '#4a6a8a', '#7a7a3a', '#6a5a3a'][Math.floor(s2 * 4)];
+      provAt(bx, by, 9, 'flat').afloat = true;
+      provLakeBoat(provBoatBrush(R, bx, by, d), bk, tun, T, sd, s2);
       return;
     }
-    const sd = wildHash(hx, hy, 660), s2 = wildHash(hy, hx, 661), bx = U ? bx0 : bx0 + Math.round(Math.sin(T * 0.07 + sd * 9) * 5), by = by0 + Math.round(Math.sin(T * 1.6 + hx) * 1), g0 = prov.gustNow || 0, bl = provWind(bx0, by0, T, g0) + g0 * 0.4, tilt = bl > 0.6 && Math.sin(T * 6 + hx) > 0 ? 1 : 0;      // (bl: how hard it blows on her. Her sail hangs in a lull, fills as a front comes over, and strains and shakes in a gale.)
+    const g0 = prov.gustNow || 0, bl = provWind(bx0, by0, T, g0) + g0 * 0.4;
+    if (ship) {
+      const war = bk === 'warship', ph = T * 0.05 + sd * 9, bx = U ? bx0 : bx0 + Math.round(Math.sin(ph * 0.7) * 8), by = U ? by0 + bob : by0 + Math.round(Math.sin(ph) * 30) + bob, d = U ? hd : Math.cos(ph) > 0 ? 1 : -1, len = war ? 26 : 20 + Math.floor(s2 * 5), half = len >> 1;
+      const hull = war ? '#3a2a22' : ['#6b4f2c', '#5a3a2a', '#7a5a34'][Math.floor(sd * 3)], sail = war ? '#a8261c' : ['#e8dcc0', '#d8b860', '#b85a48', '#e8dcc0'][Math.floor(s2 * 4)];
+      const bg = provAt(bx, by, 18, 'flat'); bg.afloat = true;
+      if (U) { bg.lamp = 12; bg.wick = [-d * (half + 1), -10]; provWake(ctx, T, U.along, half); }
+      provShip(provBoatBrush(R, bx, by, d), half, hull, sail, war, bl, T, T * 2.4 + sd * 6, !!U);
+      return;
+    }
+    const bx = U ? bx0 : bx0 + Math.round(Math.sin(T * 0.07 + sd * 9) * 5), by = by0 + Math.round(Math.sin(T * 1.6 + hx) * 1);
     const hull = ['#6b4f2c', '#5a3a2a', '#4a5a6a', '#7a6a4a'][Math.floor(sd * 4)], len = 8 + Math.floor(s2 * 5), half = len >> 1;
+    const sail = sd > 0.3 ? ['#e8dcc0', '#b85a48', '#d8b860', '#e8dcc0'][Math.floor(s2 * 4)] : null;
+    provAt(bx, by, 21, 'flat').afloat = true;
     if (U) provWake(ctx, T, U.along, half);
-    R(bx - half, by + 1, len + 1, 1, 'rgba(20,40,60,.3)'); R(bx - half, by - 2, len, 3, hull); R(bx - half + 1, by + 1, len - 2, 1, shade(hull, 0.7)); R(bx - half, by - 2, len, 1, shade(hull, 1.25)); R(bx + half, by - 3, 1, 2, hull);
-    R(bx - 2, by - 4, 2, 2, '#d9a57c'); R(bx - 2, by - 3, 2, 2, ['#8a4a3a', '#4a6a8a', '#7a7a3a'][Math.floor(s2 * 3)]);      // the man in it
-    if (sd > 0.3) { const sail = ['#e8dcc0', '#b85a48', '#d8b860', '#e8dcc0'][Math.floor(s2 * 4)]; R(bx, by - 10, 1, 8, '#3a2a1c'); if (bl < 0.06) { R(bx + 1, by - 9, 3, 6, sail); R(bx + 1, by - 9, 3, 1, shade(sail, 1.2)); R(bx + 2, by - 8, 1, 5, shade(sail, 0.8)); } else { R(bx + 1, by - 9 + tilt, 5, 6, sail); R(bx + 1, by - 9 + tilt, 5, 1, shade(sail, 1.2)); R(bx + 5, by - 7 + tilt, 1, 3, shade(sail, 0.8)); if (s2 > 0.6) R(bx + 2, by - 6 + tilt, 3, 1, shade(sail, 0.75)); if (bl > 0.6) R(bx + 6, by - 8 + tilt, 1, 4, sail); } }
-    else { const pull = Math.sin(T * 2.2 + sd * 6) > 0 ? 1 : 0; R(bx - 4 - pull, by, 3, 1, '#c9b890'); R(bx + 2 + pull, by, 3, 1, '#c9b890'); }      // under oars
-    if (s2 < 0.3) for (let q = 0; q < 4; q++) R(bx - half - 2 - q * 2, by + 1 + (q % 2), 1, 1, '#d8d2c0');                                              // the floats of a net astern
+    provFishingBoat(provBoatBrush(R, bx, by, U ? hd : 1), half, hull, sail, bl, T + hx, T * 2.2 + sd * 6, s2 > 0.6, s2 < 0.3 ? 4 : 0);
   });
+}
+
+// Everything that moves, set down on the slate (see provRec) for drawProvince to paint in one turn: the boats, the
+// herds, whoever is on the roads, the roaming bands and the column.
+function provMovers(ctx, T, R, inView, camp) {
+  const F = G.field;
+  drawBoats(ctx, T, R, inView);
   drawHerds(ctx, T, R, inView);
   drawFieldWork(ctx, T, R, inView);
   drawAnglers(ctx, T, R, inView);
