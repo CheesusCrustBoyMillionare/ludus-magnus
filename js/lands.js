@@ -1923,6 +1923,418 @@ LAND_SCENES[MILL.name] = { key: 'land_mill', facts: millFacts,
     out.push(landWayOut());
     return out;
   } };
+// Each course follows the fall of the wall, including the coping that
+// doubles as a seat. The current carries the bright streaks into the wheel.
+function millRace(E, frozen, grassD, bare, night, seated) {
+  const { R, T } = E, stoneD = '#8e765c', water = frozen ? '#aecbd6' : '#367a90', waterL = frozen ? '#eaf5fb' : '#87d2d4';
+  for (let x = -38; x < 239; x += 50) E.shut(x, 150, Math.min(239, x + 50), millWall(Math.max(0, x)) + 9);      // (nobody walks in the race, on its wall or on the bank beyond it: the wall comes down a dot every fifty)
+  E.bare(() => {
+    for (let y = 122; y < 152; y++) { const k = y - 122, cxw = 216 - k * 0.2, w = 3 + k * 0.55; R(cxw - w / 2, y, w, 1, water); if (!frozen) E.water(cxw - w / 2, y, w, 1); if (!frozen && (y + Math.floor(T * 8)) % 5 === 0) R(cxw - w / 4, y, Math.max(1, w / 3), 1, waterL); R(cxw - w / 2 - 1, y, 1, 1, stoneD); R(cxw + w / 2, y, 1, 1, stoneD); }
+    for (let x = 0; x < 244; x += 2) {
+      const y = millWall(x) - 10;
+      R(x, y - 2, 2, 2, x % 6 ? grassD : '#5f7f3f');
+      R(x, y, 2, 10, water);
+      R(x, y, 2, 2, frozen ? '#8cabbf' : '#1e5369');
+      R(x, y + 8, 2, 2, frozen ? '#bfdbe6' : '#305e76');
+      if (!frozen) E.water(x, y + 1, 2, 9);
+    }
+    R(196, 150, 48, 4, water); if (!frozen) E.water(196, 150, 48, 4);
+    for (let i = 0; i < 41; i++) {
+      const u = (i * 0.137 + (frozen ? 0 : T * 0.09)) % 1, x = Math.round(u * 240) - 4, y = millWall(x) - 9 + i * 3 % 7;
+      R(x, y, 4 + i % 7, 1, i % 4 ? waterL : '#f0feff');
+      if (i % 3 === 0) R(x - 2, y + 1, 4, 1, frozen ? '#91b0c0' : '#569fae');
+    }
+    for (let i = 0; i < 12; i++) {
+      const x = 8 + i * 19, y = millWall(x) - 12;
+      R(x, y - 6, 1, 7, bare ? '#8a7a4a' : '#4c7835'); R(x + 2, y - 3, 1, 4, bare ? '#8a7a4a' : '#6f9a44');
+      R(x - 2, y - 3, 2, 2, bare ? '#a79769' : '#7c9538');
+      if (i % 3 === 0) { R(x, y - 9, 2, 4, '#78422a'); R(x, y - 9, 1, 2, '#cf8949'); }
+    }
+    for (let x = 0; x < 244; x += 2) {
+      const y = millWall(x);
+      R(x, y, 2, 8, '#705744'); R(x, y, 2, 2, frozen ? '#dfe9ea' : '#dec8a0');
+      if (x % 14) R(x, y + 2, 2, 2, '#b39b77');
+      if (x % 14 !== 6) R(x, y + 5, 2, 2, '#9d8567');
+      if (x % 18 === 0) R(x, y + 6, 3, 2, bare ? '#727757' : '#78863a');
+    }
+  });
+  R(0, 171, 244, 2, 'rgba(0,0,0,.14)');
+  if (frozen || night >= 0.6) return;
+  landFaint(E, landBy(night, 0.6), () => {
+    for (let q = 0; q < 3; q++) {
+      const u = (T * 0.012 + q * 0.31) % 1;
+      const x = seated ? [182, 130, 156][q] + (Math.sin(T * 1.3 + q) > 0 ? 1 : 0) : Math.round(16 + u * 170);
+      const y = millWall(x) - 7 + q % 2 * 2 + (Math.sin(T * 2 + q) > 0.6 ? 1 : 0);
+      R(x - 5, y + 3, 15, 1, '#326378'); R(x - 6, y + 3, 6, 1, '#b7e5e0');
+      R(x, y, 7, 3, q ? '#8a6143' : '#fff1d7'); R(x - 1, y - 1, 2, 2, '#e4e3d2');
+      R(x + 1, y, 4, 2, q ? '#c9b29b' : '#dad4c9'); R(x + 5, y, 2, 1, '#f6f3e4');
+      R(x + 5, y - 3, 3, 3, q ? '#214d39' : '#fff5d7'); R(x + 7, y - 2, 1, 1, '#352820');
+      R(x + 8, y - 1, 2, 1, '#f9b53a');
+    }
+  });
+}
+
+// The hoops have a clear space between them. A paddle is fastened to
+// both, with a peg through the face of the nearer one.
+function millHoop(R, x, y, far) {
+  const dark = '#3c241c', face = far ? '#71402a' : '#a86533', lip = far ? '#91512a' : '#e09c51';
+  for (let v = -30; v <= 30; v++) {
+    const outer = Math.round(Math.sqrt(900 - v * v)), inner = Math.abs(v) > 26 ? -1 : Math.round(Math.sqrt(676 - v * v));
+    if (inner < 0) {
+      R(x - outer, y + v, outer * 2 + 1, 1, v === 30 ? dark : v <= -29 ? lip : face);
+      continue;
+    }
+    for (const d of [-1, 1]) {
+      const a = x + (d < 0 ? -outer : inner + 1), w = outer - inner;
+      R(a, y + v, w, 1, dark);
+      if (w > 2 && Math.abs(v) < 30) R(a + 1, y + v, w - 2, 1, face);
+      if (v < -9 || d < 0 && v < 18) R(a + (d < 0 ? 1 : w - 2), y + v, 1, 1, lip);
+    }
+  }
+}
+
+// The current runs to the right under the wheel. The boards have been
+// replaced one at a time. Water coming up with them falls back into the race.
+const MILL_BOARDS = ['#a96733', '#815232', '#ce9252', '#945a31', '#ac6e39', '#d49b5a', '#9d6032', '#8a542c',
+  '#c28847', '#ae6939', '#e8b469', '#845134', '#bb7938', '#99582f', '#72452c', '#c17c41'];
+function millWheel(E, frozen) {
+  const { R, T } = E, x = 236, y = 132, turn = frozen ? 0.3 : -T * 0.55, step = Math.PI / 8;
+  E.stands(163);
+  E.shut(x, 150, x + 26, 165);
+  // The iron collar of the axle is let into a block in the end wall.
+  R(252, 125, 12, 13, '#634130'); R(253, 126, 10, 10, '#90633d');
+  R(x, y - 4, 24, 7, '#38261f'); R(x, y - 3, 23, 3, '#a97342'); R(255, y - 4, 3, 7, '#474246');
+  millHoop(R, x + 5, y - 2, true);
+  for (let i = 0; i < 16; i++) {
+    const a = turn + i * step, u = Math.cos(a), v = Math.sin(a);
+    const px = x + Math.round(u * 31), py = y + Math.round(v * 31);
+    if (i % 2 === 0) {
+      const ax = x + Math.round(u * 28), ay = y + Math.round(v * 28);
+      landLimb(R, x, y, ax, ay, 4, 3, '#492919', '#492919', '#805031');
+      landLimb(R, x, y - 1, ax, ay - 1, 2, 2, i % 4 ? '#bb7841' : '#d2934c', 0, 0);
+    }
+    R(px - 2, py - 3, 10, 4, '#47271c'); R(px, py - 4, 8, 2, MILL_BOARDS[i]);
+    R(px + 1, py - 4, 6, 1, '#f0b36b'); R(px - 2, py - 2, 5, 4, '#4e2f25');
+    R(px - 2, py - 2, 5, 3, MILL_BOARDS[i]);
+    if (frozen && v < 0) R(px - 1, py - 5, 9, 2, '#e7f1f4');
+    if (!frozen && u > 0.56 && v > -0.55) {
+      const age = (Math.acos(v) - Math.PI / 4) * 1.7, drop = age % 1;
+      R(px + 3, py, 3, 1, '#62afb8');
+      if (drop > 0) R(px + 4 + Math.round(2 * drop), py + 1 + Math.round(drop * drop * 9), 1, 2, '#b9ebed');
+    }
+  }
+  millHoop(R, x, y, false);
+  for (let i = 0; i < 16; i++) {
+    const a = turn + i * step, px = x + Math.round(Math.cos(a) * 28), py = y + Math.round(Math.sin(a) * 28);
+    R(px - 1, py - 1, 3, 3, '#51301e'); R(px, py - 1, 1, 2, '#edbe77');
+  }
+  for (const [r, c] of [[7, '#41251c'], [6, '#996137'], [5, '#dd9e52'], [4, '#563524'], [3, '#908575']]) landBlob(R, x, y, r, r, c);
+  R(x - 1, y - 2, 3, 1, '#ffe5a4'); R(x - 1, y, 2, 2, '#43352e');
+  if (frozen) {
+    for (let i = 0; i < 8; i++) {
+      const u = x - 17 + i * 5, v = y + 29 - Math.round((u - x) * (u - x) / 58);
+      R(u, v, 2, 4 + i % 3, '#a7cad6'); R(u, v, 1, 5 + i % 3, '#f5fcff');
+    }
+  }
+  E.stands();
+  if (!frozen) {
+    // A fresh crest every time a paddle strikes the water.
+    for (let i = 0; i < 11; i++) {
+      const u = (-turn / step + i / 11) % 1, x0 = 201 + Math.round(u * 44);
+      R(x0, 159 + i % 3, 5, 1, i % 2 ? '#99dcdf' : '#ebfcf0');
+    }
+    for (let i = 0; i < 15; i++) {
+      const u = (-turn / step + i / 15) % 1, dx = Math.round(u * (i % 4 + 5));
+      const v = Math.round(4 * u * (1 - u) * (i % 5 + 3));
+      R(210 + (i * 7) % 35 + dx, 160 - v, 2, 1, i % 2 ? '#b7e6df' : '#faffed');
+      if (i % 3 === 0) R(213 + i * 3, 161 - (i % 2), 5, 1, '#86cbd5');
+    }
+  }
+}
+
+// The house is limewashed above a course of river stone. The red band
+// belongs to the plaster, chipped away with it in the wet by the wheel.
+function millHouse(E, sun) {
+  const { R, T, sky, wx } = E, night = sky.night, dark = '#57321e', timber = '#88512d';
+  E.shade(252, 152, 222);
+  E.stands(152, { deep: 2 });
+  R(252, 72, 222, 80, '#e4c895'); R(sun > 0 ? 453 : 252, 72, 21, 80, '#c8a674');
+  R(252, 73, 222, 6, '#b08a64'); R(252, 110, 222, 5, '#c7a572');
+  for (const x of [252, 462]) for (let i = 0; i < 10; i++) {
+    const w = i % 2 ? 8 : 12, a = x === 252 ? x : 474 - w, y = 74 + i * 7;
+    R(a, y, w, 7, '#90755c'); R(a, y, w - 1, 6, '#b59a74'); R(a, y, w - 1, 1, '#e3c998');
+  }
+  for (let i = 0; i < 66; i++) {
+    const u = wildHash(i, 1, 2302), v = wildHash(i, 2, 2303);
+    R(264 + u * 187, 79 + v * 63, 3 + i % 7, i % 3 ? 1 : 2, i % 2 ? '#eddaab' : '#d3b480');
+  }
+  for (const y of [106, 138]) {
+    R(263, y, 200, 3, '#a54b2e'); R(263, y - 2, 200, 1, '#c86b39');
+    R(263, y + 3, 200, 1, '#f3db9d');
+  }
+  R(252, 144, 222, 8, '#71594a');
+  for (let i = 0; i < 15; i++) {
+    const x = 252 + i * 15, w = Math.min(14, 474 - x);
+    R(x, 144, w, 6, i % 3 ? '#a58969' : '#b6997b'); R(x, 144, w, 1, '#dfc495');
+    R(x + 1, 146 + i % 3, 6, 1, '#91765a');
+  }
+  for (const x of [269, 316, 353, 400, 455]) {
+    R(x, 75, 4, 69, dark); R(x + 1, 77, 2, 66, timber); R(x, 77, 1, 31, '#b57840');
+  }
+  R(251, 108, 224, 5, dark); R(251, 108, 224, 2, '#a56431');
+  for (let x = 255; x < 474; x += 14) {
+    R(x, 109, 5, 5, '#593425'); R(x + 1, 109, 3, 3, timber); R(x + 1, 109, 3, 1, '#d99d5c');
+  }
+
+  // Overlapping rows of fired tiles and the dark ends of the rafters under them.
+  for (let x = 249; x < 482; x += 11) {
+    R(x, 73, 5, 5, dark); R(x + 1, 74, 3, 2, timber);
+  }
+  R(243, 67, 240, 7, dark);
+  for (let j = 0; j < 4; j++) {
+    const y = 49 + j * 6, a = 250 - 3 * j;
+    R(a, y, 2 * (363 - a), 6, '#843e25');
+    for (let x = a; x < 723 - a; x += 9) {
+      const k = Math.floor(wildHash(x, j, 2306) * 4);
+      R(x, y, 8, 5, ['#bd562b', '#ad4626', '#c46533', '#b64a29'][k]);
+      R(x, y, 2, 5, '#ee9751'); R(x + 2, y, 1, 5, '#d4763a');
+      R(x + 1, y + 5, 6, 1, '#703521');
+      if (E.snow > 0.03) {
+        const h = Math.max(0, Math.round(4 * E.snow + 1.3 * Math.sin(x * 0.096 + j * 0.53) + Math.cos(x * 0.035) - k / 2));
+        if (h) {
+          R(x, y, 9, h, '#e7edf2'); R(x, y + h - 1, 9, 1, '#b4c6d3');
+          R(x + 1, y, 5 + k, 1, '#f8fcff');
+        }
+      }
+    }
+  }
+  R(247, 46, 232, 4, '#973c21'); R(247, 46, 232, 2, '#f0a456');
+  for (let x = 249; x < 478; x += 12) R(x, 46, 1, 4, '#b8582f');
+  if (E.snow > 0.03) R(247, 45, 232, 3, 'rgba(241,245,249,' + E.snow.toFixed(2) + ')');
+  R(429, 34, 14, 17, '#7e5142'); R(430, 35, 10, 15, '#b8754b');
+  for (const y of [37, 41, 45, 49]) {
+    R(429, y, 14, 1, '#d6a673'); R(y % 8 === 1 ? 433 : 437, y - 3, 1, 3, '#764434');
+  }
+  R(427, 31, 18, 4, '#683e32'); R(427, 31, 18, 1, '#d69060');
+  R(430, 31, 12, 1, '#44271d'); E.heat(429, 19, 15, 12, 0.4);
+  for (let q = 0; q < 9; q++) {
+    const u = (T * 0.1 + q / 9) % 1, drift = u * 13 * (1 + (wx.gust || 0) * 3);
+    const x = 435 + Math.round(drift + Math.sin(u * 8 - T) * 2), y = 30 - Math.round(u * 33);
+    const w = 3 + Math.round(u * 8), c = 'rgba(244,239,221,' + ((1 - u) * 0.45).toFixed(2) + ')';
+    R(x - (w >> 1), y - 4, w, 4, c); R(x - (w >> 1) + 1, y - 5, w - 1, 1, c);
+  }
+
+  // The open door and shutters. Light gets out past the slats at dusk.
+  R(324, 115, 28, 37, dark); R(327, 117, 22, 35, '#321f1b');
+  R(328, 121, 20, 31, night > 0.45 ? '#d9913c' : '#5c3927');
+  R(330, 124, 13, 28, night > 0.45 ? '#f3bc56' : '#42271d');
+  for (const x of [327, 345]) {
+    R(x, 119, 4, 33, timber); R(x, 119, 1, 33, '#c98d52');
+    for (const y of [123, 145]) R(x, y, 4, 2, '#493331');
+  }
+  R(322, 114, 32, 4, dark); R(322, 114, 32, 1, '#d09452');
+  R(322, 152, 32, 2, '#dabc8f'); R(323, 153, 29, 1, '#8f7250');
+  if (night > 0.45) E.glow(338, 136, 16);
+  for (const [x, y, w, h] of [[280, 120, 14, 14], [384, 120, 14, 14], [404, 84, 10, 12], [440, 84, 10, 12]]) {
+    const lit = night > 0.4 && y > 100;
+    R(x - 1, y - 1, w + 2, h + 2, dark); R(x + 1, y + 1, w - 2, h - 2, lit ? '#f6b140' : '#32211d');
+    R(x + 2, y + 2, w - 4, 4, lit ? '#ffdd7b' : '#533627');
+    R(x + (w >> 1) - 1, y, 2, h, timber); R(x, y + 5, w, 1, timber);
+    R(x - 3, y + h, w + 6, 2, dark); R(x - 3, y + h, w + 6, 1, '#c69059');
+    for (const a of [x - 5, x + w + 1]) {
+      R(a, y, 4, h, '#30433a'); R(a + 1, y, 2, h - 1, '#4d8272');
+      R(a, y + 1, 4, 1, '#80a482'); R(a, y + h - 3, 4, 1, '#689277');
+    }
+    if (lit) E.glow(x + (w >> 1), y + 6, 11);
+  }
+  // A sheaf picked out on the plaster over the door.
+  R(363, 80, 27, 24, '#b2522c'); R(364, 81, 25, 22, '#f0d69f'); R(365, 82, 23, 20, '#97452c');
+  for (let i = -2; i <= 2; i++) {
+    const x = 376 + i * 4, y = 84 + Math.abs(i) * 2;
+    landLimb(R, 376 + i, 99, x, y + 3, 1, 1, '#f5b746', 0, 0);
+    R(x, y, 1, 7, '#ffd66a'); R(x - 1, y + 1, 3, 2, '#f3ad37'); R(x - 1, y + 4, 3, 1, '#ffe09c');
+  }
+  R(372, 96, 9, 2, '#55331f'); R(372, 96, 9, 1, '#f7d575');
+}
+
+// Two blue threads in the sacking, and the flour finding its way out
+// at the seams. Keep the neck where the hoist and the hands take hold.
+function millSack(E, x, y, white) {
+  const { R } = E;
+  E.sack(x, y, white ? '#f4e6c2' : '#d6ac6e');
+  R(x - 4, y - 6, 1, 5, '#977349'); R(x - 3, y - 7, 2, 6, white ? '#fff8e0' : '#ebcf94');
+  R(x - 3, y - 8, 6, 1, '#8b572c'); R(x + 1, y - 7, 1, 6, '#3c776d');
+  R(x + 3, y - 6, 1, 5, '#487571'); R(x - 2, y - 2, 3, 1, '#f8e9c4');
+}
+
+function millLoft(E, working, gone) {
+  const { R, T, wx } = E;
+  R(290, 77, 24, 30, '#66391e'); R(292, 79, 20, 27, '#301c17');
+  R(293, 81, 3, 23, '#98532e'); R(309, 81, 2, 23, '#8b4b2a');
+  R(289, 104, 26, 3, '#dca460'); R(289, 106, 26, 1, '#56331e');
+  millSack(E, 299, 104, true); millSack(E, 307, 104);
+  R(287, 67, 43, 5, '#50301e'); R(288, 68, 41, 2, '#c08249');
+  R(292, 71, 3, 13, '#804425');
+  for (let j = 0; j < 7; j++) R(294 + 3 * j, 81 - j * 2, 4, 3, '#75411f');
+  const lift = working ? (Math.sin(T * 0.45) + 1) / 2 : 0, y = Math.round(98 - lift * 16);
+  R(322, 69, 1, y - 78, '#634023'); R(323, 70, 1, y - 79, '#efbd69');
+  landBlob(R, 322, 69, 4, 4, '#563322'); landBlob(R, 322, 69, 3, 3, '#c58738');
+  const a = lift * 16 / 3;
+  R(322 + Math.round(2 * Math.cos(a)), 69 + Math.round(2 * Math.sin(a)), 1, 1, '#543323');
+  R(322, 69, 1, 1, '#fff2b4');
+  millSack(E, 322, y);
+  if (working) for (let i = 0; i < 12; i++) {
+    const u = (T * 0.46 + i / 12) % 1;
+    R(322 + (i % 5 - 2) * (1 + u) + (wx.gust || 0) * u * 11, y + u * 22, 1 + i % 2, 1, 'rgba(255,251,223,' + (0.8 * (1 - u)).toFixed(2) + ')');
+  }
+  if (!gone) { millSack(E, 362, 152); millSack(E, 372, 152); millSack(E, 367, 145, true); }
+  millSack(E, 410, 152, true);
+}
+
+// The sweepings are on the ground. A small puff of flour comes out of the
+// sack each time Varia pulls it towards her.
+function millFlour(E, sack) {
+  const { R, T } = E;
+  E.bare(() => {
+    for (const [x, y, w] of [[336, 154, 15], [411, 154, 13], [401, 167, 10], [365, 155, 11]]) {
+      R(x - w, y, w * 2, 2, '#dac9a1'); R(x - w + 3, y, w, 1, '#f1dcae');
+      for (let i = 0; i < 17; i++) {
+        const h = wildHash(x, i, 2307);
+        R(x + Math.round((h * 2 - 1) * w * 1.6), y + i % 7 - 2, 1 + i % 3, 1, i % 2 ? '#e4cfab' : '#fff1ce');
+      }
+    }
+    if (!sack) return;
+    const [x, y] = sack;
+    R(x - 8, y - 1, 17, 3, '#e0cca5'); R(x - 6, y, 9, 1, '#f9edcd');
+    const u = ((T * 1.7 - Math.asin(0.25) + Math.PI * 2) % (Math.PI * 2)) * 0.7;
+    if (u > 1) return;
+    for (let i = 0; i < 9; i++) {
+      R(x + (i - 5) * (1 + u), y - 9 - (5 + i % 4) * u, 1 + i % 3, 2, 'rgba(255,246,221,' + (0.75 * (1 - u)).toFixed(2) + ')');
+    }
+  });
+}
+
+// The mouth of the oven is sheltered from the rain. The fire stays in
+// under the arch, even when the race has frozen over.
+function millOven(E, used) {
+  const { R, T } = E, brick = '#a94e2b', dark = '#612f24';
+  E.stands(152, { deep: 2 });
+  R(480, 137, 52, 15, '#745644');
+  for (let i = 0; i < 5; i++) {
+    const w = [26, 25, 22, 18, 12][i], y = 137 - i * 4;
+    R(506 - w, y, 2 * w, 5, '#885039');
+    R(507 - w, y, 2 * w - 3, 4, i < 2 ? '#b5693e' : '#ce8050');
+    for (let x = 509 - w + (i % 2) * 4; x < 504 + w; x += 8) {
+      R(x, y, 1, 4, '#8d4c35'); R(x + 1, y, 4, 1, '#edaa6a');
+    }
+  }
+  for (const x of [481, 522]) {
+    R(x, 142, 9, 8, '#ac9072'); R(x, 142, 9, 1, '#e1bb83'); R(x + 3, 146, 6, 1, '#926c50');
+  }
+  R(490, 133, 32, 17, dark); R(493, 129, 26, 6, dark); R(498, 126, 16, 5, dark);
+  for (const d of [-1, 1]) {
+    const x = d < 0 ? 491 : 516;
+    for (let j = 0; j < 3; j++) {
+      R(x, 134 + j * 5, 5, 4, brick); R(x, 134 + j * 5, 4, 1, '#f7a257');
+    }
+    R(504 + d * 10, 130, 5, 4, '#ca6d3a'); R(504 + d * 6, 128, 5, 4, '#e08344');
+  }
+  R(503, 127, 6, 6, '#f7b45f'); R(504, 128, 4, 5, '#c0773e');
+  R(496, 136, 20, 13, '#361c19'); R(499, 133, 14, 5, '#361c19');
+  R(497, 141, 18, 8, '#802518'); R(498, 144, 16, 5, '#ff7c20');
+  for (let q = 0; q < 5; q++) {
+    const x = 499 + q * 3, h = Math.round(6 + 2 * Math.sin(T * 7 + q) + 2 * Math.sin(T * 3.7 - q)) + (q % 2 ? 3 : 0);
+    R(x, 147 - h, 3, h, '#ef4a14'); R(x + 1, 146 - h, 1, h, '#ff9728');
+    R(x, 148 - h, 2, h - 1, '#ffcd48');
+  }
+  R(497, 147, 18, 2, '#ffde69'); R(498, 147, 7, 2, '#622517'); R(507, 147, 6, 2, '#562119');
+  R(500, 148, 4, 1, '#c53919'); R(509, 147, 3, 1, '#f25419');
+  R(487, 149, 38, 3, '#663c28'); R(487, 149, 38, 1, '#e7ad68');
+  E.fire(506, 144, 18); E.heat(495, 129, 22, 18, 0.75);
+  E.glow(512, 144, 10 + Math.sin(T * 5) * Math.sin(T * 7));
+
+  // The loaves come off the middle of the board first. The boards are
+  // still white with flour when the men are eating on the wall.
+  E.stands(172);
+  R(464, 172, 64, 2, 'rgba(0,0,0,.2)');
+  for (const x of [468, 522]) {
+    R(x, 160, 3, 12, '#492b22'); R(x, 160, 1, 11, '#bd743d');
+  }
+  R(470, 163, 54, 2, '#80472a'); R(464, 156, 64, 5, '#55301f');
+  R(464, 156, 64, 1, '#f6bf72'); R(464, 157, 64, 2, '#aa5d2d');
+  R(486, 156, 21, 8, '#d6c8a3'); R(486, 156, 21, 2, '#ffefc6');
+  for (const y of [160, 162]) R(486, y, 21, 1, '#478177');
+  for (let q = 0; q < 18; q++) R(468 + q * 3, 156 + q % 2, 2, 1, '#fff2d1');
+  for (const i of used ? [0, 1, 5] : [0, 1, 2, 3, 4, 5]) millLoaf(R, 468 + i * 10, 156);
+  E.stands();
+}
+
+function millLoaf(R, x, y) {
+  R(x, y - 3, 9, 3, '#91441e'); R(x + 1, y - 5, 7, 4, '#cd6823');
+  R(x + 1, y - 4, 7, 2, '#e8912e'); R(x + 2, y - 5, 5, 1, '#ffce73');
+  for (const a of [x + 2, x + 5]) {
+    R(a, y - 4, 1, 2, '#9b4b20'); R(a + 1, y - 4, 1, 1, '#fff1bc');
+  }
+}
+
+function millGrip(p, sack) {
+  const x = Math.round(p.x);
+  return sack && !p.moving && !p.item && x > sack[0] && x - sack[0] <= 20 ? [8, x === 318 ? -15 : -17] : null;
+}
+// The cord belongs to the sack. Its end meets the dark line of her hand
+// without making the ground over the sack part of her silhouette.
+function millLoad(E, p, sack) {
+  const [x, y] = sack, hand = millGrip(p, sack);
+  millSack(E, x, y, true);
+  if (hand) landLimb(E.R, x, y - 10, Math.round(p.x) - hand[0] - 4, Math.round(p.y) + hand[1], 1, 1, '#97632d', 0, 0);
+}
+
+// The cloth in Varia's hands is the one she leaves on the fence. The
+// strings are coming out of it where the sparrows have been at them.
+function millApron(P, A, x, y, flutter) {
+  P(x, y, 12, 11, '#c7b58e'); P(x + 1 + flutter, y + 8, 10, 4, '#c7b58e');
+  A(x + 1, y, 10, 10, '#f4eed8'); A(x + 2, y, 1, 10, '#ddcead');
+  A(x + 8, y, 2, 10, '#e5d7bb'); A(x, y + 1, 12, 1, '#4b8077');
+  A(x + 2 + flutter, y + 10, 8, 1, '#518578');
+  P(x - 3, y, 3, 1, '#f4e4b8'); P(x + 12, y, 3, 1, '#f4e4b8');
+}
+
+function millWorker(E, p, varia, sack) {
+  const x = Math.round(p.x), y = Math.round(p.y), seller = p.item === 'basket', hang = p.item === 'bag';
+  const tug = varia && millGrip(p, sack);
+  const o = varia ? { long: true, up: true, tunic: '#42736c', hem: '#e6ac54', skin: '#da9d72', hair: '#683419' } :
+    { staff: 1, tunic: '#a04c35', skin: '#c9966c', hair: '#908577', beard: true };
+  o.moving = p.moving; o.walk = p.walk; o.item = hang ? undefined : p.item;
+  if (p.apron || varia) o.apron = '#f5e6bf';
+  if (tug) {
+    // When she looks at somebody her hands still have hold of the cord.
+    o.hand = tug; o.turn = p.d === 1;
+  } else if (hang) o.hand = [3, -22];
+  o.on = (P, A) => {
+    if (varia) {
+      P(-5, -36, 7, 2, '#992b21'); A(-4, -36, 5, 1, '#ff9553');
+      P(-6, -35, 2, 4, '#bc4124');
+      A(-1, -8, 5, 1, '#af7040'); A(1, -16, 2, 1, '#fff9e3');
+      A(-3, -11, 2, 1, '#f9f0cc'); A(-2, -6, 2, 1, '#fff5da');
+    }
+    if (tug) {
+      for (let i = 5; i <= 8; i++) {
+        const v = Math.round(-26 + (o.hand[1] + 26) * (i - 2) / 6);
+        P(i, v, 2, 2, '#efe6cc'); A(i, v, 1, 1, '#fff8e1');
+      }
+    }
+    if (p.item === 'sack') {
+      A(-6, -29, 1, 7, '#efcb90'); A(-4, -29, 1, 7, '#46746c'); A(-3, -24, 2, 2, '#fff6d2');
+    }
+    if (hang) millApron(P, A, 5, -22, 0);
+    if (seller) {
+      P(4, -26, 5, 3, '#b65a26'); P(5, -27, 3, 1, '#efa146');
+      A(5, -26, 3, 1, '#ffd478'); A(5, -20, 4, 1, '#6f4828');
+    }
+  };
+  E.P(x, y, tug ? -1 : p.d, o);
+}
+
 PLACE_SCENES.land_mill = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = millFacts(), SE = E.season, sun = sceneSun, bare = SE === 3, night = sky.night;
   const gust = wx.gust || 0, sway = i => Math.round(Math.sin(T * 0.7 + sceneRun('gust', T, gust) * 1.6 + i * 1.9) * (0.7 + gust * 2.2)), frozen = bare && E.snow > 0.5;
@@ -1931,8 +2343,7 @@ PLACE_SCENES.land_mill = { wild: true, draw(E) {
   if (scn) { if (scn.usedWas === false && f.used) scn.breadT = T; if (scn.kindWas === false && f.t.kind) scn.kindT = T; if (scn.openWas === true && !f.open) scn.endT = T; if (scn.suitorWas === true && (f.taken || f.sent)) scn.answerT = T; }
   if (scn) { scn.suitorWas = f.suitor; scn.usedWas = !!f.used; scn.kindWas = !!f.t.kind; scn.openWas = !!f.open; }
   const folk = millFolk(f, T), carryU = scn && scn.kindT !== undefined ? T - scn.kindT : 99, carrying = carryU < 9.5, gone = scn && scn.kindT !== undefined && carryU > 4.5, seated = !!scn && !!scn.party && f.used && !carrying && Object.values(scn.party.men).some(m => m.pose);
-  const grass = ['#7fa24a', '#8c9a46', '#8d8644', '#7d7c58'][SE], grassD = shade(grass, 0.8), grassL = shade(grass, 1.16), water = frozen ? '#9fb8c8' : '#3d6d92', waterL = frozen ? '#dfeaf2' : '#8fc3e0', waterD = frozen ? '#8aa4b6' : '#2f5878';
-  const stone = '#b5aa94', stoneD = '#8f8676', stoneL = '#d2c8b2', wood = '#7a5a34', woodD = '#5e4426', woodL = '#94703f';
+  const grass = ['#7fa24a', '#8c9a46', '#8d8644', '#7d7c58'][SE], grassD = shade(grass, 0.8), grassL = shade(grass, 1.16);
   // ---- the country: grass to the hedge, and corn land beyond the water ----
   R(0, 122, 590, 68, grass);
   for (let i = 0, x = 0; x < 590; i++) { const w = 54 + (i * 41) % 50; R(x, 122, w, 7, [['#9cae52', '#d2b95a', '#a08a4a', '#8a8062'], ['#b9c45a', '#c9b45a', '#8a6a48', '#75705a']][i % 2][SE]); R(x, 122, 1, 7, 'rgba(40,30,10,.18)'); x += w; }
@@ -1940,20 +2351,27 @@ PLACE_SCENES.land_mill = { wild: true, draw(E) {
   for (let i = 0; i < 230; i++) { const gx = (i * 97 + 13) % 588, gy = 132 + Math.round(wildHash(i, 8, 57) * 56), tall = i % 7 === 0; R(gx, gy - (tall ? 2 : 1), 1, tall ? 3 : 2, i % 3 ? grassD : grassL); }
   if (SE === 0) for (let i = 0; i < 50; i++) R((i * 131 + 40) % 240, 172 + Math.round(wildHash(i, 7, 18) * 17), 1, 1, i % 3 ? '#f4f0e0' : '#f2e08a');
   // willows, where the water comes down
-  for (const [wx2, wy, r] of [[150, 100, 22], [186, 106, 16], [96, 108, 14]]) { R(wx2 - 1, wy, 3, 122 - wy, '#4a3a26'); if (!bare) { const c = ['#7a9a4a', '#6c8c42', '#a89a40', ''][SE]; landBlob(R, wx2 + sway(wx2), wy - 2, r, Math.round(r * 0.6), c); landBlob(R, wx2 - sun * 4 + sway(wx2), wy - 6, Math.round(r * 0.6), Math.round(r * 0.3), shade(c, 1.15)); for (let q = -r + 2; q < r; q += 3) R(wx2 + q + sway(q), wy, 1, 8 + ((q * 7) & 7), shade(c, 0.86)); } else for (let q = -10; q <= 10; q += 4) landLimb(R, wx2, wy + 4, wx2 + q * 1.6, wy - 12 + Math.abs(q), 1, 1, '#4a3a26', 0, 0); }
-  // ---- the water: along the wall of the race to the wheel, under it, and away behind the house ----
-  for (let x = -38; x < 239; x += 50) E.shut(x, 150, Math.min(239, x + 50), millWall(Math.max(0, x)) + 9);      // (nobody walks in the race, on its wall or on the bank beyond it: the wall comes down a dot every fifty)
-  E.bare(() => { for (let y = 122; y < 152; y++) { const k = y - 122, cxw = 216 - k * 0.2, w = 3 + k * 0.55; R(cxw - w / 2, y, w, 1, water); if (!frozen) E.water(cxw - w / 2, y, w, 1); if (!frozen && (y + Math.floor(T * 8)) % 5 === 0) R(cxw - w / 4, y, Math.max(1, w / 3), 1, waterL); R(cxw - w / 2 - 1, y, 1, 1, stoneD); R(cxw + w / 2, y, 1, 1, stoneD); }
-  for (let x = 0; x < 244; x += 2) { const y0 = millWall(x) - 10; R(x, y0, 2, 10, water); if (!frozen) E.water(x, y0 + 1, 2, 9); R(x, y0, 2, 1, waterD); R(x, y0 - 2, 2, 2, x % 6 ? grassD : '#5f7f3f'); }
-  R(196, 150, 48, 4, water); if (!frozen) E.water(196, 150, 48, 4);
-  if (!frozen) for (let i = 0; i < 26; i++) { const u = ((i * 0.137 + T * 0.09) % 1), x = u * 240 - 4, y0 = millWall(x) - 10;      // (towards the wheel: it is the race that turns it)
-    R(x, y0 + 2 + (i * 3) % 7, 4 + (i % 3) * 2, 1, i % 4 ? waterL : '#e6f3fa'); }      // it runs in from the left, and shows it
-  for (let i = 0; i < 12; i++) { const rx = 8 + i * 19, ry = millWall(rx) - 12; R(rx, ry - 5, 1, 6, bare ? '#8a7a4a' : '#5f8a3a'); R(rx + 2, ry - 3, 1, 4, bare ? '#8a7a4a' : '#6f9a44'); if (i % 3 === 0) R(rx, ry - 7, 1, 2, '#5a4326'); }                          // reeds on the far bank
-  for (let x = 0; x < 244; x += 2) { const y0 = millWall(x); R(x, y0, 2, 8, stone); R(x, y0, 2, 1, stoneL); R(x, y0 + 7, 2, 1, stoneD); if (x % 14 === 0) R(x, y0 + 1, 1, 6, stoneD); if (x % 14 === 6) R(x, y0 + 4, 8, 1, 'rgba(60,50,30,.25)'); } });                // the wall of the race (whoever sits on it is over it, and nobody is ever behind it: it is painted as the ground is)
-  R(0, 171, 244, 2, 'rgba(0,0,0,.14)');
-  // ducks, when the water is open
-  if (!frozen && night < 0.6) landFaint(E, landBy(night, 0.6), () => { for (let q = 0; q < 3; q++) { const u = ((T * 0.012 + q * 0.31) % 1), dx = seated ? [182, 130, 156][q] + (Math.sin(T * 1.3 + q) > 0 ? 1 : 0) : Math.round(16 + u * 170),      // (carried down towards the wheel, and paddling back up out of sight. Bread on the wall: they are under it, and waiting)
-    dy = millWall(dx) - 6 + (q % 2) * 3, bob = Math.sin(T * 2 + q) > 0.6 ? 1 : 0; R(dx, dy + bob, 6, 3, q ? '#8a6a4a' : '#e8e2d2'); R(dx + 5, dy - 2 + bob, 3, 3, q ? '#3f6a3a' : '#e8e2d2'); R(dx + 8, dy - 1 + bob, 1, 1, '#e8b545'); R(dx - 3, dy + 2, 3, 1, waterL); } });
+  for (const [x, y, r] of [[150, 100, 22], [186, 106, 16], [96, 108, 14]]) {
+    R(x - 2, y, 4, 122 - y, '#594028'); R(x - 2, y, 1, 122 - y, '#907043');
+    for (let q = -2; q <= 2; q++) {
+      const u = x + q * 5, v = y - 12 + Math.abs(q) * 4;
+      landLimb(R, x, y + 9, u, v, 2, 1, '#563e28', 0, 0);
+      if (bare) {
+        landLimb(R, u, v, u + q * 2, v - 4, 1, 1, '#65492d', 0, 0);
+        R(u + q * 2, v - 4, 1, 8 + q * q, '#795e3f');
+      }
+    }
+    if (bare) continue;
+    const c = ['#719539', '#587e37', '#b48b37'][SE], dark = shade(c, 0.73), lit = shade(c, 1.28);
+    landBlob(R, x, y - 2, r, Math.round(r * 0.58), dark);
+    for (let q = -r + 2; q < r; q += 3) {
+      const u = x + q, v = y - Math.round(Math.sqrt(1 - q * q / (r * r)) * r * 0.64);
+      const h = y - v + 5 + (q * 7 & 7), tone = q % 2 ? c : dark;
+      R(u, v, 3, h - 6, tone); R(u + Math.round(sway(q) * 0.5), v + h - 7, 2, 7, tone);
+      R(u, v, 2, 5 + q % 4, lit); R(u + 1, v + 6, 1, 6, c);
+    }
+  }
+  millRace(E, frozen, grassD, bare, night, seated);
   // ---- the yard, trodden bare, and the road in ----
   E.bare(() => { for (let y = 152; y < 190; y++) { const k = (y - 152) / 38; R(244 - k * 26, y, 346 + k * 26, 1, y % 6 ? '#b8a47a' : '#ad996e'); } });
   for (let i = 0; i < 70; i++) R(232 + (i * 97) % 350, 154 + Math.round(wildHash(i, 8, 34) * 33), 3 + (i % 3), 1, i % 3 ? 'rgba(120,100,60,.3)' : 'rgba(255,244,205,.2)');
@@ -1961,21 +2379,10 @@ PLACE_SCENES.land_mill = { wild: true, draw(E) {
   if (E.snow > 0.03) { ctx.globalAlpha = 0.78 * E.snow; R(0, 122, 590, 22, '#eef3f9'); R(0, 172, 590, 18, '#eef3f9'); R(244, 152, 346, 20, '#eef3f9'); for (let x = 0; x < 244; x += 2) R(x, 144, 2, Math.max(0, millWall(x) - 156), '#eef3f9'); ctx.globalAlpha = E.snow; for (let i = 0; i < 60; i++) R((i * 97 + 13) % 580, 174 + Math.round(wildHash(i, 8, 14) * 13), 6 + (i % 4) * 4, 1, i % 3 ? 'rgba(176,196,222,.5)' : 'rgba(255,255,255,.9)'); ctx.globalAlpha = 1; }
   landAir(E, 122);
   E.wet(122);
-  // ---- the house ----
-  const wall = '#d9c9a0', wallD = '#b8a67c', roof = '#8a5a32';
-  E.shade(252, 152, 222);
-  E.stands(152, { deep: 2 });      // (it stands along the back of the yard: nobody is behind it)
-  R(252, 72, 222, 80, wall); R(252, 72, 222, 2, 'rgba(40,24,8,.25)'); R(sun > 0 ? 452 : 252, 72, 22, 80, wallD); R(252, 144, 222, 8, stone); R(252, 144, 222, 1, stoneL); for (let q = 0; q < 222; q += 16) R(252 + q + 7, 145, 1, 7, stoneD);
-  for (let i = 0; i < 40; i++) { const u = wildHash(i, 1, 2302), v = wildHash(i, 2, 2303); R(256 + u * 210, 76 + v * 64, 4 + (i % 4) * 3, 1, i % 2 ? 'rgba(255,248,224,.3)' : 'rgba(120,96,56,.16)'); }                                                        // the plaster, patched
-  R(252, 108, 222, 2, woodD);                                                                                                                                // the beam of the upper floor
-  R(244, 52, 238, 20, roof); for (let r = 0; r < 4; r++) { R(244, 52 + r * 5, 238, 1, shade(roof, 1.25)); for (let q = (r % 2) * 4; q < 238; q += 8) R(244 + q, 53 + r * 5, 1, 4, shade(roof, 0.78)); } R(244, 71, 238, 2, shade(roof, 0.6)); R(240, 50, 246, 3, shade(roof, 1.1));
-  R(430, 34, 12, 18, stone); R(430, 34, 12, 2, stoneL); R(439, 34, 3, 18, stoneD); R(428, 32, 16, 3, stoneD);                                              // the chimney of the oven
-  for (let q = 0; q < 7; q++) { const u = (T * 0.1 + q * 0.143) % 1; ctx.globalAlpha = 0.5 * (1 - u); R(434 + Math.round(u * 16 * (1 + gust * 3) + Math.sin(u * 6 + q) * 3), 30 - Math.round(u * 30), 3 + Math.round(u * 5), 3, '#e8e2d8'); } ctx.globalAlpha = 1;
-  R(326, 116, 24, 36, woodD); R(328, 118, 20, 34, '#2a1c14'); R(326, 116, 24, 2, woodL); R(322, 152, 32, 2, stoneL); if (night > 0.45) { ctx.globalAlpha = 0.55; R(330, 120, 16, 32, '#f0c060'); ctx.globalAlpha = 1; E.glow(338, 136, 16); }                                        // the door, standing open
-  for (const wx2 of [280, 384]) { R(wx2, 120, 14, 14, woodD); R(wx2 + 2, 122, 10, 10, night > 0.4 ? '#f5c04a' : '#3a2a1c'); R(wx2 + 6, 122, 1, 10, woodD); }
-  R(292, 78, 20, 26, woodD); R(294, 80, 16, 24, '#2a1c14'); R(300, 70, 3, 10, woodD); R(288, 68, 40, 3, woodD); { const hands = f.home || f.stayed || f.taken || (f.open && f.t.step === 1), hk = hands ? (Math.sin(T * 0.45) + 1) / 2 : 0, hy = Math.round(98 - hk * 16); R(322, 71, 1, hy - 81, '#c9b48a'); E.sack(322, hy); }      // the door of the loft, the hoist over it, and a sack on its way up
-  for (const wx2 of [404, 448]) { R(wx2, 84, 10, 12, woodD); R(wx2 + 2, 86, 6, 8, '#3a2a1c'); }
-  if (!gone) { E.sack(362, 152); E.sack(372, 152); E.sack(367, 145); } E.sack(410, 152, '#d8cfc0');
+  // The cat sleeps on the last sack up, or on the step when they are gone.
+  millFlour(E, folk.sack);
+  millHouse(E, sun);
+  millLoft(E, f.home || f.stayed || f.taken || (f.open && f.t.step === 1), gone);
   { const cx = gone ? 356 : 367, cy = gone ? 152 : 135, up = nearTo(cx, 172, 70) || carrying;      // the mill cat: asleep on the sacks, and sitting up to look when anybody comes near (or on the step, when its sacks have been taken from under it)
     E.animal('cat', cx, cy, me && me.x < cx ? -1 : 1, { c: '#e8e2d2', seed: 2, lie: !up, eyes: night > 0.4 ? '#c8f060' : null }); }
   E.stands();
@@ -1986,30 +2393,32 @@ PLACE_SCENES.land_mill = { wild: true, draw(E) {
     [[398, 168, 300, 50], [408, 172, 336, 50], [416, 166, 372, 50], [424, 171, 318, 50], [404, 176, 392, 50]].forEach(([sx, sy, tx, ty], i) => { const fly = a > 0 && a < 1, x = Math.round(sx + (tx - sx) * a + (fly ? Math.sin(a * 7 + i) * 6 : 0)), y = Math.round(sy + (ty - sy) * a - (fly ? Math.sin(a * Math.PI) * 10 : 0)), wg = Math.sin(T * 26 + i) > 0 ? 1 : 0, hop = !fly && Math.sin(T * 6 + i * 2.1) > 0.6 ? 1 : 0;
       if (fly) { R(x, y, 3, 1, '#7a5a3a'); R(x - 2, y - wg, 2, 1, '#5a4326'); R(x + 3, y - wg, 2, 1, '#5a4326'); } else { R(x, y - 2 - (a ? 0 : hop), 3, 2, '#8a6a4a'); R(x + (i % 2 ? 3 : -1), y - 2 + (a ? 0 : hop), 1, 1, '#3a2a1c'); R(x + 1, y - 3 - (a ? 0 : hop), 1, 1, '#5a4326'); } });
     for (let i = 0; i < 9; i++) R(396 + (i * 7) % 30, 166 + (i * 5) % 11, 1, 1, '#e8d8a0'); });      // (the grain)
-  // the oven, built on to the end of it, and the board the bread is sold from
-  E.stands(152, { deep: 2 }); landBlob(R, 506, 138, 26, 16, stone); R(480, 138, 52, 14, stone); landBlob(R, 500, 132, 16, 8, stoneL); R(480, 150, 52, 2, stoneD); landBlob(R, 506, 142, 9, 8, '#2a1c14');
-  { const k = 0.8 + 0.2 * Math.sin(T * 7) * Math.sin(T * 4.1); ctx.globalAlpha = k; landBlob(R, 506, 145, 7, 5, '#e8762a'); landBlob(R, 506, 146, 4, 3, '#f5c04a'); ctx.globalAlpha = 1; E.fire(506, 144, 18); }
-  E.stands(172); R(468, 160, 3, 12, woodD); R(522, 160, 3, 12, woodD); R(464, 156, 64, 4, wood); R(464, 156, 64, 1, woodL); R(464, 172, 64, 2, 'rgba(0,0,0,.18)');
-  for (let q = 0; q < (f.used ? 3 : 6); q++) { R(468 + q * 9, 152, 7, 4, '#c08a44'); R(468 + q * 9, 152, 7, 1, '#e0b060'); R(470 + q * 9, 153, 1, 2, '#8a5a24'); }      // loaves
+  millOven(E, f.used);
   // the fence, at the corner of the yard: and on it, if the miller is not coming back, his apron
-  E.stands(154, { deep: 4 }); for (let q = 0; q < 5; q++) R(544 + q * 11, 136, 2, 18, woodD); R(540, 140, 50, 2, wood); R(540, 148, 50, 2, wood);
-  if (f.stayed && folk.apron) { const fl = Math.sin(T * 2) > 0.6 ? 1 : 0; R(552, 140, 12, 12 + fl, '#f1ead8'); R(552, 140, 12, 1, '#d8d2c0'); R(552, 141, 2, 11 + fl, '#d8d2c0'); R(550, 140, 2, 1, '#c9b48a'); R(564, 140, 3, 1, '#c9b48a'); if (night < 0.4 && !bare) landFaint(E, landBy(night, 0.4), () => { { const hop = Math.sin(T * 5) > 0.5 ? 1 : 0; R(570, 137 - hop, 3, 2, '#8a6a4a'); R(572, 136 - hop, 2, 2, '#6a4a2a'); } }); }
+  E.stands(154, { deep: 4 });
+  for (let q = 0; q < 5; q++) {
+    R(544 + q * 11, 136, 2, 18, '#643b26'); R(544 + q * 11, 135, 1, 18, '#b37940');
+  }
+  for (const y of [140, 148]) {
+    R(540, y, 50, 2, '#71412a'); R(540, y, 50, 1, '#b57943');
+  }
+  if (f.stayed && folk.apron) {
+    millApron(R, R, 552, 140, Math.sin(T * 2) > 0.6 ? 1 : 0);
+    if (night < 0.4 && !bare) landFaint(E, landBy(night, 0.4), () => {
+      const hop = Math.sin(T * 5) > 0.5 ? 1 : 0;
+      R(570, 137 - hop, 4, 3, '#734426'); R(571, 137 - hop, 2, 1, '#d9a357');
+      R(569, 136 - hop, 2, 2, '#51301d'); R(568, 137 - hop, 1, 1, '#dc9b37');
+      R(567, 138 - hop, 1, 3, '#e7d6b1');
+    });
+  }
   E.stands();
-  // ---- the wheel ----
-  { const cx = 236, cy = 132, r = 30, a0 = frozen ? 0.3 : -T * 0.55; E.stands(cy + r + 1); E.shut(cx, 150, cx + 26, cy + r + 3);      // (it turns in the race, against the end of the house: nobody stands under it, or behind it)
-    R(cx - 2, cy - 2, 22, 4, woodD);                                                                                                                         // the axle, into the wall
-    for (let q = 0; q < 8; q++) { const a = a0 + q * Math.PI / 4; landLimb(R, cx, cy, cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2, 2, q % 2 ? wood : woodD, 0, 0); }
-    for (let a = 0; a < Math.PI * 2; a += 0.035) { R(Math.round(cx + Math.cos(a) * r) - 1, Math.round(cy + Math.sin(a) * r) - 1, 2, 2, wood); R(Math.round(cx + Math.cos(a) * (r - 6)), Math.round(cy + Math.sin(a) * (r - 6)), 1, 1, woodD); }
-    for (let q = 0; q < 16; q++) { const a = a0 + q * Math.PI / 8, px = Math.round(cx + Math.cos(a) * (r + 1)), py = Math.round(cy + Math.sin(a) * (r + 1)); R(px - 2, py - 2, 5, 4, q % 5 === 0 ? '#b89a5a' : woodL); R(px - 2, py + 1, 5, 1, woodD); if (!frozen && Math.cos(a) > 0.2 && Math.sin(a) < 0.6) R(px - 1, py + 3, 1, 3 + (q % 3), waterL); }      // the paddles, and what they lift
-    R(cx - 3, cy - 3, 7, 7, woodD); R(cx - 2, cy - 2, 4, 4, '#c9a763');
-    if (!frozen) for (let q = 0; q < 8; q++) { const u = (T * 1.4 + q * 0.125) % 1; R(cx - 22 + q * 6 + u * 4, 160 - Math.sin(u * Math.PI) * 5, 2, 1, '#e6f3fa'); }      // white water under it
-    if (frozen) for (let q = 0; q < 6; q++) R(cx - 16 + q * 6, cy + r - 2, 1, 4 + (q % 3) * 2, '#dfeaf2'); E.stands(); }                                                                    // (or ice on it)
+  millWheel(E, frozen);
 
   // ---- whoever is here ----
-  const people = [], varia = { tunic: '#d8cfc0', skin: '#d6a47a', hair: '#6a4a2a' }, gnaeus = { tunic: '#b8a888', skin: '#c9966c', hair: '#8a8a8a' };
-  const body = (p, look) => { const x = Math.round(p.x), y = Math.round(p.y); people.push([y, () => E.P(x, y, p.d, Object.assign({ staff: 1, moving: p.moving, walk: p.walk }, p.apron ? { apron: p.apron } : {}, p.item ? { item: p.item } : {}, look))]); };
-  body(folk.V, varia); if (folk.Gn) body(folk.Gn, gnaeus);      // Varia, and Gnaeus if he is here: wherever they have got to (millFolk)
-  if (folk.sack) people.push([folk.sack[1] + 0.5, () => { E.sack(folk.sack[0], folk.sack[1], '#d8cfc0'); R(folk.sack[0] + 4, folk.sack[1] - 6, Math.max(2, Math.round(folk.V.x) - folk.sack[0] - 8), 1, '#d8cfc0'); }]);      // and the sack she cannot shift
+  const people = [];
+  people.push([Math.round(folk.V.y), () => millWorker(E, folk.V, true, folk.sack)]);
+  if (folk.Gn) people.push([Math.round(folk.Gn.y), () => millWorker(E, folk.Gn, false, null)]);
+  if (folk.sack) people.push([folk.sack[1] + 0.5, () => millLoad(E, folk.V, folk.sack)]);
   people.push([166, sparrows, { open: true }]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fetch') people.push([174, () => { E.crate(396, 174, 14, 9); E.crate(412, 174, 12, 12); R(400, 163, 6, 2, '#f2ecd8'); }]);      // what is to be searched: whatever was left in the yard

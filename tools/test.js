@@ -14032,6 +14032,87 @@ test('The sacred grove: the gift leaves silver, smoke and a prayer, and both lam
   } finally { groveCloth = cloth; groveStone = stone; }
 }));
 
+test('The mill: sixteen paddles turn with the current and the wheel and race stop together in a hard frost', () => drawingGame()(function () {
+  const wheel = (T, frozen) => {
+    const dots = [], water = [], boards = [];
+    const E = { T, R: (...r) => dots.push(r), water: (...r) => water.push(r), bare: fn => fn(), shut() {}, stands() {} };
+    millRace(E, frozen, '#485532', frozen, 1, false);
+    const race = dots.length;
+    millWheel(E, frozen);
+    for (const [x, y, w, h, c] of dots.slice(race)) {
+      if (w === 8 && h === 2 && MILL_BOARDS.includes(c)) boards.push([x - 236, y + 4 - 132, c]);
+    }
+    assert(boards.length === 16);
+    boards.forEach(([x, y, c], i) => {
+      assert(c === MILL_BOARDS[i] && Math.abs(Math.hypot(x, y) - 31) < 0.75);
+      const [a, b] = boards[(i + 8) % 16];
+      assert(!Math.round(x + a) && !Math.round(y + b));
+    });
+    assert(frozen ? !water.length : water.some(([x, y, w]) => x === 196 && w === 48));
+    assert(dots.some(r => r[4] === '#faffed') === !frozen);
+    return { boards, dots: JSON.stringify(dots) };
+  };
+  const a = wheel(0, false), b = wheel(0.3, false);
+  assert(a.boards[4][0] === 0 && b.boards[4][0] > 0 && b.boards[0][1] < 0);
+  for (let i = 1; i <= 24; i++) wheel(i / 2, false);
+  assert(wheel(0, true).dots === wheel(3.8, true).dots);
+}));
+
+test('The mill: the fire stays in, the board empties from the middle and the pulley keeps hold of its sack', () => drawingGame()(function () {
+  const paint = (T, used, working) => {
+    const dots = [], lights = [], sacks = [];
+    const E = { T, wx: {}, R: (...r) => dots.push(r), stands() {}, heat() {}, glow() {},
+      fire: (...r) => lights.push(r), sack: (...r) => sacks.push(r) };
+    millOven(E, used);
+    millLoft(E, working, false);
+    assert(lights.length === 1 && lights[0][0] === 506);
+    const bread = dots.filter(r => r[4] === '#91441e').map(r => r[0]);
+    assert(bread.join() === (used ? '468,478,518' : '468,478,488,498,508,518'));
+    const height = sacks.find(r => r[0] === 322)[1];
+    const rope = dots.find(r => r[4] === '#634023');
+    assert(rope[0] === 322 && rope[1] + rope[3] === height - 9);
+    return height;
+  };
+  for (const used of [false, true]) {
+    assert(paint(1, used, false) === 98);
+    assert(paint(Math.PI / 0.9, used, true) === 82);
+    assert(paint(Math.PI / 0.3, used, true) === 98);
+  }
+}));
+
+test('The mill: Varia keeps hold of the cord and the apron and the work change hands with the two stories', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const M = wildMap();
+  prov.scene = { name: MILL.name, t0: 0, told: null };
+  M.tales = { miller: { step: 0 } };
+  for (const T of [0, 1]) {
+    const { V, sack } = millFolk(millFacts(), T);
+    const cord = [];
+    millLoad({ sack() {}, R(x, y, w, h, c) { if (c === '#97632d') cord.push([x, y]); } }, V, sack);
+    assert(cord[0][0] === sack[0] && cord[0][1] === sack[1] - 10);
+    millWorker({ P(x, y, d, o) {
+      assert(o.long && o.hand && d === -1);
+      const end = cord[cord.length - 1];
+      assert(end[0] === x - o.hand[0] - 4 && end[1] === y + o.hand[1]);
+    } }, V, true, sack);
+  }
+  M.tales.miller.step = 1;
+  assert(millFolk(millFacts(), 1).V.item === 'sack');
+  M.tales.miller = { step: 2, end: 'home', done: G.day };
+  assert(millFolk(millFacts(), 1).Gn.item === 'basket');
+  M.tales.miller.end = 'widowed';
+  prov.scene.endT = 0;
+  const a = millFolk(millFacts(), 4.3), b = millFolk(millFacts(), 4.8);
+  assert(a.V.item === 'bag' && !a.apron && !b.V.item && b.apron);
+  delete prov.scene.endT;
+  M.tales.widower = { step: 3, done: G.day, end: 'taken' };
+  const c = millFolk(millFacts(), 1);
+  assert(c.Gn.item === 'sack' && c.V.item === 'basket' && !c.apron);
+  M.tales.widower.end = 'smith';
+  const d = millFolk(millFacts(), 1);
+  assert(!d.Gn && d.apron && d.V.item === 'basket');
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
