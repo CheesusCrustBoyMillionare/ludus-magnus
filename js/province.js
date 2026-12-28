@@ -9723,6 +9723,103 @@ function provRoadHerdsman(row, C, R, man, gait) {
   });
 }
 
+// Tied curtains on the open side. From behind, the folds of the closed
+// curtain and the gold clasp. The passenger lies back against the cushion.
+function provLitter(R, x, y, face, cloth, rise) {
+  const side = face === 'left' || face === 'right', half = side ? 8 : 5;
+  const light = hexShade(cloth, 1.36), dark = hexShade(cloth, 0.61), gold = '#f5b845', shine = '#fff09a';
+  const post = '#572917', rim = '#a45a29', skin = '#edb17e', hair = '#391d17', eye = '#20151c';
+  const seat = side ? y : y + 5;      // leave the far man his feet when seen end on
+  const B = (a, b, w, h, c) => R(x + (face === 'left' ? 1 - a - w : a), seat + b - rise, w, h, c);
+  R(x - half, side ? y : y + 2, 2 * half + 1, 2, 'rgba(0,0,0,.21)');
+  B(-half, -17, 2 * half + 1, 11, post);
+  B(1 - half, -17, 2 * half - 1, 9, '#3a1c25');
+  if (face === 'up') {
+    B(-4, -17, 9, 9, cloth);
+    for (const a of [-3, 0, 3]) { B(a, -17, 1, 8, dark); B(a + 1, -17, 1, 7, light); }
+    B(-4, -10, 9, 1, gold); B(-1, -14, 3, 1, gold); B(0, -15, 1, 3, shine);
+  } else {
+    B(1 - half, -10, 2 * half - 1, 2, '#a22922'); B(1 - half, -10, 2 * half - 1, 1, '#ee703c');
+    if (side) {
+      B(-5, -12, 3, 3, '#ca6734'); B(-4, -12, 4, 3, '#fff1cf');
+      B(-2, -11, 7, 2, '#d1b285'); B(1, -12, 3, 2, '#fff1cf'); B(4, -10, 2, 1, skin);
+      B(-4, -16, 4, 4, hair); B(-3, -15, 3, 3, skin); B(-1, -14, 1, 1, eye);
+      B(-4, -16, 3, 1, gold); B(-1, -12, 1, 2, cloth); B(0, -11, 2, 1, skin);
+    } else {
+      B(-2, -12, 5, 3, '#fff1cf'); B(1, -12, 1, 3, cloth);
+      B(-2, -16, 5, 4, hair); B(-1, -15, 3, 3, skin); B(-1, -16, 3, 1, gold);
+      for (const a of [-1, 1]) B(a, -14, 1, 1, eye);
+    }
+    for (const s of [-1, 1]) {
+      const a = s * (half - 1);
+      B(a, -17, 1, 9, cloth); B(a - s, -17, 1, 3, light); B(a - s, -11, 1, 3, dark);
+      B(a, -13, 1, 1, gold); B(a - s, -12, 1, 1, shine);
+    }
+  }
+  B(-half, -8, 2 * half + 1, 1, rim);
+  for (const s of [-1, 1]) {
+    B(s * half, -9, 1, 3, gold); B(s * half, -21, 1, 2, gold); B(s * half, -21, 1, 1, shine);
+  }
+  B(2 - half, -21, 2 * half - 3, 1, dark); B(-2, -22, 5, 1, gold); B(-half, -20, 2 * half + 1, 3, cloth);
+  B(1 - half, -20, 2 * half - 1, 1, light); B(-1, -20, 3, 2, gold); B(0, -19, 1, 1, shine); B(-half - 1, -18, 2 * half + 3, 1, dark);
+  for (let a = -half; a <= half; a += 2) B(a, -17, 1, 1, gold);
+}
+
+// The two men under the poles take the bend together. They stand on a
+// straight line through the couch, while the servant follows the road.
+// With a height of twenty, rowFar gives each bearer seventeen dots
+// along the road even on a slant. Leave room for the width of the roof.
+function litterLine(C) {
+  const side = C.face === 'left' || C.face === 'right';
+  const a = C.along(-FACE_REACH), b = C.along(FACE_REACH), mid = C.along(0);
+  const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+  const hx = side ? C.dir * 14 : 16 * dx / len, hy = side ? 15 * dy / len : C.face === 'up' ? -17 : 17;
+  return off => off < -17 ? C.along(off) : { x: mid.x + hx * off / 17, y: mid.y + hy * off / 17 };
+}
+
+function provRoadLitter(row, C, R, hv, man) {
+  const { x, y, face, dir: d } = C, side = face === 'left' || face === 'right';
+  const cloth = ['#a13271', '#b52b23', '#336cc0', '#d99620'][Math.floor(hv(3) * 4)];
+  const step = C.moving ? Math.floor(wentOf(C) / 2.75) & 3 : -1, rise = step > 0 ? step & 1 : 0;
+  const walk = (step + 0.25) * 1.5708, rail = y - 7 - rise;
+  const servant = (ox, facing, tunic) => {
+    man(ox, 0, tunic, '#391f16', { town: true, face: facing, walk, stripe: cloth, hood: null });
+    if (!prov.rainy) return;
+    // Keep the edge of the hood behind the eye at the scale of the map.
+    const X = x + ox, Y = y - 16 - rise, fold = hexShade(cloth, 0.66);
+    R(X - 3, Y, 7, 2, cloth); R(X - 2, Y, 5, 1, hexShade(cloth, 1.28));
+    if (facing !== 'left') R(X - 3, Y + 2, 2, 4, fold);
+    if (facing !== 'right') R(X + 2, Y + 2, 2, 4, fold);
+    if (facing === 'up') R(X - 2, Y + 2, 5, 4, cloth);
+  };
+  row.part(0, () => provLitter(R, x, y, face, cloth, rise), 20);
+  for (const off of [-17, 17]) {
+    const ox = d * off;
+    for (const end of (side ? [0] : [-3, 3])) {
+      const start = side ? Math.sign(ox) * 7 : end;
+      row.link(0, x + start, rail, off, x + ox + end, rail, '#64301b');
+      if (side) row.link(0, x + start, rail + 1, off, x + ox, rail + 1, '#ad6632');
+    }
+    row.part(off, () => {
+      servant(ox, face, '#8b3426');
+      const X = x + ox, Y = y - 10 - rise;
+      if (side) {
+        R(X - 5, Y, 11, 2, '#64301b'); R(X - 5, Y, 11, 1, '#cf8c43');
+        R(X + d * 2 - 1, Y, 2, 3, '#edb17e');
+      } else for (const s of [-1, 1]) {
+        R(X + s * 4 - 1, Y, 2, 3, '#64301b'); R(X + s * 4 - 1, Y, 2, 1, '#cf8c43');
+        R(X + s * 4 - 1, Y + 2, 2, 1, '#edb17e');
+      }
+    }, 20);
+  }
+  if (hv(4) > 0.5) row.part(-34, q => {
+    const sx = x - 34 * d + q.tx, sy = y + q.ty;
+    if (!wildSeen(sx, sy) || inTownWalls(sx, sy)) return;
+    const p = C.along(q.far - FACE_REACH), r = C.along(q.far + FACE_REACH);
+    servant(-34 * d, travelFace(r.x - p.x, r.y - p.y), '#f4e7c3');
+  }, 20);
+}
+
 function drawTraffic(ctx, T, R, inView) {
   const occ = provOccasion();
   (prov.ways || []).forEach((way, wi) => {
@@ -9730,12 +9827,12 @@ function drawTraffic(ctx, T, R, inView) {
       const speed = TRAVEL_SPEED[kind] || 1.4;      // road tiles a second
       if (feast) { const W = lineOf(way), P = occasionAt(W, T, speed * 10, occ.phase), lead = wayOn(W, Math.max(0, Math.min(W.total, P.d))); if (inView(lead.x, lead.y, 190)) drawOccasion(ctx, T, R, W, P, kind, occ.seed, inView); continue; }
       const C = giveWay(shuttleAt(lineOf(way), T, speed * 10, TRAVEL_HALT, hv(2))), x = C.x, y = C.y;      // up the road and down it, with a halt at each end
-      if (!inView(x, y, kind === 'herdsman' ? 72 : kind === 'soldiers' ? 64 : kind === 'merchant' ? 36 : 30) || !wildSeen(x, y) || inTownWalls(x, y)) continue;
+      if (!inView(x, y, kind === 'herdsman' ? 72 : kind === 'soldiers' ? 64 : kind === 'litter' ? 48 : kind === 'merchant' ? 36 : 30) || !wildSeen(x, y) || inTownWalls(x, y)) continue;
       const lead = provAt(x, y, 8);
       const gk = gateEnter(ctx, x, y); if (gk < 0) continue;      // in at the gate, or coming out of it
       if (!gk) lead.lamp = 10;      // a lantern, for the road after dusk
       const face = C.face, d = C.dir, walk = T * 9 + j * 3, gait = gaitOf(C), step = gait >= 0 && (gait & 1) ? 1 : 0, roll = rollOf(C);
-      const row = rowOf(ctx, d, face, C.along);
+      const row = rowOf(ctx, d, face, kind === 'litter' ? litterLine(C) : C.along);
       const man = (ox, oy, tunic, hair, extra) => provMan(ctx, x + ox, y + oy, Object.assign({ face, t: T, walk: walk + ox, moving: C.moving, tunic, hair: hair || '#3a2a1c', hood: prov.rainy ? shade(tunic, 0.62) : null }, extra));
       const beast = (bx, by, c, big) => roadBeast(R, bx, by, c, big, d, face, gait);
       if (kind === 'cart') provRoadCart(row, C, R, hv, man, gait, roll);
@@ -9746,30 +9843,7 @@ function drawTraffic(ctx, T, R, inView) {
       else if (kind === 'soldiers') provRoadSoldiers(row, C, R, hv, man);
       else if (kind === 'merchant') provRoadMerchant(row, C, R, hv, man, gait);
       else if (kind === 'rider') provRoadRider(ctx, C, hv, T);
-      else if (kind === 'litter') {            // somebody of account, carried: a couch under a canopy on four posts, on two poles, a bearer before and one behind
-        const lc = ['#8a2a6a', '#a8261c', '#2f6db8', '#c9a21e'][Math.floor(hv(3) * 4)], lcL = shade(lc, 1.25), lcD = shade(lc, 0.78), wood = '#6b4f2c', woodL = '#8a6a3a', gilt = '#e3b04a', vert = face === 'up' || face === 'down';
-        row.part(12, () => man(d * 12, 0, '#8a6a4a'), 20); row.part(-12, () => man(-d * 12, 0, '#8a6a4a'), 20);
-        for (const o of [-12, 12]) for (const s of [-4, 4]) row.link(0, x + s, y - 9, o, x + d * o + s, y - 9, wood);      // the poles: one to each shoulder
-        row.part(0, () => {
-          if (!vert) {                             // from the side: open, with the curtain tied back at the rear post, and whoever it is lying along it on an elbow
-            R(x - 6, y + 1, 13, 1, 'rgba(0,0,0,.2)');
-            R(x - 7, y - 16, 1, 7, wood); R(x + 7, y - 16, 1, 7, wood);
-            R(x - 8, y - 10, 17, 2, wood); R(x - 8, y - 10, 17, 1, woodL);
-            R(x - 6, y - 11, 13, 1, lcL);                                                              // the cushions
-            R(x - d * 3 - 3, y - 13, 7, 2, '#f1ead8'); R(x + d * 3 - 1, y - 15, 2, 2, '#d9a57c'); R(x + d * 3 - 1, y - 16, 2, 1, '#3a2a1c'); R(x + d * 2 - 1, y - 13, 2, 1, '#d9a57c');      // the one carried: gown, head, a hand
-            R(x - d * 6 - 1, y - 16, 2, 6, lcD); R(x - d * 6 - 1, y - 13, 2, 1, gilt);                 // the curtain, tied
-            R(x - 8, y - 18, 17, 2, lc); R(x - 8, y - 18, 17, 1, lcL); for (let q = -7; q <= 7; q += 2) R(x + q, y - 16, 1, 1, gilt);      // the canopy and its fringe
-          } else {                                 // end on: narrow. Coming toward you it is open and its rider looks out; going away its curtain is down
-            R(x - 4, y + 1, 9, 1, 'rgba(0,0,0,.2)');
-            R(x - 5, y - 10, 11, 2, wood); R(x - 5, y - 10, 11, 1, woodL);
-            if (face === 'down') { R(x - 4, y - 16, 9, 6, shade(lc, 0.45)); R(x - 2, y - 12, 5, 2, '#f1ead8'); R(x - 1, y - 15, 3, 3, '#d9a57c'); R(x - 1, y - 16, 3, 1, '#3a2a1c'); R(x - 1, y - 14, 1, 1, '#1c1310'); R(x + 1, y - 14, 1, 1, '#1c1310'); R(x - 4, y - 16, 1, 6, lcD); R(x + 4, y - 16, 1, 6, lcD); }
-            else { R(x - 4, y - 16, 9, 6, lc); for (const q of [-2, 1, 3]) R(x + q, y - 16, 1, 6, lcD); R(x - 4, y - 11, 9, 1, gilt); }
-            R(x - 5, y - 16, 1, 7, wood); R(x + 5, y - 16, 1, 7, wood);
-            R(x - 6, y - 18, 13, 2, lc); R(x - 6, y - 18, 13, 1, lcL); for (let q = -5; q <= 5; q += 2) R(x + q, y - 16, 1, 1, gilt);
-          }
-        }, 18);
-        if (hv(4) > 0.5) row.part(-22, () => man(-d * 22, 2, '#e8e2d2'), 20);      // and sometimes a servant walking behind
-      }
+      else if (kind === 'litter') provRoadLitter(row, C, R, hv, man);
       else if (kind === 'mules') { for (let q = 0, n2 = 2 + Math.floor(hv(3) * 2); q < n2; q++) { const mx = x - d * (10 + q * 11); row.part(-(10 + q * 11), () => { beast(mx, y + (q % 2), ['#9a8a72', '#6f5a48', '#b8a888'][q % 3]); R(mx - 3, y - 9 + (q % 2), 7, 4, ['#b93a2e', '#c9b25a', '#5a6a4a', '#8a6a3a'][Math.floor(hv(5 + q) * 4)]); R(mx - 3, y - 9 + (q % 2), 7, 1, '#3a2a1c'); }, 13); } row.part(0, () => man(0, 0, hv(4) > 0.5 ? '#6a5a3a' : '#7a4a3a'), 20); }      // a string of pack mules
       else if (kind === 'woodman') { man(0, 0, '#6a5a3a', hv(3) > 0.5 ? '#8a8a8a' : '#3a2a1c'); R(x - d * 4 - 1, y - 17, 4, 7, '#6b4f2c'); R(x - d * 4 - 2, y - 18, 6, 1, '#8a6a3a'); R(x - d * 4, y - 16, 1, 6, '#8a6a3a'); R(x - d * 4 - 1, y - 14, 4, 1, '#c8b890'); if (hv(4) > 0.5) { R(x + d * 5, y - 9, 1, 6, '#6b4f2c'); R(x + d * 5, y - 10, 2, 2, '#b8c0c8'); } }      // a man under a load of sticks
       else if (kind === 'oxwagon') { const wx = x - d * 20, load = hv(3); row.link(-20, wx + d * 8, y - 4, -6, x - d * 10, y - 4, '#5e4426'); row.part(-20, () => { R(wx - 9, y + 1, 19, 2, 'rgba(0,0,0,.25)'); R(wx - 8, y - 6, 16, 5, '#7a5a34'); R(wx - 8, y - 7, 16, 1, '#a8834a'); if (load > 0.6) { R(wx - 6, y - 12, 12, 5, '#d8d2c0'); R(wx - 6, y - 12, 12, 1, '#f0ece0'); R(wx + 4, y - 12, 2, 5, '#b8b0a0'); } else if (load > 0.3) for (let q = 0; q < 3; q++) { R(wx - 6 + q * 4, y - 11, 3, 4, '#8a5a34'); R(wx - 6 + q * 4, y - 10, 3, 1, '#3a2a1c'); } else { R(wx - 7, y - 11, 14, 4, '#d9c070'); R(wx - 5, y - 12, 10, 1, '#e6d088'); } for (const o of [-6, 3]) cartWheel(R, wx + o, y - 2, roll + (o > 0 ? 1 : 0), d); }, 16); row.part(-6, () => beast(x - d * 6, y, '#e8e2d2', true), 12); row.part(4, () => beast(x + d * 4, y + 1, hv(4) > 0.5 ? '#8a6a4a' : '#d8d0b8', true), 12); row.part(12, () => man(d * 12, 1, '#7a6a4a'), 20); }      // oxen, and a wagon of stone, wine or hay
