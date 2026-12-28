@@ -11775,69 +11775,415 @@ LAND_SCENES[STILTS.name] = { key: 'land_stilts', facts: stiltsFacts,
     out.push(landWayOut());
     return out;
   } };
+// Beyond the mist the alders are pale. The two nearest willows frame the huts, with
+// their switches hanging low enough to trail in the water when the wind drops.
+const STILT_HUTS = [[196, 134], [290, 122], [378, 138]];
+const STILT_LEAF = [
+  ['#304b38', '#466740', '#789444'], ['#293f34', '#42613a', '#708742'],
+  ['#4d432e', '#80652d', '#b08a3b'], ['#454745', '#686966', '#969286']
+];
+function stiltShore(R, season, sun, snow) {
+  const winter = season === 3, leaf = STILT_LEAF[season], white = c => landWhite({ snow }, c);
+  landCarr({ R, season }, 4001);
+  for (let i = 0; i < 26; i++) {
+    const x = i * 24 + 3, h = 13 + Math.floor(wildHash(i, 5, 57) * 24);
+    if (x > 149 && x < 470) continue;
+    landTree(R, x, 121, h, leaf, sun, 0, { bare: winter, wide: 0.44, bark: '#403a2c' });
+  }
+  for (const [x, d] of [[31, 1], [568, -1]]) {
+    const root = x - d * 6;
+    landLimb(R, root, 119, x + d * 5, 93, 14, 10, '#48362c', '#312a26', '#78563b');
+    landLimb(R, x + d * 5, 93, x, 62, 10, 5, '#453328', '#34291f', '#876748');
+    for (const [dx, y, w] of d > 0 ? [[-18, 67, 25], [48, 77, 20], [28, 59, 25], [4, 51, 29]] : [[-22, 72, 20], [59, 81, 17], [32, 74, 27], [8, 61, 25]]) {
+      const tip = x + dx * d;
+      landLimb(R, x + d * 3, 89, tip, y, 7, 2, '#533d2b', '#372820', '#816044');
+      if (winter) {
+        for (let j = -1; j <= 1; j++) {
+          landLimb(R, tip, y, tip + j * 12, y - 11 + j * j * 4, 2, 1, '#594134');
+          R(tip + j * 9, y - 9 + j * j * 3, 3, 1, white('#80684c'));
+        }
+      } else {
+        landBush(R, tip, y + 16, w * 2, 34, leaf, sun);
+        for (let j = -w; j < w; j += 2) {
+          const n = wildHash(j + 50, y, x);
+          R(tip + j, y + 5, j % 3 ? 1 : 2, 10 + Math.floor(n * 18), n > 0.5 ? leaf[1] : leaf[0]);
+          R(tip + j, y + 4 + Math.floor(n * 10), 1, 7, leaf[2]);
+        }
+      }
+    }
+  }
+  for (let i = 0; i < 62; i++) {
+    const x = (i * 47) % 590, h = 1 + i % 4;
+    R(x, 122 - h, 16, h, '#293934'); R(x, 122 - h, 11, 1, white(leaf[2]));
+    if (i % 3) R(x + 6, 117 - h, 1, 6, '#5b6030');
+  }
+}
+function stiltWater(E, ice) {
+  const { R, T, wx, season, snow } = E;
+  const paint = brush => stiltShore(brush, season, sceneSun, snow);
+  if (sceneKeeps(E.ctx())) {
+    const key = [season, sceneSun, snow > 0.03 ? Math.round(snow * 72) : 0].join('|');
+    landKept(E, 'stilt-shore|' + key, 20, 108, paint);
+  } else E.bare(() => paint(R));
+  R(0, 122, 590, 46, ice ? '#839fa7' : '#284d48');
+  landMere(E, 122, 168, ice);
+  for (let i = 0; i < 125; i++) {
+    const x = (i * 91 + 13) % 581, y = 124 + Math.round(wildHash(i, 8, 40) * 39);
+    const u = ice ? 0 : Math.round(4 * Math.sin(T * 1.2 + i));
+    R(x + u, y, 3 + i % 16, 1, ice ? '#b0c7cb' : i % 3 ? '#42665e' : '#648783');
+  }
+  for (const [x, y] of STILT_HUTS) {
+    if (ice) {
+      R(x - 3, 160, 72, 5, '#758e9a');
+      for (let i = 0; i < 6; i++) R(x + 6 + i * 6, 163 - i, 6, 1, '#d9eaed');
+    } else {
+      // Even on a page without reflections there is a dark patch below each floor.
+      for (let j = 0; j < 15; j++) {
+        const k = Math.round(2 * Math.sin(T * 1.1 + x + j * 0.8));
+        R(x + k, y + 5 + j, 64, 1, j % 4 ? 'rgba(24,24,14,.28)' : 'rgba(60,42,22,.12)');
+      }
+    }
+  }
+  if (!ice) {
+    landRainRings(E, 26, 5310, 4, 126, 582, 40);
+    E.water(0, 123, 590, 45, { k: 0.6, far: true });
+  }
+  landMist(E, 120, 24);
+  if (!ice) for (const [x, d] of [[31, 1], [568, -1]]) for (let i = 0; i < 10; i++) {
+    const a = x + d * (i * 8 - 18), y = (i < 6 ? 68 : 87) + (d > 0 ? 0 : 9);
+    const sw = Math.round(Math.sin(T * 1.5 + i) * (1 + (wx.gust || 0) * 4));
+    for (let q = 0; q < 6 + (i % 3); q++) R(a + Math.round(q * sw / 5), y + 4 * q, 1, 5, STILT_LEAF[season][i % 3]);
+  }
+}
+function stiltBank(E, ice) {
+  const { R, T, wx, season } = E;
+  const mud = season === 2 ? '#815e3b' : '#606641';
+  R(0, 166, 590, 24, mud); landFringe(E, 166, '#4a512d', 4, true);
+  for (let i = 0; i < 134; i++) {
+    const x = (i * 97 + 13) % 588, y = 168 + Math.round(wildHash(i, 8, 19) * 20);
+    R(x, y, 3 + i % 6, 1, i % 3 ? '#495137' : '#847b4a');
+  }
+  // Short bundles laid across the mud to keep boots dry.
+  for (let i = 0; i < 14; i++) {
+    const x = 53 + i * 36, y = 174 + (i * 19 % 5);
+    R(x, y, 32, 5, '#564426');
+    for (let j = 0; j < 4; j++) R(x + j % 2 * 2, y + j, 30, 1, j % 2 ? '#9d773f' : '#c0a159');
+    for (const a of [6, 24]) R(x + a, y, 2, 5, '#755131');
+  }
+  landFoot(E, 166); E.wetOn(166); landSnow(E, 166, 24);
+  if (!ice) for (const [x, y] of [[35, 149], [77, 154], [125, 136], [147, 153], [508, 146], [543, 160]]) {
+    for (const j of [0, 1, 2]) {
+      const a = x + j * 9, b = y + (j === 1 ? -4 : 1);
+      landBlob(R, a, b, 6, 2, '#335831'); R(a - 3, b - 1, 7, 1, '#80a04b'); R(a + 1, b, 4, 1, '#527d39');
+    }
+    if (season < 2) { R(x + 7, y - 7, 6, 3, '#eecfbc'); R(x + 9, y - 8, 2, 3, '#fffada'); R(x + 9, y - 6, 2, 2, '#e8a22c'); }
+  }
+  for (let i = 0; i < 95; i++) {
+    const x = Math.round(wildHash(i, 4, 4002) * 588);
+    if (x > 177 && x < 488 && i % 3) continue;
+    const near = i % 3 === 0, y = near ? 168 : 137 + i % 23, h = near ? 6 + i % 8 : 9 + i % 11;
+    const lean = Math.round(Math.sin(T * 1.2 + x / 28) * (0.7 + (wx.gust || 0) * 2));
+    const c = season >= 2 ? '#b59052' : '#899744';
+    R(x, y - h + 4, 2, h - 3, '#494f2c'); R(x + Math.round(lean / 2), y - h + 3, 1, 3, c); R(x + lean, y - h, 1, 4, c);
+    R(x - 2, y - h + 5, 1, h - 5, c);
+    if (i % 3 !== 1) {
+      R(x + lean, y - h - 5, 2, 6, '#5d3622'); R(x + lean, y - h - 5, 1, 4, landWhite(E, '#bc8040'));
+    }
+  }
+}
+// Three rooms on oak piles. The ties round the legs sit above the high water mark.
+// The light in an open doorway falls in broken bars on the water beneath.
+function stiltHouse(E, x, deck, i, shut, lit, ice) {
+  const { R, T, snow } = E, floor = deck - 4, eave = floor - 38, wall = ['#bc8e57', '#d3a471', '#b88953'][i];
+  const post = '#573922', dark = '#30241f', light = '#b47742', trim = ['#803831', '#853125', '#3e6260'][i];
+  for (const a of [x + 1, x + 29, x + 58]) {
+    R(a, deck, 5, 166 - deck, dark); R(a + 1, deck, 3, 164 - deck, '#553c29');
+    R(a + 1, deck + 2, 1, 155 - deck, '#906341');
+    for (const b of [deck + 4, deck + 6, 154]) R(a - 1, b, 7, 1, '#ae8153');
+    R(a, 160, 4, 4, '#394636'); R(a - 2, 164, 9, 1, ice ? '#c9d6d8' : '#547369');
+  }
+  for (const d of [-1, 1]) {
+    landLimb(R, x + 32 + d * 25, deck + 4, x + 32 + d * 3, 158, 3, 3, dark);
+    landLimb(R, x + 32 + d * 25, deck + 3, x + 32 + d * 3, 157, 1, 1, '#92603d');
+  }
+  R(x - 6, floor, 76, 7, dark);
+  for (let j = 0; j < 9; j++) {
+    const a = x - 5 + 8 * j;
+    R(a, floor, 7, 4, j % 3 ? '#926039' : '#b6804a'); R(a, floor, 7, 1, landWhite(E, '#e6b77c'));
+    R(a + 2, floor + 2, 1, 1, '#573b30');
+  }
+  R(x, eave, 64, 38, '#664329');
+  for (let j = 2; j < 62; j += 3) {
+    R(x + j, eave, 3, 37, (j % 4) ? wall : shade(wall, 0.9));
+    R(x + j, eave, 1, 37, shade(wall, 0.73));
+  }
+  for (let j = 0; j < 4; j++) R(x, eave + 5 + j * 9, 64, 1, '#8e5c35');
+  R(x + 48, eave, 15, 38, 'rgba(54,27,14,.2)');
+  for (const a of [x, x + 60]) {
+    R(a, eave, 4, 38, post); R(a, eave, 1, 36, light);
+    for (const y of [floor - 32, floor - 8]) R(a, y, 4, 2, '#c69753');
+  }
+  // The middle doorway is taller, with a painted lintel. A face at a gap beside
+  // the door is all that can be seen when the village has taken the ladders up.
+  const door = x + 22, head = floor - (i === 1 ? 32 : 30);
+  R(door - 3, head - 2, 26, floor - head + 2, post);
+  R(door - 4, head - 4, 28, 4, trim); R(door - 5, head - 4, 30, 1, '#f1bf70');
+  for (const n of [0, 1, 2]) R(door + n * 7 + 2, head - 2, 2, 1, '#f5cf87');
+  R(door, head, 20, floor - head, '#271e1b');
+  R(x + 7, floor - 24, 11, 12, post); R(x + 8, floor - 23, 9, 9, shut || !lit ? '#2a201e' : '#ffca61');
+  R(x + 6, floor - 13, 13, 2, '#70401e');
+  if (shut) {
+    for (let j = 0; j < 4; j++) {
+      R(door + j * 5, head, 4, floor - head - 1, '#8a603c'); R(door + j * 5, head, 1, floor - head - 1, '#af7a47');
+    }
+    for (const b of [head + 7, floor - 8]) {
+      R(door - 4, b, 28, 4, dark); R(door - 3, b, 26, 2, '#734729');
+    }
+    if (i !== 1) R(x + 8, floor - 20, 9, 4, '#815732');
+  } else {
+    R(door, head, 4, floor - head, '#784328'); R(door + 1, head, 1, floor - head, '#c57d46');
+    if (lit) {
+      R(door + 5, head + 2, 14, floor - head - 2, '#e9802c'); R(door + 7, head + 5, 10, floor - head - 5, '#ffcc68');
+      E.glow(door + 12, floor - 13, 17); E.glow(x + 12, floor - 19, 8);
+      if (!ice) for (let j = 0; j < 7; j++) {
+        const w = 3 + Math.round(2 * Math.sin(T * 2 + j + x));
+        R(x + 20 - w, 145 + 3 * j, 2 * w, 1, 'rgba(255,181,79,.62)');
+      }
+    }
+    R(x + 12, floor - 23, 1, 9, post);
+    if (i === 0) {
+      // A string of silver fish and their hooks below the eaves.
+      R(x + 43, floor - 24, 17, 2, dark);
+      for (let j = 0; j < 3; j++) {
+        const a = x + 46 + 5 * j, y = floor - 20 + j % 2 * 3;
+        R(a, floor - 24, 1, 7, '#e1b15b'); R(a - 1, y, 3, 1, '#714032');
+        R(a, y + 1, 2, 9, '#52372a'); R(a - 1, y + 3, 4, 6, '#756a5a');
+        R(a, y + 2, 2, 6, '#c9b591'); R(a, y + 6, 1, 2, '#ffeabd');
+      }
+    } else if (i === 2) {
+      // A folded net with its line of wooden floats.
+      R(x + 44, floor - 25, 15, 2, post);
+      for (let j = 0; j < 14; j++) {
+        const k = Math.abs(j % 6 - 3);
+        R(x + 45 + j, floor - 23, 1, 10 + k, '#5b5041');
+        for (let row = 0; row < 3; row++) R(x + 45 + j, floor - 23 + k + row * 4, 1, 1, '#cbb17e');
+        if (j % 4 === 0) R(x + 45 + j, floor - 13 + k, 2, 3, '#ac4928');
+      }
+    }
+  }
+  // A steep roof of bound rushes, with new straw under the ridge and an old
+  // dark fringe. The snow catches along the edges of the bundles.
+  const rise = [24, 30, 21][i], ridge = eave - rise;
+  R(x - 6, eave, 76, 5, '#52331e');
+  for (let y = 0; y < rise; y++) {
+    const inset = Math.round((rise - y) * 24 / rise), a = x - 10 + inset, b = x + 74 - inset;
+    R(a, ridge + y, b - a, 1, y % 7 === 6 ? '#734422' : '#a86d31');
+    R(a, ridge + y, 9 + Math.floor(y * 0.33), 1, '#774828'); R(b - 6, ridge + y, 6, 1, '#cb9450');
+  }
+  for (let j = 0; j < 3; j++) {
+    const y = eave - Math.floor(rise * j / 3), a = x - 10 + 8 * j, b = x + 74 - 8 * j;
+    R(a, y, b - a, 2, '#673d1e');
+    for (let q = a + 1; q < b - 2; q += 3) {
+      const n = Math.round(wildHash(q, j, 321) * 3);
+      R(q, y - 4, 2, 5 + n, n % 2 ? '#8c582b' : '#ba7d39');
+      R(q, y - 4, 1, n + 3, '#d4a353');
+    }
+    if (snow > 0.03) R(a + 3, y - 3, b - a - 6, 3, landWhite(E, '#d2aa68'));
+  }
+  R(x + 12, ridge - 3, 40, 5, post); R(x + 12, ridge - 3, 40, 2, landWhite(E, '#e0a652'));
+  for (const a of [x + 14, x + 47]) {
+    R(a, ridge - 5, 3, 10, dark); R(a + 1, ridge - 5, 2, 9, '#9f6831'); R(a - 1, ridge, 5, 1, '#f7cc80');
+  }
+  if (i === 1) {
+    R(x + 25, ridge - 10, 11, 10, '#573527'); R(x + 26, ridge - 9, 5, 9, '#a35c37');
+    R(x + 24, ridge - 11, 13, 3, '#4d3028'); R(x + 24, ridge - 11, 13, 1, landWhite(E, '#cc9067'));
+    if (!shut) {
+      if (lit) E.fire(322, 104, 26);
+      for (let j = 0; j < 7; j++) {
+        const u = (T * 0.16 + j / 7) % 1, drift = Math.sin(T * 1.5 + j) * 2 + u * (9 + (E.wx.gust || 0) * 28);
+        R(x + 28 + drift, ridge - 14 - u * 28, 5 + Math.round(u * 6), 4, 'rgba(219,210,189,' + (0.42 * (1 - u)).toFixed(2) + ')');
+      }
+    }
+  }
+}
+// Withies tie the two walks to the outer piles. Slabs follow the rise of the
+// walk and fish hang by their tails from the high rail.
+function stiltWalk(E, x, y, end, top, shut) {
+  const { R, T, wx } = E, n = Math.round((end - x) / 4);
+  const yAt = j => Math.round(y + (top - y) * j / n);
+  R(x + 4 * (n >> 1), yAt(n >> 1), 4, 165 - yAt(n >> 1), '#3d2d26');
+  for (let j = 0; j <= n; j++) {
+    const a = x + j * 4, b = yAt(j);
+    R(a, b, 5, 5, '#3a271e'); R(a, b, 4, 3, j % 2 ? '#996339' : '#ad7942');
+    R(a, b, 4, 1, landWhite(E, '#e3ad64'));
+    if (j % 3 === 0 || j === n) {
+      R(a, b - 19, 2, 22, '#5d3924'); R(a, b - 18, 1, 16, '#b37f4a'); R(a - 1, b - 18, 4, 1, '#d89b5a');
+    }
+    R(a, b - 16, 5, 2, '#5a3a29'); R(a, b - 16, 5, 1, landWhite(E, '#d2924e'));
+    if (!shut && j % 3 === 1) {
+      const sw = Math.round(Math.sin(T * 2 + j) * (0.6 + (wx.gust || 0) * 2));
+      R(a, b - 15, 1, 4, '#e2bb80'); R(a - 1, b - 12, 3, 1, '#884631');
+      R(a + sw - 1, b - 10, 3, 6, '#51433d'); R(a + sw, b - 11, 1, 6, '#eecca1');
+      R(a + sw - 1, b - 9, 1, 3, '#b37b55');
+    }
+  }
+}
+function stiltLadder(R, up) {
+  if (up) {
+    for (const y of [114, 121]) {
+      R(254, y, 34, 3, '#482d1d'); R(254, y, 34, 1, '#c89b64');
+    }
+  } else {
+    for (const x of [261, 273]) {
+      R(x, 129, 3, 36, '#402c21'); R(x, 129, 1, 35, '#cd8e4c');
+      R(x - 1, 131, 5, 3, '#775033'); R(x - 1, 132, 5, 1, '#f6cb83');
+    }
+  }
+  for (let i = 0; i < 7; i++) {
+    if (up) R(256 + 5 * i, 115, 2, 8, '#bf8a54');
+    else {
+      R(262, 135 + 4 * i, 13, 2, '#69422a');
+      R(262, 135 + 4 * i, 13, 1, '#d79e5a');
+    }
+  }
+}
+function stiltTrap(E) {
+  const { R } = E;
+  R(452, 134, 4, 31, '#412d22'); R(453, 134, 1, 29, '#a57241');
+  R(447, 136, 32, 3, '#4a3021'); R(447, 136, 32, 1, landWhite(E, '#ba884d'));
+  R(452, 135, 5, 5, '#855633'); R(452, 137, 5, 1, '#ffca82');
+  for (const x of [463, 471]) R(x, 137, 1, 7, '#946a3d');
+  for (let j = 0; j < 18; j++) {
+    const r = j < 5 ? j + 3 : j < 12 ? 8 : 8 - Math.floor((j - 11) * 0.8);
+    R(467 - r, 142 + j, r * 2, 1, j % 3 ? '#97653b' : '#4a3022');
+    R(468 - r, 142 + j, r - 1, 1, j % 3 ? '#e4af68' : '#784429');
+  }
+  for (const x of [462, 467, 471]) R(x, 146, 1, 11, '#51331c');
+  R(463, 141, 8, 2, '#d5a255'); R(464, 141, 6, 1, '#42251c');
+  R(463, 159, 8, 2, '#503320');
+}
+// The dugout is broad in the middle. Her feet are in it, below the gunwale.
+function stiltCanoe(R, x, y, ice) {
+  if (!ice) R(x - 2, y + 5, 62, 1, 'rgba(15,22,19,.6)');
+  R(x - 2, y - 1, 62, 4, '#36251e'); R(x + 3, y, 52, 1, '#795338');
+  for (let i = 0; i < 5; i++) {
+    R(x + i * 2, y + i, 58 - i * 4, 1, ['#d09455', '#ab683d', '#744528', '#563624', '#34241c'][i]);
+  }
+  for (const a of [x - 4, x + 54]) {
+    R(a, y - 3, 8, 4, '#734122'); R(a, y - 3, 8, 1, '#cc8443');
+    R(a + 2, y - 5, 4, 3, '#6d3821'); R(a + 3, y - 5, 2, 2, '#e0ae69');
+    R(a + 2, y - 1, 3, 3, '#4b3021');
+  }
+  for (const a of [x + 8, x + 42]) {
+    R(a, y, 3, 4, '#40291e'); R(a + 1, y, 1, 3, '#ca9958');
+  }
+}
+// From a seat on the walk the feet swing free. The line runs from the tip of the
+// hazel switch down to the cork. It goes still until the next bite.
+function stiltChild(E, x, y, d, tunic, fish, little) {
+  const { R, T } = E, kick = Math.round(Math.sin(T * 2.5 + x) * 2);
+  const tug = fish ? Math.max(0, Math.sin(T * 1.6 + x) - 0.72) / 0.28 : 0;
+  const up = Math.round(4 * tug), hand = fish ? 7 : 4;
+  const o = { staff: 1, tunic, hair: little ? '#773d23' : '#40271b', skin: '#da9966', face: 'down' };
+  const P = (a, b, w, h, c) => sprPut(d > 0 ? x + a : x - a - w, y + b, w, h, c, 1);
+  const A = (a, b, w, h, c) => sprPut(d > 0 ? x + a : x - a - w, y + b, w, h, c, 0);
+  _spr.n = 0;
+  for (const s of [-1, 1]) {
+    const n = little ? 5 : 7;
+    for (let i = 0; i <= n; i++) P(s * 2 + Math.round(kick * i / n), i, 2, 1, s < 0 ? '#aa6641' : o.skin);
+    P(s * 2 + kick, n, 3, 2, '#8f512e'); A(s * 2 + kick + 1, n, 2, 1, o.skin);
+  }
+  const h = little ? 9 : 11;
+  P(-3, -h, 7, h + 1, tunic); A(-3, -h, 2, h, shade(tunic, 0.65)); A(-3, -1, 7, 1, '#ebbd69');
+  personHead((a, b, w, z, c) => P(a, b + 27 - h, w, z, c), (a, b, w, z, c) => A(a, b + 27 - h, w, z, c), o, personKind(o));
+  if (little) { P(-4, -14, 2, 7, o.hair); A(-4, -9, 2, 1, '#cf3929'); }
+  P(-3, -h + 2, 2, h - 1, o.skin); A(-3, -h + 2, 2, 3, tunic);
+  for (let j = 0; j < hand; j++) P(2 + j, -h + 2 + Math.round(j * (h - 5 - up) / hand), 2, 2, j < 2 ? tunic : o.skin);
+  if (fish) {
+    const tip = x + (d > 0 ? 16 : -17), high = y - 9 - up * 2, cork = 159 + Math.round(Math.sin(T * 3 + x)) - up;
+    for (let j = 0; j < 9; j++) P(7 + j, -5 - up - Math.round(j * (4 + up) / 8), 2, 1, '#cc9652');
+    A(16, high - y, 1, cork - high, 'rgba(255,243,198,.67)');
+    P(15, cork - y, 3, 2, '#d44524'); A(15, cork - y, 3, 1, '#ffebbb');
+    const r = 2 + Math.round(((T * 0.7 + x) % 1) * 7);
+    R(tip - r, 160, r * 2, 1, 'rgba(211,239,222,.48)');
+    if (up) {
+      R(tip - 5, 158 - up, 1, 2, '#d2ece3'); R(tip + 5, 159 - up, 1, 1, '#d2ece3');
+      R(tip - 2, 161, 4, 1, '#f3f6e6');
+    }
+  }
+  personLay(R);
+}
+// Uisca's mother poles up to the bank. A moment after the bargain is made
+// she lifts the string of eels in her other hand.
+function stiltMother(E, ice, d, trade) {
+  const { R, T } = E, bob = ice ? 0 : Math.round(Math.sin(T * 1.1));
+  const lean = ice ? 0 : Math.round(3 * Math.sin(T * 1.1)), up = trade ? Math.round(2 * Math.sin(T * 1.3)) : 0;
+  stiltCanoe(R, 228, 160 + bob, ice);
+  landLady(E, 259, 162 + bob, d, {
+    tunic: '#79815e', hair: '#47271e', skin: '#b8865c', shawl: '#445c52', hem: '#cb9a52',
+    hand: [6, -23], far: trade ? [-8, -21 - up] : [6, -17],
+    on: (P, A) => {
+      for (let j = 0; j < 43; j++) {
+        const a = 7 + Math.round(lean * (j - 18) / 20);
+        P(a, j - 41, 2, 1, '#a37243'); A(a, j - 41, 1, 1, '#deb475');
+      }
+      if (!trade) return;
+      P(-14, -21 - up, 9, 1, '#e0b456');
+      for (let j = 0; j < 3; j++) {
+        const x = -14 + j * 4, y = -20 - up;
+        P(x, y, 2, 9 + j, '#545745'); A(x, y, 1, 8 + j, '#ebbd73');
+        P(x + 1, y + 8 + j, 2, 3, '#995432'); A(x + 1, y + 8 + j, 1, 1, '#e3a759');
+      }
+    }
+  });
+}
 PLACE_SCENES.land_stilts = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = stiltsFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
-  const frozen = SE === 3, water = frozen ? '#7e949c' : '#2e4842', waterL = frozen ? '#8ea4ac' : '#3d5a52', waterH = frozen ? '#c8d8de' : '#587a78', leg = '#4a4038', legD = '#3a322a', plat = '#6b5a44', platL = '#8a7a5a', wall = '#8a7a5a', wallL = '#a39270', roof = '#6a5a3a', roofL = '#8a7a52', roofD = '#544628', mud = '#5a6444', mudD = '#48523a', mudL = '#6c7650', reed = SE >= 2 ? '#8a7a4a' : '#6a7a3a', reedL = SE >= 2 ? '#a8965a' : '#8a9a4a';
+  const { R, T, sky } = E, f = stiltsFacts(), ice = E.season === 3, night = sky.night;
   const { scn, me, nearTo } = landHere(STILTS.name);
-  // what the place remembers while it is looked at: eel just traded for (eelT)
   if (scn && scn.usedWas === false && f.used) scn.eelT = T;
   if (scn) scn.usedWas = !!f.used;
-  const eelU = scn && scn.eelT !== undefined ? T - scn.eelT : 99, lit = night > 0.45, shut = f.torc, boat = !!f.tale || f.buried || (f.used && !shut), day = night < 0.6;
-  // ---- the marsh ----
-  landCarr(E, 4001);
-  R(0, 122, 590, 46, water); for (let y = 124; y < 168; y += 5) R(0, y, 590, 1, waterL); landMere(E, 122, 168, frozen); if (!frozen) E.water(0, 123, 590, 45, { k: 0.6, far: true });
-  for (let i = 0; i < 40; i++) { const u = frozen ? 0.5 : (T * 0.03 + i * 0.17) % 1, x = (i * 97 + 13) % 580, y = 126 + Math.round(wildHash(i, 8, 40) * 39); ctx.globalAlpha = 0.5 * Math.sin(u * Math.PI); R(x, y, 6 + (i % 3) * 4, 1, waterH); } ctx.globalAlpha = 1; if (!frozen) landRainRings(E, 26, 5310, 4, 126, 582, 40);
-  for (let y = 0; y < 2; y++) { ctx.globalAlpha = 0.14; R(0, 118 + y * 5, 590, 5, '#c8d4cc'); } ctx.globalAlpha = 1;
-  landMist(E, 130, 28);
-  // ---- the three huts, as they stand on the map: legs, a floor, walls of reed, and the roof ----
-  const HUTS = [[196, 134], [290, 122], [378, 138]], HW = 64;
-  // (the huts again in the water under them)
-  for (const [hx, py] of HUTS) for (let q = 0; q < 12; q++) { const wv = frozen ? 0 : Math.round(Math.sin(T * 1.2 + q * 0.8 + hx) * 1.5); R(hx + 4 + wv, 152 + q, HW - 8, 1, `rgba(138,122,90,${(0.2 * (1 - q / 12)).toFixed(3)})`); }
-  // the walks between them: planks, a rail, and fish hung from it
-  const walk = (x0, y0, x1, y1) => { const n = Math.round((x1 - x0) / 4); for (let q = 0; q <= n; q++) { const x = x0 + q * 4, y = Math.round(y0 + (y1 - y0) * q / n); R(x, y, 4, 3, q % 2 ? plat : platL); R(x, y + 3, 4, 1, legD); if (q % 4 === 0) R(x, y - 14, 1, 14, leg); R(x, y - 14, 4, 1, platL); if (q % 5 === 2 && !shut) { R(x + 1, y - 13, 2, 7, q % 2 ? '#c1c7cc' : '#e8e2d2'); R(x + 1, y - 7, 2, 1, '#8a9aa4'); } } R(Math.round((x0 + x1) / 2), Math.max(y0, y1) + 3, 2, 164 - Math.max(y0, y1), leg); };
-  walk(196 + HW, 134, 290, 122); walk(290 + HW, 122, 378, 138);
-  for (const [hx, py] of HUTS) {
-    for (const lx of [6, 30, 54]) { R(hx + lx, py, 4, 166 - py, leg); R(hx + lx, py, 1, 166 - py, '#5a5048'); R(hx + lx - 1, 163, 6, 1, waterH); } landLimb(R, hx + 8, py + 4, hx + 30, 160, 1, 1, legD, 0, 0); landLimb(R, hx + 56, py + 4, hx + 34, 160, 1, 1, legD, 0, 0);
-    R(hx - 6, py - 4, HW + 12, 6, plat); R(hx - 6, py - 4, HW + 12, 1, platL); R(hx - 6, py + 1, HW + 12, 1, legD); for (let q = 0; q < HW + 12; q += 8) R(hx - 6 + q, py - 3, 1, 4, legD);      // the floor
-    R(hx, py - 38, HW, 34, wall); R(hx, py - 38, 4, 34, wallL); R(hx + HW - 14, py - 38, 14, 34, 'rgba(40,30,10,.16)'); for (let q = 6; q < HW; q += 5) R(hx + q, py - 38, 1, 34, 'rgba(60,50,30,.22)'); for (const by of [py - 28, py - 16]) R(hx, by, HW, 1, roofD);      // walls of reed, bound
-    for (let q = 0; q < 18; q++) R(hx - 8 + q, py - 40 - q, HW + 16 - q * 2, 1, q % 2 ? roof : '#766646'); R(hx - 8, py - 40, HW + 16, 2, roofD); R(hx - 2, py - 57, HW - 28, 1, roofL); for (let q = 0; q < HW + 14; q += 6) R(hx - 7 + q, py - 41 + (q % 12 ? 0 : 1), 2, 4, roofD);      // the roof
-    R(hx + 22, py - 26, 16, 22, shut ? '#544628' : '#2a241e'); R(hx + 20, py - 28, 20, 2, legD); if (shut) for (let q = 0; q < 4; q++) R(hx + 22, py - 24 + q * 5, 16, 1, '#3a322a'); else if (lit) { E.glow(hx + 30, py - 14, 16); ctx.globalAlpha = 0.7; R(hx + 24, py - 24, 12, 20, '#f5c04a'); ctx.globalAlpha = 1; R(hx + 24, 166 + 4, 12, 1, 'rgba(245,192,74,.35)'); }      // its door: open, or shut and barred
+  const eelU = scn && scn.eelT !== undefined ? T - scn.eelT : 99;
+  const shut = f.torc, lit = night > 0.45, day = night < 0.6, boat = !!f.tale || f.buried || (f.used && !shut);
+  stiltWater(E, ice);
+  stiltWalk(E, 258, 130, 290, 118, shut);
+  stiltWalk(E, 354, 118, 378, 134, shut);
+  for (let i = 0; i < STILT_HUTS.length; i++) {
+    const [x, deck] = STILT_HUTS[i];
+    stiltHouse(E, x, deck, i, shut, lit, ice);
   }
-  if (lit && !shut) E.fire(322, 104, 26);
-  if (!shut) for (let q = 0; q < 4; q++) { const u = (T * 0.13 + q * 0.25) % 1; ctx.globalAlpha = 0.3 * (1 - u); R(318 + Math.sin(u * 5 + q) * 4 + u * gust * 30, 62 - u * 34, 3 + u * 5, 3, '#d8d4cc'); } ctx.globalAlpha = 1;
-  // a ladder down to the water: or, taken up, laid along the walk
-  if (shut) { R(262, 118, 26, 2, platL); R(262, 121, 26, 1, plat); for (let q = 0; q < 6; q++) R(264 + q * 4, 118, 1, 4, leg); }
-  else { R(264, 132, 2, 34, leg); R(274, 132, 2, 34, leg); for (let q = 0; q < 7; q++) R(264, 136 + q * 4, 12, 1, q % 2 ? plat : platL); }
-  // a trap of withies, hung to dry; reeds; lily leaves
-  R(456, 142, 2, 24, leg); R(446, 142, 26, 2, leg); for (let q = 0; q < 6; q++) R(460 + q * 2, 144, 1, 14 - Math.abs(q - 2) * 2, '#a89a70'); R(458, 148, 14, 1, roofD); R(458, 153, 12, 1, roofD); R(462, 158, 6, 2, '#8a7a52');
-  for (let i = 0; i < 60; i++) { const u = wildHash(i, 4, 4002), x = Math.round(u * 588), y = i % 3 ? 168 + (i % 3) : 136 + (i * 7) % 26, lean = Math.round(Math.sin(T * 1.2 + i) * (0.6 + gust * 2)); if (i % 3 !== 0 || x > 452 || x < 186) { R(x, y - 7, 1, 8, reed); R(x + 2 + lean, y - 10, 1, 11, reedL); if (i % 4 === 0) R(x + 2 + lean, y - 12, 1, 3, '#5a4326'); } }
-  if (!frozen) [[150, 156], [500, 150], [530, 160], [120, 144]].forEach(([px, py]) => { landBlob(R, px, py, 6, 2, '#4a7a4a'); R(px - 1, py - 1, 3, 1, '#6a9a5a'); });
-  // the canoe: moored under the ladder; or brought over to the bank
-  const canoe = (x, y) => { R(x - 2, y + 4, 62, 1, 'rgba(20,30,26,.5)'); R(x, y, 58, 5, '#5a4a34'); R(x, y, 58, 1, '#7a6a52'); R(x - 4, y - 1, 6, 4, '#5a4a34'); R(x + 56, y - 1, 6, 4, '#5a4a34'); R(x + 4, y + 1, 50, 2, '#3a2e20'); };
-  if (!boat) { if (!shut) { canoe(206, 158); R(240, 132, 1, 28, wallL); } else { canoe(300, 110); } }      // (or, the ladders up, hauled up onto the walk with them)
-  // ---- the bank ----
-  R(0, 166, 590, 24, mud); landFringe(E, 166, mudD, 4, true); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 170 + Math.round(wildHash(i, 8, 19) * 18), 3 + (i % 3) * 2, 1, i % 3 ? mudD : mudL);
-  for (let q = 0; q < 12; q++) { const px = 60 + q * 40; R(px, 176 + (q % 2) * 3, 30, 2, '#8a7a4a'); R(px, 176 + (q % 2) * 3, 30, 1, '#a8965a'); }                                              // reeds laid over the soft ground
-  landFoot(E, 166);
-  E.wetOn(166);
-  if (E.snow > 0.03) { landSnow(E, 168, 22); ctx.globalAlpha = 0.72 * E.snow; for (const [hx, py] of HUTS) R(hx - 2, py - 58, HW - 28, 3, '#eef3f9'); ctx.globalAlpha = 1; }
-  // ---- whoever is here ----
-  const people = [], mp = i => ({ tunic: ['#6a7a5a', '#5a6a6a', '#7a6a4a'][i % 3], skin: '#b8865c', hair: '#3a2a1c' });
-  // one of them going along the walk; and the women at their doors, when the children are out over the water
-  if (!shut && day) people.push([100, () => landFaint(E, landBy(night, 0.6), () => { const u = (T * 0.02) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, px = Math.round(300 + tri * 44), py = 118; E.P(px, py, u < 0.5 ? 1 : -1, Object.assign({ moving: true, walk: T * 5 }, mp(0))); })]);
-  if (f.kept && day) people.push([101, () => landFaint(E, landBy(night, 0.6), () => { landLady(E, 228, 130, 1, { tunic: '#6a6a5a', hair: '#3a2a1c', skin: '#b8865c' }); landLady(E, 410, 134, -1, { tunic: '#5a6a6a', hair: '#2a1c14', skin: '#b8865c' }); })]);
-  // Uisca, on the walk, her legs over the edge; and, where nobody is afraid any more, two more with a line in the water
-  const kid = (x, y, c, swing) => { const s = swing ? Math.round(Math.sin(T * 3 + x) * 1) : 0; R(x - 2, y - 8, 5, 8, c); R(x - 2, y - 13, 4, 5, '#c9966c'); R(x - 2, y - 14, 4, 2, '#8a3a1e'); R(x - 2 + s, y, 2, 5, '#c9966c'); R(x + 1 - s, y, 2, 5, '#c9966c'); };
-  if (!shut && day) people.push([102, () => landFaint(E, landBy(night, 0.6), () => { kid(274, 126, '#8a9a6a', true); if (f.kept) { kid(354, 126, '#9a7a5a', true); R(358, 118, 1, 10, wallL); R(358, 128, 1, 34, 'rgba(200,196,180,.5)'); kid(366, 130, '#7a8a9a', false); { const u = (T * 0.5) % 1; ctx.globalAlpha = 0.5 * (1 - u); R(354 - u * 5, 162, 9 + u * 10, 1, '#c8d4cc'); ctx.globalAlpha = 1; } } })]);
-  else if (shut && day) people.push([102, () => landFaint(E, landBy(night, 0.6), () => { R(306, 100, 4, 4, '#c9966c'); R(306, 99, 4, 2, '#8a3a1e'); R(307, 101, 1, 1, '#1c1310'); })]);      // (a small face at a crack in the door)
-  // the woman in her boat, a pole's length off the bank; and, when eel has been traded for, a string of it held out
-  if (boat) people.push([168, () => { const bob = Math.round(Math.sin(T * 1.1) * 1), near = nearTo(259, 176, 90), d = near && me.x < 259 ? -1 : 1;
-    canoe(228, 160 + bob); landLady(E, 259, 162 + bob, d, { tunic: '#6a6a5a', hair: '#3a2a1c', skin: '#b8865c', shawl: '#4a5a4a' }); R(244, 120 + bob, 1, 46, wallL);
-    if (f.used && eelU > 1) for (let q = 0; q < 3; q++) { R(266 + q * 3, 140 + bob, 2, 12 + (q % 2) * 2, '#5a5a4a'); R(266 + q * 3, 140 + bob, 1, 12, '#8a8a6a'); } }]);
-  // the old man on the bottom step with his broom, one eye white; or, once he has gone to the school, a boy of the temple
-  { const w = whiteSweeper(f, T, me), old = !f.home;
-    people.push([w.y, () => E.P(w.x, w.y, w.d, { item: 'broom', staff: 1, sweep: w.sweep, moving: w.moving, walk: T * 3, tunic: '#8d897c', skin: old ? '#b98a64' : '#d0a07a', hair: old ? '#dedad0' : '#3a2a1c', face: old && !w.moving ? 'down' : undefined,
-      on: old ? (P, A) => A(1, w.moving ? -33 : -32, 1, 1, '#e6e4da') : null })]); }      // (his white eye, where his eye is as his head is bowed or up)
+  stiltLadder(R, shut || !day);
+  stiltTrap(E);
+  if (!boat) {
+    if (shut) stiltCanoe(R, 292, 112, true);
+    else {
+      const bob = ice ? 0 : Math.round(Math.sin(T * 1.1));
+      R(240, 132, 1, 28 + bob, '#ca9c63');
+      stiltCanoe(R, 201, 158 + bob, ice);
+    }
+  }
+  E.bare(() => stiltBank(E, ice));
+  const people = [];
+  if (!shut && day) {
+    people.push([100, () => landFaint(E, landBy(night, 0.6), () => {
+      const u = (T * 0.02) % 1, x = Math.round(300 + (u < 0.5 ? u : 1 - u) * 88);
+      E.P(x, 118, u < 0.5 ? 1 : -1, { moving: true, walk: T * 5, tunic: '#7b8954', skin: '#b8865c', hair: '#3a2a1c', item: 'basket' });
+    })]);
+    if (f.kept) people.push([101, () => landFaint(E, landBy(night, 0.6), () => {
+      landLady(E, 228, 130, 1, { tunic: '#946646', hair: '#3a2a1c', skin: '#b8865c', shawl: '#9c4935' });
+      landLady(E, 410, 134, -1, { tunic: '#678681', hair: '#2a1c14', skin: '#b8865c', shawl: '#486369' });
+    })]);
+    people.push([102, () => landFaint(E, landBy(night, 0.6), () => {
+      stiltChild(E, 277, 124, -1, '#88ac68', false, true);
+      if (f.kept) {
+        stiltChild(E, 355, 119, -1, '#c87839', !ice, false);
+        stiltChild(E, 369, 129, 1, '#6496ae', !ice, false);
+      }
+    })]);
+  } else if (shut && day) people.push([102, () => landFaint(E, landBy(night, 0.6), () => {
+    R(299, 96, 6, 6, '#c68c5d'); R(299, 96, 6, 2, '#77412a');
+    R(300, 99, 1, 1, '#251917'); R(303, 99, 1, 1, '#251917'); R(299, 100, 6, 2, '#865031');
+  })]);
+  if (boat) people.push([168, () => stiltMother(E, ice, nearTo(259, 176, 90) && me.x < 259 ? -1 : 1, f.used && eelU > 1)]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => landBand(E, [[544, 177], [562, 185], [580, 177]])]);
     else people.push([179, () => { E.P(560, 179, -1, townsman(5)); }]);
