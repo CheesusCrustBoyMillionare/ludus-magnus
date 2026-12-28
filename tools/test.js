@@ -15481,6 +15481,71 @@ test('The wolf stone: the dog follows the school or stays for the meat, or leave
   } finally { scene.draw = draw; landSites = sites; yardForce = force; prov.scene = null; }
 }));
 
+test('The lime kiln: the smoke and both heats die with the fire', () => drawingGame()(function () {
+  const ctx = { globalAlpha: 1 };
+  function burn(fire) {
+    const flame = [], heat = [], glow = [];
+    let smoke = 0, ash = false;
+    kilnFire({ T: 3, wx: { gust: 0.3 }, ctx: () => ctx,
+      R(x, y, w, h, c) { if (c === '#f8f1dc') smoke += w * h; if (c === '#8a8073') ash = true; },
+      flame(...a) { flame.push(a); }, heat(...a) { heat.push(a); }, glow(...a) { glow.push(a); }
+    }, fire);
+    assert(ctx.globalAlpha === 1);
+    assert(!fire === ash);
+    if (fire) {
+      assert(flame.length === 1 && flame[0].join() === '300,162,' + (fire === 1 ? 13 : 6));
+      assert(heat.length === 2 && heat[0][1] === 164 && heat[1][1] === 56);
+      assert(glow.length === 2 && glow[0][1] === 154 && glow[1][1] === 56);
+    } else assert(!flame.length && !heat.length && !glow.length);
+    return smoke;
+  }
+  const low = burn(0.4);
+  assert(!burn(0) && low > 0 && burn(1) > low);
+}));
+
+test('The lime kiln: the cart, the fence and the stone waiting for the fire follow the quarry', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const M = wildMap(), sites = landSites, force = yardForce, place = LAND_SCENES[KILN.name], cv = document.createElement('canvas');
+  cv.width = 1180; cv.height = 380;
+  try {
+    landSites = () => []; M.used = {};
+    for (const end of ['', 'round', 'broken', 'out']) {
+      M.tales = { kiln: { step: 1, done: end ? G.day : 0, end } };
+      yardForce = { u: 0.35, weather: 'clear' };
+      drawPlace(cv, 4, place.key);
+      const boxes = placeSolid[place.key].map(b => b.slice(0, 4).join());
+      for (const box of ['178,152,270,167', '258,152,342,168', '379,152,417,168', '424,162,437,167', end === 'out' ? '152,161,180,166' : '152,161,210,166']) assert(boxes.includes(box), end + ' ' + box);
+      assert(boxes.includes('88,158,130,168') === (end === 'round' || end === 'broken'));
+      assert(boxes.includes('456,163,478,168') === !!end && boxes.includes('362,159,389,164') === !end);
+      assert(boxes.includes('344,165,363,170') === (end === 'out'));
+      const { u } = landUseState(KILN.name);
+      assert(!!u.off === (end === 'out') && u.fx.rest === (end === 'round' ? 14 : 10));
+    }
+  } finally { landSites = sites; yardForce = force; }
+}));
+
+test('The lime kiln: the two men left to help carry a block up and come back empty handed', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const M = wildMap(), sites = landSites, place = LAND_SCENES[KILN.name], scene = PLACE_SCENES[place.key], draw = scene.draw, cv = document.createElement('canvas');
+  cv.width = 1180; cv.height = 380;
+  try {
+    landSites = () => [];
+    M.tales = { kiln: { step: 1, help: true, done: 0 } };
+    const visit = t => {
+      const hands = [];
+      scene.draw = E => draw({ ...E, P(x, y, d, o) {
+        if (y === 168 || y === 170) hands.push(o.hand && o.far && o.on ? 'full' : 'empty');
+        E.P(x, y, d, o);
+      } });
+      drawPlace(cv, t, place.key);
+      return hands.join();
+    };
+    assert(visit(1.6) === 'full,empty' && visit(5.1) === 'empty,full');
+    M.tales.kiln.done = G.day; M.tales.kiln.end = 'round';
+    assert(!visit(6));
+  } finally { scene.draw = draw; landSites = sites; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
