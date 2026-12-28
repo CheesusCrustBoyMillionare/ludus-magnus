@@ -6760,6 +6760,118 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Road processions: each turn, gate, lantern and patch of fog belongs to the walker there', () => drawingGame()(function () {
+  newGame();
+  const road = lineOf([[505, 705], [705, 705], [705, 505]]);
+  const fog = wildMap().fog, man = provMan;
+  const at = (W, d, t = 7) => {
+    const people = [], lamps = [], petals = [], fire = [];
+    provMan = (ctx, x, y, o) => {
+      assert(provRec.here().underArch);
+      people.push([x, y, o.face, o.walk]);
+      man(ctx, x, y, o);
+    };
+    provRec.begin();
+    drawOccasion(provRec.ctx, t, (x, y, w, h, c) => {
+      if (c === '#ff9ba1') petals.push(x, y);
+      if (c === '#ffab18') fire.push(x, y);
+    }, W, { home: false, moving: true, d }, 'wedding', 66, () => true);
+    provRec.lamps(g => lamps.push([g.x, g.y, g.lamp, ...g.wick]));
+    assert(provRec.ctx.globalAlpha === 1);
+    return { people, lamps, petals, fire };
+  };
+  try {
+    fog.fill(255);
+    const a = at(road, 223), b = at(road, 223, 7.25);
+    assert(a.people.map(p => p[2]).join() === 'up,up,right,right,right,right,right,right,right');
+    assert(a.people.join() === b.people.join() && a.petals.join() !== b.petals.join() && a.fire.join() !== b.fire.join());
+    assert(a.lamps.length === 2 && a.lamps[1][3] === -5);
+    assert(at(road, 405).people.length === 8 && at(road, 527).people.length === 0);
+    const east = townGates()[0], gate = lineOf([[east.x, east.y], [east.x + 200, east.y]]);
+    assert(!at(gate, 0).people.length);
+    const out = at(gate, 17);
+    assert(out.people.length === 2 && !out.lamps.length);
+    assert(at(gate, 36).lamps.length === 2);
+    // Move the piper into the next cell before drawing the fog.
+    const [x, y] = at(road, 232).people[0];
+    fog.fill(0);
+    assert(!at(road, 232).people.length);
+    const bit = Math.floor(y / WILD.FOG) * WILD.FW + Math.floor(x / WILD.FOG);
+    fog[bit >> 3] |= 1 << (bit & 7);
+    const edge = at(road, 232);
+    assert(edge.lamps.length === 1 && edge.people.length === 1 && !edge.petals.length);
+  } finally { provMan = man; }
+}));
+
+test('Road processions: the order out of town and who returns from each journey', () => drawingGame()(function () {
+  newGame();
+  const W = lineOf([[505, 705], [905, 705]]);
+  for (const [kind, out, home] of [
+    ['wedding', 'piper torch bride groom guest guest guest guest guest', 'piper torch guest guest guest guest guest'],
+    ['funeral', 'horn mourner mourner bier household household household household household', 'horn mourner mourner bearer bearer bearer bearer household household household household household'],
+    ['rite', 'image priest ox axe piper votary votary votary votary votary', 'image priest axe piper votary votary votary votary votary']
+  ]) {
+    const speed = TRAVEL_SPEED[kind] * 10, go = (W.total + OCCASION_LEN) / speed, half = go + OCCASION_STAY;
+    for (const returning of [false, true]) {
+      const order = [], start = returning ? half : 0;
+      const last = occasionAt(W, start + go - 0.01, speed, 0);
+      assert(last.home === returning && last.moving);
+      provProcession(kind, returning, (role, behind) => {
+        assert(!order.length || order[order.length - 1].behind < behind);
+        assert(returning ? last.d + behind < 0 : last.d - behind > W.total, 'the tail clears the road');
+        order.push({ role, behind });
+      });
+      assert(order.map(p => p.role).join(' ') === (returning ? home : out));
+      const rest = occasionAt(W, start + go + 1, speed, 0);
+      assert(!rest.moving && rest.home === returning);
+      drawOccasion(provRec.ctx, 0, provRec.R, W, rest, kind, 9, () => { throw Error('still on the road'); });
+    }
+  }
+}));
+
+test('Road processions: the bier turns on four shoulders and the couple, offerings and ox stay behind', () => drawingGame()(function () {
+  newGame();
+  wildMap().fog.fill(255);
+  const man = provMan;
+  let people = [];
+  const paint = (kind, home, face, n) => {
+    const dx = face === 'right' ? 1 : face === 'left' ? -1 : 0, dy = face === 'down' ? 1 : face === 'up' ? -1 : 0;
+    const d = home ? -1 : 1, W = lineOf([[905 - d * dx * 160, 705 - d * dy * 160], [905 + d * dx * 160, 705 + d * dy * 160]]);
+    const P = { d: 160 + d * n, moving: true, home }, dots = new Map(), lamps = [];
+    people = [];
+    provRec.begin(); prov.rainy = n % 2 === 1;
+    drawOccasion(provRec.ctx, n / 7, provRec.R, W, P, kind, 66, () => true);
+    provRec.lamps(g => lamps.push(g.wick));
+    provRec.paint({ fillRect(x, y, w, h) {
+      if (this.globalAlpha < 1) return;      // a petal drifting past a face
+      for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) dots.set((y + j) * 2000 + x + i, this.fillStyle);
+    } }, 660, 520, null);
+    const colours = [...dots.values()];
+    assert(people.every(o => o.face === face && o.town && o.moving));
+    assert(people.length === (kind === 'wedding' ? (home ? 7 : 9) : kind === 'rite' ? 9 : 12));
+    const eyes = colours.filter(c => c === '#1c1310').length;
+    const ox = kind === 'rite' && !home && face === 'down' ? 2 : 0;
+    assert(eyes === ox + people.length * (face === 'up' ? 0 : face === 'down' ? 2 : 1), [kind, face, home, n, eyes].join());
+    assert(lamps.length === (kind === 'rite' || kind === 'funeral' && home ? 1 : 2));
+    if (kind === 'wedding') {
+      assert(colours.includes('#ec5617') === !home && colours.includes('#ff6817'));
+      assert(lamps[1][1] === -21 || lamps[1][1] === -22);
+    } else if (kind === 'funeral') {
+      assert(colours.includes('#bb3027') === !home);
+      if (!home) assert(new Set(people.slice(3, 7).map(o => o.walk)).size === 1);
+    } else {
+      assert(colours.includes('#fff079') === !home);
+      assert(people.some(o => o.carry === 'jar') === !home);
+    }
+  };
+  try {
+    provMan = (ctx, x, y, o) => { people.push(o); man(ctx, x, y, o); };
+    for (const kind of ['wedding', 'funeral', 'rite']) for (const home of [false, true]) {
+      for (const face of ['left', 'right', 'up', 'down']) for (let n = 0; n < 11; n++) paint(kind, home, face, n);
+    }
+  } finally { provMan = man; }
+}));
+
 test('Trade journeys: carts, livestock, fruit and fowls come to market for the games', () => drawingGame()(function () {
   newGame();
   G.field = { x: 1600, y: 1600 };
