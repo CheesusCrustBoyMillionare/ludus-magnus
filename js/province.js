@@ -10099,6 +10099,101 @@ function provRoadRunner(R, C, hv, man) {
   B(x, -8, 4, 1, '#df8741'); B(x + 2, -7, 1, 2, '#ffda56');
 }
 
+// The family's dog trots behind them. His ears lift on the spring
+// of the step, and his white-tipped tail shows above his back.
+function provFamilyDog(R, x, y, face, brown, step) {
+  const side = face === 'left' || face === 'right', d = face === 'left' ? -1 : 1;
+  const coat = brown ? '#a86432' : '#e8e2d2', light = brown ? '#e79a4b' : '#fff6da';
+  const paw = '#49271b', ear = '#63321d', eye = '#1c1310', tip = '#fff1cb', collar = '#c53322';
+  const lift = step === 1 || step === 3 ? 1 : 0, wag = step < 0 ? 0 : step === 0 ? -1 : step === 2 ? 1 : 0;
+  const B = (i, j, w, h, c) => R(x + (d > 0 ? i : 1 - i - w), y + j - lift, w, h, c);
+  R(x - 3, y + 1, 7, 1, 'rgba(0,0,0,.22)');
+  if (side) {
+    beastLegs(R, x - d * 2, x + d * 2, y - 2 - lift, 3, paw, d, step);
+    B(-3, -5, 6, 3, coat); B(-2, -5, 4, 1, light); B(1, -4, 2, 2, tip);
+    B(-4, -6, 1, 3, coat); B(-5, -7 + wag, 1, 2 - wag, light); B(-5, -8 + wag, 1, 1, tip);
+    B(1, -7, 4, 3, coat); B(1, -8 - lift, 1, 3, ear);
+    B(3, -6, 1, 1, eye); B(4, -5, 2, 1, tip); B(5, -5, 1, 1, paw);
+    B(1, -5, 1, 3, collar); B(2, -3, 1, 1, '#ffc456');
+    beastBreath(R, x + d * 6, y - 5 - lift, d, x);
+  } else {
+    for (const i of [-1, 1]) {
+      B(i, -2, 1, step === (i < 0 ? 0 : 2) ? 2 : 3, paw);
+      B(i * 2, -8 - lift, 1, 3, ear);
+    }
+    B(-2, -6, 5, 4, coat); B(-1, -7, 3, 1, light);
+    if (face === 'up') {
+      B(-2, -6, 5, 1, collar); B(0, -4, 1, 2, ear); B(wag, -5, 1, 2, light); B(wag, -6, 1, 1, tip);
+    } else {
+      B(-1, -6, 1, 1, eye); B(1, -6, 1, 1, eye); B(-1, -5, 3, 1, tip); B(0, -5, 1, 1, paw);
+      B(-2, -4, 5, 1, collar); B(0, -3, 1, 1, '#ffc456');
+      beastBreath(R, x + 2, y - 5 - lift, 0, x);
+    }
+  }
+}
+
+// A rolled blanket across his shoulders. Seen from the side it is
+// the end of the roll, and from behind the two straps about it.
+function provFamilyRoll(B, side, back) {
+  const wool = '#27747a', dark = '#193d45', rim = '#79c4be', strap = '#67351c';
+  if (prov.rainy) {
+    B(-3, -16, 7, 2, wool); B(-2, -17, 5, 1, rim); B(-3, -14, 2, 5, dark);
+    if (back) B(-3, -14, 7, 5, wool);
+    else if (!side) B(3, -14, 1, 4, dark);
+  }
+  if (!back) {
+    for (let i = 0; i < 5; i++) B(i - 3, i - 10, 2, 1, strap);
+    B(0, -7, 1, 1, '#ffcc5c');
+  }
+  if (side) {
+    B(-7, -12, 5, 6, dark); B(-8, -11, 7, 4, dark);
+    B(-7, -11, 5, 4, wool); B(-6, -11, 3, 3, rim); B(-6, -10, 2, 2, dark);
+  } else if (back) {
+    B(-6, -11, 13, 5, dark); B(-5, -10, 11, 3, wool); B(-5, -10, 11, 1, rim);
+    for (const i of [-3, 3]) { B(i, -11, 1, 6, strap); B(i, -9, 1, 1, '#ffcc5c'); }
+  } else {
+    for (const i of [-6, 4]) { B(i, -10, 3, 3, dark); B(i, -10, 2, 2, wool); B(i, -10, 2, 1, rim); }
+  }
+}
+
+// The basket rests on a folded cloth. She steadies the rim with
+// one hand while the other swings free.
+function provFamilyBasket(B, side, back, tunic) {
+  const cloth = '#ffedbc', fold = '#d78a3b', wicker = '#9a5024', split = '#efb952';
+  B(-3, -14, 1, 5, cloth); B(-4, -11, 1, 3, fold);
+  if (prov.rainy) {
+    if (back) B(-3, -14, 7, 5, cloth);
+    else if (!side) B(3, -14, 1, 5, cloth);
+    B(-4, -10, 8, 1, fold);
+  }
+  B(-4, -20, 9, 4, wicker); B(-5, -20, 11, 2, '#713517');
+  B(-4, -19, 9, 1, split); B(-3, -17, 7, 1, split);
+  for (const i of [-3, 0, 3]) B(i, -19, 1, 3, '#bc6929');
+  B(-3, -22, 3, 2, '#c72f1e'); B(-3, -22, 1, 1, '#ff9953');
+  B(0, -21, 2, 1, '#ee762b'); B(2, -23, 1, 3, '#466025'); B(3, -22, 2, 1, '#88a53d');
+  // At map scale the bottom reed can fall on the same dot as the cloth.
+  B(-3, -16, 7, 2, cloth); B(-3, -15, 7, 1, fold);
+  B(4, -8, 1, 4, hexShade(tunic, 0.74));
+  B(4, -12, 2, 4, '#ba7044'); B(5, -18, 1, 8, '#e4a16e'); B(4, -18, 2, 2, '#ffc583');
+}
+
+function provRoadFamily(row, C, R, hv, man) {
+  const pace = C.moving ? Math.floor(wentOf(C) / 2.75) : -1;
+  // Twenty-four dots even on the turn, so the fruit clears the blanket.
+  provWalkingFile(row, C, 3, 24, 29, (ox, face, i) => {
+    if (R === provRec.R) provRec.here().underArch = true;
+    if (i === 2) return provFamilyDog(R, C.x + ox, C.y, face, hv(6) > 0.5, gaitOf(C));
+    const step = pace < 0 ? -1 : (pace + i) & 3, rise = step > 0 ? step & 1 : 0;
+    const side = face === 'left' || face === 'right', back = face === 'up', d = face === 'left' || back ? -1 : 1;
+    const B = (a, b, w, h, c) => R(C.x + ox + (d > 0 ? a : 1 - a - w), C.y + b - rise, w, h, c);
+    const tunic = i ? ['#b8703c', '#8a2a6a', '#3f7a5a', '#c9b25a'][Math.floor(hv(4) * 4)] : ['#7a6a4a', '#5a6a8a', '#8a4a3a'][Math.floor(hv(3) * 3)];
+    const hair = i ? (hv(5) > 0.5 ? '#6a4a2a' : '#2a1c14') : '#3a2a1c';
+    man(ox, 0, tunic, hair, { town: true, face, beard: !i, long: !!i, hood: null, walk: (step + 0.25) * 1.5708 });
+    if (i) provFamilyBasket(B, side, back, tunic);
+    else provFamilyRoll(B, side, back);
+  });
+}
+
 function drawTraffic(ctx, T, R, inView) {
   const occ = provOccasion();
   (prov.ways || []).forEach((way, wi) => {
@@ -10106,11 +10201,11 @@ function drawTraffic(ctx, T, R, inView) {
       const speed = TRAVEL_SPEED[kind] || 1.4;      // road tiles a second
       if (feast) { const W = lineOf(way), P = occasionAt(W, T, speed * 10, occ.phase), lead = wayOn(W, Math.max(0, Math.min(W.total, P.d))); if (inView(lead.x, lead.y, 190)) drawOccasion(ctx, T, R, W, P, kind, occ.seed, inView); continue; }
       const C = giveWay(shuttleAt(lineOf(way), T, speed * 10, TRAVEL_HALT, hv(2))), x = C.x, y = C.y;      // up the road and down it, with a halt at each end
-      if (!inView(x, y, kind === 'mules' ? 88 : kind === 'herdsman' ? 72 : kind === 'soldiers' ? 64 : kind === 'oxwagon' ? 52 : kind === 'litter' ? 48 : kind === 'merchant' ? 36 : 30) || !wildSeen(x, y) || inTownWalls(x, y)) continue;
+      if (!inView(x, y, kind === 'mules' ? 88 : kind === 'herdsman' ? 72 : kind === 'soldiers' ? 64 : kind === 'family' ? 60 : kind === 'oxwagon' ? 52 : kind === 'litter' ? 48 : kind === 'merchant' ? 36 : 30) || !wildSeen(x, y) || inTownWalls(x, y)) continue;
       const lead = provAt(x, y, 8);
       const gk = gateEnter(ctx, x, y); if (gk < 0) continue;      // in at the gate, or coming out of it
       if (!gk) lead.lamp = 10;      // a lantern, for the road after dusk
-      const face = C.face, d = C.dir, walk = T * 9 + j * 3, gait = gaitOf(C), step = gait >= 0 && (gait & 1) ? 1 : 0, roll = rollOf(C);
+      const face = C.face, d = C.dir, walk = T * 9 + j * 3, gait = gaitOf(C), roll = rollOf(C);
       const row = rowOf(ctx, d, face, kind === 'litter' ? litterLine(C) : C.along);
       const man = (ox, oy, tunic, hair, extra) => provMan(ctx, x + ox, y + oy, Object.assign({ face, t: T, walk: walk + ox, moving: C.moving, tunic, hair: hair || '#3a2a1c', hood: prov.rainy ? shade(tunic, 0.62) : null }, extra));
       if (kind === 'cart') provRoadCart(row, C, R, hv, man, gait, roll);
@@ -10126,7 +10221,7 @@ function drawTraffic(ctx, T, R, inView) {
       else if (kind === 'woodman') provRoadWoodman(R, C, hv, man);
       else if (kind === 'oxwagon') provRoadOxwagon(row, C, R, hv, man, gait, roll);
       else if (kind === 'runner') provRoadRunner(R, C, hv, man);
-      else if (kind === 'family') { row.part(0, () => man(0, 0, ['#7a6a4a', '#5a6a8a', '#8a4a3a'][Math.floor(hv(3) * 3)]), 20); row.part(-8, () => { man(-d * 8, 1, ['#b8703c', '#8a2a6a', '#3f7a5a', '#c9b25a'][Math.floor(hv(4) * 4)], hv(5) > 0.5 ? '#6a4a2a' : '#2a1c14'); R(x - d * 8 - 2, y - 21, 5, 3, '#c9a763'); }, 23); const dg = x - d * 16; row.part(-16, () => { R(dg - 2, y + 3, 5, 1, 'rgba(0,0,0,.2)'); R(dg - 2, y, 4, 2, hv(6) > 0.5 ? '#8a6a4a' : '#e8e2d2'); R(d > 0 ? dg + 2 : dg - 3, y - 1, 2, 2, hv(6) > 0.5 ? '#8a6a4a' : '#e8e2d2'); R(dg - 2 + step, y + 2, 1, 1, '#2a1c14'); R(dg + 1, y + 2, 1, 1, '#2a1c14'); }, 6); }      // a man and a woman with a basket on her head, and their dog
+      else if (kind === 'family') provRoadFamily(row, C, R, hv, man);
       else if (kind === 'herdsman') provRoadHerdsman(row, C, R, man, gait);
       row.draw();
       if (prov.dry && C.moving && !gk && wildTile(x, y) === T_ROAD) { const tail = kind === 'cart' ? 22 : kind === 'oxwagon' ? 34 : kind === 'mules' ? MULE_GAP * muleCount(hv) + 4 : kind === 'rider' ? 5 : 0; if (tail) provDust(R, C.along, tail, T + j, kind === 'rider' ? 1.6 : 1, kind === 'mules'); }
