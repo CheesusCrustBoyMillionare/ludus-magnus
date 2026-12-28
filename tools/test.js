@@ -6760,6 +6760,69 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Road runner: two landings and two leaps in a stride, with the letters on his hip and his eyes clear', () => drawingGame()(function () {
+  newGame();
+  const paint = (face, step, rain) => {
+    const C = { x: 60, y: 60, face, moving: step >= 0, run: step * 2 }, dots = new Map();
+    const man = (ox, oy, tunic, hair, o) => provMan(provRec.ctx, C.x + ox, C.y + oy, { face, moving: C.moving, tunic, hair, ...o });
+    prov.rainy = rain;
+    provRec.begin(); provAt(C.x, C.y, 8);
+    provRoadRunner(provRec.R, C, () => 0.2, man);
+    provRec.paint({ fillRect(x, y, w, h) {
+      for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) dots.set((y + j) * 100 + x + i, this.fillStyle);
+    } }, 0, 0, null);
+    const at = c => [...dots].filter(([p, colour]) => colour === c).map(([p]) => p);
+    const d = face === 'left' || face === 'up' ? -1 : 1;
+    assert(at('#1c1310').length === (face === 'up' ? 0 : face === 'down' ? 2 : 1), face + ' eyes');
+    assert(!!at('#294360').length === rain && !!at('#ff7135').length !== rain, 'hood or headband');
+    const letters = at('#fff4c6'), clasp = at('#ffda56'), soles = at('#522d1c');
+    assert(letters.length && clasp.length && soles.length, face + ' letters, clasp and sandals at ' + step);
+    assert(letters.concat(clasp).every(p => (p % 100 - C.x) * d < 0), 'the satchel turns with him');
+    assert(Math.max(...letters) < Math.min(...clasp), 'the rolls show above the flap');
+    if (step >= 0) assert(C.y - Math.floor(Math.max(...soles) / 100) === ((step & 3) === 3 ? 2 : 1), face + ' ground contact at ' + step);
+    return [Math.floor(Math.min(...clasp) / 100), Math.min(...letters) % 100];
+  };
+  for (const face of ['right', 'left', 'up', 'down']) for (const rain of [false, true]) {
+    const rest = paint(face, -1, rain), poses = Array.from({ length: 8 }, (_, i) => paint(face, i, rain));
+    assert(poses.map(p => rest[0] - p[0]).join() === '0,0,1,1,0,0,1,1', 'the bag lifts on both steps');
+    assert(poses[0].join() === paint(face, 8, rain).join(), 'a whole stride');
+  }
+}));
+
+test('Road runner: both tunics, turns, stops, lantern and fog follow his journey', () => drawingGame()(function () {
+  newGame();
+  G.field = { x: 1600, y: 1600 };
+  const way = Array.from({ length: 29 }, (_, i) => i < 14 ? [545 + 10 * i, 705] : [685, 705 - (i - 14) * 10]);
+  const fog = wildMap().fog, man = provMan, occ = provOccasion, W = lineOf(way);
+  const at = (wi, j, t) => {
+    const C = shuttleAt(W, t, 28, TRAVEL_HALT, 0), lamps = [];
+    prov.ways = []; prov.ways[wi] = way;
+    let seen, slot = 0;
+    provMan = (ctx, x, y, o) => {
+      assert(x === C.x && y === C.y && o.face === C.face && o.moving === C.moving && o.town);
+      assert(o.runStep === (C.moving ? Math.floor(C.run / 2) & 7 : -1));
+      seen = o;
+      man(ctx, x, y, o);
+    };
+    provRec.begin();
+    drawTraffic(provRec.ctx, t + (1 - wildHash(wi * 17 + j, 2, 680)) * 30, provRec.R, () => slot++ === j);
+    provRec.lamps(g => lamps.push([g.x, g.y, g.lamp, g.folk]));
+    assert(lamps.join() === (seen ? [C.x, C.y, 10, true].join() : ''));
+    return seen;
+  };
+  try {
+    provOccasion = () => null;
+    fog.fill(255);
+    for (const [wi, j, tunic] of [[0, 0, '#c9a21e'], [8, 1, '#e8e2d2']]) {
+      for (const t of [9.1, 11.1, 24.1, 26.1]) assert(at(wi, j, t).tunic === tunic);
+      assert(new Set(Array.from({ length: 8 }, (_, i) => at(wi, j, 7.01 + i / 14).runStep)).size === 8);
+      for (const t of [1, 16]) assert(at(wi, j, t).runStep === -1 && at(wi, j, t + 3).runStep === -1);
+    }
+    fog.fill(0);
+    assert(!at(0, 0, 13));
+  } finally { provMan = man; provOccasion = occ; }
+}));
+
 test('Ox wagon: the three loads ride on the boards, the wheels turn and the tyres fit the ruts', () => drawingGame()(function () {
   const bed = (face, roll, load) => {
     const marks = [];

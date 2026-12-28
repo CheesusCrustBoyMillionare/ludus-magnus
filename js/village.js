@@ -383,6 +383,12 @@ function vilTownTunic(B, o, ph, skin) {
   const t = o.tunic, dark = hexShade(t, 0.66), light = hexShade(t, 1.23), d = o.face === 'left' ? -1 : 1, back = o.face === 'up';
   B(-3, -10, 7, 6, t); B(-3, -10, 1, 6, dark); B(-1, -6, 1, 2, dark); B(2, -10, 1, 6, light);
   for (const s of [-1, 1]) {
+    if (o.runStep >= 0) {
+      const high = ph === 0 || ph === 3 ? -d : d, hand = s === high ? -10 : -8;
+      B(s * 4, -9, 1, 2, s < 0 ? dark : light);
+      B(s > 0 ? 4 : -5, -7, 2, 1, skin); B(s > 0 ? 5 : -6, hand, 2, s === high ? 4 : 3, skin);
+      continue;
+    }
     const swing = s === d && o.carry ? -1 : ph === 0 ? s : ph === 2 ? -s : 0;
     B(s * 4, -9, 1, 2, s < 0 ? dark : light); B(s * 4, -7 + swing, 1, 2, skin);
   }
@@ -455,6 +461,31 @@ const VIL_GIVER_DRESS = {
 
 // ---------- drawing ----------
 
+// A runner lands, passes over the planted foot, pushes off, then has
+// both feet clear of the ground. The other leg is half a stride ahead.
+// Each row gives the knee and the sandal in profile. Seen end on,
+// only the height of the sandal changes.
+const VIL_RUN = [
+  [1, -3, 2, -1], [-1, -3, -1, -1], [-2, -3, -4, -1], [-3, -4, -6, -3],
+  [-3, -3, -6, -3], [-2, -3, -5, -3], [1, -4, -1, -3], [2, -4, 2, -3],
+];
+function vilRunLegs(R, side, d, step, skin) {
+  const sandal = '#522d1c', dim = hexShade(skin, 0.72);
+  const P = (x, y, w, h, c) => R(d > 0 ? x : 1 - x - w, y, w, h, c);
+  for (const far of [true, false]) {
+    const [k, y, foot, sole] = VIL_RUN[(step + (far ? 4 : 0)) & 7], c = far ? dim : skin;
+    if (side) {
+      P(k, -5, 2, y + 5, c);
+      P(Math.min(k, foot), y, Math.abs(k - foot) + 2, 1, c);
+      if (sole > y + 1) P(foot, y + 1, 2, sole - y - 1, c);
+      P(foot, sole, 3, 1, sandal);
+    } else {
+      const x = far ? -3 : 1;
+      P(x, -5, 2, sole + 5, c); P(x, sole, 2, 1, sandal);
+    }
+  }
+}
+
 // A step is four moments, not two: a foot forward and the other lifted behind it, the feet passing under him (and he
 // rises a little as they do), then the other foot forward, and the feet passing again. Seen from the side his legs
 // part and close; from in front or behind they lift by turns. Standing, he is still, but he blinks (given the time, t).
@@ -472,11 +503,12 @@ function vilPerson(ctx, X, Y, o) {
   const put = (x, y, w, h, c) => { const px = Math.round(X + x), py = Math.round(Y + y); if (rec) sprPut(px, py, w, h, c, 1); if (only) return; ctx.fillStyle = c; ctx.fillRect(px, py, w, h); };
   const R = (x, y, w, h, c) => { if (c[3] === 'a' && c[0] === 'r') { if (!only) { ctx.fillStyle = c; ctx.fillRect(Math.round(X + x), Math.round(Y + y), w, h); } return; } put(x, y, w, h, c); };      // (his shadow is no part of him)
   const f = o.face, skin = o.skin || '#d9a57c', hair = o.hair || '#3a2a1c', t = o.tunic, side = f === 'left' || f === 'right', d = f === 'left' ? -1 : 1;
-  const ph = o.moving ? Math.floor((((o.walk % 6.2832) + 6.2832) % 6.2832) / 1.5708) & 3 : -1, up = ph === 1 || ph === 3 ? 1 : 0;      // which moment of the step; and whether he is risen
+  const ph = o.runStep >= 0 ? o.runStep >> 1 : o.moving ? Math.floor((((o.walk % 6.2832) + 6.2832) % 6.2832) / 1.5708) & 3 : -1, up = ph === 1 || ph === 3 ? 1 : 0;      // which moment of the step; and whether he is risen
   const B = (x, y, w, h, c) => R(x, y - up, w, h, c);                                                    // whatever of him is above the legs
   R(-3, -1, 7, 2, vilDim >= 1 ? 'rgba(0,0,0,.28)' : 'rgba(0,0,0,' + (0.28 * vilDim).toFixed(3) + ')');
   const leg = (x, y, h) => { R(x, y, 2, h, skin); if (o.town) R(x, y + h - 1, 2, 1, '#522d1c'); };
-  if (ph < 0 || up) { leg(-2, -4 - up, 3 + up); leg(1, -4 - up, 3 + up); }                // legs: standing, or passing under him
+  if (o.runStep >= 0) vilRunLegs(R, side, d, o.runStep, skin);
+  else if (ph < 0 || up) { leg(-2, -4 - up, 3 + up); leg(1, -4 - up, 3 + up); }                // legs: standing, or passing under him
   else if (side) { const lead = ph === 0 ? d : -d; leg(lead > 0 ? 2 : -3, -4, 3); leg(lead > 0 ? -3 : 2, -5, 3); }      // one forward and planted, the other back and lifted
   else { leg(-2, ph === 0 ? -5 : -4, 3); leg(1, ph === 2 ? -5 : -4, 3); }                 // lifted by turns
   if (o.town) vilTownTunic(B, o, ph, skin);
