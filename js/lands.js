@@ -5640,8 +5640,8 @@ PLACE_SCENES.land_fort = { wild: true, draw(E) {
 // rope across the water that the boat is hauled along, with the far bank at the right of the picture. Charax takes the
 // fares at the head of the jetty and his boy works the boat. How the story of the bell under the water stands is how
 // the boat runs: by day only until it is settled (and at dusk there are people on the jetty who dare not cross), at any
-// hour if the bell was silenced, and by day if it was moved to noon or kept for the drowned. With the boat tied up
-// Charax sits at his own door and looks at the water.
+// hour if the bell was silenced, and from noon if it was moved to noon. If it rings still, Charax stands
+// bareheaded to hear his brother's name, and sits at his own door afterwards.
 // =====================================================================================================
 const FERRY = { name: $t('lands.FERRY.name.the_ferry') };
 const ferryShore = y => 300 - Math.round((y - 122) * 0.2), ferryFar = y => 540 + Math.round((y - 122) * 0.25);      // the water's edge on this bank and on that, at y
@@ -5650,14 +5650,35 @@ function ferryFacts() {
   return { t, end, open: !t.done, silent: end === 'silent', noon: end === 'noon', kept: end === 'kept', used: landUsed(FERRY.name),
     ...landFolk(sites) };
 }
-// Is the boat running just now? And where is the ferryman: at the head of the jetty when it is, at his door when it is not.
-const ferryRuns = (f, T) => yardSky(T).night < (f.open ? 0.1 : 0.85);      // (by day only, until the bell is settled; after, at any hour but the dead of night)
-const ferryMan = (f, T) => (ferryRuns(f, T) ? { x: 290, y: 172, sits: false } : { x: 152, y: 166, sits: true });
+// Noon here is the sun over the middle of the picture, as it is at the drowned temple.
+// The little bell on the jetty calls the boat. Only the temple bell sets the hour.
+function ferryRuns(f, T) {
+  if (f.silent) return true;
+  const sky = yardSky(T);
+  return f.noon ? !!sky.sun && sky.sun[0] >= 295 : sky.night < 0.1;
+}
+// As the hour changes he goes between the bench and the head
+// of the jetty by the road, past the rack and the bell post.
+function ferryMan(f, T, runs = ferryRuns(f, T), sc) {
+  const bare = !runs && f.kept && yardSky(T).night < 0.75;
+  const to = runs || bare ? 290 : 152, last = sc && sc.charax;
+  let x = to;
+  if (last && T >= last.t) {
+    const reach = 32 * (T - last.t);
+    x = last.x + clamp(to - last.x, -reach, reach);
+  }
+  const man = { x: Math.round(x), y: 172, sits: false, bare: false };
+  if (x !== to) { man.d = to > x ? 1 : -1; man.y += Math.round(4 * Math.sin((x - 152) / 138 * Math.PI)); }
+  else if (to === 152) { man.sits = true; man.y = 166; }
+  else man.bare = !!bare;
+  if (sc) sc.charax = { x, t: T, man };
+  return man;
+}
 LAND_SCENES[FERRY.name] = { key: 'land_ferry', facts: ferryFacts,
   // this bank, and the jetty: the river is not walked into
   walk: { top: 152, foot: 188, start: [120, 182] },
   spots(f) {
-    const out = [], c = ferryMan(f, sceneClock()), cb = c.sits ? [140, 138, 166, 168] : [c.x - 13, c.y - 42, c.x + 13, c.y + 2];
+    const sc = landOn(), out = [], c = sc && sc.charax ? sc.charax.man : ferryMan(f, sceneClock()), cb = c.sits ? [140, 138, 166, 168] : [c.x - 13, c.y - 42, c.x + 13, c.y + 2];
     if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_the_ferryman'), box: cb, at: c.sits ? [172, 174] : [c.x - 22, 178], mark: [c.sits ? 152 : c.x, c.sits ? 130 : c.y - 46], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [176, 132, 238, 188] : [208, 136, 234, 180], at: f.errand.kind === 'errand_fight' ? [160, 184] : [198, 182], mark: f.errand.kind === 'errand_fight' ? [196, 128] : [221, 130], go: () => landMeet(f.errand) });
     if (!f.tale) out.push({ id: 'charax', name: f.t.step || f.t.done ? $t('lands.spots.name.charax_the_ferryman') : $t('lands.spots.name.the_ferryman'), box: cb, look: f.silent ? $t('lands.spots.look.he_crosses_at_any_hour_now_and') : f.kept ? $t('lands.spots.look.he_ties_up_when_the_bell_begins') : f.noon ? $t('lands.spots.look.he_waits_for_the_bell_at_noon') : c.sits ? $t('lands.spots.look.he_has_tied_up_for_the_night') : $t('lands.spots.look.he_takes_the_fares_and_watches') });
@@ -5668,55 +5689,377 @@ LAND_SCENES[FERRY.name] = { key: 'land_ferry', facts: ferryFacts,
     out.push(landWayOut());
     return out;
   } };
+
+// Eight seconds over and eight back, slowing at each landing. When the
+// light goes the last boat comes home before the boy makes it fast.
+function ferryTrip(T, runs, sc) {
+  if (sc) {
+    if (sc.ferryWas === false && runs && !sc.homeT) sc.castT = T;
+    if (sc.ferryWas && !runs) {
+      const a = (T - (sc.castT || 0)) % 30;
+      if (a > 6 && a < 29) sc.homeT = T + 29 - a;
+    }
+    if (runs || T >= sc.homeT) sc.homeT = undefined;
+    sc.ferryWas = runs;
+  }
+  const tied = !runs && !(sc && sc.homeT), time = tied ? 0 : Math.max(0, T - (sc && sc.castT || 0)), a = time % 30;
+  const d = a < 16 ? 1 : -1, t = d > 0 ? a - 6 : a - 18, u = clamp(t, 0, 8);
+  // A second getting up to speed, six hauling steadily, a second coasting in.
+  const s = (u < 1 ? u * u / 2 : u > 7 ? 7 - (8 - u) ** 2 / 2 : u - 0.5) / 7;
+  const x = Math.round(360 + (d > 0 ? s : 1 - s) * 154), y = 168 + Math.round(Math.sin(T * 1.8) * 0.7);
+  // While the fares change the boy walks to the other end.
+  const far = clamp((a - 14.5) / 2.8, 0, 1), home = clamp((a - 26.5) / 2.5, 0, 1);
+  const pilot = x - 17 + Math.round(34 * (far - home));
+  return { x, y, d, pilot, walking: far > 0 && far < 1 || home > 0 && home < 1, tied, moving: t > 0 && t < 8, trip: Math.floor(time / 30) * 2 + (d < 0 ? 1 : 0) };
+}
+
+// The hemp hangs lower at midstream. Each hand holds one place on
+// the rope while the boat moves under it, then reaches ahead again.
+const ferryLine = x => 131 + Math.round(3 * Math.sin((x - 300) * Math.PI / 246));
+function ferryGrip(b, far) {
+  const step = ((b.x - 360) * b.d + 168 + (far ? 7 : 0)) % 14;
+  const reach = step < 10 ? 14 - step : 4 + Math.round((step - 10) * 2.5);
+  const x = b.x + b.d * (reach - 17);
+  return [reach, ferryLine(x) - b.y + (step > 10 ? 2 : 0)];
+}
+
+// The hull is tarred to the waterline. The guides on the two ends
+// and the two hands ride the same line between the posts.
+function ferryBoat(E, b) {
+  const { R, T } = E, { x, y, d, moving, tied, trip } = b;
+  const tar = '#352526', planks = '#805134', rail = '#c28a51', iron = '#494141';
+  R(x - 23, y + 6, 46, 2, 'rgba(10,39,49,.42)'); R(x - 19, y + 8, 38, 2, 'rgba(10,39,49,.2)');
+  for (const gx of [x - 23, x + 22]) {
+    const gy = ferryLine(gx);
+    R(gx, gy, 1, y - gy, '#68432b'); R(gx - 2, gy - 2, 5, 5, iron); R(gx - 1, gy - 1, 3, 3, '#b48d51'); R(gx, gy, 1, 1, tar);
+  }
+  R(x - 22, y - 5, 44, 9, tar); R(x - 21, y - 4, 42, 1, rail); R(x - 20, y - 2, 40, 3, '#5c3926');
+  for (let i = -17; i <= 17; i += 8) R(x + i, y - 3, 2, 3, planks);
+  R(x - 24, y - 2, 48, 5, tar); R(x - 23, y + 3, 46, 2, tar); R(x - 20, y + 5, 40, 2, '#231e24');
+  R(x - 23, y - 1, 46, 1, rail); R(x - 22, y, 44, 1, '#9e4430'); R(x - 21, y + 2, 42, 1, planks);
+  for (const dx of [-24, 21]) {
+    R(x + dx, y - 6, 3, 8, tar); R(x + dx, y - 6, 3, 1, rail); R(x + dx + 1, y - 5, 1, 6, planks);
+  }
+  for (let dx = -18; dx <= 18; dx += 9) R(x + dx, y, 1, 1, '#edc781');
+  if (tied) {
+    R(x - 24, y - 7, 4, 2, '#caa269'); R(x - 24, y - 4, 4, 1, '#caa269');
+  }
+  if (moving) {
+    for (let i = 0; i < 7; i++) {
+      const u = (T * 1.2 + i / 7) % 1, w = 1 + Math.round((1 - u) * 5);
+      const rx = x - d * (21 + Math.round(14 * u)) - (d > 0 ? w : 0);
+      R(rx, y + 4 + Math.round(7 * u) + i % 3, w, 1, u < 0.4 ? 'rgba(224,243,232,.96)' : 'rgba(186,223,217,.54)');
+    }
+    R(x + d * 22 - 2, y + 4, 5, 1, 'rgba(233,244,220,.94)'); R(x + d * 20 - 2, y + 5, 5, 1, '#b3d8d1');
+    for (let q = 1; q >= 0; q--) landSitter(R, x + d * (q * 14 - 5), y - 1, d, townsman(trip * 3 + q * 5));
+  }
+  const face = moving ? d : b.walking ? (x > 450 ? 1 : -1) : (b.pilot < x ? 1 : -1);
+  const boy = { staff: 1, tunic: '#9c573c', skin: '#d6a47a', hair: '#3a2a1c' };
+  if (moving) { boy.hand = ferryGrip(b, false); boy.far = ferryGrip(b, true); }
+  else if (b.walking) { boy.moving = true; boy.walk = T * 8; }
+  else if (!tied) boy.hand = [8, ferryLine(b.pilot + face * 8) - y];
+  E.P0(b.pilot, y, face, boy);
+}
+
+// The call bell swings from a pin. Its tongue trails the rim, then
+// catches it. The board under the brace has lost its last letters.
+function ferryBell(R, age) {
+  const swing = age >= 0 && age < 2.5 ? (1 - age / 2.5) ** 2 : 0;
+  const tilt = Math.sin(age * 11) * swing, x = 276 + Math.round(tilt * 3);
+  const dark = '#623c20', bronze = '#cc8228', light = '#ffcf58';
+  R(275, 122, 3, 3, dark); R(276, 123, 1, 2, light);
+  for (let i = 0; i < 3; i++) R(275 + Math.round(tilt * i), 125 + i, 3, 1, bronze);
+  for (let i = 0; i < 7; i++) {
+    const h = i === 0 ? 2 : i < 4 ? 3 : i < 6 ? 4 : 5, left = 276 + Math.round(tilt * (1 + i / 3)) - h;
+    R(left, 127 + i, h * 2 + 1, 1, dark); R(left + 1, 127 + i, h * 2 - 2, 1, i === 4 ? '#a86422' : bronze);
+    R(left + 2, 127 + i, 1, 1, light);
+  }
+  R(x - 5, 134, 11, 3, dark); R(x - 4, 134, 9, 1, light); R(x - 4, 136, 9, 1, '#392522');
+  const clapper = x + Math.round(3 * swing * Math.sin(Math.max(0, age * 11 - 1.1)));
+  R(clapper, 136, 1, 3, '#6d4022'); R(clapper - 1, 138, 3, 2, dark); R(clapper, 138, 1, 1, light);
+}
+
+// The river narrows to a bend behind the meadows. The distant
+// trees, ruts and stones are still even when the reeds are moving.
+function ferryBanks(R, season) {
+  const grass = ['#83a34e', '#a2a351', '#b0914e', '#838465'][season], dark = shade(grass, 0.82), pale = shade(grass, 1.16);
+  const leaf = ['#4c753a', '#506831', '#986834', '#535b49'][season], shadeL = shade(leaf, 0.78);
+  R(0, 122, 590, 68, grass);
+  for (let i = 0; i < 48; i++) {
+    const x = i * 13, h = Math.round(wildHash(i, 7, 830) * 7);
+    R(x, 104 - h, 14, 18 + h, mixHex(leaf, '#bcc5ae', 0.54)); R(x + 3, 101 - h, 7, 3, mixHex(leaf, '#bcc5ae', 0.54));
+  }
+  R(0, 110, 590, 12, mixHex(grass, '#c7d0af', 0.42));
+  for (let j = 0; j < 16; j++) {
+    const w = 16 + Math.round(104 * j * j / 225), mx = 420 - Math.round(53 * Math.sin(j / 15 * Math.PI));
+    R(mx - w, 106 + j, w * 2, 1, j % 4 === 1 ? '#afcfd3' : '#89b0bd');
+  }
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < (side < 0 ? 42 : 8); i++) {
+      const x = (side < 0 ? 295 - i * 8 : 536 + i * 8), h = 3 + Math.round(9 * wildHash(i, side, 641));
+      R(x, 122 - h, 9, h, shadeL); R(x + 1, 120 - h, 6, 2, leaf); R(x - 1, 122 - h, 7, 3, leaf);
+    }
+  }
+  // The road is broad in front of the house. On the other side it
+  // disappears round the willow on its way into the marshes.
+  for (let j = 0; j < 38; j++) {
+    const w = 2 + Math.round(j / 6), x = 588 - Math.round(j * 0.76);
+    R(x - w, 124 + j, w * 2, 1, '#bc9e70'); R(x - w + 1, 124 + j, 1, 1, '#9e825e');
+  }
+  for (let i = 0; i < 220; i++) {
+    const gx = (i * 97 + 13) % 300, gy = 126 + Math.round(wildHash(i, 8, 59) * 62);
+    if (gx < ferryShore(gy) - 3) R(gx, gy - 1, 1 + i % 4, 1 + (i % 7 === 0 ? 2 : 0), i % 3 ? dark : pale);
+  }
+  for (let i = 0; i < 49; i++) {
+    const x = i * 6, py = 176 - Math.round(5 * Math.sin(i * 0.045)), r = 4 + Math.round(5 * (1 - i / 48));
+    R(x, py - r, 6, r * 2, '#bfa06b'); R(x, py - r + 1, 6, r * 2 - 3, '#c9ae7e');
+    R(x, py - 2, 6, 1, '#b79769'); R(x, py + 2, 6, 1, '#b79769');
+    R(x + 1, py - r + i * 7 % (2 * r), 2 + i % 3, 1, i % 2 ? '#987753' : '#e2c48f');
+  }
+}
+
+// The current carries short bright seams towards us. Tell the
+// water brush about them before we put the timbers in the stream.
+function ferryRiver(E) {
+  const { R, T, wx } = E, run = T * 0.093;
+  E.bare(() => {
+    for (let y = 122; y < 190; y++) {
+      const x0 = ferryShore(y), x1 = ferryFar(y), k = (y - 122) / 68;
+      R(x0, y, x1 - x0, 1, mixHex('#90b8c0', '#32637b', Math.min(1, k * 1.5)));
+      const w = 3 + Math.round(2 * Math.sin(y * 1.8) + k * 3);
+      R(x0, y, w, 1, '#375956'); R(x1 - w, y, w, 1, '#375956');
+      R(x0 + w, y, w, 1, '#487573'); R(x1 - w * 2, y, w, 1, '#487573');
+      E.shut(y >= 166 && y < 178 ? 336 : x0, y, 590, y + 1);
+    }
+    for (let i = 0; i < 94; i++) {
+      const u = (run + i * 0.137) % 1, y = Math.round(123 + u * 65), lane = (i * 53) % 215;
+      const x = 308 + lane + Math.round((lane - 108) * u * 0.12 + 3 * Math.sin(i + u * 9)), w = 2 + Math.round((3 + i % 9) * Math.sin(u * Math.PI));
+      R(x, y, w, 1, i % 3 ? 'rgba(219,242,231,.39)' : 'rgba(23,64,82,.26)');
+      if (i % 5 === 0) R(x + 3, y - 1, Math.ceil(w / 2), 1, '#cbe6df');
+    }
+    for (let y = 122; y < 190; y++) E.water(ferryShore(y), y, ferryFar(y) - ferryShore(y), 1, { far: true });
+  });
+  landRainRings(E, 30, 5330, 0, 126, 590, 62, (x, y) => x > ferryShore(y) + 5 && x < ferryFar(y) - 5);
+  const u = (T * 0.07) % 1;
+  if (u < 0.3) {
+    const ctx = E.ctx(), rx = 420 + Math.floor(T * 0.07) % 5 * 21, ry = 140 + Math.floor(T * 0.07) % 3 * 9;
+    ctx.globalAlpha = 0.6 * (1 - u / 0.3);
+    R(rx - u * 20, ry, Math.round(4 + u * 40), 1, '#ffffff'); ctx.globalAlpha = 1;
+  }
+  for (let y = 126; y < 190; y += 3) {
+    if (y >= 165 && y <= 180) continue;
+    const blade = E.season >= 2 ? '#9e8a48' : '#698b39', sw = Math.round(Math.sin(T * 1.3 + y) * (0.6 + (wx.gust || 0) * 2));
+    E.stands(y + 1, { open: true });
+    for (const x of [ferryShore(y) - 1, ferryFar(y) + 1]) {
+      R(x, y - 3, 2, 4, '#4b5c2e'); R(x + sw, y - 6, 1, 4, blade);
+      if (y % 6 === 0) { R(x + 2, y - 7, 1, 8, blade); R(x + 2, y - 9, 1, 3, '#734528'); }
+    }
+    E.stands();
+  }
+}
+
+// The willow on the far bank. The heron steps aside to let the boat
+// in, watching the shallows even when the boat lies at the landing.
+function ferryWillow(E, b) {
+  const { R, T, season } = E, autumn = season === 2;
+  const bark = '#4c392b', sun = '#876540', leaf = autumn ? '#9e7830' : '#4c6b37', light = autumn ? '#dca53e' : '#839c40';
+  E.stands(144, { open: true });
+  R(567, 138, 12, 6, bark); R(569, 104, 7, 37, bark); R(570, 103, 2, 36, sun);
+  for (let i = 0; i < 12; i++) {
+    R(569 - i, 112 - i * 2, 4, 3, bark); R(574 + i, 117 - i * 2, 3, 4, bark);
+  }
+  if (season !== 3) {
+    landBlob(R, 565, 93, 21, 13, leaf); landBlob(R, 582, 96, 20, 13, leaf);
+    landBlob(R, 567, 88, 16, 11, light);
+    for (let i = 0; i < 23; i++) {
+      const x = 544 + i * 2, h = 6 + i * 7 % 15, y = 94 + i % 4;
+      const tip = 82 + Math.round(Math.abs(x - 566) * 0.55) + i * 5 % 7;
+      R(x, tip, 2, 5, i % 3 ? light : leaf); R(x - 1, tip + 5, 2, 4, leaf);
+      const sway = Math.round(Math.sin(T * 1.7 + i * 0.38) * (1 + (E.wx.gust || 0) * 2));
+      R(x, y, 2, h, i % 3 ? leaf : light); R(x + Math.round(sway / 2), y + h - 1, 2, 3, leaf);
+      R(x + sway, y + h + 1, 1, 3 + i % 5, i % 2 ? light : leaf);
+    }
+  }
+  E.stands();
+  E.stands(158, { open: true });
+  const u = clamp((b.x - 458) / 44, 0, 1), x = 562 + Math.round(u * 11), step = u > 0 && u < 1 ? Math.round(Math.sin(u * 11) * 2) : 0;
+  const y = 158, white = '#e4e3d4', wing = '#9caeb6';
+  R(x - 2, y - 10, 1, 10, '#967448'); R(x + 1 + step, y - 9, 1, 9 - Math.abs(step), '#967448');
+  R(x - 4, y - 13, 10, 5, white); R(x - 2, y - 14, 7, 5, wing); R(x + 1, y - 12, 6, 2, '#5d737e');
+  R(x - 5, y - 17, 2, 8, white); R(x - 4, y - 20, 2, 5, white); R(x - 6, y - 22, 5, 3, white);
+  R(x - 4, y - 22, 5, 1, '#283943'); R(x - 5, y - 21, 1, 1, '#1b1d27'); R(x - 11, y - 20, 5, 1, '#eba93b');
+  E.stands();
+}
+
+// Tile over old limewash. A fishing net hangs by its corks on
+// the wall next to the door, with lead weights along the hem.
+function ferryHouse(R, sun, snow) {
+  const timber = '#623b27', dark = '#422b24', plank = '#99633c', stone = '#967855';
+  R(64, 104, 96, 48, '#dfc99b'); R(sun > 0 ? 144 : 64, 104, 16, 48, '#b49a6e');
+  R(64, 109, 96, 10, '#ae8e64'); R(64, 108, 96, 7, '#805d41');
+  for (let j = 0; j < 14; j++) {
+    R(65 + j * 7, 111, 3, 5, timber); R(65 + j * 7, 115, 2, 1, plank);
+    if (j % 3 === 0) R(66 + j * 7, 116, 3, 2, '#957350');
+  }
+  R(139, 64, 10, 30, '#ac8863'); R(140, 64, 6, 29, '#e2cba2'); R(137, 64, 14, 3, '#6b3929'); R(138, 64, 12, 1, '#c07841');
+  for (let j = 0; j < 4; j++) R(141 + j % 2 * 3, 69 + j * 5, 4, 2, '#be885d');
+  for (let j = 0; j < 7; j++) {
+    const x = 74 - j * 3, y = 78 + j * 5, w = 224 - 2 * x;
+    R(x - 1, y, w + 2, 5, '#713827'); R(x, y, w, 4, j % 2 ? '#ac502f' : '#b95d36');
+    for (let i = 0; i < w; i += 6) {
+      R(x + i, y, 1, 4, '#904127'); R(x + i + 1, y, 2, 4, (i + j * 5) % 7 ? '#d77a43' : '#ea9352');
+      R(x + i + 1, y + 3, 2, 1, '#f09850');
+    }
+    if (snow) {
+      R(x, y, w, 4, '#dce6e7'); R(x, y, w, 1, '#f9f7eb');
+      for (let dx = 2; dx < w; dx += 9) R(x + dx, y + 4, 2 + (j + dx) % 5, 1, '#c1cfdd');
+    }
+  }
+  R(71, 76, 82, 4, '#853c26'); R(72, 76, 80, 2, snow ? '#ecf4f7' : '#de8246');
+  R(54, 112, 116, 2, dark); R(56, 112, 112, 1, timber);
+  R(98, 126, 17, 26, dark); R(99, 126, 2, 26, plank); R(112, 126, 2, 26, timber);
+  R(101, 127, 11, 25, '#2b2120'); R(96, 124, 21, 4, timber); R(96, 124, 21, 1, plank);
+  R(127, 123, 15, 16, dark); R(125, 139, 19, 2, stone); R(125, 139, 19, 1, '#eee1b9');
+  for (const x of [120, 142]) {
+    R(x, 123, 7, 16, '#3c5045'); R(x + 1, 124, 4, 14, '#567062');
+    for (const y of [125, 135]) R(x, y, 6, 2, '#313e38');
+  }
+  for (let j = 0; j < 23; j++) {
+    const fall = Math.round(Math.sin(j * Math.PI / 22) * 3), x = 70 + j;
+    R(x, 122 + fall, 1, 1, '#694932');
+    for (let r = 1; r <= 17; r++) if ((r + j) % 6 === 0 || (r - j) % 6 === 0) R(x, 122 + fall + r, 1, 1, '#88735a');
+    if (j % 5 === 0) { R(x, 121 + fall, 2, 2, plank); R(x, 140 + fall, 2, 2, '#5d5852'); }
+  }
+}
+
+function ferryHome(E, snow) {
+  const { R, night, wx, T } = E, ctx = E.ctx(), lit = night > 0.24;
+  E.shade(60, 160, 104);
+  if (sceneKeeps(ctx)) landKept(E, 'ferry-house|' + sceneSun + '|' + snow, 64, 88, put => ferryHouse(put, sceneSun, snow));
+  else ferryHouse(R, sceneSun, snow);
+  E.stands(160, { deep: 8 });
+  R(64, 152, 96, 8, '#796249');
+  for (let i = 0; i < 12; i++) {
+    const x = 64 + 8 * i;
+    R(x, 152, 7, 4, i % 4 ? '#b39d79' : '#aa8e65'); R(x, 157, 7, 2, '#998468');
+  }
+  R(98, 151, 17, 9, '#563822'); R(101, 151, 11, 8, '#2b2120'); R(97, 158, 19, 2, '#ccac7e');
+  E.stands();
+  for (const x of [129, 135]) for (const y of [125, 132]) R(x, y, 5, 5, lit ? y === 125 ? '#ffcf69' : '#e98e36' : '#40332b');
+  if (lit) E.glow(134, 131, 19);
+  for (let q = 0; q < 6; q++) {
+    const u = (T * 0.1 + q / 6) % 1;
+    ctx.globalAlpha = 0.52 * (1 - u);
+    R(142 + u * 14 * (1 + (wx.gust || 0) * 3), 62 - u * 28, 3 + Math.round(u * 6), 2, '#eee6d7');
+  }
+  ctx.globalAlpha = 1;
+  E.stands(168); R(144, 160, 22, 3, '#84502e'); R(144, 160, 22, 1, '#c58d53'); R(146, 163, 2, 5, '#54301e'); R(162, 163, 2, 5, '#54301e'); E.stands();
+  E.stands(166); R(180, 136, 2, 30, '#593927'); R(206, 136, 2, 30, '#593927'); R(180, 138, 28, 2, '#745035');
+  for (let q = 0; q < 5; q++) {
+    const x = 184 + q * 5, y = 140 + q % 2 * 2;
+    R(x, 140, 1, 5, '#68432f'); R(x, y, 3, 2, '#74838a'); R(x, y + 2, 2, 7, '#596871');
+    R(x + 1, y + 3, 2, 5, '#aabac0'); R(x + 1, y + 6, 1, 1, '#33434c');
+  }
+  E.stands();
+}
+
+// A short pier at either end. The edge of the boards is the edge
+// of the ground the school can walk on, with the piles below it.
+function ferryLanding(E, bellU) {
+  const { R, T, night } = E;
+  const dark = '#422c22', wood = '#835233', light = '#b17b49', cord = '#d1a66c';
+  E.stands(168);
+  R(266, 117, 3, 51, dark); R(266, 118, 1, 49, light); R(267, 118, 1, 49, wood);
+  R(264, 118, 21, 4, dark); R(264, 118, 21, 1, light); R(265, 119, 19, 2, wood);
+  for (let j = 0; j < 6; j++) R(268 + j, 126 - j, 2, 2, dark);
+  R(262, 143, 11, 7, dark); R(263, 144, 9, 5, light); R(263, 145, 8, 1, wood); R(266, 147, 4, 1, wood);
+  R(265, 120, 4, 1, cord); R(265, 122, 4, 1, cord);
+  ferryBell(R, bellU);
+  E.stands();
+  E.bare(() => {
+    R(288, 166, 48, 13, dark);
+    for (let q = 0; q < 48; q += 6) {
+      const x = 288 + q;
+      R(x, 166, 5, 11, q % 4 ? light : '#a47040'); R(x, 166, 5, 1, '#d6a56a'); R(x, 174, 5, 2, wood);
+      R(x + 1, 169, 1, 1, dark); R(x + 3, 175, 1, 1, dark);
+    }
+    R(288, 177, 48, 1, '#714328');
+  });
+  E.stands(186);
+  for (const x of [306, 332]) {
+    R(x, 161, 3, 25, dark); R(x, 161, 1, 22, wood); R(x, 161, 3, 1, cord);
+    R(x - 1, 164, 5, 2, '#a68250'); R(x - 1, 167, 5, 1, cord);
+    R(x - 2, 186, 7, 1, 'rgba(195,228,217,.68)');
+  }
+  R(332, 143, 2, 19, dark); R(329, 141, 8, 2, dark); R(330, 139, 6, 2, wood);
+  R(330, 143, 6, 8, dark); R(331, 143, 4, 6, night > 0.16 ? '#f59a35' : '#b89058');
+  if (night > 0.16) {
+    R(332, 145, 2, 4, '#ffeb89'); E.lamp(333, 148, 164);
+    for (let i = 0; i < 3; i++) R(330 + Math.round(2 * Math.sin(T * 2 + i)), 188 - i, 3 + i, 1, 'rgba(255,188,87,.45)');
+  }
+  E.stands();
+  E.stands(169, { open: true });
+  R(539, 161, 24, 5, dark);
+  for (let x = 539; x < 563; x += 4) R(x, 159, 3, 5, light);
+  for (const x of [540, 556]) R(x, 164, 3, 5, dark);
+  E.stands();
+  for (const x of [296, 546]) {
+    E.stands(168, { open: x > 300 });
+    R(x, 125, 4, 43, dark); R(x, 125, 2, 41, wood); R(x, 125, 4, 1, cord);
+    for (let j = 0; j < 3; j++) R(x - 1, 129 + j * 2, 6, 1, cord);
+    E.stands();
+  }
+  for (let x = 300; x < 546;) {
+    const y = ferryLine(x), start = x;
+    while (x < 546 && ferryLine(x) === y) x++;
+    R(start, y, x - start, 2, dark); R(start, y, x - start, 1, '#dfbb78');
+  }
+  for (let x = 302; x < 546; x += 6) R(x, ferryLine(x), 1, 1, '#a47a48');
+}
+
 PLACE_SCENES.land_ferry = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = ferryFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
-  const grass = ['#7fa24a', '#8c9a46', '#8d8644', '#7d7c58'][SE], grassD = shade(grass, 0.8), grassL = shade(grass, 1.16), water = '#4a7a94', waterL = '#9cc4d8', waterD = '#3a6680', wood = '#7a5a34', woodD = '#5a4326', woodL = '#94703f';
+  const { R, T, sky } = E, f = ferryFacts(), night = sky.night, snow = E.snow > 0.3;
   const { scn, me, nearTo } = landHere(FERRY.name);
   if (scn && scn.usedWas === false && f.used) scn.newsT = T;
   if (scn) scn.usedWas = !!f.used;
-  const runs = ferryRuns(f, T), cm = ferryMan(f, T), newsU = scn && scn.newsT !== undefined ? T - scn.newsT : 99, bellU = scn && scn.bellT !== undefined ? T - scn.bellT : 99, waiting = f.open && !runs;
-  // where the boat is: at the jetty, going over, at the far bank, coming back
-  const cyc = !runs ? 0 : (T % 30) / 30, k = cyc < 0.2 ? 0 : cyc < 0.47 ? (cyc - 0.2) / 0.27 : cyc < 0.6 ? 1 : cyc < 0.87 ? 1 - (cyc - 0.6) / 0.27 : 0, bx = Math.round(360 + k * 154), moving = runs && k > 0 && k < 1, bob = Math.sin(T * 1.4) > 0 ? 1 : 0;
-  // ---- the two banks going away upstream, and the river between ----
-  R(0, 122, 590, 68, grass);
-  for (let x = 0; x < 300; x += 3) { const h = wildHash(x, 2, 3001); R(x, 118 - Math.round(h * 4), 3, 5 + Math.round(h * 4), SE === 3 ? '#5a5a48' : SE === 2 ? '#6a6a34' : '#3f6236'); } for (let x = 540; x < 590; x += 3) { const h = wildHash(x, 3, 3002); R(x, 116 - Math.round(h * 5), 3, 7 + Math.round(h * 5), SE === 3 ? '#5a5a48' : '#3f6236'); }
-  // (the water is shut ground, a line at a time, and the far bank with it, which nobody of this side comes to: all but where the jetty lies out over it)
-  E.bare(() => { for (let y = 122; y < 190; y++) { const x0 = ferryShore(y), x1 = ferryFar(y), kk = (y - 122) / 68; R(x0, y, x1 - x0, 1, mixHex(waterL, water, Math.min(1, kk * 2.4))); E.water(x0, y, x1 - x0, 1, { far: true }); R(x0, y, 2, 1, waterD); R(x1 - 2, y, 2, 1, waterD); E.shut(y >= 166 && y < 178 ? 336 : x0, y, 590, y + 1); }
-    for (let i = 0; i < 60; i++) { const u = (T * 0.1 + i * 0.137) % 1, y = Math.round(124 + u * 64), x0 = ferryShore(y), x1 = ferryFar(y), x = x0 + 6 + ((i * 53) % Math.max(10, x1 - x0 - 14)); R(x, y, 4 + (i % 3) * 3, 1, i % 4 ? waterL : '#dcecf4'); } });      // the river coming down, and showing it
-  landRainRings(E, 30, 5330, 0, 126, 590, 62, (x, y) => x > ferryShore(y) + 5 && x < ferryFar(y) - 5);
-  { const u = (T * 0.07) % 1; if (u < 0.3) { ctx.globalAlpha = 0.6 * (1 - u / 0.3); const rx = 420 + Math.floor(T * 0.07) % 5 * 22, ry = 140 + Math.floor(T * 0.07) % 3 * 9; R(rx - u * 20, ry, 4 + u * 40, 1, '#ffffff'); ctx.globalAlpha = 1; } }      // a fish, rising
-  for (let i = 0; i < 180; i++) { const gx = (i * 97 + 13) % 300, gy = 130 + Math.round(wildHash(i, 8, 59) * 58); if (gx < ferryShore(gy) - 3) R(gx, gy - 1, 1, 2 + (i % 7 === 0 ? 1 : 0), i % 3 ? grassD : grassL); }
-  for (let y = 126; y < 190; y += 3) { const x0 = ferryShore(y), sw = Math.round(Math.sin(T * 1.3 + y) * (0.6 + gust * 2)); E.stands(y + 1, { open: true }); R(x0 - 2 + sw, y - 5, 1, 6, SE >= 2 ? '#8a7a4a' : '#5f8a3a'); if (y % 6 === 0) { R(x0 + 1 + sw, y - 7, 1, 8, SE >= 2 ? '#9a8a5a' : '#6f9a44'); R(x0 + 1 + sw, y - 9, 1, 2, '#5a4326'); } E.stands(); }      // reeds along this bank (he walks through them, to the water and onto the jetty)
-  for (let i = 0; i < 44; i++) { const kk = i / 44, px = -6 + kk * 290, py = 176 - Math.sin(kk * Math.PI) * 2; R(px, py, 7, 3, 'rgba(184,164,122,.8)'); }                                                // the road down to the water
+  const runs = ferryRuns(f, T), cm = ferryMan(f, T, runs, scn), newsU = scn && scn.newsT !== undefined ? T - scn.newsT : 99, bellU = scn && scn.bellT !== undefined ? T - scn.bellT : 99;
+  const boat = ferryTrip(T, runs, scn);
+  E.bare(() => {
+    if (sceneKeeps(E.ctx())) landKept(E, 'ferry-banks|' + E.season, 94, 96, put => ferryBanks(put, E.season));
+    else ferryBanks(R, E.season);
+    // What lies on the ground thaws a little at a time.
+    if (E.snow > 0.03) {
+      const ctx = E.ctx(), a = ctx.globalAlpha;
+      ctx.globalAlpha = a * 0.72 * E.snow;
+      for (let y = 122; y < 190; y += 2) {
+        R(0, y, ferryShore(y) - 3, 2, '#eef3f9');
+        R(ferryFar(y) + 2, y, 588 - ferryFar(y), 2, '#eef3f9');
+      }
+      ctx.globalAlpha = a;
+    }
+  });
+  ferryRiver(E);
   landAir(E, 122);
   E.wetOn(124, 0, 284);
-  if (E.snow > 0.03) { ctx.globalAlpha = 0.7 * E.snow; for (let y = 124; y < 190; y += 2) { R(0, y, ferryShore(y) - 4, 2, '#eef3f9'); R(ferryFar(y) + 4, y, Math.max(0, 586 - ferryFar(y)), 2, '#eef3f9'); } ctx.globalAlpha = 1; }      // (on both banks)
-  // the far bank: its landing, its post, a willow, and a heron
-  for (let y = 124; y < 190; y += 3) { const x1 = ferryFar(y); R(x1 + 1, y - 5, 1, 6, '#5f8a3a'); } R(540, 160, 20, 3, woodL); R(540, 163, 2, 6, woodD); R(556, 163, 2, 6, woodD); R(546, 128, 3, 36, woodD);
-  R(572, 104, 3, 40, '#4a3a26'); if (SE !== 3) { landBlob(R, 573, 102, 16, 10, SE === 2 ? '#b09a3c' : '#6c8c42'); for (let q = -14; q < 16; q += 3) R(573 + q, 106, 1, 9 + ((q * 7) & 7), SE === 2 ? '#98822e' : '#5a7a3a'); }
-  { const flee = moving && bx > 470, hx = flee ? 566 : 552, hy = 158; R(hx, hy - 12, 2, 12, '#8a8e94'); R(hx - 3, hy - 16, 7, 5, '#c8ccd0'); R(hx - 6, hy - 22, 2, 7, '#c8ccd0'); R(hx - 9, hy - 22, 4, 2, '#c8ccd0'); R(hx - 12, hy - 21, 3, 1, '#e8b545'); }
-  // ---- the ferryman's house, his fish on the rack, the bell, the jetty and the rope ----
-  E.shade(60, 160, 104);
-  E.stands(160, { deep: 8 });      // (the house: from its foot back to the top of the ground)
-  R(64, 108, 96, 52, '#d9c9a0'); R(64, 108, 96, 1, 'rgba(40,24,8,.3)'); R(sun > 0 ? 146 : 64, 108, 14, 52, '#b8a67c'); R(64, 152, 96, 8, '#b5aa94'); R(58, 92, 108, 16, '#8a5a32'); for (let r = 0; r < 3; r++) { R(58, 92 + r * 5, 108, 1, '#a8703c'); for (let q = (r % 2) * 4; q < 108; q += 8) R(58 + q, 93 + r * 5, 1, 4, '#6f4424'); } R(58, 107, 108, 2, '#5e3a1e');
-  R(98, 130, 16, 30, woodD); R(100, 132, 12, 28, '#2a1c14'); R(128, 124, 12, 12, woodD); R(130, 126, 8, 8, night > 0.4 ? '#f5c04a' : '#3a2a1c'); R(140, 82, 8, 10, '#b5aa94');
-  for (let q = 0; q < 5; q++) { const u = (T * 0.1 + q * 0.2) % 1; ctx.globalAlpha = 0.45 * (1 - u); R(144 + Math.round(u * 14 * (1 + gust * 3)), 80 - Math.round(u * 26), 2 + Math.round(u * 4), 2, '#e8e2d8'); } ctx.globalAlpha = 1;
-  for (let q = 0; q < 5; q++) { R(70 + q * 5, 116, 1, 20, '#8a8062'); R(69 + q * 5, 120 + (q % 3) * 4, 3, 1, '#8a8062'); } E.stands(168); R(144, 160, 22, 3, woodL); R(146, 163, 2, 5, woodD); R(162, 163, 2, 5, woodD); E.stands();                                // nets on the wall, and his bench
-  E.stands(166); R(180, 136, 2, 30, woodD); R(206, 136, 2, 30, woodD); R(180, 138, 28, 1, wood); for (let q = 0; q < 5; q++) { R(184 + q * 5, 139, 2, 7, '#a8b4bc'); R(184 + q * 5, 145, 2, 2, '#8a96a0'); } E.stands();                                              // fish, drying
-  E.stands(168); R(266, 122, 3, 46, woodD); R(266, 122, 1, 46, wood); R(266, 122, 16, 2, woodD); { const sw = (bellU < 2.5) ? Math.round(Math.sin(bellU * 12) * 3 * (1 - bellU / 2.5)) : 0; R(277 + sw, 124, 1, 3, '#8a7a5a'); R(274 + sw, 127, 7, 7, '#c9a21e'); R(274 + sw, 127, 2, 7, '#e8c040'); R(273 + sw, 133, 9, 1, '#8a6a1e'); R(277 + sw * 2, 134, 1, 3, '#5a4326'); } E.stands();      // the bell: ring it, and wait
-  E.bare(() => { R(288, 166, 48, 12, wood); for (let q = 0; q < 48; q += 6) R(288 + q, 166, 1, 12, woodD); R(288, 166, 48, 1, woodL); R(288, 177, 48, 1, woodD); }); E.stands(186); for (const px of [306, 332]) { R(px, 162, 3, 24, woodD); R(px, 162, 1, 24, wood); } R(332, 146, 2, 18, woodD); E.lamp(333, 145, 164); E.stands();      // the jetty, and its lamp
-  E.stands(168); R(296, 126, 4, 42, woodD); R(296, 126, 1, 42, wood); E.stands(); for (let x = 300; x < 546; x += 3) { const s2 = Math.sin((x - 300) / 246 * Math.PI) * 7; R(x, Math.round(131 + s2), 3, 1, '#c9b890'); }                                                // the rope, and its post
-  // ducks, where the jetty breaks the stream
-  if (night < 0.6) landFaint(E, landBy(night, 0.6), () => { for (let q = 0; q < 2; q++) { const near = bx < 392, dx = 352 + q * 16 + (Math.round(Math.sin(T * 0.5 + q * 2) * 5)), dy = (near ? 186 : 181) + q * 2; R(dx, dy, 6, 3, q ? '#8a6a4a' : '#e8e2d2'); R(dx + 5, dy - 2, 3, 3, q ? '#3f6a3a' : '#e8e2d2'); R(dx + 8, dy - 1, 1, 1, '#e8b545'); R(dx - 3, dy + 2, 3, 1, waterL); } });
-  // ---- the boat, and whoever is in it ----
-  const people = [];
-  people.push([170, () => { const y = 168 + bob; R(bx - 24, y + 5, 48, 2, 'rgba(20,40,60,.3)'); R(bx - 22, y, 44, 6, woodD); R(bx - 22, y, 44, 1, woodL); R(bx - 24, y - 1, 3, 5, wood); R(bx + 21, y - 1, 3, 5, wood); R(bx - 16, y - 4, 32, 1, wood); R(bx - 16, y - 4, 1, 4, wood); R(bx + 15, y - 4, 1, 4, wood); R(bx - 2, 138, 1, y - 138, '#c9b890');      // the boat, held to the rope
-    if (moving) { R(bx - 26 - (cyc < 0.5 ? 0 : -52), y + 3, 4, 1, '#dcecf4'); const trip = Math.floor(T / 30) * 2 + (cyc < 0.5 ? 0 : 1); [bx - 8, bx + 8].forEach((px, q) => landSitter(R, px, y - 1, cyc < 0.5 ? 1 : -1, townsman(trip * 3 + q * 5))); }      // (and whoever is crossing: the same two all the way over, and two others on the way back)
-    const hd = cyc < 0.5 ? 1 : -1, pull = moving && Math.sin(T * 5) > 0; E.P0(bx - hd * 14, y, hd, { tunic: '#8a7a5a', skin: '#d6a47a', hair: '#3a2a1c', hand: runs ? [3, pull ? -33 : -30] : undefined }); }]);      // his boy, hauling on the rope
+  ferryWillow(E, boat);
+  ferryHome(E, snow);
+  ferryLanding(E, bellU);
+  // The ducks paddle out of the way of the bow.
+  if (night < 0.6) landFaint(E, landBy(night, 0.6), () => {
+    for (let q = 0; q < 2; q++) {
+      const x = 352 + q * 17 + Math.round(Math.sin(T * 0.5 + q * 2) * 5), y = 180 + Math.round(4 * clamp((396 - boat.x) / 32, 0, 1)) + q * 2;
+      R(x - 4, y + 2, 12, 1, 'rgba(159,208,219,.7)'); R(x, y, 7, 3, q ? '#8a6a4a' : '#e8e2d2');
+      R(x - 1, y, 2, 1, '#453025'); R(x + 1, y + 1, 4, 1, q ? '#604c3b' : '#b1b7ae');
+      R(x + 5, y - 2, 3, 3, q ? '#285444' : '#e8e2d2'); R(x + 7, y - 2, 1, 1, '#352422'); R(x + 8, y - 1, 2, 1, '#e8b545');
+    }
+  });
+  const people = [[170, () => ferryBoat(E, boat)]];
   if (cm.sits) people.push([168, () => { landSitter(R, 152, 162, 1, { tunic: '#6a5a3a', skin: '#c9966c', hair: '#5a4a3a', turn: !!me && me.x < 140 && nearTo(152, 172, 110) }); }]);
-  else people.push([cm.y, () => { const d = nearTo(cm.x, cm.y, 130) ? (me.x > cm.x ? 1 : -1) : 1; E.P(cm.x, cm.y, d, { staff: 1, tunic: '#6a5a3a', skin: '#c9966c', hair: '#5a4a3a', on: (P, A) => { P(-3, -39, 6, 1, '#4a3a26'); P(-4, -38, 8, 2, '#4a3a26'); A(-3, -39, 5, 1, '#6a563c'); if (newsU < 7) P(4, -28 - (Math.sin(T * 4) > 0 ? 1 : 0), 6, 2, '#c9966c'); } }); }]);      // Charax, in his cap: and, asked for news, telling it with his hands
-  if (waiting) [[312, 174, 1, 3], [322, 170, 1, 7]].forEach(([x, y, d, i]) => people.push([y, () => E.P(x, y, d, Object.assign({ item: 'sack' }, townsman(i)))]));      // people who wanted to cross, and will not, with the light going
-  else if (runs && !(k === 0)) people.push([172, () => E.P(316, 172, 1, townsman(4))]);                                                                                  // somebody waiting for it to come back
+  else if (cm.bare) people.push([cm.y, () => E.P(cm.x, cm.y, 1, { staff: 1, tunic: '#6a5a3a', skin: '#c9966c', hair: '#5a4a3a', face: 'down', hand: [4, -21],
+    on: (P, A) => { P(3, -23, 5, 4, '#4a3a26'); A(4, -22, 3, 1, '#846843'); } })]);
+  else people.push([cm.y, () => { const d = cm.d || (nearTo(cm.x, cm.y, 130) && me.x < cm.x ? -1 : 1); E.P(cm.x, cm.y, d, { moving: !!cm.d, walk: T * 8, staff: 1, tunic: '#6a5a3a', skin: '#c9966c', hair: '#5a4a3a', on: (P, A) => { P(-3, -39, 6, 1, '#4a3a26'); P(-4, -38, 8, 2, '#4a3a26'); A(-3, -39, 5, 1, '#6a563c'); if (newsU < 7) P(4, -28 - (Math.sin(T * 4) > 0 ? 1 : 0), 6, 2, '#c9966c'); } }); }]);      // Charax, in his cap: and, asked for news, telling it with his hands
+  if (f.open && !runs) [[312, 174, 1, 3], [322, 170, 1, 7]].forEach(([x, y, d, i]) => people.push([y, () => E.P(x, y, d, Object.assign({ item: 'sack' }, townsman(i)))]));      // people who wanted to cross, and will not, with the light going
+  else if (runs && boat.x > 360) people.push([172, () => E.P(316, 172, 1, townsman(4))]);                                                                                  // somebody waiting for it to come back
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => landBand(E, [[190, 180], [210, 186], [228, 178]])]);
     else people.push([176, () => E.P(221, 176, -1, townsman(2))]);
