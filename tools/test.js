@@ -6760,6 +6760,84 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Water traffic: hull, crew and gear turn together, while the sail fills and the oars pull and recover', () => drawingGame()(function () {
+  const paint = (draw, d = 1) => {
+    const dots = new Map();
+    draw(provBoatBrush((x, y, w, h, c) => {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && c);
+      for (let i = x; i < x + w; i++) for (let j = y; j < y + h; j++) dots.set([i * d, j].join(), c);
+    }, 0, 0, d));
+    return [...dots].sort();
+  };
+  const ship = (air, phase) => B => provShip(B, 13, '#3a2a22', '#a8261c', true, air, 1, phase, true);
+  const mirror = draw => assert(JSON.stringify(paint(draw)) === JSON.stringify(paint(draw, -1)), 'part of the vessel stayed facing east');
+  for (const phase of [0, 1, 2, 3, 4, 5]) {
+    mirror(ship(0.85, phase));
+    mirror(B => provFishingBoat(B, 5, '#734d21', null, 0, 2, phase, false, 4));
+    for (const kind of ['punt', 'raft', 'coracle']) mirror(B => provLakeBoat(B, kind, '#b45131', phase, 0.7, 0.8));
+    const ferry = B => provFerry(B, phase, true, 3, 0, false);
+    mirror(ferry);
+    assert(paint(ferry).filter(([, c]) => c === '#271b1a').length === 4, 'the pole covered a face');
+  }
+  const count = (draw, colour) => paint(draw).filter(([, c]) => c === colour).length;
+  assert(count(ship(0.8, 0), '#a8261c') > count(ship(0, 0), '#a8261c'), 'the canvas did not fill');
+  assert(count(ship(0, 0), '#754322') === 0 && count(ship(0, Math.PI), '#754322') === 16, 'the eight blades did not take the water together');
+}));
+
+test('Water traffic: the bell holds the ferry, the peat comes back by punt and the fishers heed the beacon', () => drawingGame()(function () {
+  newGame(); G.field = { x: 1600, y: 1600 };
+  const M = wildMap(); M.fog.fill(255); prov.ways = [];
+  prov.wash = new Uint8Array(WILD.W * WILD.H).fill(255);
+  const way = lineOf([[505, 705], [905, 705]]);
+  const look = (ways, u, tales, t = 20) => {
+    prov.trade = ways; G.field.march = marchDay() * u; M.tales = {};
+    for (const [id, end] of Object.entries(tales)) M.tales[id] = { done: true, end };
+    const boats = new Set(), colours = [];
+    provRec.begin();
+    drawTrade(provRec.ctx, t, (x, y, w, h, c) => {
+      boats.add(provRec.here()); colours.push(c);
+    }, () => true);
+    for (const g of boats) assert(g.afloat && g.flat && !g.folk, 'a vessel lost her waterline');
+    return { boats: [...boats].map(g => ({ x: g.x, y: g.y })), count: col => colours.filter(c => c === col).length };
+  };
+  const tied = look({ ferry: way }, 0.4, { ferry: 'noon' }), late = look({ ferry: way }, 0.9, { ferry: 'silent' });
+  assert(tied.boats[0].x === 505 && tied.count('#59371f') === 1 && tied.count('#271b1a') === 1, 'the ferry set out before noon');
+  assert(late.boats[0].x === 582 && !late.count('#59371f') && late.count('#271b1a') > 1, 'the ferry failed to run after dark');
+  const punts = look({ punt: way }, 0.3, {});
+  assert(punts.boats.length === 2 && punts.count('#35261e') === 3, 'peat belongs on the homeward punt alone');
+  const sea = { sea: { x: 505, y: 705, dx: 1, dy: 0, far: 150 } };
+  const out = look(sea, 0.76, { beacon: 'lit' }), home = look(sea, 0.76, { beacon: 'dark' });
+  assert(out.boats.length === 3 && out.count('#e47436') === 6 && home.count('#e47436') === 0 && home.boats[1].x < out.boats[1].x, 'the beacon no longer changes when nets come in');
+  assert(look(sea, 0.2, { whale: 'carted' }).boats.length === 1);
+  M.fog.fill(0); assert(!look(sea, 0.4, {}).boats.length);
+}));
+
+test('Water traffic: an angler follows his float, strikes and sometimes brings a fish up, even through the ice', () => drawingGame()(function () {
+  newGame(); G.day = 2; wildMap().fog.fill(255); prov.rainy = false; prov.darkNow = 0;
+  const A = { x: 805, y: 705, d: 1, seed: 1, run: true };
+  prov.fish = [A];
+  const hv = q => wildHash(A.seed, q + G.day * 7, 1950);
+  while (hv(1) > 0.6) A.seed++;
+  const look = (f, caught = true) => {
+    let cast = 10;
+    while ((wildHash(A.seed, cast, 1951) > (A.ice ? 0.4 : 0.45)) !== caught) cast++;
+    const t = (cast + f - hv(3) * 9) * ((A.ice ? 15 : 13) + hv(2) * 12);
+    const dots = {};
+    provRec.begin();
+    drawAnglers(provRec.ctx, t, (x, y, w, h, c) => { dots[c] = { x, y }; }, () => true);
+    return dots;
+  };
+  const bob = '#d33224', tail = '#d08349';
+  assert(look(0.2)[bob].y < look(0.8)[bob].y && !look(0.89)[bob], 'the float never drifted or dipped');
+  assert(look(0.95)[tail].x > A.x && !look(0.95, false)[tail]);
+  A.ice = true; A.d = -1; prov.landSe = 1;
+  assert(!Object.keys(look(0.95)).length);
+  prov.landSe = 3;
+  assert(look(0.95)[tail].x < A.x && look(0.25)['#25445b'] && !look(0.95, false)[tail]);
+  prov.rainy = true; assert(!Object.keys(look(0.3)).length);
+  prov.rainy = false; prov.darkNow = 0.5; assert(!Object.keys(look(0.3)).length);
+}));
+
 test('Road processions: each turn, gate, lantern and patch of fog belongs to the walker there', () => drawingGame()(function () {
   newGame();
   const road = lineOf([[505, 705], [705, 705], [705, 505]]);
