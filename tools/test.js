@@ -13870,6 +13870,80 @@ test('the province: whoever stands behind a house is painted with the house left
   return 'the column behind a house is still seen, ' + Math.round((1 - thin) * 100) + ' parts in a hundred';
 });
 
+test('The great oak: both ropes hang from the limb and meet the board throughout its arc', () => drawingGame()(function () {
+  const wood = new Set();
+  oakArms({ R(x, y, w, h) {
+    if (y <= 62 && y + h > 62) for (let i = x; i < x + w; i++) wood.add(i);
+  }, snow: 0 }, false);
+  for (const child of [false, true]) for (let i = -10; i <= 10; i++) {
+    const dots = [], a = i / 50;
+    oakSwing((...r) => dots.push(r), 3 + a, a, child, i > 0, i > 5, { x: 500 });
+    const board = dots.find(r => r[4] === '#56341f');
+    assert(board && board[0] === 422 + Math.round(66 * Math.sin(a)) && board[1] === 64 + Math.round(66 * Math.cos(a)));
+    for (const x of [424, 438]) {
+      assert(wood.has(x));
+      for (const [u, v] of [[x, 64], [x + board[0] - 422, board[1]]]) {
+        assert(dots.some(r => r[4] === '#edbe6e' && r[0] === u - 1 && r[1] === v));
+        assert(dots.some(r => r[4] === '#77522e' && r[0] === u && r[1] === v));
+      }
+    }
+    assert(dots.some(r => r[4] === '#c8362a') === child);
+  }
+}));
+
+test('The great oak: losing the limb takes its branches and their leaves with it in every season', () => drawingGame()(function () {
+  for (const felled of [false, true]) for (let season = 0; season < 4; season++) {
+    let left = false, right = false, cut = false;
+    const E = { season, T: 1, wx: {}, snow: season === 3 ? 1 : 0, R(x, y, w, h, c) {
+      if (x < 200) left = true;
+      if (x + w > 420) right = true;
+      if (c === '#ffe1a1' && x <= 355 && x + w > 355 && y <= 73 && y + h > 73) cut = true;
+    } };
+    oakArms(E, felled);
+    assert(left && right === !felled && cut === felled);
+    left = right = false;
+    for (const back of [true, false]) oakLeaves(E, felled, () => 0, 1, back);
+    assert(left === (season !== 3) && right === (!felled && season !== 3));
+  }
+}));
+
+test('The great oak: Senna is freed, the cutters carry the saw or leave it, and only then does the child return', () => drawingGame()(function () {
+  newGame(); G.day = 2; G.tally.wins = 1; wildEnter();
+  const M = wildMap(), cv = document.createElement('canvas'), J = LAND_SCENES[OAK.name];
+  cv.width = 590; cv.height = 190;
+  yardForce = { u: 0.37, weather: 'clear' };
+  const swing = oakSwing, saw = oakSaw, gifts = oakGifts;
+  let child, tool, ribbon;
+  oakSwing = (...args) => { child = args[3]; swing(...args); };
+  oakSaw = (...args) => { tool = args.slice(1); saw(...args); };
+  oakGifts = (...args) => { ribbon = args[3]; gifts(...args); };
+  const frame = t => {
+    child = tool = ribbon = null;
+    drawPlace(cv, t, J.key);
+    return J.spots(oakFacts()).map(s => s.id);
+  };
+  try {
+    for (const peaceful of [true, false]) {
+      prov.scene = { name: OAK.name, t0: 0, told: peaceful, look: '', hover: null };
+      M.tales = { oak: { step: 0 } };
+      assert(frame(1).includes('cutters') && tool[0] === 414 && !child && ribbon === null);
+      M.tales.oak.step = 1;
+      assert(frame(2).includes('swing') && tool[0] === 464 && child === false);
+      M.tales.oak = { step: 2, done: G.day, end: 'stands' };
+      frame(3); assert(ribbon === false && child === false);
+      frame(5); assert(tool[1] === (peaceful ? 152 : 183));
+      frame(9); assert(ribbon && child === false);
+      assert(frame(12).includes('swing') && ribbon && child);
+      assert(peaceful ? tool === null : tool[0] === 464 && tool[1] === 183);
+    }
+    G.day += 3 * SEASON;
+    frame(13); assert(child === false);
+    M.tales.oak.end = 'felled';
+    const spots = frame(14);
+    assert(spots.includes('stump') && !spots.includes('swing') && child === null && ribbon === null && tool === null);
+  } finally { oakSwing = swing; oakSaw = saw; oakGifts = gifts; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();

@@ -929,6 +929,233 @@ LAND_SCENES[OAK.name] = { key: 'land_oak', facts: oakFacts,
     out.push(landWayOut());      // (resting in the shade is asked for beside the picture, not in it: the ground is for walking on)
     return out;
   } };
+// The tree forks above the old hollow. The lower fork on the right carries
+// the swing. Keep all the smaller branches on that fork with it when it goes.
+const OAK_ARMS = [
+  [[295, 84, 23], [254, 71, 18], [222, 49, 14], [183, 56, 10], [143, 51, 7], [111, 37, 3], [88, 38, 1]],
+  [[183, 56, 8], [161, 67, 5], [132, 65, 3], [117, 71, 1]],
+  [[184, 55, 8], [167, 34, 6], [170, 17, 4], [149, 5, 1]],
+  [[225, 51, 10], [207, 27, 7], [214, 15, 4], [198, -5, 2]],
+  [[298, 80, 25], [273, 60, 18], [267, 32, 11], [238, 13, 7], [234, -6, 4]],
+  [[270, 42, 8], [292, 23, 5], [297, -6, 2]],
+  [[304, 79, 23], [320, 48, 17], [344, 33, 12], [347, 16, 8], [373, -4, 4]],
+  [[318, 48, 11], [314, 18, 8], [331, -5, 4]],
+  [[343, 33, 7], [365, 35, 5], [380, 26, 3], [405, 25, 1]]
+];
+const OAK_SWING_ARM = [
+  [[307, 89, 22], [340, 74, 19], [367, 73, 16], [398, 61, 14], [441, 63, 10], [478, 50, 6], [501, 53, 3], [520, 39, 1]],
+  [[398, 62, 10], [411, 37, 7], [402, 18, 4], [415, -3, 2]],
+  [[410, 43, 7], [450, 29, 5], [465, 10, 3], [492, 6, 1]],
+  [[478, 51, 5], [491, 31, 3], [512, 23, 1]]
+];
+function oakArms(E, felled) {
+  const { R } = E, bark = '#68412b', dark = '#362122', rim = '#a47546';
+  const arms = OAK_ARMS.concat(felled ? [[[307, 89, 22], [340, 74, 19], [355, 73, 16]]] : OAK_SWING_ARM);
+  for (const [i, arm] of arms.entries()) {
+    for (let j = 1; j < arm.length; j++) {
+      const [x, y, w] = arm[j - 1], [u, v, end] = arm[j];
+      landLimb(R, x, y, u, v, w, end, w > 4 ? bark : dark, dark, rim);
+      const dx = u - x, dy = v - y, d = dx > 0 ? 1 : -1;
+      if (w > 6) {
+        landLimb(R, x, y + 1, u, v + 1, Math.floor(w / 4), Math.max(1, Math.floor(end / 4)), '#4e2e20', dark, '#855437');
+        for (let q = 1; q < 8; q++) {
+          const k = q / 9, h = wildHash(i * 9 + j, q, 2106), a = Math.round(x + k * dx), b = Math.round(y + k * dy - h * (w + (end - w) * k) * 0.38);
+          R(a, b, 1 + q % 4, 1, h > 0.5 ? '#ad7b49' : '#472a21');
+        }
+      }
+      if (end < 9) {
+        const a = Math.round(u - dx * 0.35), b = Math.round(v - dy * 0.35), tip = a + d * (4 + j % 7), top = b - 8 - (i * 3 + j * 7) % 12;
+        landLimb(R, a, b, tip, top, 3, 1, dark, dark, rim);
+        landLimb(R, tip, top, tip + 11 * d, top - 5, 1, 1, dark, dark, rim);
+        landLimb(R, tip, top, tip - 4 * d, top - 9, 1, 1, bark, dark, rim);
+        landLimb(R, u, v, u - 3 * d, v - 12, 2, 1, dark, dark, rim);
+      }
+      if (E.snow > 0.03 && Math.abs(dx) > Math.abs(dy)) {
+        const c = 'rgba(248,250,255,' + E.snow.toFixed(2) + ')';
+        landLimb(R, x, Math.round(y - w / 2), u, Math.round(v - end / 2), w > 6 ? 3 : 2, 1, c, c, c);
+      }
+    }
+  }
+  if (felled) {
+    // The rings show through the saw marks. The tar runs short halfway round.
+    for (const [w, h, c] of [[7, 10, dark], [6, 9, '#bc7136'], [5, 8, '#ffe1a1'], [4, 6, '#bd7038'], [3, 5, '#f5c582'], [1, 2, '#a45a30']]) landBlob(R, 355, 73, w, h, c);
+    R(354, 66, 1, 3, '#ae5a29'); R(356, 74, 5, 1, '#774024');
+    R(350, 78, 6, 3, '#251b20'); R(352, 81, 2, 4, '#251b20'); R(357, 80, 1, 3, dark);
+  }
+}
+
+// Folds in the bark widen into the roots. A ripple around an old knot
+// turns the grooves aside without changing the ground the trunk stands on.
+function oakBole(E, X, foot, hw, sun) {
+  const { R } = E, dark = '#392021', bark = '#69412b', light = '#99643d', side = sun > 0 ? 1 : -1;
+  for (let y = 66; y <= foot; y++) {
+    const w = hw(y), left = X - w, edge = X + w;
+    R(left, y, 2 * w, 1, dark); R(left + 2, y, 2 * w - 4, 1, bark);
+    R(side > 0 ? edge - 9 : left + 1, y, 8, 1, '#4c2b23');
+    R(side > 0 ? left + 1 : edge - 6, y, 5, 1, light);
+    for (let i = -3; i <= 3; i++) {
+      const ripple = Math.max(0, 8 - Math.abs(y - 107) * 0.57), gap = i === -2 ? -ripple * 0.6 : i === -1 ? ripple * 0.75 : 0;
+      const x = X + Math.round(i * w * 0.244 + Math.sin(y * 0.076 + i * 2) * 1.5 + gap);
+      const n = (y + 7 * i) % 21, deep = n < 14;
+      R(x - 1, y, deep ? 2 : 1, 1, deep ? dark : '#573322');
+      if (n < 16) R(x - 1 - side, y, 1, 1, i * side > 1 ? bark : n < 4 ? '#cc9052' : light);
+    }
+  }
+  for (const [x, y, w, h] of [[X - 7, 108, 6, 9], [X + 8, 89, 4, 5]]) {
+    landBlob(R, x, y, w, h, light); landBlob(R, x, y - 1, w - 1, h - 1, dark);
+    landBlob(R, x, y, w - 2, h - 2, '#26191b'); R(x - 2, y + h - 3, 4, 1, '#835330');
+  }
+  for (let i = 0; i < 9; i++) {
+    const nx = X - 13 + (i * 11) % 24, ny = 123 + (i * 13) % 19;
+    R(nx, ny, 1, 4, dark); R(nx + 1, ny + 1, 1, 3, light); R(nx + 1, ny + 2, 3, 1, dark);
+  }
+  E.stands();
+  // The roots lie flat. One can step across them on the way round the tree.
+  E.bare(() => {
+    for (const [a, b, c, y] of [[-13, -25, -48, 161], [12, 23, 47, 162], [-8, -17, -31, 165], [5, 16, 29, 166], [-1, -6, -12, 163]]) {
+      landLimb(R, X + a, foot - 10, X + b, foot - 2, 7, 6, bark, dark, light);
+      landLimb(R, X + b, foot - 2, X + c, y, 6, 1, bark, dark, light);
+    }
+    for (let i = 0; i < 38; i++) {
+      const x = X - 35 + i * 17 % 70, y = foot - 3 + i * 7 % 5;
+      R(x, y, 2 + i % 3, 1, E.season === 3 ? '#918257' : i % 2 ? '#4e5f2c' : '#819635');
+    }
+  });
+  // What is fastened to the trunk takes its depth. The trunk already closes the ground.
+  E.stands(foot, { open: true });
+}
+
+// Broad shelves of leaves hang over the branches. The back is in shade,
+// the little sprays on the sunny edge show both faces of the leaf.
+function oakLeaves(E, felled, sway, sun, back) {
+  const { R, season, wx, T } = E;
+  if (season === 3) return;
+  const [night, deep, green, lit, gold] = [
+    ['#213c2d', '#345d2f', '#588536', '#86b339', '#cadd63'],
+    ['#193b32', '#255332', '#437533', '#76a53a', '#bad064'],
+    ['#542f29', '#834023', '#b45928', '#df8a2b', '#ffcc54']
+  ][season];
+  const shelves = back ?
+    [[168, 44, 72, 27], [259, 25, 89, 30], [339, 4, 51, 26], [215, 8, 70, 30], [428, 17, 65, 27], [477, 38, 52, 21]] :
+    [[193, 9, 60, 24], [256, 7, 54, 26], [318, 14, 52, 24], [142, 35, 49, 23],
+      [112, 51, 31, 14], [204, 37, 42, 16], [269, 48, 39, 16], [325, 36, 31, 14],
+      [396, 7, 59, 24], [469, 20, 50, 22], [505, 40, 32, 16], [393, 39, 40, 15], [457, 48, 32, 12]];
+  const side = sun > 0 ? 1 : -1;
+  shelves.forEach(([cx, cy, w, h], i) => {
+    if (felled && cx > 350) return;
+    const x = cx + sway(i + 7), seed = i * 73;
+    if (back) {
+      landBlob(R, x, cy, w, h, night);
+      landTufts(R, [x, cy, w, h], i + 51, 17, night, deep, sun, sway);
+      return;
+    }
+    landBlob(R, x, cy + 2, w, h, deep);
+    landBlob(R, x - side * 3, cy - 3, w - 4, h - 2, green);
+    for (let j = 0; j < 26; j++) {
+      const a = j * 2.4, r = Math.sqrt((j + 1) / 26);
+      const dx = Math.cos(a) * r, dy = Math.sin(a) * r;
+      const u = x + Math.round(dx * w) + sway(i + j), v = cy + Math.round(dy * h);
+      const size = 6 + Math.floor(wildHash(seed, j, 2111) * 9), high = dy + dx * side * 0.35 < 0.15;
+      const c = high ? lit : green, shade0 = high ? green : deep;
+      landBlob(R, u, v + 2, size, 5 + j % 3, shade0);
+      landBlob(R, u - side * 2, v - 1, size - 2, 4 + j % 3, c);
+      if (high && j % 3) R(u - 3 - side * 3, v - 4, 5 + j % 4, 2, gold);
+      for (let k = 0; k < 6; k++) {
+        const lx = u + Math.round((wildHash(k + seed, j, 2112) * 2 - 1) * size), ly = v + (k * 5 + j) % 15 - 7;
+        R(lx, ly, 2 + k % 3, 1, k % 3 === 0 ? shade0 : high ? gold : lit);
+        if (k % 2) R(lx + 2, ly + 1, 2, 1, c);
+      }
+    }
+    if (season === 2) {
+      const u = (T * 0.09 + i * 0.17) % 1;
+      R(cx + Math.round(Math.sin(u * 9 + i) * 12 + (wx.gust || 0) * u * 40), Math.round(cy + h + u * (164 - cy - h)), Math.sin(u * 20 + i) > 0 ? 3 : 1, 2, i % 2 ? gold : lit);
+    }
+  });
+}
+
+// The chain leaves two scars. New cloth goes round the oak above them.
+// Flowers, grain and a little cup are left at the roots.
+function oakGifts(E, X, hw, ribbon) {
+  const { R, T, wx } = E;
+  for (const y of [148, 154]) {
+    const w = hw(y);
+    for (let q = -w; q < w; q += 4) {
+      R(X + q, y, 3, 1, '#311c19'); R(X + q + 1, y + 1, 2, 1, '#a16839');
+    }
+  }
+  if (!ribbon) return;
+  const x = X - hw(118), wave = Math.round(Math.sin(T * 2.4) * 2 + (wx.gust || 0) * 4);
+  for (let q = 0; q < 2 * hw(118); q++) {
+    const h = Math.round(Math.sin(q * 0.11) * 2);
+    R(x + q, 117 + h, 1, 4, '#8f2221'); R(x + q, 117 + h, 1, 3, '#d63629'); R(x + q, 117 + h, 1, 1, '#ff8f4a');
+  }
+  for (const d of [-1, 1]) {
+    for (let i = 0; i < 11; i++) {
+      const dx = Math.round(((d < 0 ? 12 : 3) + wave) * i / 10), y = 118 + (d < 0 ? Math.round(i * 0.6) : i);
+      R(x - dx, y, 4, 2, d < 0 ? '#d63629' : '#99221b'); R(x - dx, y, 3, 1, d < 0 ? '#ff7841' : '#ed4931');
+    }
+  }
+  R(x - 2, 116, 6, 5, '#aa231b'); R(x - 1, 116, 4, 3, '#ffac52');
+  X -= 6;
+  const y = 157;
+  R(X + 22, y - 3, 12, 4, '#884221'); R(X + 23, y, 10, 2, '#653021');
+  R(X + 21, y - 4, 14, 2, '#e39342'); R(X + 23, y - 5, 9, 2, '#f5cf77');
+  for (let q = 0; q < 4; q++) {
+    const px = X + 22 + 3 * q, py = y - 7 - q % 3 * 2;
+    R(px, py, 1, y - py - 5, '#819039'); R(px - 1, py, 3, 2, q % 2 ? '#fff3bf' : '#ee4532'); R(px, py, 1, 1, '#ffc335');
+  }
+  R(X + 15, y - 2, 5, 4, '#a64928'); R(X + 14, y - 3, 7, 1, '#f3b458'); R(X + 16, y - 3, 3, 1, '#74b2ba');
+}
+
+// The upper knots never move. The board, the child's hands and the lower
+// knots all take their places on the same two straight lengths of rope.
+function oakSwing(R, T, angle, child, watch, wave, me) {
+  const pivot = 431, top = 64, len = 66, dx = Math.sin(angle), dy = Math.cos(angle);
+  const sx = pivot + Math.round(dx * len), sy = top + Math.round(dy * len);
+  landBlob(R, pivot, 176, 13, 2, 'rgba(150,128,84,.5)');
+  R(sx - 8, 174, 16, 2, 'rgba(0,0,0,.15)');
+  for (const off of [-7, 7]) {
+    for (let q = 0; q <= len; q++) {
+      const x = pivot + off + Math.round(dx * q), y = top + Math.round(dy * q);
+      R(x, y, 1, 1, '#77522e'); R(x + 1, y, 1, 1, q % 4 ? '#d8b466' : '#fff1b2');
+    }
+    R(pivot + off, top - 6, 2, 9, '#c18b47');
+    for (const y of [top, sy]) {
+      const x = (y === top ? pivot : sx) + off;
+      R(x - 1, y - 1, 4, 4, '#714625'); R(x - 1, y, 4, 1, '#edbe6e'); R(x, y + 2, 3, 1, '#b88848');
+    }
+  }
+  R(sx - 9, sy, 20, 3, '#56341f'); R(sx - 9, sy, 20, 1, '#dc9e55'); R(sx - 4, sy + 1, 10, 1, '#ab6b38');
+  if (!child) return;
+  const d = watch && me && me.x > pivot ? 1 : -1, kick = Math.round(Math.cos(T * 1.7) * (watch ? 1 : 3));
+  const o = { skin: '#dc9f73', hair: '#69371f', tunic: '#c8362a', staff: 1, face: wave ? 'up' : 'down' }, k = personKind(o);
+  const P = (x, y, w, h, c) => sprPut(sx + x, sy + y, w, h, c, 1), A = (x, y, w, h, c) => sprPut(sx + x, sy + y, w, h, c, 0);
+  _spr.n = 0;
+  for (const s of [-1, 1]) {
+    const foot = 2 * s + kick, hand = s * 7 + Math.round(dx * (len - 9)) - Math.round(dx * len), hi = wave && s === d;
+    for (let q = 0; q < 6; q++) {
+      P(s * 2 + Math.round(kick * q / 5), q, 2, 1, o.skin);
+      const hx = hi ? s * (6 + Math.round(Math.sin(T * 8))) : hand;
+      P(Math.round(s * 3 + (hx - s * 3) * q / 5), -8 - (hi ? q : 0), 2, 2, q < 2 ? o.tunic : o.skin);
+    }
+    P(foot - 1, 5, 3, 2, '#784529'); A(foot, 5, 2, 1, '#c68045');
+  }
+  P(-3, -10, 8, 10, o.tunic); A(-3, -9, 2, 9, '#95231e'); A(-3, -2, 8, 1, '#ffb249');
+  personHead((x, y, w, h, c) => P(d > 0 ? x + 1 : 1 - x - w, y + 17, w, h, c),
+    (x, y, w, h, c) => A(d > 0 ? x + 1 : 1 - x - w, y + 17, w, h, c), o, k);
+  personLay(R);
+}
+
+// A two-man crosscut saw. It goes away with them if they leave in peace.
+function oakSaw(R, x, y) {
+  R(x, y, 44, 3, '#707486'); R(x, y, 44, 1, '#f2ebc7'); R(x + 6, y + 1, 32, 1, '#c3c9ce');
+  for (let q = 1; q < 43; q += 3) R(x + q, y + 3, 2, 1, '#474558');
+  for (const h of [x - 2, x + 43]) {
+    R(h, y - 6, 3, 10, '#502c1f'); R(h + 1, y - 5, 1, 8, '#cc7939');
+    R(h, y - 1, 3, 2, '#93532d'); R(h + 1, y, 1, 1, '#fbd376');
+  }
+}
+
 PLACE_SCENES.land_oak = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = oakFacts(), SE = E.season, X = OAK.x, FOOT = OAK.foot, sun = sceneSun, day = (1 - sky.night) * (1 - (wx.over || 0) * 0.6);
   // Where the lanista is, for whoever takes notice of him; and, while the place is looked at, what it remembers from one
@@ -968,29 +1195,18 @@ PLACE_SCENES.land_oak = { wild: true, draw(E) {
   const shW = f.felled ? 118 : 172, shX = X + (f.felled ? -34 : 6) + sun * Math.round(4 + sky.shadow.len * 1.6), bare = SE === 3;
   { const a = (bare ? 0.08 : 0.2) * (0.35 + 0.65 * day) + 0.04; landBlob(R, shX, 172, shW, 15, `rgba(22,40,18,${a.toFixed(3)})`); landBlob(R, shX - sun * 8, 171, Math.round(shW * 0.8), 11, `rgba(22,40,18,${(a * 0.6).toFixed(3)})`);
     if (!bare && day > 0.4 && sky.sun) for (let i = 0; i < 26; i++) { const u = wildHash(i, 7, 2102), v = wildHash(i, 9, 2103), on = Math.sin(T * 0.9 + i * 2.3) > -0.3; if (on) R(shX - shW * 0.8 + u * shW * 1.6 + sway(i), 162 + v * 20, 2 + (i % 3), 1, 'rgba(255,246,190,.2)'); } }      // light coming down through the leaves, and moving when they do
-  if (SE === 2) for (let i = 0; i < 90; i++) { const u = wildHash(i, 3, 2104), v = wildHash(i, 4, 2105); R(X - 150 + u * 300, 158 + v * 28, 2, 1, ['#c08a30', '#a8642a', '#d8a83a'][i % 3]); }      // its leaves, down
+  if (SE === 2) for (let i = 0; i < 90; i++) { const u = wildHash(i, 3, 2104), v = wildHash(i, 4, 2105); R(shX - shW + u * 2 * shW, 158 + v * 28, 2, 1, ['#c08a30', '#a8642a', '#d8a83a'][i % 3]); }      // its leaves, down
   if (E.snow > 0.03) { ctx.globalAlpha = 0.8 * E.snow; R(0, 122, 590, 68, '#eef3f9'); ctx.globalAlpha = E.snow; for (let i = 0; i < 80; i++) R((i * 97 + 13) % 580, 126 + Math.round(wildHash(i, 8, 62) * 61), 6 + (i % 4) * 4, 1, i % 3 ? 'rgba(176,196,222,.5)' : 'rgba(255,255,255,.9)'); ctx.globalAlpha = 1; }
   else if (SE === 3) for (let i = 0; i < 60; i++) R((i * 97 + 13) % 580, 126 + Math.round(wildHash(i, 8, 62) * 61), 5 + (i % 4) * 3, 1, 'rgba(240,246,252,.28)');      // frost
   E.wet(122);      // (the wet, and the puddles: on the ground, and so behind the tree and whoever is under it)
 
   // ---- the oak ----
-  const bark = '#5c4833', barkD = '#3f3020', barkL = '#7b6544', hw = y => 17 + (y > 138 ? Math.round(((y - 138) * (y - 138)) / 34) : 0) + (y < 86 ? Math.round((86 - y) / 3) : 0);
-  // what a tree throws on the ground at its own foot
+  const hw = y => 17 + (y > 138 ? Math.round(((y - 138) * (y - 138)) / 34) : 0) + (y < 86 ? Math.round((86 - y) / 3) : 0);
   landBlob(R, X + sun * 8, FOOT + 2, 44, 5, 'rgba(10,20,8,.28)');
-  // the boughs: they are seen under the leaves, between them, and in winter altogether
-  const limbs = [[X - 8, 82, 212, 52, 16, 9], [212, 52, 128, 52, 9, 4], [212, 52, 176, 22, 7, 3], [X - 4, 76, 252, 30, 14, 7], [252, 30, 224, 2, 7, 4], [X + 6, 76, 348, 30, 14, 7], [348, 30, 382, 0, 7, 4], [X + 2, 70, X + 4, 20, 12, 6]];
-  const great = f.felled ? [[X + 10, 86, 352, 72, 18, 15]] : [[X + 10, 86, 372, 68, 18, 13], [372, 68, 440, 62, 13, 9], [440, 62, 496, 54, 9, 4], [440, 62, 470, 34, 6, 3]];
-  for (const [x0, y0, x1, y1, w0, w1] of limbs.concat(great)) landLimb(R, x0, y0, x1, y1, w0, w1, bark, barkD, barkL);
-  if (bare) for (let i = 0; i < 54; i++) { const L = limbs.concat(great), b = L[i % L.length], k = 0.3 + wildHash(i, 1, 2106) * 0.7, bx = b[0] + (b[2] - b[0]) * k, by = b[1] + (b[3] - b[1]) * k, up = 8 + wildHash(i, 2, 2107) * 18, sx = (i % 2 ? 1 : -1) * (4 + wildHash(i, 3, 2108) * 12); landLimb(R, bx, by, bx + sx, by - up, 2, 1, barkD, barkD, barkD); landLimb(R, bx + sx, by - up, bx + sx * 1.7, by - up - 6, 1, 1, bark, bark, bark); }
-  if (f.felled) { landBlob(R, 356, 72, 4, 8, '#b8935a'); landBlob(R, 356, 72, 3, 6, '#e3c88e'); R(355, 70, 2, 4, '#c9a86a'); R(354, 78, 4, 3, '#2a2420'); R(355, 81, 1, 4, '#2a2420'); }      // the cut, pale, and what tar there was
-  // the trunk (it stands at its foot: whoever goes round the back of it is behind it)
+  oakLeaves(E, f.felled, sway, sun, true);
+  oakArms(E, f.felled);
   E.stands(FOOT);
-  for (let y = 66; y <= FOOT; y++) { const w = hw(y); R(X - w, y, w * 2, 1, bark); R(sun > 0 ? X + w - 7 : X - w, y, 7, 1, barkD); R(sun > 0 ? X - w : X + w - 3, y, 3, 1, barkL); }
-  for (let i = 0; i < 26; i++) { const fx = X - 15 + (i * 7) % 31, fy = 72 + (i * 29) % 70, fl = 6 + (i * 5) % 14; R(fx, fy, 1, fl, i % 3 ? barkD : barkL); }      // the furrows of the bark
-  landBlob(R, X - 7, 110, 4, 6, '#2a1e14'); landBlob(R, X - 7, 111, 2, 4, '#17100a'); R(X - 12, 103, 10, 1, barkL);                                         // a hollow, where a bough came away before anybody's grandfather
-  E.bare(() => { for (const [rx, rw, rd] of [[-30, 14, 1], [-40, 9, 1], [22, 14, -1], [34, 10, -1], [-8, 12, 1]]) { R(X + rx, FOOT - 2, rw, 4, bark); R(X + rx, FOOT - 2, rw, 1, barkL); R(X + rx, FOOT + 2, rw, 1, barkD); } });      // roots (they lie along the ground, and are stepped over)
-  for (let i = 0; i < 16; i++) R(X - 26 + (i * 11) % 52, FOOT - 6 + (i * 5) % 7, 3, 1, SE === 3 ? '#6a7052' : '#5f8a3a');                                    // moss at the foot
-  for (let i = 0; i < 9; i++) { const nx = X - 12 + (i * 9) % 24, ny = 118 + (i * 13) % 22; R(nx, ny, 3 + (i % 3), 1, '#2f2418'); if (i % 2) R(nx + 1, ny + 2, 2, 1, '#2f2418'); }      // names, cut in the bark
+  oakBole(E, X, FOOT, hw, sun);
 
   // ---- what is hung on it, and who is at it ----
   // A squirrel, up the trunk and down again. While the chain is on the oak it comes down as far as the chain, sits on
@@ -1018,30 +1234,14 @@ PLACE_SCENES.land_oak = { wild: true, draw(E) {
   if (f.siege) {                                 // the chain, twice round
     for (const cy of [148, 154]) for (const side of [-1, 1]) { const w = hw(cy); R(side < 0 ? X - w : X + w - 3, cy - 1, 3, 4, '#3f3020'); }      // (where the chain bites into the bark, each side: the chain itself is painted with her, below)
   }
-  if (f.stands && !(going && rel.u < 6)) { const wv = Math.round(Math.sin(T * 2.4) * 1.5 + gust * 2); for (let q = -hw(118); q < hw(118); q++) R(X + q, 118 + (q % 9 === 0 ? 1 : 0), 1, 2, q % 5 ? '#c23b2e' : '#e0564a'); R(X - hw(118) - 2, 117, 4, 4, '#a02d22'); R(X - hw(118) - 5 - wv, 120, 4, 2, '#c23b2e'); R(X - hw(118) - 7 - wv * 2, 122, 3, 5, '#c23b2e'); R(X - hw(118) - 3, 121, 2, 7 + wv, '#a02d22'); }      // the ribbon, new every spring
+  if (f.stands) oakGifts(E, X, hw, !going || rel.u >= 6);
   if (!f.siege) squirrel();
   E.stands();
 
-  // ---- its leaves ----
-  const leaf = [['#4f7f36', '#69993f', '#8cb555'], ['#3f6a2e', '#55833a', '#74a04a'], ['#8a5a26', '#b0782c', '#d49a38'], ['#5a4a30', '#6e5a38', '#8a7448']][SE];
-  const back = [[300, 18, 150, 34], [170, 40, 72, 28], [432, 38, 80, 26], [240, 6, 92, 24], [372, 4, 92, 24]];
-  const mid = [[202, 30, 62, 24], [300, 34, 70, 22], [402, 28, 66, 22], [130, 52, 44, 18], [470, 50, 46, 17], [258, 54, 46, 15], [352, 52, 44, 13], [496, 34, 40, 18]];
-  const keep = b => !f.felled || b[0] < 368;
-  // (the edge of a mass of leaves is not smooth: smaller masses stand out of it all the way round, and each moves by itself)
-  const tufts = (b, i, n, c, cl) => { for (let q = 0; q < n; q++) { const a = (q / n) * Math.PI * 2 + wildHash(i, q, 2111) * 0.7, r = 0.8 + wildHash(q, i, 2112) * 0.24, tr = 7 + Math.round(wildHash(i * 7 + q, 3, 2113) * 8), tx = Math.round(b[0] + Math.cos(a) * b[2] * r) + sway(i + q * 3), ty = Math.round(b[1] + Math.sin(a) * b[3] * r); landBlob(R, tx, ty, tr, Math.round(tr * 0.62), c); if (cl && Math.sin(a) < 0.3) landBlob(R, tx - sun * 2, ty - 2, Math.round(tr * 0.6), Math.max(1, Math.round(tr * 0.28)), cl); } };
-  if (!bare) {
-    back.filter(keep).forEach((b, i) => { const bb = [b[0], b[1], f.felled && b[0] > 280 ? Math.round(b[2] * 0.62) : b[2], b[3]]; landBlob(R, bb[0] + sway(i), bb[1], bb[2], bb[3], leaf[0]); tufts(bb, i, 16, leaf[0], null); });
-    landBlob(R, X + (f.felled ? -30 : 4), 58, f.felled ? 70 : 104, 9, shade(leaf[0], 0.78));      // the underside of it, where no light gets
-    mid.filter(keep).forEach((b, i) => { const dx = sway(i + 5); landBlob(R, b[0] + dx, b[1], b[2], b[3], leaf[1]); landBlob(R, b[0] + dx - sun * Math.round(b[2] * 0.22), b[1] - Math.round(b[3] * 0.3), Math.round(b[2] * 0.6), Math.round(b[3] * 0.52), leaf[2]); landBlob(R, b[0] + dx + sun * Math.round(b[2] * 0.3), b[1] + Math.round(b[3] * 0.45), Math.round(b[2] * 0.55), Math.round(b[3] * 0.4), leaf[0]); tufts(b, i + 20, 11, leaf[1], leaf[2]); });
-    for (let i = 0; i < 620; i++) { const b = mid[i % mid.length]; if (!keep(b)) continue; const u = wildHash(i, 5, 2109) * 2.3 - 1.15, v = wildHash(i, 6, 2110) * 2.3 - 1.15; if (u * u + v * v > 1.2) continue; R(b[0] + u * b[2] + sway(i % 9), b[1] + v * b[3], i % 5 === 0 ? 3 : 2, 1, i % 4 === 0 ? shade(leaf[2], 1.14) : i % 4 === 1 ? shade(leaf[0], 0.82) : leaf[1]); }      // leaves, one by one, where the light picks them out
-    if (SE === 2) for (let q = 0; q < 7; q++) { const u = (T * 0.09 + q * 0.143) % 1; R(X - 150 + ((q * 97) % 300) + Math.sin(u * 9 + q) * 8 + gust * u * 40, 60 + u * 112, Math.sin(u * 20 + q) > 0 ? 2 : 1, 1, q % 2 ? '#d49a38' : '#b0782c'); }      // and coming down, in autumn
-  } else {
-    for (let i = 0; i < 40; i++) { const b = mid[i % mid.length]; if (!keep(b)) continue; R(b[0] + (wildHash(i, 5, 2109) * 2 - 1) * b[2], b[1] + (wildHash(i, 6, 2110) * 2 - 1) * b[3], 2, 1, '#8a6a3a'); }      // a few that have not let go
-    if (E.snow > 0.03) { ctx.globalAlpha = E.snow; for (const [x0, y0, x1, y1, w0] of limbs.concat(great)) if (Math.abs(x1 - x0) > Math.abs(y1 - y0)) landLimb(R, x0, y0 - w0 / 2, x1, y1 - 3, 2, 2, '#fbfcfe', '#fbfcfe', '#fbfcfe'); ctx.globalAlpha = 1; }
-  }
+  oakLeaves(E, f.felled, sway, sun, false);
 
   // ---- starlings: they have the oak to themselves until somebody walks under it; then up, out over the field and round, and back ----
-  { const perch = [[176, 38], [200, 22], [236, 30], [262, 46], [300, 26], [322, 40], [150, 50], [214, 44], [282, 18], [340, 22], [250, 12], [190, 54], [310, 50], [128, 56]], awake = sky.night < 0.5 && wx.rain < 0.4;
+  { const perch = [[174, 52], [203, 19], [222, 37], [263, 20], [305, 13], [321, 32], [150, 46], [215, 29], [283, 22], [343, 9], [251, 14], [190, 46], [364, 29], [128, 40]], awake = sky.night < 0.5 && wx.rain < 0.4;
     if ((scn && awake) && me && me.moving && me.x > 150 && me.x < 400 && !(T - (scn.flock === undefined ? -99 : scn.flock) < 11)) scn.flock = T;
     const u = scn && scn.flock !== undefined ? (T - scn.flock) / 5.5 : 2, up = u >= 0 && u < 1;
     perch.forEach(([px, py], i) => {
@@ -1053,52 +1253,71 @@ PLACE_SCENES.land_oak = { wild: true, draw(E) {
   // ---- the swing, on the great limb: and a child on it, when there is nothing to keep children away ----
   if (!f.felled) {
     E.stands(176); E.shut(424, 173, 438, 179);      // (it hangs over the bare place under it, and nobody stands in the way of it)
-    const child = !f.siege && !going && sky.night < 0.4 && wx.rain < 0.3 && SE !== 3, watch = child && (f.used || nearTo(431, 178, 96)), a = child ? Math.sin(T * 1.7) * (watch ? 0.05 : 0.2) : Math.sin(T * 0.9) * 0.02 * (1 + gust * 6), top = 66, len = 64;
-    const sx = Math.round(431 + Math.sin(a) * len), sy = Math.round(top + Math.cos(a) * len);
-    for (const off of [-5, 5]) for (let q = 0; q <= len; q += 2) R(Math.round(431 + off + Math.sin(a) * q), Math.round(top + Math.cos(a) * q), 1, 2, '#b89a5a');
-    R(sx - 7, sy, 14, 2, '#7a5a2a'); R(sx - 7, sy, 14, 1, '#a8834a');
-    if (child) { const d = watch ? (me && me.x > 431 ? 1 : -1) : Math.cos(T * 1.7) > 0 ? 1 : -1;      // (with gladiators under the tree the swing is let die down, and they are stared at)
-      if (f.used && Math.sin(T * 0.5) > 0.2) { const wv2 = Math.sin(T * 8) > 0 ? 1 : 0; R(sx + (d > 0 ? 3 : -3), sy - 11, 1, 5, '#d9a57c'); R(sx + (d > 0 ? 3 + wv2 : -3 - wv2), sy - 13, 2, 2, '#d9a57c'); }      // and waved at, once they are flat on their backs and harmless
-      R(sx - 2, sy - 6, 5, 6, '#c23b2e'); R(sx - 2, sy - 11, 4, 5, '#d9a57c'); R(sx - 2, sy - 12, 4, 2, '#6a4a2a'); R(sx - 1 + d * 2, sy + 1, 2, 4 + (d > 0 ? 1 : 0), '#d9a57c'); R(sx - 3, sy - 5, 1, 4, '#d9a57c'); R(sx + 3, sy - 5, 1, 4, '#d9a57c'); }
-    R(sx - 6, 174, 13, 2, 'rgba(0,0,0,.12)'); landBlob(R, 431, 176, 12, 2, 'rgba(150,128,84,.5)');      // the bare place under it, where feet stop it
+    const child = !f.siege && !going && sky.night < 0.4 && wx.rain < 0.3 && SE !== 3, watch = child && (f.used || nearTo(431, 178, 96)), a = child ? Math.sin(T * 1.7) * (watch ? 0.05 : 0.2) : Math.sin(T * 0.9) * 0.02 * (1 + gust * 6);
+    oakSwing(R, T, a, child, watch, f.used && Math.sin(T * 0.5) > 0.2, me);
     E.stands();
   } else {
     E.bare(() => { landBlob(R, 432, 176, 26, 4, '#d8c08a'); landBlob(R, 428, 175, 16, 2, '#ead6a2'); for (let i = 0; i < 26; i++) R(398 + (i * 17) % 76, 168 + (i * 7) % 14, 2, 1, i % 2 ? '#ead6a2' : '#b8935a'); });      // sawdust, and chips
-    E.stands(175); R(462, 168, 22, 7, bark); R(462, 168, 22, 1, barkL); landBlob(R, 484, 171, 2, 4, '#e3c88e'); E.stands(177); R(396, 172, 12, 5, bark); landBlob(R, 396, 174, 2, 3, '#e3c88e'); E.stands();                                // two lengths of it that were not worth carting
+    for (const [x, y, d, w, h] of [[462, 175, 1, 22, 7], [396, 177, -1, 12, 5]]) {
+      E.stands(y);
+      R(x, y - h, w, h, '#5b3926'); R(x, y - h, w, 1, '#b6814d'); R(x + 3, y - h + 2, w - 5, 1, '#845031');
+      R(x, y - 1, w, 1, '#361e1c');
+      const face = d > 0 ? x + w : x;
+      landBlob(R, face, y - Math.ceil(h / 2), 3, Math.ceil(h / 2) + 1, '#c68a4a');
+      landBlob(R, face, y - Math.ceil(h / 2), 2, Math.ceil(h / 2), '#ffdb8b'); R(face - 1, y - 4, 1, 2, '#b37842');
+      E.stands();
+    }
     for (const y of [180, 186]) for (let q = 0; q < 150; q += 3) R(440 + q, y + Math.round(q / 60), 2, 1, 'rgba(60,44,20,.22)');                                                                  // the ruts of the cart that took the rest
   }
 
   // ---- whoever is here ----
   const people = [];
-  const cutLook = { tunic: '#6a5a4a', skin: '#c9966c', hair: '#3a2a1c' }, cutMen = [[430, 178, 0], [452, 174, 1], [474, 180, 2]].map(([x, y, i]) => [x, y, { tunic: ['#7a6a4a', '#5a6a4a', '#8a5a3a'][i], skin: TOWN_SKINS[i % 4], hair: i % 2 ? '#2a1c14' : '#6a4a2a' }]);
-  const saw = (sx, sy) => { R(sx, sy, 44, 2, '#c1c7cc'); R(sx, sy, 44, 1, '#e4e8ec'); for (let q = 0; q < 44; q += 3) R(sx + q, sy + 2, 2, 1, '#8d9094'); R(sx - 2, sy - 5, 2, 8, '#7a5a2a'); R(sx + 44, sy - 5, 2, 8, '#7a5a2a'); };
+  const senna = { long: true, tunic: '#7a9a5a', skin: '#d9a57c', hair: '#6a4a2a' };
+  const cutLook = { staff: 1, tunic: '#844c38', skin: '#c9966c', hair: '#3a2a1c' };
+  const cutMen = [[430, 178, 0], [452, 174, 1], [474, 180, 2]].map(([x, y, i]) => [x, y, {
+    tunic: ['#b67838', '#536e63', '#90442e'][i], skin: TOWN_SKINS[i], hair: ['#5b3225', '#2a1c14', '#96673a'][i], bald: i === 2, staff: 1
+  }]);
   if (f.siege) {
     const cx = f.away ? 50 : 0, thin = f.t.step >= 2;
-    people.push([166, () => { R(X - 18, 164, 32, 3, '#4a5a78'); R(X - 18, 164, 32, 1, '#6a7a98'); for (const bx of [X - 15, X - 9, X + 7]) R(bx, 164, 2, 3, '#c9b48a'); for (let q = 0; q < 32; q += 3) R(X - 18 + q, 167, 1, 1, '#c9b48a');      // (the blanket: blue, striped and fringed, and flat on the ground, so that it is not taken for somebody lying there)
+    people.push([166, () => {
+      R(X - 21, 163, 41, 5, '#31385e'); R(X - 21, 164, 41, 3, '#546c9a');
+      for (let q = -20; q < 20; q += 4) {
+        R(X + q, 164, 1, 3, '#e3ba72'); R(X + q, 168, 2, 1, '#efd196');
+      }
+      // A heel of bread and a water skin, with the cork still tied to the neck.
+      R(X - 19, 160, 7, 4, '#944920'); R(X - 18, 159, 5, 3, '#e8993d');
+      R(X - 16, 159, 1, 2, '#ffe28e'); R(X - 13, 161, 2, 3, '#ffdf8c');
+      R(X + 13, 158, 6, 7, '#673521'); R(X + 14, 158, 4, 6, '#bf7132');
+      R(X + 15, 155, 2, 3, '#703b25'); R(X + 14, 157, 4, 1, '#e9c06c');
+      R(X + 14, 160, 1, 3, '#ffb65e');
       const links = (put, x0, x1) => { for (const cy of [148, 154]) { const w = hw(cy), a0 = Math.max(x0, X - w), a1 = Math.min(x1, X + w); if (a1 > a0) put(a0, cy + 2, a1 - a0, 1, 'rgba(0,0,0,.4)'); for (let q = -w, n = 0; q < w; q += 3, n++) { const a = Math.max(x0, X + q), b = Math.min(x1, X + q + 3); if (b <= a) continue; put(a, cy + (n % 2), b - a, 2, n % 2 ? '#7c848c' : '#d0d8e0'); if (n % 2 === 0 && X + q + 1 >= a && X + q + 1 < b) put(X + q + 1, cy, 1, 1, '#ffffff'); } } };      // the chain: twice round the oak, and round her with it, across the chest and the waist (links: what of it is between two columns of the picture, with the brush it is given)
       links(R, 0, 590);      // (it is painted on the oak; what of it lies on her is said of her, with the turn of it that goes down to her wrist)
       R(X + 3, 151, 6, 7, '#8d9094'); R(X + 3, 151, 6, 1, '#c1c7cc'); R(X + 4, 148, 4, 3, '#5c6268'); R(X + 5, 149, 2, 2, '#3f3020'); R(X + 5, 154, 2, 2, '#22262c');      // and the padlock, which is a ploughman's, and big
-      landSitter(R, X - 2, 166, 1, { tunic: '#7a9a5a', skin: '#d9a57c', hair: '#6a4a2a', thin, turn: !!me && me.x < X - 12 && nearTo(X, 172, 190), on: (P, A) => { links((x, y, w, h, c) => A(x - X + 2, y - 166, w, h, c), X - 7, X + 1); A(-5, -10, 2, 5, '#7c848c'); A(-6, -6, 4, 1, '#d0d8e0'); } });      // (she watches the lanista while he is anywhere near on that side of her, and the saw the rest of the time)
-      R(X + 12, 162, 4, 5, '#8a6a3a'); }]);      // Senna, on her blanket, a water skin by her
+      landSitter(R, X - 2, 166, 1, { ...senna, thin, turn: !!me && me.x < X - 12 && nearTo(X, 172, 190), on: (P, A) => { links((x, y, w, h, c) => A(x - X + 2, y - 166, w, h, c), X - 7, X + 1); A(-5, -10, 2, 5, '#7c848c'); A(-6, -6, 4, 1, '#d0d8e0'); } });      // (she watches the lanista while he is anywhere near on that side of her, and the saw the rest of the time)
+    }]);
     // the foreman, and his document: he cannot keep still. A few paces, the document unrolled and read again, a few paces back; and when the lanista comes near he stands and faces him
     people.push([172, () => { const c = (T * 0.09) % 1, by = nearTo(402 + cx, 174, 64), fx = 402 + cx + Math.round(by ? 0 : c < 0.22 ? c / 0.22 * 12 : c < 0.5 ? 12 : c < 0.72 ? 12 - (c - 0.5) / 0.22 * 12 : 0), walking = !by && (c < 0.22 || (c >= 0.5 && c < 0.72)), d = by ? (me.x > fx ? 1 : -1) : c < 0.22 ? 1 : -1, reads = !by && c >= 0.24 && c < 0.48;
-      E.P(fx, 172, d, Object.assign(reads ? { staff: 1, hand: [2, -21], on: (P, A) => { P(4, -26, 6, 7, '#f2ecd8'); A(4, -26, 6, 1, '#c9c0aa'); A(5, -24 + (Math.floor(T * 2) % 3), 4, 1, '#8a7a5a'); } } : { item: 'scroll', moving: walking, walk: T * 9 }, cutLook)); }]);      // (unrolled before him while he reads it, and the line he is at)
+      E.P(fx, 172, d, Object.assign(reads ? { staff: 1, hand: [2, -21], on: (P, A) => { P(4, -27, 7, 10, '#f5dfad'); A(4, -27, 7, 1, '#fff1ce'); for (let q = 0; q < 3; q++) A(5, -25 + 2 * q, 5 - q, 1, Math.floor(T * 2) % 3 === q ? '#55301d' : '#aa8753'); A(8, -20, 2, 2, '#bd331d'); } } : { item: 'scroll', moving: walking, walk: T * 9 }, cutLook)); }]);      // (unrolled before him while he reads it, and the line he is at)
     cutMen.forEach(([wx2, wy, look]) => people.push([wy, () => landSitter(R, wx2 + cx, wy, -1, Object.assign({ turn: !!me && me.x > wx2 + cx + 8 && nearTo(wx2 + cx, wy, 110) }, look))]));      // his men, in the grass: a head comes round when somebody walks behind them
-    people.push([185, () => { const sx = 414 + cx; saw(sx, 184); R(sx + 52, 176, 2, 10, '#7a5a2a'); R(sx + 50, 175, 6, 3, '#8d9094'); }]);      // the saw, in the grass, and an axe
+    people.push([185, () => {
+      const sx = 414 + cx; oakSaw(R, sx, 183);
+      R(sx + 52, 175, 3, 11, '#633521'); R(sx + 53, 177, 1, 8, '#d7924a');
+      R(sx + 50, 173, 8, 4, '#53525c'); R(sx + 48, 172, 4, 6, '#9298a0'); R(sx + 48, 172, 1, 6, '#f1edd1');
+    }]);
   }
   if (f.siege) people.push([166.5, squirrel]);
   // The oak is saved, and it is seen: the chain falls, the woodcutters get up and go (walking, with the saw on two
   // shoulders; or at a run without it, if they were fought), and Senna gets to her feet and comes away from the trunk.
   if (going) { const cx = rel.cx, u = rel.u, v = rel.ran ? 130 : 44, up2 = u > 0.9, dx = Math.max(0, u - 0.9) * v;
     people.push([166, () => { for (let q = 0; q < 14; q++) R(X - 20 + q * 3, 163 + ((q * 5) % 3), 3, 2, q % 2 ? '#7c848c' : '#d0d8e0'); R(X + 6, 161, 6, 5, '#8d9094'); R(X - 16, 160, 26, 6, '#8a7a5a'); R(X - 16, 160, 26, 1, '#a8976e'); }]);      // the chain, where it fell
-    const sLook = { tunic: '#7a9a5a', skin: '#d9a57c', hair: '#6a4a2a' }, k = clamp((u - 2.6) / 2.8, 0, 1), sxx = Math.round(X - 2 + (250 - (X - 2)) * k), syy = Math.round(169 + k);
-    people.push([u < 1.6 ? 166.2 : syy, () => (u < 1.6 ? landSitter(R, X - 2, 166, 1, sLook) : E.P(sxx, syy, k > 0 && k < 1 ? -1 : 1, Object.assign({ moving: k > 0 && k < 1, walk: T * 9 }, sLook)))]);
+    const k = clamp((u - 2.6) / 2.8, 0, 1), sxx = Math.round(X - 2 + (250 - (X - 2)) * k), syy = Math.round(169 + k);
+    people.push([u < 1.6 ? 166.2 : syy, () => (u < 1.6 ? landSitter(R, X - 2, 166, 1, senna) : E.P(sxx, syy, k > 0 && k < 1 ? -1 : 1, Object.assign({ moving: k > 0 && k < 1, walk: T * 9 }, senna)))]);
     if (402 + cx + dx < 612) people.push([172, () => (up2 ? E.P(Math.round(402 + cx + dx), 172, 1, Object.assign({ item: 'scroll', moving: true, walk: T * (rel.ran ? 16 : 9) }, cutLook)) : E.P(402 + cx, 172, -1, Object.assign({ item: 'scroll' }, cutLook)))]);
     cutMen.forEach(([wx2, wy, look], i) => { const x = wx2 + cx + Math.max(0, u - 1.2 - i * 0.15) * v; if (x < 612) people.push([wy, () => (u > 1.2 + i * 0.15 ? E.P(Math.round(x), wy, 1, Object.assign({ moving: true, walk: T * (rel.ran ? 16 : 9) + i * 2 }, look)) : landSitter(R, wx2 + cx, wy, -1, look))]); });
-    if (!rel.ran) { const x0 = 430 + cx + Math.max(0, u - 1.35) * v; if (x0 < 612) people.push([181, () => (u > 1.35 ? saw(Math.round(x0) - 2, 152) : saw(414 + cx, 184))]); }      // the saw goes with them, on two shoulders
+    if (!rel.ran) { const x0 = 430 + cx + Math.max(0, u - 1.35) * v; if (x0 < 612) people.push([181, () => (u > 1.35 ? oakSaw(R, Math.round(x0) - 2, 152) : oakSaw(R, 414 + cx, 183))]); }      // the saw goes with them, on two shoulders
   }
-  if (f.stands && scn && scn.sawLeft !== undefined) people.push([185, () => saw(414 + scn.sawLeft, 184)]);      // (or stays where it lay, if they ran)
-  if (f.stands && !going) people.push([170, () => E.P(250, 170, 1, { tunic: '#7a9a5a', skin: '#d9a57c', hair: '#6a4a2a', item: 'bucket' })]);                   // Senna, with water from the spring
+  if (f.stands && scn && scn.sawLeft !== undefined) people.push([185, () => oakSaw(R, 414 + scn.sawLeft, 183)]);      // (or stays where it lay, if they ran)
+  if (f.stands && !going) people.push([170, () => E.P(250, 170, 1, { ...senna, item: 'bucket' })]);                   // Senna, with water from the spring
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fetch') people.push([172, () => { landBlob(R, 240, 172, 9, 2, '#8a6a48'); R(232, 170, 6, 2, '#6e5236'); R(238, 152, 1, 18, '#7a5a2a'); R(236, 150, 5, 2, '#7a5a2a'); R(236, 166, 5, 5, '#8d9094'); }]);      // where to dig, and somebody's spade left in it
     else if (f.errand.kind === 'errand_fight') people.push([174, () => { for (const [wx2, wy] of [[516, 170], [538, 175]]) { R(wx2 - 7, wy - 1, 16, 2, 'rgba(0,0,0,.2)'); R(wx2 - 6, wy - 6, 12, 5, '#7c7f84'); R(wx2 - 10, wy - 9, 5, 5, '#8a8d92'); R(wx2 - 10, wy - 11, 1, 2, '#5c5f64'); R(wx2 - 7, wy - 11, 1, 2, '#5c5f64'); R(wx2 - 10, wy - 7, 1, 1, sky.night > 0.4 ? '#e8d060' : '#1c1310'); R(wx2 + 6, wy - 5, 3, 1, '#7c7f84'); } }]);      // whatever it is that has to be fought, lying up by the hedge and watching
