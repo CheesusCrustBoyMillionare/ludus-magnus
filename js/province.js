@@ -6381,7 +6381,21 @@ const provRec = (() => {
         if (o.x1 < camX - 40 || o.x0 > camX + PROV.VW + 40 || o.base < camY - 40 || o.y0 > camY + PROV.VH + 40) continue;
         for (const g of list) {
           if (g.y >= o.base || g.y <= o.y0 - 2 || g.x + g.wide < o.x0 || g.x - g.wide > o.x1 + 2) continue;
-          if (!o.soft) { order.push({ y: o.base, i: 1e9, over: o }); break; }
+          if (!o.soft) {
+            // The old arch's box reaches the pilgrims' road. Painting it
+            // again there would wipe its snow off as a man walked past.
+            if (g.folk) {
+              const b = g.box || (g.box = boxOf(g)), rows = provRows(o);
+              let clear = true;
+              for (let i = 0; i < rows.length; i += 3) {
+                const y = Math.round(o.base) - rows[i];      // each row stands for three heights
+                if (y + 2 <= b[1] || y - 1 >= b[3]) continue;
+                if (rows[i + 1] < b[2] && rows[i + 1] + rows[i + 2] > b[0]) { clear = false; break; }
+              }
+              if (clear && rows.length) continue;
+            }
+            order.push({ y: o.base, i: 1e9, over: o }); break;
+          }
           if (g.flat) continue;
           const b = g.box || (g.box = boxOf(g));
           if (b[0] < o.x1 + (o.sway || 0) && b[2] > o.x0 && b[3] > o.y0) (g.cover || (g.cover = [])).push(o);
@@ -9165,7 +9179,7 @@ function rowOf(ctx, d, face, along) {
         const x0 = l.xa + a.tx, y0 = l.ya + a.ty, x1 = l.xb + b.tx, y1 = l.yb + b.ty, n = Math.max(1, Math.abs(x1 - x0), Math.abs(y1 - y0));
         ctx.fillStyle = l.c; for (let i = 0; i <= n; i++) ctx.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), 1, 1);
       }
-      parts.forEach(q => { if (base) rec.sub(base, q.tx + d * q.off, q.ty); ctx.save(); ctx.translate(q.tx, q.ty); q.fn(); ctx.restore(); });
+      parts.forEach(q => { if (base) rec.sub(base, q.tx + d * q.off, q.ty); ctx.save(); ctx.translate(q.tx, q.ty); q.fn(q); ctx.restore(); });
     },
   };
 }
@@ -9427,6 +9441,79 @@ function provRoadCart(row, C, R, hv, man, gait, roll) {
   }, height);
 }
 
+// A pilgrim wears a short mantle pinned with brass. The second of a
+// pair carries the bedding, the first a staff with a strip of red wool.
+function provPilgrim(R, man, C, hv, ox, face, second) {
+  const side = face === 'left' || face === 'right', back = face === 'up', d = face === 'left' || face === 'down' ? -1 : 1;
+  const step = C.moving ? (Math.floor(wentOf(C) / 2.5) + (second ? 1 : 0)) & 3 : -1;
+  const up = step > 0 ? step & 1 : 0, x = C.x + ox, y = C.y;
+  const P = (i, j, w, h, c) => R(x + (d > 0 ? i : 1 - i - w), y + j, w, h, c);
+  const B = (i, j, w, h, c) => P(i, j - up, w, h, c);
+  const old = second || hv(4) > 0.5, hair = old ? '#c4b5a2' : '#452923';
+  const cloth = second ? '#31827d' : '#b43c24', fold = second ? '#194747' : '#6d231d', trim = second ? '#8ad1af' : '#ff9850';
+  const tunic = second ? '#d5a45e' : hv(3) > 0.5 ? '#fff0cd' : '#e4c185';
+  man(ox, 0, tunic, hair, { face, walk: (step + 0.25) * 1.5708, hood: prov.rainy ? fold : null });
+  // Sandals on the same two feet that vilPerson has just set down.
+  if (side && step >= 0 && !up) {
+    P(2, step === 0 ? -2 : -3, 2, 1, '#482419'); P(-3, step === 0 ? -3 : -2, 2, 1, '#482419');
+  } else {
+    R(x - 2, y - (step === 0 ? 3 : 2), 2, 1, '#482419'); R(x + 1, y - (step === 2 ? 3 : 2), 2, 1, '#482419');
+  }
+  if (prov.rainy) {
+    B(-2, -17, 5, 2, cloth); B(-2, -16, 4, 1, trim);
+  } else {
+    B(-2, -16, 5, 1, old ? '#f6e9ce' : '#78432a');
+    if (old && !back) B(side ? 1 : -1, -11, side ? 2 : 3, 2, '#f5e4c7');
+  }
+  // The hem and the loose end of the mantle lift with the step.
+  B(-3, -5, 7, 2, tunic); B(-3, -4, 7, 1, fold);
+  B(-4, -10, 8, 2, fold); B(-3, -10, 6, 1, trim);
+  if (back) {
+    B(-3, -10, 7, 6, cloth); B(-3, -9, 1, 5, fold); B(2, -9, 1, 5, trim);
+    B(-1, -8, 1, 3, fold); B(-2, -10, 5, 1, trim);
+  } else {
+    B(-3, -9, 5, 1, cloth); B(1, -10, 2, 2, '#ffd66b');
+    B(-2, -7, 2, 1, '#714122'); B(0, -8, 1, 1, '#714122');
+  }
+  const tail = side && step === 2 ? -5 : -4;
+  B(-4, -9, 2, 4, cloth); B(tail, -6, 2, 2, fold); B(tail, -6, 1, 1, trim);
+  if (second && (side || back)) {
+    const a = side ? -6 : -3;
+    B(a, -10, 6, 5, '#59301e'); B(a + 1, -8, 4, 2, '#bc6c30');
+    B(a, -12, 6, 3, '#e69840'); B(a, -12, 6, 1, '#ffdf92');
+    B(a + 1, -12, 1, 3, '#6e3825'); B(a + 4, -12, 1, 3, '#6e3825');
+  } else if (!back) {
+    if (second) {
+      for (const i of [-5, 3]) { B(i, -12, 2, 3, '#7a4323'); B(i, -12, 2, 1, '#ffdf92'); }
+    }
+    B(-4, -7, 4, 3, '#68351d'); B(-4, -7, 4, 1, '#e6923b'); B(-3, -6, 1, 1, '#ffdf8a');
+  }
+  if (second) return;
+
+  // Plant the staff as the foot comes down and lift it clear on the return.
+  const lift = step >= 2 ? 2 : 0, shaft = side && step === 0 ? 7 : 6;
+  P(shaft, -18 - lift, 1, 18, '#46261c'); P(shaft, -17 - lift, 1, 7, '#975625');
+  P(shaft - 1, -20 - lift, 3, 3, '#5c301b'); P(shaft, -20 - lift, 2, 2, '#ffc950');
+  P(shaft, -20 - lift, 1, 1, '#fff4ae');
+  P(shaft - 1, -16 - lift, 3, 2, '#c93220'); P(shaft + 1 + up, -15 - lift, 1, 3, '#e84b1e');
+  B(4, -9, shaft - 3, 2, '#d69763'); B(shaft, -9, 1, 1, '#ffdb9d');
+}
+
+function provPilgrims(row, C, R, hv, man) {
+  // Both belong in the row. With only the second in it his feet
+  // come down on the first man's as soon as the road runs north.
+  row.part(0, () => provPilgrim(R, man, C, hv, 0, C.face, false), 24);
+  if (hv(5) <= 0.5) return;
+  const off = -15;
+  row.part(off, q => {
+    const ox = off * C.dir, x = C.x + ox + q.tx, y = C.y + q.ty;
+    if (!wildSeen(x, y) || inTownWalls(x, y)) return;
+    // He takes his own turn at a bend, a few steps after his fellow.
+    const a = C.along(q.far - FACE_REACH), b = C.along(q.far + FACE_REACH);
+    provPilgrim(R, man, C, hv, ox, travelFace(b.x - a.x, b.y - a.y), true);
+  }, 24);
+}
+
 function drawTraffic(ctx, T, R, inView) {
   const occ = provOccasion();
   (prov.ways || []).forEach((way, wi) => {
@@ -9445,7 +9532,10 @@ function drawTraffic(ctx, T, R, inView) {
       const man = (ox, oy, tunic, hair, extra) => provMan(ctx, x + ox, y + oy, Object.assign({ face, t: T, walk: walk + ox, moving: C.moving, tunic, hair: hair || '#3a2a1c', hood: prov.rainy ? shade(tunic, 0.62) : null }, extra));
       const beast = (bx, by, c, big) => roadBeast(R, bx, by, c, big, d, face, gait);
       if (kind === 'cart') provRoadCart(row, C, R, hv, man, gait, roll);
-      else if (kind === 'pilgrim') { man(0, 0, hv(3) > 0.5 ? '#e8e2d2' : '#9a9a8a', hv(4) > 0.5 ? '#c9c2b2' : '#3a2a1c'); R(x + d * 5, y - 18, 1, 18, '#6b4f2c'); if (hv(5) > 0.5) row.part(-8, () => man(-d * 8, 2, '#b8b0a0', '#8a8a8a'), 20); }
+      else if (kind === 'pilgrim') {
+        lead.folk = true;      // the lamp stays at a man's height when both men have their own place in the row
+        provPilgrims(row, C, R, hv, man);
+      }
       else if (kind === 'soldiers') { for (let q = 0; q < 2 + Math.floor(hv(3) * 2); q++) { row.part(-q * 8, () => { man(-d * q * 8, (q % 2) * 2, '#a8261c', '#2a1c14'); R(x - d * q * 8 + d * 4, y + (q % 2) * 2 - 20, 1, 16, '#6b4f2c'); R(x - d * q * 8 + d * 4, y + (q % 2) * 2 - 22, 1, 2, '#c1c7cc'); R(x - d * q * 8 - d * 4, y + (q % 2) * 2 - 12, 3, 6, '#8a2a20'); R(x - d * q * 8 - d * 4 + 1, y + (q % 2) * 2 - 10, 1, 2, '#c9a21e'); }, 20); } }
       else if (kind === 'merchant') { row.part(-10, () => { beast(x - d * 10, y, '#9a8a72'); R(x - d * 10 - 3, y - 9, 7, 4, hv(3) > 0.5 ? '#b93a2e' : '#2f6db8'); R(x - d * 10 - 3, y - 9, 7, 1, '#f1ead8'); }, 10); row.part(0, () => man(0, 0, hv(4) > 0.5 ? '#7a2a8a' : '#3f7a5a'), 20); }
       else if (kind === 'rider') { beast(x, y, hv(3) > 0.5 ? '#5a3a26' : '#c9c2ae', true); R(x - 1, y - 12, 3, 6, hv(4) > 0.5 ? '#a8261c' : '#4a6a8a'); R(x - 1, y - 15, 3, 3, '#d9a57c'); R(x - 1, y - 16, 3, 1, '#3a2a1c'); R(x - d * 2, y - 11, 2, 3, '#7a2a20'); provBreath(ctx, x, y - 3, { face: face === 'up' || face === 'down' ? face : d > 0 ? 'right' : 'left', t: T, moving: C.moving, tunic: 'rider', hair: String(wi * 17 + j) }); }      // (a man on a horse breathes as one on foot does, from where his head is)
@@ -9646,6 +9736,7 @@ function wayAt(W, d) {
 // Something that goes up a way and down it for ever, standing a while at each end.
 // leg: 0 standing at the near end, 1 going, 2 standing at the far end, 3 coming back.
 const FACE_REACH = 9;
+const travelFace = (dx, dy) => Math.abs(dy) > Math.abs(dx) * 1.25 ? (dy >= 0 ? 'down' : 'up') : (dx >= 0 ? 'right' : 'left');
 function shuttleAt(W, T, speed, wait, phase) {
   const go = W.total / speed, cyc = (go + wait) * 2, t = (T + (phase || 0) * cyc) % cyc;
   const leg = t < wait ? 0 : t < wait + go ? 1 : t < wait * 2 + go ? 2 : 3;
@@ -9654,7 +9745,7 @@ function shuttleAt(W, T, speed, wait, phase) {
   // map unless it is plainly going up or down it: so on a slant, or a road that runs in steps, it does not turn about
   // from one moment to the next. Going up or down, what it carries stays on the one side of it.
   const at = wayAt(W, d), sg = back ? -1 : 1, on = wayOn(W, d + sg * FACE_REACH), was = wayOn(W, d - sg * FACE_REACH), dx = on.x - was.x, dy = on.y - was.y;
-  const face = Math.abs(dy) > Math.abs(dx) * 1.25 ? (dy >= 0 ? 'down' : 'up') : (dx >= 0 ? 'right' : 'left');
+  const face = travelFace(dx, dy);
   return { x: Math.round(at.x), y: Math.round(at.y), d, run: back ? W.total * 2 - d : d, leg, moving: leg === 1 || leg === 3, face, dir: Math.abs(dx) > Math.abs(dy) * 0.2 ? (dx >= 0 ? 1 : -1) : 1,
     along: off => wayOn(W, d + (back ? -off : off)) };
 }
