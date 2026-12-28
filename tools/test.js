@@ -6760,6 +6760,66 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Road woodman: the load turns behind the shoulder and rises with the stride, the axe with the hand', () => drawingGame()(function () {
+  newGame();
+  const paint = (face, step, rain, axe) => {
+    const C = { x: 60, y: 60, face, moving: step >= 0, run: step * 2.75 }, dots = new Map();
+    const man = (ox, oy, tunic, hair, o) => provMan(provRec.ctx, C.x + ox, C.y + oy, { face, moving: C.moving, tunic, hair, ...o });
+    prov.rainy = rain;
+    provRec.begin(); provAt(C.x, C.y, 8);
+    provRoadWoodman(provRec.R, C, n => n === 4 && axe ? 0.8 : 0.2, man);
+    provRec.paint({ fillRect(x, y, w, h) {
+      for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) dots.set((y + j) * 100 + x + i, this.fillStyle);
+    } }, 0, 0, null);
+    const at = c => [...dots].filter(([p, colour]) => colour === c).map(([p]) => p);
+    const wood = at('#ffe0a1'), edge = at('#f2faff'), d = face === 'left' || face === 'up' ? -1 : 1;
+    assert(at('#1c1310').length === (face === 'up' ? 0 : face === 'down' ? 2 : 1), face + ' eyes');
+    assert(!!at('#305442').length === rain && !!at('#ba3924').length !== rain, 'hood or headband');
+    assert(wood.length && at('#efbc67').length && wood.every(p => (p % 100 - C.x) * d <= 0), 'wood on the shoulder');
+    assert(!!edge.length === axe && edge.every(p => (p % 100 - C.x) * d > 0), 'axe in the other hand');
+    return [Math.floor(Math.min(...wood) / 100), Math.floor(Math.min(...edge) / 100)];
+  };
+  for (const face of ['right', 'left', 'up', 'down']) for (const rain of [false, true]) {
+    const poses = [-1, 0, 1, 2, 3].map(step => paint(face, step, rain, true));
+    const top = poses[0][0];
+    assert(poses.map(p => top - p[0]).join() === '0,0,1,0,1', 'the load lifts with each step');
+    assert(poses[1][1] !== poses[3][1] && paint(face, -1, rain, false)[0] === top);
+  }
+}));
+
+test('Road woodman: the same man goes up and down the road, halts at each end and disappears in fog', () => drawingGame()(function () {
+  newGame();
+  G.field = { x: 1600, y: 1600 };
+  const way = Array.from({ length: 29 }, (_, i) => i < 14 ? [545 + 10 * i, 705] : [685, 705 - (i - 14) * 10]);
+  const fog = wildMap().fog, man = provMan, occ = provOccasion;
+  const at = (wi, j, t) => {
+    const C = shuttleAt(lineOf(way), t, 14, TRAVEL_HALT, 0), lamps = [];
+    prov.ways = []; prov.ways[wi] = way;
+    let seen, slot = 0;
+    provMan = (ctx, x, y, o) => {
+      assert(x === C.x && y === C.y && o.face === C.face && o.moving === C.moving && o.town && o.beard);
+      seen = o;
+      man(ctx, x, y, o);
+    };
+    provRec.begin();
+    drawTraffic(provRec.ctx, t + (1 - wildHash(wi * 17 + j, 2, 680)) * 50, provRec.R, () => slot++ === j);
+    provRec.lamps(g => lamps.push([g.x, g.y, g.lamp, g.folk]));
+    assert(lamps.join() === (seen ? [C.x, C.y, 10, true].join() : ''));
+    return seen;
+  };
+  try {
+    provOccasion = () => null;
+    fog.fill(255);
+    for (const [wi, j, hair] of [[0, 1, '#42251c'], [19, 1, '#a99c86']]) {
+      for (const t of [14, 16, 39, 41]) assert(at(wi, j, t).hair === hair);
+      assert(at(wi, j, 10).walk !== at(wi, j, 10.25).walk);
+      for (const t of [1, 26]) assert(at(wi, j, t).walk === at(wi, j, t + 3).walk);
+    }
+    fog.fill(0);
+    assert(!at(0, 1, 13));
+  } finally { provMan = man; provOccasion = occ; }
+}));
+
 test('Pack mules: the arch masks both mules without painting over the snow on the stone', () => drawingGame()(function () {
   newGame(); wildMap().fog.fill(255);
   const ctx = document.createElement('canvas').getContext('2d');
