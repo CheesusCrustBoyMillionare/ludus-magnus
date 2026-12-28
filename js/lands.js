@@ -9403,49 +9403,211 @@ LAND_SCENES[FOLD.name] = { key: 'land_fold', facts: foldFacts,
     out.push(landWayOut());
     return out;
   } };
+// From the ridge where the last cypresses grow down to the lane the sheep have worn through the hurdle.
+function foldHills(R, season, sun, snow) {
+  const E = { R, season, snow, bare: fn => fn() }, H = (x, y) => wildHash(x, y, 8421), white = c => landWhite(E, c);
+  const turf = ['#88a54e', '#a7a14e', '#b38a45', '#878563'][season], dark = shade(turf, 0.78), light = shade(turf, 1.18);
+  const ridge = x => 90 + Math.round(13 * Math.sin(x * 0.018 - 2.6) + 3 * Math.sin(x * 0.037));
+  const hill = x => 108 + Math.round(11 * Math.sin(x * 0.024 + 0.4) + 3 * Math.cos(x * 0.055));
+  const hay = ['#c7c975', '#e4be65', '#daa456', '#aba884'][season], grass = mixHex(turf, '#8ab59a', 0.4), hollow = mixHex(dark, '#427871', 0.46);
+  for (let x = 0; x < 590; x += 2) {
+    const y = ridge(x), slope = Math.round(Math.sin(x * 0.026) * 4), w = 9 + slope;
+    R(x, y, 2, 124 - y, white(hollow)); R(x, y, 2, w, white(grass)); R(x, y, 2, 2, white(mixHex(grass, hay, 0.58)));
+    if (x > 185 && x < 381) R(x, y + w + 2, 2, 3, white(mixHex(grass, hay, 0.3)));
+    if (H(x, 1) > 0.8) R(x, y + 3, 4, 1, white(hay));
+  }
+  const cypress = (x, y, h) => {
+    R(x - 1, y - h + 4, 2, h - 3, '#554b34');
+    for (let q = 0; q < h - 3; q++) {
+      const w = Math.round(h * 0.12 * Math.sin(q * 2.8 / (h - 3)) + H(x, q) * 0.7);
+      R(x - w, y - h + q, w * 2 + 1, 1, '#344f41'); R(x - sun * w, y - h + q, 1, 1, q < h * 0.7 ? white('#738748') : '#58683c');
+    }
+  };
+  for (const [x, h] of [[127, 15], [135, 22], [142, 14], [377, 12], [382, 18], [390, 13], [418, 12]]) cypress(x, ridge(x) + 2, h);
+  const hedge = ['#394e39', '#50683c', white('#87924a')];
+  for (let i = 0; i < 40; i++) { const x = (i * 53) % 590; if (x < 180 || x > 322) landBush(R, x, ridge(x) + 6, 7 + i % 7, 4 + i % 4, hedge, sun, null, i); }
+  for (let x = 0; x < 590; x += 2) {
+    const y = hill(x), dip = 8 + Math.round(4 * Math.cos(x * 0.059));
+    R(x, y, 2, 126 - y, white(dark)); R(x, y, 2, dip, white(turf)); R(x, y, 2, 2, white(x > 332 && x < 463 ? hay : light));
+    if (H(x, 3) > 0.53) R(x, y + dip - 2, 4, 1, white(light));
+  }
+  for (const [x, h] of [[203, 16], [213, 25], [219, 20], [225, 12]]) cypress(x, hill(x) + 2, h);
+  landWall(R, [[108, 115], [156, 105], [213, 103], [245, 111], [277, 117], [353, 114], [416, 104], [483, 99], [526, 110]], white('#827b5b'));
+  for (const [x, y] of [[255, 111], [266, 112], [305, 115], [318, 114], [336, 110], [344, 111], [351, 109], [369, 105]]) {
+    R(x - 1, y, 7, 1, 'rgba(36,35,13,.37)'); R(x, y - 2, 5, 3, '#59432a');
+    R(x, y - 3, 5, 2, '#e4d9ae'); R(x + 1, y - 4, 3, 2, '#fff5cd'); R(x + (x % 2 ? 4 : -1), y - 3 + x % 2, 2, 2, '#3c2c20');
+    R(x + 1, y, 3, 1, dark);
+  }
+  landDowns(E, turf, { seed: 21, to: 157, sheep: false, walls: [[[0, 136], [80, 127], [189, 134], [231, 128]], [[169, 134], [191, 147]], [[479, 132], [538, 138], [590, 132]]] });
+  const leaves = [['#2f4830', '#547637', '#97ab48'], ['#40462a', '#647132', '#a0a33c'], ['#682f22', '#ab4e25', '#e79936'], []][season];
+  for (const [x, h] of [[14, 74], [576, 82], [532, 59], [155, 32]]) {
+    landBlob(R, x + sun * 9, 142, Math.round(h * 0.6), 4, 'rgba(40,43,14,.23)');
+    landTree(R, x, 141, h, leaves, sun, 0, { wide: 0.45, bare: season === 3 });
+    landBush(R, x - 4, 144, 34, 11, hedge, sun, season === 0 ? '#ffdfac' : null, x);
+  }
+  for (let y = 140; y < 190; y++) {
+    const w = Math.round((y - 140) * 0.38 + 5), x = 454 + Math.round((y - 163) * 0.64 + 3 * Math.sin(y * 0.25));
+    R(x - w, y, w * 2, 1, '#ad8957'); R(x - w + 2, y, w + 2, 1, '#bf9963');
+    R(x - w - Math.floor(H(y, 7) * 5), y, 4, 1, '#a28b50'); R(x + w - 1, y, 1 + y % 5, 1, '#a28b50');
+  }
+  for (let i = 0; i < 210; i++) {
+    const x = (i * 97 + 13) % 588, y = 149 + Math.round(H(i, 11) * 40);
+    R(x, y, 1 + i % 5, 1, i % 5 === 0 ? '#dfc37e' : i % 3 ? dark : light);
+  }
+  for (let i = 0; i < 14; i++) R((i * 131 + 40) % 580, 170 + (i * 23) % 16, 2, 1, '#473823');
+}
+// The bothy and the walls of the fold are built from the same loose stone. The long stones go at the foot.
+function foldStone(R, x0, x1, foot, rows, sun, snow) {
+  const faces = ['#918474', '#aea38c', '#887d6e', '#c0af93', '#a09882', '#857c71', '#b4aa92'], H = (x, q) => wildHash(x, q, 8309);
+  R(x0, foot - rows * 4, x1 - x0, rows * 4, '#51483d');
+  for (let q = 0; q < rows; q++) for (let x = x0; x < x1;) {
+    const cap = q === rows - 1, w = Math.min(x1 - x, 4 + Math.floor(H(x, q) * (q === 0 ? 11 : 7)));
+    const y = foot - q * 4 - 4 - (cap ? Math.round(H(x, 16) * 2) : 0), c = faces[Math.floor(H(x, q + 89) * faces.length)];
+    if (w > 1) {
+      R(x, y, w - 1, foot - q * 4 - y - 1, c);
+      R(x + (sun > 0 ? w - 2 : 0), y + 1, 1, 2, '#726352');
+      R(x, y, Math.max(1, w - 2), 1, cap ? landWhite({ snow }, '#e6d9b9') : '#c6bda2');
+      if (w > 5) R(x + 2, y + 2, 2, 1, H(x, q + 3) > 0.57 ? '#918566' : '#736952');
+    }
+    x += w;
+  }
+}
+function foldBothy(R, season, sun, snow) {
+  const earth = '#4b3422', beam = '#815230', rim = '#ca9150', thatch = ['#749337', '#8f9135', '#977036', '#73603a'][season];
+  foldStone(R, 40, 110, 160, 12, sun, snow);
+  R(sun > 0 ? 96 : 40, 112, 14, 48, 'rgba(39,28,28,.33)'); R(40, 110, 70, 12, 'rgba(40,23,12,.45)');
+  R(40, 156, 70, 4, 'rgba(40,34,16,.33)');
+  // The flue stands clear of the turf.
+  foldStone(R, 52, 64, 95, 6, sun, snow); R(51, 70, 14, 3, '#493932'); R(50, 68, 16, 3, '#958672'); R(50, 68, 16, 1, landWhite({ snow }, '#cfb590'));
+  R(33, 109, 84, 6, earth); R(34, 112, 82, 1, beam);
+  for (let x = 38; x < 116; x += 10) { R(x, 112, 4, 5, '#332219'); R(x, 113, 3, 3, beam); R(x, 113, 3, 1, rim); }
+  for (let x = 30; x < 120; x += 2) {
+    const edge = Math.max(0, Math.abs(x - 74) - 19), h = 84 + Math.round(edge * 0.85 + Math.sin(x * 0.15) * 1.5 + wildHash(x, 1, 23) * 2);
+    const eave = 108 + Math.round(1.7 * Math.cos(x * 0.18) + wildHash(x, 3, 23) * 3);
+    R(x, h, 2, eave + 3 - h, earth); R(x, h, 2, eave - h, shade(thatch, 0.68));
+    R(x, h, 2, Math.max(1, eave - h - 3), landWhite({ snow }, shade(thatch, 0.87 + wildHash(x, 4, 23) * 0.23)));
+    R(x, h, 2, 3, landWhite({ snow }, shade(thatch, 1.35)));
+    for (let y = h; y < eave - 2; y += 5) {
+      const k = wildHash(x, y, 28); R(x, y + 1, 2, 1, landWhite({ snow }, k < 0.5 ? '#686531' : '#beb75a'));
+      if (k > 0.66) R(x + 1, y - 2, 1, 3, landWhite({ snow }, '#a1ad47'));
+      if (k > 0.9 && season < 2 && snow < 0.03) R(x + 1, y - 3, 1, 1, x % 6 ? '#ffe7ac' : '#e58459');
+    }
+  }
+  R(60, 124, 26, 36, earth); R(62, 126, 22, 34, beam); R(65, 126, 16, 34, '#25191a');
+  R(65, 128, 4, 31, '#473022'); R(66, 130, 1, 29, '#905c33'); R(80, 128, 1, 31, '#c88748');
+  R(58, 121, 30, 6, earth); R(59, 122, 28, 3, beam); R(60, 122, 26, 1, rim);
+  R(59, 159, 28, 1, '#c7b28e');
+  // Mato's crook, on the two old nails over the door.
+  R(57, 118, 35, 2, '#392011'); R(57, 118, 34, 1, '#ecc275'); R(91, 119, 1, 3, '#ecc275'); R(88, 122, 3, 1, '#ecc275'); R(88, 121, 1, 1, '#ecc275');
+  for (const x of [64, 82]) R(x, 118, 1, 3, '#442c1b');
+  R(43, 127, 14, 16, earth); R(45, 129, 10, 11, '#251919'); R(42, 141, 16, 2, '#b17f4b');
+  // A folded fleece spills over a stave of the barrel.
+  R(91, 142, 17, 18, earth); R(90, 145, 19, 12, earth);
+  for (let x = 92; x < 108; x += 4) { R(x, 144, 3, 15, beam); R(x, 145, 1, 13, rim); }
+  for (const y of [147, 155]) { R(90, y, 19, 2, '#3a3631'); R(93, y, 11, 1, '#928675'); }
+  for (let i = 0; i < 7; i++) {
+    const x = 92 + i * 2, y = 140 + Math.round(Math.abs(i - 3) * 0.8) + i % 2;
+    landBlob(R, x, y, 3, 3, '#c5b49c'); landBlob(R, x, y - 2, 3, 2, '#f8ecd6');
+  }
+}
+// Turn the hurdle back against the right pier, leaving the dog's way up the lane clear.
+function foldHurdle(R, open, bowl) {
+  const wood = '#724224', lit = '#d4994f', bark = '#462a1b', straw = '#f6d58a';
+  const x = open ? 467 : 441, w = open ? 15 : 24;
+  for (const u of [438, 464]) {
+    R(u, 143, 5, 23, bark); R(u + 1, 143, 3, 21, wood); R(u + 1, 144, 1, 19, lit); R(u + 1, 142, 3, 2, straw);
+  }
+  for (let q = 0; q < 5; q++) {
+    const u = x + Math.round(q * (w - 2) / 4);
+    R(u, 148, 2, 16, bark); R(u, 148, 1, 15, lit);
+  }
+  for (const y of [149, 155, 161]) { R(x, y, w, 3, bark); R(x, y, w, 1, lit); R(x, y + 1, w, 1, wood); }
+  landLimb(R, x + 1, 161, x + w - 1, 150, 3, 3, wood); landLimb(R, x + 1, 160, x + w - 1, 149, 1, 1, lit);
+  for (const y of [148, 159]) { R(464, y, 5, 1, straw); R(464, y + 2, 5, 1, straw); }
+  if (bowl) {
+    R(441, 166, 14, 2, 'rgba(30,17,10,.32)'); R(442, 161, 12, 4, '#602f1e'); R(443, 163, 10, 3, '#b4542b'); R(445, 166, 6, 1, '#713425');
+    R(442, 161, 12, 2, '#ffbe74'); R(444, 161, 8, 1, open ? '#ffeed0' : '#69301e'); R(444, 163, 3, 2, '#ed8747');
+  }
+}
+function foldPot(E, potOn) {
+  const { R, T, sky } = E, night = sky.night;
+  R(154, 177, 21, 4, 'rgba(47,22,12,.38)');
+  for (let q = 0; q < 10; q++) {
+    const an = q * Math.PI / 5, x = Math.round(163 + Math.cos(an) * 9), y = Math.round(178 + Math.sin(an) * 3);
+    R(x, y, 3, 2, '#54453b'); R(x, y - 1, 3, 2, '#918271'); R(x, y - 1, 2, 1, '#cbb79e');
+  }
+  R(157, 176, 13, 3, '#3a2a1c'); R(159, 177, 8, 1, '#e45028');
+  for (const x of [154, 172]) { R(x, 151, 3, 28, '#46291a'); R(x + 1, 151, 1, 26, '#ba8045'); }
+  R(152, 153, 25, 3, '#57301c'); R(152, 153, 25, 1, '#db9c50');
+  for (const x of [154, 172]) { R(x, 152, 3, 1, '#ffe199'); R(x, 155, 3, 1, '#d0a067'); }
+  R(163, 155, 2, 5, '#362c27'); R(161, 159, 6, 1, '#312822');
+  for (const x of [158, 169]) landLimb(R, x, 165, 164, 159, 1, 1, '#3c322a');
+  R(157, 164, 14, 8, '#2a2424'); R(159, 171, 10, 3, '#2a2424'); R(158, 166, 11, 5, '#46414a');
+  R(159, 166, 2, 4, '#8a7770'); R(160, 172, 8, 1, '#ac5732'); R(156, 164, 16, 2, '#382722'); R(157, 165, 14, 1, '#cb8650');
+  if (night < 0.95) { E.flame(163, 178, potOn ? 6 : 3); E.fire(163, 173, night > 0.4 ? 22 : 10); }
+  if (potOn) {
+    R(158, 164, 12, 1, '#f4bd62');
+    E.air(() => {
+      for (let q = 0; q < 3; q++) {
+        const u = (T * 0.5 + q / 3) % 1;
+        landFaint(E, 0.52 * (1 - u), () => R(160 + q * 3 + Math.round(Math.sin(u * 6 + q) * 2), 162 - Math.round(u * 19), 2, 3, '#fff4dd'));
+      }
+    });
+  }
+}
 PLACE_SCENES.land_fold = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = foldFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
-  const turf = ['#86a650', '#8e9e4a', '#92884a', '#7e805c'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14), stone = '#a09a8c', stoneL = '#c4beae', stoneD = '#7a7468', wood = '#6b4f2c', woodL = '#8a6a3a';
-  const { scn, me, nearTo } = landHere(FOLD.name);
+  const { R, T, sky, wx, snow, season } = E, f = foldFacts(), sun = sceneSun, night = sky.night, woodL = '#bc8746';
+  const { me, nearTo } = landHere(FOLD.name);
   const openGate = f.left && night > 0.3, potOn = f.used;
-  // ---- the hill ----
-  R(0, 122, 590, 68, turf);
-  for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.012 + 2) * 5 + Math.sin(x * 0.05) * 1.5); landRise(E, x, 122 + h - 6, 9, turfL, shade(turf, 1.25)); }
-  for (let i = 0; i < 44; i++) { const gx = (i * 197 + 5) % 586, gy = 134 + Math.round(wildHash(i, 9, 28) * 27), sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 3, 1, 4, turfD); R(gx + 2 + sw, gy - 5, 1, 6, turfL); }
-  for (const [rx, ry] of [[150, 138], [510, 142], [560, 134], [20, 140]]) { landBlob(R, rx, ry, 7, 3, stoneD); R(rx - 5, ry - 3, 8, 1, stoneL); }
-  // sheep out on it, a long way up
-  for (let q = 0; q < 5; q++) { const sx = 190 + q * 74 + (q * 37) % 30, sy = 126 + (q * 7) % 8; R(sx, sy, 5, 3, '#ece6d6'); R(sx + (q % 2 ? 5 : -2), sy + 1, 2, 2, '#3a3228'); }
-  E.bare(() => { landWall(R, [[0, 136], [70, 131], [150, 133], [236, 129]], stoneD); landWall(R, [[150, 133], [168, 146]], stoneD); landWall(R, [[486, 130], [540, 133], [590, 128]], stoneD); });      // the walls of the old fields, going over the hill
-  landLea(E, 128, 165, { seed: 21 });
-  landAir(E, 122, { to: 165 });
-  E.wet(122);
-  landSnow(E, 122, 68);
-  // ---- the bothy ----
-  R(36, 160, 80, 2, 'rgba(0,0,0,.2)'); landCast(E, 40, 160, 70, 40); E.stands(160, { deep: 12 }); R(40, 128, 70, 32, stone); R(40, 128, 3, 32, sun > 0 ? stoneL : stoneD); R(106, 128, 4, 32, sun > 0 ? stoneD : stoneL);
-  for (let r = 0; r < 5; r++) { R(40, 134 + r * 6, 70, 1, 'rgba(60,56,48,.3)'); for (let q = 0; q < 6; q++) R(46 + q * 12 + (r % 2) * 6, 128 + r * 6, 1, 6, 'rgba(60,56,48,.25)'); }
-  for (let q = 0; q < 12; q++) R(34 + q * 2, 128 - q, 82 - q * 4, 1, q % 2 ? (SE === 3 ? '#6a7052' : '#6f9a48') : (SE === 3 ? '#5a6044' : '#5a8a3a')); R(34, 128, 82, 2, '#5a4a3a');
-  R(66, 138, 14, 22, '#2a1c14'); R(64, 136, 18, 2, wood); if (night > 0.45) { ctx.globalAlpha = 0.6; R(68, 140, 10, 20, '#f0c060'); ctx.globalAlpha = 1; E.glow(73, 150, 14); } R(86, 130, 1, 14, woodL); R(86, 129, 4, 1, woodL); R(89, 130, 1, 2, woodL);      // its door, and old Mato's crook over it
-  R(96, 150, 12, 10, wood); R(96, 150, 12, 1, woodL); R(98, 146, 8, 4, '#ece6d6'); E.stands();                                                                                // a fleece on a barrel
-  // ---- the fold: the far wall, the flock, and the near wall ----
-  const FX0 = 250, FX1 = 480;
-  E.stands(165, { deep: 17 });      // (the fold is one thing, from the foot of its near wall back to the far one: nobody walks in among the flock)
-  for (let x = FX0 + 10; x < FX1 - 10; x += 7) { R(x, 138 + ((x * 3) % 2), 7, 6, (x * 7) % 3 ? stone : stoneD); R(x, 138 + ((x * 3) % 2), 7, 1, stoneL); }
-  E.bare(() => R(FX0, 144, FX1 - FX0, 20, shade(turf, 0.9)));
-  const inFold = openGate ? 9 : 11;
-  for (let q = 0; q < inFold; q++) { const sx = FX0 + 22 + (q * 53) % (FX1 - FX0 - 60), sy = 152 + (q * 7) % 9; E.animal('sheep', sx, sy, q % 2 ? 1 : -1, { seed: q, graze: landGrazes(T, q) }); }
-  const wallAt = x => 156 + Math.round(Math.sin((x - FX0) / (FX1 - FX0) * Math.PI) * 4);
-  for (let x = FX0; x < FX1; x += 7) { if (x > 440 && x < 466) continue; const wy = wallAt(x), jag = (x * 5) % 3; R(x, wy - jag, 7, 10 + jag, (x * 7) % 3 ? stone : stoneD); R(x, wy - jag, 7, 1, stoneL); R(x + 6, wy - jag + 1, 1, 9 + jag, 'rgba(40,36,30,.3)'); R(x, wy + 5, 7, 1, 'rgba(40,36,30,.2)'); } R(FX0 - 2, 166, FX1 - FX0 + 4, 2, 'rgba(0,0,0,.2)');
-  E.bare(() => landCast(E, FX0, 166, FX1 - FX0, 11, 0.8));
-  // the gate: a hurdle, shut; or stood open for him at night, with a bowl by it
-  { const gy = wallAt(452); if (openGate) { R(466, gy - 2, 3, 12, woodL); for (let q = 0; q < 3; q++) R(468, gy + q * 4, 14, 1, wood); R(480, gy - 2, 1, 12, wood); R(446, 164, 7, 3, '#b8703c'); R(446, 164, 7, 1, '#d08a50'); }
-    else { R(440, gy - 2, 2, 12, wood); R(464, gy - 2, 2, 12, wood); for (let q = 0; q < 3; q++) R(440, gy + q * 4, 26, 1, woodL); for (let q = 0; q < 4; q++) R(444 + q * 6, gy, 1, 10, wood); if (f.left) { R(446, 164, 7, 3, '#b8703c'); R(446, 164, 7, 1, '#d08a50'); } } }
+  const keep = sceneKeeps(E.ctx()), key = season + '|' + sun + '|' + (snow > 0.03 ? Math.round(snow * 72) : 0);
+  const hills = brush => foldHills(brush, season, sun, snow);
+  if (keep) landKept(E, 'fold-hills|' + key, 45, 145, hills);
+  else E.bare(() => hills(R));
+  landLea(E, 128, 188, { seed: 21 });
+  for (let i = 0; i < 74; i++) {
+    const x = (i * 197 + 5) % 586, y = 136 + Math.round(wildHash(i, 9, 28) * 10), sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + (wx.gust || 0) * 2));
+    R(x, y - 3, 1, 4, '#596026'); R(x + 2 + sw, y - 5, 1, 5, '#a6ae54');
+    if (season < 2) R(x + 2 + sw, y - 6, 2, 2, i % 3 ? '#f7df8c' : '#cc5435');
+  }
+  for (const [x, y] of [[8, 181], [112, 165], [226, 172], [240, 169], [329, 171], [500, 178], [568, 186], [585, 181]]) {
+    const sw = Math.round(Math.sin(T * 1.6 + x) * (0.6 + (wx.gust || 0)));
+    for (let i = 0; i < 9; i++) {
+      const u = x + i * 2 - 8, v = y + (i * 7) % 5, h = 2 + (x + i * 7) % 5;
+      R(u, v - h, 1, h, season < 2 ? '#525f25' : '#755631'); R(u + sw, v - h - 1, 1, 2, '#bdaf57');
+      if (season < 2 && i % 2) R(u + sw, v - h - 2, 2, 2, i % 3 ? '#fff0a8' : '#dc7446');
+    }
+  }
+  landAir(E, 122, { to: 165 }); landFoot(E, 165); E.wet(122); landSnow(E, 122, 68);
+  // The stonework is kept. Its foot and the places where someone can pass behind it are said on every visit.
+  landCast(E, 40, 160, 70, 74); R(36, 160, 80, 2, 'rgba(0,0,0,.2)');
+  E.stands(160, { deep: 12 }); R(40, 112, 70, 48, '#51483d');
+  const bothy = brush => foldBothy(brush, season, sun, snow);
+  if (keep) landKept(E, 'fold-bothy|' + key, 66, 94, bothy);
+  else bothy(R);
+  const lamp = landAfter(night, 0.35);
+  landFaint(E, lamp, () => {
+    R(45, 129, 10, 11, '#f4a142'); R(46, 133, 8, 7, '#ffdf81'); R(69, 135, 2, 24, '#ee9e4e');
+    E.glow(50, 135, 18 * lamp);
+  });
+  R(49, 128, 2, 13, '#53301e'); R(44, 133, 12, 1, '#53301e');
+  E.stands(); E.eave(32, 111, 85); beaconSmoke(E, 58, 68, 44, 0.92, '#f6f1dd');
+  // The fold is one thing, from the near wall back over the flock. The lane ends at the gate.
+  landCast(E, 250, 166, 231, 12, 0.8);
+  E.bare(() => { R(257, 136, 181, 28, 'rgba(56,40,16,.26)'); R(249, 165, 234, 3, 'rgba(0,0,0,.2)'); });
+  E.stands(165, { deep: 17 });
+  foldStone(R, 259, 473, 138, 2, sun, snow);
+  for (let i = 0; i < 4; i++) {
+    foldStone(R, 257 - i * 2, 264 - i * 2, 142 + i * 6, 3, sun, snow);
+    foldStone(R, 466 + i * 2, 474 + i * 2, 142 + i * 6, 3, sun, snow);
+  }
+  const flock = [[274, 144, 1], [302, 142, 1], [335, 145, -1], [370, 142, 1], [397, 145, 1], [283, 157, -1], [317, 156, 1], [348, 158, -1], [385, 156, 1], [432, 141, -1], [416, 157, -1]];
+  for (let q = 0; q < (openGate ? 9 : 11); q++) {
+    const [x, y, d] = flock[q];
+    E.animal('sheep', x, y, d, { seed: q, graze: landGrazes(T, q), c: q === 3 ? '#b19069' : q % 3 ? '#fff4dc' : '#e4d5b7' });
+  }
+  foldStone(R, 250, 439, 166, 2, sun, snow); foldStone(R, 468, 481, 166, 3, sun, snow);
+  foldHurdle(R, openGate, f.left);
   E.stands();
-  // ---- the cropped turf ----
-  R(0, 165, 590, 25, turf); landFringe(E, 165, turfD, 4); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 168 + Math.round(wildHash(i, 8, 21) * 20), 3, 1, i % 3 ? turfD : turfL);
-  for (let i = 0; i < 14; i++) R((i * 131 + 40) % 580, 170 + (i * 23) % 16, 2, 1, '#3a3228');                                                                     // (what sheep leave)
-  landFoot(E, 165);
-  E.wetOn(165);
-  if (E.snow > 0.03) { landSnow(E, 165, 25); ctx.globalAlpha = 0.72 * E.snow; R(34, 118, 82, 3, '#eef3f9'); ctx.globalAlpha = 1; }
   // ---- whoever is here ----
   const people = [], crook = (P, A) => { P(6, -42, 1, 42, woodL); P(6, -43, 3, 1, woodL); P(8, -42, 1, 3, woodL); };      // (a crook, in the hand of whoever is asked for with it)
   // the shepherds: in a knot, while they are afraid; about their work, after
@@ -9454,12 +9616,17 @@ PLACE_SCENES.land_fold = { wild: true, draw(E) {
     E.P(282, 166 + sh, d, { tunic: '#8a7a52', skin: '#d9a57c', hair: '#6a4a2a', hand: [4, -24], on: crook }); }]);      // (the youngest, in front, who does the talking)
   else people.push([166, () => { E.P(288, 166, 1, { tunic: '#7a6a4a', skin: '#b8865c', hair: '#8a8478', hand: [4, -24], on: crook }); const u = (T * 0.03) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, bx = Math.round(500 + tri * 40); E.at(166, () => { E.P(bx, 166, u < 0.5 ? 1 : -1, { tunic: '#8a7a52', skin: '#d9a57c', hair: '#6a4a2a', moving: true, walk: T * 6, hand: [4, -24], on: crook }); }, { open: true }); }]);      // (the boy is walking the wall, and is in nobody's way)
   // the old white dog at the gate: up, and his tail going, for whoever comes
-  if (f.dog && night < 0.3) people.push([167, () => landFaint(E, landBy(night, 0.3), () => { const near = nearTo(452, 176, 70); E.animal('hound', 452, 167, near && me.x > 452 ? 1 : -1, near ? { c: '#f0ece0', seed: 1, wag: true } : { c: '#f0ece0', seed: 1, lie: true, up: Math.sin(T * 0.4) > 0.6 }); })]);
+  if (f.dog && night < 0.3) people.push([167, () => landFaint(E, landBy(night, 0.3), () => {
+    const near = nearTo(452, 176, 70), up = !near && Math.sin(T * 0.4) > 0.6;
+    E.animal('hound', 452, 167, near && me.x > 452 ? 1 : -1, { c: '#f0ece0', seed: 1, wag: near, lie: !near, up, on: (P, A) => {
+      const x = near || up ? 6 : 2, y = near ? -14 : up ? -7 : -5;
+      A(x, y, 2, 4, '#a13521'); A(x, y + 3, 2, 1, '#ffca58');
+    } });
+  })]);
   // two or three of the flock out on the turf
-  [[388, 178, 1], [412, 186, -1], [366, 187, 1]].forEach(([sx, sy, d], i) => people.push([sy, () => { const off = nearTo(sx, sy, 22); E.animal('sheep', off ? sx + d * 12 : sx, sy, d, { seed: i + 20, graze: !off && landGrazes(T, i + 20), open: true }); }, { open: true }]));      // (they get out of his way)
+  [[383, 178, 1], [423, 186, 1], [345, 187, -1]].forEach(([sx, sy, d], i) => people.push([sy, () => { const off = nearTo(sx, sy, 22); E.animal('sheep', off ? sx + d * 12 : sx, sy, d, { seed: i + 20, graze: !off && landGrazes(T, i + 20), open: true }); }, { open: true }]));      // (they get out of his way)
   // the fire, and the pot
-  people.push([179, () => { for (let q = 0; q < 8; q++) { const an = q / 8 * Math.PI * 2; R(Math.round(163 + Math.cos(an) * 9), Math.round(178 + Math.sin(an) * 3), 3, 2, stoneD); } R(157, 177, 13, 2, '#3a2a1c'); for (const tx of [154, 172]) R(tx, 158, 1, 20, wood); R(154, 158, 19, 1, wood); R(163, 159, 1, 8, '#3a3f48'); R(158, 166, 11, 8, '#3a3f48'); R(157, 165, 13, 1, '#5a5f68');
-    if (night < 0.95) { E.flame(163, 178, potOn ? 6 : 3); E.fire(163, 173, night > 0.4 ? 22 : 10); } if (potOn) for (let q = 0; q < 3; q++) { const u = (T * 0.5 + q * 0.33) % 1; ctx.globalAlpha = 0.4 * (1 - u); R(161 + q * 2 + Math.sin(u * 6 + q) * 2, 163 - u * 14, 2, 2, '#f4f0e8'); } ctx.globalAlpha = 1; }]);
+  people.push([179, () => foldPot(E, potOn)]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { for (let q = 0; q < 3; q++) E.animal('wolf', 536 + q * 20, 176 + (q % 2) * 8, -1, { seed: q + 1, low: Math.sin(T * 0.7 + q * 2) > 0.5 ? 6 : 0 }); }]);      // wolves, that kill (each stands on its own ground)
     else people.push([178, () => { E.P(556, 178, -1, townsman(4)); }]);
