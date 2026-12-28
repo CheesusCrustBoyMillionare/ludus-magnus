@@ -7343,10 +7343,130 @@ function provFarmOx(R, x, y, d, coat, gait) {
   R(d > 0 ? front : front - 3, head, 4, 4, coat); R(front + d, head - 2, 1, 3, '#fff2ca'); R(front + d * 3, head - 1, 1, 2, '#ded3b0');
   R(front + d * 2, head + 1, 1, 1, '#352316'); R(d > 0 ? front + 1 : front - 3, head + 3, 3, 1, dark);
 }
+// The clothes, the hand and the tool all rise on the same step. The tool is measured from the
+// worker's belt even when he stoops. Only its iron, where it bites, has to reach the ground.
+function provWorker(ctx, R, T, x, y, face, step, tunic, dress = {}) {
+  const stoop = dress.stoop || 0;
+  const A = provTradeMan(ctx, R, T, x, y, face, step, tunic, { handOut: face === 'left' || face === 'up' ? -1 : 1, ...dress });
+  const B = (i, j, w, h, c) => A(i, j + stoop, w, h, c);
+  if (dress.straw && !prov.rainy) {
+    const a = stoop ? 1 : 0;
+    B(a - 4, -15, 10, 1, '#895127'); B(a - 4, -16, 10, 1, '#ffe095'); B(a - 2, -19, 5, 3, '#daab52');
+    B(a - 2, -19, 4, 1, '#ffeb9a'); B(a - 2, -17, 5, 1, dress.band || '#ad592a');
+  }
+  if (face === 'left' || face === 'right') B(stoop ? 3 : 2, -12, 1, 1, '#1c1310');
+  return B;
+}
+
+function provWorkGrip(B, i, j, tunic) {
+  B(3, -9, 2, 2, hexShade(tunic, 1.22));
+  provRigLine(B, 4, -8, i, j, '#bd7348'); B(i, j, 2, 1, '#ffbf84');
+}
+
+function provPickFruit(B, phase, fruit, tunic) {
+  const up = (1 + Math.sin(phase)) / 2, x = 6 + Math.round(Math.cos(phase)), y = -7 - Math.round(up * 10);
+  provWorkGrip(B, x, y, tunic);
+  if (Math.cos(phase) < 0 || up > 0.9) {
+    B(x, y - 2, 3, 2, '#78351f'); B(x, y - 2, 2, 2, fruit); B(x, y - 2, 1, 1, '#ffde8a'); B(x + 1, y - 3, 2, 1, '#60833c');
+  }
+}
+
+// A sweep cuts across the row. A hoe rises straight out of the earth, bringing a little of it up.
+function provCut(B, kind, phase, tunic) {
+  const stroke = Math.sin(phase), sw = Math.round(3 * Math.cos(phase)), low = Math.max(0, Math.round(stroke * 2));
+  const steel = '#aec4cf', shine = '#fffbdb', wood = '#60361c';
+  if (kind === 'reap') {
+    const i = 6 + Math.round(sw / 2), j = -7 + Math.round(stroke * 3);
+    provRigLine(B, 4, -7, i, j, wood);
+    B(i, j - 1, 4, 1, '#586371'); B(i + 1, j - 2, 3, 1, steel); B(i + 4, j - 1, 1, 2, shine);
+    B(i + 3, j + 1, 1, 1, steel); B(i + 2, j + 1, 1, 1, shine);
+    if (stroke > 0) {
+      B(i, j + 1, 1, 3, '#a45e20'); B(i - 1, j, 1, 3, '#ffdf74');
+      B(i + 2, j - 4, 1, 1, '#ffeeb5'); B(i + 5, j - low, 1, 1, '#efb34d');
+    }
+    provWorkGrip(B, i - 1, j, tunic);
+  } else if (kind === 'hoe') {
+    const i = 8 + Math.abs(sw), j = -7 + Math.round(stroke * 5);
+    provRigLine(B, 3, -9, i, j, wood); B(i - 1, j, 3, 1, steel); B(i, j + 1, 2, 1, shine);
+    if (stroke > 0.8) { B(i - 2, j + 1, 2, 1, '#67351e'); B(i - 3, j - 1, 1, 1, '#a36029'); }
+    provWorkGrip(B, 5, -8 + Math.round(stroke * 2), tunic);
+  } else {
+    const i = 7 + sw, j = -2 - low;
+    provRigLine(B, 4, -11, i, j, wood); B(i, j, 6, 1, '#556678'); B(i + 1, j + 1, 5, 1, steel); B(i + 6, j, 2, 1, shine);
+    B(i + 8, j - 1, 1, 1, steel); B(i + 4, j - 2, 1, 1, '#d5e578');
+    provWorkGrip(B, 4 + Math.round((i - 4) / 3), -8, tunic);
+  }
+}
+
+// The fork pushes under a sheaf, tosses it onto the cart and returns empty.
+function provPitch(B, phase, tunic) {
+  const lift = Math.sin(phase), across = Math.cos(phase), reach = 5 + Math.round(5 * Math.abs(across) + 4 * Math.max(0, lift));
+  const y = -8 - Math.round(6 * lift);
+  provRigLine(B, 2, -8 + Math.round(2 * lift), reach, y, '#704222');
+  B(reach - 2, y, 5, 1, '#77441b');
+  for (const j of [-2, 0, 2]) B(reach + j, y - 3, 1, 3, '#c6d3ce');
+  if (across > 0 || lift > 0.82) {
+    const toss = across < 0 ? Math.round(8 * -across) : 0;
+    provBale(B, reach + toss, y - 1 - Math.min(toss, 4 - toss), false);
+  }
+  provWorkGrip(B, 4, -8, tunic);
+}
+
+function provHerdHand(ctx, R, T, x, y, face, step, tunic, hair, watch) {
+  const resting = step < 0, i = resting ? 6 : 5;
+  const B = provWorker(ctx, R, T, x, y, face, step, tunic, { hair, beard: true, hood: prov.rainy ? '#5a4a38' : null });
+  B(-4, -10, 6, 2, '#6f4229'); B(-4, -10, 5, 1, '#f9dfa6'); B(-4, -9, 3, 2, '#d3b383'); B(-3, -8, 2, 2, '#f1d09b');
+  B(-3, -6, 2, 2, '#8e5028'); B(1, -9, 1, 1, '#f3bf55');
+  B(i, -17, 1, 17, '#53351e'); B(i, -17, 1, 7, '#a36d35'); B(i - 2, -18, 3, 1, '#ffc368');
+  B(i - 3, -17, 1, 2, '#804e25'); B(i - 2, -16, 1, 1, '#cea252'); B(i, -2, 1, 2, '#352115');
+  provWorkGrip(B, i, resting ? -10 : -8, tunic);
+  if (watch) {
+    B(i + 1, -10, 3, 1, '#4b2a1f'); B(i + 2, -9, 1, 2, '#76421e'); B(i + 1, -8, 3, 4, '#43291b');
+    B(i + 2, -7, 1, 2, '#ffb032'); B(i + 2, -6, 1, 1, Math.sin(T * 11) > 0 ? '#fffaba' : '#ffe285');
+    provRec.here().wick = [(face === 'left' ? -1 : 1) * (i + 2), -6];
+  }
+}
+
+function provFlourCap(B) {
+  if (prov.rainy) return;
+  B(-3, -15, 6, 1, '#b69c77'); B(-2, -17, 5, 2, '#ede2c2'); B(-1, -17, 3, 1, '#fffbea');
+  B(-3, -14, 1, 3, '#dacead');
+}
+
+function provYardHand(ctx, R, T, x, y, face, job, tunic, hair) {
+  const step = Math.floor(T * 6 / 1.5708) & 3;
+  if (job === 'shepherd') return provHerdHand(ctx, R, T, x, y, face, step, tunic, hair, false);
+  const mill = job === 'mill', white = face === 'right';
+  const B = provWorker(ctx, R, T, x, y, face, step, tunic, { hair, apron: mill || job === 'logs', beard: mill, straw: job === 'gardener' });
+  if (mill) {
+    provFlourCap(B);
+    const cloth = white ? '#f2e8d7' : '#d7953e', seam = white ? '#ac9671' : '#a15821';
+    B(-8, -14, 6, 6, '#65361f'); B(-8, -14, 5, 5, cloth); B(-7, -15, 4, 1, cloth); B(-4, -14, 1, 5, seam);
+    B(-8, -14, 1, 3, '#ffefb5'); B(-7, -16, 3, 1, '#74411e'); B(-7, -17, 2, 1, cloth);
+    B(-6, -11, 4, 1, '#ecad75'); B(-6, -12, 1, 2, '#ffcc8f');
+    if (white && step === 1) { B(-9, -9, 1, 1, '#fffbed'); B(-10, -6, 1, 1, '#ede4ca'); }
+    provWorkGrip(B, 2, -9, tunic);
+  } else if (job === 'logs') {
+    for (let i = 0; i < 3; i++) {
+      B(-6 + i, -14 - i * 2, 2, 9, '#5d321a'); B(-6 + i, -14 - i * 2, 1, 8, '#b77938'); B(-6 + i, -14 - i * 2, 2, 1, '#ffd490');
+    }
+    B(-6, -10, 4, 1, '#d6bc80'); B(5, -12, 1, 10, '#5a321a'); B(6, -13, 3, 3, '#73757b'); B(8, -13, 1, 3, '#cbdbdb');
+    provWorkGrip(B, 5, -7, tunic);
+  } else {
+    const grapes = job === 'vines';
+    if (grapes) provVintageBasket(B, true);
+    else {
+      B(4, -8, 5, 5, '#77411e'); B(3, -8, 7, 1, '#fdd887'); B(4, -6, 5, 1, '#d89441'); B(6, -7, 1, 4, '#ebb461');
+      B(5, -10, 3, 2, job === 'fish' ? '#91acb6' : '#819534');
+      B(7, -11, 2, 2, job === 'fish' ? '#d5e3d7' : '#cb4a27');
+    }
+    provWorkGrip(B, grapes ? 2 : 5, -8, tunic);
+  }
+}
+
 function drawFieldWork(ctx, T, R, inView) {
   const work = prov.work; if (!work || !work.length || (prov.darkNow || 0) > 0.3 || prov.rainy) return;
   const day = Math.floor((typeof G !== 'undefined' && G.day) || 0), snow = (prov.white || 0) > 0.25, wood = '#6b4f2c', steel = '#c1c7cc', straw = '#d9c070', strawL = '#e6d088', summer = typeof sceneSeason === 'function' && sceneSeason() === 1;
-  const hat = (x, y) => { R(x - 4, y - 15, 9, 1, '#986231'); R(x - 4, y - 16, 9, 1, strawL); R(x - 2, y - 18, 5, 2, straw); R(x - 2, y - 17, 5, 1, '#b27c39'); R(x - 2, y - 18, 3, 1, '#ffec9a'); };
   const basket = (x, y, fruit) => {
     R(x - 2, y - 2, 5, 3, wood); R(x - 2, y - 2, 4, 2, '#c38c42'); R(x - 3, y - 3, 7, 1, strawL);
     R(x - 1, y - 2, 1, 2, '#8a5525'); R(x + 1, y - 2, 1, 2, '#8a5525');
@@ -7366,30 +7486,51 @@ function drawFieldWork(ctx, T, R, inView) {
       const oy = y + dv * 8, my = y - dv * 5;
       const beasts = () => { provAt(x, oy, 9); R(x - 5, oy - 8, 11, 1, wood); ox(x - 3, oy, c1, ph); ox(x + 3, oy, c2, (ph + 2) & 3); };      // the yoke across the two of them, on their necks
       const share = () => { provAt(x, y, 4); R(x, Math.min(y, oy) - (away ? 0 : 2), 1, Math.abs(oy - y) - (away ? 1 : 4), wood); R(x - 1, y - 1, 2, 2, steel); R(x, y - 5, 1, 4, wood); for (let q = 0; q < 3; q++) R(x - 1 + (q & 1), y - dv * (2 + q * 2), 2, 1, q & 1 ? '#62492e' : '#94744c'); };      // the beam, the share in the ground, the stilt, and the earth turned over behind it
-      const man = () => { provAt(x, my, 6); provMan(ctx, x, my, { face: away ? 'up' : 'down', t: T, walk: yf * 1.5, moving: true, tunic, hair }); };
+      const man = () => {
+        provAt(x, my, 7);
+        const B = provTradeMan(ctx, R, T, x, my, away ? 'up' : 'down', Math.floor(yf * 1.5 / 1.5708) & 3, tunic, { hair, apron: true });
+        for (const side of [-1, 1]) {
+          provRigLine(B, side * 4, -7, side, -3, '#7d5029');
+          B(side * 3, -7, 2, 1, '#f2ac71');
+        }
+      };
       if (away) { beasts(); share(); man(); } else { man(); share(); beasts(); }
       for (let q = 0; q < 3; q++) { const cy2 = y - dv * (13 + q * 5 + Math.floor(hv(8 + q) * 4)), cx2 = x + (q - 1) * 4, hop = Math.sin(T * 5 + q * 2 + W.seed) > 0.7 ? 1 : 0; if (cy2 < W.ya || cy2 > W.yb) continue; provAt(cx2, cy2, 3); R(cx2, cy2 - 1 - hop, 2, 1, '#1c1310'); R(cx2 + 2, cy2 - 2 - hop, 1, 1, '#1c1310'); }      // crows after the plough
       continue;
     }
     if (k === 'ladder' || k === 'gather' || k === 'olives') {      // the fruit harvest, which stays where the tree is
-      const x = W.x0, y = W.y, d = hv(2) > 0.5 ? 1 : -1, face = d > 0 ? 'right' : 'left', tunic = ['#8a6a4a', '#b8703c', '#7a6a4a', '#3f7a5a', '#9a8a6a'][Math.floor(hv(3) * 5)], hair = hv(4) > 0.5 ? '#3a2a1c' : '#6a4a2a', skin = '#d9a57c', fruit = hv(5) > 0.5 ? '#c23b2e' : '#e3b04a';
+      const x = W.x0, y = W.y, d = hv(2) > 0.5 ? 1 : -1, face = d > 0 ? 'right' : 'left', tunic = ['#8a6a4a', '#b8703c', '#7a6a4a', '#3f7a5a', '#9a8a6a'][Math.floor(hv(3) * 5)], hair = hv(4) > 0.5 ? '#3a2a1c' : '#6a4a2a', fruit = hv(5) > 0.5 ? '#c23b2e' : '#e3b04a';
       if (k === 'ladder') {      // a ladder set into the tree, somebody up it, and a basket filling at its foot
         // (only the taller trees want a ladder: a short one, its rails either side of whoever stands on it. The rest are picked from the ground.)
-        const tall = W.up >= 12, lx = x + d * Math.max(3, W.wd - 2), rise = tall ? 4 : 0, reach = Math.sin(T * 1.7 + W.seed) > 0;
-        if (tall) { provAt(lx, y, 6); for (let q = 0; q < 10; q++) { R(lx - 2, y - q, 1, 1, wood); R(lx + 2, y - q, 1, 1, wood); if (q % 2) R(lx - 1, y - q, 3, 1, '#8a6a3a'); } }
-        provAt(lx, y + 1, 6); provMan(ctx, lx, y - rise, { face: d > 0 ? 'left' : 'right', t: T, walk: 0, moving: false, tunic, hair }); if (reach) { R(lx - d * 4, y - rise - 17, 1, 9, skin); R(lx - d * 4, y - rise - 18, 2, 2, fruit); }
+        const tall = W.up >= 12, lx = x + d * Math.max(3, W.wd - 2), rise = tall ? 4 : 0;
+        if (tall) {
+          provAt(lx, y, 6);
+          for (const side of [-3, 3]) {
+            R(lx + side, y - 10, 1, 11, wood); R(lx + side + 1, y - 10, 1, 10, '#c69555');
+          }
+          for (let q = 1; q <= 10; q += 2) R(lx - 2, y - q, 5, 1, '#ba8044');
+        }
+        provAt(lx, y + 1, 8);
+        const B = provWorker(ctx, R, T, lx, y - rise, d > 0 ? 'left' : 'right', -1, tunic, { hair, apron: true });
+        provPickFruit(B, T * 1.7 + W.seed, fruit, tunic);
         provAt(lx + d * 5, y + 1, 4); basket(lx + d * 5, y + 1, fruit);
       } else if (k === 'gather') {      // under the trees of an orchard: one reaching up into a tree, a basket by her, and a full one stood ready
-        const reach = Math.sin(T * 1.9 + W.seed) > -0.2;
-        provAt(x, y, 6); provMan(ctx, x, y, { face, t: T, walk: 0, moving: false, tunic, hair, long: true }); if (reach) { R(x + d * 4, y - 17, 1, 9, skin); R(x + d * 4, y - 18, 2, 2, fruit); }
+        const phase = T * 1.9 + W.seed;
+        provAt(x, y, 8);
+        const B = provWorker(ctx, R, T, x, y, face, -1, tunic, { hair, long: true, stoop: Math.sin(phase) < -0.6 ? 1 : 0 });
+        B(-3, -15, 6, 1, '#c14827'); B(-4, -14, 2, 2, '#b93c26');
+        provPickFruit(B, phase, fruit, tunic);
         provAt(x - d * 5, y + 1, 4); basket(x - d * 5, y + 1, fruit); if (hv(6) > 0.4) { provAt(x - d * 12, y + 2, 4); basket(x - d * 12, y + 2, fruit); }
       } else {      // the olives: a cloth spread under the tree, and two with long poles beating the fruit down onto it
         provAt(x, y - 1, 12, 'flat'); R(x - 7, y - 1, 15, 3, '#d8d2c0'); R(x - 7, y - 1, 15, 1, '#ece6d6'); for (let q = 0; q < 6; q++) R(x - 6 + Math.floor(hv(10 + q) * 13), y - 1 + Math.floor(hv(16 + q) * 3), 1, 1, q % 2 ? '#3a3a22' : '#5a6a2a');
+        for (const dx of [-6, 5]) R(x + dx, y - 1, 1, 3, '#a04d32');
         for (const sd of [-1, 1]) {
           const mx = x + sd * 9, beat = T * 3.4 + W.seed + sd, sw = Math.round(1.5 + 1.5 * Math.cos(beat));
-          provAt(mx, y + 1, 8); provMan(ctx, mx, y + 1, { face: sd > 0 ? 'left' : 'right', t: T, walk: 0, moving: false, tunic: sd > 0 ? tunic : '#9a8a6a', hair });
-          for (let i = 0; i < 15; i++) R(mx - sd * (4 + Math.round(i * sw / 14)), y - 7 - i, 1, 1, wood);
-          R(mx - sd * 4, y - 9, 1, 2, skin);
+          const coat = sd > 0 ? tunic : '#9a8a6a';
+          provAt(mx, y + 1, 9);
+          const B = provWorker(ctx, R, T, mx, y + 1, sd > 0 ? 'left' : 'right', -1, coat, { hair, beard: sd < 0 });
+          provRigLine(B, 4, -5, 7 + sw, -23, wood); B(7 + sw, -23, 1, 2, '#d8a360');
+          provWorkGrip(B, 5, -9 - sw, coat);
           const fall = (beat / (Math.PI * 2)) % 1;
           if (fall < 0.65) R(x + sd * (2 + Math.round(fall * 4)), y - 20 + Math.round(44 * fall * fall), 1, 1, '#353722');
         }
@@ -7398,7 +7539,11 @@ function drawFieldWork(ctx, T, R, inView) {
     }
     const team = k === 'plough' ? 9 : 0, span = W.x1 - W.x0 - team * 2, sp = k === 'plough' ? 3.2 : k === 'reap' ? 1.1 : k === 'mow' ? 1.4 : 0.7, u = (T * sp / span + hv(2) * 2) % 2, out = u < 1, d = out ? 1 : -1, xf = W.x0 + team + span * (out ? u : 2 - u) - d * (team - 3), x = Math.round(xf), y = W.y, face = out ? 'right' : 'left';      // (the plough team is as long as a small plot is wide: it is the middle of it that goes from one headland to the other, and it turns about where it stands)
     const tunic = ['#8a6a4a', '#7a6a4a', '#9a8a6a', '#6a5a3a', '#b8a888'][Math.floor(hv(3) * 5)], hair = hv(4) > 0.6 ? '#8a8a8a' : hv(4) > 0.3 ? '#3a2a1c' : '#6a4a2a';
-    const man = (mx, my, o) => provMan(ctx, mx, my, Object.assign({ face, t: T, walk: xf * 1.5, moving: true, tunic, hair }, o));
+    const step = Math.floor(xf * 1.5 / 1.5708) & 3;
+    const hand = (mx, my, stride, coat, dress) => {
+      provAt(mx, my, 13);
+      return provWorker(ctx, R, T, mx, my, face, stride, coat, { hair, ...dress });
+    };
     if (k === 'plough') {
       // the yoke: two oxen side by side, the far one a little ahead and darker; the beam back from the yoke to the share
       const ph = Math.floor(xf * 1.1) & 3, ox = x + d * 12, c1 = hv(5) > 0.5 ? '#d8d0b8' : '#8a6444', c2 = hv(6) > 0.5 ? '#8a6444' : '#e8e2d2';
@@ -7411,33 +7556,28 @@ function drawFieldWork(ctx, T, R, inView) {
       for (let q = 0; q < 8; q++) {      // the light lip and the dark cut left by the share
         R(x - d * q, y + 1, 1, 1, '#5c3924'); R(x - d * q, y + 2, 1, 1, (x - d * q) % 3 ? '#b88b52' : '#926538');
       }
-      provAt(x - d * 6, y + 1, 6); man(x - d * 6, y + 1, {});
+      const B = hand(x - d * 6, y + 1, step, tunic, { apron: true, beard: true });
+      provWorkGrip(B, 4, -10, tunic);
       for (let q = 0; q < 3; q++) { const cxq = x - d * (15 + q * 6 + Math.floor(hv(8 + q) * 4)), hop = Math.sin(T * 5 + q * 2 + W.seed) > 0.7 ? 1 : 0; provAt(cxq, y + 2 + (q & 1) * 3, 3); R(cxq, y + 1 + (q & 1) * 3 - hop, 2, 1, '#1c1310'); R(cxq + (d > 0 ? 2 : -1), y + (q & 1) * 3 - hop, 1, 1, '#1c1310'); }      // crows after the plough
-    } else if (k === 'hoe') {
-      for (let q = 0, n = span > 30 && hv(7) > 0.4 ? 2 : 1; q < n; q++) {
-        const mx = x - d * q * 9, my = y + q * 3, swing = T * 3.2 + q * 2.4 + W.seed, down = Math.sin(swing), reach = Math.round(6 * Math.abs(Math.cos(swing)));
-        provAt(mx + d * 2, my, 10); man(mx, my, { moving: down < 0 }); if (summer) hat(mx, my);
-        for (let i = 0; i <= 7; i++) R(mx + d * (4 + Math.round(i * reach / 7)), my - 8 + Math.round(i * down), 1, 1, wood);
-        const blade = mx + d * (4 + reach), by = my - 8 + Math.round(7 * down);
-        R(blade - 1, by, 3, 1, steel); R(blade + d, by + 1, 1, 1, '#e8e3d4');
-        if (down > 0.9) R(blade - d * 2, my - 2, 1, 1, '#6d4426');
+    } else if (k === 'hoe' || k === 'reap' || k === 'mow') {
+      const reaping = k === 'reap', hoe = k === 'hoe';
+      const n = reaping ? (span < 16 ? 1 : span < 22 ? 2 : 3) : hoe && span > 30 && hv(7) > 0.4 ? 2 : 1;
+      for (let q = 0; q < n; q++) {
+        const mx = x - d * q * (reaping ? 7 : 9), my = y + q * 3 - (reaping ? 3 : 0);
+        const phase = T * (reaping ? 4 : hoe ? 3.2 : 2.6) + q * (hoe ? 2.4 : 2.1) + W.seed;
+        const down = Math.sin(phase), stoop = Math.max(0, Math.round(2 * down));
+        const coat = reaping ? ['#a3462d', '#407363', '#c18a48'][q] : q ? '#668346' : tunic;
+        const B = hand(mx, my, hoe && down >= 0 ? -1 : step, coat, { stoop, straw: !hoe || summer, band: coat, beard: q === 1 });
+        provCut(B, k, phase, coat);
+        if (reaping && q === n - 1) { provAt(mx - d * 5, my, 4); provStook(R, mx - d * 5, my); }
       }
-    } else if (k === 'reap') {
-      for (let q = 0, n = span < 16 ? 1 : span < 22 ? 2 : 3; q < n; q++) {      // (as many as the plot has room for)
-        const mx = x - d * q * 7, my = y - 3 + q * 3, swing = T * 4 + q * 2.1 + W.seed, sw = Math.round(2 * Math.sin(swing));
-        provAt(mx, my, 9); man(mx, my, { tunic: ['#b8a888', '#9a8a6a', '#c9b890'][q] }); hat(mx, my);
-        R(mx + d * 4, my - 8 + Math.min(0, sw), 1, 2 + Math.abs(sw), wood);
-        R(mx + (d > 0 ? 4 : -6), my - 9 + sw, 3, 1, steel); R(mx + d * 7, my - 8 + sw, 1, 2, '#f5eee1'); R(mx + d * 6, my - 6 + sw, 1, 1, steel);
-        if (sw > 0) { R(mx + d * 6, my - 4 + sw, 1, 2, strawL); R(mx + d * 8, my - 5 + sw, 1, 1, straw); }
-        if (q === n - 1) provStook(R, mx - d * 5, my);
+      if (k === 'mow') for (let q = 1; q < 4; q++) {
+        const hx = x - d * q * 7;
+        if (d > 0 ? hx > W.x0 : hx < W.x1) {
+          provAt(hx, y, 4, 'flat'); R(hx - 2, y + 1, 5, 1, '#718330'); R(hx - 1, y, 3, 1, '#d0d074');
+          R(hx, y - 1, 2, 1, '#b4bd62');
+        }
       }
-    } else if (k === 'mow') {
-      const sw = Math.round(Math.sin(T * 2.6 + W.seed) * 4);
-      provAt(x, y, 10); man(x, y, {}); hat(x, y);
-      for (let i = -3; i <= 6; i++) R(x + d * (4 + Math.round(i * sw / 6)), y - 8 + i, 1, 1, wood);
-      const tip = x + d * (4 + sw);
-      R(tip - 2, y - 2, 5, 1, steel); R(tip - d * 3, y - 1, 1, 1, '#f6ead4');
-      for (let q = 1; q < 4; q++) { const hx2 = x - d * q * 7; if (d > 0 ? hx2 > W.x0 : hx2 < W.x1) { R(hx2, y + 1, 5, 1, '#8b913c'); R(hx2 + 1, y, 3, 1, '#d0d074'); } }
     } else {                                   // carrying the corn: a cart standing in the stubble with its ox, a man pitching sheaves up to it, and a gleaner
       const cxx = Math.round((W.x0 + W.x1) / 2) + (hv(5) > 0.5 ? 6 : -6), cd = hv(6) > 0.5 ? 1 : -1;
       if (span >= 24) {      // the cart only where there is room to bring it in
@@ -7446,15 +7586,16 @@ function drawFieldWork(ctx, T, R, inView) {
         const bx = cxx + cd * 12; provAt(bx, y, 10); provFarmOx(R, bx, y, cd, '#9a6444', -1);
         R(cd > 0 ? cxx + 5 : bx + 5, y - 4, 3, 1, wood);
         // The fork swings from the stubble to the cart, then comes down empty.
-        const px = cxx - cd * 12, beat = T * 2.2 + W.seed, lift = Math.sin(beat), reach = Math.abs(Math.cos(beat));
-        provAt(px, y + 2, 16); man(px, y + 2, { face: cd > 0 ? 'right' : 'left', moving: false, walk: 0 });
-        const fx = px + cd * (4 + Math.round(7 * reach)), fy = y - 6 - Math.round(7 * lift);
-        for (let i = -3; i <= 7; i++) R(px + cd * (4 + Math.round(i * reach)), y - 6 - Math.round(i * lift), 1, 1, wood);
-        R(fx - 1, fy, 3, 1, wood); R(fx - 1, fy - 2, 1, 2, steel); R(fx + 1, fy - 2, 1, 2, steel);
-        if (Math.cos(beat) > 0) provBale(R, fx, fy - 1, false);
+        const px = cxx - cd * 12, beat = T * 2.2 + W.seed;
+        provAt(px, y + 2, 17);
+        const B = provWorker(ctx, R, T, px, y + 2, cd > 0 ? 'right' : 'left', -1, tunic, { hair, stoop: Math.sin(beat) < -0.6 ? 2 : 0, straw: true });
+        provPitch(B, beat, tunic);
       }
-      const gy = y + (span >= 24 ? 10 : 5);
-      provAt(x, gy, 8); man(x, gy, { tunic: ['#b8703c', '#8a2a6a', '#3f7a5a'][Math.floor(hv(7) * 3)], long: true, moving: Math.sin(T * 1.3 + W.seed) > -0.2 }); basket(x - d * 4, gy - 5, straw);
+      const gy = y + (span >= 24 ? 10 : 5), bend = Math.sin(T * 1.3 + W.seed), coat = ['#b8703c', '#8a2a6a', '#3f7a5a'][Math.floor(hv(7) * 3)];
+      const B = hand(x, gy, bend > -0.2 ? step : -1, coat, { long: true, stoop: bend < -0.2 ? 2 : 0 });
+      basket(x - d * 4, gy - 5, straw);
+      const h = -5 + Math.round(3 * -bend);
+      B(6, h - 2, 1, 4, '#b37e29'); B(5, h - 3, 2, 2, '#ffd965'); provWorkGrip(B, 5, h, coat);
     }
   }
 }
@@ -7651,9 +7792,9 @@ function drawHerds(ctx, T, R, inView) {
     // the shepherd and his dog, with the larger flocks
     if ((K === 'sheep' || K === 'pigs' || K === 'geese') && hv(5) > 0.45 && H.n >= 4) {
       const sx = Math.round(cx - (vx >= 0 ? 16 : -16)), sy = Math.round(cy + 6), mv = Math.abs(vx) > 0.9;
-      provAt(sx, sy, 6).lamp = abed ? 9 : 0;      // he watches by a lantern
-      provMan(ctx, sx, sy, { face: vx >= 0 ? 'right' : 'left', t: T, walk: T * 6, moving: mv && !abed, tunic: ['#8a6a4a', '#6a5a3a', '#7a4a3a'][Math.floor(hv(6) * 3)], hair: hv(7) > 0.5 ? '#8a8a8a' : '#2a1c14', hood: prov.rainy ? '#5a4a38' : null });
-      R(sx + (vx >= 0 ? 5 : -5), sy - 16, 1, 16, '#6b4f2c'); R(sx + (vx >= 0 ? 5 : -6), sy - 17, 2, 1, '#6b4f2c');      // his crook
+      provAt(sx, sy, 8).lamp = abed ? 9 : 0;
+      provHerdHand(ctx, R, T, sx, sy, vx >= 0 ? 'right' : 'left', mv && !abed ? Math.floor(T * 6 / 1.5708) & 3 : -1,
+        ['#8a6a4a', '#6a5a3a', '#7a4a3a'][Math.floor(hv(6) * 3)], hv(7) > 0.5 ? '#8a8a8a' : '#2a1c14', abed);
       if (K === 'sheep' && hv(8) > 0.35) { const an = Th * 0.5 + hv(9) * 6, dx = Math.round(cx + Math.cos(an) * 15), dy = Math.round(cy + Math.sin(an) * 9), dr = -Math.sin(an) > 0; provAt(dx, dy, 5); R(dx - 2, dy + 1, 5, 1, 'rgba(0,0,0,.2)'); R(dx - 2, dy - 2, 4, 2, '#2a241e'); R(dr ? dx + 2 : dx - 3, dy - 3, 2, 2, '#2a241e'); R(dr ? dx - 3 : dx + 2, dy - 3, 1, 1, '#f1ead8'); R(dx - 2 + (Math.sin(T * 12) > 0 ? 1 : 0), dy, 1, 1, '#1c1614'); R(dx + 1, dy, 1, 1, '#1c1614'); }
     }
   }
@@ -8615,6 +8756,7 @@ function drawMarks(ctx, T, R, inView, night, smoke, light) {
   const day = clamp((0.36 - night) / 0.22, 0, 1), byDay = f => { if (day <= 0) return; provRec.fade(day); f(); provRec.fade(1); };
   const apart = (x, y, wide, draw) => { const back = provRec.here(); provAt(x, y, wide); draw(); if (back) provAt(back.x, back.y, back.wide, 'flat'); };      // one of them, and then the dressing goes on
   const man = (mx, my, o) => apart(mx, my, 6, () => provMan(ctx, mx, my, Object.assign({ face: 'right', t: T, walk: T * 6, moving: true, tunic: '#8a6a4a', hair: '#3a2a1c', hood: prov.rainy ? '#5a4a38' : null }, o)));
+  const worker = (pc, y, job, tunic, hair = '#3a2a1c') => apart(pc.x, y, 9, () => provYardHand(ctx, R, T, pc.x, y, pc.face, job, tunic, hair));
   const pace = (x0, x1, sp, ph) => { const u = (T * sp + ph) % 2, f = u < 1 ? u : 2 - u; return { x: Math.round(x0 + (x1 - x0) * f), face: (u < 1) === (x1 > x0) ? 'right' : 'left' }; };
   // more that moves, and what is lit after dark, for the landmarks that had little of either
   const beast = (bx, by, c, d) => apart(bx + 2, by + 4, 5, () => { R(bx - 1, by + 3, 6, 1, 'rgba(0,0,0,.2)'); R(bx, by, 5, 3, c); R(d > 0 ? bx + 4 : bx - 2, by - 1 + (Math.sin(T * 1.7 + bx) > 0.3 ? 2 : 0), 3, 2, c); R(bx + 1, by + 3, 1, 1, '#2a1c14'); R(bx + 3, by + 3, 1, 1, '#2a1c14'); });
@@ -8630,16 +8772,26 @@ function drawMarks(ctx, T, R, inView, night, smoke, light) {
     },
     'The fallen colossus': (x, y) => { const pc = pace(x + 8, x + 34, 0.03, 0.2); beast(pc.x, y + 13, '#f1ead8', pc.face === 'right' ? 1 : -1); beast(x + 44, y + 12, '#e8e0cc', -1); const dz = Math.floor(T * 0.4) % 3; R(x + 3 + dz * 4, y - 3, 2, 1, '#5f8f3a'); R(x + 5 + dz * 4, y - 3, 1, 1, '#7aa84a'); for (let q = 0; q < 2; q++) { const an = T * 1.6 + q * 3; R(x + 24 + Math.cos(an) * 6, y + Math.sin(an * 1.4) * 4, 1, 1, q ? '#f4f4f0' : '#e8c040'); } },      // sheep grazing round it, a lizard on its brow, butterflies
     'The bones of a whale': (x, y) => { const rib = Math.floor(T * 0.35) % 6, hh = 6 + Math.round(Math.sin((rib + 0.5) / 6 * Math.PI) * 6), hop = Math.sin(T * 6) > 0.7 ? 1 : 0; R(x + 4 + rib * 4, y + 3 - hh - hop, 2, 2, '#f4f4f0'); R(x + 6 + rib * 4, y + 3 - hh - hop, 1, 1, '#e3b04a'); const pc = pace(x + 2, x + 30, 0.06, 0.4); R(pc.x, y + 9, 2, 1, '#c23b2e'); R(pc.x - 1, y + 9 + (Math.floor(T * 8) % 2), 1, 1, '#c23b2e'); R(pc.x + 2, y + 9 + (Math.floor(T * 8 + 1) % 2), 1, 1, '#c23b2e'); },      // a gull going from rib to rib, and a crab
-    "The fishers' huts": (x, y) => { const sw = stir(x + 24, y); R(x + 24 + sw, y + 2, 6, 1, '#b5ad9c'); const pc = pace(x + 26, x + 38, 0.05, 0.1); man(pc.x, y + 15, { face: pc.face, tunic: '#4a6a8a' }); win(x + 1, y + 4, 2, 2); win(x + 14, y + 4, 2, 2); for (let q = 0; q < 2; q++) { const an = T * 0.5 + q * 3; R(x + 30 + Math.cos(an) * 16, y - 14 + Math.sin(an) * 5, 3, 1, '#f4f4f0'); } },      // a net stirring, a man at his boat, gulls over it
+    "The fishers' huts": (x, y) => { const sw = stir(x + 24, y); R(x + 24 + sw, y + 2, 6, 1, '#b5ad9c'); const pc = pace(x + 26, x + 38, 0.05, 0.1); worker(pc, y + 15, 'fish', '#4a6a8a'); win(x + 1, y + 4, 2, 2); win(x + 14, y + 4, 2, 2); for (let q = 0; q < 2; q++) { const an = T * 0.5 + q * 3; R(x + 30 + Math.cos(an) * 16, y - 14 + Math.sin(an) * 5, 3, 1, '#f4f4f0'); } },      // a net stirring, a man at his boat, gulls over it
     "The hunters' lodge": (x, y) => { const tw = Math.sin(T * 7) > 0 ? 1 : 0; R(x + 2 - tw, y + 8, 1, 1, '#7a6a52'); const sg = Math.round(Math.sin(T * 0.9) * 1); R(x + 33 + sg, y, 2, 1, '#5e4426'); win(x + 16, y + 1, 4, 4); const pc = pace(x + 26, x + 40, 0.04, 0.6); man(pc.x, y + 14, { face: pc.face, tunic: '#5a6a3a' }); },      // the dog's tail, a hunter about the yard
-    'The unfinished columns': (x, y) => { const hit = Math.sin(T * 4.4) > 0.3; man(x + 46, y + 12, { face: 'left', moving: false, tunic: '#7a6a4a' }); R(x + 41, y + (hit ? 5 : 2), 3, 1, '#6b4f2c'); R(x + 40, y + (hit ? 4 : 1), 2, 2, '#8f8a84'); if (hit) { R(x + 38, y + 3, 1, 1, '#ffffff'); R(x + 36, y + 5, 1, 1, '#f0ece0'); } for (let q = 0; q < 2; q++) { const p2 = (T * 0.2 + q / 2) % 1; ctx.globalAlpha = 0.3 * (1 - p2); R(x + 34 + q * 4 + Math.sin(p2 * 4) * 2, y + 4 - p2 * 8, 3, 2, '#f4f0e4'); } ctx.globalAlpha = 1; },      // one mason still at it
+    'The unfinished columns': (x, y) => {
+      const phase = T * 4.4, hit = Math.sin(phase) > 0.3;
+      apart(x + 46, y + 12, 9, () => {
+        const B = provWorker(ctx, R, T, x + 46, y + 12, 'left', -1, '#7a6a4a', { apron: true, stoop: hit ? 1 : 0 });
+        const u = hit ? 7 : 5, v = hit ? -8 : -13;
+        provRigLine(B, 4, -6, u, v, '#6b4f2c'); B(u - 1, v - 1, 4, 3, '#524a45'); B(u - 1, v - 1, 4, 1, '#c2bfb2');
+        provWorkGrip(B, 5, -8, '#7a6a4a');
+      });
+      if (hit) { R(x + 38, y + 3, 1, 1, '#ffffff'); R(x + 36, y + 5, 1, 1, '#f0ece0'); }
+      for (let q = 0; q < 2; q++) { const p2 = (T * 0.2 + q / 2) % 1; ctx.globalAlpha = 0.3 * (1 - p2); R(x + 34 + q * 4 + Math.sin(p2 * 4) * 2, y + 4 - p2 * 8, 3, 2, '#f4f0e4'); } ctx.globalAlpha = 1;
+    },
     "The giant's table": (x, y) => {
       if (taleEnd('giant') === 'fed') {
         R(x + 8, y - 12, 8, 1, '#efe4c8'); R(x + 9, y - 13, 3, 1, '#f9ad3e'); R(x + 14, y - 14, 2, 2, '#a1381c');
       }
       const u = (T * 0.08) % 1; if (u < 0.8) { const hp = Math.floor(T * 0.7) % 4; R(x + 4 + hp * 5, y - 13 - (Math.sin(T * 5) > 0.8 ? 1 : 0), 2, 1, '#1c1310'); R(x + 6 + hp * 5, y - 13, 1, 1, '#1c1310'); } else { const f = (u - 0.8) / 0.2; R(x + 12 + f * 30, y - 14 - f * 22, 3, 1, '#1c1310'); R(x + 13 + f * 30, y - 15 - f * 22 + (Math.sin(T * 14) > 0 ? 1 : 0), 1, 1, '#1c1310'); } if (lit) { glow(x + 11, y + 2, 9, '150,180,255', 0.035 + 0.02 * Math.sin(T * 1.3)); } },      // a crow on the capstone, that goes; and something in the chamber after dark
     'The needle': (x, y) => { const wv = provFlap(x, y, T); R(x + 8, y - 3, 2 + wv, 1, '#c23b2e'); R(x + 9 + wv, y - 2, 1, 2 + wv, '#c23b2e'); R(x, y - 7 + wv, 2, 1, '#f1ead8'); R(x + 5, y + 4 - fl, 1, 1 + fl, lit ? '#f5c04a' : '#c9a21e'); if (lit) glow(x + 5, y + 5, 8, '255,190,100', 0.05); const pc = pace(x + 14, x + 26, 0.03, 0.8); man(pc.x, y + 14, { face: pc.face, tunic: '#d8c9a0', hair: '#8a8a8a' }); },      // the ribbons in the wind, a lamp at its foot, an old man who has come to ask
-    "The shepherds' fold": (x, y) => { for (const [sx, sy, ph] of [[4, 0, 0], [10, 3, 2], [7, 5, 4], [19, 4, 1]]) { const dn = Math.sin(T * 0.9 + ph) > 0.2 ? 1 : 0; R(x + sx + 3, y + sy + dn, 1, 1, '#2a1c14'); } const tw = Math.sin(T * 8) > 0 ? 1 : 0; R(x + 35, y + 5 + tw, 1, 1, '#3a322c'); smoke(x + 31, y - 10, 2); win(x + 30, y - 4, 2, 2); const pc = pace(x + 38, x + 50, 0.03, 0.4); man(pc.x, y + 13, { face: pc.face, tunic: '#8a7a5a', hair: '#c9c2b2' }); R(pc.x + (pc.face === 'right' ? 3 : -3), y + 1, 1, 12, '#8a6a3a'); },      // the sheep with their heads down, the dog, the shepherd with his crook
+    "The shepherds' fold": (x, y) => { for (const [sx, sy, ph] of [[4, 0, 0], [10, 3, 2], [7, 5, 4], [19, 4, 1]]) { const dn = Math.sin(T * 0.9 + ph) > 0.2 ? 1 : 0; R(x + sx + 3, y + sy + dn, 1, 1, '#2a1c14'); } const tw = Math.sin(T * 8) > 0 ? 1 : 0; R(x + 35, y + 5 + tw, 1, 1, '#3a322c'); smoke(x + 31, y - 10, 2); win(x + 30, y - 4, 2, 2); const pc = pace(x + 38, x + 50, 0.03, 0.4); worker(pc, y + 13, 'shepherd', '#8a7a5a', '#c9c2b2'); },
     'The beacon': (x, y) => { if (taleEnd('beacon') === 'dark') return; win(x + 25, y + 3, 2, 2); smoke(x + 26, y - 4, 2); },
     'The fort': (x, y) => { R(x + 23, y - 3 - fl, 2, 1 + fl, '#f5c04a'); smoke(x + 24, y - 5, 2); if (lit) glow(x + 24, y - 2, 12, '255,160,80', 0.07); for (const [hx, ph] of [[52, 0], [59, 2]]) R(x + hx - 1, y + 6 + (Math.sin(T * 3 + ph) > 0.5 ? 1 : 0), 1, 2, '#3a2a1c'); const pc = pace(x - 2, x + 6, 0.08, 0.3); R(pc.x, y - 25, 1, 1, '#d9a57c'); R(pc.x, y - 24, 1, 2, '#a8261c'); R(pc.x + 1, y - 27, 1, 4, '#c1c7cc'); },      // the cook-fire, the horses, a sentry on the corner tower
     'The ferry': (x, y) => { R(x + 38, y - 4 - (lit ? fl : 0), 3, 2 + (lit ? fl : 0), lit ? '#fff0b0' : '#f5c04a'); if (lit) glow(x + 39, y - 3, 12, '255,190,100', 0.07); win(x + 10, y, 3, 3); smoke(x + 12, y - 13, 2); },
@@ -8679,13 +8831,13 @@ function drawMarks(ctx, T, R, inView, night, smoke, light) {
   };
   // who is to be found at each by day, where there was nobody: they go in when the lamps are lit
   const FOLK = {
-    'The mill': (x, y) => { if (millerGone()) return; const pc = pace(x + 18, x + 36, 0.05, 0.3); man(pc.x, y + 15, { face: pc.face, tunic: '#e8e2d2' }); R(pc.x - 2, y + 2, 4, 3, '#d8c9a0'); },      // the miller, with a sack on his shoulder
-    'A villa in its garden': (x, y) => { const pc = pace(x - 12, x + 4, 0.03, 0.1); man(pc.x, y + 17, { face: pc.face, tunic: '#5a8a46', hair: '#c9c2b2' }); const p2 = pace(x + 30, x + 46, 0.025, 0.7); man(p2.x, y + 18, { face: p2.face, tunic: '#f1ead8', stripe: '#7a2a8a' }); },      // the gardener, and the master walking
+    'The mill': (x, y) => { if (!millerGone()) worker(pace(x + 18, x + 36, 0.05, 0.3), y + 15, 'mill', '#e8e2d2'); },
+    'A villa in its garden': (x, y) => { const pc = pace(x - 12, x + 4, 0.03, 0.1); worker(pc, y + 17, 'gardener', '#5a8a46', '#c9c2b2'); const p2 = pace(x + 30, x + 46, 0.025, 0.7); man(p2.x, y + 18, { face: p2.face, tunic: '#f1ead8', stripe: '#7a2a8a' }); },      // the gardener, and the master walking
     'The hot spring': (x, y) => { const bob = Math.sin(T * 1.1) > 0 ? 1 : 0; R(x + 9, y + 3 + bob, 2, 2, '#d9a57c'); R(x + 9, y + 2 + bob, 2, 1, '#3a2a1c'); R(x + 14, y + 5, 2, 2, '#d9a57c'); R(x + 14, y + 4, 2, 1, '#c9c2b2'); },      // two of them up to their necks in it
     'The ring of stones': (x, y) => { const an = T * 0.12, px = Math.round(x + 16 + Math.cos(an) * 10), py = Math.round(y + 12 + Math.sin(an) * 4); man(px, py, { face: Math.sin(an) > 0 ? 'left' : 'right', tunic: '#f1ead8', hair: '#c9c2b2' }); },      // an old man walking the round of it
     'The sacred grove': (x, y) => { const pc = pace(x + 6, x + 32, 0.03, 0.5); man(pc.x, y + 19, { face: pc.face, tunic: '#f1ead8', hair: '#3a2a1c', laurel: true }); },
-    'A wreck on the strand': (x, y) => { const pc = pace(x - 6, x + 40, 0.035, 0.2); man(pc.x, y + 16, { face: pc.face, tunic: '#6a5a3a' }); R(pc.x - 3, y + 6, 3, 4, '#8a6a3a'); },      // somebody picking over what the sea left
-    'The broken aqueduct': (x, y) => { const pc = pace(x + 2, x + 30, 0.03, 0.6); man(pc.x, y + 17, { face: pc.face, tunic: '#8a7a5a', hair: '#6a4a2a' }); for (let q = 0; q < 3; q++) { const gx = pc.x + (pc.face === 'right' ? -10 - q * 6 : 10 + q * 6), gy = y + 15 + (q % 2) * 2; R(gx - 2, gy + 1, 5, 1, 'rgba(0,0,0,.2)'); R(gx - 2, gy - 3, 4, 2, q === 1 ? '#8a7a66' : '#e8e2d2'); R(pc.face === 'right' ? gx + 2 : gx - 3, gy - 4, 2, 2, q === 1 ? '#8a7a66' : '#e8e2d2'); } },      // a goatherd, bringing his goats through under it
+    'A wreck on the strand': (x, y) => { const pc = pace(x - 6, x + 40, 0.035, 0.2); worker(pc, y + 16, 'fish', '#6a5a3a'); },      // somebody picking over what the sea left
+    'The broken aqueduct': (x, y) => { const pc = pace(x + 2, x + 30, 0.03, 0.6); worker(pc, y + 17, 'shepherd', '#8a7a5a', '#6a4a2a'); for (let q = 0; q < 3; q++) { const gx = pc.x + (pc.face === 'right' ? -10 - q * 6 : 10 + q * 6), gy = y + 15 + (q % 2) * 2; R(gx - 2, gy + 1, 5, 1, 'rgba(0,0,0,.2)'); R(gx - 2, gy - 3, 4, 2, q === 1 ? '#8a7a66' : '#e8e2d2'); R(pc.face === 'right' ? gx + 2 : gx - 3, gy - 4, 2, 2, q === 1 ? '#8a7a66' : '#e8e2d2'); } },      // a goatherd, bringing his goats through under it
     'The huts on stilts': (x, y) => { const pc = pace(x + 10, x + 26, 0.04, 0.3); R(pc.x, y - 4, 2, 2, '#d9a57c'); R(pc.x, y - 2, 2, 3, '#6a7a5a'); R(pc.x, y - 5, 2, 1, '#3a2a1c'); },      // one of them going along the walk
     'The causeway': (x, y) => { const u = (T * 0.02) % 2, f = u < 1 ? u : 2 - u, px = Math.round(x - 14 + f * 62); man(px, y + 6 + Math.round(Math.sin((px - x) / 4 * 0.9) * 2), { face: u < 1 ? 'right' : 'left', tunic: '#7a6a4a' }); },      // somebody crossing
     'The old arch': (x, y) => { R(x + 27, y + 6, 2, 2, '#d9a57c'); R(x + 27, y + 8, 3, 2, '#8a4a3a'); R(x + 27, y + 5, 2, 1, '#3a2a1c'); R(x + 31, y + 2, 1, 8, '#6b4f2c'); },      // a traveller sat down in its shade, his staff beside him
@@ -8752,7 +8904,13 @@ function drawMarks(ctx, T, R, inView, night, smoke, light) {
         ctx.globalAlpha = 1;
       }
       const dv = wildHash(m.x, m.y, 1950), d2 = wildHash(m.y, m.x, 1951);
-      if (dv < 0.4) byDay(() => { const pc = pace(m.x - 4, m.x + 26, 0.03 + d2 * 0.03, d2); man(pc.x, m.y + 15, { face: pc.face, tunic: ['#8a6a4a', '#7a6a4a', '#5a6a8a', '#8a4a3a', '#b8a888'][Math.floor(d2 * 5)], hair: d2 > 0.6 ? '#c9c2b2' : '#3a2a1c' }); });
+      if (dv < 0.4) byDay(() => {
+        const pc = pace(m.x - 4, m.x + 26, 0.03 + d2 * 0.03, d2);
+        const mill = m.name === $t('province.provLandSteps.DWELL.a_mill_on_the_water') || m.name === $t('province.provLandSteps.DWELL.a_windmill');
+        const job = mill ? 'mill' : m.grape ? 'vines' : m.name === $t('province.provLandSteps.DWELL.a_shepherds_hut') ? 'shepherd'
+          : m.name === $t('province.provLandSteps.DWELL.a_woodcutters_cabin') ? 'logs' : 'basket';
+        worker(pc, m.y + 15, job, ['#8a6a4a', '#7a6a4a', '#5a6a8a', '#8a4a3a', '#b8a888'][Math.floor(d2 * 5)], d2 > 0.6 ? '#c9c2b2' : '#3a2a1c');
+      });
       else if (dv < 0.7 && !prov.rainy) byDay(() => { for (let q = 0; q < 3; q++) { const pk = Math.sin(T * 5 + q * 2 + dv * 9) > 0 ? 1 : 0, hx = m.x + 2 + q * 5 + Math.round(Math.sin(T * 0.2 + q) * 2); R(hx, m.y + 12 + (q % 2), 2, 2, q % 2 ? '#8a5a32' : '#f1ead8'); R(hx + 2, m.y + 12 + (q % 2) + pk, 1, 1, '#c23b2e'); } });
       else if (dv >= 0.88) { const gz = Math.sin(T * 0.7 + dv * 9) > 0 ? 1 : 0, gx = m.x - 6; R(gx - 1, m.y + 15, 6, 1, 'rgba(0,0,0,.2)'); R(gx, m.y + 12, 4, 2, '#e8e2d2'); R(gx + 4, m.y + 11 + gz, 2, 2, '#e8e2d2'); R(gx, m.y + 14, 1, 1, '#3a2a1c'); R(gx + 3, m.y + 14, 1, 1, '#3a2a1c'); R(gx - 4, m.y + 9, 1, 5, '#6b4f2c'); }      // a goat on its tether
       if (d2 > 0.75 && !(prov.rainNow > 0.25)) byDay(() => { for (let q = 0; q < 2; q++) { const an = T * 1.4 + q * Math.PI, cx2 = Math.round(m.x + 14 + Math.cos(an) * 6), cy2 = Math.round(m.y + 20 + Math.sin(an) * 2); R(cx2, cy2 - 3, 2, 2, '#d9a57c'); R(cx2, cy2 - 1, 2, 2, q ? '#c23b2e' : '#4a6a8a'); R(cx2, cy2 + 1, 2, 1, '#3a2a1c'); } });      // children, running round each other
@@ -10761,8 +10919,12 @@ function provDeliveryCart(ctx, T, R, C, kind, struck, hv) {
       return;
     }
     const tunic = mill ? (C.flour ? '#ece6d6' : '#c58939') : stone ? '#986039' : market ? (hv(5) > 0.5 ? '#7a6a4a' : '#8a4a3a') : '#8b3961';
-    provTradeMan(ctx, R, T, gx, y, provTradeFace(C, q.far), C.moving ? Math.floor(wentOf(C) / 2.75) & 3 : -1, tunic,
+    const B = provTradeMan(ctx, R, T, gx, y, provTradeFace(C, q.far), C.moving ? Math.floor(wentOf(C) / 2.75) & 3 : -1, tunic,
       { beard: stone, stripe: mill && C.flour ? '#935133' : '#f9c765', hair: C.flour ? '#d8d2c4' : '#3a2a1c' });
+    if (mill) {
+      provFlourCap(B);
+      B(-3, -10, 2, 5, C.flour ? '#fffbed' : '#deb970'); B(-3, -7, 2, 1, '#b0612b');
+    }
   }, height);
   row.draw();
 }
@@ -11169,9 +11331,8 @@ function drawTrade(ctx, T, R, inView) {
         const sh = !grazing ? wayAt(W.flock, d0 + sgn * 9) : { x: lead.x + 26, y: lead.y - 6 };      // the shepherd goes in front, and stands off on his crook while they graze
         const x = Math.round(sh.x), y = Math.round(sh.y);
         if (shown(x, y)) {
-          provAt(x, y, 6);
-          provTradeMan(ctx, R, T, x, y, grazing ? 'left' : facing(d0 + sgn * 9), moving ? Math.floor(d0 / 2.75) & 3 : -1,
-            '#865439', { hair: '#aaaa95', beard: true, carry: 'crook' });
+          provAt(x, y, 8);
+          provHerdHand(ctx, R, T, x, y, grazing ? 'left' : facing(d0 + sgn * 9), moving ? Math.floor(d0 / 2.75) & 3 : -1, '#865439', '#aaaa95', false);
         }
         const at = !grazing ? wayAt(W.flock, d0 - sgn * 54) : { x: lead.x - 28, y: lead.y + 8 };
         const wv = moving ? Math.sin(T * 2.2) * 8 : 0, gx = Math.round(at.x + wv * 0.4), gy = Math.round(at.y + wv);

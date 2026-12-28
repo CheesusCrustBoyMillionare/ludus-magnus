@@ -383,6 +383,7 @@ function vilTownTunic(B, o, ph, skin) {
   const t = o.tunic, dark = hexShade(t, 0.66), light = hexShade(t, 1.23), d = o.face === 'left' ? -1 : 1, back = o.face === 'up';
   B(-3, -10, 7, 6, t); B(-3, -10, 1, 6, dark); B(-1, -6, 1, 2, dark); B(2, -10, 1, 6, light);
   for (const s of [-1, 1]) {
+    if (o.handOut === s) continue;      // the working arm is laid on with the tool it holds
     if (o.runStep >= 0) {
       const high = ph === 0 || ph === 3 ? -d : d, hand = s === high ? -10 : -8;
       B(s * 4, -9, 1, 2, s < 0 ? dark : light);
@@ -504,7 +505,9 @@ function vilPerson(ctx, X, Y, o) {
   const R = (x, y, w, h, c) => { if (c[3] === 'a' && c[0] === 'r') { if (!only) { ctx.fillStyle = c; ctx.fillRect(Math.round(X + x), Math.round(Y + y), w, h); } return; } put(x, y, w, h, c); };      // (his shadow is no part of him)
   const f = o.face, skin = o.skin || '#d9a57c', hair = o.hair || '#3a2a1c', t = o.tunic, side = f === 'left' || f === 'right', d = f === 'left' ? -1 : 1;
   const ph = o.runStep >= 0 ? o.runStep >> 1 : o.moving ? Math.floor((((o.walk % 6.2832) + 6.2832) % 6.2832) / 1.5708) & 3 : -1, up = ph === 1 || ph === 3 ? 1 : 0;      // which moment of the step; and whether he is risen
-  const B = (x, y, w, h, c) => R(x, y - up, w, h, c);                                                    // whatever of him is above the legs
+  // A field hand bends at the knees and leans into the cut. His feet stay on the row.
+  const stoop = o.stoop || 0;
+  const B = (x, y, w, h, c) => R(x + (stoop && y < -10 ? d : 0), y - up + stoop, w, h, c);
   R(-3, -1, 7, 2, vilDim >= 1 ? 'rgba(0,0,0,.28)' : 'rgba(0,0,0,' + (0.28 * vilDim).toFixed(3) + ')');
   const leg = (x, y, h) => { R(x, y, 2, h, skin); if (o.town) R(x, y + h - 1, 2, 1, '#522d1c'); };
   if (o.runStep >= 0) vilRunLegs(R, side, d, o.runStep, skin);
