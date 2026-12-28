@@ -6760,6 +6760,97 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Birds in the landscape: every wing stays joined, and the bill and tail turn with the bird', () => drawingGame()(function () {
+  const flight = (kind, d, t, glide) => {
+    const dots = new Map();
+    provBirdFlight((x, y, w, h, c) => {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0);
+      assert(x >= -7 && x + w <= 8 && y >= -4 && y + h <= 5);
+      for (let i = x; i < x + w; i++) for (let j = y; j < y + h; j++) dots.set(i * d + j * 32, c);
+    }, kind, 0, 0, d, t, glide);
+    const first = dots.keys().next().value, seen = new Set([first]);
+    for (const p of seen) for (const n of [-33, -32, -31, -1, 1, 31, 32, 33]) if (dots.has(p + n)) seen.add(p + n);
+    assert(dots.size > 1 && seen.size === dots.size, kind + ' at ' + t);
+    return JSON.stringify([...dots].sort((a, b) => a[0] - b[0]));
+  };
+  for (const kind of ['eagle', 'gull', 'crow', 'heron', 'swallow', 'goose', 'duck', 'covey', 'wood', 'starling']) {
+    const poses = new Set();
+    for (let i = 0; i < 32; i++) {
+      const right = flight(kind, 1, i / 5);
+      assert(right === flight(kind, -1, i / 5)); poses.add(right);
+    }
+    assert(poses.size > 2, kind);
+    if (kind === 'gull' || kind === 'eagle') assert(flight(kind, 1, 0, true) === flight(kind, 1, 2, true));
+  }
+}));
+
+test('Birds in the landscape: a skein over known land, a kestrel dropping to its shadow and a covey put up from the grass', () => drawingGame()(function () {
+  newGame();
+  const fog = wildMap().fog, flight = provBirdFlight, clock = performance.now, ctx = { globalAlpha: 1 }, wings = [], shade = [];
+  const draw = (t, view = () => true) => {
+    wings.length = shade.length = 0;
+    drawBirds(ctx, t, (x, y, w, h, c) => { if (c.startsWith('rgba')) shade.push([x, y]); }, view);
+  };
+  try {
+    provBirdFlight = (R, kind, x, y, d) => wings.push({ kind, x, y, d, alpha: ctx.globalAlpha });
+    prov.birds = []; fog.fill(0); draw(100); assert(!wings.length);
+    fog.fill(255); draw(100);
+    assert(wings.length === 9 && wings.every((p, i) => p.kind === 'goose' && p.x === wings[4].x - Math.abs(i - 4) * 6 && p.y === wings[4].y + (i - 4) * 5));
+    prov.birds = [{ x: 900, y: 705, kind: 'kestrel', n: 1, r: 26 }];
+    const near = x => x === 900;
+    draw(22.5, near); const before = shade[0];
+    draw(24.8, near); assert(shade.length === 1 && before.join() === shade[0].join());
+    prov.birds = []; prov.flush = [{ kind: 'covey', n: 4, x: 900, y: 705, away: -1, seed: 33, t: 20 }];
+    let now = 20.4; performance.now = () => now * 1000;
+    draw(0, near); const rise = wings.slice();
+    assert(rise.length === 4 && shade.length === 4 && rise.every(p => p.d === -1 && p.alpha === 1));
+    now = 22.3; draw(0, near);
+    assert(wings.length === 4 && wings.every((p, i) => p.x < rise[i].x && p.y < rise[i].y && p.alpha > 0 && p.alpha < 1));
+    assert(ctx.globalAlpha === 1);
+    now = 23; draw(0, near); assert(!wings.length && !prov.flush.length);
+  } finally { provBirdFlight = flight; performance.now = clock; }
+}));
+
+test('Birds in the landscape: bills dip, legs fold and the crow and gull return to their perches', () => drawingGame()(function () {
+  const bird = (kind, change = {}) => {
+    const pixels = [];
+    provWader((x, y, w, h, c) => {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0);
+      if (c[0] === '#') { assert(y + h <= 1); pixels.push([x, y, w, h, c]); }
+    }, kind, { x: 0, y: 0, i: 0, b1: 0.6, ph: -1, right: true, ...change }, 1);
+    return pixels;
+  };
+  for (const kind of ['geese', 'cranes', 'heron']) {
+    const bill = row => row.find(a => a[4] === (kind === 'geese' ? '#f18a28' : '#e6a33b'));
+    assert(bill(bird(kind))[1] < bill(bird(kind, { graze: true }))[1]);
+    assert(!bill(bird(kind, { down: true })) && !bill(bird(kind, { end: -1 })) && bill(bird(kind, { end: 1 })));
+    for (let ph = 0; ph < 4; ph++) bird(kind, { ph, run: true });
+  }
+  // The family on the mere and the heron in the reeds are painted into
+  // the land. The wind must be able to ripple the water without moving them.
+  const dry = (x, y, w, h, c) => {
+    assert(x >= 0 && y >= 0 && x + w <= 10 && y + h <= 10);
+    if (c[0] === '#') {
+      const ink = parseInt(c.slice(1), 16);
+      assert(!provWet(ink >> 16, ink >> 8 & 255, ink & 255, true), c);
+    }
+  };
+  provDucklings(dry, 1, 3); provDucklings(dry, 1, 6);
+  provWader(dry, 'heron', { x: 3, y: 9, right: true, ph: -1 }, 0);
+  for (const [paint, period] of [[provRibGull, 6 / 0.35], [provTableCrow, 1 / 0.08]]) {
+    let first, last, high = 0;
+    for (let frame = 0; frame <= 360; frame++) {
+      const row = [];
+      paint((x, y, w, h) => row.push([x, y + h]), 0, 0, frame / 360 * period);
+      const base = Math.max(...row.map(r => r[1]));
+      if (!frame) first = base;
+      else assert(Math.abs(base - last) < 5);
+      last = base; high = Math.min(high, base);
+    }
+    assert(first === last && high < first - 9);
+  }
+}));
+
 test('Herds and wildlife: coats, young, antlers, a four-beat stride and a shadow under a bound', () => drawingGame()(function () {
   newGame(); prov.landSe = 1;
   const draw = (kind, o = {}) => {

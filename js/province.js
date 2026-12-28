@@ -593,7 +593,7 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         for (let q = 0; q < 10; q++) R(x + 1 + q * 3, y + 4, 2, 1, '#ffffff'); for (const [tx2, ty2, tw] of [[30, 5, 4], [35, 6, 3], [39, 6, 2], [42, 7, 2]]) { R(x + tx2, y + ty2, tw, 2, '#e8e2d2'); R(x + tx2, y + ty2, tw, 1, '#ffffff'); }      // the knuckles of the spine, running out to the tail
         R(x - 12, y + 7, 12, 1, '#f1ead8'); R(x - 13, y + 6, 3, 1, '#f1ead8'); R(x - 11, y + 9, 10, 1, '#e0d8c4'); R(x - 3, y + 2, 2, 2, '#8f8676'); R(x - 6, y + 6, 6, 1, '#d8d0bc'); R(x + 1, y + 2, 1, 4, '#d8d0bc');      // the long jaws, and the socket of the eye
         for (let q = 0; q < 6; q++) R(x + 5 + q * 4, y + 5 - (6 + Math.round(Math.sin((q + 0.5) / 6 * Math.PI) * 6)), 1, 3, '#ffffff');
-        R(x + 12, y + 8, 6, 1, '#e2d2a0'); R(x + 24, y + 8, 5, 1, '#e2d2a0'); R(x + 20, y + 9, 2, 1, '#c23b2e'); R(x + 8, y - 8, 2, 1, '#f4f4f0'); R(x + 9, y - 7, 1, 1, '#e3b04a');      // sand blown over it, a crab, a gull
+        R(x + 12, y + 8, 6, 1, '#e2d2a0'); R(x + 24, y + 8, 5, 1, '#e2d2a0'); R(x + 20, y + 9, 2, 1, '#c23b2e');      // sand blown over it, a crab
         // The eye socket, long jaw and knobs along the backbone.
         R(x - 7, y + 2, 5, 6, '#e7d7b2'); R(x - 7, y + 3, 4, 3, '#75654d'); R(x - 7, y + 3, 4, 1, '#a28f70'); R(x - 11, y + 6, 9, 1, '#fff1d2');
         R(x - 10, y + 8, 13, 1, '#c4a87d'); R(x - 8, y + 7, 8, 1, '#fff6dd'); R(x - 2, y + 1, 4, 1, '#fff6d7');
@@ -797,7 +797,7 @@ function provDress({ R, house, lmSoft, lmDab, lmSdw }) {
         R(x + 16, y - 12, 14, 1, '#a8a290'); R(x + 20, y - 14, 1, 2, '#a8a290'); R(x + 25, y - 14, 1, 2, '#a8a290'); R(x + 9, y - 6, 4, 1, '#e8e2d2');
         R(x + 2, y + 10, 26, 1, '#587a78'); R(x + 5, y + 12, 20, 1, '#48686a'); R(x + 13, y + 7, 5, 2, '#b5aa94'); R(x + 13, y + 7, 5, 1, '#d8d2c0'); R(x + 32, y + 4, 6, 3, '#c9c2ae'); R(x + 32, y + 4, 6, 1, '#e8e2d2'); R(x + 33, y + 7, 5, 1, '#587a78');      // its steps, under water, and what has fallen
         for (const [rx0, ry0] of [[-4, 3], [-2, 5], [30, 8], [36, 9], [34, 1]]) { R(x + rx0, y + ry0 - 4, 1, 5, '#8a9a4a'); R(x + rx0 + 1, y + ry0 - 3, 1, 4, '#6a7a3a'); R(x + rx0, y + ry0 - 5, 1, 1, '#5a4326'); }                                              // reeds
-        R(x + 6, y + 11, 3, 1, '#5f8f4a'); R(x + 21, y + 9, 3, 1, '#5f8f4a'); R(x + 22, y + 9, 1, 1, '#f4d0d8'); R(x + 34, y - 4, 1, 4, '#f4f4f0'); R(x + 35, y - 5, 2, 1, '#f4f4f0'); R(x + 34, y, 1, 3, '#3a3a3a');                                                // lilies, and a heron fishing off the fallen stone
+        R(x + 6, y + 11, 3, 1, '#5f8f4a'); R(x + 21, y + 9, 3, 1, '#5f8f4a'); R(x + 22, y + 9, 1, 1, '#f4d0d8');      // lilies
         // The bell below the last lintel, and the green line of the flood.
         R(x + 24, y - 12, 1, 4, '#66432a'); R(x + 23, y - 9, 3, 3, '#a47836'); R(x + 22, y - 6, 5, 1, '#d5a44b'); R(x + 23, y - 9, 1, 3, '#ffdd7a'); R(x + 24, y - 5, 1, 1, '#edc260');
         for (const q of [1, 9, 18, 26]) {
@@ -1551,9 +1551,7 @@ function provBlackEye(R, x, y, small, seed) {
 function provMereFloat(R, x, y, se, a, b) {
   const u = x + 3 + Math.floor(a * 4), v = y + 3 + Math.floor(wildHash(x, y, 3470) * 4);
   if (b < 0.1 && se !== 3) {      // a duck trailing a pair of ducklings
-    R(x + 2, v, 5, 1, MERE_WATER[2]); R(x + 3, v - 1, 3, 1, '#995f36');
-    R(x + 5, v - 2, 1, 2, '#162c23'); R(x + 6, v - 2, 1, 1, '#f4b649');
-    R(x + 1, v, 1, 1, '#bc9149'); R(x + 2, v + 2, 1, 1, '#cdaa4f');
+    R(x + 2, v, 5, 1, MERE_WATER[2]); provDucklings(R, x + 1, v);
   } else if (se !== 3 && b > 0.73) {
     R(u - 2, v, 5, 1, '#263d26'); R(u - 2, v - 1, 3, 1, '#7d9d3e'); R(u + 1, v - 1, 2, 1, '#506e30');
     R(u + 1, v + 2, 2, 1, '#819c46'); R(u - 3, v + 1, 1, 1, '#a6b851');
@@ -4574,7 +4572,7 @@ function* provLandSteps(fresh, se) {
         if (mz === 0) {
           const mere = (ax, ay) => at(ax, ay) === T_WATER || (at(ax, ay) === T_MARSH && ax >= 30 && zq(wildNoise(ax / 7, ay / 7, 1040), 6) === 0 && h(ax, ay, 1041) < 0.7); const iw = mere(tx - 1, ty) ? 0 : 1 + Math.floor(m2 * 2), ie = mere(tx + 1, ty) ? 0 : 1 + Math.floor(m3 * 2), inn = mere(tx, ty - 1) ? 0 : 1 + Math.floor(m3 * 2), is = mere(tx, ty + 1) ? 0 : 1 + Math.floor(m2 * 2); R(x + iw, y + inn + (inn ? 1 : 0), 10 - iw - ie, 10 - inn - is - (inn ? 1 : 0) - (is ? 1 : 0), pw0[0]); R(x + iw + (iw ? 1 : 0), y + inn, 10 - iw - ie - (iw ? 1 : 0) - (ie ? 1 : 0), 10 - inn - is, pw0[0]); R(x + (iw ? iw + 1 : 0), y + (inn ? inn + 1 : 0), 10 - (iw ? iw + 1 : 0) - (ie ? ie + 1 : 0), 10 - (inn ? inn + 1 : 0) - (is ? is + 1 : 0), pw0[1]); lakeInto(tx, ty, x, y);
           if (black) provMereFloat(offRoad, x, y, se, m2, m3);
-          else { R(x + 2 + Math.floor(m2 * 4), y + 3 + Math.floor(m3 * 3), 3, 1, pw0[2]); if (m3 > 0.8) { R(x + 5, y + 6, 3, 2, '#5f8f4a'); R(x + 6, y + 6, 1, 1, m2 > 0.5 ? '#f4d0d8' : '#f4f4f0'); } else if (m3 < 0.1) { R(x + 3, y + 5, 2, 1, '#6a5a3a'); R(x + 5, y + 5, 1, 1, '#2f6a3a'); R(x + 6, y + 6, 1, 1, '#6a5a3a'); } }      // open water, lilies on it, a duck and her young
+          else { R(x + 2 + Math.floor(m2 * 4), y + 3 + Math.floor(m3 * 3), 3, 1, pw0[2]); if (m3 > 0.8) { R(x + 5, y + 6, 3, 2, '#5f8f4a'); R(x + 6, y + 6, 1, 1, m2 > 0.5 ? '#f4d0d8' : '#f4f4f0'); } else if (m3 < 0.1) provDucklings(R, x + 1, y + 5); }      // open water, lilies on it, a duck and her young
         }
         else if (black && mz === 1) provMereReeds(offRoad, x, y, se);
         else if (black && mz === 2) {
@@ -4604,7 +4602,7 @@ function* provLandSteps(fresh, se) {
         const rx0 = x + Math.floor(h(tx, ty, 229 + q) * 10), ry0 = y + 1 + Math.floor(h(tx, ty, 233 + q) * 5), hh = 3 + Math.floor(h(tx, ty, 237 + q) * 3);
         R(rx0, ry0, 1, hh, q % 2 ? '#8a9a4a' : '#9aaa5a'); if (h(tx, ty, 241 + q) > 0.55) R(rx0, ry0 - 1, 1, 2, '#6b4a2a');
       }
-      if (v < 0.01) { R(x + 4, y + 1, 1, 5, '#f1ead8'); R(x + 5, y, 2, 1, '#f1ead8'); R(x + 7, y, 1, 1, '#e3b04a'); R(x + 4, y + 6, 1, 3, '#b89a5a'); R(x + 3, y + 3, 1, 2, '#d8d2c0'); }      // a heron, fishing
+      if (v < 0.01) provWader(R, 'heron', { x: x + 3, y: y + 9, right: true, ph: -1 }, 0);
       else if (v < 0.03) logs(x, y, tx, ty, ['#4a4038', '#5e5448', '#3a3028']);      // a trunk going back into the bog
       }
     }
@@ -7615,12 +7613,11 @@ function coatOf(base, a, b) {
 // How far a herd of each kind wanders from its home, and how briskly.
 function herdRoam(K) { return [K === 'cattle' ? 12 : K === 'deer' ? 22 : K === 'horses' ? 36 : K === 'pigs' ? 14 : K === 'geese' ? 13 : K === 'cranes' ? 8 : 28, K === 'cattle' ? 0.8 : K === 'goats' ? 2.4 : K === 'deer' ? 1.6 : K === 'horses' ? 2 : K === 'pigs' ? 1.2 : K === 'geese' ? 1.6 : K === 'cranes' ? 0.5 : 2.4]; }
 // A loose spiral gives the animals room to pass across one another as they drift.
-// Their hoofprints take the same places in the herd. The birds keep their own scatter.
-function herdPlace(H, i, b1, b2) {
+// Their footprints take the same places in the herd or flock.
+function herdPlace(H, i) {
   const k = H.kind;
-  if (k === 'geese' || k === 'cranes') return [(b1 - 0.5) * 18, (b2 - 0.5) * 18 * 0.7];
   const angle = wildHash(H.seed, 0, 670) * Math.PI * 2 + i * 2.399963, big = k === 'cattle' || k === 'horses' || k === 'deer';
-  const radius = H.n === 1 ? 0 : Math.sqrt(i + 0.5) * (big ? 8 : 6.5);
+  const radius = H.n === 1 ? 0 : Math.sqrt(i + 0.5) * (big ? 8 : k === 'geese' ? 4.8 : k === 'cranes' ? 5.8 : 6.5);
   return [Math.cos(angle) * radius * 1.15, Math.sin(angle) * radius * 0.8];
 }
 // What the herds leave in lying snow: each beast's own track, where it has been this last quarter of a minute, by the
@@ -7639,7 +7636,7 @@ function herdTracks(ctx, R, inView) {
     let bolt = 0; if (K === 'deer' && F) { const d = Math.hypot(F.x - hx(Th), F.y - hy(Th)); if (d < 70) bolt = (70 - d) / 70; }
     const fade = deep * (1 - bolt * 4) * (K === 'geese' ? 0.6 : 1); if (!(fade > 0)) continue;
     for (let i = 0; i < H.n; i++) {
-      const b1 = hv(10 + i), b2 = hv(30 + i), [px, py] = herdPlace(H, i, b1, b2), a1 = 0.22 + hv(50 + i) * 0.16, a2 = 0.19 + b1 * 0.14;
+      const b1 = hv(10 + i), b2 = hv(30 + i), [px, py] = herdPlace(H, i), a1 = 0.22 + hv(50 + i) * 0.16, a2 = 0.19 + b1 * 0.14;
       let wx = 0, wy = 0;
       for (let j = N + 1; j >= 1; j--) {      // (the oldest first, so that each is known to have come from the one before)
         const n = n0 - j, th = n * DT, tx = hx(th) + px + Math.sin(th * a1 + b1 * 20) * 5, ty = hy(th) + py + Math.cos(th * a2 + b2 * 20) * 3.5;
@@ -7840,45 +7837,27 @@ function drawHerds(ctx, T, R, inView) {
     // it turns the way it is going: side on when that is across the map, and end on when it is up it or down it.
     const beasts = [], RATE = K === 'cattle' ? 1.2 : K === 'horses' || K === 'deer' ? 1.0 : 1.6;
     for (let i = 0; i < H.n; i++) {
-      const b1 = hv(10 + i), b2 = hv(30 + i), b3 = hv(50 + i), [px, py] = herdPlace(H, i, b1, b2), a1 = 0.22 + b3 * 0.16, a2 = 0.19 + b1 * 0.14;
+      const b1 = hv(10 + i), b2 = hv(30 + i), b3 = hv(50 + i), [px, py] = herdPlace(H, i), a1 = 0.22 + b3 * 0.16, a2 = 0.19 + b1 * 0.14;
       const x = cx + px + Math.sin(Th * a1 + b1 * 20) * 5, y = cy + py + Math.cos(Th * a2 + b2 * 20) * 3.5;
       const own = Math.cos(Th * a1 + b1 * 20), bvx = vx + 5 * a1 * own, bvy = vy - 3.5 * a2 * Math.sin(Th * a2 + b2 * 20);      // which way this one is going: the herd's drift, and its own
       const moving = bolt > 0.1 || (!abed && Math.hypot(bvx, bvy) > 0.9);
       const right = bolt > 0.1 ? (F ? cx > F.x : true) : moving ? bvx > 0 : own > 0;
-      const end = K === 'cranes' ? 0 : bolt > 0.1 ? (F && Math.abs(cy - F.y) > Math.abs(cx - F.x) * 1.2 ? (cy > F.y ? 1 : -1) : 0) : moving && Math.abs(bvy) > Math.abs(bvx) * 1.15 ? (bvy > 0 ? 1 : -1) : 0;      // 1: coming down the map, its face toward you; -1: going up it, its tail toward you
+      const end = bolt > 0.1 ? (F && Math.abs(cy - F.y) > Math.abs(cx - F.x) * 1.2 ? (cy > F.y ? 1 : -1) : 0) : moving && Math.abs(bvy) > Math.abs(bvx) * 1.15 ? (bvy > 0 ? 1 : -1) : 0;      // 1: coming down the map, its face toward you; -1: going up it, its tail toward you
       const graze = !moving && Math.sin(T * 0.45 + b2 * 30) > 0.1;
       const shy = K === 'deer' ? null : herdShy(K, x, y);      // the column among them: they give it room
-      const fx = shy ? x + shy.x : x, fy = shy ? y + shy.y : y, ph = (shy ? shy.run : moving) ? Math.floor((fx * 1.3 + fy * 1.7) * RATE) & 3 : -1, step = ph >= 0 && (ph & 1) ? 1 : 0;
-      if (shy) beasts.push({ x: Math.round(fx), y: Math.round(fy), right: shy.right, graze: false, step, moving: shy.run, run: shy.run, ph, end: 0, b1, b2, b3, i });
-      else beasts.push({ x: Math.round(x), y: Math.round(y), right, graze: graze || (abed && !moving), step, moving, run: bolt > 0.1, ph, end, b1, b2, b3, i, down: abed && !moving });      // (down: lying, its head on the ground)
+      const fx = shy ? x + shy.x : x, fy = shy ? y + shy.y : y, ph = (shy ? shy.run : moving) ? Math.floor((fx * 1.3 + fy * 1.7) * RATE) & 3 : -1;
+      if (shy) beasts.push({ x: Math.round(fx), y: Math.round(fy), right: shy.right, graze: false, run: shy.run, ph, end: 0, b1, b2, b3, i });
+      else beasts.push({ x: Math.round(x), y: Math.round(y), right, graze: graze || (abed && !moving), run: bolt > 0.1, ph, end, b1, b2, b3, i, down: abed && !moving });      // (down: lying, its head on the ground)
     }
     beasts.sort((p, q) => p.y - q.y);
     for (const B of beasts) {
-      if (K !== 'geese' && K !== 'cranes') {
+      if (K === 'geese' || K === 'cranes') {
+        provAt(B.x, B.y, 8);
+        provWader(R, K, B, T);
+      } else {
         provAt(B.x, B.y, 10);
         provGrazer(R, K, B, T, H.seed % 97 + B.i * 31);
-        continue;
       }
-      const low = B.down && K === 'geese' ? 1 : 0;
-      const { x, right, graze, step, moving, end } = B, y = B.y + low, up = end < 0;
-      provAt(x, B.y, 6);
-      if (low) { ctx.save(); ctx.beginPath(); ctx.rect(x - 14, B.y - 30, 28, 31); ctx.clip(); }
-      if (K === 'geese') {
-        const c = B.b1 > 0.3 ? '#f4f4f0' : '#a8a498', headUp = !graze, wad = moving && Math.sin(T * 10 + B.i) > 0 ? 1 : 0;
-        if (end) {      // end on: its neck straight up out of the middle of it, and its feet going one and then the other
-          R(x - 1, y + 1, 4, 1, 'rgba(0,0,0,.18)'); R(x - 1, y - 2, 3, 2, c); R(x + 1, y - 2, 1, 2, shade(c, 0.86)); R(x, y - 5, 1, 3, c); if (!up) R(x, y - 4, 1, 1, '#e8902a');
-          if (!wad) R(x - 1, y, 1, 1, '#e8902a'); else R(x + 1, y, 1, 1, '#e8902a');
-        } else {
-          R(x - 1, y + 1, 4, 1, 'rgba(0,0,0,.18)'); R(x - 1, y - 2, 3, 2, c); R(right ? x - 2 : x + 2, y - 2, 1, 1, c);
-          if (headUp) { R(right ? x + 2 : x - 2, y - 4, 1, 3, c); R(right ? x + 3 : x - 3, y - 4, 1, 1, '#e8902a'); } else { R(right ? x + 2 : x - 2, y - 1, 1, 2, c); R(right ? x + 3 : x - 3, y, 1, 1, '#e8902a'); }
-          R(x - 1 + wad, y, 1, 1, '#e8902a'); R(x + 1 - wad, y, 1, 1, '#e8902a');
-        }
-      } else if (K === 'cranes') {
-        const c = B.b1 > 0.5 ? '#c8ccd0' : '#e8e8e4', down = graze;
-        R(x - 2, y + 1, 5, 1, 'rgba(0,0,0,.16)'); R(x - 1, y - 4, 1, 4, '#3a3a40'); R(x + 1, y - 4 + (moving && step ? 1 : 0), 1, 4 - (moving && step ? 1 : 0), '#3a3a40'); R(x - 2, y - 6, 5, 2, c); R(right ? x - 3 : x + 3, y - 5, 1, 2, '#3a3a40');
-        if (down) { R(right ? x + 3 : x - 3, y - 5, 1, 4, c); R(right ? x + 4 : x - 5, y - 2, 2, 1, '#c8a040'); } else { R(right ? x + 3 : x - 3, y - 10, 1, 5, c); R(right ? x + 3 : x - 3, y - 11, 1, 1, '#c23b2e'); R(right ? x + 4 : x - 5, y - 10, 2, 1, '#c8a040'); }
-      }
-      if (low) ctx.restore();
     }
     // the shepherd and his dog, with the larger flocks
     if ((K === 'sheep' || K === 'pigs' || K === 'geese') && hv(5) > 0.45 && H.n >= 4) {
@@ -7895,48 +7874,261 @@ function drawHerds(ctx, T, R, inView) {
   }
 }
 // What is on the wing: over everything that goes on the ground, and painted after it.
+// Like a boat, a bird is painted facing right. Its tail and bill turn together.
+// The far wing goes down behind its back, the near one across its breast. The
+// elbow leads the last feather by a little, and both lie level in a glide.
+function provBirdFlight(R, kind, x, y, d, beat, glide = false) {
+  const B = provBoatBrush(R, x, y, d);
+  const rise = glide ? 0 : Math.round(Math.sin(beat) * 2), bend = glide ? 0 : Math.abs(rise) === 2 ? Math.sign(rise) : Math.round(Math.sin(beat + 0.55));
+  if (kind === 'starling' || kind === 'wood') {
+    const c = kind === 'wood' ? '#31211b' : '#1c1a26';
+    B(-1, -bend, 1, 1, c); B(0, 0, 2, 1, c);
+    if (kind === 'wood' || rise) B(1, -Math.sign(rise), 1, 1, '#39334a');
+    if (kind === 'wood') { B(-2, -rise, 1, 1, c); B(2, 0, 1, 1, '#ac7441'); }
+    return;
+  }
+  if (kind === 'goose' || kind === 'duck' || kind === 'covey') {
+    const goose = kind === 'goose', duck = kind === 'duck', feather = goose ? '#bdb5a1' : duck ? '#77604f' : '#8c542d';
+    B(-2, 0, 4, 1, goose ? '#63574c' : duck ? '#482f25' : '#60331b');
+    B(-1, 1, 2, 1, goose ? '#ddd6bf' : duck ? '#dba16a' : '#b57e45');
+    B(1, 0, goose ? 2 : 1, 1, duck ? '#164b41' : goose ? '#393335' : '#e5b15d');
+    B(goose ? 3 : 2, 0, 1, 1, duck ? '#f8b341' : goose ? '#f3e7c4' : '#4e2519');
+    if (goose) B(2, -1, 1, 1, '#3a3031');
+    B(-1, -bend, 2, 1, feather); B(-2, -rise, 2, 1, feather);
+    B(-3, -rise, 1, 1, '#322727'); B(0, -Math.sign(rise), 1, 1, duck ? '#91aaca' : '#e8d9b8');
+    return;
+  }
+  const eagle = kind === 'eagle', gull = kind === 'gull', heron = kind === 'heron', fork = kind === 'swallow';
+  const ink = fork ? '#161d3b' : eagle ? '#38231c' : '#25202b';
+  const back = eagle ? '#8e5432' : gull ? '#adb6c8' : heron ? '#8297a8' : fork ? '#30456b' : '#3c3540';
+  const breast = eagle ? '#573520' : gull ? '#fffff4' : heron ? '#e7ebeb' : fork ? '#f4c5a0' : '#1e1922';
+  const span = eagle || heron ? 5 : fork ? 2 : 3;
+  const wing = (side, colour) => {
+    const tip = rise || (glide && gull ? -1 : 0);
+    B(side, -bend, 1, 1, colour);
+    if (span > 2) B(side < 0 ? 1 - span : 2, -rise, span - 2, 1, colour);
+    B(side * span, -tip, 1, 1, ink);
+    if (eagle || heron) {
+      B(side < 0 ? -4 : 1, 1 - rise, 4, 1, back);
+      B(side * span, 1 - rise, 1, 1, ink);
+      if (eagle) B(side * (span + 1), -rise - 1, 1, 1, ink);
+    }
+  };
+  wing(1, back);
+  if (fork) {
+    B(-4, -1, 3, 1, ink); B(-4, 1, 3, 1, ink);
+  } else if (heron) {
+    B(-6, 1, 5, 1, '#483025'); B(-5, 2, 2, 1, '#362824');
+  } else {
+    B(-3, 0, 2, 2, ink);
+    if (eagle) B(-3, 0, 1, 2, '#e4c28b');
+    if (gull) B(-3, 0, 2, 1, '#d7deeb');
+  }
+  B(-1, 0, 4, 1, breast); B(0, 1, 2, 1, breast);
+  if (heron) {
+    B(2, -2, 1, 3, breast); B(2, -2, 2, 1, '#fff6d9'); B(4, -2, 3, 1, '#e1952c'); B(3, -2, 1, 1, ink);
+  } else {
+    B(2, -1, 1, 1, fork ? '#a63c24' : breast);
+    B(3, 0, 1, 1, gull || eagle ? '#efa832' : ink);
+    if (eagle) { B(1, -1, 2, 1, '#ffebc5'); B(2, 0, 1, 1, ink); B(3, 1, 1, 1, '#d48831'); }
+  }
+  wing(-1, gull ? breast : back);
+}
+
+// The kestrel faces into the wind with its tail spread. In the drop it closes
+// both wings and puts its feet out. Its shadow stays on the same patch of ground.
+function provKestrel(R, x, y, T, drop) {
+  const lift = Math.round(Math.sin(T * 22) * 2);
+  R(x - 2, y - 2, 5, 2, '#ae6132'); R(x - 2, y - 2, 5, 1, '#392427');
+  R(x - 1, y - 1, 3, 3, '#743119'); R(x, y, 1, 2, '#e6ad67');
+  for (const s of [-1, 1]) {
+    if (drop) {
+      R(x + s * 2, y - 1, 1, 3, '#442829'); R(x + s, y + 3, 1, 1, '#f7ad47');
+    } else {
+      R(x + (s < 0 ? -3 : 1), y - Math.sign(lift), 3, 1, '#b9622e');
+      R(x + s * 4, y - lift, 1, 1, '#342028');
+    }
+  }
+  R(x - 1, y + 1, 3, 1, '#503137'); R(x, y + 2, 1, 1, '#ffbe50');
+}
+
+// A crane fishes on long black legs. In the shallows a heron has the
+// same folded neck under a dark plume. A goose puts its bill among the
+// feathers of its back at night, and a crane draws up one foot.
+function provWader(R, kind, b, T) {
+  const { x, y, right, down, end, graze, run, ph } = b, goose = kind === 'geese', heron = kind === 'heron';
+  const B = provBoatBrush(R, x, y, end || right ? 1 : -1);
+  const leg = goose ? '#e88524' : heron ? '#896437' : '#372c32', dark = '#2e2830', white = '#fffbe9';
+  const back = goose ? b.b1 > 0.3 ? '#f4f4f0' : '#b3a99a' : heron ? '#a9b1b5' : b.b1 > 0.5 ? '#b2c0cc' : '#e8e8e4';
+  const wing = goose ? b.b1 > 0.3 ? '#c5bdad' : '#857468' : heron ? '#7b8184' : '#798494';
+  const h = goose ? down ? 0 : 1 : heron ? 3 : 4, top = -h - 2, half = end ? 1 : 2;
+  const bill = goose ? '#f18a28' : '#e6a33b', crown = goose ? white : heron ? '#36303d' : '#cd2e27';
+  R(x - 2, heron ? y : y + 1, 5, 1, 'rgba(0,0,0,.18)');
+  if (h) for (const s of [-1, 1]) {
+    const lift = ph === (s < 0 ? 1 : 3) || down && s > 0;
+    if (h > 1) B(s, 1 - h, 1, h - 1, leg);
+    if (!lift) B(s, 0, goose && !end ? 2 : 1, 1, leg);
+    else if (!goose) B(s, down ? -2 : -1, 2, 1, leg);
+  }
+  B(-half, top, 2 * half + 1, 2, back); B(-1, -h, 3, 1, white);
+  if (end) {
+    B(-1, top, 1, 2, wing); B(1, top, 1, 2, wing);
+    if (end < 0) B(-1, top + 1, 3, 1, goose ? wing : dark);
+    if (down) return;
+    const j = top - (goose ? 3 : 5);
+    B(0, j, 1, top - j + 1, white); B(-1, j, 3, 1, crown);
+    if (end > 0) { B(-1, j + 1, 3, 1, dark); B(0, j + 1, 1, 2, bill); }
+    return;
+  }
+  B(-3, top, 2, 1, goose ? back : dark); B(-2, top + 1, 3, 1, wing);
+  B(-1, top, 2, 1, white);
+  if (run) {
+    const up = Math.round(Math.sin(T * 13 + b.i));
+    B(-1, top - 1 - up, 2, 2, wing); B(-3, top - 2 - up * 2, 3, up > 0 ? 2 : 1, back);
+    B(-4, top - 2 - up * 2, 2, 1, goose ? white : dark);
+  }
+  if (down) {
+    B(0, top - 1, 3, 1, white); B(2, top - 1, 1, 2, white);
+    B(0, top - 2, 2, 1, crown); B(0, top - 1, 1, 1, dark);
+  } else if (graze) {
+    B(2, top + 1, 1, 2, white);
+    if (!goose) { B(3, top + 2, 1, -top - 3, white); B(3, -2, 2, 1, crown); }
+    B(3, -1, 2, 1, white); B(4, -1, 1, 1, dark); B(5, 0, goose ? 1 : 2, 1, bill);
+  } else {
+    const j = top - (goose ? 3 : heron ? 4 : 5) + (ph === 1 ? 1 : 0);
+    B(1, top - 1, 2, 2, white); B(2, j + 1, 1, top - j - 1, white);
+    if (!goose) B(1, j + 1, 1, 2, dark);
+    B(2, j, 2, 2, white); B(3, j + 1, 1, 1, dark); B(2, j, 2, 1, crown);
+    B(4, j + 1, goose ? 1 : 3, 1, bill);
+  }
+}
+
+// The duck leaves a broken wake. When it tips up, the head goes under
+// water and the fan of the tail stands clear.
+function provMallard(R, x, y, d, dip) {
+  const B = provBoatBrush(R, x, y, d);
+  B(-3, 1, 6, 1, 'rgba(214,236,248,.5)'); B(-4, 0, 2, 1, 'rgba(214,236,248,.38)');
+  B(-2, -1, 4, 2, '#98522a'); B(-1, -1, 2, 1, '#d5af77');
+  if (dip) {
+    B(-2, -3, 2, 3, '#532f25'); B(-3, -3, 2, 1, '#fff1cc'); B(1, 0, 3, 1, '#bcdecd');
+  } else {
+    B(-3, -2, 2, 1, '#40262a'); B(1, -1, 1, 1, '#fff1cc');
+    B(1, -3, 2, 2, '#145047'); B(2, -3, 1, 1, '#212027'); B(3, -2, 1, 1, '#f4b649');
+  }
+}
+
+// The little family on a single square of open water.
+function provDucklings(R, x, y) {
+  R(x + 3, y - 1, 3, 1, '#995f36'); R(x + 3, y - 2, 1, 1, '#593323');
+  R(x + 5, y - 3, 2, 2, '#23572c'); R(x + 7, y - 2, 1, 1, '#f4b649');
+  for (const [i, j] of [[0, 0], [2, 2]]) {
+    R(x + i, y + j, 2, 1, '#bc9149'); R(x + i + 1, y + j - 1, 1, 1, '#ffe285');
+  }
+}
+
+// A sandpiper stops to probe the shore at each turn of its run.
+function provPiper(R, x, y, d, phase, probe) {
+  const B = provBoatBrush(R, x, y, d), foot = '#553327';
+  B(-1, 0, 1, 1, foot); B(1, probe || phase > 0 ? 0 : -1, 1, 1, foot);
+  B(-2, -2, 4, 1, '#865638'); B(-1, -1, 3, 1, '#ffefd4');
+  B(1, probe ? -2 : -3, 2, 1, '#f5dbac'); B(2, probe ? -2 : -3, 1, 1, '#29212a');
+  B(3, probe ? -1 : -3, probe ? 1 : 2, probe ? 2 : 1, '#41302c');
+}
+
+function provPerch(R, x, y, d, gull, peck) {
+  const B = provBoatBrush(R, x, y, d), ink = '#211c24', back = gull ? '#fffff4' : ink;
+  B(-1, 0, 1, 1, gull ? '#ca7e2b' : ink); B(1, 0, 1, 1, gull ? '#ca7e2b' : ink);
+  B(-2, -2, 5, 2, back); B(-3, -3, 2, 1, ink); B(-2, -2, 3, 1, gull ? '#95a3af' : '#514354');
+  const h = peck ? -2 : -4;
+  B(1, h, 2, 2, back); B(2, h, 1, 1, gull ? ink : '#efb952'); B(3, h + 1, 1, 1, gull ? '#ed9c2b' : ink);
+}
+
+// A gull goes from rib to rib and flies back above them to the first.
+function provRibGull(R, x, y, T) {
+  const t = T * 0.35 % 6, rib = Math.floor(t), next = (rib + 1) % 6;
+  const high = i => 6 + Math.round(Math.sin((i + 0.5) / 6 * Math.PI) * 6);
+  const u = clamp((t - rib - (rib === 5 ? 0.42 : 0.83)) / (rib === 5 ? 0.58 : 0.17), 0, 1);
+  const gx = x + 5 + 4 * rib, gy = y + 4 - high(rib), d = rib === 5 ? -1 : 1;
+  if (!u) provPerch(R, gx, gy, d, true, Math.sin(T * 5) > 0.7);
+  else provBirdFlight(R, 'gull', gx + Math.round(4 * (next - rib) * u),
+    gy - 2 + Math.round((high(rib) - high(next)) * u - Math.sin(u * Math.PI) * (rib === 5 ? 11 : 3)), d, T * 12);
+}
+
+// The crow hops along the capstone. It goes up from the last hop,
+// banks over the end of the stone and lands at the other end.
+function provTableCrow(R, x, y, T) {
+  const u = T * 0.08 % 1;
+  if (u < 0.8) {
+    const t = u * 5, i = Math.floor(t), hop = i === 3 ? 0 : clamp((t - i - 0.84) / 0.16, 0, 1);
+    provPerch(R, x + 5 + 5 * i + Math.round(hop * 5), y - 13 - Math.round(Math.sin(hop * Math.PI) * 2), 1, false, Math.sin(T * 6) > 0.8);
+  } else {
+    const f = (u - 0.8) * 5, arc = Math.sin(f * Math.PI);
+    provBirdFlight(R, 'crow', x + 20 + Math.round(arc * 18 - f * 15), y - 15 - Math.round(arc * 22), f < 0.415 ? 1 : -1, T * 13);
+  }
+}
+
 function drawBirds(ctx, T, R, inView) {
   if (prov.flush && prov.flush.length) {         // what the column has just put up: away low and fast, or up over the trees, and gone
     const now = performance.now() / 1000; prov.flush = prov.flush.filter(f => now - f.t < 2.6);
     for (const f of prov.flush) {
       if (!inView(f.x, f.y, 90)) continue;
-      const age = now - f.t, low = f.kind === 'covey', c = f.kind === 'wood' ? '#2a2118' : low ? '#7a5a3a' : '#3f5a48';
+      const age = now - f.t, low = f.kind === 'covey';
       for (let i = 0; i < f.n; i++) {
         const h1 = wildHash(i, f.seed, 2990), h2 = wildHash(f.seed, i, 2991), a = age - h1 * 0.3; if (a < 0) continue;
         const gx = f.x + (h2 - 0.5) * 12 + f.away * (14 + h2 * 22) * (low ? 2 : 1) * a, gy = f.y + (h1 - 0.5) * 6, up = (low ? 9 : 24 + h1 * 14) * a * (1 - a * 0.1) + 5;
-        const x = Math.round(gx), y = Math.round(gy - up + Math.sin(a * 9 + i) * 1.5), flap = Math.sin(now * (low ? 34 : 24) + i * 2) > 0 ? 1 : 0;
+        const x = Math.round(gx), y = Math.round(gy - up + Math.sin(a * 9 + i) * 1.5);
         ctx.globalAlpha = clamp((2.6 - age) / 0.6, 0, 1);
-        R(x - 1, y - flap, 1, 1, c); R(x + 1, y - flap, 1, 1, c); R(x, y, 1, 1, c); if (f.kind !== 'wood') { R(x - 2, y - flap, 1, 1, c); R(x + 2, y - flap, 1, 1, c); R(x + f.away, y, 1, 1, low ? '#c9a763' : '#2f6a3a'); }
+        provBirdFlight(R, f.kind, x, y, f.away, now * (low ? 34 : 24) + i * 2);
         R(x - 1, Math.round(gy), 3, 1, 'rgba(0,0,0,.10)');
       }
     }
     ctx.globalAlpha = 1;
   }
   { const span = WILD.W + 400, run = T * 16, lap = Math.floor(run / span), gx = (run % span) - 200, gy = 150 + wildHash(lap, 7, 694) * (WILD.H - 300) + Math.sin(T * 0.2) * 20;      // wild geese going over, high up, from one side of the province to the other
-    if (inView(gx, gy, 60)) for (let i = 0; i < 9; i++) { const k2 = Math.abs(i - 4), x = Math.round(gx - k2 * 5), y = Math.round(gy + (i - 4) * 4), fl = Math.sin(T * 6 + i) > 0 ? 1 : 0; if (!wildSeen(Math.max(5, Math.min(WILD.W - 5, x)), Math.max(5, Math.min(WILD.H - 5, y)))) continue; R(x - 2, y - fl, 2, 1, '#8a8478'); R(x + 1, y - fl, 2, 1, '#8a8478'); R(x, y, 2, 1, '#5a544a'); R(x + 2, y, 1, 1, '#3a342e'); R(x - 1, y + 34, 3, 1, 'rgba(0,0,0,.08)'); } }
+    if (inView(gx, gy, 60)) for (let i = 0; i < 9; i++) {
+      const x = Math.round(gx - Math.abs(i - 4) * 6), y = Math.round(gy + (i - 4) * 5);
+      if (!wildSeen(clamp(x, 5, WILD.W - 5), clamp(y, 5, WILD.H - 5))) continue;
+      provBirdFlight(R, 'goose', x, y, 1, T * 6 + i);
+      R(x - 1, y + 34, 3, 1, 'rgba(0,0,0,.08)');
+    }
+  }
   // birds on the wing over the places that draw them
   for (const Bd of (prov.birds || [])) {
     if (!inView(Bd.x, Bd.y, 60) || !wildSeen(Bd.x, Bd.y)) continue;
     if (Bd.kind === 'kestrel') {                 // it hangs on the wind, slides a little way, hangs again; now and then it drops
-      const cyc = (T * 0.12 + Bd.x) % 3, slide = Math.floor(T * 0.12 + Bd.x), hx = Math.round(Bd.x + (wildHash(slide, Bd.y, 692) - 0.5) * Bd.r * 2), stoop = cyc > 2.7 ? (cyc - 2.7) / 0.3 : 0, hy = Math.round(Bd.y + (wildHash(Bd.x, slide, 693) - 0.5) * 12 + stoop * 20), fl = stoop ? 0 : Math.sin(T * 22) > 0 ? 1 : 0;
-      R(hx - 2, hy - fl, 2, 1, '#a8643a'); R(hx + 1, hy - fl, 2, 1, '#a8643a'); R(hx, hy, 1, 2, '#8a4a2a'); R(hx, hy + 2, 1, 1, '#3a2a22'); R(hx - 1, hy + 22 - stoop * 20, 3, 1, 'rgba(0,0,0,.12)');
+      const t = T * 0.12 + Bd.x, slide = Math.floor(t), u = Math.min(1, (t - slide) * 5);
+      const hx = i => Bd.x + (wildHash(i, Bd.y, 692) - 0.5) * Bd.r * 2, hy = i => Bd.y + (wildHash(Bd.x, i, 693) - 0.5) * 12;
+      const stoop = t % 3 > 2.7 ? (t % 3 - 2.7) / 0.3 : slide % 3 === 0 ? 1 - u : 0;
+      const x = Math.round(hx(slide - 1) * (1 - u) + hx(slide) * u), y = Math.round(hy(slide - 1) * (1 - u) + hy(slide) * u);
+      provKestrel(R, x, y + Math.round(stoop * 20), T, stoop > 0.1);
+      R(x - 1, y + 22, 3, 1, 'rgba(0,0,0,.12)');
       continue;
     }
     if (Bd.kind === 'starling') {                // a flock that moves as one thing, stretching and folding
       const cx = Bd.x + Math.cos(T * 0.23 + Bd.y) * Bd.r, cy = Bd.y + Math.sin(T * 0.31 + Bd.x) * Bd.r * 0.5, sq = 0.6 + 0.4 * Math.sin(T * 0.5 + Bd.x);
-      for (let i = 0; i < Bd.n; i++) { const an = T * 1.1 + i * 0.7, x = Math.round(cx + Math.cos(an + Math.sin(T * 0.4 + i) * 0.8) * (5 + (i % 5) * 2.4) * (1.6 - sq)), y = Math.round(cy + Math.sin(an * 1.3 + i) * (3 + (i % 4) * 1.6) * sq); R(x, y, 1, 1, '#1c1614'); if (i % 3 === 0) R(x + 1, y, 1, 1, '#1c1614'); }
+      for (let i = 0; i < Bd.n; i++) {
+        const an = T * 1.1 + i * 0.7, x = Math.round(cx + Math.cos(an + Math.sin(T * 0.4 + i) * 0.8) * (5 + (i % 5) * 2.4) * (1.6 - sq)), y = Math.round(cy + Math.sin(an * 1.3 + i) * (3 + (i % 4) * 1.6) * sq);
+        provBirdFlight(R, 'starling', x, y, Math.sin(an) < 0 ? 1 : -1, T * 16 + i);
+      }
       R(Math.round(cx) - 4, Math.round(cy) + 24, 9, 2, 'rgba(0,0,0,.07)');
       continue;
     }
     if (Bd.kind === 'duck') {                    // a skein in a line or a V, down the lake and back
       const ph = T * 0.11 + Bd.x, cx = Bd.x + Math.sin(ph) * Bd.r, d = Math.cos(ph) > 0 ? 1 : -1, mid = (Bd.n - 1) / 2;
-      for (let i = 0; i < Bd.n; i++) { const x = Math.round(cx - d * Math.abs(i - mid) * 4), y = Math.round(Bd.y + (i - mid) * 3 + Math.sin(T * 0.7 + i) * 1), fl = Math.sin(T * 12 + i * 1.3) > 0 ? 1 : 0; R(x - 1, y - fl, 1, 1, '#5a4a3a'); R(x + 1, y - fl, 1, 1, '#5a4a3a'); R(x, y, 1, 1, '#3a2a22'); R(x + d, y, 1, 1, '#2f6a3a'); R(x, y + 12, 2, 1, 'rgba(0,20,40,.12)'); }
+      for (let i = 0; i < Bd.n; i++) {
+        const x = Math.round(cx - d * Math.abs(i - mid) * 5), y = Math.round(Bd.y + (i - mid) * 4 + Math.sin(T * 0.7 + i));
+        provBirdFlight(R, 'duck', x, y, d, T * 12 + i * 1.3);
+        R(x, y + 12, 2, 1, 'rgba(0,20,40,.12)');
+      }
       continue;
     }
     for (let i = 0; i < Bd.n; i++) {
       const sp = Bd.kind === 'eagle' ? 0.25 : Bd.kind === 'gull' ? 0.6 : Bd.kind === 'swallow' ? 1.7 : Bd.kind === 'heron' ? 0.14 : 0.8, an = T * sp * (i % 2 ? -1 : 1) + i * 2.1 + Bd.x, r = Bd.r * (0.7 + (i % 3) * 0.2);
-      const x = Math.round(Bd.x + Math.cos(an) * r), y = Math.round(Bd.y + Math.sin(an) * r * 0.5), flap = Math.sin(T * (Bd.kind === 'eagle' ? 2 : Bd.kind === 'heron' ? 3 : Bd.kind === 'swallow' ? 14 : 7) + i) > 0 ? 1 : 0, c = Bd.kind === 'gull' ? '#f4f4f0' : Bd.kind === 'eagle' ? '#4a3a2a' : Bd.kind === 'swallow' ? '#2a3a5a' : Bd.kind === 'heron' ? '#c8ccd0' : '#1c1614', w = Bd.kind === 'eagle' || Bd.kind === 'heron' ? 4 : 2;
-      R(x - w, y - flap, w, 1, c); R(x + 1, y - flap, w, 1, c); R(x, y, 1, 1, c); if (Bd.kind === 'eagle') { R(x - w - 1, y - flap - 1, 1, 1, c); R(x + w + 1, y - flap - 1, 1, 1, c); R(x, y - 1, 1, 1, '#e8e2d2'); }
+      const x = Math.round(Bd.x + Math.cos(an) * r), y = Math.round(Bd.y + Math.sin(an) * r * 0.5);
+      const d = Math.sin(an) * (i % 2 ? -1 : 1) < 0 ? 1 : -1;
+      const glide = Bd.kind === 'eagle' ? Math.sin(2 * an) < 0.65 : Bd.kind === 'gull' && Math.cos(an) > 0.35;
+      const rate = Bd.kind === 'eagle' ? 4 : Bd.kind === 'heron' ? 3 : Bd.kind === 'swallow' ? 14 : 7;
+      provBirdFlight(R, Bd.kind, x, y, d, T * rate + i, glide);
       R(x - 1, y + 14, 3, 1, 'rgba(0,0,0,.12)');
     }
   }
@@ -8866,8 +9058,8 @@ function drawMarks(ctx, T, R, inView, night, smoke, light) {
       R(x + 4 + Math.floor(T * 3) % 10, y + 7, 4, 1, '#b5efec');
     },
     'The fallen colossus': (x, y) => { const pc = pace(x + 8, x + 34, 0.03, 0.2); beast(pc.x, y + 13, '#f1ead8', pc.face === 'right' ? 1 : -1); beast(x + 44, y + 12, '#e8e0cc', -1); const dz = Math.floor(T * 0.4) % 3; R(x + 3 + dz * 4, y - 3, 2, 1, '#5f8f3a'); R(x + 5 + dz * 4, y - 3, 1, 1, '#7aa84a'); for (let q = 0; q < 2; q++) { const an = T * 1.6 + q * 3; R(x + 24 + Math.cos(an) * 6, y + Math.sin(an * 1.4) * 4, 1, 1, q ? '#f4f4f0' : '#e8c040'); } },      // sheep grazing round it, a lizard on its brow, butterflies
-    'The bones of a whale': (x, y) => { const rib = Math.floor(T * 0.35) % 6, hh = 6 + Math.round(Math.sin((rib + 0.5) / 6 * Math.PI) * 6), hop = Math.sin(T * 6) > 0.7 ? 1 : 0; R(x + 4 + rib * 4, y + 3 - hh - hop, 2, 2, '#f4f4f0'); R(x + 6 + rib * 4, y + 3 - hh - hop, 1, 1, '#e3b04a'); const pc = pace(x + 2, x + 30, 0.06, 0.4); R(pc.x, y + 9, 2, 1, '#c23b2e'); R(pc.x - 1, y + 9 + (Math.floor(T * 8) % 2), 1, 1, '#c23b2e'); R(pc.x + 2, y + 9 + (Math.floor(T * 8 + 1) % 2), 1, 1, '#c23b2e'); },      // a gull going from rib to rib, and a crab
-    "The fishers' huts": (x, y) => { const sw = stir(x + 24, y); R(x + 24 + sw, y + 2, 6, 1, '#b5ad9c'); const pc = pace(x + 26, x + 38, 0.05, 0.1); worker(pc, y + 15, 'fish', '#4a6a8a'); win(x + 1, y + 4, 2, 2); win(x + 14, y + 4, 2, 2); for (let q = 0; q < 2; q++) { const an = T * 0.5 + q * 3; R(x + 30 + Math.cos(an) * 16, y - 14 + Math.sin(an) * 5, 3, 1, '#f4f4f0'); } },      // a net stirring, a man at his boat, gulls over it
+    'The bones of a whale': (x, y) => { provRibGull(R, x, y, T); const pc = pace(x + 2, x + 30, 0.06, 0.4); R(pc.x, y + 9, 2, 1, '#c23b2e'); R(pc.x - 1, y + 9 + (Math.floor(T * 8) % 2), 1, 1, '#c23b2e'); R(pc.x + 2, y + 9 + (Math.floor(T * 8 + 1) % 2), 1, 1, '#c23b2e'); },      // a gull going from rib to rib, and a crab
+    "The fishers' huts": (x, y) => { const sw = stir(x + 24, y); R(x + 24 + sw, y + 2, 6, 1, '#b5ad9c'); const pc = pace(x + 26, x + 38, 0.05, 0.1); worker(pc, y + 15, 'fish', '#4a6a8a'); win(x + 1, y + 4, 2, 2); win(x + 14, y + 4, 2, 2); for (let q = 0; q < 2; q++) { const an = T * 0.5 + q * 3; provBirdFlight(R, 'gull', x + 30 + Math.round(Math.cos(an) * 16), y - 14 + Math.round(Math.sin(an) * 5), Math.sin(an) < 0 ? 1 : -1, T * 7 + q, Math.cos(an) > 0.4); } },      // a net stirring, a man at his boat, gulls over it
     "The hunters' lodge": (x, y) => { const tw = Math.sin(T * 7) > 0 ? 1 : 0; R(x + 2 - tw, y + 8, 1, 1, '#7a6a52'); const sg = Math.round(Math.sin(T * 0.9) * 1); R(x + 33 + sg, y, 2, 1, '#5e4426'); win(x + 16, y + 1, 4, 4); const pc = pace(x + 26, x + 40, 0.04, 0.6); man(pc.x, y + 14, { face: pc.face, tunic: '#5a6a3a' }); },      // the dog's tail, a hunter about the yard
     'The unfinished columns': (x, y) => {
       const phase = T * 4.4, hit = Math.sin(phase) > 0.3;
@@ -8884,7 +9076,9 @@ function drawMarks(ctx, T, R, inView, night, smoke, light) {
       if (taleEnd('giant') === 'fed') {
         R(x + 8, y - 12, 8, 1, '#efe4c8'); R(x + 9, y - 13, 3, 1, '#f9ad3e'); R(x + 14, y - 14, 2, 2, '#a1381c');
       }
-      const u = (T * 0.08) % 1; if (u < 0.8) { const hp = Math.floor(T * 0.7) % 4; R(x + 4 + hp * 5, y - 13 - (Math.sin(T * 5) > 0.8 ? 1 : 0), 2, 1, '#1c1310'); R(x + 6 + hp * 5, y - 13, 1, 1, '#1c1310'); } else { const f = (u - 0.8) / 0.2; R(x + 12 + f * 30, y - 14 - f * 22, 3, 1, '#1c1310'); R(x + 13 + f * 30, y - 15 - f * 22 + (Math.sin(T * 14) > 0 ? 1 : 0), 1, 1, '#1c1310'); } if (lit) { glow(x + 11, y + 2, 9, '150,180,255', 0.035 + 0.02 * Math.sin(T * 1.3)); } },      // a crow on the capstone, that goes; and something in the chamber after dark
+      provTableCrow(R, x, y, T);
+      if (lit) glow(x + 11, y + 2, 9, '150,180,255', 0.035 + 0.02 * Math.sin(T * 1.3));
+    },
     'The needle': (x, y) => { const wv = provFlap(x, y, T); R(x + 8, y - 3, 2 + wv, 1, '#c23b2e'); R(x + 9 + wv, y - 2, 1, 2 + wv, '#c23b2e'); R(x, y - 7 + wv, 2, 1, '#f1ead8'); R(x + 5, y + 4 - fl, 1, 1 + fl, lit ? '#f5c04a' : '#c9a21e'); if (lit) glow(x + 5, y + 5, 8, '255,190,100', 0.05); const pc = pace(x + 14, x + 26, 0.03, 0.8); man(pc.x, y + 14, { face: pc.face, tunic: '#d8c9a0', hair: '#8a8a8a' }); },      // the ribbons in the wind, a lamp at its foot, an old man who has come to ask
     "The shepherds' fold": (x, y) => { for (const [sx, sy, ph] of [[4, 0, 0], [10, 3, 2], [7, 5, 4], [19, 4, 1]]) { const dn = Math.sin(T * 0.9 + ph) > 0.2 ? 1 : 0; R(x + sx + 3, y + sy + dn, 1, 1, '#2a1c14'); } const tw = Math.sin(T * 8) > 0 ? 1 : 0; R(x + 35, y + 5 + tw, 1, 1, '#3a322c'); smoke(x + 31, y - 10, 2); win(x + 30, y - 4, 2, 2); const pc = pace(x + 38, x + 50, 0.03, 0.4); worker(pc, y + 13, 'shepherd', '#8a7a5a', '#c9c2b2'); },
     'The beacon': (x, y) => { if (taleEnd('beacon') === 'dark') return; win(x + 25, y + 3, 2, 2); smoke(x + 26, y - 4, 2); },
@@ -8892,7 +9086,10 @@ function drawMarks(ctx, T, R, inView, night, smoke, light) {
     'The ferry': (x, y) => { R(x + 38, y - 4 - (lit ? fl : 0), 3, 2 + (lit ? fl : 0), lit ? '#fff0b0' : '#f5c04a'); if (lit) glow(x + 39, y - 3, 12, '255,190,100', 0.07); win(x + 10, y, 3, 3); smoke(x + 12, y - 13, 2); },
     'The watchtower': (x, y) => { if (lit) { const [cl, hh] = burn(x + 14, y - 24, 3, 2 + fl); sceneLean(ctx, x + 15, y - 25 - hh, 1, 1, '#fff0b0', y - 24, cl); glow(x + 15, y - 25, 16, '255,160,80', 0.08); } const tl = Math.sin(T * 3) > 0.5 ? 1 : 0; R(x + 20, y + 6 + tl, 1, 2, '#3a2a1c'); },
     'The salt pans': (x, y) => { const ph = Math.floor(T * 2) % 2; R(x - 7, y - 7, 5, 5, '#3a6a80'); if (ph) { R(x - 5, y - 8, 1, 7, '#8a6a3a'); R(x - 8, y - 5, 7, 1, '#8a6a3a'); } else { for (let q = 0; q < 6; q++) { R(x - 8 + q, y - 8 + q, 1, 1, '#8a6a3a'); R(x - 3 - q + 1, y - 8 + q, 1, 1, '#8a6a3a'); } } const p2 = (T * 1.2) % 1; R(x - 2, y - 2 + p2 * 3, 1, 1, '#e6f3fa'); win(x + 49, y - 6, 2, 2); },      // the wheel turning, and water falling from it
-    'The drowned temple': (x, y) => { const dip = Math.sin(T * 0.6) > 0.85 ? 2 : 0; R(x + 34, y - 4 + dip, 1, 4 - dip, '#f4f4f0'); R(x + 35, y - 5 + dip, 2, 1, '#f4f4f0'); R(x + 37, y - 5 + dip, 1, 1, '#e3b04a'); for (let q = 0; q < 2; q++) { const rp = (T * 0.4 + q * 0.5) % 1; ctx.globalAlpha = 0.4 * (1 - rp); R(x + 10 + q * 12 - rp * 4, y + 9 + q * 2, 3 + Math.round(rp * 8), 1, '#9ab8b4'); } ctx.globalAlpha = 1; },      // the heron striking, and rings going out on the water
+    'The drowned temple': (x, y) => {
+      provWader(R, 'heron', { x: x + 34, y: y + 3, right: true, graze: Math.sin(T * 0.6) > 0.85, ph: -1 }, T);
+      for (let q = 0; q < 2; q++) { const rp = (T * 0.4 + q * 0.5) % 1; ctx.globalAlpha = 0.4 * (1 - rp); R(x + 10 + q * 12 - rp * 4, y + 9 + q * 2, 3 + Math.round(rp * 8), 1, '#9ab8b4'); } ctx.globalAlpha = 1;
+    },      // the heron striking, and rings going out on the water
     'The white temple': (x, y) => { const pc = pace(x + 4, x + 32, 0.03, 0.7); man(pc.x, y + 16, { face: pc.face, tunic: '#f1ead8', hair: '#8a8a8a' }); if (lit) glow(x + 18, y + 6, 18, '255,200,120', 0.05); },
     'The lime kiln': (x, y) => { const pc = pace(x + 22, x + 34, 0.06, 0.2); man(pc.x, y + 14, { face: pc.face, tunic: '#d8d4c6' }); },
     'A villa in its garden': (x, y) => { win(x + 5, y - 1, 3, 3); win(x + 29, y - 1, 3, 3); smoke(x + 34, y - 18, 2); },
@@ -9025,7 +9222,10 @@ function drawMarks(ctx, T, R, inView, night, smoke, light) {
       if (PEN) { const px = x + PEN[0], py = y + PEN[1], g0 = prov.gustNow || 0, bl = provWind(px, py, T, g0) + g0 * 0.4, pw = Math.sin(T * (bl > 0.6 ? 11 : 5) + x) > 0 ? 1 : 0; R(px, py - 7, 1, 8, '#5a4326');
         if (bl < 0.06) { R(px + 1, py - 7, 2, 4, PEN[2]); R(px + 1, py - 3, 1, 1, shade(PEN[2], 0.82)); }
         else { R(px + 1, py - 7 + pw, 3, 3, PEN[2]); R(px + 4, py - 6 - pw + 1, 2, 2, shade(PEN[2], 0.82)); if (bl > 0.6) R(px + 6, py - 6 + pw, 1, 1, shade(PEN[2], 0.82)); } }      // a pennant on the ridge
-      const duck = (dx2, dy2, ph) => { const sw = Math.round(Math.sin(T * 0.3 + ph) * 5), up = Math.sin(T * 0.9 + ph) > 0.85; R(x + dx2 + sw, y + dy2, 3, 2, up ? '#f4f4f0' : '#8a6a4a'); R(x + dx2 + sw + (Math.cos(T * 0.3 + ph) > 0 ? 3 : -1), y + dy2 - 1, 1, 2, up ? '#8a6a4a' : '#35602b'); R(x + dx2 + sw - 2, y + dy2 + 2, 6, 1, 'rgba(214,236,248,.4)'); };
+      const duck = (dx2, dy2, ph) => {
+        const a = T * 0.3 + ph;
+        provMallard(R, x + dx2 + 1 + Math.round(Math.sin(a) * 5), y + dy2 + 1, Math.cos(a) > 0 ? 1 : -1, Math.sin(T * 0.9 + ph) > 0.85);
+      };
       if (n === 'The mill') { duck(-14, 11, 0); duck(-8, 12, 2); } else if (n === 'The ferry') { duck(30, 14, 1); duck(36, 13, 4); } else if (n === 'The drowned temple') duck(6, 11, 3);
       else if (n === 'The eagle rock') { const gz = Math.sin(T * 0.6) > 0 ? 1 : 0; R(x + 18, y - 12, 4, 2, '#e8e2d2'); R(x + 22, y - 13 + gz, 2, 2, '#e8e2d2'); R(x + 18, y - 10, 1, 1, '#3a2a1c'); R(x + 21, y - 10, 1, 1, '#3a2a1c'); }      // a goat, where no goat should be able to stand
       else if (n === 'A villa in its garden') beast(x + 52, y + 13, '#5a3a26', -1);
@@ -9506,10 +9706,12 @@ function drawAmbient(ctx, T, R, camX, camY, night) {
       for (let q = 0; q < 4; q++) { const p2 = (T * 0.5 + a * 5 + q * 0.25) % 1; ctx.fillStyle = `rgba(244,246,250,${(0.6 * (1 - p2)).toFixed(2)})`; ctx.fillRect(Math.round(x0 + p2 * 26 + q * 3), Math.round(y0 - 14 - q * 4 + p2 * 6), 2, 1); }
     } else if (k === T_FOREST && a > 0.7) {          // a bird going over the trees
       const cyc = (T * 0.2 + a * 11) % 6;
-      if (cyc < 1) { const bx = x0 - 30 + cyc * 60, by = y0 - 10 - Math.sin(cyc * Math.PI) * 8, fl = Math.sin(T * 16 + a * 9) > 0 ? 1 : 0, c = b > 0.5 ? '#3a2a22' : '#5a6a8a'; R(bx - 1, by - fl, 1, 1, c); R(bx, by, 1, 1, c); R(bx + 1, by - fl, 1, 1, c); }
+      if (cyc < 1) provBirdFlight(R, 'wood', Math.round(x0 - 30 + cyc * 60), Math.round(y0 - 10 - Math.sin(cyc * Math.PI) * 8), 1, T * 16 + a * 9);
     } else if (k === T_SAND && a > 0.75) {           // sandpipers, running at the water's edge
-      const run = Math.sin(T * 0.9 + a * 12) * 14;
-      for (let q = 0; q < 2 + Math.floor(b * 2); q++) { const sx = x0 + run + q * 4, sy = y0 + (q % 2) * 2; R(sx, sy, 2, 1, '#e8e2d2'); R(sx + (Math.cos(T * 0.9 + a * 12) > 0 ? 2 : -1), sy, 1, 1, '#3a2a22'); R(sx + (Math.sin(T * 18 + q) > 0 ? 0 : 1), sy + 1, 1, 1, '#3a2a22'); }
+      const phase = T * 0.9 + a * 12, run = Math.sin(phase) * 14, step = Math.cos(phase);
+      for (let q = 0; q < 2 + Math.floor(b * 2); q++) {
+        provPiper(R, Math.round(x0 + run + q * 7), Math.round(y0) + (q % 2) * 3, step > 0 ? 1 : -1, Math.sin(T * 18 + q), Math.abs(step) < 0.22);
+      }
     } else if ((k === T_GRASS || k === T_HILL) && a > 0.93) {      // a hare, sitting up, then off
       const cyc = (T * 0.15 + a * 13) % 5, mv = cyc > 4, hx = x0 + (mv ? (cyc - 4) * 40 * (b > 0.5 ? 1 : -1) : 0), hop = mv && Math.sin(T * 14) > 0 ? 1 : 0;
       R(hx, y0 - 2 - hop, 3, 2, '#9a8466'); R(hx + (b > 0.5 ? 3 : -1), y0 - 3 - hop, 1, 2, '#9a8466'); R(hx + (b > 0.5 ? 3 : -1), y0 - 5 - hop, 1, 2, '#8a7456'); R(hx + (b > 0.5 ? -1 : 3), y0 - 1 - hop, 1, 1, '#e8e2d2');
