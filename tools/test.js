@@ -14644,6 +14644,100 @@ test('The fort: Sulca crosses the ground to the lock-up, and only drill puts the
   } finally { landSites = sites; }
 }));
 
+test('The ferry: a crossing starts and ends gently, the boy changes ends on foot and his hands take turns on the rope', () => drawingGame()(function () {
+  const crew = [], still = [];
+  let last, grip = [0, 0];
+  for (let i = 0; i <= 720; i++) {
+    const T = i / 24, b = ferryTrip(T, true);
+    assert(b.x >= 360 && b.x <= 514 && Math.abs(b.pilot - b.x) <= 17);
+    if (last) assert(Math.abs(b.x - last.x) <= 1 && Math.abs(b.pilot - last.pilot) <= 1, 'a jump at ' + T);
+    if (b.moving) {
+      const hands = [false, true].map((far, q) => {
+        const [dx, dy] = ferryGrip(b, far), x = b.pilot + dx * b.d;
+        assert(dx >= 4 && dx <= 14 && b.y + dy <= ferryLine(x) + 2);
+        if (b.y + dy === ferryLine(x)) {
+          if (last && last.x !== b.x && x === grip[q]) still[q] = (still[q] || 0) + 1;
+          grip[q] = x; return true;
+        }
+        return false;
+      });
+      assert(hands.some(Boolean), 'both hands let go at ' + T);
+      crew[b.trip] = (crew[b.trip] || 0) + 1;
+    }
+    last = b;
+  }
+  assert(crew.length === 2 && crew[0] === crew[1] && still[0] > 150 && still[1] > 150);
+  assert(ferryTrip(6.2, true).x === 360 && ferryTrip(13.8, true).x === 514);
+}));
+
+test('The ferry: the boat finishes its crossing at dusk and stays tied until the next departure', () => drawingGame()(function () {
+  for (const hour of [9, 16, 23, 28]) {
+    const sc = {};
+    ferryTrip(hour - 0.1, true, sc);
+    for (let t = hour; t < 29; t++) {
+      const b = ferryTrip(t, false, sc);
+      assert(!b.tied && b.x === ferryTrip(t, true).x);
+    }
+    for (const t of [29, 39, 54]) {
+      const b = ferryTrip(t, false, sc);
+      assert(b.tied && !b.moving && b.x === 360 && b.pilot === 343);
+    }
+    assert(ferryTrip(70, true, sc).x === 360 && ferryTrip(80, true, sc).x === 437);
+  }
+}));
+
+test('The ferry: the landing bell swings and settles on its pin, and the temple bell alone decides when the boat runs', () => drawingGame()(function () {
+  newGame();
+  const bell = age => {
+    const rows = [];
+    ferryBell((...r) => rows.push(r), age);
+    return JSON.stringify(rows);
+  };
+  const force = yardForce;
+  try {
+    const sc = {};
+    assert(ferryMan({}, 10, true, sc).x === 290);
+    const going = ferryMan({}, 12, false, sc);
+    assert(going.d === -1 && going.x === 226 && going.y > 172);
+    assert(ferryMan({}, 15, false, sc).sits && ferryMan({}, 17, true, sc).d === 1);
+    assert(bell(0) === bell(2.5) && bell(0.12) !== bell(0.42) && bell(0.12) !== bell(0));
+    for (const u of [0.18, 0.35, 0.54, 0.68, 0.86]) {
+      yardForce = { u };
+      const noon = { noon: true }, kept = { kept: true };
+      assert(ferryRuns({ silent: true }, 10));
+      assert(ferryRuns(noon, 10) === (u >= 0.35 && u < 0.7));
+      assert(ferryRuns(kept, 10) === (u < 0.6) && ferryRuns({ open: true }, 10) === ferryRuns(kept, 10));
+      const man = ferryMan(kept, 10);
+      assert(!!man.bare === (u === 0.68) && man.sits === (u === 0.86));
+    }
+  } finally { yardForce = force; }
+}));
+
+test('The ferry: only the boards of the landing give the school a way over the water', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const M = wildMap(), cv = document.createElement('canvas'), place = LAND_SCENES[FERRY.name], sites = landSites, force = yardForce;
+  cv.width = 1180; cv.height = 380;
+  const sc = prov.scene = { name: FERRY.name, t0: 0, told: null };
+  M.tales = { ferry: { step: 1 } }; M.used = {};
+  try {
+    landSites = () => [];
+    for (const u of [0.2, 0.84]) {
+      yardForce = { u };
+      for (const t of [1, 10, 16, 22, 30]) {
+        drawPlace(cv, t, place.key);
+        const ground = placeSolid[place.key].map(b => b.slice(0, 4).join());
+        for (let y = 122; y < 190; y++) assert(ground.includes([y >= 166 && y < 178 ? 336 : ferryShore(y), y, 590, y + 1].join()));
+        for (const s of ['64,152,160,162', '266,165,269,170', '296,165,300,170', '306,183,335,189']) assert(ground.includes(s), s);
+        const spots = place.spots(place.facts()), box = spots.find(s => s.id === 'charax').box;
+        assert(box[0] === (u < 0.5 ? 277 : 140));
+      }
+    }
+    M.used[FERRY.name] = G.day;
+    drawPlace(cv, 31, place.key);
+    assert(sc.newsT === 31 && !ferryRuns(place.facts(), 31));
+  } finally { landSites = sites; yardForce = force; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
