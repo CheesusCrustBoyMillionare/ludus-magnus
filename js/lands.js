@@ -5781,7 +5781,7 @@ function ferryBell(R, age) {
 
 // The river narrows to a bend behind the meadows. The distant
 // trees, ruts and stones are still even when the reeds are moving.
-function ferryBanks(R, season, snow) {
+function ferryBanks(R, season) {
   const grass = ['#83a34e', '#a2a351', '#b0914e', '#838465'][season], dark = shade(grass, 0.82), pale = shade(grass, 1.16);
   const leaf = ['#4c753a', '#506831', '#986834', '#535b49'][season], shadeL = shade(leaf, 0.78);
   R(0, 122, 590, 68, grass);
@@ -5815,12 +5815,6 @@ function ferryBanks(R, season, snow) {
     R(x, py - r, 6, r * 2, '#bfa06b'); R(x, py - r + 1, 6, r * 2 - 3, '#c9ae7e');
     R(x, py - 2, 6, 1, '#b79769'); R(x, py + 2, 6, 1, '#b79769');
     R(x + 1, py - r + i * 7 % (2 * r), 2 + i % 3, 1, i % 2 ? '#987753' : '#e2c48f');
-  }
-  if (snow) {
-    for (let y = 122; y < 190; y += 2) {
-      R(0, y, ferryShore(y) - 3, 2, 'rgba(236,241,245,.74)');
-      R(ferryFar(y) + 2, y, 588 - ferryFar(y), 2, 'rgba(236,241,245,.74)');
-    }
   }
 }
 
@@ -6031,8 +6025,18 @@ PLACE_SCENES.land_ferry = { wild: true, draw(E) {
   const runs = ferryRuns(f, T), cm = ferryMan(f, T, runs, scn), newsU = scn && scn.newsT !== undefined ? T - scn.newsT : 99, bellU = scn && scn.bellT !== undefined ? T - scn.bellT : 99;
   const boat = ferryTrip(T, runs, scn);
   E.bare(() => {
-    if (sceneKeeps(E.ctx())) landKept(E, 'ferry-banks|' + E.season + '|' + snow, 94, 96, put => ferryBanks(put, E.season, snow));
-    else ferryBanks(R, E.season, snow);
+    if (sceneKeeps(E.ctx())) landKept(E, 'ferry-banks|' + E.season, 94, 96, put => ferryBanks(put, E.season));
+    else ferryBanks(R, E.season);
+    // What lies on the ground thaws a little at a time.
+    if (E.snow > 0.03) {
+      const ctx = E.ctx(), a = ctx.globalAlpha;
+      ctx.globalAlpha = a * 0.72 * E.snow;
+      for (let y = 122; y < 190; y += 2) {
+        R(0, y, ferryShore(y) - 3, 2, '#eef3f9');
+        R(ferryFar(y) + 2, y, 588 - ferryFar(y), 2, '#eef3f9');
+      }
+      ctx.globalAlpha = a;
+    }
   });
   ferryRiver(E);
   landAir(E, 122);
