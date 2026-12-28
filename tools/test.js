@@ -15739,6 +15739,84 @@ test('The bee garden: weather, the supper table and honey for wounds', () => dra
   } finally { scene.draw = draw; landSites = sites; yardForce = force; }
 }));
 
+test('The huts on stilts: three floors on oak piles, the ladder on the walk or down to the water', () => drawingGame()(function () {
+  const floors = [], feet = [], rungs = [], lamps = [];
+  const E = { T: 1, wx: {}, snow: 0, fire() {}, glow(x, y, r) { if (r === 17) lamps.push(x); },
+    R(x, y, w, h, c) {
+      if (w === 76 && h === 7) floors.push([x, y]);
+      if (h > 20 && w === 5 && y + h === 166) feet.push(x);
+      if (w === 13 && h === 1 && c === '#d79e5a' || w === 2 && h === 8 && c === '#bf8a54') rungs.push([x, y]);
+    }
+  };
+  STILT_HUTS.forEach(([x, y], i) => stiltHouse(E, x, y, i, false, true, false));
+  assert(floors.join() === '190,130,284,118,372,134' && lamps.join() === '230,324,412');
+  assert(feet.join() === '197,225,254,291,319,348,379,407,436');
+  stiltLadder(E.R, false);
+  assert(rungs.length === 7 && rungs.every(([x, y], i) => x === 262 && y === 135 + 4 * i));
+  rungs.length = 0; stiltLadder(E.R, true);
+  assert(rungs.length === 7 && rungs.every(([x, y], i) => x === 256 + 5 * i && y === 115));
+}));
+
+test('The huts on stilts: the cork follows the rod, each line ending at its own float', () => drawingGame()(function () {
+  for (const [x, y, d] of [[355, 119, -1], [369, 129, 1]]) {
+    const levels = new Set();
+    for (let i = 0; i < 90; i++) {
+      let line, cork;
+      stiltChild({ T: i / 15, R(a, b, w, h, c) {
+        if (c === 'rgba(255,243,198,.67)') line = [a, b + h];
+        if (c === '#d44524') cork = [a, b, w];
+      } }, x, y, d, '#6496ae', i !== 0, false);
+      if (!i) { assert(!line && !cork); continue; }
+      assert(line[0] >= cork[0] && line[0] < cork[0] + cork[2] && line[1] === cork[1]);
+      levels.add(cork[1]);
+    }
+    assert(levels.size >= 5);
+  }
+}));
+
+test('The huts on stilts: the bog man, the children fishing and their mother bringing smoked eel', () => drawingGame()(function () {
+  newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  const name = STILTS.name, M = wildMap(), sites = landSites, force = yardForce, scene = PLACE_SCENES.land_stilts, draw = scene.draw;
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  try {
+    landSites = () => [];
+    for (const end of ['', 'buried', 'torc', 'kept']) {
+      M.tales = { bog: { step: 1, done: end ? G.day : 0, end } }; M.used = {};
+      const shut = end === 'torc', buried = end === 'buried';
+      const sc = prov.scene = { name, t0: 0, told: null, look: '', hover: null };
+      const visit = (T, night, ice) => {
+        let lamps = 0, lines = 0, rungs = 0, boat = 0, trade = 0, sweep = 0;
+        scene.draw = E => draw({ ...E, season: ice ? 3 : 1,
+          P(x, y, d, o) {
+            if (o.item === 'broom') sweep++;
+            if (x === 259 && o.long && o.far) { boat++; if (o.far[0] < 0) trade++; }
+            E.P(x, y, d, o);
+          },
+          R(x, y, w, h, c) {
+            if (c === '#d44524' && w === 3) lines++;
+            if (x === 262 && c === '#d79e5a' && w === 13) rungs++;
+            E.R(x, y, w, h, c);
+          },
+          glow(x, y, r) { if (r === 17) lamps++; E.glow(x, y, r); }
+        });
+        yardForce = { u: night ? 0.82 : 0.35, weather: 'clear' };
+        drawPlace(cv, T, 'land_stilts');
+        assert(!sweep && lamps === (night && !shut ? 3 : 0) && rungs === (night || shut ? 0 : 7));
+        assert(lines === (end === 'kept' && !night && !ice ? 2 : 0));
+        assert(!!boat === (buried || !!M.used[name]), end + ' boat at ' + T);
+        assert(!!trade === (T > sc.eelT + 1), end + ' eel at ' + T);
+      };
+      visit(1, false, false); visit(2, true, false); visit(3, false, true);
+      const sale = landUseState(name);
+      assert(!!sale.u.off === shut && sale.cost === (buried ? 4 : 10));
+      if (shut) continue;
+      M.used[name] = G.day;
+      visit(5, false, false); visit(6, false, false); visit(6.1, false, false);
+      assert(sc.eelT === 5 && landUseState(name).wait === 1 && LAND_SCENES[name].walk.rest(stiltsFacts()) === STILTS_SEATS);
+    }
+  } finally { prov.scene = null; scene.draw = draw; landSites = sites; yardForce = force; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
