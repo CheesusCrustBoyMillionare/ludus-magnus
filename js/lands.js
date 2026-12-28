@@ -10936,48 +10936,408 @@ LAND_SCENES[WINEPRESS.name] = { key: 'land_press', facts: pressFacts,
     out.push(landWayOut());
     return out;
   } };
+// The house on the rise has the road to itself. The vines follow the fall of the ground
+// down to the wall, and the nearest row has grapes within reach of the pressing floor.
+const PRESS_TURF = ['#8daa55', '#aaab55', '#ba924c', '#988658'];
+const PRESS_LEAF = ['#588241', '#5b732d', '#a94c24', '#876947'];
+function pressFields(R, season, sun, snow) {
+  const white = c => landWhite({ snow }, c);
+  const turf = PRESS_TURF[season], straw = white(shade(turf, 1.18)), grass = white(turf);
+  const leaf = PRESS_LEAF[season], tip = white(shade(leaf, 1.34));
+  const ridge = x => 96 - Math.round(13 * Math.cos((x - 106) / 57) + 9 * Math.cos((x - 383) / 31));
+  for (let x = 0; x < 590; x += 3) {
+    const y = ridge(x), light = Math.sin((x - 106) / 57) * sun < 0;
+    R(x, y, 3, 166 - y, grass); R(x, y, 3, 2, straw);
+    if (light) R(x, y + 3, 3, 7, white(shade(turf, 1.08)));
+    for (let i = 0; i < 5; i++) {
+      const v = Math.round(y + (123 - y) * (i + 1) / 6);
+      R(x, v, 3, 1, white(shade(turf, 0.8)));
+      if (i % 2 === 0) R(x, v + 1, 3, 1, straw);
+    }
+  }
+  const pine = ['#283e2b', '#465d35', white('#788348')], olive = ['#455139', '#73804a', white('#a5ac69')];
+  for (const [x, h] of [[16, 46], [64, 33], [76, 45], [153, 30], [163, 41], [208, 25], [403, 32], [411, 22], [485, 41], [500, 54], [512, 35], [577, 37]]) {
+    landTree(R, x, ridge(x) + 5, h, pine, sun, 0, { trunk: 0.19, wide: 0.11, round: 0.64 });
+  }
+  // The tiled roof and the dark door of the wine house.
+  const house = (x, y, w, h) => {
+    R(x, y - h, w, h, '#dfba83'); R(x + w - 11, y - h, 11, h, '#a17751');
+    R(x, y - h + 2, w, 2, '#956039'); R(x, y - 2, w, 2, '#ae8c61');
+    for (let i = 0; i < 8; i++) {
+      R(x + 5 - i, y - h - 6 + i, w - 10 + 2 * i, 1, i % 3 ? '#b5502b' : '#d4723d');
+    }
+    R(x + 4, y - h - 7, w - 8, 2, white('#ed9a57'));
+    R(x - 3, y - h + 1, w + 6, 1, white('#f0af66'));
+    for (let u = x + 4; u < x + w - 10; u += 10) {
+      R(u, y - h + 5, 4, 5, '#543829'); R(u, y - h + 5, 1, 5, '#906039');
+      R(u - 1, y - h + 10, 6, 1, '#f0d7a3');
+    }
+  };
+  house(121, 91, 29, 26); house(87, 92, 48, 17);
+  R(103, 82, 9, 10, '#513328'); R(105, 80, 5, 2, '#513328'); R(110, 82, 2, 9, '#79472b');
+  for (let y = 92; y < 130; y++) {
+    const x = Math.round(107 + (y - 92) * 1.65 + Math.sin((y - 92) * 0.19) * 17), w = 5 + Math.round((y - 92) * 0.41);
+    R(x, y, w, 1, white('#dec28a')); R(x + w, y, 2, 1, '#9e854e');
+  }
+  // The rows across the valley fan out towards us.
+  for (let i = -5; i < 23; i++) {
+    for (let j = 0; j < 16; j++) {
+      const y = 95 + j * 2, x = Math.round(380 + (i - 9.4) * (11 + j * 1.47));
+      if (x < 2 || x > 590 || y < ridge(x) + 3 || (x < 175 && y < 109)) continue;
+      const w = 3 + (j >> 2);
+      R(x, y, w + 3, 3, white(shade(turf, 0.78)));
+      R(x, y - 1, w, 3, season === 3 ? '#87684e' : leaf);
+      R(x + 1, y - 1, w - 1, 1, tip);
+    }
+  }
+  for (const [x, y, h] of [[40, 119, 50], [175, 117, 25], [211, 119, 38], [444, 117, 36], [555, 122, 61]]) {
+    landTree(R, x, y, h, olive, sun, 0, { trunk: 0.49, wide: 0.48, round: 0.41, bare: season === 3 });
+  }
+}
+// Snow lies on the ground under the trellises. Only the tops of the posts and canes take it.
+function pressRows(R, season, snow) {
+  const H = (i, k) => wildHash(i, k, 6513), white = c => landWhite({ snow }, c);
+  const turf = PRESS_TURF[season], leaf = PRESS_LEAF[season], shadow = shade(leaf, 0.68), tip = white(shade(leaf, 1.34));
+  for (let x = 0; x < 590; x += 12) {
+    const y = 119 + Math.round(Math.cos(x / 59) * 3);
+    R(x, y, 12, 10, '#8d7754'); R(x, y + 1, 11, 5, '#bea57a'); R(x, y, 12, 2, white('#e2ca99'));
+    R(x + 4, y + 6, 8, 2, '#a8956d');
+  }
+  for (const [y, step] of [[139, 16], [153, 28]]) {
+    const near = y === 153, top = y - (near ? 19 : 12);
+    R(0, top + 3, 590, 1, '#61432a');
+    for (let x = near ? 7 : 1; x < 590; x += step) {
+      const up = top - Math.round(3 * H(x, y));
+      R(x - 5, y - 1, step - 2, 2, white(shade(turf, 0.8)));
+      R(x, up - 2, near ? 3 : 2, y - up + 2, '#674026'); R(x, up, 1, y - up, '#b77e47');
+      R(x, up - 2, 3, 1, white('#f3be70'));
+      for (let i = 0; i < step; i += 2) {
+        const a = top + 2 + Math.round(2 * Math.sin((x + i) * 0.25 + y) + 0.9 * Math.cos((x + i) * 0.14));
+        R(x + i, a, 2, 2, '#533721');
+        if (i % 8 === 0) { R(x + i, a - 4, 1, 5, '#755038'); R(x + i + 1, a - 5, 2, 2, '#755038'); }
+        if (season === 3) { R(x + i, a, 2, 1, white('#987047')); continue; }
+        const h = 4 + Math.floor(H(x + i, y) * (near ? 8 : 3));
+        R(x + i, a - 3, 3, h, shadow); R(x + i, a - 4, 3, h - 2, leaf);
+        R(x + i, a - 4, 2, 2, i % 6 ? tip : '#d4b252');
+        if (season === 0 && i % 8 === 0) R(x + i, a + 1, 1, 2, '#f1e1a3');
+      }
+      if (season === 1 || season === 2) {
+        if (near) {
+          pressGrapes(R, x + 6, top + 4, false);
+          if (H(x, 64) > 0.25) pressGrapes(R, x + 17, top + 1 + Math.round(H(x, 21) * 4), H(x, y) > 0.67);
+        } else R(x + 5, top + 3, 3, 3, '#56375a');
+      }
+    }
+  }
+}
+function pressGrapes(R, x, y, pale) {
+  const c = pale ? ['#756332', '#bda543', '#f7dd76'] : ['#452238', '#7d4166', '#d78cac'];
+  R(x, y - 2, 1, 3, '#614329');
+  for (const [u, v] of [[-3, 0], [0, -1], [2, 1], [-2, 2], [1, 3], [-1, 5]]) {
+    R(x + u, y + v, 3, 3, c[0]); R(x + u, y + v, 2, 2, c[1]); R(x + u, y + v, 1, 1, c[2]);
+  }
+}
+// Four turns of the oak screw bring the head down sixteen dots. The bar, the thread,
+// the pressure on the wicker and the run of juice all follow the same turn of it.
+function pressTurn(T, work) {
+  const depth = work ? 0.5 - 0.5 * Math.cos(T * Math.PI / 6) : 0, turns = depth * 4;
+  return { depth, turns, head: 109 + Math.round(16 * depth), run: work && depth > 0.12 };
+}
+function pressFrame(E) {
+  const { R } = E, iron = '#44332b', dark = '#4a281a', oak = '#8e4c27', light = '#c47a38';
+  const band = (x, y, w) => {
+    R(x, y, w, 5, iron); R(x, y + 1, w, 2, '#765948'); R(x + 1, y, w - 2, 1, '#ad8868');
+    for (const u of [x + 2, x + w - 4]) { R(u, y + 1, 2, 3, '#39291f'); R(u, y + 1, 1, 1, '#e6bd79'); }
+  };
+  for (const x of [238, 352]) {
+    const d = x === 238 ? 1 : -1, u = x + 6;
+    landLimb(R, u, 102, u + 28 * d, 74, 8, 8, oak, dark, light);
+    R(x, 59, 12, 107, dark); R(x + 1, 59, 8, 103, oak); R(x + 1, 59, 2, 105, light);
+    R(x + 4, 80, 1, 51, '#6d3921'); R(x + 7, 108, 1, 31, '#aa642e');
+    R(x + 3, 117, 3, 4, '#623019'); R(x + 3, 118, 2, 2, light);
+    R(x + 1, 60, 10, 2, landWhite(E, '#ecae62'));
+    band(x - 1, 82, 14); band(x - 1, 98, 14); band(x, 149, 12);
+    R(x, 157, 12, 9, '#654b3c'); R(x, 157, 12, 2, '#d4b186'); R(x + 1, 159, 9, 5, '#a1805d');
+  }
+  // The crosshead and the mortises for the uprights.
+  R(227, 65, 148, 16, dark); R(228, 66, 146, 12, oak);
+  R(228, 66, 146, 3, light); R(228, 65, 146, 1, landWhite(E, '#efb66a'));
+  for (let i = 0; i < 14; i++) {
+    const x = 230 + i * 10;
+    R(x, 71 + i % 4, 12, 1, i % 3 ? '#ab5e2b' : '#683619');
+    R(x + 3, 77, 6, 1, light);
+  }
+  for (const x of [238, 352]) {
+    R(x, 64, 12, 18, iron); R(x + 1, 64, 8, 17, '#795440'); R(x + 1, 64, 1, 16, '#bc8554');
+    R(x + 2, 68, 8, 9, dark); R(x + 3, 69, 6, 6, light); R(x + 4, 70, 5, 5, '#934922');
+    R(x + 4, 72, 3, 1, '#de9751');
+  }
+  R(286, 62, 30, 22, dark); R(287, 65, 28, 16, '#97552e');
+  R(291, 69, 20, 9, '#653723'); R(293, 70, 16, 6, '#7f4425');
+  // A bunch of grapes cut in the head of the frame.
+  R(296, 68, 4, 2, '#c08537'); R(302, 68, 4, 2, '#e2b354'); R(300, 67, 2, 4, '#e7ba6c');
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 3 - j; i++) {
+    const u = 297 + i * 3 + Math.round(j * 1.5), v = 71 + j * 2;
+    R(u, v, 2, 2, '#e19b45'); R(u, v, 1, 1, '#ffe1a5');
+  }
+  band(285, 61, 32); band(285, 79, 32);
+  for (const x of [276, 324]) {
+    R(x - 2, 79, 6, 5, '#553322'); R(x - 1, 80, 4, 3, '#c98d54');
+    R(x, 83, 2, 47, '#744025');
+    for (let y = 83; y < 129; y += 3) R(x, y, 1, 2, '#d7a564');
+    R(x - 1, 127, 4, 3, '#6c3920');
+  }
+}
+// The bar looks shorter as the end swings towards us. The back half disappears behind the nut.
+function pressScrew(R, turn) {
+  const { head, turns } = turn, a = Math.PI * 2 * turns + 0.32, dark = '#44231b';
+  const top = head - 77;
+  const thread = (x, y, h) => {
+    R(x, y, 12, h, dark); R(x + 1, y, 8, h, '#9d5b29'); R(x + 2, y, 3, h, '#d89444');
+    for (let i = (top - y + 60) % 4; i < h - 3; i += 4) {
+      for (let j = 0; j < 4; j++) {
+        R(x + j * 3, y + i + 3 - j, 3, 1, dark);
+        R(x + j * 3, y + i + 2 - j, 3, 1, j === 3 ? '#a86b35' : '#efb463');
+      }
+    }
+  };
+  thread(295, top, 61 - top); thread(295, 84, head - 84);
+  R(293, top - 4, 16, 6, dark); R(294, top - 4, 14, 4, '#9d5428'); R(294, top - 4, 14, 1, '#e8aa5d');
+  const end = d => {
+    const x = 301 + Math.round(d * Math.cos(a) * 39), y = 95 + Math.round(d * Math.sin(a) * 7);
+    landLimb(R, 301, 95, x, y, 4, 4, '#995129', '#432315', '#edaa57');
+    R(x - 2, y - 3, 5, 7, '#563221'); R(x - 1, y - 2, 3, 4, '#b7682e'); R(x - 1, y - 2, 3, 1, '#edb465');
+  };
+  const near = Math.sin(a) < 0 ? -1 : 1;
+  end(-near);
+  R(291, 89, 20, 12, dark); R(292, 90, 18, 9, '#814123');
+  R(292, 90, 16, 2, '#cb8045'); R(293, 98, 16, 2, '#452e27');
+  end(near);
+  R(293, head - 4, 16, 5, '#473330'); R(295, head - 3, 7, 2, '#ab7850');
+  R(285, head, 32, 7, dark); R(286, head, 30, 4, '#a46232'); R(286, head, 30, 1, '#efb764');
+  for (const x of [289, 309]) { R(x, head, 4, 6, '#4c3b31'); R(x + 1, head + 2, 1, 1, '#e4b675'); }
+  // The plunger slides inside the fixed hoops. The wicker stays put as the head rises.
+  R(292, head + 6, 18, 5, '#482716'); R(294, head + 6, 10, 5, '#a9612e');
+  R(295, head + 6, 2, 5, '#d59249');
+  R(287, head + 9, 28, 5, dark); R(288, head + 10, 26, 2, '#995428');
+  R(285, 127, 32, 14, '#583221');
+  for (let x = 286; x < 316; x += 4) {
+    R(x, 127, 3, 14, '#a35b2c'); R(x, 127, 1, 14, '#dc9144');
+    for (let y = 129; y < 139; y += 3) R(x, y, 3, 1, '#713d22');
+  }
+  for (const y of [127, 136]) { R(284, y, 34, 3, '#4e3329'); R(285, y, 32, 1, '#a3754f'); }
+  R(295, 135, 3, 6, '#8c3047'); R(306, 137, 2, 4, '#812b42');
+}
+// The men stand in the vat, each with a hand on a rope. As one foot goes down a little of
+// the must jumps clear of the rim. Nobody treads after dark or in winter.
+function pressTread(E, night) {
+  const { T, R } = E;
+  landFaint(E, landBy(night, 0.5), () => {
+    for (let i = 0; i < 2; i++) {
+      const a = T * 4.2 + i * Math.PI, up = Math.round(2 + 2 * Math.cos(a)), x = 269 + i * 63;
+      E.P(x, 152 - up, i ? -1 : 1, {
+        staff: 1, aloft: true, behind: true, moving: true, walk: a / 2, hand: [7, -32 + up], far: [7, -26 + up],
+        tunic: i ? '#b76b3c' : '#d7b779', skin: TOWN_SKINS[i + 1], hair: i ? '#65412c' : '#38251c',
+        on: (P, A) => {
+          P(-4, -20, 9, 8, '#8e3c46'); A(-4, -20, 9, 2, '#c3654b'); A(-4, -18, 2, 6, '#65283d');
+          A(2, -17, 1, 4, '#b54a50'); A(0, -14, 1, 1, '#e28362');
+        }
+      });
+    }
+    R(256, 137, 88, 6, '#792343');
+    for (let i = 0; i < 2; i++) {
+      const x = 269 + i * 63, u = (T * 4.2 / (Math.PI * 2) + i * 0.5 + 0.5) % 1;
+      for (let j = 0; j < 4; j++) {
+        const w = Math.round(3 + 9 * u), y = 138 + j % 3;
+        R(x - w + j, y, w + 3, 1, j % 2 ? '#c55a64' : '#a23756');
+      }
+      if (u > 0.46) continue;
+      const p = u / 0.46;
+      for (let j = 0; j < 4; j++) {
+        const dx = (j % 2 ? 1 : -1) * (5 + Math.round((4 + j) * p)), dy = Math.round(4 * p * (1 - p) * (4 + j));
+        R(x + dx, 137 - dy, 2, 2, '#9b284e'); R(x + dx, 137 - dy, 1, 1, '#ee8a88');
+      }
+    }
+  });
+}
+function pressVat(R) {
+  const stone = ['#c0a27f', '#cfb191', '#c6ab89', '#d7bb98'];
+  R(250, 142, 100, 24, '#604334'); R(251, 144, 98, 19, '#7e604d');
+  for (let i = 0; i < 2; i++) {
+    const y = 146 + i * 8;
+    for (let x = 252 - i * 9; x < 348; x += 19) {
+      const u = Math.max(252, x), w = Math.min(x + 18, 348) - u, c = stone[(Math.floor((x - 240) / 19) + i * 3) % 4];
+      R(u, y, w, 7, c); R(u, y, w, 1, '#efcd9f'); R(u, y + 6, w, 1, '#a38062');
+      R(u + w - 2, y + 1, 2, 5, '#b48e6b'); R(u + 2, y + 4, 3, 1, '#d8b993');
+    }
+  }
+  R(252, 163, 96, 2, '#ac8a68'); R(337, 146, 13, 18, 'rgba(48,17,19,.2)');
+  R(249, 141, 102, 5, '#896449'); R(249, 141, 102, 2, '#f3d6a7'); R(249, 143, 102, 1, '#c3a17e');
+  for (let i = 0; i < 7; i++) R(253 + i * 15, 141, 1, 4, '#76533e');
+  for (const [x, h] of [[257, 6], [260, 12], [276, 4], [307, 5], [325, 7], [329, 11], [340, 4]]) {
+    R(x, 141, 2, h, '#a14e4d'); R(x - 1, 141, 4, 2, '#8a3444');
+  }
+}
+// An open lip in the stone brings the juice over the mouth of the jar.
+function pressSpout(R, T, turn) {
+  R(344, 145, 8, 9, '#713a2e'); R(345, 146, 6, 5, '#392326');
+  R(347, 149, 17, 4, '#84614a'); R(347, 149, 17, 2, '#eac492'); R(347, 149, 17, 1, '#942445');
+  R(358, 159, 12, 7, '#79331c'); R(359, 158, 9, 7, '#c65b2d'); R(360, 159, 2, 4, '#f39853');
+  R(360, 156, 8, 3, '#8b3f25'); R(359, 156, 10, 2, '#e18646'); R(361, 156, 6, 1, '#661d34');
+  if (turn.run) {
+    const w = turn.depth > 0.65 ? 2 : 1;
+    R(363, 149, w, 8, '#8a193e'); R(363, 150 + Math.floor(T * 11) % 5, 1, 2, '#e95068');
+    R(362, 156, 4, 1, '#c74961');
+  }
+}
+function pressLamp(E) {
+  const { R, T } = E;
+  R(364, 91, 12, 3, '#5b351d'); R(364, 91, 12, 1, '#bd7743');
+  R(372, 94, 1, 7, '#46372f'); R(370, 99, 5, 2, '#44332a');
+  R(368, 101, 9, 11, '#422c24'); R(369, 102, 7, 8, '#f4912b');
+  R(370, 103, 5, 6, '#ffd566'); R(371, 104, 3, 5, '#fff6bc');
+  R(367, 100, 11, 2, '#6f4633'); R(367, 110, 11, 2, '#5b3829');
+  E.glow(372, 106, 24 + Math.sin(T * 6) * 2);
+}
+// A few willow rods come up above the weave to take the handle. The basket by the vat
+// has been emptied already.
+function pressBaskets(E, work) {
+  const { R } = E;
+  for (const x of [176, 200, 222]) {
+    E.stands(165);
+    R(x - 2, 164, 22, 2, 'rgba(50,30,15,.25)');
+    R(x + 3, 143, 12, 2, '#975630'); R(x + 2, 145, 2, 9, '#7a4223'); R(x + 14, 145, 2, 9, '#7a4223');
+    R(x, 151, 18, 13, '#69351a'); R(x + 1, 151, 16, 3, '#4e281a');
+    if (work && x !== 222) {
+      for (let i = 0; i < 3; i++) pressGrapes(R, x + 4 + i * 5, 148 - i % 2 * 3, x === 200 && i === 1);
+      R(x + 11, 145, 5, 2, '#517030'); R(x + 13, 144, 4, 1, '#abb040');
+    }
+    R(x - 1, 152, 20, 2, '#e4a750'); R(x + 1, 164, 16, 1, '#61351a');
+    for (let j = 0; j < 5; j++) {
+      R(x + 1, 154 + j * 2, 15, 1, '#a9672c');
+      for (let i = 0; i < 4; i++) R(x + 1 + i * 4 + j % 2, 154 + j * 2, 2, 2, i === 3 ? '#8f4e20' : '#d9943d');
+    }
+    E.stands();
+  }
+}
+function pressStore(E) {
+  const { R } = E;
+  for (const x of [434, 462]) {
+    landCast(E, x, 166, 22, 28);
+    E.stands(166, { deep: 6 });
+    R(x + 1, 138, 20, 28, '#4d2f20'); R(x, 141, 22, 23, '#64381f');
+    R(x, 163, 22, 2, '#40281b');
+    for (let i = 0; i < 5; i++) {
+      const u = x + 1 + i * 4;
+      R(u, 141, 3, 23, ['#a76530', '#c0803a', '#a5612b', '#814620', '#6a361c'][i]);
+      R(u, 145 + i % 3, 1, 9 + i, i < 3 ? '#d48742' : '#93512b');
+    }
+    for (const y of [142, 153, 161]) {
+      R(x, y, 22, 3, '#352727'); R(x + 1, y, 18, 1, '#9c7a58');
+      R(x + 5, y, 4, 1, '#efbb7d'); R(x + 14, y + 1, 1, 1, '#b58d61');
+    }
+    R(x + 2, 138, 18, 3, '#c78042'); R(x + 3, 138, 16, 1, landWhite(E, '#ecaa5a'));
+    R(x + 8, 148, 5, 4, '#4a291a'); R(x + 9, 148, 3, 3, '#c0783e'); R(x + 9, 148, 3, 1, '#f4bb76');
+    E.stands();
+  }
+  E.stands(166);
+  R(496, 163, 10, 3, '#613622'); R(497, 161, 8, 3, '#b95329');
+  landBlob(R, 501, 153, 7, 9, '#7e331e'); landBlob(R, 500, 153, 5, 9, '#c4602d');
+  R(498, 137, 6, 10, '#8b3a22'); R(498, 138, 3, 8, '#de7b3c');
+  R(497, 135, 8, 3, '#76331e'); R(497, 135, 8, 1, '#ed994b');
+  for (const x of [493, 505]) {
+    R(x, 140, 4, 2, '#994826'); R(x === 493 ? x : x + 2, 141, 2, 9, '#a34820');
+    R(x + 1, 140, 2, 1, '#f3994c');
+  }
+  R(496, 148, 2, 8, '#ed8c45'); R(494, 150, 14, 2, '#57291c'); R(494, 155, 14, 1, '#57291c');
+  for (let x = 495; x < 508; x += 3) R(x, 152, 2, 2, '#f0aa58');
+  E.stands();
+}
+function pressFloor(E) {
+  const { R } = E;
+  R(0, 122, 590, 33, PRESS_TURF[E.season]);
+  R(0, 155, 590, 35, '#b59a70'); landFringe(E, 155, '#977340', 5);
+  for (let i = 0; i < 4; i++) {
+    const y = 155 + i * 9;
+    for (let x = 138 + i % 2 * 16; x < 505; x += 36) {
+      const k = wildHash(x, i, 381);
+      if (k < 0.23 && (x < 216 || x > 380)) continue;
+      R(x, y, 35, 8, k < 0.45 ? '#cab48f' : '#d5be99');
+      R(x, y, 34, 1, '#e4d0aa'); R(x + 2, y + 6, 17, 1, '#bfaa87');
+    }
+  }
+  for (let i = 0; i < 110; i++) {
+    const x = (i * 97 + 13) % 584, y = 157 + Math.round(wildHash(i, 8, 20) * 31);
+    R(x, y, 2 + i % 5, 1, i % 3 ? '#aa8e63' : '#e8c58a');
+  }
+  landBlob(R, 300, 166, 104, 6, 'rgba(111,27,45,.21)');
+  for (let i = 0; i < 19; i++) {
+    const x = 204 + i * 37 % 164, y = 166 + i * 13 % 16;
+    R(x, y, 3 + i % 3 * 2, 1, i % 2 ? '#994458' : '#7f3c53'); R(x + 4, y + 1, 2, 1, '#b46964');
+  }
+  E.wet(122); landSnow(E, 122, 68); landFoot(E, 155);
+}
+// The bees come in a line from the far hill. A few settle on the must where the sieve goes in.
+function pressBees(E, open) {
+  const { T, R } = E;
+  landBees(E, T, 300, 130, 56, 12, open ? 34 : 14);
+  landBees(E, T, 366, 152, 12, 8, open ? 8 : 3);
+  E.air(() => {
+    for (let i = 0; i < (open ? 9 : 3); i++) {
+      const u = (T * 0.16 + i * 0.11) % 1;
+      const x = 514 - Math.round(183 * u), y = 87 + Math.round(44 * u + Math.sin(T * 5 + i * 3) * 2);
+      R(x, y, u < 0.5 ? 1 : 2, 1, '#46251b');
+      if (u < 0.5) continue;
+      R(x + 1, y, 1, 1, '#f0af20');
+      if ((Math.floor(T * 18) + i) % 2) R(x, y - 1, 2, 1, '#ffecba');
+    }
+    if (open) for (let i = 0; i < 9; i++) R(260 + i * 10 + (i % 2) * 3, 139, 1, 1, '#ffbf32');
+  });
+}
+// The sieve goes out over the lip and comes back with a bee. He takes the handle with him
+// when he goes, so its end stays in his hand all the way to the edge of the picture.
+function pressBoy(E, night) {
+  const { T } = E, go = landGo(E, night, 0.49, 232), x = Math.round(232 - 268 * go.k);
+  const dip = go.k ? 0 : 0.5 + 0.5 * Math.sin(T * 2.5), y = Math.round(-37 + dip * 9), reach = go.k ? 12 : 22 + Math.round(dip * 5);
+  E.P(x, 167, go.k && go.out ? -1 : 1, {
+    staff: 1, tunic: '#d4b678', skin: '#c9966c', hair: '#2a1c14', moving: !!go.k, walk: T * 6,
+    hand: [7, -27], held: { to: [reach, y], c: '#c0873f' },
+    on: (P, A) => {
+      P(reach, y - 1, 8, 3, '#a86631'); A(reach, y - 1, 8, 1, '#ecc67b');
+      P(reach + 1, y + 2, 6, 2, '#ce9e5a'); A(reach + 1, y + 3, 6, 1, '#8d4e2c');
+      if (!go.k && dip < 0.5) { P(reach + 3, y - 3, 2, 2, '#4d271a'); A(reach + 4, y - 3, 1, 1, '#f7c754'); }
+    }
+  });
+}
 PLACE_SCENES.land_press = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = pressFacts(), SE = E.season, night = sky.night;
-  const grass = ['#7fa84a', '#8aa048', '#8f8a46', '#7d7e5a'][SE], stone = '#b8ab94', stoneL = '#d8cdb6', stoneD = '#8f8676', must = '#7a2a4a', mustL = '#9a3a5a', wood = '#6b4f2c', woodL = '#94703f', woodD = '#5a4326', leaf = SE === 3 ? '#7a6a4a' : SE === 2 ? '#8a8a3a' : '#557a36';
-  const { scn, me, nearTo } = landHere(WINEPRESS.name);
+  const { R, T, sky, wx, season: SE, snow } = E, f = pressFacts(), night = sky.night, sun = sceneSun;
+  const { me, nearTo } = landHere(WINEPRESS.name);
   const work = night < 0.5 && SE !== 3, home = !(f.supper && night > 0.3), bees = night < 0.55 && SE !== 3 && !(wx.rain > 0.3);
-  // ---- the vines it serves, behind: row on row ----
-  R(0, 122, 590, 68, grass);
-  const snowy = E.snow > 0.03, vines = () => { for (let r = 0; r < 4; r++) { const ry = 126 + r * 8, k = 1 + r * 0.25; R(0, ry + 5, 590, 1, 'rgba(60,50,20,.22)'); for (let x = -6 + r * 5; x < 590; x += Math.round(15 * k)) { if (r > 1 && x > 226 && x < 372) continue; R(x, ry - 4, 1, 9, wood); R(x - 4, ry - 6, 9, 5, leaf); R(x - 4, ry - 6, 9, 1, snowy ? '#eef3f9' : shade(leaf, 1.25)); if (SE === 1 || SE === 2) { R(x - 2, ry - 2, 2, 3, '#6a3a7a'); R(x + 2, ry - 3, 2, 3, '#5a2a6a'); } } } };
-  if (!snowy) vines();      // (when snow lies they are painted after it, standing out of it, each with snow along its top: or the snow would lie over them as over the ground)
-  landBlob(R, 300, 166, 130, 5, 'rgba(120,60,90,.2)');                                                                                                        // the ground stained with it
-  landAir(E, 122, { to: 166 });
-  E.wet(122);
-  landSnow(E, 122, 68);
-  if (snowy) vines();
-  // ---- baskets of grapes waiting ----
-  for (const [bx, full] of [[176, 1], [200, 1], [222, 0]]) { E.stands(165); R(bx, 152, 18, 13, '#a8834a'); R(bx, 152, 18, 2, '#c9a763'); for (let q = 0; q < 4; q++) R(bx + 2 + q * 4, 154, 1, 11, '#8a6a34'); R(bx, 158, 18, 1, '#8a6a34'); if (full && work) { landBlob(R, bx + 9, 150, 8, 3, '#5a2a4a'); for (let q = 0; q < 5; q++) R(bx + 3 + q * 3, 148 + (q % 2), 2, 2, '#7a3a6a'); } R(bx - 1, 165, 21, 1, 'rgba(0,0,0,.2)'); }
-  // ---- the vat, and the press over it ----
-  const VX = 250, VW = 100;
-  E.stands(166, { deep: 10 });      // (the vat goes back as far as the ground does, between the posts of the press: it is all one thing)
-  R(VX - 4, 165, VW + 12, 2, 'rgba(0,0,0,.22)');
-  R(238, 76, 8, 90, wood); R(238, 76, 3, 90, '#8a6a3a'); R(356, 76, 8, 90, woodD); R(356, 76, 2, 90, wood);                                                       // the frame
-  R(228, 72, 146, 9, woodL); R(228, 72, 146, 2, '#b08a52'); R(228, 80, 146, 1, woodD); for (const px of [240, 358]) { R(px, 74, 4, 4, woodD); }
-  if (night > 0.4) { R(364, 98, 8, 1, woodD); R(370, 99, 1, 4, '#3a3f48'); R(367, 103, 6, 7, '#f5c04a'); R(367, 103, 6, 1, '#3a3f48'); R(367, 103 + 6, 6, 1, '#3a3f48'); E.fire(370, 106, 26); }      // (and, after dark, a lantern hung on it)
-  // the men treading, behind the front of the vat
-  if (work) landFaint(E, landBy(night, 0.5), () => { for (let q = 0; q < 2; q++) { const st = (Math.sin(T * 4 + q * Math.PI) > 0) ? 3 : 0, tx = VX + 30 + q * 38; E.P(tx, 158 - st, q ? -1 : 1, { tunic: q ? '#6a5a3a' : '#8a6a4a', skin: TOWN_SKINS[q + 1], hair: '#2a1c14', hand: [4, -30] }); } });
-  R(VX, 138, VW, 28, stone); R(VX, 138, VW, 2, stoneL); R(VX + VW - 10, 140, 10, 26, 'rgba(0,0,0,.14)'); for (let q = 14; q < VW; q += 16) R(VX + q, 140, 1, 26, '#9a8f7a'); R(VX, 152, VW, 1, '#9a8f7a'); R(VX, 164, VW, 2, stoneD);      // the stones of the vat
-  R(VX + 6, 138, VW - 12, 3, must); R(VX + 6, 138, VW - 12, 1, mustL); if (work) for (let q = 0; q < 4; q++) { const u = (T * 0.8 + q * 0.25) % 1; R(VX + 20 + q * 20 + Math.round(Math.sin(q) * 6), 136 - Math.round(u * 5), 2, 2, mustL); }      // the must in it
-  // the thread of the screw, the head it bears on, and the bar it is turned by
-  R(297, 81, 8, 48, woodL); R(297, 81, 2, 48, '#b08a52'); for (let q = 0; q < 11; q++) R(296, 84 + q * 4, 10, 1, woodD); R(280, 127, 42, 5, wood); R(280, 127, 42, 1, woodL); { const a = work ? Math.sin(T * 0.6) * 20 : 8; R(Math.round(301 - 26 + a * 0.2), 104, 52, 2, woodD); R(Math.round(301 - 27 + a * 0.2), 102, 3, 6, woodD); }
-  // where it runs out: the spout, and the jar under it
-  R(VX + VW, 156, 8, 2, stoneD); R(360, 160, 10, 6, '#b8703c'); R(361, 158, 8, 2, '#d08a54'); if (work) { const u = (T * 2) % 1; R(357, 158 + Math.round(u * 3), 1, 3, must); R(362, 159, 6, 1, mustL); } else R(362, 159, 6, 1, must);
-  // ---- the barrels, and a tall jar ----
-  for (const bx of [434, 462]) { E.stands(166, { deep: 6 }); R(bx - 1, 165, 24, 2, 'rgba(0,0,0,.2)'); R(bx, 140, 22, 26, '#7a5a34'); R(bx, 140, 4, 26, woodL); R(bx + 17, 140, 5, 26, '#5e4426'); for (const hy of [144, 152, 161]) R(bx, hy, 22, 2, '#3a2a1c'); R(bx + 1, 138, 20, 2, woodL); R(bx + 10, 154, 2, 2, '#2a1c14'); }
-  E.stands(166); R(496, 146, 10, 20, '#b8703c'); R(496, 146, 2, 20, '#d08a54'); R(498, 138, 6, 8, '#b8703c'); R(497, 136, 8, 2, '#8a5028'); R(494, 142, 2, 8, '#8a5028'); R(506, 142, 2, 8, '#8a5028'); E.stands();
-  // ---- the bees ----
-  if (bees) landFaint(E, landBy(night, 0.55), () => { { landBees(E, T, 300, 130, 56, 12, f.open ? 34 : 14); landBees(E, T, 366, 152, 12, 8, f.open ? 8 : 3); if (f.open) for (let q = 0; q < 9; q++) R(VX + 10 + q * 10 + (q % 2) * 3, 139, 1, 1, '#e8c040'); } });
-  // ---- the pressing floor ----
-  R(0, 166, 590, 24, '#b8a47a'); landFringe(E, 166, '#9c8a62', 5); for (let i = 0; i < 130; i++) R((i * 97 + 13) % 588, 169 + Math.round(wildHash(i, 8, 20) * 19), 3, 1, i % 3 ? '#9c8a62' : '#cdb98e');
-  for (let i = 0; i < 16; i++) R(230 + (i * 37) % 150, 168 + (i * 13) % 14, 4 + (i % 3) * 2, 1, i % 2 ? must : '#5a2a4a');                                             // (and what has been spilt on it)
-  landFoot(E, 166);
-  E.wetOn(166);
-  if (E.snow > 0.03) { landSnow(E, 166, 24); ctx.globalAlpha = 0.72 * E.snow; R(228, 70, 146, 3, '#eef3f9'); ctx.globalAlpha = 1; }
+  const keep = sceneKeeps(E.ctx()), key = [SE, sun, snow > 0.03 ? Math.round(snow * 72) : 0].join('|');
+  const fields = brush => pressFields(brush, SE, sun, snow), rows = brush => pressRows(brush, SE, snow);
+  if (keep) landKept(E, 'press-fields|' + key, 20, 146, fields);
+  else E.bare(() => fields(R));
+  E.bare(() => pressFloor(E));
+  if (keep) landKept(E, 'press-rows|' + key, 110, 46, rows);
+  else E.bare(() => rows(R));
+  landAir(E, 103, { to: 155, far: 20 });
+  landCast(E, 238, 166, 12, 99); landCast(E, 352, 166, 12, 99);
+  landCast(E, 250, 166, 100, 29);
+  pressBaskets(E, work);
+  // Both posts and the vat stand on the same footing. The men are behind its front edge.
+  E.stands(166, { deep: 10 });
+  pressFrame(E);
+  if (night > 0.4) pressLamp(E);
+  R(250, 132, 100, 14, '#85644b'); R(250, 132, 100, 3, landWhite(E, '#efd4a3'));
+  R(254, 134, 92, 9, '#59223a'); R(256, 136, 88, 5, '#8d294a');
+  if (work) pressTread(E, night);
+  const turn = pressTurn(T, work);
+  pressScrew(R, turn);
+  pressVat(R);
+  pressSpout(R, T, turn);
+  E.stands();
+  pressStore(E);
+  if (bees) landFaint(E, landBy(night, 0.55), () => pressBees(E, f.open));
   // ---- whoever is here ----
   const people = [];
   // Sergius: counting bees, and swatting; or in a clean tunic, and pleased with himself
@@ -10985,15 +11345,23 @@ PLACE_SCENES.land_press = { wild: true, draw(E) {
     E.P(hx, 168, d, { staff: 1, tunic: clean ? '#f4f0e4' : '#8a5a6a', skin: '#c9966c', hair: '#3a2a1c', moving: !!go.k, walk: T * 6, hand: swat ? [5, -40] : clean && SE !== 3 ? [3, -21] : undefined, on: (P, A) => { if (!clean) { P(-4, -18, 9, 11, '#6a3a5a'); A(-4, -18, 9, 1, '#8a4a6a'); A(-4, -17, 2, 10, '#552e48'); } if (swat) { P(4, -44, 5, 4, '#e8dcc0'); A(4, -44, 5, 1, '#f8f0dc'); } else if (clean && SE !== 3) { P(5, -25, 1, 5, '#5a8a46'); P(4, -27, 3, 3, '#e8a0c0'); A(5, -26, 1, 1, '#f6d4e4'); } } });                     // (his apron, the colour of everything here)
     }]);      // (and flowers, picked on the way)
   // the boy, at the vat with a sieve
-  if (f.open && work) people.push([167, () => { const dip = (Math.sin(T * 2.5) > 0) ? 4 : 0, go = landGo(E, night, 0.49, 232), bx = Math.round(232 - 268 * go.k); E.P(bx, 167, go.k && go.out ? -1 : 1, { tunic: '#c9b890', skin: '#c9966c', hair: '#2a1c14', moving: !!go.k, walk: T * 6 }); if (!go.k) { R(238, 136 + dip, 12, 1, woodL); R(248, 134 + dip, 6, 4, '#c9a763'); if (!dip) R(250, 133, 1, 1, '#e8c040'); } }]);
+  if (f.open && work) people.push([167, () => pressBoy(E, night)]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => landBand(E, [[544, 176], [562, 184], [580, 176]])]);
     else people.push([178, () => { E.P(560, 178, -1, townsman(7)); }]);
   }
-  if (f.used) people.push([176, () => { R(444, 170, 12, 6, '#b8703c'); R(444, 170, 12, 1, '#d08a54'); R(446, 168, 8, 2, must); }]);      // (a crock of it set down for the school: it stands on the pressing floor, where it was painted under it before and never seen)
+  if (f.used) people.push([176, () => {
+    R(444, 170, 12, 6, '#88361c'); R(445, 170, 8, 5, '#c66332'); R(446, 173, 2, 2, '#ef9d5c');
+    R(445, 168, 10, 3, '#eba357'); R(446, 168, 8, 2, '#78213e'); R(447, 168, 4, 1, '#dc5378');
+  }]);
   people.push(...landParty(E, { from: 0, mule: [36, 181], lanista: [96, 181],
     at: [[76, 180], [58, 187], [40, 181], [22, 188], [86, 189], [10, 184], [66, 173], [48, 172]], rest: f.used ? PRESS_SEATS : null, sit: true,
-    holds: x => { const up = (Math.sin(T * 0.9 + x) > 0.6) ? 4 : 0; return { hand: [3, -13 - up], on: (P, A) => { P(4, -16 - up, 3, 4, '#b8703c'); A(4, -16 - up, 3, 1, must); } }; } }));
+    holds: x => {
+      const up = Math.round(2.5 + 2.5 * Math.sin(T * 1.4 + x));
+      return { hand: [4, -12 - up], on: (P, A) => {
+        P(4, -16 - up, 4, 5, '#b6542a'); A(4, -16 - up, 4, 1, '#711f37'); A(4, -15 - up, 1, 3, '#efa961');
+      } };
+    } }));
   E.byDepth(people);
   landShown(E, WINEPRESS.name, f);
 } };

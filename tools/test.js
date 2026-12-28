@@ -15610,6 +15610,72 @@ test('The great quarry: the stone, the pool and the men at work in each ending, 
   } finally { scene.draw = draw; landSites = sites; yardForce = force; }
 }));
 
+test('The wine press: four turns lower the head and the must runs into the jar', () => drawingGame()(function () {
+  function press(T, work) {
+    const turn = pressTurn(T, work), heads = [], juice = [];
+    const R = (x, y, w, h, c) => {
+      if (x === 285 && w === 32 && h === 7) heads.push(y);
+      if (c === '#8a193e') juice.push([x, y, w, h]);
+    };
+    pressScrew(R, turn); pressSpout(R, T, turn);
+    assert(heads.length === 1 && heads[0] === turn.head);
+    assert(juice.length === (turn.run ? 1 : 0));
+    if (juice.length) assert(juice[0][0] === 363 && juice[0][1] + juice[0][3] === 157);
+    return [turn.head, turn.turns, juice.length ? juice[0][2] : 0];
+  }
+  assert(press(0, true).join() === '109,0,0');
+  const mid = press(3, true);
+  assert(mid[0] === 117 && Math.abs(mid[1] - 2) < 1e-8 && mid[2] === 1);
+  assert(press(6, true).join() === '125,4,2');
+  assert(press(9, true)[0] === 117 && press(9, true)[2] === 1);
+  assert(press(12, true).join() === press(6, false).join());
+}));
+
+test('The wine press: the men tread in turn and keep hold of the ropes', () => drawingGame()(function () {
+  function tread(T) {
+    const men = [];
+    pressTread({ T, R() {}, P(x, y, d, o) {
+      assert(o.behind && o.aloft && o.moving && y + o.hand[1] === 120 && y + o.far[1] === 126);
+      men.push(y);
+    } }, 0);
+    return men.join();
+  }
+  assert(tread(0) === '148,152' && tread(Math.PI / 4.2) === '152,148');
+}));
+
+test('The wine press: bees and the sieve, Sergius at supper and a crock for the school', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const M = wildMap(), sites = landSites, force = yardForce, place = LAND_SCENES[WINEPRESS.name], scene = PLACE_SCENES[place.key], draw = scene.draw, cv = document.createElement('canvas');
+  cv.width = 1180; cv.height = 380;
+  try {
+    landSites = () => [];
+    for (const end of ['', 'supper', 'quits']) {
+      M.tales = { vintner: { step: 1, done: end ? G.day : 0, end } }; M.used = {};
+      const price = end === 'supper' ? 8 : end === 'quits' ? 14 : 12;
+      assert(landUseState(WINEPRESS.name).cost === price);
+      const visit = (night, rain, season) => {
+        let men = 0, swarm = 0, lamp = 0, sieve = 0;
+        scene.draw = E => draw({ ...E, season, wx: { ...E.wx, rain },
+          P(x, y, d, o) { if (o && o.aloft) men++; if (x === 232 && o.held) sieve++; E.P(x, y, d, o); },
+          glow(x, y, r) { if (x === 372) lamp++; E.glow(x, y, r); },
+          R(x, y, w, h, c) { if (c === '#e8c040' || c === '#2a1c14') swarm++; E.R(x, y, w, h, c); }
+        });
+        yardForce = { u: night ? 0.84 : 0.35, weather: 'clear' };
+        drawPlace(cv, 5, place.key);
+        const boxes = placeSolid[place.key].map(b => b.slice(0, 4).join()), work = !night && season !== 3;
+        assert(men === (work ? 2 : 0) && lamp === (night ? 1 : 0) && sieve === (!end && work ? 1 : 0));
+        assert(swarm === (work && rain <= 0.3 ? end ? 17 : 42 : 0), end + ' bees ' + swarm);
+        assert(boxes.includes('375,165,383,170') === !(end === 'supper' && night));
+        for (const b of ['176,162,194,167', '200,162,218,167', '222,162,240,167', '238,156,370,168', '434,160,456,168', '462,160,484,168', '496,163,506,168']) assert(boxes.includes(b), end + ' ' + b);
+        return boxes.includes('444,173,456,178');
+      };
+      assert(!visit(false, 0.3, 1) && !visit(false, 0.31, 2) && !visit(false, 0, 3) && !visit(true, 0, 1));
+      M.used[WINEPRESS.name] = G.day;
+      assert(visit(false, 0, 2) && landUseState(WINEPRESS.name).wait === 2);
+    }
+  } finally { scene.draw = draw; landSites = sites; yardForce = force; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
