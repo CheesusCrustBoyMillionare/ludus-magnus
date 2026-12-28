@@ -8394,9 +8394,193 @@ LAND_SCENES[BURNT.name] = { key: 'land_burnt', facts: burntFacts,
     out.push(landWayOut());
     return out;
   } };
+// The fire ran through the middle of the wood. Across the clearing there are still fingers of pine on either side.
+function burntWood(R, SE, sun, white) {
+  const pal = SE === 3 ? ['#293944', '#3c5153', '#637471'] : ['#223439', '#344f45', '#627459'];
+  for (let i = 0; i < 64; i++) {
+    const x = i * 10 + (i * 5) % 7, h = 15 + Math.round(wildHash(i, 2, 756) * 25 + Math.abs(x - 280) / 19);
+    for (let q = 0; q < h; q += 2) { const w = 1 + Math.round(q * 0.19 + (q % 8) / 3); R(x - w, 122 - h + q, 2 * w, 2, SE === 3 ? '#78858a' : '#65786b'); }
+  }
+  for (let i = 0; i < 36; i++) {
+    const x = i * 17 + (i * 7) % 9, h = 32 + Math.round(42 * wildHash(i, 83, 248)), y = 124 - h;
+    if (x < 134 || x > 482 || i % 8 === 1) { landPine(R, x, 124, h, pal, sun, 0, white); continue; }
+    const wood = i % 3 ? '#443a3b' : '#62605b', lean = i % 5 - 2;
+    landLimb(R, x, 124, x + lean, y, 3, 1, wood);
+    for (let j = 0; j < 4; j++) {
+      const d = (j + i) % 2 ? -1 : 1, bx = x + d * (5 + (i * 7 + j) % 7), by = y + 2 + j * 7;
+      landLimb(R, x + lean, by + 10, bx, by + 3, 2, 1, wood);
+      landLimb(R, bx, by + 3, bx + d * (j % 2), by - (i + j) % 7, 1, 1, wood);
+    }
+  }
+  for (let i = 0; i < 5; i++) R(0, 98 + i * 5, 590, 5, 'rgba(225,208,187,' + (0.07 + i * 0.08) + ')');
+  R(0, 122, 590, 68, '#978985');
+  for (let i = 0; i < 75; i++) {
+    const x = Math.round(590 * wildHash(i, 22, 179)), y = 126 + Math.round(36 * wildHash(i, 91, 220));
+    landBlob(R, x, y, 7 + i % 29, 2 + i % 3, ['#aa9d96', '#83787a', '#8f8380', '#b9ada1'][i % 4]);
+  }
+  for (let i = 0; i < 290; i++) R((i * 89 + 7) % 588, 124 + Math.round(wildHash(i, 7, 40) * 39), 1 + (i % 4), 1, ['#d6cbc0', '#564c51', '#77716a'][i % 3]);
+  // Below the haze, stumps of the old fence and two scorched trees stand out against the wood.
+  for (const [x, n] of [[0, 6], [119, 4], [233, 7], [313, 4], [447, 3], [534, 6]]) {
+    const y = 126 + x % 4;
+    landLimb(R, x, y - 8, x + n * 9, y - 3, 3, 2, '#615352');
+    for (let i = 0; i < n; i++) {
+      const u = x + i * 10, h = 6 + (i * 11 + x) % 9;
+      R(u, y - h, 3, h, '#4d4344'); R(u, y - h, 1, h - 1, '#967865'); R(u - 2, y, 7, 1, '#756868');
+    }
+  }
+  for (const [x, y, d] of [[31, 58, 1], [310, 76, -1], [577, 68, -1]]) {
+    const trunk = '#302b30', glint = '#84604a';
+    landLimb(R, x, 132, x + d * 3, y + 21, 9, 6, '#493837', trunk, '#594746');
+    landLimb(R, x + d * 3, y + 23, x, y, 6, 3, '#463839', trunk, '#644d41');
+    landLimb(R, x - sun * 3, 129, x + d * 3 - sun * 2, y + 21, 1, 1, glint);
+    landLimb(R, x + d * 3, y + 28, x + d * 19, y + 14, 4, 1, trunk, trunk, '#493634');
+    landLimb(R, x + d * 14, y + 18, x + d * 14, y + 7, 2, 1, trunk);
+    landLimb(R, x + d, y + 18, x - d * 16, y + 8, 3, 1, trunk);
+    landLimb(R, x - d * 15, y + 9, x - d * 18, y - 4, 2, 1, trunk);
+    landLimb(R, x + d * 2, y + 40, x - d * 12, y + 29, 4, 2, trunk, trunk, '#4d3c38');
+    for (let i = 0; i < 6; i++) landLimb(R, x, 127, x + (i - 3) * 5, 132 + (i * 7) % 4, 4, 1, trunk, trunk, '#58453e');
+  }
+  for (const [x, y] of [[18, 132], [164, 140], [294, 132], [434, 126], [488, 144]]) {
+    R(x - 9, y, 26, 2, '#766768'); R(x, y - 4, 7, 5, '#494044'); R(x, y - 4, 6, 1, '#ac9280');
+    landLimb(R, x + 4, y, x + 11, y - 9, 3, 1, '#3c3134');
+  }
+}
+// Split lintels, loose stones and the one course still left around the house where Rufio digs.
+function burntStreet(E) {
+  const { R } = E, ash = landWhite(E, '#b29b88');
+  const ruins = put => burntRuins(put, sceneSun, E.snow);
+  if (sceneKeeps(E.ctx())) landKept(E, 'burnt-houses|' + sceneSun + '|' + (E.snow > 0.03 ? Math.round(72 * E.snow) : 0), 76, 80, ruins);
+  else E.bare(() => ruins(R));
+  for (const [x, w] of [[60, 96], [332, 92], [500, 78], [196, 126]]) {
+    E.stands(164, { deep: 14 });
+    R(x, 153, w, 11, '#30262a');
+    for (let a = 0; a < w; a += 8) {
+      const h = Math.min(8, w - a), y = 146 + Math.round(7 * wildHash(a, x, 346));
+      R(x + a, y, h, 154 - y, '#443639'); R(x + a, y, h - 1, 1, ash);
+      R(x + a, y + 1, h - 1, 2, '#7a6257');
+      R(x + a, 155, h - 1, 3, a % 3 ? '#594747' : '#755d50'); R(x + a + 1, 159, h - 1, 3, '#4b4040');
+    }
+    if (x === 196) continue;
+    for (const [a, b, y] of [[x + 4, x + 43, 144], [x + w - 4, x + 28, 136]]) {
+      landLimb(R, a, y, b, 161, 5, 4, '#382c2c', '#1d191f', '#886555');
+      landLimb(R, a + 1, y, b, 160, 1, 1, '#211a21');
+    }
+  }
+  E.stands();
+  burntHearth(E);
+}
+// The four red bundles go into the earth in the same order whether the school helps him or he digs alone.
+function burntBurial(E, f, digU, goU, finishing, done) {
+  const { R } = E;
+  if (!f.rufio && !f.graves) return;
+  E.shut(232, 162, 316, 168);
+  E.bare(() => {
+    for (let i = 0; i < 4; i++) {
+      const x = 240 + i * 20, at = 0.3 + i * 0.6;
+      if (done || (finishing && goU >= at)) {
+        landBlob(R, x, 165, 9, 3, '#503b36'); landBlob(R, x, 163, 8, 3, '#77503d');
+        R(x - 5, 161, 10, 1, landWhite(E, '#b38255')); R(x - 7, 162, 5, 1, '#a46c47'); R(x + i - 3, 164, 4, 1, '#563830');
+        continue;
+      }
+      if (finishing ? i === 0 || goU > at - 0.4 : f.rufio ? i === 0 : digU > 3 + i * 2) {
+        R(x - 7, 163, 15, 5, '#241a20'); R(x - 7, 163, 15, 1, '#533a30'); R(x - 6, 168, 13, 1, '#b09171');
+        landBlob(R, x + 10, 163, 4, 2, '#6f4937'); R(x + 8, 162, 4, 1, '#ad7a51');
+      }
+      if (f.rufio || finishing || digU < 5 + i * 2) {
+        R(x - 8, 159, 17, 3, '#301e24'); R(x - 7, 157, 15, 4, '#83262a'); R(x - 4, 156, 9, 3, '#ac3931');
+        R(x - 5, 157, 6, 1, '#de6849'); R(x + 5, 156, 3, 4, '#ce6043'); R(x - 3, 157, 1, 4, '#56212a'); R(x + 4, 156, 1, 5, '#582029');
+      }
+    }
+  });
+  if (!done || !f.stoned) return;
+  E.stands(162);
+  R(258, 151, 5, 11, '#554747'); R(258, 149, 5, 3, '#947f72'); R(258, 151, 4, 10, '#ccb194');
+  R(259, 149, 3, 1, landWhite(E, '#efe3c6')); R(258, 150, 4, 1, '#ead7b3'); R(258, 151, 1, 8, '#edd5ad');
+  R(260, 153, 2, 1, '#8e7962'); R(260, 155, 2, 1, '#917965');
+  if (E.season !== 3) { R(255, 163, 2, 2, '#e8c040'); R(265, 163, 2, 2, '#f1ead8'); R(256, 162, 1, 1, '#fff1af'); R(263, 164, 2, 1, '#829246'); }
+  E.stands();
+}
+// Behind the street the last rafters stand against the sky. The back walls and everything fallen inside
+// them are seen through the gaps in the timber. The near wall gives each house its foot.
+function burntRuins(R, sun, snow) {
+  const pitch = '#1c191f', bark = '#3b3030', edge = sun > 0 ? 0 : 4, top = landWhite({ snow }, '#a48364');
+  const beam = (x, y, u, v) => {
+    landLimb(R, x, y, u, v, 5, 4, bark, pitch, '#705044');
+    for (let i = 0; i < 12; i++) { const k = wildHash(i, x, y); R(x + k * (u - x) - 1, y + k * (v - y) - 1, 2, 1, i % 4 ? pitch : top); }
+  };
+  const post = (x, y) => {
+    R(x, y, 6, 153 - y, pitch); R(x + edge, y, 2, 151 - y, bark);
+    for (let i = 0; i < 6; i++) R(x + i, y - (i * 7 + x) % 5, 1, 6 + i, i === edge ? '#926346' : pitch);
+    for (let i = 0; i < 8; i++) R(x + (i * 7 + y) % 5, y + wildHash(i, x, 79) * (144 - y), 1, 4, i % 3 ? '#59403a' : '#bd7953');
+  };
+  const room = (x, w, high, side) => {
+    R(x, 140, w, 14, '#342c30');
+    for (let i = 0; i < w; i += 4) {
+      const h = Math.round(high * Math.max(0, 1 - Math.abs(i - side) / 36) + wildHash(i, x, 222) * 9), y = 140 - h;
+      R(x + i, y, 4, h + 9, '#544647'); R(x + i, y + 1, 4, h >> 1, '#826657'); R(x + i, y, 4, 1, top);
+      if (h > 12) R(x + i, y + 3, 3, Math.floor(h * 0.35), '#a98a6a');
+    }
+    for (let i = 0; i < 62; i++) {
+      const px = x + Math.floor(wildHash(i, x, 168) * (w - 6)), py = 138 + Math.floor(wildHash(i, x, 169) * 14);
+      R(px, py, 2 + i % 4, 2, [pitch, bark, '#805544', '#655555'][i % 4]);
+    }
+  };
+  room(60, 96, 30, 18);
+  R(75, 120, 12, 18, pitch); R(77, 121, 1, 15, '#ab805d'); R(73, 118, 16, 3, bark); R(73, 138, 16, 2, '#bc9169');
+  post(63, 102); post(93, 88); post(147, 125);
+  beam(58, 109, 99, 83); beam(96, 84, 127, 108); beam(65, 108, 111, 108); beam(95, 111, 143, 151);
+  beam(147, 126, 111, 152); beam(68, 131, 104, 151); beam(96, 85, 77, 102);
+  room(332, 92, 22, 67); post(336, 126); post(389, 108); post(415, 96);
+  beam(381, 115, 422, 94); beam(418, 99, 375, 150); beam(340, 129, 386, 152); beam(387, 125, 421, 125);
+  room(500, 76, 20, 11); post(502, 104); post(524, 117); post(566, 135);
+  beam(499, 110, 531, 117); beam(509, 113, 552, 151); beam(527, 120, 567, 150); beam(569, 136, 529, 152);
+  // Splinters of tile still hanging on the battens.
+  for (const [x, y, d] of [[58, 106, -1], [385, 110, -1], [498, 107, 1]]) for (let i = 0; i < 4; i++) {
+    const xx = x + i * 5, yy = y + (d < 0 ? -3 : 1) * i;
+    R(xx, yy, 5, 4, '#612f29'); R(xx, yy, 4, 2, '#a45135'); R(xx, yy, 5, 1, landWhite({ snow }, '#e48f54'));
+  }
+}
+// The one chimney is streaked black from the lintel up. In the well a little of the sky can still be seen.
+function burntHearth(E) {
+  const { R, T } = E, left = sceneSun > 0, cap = landWhite(E, '#dbb68c');
+  landCast(E, 354, 164, 20, 68); E.stands(164);
+  R(354, 95, 20, 56, '#38292b');
+  for (let i = 0; i < 12; i++) {
+    const y = 97 + i * 4, split = 359 + (i * 7) % 10;
+    R(355, y, 18, 3, i % 3 ? '#9b7155' : '#826556'); R(split, y, 1, 3, '#503632');
+    R(left ? 355 : 369, y, 4, 3, '#c8996d'); R(left ? 368 : 355, y, 5, 3, '#664940');
+    R(362 + (i % 3), y, 2 + (i >> 1), 4, 'rgba(26,19,28,.48)');
+  }
+  for (const [x, y, w] of [[351, 92, 26], [353, 97, 22], [352, 137, 24], [349, 142, 30]]) {
+    R(x, y, w, 5, '#3e2929'); R(x + 1, y + 1, w - 2, 2, '#a1583f'); R(x, y, w, 1, cap); R(x + 7, y, 1, 3, '#6c382d');
+  }
+  R(350, 147, 28, 17, '#211b21'); R(358, 148, 12, 16, '#110f17');
+  for (const x of [351, 372]) for (let i = 0; i < 4; i++) {
+    R(x, 147 + i * 4, 5, 3, i % 2 ? '#886955' : '#9b7356'); R(x, 147 + i * 4, 4, 1, '#c38c64');
+  }
+  R(356, 147, 16, 2, '#634136'); R(357, 149, 2, 3, '#543630'); R(369, 149, 2, 3, '#543630');
+  R(356, 162, 16, 2, '#665258'); R(360, 161, 7, 1, '#99837c');
+  E.stands(164, { deep: 6 });
+  R(450, 149, 32, 15, '#393036');
+  for (let i = 0; i < 4; i++) {
+    const x = 451 + i * 8;
+    R(x, 156, 7, 3, i === 3 ? '#635452' : '#978171'); R(x, 156, 6, 1, '#bdab91');
+    R(x - 1, 160, 7, 3, i === 0 ? '#59494a' : '#7d6b61');
+  }
+  R(450, 149, 32, 7, '#877265'); R(451, 149, 30, 1, cap); R(453, 150, 26, 4, '#1f232d');
+  R(455, 152, 22, 2, '#446479'); R(456 + Math.sin(T * 2) * 2, 152, 6, 1, '#a1cccd'); R(470, 153, 3, 1, '#81afb9');
+  R(450, 154, 32, 1, cap);
+  for (const x of [448, 480]) { R(x, 126, 4, 28, '#241c22'); R(x + 1, 126, 1, 24, '#815138'); R(x, 131, 4, 2, '#aa8060'); }
+  R(446, 124, 27, 5, '#281d21'); R(447, 124, 25, 1, landWhite(E, '#795641')); R(471, 125, 5, 1, '#5a4033');
+  R(481, 121, 1, 5, '#423331'); R(483, 122, 1, 5, '#302426');
+  for (let i = 0; i < 3; i++) R(462 + i * 2, 123, 1, 7, '#bc8a4f');
+  R(466, 129, 1, 12, '#8e6339'); R(463, 140, 7, 2, '#48332e'); R(462, 142, 9, 7, '#3a2a28');
+  R(463, 142, 6, 6, '#95613d'); R(464, 142, 1, 6, '#bc8351'); R(462, 143, 9, 1, '#bbafa0'); R(463, 147, 7, 1, '#ad9e8c');
+  E.stands();
+}
 PLACE_SCENES.land_burnt = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = burntFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
-  const ash = '#8a8478', ashL = '#b5aea4', ashD = '#5a544c', char = '#1c1612', charL = '#3a322a', wallC = '#4a443a', wallL = '#6a645c';
+  const ashL = '#b9aaa0', ashD = '#635759', char = '#1c191f';
   const { scn, me, nearTo } = landHere(BURNT.name);
   // what the place remembers while it is looked at: the school set to dig with him (digT), Rufio just gone his way (goT; joined: with the school), the ash just searched or the grave stood at (seekT)
   if (scn) { if (scn.openWas === true && f.back) scn.digT = T; if (scn.openWas === true && (f.gone || f.oath)) { scn.goT = T; scn.joined = f.oath; scn.recruit = f.oath && G.roster.length ? G.roster[G.roster.length - 1].id : undefined; }
@@ -8408,48 +8592,63 @@ PLACE_SCENES.land_burnt = { wild: true, draw(E) {
   const done = f.graves && !digging && !finishing;      // (the graves are filled once the digging is over)
   // (and the man who has sworn walks from the grave to his place in the file: he is kept out of it until he has finished, and then begins from where he dug)
   if (scn && scn.recruit !== undefined && scn.party) { if (finishing) delete scn.party.men[scn.recruit]; else { scn.party.men[scn.recruit] = { x: 214, y: 170, d: -1, walk: 0, moving: false, pose: '' }; scn.recruit = undefined; } }
-  // ---- the wood behind: some of it burnt with the houses (none of it moves, and it is kept as a picture) ----
-  landKept(E, 'burnt|' + SE + '|' + sun + '|' + (E.snow > 0.3), 60, 68, R => { const pal = SE === 3 ? ['#2c3a30', '#3a4a3a', '#4c5c4c'] : ['#22462c', '#2f5a36', '#43804a'];
-    for (let i = 0; i < 50; i++) { const tx = i * 12 + (i * 5) % 7, h = 22 + (i * 11) % 14; for (let q = 0; q < h; q += 2) { const w = Math.max(1, Math.round((q / h) * 6)); R(tx - w, 122 - h + q, w * 2, 2, SE === 3 ? '#66746e' : '#4e6a60'); } }      // (the wood beyond, that the fire did not reach)
-    for (let i = 0; i < 34; i++) { const tx = i * 18 + (i * 7) % 9, burnt = tx > 150 && tx < 470 && i % 3 !== 0, h = 30 + (i * 13) % 22;
-      if (burnt) { R(tx + 3, 124 - h + 8, 2, h - 6, char); R(sun > 0 ? tx + 3 : tx + 4, 124 - h + 8, 1, h - 6, charL); landLimb(R, tx + 4, 124 - h + 16, tx - 4, 124 - h + 6, 1, 1, char, 0, 0); landLimb(R, tx + 4, 124 - h + 22, tx + 11, 124 - h + 12, 1, 1, char, 0, 0); if (i % 2) landLimb(R, tx + 4, 124 - h + 30, tx - 5, 124 - h + 24, 1, 1, char, 0, 0); }
-      else landPine(R, tx + 4, 125, h, pal, sun, 0, E.snow > 0.3); } });
-  E.bare(() => { R(0, 122, 590, 68, ash);
-  for (let i = 0; i < 160; i++) { const ax = (i * 89 + 7) % 588, ay = 124 + Math.round(wildHash(i, 7, 40) * 39); R(ax, ay, 3 + (i % 4), 1, [ashL, ashD, '#77716a'][i % 3]); }
-  for (let i = 0; i < 9; i++) landBlob(R, (i * 137 + 40) % 560, 130 + (i * 23) % 30, 14 + (i % 3) * 6, 3, 'rgba(40,34,28,.22)'); });
+  const wood = put => burntWood(put, SE, sun, E.snow > 0.3);
+  if (sceneKeeps(ctx)) landKept(E, 'burnt|' + SE + '|' + sun + '|' + (E.snow > 0.3), 38, 152, wood);
+  else E.bare(() => wood(R));
   landAir(E, 122, { far: 10, to: 164 });
   E.wet(122);
   landSnow(E, 122, 68);
-  // ---- the shells of the houses ----
-  const shell = (x, w, hL, hR) => { R(x, 164 - hL, 4, hL, wallC); R(x, 164 - hL, 1, hL, wallL); R(x + w - 4, 164 - hR, 4, hR, wallC); R(x + w - 1, 164 - hR, 1, hR, char); R(x, 151, w, 13, wallC); R(x, 151, w, 1, wallL); for (let q = 0; q < w; q += 9) { R(x + q, 151, 5 + (q % 4), 2 + (q * 3) % 4, ash); R(x + q, 152 + (q % 2), 1, 12, 'rgba(20,16,12,.4)'); } R(x + 4, 157, w - 8, 7, 'rgba(20,16,12,.35)'); R(x - 2, 164, w + 6, 2, 'rgba(0,0,0,.22)'); };
-  const beam = (x0, y0, x1, y1) => { landLimb(R, x0, y0, x1, y1, 3, 3, char, 0, 0); landLimb(R, x0, y0 - 1, x1, y1 - 1, 1, 1, charL, 0, 0); };
-  // (each of them stands on all the ground inside its walls, as far back as the ground goes: nobody walks into what is left of a house)
-  E.stands(164, { deep: 14 }); shell(60, 96, 22, 10); beam(66, 144, 150, 160); beam(84, 158, 140, 142); beam(100, 160, 118, 136);
-  E.stands(164, { deep: 14 }); shell(332, 92, 12, 26); beam(338, 158, 414, 142); beam(350, 146, 400, 160);
-  E.stands(164, { deep: 14 }); shell(500, 78, 18, 8); beam(506, 148, 570, 160); beam(524, 160, 560, 140);
-  E.stands(164, { deep: 14 }); shell(196, 126, 8, 14);                                                                                                            // (the house he is digging in)
-  // the hearth, and its chimney, still standing
-  landCast(E, 354, 164, 20, 68); E.stands(164); R(354, 96, 20, 68, wallL); R(354, 96, 3, 68, ash); R(370, 96, 4, 68, wallC); R(351, 93, 26, 4, wallC); R(351, 93, 26, 1, ash); R(350, 146, 28, 18, wallC); R(356, 150, 16, 14, char); for (let q = 0; q < 8; q++) R(354, 102 + q * 8, 20, 1, 'rgba(20,16,12,.3)'); R(358, 100, 8, 30, 'rgba(20,16,12,.25)'); E.stands();
-  if (night > 0.4) landFaint(E, landAfter(night, 0.4), () => { for (let q = 0; q < 5; q++) if (Math.sin(T * 3 + q * 2.2) > 0.2) R(120 + q * 96, 156 + (q % 2) * 3, 1, 1, '#e2702a'); });                 // (embers, after dark, that ought to have been out for years)
-  for (let q = 0; q < 3; q++) { const u = (T * 0.07 + q * 0.33) % 1; ctx.globalAlpha = 0.22 * (1 - u); R(100 + q * 190 + Math.sin(u * 5 + q) * 5 + u * gust * 40, 150 - u * 46, 3, 3, '#b8b4ac'); } ctx.globalAlpha = 1;
-  // the well
-  E.stands(164, { deep: 6 }); R(450, 150, 32, 14, '#8f8a80'); R(450, 150, 32, 2, ashL); R(454, 152, 24, 4, '#1c2a30'); R(450, 163, 34, 2, 'rgba(0,0,0,.22)'); R(448, 126, 3, 26, char); R(481, 130, 3, 22, char); R(448, 126, 24, 3, char); R(466, 129, 1, 14, '#6a5a3a'); R(463, 143, 7, 6, '#5a4326'); E.stands();
-  // fireweed, come up through it
-  if (SE === 0 || SE === 1) for (let i = 0; i < 22; i++) { const fx = (i * 113 + 30) % 570, fy = 150 + (i * 19) % 14, sw = Math.round(Math.sin(T * 1.3 + i) * (0.4 + gust * 2)); if (fx > 190 && fx < 330) continue; E.stands(fy + 1, { open: true }); R(fx, fy - 8, 1, 9, '#5a8a46'); R(fx - 1 + sw, fy - 13, 3, 6, i % 2 ? '#d070a0' : '#c05a90'); R(fx + sw, fy - 14, 1, 1, '#e8a0c0'); E.stands(); }      // (it is walked through)
-  // crows on the timbers, up when a man comes near
-  if (night < 0.6) landFaint(E, landBy(night, 0.6), () => { [[118, 134], [400, 142], [548, 138]].forEach(([cx, cy], i) => { if (nearTo(cx, 176, 46)) { { const u = (T * 0.5 + i * 0.3) % 1; R(cx + u * 50, cy - 10 - u * 40, 4, 1, char); R(cx + 1 + u * 50, cy - 11 - u * 40 + (Math.sin(T * 14) > 0 ? 1 : -1), 2, 1, char); } return; } const dn = (Math.sin(T * 1.2 + i * 2) > 0.7) ? 2 : 0; R(cx, cy - 5, 6, 4, char); R(cx + 5, cy - 7 + dn, 3, 3, char); R(cx + 8, cy - 6 + dn, 2, 1, '#5a5048'); R(cx - 2, cy - 4, 3, 1, char); }); });
-  // ---- the street ----
-  E.bare(() => { R(0, 164, 590, 26, '#7a746a'); landFringe(E, 164, ashD, 4); for (let i = 0; i < 140; i++) R((i * 97 + 13) % 588, 167 + Math.round(wildHash(i, 8, 22) * 21), 3, 1, i % 3 ? ashD : ashL);
-  for (let i = 0; i < 10; i++) { const bx = (i * 173 + 50) % 560, by = 172 + (i * 29) % 14; R(bx, by, 7 + (i % 3) * 3, 2, char); R(bx, by, 3, 1, charL); } });
+  burntStreet(E);
+  // The breeze rolls the last wisps of smoke away from the timbers. The coals show after dark.
+  for (const [x, y] of [[88, 137], [141, 148], [403, 151], [535, 157]]) {
+    if (night > 0.4) landFaint(E, landAfter(night, 0.4), () => {
+      const k = 0.6 + 0.35 * Math.sin(T * 3 + x);
+      E.glow(x, y, (7 + 5 * k) * landAfter(night, 0.4));
+      R(x - 2, y, 6, 1, '#9a3626'); R(x, y - 1, k > 0.5 ? 3 : 1, 1, '#f97e37'); R(x + 5, y + 2, 1, 1, '#ee6d2d');
+    });
+    for (let i = 0; i < 8; i++) {
+      const u = (T * 0.115 + x * 0.07 + i / 8) % 1, w = 2 + Math.round(u * 6);
+      const ax = x + u * (12 + gust * 32) + Math.sin(T * 0.84 + u * 9 + x) * (2 + u * 6), ay = y - u * 55;
+      R(ax - w, ay - 4, 2 * w, 7, 'rgba(203,194,184,' + (0.19 * (1 - u)).toFixed(3) + ')');
+      R(ax - w + 2, ay - 5, w + 2, 5, 'rgba(246,227,209,' + (0.10 * (1 - u)).toFixed(3) + ')');
+    }
+  }
+  // Fireweed returns in the gaps in the stone. The last few seed heads stand until the snow.
+  if (SE !== 3) for (const fx of [12, 27, 53, 143, 157, 181, 328, 344, 408, 435, 485, 497, 557, 582]) for (let i = 0; i < 3; i++) {
+    const x = fx + i * 3, y = 159 + (x * 7) % 5, h = 8 + (x * 7 + fx * 5) % 11, sw = Math.round(Math.sin(T * 1.3 + x / 10) * (0.65 + gust * 2)), green = SE === 2 ? '#8c6844' : '#527047';
+    E.stands(y, { open: true });
+    landLimb(R, x, y - 1, x + sw, y - h, 1, 1, green);
+    R(x - 2, y - 4, 2, 1, green); R(x + 1, y - 6, 2, 1, green); R(x + sw, y - h - 1, 1, 2, SE === 2 ? '#dcc58b' : '#f4c0c5');
+    for (let j = 1; j < 6; j++) R(x + sw - j % 2, y - h + j, 2, 1, SE === 2 ? '#ad854a' : j % 2 ? '#bd427c' : '#f27fa3');
+    E.stands();
+  }
+  // Crows drop off a rafter and beat up over the clearing when a man comes close.
+  if (night < 0.6) landFaint(E, landBy(night, 0.6), () => {
+    for (const [x, y] of [[96, 81], [417, 92], [527, 115]]) {
+      const fly = nearTo(x, 176, 46), u = fly ? (T * 0.34 + x * 0.11) % 1 : 0, dx = Math.round(x + u * 57), dy = y - Math.round(u * 52);
+      const dip = !fly && Math.sin(T * 1.2 + x) > 0.7 ? 2 : 0;
+      E.stands(dy, { open: true });
+      R(dx - 4, dy - 5, 7, 4, char); R(dx + 1, dy - 7 + dip, 3, 4, char); R(dx + 4, dy - 6 + dip, 2, 1, '#906a47'); R(dx + 3, dy - 6 + dip, 1, 1, '#e6b978');
+      R(dx - 7, dy - 4, 4, 2, char); R(dx - 4, dy - 5, 5, 1, '#49424c');
+      if (fly) { const flap = Math.round(Math.sin(T * 14) * 7); landLimb(R, dx - 2, dy - 4, dx - 6, dy - 4 + flap, 3, 1, char); }
+      else { R(dx - 2, dy - 1, 1, 2, char); R(dx + 1, dy - 1, 1, 2, char); }
+      E.stands();
+    }
+  });
+  E.bare(() => {
+    R(0, 164, 590, 26, '#847675'); landFringe(E, 164, ashD, 4);
+    for (let i = 0; i < 24; i++) landBlob(R, i * 26, 165 + (i * 7) % 5, 12 + i % 7, 3, '#665b5b');
+    for (let i = 0; i < 145; i++) R((i * 97 + 13) % 588, 167 + Math.round(wildHash(i, 8, 22) * 21), 2 + i % 7, 1, i % 3 ? ashD : ashL);
+    for (let i = 0; i < 16; i++) {
+      const x = (i * 173 + 50) % 570, y = 172 + (i * 29) % 17;
+      R(x, y, 6 + (i % 3) * 3, 2, char); R(x, y, 4, 1, '#5c4239'); R(x + 7, y - 2, 3, 1, '#b09689');
+    }
+    for (let i = 0; i < 7; i++) { const x = 176 - i * 6, y = 170 + i * 3 + i % 2; R(x, y, 2, 2, ashD); R(x - 1, y - 1, 1, 1, ashD); R(x + 1, y - 1, 1, 1, ashD); }
+  });
   landFoot(E, 164);
   E.wetOn(164);
   if (E.snow > 0.03) { ctx.globalAlpha = 0.55 * E.snow; R(0, 164, 590, 26, '#eef3f9'); ctx.globalAlpha = 1; }
-  // ---- the dead, and the graves ----
-  const GX = [240, 260, 280, 300];
-  if (f.rufio || f.graves) E.shut(232, 162, 316, 168);      // (nobody walks on the graves, open or filled; they lie flat, and so do the dead beside them)
-  if (finishing) E.bare(() => GX.forEach((gx, i) => { const at = 0.3 + i * 0.6; if (goU >= at) { landBlob(R, gx, 164, 8, 3, '#5a4a3a'); R(gx - 6, 162, 10, 1, '#6a5a48'); return; } if (i === 0 || goU > at - 0.4) { R(gx - 6, 164, 14, 4, char); R(gx - 6, 164, 14, 1, charL); landBlob(R, gx + 10, 163, 4, 2, '#5a4a3a'); } R(gx - 5, 157, 12, 4, '#8a2a20'); R(gx - 5, 157, 12, 1, '#a83a2c'); R(gx + 6, 157, 2, 3, '#c9b890'); R(gx - 2, 157, 1, 4, '#6a1e16'); }));
-  else if (f.rufio || (f.graves && !done)) E.bare(() => GX.forEach((gx, i) => { const dug = f.rufio ? i === 0 : digU > 3 + i * 2; if (dug) { R(gx - 6, 164, 14, 4, char); R(gx - 6, 164, 14, 1, charL); landBlob(R, gx + 10, 163, 4, 2, '#5a4a3a'); } if (f.rufio || digU < 5 + i * 2) { R(gx - 5, 157, 12, 4, '#8a2a20'); R(gx - 5, 157, 12, 1, '#a83a2c'); R(gx + 6, 157, 2, 3, '#c9b890'); R(gx - 2, 157, 1, 4, '#6a1e16'); } }));      // wrapped in pieces of his cloak
-  if (done) GX.forEach((gx, i) => { E.bare(() => { landBlob(R, gx, 164, 8, 3, '#5a4a3a'); R(gx - 6, 162, 10, 1, '#6a5a48'); }); if (f.stoned && i === 1) { E.stands(162); R(gx - 2, 153, 5, 9, '#b8b0a0'); R(gx - 2, 153, 5, 1, '#d8d2c0'); R(gx + 2, 154, 1, 8, '#8f8a80'); if (SE !== 3) { R(gx - 5, 163, 2, 2, '#e8c040'); R(gx + 5, 163, 2, 2, '#f1ead8'); } E.stands(); } });      // one with a stone on it, and something left at its foot
+  burntBurial(E, f, digU, goU, finishing, done);
   // ---- whoever is here ----
   const people = [], ru = { tunic: '#8a2a20', skin: TOWN_SKINS[2], hair: '#2a1c14' };
   // Rufio, digging: he does not stop for whoever comes; nor while the school digs with him

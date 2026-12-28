@@ -15192,6 +15192,74 @@ test('The watchtower: only a returned Rufio comes down to give the report, and o
   } finally { landSites = sites; }
 }));
 
+test('A burnt village: the four shrouds, open ground and filled graves follow the two digging speeds', () => drawingGame()(function () {
+  function count(f, dig, go, season = 0) {
+    let graves = 0, holes = 0, cloaks = 0, stone = 0, shut = 0;
+    const E = { season, snow: 0, bare(fn) { fn(); }, shut(...box) { assert(box.join() === '232,162,316,168'); shut++; },
+      stands(y) { if (y === 162) stone++; }, R(x, y, w, h, c) {
+        if (season === 3 && stone && y + h >= 159) assert(x >= 258 && x + w <= 263);
+        if (y === 161 && w === 10) graves++;
+        if (y === 163 && w === 15 && h === 5) holes++;
+        if (y === 157 && w === 15 && h === 4 && c === '#83262a') cloaks++;
+      } };
+    const finishing = go < 2.6;
+    burntBurial(E, f, dig, go, finishing, f.graves && dig >= 12 && !finishing);
+    return [shut, cloaks, holes, graves, stone].join();
+  }
+  const home = { graves: true, stoned: true }, gone = { graves: true };
+  assert(count({}, 99, 99) === '0,0,0,0,0');
+  assert(count({ rufio: true }, 99, 99) === '1,4,1,0,0');
+  assert(count(home, 6, 99) === '1,3,2,0,0');
+  assert(count(home, 11.5, 99) === '1,0,4,0,0');
+  assert(count(home, 12, 99) === '1,0,0,4,1');
+  assert(count(gone, 99, 1) === '1,2,0,2,0');
+  assert(count(gone, 99, 2.6) === '1,0,0,4,0');
+  assert(count(home, 99, 2.6) === '1,0,0,4,1');
+  assert(count(home, 99, 2.6, 3) === '1,0,0,4,1');
+}));
+
+test('A burnt village: the three shells, foundation, hearth and well leave the street open in every ending', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const M = wildMap(), sites = landSites, place = LAND_SCENES[BURNT.name], cv = document.createElement('canvas');
+  cv.width = 1180; cv.height = 380;
+  try {
+    landSites = () => [];
+    for (const end of ['', 'back', 'gone', 'oath']) {
+      M.tales = { watch: { step: 1, done: 0 } }; M.used = {};
+      const sc = prov.scene = { name: BURNT.name, t0: 0, told: null };
+      const draw = (t, stone) => {
+        drawPlace(cv, t, place.key);
+        const ground = placeSolid[place.key].map(b => b.slice(0, 4).join());
+        for (const box of ['60,150,156,166', '332,150,424,166', '500,150,578,166', '196,150,322,166', '350,161,378,166', '450,158,482,166', '232,162,316,168']) assert(ground.includes(box), box);
+        assert(ground.includes('255,159,267,164') === stone);
+      };
+      draw(1, false);
+      if (!end) continue;
+      M.tales.watch = { step: 1, done: G.day, end };
+      const stone = end !== 'gone';
+      draw(2, false); draw(5, end === 'oath'); draw(14, stone);
+      assert((end === 'back' ? sc.digT : sc.goT) === 2);
+      M.used[BURNT.name] = G.day;
+      draw(25, stone); draw(27, stone);
+      assert(sc.seekT === 25 && place.facts().stoned === stone);
+    }
+  } finally { landSites = sites; }
+}));
+
+test('A burnt village: the rafters catch snow and the gap between the houses stays open above the graves', () => drawingGame()(function () {
+  const ruins = snow => {
+    const marks = [];
+    burntRuins((x, y, w, h, c) => {
+      assert(y >= 76 && y + h <= 156 && (x + w <= 156 || x >= 332), [x, y, w, h].join());
+      marks.push([x, y, w, h, c]);
+    }, 1, snow);
+    return marks;
+  };
+  const dry = ruins(0), white = ruins(1);
+  assert(white.length === dry.length && white.some((m, i) => m[4] !== dry[i][4]));
+  for (const [x, y] of [[96, 84], [418, 99], [509, 113]]) assert(dry.some(([a, b, w, h]) => a <= x && a + w > x && b <= y && b + h > y));
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
