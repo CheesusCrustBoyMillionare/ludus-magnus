@@ -4334,6 +4334,12 @@ function oldPalm(P, x, y) {
   P(x, y - 24, 2, 4, '#fff5ab'); P(x - 1, y - 4, 4, 2, '#ffe188');
 }
 
+// A man can finish his walk within three dots of the place he was sent to.
+// The last two still face each other even if the walk ended a dot short.
+function oldPlace(x, y, last) {
+  return (last ? ARENA_WATCH : ARENA_PAIRS).findIndex(p => Math.abs(p[0] - x) <= 3 && Math.abs(p[1] - y) <= 3);
+}
+
 // Two wooden swords, one coming forward and the other meeting it on
 // the slant. They change places on the next step. At the judgement both
 // men hold their swords up and the rest of the school watches.
@@ -4422,7 +4428,7 @@ PLACE_SCENES.land_arena_old = { wild: true, draw(E) {
   if (f.errand && !landWaiting(E, people, f.errand) && f.errand.kind === 'errand_fight') people.push([182, () => { E.shut(486, 173, 533, 178); landSpar(E, 494, 176, 1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612' }, 0); landSpar(E, 524, 176, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c' }, 1); E.P(540, 184, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'staff' }); }]);      // whoever has to be fought: at practice on the sand, as if it were theirs (the two at it are never still: the ground between them is shut, and nobody walks through their swords)
   people.push(...landParty(E, { from: 0, graze: true, mule: [44, 172], lanista: [112, 180],
     pose: (x, y, d, look) => {
-      const last = showU < 14 && !showAll, i = (last ? ARENA_WATCH : ARENA_PAIRS).findIndex(p => p[0] === x && p[1] === y);
+      const last = showU < 14 && !showAll, i = oldPlace(x, y, last);
       if (last && (i < 0 || i >= 2)) E.P(x, y, d, look);
       else oldPractice(E, x, y, d, look, Math.max(0, i), sparring);
     },

@@ -14375,6 +14375,11 @@ test('The old arena: sky through the gallery, the fig in the breach and the gras
 }));
 
 test('The old arena: each practice pair salutes, crosses wooden swords and changes the guard on the next step', () => drawingGame()(function () {
+  for (const last of [true, false]) {
+    (last ? ARENA_WATCH : ARENA_PAIRS).forEach(([x, y], i) => {
+      for (const offset of [-3, -1, 0, 1, 3]) assert(oldPlace(x + offset, y, last) === i && oldPlace(x, y + offset, last) === i);
+    });
+  }
   const pair = (i, angle, fight) => {
     const men = [];
     const E = { T: angle / 5.5, P(x, y, d, o) {
