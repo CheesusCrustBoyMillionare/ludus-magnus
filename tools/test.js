@@ -6760,6 +6760,86 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Road soldiers: the cheek pieces leave the eyes clear at map scale and only the leader has a crest', () => drawingGame()(function () {
+  const paint = (face, first, step) => {
+    const C = { x: 60, y: 60, moving: step >= 0 }, dots = new Map();
+    const ctx = { fillRect(x, y, w, h) {
+      for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) dots.set(100 * (y + j) + x + i, this.fillStyle);
+    } };
+    const man = (ox, oy, tunic, hair, o) => provMan(provRec.ctx, C.x + ox, C.y + oy, { ...o, tunic, hair, moving: C.moving });
+    provRec.begin(); provAt(C.x, C.y, 8);
+    provRoadSoldier(provRec.R, man, C, 0, face, first, step);
+    provRec.paint(ctx, 0, 0, null);
+    const n = c => [...dots.values()].filter(v => v === c).length;
+    assert(n('#1c1310') === (face === 'down' ? 2 : face === 'up' ? 0 : 1), face + ' ' + step + ': helmet over an eye');
+    assert(!!n('#ff7750') === first && n('#e2f3f2') && n('#522d1c'));
+    const foot = [...dots].find(([p, c]) => c === '#32201b')[0];
+    assert(step < 0 ? Math.floor(foot / 100) === C.y - 1 : Math.floor(foot / 100) < C.y - 1);
+    return foot % 100;
+  };
+  for (const first of [false, true]) for (let step = -1; step < 4; step++) {
+    assert(paint('left', first, step) < 60 && paint('right', first, step) > 60);
+    paint('up', first, step); paint('down', first, step);
+  }
+}));
+
+test('Road soldiers: each turns at the bend, keeps step with the leader and stands at either end', () => drawingGame()(function () {
+  newGame();
+  wildMap().fog.fill(255);
+  const W = lineOf([[505, 705], [685, 705], [685, 525]]);
+  const at = t => {
+    const C = shuttleAt(W, t, 18, TRAVEL_HALT, 0), row = rowOf(provRec.ctx, C.dir, C.face, C.along), men = [];
+    provRec.begin(); provAt(C.x, C.y, 8);
+    provRoadSoldiers(row, C, () => {}, () => 0.8, (ox, oy, tunic, hair, o) => {
+      const g = provRec.here();
+      men.push({ x: g.x, y: g.y, ahead: ox * C.dir, face: o.face, walk: o.walk });
+    });
+    row.draw();
+    men.sort((a, b) => b.ahead - a.ahead);
+    assert(men.length === 3 && men[0].x === C.x && men[0].y === C.y && men[0].face === C.face);
+    assert(men.every(m => m.walk === men[0].walk));
+    for (let i = 1; i < men.length; i++) {
+      const a = men[i - 1], b = men[i];
+      assert(Math.hypot(a.x - b.x, a.y - b.y) >= 11, t + ': ' + JSON.stringify(men));
+      if (a.x === b.x) assert(Math.abs(a.y - b.y) >= 19, t + ': ' + JSON.stringify(men));
+    }
+    return men;
+  };
+  for (let i = 0; i < 400; i++) at(i / 8);
+  const faces = t => at(t).map(m => m.face).join();
+  assert(faces(15.25) === 'up,right,right' && faces(16.5) === 'up,up,right' && faces(18) === 'up,up,up', [15.25, 16.5, 18].map(faces).join(' / '));
+  assert(faces(40.25) === 'left,down,down' && faces(41.35) === 'left,left,down' && faces(43) === 'left,left,left', [40.25, 41.35, 43].map(faces).join(' / '));
+  for (const t of [0, 25]) assert(JSON.stringify(at(t)) === JSON.stringify(at(t + 4)));
+}));
+
+test('Road soldiers: the last man stays on screen as the leader leaves and no man shows through fog', () => drawingGame()(function () {
+  newGame();
+  G.field = { x: 1600, y: 1600 };
+  const fog = wildMap().fog, man = provMan, occ = provOccasion;
+  const at = (wi, j) => {
+    prov.ways = [];
+    prov.ways[wi] = [[645, 815], [645, 455]];
+    const t = (1 - wildHash(wi * 17 + j, 2, 680)) * 50 + 15;
+    const feet = [], lamps = [];
+    provMan = (...a) => { feet.push(provRec.here().y); man(...a); };
+    provRec.begin();
+    drawTraffic(provRec.ctx, t, provRec.R, (x, y, reach) => x === 645 && y === 635 && y + reach >= 675);
+    provRec.lamps(g => lamps.push([g.x, g.y, g.lamp]));
+    assert(lamps.join() === (feet.length ? '645,635,10' : ''));
+    return feet.join();
+  };
+  try {
+    provOccasion = () => null;
+    fog.fill(255);
+    assert(at(4, 1) === '635,657,679' && at(8, 0) === '635,657');
+    fog.fill(0);
+    assert(!at(4, 1));
+    const i = Math.floor(635 / WILD.FOG) * WILD.FW + Math.floor(645 / WILD.FOG);
+    fog[i >> 3] |= 1 << (i & 7);
+    assert(at(4, 1) === '635');
+  } finally { provMan = man; provOccasion = occ; }
+}));
+
 test('Road pilgrims: the ribbon and staff turn with the leader, the roll stays with the companion and both rest', () => drawingGame()(function () {
   const draw = (face, run, moving, second) => {
     const rows = [], C = { x: 0, y: 0, run, moving };

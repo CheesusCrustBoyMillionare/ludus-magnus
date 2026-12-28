@@ -435,8 +435,13 @@ function vilTownDress(B, o, hair, skin) {
   }
   if (o.guard) {
     P(-2, -16, 5, 2, '#83909c'); P(-1, -16, 3, 1, '#e1e4dc'); P(-3, -14, 7, 1, '#43414b'); P(0, -14, 4, 1, '#e8b545');
-    P(-2, -13, 1, 3, '#8b9bad'); if (!side) P(2, -13, 1, 3, '#8b9bad');
-    P(-4, -9, 4, 6, '#62201a'); P(-3, -9, 2, 6, '#c53c28'); P(-4, -7, 4, 1, '#e8b545'); P(-3, -7, 2, 2, '#9a673a'); P(-3, -7, 1, 1, '#ffda82');
+    // The province shrinks a man by a quarter. Leave his eye clear
+    // of the cheek guard there. His marching shield goes on with his spear.
+    const march = o.guard === 'road';
+    P(march && !side ? -3 : -2, -13, 1, 3, '#8b9bad'); if (!side) P(2, -13, 1, 3, '#8b9bad');
+    if (!march) {
+      P(-4, -9, 4, 6, '#62201a'); P(-3, -9, 2, 6, '#c53c28'); P(-4, -7, 4, 1, '#e8b545'); P(-3, -7, 2, 2, '#9a673a'); P(-3, -7, 1, 1, '#ffda82');
+    }
   }
   if (o.carry) { vilTownLoad(P, o.carry); P(3, -7, 2, 1, skin); }
 }
