@@ -6280,7 +6280,7 @@ const provRec = (() => {
   let n = 0, gn = 0, cur = null, tx = 0, ty = 0, sc = 1, alpha = 1, dim = 1, style = '#000', clip = null, path = null;
   const open = (x, y, wide, kind) => {
     const g = groups[gn] || (groups[gn] = {});
-    g.i = gn++; g.x = x; g.y = y; g.wide = wide || 6; g.ink = kind === 'ink' || kind === 'sign'; g.flat = kind === 'flat' || kind === 'sign'; g.from = g.to = n; g.over = null; g.lamp = 0; g.folk = false; g.underArch = false; g.afloat = false; g.behind = null; g.cover = null; g.box = null;
+    g.i = gn++; g.x = x; g.y = y; g.wide = wide || 6; g.ink = kind === 'ink' || kind === 'sign'; g.flat = kind === 'flat' || kind === 'sign'; g.from = g.to = n; g.over = null; g.lamp = 0; g.wick = null; g.folk = false; g.underArch = false; g.afloat = false; g.behind = null; g.cover = null; g.box = null;
     return (cur = g);
   };
   const ctx = {
@@ -9277,63 +9277,308 @@ function occasionAt(W, T, speed, phase) {
   const go = (W.total + OCCASION_LEN) / speed, cyc = (go + OCCASION_STAY) * 2, t = (((T + phase * cyc) % cyc) + cyc) % cyc, home = t >= go + OCCASION_STAY;
   return { home, moving: t < go || (home && t < go * 2 + OCCASION_STAY), d: t < go ? t * speed : !home ? W.total + OCCASION_LEN : Math.max(-OCCASION_LEN, W.total - (t - go - OCCASION_STAY) * speed) };
 }
-// And the occasion itself. Everybody in it is set on the road at his own place behind whoever leads, as the men of
-// the column follow the lanista, so that it goes round a bend as a file, each of them facing the way the road runs
-// where he is, and behind a tree or before it for himself. Whoever has not yet come out at the gate, or has gone in
-// at the far end, is not drawn. Coming home it is not what it was going out: the dead man is left at the tomb, the
-// ox at the altar, and the bride and her husband where they were going. W: the road. P: where on it (occasionAt).
-function drawOccasion(ctx, T, R, W, P, kind, seed, inView) {
-  const home = P.home, fl = Math.sin(T * 13) > 0 ? 1 : 0, skin = '#d9a57c', wood = '#6b4f2c', sg = home ? -1 : 1;
-  let d = 1, face = 'right', side = true, gait = -1;      // of whoever is being drawn now (see at)
-  const hv = q => wildHash(seed, q, 1720), pick = (list, q) => list[Math.floor(hv(q) * list.length) % list.length];
-  // one of them, so far along the road from the leader (behind him: less than nothing); fn draws him with his feet at px, py
-  const mid = Math.max(8, Math.min(W.total - 8, P.d)), ahead = wayOn(W, mid + 8), behind = wayOn(W, mid - 8), run = Math.abs(ahead.x - behind.x) + Math.abs(ahead.y - behind.y), apart = 1 + 0.4 * (run > 0.01 ? Math.abs(ahead.y - behind.y) / run : 0);      // (on a road that runs up or down the map they go further apart, a man being taller than he is wide)
-  const at = (off, wide, fn, lamp) => {
-    const dm = P.d + sg * off * apart; if (dm < 0 || dm > W.total) return;      // (not out at the gate yet, or gone in at the far end)
-    const p = wayAt(W, dm), px = Math.round(p.x), py = Math.round(p.y); if (!inView(px, py, 24) || inTownWalls(px, py) || !wildSeen(px, py)) return;
-    const on = wayOn(W, dm + sg * FACE_REACH), was = wayOn(W, dm - sg * FACE_REACH), dx = on.x - was.x, dy = on.y - was.y;
-    face = Math.abs(dy) > Math.abs(dx) * 1.25 ? (dy >= 0 ? 'down' : 'up') : (dx >= 0 ? 'right' : 'left'); side = face === 'left' || face === 'right'; d = Math.abs(dx) > Math.abs(dy) * 0.2 ? (dx >= 0 ? 1 : -1) : 1; gait = P.moving ? Math.floor(dm * 0.9) & 3 : -1;
-    const g = provAt(px, py, wide), gk = gateEnter(ctx, px, py); if (gk < 0) return;      // (in at the gate, or coming out of it: drawn small, as everybody on the roads is there)
-    g.folk = lamp !== 'beast'; if (lamp === true && !gk) g.lamp = 10;      // (a beast is drawn at its own size, as the herds are; whoever walks, at the size men are out here)
-    fn(px, py); gateLeave(ctx, gk);
-  };
-  const man = (px, py, tunic, hair, extra) => provMan(ctx, px, py, Object.assign({ face, t: T, walk: T * 7 + px * 0.9 + py * 0.6, moving: P.moving, tunic, hair: hair || '#3a2a1c', hood: prov.rainy ? shade(tunic, 0.62) : null }, extra));
-  const hairs = ['#3a2a1c', '#6a4a2a', '#2a1c14', '#8a8a8a'];
-  const pipes = (px, py) => { if (face === 'up') return; R(px + (side ? d * 3 : -1), py - 12, side ? 4 : 1, side ? 1 : 4, '#c9a763'); R(px + (side ? d * 3 : 1), py - 11, side ? 3 : 1, side ? 1 : 4, '#a8853f'); };      // the double pipe, at his mouth
-  const basket = (px, py, c) => { R(px - 2, py - 20, 5, 3, '#c9a763'); R(px - 2, py - 20, 5, 1, '#a8853f'); R(px - 1, py - 21, 3, 1, c); };      // carried on the head
+// Each place is measured back from the same point on the road. A man turning a
+// corner must not pull the rest of the file forward. Even the last mourner
+// goes in before the pause at the end of the road (OCCASION_LEN).
+function provProcession(kind, home, at) {
   if (kind === 'wedding') {
-    // a piper before them, a boy with the torch of whitethorn, the bride under her flame-coloured veil with the groom beside
-    // her in a wreath, and the guests after, in whatever they have that is bright, throwing nuts and flowers
-    const gay = ['#b93a2e', '#2f6db8', '#c9a21e', '#7a2a8a', '#3f7a5a', '#d8763a'];
-    at(0, 6, (px, py) => { man(px, py, '#3f7a5a', '#3a2a1c'); pipes(px, py); }, true);
-    at(-9, 6, (px, py) => { man(px, py, '#e8e2d2', '#6a4a2a'); const tx = px + (side ? d * 4 : 4); R(tx, py - 19, 1, 10, wood); R(tx - (fl ? 1 : 0), py - 22 - fl, 2, 3 + fl, '#e2702a'); R(tx, py - 21, 1, 2, '#f5c04a'); }, true);
-    if (!home) at(-19, 6, (px, py) => { man(px, py, '#f6f1e4', '#3a2a1c', { hood: '#e8792e' });
-      for (let q = 0; q < 9; q++) { const p = (T * 0.7 + q / 9) % 1; ctx.globalAlpha = 1 - p * p; R(px - 10 + ((q * 7 + Math.floor(T * 0.7 + q / 9) * 5) % 21), py - 28 + p * 24, q % 2 ? 2 : 1, 1, q % 3 === 0 ? '#ffffff' : q % 3 === 1 ? '#f4c0cc' : '#e8d070'); } ctx.globalAlpha = 1; });      // what is thrown over her, coming down
-    if (!home) at(-27, 6, (px, py) => { man(px, py, '#f1ead8', '#3a2a1c', { stripe: '#7a2a8a' }); R(px - 2, py - 15, 5, 1, '#6f9a4a'); R(px - 1, py - 15, 1, 1, '#f4c0cc'); R(px + 2, py - 15, 1, 1, '#ffffff'); });
-    for (let q = 0; q < 5; q++) at((home ? -19 : -37) - q * 8, 6, (px, py) => { const c = gay[(q + Math.floor(hv(3) * 6)) % 6], up = !home && Math.sin(T * 3.1 + q * 1.9) > 0.3; man(px, py, c, hairs[(q + 1) % 4]);
-      if (q === 2 && !home) basket(px, py, '#f4c0cc'); else if (up) { R(px + (side ? d * 3 : 3), py - 17, 1, 5, skin); if (q % 2) R(px - (side ? d * 3 : 3), py - 16, 1, 4, skin); } });      // an arm up, throwing
+    at('piper', 0); at('torch', 16);
+    if (!home) { at('bride', 32); at('groom', 47); }
+    const guests = home ? [32, 47, 62, 77, 92] : [61, 76, 94, 111, 126];
+    guests.forEach((back, i) => at('guest', back, i));
   } else if (kind === 'funeral') {
-    // the horn before; the women who are paid to wail, their arms up; the bier on four shoulders, the dead under a
-    // white cloth with a wreath on it; and the household after, in dark wool with their heads covered
-    const dark = ['#3a3836', '#4a4642', '#2e2c2a', '#55504a'], veil = '#242220';
-    at(0, 6, (px, py) => { man(px, py, dark[0], '#8a8a8a'); if (face !== 'up') { const hx = px + (side ? d * 3 : 2); R(hx, py - 12, 2, 1, '#c9a21e'); R(hx + (side ? d : 1), py - 16, 1, 4, '#c9a21e'); R(hx + (side ? 0 : 0), py - 17, 2, 1, '#e3b04a'); } }, true);
-    for (let q = 0; q < 2; q++) at(-9 - q * 7, 6, (px, py) => { man(px, py, dark[1 + q], '#3a2a1c', { hood: veil }); if (!home && Math.sin(T * 2.2 + q * 2.4) > -0.2) { R(px - 3, py - 18, 1, 5, skin); R(px + 3, py - 18, 1, 5, skin); } });
-    if (home) for (let q = 0; q < 4; q++) at(-25 - q * 7, 6, (px, py) => man(px, py, dark[(q + 2) % 4], hairs[q % 4]));      // the four who carried him, walking home with nothing on their shoulders
-    else at(-34, 12, (px, py) => {      // (and a light goes with it after dark, as one goes before)
-      if (side) { for (const o of [9, -9]) man(px + d * o, py, dark[o > 0 ? 0 : 3], hairs[o > 0 ? 0 : 2]); R(px - 11, py - 12, 23, 1, wood); R(px - 7, py - 13, 15, 1, '#8a6a3a'); R(px - 6, py - 16, 13, 3, '#efe8d8'); R(px - 6, py - 16, 13, 1, '#ffffff'); R(px + d * 4 - 1, py - 17, 3, 1, '#efe8d8'); R(px - d * 2 - 1, py - 17, 3, 1, '#4f7a3a'); R(px - d * 2, py - 17, 1, 1, '#c23b2e'); }
-      else { man(px - 4, py - 7, dark[0], hairs[0]); man(px + 4, py - 7, dark[3], hairs[2]); R(px - 4, py - 13, 9, 1, '#8a6a3a'); R(px - 3, py - 19, 7, 6, '#efe8d8'); R(px - 3, py - 19, 7, 1, '#ffffff'); R(px - 1, py - (face === 'down' ? 15 : 19), 3, 1, '#4f7a3a'); man(px - 4, py + 4, dark[1], hairs[1]); man(px + 4, py + 4, dark[2], hairs[3]); }
-    }, true);
-    for (let q = 0; q < 5; q++) at(-54 - q * 8, 6, (px, py) => { man(px, py, dark[q % 4], hairs[q % 4], q % 2 ? { hood: veil } : null); if (q === 4) R(px + (side ? d * 4 : 4), py - 14, 1, 14, wood); });      // (the last of them old, on a stick)
+    at('horn', 0); at('mourner', 15, 0); at('mourner', 30, 1);
+    if (!home) at('bier', 54);
+    else for (let i = 0; i < 4; i++) at('bearer', 44 + i * 10, i);
+    for (let i = 0; i < 5; i++) at('household', home ? 86 + i * 10 : 78 + i * 12, i);
   } else {
-    // a rite: the god's image carried before on a pole, the priest with his head covered, the white ox with gilded
-    // horns and a garland on its neck, the man with the axe behind it, a piper, and the worshippers in wreaths
-    at(10, 6, (px, py) => { man(px, py, '#e8e2d2', '#6a4a2a'); const sx = px + (side ? d * 4 : 4); R(sx, py - 27, 1, 21, wood); R(sx - 2, py - 33, 5, 6, '#e3b04a'); R(sx - 1, py - 32, 3, 4, '#f5d584'); R(sx, py - 31, 1, 2, '#a8782a'); R(sx - 2, py - 27, 5, 1, '#a02d22'); }, true);
-    at(0, 6, (px, py) => man(px, py, '#f4f0e6', '#c9c2b2', { hood: '#f4f0e6', stripe: '#7a2a8a' }));
-    if (!home) at(-12, 9, (px, py) => { roadBeast(R, px, py, '#f1ead8', true, d, face, gait); if (side) { R(d > 0 ? px + 3 : px - 5, py - 7, 3, 1, '#c23b2e'); R(d > 0 ? px + 2 : px - 3, py - 6, 2, 1, '#4f7a3a'); R(d > 0 ? px + 4 : px - 5, py - 6, 2, 1, '#f2e06a'); R(d > 0 ? px + 5 : px - 6, py - 12, 2, 1, '#e3b04a'); } else { R(px - 3, py - (face === 'down' ? 7 : 9), 7, 1, '#c23b2e'); R(px - 1, py - (face === 'down' ? 6 : 8), 3, 1, '#4f7a3a'); } }, 'beast');
-    at(home ? -10 : -25, 6, (px, py) => { man(px, py, '#8a6a4a', '#2a1c14'); const ax = px + (side ? d * 4 : 4); R(ax, py - 20, 1, 12, wood); R(ax - (side && d < 0 ? 2 : 0), py - 21, 3, 3, '#c1c7cc'); });
-    at(home ? -19 : -33, 6, (px, py) => { man(px, py, '#3f7a5a', '#3a2a1c'); pipes(px, py); });
-    for (let q = 0; q < 5; q++) at((home ? -28 : -42) - q * 8, 6, (px, py) => { man(px, py, pick(['#e8e2d2', '#d8cfb8', '#c9b890', '#e8d8b0'], 10 + q), hairs[q % 4]); R(px - 2, py - 15, 5, 1, '#6f9a4a'); if (home) return; if (q === 1) basket(px, py, '#c23b2e'); else if (q === 3) { R(px + (side ? d * 3 : 3), py - 9, 3, 2, '#b8703c'); R(px + (side ? d * 3 : 3), py - 10, 3, 1, '#8a4a22'); } });      // a wreath on every head; one with a basket of fruit, one with a jar of wine
+    at('image', -10); at('priest', 5);
+    if (!home) at('ox', 21);
+    at('axe', home ? 20 : 36); at('piper', home ? 35 : 51);
+    [64, 82, 100, 114, 128].forEach((back, i) => at('votary', home ? back - 16 : back, i));
   }
+}
+
+function provLeafCrown(B, flowers) {
+  B(-3, -15, 7, 1, '#334923');
+  for (const i of [-3, 0, 2]) {
+    B(i, -16, 2, 1, '#638c2e'); B(i, -17, 1, 1, '#b3cf55');
+  }
+  B(-2, -15, 1, 1, '#9db733'); B(1, -15, 1, 1, '#a9bd41');
+  if (flowers) { B(-2, -16, 2, 1, '#ff96a1'); B(2, -16, 1, 1, '#fff9cd'); }
+}
+
+// The two reeds spread from the mouth. The horn curls up past the brow.
+function provOccasionMusic(B, face, horn) {
+  const side = face === 'right' || face === 'left', back = face === 'up';
+  const dark = '#76401b', brass = '#db8b23', light = '#ffdf69', skin = '#eda465';
+  if (horn) {
+    B(side ? 3 : 2, -11, 5, 1, dark); B(4, -12, 3, 1, light);
+    B(6, -17, 2, 6, dark); B(7, -16, 2, 4, brass); B(8, -16, 1, 3, light);
+    B(5, -18, 3, 2, brass); B(4, -19, 2, 4, dark); B(4, -19, 1, 4, light);
+    B(4, -10, 2, 2, skin); B(5, -12, 1, 3, '#ffcf88');
+  } else if (side) {
+    B(3, -11, 5, 1, dark); B(4, -12, 4, 1, light); B(7, -13, 2, 2, brass);
+    B(4, -10, 3, 1, brass); B(6, -9, 3, 1, light); B(8, -9, 1, 2, dark);
+    B(4, -9, 2, 2, skin); B(5, -11, 1, 2, '#ffce87');
+  } else {
+    for (const i of [-1, 1]) {
+      if (!back) { B(i, -11, 1, 3, brass); B(i * 2, -9, 1, 3, light); }
+      B(i * 3, -8, 1, 3, dark); B(i * 4, -8, 1, 2, light); B(i * 3, -10, 1, 2, skin);
+    }
+  }
+}
+
+function provWeddingTorch(B, T) {
+  const high = Math.sin(13 * T) > 0 ? 1 : 0, lean = Math.sin(T * 7) > 0 ? 1 : -1;
+  B(5, -19, 1, 15, '#633015'); B(4, -19, 3, 6, '#8d3e1d');
+  B(4, -19, 1, 5, '#dd9c37'); B(4, -16, 3, 1, '#ffda7e');
+  B(3, -9, 3, 2, '#e69c64'); B(5, -10, 1, 2, '#ffd095');
+  B(3, -21, 5, 3, '#bf3515'); B(4, -23, 3, 5, '#ff6817');
+  B(5 + lean, -24 - high, 1, 3 + high, '#ffab18'); B(4, -21, 2, 3, '#ffd53a');
+  B(5, -20 - high, 1, 3 + high, '#fff8a1');
+  if (high) B(5 + lean * 2, -27, 1, 1, '#ffa12a');
+}
+
+function provBride(ctx, B, face, T) {
+  const side = face === 'right' || face === 'left', back = face === 'up';
+  const red = '#a52c18', orange = '#ec5617', gold = '#ffae2f', light = '#ffe589';
+  const wind = Math.sin(T * 5) > 0 ? 1 : 0;
+  B(-3, -7, 7, 5, '#edd6a8'); B(-2, -7, 5, 4, '#fffbea'); B(-3, -7, 7, 1, '#bd471f');
+  // The flame-coloured veil falls over the shoulders and stirs at the hem.
+  B(-3, -16, 7, 2, orange); B(-2, -17, 5, 1, gold);
+  B(-4, -15, 3, 8, red); B(-3, -15, 2, 7, orange); B(-3, -14, 1, 6, gold);
+  if (side) {
+    B(-5, -11, 3, 6, orange); B(-6 - wind, -8, 4, 3, red);
+    B(-6 - wind, -7, 4, 1, gold); B(-5, -10, 1, 3, '#ff8730');
+  } else {
+    B(3, -15, 2, 8, orange); B(4, -12, 1, 6, red);
+    if (back) {
+      B(-3, -15, 7, 10, orange); B(-2, -13, 1, 7, '#ff832b'); B(2, -12, 1, 6, red);
+      B(-3, -6 - wind, 7, 1, gold);
+    }
+  }
+  B(-3, -15, 7, 1, gold); B(-2, -16, 2, 2, '#fff4d4'); B(1, -15, 2, 1, light);
+  if (!back) { B(0, -10, 2, 1, '#b93821'); B(1, -9, 1, 1, '#ffc234'); }
+
+  // Nine handfuls of petals and nuts, falling through the light at the gate.
+  const alpha = ctx.globalAlpha;
+  for (let i = 0; i < 9; i++) {
+    const t = T * 0.7 + i / 9, p = t - Math.floor(t);
+    const x = (i * 7 + Math.floor(t) * 5) % 23 - 11, y = Math.round(-31 + p * 27);
+    ctx.globalAlpha = alpha * (1 - p * p);
+    B(x + Math.round(Math.sin(T * 4 + i) * 2), y, i % 2 ? 2 : 1, 1, ['#fff7e6', '#ff9ba1', '#e7b542'][i % 3]);
+  }
+  ctx.globalAlpha = alpha;
+}
+
+function provRaisedArms(B, both, tunic) {
+  for (const s of both ? [-1, 1] : [1]) {
+    B(s * 4, -11, 1, 4, tunic); B(s * 5, -13, 1, 4, '#bf7146');
+    B(s * 5, -16, 1, 4, '#eaa469'); B(s * 4, -17, 1, 2, '#ffd094');
+  }
+}
+
+// All four bearers take the same step. From the side one sees the
+// far two a little above the near two, with the linen between them.
+function provBier(ctx, R, T, x, y, face, step) {
+  const side = face === 'left' || face === 'right', d = face === 'left' ? -1 : 1;
+  const rise = step > 0 ? step & 1 : 0, oak = '#502918', gold = '#e1a13b', wine = '#8d2532';
+  const B = (i, j, w, h, c) => R(x + (d > 0 ? i : 1 - i - w), y - rise + j, w, h, c);
+  const bearers = far => {
+    for (const s of [-1, 1]) {
+      const bx = x + (side ? d * s * (far ? 15 : 12) : s * (far ? 9 : 7));
+      const by = y + (side ? (far ? -6 : 2) : (far ? -8 : 7));
+      const tunic = far ? '#353037' : s > 0 ? '#564644' : '#40393b';
+      const hand = provTradeMan(ctx, R, T, bx, by, face, step, tunic,
+        { hair: s > 0 ? '#39211a' : '#70503a', hood: null, stripe: '#8e7770' });
+      if (side && !far) hand(3, -10, 2, 4, '#cf8050');
+      // All four shrink about the middle of the bier. At the far
+      // shoulder the tip of a nose can land on the same dot as an eye.
+      if (side) hand(2, -12, 1, 1, '#1c1310');
+    }
+  };
+  bearers(true);
+  if (side) {
+    B(-16, -16, 33, 2, oak); B(-10, -14, 21, 7, oak);
+    B(-9, -15, 19, 5, '#c3ae99'); B(-7, -17, 12, 5, '#f3e9d2');
+    B(4, -19, 5, 5, '#fffbed'); B(8, -18, 2, 4, '#e5d8c7');
+    B(-9, -16, 17, 2, '#fffdf1'); B(-9, -13, 19, 2, '#e9ddca');
+    for (const i of [-7, -3, 4, 8]) { B(i, -14, 1, 4, '#b59c91'); B(i - 1, -13, 1, 3, '#fff6dd'); }
+    B(-10, -11, 21, 2, wine); B(-9, -11, 19, 1, gold);
+    B(-13, -9, 27, 2, oak); B(-13, -9, 27, 1, '#bb7131');
+    B(-5, -18, 7, 2, '#415723'); B(-4, -19, 2, 2, '#86a531'); B(0, -19, 2, 2, '#9cbc44');
+    B(-2, -18, 3, 2, '#bb3027'); B(-2, -18, 1, 1, '#ffac61');
+  } else {
+    B(-9, -19, 19, 2, oak); B(-8, -19, 17, 1, '#c37533');
+    B(-5, -20, 11, 18, oak); B(-4, -21, 9, 16, '#daaf8d');
+    B(-3, -22, 7, 16, '#fff9e7'); B(-2, -21, 1, 15, '#d4c1ad');
+    B(2, -20, 1, 13, '#e9d4c4'); B(-3, -7, 7, 2, wine);
+    for (const i of [-5, 4]) { B(i, -20, 2, 19, oak); B(i, -19, 1, 18, '#c37533'); }
+    const h = face === 'up' ? -17 : -12;
+    B(-2, h, 5, 5, '#506526'); B(-1, h + 1, 3, 3, '#fff9e7');
+    B(-1, h, 3, 1, '#86a531'); B(1, h + 3, 2, 2, '#bb3027');
+    B(-7, -4, 15, 1, gold);
+  }
+  bearers(false);
+  if (side) {
+    B(-15, -8, 31, 1, oak);
+    for (const i of [-15, -9, 9, 15]) B(i, -8, 1, 1, gold);
+    for (const s of [-1, 1]) B(12 * s + 2, -8, 2, 2, '#f1ad6d');
+  } else {
+    for (const s of [-1, 1]) {
+      B(s * 5, -3, 1, 4, oak); B(s * 5, -3, 1, 1, gold); B(s * 5, -2, 1, 2, '#f1ad6d');
+    }
+  }
+}
+
+function provSacredOx(R, x, y, face, gait) {
+  const side = face === 'left' || face === 'right', d = face === 'left' ? -1 : 1;
+  const B = (i, j, w, h, c) => R(x + (d > 0 ? i : 1 - i - w), y + j, w, h, c);
+  const gold = '#d88819', shine = '#fff079', red = '#ba261c', leaf = '#547226';
+  provTradeOx(R, x, y, face, '#fff6db', gait);
+  if (side) {
+    const head = -8 + (gait < 0 ? 4 : gait & 1);
+    for (const i of [4, 7]) {
+      B(i, head - 3, 1, 3, gold); B(i, head - 3, 1, 1, shine);
+    }
+    B(5, head - 2, 1, 3, gold); B(5, head - 2, 1, 1, shine);
+    B(-3, -7, 5, 2, red); B(-3, -6, 5, 1, '#fbbd40'); B(-2, -6, 3, 2, '#9e2621');
+    B(-1, -6, 1, 2, shine);
+    for (let i = 0; i < 5; i++) {
+      B(2 + (i >> 1), i - 8, 2, 1, i % 2 ? red : leaf);
+      B(2 + (i >> 1), i - 8, 1, 1, i % 2 ? '#ff6551' : '#a7bb38');
+    }
+    B(4, -3, 2, 2, gold); B(4, -3, 1, 1, shine);
+  } else {
+    for (const s of [-1, 1]) {
+      B(s * 3 - 1, -10, 3, 1, gold); B(s * 4, -13, 1, 4, gold);
+      B(s * 4, -13, 1, 2, shine); B(s * 3, -10, 1, 1, shine);
+    }
+    if (face === 'down') B(-1, -7, 3, 1, '#fff6db');
+    const j = face === 'up' ? -8 : -5;
+    for (let i = -3; i <= 3; i++) B(i, j + (Math.abs(i) < 2 ? 1 : 0), 1, 2, i % 2 ? red : leaf);
+    B(0, j + 2, 1, 1, shine);
+    if (face === 'up') { B(-2, -5, 5, 2, red); B(-2, -4, 5, 1, gold); }
+  }
+}
+
+// The little gold figure rides on a red plinth. Two ribbons hang
+// from its ends and flutter separately as the bearer walks.
+function provSacredImage(B, T) {
+  const oak = '#623416', shadow = '#9a4d18', gold = '#eda429', shine = '#fff185';
+  B(5, -26, 1, 22, oak); B(4, -24, 1, 14, '#bc6d28');
+  B(3, -10, 3, 2, '#dfa16b'); B(5, -11, 1, 2, '#ffd28d');
+  for (const s of [-1, 1]) {
+    const x = 5 + s * 4;
+    B(x, -24, 1, 4, '#bd231a'); B(x + (Math.sin(T * 6 + s) > 0 ? 1 : 0), -20, 1, 2, '#e84f27');
+  }
+  B(1, -26, 9, 2, '#82231c'); B(0, -26, 11, 1, gold);
+  B(2, -27, 7, 1, shadow); B(3, -32, 5, 5, shadow);
+  B(3, -32, 4, 5, gold); B(3, -31, 1, 4, shine); B(5, -29, 1, 2, shadow);
+  B(4, -36, 3, 4, shadow); B(4, -36, 2, 3, shine); B(3, -35, 5, 1, gold);
+  B(2, -33, 2, 3, gold); B(7, -32, 2, 2, gold); B(8, -35, 1, 4, shine);
+  B(3, -27, 5, 1, shine);
+}
+
+// Give each traveller his own turn, depth, light and passage under the arch.
+// The four men with the bier turn together, keeping the poles on their shoulders.
+function drawOccasion(ctx, T, R, W, P, kind, seed, inView) {
+  if (!P.moving) return;
+  const home = P.home, sg = home ? -1 : 1, hair = ['#3a2a1c', '#6a4a2a', '#2a1c14', '#8a8a8a'];
+  const bright = ['#b93a2e', '#2f6db8', '#c9a21e', '#7a2a8a', '#3f7a5a', '#d8763a'];
+  const dark = ['#3a3836', '#4a4642', '#2e2c2a', '#55504a'], veil = '#242220';
+  const ivory = ['#e8e2d2', '#d8cfb8', '#c9b890', '#e8d8b0'];
+  const pick = (list, q) => list[Math.floor(wildHash(seed, q, 1720) * list.length)];
+  provProcession(kind, home, (role, behind, i = 0) => {
+    const dm = P.d - sg * behind;
+    if (dm < 0 || dm > W.total) return;
+    const p = wayAt(W, dm), on = wayOn(W, dm + sg * FACE_REACH), was = wayOn(W, dm - sg * FACE_REACH);
+    const dx = on.x - was.x, dy = on.y - was.y, face = travelFace(dx, dy);
+    const side = face === 'left' || face === 'right', back = face === 'up';
+    // Those who walk closest together fall a little to either side on a road seen end on.
+    const close = role === 'household' || role === 'bearer';
+    // Carry the image on the outside of a bend so the priest can be seen.
+    const priestDx = role === 'image' && dy > 0 ? wayOn(W, dm - sg * 15).x - p.x : 0;
+    const left = face === 'down' && priestDx > 2;
+    let across = close ? (i % 2 ? -3 : 3) : role === 'torch' ? 2 : 0;
+    if (role === 'image' && dy > 0) across = 5 - clamp(priestDx, 0, 10);
+    const lane = across * dy / (Math.abs(dx) + Math.abs(dy) || 1);
+    const x = Math.round(p.x + lane), y = Math.round(p.y);
+    if (!inView(x, y, 32) || inTownWalls(x, y) || !wildSeen(x, y)) return;
+    const step = Math.floor(sg * dm / 2.75) & 3, lift = step & 1;
+    const g = provAt(x, y, role === 'bier' ? 16 : role === 'bride' ? 12 : 9), gate = gateEnter(ctx, x, y);
+    if (gate < 0) return;
+    g.underArch = true;
+    const man = (tunic, dress) => {
+      const B = provTradeMan(ctx, R, T, x, y, face, step, tunic, dress);
+      // At map scale the rim of a hood or jar can fall on the eye.
+      if (face === 'right') B(2, -12, 1, 1, '#1c1310');
+      return B;
+    };
+    const lamp = (a, b) => {
+      if (gate) return;
+      g.lamp = 10;
+      g.wick = [face === 'left' || back || left ? -a : a, b - lift];
+    };
+    if (role === 'piper' || role === 'horn') {
+      const horn = role === 'horn', B = man(horn ? dark[0] : '#3f7a5a', { hair: horn ? hair[3] : hair[0], stripe: horn ? '#917465' : '#f6b548' });
+      provOccasionMusic(B, face, horn);
+      if (horn || kind === 'wedding') {
+        B(-5, -8, 2, 3, '#64351a'); B(-5, -7, 2, 1, '#eea537');
+        lamp(-5, -8);
+      }
+    } else if (role === 'torch') {
+      provWeddingTorch(man('#e8e2d2', { hair: hair[1], stripe: '#d33c1a' }), T);
+      lamp(5, -21);
+    } else if (role === 'bride') {
+      provBride(ctx, man('#f6f1e4', { long: true, hood: null }), face, T);
+    } else if (role === 'groom') {
+      const B = man('#f1ead8', { stripe: '#7a2a8a', hood: null });
+      B(-3, -10, 2, 5, '#74204b'); B(-3, -10, 1, 2, '#ffd560'); provLeafCrown(B, true);
+    } else if (role === 'guest') {
+      const tunic = bright[(i + Math.floor(wildHash(seed, 3, 1720) * bright.length)) % bright.length];
+      const B = man(tunic, { hair: hair[(i + 1) % 4], long: i === 2 || i === 3 });
+      if (!home && i === 2) {
+        provFamilyBasket(B, side, back, tunic); B(-3, -22, 3, 2, '#ff92a7'); B(0, -22, 2, 2, '#fff3cc');
+      } else if (!home && Math.sin(T * 3.1 + i * 1.9) > 0.3) provRaisedArms(B, i % 2, tunic);
+    } else if (role === 'mourner') {
+      const tunic = dark[1 + i], B = man(tunic, { long: true, hood: veil });
+      B(-4, -14, 1, 7, '#372a32'); B(-3, -15, 5, 1, '#76616a');
+      if (!home && Math.sin(T * 2.2 + i * 2.4) > -0.2) provRaisedArms(B, true, tunic);
+    } else if (role === 'bier') {
+      provBier(ctx, R, T, x, y, face, step);
+      lamp(0, side ? -10 : -5);
+    } else if (role === 'bearer') {
+      man(dark[(i + 2) % 4], { hair: hair[i], stripe: '#8e7770' });
+    } else if (role === 'household') {
+      const B = man(dark[i % 4], { hair: i === 4 ? '#b3a392' : hair[i % 4], long: !!(i % 2), hood: i % 2 || prov.rainy ? veil : null, beard: i === 4 });
+      if (i === 4) {
+        B(5, -10, 1, 11 + lift, '#582b16'); B(4, -11, 3, 1, '#ca8639'); B(4, -10, 2, 2, '#f0ae78');
+      }
+    } else if (role === 'image') {
+      const B = man('#e8e2d2', { hair: hair[1], stripe: '#a8291f' });
+      provSacredImage(left ? (a, b, w, h, c) => B(1 - a - w, b, w, h, c) : B, T);
+      lamp(5, -25);
+    } else if (role === 'priest') {
+      const B = man('#f4f0e6', { hair: '#c9c2b2', hood: '#f4f0e6', stripe: '#7a2a8a' });
+      B(-3, -16, 6, 1, '#eee1c8'); B(-4, -13, 2, 8, '#d6be9c'); B(-4, -10, 1, 5, '#772369');
+      B(-2, -5, 6, 1, '#832860'); B(-2, -10, 1, 2, '#ffbd29');
+    } else if (role === 'ox') {
+      provSacredOx(R, x, y, face, Math.floor(sg * dm * 0.9) & 3);
+    } else if (role === 'axe') {
+      const B = man('#935332', { beard: true, hair: hair[2], apron: true });
+      B(4, -19, 1, 16, '#592710'); B(4, -16, 1, 4, '#c4772b');
+      B(3, -19, 4, 3, '#49454c'); B(5, -19, 3, 4, '#929397'); B(7, -20, 1, 6, '#f8f4da');
+      B(3, -18, 2, 1, '#e7972e'); B(3, -10, 2, 2, '#ec9e63');
+    } else {
+      const tunic = pick(ivory, 10 + i);
+      const B = man(tunic, { hair: hair[i % 4], long: i === 1 || i === 3, carry: !home && i === 3 ? 'jar' : null });
+      if (!home && i === 1) provFamilyBasket(B, side, back, tunic);
+      provLeafCrown(B, false);
+    }
+    gateLeave(ctx, gate);
+  });
 }
 // A beast of the roads, feet at bx, by: a mule or an ox (big), from the side or end on, stepping by the ground it covers.
 function roadBeast(R, bx, by, c, big, d, face, gait) { if (face === 'up' || face === 'down') return beastEnd(R, bx, by, c, face === 'up', big, gait === 0 ? 1 : gait === 2 ? 2 : 0); const w = big ? 9 : 7; R(bx - (w >> 1), by + 1, w + 1, 1, 'rgba(0,0,0,.22)'); R(bx - (w >> 1), by - (big ? 6 : 5), w, big ? 4 : 3, c); R(d > 0 ? bx + (w >> 1) : bx - (w >> 1) - 2, by - (big ? 9 : 7), 2, 4, c); R(d > 0 ? bx + (w >> 1) + 1 : bx - (w >> 1) - 3, by - (big ? 9 : 7), 2, 2, c); R(d > 0 ? bx + (w >> 1) : bx - (w >> 1) - 1, by - (big ? 11 : 9), 1, 2, shade(c, 0.7)); beastLegs(R, d > 0 ? bx - (w >> 1) : bx + (w >> 1) - 1, d > 0 ? bx + (w >> 1) - 1 : bx - (w >> 1), by - 2, 3, shade(c, 0.6), d, gait, big ? shade(c, 0.42) : null); R(d > 0 ? bx - (w >> 1) - 1 : bx + (w >> 1) + 1, by - (big ? 5 : 4), 1, 3, shade(c, 0.6)); beastBreath(R, d > 0 ? bx + (w >> 1) + 3 : bx - (w >> 1) - 4, by - (big ? 7 : 5), d, bx);
@@ -17267,7 +17512,9 @@ function drawProvince(cv, T) {
   provRec.paint(ctx, camX, camY, prov.sunNow, T);
   for (const s of flags) drawSite(s);
   if (lamps) provRec.lamps(g => {      // those who carry a light: the flame of it, and its round on the ground
-    const fk = g.folk ? PROV.FIG : 1, lx = Math.round(g.x) + Math.round(4 * fk), ly = Math.round(g.y) - Math.round(11 * fk), fl = Math.sin(T * 11 + g.x) > 0 ? 1 : 0;
+    const fk = g.folk ? PROV.FIG : 1, fl = Math.sin(T * 11 + g.x) > 0 ? 1 : 0;
+    const lx = Math.round(g.x) + Math.round((g.wick ? g.wick[0] : 4) * fk);
+    const ly = Math.round(g.y) + (g.wick ? Math.round(g.wick[1] * fk) : -Math.round(11 * fk));
     if (!inView(lx, ly, 30)) return;
     ctx.globalAlpha = lamps; R(lx, ly - fl, 1, 2 + fl, '#f5c04a'); R(lx, ly - 1 - fl, 1, 1, '#fff0b0'); ctx.globalAlpha = 1;
     provGlow(ctx, lx, ly + 4, g.lamp, '255,180,90', (0.06 * lamps).toFixed(3));
