@@ -15817,6 +15817,70 @@ test('The huts on stilts: the bog man, the children fishing and their mother bri
   } finally { prov.scene = null; scene.draw = draw; landSites = sites; yardForce = force; }
 }));
 
+test('The bog oak: the wind takes the cloth by the loose end and leaves each knot on its bough', () => drawingGame()(function () {
+  const knots = [[225, 66], [271, 82], [348, 64], [389, 45], [377, 85]], tails = new Set();
+  for (let i = 0; i < 90; i++) {
+    const fixed = [];
+    bogHangings({ T: i / 15, wx: { gust: 0.83 }, R(x, y, w, h, c) {
+      if (w === 5 && h === 7) fixed.push([x + 1, y + 4]);
+      if (c === '#b54932' && y === 89) tails.add(x);
+    } });
+    assert(fixed.join() === knots.join());
+  }
+  assert(tails.size > 6);
+}));
+
+test('The bog oak: the lights in the hollow and the skull wink out separately, and never show by day', () => drawingGame()(function () {
+  const states = new Set();
+  for (let i = 0; i < 32; i++) {
+    const lights = [], E = { T: i / 4, snow: 0, R() {}, glow(x, y) { lights.push([x, y]); } };
+    bogRoots(E, false); assert(!lights.length);
+    bogRoots(E, true); states.add(lights.join());
+  }
+  assert(states.size === 4 && states.has('282,160') && states.has('301,105'));
+}));
+
+test('The bog oak: the ring, the open peat, the milk and the wooden horse follow the work under the roots', () => drawingGame()(function () {
+  newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  const name = BOGOAK.name, M = wildMap(), sites = landSites, force = yardForce, scene = PLACE_SCENES.land_bogoak, draw = scene.draw;
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  try {
+    landSites = () => [];
+    for (const end of ['buried', 'torc', 'kept']) {
+      const tale = { step: 1, done: 0 };
+      M.tales = { bog: tale }; M.used = {};
+      const sc = prov.scene = { name, t0: 0, told: null, look: '', hover: null };
+      const visit = (T, expected) => {
+        const signs = [];
+        scene.draw = E => draw({ ...E,
+          water(x, y, w, h, o) {
+            if (x === 332 && y === 162) signs.push('pit');
+            E.water(x, y, w, h, o);
+          },
+          R(x, y, w, h, c) {
+            if (c === '#fff3b2') signs.push('ring');
+            if (x === 388 && y === 160 && w === 7) signs.push('milk');
+            if (x === 495 && y === 154 && w === 4) signs.push('horse');
+            E.R(x, y, w, h, c);
+          }
+        });
+        yardForce = { u: 0.35, weather: 'clear' };
+        drawPlace(cv, T, 'land_bogoak');
+        assert(signs.sort().join() === expected, end + ' at ' + T + ' saw ' + signs.join());
+      };
+      visit(1, 'milk,ring');
+      tale.done = G.day; tale.end = end;
+      const buried = end === 'buried', after = end === 'torc' ? 'pit' : 'milk';
+      visit(2, buried ? 'milk' : 'milk,ring'); visit(6.5, buried ? 'milk' : 'milk,ring');
+      assert((buried ? sc.digT : sc.endT) === 2);
+      visit(7, buried ? 'milk' : after); visit(8, buried ? '' : after);
+      visit(11, buried ? 'horse' : after);
+      const use = landUseState(name).u;
+      assert(end === 'torc' ? use.off : buried ? use.fx.cheer === 5 : use.fx.rest === 6);
+    }
+  } finally { prov.scene = null; scene.draw = draw; landSites = sites; yardForce = force; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
