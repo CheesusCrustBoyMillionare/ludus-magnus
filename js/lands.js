@@ -2921,20 +2921,425 @@ LAND_SCENES[BEACON.name] = { key: 'land_beacon', facts: beaconFacts,
     out.push(landWayOut());
     return out;
   } };
+// The thatch is roped down, with a stone on every other rope. A pot
+// smokes behind the ridge while the keeper still lives here.
+function beaconRoof(E, dark) {
+  const { R } = E;
+  if (!dark) beaconSmoke(E, 301, 91, 24, 0.8, '#f2eee2');
+  R(296, 94, 10, 17, '#82503e'); R(297, 94, 6, 16, '#c37d55');
+  for (let y = 96; y < 108; y += 4) {
+    R(296, y, 10, 1, '#6b4535'); R(300 + y % 3, y + 1, 1, 3, '#9b5536');
+  }
+  R(294, 91, 14, 4, '#6c4033'); R(295, 91, 12, 2, '#d79462'); R(298, 91, 6, 1, '#3a2a2a');
+  // The eaves tell the sea where the roof cuts it off. The hundreds of
+  // straws between them can be laid down from one picture.
+  for (let row = 0; row < 6; row++) {
+    const x = 240 - 2 * row, y = 102 + row * 4, w = 70 + row * 4;
+    R(x, y, w, 5, dark ? '#847142' : '#aa6d32'); R(x, y + 3, w, 2, '#744726');
+    R(x, y - 1, 1, 1, '#744726'); R(x + w - 2, y - 1, 1, 1, '#744726');
+  }
+  const straw = k => 2 + Math.round(k * 3);
+  landKept(E, 'beacon-thatch|' + dark, 101, 26, put => {
+    for (let row = 0; row < 6; row++) {
+      const x = 240 - 2 * row, y = 102 + row * 4, w = 70 + row * 4;
+      for (let j = 0; j < w; j += 2) {
+        const k = wildHash(row, j, 2517), h = straw(k);
+        put(x + j, y, 2, h, dark ? '#91804b' : '#ba813e');
+        put(x + j, y - 1, 1, h, k < 0.25 ? '#805127' : dark ? '#b4a570' : '#eab666');
+      }
+    }
+  });
+  for (let j = 0; j < 90; j += 2) R(230 + j, 122 + straw(wildHash(5, j, 2517)), 1, 2, '#795029');
+  R(239, 101, 72, 2, '#563520'); R(239, 101, 72, 1, '#ce9751');
+  for (let j = -3; j <= 3; j++) {
+    const x = 275 + j * 10;
+    for (let r = 0; r < 6; r++) {
+      const px = x + Math.round(j * r * 0.55);
+      R(px, 103 + r * 4, 2, 4, '#624128'); R(px, 103 + r * 4, 1, 3, '#d3b673');
+    }
+    if (j % 2 === 0) landRock(R, x, 104, 9, 5, LAND_ROCK, x, sceneSun);
+  }
+}
+
+function beaconHut(E, dark) {
+  const { R, sky } = E, lit = !dark && sky.night > 0.35;
+  E.shade(236, 156, 78);
+  E.stands(156, { deep: 10 });
+  R(236, 123, 78, 33, '#d9c098'); R(sceneSun > 0 ? 304 : 236, 123, 10, 33, '#b69a74');
+  E.brick(236, 127, 78, 28, 'rgba(90,54,29,.21)');
+  R(236, 152, 78, 4, '#837363'); R(236, 152, 78, 1, '#b3a48a');
+  for (const x of [236, 254, 276, 307]) {
+    R(x, 126, 5, 30, '#553325'); R(x + 1, 126, 3, 28, '#966232'); R(x + 1, 130, 1, 21, '#c48948');
+    R(x, 152, 5, 3, '#463226'); R(x + 2, 153, 1, 1, '#cc9858');
+  }
+  R(236, 125, 78, 6, 'rgba(72,43,21,.34)'); R(234, 125, 82, 3, '#58321c');
+  R(257, 130, 21, 3, '#61361a'); R(259, 130, 17, 1, '#c08b48');
+  R(259, 133, 17, 23, '#39231c'); R(261, 134, 13, 22, lit ? '#904124' : '#211c22');
+  R(260, 154, 16, 2, '#c4ab80');
+  R(285, 132, 17, 13, '#503325'); R(287, 134, 13, 10, lit ? '#ffbf43' : '#28212a');
+  R(284, 145, 19, 2, '#58351f'); R(284, 145, 19, 1, '#cd944d');
+  if (dark) {
+    for (let x = 261; x < 274; x += 4) R(x, 133, 3, 21, '#865430');
+    R(261, 136, 13, 2, '#51301e'); R(261, 150, 13, 2, '#51301e');
+    R(269, 141, 8, 2, '#282731'); R(271, 140, 1, 6, '#ecce82'); R(273, 140, 1, 6, '#bb8758');
+    R(272, 145, 3, 1, '#e6c174'); R(274, 146, 1, 3, '#c59b63');
+    for (const x of [286, 294]) {
+      R(x, 133, 7, 11, '#645137'); R(x + 1, 133, 1, 11, '#a48854');
+      R(x, 135, 7, 1, '#3c2d20'); R(x, 141, 7, 1, '#3c2d20');
+    }
+  } else {
+    R(261, 134, 3, 20, '#7e4a22'); R(264, 143, 1, 2, '#e0b568');
+    R(287, 134, 13, 3, lit ? '#ef8426' : '#433027');
+    R(293, 133, 1, 12, '#664128'); R(287, 138, 13, 1, '#664128');
+    for (const x of [281, 302]) {
+      R(x, 133, 4, 11, '#315657'); R(x, 134, 1, 9, '#629084'); R(x, 142, 4, 1, '#1e353b');
+    }
+    if (lit) {
+      R(265, 145, 9, 9, '#c36428'); R(270, 139, 4, 14, '#f5912c');
+      E.glow(294, 139, 14); E.glow(270, 146, 14);
+    }
+  }
+  // Driftwood stacked under the eaves, out of the rain.
+  for (let j = 0; j < (dark ? 1 : 3); j++) for (let i = 0; i < 4 - j; i++) {
+    const x = 240 + j * 2 + i * 4, y = 149 - j * 4;
+    R(x, y, 5, 5, '#52311f'); R(x, y, 4, 4, '#966031');
+    R(x, y, 3, 3, '#ce9053'); R(x + 1, y + 1, 1, 1, '#855033');
+  }
+  beaconRoof(E, dark);
+  E.stands();
+}
+
+function beaconOil(E, f) {
+  const { R } = E;
+  R(316, 154, 20, 2, 'rgba(0,0,0,.2)');
+  E.stands(156);
+  R(316, 150, 20, 2, '#55321f'); R(316, 150, 20, 1, '#c1894d');
+  for (const x of [317, 333]) {
+    R(x, 135, 2, 21, '#583720'); R(x, 137, 1, 17, '#9e6a36');
+    R(x, 150, 1, 1, '#d7ac67');
+  }
+  R(315, 134, 22, 2, '#60351b'); R(315, 134, 22, 1, '#bb8349');
+  for (const x of [320, 326, 332]) {
+    if (f.oil) {
+      E.amphora(x, 150, '#b75426');
+      R(x - 2, 143, 5, 2, '#f7cb71'); R(x + 1, 145, 2, 4, '#8a351b');
+      R(x - 1, 137, 3, 2, '#773819'); R(x - 1, 137, 3, 1, '#f6c270');
+    } else if (!f.dark) {
+      R(x - 2, 148, 5, 2, '#754524'); R(x - 1, 148, 3, 1, '#e3b266');
+    }
+  }
+  E.stands();
+}
+
+function beaconHearth(E, f) {
+  const { R } = E;
+  E.stands(178, { deep: 7 });
+  landBlob(R, 291, 175, 10, 4, '#664b38');
+  for (let i = 0; i < 10; i++) {
+    const a = i * Math.PI / 5, x = Math.round(291 + Math.cos(a) * 9) - 2, y = Math.round(175 + Math.sin(a) * 3) - 1;
+    R(x, y, 4, 3, '#62544b'); R(x, y, 3, 2, i % 2 ? '#958a75' : '#b0a38d'); R(x + 1, y, 2, 1, '#ded0b8');
+  }
+  R(285, 173, 12, 3, '#36241f'); R(287, 172, 7, 1, '#5a4a3a');
+  if (f.dark) {
+    R(288, 173, 6, 2, '#827d75'); R(286, 174, 4, 1, '#b1aba1');
+  } else {
+    R(287, 174, 8, 1, '#ec5227'); R(290, 173, 3, 1, '#ffbc3a');
+    E.flame(291, 173, f.lit ? 10 : 7); E.fire(291, 168, f.lit ? 26 : 16); E.lamp(291, 170);
+  }
+  E.stands();
+}
+
+// The whitewash is brightest on the face turned to the sun. The two
+// bands run right round the tower, even where the salt has eaten into it.
+const BEACON_BANDS = [[60, 70], [105, 115]];
+function beaconShaft(R, sun) {
+  const white = ['#807e7b', '#b2b1aa', '#cecac0', '#ece3cc', '#fff9df'];
+  const red = ['#622e27', '#893828', '#aa3f29', '#cf5131', '#ee8250'];
+  const half = y => 15 + Math.floor((y - 36) / 14);
+  const edges = BEACON_BANDS.flat();
+  for (let y = 36; y < 146;) {
+    const w = half(y), x = 404 - w, hi = 404 + w;
+    const band = BEACON_BANDS.find(([a, b]) => y >= a && y < b), palette = band ? red : white;
+    const end = Math.min(146, 36 + (w - 14) * 14, ...edges.filter(v => v > y));
+    const side = (u, n, col) => R(sun > 0 ? hi - u - n : x + u, y, n, end - y, col);
+    R(x, y, w * 2, end - y, palette[3]);
+    side(0, 2, palette[0]); side(2, 4, palette[1]); side(6, 4, palette[2]);
+    side(w * 2 - 5, 4, palette[4]); side(w * 2 - 1, 1, palette[2]);
+    y = end;
+  }
+  for (const [a, b] of BEACON_BANDS) {
+    const w = half(a);
+    R(404 - w, a, w * 2, 1, 'rgba(94,34,15,.38)');
+    R(404 - w + 3, b - 2, w * 2 - 6, 1, 'rgba(255,179,91,.44)');
+    R(404 - w, b, w * 2, 1, 'rgba(89,43,26,.24)');
+  }
+  for (let i = 0; i < 64; i++) {
+    const y = 40 + Math.floor(wildHash(i, 1, 2510) * 104), w = half(y);
+    const x = 404 - w + 2 + Math.floor(wildHash(i, 2, 2510) * (w * 2 - 8));
+    R(x, y, 2 + i % 5, 1, i % 3 ? 'rgba(104,74,54,.21)' : 'rgba(255,253,223,.48)');
+    if (i % 5 === 0) R(x + 1, y - 2, 2, 2, 'rgba(124,83,52,.19)');
+  }
+  // The courses show through near the foot, where the spray strikes it.
+  for (let i = 0; i < 3; i++) {
+    const y = 130 + i * 5, w = half(y);
+    R(404 - w, y, w * 2, 1, 'rgba(99,76,61,.28)');
+    for (let x = 386 + i % 2 * 5; x < 422; x += 10) R(x, y + 1, 1, 4, 'rgba(110,81,57,.29)');
+  }
+}
+
+// A lamp passes the slits as Mettius climbs with the oil and again on
+// the way down. The flame in the pan has to catch before he turns back.
+const BEACON_SLITS = [[415, 117], [398, 92], [410, 75], [401, 47]];
+function beaconStairs(E, since) {
+  const { R } = E;
+  const step = since < 4 ? (since - 1.5) * 2 - 1 : 4 - (since - 4) * 5 / 1.6;
+  for (const [i, [x, y]] of BEACON_SLITS.entries()) {
+    const k = Math.max(0, 1 - Math.abs(i - step));
+    R(x - 3, y, 6, 9, '#a18f76'); R(x - 2, y - 1, 4, 1, '#b2a18a');
+    R(x - 2, y + 1, 4, 8, '#302832'); R(x - 1, y, 2, 1, '#302832');
+    R(x - 4, y + 9, 8, 1, '#fff6da'); R(x - 3, y + 10, 6, 1, '#91877b');
+    if (k > 0) {
+      R(x - 2, y + 2, 4, 7, mixHex('#302832', '#fa8d29', k));
+      R(x - 1, y + 4, 2, 4, mixHex('#302832', '#ffffa8', k));
+      E.glow(x, y + 5, 9 * k);
+    }
+  }
+}
+
+function beaconDoor(R, dark) {
+  // The arch stones and the steps down to the paving.
+  R(392, 129, 24, 17, '#99836c'); R(394, 126, 20, 4, '#b7a18a');
+  R(397, 124, 14, 4, '#d7c5a1'); R(399, 123, 10, 3, '#a89982');
+  R(402, 123, 4, 6, '#fff2cb'); R(396, 132, 16, 14, '#594031');
+  R(398, 130, 12, 16, '#39291f'); R(400, 129, 8, 1, '#39291f');
+  R(399, 131, 10, 15, '#211a1c');
+  for (const x of [392, 412]) {
+    for (let i = 0; i < 4; i++) R(x, 130 + 4 * i, 4, 3, i % 2 ? '#c9b696' : '#e2d3b2');
+    R(x - 1, 131, 6, 1, '#fff2d6');
+  }
+  if (dark) {
+    for (const x of [398, 402, 406]) R(x, 132, 3, 14, '#76553a');
+    R(397, 136, 14, 2, '#462c1c'); R(397, 143, 14, 1, '#482f25');
+  } else {
+    R(397, 134, 2, 12, '#805432'); R(399, 143, 7, 3, '#3c2c28');
+    R(398, 145, 11, 1, '#906943');
+  }
+  R(378, 146, 52, 10, '#625c58');
+  for (const x of [379, 389, 399, 409, 419]) {
+    R(x, 148, 9, 6, '#94897b'); R(x + 1, 148, 8, 2, '#aa9e8d');
+  }
+  R(378, 145, 52, 2, '#cebea0'); R(379, 145, 50, 1, '#fff2d0');
+  for (let i = 0; i < 4; i++) {
+    R(396 - 2 * i, 144 + 3 * i, 16 + 4 * i, 3, '#7c7165');
+    R(396 - 2 * i, 144 + 3 * i, 16 + 4 * i, 1, '#e6d8b8');
+  }
+}
+
+function beaconGallery(R) {
+  R(386, 36, 36, 4, '#7d6b55'); R(388, 40, 32, 2, '#b4a28b');
+  for (const x of [375, 383, 395, 413, 425, 433]) {
+    const foot = x < 404 ? 390 : 418;
+    landLimb(R, foot, 45, x, 35, 3, 3, '#533322', 0, 0);
+    landLimb(R, foot, 44, x, 34, 1, 1, '#b87940', 0, 0);
+  }
+  R(372, 32, 64, 5, '#53321f'); R(373, 33, 62, 2, '#a26636'); R(372, 32, 64, 1, '#dda65c');
+  for (let x = 375; x < 436; x += 8) {
+    R(x, 33, 3, 4, '#744323'); R(x, 33, 3, 1, '#e19c50'); R(x + 1, 35, 1, 1, '#2d211a');
+  }
+  for (const x of [373, 380, 387, 394, 412, 419, 426, 433]) {
+    R(x, 23, 2, 9, '#4d3427'); R(x, 23, 1, 8, '#b77d43');
+    R(x, 22, 2, 1, '#dfb26c');
+  }
+  R(372, 24, 64, 2, '#513624'); R(372, 24, 64, 1, '#cc8e49');
+  R(373, 29, 62, 1, '#74472d');
+}
+
+// A gull walks the cold rail. Once the hut is shut the far end is taken too.
+function beaconGull(R, x, d, T) {
+  const hop = Math.max(0, Math.sin(T * 1.4 + x) - 0.8) * 10;
+  const y = 23 - Math.round(hop);
+  const put = (a, b, w, h, c) => R(x + (d > 0 ? a : -a - w), y + b, w, h, c);
+  put(-1, -1, 1, 2, '#df8c26'); put(1, -1, 1, 2, '#df8c26');
+  put(-3, -4, 6, 4, '#d5d8d8'); put(-2, -1, 4, 1, '#fbf7e5');
+  put(-4, -4, 5, 2, '#929ba5'); put(-5, -4, 2, 1, '#373b45');
+  put(1, -6, 3, 5, '#fffcf0'); put(2, -5, 1, 1, '#28242a'); put(4, -4, 2, 1, '#f4a52c');
+}
+
+// Smoke thins and drifts out over the water.
+function beaconSmoke(E, x, y, height, k, col) {
+  const { R, T, wx } = E;
+  for (let i = 0; i < 9; i++) {
+    const u = (T * 0.16 + i / 9) % 1;
+    const dx = u * (13 + (wx.gust || 0) * 33) + Math.sin(u * 8 + T * 1.3) * 3;
+    const px = x + Math.round(dx), py = y - Math.round(u * height), w = 2 + Math.round(6 * u);
+    landFaint(E, k * (1 - u) * 0.46, () => {
+      R(px - w, py, w * 2, 2, col); R(px - w + 2, py - 2, w, 2, col);
+    });
+  }
+}
+
+// Cold iron with the spent ends in it, split wood ready for the oil,
+// or a fire visible from the offing. Without Mettius the iron rusts.
+function beaconPan(E, f, light) {
+  const { R, T, sky } = E, hot = light > 0;
+  const iron = f.dark ? '#783d2a' : '#35303a', rim = f.dark ? '#bd6630' : '#79808c';
+  for (const x of [395, 410]) {
+    R(x, 25, 3, 7, '#322937'); R(x, 27, 1, 4, rim); R(x - 1, 31, 5, 1, '#251e27');
+  }
+  R(393, 20, 22, 5, iron); R(395, 24, 18, 3, iron); R(398, 27, 12, 1, '#241e23');
+  R(394, 21, 20, 3, hot ? mixHex('#642a20', '#ffb12e', light) : '#211e29');
+  R(397, 24, 14, 2, hot ? '#c14618' : f.dark ? '#a75b31' : '#514850');
+  for (let x = 395; x <= 412; x += 4) {
+    R(x, 20, 2, 6, iron); R(x, 21, 1, 4, hot ? '#c26727' : rim);
+    if (f.dark && x % 3) R(x, 23, 1, 3, '#db8940');
+  }
+  if (hot) {
+    const h = Math.round((sky.night > 0.3 ? 16 : 12) * light);
+    beaconSmoke(E, 404, 17, 22, light, '#857268');
+    R(395, 18, 18, 2, mixHex('#883a1c', '#ffbd36', light));
+    E.flame(404, 19, Math.max(3, h));
+    if (light > 0.3) {
+      E.flame(398, 19, Math.max(3, h - 4)); E.flame(410, 19, Math.max(3, h - 4));
+    }
+    if (light > 0.6) {
+      E.flame(401, 19, h - 2, '#f48b24'); E.flame(407, 19, h - 1, '#f48b24');
+      E.lamp(404, 16);
+    }
+    E.glow(404, 17, 34 * light);
+    landFaint(E, light * 0.75, () => {
+      R(381, 24, 46, 1, '#ffb04a'); R(386, 32, 36, 1, '#ffd871');
+      R(390, 36, 28, 2, '#e4752e');
+    });
+  } else {
+    if (f.oil) {
+      for (const x of [396, 402, 408]) {
+        R(x, 15, 4, 5, '#66361f'); R(x, 16, 3, 3, '#be7b39'); R(x + 1, 16, 1, 2, '#ffe49a');
+      }
+      R(394, 17, 20, 2, '#8f5224'); R(395, 17, 18, 1, '#e9b158');
+    } else {
+      R(398, 17, 7, 3, '#453630'); R(405, 16, 5, 4, '#30282b');
+      R(399, 17, 4, 1, '#9d9b93'); R(406, 17, 2, 1, '#67564b');
+      if (sky.night < 0.5) landFaint(E, landBy(sky.night, 0.5), () => {
+        beaconGull(R, 424, 1, T); if (f.dark) beaconGull(R, 382, -1, T);
+      });
+    }
+  }
+  R(391, 19, 26, 2, iron); R(391, 19, 26, 1, hot ? '#ffde82' : rim);
+  R(392, 20, 2, 1, '#c79752'); R(414, 20, 2, 1, '#c79752');
+}
+
+function beaconTower(E, f, keeper, since) {
+  const { R } = E, light = f.lit ? keeper.light : 0;
+  E.bare(() => {
+    landBlob(R, 404, 160, 58, 9, '#857e70'); landBlob(R, 404, 158, 57, 9, '#c8baa0');
+    for (let q = -48; q <= 48; q += 12) {
+      R(404 + q, 153 + Math.abs(q % 5), 1, 10, '#a19683');
+      R(405 + q, 154 + Math.abs(q % 5), 1, 8, '#e7d9c4');
+    }
+    R(350, 159, 108, 1, '#a19580'); R(360, 163, 89, 1, '#b3a48e');
+  });
+  E.shade(378, 156, 52);
+  E.stands(156, { deep: 10 });
+  beaconShaft(R, sceneSun);
+  beaconStairs(E, keeper && keeper.inside ? since : -1);
+  beaconDoor(R, f.dark);
+  beaconGallery(R);
+  beaconPan(E, f, light);
+  E.stands();
+}
+
+// As long as ships are still passing the point there is a little square
+// sail on the horizon. Even from here its wash shows up in the sun.
+function beaconShip(E) {
+  const { R, T } = E, x = Math.round(40 + (T * 0.004) % 1 * 380);
+  const y = Math.sin(T * 1.8) > 0 ? 98 : 99;
+  R(x - 10, y - 1, 20, 2, '#653826'); R(x - 8, y + 1, 16, 1, '#412832');
+  R(x - 10, y - 3, 2, 3, '#653826'); R(x + 9, y - 2, 2, 2, '#904524');
+  R(x - 7, y, 15, 1, '#c4783a'); R(x - 1, y - 14, 1, 13, '#583728');
+  R(x - 7, y - 11, 13, 1, '#613724');
+  R(x - 6, y - 10, 11, 7, '#eee2bc'); R(x - 5, y - 9, 3, 7, '#fff7dd');
+  R(x + 3, y - 10, 2, 7, '#c5a67d'); R(x - 1, y - 14, 5, 2, '#b34c2c');
+  for (let i = 0; i < 3; i++) {
+    const u = (T * 0.5 + i / 3) % 1;
+    landFaint(E, 1 - u, () => R(x - 10 - Math.round(u * 14), y + 1 + i % 2, 6, 1, '#fff8da'));
+  }
+}
+
+function beaconReef(E, rough) {
+  const { R, T } = E;
+  const rock = ['#898e95', '#5b626d', '#353d4a', '#272f3c', '#201f2c'];
+  for (const [x, y, w, h] of [[485, 120, 22, 9], [521, 118, 30, 11], [553, 120, 18, 7], [499, 122, 14, 5]]) {
+    landRock(R, x, y, w, h, rock, x, sceneSun);
+    const u = (T * 0.39 + x * 0.041) % 1, half = w / 2;
+    const push = Math.round(Math.sin(u * Math.PI) * (2 + 3 * rough));
+    R(x - half - 4 + push, y, w + 6, 1, '#e1f8ff');
+    R(x - half + 2 - push, y + 1, w - 2, 1, '#9bc7d8');
+    for (let i = 0; i < 6; i++) {
+      const v = (u + i * 0.037) % 1;
+      const lift = Math.round(Math.sin(v * Math.PI) * (1 - v) * (h + 2 * i + 10 * rough));
+      const px = x - half - 3 + Math.round(v * (i + 5));
+      R(px, y - lift, 2, 1, '#ffffff');
+      R(px - 1, y - Math.floor(lift * 0.4), 3, 1, '#c8ebf0');
+    }
+  }
+}
+
+// The boat is hauled out below the nets. Their floats hang lower in the
+// middle, between the posts where the gulls settle.
+function beaconBoat(E) {
+  const { R } = E;
+  E.stands(158);
+  for (const x of [498, 532, 566]) {
+    R(x, 132, 2, 26, '#654323'); R(x, 132, 1, 25, '#c58747');
+    R(x, 133, 2, 2, '#efe2a7');
+  }
+  for (const a of [500, 534]) for (let i = 0; i < 32; i++) {
+    const x = a + i, y = 134 + Math.round(Math.sin(i / 32 * Math.PI) * 3);
+    R(x, y, 1, 1, '#735131');
+    for (let j = 1; j < 14; j++) {
+      if ((i + j) % 6 === 0 || (i + 18 - j) % 6 === 0) R(x, y + j, 1, 1, '#938164');
+    }
+    if (i % 8 === 2) {
+      R(x, y + 13, 3, 3, '#904125'); R(x, y + 13, 2, 1, '#f6ae50');
+    }
+  }
+  E.stands();
+  R(486, 176, 60, 3, 'rgba(0,0,0,.2)');
+  E.stands(178, { deep: 12 });
+  // The chocks under the two ends keep the keel off the sand.
+  for (const x of [488, 530]) {
+    R(x, 176, 14, 2, '#623d25'); R(x + 1, 175, 12, 2, '#b68248');
+    R(x + 3, 173, 7, 3, '#84532a'); R(x + 4, 174, 2, 1, '#efba6b');
+  }
+  for (let i = 0; i < 4; i++) {
+    const x = 488 + i * i, w = 56 - i * i * 2;
+    R(x, 166 + i * 3, w, 3, '#573020');
+    R(x + 1, 166 + i * 3, w - 2, 2, i === 1 ? '#497a72' : i === 3 ? '#935632' : '#b0723e');
+  }
+  R(488, 166, 56, 1, '#e5ac62');
+  for (const x of [488, 541]) {
+    R(x, 161, 3, 7, '#673921'); R(x + 1, 161, 2, 5, '#b57139');
+    R(x, 163, 3, 2, '#e4cb87');
+  }
+  for (const x of [498, 508, 524, 534]) R(x, 168, 1, 3, '#573423');
+  R(514, 163, 4, 4, '#5e4426'); R(514, 163, 4, 1, '#d49451');
+  E.stands();
+}
+
 PLACE_SCENES.land_beacon = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = beaconFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0, rough = Math.min(1, gust + (wx.rain || 0) * 0.6);
-  const sand = '#d8c9a0', sandD = '#bca87a', sandL = '#eadcb4', sea = '#3d6d92', seaL = '#6f9cb8', stone = '#b5ad9c', stoneD = '#8f8a80', stoneL = '#d2cab8', wood = '#8a6a3a', woodD = '#5e4426';
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = beaconFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0, rough = Math.min(1, gust + (wx.rain || 0) * 0.6);
+  const sand = '#d8c9a0', sandD = '#bca87a', sandL = '#eadcb4', sea = '#3d6d92', seaL = '#6f9cb8';
   // who is where, for whatever takes notice; and what the place remembers while it is looked at: the school just sat down at the fire, the beacon just to be lit
   const { scn, me, nearTo } = landHere(BEACON.name);
   if (scn) { if (scn.usedWas === false && f.used) scn.fireT = T; if (scn.litWas === false && f.lit) scn.litT = T; }
   if (scn) { scn.usedWas = !!f.used; scn.litWas = !!f.lit; }
-  const keeper = beaconKeeper(f, T), lightK = keeper ? (keeper.light === undefined ? 1 : keeper.light) : 0, litNow = f.lit && lightK > 0;
+  const keeper = beaconKeeper(f, T);
   // ---- the sea, out to where it meets the sky; and the rocks in it ----
   for (let y = 96; y < 124; y++) { const k = (y - 96) / 28; R(0, y, 590, 1, mixHex(seaL, sea, Math.min(1, k * 1.5))); }
   R(0, 96, 590, 1, '#a8c4d4'); E.water(0, 97, 590, 27, { far: true }); landGlitter(E, 97, 27);
   for (let i = 0; i < 70 + Math.round(rough * 60); i++) { const y = 98 + (i * 7) % 24, k = (y - 96) / 28, sp = 3 + k * 9, x = (((i * 83 + (T * sp * (i % 2 ? 1 : 0.6))) % 610) + 610) % 610 - 10, on = Math.sin(T * 1.3 + i * 2.1) > -0.2; if (on) R(x, y, 3 + Math.round(k * 7), 1, i % 5 === 0 || rough > 0.5 ? '#e6f0f6' : '#8fb6cc'); }
-  if (!f.dark) { const u = (T * 0.004) % 1, sx = Math.round(40 + u * 380), sy = 98; R(sx - 7, sy, 15, 2, '#5a4326'); R(sx - 5, sy + 2, 11, 1, '#3a2a1c'); R(sx, sy - 9, 1, 9, '#5a4326'); R(sx - 5, sy - 8, 10, 6, '#e8e2d2'); R(sx - 5, sy - 8, 10, 1, '#f8f4ea'); R(sx + 3, sy - 7, 2, 5, '#c9c2ae'); R(sx - 9, sy + 2, 4, 1, '#e6f0f6'); }      // a ship standing along the coast: they pass, while there is a light to pass by
-  for (const [rx, ry, w, h] of [[474, 112, 22, 8], [506, 108, 30, 10], [544, 114, 18, 6], [492, 118, 14, 4]]) { landBlob(R, rx + (w >> 1), ry + h - 1, w >> 1, h - 1, '#2e3036'); R(rx + 3, ry + 1, w - 8, 1, '#565a62'); const sw = Math.sin(T * 1.6 + rx) * (1 + rough); R(rx - 3 + sw, ry + h, w + 6, 1, '#f4f8fa'); R(rx + 2 - sw, ry + h + 1, w - 2, 1, '#cfe0ea'); if (Math.sin(T * 1.1 + rx) > 0.75 - rough * 0.5) { R(rx + 2, ry - 2, 3, 2, '#ffffff'); R(rx + w - 6, ry - 1, 2, 2, '#ffffff'); } }      // the rocks, and the sea breaking on them
+  if (!f.dark) beaconShip(E);
+  beaconReef(E, rough);
   if (night < 0.5 && wx.rain < 0.5) landFaint(E, landBy(night, 0.5), () => { { const up = Math.sin(T * 0.35) > 0.4, c = '#5a5e66'; R(510, 105, 16, 4, c); R(510, 105, 16, 1, '#7a7e86'); R(524, 106, 5, 2, c); R(527, 105, 3, 1, '#3e4248'); if (up) { R(507, 100, 4, 6, c); R(505, 99, 4, 3, c); R(505, 100, 1, 1, '#1c1310'); } else { R(505, 104, 6, 4, c); R(505, 105, 1, 1, '#1c1310'); } } });      // a seal, on the biggest of them, with nothing to do
   // ---- the shore ----
   R(0, 122, 590, 68, sand);
@@ -2947,47 +3352,17 @@ PLACE_SCENES.land_beacon = { wild: true, draw(E) {
   for (let i = 0; i < 46; i++) { const k = i / 46, px = -6 + k * 250, py = 186 - Math.sin(k * Math.PI) * 4; R(px, py, 6, 2, 'rgba(160,140,100,.5)'); }
   if (E.snow > 0.03) { ctx.globalAlpha = 0.7 * E.snow; R(0, 130, 590, 60, '#eef3f9'); ctx.globalAlpha = 1; }
   E.wet(124);
-  // nets drying, and a boat drawn up out of reach of the tide
-  E.stands(158); for (const px of [498, 532, 566]) R(px, 132, 2, 26, woodD); R(496, 134, 74, 1, wood); for (let x = 500; x < 566; x += 3) for (let y = 136; y < 152; y += 3) if ((x + y) % 2) R(x, y + ((x >> 1) % 2), 1, 1, '#8a8062'); for (let q = 0; q < 5; q++) R(504 + q * 13, 151, 3, 3, '#b8703c'); E.stands();      // (from the first pole to the last: nobody goes through the nets)
-  R(486, 176, 60, 3, 'rgba(0,0,0,.2)'); E.stands(178, { deep: 12 }); landBlob(R, 516, 172, 30, 6, '#6e5236'); R(488, 166, 56, 3, '#8a6a3a'); R(488, 166, 56, 1, '#a8834a'); R(492, 170, 48, 1, '#4a3a26'); R(514, 163, 4, 4, '#5e4426'); E.stands();
-  // ---- the keeper's hut ----
-  E.shade(236, 156, 78);
-  E.stands(156, { deep: 10 }); R(236, 124, 78, 32, '#c9bfa8'); R(236, 124, 78, 1, 'rgba(40,24,8,.3)'); R(sun > 0 ? 302 : 236, 124, 12, 32, '#a89e88'); E.brick(236, 126, 78, 30, 'rgba(60,50,30,.16)'); R(236, 152, 78, 4, stoneD);
-  R(230, 110, 90, 14, '#8a7a4a'); for (let r = 0; r < 4; r++) { R(230 + r, 110 + r * 3, 90 - r * 2, 1, '#a8976a'); for (let q = (r % 2) * 3; q < 88; q += 6) R(231 + q, 111 + r * 3, 1, 2, '#6e6038'); } R(230, 123, 90, 2, '#5e5230'); for (const sx of [244, 276, 304]) { R(sx, 106, 6, 5, stoneD); R(sx, 106, 6, 1, stoneL); }      // thatch, weighted down with stones against the wind
-  R(260, 134, 14, 22, woodD); R(262, 136, 10, 20, f.dark ? wood : '#2a1c14'); if (f.dark) { R(262, 144, 10, 1, woodD); R(270, 143, 3, 3, '#c9b48a'); } R(288, 134, 10, 9, woodD); R(290, 136, 6, 5, f.dark ? woodD : night > 0.4 ? '#f5c04a' : '#3a2a1c'); E.stands();
-  if (!f.dark) for (let q = 0; q < 5; q++) { const u = (T * 0.11 + q * 0.2) % 1; ctx.globalAlpha = 0.45 * (1 - u); R(300 + Math.round(u * 14 * (1 + gust * 3) + Math.sin(u * 6 + q) * 2), 108 - Math.round(u * 26), 2 + Math.round(u * 4), 2, '#e8e2d8'); } ctx.globalAlpha = 1;
-  // the rack the oil stands on: with its jars, or without
-  R(316, 154, 20, 2, 'rgba(0,0,0,.2)'); E.stands(156); R(316, 150, 20, 2, wood); R(317, 152, 2, 4, woodD); R(333, 152, 2, 4, woodD); R(316, 138, 1, 12, woodD); R(335, 138, 1, 12, woodD); R(316, 138, 20, 1, wood);
-  if (f.oil) for (const jx of [320, 326, 332]) E.amphora(jx, 150);
-  else if (!f.dark) for (const jx of [320, 326, 332]) R(jx - 2, 149, 4, 1, 'rgba(60,40,20,.35)'); E.stands();
-  // ---- the tower ----
-  E.bare(() => { landBlob(R, 404, 160, 58, 9, stoneD); landBlob(R, 404, 159, 56, 8, stone); for (let q = -50; q < 50; q += 12) R(404 + q, 153 + Math.abs(q % 5), 1, 12, 'rgba(60,50,30,.2)'); R(352, 159, 104, 1, 'rgba(60,50,30,.18)'); });      // the paving round its foot
-  E.shade(378, 156, 52);
-  E.stands(156, { deep: 10 });      // (the tower stands at the back of the sand, as the hut does: nobody is behind either)
-  R(378, 146, 52, 10, stoneD); R(378, 146, 52, 1, stoneL); for (let q = 6; q < 52; q += 13) R(378 + q, 147, 1, 9, '#6e6a62');
-  for (let y = 36; y < 146; y++) { const hw = 13 + Math.round((y - 36) * 0.028 * 3 / 3 + (y - 36) * 0.03), band = (y >= 62 && y < 69) || (y >= 110 && y < 117), c = band ? '#a8452e' : '#e8e2d2'; R(404 - hw, y, hw * 2, 1, c); R(sun > 0 ? 404 + hw - 5 : 404 - hw, y, 5, 1, band ? '#863422' : '#c9c2ae'); R(sun > 0 ? 404 - hw : 404 + hw - 2, y, 2, 1, band ? '#c25a40' : '#f8f4ea'); }
-  for (let i = 0; i < 22; i++) R(394 + (i * 7) % 20, 40 + (i * 29) % 100, 3 + (i % 3), 1, i % 2 ? 'rgba(120,110,90,.22)' : 'rgba(255,255,255,.4)');                                                              // the whitewash, where the salt has had it
-  for (const wy of [50, 84, 126]) { R(402, wy, 4, 8, '#2a2420'); R(402, wy, 4, 1, stoneD); }
-  R(398, 130, 12, 16, woodD); R(400, 132, 8, 14, '#2a1c14'); R(398, 130, 12, 1, wood);
-  for (const bx of [384, 396, 410, 422]) landLimb(R, bx < 404 ? 392 : 416, 44, bx, 34, 2, 2, woodD, 0, 0);                                                                                                        // the gallery, on its struts
-  R(380, 32, 48, 4, wood); R(380, 32, 48, 1, '#a8834a'); R(380, 35, 48, 1, woodD); for (let q = 0; q < 48; q += 6) R(380 + q, 24, 1, 8, woodD); R(380, 24, 48, 1, wood);
-  R(396, 18, 16, 8, '#3a3f48'); R(396, 18, 16, 1, '#6e757c'); for (let q = 0; q < 16; q += 3) R(396 + q, 19, 1, 7, '#22262c'); R(402, 26, 4, 6, '#3a3f48');                                                    // the fire-pan
-  if (litNow) { E.flame(404, 18, Math.max(2, Math.round((night > 0.3 ? 15 : 10) * lightK))); if (lightK > 0.5) { E.flame(399, 19, Math.round(7 * lightK)); E.flame(409, 19, Math.round(7 * lightK)); } E.lamp(404, 14); E.lamp(398, 16); E.lamp(410, 16); for (let q = 0; q < 6; q++) { const u = (T * 0.13 + q * 0.167) % 1; ctx.globalAlpha = 0.3 * (1 - u); R(404 + Math.round(u * 30 * (0.4 + gust * 2) + Math.sin(u * 5 + q) * 3), 6 - Math.round(u * 8), 3 + Math.round(u * 4), 2, '#b8b0a8'); } ctx.globalAlpha = 1; }
-  else { R(398, 16, 5, 2, f.dark ? '#7a4a2a' : '#4a4038'); R(404, 15, 6, 3, f.oil ? '#8a6a3a' : '#2a2420'); if (f.dark) R(396, 20, 16, 1, '#a0562e');                                                         // charred ends; or laid ready; or rust
-    if (!f.oil && night < 0.5) landFaint(E, landBy(night, 0.5), () => { { const hop = Math.sin(T * 0.7) > 0.9 ? 1 : 0; R(418, 20 - hop, 5, 3, '#f1ead8'); R(422, 18 - hop, 3, 3, '#f1ead8'); R(425, 19 - hop, 2, 1, '#e8b545'); R(417, 21 - hop, 2, 1, '#8f97a0'); R(420, 23, 1, 1, '#e8b545'); } }); }      // and a gull, where no fire troubles it
-  E.stands();
+  beaconBoat(E);
+  beaconHut(E, f.dark);
+  beaconOil(E, f);
+  beaconTower(E, f, keeper, scn && scn.litT !== undefined ? T - scn.litT : -1);
   if (night < 0.5 && wx.rain < 0.3) landFaint(E, landBy(night, 0.5), () => { for (let q = 0; q < 3; q++) { const an = T * 0.35 + q * 2.1, gx = 300 + Math.cos(an) * (150 + q * 40), gy = 60 + Math.sin(an * 1.3) * 22 + q * 8, wg = Math.sin(T * 6 + q) > 0 ? 1 : 0; R(gx, gy, 3, 1, '#f1ead8'); R(gx - 3, gy - wg, 3, 1, '#d8d2c0'); R(gx + 3, gy - wg, 3, 1, '#d8d2c0'); } });      // gulls
-  // ---- the keeper's own fire, in its ring of stones ----
-  E.stands(178, { deep: 7 });      // (the ring is as far across as it is painted)
-  for (let q = 0; q < 8; q++) { const a = q / 8 * Math.PI * 2; R(Math.round(291 + Math.cos(a) * 9) - 2, Math.round(175 + Math.sin(a) * 3) - 1, 4, 3, q % 2 ? stoneD : stone); }
-  R(286, 173, 11, 3, '#3a322c'); R(288, 172, 7, 1, '#5a4a3a');
-  if (!f.dark) { E.flame(291, 173, f.lit ? 9 : 6); E.fire(291, 168, f.lit ? 26 : 16); E.lamp(291, 170); }
-  E.stands();
+  beaconHearth(E, f);
   // ---- whoever is here ----
   const people = [];
   if (keeper && !keeper.inside) { const p = keeper, x = Math.round(p.x), y = Math.round(p.y);      // old Mettius, wherever he has got to (beaconKeeper): his hand bound up, and his lip split, until it is put right
     people.push([y, () => { const skin = '#c9966c';
-      E.P(x, y, p.d, Object.assign({ staff: 1, tunic: '#6a6a5a', skin, hair: '#e8e2d2', moving: p.moving, walk: p.walk, face: p.up ? 'up' : undefined, on: (P, A, arm) => {      // (looking up at his fire, his face is turned up to it)
+      E.P(x, y, p.d, Object.assign({ staff: 1, tunic: '#416765', cloak: '#a34228', skin, hair: '#eee3c6', moving: p.moving, walk: p.walk, face: p.up ? 'up' : undefined, on: (P, A, arm) => {      // (looking up at his fire, his face is turned up to it)
         if (p.hurt) { const hx = p.item === 'jar' ? 3 : 2, hy = p.item === 'staff' ? -24 : p.item === 'jar' ? -39 : -18; P(hx, hy, 3, 3, '#f1ead8'); A(hx, hy, 3, 1, '#d8d2c0'); A(2, -30, 1, 1, '#a02d22'); }
         if (p.peer) { P(3, -31, 2, 5, skin); P(1, -34, 4, 1, skin); A(3, -27, 2, 1, shade(skin, 0.76)); }                                           // a hand over his eyes, to look out to sea
         if (p.count) arm(6, -24);                                                                                                                   // counting his jars, a finger to each
