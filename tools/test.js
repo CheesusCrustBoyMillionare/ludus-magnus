@@ -14561,6 +14561,89 @@ test('The gallows: the barrel stands or lies across the mound, and only a grave 
   } finally { landSites = sites; }
 }));
 
+test('The fort: the gate opens on the road between the towers and a bar holds both leaves in a siege', () => drawingGame()(function () {
+  const rows = [];
+  let top = 14, end = 122;
+  const R = (x, y, w, h, c) => {
+    assert(w > 0 && h > 0 && y >= top && y + h <= end, 'paint outside the sheet at ' + x + ',' + y);
+    for (let j = y; j < y + h; j++) {
+      if (!rows[j]) rows[j] = [];
+      for (let i = x; i < x + w; i++) rows[j][i] = c;
+    }
+  };
+  for (const sun of [-1, 1]) {
+    rows.length = 0;
+    fortWall(R, sun, true);
+    assert(rows[17][247] && rows[17][331] && rows[65][290] && rows[84][100] && !rows[100][290]);
+    fortGate(R, false, 0, 0, 0);
+    const road = rows[121][290], field = rows[105][275];
+    assert(road && field && road !== field);
+    fortGate(R, false, 2, 0, 0); assert(rows[105][275] !== field);
+    fortGate(R, false, 0, 1, 0); assert(rows[121][290] !== road);
+    fortGate(R, true, 0, 0, 0);
+    assert(rows[121][290] !== road && rows[100][280] === '#754024' && rows[100][300] === '#754024');
+  }
+  top = 122; end = 190; fortGround(R);
+  top = 88; end = 152; fortCamp(R, false); fortCamp(R, true);
+}));
+
+test('The fort: the sentry turns to look at a visitor, still walking, and comes to rest at either end', () => drawingGame()(function () {
+  const watch = (T, near) => {
+    let guard;
+    fortWatch({ T, P0: (x, y, d, o) => { guard = { x, y, d, ...o }; } }, { x: 55 }, () => near);
+    assert(guard.behind && guard.y === 96 && guard.x >= 60 && guard.x <= 210);
+    return guard;
+  };
+  const out = watch(8, true), back = watch(25, true);
+  assert(out.d === 1 && out.moving && out.turn && !watch(8, false).turn);
+  assert(back.d === -1 && back.moving && !back.turn && back.x < watch(20, false).x);
+  assert(watch(0, true).x === 60 && !watch(0, true).moving && watch(16.7, true).x === 210 && !watch(16.7, true).moving);
+}));
+
+test('The fort: four soldiers step forward and recover in time, each keeping his own face', () => drawingGame()(function () {
+  const rank = T => {
+    const men = [], list = [];
+    fortSquad({ T, P: (x, y, d, o) => men.push({ x, y, d, ...o }) }, list);
+    for (const [, paint] of list) paint();
+    assert(men.length === 4 && men.every((p, i) => p.y === 166 && p.d === 1 && p.x === men[0].x + 26 * i));
+    return men;
+  };
+  const high = rank(Math.PI / 3.2), low = rank(3 * Math.PI / 3.2), step = rank(0);
+  high.forEach((p, i) => {
+    assert(p.x === low[i].x + 8 && !p.moving && step[i].moving && p.held.to[0] > low[i].held.to[0]);
+    assert(p.skin === low[i].skin && p.skin === step[i].skin);
+  });
+}));
+
+test('The fort: Sulca crosses the ground to the lock-up, and only drill puts the centurion beside the school', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const M = wildMap(), cv = document.createElement('canvas'), sites = landSites, place = LAND_SCENES[FORT.name];
+  cv.width = 1180; cv.height = 380;
+  const sc = prov.scene = { name: FORT.name, t0: 0, told: null }, t = { step: 1 };
+  M.tales = { gallows: t }; M.used = {};
+  const draw = T => {
+    drawPlace(cv, T, place.key);
+    const ground = placeSolid[place.key].map(b => b.slice(0, 4).join());
+    for (const b of ['185,165,187,170', '194,165,214,170', '462,168,482,178', '532,159,580,164']) assert(ground.includes(b));
+    return fortFolk(fortFacts(), T);
+  };
+  try {
+    landSites = () => [];
+    assert(!draw(1).Q.thin);
+    t.proof = true; t.step = 2; sc.told = { html: 'locked up' };
+    assert(draw(2).march.x === 372 && draw(5).march.x === 217);
+    const held = draw(8); assert(held.caged && held.Q.thin && !held.march);
+    sc.told = null; t.done = G.day; t.end = 'freed'; M.used[FORT.name] = G.day;
+    assert(draw(9).C.point && sc.drillT === 9);
+    draw(19); assert(!draw(29).C.point);
+    prov.scene = { name: FORT.name, t0: 0, told: null };
+    t.proof = false; t.end = 'hanged'; delete M.used[FORT.name];
+    assert(!draw(30).Q.thin);
+    M.used[FORT.name] = G.day;
+    assert(!draw(31).C.point && prov.scene.drillT === undefined);
+  } finally { landSites = sites; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
