@@ -15654,11 +15654,13 @@ test('The wine press: bees and the sieve, Sergius at supper and a crock for the 
       const price = end === 'supper' ? 8 : end === 'quits' ? 14 : 12;
       assert(landUseState(WINEPRESS.name).cost === price);
       const visit = (night, rain, season) => {
-        let men = 0, swarm = 0, lamp = 0, sieve = 0;
+        let men = 0, swarm = 0, inAir = false, lamp = 0, sieve = 0;
         scene.draw = E => draw({ ...E, season, wx: { ...E.wx, rain },
           P(x, y, d, o) { if (o && o.aloft) men++; if (x === 232 && o.held) sieve++; E.P(x, y, d, o); },
           glow(x, y, r) { if (x === 372) lamp++; E.glow(x, y, r); },
-          R(x, y, w, h, c) { if (c === '#e8c040' || c === '#2a1c14') swarm++; E.R(x, y, w, h, c); }
+          // The men seated by the crock can have hair the colour of a bee.
+          air(paint) { E.air(() => { inAir = true; paint(); inAir = false; }); },
+          R(x, y, w, h, c) { if (inAir && (c === '#e8c040' || c === '#2a1c14')) swarm++; E.R(x, y, w, h, c); }
         });
         yardForce = { u: night ? 0.84 : 0.35, weather: 'clear' };
         drawPlace(cv, 5, place.key);
