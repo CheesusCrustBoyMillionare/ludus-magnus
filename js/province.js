@@ -6520,6 +6520,8 @@ function provRows(o) {
 // away while a wind rises or falls, the more the longer the game has been open, and the whole country thrashed.)
 let provRunT = -1, provRun = 0;
 function provWind(x, y, T, gust) {
+  // The two samples taken for snow are not frames of the wind.
+  if (prov.lit === null) return 0;
   if (T > provRunT) { if (provRunT >= 0) provRun += Math.min(0.25, T - provRunT) * gust; provRunT = T; } else if (T < provRunT - 1) provRunT = T;
   const s = 0.86 * Math.sin(x * 0.016 + y * 0.006 - T * 0.8 - provRun * 0.9 + 2.2 * Math.sin(y * 0.011 - x * 0.003 + T * 0.05)) + 0.14 * Math.sin(x * 0.047 - y * 0.019 - T * 2.3);
   const lull = 0.6 - gust * 0.7;
@@ -15341,7 +15343,10 @@ function provSiteSlip(s, done) {
   if (s.kind === 'tale' && s.waiting) return s.id + ':waiting';
   // The magistrate reuses one name for camps with different defences.
   if (s.kind === 'bounty' && !done) return s.id + ':' + (s.tier || 1);
-  return s.id + (done ? ':done' : '');
+  // Another school can draw a different place from the deck at this
+  // same number. Its kind and ground belong to the drawing too.
+  const key = s.fixed || provLandmarkFlag(s) ? s.id : [s.id, s.kind, s.tier, s.x, s.y].join(':');
+  return key + (done ? ':done' : '');
 }
 function iconSnow(s, T) {
   const done = siteDone(s);
@@ -15362,6 +15367,8 @@ function provIconEdge(s, T) {      // the line, as strokes: where each begins fr
   const d = c.getImageData(0, 0, N, N).data, on = (x, y) => x >= 0 && y >= 0 && x < N && y < N && d[(y * N + x) * 4 + 3] > 200;
   runs = [];
   for (let y = 0; y < N; y++) { let from = -1; for (let x = 0; x <= N; x++) { const edge = x < N && !on(x, y) && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)); if (edge) { if (from < 0) from = x; } else if (from >= 0) { runs.push(from - ox, y - oy, x - from); from = -1; } } }
+  runs.reach = 0;
+  for (let i = 0; i < runs.length; i += 3) runs.reach = Math.max(runs.reach, -runs[i], runs[i] + runs[i + 2]);
   kept.set(key, runs);
   return runs;
 }
@@ -15370,6 +15377,61 @@ function provInkIcon(ctx, s, T, big) {      // (big: how many times life size th
   ctx.fillStyle = PROV_INK;
   for (let q = 0; q < runs.length; q += 3) ctx.fillRect(X0 + runs[q] * k, Y0 + runs[q + 1] * k, runs[q + 2] * k, k);
 }
+// Measure the ink, with room for the people and beasts who are out
+// of the picture while the outline is taken. Neither a gust nor a man
+// walking from one end of his beat to the other moves the corners.
+function provSiteHalf(s, seen) {
+  if (!seen) return 7;
+  if (provLandmarkFlag(s)) return 10;
+  const edge = provIconEdge(s, 0);
+  let room = 21;      // the wax beside a small place
+  if (s.kind === 'camp' && !siteDone(s)) room = [25, 32, 33, 36, 38][(s.tier || 1) - 1];
+  if (s.kind === 'chief' || s.kind === 'healer' || s.kind === 'hermit' || (s.kind === 'merchant' && !siteDone(s))) room = 38;
+  if (s.kind === 'battlefield') room = 35;
+  if (s.kind === 'cache' || s.kind === 'lair') room = 26;
+  return Math.max(room, edge.reach);
+}
+
+// The same bronze corners on the glass of both maps. A place named
+// for the school has gold corners on the chart. Under the mouse they
+// catch the light and a pair of studs points in from either side.
+function provSiteCorners(ctx, s, T, x, y, seen, hot, row) {
+  const ink = '#391b11', spent = seen && siteDone(s);
+  const rim = spent ? '#a89378' : '#cf7620', gold = spent ? '#d9c8aa' : '#ffbf37', light = hot ? '#fffbe0' : '#ffdf70';
+  const X = Math.round(x), Y = Math.round(y), pulse = Math.sin(T * 5) > 0;
+  const R = (a, b, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(X + a, Y + b, w, h); };
+  if (row) {
+    // The flags are only two dots apart. Pick one out above and below
+    // the cloth, clear of the sign over the whole row.
+    for (const side of [-1, 1]) {
+      const a = side < 0 ? -10 : 5;
+      for (const b of [-19, 4]) {
+        R(a, b, 5, 3, ink); R(a + 1, b + 1, 3, 1, hot ? light : gold);
+      }
+    }
+    if (hot) { R(-5, 4, 10, 3, ink); R(-4, 5, 8, 1, light); R(-1, 4, 2, 2, gold); }
+    // The card leaves room for the neighbours too.
+    const k = prov.big ? CHART_K : 1, centre = X - row.dx * k, half = 11 + row.extra * k;
+    return [centre - half, Y - 30, centre + half, Y + 7];
+  }
+  const half = provSiteHalf(s, seen) + 7 + (!hot && pulse ? 1 : 0), top = seen ? -17 : -9;
+  for (const d of [-1, 1]) {
+    const S = (a, b, w, h, c) => R(d < 0 ? -half + a : half - a - w, b, w, h, c);
+    for (const v of [-1, 1]) {
+      const C = (a, b, w, h, c) => S(a, v < 0 ? top + b : 6 - b - h, w, h, c);
+      C(0, 1, 3, 6, ink); C(1, 0, 6, 3, ink); C(1, 1, 3, 3, ink);
+      C(1, 2, 1, 4, rim); C(2, 1, 4, 1, gold); C(2, 2, 1, 1, light);
+      if (hot) { C(1, 2, 1, 3, light); C(2, 1, 3, 1, light); }
+    }
+    if (hot && seen) {
+      const mid = Math.floor((top + 5) / 2);
+      S(0, mid - 1, 5, 3, ink); S(1, mid - 2, 2, 5, ink);
+      S(1, mid, 3, 1, gold); S(2, mid, 1, 1, pulse ? light : rim);
+    }
+  }
+  return [X - half - 1, Y - (seen ? 30 : 15), X + half + 1, Y + 9];
+}
+
 // The outlaws wear what they have stolen. Keep the pack, the iron and the torn cloth
 // on the same slip as their owner, so they go behind a hedge and rise with him.
 function provOutlaw(ctx, T, R, x, y, o, q, last, pv) {
@@ -16228,14 +16290,20 @@ function drawProvince(cv, T) {
       provQuestMark(R, T, s.x, s.y, !seen);
     }
     if (!(seen && siteShown(s)) && !mark) continue;
-    const near = Math.hypot(s.x - F.x, s.y - F.y) < 90;
+    const near = Math.hypot(s.x - F.x, s.y - F.y) < 90, nameY = s.y + 7 + 9 * LU;
+    // Large lettering may have to dodge the party. Keep the name off
+    // its own picture and the corners, even before the mouse arrives.
+    if (near || mark) {
+      const x = s.x - camX, y = s.y - camY, half = provSiteHalf(s, seen) + 8;
+      space.push([x - half, y - 30, x + half, y + 6]);
+    }
     if (siteDone(s)) {
       const gone = SITE_GONE.includes(s.kind);
       provSiteSeal(ctx, R, s, false, sites);
-      if (near) tag(s.x, s.y + 16, s.name.toUpperCase() + '  -  ' + doneWord(s).toUpperCase(), gone ? '#a8947a' : '#c9b47e');
+      if (near) tag(s.x, nameY, s.name.toUpperCase() + '  -  ' + doneWord(s).toUpperCase(), gone ? '#a8947a' : '#c9b47e');
       continue;
     }
-    if (near || mark) tag(s.x, s.y + 16, s.name.toUpperCase(), mark ? '#f5d584' : '#f2e6cc', null, siteDanger(s));
+    if (near || mark) tag(s.x, nameY, s.name.toUpperCase(), mark ? '#f5d584' : '#f2e6cc', null, siteDanger(s));
   }
   provSigns(F, sites, LU, tag);
 
@@ -16265,7 +16333,12 @@ function drawProvince(cv, T) {
       provCard(ctx, ex - c * 16, ey - s * 16 - 6, lines, sk, LU, PROV.VW, PROV.VH, pk, keep, space);
       ctx.fillStyle = '#e0aa3e'; ctx.strokeStyle = '#100a06'; ctx.beginPath(); ctx.moveTo(...pt(9, 0)); ctx.lineTo(...pt(-6, -8)); ctx.lineTo(...pt(-2, 0)); ctx.lineTo(...pt(-6, 8)); ctx.closePath(); ctx.fill(); ctx.stroke();
     } else {
-      if (hv.out) ctx.strokeRect(Math.round(hx - hv.out.w / 2) - 1.5, Math.round(hy - hv.out.h) - 1.5, hv.out.w + 3, hv.out.h + 6); else ctx.strokeRect(Math.round(hx) - 11.5, Math.round(hy) - 12.5, 23, 20);
+      const site = hv.kind && sites.find(s => s.id === hv.id);
+      if (site) {
+        const seen = wildSeen(site.x, site.y), row = seen && provStoryRow(site, sites, false);
+        keep.push(provSiteCorners(ctx, site, T, hx + (row ? row.dx : 0), hy, seen, true, row));
+      } else if (hv.out) ctx.strokeRect(Math.round(hx - hv.out.w / 2) - 1.5, Math.round(hy - hv.out.h) - 1.5, hv.out.w + 3, hv.out.h + 6);
+      else ctx.strokeRect(Math.round(hx) - 11.5, Math.round(hy) - 12.5, 23, 20);
       provCard(ctx, hx, hy - (hv.out ? hv.out.h : 8), lines, sk, LU, PROV.VW, PROV.VH, pk, keep, space);
     }
   }
@@ -16665,7 +16738,8 @@ function chartNames(c, sites, F, plan, end, path) {
   const overRoad = (x, y, w, h) => path && path.some(p => p.x * m > x - 4 && p.x * m < x + w + 4 && p.y * m > y - 4 && p.y * m < y + h + 4);
   const home = { x: WILD.TOWN.x, y: WILD.TOWN.y, home: true, name: $t('province.chart.home') };
   for (const s of [home, ...sites]) {
-    const row = provStoryMark(s) && provStoryRow(s, sites, true), half = 19 + (row ? row.extra * m : 0);
+    const row = provStoryMark(s) && provStoryRow(s, sites, true);
+    const half = s.home || !wildMap().seen[s.id] ? 19 : Math.max(19, provSiteHalf(s, true) + 8) + (row ? row.extra * m : 0);
     keep(s.x * m - half, s.y * m - 19, 2 * half, 38);
   }
   for (const p of F.packs) if (wildSeen(p.x, p.y)) keep(p.x * m - 6, p.y * m - 14, 20, 18);
@@ -16754,25 +16828,22 @@ function drawOverview(cv, T) {
   // Widely spaced arrows for a proposal, the close-set ones for a march already under way.
   if (plan && plan.path) wayArrows(R, plan.path, 7, 3);
   else if (!plan && prov.path && prov.path.length) wayArrows(R, prov.path, 2, 3);
-  const hv = provHover();
+  const hv = provHover(), keep = [];
   for (const s of sites) {
     const mark = M.marks[s.id] && !siteDone(s), unseen = mark && !M.seen[s.id];
-    const row = !unseen && provStoryRow(s, sites, true), extra = row ? row.extra : 0;
-    if (mark) {
-      const b = Math.sin(T * 5) > 0 ? 3 : 0;
-      ctx.strokeStyle = '#523216'; ctx.lineWidth = 10; ctx.strokeRect(s.x - 40 - b - extra, s.y - 42 - b, 80 + (b + extra) * 2, 74 + b * 2);
-      ctx.strokeStyle = '#f5d584'; ctx.lineWidth = 5; ctx.strokeRect(s.x - 40 - b - extra, s.y - 42 - b, 80 + (b + extra) * 2, 74 + b * 2);
-    }
-    if (hv && s.id === hv.id) { ctx.strokeStyle = '#fff6d8'; ctx.lineWidth = 3; ctx.strokeRect(s.x - 36 - extra, s.y - 38, 72 + extra * 2, 66); }
+    const row = !unseen && provStoryRow(s, sites, true), hot = hv && s.id === hv.id;
+    // The soldier stands clear of the river and the chief's crest
+    // below the name. Follow both drawings with their corners.
+    const dx = unseen ? 0 : row ? row.dx : s.kind === 'deserter' ? 15 : 0;
+    const dy = !unseen && s.kind === 'chief' && !siteDone(s) ? 13 : 0;
+    if (mark || hot) glass(() => {
+      const box = provSiteCorners(ctx, s, T, (s.x + dx) * m, (s.y + dy) * m, !unseen, hot, row);
+      if (hot) keep.push(box);
+    });
     if (unseen) provClue(R, s.x, s.y, 3);
     else {
       ctx.save();
-      // The country is reduced on the chart but the markers are enlarged.
-      // Keep the woodpile and the old soldier on this bank of the river.
-      if (s.kind === 'deserter') ctx.translate(15, 0);
-      // Keep the crest and the top of the flag below the name.
-      if (s.kind === 'chief' && !siteDone(s)) ctx.translate(0, 13);
-      if (row) ctx.translate(row.dx, 0);
+      if (dx || dy) ctx.translate(dx, dy);
       provInkIcon(ctx, s, T, 2.5);
       ctx.translate(s.x, s.y); ctx.scale(2.5, 2.5); ctx.translate(-Math.round(s.x), -Math.round(s.y));
       provIcon(ctx, s, T, siteDone(s)); ctx.restore();
@@ -16812,7 +16883,7 @@ function drawOverview(cv, T) {
   ctx.setTransform(U, 0, 0, U, 0, 0);
   if (hv && !(plan && ((plan.site && plan.site.id === hv.id) || (plan.home && hv.home)))) {
     const [lines, sk] = hoverLines(hv);
-    provCard(ctx, hv.x * m, hv.y * m - 14, lines, sk, 2, 960, 720);
+    provCard(ctx, hv.x * m, hv.y * m - 14, lines, sk, 2, 960, 720, null, keep);
   }
 }
 

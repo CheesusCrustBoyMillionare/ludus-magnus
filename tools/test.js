@@ -6760,6 +6760,96 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Marker variations: two campaigns drawing different places at the same number keep their own snow and outlines', () => drawingGame()(function () {
+  newGame();
+  const M = wildMap(), draw = seed => {
+    M.seed = seed;
+    const s = siteById('s0');
+    return [s, provIconEdge(s, 0), iconSnow(s, 0)];
+  };
+  const [first, ink, snow] = draw(1);
+  let seed = 2;
+  while (seed < 50 && draw(seed)[0].kind === first.kind) seed++;
+  const [other, line, cap] = draw(seed);
+  assert(first.id === other.id && first.kind !== other.kind && ink !== line && snow !== cap);
+  const [, back, again] = draw(1);
+  assert(back === ink && again === snow);
+  M.done[first.id] = 2;
+  const [, cleared, white] = draw(1);
+  assert(cleared !== ink && white !== snow);
+  const keys = [first, { ...first, tier: first.tier + 1 }, { ...first, x: first.x + 100 }].map(s => provSiteSlip(s, false));
+  assert(new Set(keys).size === 3);
+}));
+
+test('Marker variations: winding the clock back for snow and outlines leaves the wind and lamps alone', () => drawingGame()(function () {
+  newGame();
+  const lit = prov.lit, gust = prov.gustNow, time = provRunT, run = provRun;
+  try {
+    const lamps = prov.lit = [12, 18, 8];
+    provRun = 3; provRunT = 25; prov.gustNow = 1;
+    for (const s of [{ kind: 'lair', tier: 2, id: 's1', x: 725, y: 855 }, { kind: 'camp', tier: 3, id: 's2', x: 925, y: 445 }]) {
+      provIconEdge(s, 1); iconSnow(s, 7);
+      assert(provRunT === 25 && provRun === 3 && prov.lit === lamps && lamps.join() === '12,18,8');
+    }
+    provWind(10, 10, 25.25, 1);
+    assert(provRun === 3.25 && provRunT === 25.25);
+  } finally { prov.lit = lit; prov.gustNow = gust; provRunT = time; provRun = run; }
+}));
+
+test('Marker variations: the corners clear both ends of a drawing, the moving watch and the wax', () => drawingGame()(function () {
+  newGame();
+  const before = prov.inkCv, cv = document.createElement('canvas');
+  cv.width = cv.height = 80;
+  // The stand-in page has no paint. Give it a roof that reaches
+  // thirty dots to the right, then the same roof facing left.
+  const c = cv.getContext('2d'), read = c.getImageData, dots = new Uint8ClampedArray(80 * 80 * 4);
+  try {
+    prov.inkCv = cv; c.getImageData = () => ({ data: dots });
+    for (const side of [-1, 1]) {
+      dots.fill(0); dots[4 * (43 * 80 + (side < 0 ? 10 : 69)) + 3] = 255;
+      const s = { kind: 'ruin', tier: 1, id: 's' + side, x: 325, y: 555 };
+      assert(provSiteHalf(s, true) === 31);
+      const rows = [], ctx = { fillRect(x, y, w, h) { rows.push([x, y, w, h, this.fillStyle]); } };
+      const box = provSiteCorners(ctx, s, 1, 80, 50, true, true);
+      assert(rows.length && rows.every(([x, y, w, h]) => (x + w <= 49 || x >= 111) && x >= box[0] && x + w <= box[2] && y >= box[1] && y + h <= box[3]));
+      assert(rows.some(r => r[4] === '#fffbe0'));
+      wildMap().done[s.id] = 1;
+      provSiteCorners(ctx, s, 2, 80, 50, true, true);
+      assert(rows.some(r => r[4] === '#d9c8aa'));
+    }
+    const camp = { kind: 'camp', id: 's3', tier: 5, x: 325, y: 555 };
+    assert(provSiteHalf(camp, true) >= 38);
+    wildMap().done[camp.id] = 7;
+    assert(provSiteHalf(camp, true) < 38);
+  } finally { c.getImageData = read; prov.inkCv = before; }
+}));
+
+test('Marker variations: every clue looks alike until the place is seen', () => drawingGame()(function () {
+  newGame();
+  const before = prov.edges, draw = (s, hot) => {
+    const dots = [];
+    provSiteCorners({ fillRect(...a) { dots.push([...a, this.fillStyle]); } }, s, 1, 100, 80, false, hot);
+    return JSON.stringify(dots);
+  };
+  const a = siteById('chief'), b = siteById('herb');
+  assert(draw(a, true) === draw(b, true) && draw(a, false) === draw(b, false) && draw(a, true) !== draw(a, false));
+  assert(prov.edges === before, 'drawing the clue asked for the hidden site');
+}));
+
+test('Marker variations: one flag lights up, the card leaves the whole row clear', () => drawingGame()(function () {
+  newGame(); G.dynasty.saga.ch = 10;
+  const s = siteById('vault'), sites = [{ ...s, kind: 'errand_give', id: 'e1' }, s];
+  wildMap().seen = { vault: 1, e1: 1 };
+  for (const big of [false, true]) {
+    prov.big = big;
+    const row = provStoryRow(s, sites, big), x = 80 + row.dx * (big ? CHART_K : 1);
+    const dots = [], ctx = { fillRect(...a) { dots.push(a); } };
+    const box = provSiteCorners(ctx, s, 2, x, 50, true, true, row);
+    assert(box[0] <= 58 && box[2] >= 102 && dots.length);
+    for (const [a, b, w, h] of dots) assert(a > 80 && a + w <= 102 && (b + h <= 34 || b >= 54));
+  }
+}));
+
 test('Vault flag: only the last chapter of the search raises it and the open stair stays', () => drawingGame()(function () {
   newGame(); G.tally.wins = 1; assert(wildEnter());
   G.dynasty.saga.ch = 9; assert(!siteById('vault'));
