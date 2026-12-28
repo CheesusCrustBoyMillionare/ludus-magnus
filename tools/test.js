@@ -14738,6 +14738,92 @@ test('The ferry: only the boards of the landing give the school a way over the w
   } finally { landSites = sites; yardForce = force; }
 }));
 
+test('The drowned temple: the two whole columns meet the architrave, and the other two break above the water', () => drawingGame()(function () {
+  const dots = [];
+  const R = (x, y, w, h, c) => {
+    assert(w > 0 && h > 0 && x >= 0 && x + w <= 590 && y >= 32 && y + h <= 144);
+    for (let j = y; j < y + h; j++) {
+      if (!dots[j]) dots[j] = [];
+      for (let i = x; i < x + w; i++) dots[j][i] = c;
+    }
+  };
+  for (const sun of [1, -1]) for (const snow of [false, true]) {
+    dots.length = 0;
+    drownedLintel(R, sun, snow, '#637840');
+    assert(dots.length <= 76 && dots[65][262] && !dots[44][262]);
+    assert(DROWNED_COLUMNS.length === 4);
+    for (const [x, y, foot, whole] of DROWNED_COLUMNS) {
+      drownedColumn(R, x, y, foot, whole, sun, snow, '#637840');
+      assert(whole === (x === 230 || x === 292));
+      for (let j = whole ? 57 : y; j < foot; j++) assert(dots[j][x], 'a gap at ' + x + ',' + j);
+      if (!whole) assert(!dots[y - 7] || !dots[y - 7][x]);
+      assert(!dots[foot] || !dots[foot][x]);
+    }
+  }
+}));
+
+test('The drowned temple: the rope stays on its pin and reaches the hand, even after the bell has gone', () => drawingGame()(function () {
+  const hands = new Set(), swings = new Set(), lag = new Set();
+  for (let i = 0; i < 120; i++) for (const silent of [false, true]) {
+    const b = drownedPeal(i / 60, !silent, true, silent ? 99 : 0), line = [];
+    drownedRope((x, y, w, h) => { if (w === 1 && h === 1) line.push([x, y]); }, b, silent);
+    assert(line[0][0] === 273 && line[0][1] === 85 && line[line.length - 1].join() === '272,' + b.grip);
+    for (let j = 1; j < line.length; j++) assert(line[j - 1][1] + 1 === line[j][1] && Math.abs(line[j][0] - line[j - 1][0]) <= 1);
+    if (silent) assert(b.gone && !b.lean && !b.tongue);
+    else { swings.add(b.lean); if (b.lean === 0) lag.add(b.tongue); }
+    hands.add(b.grip);
+  }
+  assert(hands.size === 11 && swings.size === 11 && lag.size > 1);
+}));
+
+test('The drowned temple: the columns and bell have a reflection in moving water and stay still in ice', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'), c = cv.getContext('2d');
+  const pool = (T, frozen, cut) => {
+    const bands = [], bell = [], waters = [];
+    const R = (x, y, w, h, col) => {
+      if (col === '#ede0b1') bands.push([x, y]);
+      if (col === '#54957b') bell.push([x, y]);
+    };
+    drownedPool({ T, R, ctx: () => c, sky: { night: 0 }, wx: {}, water: (...p) => waters.push(p) }, drownedPeal(T, false, false, cut ? 99 : 0), cut, frozen);
+    assert(c.globalAlpha === 1 && waters.length === (frozen ? 0 : 1));
+    if (!frozen) assert(waters[0].slice(0, 4).join() === '0,123,590,41' && waters[0][4].far);
+    for (const [x, , base] of DROWNED_COLUMNS) assert(bands.some(([px, y]) => y === base && Math.abs(px - x) <= 10));
+    assert(cut ? !bell.length : bell.length && bell.every(([x, y]) => x > 250 && x < 280 && y >= 152 && y < 164));
+    return JSON.stringify([bands, bell]);
+  };
+  assert(pool(1, false, false) !== pool(2, false, false));
+  assert(pool(1, true, false) === pool(2, true, false));
+  pool(1, false, true);
+}));
+
+test('The drowned temple: the casting sinks, the coin falls alone and the names bring the school to the bank', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const M = wildMap(), place = LAND_SCENES[DROWNED.name], sites = landSites, cv = document.createElement('canvas');
+  cv.width = 1180; cv.height = 380;
+  const draw = t => drawPlace(cv, t, place.key);
+  try {
+    landSites = () => [];
+    for (const end of ['silent', 'noon', 'kept']) {
+      const tale = { step: 1 }, sc = prov.scene = { name: DROWNED.name, t0: 0, told: null };
+      M.tales = { ferry: tale }; M.used = {};
+      draw(0); M.used[DROWNED.name] = G.day; draw(1);
+      assert(sc.coinT === 1 && sc.hearT === undefined && sc.cutT === undefined);
+      tale.end = end; tale.done = G.day; draw(4); draw(5.4);
+      if (end === 'silent') {
+        assert(sc.cutT === 4 && sc.ringT === undefined && sc.hearT === undefined);
+        const falling = t => drownedPeal(t, false, false, t);
+        assert(falling(0.6).y < 110 && falling(1.2).y + 15 > 153 && falling(2.2).sink > 0.5 && !falling(2.2).gone && falling(2.6).gone);
+      } else {
+        assert(sc.cutT === undefined && sc.ringT === 4);
+        assert(end === 'kept' ? sc.hearT === 4 : sc.hearT === undefined);
+        delete M.used[DROWNED.name]; draw(7); M.used[DROWNED.name] = G.day; draw(8);
+        assert(sc.hearT === 8 && place.walk.rest() === DROWNED_STAND);
+      }
+    }
+  } finally { landSites = sites; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();

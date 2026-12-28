@@ -6102,9 +6102,300 @@ LAND_SCENES[DROWNED.name] = { key: 'land_drowned', facts: drownedFacts,
     out.push(landWayOut());
     return out;
   } };
+// The clapper lags behind the shell. At the bottom of the pull
+// the rope is taut. The iron yoke stays even when the bronze goes.
+function drownedPeal(T, ringing, pulls, cut) {
+  const beat = T * 5, swing = ringing ? Math.sin(beat) : 0;
+  const down = clamp(cut / 1.2, 0, 1), sink = clamp((cut - 1.2) / 1.4, 0, 1);
+  return {
+    x: 263 + Math.round(16 * down), y: 86 + Math.round(53 * down * down + 18 * sink),
+    lean: Math.round(5 * swing), tongue: ringing ? Math.round(4 * Math.sin(beat - 1.3)) : 0,
+    grip: pulls ? Math.round(131 + 5 * Math.sin(beat)) : 131,
+    sink, gone: cut >= 2.6
+  };
+}
+
+// Each row of the casting sits a little further from the pin as
+// it swings. Its raised bands are still bright under the verdigris.
+function drownedBronze(R, b) {
+  const edge = '#203d39', dark = '#315e50', green = '#54957b', light = '#94c49b';
+  const { x, y, lean, tongue } = b;
+  R(x - 2, y - 2, 5, 5, edge); R(x - 1, y - 1, 3, 4, green); R(x, y - 1, 1, 2, '#a7bc82');
+  for (let i = 0; i < 12; i++) {
+    const h = i < 2 ? 3 + i : i < 8 ? 5 : i < 10 ? 6 : 7;
+    const left = x + Math.round(lean * i / 12) - h;
+    R(left, y + i, 2 * h + 1, 1, edge); R(left + 1, y + i, 2 * h - 1, 1, dark);
+    R(left + 1, y + i, h + 1, 1, green); R(left + 2, y + i, 2, 1, light);
+    if (i === 2 || i === 9) { R(left + 1, y + i, 2 * h - 1, 1, '#ad9055'); R(left + 2, y + i, 3, 1, '#f2d583'); }
+  }
+  const rim = x + lean;
+  R(rim - 9, y + 12, 19, 3, edge); R(rim - 8, y + 12, 17, 1, '#a3b076');
+  R(rim - 7, y + 13, 14, 1, dark); R(rim - 5, y + 14, 11, 1, '#172d29');
+  R(rim + tongue, y + 14, 1, 3, '#2d2928'); R(rim + tongue - 1, y + 16, 3, 2, '#353638');
+  R(rim + tongue - 1, y + 16, 1, 1, '#b49a5f');
+}
+
+// The rope runs over the end of the yoke to the old man's hand.
+// With nothing on the other end it hangs slack as he draws on it.
+function drownedRope(R, b, silent) {
+  const start = 273, end = 272;
+  const bow = silent ? (136 - b.grip) * 0.45 : b.lean * 0.24;
+  R(261, 74, 4, 10, '#303436'); R(262, 75, 1, 7, '#858275');
+  R(253, 81, 23, 4, '#353638'); R(254, 82, 21, 1, '#7a7870');
+  R(260, 80, 6, 6, '#373738'); R(262, 81, 2, 3, '#a89b78');
+  R(271, 81, 4, 5, '#574434'); R(272, 82, 2, 3, '#be9e62');
+  for (let y = 85; y <= b.grip; y++) {
+    const u = (y - 85) / (b.grip - 85), x = Math.round(start + (end - start) * u + bow * Math.sin(u * Math.PI));
+    R(x, y, 1, 1, y % 4 ? '#e4c586' : '#ae8751');
+  }
+  R(end, b.grip, 1, 6, '#c7a675'); R(end - 1, b.grip + 5, 3, 2, '#926633');
+}
+
+function drownedPriest(R, b, turn, reading, T) {
+  const robe = '#d5cbb4', band = '#8b4332';
+  landSitter(R, 262, 147, 1, {
+    tunic: robe, skin: '#c9966c', hair: '#e8e2d2', seed: 5, turn, shut: reading,
+    hand: [10, b.grip - 147],
+    on: (P, A) => {
+      P(-6, -17, 2, 14, robe); A(-5, -17, 1, 13, band); A(-5, -7, 1, 1, '#dbaf51');
+      P(-5, -5, 9, 4, robe); A(-5, -3, 9, 1, band);
+      if (reading && Math.sin(T * 7) > 0) A(turn ? -3 : 0, -21, 2, 1, '#8a5f49');
+    }
+  });
+}
+
+// The two ends of the pediment and the course of teeth below
+// them. A sun in hammered bronze still catches the last light.
+function drownedLintel(R, sun, snow, moss) {
+  const shade = '#726d5e', stone = '#c7bca2', light = '#f0e4c6', top = snow ? '#eef3f9' : light;
+  const block = (x, y, w, h) => {
+    R(x, y, w, h, shade); R(x + 1, y, w - 1, h - 1, stone); R(x, y, w, 1, top);
+    R(sun > 0 ? x + 1 : x + w - 2, y + 1, 1, h - 2, light);
+  };
+  for (const [x, y, w, h] of [[219, 52, 17, 6], [236, 48, 15, 10], [251, 53, 11, 5], [271, 54, 20, 4], [291, 51, 9, 7]]) block(x, y, w, h);
+  for (let j = 0; j < 11; j++) {
+    const x = 215 + 4 * j, y = 54 - j * 2;
+    R(x, y, 5, 3, shade); R(x, y, 5, 1, top); R(x, y + 1, 4, 1, stone);
+    if (j > 2 && j < 9) {
+      R(x, y + 3, 4, j * 2 - 4, '#96876d'); R(x, y + 3, 4, 2, '#655e51');
+      if (j === 8) R(x + 4, y + 3, 3, 6, shade);
+    }
+    if (j < 6) {
+      const right = 301 - j * 4;
+      R(right, y, 5, 3, shade); R(right, y, 5, 1, top);
+      if (j > 1) R(right, y + 3, 4, j * 2, '#8c826b');
+    }
+  }
+  R(215, 57, 93, 4, shade); R(216, 57, 91, 1, top); R(217, 58, 89, 1, stone);
+  R(219, 61, 85, 11, '#9f9279'); R(220, 62, 83, 8, '#bbae91');
+  for (let x = 221; x < 303; x += 5) {
+    R(x, 60, 3, 3, shade); R(x, 60, 2, 2, light);
+    if (x < 253 || x > 267) R(x, 65, 2, 4, x % 2 ? '#827969' : '#ded0ac');
+  }
+  R(218, 71, 87, 4, shade); R(217, 70, 89, 2, stone); R(218, 70, 86, 1, light);
+  for (let q = -5; q <= 5; q++) {
+    const r = 5 - Math.abs(q);
+    R(262 - r, 66 + q, r * 2 + 1, 1, '#78613d');
+    if (r > 0) R(263 - r, 66 + q, r * 2 - 1, 1, q < 0 ? '#e1b655' : '#b4863d');
+  }
+  R(261, 65, 3, 3, '#fae196');
+  for (let i = 0; i < 9; i++) R(250 - (i % 4 < 2 ? 0 : 1) + Math.floor(i / 2), 56 + 2 * i, 1, 2, shade);
+  for (const x of [226, 242, 278, 290]) {
+    const y = x === 242 ? 47 : 56;
+    R(x, y, 9, 2, moss); R(x + 2, y - 1, 4, 1, snow ? top : '#879257');
+    for (let j = 0; j < 3; j++) R(x + j * 3, y + 2, 1, 2 + (x + j * 5) % 9, moss);
+  }
+}
+
+// The drums are stained up to the old water line. The light
+// changes sides at noon. A break runs across two of the shafts.
+function drownedColumn(R, x, y, base, whole, sun, snow, moss) {
+  const dark = '#726d60', stone = '#c7bda7', light = '#e9dcc0', wet = '#768479', top = snow ? '#eef3f9' : light;
+  const side = (dx, Y, w, h, c) => R(sun > 0 ? x + dx : x - dx - w, Y, w, h, c);
+  const foot = base - 7;
+  R(x - 9, y, 18, foot - y, dark);
+  side(-8, y, 14, foot - y, stone); side(4, y, 3, foot - y, '#a59c87');
+  for (let dx = -8; dx < 8; dx += 4) {
+    side(dx, y, 1, foot - y, dx < 4 ? light : stone);
+    side(dx + 2, y, 1, foot - y, dx < 0 ? '#b2a88e' : '#928973');
+  }
+  for (let Y = foot - 14; Y > y + 3; Y -= 14) {
+    R(x - 9, Y, 18, 1, 'rgba(68,56,40,.35)'); side(-8, Y + 1, 6, 1, light);
+  }
+  if (whole) {
+    R(x - 12, y - 4, 24, 6, dark); R(x - 13, y - 5, 26, 3, stone);
+    R(x - 13, y - 5, 26, 1, light); side(-11, y - 2, 19, 3, '#a6997b');
+    R(x - 10, y + 2, 20, 2, dark); side(-10, y + 2, 16, 1, light);
+    for (const dx of [-11, 6]) {
+      R(x + dx, y - 2, 5, 4, light); R(x + dx + 1, y - 1, 3, 2, dark); R(x + dx + 2, y, 2, 1, stone);
+    }
+    side(-8, y + 4, 3, 5, moss); side(-7, y + 9, 1, 4, moss);
+  } else {
+    for (let i = 0; i < 6; i++) {
+      const h = 1 + ((x + i * 3) % 5);
+      R(x - 9 + i * 3, y - h, 3, h + 1, i % 2 ? stone : '#9b917a');
+      R(x - 9 + i * 3, y - h, 3, 1, top);
+    }
+    for (let i = 0; i < 4; i++) R(x - 1 + i, y + i * 2, 1, 3, dark);
+    R(x - 9, y, 5, 2, moss); R(x - 8, y + 2, 2, 5, moss);
+  }
+  R(x - 10, foot, 20, 3, dark); R(x - 10, foot, 20, 1, stone);
+  R(x - 12, foot + 3, 24, 4, wet); R(x - 12, foot + 3, 24, 1, '#b1b39a');
+  for (let j = 0; j < 5; j++) {
+    const h = 2 + (x + j * 5) % 6;
+    R(x + j * 4 - 9, base - h, 2, h, moss);
+  }
+}
+
+// The four shafts stand in one pavement. The black water leaves
+// just the priest's step clear, and a few stones to reach it by.
+const DROWNED_COLUMNS = [[230, 80, 136, true], [292, 80, 136, true], [346, 100, 144, false], [388, 119, 139, false]];
+function drownedStone(E) {
+  const { R } = E, snow = E.snow > 0.3, moss = E.season === 3 ? '#646a51' : '#637840';
+  const lintel = put => drownedLintel(put, sceneSun, snow, moss);
+  if (sceneKeeps(E.ctx())) landKept(E, 'drowned|' + sceneSun + '|' + snow + '|' + moss, 32, 44, lintel);
+  else lintel(R);
+  for (const [x, y, base, whole] of DROWNED_COLUMNS) {
+    E.stands(base, { open: true });
+    drownedColumn(R, x, y, base, whole, sceneSun, snow, moss);
+    E.stands();
+  }
+  const cap = snow ? '#eef3f9' : '#e8dec6';
+  R(242, 147, 44, 6, '#797864'); R(242, 147, 44, 3, '#bdb9a3'); R(242, 147, 44, 1, cap);
+  for (const dx of [0, 14, 30]) { R(242 + dx, 148, 1, 4, '#656654'); R(243 + dx, 152, 9, 1, moss); }
+  for (const x of [248, 262, 276]) { R(x, 159, 8, 3, '#797b70'); R(x, 159, 8, 1, cap); }
+  R(328, 149, 28, 9, '#817d6d'); R(329, 149, 26, 5, '#bab4a1'); R(330, 149, 26, 1, cap);
+  for (const y of [151, 154]) R(330, y, 25, 1, '#968d7b');
+  landBlob(R, 355, 153, 5, 5, '#746f61'); landBlob(R, 354, 152, 4, 4, '#b1ac96');
+  R(350, 150, 5, 2, moss); R(351, 152, 2, 2, moss); R(412, 152, 12, 3, '#939783');
+}
+
+// On a still day the pavement shows through. The bright side of
+// each shaft continues below the surface, broken up by the wind.
+// The reflection of the bell is the casting itself, upside down.
+function drownedPool(E, b, cut, frozen) {
+  const { R, T, wx } = E, ctx = E.ctx(), water = frozen ? '#809ba6' : '#234640', seam = frozen ? '#c8d8de' : '#65918a';
+  const wave = (x, y) => frozen ? 0 : Math.round(Math.sin(T * 1.6 + y * 0.84 + x * 0.04) * (1.1 + (wx.gust || 0) * 1.6));
+  R(0, 122, 590, 46, water); landMere(E, 122, 168, frozen);
+  for (let i = 0; i < 68; i++) {
+    const u = frozen ? 0.5 : (T * 0.04 + i * 0.17) % 1, y = 126 + Math.round(wildHash(i, 8, 40) * 36);
+    ctx.globalAlpha = 0.44 * Math.sin(u * Math.PI);
+    R((i * 97 + 13) % 574, y, 4 + i % 5 * 3, 1, seam);
+  }
+  ctx.globalAlpha = frozen ? 0.18 : 0.38;
+  for (let i = 0; i < 3; i++) {
+    const x = 214 - 5 * i, y = 140 + 7 * i;
+    R(x, y, 194 + i * 10, 6, '#728476'); R(x, y, 194 + i * 10, 1, '#a1ab8e');
+    for (let k = 0; k < 8; k++) R(x + k * 26 + i * 3, y + 1, 1, 5, '#374f48');
+  }
+  for (const [x, , base] of DROWNED_COLUMNS) {
+    for (let j = 0; j < 164 - base; j++) {
+      const y = base + j, dx = x + wave(x, y);
+      ctx.globalAlpha = (frozen ? 0.19 : 0.52) * (1 - j / (164 - base));
+      R(dx - 9, y, 18, 1, j % 5 === 1 ? '#365554' : '#c2c3a5');
+      R(dx + (sceneSun > 0 ? -8 : 5), y, 3, 1, '#ede0b1');
+      R(dx - 1, y, 2, 1, '#627c70');
+    }
+    ctx.globalAlpha = frozen ? 0.42 : 0.76;
+    R(x - 14, base, 29, 1, seam); R(x - 8, base + 2, 11, 1, '#acc4ad');
+  }
+  if (b.y < 131) {
+    ctx.globalAlpha = (frozen ? 0.25 : 0.66) * (cut ? (131 - b.y) / 45 : 1);
+    drownedBronze((x, y, w, h, c) => {
+      const row = 161 - Math.round((y + h - 86) * 0.52);
+      R(x + wave(263, row), row, w, Math.ceil(h * 0.52), c);
+    }, b);
+  }
+  ctx.globalAlpha = 1;
+  if (frozen) {
+    for (const x of [54, 158, 321, 496]) for (let i = 0; i < 7; i++) R(x + i * 3, 142 + i, 3, 1, '#bacdd4');
+  } else {
+    landRainRings(E, 26, 5310, 4, 126, 582, 36);
+    E.water(0, 123, 590, 41, { k: 0.6, far: true });
+  }
+}
+
+// When the bell falls, the lip breaks the water first. The bronze
+// fades under it, leaving the last bubbles between the stones.
+function drownedFall(E, b, age) {
+  const R = E.R, c = E.ctx(), water = 153;
+  if (!b.gone) drownedBronze((x, y, w, h, col) => {
+    if (y < water) R(x, y, w, Math.min(h, water - y), col);
+    if (y + h > water) {
+      c.globalAlpha = 0.84 * (1 - b.sink);
+      R(x + Math.round(Math.sin(E.T * 6 + y)), Math.max(y, water), w, Math.min(h, y + h - water), col);
+      c.globalAlpha = 1;
+    }
+  }, b);
+  const u = (age - 1.16) / 2.25;
+  if (u < 0 || u >= 1) return;
+  for (let j = 0; j < 3; j++) {
+    const t = u - j * 0.13;
+    if (t < 0) continue;
+    const r = 6 + Math.round(t * 38), h = 1 + Math.round(t * 5);
+    c.globalAlpha = 0.84 * (1 - u);
+    R(b.x - r + 4, 155 - h, r * 2 - 8, 1, '#b5cfc1'); R(b.x - r + 4, 155 + h, r * 2 - 8, 1, '#edf4dc');
+    for (const d of [-1, 1]) R(b.x + d * r - 2, 155, 5, 1, '#dcefe5');
+  }
+  if (u < 0.32) {
+    const v = u / 0.32;
+    for (let j = 0; j < 10; j++) {
+      const x = b.x + (j % 2 ? 1 : -1) * (4 + Math.round((8 + j) * v));
+      const y = 153 - Math.round((8 + j % 4 * 3) * 4 * v * (1 - v));
+      R(x, y, 1 + j % 2, 3 - j % 3, '#edf4e4');
+    }
+  }
+  for (let j = 0; j < 5; j++) {
+    const x = b.x + j * 4 - 7, y = 159 - Math.floor((u * 2 + j * 0.31) % 1 * 6);
+    R(x, y, 2, 1, '#cde8dd');
+  }
+  c.globalAlpha = 1;
+}
+
+// Pale snags stand out of the mist, their feet doubled in the water.
+function drownedSnags(E, frozen) {
+  const { R, T } = E, bark = '#403c30', lit = '#716050';
+  for (const [x, y, h, d] of [[84, 150, 50, -1], [522, 146, 59, 1], [450, 130, 26, 1]]) {
+    const top = y - h;
+    E.stands(y, { open: true });
+    R(x - 2, top, 5, h, bark); R(x - 1, top, 1, h - 3, lit); R(x - 4, y - 5, 9, 5, bark);
+    landLimb(R, x, top + 12, x + d * 11, top - 5, 3, 1, bark);
+    landLimb(R, x, top + 21, x - d * 16, top + 8, 3, 1, bark);
+    landLimb(R, x - d * 11, top + 12, x - d * 10, top + 2, 2, 1, bark);
+    landLimb(R, x - d * 13, top + 10, x - d * 22, top + 9, 2, 1, bark);
+    if (h > 30) {
+      landLimb(R, x, top + 32, x + d * 15, top + 23, 3, 1, bark);
+      landLimb(R, x + d * 15, top + 23, x + d * 19, top + 11, 2, 1, bark);
+      R(x + d * 8, top - 7, 1, 7, bark);
+    }
+    E.stands();
+    for (let j = 0; j < 12; j++) R(x - 2 + (frozen ? 0 : Math.round(Math.sin(T * 1.4 + j))), y + j, 5, 1, 'rgba(20,30,26,.42)');
+  }
+}
+
+// The cold lights of the mere come and go slowly. Each has a
+// short trail in the water below it, broken where the ripples pass.
+function drownedLights(E, frozen) {
+  const { R, T } = E, ctx = E.ctx(), was = ctx.globalAlpha;
+  for (let q = 0; q < 4; q++) {
+    const x = Math.round(132 + q * 111 + Math.sin(T * 0.4 + q * 2) * 21), y = Math.round(131 + Math.cos(T * 0.3 + q) * 7);
+    const k = clamp(0.6 + Math.sin(T * 1.7 + q * 2.4) * 0.59, 0, 1);
+    ctx.globalAlpha = was * k;
+    landBlob(R, x, y, 11, 10, 'rgba(78,232,205,.09)'); landBlob(R, x, y, 6, 6, 'rgba(94,245,202,.17)');
+    R(x - 1, y - 1, 3, 3, '#d8fff0'); R(x - 2, y, 5, 1, '#b8f0d8'); R(x, y - 3, 1, 7, '#b8f0d8');
+    E.glow(x, y, 12 * k);
+    for (let i = 0; i < 5; i++) {
+      const shift = frozen ? 0 : Math.round(Math.sin(T * 2 + i) * 2);
+      ctx.globalAlpha = was * k * (5 - i) / 9;
+      R(x - 2 + shift, y + 12 + 2 * i, 5 - i, 1, '#b8f0d8');
+    }
+  }
+  ctx.globalAlpha = was;
+}
+
 PLACE_SCENES.land_drowned = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = drownedFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
-  const frozen = SE === 3, water = frozen ? '#7e949c' : '#2e4842', waterL = frozen ? '#8ea4ac' : '#3d5a52', waterH = frozen ? '#c8d8de' : '#587a78', stone = '#d8d2c0', stoneL = '#f0e8d6', stoneD = '#a8a290', mud = '#5a6444', mudD = '#48523a', mudL = '#6c7650', reed = SE >= 2 ? '#8a7a4a' : '#5f8a3a';
+  const frozen = SE === 3, waterH = frozen ? '#c8d8de' : '#587a78', mud = '#5a6444', mudD = '#48523a', mudL = '#6c7650', reed = SE >= 2 ? '#8a7a4a' : '#5f8a3a';
   const { scn, me, nearTo } = landHere(DROWNED.name);
   // what the place remembers while it is looked at: the bell just cut down (cutT), or just promised to another hour (ringT), a coin just thrown (coinT), an office or the names just begun (hearT)
   if (scn) { if (scn.openWas === true && f.silent) scn.cutT = T; if (scn.openWas === true && (f.noon || f.kept)) { scn.ringT = T; if (f.kept) { scn.hearT = T; scn.hearEnd = undefined; } }
@@ -6112,44 +6403,34 @@ PLACE_SCENES.land_drowned = { wild: true, draw(E) {
     if (scn.hearT !== undefined && scn.hearEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.hearT > 9) scn.hearEnd = T + 9; } }
   if (scn) { scn.openWas = !!f.open; scn.usedWas = !!f.used; }
   const cutU = scn && scn.cutT !== undefined ? T - scn.cutT : 99, coinU = scn && scn.coinT !== undefined ? T - scn.coinT : 99, hearing = !!scn && scn.hearT !== undefined && (scn.hearEnd === undefined || T < scn.hearEnd);
-  const dusk = night > 0.1 && night < 0.75, high = !!sky.sun && Math.abs(sky.sun[0] - 295) < 60, bell = !f.silent && cutU >= 99, hour = f.noon ? high : dusk;
-  const ringing = bell && (hour || hearing || (scn && scn.ringT !== undefined && T - scn.ringT < 5)), pulls = ringing || (f.silent && dusk), sw = ringing ? Math.round(Math.sin(T * 5) * 3) : 0;
+  const dusk = night > 0.1 && night < 0.75, high = !!sky.sun && Math.abs(sky.sun[0] - 295) < 60, bell = !f.silent, hour = f.noon ? high : dusk;
+  const ringing = bell && (hour || hearing || (scn && scn.ringT !== undefined && T - scn.ringT < 5)), pulls = ringing || (f.silent && dusk), b = drownedPeal(T, ringing, pulls, f.silent ? cutU : 0);
   // ---- the marsh: black water to the trees, and mist on it ----
   landCarr(E, 3101);
-  R(0, 122, 590, 46, water); for (let y = 124; y < 168; y += 5) R(0, y, 590, 1, waterL); landMere(E, 122, 168, frozen); if (!frozen) E.water(0, 123, 590, 45, { k: 0.6, far: true });
-  for (let i = 0; i < 40; i++) { const u = frozen ? 0.5 : (T * 0.03 + i * 0.17) % 1, x = (i * 97 + 13) % 580, y = 126 + Math.round(wildHash(i, 8, 40) * 39); ctx.globalAlpha = 0.5 * Math.sin(u * Math.PI); R(x, y, 6 + (i % 3) * 4, 1, waterH); } ctx.globalAlpha = 1; if (!frozen) landRainRings(E, 26, 5310, 4, 126, 582, 40);
-  for (const [tx, ty, th] of [[84, 150, 44], [522, 146, 52], [450, 130, 26]]) { R(tx, ty - th, 3, th, '#3a3228'); landLimb(R, tx + 1, ty - th + 10, tx - 10, ty - th - 4, 2, 1, '#3a3228', 0, 0); landLimb(R, tx + 1, ty - th + 18, tx + 12, ty - th + 4, 2, 1, '#3a3228', 0, 0); R(tx - 1, ty, 5, 10, 'rgba(20,30,26,.5)'); }      // dead trees, standing in it
+  drownedPool(E, b, f.silent, frozen);
+  drownedSnags(E, frozen);
   for (let y = 0; y < 3; y++) { const ma = 0.16 + (0.05 * Math.sin(T * 0.3 + y)); ctx.globalAlpha = ma * (1 - 0.7 * gust); R(0, 116 + y * 5, 590, 6, '#c8d4cc'); if (gust > 0.05) { const run = sceneRun('gust', T, gust) * 34; ctx.globalAlpha = ma * 0.6 * gust; for (let k = 0; k < 5; k++) R(Math.round((k * 131 + y * 47 + run * (1 + y * 0.2)) % 680) - 80, 116 + y * 5 + (k % 2), 50 + (k % 3) * 18, 4, '#c8d4cc'); } } ctx.globalAlpha = 1;                                                    // mist
   landMist(E, 130, 28);
   // ---- the temple ----
-  const col = (x, h, cap) => { const top = 150 - h; R(x - 6, top, 12, h, stone); R(x - 6, top, 2, h, stoneL); R(x + 3, top, 3, h, stoneD); for (const fx of [-3, 0]) R(x + fx, top + 2, 1, h - 2, 'rgba(120,110,90,.3)'); if (cap) { R(x - 8, top - 3, 16, 3, '#c9c2ae'); R(x - 8, top - 3, 16, 1, stoneL); } else { R(x - 6, top, 5, 2, stoneD); R(x + 1, top - 2, 4, 3, stone); } R(x - 7, 149, 14, 2, waterH);
-    for (let q = 0; q < Math.min(26, h * 0.5); q++) { const wv = frozen ? 0 : Math.round(Math.sin(T * 1.2 + q * 0.8) * 1.5); R(x - 5 + wv, 152 + q, 10, 1, `rgba(200,196,180,${(0.22 * (1 - q / 26)).toFixed(3)})`); } };      // (and what the water shows of it)
-  R(214, 150, 196, 3, waterH); R(214, 153, 196, 1, 'rgba(88,122,120,.5)');                                                                                                // the floor of it, just under
-  col(230, 64, true); col(292, 64, true); col(346, 40, false); col(388, 20, false);
-  R(222, 76, 78, 10, stone); R(222, 76, 78, 1, stoneL); R(222, 85, 78, 1, stoneD); R(222, 79, 78, 1, 'rgba(120,110,90,.3)'); R(296, 76, 6, 6, stoneD); for (let q = 0; q < 6; q++) R(228 + q * 12, 81, 6, 2, 'rgba(120,110,90,.25)'); R(226, 72, 20, 4, '#c9c2ae'); R(264, 73, 12, 3, '#c9c2ae');      // the last of the architrave
-  for (const [mx, my] of [[232, 100], [290, 120], [346, 124], [224, 80], [280, 84]]) R(mx, my, 3, 1 + ((mx * 3) % 4), SE === 3 ? '#6a7052' : '#6a8a4a');                                                                              // moss on it
-  R(336, 151, 22, 6, stoneD); R(336, 151, 22, 1, stone); landBlob(R, 358, 154, 3, 3, stone); R(412, 152, 12, 3, stoneD);                                                                                                            // a drum of one of them, lying in it
-  R(242, 147, 44, 6, '#c9c2ae'); R(242, 147, 44, 1, stoneL); R(242, 152, 44, 1, stoneD);                                                                                                                                         // the one dry step
-  R(262, 86, 2, 4, '#3a3f48'); R(256, 89, 14, 2, '#3a3f48');                                                                                                                                                                      // the yoke
-  if (bell) { R(259 + sw, 91, 8, 9, '#6a9a7a'); R(259 + sw, 91, 2, 9, '#8ab89a'); R(257 + sw, 99, 12, 2, '#4a7a5a'); R(262 + sw * 2, 100, 2, 4, '#3a3f48'); if (ringing) { ctx.globalAlpha = 0.35; for (const rr of [10, 16]) { R(263 - rr, 96, 2, 1, '#e8f0ec'); R(263 + rr, 96, 2, 1, '#e8f0ec'); } ctx.globalAlpha = 1; } }
-  else if (cutU < 1.2) { const u = cutU / 1.2, by = Math.round(91 + u * u * 62); R(259, by, 8, 9, '#6a9a7a'); R(257, by + 8, 12, 2, '#4a7a5a'); }                                                                             // (cut, and going down)
-  if (cutU >= 1.2 && cutU < 3.2) { const u = (cutU - 1.2) / 2; ctx.globalAlpha = 0.8 * (1 - u); R(263 - 8 - u * 24, 156, 16 + u * 48, 1, '#e8f0ec'); R(263 - 4 - u * 12, 158, 8 + u * 24, 1, '#c8d4cc'); if (u < 0.3) { R(259, 148 - Math.round(u * 20), 2, 4, '#e8f0ec'); R(266, 146 - Math.round(u * 26), 2, 4, '#e8f0ec'); } ctx.globalAlpha = 1; }
+  drownedStone(E);
+  drownedRope(R, b, f.silent);
+  if (bell) drownedBronze(R, b);
+  else if (cutU < 3.5) drownedFall(E, b, cutU);
   // the reeds, the lily leaves and what sits on them, and a white bird wading
   for (let i = 0; i < 70; i++) { const u = wildHash(i, 4, 3102), x = Math.round(u * 588), y = i % 3 ? 166 + (i % 4) : 138 + (i * 7) % 22, lean = Math.round(Math.sin(T * 1.2 + i) * (0.6 + gust * 2)); if (i % 3 !== 0 || (x > 420 || x < 190)) { R(x, y - 7, 1, 8, reed); R(x + 2 + lean, y - 10, 1, 11, shade(reed, 1.15)); if (i % 4 === 0) R(x + 2 + lean, y - 12, 1, 3, '#5a4326'); } }
   if (!frozen) [[150, 160], [432, 158], [176, 152], [486, 163]].forEach(([px, py], i) => { landBlob(R, px, py, 6, 2, '#4a7a4a'); R(px - 1, py - 1, 3, 1, '#6a9a5a'); if (i < 2 && SE !== 3 && night < 0.7) landFaint(E, landBy(night, 0.7), () => { const ga = ctx.globalAlpha; { const gone = nearTo(px, 176, 38); if (!gone) { R(px - 2, py - 3, 4, 2, '#7ab04a'); R(px - 2, py - 4, 1, 1, '#1c1310'); R(px + 1, py - 4, 1, 1, '#1c1310'); } else { const u = (T * 0.6 + i) % 1; ctx.globalAlpha = ga * (0.6 * (1 - u)); R(px - 4 - u * 8, py + 3, 8 + u * 16, 1, '#c8d4cc'); ctx.globalAlpha = ga; } } }); });      // frogs: in, when a boot comes near
   if (night < 0.6) landFaint(E, landBy(night, 0.6), () => { { const dip = (Math.sin(T * 0.6) > 0.8) ? 3 : 0, ex = 476, ey = 152; R(ex, ey - 9, 1, 9, '#d8d8d0'); R(ex + 3, ey - 9, 1, 9, '#d8d8d0'); R(ex - 2, ey - 14, 8, 5, '#f4f4f0'); R(ex + 5, ey - 20 + dip, 2, 7, '#f4f4f0'); R(ex + 6, ey - 21 + dip, 3, 2, '#f4f4f0'); R(ex + 9, ey - 20 + dip, 3, 1, '#e3b04a'); R(ex - 4, ey, 12, 1, waterH); } });
-  if (night > 0.5) landFaint(E, landAfter(night, 0.5), () => { for (let q = 0; q < 4; q++) { const lx = 140 + q * 110 + Math.sin(T * 0.4 + q * 2) * 30, ly = 138 + Math.cos(T * 0.3 + q) * 10; if (Math.sin(T * 1.7 + q * 2.4) > -0.3) { R(lx, ly, 3, 3, '#d8fff0'); R(lx - 1, ly + 1, 5, 1, '#b8f0d8'); R(lx + 1, ly - 1, 1, 5, '#b8f0d8'); R(lx, ly + 8, 3, 1, 'rgba(184,240,216,.4)'); } } });      // the lights
+  if (night > 0.5) landFaint(E, landAfter(night, 0.5), () => drownedLights(E, frozen));
   if (coinU < 2.6) { if (coinU < 0.8) { const u = coinU / 0.8, sx = me ? me.x : 260, cx = sx + (300 - sx) * u, cy = 150 - Math.sin(u * Math.PI) * 26 + u * 8; R(Math.round(cx), Math.round(cy), 2, 2, '#e8c040'); } else { const u = (coinU - 0.8) / 1.8; ctx.globalAlpha = 0.8 * (1 - u); R(300 - 4 - u * 16, 158, 8 + u * 32, 1, '#e8f0ec'); R(300 - 2 - u * 8, 160, 4 + u * 16, 1, '#c8d4cc'); ctx.globalAlpha = 1; } }      // a coin, for whatever god it was
   // ---- the bank ----
   R(0, 164, 590, 26, mud); landFringe(E, 164, mudD, 4, true); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 168 + Math.round(wildHash(i, 8, 21) * 20), 3 + (i % 3) * 2, 1, i % 3 ? mudD : mudL);
   E.bare(() => { for (let q = 0; q < 11; q++) { const px = 70 + q * 44, py = 176 + (q % 2) * 3; R(px, py, 34, 4, '#7a6a4a'); R(px, py, 34, 1, '#94845c'); R(px + 16, py, 1, 4, '#5a4e36'); R(px - 1, py + 4, 36, 1, 'rgba(0,0,0,.25)'); } });      // planks, laid by whoever still comes
-  for (const sx of [248, 262, 276]) { R(sx, 159, 8, 3, stoneD); R(sx, 159, 8, 1, stone); }                                                                                                                        // (and stones out to the step)
   landFoot(E, 164);
   E.wetOn(164);
-  if (E.snow > 0.03) { landSnow(E, 166, 24); ctx.globalAlpha = 0.72 * E.snow; ctx.globalAlpha = 1; }
+  landSnow(E, 166, 24);
   // ---- whoever is here ----
-  const people = [], pL = { tunic: '#c9c2b2', skin: '#c9966c', hair: '#e8e2d2' };
-  people.push([148, () => { const turn = nearTo(262, 176, 110) && me.x < 250; landSitter(R, 262, 147, 1, Object.assign({ turn }, pL)); for (let q = 0; q < 34; q += 2) R(Math.round(263 + q * 0.12), 103 + q, 1, 2, '#c9b890'); const arm = pulls && Math.sin(T * 5) > 0 ? 4 : 0; R(266, 132 + arm, 2, 7, pL.skin); R(265, 136 + arm, 4, 2, '#c9b890'); if ((hearing && f.kept) && Math.sin(T * 2) > 0) R(258, 124, 3, 1, '#8a8270'); }]);      // the old priest, the rope in his hand; and, when he reads the names, his lips going
+  const people = [];
+  people.push([148, () => drownedPriest(R, b, nearTo(262, 176, 110) && me.x < 250, hearing && f.kept, T)]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([160, () => { const up = (Math.sin(T * 0.5) > 0.3) ? 2 : 0; landBlob(R, 514, 152 - up, 30, 4 + up, '#1e2e2a'); R(492, 149 - up, 3, 2, '#c8f060'); R(500, 148 - up, 3, 2, '#c8f060'); for (let q = 0; q < 5; q++) R(520 + q * 7, 148 - up - (q % 2), 3, 2, '#2a3e38'); { const u = (T * 0.3) % 1; ctx.globalAlpha = 0.5 * (1 - u); R(480 - u * 20, 157, 70 + u * 40, 1, '#c8d4cc'); ctx.globalAlpha = 1; } }]);      // what lives in the marsh, and used to be fed: its back, and its eyes
     else people.push([178, () => { E.P(462, 178, -1, Object.assign({ item: 'staff' }, townsman(1))); E.P(478, 176, -1, townsman(5)); E.P(488, 180, -1, Object.assign({ item: 'basket' }, townsman(3))); }]);                    // pilgrims, or whoever was to be brought here
