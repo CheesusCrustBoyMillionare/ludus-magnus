@@ -6760,6 +6760,75 @@ test('Province instruments: the town and the directions to seven clues sharing a
   }
 }));
 
+test('Road litter: the passenger looks out except at the back, and the poles rise with both men', () => drawingGame()(function () {
+  newGame();
+  const paint = (face, step, wet) => {
+    const x = 60, y = 60, dx = face === 'left' ? -1 : face === 'right' ? 1 : 0, dy = face === 'up' ? -1 : face === 'down' ? 1 : 0;
+    const C = { x, y, face, dir: dx || 1, moving: step >= 0, run: step * 2.75, along: n => ({ x: x + dx * n, y: y + dy * n }) };
+    const dots = new Map(), row = rowOf(provRec.ctx, C.dir, face, litterLine(C));
+    prov.rainy = wet;
+    provRec.begin(); provAt(x, y, 8);
+    provRoadLitter(row, C, provRec.R, () => 0.2, (ox, oy, tunic, hair, o) => provMan(provRec.ctx, x + ox, y + oy, { tunic, hair, moving: C.moving, ...o }));
+    row.draw();
+    provRec.paint({ fillRect(a, b, w, h) {
+      for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) dots.set((b + j) * 100 + a + i, this.fillStyle);
+    } }, 0, 0, null);
+    const count = c => [...dots.values()].filter(v => v === c).length, eyes = dx ? 1 : dy > 0 ? 2 : 0;
+    assert(count('#20151c') === eyes && count('#1c1310') === 2 * eyes, face + ' ' + step + ' eyes');
+    assert(count('#a13271') && count('#fff09a') && count('#64301b'), 'cloth and poles');
+    const rise = step === 1 || step === 3 ? 1 : 0;
+    assert(dots.get((y - (dx ? 22 : 17) - rise) * 100 + x) === '#f5b845', 'roof above load');
+    for (const s of [-1, 1]) {
+      const shoulder = (y + s * 17 * dy - 7 - rise) * 100 + x + s * 14 * dx;
+      assert(dots.get(shoulder + (dx ? -3 : 3)) === '#cf8c43', face + ' shoulder ' + s);
+    }
+  };
+  for (const face of ['left', 'right', 'up', 'down']) for (const wet of [false, true]) for (let step = -1; step < 4; step++) paint(face, step, wet);
+}));
+
+test('Road litter: the bearers turn together, the servant follows the road, and all halt at either end', () => drawingGame()(function () {
+  newGame();
+  G.field = { x: 1600, y: 1600 };
+  const way = Array.from({ length: 25 }, (_, i) => i < 12 ? [705 + i * 10, 705] : [825, 705 - (i - 12) * 10]);
+  const fog = wildMap().fog, man = provMan, occ = provOccasion;
+  const at = (wi, t) => {
+    const C = shuttleAt(lineOf(way), t, 12, TRAVEL_HALT, 0), lamps = [], men = [];
+    prov.ways = []; prov.ways[wi] = way;
+    provMan = (ctx, x, y, o) => {
+      const g = provRec.here();
+      men.push({ x: g.x, y: g.y, ...o });
+      man(ctx, x, y, o);
+    };
+    provRec.begin();
+    let j = 0;      // the litter is first on both roads, even when another traveller stops at the same spot
+    drawTraffic(provRec.ctx, t + (1 - wildHash(wi * 17, 2, 680)) * 50, provRec.R, (x, y) => j++ === 0 && x === C.x && y === C.y);
+    provRec.lamps(g => lamps.push([g.x, g.y, g.lamp]));
+    assert(lamps.join() === (men.length ? [C.x, C.y, 10].join() : ''), 'one lamp ' + wi + ' at ' + t);
+    if (!men.length) { assert(!wildSeen(C.x, C.y), 'missing litter'); return; }
+    const [a, b] = men.filter(m => m.tunic === '#8b3426');
+    assert(men.length === (wi === 1 ? 3 : 2) && men.every(m => m.stripe === a.stripe && m.moving === C.moving), 'party ' + wi + ' at ' + t);
+    assert(a.face === C.face && b.face === C.face && a.walk === b.walk, 'matching step ' + wi + ' at ' + t);
+    assert(a.x + b.x === 2 * C.x && a.y + b.y === 2 * C.y && Math.hypot(a.x - b.x, a.y - b.y) >= 28, 'centred litter ' + wi + ' at ' + t);
+    if (wi === 1) {
+      const last = men.find(m => m.tunic === '#f4e7c3'), pos = C.along(-34);
+      assert(last.x === Math.round(pos.x) && last.y === Math.round(pos.y), 'servant position ' + wi + ' at ' + t);
+      if (t === 16 || t === 41) assert(last.face !== C.face, 'servant turn ' + wi + ' at ' + t);
+    }
+    return a.walk;
+  };
+  try {
+    provOccasion = () => null;
+    fog.fill(255);
+    for (const wi of [1, 3]) {
+      for (const t of [14, 14.9, 15.1, 16, 39, 39.9, 40.1, 41]) assert(at(wi, t) !== undefined, 'visible ' + wi + ' at ' + t);
+      assert(at(wi, 10) !== at(wi, 10.25), 'moving ' + wi);
+      for (const t of [1, 26]) assert(at(wi, t) === at(wi, t + 3), 'stopped ' + wi + ' at ' + t);
+    }
+    fog.fill(0);
+    assert(at(1, 12) === undefined, 'hidden');
+  } finally { provMan = man; provOccasion = occ; }
+}));
+
 test('Road herdsman: the quarry road keeps both carts and its procession, and the prints go as far as the first goat', () => drawingGame()(function () {
   newGame(); wildMap(); provLand();
   const road = prov.ways.findIndex(way => way.herdsman), way = prov.ways[road];
