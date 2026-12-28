@@ -3155,9 +3155,9 @@ function beaconGallery(R) {
 }
 
 // A gull walks the cold rail. Once the hut is shut the far end is taken too.
-function beaconGull(R, x, d, T) {
+function beaconGull(R, x, d, T, perch = 23) {
   const hop = Math.max(0, Math.sin(T * 1.4 + x) - 0.8) * 10;
-  const y = 23 - Math.round(hop);
+  const y = perch - Math.round(hop);
   const put = (a, b, w, h, c) => R(x + (d > 0 ? a : -a - w), y + b, w, h, c);
   put(-1, -1, 1, 2, '#df8c26'); put(1, -1, 1, 2, '#df8c26');
   put(-3, -4, 6, 4, '#d5d8d8'); put(-2, -1, 4, 1, '#fbf7e5');
@@ -3431,9 +3431,360 @@ LAND_SCENES[WRECK.name] = { key: 'land_wreck', facts: wreckFacts,
     out.push(landWayOut());
     return out;
   } };
+// A line of rope between two spars, hanging slack by the weight of the middle of it.
+function wreckRope(R, x, y, tx, ty, slack, col) {
+  const n = Math.max(Math.abs(tx - x), Math.abs(ty - y) + slack * 4);
+  let a = x, b = y;
+  for (let i = 1; i <= n; i++) {
+    const u = i / n, xx = Math.round(x + (tx - x) * u), yy = Math.round(y + (ty - y) * u + 4 * slack * u * (1 - u));
+    if (yy === b) continue;
+    R(a, b, Math.max(1, xx - a), 1, col);
+    a = xx; b = yy;
+  }
+  R(a, b, tx - a + 1, 1, col);
+}
+
+// The two bands and the roof under them are the ones seen up close at the beacon.
+function wreckPoint(E, f) {
+  const { R, T } = E;
+  for (let y = 0; y < 15; y++) {
+    const x = 48 - Math.round(3.1 * y), w = 38 + 6 * y;
+    R(x, 105 + y, w, 1, y < 4 ? '#7c8658' : '#716963');
+    R(x, 105 + y, Math.round(w * 0.6), 1, y < 4 ? '#a4a76d' : '#a3967a');
+  }
+  for (let i = 0; i < 12; i++) {
+    const x = 6 + i * 10, y = 116 - Math.round(Math.sin(i * 0.29) * 7) + (i * 7) % 3;
+    const w = 6 + (i * 7) % 9;
+    R(x, y, w, 120 - y, '#766f63'); R(x, y, Math.round(w * 0.58), 119 - y, '#a79a7a');
+    R(x - 2, y + 2, 4, 2, '#c3b396'); R(x - 2, y, w, 1, '#8f925f');
+    const wave = Math.round(Math.sin(T * 1.7 + i));
+    R(x + wave * 2, 118 + (i % 2), 11, 1, '#e5f4ec');
+    R(x + 4, 120 + wave, 7, 1, '#a7c7cc');
+  }
+  R(65, 103, 13, 3, '#958c7d'); R(67, 94, 9, 10, '#c8c3af');
+  R(68, 83, 7, 20, '#ede5ce'); R(73, 83, 2, 20, '#b1a89e');
+  for (const y of [88, 97]) {
+    R(68, y, 7, 2, '#ae4c32'); R(73, y, 2, 2, '#893d32'); R(70, y + 3, 1, 2, '#695651');
+  }
+  R(70, 101, 2, 3, '#55453f'); R(66, 82, 11, 2, '#77513a'); R(65, 81, 13, 1, '#b5844d');
+  R(68, 80, 7, 1, '#443832'); R(53, 101, 11, 5, '#c3a988');
+  R(55, 103, 2, 3, '#664938'); R(52, 99, 13, 2, '#885332'); R(54, 97, 9, 2, '#c28f4c');
+  if (f.lit) {
+    beaconSmoke(E, 72, 77, 19, 0.84, '#787578');
+    E.flame(71, 80, 5); E.fire(71, 78, 10); E.lamp(71, 78);
+  } else if (f.dark) {
+    for (let i = 0; i < 2; i++) {
+      const x = 70 + Math.round(15 * Math.sin(T * 0.9 + 3 * i)), y = 69 + i * 6 + Math.round(3 * Math.sin(T + i));
+      const flap = Math.round(Math.cos(T * 6 + i));
+      R(x, y, 2, 1, '#655b56'); R(x - 2, y + flap, 2, 1, '#fff3dd'); R(x + 2, y + flap, 2, 1, '#fff3dd');
+    }
+  }
+}
+
+// The long waves lift along the beach and draw back, leaving smaller threads on the wet sand.
+function wreckSurf(E, rough) {
+  const { R, T } = E;
+  for (let y = 96; y <= 125; y++) {
+    const u = (y - 96) / 29;
+    R(0, y, 590, 1, u < 0.45 ? mixHex('#86b0c4', '#38668a', u / 0.45) : mixHex('#38668a', '#609e9a', (u - 0.45) / 0.55));
+  }
+  R(0, 96, 590, 1, '#b6d2d7'); E.water(0, 97, 590, 29, { far: true }); landGlitter(E, 97, 29);
+  for (let i = 0; i < 112; i++) {
+    const y = 98 + (i * 7) % 25, x = (i * 83 + T * (3 + i % 7)) % 610 - 12;
+    if (Math.sin(T * 1.3 + i * 2.1) > -0.15 - rough * 0.6) R(x, y, 3 + (i % 10), 1, i % 5 === 0 || rough > 0.5 ? '#cde6eb' : '#81adbf');
+  }
+  R(0, 126, 590, 64, '#d8c9a0');
+  R(0, 126, 590, 7, '#ae9b78'); R(0, 133, 590, 2, '#c7b88f');
+  for (let i = 0; i < 59; i++) {
+    const x = i * 10, swell = Math.sin(T * 1.35 + i * 0.22), wave = Math.sin(i * 0.63 - T * 0.85);
+    const y = 125 + Math.round(swell * (1.5 + rough) + wave);
+    R(x, 120, 10, y - 120, '#609e9a'); R(x, y - 2, 10, 2, '#91b9b0');
+    R(x, y, 10, 2, '#cce0d4'); R(x + 1, y, 6 + i % 4, 1, '#fff9e8');
+    R(x + i % 5, y + 2, 5, 1, '#dbcba8');
+    if (wave > 0) R(x, y + 3, Math.round(wave * 8) + 1, 1, '#f7e7cd');
+    if (swell < 0) {
+      const crest = 118 + Math.round(wave * 2);
+      R(x, crest, 10, 2, '#4e8491'); R(x, crest, 8, 1, '#e2efea'); R(x + 3, crest - 1, 5, 1, '#98c3c3');
+    }
+  }
+}
+
+// Three nights without a signal brought her in. The stern is low in the wash, but the grain
+// is still tied down under the broken yard. Paint her over the beach, then the wash over her.
+function wreckSecond(E) {
+  const { R, T, wx } = E;
+  const tar = '#48363a', gold = '#d8a661';
+  landBlob(R, 535, 132, 44, 4, 'rgba(50,38,28,.35)');
+  wreckRope(R, 494, 116, 525, 79, 4, '#655555'); wreckRope(R, 525, 79, 577, 110, 5, '#655555');
+  landLimb(R, 536, 120, 525, 79, 4, 3, '#815238', tar, gold);
+  for (let i = 0; i < 39; i++) {
+    const x = 509 + i, y = 96 - Math.round(i * 0.29);
+    const k = Math.sin(i * 0.3 + T * 2.5) * (1 + (wx.gust || 0) * 2);
+    const h = 5 + [5, 9, 3, 0, 1, 11, 9, 4][Math.floor(i / 5)] + Math.round(k);
+    R(x, y, 1, h, i % 5 === 0 ? '#b79a7a' : '#e6d9b5'); R(x, y + h - 2, 1, 1, '#ab5338');
+  }
+  landLimb(R, 505, 97, 551, 84, 3, 2, '#633e32', tar, gold);
+  R(524, 85, 5, 3, gold); R(524, 86, 5, 1, tar);
+  R(496, 114, 80, 9, tar); R(558, 111, 13, 4, '#87492e');
+  for (const [x, y] of [[510, 117], [519, 117], [528, 116], [545, 115], [554, 114]]) {
+    E.sack(x, y, '#d9b368'); R(x - 3, y - 4, 7, 1, '#a16c39'); R(x - 2, y - 7, 1, 6, '#f0d298');
+  }
+  for (let i = 0; i < 23; i++) {
+    const x = 490 + 4 * i, y = 118 - Math.round((i - 9) ** 2 * 0.055);
+    const h = Math.min(14, 2 + i * 3, (23 - i) * 3);
+    R(x, y, 4, h, tar); R(x, y, 4, 1, gold); R(x, y + 2, 4, 2, '#b55732');
+    if (h > 6) R(x, y + 5, 4, h - 6, '#875236');
+    if (h >= 10) R(x, y + 8, 4, 1, '#603a2c');
+    if (i % 2) R(x, y + 2, 1, 1, '#ffe0a1');
+  }
+  R(578, 101, 4, 9, tar); R(576, 100, 6, 3, '#9d5033'); R(575, 99, 6, 2, gold);
+  for (let i = 0; i < 11; i++) {
+    const y = 131 + Math.round(Math.sin(T * 1.8 + i * 0.8) * 2 - Math.abs(i - 4) * 0.8), x = 486 + i * 9;
+    R(x, y + 1, 10, 1 + (i % 2), '#86aaa4');
+    R(x, y, 10, 2, '#98b9b5'); R(x + 2, y, 7, 1, '#f5f3df'); R(x - 2, y + 3, 6, 1, '#efe4c6');
+  }
+}
+
+// Her back has settled into the beach. The floor of the hold, each broken frame
+// and the places the gulls settle are measured up from the same keel.
+const wreckKeel = x => 157 - Math.round((x - 250) * 0.027);
+function wreckRib(i) {
+  const x = 262 + 15 * i, foot = wreckKeel(x);
+  return { x, foot, tip: x + [-9, -5, -6, -4, -2, 2, -3, 1, 3, 7, 4, 7, 6, 8][i],
+    top: foot - [27, 25, 34, 19, 35, 27, 48, 34, 22, 41, 35, 25, 36, 40][i] };
+}
+
+function wreckHold(E) {
+  const { R } = E;
+  const tar = '#403337';
+  // The half still in the water. Planks lie across the far side at either end.
+  for (let i = 0; i < 13; i++) {
+    const x = 260 + i * 15, y = 143 - Math.round(i / 2), h = 16 + (i * 13) % 23;
+    const lean = Math.round((i - 6) * 1.3);
+    for (let j = 0; j < h;) {
+      const a = Math.round(lean * j / h), y0 = j++;
+      while (j < h && Math.round(lean * j / h) === a) j++;
+      R(x + a - 2, y - j, 4, j - y0, tar); R(x + a - 1, y - j, 2, j - y0, '#705748');
+      R(x + a - 2, y - j, 1, j - y0, '#ae9871');
+    }
+    R(x + lean - 2, y - h, 4, 2, '#4e4040'); R(x + lean - 2, y - h - 1, 2, 1, '#b19d81');
+    if (i < 3 || i >= 10) {
+      R(x - 4, y - 19, 20, 6, '#554038'); R(x - 4, y - 20, 20, 1, '#a57d59');
+      R(x - 4, y - 12, 21, 6, '#715141'); R(x, y - 11, 2, 2, tar);
+    }
+  }
+  for (let i = 0; i < 16; i++) {
+    const x = 254 + i * 13, y = 132 - Math.round((i - 6) ** 2 * 0.17);
+    R(x, y, 13, 156 - y, tar); R(x, y, 13, 2, '#917051'); R(x, y + 2, 13, 2, '#5b4135');
+    R(x + 2, y, 2, 2, '#513734'); R(x, y + 6, 13, 4, '#513c35');
+  }
+  // The last boards she has lie low in the sand. A long break under the
+  // mast leaves the rings of the jars in view.
+  for (let i = 0; i < 3; i++) {
+    for (const [x, w] of [[254 + 3 * i, 73 - 10 * i], [399 + 11 * i, 56 - 8 * i]]) {
+      const y = wreckKeel(x) - 7 - 6 * i;
+      R(x, y, w, 6, tar); R(x, y, w - 3, 5, i === 1 ? '#94674b' : '#817061');
+      R(x - 2, y, w - 1, 1, '#ba9e78'); R(x + 4, y + 3, w - 12, 1, '#655145');
+      R(x + 12, y + 1, 2, 2, tar); R(x + w - 9, y + 1, 2, 2, tar);
+      R(x + w - 5, y + 3, 7, 1, '#a89070');
+    }
+  }
+  R(325, 149, 78, 8, '#9e835e'); R(318, 152, 90, 5, '#c5a97b');
+  for (let i = 0; i < 17; i++) {
+    const x = 324 + (i * 31) % 76;
+    R(x, 150 + i % 6, 2 + i % 3, 1, i % 2 ? '#726142' : '#e2c293');
+  }
+}
+
+function wreckFrame(E, i) {
+  const { R, T } = E, { x, foot, tip, top } = wreckRib(i);
+  E.stands(foot);
+  // A knee where the rib turns up, a rusted fastening and the split end above.
+  const knee = foot - 9;
+  R(x, knee, 3, 9, '#493839'); R(x, knee, 1, 9, '#9c8367');
+  for (let y = top; y < knee; y += 3) {
+    const u = (knee - y) / (knee - top), a = x + Math.round((tip - x) * u * (2 - u));
+    const h = Math.min(3, knee - y);
+    R(a - 1, y, 6, h, '#47383a'); R(a, y, 4, h, '#938777');
+    R(a, y, 1, h, '#d2c29d'); R(a + 3, y, 1, h, '#665851');
+  }
+  R(tip - 1, top - 1, 6, 2, '#bbaa8d'); R(tip, top - 1, 4, 1, '#deca9f');
+  R(tip + 1, top + 3, 2, 2, '#563628'); R(tip + 1, top + 5, 1, 1, '#cf8840');
+  if (i % 4 !== 2) {
+    R(tip - 1, top - 3, 2, 3, '#99866a'); R(tip + 3, top - 2, 1, 3, '#6b554d');
+  }
+  if (i % 3 === 1) {
+    const sw = Math.round(Math.sin(T * 1.2 + i)), h = 6 + i % 5;
+    R(tip - 3, top + 6, 8, 2, '#4d5537'); R(tip - 3, top + 7, 2, h, '#3c4936');
+    R(tip - 3 + sw, top + 6 + h, 2, 4, '#70804c'); R(tip, top + 6, 1, 4, '#848553');
+  }
+}
+
+// The watchman stands on the last few feet of deck. The scroll on the stem
+// and a painted eye survive on the side that faced the sea.
+function wreckBow(E) {
+  const { R } = E;
+  const tar = '#3e3031', rim = '#d29853', red = '#9c422b';
+  E.stands(154, { deep: 6 });
+  for (let y = 100; y < 154; y += 2) {
+    const u = (y - 100) / 54;
+    const l = 446 - Math.round(15 * Math.max(0, 1 - u * 1.25)), r = 481 - Math.round(19 * u * u);
+    const band = y >= 104 && y < 120;
+    R(l, y, r - l, 2, band ? red : y % 12 < 6 ? '#835537' : '#996644');
+    if (band) {
+      if (y === 104 || y === 118) R(l, y + 1, r - l, 1, rim);
+    } else if (y % 6 === 0) {
+      R(l, y, r - l, 1, tar); R(l, y + 1, r - l, 1, '#b58357');
+    }
+    R(r - 6, y, 6, 2, '#633829'); R(r - 4, y, 2, 2, rim); R(r - 1, y, 1, 2, tar);
+  }
+  R(428, 100, 52, 4, tar); R(427, 100, 53, 1, '#d4a162'); R(432, 102, 44, 1, '#8c5636');
+  R(445, 113, 13, 1, '#e6ae64'); R(450, 111, 9, 2, '#ebb05b');
+  R(454, 109, 16, 7, tar); R(457, 108, 10, 9, tar); R(455, 111, 14, 4, '#f1d8ac');
+  R(458, 110, 9, 6, '#f1d8ac'); R(461, 110, 5, 6, '#252532'); R(462, 110, 2, 2, '#fff0c4');
+  R(453, 107, 15, 1, '#eea54e');
+  for (let i = 0; i < 4; i++) {
+    const x = 442 + i * 7;
+    R(x, 122, 4, 4, tar); R(x + 1, 123, 2, 1, '#ad815a');
+    R(x + 2, 132, 1, 2, '#432f2d'); R(x + 3, 133, 1, 1, rim);
+  }
+  R(476, 87, 6, 14, tar); R(477, 85, 4, 18, red); R(480, 87, 1, 16, rim);
+  R(471, 81, 10, 10, tar); R(473, 80, 6, 12, tar); R(472, 82, 8, 8, rim);
+  R(474, 84, 5, 5, red); R(476, 84, 3, 3, tar); R(476, 85, 1, 2, '#ffe6a5');
+  R(474, 96, 9, 2, rim);
+  // The last post of the split stem leans away from the planking.
+  R(478, 113, 3, 41, tar); R(478, 114, 1, 38, '#9a7552');
+  R(472, 130, 8, 3, '#63432e'); R(468, 138, 12, 2, '#97704b');
+  R(467, 145, 13, 2, tar); R(464, 150, 16, 3, '#726044');
+}
+
+// The sail is held down with two ropes. Its lower edge has ridden up over the oil.
+function wreckOil(E, here) {
+  const { R } = E;
+  if (!here) {
+    for (const x of [339, 351, 364, 379, 391]) {
+      R(x - 4, 150, 8, 3, '#79553d'); R(x - 3, 150, 6, 2, '#b79468'); R(x + 3, 151, 2, 1, '#674937');
+    }
+    R(381, 148, 9, 1, '#596036'); R(377, 147, 6, 2, '#727445'); R(385, 145, 1, 4, '#93915a');
+    return;
+  }
+  for (const x of [347, 356, 365, 374, 383]) E.amphora(x, 144, '#b55c31');
+  R(341, 136, 49, 10, '#9c886c'); R(347, 132, 35, 9, '#ded0ac'); R(351, 130, 25, 4, '#f4e4bc');
+  for (let i = 0; i < 7; i++) {
+    const x = 339 + i * 8, y = 134 + Math.abs(3 - i) * 2;
+    R(x, y, 8, 9, '#685147'); R(x, y, 7, 7, '#d9c7a2');
+    R(x, y, 5, 1, '#fff1d1'); R(x + 2, y + 2, 1, 5, '#b39f7b');
+    R(x, y + 5, 7, 1, '#a13c2b');
+  }
+  for (const x of [348, 379]) { R(x, 133, 2, 12, '#755137'); R(x, 134, 1, 9, '#be9156'); }
+  for (const x of [339, 348, 357, 366, 375, 384, 393]) {
+    const y = x % 2 ? 155 : 154;
+    E.amphora(x, y, '#c86c38'); R(x - 2, y - 12, 5, 2, '#ffbf65'); R(x - 1, y - 13, 3, 1, '#81342a');
+    R(x - 2, y - 6, 5, 2, '#803b2d'); R(x - 1, y - 6, 1, 1, '#ffdb93');
+  }
+}
+
+function wreckKeelson(E) {
+  const { R } = E;
+  E.stands(159, { deep: 11 });
+  R(246, 155, 228, 4, '#41312b'); R(249, 155, 224, 1, '#917252');
+  for (let i = 0; i < 14; i++) {
+    const x = 250 + 16 * i, y = wreckKeel(x) - 2;
+    R(x, y, 16, 157 - y, '#624734'); R(x, y, 16, 1, '#ae875b');
+    R(x + 2, y + 1, 2, 2, '#412d26'); R(x + 7, 156, 8, 1, '#46372e');
+    if (i % 3 !== 1) R(x + 5, 158, 12, 1, '#c9ad7e');
+  }
+  // The stern broke across the grain. A few ends stick up on the beach.
+  for (const [x, h, lean] of [[246, 23, 12], [252, 16, 6], [258, 29, 7], [269, 8, 3]]) {
+    R(x, 148, 4, 9, '#664e3c'); R(x, 149, 1, 7, '#ad946d');
+    landLimb(R, x + 2, 148, x + 2 - lean, 156 - h, 4, 2, '#927559', '#463438', '#bea782');
+  }
+  R(242, 139, 19, 4, '#48302b'); R(240, 139, 12, 1, '#af8f6a'); R(244, 141, 15, 1, '#905637');
+  E.stands();
+}
+
+// What is left of the sail is still bent to its yard. The hem lifts in
+// the wind, each strip as far as the weight of cloth beside it will let it.
+function wreckSail(E) {
+  const { R, T, wx } = E;
+  const gust = wx.gust || 0, wind = T * (1.9 + gust);
+  const rope = '#624739', seam = '#a49278';
+  wreckRope(R, 239, 137, 300, 70, 14, rope);
+  wreckRope(R, 300, 70, 430, 101, 23, rope);
+  wreckRope(R, 300, 70, 444, 100, 13, '#82654e');
+  wreckRope(R, 246, 103, 300, 70, 4, rope);
+  for (let i = 0; i < 40; i++) {
+    const x = 251 + i * 2, y = 102 - Math.round(i * 0.62);
+    const fold = Math.sin(i * 0.69 + wind * 0.35), billow = Math.sin(i * 0.26 - wind);
+    const length = [17, 11, 19, 22, 25, 26, 20, 13, 7, 2, 5, 15, 13, 5, 6, 3, 7, 4, 9, 7][i >> 1];
+    const h = Math.max(2, length + (i % 2) * 2 + Math.round(billow * (1.4 + gust * 2)));
+    const c = i % 6 === 2 ? seam : fold > 0.4 ? '#e9d8b0' : fold < -0.35 ? '#bcaa89' : '#d4c29e';
+    R(x, y, 2, h, c);
+    R(x, y + h - 1, 2, 1, seam);
+    if (h > 6) R(x, y + 3, 2, 2, '#a94d31');
+    if (h > 13) R(x, y + 8, 2, 1, '#b76440');
+    if (i % 4 === 0) R(x + 1, y + h, 1, 2 + i % 3, '#a68e6e');
+  }
+  // The spar and the mast cross under the lashings.
+  landLimb(R, 245, 103, 344, 73, 4, 3, '#7e5439', '#4c3328', '#c29c6a');
+  for (let i = 0; i < 10; i++) {
+    const y = 100 - Math.round(i * 2.7);
+    R(251 + i * 9, y - 2, 2, 5, '#67402c'); R(252 + i * 9, y - 2, 1, 5, '#e0bd75');
+  }
+  E.stands(154);
+  landLimb(R, 372, 152, 300, 70, 5, 3, '#915b34', '#543426', '#c2965f');
+  landLimb(R, 367, 148, 298, 71, 2, 1, '#48322c');
+  for (const [x, y] of [[303, 73], [311, 82], [313, 84], [349, 125], [364, 142]]) {
+    R(x - 4, y, 6, 3, '#583828'); R(x - 2, y - 2, 6, 3, '#583828');
+    R(x - 4, y, 4, 1, '#d4ae6d'); R(x, y - 2, 4, 1, '#d4ae6d');
+  }
+  R(296, 68, 8, 3, '#664438'); R(296, 68, 8, 1, '#d0a572');
+  E.stands();
+}
+
+function wreckCormorant(R, T) {
+  const open = clamp(Math.sin(T * 0.4) * 2, 0, 1), black = '#282733';
+  R(298, 65, 1, 3, '#be7332'); R(301, 65, 1, 3, '#be7332');
+  R(294, 65, 5, 2, black); R(296, 62, 7, 4, black); R(298, 60, 6, 4, black);
+  R(299, 63, 3, 2, '#494756'); R(302, 56, 2, 7, black); R(303, 54, 4, 3, black);
+  R(305, 55, 1, 1, '#e3bc5d'); R(306, 56, 4, 1, '#cf8d3c'); R(309, 57, 1, 1, '#774036');
+  for (let i = 0; i < 6; i++) {
+    const w = Math.round(i * open * 1.8), y = 61 + Math.round(i * (1 - open) - Math.sin(i * 0.51) * open * 3);
+    const h = i < 3 ? 4 : 3;
+    R(296 - w, y, 3, h, black); R(301 + w, y, 3, h, black);
+    R(296 - w, y + h, 1, 2, '#3c3a43'); R(303 + w, y + h, 1, 2, '#3c3a43');
+  }
+}
+
+function wreckBoat(E, crew) {
+  const { R } = E;
+  landBlob(R, 528, 179, 38, 3, 'rgba(53,38,28,.26)');
+  E.stands(180, { deep: 12 });
+  R(496, 167, 64, 3, '#653b28'); R(497, 167, 62, 1, '#ac7146'); R(498, 169, 60, 3, '#38282b');
+  for (const x of [505, 520, 535, 550]) { R(x, 167, 4, 5, '#996140'); R(x, 167, 1, 4, '#d6a66a'); }
+  R(492, 163, 5, 11, '#683c28'); R(490, 162, 7, 3, '#865336'); R(493, 164, 2, 8, '#ba7842');
+  R(559, 164, 5, 10, '#78432b'); R(559, 163, 7, 2, '#ad7347');
+  if (crew) {
+    for (const x of [540, 548]) {
+      const y = x === 540 ? 149 : 152;
+      R(x, y, 2, 171 - y, '#75422b'); R(x, y + 2, 1, 168 - y, '#b5854c');
+      R(x, y - 4, 2, 7, '#45424b'); R(x - 3, y, 4, 2, '#45424b'); R(x - 3, y - 2, 1, 2, '#6e7274');
+      R(x, y - 3, 1, 4, '#d0cfb9');
+    }
+  }
+  for (let i = 0; i < 5; i++) {
+    const x = 496 + i * i, w = 64 - i * i * 2;
+    R(x, 171 + i * 2, w, 2, '#563126');
+    R(x + 1, 171 + i * 2, w - 2, 1, ['#dcac69', '#ad402a', '#b06a3c', '#a45d32', '#845033'][i]);
+  }
+  R(496, 176, 64, 1, '#50352b'); R(501, 176, 53, 1, '#cc9658');
+  R(511, 168, 21, 2, '#dec587'); R(529, 167, 8, 4, '#ae793f'); R(530, 168, 6, 1, '#edc979');
+  E.stands();
+}
+
 PLACE_SCENES.land_wreck = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = wreckFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0, rough = Math.min(1, gust + (wx.rain || 0) * 0.6);
-  const sand = '#d8c9a0', sandD = '#bca87a', sandL = '#eadcb4', sea = '#3d6d92', seaL = '#6f9cb8', tim = '#6e5a40', timD = '#4a3a28', timL = '#8f7a58', grey = '#8a8474';
+  const sandD = '#bca87a', sandL = '#eadcb4';
   // who is where; and what the place remembers while it is looked at: the wreckers just gone (ranT), the oil just to be loaded (jarsT), the wreck just to be picked over (pickT)
   const { scn, me, nearTo } = landHere(WRECK.name);
   const open = (() => { const m = typeof document !== 'undefined' && document.getElementById('modal'); return !m || m.hidden; })();      // (nothing is begun while a notice is over the picture)
@@ -3448,53 +3799,66 @@ PLACE_SCENES.land_wreck = { wild: true, draw(E) {
   const ranU = scn && scn.ranT !== undefined ? T - scn.ranT : (scn && scn.ranDue ? 0 : 99), jarsU = scn && scn.jarsT !== undefined ? T - scn.jarsT : (scn && scn.jarsDue ? 0 : 99), carrying = jarsU < 10;
   const jarsHere = f.jars || (jarsU < 4.5), loaded = scn && scn.jarsT !== undefined && jarsU >= 10, picking = scn && scn.pickT !== undefined && (scn.pickEnd === undefined || T < scn.pickEnd);
   // ---- the sea, the far point with the beacon on it, and (if no light was shown there) what came of it ----
-  for (let y = 96; y < 124; y++) { const k = (y - 96) / 28; R(0, y, 590, 1, mixHex(seaL, sea, Math.min(1, k * 1.5))); }
-  R(0, 96, 590, 1, '#a8c4d4'); E.water(0, 97, 590, 27, { far: true }); landGlitter(E, 97, 27);
-  for (let y = 0; y < 12; y++) R(20 - y, 108 + y, 96 + y * 3, 1, y < 2 ? '#8a9a6a' : '#9a9070'); R(14, 119, 126, 2, '#f4f8fa');                                      // the point
-  R(69, 84, 4, 24, '#e8e2d2'); R(72, 84, 1, 24, '#c9c2ae'); R(69, 91, 4, 2, '#a8452e'); R(69, 100, 4, 2, '#a8452e'); R(68, 82, 6, 2, '#8a6a3a'); R(62, 104, 9, 5, '#c9bfa8'); R(61, 102, 11, 2, '#8a7a4a');
-  if (f.lit) { R(70, 79, 2, 3, '#f5c04a'); R(70, 78, 1, 1, '#fff0b0'); E.lamp(71, 80); for (let q = 0; q < 4; q++) { const u = (T * 0.1 + q * 0.25) % 1; ctx.globalAlpha = 0.4 * (1 - u); R(71 + Math.round(u * 10 * (0.5 + gust * 2)), 77 - Math.round(u * 12), 2 + Math.round(u * 2), 1, '#b8b0a8'); } ctx.globalAlpha = 1; }
-  for (let i = 0; i < 70 + Math.round(rough * 60); i++) { const y = 98 + (i * 7) % 24, k = (y - 96) / 28, sp = 3 + k * 9, x = (((i * 83 + (T * sp * (i % 2 ? 1 : 0.6))) % 610) + 610) % 610 - 10, on = Math.sin(T * 1.3 + i * 2.1) > -0.2; if (on && !(x < 120 && y > 106)) R(x, y, 3 + Math.round(k * 7), 1, i % 5 === 0 || rough > 0.5 ? '#e6f0f6' : '#8fb6cc'); }
-  if (f.late) { const hx = 492, hy = 132; landBlob(R, hx + 44, hy, 46, 9, '#3a2e22'); for (let y = 0; y < 14; y++) R(hx + y, hy - 14 + y, 88 - y * 2, 1, y % 4 === 3 ? '#4a3a28' : '#6e5236'); R(hx - 2, hy - 15, 92, 2, '#8a6a3a'); R(hx + 40, hy - 46, 3, 32, '#5a4326'); R(hx + 28, hy - 40, 28, 2, '#5a4326'); for (let q = 0; q < 4; q++) R(hx + 30 + q * 6, hy - 38, 5, 10 + (q % 2) * 4 + (Math.round(Math.sin(T * 2 + q))), '#c9c0aa');      // the second hulk: still whole, her sail in rags
-    E.sack(hx + 16, hy - 15, '#c9b48a'); E.sack(hx + 24, hy - 15); E.sack(hx + 66, hy - 15, '#c9b48a'); const sw = Math.round(Math.sin(T * 1.4) * 2); R(hx - 8 + sw, hy + 5, 104, 1, '#f4f8fa'); R(hx - 2 - sw, hy + 7, 92, 1, '#cfe0ea'); }
+  wreckSurf(E, rough); wreckPoint(E, f);
   // ---- the strand ----
-  R(0, 122, 590, 68, sand);
-  { const sw = Math.round(Math.sin(T * 0.8) * 2); R(0, 121 + (sw > 0 ? 1 : 0), 590, 2, '#f4f8fa'); R(0, 123 + (sw > 0 ? 1 : 0), 590, 1, '#cfe0ea'); R(0, 124, 590, 8, '#b8a47c'); R(0, 132, 590, 3, '#c8b68c'); for (let x = 0; x < 590; x += 9) R(x + ((x * 7) % 5), 122 + ((x * 3) % 3) + (sw > 0 ? 1 : 0), 5, 1, '#ffffff'); }
   for (let i = 0; i < 150; i++) { const gx = (i * 97 + 13) % 588, gy = 136 + Math.round(wildHash(i, 8, 53) * 52); R(gx, gy, 3 + (i % 3) * 2, 1, i % 3 ? sandD : sandL); }
   for (let i = 0; i < 26; i++) { const u = wildHash(i, 1, 2601), v = wildHash(i, 2, 2602), gx = Math.round(u * 584), gy = Math.round(166 + v * 22), c = SE >= 2 ? '#9a9458' : '#7f9a52', lean = Math.round(Math.sin(T * 1.4 + i) * (0.6 + gust * 2)); R(gx, gy - 5, 1, 6, c); R(gx + 2 + lean, gy - 7, 1, 8, shade(c, 1.15)); R(gx - 2 + lean, gy - 4, 1, 5, shade(c, 0.85)); }
   for (let i = 0; i < 40; i++) { const u = wildHash(i, 3, 2603); R(Math.round(u * 580), 128 + (i * 5) % 8, 4 + (i % 4) * 3, 1, i % 3 ? '#4a5a34' : '#6a5a34'); }                    // weed, along the tide line
   for (const [dx, dy, w] of [[150, 144, 26], [208, 152, 18], [486, 150, 22], [120, 158, 14]]) { R(dx, dy, w, 2, '#9a8a6a'); R(dx, dy, w, 1, '#b8a888'); R(dx + 2, dy - 2, 3, 2, '#9a8a6a'); }      // timber the sea has had off her
+  for (let i = 0; i < 16; i++) {
+    const x = 15 + (i * 71) % 554, y = 138 + (i * 43) % 47;
+    R(x, y, 4, 1, '#97845e'); R(x, y - 1, 3, 1, '#fbebc9'); R(x + 1, y - 2, 1, 1, '#e2af80');
+  }
   for (let i = 0; i < 44; i++) { const k = i / 44, px = -6 + k * 216, py = 186 - Math.sin(k * Math.PI) * 3; R(px, py, 6, 2, 'rgba(160,140,100,.5)'); }
   if (night < 0.7) landFaint(E, landBy(night, 0.7), () => { { for (let q = 0; q < 5; q++) { const c = (T * 0.11 + q * 0.07) % 1, x = Math.round(140 + q * 9 + Math.sin(c * Math.PI * 2) * 60), leg = Math.sin(T * 22 + q) > 0 ? 1 : 0; R(x, 127, 3, 2, '#e8e2d8'); R(x + (Math.cos(c * Math.PI * 2) > 0 ? 3 : -1), 127, 1, 1, '#3a3028'); R(x + leg, 129, 1, 2, '#3a3028'); }      // sandpipers, running in and out with the water
     for (let q = 0; q < 2; q++) { const c = (T * 0.05 + q * 0.5) % 1, k = c < 0.2 ? c / 0.2 : c < 0.5 ? 1 : c < 0.7 ? 1 - (c - 0.5) / 0.2 : 0, x = Math.round([226, 508][q] + k * 20 * (q ? -1 : 1)), y = 140 + q * 4; R(x - 2, y - 2, 5, 2, '#b8563a'); R(x - 3, y - 1, 1, 1, '#8a3a26'); R(x + 3, y - 1, 1, 1, '#8a3a26'); R(x - 3, y - 3, 1, 1, '#b8563a'); R(x + 3, y - 3, 1, 1, '#b8563a'); } } });
   E.wet(136);
   if (E.snow > 0.03) { ctx.globalAlpha = 0.7 * E.snow; R(0, 136, 590, 54, '#eef3f9'); ctx.globalAlpha = 1; }
+  if (f.late) wreckSecond(E);
   // ---- the old man with the sack, when the beach is his again ----
   if (!f.crew && !f.late && ranU >= 6 && night < 0.6) landFaint(E, landBy(night, 0.6), () => { { const c = (T * 0.03) % 1, k = c < 0.5 ? c * 2 : 2 - c * 2, x = Math.round(84 + k * 132), stoop = Math.sin(T * 0.9) > 0.6, d = nearTo(x, 170, 110) ? (me.x > x ? 1 : -1) : c < 0.5 ? 1 : -1;
     E.P(x, 150, d, Object.assign({ tunic: '#6a5a3a', skin: '#c9966c', hair: '#c9c2b2', item: 'sack', moving: !stoop && !nearTo(x, 170, 110), walk: T * 6 }, stoop ? { hand: [7, -19], face: 'down', on: P => P(8, -21, 3, 2, '#9a8a6a') } : null)); } });      // (now and then he has something up off the sand in his hand, and looks at it)
   // ---- the wreck ----
-  const ky = x => 157 - Math.round((x - 250) * 0.027);
   landBlob(R, 362 + sun * 10, 159, 122, 5, 'rgba(40,30,14,.22)');
-  for (let i = 0; i < 14; i++) { const x = 270 + i * 15, h = Math.round((12 + Math.sin((i + 1) / 15 * Math.PI) * 38) * 0.86); R(x, ky(x) - 6 - h, 2, h, timD); }                    // her far side
-  for (let i = 0; i < 13; i++) { const x = 262 + i * 15, h0 = 12 + Math.sin((i + 1) / 15 * Math.PI) * 38, h1 = 12 + Math.sin((i + 2) / 15 * Math.PI) * 38, top = ky(x) - Math.round(Math.min(h0, h1) * 0.8); R(x + 3, top, 12, ky(x) - top, 'rgba(30,22,14,.4)'); }                                                                                                                              // the dark inside her
-  if (jarsHere) { landBlob(R, 364, 146, 31, 10, '#b8b09a'); landBlob(R, 360, 143, 22, 6, '#d2cab4'); for (let q = 0; q < 6; q++) R(340 + q * 9, 139 + (q % 3) * 3, 6, 1, '#9a927c'); E.amphora(338, 156); E.amphora(392, 156); E.amphora(346, 157, '#a8643a'); }      // the keeper's oil, under a sail
-  else { for (let q = 0; q < 4; q++) R(344 + q * 12, 154, 5, 1, 'rgba(60,40,20,.4)'); }
-  for (let s2 = 0; s2 < 4; s2++) for (let x = 254; x < 446;) { const len = 14 + Math.round(wildHash(x, s2, 2604) * 26), gone = wildHash(x, s2 + 9, 2605) < 0.16 + s2 * 0.2, y = ky(x) - 5 - s2 * 5; if (!gone) { R(x, y, len, 4, s2 % 2 ? tim : grey); R(x, y, len, 1, timL); R(x + len - 1, y, 1, 4, timD); } x += len + 1; }      // what planking she has left, low down
-  for (let i = 0; i < 14; i++) { const x = 262 + i * 15, h = Math.round(12 + Math.sin((i + 1) / 15 * Math.PI) * 38), top = ky(x) - h; E.stands(ky(x)); R(x, top, 3, h, grey); R(x, top, 1, h, '#a8a290'); R(x + 2, top, 1, h, timD); R(x - 1, top, 5, 2, grey); if (i % 3 === 1) { const wl = 4 + (i * 5) % 7, sw = Math.round(Math.sin(T * 1.2 + i)); R(x + 1 + sw, top + 6, 1, wl, '#4a5a34'); R(x + sw, top + 6 + wl, 2, 2, '#5a6a3a'); } }      // her ribs, and the weed on them
-  E.stands(154, { deep: 6 }); for (let y = 100; y < 153; y++) { const k = (152 - y) / 52, x0 = Math.round(446 + k * 6), x1 = Math.round(468 + k * 12); R(x0, y, x1 - x0, 1, (y >> 2) % 2 ? tim : grey); if (y % 5 === 0) R(x0, y, x1 - x0, 1, timD); } R(478, 96, 3, 58, timD); R(476, 94, 6, 3, tim); R(446, 100, 2, 52, timL); E.stands(ky(250) + 2, { deep: 11 });      // her bow, which is whole (she lies along the back of the sand: from her keel back, and behind her bow, nobody stands)
-  R(248, ky(250) - 2, 226, 4, timD); R(248, ky(250) - 2, 226, 1, tim); for (const [sx, sh] of [[250, 16], [256, 9], [246, 6]]) { R(sx, ky(sx) - sh, 2, sh, grey); R(sx - 1, ky(sx) - sh, 1, 3, timD); }                                         // her keel, and where the stern broke
-  E.stands(154); landLimb(R, 372, 152, 300, 70, 5, 3, tim, timD, timL); landLimb(R, 322, 84, 290, 96, 3, 2, tim, timD, timL); landLimb(R, 314, 76, 336, 68, 2, 2, tim, timD, timL);                                                                        // the mast, down across her
-  { const sw = Math.round(Math.sin(T * 2) * 1.5 + gust * 3); R(296, 92, 12, 10 + sw, '#c9c0aa'); R(296, 92, 12, 1, '#e0d8c2'); R(300 + sw, 102 + sw, 6, 5, '#b8b09a'); } E.stands();                                                           // and a rag of her sail
-  if (night < 0.5) landFaint(E, landBy(night, 0.5), () => { { const up = Math.sin(T * 0.4) > 0.5; R(298, 62, 4, 8, '#2a2a33'); R(299, 58, 3, 4, '#2a2a33'); R(301, 59, 2, 1, '#c9a24a'); if (up) { R(292, 62, 6, 2, '#2a2a33'); R(302, 62, 6, 2, '#2a2a33'); R(290, 64, 3, 4, '#3a3a44'); R(305, 64, 3, 4, '#3a3a44'); } } });      // a cormorant on the masthead, drying its wings
-  // gulls on her ribs, when there are no men in her: off when anybody comes close under them
-  if (!f.crew && ranU >= 6 && night < 0.5 && wx.rain < 0.5) landFaint(E, landBy(night, 0.5), () => { { const V = scn ? (scn.gulls || (scn.gulls = { up: false, t: -99, last: -99 })) : { up: false, t: -99, last: -99 }, by = nearTo(362, 168, 70) || picking || carrying;
+  wreckHold(E);
+  for (let i = 0; i < 14; i++) wreckFrame(E, i);
+  wreckBow(E); wreckKeelson(E); wreckSail(E);
+  wreckOil(E, jarsHere);
+  if (night < 0.5) landFaint(E, landBy(night, 0.5), () => wreckCormorant(R, T));
+  // gulls on her ribs and the watchman’s deck, when there are no men in her: off when anybody comes close under them
+  if (!f.crew && ranU >= 6 && night < 0.5 && wx.rain < 0.5) landFaint(E, landBy(night, 0.5), () => {
+    const V = scn ? (scn.gulls || (scn.gulls = { up: false, t: -99, last: -99 })) : { up: false, t: -99, last: -99 }, by = nearTo(362, 168, 70) || picking || carrying;
     if (scn) { if (by) { V.last = T; if (!V.up) { V.up = true; V.t = T; } } else if (V.up && T - V.last > 5) { V.up = false; V.t = T; } }
     const k = clamp((T - V.t) / 1.2, 0, 1), a = V.up ? k : 1 - k;
-    [[292, 126, 180, 70], [352, 106, 250, 54], [412, 112, 520, 62], [442, 124, 560, 80]].forEach(([sx, sy, tx, ty], i) => { const fly = a > 0 && (a < 1 || V.up), wob = fly ? Math.sin(T * 1.1 + i * 2) * 14 : 0, x = Math.round(sx + (tx - sx) * a + wob), y = Math.round(sy + (ty - sy) * a + (fly ? Math.sin(T * 0.8 + i) * 6 : 0)), wg = Math.sin(T * 14 + i) > 0 ? 1 : 0, dd = i % 2 ? 1 : -1;
-      if (fly) { R(x, y, 4, 2, '#f1ead8'); R(x - 4, y - wg, 4, 1, '#d8d2c0'); R(x + 4, y - wg, 4, 1, '#d8d2c0'); } else { R(x - 2, y - 4, 5, 3, '#f1ead8'); R(x + dd * 2 - (dd < 0 ? 2 : 0), y - 6, 3, 3, '#f1ead8'); R(x + dd * 5 - (dd < 0 ? 1 : 0), y - 5, 2, 1, '#e8b545'); R(x - dd * 3, y - 3, 2, 1, '#8f97a0'); } }); } });
+    [[2, 180, 70], [6, 250, 54], [10, 520, 62], [12, 560, 80]].forEach(([rib, tx, ty], i) => {
+      const { tip, top } = wreckRib(rib);
+      const sx = tip + 1, sy = rib === 12 ? 100 : top - 1;
+      const fly = a > 0, wob = fly ? Math.sin(T * 1.1 + i * 2) * 14 : 0;
+      const x = Math.round(sx + (tx - sx + wob) * a), y = Math.round(sy + (ty - sy + Math.sin(T * 0.8 + i) * 6) * a - 15 * Math.sin(a * Math.PI));
+      if (!fly) { beaconGull(R, x, i % 2 ? 1 : -1, T, y); return; }
+      const wing = Math.round(Math.sin(T * 12 + i) * 3);
+      R(x - 3, y, 6, 2, '#fff9e7');
+      for (const d of [-1, 1]) {
+        R(x + d * 3 - 2, y - 1, 4, 2, '#c5ccd0'); R(x + d * 5 - 2, y - 1 + Math.round(wing / 2), 4, 1, '#e8decb');
+        R(x + d * 7 - 1, y - 1 + wing, 2, 1, '#655d61');
+      }
+    });
+  });
   // ---- the wreckers' camp against her side, and their boat ----
-  R(488, 178, 78, 3, 'rgba(0,0,0,.2)'); E.stands(180, { deep: 12 }); landBlob(R, 528, 174, 34, 6, '#5a4630'); R(496, 167, 64, 3, '#7a5a34'); R(496, 167, 64, 1, '#94703f'); R(500, 171, 56, 1, '#3a2a1c'); R(526, 164, 4, 4, '#4a3a26'); if (f.crew) { R(540, 150, 1, 18, '#7a5a2a'); R(539, 148, 4, 3, '#8d9094'); R(548, 152, 1, 16, '#7a5a2a'); R(547, 150, 4, 3, '#8d9094'); } E.stands();      // (boat-hooks stood in her)
+  wreckBoat(E, f.crew);
   const crewOn = f.crew || ranU < 6;
-  if (crewOn) { E.stands(170, { deep: 9 }); for (let y = 0; y < 20; y++) R(258 + y * 0.6, 150 + y, 54 - y * 1.6, 1, y % 5 === 4 ? '#a89e88' : '#c9c0aa'); R(258, 150, 54, 1, '#e0d8c2'); R(310, 150, 2, 20, '#7a5a34'); E.stands();      // a lean-to of her own sailcloth
+  if (crewOn) {
+    E.stands(170, { deep: 9 });
+    R(276, 152, 34, 18, '#674332'); R(288, 153, 21, 17, '#402c2b');
+    for (let y = 0; y < 20; y++) {
+      const x = 258 + Math.round(y * 0.6), w = 54 - Math.round(y * 1.6);
+      R(x, 150 + y, w, 1, y % 5 === 4 ? '#9b8064' : '#d4bd93');
+      R(x + w - 3, 150 + y, 3, 1, '#ac8e72'); R(x + 3, 150 + y, 2, 1, '#a0402d');
+      R(x + 8, 150 + y, 1, 1, '#b76b48'); R(x + 14, 150 + y, 2, 1, '#edd9b4');
+    }
+    R(258, 150, 54, 1, '#f4daac'); R(310, 147, 2, 23, '#75422c'); R(308, 149, 5, 2, '#bc8c49');
+    R(268, 169, 25, 1, '#68422d'); R(285, 154, 6, 6, '#966c4b'); R(286, 155, 4, 4, '#ac9074');
+    E.stands();
     E.stands(183, { deep: 7 }); for (let q = 0; q < 6; q++) { const a = q / 6 * Math.PI * 2; R(Math.round(290 + Math.cos(a) * 8) - 2, Math.round(180 + Math.sin(a) * 3) - 1, 4, 3, q % 2 ? '#8f8a80' : '#b5ad9c'); } R(286, 178, 9, 3, '#3a322c'); if (ranU >= 99) { E.flame(290, 178, 7); E.fire(290, 173, 20); E.lamp(290, 175); } E.stands(); }      // (their fire: the ring is as far across as it is painted)
   // ---- whoever is here ----
   const people = [], capL = { tunic: '#3f4a5a', skin: '#b98660', hair: '#1e1612' }, crewL = [{ tunic: '#5a4a3a', skin: TOWN_SKINS[2], hair: '#2a1c14' }, { tunic: '#6a5a3a', skin: TOWN_SKINS[0], hair: '#6a4a2a' }, { tunic: '#4a4a4a', skin: TOWN_SKINS[1], hair: '#3a2a1c' }];

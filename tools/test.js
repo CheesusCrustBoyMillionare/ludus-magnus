@@ -14261,6 +14261,87 @@ test('The beacon: the keeper takes the oil inside, his lamp climbs the stair and
   } finally { landSites = sites; }
 }));
 
+test('A wreck on the strand: the second hull shows above the wash on the third day without a light', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const M = wildMap(), cv = document.createElement('canvas'), tale = { step: 1 }, sites = landSites;
+  cv.width = 1180; cv.height = 380; M.tales = { beacon: tale };
+  const scene = PLACE_SCENES.land_wreck, draw = scene.draw;
+  // Read the last solid stroke through the middle of her hull. A beach laid down
+  // after both ships used to leave only the sail and the tops of the sacks.
+  const visit = (day, end) => {
+    G.day = day; tale.end = end; tale.done = end ? 10 : 0;
+    const flames = [], sacks = [], jars = [], bands = [];
+    let side = '';
+    scene.draw = E => draw({ ...E,
+      R(x, y, w, h, c) {
+        if (c[0] === '#' && x <= 535 && x + w > 535 && y <= 124 && y + h > 124) side = c;
+        if (x === 68 && c === '#ae4c32') bands.push(y);
+        E.R(x, y, w, h, c);
+      },
+      sack(x, y, c) { sacks.push(x); E.sack(x, y, c); },
+      amphora(x, y, c) { jars.push(x); E.amphora(x, y, c); },
+      flame(x, y, h) { flames.push(x); E.flame(x, y, h); }
+    });
+    drawPlace(cv, 3, 'land_wreck');
+    const f = wreckFacts(), ids = LAND_SCENES[WRECK.name].spots(f).map(s => s.id);
+    assert(bands.join() === '88,97' && flames.includes(71) === (end === 'lit'));
+    assert(!!sacks.length === ids.includes('second'));
+    return { side, sacks, jars, ids };
+  };
+  try {
+    landSites = () => [];
+    const first = visit(9, ''), still = visit(12, 'dark'), late = visit(13, 'dark'), lit = visit(16, 'lit');
+    assert(first.jars.length && !first.sacks.length && still.jars.length && !still.sacks.length);
+    assert(late.sacks.length === 5 && late.side === '#875236' && !late.jars.length);
+    assert(!lit.sacks.length && !lit.jars.length && lit.side !== late.side && lit.ids.includes('comber'));
+  } finally { scene.draw = draw; landSites = sites; }
+}));
+
+test('A wreck on the strand: the jars stay under the sail until the school lifts them and leave rings in the sand', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const M = wildMap(), cv = document.createElement('canvas'), sites = landSites, oil = wreckOil;
+  cv.width = 1180; cv.height = 380;
+  try {
+    landSites = () => [];
+    let jars, rings;
+    wreckOil = (E, here) => {
+      jars = rings = 0;
+      oil({ R(x, y, w, h, c) { if (c === '#79553d') rings++; E.R(x, y, w, h, c); },
+        amphora(x, y, c) { jars++; E.amphora(x, y, c); } }, here);
+    };
+    for (const bought of [true, false]) {
+      const sc = prov.scene = { name: WRECK.name, t0: 0, told: null }, tale = { step: 1 };
+      M.tales = { beacon: tale };
+      const draw = t => drawPlace(cv, t, 'land_wreck');
+      draw(1); assert(jars && !rings);
+      tale.step = 2; tale.bought = bought; draw(2);
+      assert(sc.jarsT === 2 && (sc.ranT === 2) === !bought && jars && !rings);
+      draw(6.49); assert(jars && !rings);
+      draw(6.5); assert(!jars && rings);
+      draw(12); assert(!jars && rings && wreckFacts().crew === bought);
+    }
+  } finally { landSites = sites; wreckOil = oil; }
+}));
+
+test('A wreck on the strand: the frames, keel, bow, mast, boat and camp leave the same paths through the sand', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const cv = document.createElement('canvas'), sites = landSites;
+  cv.width = 1180; cv.height = 380;
+  try {
+    landSites = () => [];
+    wildMap().tales = { beacon: { step: 1 } };
+    drawPlace(cv, 3, 'land_wreck');
+    const blocks = placeSolid.land_wreck.map(b => b.slice(0, 4).join());
+    for (const base of ['446,148,481,156', '246,148,474,161', '366,151,375,156', '496,168,560,182', '268,161,312,172', '280,176,300,185']) {
+      assert(blocks.includes(base), 'the ground at ' + base);
+    }
+    for (let i = 0; i < 14; i++) {
+      const { x, foot, top } = wreckRib(i);
+      assert(top < foot - 12 && blocks.includes([x, foot - 3, x + 3, foot + 2].join()), 'rib ' + i);
+    }
+  } finally { landSites = sites; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
