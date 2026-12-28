@@ -14966,6 +14966,82 @@ test('The salt pans: Syrus leaves once, the paper stays by a free man and the sc
   } finally { landSites = sites; }
 }));
 
+test("The giant's table: both ends of the slab bear on their stones and the worn ring stays above the chamber", () => drawingGame()(function () {
+  for (const sun of [1, -1]) for (const snow of [true, false]) {
+    const roof = [], ring = [];
+    dolmenRoof((x, y, w, h, c) => {
+      assert(x >= 238 && x + w <= 378 && y >= 92 && y + h <= 125 && w > 0 && h > 0);
+      if (c === '#827155') ring.push([x, y]);
+      for (let j = y; j < y + h; j++) {
+        if (!roof[j]) roof[j] = [];
+        for (let i = x; i < x + w; i++) roof[j][i] = c;
+      }
+    }, sun, snow);
+    for (const x of [280, 307, 337]) for (let y = 92; y <= 124; y++) assert(roof[y][x], 'gap at ' + x + ',' + y);
+    assert(ring.length === 4 && roof[97][305] === '#827155' && roof[97][319] === '#827155');
+  }
+}));
+
+test("The giant's table: Brica leaves twice the bread without the onion, the washed bowl or nothing at all", () => drawingGame()(function () {
+  const supper = (end, dark, age = 99) => {
+    const food = [];
+    dolmenSupper((x, y, w, h, c) => {
+      if (c === '#754026') food.push('loaf');
+      if (c === '#fffbe7') food.push('milk');
+      if (c === '#f7ca50') food.push('cheese');
+      if (c === '#b5607a') food.push('onion');
+      if (c === '#de8e52') food.push('bowl');
+    }, { brica: end !== 'taken', fed: end === 'fed' }, dark, age);
+    return food.join();
+  };
+  for (const dark of [false, true]) {
+    assert(supper('', dark) === 'milk,loaf,cheese,onion');
+    assert(supper('oath', dark, 8) === 'milk,loaf,cheese,onion,loaf');
+    assert(supper('fed', dark) === (dark ? 'bowl' : 'milk,loaf,cheese,loaf'));
+    assert(supper('taken', dark) === '');
+  }
+}));
+
+test("The giant's table: Buccio brings the bowl to his mouth without shifting his bare feet", () => drawingGame()(function () {
+  const levels = new Set();
+  for (let step = 0; step <= 20; step++) {
+    let l = 590, r = 0, lip, scars = 0;
+    landGiant((x, y, w, h, c) => {
+      if (c === '#fff2d1') lip = y;
+      if (c === '#f3bf94') scars++;
+      if (c[0] === '#' && y + h >= 164) { l = Math.min(l, x); r = Math.max(r, x + w); }
+    }, 322, 167, -1, { sip: step / 20 });
+    assert(l === 317 && r === 329 && scars === 3);
+    levels.add(lip);
+  }
+  assert(levels.size === 14 && levels.has(135) && levels.has(122));
+}));
+
+test("The giant's table: the footprints lead east and only Brica's invitation seats the school", () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const M = wildMap(), place = LAND_SCENES[DOLMEN.name], cv = document.createElement('canvas'), sites = landSites;
+  cv.width = 1180; cv.height = 380;
+  const draw = t => {
+    drawPlace(cv, t, place.key);
+    const ground = placeSolid[place.key].map(b => b.slice(0, 4).join());
+    assert(ground.includes('268,148,348,166') && ground.includes('397,145,433,150'));
+  };
+  try {
+    landSites = () => [];
+    for (const end of ['fed', 'oath', 'taken']) {
+      const t = { step: 1 }, sc = prov.scene = { name: DOLMEN.name, t0: 0, told: null };
+      M.tales = { giant: t }; M.used = {};
+      draw(0); assert(place.spots(dolmenFacts()).some(s => s.id === 'prints'));
+      t.end = end; t.done = G.day; draw(1);
+      assert(!place.spots(dolmenFacts()).some(s => s.id === 'prints'));
+      assert(!place.walk.rest(dolmenFacts()));
+      if (end === 'taken') { assert(!dolmenFacts().brica); continue; }
+      M.used[DOLMEN.name] = G.day; draw(2); draw(6);
+      assert(sc.leftT === 2 && place.walk.rest(dolmenFacts()) === (end === 'fed' ? DOLMEN_SEATS : null));
+    }
+  } finally { landSites = sites; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
