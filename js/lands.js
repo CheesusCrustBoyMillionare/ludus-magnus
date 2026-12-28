@@ -4855,9 +4855,262 @@ LAND_SCENES[GALLOWS.name] = { key: 'land_gallows', facts: gallowsFacts,
     out.push(landWayOut());
     return out;
   } };
+
+// Behind the road, strips of worked ground and a row of poplars.
+// The tree over the hedge is where the first crow goes.
+function gallowsFields(R, season, sun, grass) {
+  R(0, 122, 590, 44, grass);
+  const green = ['#456936', '#526634', '#84602c', '#5e5e4c'][season], light = shade(green, 1.32), dark = shade(green, 0.73);
+  for (let i = 0, x = 0; x < 590; i++) {
+    const w = 50 + (i * 41) % 46;
+    const c = [['#9cae52', '#d2b95a', '#a08a4a', '#8a8062'], ['#b9c45a', '#c9b45a', '#8a6a48', '#75705a'], ['#8a6a48', '#8a9a46', '#8a6a48', '#6e6654']][i % 3][season];
+    R(x, 122, w, 9, c);
+    for (let j = 0; j < w; j += 6) {
+      R(x + j, 124, 1, 4, 'rgba(60,40,12,.22)'); R(x + j - 1, 128, 1, 3, 'rgba(60,40,12,.19)');
+    }
+    R(x, 130, w, 1, 'rgba(80,53,26,.22)'); x += w;
+  }
+  for (const [x, h] of [[28, 16], [36, 20], [44, 15], [150, 18], [158, 14], [262, 17], [414, 19], [422, 15], [458, 17]]) {
+    R(x - 1, 109, 2, 12, '#533c29');
+    for (let q = 0; q < h - 3; q++) {
+      const w = q < 3 ? 1 : q < 6 || q > h - 6 ? 2 : 3;
+      R(x - w, 120 - h + q, w * 2, 1, dark); R(x - w + (sun > 0 ? 0 : 1), 120 - h + q, w * 2 - 1, 1, green);
+      if (q % 4) R(x - sun * (w - 1), 120 - h + q, 1, 1, light);
+    }
+  }
+  R(118, 101, 4, 20, '#513b2b'); R(119 - sun, 104, 1, 13, '#98714b');
+  for (const d of [-1, 1]) landLimb(R, 120, 113, 120 + d * 11, 102, 3, 1, '#59412b');
+  for (const [x, y, r] of [[110, 104, 9], [128, 102, 10], [119, 100, 9]]) {
+    landBlob(R, x, y, r, 6, dark); landBlob(R, x - sun, y - 1, r - 1, 5, green);
+    landBlob(R, x - sun * 2, y - 3, r - 3, 3, light);
+    for (let j = -2; j <= 2; j++) R(x + 3 * j, y + (j * 5 + x) % 4 - 3, 2, 2, j % 2 ? dark : green);
+  }
+  for (let x = 0; x < 590; x += 4) {
+    const h = Math.round(wildHash(x, 2, 2901) * 4);
+    R(x, 119 - h, 4, 5 + h, green); R(x, 118 - h, 4, 2, light);
+    R(x + 1, 123, 3, 1, dark);
+  }
+}
+
+// From the barrel Naso can see the towers on either side of the gate.
+function gallowsFort(R, sun, hill) {
+  const pale = '#bd915e', dark = '#5c412e', oak = '#92673e';
+  landBlob(R, 524, 121, 40, 6, hill);
+  R(495, 118, 58, 2, '#725639'); R(500, 119, 49, 1, '#987242');
+  for (let x = 498; x < 550; x += 3) {
+    const top = 107 + (x % 2);
+    R(x, top, 3, 118 - top, dark); R(x, top, 2, 117 - top, oak);
+    R(x + 1, top - 2, 1, 8, pale);
+  }
+  R(498, 112, 51, 1, dark); R(519, 108, 10, 10, '#453325');
+  R(518, 106, 12, 3, dark); R(518, 106, 12, 1, pale);
+  R(522, 90, 1, 16, dark); R(536, 101, 3, 5, '#77604b');
+  for (const x of [510, 529]) {
+    R(x, 100, 9, 19, dark); R(sun > 0 ? x : x + 2, 102, 7, 16, oak);
+    R(x - 1, 100, 11, 2, '#92452a'); R(x + 1, 99, 7, 1, '#c36c3c'); R(x + 3, 98, 3, 1, pale);
+    R(x + 1, 102, 7, 4, dark); R(x - 1, 106, 11, 1, pale);
+    R(x + 4, 103, 1, 3, pale); R(x + 4, 111, 1, 4, dark);
+  }
+}
+
+// The road is worn up the middle of the mound. At either side
+// the bank has broken away, leaving turf over bare earth and stones.
+function gallowsMound(R, grass, sun) {
+  const low = shade(grass, 0.63), mid = shade(grass, 0.88), light = shade(grass, 1.17);
+  landBlob(R, 340, 162, 92, 9, '#70502e');
+  landBlob(R, 340, 160, 92, 9, low);
+  landBlob(R, 340, 158, 89, 8, mid);
+  landBlob(R, 340 - sun * 3, 156, 79, 7, grass);
+  landBlob(R, 336 - sun * 9, 153, 51, 3, light);
+  for (let i = 0; i < 98; i++) {
+    const x = 256 + i * 71 % 168, y = 155 + Math.round((x - 337) ** 2 / 850) + i % 6;
+    R(x, y, 3 + i % 6, 1, [mid, grass, low, light][i % 4]);
+    if (i % 4 === 1) { R(x, y - 3, 1, 4, mid); R(x - 1, y - 4, 1, 2, light); }
+  }
+  for (const x of [263, 273, 280, 289, 309, 314, 381, 397, 402, 414]) {
+    const y = 166 - Math.round(Math.abs(x - 340) / 22), w = 5 + x % 6;
+    R(x, y, w, 4, '#60452f'); R(x + 1, y, w - 2, 3, x % 2 ? '#97724b' : '#998465');
+    R(x, y, w - 1, 1, x % 2 ? '#bd9863' : '#c9b483'); R(x + w - 1, y - 2, 1, 4, low);
+  }
+  for (let j = 0; j < 18; j++) {
+    const x = 338 - j, y = 154 + j, w = 28 + Math.round(j * 1.4), n = Math.round(4 * wildHash(j, 1, 2909));
+    R(x + n, y, w - n, 1, j < 7 ? '#a58a51' : j < 13 ? '#a8905e' : '#b8a47a');
+    R(x + (j * 11) % w, y, 4, 1, j % 3 ? '#957948' : '#d0b475');
+  }
+  for (const x of [284, 319, 329, 378, 397, 407]) {
+    R(x, 167, 1, 3, low); R(x + 1, 166, 1, 4, grass); R(x + 2, 168, 2, 1, light);
+  }
+}
+
+// A blacksmith's strap, with a little of the sky in the heads of the nails.
+function gallowsIron(R, x, y, w, h) {
+  R(x, y, w, h, '#292426'); R(x, y, w, 1, '#96897b'); R(x + 1, y + 1, w - 3, h - 2, '#51494a');
+  for (const a of [x + 1, x + w - 4]) {
+    R(a, y + 1, 2, 2, '#292429'); R(a, y + 1, 1, 1, '#cfb598');
+  }
+}
+
+function gallowsTimber(R, sun, snow) {
+  const ink = '#38251f', end = '#5d3722', oak = '#88522e', edge = '#c08a50', knot = '#482c20';
+  R(295, 41, 12, 114, ink); R(296, 42, 10, 111, end);
+  R(sun > 0 ? 296 : 299, 43, 7, 109, oak); R(sun > 0 ? 296 : 305, 44, 1, 108, edge);
+  R(296, 41, 10, 2, edge); R(300, 41, 2, 4, end);
+  for (let i = 0; i < 19; i++) {
+    const x = 297 + i * 3 % 8, y = 57 + i * 17 % 85;
+    R(x, y, 1, 4 + i % 7, i % 3 ? end : '#a76c39');
+    if (i % 5 === 0) { R(x - 1, y + 3, 3, 3, knot); R(x, y + 4, 1, 1, edge); }
+  }
+  // The short timber is let into the other two.
+  for (let i = 0; i < 32; i++) {
+    const x = 303 + i, y = 81 - i;
+    R(x, y, 1, 9, ink); R(x, y + 1, 1, 6, oak); R(x, y + 1, 1, 1, edge);
+    R(x, y + 5, 1, 2, end);
+    if (i % 8 < 5) R(x, y + 3, 1, 1, end);
+  }
+  R(290, 46, 98, 10, ink); R(291, 46, 96, 8, end); R(291, 47, 94, 5, oak);
+  R(291, 46, 96, 1, edge); R(386, 48, 1, 5, '#b97840');
+  for (let i = 0; i < 23; i++) {
+    const x = 294 + i * 19 % 84, y = 48 + i * 3 % 5;
+    R(x, y, 3 + i % 5, 1, i % 4 ? end : edge);
+  }
+  for (const x of [313, 342, 374]) {
+    R(x, 49, 6, 3, knot); R(x - 1, 50, 3, 1, end); R(x + 2, 49, 3, 1, '#ae7344');
+  }
+  for (const y of [46, 51, 83, 96, 130, 148]) gallowsIron(R, 294, y, 14, 4);
+  for (const x of [330, 380]) {
+    R(x, 45, 5, 11, ink); R(x + 1, 45, 3, 10, '#584f4b'); R(x + 1, 45, 1, 9, '#8f8274');
+    for (const y of [47, 51]) { R(x + 1, y, 2, 2, '#262529'); R(x + 1, y, 1, 1, '#beafa1'); }
+  }
+  R(300, 61, 2, 5, ink); R(300, 61, 1, 3, '#8f8274'); R(299, 64, 4, 1, ink);
+  R(294, 153, 14, 7, '#605244'); R(295, 152, 12, 5, '#978570');
+  R(294, 154, 7, 5, '#ac9a80'); R(295, 153, 5, 1, '#deccac'); R(297, 157, 3, 1, '#8b7763');
+  R(302, 155, 6, 4, '#85735f'); R(301, 155, 6, 1, '#cfb89a'); R(301, 158, 3, 2, '#4b4039');
+  if (snow) {
+    R(295, 40, 12, 2, '#f5f6f3');
+    for (const [x, w] of [[291, 5], [307, 16], [326, 7], [337, 22], [367, 19]]) {
+      R(x, 45, w, 2, '#cbd6de'); R(x + 1, 44, w - 1, 2, '#eef3f9');
+    }
+  }
+}
+
+// Old orders are brown at the edges. The newest has a red seal
+// and a loose corner that lifts from the board in a gust.
+function gallowsNotices(R, T, gust, sun, snow) {
+  const dark = '#473021', pale = '#aa7440';
+  for (const x of [216, 242]) {
+    R(x, 125, 4, 33, dark); R(x + 1, 143, 2, 14, '#795130'); R(x + (sun > 0 ? 0 : 3), 146, 1, 11, pale);
+    R(x, 154, 4, 2, '#433933');
+  }
+  R(210, 124, 42, 22, dark);
+  for (let y = 126; y < 145; y += 5) {
+    R(211, y, 40, 4, '#744526'); R(211, y, 40, 1, pale);
+  }
+  R(208, 123, 46, 3, dark); R(208, 123, 46, 1, snow ? '#dfe9ed' : '#b9854c');
+  if (snow) R(210, 122, 38, 1, '#f0f3f9');
+  for (const [x, y, w, h] of [[212, 128, 8, 8], [222, 127, 10, 10], [233, 129, 7, 6], [241, 127, 8, 8], [214, 137, 11, 6], [228, 138, 9, 5]]) {
+    R(x + 1, y + 1, w, h, dark); R(x, y, w, h, '#c29862'); R(x, y, w - 1, h - 1, y % 2 ? '#e4c892' : '#d3b27b');
+    R(x + 2, y, 1, 1, '#494040');
+    for (let j = 2; j < h - 1; j += 2) R(x + 1, y + j, w - 3 - (j / 2) % 3, 1, '#855b39');
+  }
+  const lift = clamp(Math.round(Math.sin(T * 2.4) + gust * 3), 0, 4);
+  R(239, 135, 10, 10, dark); R(238, 134, 10, 10 - lift, '#f8e6be');
+  R(240, 136, 6, 1, '#684535'); R(240, 138, 3, 1, '#946948'); R(243, 134, 1, 1, dark);
+  if (lift) {
+    R(238, 144 - lift, 7, 1, '#b19b7a'); R(245, 143 - lift, 4, 1, '#cdb88e');
+    R(247, 142 - lift, 2, 1, '#fff3d7');
+  }
+  R(244, 138, 3, 3, '#932f24'); R(245, 138, 1, 1, '#dc6851');
+}
+
+// One length of rope. Only the loose end moves about in the wind.
+function gallowsRope(R, f, T, gust, freeU, wob) {
+  const dark = '#63422d', hemp = '#c39455', light = '#ffdf97';
+  if (f.freed && freeU >= 1.6) {
+    for (let j = 0; j <= 15; j++) {
+      const w = [2, 3, 4, 5, 5, 6, 6, 6, 6, 6, 6, 5, 5, 4, 3, 2][j];
+      for (const d of [-1, 1]) {
+        const x = 301 + d * w;
+        R(x - 2, 62 + j, 5, 1, dark);
+        R(x - 1, 62 + j, 1, 1, j % 3 ? light : hemp); R(x + 1, 62 + j, 1, 1, hemp);
+      }
+    }
+    for (const y of [63, 75]) { R(298, y, 7, 1, hemp); R(299, y + 1, 5, 1, light); }
+    R(300, 61, 2, 4, '#393235'); R(303, 68, 7, 3, dark); R(304, 68, 6, 1, light);
+    R(309, 70, 2, 6, dark); R(309, 71, 1, 5, hemp);
+    return;
+  }
+  for (let x = 357; x <= 363; x += 2) {
+    R(x, 45, 2, 12, dark); R(x, 45, 1, 10, hemp); R(x, 46, 1, 2, light);
+  }
+  R(358, 55, 5, 4, dark); R(358, 56, 4, 1, hemp);
+  const sway = Math.round(Math.sin(T * 1.1) * 1.5 + gust * 2);
+  const lift = freeU < 1.6 ? Math.round(freeU / 1.6 * 33) : 0;
+  const loose = f.cut || f.hanged, x = 360 + (loose ? sway : wob), y = f.cut ? 68 : f.hanged ? 88 : 101 - lift;
+  for (let j = 58; j <= y; j++) {
+    const k = (j - 58) / (y - 58), dx = (x - 360) * k + gust * Math.sin(Math.PI * k);
+    const a = 360 + Math.round(dx);
+    R(a - 1, j, 2, 1, dark); R(a - 1, j, 1, 1, j % 4 ? hemp : light);
+  }
+  if (f.cut) {
+    R(x - 2, y, 1, 3, hemp); R(x, y, 1, 2, light); R(x + 1, y + 1, 1, 2, dark);
+  } else {
+    const w = f.hanged ? 3 + Math.round(Math.sin(T * 1.6)) : 3 + Math.min(2, lift);
+    for (let j = 0; j <= 10; j++) {
+      const r = Math.round(w * Math.sqrt(Math.max(0, 1 - ((j - 6) / 6) ** 2)));
+      for (const d of [-1, 1]) {
+        R(x + d * r - 1, y + j, 2, 1, dark); R(x + d * r - 1, y + j, 1, 1, d < 0 ? light : hemp);
+      }
+    }
+    R(x - w + 1, y + 11, 2 * w - 1, 1, hemp); R(x - 1, y + 12, 3, 1, dark);
+    for (let j = 1; j <= 5; j += 2) { R(x - 2, y - j, 4, 2, dark); R(x - 2, y - j, 3, 1, light); }
+  }
+}
+
+// On his feet Naso stands on the lid. After the escape the barrel
+// lies across the bank with the same two hoops showing.
+function gallowsBarrel(R, up, sun) {
+  const ink = '#412c23', wood = '#895029', edge = '#c88a49', iron = '#373236';
+  if (up) {
+    R(353, 153, 14, 2, 'rgba(0,0,0,.2)');
+    R(355, 141, 10, 13, ink); R(354, 144, 12, 6, ink);
+    R(356, 142, 8, 11, wood); R(355, 145, 10, 5, wood);
+    for (const x of [357, 360, 363]) {
+      R(x, 142, 1, 11, '#5e351f'); R(x - sun, 142, 1, 11, edge);
+    }
+    R(356, 140, 8, 2, '#a56d39'); R(356, 141, 8, 1, '#edb968');
+    for (const y of [143, 149]) {
+      R(355, y, 10, 2, iron); R(354, y, 12, 1, '#79716a'); R(359 - 3 * sun, y, 2, 1, '#c4bbaa');
+    }
+  } else {
+    R(350, 155, 20, 2, 'rgba(0,0,0,.2)');
+    R(352, 144, 16, 11, ink); R(353, 145, 14, 9, wood);
+    R(354, 145, 12, 2, edge); R(354, 148, 12, 1, ink); R(354, 152, 12, 1, '#63381f');
+    for (const x of [356, 364]) {
+      R(x, 143, 2, 13, iron); R(x, 144, 1, 9, '#79716a'); R(x, 145, 1, 2, '#c4bbaa');
+    }
+    landBlob(R, 353, 150, 3, 6, ink); landBlob(R, 353, 150, 2, 5, '#a36839');
+    R(351, 149, 4, 1, ink); R(352, 146, 2, 1, edge);
+  }
+}
+
+function gallowsGrave(R, sun) {
+  landBlob(R, 433, 170, 14, 3, '#6a4029'); landBlob(R, 433, 168, 13, 3, '#99603a');
+  landBlob(R, 431, 167, 10, 2, '#bb8956');
+  for (let i = 0; i < 12; i++) R(421 + i * 7 % 23, 167 + i % 4, 2, 1, i % 2 ? '#704530' : '#c49158');
+  // His name on the stone, and a writing tablet for his trade.
+  R(423, 151, 19, 17, '#766453'); R(424 - sun, 151, 17, 16, '#cfbea0');
+  R(425, 149, 15, 3, '#e4d5b9'); R(428, 148, 9, 1, '#f6e6cc');
+  R(423, 151, 19, 1, '#f6e6cc'); R(425, 152, 15, 1, '#ad9378');
+  archCut(R, 424, 154, ['10001.010.111.111', '11001.101.100.101', '10101.111.111.101', '10011.101.001.101', '10001.101.111.111']);
+  R(429, 161, 7, 5, '#856b50'); R(430, 162, 5, 3, '#b09a79'); R(432, 162, 1, 3, '#866d50');
+  for (const [x, y] of [[422, 166], [441, 166], [444, 168]]) {
+    R(x, y, 1, 3, '#5a6b3a'); R(x - 1, y - 1, 3, 2, '#fff0ce'); R(x, y, 1, 1, '#e6a737');
+  }
+}
+
 PLACE_SCENES.land_gallows = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = gallowsFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
-  const grass = ['#7fa24a', '#8c9a46', '#8d8644', '#7d7c58'][SE], grassD = shade(grass, 0.8), grassL = shade(grass, 1.16), road = '#b8a47a', roadD = '#9c8a62', wood = '#5a4326', woodL = '#7a5a34', woodD = '#3f2e1a', rope = '#c9b890';
+  const grass = ['#7fa24a', '#8c9a46', '#8d8644', '#7d7c58'][SE], grassD = shade(grass, 0.8), grassL = shade(grass, 1.16), road = '#b8a47a', roadD = '#9c8a62', rope = '#d6ab68';
   const { scn, me, nearTo } = landHere(GALLOWS.name);
   // what the place remembers while it is looked at: the rope just cut (cutT), the clerk just let go (freeT; joined: he came away with the school), the notices just read (readT)
   if (scn) { if (scn.openWas === true && f.cut) scn.cutT = T; if (scn.openWas === true && f.freed) { scn.freeT = T; scn.joined = !!(scn.told && /joins your school/.test(scn.told.html)); if (scn.joined && G.roster.length) scn.recruit = G.roster[G.roster.length - 1].id; }
@@ -4868,21 +5121,33 @@ PLACE_SCENES.land_gallows = { wild: true, draw(E) {
   // (and the clerk who comes away with the school is not in its file until he has got up off the barrel: he is kept out of it till then, and begins from there)
   if (scn && scn.recruit !== undefined && scn.party) { if (freeU <= 5.5) delete scn.party.men[scn.recruit]; else { scn.party.men[scn.recruit] = { x: 360, y: 168, d: -1, walk: 0, moving: false, pose: '' }; scn.recruit = undefined; } }
   // ---- the fields, the hedge, and the fort on its rise ----
-  R(0, 122, 590, 68, grass);
-  for (let i = 0, x = 0; x < 590; i++) { const w = 50 + (i * 41) % 46; R(x, 122, w, 8, [['#9cae52', '#d2b95a', '#a08a4a', '#8a8062'], ['#b9c45a', '#c9b45a', '#8a6a48', '#75705a'], ['#8a6a48', '#8a9a46', '#8a6a48', '#6e6654']][i % 3][SE]); R(x, 122, 1, 8, 'rgba(40,30,10,.18)'); x += w; }
-  for (let x = 0; x < 590; x += 3) { const h = wildHash(x, 2, 2901); R(x, 119 - Math.round(h * 3), 3, 4 + Math.round(h * 3), SE === 3 ? '#5a5a48' : SE === 2 ? '#6a6a34' : '#4a6a36'); }
+  E.bare(() => landKept(E, 'gallows-fields|' + SE + '|' + sun, 88, 78, put => gallowsFields(put, SE, sun, grass)));
   landLea(E, 130, 166, { seed: 29 });
-  for (const [px, ph] of [[28, 16], [36, 20], [44, 15], [150, 18], [158, 14], [262, 17], [414, 19], [422, 15], [458, 17]]) { const c = SE === 3 ? '#5e5c4c' : SE === 2 ? '#9a8a34' : '#3f6a3a'; for (let q = 0; q < ph; q++) { const w = q < 3 ? 1 : q > ph - 4 ? 2 : 3; R(px - (w >> 1), 120 - ph + q, w, 1, c); if (w > 1) R(sun > 0 ? px - (w >> 1) : px + w - (w >> 1) - 1, 120 - ph + q, 1, 1, shade(c, 1.25)); } R(px, 119, 1, 3, '#3a2a1c'); }      // poplars along the hedge
-  landBlob(R, 524, 121, 40, 6, landWhite(E, shade(grass, 0.9))); for (let q = 0; q < 48; q += 2) R(500 + q, 108 + (q % 4 ? 1 : 0), 2, 10, q % 4 ? '#7a5a34' : '#6b4f2c'); R(518, 100, 9, 9, '#6b4f2c'); R(518, 100, 9, 1, '#8a6a3a'); R(522, 90, 1, 10, wood);
-  { const fl = Math.round(Math.sin(T * 3) * 1); R(523, 90 + fl, 5, 3, '#a8261c'); R(528, 91 - fl, 2, 2, '#8a2018'); for (let q = 0; q < 3; q++) { const u = (T * 0.1 + q * 0.33) % 1; ctx.globalAlpha = 0.4 * (1 - u); R(538 + Math.round(u * 8 * (1 + gust * 2)), 106 - Math.round(u * 12), 2, 2, '#e8e2d8'); } ctx.globalAlpha = 1; }
+  gallowsFort(R, sun, landWhite(E, shade(grass, 0.9)));
+  for (let j = 0; j < 12; j++) {
+    const y = 90 + Math.round(Math.sin(T * 3 - j * 0.55) * (0.8 + gust) * j / 12);
+    R(523 + j, y, 1, j > 8 ? 3 : 5, '#912823'); R(523 + j, y, 1, 1, '#d3462a');
+  }
+  for (let q = 0; q < 3; q++) {
+    const u = (T * 0.1 + q * 0.33) % 1;
+    ctx.globalAlpha = 0.4 * (1 - u);
+    R(537 + Math.round(u * 8 * (1 + gust * 2)), 100 - Math.round(u * 12), 2, 2, '#e8e2d8');
+  }
+  ctx.globalAlpha = 1;
   for (let i = 0; i < 230; i++) { const gx = (i * 97 + 13) % 588, gy = 132 + Math.round(wildHash(i, 8, 34) * 33); R(gx, gy - 1, 1, 2 + (i % 7 === 0 ? 1 : 0), i % 3 ? grassD : grassL); }
   if (SE === 1) for (let i = 0; i < 30; i++) R((i * 151 + 22) % 586, 136 + (i * 41) % 28, 2, 1, '#c8342a');
   for (const [bx, by, r] of [[522, 152, 20], [558, 148, 18], [584, 156, 14], [498, 158, 10]]) { const c = SE === 3 ? '#5a5e48' : SE === 2 ? '#7a7036' : '#3f6a36'; E.stands(by + Math.round(r * 0.6), { deep: Math.round(r * 0.4) }); landBlob(R, bx, by, r, Math.round(r * 0.6), c); landBlob(R, bx - sun * 3, by - 3, Math.round(r * 0.6), Math.round(r * 0.3), shade(c, 1.2)); R(bx - r, by + Math.round(r * 0.5), r * 2, 2, 'rgba(0,0,0,.18)'); } E.stands();      // the bushes, down the road (each stands where it comes down to the grass, and goes a little way back: whoever is behind one is hidden by it)
   // the road, going by
-  E.bare(() => { R(0, 166, 590, 24, road); R(0, 166, 590, 1, roadD); landFringe(E, 166, grassD, 4, true); for (let i = 0; i < 90; i++) R((i * 97) % 588, 169 + Math.round(wildHash(i, 8, 20) * 19), 3 + (i % 3) * 2, 1, i % 3 ? roadD : '#cdbb92');
-    for (const ry of [174, 183]) for (let x = 0; x < 590; x += 6) { const w = Math.round(Math.sin(x * 0.03 + ry) * 1.2); R(x, ry + w, 6, 2, 'rgba(60,44,20,.16)'); R(x, ry + w + 2, 6, 1, 'rgba(255,240,200,.12)'); }      // the ruts of the carts
-    for (let i = 0; i < 22; i++) { const sx = (i * 131 + 30) % 584, sy = 168 + (i * 37) % 20; R(sx, sy, 3, 2, '#a89a7a'); R(sx, sy, 3, 1, '#d8cba8'); R(sx + 1, sy + 2, 3, 1, 'rgba(40,30,10,.2)'); }
-    for (let x = 0; x < 590; x += 7) { const h = wildHash(x, 5, 2902); if (h > 0.5) { R(x, 187 - Math.round(h * 3), 1, 3, grassD); R(x + 2, 186 - Math.round(h * 2), 1, 4, grassL); } } });      // and the grass of the near verge
+  E.bare(() => {
+    landFringe(E, 166, grassD, 4, true);
+    landKept(E, 'gallows-road|' + SE, 166, 24, R => {
+      R(0, 166, 590, 24, road); R(0, 166, 590, 1, roadD);
+      for (let i = 0; i < 90; i++) R((i * 97) % 588, 169 + Math.round(wildHash(i, 8, 20) * 19), 3 + (i % 3) * 2, 1, i % 3 ? roadD : '#cdbb92');
+      for (const ry of [174, 183]) for (let x = 0; x < 590; x += 6) { const w = Math.round(Math.sin(x * 0.03 + ry) * 1.2); R(x, ry + w, 6, 2, 'rgba(60,44,20,.16)'); R(x, ry + w + 2, 6, 1, 'rgba(255,240,200,.12)'); }      // the ruts of the carts
+      for (let i = 0; i < 22; i++) { const sx = (i * 131 + 30) % 584, sy = 168 + (i * 37) % 20; R(sx, sy, 3, 2, '#a89a7a'); R(sx, sy, 3, 1, '#d8cba8'); R(sx + 1, sy + 2, 3, 1, 'rgba(40,30,10,.2)'); }
+      for (let x = 0; x < 590; x += 7) { const h = wildHash(x, 5, 2902); if (h > 0.5) { R(x, 187 - Math.round(h * 3), 1, 3, grassD); R(x + 2, 186 - Math.round(h * 2), 1, 4, grassL); } }      // and the grass of the near verge
+    });
+  });
   landFoot(E, 166);
   landAir(E, 122, { to: 166 });
   E.wet(122);
@@ -4890,41 +5155,57 @@ PLACE_SCENES.land_gallows = { wild: true, draw(E) {
   // ---- the mound, and what stands on it ----
   landThorn(E, 30, 150, 46, 7);      // a thorn by the road
   E.at(167, () => { R(172, 166, 12, 2, 'rgba(0,0,0,.2)'); R(174, 154, 8, 13, '#b5ad98'); R(174, 154, 8, 1, '#e0d8c2'); R(sun > 0 ? 180 : 174, 155, 2, 12, '#8f8876'); R(175, 153, 6, 1, '#b5ad98'); R(176, 158, 4, 1, '#7a7464'); R(176, 161, 3, 1, '#7a7464'); });      // the milestone
-  E.bare(() => { landBlob(R, 340, 162, 92, 9, grassD); landBlob(R, 340, 160, 88, 8, shade(grass, 0.94)); landBlob(R, 332 - sun * 10, 158, 60, 4, grassL); if (E.snow > 0.03) { ctx.globalAlpha = 0.8 * E.snow; landBlob(R, 340, 162, 93, 10, '#eef3f9'); ctx.globalAlpha = E.snow; landBlob(R, 340, 169, 82, 2, 'rgba(150,170,200,.28)'); landBlob(R, 332 - sun * 10, 157, 56, 3, 'rgba(255,255,255,.5)'); ctx.globalAlpha = 1; } landCast(E, 297, 160, 8, 112); landCast(E, 214, 158, 34, 30, 0.8); });      // (it is ground: he walks up onto it)
-  E.stands(158); R(216, 128, 2, 30, wood); R(244, 128, 2, 30, wood); R(212, 126, 38, 18, woodL); R(212, 126, 38, 1, '#94703f'); R(212, 143, 38, 1, woodD);                                // the board of notices
-  for (const [tx, ty, tw, th] of [[215, 129, 8, 6], [225, 128, 7, 8], [234, 130, 6, 5], [242, 129, 6, 7], [217, 137, 7, 5], [228, 138, 9, 4]]) { R(tx, ty, tw, th, '#e8dcc0'); R(tx + 1, ty + 1, tw - 3, 1, '#8a7a5a'); if (th > 4) R(tx + 1, ty + 3, tw - 2, 1, '#8a7a5a'); }
-  { const fl = Math.round(Math.sin(T * 2.4) * 1 + gust * 2); R(238, 136, 6, 7 + fl, '#f2ecd8'); R(239, 138, 4, 1, '#8a7a5a'); } E.stands();
-  E.stands(160); R(292, 158, 18, 3, 'rgba(0,0,0,.25)'); R(297, 50, 8, 110, wood); R(sun > 0 ? 297 : 303, 50, 2, 110, woodL); R(sun > 0 ? 304 : 297, 50, 1, 110, woodD); for (let q = 0; q < 18; q++) R(299 + (q * 5) % 4, 56 + q * 6, 1, 4, q % 2 ? woodD : woodL); R(296, 46, 92, 7, wood); R(296, 46, 92, 1, woodL); R(296, 52, 92, 1, woodD); R(386, 47, 2, 5, woodD); for (let q = 0; q < 11; q++) R(302 + q * 8, 48 + (q % 2) * 2, 5, 1, q % 3 ? woodD : woodL); landLimb(R, 303, 84, 334, 54, 4, 4, wood, woodD, woodL);      // the post, the beam, the brace
-  R(294, 152, 14, 8, '#8f8876'); R(294, 152, 14, 1, '#c9c2ae'); R(sun > 0 ? 304 : 294, 153, 4, 7, '#6d6858'); R(296, 96, 10, 2, '#22262c'); R(296, 130, 10, 2, '#22262c');      // (stones wedged at its foot, and iron round it)
-  for (const hx of [316, 352, 380]) R(hx, 49, 2, 2, '#22262c'); E.stands();                                                                                                          // (its nails)
+  E.bare(() => {
+    landKept(E, 'gallows-mound|' + SE + '|' + sun, 144, 30, put => gallowsMound(put, grass, sun));
+    if (E.snow > 0.03) {
+      ctx.globalAlpha = 0.78 * E.snow; landBlob(R, 340, 159, 93, 12, '#eef3f9');
+      ctx.globalAlpha = E.snow; landBlob(R, 340, 167, 72, 3, 'rgba(150,170,200,.28)');
+      landBlob(R, 332 - sun * 10, 154, 56, 3, 'rgba(255,255,255,.5)'); ctx.globalAlpha = 1;
+    }
+    landCast(E, 297, 160, 8, 112); landCast(E, 214, 158, 34, 30, 0.8); landCast(E, 355, 154, 10, 14);
+  });
+  E.stands(158); gallowsNotices(R, T, gust, sun, E.snow > 0.3); E.stands();
+  E.stands(160); R(292, 158, 18, 3, 'rgba(0,0,0,.25)'); gallowsTimber(R, sun, E.snow > 0.3); E.stands();
   // crows on the beam: off when anybody comes under it
   if (night < 0.5 && wx.rain < 0.5) landFaint(E, landBy(night, 0.5), () => { { const V = scn ? (scn.crows || (scn.crows = { up: false, t: -99, last: -99 })) : { up: false, t: -99, last: -99 }, by = nearTo(344, 174, 60) || cutU < 6 || freeU < 6;
     if (scn) { if (by) { V.last = T; if (!V.up) { V.up = true; V.t = T; } } else if (V.up && T - V.last > 5) { V.up = false; V.t = T; } }
     const k = clamp((T - V.t) / 1.3, 0, 1), a = V.up ? k : 1 - k;
-    [[318, 47, 120, 96], [338, 47, 232, 124]].forEach(([sx, sy, tx, ty], i) => { const fly = a > 0 && a < 1, x = Math.round(sx + (tx - sx) * a + (fly ? Math.sin(a * 6 + i) * 10 : 0)), y = Math.round(sy + (ty - sy) * a - (fly ? Math.sin(a * Math.PI) * 18 : 0)), wg = Math.sin(T * 14 + i) > 0 ? 1 : 0;
-      if (fly) { R(x, y, 4, 2, '#1c1c22'); R(x - 4, y - wg, 4, 1, '#2a2a33'); R(x + 4, y - wg, 4, 1, '#2a2a33'); } else { R(x - 2, y - 4, 5, 3, '#1c1c22'); R(x + (i ? -4 : 3), y - 6, 3, 3, '#1c1c22'); R(x + (i ? -5 : 6), y - 5, 1, 1, '#5a5a5a'); R(x + (i ? 3 : -4), y - 3, 3, 1, '#1c1c22'); } }); } });
+    [[318, 46, 120, 96], [341, 46, 232, 123]].forEach(([sx, sy, tx, ty], i) => { const fly = a > 0 && a < 1, x = Math.round(sx + (tx - sx) * a + (fly ? Math.sin(a * 6 + i) * 10 : 0)), y = Math.round(sy + (ty - sy) * a - (fly ? Math.sin(a * Math.PI) * 18 : 0)), d = i ? -1 : 1;
+      if (fly) {
+        const rise = Math.round(4 * Math.sin(T * 14 + i));
+        R(x - 3, y, 7, 2, '#1b1920'); R(x - 4, y - 1, 3, 2, '#1b1920');
+        for (const side of [-1, 1]) landLimb(R, x, y, x + side * 6, y - rise, 3, 1, '#292633');
+      } else {
+        R(x - 1, y - 1, 3, 2, '#42352e'); R(x - 3, y - 4, 6, 4, '#1b1920');
+        R(x + d * 3 - 2, y - 6, 4, 4, '#1b1920'); R(x + d * 5 - 1, y - 5, 3, 1, '#49392a');
+        R(x - 2 - d, y - 4, 4, 1, '#535467'); R(x - d * 4 - 1, y - 3, 3, 2, '#292733');
+      }
+    }); } });
   // ---- the rope, the barrel, and whoever is under them ----
-  const people = [], nasoL = { tunic: '#c9c0aa', skin: '#d6a47a', hair: '#3a2a1c' }, on = f.open && cutU >= 99 && freeU >= 99, sw = Math.round(Math.sin(T * 1.1) * 1.5 + gust * 2);
+  const people = [], nasoL = { tunic: '#c9c0aa', skin: '#d6a47a', hair: '#3a2a1c' }, on = f.open && cutU >= 99 && freeU >= 99;
   const barrelUp = !(f.cut || cutU < 99);
-  if (on || (freeU < 1.6)) {                                                              // Naso on his barrel, the rope round his neck
-    const lift = freeU < 1.6 ? Math.round(freeU / 1.6 * 44) : 0, wob = (Math.sin(T * 0.9) > 0.93) ? 1 : 0, d = nearTo(360, 172, 220) ? (me.x > 360 ? 1 : -1) : -1;
-    people.push([141, () => { R(360, 54, 1, 58 - lift, rope); R(357, 112 - lift, 7, 2, rope); R(358, 111 - lift, 5, 1, '#a8976e'); E.P0(360 + wob, 140, d, Object.assign({ staff: 1, on: P => { if (!lift) P(-3, -28, 7, 2, rope); P(-5, -20, 2, 3, rope); } }, nasoL)); }]);      // (the noose is on him until it is lifted off, and his wrists are tied behind him)
-  } else if (f.cut || cutU < 99) R(360 + sw, 54, 1, 12, rope), R(359 + sw, 66, 3, 2, '#a8976e');                                         // what is left of it, cut
-  else if (f.hanged) { R(360 + sw, 54, 1, 34, rope); R(357 + sw, 88, 7, 8, 'rgba(0,0,0,0)'); R(357 + sw, 88, 1, 8, rope); R(363 + sw, 88, 1, 8, rope); R(357 + sw, 95, 7, 1, rope); R(357 + sw, 88, 7, 1, rope); }      // an empty noose, turning
-  else if (f.freed && freeU >= 1.6) { R(300, 62, 6, 9, rope); R(301, 64, 4, 1, '#a8976e'); R(301, 67, 4, 1, '#a8976e'); }                                                 // the rope, coiled on its hook
-  if (barrelUp) people.push([154, () => E.barrel(360, 154)]); else people.push([156, () => { R(350, 155, 20, 2, 'rgba(0,0,0,.2)'); R(352, 145, 16, 10, '#7a5a34'); R(352, 145, 16, 1, '#94703f'); R(356, 145, 1, 10, '#3a2a1c'); R(363, 145, 1, 10, '#3a2a1c'); landBlob(R, 352, 150, 2, 5, '#5e4426'); }]);      // (kicked over)
+  const wob = Math.sin(T * 0.9) > 0.93 ? 1 : 0;
+  gallowsRope(R, f, T, gust, freeU, wob);
+  if (on || freeU < 1.6) {
+    const d = nearTo(360, 172, 220) && me.x > 360 ? 1 : -1;
+    people.push([141, () => E.P0(360 + wob, 140, d, Object.assign({ staff: 1, on: P => {
+      if (freeU >= 1.6 || freeU < 0.04) { P(-3, -28, 7, 2, '#704729'); P(-3, -28, 6, 1, '#f3c376'); }
+      P(-5, -20, 2, 3, rope);
+    } }, nasoL))]);
+  }
+  people.push([barrelUp ? 154 : 156, () => gallowsBarrel(R, barrelUp, sun)]);
   if (cutU < 99) { const u = cutU, x = u < 0.5 ? 360 : 360 + (u - 0.5) * 78, y = u < 0.5 ? Math.round(140 + u / 0.5 * 18) : 158 + Math.round(Math.min(1, (u - 0.5) / 1.2) * 4); if (x < 540) people.push([y, () => E.P(Math.round(x), y, 1, Object.assign({ staff: 1, moving: u > 0.5, walk: T * 16 }, nasoL))]); }      // down, and off into the bushes
   if (freeU >= 1.6 && freeU < 99 && !(joined && freeU > 5.5)) people.push([142, () => { landSitter(R, 360, 141, -1, nasoL); }]);                                           // sat down on it, because his legs will not hold him
   const hang = f.back || freeU < 99, k2 = clamp((freeU - 1.6) / 2, 0, 1);
   if (hang) { const hx = freeU < 1.6 ? 374 : 392, hd = freeU < 99 ? -1 : nearTo(392, 172, 150) ? (me.x > 392 ? 1 : -1) : -1; people.push([158, () => { E.P(hx, 158, hd, { tunic: '#3a322c', apron: '#5a4a3a', skin: '#b98660', hair: '#1e1612', hood: '#2a2420', item: f.tale && G.pendingEvent ? 'scroll' : undefined, hand: freeU < 1.6 ? [7, -26 - Math.round(freeU * 6)] : undefined }); }]);      // the hangman, in his hood
     [[430, 164, { tunic: '#7a6a8a', skin: '#d6a47a', hair: '#3a2a1c', item: 'bag' }], [448, 168, { tunic: '#6a5a3a', skin: '#c9966c', hair: '#2a1c14' }], [460, 163, { tunic: '#5a6a4a', skin: '#c9966c', hair: '#3a2a1c' }]].forEach(([x0, y, look], i) => { const x = Math.round(x0 - k2 * (44 - i * 4)); people.push([y, () => E.P(x, y, -1, Object.assign({ staff: 1, moving: k2 > 0 && k2 < 1, walk: T * 9 + i }, look))]); }); }      // his wife and his two brothers, with what they had saved for the stone
-  if (f.hanged) people.push([170, () => { landBlob(R, 433, 170, 14, 3, '#8a6a48'); landBlob(R, 431, 168, 9, 2, '#a8845c'); R(428, 152, 9, 16, '#c9c2ae'); R(428, 152, 2, 16, '#e8e2d2'); R(427, 151, 11, 2, '#b5aa94'); R(430, 156, 5, 1, '#8f8876'); R(430, 159, 4, 1, '#8f8876'); R(441, 166, 2, 2, '#f4f0e0'); R(444, 167, 2, 2, '#f2e08a'); }]);      // the grave
+  if (f.hanged) people.push([170, () => gallowsGrave(R, sun)]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => landBand(E, [[486, 178], [510, 184], [534, 176]])]);
     else people.push([178, () => { E.P(501, 178, -1, townsman(2)); R(512, 172, 16, 5, '#e8e2d2'); R(512, 172, 16, 1, '#f8f4ea'); R(526, 171, 3, 3, '#e8e2d2'); }]);                    // somebody waiting, with a thing to be buried, or carried, or asked about
   }
   people.push(...landParty(E, { from: 0, graze: true, mule: [56, 174], lanista: [150, 180],
-    pose: (x, y, d, look) => E.P(x, y, d, Object.assign(!f.hanged && GALLOWS_READ.findIndex(p => p[0] === x && p[1] === y) % 3 === 0 ? { hand: [7, -31 + Math.round(Math.sin(T * 1.5 + x) * 2)] } : {}, look)),      // (one in three follows a notice with his finger)
+    pose: (x, y, d, look) => E.P(x, y, d, Object.assign(!f.hanged && GALLOWS_READ.findIndex(p => Math.abs(p[0] - x) <= 3 && Math.abs(p[1] - y) <= 3) % 3 === 0 ? { hand: [7, -31 + Math.round(Math.sin(T * 1.5 + x) * 2)] } : {}, look)),      // (one in three follows a notice with his finger)
     at: [[128, 180], [110, 187], [92, 181], [74, 188], [138, 189], [56, 184], [118, 173], [40, 188]], rest: null }));
   E.byDepth(people);
   landShown(E, GALLOWS.name, f);

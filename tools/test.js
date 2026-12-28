@@ -14496,6 +14496,71 @@ test('The old arch: the opened road, the palm and the three stones put back on t
   } finally { landSites = sites; oldPalm = palm; }
 }));
 
+test('The gallows: the path rises onto the bank, the fort has a gate and the fresh notice lifts below its seal', () => drawingGame()(function () {
+  const rows = [];
+  let top = 0, end = 190;
+  const R = (x, y, w, h, c) => {
+    assert(w > 0 && h > 0 && y >= top && y + h <= end, 'paint outside the sheet at ' + x + ',' + y);
+    for (let j = y; j < y + h; j++) {
+      if (!rows[j]) rows[j] = [];
+      for (let i = x; i < x + w; i++) rows[j][i] = c;
+    }
+  };
+  for (const sun of [-1, 1]) {
+    rows.length = 0; top = 88; end = 166;
+    gallowsFields(R, 0, sun, '#7fa24a'); gallowsFort(R, sun, '#689245');
+    assert(rows[96][120] && rows[115][524] === '#453325' && rows[100][512] && rows[100][531]);
+    top = 144; end = 174;
+    gallowsMound(R, '#7fa24a', sun); assert(rows[170][340] === '#b8a47a');
+    top = 0; end = 190;
+    gallowsTimber(R, sun, true);
+    assert(rows[40][300] === '#f5f6f3' && rows[50][360] && rows[69][318] && rows[159][305]);
+    gallowsNotices(R, 0, 0, sun, false);
+    const corner = rows[143][242], nail = rows[134][243];
+    gallowsNotices(R, 0, 1, sun, false);
+    assert(rows[143][242] !== corner && rows[134][243] === nail && rows[139][245] === '#932f24');
+  }
+}));
+
+test('The gallows: after the order the rope lifts clear and goes on the hook, after the escape only the short end moves', () => drawingGame()(function () {
+  const rope = (f, T, freeU) => {
+    const dots = [];
+    gallowsRope((x, y, w, h) => dots.push([x, y, w, h]), f, T, 0, freeU, 0);
+    const bottom = Math.max(...dots.map(p => p[1] + p[3])), tip = dots.find(p => p[1] + p[3] === bottom);
+    return { bottom, tip: tip[0], left: Math.min(...dots.map(p => p[0])), right: Math.max(...dots.map(p => p[0] + p[2])) };
+  };
+  const before = rope({ open: true }, 0, 99), free = { freed: true }, cut = { cut: true };
+  assert(before.bottom === 114 && rope(free, 1, 0.8).bottom < before.bottom && rope(free, 1, 1.6).right < 320);
+  assert(rope(cut, 1, 99).bottom < 74 && rope(cut, 1, 99).tip !== rope(cut, 4, 99).tip);
+  const empty = rope({ hanged: true }, 0, 99);
+  assert(empty.bottom > 90 && empty.bottom < before.bottom && empty.left > 340);
+}));
+
+test('The gallows: the barrel stands or lies across the mound, and only a grave keeps the school back from the notices', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const M = wildMap(), cv = document.createElement('canvas'), sites = landSites, place = LAND_SCENES[GALLOWS.name];
+  cv.width = 1180; cv.height = 380;
+  M.used = {};
+  const draw = (step, end) => {
+    M.tales = { gallows: { step, end, done: end ? G.day : 0 } };
+    drawPlace(cv, 10, place.key);
+    const blocks = placeSolid[place.key].map(b => b.slice(0, 4).join());
+    for (const b of ['216,155,246,160', '294,157,308,162', end === 'cut' ? '350,153,368,158' : '355,151,365,156']) assert(blocks.includes(b), 'the ground at ' + b);
+    const facts = gallowsFacts(), grave = end === 'hanged';
+    assert(blocks.includes('419,167,447,172') === grave && place.spots(facts).some(s => s.id === 'grave') === grave);
+    assert((place.walk.rest(facts) === GALLOWS_BACK) === grave);
+  };
+  try {
+    landSites = () => [];
+    const sc = prov.scene = { name: GALLOWS.name, t0: 0, told: null };
+    draw(0); draw(0, 'cut'); assert(sc.cutT === 10);
+    prov.scene = { name: GALLOWS.name, t0: 0, told: null };
+    draw(2); draw(2, 'freed'); assert(prov.scene.freeT === 10);
+    prov.scene = { name: GALLOWS.name, t0: 0, told: null };
+    draw(1, 'hanged');
+  } finally { landSites = sites; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
