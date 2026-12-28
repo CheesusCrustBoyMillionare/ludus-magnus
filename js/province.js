@@ -10068,6 +10068,37 @@ function provRoadOxwagon(row, C, R, hv, man, gait, roll) {
   }, height);
 }
 
+// The runner carries the letters high on his hip. The bag lifts with
+// his stride and the ends of the red band stream out behind him.
+function provRoadRunner(R, C, hv, man) {
+  const step = C.moving ? Math.floor(wentOf(C) / 2) & 7 : -1, rise = step < 0 ? 0 : (step >> 1) & 1;
+  const back = C.face === 'up', side = C.face === 'left' || C.face === 'right', d = C.face === 'left' || back ? -1 : 1;
+  const B = (i, j, w, h, c) => R(C.x + (d > 0 ? i : 1 - i - w), C.y + j - rise, w, h, c);
+  const red = '#bd2b20', edge = '#ff7135', leather = '#512719', flap = '#a74c22', paper = '#fff4c6';
+  const x = (side ? -7 : -6) - (step >= 0 && (step & 3) === 3 ? 1 : 0);
+  man(0, 0, hv(3) > 0.5 ? '#e8e2d2' : '#c9a21e', '#2a1c14', { town: true, hood: null, runStep: step });
+  if (prov.rainy) {
+    B(-3, -16, 7, 2, '#294360'); B(-2, -17, 5, 1, '#6898ac');
+    B(-3, -14, 2, 5, '#243046'); B(-4, -10, 8, 2, '#315572');
+    if (back) B(-3, -14, 7, 5, '#294360');
+    else if (!side) B(3, -14, 1, 5, '#243046');
+  } else {
+    B(-3, -15, 7, 1, red); B(-2, -15, 3, 1, edge);
+    if (side && C.moving) {
+      B(-6, -15, 4, 1, red); B(-9, -15 - rise, 4, 1, edge); B(-7, -14, 4, 1, '#922321');
+    } else if (side || back) {
+      B(-4, -14, 2, 4, red); B(-5, -12, 1, 3, edge);
+    }
+  }
+  // A cross strap, two rolls of papyrus and a brass catch.
+  for (let i = 0; i < 5; i++) B(1 - i, -10 + i, 2, 1, leather);
+  B(1, -10, 1, 1, '#ffe084');
+  B(x, -10, 5, 2, leather); B(x, -13, 2, 5, paper); B(x + 3, -11, 2, 3, '#dfb779');
+  B(x, -11, 2, 1, red); B(x + 3, -11, 2, 1, paper);
+  B(x - 1, -9, 6, 5, leather); B(x, -8, 4, 3, flap); B(x, -6, 4, 1, '#72321a');
+  B(x, -8, 4, 1, '#df8741'); B(x + 2, -7, 1, 2, '#ffda56');
+}
+
 function drawTraffic(ctx, T, R, inView) {
   const occ = provOccasion();
   (prov.ways || []).forEach((way, wi) => {
@@ -10094,7 +10125,7 @@ function drawTraffic(ctx, T, R, inView) {
       else if (kind === 'mules') provRoadMules(row, C, R, hv, man);
       else if (kind === 'woodman') provRoadWoodman(R, C, hv, man);
       else if (kind === 'oxwagon') provRoadOxwagon(row, C, R, hv, man, gait, roll);
-      else if (kind === 'runner') { man(0, 0, hv(3) > 0.5 ? '#e8e2d2' : '#c9a21e', '#2a1c14'); R(x - d * 3, y - 10, 3, 3, '#6b4f2c'); R(x - d * 2, y - 13, 1, 3, '#6b4f2c'); }      // a runner with a satchel of letters
+      else if (kind === 'runner') provRoadRunner(R, C, hv, man);
       else if (kind === 'family') { row.part(0, () => man(0, 0, ['#7a6a4a', '#5a6a8a', '#8a4a3a'][Math.floor(hv(3) * 3)]), 20); row.part(-8, () => { man(-d * 8, 1, ['#b8703c', '#8a2a6a', '#3f7a5a', '#c9b25a'][Math.floor(hv(4) * 4)], hv(5) > 0.5 ? '#6a4a2a' : '#2a1c14'); R(x - d * 8 - 2, y - 21, 5, 3, '#c9a763'); }, 23); const dg = x - d * 16; row.part(-16, () => { R(dg - 2, y + 3, 5, 1, 'rgba(0,0,0,.2)'); R(dg - 2, y, 4, 2, hv(6) > 0.5 ? '#8a6a4a' : '#e8e2d2'); R(d > 0 ? dg + 2 : dg - 3, y - 1, 2, 2, hv(6) > 0.5 ? '#8a6a4a' : '#e8e2d2'); R(dg - 2 + step, y + 2, 1, 1, '#2a1c14'); R(dg + 1, y + 2, 1, 1, '#2a1c14'); }, 6); }      // a man and a woman with a basket on her head, and their dog
       else if (kind === 'herdsman') provRoadHerdsman(row, C, R, man, gait);
       row.draw();
