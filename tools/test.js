@@ -14888,6 +14888,84 @@ test('The garden villa: the beds keep their feet and the school takes its places
   assert(sc.dineT === 1 && place.walk.rest(villaFacts()) === VILLA_SEATS && VILLA_SEATS.length === 8);
 }));
 
+test('The salt pans: the buckets fill at the inlet, rise laden and pour into the trough one at a time', () => drawingGame()(function () {
+  for (let n = 0; n < 180; n++) {
+    const t = (n + 0.5) * 2 * Math.PI / (180 * 0.9);
+    const lot = Array.from({ length: 12 }, (_, i) => saltBucket(t, i));
+    assert(lot.filter(p => p.full).length === 7);
+    for (let i = 0; i < 12; i++) {
+      const last = saltBucket(t - 2 * Math.PI / (180 * 0.9), i);
+      if (!last.full && lot[i].full) assert(lot[i].y === 148 && lot[i].x >= 61 && lot[i].x < 121);
+      if (last.full && !lot[i].full) assert(lot[i].pour >= 0 && lot[i].pour < 1);
+    }
+    const pour = lot.filter(p => p.pour >= 0 && p.pour < 1);
+    assert(pour.length === 1 && !pour[0].full && pour[0].y < 105 && pour[0].x >= 122 && pour[0].x <= 161);
+    for (const p of lot) {
+      assert(Math.abs(Math.hypot(p.x - 113, p.y - 118) - 30) < 1);
+      if (p.x < 113) assert(p.full);
+      if (p.x > 113 && p.y >= 118) assert(!p.full);
+    }
+  }
+}));
+
+test('The salt pans: the water narrows and moves less as the salt comes out in both rows', () => drawingGame()(function () {
+  for (const season of [0, 3]) {
+    const water = [], salt = [0, 0, 0, 0, 0];
+    const R = (x, y, w, h, c) => {
+      if (c === '#fffefa') salt[Math.floor((x - 150) / 64)] += w;
+    };
+    saltPans({ R, T: 0, season, wx: {}, bare: fn => fn(), ctx: () => ({}), water: (...p) => water.push(p) }, 0);
+    assert(water.length === 10 && salt[0] === 0 && salt[4] > salt[2] && salt[2] > salt[1], [water.length, ...salt].join());
+    for (let i = 0; i < water.length; i++) {
+      const [x, y, w, h, o] = water[i], a = 150 + i % 5 * 64, b = i < 5 ? 128 : 145;
+      assert(x >= a && x + w <= a + 61 && y >= b && y + h <= b + 14 && h > 0 && o.k > 0, [x, y, w, h, o.k].join());
+      if (i % 5) assert(h < water[i - 1][3] && o.k < water[i - 1][4].k);
+    }
+  }
+}));
+
+test('The salt pans: when Syrus goes all five lids are down and there is nothing to draw flies', () => drawingGame()(function () {
+  for (const full of [true, false]) {
+    const lids = [], flies = [], shut = [];
+    let foot = 0;
+    saltVats({ T: 2.4, stands: y => { foot = y; }, bare: fn => fn(), R(x, y, w, h, c) {
+      if (c === '#c89454') { assert(!foot && y === 169); lids.push(x); }
+      if (c === '#c09257') { assert(foot === 170); shut.push(x); }
+      if (c === '#1c1310') flies.push(x);
+    } }, full, 1);
+    assert(!foot && lids.length === (full ? 0 : 5) && flies.length === (full ? 10 : 0));
+    assert(shut.join() === (full ? '286,330' : ''));
+  }
+}));
+
+test('The salt pans: Syrus leaves once, the paper stays by a free man and the school sits by the store to eat', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const M = wildMap(), place = LAND_SCENES[SALTPANS.name], cv = document.createElement('canvas'), sites = landSites;
+  cv.width = 1180; cv.height = 380;
+  const draw = t => {
+    drawPlace(cv, t, place.key);
+    const ground = placeSolid[place.key].map(b => b.slice(0, 4).join());
+    for (const foot of ['60,148,104,154', '100,153,126,158', '147,126,473,162', '464,152,505,166', '486,152,558,162']) assert(ground.includes(foot));
+    return ground;
+  };
+  try {
+    landSites = () => [];
+    for (const end of ['taken', 'free', 'jar']) {
+      const tale = { step: 1 }, sc = prov.scene = { name: SALTPANS.name, t0: 0, told: null };
+      M.tales = { cook: tale }; M.used = {};
+      draw(0); assert(!place.walk.rest(saltFacts()));
+      tale.done = G.day; tale.end = end; draw(1);
+      const ground = draw(9);
+      assert(sc.goT === (end === 'taken' ? 1 : undefined));
+      assert(ground.includes('384,168,392,173') === (end !== 'taken'));
+      assert(ground.includes('402,168,408,173') === (end === 'free'));
+      M.used[SALTPANS.name] = G.day; draw(10);
+      assert(draw(12).includes(end === 'taken' ? '470,180,484,185' : '463,180,484,185'));
+      assert(sc.meatT === 10 && place.walk.rest(saltFacts()) === SALT_SEATS && SALT_SEATS.length === 8);
+    }
+  } finally { landSites = sites; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();

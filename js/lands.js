@@ -6851,64 +6851,410 @@ LAND_SCENES[SALTPANS.name] = { key: 'land_saltpans', facts: saltFacts,
     out.push(landWayOut());
     return out;
   } };
+// The white headlands close in on the Salt Shore. A coaster under a patched square sail
+// passes the mouth of the channel, well out beyond the works.
+function saltCoast(R, snow) {
+  for (const d of [-1, 1]) {
+    const slab = (u, y, w, h, c) => R(d < 0 ? u : 590 - u - w, y, w, h, c);
+    for (let i = 0; i < 40; i++) {
+      const x = i * 4, h = Math.max(2, Math.round((40 - i) * (d < 0 ? 0.67 : 0.51) + 1.5 * Math.sin(i * 0.7) + 2 * Math.sin(i * 0.25)));
+      const edge = wildHash(i, d, 5167);
+      slab(x, 94 - h, 4, h, edge > 0.5 ? '#a2b4ae' : '#a9bcb1');
+      slab(x, 93 - h, 4, 2, snow ? '#edf1e8' : '#819c80');
+      if (h > 8 && edge > 0.68) slab(x, 95 - h, 2, h - 4, '#c8cbb2');
+    }
+    slab(0, 94, 170, 1, '#c6e0d6');
+    for (let i = 0; i < 23; i++) {
+      const x = i * 4, h = Math.max(2, Math.round((23 - i) * 1.1 + 4 * Math.sin(i * 0.43 + d))), y = 104 - h, a = wildHash(i, d, 5168);
+      slab(x, y, 4, h, a < 0.3 ? '#9b9690' : a > 0.7 ? '#dcc8a7' : '#c6b69a');
+      slab(x, y, 4, 2, snow ? '#eef2ee' : '#778e55'); slab(x, y + 2, 1, h - 1, '#888c80');
+      if (h > 6 && a < 0.5) slab(x, y + 3, 3, 2, '#f4dbb2');
+      if (h > 10) {
+        slab(x, y + Math.round(h * 0.6), 4, 1, '#b0a08a');
+        slab(x, 101 - Math.round(a * 3), 5, 2, '#888978');
+        if (a > 0.36) slab(x, y - 1, 3, 2, '#607851');
+      }
+    }
+    slab(0, 104, 96, 2, '#79b7b7'); slab(0, 104, 94, 1, '#e6f0da');
+  }
+}
+function saltSail(R, x, y, wind) {
+  R(x - 21, y, 42, 2, '#57382e'); R(x - 18, y + 2, 36, 2, '#80442b'); R(x - 15, y + 4, 30, 1, '#482e29');
+  R(x - 19, y, 38, 1, '#e5ac6a'); R(x - 21, y - 3, 2, 4, '#553a32'); R(x + 19, y - 2, 3, 3, '#653928');
+  R(x - 15, y - 3, 8, 3, '#a26541'); R(x - 16, y - 4, 10, 1, '#f1c480');
+  R(x - 1, y - 26, 2, 26, '#674333'); R(x - 15, y - 21, 30, 1, '#704c39');
+  R(x + 1, y - 26, 6, 2, '#bb5033'); R(x + 7, y - 26 + wind, 3, 1, '#cb653d');
+  landLimb(R, x - 19, y, x, y - 25, 1, 1, '#846c51'); landLimb(R, x + 19, y, x, y - 25, 1, 1, '#846c51');
+  for (let j = 0; j < 15; j++) {
+    const swell = Math.sin(j * Math.PI / 14), a = x - 12 - Math.round(swell * 2), b = y - 20 + j, w = 24 + Math.round(swell * (3 + wind));
+    R(a, b, w, 1, j > 12 ? '#d4ab76' : '#ffebbc'); R(a, b, 3, 1, '#d0b690');
+    R(a + 6, b, 4, 1, '#b14b31'); R(a + w - 7, b, 3, 1, '#cf633b'); R(a + w - 2, b, 2, 1, '#fff7da');
+  }
+}
+function saltSea(E) {
+  const { R, T, wx } = E, wind = wx.gust || 0;
+  R(0, 86, 590, 40, '#5a98ac'); R(0, 86, 590, 1, '#b1d1cf'); R(0, 92, 590, 10, '#488eac');
+  R(0, 102, 590, 10, '#337fa3'); R(0, 112, 590, 14, '#499eae'); R(0, 121, 590, 5, '#7bbfb9');
+  const snow = E.snow > 0.3;
+  landKept(E, 'salt-coast|' + snow, 60, 48, put => saltCoast(put, snow));
+  // Leave the shed's thatch out of the moving water, even where the roof is laid from its sheet.
+  E.water(0, 117, 590, 9, { far: true });
+  E.water(0, 106, 477, 11, { far: true }); E.water(568, 106, 22, 11, { far: true });
+  E.water(96, 95, 381, 11, { far: true }); E.water(170, 87, 250, 8, { far: true });
+  const x = 260 + Math.round(Math.sin(T * 0.024) * 100), y = 99 + Math.round(Math.sin(T * 1.6));
+  for (let i = 0; i < 96; i++) {
+    const u = (T * (0.19 + wind * 0.2) + i * 0.391) % 1, px = (i * 97 + 11) % 570, py = 89 + i * 17 % 36;
+    if ((py < 96 && (px < 170 || px > 402)) || (py < 107 && (px < 97 || px > 476)) || (Math.abs(x - px) < 35 && py <= y + 5)) continue;
+    const w = Math.round((4 + (i % 5) * 2) * Math.sin(u * Math.PI));
+    if (w) R(px + u * 6, py, w, 1, i % 3 ? 'rgba(193,237,239,.5)' : 'rgba(41,92,124,.44)');
+  }
+  landGlitter(E, 87, 26); landRainRings(E, 22, 5182, 96, 97, 390, 15);
+  saltSail(R, x, y, Math.round(Math.sin(T * 3) * (0.5 + wind)));
+  R(x - 18, y + 5, 37, 1, '#a0cacc');
+}
+// Water enters through the gap in the shingle and runs beneath the low side of the wheel.
+function saltInlet(E) {
+  const { R, T } = E;
+  E.shut(60, 148, 104, 154);
+  E.bare(() => {
+    R(57, 126, 18, 29, '#98633d'); R(58, 126, 16, 29, '#684730'); R(58, 146, 68, 10, '#a97542');
+    R(61, 125, 10, 25, '#348c9f'); R(63, 125, 8, 25, '#56afba'); R(61, 148, 60, 6, '#368696'); R(61, 149, 60, 4, '#5db6bd');
+    E.water(61, 125, 10, 23, { k: 0.6 }); E.water(61, 148, 60, 6, { k: 0.6 });
+    for (const a of [57, 72]) for (let i = 0; i < (a === 57 ? 6 : 4); i++) {
+      R(a, 126 + 5 * i, 3, 4, '#ceab72'); R(a, 126 + 5 * i, 2, 3, '#f6dea5');
+    }
+    for (let i = 0; i < 10; i++) {
+      R(61 + i * 6, 154, 5, 1, '#efd093');
+      if (i > 1) R(61 + i * 6, 146, 5, 1, '#f2ce8d');
+      const t = (T * 12 + i * 8) % 72;
+      if (t < 23) R(63 + i % 2 * 3, 125 + t, 2, 1, '#b8f0e5');
+      else R(42 + t, 149 + i % 4, 4, 1, '#b8f0e5');
+    }
+  });
+}
+// A bucket fills in the race at the foot of the wheel. It empties as it passes the top of
+// the trestle. The stream below it is what left the bucket a little earlier.
+function saltBucket(t, i) {
+  const step = Math.PI / 6, a = ((t * 0.9 + step * i) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI), tip = step * 10;
+  return { x: 113 + Math.round(30 * Math.cos(a)), y: 118 + Math.round(30 * Math.sin(a)), full: a >= step * 3 && a < tip, pour: (a - tip) / step };
+}
+function saltWheel(E) {
+  const { R, T } = E, dark = '#492d21', oak = '#865132', lit = '#ca8d50', water = '#6bd3da';
+  E.stands(156);
+  // The trough runs downhill to the first sluice.
+  for (const x of [130, 150]) {
+    R(x, 105, 3, 36, dark); R(x, 105, 1, 36, lit);
+    landLimb(R, x, 118, x + 7, 105, 2, 2, oak);
+  }
+  for (let i = 0; i < 5; i++) {
+    const x = 122 + i * 8, y = 101 + i;
+    R(x, y, 8, 6, dark); R(x, y, 8, 2, '#4197ae'); R(x, y, 8, 1, water); R(x, y + 3, 8, 2, lit);
+  }
+  R(160, 105, 3, 24, '#4799ac'); R(160, 105, 1, 24, '#ace8df');
+  for (let i = 0; i < 5; i++) R(161, 106 + (T * 36 + i * 4) % 21, 1, 3, '#f1fffa');
+  R(158, 129, 8, 1, '#ecffff'); R(160, 130, 4, 1, water);
+  // Two cheeks and an iron axle. The far rim shows between the spokes.
+  R(100, 153, 26, 3, dark); R(100, 153, 26, 1, lit);
+  for (const d of [-1, 1]) {
+    landLimb(R, 113, 118, 113 + d * 11, 154, 3, 3, dark);
+    landLimb(R, 113, 118, 113 + d * 11 - 1, 154, 1, 1, lit);
+  }
+  const rim = far => {
+    for (let i = -30; i <= 30; i++) {
+      const dx = Math.round(Math.sqrt(900 - i * i)), inside = Math.round(Math.sqrt(Math.max(0, 26 * 26 - i * i)));
+      for (const d of [-1, 1]) {
+        const x = (far ? 117 : 113) + (d < 0 ? -dx : inside);
+        R(x, 118 + i, dx - inside + 1, 1, dark);
+        if (!far && dx > inside + 1) R(x + 1, 118 + i, dx - inside - 1, 1, i < 0 ? lit : oak);
+      }
+    }
+  };
+  rim(true);
+  const buckets = Array.from({ length: 12 }, (_, i) => saltBucket(T, i));
+  for (const p of buckets) landLimb(R, 113, 118, p.x, p.y, 2, 2, oak);
+  rim(false);
+  for (const { x, y, full, pour } of buckets) {
+    R(x - 3, y - 2, 7, 5, dark); R(x - 2, y, 5, 2, oak); R(x - 3, y - 2, 7, 1, lit);
+    R(x - 2, y - 1, 5, 1, full ? water : '#382e29'); R(x, y + 1, 1, 1, '#efbc73');
+    if (pour >= 0 && pour < 1) {
+      for (let j = 0; j <= 9; j++) {
+        const u = pour - Math.sqrt(j / 9) * 0.34;
+        if (u < 0 || u > 0.6) continue;
+        const b = saltBucket(0, 10 + u);
+        if (b.y + j < 103) R(b.x + 2, b.y + j, 2, 2, j % 3 ? water : '#eafffa');
+      }
+    }
+  }
+  landBlob(R, 113, 118, 6, 6, dark); landBlob(R, 113, 118, 5, 5, lit);
+  R(110, 115, 6, 6, '#4a4640'); R(111, 116, 4, 4, '#837d70'); R(111, 116, 3, 1, '#dfc998');
+  R(111, 121, 4, 32, dark); R(111, 121, 2, 31, oak); R(111, 125, 4, 2, '#494138');
+  E.stands();
+}
+// Two ranks of pans, each fed from the next one to seaward. A little of the bank is
+// eaten away along the water line. The crust thickens from the first gate to the last.
+const SALT_BRINE = [
+  ['#34889d', '#58b0b9', '#86c9c3'], ['#66a99f', '#86c6b4', '#aadac1'], ['#b89c8c', '#e6ba9e', '#f1d2b4'],
+  ['#c58e86', '#e7b4ac', '#f4d3c6'], ['#b2b9bc', '#d8dcd9', '#f2eee1']
+];
+function saltBeds(R, winter) {
+  R(147, 125, 326, 37, '#94714b'); R(147, 125, 326, 2, '#e3c690');
+  R(147, 142, 326, 2, '#edcf93'); R(147, 159, 326, 1, '#eac481');
+  for (let row = 0; row < 2; row++) for (let col = 0; col < 5; col++) {
+    const x = 150 + col * 64, y = 128 + row * 17, seed = 5370 + row * 5 + col;
+    const [deep, mid, pale] = SALT_BRINE[col].map(c => winter ? shade(c, 0.82) : c);
+    R(x, y, 61, 14, deep); R(x, y + 2, 61, 11, mid); R(x, y + 10, 61, 3, pale);
+    R(x - 3, y - 1, 2, 15, '#d4ab73'); R(x - 3, y, 1, 14, '#f9db99');
+    for (let i = 0; i < 16; i++) {
+      const a = x + i * 4, w = Math.min(4, x + 61 - a), q = wildHash(i, col, seed);
+      R(a, y + 1, w, 1 + Math.floor(2 * q), deep);
+      if (!col) continue;
+      const rim = Math.floor(q * col);
+      R(a, y, w, 1 + rim, '#f3efda'); R(a, y + 13 - rim, w, 1 + rim, '#f8f7f0');
+      if (rim) R(a, y + 13 - rim, w, 1, '#c5d3d0');
+    }
+    for (let i = 0; i < 14 + col * 6; i++) {
+      const a = x + Math.floor(55 * wildHash(i, 2, seed)), b = y + 3 + Math.floor(8 * wildHash(i, 3, seed));
+      const crust = i < col * col * 2;
+      R(a, b, 1 + i % 5, 1, crust ? '#fffefa' : i % 3 ? pale : deep);
+      if (crust && i % 3 === 0) R(a + 1, b - 1, 2, 1, '#f8f4e6');
+    }
+  }
+  for (let row = 0; row < 2; row++) for (let col = 0; col < 4; col++) {
+    const x = 210 + col * 64, y = 132 + row * 17;
+    R(x, y, 5, 6, '#684732'); R(x, y + 1, 5, 3, SALT_BRINE[col][0]);
+    R(x, y + 2, 5, 1, SALT_BRINE[col][2]); R(x + 1, y - 1, 3, 2, '#b8824e');
+    R(x + 1, y + 5, 3, 1, '#eab36c');
+  }
+  for (let i = 0; i < 76; i++) R(148 + (i * 53) % 319, [125, 142, 159][i % 3], 3, 1, i % 2 ? '#fff4cd' : '#cda872');
+}
+function saltPans(E, day) {
+  const { R, T } = E, winter = E.season === 3;
+  E.bare(() => {
+    R(147, 125, 326, 1, '#e3c690');
+    landKept(E, 'salt-beds|' + winter, 125, 37, put => saltBeds(put, winter));
+    for (let row = 0; row < 2; row++) for (let col = 0; col < 5; col++) {
+      const x = 150 + col * 64, y = 128 + row * 17;
+      // The damp centre still moves between the two crusts, hardly at all in the last pan.
+      E.water(x + 1, y + col, 59, 14 - 2 * col, { k: 0.54 - 0.11 * col });
+      if (col < 4) {
+        const u = (T * 1.7 + col * 0.36 + row * 0.53) % 1;
+        R(x + 61 + 7 * u, y + 6, 2, 1, 'rgba(253,255,232,.82)');
+      }
+      if (!winter) landRainRings(E, 3, 5421 + col * 2 + row, x + 5, y + 5, 49, 4);
+      if (day > 0.4) for (let j = 0; j < 3; j++) {
+        const k = Math.sin(T * 2.3 + col * 1.9 + row * 3 + j * 2.1);
+        if (k < 0.74) continue;
+        const a = x + 6 + (col * 31 + j * 23 + row * 11) % 49, b = y + 4 + (col * 7 + j * 5) % 5;
+        R(a - 2, b, 5, 1, 'rgba(255,255,248,.8)');
+        if (k > 0.93) R(a, b - 1, 1, 3, '#ffffff');
+      }
+    }
+  });
+}
+// The salt cut from the beds stands in ridges on the far bank and in heaps by the shed.
+function saltHeap(R, x, foot, w, h, sun) {
+  for (let i = 0; i < h; i++) {
+    const a = Math.round(w * i / h), y = foot - 1 - i, span = w - a;
+    const ridge = Math.max(1, Math.round(span * (0.96 + 0.44 * sun)));
+    R(x - span, y, 2 * span, 1, '#b9c9d0');
+    R(x - span + (sun > 0 ? 0 : ridge), y, sun > 0 ? ridge : 2 * span - ridge, 1, i < 2 ? '#e7e4d8' : '#fffef5');
+    if (span > 4) R(x - span + ridge - 1, y, 2, 1, '#d8e0de');
+    if (span > 6 && i % 3 === 0) R(x + sun * Math.floor(span * 0.7), y, 2, 1, '#eef1ed');
+  }
+}
+function saltBank(R, sun) {
+  R(146, 121, 328, 4, '#ab8050'); R(146, 121, 328, 1, '#d8b680'); R(146, 123, 328, 1, '#835e42');
+  for (let x = 149; x < 471; x += 18) { R(x, 121, 2, 4, '#66472e'); R(x, 120, 2, 2, '#f4d79d'); }
+  for (const [x, h] of [[184, 9], [201, 14], [219, 7], [343, 7], [360, 11], [379, 6], [422, 13], [443, 21], [462, 11]]) saltHeap(R, x, 123, h + 4, h, sun);
+}
+function saltLantern(E, x, y) {
+  const { R, T } = E;
+  R(x - 3, y - 4, 7, 9, '#473326'); R(x - 2, y - 3, 5, 7, '#eb842e');
+  R(x - 1, y - 2, 3, 5, '#ffdc77'); R(x, y - 1 + Math.round(Math.sin(9 * T)), 1, 3, '#fff6b3');
+  R(x - 4, y - 4, 9, 1, '#2e211f'); R(x - 3, y - 5, 7, 1, '#845535'); E.fire(x, y, 20); E.glow(x, y, 11);
+}
+// Salt fish hang from the rafters and the strips of meat hang in the shade of the doorway.
+function saltThatch(R, snow) {
+  for (let i = 0; i < 10; i++) {
+    const l = 505 - i * 3, y = 82 + i * 3, w = (522 - l) * 2;
+    R(l, y, w, 5, '#925323');
+    for (let x = l; x < l + w; x += 4) {
+      const n = wildHash(x, i, 5490), a = 3 + Math.round(n * 2);
+      R(x, y, 4, a, n > 0.6 ? '#c58534' : '#db9e42'); R(x, y, 1, a, '#f0c269');
+      if (snow && (i < 2 || n < 0.19)) R(x, y, 4, a - 1, '#f5f5eb');
+    }
+    if (i % 3 === 0 && i) R(l, y + 1, w, 1, '#965d2f');
+  }
+  R(503, 79, 38, 3, '#744222'); R(503, 79, 38, 1, snow ? '#fffdf2' : '#dba050');
+  for (let x = 479; x < 567; x += 3) R(x, 112, 2, 2 + x % 4, x % 2 ? '#b77530' : '#d1923f');
+}
+function saltSack(R, x, y) {
+  R(x + 1, y - 11, 8, 11, '#89623d'); R(x, y - 9, 10, 8, '#ac8050');
+  R(x + 1, y - 10, 6, 9, '#dcc18a'); R(x + 1, y - 9, 2, 6, '#f6dda6');
+  R(x + 3, y - 13, 4, 2, '#efd6a0'); R(x + 3, y - 12, 4, 1, '#664834');
+  R(x + 1, y - 5, 8, 1, '#9e6342'); R(x + 1, y - 3, 8, 1, '#c8875d');
+}
+function saltStore(E, syrus, snow) {
+  const { R } = E, lit = E.sky.night > 0.4, dark = '#553420', wood = '#966239';
+  E.stands(160, { deep: 8 });
+  R(486, 111, 72, 49, '#dcc18c'); R(486, 111, 72, 11, '#a0784e'); R(486, 111, 72, 7, '#6b462b');
+  R(sceneSun > 0 ? 548 : 486, 120, 10, 40, '#b28958'); R(486, 152, 72, 8, '#997555');
+  for (let i = 487; i < 556; i += 9) { R(i, 153, 7, 3, '#c49c6e'); R(i + 1, 157, 6, 2, '#be966e'); }
+  for (const x of [486, 505, 534, 554]) {
+    R(x, 115, 4, 45, dark); R(x, 116, 3, 42, wood); R(x, 119, 1, 38, '#be854f'); R(x, 143, 4, 2, dark);
+  }
+  R(508, 121, 26, 39, '#342321'); R(509, 125, 24, 35, lit ? '#965121' : '#472b1f');
+  R(509, 125, 24, 2, '#251e1b'); R(504, 120, 36, 3, wood); R(504, 120, 36, 1, '#e0a45c');
+  for (let i = 0; i < 4; i++) {
+    const x = 511 + 6 * i;
+    R(x, 127, 1, 4, '#b68c5d'); R(x - 1, 130, 4, 11 + 2 * (i % 2), '#772f22');
+    R(x - 1, 130, 3, 10 + 2 * (i % 2), '#b85439'); R(x - 1, 132, 1, 6, '#dc9261'); R(x + 1, 135 + i, 1, 3, '#e89e79');
+  }
+  for (const x of [493, 499, 544, 550]) {
+    R(x, 120, 1, 6, '#6b462b'); R(x - 2, 125, 5, 2, '#504637'); R(x - 1, 127, 3, 10, '#6f766f');
+    R(x - 2, 129, 4, 6, '#aaafa0'); R(x - 1, 128, 1, 7, '#f3e2b4'); R(x + 1, 135, 1, 1, '#463c2b');
+  }
+  if (sceneKeeps(E.ctx())) landKept(E, 'salt-thatch|' + snow, 78, 40, put => saltThatch(put, snow));
+  else saltThatch(R, snow);
+  if (lit) {
+    R(510, 127, 22, 33, 'rgba(248,148,39,.23)'); R(537, 118, 1, 10, dark); saltLantern(E, 537, 131);
+    if (syrus) E.at(164, () => {
+      R(400, 141, 2, 23, dark); R(396, 141, 6, 1, wood); R(397, 141, 1, 4, dark); saltLantern(E, 397, 148);
+    });
+  }
+  for (const [sx, sy] of [[537, 160], [547, 160], [542, 150], [496, 160]]) saltSack(R, sx, sy);
+  E.stands();
+}
+// Five wide-mouthed vats. Flies gather above the sauce and a gull takes their place when
+// the lids are left on the ground. The last vat is open for the ladle.
+function saltVats(E, full, day) {
+  const { R, T } = E;
+  for (let i = 0; i < 5; i++) {
+    const x = 272 + i * 22, closed = full && i % 2;
+    E.stands(170);
+    R(x - 6, 153, 12, 18, '#703620'); R(x - 8, 151, 16, 18, '#87391f'); R(x - 9, 153, 18, 11, '#9f4325');
+    R(x - 7, 152, 12, 15, '#c55c31'); R(x - 6, 153, 4, 13, '#de8048');
+    R(x - 5, 154, 1, 7, '#f5a565'); R(x - 8, 162, 16, 1, '#723223'); R(x - 8, 163, 16, 1, '#f6b36c');
+    R(x - 7, 166, 14, 1, '#a74727'); R(x - 6, 169, 12, 1, '#c5713a');
+    R(x - 8, 148, 16, 4, '#763421'); R(x - 7, 148, 14, 3, '#f0a15e'); R(x - 6, 148, 12, 2, '#381f1d');
+    if (full) {
+      R(x - 6, 149, 12, 1, '#99411f'); R(x - 4, 149, 2, 1, '#efa347');
+      if (closed) {
+        R(x - 9, 146, 18, 4, '#6b4325'); R(x - 8, 146, 16, 2, '#c09257'); R(x - 2, 144, 4, 2, '#68422a');
+      }
+      for (let q = 0; q < 2; q++) {
+        const a = T * (5 + q) + i * 2 + q * 3;
+        R(x + Math.cos(a) * 8, 142 + Math.sin(a * 1.3) * 4, 1, 1, '#1c1310');
+      }
+    } else {
+      E.stands();
+      E.bare(() => {
+        R(x + 7, 170, 12, 2, '#664127'); R(x + 7, 169, 12, 2, '#c89454'); R(x + 11, 168, 3, 2, '#80562d');
+      });
+    }
+  }
+  E.stands();
+  if (full && day > 0.3) for (let q = 0; q < 3; q++) {
+    const u = (T * 0.2 + q * 0.33) % 1;
+    R(290 + q * 30 + Math.sin(u * 6 + q) * 3, 146 - u * 16, 2, 5, 'rgba(200,192,96,' + (0.14 * (1 - u)).toFixed(2) + ')');
+  }
+}
+function saltTrack(R) {
+  R(0, 163, 590, 27, '#d5b377');
+  for (let i = 0; i < 178; i++) {
+    const x = (i * 97 + 13) % 584, y = 165 + Math.round(wildHash(i, 8, 23) * 23);
+    R(x, y, 2 + i % 4, 1, i % 3 ? '#c09b60' : '#f2d59a');
+  }
+  for (let i = 0; i < 54; i++) {
+    const x = i * 11, h = Math.round(Math.sin(i * 0.55)), w = Math.min(11, 590 - x);
+    for (const y of [175, 185]) {
+      R(x, y + h, w, 1, '#ba955f'); R(x, y + 1 + h, w - 2, 1, '#e0bf87');
+    }
+    R(x, 162 + h, w - 1, 2, i % 3 ? '#eac582' : '#caa164');
+  }
+}
+function saltGull(R, x, y, peck) {
+  const head = peck ? y - 4 : y - 8;
+  for (const a of [x + 1, x + 4]) R(a, y - 2, 1, 3, '#c48032');
+  R(x - 3, y - 5, 10, 3, '#fdf7e8'); R(x - 5, y - 6, 6, 2, '#49586a');
+  R(x - 2, y - 6, 6, 3, '#a8b6be'); R(x - 1, y - 6, 5, 1, '#dbe7e4');
+  R(x + 4, head, 4, 4, '#fffcef'); R(x + 6, head + 1, 1, 1, '#352e29'); R(x + 8, head + 2, 3, 1, '#ed992b');
+}
+// The teeth gather a low furrow on the pull and lift clear for the return. The boy treads
+// beside the rim. Each leaves the work behind when he goes home.
+function saltWork(E, people) {
+  const { T } = E, night = E.sky.night;
+  people.push([150, () => {
+    const u = (T * 0.03) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, go = landGo(E, night, 0.5, Math.round(412 + tri * 46));
+    const rx = Math.round(go.x0 + (626 - go.x0) * go.k), d = go.k ? (go.out ? 1 : -1) : u < 0.5 ? 1 : -1;
+    const pull = Math.round(Math.cos(T * 3) * 4), h = Math.round(3 * Math.max(0, -Math.sin(T * 3)));
+    if (!go.k && !h) {
+      const a = rx + d * (19 + pull);
+      E.R(a - 5, 160, 11, 1, '#f9f9ed'); E.R(a - 4, 161, 8, 1, '#b4c6c6');
+    }
+    E.P(rx, 160, d, { tunic: '#dbbc7c', skin: '#b8865c', hair: '#2a1c14', moving: true, walk: T * 5, on: strawHat,
+      ...(!go.k && { hand: [5 + pull, -18 - h], far: [10 + pull, -14 - h], held: { to: [19 + pull, -5 - h], c: '#764327' },
+        on: (P, A) => {
+          strawHat(P, A);
+          P(15 + pull, -5 - h, 9, 2, '#69361e'); A(15 + pull, -5 - h, 9, 1, '#be7933');
+          for (let i = 0; i < 5; i++) P(15 + pull + i * 2, -3 - h, 1, 2, '#463324');
+        } }) });
+  }]);
+  people.push([156, () => {
+    const tread = Math.round(Math.sin(T * 5)), go = landGo(E, night, 0.49, 100), bx = Math.round(100 - 136 * go.k);
+    E.P(bx, 152 + (go.k ? 0 : tread), go.k && go.out ? -1 : 1,
+      { tunic: '#b65f37', skin: '#c9966c', hair: '#2a1c14', moving: true, walk: T * 8, ...(!go.k && { hand: [9, -25 - tread], far: [11, -21 - tread] }) });
+  }]);
+}
 PLACE_SCENES.land_saltpans = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = saltFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0, day = (1 - night) * (1 - (wx.over || 0) * 0.6);
-  const sand = '#d8c690', sandD = '#b8a26a', sandL = '#ecdcae', bank = '#a08a52', bankL = '#cdb87e', wood = '#6b4f2c', woodL = '#8a6a3a', woodD = '#4a3620', sea = '#3f7fa0', seaL = '#6fa8c8', white = '#ffffff';
+  const { R, T, sky, wx } = E, f = saltFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0, day = (1 - night) * (1 - (wx.over || 0) * 0.6);
+  const sand = '#e5ca8b', sandD = '#c8a46a', sandL = '#fbe6b0', woodL = '#8a542f';
   const { scn, me, nearTo } = landHere(SALTPANS.name);
   // what the place remembers while it is looked at: Syrus just fetched away (goT), meat just bought (meatT)
   if (scn) { if (scn.openWas === true && f.taken) scn.goT = T; if (scn.usedWas === false && f.used) scn.meatT = T; }
   if (scn) { scn.openWas = !!f.open; scn.usedWas = !!f.used; }
   const goU = scn && scn.goT !== undefined ? T - scn.goT : 99, meatU = scn && scn.meatT !== undefined ? T - scn.meatT : 99, work = night < 0.5 && SE !== 3 && !(wx.rain > 0.2);
-  // ---- the sea, and the flat shore ----
-  R(0, 116, 590, 10, sea); R(0, 116, 590, 1, '#8ab8d0'); E.water(0, 117, 590, 8, { far: true }); landGlitter(E, 117, 8); for (let i = 0; i < 26; i++) { const u = (T * 0.05 + i * 0.21) % 1; ctx.globalAlpha = 0.6 * Math.sin(u * Math.PI); R((i * 97 + 11) % 580, 118 + (i * 5) % 7, 8 + (i % 3) * 4, 1, '#cfe6f0'); } ctx.globalAlpha = 1;
-  R(0, 125, 590, 2, white); R(0, 126, 590, 64, sand); for (let i = 0; i < 90; i++) R((i * 89 + 7) % 588, 128 + Math.round(wildHash(i, 7, 36) * 35), 3 + (i % 3), 1, i % 2 ? sandD : sandL);
+  saltSea(E);
+  R(0, 125, 590, 1, '#f5ffed'); R(0, 126, 590, 64, sand); for (let i = 0; i < 90; i++) R((i * 89 + 7) % 588, 128 + Math.round(wildHash(i, 7, 36) * 35), 3 + (i % 3), 1, i % 2 ? sandD : sandL);
   landLea(E, 130, 163, { seed: 81, flowers: false });
   landSnow(E, 127, 63);
-  for (let i = 0; i < 16; i++) { const gx = (i * 151 + 30) % 580, gy = 128 + (i * 13) % 6; if (gx < 140 || gx > 480) { R(gx, gy - 4, 1, 5, '#8a9a5a'); R(gx + 2, gy - 6 + (Math.round(Math.sin(T * 1.4 + i) * gust * 2)), 1, 7, '#a0aa66'); } }      // sea-grass
-  // the channel that lets the sea in, and the wheel that lifts it
-  E.shut(60, 148, 104, 154); E.bare(() => { R(60, 126, 12, 24, seaL); R(60, 126, 1, 24, bank); R(71, 126, 1, 24, bank); R(60, 148, 44, 6, seaL); E.water(61, 126, 10, 22, { k: 0.6 }); E.water(60, 148, 44, 6, { k: 0.6 }); R(60, 147, 44, 1, bank); R(60, 154, 46, 1, bank); for (let q = 0; q < 4; q++) { const u = (T * 0.4 + q * 0.25) % 1; R(62 + (q % 2) * 5, 127 + Math.round(u * 20), 3, 1, '#cfe6f0'); } });      // (water, and nobody walks in it)
-  { const cx = 113, cy = 132, r = 17, a0 = T * 0.9; E.stands(cy + 24); R(cx - 1, cy, 3, 24, woodD); R(cx - 9, cy + 22, 19, 2, woodD); landLimb(R, cx - 12, cy + 23, cx, cy, 2, 2, wood, 0, 0); landLimb(R, cx + 12, cy + 23, cx, cy, 2, 2, wood, 0, 0);
-    for (let q = 0; q < 8; q++) { const a = a0 + q * Math.PI / 4, ex = cx + Math.cos(a) * r, ey = cy + Math.sin(a) * r; landLimb(R, cx, cy, Math.round(ex), Math.round(ey), 1, 1, woodL, 0, 0); R(Math.round(ex) - 2, Math.round(ey) - 2, 5, 4, wood); if (Math.sin(a) > 0.3) R(Math.round(ex) - 1, Math.round(ey) - 1, 3, 2, seaL); }
-    for (let q = 0; q < 24; q++) { const a = q * Math.PI / 12; R(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r), 2, 2, woodD); } R(cx - 2, cy - 2, 5, 5, woodD); E.stands();
-    R(128, 122, 26, 2, wood); R(128, 124, 26, 1, seaL); R(152, 124, 2, 6, wood);                                                                                             // the trough it empties into
-    for (let q = 0; q < 3; q++) { const u = (T * 1.4 + q * 0.33) % 1; R(126 + q, 118 + Math.round(u * 5), 1, 2, '#e6f3fa'); R(153, 126 + Math.round(u * 5), 1, 2, '#e6f3fa'); } }
-  // ---- the pans: a run of them, each whiter than the last ----
-  const PX = 150, PW = 64, tones = [['#5a9ab8', 0], ['#7ab0c4', 0.15], ['#a0c8d0', 0.35], ['#c8dcd8', 0.6], ['#e8eeea', 0.9]];
-  E.shut(PX - 3, 126, PX + PW * 5 + 3, 162);      // (the pans lie flat, and nobody but the raker goes into them)
-  E.bare(() => { R(PX - 3, 126, PW * 5 + 6, 36, bank); R(PX - 3, 126, PW * 5 + 6, 1, bankL);
-  for (let r = 0; r < 2; r++) for (let c = 0; c < 5; c++) { const x = PX + c * PW, y = 128 + r * 17, [col, s] = tones[c], w = PW - 3, h = 14;
-    R(x, y, w, h, SE === 3 ? shade(col, 0.85) : col); R(x, y, w, 1, 'rgba(255,255,255,.35)'); R(x, y + h - 1, w, 1, 'rgba(40,60,70,.2)');
-    if (s > 0) { R(x, y, w, 1 + Math.round(s * 2), white); R(x, y + h - 1 - Math.round(s), w, 1 + Math.round(s), white); R(x, y, 1 + Math.round(s * 3), h, white); R(x + w - 1 - Math.round(s * 3), y, 1 + Math.round(s * 3), h, white); for (let q = 0; q < s * 14; q++) R(x + 3 + Math.round(wildHash(c * 7 + r, q, 3401) * (w - 8)), y + 2 + Math.round(wildHash(q, c + r * 5, 3402) * (h - 5)), 2, 1, white); }      // salt coming out along the edges
-    if (day > 0.4) for (let q = 0; q < 2; q++) if (Math.sin(T * 2.3 + c * 1.9 + r * 3 + q * 2.1) > 0.86) { const sx2 = x + 6 + ((c * 31 + q * 23 + r * 11) % (w - 12)), sy2 = y + 3 + ((c * 7 + q * 5) % (h - 6)); R(sx2, sy2, 1, 1, white); R(sx2 - 1, sy2, 3, 1, 'rgba(255,255,255,.5)'); }      // the sun on it
-    if (c < 4) { R(x + w, y + 5, 3, 3, wood); R(x + w + 1, y + 6, 1, 1, seaL); } } });                                                                                          // the sluice to the next
-  // the man with the rake, in the last of them; and what he has heaped
-  E.stands(164, { deep: 12 }); for (const [hx, hh] of [[478, 9], [492, 13], [470, 6]]) { for (let q = 0; q < hh; q++) { const w = Math.round((hh - q) * 0.9) + 1; R(hx - w, 164 - q - 1, w * 2, 1, q > hh - 3 ? white : '#f4f4ee'); R(hx - w, 164 - q - 1, 2, 1, sun > 0 ? white : '#d8dcd8'); R(hx + w - 2, 164 - q - 1, 2, 1, sun > 0 ? '#d8dcd8' : white); } } E.stands();      // (they fill the corner between the last pan and the store)
-  // ---- the store, and the sacks at its door ----
-  E.stands(160, { deep: 8 });      // (it goes back as far as the ground does)
-  R(486, 118, 72, 42, '#d8c8a0'); R(486, 118, 72, 1, '#ecdcae'); R(sun > 0 ? 550 : 486, 118, 8, 42, 'rgba(90,70,40,.16)');
-  for (let q = 0; q < 14; q++) { R(480 + q * 3, 118 - q, 84 - q * 6, 1, q % 2 ? '#b89a50' : '#c8aa5a'); } R(480, 118, 84, 2, '#94783a');                                                                                             // thatch
-  R(512, 132, 18, 28, '#3a2a1c'); R(510, 130, 22, 2, wood); R(510, 130, 2, 30, wood); R(530, 130, 2, 30, wood); for (let q = 0; q < 4; q++) { R(514 + q * 4, 134, 2, 9 + (q % 2) * 3, '#8a4a3a'); R(514 + q * 4, 134, 2, 1, '#a85a48'); }      // its door, and salt meat hung in the roof
-  if (night > 0.4) { R(534, 124, 1, 6, wood); R(531, 130, 6, 7, '#f5c04a'); R(531, 130, 6, 1, '#3a3f48'); R(531, 130 + 6, 6, 1, '#3a3f48'); ctx.globalAlpha = 0.5; R(514, 134, 14, 26, '#f0c060'); ctx.globalAlpha = 1; E.fire(534, 133, 22); if (f.syrus) { E.at(164, () => { R(400, 144, 2, 20, wood); R(396, 144, 6, 1, wood); R(395, 145, 6, 7, '#f5c04a'); R(395, 145, 6, 1, '#3a3f48'); R(395, 145 + 6, 6, 1, '#3a3f48'); }); E.fire(398, 148, 18); } }      // after dark: a lantern at the store door, and one at the vats (on a post of its own)
-  for (const [sx, sy] of [[538, 160], [548, 160], [543, 153], [494, 160]]) { R(sx, sy - 8, 9, 8, '#d8c9a0'); R(sx, sy - 8, 9, 1, '#efe2bc'); R(sx, sy - 1, 9, 1, '#b8a67a'); R(sx + 3, sy - 10, 3, 2, '#c8b88a'); }
+  // Wind lifts the tips of the marram above the shingle.
+  for (const [x, y] of [[5, 137], [21, 129], [44, 138], [77, 131], [570, 132], [582, 143]]) {
+    landBlob(R, x, y, 13, 3, sandD); landBlob(R, x - sun * 3, y - 1, 9, 2, sandL);
+    for (let j = -3; j <= 3; j++) {
+      const a = x + j * 2, h = 4 + (x + j * 5) % 6;
+      R(a, y - h, 1, h, j % 2 ? '#738340' : '#a09f48');
+      R(a + Math.round(gust * Math.sin(2 * T + x + j)), y - h - 2, 1, 3, j % 2 ? '#b8b85c' : '#9e7e3e');
+    }
+  }
+  E.bare(() => landKept(E, 'salt-track', 161, 29, saltTrack));
+  landFoot(E, 163); E.wetOn(163);
+  if (E.snow > 0.03) landSnow(E, 163, 27);
+  saltBank(R, sun);
+  saltPans(E, day);
+  saltInlet(E);
+  E.bare(() => {
+    landCast(E, 100, 156, 26, 67, 0.78); landCast(E, 486, 160, 72, 81, 0.9);
+    for (let i = 0; i < 5; i++) landCast(E, 264 + i * 22, 170, 16, 22, 1.1);
+  });
+  saltWheel(E);
+  E.shut(147, 126, 473, 162);
+  E.stands(164, { deep: 12 });
+  saltHeap(R, 489, 164, 16, 18, sun); saltHeap(R, 476, 164, 12, 12, sun);
   E.stands();
-  // ---- the track, and the vats beside it ----
-  E.bare(() => { R(0, 163, 590, 27, '#c8b47e'); landFringe(E, 163, sandD, 5); for (let i = 0; i < 130; i++) R((i * 97 + 13) % 588, 166 + Math.round(wildHash(i, 8, 23) * 22), 3, 1, i % 3 ? '#b09a62' : sandL); for (const ry of [174, 184]) R(0, ry, 590, 1, 'rgba(90,70,40,.16)'); });
-  for (let v = 0; v < 5; v++) { const vx = 272 + v * 22, vy = 170, full = f.syrus; E.stands(vy); landBlob(R, vx, vy - 10, 9, 11, '#b8703c'); R(vx - 8, vy - 14, 3, 9, '#d08a50'); R(vx + 5, vy - 14, 3, 9, '#8a5028'); R(vx - 7, vy - 22, 14, 2, '#8a5028'); R(vx - 6, vy - 21, 12, 1, full ? '#5a3a22' : '#1c1310'); R(vx - 6, vy - 1, 12, 2, '#8a5028');
-    if (full && v % 2) { R(vx - 8, vy - 24, 16, 2, woodL); R(vx - 8, vy - 24, 16, 1, '#a88a4a'); R(vx - 1, vy - 26, 3, 2, wood); }                                                           // (a lid on some: not on the one he is at)
-    if (!full) { E.stands(); E.bare(() => { R(vx + 10, vy - 3, 12, 2, woodL); R(vx + 10, vy - 3, 12, 1, '#a88a4a'); }); }                                                                       // (and, when he is gone, the lids on the ground)
-    if (full) for (let q = 0; q < 2; q++) { const a = T * (5 + q) + v * 2 + q * 3; R(Math.round(vx + Math.cos(a) * 7), Math.round(vy - 27 + Math.sin(a * 1.3) * 4), 1, 1, '#1c1310'); } }      // flies
-  E.stands();
-  if (f.syrus && day > 0.3) for (let q = 0; q < 3; q++) { const u = (T * 0.2 + q * 0.33) % 1; ctx.globalAlpha = 0.14 * (1 - u); R(290 + q * 30 + Math.sin(u * 6 + q) * 3, 146 - u * 16, 2, 5, '#c8c060'); } ctx.globalAlpha = 1;      // (and the smell of it)
-  landFoot(E, 163);
-  E.wetOn(163);
-  if (E.snow > 0.03) { landSnow(E, 163, 27); ctx.globalAlpha = 0.72 * E.snow; ctx.globalAlpha = 1; }
-  // gulls, on the banks; up when somebody walks at them
-  if (night < 0.6) landFaint(E, landBy(night, 0.6), () => { [[206, 126], [334, 126], [420, 126]].forEach(([gx, gy], i) => { if ((!f.syrus && i === 1)) { gx = 300; gy = 148; E.stands(170, { open: true }); } R(gx, gy - 4, 6, 3, '#f4f4f0'); R(gx - 2, gy - 3, 3, 1, '#b8bcc0'); R(gx + 5, gy - 6, 3, 3, '#f4f4f0'); R(gx + 8, gy - 5 + ((Math.sin(T * 0.8 + i * 2) > 0.8) ? 2 : 0), 2, 1, '#e3b04a'); R(gx + 2, gy - 1, 1, 2, '#e3b04a'); E.stands(); }); });      // (the one on a vat stands where the vat does)
-  // ---- whoever is here ----
+  saltStore(E, f.syrus, E.snow > 0.3);
+  saltVats(E, f.syrus, day);
+  // One of the gulls comes down to an open vat when the cook has gone.
+  if (night < 0.6) landFaint(E, landBy(night, 0.6), () => {
+    [206, 334, 420].forEach((x, i) => {
+      const vat = !f.syrus && i === 1;
+      if (vat) E.stands(170, { open: true });
+      saltGull(R, vat ? 294 : x, vat ? 148 : 125, Math.sin(T * 0.8 + i * 2) > 0.8);
+      E.stands();
+    });
+  });
   const people = [];
-  if (work) people.push([150, () => { const u = (T * 0.03) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, go = landGo(E, night, 0.5, Math.round(412 + tri * 46)), rx = Math.round(go.x0 + (626 - go.x0) * go.k), d = go.k ? (go.out ? 1 : -1) : u < 0.5 ? 1 : -1, pull = Math.round(Math.sin(T * 3) * 3); E.P(rx, 160, d, Object.assign({ tunic: '#e8e2d2', skin: '#b8865c', hair: '#2a1c14', moving: true, walk: T * 5, on: strawHat }, go.k ? null : { hand: [4 + pull, -18], held: { to: [19 + pull, -5], c: woodL }, on: (P, A) => { strawHat(P, A); P(17 + pull, -4, 7, 1, wood); } }));      // (the rake stays in his hands only while he works: going home, and coming, he walks)
-    }]);      // (a straw hat on him)
-  if (work) people.push([156, () => { const tread = Math.round(Math.sin(T * 5) * 1), go = landGo(E, night, 0.49, 100), bx = Math.round(100 - 136 * go.k); E.P(bx, 152 + (go.k ? 0 : tread), go.k && go.out ? -1 : 1, { tunic: '#c9b890', skin: '#c9966c', hair: '#2a1c14', moving: true, walk: T * 8 }); }]);                                 // the boy who treads the wheel
+  if (work) saltWork(E, people);
   // Syrus at his vats, with his ladle; tasting, when nobody is by; and, fetched away, packing his knives and going
   const sy = { staff: 1, tunic: '#e8e2d2', skin: '#d9a57c', hair: '#a89a88', bald: true };
   if (f.syrus) people.push([171, () => { const near = nearTo(388, 176, 80), d = near ? (me.x > 388 ? 1 : -1) : -1, u = (T * 0.25) % 1, taste = !near && u > 0.7, dip = !taste ? Math.round(Math.sin(T * 2.4) * 2) : 0;
@@ -6916,14 +7262,27 @@ PLACE_SCENES.land_saltpans = { wild: true, draw(E) {
     E.P(388, 171, d, Object.assign({ apron: '#b8a070' }, taste ? { hand: [3, -24], on: P => { P(5, -31, 1, 19, woodL); P(4, -33, 4, 3, '#8d9094'); } }
       : d < 0 ? { hand: [7, -30 + dip], far: [11, -29 + dip], on: P => { for (let q = 0; q < 19; q++) lad(P, 7 + q, -29 + Math.round(q * 0.22) + dip, 1, 2, woodL); lad(P, 24, -24 + dip, 4, 3, '#8d9094'); } }
       : { hand: [4, -22], on: P => { P(6, -33, 1, 19, woodL); P(5, -36, 4, 3, '#8d9094'); } }, sy));      // (his long ladle: down into the vat with both hands to it, up to his mouth, or upright beside him when he has turned from the vat to whoever has come)
-    if (f.free) { R(402, 162, 6, 8, '#b8703c'); R(403, 160, 4, 2, '#b8703c'); R(403, 159, 4, 1, '#1c1310'); R(402, 162, 1, 8, '#8a5028'); R(404, 165, 2, 2, '#f2ecd8'); } }]);      // (the jar his paper is kept in)
+    if (f.free) {
+      R(402, 162, 6, 8, '#944424'); R(403, 160, 4, 10, '#d67938'); R(403, 159, 4, 2, '#311e1b');
+      R(404, 163, 3, 4, '#f2ecd8'); R(405, 164, 1, 2, '#b33122');
+    }
+  }]);
   else if (goU < 7) people.push([176, () => { const u = goU / 7, gx = Math.round(388 - u * 420); E.P(gx, 176, -1, Object.assign({ moving: true, walk: T * 8, on: (P, A) => { P(-9, -22, 6, 8, '#8a6a3a'); A(-9, -22, 6, 1, '#a88a4a'); P(-6, -25, 1, 3, '#8d9094'); P(-8, -24, 1, 2, '#8d9094'); } }, sy)); }]);      // his roll of knives under his arm
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') for (let q = 0; q < 3; q++) { const fx = 536 + q * 18, fy = 174 + (q % 2) * 8; people.push([fy, () => E.P(fx, fy, -1, { tunic: ['#4a4a4a', '#5a3a2a', '#6a5a3a'][q], skin: TOWN_SKINS[q % 4], hair: '#2a1c14', item: q % 2 ? 'staff' : 'sword' })]); }
     else people.push([178, () => { E.P(564, 178, -1, townsman(4)); R(572, 171, 8, 7, '#c9b48a'); R(572, 171, 8, 1, '#e0cfa6'); }]);      // somebody by the store, waiting on the school
   }
   // meat bought: a side of it out of the store, cut up on a sack between them
-  if (f.used) people.push([183, () => { R(470, 180, 14, 4, '#d8c9a0'); R(470, 180, 14, 1, '#efe2bc'); if (meatU > 1.5) { R(473, 177, 8, 3, '#8a4a3a'); R(473, 177, 8, 1, '#a85a48'); R(483, 178, 4, 1, '#8d9094'); if (f.free || f.jar) { R(463, 175, 5, 7, '#b8703c'); R(464, 173, 3, 2, '#b8703c'); R(463, 175, 1, 7, '#8a5028'); } } }]);
+  if (f.used) people.push([183, () => {
+    R(470, 180, 14, 4, '#ba9462'); R(470, 180, 14, 2, '#f4d8a4'); R(471, 182, 12, 1, '#dcb77c');
+    if (meatU > 1.5) {
+      R(473, 177, 8, 3, '#913728'); R(473, 177, 8, 1, '#c97051'); R(476, 178, 3, 1, '#f1cb95');
+      R(483, 178, 4, 1, '#c7d0ca');
+      if (f.free || f.jar) {
+        R(463, 175, 5, 7, '#923b25'); R(464, 173, 3, 8, '#db7e3e'); R(463, 173, 5, 1, '#5d3421'); R(463, 178, 5, 1, '#f3c276');
+      }
+    }
+  }]);
   people.push(...landParty(E, { from: 0, mule: [40, 181], lanista: [110, 181],
     at: [[88, 180], [70, 187], [52, 181], [34, 188], [98, 189], [16, 184], [78, 173], [60, 172]], rest: f.used ? SALT_SEATS : null, sit: true,
     holds: () => (meatU > 1.5 ? { hand: [3, -14], on: (P, A) => { P(4, -17, 3, 4, '#8a4a3a'); A(4, -17, 3, 1, '#a85a48'); } } : null) }));
