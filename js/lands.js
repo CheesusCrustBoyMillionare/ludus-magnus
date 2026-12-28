@@ -4472,9 +4472,286 @@ LAND_SCENES[ARCH.name] = { key: 'land_arch', facts: archFacts,
     out.push(landWayOut());
     return out;
   } };
+
+// The town gate stays in the middle of the opening from the far end
+// of the paved road. The towers are a little lighter than the arch.
+function archTown(R, sun) {
+  const tile = '#ad5d44', lit = '#d58256', stone = '#dbbf91';
+  for (const [x, y, w] of [[269, 105, 10], [278, 102, 11], [289, 99, 8], [310, 101, 13], [323, 104, 11]]) {
+    R(x, y, w, 9, '#bea282'); R(x - 1, y, w + 2, 2, tile);
+    R(x + 1, y - 1, w - 2, 1, lit); R(x + 3, y - 2, w - 6, 1, lit);
+    R(x + 3, y + 3, 2, 3, '#856450');
+  }
+  R(265, 109, 70, 13, '#bc9873'); R(265, 109, 70, 1, '#f2dbad');
+  R(265, 111, 70, 1, '#9e7c5f');
+  for (let x = 265; x < 334; x += 4) {
+    R(x, 107, 2, 2, stone); R(x, 115, 1, 4, '#957254');
+  }
+  R(289, 105, 22, 17, stone); R(289, 104, 22, 2, tile); R(293, 103, 14, 1, lit);
+  R(293, 113, 14, 9, '#987253'); R(294, 111, 12, 11, '#987253');
+  R(295, 113, 10, 9, '#4d3c39'); R(297, 111, 6, 2, '#4d3c39');
+  for (const x of [282, 310]) {
+    R(x, 100, 8, 22, '#ad8262'); R(x + (sun > 0 ? 0 : 3), 100, 5, 22, stone);
+    R(x - 1, 101, 10, 2, '#927457'); R(x - 1, 100, 10, 1, '#ebd1a4');
+    R(x + 3, 105, 2, 4, '#866951'); R(x + 3, 114, 1, 3, '#917154');
+    for (let j = 0; j < 3; j++) R(x + j * 3, 98, 2, 2, '#d1b891');
+  }
+}
+
+// The paving broadens stone by stone. Two ruts cut across the joints.
+function archRoad(R, sun) {
+  const tones = ['#b4a083', '#c3b296', '#cdbca0', '#baa88d'];
+  for (let y = 122, row = 0; y < 190; row++) {
+    const h = Math.min(190 - y, 1 + Math.floor((y - 122) / 7)), bars = 4 + row % 2;
+    for (let j = 0; j < h; j++) {
+      const u = (y + j - 122) / 68, w = 4 + Math.round(54 * u);
+      R(298 - w, y + j, w * 2 + 4, 1, '#917a60');
+      for (let i = 0; i < bars; i++) {
+        const x = 300 - w + Math.round(i * 2 * w / bars), next = 300 - w + Math.round((i + 1) * 2 * w / bars);
+        const c = tones[Math.floor(wildHash(i, row, 2810) * 4)];
+        R(x, y + j, next - x, 1, !j && h > 2 ? '#e2cfaa' : c);
+        if (h > 2) R(x, y + j, 1, 1, '#9c896e');
+      }
+      for (const d of [-1, 1]) {
+        const rut = 300 + Math.round(w * d * 0.47);
+        R(rut - 1, y + j, u > 0.38 ? 3 : 1, 1, 'rgba(82,53,32,.24)');
+        R(rut + sun * 2, y + j, 1, 1, 'rgba(255,232,194,.32)');
+        R(300 + d * w - 1, y + j, 2, 1, '#cfb58c');
+      }
+    }
+    y += h;
+  }
+  for (let i = 0; i < 45; i++) {
+    const y = 137 + i * 7 % 52, w = (y - 122) * 0.75;
+    R(300 + Math.round((wildHash(i, 1, 2811) * 2 - 1) * w), y, 1 + i % 3, 1, i % 2 ? '#a58f76' : '#dfcbab');
+  }
+}
+
+function archPine(R, x, y, r, sun, snow) {
+  const bark = '#664730', deep = '#273c31', tip = snow ? '#687f62' : '#708e4a';
+  R(x - 2, y, 4, 123 - y, '#4a3529'); R(x - sun, y, 1, 123 - y, '#a97748');
+  for (const d of [-1, 1]) {
+    landLimb(R, x, y + 15, x + d * Math.round(r * 0.67), y, 3, 1, bark);
+    landLimb(R, x + 4 * d, y + 10, x + 6 * d, y, 2, 1, bark);
+  }
+  for (const [dx, dy, w] of [[0, 1, 1], [-0.68, -1, 0.59], [0.58, -3, 0.69], [-0.15, -6, 0.73]]) {
+    const cx = x + Math.round(dx * r), cy = y + dy, a = Math.round(w * r), b = Math.round(r / 4);
+    landBlob(R, cx, cy, a, b, deep);
+    landBlob(R, cx - sun, cy - 2, a - 1, b - 1, '#36593a');
+    landBlob(R, cx - 2 * sun, cy - 3, a - 2, b - 2, '#54763c');
+    for (let i = 0; i < 9; i++) {
+      const px = cx - a + Math.round(i * (a - 1) / 4), py = cy - 2 - (i * 3 + a) % 4;
+      R(px, py, 3, 2, i % 3 ? tip : '#405b38');
+      if (snow && i % 2) R(px, py - 1, 4, 1, '#d1dbcf');
+    }
+  }
+}
+
+function archFields(R, season, sun, grass) {
+  R(0, 122, 590, 68, grass);
+  for (let i = 0, x = 0; x < 590; i++) {
+    const w = 46 + (i * 37) % 50;
+    const crop = [['#9cae52', '#c6ad4d', '#ad8442', '#998669'], ['#6f9440', '#d2b95a', '#7a6a44', '#75705a'], ['#986a47', '#8a9a46', '#905938', '#807456']][i % 3][season];
+    R(x, 122, w, 10, crop);
+    for (let j = 2; j < w; j += 6) {
+      R(x + j, 125, 1, 3, 'rgba(64,52,22,.2)'); R(x + j - 1, 128, 1, 3, 'rgba(64,52,22,.2)');
+    }
+    R(x, 122, 1, 9, 'rgba(40,30,10,.18)'); x += w;
+  }
+  for (const [x, y, r] of [[118, 92, 20], [494, 86, 24], [548, 98, 16]]) archPine(R, x, y, r, sun, season === 3);
+  const hedge = ['#536e37', '#516332', '#73502c', '#5e584b'][season];
+  for (let x = 0; x < 590; x += 4) {
+    const h = Math.round(wildHash(x, 2, 2801) * 4);
+    R(x, 119 - h, 4, 5 + h, hedge); R(x - 1, 118 - h, 4, 2, shade(hedge, 1.35));
+    R(x, 123, 3, 1, shade(hedge, 0.72));
+  }
+  archTown(R, sun);
+  archRoad(R, sun);
+}
+
+// The trophy has a helmet with its crest turned to one side, a hollow
+// coat and two shields hung on a crossbar. The rims are still bright.
+function archTrophy(R, sun) {
+  const dark = '#42332a', bronze = '#a2632a', gold = '#e3a749', light = '#ffdf84', green = '#377464', patina = '#68a381';
+  R(298, 12, 4, 20, dark); R(299 - sun, 15, 2, 16, bronze);
+  R(285, 13, 30, 3, dark); R(285, 13, 30, 1, gold);
+  R(290, 31, 20, 2, dark); R(293, 29, 14, 2, green); R(293, 29, 14, 1, gold);
+  for (const d of [-1, 1]) {
+    const x = 289 + (d + 1) * 11;
+    landBlob(R, x, 20, 6, 9, dark); landBlob(R, x, 20, 5, 8, gold);
+    landBlob(R, x, 20, 4, 7, green); landBlob(R, x - sun, 19, 3, 6, patina);
+    R(x - 1, 14, 2, 13, green); R(x + sun * 3, 21, 1, 4, patina); R(x - 4, 19, 8, 2, bronze);
+    landBlob(R, x, 20, 3, 3, dark); landBlob(R, x, 20, 2, 2, gold);
+    R(x - sun, 19, 1, 1, light); R(x - sun * 5, 17, 1, 5, light);
+  }
+  R(294, 12, 12, 7, dark); R(295, 19, 10, 8, dark);
+  R(295, 13, 10, 5, bronze); R(296, 18, 8, 4, green);
+  for (const x of [295, 300]) {
+    R(x, 14, 5, 3, gold); R(x + 1, 13, 3, 1, light);
+    R(x + (sun > 0 ? 0 : 2), 15, 3, 2, bronze);
+    R(x + 1, 17, 2, 2, patina);
+  }
+  R(295, 21, 10, 1, light);
+  for (let x = 295; x < 305; x += 2) R(x, 23, 1, 4, x % 4 === 1 ? patina : gold);
+  R(296, 3, 10, 3, dark); R(298, 2, 6, 2, bronze); R(298, 2, 6, 1, gold);
+  R(304, 4, 4, 2, green); R(306, 6, 3, 2, patina);
+  R(295, 7, 10, 5, dark); R(296, 5, 8, 3, green);
+  R(297, 5, 5, 2, patina); R(297, 5, 3, 1, light); R(295, 8, 10, 1, light);
+  R(299, 9, 2, 2, gold); R(296, 10, 2, 3, patina); R(302, 10, 2, 3, green);
+}
+
+// A name low on the left pier. Until Hirpus points it out it is
+// as hard to tell from a distance as any of the other names.
+function archNames(R, x, asked) {
+  for (let r = 0; r < 9; r++) {
+    const y = 101 + r * 5, len = 4 + Math.floor(4 * wildHash(x, r, 2820));
+    for (let i = 0; i < len; i++) {
+      const a = x - len * 2 + i * 4, k = Math.floor(wildHash(i, x + r, 2812) * 7);
+      const b = r < 3 ? y : y + k % 2, c = r < 3 ? '#8c7460' : '#a08b73';
+      if (r > 2 && k === 2) continue;
+      R(a, b, 1, 3, c); R(a + 1, b + k % 3, 2, 1, c);
+      if (k < 3) R(a + 2, b, 1, 3, c);
+      if (k === 4) R(a - 1, b + 2, 1, 1, c);
+      R(a, b + 3, 2, 1, '#e4d4b7');
+    }
+  }
+  if (!asked) return;
+  // SAGARIS
+  R(x - 14, 140, 28, 7, '#dfc9a2');
+  archCut(R, x - 13, 141, ['111.010.111.010.110.111.111', '100.101.100.101.101.010.100',
+    '111.111.101.111.110.010.111', '001.101.101.101.101.010.001', '111.101.111.101.101.111.111']);
+}
+
+function archCut(R, x, y, cut) {
+  for (let j = 0; j < cut.length; j++) for (let i = 0; i < cut[j].length; i++) if (cut[j][i] === '1') {
+    R(x + i, y + j + 1, 1, 1, '#fff0c8'); R(x + i, y + j, 1, 1, '#624333');
+  }
+}
+
+function archPier(R, x, sun, asked) {
+  const edge = '#fff1cf', face = '#e6d6b8', mid = '#c8b599', low = '#957c66', deep = '#675246';
+  R(x - 18, 86, 36, 74, mid); R(x - 14, 94, 28, 54, '#d8c6aa');
+  for (let y = 98; y < 148; y += 10) R(x - 14, y, 28, 1, '#bea88f');
+  archNames(R, x, asked);
+  for (const d of [-1, 1]) {
+    const a = x + d * 16;
+    R(a - 2, 88, 4, 61, d === sun ? low : face); R(a - sun, 90, 1, 59, d === sun ? mid : edge);
+    R(a + sun, 90, 1, 59, d === sun ? deep : low);
+    R(a - 2, 90, 4, 4, low);
+    for (let y = 105; y < 149; y += 14) R(a - 2, y, 4, 1, '#aa9077');
+  }
+  for (const [y, w, h, c] of [[86, 19, 6, low], [85, 21, 3, face], [85, 21, 1, edge], [89, 19, 1, mid],
+    [148, 19, 2, face], [150, 19, 1, deep], [151, 20, 2, mid], [153, 21, 7, low], [153, 21, 1, edge], [159, 21, 1, deep]]) {
+    R(x - w, y, w * 2, h, c);
+  }
+  R(x - 18 - 3 * sun, 154, 36, 4, mid);
+  R(x - 19, 154, 1, 5, low); R(x + 4, 154, 1, 5, low);
+  for (let i = 0; i < 20; i++) R(x - 17 + i * 13 % 33, 93 + i * 23 % 46, 1 + i % 3, 1, i % 2 ? '#c1a889' : face);
+}
+
+// The joints run out from the centre of the curve. The dark band
+// below them is the inside of the vault, seen from the road.
+function archVault(R, sun) {
+  const edge = '#fff1cf', face = '#e6d6b8', mid = '#c8b599', low = '#957c66', deep = '#675246';
+  const span = (r, y) => Math.round(Math.sqrt(Math.max(0, r * r - (86 - y) ** 2)));
+  for (const d of [-1, 1]) {
+    const x = 300 + 46 * d;
+    for (let y = 57; y < 85; y++) {
+      const line = (a, b, c) => { if (b > a) R(300 + (d < 0 ? -b : a), y, b - a, 1, c); };
+      const w = span(28, y), inner = span(28, y - 6), outer = span(37, y);
+      line(inner, w, d === sun ? low : deep);
+      line(w, outer, face); line(w, w + 2, mid); line(w + 2, w + 3, edge);
+      line(outer, 64, mid); line(outer, outer + 1, low); line(outer + 1, outer + 2, edge);
+      if (y % 7 === 0) line(outer + 2, 64, '#b49c80');
+    }
+    for (let j = 1; j < 6; j++) {
+      const a = j * Math.PI / 12, dx = d * Math.sin(a), dy = Math.cos(a);
+      for (let r = 28; r < 37; r++) {
+        const q = Math.round(300 + dx * r), y = Math.round(86 - dy * r);
+        if (y >= 58) { R(q - sun, y, 1, 1, edge); R(q, y, 1, 1, low); }
+      }
+    }
+    R(x - 18, 60, 36, 3, low); R(x + 16 * sun - 2, 63, 4, 22, low);
+    R(x - 16 * sun - 1, 63, 2, 22, edge);
+    landBlob(R, x, 74, 10, 10, low); landBlob(R, x, 73, 9, 9, face);
+    landBlob(R, x, 73, 8, 8, '#a45135'); oldWreath(R, x, 76);
+  }
+  R(232, 35, 136, 22, face); R(232, 36, 136, 3, low);
+  R(228, 33, 144, 3, mid); R(228, 33, 144, 1, edge);
+  R(228, 56, 144, 4, mid); R(228, 56, 144, 1, edge);
+  for (let x = 232; x < 368; x += 4) R(x, 37, 2, 2, mid);
+  for (const x of [234, 352]) {
+    R(x, 40, 14, 15, low); R(x + 1, 41, 13, 14, mid);
+    for (let j = 0; j < 3; j++) {
+      R(x + 3 + j * 3, 42, 2, 11, face); R(x + 3 + j * 3, 42, 1, 10, edge);
+    }
+  }
+  R(250, 40, 100, 15, low); R(251, 41, 99, 14, '#d6bf9c'); R(250, 54, 100, 1, edge);
+  // The Senate and people, a few letters of the victory and no victor.
+  archCut(R, 255, 42, ['111.111.010.110', '100.101.101.101', '111.111.101.110', '001.100.111.101', '111.100.011.101']);
+  archCut(R, 290, 42, ['101.111.111.111.010', '101.010.100.010.101', '101.010.100.010.101', '101.010.100.010.001', '010.111.111.010.010']);
+  for (let i = 0; i < 23; i++) {
+    const x = 254 + 4 * i, k = Math.floor(wildHash(i, 0, 2802) * 7);
+    if (i > 1 && i < 21 && k > 1) { R(x, 49, 1, 3, low); R(x, 49 + k % 3, 3, 1, low); }
+    if (((i > 4 && i < 8) || i > 14) && k < 4) { R(x, 42 + k, 1, 4 - k, low); R(x, 42 + k, 3, 1, low); }
+  }
+  for (let i = 0; i < 32; i++) {
+    const x = (i % 2 ? 307 : 269) + i * 7 % (i % 2 ? 38 : 20);
+    R(x, 42 + i * 3 % 11, 2 + i % 3, 1, i % 3 ? mid : face);
+  }
+  for (let i = 0; i < 9; i++) {
+    const w = 6 - Math.floor(i / 3);
+    R(300 - w, 57 + i, w * 2, 1, low); R(301 - w, 57 + i, w * 2 - 2, 1, face);
+  }
+  R(296, 65, 8, 1, deep); R(297, 66, 6, 1, low); R(297, 58, 6, 2, edge); R(299, 60, 2, 4, '#b18049');
+  archTrophy(R, sun);
+}
+
+function archDig(E, hole) {
+  const R = E.R;
+  function slab(x, y, w) {
+    R(x, y, w, 4, '#77604b'); R(x, y, w - 1, 3, '#c7ae88');
+    R(x + 1, y, w - 2, 1, '#e9d7ab'); R(x + w - 2, y + 2, 2, 1, '#9f8668');
+  }
+  if (hole) {
+    E.shut(291, 166, 322, 175);
+    E.bare(() => {
+      landBlob(R, 306, 170, 16, 5, '#8c5c3b'); landBlob(R, 306, 170, 14, 4, '#503228');
+      landBlob(R, 306, 171, 12, 3, '#271b18');
+      for (let i = 0; i < 7; i++) R(294 + 3 * i, 166, 2, 1 + i % 3, '#67402a');
+      slab(280, 165, 12); slab(283, 169, 10); slab(290, 173, 9);
+    });
+    E.stands(174);
+    landBlob(R, 330, 170, 12, 4, '#744227');
+    for (const [x, y, w] of [[325, 168, 6], [334, 169, 7], [330, 166, 7]]) {
+      landBlob(R, x, y, w, 4, '#915432'); landBlob(R, x - 1, y - 1, w - 1, 3, '#aa6d43');
+      R(x - 3, y - 3, 3, 1, '#d19762'); R(x + 1, y, 2, 1, '#774631');
+    }
+    E.stands();
+  } else E.bare(() => {
+    landBlob(R, 303, 170, 16, 5, '#935b36');
+    for (let i = 0; i < 26; i++) R(287 + i * 5 % 31, 165 + i * 7 % 11, 2, 1, i % 3 ? '#b47949' : '#774831');
+    slab(290, 168, 10); slab(301, 166, 12); slab(303, 171, 10);
+  });
+}
+
+// The palm here is the one held up at the rail of the old arena.
+function archFind(R) {
+  // It leans away from the last man watching the dig, so he
+  // does not stand between the whole prize and the road.
+  oldPalm((x, y, w, h, c) => {
+    for (let i = 0; i < h; i++) R(x + Math.max(0, Math.round((168 - y - i) / 2)), y + i, w, 1, c);
+  }, 350, 170);
+  landBlob(R, 343, 167, 5, 5, '#452b20'); R(339, 164, 7, 6, '#794426');
+  R(341, 162, 4, 6, '#a16037'); R(340, 160, 6, 2, '#6e3c22'); R(340, 162, 6, 1, '#d5a35f');
+  for (const [x, y] of [[344, 168], [346, 170], [341, 171], [344, 172], [347, 167]]) {
+    R(x, y, 3, 2, '#7e8490'); R(x, y, 2, 1, '#fffdf1');
+  }
+}
+
 PLACE_SCENES.land_arch = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = archFacts(), SE = E.season, sun = sceneSun, night = sky.night;
-  const stone = '#d8d2c0', stoneL = '#f0e8d6', stoneD = '#b5aa94', stoneDD = '#8f8876', grass = ['#7fa24a', '#8c9a46', '#8d8644', '#7d7c58'][SE], grassD = shade(grass, 0.8), grassL = shade(grass, 1.16), road = '#b8ab8a', roadD = '#9c8f70';
+  const stone = '#d8d2c0', stoneL = '#f0e8d6', stoneD = '#b5aa94', stoneDD = '#8f8876', grass = ['#7fa24a', '#8c9a46', '#8d8644', '#7d7c58'][SE], grassD = shade(grass, 0.8), grassL = shade(grass, 1.16);
   const { scn, me, nearTo } = landHere(ARCH.name);
   const pe = G.pendingEvent, staged = !!pe && !!scn && landShows(pe);
   if (scn) { if (staged) scn.hole = true; if (scn.usedWas === false && f.used) { scn.readT = T; scn.readEnd = undefined; }
@@ -4482,16 +4759,8 @@ PLACE_SCENES.land_arch = { wild: true, draw(E) {
   if (scn) scn.usedWas = !!f.used;
   const hole = !!(scn && scn.hole), digging = hole && (staged || !!(scn && scn.told)), found = hole && !!(scn && scn.told);
   // ---- the fields, the hedge, and the town at the end of the road ----
-  R(0, 122, 590, 68, grass);
-  for (let i = 0, x = 0; x < 590; i++) { const w = 46 + (i * 37) % 50; R(x, 122, w, 9, [['#9cae52', '#b9a94e', '#a08a4a', '#8a8062'], ['#6f9440', '#d2b95a', '#7a6a44', '#75705a'], ['#8a6a48', '#8a9a46', '#8a6a48', '#6e6654']][i % 3][SE]); R(x, 122, 1, 9, 'rgba(40,30,10,.18)'); x += w; }
-  for (let x = 0; x < 590; x += 3) { const h = wildHash(x, 2, 2801); R(x, 119 - Math.round(h * 3), 3, 4 + Math.round(h * 3), SE === 3 ? '#5a5a48' : SE === 2 ? '#6a6a34' : '#4a6a36'); }
-  R(262, 108, 76, 13, '#d8c9a8'); R(262, 108, 76, 1, '#efe4c8'); for (let q = 0; q < 76; q += 5) R(262 + q, 106, 3, 2, '#d8c9a8'); R(295, 111, 10, 10, '#3a2a1c'); R(292, 104, 16, 5, '#cbbd9c'); for (const [rx, rw] of [[268, 12], [314, 14]]) { R(rx, 102, rw, 4, '#b5522e'); R(rx, 102, rw, 1, '#d87650'); }
-  for (const [px, py, r] of [[118, 92, 20], [494, 86, 24], [548, 98, 16]]) { const dk = '#2a4630', md = SE === 3 ? '#3f5a3a' : '#35543a', lt = '#527a56';      // umbrella pines: the bare trunk, its forks, and the flat head in rounds
-    R(px - 1, py, 3, 122 - py, '#4a3a26'); R(sun > 0 ? px - 1 : px + 1, py, 1, 122 - py, '#6a543a'); landLimb(R, px, py + 10, px - Math.round(r * 0.5), py + 1, 2, 1, '#4a3a26', 0, 0); landLimb(R, px, py + 8, px + Math.round(r * 0.55), py, 2, 1, '#4a3a26', 0, 0);
-    landBlob(R, px, py, r, Math.round(r * 0.3), dk); for (const [ox, k] of [[-0.5, 0.6], [0.45, 0.66], [0, 0.72]]) { landBlob(R, px + Math.round(ox * r), py - 3, Math.round(r * k), Math.round(r * 0.3), md); landBlob(R, px + Math.round(ox * r) - sun * 3, py - 6, Math.round(r * k * 0.6), Math.max(2, Math.round(r * 0.13)), lt); } }
+  E.bare(() => landKept(E, 'arch-fields|' + SE + '|' + sun, 60, 130, put => archFields(put, SE, sun, grass)));
   landLea(E, 132, 190, { seed: 51, flowers: false });
-  E.bare(() => { for (let y = 122; y < 190; y++) { const k = (y - 122) / 68, w = 3 + k * 52; R(300 - w, y, w * 2, 1, y % 6 === 0 ? roadD : road); if (y % 6 === 0) for (let q = -w; q < w; q += 10 + k * 14) R(300 + q + (y % 12 ? 3 : 0), y + 1, 1, 5, 'rgba(60,50,30,.18)'); }      // the road, paved, and worn in two ruts
-    for (let y = 126; y < 190; y++) { const k = (y - 122) / 68, w = 3 + k * 52; R(300 - w * 0.5, y, 2, 1, 'rgba(60,50,30,.16)'); R(300 + w * 0.5, y, 2, 1, 'rgba(60,50,30,.16)'); } });
   for (let i = 0; i < 220; i++) { const gx = (i * 97 + 13) % 588, gy = 134 + Math.round(wildHash(i, 8, 55) * 54), k = (gy - 122) / 68; if (Math.abs(gx - 300) < 6 + k * 54) continue; R(gx, gy - 1, 1, 2 + (i % 7 === 0 ? 1 : 0), i % 3 ? grassD : grassL); }
   if (SE === 0) for (let i = 0; i < 50; i++) { const gx = (i * 131 + 40) % 586, gy = 138 + Math.round(wildHash(i, 7, 50) * 49); if (Math.abs(gx - 300) > 70) R(gx, gy, 1, 1, i % 3 ? '#f4f0e0' : '#f2e08a'); }
   landAir(E, 122);
@@ -4502,39 +4771,50 @@ PLACE_SCENES.land_arch = { wild: true, draw(E) {
   // ---- the arch ----
   // (each pier stands at its foot and goes back to the top of the ground: the way between them, under the arch, is open, and whoever goes through it is behind what is over him)
   E.shade(233, 160, 42); E.shade(325, 160, 42); landCast(E, 236, 160, 36, 124); landCast(E, 328, 160, 36, 124);
-  for (const px of [236, 328]) { E.stands(160, { deep: 14 }); R(px, 86, 36, 74, stone); R(px, 86, 2, 74, stoneL); R(sun > 0 ? px + 30 : px + 2, 86, 6, 74, stoneD); for (let y = 95; y < 160; y += 9) R(px, y, 36, 1, 'rgba(60,50,30,.16)'); R(px - 3, 152, 42, 8, stoneD); R(px - 3, 152, 42, 1, stoneL); R(px - 3, 159, 42, 1, stoneDD); R(px - 2, 84, 40, 3, stoneL); R(px - 2, 87, 40, 1, stoneDD);
-    for (let i = 0; i < 16; i++) { const nx = px + 4 + (i * 7) % 26, ny = 106 + (i * 11) % 42; R(nx, ny, 3 + (i % 4), 1, '#8a8270'); if (i % 3 === 0) R(nx + 1, ny + 2, 3, 1, '#8a8270'); } }      // the names
-  for (let y = 58; y < 86; y++) { const w = Math.round(Math.sqrt(Math.max(0, 28 * 28 - (86 - y) * (86 - y)))); R(236, y, 64 - w, 1, stone); R(300 + w, y, 64 - w, 1, stone); R(300 - w - 2, y, 2, 1, stoneDD); R(300 + w, y, 2, 1, stoneL); R(236, y, 2, 1, stoneL); R(sun > 0 ? 358 : 238, y, 6, 1, stoneD); }
-  R(296, 55, 8, 8, stoneL); R(296, 62, 8, 1, stoneDD);                                                                                                                         // the keystone
-  R(232, 36, 136, 22, stone); R(232, 36, 2, 22, stoneL); R(sun > 0 ? 360 : 234, 36, 8, 22, stoneD); R(228, 56, 144, 3, stoneL); R(228, 59, 144, 1, stoneDD); R(228, 33, 144, 3, stoneL); R(228, 36, 144, 1, stoneDD);
-  R(252, 40, 96, 13, '#cfc8b4'); R(252, 40, 96, 1, stoneDD); for (let r = 0; r < 2; r++) for (let q = 0; q < 22; q++) if (wildHash(q, r, 2802) > 0.42) R(256 + q * 4, 43 + r * 5, 2, 3, '#8a8270');      // what is left of the inscription
-  for (let i = 0; i < 24; i++) R(236 + (i * 23) % 130, 40 + (i * 31) % 116, 3 + (i % 3), 1, i % 2 ? 'rgba(120,110,86,.25)' : 'rgba(255,252,240,.3)');
-  for (const [wx2, wy] of [[240, 152], [268, 152], [330, 152], [362, 152], [234, 36], [366, 58]]) { R(wx2, wy - 3, 1, 4, SE === 3 ? '#7a745a' : '#5f7f3f'); R(wx2 + 1, wy - 2, 1, 3, SE === 3 ? '#8a846a' : '#7a9a4b'); }
-  R(299, 10, 2, 24, '#7a8a5a'); R(289, 17, 22, 2, '#7a8a5a'); landBlob(R, 300, 10, 4, 4, '#b98a34'); R(297, 7, 6, 1, '#dcae48'); R(287, 19, 7, 9, '#b98a34'); R(306, 19, 7, 9, '#b98a34'); R(288, 20, 2, 7, '#dcae48'); R(296, 20, 8, 10, '#a87a2c'); for (const [gx, gy] of [[290, 24], [308, 22], [298, 26], [301, 12]]) R(gx, gy, 2, 3, '#6a9a7a');      // the trophy, gone green in streaks
-  E.stands();
+  for (const x of [254, 346]) {
+    E.stands(160, { deep: 14 });
+    archPier(R, x, sun, x === 254 && f.asked);
+    E.stands();
+  }
+  const creeper = ['#56813f', '#657f37', '#a26035', '#796a4a'][SE];
+  landKept(E, 'arch-vault|' + SE + '|' + sun, 0, 85, put => {
+    archVault(put, sun);
+    oldIvy(put, 238, 34, 14, creeper); oldIvy(put, 360, 58, 13, creeper);
+  });
+  for (const x of [237, 268, 332, 363]) {
+    R(x, 150, 1, 4, creeper); R(x + 1, 152, 2, 2, grassL);
+  }
   // crows on it: off when anybody comes under the arch
   if (night < 0.5 && wx.rain < 0.5) landFaint(E, landBy(night, 0.5), () => { { const V = scn ? (scn.crows || (scn.crows = { up: false, t: -99, last: -99 })) : { up: false, t: -99, last: -99 }, by = nearTo(300, 172, 56) || digging;
     if (scn) { if (by) { V.last = T; if (!V.up) { V.up = true; V.t = T; } } else if (V.up && T - V.last > 5) { V.up = false; V.t = T; } }
     const k = clamp((T - V.t) / 1.3, 0, 1), a = V.up ? k : 1 - k;
-    [[250, 32, 118, 86], [346, 32, 494, 78]].forEach(([sx, sy, tx, ty], i) => { const fly = a > 0 && a < 1, x = Math.round(sx + (tx - sx) * a + (fly ? Math.sin(a * 6 + i) * 10 : 0)), y = Math.round(sy + (ty - sy) * a - (fly ? Math.sin(a * Math.PI) * 18 : 0)), wg = Math.sin(T * 14 + i) > 0 ? 1 : 0;
-      if (fly) { R(x, y, 4, 2, '#1c1c22'); R(x - 4, y - wg, 4, 1, '#2a2a33'); R(x + 4, y - wg, 4, 1, '#2a2a33'); } else { R(x - 2, y - 4, 5, 3, '#1c1c22'); R(x + (i ? -4 : 3), y - 6, 3, 3, '#1c1c22'); R(x + (i ? -5 : 6), y - 5, 1, 1, '#5a5a5a'); R(x + (i ? 3 : -4), y - 3, 3, 1, '#1c1c22'); } }); } });
+    [[250, 32, 118, 80], [346, 32, 494, 74]].forEach(([sx, sy, tx, ty], i) => { const fly = a > 0 && a < 1, x = Math.round(sx + (tx - sx) * a + (fly ? Math.sin(a * 6 + i) * 10 : 0)), y = Math.round(sy + (ty - sy) * a - (fly ? Math.sin(a * Math.PI) * 18 : 0)), d = i ? -1 : 1;
+      if (fly) {
+        const rise = Math.round(4 * Math.sin(T * 14 + i));
+        R(x - 3, y, 7, 2, '#1c1c22'); R(x - 4 * d, y - 1, 2, 2, '#1c1c22');
+        for (const side of [-1, 1]) landLimb(R, x, y, x + side * 6, y - rise, 3, 1, '#292733');
+      } else {
+        R(x - 1, y - 1, 3, 2, '#42352e'); R(x - 3, y - 4, 6, 4, '#1c1c22');
+        R(x + d * 3 - 2, y - 6, 4, 4, '#1c1c22'); R(x + d * 5 - 1, y - 5, 3, 1, '#49392a');
+        R(x - 2 - d, y - 4, 4, 1, '#535467'); R(x - d * 4 - 1, y - 3, 3, 2, '#292733');
+      }
+    }); } });
   for (const lx of [214, 386]) { E.stands(169); R(lx - 3, 168, 8, 2, 'rgba(0,0,0,.2)'); R(lx, 142, 2, 27, '#5a4326'); R(lx, 142, 1, 27, '#7a5a34'); R(lx - 2, 139, 6, 3, '#3a2a1c'); E.lamp(lx + 1, 138, 169); E.stands(); }      // the two lamps, lit for whoever is late on the road
   // the place to dig: nothing to see until it is dug; open, with what came out of it; and put back, not quite as it was
   // (the hole is shut ground, and what was thrown out of it stands beside it; the stones lifted, and the earth when it is put back, lie flat)
-  if (hole) { E.shut(291, 166, 322, 175); E.bare(() => { landBlob(R, 306, 170, 15, 4, '#2a1e14'); landBlob(R, 306, 171, 11, 2, '#17100a'); }); E.stands(174); landBlob(R, 330, 170, 12, 4, '#8a6a48'); landBlob(R, 328, 168, 7, 2, '#a8845c'); E.stands(); E.bare(() => { R(286, 166, 9, 3, roadD); R(284, 170, 8, 3, road); }); }
-  else if (f.dug) E.bare(() => { landBlob(R, 302, 170, 13, 3, '#9a7e58'); R(292, 168, 9, 3, roadD); R(304, 171, 9, 3, road); R(299, 166, 7, 2, roadD); });
+  if (hole || f.dug) archDig(E, hole);
   // ---- whoever is here ----
   const people = [];
   people.push([174, () => { const x = 400, y = 174; landSitter(R, x, y, -1, { tunic: '#8a4a3a', skin: '#c9966c', hair: '#3a2a1c', turn: !!me && me.x > x + 8 && nearTo(x, y, 120) }); R(x + 8, 136, 1, 38, '#6b4f2c'); R(x - 14, 172, 5, 2, '#6b4526'); R(x - 14, 169, 3, 3, '#6b4526'); if (nearTo(x, y, 60)) { const wv = Math.sin(T * 4) > 0 ? 1 : 0; R(x - 7, 152 - wv, 2, 5, '#c9966c'); } }]);      // the traveller: his boots off, his staff against the pier, and a hand up to whoever passes
-  if (found) people.push([173, () => { R(338, 164, 10, 7, '#6b4526'); R(338, 164, 10, 1, '#8a6a3a'); R(341, 162, 4, 2, '#6b4526'); R(350, 158, 2, 13, '#c9a21e'); for (let q = 0; q < 4; q++) { R(347 - q, 156 - q * 2, 3, 2, '#e8c040'); R(352 + q, 156 - q * 2, 3, 2, '#e8c040'); } R(344, 170, 3, 2, '#e8e2d8'); R(348, 171, 2, 1, '#e8e2d8'); }]);      // an old leather bag, a palm of gilded bronze, and silver
+  if (found) people.push([173, () => archFind(R)]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => landBand(E, [[486, 178], [510, 184], [534, 176]])]);      // men standing across the road, who are not travellers
     else people.push([180, () => { E.bare(() => landBlob(R, 210, 178, 9, 2, '#8a6a48')); R(207, 158, 1, 20, '#7a5a2a'); R(205, 156, 5, 2, '#7a5a2a'); R(205, 174, 5, 5, '#8d9094'); }]);      // somewhere else to dig, and a spade left in it
   }
   people.push(...landParty(E, { from: 0, graze: true, mule: [56, 174], lanista: [150, 182],
-    pose: (x, y, d, look) => { const di = ARCH_DIG.findIndex(p => p[0] === x && p[1] === y);
+    pose: (x, y, d, look) => { const at = p => Math.abs(p[0] - x) <= 3 && Math.abs(p[1] - y) <= 3, di = ARCH_DIG.findIndex(at);
       if (digging && di >= 0 && di < 2 && !found) { const dn = Math.sin(T * 5 + di * Math.PI) > 0; E.P(x, y, d, Object.assign(landSpade(dn), look)); if (dn) R(x + (d > 0 ? 10 : -11), y - 8, 2, 2, '#8a6a48'); return; }      // two of them with spades
-      E.P(x, y, d, Object.assign(!digging && ARCH_READ.findIndex(p => p[0] === x && p[1] === y) % 3 === 0 ? { hand: [7, -31 + Math.round(Math.sin(T * 1.5 + x) * 3)] } : {}, look)); },      // (one of them follows a name with his finger)
+      E.P(x, y, d, Object.assign(!digging && ARCH_READ.findIndex(at) % 3 === 0 ? { hand: [7, -31 + Math.round(Math.sin(T * 1.5 + x) * 3)] } : {}, look)); },      // (one of them follows a name with his finger)
     at: [[128, 180], [110, 187], [92, 181], [74, 188], [138, 189], [56, 184], [118, 173], [40, 188]], rest: null }));
   E.byDepth(people);
   landShown(E, ARCH.name, f);
