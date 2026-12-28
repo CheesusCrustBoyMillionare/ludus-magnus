@@ -3900,7 +3900,7 @@ function landSpar(E, x, y, d, look, ph) {
 }
 
 // =====================================================================================================
-// THE OLD OLD_ARENA
+// THE OLD ARENA
 // In the Long Meadows: a ring of broken seats round a floor of sand, where there have been no games for forty years.
 // It is seen from the sand, straight on to its north side: the seats, the editor's box in the middle of them, and a gate
 // either side. Old Hirpus sweeps the sand every morning as if there were games
@@ -3958,10 +3958,413 @@ LAND_SCENES[OLD_ARENA.name] = { key: 'land_arena_old', facts: arenaFacts,
     out.push(landWayOut());
     return out;
   } };
+
+// The higher rows turn up at either end of the picture. The ground under
+// the wall and the third row, where the goat stands, stay level.
+function oldRow(x, y) {
+  return y - Math.round(Math.max(0, 111 - y) * 0.17 * ((x - 295) / 295) ** 2);
+}
+
+// The gallery has the sky right through it. Where the ring fell, keep the
+// last spring of the arch on the side that still has a pier under it.
+function oldGallery(R, sun, green) {
+  for (let x = 0; x < 590; x += 2) {
+    if (ARENA_TOP[x >> 1] !== ARENA_RIM) continue;
+    const y = oldRow(x, ARENA_RIM), foot = oldRow(x, ARENA_ROWS[9]);
+    const a = x % 20, u = Math.abs(a - 10);
+    const stone = u === 6 ? '#b2997d' : '#d5c09c';
+    R(x, y, 2, 2, '#fae7bc'); R(x, y + 2, 2, 1, '#9c4933'); R(x, y + 3, 2, 1, '#753c32');
+    if (u <= 6) {
+      const h = [3, 3, 4, 6][u / 2];
+      R(x, y + 4, 2, h, stone); R(x, y + 3 + h, 2, 1, '#8e735e');
+      if (u === 6 && a === (sun > 0 ? 4 : 16)) R(x, y + 4 + h, 1, foot - y - 8 - h, '#786052');
+      if (!u) R(x, y + 4, 2, 4, '#f6dfac');
+    } else {
+      R(x, y + 4, 2, foot - y - 4, a === (sun > 0 ? 2 : 18) ? '#947965' : '#ceb38e');
+      if (u === 10) R(x, y + 8, 1, foot - y - 9, '#f4dfb9');
+      R(x, y + 9, 2, 1, '#f7ded0'); R(x, y + 10, 2, 1, '#a28161');
+    }
+    R(x, foot - 4, 2, 4, '#aa8d76'); R(x, foot - 4, 2, 1, '#f3dfb7');
+    if (a % 8 === 0) R(x, foot - 3, 1, 2, '#826952');
+    if (x % 40 === 0) {
+      const h = wildHash(x, 15, 2717) < 0.35 ? 4 : 10;
+      R(x, y - h, 2, h, '#66493b'); R(x, y - h + 1, 1, h - 1, '#ac7b53');
+      R(x - 1, y - 2, 4, 2, '#8d7459');
+    }
+    if (green && wildHash(x, 5, 2704) > 0.89) {
+      R(x, y - 1, 3, 2, green); R(x + 1, y - 3, 1, 3, green);
+    }
+  }
+}
+
+// On a broken seat the shadow under the tread has gone with the tread.
+// The stairs spread apart as they come down towards the sand.
+function oldSeats(R, sun, green) {
+  const stairs = [22, 150, 232, 362, 452, 568];
+  for (let x = 0; x < 590; x += 2) {
+    const cut = ARENA_TOP[x >> 1], top = oldRow(x, cut);
+    for (let i = 0; i < 9; i++) {
+      const row = ARENA_ROWS[i + 1];
+      if (row < cut) continue;
+      const y = oldRow(x, row), h = oldRow(x, ARENA_ROWS[i]) - y;
+      const step = stairs.some(s => Math.abs(s + Math.round((s - 295) * (4 - i) / 125) - x) < 4);
+      if (step && i !== 4) {
+        R(x, y, 2, h, '#c6b191');
+        for (let j = 0; j < h; j += 3) {
+          R(x, y + j, 2, 1, '#f3e2bc');
+          if (j + 2 < h) R(x, y + j + 2, 2, 1, '#9d836b');
+        }
+        continue;
+      }
+      const m = x + 6 * i, n = m >> 4, chip = wildHash(n, i, 2721), lost = chip > 0.89 && i !== 4;
+      const face = chip < 0.33 ? '#b7a089' : chip < 0.63 ? '#c1ae90' : '#ad957e';
+      const tread = i === 3 ? 3 : i > 5 ? 1 : 2;
+      R(x, y, 2, h, lost ? '#8a7767' : face);
+      R(x, y, 2, tread, lost ? '#9c896e' : chip < 0.5 ? '#eddcb7' : '#ddc49f');
+      R(x, y + h - 1, 2, 1, '#89715f');
+      if (i === 4) {
+        R(x, y, 2, 3, '#907969'); R(x, y, 2, 1, '#664f44'); R(x, y + 3, 2, 1, '#e7d3ae');
+      } else if (m % 16 === 0) {
+        R(x, y + 1, 1, h - 1, '#766253'); R(x + 1, y + 1, 1, 2, '#e0c699');
+      }
+      if (chip < 0.21 && m % 8 === 4) R(x, y + tread, 2, 1, '#a28366');
+      if (lost && (m >> 1) % 3) R(x, y + h - 3, 2, 2, '#c4b298');
+      if (green && wildHash(x, i, 2716) > (lost ? 0.77 : 0.984)) {
+        R(x - 1, y - 1, 3, 2, green); R(x, y - 3, 1, 2, green);
+      }
+    }
+    if (cut === ARENA_RIM) continue;
+    const h = Math.round(wildHash(x, 4, 2722) * 4);
+    R(x, top - h, 2, h + 2, '#ab9578'); R(x, top - h, 2, 1, '#e2cfab');
+    const next = ARENA_TOP[(x >> 1) + sun];
+    if (next && next < cut) R(x, top - h, 1, h + 3, '#816552');
+    if (green && wildHash(x, 8, 2715) > 0.54) {
+      R(x, top - h - 2, 2, 3, green); R(x + 1, top - h - 3, 1, 1, '#b4ae5f');
+    }
+  }
+  for (const x of [116, 176, 482]) {
+    const y = oldRow(x, 88);
+    R(x - 2, y + 2, 12, 8, '#776151'); R(x, y, 8, 10, '#594738');
+    R(x, y + 2, 8, 8, '#372f2c'); R(x + 1, y + 1, 6, 2, '#372f2c');
+    R(x - 1, y + 8, 9, 1, '#897161');
+  }
+  for (const [start, y0, k] of [[162, 68, 1], [506, 68, 2], [208, 97, 3]]) {
+    let x = start;
+    for (let y = y0; y < 126; y += 2) {
+      const d = Math.round(wildHash(y, k, 2728) * 2) - 1;
+      R(x - 1, y, 1, 2, '#d5bd96'); R(x, y, 1, 2, '#685147');
+      if (d) R(x + d, y + 1, 1, 1, '#685147');
+      x += d;
+    }
+  }
+}
+
+// What is left of the ring wall. The red panels are worn through to the
+// plaster. Some of the little doors still have their bars.
+function oldPodium(R, green) {
+  const y = ARENA_ROWS[0];
+  R(0, y, 590, 14, '#bea485'); R(0, y, 590, 2, '#f1ddb2');
+  R(0, y + 2, 590, 1, '#7f6351'); R(0, y + 12, 590, 2, '#816552');
+  for (let i = 0; i <= 21; i++) {
+    const x = i * 28, worn = wildHash(i, 11, 2714);
+    R(x, y, 1, 12, '#a48b6c'); R(x + 1, y + 4, 26, 7, worn > 0.4 ? '#ab5d42' : '#bb805e');
+    R(x + 1, y + 5, 26, 1, '#d09060'); R(x + 1, y + 10, 26, 1, '#914c3b');
+    for (let j = 0; j < 5; j++) {
+      const a = x + 2 + Math.floor(wildHash(i, j, 2746) * 19), b = y + 4 + j;
+      R(a, b, 3 + j, 2, '#c2aa8a'); R(a - 1, b, 2, 1, '#d4bd9a');
+    }
+    if (green && worn < 0.47) {
+      R(x + 3, y + 9, 1, 5, green); R(x + 1, y + 11, 4, 3, green);
+    }
+  }
+  for (const x of [120, 176, 232, 350, 408, 462]) {
+    R(x - 2, 129, 12, 11, '#897057'); R(x - 2, 129, 12, 1, '#f4d6a5'); R(x, 131, 8, 9, '#352c28');
+    for (let i = 1; i < 8; i += 3) {
+      const h = x === 408 && i === 4 ? 4 : 9;
+      R(x + i, 131, 1, h, '#806450'); R(x + i, 132, 1, 1, '#ca9665');
+    }
+  }
+}
+
+// Two ends of a fallen arch frame the fig. The ivy hangs from the
+// spring of the arch and the roots of the tree follow the joints in the seats.
+function oldPier(R, x, y, d, sun, green) {
+  const foot = oldRow(x, ARENA_TOP[x >> 1]);
+  const put = (a, b, w, h, c) => R(x + (d > 0 ? a : 8 - a - w), b, w, h, c);
+  for (let b = y; b < foot; b += 6) {
+    const h = Math.min(6, foot - b);
+    R(x - 1, b, 10, h, '#91745e'); R(x, b, 8, h, '#c7ac87');
+    R(sun > 0 ? x : x + 6, b, 2, h, '#f2ddad');
+    R(x, b + h - 1, 8, 1, '#9c8164'); R(x + ((b - y) % 12 ? 2 : 6), b, 1, 1, '#976e51');
+  }
+  R(x - 3, foot - 4, 14, 4, '#947760'); R(x - 3, foot - 5, 14, 2, '#e0cca4');
+  put(0, y - 2, 5, 3, '#d9c295'); put(3, y - 3, 3, 1, '#eee0b6');
+  for (let i = 0; i < 4; i++) {
+    const bottom = y + 14 - [0, 6, 10, 12][i], x0 = 6 + 4 * i;
+    put(x0, bottom - 7, 5, 7, '#99795b'); put(x0, bottom - 6, 4, 5, '#d2b58c');
+    put(x0, bottom - 6, 4, 1, '#eed6a8'); put(x0 + 2, bottom - 2, 2, 1, '#b29774');
+  }
+  put(-2, y + 12, 15, 4, '#8c6850'); put(-2, y + 12, 15, 2, '#f2dbaf');
+  put(-2, y + 17, 12, 2, '#a65237'); put(-2, y + 19, 12, 1, '#e1bf80');
+  if (green) oldIvy(R, x + (d > 0 ? 7 : 0), y + 12, 14, green);
+}
+
+function oldIvy(R, x, y, h, green) {
+  const deep = shade(green, 0.59), light = shade(green, 1.18);
+  for (let i = -4; i <= 4; i++) {
+    const a = x + i * 2, rise = Math.round(3 * wildHash(a, 2, 2757));
+    const n = 2 + Math.round(h * wildHash(a, y, 2717) ** 2);
+    R(a, y - rise, 1, n + rise, deep);
+    for (let j = -rise; j < n; j += 3) {
+      const dx = wildHash(a, j, 2718) > 0.5 ? -1 : 0;
+      R(a + dx, y + j, 2, 3, j > 5 ? deep : green);
+      R(a + dx - 1, y + j, 2, 1, j < 1 ? light : green);
+    }
+  }
+}
+
+function oldFig(R, season, sun) {
+  const x = 420, y = ARENA_ROWS[2], bark = '#715039', dark = '#49352e', lit = '#a57d54';
+  landBlob(R, x, y, 25, 2, 'rgba(48,31,19,.32)');
+  for (const [a, b, w, h, n] of [[-15, 3, 0, -3, 3], [17, 2, 0, -3, 3], [-5, 8, 0, -3, 2],
+    [0, 0, 4, -14, 8], [4, -13, -2, -30, 6], [2, -16, 17, -23, 5], [16, -22, 24, -35, 3],
+    [16, -22, 29, -25, 2], [1, -20, -16, -22, 4], [-13, -22, -23, -34, 3], [-14, -22, -13, -31, 2],
+    [-1, -28, 6, -42, 3], [-2, -29, -10, -41, 2], [18, -23, 13, -35, 2]]) {
+    landLimb(R, x + a, y + b, x + w, y + h, n, Math.max(1, n - 2), bark, dark, lit);
+  }
+  R(x - sun, y - 6, 2, 6, lit); R(x + 2, y - 15, 2, 8, dark);
+  if (season === 3) {
+    for (const [a, b, d] of [[-23, -34, -1], [-13, -31, 1], [-10, -41, -1], [6, -42, 1], [13, -35, -1], [24, -35, 1]]) {
+      landLimb(R, x + a, y + b, x + a + d * 4, y + b - 5, 1, 1, bark);
+      R(x + a, y + b - 4, 1, 4, dark); R(x + a - 1, y + b - 5, 2, 1, bark);
+    }
+    return;
+  }
+  const tones = [['#35462e', '#496637', '#749444', '#a5b85a'], ['#2e412c', '#405f32', '#628337', '#8c9d43'], ['#62412c', '#926035', '#bc8738', '#dcb455']][season];
+  const fruit = season === 1 || season === 2;
+  for (const [a, b, r] of [[-20, -32, 10], [13, -34, 13], [-8, -39, 12], [3, -43, 12], [23, -29, 8], [-14, -29, 11], [2, -31, 9]]) {
+    const cx = x + a, cy = y + b;
+    landBlob(R, cx, cy, r + 1, 8, tones[0]); landBlob(R, cx - sun, cy - 2, r, 7, tones[1]);
+    landBlob(R, cx - sun * 2, cy - 5, r - 1, 5, tones[2]);
+    for (let i = 0; i < 16; i++) {
+      const dx = Math.round((wildHash(a, i, 2730) * 2 - 1) * r), dy = i % 5 * 3 - 9;
+      R(cx + dx, cy + dy, 3, 2, tones[dy < 0 ? 3 : 2]); R(cx + dx - 1, cy + dy + 1, 2, 2, tones[dy < 0 ? 2 : 1]);
+    }
+    if (fruit) {
+      R(cx, cy + 5, 2, 3, '#502b3d'); R(cx, cy + 6, 1, 1, '#ca8380');
+      R(cx - 4, cy + 4, 2, 2, '#7a3b49');
+    }
+  }
+}
+
+// An arch of dressed stone with the last of the red plaster above it.
+// The grate on the east side stopped halfway down.
+function oldGate(R, x, sun, green) {
+  const east = x > 295, bottom = ARENA_FOOT, deep = '#30272a', red = '#a34732';
+  const arch = dx => 121 - Math.round(Math.sqrt(Math.max(0, 16 ** 2 - dx ** 2)));
+  R(x - 25, 97, 50, 43, '#99755c'); R(x - 24, 97, 48, 41, '#cfaf84');
+  R(x - 22, 99, 44, 21, red); R(x - 22, 100, 44, 1, '#df9b57');
+  for (let i = -20; i <= 20; i += 2) {
+    const y = arch(i * 0.75) - 5;
+    R(x + i, y, 2, 119 - y, i % 8 ? '#debf91' : '#c29c72');
+  }
+  for (let i = -16; i < 16; i++) {
+    const y = arch(i + 0.5);
+    R(x + i, y - 4, 1, 5, '#ead3a7'); R(x + i, y - 1, 1, 2, '#866448');
+    if (i % 4 === 0) R(x + i, y - 4, 1, 4, '#b28d67');
+    R(x + i, y, 1, bottom - y, '#614538');
+    R(x + i, y + 2, 1, bottom - y - 2, i * sun < -10 ? '#886148' : '#493430');
+    if (Math.abs(i) < 12) R(x + i, y + 5, 1, bottom - y - 5, deep);
+  }
+  R(x - 3, 99, 6, 6, '#896348'); R(x - 2, 99, 4, 7, '#f9dfaa'); R(x - 1, 101, 2, 2, '#ba894a');
+  for (const d of [-1, 1]) {
+    const a = x + (d > 0 ? 16 : -24);
+    R(a, 115, 8, 24, '#8b644c');
+    for (let i = 0; i < 4; i++) {
+      R(a, 116 + i * 6, 8, 5, d === sun ? '#c09f79' : '#e5c89b');
+      R(a + (sun > 0 ? 0 : 6), 116 + i * 6, 2, 5, '#f3dcb0');
+    }
+    R(a - 2, 116, 12, 3, '#805944'); R(a - 2, 116, 12, 1, '#f2d5a2');
+    R(a - 2, 136, 12, 4, '#947158'); R(a - 2, 136, 12, 1, '#d1b685');
+    R(a, 104, 7, 1, '#db9450'); R(a + 2, 102, 3, 1, '#eeb665');
+    R(x + 13 * d, 123, 1, 14, '#b58054');
+  }
+  R(x - 27, 94, 54, 4, '#875941'); R(x - 27, 94, 54, 2, '#ecd6a9'); R(x - 24, 92, 48, 2, '#b0936e');
+  R(x - 5, 92, 11, 2, '#79634e'); R(x + 3, 94, 7, 1, '#b9966e');
+  if (green) oldIvy(R, x + (east ? 15 : -16), 94, 12, green);
+  if (east) {
+    for (let i = -12; i <= 12; i += 4) {
+      const y = arch(i), h = 122 - y + (i > 4 ? 2 : 0);
+      R(x + i - 1, y, 2, h, '#50332a'); R(x + i, y, 1, h - 1, '#a06b47');
+      R(x + i, y + h, 1, 1, '#723f2c');
+    }
+    for (const y of [112, 119]) {
+      R(x - 13, y, 26, 2, '#71432b');
+      for (let i = -12; i <= 12; i += 4) R(x + i, y, 1, 1, '#d79757');
+    }
+  } else {
+    R(x - 9, 138, 21, 2, '#5b4839'); R(x - 5, 137, 17, 1, '#816144');
+  }
+}
+
+function oldWreath(R, x, y) {
+  for (const d of [-1, 1]) {
+    for (let j = 0; j < 6; j++) {
+      const dx = [1, 3, 5, 5, 4, 2][j] * d;
+      R(x + dx - 1, y - j * 2, 3, 3, '#603f31');
+      R(x + dx - 1, y - j * 2, 3, 2, '#c68739');
+      R(x + dx - 1, y - j * 2, 2, 1, '#ffda7c');
+    }
+    R(x + d * 2, y + 2, 1, 3, '#dda541');
+  }
+  R(x - 1, y + 1, 3, 2, '#ffce80');
+}
+
+function oldBox(R, sun, green) {
+  const y = ARENA_BOX;
+  // Empty awning sockets, the back door in shadow, two columns with
+  // their lintel and the foot of a third.
+  R(263, y - 31, 64, 31, '#684a3c'); R(263, y - 32, 42, 3, '#947054');
+  for (let j = 0; j < 5; j++) {
+    for (let i = 0; i < 5; i++) {
+      const a = 264 + i * 12 + j % 2 * 2;
+      R(a, y - 30 + j * 6, 11, 5, j % 2 === i % 2 ? '#90715a' : '#82634d');
+    }
+  }
+  R(289, 74, 30, 30, '#533e35'); R(294, 70, 20, 6, '#533e35');
+  R(300, 76, 15, 28, '#30242a'); R(303, 73, 9, 4, '#30242a');
+  R(293, 71, 3, 33, '#bb9164'); R(297, 71, 2, 33, '#7b4e3c');
+  R(259, y - 5, 72, 5, '#9b7759'); R(259, y - 6, 72, 2, '#dec290');
+  for (let x = 261; x < 330; x += 5) R(x, y - 4, 2, 4, '#523d36');
+  for (const [x, h] of [[264, 32], [284, 32], [322, 14]]) {
+    R(x - 1, y - h, 6, h, '#8c6b52'); R(x, y - h, 4, h - 2, '#e0c396');
+    R(sun > 0 ? x : x + 3, y - h, 1, h - 2, '#ffe9b9'); R(x + 2, y - h, 1, h - 2, '#b58f68');
+    R(x - 2, y - 3, 8, 3, '#94765c'); R(x - 2, y - 4, 8, 2, '#f3d5a7');
+    R(x - 2, y - h, 8, 2, '#b59672'); R(x - 1, y - h + 2, 6, 1, '#734c36');
+  }
+  R(259, y - 37, 33, 5, '#b08d64'); R(259, y - 37, 33, 1, '#ffe0a4');
+  R(260, y - 35, 30, 2, '#a24731'); R(290, y - 34, 4, 2, '#936746');
+  R(274, y - 49, 2, 12, '#624637'); R(318, y - 42, 2, 11, '#624637');
+  R(317, y - 32, 4, 2, '#c79d65'); R(273, y - 38, 4, 2, '#c79d65');
+  if (green) oldIvy(R, 265, y - 37, 13, green);
+
+  // A tablet between gilded wreaths and the joints in the marble facing.
+  R(258, y, 74, 36, '#a37f62'); R(260, y + 3, 70, 30, '#d9bb90');
+  R(257, y, 76, 3, '#784c35'); R(257, y, 76, 1, '#ffdfaa');
+  for (const x of [260, 326]) {
+    R(x, y + 3, 4, 28, '#f4d8a8'); R(x + 3, y + 3, 1, 28, '#b18b65');
+    R(x - 2, y + 4, 8, 2, '#a37752'); R(x - 1, y + 28, 7, 2, '#9d7958');
+  }
+  for (const x of [274, 316]) {
+    R(x - 8, y + 5, 16, 23, '#8f472e'); R(x - 7, y + 6, 14, 21, '#a54e36');
+    R(x - 5, y + 26, 8, 2, '#bf7c50'); R(x + 3, y + 23, 4, 4, '#cda983');
+    oldWreath(R, x, y + 20);
+  }
+  R(282, y + 8, 26, 17, '#846244'); R(283, y + 9, 25, 16, '#f4d6a2'); R(283, y + 9, 24, 15, '#cca876');
+  for (let j = 0; j < 3; j++) {
+    for (let i = j; i < 10 - j; i++) {
+      if ((i + j) % 5) R(285 + 2 * i, y + 12 + 4 * j, 1 + (i % 2), 2, '#876547');
+    }
+  }
+  R(257, 135, 76, 5, '#8a674a'); R(257, 135, 76, 1, '#f2d3a2'); R(257, 137, 76, 1, '#c49f75');
+}
+
+
+
+// A pale oval of old sand. The broom follows the curve of the ring.
+// After Hirpus goes, the grass starts at the wall and runs through it.
+function oldSand(R, f, sun, season, green) {
+  const sandC = '#d4b580', sandL = '#ebd09d', sandD = '#bf9f71', FOOT = ARENA_FOOT;
+  R(0, FOOT, 590, 190 - FOOT, '#b99a6a');
+  landBlob(R, 295, 165, 295, 25, '#c5a670');
+  landBlob(R, 295, 165, 273, 24, sandC);
+  landBlob(R, 295, 165, 238, 19, '#dbbf8c');
+  for (let i = 0; i < 110; i++) {
+    const x = 4 + Math.round(582 * wildHash(i, 1, 2770)), y = FOOT + 2 + Math.round(46 * wildHash(i, 2, 2770));
+    R(x, y, 3 + i % 7, 1, i % 2 ? '#cbab7a' : '#dec38f');
+  }
+  if (!f.quiet) {
+    for (const r of [0.42, 0.64, 0.84, 0.93]) {
+      const w = 262 * r;
+      for (let dx = -w; dx < w; dx += 5) {
+        const dy = 23 * r * Math.sqrt(Math.max(0, 1 - (dx / w) ** 2));
+        for (const d of [-1, 1]) {
+          if (wildHash(Math.round(dx), d, 2724) < (r < 0.8 ? 0.6 : 0.15)) continue;
+          const x = Math.round(295 + dx), y = Math.round(165 + dy * d);
+          R(x, y, 6, 1, '#ecd2a0'); R(x + 1, y + 1, 4, 1, '#c6a673');
+        }
+      }
+    }
+  }
+  for (let y = FOOT; y < FOOT + 14; y++) R(0, y, 590, 1, 'rgba(255,246,214,' + ((FOOT + 14 - y) * 0.016).toFixed(3) + ')');      // (paler where it is far, and darker at the foot of the picture)
+  for (let y = 180; y < 190; y++) R(0, y, 590, 1, 'rgba(120,96,52,' + ((y - 179) * 0.012).toFixed(3) + ')');
+  for (let i = 0; i < 260; i++) { const gx = (i * 97 + 13) % 588, gy = FOOT + 3 + Math.round(wildHash(i, 8, 46) * 45); R(gx, gy, 2 + (i % 3) * 2, 1, i % 3 ? sandD : sandL); }
+  for (const px of [151, 441]) { landBlob(R, px, 166, 13, 3, 'rgba(120,96,52,.16)'); R(sun > 0 ? px + 3 : px - 16, 165, 13, 1, 'rgba(60,44,16,.2)'); }      // (the ground worn round the two posts, and the shade of each)
+  R(404, 149, 36, 5, '#7a6646'); R(405, 150, 34, 3, '#a08a60'); for (let q = 1; q < 6; q++) R(405 + q * 6, 150, 1, 3, '#86704c'); R(405, 150, 34, 1, '#b39c70'); R(421, 151, 3, 1, '#4a4038'); R(404, 152, 9, 2, sandC); R(402, 153, 14, 1, sandL); R(432, 149, 8, 1, sandC);      // (the trap the beasts were sent up by, its planks gone grey)
+  for (let i = 0; i < 9; i++) landBlob(R, 30 + Math.round(wildHash(i, 1, 2724) * 530), FOOT + 8 + Math.round(wildHash(i, 2, 2724) * 36), 14 + Math.round(wildHash(i, 3, 2724) * 16), 2, i % 3 ? 'rgba(120,96,52,.1)' : 'rgba(255,246,214,.12)');      // (harder ground and softer, in patches)
+  for (let i = 0; i < 26; i++) { const px = Math.round(wildHash(i, 4, 2725) * 584), py = FOOT + 4 + Math.round(wildHash(i, 5, 2725) * 44); R(px, py, 2, 1, '#a89c80'); R(px, py - 1, 1, 1, '#e4dcc4'); }      // (and pebbles the broom has missed)
+  R(0, FOOT, 590, 1, 'rgba(70,52,24,.32)'); R(0, FOOT + 1, 590, 2, 'rgba(70,52,24,.12)'); R(sun > 0 ? 266 : 254, FOOT, 70, 4, 'rgba(70,52,24,.16)');      // (the wall's own shade at its foot, and the shade of the box)
+  for (const [dx, dw] of [[30, 40], [134, 30], [208, 22], [372, 44], [466, 26], [548, 34]]) { R(dx, FOOT + 1, dw, 1, sandL); R(dx + 4, FOOT + 2, dw - 10, 1, sandL); }      // (and sand drifted up against it)
+  const dark = shade(green, 0.68), light = shade(green, 1.24);
+  for (let i = 0; i < (f.quiet ? 96 : f.held ? 14 : 24); i++) {
+    const x = 10 + Math.round(wildHash(i, 8, 2707) * 566), y = 144 + Math.round(wildHash(i, 9, 2708) * 42);
+    if (!f.quiet && Math.abs(x - 295) < 198 && y > 149 && y < 182) continue;
+    const w = 4 + i % 8;
+    landBlob(R, x, y, w, 2, 'rgba(82,85,32,.24)');
+    for (let j = 0; j < w; j++) {
+      const a = x - w + j * 2, b = y + j % 2, h = 1 + Math.round(wildHash(i, j, 2754) * (f.quiet ? 6 : 3));
+      R(a, b - h, 1, h, dark); R(a + j % 3 - 1, b - h, 1, 2, light); R(a + 1, b - 2, 1, 2, green);
+      if (season < 2 && f.quiet && h >= 5 && j % 4 === 2) R(a, b - h - 1, 2, 2, i % 3 ? '#eee3b7' : '#c44525');
+    }
+  }
+}
+
+// The same gilded palm in Hirpus's hand and in the socket on the rail.
+function oldPalm(P, x, y) {
+  P(x, y - 21, 2, 22, '#b16821'); P(x, y - 22, 1, 21, '#ffdb5d');
+  for (let i = 0; i < 5; i++) {
+    const w = 5 - Math.floor(i / 2), a = y - 8 - i * 3;
+    for (const d of [-1, 1]) {
+      for (let j = 0; j < w; j++) {
+        const b = a - Math.round(j * 0.8);
+        P(x + d * (j + 1), b, 2, 2, '#d89322'); P(x + d * (j + 1), b, 1, 1, '#ffe678');
+      }
+    }
+  }
+  P(x, y - 24, 2, 4, '#fff5ab'); P(x - 1, y - 4, 4, 2, '#ffe188');
+}
+
+// A man can finish his walk within three dots of the place he was sent to.
+// The last two still face each other even if the walk ended a dot short.
+function oldPlace(x, y, last) {
+  return (last ? ARENA_WATCH : ARENA_PAIRS).findIndex(p => Math.abs(p[0] - x) <= 3 && Math.abs(p[1] - y) <= 3);
+}
+
+// Two wooden swords, one coming forward and the other meeting it on
+// the slant. They change places on the next step. At the judgement both
+// men hold their swords up and the rest of the school watches.
+function oldPractice(E, x, y, d, look, i, sparring) {
+  const s = Math.sin(E.T * 5.5 + i % 2 * Math.PI), k = sparring ? Math.abs(s) : 0;
+  const dx = sparring ? Math.round(s * 3) * d : 0, cut = s > 0;
+  const hx = 4 + Math.round((cut ? 5 : 2) * k), hy = -22 - Math.round((cut ? 3 : -2) * k);
+  const tx = 6 + Math.round((cut ? 19 : 8) * k), ty = -37 + Math.round((cut ? 11 : 4) * k);
+  E.P(x + dx, y, d, Object.assign({
+    moving: sparring && k > 0.3, walk: E.T * 10 + i % 2,
+    hand: [hx, hy], held: { to: [tx, ty], c: '#ffda96' },
+    on: P => {
+      if (cut && k > 0.6) {
+        P(hx + 2, hy - 2, 1, 5, '#96623c'); P(hx, hy, 2, 1, '#b68041');
+      } else {
+        P(hx, hy - 1, 5, 1, '#ad7236'); P(hx + 2, hy, 1, 3, '#72462b');
+      }
+    }
+  }, look));
+}
+
 PLACE_SCENES.land_arena_old = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = arenaFacts(), SE = E.season, sun = sceneSun, night = sky.night;
-  const stone = '#d8d2c0', stoneL = '#f0e8d6', stoneD = '#b5aa94', stoneDD = '#8f8876', riserC = '#b9b09a', dark = '#2a2420', sandC = '#cbbd8c', sandD = '#b3a474', sandL = '#ddd0a2', green = ['#6f9a48', '#7a9446', '#8a8444', '#7a785a'][SE];
-  const FOOT = ARENA_FOOT, POD = ARENA_ROWS[0], GAL = ARENA_ROWS[9], RIM = ARENA_RIM;
+  const stone = '#d8d2c0', stoneL = '#f0e8d6', stoneD = '#b5aa94', stoneDD = '#8f8876', green = ['#6f9a48', '#7a9446', '#8a8444', '#7a785a'][SE];
+  const FOOT = ARENA_FOOT, POD = ARENA_ROWS[0];
   const { scn } = landHere(OLD_ARENA.name);
   // what the place remembers while it is looked at: the last fight just called for (showT; showAll: with every man), a day's training just begun (trainT)
   if (scn) { if (scn.openWas === true && f.held && scn.showT === undefined) { scn.showT = T; scn.showAll = !!(scn.told && /whole day of games/.test(scn.told.html)); } if (scn.usedWas === false && f.used) scn.trainT = T; }
@@ -3970,105 +4373,41 @@ PLACE_SCENES.land_arena_old = { wild: true, draw(E) {
   // ---- the far side of the ring: the wall round the sand, the rows of seats going up and back from it, and the gallery over them ----
   // (all of it stands on the sand along one line, and nobody walks behind it)
   E.stands(FOOT, { deep: 3 });
-  // (none of it moves and it is twelve thousand blocks, so it is painted once and kept: by the side the sun is on, and the season, which its weeds go by)
-  R(0, FOOT - 2, 590, 2, '#b3aa94');      // (the foot of its wall is painted here as well: a kept picture says nothing of where it stands, and by this the ring is still a thing on the sand from side to side)
-  landKept(E, 'arena|' + sun + '|' + SE, 28, FOOT - 28, R => {
-  const STAIRS = [22, 150, 232, 362, 452, 568], DOORS = [116, 176, 482], BEASTS = [120, 176, 232, 350, 408, 462];
-  for (let x = 0; x < 590; x += 2) { const top = ARENA_TOP[x >> 1], whole = top === RIM, u = x % 20, seg = Math.floor(x / 22);
-    // the gallery: an arcade with the sky through it where it is whole, a stump of wall where it is not
-    if (whole) { const open = u >= 6 && u < 16, at = RIM + 6 + (u === 6 || u === 14 ? 2 : 0);
-      if (open) { R(x, RIM, 2, at - RIM, stone); R(x, at - 1, 2, 1, stoneD); R(x, GAL - 5, 2, 5, stone); if (u === 6) R(x, at, 1, GAL - 5 - at, stoneDD); }
-      else { R(x, RIM, 2, GAL - RIM, stone); if (u === 0) R(x, RIM + 3, 1, GAL - RIM - 3, stoneL); if (u === 2) R(x + 1, RIM + 3, 1, GAL - RIM - 3, stoneD); }
-      R(x, RIM, 2, 1, stoneL); R(x, RIM + 2, 2, 1, stoneD); R(x, GAL - 5, 2, 1, stoneL); R(x, GAL - 1, 2, 1, stoneD);
-      if (!open && wildHash(x, 13, 2715) > 0.7) R(x, RIM + 3, 1, 4 + Math.round(wildHash(x, 14, 2715) * 12), 'rgba(70,60,40,.17)');      // where the rain has run down it
-      if (x % 40 === 0) { const mh = wildHash(x, 15, 2717) < 0.35 ? 5 : 11; R(x, RIM - mh, 1, mh, '#6a5a44'); R(x - 1, RIM - 1, 3, 1, stoneD); } }      // the masts the awning was hung from, some of them whole
-    else if (top < GAL) { R(x, top, 2, GAL - top, stone); R(x, GAL - 1, 2, 1, stoneD); }
-    // the rows of seats: each a tread in the light over its riser; the fourth has the walk round the seats for its tread, and the fifth the wall behind that walk for its riser
-    const stair = STAIRS.some(s => x >= s && x < s + 4);
-    for (let i = 0; i < 9; i++) { const y1 = ARENA_ROWS[i], y0 = ARENA_ROWS[i + 1], a = Math.max(y0, top); if (a >= y1) continue;
-      const h = y1 - y0, tr = i === 3 ? 4 : i === 4 ? 2 : Math.max(1, Math.round(h * 0.38)), gone = i !== 3 && i !== 4 && wildHash(x >> 2, i, 2719) > 0.93;
-      R(x, a, 2, y1 - a, i === 4 ? '#a89f88' : riserC); if (y0 + tr > a) R(x, a, 2, y0 + tr - a, gone ? '#b0a790' : i === 3 ? '#f7f1e2' : stoneL); R(x, y1 - 1, 2, 1, stoneD);
-      if (i !== 4 && ((x >> 1) + i * 3) % 8 === 0 && a <= y0 + tr) R(x, y0 + tr, 1, h - tr - 1, '#a49b85');      // (the joints of its blocks)
-      if (i !== 3 && i !== 4 && !stair) { const m = wildHash(x >> 3, i, 2721); if (m > 0.86) R(x, Math.max(a, y0 + tr), 2, y1 - 1 - Math.max(a, y0 + tr), m > 0.94 ? 'rgba(196,160,70,.22)' : 'rgba(104,128,70,.24)'); }      // (moss on a riser, and lichen)
-      if (stair && i !== 4) { R(x, a, 2, y1 - a, '#ddd6c2'); for (let y = y1 - 1; y >= a; y -= 3) R(x, y, 2, 1, stoneD); }
-      if (i !== 4 && (STAIRS.includes(x + 2) || STAIRS.includes(x - 4))) R(x + (STAIRS.includes(x + 2) ? 1 : 0), a, 1, y1 - a, '#a39a84');      // (the kerb either side of a stair)      // (a stair up through the seats: steps half the height of a row)
-      else if (y0 >= top && SE !== 3 && wildHash(x >> 1, i, 2716) > 0.985) { R(x, y0 + tr - 3, 1, 3, green); R(x + 1, y0 + tr - 2, 1, 2, shade(green, 0.85)); } }      // (and grass in the joints of it, here and there)
-    { const d = DOORS.find(s => x >= s && x < s + 8); if (d !== undefined && top <= ARENA_ROWS[5]) { const e2 = x === d || x === d + 6 ? 1 : 0; R(x, ARENA_ROWS[5] + 1, 2, 1, stoneL); R(x, ARENA_ROWS[5] + 2 + e2, 2, ARENA_ROWS[4] - ARENA_ROWS[5] - 2 - e2, '#2e2822'); } }      // (a way out under the seats, in the wall behind the walk)
-    if (top < GAL) R(x, GAL, 2, 2, 'rgba(40,30,10,.2)');      // (the shade of the gallery on the row under it)
-    { const nl = x > 0 ? ARENA_TOP[(x >> 1) - 1] : top, nr = x < 588 ? ARENA_TOP[(x >> 1) + 1] : top; if (nr > top) R(x + 1, top, 1, nr - top, sun > 0 ? stoneDD : stoneL); if (nl > top) R(x, top, 1, nl - top, sun > 0 ? stoneL : stoneDD); }      // (the end of a row, where the next is down: in the light on one side and out of it on the other)
-    if (!whole) { const hp = Math.round(wildHash(x >> 1, 4, 2722) * 3 * wildHash(x >> 3, 5, 2722) * 1.6); R(x, top, 2, 2, '#a3987f'); if (hp > 0) { R(x, top - hp, 2, hp, '#b3a88f'); R(x, top - hp, 2, 1, '#cfc6ae'); }      // where it is broken: the rubble of its core, and blocks of it come down onto the seats
-      for (let q = 0; q < 2; q++) { const bx = seg * 22 + Math.round(wildHash(seg, 10 + q, 2712) * 7) * 2, fy = ARENA_ROWS[Math.floor(wildHash(seg, 12 + q, 2713) * 3)]; if (x >= bx && x < bx + 6 && fy - 6 > top) { R(x, fy - 4, 2, 4, '#d0c9b5'); R(x, fy - 4, 2, 1, '#fbf6ea'); if (x === bx + 4) R(x + 1, fy - 3, 1, 3, stoneDD); R(x, fy, 2, 1, 'rgba(40,30,10,.3)'); } } }
-    // the wall round the sand: its coping, what is left of its red paint, and the low doors the beasts came out by, each with its grate
-    R(x, POD, 2, FOOT - POD, '#c4bca6'); R(x, POD, 2, 1, stoneL); R(x, POD + 1, 2, 1, '#aaa18a'); R(x, FOOT - 2, 2, 2, '#b3aa94'); if (x % 26 === 0) R(x, POD + 2, 1, FOOT - POD - 2, stoneDD);
-    if (wildHash(x >> 3, 11, 2714) > 0.4) R(x, POD + 4, 2, 6, 'rgba(150,62,44,.2)');
-    if (BEASTS.some(b => x >= b && x < b + 8)) { R(x, FOOT - 10, 2, 1, stoneL); R(x, FOOT - 9, 2, 9, dark); R(x, FOOT - 9, 1, 9, '#6a5440'); }
-    if (top < ARENA_ROWS[5]) R(x, top, 2, ARENA_ROWS[5] - top, 'rgba(206,220,236,.1)');      // (the upper seats and the gallery are a little paler, being further back)
-    if (wildHash(x, 17, 2723) > 0.88) R(x, POD + 2, 1, 4 + Math.round(wildHash(x, 18, 2723) * 7), 'rgba(70,60,40,.16)');      // (and the wall round the sand is streaked where the rain comes off the seats)
-    if (wildHash(x >> 2, 5, 2704) > 0.86 && SE !== 3) { R(x, top - 2, 2, 3, green); if (wildHash(x, 6, 2705) > 0.5) R(x, top + 1, 1, 4 + Math.round(wildHash(x, 7, 2706) * 9), shade(green, 0.8)); }      // what grows on it, and hangs down it
-    if (SE !== 3 && wildHash(x, 16, 2720) > 0.9) { R(x, FOOT - 3, 1, 4, green); R(x + 1, FOOT - 2, 1, 2, shade(green, 0.85)); } }      // weeds, where the wall meets the sand
-  // two piers of the outer wall, left standing where the seats before them are down: each with the spring of the arch it carried
-  for (const [px, pt, d] of [[388, 56, 1], [452, 74, -1]]) { const pf = ARENA_TOP[px >> 1];
-    R(px, pt, 8, pf - pt, stone); R(px, pt, 2, pf - pt, stoneL); R(px + 6, pt, 2, pf - pt, stoneD); for (let y = pt + 5; y < pf; y += 6) R(px, y, 8, 1, stoneD);
-    R(px, pt - 2, 4, 2, '#a3987f'); R(px + 4, pt - 1, 4, 1, '#a3987f'); R(px - 1, pt + 10, 10, 2, stoneL); R(px - 1, pt + 12, 10, 1, stoneD);
-    R(d > 0 ? px + 8 : px - 4, pt + 4, 4, 3, stone); R(d > 0 ? px + 12 : px - 7, pt + 6, 3, 3, stone); R(d > 0 ? px + 8 : px - 4, pt + 7, 4, 1, stoneDD); R(d > 0 ? px + 12 : px - 7, pt + 9, 3, 1, stoneDD);
-    R(px - 2, pf - 2, 12, 2, '#b3a88f'); if (SE !== 3) { R(px + 2, pt - 4, 2, 3, green); R(px + 6, pt + 1, 1, 6, shade(green, 0.8)); } }
-  // cracks down through the seats, where the ground under them has gone
-  for (const [cx0, c0, c1, k] of [[162, 68, 126, 1], [506, 72, 126, 2]]) { let cx = cx0; for (let y = c0; y < c1; y++) { const h = wildHash(y, k, 2726); if (h > 0.7) cx++; else if (h < 0.25) cx--; R(cx, y, 1, 1, stoneDD); if (h > 0.9) R(cx + 1, y, 2, 1, stoneDD); } }
-  if (SE !== 3) { for (let q = 0; q < 9; q++) { const ih = 8 + Math.round(wildHash(q, 1, 2727) * 18), iy = RIM + 1 + Math.round(wildHash(q, 2, 2727) * 3); R(484 + q * 2, iy, 2, ih, shade(green, 0.72)); if (q % 2) R(484 + q * 2, iy + 2 + (q % 3) * 3, 1, 2, shade(green, 1.15)); }      // ivy, down the gallery by the east gate
-    landBlob(R, 224, ARENA_ROWS[4] - 4, 8, 4, shade(green, 0.75)); landBlob(R, 222, ARENA_ROWS[4] - 6, 6, 3, green); R(219, ARENA_ROWS[4] - 8, 3, 1, shade(green, 1.2)); }      // and a bush in the gap west of the box
-  { const fx = 420, fy = ARENA_ROWS[2], lf = SE === 3 ? '#6a6a56' : SE === 2 ? '#9a8a3a' : '#4f7a3a', lfL = SE === 3 ? '#7a7a66' : shade(lf, 1.25), lfD = shade(lf, 0.78);      // the fig tree, in the third row, where the seats are down
-    R(fx - 10, fy, 24, 1, 'rgba(40,30,10,.22)'); R(fx, fy - 16, 3, 16, '#5a4a36'); R(fx + 2, fy - 16, 1, 16, '#463a2a'); R(fx - 6, fy - 12, 6, 1, '#5a4a36'); R(fx - 7, fy - 15, 1, 3, '#5a4a36'); R(fx + 3, fy - 10, 6, 1, '#463a2a'); R(fx + 8, fy - 14, 1, 4, '#463a2a');
-    landBlob(R, fx + 3, fy - 19, 15, 7, lfD); landBlob(R, fx + 1, fy - 22, 14, 7, lf); landBlob(R, fx - 9, fy - 17, 6, 4, lf); landBlob(R, fx + 11, fy - 17, 6, 4, lfD); landBlob(R, fx - 3, fy - 25, 8, 4, lfL); R(fx + 6, fy - 24, 4, 1, lfL); R(fx - 11, fy - 18, 3, 1, lfL);
-    if (SE === 1 || SE === 2) for (const [qx, qy] of [[-6, -18], [4, -20], [9, -16], [-1, -15]]) R(fx + qx, fy + qy, 2, 2, '#6a3a5a'); }      // (and its figs, when it has them)
-  // the two gates: a porch of dressed stone each, the stones of its arch and its keystone, and the passage dark behind
-  for (const gc of [72, 520]) { const arch = x => FOOT - 34 + Math.round((1 - Math.sqrt(Math.max(0, 1 - ((x - gc) / 14) ** 2))) * 12);
-    R(gc - 18, FOOT - 42, 36, 42, '#ddd6c2'); R(gc - 18, FOOT - 42, 36, 2, stoneL); R(gc - 18, FOOT - 40, 36, 1, stoneD); R(gc - 18, FOOT - 42, 1, 42, stoneL); R(gc + 17, FOOT - 42, 1, 42, stoneDD); R(sun > 0 ? gc + 18 : gc - 22, FOOT - 40, 4, 40, 'rgba(40,30,10,.16)');
-    for (let x = gc - 14; x < gc + 14; x += 2) { const top = arch(x + 1);
-      R(x, top - 3, 2, 3, stoneL); if (((x - gc + 14) >> 1) % 3 === 2) R(x + 1, top - 3, 1, 3, stoneD);
-      R(x, top, 2, FOOT - top, dark); if (sun > 0 ? x >= gc + 10 : x < gc - 10) R(x, top + 1, 2, FOOT - top - 1, '#463c30'); }      // (the side of the passage that the light reaches)
-    R(gc - 2, FOOT - 39, 4, 6, stoneL); R(gc - 3, FOOT - 39, 1, 6, stoneD); R(gc + 2, FOOT - 39, 1, 6, stoneD); R(gc - 10, FOOT - 3, 22, 3, '#3d352b');
-    if (gc > 295) { for (let bx = gc - 10; bx <= gc + 10; bx += 4) { R(bx, arch(bx), 1, FOOT - 18 - arch(bx), '#6a5440'); R(bx, FOOT - 18, 1, 2, '#4a3a2c'); } R(gc - 12, FOOT - 21, 24, 1, '#6a5440'); R(gc - 11, FOOT - 27, 22, 1, '#5a4634'); } }      // the grate of the east gate, rusted where it was left hanging
-  { const by = ARENA_BOX, wall = '#8d8472', wallD = '#7a7262';      // the editor's box, out from the seats to the sand: its back wall, in its own shade, and the door he comes up by
-    R(sun > 0 ? 328 : 256, by + 2, 6, FOOT - by - 2, 'rgba(40,30,10,.18)');
-    R(264, by - 30, 62, 30, wall); R(264, by - 32, 22, 2, wall); R(300, by - 33, 16, 3, wall); for (let q = 0; q < 4; q++) { R(264, by - 23 + q * 7, 62, 1, wallD); for (let p = 0; p < 6; p++) R(270 + p * 11 + (q % 2) * 5, by - 22 + q * 7, 1, 6, wallD); }
-    R(304, by - 19, 10, 19, '#2e2822'); R(306, by - 21, 6, 2, '#2e2822'); R(303, by - 19, 1, 19, '#a49a86');
-    // (two columns that still carry a piece of what they carried, the stump of a third, the rail, and the awning poles)
-    for (const [px, ph] of [[264, 32], [284, 32], [322, 14]]) { R(px, by - ph, 4, ph, stone); R(px, by - ph, 1, ph, stoneL); R(px + 3, by - ph, 1, ph, stoneD); R(px - 1, by - ph, 6, 2, ph > 20 ? stoneL : stoneD); R(px - 1, by - 2, 6, 2, stoneD); }
-    R(262, by - 37, 30, 5, stone); R(262, by - 37, 30, 1, stoneL); R(262, by - 33, 30, 1, stoneDD); R(290, by - 36, 3, 2, stoneD); R(261, by - 38, 30, 1, stoneD);
-    R(274, by - 49, 1, 11, '#6a5a44'); R(318, by - 42, 1, 9, '#6a5a44');
-    R(262, by - 6, 66, 2, '#b5aa94'); for (let q = 3; q < 66; q += 6) R(262 + q, by - 4, 1, 4, '#a39a84');
-    // (its front, to the sand: a tablet with the name of whoever gave the last games, and a wreath cut either side of it)
-    R(260, by, 70, FOOT - by, '#e9e3d1'); R(260, by, 70, 2, stoneL); R(260, by + 2, 70, 1, stoneD); R(260, FOOT - 5, 70, 1, stoneD); R(260, FOOT - 4, 70, 4, '#cfc7b2'); R(260, FOOT - 1, 70, 1, stoneDD); R(258, by - 1, 74, 2, stoneL); R(258, by + 1, 74, 1, stoneD); for (let q = 0; q < 17; q++) R(262 + q * 4, by + 3, 2, 1, stoneD); R(256, FOOT - 2, 78, 2, stone); R(256, FOOT - 2, 78, 1, stoneL);      // (its cornice, with the teeth under it, and the step it stands on)
-    R(260, by + 3, 4, FOOT - by - 8, stoneL); R(264, by + 3, 1, FOOT - by - 8, stoneD); R(326, by + 3, 4, FOOT - by - 8, stone); R(325, by + 3, 1, FOOT - by - 8, stoneD);
-    R(267, by + 6, 14, 22, 'rgba(150,62,44,.2)'); R(309, by + 6, 14, 22, 'rgba(150,62,44,.2)');
-    R(283, by + 9, 24, 15, '#d2cab6'); R(283, by + 9, 24, 1, stoneDD); R(283, by + 9, 1, 15, stoneDD); R(306, by + 9, 1, 15, stoneL); R(283, by + 23, 24, 1, stoneL); for (let q = 0; q < 4; q++) R(286 + (q === 3 ? 3 : 0), by + 12 + q * 3, q === 3 ? 12 : 18, 1, '#9a917c');
-    for (const cx of [274, 316]) { R(cx - 2, by + 12, 4, 1, '#a39a84'); R(cx - 2, by + 19, 4, 1, '#a39a84'); R(cx - 3, by + 13, 1, 6, '#a39a84'); R(cx + 2, by + 13, 1, 6, '#a39a84'); } }
-  for (const [sx, whole] of [[248, 1], [342, 0]]) { const sy = POD, bronze = '#6a9180', brL = '#93b8a6', brD = '#47685a';      // a statue of bronze gone green either side of the box, on the wall round the sand: one has kept its head
-    R(sx - 3, sy - 5, 7, 5, stone); R(sx - 3, sy - 5, 7, 1, stoneL); R(sx + 3, sy - 4, 1, 4, stoneD); R(sx - 4, sy - 1, 9, 1, stoneD);
-    R(sx - 2, sy - 16, 5, 11, bronze); R(sx - 2, sy - 16, 1, 11, brL); R(sx + 2, sy - 15, 1, 10, brD); R(sx - 3, sy - 14, 1, 5, bronze); R(sx + 3, sy - 14, 1, 4, brD); R(sx, sy - 10, 1, 5, brD);
-    if (whole) { R(sx - 1, sy - 19, 3, 3, bronze); R(sx + 1, sy - 18, 1, 2, brD); } else R(sx - 1, sy - 17, 2, 1, brD); }
+  // The foot still belongs to the wall when the seats are laid down from a kept picture.
+  R(0, FOOT - 2, 590, 2, '#816552');
+  landKept(E, 'arena|' + sun + '|' + SE, 22, FOOT - 22, R => {
+    const leaf = SE === 3 ? null : green;
+    oldGallery(R, sun, leaf); oldSeats(R, sun, leaf); oldPodium(R, leaf);
+    if (leaf) {
+      for (const x of [36, 87, 142, 178, 255, 334, 491, 536]) oldIvy(R, x, oldRow(x, ARENA_RIM), 11 + x % 9, leaf);
+      oldIvy(R, 219, ARENA_ROWS[4], 12, leaf);
+    }
+    oldPier(R, 388, 56, 1, sun, leaf); oldPier(R, 452, 74, -1, sun, leaf);
+    oldFig(R, SE, sun);
+    for (const x of [72, 520]) oldGate(R, x, sun, leaf);
+    oldBox(R, sun, leaf);
+    for (const [sx, whole] of [[248, 1], [342, 0]]) { const sy = POD, bronze = '#6a9180', brL = '#93b8a6', brD = '#47685a';      // a statue of bronze gone green either side of the box, on the wall round the sand: one has kept its head
+      R(sx - 3, sy - 5, 7, 5, stone); R(sx - 3, sy - 5, 7, 1, stoneL); R(sx + 3, sy - 4, 1, 4, stoneD); R(sx - 4, sy - 1, 9, 1, stoneD);
+      R(sx - 2, sy - 16, 5, 11, bronze); R(sx - 2, sy - 16, 1, 11, brL); R(sx + 2, sy - 15, 1, 10, brD); R(sx - 3, sy - 14, 1, 5, bronze); R(sx + 3, sy - 14, 1, 4, brD); R(sx, sy - 10, 1, 5, brD);
+      if (whole) { R(sx - 1, sy - 19, 3, 3, bronze); R(sx + 1, sy - 18, 1, 2, brD); } else R(sx - 1, sy - 17, 2, 1, brD); }
   });
-  if (f.held && !(showU < 15)) { const by = ARENA_BOX; R(294, by - 20, 2, 14, '#c9a21e'); for (let q = 0; q < 5; q++) { R(291 - q, by - 22 - q * 2, 3, 2, '#e8c040'); R(296 + q, by - 22 - q * 2, 3, 2, '#e8c040'); } R(293, by - 30, 4, 4, '#fff0b0'); }      // the palm, where he can see it
+  if (f.held && showU >= 15) {
+    oldPalm(R, 294, ARENA_BOX - 6);
+    R(292, ARENA_BOX - 8, 6, 3, '#aa6333'); R(292, ARENA_BOX - 8, 6, 1, '#ffda75');
+  }
   if (night < 0.5 && wx.rain < 0.3) landFaint(E, landBy(night, 0.5), () => { [[268, ARENA_BOX - 38, 1], [274, ARENA_BOX - 38, -1], [287, ARENA_BOX - 38, 1], [323, ARENA_BOX - 14, -1], [391, 54, 1], [456, 72, -1]].forEach(([px, py, d], i) => { const peck = Math.sin(T * 1.3 + i * 2.1) > 0.6 && Math.sin(T * 9 + i) > 0 ? 1 : 0; R(px - 1, py - 2, 3, 2, '#7d8088'); R(px - d * 2, py - 1, 1, 1, '#6a6d75'); R(px + d, py - 3 + peck, 1, 1, '#5d6068'); R(px, py - 2, 1, 1, '#9a9da6'); }); });      // pigeons, on what is left of the box and on the two piers
-  if (f.quiet) { R(242, FOOT - 20, 1, 18, '#7a5a2a'); R(240, FOOT - 5, 6, 4, '#c9a763'); R(240, FOOT - 2, 6, 1, '#a88a4a'); }                                                              // his broom, left
+  if (f.quiet) {
+    landLimb(R, 242, FOOT - 4, 247, FOOT - 23, 2, 1, '#795031');
+    R(239, FOOT - 6, 6, 3, '#b5782b'); R(238, FOOT - 4, 8, 4, '#e2b456');
+    for (let i = 0; i < 4; i++) R(238 + i * 2, FOOT - 3, 1, 3, '#ae7737');
+    R(239, FOOT - 6, 6, 1, '#553523');
+  }
   // a goat that has got in among the seats; and swallows, that never left
   if (night < 0.6 && SE !== 3) landFaint(E, landBy(night, 0.6), () => E.animal('goat', 164, ARENA_ROWS[2], 1, { c: '#b08a5c', seed: 3, graze: Math.sin(T * 0.3) <= 0.1 }));      // the goat that has the seats to itself
   E.stands();
   if (night < 0.5 && wx.rain < 0.3) landFaint(E, landBy(night, 0.5), () => { for (let q = 0; q < 4; q++) { const an = T * (0.5 + q * 0.07) + q * 1.7, sx = 295 + Math.cos(an) * (170 - q * 30), sy = 26 + Math.sin(an * 2) * 10 + q * 4, wg = Math.sin(T * 16 + q) > 0 ? 1 : 0; R(sx, sy, 2, 1, '#2a2a33'); R(sx - 2, sy - wg, 2, 1, '#3a3a44'); R(sx + 2, sy - wg, 2, 1, '#3a3a44'); } });
   // ---- the sand ----
-  E.bare(() => { R(0, FOOT, 590, 190 - FOOT, sandC);
-    for (let y = FOOT; y < FOOT + 14; y++) R(0, y, 590, 1, 'rgba(255,246,214,' + ((FOOT + 14 - y) * 0.016).toFixed(3) + ')');      // (paler where it is far, and darker at the foot of the picture)
-    for (let y = 180; y < 190; y++) R(0, y, 590, 1, 'rgba(120,96,52,' + ((y - 179) * 0.012).toFixed(3) + ')');
-    for (let i = 0; i < 260; i++) { const gx = (i * 97 + 13) % 588, gy = FOOT + 3 + Math.round(wildHash(i, 8, 46) * 45); R(gx, gy, 2 + (i % 3) * 2, 1, i % 3 ? sandD : sandL); }
-    for (const y0 of [147, 155, 165]) for (let x = 4; x < 586; x += 7) if (wildHash(x, y0, 2718) > 0.4) R(x, y0, 5, 1, 'rgba(255,248,220,.17)');      // (the lines the rake left)
-    for (const px of [151, 441]) { landBlob(R, px, 166, 13, 3, 'rgba(120,96,52,.16)'); R(sun > 0 ? px + 3 : px - 16, 165, 13, 1, 'rgba(60,44,16,.2)'); }      // (the ground worn round the two posts, and the shade of each)
-    R(404, 149, 36, 5, '#7a6646'); R(405, 150, 34, 3, '#a08a60'); for (let q = 1; q < 6; q++) R(405 + q * 6, 150, 1, 3, '#86704c'); R(405, 150, 34, 1, '#b39c70'); R(421, 151, 3, 1, '#4a4038'); R(404, 152, 9, 2, sandC); R(402, 153, 14, 1, sandL); R(432, 149, 8, 1, sandC);      // (the trap the beasts were sent up by, its planks gone grey)
-    for (let i = 0; i < 9; i++) landBlob(R, 30 + Math.round(wildHash(i, 1, 2724) * 530), FOOT + 8 + Math.round(wildHash(i, 2, 2724) * 36), 14 + Math.round(wildHash(i, 3, 2724) * 16), 2, i % 3 ? 'rgba(120,96,52,.1)' : 'rgba(255,246,214,.12)');      // (harder ground and softer, in patches)
-    for (let i = 0; i < 26; i++) { const px = Math.round(wildHash(i, 4, 2725) * 584), py = FOOT + 4 + Math.round(wildHash(i, 5, 2725) * 44); R(px, py, 2, 1, '#a89c80'); R(px, py - 1, 1, 1, '#e4dcc4'); }      // (and pebbles the broom has missed)
-    R(0, FOOT, 590, 1, 'rgba(70,52,24,.32)'); R(0, FOOT + 1, 590, 2, 'rgba(70,52,24,.12)'); R(sun > 0 ? 266 : 254, FOOT, 70, 4, 'rgba(70,52,24,.16)');      // (the wall's own shade at its foot, and the shade of the box)
-    for (const [dx, dw] of [[30, 40], [134, 30], [208, 22], [372, 44], [466, 26], [548, 34]]) { R(dx, FOOT + 1, dw, 1, sandL); R(dx + 4, FOOT + 2, dw - 10, 1, sandL); } });      // (and sand drifted up against it)
-  { const n = f.quiet ? 150 : f.held ? 14 : 34; for (let i = 0; i < n; i++) { const u = wildHash(i, 8, 2707), v = wildHash(i, 9, 2708), gx = Math.round(u * 584), gy = Math.round(FOOT + 4 + v * 44); if (!f.quiet && gx > 190 && gx < 410 && gy > 156 && gy < 182) continue; R(gx, gy - 3, 1, 4, green); R(gx + 1, gy - 2, 1, 3, shade(green, 1.2)); R(gx - 1, gy - 1, 1, 2, shade(green, 0.85)); if (f.quiet && i % 4 === 0) landBlob(R, gx, gy, 5, 1, 'rgba(96,130,60,.45)'); } }      // grass in it: a little at the edges while it is swept, and everywhere when it is not
-  if (!f.quiet) for (let i = 0; i < 30; i++) { const lx = 200 + (i * 37) % 200, ly = 158 + (i * 11) % 24; R(lx, ly, 14, 1, 'rgba(255,248,220,.22)'); R(lx + 2, ly + 1, 10, 1, 'rgba(120,100,60,.14)'); }      // the marks of the broom
+  E.bare(() => landKept(E, 'old-sand|' + SE + '|' + sun + '|' + f.end, FOOT - 6, 56, put => oldSand(put, f, sun, SE, green)));
   // stones of the ring, lying on the sand where they came down: the drum of a column and two blocks by the east end, and a block by the west
   E.stands(158); R(556, 157, 30, 2, 'rgba(0,0,0,.18)'); R(558, 149, 14, 9, stone); R(558, 149, 14, 2, stoneL); R(558, 156, 14, 2, stoneD); for (let q = 0; q < 4; q++) R(561 + q * 3, 151, 1, 5, stoneD); R(570, 150, 2, 7, '#e9e3d1'); R(571, 152, 1, 3, stoneD);
   R(575, 152, 9, 6, '#cfc8b4'); R(575, 152, 9, 1, stoneL); R(583, 153, 1, 5, stoneDD); if (SE !== 3) { R(573, 155, 1, 3, green); R(556, 155, 1, 3, green); } E.stands();
@@ -4082,14 +4421,17 @@ PLACE_SCENES.land_arena_old = { wild: true, draw(E) {
   // ---- whoever is here ----
   const people = [], hp = arenaHirpus(f, T), hL = { tunic: '#b8b0a0', skin: '#c9966c', hair: '#e8e2d2' };
   if (hp) { const x = Math.round(hp.x), y = Math.round(hp.y); people.push([hp.box ? ARENA_FOOT + 1 : y, () => {      // (up in the box he is painted after the ring, which he would else be behind)
-   
-    const up = hp.raise ? 10 : 0, wv = Math.sin(T * 5) > 0 ? 2 : 0, gold = '#c9a21e', leaf = '#e8c040';
+    const up = hp.raise ? 10 : 0, wv = Math.sin(T * 5) > 0 ? 2 : 0;
     (hp.box ? E.P0 : E.P)(x, y, hp.d, Object.assign({ staff: 1, moving: hp.moving, walk: hp.walk }, hp.broom ? { item: 'broom', sweep: hp.sweep } : {},
-      hp.palm ? { hand: [7, -21 - up], on: P => { P(8, -30 - up, 2, 12, gold); for (let q = 0; q < 4; q++) { P(9 + q, -32 - up - q * 2, 3, 2, leaf); P(5 - q, -32 - up - q * 2, 3, 2, leaf); } } } : hp.call && sparring ? { hand: [5, -32 - wv] } : null, hL));      // (the palm held out before him, and up when it is judged; or his arm up, calling a fault)
+      hp.palm ? { hand: [7, -21 - up], on: P => oldPalm(P, 8, -18 - up) } : hp.call && sparring ? { hand: [5, -32 - wv] } : null, hL));
   }]); }
   if (f.errand && !landWaiting(E, people, f.errand) && f.errand.kind === 'errand_fight') people.push([182, () => { E.shut(486, 173, 533, 178); landSpar(E, 494, 176, 1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612' }, 0); landSpar(E, 524, 176, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c' }, 1); E.P(540, 184, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'staff' }); }]);      // whoever has to be fought: at practice on the sand, as if it were theirs (the two at it are never still: the ground between them is shut, and nobody walks through their swords)
   people.push(...landParty(E, { from: 0, graze: true, mule: [44, 172], lanista: [112, 180],
-    pose: (x, y, d, look) => { const i = (showU < 14 && !showAll ? ARENA_WATCH : ARENA_PAIRS).findIndex(p => p[0] === x && p[1] === y), fights = showU < 14 && !showAll ? i >= 0 && i < 2 : true; if (sparring && fights) landSpar(E, x, y, d, look, i < 0 ? 0 : i % 2); else E.P(x, y, d, Object.assign(fights ? { item: 'sword' } : {}, look)); },
+    pose: (x, y, d, look) => {
+      const last = showU < 14 && !showAll, i = oldPlace(x, y, last);
+      if (last && (i < 0 || i >= 2)) E.P(x, y, d, look);
+      else oldPractice(E, x, y, d, look, Math.max(0, i), sparring);
+    },
     at: [[92, 178], [76, 185], [60, 179], [100, 188], [48, 186], [84, 172], [68, 170], [36, 180]], rest: null }));
   E.byDepth(people);
   landShown(E, OLD_ARENA.name, f);

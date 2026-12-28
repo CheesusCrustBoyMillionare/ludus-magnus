@@ -14342,6 +14342,95 @@ test('A wreck on the strand: the frames, keel, bow, mast, boat and camp leave th
   } finally { landSites = sites; }
 }));
 
+test('The old arena: sky through the gallery, the fig in the breach and the grass through the unswept ring', () => drawingGame()(function () {
+  const rows = [], green = '#6f9a48';
+  const R = (x, y, w, h, c) => {
+    assert(w > 0 && h > 0 && y >= 22 && y + h <= ARENA_FOOT, 'a stone outside the kept picture at ' + x + ',' + y);
+    for (let j = y; j < y + h; j++) {
+      if (!rows[j]) rows[j] = [];
+      for (let i = x; i < x + w; i++) rows[j][i] = c;
+    }
+  };
+  for (const sun of [-1, 1]) {
+    rows.length = 0;
+    oldGallery(R, sun, green); oldSeats(R, sun, green); oldPodium(R, green);
+    assert(rows[57][280] && !rows[57][270] && !rows[90][420]);
+    assert(oldRow(22, ARENA_RIM) < oldRow(295, ARENA_RIM) && oldRow(164, 111) === 111);
+    oldFig(R, 1, sun);
+    assert(rows[79][420] && rows[107][420]);
+    oldGate(R, 72, sun, green); oldGate(R, 520, sun, green);
+    assert(rows[119][72] === '#30272a' && rows[119][520] === '#d79757');
+  }
+  const sand = (quiet, held) => {
+    let blades = 0, furrows = 0;
+    oldSand((x, y, w, h, c) => {
+      assert(y >= ARENA_FOOT - 6 && y + h <= 190, 'sand outside the kept picture at ' + x + ',' + y);
+      if (c === green) blades++;
+      if (c === '#ecd2a0') furrows++;
+    }, { quiet, held }, 1, 0, green);
+    return { blades, furrows };
+  };
+  const first = sand(false, false), kept = sand(false, true), gone = sand(true, false);
+  assert(first.furrows && kept.furrows && !gone.furrows && kept.blades < first.blades && first.blades < gone.blades);
+}));
+
+test('The old arena: each practice pair salutes, crosses wooden swords and changes the guard on the next step', () => drawingGame()(function () {
+  for (const last of [true, false]) {
+    (last ? ARENA_WATCH : ARENA_PAIRS).forEach(([x, y], i) => {
+      for (const offset of [-3, -1, 0, 1, 3]) assert(oldPlace(x + offset, y, last) === i && oldPlace(x, y + offset, last) === i);
+    });
+  }
+  const pair = (i, angle, fight) => {
+    const men = [];
+    const E = { T: angle / 5.5, P(x, y, d, o) {
+      const [hx, hy] = o.hand, [tx, ty] = o.held.to;
+      assert(o.seed === i && o.held.c === '#ffda96');
+      men.push({ x, y, hand: x + d * (hx + 2), tip: x + d * tx, hy, ty, moving: o.moving });
+    } };
+    for (let j = i; j < i + 2; j++) oldPractice(E, ...ARENA_PAIRS[j], { seed: i }, j, fight);
+    return men;
+  };
+  for (let i = 0; i < ARENA_PAIRS.length; i += 2) {
+    const still = pair(i, Math.PI / 2, false);
+    assert(still.every(m => !m.moving && m.tip === m.hand && m.ty < m.hy));
+    for (const side of [0, 1]) {
+      const men = pair(i, Math.PI * (side + 0.5), true), a = men[side], b = men[1 - side];
+      assert(a.moving && b.moving && a.y === b.y && men[1].x - men[0].x === 36);
+      assert(b.ty < a.ty && a.ty < b.hy);
+      const guard = b.hand + (b.tip - b.hand) * (a.ty - b.hy) / (b.ty - b.hy);
+      assert(Math.abs(a.tip - guard) < 1, 'the blow reaches the guard');
+    }
+  }
+}));
+
+test('The old arena: Hirpus judges the seventh fight, leaves the palm on the rail and calls the practice', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const M = wildMap(), cv = document.createElement('canvas'), sites = landSites, palm = oldPalm;
+  cv.width = 1180; cv.height = 380;
+  const sc = prov.scene = { name: OLD_ARENA.name, t0: 0, told: null }, tale = { step: 2 };
+  M.tales = { sweeper: tale }; M.used = {};
+  const at = [];
+  const draw = t => { at.length = 0; drawPlace(cv, t, 'land_arena_old'); return arenaHirpus(arenaFacts(), t); };
+  try {
+    landSites = () => [];
+    oldPalm = (P, x, y) => { at.push([x, y].join()); palm(P, x, y); };
+    assert(draw(1).broom && !at.length);
+    tale.done = G.day; tale.end = 'held';
+    assert(draw(2).palm && sc.showT === 2 && !sc.showAll && at.includes('8,-18'));
+    assert(!draw(13.5).raise && draw(13.6).raise && at.includes('8,-28'));
+    assert(draw(17).broom && at.includes('294,98'));
+    M.used[OLD_ARENA.name] = G.day;
+    assert(draw(18).call && sc.trainT === 18 && at.includes('294,98'));
+    assert(draw(32).broom);
+    tale.end = 'quiet';
+    assert(!draw(35) && !at.length && LAND_SCENES[OLD_ARENA.name].spots(arenaFacts()).some(s => s.id === 'broom'));
+    const blocks = placeSolid.land_arena_old.map(b => b.slice(0, 4).join());
+    for (const base of ['0,137,590,142', '556,155,584,160', '12,151,22,156', '148,163,154,168', '438,163,444,168']) {
+      assert(blocks.includes(base), 'the ground at ' + base);
+    }
+  } finally { landSites = sites; oldPalm = palm; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
