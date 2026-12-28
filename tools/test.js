@@ -14182,6 +14182,85 @@ test('The hot spring: Thalna sinks when approached, offers the pearl when asked 
   } finally { landBather = wet; millLoaf = loaf; landSites = sites; }
 }));
 
+test('The beacon: two red bands go round the tower and its bright edge follows the sun', () => drawingGame()(function () {
+  const paint = sun => {
+    const rows = [];
+    beaconShaft((x, y, w, h, c) => {
+      if (c[0] !== '#') return;
+      for (let j = y; j < y + h; j++) {
+        if (!rows[j]) rows[j] = [];
+        for (let i = x; i < x + w; i++) rows[j][i] = c;
+      }
+    }, sun);
+    return rows;
+  };
+  const left = paint(1), right = paint(-1);
+  let stripes = 0, red = false;
+  for (let y = 36; y < 146; y++) {
+    const a = left[y].filter(Boolean), b = right[y].filter(Boolean);
+    assert(a.length >= 30 && a.join() === b.reverse().join(), 'the faces of the tower at ' + y);
+    const band = left[y][404] === '#cf5131';
+    if (band && !red) stripes++;
+    assert(a[2] === (band ? '#ee8250' : '#fff9df'));
+    red = band;
+  }
+  assert(stripes === 2 && !red && left[36].filter(Boolean).length < left[145].filter(Boolean).length);
+}));
+
+test('The beacon: a cold pan, oil ready, a lit tower and an abandoned hut each have their own signs', () => drawingGame()(function () {
+  const signs = (oil, lit, dark, night) => {
+    const f = { oil, lit, dark }, jars = [], flames = [], lights = [], colours = [], c = { globalAlpha: 1 };
+    const E = { T: 2, ctx: () => c, sky: { night }, wx: { gust: 0.4 }, R(x, y, w, h, col) { colours.push(col); },
+      shade() {}, brick() {}, stands() {}, lamp() {}, fire() {}, glow: (x, y) => lights.push(x),
+      amphora: x => jars.push(x), flame: (x, y) => flames.push(y) };
+    beaconHut(E, dark); beaconOil(E, f); beaconPan(E, f, lit ? 1 : 0); beaconHearth(E, f);
+    assert(c.globalAlpha === 1);
+    assert(jars.join() === (oil ? '320,326,332' : ''));
+    assert(flames.includes(173) === !dark && flames.includes(19) === lit);
+    assert(lights.includes(294) === (!dark && !!night) && lights.includes(404) === lit);
+    return colours;
+  };
+  const cold = signs(false, false, false, 0), ready = signs(true, false, false, 0);
+  assert(cold.includes('#453630') && !ready.includes('#453630') && ready.includes('#ffe49a'));
+  assert(cold.includes('#fffcf0') && !ready.includes('#fffcf0'));
+  signs(false, false, false, 1); signs(true, true, false, 1);
+  const shut = signs(false, false, true, 0);
+  assert(shut.includes('#db8940') && shut.includes('#ecce82') && !shut.includes('#e3b266'));
+  signs(false, false, true, 1);
+}));
+
+test('The beacon: the keeper takes the oil inside, his lamp climbs the stair and the signal catches before he comes out', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const M = wildMap(), cv = document.createElement('canvas'), sites = landSites;
+  cv.width = 1180; cv.height = 380;
+  const sc = prov.scene = { name: BEACON.name, t0: 0, told: null };
+  const tale = { step: 2 };
+  M.tales = { beacon: tale };
+  const draw = T => { drawPlace(cv, T, 'land_beacon'); return beaconKeeper(beaconFacts(), T); };
+  try {
+    landSites = () => [];
+    assert(draw(1).hurt && sc.litT === undefined);
+    tale.done = G.day; tale.end = 'lit';
+    const start = draw(2), door = draw(3.4);
+    assert(sc.litT === 2 && start.item === 'jar' && start.light === 0 && door.x > start.x && door.light === 0);
+    const climb = [];
+    for (const t of [2, 2.5, 3, 3.5]) {
+      const k = draw(2 + t);
+      assert(k.inside && k.light === 0);
+      beaconStairs({ R() {}, glow: (x, y) => climb.push(y) }, t);
+    }
+    assert(climb.join() === '122,97,80,52');
+    const spark = draw(6.8), out = draw(7.7);
+    assert(spark.inside && Math.abs(spark.light - 0.5) < 0.001 && out.moving && out.light === 1 && !out.hurt);
+    assert(draw(13).count && draw(20).up);
+    const blocks = placeSolid.land_beacon.map(b => b.slice(0, 4).join());
+    for (const base of ['378,146,430,158', '236,146,314,158', '317,153,335,158', '488,166,544,180']) {
+      assert(blocks.includes(base), 'the ground at ' + base);
+    }
+    tale.end = 'dark'; assert(!draw(21) && !beaconFacts().oil);
+  } finally { landSites = sites; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
