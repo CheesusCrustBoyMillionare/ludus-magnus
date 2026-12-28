@@ -14824,6 +14824,70 @@ test('The drowned temple: the casting sinks, the coin falls alone and the names 
   } finally { landSites = sites; }
 }));
 
+test('The garden villa: both tiled roofs and their snowy ridges fit the kept picture', () => drawingGame()(function () {
+  for (const sun of [1, -1]) for (const snow of [true, false]) {
+    const edges = new Set();
+    villaRoofs((x, y, w, h) => {
+      assert(Number.isInteger(x) && Number.isInteger(y) && w > 0 && h > 0);
+      assert(x >= 0 && x + w <= 590 && y >= 52 && y + h <= 112);
+      for (let i = x; i < x + w; i++) if (y + h === (i < 160 ? 112 : 100)) edges.add(i);
+    }, sun, snow);
+    for (let x = 96; x < 400; x++) assert(edges.has(x), 'open eaves at ' + x);
+  }
+}));
+
+test('The garden villa: both fish swim in the basin and the ice takes neither fish nor jet', () => drawingGame()(function () {
+  const pool = (T, season) => {
+    const fish = [], dots = [], water = [];
+    villaBasin({ T, season, stands() {}, water: (...p) => water.push(p), R(x, y, w, h, c) {
+      dots.push([x, y, w, h, c]);
+      if (c === '#ffbf55' || c === '#ff7940') {
+        assert(!water.length && x >= 401 && x + w <= 435 && y >= 155 && y + h <= 158);
+        fish.push(x);
+      }
+    } });
+    assert(fish.length === (season === 3 ? 0 : 2) && water.length === (season === 3 ? 0 : 1));
+    if (water.length) assert(water[0].slice(0, 4).join() === '401,155,34,3');
+    return season === 3 ? JSON.stringify(dots) : fish.join();
+  };
+  assert(pool(1, 3) === pool(3, 3));
+  for (let s = 0; s < 3; s++) assert(new Set(Array.from({ length: 32 }, (_, i) => pool(i / 4, s))).size > 8);
+}));
+
+test('The garden villa: the one jar on the sill, the four from the pans and Syrus at his pot', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const M = wildMap();
+  for (const end of ['', 'taken', 'free', 'jar']) {
+    M.tales = { cook: { step: 1, done: end ? 1 : 0, end } };
+    const jars = [], seals = [], cooks = [], f = villaFacts();
+    const E = { T: 1, wx: {}, stands() {}, heat() {}, glow() {}, P(x, y, d, o) { cooks.push(o); },
+      R(x, y, w, h, c) {
+        if (c === '#602e21') jars.push([x, y + 11]);
+        if (c === '#a51e25') seals.push(x);
+      } };
+    villaKitchen(E, false, f.jar); villaCook(E, f);
+    assert(cooks.length === 1 && !!cooks[0].bald === (end === 'taken') && !!cooks[0].held === (end !== 'free'));
+    assert(jars.join() === (end === 'free' ? '142,162,149,162,156,162,163,162' : end === 'jar' ? '144,142' : ''));
+    assert(seals.length === (end === 'free' ? 4 : 0));
+  }
+}));
+
+test('The garden villa: the beds keep their feet and the school takes its places as dinner is carried out', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const M = wildMap(), place = LAND_SCENES[VILLA.name], cv = document.createElement('canvas'), sc = prov.scene = { name: VILLA.name, t0: 0, told: null };
+  cv.width = 1180; cv.height = 380;
+  M.used = {};
+  const draw = t => {
+    drawPlace(cv, t, place.key);
+    const feet = placeSolid[place.key].map(b => b.slice(0, 4).join());
+    for (let x = 489; x < 580; x += 24) assert(feet.includes([x, 159, x + 18, 164].join()));
+    assert(feet.includes('58,174,138,179'));
+  };
+  draw(0); assert(!place.walk.rest(villaFacts()));
+  M.used[VILLA.name] = G.day; draw(1); draw(3); draw(5);
+  assert(sc.dineT === 1 && place.walk.rest(villaFacts()) === VILLA_SEATS && VILLA_SEATS.length === 8);
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
