@@ -15416,6 +15416,71 @@ test("The shepherds' fold: the pot steams when the school sits for supper and th
   }
 }));
 
+test('The wolf stone: the relief stays inside the stone that hides whoever passes behind it', () => drawingGame()(function () {
+  const shape = new Uint8Array(590 * 190);
+  wolfBlock((x, y, w, h) => { for (let v = y; v < y + h; v++) shape.fill(1, v * 590 + x, v * 590 + x + w); });
+  for (const sun of [-1, 1]) for (const season of [0, 1, 2, 3]) {
+    const dots = [];
+    wolfCarving((x, y, w, h, c) => {
+      for (let v = y; v < y + h; v++) for (let u = x; u < x + w; u++) {
+        if (!shape[v * 590 + u]) assert(false, 'off the stone at ' + u + ',' + v);
+        dots[v * 590 + u] = c;
+      }
+    }, sun, season, season === 3 ? 1 : 0);
+    for (const x of [271, 303]) assert(dots[75 * 590 + x] === '#100f15');
+    assert(dots[152 * 590 + 287] === '#100f13');
+    assert(dots[136 * 590 + 347] === '#fff3d7');
+  }
+}));
+
+test('The wolf stone: two lights come and go in the hollows after dark', () => drawingGame()(function () {
+  const ctx = { globalAlpha: 1 };
+  const shine = (night, T) => {
+    const eyes = [];
+    wolfEyes({ T, sky: { night }, ctx: () => ctx, R(x, y, w, h, c) { if (c === '#ffbe54') eyes.push([x + 1, y + 1, ctx.globalAlpha]); } });
+    assert(ctx.globalAlpha === 1);
+    return eyes;
+  };
+  assert(!shine(0, 1).length && !shine(0.45, 1).length);
+  const high = shine(1, 1), low = shine(1, 3.5);
+  assert(high.length === 2 && high[0][0] === 271 && high[1][0] === 303 && high.every(e => e[1] === 75));
+  assert(low.length === 2 && low.every(e => e[2] > 0 && e[2] < high[0][2]));
+}));
+
+test('The wolf stone: the dog follows the school or stays for the meat, or leaves only his collar', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const M = wildMap(), sites = landSites, force = yardForce, place = LAND_SCENES[WOLFSTONE.name], scene = PLACE_SCENES[place.key], draw = scene.draw, cv = document.createElement('canvas');
+  cv.width = 1180; cv.height = 380;
+  try {
+    landSites = () => [];
+    for (const end of ['dog', 'left', 'killed']) {
+      M.tales = { whitewolf: { step: 1, done: 0 } }; M.used = {};
+      prov.scene = { name: WOLFSTONE.name, t0: 0, told: null };
+      const visit = (t, night) => {
+        const dogs = [], colors = new Set();
+        scene.draw = E => draw({ ...E, R(x, y, w, h, c) { colors.add(c); E.R(x, y, w, h, c); },
+          animal(kind, x, y, d, o) { if (kind === 'hound') dogs.push(x); E.animal(kind, x, y, d, o); } });
+        yardForce = { u: night ? 0.84 : 0.35, weather: 'clear' };
+        drawPlace(cv, t, place.key);
+        const boxes = placeSolid[place.key].map(b => b.slice(0, 4).join()), bread = colors.has('#edb45b');
+        for (const box of ['261,150,381,166', '408,161,409,166', '201,163,227,168', bread ? '418,160,479,168' : '420,160,479,168']) assert(boxes.includes(box), end + ' ' + t + ' ' + box);
+        return { dog: dogs.join(), bread, collar: colors.has('#f8c86a'), meat: colors.has('#b34831') };
+      };
+      assert(visit(1).dog === '446');
+      M.tales.whitewolf = { step: 1, done: G.day, end };
+      const now = visit(2);
+      assert(now.bread === (end === 'left') && now.collar === (end === 'killed') && !now.meat);
+      if (end === 'dog') assert(visit(7).dog === '201');
+      M.used[WOLFSTONE.name] = G.day;
+      assert(visit(13).meat);
+      const eats = visit(19), done = visit(25);
+      assert(eats.meat && eats.dog === (end === 'left' ? '232' : ''));
+      assert(done.meat === (end !== 'left') && done.dog === (end === 'left' ? '446' : ''));
+      assert(visit(102, true).dog === (end === 'killed' ? '' : '446'));
+    }
+  } finally { scene.draw = draw; landSites = sites; yardForce = force; prov.scene = null; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
