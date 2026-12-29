@@ -2072,20 +2072,214 @@ roomAdd('room_camp_0', 'camp', { doors: [[150, 148, 60], [316, 148, 60], [486, 1
     [164, () => campPit(E, 66, 164, false)], [166, () => campPit(E, 542, 166, true)],
     [158, () => campBedding(R, 196, 158, true), { open: true }], [181, () => campBedding(R, 452, 181, false), { open: true }]);
 });
-// A row of lean-tos beside a midden.
+// A row of lean-tos beside a midden. The hides run from poles at the back down to a beam in the forks of
+// two saplings. The lashings pull the hides tight over each rafter, and the spaces between them sag.
+function campHide(R, x, y, i, snow) {
+  const H = (a, b) => wildHash(a, b, 973 + i), dark = '#2f1e19';
+  const [base, fold, lit, seam] = [['#98522f', '#6c351f', '#b96f43', '#df9c61'], ['#976b3b', '#704526', '#bd8950', '#dcb373'],
+    ['#825739', '#563621', '#aa7449', '#d4965f']][i];
+  const top = y - [19, 27, 21][i], slope = [4, -5, 2][i], lean = [9, -5, -7][i];
+  // The back beam is shorter. One side of the lean-to catches more light than the other.
+  const edge = (j, v) => x + j + Math.round((lean + (32 - j) * 0.21) * (1 - v));
+  for (const j of [-2, 66]) {
+    const a = edge(j, 0), b = top + (j < 0 ? 0 : slope);
+    R(a - 1, b - 5, 3, 148 - b, dark); R(a, b - 5, 2, 148 - b, '#885438');
+    R(a, b - 5, 2, 1, snow ? '#f2f5f8' : '#e5aa62');
+    landLimb(R, a, b - 1, x + j, y + 4, 4, 4, base, dark, seam);
+  }
+  for (let j = -2; j <= 66; j++) {
+    const k = (j + 16) % 16, sag = Math.round(Math.sin(Math.PI * k / 16) * 3);
+    const a = top + Math.round(slope * j / 64) + sag, b = y + sag + Math.floor(H(j >> 2, 5) * 3);
+    const c = k < 2 || k > 13 ? lit : k < 6 || (i === 2 && j < 32) ? base : fold;
+    const cap = snow ? 2 + Math.round(H(j >> 2, 4) * 4) : 0;
+    const lip = j < 0 || j > 64 ? 0 : (j % 8) < 5 ? 1 : 3;
+    for (let h = a - 1; h <= b + 2 + lip; h++) {
+      const x0 = edge(j, clamp((h - a) / (b - a), 0, 1)), t = h - a;
+      let col = k === 1 ? seam : k ? c : dark;
+      if (k === 15 && !(t % 4)) col = '#f2c48c';
+      if (h === b || h === b + 2) col = fold;
+      if (snow && (t < cap || (k > 4 && k < 13 && h === b - 3))) col = '#c2d3dc';
+      if (t < 2) col = snow ? '#edf6fa' : seam;
+      if (h < a || h === b + 2 + lip || j === -2 || j === 66) col = dark;
+      R(x0, h, 2, 1, col);
+    }
+  }
+  // A lighter piece sewn over a tear.
+  const px = x + [26, 34, 6][i], py = y - 10;
+  R(px, py, 10, 8, dark); R(px, py, 9, 7, i === 0 ? '#c28b54' : '#9a4729');
+  for (let k = 0; k < 3; k++) for (const j of [0, 6]) R(px + 1 + k * 3, py + j, 1, 2, '#edc285');
+  for (const u of [x + 3, x + 60]) {
+    R(u - 1, y - 7, 4, 157 - y, dark); R(u, y - 7, 2, 156 - y, '#81512c');
+    R(u - sceneSun, y - 7, 1, 156 - y, '#b47d42');
+    landLimb(R, u, y + 4, u + (u === x + 3 ? 6 : -6), y - 5, 3, 2, '#81512c', dark, '#d6a86a');
+    R(u - 1, y - 7, 4, 1, snow ? '#d2e4ec' : '#e2b173');
+  }
+  R(x - 2, y + 3, 69, 4, dark); R(x - 1, y + 3, 67, 2, '#86532c'); R(x, y + 3, 65, 1, '#bb864f');
+  for (const u of [x + 3, x + 60]) for (let k = 0; k < 4; k++) {
+    R(u - 2, y + 1 + k * 2, 6, 1, '#dbb878'); R(u - 1, y + 2 + k * 2, 3, 1, '#76532d');
+  }
+}
+
+// Inside, old hides keep the wind off a bed of rushes. Each sleeper has his own woollen cover.
+function campPallet(R, x, y, i) {
+  const [wool, edge, stripe] = [['#943725', '#c35332', '#f0b756'], ['#2e6266', '#559494', '#dbc88f'], ['#7b4b2c', '#a26c39', '#cda261']][i];
+  const H = (a, b) => wildHash(a, b, 976 + i);
+  R(x + 3, y, 58, 150 - y, '#181315');
+  for (let j = 0; j < 6; j++) {
+    const a = x + 6 + 9 * j;
+    R(a, y + 7, 8, 133 - y + j % 2, ['#34201a', '#43271d', '#39231d'][j % 3]);
+    R(a + 1, y + 11 + j % 4, 2, 126 - y, '#241715');
+  }
+  for (const d of [-1, 1]) {
+    const u = x + (d < 0 ? 24 : 40);
+    landLimb(R, u, y + 4, u + d * 18, y + 21, 4, 3, '#714127', '#2b1916', '#936238');
+  }
+  R(x + 6, 142, 52, 8, '#6d4729'); R(x + 7, 141, 51, 4, '#b47d39');
+  for (let k = 0; k < 58; k++) {
+    const a = x + 6 + Math.floor(H(k, 0) * 50), b = 141 + Math.floor(H(k, 1) * 9);
+    R(a, b, 2 + k % 3, 1, ['#d2a457', '#865626', '#e6c678'][k % 3]);
+  }
+  const a = x + (i === 1 ? 22 : 12);
+  R(a - 1, 136, 34, 10, '#241916'); R(a, 136, 32, 8, wool); R(a + 1, 135, 30, 3, edge);
+  for (const k of [3, 6, 24, 27]) {
+    R(a + k, 136, 1, 8, stripe); R(a + k, 143, 2, 3, stripe);
+  }
+  for (let k = 0; k < 5; k++) R(a + 9 + k * 3, 139 + k % 2, 2, 2, edge);
+  const b = x + (i === 1 ? 11 : 44);
+  R(b, 137, 10, 6, '#695139'); R(b, 136, 10, 5, '#c7a675'); R(b + 1, 135, 7, 2, '#f6d79c');
+  if (i === 0) {
+    for (const p of [x + 29, x + 37]) {
+      R(p, y + 6, 1, 14, '#bc9352'); R(p - 2, y + 17, 5, 6, '#7e4926'); R(p - 1, y + 17, 3, 2, '#d9b36e');
+      R(p - 3, y + 19, 7, 2, '#a66c38');
+    }
+  }
+  if (i === 2) {
+    // A round buckler on a thong. A nick in the rim runs into the red paint.
+    R(x + 45, y + 3, 2, 10, '#c3a873');
+    const u = x + 46, v = y + 19;
+    for (const [r, c] of [[10, '#1d1616'], [9, '#ca9652'], [8, '#732a20'], [5, '#983a2a'], [3, '#433939'], [2, '#96918a']]) landBlob(R, u, v, r, r, c);
+    R(u - 1, v - 1, 2, 1, '#f5e6c4'); R(u + 4, v - 8, 2, 4, '#4d2b26');
+    for (const d of [-1, 1]) { R(u + d * 6, v, 2, 1, '#e9bb6c'); R(u, v + d * 6, 1, 2, '#e9bb6c'); }
+  }
+}
+
+// What the camp has thrown out. A split basket has spilled sweepings down the bank and the crows have
+// picked the bones clean. One of the pots is in pieces and one lies on its side, its lip chipped.
+function campMidden(R, snow) {
+  const H = (i, j) => wildHash(i, j, 979);
+  for (const [x, y, w, h, c] of [[464, 149, 35, 7, '#34281d'], [462, 146, 31, 8, '#584027'], [472, 141, 21, 9, '#48311f'], [454, 141, 16, 7, '#765738']]) landBlob(R, x, y, w, h, c);
+  for (let k = 0; k < 114; k++) {
+    const a = 435 + Math.floor(H(k, 0) * 56), b = 135 + Math.round(Math.abs(a - 465) * 0.26 + H(k, 1) * 11);
+    R(a, b, 2 + k % 4, 2, ['#2b231d', '#402d1a', '#815a31', '#66452b'][k % 4]);
+    if (k % 3 === 0) R(a + 1, b - 1, 3, 1, snow ? '#d3e0e6' : '#a88749');
+  }
+  for (let k = 0; k < 13; k++) {
+    const a = 464 + (k >> 2), b = 124 + k;
+    R(a - 1, b, 17, 1, '#392719'); R(a, b, 15, 1, k % 2 ? '#ac713a' : '#79532e');
+    for (let j = 0; j < 3; j++) R(a + j * 6, b, 2, 1, '#d6a362');
+  }
+  R(463, 123, 17, 2, '#b48047'); R(464, 123, 15, 1, snow ? '#eff5fa' : '#ddad65');
+  R(468, 130, 6, 7, '#352417'); R(466, 128, 5, 2, '#392316'); R(471, 133, 6, 1, '#8e5f2e');
+  for (const [a, b] of [[438, 148], [454, 137], [468, 149], [481, 143]]) {
+    R(a, b, 9, 2, '#947d56'); R(a, b, 8, 1, '#eee0bd');
+    for (const k of [0, 7]) { R(a + k, b - 1, 2, 4, '#d5be90'); R(a + k, b - 1, 2, 1, '#f5e4c3'); }
+  }
+  R(450, 144, 11, 7, '#70311d'); R(448, 145, 14, 4, '#b95029'); R(450, 144, 10, 2, '#d37d41');
+  R(459, 145, 5, 4, '#9c4322'); R(463, 144, 2, 6, '#e69854'); R(464, 146, 1, 3, '#502419');
+  for (const [a, b] of [[435, 146], [446, 154], [464, 151], [477, 141], [488, 148]]) {
+    R(a, b, 5, 2, '#9b4222'); R(a + 2, b - 1, 2, 2, '#d67742'); R(a, b - 1, 2, 1, '#eea760');
+  }
+  for (let i = 0; i < 19; i++) R(467 + Math.round(H(i, 6) * 11), 135 + Math.round(H(i, 7) * 11), 2, 1, '#cb9c4e');
+}
+
+// One bird pecks at the bones. The other hops up onto the basket, then back down for the grain.
+function middenBird(T) {
+  const t = T % 8, u = clamp(Math.min((t - 2) * 2, (6 - t) * 2), 0, 1);
+  return [486 - Math.round(13 * u), 139 - Math.round(16 * u + 10 * Math.sin(Math.PI * u))];
+}
+function middenCrows(E) {
+  const { R, T } = E;
+  landFaint(E, landBy(E.night, 0.5), () => {
+    const [x, y] = middenBird(T);
+    battleCrow(R, T, 449, 136, 0, false);
+    battleCrow(R, T, x, y, 1, false);
+    if (x > 473 && x < 486) {
+      for (let k = 0; k < 6; k++) {
+        R(x - k, y - 6 - k, 5, 2, '#1f1822'); R(x - k + 1, y - 6 - k, 3, 1, '#504a61');
+      }
+    }
+  });
+}
+
+// The pack has burst at the seam and a trail of barley runs out across the dirt.
+function campStores(R, snow) {
+  saltSack(R, 111, 150); saltSack(R, 120, 151);
+  R(115, 146, 14, 6, '#845633'); R(115, 146, 13, 4, '#c19154'); R(116, 146, 12, 1, '#f4d28a');
+  R(127, 147, 3, 3, '#483120');
+  for (let i = 0; i < 22; i++) {
+    const a = 126 + Math.floor(wildHash(i, 4, 980) * 19), b = 149 + Math.floor(wildHash(i, 7, 980) * 7);
+    R(a, b, 2, 1, i % 3 ? '#dcb963' : '#94612f');
+  }
+  // The water jar leans against the last post, its stopper still in.
+  roomJar(R, 315, 150, -3, sceneSun, '#b55d32');
+  R(310, 119, 4, 2, '#593524'); R(309, 119, 6, 1, snow ? '#eef3f4' : '#d09258');
+  R(308, 132, 12, 2, '#ce995a'); R(309, 132, 10, 1, '#f0c589');
+  saltSack(R, 302, 151);
+}
+
+// A strip of blanket hangs from a peg. As the wind catches it the free end lifts, with the tassels on it.
+function campRag(E, x, y, long, wool, edge) {
+  const { R, T } = E, gust = E.wx.gust || 0;
+  for (let j = 0; j <= long; j++) {
+    const u = j / long, wave = Math.sin(T * 3 - u * 5 + x), swing = u * (gust * (7 + wave * 3) + wave * 1.3);
+    const a = x + Math.round(swing), b = y + j - Math.round(u * gust * 3);
+    R(a - 1, b, 9, 1, '#301b17'); R(a, b, 7, 1, wool); R(a + 1, b, 2, 1, edge);
+    if (j === long - 4 || j === long - 2) R(a, b, 7, 1, '#e5b76a');
+    if (j === long) for (let k = 0; k < 4; k++) R(a + 2 * k, b + 1, 1, 2 + k % 2, edge);
+  }
+  R(x + 2, y - 2, 3, 4, '#57321c'); R(x + 2, y - 2, 2, 2, '#d29f64');
+}
+
+// The hook is fast in the beam. The empty pot swings a little on its chain.
+function campHook(E) {
+  const { R, T } = E, lean = Math.sin(T * 2.7) * (0.08 + (E.wx.gust || 0) * 0.21);
+  const x = 225 + Math.round(lean * 17);
+  for (let k = 0; k < 6; k++) {
+    const a = 225 + Math.round(lean * k * 3);
+    R(a - 1, 101 + k * 3, 3, 4, '#1a1414'); R(a, 101 + k * 3, 1, 2, '#b0a58f');
+  }
+  for (const d of [-1, 1]) for (let k = 0; k < 6; k++) R(x + d * k, 118 + k, 2, 2, '#766655');
+  R(x - 7, 123, 15, 2, '#908575'); R(x - 6, 125, 13, 6, '#3e3940'); R(x - 4, 131, 9, 1, '#231e22');
+  R(x - 4, 126, 2, 4, '#695f5d'); R(x - 4, 126, 1, 2, '#c7b7a3');
+}
+
 roomAdd('room_camp_1', 'camp', { doors: [[60, 148, 56], [372, 148, 56], [540, 148, 56]], slots: [[], [1], [1, 2], [0, 1, 2]], stand: [404, 176], fire: [300, 174], find: [226, 160] }, (E, Q) => {
-  const { R, T } = E, sun = sceneSun;
-  roomWood(E, 148, 971, false, Q); roomClearing(E, 972, roomTrees(971, false).concat(roomWayTrees(Q)));
+  const { R } = E, snow = E.snow > 0.3, trees = roomTrees(971, false);
+  roomWood(E, 148, 971, false, Q); roomClearing(E, 972, trees.concat(roomWayTrees(Q)));
+  E.bare(() => {
+    landKept(E, 'lean-tos|' + E.season + '|' + sceneSun + '|' + snow, 0, 158, put => {
+      campVerge(E, put, trees, snow);
+      for (let i = 0; i < 3; i++) {
+        const x = 106 + i * 70, y = [104, 97, 103][i];
+        campPallet(put, x, y, i); campHide(put, x, y, i, snow);
+      }
+      campStores(put, snow); campMidden(put, snow);
+    });
+    for (const x of [109, 179, 249]) landCast(E, x, 150, 60, 46);
+    landCast(E, 438, 151, 50, 14);
+  });
+  E.stands(150, { open: true });
+  campRag(E, 119, 109, 20, '#912f22', '#ce5332');
+  campRag(E, 188, 102, 25, '#235456', '#4b9093');
+  campHook(E);
+  for (const [x, y] of [[157, 122], [260, 121]]) {
+    R(x, y - 13, 1, 9, '#ab8550');
+    if (E.night > 0.2) { saltLantern(E, x, y); E.lamp(x, y, 150); E.heat(x, y, 9, 15, 0.2); }
+    else { R(x - 3, y - 5, 7, 10, '#3f2b1c'); R(x - 2, y - 3, 5, 6, '#af8e5c'); R(x, y - 3, 1, 6, '#714728'); }
+  }
+  middenCrows(E);
+  E.stands();
   Q.ways();
-  for (let i = 0; i < 3; i++) { const x = 104 + i * 72, hide = i % 2 ? '#7a6444' : '#6a583c', hideL = shade(hide, 1.22), hideD = shade(hide, 0.72), rise = i % 2 ? 2 : 0;      // each a roof of hides on forked poles, open to the front, with a bed under it
-    R(x + 4, 120 + rise, 54, 30 - rise, '#17110d'); R(x + 6, 120 + rise, 50, 13, '#2a2018'); for (let q = 0; q < 4; q++) R(x + 10 + q * 13, 121 + rise, 1, 11, '#1c1410');      // the dark under it, and the hides hung at its back
-    R(x + 8, 143, 46, 6, '#8a7a4a'); R(x + 8, 143, 46, 1, '#a8965a'); for (let q = 0; q < 9; q++) R(x + 10 + q * 5, 145 + (q % 2), 3, 1, '#6a5c34'); R(x + 14, 139, 28, 5, ['#7a3a2c', '#3a5a5a', '#6a5a3a'][i]); R(x + 14, 139, 28, 1, ['#9a4a38', '#4f7a7a', '#8a7a52'][i]); R(x + 42, 138, 6, 6, '#b8a888');      // straw, a blanket, and something rolled for a pillow
-    for (let k = 0; k < 9; k++) { const a = x - 3 + k, b = x + 63 - (k >> 1); R(a, 111 + rise + k, b - a, 1, k === 0 ? hideL : k > 6 ? hideD : hide); } for (let q = 1; q < 5; q++) R(x + q * 13 - (q & 1), 112 + rise, 1, 8, hideD); R(x + 6, 119 + rise, 54, 1, '#2a1e14');
-    for (const px of [x + 4, x + 58]) { R(px, 112 + rise, 2, 38 - rise, '#4a3422'); R(sun > 0 ? px : px + 1, 112 + rise, 1, 38 - rise, '#6a4c30'); R(px - 1, 109 + rise, 1, 3, '#4a3422'); R(px + 2, 109 + rise, 1, 3, '#4a3422'); }
-    if (i === 1) { R(x + 50, 124, 1, 9, '#2a2420'); R(x + 47, 133, 7, 5, '#3a3634'); R(x + 47, 133, 7, 1, '#5a5650'); } }      // (a pot hung from the pole of one of them)
-  landBlob(R, 468, 149, 36, 9, '#3a3226'); landBlob(R, 466, 147, 30, 6, '#4a4030'); for (let q = 0; q < 26; q++) { const mx = 436 + Math.floor(wildHash(q, 1, 973) * 64), my = 140 + Math.floor(wildHash(q, 2, 973) * 10); R(mx, my, 4, 2, ['#6a5a3a', '#e6dcc4', '#3a3226', '#8a4a2a'][q % 4]); if (q % 4 === 1) R(mx, my, 4, 1, '#f4eedc'); }      // the midden
-  R(452, 137, 5, 4, '#a4583a'); R(452, 137, 5, 1, '#c07050'); R(481, 140, 9, 1, '#e6dcc4'); R(480, 139, 2, 3, '#e6dcc4');
-  if (E.night < 0.5) for (let q = 0; q < 2; q++) { const hop = Math.sin(T * 1.1 + q * 2) > 0.8 ? 1 : 0, cx = 446 + q * 34; R(cx, 135 - hop, 6, 4, '#1c1310'); R(cx + 5, 133 - hop, 3, 3, '#1c1310'); R(cx + 8, 134 - hop, 2, 1, '#5a5048'); R(cx + 1, 135 - hop, 3, 1, '#3a302a'); }
 });
 // The wagon park, under the trees.
 roomAdd('room_camp_2', 'camp', { doors: [[62, 148, 58], [300, 148, 58], [536, 148, 58]], stand: [404, 176], fire: [300, 176], find: [208, 164] }, (E, Q) => {
