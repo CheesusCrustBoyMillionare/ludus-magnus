@@ -12950,74 +12950,275 @@ LAND_SCENES[WATERFALL.name] = { key: 'land_fall', facts: fallFacts,
     out.push(landWayOut());
     return out;
   } };
+// The stone breaks in shelves. The long face of each slab catches the sun, its broken end the light off the pool.
+function fallCliffs(R, SE, sun, snow) {
+  const ROCK = ['#eee0c7', '#b4a897', '#8d8a8a', '#5b6375', '#394558'], KNEE = ['#d4c9ab', '#998e7e', '#727379', '#495362', '#30394a'];
+  const HAZE = '#b3ccd6', FAR = ROCK.map(c => mixHex(c, HAZE, 0.74)), MIDR = ROCK.map(c => mixHex(c, HAZE, 0.48));
+  const H = (i, k) => wildHash(i, k, 4315), white = c => landWhite({ snow }, c);
+  const moss = ['#70894c', '#878740', '#b2743e', '#686e5b'][SE], turf = white(moss), tip = white(shade(moss, 1.38));
+  landRib(R, 62, 34, 150, 2, 240, FAR, 4301, sun, { pow: 1.12, snow: 52, snowRun: 22, cracks: 0.6, ledges: 0, ridge: 0.2 });
+  landRib(R, 548, 44, 150, 2, 220, FAR, 4302, sun, { pow: 1.12, snow: 60, snowRun: 20, cracks: 0.6, ledges: 0, ridge: 0.16 });
+  landRib(R, 150, 22, 168, 3, 280, MIDR, 4303, sun, { lean: -0.2, pow: 1.1, snow: 40, snowRun: 26, ledges: 0.5 });
+  landRib(R, 462, 30, 168, 3, 280, MIDR, 4304, sun, { lean: 0.2, pow: 1.1, snow: 46, snowRun: 24, ledges: 0.5 });
+  landRib(R, 204, 46, 168, 6, 120, MIDR.map((c, i) => mixHex(c, ROCK[i], 0.5)), 4313, sun, { lean: -0.3, pow: 1.1, ridge: 0.2 }); landRib(R, 412, 54, 168, 6, 120, MIDR.map((c, i) => mixHex(c, ROCK[i], 0.5)), 4314, sun, { lean: 0.3, pow: 1.1, ridge: 0.2 });
+  landRib(R, 236, -36, 168, 96, 236, ROCK, 4305, sun, { lean: -0.16, pow: 1.4, snow: 24, snowRun: 30, ridge: 0.1 });
+  landRib(R, 376, -36, 168, 96, 236, ROCK, 4306, sun, { lean: 0.16, pow: 1.4, snow: 20, snowRun: 26, ridge: 0.1 });
+  for (const side of [-1, 1]) {
+    const near = side === sun, pine = ['#364957', '#455c61', '#65817e'];
+    for (let i = 0; i < 29; i++) {
+      const x = side < 0 ? 7 * i : 589 - 7 * i, y = 112 - Math.round(29 * Math.sin(i * 0.23 + side) + 16 * H(i, 5));
+      R(x - 4, y + 10, 8, 158 - y, '#536970');
+      landPine(R, x, y + 16, 14 + Math.round(12 * H(i, 6)), pine, sun, 0, snow > 0.3);
+    }
+    // Out of the shadow and into the light, a buttress of the face at a time.
+    for (const [dx, top, w, lean] of [[102, 52, 62, 0.55], [76, 6, 41, 0.31], [46, 24, 42, 0.13], [64, 78, 35, 0.42], [120, 106, 53, 0.38]]) {
+      const x = 306 + dx * side, h = top + Math.round(16 * H(x, 3)) - 7;
+      landRib(R, x, h, 166, w, w + 40, near ? ROCK : KNEE, 4600 + x, sun, { lean: lean * side, pow: 1.5, rough: 1.6, ridge: near ? -0.15 : 0.25, cracks: 1.3, snow: 27, snowRun: 18 });
+    }
+  }
+  landRib(R, 52, 112, 168, 22, 150, KNEE, 4309, sun, { pow: 1.1, rough: 1.6 }); landRib(R, 104, 90, 168, 34, 200, KNEE, 4307, sun, { lean: -0.06, pow: 1.3, ridge: 0.2, cracks: 1.3, rough: 1.6 }); landRib(R, 168, 124, 168, 20, 110, KNEE, 4310, sun, { pow: 1.1, rough: 1.4 });
+  landRib(R, 548, 100, 168, 24, 150, KNEE, 4311, sun, { pow: 1.1, rough: 1.6 }); landRib(R, 496, 76, 168, 38, 210, KNEE, 4308, sun, { lean: 0.06, pow: 1.3, ridge: 0.04, cracks: 1.3, rough: 1.6 }); landRib(R, 424, 118, 168, 20, 120, KNEE, 4312, sun, { pow: 1.1, rough: 1.4 });
+  // The gorge opens out below the first leap. The two walls have different beds and broken lips.
+  for (let y = 0; y < 161; y++) {
+    const w = 26 + Math.floor(y / 6) + (y > 94 ? 11 : 0);
+    R(306 - w, y, w * 2, 1, y < 75 ? '#24384b' : '#192b3c');
+  }
+  for (const d of [-1, 1]) {
+    const light = d === sun;
+    for (let i = 0, y = -12; y < 157; i++) {
+      const h = 11 + Math.floor(H(y, d) * 18), w = 23 + Math.floor(H(i, d) * 24);
+      const offset = y < 65 ? 13 + Math.floor(y * 0.1) : y < 90 ? 22 : d < 0 ? 50 : 37;
+      const edge = 306 + d * (offset + Math.floor(H(i, d + 3) * 9));
+      const c = light ? ['#adb4a8', '#657883', '#394f64', '#25374c'] : ['#737f91', '#46516a', '#2b4052', '#1e2e43'];
+      for (let j = 0; j < h && y + j < 161; j++) {
+        const x = edge - d * Math.round(3 * Math.sin(j * 3.6 / h) + H(j >> 2, i) * 4), b = Math.floor((w - j) * 0.28 + 5);
+        const r = w - Math.floor(j * 0.31 + 4 * H(j >> 2, i));
+        R(d > 0 ? x : x - r, y + j, r, 1, j < 2 ? c[3] : c[1]);
+        const crack = Math.round(0.65 * r + 2 * Math.sin(j * 0.32));
+        R(x + d * crack, y + j, 1 + (j >> 4), 1, c[2]);
+        if (j > h * 0.6) R(x + d * (crack + 3), y + j, 2, 1, c[0]);
+        R(d > 0 ? x : x - b, y + j, b, 1, j < 6 ? c[3] : c[2]);
+        R(d > 0 ? x : x - 2, y + j, 2, 1, j < h - 2 ? c[1] : c[3]);
+        if (j > 3) R(x + d * b, y + j, 1 + (j % 5 === 0 ? 1 : 0), 1, c[0]);
+      }
+      y += h;
+      if (y > 0 && y < 156) {
+        const x = d > 0 ? edge - 4 : edge - w;
+        R(x + 3, y - 2, w - 6, 2, c[2]); R(x + 6, y - 2, w - 12, 1, y < 29 ? '#deeaf6' : c[0]);
+        if (y > 34) for (let k = 0; k < w - 6; k += 2) {
+          const n = Math.round(H(k, y) * 4);
+          R(x + k, y - 3, 2, 1 + n, '#385348'); R(x + k, y - 3 - (n >> 1), 2, 2, k % 6 ? turf : tip);
+        }
+        if (y < 40 || snow > 0.3) for (let k = 3; k < w - 6; k += 2) {
+          const icicle = Math.floor(H(k, y) ** 4 * 9);
+          R(x + k, y - 4, 3, 2 + (icicle >> 2), '#deeaf6');
+          if (icicle > 2) R(x + k, y - 2, 1, icicle, '#b9d5e9');
+        }
+      }
+    }
+  }
+  for (const [x, y, w] of [[86, 89, 36], [476, 75, 40], [40, 111, 24], [157, 123, 22], [535, 99, 26], [413, 117, 22], [192, 77, 24], [356, 66, 28], [223, 108, 25], [371, 117, 27]]) {
+    for (let i = 0; i < w; i += 2) {
+      const h = Math.floor(H(x + i, 14) * 5);
+      R(x + i, y, 2, 3 + h, '#394b3f'); R(x + i, y - 1, 2, 2 + (h >> 1), turf); R(x + i, y - 1 - (h >> 1), 2, 1 + (h >> 1), tip);
+    }
+  }
+  // Thin runs of meltwater stain the rock on their way down to the roots of the pines.
+  for (const [x, y, n, d] of [[212, 19, 53, -1], [389, 25, 73, 1], [163, 82, 40, 1], [438, 65, 52, -1]]) {
+    for (let i = 0; i < n; i++) {
+      const r = x + d * Math.floor(i / 7 + 4 * Math.sin(i * 0.08));
+      R(r - 1, y + i, 4, 1, '#4f616e'); R(r, y + i, i % 7 < 3 ? 2 : 1, 1, i % 8 > 3 ? '#99c7d3' : '#769dad');
+    }
+  }
+  // The shelf juts out over the back wall of the cave. There is a dry step round the left of the curtain.
+  landRock(R, 306, 104, 101, 28, KNEE, 77, sun);
+  for (let i = 0; i < 52; i++) {
+    const x = 246 + Math.floor(25 * Math.pow(1 - i / 52, 3) + H(i >> 2, 6) * 4), y = 101 + i;
+    R(x - 5, y, 356 - x, 1, '#263141'); R(x - 4, y, 2, 1, '#526071');
+    R(x, y, 349 - x, 1, '#111a27'); R(x + 4, y, 37, 1, i < 12 ? '#1b2533' : '#303949');
+    if (i % 13 === 0) R(x + 4, y, 31, 1, '#212b37');
+  }
+  R(239, 149, 48, 6, '#1c2833'); R(241, 149, 43, 2, '#576064');
+  for (let i = 0; i < 13; i++) R(241 + 3 * i, 151, 2, 2 + i % 3, '#3b4652');
+  for (const [x, y, w, h] of [[231, 151, 26, 24], [359, 153, 47, 39], [175, 163, 45, 29], [469, 161, 51, 28], [42, 168, 64, 32], [553, 165, 66, 24]]) {
+    landRock(R, x, y, w, h, KNEE, x, sun);
+    landBush(R, x - 4, y - h + 4, Math.round(w * 0.65), 10, ['#2e4541', turf, tip], sun, SE === 0 ? '#f3cca3' : null, x);
+    for (let i = 0; i < w; i += 2) {
+      const px = x + i - (w >> 1), py = y - 2 - Math.floor(H(i, x) * 6);
+      R(px, py, 2, y - py, '#203541'); R(px, py, 2, 2, '#37504a');
+      if (H(i, y) > 0.4) R(px + 1, py - 2, 1, 3, turf);
+    }
+  }
+  for (let i = 0; i < 62; i++) {
+    const x = (i * 71) % 590;
+    if (x > 182 && x < 440) continue;
+    const foot = x > 440 ? 157 : 166;
+    landRock(R, x, foot, 8 + i % 27, 4 + Math.round(H(i, 42) * 11), KNEE, x, sun);
+    if (i % 3) landBush(R, x, foot, 10 + i % 10, 5 + i % 6, ['#233945', '#465c43', turf], sun, SE === 1 ? '#e8b655' : null, i);
+  }
+}
+
+// The drops pick up speed on the way down. Each separate ribbon spreads out from its own notch in the lip.
+function fallLeap(R, T, x, y, foot, wide, sun) {
+  const h = foot - y, fan = wide ? 8 : 5;
+  const cols = ['#346587', '#3e89a5', '#68b6ca', '#96d7dc', '#d6f5f7', '#f6ffff'];
+  const streams = wide ? [[-22, 4, 1], [-17, 7, 3], [-11, 8, 4], [-3, 5, 2], [2, 10, 3], [11, 5, 4], [16, 5, 2], [23, 2, 2]] :
+    [[-10, 4, 1], [-6, 6, 4], [0, 3, 3], [3, 5, 2], [9, 1, 2]];
+  for (const [dx, w, tone] of streams) {
+    const drift = (dx + w / 2) / (wide ? 23 : 10), slope = drift * fan + (wide ? 0 : 4);
+    const at = u => x + dx + Math.round(slope * u * (2 - u));
+    const n = Math.min(4, tone + (dx * sun < 0 ? 1 : 0));
+    for (let j = 0; j < h; j += 4) {
+      const u = j / h, a = at(u), b = w + 1 + Math.round(2 * u), len = Math.min(4, h - j);
+      R(a, y + j, b, len, cols[j < 4 ? 4 : n - 1]);
+      R(sun > 0 ? a : a + Math.min(w, 2), y + j, b - Math.min(w, 2), len, cols[j < 8 ? 5 : n]);
+      if (w > 3) R(a + (w >> 1), y + j, 1, len, cols[n - 1]);
+    }
+    for (let i = 0; i <= w; i++) {
+      const u = (T * (wide ? 1.46 : 1.23) + wildHash(i, dx, 4321)) % 1;
+      const v = 0.2 * u + 0.8 * u * u, a = at(v) + i, b = y + Math.floor(v * h);
+      const len = Math.min(foot - b, 2 + Math.round(u * (i % 2 ? 10 : 6)));
+      R(a, b, i % 3 ? 1 : 2, len, i % 4 ? cols[5] : cols[Math.max(0, n - 2)]);
+      if (u > 0.45) R(a + (drift > 0 ? 1 : -1), b - 3, 1, 2, cols[4]);
+    }
+  }
+}
+
+// Foam boiling up at each landing. A little of it is thrown clear of the white water and falls back in.
+function fallSpray(R, T, x, y, w) {
+  const high = w > 30;
+  for (let i = -w; i <= w; i += 4) {
+    const k = 1 - (i / w) ** 2, crest = Math.max(1, Math.ceil(k * ((high ? 6 : 4) + Math.sin(i + T * 8) * 2)));
+    R(x + i, y - crest, 5, crest + 2, '#b8e4ec');
+    R(x + i + 1, y - crest - 1, 4, crest + 1, '#f5fffc');
+    R(x + i, y - crest + 2, 3, 1, '#d5f7f8');
+  }
+  for (let i = 0; i < (high ? 58 : 26); i++) {
+    const u = (T * (1.4 + (i % 5) * 0.12) + wildHash(i, 3, 4332)) % 1, d = i % 2 ? 1 : -1;
+    const a = x + d * Math.round(w * (0.18 + wildHash(i, 8, 4332) * 0.52 + u * 0.62));
+    const b = y - Math.round(4 * u * (1 - u) * ((high ? 21 : 13) - i % 9) + (1 - u) * 3);
+    R(a, b, i % 4 ? 1 : 2, u < 0.26 || u > 0.74 ? 2 : 1, i % 3 ? '#dcf5fc' : '#ffffff');
+  }
+}
+
+function fallCave(E, f) {
+  const { R, T } = E;
+  // The ash ring is there even after the fire is out.
+  landBlob(R, 272, 148, 8, 2, '#161924');
+  R(267, 148, 10, 1, '#958b7d'); R(269, 148, 5, 1, '#45444a');
+  if (f.smug) {
+    landBlob(R, 270, 137, 20, 16, 'rgba(224,95,27,.22)');
+    landBlob(R, 271, 141, 13, 10, 'rgba(249,134,39,.28)');
+    for (const [x, y] of [[253, 139], [265, 133], [256, 127]]) {
+      R(x, y, 12, 8, '#42282a'); R(x + 1, y, 10, 6, '#965438'); R(x + 2, y, 9, 1, '#db9552');
+      for (const a of [2, 8]) { R(x + a, y, 2, 7, '#58352a'); R(x + a + 1, y + 1, 1, 5, '#e6b568'); }
+    }
+    for (const x of [252, 280]) {
+      R(x - 2, 137, 4, 10, '#6b3427'); R(x - 3, 139, 6, 5, '#b45930'); R(x - 2, 139, 2, 4, '#ed9549');
+      R(x - 2, 135, 4, 2, '#da8548'); R(x - 1, 135, 2, 1, '#452620');
+    }
+    R(269, 146, 7, 2, '#e96b2e'); E.flame(272, 147, 9); E.glow(272, 143, 19 + Math.sin(8 * T) * 2);
+    R(274, 135 - Math.floor((T * 12) % 6), 1, 1, '#ffd888');
+  } else if (f.found) {
+    // The level, the number and a mason's initials cut behind the bales.
+    R(255, 125, 23, 2, '#151e2b'); R(255, 126, 23, 1, '#c0cfcb');
+    for (const [i, row] of ['10101010001110100', '10101010001000100', '01001010001000100', '10101010001000100', '10101010001110111'].entries()) {
+      for (let j = 0; j < row.length; j++) if (row[j] === '1') {
+        R(258 + j, 129 + i, 1, 2, '#151e2b'); R(258 + j, 129 + i, 1, 1, '#adbfbd');
+      }
+    }
+  }
+}
+
+// In the green water just out of the boil the trout hold their place against the current.
+function fallPool(E) {
+  const { R, T } = E;
+  R(386, 157, 204, 10, '#24545d'); R(387, 159, 203, 8, '#387c81'); R(387, 163, 203, 3, '#62a8a2');
+  for (let y = 148; y < 170; y++) {
+    const half = Math.round(131 * Math.sqrt(1 - ((y + 0.5 - 159) / 11) ** 2));
+    R(310 - half, y, half * 2, 1, '#183e4b');
+  }
+  landBlob(R, 310, 160, 123, 10, '#205969');
+  landBlob(R, 310, 161, 102, 9, '#267578'); landBlob(R, 308, 162, 97, 6, '#3c9890');
+  landBlob(R, 307, 159, 70, 7, '#57b6b4'); landBlob(R, 306, 158, 53, 6, '#99d9d8');
+  for (let i = 0; i < 67; i++) {
+    const x = 216 + Math.round(180 * wildHash(i, 7, 4331) + 3 * Math.sin(T * 3 + i));
+    R(x, 152 + (i * 7) % 14, 2 + i % 7, 1, i % 3 ? 'rgba(162,247,228,.38)' : 'rgba(23,80,91,.45)');
+  }
+  for (let i = 0; i < 3; i++) {
+    const x = 357 + i * 8 + Math.round(4 * Math.cos(T * 1.6 + i * 5)), y = 155 + i * 4;
+    R(x, y, 9, 2, '#215365'); R(x + 2, y, 5, 1, '#85b6a3'); R(x + 8, y + Math.round(Math.sin(T * 10 + i)), 2, 2, '#355768');
+  }
+  for (let i = 0; i < 23; i++) {
+    const u = (T * 0.24 + i / 23) % 1;
+    R(391 + Math.round(u * 197), 159 + (i * 3) % 7, 4 + i % 7, 1, i % 3 ? '#8ccfc6' : '#498d96');
+  }
+  for (let i = 0; i < 46; i++) {
+    const u = (T * 0.63 + i / 46) % 1, x = 306 + (i % 2 ? 1 : -1) * Math.round(u * 63 + i % 17);
+    R(x, 158 + (i * 3) % 8, 2 + i % 9, 1, u < 0.65 ? '#edfdf7' : '#85d0c8');
+  }
+  E.water(179, 148, 262, 22, { round: true }); E.water(386, 157, 204, 10);
+}
+
 PLACE_SCENES.land_fall = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = fallFacts(), night = sky.night, gust = wx.gust || 0;
-  const BLK = '#2f343c', W1 = '#9ccbe8', W2 = '#d8ecf6', W3 = '#7fb6d8', jg = (i, k) => wildHash(i, 41, 4200 + k);
   const { scn, me } = landHere(WATERFALL.name);
   // what the place remembers while it is looked at: the fall just to be stood under (underT)
   if (scn) { if (scn.usedWas === false && f.used) { scn.underT = T; scn.underEnd = undefined; } if (scn.underT !== undefined && scn.underEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.underT > 9) scn.underEnd = T + 8; } }
   if (scn) scn.usedWas = !!f.used;
-  const lit = night > 0.4, day = (1 - night) * (1 - (wx.over || 0) * 0.7), SE = E.season, sun = sceneSun;
-  const ROCK = LAND_ROCK, KNEE = ['#cbc6b2', '#a7a294', '#7d8082', '#575e6a', '#3b414c'], HAZE = '#c4ced8', FAR = ROCK.map(c => mixHex(c, HAZE, 0.62)), MIDR = ROCK.map(c => mixHex(c, HAZE, 0.34));
-  const moss = ['#6f8f4a', '#8a8a44', '#8a7a40', '#6a705a'][SE], mossL = shade(moss, 1.2), CX = 306;
-  // ---- the fells a long way off; the mountain itself, its shoulders and the two walls of the face the water comes down between; and its knees, either side of the fall ----
-  landKept(E, 'fall|' + SE + '|' + sun, 0, 168, R => {
-    landRib(R, 62, 34, 150, 2, 240, FAR, 4301, sun, { pow: 1.12, snow: 52, snowRun: 22, cracks: 0.6, ledges: 0, ridge: 0.2 });
-    landRib(R, 548, 44, 150, 2, 220, FAR, 4302, sun, { pow: 1.12, snow: 60, snowRun: 20, cracks: 0.6, ledges: 0, ridge: 0.16 });
-    landRib(R, 150, 22, 168, 3, 280, MIDR, 4303, sun, { lean: -0.2, pow: 1.1, snow: 40, snowRun: 26, ledges: 0.5 });
-    landRib(R, 462, 30, 168, 3, 280, MIDR, 4304, sun, { lean: 0.2, pow: 1.1, snow: 46, snowRun: 24, ledges: 0.5 });
-    landRib(R, 204, 46, 168, 6, 120, MIDR.map((c, i) => mixHex(c, ROCK[i], 0.5)), 4313, sun, { lean: -0.3, pow: 1.1, ridge: 0.2 }); landRib(R, 412, 54, 168, 6, 120, MIDR.map((c, i) => mixHex(c, ROCK[i], 0.5)), 4314, sun, { lean: 0.3, pow: 1.1, ridge: 0.2 });
-    landRib(R, 236, -36, 168, 96, 236, ROCK, 4305, sun, { lean: -0.16, pow: 1.4, snow: 24, snowRun: 30, ridge: 0.1 });
-    landRib(R, 376, -36, 168, 96, 236, ROCK, 4306, sun, { lean: 0.16, pow: 1.4, snow: 20, snowRun: 26, ridge: 0.1 });
-    for (let q = 0; q < 44; q++) R(204 + Math.floor(q / 7), 22 + q, 2, 1, '#b4d6ea');                                             // a thread of meltwater down the lit wall
-    landRib(R, 52, 112, 168, 22, 150, KNEE, 4309, sun, { pow: 1.1, rough: 1.6 }); landRib(R, 104, 90, 168, 34, 200, KNEE, 4307, sun, { lean: -0.06, pow: 1.3, ridge: 0.2, cracks: 1.3, rough: 1.6 }); landRib(R, 168, 124, 168, 20, 110, KNEE, 4310, sun, { pow: 1.1, rough: 1.4 });
-    landRib(R, 548, 100, 168, 24, 150, KNEE, 4311, sun, { pow: 1.1, rough: 1.6 }); landRib(R, 496, 76, 168, 38, 210, KNEE, 4308, sun, { lean: 0.06, pow: 1.3, ridge: 0.04, cracks: 1.3, rough: 1.6 }); landRib(R, 424, 118, 168, 20, 120, KNEE, 4312, sun, { pow: 1.1, rough: 1.4 });
-    // (turf on the heads of the knees and along their ledges, and scree lying in the gullies at their feet)
-    for (const [gx, gy, gw] of [[86, 89, 36], [476, 75, 40], [40, 111, 24], [157, 123, 22], [535, 99, 26], [413, 117, 22]]) { R(gx, gy, gw, 2, moss); R(gx + 2, gy - 1, gw - 5, 1, mossL); for (let q = 0; q < gw; q += 3) R(gx + q, gy + 2, 1, 1 + ((q * 7) % 3), moss); }
-    for (const [sx, sw] of [[18, 40], [168, 30], [398, 28], [546, 40]]) for (let q = 0; q < 14; q++) { const w = Math.round(sw * (q + 1) / 14); R(sx + (sw >> 1) - (w >> 1), 152 + q, w, 1, q % 3 ? '#8b8d90' : '#a9a69c'); }
-  });
-  const PN = [['#17301f', '#24452c', '#3a6442'], ['#1d3a26', '#2d5236', '#44704a'], ['#2f4f44', '#46685a', '#6a8a78']], sway = (x, h) => Math.sin(T * 1.1 + x) * gust * h * 0.09;
-  for (const [px, py, ph, k] of [[50, 112, 22, 1], [168, 124, 18, 1], [548, 100, 24, 1], [424, 118, 20, 1], [94, 90, 30, 1], [112, 91, 22, 1], [102, 91, 16, 1], [488, 76, 30, 1], [506, 77, 24, 1], [497, 77, 16, 1], [20, 152, 34, 0], [186, 154, 30, 0], [214, 161, 24, 0], [404, 159, 24, 0], [440, 152, 32, 0], [574, 152, 36, 0], [4, 158, 24, 0], [556, 160, 22, 0]]) landPine(R, px, py, ph, PN[k], sun, sway(px, ph), E.snow > 0.3);
-  // ---- the cleft the water has cut: dark rock, wet, with moss where the spray keeps it; all the way down ----
-  for (let q = 0; q < 166; q++) { const wd = 48 + (q > 82 ? 14 : 0) + (q % 12 === 0 ? 4 : 0) + Math.round((jg(q, 20) - 0.5) * 4), xa = CX - (wd >> 1); R(xa, q, wd, 1, '#3c424e'); R(sun > 0 ? xa + wd - 7 : xa, q, 7, 1, q % 5 === 2 ? '#6a727e' : '#565e6a'); R(sun > 0 ? xa : xa + wd - 4, q, 4, 1, '#2c3038');
-    if (q % 12 === 0) { R(xa + 2, q, wd - 4, 1, '#7d8692'); R(xa + 2, q + 1, wd - 4, 1, '#262a32'); }
-    if (q > 40 && jg(q, 21) > 0.55) R(xa + 1 + Math.floor(jg(q, 22) * 9), q, 2 + Math.floor(jg(q, 23) * 3), 1, q % 2 ? moss : shade(moss, 0.78)); if (q > 40 && jg(q, 24) > 0.55) R(xa + wd - 12 + Math.floor(jg(q, 25) * 9), q, 2 + Math.floor(jg(q, 26) * 3), 1, q % 2 ? moss : shade(moss, 0.78)); }
-  // the cave behind the lower leap; and, when it is in use, the fire in it
-  for (let q = 0; q < 58; q++) { const t = 1 - q / 58, half = Math.round(44 * Math.sqrt(1 - Math.pow(t, 2.6)) + (jg(q, 27) - 0.5) * 3), y = 104 + q; R(CX - 4 - half, y, half * 2, 1, BLK); if (half > 6) R(CX - half, y, half * 2 - 8, 1, '#1c2026'); R(CX - 5 - half, y, 2, 1, sun > 0 ? '#3a3f48' : '#6a727e'); }
-  if (f.smug) { const k = 0.5 + 0.3 * Math.sin(T * 7) * Math.sin(T * 3.3); ctx.globalAlpha = (lit ? 0.5 : 0.22) * k; landBlob(R, CX, 146, 24, 14, '#e8762a'); landBlob(R, CX, 150, 12, 7, '#f5c04a'); ctx.globalAlpha = 1; }
-  if (f.found) { R(CX - 8, 132, 16, 1, '#b8c0c8'); R(CX - 3, 136, 2, 5, '#b8c0c8'); R(CX + 2, 136, 4, 1, '#b8c0c8'); R(CX + 2, 136, 1, 5, '#b8c0c8'); R(CX + 2, 140, 4, 1, '#b8c0c8'); }      // (the mark, on the back wall: a line, and a number)
-  // the upper leap, narrow, out of the cleft's mouth: the water in strands, white where it is beaten and falling all the time
-  const leap = (x0, w, y0, y1, ph) => {
-    for (let y = y0; y < y1; y++) { const k = (y - y0) / (y1 - y0), e = Math.round((jg(y >> 1, 30 + (w & 7)) - 0.5) * 2 + k * 1.5), xa = x0 - e, ww = w + e * 2; R(xa, y, ww, 1, W1); R(xa + Math.round(ww * 0.22), y, Math.round(ww * 0.34), 1, W2); R(xa + ww - Math.max(2, Math.round(ww * 0.16)), y, Math.max(2, Math.round(ww * 0.16)), 1, W3); R(xa, y, 1, 1, W3); }
-    for (let q = 0; q < Math.round(w * 0.5); q++) { const sx = x0 + 1 + (q * 7) % (w - 2); R(sx, y0, 1, y1 - y0, q % 3 ? 'rgba(255,255,255,.3)' : 'rgba(84,140,180,.3)'); }
-    for (let q = 0; q < Math.round(w * 0.9); q++) { const u = (T * 1.3 + q / (w * 0.9) + ph + jg(q, 31) * 0.3) % 1; R(x0 + 1 + (q * 7) % (w - 2), Math.round(y0 + u * u * (y1 - y0 - 8)), q % 4 ? 2 : 1, 5 + Math.round(u * 5), q % 2 ? '#ffffff' : W2); } };
-  leap(CX - 8, 16, 0, 88, 0);
-  // the shelf, and the water white on it
-  R(CX - 33, 89, 66, 6, '#666e7c'); R(CX - 33, 89, 66, 1, '#909196'); R(CX - 31, 95, 62, 3, '#2c3038'); R(sun > 0 ? CX + 18 : CX - 33, 90, 15, 5, '#7d8692'); R(CX - 32, 88, 9, 1, moss); R(CX + 22, 88, 10, 1, moss);
-  landBlob(R, CX, 88, 19, 5, '#e6f3fa'); landBlob(R, CX - 1, 85, 12, 3, '#ffffff'); for (let q = 0; q < 7; q++) { const u = (T * 0.8 + q / 7) % 1; ctx.globalAlpha = 0.6 * (1 - u); landBlob(R, Math.round(CX - 18 + q * 6 + Math.sin(q) * 3), Math.round(84 - u * 12), 3, 2, '#ffffff'); } ctx.globalAlpha = 1;
-  // then the lower leap, broader, with the dark of the cave showing through it at the edges
-  leap(CX - 21, 42, 92, 160, 0.4); ctx.globalAlpha = 0.2; R(CX - 21, 110, 42, 50, '#1c2026'); ctx.globalAlpha = 1; if (f.smug) { ctx.globalAlpha = 0.14 + 0.06 * Math.sin(T * 5); R(CX - 14, 132, 28, 26, '#f5c04a'); ctx.globalAlpha = 1; }
-  // ---- the pool it has dug at the foot, the rocks round it, and where it runs away ----
-  landBlob(R, CX + 6, 162, 112, 7, '#2f7474'); landBlob(R, CX + 6, 162, 104, 6, '#3f8a8a'); landBlob(R, CX + 6, 162, 88, 5, '#5aa6a6'); landBlob(R, CX + 4, 161, 60, 3, '#74bcb6'); E.water(CX - 106, 155, 224, 14, { round: true });
-  R(CX + 80, 162, 220, 5, '#5aa6a6'); E.water(CX + 80, 162, 220, 5); R(CX + 80, 162, 220, 1, '#9fd8d0'); R(CX + 80, 166, 220, 1, '#3f8a8a');
-  landBlob(R, CX, 160, 46, 4, '#cfe8f0'); landBlob(R, CX, 159, 34, 3, '#f4fbfd');
-  for (let q = 0; q < 3; q++) { const u = (T * 0.6 + q * 0.33) % 1; ctx.globalAlpha = 0.6 * (1 - u); R(Math.round(CX - 30 - u * 50), 160 + q, Math.round(60 + u * 100), 1, '#e6f3fa'); } ctx.globalAlpha = 1; for (let q = 0; q < 8; q++) { const u = (T * 0.3 + q * 0.125) % 1; R(Math.round(CX + 90 + u * 200), 163 + (q % 3), 8, 1, '#dff4f0'); }
+  const day = (1 - night) * (1 - (wx.over || 0) * 0.7), SE = E.season, sun = sceneSun, CX = 306;
+  const KNEE = ['#cac5b0', '#918e82', '#616873', '#384957', '#253040'];
+  const moss = ['#6f8f4a', '#8a8a44', '#8a7a40', '#6a705a'][SE], mossL = shade(moss, 1.2);
+  landKept(E, 'fall|' + SE + '|' + sun + '|' + (E.snow > 0.03 ? Math.round(72 * E.snow) : 0) + '|' + (E.snow > 0.3), 0, 168, brush => fallCliffs(brush, SE, sun, E.snow));
+  const PN = [['#112931', '#1a403a', '#3b6551'], ['#1d3a26', '#2d5236', '#44704a'], ['#2f4f44', '#46685a', '#6a8a78']], sway = (x, h) => Math.sin(T * 1.1 + x) * gust * h * 0.09;
+  for (const [px, py, ph, k] of [[205, 77, 26, 2], [367, 65, 22, 2], [383, 116, 42, 1], [231, 108, 32, 1], [9, 162, 88, 0], [558, 157, 67, 0], [457, 154, 54, 0], [139, 163, 50, 0], [150, 163, 31, 1], [50, 112, 22, 1], [168, 124, 18, 1], [548, 100, 24, 1], [424, 118, 20, 1], [94, 90, 30, 1], [112, 91, 22, 1], [102, 91, 16, 1], [488, 76, 30, 1], [506, 77, 24, 1], [497, 77, 16, 1], [20, 152, 34, 0], [186, 154, 30, 0], [214, 161, 24, 0], [406, 153, 28, 0], [440, 152, 32, 0], [574, 152, 36, 0], [4, 158, 24, 0], [556, 160, 22, 0]]) landPine(R, px, py, ph, PN[k], sun, sway(px, ph), E.snow > 0.3);
+  fallCave(E, f);
+  fallLeap(R, T, 302, 0, 78, false, sun);
+  landBlob(R, CX, 80, 35, 5, '#468a9c'); landBlob(R, CX, 80, 32, 4, '#87cece');
+  fallSpray(R, T, CX, 78, 20);
+  fallPool(E);
+  fallLeap(R, T, CX, 81, 158, true, sun);
+  fallSpray(R, T, CX, 158, 39);
   for (const [rx, ry, rw] of [[216, 164, 16], [236, 158, 10], [394, 158, 12], [418, 164, 16], [200, 158, 8], [444, 160, 9]]) { const rh = Math.round(rw * 0.55); E.stands(Math.min(166, ry + rh + 1)); landRock(R, rx, ry + rh + 1, rw * 2, rh * 2 + 1, KNEE, rx, sun); if (rw > 9) { R(rx - (sun > 0 ? rw - 4 : 2), ry - rh, rw - 3, 1, moss); R(rx - (sun > 0 ? rw - 6 : 0), ry - rh - 1, 4, 1, mossL); } E.stands(); }      // (the shingle is laid over the foot of the big ones: they stand where it begins, and whoever is on it is before them)
   // the spray, standing off it; and, when the sun is on it, a bow in the spray
-  for (let q = 0; q < 13; q++) { const u = (T * 0.22 + q / 13) % 1, r = 8 + Math.round(u * 10), mx = Math.round(CX - 60 + q * 10 + Math.sin(u * 5 + q) * 8), my = Math.round(157 - u * 46); ctx.globalAlpha = 0.09 * (1 - u); landBlob(R, mx, my, r, Math.round(r * 0.6), '#ffffff'); landBlob(R, mx, my, Math.round(r * 0.6), Math.round(r * 0.34), '#ffffff'); } ctx.globalAlpha = 1;
-  if (day > 0.6 && sky.sun) { const cols = ['#e86a6a', '#e8b45a', '#e8e06a', '#7ac87a', '#6aa8e8', '#9a7ad8']; for (let c = 0; c < 6; c++) for (let a = 0.2; a < 2.94; a += 0.025) { ctx.globalAlpha = 0.13 * Math.sin((a - 0.2) / 2.74 * Math.PI); R(Math.round(CX + Math.cos(a) * (96 - c * 2)), Math.round(164 - Math.sin(a) * (58 - c * 2)), 3, 2, cols[c]); } ctx.globalAlpha = 1; }
+  for (let q = 0; q < 13; q++) { const u = (T * 0.22 + q / 13) % 1, r = 8 + Math.round(u * 10), mx = Math.round(CX - 60 + q * 10 + Math.sin(u * 5 + q) * 8), my = Math.round(157 - u * 46); ctx.globalAlpha = 0.15 * (1 - u); landBlob(R, mx, my, r, Math.round(r * 0.6), '#ffffff'); landBlob(R, mx, my, Math.round(r * 0.6), Math.round(r * 0.34), '#ffffff'); } ctx.globalAlpha = 1;
+  if (day > 0.6 && sky.sun) {
+    const cols = ['#eb6367', '#ffa34d', '#f6e268', '#71dd91', '#69baf6', '#a38be8'];
+    for (let c = 0; c < cols.length; c++) for (let a = 0.2; a < 2.94; a += 0.025) {
+      ctx.globalAlpha = 0.2 * Math.sin((a - 0.2) / 2.74 * Math.PI);
+      R(Math.round(CX + Math.cos(a) * (96 - c * 2)), Math.round(164 - Math.sin(a) * (67 - c * 2)), 3, 2, cols[c]);
+    }
+    ctx.globalAlpha = 1;
+  }
   // an eagle, a long way up
   if (night < 0.4 && !(wx.rain > 0.3)) landFaint(E, landBy(night, 0.4), () => { { const ex = 110 + (Math.round(Math.sin(T * 0.12) * 60)), ey = 30 + (Math.round(Math.cos(T * 0.24) * 8)), tl = (Math.sin(T * 0.24) > 0) ? 1 : 0; R(ex, ey, 4, 2, '#3a2a1c'); R(ex - 6, ey - tl, 6, 1, '#3a2a1c'); R(ex + 4, ey + tl - 1, 6, 1, '#3a2a1c'); R(ex + 3, ey, 2, 1, '#e8e2d2'); } });
   // ---- the wet rock and shingle at the edge: stones of every size, dark where the water has been, and what grows between them ----
   E.bare(() => { landShingle(E, 166, 24, '#70757c', ['#8b9096', '#a9a69c', '#5b626e', '#9a9488']); landFringe(E, 166, '#565e6a', 5);
     for (let i = 0; i < 26; i++) R(204 + (i * 67) % 220, 167 + (i * 5) % 6, 8 + (i % 4) * 3, 1, i % 2 ? 'rgba(210,232,238,.3)' : 'rgba(30,40,50,.25)'); });      // (wet, and shining, where the pool laps it)
   for (let i = 0; i < 16; i++) { const gx = (i * 173 + 12) % 580; if (gx > 180 && gx < 440) continue; const sw = Math.round(Math.sin(T * 1.4 + i) * (0.5 + gust * 2)); R(gx, 164, 1, 5, shade(moss, 0.8)); R(gx + 2 + sw, 161, 1, 8, mossL); R(gx + 4, 163, 1, 6, moss); }
+  // The lip of the pool washes over the shingle under the men's feet.
+  E.bare(() => {
+    const reach = Math.round(6 * Math.sin(T * 3));
+    landBlob(R, CX, 166, 65 + reach, 6, 'rgba(45,134,144,.65)');
+    landBlob(R, CX, 166, 46 + reach, 4, 'rgba(145,210,207,.65)');
+    for (let i = 0; i < 32; i++) {
+      const u = (T * 0.81 + i / 32) % 1;
+      R(CX - 48 + (i * 43) % 91, 166 + Math.round(u * 6), 1 + i % 6, 1, i % 3 ? 'rgba(232,255,248,.65)' : 'rgba(44,97,113,.5)');
+    }
+  });
   E.wetOn(166);
   if (E.snow > 0.03) landSnow(E, 166, 24);
   // ---- whoever is here ----
   const people = [];
   // the man on the rock, who is not fishing: he turns to watch whoever goes near the fall
-  if (f.smug && night < 0.9) people.push([166.5, () => landFaint(E, landBy(night, 0.9), () => { const d = me && me.x < 400 ? -1 : 1; landSitter(R, 418, 152, d, { tunic: '#5a5a4a', skin: TOWN_SKINS[2], hair: '#1e1612', turn: false, hand: [4, -11], on: (P, A) => { P(6, -30, 1, 22, '#8a6a3a'); A(7, -30, 1, 40, 'rgba(232,226,210,.5)'); } }); R(418 - d * 9 - (d > 0 ? 2 : 0), 144, 3, 14, '#5a4326'); R(418 - d * 10 - (d > 0 ? 3 : 0), 142, 5, 4, '#5a4326'); })]);
+  if (f.smug && night < 0.9) people.push([166.5, () => landFaint(E, landBy(night, 0.9), () => {
+    const d = me && me.x < 400 ? -1 : 1;
+    landSitter(R, 418, 152, d, { tunic: '#5a5a4a', skin: TOWN_SKINS[2], hair: '#1e1612', hand: [4, -11], on: (P, A) => {
+      for (let i = 0; i < 35; i++) P(4 + i, -10 - (i >> 1), 2, 1, '#976237');
+      A(39, -27, 1, 36, 'rgba(232,226,210,.6)');
+    } });
+    R(418 - d * 9 - (d > 0 ? 2 : 0), 144, 3, 14, '#5a4326'); R(418 - d * 10 - (d > 0 ? 3 : 0), 142, 5, 4, '#5a4326');
+  })]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => E.animal('bear', 542, 186, -1, { seed: 2, low: Math.sin(T * 0.6) > 0.4 ? 0 : 7, deep: 8 })]);      // what comes down to the pool to drink: a bear (as far back as it is thick)
     else people.push([178, () => { E.P(548, 178, -1, Object.assign({ item: 'staff' }, townsman(1))); }]);
