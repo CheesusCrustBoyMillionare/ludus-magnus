@@ -22391,6 +22391,32 @@ test('One-Eye’s hall: the smoke from the five fires rises and thins while the 
   assert(b.smoke.some(([y]) => y < 32));
 }));
 
+test('Ruined entrance: the fallen cornice and drum leave all three ways open', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'), key = 'room_ruin_mouth', D = ROOMS[key];
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  for (const [u, weather] of [[0.36, 'clear'], [0.84, 'rain'], [0.38, 'snow']]) {
+    yardForce = { u, weather };
+    drawPlace(cv, u * 10, key);
+    const blocks = placeSolid[key].map(b => b.slice(0, 4).join());
+    assert(blocks.length === 2 && blocks.includes('96,163,126,168') && blocks.includes('486,183,528,189'));
+    for (const [x] of D.doors) assert(placeSolid[key].every(([a, b, c, y]) => x < a || x > c || D.walk.top + 3 < b || D.walk.top + 3 > y));
+  }
+}));
+
+test('Ruined entrance: the ivy holds fast at the top as its tip blows about and snow settles on the leaves', () => drawingGame()(function () {
+  const vine = (sway, snow) => {
+    const dots = [];
+    ruinRunner((x, y, w, h, col) => dots.push([x, y, w, h, col]), 142, 39, 66, -1, 0, snow, sway);
+    return dots;
+  };
+  const calm = vine(0, false), wind = vine(10, false), snow = vine(0, true);
+  assert(calm[0].join() === wind[0].join() && calm.length === wind.length);
+  assert(wind[wind.length - 1][0] >= calm[calm.length - 1][0] + 9);
+  assert(calm.length === snow.length && calm.every((dot, i) => dot.slice(0, 4).join() === snow[i].slice(0, 4).join()));
+  assert(calm.some((dot, i) => dot[4] !== snow[i][4]));
+}));
+
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
 // every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
 // opening it has.
