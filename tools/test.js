@@ -22627,6 +22627,48 @@ test('Tomb entrance: the wool stirs below the thorn and stays tied to it', () =>
   assert(cloth(0, 1)[1] !== cloth(1, 1)[1]);
 }));
 
+test('Stone ring: the guards leave the same stones and camp behind them, with a clear way to the door', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'), key = 'room_tomb_0';
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  const V = { ...roomShown(key), live: true, kind: 'barrow', node: 'fight', at: 1, out: 1 };
+  const ring = ['4,182,25,189', '224,152,236,157', '280,150,290,155', '562,184,584,189'];
+  const camp = ['309,155,328,160', '330,168,356,173', '350,163,375,168', '389,152,445,156', '396,157,420,162', '452,154,487,159'];
+  roomView = () => V;
+  for (const [u, weather] of [[0.36, 'clear'], [0.84, 'rain'], [0.38, 'snow']]) for (const guarded of [true, false]) {
+    yardForce = { u, weather };
+    V.met = !guarded; V.phase = guarded ? 'fight' : 'ways'; V.foes = guarded ? ['man', 'man'] : [];
+    V.ways = guarded ? [] : [{ i: 0, slot: ROOM_SLOTS[1][0], look: 'portal', to: 3 }];
+    drawPlace(cv, u * 10, key);
+    const expected = ring.concat(camp, guarded ? ['416,173,424,178', '444,166,452,171'] : []);
+    const blocks = placeSolid[key].map(b => b.slice(0, 4).join());
+    // The grass on the shaded edge of the stone reaches one dot further when the light changes sides.
+    assert(blocks.includes('60,157,74,162') || blocks.includes('60,157,75,162'));
+    assert(blocks.length === expected.length + 1 && expected.every(b => blocks.includes(b)), blocks.join(' '));
+    const [{ id, at: [x, y] }, leave] = roomSpots(V);
+    assert(leave.id === 'leave' && (guarded ? id === 'foes' && x === 362 : id === 'way0' && x === 498));
+    assert(!placeSolid[key].some(([l, t, r, f]) => x >= l && x <= r && y >= t && y <= f));
+    const { lamps, fires } = placeLit[key];
+    assert(!lamps.length && fires.length === 1 && fires[0][0] === 362 && fires[0][1] === 161);
+  }
+}));
+
+test('Stone ring: the fire under the pot throws a longer light at night and the steam blows across the hill', () => drawingGame()(function () {
+  const watch = (night, gust) => {
+    let steam = false, far = 0, heat, light, glow;
+    tombWatchFire({ night, T: 4, wx: { gust },
+      R(x, y, w) { if (steam) far = Math.max(far, x + w); },
+      flame(x, y, h) { heat = [x, y, h]; }, fire(x, y, r) { light = [x, y, r]; },
+      glow(x, y, r) { glow = [x, y, r]; }, air(f) { steam = true; f(); steam = false; }
+    });
+    assert(heat[0] === light[0] && heat[1] - heat[2] < light[1] && light[1] < heat[1]);
+    assert(glow[0] === light[0] && glow[1] === light[1] && glow[2] > 0);
+    return { reach: light[2], far };
+  };
+  const day = watch(0, 0), night = watch(1, 0);
+  assert(night.reach > day.reach && day.far > 362 && watch(1, 1).far > night.far);
+}));
+
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
 // every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
 // opening it has.
