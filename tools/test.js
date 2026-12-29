@@ -22818,6 +22818,56 @@ test('Digging shaft: the gear follows the answer, leaves the crawl clear and sta
   }
 }));
 
+test('Gallery of kings: all seven keep their pupils inside the painted eyes from one end of the passage to the other', () => drawingGame()(function () {
+  const stone = TOMB_STONE[2], eyes = new Set(), faces = new Set();
+  for (const [i, K] of TOMB_KINGS.entries()) {
+    const x = tombKingX(i), dots = [], chalk = '#fff0cf';
+    roomKing((a, b, w, h, c) => {
+      for (let v = b; v < b + h && v < 62; v++) for (let u = a; u < a + w; u++) dots[v * 60 + u - x + 30] = c;
+    }, x, K, stone, i);
+    faces.add(dots.join());
+    const look = me => {
+      const pupils = [];
+      tombKingEyes((a, b, w, h) => {
+        if (h > 1) pupils.push(a);
+        for (let u = a; u < a + w; u++) for (let v = b; v < b + h; v++) {
+          assert(dots[v * 60 + u - x + 30] === chalk, 'king ' + i + ' looks off the white at ' + u + ',' + v);
+        }
+      }, x, me);
+      assert(pupils.length === 2 && pupils[1] - pupils[0] === 10);
+      return pupils[0];
+    };
+    const centre = look(null);
+    eyes.add(centre);
+    for (let j = -2; j <= 2; j++) assert(look({ x: x + j * 50 }) === centre + j);
+    assert(look({ x: 0 }) <= centre && look({ x: 589 }) >= centre);
+  }
+  assert(eyes.size === 7 && faces.size === 7);
+}));
+
+test('Gallery of kings: three guttering torches light the painted wall and the inner door leads into the hall', () => drawingGame()(function () {
+  newGame(); landmarkCache = {}; wildMap().story = 4; G.tally.wins = 1;
+  G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  const s = wildSites().find(x => x.kind === 'barrow'), P = standAt(s, 5), cv = document.createElement('canvas');
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  prov.scene = { name: ROOM_SCENE, t0: performance.now() - 5000, told: null };
+  const V = roomView(), fires = t => {
+    const before = JSON.stringify(G);
+    drawPlace(cv, t, V.key);
+    assert(before === JSON.stringify(G));
+    const f = placeLit[V.key].fires;
+    assert(f.length === 3 && f.every(a => a[2] > 0));
+    return f.map(a => a[2]).join();
+  };
+  assert(V.key === 'room_tomb_4' && V.phase === 'ask' && V.ways.length === 0);
+  const first = fires(1);
+  P.met = true;
+  const W = roomView(), [way, leave] = roomSpots(W);
+  assert(first !== fires(4));
+  assert(W.ways.length === 1 && W.ways[0].look === 'inner' && W.ways[0].to === 7 && leave.id === 'leave');
+  assert(way.at.join() === '508,156' && placeSolid[V.key].every(b => b[2] < 30 || b[0] > 560));
+}));
+
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
 // every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
 // opening it has.

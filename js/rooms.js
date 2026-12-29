@@ -6232,57 +6232,274 @@ const TOMB_KINGS = [
   { robe: 'red', trim: 'ochre', face: 'white', beard: 'black', crown: 'sun', holds: 'shield' },
   { robe: 'blue', trim: 'white', face: 'ochre', beard: 'red', crown: 'horns', holds: 'spear' },
 ];
-// One of them, on a stone sixty across whose left side is at x and whose head is at top: his crown, his face with its
-// two great eyes (the black of them is painted as he looks: see the passage), his beard and his hair, his coat to his
-// feet with its bands, and what he holds; and the paint gone from him here and there, which is the stone (c) again.
-function roomKing(R, x, top, K, c, i) {
-  const P = {}; for (const k in TOMB_PAINT) P[k] = mixHex(TOMB_PAINT[k], c, 0.16);      // (earth and chalk on stone: the stone comes through it)
-  const robe = P[K.robe], trim = P[K.trim], face = P[K.face], beard = P[K.beard], ink = P.black, B = (dx, dy, w, h, col) => R(x + dx, top + dy, w, h, col);
-  if (K.crown === 'horns') { B(21, 10, 18, 3, P.ochre); for (const sd of [-1, 1]) for (let k = 0; k < 8; k++) B(30 + sd * (10 + (k >> 1)) - (sd < 0 ? 2 : 0), 10 - k, 2, 2, P.white); }
-  else if (K.crown === 'sun') { B(21, 10, 18, 3, P.ochre); for (let q = 0; q < 5; q++) B(22 + q * 4, 3 + Math.abs(q - 2) * 2, 2, 7 - Math.abs(q - 2) * 2, P.ochre); B(28, 0, 4, 3, P.ochre); }
-  else { B(21, 10, 18, 3, P.ochre); for (let q = 0; q < 5; q++) { B(21 + q * 4, 5, 2, 5, P.ochre); B(21 + q * 4, 4, 2, 1, P.white); } }
-  B(18, 14, 4, 24, beard); B(38, 14, 4, 24, beard);      // his hair, to his shoulders
-  B(21, 13, 18, 20, ink); B(22, 14, 16, 18, face);
-  B(22, 18, 8, 6, ink); B(30, 18, 8, 6, ink); B(23, 20, 6, 3, '#eee8d8'); B(31, 20, 6, 3, '#eee8d8'); B(30, 24, 1, 5, ink); B(28, 28, 5, 1, ink); B(26, 30, 8, 1, ink);
-  for (let k = 0; k < (K.holds === 'sword' ? 7 : 13); k++) { const w = 16 - Math.round(k * 1.1); B(30 - (w >> 1), 32 + k, w, 1, k % 3 === 2 ? shade(beard, beard === ink ? 1.8 : 0.78) : beard); }
-  B(21, 35, 3, 2, P.ochre); B(36, 35, 3, 2, P.ochre);      // the ends of the ring at his neck
-  for (let dy = 38; dy < 107; dy++) { const w = 36 + Math.round((dy - 38) / 17); B(30 - (w >> 1), dy, w, 1, robe); B(30 - (w >> 1), dy, 1, 1, ink); B(30 + (w >> 1) - 1, dy, 1, 1, ink); }
-  if (K.holds !== 'sword') for (let k = 0; k < 13; k++) { const w = 16 - Math.round(k * 1.1); if (k > 5) B(30 - (w >> 1), 32 + k, w, 1, k % 3 === 2 ? shade(beard, beard === ink ? 1.8 : 0.78) : beard); }      // (his beard lies over his coat)
-  roomCarve(R, 'saw', x + 15, top + 47, 5, trim); roomCarve(R, 'lozenge', x + 16, top + 64, 4, trim); B(12, 72, 36, 2, trim); B(12, 76, 36, 1, trim);
-  roomCarve(R, 'spiral', x + 21, top + 87, 4, trim); roomCarve(R, 'spiral', x + 37, top + 87, 4, trim); B(11, 98, 38, 2, trim); for (let q = 0; q < 10; q++) B(11 + q * 4, 101, 2, 4, trim);
-  B(19, 107, 8, 3, ink); B(33, 107, 8, 3, ink);
-  if (K.holds === 'spear') { B(52, 8, 1, 102, ink); B(51, 2, 3, 7, P.white); B(52, 0, 1, 2, P.white); B(46, 40, 4, 18, robe); B(46, 40, 1, 18, ink); B(48, 57, 6, 4, face); B(48, 56, 6, 1, ink); B(48, 61, 6, 1, ink);
-    landBlob(R, x + 15, top + 62, 8, 8, ink); landBlob(R, x + 15, top + 62, 7, 7, trim); landBlob(R, x + 15, top + 62, 4, 4, robe); landBlob(R, x + 15, top + 62, 2, 2, P.ochre); }
-  else if (K.holds === 'sword') { B(28, 44, 5, 50, ink); B(29, 44, 3, 49, '#e8e2d0'); B(30, 93, 1, 3, ink); B(23, 42, 15, 3, ink); B(24, 42, 13, 2, P.ochre); B(28, 37, 5, 5, ink); B(29, 38, 3, 3, P.ochre); B(23, 45, 5, 4, face); B(33, 45, 5, 4, face); B(23, 49, 5, 1, ink); B(33, 49, 5, 1, ink); }
-  else { B(7, 8, 1, 102, ink); B(6, 2, 3, 7, P.white); B(7, 0, 1, 2, P.white); B(9, 54, 5, 4, face); B(9, 53, 5, 1, ink);
-    landBlob(R, x + 31, top + 64, 13, 13, ink); landBlob(R, x + 31, top + 64, 12, 12, trim); for (let k = -11; k <= 11; k++) { R(x + 31 + k, top + 63, 1, 3, robe); R(x + 30, top + 64 + k, 3, 1, robe); } landBlob(R, x + 31, top + 64, 4, 4, ink); landBlob(R, x + 31, top + 64, 3, 3, P.ochre); }
-  for (let q = 0; q < 84; q++) { const u = Math.pow(wildHash(q, i, 1143), 0.7), px = x + 9 + Math.floor(wildHash(q, i + 7, 1143) * 40), py = top + 6 + Math.floor(u * 104); R(px, py, 2 + (q % 3), 1 + (q % 4 === 0 ? 1 : 0), c); }      // where the paint has come away
-  for (let q = 0; q < 7; q++) R(x + 10 + Math.floor(wildHash(q, i + 3, 1144) * 30), top + 84 + Math.floor(wildHash(q, i + 5, 1144) * 24), 8 + (q % 3) * 3, 1, c);
+// Their faces are painted front on. The chalk of the eyes belongs to the stone, the pupils to the moving picture.
+const tombKingX = i => 25 + 62 * i;
+function tombKingEyes(R, x, walker) {
+  const dx = walker ? clamp(Math.round((walker.x - x) / 50), -2, 2) : 0;
+  for (const d of [-1, 1]) {
+    const a = x + 5 * d + dx;
+    R(a - 1, 50, 3, 4, '#211614'); R(a - 1, 50, 1, 1, '#fff3ce');
+  }
 }
-// The passage of the kings: the great stones of one side of it, a king painted on each as tall as the roof, with his
-// eyes on whoever walks past; the torches between them; the slabs laid across overhead; at the end of it the inner
-// door; and of the row on the near side, the two he comes in between and goes out between, black against the light.
-roomAdd('room_tomb_4', 'tomb', { indoor: true, doors: [[120, 150, 30], [300, 150, 30], [508, 150, 66]], stand: [404, 174], fire: [250, 176], find: [300, 164] }, (E, Q) => {
-  const { R, T } = E, S = TOMB_STONE, P = TOMB_PAINT, wood = '#5a4630', sc = landOn(), me = sc && sc.party && sc.party.me, torches = [114, 303, 564];
-  landKept(E, 'tombkings', 0, 152, R => {
-    R(0, 0, 590, 152, '#0e0b09');
-    TOMB_KINGS.forEach((K, i) => { const x = i * 63 - 10, c = i % 2 ? S[1] : S[2]; roomUpright(R, x, 60, 122, (i % 3) - 1, i, c, 1141, 152); roomKing(R, x, 30, K, c, i); });
-    roomUpright(R, 431, 46, 120, 0, 7, S[2], 1141, 152); roomUpright(R, 542, 60, 122, -1, 8, S[1], 1141, 152);
-    for (const sy of [58, 88, 118]) roomCarve(R, 'spiral', 452, sy, 8, P.red, '#c06a4a');
-    roomCarve(R, 'rings', 584, 64, 0, P.ochre); roomCarve(R, 'saw', 546, 108, 7, P.red, '#7a3a26');
-    R(474, 30, 68, 44, S[2]); R(474, 30, 68, 2, S[0]); R(474, 30, 2, 44, S[0]); R(538, 30, 4, 44, S[3]); roomCarve(R, 'sun', 508, 50, 8, P.ochre);      // the stone over the inner door, with the sun on it
-    for (let x = 0; x < 590; x += 5) R(x, 140 + Math.floor(wildHash(x, 1, 1145) * 4), 5, 12, 'rgba(14,10,8,.3)');
-    roomTombGate(R, Q.D, 2, 'inner');
-    roomCourse(R, 0, 590, 17, 14, 0, 1142); roomCourse(R, 0, 590, 4, 13, 1, 1142);
-    for (const tx of torches) { for (let k = 0; k < 44; k++) R(tx - 3 + Math.round(Math.sin(k * 0.4) * 1.5), 86 - k, 8 - Math.round(k / 7), 1, 'rgba(8,6,5,' + (0.55 * (1 - k / 44)).toFixed(2) + ')'); R(tx, 96, 2, 54, wood); R(tx, 96, 1, 54, '#7a6244'); R(tx - 1, 89, 4, 8, '#2a2018'); R(tx - 1, 89, 4, 1, '#4a3a2a'); R(tx - 3, 148, 8, 2, S[3]); }      // the torches, and the black they have made on the stone over them
-    for (let x = 0; x < 590; x += 4) { const d = Math.min(...torches.map(tx => Math.abs(x - tx))); if (d > 40) R(x, 0, 4, 152, 'rgba(8,6,5,' + Math.min(0.42, (d - 40) / 240).toFixed(2) + ')'); }      // (and it is darker between them)
+// The high crowns of the three houses. A pair of horns, a rising sun, or points set with pieces of chalk.
+function tombKingCrown(B, both, K, P) {
+  const { black, ochre, white, blue, red } = P;
+  if (K.crown === 'horns') {
+    for (let j = 12; j >= 0; j--) {
+      const x = 8 + Math.round(10 * Math.sin(j * 0.18)), y = 9 - j, w = 6 - (j >> 2);
+      both(x, y, w + 1, 1, black); both(x + 1, y, w - 1, 1, j % 4 ? white : ochre);
+    }
+    both(9, 7, 5, 5, ochre); both(10, 8, 3, 3, red);
+  } else if (K.crown === 'sun') {
+    for (let i = -4; i <= 4; i++) for (let j = 9; j < 15; j++) {
+      B(Math.round(Math.sin(i * 0.35) * j) - 1, 11 - Math.round(Math.cos(i * 0.35) * j), 2, 2, ochre);
+    }
+    landBlob(B, 0, 10, 9, 9, black); landBlob(B, 0, 10, 8, 8, ochre); landBlob(B, 0, 10, 5, 5, red);
+    B(-1, 4, 2, 5, white);
+  } else {
+    for (let i = -2; i <= 2; i++) {
+      const x = i * 5, y = Math.abs(i) * 2 - 2;
+      B(x - 2, y + 3, 4, 9 - y, black); B(x - 1, y, 2, 10 - y, ochre);
+      B(x - 2, y + 1, 4, 2, white); B(x - 1, y + 1, 2, 2, blue);
+    }
+  }
+  B(-12, 9, 24, 6, black); B(-11, 10, 22, 3, ochre); B(-10, 10, 20, 1, white);
+  for (let x = -8; x <= 8; x += 4) B(x - 1, 11, 2, 2, x ? red : blue);
+}
+function tombKingFace(B, both, K, P) {
+  const { black, ochre, white } = P, beard = P[K.beard], face = P[K.face], curl = mixHex(beard, beard === black ? ochre : black, 0.43);
+  B(-13, 12, 26, 23, black); both(10, 15, 4, 21, beard);
+  for (let j = 0; j < 4; j++) both(11, 16 + j * 5, 3, 2, curl);
+  B(-10, 13, 20, 18, face); B(7, 14, 3, 15, shade(face, 0.78)); B(-10, 22, 20, 2, shade(face, 0.84));
+  both(10, 23, 3, 5, ochre); both(10, 27, 4, 3, white);
+  tombKingCrown(B, both, K, P);
+  B(-9, 15, 18, 8, face);
+  both(1, 16, 9, 7, black); both(6, 15, 4, 1, black);
+  for (const dx of [-5, 5]) {
+    B(dx - 4, 19, 9, 2, white); B(dx - 3, 18, 7, 4, '#fff0cf');
+  }
+  B(0, 17, 1, 9, black); B(-2, 25, 5, 1, black); B(-1, 20, 1, 5, white);
+  if (K.robe === 'ochre') {
+    for (let i = 0; i < 3; i++) both(3 + i * 2, 23 + i, 1, 3, P.red);
+    both(10, 18, 3, 2, ochre); both(10, 28, 4, 4, P.blue);
+  } else if (K.holds === 'shield') {
+    both(4, 23, 4, 2, P.red); both(5, 25, 2, 2, P.red);
+  } else both(2, 24, 4, 1, P.red);
+  const n = K.holds === 'sword' ? 10 : K.holds === 'shield' ? 14 : 18;
+  for (let j = 0; j < n; j++) {
+    const w = 10 - Math.floor(j * 8 / n);
+    B(-w, 28 + j, w * 2, 2, black); B(1 - w, 28 + j, 2 * w - 2, 1, j % 4 === 3 ? curl : beard);
+  }
+  B(-4, 28, 8, 3, black); B(-3, 29, 6, 1, face); B(-2, 33, 4, 2, curl);
+  if (n > 10) B(-2, 26 + n, 4, 2, ochre);
+}
+// The same three patterns as the grave stones outside, worked into the wide skirts of their coats.
+function tombKingCoat(B, both, K, P, i) {
+  const robe = P[K.robe], trim = P[K.trim], { black, ochre, white } = P;
+  const fold = shade(robe, 0.66), raised = mixHex(robe, white, 0.22);
+  both(5, 99, 7, 10, black); both(6, 104, 5, 3, ochre); both(5, 108, 12, 3, black);
+  for (let j = 0; j < 7; j++) {
+    const w = 14 + j;
+    B(-w, 53 + 7 * j, w * 2, 8, black); B(2 - w, 53 + 7 * j, w * 2 - 4, 7, robe);
+    both(w - 5, 53 + 7 * j, 3, 7, fold); both(4 + j, 53 + j * 7, 2, 7, raised);
+  }
+  B(-16, 66, 32, 5, black); B(-15, 67, 30, 2, trim); B(-3, 65, 6, 6, ochre); B(-2, 66, 4, 3, P.red);
+  both(11, 74, 3, 3, trim); both(13, 90, 3, 3, trim);
+  if (i === 3) {
+    roomCarve(B, 'sun', 0, 83, 6, trim);
+  } else if (i % 3 === 0) {
+    for (const dx of [-8, 8]) roomCarve(B, 'spiral', dx, 84, 6, trim);
+  } else if (i % 3 === 1) {
+    roomCarve(B, 'lozenge', -10, 84, 3, trim); both(9, 83, 2, 3, ochre);
+    if (i === 4) both(7, 76, 6, 1, trim);
+  } else {
+    roomCarve(B, 'saw', -15, 78, 5, trim);
+    if (i === 2) roomCarve(B, 'saw', -15, 85, 5, trim);
+    else roomCarve(B, 'lozenge', -10, 89, 3, trim);
+  }
+  B(-18, 95, 36, 2, trim); B(-18, 101, 36, 1, trim);
+  for (let j = -16; j <= 16; j += 4) B(j - 1, 98, 2, 2, ochre);
+  // The cloak is pinned with a pair of brooches, over a gold ring at the neck.
+  for (let j = 0; j < 5; j++) {
+    const w = 13 + 2 * j;
+    B(-w, 32 + 2 * j, w * 2, 3, black); B(1 - w, 33 + 2 * j, 2 * w - 2, 2, raised);
+  }
+  B(-21, 42, 42, 19, black); B(-19, 42, 38, 18, robe); both(16, 42, 3, 18, fold); both(13, 44, 2, 12, raised);
+  for (let j = 0; j < 7; j++) {
+    both(j * 2, 47 - j, 2, 2, ochre); both(j * 2, 51 - j, 2, 2, trim);
+  }
+  both(13, 38, 6, 6, black); both(14, 39, 4, 4, ochre); both(15, 39, 2, 2, white);
+}
+// The sword is point down. Those who bear spears have their shields on one arm or hung about the neck.
+function tombKingArms(B, both, K, P) {
+  const { black, ochre, white } = P, robe = P[K.robe], trim = P[K.trim], face = P[K.face];
+  if (K.holds === 'sword') {
+    for (let j = 0; j < 7; j++) {
+      both(11 - j, 57 - j, 8, 7, black); both(11 - j, 58 - j, 7, 4, robe);
+    }
+    both(7, 50, 3, 7, trim); both(0, 48, 7, 8, black); both(1, 49, 5, 6, face);
+    both(2, 51, 4, 1, shade(face, 0.67)); both(2, 53, 4, 1, shade(face, 0.67));
+    B(-2, 41, 4, 16, black); B(-1, 45, 2, 11, ochre);
+    landBlob(B, 0, 44, 4, 4, black); landBlob(B, 0, 44, 3, 3, ochre); B(-1, 42, 2, 2, white);
+    B(-4, 58, 8, 32, black); B(-3, 59, 6, 30, shade(white, 0.7)); B(-3, 59, 3, 30, white);
+    for (let j = 0; j < 4; j++) {
+      B(j - 4, 89 + j * 2, 8 - j * 2, 2, black);
+      if (j < 3) B(j - 3, 89 + j * 2, 6 - j * 2, 2, white);
+    }
+    B(-10, 55, 20, 5, black); B(-9, 56, 18, 2, ochre); both(8, 55, 2, 2, white);
+    return;
+  }
+  const large = K.holds === 'shield', dx = large ? -23 : 23;
+  B(dx - 2, 21, 4, 90, black); B(dx - 1, 22, 1, 87, ochre);
+  for (let j = 0; j < 9; j++) {
+    const w = 1 + Math.min(j >> 1, 8 - j);
+    B(dx - w, 6 + j * 2, w * 2, 2, black);
+    if (w > 1) { B(dx - w + 1, 6 + j * 2, w - 1, 2, white); B(dx, 6 + j * 2, w - 1, 2, shade(white, 0.62)); }
+  }
+  B(dx - 3, 24, 6, 2, P.red); B(dx - 2, 26, 4, 2, ochre);
+  B(dx - 4, 52, 8, 9, black); B(dx - 3, 53, 6, 7, face);
+  for (const y of [55, 57]) B(dx - 2, y, 5, 1, shade(face, 0.62));
+  const x = large ? 2 : -13, y = large ? 63 : 60, r = large ? 16 : 10;
+  landBlob(B, x, y, r, r, black); landBlob(B, x, y, r - 1, r - 1, ochre);
+  landBlob(B, x, y, r - 3, r - 3, robe);
+  for (let j = 0; j < 8; j++) {
+    const a = Math.PI * j / 4;
+    for (let k = 4; k <= r - 4; k++) B(x - 1 + Math.round(k * Math.cos(a)), y - 1 + Math.round(k * Math.sin(a)), 2, 2, trim);
+    B(x - 1 + Math.round((r - 2) * Math.cos(a)), y - 1 + Math.round((r - 2) * Math.sin(a)), 2, 2, white);
+  }
+  landBlob(B, x, y, 5, 5, black); landBlob(B, x, y, 4, 4, ochre); B(x - 2, y - 2, 3, 2, white);
+}
+function roomKing(R, x, K, stone, i) {
+  const P = {};
+  for (const k in TOMB_PAINT) P[k] = mixHex(TOMB_PAINT[k], stone, 0.09);
+  const B = (dx, dy, w, h, c) => R(x + dx, 32 + dy, w, h, c);
+  const both = (u, v, w, h, c) => { B(u, v, w, h, c); B(-u - w, v, w, h, c); };
+  tombKingCoat(B, both, K, P, i);
+  tombKingFace(B, both, K, P);
+  tombKingArms(B, both, K, P);
+  // Flakes of the old paint have fallen away, most of them low down where the damp comes in.
+  for (let j = 0; j < 51; j++) {
+    const u = Math.floor(wildHash(i, j, 1143) * 40) - 20, v = 32 + Math.floor(Math.sqrt(wildHash(j, i, 1144)) * 75);
+    B(u, v, 1 + j % 3, 1, stone);
+    if (j % 6 === 0) B(u - 1, v + 1, 2, 1, TOMB_STONE[3]);
+  }
+}
+// On the stones over the kings their boats take the setting sun west. Oars and prows are picked out in red.
+function tombKingBoat(R, x, y, size) {
+  const { red, ochre, black, white } = TOMB_PAINT;
+  landBlob(R, x, y - size * 3, 5 * size, 5 * size, red);
+  landBlob(R, x, y - size * 3, 3 * size, 3 * size, ochre);
+  for (let k = -18; k <= 18; k++) {
+    const dy = Math.floor((k / 8) ** 2), u = x + k * size, v = y - dy * size;
+    R(u, v, size, 4 * size, black); R(u, v, size, size, ochre); R(u, v + 2 * size, size, size, red);
+    if (k % 4 === 0) {
+      R(u, v - 2 * size, size, 2 * size, white);
+      for (let j = 0; j < 4; j++) R(u - j * size, v + (2 + j) * size, size, size, ochre);
+    }
+  }
+  for (const d of [-1, 1]) {
+    R(x + d * 18 * size, y - 8 * size, size, 6 * size, red);
+    R(x + (d * 17 - 1) * size, y - 8 * size, 3 * size, size, ochre);
+  }
+}
+// Beside the inner door, a jar with handles below a pair of wheeling spirals.
+function tombKingJar(R, x) {
+  const { red, ochre, black, white } = TOMB_PAINT;
+  for (const d of [-1, 1]) {
+    roomCarve(R, 'spiral', x + d * 6, 60, 6, red, ochre);
+    R(x + d * 6, 66, 1, 12, ochre); R(x + d * 6 - 1, 77, 3, 3, red);
+    landBlob(R, x + d * 8, 99, 6, 9, black); landBlob(R, x + d * 8, 99, 4, 7, TOMB_STONE[2]);
+  }
+  R(x - 6, 89, 12, 14, black); R(x - 8, 87, 16, 4, red); R(x - 7, 88, 14, 1, ochre);
+  R(x - 5, 92, 10, 8, red); R(x - 3, 125, 6, 9, black); R(x - 6, 133, 12, 3, red);
+  landBlob(R, x, 113, 10, 18, black); landBlob(R, x, 112, 9, 16, red);
+  R(x - 9, 106, 18, 12, black); R(x - 9, 106, 18, 2, ochre); R(x - 9, 116, 18, 2, ochre);
+  roomCarve(R, 'lozenge', x, 112, 1, white);
+}
+function tombKingWall(R, D, torches) {
+  const S = TOMB_STONE, P = TOMB_PAINT;
+  R(0, 0, 590, 152, '#100d0c');
+  TOMB_KINGS.forEach((K, i) => {
+    const x = tombKingX(i), c = i % 2 ? S[1] : S[2];
+    roomUpright(R, x - 30, 60, 126, i % 3 - 1, i, c, 1141, 152);
+    R(x - 25, 30, 50, 114, 'rgba(40,18,12,.18)');
+    for (const d of [-1, 1]) {
+      R(x + d * 24, 32, 1, 108, '#773a27'); R(x + d * 23, 36, 1, 100, '#ae7241');
+      roomCarve(R, 'lozenge', x + d * 18, 58, 1, P.ochre);
+    }
+    roomKing(R, x, K, c, i);
+    R(x - 26, 144, 52, 4, '#542c21'); R(x - 25, 145, 50, 1, '#b68442');
   });
-  TOMB_KINGS.forEach((K, i) => { const kx = i * 63 + 20, off = me ? clamp(Math.round(2 + (me.x - kx) / 50), 0, 4) : 2; R(kx - 7 + off, 50, 2, 3, P.black); R(kx + 1 + off, 50, 2, 3, P.black); });      // each of them has his eyes on whoever walks between them
-  torches.forEach((tx, i) => { const g = Math.max(0, Math.sin(T * 3.1 + i * 2) * Math.sin(T * 1.3 + i * 5)); E.flame(tx + 1, 90, 4 + Math.round(g * 6)); E.fire(tx + 1, 86, 22 + g * 8); });      // the torches gutter
+  for (const x of [450, 566]) {
+    roomUpright(R, x - 21, 42, 125, 0, 8, S[2], 1141, 152);
+    if (x < 508) tombKingJar(R, x);
+    else for (const y of [52, 102, 125]) roomCarve(R, 'rings', x, y, 0, P.ochre);
+  }
+  R(472, 27, 73, 49, S[2]); R(474, 30, 68, 38, '#392d27');
+  R(475, 31, 66, 1, P.red); R(475, 65, 66, 1, P.red);
+  tombKingBoat(R, 508, 51, 2);
+  roomTombGate(R, D, 2, 'inner');
+  roomCourse(R, 0, 590, 3, 24, 0, 1142);
+  R(0, 5, 590, 1, '#815139'); R(0, 23, 590, 2, '#241711');
+  for (let x = 25; x < 590; x += 62) {
+    if ((x - 25) % 124 === 62) {
+      // Between the boats a pair of birds fly up towards the sun.
+      for (const d of [-1, 1]) {
+        for (let j = 0; j < 7; j++) {
+          const a = x + d * (4 + j * 2), y = 17 - j;
+          R(a, y, 3, 2, P.ochre); R(a, y + 3, 2, 6 - Math.min(5, j), P.red);
+        }
+        R(x + d * 4, 13, 2, 5, P.ochre); R(x + d * 3, 12, 3, 2, P.white);
+      }
+    } else tombKingBoat(R, x, 15, 1);
+    roomCarve(R, 'lozenge', x + 31, 14, 1, '#95602d');
+  }
+  for (let i = 0; i < 150; i++) {
+    const x = Math.floor(wildHash(i, 1, 1145) * 590), y = 6 + Math.floor(wildHash(i, 2, 1145) * 15);
+    R(x, y, 1 + i % 4, 1, S[3]);
+  }
+  for (let x = 0; x < 590; x += 4) {
+    const d = Math.min(...torches.map(tx => Math.abs(x - tx)));
+    if (d > 36) R(x, 0, 4, 150, 'rgba(8,6,5,' + Math.min(0.36, (d - 36) / 260).toFixed(2) + ')');
+    R(x, 146 + Math.floor(wildHash(x, 1, 1145) * 4), 4, 6, 'rgba(14,10,8,.4)');
+  }
+  // Bundles of pitchwood sit in bronze cups on the joints. The smoke has blackened the stone.
+  for (const tx of torches) {
+    for (let k = 0; k < 44; k++) R(tx - 3 + Math.round(Math.sin(k * 0.4) * 1.5), 86 - k, 8 - Math.round(k / 7), 1, 'rgba(8,6,5,' + (0.55 * (1 - k / 44)).toFixed(2) + ')');
+    R(tx - 1, 95, 4, 55, '#291910'); R(tx, 95, 1, 55, '#a97a49'); R(tx - 4, 147, 10, 3, S[4]);
+    R(tx - 2, 87, 6, 11, '#3a2419'); R(tx - 4, 90, 10, 4, '#5c3420'); R(tx - 4, 90, 10, 1, '#ffbd58');
+    for (const y of [94, 98, 134, 145]) { R(tx - 2, y, 6, 3, '#58351b'); R(tx - 2, y, 5, 1, '#db9843'); }
+  }
+}
+// The two stones nearest us stand in silhouette. The kings on the far side watch the party go past.
+roomAdd('room_tomb_4', 'tomb', { indoor: true, doors: [[120, 150, 30], [300, 150, 30], [508, 150, 66]], stand: [404, 174], fire: [250, 176], find: [300, 164] }, (E, Q) => {
+  const { R, T } = E, me = landOn()?.party?.me, torches = [114, 303, 564];
+  landKept(E, 'tombkings', 0, 152, R => tombKingWall(R, Q.D, torches));
+  for (let i = 0; i < TOMB_KINGS.length; i++) tombKingEyes(R, tombKingX(i), me);
+  torches.forEach((tx, i) => {
+    const g = Math.max(0, Math.sin(T * 3.1 + i * 2) * Math.sin(T * 1.3 + i * 5));
+    E.flame(tx + 1, 90, 5 + Math.round(g * 6)); E.fire(tx + 1, 86, 30 + g * 10);
+  });
   E.floor(150, '#5f574b', '#473f35', 'flags');
+  E.bare(() => {
+    for (let j = 0; j < 52; j++) {
+      const x = Math.floor(590 * wildHash(j, 1, 1147)), y = 151 + Math.floor(wildHash(j, 2, 1147) * 38);
+      R(x, y, 2 + j % 6, 1, j % 4 ? 'rgba(20,14,10,.23)' : 'rgba(248,201,133,.16)');
+    }
+    for (const tx of torches) for (let j = 0; j < 7; j++) {
+      const spread = Math.floor(18 * wildHash(j, tx, 1148));
+      R(tx - spread, 152 + j * 2, 3 + spread, 1, 'rgba(247,174,90,.12)');
+    }
+  });
   Q.ways();
   for (const [nx, rim] of [[-22, 1], [568, -1]]) Q.people.push([189, () => {
-    for (let y = 0; y < 189; y += 7) { const j = Math.round(roomWave(nx, y, 1, 24, 1146) * 6 + (189 - y) / 50), xa = rim > 0 ? nx : nx + j, xe = rim > 0 ? nx + 44 - j : nx + j; R(xa, y, 44 - j, 7, '#16110e'); R(rim > 0 ? xe - 4 : xe, y, 4, 7, '#2e231a'); R(rim > 0 ? xe - 1 : xe, y, 1, 7, '#4a3828'); if ((y / 7) % 4 === 1) R(rim > 0 ? xe - 12 : xe + 7, y + 2, 5, 1, '#2e231a'); } }]);
+    for (let y = 0; y < 189; y += 7) {
+      const j = Math.round(roomWave(nx, y, 1, 24, 1146) * 6 + (189 - y) / 50);
+      const cut = j + Math.round(Math.min(1, (182 - y) / 60) * 10), edge = rim > 0 ? nx + 44 - cut : nx + cut;
+      R(rim > 0 ? nx : edge, y, 44 - cut, 7, '#16110e');
+      R(rim > 0 ? edge - 4 : edge, y, 4, 7, '#2e231a'); R(rim > 0 ? edge - 1 : edge, y, 1, 7, '#4a3828');
+    }
+  }]);
 });
 // The side chamber, where the king's wife lies: a low room, the stones of it leaning in to a roof of slabs laid each
 // further in than the one under it; she on her bench of stone under her cloak, with her thin gold on her; the wreaths
