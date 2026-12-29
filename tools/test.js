@@ -22324,6 +22324,42 @@ test('Wagon park: the wagon wheels and the spare have eight open spokes and catc
   }
 }));
 
+test('The leader’s tent: the fire alone bars the floor, and the lamp lights the doorway after dusk', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'), key = 'room_camp_heart', D = ROOMS[key];
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  for (const [u, weather] of [[0.36, 'clear'], [0.84, 'rain'], [0.38, 'snow'], [0.85, 'clear']]) {
+    yardForce = { u, weather };
+    drawPlace(cv, u * 10, key);
+    const { lamps, fires } = placeLit[key];
+    assert(placeSolid[key].length === 1 && placeSolid[key][0].slice(0, 4).join() === '253,164,287,172');
+    assert(fires.some(([x, y]) => x === 268 && y === 156));
+    assert(lamps.length === (u < 0.5 ? 0 : 1));
+    for (const [x, y, foot] of lamps) {
+      assert(x > D.stand[0] + 70 && y < foot && foot < D.walk.top);
+      assert(fires.some(([a, b]) => a === x && b === y));
+    }
+  }
+}));
+
+test('The leader’s tent: a gust lifts the forked pennon from the tips while the hoist stays fast', () => drawingGame()(function () {
+  const cloth = gust => {
+    const columns = {};
+    chiefPennon({ T: 1, wx: { gust }, R(x, y, w, h) {
+      for (let i = x; i < x + w; i++) for (let j = y; j < y + h; j++) (columns[i] ||= new Set()).add(j);
+    } });
+    return columns;
+  };
+  const still = cloth(0), flying = cloth(0.8);
+  assert([...still[488]].join() === [...flying[488]].join());
+  for (const flag of [still, flying]) {
+    const end = flag[530];
+    assert(end.size === 4 && Math.max(...end) - Math.min(...end) > 10);
+    for (let i = 490; i < 518; i++) assert(flag[i].size === 17);
+  }
+  assert(Math.min(...still[530]) - Math.min(...flying[530]) >= 9);
+}));
+
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
 // every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
 // opening it has.
