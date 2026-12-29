@@ -16378,6 +16378,53 @@ test('The barrow of kings: the warden, the light after dark and the wine offered
   } finally { prov.scene = null; scene.draw = draw; yardForce = force; landSites = sites; }
 }));
 
+test('An old battlefield: the standard flies from its pole and the helmet on the cairn faces the same way all day', () => drawingGame()(function () {
+  for (const snow of [0, 1]) {
+    const crest = [], cloth = [];
+    for (const sun of [-1, 1]) {
+      const plume = [], rag = [];
+      battleMound((x, y, w, h) => { if (y < 48) plume.push([x, y, w, h]); }, snow ? 3 : 1, sun, snow, '#9ba646');
+      crest.push(JSON.stringify(plume));
+      battleStandard({ T: sun + 1, snow, sky: { night: 1, shadow: { len: 0 } }, wx: {},
+        R(x, y, w, h) { if (x >= 91 && y >= 68 && y <= 96 && w > 4) rag.push([x, y, w]); }
+      }, 0.8);
+      assert(rag.some(([x, y, w]) => x === 92 && y === 68 && w > 18));
+      cloth.push(JSON.stringify(rag));
+    }
+    assert(crest[0] !== '[]' && crest[0] === crest[1], 'the helmet turned');
+    assert(cloth[0] !== cloth[1], 'the rag hung still');
+  }
+}));
+
+test('An old battlefield: the crows rise as the school comes near and as it gleans, and a spearman walks the field at night', () => drawingGame()(function () {
+  newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  const name = BATTLEFIELD.name, M = wildMap(), force = yardForce, scene = PLACE_SCENES.land_battle, draw = scene.draw, sites = landSites, crow = battleCrow, shield = battleShield;
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  try {
+    landSites = () => []; M.used = {};
+    const sc = prov.scene = { name, t0: 0, told: null, look: '', hover: null };
+    const visit = (T, x, night, flying) => {
+      let soldier, up = 0, birds = 0;
+      const shields = [];
+      battleShield = (E, a, y, w, h, red, k) => { shields.push([a, red]); shield(E, a, y, w, h, red, k); };
+      battleCrow = (R, t, a, y, i, fly) => { birds++; if (fly) up++; crow(R, t, a, y, i, fly); };
+      scene.draw = E => draw({ ...E, P(a, y, d, o) { if (o.aloft) soldier = o; E.P(a, y, d, o); } });
+      if (sc.party) sc.party.me.x = x;
+      yardForce = { u: night ? 0.85 : 0.35, weather: 'clear' }; drawPlace(cv, T, 'land_battle');
+      assert(!!soldier === night && (!soldier || (soldier.moving && soldier.on)));
+      assert(birds === (night ? 0 : 4) && up === flying, 'at ' + T + ' up ' + up + ' of ' + birds);
+      assert(shields.join() === '404,false,240,true,352,false,182,true', 'shields ' + shields);
+      const blocks = placeSolid.land_battle.map(b => b.slice(0, 4).join(','));
+      for (const b of ['84,162,86,167', '464,159,514,164', '180,163,209,168', '350,161,378,166', '286,156,288,161']) assert(blocks.includes(b), b);
+    };
+    visit(2, 70, false, 0); visit(3, 300, false, 1); visit(4, 70, true, 0);
+    M.used[name] = G.day; visit(5, 70, false, 4);
+    assert(sc.gleanT === 5 && LAND_SCENES[name].walk.rest() === BATTLE_GLEAN && landUseState(name).wait === 8);
+    visit(15, 70, false, 4); assert(sc.gleanEnd === 27);
+    visit(28, 70, false, 0);
+  } finally { prov.scene = null; scene.draw = draw; yardForce = force; landSites = sites; battleCrow = crow; battleShield = shield; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
