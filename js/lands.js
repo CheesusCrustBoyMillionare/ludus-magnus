@@ -13270,64 +13270,316 @@ LAND_SCENES[WHITETEMPLE.name] = { key: 'land_whitetemple', facts: whiteFacts,
     out.push(landWayOut());
     return out;
   } };
+// The flutes turn away from the sun at the edges of the shaft. The outermost one is hardly a line.
+const WHITE_COLUMNS = [179, 220, 261, 329, 370, 411];
+function whiteColumn(R, x, sun) {
+  const face = (u, y, w, h, c) => R(sun > 0 ? x + u : x - u - w, y, w, h, c);
+  const rim = (y, w, h, c) => {
+    face(-w, y, w * 2, h, c); face(-w, y, 4, h, '#fffdf0'); face(w - 6, y, 6, h, '#b4ada6');
+    face(w - 2, y, 2, h, '#88878c'); R(x - w, y, 2 * w, 1, '#fffcef');
+  };
+  face(-10, 76, 20, 58, '#eae1ca'); face(-10, 76, 4, 58, '#fff9e7'); face(3, 76, 7, 58, '#cdc5b7');
+  face(7, 76, 3, 58, '#a6a3a4'); face(10, 104, 1, 30, '#81808c'); face(-11, 104, 1, 30, '#fffdf1');
+  for (const [u, w, c, light] of [[-9, 1, '#d8cdb7', '#fffef3'], [-6, 2, '#d9cdb7', '#fffbee'], [-2, 2, '#c2baac', '#fff6df'], [2, 2, '#b0aa9f', '#eee4cd'], [6, 1, '#88868c', '#cbc7bc'], [8, 1, '#767683', '#b6b1ab']]) {
+    face(u, 82, w, 49, c); face(u + w, 81, 1, 51, light);
+    face(u, 81, 1, 1, '#9d978d'); face(u, 131, 1, 1, light);
+  }
+  for (const y of [95, 115]) { face(-10, y, 20, 1, '#c2bdb3'); face(-8, y + 1, 9, 1, '#fff8e6'); }
+  face(-10, 79, 20, 3, '#ada79e'); face(-10, 82, 16, 1, '#dad1bd');
+  rim(132, 11, 2, '#d4cdb9'); rim(134, 13, 3, '#e6dbc5'); rim(137, 15, 3, '#c6bfae');
+  rim(77, 11, 3, '#dfcfa7'); rim(72, 14, 5, '#ece2cb'); rim(70, 16, 3, '#dfd5c1');
+  for (const d of [-1, 1]) {
+    const a = x + d * 11;
+    R(a - 3, 73, 7, 6, '#99918a'); R(a - 2, 74, 5, 4, '#f9ebc8'); R(a - 1, 75, 3, 2, '#ae9570');
+    R(a, 75, 1, 1, '#fffdeb'); R(a - 3, 73, 6, 1, '#fffdeb');
+  }
+  for (let a = -6; a <= 6; a += 3) { R(x + a, 74, 2, 2, '#b5823b'); R(x + a, 74, 1, 1, '#ffe5a1'); }
+}
+
+// The bronze is green in the hollows. The rings and the plates behind them are rubbed bright.
+function whiteDoors(R) {
+  R(272, 82, 46, 58, '#271e29'); R(271, 81, 48, 3, '#ae8042'); R(273, 84, 44, 2, '#654530');
+  for (const x of [274, 313]) { R(x, 86, 3, 53, '#95632c'); R(x, 86, 1, 53, '#e5bc67'); }
+  for (const d of [-1, 1]) {
+    const a = d < 0 ? 278 : 296;
+    R(a, 87, 16, 52, '#895b32'); R(a, 87, 16, 1, '#d3ac56'); R(a, 88, 1, 50, '#dcb063');
+    for (const y of [89, 105, 122]) {
+      R(a + 2, y, 12, 15, '#d0a355'); R(a + 2, y, 12, 14, '#182d34');
+      R(a + 3, y + 1, 11, 13, '#34605b'); R(a + 4, y + 2, 9, 10, '#4e8b79');
+      R(a + 4, y + 12, 9, 1, '#84ab84'); R(a + 12, y + 3, 1, 9, '#72a887');
+      if (y !== 105) templeWheel(R, a + 8, y + 7, '#b99952', '#ead383', '#6d553f');
+      for (const u of [1, 14]) R(a + u, y, 1, 1, '#fce08c');
+    }
+    const x = 295 + d * 6;
+    R(x - 4, 108, 8, 11, '#66442c'); R(x - 3, 108, 6, 8, '#db9f3e'); R(x - 2, 110, 4, 6, '#8f5b2c');
+    R(x - 1, 108, 2, 3, '#fff2a2'); R(x - 3, 112, 1, 5, '#ffda72'); R(x + 2, 112, 1, 5, '#d69a39');
+    R(x - 2, 117, 4, 1, '#ffe986');
+  }
+  R(294, 86, 2, 54, '#211e24');
+}
+
+// The relief is picked out against blue stone. Each Victory turns towards the middle and holds up a wreath.
+function whiteGable(R, snow) {
+  const gold = '#dca53e', gleam = '#ffeb95', umber = '#89542a', ivory = '#f4e8cb', dim = '#ae9e88';
+  for (let j = 0; j < 40; j++) {
+    const w = 3 + Math.floor(j * 3.55), y = 16 + j;
+    R(295 - w, y, 2 * w, 1, '#8e3521');
+    if (w > 11) R(306 - w, y, 2 * w - 22, 1, '#e9d7ac');
+    if (w > 22) R(317 - w, y, 2 * w - 44, 1, j > 13 ? '#425265' : '#29384e');
+    for (const d of [-1, 1]) {
+      const x = d < 0 ? 295 - w : 295 + w - 10;
+      R(x, y, 10, 1, j % 3 ? '#bf522d' : '#923723');
+      R(x, y, 5, 1, landWhite({ snow }, '#f19856')); R(x + 6, y, 3, 1, '#de6a3c');
+    }
+  }
+  // The god, with a staff and the wheel of Nemesis.
+  templeWheel(R, 295, 31, gold, gleam, umber);
+  R(292, 30, 6, 7, dim); R(292, 30, 5, 6, ivory); R(293, 33, 1, 1, '#978b80'); R(294, 35, 3, 1, dim);
+  R(290, 37, 10, 15, dim); R(291, 37, 7, 15, ivory); R(287, 49, 16, 4, ivory);
+  R(292, 43, 1, 9, dim); R(296, 46, 2, 7, dim); R(290, 42, 10, 1, gold);
+  R(283, 35, 1, 18, gold); R(282, 34, 3, 2, gleam);
+  for (const d of [-1, 1]) {
+    const cut = (u, y, w, h, c) => R(d < 0 ? 295 - u - w : 295 + u, y, w, h, c);
+    cut(4, 38, 7, 3, dim); cut(4, 37, 8, 2, ivory); cut(10, 36, 3, 3, ivory);
+    cut(27, 36, 4, 5, ivory); cut(28, 36, 4, 1, gold); cut(27, 41, 6, 10, ivory);
+    cut(25, 48, 10, 5, ivory); cut(31, 43, 2, 10, dim); cut(28, 47, 1, 5, dim);
+    cut(21, 41, 7, 2, ivory); cut(20, 39, 2, 3, ivory);
+    cut(18, 34, 4, 1, gleam); cut(18, 39, 4, 1, gold); cut(17, 35, 1, 4, gold); cut(22, 35, 1, 4, gold);
+    for (let i = 0; i < 5; i++) {
+      cut(33 + i * 2, 41 - i, 3, 8 - i, dim);
+      cut(33 + i * 2, 40 - i, 2, 7 - i, i % 2 ? ivory : '#fbe6b2');
+    }
+    // The shield and the man fallen against it, in the narrow end of the stone.
+    cut(56, 50, 21, 3, dim); cut(55, 49, 14, 2, ivory); cut(66, 48, 4, 3, ivory);
+    cut(69, 50, 7, 2, ivory); cut(54, 44, 4, 5, ivory); cut(53, 44, 6, 1, gold);
+    cut(47, 45, 5, 8, gold); cut(46, 46, 7, 6, gold); cut(47, 46, 5, 5, umber); cut(49, 48, 2, 2, gleam);
+    cut(78, 52, 19, 1, gold);
+  }
+  R(151, 54, 288, 3, '#e6cc98'); R(150, 54, 290, 1, '#fff7df'); R(153, 57, 284, 2, '#856b52');
+  // A gilt palmette on each corner of the roof.
+  for (const [x, y] of [[295, 18], [158, 54], [432, 54]]) {
+    R(x - 6, y - 3, 13, 3, umber); R(x - 6, y - 3, 13, 1, gleam);
+    for (let i = -2; i <= 2; i++) {
+      const a = x + i * 3, b = y - 15 + Math.abs(i) * 3;
+      R(a - 1, b + 1, 3, 6, umber); R(a - 1, b, 2, 6, gold); R(a - 1, b, 1, 3, gleam);
+      R(x + i * 2 - 1, b + 5, 3, y - b - 8, gold);
+    }
+    R(x - 1, y - 7, 3, 4, gleam);
+  }
+}
+
+function whitePortico(R, sun, snow) {
+  R(173, 72, 244, 68, '#585465'); R(173, 74, 244, 10, '#353340');
+  for (let x = 185; x < 416; x += 22) {
+    R(x, 84, 7, 54, '#484453'); R(x + 7, 84, 3, 54, '#706a73');
+  }
+  for (const x of WHITE_COLUMNS) {
+    const shadow = x + (sun > 0 ? 10 : -16);
+    if (shadow >= 173 && shadow + 6 <= 417) R(shadow, 78, 6, 60, '#36303d');
+  }
+  for (const x of [200, 242, 348, 390]) {
+    R(x - 8, 82, 16, 48, '#392d38'); R(x - 7, 82, 14, 46, '#902f27'); R(x + 3, 82, 3, 46, '#712628');
+    for (const y of [86, 121, 124]) R(x - 7, y, 14, 1, '#ddaa52');
+    templeWheel(R, x, 98, '#dfa446', '#ffdf78', '#7b462c');
+    R(x - 1, 104, 3, 6, '#c3863e'); R(x, 110, 1, 3, '#f2c465');
+    R(x - 8, 130, 16, 8, '#514655');
+  }
+  R(176, 138, 238, 2, '#91816e');
+  whiteDoors(R);
+  for (const x of WHITE_COLUMNS) whiteColumn(R, x, sun);
+  R(155, 58, 280, 12, '#e8ddc5'); R(156, 59, 278, 2, '#bfb4a4'); R(158, 61, 274, 6, '#983d2e');
+  for (let x = 163; x <= 427; x += 12) {
+    R(x - 1, 61, 3, 6, '#e3be78'); R(x - 2, 63, 5, 2, '#f6d795'); R(x, 63, 1, 2, '#bb7238');
+    R(x + 4, 60, 4, 8, '#f4ebd8'); R(x + 6, 61, 1, 6, '#b4ab9e');
+  }
+  R(154, 68, 282, 1, '#fff9e8'); R(156, 69, 278, 2, '#a79b8e');
+  whiteGable(R, snow);
+  for (let i = 0; i < 3; i++) {
+    const x = 154 - i * 9, y = 140 + i * 8, w = 590 - 2 * x;
+    R(x, y, w, 8, '#c9bfab'); R(x, y, w, 3, '#fdf5e3'); R(x, y + 3, w, 1, '#e9dfca'); R(x, y + 7, w, 1, '#887f7c');
+    for (let u = x + 7 + i * 13; u < x + w - 3; u += 33) {
+      R(u, y + 1, 1, 6, '#b1a898'); R(u + 1, y + 4, 1, 3, '#dad3c4');
+    }
+    for (const d of [-1, 1]) {
+      const a = d < 0 ? x : x + w - 6;
+      R(a, y, 6, 2, landWhite({ snow }, '#eee2c8')); R(a, y + 4, 6, 3, '#9c968d');
+    }
+  }
+}
+
+// The white stone comes from the cuts across the valley. Above them are olives, with the little roofs of the
+// quarry village below. On the nearer slope the wall follows the paving of the temple.
+function whiteHills(R, SE, sun, snow) {
+  const white = c => landWhite({ snow }, c), grass = white(['#8e9a5b', '#ae9a57', '#b48750', '#8b8b74'][SE]);
+  const olive = [white('#485d49'), white('#607b57'), white('#8fa065')];
+  for (const d of [-1, 1]) {
+    const x = d < 0 ? 0 : 590;
+    const at = (u, y, w, h, c) => R(d < 0 ? u : 590 - u - w, y, w, h, c);
+    const high = d < 0 ? 62 : 74;
+    landRib(R, x - d * 36, high, 146, 19, 250, ['#e1d9bb', '#b8b8a4', '#a3a99d', '#8b9ba1', '#788792'].map(white), 8701 + d, sun, { rough: 0.8, cracks: 0.4, lean: -d * 0.3 });
+    landRib(R, x - d * 130, high - 12, 147, 28, 189, ['#ddcca8', '#b9b092', '#9b9786', '#7a878a', '#647785'].map(white), 8752 + d, sun, { pow: 1.3, rough: 1.3, cracks: 0.6 });
+    for (let i = 0; i < 4; i++) {
+      const y = high + 13 + i * 7, u = i * 9 + 8;
+      at(u, y, 104, 7, white('#aba08b')); at(u + 3, y, 94, 4, white('#e6d7b7')); at(u + 6, y, 84, 1, white('#f4e8d1'));
+      for (let k = 0; k < 6; k++) at(u + k * 14 + 8, y + 1, 2 + k % 4, 5, white('#c5b89c'));
+    }
+    for (let i = 0; i < 170; i += 4) {
+      const y = Math.round(107 + d * 4 + Math.sin(i * 0.04 + d) * 7);
+      at(i, y, 4, 166 - y, grass); at(i, y, 4, 5, olive[1]); at(i, y + 14, 4, 4, white('#bfb288'));
+      if (i % 8 === 0) landBush(R, x - d * i, y + 4, 9, 7 + i % 6, olive, sun, null, i);
+    }
+    for (const [u, y, w] of [[6, 117, 24], [34, 110, 15], [65, 122, 23], [114, 104, 26]]) {
+      at(u, y, w, 9, white('#eee0bc')); at(u + w - 6, y, 6, 9, '#aba18d'); at(u + 4, y + 4, 3, 5, '#765a48');
+      at(u - 2, y - 2, w + 4, 3, '#8b4e34'); at(u, y - 4, w, 3, white('#c46843')); at(u + 3, y - 5, w - 7, 1, white('#ed9966'));
+    }
+    for (let i = 0; i < 15; i++) {
+      const a = i * 11 + 3, y = 129 + Math.round(5 * Math.sin(i * 0.71));
+      landBush(R, x - d * a, y, 14, 13, olive, sun, null, a);
+    }
+    at(0, 137, 175, 26, '#bbab91'); at(0, 136, 175, 3, '#776d66'); at(0, 135, 175, 2, white('#eee1c5'));
+    for (let i = 0; i < 176; i += 23) {
+      at(i, 140, 1, 13, '#998977'); at(i, 148, 23, 1, '#968470');
+      if (i % 46 === 0) { at(i, 133, 10, 23, '#dacbb0'); at(i + 7, 134, 3, 19, '#948878'); at(i - 1, 132, 12, 2, white('#fff4d9')); }
+    }
+    // Two dark pines behind the pale figures on the plinths.
+    landTree(R, x - d * 137, 154, 70, ['#263d39', '#375740', white('#587246')], sun, 0, { trunk: 0.52, wide: 0.37, round: 0.55 });
+    const hedge = ['#273e39', '#426347', white(['#749349', '#829245', '#ac7238', '#7d8665'][SE])];
+    for (let i = 0; i < 17; i++) {
+      const a = i * 10 + 3;
+      landBush(R, x - d * a, 163, 16, 9 + Math.round(10 * wildHash(a, 4, 671)), hedge, sun, SE === 0 ? '#f0aca0' : SE === 1 ? '#f5c758' : null, a);
+    }
+  }
+}
+
+function whiteStatue(E, x, d) {
+  const { R } = E, stone = '#ebe4d4';
+  E.stands(164);
+  R(x - 18, 158, 36, 6, '#a9a198'); R(x - 18, 158, 36, 2, '#f9f1dc');
+  R(x - 15, 133, 30, 25, '#dad1bf'); R(x + (sceneSun > 0 ? 9 : -15), 133, 6, 25, '#aaa49c');
+  R(x - 18, 131, 36, 6, '#b7ae9e'); R(x - 18, 131, 36, 3, '#fff8e5'); R(x - 15, 129, 30, 2, '#ded2bd');
+  R(x - 10, 141, 20, 12, '#8d6334'); R(x - 9, 142, 18, 10, '#3f514b');
+  for (let i = 0; i < 3; i++) R(x - 6 + i, 144 + i * 3, 12 - i * 2, 1, '#c9a25e');
+  // The magistrate with the account of the work. The gladiator, with the sword and shield that paid for it.
+  E.P(x, 129, d, { stone, hood: false, staff: 1, hair: '#d6cdba', cloak: '#c4b8a5', hand: d > 0 ? [5, -20] : [8, -20],
+    on: (P, A) => {
+      if (d > 0) {
+        P(4, -23, 5, 8, '#c6bba8'); A(5, -23, 3, 7, '#fff6df'); A(4, -21, 5, 1, '#aa9983');
+        P(-5, -13, 10, 10, stone); A(-4, -13, 2, 9, '#b7afa3'); A(1, -12, 1, 8, '#fffaf0');
+        for (let i = 0; i < 6; i++) P(-5 + i, -26 + i, 4, 2, '#fff8e7');
+      } else {
+        P(-5, -38, 11, 5, '#d6cdba'); P(-6, -35, 13, 2, stone); P(-4, -41, 8, 3, '#fff8e7');
+        A(-4, -34, 8, 1, '#aaa491'); P(8, -39, 1, 2, stone); P(7, -37, 3, 15, stone);
+        A(9, -37, 1, 15, '#b2a894'); P(6, -22, 6, 2, '#c6bba8'); P(8, -20, 1, 6, '#c3b9a4');
+        P(-10, -23, 9, 18, '#b2a894'); P(-9, -24, 7, 20, '#e8decb'); A(-7, -16, 4, 4, '#aea89e'); A(-6, -16, 2, 2, stone);
+      }
+    } });
+  E.stands();
+}
+
+function whiteAltar(E, rite) {
+  const { R, T, wx } = E, ctx = E.ctx();
+  R(276, 150, 38, 21, '#c5bbab'); R(278, 152, 34, 15, '#ede3cb');
+  R(276, 167, 38, 4, '#aaa397'); R(276, 167, 38, 1, '#fff5db');
+  R(272, 146, 46, 6, '#9f8c78'); R(272, 146, 46, 3, '#fffae8'); R(274, 149, 42, 1, '#cca65b');
+  R(283, 153, 24, 13, '#79312a'); R(284, 154, 22, 11, '#9e3824');
+  templeWheel(R, 295, 159, '#f4bd47', '#ffea87', '#bb7d3c');
+  for (const x of [279, 309]) { R(x, 153, 2, 13, '#b3aa9a'); R(x + 1, 153, 1, 12, '#fffef5'); }
+  R(285, 143, 21, 3, '#6d3e2a'); R(283, 142, 25, 2, '#ae6a31'); R(284, 142, 23, 1, '#ffd068');
+  for (let i = 0; i < 8; i++) {
+    const a = 286 + i * 2;
+    R(a, 141, 3, 2, i % 3 ? '#b24826' : '#733926'); R(a, 141, 2, 1, i % 2 ? '#ffa134' : '#f36024');
+    if (rite) R(a, 138 + i % 3, 3, 2, i % 2 ? '#619038' : '#97af4a');
+  }
+  for (const d of [-1, 1]) E.flame(295 + d * 5, 142, rite ? 9 : 4);
+  E.flame(295, 142, rite ? 16 : 7); E.glow(295, 138, (rite ? 36 : 22) + 2 * Math.sin(T * 8));
+  for (let q = 0; q < (rite ? 13 : 4); q++) {
+    const u = (T * 0.26 + q / (rite ? 13 : 4)) % 1, w = 3 + Math.round(u * 7);
+    ctx.globalAlpha = (rite ? 0.5 : 0.25) * (1 - u);
+    R(294 - (w >> 1) + Math.sin(u * 6 + q) * 6 + u * (wx.gust || 0) * 32, 132 - u * 51, w, 4, rite ? '#dee8c7' : '#e3ddda');
+  }
+  ctx.globalAlpha = 1;
+}
+
 PLACE_SCENES.land_whitetemple = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = whiteFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
-  const turf = ['#a9a070', '#b0a468', '#a8965e', '#989070'][SE], turfL = '#c3ba8c', W0 = '#ffffff', W1 = '#f8f6ee', W2 = '#f0ece0', W3 = '#e8e4d8', W4 = '#e0dccf', W5 = '#cfc9b8', W6 = '#c4bfae', gold = '#e8b545', tile = '#b5522e';
   const { scn, me, nearTo } = landHere(WHITETEMPLE.name);
   // what the place remembers while it is looked at: a blessing just paid for (blessT)
   if (scn) { if (scn.usedWas === false && f.used) { scn.blessT = T; scn.blessEnd = undefined; } if (scn.blessT !== undefined && scn.blessEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.blessT > 9) scn.blessEnd = T + 9; } }
   if (scn) scn.usedWas = !!f.used;
-  const blessing = !!scn && scn.blessT !== undefined && (scn.blessEnd === undefined || T < scn.blessEnd), rite = blessing && scn.blessEnd !== undefined, lit = night > 0.4, fl = Math.sin(T * 9) > 0 ? 1 : 0;
-  // ---- the hills ----
-  R(0, 122, 590, 68, turf);
-  for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.013 + 0.5) * 7 + Math.sin(x * 0.05) * 2); landRise(E, x, 122 + h - 8, 11, turfL, shade(turfL, 1.1)); }
-  for (let q = 0; q < 10; q++) { const bx = (q * 167 + 30) % 570, by = 128 + (q * 19) % 22; if (bx > 100 && bx < 490) continue; R(bx, by, 6, 3, q % 2 ? '#d2cbb6' : '#b3ac98'); R(bx, by, 4, 1, '#e8e4d8'); }
+  const blessing = !!scn && scn.blessT !== undefined && (scn.blessEnd === undefined || T < scn.blessEnd), rite = blessing && scn.blessEnd !== undefined, lit = night > 0.4;
+  const snow = E.snow, key = [sun, snow > 0.03 ? Math.round(72 * snow) : 0].join('|');
+  const keep = (name, top, paint) => {
+    if (sceneKeeps(ctx)) landKept(E, name + '|' + key, top, 166 - top, paint);
+    else E.bare(() => paint(R));
+  };
+  R(0, 122, 590, 68, '#b6a370');
+  keep('white-hills|' + SE, 48, brush => whiteHills(brush, SE, sun, snow));
   landAir(E, 122, { to: 166 });
   E.wet(122);
   landSnow(E, 122, 68);
-  // cypresses either side
-  const cyp = (x, foot, h) => { E.stands(foot + 4); for (let q = 0; q < h; q++) { const w = Math.max(1, Math.round(7 * Math.sin((q / h) * Math.PI * 0.9 + 0.25))), sw = Math.round(Math.sin(T * 1.1 + x + q * 0.1) * gust * 2 * (1 - q / h)); R(x - w + sw, foot - q, w * 2, 1, '#2f5a36'); R(x - w + sw, foot - q, 1, 1, sun > 0 ? '#4a7a48' : '#22442a'); R(x + w - 1 + sw, foot - q, 1, 1, sun > 0 ? '#22442a' : '#4a7a48'); } R(x - 1, foot, 2, 4, '#4a3320'); E.stands(); };      // (each stands where its trunk comes down: the nearer two on the back of the paving)
-  cyp(96, 162, 96); cyp(494, 162, 92); cyp(60, 160, 60); cyp(532, 160, 64);
-  // ---- the temple, as it stands on the map ----
-  const KX = 8, KY = 4, X0 = 151, Y0 = 124, M = (mx, my, mw, mh, c) => R(X0 + mx * KX, Y0 + my * KY, mw * KX, mh * KY, c);
-  R(X0 - 3 * KX, 164, 46 * KX, 3, 'rgba(0,0,0,.2)');
-  for (let q = 0; q < 3; q++) { M(-2 + q * 2, 8 - q * 2, 40 - q * 4, 2, q % 2 ? W4 : W2); M(-2 + q * 2, 8 - q * 2, 40 - q * 4, 0.5, W0); R(X0 + (-2 + q * 2) * KX, Y0 + (10 - q * 2) * KY - 1, (40 - q * 4) * KX, 1, W6); }      // three steps
-  M(4, -12, 28, 16, W3); M(8, -10, 20, 14, W5); M(8, -10, 20, 2, 'rgba(60,54,40,.22)');                                                                           // the wall of it, and the porch in shade
-  // the bronze doors
-  M(16, -6, 5, 10, '#3a2a1c'); M(16, -6, 5, 0.5, '#b98a34'); R(X0 + 16 * KX, Y0 - 6 * KY, 2, 40, '#b98a34'); R(X0 + 21 * KX - 2, Y0 - 6 * KY, 2, 40, '#8a6a2a'); R(X0 + 18 * KX + 3, Y0 - 5 * KY, 2, 36, '#5a3a22');
-  for (const dx of [16.5, 19]) for (const dy of [-5, -2.4, 0.4]) { R(X0 + dx * KX, Y0 + dy * KY, 14, 9, '#4f8a72'); R(X0 + dx * KX, Y0 + dy * KY, 14, 1, '#6aa88c'); } R(X0 + 17 * KX + 5, Y0 - 2 * KY + 6, 3, 3, gold); R(X0 + 19 * KX + 1, Y0 - 2 * KY + 6, 3, 3, gold);
-  if (lit) { ctx.globalAlpha = 0.35; M(16, -6, 5, 10, '#e8a040'); ctx.globalAlpha = 1; }
-  // six columns, each on its base, with its flutes
-  for (let q = 0; q < 6; q++) { const cx = X0 + (4 + q * 5 + (q > 2 ? 1 : 0)) * KX; R(cx, Y0 - 12 * KY, 3 * KX, 16 * KY, W1); R(cx, Y0 - 12 * KY, 3, 16 * KY, W0); R(cx + 2 * KX, Y0 - 12 * KY, KX, 16 * KY, W6); for (const fx of [7, 12, 17]) R(cx + fx, Y0 - 12 * KY + 4, 1, 16 * KY - 8, W4);
-    R(cx - 4, Y0 - 13 * KY, 3 * KX + 8, KY, W4); R(cx - 4, Y0 - 13 * KY, 3 * KX + 8, 1, W0); R(cx - 4, Y0 + 3 * KY, 3 * KX + 8, KY, W4); R(cx - 4, Y0 + 3 * KY, 3 * KX + 8, 1, W0); }
-  // the entablature, and the gable: its red roof, the figures in it, and gold at the three corners
-  M(2, -16, 32, 3, W2); M(2, -16, 32, 0.5, W0); M(2, -14, 32, 0.4, W6); R(X0 + 2 * KX, Y0 - 13 * KY - 2, 32 * KX, 2, W6); for (let q = 0; q < 16; q++) R(X0 + 2 * KX + 6 + q * 16, Y0 - 15 * KY, 2, 5, W5);
-  for (let q = 0; q < 7 * KY; q++) { const k = q / (7 * KY), half = Math.round(14 * KX * (1 - k)); R(X0 + 18 * KX - half, Y0 - 17 * KY - q + KY - 1, half * 2, 1, q < 3 ? W4 : W2); R(X0 + 18 * KX - half, Y0 - 17 * KY - q + KY - 1, 5, 1, tile); R(X0 + 18 * KX + half - 5, Y0 - 17 * KY - q + KY - 1, 5, 1, '#8a3a1e'); }
-  { const gx = X0 + 18 * KX, gy = Y0 - 16 * KY - 2; R(gx - 3, gy - 18, 6, 18, W3); R(gx - 2, gy - 23, 4, 5, W3); R(gx - 3, gy - 18, 1, 18, W0); R(gx - 8, gy - 14, 5, 2, W3); R(gx + 3, gy - 14, 5, 2, W3);                      // the god
-    for (const s of [-1, 1]) { R(gx + s * 26 - 3, gy - 12, 5, 12, W3); R(gx + s * 26 - 2, gy - 16, 3, 4, W3); R(gx + s * 26 + s * 3 - (s < 0 ? 5 : 0), gy - 13, 6, 2, W4); R(gx + s * 26 - s * 5 - (s > 0 ? 6 : 0), gy - 15, 7, 6, W4);      // two victories, winged
-      R(gx + s * 58 - 8, gy - 4, 16, 4, W3); R(gx + s * 58 + s * 8 - 2, gy - 7, 4, 4, W3); R(gx + s * 58 - 8, gy - 4, 16, 1, W0); } }                                                                                    // and a fallen man at either end
-  R(X0 + 18 * KX - 5, Y0 - 25 * KY + 2, 10, 10, gold); R(X0 + 18 * KX - 2, Y0 - 25 * KY - 4, 4, 6, gold); R(X0 + 2 * KX - 4, Y0 - 18 * KY, 12, 8, gold); R(X0 + 33 * KX, Y0 - 18 * KY, 12, 8, gold); R(X0 + 18 * KX - 5, Y0 - 25 * KY + 2, 3, 10, '#f8d880');
-  // a figure on a plinth to either side of the steps
-  for (const sx of [-4, 37]) { const px = X0 + sx * KX; E.stands(164); R(px - 2, 136, 4 * KX + 4, 28, W4); R(px - 2, 136, 4 * KX + 4, 2, W0); R(px + 4 * KX - 4, 138, 6, 26, W6); R(px + 8, 98, 16, 38, W2); R(px + 8, 98, 3, 38, W0); R(px + 20, 100, 4, 36, W6); R(px + 10, 86, 12, 12, W1); R(px + 10, 86, 12, 2, W0); R(px + (sx < 0 ? 24 : 2), 106, 6, 4, W2); if (sx > 0) { R(px + 2, 96, 2, 24, W4); } else R(px + 26, 104, 6, 10, W4); } E.stands();      // (each at the foot of the steps: the priest on the porch is behind them)
-  // ---- the paving, and lamps along the way up ----
-  R(0, 166, 590, 24, '#e0d8c2'); landFringe(E, 166, '#cfc7ae', 5); for (let x = 0; x < 590; x += 30) R(x + ((x / 30) % 2) * 15, 166, 1, 24, 'rgba(120,110,80,.22)'); for (const py of [174, 182]) R(0, py, 590, 1, 'rgba(120,110,80,.2)');
-  for (const lx of [170, 222, 368, 420]) { R(lx - 3, 164, 8, 2, 'rgba(0,0,0,.2)'); E.stands(164); R(lx, 138, 3, 26, W2); R(lx, 138, 1, 26, W0); R(lx - 2, 162, 7, 2, '#d8d4c6'); R(lx - 1, 132, 5, 6, gold); R(lx, 130, 3, 2, gold); if (lit) { E.flame(lx + 1, 132, 4); E.fire(lx + 1, 128, 14); } E.stands(); }
-  landFoot(E, 166);
-  E.wetOn(166);
-  if (E.snow > 0.03) { landSnow(E, 166, 24); ctx.globalAlpha = 0.72 * E.snow; ctx.globalAlpha = 1; }
+  // Each tree stands on its own trunk at the edge of the paving.
+  for (const [x, foot, h] of [[96, 166, 96], [494, 166, 92], [60, 164, 60], [532, 164, 64]]) {
+    E.stands(foot);
+    R(x - 2, foot - 12, 4, 12, '#452d22'); R(x - sun, foot - 12, 1, 12, '#805438');
+    villaCypress((a, y, w, b, c) => R(a, y + foot - 157, w, b, c), x, h, T, gust, snow > 0.3);
+    E.stands();
+  }
+  keep('white', 0, brush => whitePortico(brush, sun, snow));
+  if (lit) {
+    R(294, 90, 2, 49, 'rgba(255,177,57,.62)'); R(278, 138, 34, 2, '#f4b049');
+    E.glow(295, 135, 20);
+  }
+  // Brennus draws a cup and an eagle above it in the dust of the bottom step.
+  if (f.known) {
+    R(389, 153, 21, 10, 'rgba(178,138,87,.32)');
+    templeSeal(R, 399, 155, true, '#7a624b');
+    R(395, 159, 8, 1, '#806548'); R(396, 160, 6, 1, '#806548'); R(398, 161, 2, 1, '#806548'); R(396, 162, 6, 1, '#806548');
+  }
+  E.bare(() => {
+    R(0, 164, 590, 26, '#cec1a8'); R(121, 164, 350, 2, '#817872');
+    for (let i = 0; i < 3; i++) {
+      const y = 166 + i * 8;
+      for (let x = i % 2 ? -19 : 0; x < 590; x += 38) {
+        R(x, y, 38, 8, '#a69b8c'); R(x, y, 37, 7, (x + i) % 3 ? '#ded3bc' : '#d5c7ac'); R(x, y, 37, 1, '#f7ead3');
+        R(x + 3 + Math.round(17 * wildHash(x, i, 710)), y + 3, 5, 1, '#c7bda8');
+      }
+    }
+    for (const y of [176, 180]) R(0, y, 590, 1, '#9d5844');
+    for (let x = 0; x < 590; x += 8) { R(x, 177, 3, 3, '#a5694c'); R(x + 1, 178, 1, 1, '#f4d787'); }
+  });
+  landFoot(E, 166); E.wetOn(166); landSnow(E, 166, 24);
+  whiteStatue(E, 135, 1); whiteStatue(E, 463, -1);
+  for (const x of [171, 223, 369, 421]) {
+    E.stands(164);
+    R(x - 1, 139, 3, 24, '#88552a'); R(x - 1, 139, 1, 24, '#f4c36b');
+    for (const y of [140, 145, 158, 162]) { R(x - 2, y, 5, 2, '#775036'); R(x - 2, y, 4, 1, '#e9b75b'); }
+    R(x - 3, 162, 7, 2, '#865529'); R(x - 3, 162, 7, 1, '#d9aa51');
+    R(x - 3, 135, 7, 5, '#95532b'); R(x - 4, 134, 9, 2, '#ecc16c'); R(x - 2, 136, 2, 3, '#ffd979');
+    if (lit) { E.flame(x, 134, 6); E.glow(x, 131, 19 + Math.sin(T * 8 + x)); }
+    E.stands();
+  }
   // ---- whoever is here ----
   const people = [], pr = { tunic: '#f1ead8', skin: '#c9a080', hair: '#8a8a8a' };
-  // the altar before the steps, and the fire on it: it leaps when laurel goes on
-  people.push([171, () => { R(276, 150, 38, 20, W4); R(276, 150, 38, 2, W0); R(308, 152, 6, 18, W6); R(272, 146, 46, 5, W2); R(272, 146, 46, 1, W0); R(280, 156, 30, 1, W6); R(284, 160, 22, 5, '#7a2a20'); R(284, 160, 22, 1, '#a83a2c');
-    const h = rite ? 12 : 4; R(290, 146 - h - fl, 10, h + fl, '#f5c04a'); R(293, 146 - Math.round(h * 0.6), 4, Math.round(h * 0.6), '#fff0b0'); E.flame(295, 146, rite ? 12 : 5); E.fire(295, 138, lit ? 30 : 14); for (let q = 0; q < (rite ? 7 : 3); q++) { const u = (T * 0.2 + q / (rite ? 7 : 3)) % 1; ctx.globalAlpha = (rite ? 0.5 : 0.3) * (1 - u); R(293 + Math.sin(u * 5 + q) * 5 + u * gust * 30, 136 - u * 50, 4 + u * 7, 4, rite ? '#d8e0c8' : '#d8d4cc'); } ctx.globalAlpha = 1; }, { deep: 7 }]);      // (a block of stone, back to the foot of the steps: nobody goes between)
+  people.push([171, () => whiteAltar(E, rite), { deep: 7 }]);
   // the priest: along the porch; or at the altar, his arms up, a branch of laurel in his hand
   people.push([blessing ? 169 : 153, () => { const wreath = (P, A) => { P(-4, -38, 9, 2, '#5a8a46'); A(-4, -38, 9, 1, '#7aa85e'); A(-2, -37, 1, 1, '#3f6a30'); A(2, -37, 1, 1, '#3f6a30'); };
     if (blessing) { const up = rite ? Math.round(Math.sin(T * 1.5) * 2) : 0; E.P(330, 169, -1, Object.assign(rite ? { hand: [4, -36 - up], far: [-6, -36 + up], on: (P, A) => { wreath(P, A); P(5, -45 - up, 1, 9, '#3f6a30'); [[3, -46], [6, -45], [3, -43], [6, -42], [3, -40], [6, -39]].forEach(([lx, ly]) => { P(lx, ly - up, 2, 2, '#5a8a46'); A(lx, ly - up, 2, 1, '#7aa85a'); }); } } : { on: wreath }, pr)); return; }      // (at the rite his arms are up, and the branch of laurel is in his hand: its stem, and its leaves by turns either side)
     const u = (T * 0.02) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, near = nearTo(330, 176, 70), px = near ? 330 : Math.round(196 + tri * 250); E.P(px, 152, near ? (me.x > px ? 1 : -1) : u < 0.5 ? 1 : -1, Object.assign({ moving: !near, walk: T * 5, on: wreath }, pr)); }]);
   // the old man on the bottom step with his broom, one eye white; or, once he has gone to the school, a boy of the temple
-  { const w = whiteSweeper(f, T, me), old = !f.home;
-    people.push([w.y, () => E.P(w.x, w.y, w.d, { item: 'broom', staff: 1, sweep: w.sweep, moving: w.moving, walk: T * 3, tunic: '#8d897c', skin: old ? '#b98a64' : '#d0a07a', hair: old ? '#dedad0' : '#3a2a1c', face: old && !w.moving ? 'down' : undefined,
-      on: old ? (P, A) => A(1, w.moving ? -33 : -32, 1, 1, '#e6e4da') : null })]); }      // (his white eye, where his eye is as his head is bowed or up)
+  const w = whiteSweeper(f, T, me), old = !f.home;
+  if (w.sweep && !wx.rain && snow < 0.1) E.bare(() => {
+    for (let i = 0; i < 6; i++) {
+      const u = (T * 2 + i / 6) % 1;
+      R(w.x + w.d * (9 + u * 7), 161 - Math.sin(u * Math.PI) * (i % 3 + 1), 2, 1, 'rgba(169,124,70,.57)');
+    }
+  });
+  people.push([w.y, () => E.P(w.x, w.y, w.d, { item: 'broom', staff: 1, sweep: w.sweep, moving: w.moving, walk: T * 3, tunic: old ? '#878279' : '#aea797', skin: old ? '#b98a64' : '#d0a07a', hair: old ? '#dedad0' : '#3a2a1c', face: old && !w.moving ? 'down' : undefined,
+    on: (P, A) => {
+      if (old) A(1, w.moving ? -33 : -32, 1, 1, '#e6e4da');
+      const a = w.sweep ? 2 : 0;
+      P(5 + (a >> 1), -28, 1, 5, '#946136'); P(4 + a, -6, 4, 4, '#bd884a'); A(4 + a, -5, 4, 1, '#704423');
+      for (let i = 0; i < 3; i++) P(4 + a + 2 * i, -3, 1, 3, '#ead182');
+    } })]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => landBand(E, [[544, 177], [562, 185], [580, 177]])]);
     else people.push([179, () => { E.P(550, 179, -1, Object.assign({ item: 'staff' }, townsman(1))); E.P(566, 178, -1, townsman(5)); }]);      // pilgrims, or somebody with an offering to be carried in

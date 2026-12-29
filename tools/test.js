@@ -16053,6 +16053,79 @@ test('The great waterfall: only the true reading clears the stores and shows the
   } finally { prov.scene = null; scene.draw = draw; landSites = sites; yardForce = force; }
 }));
 
+test('The white temple: six fluted shafts leave both bronze doors clear to the top step in either light', () => drawingGame()(function () {
+  for (const sun of [-1, 1]) for (const snow of [0, 1]) {
+    const dots = new Map(), at = (x, y) => dots.get(590 * y + x);
+    whitePortico((x, y, w, h, c) => {
+      assert(w > 0 && h > 0 && y >= 0 && y + h <= 164 && c);
+      for (let i = x; i < x + w; i++) for (let j = y; j < y + h; j++) dots.set(590 * j + i, c);
+    }, sun, snow);
+    assert(WHITE_COLUMNS.length === 6);
+    for (const x of WHITE_COLUMNS) {
+      const flutes = new Set();
+      for (let i = -10; i < 10; i++) flutes.add(at(x + i, 104));
+      assert(flutes.size >= 8 && at(x, 73) && at(x, 139), 'shaft at ' + x);
+    }
+    for (const x of [289, 301]) assert(at(x, 108) === '#fff2a2', 'the ring at ' + x);
+    for (let y = 86; y < 140; y++) assert(at(295, y) === '#211e24', 'door at ' + y);
+    for (const y of [140, 148, 156]) assert(at(295, y) === '#fdf5e3' && at(295, y + 7) === '#887f7c');
+  }
+}));
+
+test('The white temple: Brennus stops for the school, the new servant goes on sweeping, and the mark follows the broom', () => drawingGame()(function () {
+  const old = { home: false }, boy = { home: true };
+  for (let i = 0; i < 250; i++) {
+    const t = i / 10, w = whiteSweeper(old, t, null);
+    assert(w.x >= 384 && w.x <= 428 && w.y === 162);
+    for (const d of [-1, 1]) {
+      const me = { x: w.x + d * 24, y: 172 }, a = whiteSweeper(old, t, me), b = whiteSweeper(boy, t, me);
+      assert(a.d === d && !a.sweep && !a.moving);
+      assert(b.x === w.x && b.sweep === w.sweep && b.moving === w.moving);
+    }
+  }
+  const land = LAND_SCENES[WHITETEMPLE.name], tale = land.spots({ tale: {} }).find(s => s.id === 'tale');
+  assert(tale && tale.mark[0] === tale.at[0] && tale.box[0] < tale.mark[0] && tale.box[2] > tale.mark[0]);
+}));
+
+test('The white temple: the eagle and cup follow the meeting, the lamps the hour and the laurel the blessing', () => drawingGame()(function () {
+  newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  const name = WHITETEMPLE.name, M = wildMap(), S = sagaOf(), sites = landSites, force = yardForce, scene = PLACE_SCENES.land_whitetemple, draw = scene.draw;
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  try {
+    landSites = () => [];
+    for (const end of ['', 'vigil', 'asked', 'home', 'heir']) {
+      S.ch = end ? 5 : 4; S.brennus = end === 'heir' ? 'home' : '';
+      M.tales = end === 'heir' ? {} : { brennus: { step: 0, done: end ? G.day : 0, end } }; M.used = {};
+      const home = end === 'heir' || end === 'home', sc = prov.scene = { name, t0: 0, told: null, look: '', hover: null };
+      const visit = (T, night, rite) => {
+        let eagle = 0, cup = 0, lamps = 0, altar = 0, statues = 0, sweeper, branch = false;
+        scene.draw = E => draw({ ...E,
+          R(x, y, w, h, c) {
+            if (c === '#7a624b') eagle++;
+            if (c === '#806548') cup++;
+            E.R(x, y, w, h, c);
+          },
+          P(x, y, d, o) {
+            if (o.stone) statues++;
+            if (o.item === 'broom') sweeper = o;
+            if (x === 330 && y === 169 && o.hand) branch = true;
+            E.P(x, y, d, o);
+          },
+          flame(x, y, h) { if (y === 134) lamps++; if (x === 295) altar = h; E.flame(x, y, h); }
+        });
+        yardForce = { u: night ? 0.85 : 0.35, weather: 'clear' }; drawPlace(cv, T, 'land_whitetemple');
+        assert(!!eagle === !!end && !!cup === !!end && statues === 2, end + ' stone and dust');
+        assert(sweeper && sweeper.hair === (home ? '#3a2a1c' : '#dedad0'), end + ' broom');
+        assert(lamps === (night ? 4 : 0) && altar === (rite ? 16 : 7) && branch === rite, end + ' fire');
+      };
+      visit(3, false, false); visit(5, true, false);
+      M.used[name] = G.day; visit(6, false, false);
+      assert(sc.blessT === 6 && LAND_SCENES[name].walk.rest() === WHITE_ROW);
+      visit(16, true, true); visit(26, false, false);
+    }
+  } finally { prov.scene = null; scene.draw = draw; landSites = sites; yardForce = force; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
