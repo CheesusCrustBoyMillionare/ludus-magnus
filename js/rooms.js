@@ -1396,20 +1396,203 @@ roomAdd('room_cave_2', 'cave', { indoor: true, doors: [[110, 150, 54], [250, 150
   E.air(() => ledgeWind(E));
 });
 // Where they sleep: a wide chamber, a hole in its roof, and what they have dragged in.
+// The back of the den is worn smooth at the height of a beast's flank. Higher up there are claw marks.
+function denWall(R, pal) {
+  const H = (x, y) => wildHash(x, y, 948);
+  const rock = ['#95775a', '#685040', '#483629', '#302320', '#1c1716'], deep = ['#6f5236', '#503c2e', '#392a22', '#271b18', '#171314'];
+  for (let x = 0; x < 590; x++) {
+    const d = (x - 390) / 149, y = 74 + Math.round(71 * d * d + Math.sin(x / 17) * 5 + 6 * H(x >> 3, 1));
+    if (y >= 150) continue;
+    R(x, y, 1, 150 - y, pal[1]);
+    for (let i = 0; i < 5; i++) {
+      const a = Math.round(146 - 12 * i + 2 * Math.sin(x / 15 + i) - H(x >> 4, i + 2) * 3);
+      if (a > y + 4) {
+        R(x, a, 1, 3, i === 0 ? '#201818' : '#372720');
+        if (H(x >> 4, 17 + i) > 0.5) R(x, a - 1, 1, 1, '#483329');
+      }
+    }
+    const h = Math.round(5 + H(x >> 3, 15) * 11 + H(x, 16) * 3);
+    R(x, y, 1, Math.min(h, 150 - y), '#171213');
+    R(x, y - 3, 1, 3, pal[2]);
+    if (H(x >> 3, 8) > 0.4) R(x, y - 4, 1, 1, pal[5]);
+  }
+  for (const [x, top, a, b, lean] of [[10, 0, 83, 95, -0.15], [56, 28, 24, 38, -0.17], [144, 36, 14, 46, -0.09], [192, 25, 5, 19, -0.12], [244, 18, 30, 82, 0.09], [280, 29, 15, 31, 0.1], [527, 17, 43, 71, -0.11], [574, 12, 55, 69, 0.1]]) {
+    landRib(R, x, top, 150, a, b, x < 200 || x > 560 ? deep : rock, x, x < 400 ? -1 : 1, { lean, pow: 2.5, ledges: 2 });
+  }
+  for (const [x, y, n] of [[9, 24, 61], [55, 14, 44], [101, 15, 60], [179, 21, 48], [194, 20, 37], [311, 13, 60], [352, 8, 56], [553, 3, 62]]) {
+    for (let i = 0; i < 7; i++) {
+      const h = Math.round(n * (0.25 + H(x, i) * 0.75)), a = x + i * 4;
+      for (let k = 0; k < h; k++) {
+        const w = Math.floor((h - k) / 5);
+        R(a - w, y + k, w * 2 + 1, 1, deep[k < 4 ? 4 : 3]);
+        if (k > w * 1.4) R(a + (x < 420 ? w : -w), y + k, 1, 1, k < h * 0.58 ? rock[2] : k < h * 0.82 ? rock[1] : rock[0]);
+      }
+    }
+  }
+  for (let x = 0; x < 590; x++) {
+    const y = Math.round(28 + 7 * Math.sin(x / 24) + 11 * Math.sin(x / 86) + H(x >> 3, 11) * 7 + 16 * Math.pow(Math.cos((x - 18) / 43), 8));
+    R(x, 0, 1, y, deep[2]); R(x, 0, 1, Math.max(1, y - 6), deep[3]); R(x, 0, 1, Math.max(1, y - 14), deep[4]);
+    if (H(x >> 3, 12) > 0.6) R(x, y, 1, 1, rock[1]);
+    if (H(x >> 2, 13) > 0.85) R(x, y + 1, 1, 1 + Math.floor(H(x, 14) * 9), deep[3]);
+  }
+  for (const [x, h, w] of [[32, 49, 35], [87, 16, 26], [142, 28, 26], [224, 38, 49], [245, 22, 44], [273, 57, 32], [289, 27, 37], [329, 14, 38], [485, 25, 34], [532, 43, 60], [573, 69, 52]]) {
+    landRib(R, x, 150 - h, 152, 4, w, x < 225 || x > 550 ? deep : rock, x, x < 400 ? -1 : 1, { lean: x < 400 ? -0.25 : 0.26, pow: 0.8 });
+  }
+  for (const [x, h, w] of [[37, 25, 62], [77, 12, 39], [162, 18, 56], [196, 29, 48], [308, 36, 35], [365, 14, 68], [452, 23, 57], [551, 27, 83]]) {
+    landRib(R, x, 150 - h, 151, 6, w, deep, x, x > 400 ? 1 : -1, { pow: 0.64, lean: 0.2 });
+  }
+  for (let i = 0; i < 84; i++) {
+    const x = Math.floor(H(i, 20) * 583), y = 141 + Math.floor(H(i, 21) * 9), w = 2 + (i % 6);
+    R(x, y, w, 1, deep[3]); R(x + 1, y - 1, w - 1, 1, deep[i % 4 ? 2 : 1]);
+  }
+  for (const [x, y, n] of [[154, 85, 24], [246, 64, 31], [275, 82, 15], [501, 91, 20]]) {
+    for (let j = 0; j < 4; j++) for (let i = 0; i < n - j * 2; i++) {
+      const a = x + 4 * j - Math.floor(i * i / (n * 2)), b = y + i - (j % 3) * 2;
+      R(a, b, 1, 1, pal[0]); if (i < n - j * 2 - 3 && H(a, b) > 0.22) R(a + 1, b, 1, 1, pal[6]);
+    }
+  }
+}
+
+// A root comes through with the stones. Its forks dwindle to threads as they follow a crack.
+function denRoot(R, path, width) {
+  for (let i = 1; i < path.length; i++) {
+    const [x, y] = path[i - 1], [a, b] = path[i], n = Math.max(Math.abs(a - x), Math.abs(b - y));
+    for (let j = 0; j < n; j++) {
+      const u = j / n, w = Math.ceil(width * (1 - (i - 1 + u) / (path.length - 1)));
+      const l = x + Math.round((a - x) * u) - (w >> 1), t = y + Math.round((b - y) * u);
+      R(l + 1, t + 2, w + 1, 2, '#1e1715'); R(l, t, w, 2, '#4a2d20');
+      if (w > 1) R(l, t, 1, 2, '#a17845');
+      if (w > 4) R(l + 2, t, 1, 2, '#775335');
+    }
+  }
+}
+
+// Up at the lip of the hole the firs on the hill can be seen against the sky.
+function denSkylight(E) {
+  const { R, T, sky, season, wx } = E, H = (x, y) => wildHash(x, y, 949), snow = wx.white > 0.3;
+  const low = sky.bands[2], green = ['#203b34', '#335640', '#678047'], wind = x => Math.sin(T * Math.PI / 2 + x) * (1.5 + (wx.gust || 0) * 2);
+  for (let y = 0; y < 44; y++) R(365, y, 135, 1, mixHex(sky.bands[0], low, Math.min(1, (y >> 2) / 8)));
+  if (sky.night > 0.6 && wx.over < 0.45) for (let q = 0; q < 13; q++) R(392 + Math.floor(H(q, 1) * 75), Math.floor(H(q, 2) * 26), 1, 1, '#d8e1e5');
+  const ridge = ['#628283', '#475e67', '#334841'].map(c => mixHex(c, low, 0.38));
+  for (let i = 0; i < 3; i++) for (let x = 390; x < 472; x += 2) {
+    const y = Math.round(25 + 5 * i + 4 * Math.sin(x / 10 + 2 * i) + 3 * H(x >> 2, 9 + i));
+    R(x, y, 2, 44 - y, ridge[i]);
+    if (snow && i === 0) R(x, y, 2, 2, '#d5e2dd');
+  }
+  for (const [x, h] of [[385, 36], [400, 24], [412, 18], [449, 14], [467, 28], [478, 38]]) landPine(R, x, 43, h, green, 1, wind(x), snow);
+  landKept(E, 'denroots|' + snow, 0, 140, put => denRoots(put, snow));
+  roomIvy(R, 368, 20, 48, 19, season, -1, wind);
+  roomIvy(R, 472, 22, 64, 21, season, 1, wind);
+  roomIvy(R, 390, 37, 21, 17, season, -1, wind);
+  roomIvy(R, 443, 37, 19, 25, season, 1, wind);
+}
+
+function denRoots(R, snow) {
+  const H = (x, y) => wildHash(x, y, 949);
+  // The shaft opens out below a shelf of rock. Sun catches the broken steps along its edge.
+  for (let y = 0; y < 44; y++) {
+    const w = Math.round(34 + y * 0.6 - Math.max(0, y - 28) * 2.8), x = 429 - Math.round(y / 8);
+    for (const d of [-1, 1]) {
+      const end = (d < 0 ? 365 : 500) + d * Math.round(12 + 8 * Math.sin(y * 0.14) + H(y >> 2, 12) * 5), a = x + d * (w + Math.floor(H(y >> 2, d + 3) * 6)), n = Math.abs(a - end);
+      R(Math.min(end, a), y, n, 1, '#241b19');
+      if (y < 25) R(d < 0 ? end : end - 22, y, 22, 1, y < 12 ? '#14100f' : '#1c1512');
+      const k = Math.min(n, 6 + Math.floor(H(y >> 3, d + 5) * 6));
+      R(d < 0 ? a - k : a, y, k, 1, '#51402b');
+      R(d < 0 ? a - 3 : a, y, 3, 1, snow ? '#b3bec5' : '#929055');
+    }
+  }
+  for (let x = 374; x < 489; x++) {
+    const y = Math.round(40 - 0.003 * (x - 428) ** 2 + 2 * Math.sin(x / 8) + 3 * H(x >> 2, 8));
+    R(x, y, 1, 6 + Math.floor(H(x >> 3, 9) * 7), '#32251e');
+    R(x, y, 1, 4, '#6d5432'); R(x, y, 1, 2, snow ? '#c6cecb' : '#83813e');
+    if (H(x, 10) > 0.35) R(x, y - 1, 1, 2, snow ? '#e6ece8' : '#b3aa5c');
+  }
+  denRoot(R, [[481, 12], [489, 42], [478, 60], [481, 79], [470, 92], [471, 102]], 8);
+  denRoot(R, [[486, 43], [488, 65], [508, 87], [502, 104], [506, 120], [498, 130]], 6);
+  denRoot(R, [[478, 61], [463, 73], [461, 87], [453, 95]], 3);
+  denRoot(R, [[384, 15], [378, 37], [393, 50], [392, 68], [398, 74]], 4);
+}
+
+// The beasts turn round and round in the bracken. The middle is beaten flat and the stems at the edge are bent over.
+function denBed(R) {
+  const H = (x, y) => wildHash(x, y, 950);
+  landBlob(R, 407, 163, 98, 13, '#33251e');
+  landBlob(R, 407, 161, 94, 13, '#624126');
+  landBlob(R, 405, 160, 86, 10, '#996738');
+  landBlob(R, 402, 160, 74, 8, '#633e26');
+  landBlob(R, 407, 162, 65, 6, '#7c5433');
+  for (let i = 0; i < 300; i++) {
+    const t = i * 2.4, s = Math.sin(t), c = Math.cos(t), r = 0.76 + H(i, 1) * 0.31;
+    const x = 406 + Math.round(93 * r * c), y = 160 + Math.round(14 * s * r), n = 5 + Math.floor(H(i, 2) * 11);
+    const a = H(i, 3), col = a < 0.2 ? '#51331f' : a < 0.6 ? '#926031' : a < 0.9 ? '#ba8946' : '#dec082';
+    for (let j = 0; j < n; j += 2) {
+      const l = x + Math.round(j * s), b = y - Math.round(j * c * 0.35 + j * j * 0.015);
+      R(l, b + 1, 2, 1, '#543622'); R(l, b, 2, 1, col);
+      if (a < 0.45 && j % 4 === 2) R(l - 1, b - 1, 2, 1, '#90703c');
+    }
+  }
+  for (let i = 0; i < 57; i++) {
+    const x = 348 + Math.floor(H(i, 4) * 116), y = 155 + Math.floor(H(i, 5) * 10);
+    R(x, y, 3 + i % 7, 1, i % 4 ? '#97653a' : '#c69b6c');
+    if (i % 4 === 0) R(x - 2, y - 1, 3, 1, '#d6c49d');
+  }
+  for (const [x, y] of [[308, 152], [323, 150], [333, 153], [342, 150], [463, 150], [478, 152], [500, 154]]) roomFern(R, x, y, '#44402a', '#777037', x > 400 ? 1 : -1);
+  for (let i = 0; i < 9; i++) {
+    const x = 206 + i * 14, y = 177 - Math.round(i * 0.9) + (i % 2 ? 3 : -2);
+    R(x, y, 5, 2, '#332820'); R(x, y + 2, 4, 1, '#897051');
+    for (let j = 0; j < 3; j++) R(x + 2 + j * 2, y - 1 - (j === 1 ? 2 : 1), 1, 1, '#332820');
+  }
+  for (let i = 0; i < 53; i++) {
+    const x = 267 + Math.floor(H(i, 8) * 245), y = 177 + Math.floor(H(i, 9) * 10);
+    R(x, y, 3 + i % 5, 1, i % 3 ? '#876338' : '#a98c56');
+  }
+}
+
+// What was dragged in. The ribs still stand up from the backbone, and the hide lies folded underneath.
+function denRibs(E) {
+  const { R } = E, ivory = '#f1dba8', bone = '#c29d75';
+  E.stands(162);
+  landBlob(R, 221, 161, 25, 2, 'rgba(0,0,0,.4)');
+  R(196, 158, 17, 4, '#64422c'); R(199, 156, 14, 4, '#8c5e33'); R(201, 156, 10, 1, '#be9257');
+  R(204, 154, 29, 8, '#3a1c18'); R(208, 151, 21, 9, '#67291e'); R(210, 151, 17, 3, '#9b4c31');
+  R(231, 157, 13, 2, bone); R(232, 157, 12, 1, ivory); R(242, 156, 4, 4, bone); R(243, 156, 3, 2, ivory);
+  for (let i = 0; i < 6; i++) {
+    const x = 208 + i * 4, y = 144 + Math.abs(i - 2);
+    R(x + 1, y, 3, 2, bone); R(x + 1, y, 2, 1, ivory); R(x, y + 1, 2, 3, ivory);
+    R(x - 1, y + 4, 2, 150 - y, bone); R(x - 1, y + 4, 1, 150 - y, ivory); R(x, 154, 2, 3, bone);
+    R(x + 1, 157, 4, 2, '#94704f'); R(x + 1, 157, 2, 1, ivory);
+  }
+  E.stands();
+}
+
+// A leaf turns over on the way down. Only the firs are green in winter.
+function denLeaf(E) {
+  const { R, T, season } = E;
+  if (season === 3) return;
+  const u = (T % 12) / 12;
+  if (u > 0.75) return;
+  const fall = Math.min(1, u * 1.6), x = Math.round(416 - fall * 58 + Math.sin(fall * 17) * 14), y = Math.round(29 + fall * 133 + Math.sin(fall * Math.PI * 10) * 2);
+  const side = Math.sin(fall * 36), c = season === 2 ? '#e7953e' : '#a7b84e';
+  landFaint(E, Math.min(1, u * 17, (0.75 - u) * 9), () => {
+    R(x, y, 3, 1, '#77532a');
+    R(x + (side > 0 ? 1 : -1), y - 1, 2 + Math.round(Math.abs(side) * 2), 1, c);
+    if (Math.abs(side) > 0.55) R(x + (side > 0 ? 4 : -1), y - 2, 2, 1, '#e8cf78');
+  });
+}
+
 roomAdd('room_cave_heart', 'cave', { indoor: true, stand: [372, 172], doors: [[120, 150, 50], [300, 150, 50], [500, 150, 50]] }, (E, Q) => {
-  const { R, T } = E, roof = x => Math.round(24 + Math.sin(x / 85) * 10 + Math.sin(x / 29) * 5), rt = roof(410), sky = E.sky.bands ? E.sky.bands[Math.min(2, E.sky.bands.length - 1)] : '#8aa0b8';
-  const pal = roomCaveBack(E, roof, 941, { tint: ['#5c4a30', 0.14] });
-  // the hole in the roof, and the day in it: ragged, with green hanging in at its edge
-  for (let y = 0; y < rt + 6; y++) { const w = Math.round(9 + y / 5 + (wildHash(y >> 1, 1, 947) - 0.5) * 3); R(410 - w - 2, y, w * 2 + 4, 1, pal[4]); R(410 - w, y, w * 2, 1, sky); R(410 - w, y, 2, 1, pal[6]); }
-  for (let q = 0; q < 7; q++) { const fx = 398 + q * 4, len = 4 + Math.floor(wildHash(q, 2, 947) * 9), sw = Math.round(Math.sin(T * 1.1 + q) * 1); for (let k = 0; k < len; k++) R(fx + Math.round(sw * k / len), rt - 4 + k, 1 + (k < 3 ? 1 : 0), 1, q % 2 ? '#4f7a3a' : '#35602e'); }
+  const roof = x => Math.round(24 + Math.sin(x / 85) * 10 + Math.sin(x / 29) * 5);
+  roomCaveBack(E, roof, 941, { tint: ['#5c4a30', 0.14], more: denWall });
+  denSkylight(E);
   roomCaveFloor(E, 942, ROOM_FLOOR.map(c => mixHex(c, '#5c4a30', 0.14)));
+  E.bare(() => landKept(E, 'bracken|950', 130, 60, denBed));
   Q.ways();
-  E.shaft([[396, rt], [424, rt], [470, 186], [350, 186]]);
-  roomBones(E, 30, 153, 200, 8, 9, 943); roomBones(E, 470, 154, 100, 10, 6, 944); roomBones(E, 120, 170, 160, 14, 6, 945);
-  E.bare(() => { landBlob(R, 412, 161, 80, 10, '#3a3226'); landBlob(R, 412, 160, 78, 9, '#4a4030'); landBlob(R, 410, 159, 60, 6, '#57492f');
-    for (let q = 0; q < 54; q++) { const bx = 338 + Math.floor(wildHash(q, 1, 946) * 148), by = 152 + Math.floor(wildHash(q, 2, 946) * 15); R(bx, by, 5, 1, q % 3 ? '#7a6a40' : '#5a4a2c'); if (q % 4 === 0) R(bx + 1, by - 1, 3, 1, '#94834e'); }
-    for (let q = 0; q < 9; q++) R(352 + Math.floor(wildHash(q, 3, 946) * 120), 155 + Math.floor(wildHash(q, 4, 946) * 10), 3, 1, '#b8b0a0'); });      // the bed of bracken and hair they lie on
-  { const cx = 222, cy = 160; E.stands(cy + 2); R(cx - 18, cy + 1, 36, 2, 'rgba(0,0,0,.3)'); R(cx - 16, cy - 6, 30, 8, '#5a2a20'); R(cx - 16, cy - 6, 30, 1, '#7a3a2c'); R(cx - 14, cy - 2, 26, 3, '#48201a'); for (let r = 0; r < 6; r++) { R(cx - 12 + r * 4, cy - 14, 1, 9, '#e6dcc4'); R(cx - 12 + r * 4, cy - 15, 3, 1, '#f4eedc'); R(cx - 11 + r * 4, cy - 13, 1, 7, '#b8ad92'); } R(cx + 14, cy - 4, 9, 2, '#e6dcc4'); R(cx + 21, cy - 5, 3, 4, '#e6dcc4'); R(cx - 26, cy - 3, 11, 5, '#6a5a3a'); R(cx - 26, cy - 3, 11, 1, '#8a7a52'); E.stands(); }      // something large, half eaten
+  E.shaft([[409, 40], [448, 40], [468, 184], [338, 184]]);
+  E.shaft([[396, 36], [402, 38], [326, 170], [303, 170]]);
+  roomBones(E, 30, 153, 153, 8, 6, 943); roomBones(E, 505, 154, 65, 10, 5, 944); roomBones(E, 120, 170, 160, 14, 6, 945);
+  E.bare(() => denRam(E.R, 266, 166));
+  denRibs(E);
+  denLeaf(E);
 });
 
 // ---------- an outlaw camp: the edge of the wood, three places in it, and the leader's fire ----------
