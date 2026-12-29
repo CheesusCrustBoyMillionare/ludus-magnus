@@ -16590,6 +16590,60 @@ test('The charcoal burners: old Carbo, the miller and the smith’s cart, the gr
   } finally { scene.draw = draw; landSites = sites; yardForce = force; }
 }));
 
+test("The hunters' lodge: fourteen points over the door, and the hound dreams until someone comes near", () => drawingGame()(function () {
+  const points = new Set();
+  lodgeAntlers((x, y, w, h, c) => { if (c === '#f4e4ba' && w === 1 && h === 1) points.add(x + ',' + y); });
+  const at = (x, y) => points.has(Math.round(x - 0.5) + ',' + Math.round(y - 0.5));
+  for (const s of [-1, 1]) for (const [x, y] of [[7, 99], [13, 96], [19, 91], [23, 88], [29, 86], [35, 85], [39, 89]])
+    assert(at(292 + s * x, y), 'missing point ' + [s, x, y]);
+  const dog = (T, up, right) => {
+    let pose;
+    lodgeHound({ T, animal(kind, x, y, d, o) {
+      assert(kind === 'hound' && x === 334 && y === 169);
+      const paws = [];
+      o.on((x, y, w) => { if (y === -2) paws.push(w); }, () => {}, -12);
+      pose = [d, o.lie, o.wag, ...paws];
+    } }, up, right);
+    return pose.join();
+  };
+  assert(dog(0, false, false) === '-1,true,false' && dog(3, false, false) !== dog(3.2, false, false), 'his feet go in his sleep');
+  assert(dog(3, true, false) === '-1,false,true' && dog(3, true, true) === '1,false,true', 'up and facing his visitor');
+}));
+
+test("The hunters' lodge: buying game takes only the roe, the hunter brings it to the spit and the party sits down", () => drawingGame()(function () {
+  newGame(); const M = wildMap(), name = LODGE.name, land = LAND_SCENES[name], scene = PLACE_SCENES.land_lodge;
+  M.used = {}; G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  const draw = scene.draw, sites = landSites, force = yardForce, before = prov.scene;
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  try {
+    landSites = () => []; yardForce = { u: 0.36, weather: 'clear' };
+    prov.scene = { name, t0: 0, told: null, look: '', hover: null };
+    const visit = (age, used) => {
+      let roe = false, birds = 0, fire = false, meat = false, hunter;
+      scene.draw = E => draw({ ...E, R(x, y, w, h, c) {
+        if (y === 132 && c === '#251a15') roe = true;
+        if (w === 3 && h === 14 && c === '#583b27') birds++;
+        if (x === 464 && c === '#b75a29') meat = true;
+        E.R(x, y, w, h, c);
+      }, P(x, y, d, o) { if (y === 170 && o.seed === 31) hunter = [x, o.moving, o.face]; E.P(x, y, d, o); },
+      flame(x, y, h) { if (x === 469 && y === 180) fire = true; E.flame(x, y, h); } });
+      drawPlace(cv, 100 + age, land.key);
+      assert(birds === 2 && roe === (!used || age < 1.2), 'game on the rail at ' + age);
+      assert(fire === used && meat === (used && age > 5), 'the spit at ' + age);
+      assert(land.walk.rest(land.facts()) === (used ? LODGE_SEATS : null) && LODGE_SEATS.length === 8);
+      assert(placeSolid[land.key].slice(0, 3).map(b => b.slice(0, 4).join()).join('|') === '102,161,159,166|192,152,396,166|420,161,477,166', 'the frame, the lodge and the game');
+      return hunter;
+    };
+    visit(-1, false);
+    M.used[name] = G.day;
+    assert(visit(0, true)[2] === 'up' && visit(1.19, true)[0] === 446, 'cutting down the roe');
+    const bring = visit(3.1, true);
+    assert(bring[0] === 457 && bring[1], 'half way to the spit');
+    assert(visit(4.99, true)[0] === 468 && visit(5.01, true)[0] >= 520, 'back to his watch');
+    visit(8, true);
+  } finally { scene.draw = draw; landSites = sites; yardForce = force; prov.scene = before; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
