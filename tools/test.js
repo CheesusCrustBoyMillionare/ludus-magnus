@@ -22868,6 +22868,53 @@ test('Gallery of kings: three guttering torches light the painted wall and the i
   assert(way.at.join() === '508,156' && placeSolid[V.key].every(b => b[2] < 30 || b[0] > 560));
 }));
 
+test('Queen’s chamber: the streak of light travels across the polished bronze without crossing the rim', () => drawingGame()(function () {
+  const sweep = me => {
+    let sum = 0, n = 0;
+    tombQueenSheen((x, y, w, h) => {
+      assert(Number.isInteger(x) && Number.isInteger(y) && w > 0 && h === 1);
+      for (let j = 0; j < w; j++) {
+        assert((x + j) ** 2 + y ** 2 <= 100, 'light off the face of the mirror');
+        sum += x + j; n++;
+      }
+    }, 0, 0, me);
+    assert(n > 30);
+    return sum / n;
+  };
+  assert(sweep({ x: -300 }) < sweep(null) && sweep(null) < sweep({ x: 300 }));
+}));
+
+test('Queen’s chamber: the gold and chest are gone on returning, with the lamp and way into the hall still there', () => drawingGame()(function () {
+  newGame(); landmarkCache = {}; wildMap().story = 4; G.tally.wins = 1;
+  G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  const s = wildSites().find(x => x.kind === 'barrow'), cv = document.createElement('canvas');
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  const paint = tombQueenBier, plates = new Set();
+  tombQueenBier = (R, taken) => paint((x, y, w, h, c) => {
+    if (x >= 236 && x <= 316 && y >= 121 && y <= 123 && w === 3 && h === 3) plates.add(x);
+    R(x, y, w, h, c);
+  }, taken);
+  for (const back of [false, true]) {
+    const p = standAt(s, 6);
+    if (!back) placeTake(p, s, 0);
+    prov.scene = { name: ROOM_SCENE, t0: performance.now() - 5000, told: null };
+    const V = roomView(), [way, leave] = roomSpots(V);
+    assert(V.key === 'room_tomb_5' && V.node === (back ? 'quiet' : 'find'));
+    assert(V.ways[0].look === 'gap' && V.ways[0].to === 7 && way.at.join() === '516,156' && leave.id === 'leave');
+    yardForce = { weather: 'clear', u: back ? 0.85 : 0.38 };
+    const was = JSON.stringify(G);
+    drawPlace(cv, 4, V.key);
+    assert(JSON.stringify(G) === was);
+    assert(plates.size === (back ? 0 : 11), 'gold on the cloak');
+    plates.clear();
+    const blocks = placeSolid[V.key], lamps = placeLit[V.key].lamps;
+    assert(lamps.length === 1 && lamps[0].join() === '196,137,150');
+    assert(back ? !blocks.length : blocks.length === 1 && blocks[0][0] < 372 && blocks[0][2] > 372);
+    if (!back) placeBank(p);
+  }
+  tombQueenBier = paint;
+}));
+
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
 // every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
 // opening it has.
