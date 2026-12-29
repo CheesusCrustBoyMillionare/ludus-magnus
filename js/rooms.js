@@ -1669,25 +1669,242 @@ function roomClearing(E, seed, trees) {
 }
 // The edge of the wood: the track going in under the trees, a trunk felled across it, their mark on a pole, and a
 // watcher's perch in a tree.
+function campVerge(E, R, trees, snow) {
+  const H = (x, y) => wildHash(x, y, 953), sun = sceneSun, leaves = roomLeaves(E);
+  const green = E.season === 3 ? ['#263b35', '#355244', '#53715c'] : E.season === 2 ? ['#42341f', '#795029', '#bb7a32'] : ['#1b3824', '#27562b', '#558638'];
+  // Older trees at the edge, with scars where the lower boughs have been lopped.
+  for (const [x, h, i] of trees) {
+    const w = Math.round(h / 28), y = 150 - Math.round(h * 0.47);
+    landLimb(R, x, y + 9, x - 18, y - 12, 5, 2, '#49301f', '#271c14', '#785035');
+    landLimb(R, x + 1, y + 18, x + 14, y + 9, 4, 2, '#463023', '#211813', '#684531');
+    R(x + 12, y + 8, 4, 2, '#ab8053');
+    for (let j = 0; j < 19; j++) {
+      const dx = Math.floor(H(i, j) * (w * 2 - 1)) - w, b = y + Math.floor(H(j, i + 20) * (146 - y));
+      R(x + dx, b, 1, Math.min(149 - b, 3 + j % 12), dx * sun < 0 ? '#6c472d' : '#2c1c17');
+    }
+    if (leaves) {
+      // Little sprays of new growth catch the light on the older leaves.
+      const tones = leaves[i % 3], top = 152 - h;
+      for (let q = 0; q < 31; q++) {
+        const a = x + Math.floor(H(i, q + 81) * 62) - 31, b = top + 12 + Math.floor(H(i, q + 114) * 35);
+        const c = q % 3 ? tones[2] : shade(tones[0], 0.84);
+        R(a, b, 4, 2, c); R(a + sun * 3, b + 2, 3, 1, c);
+        if (q % 4 === 1) R(a, b - 1, 2, 1, shade(tones[2], 1.24));
+      }
+      for (let q = 0; q < 8; q++) {
+        const a = x - 26 + q * 7, b = y - 13 + Math.floor(H(q, i + 36) * 15), p = leaves[i % 3];
+        landBush(R, a, b, 10 + q % 4 * 2, 10, [shade(p[0], 0.7), p[0], p[1]], sun, null, q);
+      }
+    }
+    for (const d of [-1, 1]) landLimb(R, x + d * 2, 140, x + d * 15, 149, 6, 2, '#483123', '#2a1c14', '#785130');
+  }
+  for (let i = 0; i < 33; i++) {
+    const x = i * 18 + 4, n = 10 + Math.floor(H(i, 51) * 16), y = 147 + i % 4;
+    landBush(R, x, y, 25, n, green, sun, null, i);
+    for (let q = 0; q < 13; q++) {
+      const a = x + Math.floor(H(q, i + 53) * 28) - 14, b = y - Math.floor(H(i, q + 65) * n);
+      R(a, b, 2 + q % 2, 1, snow && b < y - n * 0.6 ? '#c9d8e3' : green[q % 3]);
+    }
+  }
+  for (const x of [12, 58, 146, 276, 338, 431, 467, 560, 582]) {
+    landRock(R, x, 151, 12 + x % 14, 8 + x % 11, ['#98927b', '#807965', '#675e51', '#4c493d', '#342f2a'], x, sun);
+    if (snow) R(x - 4, 143 - x % 11, 8, 2, '#eef4f6');
+    roomFern(R, x + 8, 152, green[0], green[2], sun);
+  }
+}
+
+// The ways branch off the beaten ground. The wheel ruts go right up to the log, the smaller prints round it.
+function campTracks(R, doors, snow) {
+  const H = (x, y) => wildHash(x, y, 954), dust = snow ? ['#99a5aa', '#b7c1c4', '#ccd5d9', '#eff6fc'] : ['#58432d', '#745b3c', '#90744f', '#ac8d62'];
+  for (const [x, , w, , look] of doors) {
+    const wet = look === 'stream' || look === 'reeds';
+    for (let k = 0; k < 22; k++) {
+      const a = x - Math.round(Math.max(0, k - 9) ** 2 * 0.22), b = 148 + k, n = (w >> 1) - 4 + Math.floor(H(x, k) * 4);
+      if (k < 15) {
+        R(a - n, b, n * 2, 1, dust[1]); R(a - n + 3, b, n * 2 - 7, 1, dust[2]);
+        R(a - n - 2, b, 4, 1, dust[k % 3]); R(a + n + 1, b, 3, 1, dust[k % 3]);
+      }
+      if (look === 'cart' && k >= 13) for (const d of [-1, 1]) R(a + d * 19, b, 4, 1, dust[1]);
+      if (!wet && k % 3 === 1) {
+        const p = a + (k % 2 ? 4 : -4);
+        R(p, b, 3, 2, dust[0]); R(p, b + 2, 3, 1, dust[3]);
+      }
+      if (wet && k >= 11) R(a + Math.floor(H(k, x) * 14), b, 4, 1, k % 2 ? '#807966' : '#5f5a4c');
+    }
+  }
+  for (const d of [-1, 1]) for (let x = 70; x < 218; x += 3) {
+    const y = 170 + d * 8 - Math.round((x - 121) / 24);
+    if (H(x, d + 5) > 0.17) R(x, y, 4, 1, dust[1]);
+    if (H(x, d + 9) > 0.65) R(x, y + 1, 3, 1, dust[3]);
+  }
+  for (let q = 0; q < 26; q++) {
+    const a = 158 + Math.floor(H(q, 1) * 42), b = 163 + Math.floor(H(q, 2) * 11);
+    R(a, b, 3 + q % 3, 1, dust[0]); R(a, b - 1, 2 + q % 3, 1, q % 2 ? '#d7ab6d' : '#ba8547');
+  }
+}
+
+// Across the road lies a freshly felled tree. One bough still carries needles. The axe has bitten twice at the cut.
+function campLog(R, snow) {
+  const H = (x, y) => wildHash(x, y, 955), bark = ['#291a14', '#43291b', '#59381f', '#784727', '#975f37', '#ba8050'];
+  for (const [x, d, h] of [[95, -1, 10], [115, 1, 7], [132, -1, 19], [160, 1, 13]]) {
+    landLimb(R, x, 153, x + d * 9, 152 - h, 7, 3, bark[2], bark[0], bark[4]);
+    R(x + d * 9 - 2, 151 - h, 4, 2, '#dfb372');
+  }
+  for (let i = 0; i < 3; i++) {
+    const x = 124 - i * 6, y = 135 - i * 3;
+    landLimb(R, x + 5, y + 5, x - 16, y, 3, 1, bark[2], bark[0], bark[3]);
+    for (let j = 0; j < 18; j++) {
+      const a = x - 18 + j, b = y + Math.round(j / 4);
+      R(a, b, 1, 2 + j % 4, j % 2 ? '#1c3929' : '#36592e');
+      R(a, b - 2, 1, 3, snow ? '#eef5f8' : j % 2 ? '#60813c' : '#3c6030');
+    }
+  }
+  for (let x = 84; x < 181; x++) {
+    const a = 151 - Math.floor((x - 84) / 22) + Math.round(H(x >> 2, 0) * 2);
+    R(x, a, 1, 164 - a, bark[0]); R(x, a + 1, 1, 160 - a, bark[2]);
+    R(x, a + 1, 1, 4, bark[4]); R(x, a + 1, 1, 1, snow ? '#edf5f8' : bark[5]);
+    if (x % 8 === 2) R(x, a + 6, 1, 4, bark[1]);
+  }
+  for (let q = 0; q < 74; q++) {
+    const x = 85 + Math.floor(H(q, 1) * 84), y = 153 + Math.floor(H(q, 2) * 8);
+    R(x, y, 2 + q % 8, 1, bark[q % 4]); if (q % 5 === 0) R(x, y - 1, 4, 1, bark[4]);
+  }
+  for (const [w, h, c] of [[6, 9, bark[0]], [5, 8, '#e0b275'], [4, 6, '#a56034'], [3, 5, '#d59b56'], [2, 3, '#ac6c3b']]) landBlob(R, 179, 155, w, h, c);
+  R(182, 160, 3, 2, bark[0]); R(181, 160, 3, 1, bark[5]);
+  R(180, 149, 1, 4, bark[2]); R(179, 152, 1, 3, bark[2]); R(175, 157, 3, 1, bark[2]);
+  for (let q = 0; q < 19; q++) {
+    const x = 111 + Math.floor(H(q, 3) * 51), y = 150 - Math.floor((x - 110) / 26);
+    R(x, y, 3, 3, '#394125'); R(x, y - 1, 3, 2, snow ? '#d5e3e8' : '#82933c');
+  }
+}
+
+// An ox skull and a strip of red cloth mark the road. The loose end streams away from the knot.
+function campMark(E) {
+  const { R, T } = E, wind = E.wx.gust || 0;
+  R(182, 83, 5, 67, '#281912'); R(183, 83, 3, 67, '#6c4728'); R(183, 84, 1, 65, '#b17e4a');
+  for (const y of [97, 106, 136]) {
+    R(181, y, 7, 4, '#42281b'); R(181, y, 7, 1, '#d3aa68'); R(182, y + 2, 6, 1, '#ad814d');
+  }
+  for (let i = 0; i < 34; i++) {
+    const u = i / 33, x = 182 - i, fold = Math.sin(i / 4 - T * Math.PI * 2);
+    const y = 100 + Math.round(u * (7 - wind * 9 + 3 * Math.sin(i / 6 - T * Math.PI)) + fold * u * 2);
+    const h = i < 21 ? 10 : i < 27 ? 8 - i % 2 : 3;
+    R(x, y, 1, h, fold > 0 ? '#a53825' : '#81241c'); R(x, y, 1, 1, fold > 0 ? '#de7341' : '#be4628');
+    if (i < 31) R(x, y + (i < 26 ? h : 7), 1, 1, '#551d1b');
+  }
+  R(180, 100, 8, 5, '#822319'); R(181, 100, 6, 2, '#c9492b');
+  // The horns turn up over the sockets.
+  for (const d of [-1, 1]) {
+    for (let j = 0; j < 12; j++) {
+      const x = 184 + d * (5 + j), y = 85 - Math.round(j * j / 12), h = 6 - Math.floor(j / 3);
+      R(x, y, 1, h + 1, '#2c1d15'); R(x, y, 1, h - 1, j < 7 ? '#d5b987' : '#8b6846'); R(x, y, 1, 1, '#fae2ab');
+    }
+  }
+  for (let j = 0; j < 15; j++) {
+    const w = j < 2 ? 5 + j : j < 8 ? 7 : j < 11 ? 13 - j : 3;
+    R(183 - w, 83 + j, w * 2 + 3, 1, '#38271e'); R(184 - w, 83 + j, w * 2 + 1, 1, '#b69468'); R(184 - w, 83 + j, w + 2, 1, '#ead7aa');
+  }
+  R(181, 83, 7, 2, '#fff1c6'); R(183, 86, 2, 8, '#fff1c6');
+  for (const x of [178, 187]) { R(x, 88, 4, 3, '#211710'); R(x + 1, 91, 2, 1, '#38271e'); }
+  R(183, 95, 1, 2, '#412919'); R(185, 95, 1, 2, '#412919');
+}
+
+// The platform is lashed to a fork in the tree. There is a gap in the screen where the ladder comes up.
+function campPerch(R, snow) {
+  const dark = '#2c1c17', bark = '#604025', lit = '#b58044';
+  for (const [a, b] of [[295, 84], [342, 84]]) landLimb(R, 322, 117, a, b, 7, 5, bark, dark, lit);
+  for (let j = 0; j < 4; j++) R(312, 110 + j * 2, 20, 1, j % 2 ? '#9c713d' : '#d3ac65');
+  R(283, 79, 65, 8, dark); R(284, 80, 63, 4, bark); R(284, 80, 63, 1, lit);
+  for (let x = 287; x < 347; x += 7) { R(x, 79, 1, 6, dark); R(x + 1, 81, 1, 1, '#e8b35e'); }
+  for (let k = 0; k < 68; k++) {
+    const x = 283 + Math.round(k * 0.16), y = 149 - k;
+    for (const dx of [0, 11]) { R(x + dx, y, 3, 1, dark); R(x + dx, y, 1, 1, lit); }
+    if (k % 8 === 3) { R(x, y, 14, 3, dark); R(x, y, 14, 1, '#c28f56'); }
+  }
+  R(286, 32, 4, 48, dark); R(287, 34, 2, 46, lit); R(342, 32, 4, 49, dark); R(343, 32, 1, 47, lit);
+  // A hide stretched over the windward end of the platform.
+  for (let x = 281; x <= 350; x++) {
+    const a = Math.abs(x - 321), y = 10 + Math.round(a * 0.53), h = 35 - y + Math.round(wildHash(x >> 2, 3, 956) * 4);
+    R(x, y - 1, 1, h + 2, dark); R(x, y, 1, h - 1, x < 321 ? '#7d3c26' : '#592c22');
+    if ((x + 2) % 7 < 2) R(x, y + 1, 1, h - 3, x < 321 ? '#9e5431' : '#743925');
+    R(x, y, 1, 2, snow ? '#f4f6f4' : '#c1864b');
+    if (x % 4 < 2) R(x, y + h - 4, 1, 1, '#dc9856');
+  }
+  R(283, 37, 66, 3, dark); R(283, 37, 65, 1, lit);
+  for (const x of [286, 342]) {
+    for (let k = 0; k < 3; k++) R(x - 1, 35 + k * 2, 6, 1, '#e0b873');
+    landLimb(R, x + 2, 52, x + (x < 320 ? 15 : -12), 39, 4, 3, bark, dark, lit);
+  }
+  for (let k = 0; k < 10; k++) {
+    R(316 + k, 6 + k, 3, 2, bark); R(325 - k, 6 + k, 3, 2, lit);
+  }
+}
+
+// He watches the road, glances back into the wood and shields his eyes when he looks out again.
+function campWatch(E, snow) {
+  const { R, T } = E, t = T % 12, d = t > 7 && t < 10 ? 1 : -1, shadeEyes = d < 0 && t < 5 && E.night < 0.35;
+  E.stands(150, { open: true });
+  E.P(311, 81, d, { staff: 1, aloft: true, behind: true, tunic: '#ac4b2d', stripe: '#d79347', cloak: '#693328',
+    skin: TOWN_SKINS[1], hair: '#301d17', hand: shadeEyes ? [5, -34] : [4, -20], far: [8, -25],
+    on: P => {
+      P(8, -38, 2, 36, '#92603a'); P(8, -39, 2, 4, '#c1c9cb'); P(8, -41, 1, 2, '#e7e4cf');
+      P(7, -35, 4, 2, '#9c3624'); P(9, -33, 2, 4, '#b64928');
+      P(-4, -35, 8, 2, '#943323'); P(-5, -34, 2, 5, '#752e22');
+    } });
+  E.stands();
+  // The rail is fixed to the platform in front of him.
+  E.stands(150, { open: true });
+  for (let x = 303; x < 346; x += 4) {
+    const y = 65 + (x % 3) * 2;
+    R(x, y, 3, 81 - y, '#382419'); R(x, y, 2, 81 - y, '#875730'); R(x, y, 1, 81 - y, '#bd8c55');
+    R(x, y, 3, 1, snow ? '#eef5f7' : '#deb277');
+  }
+  for (const y of [70, 77]) { R(301, y, 46, 3, '#3a261a'); R(302, y, 44, 1, '#b38953'); }
+  for (const x of [304, 324, 342]) for (const y of [70, 77]) { R(x, y, 3, 4, '#6c452a'); R(x, y, 1, 4, '#d7ba7b'); }
+  R(270, 52, 21, 3, '#382618'); R(271, 52, 19, 1, '#a37a46'); R(275, 55, 1, 6, '#261b14');
+  if (E.night > 0.2) { saltLantern(E, 275, 65); E.heat(275, 65, 9, 15, 0.2); E.lamp(275, 65, 150); }
+  else { R(272, 60, 7, 10, '#41291d'); R(273, 62, 5, 6, '#ac885e'); R(275, 62, 1, 6, '#684427'); }
+  E.stands();
+}
+
+// A little water seeps into the ruts where a way follows the stream. The larger stones break the reflection.
+function campFord(E, x) {
+  const { R, T } = E;
+  E.bare(() => {
+    for (let k = 0; k < 9; k++) {
+      const a = x - 12 - Math.round(k * k * 0.21), y = 161 + k, w = 23 - k * 2;
+      R(a - 2, y, w + 4, 1, '#554831'); R(a, y, w, 1, k < 4 ? '#56798a' : '#57717b');
+      if ((k + Math.floor(T * 4)) % 4 === 0) R(a + 2, y, 4, 1, '#b3c4bb');
+      E.water(a, y, w, 1, { k: 0.24 });
+    }
+    E.water(x - 6, 148, 10, 13, { k: 0.2 });
+    for (const [dx, dy] of [[-12, 165], [-4, 167], [8, 163]]) {
+      R(x + dx, dy, 6, 3, '#514c40'); R(x + dx + 1, dy, 4, 1, '#b1a88c');
+    }
+  });
+}
+
 roomAdd('room_camp_mouth', 'camp', { doors: [[236, 148, 60], [376, 148, 60], [512, 148, 60]], stand: [410, 174] }, (E, Q) => {
-  const { R, T } = E, SE = E.season, sun = sceneSun, gust = E.wx.gust || 0, leaves = roomLeaves(E), wd = '#6a4c30', wdL = '#8a6a42', wdD = '#4a3422';
-  roomWood(E, 148, 951, false, Q); roomClearing(E, 952, roomTrees(951, false).concat(roomWayTrees(Q), [[322, 124]]));
-  E.bare(() => landCast(E, 86, 164, 98, 9));
+  const { R, T } = E, trees = roomTrees(951, false), sun = sceneSun, snow = E.snow > 0.3, leaves = roomLeaves(E);
+  const doors = Q.V.ways.map(({ slot, look }) => {
+    const [x, y, high] = Q.D.doors[slot];
+    return [x, y, ...roomWaySize('camp', look, high), look];
+  });
+  roomWood(E, 148, 951, false, Q);
+  roomClearing(E, 952, trees.concat(roomWayTrees(Q), [[322, 124]]));
+  E.bare(() => {
+    landKept(E, 'camp-verge|' + E.season + '|' + sun + '|' + snow, 0, 154, put => campVerge(E, put, trees, snow));
+    landKept(E, 'camp-tracks|' + doors.join() + '|' + snow, 148, 42, put => campTracks(put, doors, snow));
+    landCast(E, 84, 164, 101, 15); landCast(E, 182, 150, 5, 67);
+  });
+  if (leaves) landTree(R, 322, 150, 139, leaves[1], sun, Math.sin(T * 0.9) * (E.wx.gust || 0) * 3, { trunk: 0.7, wide: 0.32, round: 0.6, bark: '#3e2c1e' });
+  else roomBareTree(R, 322, 150, 139, '#3e2c1e', sun, 41, snow);
+  landKept(E, 'camp-perch|' + snow, 0, 151, put => campPerch(put, snow));
+  campMark(E);
   Q.ways();
-  // a perch in a great tree, with a screen of branches round it, and the ladder up to it
-  if (leaves) landTree(R, 322, 150, 124, leaves[1], sun, Math.sin(T * 0.9) * gust * 3, { trunk: 0.7, wide: 0.26, round: 0.6, bark: '#3e2c1e' }); else roomBareTree(R, 322, 150, 124, '#3e2c1e', sun, 41, E.snow > 0.3);
-  for (let k = 0; k < 12; k++) { R(309 + k, 92 - k, 2, 2, wdD); R(334 - k, 92 - k, 2, 2, wdD); }      // the struts under it
-  R(298, 80, 50, 3, wd); R(298, 80, 50, 1, wdL); R(298, 83, 50, 1, wdD); for (let q = 0; q < 6; q++) R(302 + q * 8, 80, 1, 3, wdD);
-  for (let q = 0; q < 12; q++) { R(299 + q * 4, 69 + (q % 3), 2, 11 - (q % 3), q % 2 ? '#5a4a30' : '#6a5a3a'); if (SE !== 3 && q % 2) R(298 + q * 4, 68 + (q % 3), 3, 2, '#4f7a3a'); } R(298, 74, 50, 1, wdD);
-  for (let k = 0; k < 66; k++) { const lx = 292 + Math.round(k * 0.12); R(lx, 148 - k, 1, 1, wdD); R(lx + 6, 148 - k, 1, 1, wd); if (k % 8 === 4) R(lx, 148 - k, 7, 1, wdL); }
-  Q.people.push([164, () => {                      // the trunk, felled to stop a cart: its bark, the stubs of its boughs, and the pale of its cut end
-    R(86, 154, 96, 9, '#4a3422'); R(86, 154, 96, 2, '#6a4c30'); R(86, 154, 96, 1, '#7a5a3a'); R(86, 161, 96, 2, '#2a1e14'); for (let q = 0; q < 14; q++) R(90 + q * 7 + (q % 3), 156 + (q % 4), 4, 1, q % 2 ? '#3a2a1c' : '#5a4028');
-    for (const [bx, bh] of [[104, 6], [126, 9], [150, 5], [168, 7]]) { R(bx, 154 - bh, 3, bh, '#3a2a1c'); R(sun > 0 ? bx : bx + 2, 154 - bh, 1, bh, '#5a4028'); R(bx, 153 - bh, 3, 1, '#c8a878'); }
-    R(180, 153, 5, 11, '#8a6a42'); R(181, 154, 3, 9, '#c8a878'); R(182, 156, 1, 5, '#a8865a'); R(182, 158, 1, 1, '#6a4c30'); R(84, 154, 3, 10, '#3a2a1c'); }]);
-  // their mark, on a pole: a rag, and the skull of an ox
-  { const fl = Math.round(Math.sin(T * 2.2) * (1 + gust * 3)); R(206, 112, 2, 38, wdD); R(206, 112, 1, 38, wd); R(201, 120, 12, 2, wd);
-    R(203, 106, 8, 7, '#e6dcc4'); R(204, 113, 6, 3, '#d8ceb4'); R(204, 108, 2, 2, '#1c1410'); R(208, 108, 2, 2, '#1c1410'); R(200, 105, 3, 2, '#d8ceb4'); R(211, 105, 3, 2, '#d8ceb4'); R(199, 103, 1, 2, '#d8ceb4'); R(214, 103, 1, 2, '#d8ceb4');
-    R(208, 122, 7 + fl, 4, '#8a2a20'); R(208, 126, 5 + fl, 3, '#7a2418'); R(208, 129, 3, 2, '#6a1e14'); R(208, 122, 7 + fl, 1, '#a83a2c'); }
+  for (const [x, , , , look] of doors) if (look === 'stream' || look === 'reeds') campFord(E, x);
+  campWatch(E, snow);
+  Q.people.push([164, () => campLog(R, snow)]);
 });
 // A hollow of trampled bracken between the outer fires.
 roomAdd('room_camp_0', 'camp', { doors: [[150, 148, 60], [316, 148, 60], [486, 148, 60]], stand: [404, 174], fire: [250, 172] }, (E, Q) => {

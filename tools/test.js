@@ -22187,6 +22187,36 @@ test('Sleeping chamber: a leaf comes down to the bracken, turns over and rests, 
   assert(turns.has(1) && turns.has(-1));
 }));
 
+test('Outlaw camp entrance: the log leaves both paths open and the lantern comes on at night', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'), key = 'room_camp_mouth', D = ROOMS[key];
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  for (const u of [0.38, 0.84]) {
+    yardForce = { u, weather: 'clear' };
+    drawPlace(cv, u * 10, key);
+    const blocks = placeSolid[key], lamps = placeLit[key].lamps;
+    assert(blocks.length === 1 && blocks[0].slice(0, 4).join() === '84,161,185,166');
+    assert(D.walk.start[1] > blocks[0][3] && D.walk.top + 3 < blocks[0][1]);
+    assert(u < 0.5 ? !lamps.length : lamps.length === 1 && lamps[0].join() === '275,65,150');
+  }
+}));
+
+test('Outlaw camp entrance: the lookout turns to check the camp and shields his eyes only by day', () => drawingGame()(function () {
+  const watch = (T, night) => {
+    let pose;
+    campWatch({ T, night, R: () => {}, stands: () => {}, heat: () => {}, lamp: () => {}, fire: () => {}, glow: () => {},
+      P: (x, y, d, o) => {
+        assert(o.aloft && o.behind && y < ROOMS.room_camp_mouth.walk.top);
+        pose = [x, y, d, o.hand[1]];
+      } }, false);
+    return pose;
+  };
+  const road = watch(1, 0), camp = watch(8, 0), dark = watch(1, 1);
+  assert(road[0] === camp[0] && road[1] === camp[1] && road[2] === -1 && camp[2] === 1);
+  assert(dark[2] === road[2] && dark[3] === camp[3] && road[3] < dark[3]);
+  assert(watch(13, 0).join() === road.join());
+}));
+
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
 // every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
 // opening it has.
