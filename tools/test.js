@@ -22585,6 +22585,48 @@ test('Vault under the colossus: the lead box is beside Septimus until the accoun
   }
 }));
 
+test('Tomb entrance: the ways skirt the sealed door and only the five stones and their fallen fellow shut ground', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'), key = 'room_tomb_mouth', D = ROOMS[key];
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  const ways = ['stones', 'hollow'].map((look, i) => ({ look, i, slot: ROOM_SLOTS[2][i], to: i + 1 }));
+  const V = { ...roomShown(key), live: true, kind: 'barrow', node: 'mouth', at: 0, out: 2, ways };
+  roomView = () => V;
+  for (const [u, weather] of [[0.36, 'clear'], [0.84, 'rain'], [0.38, 'snow']]) {
+    yardForce = { u, weather };
+    drawPlace(cv, u * 10, key);
+    const { lamps, fires, shafts } = placeLit[key], blocks = placeSolid[key].map(b => b.slice(0, 4).join());
+    assert(!D.indoor && !lamps.length && !fires.length && !shafts.length);
+    const stones = ['10,161,23,166', '104,153,115,158', '156,150,166,155', '470,151,480,156', '576,163,588,168', '470,183,516,189'];
+    assert(blocks.length === stones.length && stones.every(b => blocks.includes(b)));
+    const [left, right, leave] = roomSpots(V);
+    assert(left.at[0] === 52 && right.at[0] === 552 && leave.id === 'leave');
+    for (const { at: [x, y], box: [a, b, c, d] } of [left, right]) {
+      assert((c < 270 || a > 350) && a < x && x < c && b < 147 && d >= 147);
+      assert(!placeSolid[key].some(([l, t, r, f]) => x >= l && x <= r && y >= t && y <= f));
+    }
+  }
+}));
+
+test('Tomb entrance: the wool stirs below the thorn and stays tied to it', () => drawingGame()(function () {
+  const cloth = (T, gust) => {
+    const knots = [], ends = [];
+    tombWool({ T, wx: { gust }, R(x, y, w, h) {
+      assert(x >= 120 && x + w <= 153 && y >= 55 && y + h <= 72);
+      if (h === 3) knots.push([x, y]);
+      if (y >= 66) ends.push([x, y]);
+    } });
+    assert(knots.length === 3 && ends.length);
+    return [knots.join(), ends.join()];
+  };
+  const [tied, hanging] = cloth(0, 0);
+  for (const t of [0, 1, 2]) {
+    const [knots, blowing] = cloth(t, 1);
+    assert(knots === tied && hanging !== blowing);
+  }
+  assert(cloth(0, 1)[1] !== cloth(1, 1)[1]);
+}));
+
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
 // every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
 // opening it has.
