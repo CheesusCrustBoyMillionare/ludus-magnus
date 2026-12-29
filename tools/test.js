@@ -22143,6 +22143,50 @@ test('Windy ledge: the wind lifts the torn end of the rag and carries grit up fr
   assert(start[1] > 170 && end[1] < 100 && end[0] < start[0] - 45);
 }));
 
+test('Sleeping chamber: the light reaches the great beast and the school can pass on either side of the ribs', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'), key = 'room_cave_heart', D = ROOMS[key], [x, y] = D.stand;
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  for (const u of [0.22, 0.41, 0.83]) {
+    yardForce = { u, weather: 'clear' };
+    drawPlace(cv, u * 12, key);
+    const blocks = placeSolid[key], shafts = placeLit[key].shafts;
+    assert(blocks.length === 1 && blocks[0].slice(0, 4).join() === '196,159,246,164');
+    assert(D.walk.top + 3 < blocks[0][1] && D.walk.foot > blocks[0][3]);
+    const [fight] = roomSpots({ key, live: true, phase: 'fight', ways: [], out: 1 });
+    assert(fight.id === 'foes' && fight.at[0] > blocks[0][2] && fight.at[0] < x);
+    assert(shafts.length === 2);
+    const [[a, top], [b], [r, base], [l]] = shafts[0];
+    assert(390 < a && b < 470 && a < b && top < 50 && base > y);
+    for (const h of [y - 20, y - 1]) {
+      const k = (h - top) / (base - top);
+      assert(a + k * (l - a) < x && x < b + k * (r - b), 'the head and feet are in the light');
+    }
+  }
+}));
+
+test('Sleeping chamber: a leaf comes down to the bracken, turns over and rests, and none falls in winter', () => drawingGame()(function () {
+  const c = { globalAlpha: 0.7 };
+  const leaf = (T, season) => {
+    const dots = [];
+    denLeaf({ T, season, ctx: () => c, R: (x, y, w, h, col) => dots.push([x, y, col]) });
+    assert(c.globalAlpha === 0.7);
+    return dots;
+  };
+  const a = leaf(0.4, 0), b = leaf(8, 2);
+  assert(a[0][0] > 400 && a[0][1] < 50 && b[0][0] > 320 && b[0][0] < 480 && b[0][1] === 162);
+  assert(a[1][2] !== b[1][2] && b[0].join() === leaf(8.5, 2)[0].join());
+  const turns = new Set();
+  for (let i = 1; i < 240; i++) {
+    const t = i / 20;
+    assert(leaf(t, 3).length === 0);
+    const shape = leaf(t, 1);
+    if (shape.length) turns.add(Math.sign(shape[1][0] - shape[0][0]));
+    if (t >= 9) assert(shape.length === 0);
+  }
+  assert(turns.has(1) && turns.has(-1));
+}));
+
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
 // every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
 // opening it has.
