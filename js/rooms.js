@@ -2512,22 +2512,212 @@ roomAdd('room_camp_2', 'camp', { doors: [[62, 148, 58], [300, 148, 58], [536, 14
   E.stands(150, { open: true }); wagonAir(E); E.stands();
   Q.ways();
 });
-// The leader's fire: his tent, his strongbox, and what he has taken from better men, on poles.
+// The leader's fire. Four hides cover the long side of his tent. The two halves of the front
+// are tied back at the waist, with a band of dyed wool sewn along the cut edges.
+function chiefTent(R, snow) {
+  const sun = sceneSun, hide = sun > 0 ? '#b98548' : '#805430', pale = sun > 0 ? '#d8a964' : '#a57945';
+  const edge = sun > 0 ? '#f8d384' : '#dca660', dark = '#3b221b';
+  landBlob(R, 453, 149, 92, 4, '#453622');
+  for (let j = 0; j <= 94; j++) {
+    const y = 55 + j, w = Math.round(j * 0.55), a = 486 - w;
+    const x = a - 76 + Math.round(Math.sin(j / 30) * 4);
+    R(x - 1, y, 487 - x, 1, dark);
+    for (let k = 0; k < 4; k++) {
+      const l = x + Math.round((a - x) * k / 4), h = x + Math.round((a - x) * (k + 1) / 4);
+      R(l, y, h - l, 1, j > 87 ? '#673e25' : k % 2 ? hide : pale);
+      R(l, y, 3, 1, '#784528'); R(l + 3, y, 2, 1, edge);
+      if ((j + k) % 5 === 0) R(l - 1, y, 4, 1, '#58321d');
+      if (j < 4 || j > 69 && j < 78) R(l, y, h - l, 1, j === 71 || j === 76 ? '#ffc069' : '#923322');
+      if (snow && j < 5 + Math.round(wildHash(l, 3, 995) * 5)) R(l, y, h - l, 1, j < 5 ? '#fbffff' : '#cad9e0');
+    }
+    // The door is dark even at noon. Its folds meet at the top and divide over the runner.
+    R(a - 2, y, w * 2 + 5, 1, dark);
+    R(a, y, w * 2 + 1, 1, j < 30 ? '#b33823' : '#27191a');
+    if (j < 30) {
+      R(a, y, w + 1, 1, '#ce5329');
+      if (j === 26 || j === 28) R(a, y, 2 * w + 1, 1, '#efba5a');
+    }
+    for (const d of [-1, 1]) {
+      const cut = Math.max(0, Math.round(j < 66 ? (j - 29) * 0.78 : 28 - (j - 66) * 0.23));
+      const l = d < 0 ? a : 486 + cut, n = w - cut + 1;
+      const lit = d === -sun;
+      if (j >= 30) {
+        R(l, y, n, 1, lit ? '#f3cd86' : '#d39f58');
+        R(l + Math.floor(n * 0.35), y, Math.ceil(n * 0.31), 1, lit ? '#d49c50' : '#ad6d37');
+        R(l + Math.floor(n * 0.55), y, 2, 1, lit ? '#ffe8aa' : '#f3c372');
+        const u = 486 + d * cut - (d < 0 ? 4 : 1);
+        R(u, y, 6, 1, '#80231a'); R(u + 1, y, 2, 1, '#cf4221');
+        if (j % 5 < 2) R(u + 2, y, 2, 1, '#f5bc58');
+        if (j >= 64 && j <= 68) R(l - 1, y, n + 2, 1, j === 65 || j === 67 ? '#e8bd65' : dark);
+      }
+      const rim = 486 + d * w - 1;
+      R(rim, y, 3, 1, snow && j < 49 ? '#edf5f5' : lit ? '#ffde8e' : '#a25f33');
+    }
+  }
+  // The gilded diamond of the gable is repeated in the weaving on the floor.
+  for (let j = -6; j <= 6; j++) {
+    const w = 6 - Math.abs(j);
+    R(486 - w, 72 + j, w * 2 + 1, 1, '#ffcf63');
+    if (w > 2) R(488 - w, 72 + j, w * 2 - 3, 1, '#85251c');
+  }
+  R(474, 124, 23, 18, '#47281e'); R(475, 125, 21, 6, '#823024');
+  for (const x of [473, 495]) {
+    R(x, 113, 3, 33, '#59341e'); R(x, 113, 1, 26, '#a06a36'); R(x - 1, 113, 5, 3, '#c78939');
+  }
+  R(472, 136, 27, 4, '#a84727'); R(472, 136, 27, 1, '#e0a458');
+  for (let i = 0; i < 15; i++) {
+    const w = 10 + (i >> 1), y = 142 + i;
+    R(486 - w, y, w * 2 + 1, 1, i > 11 ? '#762920' : '#9b3721');
+    for (const d of [-1, 1]) R(486 + d * (w - 2), y, 2, 1, '#efa854');
+    if (i === 2 || i === 11) R(486 - w, y, w * 2 + 1, 1, '#e0a652');
+    if (i > 2 && i < 11) for (const x of [478, 486, 494]) for (const d of [-1, 1]) R(x + d * (4 - Math.abs(7 - i)), y, 1, 1, '#ffc167');
+  }
+  for (let i = 0; i < 12; i++) R(469 + 3 * i, 157, 2, 2 + i % 2, '#d1a263');
+  for (const [x, y, peg] of [[385, 99, 353], [420, 122, 404], [522, 113, 559]]) {
+    landLimb(R, x, y, peg, 149, 2, 2, '#422918'); landLimb(R, x, y, peg, 148, 1, 1, '#e5c58b');
+    R(peg - 2, 144, 4, 8, dark); R(peg - 2, 144, 3, 2, '#ba864e'); R(peg - 3, 147, 6, 2, '#c2995e');
+  }
+}
+
+// The lid of the strongbox is bent over two iron bands. The keyhole sits in a brass hasp.
+function chiefChest(R, snow) {
+  const iron = '#252129', steel = '#66616a', brass = '#df9536';
+  landBlob(R, 552, 150, 24, 3, '#3a2a1b');
+  R(531, 132, 42, 19, '#271713');
+  for (let j = 0; j < 3; j++) {
+    const y = 135 + j * 5;
+    R(532, y, 40, 4, '#80401d'); R(532, y, 40, 1, '#c67836');
+    R(542 + j * 4, y + 2, 6, 1, '#9e5728');
+  }
+  for (let j = 0; j < 10; j++) {
+    const w = 21 - Math.max(0, 6 - j);
+    R(552 - w, 124 + j, 2 * w, 1, '#301c15');
+    R(553 - w, 125 + j, 2 * w - 2, 1, j < 4 ? '#c77933' : '#994c22');
+    if (j === 1 || j === 5) R(553 - w, 125 + j, 2 * w - 2, 1, '#ecac54');
+  }
+  R(531, 133, 42, 3, iron); R(532, 133, 40, 1, steel);
+  for (const x of [536, 563]) {
+    R(x, 125, 5, 25, iron); R(x + 1, 125, 2, 24, steel);
+    for (const y of [127, 132, 139, 146]) R(x + 1, y, 2, 2, '#d9b074');
+    R(x - 2, 149, 9, 3, iron); R(x - 2, 149, 8, 1, steel);
+  }
+  R(545, 131, 14, 13, iron); R(546, 132, 12, 10, '#a65d22'); R(547, 132, 10, 8, brass);
+  R(546, 132, 12, 2, '#ffdf7c'); R(550, 135, 4, 3, iron); R(551, 138, 2, 3, iron);
+  if (snow) { R(534, 124, 35, 3, '#c6d5de'); R(536, 123, 31, 2, '#faffff'); }
+}
+
+// A shield faced with leather, the iron rim beaten in at the nails. The lightning is gilded.
+function chiefShield(R, x, y, blue, snow) {
+  landBlob(R, x, y, 16, 21, '#251a14'); landBlob(R, x, y, 15, 20, '#bd873d');
+  landBlob(R, x, y, 13, 18, blue ? '#184044' : '#7f221a');
+  landBlob(R, x - sceneSun * 2, y - 3, 10, 14, blue ? '#276266' : '#b5351c');
+  for (let i = 0; i < 14; i++) {
+    const a = i * Math.PI / 7;
+    R(x + Math.round(14 * Math.sin(a)) - 1, y + Math.round(19 * Math.cos(a)) - 1, 2, 2, '#f6cf70');
+  }
+  for (const d of [-1, 1]) {
+    landLimb(R, x, y, x + 6 * d, y - 10 * d, 3, 2, '#f6b743');
+    landLimb(R, x + d * 6, y - d * 10, x, y - d * 8, 2, 2, '#f6b743');
+    landLimb(R, x, y - d * 8, x + d * 4, y - d * 15, 2, 1, '#ffdf76');
+  }
+  landBlob(R, x, y, 6, 6, '#462719'); landBlob(R, x, y, 5, 5, '#986128');
+  landBlob(R, x - sceneSun, y - 1, 4, 4, '#e7a738'); R(x - 2 * sceneSun, y - 3, 2, 2, '#fff7b1');
+  if (snow) { R(x - 8, y - 20, 16, 2, '#d4e0e7'); R(x - 5, y - 21, 10, 2, '#ffffff'); }
+}
+
+// Three taken helmets, two with the horsehair still on them, set up on spear shafts.
+function chiefHelm(R, x, y, crest, snow) {
+  const metal = crest ? ['#343038', '#5c5960', '#938e85', '#dbd5bc'] : ['#452719', '#965328', '#cd8939', '#f7cf76'];
+  const [dark, dim, shell, light] = metal;
+  R(x - 2, y, 5, 150 - y, '#2c1a12'); R(x - 1, y, 3, 149 - y, '#804722'); R(x - 1, y, 1, 148 - y, '#c88b49');
+  for (const b of [y + 15, y + 18, 142]) R(x - 3, b, 7, 2, '#c38e4d');
+  if (crest) {
+    for (let i = -9; i < 14; i++) {
+      const h = Math.round(i * i / 10), t = y - 19 + h;
+      R(x + i, t, 1, 8, '#301a18'); R(x + i, t + 1, 1, 6, crest);
+      R(x + i, t + 1, 1, i % 3 ? 1 : 4, crest === '#96271e' ? '#ee6034' : '#57a4b8');
+    }
+    R(x - 4, y - 12, 10, 5, '#503323'); R(x - 4, y - 12, 10, 2, '#e6ad4e');
+  }
+  landBlob(R, x, y, 11, 11, dark); landBlob(R, x, y, 10, 10, dim);
+  landBlob(R, x - sceneSun * 2, y - 2, 7, 8, shell); landBlob(R, x - sceneSun * 4, y - 5, 3, 3, light);
+  R(x - 9, y, 19, 10, '#231a19'); R(x - 12, y - 2, 25, 4, dark); R(x - 11, y - 2, 23, 2, light);
+  R(x - 1, y - 9, 3, 17, '#c38b40'); R(x - 1, y - 9, 1, 16, '#ffdf81');
+  for (const d of [-1, 1]) {
+    const a = x + 7 * d;
+    R(a - 3, y + 2, 7, 10, dark); R(a - 2, y + 2, 5, 9, shell);
+    R(a - 1, y + 3, 2, 2, light); R(a - 3 * d, y + 8, 2, 5, dim);
+  }
+  if (snow) {
+    const b = y - (crest ? 19 : 10);
+    R(x - 6, b, 13, 2, '#cedce6'); R(x - 4, b - 1, 9, 2, '#f6ffff');
+  }
+}
+
+function chiefTrophies(R, snow) {
+  for (let i = 0; i < 12; i++) {
+    const x = 9 + i * 9, y = 90 + Math.floor(wildHash(i, 1, 996) * 12);
+    R(x, y, 9, 150 - y, '#352017'); R(x + 1, y, 7, 149 - y, '#734022');
+    R(x + 1, y, 2, 146 - y, '#b17841'); R(x + 5, y + 5, 1, 17 + i, '#482c1d');
+    for (let j = 0; j < 8; j++) {
+      const w = j >> 1;
+      R(x + 4 - w, y - 8 + j, 1 + 2 * w, 1, snow && j < 4 ? '#e9f4f7' : '#d0924b');
+      R(x + 4, y - 8 + j, 1 + w, 1, '#905426');
+    }
+  }
+  for (const y of [106, 134]) {
+    R(5, y, 114, 7, '#382015'); R(5, y, 114, 4, '#824820'); R(5, y, 114, 1, snow ? '#f2ffff' : '#c38d53');
+    for (let i = 0; i < 12; i++) R(12 + i * 9, y + 2, 2, 2, '#332427');
+  }
+  chiefShield(R, 46, 115, true, snow); chiefShield(R, 82, 125, false, snow);
+  chiefHelm(R, 214, 95, '#96271e', snow); chiefHelm(R, 245, 81, null, snow); chiefHelm(R, 275, 101, '#21556b', snow);
+  chiefShield(R, 245, 123, false, snow);
+}
+
+// The forked pennon pulls straight in a gust. Its two tails fly free of one another.
+function chiefPennon(E) {
+  const { R, T } = E, gust = E.wx.gust || 0;
+  R(484, 26, 5, 33, '#2e1d18'); R(485, 26, 2, 32, '#b47332');
+  landBlob(R, 486, 24, 4, 5, '#442516'); landBlob(R, 486, 23, 3, 3, '#e29432'); R(485, 21, 2, 2, '#ffde75');
+  for (let j = 0; j < 43; j++) {
+    const t = j / 42, x = 488 + j, wave = Math.sin(T * 4 - j / 6);
+    const y = 30 + Math.round(t * (9 - gust * 13 + wave * 4));
+    const h = Math.max(2, 9 - Math.max(0, j - 30));
+    for (const d of [-1, 1]) {
+      const a = y + (d < 0 ? 0 : 17 - h + Math.round(Math.max(0, j - 32) * Math.cos(T * 3) * 0.22));
+      R(x, a, 1, h, wave < 0 ? '#862119' : '#b73420');
+      R(x, a + (d < 0 ? 0 : h - 1), 1, 1, '#e8983c');
+    }
+    if (j >= 6 && j <= 18) {
+      const w = 6 - Math.abs(j - 12);
+      R(x, y + 8 - w, 1, 2 * w + 1, '#ffc863');
+      if (w >= 3) R(x, y + 11 - w, 1, 2 * w - 5, '#84231d');
+    }
+  }
+}
+
 roomAdd('room_camp_heart', 'camp', { stand: [392, 174], fire: [250, 172] }, (E, Q) => {
-  const { R, T } = E, sun = sceneSun, gust = E.wx.gust || 0, hide = '#8a7450', hideL = '#a48c62', hideD = '#66543a', wd = '#6a4c30', wdL = '#8a6a42', wdD = '#4a3422';
-  roomWood(E, 148, 991, false, Q); roomClearing(E, 992, roomTrees(991, false).concat(roomWayTrees(Q)));
-  for (let q = 0; q < 12; q++) { const sx = 20 + q * 12, sy = 112 + (q % 3) * 2; R(sx, sy, 6, 38, wd); R(sun > 0 ? sx : sx + 5, sy, 1, 38, wdL); R(sun > 0 ? sx + 5 : sx, sy, 1, 38, wdD); R(sx + 1, sy - 3, 4, 3, wd); R(sx + 2, sy - 5, 2, 2, wdL); if (q % 4 === 1) R(sx + 2, sy + 12, 2, 5, wdD); } R(18, 126, 148, 2, wdD); R(18, 126, 148, 1, wd);      // a length of stockade
+  const { R } = E, trees = roomTrees(991, false), snow = E.snow > 0.3;
+  roomWood(E, 148, 991, false, Q); roomClearing(E, 992, trees.concat(roomWayTrees(Q)));
+  E.bare(() => {
+    landCast(E, 8, 150, 110, 53); landCast(E, 358, 150, 181, 95); landCast(E, 531, 150, 42, 26);
+    for (const x of [184, 214, 245, 275]) landCast(E, x - 3, 150, 6, 65);
+    landKept(E, 'chief-tent|' + E.season + '|' + sceneSun + '|' + snow, 0, 161, put => {
+      campVerge(E, put, trees, snow); chiefTrophies(put, snow); chiefTent(put, snow); chiefChest(put, snow);
+    });
+  });
+  E.stands(150, { open: true });
+  campMark(E); chiefPennon(E);
+  R(519, 115, 2, 11, '#4d281a');
+  if (E.night > 0.2) {
+    saltLantern(E, 520, 131); E.lamp(520, 131, 150); E.heat(520, 131, 9, 15, 0.2);
+  } else {
+    R(516, 126, 9, 10, '#32221a'); R(518, 128, 5, 6, '#976339'); R(520, 128, 1, 6, '#62361e');
+  }
+  E.stands();
   Q.ways();
-  // the tent, of hides: its front to you with the flap thrown back, its side going away to the right, its ropes pegged out
-  for (let k = 0; k < 64; k++) { const w = Math.round(k * 0.44); R(458 + w, 86 + k, Math.round(58 + k * 0.3) - w, 1, sun > 0 ? hideD : hideL); if (k % 11 === 5) R(458 + w, 86 + k, Math.round(58 + k * 0.3) - w, 1, sun > 0 ? '#57472f' : hide); }
-  for (let k = 0; k < 64; k++) { const w = Math.round(k * 0.44); R(458 - w, 86 + k, w * 2, 1, sun > 0 ? hideL : hide); if (w > 3) { R(458 - w, 86 + k, 2, 1, sun > 0 ? '#bca676' : hideL); R(458 + w - 2, 86 + k, 2, 1, hideD); } if (k % 13 === 8 && w > 2) R(458 - w + 2, 86 + k, w * 2 - 4, 1, hide); }
-  for (let k = 26; k < 64; k++) { const w = Math.round((k - 26) * 0.26); R(458 - w, 86 + k, w * 2, 1, '#120d0a'); } for (let k = 26; k < 64; k++) { const w = Math.round((k - 26) * 0.26); R(458 + w, 86 + k, Math.max(1, Math.round((k - 26) * 0.2)), 1, hideD); }      // the dark inside, and the flap
-  R(450, 146, 14, 3, '#6a5a3a'); R(450, 146, 14, 1, '#8a7a52');
-  R(457, 74, 2, 14, wdD); R(459, 75, 10 + Math.round(Math.sin(T * 2.4) * (2 + gust * 3)), 5, '#8a2a20'); R(459, 75, 9, 1, '#a83a2c'); R(516, 88, 2, 6, wdD);
-  for (const [ax, ay, bx] of [[430, 122, 414], [520, 110, 548], [486, 100, 500]]) { for (let k = 0; k <= 10; k++) R(Math.round(ax + (bx - ax) * k / 10), Math.round(ay + (150 - ay) * k / 10), 1, 1, '#c8b890'); R(bx - 1, 147, 2, 4, wdD); }
-  R(529, 149, 23, 2, 'rgba(0,0,0,.3)'); R(530, 138, 20, 12, '#5a3e24'); R(530, 138, 20, 2, '#8a6a42'); R(530, 143, 20, 1, '#2a2420'); R(530, 138, 2, 12, '#2a2420'); R(548, 138, 2, 12, '#2a2420'); R(538, 142, 4, 4, '#b98a34'); R(539, 143, 2, 1, '#e8c860');      // the strongbox
-  for (const [px, hc, crest] of [[176, '#a8a8a2', '#8a2a20'], [204, '#b98a34', null], [334, '#a8a8a2', '#3a5a7a']]) { R(px, 104, 2, 46, wdD); R(sun > 0 ? px : px + 1, 104, 1, 46, wd); R(px - 4, 98, 10, 7, hc); R(px - 4, 98, 10, 1, shade(hc, 1.3)); R(px - 2, 105, 6, 2, shade(hc, 0.7)); R(sun > 0 ? px + 4 : px - 4, 99, 2, 6, shade(hc, 0.78)); R(px - 5, 103, 2, 4, shade(hc, 0.85)); R(px + 5, 103, 2, 4, shade(hc, 0.7)); if (crest) { R(px - 3, 94, 8, 4, crest); R(px - 3, 94, 8, 1, shade(crest, 1.3)); } }      // helmets, on poles
-  landBlob(R, 250, 118, 10, 12, '#6a2a22'); landBlob(R, 250 - sun, 117, 8, 10, '#8a3a2c'); landBlob(R, 250, 118, 3, 3, '#b98a34'); R(249, 130, 2, 20, wdD);      // and a shield
+  E.glow(268, 162, 40 + Math.round(3 * Math.sin(E.T * 6)));
+  beaconSmoke(E, 269, 151, 46, 0.55, '#c6b197');
   Q.people.push([170, () => { for (let q = 0; q < 10; q++) { const an = q / 10 * Math.PI * 2, sx = Math.round(268 + Math.cos(an) * 15), sy = Math.round(168 + Math.sin(an) * 3); R(sx, sy, 4, 3, '#6a655c'); R(sx, sy, 3, 1, '#8a857a'); } R(256, 166, 24, 3, '#3a2a1c'); R(260, 163, 16, 3, '#5a3a22'); R(262, 164, 3, 1, '#c8582a'); R(271, 165, 3, 1, '#e88a3a'); E.flame(262, 165, 8); E.flame(270, 166, 10); E.flame(276, 165, 7); E.fire(268, 156, E.night > 0.4 ? 40 : 18); }, { deep: 6 }]);      // (his fire: a big one, and gone round)
 });
 // The hall of Crixos One-Eye: posts and smoke, the long hearth, and the high seat he has made himself.
