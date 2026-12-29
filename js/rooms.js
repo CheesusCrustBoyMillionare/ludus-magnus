@@ -3062,20 +3062,110 @@ function roomRubble(R, x, y, w, h, seed) {
   for (let q = 0; q < Math.round(w / 2.5); q++) { const px = x - (w >> 1) + Math.floor(wildHash(q, 1, seed) * w), top = Math.round(h * Math.sqrt(Math.max(0, 1 - Math.pow((px - x) / (w / 2), 2)))), py = y - Math.floor(wildHash(q, 2, seed) * top), bw = 3 + Math.floor(wildHash(q, 3, seed) * 6), bh = 2 + (q % 3), c = q % 5 === 0 ? '#a4583a' : q % 2 ? '#b5ad98' : '#9a927c';
     R(px, py - bh, bw, bh, c); R(px, py - bh, bw, 1, shade(c, 1.18)); R(px, py, bw, 1, 'rgba(0,0,0,.25)'); }
 }
-// A great old tree with its foot at x, y, such as has had a hundred years where nobody cut it: a trunk that spreads
-// at the root and forks, boughs going up and out, and a head of leaves in many rounds, wider than it is high, with
-// the light on top of it and on the side the sun is (pal: [shade, leaf, light]). With no leaves, a bare tree of its size.
-function roomGreatTree(R, x, y, pal, sun, sw, bark, snow) {
-  if (!pal) return roomBareTree(R, x, y, 188, bark, sun, 77, snow);
-  const bd = shade(bark, 0.72), bl = shade(bark, 1.3), top = y - 96, cy = top - 24, go = Math.round(sw);
-  for (let q = 0; q <= 96; q++) { const k = q / 96, w = Math.round(17 - k * 7 + (q < 10 ? (10 - q) * (10 - q) * 0.09 : 0)), ox = Math.round(sw * k * 0.3), xa = x - (w >> 1) + ox; R(xa, y - q, w, 1, bark); R(sun > 0 ? xa : xa + w - 2, y - q, 2, 1, bl); R(sun > 0 ? xa + w - 3 : xa, y - q, 3, 1, bd); }
-  for (let q = 0; q < 14; q++) R(x - 5 + (q * 7) % 11, y - 8 - (q * 13) % 80, 1, 5 + (q % 4) * 2, bd);      // the furrows of its bark
-  const boughs = [[-2, top + 14, -62, top - 34, 8], [3, top + 8, 58, top - 40, 8], [0, top, -8, top - 58, 9], [2, top + 22, 86, top - 6, 6], [-3, top + 26, -92, top - 2, 6]];
-  for (const [ax, ay, bx, by, w] of boughs) landLimb(R, x + ax, ay, x + bx + go, by, w, 2, bark, bd, bl);
-  const lobes = [[-96, 6, 30, 17], [-64, -20, 36, 20], [-22, -38, 40, 22], [28, -42, 40, 21], [70, -24, 36, 20], [100, 2, 28, 16], [-40, 2, 38, 18], [36, 4, 40, 18], [0, -14, 44, 22], [-74, 14, 26, 12], [78, 16, 26, 12]];
-  for (const [lx, ly, rx, ry] of lobes) landBlob(R, x + lx + go, cy + ly + 3, rx, ry, pal[0]);
-  for (const [lx, ly, rx, ry] of lobes) landBlob(R, x + lx + go, cy + ly, rx - 2, ry - 2, pal[1]);
-  for (const [lx, ly, rx, ry] of lobes) landBlob(R, x + lx + go - sun * Math.round(rx * 0.22), cy + ly - Math.round(ry * 0.34), Math.round(rx * 0.6), Math.max(2, Math.round(ry * 0.42)), pal[2]);
+// The same forks show through the leaf and stand bare in winter. A torn limb on the left
+// hangs over the window. Snow stays on the upper side of the boughs.
+function hallBoughs(R, sun, snow) {
+  const deep = '#31211b', wood = '#563621', bark = '#815036';
+  const limb = (x, y, a, b, w, r) => {
+    landLimb(R, x, y, a, b, w, r, wood, deep, bark);
+    if (snow && w >= 3 && Math.abs(x - a) > 8) landLimb(R, x, y - Math.floor(w / 2), a, b - Math.floor(r / 2), 2, 1, '#edf3f4');
+  };
+  for (const [x, y, w, ...points] of [
+    [301, 107, 17, 284, 83, 13, 263, 72, 10, 244, 49, 6, 229, 45, 2],
+    [278, 81, 9, 250, 82, 7, 225, 72, 5, 199, 65, 2],
+    [246, 81, 5, 231, 91, 3, 220, 89, 1],
+    [268, 74, 7, 266, 50, 4, 275, 34, 2],
+    [307, 108, 16, 300, 85, 14, 316, 55, 10, 311, 30, 7, 324, 11, 3],
+    [310, 65, 8, 292, 48, 6, 288, 30, 4, 263, 17, 1],
+    [315, 56, 7, 335, 39, 4, 345, 17, 2],
+    [303, 114, 14, 326, 91, 11, 354, 81, 10, 376, 53, 5, 392, 48, 2],
+    [340, 88, 7, 338, 68, 4, 349, 56, 2],
+    [363, 72, 6, 390, 70, 4, 410, 59, 1],
+    [375, 55, 4, 366, 36, 2, 372, 27, 1]
+  ]) {
+    let a = x, b = y, r = w;
+    for (let i = 0; i < points.length; i += 3) {
+      const [u, v, s] = points.slice(i, i + 3);
+      limb(a, b, u, v, r, s);
+      a = u; b = v; r = s;
+    }
+    if (x === 246) { R(219, 87, 3, 4, '#bd8852'); continue; }
+    for (const d of [-1, 1]) {
+      const H = i => wildHash(x + d, i, 1061);
+      const u = a + d * (3 + Math.floor(H(1) * 12)), v = b - 2 - Math.floor(H(2) * 8);
+      limb(a, b, u, v, 2, 1);
+      limb(u, v, u + d * (4 + Math.floor(H(3) * 9)), v - Math.floor(H(4) * 8), 1, 1);
+      limb(u, v, u + Math.round(H(5) * 11 - 6), v - 3 - Math.floor(H(6) * 6), 1, 1);
+      if (H(7) < 0.65) limb(a, b, a - sun * 3, b - 6 - Math.floor(H(8) * 9), 1, 1);
+    }
+  }
+}
+
+// The round heads overlap, dark beneath, with loose sprays of leaves at their edges.
+const HALL_HEADS = [[206, 57, 22, 13], [234, 42, 29, 15], [268, 21, 28, 16], [302, 32, 27, 15],
+  [338, 21, 30, 16], [370, 34, 28, 16], [394, 50, 22, 14], [275, 49, 30, 15],
+  [323, 48, 25, 14], [355, 60, 29, 13], [222, 65, 21, 10], [261, 61, 16, 10]];
+function hallCrown(R, leaves, sun, season) {
+  const H = (a, b) => wildHash(a, b, 1062), glint = ['#b4d25d', '#87ac40', '#f4b344'][season];
+  for (const [x, y, w, h] of HALL_HEADS) landBlob(R, x, y + 3, w, h, leaves[0][0]);
+  for (const [x, y, w, h] of HALL_HEADS) {
+    const [dark, mid, light] = leaves[x % 3];
+    landBlob(R, x, y, w - 1, h, mid);
+    for (let i = 0; i < 21; i++) {
+      const t = H(x, i) * Math.PI * 2, k = Math.sqrt(H(y, i + 33));
+      const a = x + Math.round(w * k * Math.cos(t)), b = y + Math.round(h * k * Math.sin(t));
+      const r = 4 + Math.floor(H(x, i + 63) * 6), high = (x - a) * sun * 0.26 + y - b > 2;
+      landBlob(R, a, b + 2, r, 5, dark); landBlob(R, a - sun, b, r - 1, 4, high ? light : mid);
+      for (let j = 0; j < 5; j++) {
+        const u = a + Math.floor(H(i * 9 + j, x) * r * 1.6) - r;
+        R(u, b - 4 + j % 3, 2 + j % 2, 2, high ? glint : light);
+      }
+    }
+  }
+}
+
+// The tips of the sprays lift in gusts, and autumn leaves turn as they fall.
+function hallSprays(R, leaves, season, T, gust) {
+  for (const [x, y, w, h] of HALL_HEADS) for (let i = 0; i < 9; i++) {
+    const d = i / 4 - 1, t = T * 2.3 + x + i;
+    const a = x + Math.round(d * w + 6 * gust * Math.sin(t)), b = y + Math.round(h * (1 - d * d) + 3 * gust * Math.sin(t + 1));
+    const pal = leaves[(x + i) % 3];
+    R(a - 3, b - 2, 6, 5, pal[0]); R(a - 5, b - 1, 6, 3, pal[1]);
+    R(a + 2, b + 2, 4, 2, pal[1]); R(a, b + 4, 2, 2, pal[0]); R(a - 3, b - 2, 3, 2, pal[2]);
+  }
+  if (season === 2 && gust) for (let i = 0; i < 7; i++) {
+    const p = (T * (0.16 + 0.01 * i) + i * 0.43) % 1, t = T * 3 + i;
+    const x = 220 + (i * 59) % 152 + Math.round(10 * Math.sin(t) + p * gust * 25);
+    R(x, 58 + Math.round(p * (102 + i) + Math.sin(t * 2)), Math.cos(t) > 0 ? 3 : 1, 2, leaves[i % 2][2]);
+  }
+}
+
+// The roots lift the paving and run out across it. Keep the foot of the trunk on
+// the brush of the place even when the crown above it is painted on a sheet.
+function hallOak(R, sun, snow) {
+  const dark = '#332118', brown = '#63402a', light = '#98643b';
+  for (const [x, y, a, b, u, v, w] of [[298, 140, 285, 159, 264, 166, 10], [307, 142, 320, 157, 342, 167, 11],
+    [305, 148, 313, 166, 321, 171, 8], [301, 149, 300, 164, 289, 173, 8], [295, 155, 282, 163, 274, 171, 6]]) {
+    landLimb(R, x, y, a, b, w, 6, brown, dark, light);
+    landLimb(R, a, b, u, v, 6, 2, brown, dark, snow ? '#e6eced' : light);
+  }
+  for (const [x, y, u, v] of [[299, 105, 280, 81], [301, 105, 303, 84], [307, 108, 326, 91]]) {
+    landLimb(R, x, y, u, v, 3, 1, '#805037');
+    landLimb(R, x + sun * 3, y, u + sun * 2, v, 2, 1, dark);
+  }
+  for (let y = 96; y <= 162; y++) {
+    const d = y - 96, bend = Math.round(3 * Math.sin(d / 9) - 1);
+    const x = 302 + bend, w = 9 + Math.round(Math.max(0, d - 49) * 0.45) + (d < 13 ? Math.round((13 - d) * 0.45) : 0);
+    R(x - w, y, w * 2, 1, dark); R(x - w + 2, y, w * 2 - 4, 1, brown);
+    R(x - (sun > 0 ? w - 2 : 6 - w), y, 4, 1, d < 15 ? '#74442b' : light);
+    for (let i = -1; i <= 1; i++) R(x + i * 5 + Math.round(2 * Math.sin(d / 7 + i * 2)), y, 2, 1, i === sun ? dark : '#472b1d');
+  }
+  landBlob(R, 304, 122, 6, 10, '#926038'); landBlob(R, 304, 121, 5, 9, '#40271e');
+  landBlob(R, 304, 121, 3, 7, '#211712'); R(301, 130, 5, 1, '#bb8951');
+  for (let i = 0; i < 26; i++) {
+    const x = 287 + Math.floor(wildHash(i, 0, 1063) * 27), y = 153 + Math.floor(wildHash(i, 1, 1063) * 10);
+    R(x, y, 4, 2, i % 2 ? '#495629' : '#758432');
+  }
 }
 // A stone pine, such as stands about a ruin: a long bare trunk that is never straight, and a flat head of dark
 // needles with the light on it.
@@ -3346,38 +3436,170 @@ roomAdd('room_ruin_mouth', 'ruin', { doors: [[208, 144, 50], [348, 144, 54], [49
   Q.ways();
   ruinFalls(E, Q, snow);
 });
+// Both ends still have a few roof tiles on the wall plate. The rafters broke
+// at different lengths and left their square sockets open to the rain.
+function hallRoof(R, W, sun, snow) {
+  const light = snow ? '#f3f6fa' : '#f1dbb5', side = '#806648', stone = '#c9b99b';
+  for (const [a, b, y] of W.tops) {
+    R(a, y - 1, b - a, 3, '#e8d7b4');
+    if (snow) R(a, y - 2, b - a, 3, light);
+    if (b - a > 12) {
+      const x = a + ((b - a) >> 1);
+      R(x, y + 1, 4, 2, '#8a735a'); R(x + 2, y + 3, 2, 2, '#938573');
+    }
+  }
+  for (let x = 22; x < 580; x += 34) if (W.crest(x) < 60 && W.crest(x + 7) < 60 && !(x > 162 && x < 206)) {
+    R(x, 62, 7, 7, '#534230'); R(x, 62, 6, 5, '#30251d'); R(x, 69, 7, 1, light);
+  }
+  for (const d of [1, -1]) {
+    const put = (x, y, w, h, c) => R(d > 0 ? x : 590 - x - w, y, w, h, c);
+    const len = d === 1 ? 84 : 57, edge = d === sun;
+    for (let i = 0; i < 5; i++) {
+      const x = 36 + i * 7, y = 39 + i * 6;
+      put(36, y, x - 25, 9, '#76614a');
+      put(x, y, 11, 7, '#a68b6f'); put(x, y, 11, 2, light); put(x, y + 6, 11, 1, side);
+    }
+    put(24, 34, 17, 116, side);
+    for (let i = 0; i < 9; i++) {
+      const y = 43 + i * 11;
+      put(23, y, 16, 10, i % 3 ? stone : '#d2c2a3'); put(edge ? 23 : 36, y, 3, 10, '#e9daba');
+      put(edge ? 35 : 23, y, 4, 10, '#a48b6b'); put(25 + i, y + 5, 3, 1, '#b09a79');
+    }
+    for (const y of [39, 142]) {
+      put(19, y, 24, 8, side); put(18, y, 26, 3, light); put(21, y + 4, 20, 2, stone);
+    }
+    for (let i = 0; i < 10; i++) {
+      const w = len + (i * 7) % 12 - Math.floor(i / 3) * 3;
+      put(0, 29 + i, w, 1, i === 0 ? '#bd8652' : i % 3 ? '#62351f' : '#42291b');
+      put(w - 5, 29 + i, 5, 1, '#986338');
+    }
+    for (let x = 4; x < len - 8; x += 15) {
+      put(x, 33, 9, 8, '#372318'); put(x, 32, 7, 7, '#91603b'); put(x + 2, 33, 3, 4, '#603d28');
+    }
+    for (let x = 0; x < len - 20; x += 10) {
+      put(x, 22, 10, 8, '#703723'); put(x, 22, 8, 6, '#bf5834');
+      put(x, 21, 4, 7, '#de8051'); put(x, 21, 10, 2, snow ? light : '#eba069');
+      put(x + 6, 23, 2, 3, '#893925'); put(x + 1, 23, 2, 4, '#f1a267');
+      put(x + 1, 28, 3, 2, '#572d20');
+    }
+  }
+  for (const [x, y, a, b] of [[48, 33, 93, 57], [556, 33, 509, 51]]) {
+    landLimb(R, x, y, a, b, 8, 5, '#673c23', '#362219', snow ? light : '#a16c43');
+    R(a - 2, b - 2, 4, 4, '#b68151'); R(a - 1, b, 2, 2, '#744525');
+  }
+  // The higher window kept its lintel and the two stones it rested on.
+  for (const x of [170, 200]) {
+    R(x, 73, 6, 33, side);
+    for (let j = 0; j < 3; j++) {
+      R(x, 73 + j * 11, 5, 10, stone); R(x, 73 + j * 11, 2, 10, light);
+    }
+  }
+  R(166, 64, 44, 9, side); R(166, 64, 44, 6, stone); R(166, 64, 44, 2, light);
+  for (const x of [166, 452]) {
+    R(x, 106, 44, 5, side); R(x, 106, 44, 3, stone); R(x, 106, 44, 1, light);
+    R(x + 3, 111, 40, 2, 'rgba(47,33,21,.23)');
+  }
+}
+
+// A band of painted diamonds runs round the hall. Where the lime has fallen
+// the last strokes stop at the broken edge of the plaster.
+function hallPlaster(R, sun) {
+  for (const [x0, x1, hgt, seed] of [[45, 79, 54, 0], [146, 174, 36, 1], [204, 292, 58, 2], [318, 388, 46, 3], [453, 499, 30, 4]]) {
+    let was = 0;
+    for (let x = x0; x < x1; x++) {
+      const bay = clamp((roomWave(x, 0, 15, 1, 1024 + seed) - 0.5) / 0.28, 0, 1), end = Math.min(1, (x - x0 + 1) / 6, (x1 - x) / 6);
+      const h = Math.round(hgt * (1 - 0.72 * bay * bay) * (0.4 + 0.6 * end) - wildHash(x >> 1, seed, 1025) * 2.6), y = 150 - h;
+      if (h < 4) { was = 0; continue; }
+      const fade = wildHash(x >> 2, y >> 3, 1026) > 0.76;
+      R(x, y, 1, h, fade ? '#96513e' : '#aa5e42');
+      if (h > 22) {
+        R(x, y, 1, h - 22, fade ? '#cbb997' : '#decaa7'); R(x, 127, 1, 1, '#71392c');
+        if (h > 26) R(x, 124, 1, 2, '#ac7a48');
+        if (h > 39 && x % 26 < 3) R(x, y + 2, 1, h - 29, x % 26 ? '#b76d4d' : '#8e482f');
+      }
+      if (h > 18) {
+        const k = Math.abs(x % 14 - 7);
+        R(x, 132, 1, 10, '#7e4130'); R(x, 133, 1, 8, '#435357');
+        if (k < 5) R(x, 133 + k, 1, 9 - k * 2, k > 2 ? '#c78b45' : '#e0b565');
+        if (k < 2) R(x, 136, 1, 3, '#983b22');
+      }
+      R(x, y, 1, 1, '#f0e6cc');
+      if (was && Math.abs(h - was) > 1) R(x, 150 - Math.max(h, was) + 1, 1, Math.abs(h - was), 'rgba(40,30,16,.32)');
+      was = h;
+    }
+    R(sun > 0 ? x1 : x0 - 1, 150 - Math.round(hgt * 0.36), 1, Math.round(hgt * 0.36), 'rgba(20,14,8,.3)');
+  }
+}
+
+// The paving has cracked and risen where the tree grew through it.
+function hallFloor(R, season, snow) {
+  const H = (i, j) => wildHash(i, j, 1064);
+  for (let i = 0; i < 60; i++) {
+    const x = [21, 139, 215, 352, 456, 551][i % 6] + Math.floor(H(i, 1) * 30);
+    const y = 155 + Math.floor(H(i, 2) * (i < 20 ? 30 : 12)), w = 4 + i % 6;
+    R(x, y + 1, w, 2, '#6a5342'); R(x, y, w - 1, 2, i % 3 ? '#ae522c' : '#b39c77');
+    R(x, y, w - 2, 1, snow ? '#e6ebf2' : i % 3 ? '#d78051' : '#dbd0b9');
+  }
+  for (const d of [-1, 1]) for (let i = 0; i < 9; i++) {
+    const x = 299 + d * (28 + 8 * i), y = 164 + i * 2;
+    R(x, y, 9, 1, '#534834'); R(x + (d < 0 ? 0 : 8), y, 1, 2, '#66573f');
+    if (i % 3 === 0) R(x + 3, y - 2, 3, 3, snow ? '#dee6ea' : '#6d7837');
+  }
+  landBlob(R, 302, 163, 47, 9, '#58422f'); landBlob(R, 302, 163, 40, 7, '#443322');
+  for (const [x, y, w, up] of [[252, 158, 18, 2], [272, 153, 20, 3], [318, 154, 22, 3], [336, 160, 16, 2], [286, 168, 20, 2], [314, 171, 27, 2]]) {
+    R(x, y + up, w, 3, '#685638'); R(x, y, w, up, '#cfc4a6');
+    R(x, y, w - 1, 1, snow ? '#eef5f6' : '#e4dabc'); R(x + 3, y + up, 2, 1, '#9a8762');
+  }
+  if (season === 2) for (let i = 0; i < 85; i++) {
+    const x = 180 + Math.floor(H(i, 3) * 244), y = 154 + Math.floor(H(i, 4) * 34);
+    R(x, y, 3, 2, ['#c48c36', '#9a5c26', '#d0a040'][i % 3]); R(x + 1, y, 2, 1, '#f0b042');
+  }
+}
+
 // A hall with its roof fallen in, and a tree growing through the floor.
 roomAdd('room_ruin_0', 'ruin', { doors: [[112, 150, 54], [418, 150, 54], [530, 150, 50]], stand: [420, 176], fire: [180, 174], find: [226, 162] }, (E, Q) => {
-  const { R, T } = E, SE = E.season, sun = sceneSun, gust = E.wx.gust || 0, still = gust < 0.03, stL = '#d6cfbc', stD = '#8d866f', leaves = roomLeaves(E), bark = '#4a3626';
-  const top = x => Math.round(38 + roomWave(x, 0, 34, 1, 1021) * 20 + 40 * Math.exp(-Math.pow((x - 474) / 22, 2)) + Math.max(0, x - 556) * 1.6 + Math.max(0, 30 - x) * 1.2);
-  const W = roomWall(0, 590, 150, top, 1022, { holes: [[176, 73, 200, 106], [462, 73, 486, 106]] }), wind = still ? null : x => Math.sin(T * 1.4 + x * 0.3) * gust * 2;
-  const green = R => { roomWallGreen(R, W, SE, wind); roomIvy(R, 14, W.crest, 56, 46, SE, sun, wind); roomIvy(R, 498, W.crest, 30, 24, SE, sun, wind); roomIvy(R, 344, W.crest, 34, 20, SE, sun, wind); };
-  landKept(E, 'ruinhall|' + SE + '|' + sun + '|' + still, 0, 153, R => {
-    roomMasonry(R, W, { sun, gone: 5 });
-    for (let x = 22; x < 580; x += 34) if (top(x) < 60 && top(x + 5) < 60 && !(x > 166 && x < 206)) { R(x, 63, 5, 5, '#2e2820'); R(x, 68, 5, 1, stL); }      // the holes the beams of the roof sat in
-    // what plaster is left on it: cream, over a red skirting
-    for (const [x0, x1, hgt, seed] of [[146, 178, 40, 1], [204, 292, 58, 2], [318, 388, 46, 3]]) { let was = 0;      // (level where it is whole, with bays where it has come away, and ragged at its ends)
-      for (let x = x0; x < x1; x++) { const bay = clamp((roomWave(x, 0, 15, 1, 1024 + seed) - 0.5) / 0.28, 0, 1), end = Math.min(1, (x - x0 + 1) / 6, (x1 - x) / 6), h = Math.round(hgt * (1 - 0.72 * bay * bay) * (0.4 + 0.6 * end) - wildHash(x >> 1, seed, 1025) * 2.6), y0 = 150 - h;
-        if (h < 4) { was = 0; continue; }
-        R(x, y0, 1, h, '#a26a56'); if (h > 22) { R(x, y0, 1, h - 22, wildHash(x >> 2, y0 >> 3, 1026) > 0.8 ? '#cbbfa3' : '#d8ccb0'); R(x, 127, 1, 1, '#74463a'); if (h > 30) R(x, 121, 1, 1, '#b89a7c'); }
-        R(x, y0, 1, 1, '#f0e6cc'); if (was && Math.abs(h - was) > 1) R(x, 150 - Math.max(h, was) + 1, 1, Math.abs(h - was), 'rgba(40,30,16,.32)'); was = h; }
-      R(sun > 0 ? x1 : x0 - 1, 150 - Math.round(hgt * 0.36), 1, Math.round(hgt * 0.36), 'rgba(20,14,8,.3)'); }
-    R(172, 69, 32, 4, stL); R(172, 72, 32, 1, stD); R(172, 106, 32, 3, stL); R(172, 108, 32, 1, stD); R(458, 106, 32, 3, stL); R(458, 108, 32, 1, stD);      // the windows: one with its head, one without
-    roomRubble(R, 62, 152, 40, 8, 1027); roomRubble(R, 250, 152, 30, 6, 1028); roomRubble(R, 474, 152, 34, 9, 1029); roomRubble(R, 574, 152, 30, 10, 1030);
+  const { R, T } = E, SE = E.season, sun = sceneSun, gust = E.wx.gust || 0, still = gust < 0.03, snow = E.snow > 0.3, leaves = roomLeaves(E);
+  const top = x => {
+    if (x < 66 || x > 544) return 27;
+    const broken = x < 166 ? 45 : x < 211 ? 36 : x < 376 ? 58 : x < 452 ? 43 : x < 494 ? 87 : 48;
+    return Math.round(broken + 21 * roomWave(x, 0, 23, 1, 1021));
+  };
+  const W = roomWall(0, 590, 150, top, 1022, { holes: [[176, 73, 200, 106], [462, 73, 486, 106]] });
+  const green = R => {
+    const wind = still ? null : x => Math.sin(T * 1.4 + x * 0.3) * gust * 2;
+    roomWallGreen(R, W, SE, wind);
+    roomIvy(R, 8, 29, 58, 31, SE, sun, wind);
+    roomIvy(R, 496, W.crest, 27, 20, SE, sun, wind);
+    roomIvy(R, 349, W.crest, 29, 23, SE, sun, wind);
+  };
+  E.cypress(130, 142, 106); E.cypress(153, 142, 122); E.cypress(476, 142, 93); E.cypress(464, 142, 79);
+  const key = SE + '|' + sun + '|' + snow + '|' + still;
+  landKept(E, 'ruinhall|' + key, 0, 154, R => {
+    roomMasonry(R, W, { sun, gone: 7 });
+    R(0, 149, 590, 4, '#75674e');
+    hallRoof(R, W, sun, snow); hallPlaster(R, sun);
+    roomRubble(R, 62, 152, 40, 8, 1027); roomRubble(R, 250, 152, 30, 6, 1028);
+    roomRubble(R, 474, 152, 34, 9, 1029); roomRubble(R, 574, 152, 30, 10, 1030);
     if (still) green(R);
   });
   if (!still) green(R);
   E.paving(150, '#b8ac8e', 'rgba(60,44,20,.12)');
   E.bare(() => {
-    E.shade(0, 150, 590); landCastTree(E, 302, 163, 110, 150, 0.8);
-    for (let q = 0; q < 16; q++) { const x = 20 + Math.floor(wildHash(q >> 2, 1, 1023) * 500 + wildHash(q, 5, 1023) * 46), y = 156 + Math.floor(wildHash(q >> 2, 2, 1023) * 22 + wildHash(q, 6, 1023) * 8), w = 5 + (q % 3) * 2; R(x, y + 2, w + 1, 1, 'rgba(0,0,0,.2)'); R(x, y, w, 2, q % 3 ? '#b5522e' : '#963f22'); R(x, y, w, 1, '#c9684a'); }      // tiles of the roof, lying where they came down
-    for (const [sx, sy, sw, up] of [[252, 158, 18, 2], [272, 153, 20, 3], [318, 154, 22, 3], [336, 160, 16, 2], [286, 168, 20, 2]]) { R(sx, sy + up, sw, 2, '#8f8468'); R(sx, sy, sw, up, '#cfc4a6'); R(sx, sy, sw, 1, '#e4dabc'); R(sx + 1, sy + up + 2, sw, 1, 'rgba(0,0,0,.25)'); }      // the floor heaved up round its roots (it is walked over)
-    if (SE === 2) for (let q = 0; q < 70; q++) R(200 + Math.floor(wildHash(q, 3, 1023) * 210), 154 + Math.floor(wildHash(q, 4, 1023) * 32), 2, 1, ['#c48c36', '#9a5c26', '#d0a040'][q % 3]);      // and its leaves, when they are down
+    landKept(E, 'hallfloor|' + SE + '|' + snow, 150, 40, put => hallFloor(put, SE, snow));
+    E.shade(0, 150, 590); landCastTree(E, 302, 163, 110, 150, leaves ? 0.8 : 0.3);
   });
   Q.ways();
-  const tree = (R, sw) => { landLimb(R, 296, 158, 264, 166, 6, 2, bark, '#33251a', '#644a34'); landLimb(R, 308, 158, 342, 167, 6, 2, bark, '#33251a', '#644a34'); landLimb(R, 302, 160, 294, 172, 5, 2, bark, '#33251a', '#644a34');
-    roomGreatTree(R, 302, 163, leaves && leaves[0], sun, sw, bark, E.snow > 0.3); };
-  Q.people.push([163, () => { if (still || !leaves) landKept(E, 'halltree|' + SE + '|' + sun + '|' + (E.snow > 0.3), 0, 174, R => tree(R, 0)); else tree(R, Math.sin(T * 0.9) * gust * 3); }]);      // (kept while it stands still: it is the most of the picture to paint)
+  Q.people.push([163, () => {
+    landKept(E, 'halltree|' + key, 0, 124, R => {
+      hallBoughs(R, sun, snow);
+      if (leaves) {
+        hallCrown(R, leaves, sun, SE);
+        if (still) hallSprays(R, leaves, SE, 0, 0);
+      }
+    });
+    hallOak(R, sun, snow);
+    if (leaves && !still) E.air(() => hallSprays(R, leaves, SE, T, gust));
+  }]);
   Q.people.push([170, () => roomBlock(R, 44, 170, 34, 11)], [184, () => roomBlock(R, 520, 184, 28, 9)]);
 });
 // A wine jar with its foot at x, y: long in the body and coming to a point, with a narrow neck and two handles.
