@@ -14559,69 +14559,323 @@ LAND_SCENES[BARROW.name] = { key: 'land_barrow', facts: barrowFacts,
     out.push(landWayOut());
     return out;
   } };
+// The smaller mounds on the skyline have a single stone apiece. The far ridge
+// hides their feet.
+function barrowDowns(R, season, sun, snow, turf) {
+  dolmenDowns(R, season, sun, snow, turf);
+  const far = mixHex(turf, '#aac0aa', 0.32), pale = landWhite({ snow }, shade(far, 1.13));
+  const grass = landWhite({ snow }, far), dark = landWhite({ snow }, shade(far, 0.83));
+  for (const [x, y, w, h] of [[23, 102, 32, 12], [71, 102, 24, 9], [558, 101, 51, 21]]) {
+    for (let i = -w; i < w; i++) {
+      const rise = Math.round(h * Math.sqrt(1 - (i / w) ** 2)), top = y - rise;
+      const k = i * sun / w, base = k > 0.58 ? dark : k > -0.44 ? grass : pale;
+      R(x + i, top, 1, rise + 1, base); R(x + i, top, 1, 1, pale);
+      if (rise > 6 && i % 4 === 0) R(x + i, top + 3 + Math.round(wildHash(i, x, 4656) * 3), 3, 1, k > 0 ? grass : pale);
+    }
+    R(x - 1, y - h - 5, 3, 6, dark); R(x - sun, y - h - 5, 1, 5, pale);
+    R(x - w, y, 2 * w, 2, grass);
+    for (let i = -w; i < w; i += 5) R(x + i, y - (i % 3), 6, 1, pale);
+  }
+}
+// The slope runs in low steps where the sods were laid on one another. The dark earth
+// underneath also gives the painter the outline to walk behind when the grass is kept.
+function barrowRise(i) {
+  return Math.round(118 * Math.sqrt(Math.max(0, 1 - (i / 240) ** 2)) + Math.sin(i / 23) * 2 + Math.sin(i / 11));
+}
+function barrowBase(R) {
+  for (let x = 60; x < 540; x += 2) {
+    const h = barrowRise(x + 1 - 300);
+    R(x, 164 - h, 2, h, '#465331');
+  }
+  R(60, 161, 486, 4, '#403b32');
+  R(294, 22, 10, 28, '#403b32');
+}
+// The mark on the stone above the door is cut again on the standing stones.
+function barrowRing(R, x, y, r, rim, cut) {
+  const n = Math.round(r * 0.6);
+  for (const d of [-1, 1]) {
+    R(x - n, y + d * r, 2 * n + 1, 1, d < 0 ? cut : rim);
+    R(x + d * r, y - n, 1, 2 * n + 1, d < 0 ? cut : rim);
+    for (const e of [-1, 1]) R(x + d * (r - 1), y + e * (r - 1), 1, 1, e < 0 ? cut : rim);
+  }
+  R(x, y, 1, 1, cut); R(x, y + 1, 1, 1, rim);
+}
+// The horses on the lintel face one another. All four on the approach run in.
+function barrowHorse(R, x, y, d, c) {
+  const put = (a, b, w, h) => R(x + (d > 0 ? a : 10 - a - w), y + b, w, h, c);
+  put(1, 3, 6, 2); put(2, 4, 3, 2); put(5, 2, 2, 2); put(6, 1, 2, 2);
+  put(7, 0, 1, 2); put(8, 2, 2, 1); put(5, 1, 1, 1);
+  put(0, 2, 2, 1); put(0, 5, 2, 1); put(0, 6, 1, 1); put(2, 6, 1, 2);
+  put(6, 5, 2, 1); put(8, 5, 1, 2); put(5, 6, 1, 1); put(6, 7, 1, 1);
+}
+// A slab with one edge still sharp and the other broken, cut down through the lichen.
+function barrowSlab(R, x, y, w, h, sun, snow, seed) {
+  const cut = wolfCut(R, x, 1), foot = y + h, edge = sun > 0 ? 1 : w - 5;
+  const cap = landWhite({ snow }, '#d5d2ba');
+  cut('#443f37', y, 3, w - 2, y + 3, 0, w, foot - 5, 1, w - 1, foot, 0, w);
+  cut('#716d63', y + 1, 3, w - 2, y + 4, 1, w - 1, foot - 1, 1, w - 1);
+  cut('#a9a48e', y + 2, 3, w - 3, y + 6, 2, w - 2, foot - 3, 2, w - 2);
+  cut('#89836f', foot - 8, 2, w - 4, foot - 4, 2, w - 2, foot - 1, 1, w - 1);
+  R(x + edge, y + 4, 3, h - 10, '#c6c1a7'); R(x + edge, y + 6, 1, h - 17, cap);
+  for (let i = 1; i < w - 1; i++) {
+    const b = y + Math.floor(wildHash(i, 9, seed) * 2) + (i < 3 || i > w - 4 ? 1 : 0);
+    R(x + i, b, 1, 2, cap);
+    if (wildHash(i, 3, seed) < 0.4) R(x + i, b + 2, 1, 2 + i % 3, '#828044');
+  }
+  for (let i = 0; i < h; i += 2) {
+    const a = x + 2 + Math.floor(wildHash(seed, i, 4660) * (w - 5)), b = y + 4 + i % (h - 6);
+    R(a, b, 2, 1, i % 4 ? '#7f7a68' : '#c5bfa5');
+  }
+}
+function barrowCrown(R, sun, snow) {
+  const cap = landWhite({ snow }, '#dcd7bb');
+  barrowSlab(R, 289, 22, 22, 31, sun, snow, 458);
+  R(293, 28, 14, 19, '#918972');
+  barrowRing(R, 300, 36, 6, '#777360', '#534d40');
+  barrowRing(R, 300, 35, 6, cap, '#544e43');
+  barrowRing(R, 300, 35, 3, cap, '#544e43');
+  for (const x of [296, 299, 302]) { R(x, 43, 2, 5, '#665e4d'); R(x + 1, 43, 1, 4, cap); }
+  landBlob(R, 300 + 8 * sun, 52, 21, 3, landWhite({ snow }, '#53613a'));
+  for (let i = 0; i < 23; i++) {
+    const y = 48 + Math.round(wildHash(i, 4, 4618) * 4);
+    R(288 + i, y, 1, 53 - y, landWhite({ snow }, i % 3 ? '#829747' : '#b9bd6b'));
+  }
+}
+// The heather breaks through the snow, with a little bank against each root.
+function barrowHeath(R, x, y, w, season, snow) {
+  const dark = landWhite({ snow }, '#424e2c'), edge = landWhite({ snow }, '#86934b');
+  landBlob(R, x, y, w + 3, 3, dark);
+  dolmenHeath(R, x, y, w, 6, season, 0);
+  for (let i = -w; i < w; i += 2) {
+    const h = Math.round(wildHash(i + x, y, 4651) * 4);
+    R(x + i, y + 1 - h, 2, h + 1, dark); R(x + i, y + 1 - h, 2, 1, edge);
+    if (i % 3) R(x + i, y + 3, 2, 1, edge);
+  }
+}
+function barrowTurf(R, season, sun, snow) {
+  const grass = ['#779c40', '#869837', '#a38538', '#77794e'][season];
+  const pal = [0.46, 0.58, 0.7, 0.8, 0.92, 1, 1.08, 1.18, 1.32].map((k, i) =>
+    landWhite({ snow }, mixHex(shade(grass, k), i < 3 ? '#243f38' : '#ffe979', i < 3 ? 0.27 : i * 0.021)));
+  for (let i = -240; i < 240; i += 2) {
+    const x = 300 + i, h = barrowRise(i + 1), top = 164 - h;
+    // Each run of grass curves round the hill. The shoulders end in a bank above the kerb.
+    const k = i * sun / 240;
+    for (let j = 0; j < 8; j++) {
+      const y = top + Math.floor(h * j / 8) + Math.round((Math.sin(i / 18 + j) * 3 + Math.sin(i / 6 + j) + wildHash(x, j, 4611) * 3) * Math.sin(j * Math.PI / 8));
+      const side = k * 2.5 + k * k * 1.1 + Math.sin(i / 24 + j * 0.64) * 0.28;
+      const tone = Math.max(1, Math.min(7, Math.round(6.65 - side - j * 0.53)));
+      R(x, y, 2, 164 - y, pal[tone]);
+      const dot = Math.floor(wildHash(x, j, 4658) * h / 8);
+      if (dot > 2 && dot + y < 163) R(x, y + dot, 2, 2, pal[tone - 1]);
+      R(x, y, 2, j ? 1 : 2, pal[j ? tone + (j % 2 ? -1 : 1) : 8]);
+      if (wildHash(x, j, 4612) < 0.4) R(x, y + 2, 2, 1, pal[tone + 1]);
+    }
+    if (i % 4) R(x, top - Math.floor(4 * wildHash(i, 1, 4614)), 1, 4, pal[7]);
+  }
+  for (let i = 0; i < 1150; i++) {
+    const a = wildHash(i, 1, 4616) * Math.PI, r = Math.sqrt(wildHash(i, 2, 4617)) * 0.94;
+    const x = 300 + Math.round(Math.cos(a) * 240 * r), y = 164 - Math.round(Math.sin(a) * 118 * r);
+    const tone = Math.max(1, Math.min(7, Math.round(5 - sun * (x - 300) / 90 - (y - 102) / 34)));
+    R(x, y, 2 + i % 4, 1, pal[tone + (i % 3 ? -1 : 1)]);
+    if (i % 7 === 0 && season < 2) {
+      R(x, y - 1, 1, 2, pal[2]); R(x - 1, y - 2, 3, 1, '#fff5d0');
+      R(x, y - 3, 1, 3, '#fff5d0'); R(x, y - 2, 1, 1, '#efac36');
+    }
+  }
+  barrowCrown(R, sun, snow);
+  // Low stones follow the curve of the mound, with the larger stones by the door.
+  for (let j = 0; j < 32; j++) {
+    const x = 60 + j * 15;
+    if (x >= 240 && x < 360) continue;
+    const y = 153 + Math.round(6 * wildHash(j, 3, 4619)), w = 13 + j % 2;
+    R(x, y, w, 164 - y, '#514d42'); R(x + 1, y, w - 2, 162 - y, j % 2 ? '#918c78' : '#7d7c6a');
+    R(x + 2, y - 1, w - 4, 2, landWhite({ snow }, '#c1bc9e'));
+    R(x + (sun > 0 ? 1 : 9), y + 1, 3, 160 - y, '#aca68b');
+  }
+  for (const [x, y, w] of [[83, 153, 12], [148, 149, 19], [192, 157, 22], [222, 142, 14], [388, 148, 21], [437, 156, 24], [481, 146, 14], [516, 157, 21]]) barrowHeath(R, x, y, w, season, snow);
+}
+// The stonework runs back under the turf in courses. The builders left a deep
+// recess on either side of the passage, large enough to stand a jar in.
+function barrowDoor(R, season, sun, snow) {
+  const cap = landWhite({ snow }, '#d9d4bb'), earth = landWhite({ snow }, ['#4a6135', '#596432', '#866536', '#545237'][season]);
+  const cut = wolfCut(R, 0, 1);
+  cut(earth, 98, 264, 336, 111, 237, 367, 139, 217, 381, 164, 200, 400);
+  cut('#493e34', 100, 274, 328, 105, 252, 348, 137, 231, 369, 164, 218, 382);
+  for (let j = 0; j < 8; j++) {
+    const y = 156 - j * 8, w = 81 - j * 6;
+    for (let x = 300 - w; x < 300 + w;) {
+      const b = Math.min(300 + w - x, 11 + Math.floor(18 * wildHash(x, j, 4631)));
+      const colour = ['#817768', '#696454', '#958872', '#827e6d'][(j + x) % 4];
+      if (b > 2) {
+        R(x, y, b - 1, 7, colour); R(x + 1, y, b - 2, 1, shade(colour, 1.36));
+        R(x, y + 5, b - 1, 2, shade(colour, 0.76)); R(x + 2, y + 2, 2 + b % 4, 1, shade(colour, 1.14));
+      }
+      x += b;
+    }
+  }
+  for (const d of [-1, 1]) {
+    const side = wolfCut(R, 300, d);
+    side('#423933', 111, 34, 38, 131, 28, 56, 158, 32, 60, 164, 29, 63);
+    side('#726451', 124, 40, 46, 133, 42, 53, 159, 41, 59);
+    side('#393430', 138, 43, 48, 142, 39, 54, 164, 39, 57);
+    side('#1f1c1d', 139, 43, 48, 145, 40, 52, 163, 40, 53);
+    R(d > 0 ? 339 : 244, 135, 17, 3, '#b5a48b');
+    const x = d > 0 ? 319 : 262;
+    barrowSlab(R, x, 116, 19, 48, sun, snow, x);
+    R(x, 120, 19, 5, '#554e44'); R(x + 4, 125, 11, 35, '#9c937e');
+    for (let j = 0; j < 3; j++) {
+      const cy = 130 + j * 12;
+      barrowRing(R, x + 9, cy, 4, '#e1cfa6', '#494338');
+      R(x + 8, cy, 3, 1, '#654631'); R(x + 9, cy - 1, 1, 1, '#d7a54e');
+      if (j < 2) R(x + 9, cy + 5, 1, 3, '#584d3e');
+    }
+  }
+  // A single great lintel. The two teams of horses meet under the sun.
+  cut('#423a34', 101, 271, 332, 106, 256, 343, 119, 257, 344, 123, 261, 338);
+  cut('#847662', 102, 271, 332, 106, 257, 342, 119, 258, 342);
+  R(259, 106, 82, 12, '#b4a98f'); R(262, 107, 76, 11, '#8b806c');
+  R(258, 105, 84, 2, cap); R(259, 118, 81, 2, '#dfcda2'); R(266, 121, 67, 1, '#6c604e');
+  for (const d of [-1, 1]) for (let j = 0; j < 2; j++) {
+    const x = 295 + d * (16 + j * 14);
+    barrowHorse(R, x, 110, -d, '#e8d9b3'); barrowHorse(R, x, 109, -d, '#423b35');
+  }
+  landBlob(R, 300, 112, 8, 9, '#594737'); landBlob(R, 300, 112, 7, 8, '#d0ac6b');
+  landBlob(R, 300, 112, 6, 7, '#82633a'); barrowRing(R, 300, 112, 4, '#fbe3a2', '#e0b665');
+  R(299, 110, 3, 5, '#efbe56'); R(298, 111, 5, 3, '#ffe99f');
+  // The sods are growing out over the lip of the lintel.
+  const leaf = ['#8ca945', '#919e38', '#998142', '#737351'][season];
+  for (let x = 250; x < 351; x++) {
+    const y = 99 + Math.round(Math.sin(x / 6) + 7 * ((x - 300) / 50) ** 2);
+    const n = 2 + Math.floor(5 * wildHash(x, 4, 4633));
+    R(x, y - 3, 1, n + 2, earth); R(x, y - 3, 1, n, landWhite({ snow }, leaf));
+    R(x, y - 3, 1, 2, landWhite({ snow }, shade(leaf, 1.32)));
+  }
+  for (const [x, y, w] of [[242, 114, 11], [353, 114, 12], [226, 139, 15], [372, 142, 16], [212, 162, 20], [387, 162, 24]]) barrowHeath(R, x, y, w, season, snow);
+  R(281, 123, 38, 41, '#0e1013');
+  for (let j = 0; j < 4; j++) {
+    const x = 281 + j * 4, y = 124 + j * 3, w = 38 - j * 8;
+    const c = ['#675749', '#483f39', '#362f2e', '#222125'][j];
+    R(x, y, 3, 163 - y - j * 2, c); R(x + w - 3, y, 3, 163 - y - j * 2, shade(c, 0.76));
+    R(x, y, w, 2, shade(c, 0.63)); R(x, 161 - j * 2, w, 2, shade(c, 1.3));
+    for (let a = y + 6; a < 158 - j * 2; a += 8) { R(x, a, 3, 1, '#201f20'); R(x + w - 3, a, 3, 1, '#201f20'); }
+  }
+}
+// The cold light comes from a long way down the passage. It catches the lips of
+// the steps one by one, then dies back into the dark.
+function barrowLight(E, night, pulse) {
+  const { R, T } = E, strength = landAfter(night, 0.45);
+  landFaint(E, strength * (0.08 + pulse * 0.12), () => {
+    landBlob(R, 300, 145, 53, 33, '#428dff'); landBlob(R, 300, 146, 31, 24, '#76e2ff');
+  });
+  landFaint(E, strength * (0.53 + pulse * 0.45), () => {
+    R(296, 135, 8, 19, '#367bbb'); R(297, 140, 6, 14, '#70eaff'); R(298, 144, 4, 10, '#edffff');
+    for (let j = 0; j < 4; j++) {
+      const x = 282 + j * 4, y = 161 - j * 2, c = ['#587bb0', '#74b4dd', '#a6efff', '#d2ffff'][j];
+      R(x, y, 36 - 8 * j, 1, c);
+      for (const a of [x + 1, 598 - x]) R(a, y - 7 - 3 * j, 1, 7 + 3 * j, c);
+    }
+    for (let i = 0; i < 8; i++) {
+      const u = (T * 0.24 + i * 0.37) % 1;
+      R(287 + i * 4 + Math.round(Math.sin(T + i) * 2), 159 - Math.round(u * 25), 1, 1, '#b5fbff');
+    }
+  });
+}
+function barrowJars(R, snow) {
+  for (const [x, y] of [[254, 151], [265, 154], [336, 150]]) {
+    const h = 164 - y;
+    R(x, y + 4, 8, h - 5, '#613123'); R(x + 1, y + 3, 6, h - 3, '#9a462b');
+    R(x + 2, y, 4, 4, '#b65b37'); R(x + 1, y, 6, 1, landWhite({ snow }, '#f8bc75'));
+    R(x + 1, y + 4, 4, h - 6, '#d97b47'); R(x + 2, y + 4, 1, 3, '#f9c574');
+    R(x, y + 6, 8, 2, '#76392a'); R(x + 1, y + 6, 6, 1, '#ecad55');
+  }
+  R(345, 159, 7, 6, '#753c28'); R(346, 158, 5, 5, '#be623a');
+  R(346, 159, 6, 1, '#f4aa68'); R(352, 160, 3, 4, '#b0663f'); R(354, 161, 1, 2, '#552919');
+}
+function barrowWay(R, x, y, sun, snow) {
+  R(x - 3, y, 16, 2, 'rgba(0,0,0,.2)');
+  barrowSlab(R, x - 2, y - 36, 14, 31, sun, snow, x);
+  R(x, y - 6, 10, 6, '#746b59'); R(x + 2, y - 6, 5, 5, '#948b74');
+  R(x - 1, y - 28, 12, 12, '#958a72'); R(x, y - 27, 10, 1, '#716455');
+  barrowHorse(R, x, y - 24, 1, '#e8d6a8'); barrowHorse(R, x, y - 25, 1, '#423e36');
+  barrowRing(R, x + 5, y - 12, 3, '#c9bf9e', '#5c5648');
+}
+// The king crosses the foot of the hill without a shadow.
+function barrowKing(E, night) {
+  const { T, R } = E, u = T * 0.05 % 2, d = u < 1 ? 1 : -1;
+  const x = 120 + Math.round((u < 1 ? u : 2 - u) * 360), y = 166 + Math.round(Math.sin(T * 0.7) * 2), fade = landAfter(night, 0.45);
+  landFaint(E, 0.13 * fade, () => landBlob(R, x, y - 20, 15, 24, '#78ccff'));
+  landFaint(E, (0.38 + 0.13 * Math.sin(T * 1.7)) * fade, () => {
+    E.P(x, y, d, { moving: true, walk: T * 3.6, aloft: true, hood: false, staff: 1, skin: '#ccfaff', tunic: '#9adaff', cloak: '#75abeb', hair: '#d5faff',
+      on: (P, A) => {
+        P(-4, -38, 9, 3, '#b3eaff'); A(-4, -37, 9, 1, '#f6ffff');
+        for (const a of [-4, 0, 3]) P(a, -40, 2, 3, '#d5ffff');
+        P(-4, -26, 9, 2, '#ecffff'); A(-1, -26, 3, 2, '#78b8fa');
+      } });
+  });
+}
 PLACE_SCENES.land_barrow = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = barrowFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
-  const turf = ['#86a04c', '#8e9a48', '#92884a', '#7e805c'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14), G1 = ['#6c9246', '#74903f', '#8a8440', '#70745a'][SE], G2 = ['#648a40', '#6c883a', '#827c3a', '#686c52'][SE], GL = ['#86ac58', '#8eaa52', '#a49c52', '#868a6c'][SE], GD = ['#4f7434', '#557230', '#686230', '#525642'][SE], S1 = '#a8a290', SL = '#cfc9b6', SD = '#6d6858', S2 = '#b8b2a0', S3 = '#8f8876';
+  const turf = ['#86a04c', '#8e9a48', '#92884a', '#7e805c'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14);
   const { scn, me, nearTo } = landHere(BARROW.name);
   // what the place remembers while it is looked at: wine just to be poured (pourT)
   if (scn) { if (scn.usedWas === false && f.used) { scn.pourT = T; scn.pourEnd = undefined; } if (scn.pourT !== undefined && scn.pourEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.pourT > 9) scn.pourEnd = T + 8; } }
   if (scn) scn.usedWas = !!f.used;
   const pouring = !!scn && scn.pourT !== undefined && (scn.pourEnd === undefined || T < scn.pourEnd), atIt = pouring && scn.pourEnd !== undefined, lit = night > 0.45, pu = 0.5 + 0.5 * Math.sin(T * 1.2);
-  // ---- the downs ----
-  R(0, 122, 590, 68, turf);
-  for (let b = 0; b < 3; b++) { const by = 126 + b * 8; for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.018 + b * 2.4) * 3); R(x, by + h, 4, 1, b % 2 ? turfD : turfL); } }
-  for (const [bx, bw] of [[60, 30], [540, 26]]) { landBlob(R, bx, 124, bw, 5, landWhite(E, turfD)); R(bx - bw + 8, 120, bw * 1.4, 1, landWhite(E, turfL)); }                                    // lesser barrows, on the skyline
+  const snow = E.snow, key = [SE, sun, snow > 0.03 ? Math.round(72 * snow) : 0].join('|'), keep = sceneKeeps(ctx);
+  // The other barrows show beyond the shoulders of the hill.
+  const downs = put => barrowDowns(put, SE, sun, snow, turf);
+  if (keep) landKept(E, 'barrow-downs|' + key, 72, 118, downs);
+  else E.bare(() => downs(R));
   landAir(E, 122, { to: 168 });
   E.wet(122);
   landSnow(E, 122, 68);
-  // ---- the whole hill of it ----
-  const CX = 300, RX = 236, RY = 118, FOOT = 164;
-  E.stands(FOOT, { deep: 8 });      // (the hill fills the back of the ground from its foot: nobody stands in it, nor in at its door)
-  R(CX - RX - 8, FOOT, RX * 2 + 16, 3, 'rgba(0,0,0,.18)');
-  for (let dy = -RY; dy <= 0; dy++) { const w = Math.round(RX * Math.sqrt(1 - (dy * dy) / (RY * RY))), jl = Math.round(wildHash(dy + 200, 1, 4601) * 4), jr = Math.round(wildHash(dy + 200, 2, 4602) * 4), y = FOOT + dy;
-    const k = -dy / RY, lw = Math.round(w * (0.3 + 0.34 * k) + (wildHash(dy + 300, 5, 4605) - 0.5) * 8), dw = Math.max(1, Math.round(w * (0.3 - 0.1 * k) + (wildHash(dy + 300, 6, 4606) - 0.5) * 8)), mw = Math.max(1, Math.round(w * 0.16 + (wildHash(dy + 300, 7, 4607) - 0.5) * 8));
-    R(CX - w - jl, y, w * 2 + jl + jr, 1, G1); if (dy < -12) R(sun > 0 ? CX - w + 5 : CX + w - 5 - lw, y, lw, 1, GL);      // the light on the side the sun is, wider toward the crown: its edge ragged, as grass is
-    R(sun > 0 ? CX + w - dw - mw : CX - w - jl + dw, y, mw, 1, G2); R(sun > 0 ? CX + w - dw : CX - w - jl, y, dw + (sun > 0 ? jr : jl), 1, GD); }      // and the shade down its far shoulder, going into it by a tone between
-  for (let q = 0; q < 170; q++) { const a = wildHash(q, 5, 4608) * Math.PI, rr = Math.sqrt(wildHash(q, 6, 4609)), fx = Math.round(CX + Math.cos(a) * RX * rr * 0.95), fy = Math.round(FOOT - Math.sin(a) * RY * rr * 0.95); R(fx, fy, 2 + (q % 3), 1, q % 2 ? 'rgba(30,50,16,.2)' : 'rgba(240,250,190,.16)'); }      // the grass of it, lighter and darker
-  for (let q = 0; q < 110; q++) { const a = wildHash(q, 3, 4603) * Math.PI, rr = Math.sqrt(wildHash(q, 4, 4604)), fx = Math.round(CX + Math.cos(a) * RX * rr * 0.94), fy = Math.round(FOOT - Math.sin(a) * RY * rr * 0.94); if (Math.abs(fx - CX) < 40 && fy > 108) continue; R(fx, fy, 2, 2, SE > 1 ? GL : q % 3 ? '#f4f4f0' : '#f2e6a0'); if (SE < 2 && q % 3 === 0) R(fx, fy, 1, 1, '#e8c040'); }      // daisies on it (while there are any: after them only the paler tufts)
-  for (let q = 0; q < 26; q++) { const gx = CX - RX + 20 + q * 17, sw = Math.round(Math.sin(T * 1.4 + q) * (0.5 + gust * 2)), top = FOOT - Math.round(RY * Math.sqrt(Math.max(0, 1 - Math.pow((gx - CX) / RX, 2)))); R(gx + sw, top - 4, 1, 5, GL); }
-  if (E.snow > 0.03) { ctx.globalAlpha = 0.72 * E.snow; for (let dy = -RY; dy <= 0; dy++) { const w = Math.round(RX * Math.sqrt(1 - (dy * dy) / (RY * RY))); R(CX - w, FOOT + dy, w * 2, 1, '#eef3f9'); R(sun > 0 ? CX + w - Math.max(1, Math.round(w * 0.3)) : CX - w, FOOT + dy, Math.max(1, Math.round(w * 0.3)), 1, 'rgba(150,170,200,.35)'); } ctx.globalAlpha = 1; }      // (the whole hill of it white, and blue down its far shoulder)
-  // one stone set up on the crown of it
-  R(292, 28, 16, 22, S1); R(292, 28, 3, 22, SL); R(303, 30, 5, 20, SD); R(294, 24, 12, 4, S1); R(296, 22, 8, 2, SE === 3 ? '#7a8060' : '#8aa04a'); R(290, 50, 22, 2, 'rgba(0,0,0,.2)');
-  // the kerb of stones round its foot
-  for (let q = 0; q < 40; q++) { const kx = CX - RX + 4 + q * 12; if (kx > 236 && kx < 356) continue; R(kx, 158 + (q % 2), 10, 7 - (q % 2), q % 2 ? S1 : S2); R(kx, 158 + (q % 2), 10, 1, SL); R(kx + 8, 159 + (q % 2), 2, 5, SD); }
-  // ---- the door: two door-stones and a lintel, and what is cut on them ----
-  R(266, 108, 68, 14, S1); R(266, 108, 68, 2, SL); R(266, 120, 68, 2, SD); R(326, 110, 8, 12, S3);                                                              // the lintel
-  for (const [dx, sh] of [[268, 0], [318, 1]]) { R(dx, 122, 14, 42, sh ? S3 : S1); R(dx, 122, 3, 42, SL); R(dx + 10, 122, 4, 42, SD); }
-  R(282, 122, 36, 42, '#14110e'); R(282, 122, 36, 3, '#000000');
-  if (lit) { ctx.globalAlpha = 0.3 + pu * 0.4; R(284, 126, 32, 38, '#a8c8ff'); ctx.globalAlpha = 0.06 + pu * 0.06; landBlob(R, 300, 150, 70, 30, '#96beff'); ctx.globalAlpha = 1; }      // (after dark: a light in it that is not a lamp)
-  for (let q = 0; q < 5; q++) { const hx = 272 + q * 12; R(hx, 112, 6, 3, SD); R(hx + 5, 111, 2, 2, SD); R(hx + 1, 115, 1, 3, SD); R(hx + 4, 115, 1, 3, SD); }                // running horses, on the lintel
-  for (const dx of [271, 321]) for (let q = 0; q < 4; q++) { R(dx, 128 + q * 9, 7, 1, SD); R(dx, 134 + q * 9, 7, 1, SD); R(dx, 128 + q * 9, 1, 7, SD); R(dx + 6, 128 + q * 9, 1, 7, SD); R(dx + 3, 131 + q * 9, 1, 1, SD); }      // rings, down the door-stones
-  for (let q = 0; q < 10; q++) R(270 + (q * 13) % 60, 110 + (q * 7) % 50, 3, 2, SE === 3 ? '#7a8060' : q % 2 ? '#8aa04a' : '#c9a23a');
+  E.bare(() => { landCast(E, 65, 164, 470, 115); R(56, 164, 488, 3, 'rgba(0,0,0,.18)'); });
+  E.stands(164, { deep: 8 });
+  barrowBase(R);
+  const hill = put => { barrowTurf(put, SE, sun, snow); barrowDoor(put, SE, sun, snow); };
+  if (keep) landKept(E, 'barrow-hill|' + key, 16, 150, hill);
+  else hill(R);
+  for (let i = 0; i < 55; i++) {
+    const x = 73 + i * 137 % 454, y = 164 - barrowRise(x - 300), sw = Math.round(Math.sin(T * 1.4 + i) * (0.6 + gust * 2));
+    R(x, y - 2, 1, 3, landWhite(E, turfD)); R(x + sw, y - 4, 1, 3, landWhite(E, turfL));
+  }
+  if (lit) barrowLight(E, night, pu);
   E.stands();
-  // flags laid up to the door, and jars left there
-  E.bare(() => { for (const [sx, sy, sw] of [[282, 164, 36], [276, 168, 48]]) { R(sx, sy, sw, 3, S2); R(sx, sy, sw, 1, '#d8d2c0'); for (let q = 12; q < sw; q += 12) R(sx + q, sy, 1, 3, S3); } });
-  E.stands(164); for (const jx of [254, 264, 336]) { R(jx, 155, 8, 10, '#b8703c'); R(jx, 155, 2, 10, '#d08a54'); R(jx + 2, 152, 4, 3, '#8a5028'); } R(344, 160, 9, 5, '#b8703c'); R(352, 161, 3, 3, '#8a5028'); E.stands();
-  // ---- the forecourt, and the four stones along the way in ----
-  R(0, 168, 590, 22, turf); landFringe(E, 168, turfD, 4); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 171 + Math.round(wildHash(i, 8, 18) * 17), 3, 1, i % 3 ? turfD : turfL);
-  landBlob(R, 290, 178, 200, 7, 'rgba(196,188,166,.5)');
-  if (scn && scn.pourT !== undefined && (atIt || !pouring)) { landBlob(R, 300, 169, 12, 2, '#5a1a2a'); R(292, 168, 12, 1, '#7a2a3a'); }                                // (wine, on the threshold)
+  E.stands(164); barrowJars(R, snow); E.stands();
+  // The flags go down into the turf of the forecourt.
+  R(0, 168, 590, 22, turf); landFringe(E, 168, turfD, 4);
+  E.bare(() => {
+    landBlob(R, 290, 178, 200, 7, 'rgba(196,188,166,.5)');
+    for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 171 + Math.round(wildHash(i, 8, 18) * 17), 3, 1, i % 3 ? turfD : turfL);
+    for (let j = 0; j < 4; j++) {
+      const y = 164 + j * 4, x = 281 - 5 * j;
+      for (let i = 0; i < 4; i++) {
+        const a = x + Math.floor((300 - x) * i / 2), w = x + Math.floor((300 - x) * (i + 1) / 2) - a;
+        R(a, y, w, 4, '#766e5b'); R(a + 1, y, w - 1, 3, i % 2 ? '#aaa18b' : '#bdb399');
+        R(a + 2, y, w - 4, 1, '#d8ceb2');
+      }
+    }
+    if (lit) landFaint(E, landAfter(night, 0.45) * (0.2 + 0.26 * pu), () => landBlob(R, 300, 167, 23, 5, '#94deff'));
+  });
   landFoot(E, 168);
   E.wetOn(168);
-  if (E.snow > 0.03) { landSnow(E, 168, 22); ctx.globalAlpha = 0.72 * E.snow; for (let dy = -RY; dy <= -RY + 40; dy++) { const w = Math.round(RX * Math.sqrt(1 - (dy * dy) / (RY * RY))); R(CX - w, FOOT + dy, w * 2, 1, '#eef3f9'); } ctx.globalAlpha = 1; }
-  // ---- whoever is here ----
+  landSnow(E, 168, 22);
+  if (scn && scn.pourT !== undefined && (atIt || !pouring)) E.bare(() => {
+    const n = Math.min(1, Math.max(0, (T - scn.pourEnd + 8) / 3));
+    landBlob(R, 297, 170, 2 + Math.round(10 * n), 2, '#5a1a2a'); R(292, 169, 3 + Math.round(9 * n), 1, '#a33f45');
+  });
   const people = [];
-  for (const [sx, sy] of [[98, 166], [136, 164], [108, 186], [150, 187]]) people.push([sy, () => { R(sx - 3, sy, 16, 2, 'rgba(0,0,0,.2)'); R(sx, sy - 30, 10, 30, S1); R(sx, sy - 30, 2, 30, SL); R(sx + 7, sy - 28, 3, 28, SD); R(sx + 1, sy - 32, 8, 2, S1); R(sx + 2, sy - 20, 5, 3, SD); R(sx + 6, sy - 21, 2, 2, SD); R(sx + 2, sy - 17, 1, 3, SD); R(sx + 5, sy - 17, 1, 3, SD); }]);      // (a horse cut on each, running in)
+  for (const [x, y] of [[98, 166], [136, 164], [108, 186], [150, 187]]) people.push([y, () => barrowWay(R, x, y, sun, snow)]);
   // the warden: up and down before it; he comes and stands between the school and the door
-  if (night < 0.8) people.push([171, () => { const near = nearTo(300, 176, 70), u = (T * 0.02) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, go = landGo(E, pouring ? 0 : night, 0.8, pouring ? 196 : near ? 262 : Math.round(160 + tri * 60)), wxp = Math.round(go.x0 + (-36 - go.x0) * go.k), d = go.k ? (go.out ? -1 : 1) : pouring ? 1 : near ? (me.x > wxp ? 1 : -1) : u < 0.5 ? 1 : -1; E.P(wxp, 171, d, { tunic: '#5a4a6a', skin: '#c9a080', hair: '#c9c2b2', moving: go.k ? true : (!near && !pouring), walk: T * 4, item: 'staff', on: (P, A) => { P(-4, -28, 9, 3, '#3a2e4a'); A(-4, -26, 9, 1, '#2a2036'); } }); }]);
+  if (night < 0.8) people.push([171, () => { const near = nearTo(300, 176, 70), u = (T * 0.02) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, go = landGo(E, pouring ? 0 : night, 0.8, pouring ? 196 : near ? 262 : Math.round(160 + tri * 60)), wxp = Math.round(go.x0 + (-36 - go.x0) * go.k), d = go.k ? (go.out ? -1 : 1) : pouring ? 1 : near ? (me.x > wxp ? 1 : -1) : u < 0.5 ? 1 : -1; E.P(wxp, 171, d, { tunic: '#5a4a6a', skin: '#c9a080', hair: '#c9c2b2', staff: 1, cloak: '#42304f', moving: go.k ? true : (!near && !pouring), walk: T * 4, item: 'staff', on: (P, A) => { P(-4, -28, 9, 3, '#3a2e4a'); A(-4, -26, 9, 1, '#2a2036'); A(1, -28, 2, 2, '#edbb62'); } }); }]);
   // and, after dark, somebody who is not there by day
-  if (lit) people.push([166, () => { const u = (T * 0.05) % 2, k = u < 1 ? u : 2 - u, gx = Math.round(120 + k * 360), gy = 166 + Math.round(Math.sin(T * 0.7) * 2); ctx.globalAlpha = (0.22 + 0.14 * Math.sin(T * 1.7)) * landAfter(night, 0.45); R(gx - 2, gy - 36, 6, 6, '#dfeaff'); R(gx - 4, gy - 30, 10, 16, '#cfe0ff'); R(gx - 3, gy - 14, 8, 8, '#b8ccf0'); R(gx - 2, gy - 6, 5, 6, '#a8bce0'); ctx.globalAlpha = 1; }]);
+  if (lit) people.push([166, () => barrowKing(E, night), { open: true }]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { for (let q = 0; q < 3; q++) { const fx = 524 + q * 22, fy = 177 + (q % 2) * 8; E.P(fx, fy, -1, { tunic: ['#5a4a6a', '#4a5a4a', '#6a4a3a'][q], skin: TOWN_SKINS[q], hair: '#c9a05a', item: q % 2 ? 'staff' : 'sword', on: (P, A) => { P(3, -26, 5, 14, '#3a5a8a'); A(3, -26, 1, 14, '#2a4468'); A(4, -26, 4, 1, '#5478aa'); A(4, -21, 3, 3, '#c9c2ae'); } }); } }]);      // the tribes who guard it, and will fight to keep it shut
     else people.push([179, () => { E.P(554, 179, -1, Object.assign({ item: 'staff' }, townsman(6))); }]);
   }
   people.push(...landParty(E, { from: 0, mule: [22, 182], lanista: [70, 182],
-    pose: (x, y, d, look) => { if (x !== 278) { E.P(x, y, d, Object.assign({ face: 'down' }, look)); return; } E.P(x, y, d, Object.assign({ hand: [6, -20], far: [9, -19], on: (P, A, arm) => { P(5, -28, 8, 9, '#b8703c'); A(5, -28, 8, 1, '#d08a54'); if (atIt) P(12, -22, 2, 2, '#b8703c'); arm(6, -20); } }, look)); if (atIt) for (let q = 0; q < 4; q++) { const u = (T * 2 + q / 4) % 1; R(x + 14 + q, Math.round(y - 20 + u * 18), 1, 4, '#7a2a3a'); } },      // (the jar tipped at the threshold; and the rest with their heads down)
+    pose: (x, y, d, look) => { if (x !== 278) { E.P(x, y, d, Object.assign({ face: 'down' }, look)); return; } E.P(x, y, d, Object.assign({ hand: [6, -20], far: [9, -19], on: (P, A, arm) => { P(5, -28, 8, 9, '#8d4127'); P(6, -29, 6, 11, '#b56735'); A(6, -28, 4, 6, '#d48746'); A(5, -25, 8, 1, '#f7b961'); if (atIt) { P(12, -23, 4, 3, '#b8703c'); P(15, -24, 2, 5, '#da9b55'); } else P(7, -31, 4, 3, '#c17845'); arm(6, -20); } }, look)); if (atIt) for (let q = 0; q < 4; q++) { const u = (T * 2 + q / 4) % 1; R(x + 16 + Math.round(u * 2), Math.round(y - 18 + u * 14), 1, 4, q % 2 ? '#7a2a3a' : '#be4454'); } },      // (the jar tipped at the threshold; and the rest with their heads down)
     at: [[52, 181], [36, 187], [20, 181], [6, 188], [60, 189], [28, 175], [44, 174], [12, 176]], rest: null }));
   E.byDepth(people);
   landShown(E, BARROW.name, f);

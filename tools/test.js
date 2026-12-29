@@ -16316,6 +16316,68 @@ test('The fallen colossus: the way down opens once, the sheep make way for the d
   } finally { prov.scene = null; scene.draw = draw; yardForce = force; }
 }));
 
+test('The barrow of kings: the four horses run in, the ones on the lintel meet and the passage goes back under the hill', () => drawingGame()(function () {
+  const horse = barrowHorse, ring = barrowRing;
+  try {
+    for (const sun of [-1, 1]) for (const snow of [0, 1]) {
+      const cuts = [], rings = [], steps = [];
+      const put = (x, y, w, h, c) => {
+        if (2 * x + w === 600 && h === 2 && y >= 155 && y <= 161) steps.push([x, y, w]);
+      };
+      barrowHorse = (R, x, y, d, c) => { if (c === '#423b35' || c === '#423e36') cuts.push(d); horse(R, x, y, d, c); };
+      barrowRing = (R, x, y, r, a, b) => { rings.push([x, y, r]); ring(R, x, y, r, a, b); };
+      barrowCrown(put, sun, snow);
+      assert(rings.filter(([x, y]) => x === 300 && y === 35).map(r => r[2]).join() === '6,3', 'crown ' + JSON.stringify(rings));
+      barrowDoor(put, snow ? 3 : 0, sun, snow);
+      assert(cuts.join() === '1,1,-1,-1', 'lintel ' + cuts);
+      for (const side of [271, 328]) assert(rings.filter(([x]) => x === side).length === 3, 'jamb ' + JSON.stringify(rings));
+      assert(steps.map(s => s.join()).join('|') === '281,161,38|285,159,30|289,157,22|293,155,14', 'steps ' + JSON.stringify(steps));
+      cuts.length = 0;
+      for (const [x, y] of [[98, 166], [136, 164], [108, 186], [150, 187]]) barrowWay(put, x, y, sun, snow);
+      assert(cuts.join() === '1,1,1,1', 'approach ' + cuts);
+    }
+  } finally { barrowHorse = horse; barrowRing = ring; }
+}));
+
+test('The barrow of kings: the warden, the light after dark and the wine offered at the door', () => drawingGame()(function () {
+  newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  const name = BARROW.name, M = wildMap(), force = yardForce, scene = PLACE_SCENES.land_barrow, draw = scene.draw, sites = landSites;
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  try {
+    landSites = () => []; M.used = {};
+    const sc = prov.scene = { name, t0: 0, told: null, look: '', hover: null };
+    const visit = (T, x, night, poured) => {
+      let warden, king, wine = false, light = false;
+      scene.draw = E => draw({ ...E,
+        P(a, y, d, o) {
+          if (o.item === 'staff' && y === 171) warden = a;
+          if (o.aloft) king = o;
+          E.P(a, y, d, o);
+        },
+        R(a, y, w, h, c) {
+          if (a === 298 && y === 144 && c === '#edffff') light = true;
+          if (c === '#5a1a2a' && y === 170) wine = true;
+          E.R(a, y, w, h, c);
+        }
+      });
+      if (sc.party) sc.party.me.x = x;
+      yardForce = { u: night ? 0.85 : 0.35, weather: 'clear' }; drawPlace(cv, T, 'land_barrow');
+      assert(!!king === night && light === night && !!warden !== night && wine === poured, 'at ' + T);
+      if (king) assert(king.moving && king.hood === false);
+      const blocks = placeSolid.land_barrow.map(b => b.slice(0, 4).join(','));
+      for (const b of ['60,156,546,166', '254,161,355,166', '136,161,146,166', '98,163,108,168', '108,183,118,190', '150,184,160,190']) assert(blocks.includes(b), b);
+      return warden;
+    };
+    visit(2, 70, false, false);
+    assert(visit(3, 300, false, false) === 262);
+    visit(4, 70, true, false);
+    M.used[name] = G.day; assert(visit(5, 70, false, false) === 196);
+    assert(sc.pourT === 5 && LAND_SCENES[name].walk.rest() === BARROW_STAND && landUseState(name).wait === 6);
+    visit(15, 70, false, true); assert(sc.pourEnd === 23);
+    visit(24, 70, true, true);
+  } finally { prov.scene = null; scene.draw = draw; yardForce = force; landSites = sites; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
