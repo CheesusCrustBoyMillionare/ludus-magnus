@@ -14909,85 +14909,290 @@ LAND_SCENES[BATTLEFIELD.name] = { key: 'land_battle', facts: battleFacts,
     out.push(landWayOut());
     return out;
   } };
+// The cut through the hedge is the old way up to the mound. The plough stops short of it.
+function battleFields(R, season, sun, snow, grass) {
+  const white = c => landWhite({ snow }, c), hay = ['#afbf71', '#dcbb66', '#cc9349', '#a3997a'][season];
+  const trees = season === 2 ? ['#674834', '#9b622e', '#d99437'] : ['#314c40', '#486840', white('#82a04f')];
+  for (let x = 0; x < 590; x += 3) {
+    const far = 104 + Math.round(6 * Math.sin(x * 0.036) - 5 * Math.cos(x * 0.021)), near = 117 + Math.round(4 * Math.sin(x * 0.045 + 1));
+    R(x, far, 3, 124 - far, white(hay)); R(x, far, 3, 1, white(shade(hay, 1.12)));
+    if (x % 9) R(x, far + 4, 3, 1, white(shade(hay, 0.88)));
+    R(x, near, 3, 124 - near, white(shade(grass, 1.17)));
+  }
+  R(0, 122, 590, 46, grass);
+  for (const [x, y, h] of [[9, 129, 61], [33, 123, 47], [48, 123, 32], [141, 113, 22], [152, 115, 29], [434, 115, 24], [450, 117, 33], [530, 122, 39], [547, 125, 65], [562, 126, 52], [586, 128, 74]]) {
+    landTree(R, x, y, h, trees, sun, 0, { wide: 0.12, trunk: 0.2 });
+  }
+  for (let i = 0; i < 33; i++) {
+    const x = i * 18, y = 126 + Math.round(Math.cos(x * 0.053) * 3);
+    if (x < 175 || x > 417) landBush(R, x, y, 12 + i % 8, 7 + i % 5, trees, sun, null, 21 + i);
+  }
+  const dark = shade(grass, 0.79), straw = shade(grass, 1.23);
+  for (let q = 0; q < 10; q++) {
+    const x = 84 + q * 49, y = 144 + q * 13 % 14;
+    landBlob(R, x, y, 48, 9, dark); landBlob(R, x, y + 2, 33, 6, mixHex(dark, '#885938', 0.43));
+  }
+  for (let i = 0; i < 325; i++) {
+    const x = 4 + i * 173 % 573, y = 128 + Math.round(wildHash(i, 9, 34) * 38);
+    R(x, y, 2 + i % 11, 1, i % 3 ? dark : straw);
+    if (i % 4 === 0) { R(x, y - 2, 1, 3, dark); R(x + 2, y - 3, 1, 3, straw); }
+  }
+  for (const [x, y, w] of [[236, 150, 12], [340, 158, 14], [160, 164, 9], [412, 148, 10]]) {
+    R(x, y, w, 2, '#795130'); R(x + 2, y + 2, w - 4, 1, '#8e653a');
+  }
+  R(0, 168, 590, 22, '#745034');
+  for (let r = 0; r < 4; r++) for (let x = 0; x < 590; x += 6) {
+    const y = 169 + r * 5 + Math.round(Math.sin(0.055 * x + r * 0.6)), k = wildHash(x, r, 4724);
+    R(x, y, 6, 2, r % 2 ? '#583b2b' : '#4a3628'); R(x, y + 2, 6, 2, k < 0.3 ? '#855f3a' : '#976b43');
+    R(x, y + 2, 2 + Math.floor(k * 4), 1, k < 0.2 ? '#73492c' : '#b28753');
+    if (k > 0.72) R(x + 2, y - 1, 2, 2, k > 0.97 ? '#b9a889' : '#503626');
+  }
+}
+// The helmet over both armies. Its horsehair crest falls down the back of the neck guard.
+function battleMound(R, season, sun, snow, grass) {
+  const white = c => landWhite({ snow }, c), cut = wolfCut(R, 300, sun);
+  const bank = white(shade(grass, 0.64)), turf = white(shade(grass, 0.89)), light = white(shade(grass, 1.18));
+  cut(bank, 84, -24, 24, 91, -50, 50, 110, -92, 92, 128, -123, 123, 132, -89, 89);
+  cut(turf, 84, -22, 23, 92, -50, 27, 108, -85, 48, 116, -98, 39, 129, -116, 73);
+  cut(light, 84, -22, 18, 92, -50, -11, 106, -81, -32, 110, -88, -57, 126, -114, -77);
+  for (let i = 0; i < 180; i++) {
+    const y = 90 + i * 17 % 42, w = 28 + (y - 90) * 2;
+    const x = 300 + Math.round((2 * wildHash(i, 4, 4712) - 1) * w);
+    R(x, y, 2 + i % 6, 1, i % 3 ? turf : i % 2 ? light : bank);
+    if (season < 2 && i % 4 === 0) R(x, y - 1, 2, 2, i % 12 ? '#d43928' : '#fff0ba');
+  }
+  R(298, 58, 4, 25, '#483124'); R(sun > 0 ? 299 : 300, 59, 1, 19, '#966641');
+  for (const [x, y, w] of [[292, 70, 14], [285, 76, 13], [297, 75, 11], [307, 78, 9], [278, 82, 12], [289, 81, 14], [302, 82, 11], [311, 84, 10], [272, 88, 10], [297, 87, 8], [319, 90, 7]]) {
+    R(x, y + 2, w, 5, '#544f43'); R(x + 1, y + 1, w - 2, 5, '#877d6d');
+    R(x + (sun > 0 ? 0 : 3), y + 2, w - 3, 3, '#b2a58b'); R(x + 2, y, w - 4, 2, white('#ded3b5'));
+  }
+  const helm = wolfCut(R, 300, -1);
+  helm('#591f25', 38, -5, 6, 41, -11, 10, 47, -7, 14, 58, 11, 16, 61, 15, 17);
+  helm(white('#da3c28'), 37, -4, 6, 40, -11, 10, 44, -9, 13, 44, 7, 13, 56, 14, 15);
+  R(297, 38, 7, 1, white('#ff9760')); R(299, 45, 3, 6, '#b47731');
+  helm('#482a23', 48, -4, 4, 53, -9, 8, 59, -10, 10, 61, -10, 11);
+  helm('#b97328', 49, -4, 4, 53, -8, 6, 59, -8, 8);
+  cut('#efb244', 49, -3, 2, 52, -7, 1, 56, -8, -2);
+  R(296, 49, 8, 1, white('#ffe190')); R(291, 56, 18, 2, '#6e4121'); R(290, 56, 19, 1, '#ffe589');
+  for (const x of [293, 303]) { R(x, 58, 4, 7, '#63361e'); R(x, 58, 3, 6, '#d79b36'); R(x, 59, 1, 4, '#ffe186'); }
+}
+// The cord holds, but the free edge has worn away in strips.
+function battleStandard(E, gust) {
+  const { R, T } = E, pole = '#493126', gold = '#d69932';
+  landCast(E, 84, 165, 2, 105, 1); R(81, 164, 10, 2, 'rgba(0,0,0,.2)');
+  for (let i = 0; i < 100; i++) {
+    const x = 84 + Math.round(i * 0.06);
+    R(x, 164 - i, 2, 1, pole); R(x, 164 - i, 1, 1, i % 16 < 2 ? '#553625' : '#956744');
+  }
+  R(88, 60, 6, 8, pole); R(89, 60, 4, 7, gold);
+  landBlob(R, 91, 58, 5, 5, '#734224'); landBlob(R, 90, 57, 4, 4, gold);
+  R(88, 55, 4, 2, landWhite(E, '#ffe589')); R(87, 62, 8, 1, '#ffe589');
+  for (const y of [68, 70, 94, 96]) R(y < 80 ? 88 : 86, y, 5, 1, '#e4bb72');
+  const tatters = [6, 3, 3, 8, 13, 5, 4, 1, 0, 8, 2, 3, 5, 9, 15, 5, 7, 8, 13, 16, 23, 18, 19, 21, 25, 29, 26, 27, 28];
+  for (let i = 0; i < tatters.length; i++) {
+    const x = i < 5 ? 92 : 91, y = 68 + i, wave = Math.sin(T * 2.2 - i * 0.21), w = Math.max(2, 34 - tatters[i] + Math.round(wave * (2 + gust * 4)));
+    const fold = 16 + Math.round(wave * 2);
+    R(x, y, w, 1, i === 0 ? '#e2723b' : '#8d2422');
+    if (w > 3) R(x + 2, y, Math.min(w - 2, fold - 2), 1, i === 0 ? '#ffad57' : '#bd3725');
+    if (w > fold) R(x + fold, y, Math.min(4, w - fold), 1, '#641e26');
+    if (w > fold + 6) R(x + fold + 6, y, Math.min(6, w - fold - 6), 1, '#cf4628');
+    if (w > 3 && i % 6 !== 4) R(x + 2, y, 1, 1, '#e99943');
+    if (i < 15) {
+      const r = 7 - Math.abs(i - 7), a = x + fold - 5;
+      R(a - r, y, 2, 1, '#ffcf61'); R(a + r, y, 2, 1, '#eca239');
+      if (r >= 5) R(a, y, 2, 1, '#ffdb71');
+    }
+  }
+}
+function battleShield(E, x, y, w, h, red, k) {
+  const { R } = E, cx = x + (w >> 1), cy = y - Math.round(h * 0.33), rx = w >> 1, ry = cy - y + h;
+  const ink = red ? '#502329' : '#212d40', paint = red ? '#ac3224' : '#275783', light = red ? '#ed5932' : '#6099c0';
+  const rim = red ? '#d89a40' : '#b7b8af', edge = red ? '#ffe197' : '#f5ede1';
+  landCast(E, x, y, w, h, k);
+  for (let i = -ry; i < y - cy; i++) {
+    const r = Math.max(2, Math.round(rx * Math.sqrt(1 - (i / ry) ** 2)));
+    R(cx - r, cy + i, 2 * r, 1, ink);
+    if (r > 2) R(cx - r + 1, cy + i, 2 * r - 2, 1, i === -ry + 1 ? landWhite(E, edge) : rim);
+    if (r > 3 && i > 2 - ry) R(cx - r + 2, cy + i, 2 * r - 4, 1, paint);
+    if (r > 5 && i < -1) R(cx - r + 2, cy + i, 2, 1, light);
+  }
+  for (const d of [-1, 1]) {
+    for (let i = 3; i < rx - 3; i++) R(cx + d * i, cy + 1 - (i >> 1), 1, 2, rim);
+    R(cx + d * (rx - 3), cy, 1, 1, edge); R(cx + d * 3, cy - ry + 2, 1, 1, ink);
+  }
+  const r = k > 0.9 ? 4 : 3;
+  landBlob(R, cx, cy, r + 1, r + 1, ink); landBlob(R, cx, cy, r, r, rim);
+  R(cx - 2, cy - 2, 2, 2, edge); R(cx, cy + 1, 2, 1, '#86562e');
+}
+// The split axle points back along the track.
+function battleWheel(E, grass, light) {
+  const { R } = E, oak = '#744025', ink = '#382c24';
+  landCast(E, 478, 162, 32, 12, 1);
+  R(464, 160, 24, 3, ink); R(467, 159, 20, 2, oak); R(465, 159, 16, 1, '#ca8f4a');
+  for (let i = 0; i <= 6; i++) {
+    const a = i * Math.PI / 6 + 0.07, x = Math.round(494 + Math.cos(a) * 17), y = Math.round(160 - Math.sin(a) * 17);
+    landLimb(R, 494, 160, x, y, 3, 2, ink, 0, 0); landLimb(R, 494, 159, x, y - 1, 2, 1, '#b0733b', 0, 0);
+  }
+  R(490, 140, 8, 2, ink);
+  for (let dy = -19; dy <= 5; dy++) for (const d of [-1, 1]) {
+    const span = (r, c) => {
+      if (dy < -r) return;
+      const w = Math.round(Math.sqrt(r * r - dy * dy)), gap = Math.round(Math.sqrt(Math.max(0, (r - 2) ** 2 - dy * dy)));
+      if (w > gap) R(494 + (d > 0 ? gap : -w), 160 + dy, w - gap, 1, c);
+    };
+    span(20, ink); span(19, dy < -13 ? landWhite(E, '#b59167') : '#986139'); span(17, ink);
+  }
+  for (const x of [477, 484, 501, 509]) R(x, x === 477 || x === 509 ? 151 : 144, 2, 2, '#47372d');
+  landBlob(R, 494, 160, 6, 6, ink); landBlob(R, 494, 159, 5, 5, '#ca8a45');
+  landBlob(R, 495, 160, 4, 4, '#754127'); R(493, 158, 4, 4, ink); R(493, 158, 2, 1, '#b5b3a5');
+  for (let i = 0; i < 14; i++) {
+    const x = 472 + i * 3, y = 161 + i % 4;
+    R(x, y, 3, 4, grass); R(x, y - 2, 1, 4, light);
+  }
+}
+function battleCrow(R, T, x, y, i, startled) {
+  const ink = '#1f1822', wing = '#403e54', d = i % 2 ? -1 : 1;
+  if (startled) {
+    const u = (T * 0.4 + i * 0.25) % 1, flap = Math.sin(T * 14 + i);
+    x += d * Math.round(60 * u); y -= 20 + Math.round(u * 50);
+    R(x - 5, y, 10, 2, ink); R(x + 4 * d - 1, y - 1, 3, 2, ink);
+    for (let q = 0; q < 6; q++) R(x - d * q - 2, y + Math.round(flap * q), 4, 2, q < 3 ? wing : ink);
+    return;
+  }
+  const head = y - (Math.sin(T * 3 + i * 2) > 0.4 ? 4 : 10);
+  R(x - 2, y - 3, 1, 4, ink); R(x + 1, y - 3, 1, 4, ink);
+  R(x - d * 5 - 2, y - 6, 5, 2, ink); R(x - 4, y - 7, 8, 5, ink); R(x - 3, y - 6, 5, 2, wing);
+  R(x + d * 3 - 2, head, 4, 4, ink); R(x + d * 4, head + 1, 1, 1, '#ebe1be'); R(x + d * 6 - 1, head + 2, 3, 1, ink);
+}
+// One of the spears is still carried after dark.
+function battleShade(E, night) {
+  const { R, T } = E, u = T * 0.05 % 2, d = u < 1 ? 1 : -1, fade = landAfter(night, 0.45);
+  const x = 140 + Math.round((u < 1 ? u : 2 - u) * 320), y = 162 + Math.round(Math.sin(T * 0.7) * 2);
+  landFaint(E, 0.13 * fade, () => landBlob(R, x, y - 20, 14, 25, '#69e1ff'));
+  landFaint(E, (0.49 + 0.12 * Math.sin(T * 1.7)) * fade, () => {
+    E.P(x, y, d, { moving: true, walk: T * 3.7, aloft: true, hood: false, staff: 1, skin: '#c5fcff', tunic: '#92dfff', hair: '#84b7da', cloak: '#5d9adb', hand: [5, -23],
+      on: (P, A) => {
+        P(-5, -37, 10, 3, '#8adfff'); A(-5, -35, 10, 1, '#e9ffff'); P(-3, -39, 6, 2, '#b4eaff');
+        P(-6, -42, 9, 3, '#abffff'); P(-7, -41, 2, 6, '#72cedf');
+        P(6, -44, 1, 42, '#bbfaff'); P(5, -46, 3, 5, '#9fdfff'); P(6, -49, 1, 7, '#f4ffff');
+      } });
+  });
+}
 PLACE_SCENES.land_battle = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = battleFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
-  const grass = ['#86b050', '#8ea84a', '#96924a', '#80845c'][SE], grassD = shade(grass, 0.82), grassL = shade(grass, 1.15), wood = '#6b4f2c', grey = '#8a8474', iron = '#c1c7cc', rust = '#8f6a4a', bone = '#e8e2d2', S1 = '#a8a290', SL = '#cfc9b6', S2 = '#b8b2a0', pop = ['#c23b2e', '#d8382a'];
-  const { scn, me, nearTo } = landHere(BATTLEFIELD.name);
+  const grass = ['#88ac50', '#9ba646', '#a18e43', '#80845c'][SE], grassD = shade(grass, 0.77), grassL = shade(grass, 1.18);
+  const wood = '#654328', grey = '#8a8474', iron = '#c1c7cc', bone = '#eee1b9', pop = ['#c92d22', '#ed4224'];
+  const { scn, nearTo } = landHere(BATTLEFIELD.name);
   // what the place remembers while it is looked at: a day's gleaning just begun (gleanT)
   if (scn) { if (scn.usedWas === false && f.used) { scn.gleanT = T; scn.gleanEnd = undefined; } if (scn.gleanT !== undefined && scn.gleanEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.gleanT > 9) scn.gleanEnd = T + 12; } }
   if (scn) scn.usedWas = !!f.used;
   const gleaning = !!scn && scn.gleanT !== undefined && (scn.gleanEnd === undefined || T < scn.gleanEnd), lit = night > 0.45, day = night < 0.55;
-  // ---- the meadows ----
-  R(0, 122, 590, 68, grass);
-  for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.015) * 3); R(x, 122 + h - 3, 4, 5, grassL); }
-  for (let i = 0; i < 60; i++) { const gx = (i * 197 + 5) % 586, gy = 130 + Math.round(wildHash(i, 9, 34) * 33), sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 3, 1, 4, grassD); R(gx + 2 + sw, gy - 5, 1, 6, grassL); }
+  const sun = sceneSun, snow = E.snow, key = [SE, sun, snow > 0.03 ? Math.round(72 * snow) : 0].join('|'), keep = sceneKeeps(ctx);
+  const fields = put => battleFields(put, SE, sun, snow, grass), mound = put => battleMound(put, SE, sun, snow, grass);
+  if (keep) landKept(E, 'battle-fields|' + key, 40, 150, fields);
+  else E.bare(() => fields(R));
   landAir(E, 122, { to: 168 });
   E.wet(122);
-  landSnow(E, 122, 68);
-  // ---- the mound they were all put under, the cairn on it, and a marker ----
-  for (let dy = -38; dy <= 0; dy++) { const w = Math.round(96 * Math.sqrt(1 - (dy * dy) / 1444)); R(300 - w, 128 + dy, w * 2, 1, dy % 3 === 0 ? ['#6a9a44', '#70923f', '#807c3e', '#6c7052'][SE] : ['#74a44c', '#7a9c46', '#8a8644', '#74785a'][SE]); if (dy < -10) R(300 - w + 6, 128 + dy, Math.round(w * 0.8), 1, ['#8aba5c', '#90b056', '#a09a54', '#888c6c'][SE]); R(300 + w - Math.max(1, Math.round(w * 0.3)), 128 + dy, Math.max(1, Math.round(w * 0.3)), 1, ['#557f38', '#5a7834', '#666030', '#565a42'][SE]); }      // (its turf turns with the year, as the meadow's does) R(204, 128, 192, 2, 'rgba(0,0,0,.2)');
-  if (E.snow > 0.03) { ctx.globalAlpha = 0.72 * E.snow; for (let dy = -38; dy <= 0; dy++) { const w = Math.round(96 * Math.sqrt(1 - (dy * dy) / 1444)); R(300 - w, 128 + dy, w * 2, 1, '#eef3f9'); R(300 + w - Math.max(1, Math.round(w * 0.3)), 128 + dy, Math.max(1, Math.round(w * 0.3)), 1, 'rgba(150,170,200,.35)'); } ctx.globalAlpha = 1; }
-  for (let q = 0; q < 9; q++) { const cx = 282 + (q % 5) * 8 - (q > 4 ? -4 : 0), cy = 90 - Math.floor(q / 5) * 7; R(cx, cy, 9, 8, q % 2 ? S1 : S2); R(cx, cy, 9, 1, SL); } R(299, 64, 3, 20, '#5a4326'); R(299, 64, 1, 20, '#7a6040'); R(294, 56, 13, 4, '#b98a34'); R(293, 60, 15, 3, '#d8b060'); R(293, 63, 15, 1, '#8a6a2a'); R(296, 59, 3, 5, '#b98a34'); R(301, 59, 3, 5, '#b98a34'); R(298, 52, 5, 4, '#8a2a20');      // (a stake with a centurion's helmet on it, and its crest)
-  if (SE < 2) for (let q = 0; q < 30; q++) { const a = wildHash(q, 1, 4701) * Math.PI, rr = Math.sqrt(wildHash(q, 2, 4702)); R(Math.round(300 + Math.cos(a) * 90 * rr), Math.round(128 - Math.sin(a) * 34 * rr), 2, 2, q % 3 ? pop[q % 2] : '#f4f4f0'); }
-  // ---- the field: the ground trodden dark, and what lies in it ----
-  // Everything on it is set down by its foot, and so is painted far to near with the people (the list `field`, with `people`
-  // below): the further up the meadow, the smaller and the paler (kAt, hz), and the nearer, the larger and the sharper.
-  landBlob(R, 300, 152, 240, 14, 'rgba(90,70,40,.16)'); landBlob(R, 190, 158, 80, 7, 'rgba(90,70,40,.12)'); landBlob(R, 420, 156, 90, 8, 'rgba(90,70,40,.12)'); landBlob(R, 300, 164, 150, 4, 'rgba(70,50,28,.14)');
-  for (let q = 0; q < 26; q++) { const tx = 110 + Math.round(wildHash(q, 5, 4711) * 380), ty = 140 + Math.round(wildHash(q, 6, 4712) * 26); R(tx, ty, 5, 1, 'rgba(70,52,30,.22)'); R(tx + 1, ty + 1, 3, 1, 'rgba(70,52,30,.14)'); }      // (the ground trodden and cut up: ruts, and the stains of what was spilt)
-  for (const [sx, sy, w] of [[236, 150, 12], [340, 158, 14], [160, 164, 9], [412, 148, 10]]) { R(sx, sy, w, 2, 'rgba(70,24,18,.2)'); R(sx + 2, sy + 2, w - 4, 1, 'rgba(70,24,18,.14)'); }
+  landSnow(E, 122, 46);
+  if (keep) landKept(E, 'battle-mound|' + key, 36, 98, mound);
+  else E.bare(() => mound(R));
+  landFringe(E, 168, grassD, 4);
+  landFoot(E, 168);
+  E.wetOn(168);
+  landSnow(E, 168, 22);
+  if (gleaning) for (const m of Object.values((scn.party || {}).men || {})) {
+    if (!m.pose) continue;
+    const x = Math.round(m.x), y = Math.round(m.y), d = m.d;
+    const dx = x + d * 7;
+    landBlob(R, dx, y - 1, 9, 3, '#543625'); R(dx - 4, y - 2, 8, 2, '#39281e');
+    R(dx - 7, y - 3, 4, 1, '#bf8851'); R(dx + 6, y - 2, 3, 2, '#925f39');
+  }
+  // The iron further up the field is smaller and paler.
   const kAt = y => Math.min(1.15, Math.max(0.55, 0.55 + (y - 128) / 40 * 0.6)), hz = (c, k) => k >= 1 ? c : mixHex(c, '#9fb59a', (1 - k) * 0.6), sz = (v, k) => Math.max(1, Math.round(v * k));
   const field = [];
   // spears, standing where they were stuck (and a few thrown down)
   for (const [sx, sy, l, lean] of [[132, 140, 40, -0.3], [176, 144, 44, 0.25], [222, 138, 50, 0.15], [262, 146, 42, -0.3], [318, 140, 56, 0.1], [352, 146, 46, 0.3], [394, 140, 52, -0.2], [432, 146, 40, 0.3], [466, 142, 48, -0.1], [156, 164, 46, 0.3], [198, 160, 58, -0.2], [246, 166, 40, 0.35], [286, 158, 62, 0.1], [330, 164, 44, -0.35], [372, 160, 54, 0.25], [414, 166, 38, -0.15], [448, 162, 50, 0.3], [128, 158, 36, -0.3]]) field.push([sy + 1, () => {
-    const k = kAt(sy), L = sz(l, k), w = k > 0.8 ? 2 : 1, ir = hz(iron, k), ru = hz(rust, k), gr = hz(grey, k);
+    const k = kAt(sy), L = sz(l, k), w = k > 0.8 ? 2 : 1, dark = hz('#483b32', k), gr = hz('#a7977a', k);
     landCast(E, sx - 1, sy + 1, 2, L * 0.9, k);
-    for (let q = 0; q < L; q++) R(sx + Math.round(q * lean), sy - q, w, 1, q % 7 === 0 ? hz('#6a6458', k) : gr);
-    const tx = sx + Math.round(L * lean), ty = sy - L, hw = k > 0.8 ? 4 : 3, hh = sz(7, k);
-    R(tx - 1, ty - hh, hw, hh, ru); R(tx, ty - hh - 3, 2, 4, ru); R(tx, ty - hh, 1, hh, ir); R(sx - 2, sy, sz(6, k), 2, 'rgba(0,0,0,.2)');
+    for (let q = 0; q < L; q++) {
+      const x = sx + Math.round(q * lean);
+      R(x, sy - q, w, 1, q > L - 6 && q % 2 ? '#ad7142' : dark);
+      if (w === 2 && q < L - 6 && q % 19 !== 4) R(x, sy - q, 1, 1, gr);
+    }
+    const h = sz(12, k);
+    for (let q = 0; q < h; q++) {
+      const x = sx + Math.round((L + q) * lean), y = sy - L - q, r = Math.round(Math.sin(Math.PI * (q / h) ** 0.7) * 2 * k);
+      R(x - r, y, r * 2 + 1, 1, dark);
+      if (r > 0) R(x, y, r, 1, '#a1552f');
+      if (q > 2) R(x - r, y, 1, 1, q === h - 1 ? dark : '#e3c090');
+    }
+    R(sx - 2, sy, sz(6, k), 2, 'rgba(0,0,0,.2)');
   }]);
   // pila thrown down, an arrow or two stuck in the turf, and a few arrows lying together
   for (const [ax, ay] of [[226, 160], [392, 158], [304, 164], [188, 146], [456, 150]]) field.push([ay, () => { const k = kAt(ay); R(ax, ay - sz(10, k), 1, sz(10, k), hz(grey, k)); R(ax - 1, ay - sz(12, k), 3, sz(3, k), hz(bone, k)); }, { open: true }]);
   for (const [px, py, d] of [[246, 170, 1], [388, 168, -1]]) field.push([py, () => { const k = kAt(py); landLimb(R, px, py, px + d * sz(26, k), py - sz(5, k), 1, 1, hz(grey, k), 0, 0); R(px + d * sz(26, k) - 1, py - sz(5, k) - 1, 3, 2, hz(iron, k)); landLimb(R, px + 2, py + 2, px + d * 20, py - 2, 1, 1, hz('#5a4326', k), 0, 0); }, { open: true }]);
   // shields, half in the ground (the far ones smaller); a helmet; bones
-  for (const [sx, sy, c0, c1, c2, boss] of [[182, 166, '#8a2a20', '#a83a2c', '#6a1c16', '#c9a21e'], [352, 164, '#2f5a8a', '#4a7aaa', '#1f3a5a', '#c9c2ae'], [240, 144, '#8a2a20', '#a83a2c', '#6a1c16', '#c9a21e'], [404, 142, '#2f5a8a', '#4a7aaa', '#1f3a5a', '#c9c2ae']]) field.push([sy, () => {
-    const k = kAt(sy), w = sz(22, k), h = sz(16, k), x0 = sx, y0 = sy - h; landCast(E, x0, sy, w, h, k);
-    R(x0, y0, w, h, hz(c0, k)); R(x0, y0, w, sz(2, k), hz(c1, k)); R(x0 + w - sz(4, k), y0 + 2, sz(4, k), h - 2, hz(c2, k)); R(x0 + 2, y0 + sz(5, k), w - 4, 1, hz(c2, k));
-    landBlob(R, x0 + Math.round(w / 2) - 1, y0 + Math.round(h / 2) - 1, sz(4, k), sz(4, k), hz(boss, k)); R(x0 - 2, sy - 2, w + 4, sz(3, k), hz(grassD, k));
+  for (const [x, y, red] of [[182, 166, true], [352, 164, false], [240, 144, true], [404, 142, false]]) field.push([y, () => {
+    const k = kAt(y), w = sz(22, k);
+    battleShield(E, x, y, w, sz(16, k), red, k);
+    R(x - 2, y - 2, w + 4, sz(3, k), landWhite(E, hz(grassD, k)));
+    for (let i = 0; i < w; i += 3) R(x + i, y - 3 - i % 5, 1, 2 + i % 5, landWhite(E, i % 2 ? grassD : grassL));
   }]);
-  field.push([163, () => { const k = kAt(163); landCast(E, 260, 163, 16, 8, k); R(262, 156, 12, 8, '#b98a34'); R(262, 156, 12, 2, '#d8b060'); R(260, 162, 16, 2, '#8a6a2a'); R(266, 152, 4, 4, '#b98a34'); R(264, 160, 3, 2, '#2a1c14'); }, { open: true }]);      // (a helmet, stepped over, like the skull)
-  field.push([158, () => { const k = kAt(158); landCast(E, 118, 158, 12, 7, k); R(118, 152, 12, 6, '#8f6a4a'); R(118, 152, 12, 1, '#b08a60'); R(120, 154, 3, 3, '#2a1c14'); R(126, 150, 3, 3, '#8f6a4a'); }, { open: true }]);      // (a second helmet, dented, further up the field)
-  for (const [bx, by, bw] of [[218, 163, 12], [296, 166, 9], [404, 162, 14], [166, 166, 8], [436, 166, 10], [150, 148, 8], [346, 142, 9], [480, 154, 8]]) field.push([by, () => { const k = kAt(by), b = hz(bone, k), w2 = sz(bw, k); R(bx, by, w2, 2, b); R(bx - 1, by - 1, 3, sz(4, k), b); R(bx + w2 - 2, by - 1, 3, sz(4, k), b); }, { open: true }]);      // (the bones lie in the grass, and are stepped over)
-  field.push([166, () => { landBlob(R, 322, 163, 5, 4, bone); R(319, 162, 2, 2, '#2a1c14'); R(323, 162, 2, 2, '#2a1c14'); R(320, 166, 5, 1, '#c8c0a8'); }, { open: true }]);      // a skull
-  field.push([150, () => { const k = kAt(150); for (let q = -3; q <= 3; q++) { const h = sz(5 - Math.abs(q) * 0.6, k); R(272 + q * 3, 149 - h, 1, h, hz(bone, k)); } R(270, 149, 20, 1, hz(bone, k)); }, { open: true }]);      // ribs, standing out of the grass
+  for (const [x, y, r] of [[268, 163, 8], [124, 158, 6]]) field.push([y, () => {
+    landCast(E, x - r, y, 2 * r, r, kAt(y));
+    landBlob(R, x, y - 3, r, r, '#5b3723'); landBlob(R, x - 1, y - 4, r - 1, r - 1, r > 6 ? '#bb7934' : '#946143');
+    R(x - r, y - 6, r * 2, 2, '#714021'); R(x - r, y - 6, r + 3, 1, landWhite(E, '#fcd678'));
+    R(x - r + 2, y - 4, 4, 3, '#38241c'); R(x - r + 6, y - 4, 2, 4, '#d99b47'); R(x - r, y, r * 2, 5, landWhite(E, grassD));
+  }, { open: true }]);
+  for (const [x, y, n] of [[218, 163, 12], [296, 166, 9], [404, 162, 14], [166, 166, 8], [436, 166, 10], [150, 148, 8], [346, 142, 9], [480, 154, 8]]) field.push([y, () => {
+    const k = kAt(y), b = hz(bone, k), w = sz(n, k);
+    for (let q = 0; q < w; q++) {
+      const dy = y - Math.round(q * 3 / w);
+      R(x + q, dy, 1, 2, '#816343'); R(x + q, dy, 1, 1, b);
+    }
+    for (const [a, h] of [[x, y], [x + w, y - 3]]) { R(a - 1, h - 2, 3, 4, '#bb9f74'); R(a - 1, h - 2, 2, 2, b); R(a, h, 2, 2, b); }
+  }, { open: true }]);
+  field.push([166, () => {
+    landBlob(R, 322, 161, 6, 6, '#927351'); landBlob(R, 321, 160, 5, 5, bone);
+    R(319, 163, 6, 4, bone); R(317, 160, 3, 3, '#392820'); R(322, 160, 3, 3, '#392820'); R(321, 163, 1, 2, '#513322');
+    for (const x of [320, 322, 324]) R(x, 165, 1, 2, '#997959');
+  }, { open: true }]);
+  field.push([150, () => {
+    for (let q = -3; q <= 3; q++) {
+      const h = 7 - Math.abs(q), x = 272 + q * 3;
+      R(x, 149 - h, 1, h, bone); R(x + 1, 148 - h, 2, 1, '#ccab7d'); R(x, 149, 3, 1, '#b79360');
+    }
+  }, { open: true }]);
   field.push([168, () => { R(204, 166, 20, 2, '#8a2a20'); R(206, 164, 8, 2, '#a83a2c'); R(214, 168, 6, 1, '#6a1c16'); }, { open: true }]);      // a rag of red cloth
-  // a standard, what is left of it
-  field.push([165, () => { const px = 84, wv = Math.round(Math.sin(T * 2.2) * (1 + gust * 3)); R(px - 3, 164, 10, 2, 'rgba(0,0,0,.2)'); for (let q = 0; q < 100; q++) R(px + Math.round(q * 0.06), 164 - q, 2, 1, '#5a4326'); R(px + 5, 60, 4, 5, '#b98a34'); R(px + 6, 57, 2, 3, '#d8b060'); for (let r = 0; r < 14; r++) { const tw = 22 + wv - (r > 9 ? (r - 9) * 3 : 0) - (r % 5 === 3 ? 2 : 0); R(px + 8, 68 + r, tw, 1, r < 2 ? '#a83a2c' : '#8a2a20'); } for (let r = 0; r < 8; r++) R(px + 8, 82 + r, Math.max(2, 14 + wv - r * 2 + (r % 3 === 1 ? 1 : 0)), 1, '#8a2a20'); R(px + 20 + wv, 78, 8, 4, '#6a1c16'); R(px + 8, 90, 6, 6 + wv, '#6a1c16'); R(px + 10, 72, 9, 5, '#c9a21e'); R(px + 12, 74, 5, 1, '#8a2a20'); }]);
-  // a chariot wheel, sunk to the axle: only the upper rim and its spokes stand out of the ground, and the grass grows over the rest
-  field.push([162, () => { const cx = 494, cy = 160; landCast(E, cx - 16, cy + 2, 32, 12, 1);
-    for (let a = 0; a < 64; a++) { const t = a / 64 * Math.PI * 2, rx = Math.round(cx + Math.cos(t) * 18), ry = Math.round(cy + Math.sin(t) * 18); if (ry > cy + 6) continue; R(rx - 1, ry - 1, 3, 3, wood); R(rx, ry - 1, 1, 1, '#8f7a5a'); }
-    for (let q = 0; q < 8; q++) { const a = q * Math.PI / 4 + 0.2, sy = Math.sin(a); if (sy > 0.4) continue; landLimb(R, cx, cy, Math.round(cx + Math.cos(a) * 17), Math.round(cy + sy * 17), 2, 2, '#8f7a5a', 0, 0); }
-    landBlob(R, cx, cy, 4, 4, '#3a2a1c'); R(cx - 30, cy, 12, 3, wood); for (let q = 0; q < 14; q++) { const gx = cx - 22 + q * 3; R(gx, cy + 4 + (q % 3), 1, 4, q % 2 ? grassD : grassL); } }, { deep: 3 }]);
-  // poppies
-  if (SE !== 3) for (let i = 0; i < 90; i++) { const fx = 100 + Math.round(wildHash(i, 3, 4703) * 400), fy = 134 + Math.round(wildHash(i, 4, 4704) * 32), sw = Math.round(Math.sin(T * 1.5 + i) * (0.5 + gust * 2)); field.push([fy + 4, () => { const k = kAt(fy); R(fx, fy, 1, sz(4, k), '#5a8a46'); R(fx - 1 + sw, fy - sz(3, k), sz(3, k), sz(3, k), hz(pop[i % 2], k)); if (k > 0.8) R(fx + sw, fy - 2, 1, 1, '#2a1c14'); }, { open: true }]); }
-  // crows: at it, till a man comes near
-  if (day) [[236, 150], [330, 146], [418, 154], [180, 142]].forEach(([cx, cy], i) => { if (gleaning || nearTo(cx, 178, 54)) { field.push([cy + 30, () => { const u = (T * 0.4 + i * 0.25) % 1; R(cx + u * 60, cy - 20 - u * 50, 5, 1, '#1c1310'); R(cx + 2 + u * 60, cy - 21 - u * 50 + (Math.sin(T * 14 + i) > 0 ? 1 : -1), 2, 1, '#1c1310'); }, { open: true }]); return; } const peck = (Math.sin(T * 3 + i * 2) > 0.4) ? 2 : 0; field.push([cy, () => { R(cx, cy - 5, 7, 4, '#1c1310'); R(cx + 6, cy - 7 + peck, 3, 3, '#1c1310'); R(cx + 9, cy - 6 + peck, 2, 1, '#5a5048'); R(cx - 2, cy - 4, 3, 1, '#1c1310'); }, { open: true }]); });
-  // ---- the furrows ----
-  R(0, 168, 590, 22, '#7a6240'); landFringe(E, 168, grassD, 4); for (let r = 0; r < 5; r++) { R(0, 171 + r * 4, 590, 2, r % 2 ? '#6a5436' : '#8a7048'); R(0, 171 + r * 4, 590, 1, '#94784e'); } for (let i = 0; i < 40; i++) R((i * 97 + 13) % 588, 172 + Math.round(wildHash(i, 8, 16) * 15), 2, 1, i % 4 === 0 ? iron : '#5a4630');
-  landFoot(E, 168);
-  E.wetOn(168);
-  if (E.snow > 0.03) { landSnow(E, 168, 22); ctx.globalAlpha = 0.72 * E.snow; ctx.globalAlpha = 1; }
-  // ---- whoever is here ----
+  field.push([165, () => battleStandard(E, gust)]);
+  field.push([162, () => battleWheel(E, landWhite(E, grassD), landWhite(E, grassL)), { deep: 3 }]);
+  if (SE !== 3) for (let i = 0; i < 82; i++) {
+    const x = 74 + Math.round(wildHash(i, 3, 4703) * 451), y = 135 + Math.round(wildHash(i, 4, 4704) * 32);
+    const sw = Math.round(Math.sin(T * 1.5 + i) * (0.65 + gust * 2));
+    field.push([y, () => {
+      const h = 4 + i % 5;
+      R(x, y - h, 1, h, '#405c2a'); R(x + sw, y - h - 2, 1, 4, '#577a33'); R(x + 1, y - 3, 2, 1, grassL);
+      R(x + sw - 1, y - h - 2, 3, 2, pop[i % 2]);
+      if (y > 148) { R(x + sw - 2, y - h - 3, 2, 2, '#ff6732'); R(x + sw, y - h - 2, 1, 1, '#52201a'); }
+    }, { open: true }]);
+  }
+  if (day) [[236, 150], [330, 146], [418, 154], [180, 142]].forEach(([x, y], i) => {
+    const up = gleaning || nearTo(x, 178, 54);
+    field.push([up ? y + 30 : y, () => battleCrow(R, T, x, y, i, up), { open: true }]);
+  });
   const people = [];
-  // after dark, somebody who is not there by day
-  if (lit) people.push([160, () => { const u = (T * 0.05) % 2, k = u < 1 ? u : 2 - u, gx = Math.round(140 + k * 320), gy = 162 + Math.round(Math.sin(T * 0.7) * 2); ctx.globalAlpha = (0.22 + 0.14 * Math.sin(T * 1.7)) * landAfter(night, 0.45); R(gx - 2, gy - 36, 6, 6, '#dfeaff'); R(gx - 4, gy - 30, 10, 16, '#cfe0ff'); R(gx - 3, gy - 14, 8, 8, '#b8ccf0'); R(gx - 2, gy - 6, 5, 6, '#a8bce0'); R(gx + 6, gy - 44, 1, 40, '#cfe0ff'); ctx.globalAlpha = 1; }]);
+  if (lit) people.push([160, () => battleShade(E, night), { open: true }]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => landBand(E, [[530, 177], [552, 185], [574, 177]])]);
     else people.push([179, () => { E.P(556, 179, -1, townsman(2)); R(564, 173, 12, 5, '#e8e2d2'); R(564, 173, 12, 1, '#f8f4ea'); }]);      // somebody with a thing to be buried here
   }
   people.push(...landParty(E, { from: 0, mule: [22, 182], lanista: [70, 182],
     pose: (x, y, d, look) => { const u = (T * 0.22 + x * 0.013) % 1, found = u > 0.78, pk = !found && Math.sin(T * 3 + x) > 0;
-      E.P(x, y, d, Object.assign(found ? { hand: [5, -35], face: 'up', on: (P, A) => { P(5, -39, 4, 4, rust); A(6, -39, 1, 1, '#ffffff'); } } : landStick(pk, wood), look));      // (something held up to the light; or the furrow turned with a stick)
-      if (pk) R(x + (d > 0 ? 8 : -10), y - 3, 2, 2, '#94784e'); },
+      E.P(x, y, d, Object.assign(found ? { hand: [5, -35], face: 'up', on: (P, A) => {
+        P(5, -40, 5, 1, '#ffc964'); P(5, -39, 1, 3, '#b2823c'); P(9, -39, 1, 3, '#cd8637');
+        P(5, -36, 5, 1, '#dca03e'); A(6, -40, 2, 1, '#fff9d2');
+      } } : landStick(pk, wood), look));
+      if (pk) R(x + d * 9, y - 3, 2, 2, 'rgba(205,146,76,.86)'); },
     at: [[52, 181], [36, 187], [20, 181], [6, 188], [60, 189], [28, 175], [44, 174], [12, 176]], rest: null }));
   E.byDepth(people.concat(field));
   landShown(E, BATTLEFIELD.name, f);
