@@ -1026,24 +1026,201 @@ roomAdd('room_cave_0', 'cave', { indoor: true, doors: [[168, 150, 36], [330, 150
   E.shaft([[18, 52], [32, 60], [119, 178], [63, 178]]);
   E.shaft([[36, 63], [43, 68], [143, 172], [124, 172]]);
 });
-// A chamber where water drips into a black pool.
+// Water has laid down pale curtains of stone on the walls of the chamber. The two long teeth
+// that still drip hang clear of the signs over the middle passage.
+const POOL_STONE = ['#182129', '#24353e', '#344d56', '#50696c', '#748c88', '#9eb5a9', '#d2dac0'];
+const POOL_RUNS = [[67, 81, 39], [179, 99, 43], [225, 89, 31], [382, 95, 38], [452, 65, 35], [530, 84, 54]];
+const poolRunX = (x, j) => x + Math.round(Math.sin(j / 9 + x) * 2);
+const POOL_TEETH = [[268, 73, 0], [333, 62, 2.6]];
+const poolRoof = x => Math.round(28 + Math.sin(x / 90) * 12 + Math.sin(x / 31) * 6);
+function poolTooth(R, x, tip, w, light) {
+  const top = poolRoof(x) - 3, h = tip - top, P = POOL_STONE;
+  for (let k = 0; k < h; k++) {
+    const u = 1 - k / h, r = Math.floor(w * u ** 1.7), a = x - r + Math.round(u * Math.sin(k * 0.33));
+    const y = top + k, lit = k < 4 ? 1 : light, lip = Math.round((r + 1) * 0.48);
+    R(a - 1, y, 2 * r + 3, 1, P[0]); R(a, y, r + 1, 1, P[lit]);
+    if (r) R(a + r + 1, y, r, 1, P[1]);
+    if (lip) R(a + (r >> 1), y, lip, 1, P[lit + 1]);
+    if (r > 3 && k % 12 < 8) R(a + r + 1, y, 1, 1, P[lit]);
+  }
+  R(x, tip - 2, 1, 2, P[light + 2]);
+}
+// A thin film clings to the wall below a seam. Ridges show through it in broken lines.
+function poolWall(R) {
+  const P = POOL_STONE, H = (x, j) => wildHash(x, j, 927);
+  for (const [x, y, w, h] of [[4, 55, 57, 86], [86, 50, 46, 32], [172, 62, 80, 85], [233, 29, 59, 65],
+    [318, 51, 49, 50], [375, 15, 84, 122], [463, 25, 42, 54], [519, 51, 68, 95]]) {
+    for (let i = 0; i < w; i += 2) {
+      const a = x + i, b = y + Math.round(4 * Math.sin(a / 18) - i * 0.15 + 3 * H(a >> 3, y));
+      const flow = roomWave(i, x, 11, 7, 929), n = Math.min(149 - b, Math.round(h * (0.14 + 0.86 * flow)));
+      R(a, b, 2, n, flow > 0.6 ? 'rgba(17,37,47,.58)' : 'rgba(23,43,54,.36)');
+      R(a, b - 1, 2, 2, P[0]); R(a, b - 2, 2, 1, P[flow > 0.5 ? 4 : 2]);
+      if (H(a, 4) > 0.82) {
+        for (let j = 2; j < n; j += 5) {
+          const l = a + Math.round(2 * Math.sin((j + a) / 11));
+          R(l, b + j, 1, 5, P[2]); R(l, b + j, 1, 1 + Math.floor(H(a, j) * 2), P[H(a, j + 8) > 0.91 ? 5 : 3]);
+        }
+      }
+    }
+  }
+  // Broad shelves of the wall catch the water. There is a dark hollow below each lip.
+  for (const [x, y, w, slope] of [[0, 62, 69, 0.15], [60, 82, 89, -0.13], [149, 53, 80, 0.16], [155, 104, 91, -0.22], [205, 126, 48, 0.02], [228, 72, 73, -0.12], [287, 63, 67, -0.27], [351, 98, 72, -0.12], [390, 115, 68, 0.21], [436, 64, 79, -0.19], [509, 87, 81, -0.22], [526, 133, 63, -0.16]]) {
+    for (let i = 0; i < w; i += 2) {
+      const a = x + i, b = y + Math.round(slope * i + 4 * roomWave(a, y, 10, 3, 930) - 2);
+      const n = Math.round(Math.sin(Math.PI * i / w) * (4 + H(a >> 3, y) * 8));
+      R(a, b, 2, n + 1, P[0]);
+      if (n < 2) continue;
+      R(a, b - Math.floor(n / 2), 2, n, P[1]); R(a, b - 2, 2, 2, P[3]);
+      R(a, b - 3, 2, 1, H(a >> 2, y) > 0.7 ? P[5] : P[2]);
+      if (n > 6) R(a, b - 1, 2, 2 + n % 3, P[2]);
+    }
+  }
+  // A dark stain under the lip, with a thread of water down its length.
+  for (const [x, y, n] of POOL_RUNS) {
+    for (let j = 0; j < n; j++) {
+      const a = poolRunX(x, j);
+      R(a - 2, y + j, 6, 1, 'rgba(13,29,43,.33)'); R(a, y + j, 1, 1, P[j % 9 < 4 ? 3 : 2]);
+      if (H(j, x) > 0.84) R(a, y + j, 1, 1, P[4]);
+    }
+  }
+  // The largest pillar has grown out of stepped basins. The water finds its way down one side.
+  for (const [x, top, w] of [[28, 61, 5], [195, 94, 7], [409, 94, 7], [396, poolRoof(396) - 3, 12], [556, 77, 6]]) {
+    roomFlow(R, x, top, 151, w, P, 924 + x);
+    for (let j = 0; j < w + 5; j++) {
+      const a = x - w - 4 + j * 2, n = 2 + Math.floor(H(a, 11) * 10);
+      R(a, top - 2, 2, n, P[j < w / 2 ? 3 : 2]); R(a, top - 3 - j % 2, 2, 2, P[j > w ? 2 : 3]);
+    }
+    const steps = 2 + x % 4;
+    for (let j = steps; j > 0; j--) {
+      const y = 150 - 3 * j, half = w + 3 + (steps - j) * 3;
+      for (let k = -half; k < half; k += 2) {
+        const a = x + k, b = Math.round(y + Math.cos(k / half * 1.8) * 1.5 - H(k >> 2, x));
+        R(a, b, 2, 3, P[2]); R(a, b, 2, 1, P[k > 0 ? 3 : 4]);
+        if (H(a, y) > 0.72) R(a, b, 1, 2, P[4]);
+      }
+    }
+  }
+  for (const [start, n, length] of [[4, 5, 33], [61, 5, 22], [142, 6, 25], [186, 9, 41], [247, 4, 25], [280, 4, 24], [315, 2, 16], [344, 5, 30], [379, 7, 50], [448, 4, 28], [520, 8, 42], [574, 2, 21]]) {
+    for (let i = 0; i < n; i++) {
+      const a = start + i * 7 + Math.floor(H(start, i) * 4), h = 5 + Math.floor(H(a, 42) ** 2 * length);
+      poolTooth(R, a, poolRoof(a) + h, 2 + Math.floor(H(a, 43) * 7), i % 3 ? 2 : 3);
+    }
+  }
+  for (const [x, tip] of POOL_TEETH) {
+    poolTooth(R, x - 5, tip - 12, 9, 3); poolTooth(R, x, tip, 12, 4);
+  }
+  for (const [x, h] of [[15, 9], [61, 17], [184, 11], [219, 21], [372, 23], [432, 9], [538, 13], [581, 18]]) {
+    for (let i = 0; i < h; i++) {
+      const w = 1 + Math.floor(i * i / (h * 2.5)), a = x - w + Math.round(Math.sin(i / 4)), b = 150 - h + i;
+      R(a, b, w * 2, 1, P[1]); R(a, b, w, 1, P[3]); R(a + (w >> 1), b, 1, 1, P[i < 3 ? 5 : 4]);
+    }
+  }
+}
+// From the far side to the near one, the first wet and the first dry dot of each row of water.
+// The same edge is used by the picture, the reflection and the rings.
+const POOL_ROWS = [[285, 314], [275, 330], [261, 334], [258, 346], [249, 351], [246, 350], [243, 358], [238, 362], [238, 360],
+  [241, 361], [246, 355], [245, 349], [251, 348], [259, 342], [269, 331], [277, 322], [294, 315]];
+function poolBasin(R, inlet) {
+  const P = POOL_STONE, rock = P.slice(1, 6).reverse();
+  // The pale crust breaks off in flakes. The rim stands higher on the near side.
+  for (const x of [204, 232, 358, 396]) {
+    const y = 166 + Math.floor(9 * wildHash(x, 2, 934));
+    landBlob(R, x, y, 24, 3, '#363b3e'); R(x - 16, y, 23, 1, P[3]); R(x - 9, y, 6, 1, P[4]);
+    R(x + 9, y - 1, 8, 1, P[2]); R(x - 12, y + 2, 11, 1, P[2]);
+  }
+  landBlob(R, 302, 171, 79, 12, '#25282c');
+  landBlob(R, 300, 172, 74, 11, '#1a232b');
+  for (let x = 219; x < 381; x += 3) {
+    const t = (x - 300) / 81, y = 170 + Math.round(Math.sqrt(1 - t * t) * 12 + 2 * wildHash(x, 4, 932));
+    R(x, y - 3, 3, 3, P[2]); R(x, y - 1, 3, 1, P[1]);
+    if (wildHash(x, 3, 932) > 0.4) R(x, y - 3, 3, 1, P[4]);
+  }
+  for (let j = 0; j < POOL_ROWS.length; j++) {
+    const [a, b] = POOL_ROWS[j], y = 161 + j, w = b - a;
+    R(a - 7, y + 2, w + 16, 3, P[1]); R(a - 5, y + 2, w + 11, 2, P[2]);
+  }
+  POOL_ROWS.forEach(([a, b], j) => {
+    const y = 161 + j;
+    R(a - 5, y - 1, b - a + 9, 3, P[3]); R(a - 2, y - 2, b - a + 4, 1, P[4]);
+    if (j < 7) R(a - 3, y - 2, 4, 1, P[5]);
+    if (j > 9) R(b + 1, y + 1, 3, 1, P[5]);
+  });
+  for (const [x, y, w, h] of [[229, 171, 12, 5], [241, 164, 17, 5], [254, 162, 9, 3], [346, 163, 14, 5], [365, 169, 14, 6], [374, 172, 9, 3], [347, 178, 12, 4], [267, 179, 10, 3]]) {
+    landRock(R, x, y, w, h, rock, x + 927, 1);
+  }
+  for (let j = 0; j < 58; j++) {
+    const x = 220 + Math.floor(wildHash(j, 1, 928) * 163), y = (j % 2 ? 177 : 157) + j % 5;
+    R(x, y, 1 + j % 4, 1, P[1 + j % 4]);
+    if (j % 4 === 0) R(x, y - 1, 2, 1, P[5]);
+  }
+  if (inlet) {
+    R(296, 157, 8, 5, P[1]); R(297, 157, 6, 4, P[3]); R(298, 158, 1, 3, P[5]);
+  }
+  POOL_ROWS.forEach(([a, b], j) => {
+    const y = 161 + j, w = b - a;
+    R(a, y, w, 1, '#233a42');
+    R(a + 2, y, w - 5, 1, j < 2 ? '#192b33' : j > 14 ? '#102931' : '#0c1921');
+    if (j >= 2 && j < 15) R(a + 5, y, w - 12, 1, j >= 5 && j <= 12 ? '#060b12' : '#09121b');
+    if (j > 8) {
+      R(a - 2, y, 2, 1, P[5]); R(b, y, 3, 1, P[4]);
+      if (j % 3) R(b + 2, y + 2, 5, 1, P[2]);
+    }
+  });
+  // Fragments of the pale stone seen upside down in the black.
+  for (const [x, y, w] of [[263, 164, 16], [267, 165, 4], [267, 167, 3], [269, 170, 1], [326, 164, 9], [332, 166, 4], [333, 168, 2], [341, 170, 11], [349, 169, 7], [248, 169, 8], [256, 172, 6], [307, 174, 15], [304, 175, 4]]) {
+    R(x, y, w, 1, '#1d3541');
+    if (w > 6) R(x + 2, y, w >> 2, 1, P[3]);
+  }
+  R(287, 176, 22, 1, P[3]); R(293, 176, 8, 1, P[5]); R(314, 176, 6, 1, P[4]);
+}
+// A bead swells and pulls away, gathers speed, then throws up a little crown. The two
+// falls are out of step, with time for the surface to go still between them.
+function poolDrop(E, x, tip, delay) {
+  const { R, T } = E, t = (T + 6 - delay) % 6, y = 169, pale = '#dcf9f5';
+  R(x, tip, 1, 1, '#a9dadb');
+  if (t < 1.3) {
+    const size = Math.floor(t * 3);
+    R(x, tip, 1, size + 1, pale);
+    if (size > 1) R(x - 1, tip + size - 1, 1, 2, '#81aabb');
+    return;
+  }
+  if (t < 2) {
+    const u = (t - 1.3) / 0.7, b = tip + 3 + Math.round((y - tip - 3) * u * u);
+    R(x, b - 1 - Math.round(u * 3), 1, 2 + Math.round(u * 3), '#80adbf');
+    R(x - 1, b - 1, 1, 2, '#a9d5e0'); R(x, b - 1, 1, 2, pale);
+    return;
+  }
+  const age = t - 2;
+  if (age >= 1.96) return;
+  if (age < 0.32) {
+    const u = age / 0.32, splash = Math.round(16 * u * (1 - u)), w = 1 + Math.round(6 * u);
+    R(x - 1, y - splash, 2, splash + 1, '#9bccde'); R(x, y - splash, 1, 1, pale);
+    for (const d of [-1, 1]) R(x + d * w, y - splash - 1, 1, 1, pale);
+  }
+  const ring = { R(a, b, w, h, col) {
+    const [l, r] = POOL_ROWS[b - 161], start = Math.max(l, a), end = Math.min(r, a + w);
+    if (end > start) R(start, b, end - start, h, col);
+  }, ctx: E.ctx };
+  if (age < 1.8) springRing(ring, x, y, age / 1.8, 32);
+  if (age > 0.16) landFaint(E, 0.54, () => springRing(ring, x, y, (age - 0.16) / 1.8, 22));
+}
 roomAdd('room_cave_1', 'cave', { indoor: true, doors: [[120, 150, 56], [300, 150, 46], [488, 150, 56]], stand: [452, 174], fire: [150, 172], find: [86, 162] }, (E, Q) => {
-  const { R, T } = E, ctx = E.ctx(), roof = x => Math.round(28 + Math.sin(x / 90) * 12 + Math.sin(x / 31) * 6);
-  const stone = ['#333c3e', '#465050', '#5c6662', '#737c74', '#8a9186', '#a1a696', '#babca6'];
-  const pal = roomCaveBack(E, roof, 921, { tint: ['#4a5c66', 0.2], drip: 0.7, more: R => {
-    for (let q = 0; q < 9; q++) { const sx = 20 + Math.floor(wildHash(q, 1, 923) * 550), sy = roof(sx) + 14 + Math.floor(wildHash(q, 2, 923) * 60), len = 14 + Math.floor(wildHash(q, 3, 923) * 40); for (let k = 0; k < len && sy + k < 146; k++) R(sx + (wildHash(q, 4 + (k >> 3), 923) > 0.6 ? 1 : 0), sy + k, 1, 1, 'rgba(160,196,210,' + (0.22 * (1 - k / len)).toFixed(3) + ')'); }      // where it runs down the wall
-    roomFlow(R, 396, roof(396) - 3, 152, 9, stone, 924); } });      // and a pillar of flowstone, pale
-  roomCaveFloor(E, 922, ROOM_FLOOR.map(c => mixHex(c, '#4a5c66', 0.18)));
+  roomCaveBack(E, poolRoof, 921, { tint: ['#354d63', 0.31], drip: 0.7, more: poolWall });
+  roomCaveFloor(E, 922, ROOM_FLOOR.map(c => mixHex(c, '#334758', 0.36)));
   Q.ways();
-  // the pool: black, rimmed with the stone it has laid down, and ringed where the drop falls into it (nobody walks into it)
+  for (const [x, y, n] of POOL_RUNS) {
+    const t = (E.T / 6 + x * 0.37) % 1;
+    if (t > 0.45) continue;
+    const u = t / 0.45, j = Math.floor((n - 2) * u);
+    landFaint(E, Math.sin(u * Math.PI), () => E.R(poolRunX(x, j), y + j, 1, 2, '#bad6db'));
+  }
+  const inlet = Q.V.ways.some(w => w.slot === 1 && w.look === 'wet');
   E.shut(238, 161, 362, 178);
-  E.bare(() => { landBlob(R, 300, 170, 68, 9, stone[1]); landBlob(R, 300, 169, 67, 9, stone[3]); landBlob(R, 300, 169, 64, 8, '#1a2226'); landBlob(R, 300, 169, 62, 7, '#0a0e12'); E.water(238, 162, 124, 14, { round: true, k: 0.5 });
-    R(262, 165, 30, 1, 'rgba(120,150,170,.3)'); R(310, 172, 24, 1, 'rgba(120,150,170,.2)'); R(250, 170, 12, 1, 'rgba(120,150,170,.16)'); });
-  const u = (T % 2.4) / 2.4, tip = roof(300) + 20;
-  for (let k = 0; k < 16; k++) { const w = Math.max(1, Math.round((16 - k) / 4)); R(300 - (w >> 1), roof(300) + 2 + k, w, 1, pal[3]); R(300 - (w >> 1), roof(300) + 2 + k, Math.max(1, w >> 1), 1, pal[5]); }      // what it falls from
-  if (u < 0.45) R(300, Math.round(tip + (u / 0.45) * (167 - tip)), 1, 3, '#b8d0e0');
-  else { const k = (u - 0.45) / 0.55, rw = Math.round(4 + k * 26); ctx.globalAlpha = 0.6 * (1 - k); R(300 - rw, 168, rw * 2, 1, '#9ab8c8'); R(300 - (rw >> 1), 170, rw, 1, '#9ab8c8'); ctx.globalAlpha = 1; }
-  R(300, tip - 2, 1, 2, '#b8d0e0');
+  E.bare(() => {
+    landKept(E, 'pool|' + inlet, 154, 32, R => poolBasin(R, inlet));
+    for (const [x, tip, delay] of POOL_TEETH) poolDrop(E, x, tip, delay);
+    POOL_ROWS.forEach(([a, b], j) => E.water(a, 161 + j, b - a, 1, { k: 0.16 }));
+  });
 });
 // A ledge of rock above a drop, with a cold wind coming up it.
 roomAdd('room_cave_2', 'cave', { indoor: true, doors: [[110, 150, 54], [250, 150, 48], [392, 150, 54]], stand: [300, 168], fire: [150, 172], find: [60, 160] }, (E, Q) => {
