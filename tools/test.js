@@ -22915,6 +22915,51 @@ test('Queen’s chamber: the gold and chest are gone on returning, with the lamp
   tombQueenBier = paint;
 }));
 
+test('Shield hall: the knife takes the gold off every boss and leaves the rest of each shield', () => drawingGame()(function () {
+  const face = (i, stripped) => {
+    const dots = [];
+    tombHallShield((x, y, w, h, c) => {
+      for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) dots[(y + v) * 64 + x + u] = c;
+    }, 32, i, stripped);
+    return dots;
+  };
+  const patterns = new Set();
+  for (let i = 0; i < TOMB_HANG.length; i++) {
+    const on = face(i, false), off = face(i, true);
+    patterns.add(on.join());
+    let diff = 0;
+    for (let j = 0; j < on.length; j++) if (on[j] !== off[j]) {
+      diff++;
+      assert(Math.abs(j % 64 - 32) <= 12 && Math.abs(Math.floor(j / 64) - 68) <= 12, 'the knife crossed the boss');
+    }
+    assert(diff > 90, 'the gold is still on shield ' + i);
+  }
+  assert(patterns.size === 8);
+}));
+
+test('Shield hall: only gold from the shields exposes the grips, and all answers open the same door', () => drawingGame()(function () {
+  newGame(); landmarkCache = {}; wildMap().story = 4; G.tally.wins = 1;
+  G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  const s = wildSites().find(x => x.kind === 'barrow'), cv = document.createElement('canvas');
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  for (const i of [0, 1, 2]) {
+    const p = standAt(s, 7);
+    placeTake(p, s, 0); // The party already has the gold of the queen.
+    prov.scene = { name: ROOM_SCENE, t0: performance.now() - 5000, told: null };
+    const V = roomView();
+    assert(V.key === 'room_tomb_6' && V.phase === 'ask' && !V.stripped && !V.ways.length);
+    const c = { sid: s.id };
+    placeView(c).opts[i].run(c);
+    const W = roomView(), [way, out] = roomSpots(W);
+    assert(W.stripped === (i === 2));
+    assert(W.ways[0].look === 'last' && W.ways[0].to === 8 && way.at.join() === '296,156' && out.id === 'leave');
+    const was = JSON.stringify(G);
+    drawPlace(cv, 3, W.key);
+    assert(JSON.stringify(G) === was);
+    assert(placeLit[W.key].lamps.length === 6 && placeSolid[W.key].every(b => b[2] < 250));
+  }
+}));
+
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
 // every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
 // opening it has.
