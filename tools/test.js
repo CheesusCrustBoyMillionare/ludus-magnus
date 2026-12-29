@@ -23278,6 +23278,65 @@ test('Tomb exits: only the offered way under the pointer lights up and each lead
   ROOM_WAY_PAINT.tomb = paint;
 }));
 
+test('Room occupants: each danger and each find has its own picture, and the answer clears the danger', () => drawingGame()(function () {
+  newGame();
+  const D = ROOMS.room_camp_0, V = { ...roomShown(D.key), live: true, phase: 'ask', node: 'hazard', tier: 4 };
+  const paint = (v, T) => {
+    const dots = [], people = [], note = (...a) => dots.push(a.join(':'));
+    const E = { T, night: .8, R(x, y, w, h, c) {
+      assert(w > 0 && h > 0 && c && x >= 0 && x + w <= 590 && y >= 0 && y + h <= 190, v.detail + ' ' + [x, y, w, h, c]);
+      note(x, y, w, h, c);
+    }, bare: f => f(), animal: note, fire: note, heat: note, flame: note, water: note };
+    roomThings(E, v, D, people);
+    for (const [y, f] of people) { assert(y >= D.walk.top && y <= D.walk.foot); f(); }
+    return dots.join('|');
+  };
+  const dangers = new Set(), finds = new Set();
+  for (const [detail, q] of Object.entries(PLACE_SITS)) if (q.k === 'hazard') {
+    const v = { ...V, kind: q.in, detail }, dots = paint(v, 1);
+    assert(dots.length && !dangers.has(dots), detail); dangers.add(dots);
+    assert(!paint({ ...v, met: true, phase: 'ways' }, 1), detail + ' still bars the way');
+  }
+  assert(dangers.size >= 12);
+  for (const [kind, list] of Object.entries(PLACE_FINDS)) {
+    assert(ROOM_FINDS[kind].length === list.length, kind);
+    for (const detail of list.keys()) {
+      const dots = paint({ ...V, kind, detail, node: 'find', phase: 'ways', met: true }, 1);
+      assert(dots.length && !finds.has(dots), kind + ' ' + detail); finds.add(dots);
+    }
+  }
+  const rest = { ...V, node: 'rest', phase: 'ways' };
+  assert(paint(rest, 1) !== paint(rest, 2) && !paint({ ...rest, live: false }, 1));
+}));
+
+test('Room occupants: a pack leaves room for each head and a rest puts the men round the fire', () => drawingGame()(function () {
+  newGame(); wildMap(); G.tally.wins = 1;
+  while (G.roster.length < 8) G.roster.push(welcome(makeGladiator(40)));
+  const heads = [], E = { animal: (what, x, y, d, o) => heads.push([x, y, o.big]) };
+  for (const D of Object.values(ROOMS).filter(r => r.set === 'cave')) {
+    const v = { ...roomShown(D.key), node: 'heart', foes: beastKinds(5) }, people = [];
+    heads.length = 0; roomThings(E, v, D, people); people.forEach(p => p[1]());
+    assert(heads.length === v.foes.length && heads[0][2] && !heads.slice(1).some(h => h[2]));
+    for (const [i, [x, y]] of heads.entries()) {
+      assert(y >= D.walk.top && y <= D.walk.foot && x >= D.stand[0] - 30 && x <= D.stand[0] + 70);
+      assert(heads.slice(i + 1).every(([a, b]) => Math.abs(x - a) >= 37 || Math.abs(y - b) >= 18), D.key);
+    }
+  }
+  const cv = document.createElement('canvas'), draw = roomMeal, key = 'room_camp_0', D = ROOMS[key];
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  let V = { ...roomShown(key), live: true, kind: 'camp', node: 'rest' }, seen = [];
+  roomView = D.facts = () => V;
+  prov.scene = { name: ROOM_SCENE, t0: performance.now() - 5000, told: null };
+  roomMeal = (R, x, y, d, look, fire, T) => { seen.push([x, y, d]); draw(R, x, y, d, look, fire, T); };
+  for (let i = 0; i < 160; i++) landStep(.05);
+  drawPlace(cv, 4, key);
+  assert(seen.length === 8 && D.walk.rest(V).every(([x, y, d]) => seen.some(([a, b, f]) => Math.abs(a - x) <= 1 && Math.abs(b - y) <= 1 && d === f)));
+  V.node = 'quiet'; seen = [];
+  for (let i = 0; i < 160; i++) landStep(.05);
+  drawPlace(cv, 5, key);
+  assert(!seen.length, 'the men are still at the fire');
+}));
+
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
 // every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
 // opening it has.
@@ -23367,7 +23426,7 @@ test('the province: every room is painted as the column finds it: its openings, 
         for (const [u, weather, season] of QUICK ? [met ? [0.85, 'clear', 3] : [0.3, 'rain', 0]] : [[0.3, 'clear', 0], [0.85, 'clear', 1], [0.3, 'rain', 2], [0.68, 'clear', 3]]) {
           G.day = day0 + season * SEASON; if (G.bounty) G.bounty.until = G.day + 20; yardForce = { weather, u };
           const sc = open(), V = roomView(), tag = `${s.name}, node ${i} (${D[i].k})${met ? ' met' : ''} at ${u}${weather === 'rain' ? ' in rain' : ''}`;
-          assert(V && V.live && V.at === i && ROOMS[V.key] && landScene(ROOM_SCENE) === ROOMS[V.key], tag + ': it has no room');
+          assert(V && V.live && V.at === i && V.detail === D[i].id && ROOMS[V.key] && landScene(ROOM_SCENE) === ROOMS[V.key], tag + ': it has no room');
           paint(tag + ', from the way in', V.key, 2); paint(tag, V.key, 60);
           assert(sc.party && Number.isFinite(sc.party.me.x) && Number.isFinite(sc.party.me.y) && sc.party.me.x > 0, tag + ': the lanista is nowhere');
           sc.hover = roomSpots(V)[0] ? roomSpots(V)[0].id : null; paint(tag + ', pointed at', V.key, 1);
