@@ -22002,7 +22002,7 @@ test('Cave exits: the stone fits on its sheet and the light follows the edge of 
         if (sun === 1) faces.add(dots.join());
         assert(edge.length === h);
         const lit = new Set();
-        caveChosen((a, b, sw, sh) => {
+        roomWayChosen((a, b, sw, sh) => {
           const k = y - b - 1, [l, r] = edge[k];
           assert(sh === 1 && a >= l && a + sw <= r);
           if (a === l) lit.add(k);
@@ -22018,9 +22018,9 @@ test('Cave exits: only the live passage under the pointer lights up and a blocke
   newGame();
   const cv = document.createElement('canvas'), key = 'room_cave_0', D = ROOMS[key];
   cv.width = cv.offsetWidth = 1180; cv.height = 380;
-  const V = { ...roomShown(key), live: true, kind: 'lair', out: 3 }, lit = [], light = caveChosen;
+  const V = { ...roomShown(key), live: true, kind: 'lair', out: 3 }, lit = [], light = roomWayChosen;
   roomView = () => V;
-  caveChosen = (R, x, y, h, at) => { lit.push(x); light(R, x, y, h, at); };
+  roomWayChosen = (R, x, y, h, at) => { lit.push(x); light(R, x, y, h, at); };
   prov.scene = { name: ROOM_SCENE, t0: performance.now() - 5000, told: null };
   for (const n of [3, 1, 2, 0]) {
     V.ways = ROOM_SLOTS[n].map((slot, i) => ({ slot, i, name: 'way', look: ['wet', 'crawl', 'roots'][i] }));
@@ -22033,7 +22033,7 @@ test('Cave exits: only the live passage under the pointer lights up and a blocke
       else assert(lit.length === 1 && lit[0] === D.doors[way.slot][0] && spot.at.join() === [lit[0], 156].join());
     }
   }
-  caveChosen = light;
+  roomWayChosen = light;
 }));
 
 test('Cave exits: only the loose roots and the running water move, and the puddle ends before the party', () => drawingGame()(function () {
@@ -23076,6 +23076,68 @@ test('Burial chamber: the bier and grave goods leave clear ground between the sc
     const blocks = placeSolid[V.key];
     assert(blocks.length === V.foes.length && blocks.every(b => b[0] > fight.at[0]), 'something is in the way');
   }
+}));
+
+test('Camp exits: each trail has its own marks, fits its clearing and reflects only running water', () => drawingGame()(function () {
+  const looks = Object.keys(ROOM_WAY_SIZE.camp), keep = roomWaySheet;
+  roomWaySheet = (E, key, x, y, paint) => keep(E, key, x, y, put => paint((a, b, w, h, c) => {
+    assert(a >= x - 41 && a + w <= x + 41 && b >= y - 74 && b + h <= y, key + ' outside the sheet');
+    put(a, b, w, h, c);
+  }));
+  assert(looks.length === 11);
+  for (const D of Object.values(ROOMS).filter(d => d.set === 'camp')) for (const [x, y, high] of D.doors) {
+    const faces = new Set();
+    for (const look of looks) {
+      const [w, h] = roomWaySize('camp', look, high), edge = campEdge(look, w, h);
+      const frame = T => {
+        const dots = [], pools = [], horses = [];
+        const E = { T, ctx: () => ({}), season: 0, bare: f => f(), water: (...a) => pools.push(a), animal: (...a) => horses.push(a),
+          R(a, b, sw, sh, c) {
+            assert(a >= 0 && a + sw <= 590 && b >= y - 74 && b + sh <= y + 17 && sw > 0 && sh > 0, D.key + ' ' + look + ' ' + [a, b, sw, sh]);
+            dots.push(a, b, sw, sh, c);
+          } };
+        roomCampWay(E, look, x, y, w, h, D);
+        assert(pools.length === (D.key !== 'room_camp_mouth' && ['stream', 'reeds'].includes(look) ? 1 : 0));
+        assert(horses.length === (look === 'horse' ? 1 : 0));
+        for (const [kind, a, b, d] of horses) assert(kind === 'horse' && a >= 25 && a <= 565 && b === y + 3 && d === Math.sign(x - a));
+        return dots.join();
+      };
+      const still = frame(0);
+      faces.add(still);
+      assert((still !== frame(1.3)) === ['reeds', 'stream', 'charcoal'].includes(look), look);
+      const lit = new Set();
+      roomWayChosen((a, b, sw, sh) => {
+        const k = y - b - 1, g = edge(k);
+        assert(k >= 0 && k < h && g > 0 && g <= w / 2 && a >= x - g && a + sw <= x + g && sh === 1);
+        if (a === x - g) lit.add(k);
+      }, x, y, h, edge);
+      assert(lit.size === h);
+    }
+    assert(faces.size === looks.length);
+  }
+  roomWaySheet = keep;
+}));
+
+test('Camp exits: only the live passage under the pointer lights up and a blocked way leaves nothing behind', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'), key = 'room_camp_1', D = ROOMS[key];
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  const V = { ...roomShown(key), live: true, kind: 'camp', out: 3 }, lit = [], light = roomWayChosen;
+  roomView = () => V;
+  roomWayChosen = (R, x, y, h, at) => { lit.push(x); light(R, x, y, h, at); };
+  prov.scene = { name: ROOM_SCENE, t0: performance.now() - 5000, told: null };
+  for (const n of [3, 1, 2, 0]) {
+    V.ways = D.slots[n].map((slot, i) => ({ slot, i, name: 'way', look: ['horse', 'gate', 'hatch'][i] }));
+    V.out = n;
+    for (const live of [true, false]) for (const i of [0, 1, 2, 3]) {
+      V.live = live; prov.scene.hover = 'way' + i; lit.length = 0;
+      drawPlace(cv, 2, key);
+      const way = live && V.ways[i], spot = roomSpots(V).find(s => s.id === 'way' + i);
+      if (!way) assert(!spot && !lit.length);
+      else assert(lit.length === 1 && lit[0] === D.doors[way.slot][0] && spot.at.join() === [lit[0], 156].join());
+    }
+  }
+  roomWayChosen = light;
 }));
 
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
