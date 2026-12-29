@@ -22447,6 +22447,47 @@ test('Roofless hall: the wind stirs the leaves and only in autumn do they fall t
   }
 }));
 
+test('Vaulted cellar: light comes through five gaps in the grating and the jars leave the floor clear', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'), key = 'room_ruin_1', D = ROOMS[key];
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  for (const [u, weather] of [[0.36, 'clear'], [0.84, 'rain'], [0.38, 'snow']]) {
+    yardForce = { u, weather };
+    drawPlace(cv, u * 10, key);
+    const { lamps, fires, shafts } = placeLit[key];
+    assert(D.indoor && !placeSolid[key].length && !lamps.length && !fires.length);
+    assert(shafts.length === 5);
+    for (const [i, [[x, y], [r, top], [b, base], [a, foot]]] of shafts.entries()) {
+      assert(y === top && y < D.walk.top && foot === base && foot > D.walk.foot);
+      assert(x < r && b < x && b - a > r - x);
+      if (i) assert(shafts[i - 1][1][0] < x && shafts[i - 1][2][0] < a);
+    }
+  }
+}));
+
+test('Vaulted cellar: the crossbar breaks the light on the flags, and the moon shines through the same bars', () => drawingGame()(function () {
+  const light = (night, over) => {
+    const bands = [], rays = [];
+    cellarGrate({ night, wx: { over }, bare: f => f(), shaft: a => rays.push(a), R: (x, y, w, h, colour) => {
+      if (y >= 150) bands.push([x, y, w, colour]);
+    } });
+    for (const y of [160, 180]) {
+      const row = bands.filter(b => b[1] === y);
+      assert(row.length === rays.length);
+      rays.forEach(([[x, top], [r], [b, foot], [a]], i) => {
+        const v = (y - top) / (foot - top), [start, , w] = row[i];
+        assert(Math.abs(start - (x + v * (a - x))) <= 0.5);
+        assert(Math.abs(start + w - (r + v * (b - r))) <= 1);
+      });
+    }
+    assert(!bands.some(b => b[1] === 170));
+    return bands;
+  };
+  const day = light(0, 0), moon = light(1, 0), cloud = light(0, 0.8);
+  assert(day.length && day.length === moon.length && day.length === cloud.length);
+  assert(day.every(([x, y, w, c], i) => moon[i][0] === x && moon[i][1] === y && moon[i][2] === w && moon[i][3] !== c && cloud[i][3] !== c));
+}));
+
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
 // every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
 // opening it has.

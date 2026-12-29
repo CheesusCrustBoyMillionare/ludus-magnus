@@ -3614,35 +3614,267 @@ function roomWeb(R, x, y, dx, dy) {
   for (const [ux, uy] of [[1, 0.06], [0.86, 0.42], [0.5, 0.82], [0.08, 1]]) for (let k = 2; k < 14; k++) R(Math.round(x + dx * ux * k / 14), Math.round(y + dy * uy * k / 14), 1, 1, 'rgba(226,226,214,.2)');
   for (const r of [0.45, 0.75]) for (let k = 0; k <= 8; k++) { const a = k / 8 * Math.PI / 2; R(Math.round(x + dx * Math.cos(a) * r), Math.round(y + dy * Math.sin(a) * r), 1, 1, 'rgba(226,226,214,.16)'); }
 }
-// A vaulted cellar, dry and cold: three bays under their rounds of the vault, the jars that were left, and the day
-// coming down through a grating.
-roomAdd('room_ruin_1', 'ruin', { indoor: true, stone: '#8f8878', light: -1, doors: [[150, 150, 50], [320, 150, 52], [490, 150, 50]], stand: [404, 174], find: [250, 162] }, (E, Q) => {
-  const { R } = E, st = '#8f8878', stL = shade(st, 1.16), stD = shade(st, 0.76), stDD = shade(st, 0.52), iron = '#2a2420', wood = '#5a4028', woodD = '#3a2a1c';
-  const arch = x => { const cx = 98 + Math.min(2, Math.floor(Math.max(0, x) / 197)) * 197, d = (x - cx) / 99; return Math.round(58 - 60 * Math.sqrt(Math.max(0, 1 - d * d))); };      // (each bay's wall goes up into the round of its vault)
-  const W = roomWall(0, 590, 150, arch, 1031, { ch: 10 });
-  landKept(E, 'cellar', 0, 152, R => {
-    R(0, 0, 590, 152, '#17130f');
-    roomMasonry(R, W, { pal: st, sun: -1, green: 26, gone: 1 });
-    for (let x = 0; x < 590; x++) { const y = arch(x), drop = Math.abs(arch(Math.min(589, x + 1)) - y), v = Math.floor(x / 9) % 2; R(x, y - 2, 1, 7 + drop, v ? stL : st); R(x, y - 2, 1, 1, stDD); R(x, y + 4 + drop, 1, 1, stDD); if (x % 9 === 0) R(x, y - 1, 1, 6 + drop, stD); }      // the stones of the three arches
-    for (const px of [0, 197, 394, 590]) { R(px - 7, 52, 14, 100, st); R(px + 4, 52, 3, 100, stL); R(px - 7, 52, 3, 100, stD); for (let y = 62; y < 150; y += 12) R(px - 7, y, 14, 1, stD); R(px - 10, 48, 20, 5, stL); R(px - 10, 52, 20, 1, stDD); R(px - 9, 146, 18, 6, stD); R(px - 9, 146, 18, 1, st); R(px - 4, 0, 8, 48, '#231e19'); R(px + 2, 0, 2, 48, '#2e2822'); }      // the piers they stand on
-    roomWeb(R, 204, 54, 26, 22); roomWeb(R, 387, 54, -24, 20); roomWeb(R, 7, 54, 22, 26);
-    for (const hx of [262, 300]) { R(hx, 0, 1, 26 + (hx % 7), iron); R(hx - 2, 26 + (hx % 7), 3, 1, iron); R(hx - 2, 23 + (hx % 7), 1, 3, iron); }      // hooks, for what hung here
-    // the jars, stood in the sand they were stored in, one of them down; and a great one let into the floor
-    for (let q = 0; q < 6; q++) if (q !== 4) roomJar(R, 32 + q * 15, 150, q % 3 === 2 ? -4 : q % 3 === 1 ? 3 : 0, -1, q % 2 ? '#a4583a' : '#9a5034');
-    R(84, 143, 20, 6, '#9a5034'); R(84, 143, 20, 1, '#c07050'); R(104, 144, 5, 4, '#84442c'); R(80, 145, 4, 3, '#84442c'); R(86, 148, 16, 1, '#6e3824');
-    for (let k = 0; k < 6; k++) R(20 + k * 2, 146 + (k >> 1), 104 - k * 3, 1, k < 2 ? '#c8b88c' : '#b8a880');
-    for (let q = 0; q < 6; q++) R(26 + q * 17, 147, 5, 1, '#d8c89c');
-    for (let dy = -17; dy <= 0; dy++) { const w = Math.round(19 * Math.sqrt(Math.max(0, 1 - (dy * dy) / 400))); R(560 - w, 150 + dy, w * 2, 1, '#8a4a30'); R(560 + w - Math.round(w * 0.36), 150 + dy, Math.round(w * 0.36), 1, '#a4583a'); R(560 - w, 150 + dy, Math.round(w * 0.3), 1, '#6e3824'); }
-    R(548, 130, 24, 3, '#6e3824'); R(548, 130, 24, 1, '#c07050'); R(552, 133, 16, 2, '#17130f'); R(551, 127, 18, 3, wood); R(551, 127, 18, 1, '#7a5a38');
-    // a rack against the wall, with what nobody thought worth taking
-    for (const sx of [208, 244, 280]) { R(sx, 106, 3, 44, woodD); R(sx + 2, 106, 1, 44, wood); }
-    for (const sy of [112, 126, 140]) { R(206, sy, 80, 3, wood); R(206, sy, 80, 1, '#7a5a38'); R(206, sy + 3, 80, 1, 'rgba(0,0,0,.4)'); }
-    R(214, 105, 7, 7, '#8a8272'); R(215, 103, 5, 2, '#8a8272'); R(214, 105, 2, 7, '#6a6458'); R(226, 108, 9, 4, '#6a6458'); R(226, 108, 9, 1, '#8a8272'); R(254, 119, 8, 7, '#a4583a'); R(256, 116, 4, 3, '#a4583a'); R(260, 119, 2, 7, '#c07050'); R(268, 122, 10, 4, '#8a7a5a');
-    R(216, 134, 12, 6, '#6a6458'); R(216, 134, 12, 1, '#8a8272'); R(250, 136, 6, 4, '#b98a34'); R(262, 135, 14, 5, '#5a4a3a'); R(262, 135, 14, 1, '#7a6a52'); roomWeb(R, 284, 113, -18, 12);
-    R(512, 16, 38, 24, stD); R(512, 16, 38, 2, stDD); R(512, 38, 38, 2, stL);      // the opening the grating is in, and its sill sloping down into the room
+// The spring of each vault is level with the capitals. The broad arch in front
+// stands clear of a second ring of stone, further back in the shade.
+function cellarVault(R, cx) {
+  const face = ['#8b7b68', '#9a8a73', '#827360', '#ab9b82', '#998776'];
+  const H = (a, b) => wildHash(a, b, 1032 + cx);
+  for (let x = -98; x <= 98; x++) {
+    const u = cx + x, curve = Math.sqrt(1 - x * x / (99 * 99));
+    const a = Math.round(61 - 59 * curve), b = Math.round(62 - 46 * curve), c = Math.round(63 - 36 * curve);
+    const k = Math.acos(-x / 99) * 19 / Math.PI, i = Math.floor(k);
+    R(u, 0, 1, a, '#15151d');
+    if (a > 6) R(u, a - 6, 1, 4, '#30282a');
+    R(u, a, 1, c - a, '#33292a');
+    R(u, c, 1, 9, 'rgba(16,12,21,.52)'); R(u, c + 9, 1, 6, 'rgba(16,12,21,.23)');
+    R(u, b, 1, c - b, i % 3 ? '#574b44' : '#493d39');
+    R(u, c - 2, 1, 2, '#736050'); R(u, c, 1, 1, '#302827');
+    if (k - i < 0.14) R(u, b, 1, c - b, '#261e20');
+    const w = i === 9 ? 4 : 0, joint = k - i < 0.09, colour = face[Math.floor(H(i, 2) * face.length)];
+    R(u, a, 1, b - a + w, joint ? '#382e28' : w ? '#bf9c70' : colour);
+    R(u, a, 1, 2, joint ? '#241c1a' : '#dbc292');
+    R(u, b - 2 + w, 1, 2, '#59483b'); R(u, b + w, 1, 1, '#261f23');
+    if (k - i >= 0.09 && k - i < 0.16) R(u, a + 1, 1, b - a - 3 + w, '#c6b291');
+    if (b - a > 8 && H(x + 100, 1) < 0.12) R(u, b - 5, 2, 2, '#716250');
+  }
+  // Chips in the face of the stones catch a little of the light.
+  for (let j = 0; j < 34; j++) {
+    const x = cx - 89 + Math.floor(H(j, 3) * 177), y = 61 + Math.floor(H(j, 4) * 78);
+    R(x, y, 2 + j % 4, 1, j % 3 === 0 ? '#85756a' : '#443739');
+    if (j % 4 === 0) R(x + 1, y - 1, 3, 1, '#8b7966');
+  }
+  R(cx - 5, 6, 10, 2, '#88623e'); R(cx - 4, 8, 8, 5, '#a87d50');
+  R(cx - 2, 8, 4, 7, '#73543a'); R(cx - 2, 8, 4, 2, '#edd199');
+}
+
+function cellarPier(R, x) {
+  const stone = ['#806d5c', '#948272', '#857668', '#a18d78'];
+  for (const d of [-1, 1]) {
+    R(x + (d > 0 ? 9 : -27), 65, 18, 85, 'rgba(12,10,20,.34)');
+    R(x + (d > 0 ? 9 : -17), 65, 8, 85, 'rgba(12,10,20,.36)');
+  }
+  R(x - 12, 62, 24, 88, '#312828');
+  for (let i = 0; i < 7; i++) {
+    const y = 66 + 11 * i, a = x - 9;
+    R(a, y, 19, 10, stone[(i + x) % 4]); R(a, y, 4, 10, '#554746');
+    R(a + 5, y, 1, 10, '#6d5b4c'); R(a + 16, y, 3, 10, '#beaa8b');
+    R(a + 7, y + 3, 6, 1, '#756458'); R(a + 10 + i % 4, y + 7, 2, 1, '#beaa8b');
+    if (i % 3 === 0) R(a + 15, y, 4, 2, '#645448');
+  }
+  for (const [y, w, h] of [[53, 17, 5], [58, 14, 4], [62, 12, 3], [141, 12, 4], [145, 15, 5]]) {
+    R(x - w, y, w * 2, h, '#473939'); R(x - w + 3, y, w * 2 - 3, h - 1, '#8b7763');
+    R(x - w + 1, y, 2 * w - 1, 1, '#cbb598'); R(x + w - 5, y, 5, h - 1, '#ad997e');
+  }
+  R(x - 9, 65, 19, 3, '#59483e');
+}
+
+// A pair of empty meat hooks. The alternate links show the edge of the iron.
+function cellarHook(R, x, y, n) {
+  for (let i = 0; i < n; i++) {
+    const a = y + i * 5;
+    if (i % 2) {
+      R(x - 2, a, 5, 7, '#1f191a'); R(x - 1, a + 2, 3, 3, '#584940'); R(x + 2, a + 1, 1, 4, '#967552');
+    } else {
+      R(x - 1, a, 2, 7, '#231c1c'); R(x + 1, a, 1, 5, '#75604e');
+    }
+  }
+  const b = y + 5 * n;
+  R(x - 1, b, 3, 8, '#1a171a'); R(x - 6, b + 7, 7, 3, '#21191a');
+  R(x - 8, b + 2, 3, 6, '#201a1b'); R(x - 7, b, 1, 4, '#917655');
+  R(x - 5, b + 7, 5, 1, '#9a7950'); R(x + 1, b + 2, 1, 4, '#78624b');
+}
+
+// The wine jars narrow to a point and stand in sand. Some still have a pitch
+// seal over the mouth and a mark from the potter below the handles.
+function cellarJar(R, x, y, h, lean, colour, sealed) {
+  const dark = shade(colour, 0.45), mid = shade(colour, 0.73), light = shade(colour, 1.28);
+  const a = x + lean, b = y - h, r = Math.round(h * 0.22);
+  for (const d of [-1, 1]) {
+    const u = a + d * (r - 1);
+    R(Math.min(a, u), b + 5, r, 3, dark); R(u - 1, b + 5, 3, 11, mid);
+    R(Math.min(a, u), b + 5, r, 1, light); R(u + 1, b + 6, 1, 8, colour);
+  }
+  for (let i = 0; i < h; i++) {
+    const v = i / h, cx = x + Math.round(lean * (1 - v));
+    const w = Math.round(v < 0.27 ? 3 : r * (v < 0.46 ? 0.4 + 0.6 * Math.sin((v - 0.27) * 8) : 1 - 0.84 * Math.pow((v - 0.46) / 0.54, 1.65)));
+    R(cx - w, b + i, w * 2, 1, dark);
+    R(cx - Math.floor(w * 0.7), b + i, Math.max(1, Math.floor(w * 1.6)), 1, mid);
+    R(cx - Math.floor(w * 0.3), b + i, w, 1, colour);
+    if (v < 0.7) R(cx + Math.floor(w * 0.45), b + i, 2, 1, light);
+    if (i === 3 || i === 6 || i === Math.round(h * 0.46)) R(cx - w, b + i, w * 2, 1, '#efb16b');
+  }
+  R(a - 5, b, 10, 3, dark); R(a - 4, b, 9, 2, light);
+  R(a - 3, b, 6, 1, '#381d18');
+  if (sealed) { R(a - 3, b - 2, 6, 3, '#472721'); R(a - 2, b - 2, 5, 1, '#bf8750'); }
+  const u = x + Math.round(lean / 2), v = b + Math.round(h / 2);
+  R(u - 2, v, 1, 4, dark); R(u + 1, v, 1, sealed ? 4 : 2, dark); R(u - 2, v + 3, 3, 1, dark);
+}
+
+function cellarWine(R) {
+  const wood = '#785033', dark = '#39231e', edge = '#b68145';
+  R(15, 106, 94, 44, 'rgba(17,10,14,.43)');
+  for (const x of [25, 45, 65, 85, 105]) roomJar(R, x, 129, x % 3 - 2, -1, '#944029');
+  R(18, 101, 95, 29, 'rgba(19,10,13,.36)');
+  for (const y of [109, 127]) {
+    R(18, y, 97, 5, dark); R(19, y, 96, 3, wood); R(20, y, 94, 1, edge);
+    for (let x = 23; x < 114; x += 13) R(x, y + 2, 2, 2, '#362320');
+  }
+  for (const [x, h, lean, c] of [[28, 39, -3, '#be5530'], [48, 45, 2, '#ce7444'], [71, 41, -1, '#ad4424'], [95, 36, 5, '#d88b55']]) {
+    cellarJar(R, x, 151, h, lean, c, x !== 71);
+  }
+  // A broken one lies across their feet, the neck in two pieces.
+  landBlob(R, 98, 143, 14, 6, dark); landBlob(R, 98, 142, 12, 5, '#ae4f2d');
+  R(90, 138, 14, 2, '#e18a50'); R(103, 138, 2, 9, '#592925'); R(110, 140, 4, 5, '#89412e');
+  R(116, 143, 5, 4, '#99452c'); R(119, 142, 2, 5, '#da7c48');
+  for (let y = 146; y < 150; y++) R(18 + (y % 3) * 2, y, 100, 1, y === 146 ? '#c09d68' : '#89664a');
+  for (let i = 0; i < 33; i++) R(21 + Math.floor(wildHash(i, 1, 1033) * 95), 145 + i % 5, 2 + i % 3, 1, i % 2 ? '#dfb677' : '#6d4b37');
+
+  // The great storage jar is sunk to its shoulders. Its lid has slipped to one side.
+  for (let i = 0; i < 30; i++) {
+    const w = Math.round(14 + 11 * Math.sin(i / 14)), x = 554 - w, y = 120 + i;
+    R(x, y, w * 2, 1, '#52291f'); R(x, y, w + 11, 1, '#8e4127');
+    R(x + 1, y, w - 2, 1, '#b65b33'); R(x + 3, y, 4, 1, i < 18 ? '#e79152' : '#c6713e');
+    if (i === 10 || i === 13 || i === 25) {
+      R(x, y, 2 * w, 1, '#572820'); R(x + 2, y - 1, w + 10, 1, '#e39c59');
+    }
+  }
+  for (const d of [-1, 1]) {
+    const x = d > 0 ? 570 : 528;
+    R(x, 121, 10, 3, '#783422'); R(d > 0 ? x + 7 : x, 121, 3, 11, '#984025');
+    R(x, 121, 9, 1, '#e38e51'); R(x, 131, 10, 2, '#6c2d1d');
+  }
+  for (let i = 0; i < 37; i++) {
+    const x = 533 + i, y = 136 + Math.abs(i % 8 - 4);
+    R(x, y, 1, 2, i < 21 ? '#de904d' : '#aa5f35');
+  }
+  R(540, 114, 28, 8, '#713826'); R(537, 113, 34, 5, '#ac5130'); R(538, 113, 32, 2, '#e99459');
+  R(541, 113, 26, 2, '#2f1a19');
+  for (let i = 0; i < 29; i++) {
+    const y = 109 + Math.floor(i / 6);
+    R(546 + i, y, 1, 3, dark); R(546 + i, y, 1, 1, i % 7 ? edge : wood);
+  }
+}
+
+function cellarRack(R) {
+  R(207, 87, 84, 63, 'rgba(16,12,17,.46)');
+  for (const x of [213, 249, 281]) {
+    R(x - 1, 85, 5, 65, '#32221e'); R(x + 1, 85, 2, 65, '#96603b'); R(x + 2, 85, 1, 65, '#b57b46');
+  }
+  for (const y of [94, 117, 140]) {
+    R(211, y, 77, 6, '#2c1c1c'); R(210, y, 78, 4, '#724023'); R(211, y, 77, 1, '#c39359');
+    for (const x of [213, 249, 281]) R(x, y + 1, 2, 2, '#341c18');
+    for (let i = 0; i < 5; i++) R(211 + (y * 7 + i * 17) % 63, y + 2, 9, 1, '#532d1d');
+  }
+  for (const [x, y, c] of [[224, 94, '#b76a41'], [239, 94, '#97502c']]) {
+    roomJar(R, x, y, 0, -1, c);
+    R(x - 5, y - 4, 10, 4, '#6d4830'); R(x - 6, y - 5, 12, 2, '#ab8054');
+  }
+  for (const [x, y, c] of [[258, 117, '#659187'], [273, 117, '#bd6038'], [231, 140, '#a07a50']]) {
+    R(x - 5, y - 3, 10, 3, '#38251e');
+    R(x - 4, y - 16, 8, 8, shade(c, 0.7)); R(x - 5, y - 16, 10, 2, shade(c, 1.24));
+    landBlob(R, x, y - 7, 7, 6, shade(c, 0.58)); landBlob(R, x + 1, y - 8, 5, 5, c);
+    R(x + 2, y - 11, 2, 4, shade(c, 1.42)); R(x - 5, y - 7, 10, 1, '#d9ae68');
+  }
+  for (const [x, y, n] of [[220, 117, 3], [260, 94, 2], [263, 140, 1]]) {
+    for (let i = 0; i < n; i++) {
+      const a = y - i * 4;
+      R(x + 3, a - 4, 14, 4, '#845339'); R(x, a - 6, 20, 3, '#b07948');
+      R(x + 1, a - 6, 19, 1, '#dec189'); R(x + 1, a - 3, 17, 1, '#503024');
+    }
+  }
+  roomWeb(R, 280, 99, -20, 14); roomWeb(R, 216, 122, 12, 14);
+}
+
+// The sides of the embrasure catch the light outside. Each space between
+// the bars casts its own shaft, widening towards the flagstones.
+function cellarGrate(E) {
+  const R = E.R, night = E.night, iron = '#231f24';
+  const sky = mixHex('#faeed4', '#6293bb', night), high = mixHex('#fffbee', '#9fb6d4', night);
+  const edge = mixHex('#ebc185', '#65728b', night);
+  R(473, 32, 58, 30, '#221d23');
+  R(477, 35, 48, 21, sky); R(477, 35, 48, 10, high);
+  for (let y = 0; y < 20; y++) {
+    R(525, 36 + y, 4, 1, y % 7 === 0 ? '#55443b' : '#866e56');
+    R(474, 36 + y, 3, 1, y % 7 === 0 ? '#594734' : edge);
+  }
+  const over = E.wx.over || 0, day = (1 - night) * (1 - 0.6 * over);
+  const colour = day > 0.15 ? 'rgba(255,233,174,' + (0.19 * day) + ')' : 'rgba(157,192,255,' + (0.09 * night * (1 - over)) + ')';
+  // The shafts go past the foot of the picture. The crossbar breaks each patch of light in two.
+  const top = 47, base = 202, gap = 8, spread = 20;
+  for (let i = 0; i < 5; i++) {
+    const x = 477 + 10 * i, a = 320 + 25 * i;
+    if (i) {
+      R(x - 2, 35, 2, 21, iron); R(x - 3, 36, 1, 19, '#614939');
+    }
+    E.shaft([[x, top], [x + gap, top], [a + spread, base], [a, base]]);
+    E.bare(() => {
+      for (let y = 154; y < 190; y++) {
+        if (y >= 168 && y <= 172) continue;
+        const v = (y - top) / (base - top), w = Math.round(gap + (spread - gap) * v);
+        R(x + Math.round(v * (a - x)), y, w, 1, colour);
+      }
+    });
+  }
+  R(477, 44, 48, 3, iron); R(477, 44, 48, 1, '#6e503d');
+  for (let x = 486; x < 525; x += 10) {
+    R(x - 2, 43, 4, 5, '#392f2c'); R(x - 1, 44, 2, 2, edge);
+  }
+  const sill = mixHex('#a58056', '#4b4960', night);
+  for (let i = 0; i < 5; i++) {
+    R(476 - 2 * i, 56 + i, 49 + 3 * i, 1, i === 4 ? edge : sill);
+    for (let j = 0; j < 4; j++) R(485 + j * 10 - i * 2, 56 + i, 3, 1, '#463b33');
+  }
+}
+
+function cellarFlags(E) {
+  const R = E.R, H = (i, j) => wildHash(i, j, 1034);
+  E.floor(150, '#695f56', '#433b3e', 'flags');
+  E.bare(() => {
+    for (const x of [0, 197, 394, 590]) {
+      for (let i = 0; i < 7; i++) R(x - 16 - i * 3, 150 + i * 2, 31 + i, 2, 'rgba(19,15,24,.36)');
+    }
+    for (let i = 0; i < 100; i++) {
+      const x = Math.floor(H(i, 1) * 590), y = 154 + Math.floor(H(i, 2) * 34);
+      if (x > 120 && x < 522 && i % 3) continue;
+      R(x, y, 2 + i % 4, 1, i % 2 ? '#4e4038' : '#90806a');
+    }
+    for (const x of [94, 220, 361, 510]) for (let i = 0; i < 8; i++) {
+      const a = x + 5 * i, b = 175 + Math.round(Math.sin(i + x) * 2);
+      R(a, b, 6, 1, '#423637'); R(a, b + 1, 1, 2, '#54483e'); R(a + 2, b + 1, 3, 1, '#8e7b61');
+    }
+    for (let i = 0; i < 28; i++) {
+      const x = (i % 3 ? 34 : 508) + Math.floor(H(i, 3) * 75), y = 153 + Math.floor(H(i, 4) * 17);
+      R(x - 2, y, 7, 2, '#3d2c29'); R(x, y - 1, 4 + i % 4, 2, '#9d492d');
+      R(x + 1, y - 2, 3, 1, '#cd8852');
+    }
+    R(0, 150, 590, 12, 'rgba(20,14,27,.22)'); R(0, 150, 590, 6, 'rgba(18,12,16,.3)');
+    for (let i = 0; i < 6; i++) R(0, 172 + i * 3, 590, 3, 'rgba(17,12,24,' + (0.05 + 0.04 * i) + ')');
   });
-  R(516, 20, 30, 16, mixHex('#c8d4d8', '#232a36', E.night)); for (let q = 0; q < 4; q++) R(520 + q * 7, 20, 2, 16, iron); R(516, 27, 30, 2, iron); E.shaft([[516, 20], [546, 20], [470, 186], [380, 186]]);      // the grating, and what comes down through it
-  E.floor(150, '#7a7262', '#5f584a', 'flags');
+}
+
+roomAdd('room_ruin_1', 'ruin', { indoor: true, stone: '#817367', light: -1, doors: [[150, 150, 50], [320, 150, 52], [490, 150, 50]], stand: [404, 174], find: [250, 162] }, (E, Q) => {
+  const W = roomWall(0, 590, 150, 0, 1031, { ch: 10 });
+  landKept(E, 'cellar', 0, 152, R => {
+    R(0, 0, 590, 152, '#191820');
+    roomMasonry(R, W, { pal: '#88796b', sun: -1, green: 12, gone: 3 });
+    R(0, 0, 590, 150, 'rgba(18,19,33,.37)');
+    for (const x of [98, 295, 492]) {
+      cellarVault(R, x);
+      for (let i = 0; i < 7; i++) {
+        R(x - 98 + i * 7, 65, 7, 85, 'rgba(13,11,21,' + (0.6 - i * 0.09) + ')');
+        R(x + 91 - i * 7, 65, 7, 85, 'rgba(13,11,21,' + (0.5 - i * 0.08) + ')');
+      }
+    }
+    for (const x of [0, 197, 394, 590]) cellarPier(R, x);
+    roomWeb(R, 208, 65, 34, 22); roomWeb(R, 384, 64, -29, 24); roomWeb(R, 11, 64, 30, 26);
+    cellarHook(R, 264, 14, 7); cellarHook(R, 306, 15, 4);
+    cellarWine(R); cellarRack(R);
+    R(465, 26, 72, 6, '#4b4140'); R(466, 26, 70, 2, '#b3a48c');
+    R(467, 32, 6, 27, '#917861'); R(531, 32, 5, 26, '#443433');
+    R(465, 59, 70, 7, '#403436'); R(464, 60, 72, 3, '#a38b71'); R(465, 66, 70, 3, 'rgba(16,12,17,.54)');
+  });
+  cellarFlags(E);
+  cellarGrate(E);
   Q.ways();
 });
 // A painted room, where the plaster still holds its colours: panels of red and black and yellow over a dark
