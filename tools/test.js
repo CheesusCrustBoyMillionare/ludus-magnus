@@ -16748,6 +16748,59 @@ test('The posting station: the trough holds water, and two more bedroom windows 
   } finally { scene.draw = draw; landSites = sites; yardForce = force; prov.scene = before; }
 }));
 
+test("The smugglers' cove: breaking waves, a ship at anchor and a cask rolling ashore", () => drawingGame()(function () {
+  const wash = rough => Array.from({ length: 64 }, (_, i) => coveWash(462, i / 10, rough));
+  const span = a => Math.max(...a) - Math.min(...a);
+  assert(span(wash(0)) > 2 && span(wash(1)) > span(wash(0)));
+  const ship = (tide, lit) => {
+    let mast, light;
+    coveTrader({ T: tide, R(x, y, w, h, c) { if (c === '#c59654') mast = y; }, glow(x, y) { light = y; } }, tide, 1, lit);
+    assert(mast < 90 && (lit ? light === mast + 24 : !light));
+    return mast;
+  };
+  assert(ship(1, true) !== ship(3, true) && ship(1, false) === ship(1, true));
+  const roll = T => {
+    let at;
+    covePorter({ T, P(x, y, d, o) {
+      assert(o.moving && y === 170 && !!o.on === (d < 0));
+      at = { x, d };
+      if (o.on) o.on(() => {}, (a, b, w, h, c) => { if (c === '#512e1b') at.bung = [a, b].join(); });
+    } });
+    return at;
+  };
+  const start = roll(0), mid = roll(4), back = roll(12);
+  assert(start.x > mid.x && start.bung && start.bung !== mid.bung);
+  assert(mid.x === back.x && mid.d === -1 && back.d === 1 && !back.bung && roll(16).bung === start.bung);
+}));
+
+test("The smugglers' cove: Draco's passage costs a boat, the signal lamps answer each other and the way to the cave stays open", () => drawingGame()(function () {
+  newGame(); const M = wildMap(), name = COVE.name, land = LAND_SCENES[name], scene = PLACE_SCENES.land_cove;
+  M.used = {}; G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  const draw = scene.draw, sites = landSites, force = yardForce, before = prov.scene;
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  try {
+    prov.scene = null;
+    for (const end of ['', 'sailed', 'chained', 'sworn']) for (const dark of [true, false]) {
+      landSites = () => end ? [] : [{ kind: 'tale' }];
+      M.tales = { runaway: { step: 1, end, done: !!end } }; yardForce = { u: dark ? 0.85 : 0.38, weather: 'clear' };
+      const f = land.facts(), spots = land.spots(f), draco = spots.find(s => s.id === 'tale');
+      assert(f.draco === !end && !!draco === !end);
+      if (draco) assert(draco.mark[1] + 8 < 132 && draco.at.join() === '440,178');
+      let sea = false, shore = false, boat = false, cave = false;
+      scene.draw = E => draw({ ...E, water(x, y, w, h, o) { sea = x === 346 && x + w === 590 && y + h === 133 && o.far; E.water(x, y, w, h, o); },
+        flame(x, y, h) { if (x === 313) shore = true; E.flame(x, y, h); },
+        glow(x, y, r) { if (x > 510) boat = true; if (x === 238) cave = true; E.glow(x, y, r); } });
+      drawPlace(cv, 105, land.key);
+      assert(sea && shore === dark && boat === dark && cave === dark);
+      const blocks = placeSolid[land.key].map(b => b.slice(0, 4).join());
+      assert(blocks.includes('0,150,346,161') && blocks.includes('197,140,257,162') && blocks.includes('190,156,302,164'));
+      assert(blocks.includes('362,155,414,163') === (end !== 'sailed') && blocks.includes('390,163,442,171') && blocks.includes('448,163,488,171'));
+    }
+    assert(!land.walk.rest(land.facts())); M.used[name] = G.day;
+    assert(land.walk.rest(land.facts()) === COVE_SEATS && COVE_SEATS.length === 8);
+  } finally { scene.draw = draw; landSites = sites; yardForce = force; prov.scene = before; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
