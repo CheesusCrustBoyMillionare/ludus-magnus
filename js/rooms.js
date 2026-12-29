@@ -11,7 +11,7 @@
 //   its openings are, where whoever is met stands, and its ground; PLACE_SCENES[key] paints it.
 //   prov.scene, while a room is shown: name ROOM_SCENE; room: what was last painted (shown still when the visit has
 //   just ended, until what came of it is read); roomAt: which room the school has walked into; sent: the answer he
-//   has been sent to give.
+//   has been sent to give; descent: what the school used to get down the shaft on this visit.
 
 const ROOM_SCENE = $t('rooms.ROOM_SCENE.the_inside_of_a_place');
 const ROOM_SET = { lair: 'cave', camp: 'camp', ruin: 'ruin', barrow: 'tomb' };      // (the tomb of the hill-king is like a ruin in the rules, and has rooms of its own from its mound to its chamber; the fort of Crixos is a camp but for its hall)
@@ -58,7 +58,7 @@ const roomLions = s => { const B = (wildMap().places || {})[s.id], F = B && B.fo
 function roomView() {
   const sc = landOn(), mine = roomIs(sc), P = placeNow(), s = P ? siteById(P.sid) : null;
   if (!P || !s) return mine && sc.told && sc.room ? sc.room : null;
-  if (mine && sc.roomAt !== P.sid + ':' + P.at) { sc.roomAt = P.sid + ':' + P.at; sc.party = null; sc.metAt = null; sc.hover = null; sc.sent = null; }      // (into another room: the school walks into it from the way it came)
+  if (mine && sc.roomAt !== P.sid + ':' + P.at) { sc.roomAt = P.sid + ':' + P.at; sc.party = null; sc.metAt = null; sc.hover = null; sc.sent = null; sc.descent = null; }      // (into another room: the school walks into it from the way it came)
   const sig = [wildMap().seed, P.sid, P.at, P.met ? 1 : 0, P.path.length, P.carried.length, P.man || 0, G.day, G.bounty ? G.bounty.kind : ''].join(':');
   if (roomWas.sig !== sig) {
     const kind = PLACE_KIND[s.kind], S = placeShape(s), N = placeDeal(s)[P.at], view = placeView({ sid: P.sid }), set = roomSetOf(kind), key = roomKey(kind, S, P.at), D = ROOMS[key];
@@ -96,7 +96,10 @@ function roomAnswer(V, i) { const sc = landOn(); if (sc) sc.sent = V.at + ':' + 
 function roomWalks(i) {
   const sc = landOn(), pe = G.pendingEvent; if (!roomIs(sc) || !pe || pe.id !== 'wPlace') return false;
   if (sc.told) return true;      // (what the last answer came to is still being read: nothing of the place is answered until it has been)
-  const V = roomView(), P = sc.party, W = landWalkOf(); if (!V || !V.live || !P || !W) return false;
+  const V = roomView(), P = sc.party, W = landWalkOf();
+  // The gear is part of this visit's picture. The last answer can be a turn back, even when there is no fleet man.
+  if (V && V.live && V.key === 'room_tomb_3' && V.phase === 'ask' && i !== V.out && !P?.leaving) sc.descent = ['rope', 'ladder', 'fast'][i];
+  if (!V || !V.live || !P || !W) return false;
   const key = V.at + ':' + i; if (sc.sent === key) return false;
   if (P.leaving) return true;      // (on his way out: nothing else is answered meanwhile)
   const s = roomSpots(V).find(x => x.opt === i); if (!s) return false;
@@ -5945,51 +5948,278 @@ function roomEarthFloor(E, y, seed) {
     R(0, y, 590, 2, shade(d, 0.7)); R(0, y + 2, 590, 4, 'rgba(0,0,0,.12)');
   });
 }
-// The bottom of the robbers' shaft: the stones of the mound as they were heaped, cut through from the top of the
-// picture, with the day coming down the hole and the rotten rope hanging in it; what has fallen in since; the men
-// who dug it, one sat against the wall and one on his face, with their tools; and at one side the backs of the great
-// stones they were digging for, which they reached.
+// The robbers cut across the courses of turf and loose stone, then dug sideways until they struck the chamber.
+function tombShaftCut(R) {
+  const H = (i, j) => wildHash(i, j, 1131), roof = x => 32 + Math.round(roomWave(x, 0, 34, 1, 1130) * 19);
+  R(0, 0, 590, 150, '#191412');
+  roomCobbles(R, 0, 590, 0, 151, 1131, (x, y) => y < roof(x) ? 0.31 : 0.52 + 0.37 * Math.exp(-(((x - 189) / 110) ** 2)));
+  // The shadows under the two buried turf lines, and the roots left hanging out of the face.
+  for (const [base, seed] of [[68, 1], [107, 2]]) for (let x = 0; x < 403; x += 2) {
+    const y = base + Math.round(4 * Math.sin(x / 34 + seed) + roomWave(x, 0, 18, 1, 1133 + seed) * 7);
+    const h = 6 + Math.round(H(x, seed) * 5);
+    R(x, y, 2, h + 4, '#231710'); R(x, y, 2, h, '#56331f'); R(x, y, 2, 2, '#855632');
+    if (x % 6 === 0) R(x, y + 4, 6, 2, '#6e4529');
+    if (h > 9) { R(x, y + h, 1, h - 3, '#986747'); R(x + 1, y + h + 3, 1, 2, '#72482b'); }
+  }
+  for (let x = 0; x < 590; x += 3) {
+    const y = roof(x), h = Math.round(H(x, 8) ** 3 * 18);
+    R(x, y - 7, 3, 13, '#100e0e'); R(x, y, 3, 5, '#34231b');
+    R(x, y + 6, 3, 12, 'rgba(15,10,8,.42)'); R(x, y + 6, 3, 4, 'rgba(15,10,8,.34)');
+    if (h > 5) { R(x, y + 1, 2, h, '#281a14'); R(x, y + 4, 1, h, '#593724'); R(x - 1, y + h, 1, 5, '#66412b'); }
+  }
+  // The throat widens below the first timber. Its torn edges face the light.
+  for (let y = 0; y < 65; y++) {
+    const g = 26 + Math.round(y * 0.38 + (y > 46 ? (y - 46) * 1.2 : 0));
+    for (const d of [-1, 1]) {
+      const x = 187 + d * (g + Math.round(H(y >> 2, d) * 4));
+      const run = (w, c) => R(d < 0 ? x - w : x, y, w, 1, c);
+      run(16, '#160f0d'); run(11, y % 13 < 3 ? '#503623' : '#3d2b21'); run(5, '#805632'); run(2, '#ae8055');
+    }
+    const x = 187 - g;
+    R(x, y, g * 2, 1, y < 22 ? '#927248' : y < 36 ? '#806445' : '#634d37');
+    if (y > 22 && y % 7 < 2) R(x, y, g * 2, 1, '#453325');
+    for (let i = 0; i < 5; i++) R(x + Math.floor(H(y, i) * (g * 2 - 6)), y, 2 + i, 1, i % 2 ? '#a58159' : '#59412a');
+  }
+  for (let x = 110; x < 262; x += 2) {
+    const h = 2 + Math.floor(H(x, 7) * 9);
+    R(x, 61, 2, h, '#634d37'); R(x, 61 + h, 2, 2, '#38291f');
+    if (h > 7) R(x + 1, 62, 1, 5, '#9b764b');
+  }
+  // The backs of the great stones. The cuts of the pick grow closer near the crawl.
+  const S = TOMB_STONE;
+  R(391, 32, 199, 118, '#130f10');
+  roomCourse(R, 385, 590, 27, 11, 0, 1137); roomCourse(R, 391, 590, 39, 10, 1, 1137);
+  for (const [i, x] of [398, 463, 529].entries()) {
+    roomUpright(R, x, 62, 101, 2 - i * 2, i, S[2], 1136, 150);
+    R(x + 2, 50, 58, 8, 'rgba(20,12,8,.48)'); R(x + 3, 58, 55, 6, 'rgba(20,12,8,.23)');
+    const a = x + 30;
+    // Behind the pick marks the same horses as on the lintel, each within its own ring.
+    for (const r of [9, 12]) for (let j = -r; j <= r; j++) {
+      const edge = Math.round(Math.sqrt(r * r - j * j));
+      for (const d of [-1, 1]) {
+        const c = d < 0 ? '#352c23' : '#9b896f';
+        R(a + j, 84 + d * edge, 1, 1, c); R(a + d * edge, 84 + j, 1, 1, c);
+      }
+    }
+    barrowHorse(R, a - 4, 81, i ? -1 : 1, '#af9778'); barrowHorse(R, a - 4, 80, i ? -1 : 1, '#332b25');
+    for (let j = 0; j < 3; j++) roomCarve(R, 'lozenge', x + 11 + j * 15, 64, 1, '#41332b');
+  }
+  for (let i = 0; i < 54; i++) {
+    const x = 412 + Math.floor(H(i, 13) * 114), y = 149 - Math.round(H(i, 17) ** 2 * 42);
+    for (let j = 0; j < 2 + i % 4; j++) {
+      const a = x + (x < 464 ? j : -j), b = y - (i % 5 ? j : j >> 1);
+      R(a, b, 2, 2, '#2c2624'); R(a, b + 2, 2, 1, '#a28f70');
+    }
+  }
+  for (let x = 393; x < 590; x += 3) R(x, 26, 3, 124, 'rgba(16,11,15,' + (0.09 + (x - 393) / 490).toFixed(2) + ')');
+}
+// Split props and the cross timber, pegged and lashed where it still bears on the left.
+function tombShaftFrame(R) {
+  const dark = '#271910', oak = '#844b25', light = '#c08a4d';
+  const beam = (x, y, h, lean) => {
+    for (let k = 0; k < h; k++) {
+      const a = x + Math.round(k * lean / h);
+      R(a, y + k, 10, 1, dark); R(a + 1, y + k, 7, 1, oak); R(a + 2, y + k, 2, 1, light);
+      if (k % 14 < 10) R(a + 6, y + k, 1, 1, '#582d1b');
+    }
+  };
+  beam(126, 48, 102, -3); beam(233, 45, 46, 13); beam(237, 118, 32, -11);
+  for (let i = 0; i < 4; i++) {
+    R(246 + 2 * i, 90, 1, 3 + i * 2, light); R(238 + i * 2, 111 + i, 2, 7 - i, i % 2 ? oak : light);
+  }
+  beam(97, 48, 34, 29); beam(262, 48, 25, -21);
+  R(88, 40, 197, 12, dark); R(89, 41, 194, 8, oak); R(90, 41, 192, 2, light);
+  for (let j = 0; j < 38; j++) R(92 + j * 5, 44 + j % 5, 2 + j % 9, 1, j % 3 ? '#62361b' : '#a66a35');
+  for (const x of [103, 131, 237, 268]) {
+    R(x - 4, 39, 9, 14, '#362b21'); R(x - 3, 40, 6, 12, '#635246'); R(x - 3, 40, 1, 12, '#b2966e');
+    R(x - 1, 43, 3, 4, dark); R(x - 1, 43, 2, 2, '#d2b17b');
+  }
+  for (let j = 0; j < 10; j++) {
+    R(123 + j, 52 + j, 4, 2, '#c19b59'); R(123 + j, 61 - j, 4, 2, '#9f753d');
+  }
+}
+// What fell in as they dug. The broken foot of the prop and their tools stick out of the spoil.
+function tombShaftSpoil(R) {
+  const H = (i, j) => wildHash(i, j, 1138), grey = ['#cdc0a0', '#9d896f', '#76614f', '#4b3829'];
+  for (let x = 55; x < 382; x += 2) {
+    const h = Math.round(4 + 22 * Math.exp(-(((x - 175) / 70) ** 2)) + 6 * H(x, 3));
+    R(x, 150 - h, 2, h, '#573920'); R(x, 150 - h, 2, 5, '#966137'); R(x, 150 - h, 2, 1, '#c69961');
+  }
+  for (let i = 0; i < 104; i++) {
+    const x = 66 + Math.floor(H(i, 8) * 238), h = 3 + i % 6, y = 150 - h - Math.floor(H(i, 9) * 19 * Math.exp(-(((x - 170) / 68) ** 2)));
+    landStone(R, x, y, 6 + i % 10, h, i % 3 ? TOMB_STONE : grey, 1138 + i, 1, { flat: true });
+  }
+  landStone(R, 176, 132, 29, 18, grey, 1155, 1, { flat: true, taper: 4 });
+  for (let k = 0; k < 36; k++) {
+    const a = 198 + k, b = 135 - Math.round(k * 0.29);
+    R(a, b, 1, 6, '#3e271c'); R(a, b, 1, 4, '#7f4c2c'); R(a, b, 1, 1, '#d69b5a');
+  }
+  const put = (x, y, w, h, c) => R(246 + x * 2, 218 + y * 2, w * 2, h * 2, c);
+  mineBasket(put, put, true, 0);
+  for (const [x, y, w] of [[248, 136, 2], [263, 136, 2], [252, 147, 10]]) R(x, y, w, 2, '#d8aa62');
+  // A ladder too short for the hole, with one side split off.
+  for (let k = 0; k < 72; k++) {
+    const x = 277 + Math.round(k * 0.22), y = 149 - k;
+    for (const a of k < 54 ? [x, x + 17] : [x]) {
+      R(a, y, 5, 1, '#352015'); R(a + 1, y, 3, 1, '#915631'); R(a + 1, y, 1, 1, '#c69356');
+    }
+    if (k % 10 === 6) {
+      const w = k < 54 ? 20 : 7;
+      R(x, y, w, 4, '#371f15'); R(x, y, w, 2, '#a46b3c'); R(x, y, w, 1, '#d7a25c');
+      R(x + 1, y - 1, 2, 4, '#6c4831');
+    }
+  }
+  for (let i = 0; i < 16; i++) {
+    R(311 + i, 146 - 3 * i, 3, 4, '#502b18'); R(311 + i, 147 - 3 * i, 1, 3, '#ce904e');
+  }
+  for (let j = -13; j <= 13; j++) {
+    const y = 99 + Math.round(j * j / 32 + j * 0.27), h = Math.abs(j) < 6 ? 5 : 3;
+    R(327 + j, y, 1, h, '#413934'); R(327 + j, y, 1, h - 1, '#867d72'); R(327 + j, y, 1, 1, '#dbcec0');
+  }
+  R(325, 99, 6, 5, '#605343'); R(326, 99, 3, 2, '#ba9356');
+}
+// One of the diggers sat with his back to the wall. His fellow lies where he fell.
+function tombShaftBones(R) {
+  const bone = '#dfcca0', dark = '#ad916b', ink = '#221914';
+  const skull = (x, y) => {
+    R(x - 5, y - 3, 11, 7, ink); R(x - 3, y - 5, 7, 10, dark);
+    R(x - 4, y - 3, 9, 6, bone); R(x - 3, y - 4, 6, 2, '#fff0cc');
+    R(x - 3, y - 1, 2, 2, ink); R(x + 1, y - 1, 2, 2, ink); R(x, y + 1, 1, 2, ink);
+    for (const a of [-2, 0, 2]) R(x + a, y + 3, 1, 2, bone);
+  };
+  landBlob(R, 352, 143, 25, 6, '#45291e'); landBlob(R, 349, 135, 14, 13, '#39251e');
+  skull(348, 118);
+  R(349, 123, 2, 20, dark);
+  for (let j = 0; j < 4; j++) {
+    const y = 125 + j * 4;
+    R(343 + j, y, 14 - j * 2, 1, bone); R(343 + j, y + 1, 2, 2, dark); R(355 - j, y + 1, 2, 2, dark);
+  }
+  for (const d of [-1, 1]) {
+    const x = 349 + d * 9;
+    R(x, 125, 2, 11, bone); R(x + 1, 136, 2, 9, dark); R(x, 145, 5, 2, bone);
+    R(348 + d * 5, 141, 6, 5, dark); R(349 + d * 5, 142, 3, 2, ink);
+    const a = d < 0 ? 346 : 356, y = d < 0 ? 148 : 144;
+    R(a, y, 13, 2, bone); R(a + 13, y - 1, 3, 3, dark); R(a + 16, y, 14, 1, bone); R(a + 30, y - 4, 2, 5, bone);
+  }
+  R(381, 166, 53, 3, 'rgba(0,0,0,.35)');
+  skull(385, 162); R(390, 163, 17, 2, dark);
+  for (let j = 0; j < 5; j++) {
+    R(391 + j * 3, 160, 1, 7, bone); R(391 + j * 3, 159, 2, 1, dark);
+  }
+  R(390, 156, 10, 2, bone); R(399, 152, 2, 6, dark); R(391, 168, 11, 1, bone);
+  R(405, 161, 5, 6, dark); R(406, 162, 3, 2, ink);
+  for (const y of [161, 166]) {
+    R(410, y, 11, 2, bone); R(420, y, 11, 1, dark); R(431, y - 1, 2, 3, bone);
+  }
+}
+// From the floor the opening is a patch of sky above the grass and the roots of the north bank.
+function tombShaftMouth(E) {
+  const { R, T, sky, season } = E, gust = E.wx.gust || 0;
+  const grass = ['#729745', '#88903c', '#bd7539', '#cec6ad'][season], skyTop = sky.bands[0], low = sky.bands[2];
+  for (let y = 0; y < 21; y++) {
+    const g = 25 - Math.floor(y / 4) + Math.round(Math.sin(y * 0.7));
+    R(187 - g, y, g * 2, 1, mixHex(skyTop, low, (y >> 2) / 5));
+  }
+  for (let x = 163; x < 211; x += 2) {
+    const h = 2 + Math.round(wildHash(x, 1, 1130) * 6), y = 19 - Math.floor(Math.abs(x - 187) / 4);
+    const sw = Math.round(Math.sin(T * 2 + x) * (0.5 + gust * 2));
+    R(x, y, 2, 25 - y, '#39291a'); R(x, y - 2, 2, 5, '#414a25');
+    R(x + sw, y - h, 1, h, grass); R(x, y - 3, 2, 2, grass);
+    if (h > 6) {
+      R(x, y + 3, 1, 9, '#44341d'); R(x - 1, y + 12, 1, 3, '#57422b');
+      R(x + 1, y + 8, 2, 2, '#44341d');
+    }
+  }
+  for (const x of [166, 204]) {
+    R(x, 0, 4, 13, '#3c2a1b'); R(x + 1, 0, 1, 13, '#b38447');
+  }
+  R(165, 4, 44, 6, '#432916'); R(166, 4, 42, 3, '#976139'); R(166, 4, 42, 1, '#edbd70');
+  for (const x of [168, 179, 196, 205]) {
+    R(x - 2, 3, 5, 8, '#412815'); R(x - 1, 3, 1, 7, '#ecbd72'); R(x + 1, 4, 1, 6, '#a8824e');
+  }
+  for (const d of [-1, 1]) for (let j = 0; j < 10; j++) {
+    const x = 186 + d * (21 - j), y = 10 + (j >> 1);
+    R(x, y, 2, 2, '#51381f'); if (j % 2) R(x, y + 2, 2, 2, grass);
+  }
+}
+// A twist of pale hemp over a dark core. The old end swings free, with strands coming out of the last knot.
+function tombShaftRope(R, T, old, fast) {
+  const x = old ? 179 : 196, length = old ? 95 : 137, light = old ? '#d9ae68' : '#ffe6a1';
+  const swing = fast ? 0 : Math.sin(T * (old ? 1.45 : 1.1)) * (old ? 6 : 3);
+  for (let j = 0; j < length; j++) {
+    const a = x + Math.round(swing * (j / length) ** 2), y = 8 + j;
+    R(a - 2, y, 4, 1, '#3e2617'); R(a - 1, y, 2, 1, old ? '#976131' : '#cf8943');
+    R(a - 1 + ((j >> 1) % 2), y, 1, 1, light);
+    if (j === 10 || (old && (j === 53 || j === 89)) || (!old && j % 23 === 18)) {
+      R(a - 3, y - 4, 6, 5, '#3e2617'); R(a - 2, y - 3, 4, 2, light); R(a - 1, y - 1, 3, 1, '#a16c31');
+    }
+  }
+  const end = x + Math.round(swing);
+  if (old) {
+    for (let d = -2; d <= 2; d++) for (let j = 0; j < 11 - 2 * Math.abs(d); j++) {
+      const a = end + Math.round(d * (1 + j / 3) + Math.sin(T * 2 + d) * j / 7);
+      R(a, 102 + j, 1, 2, d % 2 ? '#673816' : light);
+    }
+  } else if (fast) {
+    for (let j = 0; j < 3; j++) {
+      R(185 + 3 * j, 134, 3, 16, '#653b1e'); R(185 + 3 * j, 134, 1, 16, light);
+    }
+    R(185, 142, 14, 3, '#995822'); R(185, 142, 14, 1, light);
+  } else {
+    for (let j = 0; j < 3; j++) {
+      landBlob(R, end + 4, 147 + j * 3, 11, 3, '#d09146');
+      landBlob(R, end + 4, 147 + j * 3, 8, 2, '#62391f'); R(end - 2, 148 + j * 3, 11, 1, light);
+    }
+  }
+}
+// The new pine ladder reaches the turf. The diggers' short one still leans against the wall.
+function tombShaftLadder(R) {
+  for (let y = 8; y < 144; y += 10) {
+    const x = 192 + Math.floor((y - 8) / 10);
+    R(x, y, 21, 5, '#522d17'); R(x, y, 21, 3, '#bb773a'); R(x, y, 21, 1, '#ffde98');
+  }
+  for (const x of [189, 212]) for (let i = 0; i < 15; i++) {
+    const a = x + i, y = i * 10;
+    R(a, y, 5, 10, '#532d14'); R(a + 1, y, 3, 10, '#cb8842'); R(a + 1, y, 1, 10, '#fcd994');
+    R(a, y + 7, 5, 2, '#814922'); R(a + 2, y + 7, 2, 1, '#ffe597');
+  }
+}
+// They left a spade on the floor and an empty lamp. Those who have made the descent bring a light of their own.
+function tombShaftFloor(R) {
+  landBlob(R, 228, 180, 24, 3, 'rgba(0,0,0,.36)');
+  for (let i = 0; i < 31; i++) {
+    const y = 180 - Math.floor(i / 5);
+    R(211 + i, y, 1, 3, '#663b21'); R(211 + i, y, 1, 1, '#b57e43');
+  }
+  R(210, 178, 4, 6, '#ad7341'); R(239, 173, 9, 5, '#443d34');
+  R(243, 171, 8, 9, '#827563'); R(244, 171, 7, 1, '#d7c69f'); R(251, 173, 2, 5, '#ac9b82');
+  R(345, 176, 12, 1, '#2d211b'); R(345, 172, 10, 4, '#95512c'); R(346, 172, 8, 1, '#cd8a4a');
+  R(349, 171, 4, 2, '#3e231b'); R(355, 171, 3, 3, '#754022');
+}
 roomAdd('room_tomb_3', 'tomb', { indoor: true, doors: [[110, 150, 20], [300, 150, 20], [464, 150, 20]], stand: [404, 174], fire: [300, 178], find: [250, 164] }, (E, Q) => {
-  const { R, T } = E, S = TOMB_STONE, bone = '#e6dcc4', boneD = '#b8ad92', ink = '#1c1410', wood = '#5a4630', woodD = '#3c2e20', woodL = '#7a6244', roof = x => 40 + Math.round(roomWave(x, 0, 34, 1, 1130) * 12);
-  landKept(E, 'tombshaft', 0, 152, R => {
-    R(0, 0, 590, 152, '#17120e');
-    roomCobbles(R, 0, 590, 0, 152, 1131, (x, y) => (x > 160 && x < 208 && y < roof(x) ? 1.3 - y / 150 : y < roof(x) ? 0.36 : 0.56 + 0.5 * Math.exp(-Math.pow((x - 186) / 120, 2))));
-    for (const [by, bh, s] of [[70, 7, 1], [112, 5, 2]]) for (let x = 0; x < 398; x += 2) { const y = by + Math.round(Math.sin(x / 46 + s) * 3 + roomWave(x, 0, 24, 1, 1133 + s) * 5); R(x, y, 2, bh, '#2c2218'); R(x, y, 2, 1, '#43352a'); if (wildHash(x, s, 1134) < 0.16) R(x, y + bh, 1, 2 + Math.floor(wildHash(x, s, 1135) * 5), '#6a5a44'); }      // the layers of turf it was raised in, and the roots that have come down out of them
-    for (let x = 0; x < 590; x += 3) { if (x > 157 && x < 208) continue; const y = roof(x); R(x, y - 3, 3, 3, '#0e0b09'); R(x, y, 3, 4, 'rgba(0,0,0,.4)'); R(x, y + 4, 3, 5, 'rgba(0,0,0,.2)'); }      // the roof of what they dug out under it, and its shadow on the wall
-    for (let y = 0; y < 44; y++) { R(158 + Math.round(roomWave(0, y, 1, 9, 1132) * 3), y, 2, 1, '#0e0b09'); R(207 - Math.round(roomWave(1, y, 1, 9, 1132) * 3), y, 2, 1, '#0e0b09'); }      // the sides of the shaft
-    R(398, 34, 192, 118, '#17120e');               // the backs of the great stones of the chamber, and the stone across them
-    roomUpright(R, 402, 58, 104, 2, 0, S[2], 1136, 152); roomUpright(R, 466, 62, 110, 0, 1, S[3], 1136, 152); roomUpright(R, 532, 62, 102, -2, 2, S[2], 1136, 152);
-    roomCourse(R, 392, 590, 36, 11, 0, 1137);
-    for (let x = 392; x < 590; x += 4) R(x, 30, 4, 122, 'rgba(14,10,8,' + (0.16 + (x - 392) / 620).toFixed(2) + ')');      // (they stand back from the light)
-    for (let dy = 0; dy <= 22; dy++) { const g = Math.round(58 * Math.sqrt(1 - Math.pow(1 - dy / 22, 2))); R(186 - g, 128 + dy, g * 2, 1, dy < 3 ? '#66563f' : dy < 9 ? '#55462f' : '#463a28'); }      // what has fallen down the hole since: earth, and stones
-    for (let q = 0; q < 14; q++) { const hx = 140 + Math.floor(wildHash(q, 1, 1138) * 88), hy = 133 + Math.floor(wildHash(q, 2, 1138) * 12); R(hx, hy, 6 + (q % 4), 4, q % 2 ? '#6a6052' : '#584f44'); R(hx, hy, 5 + (q % 4), 1, '#8a8070'); }
-    R(148, 42, 5, 108, wood); R(148, 42, 1, 108, woodL); R(152, 42, 1, 108, woodD); for (let k = 0; k < 12; k++) R(149 + (k % 2), 50 + k * 8, 1, 4, woodD);      // the timbering: a prop that still stands
-    R(142, 38, 84, 5, wood); R(142, 38, 84, 1, woodL); R(142, 42, 84, 1, woodD); R(140, 36, 6, 9, woodD); for (let k = 0; k < 9; k++) R(150 + k * 9, 39 + (k % 2), 4, 1, woodD);      // the beam across the mouth of the hole
-    for (let k = 0; k < 44; k++) R(214 + Math.round(k * 0.3), 43 + k, 4, 1, k % 9 === 8 ? woodD : wood); R(226, 86, 3, 2, woodL);      // the other prop, broken: half of it hangs yet,
-    for (let k = 0; k < 30; k++) R(196 + k, 131 - Math.round(k * 0.2), 2, 4, k % 8 === 7 ? woodD : wood);      // and half lies on the heap
-    R(236, 137, 18, 12, '#6a5236'); R(236, 137, 18, 2, '#8a6e4a'); for (let k = 0; k < 5; k++) R(237 + k * 4, 139, 1, 10, '#4a3824'); R(236, 143, 18, 1, '#4a3824'); R(238, 134, 14, 3, '#3a2c1c');      // a basket for the earth
-    for (let k = 0; k < 64; k++) { R(266 + Math.round(k * 0.2), 149 - k, 2, 1, wood); if (k < 48) R(279 + Math.round(k * 0.2), 149 - k, 2, 1, woodD); if (k % 9 === 5 && k < 46) R(267 + Math.round(k * 0.2), 149 - k, 13, 1, wood); }      // their ladder: it was never long enough
-    for (let k = 0; k < 36; k++) R(306 + Math.round(k * 0.18), 149 - k, 2, 1, k % 10 === 9 ? woodD : wood); R(301, 111, 20, 3, '#5a4638'); R(299, 112, 2, 2, '#5a4638'); R(321, 112, 3, 2, '#5a4638'); R(303, 111, 14, 1, '#7a5a44'); R(308, 112, 3, 1, '#7a4a30');      // a pick, stood against the wall
-    // one of them sat down against the wall, and is there yet
-    R(328, 122, 9, 8, bone); R(328, 122, 9, 1, '#f4eedc'); R(329, 130, 7, 2, boneD); R(330, 125, 2, 2, ink); R(334, 125, 2, 2, ink); R(332, 128, 1, 1, ink);
-    R(332, 132, 2, 13, boneD); for (let q = 0; q < 4; q++) { R(326, 133 + q * 3, 13, 1, bone); R(326, 134 + q * 3, 1, 1, boneD); R(338, 134 + q * 3, 1, 1, boneD); }
-    R(324, 133, 2, 9, bone); R(323, 142, 2, 7, bone); R(340, 133, 2, 8, bone); R(341, 141, 2, 7, bone); R(326, 136, 5, 6, '#3a3026'); R(334, 139, 4, 5, '#3a3026');
-    R(326, 145, 13, 3, bone); R(328, 146, 3, 1, ink); R(334, 146, 3, 1, ink); R(339, 146, 15, 2, bone); R(354, 145, 3, 3, boneD); R(356, 147, 15, 2, bone); R(371, 144, 2, 5, bone); R(326, 148, 48, 2, 'rgba(0,0,0,.3)');
-  });
-  R(160, 0, 48, 4, E.sky.bands ? E.sky.bands[Math.min(2, E.sky.bands.length - 1)] : '#8aa0b8'); for (let q = 0; q < 12; q++) R(159 + q * 4 + (q % 2), 2 + ((q * 5) % 3), 3, 3 + (q % 3), q % 3 ? '#2a3a1e' : '#3c5228');      // the day at the top of it, and the grass that hangs over its lip
-  for (let k = 0; k < 96; k++) { const sw = Math.round(Math.sin(T * 0.7) * 2.2 * Math.pow(k / 96, 2)); R(186 + sw, 4 + k, 1, 1, k % 5 === 4 ? '#5a4e3a' : '#9a8a6a'); if (k > 90) { R(185 + sw, 4 + k, 1, 1, '#7a6c50'); if (k > 93) R(187 + sw, 4 + k, 1, 1, '#7a6c50'); } }      // their rope: what is left of it
-  E.shaft([[164, 0], [204, 0], [246, 150], [128, 150]]);
-  roomEarthFloor(E, 150, 1139);
+  const { R, T } = E, sc = landOn(), V = Q.V;
+  const descent = V.live && V.met && roomIs(sc) && sc.descent;
+  E.bare(() => landKept(E, 'tombshaft', 0, 190, R => {
+    tombShaftCut(R); tombShaftFrame(R); tombShaftSpoil(R);
+    roomEarthFloor({ ...E, R }, 150, 1139);
+    tombShaftBones(R); tombShaftFloor(R);
+  }));
+  tombShaftMouth(E);
+  tombShaftRope(R, T, true, false);
+  if (descent === 'ladder') tombShaftLadder(R);
+  else if (descent) E.bare(() => tombShaftRope(R, T, false, descent === 'fast'));
+  E.shaft([[164, 0], [207, 0], [258, 165], [116, 165]]);
+  // Grit shaken loose at the rim drops into the light and skips off the heap.
+  for (let j = 0; j < 5; j++) {
+    const t = (T * 0.42 + j * 0.23) % 1, x = 163 + j * 13, y = j % 2 ? 128 : 120;
+    const k = Math.max(0, (t - 0.79) / 0.21), h = k ? y - 20 * k * (1 - k) : 27 + (y - 27) * (t / 0.79) ** 2;
+    R(x + Math.round(7 * k), Math.round(h), 2, 2, '#54361d'); R(x + Math.round(7 * k), Math.round(h), 1, 1, '#f4d192');
+  }
   Q.ways();
-  E.bare(() => {                                   // the other lies where he fell; and their shovel, and the lamp they dug by
-    R(382, 167, 52, 2, 'rgba(0,0,0,.22)');
-    R(380, 160, 7, 6, bone); R(380, 160, 7, 1, '#f4eedc'); R(381, 162, 2, 2, ink); R(386, 163, 2, 2, boneD);
-    R(388, 163, 16, 2, boneD); for (let q = 0; q < 5; q++) R(390 + q * 3, 160, 1, 6, bone); R(392, 161, 8, 4, 'rgba(58,48,38,.85)');
-    R(388, 158, 10, 1, bone); R(397, 156, 1, 3, bone); R(392, 167, 9, 1, bone);
-    R(404, 162, 5, 4, bone); R(409, 162, 12, 2, bone); R(409, 165, 11, 1, bone); R(421, 161, 10, 1, bone); R(420, 166, 11, 1, bone); R(431, 160, 2, 3, bone); R(431, 165, 3, 2, bone);
-    for (let k = 0; k < 28; k++) R(214 + k, 180 - Math.round(k * 0.12), 1, 2, k % 7 === 6 ? woodD : wood); R(240, 174, 9, 6, '#5a4a3a'); R(240, 174, 9, 1, '#7a6a56'); R(215, 182, 34, 1, 'rgba(0,0,0,.2)');
-    R(346, 172, 7, 3, '#8a5a3a'); R(346, 172, 7, 1, '#a4703f'); R(352, 171, 3, 2, '#6a4028'); R(346, 175, 8, 1, 'rgba(0,0,0,.25)');
-  });
+  if (V.live && V.met) {
+    R(362, 109, 9, 5, '#804420'); R(363, 109, 7, 1, '#fdab50'); R(360, 114, 13, 3, '#382315');
+    R(361, 114, 11, 1, '#ae7543'); E.flame(366, 109, 9); E.fire(366, 106, 62);
+  }
   roomBones(E, 150, 157, 110, 12, 4, 1140);
 });
 // The kings painted on the stones of the passage, one to a stone: what each of them wears and carries.

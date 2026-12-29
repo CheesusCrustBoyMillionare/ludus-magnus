@@ -22766,6 +22766,58 @@ test('Barred doorway: the two guards, the lion if still there and the open passa
   }
 }));
 
+test('Digging shaft: the rotten end frays above the floor, an untied line swings and the ladder reaches the lip', () => drawingGame()(function () {
+  const rope = (t, old, fast) => {
+    const rows = [];
+    tombShaftRope((x, y, w, h) => {
+      for (let j = y; j < y + h; j++) rows[j] = Math.min(rows[j] ?? 590, x);
+    }, t, old, fast);
+    return rows;
+  };
+  const old = rope(0, true, false), loose = rope(0, false, false);
+  assert(old.length > 100 && old.length < 120 && loose.length > 150);
+  assert(old[8] === rope(1, true, false)[8] && old[80] !== rope(1, true, false)[80]);
+  assert(loose[130] !== rope(1, false, false)[130]);
+  assert(rope(0, false, true).join() === rope(1, false, true).join());
+  const rails = new Set(), rungs = new Set();
+  tombShaftLadder((x, y, w, h) => {
+    if (w > 15) rungs.add(y);
+    if (h === 10) for (let j = y; j < y + h; j++) rails.add(j);
+  });
+  assert(rails.size === 150 && rails.has(0) && rails.has(149) && rungs.size === 14);
+}));
+
+test('Digging shaft: the gear follows the answer, leaves the crawl clear and stays behind on entering the side chamber', () => drawingGame()(function () {
+  newGame(); landmarkCache = {}; wildMap().story = 4; G.tally.wins = 1;
+  G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  const s = wildSites().find(x => x.kind === 'barrow'), cv = document.createElement('canvas');
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  for (const g of fieldParty()) g.traits = g.traits.filter(t => t !== 'fleet');
+  standAt(s, 4); nextEvent();
+  prov.scene = { name: ROOM_SCENE, t0: performance.now() - 5000, told: null };
+  assert(roomView().out === 2, 'turn back without a fleet man');
+  roomWalks(2); assert(!prov.scene.descent, 'turning back left a line');
+  standAt(s, 2); roomView();
+  fieldParty()[0].traits.push('fleet');
+  for (const [i, gear] of ['rope', 'ladder', 'fast'].entries()) {
+    const P = standAt(s, 4); nextEvent();
+    const sc = prov.scene = { name: ROOM_SCENE, t0: performance.now() - 5000, told: null };
+    const V = roomView();
+    assert(V.phase === 'ask' && V.out === 3 && V.key === 'room_tomb_3', 'the shaft with a fleet man');
+    yardForce = { weather: 'clear', u: i ? 0.85 : 0.38 };
+    drawPlace(cv, 3, V.key);
+    assert(!placeLit[V.key].fires.length && placeLit[V.key].shafts.length === 1);
+    const was = JSON.stringify(G);
+    assert(!roomWalks(i) && sc.descent === gear && JSON.stringify(G) === was);
+    P.met = true;
+    const W = roomView(), [way, out] = roomSpots(W);
+    drawPlace(cv, 4, W.key);
+    assert(!placeSolid[W.key].length && placeLit[W.key].fires.length === 1);
+    assert(way.id === 'way0' && way.at.join() === '464,156' && out.id === 'leave');
+    standAt(s, 6); roomView(); assert(!sc.descent);
+  }
+}));
+
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
 // every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
 // opening it has.
