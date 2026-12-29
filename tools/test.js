@@ -22720,6 +22720,52 @@ test('Lion pens: the keeper leaves, the two ways open and only the lions still p
   }
 }));
 
+test('Barred doorway: the bar comes away from its shoes and the chain hangs only as far as the lion', () => drawingGame()(function () {
+  const face = shut => {
+    const bars = new Set();
+    tombDoorStones({ snow: 0 }, (x, y, w, h, c) => {
+      if (c === '#301d15' || c === '#25211c') for (let j = x; j < x + w; j++) bars.add(j);
+    }, 1, shut);
+    return bars;
+  };
+  const open = face(false), shut = face(true);
+  assert(open.has(260) && open.has(330) && !open.has(296));
+  for (let x = 256; x <= 335; x++) assert(shut.has(x));
+  const links = (t, lion) => {
+    const points = [];
+    tombDoorChain((x, y, w, h) => points.push([x, y, w, h]), t, lion);
+    return points;
+  };
+  const loose = links(0), led = [423, 172];
+  assert(loose.every(([x, y, w, h]) => x + w < 412 && y + h < 168));
+  assert(JSON.stringify(links(1)) === JSON.stringify(loose));
+  const a = links(0.7, led), b = links(2.1, led);
+  assert(JSON.stringify(a) !== JSON.stringify(b));
+  for (const chain of [a, b]) for (const [cx, cy] of [[388, 141], led])
+    assert(chain.some(([x, y, w, h]) => x <= cx && cx < x + w && y <= cy && cy < y + h));
+}));
+
+test('Barred doorway: the two guards, the lion if still there and the open passage keep their places by torchlight', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'), key = 'room_tomb_2';
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  const V = { ...roomShown(key), live: true, kind: 'barrow', node: 'fight', at: 3, out: 1 };
+  roomView = () => V;
+  for (const [u, weather] of [[0.38, 'clear'], [0.85, 'rain'], [0.38, 'snow']]) for (const foes of [['man', 'man', 'lion'], ['man', 'man'], []]) {
+    yardForce = { u, weather };
+    V.foes = foes; V.met = !foes.length; V.phase = V.met ? 'ways' : 'fight';
+    V.ways = V.met ? [{ i: 0, look: 'passage', slot: 1, to: 5 }] : [];
+    drawPlace(cv, 4, key);
+    const blocks = placeSolid[key].map(b => b.slice(0, 4).join()), { lamps, fires } = placeLit[key];
+    assert(blocks.includes('242,147,350,152') && blocks.includes('382,149,411,154'));
+    assert(blocks.includes('420,173,428,178') === !V.met && blocks.includes('448,166,456,171') === !V.met);
+    assert(blocks.includes('425,182,455,189') === foes.includes('lion') && blocks.length === 4 + foes.length);
+    assert(fires.length === 2 && lamps.length === (u > 0.8 ? 2 : 0));
+    const [next, out] = roomSpots(V);
+    assert(out.id === 'leave' && (V.met ? next.id === 'way0' && next.at.join() === '296,156' : next.id === 'foes' && next.at.join() === '366,178'));
+  }
+}));
+
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
 // every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
 // opening it has.
