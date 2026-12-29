@@ -12584,65 +12584,328 @@ LAND_SCENES[AQUEDUCT.name] = { key: 'land_aqueduct', facts: aquaFacts,
     out.push(landWayOut());
     return out;
   } };
+// Where the line of the aqueduct comes round the hill. Even at that distance the sky shows through each arch.
+function aquaFields(R, season, sun, snow) {
+  const dark = '#807565', light = landWhite({ snow }, '#ded3af'), hedge = ['#527448', '#596c3d', '#7e6838', '#656558'][season];
+  for (let i = 0; i < 8; i++) {
+    const x = 3 + i * 16, y = 104 - i;
+    R(x, y, 17, 5, '#a99a7e'); R(x, y, 17, 1, light); R(x, y + 4, 17, 1, dark);
+    R(x, y + 5, 4, 119 - y, '#baab8c'); R(x + 3, y + 5, 1, 119 - y, dark);
+    for (let j = 0; j < 5; j++) {
+      const w = [4, 3, 2, 1, 1][j];
+      R(x + 4, y + 5 + j, w, 1, dark); R(x + 16 - w, y + 5 + j, w, 1, '#ad987c');
+    }
+  }
+  R(131, 96, 4, 28, '#b8a88a'); R(134, 96, 1, 28, dark); R(133, 98, 6, 4, '#baa88a');
+  // Roofs beyond the fallen stones. The tiled ridges stand above the hedges.
+  for (const [x, w, h] of [[445, 34, 12], [474, 23, 18], [488, 27, 11]]) {
+    const y = 122 - h;
+    R(x, y, w, h, '#e1c38d'); R(x + w - 6, y, 6, h, '#a68662');
+    R(x - 2, y, w + 4, 2, '#774731');
+    for (let j = 0; j < 5; j++) R(x - 2 + j, y - j - 1, w + 4 - j * 2, 1, j === 4 ? landWhite({ snow }, '#e99d60') : j % 2 ? '#ab5432' : '#c66e41');
+    for (let j = 3; j < w - 6; j += 6) R(x + j, y + 4, 2, 3, '#705040');
+  }
+  for (let i = 0; i < 118; i++) {
+    const x = i * 5, h = 2 + Math.round(wildHash(x, 4, 4233) * 4);
+    R(x, 123 - h, 5, h, hedge); R(x, 122 - h, 5, 2, landWhite({ snow }, shade(hedge, 1.25)));
+  }
+  for (const [x, y, w] of [[18, 76, 26], [47, 95, 18], [528, 89, 18], [571, 66, 30]]) archPine(R, x, y, w, sun, snow > 0.3);
+}
+// Chips along the joints of the limestone and the squared holes that took the builders' poles.
+function aquaPier(E, x, stump) {
+  const { R } = E, sun = sceneSun, top = stump ? 94 : 34;
+  const faces = ['#d2b485', '#e0c79c', '#cbb390', '#dac09a', '#e7cda4'], lip = landWhite(E, '#fff0c8');
+  E.stands(164);
+  R(x, top, 28, 164 - top, '#816348');
+  for (let y = top, i = 0; y < 158; y += 8, i++) {
+    const w = 8 + (i * 7 + (x >> 2)) % 12;
+    for (const [a, b] of [[0, w], [w, 28]]) {
+      const c = faces[(x + i * 3 + a) % 5], chip = Math.floor(wildHash(a + x, i, 4218) * 4);
+      R(x + a, y, b - a - 1, 7, c); R(x + a + chip, y, b - a - chip - 1, 1, '#f4dbb1');
+      R(x + b - 3, y + 6, 2, 1, '#b39878'); R(x + a + 2 + chip, y + 3, 2, 1, '#c3a57f');
+    }
+    R(x + (sun > 0 ? 0 : 26), y, 2, 7, '#f5dbb0');
+    R(x + (sun > 0 ? 22 : 0), y, 6, 7, i % 3 ? '#ad8f70' : '#97795f');
+    R(x + (sun > 0 ? 27 : 0), y, 1, 8, '#745d50');
+    if (i % 4 === 1) {
+      R(x + 12, y + 2, 4, 4, '#ffe3ac'); R(x + 12, y + 2, 4, 3, '#614638'); R(x + 12, y + 2, 3, 1, '#372d29');
+    }
+  }
+  for (const y of [110, 142]) {
+    R(x, y, 28, 5, '#873f2e');
+    for (let j = 0; j < 4; j++) {
+      R(x + j * 7, y, 6, 2, '#cf7545'); R(x + j * 7 + 2, y + 3, 5, 1, '#bb5b33');
+    }
+  }
+  for (const y of stump ? [154] : [64, 154]) {
+    R(x, y + 2, 28, 5, 'rgba(58,33,14,.29)'); R(x - 2, y, 32, 4, '#93765e'); R(x - 3, y - 2, 34, 4, '#daba8c');
+    R(x - 3, y - 2, 34, 1, lip); R(x - 3, y + 1, 34, 1, '#805e47');
+  }
+  R(x - 3, 158, 34, 6, '#8a7461'); R(x - 3, 158, 34, 1, lip); R(x - 3, 159, 28, 3, '#c9a880');
+  for (let i = 0; i < 9; i++) {
+    const a = x - 2 + i * 3, h = 1 + Math.round(wildHash(x, i, 4241) * 6);
+    R(a, 164 - h, 2, h, '#697339'); R(a - 1, 163 - h, 2, 2, landWhite(E, '#a9aa59'));
+  }
+  if (stump) {
+    R(x, 91, 22, 5, '#977a62'); R(x + 1, 90, 19, 3, lip);
+    R(x + 9, 85, 10, 6, '#bc9772'); R(x + 9, 85, 10, 1, lip);
+    R(x + 20, 92, 8, 2, '#b15934'); R(x + 25, 94, 5, 4, '#dab783');
+  }
+  E.stands();
+}
+// The ring of bricks turns round a centre below the channel. The far edge of its soffit is six dots lower.
+function aquaArch(R, x, sun) {
+  const spring = 62, span = (r, y) => Math.round(Math.sqrt(Math.max(0, r * r - (spring - y) ** 2)));
+  for (const d of [-1, 1]) {
+    for (let y = 25; y < spring; y++) {
+      const row = (a, b, c) => { if (b > a) R(x + (d < 0 ? -b : a), y, b - a, 1, c); };
+      const far = span(28, y - 6), inner = span(28, y), outer = span(36, y);
+      row(far, inner, d === sun ? '#906349' : '#654739');
+      row(far, Math.min(inner, far + 1), '#573e34');
+      row(inner, outer, d === sun ? '#ab4c2d' : '#c46a3e');
+      row(inner, Math.min(outer, inner + 2), '#803f2d');
+      row(outer, 42, y % 6 === 0 ? '#ad906f' : '#d4b589');
+      row(outer, outer + 2, '#f3d2a0'); row(outer + 2, outer + 3, '#8c5c44');
+    }
+    for (let i = 1; i <= 10; i++) {
+      const a = i * Math.PI / 22;
+      for (let r = 28; r <= 36; r++) {
+        const u = x + d * Math.round(Math.sin(a) * r), v = spring - Math.round(Math.cos(a) * r);
+        R(u - d, v, 1, 1, '#e4975e'); R(u, v, 1, 1, i % 3 ? '#864830' : '#ffe1af');
+      }
+    }
+  }
+  R(x - 5, 25, 10, 5, '#f8dba7'); R(x - 4, 30, 8, 4, '#d4aa76'); R(x - 3, 34, 6, 3, '#ba905d');
+  R(x - 3, 36, 6, 1, '#704839'); R(x - 2, 28, 4, 4, '#9a5737'); R(x - 1, 29, 2, 2, '#ffe2a4');
+}
+function aquaChannel(R, season, sun, snow) {
+  const cap = landWhite({ snow }, '#ffeac2');
+  for (const x of [164, 248, 332]) {
+    R(x - 14, 24, 28, 38, '#d3b48b');
+    for (let j = 0; j < 6; j++) R(x - 14, 26 + j * 6, 28, 1, '#ae906b');
+    R(x + (sun > 0 ? 8 : -14), 24, 6, 38, '#997a62');
+  }
+  for (const x of [206, 290]) aquaArch(R, x, sun);
+  // Two short springers left in the air at the breaks.
+  for (const [x, d] of [[150, -1], [346, 1]]) {
+    for (let i = 0; i < 8; i++) {
+      const w = [1, 4, 3, 6, 8, 9, 10, 12][i], a = d > 0 ? x : x - w;
+      R(a, 58 - 4 * i, w, 4, '#976445'); if (w > 1) R(a, 58 - 4 * i, w - 1, 2, '#cc8d58');
+      R(a, 58 - 4 * i, w, 1, '#f4c18c');
+    }
+  }
+  for (const [x, d] of [[150, -1], [346, 1]]) {
+    R(d > 0 ? x : x - 6, 26, 6, 4, '#b38d65');
+    R(d > 0 ? x + 2 : x - 5, 26, 3, 1, '#deae78');
+  }
+  for (const x of [164, 248, 332]) {
+    R(x - 6, 36, 12, 18, '#956949'); R(x - 5, 37, 10, 16, '#f2d7a5'); R(x - 3, 39, 6, 11, '#916047');
+    R(x - 2, 39, 4, 10, '#654738'); R(x - 5, 52, 10, 1, cap);
+  }
+  R(136, 15, 218, 10, '#744734');
+  for (let i = 0; i < 18; i++) {
+    const x = 136 + i * 12;
+    R(x, 15, 11, 8, i % 3 ? '#b66137' : '#c87949'); R(x, 15, 11, 1, '#e99d63');
+    R(x + 1, 19, 10, 1, '#914631'); R(x + 4, 20, 1, 3, '#914631');
+  }
+  R(134, 22, 218, 3, '#e6c08d'); R(135, 22, 216, 1, cap); R(138, 25, 210, 1, '#835639');
+  R(135, 8, 211, 5, '#aa7652'); R(136, 7, 208, 2, cap);
+  R(134, 14, 216, 2, cap); R(133, 11, 7, 7, '#bd9872'); R(133, 11, 7, 2, cap);
+  R(347, 18, 10, 6, '#94614a'); R(351, 22, 6, 5, '#b78b65');
+  R(350, 24, 4, 2, '#714838'); R(349, 18, 6, 1, cap);
+  const ivy = ['#659437', '#627c31', '#936329', '#535f39'][season];
+  for (const [x, y, h] of [[151, 10, 21], [174, 25, 18], [227, 9, 8], [257, 26, 14], [316, 9, 21], [338, 33, 22]]) oldIvy(R, x, y, h, ivy);
+  for (const x of [149, 221, 312]) {
+    for (let j = 0; j < 14; j++) {
+      const h = 1 + Math.round(5 * wildHash(j, x, 4250));
+      R(x + j, 8 - h, 1, h, ivy);
+      if (h >= 4) R(x + j, 8 - h, 1, 1, landWhite({ snow }, '#d7c966'));
+    }
+  }
+}
+// The masons mark the blocks in red, in the order they are to go back.
+const AQUA_FALLEN = [[367, 123, 35], [395, 138, 42], [444, 133, 28], [465, 148, 35], [360, 148, 21], [486, 128, 28]];
+function aquaStones(E, pegged) {
+  const { R } = E, red = '#a63824';
+  AQUA_FALLEN.forEach(([x, y, w], i) => {
+    const edge = landWhite(E, '#f6dcaf'), mid = i % 2 ? '#cfad82' : '#ddc49c';
+    landCast(E, x, y + 14, w, 14);
+    E.stands(y + 14);
+    R(x - 2, y + 13, w + 4, 2, 'rgba(49,28,14,.32)');
+    R(x, y + 3, w, 11, '#84654e'); R(x + 1, y + 1, w - 3, 11, mid);
+    R(x + 2, y, w - 6, 3, edge); R(x + 1, y + 3, w - 6, 1, '#b49369');
+    R(x + w - 5, y + 3, 5, 10, '#a58461'); R(x + w - 4, y + 2, 3, 2, '#be9972');
+    R(x + w - 9, y + 4, 2, 2, '#8d6948'); R(x + w - 10, y + 6, 2, 3, '#b08d69');
+    for (let j = 0; j < 5; j++) {
+      const a = x + (j * 7 + i) % (w - 3);
+      R(a, y + 11 + j % 3, 3, 1, j % 2 ? '#af895c' : '#70723d');
+    }
+    for (let j = 0; j < 3; j++) {
+      const a = x + 1 + (i * 5 + j * 13) % (w - 5);
+      R(a, y + 11, 1, 3, '#6c7539'); R(a + 1, y + 9, 1, 4, landWhite(E, '#afb15f'));
+    }
+    if (pegged) {
+      const a = x + 4;
+      if (i < 3) for (let j = 0; j <= i; j++) R(a + j * 3, y + 5, 1, 5, red);
+      else {
+        for (let j = 0; j < 5; j++) {
+          const u = a + (i === 3 ? 3 : 0), dx = j >> 1;
+          R(u + dx, y + 5 + j, 1, 1, red); R(u + 4 - dx, y + 5 + j, 1, 1, red);
+        }
+        if (i !== 4) R(a + (i === 3 ? 0 : 7), y + 5, 1, 5, red);
+      }
+    }
+    E.stands();
+  });
+}
+// The stream leaves the broken lip almost level. Flecks of light stretch into streaks as it falls.
+function aquaLeak(E) {
+  const { R, T } = E, foam = '#eafaff', pale = '#a7e3ed';
+  R(140, 10, 207, 4, '#35677c'); R(140, 11, 207, 3, '#569fae');
+  for (let i = 0; i < 13; i++) {
+    const u = (T * 0.25 + i / 13) % 1;
+    R(140 + Math.round(u * 198), 11 + i % 3, 3 + i % 6, 1, i % 3 ? pale : foam);
+  }
+  E.water(140, 10, 207, 4, { k: 0.3 });
+  E.stands(160);
+  for (let i = 0; i < 14; i++) {
+    const y = 10 + Math.round(i * i / 22);
+    R(346 + i, y, 2, 5, '#4e90ac'); R(346 + i, y, 2, 2, pale);
+    if ((i + Math.floor(T * 18)) % 6 < 3) R(346 + i, y, 2, 1, foam);
+  }
+  R(356, 18, 5, 12, '#5c9fb6'); R(357, 17, 3, 18, pale);
+  R(357, 23, 4, 137, '#599ab2'); R(358, 22, 3, 138, '#a0d9e9'); R(358, 24, 1, 135, '#e2f8ff');
+  for (let i = 0; i < 12; i++) {
+    const u = (T * 0.8 + i / 12) % 1, x = 357 + i % 3;
+    R(x, 20 + Math.round(124 * u * u), 2, 2 + Math.round(9 * u), i % 2 ? foam : '#79c0dd');
+    const a = Math.round(355 - (i % 3) * u + Math.sin(T * 4 + i));
+    R(a, 26 + Math.round(121 * u * u), 1, 2 + Math.round(4 * u), i % 2 ? pale : foam);
+  }
+  for (let q = 0; q < 7; q++) {
+    const u = (T * 0.9 + q / 7) % 1;
+    R(356 + (q % 3), Math.round(23 + u * 135), 2, 5, '#ffffff');
+  }
+  E.stands();
+  E.shut(340, 159, 407, 166);
+  E.bare(() => {
+    landBlob(R, 373, 163, 42, 7, '#47573e'); landBlob(R, 373, 163, 40, 6, '#367687');
+    landBlob(R, 372, 163, 37, 5, '#518fa4'); landBlob(R, 380, 163, 23, 3, '#397487');
+    R(346, 160, 51, 1, '#79c3cc'); R(366, 165, 32, 1, '#6cb1bb');
+    for (let i = 0; i < 3; i++) {
+      const u = (T * 0.85 + i / 3) % 1, w = 3 + Math.round(18 * u);
+      R(359 - w, 161 + i % 2, w + 3, 1, '#93d4de'); R(360 + w, 162, w - 1, 1, i % 2 ? pale : '#8ed2da');
+      R(351 + w, 163 + i % 3, 6, 1, '#b0dee0');
+    }
+    E.water(333, 157, 80, 12, { round: true });
+    landBlob(R, 359, 160, 10, 3, pale);
+    for (let i = 0; i < 17; i++) {
+      const u = (T * 1.8 + i * 0.37) % 1, d = i % 2 ? -1 : 1;
+      const x = 358 + d * Math.round((6 + i % 8) * u), y = 159 - Math.round((4 + i % 5) * 4 * u * (1 - u));
+      R(x, y, i % 3 ? 1 : 2, 2, i % 2 ? foam : pale);
+      R(350 + i, 159 - Math.round(Math.sin(i * 1.5 + T * 10)), 2, 2, foam);
+    }
+  });
+}
+// The red ties turn in the wind but the line stays taut. A true reading brings timber and men as well.
+function aquaWorks(E, found) {
+  const { R, T } = E, dark = '#513324', oak = '#89532f', light = '#d79955';
+  for (let i = 0; i < 9; i++) {
+    const x = 124 + i * 52, up = Math.round(Math.sin(T * 4 + i));
+    E.stands(168);
+    R(x, 156, 2, 12, dark); R(x, 156, 1, 11, light); R(x - 1, 155, 4, 2, oak);
+    R(x, 157, 5, 3, '#a22c1f'); R(x + 3, 157 + up, 4, 2, '#d44828'); R(x + 5, 157 + up, 2, 1, '#fc8852');
+    E.stands();
+  }
+  R(124, 160, 418, 1, 'rgba(255,232,177,.81)');
+  if (!found) return;
+  E.stands(164);
+  for (const x of [392, 436]) {
+    R(x, 94, 3, 70, dark); R(x, 95, 2, 68, oak); R(x, 96, 1, 66, light);
+    R(x, 94, 3, 1, '#f4d18e');
+  }
+  for (const y of [108, 132]) {
+    for (const d of [-1, 1]) {
+      const a = 415 + 21 * d;
+      landLimb(R, a, y + 22, a - 41 * d, y + 2, 3, 3, dark);
+      landLimb(R, a, y + 21, a - 41 * d, y + 1, 1, 1, '#b47537');
+    }
+    R(389, y, 53, 5, dark); R(389, y, 53, 3, oak); R(389, y, 53, 1, light);
+    for (const x of [391, 435]) {
+      R(x, y - 1, 5, 6, '#956233');
+      for (const j of [0, 2, 4]) R(x, y - 1 + j, 5, 1, '#e5bc6f');
+    }
+  }
+  for (const x of [386, 391]) { R(x, 130, 2, 34, dark); R(x, 130, 1, 34, light); }
+  for (let j = 0; j < 7; j++) R(386, 134 + j * 4, 7, 2, oak);
+  R(405, 101, 20, 7, '#ac865e'); R(406, 101, 18, 5, '#dcc19a'); R(406, 101, 18, 1, '#ffebc2');
+  R(414, 102, 2, 5, '#9f7450'); R(415, 102, 1, 3, '#ffefc2');
+  E.stands();
+}
 PLACE_SCENES.land_aqueduct = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = aquaFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
-  const grass = ['#7fa84a', '#8aa048', '#8f8a46', '#7d7e5a'][SE], grassD = shade(grass, 0.82), grassL = shade(grass, 1.15), S1 = '#c9c2ae', SL = '#e4dfcd', SD = '#a39a84', S2 = '#d8d2c0', S3 = '#b5ad9c', SDD = '#8f8676', ivy = SE === 3 ? '#5a6a44' : '#5f8f3a', wat = '#6fa8c8', watL = '#9ccbe8', wood = '#6b4f2c', woodL = '#94703f';
+  const { R, T, sky, wx } = E, f = aquaFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
+  const grass = ['#7fa84a', '#8aa048', '#8f8a46', '#7d7e5a'][SE], grassD = shade(grass, 0.82), grassL = shade(grass, 1.15);
+  const SL = '#e4dfcd', SDD = '#8f8676', wood = '#6b4f2c', ivy = ['#659437', '#627c31', '#936329', '#535f39'][SE];
   const { scn, me, nearTo } = landHere(AQUEDUCT.name);
   const day = night < 0.5, lit = night > 0.4;
   // ---- the fields ----
   R(0, 122, 590, 68, grass);
   for (let i = 0, x = 0; x < 590; i++) { const w = 50 + (i * 41) % 46; R(x, 122, w, 8, [['#9cae52', '#d2b95a', '#a08a4a', '#8a8062'], ['#8fb04e', '#c9b45a', '#8a6a48', '#75705a'], ['#a8b85a', '#b8a04a', '#94804a', '#6e6654']][i % 3][SE]); R(x, 122, 1, 8, 'rgba(40,30,10,.18)'); x += w; }
   for (let i = 0; i < 44; i++) { const gx = (i * 197 + 5) % 586, gy = 136 + Math.round(wildHash(i, 9, 28) * 27), sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 3, 1, 4, grassD); R(gx + 2 + sw, gy - 5, 1, 6, grassL); }
-  // (more of it, a long way off, going on to the hills)
-  for (let q = 0; q < 5; q++) { const ax = 12 + q * 22; R(ax, 112, 3, 12, S3); R(ax, 110, 25, 3, S3); R(ax + 4, 113, 16, 2, 'rgba(60,50,30,.2)'); }
+  const keep = sceneKeeps(E.ctx()), key = [SE, sun, E.snow > 0.03 ? Math.round(72 * E.snow) : 0, E.snow > 0.3].join('|');
+  const fields = brush => aquaFields(brush, SE, sun, E.snow), channel = brush => aquaChannel(brush, SE, sun, E.snow);
+  if (keep) landKept(E, 'aqua-fields|' + key, 40, 90, fields);
+  else E.bare(() => fields(R));
   landLea(E, 132, 166, { seed: 31 });
   landAir(E, 122, { to: 166 });
   E.wet(122);
   landSnow(E, 122, 68);
-  // ---- the aqueduct, as it stands on the map: three piers, two arches, the channel; a stub; and what fell ----
-  const KX = 7, KY = 5, X0 = 150, Y0 = 114, PW = 28, FOOT = 164;
-  R(X0 - 8, FOOT, 320, 3, 'rgba(0,0,0,.2)'); for (const px of [0, 12, 24]) landCast(E, X0 + px * KX, FOOT, PW, 130); landCast(E, X0 + 36 * KX, FOOT, PW, 30);
-  const pier = (px, top) => { const x = X0 + px * KX, y = Y0 + top * KY; E.stands(FOOT); R(x, y, PW, FOOT - y, S1); R(sun > 0 ? x : x + PW - 5, y, 5, FOOT - y, SL); R(sun > 0 ? x + PW - 6 : x, y, 6, FOOT - y, SD); for (let q = y + 10; q < FOOT - 4; q += 10) { R(x, q, PW, 1, S3); R(x + 8 + ((q / 10) % 2) * 8, q - 9, 1, 9, 'rgba(120,110,90,.3)'); } R(x - 3, FOOT - 5, PW + 6, 5, S3); R(x - 3, FOOT - 5, PW + 6, 1, SL); E.stands(); return [x, y]; };
-  pier(0, -16); pier(12, -16); pier(24, -16);
-  for (const px of [0, 12, 24]) { const x = X0 + px * KX; R(x - 3, 62, PW + 6, 4, SL); R(x - 3, 66, PW + 6, 1, SD); }                                            // the impost of each
-  // the arches, in shade underneath
-  for (const ax of [4, 16]) { const x0 = X0 + ax * KX, w = 8 * KX, cy = 62, H = 28; for (let q = 0; q < H; q++) { const k = (q + 1) / H, half = Math.min(w / 2 - 1, Math.round((w / 2) * Math.sqrt(1 - Math.pow(1 - k, 2)))), lw = Math.max(0, w / 2 - half); R(x0, cy - H + q, lw, 1, S1); R(x0 + w - lw, cy - H + q, lw, 1, S1); R(x0 + Math.max(0, lw - 5), cy - H + q, Math.min(5, lw), 1, SDD); R(x0 + w - lw, cy - H + q, Math.min(5, lw), 1, SDD); }
-    R(x0 + w / 2 - 4, cy - H, 8, 5, SL); }
-  // the channel, and the water still running in it
-  R(X0, Y0 - 20 * KY, 28 * KX, 4 * KY, S2); R(X0, Y0 - 20 * KY, 28 * KX, 2, '#f0e8d6'); R(X0, Y0 - 16 * KY - 2, 28 * KX, 2, SD); for (let q = 0; q < 14; q++) R(X0 + 6 + q * 14, Y0 - 20 * KY + 4, 1, 12, 'rgba(120,110,90,.3)');
-  R(X0 - 2, Y0 - 21 * KY, 28 * KX + 2, 3, '#f8f4ea'); R(X0 + 4, Y0 - 21 * KY + 3, 28 * KX - 4, 2, wat); for (let q = 0; q < 6; q++) { const u = (T * 0.25 + q / 6) % 1; R(Math.round(X0 + 6 + u * (28 * KX - 20)), Y0 - 21 * KY + 3, 10, 1, watL); }
-  R(X0 + 28 * KX, Y0 - 19 * KY, 16, 8, S1); R(X0 + 28 * KX, Y0 - 19 * KY, 16, 1, SL); R(X0 + 28 * KX + 12, Y0 - 19 * KY + 6, 8, 6, S3);                                                 // the broken end of it, jagged
-  // the stub of the fourth, and where the rest lies
-  pier(36, -4);
-  for (const [bx, by, bw] of [[31, 3, 5], [35, 6, 6], [42, 5, 4], [45, 8, 5], [30, 8, 3], [48, 4, 4]]) { const x = X0 + bx * KX, y = Y0 + by * KY - 6; E.stands(y + 14); R(x, y, bw * KX, 14, S1); R(x, y, bw * KX, 2, SL); R(x + bw * KX - 4, y + 2, 4, 12, SD); R(x - 1, y + 14, bw * KX + 3, 1, 'rgba(0,0,0,.2)'); if (f.pegged) { R(x + 4, y + 5, 4, 1, '#a8261c'); R(x + 5, y + 4, 1, 4, '#a8261c'); } E.stands(); }
-  // ivy; and grass on the top of it
-  for (let q = 0; q < 16; q++) { const iy = Y0 - 12 * KY + q * 5; R(X0 + 25 * KX + (q % 3) * 3, iy, 8 - (q % 3) * 2, 5, ivy); R(X0 + 25 * KX + (q % 3) * 3, iy, 3, 1, shade(ivy, 1.25)); } for (let q = 0; q < 6; q++) R(X0 + 26 * KX + (q % 2) * 4, Y0 - 16 * KY + q * 3, 4, 4, ivy);
-  for (let q = 0; q < 6; q++) R(X0 + 1 * KX + (q % 2) * 3, Y0 - 2 * KY + q * 5, 4, 5, ivy); R(X0 + 37 * KX, Y0 - 6 * KY, 12, 10, shade(ivy, 1.15));
-  for (const gx of [2, 20, 9]) { R(X0 + gx * KX, Y0 - 21 * KY - 3, 20, 3, '#6f9a48'); R(X0 + gx * KX + 4, Y0 - 21 * KY - 5, 2, 3, '#86b058'); }
-  // the leak: out of the end and down; and the pool it has made
-  const LX = X0 + 29 * KX + 4, LT = Y0 - 19 * KY + 4;
-  E.stands(160); R(LX, LT, 4, 160 - LT, watL); R(LX + 1, LT, 2, 160 - LT, '#d8ecf6'); for (let q = 0; q < 7; q++) { const u = (T * 0.9 + q / 7) % 1; R(LX - 1 + (q % 3), Math.round(LT + u * (158 - LT)), 2, 5, '#ffffff'); } E.stands();      // (whoever is beyond the pool is behind the falling water)
-  E.shut(340, 159, 407, 166);                      // (the pool is water: nobody stands in it)
-  E.bare(() => { landBlob(R, LX + 16, 163, 40, 6, '#5a9cc6'); R(LX - 14, 160, 56, 1, '#b4d6ea'); landBlob(R, LX + 16, 164, 30, 3, wat); E.water(LX - 24, 157, 80, 12, { round: true }); { for (let q = 0; q < 2; q++) { const u = (T * 0.6 + q * 0.5) % 1; ctx.globalAlpha = 0.6 * (1 - u); R(LX + 2 - u * 16, 161 + q * 2, 8 + u * 32, 1, '#e6f3fa'); } ctx.globalAlpha = 1; const sp = Math.sin(T * 9) > 0 ? 2 : 0; R(LX - 3 - sp, 157, 2, 2, '#e6f3fa'); R(LX + 5 + sp, 157, 2, 2, '#e6f3fa'); } });
-  // marked out for repair: the masons' pegs, with a rag on each, and a line run between them
-  if (f.pegged) { for (let q = 0; q < 9; q++) { const px = 124 + q * 52; E.stands(168); R(px, 158, 2, 10, wood); R(px + 2, 158 + ((Math.sin(T * 5 + q) > 0) ? 1 : 0), 4, 2, '#c23b2e'); } E.stands(); R(124, 160, 420, 1, 'rgba(232,226,210,.5)'); }
-  // and, if the number was a true one, their scaffold on the stub
-  if (f.found) { const sx = X0 + 36 * KX; E.stands(FOOT); for (const px of [-10, PW + 6]) R(sx + px, 96, 3, 68, wood); for (const py of [108, 132]) { R(sx - 12, py, PW + 24, 3, woodL); R(sx - 12, py + 3, PW + 24, 1, wood); } landLimb(R, sx - 8, 164, sx + PW + 6, 110, 2, 2, wood, 0, 0); R(sx - 14, 132, 1, 32, wood); for (let q = 0; q < 7; q++) R(sx - 16, 136 + q * 4, 5, 1, woodL); R(sx + 4, 104, 20, 6, S2); R(sx + 4, 104, 20, 1, SL); E.stands(); }
+  // The grass can be walked right through the arches. Only the four feet are in the way.
+  R(142, 164, 320, 3, 'rgba(0,0,0,.2)');
+  for (const x of [178, 262]) landCast(E, x, 164, 56, 24, 0.75);
+  for (const x of [150, 234, 318, 402]) {
+    landCast(E, x, 164, 28, x === 402 ? 30 : 130);
+    aquaPier(E, x, x === 402);
+  }
+  if (keep) landKept(E, 'aqua-channel|' + key, 0, 64, channel);
+  else E.bare(() => channel(R));
+  oldIvy(R, 157, 66, 22, ivy); oldIvy(R, 159, 110, 26, ivy);
+  oldIvy(R, 339, 61, 42, ivy); oldIvy(R, 333, 90, 30, ivy);
+  oldIvy(R, 328, 109, 33, ivy); oldIvy(R, 412, 92, 23, ivy);
+  aquaStones(E, f.pegged);
+  aquaLeak(E);
+  if (f.pegged) aquaWorks(E, f.found);
   // ---- the grass under it ----
   R(0, 166, 590, 24, grass); landFringe(E, 166, grassD, 4); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 169 + Math.round(wildHash(i, 8, 20) * 19), 3, 1, i % 3 ? grassD : grassL);
   E.bare(() => landBlob(R, 300, 178, 180, 6, shade(grass, 0.93)));
   landFoot(E, 166);
   E.wetOn(166);
-  if (E.snow > 0.03) { landSnow(E, 166, 24); ctx.globalAlpha = 0.72 * E.snow; R(X0 - 2, Y0 - 21 * KY - 2, 28 * KX + 2, 3, '#eef3f9'); ctx.globalAlpha = 1; }
+  landSnow(E, 166, 24);
   // ---- whoever is here ----
-  const people = [], st = { tunic: '#8a8a7a', skin: '#c9a080', hair: '#b8b4ac' };
+  const people = [];
   // Strabo: along under it with his staff, sighting; he stops for whoever comes up to him
   people.push([168, () => { const near = nearTo(209, 176, 80), u = (T * 0.025) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, walk = (!near && !f.tale) && !lit, sx = walk ? Math.round(180 + tri * 130) : 209, d = near ? (me.x > sx ? 1 : -1) : walk ? (u < 0.5 ? 1 : -1) : 1, sight = (!walk && !near) && Math.sin(T * 0.7) > 0;
-    E.P(sx, 168, d, Object.assign({ moving: walk, walk: T * 5, hand: [5, sight ? -33 : -24], on: (P, A) => { P(7, -44, 2, 44, '#c9a05a'); for (let q = 0; q < 7; q++) A(7, -40 + q * 6, 2, 1, q % 2 ? '#a8261c' : '#1c1310'); P(5, -44, 6, 2, '#c9a05a'); if (!lit) P(-9, -20, 4, 6, '#e8dcc0'); } }, st)); if (lit) { const lx = sx - d * 9 - (d > 0 ? 5 : 0); R(lx + 2, 142, 1, 5, '#3a3f48'); R(lx, 147, 6, 7, '#f5c04a'); R(lx, 147, 6, 1, '#3a3f48'); R(lx, 153, 6, 1, '#3a3f48'); E.fire(lx + 3, 150, 20); } }]);      // (his tablet; or, after dark, a lantern to read the staff by)
+    E.P(sx, 168, d, {
+      staff: 1, thin: true, tunic: '#808673', skin: '#c9a080', hair: '#b8b4ac', moving: walk, walk: T * 5,
+      hand: [5, sight ? -33 : -24], far: lit ? [-10, -24] : [-7, -20],
+      on(P, A) {
+        P(7, -44, 2, 44, '#c9a05a'); A(8, -44, 1, 44, '#956133');
+        for (let q = 0; q < 7; q++) A(7, -40 + q * 6, 2, 1, q % 2 ? '#a8261c' : '#1c1310');
+        P(5, -44, 6, 2, '#c9a05a'); A(5, -44, 6, 1, '#fce0a1');
+        if (lit) {
+          P(-10, -24, 1, 5, '#584539'); P(-12, -20, 6, 7, '#6c4231');
+          A(-11, -19, 4, 5, '#f5a53a'); A(-10, -18, 2, 3, '#ffefac');
+        } else {
+          P(-9, -20, 5, 7, '#774931'); A(-8, -19, 3, 5, '#e8c788');
+          A(-8, -18, 2, 1, '#8a5d44'); A(-8, -16, 2, 1, '#8a5d44');
+        }
+      }
+    });
+    if (lit) { E.fire(sx - d * 9, 151, 20); E.glow(sx - d * 9, 151, 11); }
+  }]);
   // a goatherd, bringing his goats through under it
   if (!f.found && landSetOut(E, ((T * 0.012) % 1) / 0.012, 0.5)) people.push([167, () => { const u = (T * 0.012) % 1, gx = Math.round(-30 + u * 660), d = 1; E.P(gx, 167, d, { tunic: '#8a7a5a', skin: '#b8865c', hair: '#6a4a2a', moving: true, walk: T * 5, item: 'staff' }); for (let q = 0; q < 3; q++) E.animal('goat', gx - 26 - q * 21, 166 + (q % 2) * 2, d, { c: q === 1 ? '#8a7a66' : '#e8e2d2', seed: q, moving: true, walk: T * 7 + q * 2 }); }, { open: true }]);      // (they are passing through, and are walked among)
   // the masons: one on the scaffold, one squaring a block; and their cook-fire under the arch
-  if (f.found && day) { people.push([FOOT + 0.5, () => landFaint(E, landBy(night, 0.5), () => { E.P(X0 + 36 * KX + 28, 108, -1, { tunic: '#7a6a4a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'hammer', swing: (T * 0.64) % 1, hit: [9, -14], tap: true }); })]);
+  if (f.found && day) { people.push([164.5, () => landFaint(E, landBy(night, 0.5), () => { E.P(430, 108, -1, { tunic: '#7a6a4a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'hammer', swing: (T * 0.64) % 1, hit: [9, -14], tap: true }); })]);
     people.push([167.5, () => landFaint(E, landBy(night, 0.5), () => { const sw = (T * 0.7 + 0.4) % 1, hit = sw >= 0.5 && sw < 0.72; E.P(456, 167, 1, { tunic: '#8a5a3a', skin: TOWN_SKINS[2], hair: '#6a4a2a', item: 'hammer', swing: sw, hit: [11, -19], tap: true }); if (hit) { R(470, 146, 2, 1, '#ffffff'); R(464, 143, 2, 1, SL); } })]); }
   if (f.found) people.push([182, () => { for (let q = 0; q < 8; q++) { const an = q / 8 * Math.PI * 2; R(Math.round(282 + Math.cos(an) * 9), Math.round(180 + Math.sin(an) * 3), 3, 2, SDD); } R(276, 179, 13, 2, '#3a2a1c'); for (const tx of [273, 291]) R(tx, 160, 1, 20, wood); R(273, 160, 19, 1, wood); R(282, 161, 1, 8, '#3a3f48'); R(277, 168, 11, 8, '#3a3f48'); R(276, 167, 13, 1, '#5a5f68'); E.flame(282, 180, 5); E.fire(282, 175, lit ? 22 : 10); }, { deep: 5 }]);      // (the ring of stones, as far back as it goes)
   if (f.errand && !landWaiting(E, people, f.errand)) {
