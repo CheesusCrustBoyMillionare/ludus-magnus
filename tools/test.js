@@ -21982,6 +21982,83 @@ test('the province: a save made when a place was one fight opens on the mouth of
 // (In each of these the landmarks are said to stand nowhere, landmarkCache = {}: with the map's drawing loaded, to ask
 // where they stand lays out the whole country, which is ten seconds, and no place of this kind stands at one.)
 
+test('Cave exits: the stone fits on its sheet and the light follows the edge of all eight passages in every slot', () => drawingGame()(function () {
+  const looks = Object.keys(ROOM_WAY_SIZE.cave);
+  assert(looks.length === 8);
+  for (const D of Object.values(ROOMS).filter(d => d.set === 'cave')) for (const [x, y, high] of D.doors) {
+    const faces = new Set();
+    for (const look of looks) {
+      const [w, h] = roomWaySize('cave', look, high), seed = 811 + x, at = caveProfile(look, w, h, seed);
+      const P = D.indoor ? ROOM_ROCK : ROOM_CRAG_HOLE;
+      for (const sun of [-1, 1]) {
+        const dots = [], edge = [];
+        const put = (a, b, sw, sh, c) => {
+          assert(a >= x - 41 && a + sw <= x + 41 && b >= y - 74 && b + sh <= y && sw > 0 && sh > 0, D.key + ' ' + look + ' outside the sheet');
+          if (c === '#090706') edge[y - b - 1] = [a, a + sw];
+          dots.push(a, b, sw, sh, c);
+        };
+        roomMouth(put, x, y, w, h, at, P, sun, seed, !D.indoor);
+        caveBrow(put, look, x, y, w, h, P, sun, seed);
+        if (sun === 1) faces.add(dots.join());
+        assert(edge.length === h);
+        const lit = new Set();
+        caveChosen((a, b, sw, sh) => {
+          const k = y - b - 1, [l, r] = edge[k];
+          assert(sh === 1 && a >= l && a + sw <= r);
+          if (a === l) lit.add(k);
+        }, x, y, h, at);
+        assert(lit.size === h && Math.abs(edge[0][0] - x + w / 2) <= 3);
+      }
+    }
+    assert(faces.size === looks.length);
+  }
+}));
+
+test('Cave exits: only the live passage under the pointer lights up and a blocked way leaves nothing behind', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'), key = 'room_cave_0', D = ROOMS[key];
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  const V = { ...roomShown(key), live: true, kind: 'lair', out: 3 }, lit = [], light = caveChosen;
+  roomView = () => V;
+  caveChosen = (R, x, y, h, at) => { lit.push(x); light(R, x, y, h, at); };
+  prov.scene = { name: ROOM_SCENE, t0: performance.now() - 5000, told: null };
+  for (const n of [3, 1, 2, 0]) {
+    V.ways = ROOM_SLOTS[n].map((slot, i) => ({ slot, i, name: 'way', look: ['wet', 'crawl', 'roots'][i] }));
+    V.out = n;
+    for (const live of [true, false]) for (const i of [0, 1, 2, 3]) {
+      V.live = live; prov.scene.hover = 'way' + i; lit.length = 0;
+      drawPlace(cv, 2, key);
+      const way = live && V.ways[i], spot = roomSpots(V).find(s => s.id === 'way' + i);
+      if (!way) assert(!spot && !lit.length);
+      else assert(lit.length === 1 && lit[0] === D.doors[way.slot][0] && spot.at.join() === [lit[0], 156].join());
+    }
+  }
+  caveChosen = light;
+}));
+
+test('Cave exits: only the loose roots and the running water move, and the puddle ends before the party', () => drawingGame()(function () {
+  const D = ROOMS.room_cave_mouth, [x, y, high] = D.doors[0];
+  for (const look of Object.keys(ROOM_WAY_SIZE.cave)) {
+    const [w, h] = roomWaySize('cave', look, high);
+    const frame = T => {
+      const dots = [], pools = [];
+      const E = { T, ctx: () => ({}), bare: f => f(), water: (...a) => pools.push(a),
+        R(a, b, sw, sh, c) {
+          assert(a >= x - 41 && a + sw <= x + 41 && b >= y - 74 && b + sh <= y + 26);
+          dots.push(a, b, sw, sh, c);
+        } };
+      roomCaveWay(E, look, x, y, w, h, D);
+      if (look === 'wet') {
+        assert(pools.length === 1 && pools[0][1] + pools[0][3] === 172);
+        assert(pools[0][1] + pools[0][3] < D.walk.start[1]);
+      } else assert(!pools.length);
+      return dots.join();
+    };
+    const frames = new Set([0, 0.3, 0.7, 1.1, 2].map(frame));
+    assert(look === 'wet' || look === 'roots' ? frames.size > 2 : frames.size === 1, look);
+  }
+}));
+
 test('Cave entrance: only the open ways have shadows and worn paths, and the marks stay over them', () => drawingGame()(function () {
   const D = ROOMS.room_cave_mouth, looks = Object.keys(ROOM_WAY_SIZE.cave);
   for (let n = 0; n <= 3; n++) for (let j = 0; j < looks.length; j++) {

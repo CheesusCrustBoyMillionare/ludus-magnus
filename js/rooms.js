@@ -252,7 +252,15 @@ function roomAdd(key, set, o, paint) {
   placeWalks[key] = D.walk;
   PLACE_SCENES[key] = { wild: true, indoor: !!o.indoor, floor: 150, draw(E) {
     const V = roomShown(key), people = []; let done = false;
-    const ways = () => { if (done) return; done = true; for (const w of V.ways) { const [x, y, mh] = D.doors[w.slot], [bw, bh] = roomWaySize(V.set, w.look, mh); ROOM_WAY_PAINT[V.set](E, w.look, x, y, bw, bh, D); } };
+    const ways = () => {
+      if (done) return;
+      done = true;
+      const hover = V.set === 'cave' && V.live && landIdle() ? landOn().hover : null;
+      for (const w of V.ways) {
+        const [x, y, mh] = D.doors[w.slot], [bw, bh] = roomWaySize(V.set, w.look, mh);
+        ROOM_WAY_PAINT[V.set](E, w.look, x, y, bw, bh, D, hover && hover === 'way' + w.i);
+      }
+    };
     paint(E, { V, D, people, ways }); ways();
     roomThings(E, V, D, people);
     if (roomView() === V) people.push(...landParty(E, { from: 0, lanista: D.walk.start, at: ROOM_REST.map(([dx, dy]) => [96 + dx, 176 + dy / 2]), rest: null }));      // (the school is in the room it is in, and in no other)
@@ -282,49 +290,276 @@ const ROOM_CRAG_HOLE = ['#14110e', mixHex(ROOM_CRAG[4], '#000000', 0.4), ROOM_CR
 // How wide a hole is at each height, from 0 at its foot to 1 at its top.
 const roomArch = u => Math.sqrt(Math.max(0, 1 - u * u * u));                         // round at the top, straight at the sides
 const roomLow = u => Math.sqrt(Math.max(0, 1 - u * u));                              // a low half round
-// A hole in rock, its foot at x, y, w across and h high; half says how wide it is at each height (0 at its foot, 1
-// at its top). The rock has a thickness: the side of the hole that faces the light is seen a little way in, its
-// brow is dark, the corner the light comes round is bright, and the floor goes in until the dark has it. pal is the
-// rock from its dark to its light, and floor what lies before the hole: in the light, further in, at the edge of the dark.
-// The floor is three shades of stone underground, or a painter for the last of the daylight at the entrance.
-function roomMouth(R, x, y, w, h, half, pal, sun, seed, floor) {
-  const at = k => Math.max(1, Math.round(half(k / h) * w / 2 + (wildHash(k >> 1, 5, seed) - 0.5) * 1.6));
-  for (let k = h - 1; k >= 0; k--) { const g = at(k), yy = y - k - 1, u = k / h, side = Math.max(0, Math.round(g * 0.4 * (1 - u * 0.7)));
-    R(x - g - 1, yy, g * 2 + 2, 1, pal[1]); R(x - g, yy, g * 2, 1, '#090706');
-    if (side > 0) R(sun > 0 ? x + g - side : x - g, yy, side, 1, u < 0.5 ? pal[3] : pal[2]);
-    if (side > 1 && u < 0.36) R(sun > 0 ? x + g - 1 : x - g, yy, 1, 1, pal[4]);
-    R(sun > 0 ? x - g - 2 : x + g + 1, yy, 1, 1, pal[5]); }
-  const gt = at(h - 1), fl = Math.max(3, Math.round(h * 0.3));
-  R(x - gt - 2, y - h - 1, gt * 2 + 4, 1, pal[1]); R(x - gt, y - h - 2, gt * 2, 1, pal[2]);
-  if (typeof floor === 'function') return floor(R, x, y, w, h, at, sun);
-  for (let k = 0; k < fl; k++) { const g = Math.round(at(k) * (1 - 0.55 * k / fl)) - 1; if (g < 1) break; R(x - g, y - k - 1, g * 2, 1, floor[k < 2 ? 0 : k < fl * 0.55 ? 1 : 2]); }
+// How far each side is from the middle, a row at a time up from the sill. The gold on a chosen
+// way follows this very edge. In the two clefts whole flakes have come off the sides.
+function caveProfile(look, w, h, seed) {
+  const cleft = look === 'crack' || look === 'roots', low = look === 'crawl' || look === 'bed';
+  return k => {
+    const u = k / h, half = cleft ? (0.22 + 0.78 * Math.pow(1 - u, 0.78)) * (0.82 + 0.35 * wildHash(Math.round(u * 9), 3, seed)) : low ? roomLow(u) : roomArch(u);
+    return Math.max(1, Math.min((w >> 1) + 1, Math.round(half * w / 2 + (wildHash(k >> 1, 5, seed) - 0.5) * 1.6)));
+  };
 }
-// An opening in rock, by its look. (D: the room it is in, whose rock it is cut through: a hillside in the day, or a cave.)
-function roomCaveWay(E, look, x, y, w, h, D) {
-  const { R, T } = E, c = E.ctx(), day = D.key === 'room_cave_mouth', P = day ? ROOM_CRAG_HOLE : ROOM_ROCK, sun = day ? sceneSun : 1, seed = 811 + x, hw = w >> 1, bone = '#e6dcc4', boneD = '#b8ad92';
-  const F = day ? denLight : [ROOM_FLOOR[4], ROOM_FLOOR[2], ROOM_FLOOR[0]], dust = 'rgba(20,16,12,.45)';
-  const half = look === 'crack' || look === 'roots' ? u => (0.24 + 0.76 * Math.pow(1 - u, 0.7)) * (0.8 + 0.4 * wildHash(Math.round(u * 9), 3, seed)) : look === 'crawl' || look === 'bed' ? roomLow : roomArch;
-  if (look === 'crawl') for (let k = 0; k < 7; k++) { const a = x - hw - 8 + [3, 1, 0, 0, 1, 2, 5][k] + (wildHash(k, 6, seed) > 0.6 ? 1 : 0), b = x + hw + 8 - [5, 2, 0, 0, 1, 3, 6][k]; R(a, y - h - 8 + k, b - a, 1, P[k === 0 ? 5 : k < 4 ? 4 : k < 6 ? 3 : 1]); if (k > 0 && k < 6) { R(sun > 0 ? a : b - 2, y - h - 8 + k, 2, 1, P[5]); R(sun > 0 ? b - 3 : a, y - h - 8 + k, 3, 1, P[2]); } }      // the slab that lies over it
-  roomMouth(R, x, y, w, h, half, P, sun, seed, F);
-  if (look === 'roots') { R(x - 13, y - h - 6, 27, 3, '#3a2a1c'); R(x - 11, y - h - 7, 22, 1, '#523c28');
-    for (let q = 0; q < 8; q++) { const rx = x - 12 + q * 3 + (q % 2), len = 9 + Math.floor(wildHash(q, 1, 820) * h * 0.62), sw = Math.sin(T * 1.3 + q) * 1.2; for (let k = 0; k < len; k++) R(rx + Math.round(sw * k / len + Math.sin(k * 0.5 + q) * 0.8), y - h - 4 + k, k < len * 0.4 && q % 3 === 0 ? 2 : 1, 1, q % 2 ? '#7a5a36' : '#4f361f'); if (q % 3 === 1) R(rx - 1 + Math.round(sw), y - h - 7 + len, 1, 3, '#4f361f'); } }
-  if (look === 'crack') { let dx = 0; for (let k = 0; k < 16; k++) { if (k % 3 === 2) dx += wildHash(k, 2, seed) > 0.5 ? 1 : -1; R(x + dx, y - h - 3 - k, 1, 1, P[0]); R(x + dx + sun, y - h - 3 - k, 1, 1, P[5]); if (k === 6) for (let j = 1; j < 7; j++) R(x + dx - j * sun, y - h - 9 - (j >> 1), 1, 1, P[1]); }
-    for (let q = 0; q < 5; q++) { const sx = x - 12 + Math.floor(wildHash(q, 4, seed) * 24); R(sx, y - 2 - (q % 2), 4, 2 + (q % 2), P[4]); R(sx, y - 2 - (q % 2), 3, 1, P[6]); R(sx + 1, y, 4, 1, 'rgba(0,0,0,.3)'); } }      // it runs on up the rock; and what has fallen out of it
-  if (look === 'wet') E.bare(() => { for (let k = 0; k < 4; k++) R(x - hw + 2 + k * 3, y - h + 5 + k * 2, 1, h - 12 - k * 3, 'rgba(150,186,204,.28)');
-    for (let k = 0; k < 17; k++) { const cx = x - 2 + Math.round(Math.sin(k * 0.55) * 3); R(cx - 3 - (k >> 3), y + k, 7 + (k >> 2), 1, 'rgba(30,40,46,.3)'); R(cx - 1 - (k >> 3), y + k, 4 + (k >> 2), 1, 'rgba(96,128,150,.6)'); }
-    landBlob(R, x + 1, y + 19, 11, 3, 'rgba(30,40,46,.5)'); landBlob(R, x + 1, y + 19, 9, 2, 'rgba(96,128,150,.7)'); R(x - 4, y + 18, 6, 1, 'rgba(200,224,236,.5)');
-    const g = Math.floor(T * 3) % 17; R(x - 2 + Math.round(Math.sin(g * 0.55) * 3), y + g, 2, 1, '#cfe2ee'); if (Math.sin(T * 2.1 + x) > 0.4) R(x + 4, y + 19, 2, 1, '#e4f0f6'); });      // it runs out over the floor, to where it lies
+
+// The outer lip is torn across the grain of the rock. The edge towards the light is picked out,
+// the other turns in, first the thickness of the lip and then another fold further back.
+function roomMouth(R, x, y, w, h, at, P, sun, seed, day) {
+  const top = y - h, gt = at(h - 1);
+  for (let k = h - 1; k >= 0; k--) {
+    const g = at(k), yy = y - k - 1, u = k / h;
+    R(x - g - 1, yy, g * 2 + 2, 1, P[0]); R(x - g, yy, g * 2, 1, '#090706');
+    for (const d of [-1, 1]) {
+      const seam = (k + (d > 0 ? 4 : 0)) % 9, chip = wildHash(Math.floor((k + (d > 0 ? 4 : 0)) / 9), d, seed);
+      const lip = 3 + Math.round(chip * 4 + seam / 3 - u * 2), a = g + 1;
+      const side = (b, n, c) => R(d > 0 ? x + b : x - b - n, yy, n, 1, c);
+      side(a, lip, P[seam === 0 ? 1 : chip < 0.5 ? 3 : 4]);
+      side(a, Math.max(1, lip - 2), P[seam === 0 ? 1 : d === sun ? 2 : 3]);
+      if (seam > 0 && seam < 4) side(a + lip - 2, 2, P[5]);
+      if (seam === 8) side(a + 1, lip, P[d === sun ? 4 : 6]);
+      if (d !== sun && seam !== 0) side(a, 1 + (seam < 3 ? 1 : 0), P[seam < 6 ? 5 : 6]);
+      const turn = Math.round(g * (d === sun ? 0.39 : 0.18) * (1 - 0.55 * u));
+      if (turn) {
+        side(g - turn, turn, d === sun ? P[u < 0.55 ? 3 : 2] : P[1]);
+        side(g - turn, 1, P[0]);
+        if (turn >= 3 && seam > 1) side(g - 2, 2, d === sun ? P[4] : P[2]);
+        if (turn >= 4 && seam === 0) side(g - turn, turn, P[1]);
+      }
+      const back = Math.floor(g * 0.52) - Math.floor(u * 2);
+      if (back >= 3 && k > h * 0.26 && k < h * 0.77) side(back - 2, 2, d === sun ? '#211c1a' : '#151315');
+    }
+  }
+  R(x - gt - 3, top - 2, gt * 2 + 6, 2, P[1]); R(x - gt - 1, top - 3, gt * 2 + 2, 1, P[4]);
+  R(x - gt, top - 4, gt + 2, 1, P[5]);
+  if (day) denLight(R, x, y, w, h, at, sun);
+  else {
+    const floor = Math.round(h * 0.3), F = ROOM_FLOOR;
+    for (let k = 0; k < floor; k++) {
+      const a = Math.round((at(k) - 1) * (1 - 0.64 * k / floor));
+      if (a < 1) break;
+      const z = Math.floor(5 * k / floor);
+      R(x - a, y - k - 1, 2 * a, 1, F[4 - z]);
+      R(x - a, y - k - 1, Math.ceil(a * 0.72), 1, F[Math.max(0, 3 - z)]);
+    }
+  }
+  for (let i = 0; i < 9; i++) {
+    const a = Math.round((wildHash(x, i, 815) - 0.5) * w * 0.7);
+    R(x + a - 1, y - 1 - i % 4, 1 + i % 3, 1, i % 2 ? P[2] : P[4]);
+  }
+}
+
+// A root turns out of the earth, splits in two and grips the jamb. The loose ends below
+// it stir in the draught. On the upper crack the break runs on above the opening.
+function caveBrow(R, look, x, y, w, h, P, sun, seed) {
+  const top = y - h, hw = w >> 1;
+  if (look === 'roots') {
+    for (const d of [-1, 1]) {
+      for (let i = 0; i <= 20; i++) {
+        const u = x + d * i, v = top - 6 + Math.round(i * i / 50);
+        R(u, v, 1, 6, '#261c14'); R(u, v, 1, 3, '#634529'); R(u, v, 1, 1, '#b17e44');
+        if (i % 4 !== 2) R(u, v - 2, 1, 2, i % 3 ? '#53572a' : '#88813b');
+      }
+      for (let i = 0; i < 3; i++) {
+        const n = 11 + i * 8;
+        for (let k = 0; k < n; k++) {
+          const dx = 3 + i * 4 + Math.round(Math.sin(k * 0.34 + i + d) * 2 + k * 0.16), v = top - 4 + k;
+          const u = x + d * dx, t = k < n * 0.4 ? 3 : 2;
+          R(u - 1, v, t + 2, 1, '#281d16'); R(u, v, t, 1, '#79522f');
+          R(u, v, 1, 1, '#bd884c');
+          if (k >= 6 && k < 14) R(u + d * (k - 6), v, 2, 1, '#604227');
+        }
+      }
+    }
+  } else if (look === 'crack') {
+    for (const d of [-1, 1]) for (let k = 0; k < 18; k++) {
+      const a = Math.floor(k / 3), u = x + d * (3 + Math.floor(k / 2) + (a % 2 ? 2 : 0)), v = top - 2 - k;
+      R(u - 1, v, 3, 1, P[1]); R(u + sun, v, 1, 1, P[6]);
+      if (k === 7 || k === 13) for (let j = 1; j <= 7; j++) {
+        R(u + j * d, v - (j >> 1), 1, 1, P[0]); R(u + j * d, v + 1 - (j >> 1), 1, 1, P[5]);
+      }
+    }
+    for (let k = 0; k < 9; k++) R(x - 4 + Math.round(Math.sin(k * 0.61) * 2), top - 2 - k, 3, 1, P[0]);
+  } else if (look === 'crawl') {
+    // Weight on the long slab has broken it in the middle.
+    for (let k = 0; k < 10; k++) {
+      const a = x - hw - 8 + [5, 3, 1, 0, 0, 0, 1, 1, 2, 4][k], b = x + hw + 7 - Math.floor(Math.abs(k - 4) * 0.7);
+      const v = top - 10 + k, split = x + 4 + Math.floor(k * 0.6) - (k === 5 ? 2 : 0);
+      R(a, v, b - a, 1, P[k === 0 ? 6 : k < 4 ? 4 : k < 7 ? 3 : 1]);
+      R(a, v, 3, 1, P[sun > 0 ? 5 : 2]); R(b - 4, v, 4, 1, P[sun > 0 ? 2 : 5]);
+      R(split, v, 2, 1, P[0]); R(split + sun * 2, v, 1, 1, P[5]);
+    }
+    for (let i = 0; i < 9; i++) R(x - hw + i * 4, top - 7 + i % 3, i % 4 + 1, 1, P[i % 2 ? 2 : 5]);
+  } else if (look === 'wet') {
+    for (let i = 0; i < 7; i++) {
+      const a = x - hw + 3 + i * 2, v = top + 5 - Math.floor(i * 0.8), n = 3 + Math.floor(wildHash(i, x, seed) * 7);
+      R(a, v, 3, n, '#263336'); R(a, v, 1, n, '#68878b'); R(a, v + n - 2, 1, 2, '#b5ced0');
+    }
+    for (let d of [-1, 1]) for (let j = 0; j < 7; j++) {
+      const u = x + d * (hw - 2 + (j % 3)), v = y - 4 - j * 3;
+      R(u, v, 2, 4, '#35454a'); R(u, v, 1, 2, '#78959a');
+    }
+  } else if (look === 'trail') {
+    // Caught fur on the thorns, where the game brushes past.
+    for (const d of [-1, 1]) for (let i = 0; i < 18; i++) {
+      const u = x + d * (hw + 2 + Math.round(3 * Math.sin(i * 0.32))), v = y - 1 - i;
+      R(u - 1, v, 3, 1, '#33251b'); R(u, v, 1, 1, '#92613b');
+      if (i % 4 === 1) { R(u - 2, v - 2, 5, 2, '#4e522a'); R(u - 1, v - 2, 3, 1, '#a49c52'); }
+    }
+    for (let i = 0; i < 5; i++) R(x - hw + 1 + i, y - 13 - i % 3, 1, 3 + i % 3, i % 2 ? '#ceb68a' : '#a08868');
+  } else if (look === 'tunnel') {
+    // Claws have scored one shoulder in passing. On the other, the rock is rubbed smooth.
+    for (let k = 0; k < 15; k++) {
+      const a = x - hw - 4 - Math.round(2 * Math.sin(k * 0.24));
+      R(a, y - 19 + k, 5, 1, P[k < 6 ? 4 : 3]); R(a + 4, y - 19 + k, 1, 1, P[5]);
+    }
+    for (let q = 0; q < 3; q++) for (let k = 0; k < 12 - q; k++) {
+      const u = x + hw + 7 + q * 3 - Math.round(k * 0.4 + k * k * 0.027), v = y - 26 + q + k;
+      R(u, v, 2, 1, P[0]); R(u - sun, v, 1, 1, P[6]);
+    }
+  }
+}
+
+// What runs out over the floor belongs to the opening. None of it bars the way.
+function caveSill(R, look, x, y, w, P, seed) {
+  const hw = w >> 1, dust = 'rgba(20,16,12,.48)', bone = '#dfd3b5', old = '#a69472';
+  if (look === 'bones') {
+    // Ribs still joined to a spine, and a skull with the lower jaw gone.
+    R(x - 21, y + 4, 16, 3, dust); R(x - 19, y + 3, 15, 1, old);
+    for (let i = 0; i < 5; i++) {
+      const a = x - 18 + i * 3, b = y - 5 + Math.abs(i - 2);
+      R(a, b, 2, y + 4 - b, '#453329'); R(a, b, 1, y + 3 - b, bone);
+      R(a + 1, b - 1, 2, 2, old); R(a, b, 2, 1, '#fff1cd'); R(a + 1, y + 1, 1, 2, old);
+    }
+    for (let i = 0; i < 6; i++) {
+      const a = x + [-18, -4, 4, -9, 1, 12][i], b = y + [11, 7, 1, 2, 11, 13][i];
+      for (let j = 0; j < 9; j++) {
+        const u = a + j, v = b + (i % 2 ? 1 : -1) * (j >> 2), knuckle = j < 2 || j > 6;
+        R(u, v + 1, 1, 2, dust); R(u, v - (knuckle ? 1 : 0), 1, knuckle ? 3 : 1, i % 3 ? bone : old);
+      }
+    }
+    R(x + 7, y - 2, 11, 9, '#30231c'); R(x + 8, y - 2, 9, 8, old);
+    R(x + 9, y - 3, 6, 2, bone); R(x + 8, y - 1, 8, 5, bone); R(x + 9, y - 2, 5, 2, '#fff1cf');
+    R(x + 9, y + 1, 2, 3, '#261c15'); R(x + 13, y + 1, 2, 3, '#261c15'); R(x + 12, y + 4, 1, 1, '#514135');
+    for (let i = 0; i < 3; i++) R(x + 10 + i * 2, y + 5, 1, 2, bone);
+  } else if (look === 'trail') {
+    for (let i = 0; i < 5; i++) {
+      const u = x + (i % 2 ? 5 : -6) + (i >> 1), v = y + i * 6 - 1;
+      R(u - 2, v, 5, 2, '#31251e'); R(u - 1, v - 1, 3, 2, '#31251e'); R(u - 2, v + 2, 5, 1, '#aa8c60');
+      for (let j = 0; j < 4; j++) R(u - 5 + j * 3, v - (j === 1 || j === 2 ? 4 : 3), 2, 2, '#2e221c');
+    }
+  } else if (look === 'bed' || look === 'wet') {
+    // A winding wash of silt, lined on both banks with the pebbles the stream sorted.
+    const wet = look === 'wet';
+    for (let k = -4; k <= 16; k++) {
+      const a = caveRun(x, k), r = wet ? 4 + Math.floor((k + 4) / 7) : 9 + Math.floor((k + 4) * 0.68);
+      R(a - r, y + k, r * 2, 1, wet ? '#29383e' : 'rgba(199,177,134,.38)');
+      R(a - r + 1, y + k, r * 2 - 3, 1, wet ? '#416374' : 'rgba(199,177,134,.23)');
+      R(a - r + 2, y + k, 2, 1, wet ? '#6b929e' : '#978468');
+      if (k % 2 === 0) for (const d of [-1, 1]) {
+        const b = a + d * (r + Math.floor(wildHash(k, d, seed) * 6)), n = 2 + Math.floor(wildHash(k, d, seed + 1) * 4);
+        R(b - 1, y + k, n, 2, dust); R(b - 1, y + k - 1, n - 1, 2, k % 4 ? '#706858' : '#89806c');
+        R(b, y + k - 1, n - 1, 1, wet ? '#9ba7a2' : '#c3af8b');
+      }
+      if (!wet && k % 3 === 0) R(a - 2 + (k % 5), y + k, 3 + (k + 5) % 4, 1, '#8a7453');
+    }
+    if (wet) {
+      landBlob(R, x + 1, y + 19, 11, 3, '#29383e'); landBlob(R, x + 1, y + 19, 9, 2, '#476777');
+      R(x - 4, y + 18, 6, 1, '#9ebcc7');
+    }
+  } else if (look === 'tunnel' || look === 'crawl') {
+    const low = look === 'crawl';
+    for (let k = 0; k < 10; k++) {
+      const g = hw - 6 + k;
+      R(x - g, y + k, 2 * g, 1, low ? 'rgba(32,20,12,.18)' : 'rgba(209,181,127,.18)');
+      R(x - g + 4, y + k, g, 1, 'rgba(212,186,145,.11)');
+      if (low) for (const d of [-1, 1]) {
+        const a = x + d * (7 + (k >> 1));
+        R(a, y + k, 2, 1, dust); R(a + d * 2, y + k, 1, 1, '#9f8a65');
+      }
+    }
+  } else if (look === 'crack' || look === 'roots') {
+    for (let i = 0; i < 10; i++) {
+      const a = x + (i % 2 ? -1 : 1) * (hw + (i >> 1) - 3), b = y + Math.floor(wildHash(i, 1, seed) * 6);
+      R(a - 2, b + 1, 5, 1, dust); R(a - 2, b - 1, 4, 2, P[3]); R(a - 1, b - 2, 3, 2, P[5]);
+      R(a - 1, b - 2, 2, 1, P[6]);
+    }
+  }
+}
+const caveRun = (x, k) => x - 1 + Math.round(Math.sin(k * 0.42) * 3);
+
+// In the wet passage the seam drips on to the head of the stream. Another glint
+// travels all the way down the run and a widening ring takes its place in the pool.
+function caveDrip(R, T, x, y, h) {
+  const t = (T * 0.67 + x * 0.031) % 1, u = Math.min(1, t * 2), v = y - h + 10;
+  if (t < 0.5) {
+    const a = x - 6, b = v + Math.round(u * u * (h - 16));
+    R(a, b, 1, 3, '#79aaba'); R(a, b + 2, 2, 1, '#d4eef2');
+  } else if (t < 0.68) {
+    const a = Math.round((t - 0.5) * 25);
+    R(x - 6 - a, y - 5, 2, 1, '#a2c6d0'); R(x - 4 + a, y - 5, 2, 1, '#a2c6d0');
+  }
+  const k = Math.floor(t * 30) - 4;
+  if (k <= 16) {
+    R(caveRun(x, k) - 1, y + k, 3, 1, '#cce4e5');
+    R(caveRun(x, k + 1), y + k + 1, 2, 1, '#8bafbf');
+  } else {
+    const a = k - 16;
+    R(x - a + 1, y + 19, 2, 1, '#b9d8df'); R(x + a, y + 19, 2, 1, '#b9d8df');
+    if (a < 6) R(x - 1, y + 20, 4, 1, '#85acbb');
+  }
+}
+
+// The stone of each opening fits on a small sheet. Three ways may stand in one room,
+// so keeping these apart leaves room for its wall, floor and furnishings in landKept.
+const caveSheets = new Map();
+function caveStone(E, key, x, y, paint) {
+  const c = E.ctx(), S = scenePx(c);
+  if (!S) return paint(E.R);
+  const id = key + '|' + S;
+  let cv = caveSheets.get(id);
+  if (!cv) {
+    const [sheet, brush] = sceneKeep(82, 74, S, y - 74);
+    paint((a, b, w, h, col) => { brush.fillStyle = col; brush.fillRect(a - x + 41, b, w, h); });
+    if (caveSheets.size >= 6) caveSheets.delete(caveSheets.keys().next().value);
+    caveSheets.set(id, sheet); cv = sheet;
+  }
+  sceneLay(c, cv, x - 41, y - 74, S);
+}
+
+// The light on a way under the pointer stands just inside the edge, behind the hanging roots.
+// The sign and the corners of the target are those of every other passage.
+function caveChosen(R, x, y, h, at) {
+  for (let k = 0; k < h; k++) {
+    const g = at(k), next = k + 1 < h ? at(k + 1) : 0;
+    const prev = k ? at(k - 1) : g, w = Math.max(1, g - next, g - prev);
+    R(x - g, y - k - 1, w, 1, '#efbe66'); R(x + g - w, y - k - 1, w, 1, '#efbe66');
+  }
+  for (let k = 0; k < 5; k++) {
+    const g = Math.max(1, at(k) - k);
+    R(x - g, y - k - 1, g * 2, 1, 'rgba(251,188,86,.23)');
+  }
+  R(x - at(0), y - 1, 2 * at(0), 1, '#ffe29d');
+}
+
+const CAVE_POOL_ROCK = ROOM_ROCK.map(c => mixHex(c, '#365d73', 0.37));
+function roomCaveWay(E, look, x, y, w, h, D, chosen) {
+  const { R, T } = E, day = D.key === 'room_cave_mouth', P = day ? ROOM_CRAG_HOLE : D.key === 'room_cave_1' ? CAVE_POOL_ROCK : ROOM_ROCK, sun = day ? sceneSun : 1;
+  const seed = 811 + x, at = caveProfile(look, w, h, seed);
+  caveStone(E, [D.key, look, x, y, w, h, sun].join('|'), x, y, put => {
+    roomMouth(put, x, y, w, h, at, P, sun, seed, day);
+    caveBrow(put, look, x, y, w, h, P, sun, seed);
+  });
+  if (chosen) caveChosen(R, x, y, h, at);
+  if (look === 'roots') for (let q = 0; q < 6; q++) {
+    const len = 6 + Math.floor(wildHash(q, x, 820) * h * 0.48), sw = Math.sin(T * 1.3 + q) * 1.6;
+    for (let k = 0; k < len; k++) {
+      const a = x - 10 + q * 4 + Math.round(sw * k / len + Math.sin(k * 0.45 + q));
+      R(a, y - h - 3 + k, 1, 1, q % 2 ? '#bc8a50' : '#96633c');
+    }
+  }
+  E.bare(() => {
+    caveSill(R, look, x, y, w, P, seed);
+    if (look === 'wet') caveDrip(R, T, x, y, h);
+  });
   if ((day || D.key === 'room_cave_0') && look === 'wet') E.water(x - 8, y + 17, 18, 5, { round: true, k: 0.28 });
-  if (look === 'bones') E.bare(() => { for (let q = 0; q < 9; q++) { const bx = x - 22 + Math.floor(wildHash(q, 1, 830) * 44), by = y + 2 + Math.floor(wildHash(q, 2, 830) * 10); R(bx + 1, by + 1, 7 + (q % 3), 1, 'rgba(0,0,0,.25)'); R(bx, by, 6 + (q % 3), 1, bone); R(bx - 1, by - 1, 2, 3, bone); R(bx + 5 + (q % 3), by - 1, 2, 3, boneD); }
-    for (let r = 0; r < 4; r++) { R(x - 16 + r * 3, y - 5, 1, 6, bone); R(x - 16 + r * 3, y - 6, 2, 1, bone); } R(x - 17, y + 1, 12, 1, boneD);
-    R(x + 9, y + 2, 6, 5, bone); R(x + 9, y + 2, 6, 1, '#f4eedc'); R(x + 10, y + 4, 1, 2, '#1c1410'); R(x + 13, y + 4, 1, 2, '#1c1410'); R(x + 10, y + 7, 4, 1, boneD); });
-  if (look === 'trail') E.bare(() => { for (let q = 0; q < 6; q++) { const px = x - 5 + (q % 2) * 8 + (q >> 1), py = y + 2 + q * 4; R(px, py, 3, 2, dust); R(px - 1, py - 2, 1, 1, dust); R(px + 1, py - 2, 1, 1, dust); R(px + 3, py - 2, 1, 1, dust); } R(x - hw + 3, y - 9, 2, 1, '#8a8478'); R(x - hw + 2, y - 8, 1, 3, '#6a6458'); });      // the prints of what uses it, and a tuft of its coat on the rock
-  if (look === 'bed') E.bare(() => { for (let k = 0; k < 15; k++) { R(x - 12 - k, y + k, 24 + k * 2, 1, 'rgba(170,158,132,.32)'); R(x - 9 - k, y + k, 18 + k * 2, 1, 'rgba(190,178,150,.14)'); }
-    for (let q = 0; q < 12; q++) { const sx = x - 20 + Math.floor(wildHash(q, 1, 840) * 40), sy = y + 1 + Math.floor(wildHash(q, 2, 840) * 13), sw = 3 + (q % 3); R(sx + 1, sy + 2, sw, 1, 'rgba(0,0,0,.25)'); R(sx, sy, sw, 2, q % 2 ? '#8a8272' : '#6a6458'); R(sx, sy, sw - 1, 1, q % 2 ? '#a69e8c' : '#8a8272'); } });      // what the water left when it went
-  if (look === 'tunnel') { for (const [sd, up] of [[-1, 27], [1, 19]]) for (let q = 0; q < 3; q++) for (let k = 0; k < 7; k++) { const cx = x + sd * (hw + 5 + q * 3) - Math.round(k * 0.5), cy = y - up + q + k; R(cx, cy, 1, 1, P[6]); if (k % 2) R(cx + 1, cy, 1, 1, P[1]); }      // clawed, at the height of a beast's shoulder
-    E.bare(() => { for (let k = 0; k < 9; k++) R(x - hw + 5 - k, y + k, w - 10 + k * 2, 1, 'rgba(200,184,150,' + (0.16 - k * 0.015).toFixed(3) + ')'); }); }      // and its floor worn smooth
-  if (look === 'crawl') E.bare(() => { for (let q = 0; q < 5; q++) R(x - 16 + q * 7, y + 2 + (q % 2) * 2, 9, 1, dust); R(x - hw, y + 1, w, 1, 'rgba(20,16,12,.3)'); });      // dragged, by whatever goes in and out on its belly
-  c.globalAlpha = 1;
 }
 // A way out of a clearing: a gap between two of the great trees (roomWayTrees: the wood paints them), the way going
 // in under them between further trunks, to where the day comes down again; or a gate in a fence; or a hatch in the ground.
