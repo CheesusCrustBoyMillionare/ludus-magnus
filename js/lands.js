@@ -16217,64 +16217,366 @@ LAND_SCENES[LODGE.name] = { key: 'land_lodge', facts: lodgeFacts,
     out.push(landWayOut());
     return out;
   } };
+// The pines reach over the yard. The birches at the edge of the cut have white bark even in summer.
+function lodgeWood(R, se, sun, snow) {
+  const pal = se === 3 ? ['#203530', '#334b42', '#536858'] : ['#162e24', '#214738', '#41653b'];
+  const cap = c => landWhite({ snow }, c);
+  for (const [x, y, h] of [[14, 132, 116], [46, 129, 81], [115, 128, 86], [144, 131, 69], [183, 128, 113], [213, 126, 79], [378, 126, 71], [396, 128, 95], [420, 127, 69], [487, 131, 101], [521, 130, 82], [570, 132, 123]]) {
+    landPine(R, x, y, h, pal, sun, 0, snow > 0.3);
+    R(x - 1, y - 8, 4, 11, '#35261d'); R(x + (sun > 0 ? -1 : 1), y - 7, 2, 10, '#63402a');
+  }
+  const leaves = [['#344a26', '#557432', '#81943e'], ['#254126', '#476929', '#788a37'], ['#6c3c1c', '#a15a21', '#d89432']][se];
+  for (const [x, y, w, h] of [[7, 148, 12, 150], [69, 141, 7, 100], [88, 136, 5, 76], [508, 141, 6, 106], [546, 139, 8, 81], [579, 149, 13, 150]]) {
+    const d = x < 150 ? 1 : -1, a = x - (w >> 1);
+    R(a, y - h, w, h, '#3c332a'); R(a + 1, y - h, w - 2, h, '#a79a79'); R(a + (sun > 0 ? 1 : w - 3), y - h, 2, h, '#e1d3a9');
+    if (h < 150) {
+      landLimb(R, x, y - h + 8, x + d * 3, y - h - 9, 5, 2, '#9b896b', '#584733', '#cbbd93');
+      landLimb(R, x + d * 3, y - h - 9, x + d * 8, y - h - 18, 2, 1, '#59462f');
+    }
+    for (let q = 0; q < h - 4; q += 7) {
+      const l = 2 + (q * 5 + x) % (w - 2);
+      R(a + (q % 2 ? 0 : w - l), y - q - 4, l, q % 3 ? 1 : 3, '#443931');
+    }
+    for (const k of [-10, 5, 12]) landLimb(R, x, y - 7, x + k * d, y, 6, 1, '#665039', '#40312a', '#ae9263');
+    for (let j = 0; j < 5; j++) {
+      const u = j % 2 ? -d : d, px = x + u * (15 + (j * 17 + x) % 23), py = y - h + 9 * j + (x + 3 * j) % 7;
+      landLimb(R, x, py + 22, px, py, 4, 1, '#8c7859', '#49362b', '#c4b08e');
+      landLimb(R, px - u * 6, py + 4, px - u * 9, py - 10, 2, 1, '#644831');
+      if (!leaves) continue;
+      for (let i = 0; i < 7; i++) {
+        const cx = px + i * 11 % 31 - 15, cy = py + (i * 13 + j) % 11 - 6;
+        landBlob(R, cx, cy, 11, 8, leaves[0]); landBlob(R, cx + 1, cy - 3, 9, 6, leaves[1]);
+        R(cx - 4, cy - 8, 8, 2, cap(leaves[2])); R(cx + 4, cy - 5, 3, 2, leaves[2]);
+        R(cx - 5, cy + 5, 3, 5, leaves[0]); R(cx - 2, cy + 10, 2, 2, leaves[1]);
+      }
+    }
+  }
+}
+// The logs alternate at the corners. The joints of each course of split shingles fall on the one below.
+function lodgeTimber(R, sun, snow) {
+  const cap = c => landWhite({ snow }, c);
+  for (let r = 0; r < 11; r++) {
+    const y = 98 + r * 6;
+    R(196, y, 196, 5, r % 2 ? '#834b29' : '#734123'); R(196, y, 196, 1, '#b07943');
+    R(196, y + 4, 196, 1, '#51301e');
+    for (let i = 0; i < 13; i++) {
+      const x = 200 + (i * 41 + r * 23) % 173;
+      R(x, y + 1 + i % 3, 4 + i % 10, 1, i % 2 ? '#925731' : '#5e3824');
+      if (i % 6 === 0) { R(x, y + 2, 4, 2, '#4b2c1d'); R(x + 1, y + 2, 2, 1, '#af6937'); }
+    }
+    for (const x of [192, 388]) {
+      R(x + 1, y, 6, 5, '#b7793d'); R(x, y + 1, 8, 3, '#ca9051');
+      R(x + 2, y, 4, 1, '#e8b86f'); R(x + 2, y + 2, 4, 2, '#8f512c');
+      R(x + (r % 2 ? 5 : 2), y + 3, 1, 2, '#603420');
+    }
+  }
+  for (let j = 0; j < 8; j++) {
+    const a = 180 + j * 4, y = 94 - j * 5, end = 588 - a;
+    R(a, y, end - a, 6, '#30251f');
+    for (let x = a; x < end - 1;) {
+      const w = Math.min(end - x, x === a && j % 2 ? 5 : 10), n = (x + j * 7) % 13;
+      R(x, y, w - 1, 4 + (n % 2), ['#67503e', '#826348', '#6c5948', '#78573b'][n % 4]);
+      R(x + 1, y, 1, 4, '#9a7957');
+      if (w > 5) R(x + 4, y + 1, 1, 3, n % 3 ? '#4b372c' : '#574e30');
+      R(x, y + 4, w - 1, 1, n % 3 ? '#98724d' : '#7c7944');
+      if (snow > 0.3) {
+        const depth = j >= 5 ? 5 : Math.round(1 + j * 0.46 + Math.sin(x * 0.05) + Math.cos(x * 0.17));
+        if (depth > 0) R(x, y, w, depth, cap('#b3b3af'));
+        if (depth > 1) R(x, y, w, depth - 1, cap('#dde1de'));
+      }
+      x += w;
+    }
+  }
+  R(201, 55, 186, 5, '#402a1e'); R(201, 55, 186, 2, cap('#b5814c'));
+  for (const x of [206, 379]) { R(x, 50, 4, 14, '#523423'); R(x + 1, 50, 2, 11, '#a36a39'); }
+  R(180, 99, 228, 4, '#302119'); R(180, 99, 228, 1, cap('#a27541'));
+  for (let i = 0; i < 13; i++) { R(195 + i * 16, 100, 5, 5, '#432919'); R(195 + i * 16, 100, 4, 3, '#785033'); }
+  // The chimney is rough stone, dark round the mouth.
+  for (let r = 0; r < 8; r++) {
+    const y = 38 + r * 5;
+    R(343, y, 22, 5, '#433d38');
+    for (const [x, w] of (r % 2 ? [[343, 8], [352, 12]] : [[343, 12], [356, 8]])) {
+      R(x, y, w, 4, r % 3 ? '#84786b' : '#726659');
+      R(x, y, w, 1, '#a39987'); R(sun > 0 ? x : x + w - 2, y, 2, 4, '#bcae96');
+    }
+  }
+  R(340, 34, 28, 6, '#413b34'); R(340, 34, 28, 3, cap('#9a9282')); R(348, 33, 12, 2, '#302824');
+  R(341, 77, 26, 2, '#473328');
+  // The gable of the porch breaks the line of the eaves.
+  for (let q = 0; q <= 31; q++) {
+    const w = 2 + Math.round(1.52 * q), y = 75 + q;
+    R(292 - w, y, 2 * w, 1, q % 5 ? '#4a2d20' : '#392317');
+    for (const s of [-1, 1]) {
+      const x = 292 + s * w;
+      R(x - 4, y, 9, 2, '#332217'); R(x - 3, y, 6, 1, '#925631'); R(x - 2, y - 1, 4, 1, cap('#c69053'));
+    }
+  }
+  R(242, 106, 100, 3, '#392518'); R(242, 106, 100, 1, '#955831');
+  for (const s of [-1, 1]) landLimb(R, 292 + s * 39, 108, 292 + s * 18, 127, 4, 4, '#56331e', '#362316', '#a56e3b');
+}
+// The last point on each side is the end of the beam itself.
+const LODGE_TINES = [[7, 108, 7, 99], [12, 106, 13, 96], [18, 104, 19, 91], [23, 101, 23, 88], [28, 97, 29, 86], [32, 94, 35, 85]];
+function lodgeAntlers(R) {
+  const bone = '#f4e4ba';
+  for (const s of [-1, 1]) {
+    const horn = (x, y, a, b, w) => {
+      landLimb(R, 292 + s * x, y + 1, 292 + s * a, b + 1, Math.min(3, w + 1), 1, '#794c2b');
+      landLimb(R, 292 + s * x, y, 292 + s * a, b, w, 1, bone);
+    };
+    horn(2, 111, 21, 103, 3); horn(20, 103, 39, 89, 3);
+    for (const [x, y, a, b] of LODGE_TINES) horn(x, y, a, b, 2);
+  }
+  R(287, 108, 10, 6, '#c5965a'); R(288, 107, 8, 7, bone);
+  R(289, 113, 6, 4, '#d0af78'); R(290, 113, 4, 6, bone);
+  for (const x of [288, 294]) R(x, 110, 2, 3, '#412919');
+  R(291, 116, 2, 3, '#865838');
+}
+function lodgeBoar(R) {
+  R(220, 112, 32, 26, '#302019'); R(222, 110, 28, 30, '#55321e'); R(225, 139, 22, 3, '#462816');
+  for (const s of [-1, 1]) {
+    for (let q = 0; q < 9; q++) {
+      const x = 236 + s * (14 - q);
+      R(x, 113 + (q >> 1), 2, q + 2, '#241b17'); R(x, 116 + (q >> 1), 1, q >> 1 || 1, '#83513c');
+    }
+  }
+  landBlob(R, 236, 125, 12, 12, '#291e1b');
+  for (let i = 0; i < 9; i++) R(228 + 2 * i, 115 - i % 3, 2, 9 + i % 2, i % 2 ? '#503427' : '#3a2820');
+  for (const s of [-1, 1]) {
+    R(235 + s * 6, 123, 2, 2, '#f6b747'); R(235 + s * 6, 123, 1, 1, '#2f1b12');
+    landLimb(R, 236 + s * 5, 134, 236 + s * 10, 131, 3, 2, '#c7aa75');
+    landLimb(R, 236 + s * 10, 131, 236 + s * 10, 126, 2, 1, '#f8e8b4');
+  }
+  R(232, 124, 8, 9, '#53392e'); R(230, 130, 12, 6, '#865849'); R(231, 130, 10, 1, '#ba8662');
+  R(232, 132, 2, 3, '#261c1a'); R(238, 132, 2, 3, '#261c1a');
+}
+function lodgeDoor(E, lit) {
+  const R = E.R;
+  R(274, 118, 36, 46, '#311d14'); R(278, 122, 28, 42, lit ? '#ffad41' : '#261911');
+  for (const x of [274, 306]) { R(x, 119, 4, 45, '#684020'); R(x, 119, 1, 45, '#b17842'); }
+  for (let i = 0; i < 5; i++) {
+    const x = 279 + i * 5;
+    R(x, 123, 5, 40, '#442719'); R(x, 123, 4, 40, i % 2 ? '#6b4025' : '#60351e');
+    R(x, 127 + i * 5, 1, 11, '#895631');
+  }
+  for (const y of [129, 155]) { R(278, y, 14, 3, '#2a2220'); R(279, y, 12, 1, '#554940'); R(280, y + 1, 1, 1, '#c6af77'); }
+  R(299, 140, 4, 6, '#2d2420'); R(300, 141, 2, 3, '#c69046'); R(270, 118, 44, 3, '#4c2e1b');
+  R(270, 118, 44, 1, '#a97541'); R(271, 162, 42, 2, '#91816b');
+  // The shutters fold back against the logs.
+  R(325, 121, 32, 28, '#332117');
+  for (const x of [327, 341]) for (const y of [124, 135]) {
+    R(x, y, 12, 9, lit ? '#dc7724' : '#302a27');
+    R(x + 1, y + 2, 10, 7, lit ? '#ffbb43' : '#435052'); R(x + 1, y + 6, 10, 3, lit ? '#ffe392' : '#283231');
+  }
+  for (const x of [316, 357]) {
+    R(x, 122, 9, 25, '#40281b');
+    for (let i = 0; i < 3; i++) R(x + i * 3, 123, 2, 23, '#826642');
+    for (const y of [126, 141]) R(x, y, 9, 2, '#4f402a');
+  }
+  R(323, 145, 36, 3, '#55351f'); R(323, 145, 36, 1, landWhite(E, '#b88a54'));
+  R(309, 122, 3, 6, '#372518'); R(307, 126, 7, 9, '#382820'); R(308, 127, 5, 6, lit ? '#ffb324' : '#795233');
+  if (lit) { E.glow(341, 135, 24); E.lamp(310, 133, 164); }
+  // The hunter's bench and the iron pot.
+  R(245, 151, 24, 4, '#462a1b'); R(245, 151, 24, 1, '#aa713d');
+  for (const x of [246, 265]) { R(x, 155, 3, 9, '#40261a'); R(x, 155, 1, 9, '#825433'); }
+  R(251, 144, 12, 7, '#242023'); R(250, 144, 14, 2, '#716866'); R(252, 146, 3, 4, '#4c4847');
+}
+function lodgeSmoke(E) {
+  const { T, R, wx } = E, ctx = E.ctx(), old = ctx.globalAlpha;
+  for (let j = 0; j < 11; j++) {
+    const u = (T * 0.14 + j / 11) % 1, r = Math.round(3 + u * 6);
+    const x = 354 + Math.round(Math.sin(u * 8 - T) * (1 + u * 5) + u * (wx.gust || 0) * 45), y = 33 - Math.round(u * 37);
+    ctx.globalAlpha = old * (1 - u) * 0.36;
+    landBlob(R, x, y, r, r - 1, '#e4dfce'); landBlob(R, x - 2 + j % 5, y - 3, r - 1, 3, '#adaeab');
+  }
+  ctx.globalAlpha = old;
+}
+function lodgeHide(E) {
+  const R = E.R;
+  E.stands(164);
+  for (const x of [102, 156]) { R(x, 102, 3, 62, '#3f291c'); R(x, 103, 1, 58, '#ac7643'); }
+  for (const y of [106, 154]) {
+    R(99, y, 63, 3, '#48301f'); R(99, y, 63, 1, landWhite(E, '#b27d44'));
+    for (const x of [101, 155]) { R(x, y - 1, 5, 1, '#deb678'); R(x, y + 3, 5, 1, '#bc9151'); }
+  }
+  // The narrow waist is laced from both sides, the neck and tail from the rails.
+  for (let q = 0; q < 40; q++) {
+    const y = q + 112, w = Math.round(15 + 3 * Math.cos(q * 0.16)), edge = Math.abs(q - 20);
+    const a = edge > 15 ? 6 + (20 - edge) * 2 : w;
+    R(130 - a, y, a * 2, 1, '#713b21'); R(131 - a, y, a * 2 - 2, 1, '#be7640');
+    R(133 - a, y, a * 2 - 7, 1, '#e2a461');
+    R(127 - q % 3, y, 6 + q % 4, 1, '#d89354');
+    if (!(q % 3)) R(123 + q * 7 % 13, y, 4, 1, '#ebb875');
+    if (q % 6 === 4) for (const s of [-1, 1]) {
+      const x = 130 + s * (a - 2);
+      R(x - 1, y - 1, 3, 3, '#734023');
+      landLimb(R, x, y, 130 + s * 26, y - 3, 1, 1, '#e5ce91');
+    }
+  }
+  for (const s of [-1, 1]) {
+    for (const y of [118, 145]) {
+      const d = y === 118 ? -1 : 1;
+      landLimb(R, 130 + s * 13, y, 130 + s * 20, y + d * 5, 6, 3, '#c67c46', '#96542f', '#e3ac6a');
+      landLimb(R, 130 + s * 20, y + d * 5, 130 + s * 26, y + d * 10, 1, 1, '#e5ce91');
+    }
+    for (const y of [112, 150]) R(130 + s * 4, y === 112 ? 108 : 150, 1, 5, '#e5ce91');
+  }
+  E.stands();
+}
+// The roe is taken down by its hind legs. Two hares and the two long-tailed birds stay on the rail.
+function lodgeGame(E, hung) {
+  const { R, T } = E, sg = Math.round(Math.sin(T * 0.9));
+  E.stands(164);
+  for (const x of [420, 474]) {
+    R(x, 82, 3, 82, '#462c1d'); R(x, 83, 1, 78, '#99643d');
+    landLimb(R, x + 1, 103, x + (x < 440 ? 13 : -11), 89, 3, 3, '#57311f');
+  }
+  R(416, 85, 66, 5, '#392419'); R(416, 85, 66, 2, landWhite(E, '#9a6437'));
+  for (const x of [419, 473]) for (const y of [84, 87, 90]) R(x, y, 5, 1, '#cca069');
+  R(432, 89, 1, 8, '#d4b072');
+  if (hung) {
+    const x = 433 + sg;
+    for (const d of [-1, 1]) {
+      landLimb(R, 433, 94, x + d * 5, 104, 2, 3, '#6c4025');
+      R(x + d * 5, 120, 2, 11, '#95552e'); R(x + d * 5, 130, 2, 3, '#321f1a');
+    }
+    landBlob(R, x, 110, 8, 10, '#66351e'); landBlob(R, x, 116, 7, 10, '#95552e');
+    R(x - 5, 105, 10, 14, '#ae6635'); R(x - 4, 104, 3, 13, '#d09a5b'); R(x + 2, 110, 3, 11, '#eed3a6');
+    R(x - 2, 123, 5, 9, '#965932'); R(x - 3, 130, 9, 6, '#ae6e40'); R(x + 4, 132, 5, 3, '#e3c295');
+    R(x + 8, 132, 2, 2, '#251a15'); R(x + 2, 131, 2, 1, '#36221a'); R(x - 4, 134, 2, 5, '#603219');
+  }
+  for (const [x, c] of [[448 - sg, '#bc9465'], [457 - sg, '#9d7956']]) {
+    R(x, 89, 1, 6, '#ddc595'); R(x - 1, 94, 3, 5, c);
+    landBlob(R, x, 104, 4, 8, '#60422c'); landBlob(R, x, 104, 3, 7, c);
+    R(x - 3, 98, 3, 3, '#eadbb8'); R(x - 2, 110, 5, 5, c); R(x + 1, 112, 2, 1, '#38261b');
+    R(x - 2, 114, 2, 7, c); R(x + 1, 114, 2, 6, c);
+  }
+  for (const [x, y] of [[465 + sg, 96], [472 + sg, 108]]) {
+    R(x, 89, 1, y - 89, '#d1ac70'); R(x - 2, y, 5, 4, '#31513a'); R(x - 3, y + 2, 2, 1, '#e99e43');
+    R(x - 1, y + 3, 3, 2, '#f0dda4'); landBlob(R, x, y + 10, 4, 6, '#8a4326');
+    R(x, y + 6, 3, 8, '#ae6932'); R(x - 1, y + 14, 3, 14, '#583b27');
+    for (let j = 0; j < 4; j++) R(x - 1, y + 15 + j * 3, 3, 1, '#c78d51');
+  }
+  E.stands();
+}
+function lodgeHound(E, awake, right) {
+  const dream = !awake && Math.sin(E.T * 0.5) > 0.6, kick = Math.sin(E.T * 11) > 0;
+  E.animal('hound', 334, 169, right ? 1 : -1, { c: '#845231', seed: 4, lie: !awake, wag: awake || dream,
+    on: (P, A, top) => {
+      if (awake) {
+        P(6, top + 1, 2, 6, '#88391f'); A(6, top + 4, 2, 1, '#e9b653');
+      } else {
+        P(3, -5, 2, 4, '#88391f'); A(3, -3, 2, 1, '#e9b653');
+        if (dream) { P(8, -2, kick ? 7 : 4, 2, '#b88552'); P(-6, -2, kick ? 4 : 7, 2, '#bb8450'); }
+      }
+    } });
+}
+function lodgeHunter(E, me, near, age) {
+  const T = E.T, look = { staff: 1, tunic: '#566735', skin: '#b8865c', hair: '#553923', seed: 31 };
+  if (age < 5) {
+    const k = age < 1.2 ? 0 : (age - 1.2) / 3.8;
+    if (age < 1.2) {
+      // He reaches up to the venison with his knife.
+      const h = -37 - Math.round(3 * Math.sin(age * 8));
+      E.P(446, 170, -1, { ...look, face: 'up', hand: [7, h], far: [10, -31], on: (P, A) => {
+        P(8, h - 4, 2, 5, '#683d26'); P(8, h - 8, 2, 5, '#c4d3cd'); A(9, h - 8, 1, 4, '#f2efd1');
+      } });
+    } else {
+      E.P(Math.round(446 + k * 22), 170, 1, { ...look, moving: k > 0, walk: T * 8, hand: [6, -19], far: [11, -22], on: (P, A) => {
+        P(4, -27, 9, 8, '#844027'); P(6, -28, 6, 6, '#a45430'); P(12, -26, 4, 4, '#a85a35');
+        P(15, -27, 4, 2, '#e7d4aa'); P(18, -28, 2, 4, '#e7d4aa');
+        A(6, -27, 6, 1, '#e39b56'); A(5, -23, 3, 2, '#c06c37');
+      } });
+    }
+    return;
+  }
+  const u = (T * 0.03) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2;
+  const x = near ? 534 : Math.round(520 + tri * 44), d = near ? (me.x > x ? 1 : -1) : u < 0.5 ? 1 : -1;
+  E.P(x, 170, d, { ...look, moving: !near, walk: T * 5, hand: [10, -19], on: (P, A) => {
+    for (let q = 0; q < 29; q++) P(7 + Math.round(Math.sin(q * Math.PI / 28) * 5), -33 + q, 1, 2, '#aa7237');
+    A(7, -33, 1, 28, 'rgba(245,236,200,.65)'); P(11, -21, 2, 4, '#58371e');
+    for (const a of [-7, -5]) { P(a, -34, 1, 7, '#d0ad6b'); P(a, -35, 1, 3, '#f1e4cd'); }
+    P(-8, -29, 4, 15, '#663b24'); A(-8, -28, 4, 2, '#b18549'); A(-8, -17, 4, 1, '#b18549');
+  } });
+}
+function lodgeFire(E, used, age, lit) {
+  const { R, T } = E, ctx = E.ctx();
+  for (let q = 0; q < 10; q++) {
+    const x = Math.round(469 + Math.cos(q * Math.PI / 5) * 9), y = Math.round(180 + Math.sin(q * Math.PI / 5) * 3);
+    R(x, y, 3, 2, '#4b4139'); R(x, y, 3, 1, '#9a8c72');
+  }
+  R(463, 178, 13, 3, '#35261b'); R(464, 178, 4, 1, '#615044');
+  if (!used) return;
+  R(465, 179, 9, 2, '#c54214'); R(466, 179, 6, 1, '#ffd151');
+  for (const x of [458, 480]) {
+    R(x, 160, 1, 20, '#442a19'); R(x - 1, 159, 3, 2, '#a57743'); R(x - 1, 161, 1, 3, '#55301e');
+  }
+  E.flame(469, 180, 9); E.flame(464, 179, 5); E.flame(474, 179, 6); E.fire(469, 174, lit ? 30 : 15);
+  E.glow(469, 177, 14 + Math.sin(T * 6));
+  R(456, 161, 28, 2, '#402c23'); R(456, 161, 28, 1, '#96816d'); R(483, 161, 2, 6, '#6d4731');
+  if (age <= 5) return;
+  const turn = Math.round(Math.sin(T * 2.2) * 2);
+  R(463, 158 + turn, 13, 8, '#65301d'); R(462, 160 + turn, 15, 4, '#934023');
+  R(464, 158 + turn, 10, 5, '#b75a29'); R(465, 158 + turn, 8, 1, '#e69b45');
+  for (let i = 0; i < 3; i++) R(466 + 3 * i, 159 + turn, 1, 3, '#83351b');
+  const alpha = ctx.globalAlpha;
+  for (let q = 0; q < 7; q++) {
+    const u = (T * 0.43 + q / 7) % 1; ctx.globalAlpha = alpha * 0.44 * (1 - u);
+    R(467 + q % 4 + Math.round(Math.sin(u * 6 + T) * 2 + u * (E.wx.gust || 0) * 7), 156 - Math.round(u * 23), 2 + q % 3, 2, '#e8e4dc');
+  }
+  ctx.globalAlpha = alpha;
+}
 PLACE_SCENES.land_lodge = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = lodgeFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
-  const grass = ['#6f8f48', '#778a44', '#7e7a44', '#6e7254'][SE], L1 = '#7a5a34', L2 = '#5e4426', LL = '#94703f', LE = '#b8904f', RF = '#5a4a3a', RFL = '#7a6a52', RFD = '#4a3c2e', pole = '#6b4f2c', bone = '#e8e2d2';
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = lodgeFacts(), SE = E.season, gust = wx.gust || 0;
+  const grass = ['#6f8f48', '#778a44', '#7e7a44', '#6e7254'][SE], sun = sceneSun, snow = E.snow;
   const { scn, me, nearTo } = landHere(LODGE.name);
-  // what the place remembers while it is looked at: game just bought (gameT)
   if (scn && scn.usedWas === false && f.used) scn.gameT = T;
   if (scn) scn.usedWas = !!f.used;
-  const gameU = scn && scn.gameT !== undefined ? T - scn.gameT : 99, lit = night > 0.4;
-  // ---- Greywood, and the glade the lodge stands in ----
+  const gameU = scn && scn.gameT !== undefined ? T - scn.gameT : 99, lit = sky.night > 0.4;
   landGreywood(E, { h: 40, key: 'lodge' });
   landGlade(E, grass, { clear: [90, 500] });
-  landBlob(R, 300, 164, 240, 6, 'rgba(150,126,82,.42)');
+  E.bare(() => {
+    landBlob(R, 300, 164, 240, 8, 'rgba(150,126,82,.52)');
+    R(0, 168, 590, 22, '#88764f'); landFringe(E, 168, shade(grass, 0.8), 5);
+    for (let i = 0; i < 160; i++) R((i * 97 + 13) % 584, 171 + Math.round(wildHash(i, 8, 18) * 17), 2 + i % 5, 1, i % 3 ? '#786641' : '#aa9262');
+    for (let i = 0; i < 9; i++) {
+      const x = 284 + (i * 23) % 19 - i * 2, y = 164 + i * 3;
+      R(x - 5, y, 14, 3, '#6d5e47'); R(x - 4, y, 12, 2, '#a49479');
+    }
+    for (let i = 0; i < 26; i++) {
+      const x = (i * 173 + 12) % 580, sw = Math.round(Math.sin(T * 1.4 + i) * (0.5 + gust * 2));
+      if (x > 180 && x < 540) continue;
+      R(x, 166, 1, 5, '#5a7a3a'); R(x + 2 + sw, 163, 1, 8, '#7a9a4a');
+    }
+  });
+  E.wet(124); landSnow(E, 124, 66);
+  const keep = sceneKeeps(ctx), key = [SE, sun, snow > 0.03 ? Math.round(72 * snow) : 0, snow > 0.3].join('|');
+  const trees = put => lodgeWood(put, SE, sun, snow);
+  if (keep) landKept(E, 'lodge-wood|' + key, 0, 152, trees);
+  else E.bare(() => trees(R));
   landAir(E, 124, { far: 0 });
-  E.wet(124);
-  landSnow(E, 124, 66);
-  // ---- a hide stretched on a frame ----
-  E.stands(164); R(102, 106, 3, 58, pole); R(156, 106, 3, 58, pole); R(102, 106, 57, 3, pole); R(102, 154, 57, 2, pole);
-  { R(114, 116, 34, 34, '#b8905a'); R(114, 116, 34, 2, '#d0a870'); R(110, 112, 8, 8, '#b8905a'); R(144, 112, 8, 8, '#b8905a'); R(110, 146, 8, 8, '#b8905a'); R(144, 146, 8, 8, '#b8905a'); R(122, 124, 18, 18, '#a07848'); for (const [hx, hy] of [[106, 110], [152, 110], [106, 152], [152, 152], [130, 108], [130, 154]]) R(hx, hy, 4, 1, '#e8dcc0'); } E.stands();
-  // ---- the lodge ----
-  const X0 = 196, X1 = 392, WT = 98;
-  R(X0 - 6, 164, X1 - X0 + 14, 3, 'rgba(0,0,0,.22)'); landCast(E, X0, 164, X1 - X0, 74); landCast(E, 102, 164, 57, 56, 0.7); landCast(E, 418, 164, 62, 76, 0.5);
-  E.stands(164, { deep: 12 });      // (the house goes back as far as the ground does: nobody stands in it)
-  for (let r = 0; r < 11; r++) { const y = WT + r * 6; R(X0, y, X1 - X0, 6, r % 2 ? L1 : '#6e5030'); R(X0, y, X1 - X0, 1, LL); R(X0, y + 5, X1 - X0, 1, L2); for (let q = 0; q < 8; q++) R(X0 + 14 + q * 24 + (r % 2) * 9, y + 2, 8, 1, 'rgba(60,40,20,.25)'); }
-  R(X1 - 16, WT, 16, 66, 'rgba(30,20,10,.18)');
-  for (const cx of [X0 - 4, X1 - 4]) for (let r = 0; r < 11; r++) { R(cx, WT + r * 6, 8, 5, LL); R(cx, WT + r * 6, 8, 1, LE); R(cx + 2, WT + r * 6 + 2, 3, 2, L2); }      // the ends of the logs at each corner
-  for (let q = 0; q < 34; q++) { const k = q / 34, half = Math.round((X1 - X0) / 2 + 14 - k * 30); R((X0 + X1) / 2 - half, WT - q, half * 2, 1, q % 4 === 0 ? RFD : RF); if (q % 4 === 1) for (let s = 0; s < half * 2; s += 10) R((X0 + X1) / 2 - half + s + (q % 8 ? 5 : 0), WT - q, 1, 3, RFD); } R(X0 - 14, WT, X1 - X0 + 28, 2, RFD); R((X0 + X1) / 2 - 86, WT - 34, 172, 2, RFL);
-  // the stone chimney, and its smoke
-  R(344, 48, 20, 30, '#8f8a84'); R(344, 48, 4, 30, '#b5aea4'); R(358, 50, 6, 28, '#6a665e'); R(342, 46, 24, 3, '#77736a'); for (let q = 0; q < 4; q++) R(346 + (q % 2) * 8, 54 + q * 6, 8, 1, '#6a665e');
-  for (let q = 0; q < 6; q++) { const u = (T * 0.13 + q / 6) % 1; ctx.globalAlpha = 0.4 * (1 - u); R(Math.round(350 + Math.sin(u * 5 + q) * 4 + u * gust * 40), Math.round(44 - u * 44), 5 + Math.round(u * 7), 4, '#d8d4cc'); } ctx.globalAlpha = 1;
-  // the door, and the spread of the antlers over it; a window; and the boar on the wall
-  R(278, 122, 28, 42, '#2a1c14'); R(276, 120, 32, 2, L2); R(276, 120, 2, 44, L2); R(306, 120, 2, 44, L2); R(291, 122, 2, 42, '#4a3320'); if (lit) { ctx.globalAlpha = 0.55; R(280, 124, 24, 40, '#e8a040'); ctx.globalAlpha = 1; E.glow(292, 144, 18); }
-  { const ax = 292, ay = 116; R(ax - 4, ay - 4, 9, 6, bone); R(ax - 2, ay + 2, 5, 3, '#c8c0a8'); for (const s of [-1, 1]) { landLimb(R, ax + s * 3, ay - 3, ax + s * 26, ay - 16, 2, 1, bone, 0, 0); for (let q = 1; q < 5; q++) landLimb(R, ax + s * (3 + q * 5), ay - 3 - Math.round(q * 2.8), ax + s * (2 + q * 5), ay - 12 - Math.round(q * 2.8), 1, 1, bone, 0, 0); } }
-  R(328, 126, 26, 20, lit ? '#f5c04a' : '#2a1c14'); R(326, 124, 30, 2, LL); R(326, 146, 30, 2, LL); R(340, 126, 2, 20, LL); R(328, 135, 26, 1, LL);
-  { const bx = 224, by = 118; R(bx - 2, by - 4, 30, 26, '#5a4326'); R(bx - 2, by - 4, 30, 2, LL); landBlob(R, bx + 12, by + 8, 11, 9, '#3a2e26'); R(bx + 4, by + 8, 16, 10, '#3a2e26'); R(bx + 6, by + 16, 12, 5, '#4a3a30'); R(bx + 8, by + 19, 2, 1, '#1c1310'); R(bx + 14, by + 19, 2, 1, '#1c1310'); R(bx + 4, by + 14, 2, 6, bone); R(bx + 18, by + 14, 2, 6, bone); R(bx + 6, by + 6, 2, 2, '#e8c040'); R(bx + 16, by + 6, 2, 2, '#e8c040'); R(bx + 1, by - 1, 4, 5, '#3a2e26'); R(bx + 19, by - 1, 4, 5, '#3a2e26'); }
-  R(246, 150, 22, 14, L2); R(246, 150, 22, 2, LL); R(250, 146, 14, 4, '#3a3f48'); E.stands();                                                                   // a bench by the door, and a pot on it
-  // ---- the game, hung up out of reach ----
-  E.stands(164); R(420, 86, 3, 78, pole); R(474, 86, 3, 78, pole); R(416, 86, 66, 3, pole);
-  const sg = Math.round(Math.sin(T * 0.9) * 1), hung = !(f.used && gameU > 1.2);
-  if (hung) { R(432 + sg, 89, 1, 6, '#c9b890'); R(426 + sg, 95, 14, 26, '#8a6a4a'); R(426 + sg, 95, 3, 26, '#a8834a'); R(424 + sg, 120, 6, 12, '#8a6a4a'); R(436 + sg, 120, 5, 14, '#8a6a4a'); R(428 + sg, 132, 2, 6, '#3a2a1c'); R(438 + sg, 134, 2, 6, '#3a2a1c'); R(430 + sg, 92, 6, 5, '#8a6a4a'); R(432 + sg, 100, 6, 10, '#d8c8a8'); }      // a roe
-  else R(432, 89, 1, 8, '#c9b890');
-  for (const [hx, c] of [[450, '#b8a890'], [460, '#a89878']]) { R(hx - sg, 89, 1, 5, '#c9b890'); R(hx - 2 - sg, 94, 6, 16, c); R(hx - 2 - sg, 94, 2, 16, shade(c, 1.15)); R(hx - 3 - sg, 108, 3, 8, c); R(hx + 2 - sg, 108, 3, 9, c); }      // two hares
-  R(468 + sg, 89, 1, 4, '#c9b890'); R(466 + sg, 93, 5, 9, '#5a6a4a'); R(467 + sg, 102, 2, 12, '#8a5a3a'); R(469 + sg, 102, 2, 10, '#6a4a2a'); E.stands();                                // and something with a long tail
-  // ---- the yard ----
-  R(0, 168, 590, 22, '#8a7a56'); landFringe(E, 168, shade(grass, 0.8), 5); for (let i = 0; i < 130; i++) R((i * 97 + 13) % 588, 171 + Math.round(wildHash(i, 8, 18) * 17), 3, 1, i % 3 ? '#786a48' : '#9c8c66');
-  E.stands(170, { open: true }); for (let i = 0; i < 12; i++) { const gx = (i * 173 + 12) % 580, sw = Math.round(Math.sin(T * 1.4 + i) * (0.5 + gust * 2)); if (gx > 180 && gx < 540) continue; R(gx, 166, 1, 5, '#5a7a3a'); R(gx + 2 + sw, 163, 1, 8, '#7a9a4a'); } E.stands();      // (tufts of grass: walked through)
+  E.bare(() => {
+    landCast(E, 196, 164, 196, 98); landCast(E, 102, 164, 57, 56, 0.7); landCast(E, 418, 164, 62, 76, 0.5);
+    R(190, 164, 208, 3, 'rgba(0,0,0,.22)'); landBlob(R, 469, 180, 15, 5, '#493c2d');
+  });
+  lodgeHide(E);
+  E.stands(164, { deep: 12 });
+  // The walls and the roof give the whole house its depth, even when its woodwork is kept on a sheet.
+  R(192, 98, 204, 66, '#362219'); R(343, 34, 22, 44, '#433d38');
+  for (let j = 0; j < 8; j++) R(180 + j * 4, 94 - j * 5, 228 - j * 8, 6, '#32251d');
+  const house = put => lodgeTimber(put, sun, snow);
+  if (keep) landKept(E, 'lodge-timber|' + key, 32, 132, house);
+  else house(R);
+  lodgeDoor(E, lit); lodgeAntlers(R); lodgeBoar(R);
+  E.stands();
+  lodgeSmoke(E);
+  lodgeGame(E, !(f.used && gameU > 1.2));
   E.wetOn(168);
-  if (E.snow > 0.03) { landSnow(E, 168, 22); ctx.globalAlpha = 0.72 * E.snow; for (let q = 0; q < 10; q++) R((X0 + X1) / 2 - 84 + q * 3, WT - 34 + q, 168 - q * 6 + 40, 1, '#eef3f9'); ctx.globalAlpha = 1; }
-  // ---- whoever is here ----
-  const people = [], hu = { tunic: '#5a6a3a', skin: '#b8865c', hair: '#6a4a2a' };
-  // a dog asleep by the door: its tail going, and its legs; up, for whoever comes near
-  people.push([169, () => { const up = nearTo(334, 180, 44); E.animal('hound', 334, 169, up && me.x > 334 ? 1 : -1, up ? { c: '#4e3e2c', seed: 4, wag: true } : { c: '#4e3e2c', seed: 4, lie: true, wag: Math.sin(T * 0.5) > 0.6 }); }]);      // (asleep, its tail goes now and then: it is after something)
-  // a hunter about the yard, his bow in his hand; he cuts down the roe, when it is bought
-  people.push([170, () => { const near = nearTo(534, 180, 60), fetch = f.used && gameU < 5, u = (T * 0.03) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2;
-    if (fetch) { const k = gameU < 1.2 ? 0 : (gameU - 1.2) / 3.8, hx = Math.round(446 + k * 22), hy = 170; E.P(hx, hy, 1, Object.assign({ moving: k > 0, walk: T * 8 }, hu)); if (gameU < 1.2) R(hx - 2, hy - 46, 2, 12, hu.skin); else { R(hx + 4, hy - 30, 12, 9, '#8a6a4a'); R(hx + 4, hy - 30, 12, 1, '#a8834a'); } return; }
-    const hx = near ? 534 : Math.round(520 + tri * 44), d = near ? (me.x > hx ? 1 : -1) : u < 0.5 ? 1 : -1; E.P(hx, 170, d, Object.assign({ moving: !near, walk: T * 5, on: (P, A) => { for (let q = 0; q < 26; q++) P(-7 - Math.round(Math.sin((q / 26) * Math.PI) * 4), -32 + q, 1, 1, pole); A(-7, -32, 1, 26, 'rgba(232,226,210,.5)'); P(-5, -30, 3, 12, '#6a4a2a'); A(-5, -30, 1, 12, '#4f3620'); P(-4, -34, 1, 4, bone); } }, hu)); }]);      // (and his quiver)
-  // the fire in the yard, and what is turning over it
-  people.push([181, () => { for (let q = 0; q < 8; q++) { const an = q / 8 * Math.PI * 2; R(Math.round(469 + Math.cos(an) * 9), Math.round(180 + Math.sin(an) * 3), 3, 2, '#6a655c'); } R(463, 179, 13, 2, '#3a2a1c'); R(466, 177, 7, 2, L2);
-    if (f.used) { for (const tx of [458, 480]) { R(tx, 160, 1, 20, pole); R(tx - 1, 159, 3, 2, pole); } R(456, 164, 28, 1, '#3a3f48'); if (gameU > 5) { const tn = (Math.sin(T * 1.5) > 0) ? 1 : 0; R(463, 160 + tn, 14, 7 - tn, '#8a4a3a'); R(463, 160 + tn, 14, 1, '#a85a48'); R(477, 162, 4, 3, '#7a3a2a'); } E.flame(469, 180, 7); E.fire(469, 174, lit ? 28 : 13); for (let q = 0; q < 3; q++) { const uu = (T * 0.3 + q * 0.33) % 1; ctx.globalAlpha = 0.35 * (1 - uu); R(467 + q * 2 + Math.sin(uu * 6 + q) * 2, 156 - uu * 20, 3, 3, '#e8e4dc'); } ctx.globalAlpha = 1; } }]);
+  // A second hound keeps watch in the grass behind the frame.
+  E.animal('hound', 178, 148, -1, { c: '#4a3b32', seed: 3, open: true, lie: true, up: !!f.errand || Math.sin(T * 0.4) > -0.6 });
+  const people = [];
+  people.push([169, () => { const up = nearTo(334, 180, 44); lodgeHound(E, up, up && me.x > 334); }]);
+  people.push([170, () => lodgeHunter(E, me, nearTo(534, 180, 60), f.used ? gameU : 99)]);
+  people.push([181, () => lodgeFire(E, f.used, gameU, lit)]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([162, () => { for (let q = 0; q < 3; q++) E.animal('wolf', 546 + q * 18, 152 + (q % 2) * 8, -1, { seed: q + 1, low: Math.sin(T * 0.7 + q * 2) > 0.5 ? 6 : 0 }); }]);      // wolves, at the edge of the trees
     else people.push([179, () => { E.P(560, 179, -1, townsman(3)); }]);
