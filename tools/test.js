@@ -16481,6 +16481,68 @@ test('The eagle rock: the goat keeps its ledge and the climber stands clear of t
   } finally { prov.scene = null; scene.draw = draw; yardForce = force; landSites = sites; landParty = party; }
 }));
 
+test('The causeway: four piles under each stone, a rope post on every other one and a traveller who steps on each in turn', () => drawingGame()(function () {
+  const piles = [], posts = [];
+  causewayRoad((x, y, w, h, c) => {
+    if (c === '#352b24' && (y + h === 157 || y + h === 161)) piles.push(x);
+    if (c === '#352b24' && h === 22) posts.push(x + 2);
+  }, 1, 0, false);
+  assert(piles.length === 23 * 4 && posts.length === 12, 'piles and posts ' + [piles.length, posts.length]);
+  for (let q = 0; q < 23; q++) {
+    const x = 92 + q * 19, y = 142 + Math.round(Math.sin(q * 0.9) * 4);
+    for (const dx of [1, 4, 12, 15]) assert(piles.includes(x + dx), 'pile ' + [q, dx]);
+    assert(posts.includes(x + 8) === (q % 2 === 0), 'post ' + q);
+    for (const back of [false, true]) {
+      let walker;
+      const t = q * 50 / 22;
+      const E = { T: back ? 100 - t : t, key: 'land_causeway', P(a, b, d, o) { walker = [a, b, o.moving]; } };
+      causewayWalker(E, false, E.T * 0.02 % 2, landGo(E, 0, 0.85, q));
+      assert(walker.join() === [x + 8, y, true].join(), 'step ' + q + ' ' + walker);
+    }
+  }
+}));
+
+test('The causeway: the lamp at dusk, eel lines on the bank and the hut as the story of Glycon left it', () => drawingGame()(function () {
+  newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  const name = CAUSEWAY.name, M = wildMap(), force = yardForce, scene = PLACE_SCENES.land_causeway, draw = scene.draw, sites = landSites;
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  try {
+    M.used = {}; M.tales = {};
+    const visit = (end, night, waiting) => {
+      let roof = false, hurdle = false, windowLit = false, lamp = false, water = false, greek = false;
+      landSites = () => waiting ? [{ kind: 'tale', tale: 'glycon' }] : [];
+      M.tales.glycon = { done: !!end, step: 0, end };
+      scene.draw = E => draw({ ...E,
+        R(x, y, w, h, c) {
+          if (x === 446 && y === 59 && w === 35) roof = true;
+          if (x === 458 && y === 94 && w === 23) hurdle = true;
+          if (x === 442 && y === 92 && c === '#ffc458') windowLit = true;
+          E.R(x, y, w, h, c);
+        },
+        lamp(x, y, foot) { if (x === 525 && y === 108 && foot === 146) lamp = true; E.lamp(x, y, foot); },
+        water(x, y, w, h, o) { if (x === 0 && y === 123 && w === 590 && o.far) water = true; E.water(x, y, w, h, o); },
+        P(x, y, d, o) { if (x === 452 && o.item === 'bag') greek = true; E.P(x, y, d, o); }
+      });
+      yardForce = { u: night ? 0.85 : 0.35, weather: 'clear' }; drawPlace(cv, 6, 'land_causeway');
+      assert(roof === (end !== 'left') && hurdle === (end === 'saved') && windowLit === (!end && night), 'hut ' + end);
+      assert(greek === waiting && lamp === night && water === (seasonNo(G.day) !== 3), 'at the crossing ' + [end, night, waiting, water]);
+      if (water) causewayRoad((x, y, w, h) => {
+        for (let r = Math.max(123, y); r < y + h; r++)
+          for (let i = x; i < x + w; i++) assert(!placeLake[0][r * 590 + i], 'water moves the road at ' + [i, r]);
+      }, 1, 0, false);
+      const blocks = placeSolid.land_causeway.map(b => b[0]).sort((a, b) => a - b);
+      assert(blocks.join() === (waiting ? '8,410,434,448,464' : '8'), 'the mule and whoever waits on the bank ' + blocks);
+    };
+    for (const night of [false, true]) {
+      visit('', night, true);
+      for (const end of ['saved', 'bought', 'left']) visit(end, night, false);
+    }
+    assert(!LAND_SCENES[name].walk.rest(causewayFacts()));
+    G.day += 3 * SEASON; M.used[name] = G.day; visit('saved', false, false);
+    assert(LAND_SCENES[name].walk.rest(causewayFacts()) === CAUSEWAY_LINES && landUseState(name).wait === 2);
+  } finally { scene.draw = draw; yardForce = force; landSites = sites; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();

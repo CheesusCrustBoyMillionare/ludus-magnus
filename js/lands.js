@@ -15514,8 +15514,8 @@ PLACE_SCENES.land_eagle = { wild: true, draw(E) {
 const CAUSEWAY = { name: $t('lands.CAUSEWAY.name.the_causeway') };
 const CAUSEWAY_LINES = [[188, 173, 1], [236, 174, 1], [284, 173, 1], [332, 174, 1], [380, 173, 1], [428, 174, 1], [140, 174, 1], [476, 173, 1]];      // (where along the bank each man sits to his line)
 function causewayFacts() {
-  const sites = landSites(CAUSEWAY.name);
-  return { used: landUsed(CAUSEWAY.name), ...landFolk(sites) };
+  const { sites, end } = landStory(CAUSEWAY.name, 'glycon');
+  return { used: landUsed(CAUSEWAY.name), end, ...landFolk(sites) };
 }
 LAND_SCENES[CAUSEWAY.name] = { key: 'land_causeway', facts: causewayFacts,
   // the bank
@@ -15532,61 +15532,300 @@ LAND_SCENES[CAUSEWAY.name] = { key: 'land_causeway', facts: causewayFacts,
     out.push(landWayOut());
     return out;
   } };
+// The alders of Blackmere stand in clumps. Out in the open water only the tops of the drowned trees show.
+function causewayCarr(R, season, sun, snow) {
+  const leaf = STILT_LEAF[season], bare = season === 3;
+  landCarr({ R, season }, 4901);
+  for (const [x, h] of [[92, 28], [118, 35], [134, 24], [211, 18], [354, 24], [381, 34], [404, 25], [540, 30]]) {
+    landTree(R, x, 120, h, leaf, sun, 0, { bare, bark: '#43382f' });
+  }
+  for (let i = 0; i < 77; i++) {
+    const x = i * 73 % 590, h = 2 + Math.round(wildHash(i, 4, 4908) * 7);
+    R(x, 122 - h, 14, h, leaf[0]); R(x + 3, 121 - h, 8, 2, landWhite({ snow }, leaf[1]));
+    if (i % 3) R(x, 117 - h, 1, 6, leaf[2]);
+  }
+  for (const [x, y, h, d] of [[26, 146, 91, 1], [568, 145, 84, -1]]) {
+    const trunk = (a, b, c, e, w, v) => landLimb(R, x + d * a, y - b, x + d * c, y - e, w, v, '#483629', '#2d2621', '#866245');
+    trunk(-4, 25, 12, 58, 11, 6);
+    for (const [dx, dy, w] of [[-18, 5, 20], [43, 8, 25], [28, -9, 23], [1, -18, 29]]) {
+      const bx = x + dx * d, by = y - h + dy;
+      trunk(8, 51, dx, h - dy, 7, 3);
+      if (bare) {
+        for (let j = -1; j <= 1; j++) {
+          trunk(dx, h - dy, dx + j * 13, h - dy + 13 - j * j * 3, 3, 1);
+          R(bx + j * 10, by - 10 + j * j * 3, 4, 1, landWhite({ snow }, '#866245'));
+        }
+      } else {
+        landBush(R, bx, by + 15, w * 2, 34, leaf, sun);
+        for (let j = -w; j < w; j += 3) {
+          const n = wildHash(j + 50, by, x), len = 8 + Math.round(n * 19);
+          R(bx + j, by + 6, 2, len, leaf[n > 0.4 ? 1 : 0]);
+          R(bx + j, by + 10, 1, len - 4, leaf[2]);
+        }
+      }
+    }
+  }
+}
+// The physician's hut stands beyond the last stone. What is left of it tells how he came away.
+function causewayHut(E, end, lit) {
+  const { R } = E, burnt = end === 'left', dark = '#302321', beam = '#674329', pale = '#ba8044';
+  for (const x of [432, 450, 474, 493]) {
+    const y = burnt ? 108 + x % 11 : 110;
+    R(x, y, 5, 132 - y, dark); R(x + 1, y + 2, 2, 126 - y, burnt ? '#51423a' : '#945f34');
+    R(x - 2, 132, 9, 1, '#719489');
+    if (burnt) { R(x, y - 3, 2, 5, '#261e1d'); R(x + 1, y - 1, 3, 1, landWhite(E, '#877b6c')); }
+  }
+  if (burnt) {
+    landLimb(R, 434, 117, 477, 129, 3, 2, '#292323');
+    landLimb(R, 476, 129, 495, 115, 2, 2, '#332c28');
+    R(448, 120, 28, 3, '#352d2a'); R(450, 120, 24, 1, landWhite(E, '#78695a'));
+    return;
+  }
+  for (const x of [434, 453, 476]) landLimb(R, x, 113, x + 16, 130, 3, 2, beam);
+  R(427, 109, 75, 6, dark); R(428, 109, 73, 2, landWhite(E, '#c4935f'));
+  R(435, 80, 58, 29, beam);
+  for (let i = 0; i < 14; i++) R(436 + i * 4, 83, 3, 26, i % 3 ? '#a16c3c' : '#bb8550');
+  R(434, 84, 59, 4, '#53361f'); R(435, 88, 57, 3, '#84512d');
+  R(461, 89, 17, 20, dark); R(463, 90, 13, 19, end === 'saved' ? '#6a4126' : '#231d1c');
+  if (end === 'saved') {
+    for (let i = 0; i < 6; i++) R(461 + i * 3, 92 + i % 2, 2, 15, pale);
+    for (const y of [94, 98, 102]) R(458, y, 23, 2, '#dfad70');
+    landLimb(R, 459, 105, 480, 93, 2, 2, beam);
+  }
+  const warm = !end && lit;
+  R(440, 91, 15, 13, dark); R(442, 92, 11, 10, warm ? '#ffc458' : '#38302b');
+  R(446, 92, 2, 11, beam); R(441, 96, 13, 1, beam); R(439, 103, 17, 2, beam);
+  if (warm) E.glow(447, 97, 22);
+  for (const x of [434, 458, 479, 490]) { R(x, 85, 4, 25, dark); R(x + 1, 86, 2, 23, beam); }
+  // A thick thatch tied down in courses.
+  const cut = wolfCut(R, 464, 1);
+  cut(dark, 61, -16, 14, 84, -40, 40, 87, -38, 38);
+  cut('#95642e', 61, -16, 14, 83, -38, 38);
+  for (let i = 0; i < 4; i++) {
+    const x = 448 - i * 5, y = 62 + i * 5, w = 31 + i * 10;
+    R(x, y, w, 2, landWhite(E, '#d9a650'));
+    for (let j = 0; j < w; j += 3) R(x + j - 1, y + 2, 2, 2 + j % 4, j % 2 ? pale : '#734726');
+  }
+  R(446, 60, 35, 3, beam); R(446, 59, 35, 2, landWhite(E, '#eabc68'));
+  for (const x of [447, 478]) {
+    landLimb(R, x - 5, 56, x + 6, 65, 2, 2, beam);
+    landLimb(R, x + 5, 56, x - 6, 65, 2, 2, beam);
+    R(x - 2, 59, 5, 1, '#eac380');
+  }
+  if (!end) {
+    // The herbs hung up to dry beside the door.
+    for (const x of [485, 488]) {
+      R(x, 86, 1, 12, '#ce9f59'); R(x - 1, 92, 3, 8, '#3a4c31');
+      R(x - 2, 96, 2, 5, '#738844'); R(x, 95, 1, 4, '#a1ad51');
+    }
+  }
+  for (const x of [490, 499]) landLimb(R, x, 112, x + 26, 142, 3, 3, dark);
+  for (let i = 0; i < 8; i++) {
+    const x = 489 + i * 4, y = 112 + i * 4;
+    R(x, y, 13, 3, beam); R(x, y, 13, 1, landWhite(E, '#cf9b5f'));
+  }
+}
+const CAUSEWAY_COUNT = 23, causewayX = q => 92 + q * 19, causewayY = q => 142 + Math.round(Math.sin(q * 0.9) * 4);
+// Four piles take each stone. The rope dips between the posts that stand on alternate stones.
+function causewayRoad(R, sun, snow, ice) {
+  const white = c => landWhite({ snow }, c), dark = '#352b24', tie = '#ac7e48';
+  for (let q = 0; q < CAUSEWAY_COUNT; q++) {
+    const x = causewayX(q), y = causewayY(q), h = 7 + (q * 7) % 3;
+    for (const j of [4, 12, 1, 15]) {
+      const far = j === 4 || j === 12, w = far ? 2 : 3, bottom = far ? 157 : 161;
+      R(x + j, y + h - 1, w, bottom - y - h + 1, dark);
+      if (!far) {
+        R(x + j + 1, y + h, 1, 158 - y - h, '#8d6744');
+        R(x + j - 1, 159, 5, 2, '#394436'); R(x + j - 2, 161, 6, 1, ice ? '#d6e4eb' : '#658477');
+      }
+    }
+    R(x + 1, y + h, 17, 2, '#4b3525'); R(x + 2, y + h, 14, 1, '#845b34');
+    const c = ['#a49376', '#b1a282', '#95866c'][q % 3];
+    R(x, y + 1, 18, h - 1, '#51453b'); R(x + 1, y, 16, h - 1, c);
+    R(sun > 0 ? x + 14 : x, y + 2, 4, h - 3, '#77634f');
+    R(x, y + 1, 18, 2, white('#c8b28e')); R(x + 2, y, 14, 2, white('#e2cfa6'));
+    const chip = x + 2 + q * 11 % 12;
+    R(chip, y + 3, 2, 1, '#76654e'); R(chip + 1, y + 4, 1, 2, '#806d56');
+    if (q % 3 === 1 || q % 5 === 2) {
+      R(chip - 2, y - 1, 7, 2, white('#798d43')); R(chip - 1, y + 1, 5, 2, '#536333'); R(chip, y + 2, 2, 3, '#576b35');
+    }
+  }
+  for (let q = 0; q < CAUSEWAY_COUNT; q += 2) {
+    const x = causewayX(q) + 8, y = causewayY(q);
+    if (q + 2 < CAUSEWAY_COUNT) {
+      const rise = causewayY(q + 2) - y;
+      for (let j = 1; j < 38; j++) {
+        const u = j / 38, b = y - 17 + Math.round(rise * u + 5 * Math.sin(u * Math.PI));
+        R(x + j, b, 1, 2, '#503f2a'); R(x + j, b, 1, 1, j % 4 ? '#d4aa6e' : tie);
+      }
+    }
+    R(x - 2, y - 21, 4, 22, dark); R(x - 1, y - 20, 2, 20, '#825637');
+    R(x - 2, y - 21, 4, 1, white('#b88a55'));
+    for (const k of [18, 16]) R(x - 3, y - k, 6, 1, '#d4af72');
+    R(x - 2, y - 3, 4, 2, '#584433');
+  }
+}
+// The two poles say where the stones begin in a fog. Only the far one has a lamp.
+function causewayPoles(E, lit, ice) {
+  const { R, T, wx } = E, dark = '#31251e', oak = '#84512e';
+  for (const [x, top, foot] of [[70, 93, 149], [538, 86, 146]]) {
+    R(x - 2, top, 5, foot - top, dark); R(x - 1, top, 2, foot - top - 2, oak);
+    R(x - 2, top, 5, 2, landWhite(E, '#c39963'));
+    for (const y of [top + 4, top + 6, foot - 8, foot - 6]) R(x - 3, y, 7, 1, '#c09055');
+    R(x - 4, foot - 2, 9, 2, '#47392c');
+  }
+  for (let i = 0; i < 18; i++) {
+    const wave = Math.sin(T * 2.3 - i * 0.33), w = Math.max(2, 21 - i - (i % 5 === 2 ? 4 : 0) + Math.round(wave * (2 + 3 * (wx.gust || 0))));
+    R(73, 98 + i, w, 1, i === 0 ? '#f37538' : '#a02924');
+    if (w > 5) R(75, 98 + i, Math.min(w - 2, 6 + Math.round(wave * 2)), 1, '#d94425');
+    if (w > 10) R(82 + Math.round(wave), 98 + i, 2, 1, '#742221');
+  }
+  R(520, 88, 23, 4, dark); R(521, 88, 21, 1, landWhite(E, '#b48854'));
+  landLimb(R, 528, 91, 538, 102, 2, 2, oak);
+  R(524, 91, 2, 6, dark); R(521, 95, 8, 3, dark); R(518, 97, 14, 3, dark);
+  R(519, 97, 12, 1, '#ae7d37'); R(519, 100, 12, 12, dark);
+  for (const x of [521, 526]) {
+    R(x, 100, 4, 9, lit ? '#e98427' : '#948265');
+    R(x, 101, 2, 7, lit ? '#ffdd60' : '#d4b77d');
+  }
+  R(518, 109, 14, 1, '#b87a31'); R(522, 112, 6, 2, dark);
+  if (lit) {
+    E.lamp(525, 108, 146); E.fire(525, 104, 28); E.glow(525, 104, 21);
+    for (let r = 0; r < 8; r++) {
+      const sw = ice ? 0 : Math.round(Math.sin(T * 2 + r * 1.7) * 3);
+      R(520 + sw + r % 3, 159 + r, 10 - r, 1, r % 3 ? 'rgba(255,177,60,.48)' : 'rgba(255,204,99,.21)');
+    }
+  }
+}
+// A line runs back from the punt to the fourth stone. The pole is worn bright in two places.
+function causewayPunt(R, T, ice) {
+  const y = 153 + (ice ? 0 : Math.round(Math.sin(T * 1.1))), hull = '#32231e', cut = wolfCut(R, 263, 1);
+  for (let i = 0; i <= 35; i++) {
+    const u = i / 35;
+    R(157 + i * 2, Math.round(151 + (y - 151) * u + 6 * Math.sin(u * Math.PI)), 2, 1, '#b59661');
+  }
+  R(228, y + 8, 69, 2, 'rgba(15,24,22,.55)');
+  cut(hull, y - 1, -38, 38, y + 4, -36, 36, y + 9, -27, 27);
+  cut('#925733', y, -36, 36, y + 4, -34, 34, y + 7, -27, 27);
+  R(230, y + 1, 66, 3, hull); R(236, y + 5, 54, 1, '#bd7c3d');
+  for (const x of [235, 248, 270, 285]) {
+    R(x, y, 4, 4, '#724328'); R(x, y, 4, 1, '#dfaa62'); R(x + 1, y + 5, 1, 2, hull);
+  }
+  R(226, y - 3, 4, 6, hull); R(296, y - 3, 4, 6, hull);
+  for (let i = 0; i < 44; i++) R(249 + i, y - Math.round(i / 8), 1, 2, (i > 5 && i < 12) || (i > 26 && i < 32) ? '#f0c57d' : '#a27645');
+  R(230, y + 9, 16, 1, ice ? '#dbe2e0' : '#64877e');
+  const hat = ice ? 160 : 160 + Math.round(Math.sin(T * 0.9 + 2));
+  R(134, hat, 16, 2, '#68462e'); R(135, hat, 14, 1, '#dcab55');
+  R(138, hat - 4, 8, 4, '#a2743e'); R(139, hat - 5, 6, 2, '#d3ac62'); R(138, hat - 2, 8, 1, '#732a20');
+}
+function causewayHeron(R, T, water) {
+  const dip = Math.round(8 * Math.max(0, Math.sin(T * 0.5) * 4 - 3)), cut = wolfCut(R, 487, 1);
+  for (const x of [484, 489]) { R(x, 149, 1, 13, '#c29149'); R(x - 1, 154, 2, 2, '#795c36'); }
+  cut('#384352', 142, -3, 5, 146, -7, 6, 150, -10, 3, 152, -4, 0);
+  cut('#bac8c9', 141, -3, 5, 144, -6, 6, 149, -8, 2);
+  R(482, 145, 9, 2, '#708497'); R(480, 147, 6, 1, '#50647e');
+  const x = 493 + dip, y = 133 + dip;
+  landLimb(R, 491, 146, 488 + dip, 141 + (dip >> 1), 3, 3, '#e7e6d5');
+  landLimb(R, 488 + dip, 141 + (dip >> 1), x, y + 1, 3, 3, '#e7e6d5');
+  R(x - 2, y - 2, 7, 4, '#f8efda'); R(x - 6, y - 2, 10, 1, '#242737'); R(x - 5, y - 1, 3, 1, '#242737');
+  R(x + 2, y - 1, 1, 1, '#16101a'); R(x + 4, y, 8, 1, '#f1ad38'); R(x + 4, y + 1, 4, 1, '#c57929');
+  R(479, 162, 14, 1, water);
+}
+function causewayWalker(E, lit, u, go) {
+  const T = E.T, last = CAUSEWAY_COUNT - 1, ex = go.home < last / 2 ? -6 : last + 5;
+  const fq = go.x0 + (ex - go.x0) * go.k, q = Math.floor(fq), fr = fq - q;
+  const a = causewayY(clamp(q, 0, last)), b = causewayY(clamp(q + 1, 0, last));
+  const x = Math.round(causewayX(fq) + 8), y = Math.round(a + (b - a) * fr - (fq > 0 && fq < last ? Math.sin(fr * Math.PI) * 3 : 0));
+  const d = go.k ? ((ex > go.x0) === go.out ? 1 : -1) : u < 1 ? 1 : -1;
+  E.P(x, y, d, { tunic: '#7a6a4a', skin: '#b8865c', hair: '#3a2a1c', moving: true, walk: T * 6, hand: lit ? [6, -24] : [6, -16],
+    on: (P, A) => {
+      P(-8, -29, 6, 12, '#6b4729'); A(-7, -28, 4, 10, '#a77a41'); A(-8, -25, 6, 1, '#402d21');
+      A(-6, -26, 2, 3, '#d1a665'); P(-9, -31, 8, 3, '#b69861'); A(-6, -31, 1, 3, '#604229');
+      if (lit) {
+        P(7, -24, 1, 3, '#55331d'); P(5, -22, 5, 6, '#533523');
+        A(6, -21, 3, 4, '#f5aa30'); A(7, -20, 1, 2, '#fff2b6');
+      }
+    } });
+  if (lit) { E.fire(x + d * 7, y - 19, 12); E.glow(x + d * 7, y - 19, 13); E.heat(x + d * 7, y - 19, 4, 7, 0.12); }
+}
 PLACE_SCENES.land_causeway = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = causewayFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
-  const frozen = SE === 3, water = frozen ? '#7e949c' : '#2e4842', waterL = frozen ? '#8ea4ac' : '#3d5a52', waterH = frozen ? '#c8d8de' : '#587a78', ST1 = '#9a8866', ST2 = '#a89878', STL = '#c4b490', pile = '#4a4038', rope = '#8a7a5a', mud = '#5a6444', mudD = '#48523a', mudL = '#6c7650', reed = SE >= 2 ? '#8a7a4a' : '#6a7a3a', reedL = SE >= 2 ? '#a8965a' : '#8a9a4a';
-  const lit = night > 0.35, fl = Math.sin(T * 9) > 0 ? 1 : 0, sun = sceneSun, moss = SE === 3 ? '#6a7052' : '#6a8a4a', mossL = shade(moss, 1.22);
-  // ---- the marsh ----
-  landCarr(E, 4901);
-  for (const [tx, th] of [[206, 15], [318, 11], [404, 17]]) { const c = SE === 3 ? '#7a8480' : '#66786a'; R(tx, 125 - th, 2, th, c); landLimb(R, tx, 125 - Math.round(th * 0.7), tx - 5, 123 - th, 1, 1, c, c, c); landLimb(R, tx + 1, 125 - Math.round(th * 0.55), tx + 6, 127 - th, 1, 1, c, c, c); }      // dead trees standing far out in it
-  R(0, 122, 590, 48, water); for (let y = 124; y < 170; y += 5) R(0, y, 590, 1, waterL);
+  const frozen = SE === 3, water = frozen ? '#819ba7' : '#25473f', waterH = frozen ? '#c8d8de' : '#587a78';
+  const mud = '#5a6444', mudD = '#48523a', mudL = '#6c7650', reed = SE >= 2 ? '#8a7a4a' : '#6a7a3a', reedL = SE >= 2 ? '#a8965a' : '#8a9a4a';
+  const lit = night > 0.35, sun = sceneSun, snow = E.snow, key = [SE, sun, snow > 0.03 ? Math.round(72 * snow) : 0].join('|');
+  const carr = put => causewayCarr(put, SE, sun, snow);
+  if (sceneKeeps(ctx)) landKept(E, 'causeway-carr|' + key, 12, 140, carr);
+  else E.bare(() => carr(R));
+  R(0, 122, 590, 48, water);
   landMere(E, 122, 170, frozen);
-  if (!frozen) E.water(0, 123, 590, 47, { k: 0.6, far: true });
-  for (let i = 0; i < 44; i++) { const u = frozen ? 0.5 : (T * 0.03 + i * 0.17) % 1, x = (i * 97 + 13) % 580, y = 126 + Math.round(wildHash(i, 8, 42) * 41); ctx.globalAlpha = 0.5 * Math.sin(u * Math.PI); R(x, y, 6 + (i % 3) * 4, 1, waterH); } ctx.globalAlpha = 1; if (!frozen) landRainRings(E, 26, 5320, 4, 126, 582, 42);
+  for (let i = 0; i < 120; i++) {
+    const x = (i * 97 + 13) % 580, y = 125 + Math.round(wildHash(i, 8, 42) * 41);
+    const shift = frozen ? 0 : Math.round(Math.sin(T * 1.2 + i) * 3);
+    R(x + shift, y, 3 + i % 14, 1, i % 3 ? frozen ? '#98adb8' : '#365b54' : waterH);
+  }
+  if (!frozen) {
+    for (let q = 0; q < CAUSEWAY_COUNT; q++) {
+      const x = causewayX(q);
+      for (let r = 0; r < 7; r++) {
+        const wv = Math.round(Math.sin(T * 1.2 + r * 0.8 + q) * 2);
+        R(x + 1 + wv, 160 + r, 16, 1, r % 3 ? 'rgba(136,108,74,.34)' : 'rgba(20,24,22,.35)');
+      }
+    }
+    landRainRings(E, 26, 5320, 4, 126, 582, 42);
+    E.water(0, 123, 590, 47, { k: 0.6, far: true });
+  }
+  for (const [x, h] of [[206, 24], [318, 17], [404, 21]]) {
+    const c = frozen ? '#7a8480' : '#4b594e';
+    R(x, 129 - h, 3, h, c);
+    landLimb(R, x, 124, x - 8, 126 - h, 2, 1, c); landLimb(R, x + 1, 122, x + 9, 130 - h, 2, 1, c);
+    R(x - 5, 129, 12, 1, waterH);
+  }
+  causewayHut(E, f.end, lit);
   for (let y = 0; y < 3; y++) { const ma = 0.16 + (0.05 * Math.sin(T * 0.3 + y)); ctx.globalAlpha = ma * (1 - 0.7 * gust); R(0, 116 + y * 5, 590, 6, '#c8d4cc'); if (gust > 0.05) { const run = sceneRun('gust', T, gust) * 34; ctx.globalAlpha = ma * 0.6 * gust; for (let k = 0; k < 5; k++) R(Math.round((k * 131 + y * 47 + run * (1 + y * 0.2)) % 680) - 80, 116 + y * 5 + (k % 2), 50 + (k % 3) * 18, 4, '#c8d4cc'); } } ctx.globalAlpha = 1;
   landMist(E, 130, 30);
   // the banks it runs between
   { const bk = ['#6a8a52', '#6f8a4c', '#857f4a', '#6c7058'][SE], bkL = ['#84a468', '#8aa462', '#a09a5e', '#868a70'][SE]; const bkD = shade(bk, 0.72);
     for (const [bx, by, bw] of [[44, 150, 50], [556, 148, 44]]) { landBlob(R, bx, by + 2, bw + 2, 8, bkD); landBlob(R, bx, by, bw, 8, bk); landBlob(R, bx - sun * 6, by - 3, Math.round(bw * 0.7), 3, bkL); for (let i = 0; i < 12; i++) { const gx = bx - bw + 8 + (i * 37) % (bw * 2 - 16); R(gx, by - 9 + (i % 3), 1, 3, bkL); R(gx + 2, by - 8 + (i % 3), 1, 2, bkD); } }
     if (E.snow > 0.03) { ctx.globalAlpha = 0.72 * E.snow; landBlob(R, 44, 150, 50, 8, '#eef3f9'); landBlob(R, 556, 148, 44, 8, '#eef3f9'); ctx.globalAlpha = 1; } }      // (their turf turns with the year, and snow lies on them)
-  // an alder on either bank, leaning out over the water
-  { const al = SE === 3 ? ['#3a3228', '#3a3228', '#3a3228'] : SE === 2 ? ['#6a5a2a', '#8a7a34', '#b09a44'] : ['#2f5234', '#41703e', '#5c9250'], sw = Math.sin(T * 0.9) * (0.6 + gust * 3);
-    landTree(R, 22, 147, 62, al, sun, sw + 2, { trunk: 0.44, wide: 0.34, round: 0.7, bare: SE === 3, bark: '#3a3228' }); landTree(R, 570, 145, 70, al, sun, sw - 3, { trunk: 0.46, wide: 0.32, round: 0.7, bare: SE === 3, bark: '#3a3228' }); }
-  // ---- the causeway, as it is on the map: stones on piles, none level with the next ----
-  const N = 23, sx = q => 92 + q * 19, sy = q => 142 + Math.round(Math.sin(q * 0.9) * 4);
-  for (let q = 0; q < N; q++) { const x = sx(q), y = sy(q); for (let r = 0; r < 10; r++) { const wv = frozen ? 0 : Math.round(Math.sin(T * 1.2 + r * 0.8 + q) * 1.5); R(x + 2 + wv, 158 + r, 12, 1, `rgba(154,136,102,${(0.2 * (1 - r / 10)).toFixed(3)})`); } }      // (and again in the water)
-  for (let q = 0; q < N; q++) { const x = sx(q), y = sy(q), hgt = 7 + (q * 7) % 3;
-    R(x + 2, y + hgt - 1, 2, 161 - y - hgt, pile); R(x + 11, y + hgt - 1, 2, 161 - y - hgt, '#3a322a'); R(x + 3, y + hgt + 3 + (q % 3), 9, 1, '#3a322a'); R(x + 1, 158, 5, 1, waterH); R(x + 10, 158, 5, 1, waterH);      // its piles, and the tie between them
-    R(x, y, 16, hgt, q % 3 ? ST1 : ST2); R(x, y, 16, 2, STL); R(sun > 0 ? x : x + 8, y, 8, 1, '#d8caa6'); R(sun > 0 ? x + 13 : x, y + 2, 3, hgt - 2, '#7a6a4a'); R(x, y + hgt - 1, 16, 1, '#6a5a3a');
-    if (q % 4 === 1) R(x + 3, y + 3, 6, 1, 'rgba(60,50,30,.3)'); if (q % 4 === 3) { R(x + 9, y + 2, 1, 3, 'rgba(60,50,30,.35)'); R(x + 8, y + 5, 1, 2, 'rgba(60,50,30,.35)'); }
-    if (q % 5 === 2 || q % 7 === 4) { R(x + 2 + (q % 3) * 3, y - 1, 5, 2, moss); R(x + 3 + (q % 3) * 3, y - 2, 2, 1, mossL); }
-    if (q % 3 === 0) R(x + (q % 2 ? 1 : 12), y + hgt - 3, 3, 2, 'rgba(70,90,50,.5)'); }      // (moss on some, and green where the wet stands on it)
-  // posts, and the rope from one to the next
-  for (let q = 0; q < N; q += 2) { const x = sx(q) + 7, y = sy(q); R(x, y - 18, 2, 18, pile); R(x, y - 19, 2, 1, '#7a6a52'); if (q + 2 < N) { const x2 = sx(q + 2) + 7, y2 = sy(q + 2); for (let k = 0; k <= 12; k++) { const u = k / 12; R(Math.round(x + (x2 - x) * u), Math.round(y - 16 + (y2 - y) * u + Math.sin(u * Math.PI) * 4), 3, 1, rope); } } }
-  // a rag on a pole at this end, and the lamp on its pole at the far
-  { const wv = frozen ? 0 : Math.round(Math.sin(T * 2.3) * (1 + gust * 3)); R(70, 98, 2, 52, pile); R(72, 100, 10 + wv, 4, '#7a2a20'); R(72, 104, 7 + wv, 4, '#8a3428'); R(72, 108, 4, 3, '#7a2a20'); }
-  R(530, 96, 2, 50, pile); R(524, 96, 14, 2, pile); R(526, 98, 8, 9, lit ? '#f5c04a' : '#c9c0aa'); R(526, 98, 8, 1, '#4a4038'); R(526, 106, 8, 1, '#4a4038'); if (lit) { R(528, 100 - fl, 4, 5 + fl, '#fff0b0'); E.fire(530, 102, 28); for (let r = 0; r < 6; r++) R(524 + (r % 2) * 2, 160 + r, 10, 1, `rgba(245,192,74,${(0.3 * (1 - r / 6)).toFixed(3)})`); }
-  // a punt tied under it
-  { const bob = Math.round(Math.sin(T * 1.1) * 1); R(228, 160 + bob, 70, 2, 'rgba(20,30,26,.5)'); R(230, 154 + bob, 66, 6, '#3a322a'); R(230, 154 + bob, 66, 1, '#5a4a3a'); R(226, 153 + bob, 6, 4, '#3a322a'); R(294, 152 + bob, 6, 5, '#3a322a'); R(234, 156 + bob, 58, 2, '#241e18'); R(250, 140 + bob, 1, 16, rope); R(262, 150 + bob, 30, 2, rope); }
-  // what the marsh has kept: a hat, by the third stone
-  { const hb = Math.round(Math.sin(T * 0.9 + 2) * 1); R(162, 160 + hb, 12, 2, '#8a7a52'); R(165, 157 + hb, 6, 3, '#a89a70'); }
+  // Their roots spread across the turf on either bank.
+  for (const [x, y, d] of [[26, 146, 1], [568, 145, -1]]) {
+    landLimb(R, x, y - 6, x - 4 * d, y - 30, 12, 10, '#483629', '#2d2621', '#866245');
+    for (const t of [-14, 13, 22]) landLimb(R, x + d, y - 9, x + d * t, y + 1, 9, 2, '#483629', '#2d2621', '#866245');
+    for (let j = 0; j < 10; j++) {
+      const a = x + d * (j * 5 - 16), b = y - 1 + j % 4;
+      R(a, b, 6, 2, mudD); R(a + 2, b - 2, 1, 3, reedL);
+    }
+  }
+  // The brush takes the stones, the piles and each turn of the rope out of the water that moves.
+  E.bare(() => causewayRoad(R, sun, snow, frozen));
+  causewayPoles(E, lit, frozen);
+  causewayPunt(R, T, frozen);
   // reeds; lily leaves; and a heron, which does not move for anybody on the bank
   for (let i = 0; i < 70; i++) { const u = wildHash(i, 4, 4902), x = Math.round(u * 588), y = i % 3 ? 170 + (i % 3) : 150 + (i * 7) % 16, lean = Math.round(Math.sin(T * 1.2 + i) * (0.6 + gust * 2)); if (i % 3 !== 0 || x < 86 || x > 520) { R(x, y - 7, 1, 8, reed); R(x + 2 + lean, y - 10, 1, 11, reedL); if (i % 4 === 0) R(x + 2 + lean, y - 12, 1, 3, '#5a4326'); } }
   for (const [cx, cy, n] of [[124, 168, 9], [352, 169, 11], [452, 168, 8], [508, 166, 7], [206, 169, 6]]) for (let i = 0; i < n; i++) { const x = cx + Math.round((wildHash(i, cx, 4903) - 0.5) * 26), hgt = 9 + Math.round(wildHash(i, cx, 4904) * 9), lean = Math.round(Math.sin(T * 1.2 + i + cx) * (0.6 + gust * 2.4)); for (let q = 0; q < hgt; q += 3) R(x + Math.round(lean * q / hgt), cy - q - 2, 1, 3, i % 2 ? reed : reedL); if (i % 3 === 0) R(x + lean - 1, cy - hgt - 4, 3, 5, '#5a4326'); else R(x + lean, cy - hgt - 1, 1, 2, reedL); }      // and where they stand thick, with their heads
   if (!frozen) [[330, 164], [396, 160], [118, 164], [470, 166]].forEach(([px, py]) => { landBlob(R, px, py, 6, 2, '#4a7a4a'); R(px - 1, py - 1, 3, 1, '#6a9a5a'); });
-  if (night < 0.7) landFaint(E, landBy(night, 0.7), () => { { const dip = (Math.sin(T * 0.5) > 0.85) ? 4 : 0, ex = 486, ey = 162; R(ex, ey - 11, 1, 11, '#8a929c'); R(ex + 3, ey - 11, 1, 11, '#8a929c'); R(ex - 3, ey - 17, 10, 6, '#a2aab4'); R(ex - 3, ey - 17, 10, 1, '#c8ced6'); R(ex + 5, ey - 24 + dip, 2, 8, '#a2aab4'); R(ex + 6, ey - 26 + dip, 4, 3, '#c8ced6'); R(ex + 10, ey - 25 + dip, 5, 1, '#e3b04a'); R(ex + 6, ey - 27 + dip, 3, 1, '#1c1310'); R(ex - 4, ey, 12, 1, waterH); } });
+  if (night < 0.7) landFaint(E, landBy(night, 0.7), () => causewayHeron(R, T, waterH));
   // lights over the water, after dark
-  if (night > 0.6) landFaint(E, landAfter(night, 0.6), () => { for (let q = 0; q < 3; q++) { const lx = 160 + q * 130 + Math.sin(T * 0.4 + q * 2) * 30, ly = 128 + Math.cos(T * 0.3 + q) * 6; if (Math.sin(T * 1.7 + q * 2.4) > -0.3) { R(lx, ly, 3, 3, '#d8fff0'); R(lx - 1, ly + 1, 5, 1, '#b8f0d8'); } } });
+  if (night > 0.6) landFaint(E, landAfter(night, 0.6), () => {
+    for (let q = 0; q < 3; q++) {
+      const x = 160 + q * 130 + Math.round(Math.sin(T * 0.4 + q * 2) * 30), y = 124 + Math.round(Math.cos(T * 0.3 + q) * 6);
+      if (Math.sin(T * 1.7 + q * 2.4) <= -0.3) continue;
+      landBlob(R, x, y, 8, 6, 'rgba(108,240,192,.16)'); landBlob(R, x, y, 4, 4, 'rgba(108,240,192,.32)');
+      R(x - 1, y - 2, 2, 4, '#d8fff0'); R(x - 3, y, 6, 1, '#b8f0d8'); R(x + 1, y - 4, 1, 2, '#86d9ad');
+      if (!frozen) R(x - 4, 164, 9, 1, 'rgba(138,242,218,.6)');
+    }
+  });
   // ---- the bank ----
   R(0, 168, 590, 22, mud); landFringe(E, 168, mudD, 4, true); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 172 + Math.round(wildHash(i, 8, 17) * 16), 3 + (i % 3) * 2, 1, i % 3 ? mudD : mudL);
   E.bare(() => { for (let i = 0; i < 20; i++) { const tx = (i * 211 + 60) % 580, ty = 173 + (i * 7) % 14; R(tx, ty, 6, 2, mudD); R(tx, ty - 1, 5, 1, reed); R(tx + 1, ty - 3, 1, 2, reedL); R(tx + 4, ty - 2, 1, 1, reed); } });
   landFoot(E, 168);
   E.wetOn(168);
-  if (E.snow > 0.03) { landSnow(E, 170, 20); ctx.globalAlpha = 0.72 * E.snow; ctx.globalAlpha = 1; }
+  landSnow(E, 170, 20);
   // ---- whoever is here ----
   const people = [];
   // somebody crossing: stone to stone, a hand on the rope
-  if (night < 0.85) people.push([150, () => { const u = (T * 0.02) % 2, k = u < 1 ? u : 2 - u, go = landGo(E, night, 0.85, k * (N - 1)), ex = go.home < (N - 1) / 2 ? -6 : N + 4, fq = go.x0 + (ex - go.x0) * go.k, q0 = Math.floor(fq), fr = fq - q0, on = q => clamp(q, 0, N - 1), px = Math.round(sx(fq) + 8), py = Math.round(sy(on(q0)) + (sy(on(q0 + 1)) - sy(on(q0))) * fr - (fq > 0 && fq < N - 1 ? Math.sin(fr * Math.PI) * 3 : 0)), d = go.k ? ((ex > go.x0) === go.out ? 1 : -1) : u < 1 ? 1 : -1; E.P(px, py, d, { tunic: '#7a6a4a', skin: '#b8865c', hair: '#3a2a1c', moving: true, walk: T * 6, on: (P, A) => { P(-7, -28, 5, 10, '#8a7a5a'); A(-7, -28, 5, 1, '#a89a70'); A(-7, -19, 5, 1, '#6a5c40'); } }); if (lit) { R(px + d * 6 - (d < 0 ? 2 : 0), py - 24, 3, 4, '#f5c04a'); E.fire(px + d * 7, py - 22, 12); } }]);      // (a pack on his back; and, after dark, a light)
+  const u = (T * 0.02) % 2, stone = (u < 1 ? u : 2 - u) * (CAUSEWAY_COUNT - 1);
+  if (night < 0.85) people.push([150, () => causewayWalker(E, lit, u, landGo(E, night, 0.85, stone))]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => landBand(E, [[544, 178], [562, 186], [580, 178]])]);      // men who take a toll that nobody set
     else people.push([180, () => { E.P(560, 180, -1, townsman(0)); }]);
@@ -15599,7 +15838,15 @@ PLACE_SCENES.land_causeway = { wild: true, draw(E) {
   // the school; and, sat to their lines, a float out on the black water for each
   people.push(...landParty(E, { from: 0, mule: [22, 182], lanista: [70, 182],
     at: [[52, 181], [36, 187], [20, 181], [6, 188], [60, 189], [28, 177], [44, 176], [12, 178]], rest: f.used ? CAUSEWAY_LINES : null, sit: true,
-    holds: (x, y) => { const bite = Math.sin(T * 0.7 + x * 0.05) > 0.9, fy = 163 + (bite ? 2 : Math.round(Math.sin(T * 1.5 + x) * 0.6)) - y; return { hand: [3, -15], on: (P, A) => { P(4, -30, 1, 16, '#8a6a3a'); for (let k = 1; k <= 10; k++) A(Math.round(4 + k * 1.6), Math.round(-30 + (fy + 30) * (k / 10) * (k / 10)), 1, 1, 'rgba(232,226,210,.6)'); P(19, fy, 3, 2, bite ? '#e8e2d2' : '#c23b2e'); if (bite) A(14, fy + 2, 12, 1, 'rgba(200,212,204,.9)'); } }; } }));
+    holds: (x, y) => {
+      const bite = Math.sin(T * 0.7 + x * 0.05) > 0.9, fy = 163 + (bite ? 2 : Math.round(Math.sin(T * 1.5 + x) * 0.6)) - y;
+      return { hand: [3, -15], on: (P, A) => {
+        for (let i = 0; i <= 15; i++) P(4 + Math.floor(i / 5), -14 - i, 1, 2, i < 6 ? '#724021' : '#c28e47');
+        for (let i = 1; i <= 13; i++) A(7 + i, Math.round(-29 + (fy + 29) * (i / 13) ** 2), 1, 1, 'rgba(232,226,210,.76)');
+        P(19, fy, 3, 2, bite ? '#e8e2d2' : '#c23b2e'); P(20, fy - 2, 1, 2, '#ffdf95');
+        if (bite) { A(14, fy + 2, 12, 1, 'rgba(200,212,204,.9)'); A(17, fy + 3, 7, 1, 'rgba(200,212,204,.65)'); }
+      } };
+    } }));
   E.byDepth(people);
   landShown(E, CAUSEWAY.name, f);
 } };
