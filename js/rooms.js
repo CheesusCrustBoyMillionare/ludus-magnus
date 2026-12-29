@@ -4145,49 +4145,372 @@ roomAdd('room_ruin_2', 'ruin', { indoor: true, stone: '#a8a08c', doors: [[96, 15
   }));
   Q.ways();
 });
-// The last room: a niche like a shell with what is left of a god in it, the day coming down on him through the
-// roof, and the floor taken up before him by men who thought he stood on something.
+// What is left of the god. One shoulder is broken away and the head has rolled into the corner.
+// The marble is warm where it catches the sun and blue in the deep folds of the mantle.
+function sanctuaryMarble(R) {
+  const glint = '#f3dfbb', light = '#c4b99f', stone = '#999688', grey = '#747472', low = '#535559', dark = '#333239';
+  const stroke = (x, y, a, b, w, c) => landLimb(R, x, y, a, b, w, 1, c);
+  // The base has been prised loose. The bronze letters are gone and the holes for their pins remain.
+  for (const [x, y, w, h, c] of [[266, 144, 68, 6, grey], [270, 140, 60, 5, stone], [273, 123, 54, 18, stone], [269, 120, 62, 5, light], [272, 117, 56, 4, stone]]) {
+    R(x, y, w, h, c); R(x, y, w, 1, light); R(x + w - 8, y + 1, 8, h - 1, low);
+    R(x, y + 1, 3, h - 1, grey); R(x, y + h - 1, w, 1, dark);
+  }
+  R(279, 127, 36, 12, grey); R(280, 129, 34, 10, '#938c78'); R(279, 139, 36, 1, light);
+  for (let j = 0; j < 2; j++) for (let x = 283 + j * 4; x < 313 - j * 3; x += 4) {
+    R(x, 131 + j * 4, 1, 1, low); R(x + 2, 132 + j * 4, 1, 1, dark);
+  }
+  for (let i = 0; i < 36; i++) {
+    const y = 123 + Math.round(5 * Math.sin(i * Math.PI / 35));
+    R(279 + i, y, 1, 2, '#59442a');
+    if (i % 3 === 0) { R(278 + i, y, 2, 3, '#81652f'); R(279 + i, y, 1, 2, '#bf9140'); }
+  }
+  stroke(318, 124, 324, 134, 1, low); stroke(324, 134, 322, 141, 1, dark); stroke(322, 141, 327, 149, 2, dark);
+  // The cast shadow, the long end of the cloak and the feet, one drawn back.
+  for (let i = 0; i < 59; i++) R(291 + (i >> 3), 58 + i, 37 - (i >> 4), 1, 'rgba(10,9,13,.44)');
+  for (let i = 0; i < 50; i++) {
+    const x = 310 + Math.round(i / 7 + 1.6 * Math.sin(i / 9));
+    R(x, 64 + i, 11, 1, low); R(x + 2, 64 + i, 4, 1, grey); R(x + 7, 64 + i, 1, 1, stone);
+  }
+  R(301, 115, 20, 2, low); R(303, 115, 15, 1, stone);
+  for (const [x, y, d] of [[290, 117, -1], [307, 115, 1]]) {
+    R(x - 3, 100, 7, y - 100, stone); R(x - 3, 102, 3, y - 103, light);
+    const u = x + (d < 0 ? -8 : -3);
+    R(u, y - 3, 12, 3, grey); R(u + 1, y - 4, 9, 2, light); R(u + 1, y - 3, 5, 1, glint);
+    for (let j = 1; j < 5; j++) R(u + 2 * j, y - 2, 1, 1, stone);
+  }
+  // Chisel marks on the neck and the stump of his right arm.
+  for (let i = 0; i < 11; i++) {
+    const y = 51 + [2, 2, 3, 1, 1, 2, 2, 0, 1, 1, 3][i];
+    R(293 + i, y, 1, 61 - y, i < 6 ? light : grey); R(293 + i, y, 1, 2, glint); R(293 + i, y + 2, 1, 1, grey);
+  }
+  for (let i = 0; i < 28; i++) {
+    const x = 282 + Math.round(Math.max(0, 5 - i) * 1.6 + Math.max(0, i - 10) * 0.36);
+    const w = 314 - x - Math.max(0, 4 - i) - Math.max(0, Math.round((i - 8) * 0.2));
+    R(x, 57 + i, w, 1, stone); R(x + 1, 57 + i, w - 9, 1, light); R(x + w - 5, 57 + i, 5, 1, grey);
+    if (i < 10) R(x + 2, 57 + i, 7, 1, glint);
+  }
+  for (let i = 0; i < 12; i++) {
+    const x = 276 + Math.round(Math.abs(5 - i) * 0.85), y = 60 + i;
+    R(x, y, 286 - x, 1, i < 3 ? glint : i < 8 ? light : stone);
+    R(x - i % 2, y, 2, 1, i % 3 ? grey : low);
+  }
+  stroke(287, 69, 296, 70, 2, grey); stroke(296, 69, 297, 64, 1, stone);
+  stroke(296, 62, 291, 60, 1, grey); stroke(297, 72, 298, 76, 1, grey); stroke(287, 72, 290, 80, 2, stone);
+  // A bent knee pulls the pleats to one side. Below it the hem falls in scallops.
+  for (let i = 0; i < 30; i++) {
+    const x = 284 - Math.round(2 * Math.sin(i / 8) + i / 10), y = 81 + i, w = 29 + (i >> 3);
+    R(x, y, w, 1, grey);
+    for (let j = 0; j < 5; j++) {
+      const u = x + j * 6 + Math.round(2 * Math.sin(i / 8 + j * 0.8)), n = j === 1 ? 6 : 4;
+      R(u, y, n, 1, j < 3 ? light : stone); R(u, y, 1, 1, j < 3 ? glint : light);
+      if (i === 29) { R(u, y + 1, n, 1, stone); R(u + 1, y + 2, n - 1, 1, grey); }
+    }
+  }
+  for (let i = 0; i < 28; i++) {
+    const y = 82 - Math.round(i * i * 0.027), x = 284 + i;
+    R(x, y - 3, 1, 13, grey); R(x, y - 3, 1, 3, glint); R(x, y, 1, 2, stone);
+    R(x, y + 3, 1, 3, light); R(x, y + 8, 1, 1, stone);
+  }
+  // A round clasp and his one hand, gathering the folds.
+  landBlob(R, 311, 62, 6, 6, grey); landBlob(R, 310, 61, 5, 5, light); landBlob(R, 310, 61, 3, 3, stone);
+  R(309, 59, 2, 3, glint);
+  for (let i = 0; i < 17; i++) {
+    const x = 312 + Math.round(5 * Math.sin(i / 8)), y = 63 + i;
+    R(x, y, 8, 1, grey); R(x, y, 5, 1, stone); R(x, y, 2, 1, light);
+  }
+  for (let i = 0; i < 15; i++) {
+    const y = 82 - Math.round(i * 0.45);
+    R(306 + i, y, 1, 7, grey); R(306 + i, y, 1, 4, light); R(306 + i, y, 1, 1, glint);
+  }
+  for (let i = 0; i < 4; i++) { R(301 + i, 82 + i * 2, 6, 2, grey); R(301 + i, 82 + i * 2, 6, 1, light); }
+  // The head has come to rest against the base. The sun catches the brow and the bridge of the nose.
+  const colours = { a: dark, b: low, c: grey, d: stone, e: light, f: glint };
+  const rows = [
+    '       bcdccbb',
+    '     cdeccbedccbb',
+    '   bcddbcdecbceecba',
+    '  cddbeedbcedecccbb',
+    ' bdebccdcccdecbccbaa',
+    ' bccffffffceddbeecba',
+    '  cefeefffeeecbcbbda',
+    '  deeeeeddeedddccaba',
+    '  eedddccbceebcdecca',
+    '  cbaaeaaabddcbecbba',
+    '  cbbfeccceddcebcdaa',
+    '  dcefeeddeddcbebbaa',
+    '  deefedddcdcbcdcba',
+    '  ccbabcecdcbcbbcba',
+    ' bdeedddeecdcbccaa',
+    ' bccbaabccdbdcbbba',
+    ' bcdeddecbcbccaba',
+    ' acdbcbbcdcbabca',
+    '  abcdccbbcbbba',
+    '   abbabccbaa'
+  ];
+  R(329, 148, 26, 2, '#242329');
+  rows.forEach((row, j) => {
+    const left = 333 - Math.floor(j / 5);
+    for (let i = 0; i < row.length; i++) if (row[i] !== ' ') R(left + i, 129 + j, 1, 1, colours[row[i]]);
+  });
+}
+// The conch behind him. A line of gold runs up each rib. On the right the arch has shed two
+// stones and a piece of the shell with them, baring the courses behind it.
+function sanctuaryShell(R) {
+  const flutes = ['#182327', '#1e3639', '#254447', '#355757', '#426765', '#608078'];
+  const arch = ['#847466', '#a39880', '#b2a389', '#968671', '#c4b793'];
+  const joint = '#34282a', gilding = '#c4934f';
+  const colour = (x, y) => {
+    const r = Math.sqrt(x * x + y * y);
+    if (r >= 73) return null;
+    const angle = Math.atan2(y, x) / Math.PI, stone = angle * 19, i = Math.floor(stone), t = stone - i;
+    const split = r > 42 && (i === 4 || i === 5 || (i === 6 && t < 0.26));
+    if (split && r > 52 + Math.floor(4 * Math.sin(x * 0.84) + x * 0.14)) return null;
+    if (r >= 70) return r > 72 ? joint : '#655648';
+    if (r >= 58) {
+      if (t < 0.09 || r < 59) return joint;
+      if (r >= 69 || t > 0.91) return '#d6c7a5';
+      if (r < 61 || r >= 67) return '#7c6d57';
+      if (r > 64 && r < 66) return gilding;
+      return arch[(i * 2 + 1) % 5];
+    }
+    if (r > 55) return '#161a1e';
+    if (split && r > 47 + Math.round(2 * Math.sin(x))) return '#342d28';
+    const rib = angle * 13, u = rib - Math.floor(rib);
+    if (u < 0.08) return r > 51 ? '#f1c678' : gilding;
+    const lip = r + Math.round(3 * Math.sin(u * Math.PI));
+    if (lip > 55) return '#243036';
+    if (lip >= 54) return '#bf9353';
+    const n = Math.round(1 + 3.3 * Math.sin(u * Math.PI) + x / 58 - (r < 32 ? 1 : 0));
+    return flutes[clamp(n, 0, 5)];
+  };
+  for (let y = 0; y <= 73; y++) {
+    let last = null, left = 0;
+    for (let x = -73; x <= 73; x++) {
+      const c = colour(x, y);
+      if (last === c) continue;
+      if (last) R(300 + left, 86 - y, x - left, 1, last);
+      last = c; left = x;
+    }
+  }
+  R(242, 87, 116, 63, '#162022');
+  for (let i = 0; i < 10; i++) {
+    const x = 245 + i * 11;
+    R(x, 88, 11, 59, flutes[i < 3 ? 0 : i < 6 ? 1 : i < 9 ? 2 : 1]);
+    R(x, 88, 1, 59, '#162127'); R(x + 1, 89, 1, 56, '#43514b');
+  }
+  R(242, 86, 116, 3, joint); R(242, 86, 116, 1, gilding); R(242, 90, 116, 1, '#886437');
+  R(243, 144, 114, 6, '#25252a'); R(243, 144, 114, 1, '#5c594a');
+  for (let i = 0; i < 24; i++) {
+    const a = i / 23 * Math.PI;
+    R(299 + Math.round(50 * Math.cos(a)), 85 - Math.round(50 * Math.sin(a)), 2, 2, '#ddaf59');
+  }
+  for (const x of [235, 365]) {
+    R(x - 7, 86, 14, 64, '#625b53'); R(x - 5, 86, 10, 62, '#bdb096');
+    for (let i = -4; i < 5; i += 3) {
+      R(x + i, 90, 1, 52, '#7c6e5e'); R(x + i + 1, 90, 1, 52, '#e3d3ac');
+    }
+    for (const y of [82, 142]) {
+      R(x - 10, y, 20, 8, '#5d5042'); R(x - 9, y + 1, 18, 5, '#968674');
+      R(x - 11, y, 22, 2, '#d7bf96'); R(x - 8, y + 5, 16, 1, '#d9a85d');
+    }
+  }
+  for (let i = 0; i < 14; i++) {
+    const x = 244 + Math.floor(wildHash(i, 1, 1063) * 22), h = 2 + i % 5;
+    R(x, 150 - h, 6, h, '#655746'); R(x, 150 - h, 4, 1, '#b4a384'); R(x + 4, 151 - h, 1, h - 1, '#897867');
+  }
+}
+
+// Pilasters against the old wall. What is left of the paint lies deepest in the grooves.
+function sanctuaryPillar(R, x, broken) {
+  const base = '#655952', lit = '#c5b797', face = '#a19782', dark = '#433c39';
+  R(x + 4, 34, 19, 116, 'rgba(27,19,17,.32)');
+  for (let i = -10; i <= 10; i++) {
+    const top = broken ? 87 + Math.round(0.53 * i + Math.sin(i) * 3) : 34;
+    R(x + i, top, 1, 142 - top, i < -7 ? lit : i > 6 ? base : face);
+    if ((i + 10) % 4 === 0) R(x + i, top + 1, 1, 140 - top, i > 6 ? dark : '#726254');
+    if ((i + 10) % 4 === 1) R(x + i, top + 1, 1, 140 - top, i > 6 ? face : lit);
+    if (broken) R(x + i, top, 1, 4, i % 3 ? face : lit);
+  }
+  for (const y of [broken ? 103 : 57, 116]) {
+    R(x - 10, y, 21, 1, base); R(x - 9, y + 1, 13, 1, lit);
+    for (let i = 0; i < 8; i++) R(x - 8 + i, y + Math.round(i * 0.7 + Math.sin(i)), 1, 1, dark);
+  }
+  for (const [w, y, h] of [[16, 144, 6], [13, 141, 4], [11, 138, 4], [12, 35, 4], [15, 25, 11], [18, 22, 4]]) {
+    if (broken && y < 100) continue;
+    R(x - w, y, w * 2, h, base); R(x - w, y, w * 2 - 6, h - 1, face);
+    R(x - w, y, w * 2, 1, lit); R(x - w, y + h - 1, w * 2, 1, dark);
+  }
+  if (!broken) for (const d of [-1, 1]) {
+    const a = x + 11 * d;
+    landBlob(R, a, 31, 6, 6, base); landBlob(R, a, 30, 5, 5, lit);
+    landBlob(R, a, 30, 3, 3, base); R(a, 29, 2, 2, face);
+    for (let i = 0; i < 3; i++) landLimb(R, x, 35, x + d * i * 3, 27 + i, 2, 1, '#6d5844');
+  }
+}
+
+function sanctuaryWall(R) {
+  R(0, 0, 590, 150, '#1c1719');
+  roomMasonry(R, roomWall(0, 590, 150, 15, 1051), { pal: '#827464', green: 46, gone: 5 });
+  R(0, 9, 590, 17, '#45332b'); R(0, 11, 590, 12, '#7e3b29');
+  R(0, 10, 590, 1, '#d5ad63'); R(0, 22, 590, 1, '#b08950'); R(0, 24, 590, 2, '#95816b');
+  for (let x = 0; x < 590; x += 20) {
+    R(x, 13, 12, 2, '#c5a46a'); R(x, 13, 2, 7, '#c5a46a'); R(x + 5, 17, 7, 2, '#c5a46a');
+    R(x + 11, 13, 2, 8, '#c5a46a'); R(x + 15, 13, 3, 8, '#4f3129');
+  }
+  for (const x of [72, 180, 435, 526]) {
+    // A red band ran behind the offerings. The damp has eaten into it from below.
+    for (let i = -30; i < 30; i++) {
+      const h = Math.round(44 + roomWave(x + i, 1, 8, 1, 1054) * 36 + 4 * Math.sin(i));
+      R(x + i, 26, 1, h, '#a78a68');
+      R(x + i, 26, 1, h - 4, Math.abs(i) === 27 ? '#daaa60' : '#76352a');
+      R(x + i, 26, 1, h - 4, 'rgba(29,16,17,' + (0.22 * wildHash(x, i, 1055)).toFixed(2) + ')');
+    }
+    // A wreath bound at the foot and a star within.
+    for (let i = 0; i < 26; i++) {
+      const a = 1.91 + (i / 25) * 5.6, u = x + Math.round(17 * Math.cos(a)), y = 57 + Math.round(17 * Math.sin(a));
+      R(u - 1, y - 1, 3, 3, '#855629'); R(u, y - 1, 2, 2, '#daa857');
+      landLimb(R, u, y, u + 6 * Math.cos(a - 0.8), y + 6 * Math.sin(a - 0.8), 2, 1, '#bf914a');
+    }
+    if (x === 72 || x === 526) {
+      landBlob(R, x, 57, 10, 10, '#c6984b');
+      landBlob(R, x + (x === 72 ? 4 : -4), 55, 9, 9, '#773328');
+    } else for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4, r = i % 2 ? 7 : 11;
+      landLimb(R, x, 57, x + r * Math.cos(a), 57 + r * Math.sin(a), 3, 1, '#d6ab59');
+    }
+    R(x - 1, 56, 3, 3, '#f1cb7d'); R(x - 4, 74, 8, 2, '#a97539');
+  }
+  for (let i = 0; i < 36; i++) {
+    const x = Math.floor(590 * wildHash(i, 1, 1056)), n = Math.floor(15 + 96 * wildHash(i, 2, 1056));
+    for (let y = 10; y < n; y += 2) {
+      const w = Math.ceil((n - y) / 12);
+      R(x + Math.round(Math.sin(y / 6)), y, w, 2, 'rgba(35,24,17,.16)');
+      if (i % 2 && y % 6 === 0) R(x + w, y, 1, 2, 'rgba(214,183,119,.42)');
+    }
+  }
+  for (let i = 0; i < 850; i++) R(Math.floor(590 * wildHash(i, 3, 1056)), 16 + Math.floor(125 * wildHash(i, 4, 1056)), i % 3 + 1, 1, i % 4 ? 'rgba(30,17,20,.14)' : 'rgba(222,189,127,.28)');
+  R(0, 143, 590, 7, '#534d40'); R(0, 144, 590, 1, '#a09171'); R(0, 149, 590, 1, '#382e27');
+  for (const x of [20, 124, 213, 387, 484, 574]) sanctuaryPillar(R, x, x === 484);
+  sanctuaryShell(R);
+  // Thin roots have found the split in the roof and the hollow where the stones gave way.
+  for (const [x, y, len] of [[324, 1, 18], [337, 3, 45], [341, 4, 56], [345, 6, 34], [352, 31, 17], [483, 22, 50], [492, 23, 37], [38, 16, 56]]) {
+    for (let i = 0; i < len; i++) {
+      const u = x + Math.round(2 * Math.sin(i / 8) + Math.sin(i / 4 + x));
+      R(u, y + i, i < len / 3 ? 2 : 1, 1, '#473927');
+      if (i % 5 === 1 && wildHash(i, x, 1057) < 0.72) {
+        const a = i % 2 ? u - 3 : u;
+        R(a, y + i, 4, 3, '#3e4928'); R(a, y + i, 3, 1, '#82874a'); R(a + 1, y + i + 1, 2, 3, '#586032');
+      }
+    }
+  }
+  sanctuaryMarble(R);
+  roomWeb(R, 0, 25, 35, 32); roomWeb(R, 590, 25, -38, 45); roomWeb(R, 243, 90, 20, 27);
+}
+// The flagstones lifted, and the earth below them. The cut through the foundations keeps within
+// the ground closed to the walker. The ladder is set against the far lip.
+function sanctuaryDig(R) {
+  const earth = '#6f4931', clay = '#976740', dust = '#bb8e59', dark = '#39271d', pit = '#160f11';
+  const H = (i, k) => wildHash(i, k, 1058);
+  for (let i = 0; i < 460; i++) {
+    const x = 65 + Math.floor(H(i, 1) * 280), y = 152 + Math.floor(H(i, 2) * 36);
+    if (H(i, 3) * 35 < Math.abs(168 - y)) continue;
+    R(x, y, 1 + i % 4, 1, [earth, '#675346', '#b09e81', '#574435'][i % 4]);
+  }
+  for (const [x, y, w, h] of [[116, 176, 36, 9], [139, 164, 23, 6], [297, 158, 16, 5], [213, 180, 16, 4]]) {
+    landBlob(R, x + 2, y + 1, w + 2, h, '#514136');
+    landBlob(R, x, y, w, h, earth); landBlob(R, x - 3, y - 2, w - 6, h - 2, clay);
+    for (let j = 0; j < w * 2; j++) {
+      const a = x - w + Math.floor(2 * w * H(j, x)), b = y - h + Math.floor(h * 2 * H(j, y)), n = 1 + j % 5;
+      R(a, b, n, 1, j % 2 ? dark : earth); R(a, b - 1, n, 1, j % 3 ? clay : dust);
+    }
+  }
+  R(193, 157, 96, 20, '#514238'); R(194, 158, 94, 18, '#ab9c81');
+  R(196, 160, 90, 15, pit);
+  for (let i = 0; i < 9; i++) {
+    const x = 196 + i * 10, y = 161 + Math.floor(H(i, 4) * 2);
+    R(x, 158, 10, 2, i % 2 ? '#ad9f83' : '#817962'); R(x, 160, 10, 2, dark);
+    R(x + 1, 160, 9, 1, '#635543'); R(x + 2, y, 8, 3, earth); R(x + 2, y, 7, 1, clay);
+    R(x, y + 3, 10, 2, dark); R(x + 4, y + 3, 4, 1, earth);
+    R(x, 174, 10, 2, '#52402f'); R(x + 1, 174, 8, 1, '#bfb496');
+  }
+  for (let i = 0; i < 13; i++) {
+    const w = 6 - Math.floor(i / 3);
+    R(196, 161 + i, w, 1, i < 4 ? '#64503f' : dark); R(286 - w, 161 + i, w, 1, dark);
+  }
+  for (let i = 0; i < 46; i++) {
+    const x = 190 + Math.floor(H(i, 6) * 101), y = (i % 2 ? 157 : 174) + Math.floor(H(i, 7) * 3);
+    R(x, y, 2 + i % 4, 1, i % 4 ? '#a39374' : '#5b4d3e');
+  }
+  // A pry bar and the chips struck off by its hook.
+  for (let j = 0; j < 33; j++) {
+    const y = 181 + Math.floor(j / 6);
+    R(246 + j, y + 1, 1, 2, '#332c29'); R(246 + j, y, 1, 1, j % 8 ? '#807a6a' : '#b49564');
+  }
+  R(245, 180, 2, 3, '#464041'); R(246, 179, 4, 1, '#5c5453');
+}
+
+// A pair of brass lamps and the hooks for the men's tools are left where the gang is digging.
+function sanctuaryLamps(E) {
+  const { R } = E, bronze = '#986331', edge = '#e6b556', iron = '#382627';
+  for (const x of [150, 452]) {
+    R(x - 2, 118, 4, 31, iron); R(x - 1, 118, 2, 30, bronze); R(x - 1, 120, 1, 22, edge);
+    for (const y of [123, 140]) {
+      R(x - 3, y, 6, 3, iron); R(x - 2, y, 4, 2, bronze); R(x - 2, y, 2, 1, edge);
+    }
+    R(x - 7, 147, 14, 3, iron); R(x - 5, 145, 10, 3, bronze); R(x - 4, 145, 6, 1, edge);
+    R(x - 6, 116, 12, 4, bronze); R(x - 8, 116, 16, 2, iron); R(x - 7, 116, 14, 1, edge);
+    R(x - 4, 118, 4, 1, edge); R(x - 4, 120, 8, 1, iron);
+    E.lamp(x, 114, 150);
+  }
+  for (const x of [162, 177, 536]) {
+    const h = x === 177 ? 22 : 29;
+    R(x - 5, 150 - h, 10, 2, '#543a2b'); R(x + 2, 149 - h, 2, 2, '#302327');
+    R(x - 1, 147 - h, 3, h, iron); R(x, 148 - h, 1, h - 2, '#97724c');
+    R(x - 5, 144 - h, 12, 3, '#393439'); R(x - 4, 144 - h, 8, 1, '#847e73'); R(x + 6, 146 - h, 2, 2, '#48413a');
+  }
+}
+
 roomAdd('room_ruin_heart', 'ruin', { indoor: true, stone: '#9a9282', stand: [392, 174] }, (E, Q) => {
-  const { R } = E, V = Q.V, st = '#9a9282', stL = shade(st, 1.16), stD = shade(st, 0.76), stDD = shade(st, 0.52), mb = ['#ded8c8', '#c6bfac', '#aaa28e', '#88806c', '#635c4e'], wood = '#6a4a2a', woodD = '#4a3422';
-  const W = roomWall(0, 590, 150, 18, 1051);
-  landKept(E, 'lastroom', 0, 152, R => {
-    R(0, 0, 590, 152, '#17130f'); roomMasonry(R, W, { pal: st, green: 22, gone: 1 });
-    R(0, 12, 590, 7, stD); R(0, 12, 590, 1, st); R(0, 18, 590, 1, stDD); for (let x = 3; x < 590; x += 9) R(x, 14, 5, 3, stDD);      // the cornice
-    // the niche: its round head ribbed like a shell, and its hollow, dark on the side the light does not reach
-    for (let y = 22; y < 150; y++) { const d = 76 - y, hw = d > 0 ? Math.round(Math.sqrt(Math.max(0, 52 * 52 - d * d))) : 52; if (hw < 2) continue; let run = -1, xs = 300 - hw;
-      for (let x = 300 - hw; x < 300 + hw; x += 2) { const u = (x - 300) / 52, t = d > 0 ? clamp(Math.round(2.2 + u * 1.9 + (Math.floor((Math.atan2(d, x - 300) / Math.PI) * 13) % 2 ? 0.9 : 0) - d / 80), 0, 5) : clamp(Math.round(2.4 + u * 2.3 - (150 - y) / 200), 0, 5);
-        if (t !== run) { if (run >= 0) R(xs, y, x - xs, 1, ['#231e19', '#2e2822', '#3a332b', '#484036', '#574e42', '#665c4e'][run]); run = t; xs = x; } }
-      if (run >= 0) R(xs, y, 300 + hw - xs, 1, ['#231e19', '#2e2822', '#3a332b', '#484036', '#574e42', '#665c4e'][run]); }
-    for (let d = 0; d <= 58; d++) { const o = Math.round(Math.sqrt(Math.max(0, 58 * 58 - d * d))), i = d < 52 ? Math.round(Math.sqrt(52 * 52 - d * d)) : 0, y = 76 - d - 1; if (y < 0) break; R(300 - o, y, o - i, 1, (d >> 3) % 2 ? stL : st); R(300 + i, y, o - i, 1, (d >> 3) % 2 ? st : stL); R(300 - i - 1, y, 1, 1, stDD); R(300 + i, y, 1, 1, stDD); }      // the stones of its arch
-    R(242, 76, 6, 74, stL); R(352, 76, 6, 74, st); R(247, 76, 1, 74, stDD); R(352, 76, 1, 74, stDD); R(238, 72, 12, 5, stL); R(350, 72, 12, 5, stL); R(238, 76, 12, 1, stDD); R(350, 76, 12, 1, stDD);
-    R(296, 72, 8, 6, '#574e42'); R(296, 72, 8, 1, '#665c4e');      // (the hinge of the shell)
-    // what is left of the god: a man of marble in a mantle, without his head or his right arm, on his block
-    for (let k = 0; k < 44; k++) R(292 + Math.round(k * 0.14), 84 + k, 30 - Math.round(k * 0.1), 1, 'rgba(10,8,6,.34)');      // (his shadow in the hollow behind him)
-    R(276, 126, 48, 24, mb[2]); R(276, 126, 48, 2, mb[0]); R(318, 128, 6, 22, mb[3]); R(276, 128, 2, 22, mb[1]); R(272, 122, 56, 4, mb[1]); R(272, 122, 56, 1, mb[0]); R(272, 125, 56, 1, mb[3]); R(272, 146, 56, 4, mb[2]); R(272, 146, 56, 1, mb[1]);
-    for (let q = 0; q < 3; q++) R(284, 132 + q * 4, 30 - q * 6, 1, mb[4]);      // (what was cut on it)
-    R(289, 100, 22, 22, mb[1]); for (let q = 0; q < 6; q++) { R(289 + q * 4, 101 + (q % 2) * 2, 1, 21 - (q % 2) * 2, mb[3]); R(290 + q * 4, 101, 1, 20, q < 2 ? mb[0] : mb[1]); } R(307, 100, 4, 22, mb[3]); R(287, 119, 10, 3, mb[2]); R(303, 119, 9, 3, mb[3]); R(288, 121, 9, 1, mb[4]); R(303, 121, 9, 1, mb[4]);      // the folds of it, falling to his feet
-    R(288, 84, 24, 17, mb[1]); R(288, 84, 8, 17, mb[0]); R(306, 84, 6, 17, mb[3]); R(297, 88, 6, 1, mb[2]); R(300, 89, 1, 9, mb[2]); R(291, 93, 16, 1, mb[2]);
-    for (let k = 0; k < 18; k++) { R(310 - k, 84 + Math.round(k * 0.9), 4, 3, mb[k % 4 === 0 ? 3 : 2]); R(310 - k, 84 + Math.round(k * 0.9), 4, 1, mb[0]); }      // the mantle, across him from the shoulder
-    R(296, 79, 8, 5, mb[1]); R(296, 79, 8, 1, mb[4]); R(297, 80, 6, 1, mb[3]);      // where his head was
-    R(280, 85, 9, 6, mb[1]); R(280, 85, 9, 1, mb[0]); R(278, 86, 2, 4, mb[4]);      // and his arm
-    R(311, 86, 6, 16, mb[2]); R(315, 86, 2, 16, mb[3]); R(311, 100, 9, 5, mb[2]); R(312, 104, 7, 14, mb[2]); R(313, 105, 1, 13, mb[4]); R(316, 105, 1, 12, mb[3]); R(311, 86, 6, 1, mb[0]);
-    R(338, 143, 9, 8, mb[2]); R(338, 143, 9, 1, mb[0]); R(345, 144, 2, 7, mb[3]); R(340, 146, 2, 1, mb[4]); R(343, 148, 3, 1, mb[4]); R(336, 145, 2, 5, mb[3]); R(337, 151, 11, 1, 'rgba(0,0,0,.3)');      // (his head, where it rolled)
-    for (let k = 0; k < 34; k++) R(280 + k, 127 + Math.round(Math.sin(k / 34 * Math.PI) * 4), 2, 2, k % 4 ? '#6a5a34' : '#8a6a3a');      // a garland on the block, long dead
-    roomWeb(R, 0, 19, 34, 30); roomWeb(R, 590, 19, -30, 34); roomWeb(R, 249, 78, 16, 20);
-    for (let x = 20; x < 590; x += 96) if (x < 200 || x > 400) { R(x, 30, 10, 120, stL); R(x + 8, 30, 2, 120, stD); R(x, 30, 1, 120, shade(st, 1.26)); R(x - 2, 26, 14, 5, stL); R(x - 2, 30, 14, 1, stDD); R(x - 2, 145, 14, 5, st); for (let k = 0; k < 2; k++) R(x + 3 + k * 3, 34, 1, 108, stD); }      // flat pillars along the wall
-  });
-  R(284, 0, 34, 5, E.sky.bands ? E.sky.bands[Math.min(2, E.sky.bands.length - 1)] : '#8aa0b8'); for (let q = 0; q < 9; q++) R(282 + q * 4, 3 + (q * 5) % 4, 4, 4, '#17130f'); R(284, 0, 4, 3, '#17130f'); R(312, 0, 6, 2, '#17130f');      // the break in the roof
-  E.shaft([[286, 0], [316, 0], [338, 150], [258, 150]]);
-  E.floor(150, '#8a8272', '#6a6458', 'flags');
+  const { R } = E;
+  landKept(E, 'lastroom', 0, 150, sanctuaryWall);
+  // An opening in the roof. Half the light misses the statue and falls on the broken pavement.
+  const sky = mixHex('#fff1cb', '#597596', E.night);
+  R(268, 0, 36, 9, sky);
+  for (let i = 0; i < 11; i++) {
+    const x = 264 + i * 4, y = [0, 3, 4, 6, 7, 8, 6, 6, 4, 5, 2][i];
+    R(x, y, 4, 10 - y, '#332924'); R(x, y, 4, 1, i % 2 ? '#846951' : '#b09366');
+  }
+  E.shaft([[269, 4], [302, 4], [364, 177], [287, 177]]);
+  E.floor(150, '#958c78', '#6c6455', 'flags');
   Q.ways();
-  E.shut(196, 160, 286, 175);                     // (the pit: nobody walks into it)
-  E.bare(() => {                                   // the floor taken up, and the earth they threw out of it
-    R(194, 158, 94, 18, '#6a6458'); R(196, 160, 90, 14, '#120e0b'); R(196, 160, 90, 4, '#4a3c2c'); R(196, 160, 90, 1, '#6b5a44'); R(196, 164, 90, 2, '#2e241a'); for (let q = 0; q < 7; q++) R(200 + q * 13, 161 + (q % 2), 5, 2, q % 2 ? '#85725a' : '#5a4a36'); R(194, 158, 94, 1, '#a39c8a'); R(194, 175, 94, 1, '#3a342c');
-    landBlob(R, 122, 178, 30, 8, '#5a4a36'); landBlob(R, 120, 177, 26, 6, '#6b5a44'); landBlob(R, 116, 175, 14, 3, '#85725a'); for (let q = 0; q < 8; q++) R(100 + q * 6, 176 + (q % 3) * 2, 3, 1, '#4a3c2c');
-  });
-  Q.people.push([175, () => { for (let k = 0; k < 30; k++) { R(262 + Math.round(k * 0.2), 172 - k, 2, 1, wood); R(273 + Math.round(k * 0.2), 172 - k, 2, 1, woodD); if (k % 6 === 3) R(263 + Math.round(k * 0.2), 172 - k, 11, 1, wood); } }, { open: true }],      // the ladder down
-    [170, () => { R(159, 170, 37, 1, 'rgba(0,0,0,.3)'); R(160, 164, 34, 6, '#8a8272'); R(160, 164, 34, 1, '#a39c8a'); R(160, 167, 34, 1, '#6a6458'); R(162, 160, 30, 4, '#7a7466'); R(162, 160, 30, 1, '#a39c8a'); }], [178, () => { R(149, 178, 41, 1, 'rgba(0,0,0,.3)'); R(150, 172, 38, 6, '#7a7466'); R(150, 172, 38, 1, '#a39c8a'); R(150, 175, 38, 1, '#5f584a'); }]);      // and the slabs of it, stacked
-  if (V.tier >= 3) { for (const lx of [150, 452]) { R(lx - 1, 120, 2, 30, '#5a5a5a'); R(lx - 5, 148, 10, 2, '#5a5a5a'); R(lx - 4, 116, 8, 4, '#8a6a3a'); R(lx - 4, 116, 8, 1, '#b98a34'); E.lamp(lx, 114, 150); } }      // (robbers work by lamplight)
+  E.shut(196, 160, 286, 175);
+  E.bare(() => landKept(E, 'sanctuaryfloor', 150, 40, sanctuaryDig));
+  Q.people.push([175, () => {
+    for (let i = 0; i < 32; i++) {
+      const x = 262 + Math.round(i / 5), y = 173 - i;
+      for (const u of [x, x + 13]) {
+        R(u, y, 3, 1, '#40271d'); R(u, y, 2, 1, i < 9 ? '#66402c' : '#996038');
+        if (i > 14) R(u, y, 1, 1, '#bc8a52');
+      }
+      if (i % 6 === 3) {
+        R(x + 1, y, 14, 2, '#58351f'); R(x + 2, y, 11, 1, i > 10 ? '#cb9251' : '#805430');
+        R(x + 1, y, 1, 1, '#372724'); R(x + 13, y, 1, 1, '#372724');
+      }
+    }
+  }, { open: true }]);
+  // The two stacks have the same footprint as the slabs that came up.
+  for (const [x, y, w, n] of [[160, 170, 34, 3], [150, 178, 38, 2]]) {
+    Q.people.push([y, () => {
+      R(x - 1, y, w + 3, 1, 'rgba(0,0,0,.3)');
+      for (let i = 0; i < n; i++) {
+        const a = x + (i % 2) * 2, b = y - 3 * i - 3, width = w - (i % 2) * 4;
+        R(a, b, width, 3, '#645b50'); R(a, b, width - 5, 2, '#91846e'); R(a, b, width, 1, '#c4b496');
+        R(a + width - 6, b, 1, 2, '#5a5045'); R(a + 4 + 9 * i, b, 2, 1, '#706358');
+        if (i === n - 1) { R(a + 2, b - 2, width - 4, 2, '#a2957d'); R(a + 3, b - 2, width - 6, 1, '#bbaa8f'); }
+      }
+    }]);
+  }
+  if (Q.V.tier >= 3) sanctuaryLamps(E);
   else roomBones(E, 380, 152, 180, 8, 8, 1052);
 });
 // ---------- the cellar under the fallen colossus (the main story, saga.js) ----------

@@ -22517,6 +22517,41 @@ test('Painted room: the breaks in the plaster spare the three masks and at least
   for (const [x, y] of [[136, 32], [268, 132], [470, 102], [580, 30]]) assert(damaged.has(x + 590 * y));
 }));
 
+test('Broken sanctuary: the cut in the floor is closed to the walker and the ladder adds no obstruction', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'), key = 'room_ruin_heart', D = ROOMS[key], bare = roomShown(key);
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  for (const tier of [1, 2, 3, 4, 5]) {
+    roomView = () => ({ ...bare, tier, node: 'heart' });
+    drawPlace(cv, 3, key);
+    const blocks = placeSolid[key].map(b => b.slice(0, 4).join());
+    assert(blocks.length === 3 && blocks.includes('196,160,286,175'));
+    assert(blocks.includes('160,167,194,172') && blocks.includes('150,175,188,180'));
+    const [x, y] = D.stand;
+    assert(x - 58 > 286 && y + 2 > 175);      // Where the party goes to meet the guards.
+    const { lamps, fires } = placeLit[key];
+    assert(!fires.length && lamps.length === (tier >= 3 ? 2 : 0));
+    for (const [u, v, foot] of lamps) assert(v < foot && foot < D.walk.top && (u < 196 || u > 286));
+  }
+}));
+
+test('Broken sanctuary: the shaft through the roof lights the statue and lands on the flags beyond the pit', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'), key = 'room_ruin_heart';
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  for (const [u, weather] of [[0.36, 'clear'], [0.84, 'rain'], [0.38, 'snow']]) {
+    yardForce = { u, weather };
+    drawPlace(cv, u * 10, key);
+    const { shafts } = placeLit[key];
+    assert(shafts.length === 1);
+    const [[a, top], [b, high], [right, base], [left, foot]] = shafts[0];
+    assert(top === high && top < 10 && foot === base && foot > 175 && foot < 190);
+    const t = (80 - top) / (foot - top);
+    assert(a + (left - a) * t < 300 && b + (right - b) * t > 300);
+    assert(left > 286 && right > left && right < ROOMS[key].stand[0]);
+  }
+}));
+
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
 // every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
 // opening it has.
