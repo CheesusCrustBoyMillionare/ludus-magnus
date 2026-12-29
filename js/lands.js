@@ -15881,53 +15881,303 @@ LAND_SCENES[CHARCOAL.name] = { key: 'land_charcoal', facts: charcoalFacts,
     out.push(landWayOut());
     return out;
   } };
-PLACE_SCENES.land_charcoal = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = charcoalFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
-  const grass = ['#6f8f48', '#778a44', '#7e7a44', '#6e7254'][SE], C1 = '#3a342c', C2 = '#4a443a', C3 = '#2a2620', C4 = '#241f1a', turfC = SE === 3 ? '#5a5a44' : '#5a6a3a', wood = '#7a5a34', woodL = '#94703f', woodD = '#5e4426', cut = '#c9a763', ember = '#e2702a';
-  const { scn, me, nearTo } = landHere(CHARCOAL.name);
-  const lit = night > 0.4, fl = Math.sin(T * 9) > 0 ? 1 : 0;
-  // ---- Greywood, and the clearing felled in it ----
-  landGreywood(E, { h: 36, key: 'charcoal', skip: (tx, i) => tx > 150 && tx < 440 && i % 2 === 1 });
-  landGlade(E, grass, { clear: [0, 590] });
-  for (const [sx, sy] of [[60, 134], [130, 128], [352, 130], [440, 134], [520, 128], [300, 126], [200, 132]]) { R(sx, sy, 10, 6, woodD); R(sx, sy, 10, 2, cut); R(sx + 3, sy + 1, 4, 1, woodL); R(sx - 1, sy + 6, 12, 1, 'rgba(0,0,0,.2)'); }      // stumps
-  landAir(E, 124, { far: 0 });
-  E.wet(124);
-  landSnow(E, 124, 66);
-  landBlob(R, 290, 160, 250, 12, 'rgba(30,26,22,.42)'); landBlob(R, 260, 164, 150, 6, 'rgba(20,18,14,.4)');                                                       // black ground
-  // ---- the cordwood, stacked ready; an axe in a stump ----
-  for (const [lx, ly, n] of [[72, 164, 5], [118, 164, 4]]) { E.stands(ly, { deep: 6 }); for (let r = 0; r < n; r++) { R(lx, ly - 7 - r * 7, 42, 7, r % 2 ? wood : '#6e5030'); R(lx, ly - 7 - r * 7, 42, 1, woodL); for (let q = 0; q < 42; q += 7) { R(lx + q + 1, ly - 6 - r * 7, 5, 5, cut); R(lx + q + 3, ly - 4 - r * 7, 1, 1, woodD); } } } E.stands(); R(70, 164, 92, 2, 'rgba(0,0,0,.2)');      // (each stack goes back by the length of its logs)
-  E.stands(164); R(168, 154, 16, 10, woodD); R(168, 154, 16, 2, cut); R(176, 134, 2, 20, '#6b4f2c'); R(172, 132, 8, 5, '#8f8a84'); R(172, 132, 8, 1, '#c1c7cc'); E.stands();
-  // ---- the clamp: a hill of it under turf, the vents with the fire showing, and the smoke from its crown ----
-  const CX = 258, RXc = 66, RYc = 66;
-  R(CX - RXc - 6, 164, RXc * 2 + 14, 3, 'rgba(0,0,0,.25)'); landCast(E, CX - RXc + 8, 164, RXc * 2 - 16, 60);
-  E.stands(164, { deep: 12 });      // (it fills the back of the ground from its foot: nobody stands in it)
-  for (let dy = -RYc; dy <= 0; dy++) { const w = Math.round(RXc * Math.pow(1 - (dy * dy) / (RYc * RYc), 0.42)), y = 164 + dy; R(CX - w, y, w * 2, 1, dy % 5 === 0 ? C3 : C1); R(CX - w, y, Math.max(2, Math.round(w * 0.22)), 1, C2); R(CX + w - Math.max(2, Math.round(w * 0.3)), y, Math.max(2, Math.round(w * 0.3)), 1, C4); }
-  for (let q = 0; q < 60; q++) { const a = wildHash(q, 1, 5001) * Math.PI, rr = Math.sqrt(wildHash(q, 2, 5002)), tx = Math.round(CX + Math.cos(a) * RXc * rr * 0.9), ty = Math.round(164 - Math.sin(a) * RYc * rr * 0.92); R(tx, ty, 5 + (q % 3) * 3, 2, [C2, C3, turfC][q % 3]); }      // the turf it is clamped under
-  R(CX - 16, 96, 32, 4, '#5a5348'); R(CX - 8, 94, 16, 2, '#8a8478');
-  for (const [vx, vy] of [[214, 146], [242, 154], [276, 150], [300, 142], [228, 124], [286, 122], [256, 136]]) { R(vx, vy, 5, 4, C4); R(vx + 1, vy + 1, 3, 2, fl ? '#f5c04a' : ember); if (lit) { ctx.globalAlpha = 0.25; landBlob(R, vx + 2, vy + 2, 7, 5, ember); ctx.globalAlpha = 1; } }      // the vents
+// The pines nearest the cut still have the marks of the axe. Further in there are only stumps.
+function charcoalCut(R, SE, sun, snow) {
+  const pal = SE === 3 ? ['#243431', '#34483f', '#566858'] : ['#152e24', '#234831', '#406636'];
+  const cap = c => landWhite({ snow }, c);
+  for (const [x, h] of [[12, 114], [42, 84], [78, 68], [151, 75], [173, 97], [190, 63], [354, 67], [430, 84], [512, 89], [551, 74], [578, 115]]) {
+    landPine(R, x, 128, h, pal, sun, 0, snow > 0.3);
+    R(x - 1, 121, 4, 9, '#30251d'); R(x + (sun > 0 ? -1 : 1), 122, 2, 7, '#634229');
+  }
+  for (const [x, y, w] of [[17, 149, 15], [52, 139, 9], [558, 132, 9], [585, 148, 16]]) {
+    const d = x < 100 ? 1 : -1, a = x - (w >> 1);
+    R(a, 0, w, y, '#221e18'); R(a + 2, 0, w - 4, y, '#463125');
+    for (let j = 0; j < 42; j++) R(a + 1 + j * 7 % (w - 2), j * 23 % (y - 14), 1 + (j & 1), 4 + j % 10, j % 3 ? '#30251f' : '#664634');
+    for (let q = 0; q < 6; q++) {
+      const by = 6 + q * 14 + x % 9, tip = x + d * (17 + (q * 11 + x) % 30);
+      landLimb(R, x, by, tip, by - 9, 4, 1, '#392d20', '#241e19', '#583d29');
+      for (let i = 0; i < 9; i++) {
+        const xx = tip - d * i * 4, yy = by - 10 + i + (i * 11 + q) % 5;
+        R(xx - 5, yy - 4, 10, 6, pal[0]); R(xx - 3, yy - 6, 7, 6, pal[1]);
+        R(xx - 4, yy - 6, 5, 2, cap(pal[2])); R(xx - 4, yy, 2, 3 + (i + q) % 4, pal[0]);
+      }
+    }
+    R(a + 2, y - 24, w - 4, 3, '#ac7945'); R(a + 4, y - 24, 3, 1, '#e1b675');
+    for (const j of [-12, 10, 17]) landLimb(R, x, y - 7, x + j * d, y, 7, 2, '#483224', '#291e17', '#705039');
+  }
+  for (const [x, y] of [[61, 138], [130, 129], [352, 131], [440, 132], [520, 129], [200, 136], [100, 135], [382, 140], [422, 143], [83, 146]]) {
+    R(x - 3, y, 19, 2, '#493e2d'); R(x, y - 7, 11, 8, '#38281d'); R(x + 1, y - 6, 6, 6, '#725034');
+    R(x - 2, y - 1, 4, 2, '#48301e'); R(x + 4, y - 5, 1, 5, '#51371e');
+    R(x, y - 8, 11, 3, cap('#ba8d55')); R(x + 2, y - 7, 6, 1, '#806039');
+  }
+}
+// The two stacks are laid on sleepers, the cut ends facing the fire.
+function charcoalWood(E) {
+  const R = E.R, cap = c => landWhite(E, c);
+  for (const [x, n] of [[72, 5], [118, 4]]) {
+    E.stands(164, { deep: 6 });
+    R(x, 161, 42, 3, '#38251a'); R(x, 161, 42, 1, '#966336');
+    for (let r = 0; r < n; r++) {
+      const y = 155 - r * 7, a = x + (r % 2 ? 3 : 0), len = r % 2 ? 35 : 42;
+      R(a, y, len, 7, '#352016');
+      for (let j = 0; j < len; j += 7) {
+        const b = a + j, sp = (j + r + x) % 3, c = ['#b67a3f', '#c69657', '#a16a39'][sp];
+        if (r === n - 1) {
+          for (let i = 0; i < 5; i++) R(b + i, y - i, 6, 1, i === 4 ? cap('#80502a') : '#603a21');
+          R(b + 4, y - 3, 1, 3, '#342419');
+        }
+        R(b, y + 1, 6, 4, c); R(b + 1, y, 4, 6, c);
+        R(b + 1, y, 4, 1, '#eac182'); R(b + 2, y + 2, 2, 2, '#80512c');
+        R(b + (sp ? 1 : 4), y + 4, 1, 2, '#71412a');
+      }
+    }
+    for (const u of [x, x + 40]) { R(u, 157 - n * 5, 2, n * 5 + 7, '#402c1c'); R(u, 158 - n * 5, 1, n * 5 + 4, '#88643c'); }
+  }
+  E.stands(164);
+  R(168, 154, 16, 10, '#38251a'); R(169, 154, 11, 9, '#80512c');
+  for (const u of [170, 174, 179, 182]) R(u, 155, 1, 8, '#513820');
+  R(168, 152, 16, 4, '#c89858'); R(170, 153, 11, 2, '#90612e'); R(173, 153, 6, 1, '#e9bb77');
+  landLimb(R, 176, 150, 192, 130, 3, 2, '#5d3d25');
+  landLimb(R, 179, 145, 192, 129, 1, 1, '#bc8751');
+  for (let i = 0; i < 8; i++) R(170 + i, 146 - (i >> 1), 2, 8 - (i >> 1), i < 2 ? '#c9cdd0' : '#5a626a');
+  R(178, 144, 4, 4, '#38373b'); R(177, 144, 4, 1, '#98a6ac');
   E.stands();
-  for (let q = 0; q < 9; q++) { const u = (T * 0.1 + q / 9) % 1; ctx.globalAlpha = 0.5 * (1 - u); R(Math.round(CX - 4 + Math.sin(u * 5 + q) * 6 + u * gust * 60), Math.round(92 - u * 80), 6 + Math.round(u * 12), 5 + Math.round(u * 4), q % 3 ? '#c8c8c8' : '#a8a8a4'); } ctx.globalAlpha = 1;
-  if (lit) E.fire(CX, 140, 40);
-  // a ladder laid up it, a shovel, and a heap of turf ready
-  E.stands(164); landLimb(R, 322, 164, 300, 110, 2, 2, woodD, 0, 0); landLimb(R, 332, 164, 310, 110, 2, 2, woodD, 0, 0); for (let q = 0; q < 6; q++) R(319 - q * 4, 156 - q * 8, 12, 1, wood);
-  E.stands(165); landBlob(R, 196, 162, 12, 4, turfC); R(186, 158, 16, 1, shade(turfC, 1.2)); E.stands();
-  // ---- their hut, and the sacks of what they make ----
-  R(444, 164, 62, 2, 'rgba(0,0,0,.2)'); E.stands(164, { deep: 12 }); R(448, 132, 54, 32, '#7a6a4a'); R(448, 132, 4, 32, '#94845c'); R(494, 132, 8, 32, 'rgba(30,20,10,.2)'); for (let q = 0; q < 14; q++) R(442 + q, 132 - q, 66 - q * 2, 1, q % 2 ? '#5e4c3a' : '#6e5c48'); R(442, 132, 66, 2, '#4a3c2e'); R(466, 142, 14, 22, '#2a1c14'); R(464, 140, 18, 2, woodD); if (lit) { ctx.globalAlpha = 0.5; R(468, 144, 10, 20, '#f0c060'); ctx.globalAlpha = 1; }      // (the hut goes back as far as the ground does; the sacks beside it by less)
-  E.stands(164, { deep: 5 }); for (const [sx, sy] of [[490, 164], [506, 164], [522, 164], [498, 152], [514, 153]]) { R(sx, sy - 12, 14, 12, C3); R(sx, sy - 12, 14, 2, C2); R(sx + 10, sy - 10, 4, 10, C4); R(sx + 4, sy - 15, 5, 3, '#6a5a3a'); } E.stands(164); R(540, 132, 2, 32, '#6b4f2c'); R(534, 130, 14, 3, '#8f8a84'); E.stands();      // (and a rake)
-  // ---- the black ground before it ----
-  R(0, 168, 590, 22, '#4a4438'); landFringe(E, 168, '#3a342c', 5); for (let i = 0; i < 140; i++) R((i * 97 + 13) % 588, 171 + Math.round(wildHash(i, 8, 18) * 17), 3, 1, i % 3 ? '#3a342c' : i % 2 ? '#5a5448' : C3);
+}
+// Air goes in at the foot and smoke leaves by the crown. Only the vents show the fire inside.
+const CHARCOAL_VENTS = [[214, 146], [242, 154], [276, 150], [300, 142], [228, 124], [286, 122], [256, 136]];
+function charcoalClamp(E, lit) {
+  const { R, T } = E, turf = E.season === 3 ? '#665938' : '#626532', turfL = E.season === 3 ? '#907949' : '#92904a';
+  const w = y => Math.round(66 * Math.pow(1 - ((164 - y) / 68) ** 2, 0.42));
+  landCast(E, 200, 164, 116, 60); landBlob(R, 258, 163, 75, 5, 'rgba(12,9,10,.48)');
+  E.stands(164, { deep: 12 });
+  for (let y = 98; y <= 164; y++) {
+    const b = w(y), k = (y * 13 % 9) >> 2;
+    R(258 - b, y, b * 2 + 1, 1, '#201d1c');
+    R(260 - b, y, b + (b >> 1) + k, 1, '#342e28');
+    R(261 - b, y, b - (b >> 2) - k, 1, '#4c4033');
+    R(261 - b, y, 4 + k, 1, '#6e5c3f');
+  }
+  // Breaks in the courses of turf, and the ends of the wood showing at the foot.
+  for (let r = 0; r < 9; r++) {
+    const y = 100 + r * 7, half = w(y) - 4;
+    for (let x = 258 - half; x < 258 + half - 4; x += 12) {
+      const n = (x * 3 + r * 5) % 11, b = y + n % 3, l = Math.min(half + 258 - x, 9 + n % 5);
+      const sod = n < 6 && r < 7;
+      R(x, b, l, 5, x > 277 ? '#2a2420' : '#433429');
+      R(x + 1, b, l - 2, 3, sod ? x < 255 ? turf : '#504e2e' : x < 258 ? '#64523b' : '#3c3329');
+      R(x + 1, b - 1, l - 4, 1, sod ? x < 255 ? turfL : '#6a683c' : '#766042');
+      R(x + l - 3, b + 2, 2, 3, '#29241e');
+      if (sod) { R(x + 3, b - 3, 1, 3, turf); R(x + 5, b - 2, 1, 2, turfL); }
+    }
+  }
+  for (let q = 0; q < 19; q++) {
+    const x = 194 + q * 7;
+    R(x, 158 + q % 3, 5, 4, '#18171a'); R(x + 1, 159 + q % 3, 3, 1, q % 2 ? '#675342' : '#45382e');
+  }
+  // Poles keep the turf from slipping into the lower vents.
+  for (const [base, top] of [[205, 234], [230, 246], [265, 260], [290, 270], [313, 279]]) {
+    for (let y = 104; y < 163; y += 2) {
+      const x = Math.round(top + (base - top) * Math.sqrt((y - 104) / 59));
+      R(x - 2, y, 4, 3, '#211c19'); R(x - 1, y, 2, 2, y % 8 ? '#735036' : '#573926');
+      R(x - 1, y, 1, 2, y < 132 ? '#aa7950' : '#825937');
+    }
+  }
+  R(240, 97, 36, 4, '#312925'); R(243, 95, 29, 4, '#67594a'); R(248, 94, 18, 3, '#958471');
+  R(251, 94, 12, 3, '#2a2321'); R(253, 96, 8, 1, '#b95923');
+  for (const [x, y] of CHARCOAL_VENTS) {
+    const pulse = Math.sin(T * 2.8 + x) + Math.sin(T * 5.3 + y);
+    R(x - 2, y - 1, 9, 6, '#191517'); R(x, y, 6, 4, '#752719'); R(x, y + 1, 5, 2, pulse > -1 ? '#ee6822' : '#b33e15');
+    R(x + 1, y + 1, pulse > 0 ? 3 : 1, 1, pulse > 0.8 ? '#fff2a0' : '#ff9e37'); R(x + 2, y + 2, 2, 1, '#562216');
+    R(x - 2, y - 2, 8, 1, '#8d6440'); R(x + 5, y + 3, 3, 1, '#ce5323');
+    if (lit) { landBlob(R, x + 2, y + 2, 9, 6, 'rgba(255,76,13,.14)'); E.glow(x + 2, y + 1, 7 + pulse); }
+  }
+  E.stands();
+  E.heat(257, 96, 15, 21, 0.36);
+  if (lit) E.fire(258, 143, 48);
+  // The ladder reaches the shoulder of the clamp.
+  E.stands(164);
+  for (const x of [322, 332]) {
+    landLimb(R, x, 164, x, 161, 2, 2, '#362317');
+    landLimb(R, x, 161, x - 30, 105, 2, 2, '#362317');
+    landLimb(R, x, 163, x - 30, 105, 1, 1, '#a87642');
+  }
+  for (let q = 0; q < 7; q++) {
+    const x = 317 - q * 4, y = 156 - q * 8;
+    R(x, y, 13, 2, '#422b1b'); R(x, y, 12, 1, '#c99758'); R(x + 9, y - 1, 2, 3, '#745638');
+  }
+  E.stands(165); landBlob(R, 196, 162, 12, 4, '#413524');
+  for (let j = 0; j < 3; j++) { R(184 + j * 3, 161 - 3 * j, 24 - 6 * j, 3, turf); R(185 + j * 3, 161 - 3 * j, 21 - 6 * j, 1, turfL); }
+  E.stands();
+}
+// The first breath of smoke is blue. It spreads into grey curls and goes with the wind.
+function charcoalSmoke(E) {
+  const { R, T, wx } = E, ctx = E.ctx(), alpha = ctx.globalAlpha, gust = wx.gust || 0;
+  for (let j = 0; j < 24; j++) {
+    const u = (T * 0.116 + j / 24) % 1, r = Math.round(3 + 11 * u);
+    const x = 257 + Math.round(u * (gust * 72 + 12) + Math.sin(u * 10 - T * 0.84) * (1 + u * 9));
+    const y = 95 - Math.round(u * 87), side = j % 2 ? 1 : -1;
+    ctx.globalAlpha = alpha * 0.42 * (1 - u);
+    landBlob(R, x, y, r, r - 1, u < 0.29 ? '#89a6b9' : '#c9c9bf');
+    landBlob(R, x + side * (r >> 1), y - 2, r - 1, Math.max(2, r - 3), j % 3 ? '#e0e2da' : '#9ea9ad');
+    R(x - side * r, y, r, 2, '#edf2ec');
+  }
+  ctx.globalAlpha = alpha;
+}
+function charcoalSack(R, x, y) {
+  R(x, y - 10, 14, 9, '#211c1b'); R(x + 1, y - 12, 12, 12, '#423831');
+  R(x + 2, y - 13, 8, 11, '#60503c'); R(x + 2, y - 10, 2, 6, '#837053');
+  R(x + 4, y - 15, 6, 4, '#2a2523'); R(x + 4, y - 14, 6, 1, '#c89c54');
+  R(x + 7, y - 11, 1, 4, '#372e22'); R(x + 5, y - 3, 7, 2, '#302820');
+}
+// The smith has sent a cart for charcoal on the day the miller comes.
+function charcoalCart(E) {
+  const R = E.R;
+  E.stands(148, { open: true });      // beyond the walkable ground
+  landBlob(R, 543, 147, 34, 3, 'rgba(20,15,12,.33)');
+  for (const x of [514, 541, 527]) charcoalSack(R, x, x === 527 ? 121 : 124);
+  R(510, 128, 79, 3, '#442c1d'); R(510, 128, 79, 1, '#966035');
+  for (let i = 0; i < 3; i++) { R(510, 119 + 4 * i, 48, 4, '#4f301e'); R(511, 119 + 4 * i, 46, 3, '#946137'); }
+  for (const x of [512, 532, 554]) R(x, 116, 3, 15, '#54391d');
+  for (let j = 0; j < 32; j++) {
+    const a = j * Math.PI / 16, x = 534 + Math.round(Math.cos(a) * 10), y = 136 + Math.round(Math.sin(a) * 10);
+    R(x - 1, y - 1, 3, 3, '#2e231b'); R(x, y, 2, 2, '#aa7542');
+    if (!(j % 4)) landLimb(R, 534, 136, x, y, 1, 1, '#614021');
+  }
+  R(532, 134, 5, 5, '#432e1e'); R(533, 135, 3, 3, '#a69575');
+  E.P(547, 148, -1, { staff: 1, tunic: '#785239', hand: [7, -18], face: 'down' });
+  E.stands();
+}
+function charcoalHut(E, lit) {
+  const R = E.R;
+  landCast(E, 448, 164, 54, 53);
+  E.stands(164, { deep: 12 });
+  R(448, 127, 54, 37, '#38231a');
+  for (let q = 0; q < 8; q++) {
+    R(449, 132 + q * 4, 52, 3, q % 2 ? '#805232' : '#69432c');
+    R(450, 132 + q * 4, 41, 1, '#96663c'); R(495, 132 + q * 4, 6, 2, '#492f20');
+  }
+  for (const x of [448, 463, 481, 498]) { R(x, 130, 4, 34, '#462b1f'); R(x, 131, 1, 32, '#a67445'); }
+  R(466, 139, 15, 25, '#211716'); R(463, 137, 21, 3, '#674227');
+  R(468, 142, 8, 21, '#3b281c'); R(470, 146, 3, 17, '#271c17');
+  R(485, 138, 12, 12, '#35241b'); R(486, 139, 10, 10, lit ? '#e98428' : '#241a16');
+  if (lit) { R(487, 142, 9, 7, '#ffcb60'); R(478, 141, 2, 23, '#d47729'); E.glow(491, 144, 17); }
+  R(490, 138, 2, 11, '#482b1c'); R(485, 142, 12, 2, '#482b1c'); R(484, 149, 14, 2, '#a47846');
+  R(442, 130, 67, 4, '#322319');
+  for (let q = 0; q < 6; q++) {
+    const y = 128 - q * 4, x = 442 + q * 4, l = 67 - q * 8;
+    R(x, y - 1, l, 5, '#49311f'); R(x, y - 1, l, 3, '#84582d');
+    for (let i = 1; i < l - 2; i += 4) R(x + i, y - 1, 2, 3 + (i + q) % 3, (i + q) % 3 ? '#9a723b' : '#b58b4a');
+    R(x, y - 1, l, 1, landWhite(E, '#c09755'));
+  }
+  R(458, 104, 35, 4, '#432a1b'); R(459, 104, 33, 2, landWhite(E, '#986937'));
+  for (const x of [458, 490]) R(x, 101, 3, 9, '#49321f');
+  E.stands(164, { deep: 5 });
+  for (const [x, y] of [[498, 152], [514, 153], [490, 164], [506, 164], [522, 164]]) charcoalSack(R, x, y);
+  R(523, 150, 12, 4, '#17171a');
+  for (let i = 0; i < 6; i++) R(523 + i * 2, 148 + i % 3, 2, 2, i % 2 ? '#343437' : '#161517');
+  E.stands(164);
+  R(540, 132, 2, 32, '#57381f'); R(540, 134, 1, 26, '#b68441');
+  R(534, 130, 14, 3, '#383438');
+  for (let i = 0; i < 5; i++) { R(534 + 3 * i, 127, 2, 5, '#635958'); R(534 + 3 * i, 127, 1, 4, '#a8a099'); }
+  E.stands();
+}
+// A pot hangs over the coals. The steam rises through the forked sticks.
+function charcoalFire(E, lit) {
+  const { R, T } = E, ctx = E.ctx(), alpha = ctx.globalAlpha;
+  for (const x of [382, 400]) {
+    R(x, 158, 2, 22, '#472815'); R(x, 160, 1, 18, '#a36536'); R(x - 1, 157, 1, 3, '#7d5129');
+  }
+  R(380, 159, 24, 2, '#402815'); R(381, 159, 21, 1, '#865729');
+  for (let j = 0; j < 8; j++) {
+    const a = j * Math.PI / 4, x = Math.round(391 + Math.cos(a) * 9), y = Math.round(180 + Math.sin(a) * 3);
+    R(x, y, 3, 2, '#473d37'); R(x, y, 3, 1, '#a39073');
+  }
+  R(385, 179, 13, 2, '#382119'); R(387, 179, 10, 1, '#f5671f');
+  for (let i = 0; i < 4; i++) R(386 + i * 3, 178 + i % 2, 3, 1, '#ffbd38');
+  E.flame(391, 180, 8); E.flame(386, 179, 5); E.flame(396, 179, 4);
+  E.fire(391, 175, lit ? 36 : 17); E.glow(391, 178, 15 + Math.sin(T * 7));
+  R(391, 160, 1, 6, '#291f1c');
+  for (let j = 0; j < 5; j++) { R(390 - j, 163 + j, 2, 1, '#332e2e'); R(391 + j, 163 + j, 2, 1, '#332e2e'); }
+  R(385, 167, 13, 2, '#777173'); R(386, 169, 11, 5, '#2c282a'); R(387, 174, 9, 1, '#834526');
+  R(387, 169, 2, 4, '#5c5453'); R(389, 174, 6, 1, '#ff8a29'); R(387, 167, 9, 1, '#bca478');
+  for (let j = 0; j < 7; j++) {
+    const u = (T * 0.46 + j / 7) % 1;
+    ctx.globalAlpha = alpha * 0.45 * (1 - u);
+    R(389 + Math.round(Math.sin(u * 9 + T) * 2 + u * (E.wx.gust || 0) * 11), 166 - Math.round(u * 19), 3 + j % 3, 2, '#f6ecd4');
+  }
+  ctx.globalAlpha = alpha;
+}
+function charcoalBurner(E, me, near) {
+  const T = E.T, u = (T * 0.03) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, x = near ? 336 : Math.round(332 + tri * 26);
+  const d = near ? (me.x > x ? 1 : -1) : -1, lift = near ? 0 : Math.round(3 * Math.sin(T * 2.4));
+  E.P(x, 168, d, { staff: 1, tunic: '#44372e', skin: '#6d4c38', hair: '#251e17', hand: [4, -22 + lift], on: (P, A) => {
+    A(1, -33, 1, 1, '#e8e2d2');
+    P(5, -21 + lift, 23, 2, '#613b21'); A(5, -21 + lift, 22, 1, '#be8751');
+    P(26, -24 + lift, 2, 8, '#5d5852'); A(26, -24 + lift, 1, 8, '#b9b3a3');
+    for (let i = 0; i < 4; i++) P(28, -24 + lift + i * 2, 3, 1, '#413e3d');
+  } });
+}
+function charcoalCarbo(R, miller) {
+  // Two sets of notches on his stick, one for each winter on the miller's account.
+  const old = { seed: 11, tunic: '#534434', skin: '#865b3e', hair: '#b0a189' };
+  if (miller) {
+    old.turn = true; old.hand = [-4, -13];
+    old.on = (P, A) => {
+      P(-17, -13, 14, 2, '#a67140'); A(-17, -13, 13, 1, '#edc789');
+      for (const x of [-16, -14, -12, -9, -7, -5]) A(x, -13, 1, 1, '#462613');
+    };
+  }
+  landSitter(R, 372, 172, 1, old);
+}
+PLACE_SCENES.land_charcoal = { wild: true, draw(E) {
+  const { R, T, sky } = E, ctx = E.ctx(), f = charcoalFacts(), SE = E.season, lit = sky.night > 0.4;
+  const { scn, me, nearTo } = landHere(CHARCOAL.name);
+  landGreywood(E, { h: 36, key: 'charcoal', skip: (tx, i) => tx > 150 && tx < 440 && i % 2 === 1 });
+  landGlade(E, ['#6f8f48', '#778a44', '#7e7a44', '#6e7254'][SE], { clear: [0, 590] });
+  // The old burns run into each other. Wheels and boots have carried the black down to the track.
+  E.bare(() => {
+    for (const [x, y, w, h] of [[110, 156, 68, 12], [259, 150, 104, 21], [378, 165, 88, 14], [481, 160, 82, 12]]) {
+      landBlob(R, x, y, w, h, '#514a39'); landBlob(R, x, y + 2, w - 9, h - 3, '#3c352e');
+    }
+    R(0, 168, 590, 22, '#443e34'); landFringe(E, 168, '#362e27', 5);
+    for (let i = 0; i < 265; i++) {
+      const x = (i * 97 + 13) % 580, y = 153 + Math.round(wildHash(i, 8, 18) * 35);
+      R(x, y, 2 + i % 7, 1, ['#302b25', '#5a5142', '#252324', '#716148'][i % 4]);
+      if (!(i % 6)) R(x, y - 1, 3, 1, '#1f1d1d');
+    }
+    for (const y of [173, 184]) for (let i = 0; i < 60; i++) R(4 + i * 10, y + Math.round(Math.sin(i * 0.4) * 2), 6 + i % 4, 1, '#342d26');
+    landBlob(R, 392, 180, 34, 7, '#2f2923'); landBlob(R, 392, 180, 17, 5, '#1a1615');
+  });
+  E.wet(124); landSnow(E, 124, 66);
+  const cut = put => charcoalCut(put, SE, sceneSun, E.snow);
+  if (sceneKeeps(ctx)) landKept(E, 'charcoal-cut|' + [SE, sceneSun, E.snow > 0.03 ? Math.round(72 * E.snow) : 0, E.snow > 0.3].join('|'), 0, 152, cut);
+  else E.bare(() => cut(R));
+  landAir(E, 124, { far: 0 });
+  charcoalWood(E);
+  charcoalClamp(E, lit);
+  charcoalSmoke(E);
+  if (f.miller) charcoalCart(E);
+  charcoalHut(E, lit);
   E.wetOn(168);
-  if (E.snow > 0.03) { landSnow(E, 168, 22); ctx.globalAlpha = 0.72 * E.snow; ctx.globalAlpha = 1; }
-  // ---- whoever is here ----
-  const people = [], sooty = { tunic: '#3a342c', skin: '#5a4a3e', hair: '#1c1612' };
-  // the burner with the rake: round the clamp, stopping where it smokes
-  people.push([168, () => { const near = nearTo(336, 180, 60), u = (T * 0.03) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, bx = near ? 336 : Math.round(332 + tri * 26), d = near ? (me.x > bx ? 1 : -1) : -1, work = !near && Math.sin(T * 2.4) > 0; E.P(bx, 168, d, Object.assign({ moving: false, hand: [3, work ? -20 : -23], on: (P, A) => { const y = work ? -19 : -22; P(5, y, 18, 1, '#6b4f2c'); P(22, y - 2, 4, 6, '#8f8a84'); A(22, y - 2, 4, 1, '#b4aea6'); A(1, -33, 1, 1, '#e8e2d2'); } }, sooty)); }]);      // (and the whites of his eyes)
+  if (E.snow > 0.03) E.bare(() => {
+    landBlob(R, 391, 180, 26, 7, '#71665c'); landBlob(R, 391, 180, 18, 5, '#302926');
+  });
+  const people = [];
+  people.push([168, () => charcoalBurner(E, me, nearTo(336, 180, 60))]);
   if (scn && f.miller) scn.millerWas = true;
-  if (f.miller || (scn && scn.millerWas)) people.push([183, () => E.P(290, 183, 1, { staff: 1, tunic: '#b8a888', skin: '#c9966c', hair: '#8a8a8a', face: f.miller ? 'down' : undefined })]);      // the miller, come to settle what he owes (TALES.widower)
-  // their fire, and the one who sits at it; and a black dog
-  people.push([181, () => { for (let q = 0; q < 8; q++) { const an = q / 8 * Math.PI * 2; R(Math.round(391 + Math.cos(an) * 9), Math.round(180 + Math.sin(an) * 3), 3, 2, '#6a655c'); } R(385, 179, 13, 2, C3); R(388, 177, 7, 2, woodD); for (const tx of [382, 400]) R(tx, 160, 1, 20, woodD); R(382, 160, 19, 1, woodD); R(391, 161, 1, 8, '#3a3f48'); R(386, 168, 11, 8, '#3a3f48'); R(385, 167, 13, 1, '#5a5f68'); E.flame(391, 180, 6); E.fire(391, 175, lit ? 26 : 12); }]);
-  if (!f.used || f.tale) people.push([172, () => landSitter(R, 372, 172, 1, Object.assign({ turn: false }, sooty))]);      // (old Carbo, when there is a story to be had of him: he keeps his place by the fire whoever sits down at it)
-  people.push([169, () => { const up = nearTo(414, 180, 40); E.animal('hound', 414, 169, -1, up ? { c: C3, seed: 3, wag: true } : { c: C3, seed: 3, lie: true, up: Math.sin(T * 0.4) > 0.7 }); }]);
+  if (f.miller || (scn && scn.millerWas)) people.push([183, () => E.P(290, 183, 1, {
+    staff: 1, tunic: '#b8a888', skin: '#c9966c', hair: '#8a8a8a', face: f.miller ? 'down' : undefined,
+    hand: f.miller ? [1, -22] : undefined,
+    on: (P, A) => {
+      if (f.miller && Math.sin(T * 1.1) > 0.65) {
+        P(2, -23, 5, 2, '#eee4c7');
+        for (let j = 0; j < 3; j++) P(2 + j * 2, -21, 1, 2, '#d9c899');
+      }
+    }
+  })]);
+  people.push([181, () => charcoalFire(E, lit)]);
+  if (!f.used || f.tale) people.push([172, () => charcoalCarbo(R, f.miller)]);
+  people.push([169, () => { const up = nearTo(414, 180, 40); E.animal('hound', 414, 169, -1, up ? { c: '#2a2620', seed: 3, wag: true } : { c: '#2a2620', seed: 3, lie: true, up: Math.sin(T * 0.4) > 0.7 }); }]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([160, () => { for (let q = 0; q < 3; q++) E.animal('wolf', 554 + q * 16, 150 + (q % 2) * 8, -1, { seed: q + 1, low: Math.sin(T * 0.7 + q * 2) > 0.5 ? 6 : 0 }); }]);      // wolves, at the edge of the trees
     else people.push([179, () => { E.P(564, 179, -1, townsman(5)); }]);

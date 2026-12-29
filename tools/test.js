@@ -16543,6 +16543,53 @@ test('The causeway: the lamp at dusk, eel lines on the bank and the hut as the s
   } finally { scene.draw = draw; yardForce = force; landSites = sites; }
 }));
 
+test('The charcoal burners: the clamp smoulders, its smoke goes with the wind and only the cooking fire has flames', () => drawingGame()(function () {
+  const smoke = gust => {
+    const c = { globalAlpha: 0.8 }, puffs = [];
+    charcoalSmoke({ T: 0, wx: { gust }, ctx: () => c, R(x, y, w, h, col) {
+      if (col === '#edf2ec') puffs.push([x, y, w, c.globalAlpha]);
+    } });
+    assert(c.globalAlpha === 0.8 && puffs.length > 12, 'smoke leaves the brush as it was');
+    return puffs;
+  };
+  const still = smoke(0), wind = smoke(1), top = still.length - 1;
+  assert(still[0].join() === wind[0].join() && wind[top][0] > still[top][0] + 50, 'the smoke starts at the crown and blows clear');
+  assert(still[top][1] < 20 && still[top][2] > still[0][2] && still[top][3] < still[0][3], 'it rises, spreads and thins');
+  for (const [T, at] of [[0, 332], [25 / 3, 345], [50 / 3, 358], [25, 345], [100 / 3, 332]]) {
+    charcoalBurner({ T, P(x) { assert(x === at, 'the burner on his round ' + [T, x, at]); } }, null, false);
+  }
+  const flames = [], vents = [], heat = [];
+  const E = { R() {}, T: 4, wx: { gust: 0 }, sky: { night: 1, shadow: { len: 0 } }, ctx: () => ({ globalAlpha: 1 }), season: 0, snow: 0, stands() {}, fire() {},
+    heat(x, y) { heat.push([x, y]); }, glow(x, y) { vents.push([x, y]); }, flame(x, y) { flames.push([x, y]); } };
+  charcoalClamp(E, true);
+  assert(!flames.length && heat.some(([x, y]) => x === 257 && y === 96), 'heat above the clamp');
+  assert(vents.length === 7 && CHARCOAL_VENTS.every(([x, y]) => vents.some(([a, b]) => a === x + 2 && b === y + 1)), 'the seven vents');
+  charcoalFire(E, true);
+  assert(flames.length && flames.every(([x, y]) => x >= 382 && x <= 402 && y >= 176), 'the fire under the pot');
+}));
+
+test('The charcoal burners: old Carbo, the miller and the smith’s cart, the ground before the clamp and eight seats by the fire', () => drawingGame()(function () {
+  newGame(); const M = wildMap(), name = CHARCOAL.name, land = LAND_SCENES[name], scene = PLACE_SCENES.land_charcoal;
+  const draw = scene.draw, sites = landSites, force = yardForce, cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  try {
+    for (const story of ['', 'column', 'widower']) for (const used of [false, true]) {
+      const miller = story === 'widower';
+      landSites = () => story ? [{ kind: 'tale', tale: story }] : [];
+      M.tales = miller ? { miller: { done: true, end: 'widowed' }, widower: { step: 2 } } : {};
+      M.used = used ? { [name]: G.day } : {};
+      const seen = [], f = land.facts(), spots = land.spots(f).map(s => s.id);
+      scene.draw = E => draw({ ...E, P(x, y, d, o) { seen.push(x); E.P(x, y, d, o); } });
+      yardForce = { u: used ? 0.85 : 0.35, weather: 'clear' }; drawPlace(cv, 6, land.key);
+      assert(seen.includes(290) === miller && seen.includes(547) === miller && spots.includes('gnaeus') === miller, 'Gnaeus and the carter ' + story);
+      const ground = placeSolid[land.key], at = x => ground.some(b => b[0] === x);
+      assert(spots.includes('tale') === !!story && at(366) === (!used || !!story), 'old Carbo keeps his place for a story ' + [story, used]);
+      assert(ground.slice(0, 9).map(b => b[0] + '-' + b[2]).join() === '72-114,118-160,168-184,192-325,320-333,184-208,448-502,490-536,540-542', 'clear ground');
+      assert(land.walk.rest(f) === (used ? CHARCOAL_SEATS : null) && CHARCOAL_SEATS.length === 8 && landUseState(name).wait === +used);
+    }
+  } finally { scene.draw = draw; landSites = sites; yardForce = force; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
