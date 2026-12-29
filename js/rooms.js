@@ -6501,44 +6501,275 @@ roomAdd('room_tomb_4', 'tomb', { indoor: true, doors: [[120, 150, 30], [300, 150
     }
   }]);
 });
-// The side chamber, where the king's wife lies: a low room, the stones of it leaning in to a roof of slabs laid each
-// further in than the one under it; she on her bench of stone under her cloak, with her thin gold on her; the wreaths
-// hung for her, her loom with the piece she was at, her mirror and her jars; and one lamp, at her head.
+// Her loom and her cloak have the same border. She had worked down to the middle of another row of diamonds.
+function tombQueenBand(R, x, y, n) {
+  R(x, y, n * 10, 11, '#742f26'); R(x, y, n * 10, 1, '#e4ac58'); R(x, y + 10, n * 10, 1, '#e4ac58');
+  roomCarve(R, 'lozenge', x + 5, y + 5, n, '#f2cf8c');
+  for (let j = 0; j < n; j++) {
+    R(x + 4 + j * 10, y + 4, 3, 3, '#32495a'); R(x + 5 + j * 10, y + 5, 1, 1, '#bad1cf');
+  }
+}
+function tombQueenLoom(R) {
+  const dark = '#321e16', oak = '#885130', light = '#c48646', flax = '#e3c897';
+  R(66, 48, 92, 102, 'rgba(20,12,8,.42)');
+  for (const x of [61, 143]) {
+    R(x, 42, 9, 108, dark); R(x + 1, 42, 6, 106, oak); R(x + 1, 42, 2, 104, light);
+    for (let i = 0; i < 6; i++) R(x + 3 + i % 2, 55 + i * 15, 1, 8, '#673419');
+    R(x - 4, 146, 17, 4, dark); R(x - 3, 146, 15, 2, oak);
+    for (let i = 0; i < 10; i++) {
+      const a = x + (x < 100 ? 5 + i * 2 : -2 - i * 2);
+      R(a, 72 - 2 * i, 6, 4, dark); R(a, 72 - 2 * i, 5, 2, light);
+    }
+  }
+  R(54, 46, 105, 10, dark); R(55, 47, 103, 6, oak); R(55, 47, 103, 2, light);
+  for (const x of [62, 144]) {
+    for (let j = 0; j < 3; j++) { R(x + j * 3, 45, 2, 12, '#785235'); R(x + j * 3, 46, 1, 8, flax); }
+    R(x + 1, 49, 5, 4, dark); R(x + 2, 49, 3, 2, light);
+  }
+  // Two threads to each clay weight, a few of them broken and hanging free.
+  for (let i = 0; i < 14; i++) {
+    const x = 74 + i * 5, y = 128 + i % 3 * 3, cut = i === 3 || i === 10;
+    for (const dx of [-1, 1]) {
+      R(x + dx, 54, 1, cut ? 62 + dx * 3 : y - 55, dx < 0 ? flax : '#aa936c');
+      if (cut) R(x + 2 * dx, 116 + dx * 3, 1, 4, flax);
+    }
+    if (cut) continue;
+    R(x - 1, y - 1, 3, 3, '#ae9568'); R(x - 2, y + 1, 5, 7, dark);
+    R(x - 2, y + 2, 4, 4, '#a77449'); R(x - 2, y + 2, 1, 4, '#d7b37a'); R(x, y + 2, 1, 1, dark);
+  }
+  R(72, 52, 70, 41, '#273949'); R(72, 53, 70, 3, '#526b77');
+  tombQueenBand(R, 72, 57, 7);
+  for (let i = 0; i < 7; i++) {
+    const x = 72 + i * 10;
+    for (let k = 0; k < 10; k++) {
+      const y = 73 + Math.abs(k - 5);
+      R(x + k, y, 1, 3, '#d6b76b'); R(x + k, y + 4, 1, 3, '#af4935');
+    }
+    R(x, 87, 10, 2, '#81979a'); R(x, 90, 10, 1, '#d3b784');
+    if (i < 4) {
+      R(x, 92, 10, 9, '#773525'); roomCarve(R, 'lozenge', x + 5, 96, 1, '#edcc85');
+    }
+  }
+  for (let j = 0; j < 70; j += 3) R(72 + j, 52, 1, 41, 'rgba(31,15,9,.19)');
+  // The shuttle rests in the shed. The loose end of the weft still runs back to the last stitch.
+  R(63, 105, 88, 5, dark); R(64, 105, 86, 3, oak); R(64, 105, 86, 1, light);
+  R(111, 100, 25, 5, dark); R(108, 102, 31, 2, light); R(117, 101, 12, 3, '#8d3225');
+  for (let j = 0; j < 5; j++) R(111 + 2 * j, 94 + 2 * j, 2, 2, '#ce6434');
+}
+// A spindle, a skein of dyed wool and the wool left in the basket.
+function tombQueenBasket(R, x, y) {
+  const dark = '#392318';
+  R(x - 16, y - 17, 32, 16, dark);
+  for (const [dx, h, col] of [[-9, 17, '#d2ba94'], [1, 19, '#f0dcbc'], [9, 16, '#a74432']]) {
+    landBlob(R, x + dx, y - h, 7, 6, col);
+    for (let j = 0; j < 4; j++) R(x + dx - 3 + j * 2, y - h - 4 + j % 2, 1, 7, shade(col, 0.77));
+  }
+  for (let j = 0; j < 19; j++) R(x + 8 + Math.floor(j / 4), y - 15 - j, 2, 1, '#ab7741');
+  R(x + 6, y - 27, 9, 3, '#523929'); R(x + 7, y - 27, 7, 1, '#cea66c');
+  for (let j = 0; j < 5; j++) {
+    const a = x - 17 + j, b = y - 15 + j * 3;
+    R(a, b, 34 - 2 * j, 3, dark);
+    for (let k = a + 1; k < x + 15 - j; k += 4) R(k, b, 3, 2, (j + (k - a - 1) / 4) % 2 ? '#ab7a47' : '#855331');
+  }
+  R(x - 17, y - 16, 34, 2, '#d4a468');
+}
+// A pair of handled jars and a smaller one for oil. The light from the lamp falls on their left sides.
+function tombQueenVessel(R, x, y, h, clay, band) {
+  const dark = '#2c1b14', shadeSide = shade(clay, 0.58), light = shade(clay, 1.35);
+  const w = Math.round(h / 4), top = y - h, neck = Math.floor(w / 2);
+  landBlob(R, x + 4, y - Math.round(h * 0.4), w + 1, Math.round(h * 0.39), 'rgba(16,10,7,.3)');
+  for (const d of [-1, 1]) {
+    for (let i = 0; i <= w; i++) {
+      const dx = neck + Math.round(Math.sin(Math.PI * i / w) * (w - neck + 2));
+      R(x + dx * d - 2, top + 3 + i, 4, 3, dark); R(x + dx * d - 1, top + 3 + i, 2, 2, clay);
+    }
+  }
+  for (let j = 0; j < h - 3; j++) {
+    const t = j / h, a = t < 0.2 ? neck : Math.max(3, Math.round(w * Math.sin((t + 0.05) * Math.PI)));
+    const k = Math.round(a * 0.42), v = top + j;
+    R(x - a - 1, v, a * 2 + 2, 1, dark); R(x - a, v, a * 2, 1, clay);
+    R(x + a - k, v, k, 1, shadeSide); R(x - a + 1, v, Math.max(1, k - 1), 1, light);
+  }
+  R(x - neck - 2, top - 1, 2 * neck + 4, 4, dark); R(x - neck - 1, top, 2 * neck + 2, 1, light);
+  R(x - 5, y - 4, 10, 4, dark); R(x - 4, y - 3, 8, 1, light);
+  const mid = top + Math.round(h * 0.47);
+  R(x - w, mid - 5, w * 2, 10, band);
+  for (const dy of [-5, 4]) R(x - w, mid + dy, w * 2, 1, '#d4a362');
+  if (w > 8) {
+    roomCarve(R, 'lozenge', x - 5, mid, 2, '#e2ba85');
+    R(x - 6, mid - 1, 2, 2, clay); R(x + 4, mid - 1, 2, 2, clay);
+  } else roomCarve(R, 'lozenge', x, mid, 1, '#e2ba85');
+}
+// A hand mirror propped up on its handle. The green runs in from the edge of the bronze.
+function tombQueenMirror(R, x, y) {
+  const dark = '#29211b', bronze = '#b6894c', gold = '#e8c37d';
+  R(x - 3, y + 10, 6, 19, dark); R(x - 2, y + 10, 4, 18, bronze); R(x - 1, y + 12, 1, 15, gold);
+  for (const j of [16, 21, 26]) { R(x - 4, y + j, 8, 3, dark); R(x - 3, y + j, 6, 1, gold); }
+  landBlob(R, x + 3, y + 2, 17, 17, 'rgba(10,7,4,.36)');
+  for (const [r, c] of [[17, dark], [16, bronze], [14, '#60452b'], [13, '#447263'], [11, '#719283']]) landBlob(R, x, y, r, r, c);
+  for (let j = 0; j < 20; j++) {
+    const a = j * Math.PI / 10, dx = Math.round(15 * Math.cos(a)), dy = Math.round(15 * Math.sin(a));
+    R(x + dx - 1, y + dy - 1, 2, 2, j % 2 ? '#785030' : gold);
+  }
+  for (let j = -9; j <= 9; j++) {
+    const a = Math.round(Math.sqrt(100 - j * j));
+    R(x - a, y + j, 2 * a, 1, mixHex('#d3d1aa', '#567d79', (j + 9) / 18));
+  }
+  R(x - 4, y + 6, 6, 1, '#8da18d'); R(x + 5, y - 7, 2, 1, '#669083');
+}
+// A streak of light crosses the polished part of the mirror as the school passes it.
+function tombQueenSheen(R, x, y, me) {
+  const offset = me ? Math.round(clamp((me.x - x) / 38, -6, 6)) : 0;
+  for (let j = -9; j <= 9; j++) {
+    const half = Math.floor(Math.sqrt(100 - j * j)), u = offset - Math.round(j * 0.6);
+    const left = Math.max(-half, u - 2), right = Math.min(half, u + 2);
+    if (right > left) R(x + left, y + j, right - left, 1, 'rgba(250,241,193,.45)');
+    if (Math.abs(u + 4) < half) R(x + u + 4, y + j, 1, 1, '#dcdcb4');
+  }
+}
+// A bed of stone with a second piece of the loom's work laid across its foot.
+function tombQueenBier(R, taken) {
+  const S = TOMB_STONE, dark = '#211914', gold = '#f6ce69', amber = '#c96b26', bone = '#e6dcc4';
+  R(205, 130, 131, 20, 'rgba(13,9,7,.57)');
+  for (const x of [210, 308]) {
+    R(x, 134, 20, 16, S[4]); R(x + 1, 134, 15, 16, S[2]); R(x + 1, 134, 3, 16, S[0]);
+    R(x - 2, 146, 23, 4, S[3]); R(x - 2, 146, 20, 1, S[0]);
+    roomCarve(R, 'lozenge', x + 10, 141, 1, S[4]);
+  }
+  R(202, 127, 134, 11, dark); R(203, 128, 131, 8, S[2]); R(203, 128, 131, 2, '#b7a485');
+  R(205, 135, 127, 1, S[3]); R(208, 123, 25, 5, '#723530'); R(211, 121, 19, 3, '#b56946');
+  // The folds fall from the shoulder and come down over the edge of the stone.
+  for (let j = 0; j < 97; j++) {
+    const x = 227 + j, y = 112 + Math.round(j * 0.095 + Math.sin(0.15 * j) * 1.5) + (j < 8 ? 8 - j : 0);
+    const hem = 130 + Math.round(Math.sin(j * 0.24) * 1.5);
+    R(x, y - 1, 1, hem - y + 4, dark); R(x, y, 1, hem - y, '#334b63'); R(x, y, 1, 2, '#7994a0');
+    if (j % 8 < 3) R(x, y + 3, 1, hem - y - 3, '#27374e');
+    R(x, hem - 3, 1, 3, '#943e33'); R(x, hem - 1, 1, 1, '#d8a350');
+    if (j % 4 === 0) R(x, hem + 1, 2, 4, '#46627c');
+  }
+  R(269, 116, 34, 26, '#253447'); R(271, 116, 30, 25, '#466582');
+  tombQueenBand(R, 271, 129, 3);
+  for (let j = 0; j < 10; j++) R(271 + j * 3, 140, 1, 4 + j % 3, j % 2 ? '#ab824a' : '#b5a992');
+  // The small gold plates went out with the find. The threads they hung by are still in the cloak.
+  for (let j = 0; j < 11; j++) {
+    const x = 236 + j * 8, y = 121 + (j >> 2);
+    if (taken) { R(x, y, 3, 2, '#202636'); R(x + 1, y + 1, 1, 2, '#b89b71'); continue; }
+    R(x - 1, y - 1, 5, 5, '#714524'); R(x, y, 3, 3, gold); R(x + 1, y + 1, 1, 1, amber);
+  }
+  // A braid still hangs down over the bench. The gold leaves of the band rest on the bone.
+  landBlob(R, 218, 118, 11, 10, '#402619');
+  for (let j = 0; j < 10; j++) {
+    const x = 206 + j % 2 * 2, y = 116 + j * 3;
+    R(x, y, 6, 4, '#45271a'); R(x + 1, y, 4, 3, '#98552d'); R(x + 1, y, 2, 2, '#cf8c48');
+  }
+  R(207, 141, 6, 2, gold);
+  landBlob(R, 220, 116, 8, 8, dark); landBlob(R, 220, 116, 7, 7, bone);
+  R(216, 119, 9, 6, '#b29f80'); R(217, 121, 7, 3, bone);
+  R(215, 115, 4, 3, dark); R(222, 115, 4, 3, dark); R(220, 118, 1, 2, dark);
+  for (let k = 0; k < 3; k++) R(218 + k * 2, 122, 1, 2, '#947b5b');
+  R(211, 110, 18, 4, '#8c5022'); R(211, 110, 18, 2, gold); R(218, 110, 4, 3, '#cf522a');
+  for (let k = -2; k <= 2; k++) {
+    const x = 219 + k * 4, y = 102 + Math.abs(k) * 2;
+    R(x, y, 2, 8 - Math.abs(k) * 2, '#cb8d37'); R(x - 1, y + 1, 4, 2, gold); R(x, y, 1, 2, '#fff4b8');
+  }
+  for (let k = 0; k < 11; k++) {
+    const x = 227 + k, y = 115 + Math.round(Math.sin(k * 0.31) * 9);
+    R(x, y, 2, 2, gold); R(x + 1, y + 2, 1, 1, amber);
+  }
+  for (let j = 0; j < 9; j++) {
+    const y = 113 + Math.round(Math.sin(j * 0.4) * 3);
+    R(240 + 4 * j, y, 4, 1, '#89441b'); R(240 + 4 * j, y - 1, 3, 3, amber); R(240 + 4 * j, y - 1, 2, 1, gold);
+  }
+  // The bronze lamp at her head is the only light in the chamber.
+  R(182, 143, 19, 7, S[3]); R(182, 143, 18, 2, S[0]); R(182, 145, 3, 5, S[1]);
+  landBlob(R, 190, 140, 8, 4, '#7a4723'); R(181, 138, 18, 2, '#db913e');
+  R(181, 136, 4, 2, '#b6752b'); R(195, 136, 2, 3, dark); R(186, 140, 8, 1, gold);
+}
+// The wreaths have dried on their cords. A few faded flowers still cling to the twigs.
+function tombQueenWreath(R, x, y, r) {
+  R(x - 1, y - r - 10, 2, 11, '#422b1d'); R(x - 2, y - r - 10, 4, 2, '#af8852');
+  for (let i = 0; i < 32; i++) {
+    const a = i * Math.PI / 16, u = x + Math.round(Math.cos(a) * r), v = y + Math.round(Math.sin(a) * r);
+    R(u - 2, v - 1, 5, 5, '#3a291b'); R(u - 1, v - 2, 3, 4, i % 2 ? '#7f6635' : '#867343');
+    R(u, v - 2, 2, 2, i % 3 ? '#baa367' : '#99783e');
+    if (i % 4 === 1) { R(u - 2, v - 1, 4, 3, '#b6654a'); R(u - 1, v, 2, 1, '#efb976'); }
+  }
+  for (const d of [-1, 1]) for (let i = 0; i < 5; i++) R(x + d * (i + 1), y + r + i * 2, 2, 3, i % 2 ? '#993d2c' : '#b05833');
+}
+// The slabs of the roof reach in a little further with each course. There is a strip of painted cloth above her.
+function tombQueenWall(R, taken) {
+  const S = TOMB_STONE, P = TOMB_PAINT;
+  R(0, 0, 590, 152, '#110e0c');
+  for (let i = 0; i < 9; i++) roomUpright(R, i * 66 - 8 + Math.round((wildHash(i, 1, 1151) - 0.5) * 6), 60 + Math.round(wildHash(i, 2, 1151) * 6), 90 + Math.round(wildHash(i, 3, 1151) * 10), (4 - i) * 2, i, i % 2 ? S[1] : S[2], 1151, 152);
+  for (let x = 0; x < 590; x += 5) R(x, 140 + Math.floor(wildHash(x, 1, 1152) * 4), 5, 12, 'rgba(14,10,8,.3)');
+  for (let r = 0; r < 6; r++) {
+    const left = r * 48, y = 51 - r * 10;
+    roomCourse(R, left, 590 - left, y, 11, r, 1153);
+    for (let j = 0; j < 21; j++) {
+      const x = left + Math.floor((580 - 2 * left) * wildHash(j, r, 1155));
+      R(x, y + 3 + (j % 4), 2 + j % 7, 1, j % 3 ? S[4] : S[2]);
+    }
+    R(left, y + 11, 590 - 2 * left, 3, 'rgba(21,14,10,.35)');
+    for (let dx = 8; dx < 48; dx += 8) {
+      const edge = left + dx, top = y - 2 - Math.floor(wildHash(dx, r, 1156) * 4);
+      R(edge, top, 8, y - top, '#29231f'); R(590 - edge - 8, top, 8, y - top, '#29231f');
+      R(edge, top, 6, 1, '#392f27'); R(590 - edge - 8, top, 6, 1, '#392f27');
+    }
+  }
+  for (const x of [29, 179, 366, 479, 554]) roomCarve(R, 'sun', x, 85, 8, P.ochre);
+  for (const x of [21, 165, 393, 548]) roomCarve(R, 'lozenge', x, 106, 3, P.white);
+  for (const x of [196, 345, 407, 470]) roomCarve(R, 'spiral', x, 74, 9, P.red, '#c1734d');
+  // The central hanging carries a golden wheel surrounded by the small stars of the night.
+  R(211, 34, 119, 62, '#291e19'); R(213, 35, 114, 59, '#364556');
+  for (let i = 0; i < 14; i++) {
+    const x = 214 + i * 8;
+    R(x, 36, 3, 58, '#283746'); R(x, 94, 2, 5 + i % 3, '#ac8246');
+    if (i % 2) R(x + 4, 95, 1, 3, P.white);
+  }
+  R(205, 31, 131, 5, '#4a2919'); R(206, 31, 129, 1, '#bc8748');
+  for (let x = 215; x < 330; x += 12) { R(x, 30, 4, 9, '#763326'); R(x, 30, 1, 8, '#d59446'); }
+  tombQueenBand(R, 215, 39, 11);
+  for (let i = 0; i < 5; i++) for (const d of [-1, 1]) {
+    const u = 270 + d * (24 + i * 6), v = 54 + i * 11 % 29;
+    R(u - 2, v, 5, 1, P.ochre); R(u, v - 2, 1, 5, P.white);
+  }
+  roomCarve(R, 'sun', 270, 70, 12, '#edb854'); roomCarve(R, 'rings', 270, 70, 0, '#edb854');
+  R(216, 90, 108, 1, P.ochre);
+  for (const [x, y, r] of [[209, 84, 10], [331, 84, 10], [439, 86, 12]]) tombQueenWreath(R, x, y, r);
+  for (const [x, y] of [[4, 61], [155, 61], [488, 62]]) roomWeb(R, x, y, 26, 19);
+  tombQueenLoom(R); tombQueenBasket(R, 34, 150); tombQueenBier(R, taken);
+  tombQueenMirror(R, 355, 121);
+  tombQueenVessel(R, 405, 150, 46, '#b86439', '#39272a');
+  tombQueenVessel(R, 433, 150, 33, '#935337', '#334454');
+  tombQueenVessel(R, 458, 150, 25, '#c88949', '#783225');
+  roomJar(R, 165, 150, -1, 1, '#975c38'); roomJar(R, 558, 150, 1, 1, '#b4774b');
+  R(552, 133, 12, 2, '#e0a871'); R(553, 137, 10, 1, '#e0a871');
+  for (let x = 0; x < 590; x += 4) {
+    const d = Math.abs(x - 196);
+    if (d > 70) R(x, 0, 4, 152, 'rgba(8,6,5,' + Math.min(0.45, (d - 70) / 500).toFixed(2) + ')');
+  }
+}
+// The side chamber, where the king's wife lies. The way into the hall is the narrow gap past the jars.
 roomAdd('room_tomb_5', 'tomb', { indoor: true, doors: [[96, 150, 30], [300, 150, 30], [516, 150, 60]], stand: [420, 176], fire: [150, 178], find: [372, 164] }, (E, Q) => {
-  const { R, T } = E, S = TOMB_STONE, P = TOMB_PAINT, gold = '#ecd67a', goldD = '#b89a44', bone = '#e6dcc4', boneD = '#b8ad92', ink = '#1c1410', wood = '#6a4a2a', woodD = '#4a3422', woodL = '#8a6a42';
-  landKept(E, 'tombwife', 0, 152, R => {
-    R(0, 0, 590, 152, '#0e0b09');
-    for (let i = 0; i < 9; i++) roomUpright(R, i * 66 - 8 + Math.round((wildHash(i, 1, 1151) - 0.5) * 6), 60 + Math.round(wildHash(i, 2, 1151) * 6), 84 + Math.round(wildHash(i, 3, 1151) * 10), (4 - i) * 2, i, i % 2 ? S[1] : S[2], 1151, 152);
-    for (let x = 0; x < 590; x += 5) R(x, 140 + Math.floor(wildHash(x, 1, 1152) * 4), 5, 12, 'rgba(14,10,8,.3)');
-    for (let r = 0; r < 5; r++) roomCourse(R, 8 + r * 54, 582 - r * 54, 56 - r * 11, 11, r, 1153);
-    for (const [lx, ly, n] of [[18, 96, 4], [408, 94, 4], [546, 100, 3]]) roomCarve(R, 'lozenge', lx, ly, n, P.white);
-    for (const [sx, sy] of [[160, 86], [356, 82], [484, 88]]) roomCarve(R, 'sun', sx, sy, 6, P.ochre);
-    for (const [sx, sy, n] of [[226, 92, 8], [290, 88, 7]]) roomCarve(R, 'spiral', sx, sy, n, P.red, '#c06a4a');
-    for (const [wx, wy] of [[190, 106], [322, 104], [452, 108]]) { R(wx, wy - 13, 1, 6, '#2a2018'); for (let an = 0, q = 0; an < 6.3; an += 0.3, q++) { const px = Math.round(wx + Math.cos(an) * 7), py = Math.round(wy + Math.sin(an) * 7); R(px - 1, py - 1, 3, 3, q % 3 ? '#6a5a3c' : '#7c6c4a'); if (q % 4 === 0) R(px, py, 1, 1, q % 8 ? '#a8848a' : '#b8a878'); } }      // the wreaths that were hung for her, dry these many years
-    R(78, 72, 3, 78, wood); R(78, 72, 1, 78, woodL); R(132, 72, 3, 78, wood); R(134, 72, 1, 78, woodD); R(72, 72, 68, 4, wood); R(72, 72, 68, 1, woodL); R(72, 75, 68, 1, woodD);      // her loom, stood against the wall, with the piece she was at
-    for (let k = 0; k < 16; k++) R(82, 76 + k, 50, 1, k % 4 === 3 ? P.ochre : k % 4 === 1 ? P.blue : P.red);
-    for (let q = 0; q < 17; q++) { const tx = 82 + q * 3; R(tx, 92, 1, 40 + (q % 3), '#b8ac90'); R(tx - 1, 132 + (q % 3), 3, 4, q % 2 ? '#8a7c6c' : '#766a5c'); R(tx - 1, 132 + (q % 3), 3, 1, '#a09282'); }      // (the warp, and the stones that hang on it)
-    R(80, 108, 54, 2, wood); R(80, 108, 54, 1, woodL);
-    R(218, 139, 12, 11, S[3]); R(312, 139, 12, 11, S[3]); R(218, 139, 3, 11, S[1]); R(312, 139, 3, 11, S[1]); R(208, 131, 126, 8, S[1]); R(208, 131, 126, 2, S[0]); R(208, 138, 126, 1, S[4]); R(330, 133, 4, 6, S[3]); R(210, 150, 122, 2, 'rgba(0,0,0,.4)');      // the bench she lies on
-    R(228, 124, 92, 7, '#3f5266'); R(228, 124, 92, 1, '#56708a'); for (let q = 0; q < 13; q++) R(232 + q * 7, 125 + (q % 2), 1, 5, '#2e3e50'); R(228, 129, 92, 2, '#7a3a34'); for (let q = 0; q < 15; q++) R(229 + q * 6, 131, 3, 2, '#3f5266');      // her cloak, blue once, and the red hem of it
-    for (let q = 0; q < 11; q++) R(235 + q * 8, 126, 2, 2, q % 2 ? gold : goldD);      // (with the discs of gold sewn to it)
-    R(216, 120, 10, 9, bone); R(216, 120, 10, 1, '#f4eedc'); R(217, 128, 7, 2, boneD); R(218, 123, 2, 2, ink); R(222, 123, 2, 2, ink); R(220, 126, 1, 2, ink);
-    R(215, 118, 12, 2, gold); for (let q = 0; q < 4; q++) R(216 + q * 3, 115 + (q % 2), 2, 3, q % 2 ? gold : goldD);      // the band about her head, with its leaves
-    for (let k = 0; k < 17; k++) R(211 + (k % 4 < 2 ? 0 : 1), 124 + k, 3, 1, k % 3 ? '#9a6a3a' : '#7a5028');      // and her hair, which has kept its colour
-    for (let an = 0.3; an < 2.9; an += 0.3) R(Math.round(231 + Math.cos(an) * 6), Math.round(122 + Math.sin(an) * 5), 2, 2, gold);      // the collar of gold, thin as a leaf
-    for (let q = 0; q < 9; q++) R(242 + q * 4, 123 + Math.round(Math.sin(q * 0.7) * 1.5), 2, 2, q % 2 ? '#c8742a' : '#e09a3c');      // amber
-    R(286, 122, 3, 4, gold); R(292, 122, 3, 4, goldD); R(300, 122, 16, 2, bone); R(314, 121, 4, 4, boneD);
-    landBlob(R, 348, 139, 7, 7, '#4a6a5a'); landBlob(R, 348, 139, 5, 5, '#8ab09a'); landBlob(R, 346, 137, 2, 2, '#c8e0cc'); R(347, 146, 2, 4, '#4a6a5a');      // her mirror
-    roomJar(R, 402, 150, 0, 1, '#8a5a3a'); roomJar(R, 424, 150, -1, 1, '#7a4a30');
-    R(444, 139, 20, 11, '#7a6240'); R(444, 139, 20, 2, '#9a8254'); for (let k = 0; k < 5; k++) R(446 + k * 4, 141, 1, 9, '#5a4830'); landBlob(R, 450, 137, 5, 3, '#d8d0bc'); landBlob(R, 458, 136, 4, 3, '#c4bca8'); R(462, 128, 1, 10, wood); R(460, 133, 5, 2, '#8a7c6c');      // a basket of her wool, and the spindle in it
-    R(190, 143, 12, 7, S[2]); R(190, 143, 12, 1, S[0]); R(192, 139, 8, 4, '#8a5a3a'); R(192, 139, 8, 1, '#a4703f'); R(189, 150, 14, 1, 'rgba(0,0,0,.4)');      // the lamp at her head
-    for (let x = 0; x < 590; x += 4) { const d = Math.abs(x - 196); if (d > 70) R(x, 0, 4, 152, 'rgba(8,6,5,' + Math.min(0.5, (d - 70) / 420).toFixed(2) + ')'); }      // (it is the only light there is)
-  });
+  const { R, T } = E;
+  const taken = Q.V.kind === 'barrow' && Q.V.node === 'quiet';
+  landKept(E, 'tombwife|' + taken, 0, 152, R => tombQueenWall(R, taken));
   E.lamp(196, 137, 150);
-  roomGlint(R, T, [[236, 126], [220, 118], [232, 127], [259, 126], [287, 123], [347, 137], [275, 126]]);
+  tombQueenSheen(R, 355, 121, landOn()?.party?.me);
+  roomGlint(R, T, [[219, 103], [232, 124], [256, 116], [345, 110]]);
+  if (!taken) roomGlint(R, T + 0.7, [[237, 122], [285, 123], [269, 123]]);
   E.floor(150, '#5f574b', '#473f35', 'flags');
   Q.ways();
-  E.bare(() => { for (const [wx, wy] of [[96, 157], [118, 160], [140, 156]]) { R(wx, wy + 3, 5, 1, 'rgba(0,0,0,.3)'); R(wx, wy, 4, 3, '#8a7c6c'); R(wx, wy, 4, 1, '#a09282'); } for (let q = 0; q < 14; q++) R(204 + Math.floor(wildHash(q, 1, 1154) * 134), 154 + Math.floor(wildHash(q, 2, 1154) * 7), 2, 1, q % 3 ? '#7c6c4a' : '#a8848a'); });      // stones fallen from the loom; and what has dropped from the wreaths
+  E.bare(() => {
+    for (const [x, y] of [[89, 155], [124, 160]]) {
+      R(x - 1, y + 3, 9, 2, 'rgba(0,0,0,.3)'); R(x, y, 7, 4, '#744a30');
+      R(x, y, 6, 1, '#d3a273'); R(x + 1, y + 1, 1, 1, '#392318');
+    }
+    for (let q = 0; q < 28; q++) {
+      const x = [209, 331, 439][q % 3] + Math.floor(wildHash(q, 1, 1154) * 42) - 21, y = 152 + Math.floor(wildHash(q, 2, 1154) * 9);
+      R(x, y + 1, 3, 1, '#3c3024'); R(x, y, 2, 1, q % 3 ? '#96814b' : '#be7855');
+    }
+  });
 });
 // The shields of the hall, each of two colours and painted its own way (roomShield).
 const TOMB_SHIELDS = [['#8a3024', '#d8d0bc', 0], ['#3f5a70', '#c8963c', 1], ['#1c1612', '#a4472e', 2], ['#d8d0bc', '#a4472e', 3], ['#4a6452', '#d8d0bc', 1], ['#a4472e', '#1c1612', 0], ['#c8963c', '#3f5a70', 3], ['#3f5a70', '#d8d0bc', 2]];
