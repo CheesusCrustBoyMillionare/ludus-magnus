@@ -15226,6 +15226,210 @@ LAND_SCENES[EAGLEROCK.name] = { key: 'land_eagle', facts: eagleFacts,
     out.push(landWayOut());
     return out;
   } };
+// The folds of the high pasture run down into the gap between the two shoulders of the fell.
+function eagleFells(R, season, sun, snow, turf) {
+  const haze = '#c4ced8', far = LAND_ROCK.map(c => mixHex(c, haze, 0.66)), mid = LAND_ROCK.map(c => mixHex(c, haze, 0.3));
+  const white = c => landWhite({ snow }, c), heath = ['#88668a', '#995e94', '#995b3f', '#7a7468'][season];
+  for (const [x, y, w, seed] of [[96, 52, 230, 4821], [486, 60, 210, 4822], [212, 74, 150, 4823], [574, 80, 130, 4824]]) {
+    landRib(R, x, y, 124, 2, w, far, seed, sun, { pow: 1.1, snow: y + Math.floor(w / 16), snowRun: 16, cracks: 0.6, ledges: 0, ridge: 0.18 });
+  }
+  R(0, 122, 590, 46, turf);
+  for (let b = 0; b < 4; b++) {
+    const bank = b % 2 ? shade(turf, 0.92) : shade(turf, 1.08), light = shade(turf, 1.24 - b * 0.04);
+    for (let x = 0; x < 590; x += 3) {
+      const y = 116 + b * 11 + Math.round(Math.sin(x * (0.017 + b * 0.004) + 2 + b * 1.7) * (8 - b) + Math.sin(x * 0.051 + b) * 3);
+      R(x, y, 3, Math.min(168 - y, 14), white(bank)); R(x, y, 3, 1, white(light));
+      if (x % 12) R(x, y + 3 + x % 5, 3, 1, white(shade(bank, 0.92)));
+    }
+  }
+  const pine = ['#3c5251', '#536b59', white('#748457')];
+  for (let i = 0; i < 42; i++) {
+    const x = 5 + i * 73 % 580, y = 125 + Math.round(5 * Math.sin(x * 0.046));
+    if (x < 203 || x > 413) landPine(R, x, y, 7 + i * 11 % 16, pine, sun, 0, snow > 0.3);
+  }
+  landRib(R, 34, 98, 138, 10, 130, mid, 4825, sun, { pow: 1.2, rough: 1.5, ridge: 0.2 });
+  landRib(R, 562, 92, 138, 10, 120, mid, 4826, sun, { pow: 1.2, rough: 1.5, ridge: 0.1 });
+  for (const [x, y, h] of [[12, 146, 62], [36, 143, 37], [71, 151, 26], [512, 139, 22], [552, 150, 41], [581, 149, 57]]) {
+    landPine(R, x, y, h, ['#203a35', '#365447', '#698252'], sun, 0, snow > 0.3);
+  }
+  for (let i = 0; i < 48; i++) {
+    const x = (i * 211 + 30) % 580, y = 139 + (i * 37) % 26;
+    if (x > 150 && x < 470) continue;
+    landBlob(R, x, y, 9 + (i % 4) * 3, 3, shade(turf, 0.76));
+    for (let j = 0; j < 7; j++) {
+      const dx = x - 11 + j * 4, h = 1 + Math.round(wildHash(i, j, 4819) * 4);
+      R(dx, y - h, 4, h, heath); R(dx, y - h, 3, 1, white(shade(heath, 1.36)));
+    }
+  }
+}
+// Each course of stone has its own edge to the light and a joint running down each face.
+// The angles are fixed even when the light comes from the other side.
+function eagleCrag(R, sun, rows) {
+  const [hi, lit, mid, dark, deep] = LAND_ROCK;
+  for (let i = 1; i < rows.length; i++) {
+    const [top, l, m, r] = rows[i - 1], [end, a, b, c] = rows[i];
+    for (let y = top; y < end; y++) {
+      const k = (y - top) / (end - top), jag = Math.round(wildHash(y >> 2, l, r) * 2) - 1;
+      const left = l + Math.round((a - l) * k), right = r + Math.round((c - r) * k);
+      const edge = m + Math.round((b - m) * k) + jag;
+      R(left, y, right - left, 1, deep);
+      for (const d of [-1, 1]) {
+        const w = (d < 0 ? edge - left : right - edge) - 1, light = d !== sun;
+        if (w < 1) continue;
+        const side = (t, n, col) => R(d < 0 ? edge - t - n : edge + t, y, n, 1, col);
+        side(0, w, light ? lit : dark);
+        if (w > 3) side(0, 2, light ? hi : mid);
+        if (w > 7) {
+          const seam = Math.floor(w * 0.57) + jag;
+          side(seam, 2, light ? mid : deep);
+          if (w > 15 && y % 23 < 15) side(seam + 2, 2, light ? hi : mid);
+          if ((y + r) % 17 === 3) side(seam - 3, 4, light ? dark : deep);
+          if (w > 12) {
+            const t = (y + l) % 29;
+            if (t < 8) side(w - 2 - Math.floor(t / 2), 2, light ? mid : deep);
+            if (t === 7) side(w - 8, 4, light ? hi : mid);
+            if (t >= 15 && t < 19) side(2 + t - 15, 2, light ? mid : deep);
+            if (wildHash(y, r, l) < 0.16) side(w - 6, 3, light ? '#a59c66' : '#515853');
+          }
+        }
+      }
+    }
+  }
+}
+function eagleLedge(R, x, y, w, top, sun, snow) {
+  const cut = wolfCut(R, x, 1);
+  cut('#383f4b', y, 0, w, y + 4, 2, w - 2, y + 7, 6, w - 4);
+  R(x + 1, y + 2, w - 3, 2, LAND_ROCK[2]);
+  R(x + (sun > 0 ? 1 : w - 5), y + 2, 4, 3, LAND_ROCK[1]);
+  R(x, y, w, 2, landWhite({ snow }, top));
+  R(x + 2, y - 1, w - 6, 1, landWhite({ snow }, shade(top, 1.16)));
+  const chip = Math.floor(w * (0.32 + wildHash(x, y, 4851) * 0.33));
+  R(x + chip, y + 1, 2, 3, LAND_ROCK[4]); R(x + chip - 2, y + 4, 3, 1, LAND_ROCK[4]);
+  if (w > 18) {
+    R(x + 3, y - 2, chip - 2, 2, landWhite({ snow }, top));
+    R(x + w - 7, y + 3, 4, 2, LAND_ROCK[3]);
+  }
+}
+function eaglePinnacle(R, sun, snow, turf) {
+  const crag = (...rows) => eagleCrag(R, sun, rows);
+  crag([109, 398, 409, 419], [138, 387, 417, 441], [166, 362, 424, 473]);
+  crag([118, 202, 210, 219], [133, 190, 205, 226], [165, 144, 194, 268]);
+  crag([60, 368, 371, 378], [68, 364, 372, 381], [73, 365, 374, 381], [89, 353, 375, 387], [110, 351, 373, 395], [150, 328, 382, 421]);
+  crag([90, 332, 340, 344], [114, 321, 336, 355], [151, 322, 346, 381]);
+  crag([106, 238, 248, 264], [133, 224, 242, 298], [162, 172, 227, 338]);
+  crag([127, 284, 369, 402], [141, 234, 379, 418], [166, 176, 369, 458]);
+  crag([78, 270, 276, 283], [90, 265, 272, 286], [111, 261, 272, 298], [132, 240, 269, 285], [166, 211, 256, 302]);
+  crag([30, 284, 300, 316], [40, 287, 301, 316], [48, 285, 298, 322], [62, 283, 299, 321],
+    [68, 279, 296, 323], [88, 281, 298, 326], [107, 273, 299, 327], [116, 271, 301, 333],
+    [124, 270, 298, 333], [141, 259, 294, 344], [166, 251, 293, 364]);
+  // The shelf at the head of the climb is just below the nest.
+  for (const [x, y, w] of [[279, 30, 43], [291, 47, 31], [307, 63, 18], [299, 84, 28], [310, 102, 14], [303, 121, 31], [321, 143, 18], [362, 61, 18]]) {
+    eagleLedge(R, x, y, w, LAND_ROCK[0], sun, snow);
+  }
+  for (const [x, y, w] of [[186, 139, 24], [198, 118, 22], [231, 131, 29], [266, 79, 17], [251, 119, 22], [327, 98, 21], [354, 132, 22], [353, 96, 36], [399, 108, 23], [419, 127, 28]]) {
+    eagleLedge(R, x, y, w, turf, sun, snow);
+    for (let j = 3; j < w - 2; j += 4) R(x + j, y + 1, 2, 1 + j % 3, shade(turf, 0.81));
+  }
+  // Small pockets of soil catch in the long joints.
+  for (const [x, y, w] of [[291, 70, 7], [312, 84, 11], [273, 106, 13], [289, 130, 9], [314, 121, 15], [331, 143, 6], [372, 113, 9], [233, 150, 12], [392, 146, 14]]) {
+    R(x - 1, y + 1, w + 2, 2, '#505338');
+    R(x, y, w, 2, landWhite({ snow }, turf));
+    for (let j = 0; j < w; j += 3) {
+      R(x + j, y - 1 - j % 2, 1, 3, landWhite({ snow }, shade(turf, 1.2)));
+      R(x + j + 1, y + 2, 1, 1 + j % 5, shade(turf, 0.81));
+    }
+  }
+  // The weather has washed the white of the nest down the cracks.
+  for (const [x, h] of [[286, 10], [290, 26], [293, 19], [298, 9], [314, 11]]) {
+    R(x, 31, 3, Math.min(h, 9), '#f4f3e8'); R(x + 1, 34, 1, h - 3, '#e3e1d5');
+  }
+  for (const [x, y, w] of [[369, 60, 8], [269, 78, 8], [204, 117, 11], [307, 62, 9], [328, 97, 8]]) {
+    R(x, y, w, 2, '#f4f6fa'); R(x + 1, y + 2, w - 3, 1, '#c6d0de');
+  }
+  for (let i = 0; i < 34; i++) {
+    const x = 162 + i * 63 % 298, y = 165 - i % 4;
+    landRock(R, x, y, 7 + i % 9, 3 + i * 7 % 8, LAND_ROCK, x, sun);
+  }
+}
+// The nest has grown out over the lip of the rock. Long sticks cross under the short ones.
+function eagleNest(R, season, snow) {
+  const cut = wolfCut(R, 300, 1);
+  cut('#412c22', 20, -18, 19, 23, -21, 22, 30, -14, 15);
+  R(282, 21, 36, 3, '#281e1c');
+  for (let i = 0; i < 38; i++) {
+    const x = 280 + (i * 17) % 32, y = 21 + (i * 5) % 9;
+    const d = i % 2 ? 1 : -1, w = 5 + i % 9, c = ['#76502e', '#a37640', '#593624'][i % 3];
+    R(x, y, w, 1, c); R(x - 3, y + d, 5, 1, c); R(x + w, y - d, 3, 1, c);
+  }
+  for (const d of [-1, 1]) {
+    const tip = 300 + d * 19;
+    for (let i = 0; i < 5; i++) R(tip + d * i - 2, 23 - i, 4, 1, '#5a3825');
+    R(tip - 1, 19, 3, 4, '#704d2c');
+    R(tip - 3, 21, 6, 1, landWhite({ snow }, '#e1b664'));
+  }
+  R(287, 21, 26, 2, '#43291e'); R(289, 23, 22, 1, '#c99a51');
+  if (season === 0) for (const x of [294, 299]) {
+    R(x, 19, 4, 4, '#d7c4a2'); R(x + 1, 18, 2, 4, '#fff4ce'); R(x, 20, 1, 1, '#906144');
+  }
+}
+// The pale hood turns on the shoulders. The tips of the folded wings lie across the sticks.
+function eagleGuard(R, T) {
+  const { ink, pinion, back, mantle, neck, bill } = EAGLE_COAT;
+  const d = Math.sin(T * 0.7) > 0.6 ? -1 : 1, dip = Math.cos(T * 1.7) > 0.88 ? 2 : 0;
+  const P = (x, y, w, h, c) => R(301 + (d > 0 ? x : 1 - x - w), y + dip, w, h, c);
+  R(296, 11, 11, 10, ink); R(298, 9, 8, 12, pinion); R(301, 12, 5, 7, back);
+  R(302, 13, 3, 4, mantle); R(304, 17, 1, 2, neck);
+  for (let i = 0; i < 4; i++) {
+    R(292 + i, 18 - i * 2, 8, 5, ink); R(293 + i, 18 - i * 2, 6, 2, pinion);
+    R(295 + i, 17 - i * 2, 4, 1, back);
+  }
+  R(296, 12, 5, 1, mantle); R(299, 21, 3, 2, bill); R(304, 21, 3, 2, bill);
+  P(-3, 5, 8, 7, ink); P(-1, 4, 5, 1, ink); P(4, 7, 5, 3, ink);
+  P(-2, 6, 6, 5, neck); P(-1, 5, 5, 2, '#fffbe6'); P(-2, 9, 2, 4, neck); P(1, 10, 2, 4, neck);
+  P(2, 7, 2, 1, ink); P(4, 8, 4, 1, bill); P(7, 9, 1, 2, bill);
+}
+// The inner wing folds into a turn. The long primaries trail the beat at the wrist.
+function eagleWings(R, x, y, d, turn, beat, power) {
+  const { ink, pinion, back, mantle, neck, bill } = EAGLE_COAT;
+  for (const side of [-1, 1]) {
+    const bank = side * turn, span = 18 + Math.round(3 * bank - power * 2);
+    for (let q = 2; q <= span; q++) {
+      const t = q / span, end = span - q, tip = Math.max(0, t * 2 - 1);
+      const rise = 3 * Math.min(1, t * 2) + 7 * t * bank + power * t * 7 * Math.sin(beat - tip);
+      const a = x + side * q, b = y - Math.round(rise), h = end < 5 ? 3 + end % 2 : 5 + q % 2;
+      R(a, b, 1, h, ink);
+      if (end < 5) {
+        R(a, b - end % 2, 1, 2, pinion);
+        if (end % 2) R(a, b + h, 1, 2, ink);
+      } else {
+        R(a, b + 1, 1, h - 2, pinion); R(a, b + 1, 1, 2, end > 7 ? back : mantle);
+        if (q % 3) R(a, b + 1, 1, 1, mantle);
+      }
+    }
+  }
+  const P = (u, v, w, h, c) => R(x + (d > 0 ? u : 1 - u - w), y + v, w, h, c);
+  P(-6, 3, 6, 4, ink); P(-5, 3, 4, 3, neck); P(-4, 3, 4, 1, back);
+  P(-3, -2, 7, 7, ink); P(-2, -2, 5, 5, back); P(-2, 1, 3, 2, pinion);
+  P(0, -4, 6, 5, ink); P(1, -5, 4, 2, ink); P(1, -4, 4, 4, neck); P(3, -3, 1, 1, ink);
+  P(5, -2, 3, 1, bill); P(7, -1, 1, 1, bill);
+}
+// One circuit more, tightening over the climber, then back onto the same current.
+// Its mate leaves the nest two seconds into the ascent and comes back on the descent.
+function eaglePair(E, cu, behind) {
+  const { R, T, sky, wx } = E, night = sky.night, flown = cu > 2 && cu < 11, clear = night < 0.6 && !(wx.rain > 0.4);
+  const u = flown ? (cu - 2) / 9 : 0, arc = 2 * Math.PI * u, close = (1 - Math.cos(arc)) / 2;
+  const a = T * 0.25 + arc - Math.sin(arc);
+  if (clear && (Math.sin(a) < 0) === behind) landFaint(E, landBy(night, 0.6), () => {
+    const x = 300 + Math.round(Math.cos(a) * (150 - 80 * close)), y = 50 + Math.round(12 * Math.sin(a * 2) - 13 * close);
+    eagleWings(R, x, y, Math.sin(a) < 0 ? 1 : -1, Math.cos(a), T * 6, Math.max(close, Math.max(0, Math.cos(T * 1.6))));
+  });
+  if (behind) return;
+  if (!flown) landFaint(E, landBy(night, 0.9), () => eagleGuard(R, T));
+  else if (clear) landFaint(E, landBy(night, 0.6), () => {
+    const x = 300 + Math.round(Math.sin(2 * arc) * 97), y = 15 + Math.round((22 - 12 * Math.cos(2 * arc)) * Math.sin(u * Math.PI));
+    eagleWings(R, x, y, Math.cos(2 * arc) > 0 ? 1 : -1, Math.sin(2 * arc), T * 7, 1 - 0.7 * close);
+  });
+}
 PLACE_SCENES.land_eagle = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, f = eagleFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
   const turf = ['#8a9a5e', '#8e9658', '#8e8a56', '#80826a'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14);
@@ -15235,53 +15439,31 @@ PLACE_SCENES.land_eagle = { wild: true, draw(E) {
   if (scn) scn.usedWas = !!f.used;
   const climbing = !!scn && scn.climbT !== undefined && (scn.climbEnd === undefined || T < scn.climbEnd), cu = climbing && scn.climbEnd !== undefined ? 13 - (scn.climbEnd - T) : -1;
   const upK = cu < 0 ? 0 : cu < 5 ? cu / 5 : cu < 9 ? 1 : Math.max(0, 1 - (cu - 9) / 4), atTop = cu >= 5 && cu < 9, day = night < 0.5;
-  // ---- the fells: peaks a long way off, the high ground between, and spurs of rock either side ----
-  const sun = sceneSun, HAZE = '#c4ced8', FAR = LAND_ROCK.map(c => mixHex(c, HAZE, 0.66)), MIDR = LAND_ROCK.map(c => mixHex(c, HAZE, 0.3)), heath = ['#8c7a9a', '#a07aa8', '#8a6a5a', '#7a7468'][SE];
-  landKept(E, 'eagle-far|' + SE + '|' + sun, 0, 124, R => {
-    landRib(R, 96, 52, 124, 2, 230, FAR, 4821, sun, { pow: 1.1, snow: 66, snowRun: 18, cracks: 0.6, ledges: 0, ridge: 0.2 });
-    landRib(R, 486, 60, 124, 2, 210, FAR, 4822, sun, { pow: 1.1, snow: 72, snowRun: 16, cracks: 0.6, ledges: 0, ridge: 0.16 });
-    landRib(R, 212, 74, 124, 2, 150, FAR, 4823, sun, { pow: 1.1, snow: 82, snowRun: 12, cracks: 0.5, ledges: 0 });
-    landRib(R, 574, 80, 124, 2, 130, FAR, 4824, sun, { pow: 1.1, snow: 88, snowRun: 10, cracks: 0.5, ledges: 0 });
-  });
-  E.bare(() => { R(0, 122, 590, 68, turf);
-    for (let b = 0; b < 4; b++) for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * (0.012 + b * 0.004) + 2 + b * 1.7) * (6 - b) + Math.sin(x * 0.05 + b) * 2), by = 122 + b * 11; R(x, by + h - 5, 4, 9 - b, b % 2 ? turf : turfL); R(x, by + h - 5, 4, 1, shade(turf, 1.25 - b * 0.04)); if (b && (x >> 2) % 3 === 0) R(x, by + h + 4 - b, 4, 2, turfD); }      // (the swell of it, fold behind fold)
-    for (let i = 0; i < 26; i++) { const hx = (i * 211 + 30) % 580, hy = 128 + (i * 37) % 34; if (hx > 150 && hx < 470 && hy > 140) continue; landBlob(R, hx, hy, 7 + (i % 4) * 3, 2, i % 3 ? heath : shade(heath, 0.84)); R(hx - 4, hy - 2, 6, 1, shade(heath, 1.16)); }      // heather, in the hollows
-    for (let i = 0; i < 18; i++) { const rx = (i * 173 + 60) % 584, ry = 130 + (i * 41) % 32; if (rx > 150 && rx < 470) continue; R(rx, ry, 4 + (i % 3) * 2, 2, LAND_ROCK[2]); R(rx, ry - 1, 3 + (i % 3) * 2, 1, LAND_ROCK[0]); R(rx + 1, ry + 2, 4 + (i % 3) * 2, 1, 'rgba(0,0,0,.18)'); } });      // and stones lying out on it
-  landKept(E, 'eagle-spur|' + SE + '|' + sun, 80, 60, R => {
-    landRib(R, 34, 98, 138, 10, 130, MIDR, 4825, sun, { pow: 1.2, rough: 1.5, ridge: 0.2 }); landRib(R, 562, 92, 138, 10, 120, MIDR, 4826, sun, { pow: 1.2, rough: 1.5, ridge: 0.1 });
-    for (const [gx, gy, gw] of [[28, 97, 14], [556, 91, 14]]) { R(gx, gy, gw, 2, turfD); R(gx + 2, gy - 1, gw - 5, 1, turf); } });
-  for (let i = 0; i < 40; i++) { const gx = (i * 197 + 5) % 586, gy = 134 + Math.round(wildHash(i, 9, 28) * 27), sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 3, 1, 4, turfD); R(gx + 2 + sw, gy - 5, 1, 6, turfL); }
+  const sun = sceneSun, snow = E.snow, keep = sceneKeeps(E.ctx());
+  const key = [SE, sun, snow > 0.03 ? Math.round(72 * snow) : 0, snow > 0.3].join('|');
+  const fells = put => eagleFells(put, SE, sun, snow, turf), rock = put => eaglePinnacle(put, sun, snow, turf);
+  if (keep) landKept(E, 'eagle-fells|' + key, 50, 118, fells);
+  else E.bare(() => fells(R));
+  for (let i = 0; i < 40; i++) {
+    const x = (i * 197 + 5) % 586, y = 134 + Math.round(wildHash(i, 9, 28) * 27);
+    const sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2));
+    R(x, y - 3, 1, 4, turfD); R(x + 2 + sw, y - 5, 1, 6, turfL);
+  }
   landAir(E, 122, { far: 12, to: 168 });
   E.wet(122);
-  landSnow(E, 122, 68);
-  // ---- the whole outcrop the pinnacle stands on, the lesser crag beside it, and the pinnacle: lit on the side the sun is, dark on the other, in ledges ----
-  const PX = 300, PT = 30, PF = 150, PN = ['#1d3a26', '#2d5236', '#44704a'];
+  landSnow(E, 122, 46);
+  eaglePair(E, cu, true);
+  const PN = ['#1d3a26', '#2d5236', '#44704a'];
   landCast(E, 150, 166, 320, 46);
-  landKept(E, 'eagle|' + SE + '|' + sun, 0, 168, R => {
-    landRib(R, 212, 118, 167, 16, 150, LAND_ROCK, 4801, sun, { lean: 0.06, pow: 1.15, rough: 1.5 }); landRib(R, 410, 108, 167, 14, 150, LAND_ROCK, 4802, sun, { lean: -0.06, pow: 1.15, rough: 1.5 });
-    landRib(R, 372, 62, 152, 7, 66, LAND_ROCK, 4803, sun, { lean: 0.04, rough: 1.2, cracks: 1.4 });
-    landRib(R, 300, 96, 167, 56, 240, LAND_ROCK, 4804, sun, { pow: 1.2, rough: 1.5, cracks: 1.3 });
-    landRib(R, PX, PT, PF + 2, 18, 78, LAND_ROCK, 4805, sun, { rough: 0.8, cracks: 1.6, ledges: 3, ridge: 0.06 });
-    for (let q = 0; q < 6; q++) R(PX - 3 + (q % 2) * 5, PT + 30 + q * 18, 1, 12, LAND_ROCK[4]);
-    R(358, 96, 26, 2, LAND_ROCK[0]); R(360, 98, 24, 2, LAND_ROCK[4]);      // (the ledge the goat is on)
-    // turf on the ledges, and a little snow
-    for (const [gx, gy, gw] of [[238, 131, 16], [330, 98, 14], [190, 139, 14], [424, 127, 16], [403, 107, 14], [204, 117, 14], [352, 132, 12]]) { R(gx, gy, gw, 2, '#7c9462'); R(gx + 2, gy - 2, gw - 4, 2, '#96ae78'); for (let q = 1; q < gw; q += 3) R(gx + q, gy + 2, 1, 1 + (q % 2), '#7c9462'); }
-    for (const [sx, sy, sw] of [[291, 46, 8], [369, 62, 6], [208, 118, 8], [296, 96, 12]]) { R(sx, sy, sw, 2, '#f4f6fa'); R(sx + 1, sy + 2, sw - 3, 1, '#c6d0de'); }
-    // the white below the nest
-    R(PX - 4, PT, 2, 30, '#e8e2d2'); R(PX - 7, PT + 22, 2, 14, '#e8e2d2'); R(PX + 3, PT + 4, 2, 16, '#d8d2c2');
-  });
+  if (keep) landKept(E, 'eagle-rock|' + key, 28, 140, rock);
+  else E.bare(() => rock(R));
   E.stands(166);      // (the rock comes down to the back of the ground: nobody stands in the foot of it)
   for (let x = 144; x < 476; x += 4) { const h = 2 + Math.round(wildHash(x, 3, 4806) * 3); R(x, 167 - h, 4, h, x % 12 ? LAND_ROCK[3] : LAND_ROCK[2]); R(x, 167 - h, 4, 1, LAND_ROCK[1]); }      // (the last of it, broken small)
   E.stands();
   const sway = (x, h) => Math.sin(T * 1.2 + x) * gust * h * 0.09;
-  for (const [px, py, ph] of [[246, 131, 22], [338, 98, 18], [432, 127, 24], [196, 139, 20], [410, 107, 14]]) landPine(R, px, py, ph, PN, sun, sway(px, ph), E.snow > 0.3);
-  // the sticks of the nest
-  R(PX - 16, PT - 6, 34, 7, '#5e4426'); R(PX - 13, PT - 9, 28, 4, '#6b4f2c'); for (let q = 0; q < 9; q++) { R(PX - 18 + q * 4, PT - 8 + (q % 3), 6, 1, q % 2 ? '#8a6a3a' : '#4a3620'); } R(PX - 20, PT - 7, 5, 2, '#8a6a3a'); R(PX + 16, PT - 8, 5, 2, '#8a6a3a'); R(PX - 14, PT, 30, 1, '#3a2a18');
-  E.stands();
-  const flown = atTop || (cu > 2 && cu < 11);
-  if (!flown && night < 0.9) landFaint(E, landBy(night, 0.9), () => { { const tn = (Math.sin(T * 0.7) > 0.6) ? 1 : 0; R(PX - 4, PT - 18, 9, 10, '#4a3a2a'); R(PX - 4, PT - 18, 2, 10, '#6a5438'); R(PX - 2 + tn * 2, PT - 24, 6, 6, '#e8e2d2'); R(PX + 4 + tn * 2, PT - 22, 3, 2, '#e3b04a'); R(PX + tn * 2, PT - 22, 1, 1, '#1c1310'); R(PX - 7, PT - 12, 4, 5, '#3a2e22'); } });
-  // the other, going round on the wind; both of them, when somebody comes up their rock
-  for (let b = 0; b < (flown ? 2 : 1); b++) if (night < 0.6 && !(wx.rain > 0.4)) landFaint(E, landBy(night, 0.6), () => { { const a = (T * (flown ? 0.9 : 0.25)) + b * Math.PI, ex = Math.round(PX + Math.cos(a) * (flown ? 70 : 150)), ey = Math.round((flown ? 34 : 50) + Math.sin(a * 2) * 10 + b * 8), tl = Math.sin(a) > 0 ? 1 : -1; R(ex - 3, ey, 7, 3, '#4a3a2a'); R(ex - 12, ey - 1 - tl, 9, 2, '#4a3a2a'); R(ex + 4, ey - 1 + tl, 9, 2, '#4a3a2a'); R(ex + (Math.cos(a) < 0 ? 3 : -5), ey, 3, 2, '#e8e2d2'); R(ex - 14, ey - 2 - tl, 3, 1, '#2a1e16'); R(ex + 12, ey - 2 + tl, 3, 1, '#2a1e16'); } });
+  for (const [px, py, ph] of [[246, 131, 22], [338, 98, 18], [432, 127, 24], [196, 139, 20], [410, 108, 14]]) landPine(R, px, py, ph, PN, sun, sway(px, ph), E.snow > 0.3);
+  eagleNest(R, SE, snow);
+  eaglePair(E, cu, false);
   // a goat, where no goat should be able to stand
   if (day) E.animal('goat', 372, 96, 1, { c: '#e8e2d2', seed: 5, graze: Math.sin(T * 0.6) > 0, foot: 166 });
   // ---- scree at the foot, and what the eagles dropped ----
@@ -15289,7 +15471,19 @@ PLACE_SCENES.land_eagle = { wild: true, draw(E) {
   landCast(E, 262, 168, 76, 120, 0.8);
   for (const [rx, ry, rw] of [[160, 166, 12], [226, 168, 8], [440, 166, 14], [486, 168, 9], [120, 168, 7]]) { const rh = Math.round(rw * 0.5); E.stands(ry + rh - 1); landRock(R, rx, ry + rh - 1, rw * 2, rh * 2, LAND_ROCK, rx, sun); }      // (each of the bigger stones stands on the last row of it)
   E.stands();
-  E.bare(() => { for (const [bx, by, bw] of [[240, 166, 10], [262, 168, 8], [252, 162, 6]]) { R(bx, by, bw, 2, '#efe8d8'); R(bx - 1, by - 1, 3, 4, '#efe8d8'); R(bx + bw - 2, by - 1, 3, 4, '#efe8d8'); } landBlob(R, 272, 164, 4, 3, '#efe8d8'); R(270, 163, 2, 2, '#2a1c14'); R(266, 166, 5, 1, '#8a3a2e'); });      // (they lie among the stones, and are stepped over)
+  // The collar and the bones lie among the stones and are stepped over.
+  E.bare(() => {
+    for (const [x, y, w] of [[240, 166, 10], [262, 168, 8], [252, 162, 6]]) {
+      for (let j = 0; j < w; j++) {
+        const dy = y - Math.round(j * 3 / w);
+        R(x + j, dy, 1, 2, '#866f58'); R(x + j, dy, 1, 1, '#fff0ce');
+      }
+      for (const [a, b] of [[x, y], [x + w, y - 3]]) { R(a - 1, b - 2, 2, 4, '#dcc9a5'); R(a, b - 2, 2, 2, '#fff0ce'); }
+    }
+    landBlob(R, 274, 162, 5, 4, '#d6bc96'); R(271, 160, 6, 2, '#fff0ce'); R(272, 162, 2, 2, '#291e1e'); R(267, 164, 6, 2, '#ffecbc');
+    landBlob(R, 256, 167, 6, 3, '#703627'); landBlob(R, 256, 166, 4, 2, '#505265');
+    R(256, 168, 4, 2, '#dc993c'); R(257, 168, 1, 1, '#ffeb90');
+  });
   E.stands(170, { open: true }); for (let i = 0; i < 10; i++) { const gx = (i * 173 + 12) % 580, sw = Math.round(Math.sin(T * 1.4 + i) * (0.5 + gust * 2)); R(gx, 166, 1, 5, '#6a7a4a'); R(gx + 2 + sw, 163, 1, 8, '#8a9a5a'); } E.stands();      // (tufts of grass: walked through)
   E.wetOn(168);
   if (E.snow > 0.03) landSnow(E, 168, 22);
@@ -15300,7 +15494,7 @@ PLACE_SCENES.land_eagle = { wild: true, draw(E) {
     else people.push([179, () => { E.P(556, 179, -1, Object.assign({ item: 'staff' }, townsman(4))); }]);
   }
   people.push(...landParty(E, { from: 0, mule: [28, 182], lanista: [80, 182],
-    pose: (x, y, d, look) => { if (x === 330) { const cy = Math.round(y - upK * (y - PT - 4)), cx = Math.round(330 - upK * 22 + Math.sin(upK * 18) * 5), going = cu >= 0 && !atTop && upK > 0 && upK < 1, rch = going && Math.sin(T * 6) > 0;
+    pose: (x, y, d, look) => { if (x === 330) { const cy = Math.round(y - upK * (y - 47)), cx = Math.round(330 - upK * 22 + Math.sin(upK * 18) * 5), going = cu >= 0 && !atTop && upK > 0 && upK < 1, rch = going && Math.sin(T * 6) > 0;
         if (cu < 0 || upK <= 0) { E.P(x, y, d, Object.assign({ hand: [9, -32], face: 'up' }, look)); return; }                                                                // (looking up at it, a hand on the rock)
         if (atTop) { E.P(cx, cy, 1, Object.assign({ hand: [3, -35] }, look)); return; }                                                                             // (at the top, a hand over his eyes)
         E.P(cx, cy, d, Object.assign({ moving: true, walk: T * 6, aloft: true, face: 'up', hand: [4, -40 - (rch ? 3 : 0)], far: [-6, -38 + (rch ? 3 : 0)] }, look)); return; }      // (going up, or coming down: hand over hand)

@@ -16425,6 +16425,62 @@ test('An old battlefield: the crows rise as the school comes near and as it glea
   } finally { prov.scene = null; scene.draw = draw; yardForce = force; landSites = sites; battleCrow = crow; battleShield = shield; }
 }));
 
+test('The eagle rock: one bird on the nest and one on the wind until the climber passes, then both circling', () => drawingGame()(function () {
+  const fly = eagleWings, sit = eagleGuard;
+  try {
+    let air, nest;
+    eagleGuard = (R, T) => { nest++; sit(R, T); };
+    eagleWings = (R, x, y, d, turn, beat, power) => { air.push([x, y]); fly(R, x, y, d, turn, beat, power); };
+    const count = (cu, rain, night, flying, sitting) => {
+      const E = { T: 9 + cu, sky: { night }, wx: { rain }, R(x, y, w, h) {
+        assert(Number.isInteger(x) && Number.isInteger(y) && x >= 0 && x + w <= 590 && y >= 0 && y + h <= 190, 'off the picture ' + [x, y]);
+      } };
+      air = []; nest = 0;
+      eaglePair(E, cu, true); eaglePair(E, cu, false);
+      assert(air.length === flying && nest === sitting, 'at ' + cu + ' on the wing ' + air.length + ' on the nest ' + nest);
+      return air;
+    };
+    for (let i = 0; i <= 260; i++) {
+      const cu = i / 20, up = cu > 2 && cu < 11;
+      const birds = count(cu, 0.4, 0, up ? 2 : 1, up ? 0 : 1);
+      if (i === 41 || i === 219) assert(Math.abs(birds[1][0] - 300) < 9 && birds[1][1] <= 17, 'away from the nest ' + birds[1]);
+    }
+    count(-1, 0.41, 0, 0, 1); count(5, 0.41, 0, 0, 0); count(12, 0, 0.6, 0, 1); count(12, 0, 1, 0, 0);
+  } finally { eagleWings = fly; eagleGuard = sit; }
+}));
+
+test('The eagle rock: the goat keeps its ledge and the climber stands clear of the top of the picture', () => drawingGame()(function () {
+  newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  const name = EAGLEROCK.name, M = wildMap(), force = yardForce, scene = PLACE_SCENES.land_eagle, draw = scene.draw, sites = landSites, party = landParty;
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  try {
+    landSites = () => []; M.used = {};
+    const sc = prov.scene = { name, t0: 0, told: null, look: '', hover: null };
+    let climber, goat, ledge;
+    landParty = (E, o) => { if (o.pose) o.pose(330, 172, -1, { staff: 1 }); return []; };
+    scene.draw = E => draw({ ...E,
+      P(x, y, d, o) { climber = { x, y, d, ...o }; },
+      animal(k, x, y, d, o) { if (k === 'goat') goat = [x, y, o.foot]; E.animal(k, x, y, d, o); },
+      R(x, y, w, h, c) { if (y === 47 && x <= 304 && x + w > 304) ledge = true; E.R(x, y, w, h, c); }
+    });
+    const visit = (T, night) => {
+      goat = null; ledge = false;
+      yardForce = { u: night ? 0.85 : 0.35, weather: 'clear' }; drawPlace(cv, T, 'land_eagle');
+      assert(night ? !goat : goat.join() === '372,96,166', 'goat ' + goat);
+      assert(placeSolid.land_eagle.some(b => b.slice(0, 4).join() === '144,163,476,168'));
+      return climber;
+    };
+    assert(visit(2, true).y === 172);
+    M.used[name] = G.day; visit(3, false);
+    assert(sc.climbT === 3 && LAND_SCENES[name].walk.rest() === EAGLE_WATCH && landUseState(name).wait === 4);
+    visit(13, false); assert(sc.climbEnd === 26);
+    const up = visit(15.5, false), top = visit(18, false);
+    assert(up.aloft && up.y > top.y && top.y === 47 && top.x === 304 && top.d === 1 && ledge, 'lookout ' + JSON.stringify(top));
+    const down = visit(24, false); assert(down.aloft && down.y === up.y);
+    assert(visit(26, false).y === 172);
+  } finally { prov.scene = null; scene.draw = draw; yardForce = force; landSites = sites; landParty = party; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
