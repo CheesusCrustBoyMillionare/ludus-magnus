@@ -67,6 +67,8 @@ function roomView() {
     const foes = fight ? placeFoes(s, P.at).map((f, i) => (f.beast ? roomBeastOf(f) : i === 0 && P.at === S.heart ? 'chief' : 'man')) : [];
     const V = { live: true, key, set, kind, sid: P.sid, at: P.at, name: s.name, tier: clamp(s.tier, 1, 5), node: N.k, met: !!P.met, phase: view.phase, ways, lions: kind === 'barrow' && roomLions(s),
       out: out ? out.i : -1, outName: !out ? '' : P.at === 0 ? $t('rooms.roomView.V.leave_it_for_now') : $t('rooms.roomView.V.turn_back_weeksof_to_open', { weeksOf: weeksOf(placeWayOut(P)) }), foes, fightName: fight ? view.opts[0].label() : '' };
+    // In the barrow the gold cut off the shields is the only coin carried without the number of a find.
+    if (key === 'room_tomb_6') V.stripped = V.met && P.carried.some(c => c.id === undefined && c.coin > 0);
     roomWas = { sig, V, gone: Object.assign({}, V, { live: false }) };
   }
   if (mine) sc.room = roomWas.gone;
@@ -5925,7 +5927,6 @@ function roomTombGate(R, D, slot, look) {
   for (let px = x - hw, i = 0; px < x + hw; px += 6, i++) { const pw = Math.min(5, x + hw - px); R(px, y - h, pw, h, i % 2 ? oak : oakL); R(px, y - h, 1, h, shade(oakL, 1.16)); for (let k = 0; k < 5; k++) R(px + 1 + ((i * 3 + k * 2) % 3), y - h + 6 + ((i * 17 + k * 23) % (h - 12)), 1, 4, oakD); }
   for (const f of [0.14, 0.5, 0.86]) { const by = y - Math.round(h * f) - 2; R(x - hw, by, w, 4, bz); R(x - hw, by, w, 1, bzL); R(x - hw, by + 3, w, 1, bzD); for (let px = x - hw + 3; px < x + hw - 1; px += 6) R(px, by + 1, 1, 1, '#c4d2bc'); }
   R(x + hw - 9, y - Math.round(h * 0.34), 5, 6, bzD); R(x + hw - 8, y - Math.round(h * 0.34) + 1, 3, 4, oak); R(x + hw - 8, y - Math.round(h * 0.34) - 1, 3, 1, bzL);
-  if (look === 'last') for (const [dx, dy] of [[0, -5], [-6, 4], [6, 4]]) roomCarve(R, 'spiral', x + dx - 1, y - Math.round(h * 0.68) + dy, 3.5, '#e8c040', '#fff0a0');
 }
 // The stones the mound is heaped of, seen where it has been dug through: row on row of them as they were thrown, no
 // two of a size and none of them square, each as light as lum(x, y) says it is there (1: its own colour).
@@ -6775,40 +6776,229 @@ roomAdd('room_tomb_5', 'tomb', { indoor: true, doors: [[96, 150, 30], [300, 150,
 const TOMB_SHIELDS = [['#8a3024', '#d8d0bc', 0], ['#3f5a70', '#c8963c', 1], ['#1c1612', '#a4472e', 2], ['#d8d0bc', '#a4472e', 3], ['#4a6452', '#d8d0bc', 1], ['#a4472e', '#1c1612', 0], ['#c8963c', '#3f5a70', 3], ['#3f5a70', '#d8d0bc', 2]];
 // A shield hung on the wall by its strap: r from its middle to its rim, quartered (0), ringed (1), with a spiral on
 // it (2) or with rays (3), its boss of gold and gold nails round its rim.
-function roomShield(R, cx, cy, r, a, b, kind) {
+function roomShield(R, cx, cy, r, a, b, kind, faceOnly) {
   const gold = '#e8c040', goldD = '#b98a34';
-  R(cx - 1, cy - r - 8, 2, 3, '#2a2018'); for (let k = 0; k < 7; k++) { R(cx - 1 - k, cy - r - 6 + k, 1, 1, '#4a3422'); R(cx + k, cy - r - 6 + k, 1, 1, '#4a3422'); }
+  if (!faceOnly) {
+    R(cx - 1, cy - r - 8, 2, 3, '#2a2018'); for (let k = 0; k < 7; k++) { R(cx - 1 - k, cy - r - 6 + k, 1, 1, '#4a3422'); R(cx + k, cy - r - 6 + k, 1, 1, '#4a3422'); }
+  }
   landBlob(R, cx + 2, cy + 2, r, r, 'rgba(0,0,0,.4)'); landBlob(R, cx, cy, r, r, '#2a2018'); landBlob(R, cx, cy, r - 1, r - 1, a);
   if (kind === 0) for (let dy = 1; dy < r - 1; dy++) { const g = Math.round(Math.sqrt((r - 2) * (r - 2) - dy * dy)); R(cx, cy - dy, g, 1, b); R(cx - g, cy + dy - 1, g, 1, b); }
   else if (kind === 1) { landBlob(R, cx, cy, r - 5, r - 5, b); landBlob(R, cx, cy, r - 8, r - 8, a); }
   else if (kind === 2) roomCarve(R, 'spiral', cx - 1, cy - 1, 12, b);
   else for (let an = 0; an < 6.3; an += 0.524) for (let k = 6; k < r - 2; k++) R(Math.round(cx + Math.cos(an) * k), Math.round(cy + Math.sin(an) * k), 2, 2, b);
   landBlob(R, cx - Math.round(r * 0.3), cy - Math.round(r * 0.34), Math.round(r * 0.5), Math.round(r * 0.4), 'rgba(255,240,200,.1)');
+  if (faceOnly) return;      // the hall hangs each one by its own straps and fits its own rim and boss
   for (let an = 0.26; an < 6.3; an += 0.524) R(Math.round(cx + Math.cos(an) * (r - 2)), Math.round(cy + Math.sin(an) * (r - 2)), 1, 1, gold);
   landBlob(R, cx, cy, 5, 5, goldD); landBlob(R, cx - 1, cy - 1, 3, 3, gold); R(cx - 2, cy - 3, 2, 1, '#fff4c0');
 }
-// The hall of shields: taller than the rest, a shield on every stone of it with its boss of gold, the lamps that
-// have been kept alight before them these forty years, and the old man who keeps them; in the middle of it the
-// last door, with the sun cut in the stone over it.
-roomAdd('room_tomb_6', 'tomb', { indoor: true, doors: [[110, 150, 30], [296, 150, 76], [486, 150, 30]], slots: [[], [1], [0, 2], [0, 1, 2]], stand: [420, 176], fire: [130, 178], find: [180, 166] }, (E, Q) => {
-  const { R, T } = E, S = TOMB_STONE, P = TOMB_PAINT, lamps = [56, 150, 244, 348, 442, 536], shields = [23, 89, 155, 221, 373, 439, 505, 571];
-  landKept(E, 'tombhall', 0, 152, R => {
-    R(0, 0, 590, 152, '#0e0b09');
-    [-8, 58, 124, 190, 342, 408, 474, 540].forEach((x, i) => { roomUpright(R, x, 62, 130 + ((i * 5) % 4), (i % 3) - 1, i, i % 2 ? S[1] : S[2], 1161, 152); roomCarve(R, 'saw', x + 7, 100, 8, P.red, '#7a3a26'); });
-    R(253, 18, 87, 46, S[2]); R(253, 18, 87, 2, S[0]); R(253, 18, 2, 46, S[0]); R(336, 18, 4, 46, S[3]); roomCarve(R, 'sun', 296, 40, 10, P.ochre);      // the stone over the last door, and the sun cut in it
-    for (let x = 0; x < 590; x += 5) R(x, 140 + Math.floor(wildHash(x, 1, 1163) * 4), 5, 12, 'rgba(14,10,8,.3)');
-    roomTombGate(R, Q.D, 1, 'last');
-    roomCourse(R, 0, 590, 6, 14, 0, 1162);
-    shields.forEach((sx, i) => { roomCarve(R, i % 2 ? 'rings' : 'spiral', sx, 36, 6, i % 2 ? P.ochre : P.red); roomShield(R, sx, 70, 16, ...TOMB_SHIELDS[i]); });
-    for (const lx of lamps) { R(lx - 4, 124, 8, 26, S[1]); R(lx - 4, 124, 2, 26, S[0]); R(lx + 2, 124, 2, 26, S[3]); R(lx - 6, 146, 12, 4, S[2]); R(lx - 6, 146, 12, 1, S[0]); R(lx - 6, 120, 12, 4, '#8a5a3a'); R(lx - 6, 120, 12, 1, '#a4703f'); R(lx + 3, 121, 3, 3, '#6a4028'); R(lx - 7, 150, 14, 1, 'rgba(0,0,0,.4)'); }      // the lamps, each on its stone
-    roomJar(R, 200, 150, 0, 1, '#7a4a30'); R(210, 143, 12, 2, '#6a4a2a'); R(211, 145, 2, 5, '#4a3422'); R(219, 145, 2, 5, '#4a3422'); R(212, 140, 7, 3, '#a09282');      // his oil, and the stool he does not sit on
+// Eight shields hang between the roof and the lamps. The two rows leave the high stone of the door clear.
+const TOMB_HANG = [26, 89, 155, 220, 372, 437, 503, 566];
+const TOMB_LAMPS = [56, 150, 244, 348, 442, 536];
+// The thin gold is beaten out over a dome. If it has been cut away the grip shows through the hole,
+// with the heads torn off the four nails and a little raw wood on the cut.
+function tombHallBoss(R, x, y, stripped) {
+  const dark = '#27180f', gold = '#e6a333', gleam = '#fff3ae';
+  const disc = (dx, dy, r, c) => landBlob(R, x + dx, y + dy, r, r, c);
+  disc(1, 2, 11, 'rgba(10,6,3,.44)'); disc(0, 0, 11, dark);
+  if (stripped) {
+    disc(0, 0, 10, '#795238'); disc(0, 0, 8, '#b18250');
+    for (let i = -2; i <= 2; i++) R(x + i * 3, y - 6, 1, 13, '#634022');
+    disc(0, 0, 7, '#392618'); disc(0, 1, 6, '#120e0b');
+    R(x - 6, y, 12, 2, '#4b3627'); R(x - 6, y, 12, 1, '#95633c');
+    R(x - 8, y - 5, 3, 1, '#d4a66a'); R(x + 3, y + 6, 4, 1, '#d4a66a');
+    R(x + 6, y + 7, 4, 2, '#52311d'); R(x + 9, y + 9, 3, 1, '#bea074');
+  } else {
+    disc(0, 0, 10, '#94551b'); disc(0, -1, 9, gold); disc(0, 0, 8, '#553011');
+    disc(0, 0, 7, '#ac5816'); disc(-1, -1, 6, '#ea9922'); disc(-2, -2, 5, '#ffc64b');
+    disc(-3, -3, 3, '#ffe385'); R(x - 4, y - 5, 4, 2, gleam);
+    R(x - 2, y + 5, 5, 1, '#ffbc40'); R(x + 4, y + 3, 1, 2, gold);
+    R(x - 4, y - 9, 8, 1, '#ffe482'); R(x - 3, y + 9, 6, 1, '#ce8022');
+  }
+  for (const [dx, dy] of [[-9, 0], [9, 0], [0, -9], [0, 9]]) {
+    R(x + dx - 1, y + dy - 1, 3, 3, dark);
+    R(x + dx - 1, y + dy - 1, 2, 2, stripped ? '#433329' : gleam);
+  }
+}
+// The rims are bound with hide and studded with bronze. Light catches the upper edge of each nail.
+function tombHallShield(R, x, i, stripped) {
+  const y = 68, r = 23, [a, b, kind] = TOMB_SHIELDS[i];
+  const edge = (dx, dy, w, h, c) => R(x + dx, y + dy, w, h, c);
+  R(x - 3, 32, 6, 7, '#30221a'); R(x - 2, 32, 4, 2, '#bb8955');
+  for (let j = 0; j < 12; j++) for (const d of [-1, 1]) {
+    R(x + j * d - 1, 37 + j, 3, 2, '#362319'); R(x + j * d, 37 + j, 1, 2, '#ae7042');
+  }
+  landBlob(R, x + 2, y + 3, r + 2, r + 2, 'rgba(15,10,8,.5)');
+  roomShield(R, x, y, r, a, b, kind, true);
+  // A second turn of the spiral, or little ticks between the rays, on the broad faces of the hall.
+  if (kind === 2) {
+    for (let j = 0; j < 70; j++) {
+      const t = j * 0.13, radius = 10 + j / 9;
+      edge(Math.round(Math.cos(t) * radius) - 1, Math.round(Math.sin(t) * radius) - 1, 3, 3, b);
+    }
+  }
+  for (let j = 0; j < 16; j++) {
+    const t = j * Math.PI / 8, u = Math.cos(t), v = Math.sin(t);
+    const at = (radius, c) => edge(Math.round(u * radius) - 1, Math.round(v * radius) - 1, 2, 2, c);
+    if (kind < 2 && j % 2) {
+      at(13, '#321f17'); at(15, '#e5b363'); at(17, '#321f17');
+    }
+    if (kind === 3 && j % 4 === 2) at(16, '#ffdc99');
+  }
+  for (let j = -r; j <= r; j++) {
+    const width = n => Math.round(Math.sqrt(Math.max(0, n * n - j * j)));
+    const out = width(r), mid = width(r - 1), inner = width(r - 3);
+    if (out > inner) {
+      edge(-out, j, out - inner, 1, '#392219'); edge(inner, j, out - inner, 1, '#281812');
+    }
+    if (mid > inner) {
+      edge(-mid, j, mid - inner, 1, j < 8 ? '#b57738' : '#835024');
+      edge(inner, j, mid - inner, 1, j < -10 ? '#af6f35' : '#603819');
+    }
+    if (j > 5 && inner > 2) edge(-inner, j, inner * 2, 1, 'rgba(30,12,7,.15)');
+  }
+  for (let j = 0; j < 16; j++) {
+    const u = Math.round(Math.cos(j * Math.PI / 8) * 21), v = Math.round(Math.sin(j * Math.PI / 8) * 21);
+    edge(u - 1, v - 1, 3, 3, '#3b2115'); edge(u - 1, v - 1, 2, 2, '#daa154'); edge(u - 1, v - 1, 1, 1, '#ffe3a0');
+  }
+  tombHallBoss(R, x, y, stripped);
+}
+// The last door has the sun cut into a great dark slab. Its rays spread out over the two uprights.
+function tombHallSun(R, x, y) {
+  const ink = '#241a15', red = '#a44126', gold = '#e4a634', pale = '#ffe193';
+  const B = (dx, dy, w, h, c) => R(x + dx, y + dy, w, h, c);
+  for (const d of [-1, 1]) {
+    for (let k = 0; k < 6; k++) {
+      const u = 16 + k * 4, v = -8 - Math.floor(k * 1.3), h = 19 - k;
+      B(d * u - 2, v, 5, h, ink); B(d * u - 1, v + 1, 3, h - 3, k % 2 ? red : '#ba6421');
+      B(d * u - 1, v + 1, 3, 2, pale); B(d * u - 1, v + 4, 1, h - 7, gold);
+    }
+  }
+  landBlob(R, x, y, 17, 17, ink);
+  for (let j = 0; j < 16; j++) {
+    const ang = Math.PI * j / 8;
+    for (let k = 12; k < (j % 2 ? 17 : 20); k++) {
+      const u = Math.round(Math.cos(ang) * k), v = Math.round(Math.sin(ang) * k);
+      B(u - 1, v - 1, 3, 3, j % 2 ? red : gold); B(u, v - 1, 1, 2, j % 2 ? gold : pale);
+    }
+  }
+  landBlob(R, x, y, 13, 13, ink); landBlob(R, x, y, 12, 12, '#ab601f');
+  landBlob(R, x, y - 1, 11, 11, gold); landBlob(R, x, y, 9, 9, '#782b1e');
+  landBlob(R, x, y, 7, 7, red); landBlob(R, x, y, 5, 5, gold); landBlob(R, x - 1, y - 1, 3, 3, pale);
+  B(-6, -10, 10, 1, pale); B(-9, -8, 3, 1, pale); B(-3, 10, 6, 1, '#f7bd42');
+}
+function tombHallDoor(R, D) {
+  const [x, foot, mh] = D.doors[1], [w, h] = roomWaySize('tomb', 'last', mh);
+  const top = foot - h, half = w >> 1, S = TOMB_STONE, dark = '#261912', gold = '#e9b556';
+  R(x - 44, 7, 88, 145, dark); R(x - 42, 7, 84, top - 21, S[2]); R(x - 40, 9, 80, top - 26, '#3b3430');
+  R(x - 39, 10, 78, 2, '#85633e'); R(x - 39, top - 20, 78, 2, '#7f4a2a');
+  for (let i = 0; i < 45; i++) R(x - 38 + Math.floor(wildHash(i, 1, 1164) * 74), 13 + Math.floor(wildHash(i, 2, 1164) * 41), 1 + i % 4, 1, i % 2 ? '#51483f' : '#2d2420');
+  tombHallSun(R, x, 34);
+  roomTombGate(R, D, 1, 'last');
+  // The three spirals beaten into a round plate repeat the seal of the outer door.
+  const mid = foot - Math.round(h * 0.68);
+  landBlob(R, x, mid, 14, 14, dark); landBlob(R, x, mid, 13, 13, '#b07831');
+  landBlob(R, x, mid, 12, 12, '#354a46'); landBlob(R, x, mid, 10, 10, '#203330');
+  for (const [dx, dy] of [[0, -5], [-6, 4], [6, 4]]) {
+    roomCarve(R, 'spiral', x + dx - 1, mid + dy, 3.5, gold, '#fff1af');
+    R(x + dx - 1, mid + dy, 2, 2, '#f5c45c');
+  }
+  for (const d of [-1, 1]) {
+    const a = x + d * (half + 7);
+    R(a - 5, top, 10, h - 4, '#49372b'); R(a - 4, top, 8, h - 5, '#6c3424');
+    for (let j = 0; j < 6; j++) {
+      const y = top + 6 + j * 11;
+      roomCarve(R, 'lozenge', a, y, 1, '#cd9658'); R(a - 1, y - 1, 2, 2, '#533323');
+    }
+    R(a - 9, top - 5, 18, 6, S[4]); R(a - 9, top - 5, 17, 3, S[0]);
+    R(a - 9, foot - 6, 18, 6, S[3]); R(a - 9, foot - 6, 16, 2, S[0]);
+    R(a - 8, top - 13, 16, 7, '#58331e'); R(a - 7, top - 12, 14, 1, gold);
+    for (let j = -1; j <= 1; j++) R(a + 5 * j - 1, top - 10, 3, 3, '#c19052');
+    for (const y of [top + 9, foot - 11]) {
+      const u = x + d * (half - 5);
+      R(u - 4, y - 4, 9, 8, '#283d37'); R(u - 4, y - 4, 9, 1, '#93ac92');
+      R(u - 2, y - 2, 4, 4, dark); R(u - 1, y - 2, 2, 3, gold);
+    }
+  }
+  // The bronze ring to draw the oak inwards.
+  landBlob(R, x + 13, foot - 24, 5, 6, dark); landBlob(R, x + 13, foot - 25, 4, 5, '#b88237');
+  landBlob(R, x + 13, foot - 25, 2, 3, '#30261e'); R(x + 11, foot - 30, 4, 2, gold);
+}
+// The six lamps stand in shallow bronze bowls on the same stones the keeper has tended for forty years.
+function tombHallLamp(R, x) {
+  const S = TOMB_STONE, dark = '#33261c';
+  for (let j = 0; j < 23; j++) {
+    const u = Math.round(Math.sin(j * 0.31 + x) * 2);
+    R(x - 3 + u, 112 - j, 7 - Math.floor(j / 4), 1, 'rgba(18,10,6,.25)');
+  }
+  R(x - 6, 125, 13, 25, S[4]); R(x - 5, 126, 9, 22, S[2]); R(x - 5, 127, 2, 20, S[0]);
+  R(x - 2, 130, 2, 13, S[3]); R(x + 2, 130, 1, 13, S[3]);
+  for (const y of [124, 145]) {
+    R(x - 9, y, 18, 5, S[4]); R(x - 8, y, 14, 4, S[2]);
+    R(x - 9, y, 17, 1, y === 124 ? '#d2a06b' : S[0]); R(x - 7, y + 2, 12, 1, S[3]);
+  }
+  R(x - 10, 119, 20, 3, dark); R(x - 8, 121, 16, 3, dark);
+  R(x - 8, 119, 16, 2, '#bc703a'); R(x - 6, 121, 12, 2, '#915128');
+  R(x - 7, 119, 14, 1, '#ffd67c'); R(x - 3, 121, 6, 1, '#ffc167');
+  R(x - 1, 117, 2, 3, dark); R(x - 10, 150, 21, 1, 'rgba(0,0,0,.4)');
+}
+function tombHallWall(R, D, stripped) {
+  const S = TOMB_STONE, P = TOMB_PAINT;
+  R(0, 0, 590, 152, '#100d0b');
+  TOMB_HANG.forEach((x, i) => {
+    const left = x - 31;
+    roomUpright(R, left, 62, 132 + i % 3, i % 3 - 1, i, i % 2 ? S[1] : S[2], 1161, 152);
+    // The shields hang on strips of faded wool. The marks above the pegs were cut in the bare stone.
+    R(x - 19, 39, 38, 64, '#2c211c'); R(x - 17, 40, 34, 62, i % 2 ? '#593127' : '#323e42');
+    for (const d of [-1, 1]) {
+      R(x + d * 15, 40, 1, 61, '#b77b47'); R(x + d * 12, 40, 1, 61, '#885333');
+    }
+    for (let j = -16; j <= 16; j += 4) R(x + j, 102, 2, 3 + j * j % 5, '#a98154');
+    roomCarve(R, 'lozenge', x - 10, 97, 3, P.ochre);
+    for (const d of [-1, 1]) roomCarve(R, i % 2 ? 'rings' : 'spiral', x + d * 16, 29, 6, i % 2 ? '#b69256' : '#954932');
+    roomCarve(R, 'saw', left + 7, 127, 8, '#783f2b', '#a66441');
+    tombHallShield(R, x, i, stripped);
   });
-  for (const lx of lamps) E.lamp(lx, 118, 150);
-  roomGlint(R, T, shields.map(sx => [sx - 1, 69]).concat([[295, 95], [289, 104], [301, 104]]));
+  roomCourse(R, 0, 590, 4, 15, 0, 1162);
+  for (let x = 0; x < 590; x += 5) {
+    R(x, 140 + Math.floor(wildHash(x, 1, 1163) * 4), 5, 12, 'rgba(14,10,8,.3)');
+    R(x, 19, 5, 3 + Math.floor(wildHash(x, 2, 1163) * 3), 'rgba(12,8,5,.22)');
+  }
+  for (let x = 18; x < 590; x += 33) {
+    roomCarve(R, 'lozenge', x, 11, 1, '#916941'); R(x + 8, 11, 15, 1, '#714d33');
+  }
+  tombHallDoor(R, D);
+  for (const x of TOMB_LAMPS) tombHallLamp(R, x);
+  // A stoppered jar of oil, his trimming knife and a rag on the stool.
+  roomJar(R, 199, 150, 0, 1, '#935536'); R(197, 119, 4, 2, '#482b1a'); R(193, 134, 12, 2, '#d49351');
+  R(209, 140, 15, 4, '#382417'); R(209, 140, 14, 2, '#97633c');
+  for (const x of [210, 220]) { R(x, 144, 3, 6, '#3f291e'); R(x, 144, 1, 5, '#8e6039'); }
+  R(214, 137, 7, 3, '#b0a284'); R(218, 139, 3, 5, '#9e8966');
+  R(207, 138, 9, 1, '#daccaa'); R(206, 138, 4, 2, '#663d25');
+}
+// The keeper goes on trimming the wick. The sun and the gold catch the light in turn.
+roomAdd('room_tomb_6', 'tomb', { indoor: true, doors: [[110, 150, 30], [296, 150, 76], [486, 150, 30]], slots: [[], [1], [0, 2], [0, 1, 2]], stand: [420, 176], fire: [130, 178], find: [180, 166] }, (E, Q) => {
+  const { R, T } = E, stripped = !!Q.V.stripped;
+  landKept(E, 'tombhall|' + stripped, 0, 152, R => tombHallWall(R, Q.D, stripped));
+  for (const x of TOMB_LAMPS) E.lamp(x, 118, 150);
+  if (!stripped) roomGlint(R, T, TOMB_HANG.map(x => [x - 3, 63]));
+  roomGlint(R, T + 0.7, [[295, 33], [290, 24], [284, 22], [295, 95], [289, 104], [301, 104]]);
   E.floor(150, '#5f574b', '#473f35', 'flags');
   Q.ways();
-  E.bare(() => { for (const lx of lamps) R(lx - 6, 154, 11, 2, 'rgba(20,14,8,.25)'); });      // (oil, where forty years of it have dripped)
-  if (Q.V.kind === 'barrow') Q.people.push([157, () => { R(228, 131, 1, 26, '#6a4a2a'); E.P(234, 157, 1, { tunic: '#8a8474', hair: '#dcd8cc', skin: '#c8a888', hand: [7, -33], held: { to: [10, -37], c: '#3a2c20' } }); }]);      // the old man who keeps them, his stick in one hand and the other at the wick of the next: he has not stopped for you
+  E.bare(() => {
+    for (const x of TOMB_LAMPS) {
+      R(x - 7, 153, 15, 3, 'rgba(20,14,8,.25)'); R(x - 5, 154, 9, 1, 'rgba(250,173,76,.26)');
+      for (let j = 0; j < 4; j++) {
+        const dx = Math.floor(wildHash(j, x, 1165) * 16);
+        R(x - 9 + dx, 157 + j * 2, 2 + j, 1, 'rgba(27,14,7,.32)');
+      }
+    }
+  });
+  if (Q.V.kind === 'barrow') Q.people.push([157, () => {
+    const lift = Math.round(Math.sin(T * 2.1));
+    R(228, 131, 1, 26, '#6a4a2a');
+    E.P(234, 157, 1, { staff: 1, tunic: '#8a8474', hair: '#dcd8cc', skin: '#c8a888', far: [-6, -24],
+      hand: [7, -33 + lift], held: { to: [10, -37], c: '#3a2c20' } });
+  }]);
 });
 // The chamber of the hill-king: great slabs set on end and leaning in to a roof of slabs, each laid further in than
 // the one under it; the dead man on his bier with his gold on him, and about him what was put in for him to take.
