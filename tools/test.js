@@ -22360,6 +22360,37 @@ test('The leader’s tent: a gust lifts the forked pennon from the tips while th
   assert(Math.min(...still[530]) - Math.min(...flying[530]) >= 9);
 }));
 
+test('One-Eye’s hall: two high windows and two oil lamps light the room, and only the long hearth bars the floor', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'), key = 'room_hold', D = ROOMS[key];
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  for (const [u, weather] of [[0.36, 'clear'], [0.84, 'rain'], [0.38, 'snow']]) {
+    yardForce = { u, weather };
+    drawPlace(cv, u * 10, key);
+    const { lamps, fires, shafts } = placeLit[key];
+    assert(placeSolid[key].length === 1 && placeSolid[key][0].slice(0, 4).join() === '232,164,352,174');
+    assert(fires.length === 1 && fires[0].join() === '292,156,44');
+    assert(lamps.length === 2 && lamps[0][0] < fires[0][0] && lamps[1][0] > fires[0][0]);
+    assert(shafts.length === 2 && shafts.every(([a, b, c, d]) => a[1] === b[1] && a[1] < D.walk.top && c[1] === d[1] && c[1] > D.walk.top && c[1] < D.walk.foot));
+  }
+}));
+
+test('One-Eye’s hall: the smoke from the five fires rises and thins while the logs stay in place', () => drawingGame()(function () {
+  const hearth = T => {
+    const c = { globalAlpha: 0.8 }, flames = [], smoke = [];
+    hallHearth({ T, ctx: () => c, fire() {}, flame: (x, y, h) => flames.push([x, y, h]), R(x, y) {
+      if (c.globalAlpha < 0.8) smoke.push([y, c.globalAlpha]);
+    } });
+    assert(c.globalAlpha === 0.8 && smoke.length && flames.length === 5);
+    assert(flames.every(([x, y]) => x > 232 && x < 352 && y >= 164 && y < 174));
+    return { flames, smoke };
+  };
+  const a = hearth(0.1), b = hearth(0.3);
+  assert(a.flames.join() === b.flames.join());
+  assert(b.smoke[0][0] < a.smoke[0][0] && b.smoke[0][1] < a.smoke[0][1]);
+  assert(b.smoke.some(([y]) => y < 32));
+}));
+
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
 // every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
 // opening it has.
