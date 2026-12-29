@@ -16644,6 +16644,60 @@ test("The hunters' lodge: buying game takes only the roe, the hunter brings it t
   } finally { scene.draw = draw; landSites = sites; yardForce = force; prov.scene = before; }
 }));
 
+test('The silver mine: two men turn the drum together and bring up water and ore by turns', () => drawingGame()(function () {
+  const half = Math.PI / 0.56, low = mineLift(0), wet = mineLift(half), dry = mineLift(3 * half);
+  assert(low.y === 156 && wet.y === 136 && dry.y === wet.y && wet.water && !dry.water);
+  for (let t = 0; t < 4 * half; t += 0.1) {
+    const lift = mineLift(t), men = [], grips = [], hands = [];
+    const E = { T: t, bare: fn => fn(), stands() {}, shut() {},
+      R(x, y, w, h, c) { if (c === '#896337') grips.push(y + 1); },
+      P(x, y, d, o) { hands.push(y + o.hand[1]); } };
+    mineWindlass(E, lift, false); mineHands(E, men, {}, lift, false);
+    for (const [, paint] of men) paint();
+    assert(hands.length === 2 && hands.join() === grips.join(), 'the hands stay on the cranks at ' + t);
+    assert(lift.y + Math.round(3.5 * lift.angle) === low.y, 'the rope ends at the bucket');
+  }
+  const carried = u => {
+    let full = false, chips = 0;
+    const people = [], E = { T: u / 0.035, air: fn => fn(), R() { chips++; },
+      P(x, y, d, o) { o.on((x, y, w, h, c) => { if (c === '#857a6d') full = true; }, () => {}); } };
+    mineCarriers(E, people, {}); people[0][1]();
+    return [full, chips > 0].join();
+  };
+  assert(carried(0.3) === 'true,false' && carried(0.49) === 'false,true' && carried(0.56) === 'false,false');
+}));
+
+test('The silver mine: the lamp, the way past the shafts and what became of Draco', () => drawingGame()(function () {
+  newGame(); const M = wildMap(), name = MINE.name, land = LAND_SCENES[name], scene = PLACE_SCENES.land_mine;
+  M.used = {}; G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  const draw = scene.draw, sites = landSites, force = yardForce, before = prov.scene;
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  try {
+    landSites = () => [{ kind: 'tale' }]; prov.scene = null;
+    const spot = land.spots(land.facts()).find(s => s.id === 'tale');
+    assert(spot.mark[1] + 8 < 129 && spot.at.join() === '412,176', 'the mark stays above Bassus');
+    landSites = () => [];
+    for (const end of ['', 'chained', 'sailed', 'sworn']) for (const u of [0.36, 0.85]) {
+      M.tales = { runaway: { step: 2, end, done: !!end } }; yardForce = { u, weather: 'clear' };
+      let flame = false, chain = false, seal = false, line = false;
+      scene.draw = E => draw({ ...E, R(x, y, w, h, c) {
+        if (x === 444 && y === 147 && c === '#922d20') seal = true;
+        if (x === 441 && y === 143 && c === '#342018') line = true;
+        E.R(x, y, w, h, c);
+      }, P(x, y, d, o) {
+        if (x === 140 && y === 164) o.on(() => {}, (x, y, w, h, c) => { if (c === '#c2cdd3') chain = true; });
+        E.P(x, y, d, o);
+      }, flame(x, y, h) { if (x === 257 && y === 130) flame = true; E.flame(x, y, h); } });
+      drawPlace(cv, 101, land.key);
+      assert(flame && chain === (end === 'chained') && seal === (end === 'sworn') && line === (end === 'sailed'), end + ' at ' + u);
+      const blocks = placeSolid[land.key].map(b => b.slice(0, 4).join());
+      assert(blocks.includes('176,150,342,161') && blocks.includes('150,160,188,168') && blocks.includes('309,148,415,162'));
+    }
+    assert(!land.walk.rest(land.facts())); M.used[name] = G.day;
+    assert(land.walk.rest(land.facts()) === MINE_WATCH && MINE_WATCH.length === 8);
+  } finally { scene.draw = draw; landSites = sites; yardForce = force; prov.scene = before; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
