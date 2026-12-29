@@ -15897,6 +15897,83 @@ test('The bog oak: the ring, the open peat, the milk and the wooden horse follow
   } finally { prov.scene = null; scene.draw = draw; landSites = sites; yardForce = force; }
 }));
 
+test('The broken aqueduct: both arches are open between their piers, with a key and a ring of bricks over each', () => drawingGame()(function () {
+  for (const sun of [-1, 1]) {
+    const dots = new Map();
+    aquaChannel((x, y, w, h, c) => {
+      for (let i = x; i < x + w; i++) for (let j = y; j < y + h; j++) dots.set(590 * j + i, c);
+    }, 0, sun, 0);
+    for (const x of [206, 290]) {
+      const at = (dx, y) => dots.get(y * 590 + x + dx);
+      assert(at(0, 36) && !at(0, 41));
+      for (const d of [-1, 1]) {
+        assert(at(d * 27, 50) && !at(d * 18, 50));
+        assert(at(d * 29, 61) && !at(d * 25, 61));
+      }
+    }
+  }
+}));
+
+test('The broken aqueduct: the water reaches the pool without a break and the spray moves above it', () => drawingGame()(function () {
+  const splashes = new Set();
+  for (let n = 0; n < 60; n++) {
+    const water = [], rows = new Set(), spray = [];
+    let falling = false, shut;
+    aquaLeak({ T: n / 30, stands(y) { falling = y === 160; }, shut(...box) { shut = box; }, bare(f) { f(); },
+      water(x, y, w, h, o) { water.push([x, y, w, h, !!o.round]); },
+      R(x, y, w, h) {
+        if (falling) for (let j = y; j < y + h; j++) rows.add(j);
+        if (water.length === 2 && y < 157) spray.push([x, y]);
+      }
+    });
+    assert(water.join() === '140,10,207,4,false,333,157,80,12,true');
+    assert(shut.join() === '340,159,407,166' && spray.length);
+    for (let y = 10; y < 160; y++) assert(rows.has(y), 'dry at row ' + y);
+    splashes.add(spray.join());
+  }
+  assert(splashes.size > 30);
+}));
+
+test('The broken aqueduct: Strabo marks out repairs on a good guess but the masons come only for the true reading', () => drawingGame()(function () {
+  newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  const name = AQUEDUCT.name, M = wildMap(), sites = landSites, force = yardForce, scene = PLACE_SCENES.land_aqueduct, draw = scene.draw;
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  try {
+    landSites = () => [];
+    for (const end of ['', 'shared', 'guessed', 'found']) {
+      M.tales = { surveyor: { step: 1, done: end ? G.day : 0, end } }; M.used = {};
+      const found = end === 'found', pegged = found || end === 'guessed';
+      prov.scene = { name, t0: 0, told: null, look: '', hover: null };
+      const visit = (T, night) => {
+        let pegs = 0, scaffold = 0, masons = 0, lamp = 0;
+        const marks = new Set();
+        scene.draw = E => draw({ ...E,
+          P(x, y, d, o) {
+            if (o.item === 'hammer') masons++;
+            E.P(x, y, d, o);
+          },
+          R(x, y, w, h, c) {
+            if (c === '#a63824') marks.add(y);
+            if (y === 156 && w === 2 && h === 12) pegs++;
+            if (x === 389 && w === 53 && h === 5) scaffold++;
+            E.R(x, y, w, h, c);
+          },
+          glow(x, y, r) { if (y === 151 && r === 11) lamp++; E.glow(x, y, r); }
+        });
+        yardForce = { u: night ? 0.85 : 0.35, weather: 'clear' };
+        drawPlace(cv, T, 'land_aqueduct');
+        assert(pegs === (pegged ? 9 : 0) && !!marks.size === pegged, end + ' survey');
+        assert(scaffold === (found ? 2 : 0) && masons === (found && !night ? 2 : 0), end + ' masons');
+        assert(lamp === (night ? 1 : 0), end + ' light');
+      };
+      visit(3, false); visit(4, true);
+      assert(landUseState(name).u.fx.rest === (found ? 12 : 6));
+      M.used[name] = G.day; visit(8, false);
+      assert(LAND_SCENES[name].walk.rest(aquaFacts()) === (found ? AQUA_FIRE : AQUA_FILL));
+    }
+  } finally { prov.scene = null; scene.draw = draw; landSites = sites; yardForce = force; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
