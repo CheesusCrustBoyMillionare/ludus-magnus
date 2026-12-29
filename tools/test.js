@@ -22284,6 +22284,46 @@ test('Lean-tos: a crow hops from the grain to the basket and back, and both bird
   assert(!birds(2.25, 0.85).length && !birds(4, 0.5).length);
 }));
 
+test('Wagon park: the lamp swings from the covered wagon at night, clear of the ways and the floor', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'), key = 'room_camp_2', D = ROOMS[key], lights = [];
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  for (const [T, u, weather] of [[0.6, 0.39, 'clear'], [1.8, 0.36, 'snow'], [0.6, 0.84, 'clear'], [1.8, 0.84, 'clear']]) {
+    yardForce = { u, weather };
+    drawPlace(cv, T, key);
+    const lamps = placeLit[key].lamps;
+    assert(!placeSolid[key].length && lamps.length === (u < 0.5 ? 0 : 1));
+    for (const [x, y, foot] of lamps) {
+      assert(x >= 223 && x <= 233 && y === 108 && y < foot && foot < D.walk.top);
+      for (const [door] of D.doors) assert(Math.abs(door - x) > 32);
+      lights.push(x);
+    }
+  }
+  assert(lights[0] > lights[1]);
+}));
+
+test('Wagon park: the wagon wheels and the spare have eight open spokes and catch snow along the top', () => drawingGame()(function () {
+  for (const r of [12, 14]) {
+    const wheel = snow => {
+      const dots = new Map();
+      campWheel((x, y, w, h, col) => {
+        for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) dots.set((y + j) * 64 + x + i, col);
+      }, 0, 0, r, false, snow);
+      return dots;
+    };
+    const bare = wheel(false), white = wheel(true);
+    assert(bare.has(0) && bare.get(-r * 64) !== white.get(-r * 64));
+    for (const d of [-1, 1]) {
+      assert(bare.has(d * 7) && bare.has(d * 7 * 64) && bare.has(d * r));
+      for (const e of [-1, 1]) {
+        assert(bare.has(d * 5 * 64 + e * 5));
+        assert(!bare.has(d * 3 * 64 + e * 7) && !bare.has(d * 7 * 64 + e * 3));
+      }
+    }
+    for (const [p, col] of bare) if (p >= 0) assert(white.get(p) === col);
+  }
+}));
+
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
 // every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
 // opening it has.
