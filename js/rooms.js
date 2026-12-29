@@ -5008,27 +5008,172 @@ function roomTombWay(E, look, x, y, w, h, D) {
   R(x + hw - 8, y - h, 8, h, '#3a2c20'); R(x + hw - 8, y - h, 2, h, '#4c3a2a'); R(x + hw - 2, y - h, 2, h, '#261c14');
   for (const f of [0.14, 0.5, 0.86]) { const by = y - Math.round(h * f) - 2; R(x + hw - 8, by, 8, 4, '#5f7a6c'); R(x + hw - 8, by, 8, 1, '#86a392'); }
 }
-// The tomb from outside: a mound of turf as big as a temple, a kerb of great stones round its foot, its door between
-// two of them under a third and stopped with a slab, a wall of pale stones either side of the door, stones standing
-// before it, and the ways round it: between the stones on one side, and down into the hollow behind it on the other.
+// The king's hill from the road. The downs fall away on either side of it. The track can be seen again
+// on the next rise, between the thorn hedges.
+function tombDowns(E, R) {
+  roomDowns(E, R, 101, 1060);
+  for (const d of [-1, 1]) for (let i = 0; i < 128; i += 2) {
+    const x = d < 0 ? i : 588 - i, y = Math.round(112 + 8 * Math.sin(i / 42 + d) - 4 * roomWave(i, 0, 14, 1, 1088));
+    R(x, y, 2, 147 - y, landWhite(E, '#788561')); R(x, y, 2, 1, landWhite(E, '#a7a872'));
+    if (i % 38 < 30) {
+      const h = 2 + Math.round(wildHash(x, 2, 1082) * 4);
+      R(x, y - h, 2, h, '#56634e'); R(x, y - h, 2, 2, landWhite(E, '#848966'));
+    }
+    const near = Math.round(128 - 6 * Math.cos(i / 27 + d));
+    R(x, near, 2, 147 - near, landWhite(E, '#545f38'));
+    R(x, near, 2, 3, landWhite(E, '#87904a'));
+  }
+  for (let y = 102; y < 127; y++) {
+    const x = Math.round(48 + 21 * Math.sin(y * 0.34)), w = 3 + ((y - 102) >> 2);
+    R(x, y, w, 1, landWhite(E, '#b3a580'));
+  }
+}
+// The wind off the ridge has turned the thorn back on itself. Strips of dyed wool are tied to its lowest branch.
+function tombThorn(E, R, sun) {
+  const wood = '#533927', bark = '#302920', lit = landWhite(E, '#987752');
+  landBlob(R, 162 + sun * 12, 77, 31, 4, landWhite(E, '#435128'));
+  for (const [x, y, a, b, w, r] of [[165, 78, 159, 66, 7, 5], [160, 66, 165, 56, 5, 4], [164, 57, 151, 49, 4, 3], [151, 37, 165, 36, 1, 1], [151, 49, 151, 37, 1, 1],
+    [151, 49, 131, 47, 3, 1], [160, 63, 145, 57, 4, 2], [145, 57, 125, 56, 2, 1], [144, 57, 130, 49, 2, 1],
+    [164, 57, 168, 44, 3, 2], [168, 44, 151, 37, 2, 1], [166, 51, 182, 45, 2, 1], [168, 45, 171, 35, 2, 1],
+    [151, 49, 148, 41, 2, 1], [161, 70, 172, 61, 3, 1], [172, 61, 173, 55, 1, 1], [171, 62, 181, 60, 1, 1],
+    [165, 75, 152, 78, 4, 1], [166, 75, 175, 77, 4, 1]]) landLimb(R, x, y, a, b, w, r, wood, bark, lit);
+  const leaf = E.season === 2 ? ['#533723', '#8f5029', '#cd8234'] : ['#293921', '#47602b', '#81923a'];
+  for (const [x, y, w] of [[129, 49, 18], [151, 42, 25], [172, 46, 17], [164, 36, 16], [130, 55, 13], [179, 59, 9]]) {
+    if (E.season !== 3) landBush(R, x, y + 2, w * 2, 11, leaf, sun, E.season === 0 ? '#ffebd4' : '#b43a25', 1070 + x);
+    else for (let i = 0; i < 6; i++) {
+      const a = x - 8 + i * 3, b = y + 1 - Math.round(wildHash(x, i, 1072) * 6);
+      landLimb(R, x, y, a, b, 1, 1, bark); R(a, b - 2, 1, 2, wood);
+      if (E.snow > 0.3) R(a - 1, b, 3, 1, '#dce5e9');
+    }
+  }
+}
+function tombWool(E) {
+  const { R, T } = E, wind = 0.45 + (E.wx.gust || 0);
+  for (const [x, y, n, col, light] of [[139, 57, 13, '#9d3022', '#ed7944'], [146, 58, 9, '#ba812a', '#ffda80'], [150, 60, 12, '#75251f', '#d6522c']]) {
+    R(x - 1, y - 2, 3, 3, col); R(x, y - 2, 1, 2, light);
+    for (let j = 1; j < n; j++) {
+      const wave = Math.sin(T * 3.4 + x - j * 0.44), a = x - Math.round(j * wind * (0.5 + 0.23 * wave));
+      R(a, y + j, 2, 1, col); R(a + (wave > 0 ? 1 : 0), y + j, 1, 1, light);
+    }
+  }
+}
+// From here the stone on the summit and the horses of the lintel can still be picked out, as on the approach.
+// The wall rises to meet the slit that takes the midwinter sun. The door itself is stopped with the three spirals.
+function tombFront(E, R, sun) {
+  tombDowns(E, R);
+  const turf = roomDome(E, R, 310, 36, 147, 232, 1061), { season, snow } = E;
+  const bank = landWhite(E, '#424a2d'), moss = landWhite(E, '#7b8435'), gold = landWhite(E, '#b1aa54');
+  for (let i = 0; i < 145; i++) {
+    const y = 42 + Math.floor(wildHash(i, 1, 1059) * 99), w = Math.round(215 * Math.sqrt(1 - ((147 - y) / 111) ** 2));
+    const x = 310 + Math.round((2 * wildHash(i, 2, 1059) - 1) * w), lit = (x - 310) * sun < 0;
+    const dark = turf[lit ? 2 : 4], light = turf[lit ? 0 : 2];
+    for (let j = 0; j < 11; j++) {
+      const a = x + Math.floor(wildHash(i, j, 1056) * 17) - 8, b = y + Math.round(wildHash(j, i, 1058) * 5);
+      R(a, b, 2 + j % 4, 1, j < 7 ? dark : light);
+      if (j % 4 === 0) R(a + 1, b - 1, 1, 2, j ? dark : light);
+      if (season < 2 && i % 3 === 0 && j < 3) {
+        R(a, b - 2, 1, 3, '#fff2ce'); R(a - 1, b - 1, 3, 1, '#fff2ce'); R(a, b - 1, 1, 1, '#edb330');
+      }
+    }
+  }
+  barrowCrown((x, y, w, h, c) => R(x + 10, y - 13, w, h, c), sun, snow);
+  tombThorn(E, R, sun);
+  for (const [x, y, w] of [[203, 68, 21], [242, 54, 10], [368, 56, 14], [423, 65, 25], [449, 76, 14], [192, 92, 12],
+    [212, 90, 9], [143, 109, 24], [122, 118, 14], [251, 92, 22], [385, 97, 21], [470, 106, 29], [494, 116, 15], [423, 126, 14], [172, 131, 17]]) {
+    landBlob(R, x + sun * 5, y + 1, w + 2, 3, bank);
+    if (x % 2) barrowHeath(R, x, y, w, season, snow);
+    else {
+      const leaf = season === 3 ? ['#494838', '#626348', '#7a8058'].map(c => landWhite({ snow: snow * 0.36 }, c)) :
+        season === 2 ? ['#533e27', '#78532e', '#a66e37'] : ['#30401f', '#455c25', '#748831'];
+      for (const d of [-1, 1, 0]) {
+        const a = x + d * (w >> 1), h = d ? 7 : 11;
+        landBush(R, a, y, w + 3, h, leaf, sun, season === 0 ? '#ffd43e' : null, 1055 + x + d);
+        if (snow > 0.1) {
+          landBlob(R, a, y - h + 1, Math.round(w * 0.32), 2, landWhite(E, '#9ca68a'));
+          R(a - (w >> 2), y - h, w >> 1, 1, landWhite(E, '#ecf1f9'));
+        }
+      }
+    }
+  }
+  const ridge = x => 83 + Math.round(Math.min(48, Math.abs(x - 310) * 0.46) + Math.sin(x / 7) * 2);
+  for (let x = 196; x < 424; x++) {
+    const y = ridge(x);
+    R(x, y - 4, 1, 147 - y, bank); R(x, y - 5, 1, 2, moss);
+  }
+  roomPaleWall(R, 196, 424, 81, 147, 4, 1064, turf, ridge);
+  for (let x = 196; x < 424; x += 2) {
+    const y = ridge(x), h = 1 + Math.floor(wildHash(x, 3, 1059) ** 3 * 13);
+    R(x, y - 3, 2, h + 4, moss); R(x, y - 4, 1, 2, gold); R(x, y + h, 1, 3, bank);
+    if (h > 5) R(x - 2, y + h - 1, 3, 2, moss);
+  }
+  for (const d of [-1, 1]) {
+    const dx = (d + sun) * 4, x = 310 + d * 25 + dx;
+    R(x - 10, 87, 20, 55, 'rgba(35,29,27,.45)');
+    R(x - 14, 78, 28, 12, 'rgba(34,30,24,.55)');
+  }
+  R(291, 65, 40, 12, '#453e32'); R(285, 70, 52, 6, '#514636');
+  for (const x of [293, 320]) {
+    R(x, 64, 9, 9, '#827b6b'); R(x, 66, 2, 6, '#b6ae95');
+    R(x + 1, 71, 8, 2, '#73654e'); R(x + 3, 68, 6, 1, '#585442');
+  }
+  roomTombDoor(R, 310, 147, 1.25, sun);
+  const cut = '#473e34', rim = landWhite(E, '#e3dabb');
+  R(298, 61, 27, 2, rim); R(295, 65, 29, 1, cut);
+  R(302, 66, 18, 2, '#494032'); R(302, 70, 18, 2, '#b19c68'); R(301, 72, 20, 1, cut);
+  R(274, 73, 72, 1, rim); R(274, 85, 72, 2, '#50493e');
+  for (const d of [-1, 1]) {
+    const x = 310 + 24 * d;
+    for (const a of [x - 5, x - 5 - d * 13]) {
+      barrowHorse(R, a, 76, -d, rim); barrowHorse(R, a, 75, -d, cut);
+    }
+    for (const y of [99, 112, 125]) barrowRing(R, x, y, 4, rim, cut);
+    for (let j = 0; j < 5; j++) {
+      const a = x + 1 + j * d * 3;
+      R(a, 73, 2, 1 + (j * 7) % 4, moss); R(a, 73, 2, 1, gold);
+    }
+  }
+  landBlob(R, 310, 79, 6, 6, '#6e5035'); barrowRing(R, 310, 79, 4, '#ffe295', '#cb9145');
+  R(309, 78, 3, 3, '#ffde88');
+  for (const x of [296, 323]) R(x, 98, 2, 36, 'rgba(50,40,32,.24)');
+  R(294, 94, 32, 4, 'rgba(41,30,26,.36)');
+  R(294, 124, 32, 11, 'rgba(56,39,31,.16)');
+  for (const x of [299, 310, 321]) barrowRing(R, x, 131, 2, rim, cut);
+  roomKerb(R, 82, 538, 148, 15, 10, 1067, sun, [274, 346]);
+  for (const [x, w] of [[107, 7], [179, 16], [216, 14], [254, 9], [366, 11], [406, 14], [460, 10], [498, 14]]) barrowHeath(R, x, 144, w, season, snow);
+  landStone(R, 275, 135, 70, 13, TOMB_GREY, 1069, sun, { flat: true });
+  for (const x of [286, 298, 310, 322, 334]) barrowRing(R, x, 141, 4, rim, cut);
+  R(280, 135, 60, 1, rim); R(278, 146, 64, 1, cut);
+}
+// At the foot of the mound the road divides. Between the two tracks are the remains of the paving.
+function tombRoad(E, R) {
+  const grass = roomGrass(E), edge = shade(grass, 0.68), light = shade(grass, 1.14);
+  for (let x = 63; x < 540; x++) {
+    const y = 153 + Math.round(8 * Math.sin((x - 52) / 500 * Math.PI) + 2 * Math.sin(x / 23)), h = 2 + Math.floor(wildHash(x >> 1, 1, 1086) * 4);
+    R(x, y - h, 1, h * 2 + 2, edge); R(x, y - h + 1, 1, h * 2, '#766243');
+    R(x, y - 2, 1, 4, x % 13 ? '#93805c' : '#9c8c6a');
+    if (x % 4 === 1) R(x, y + h + 2, 3, 1, light);
+  }
+  for (let i = 0; i < 335; i++) {
+    const x = 77 + Math.floor(wildHash(i, 4, 1086) * 453), y = 152 + Math.round(8 * Math.sin((x - 52) / 500 * Math.PI) + 2 * Math.sin(x / 23)) + i % 5;
+    R(x, y, 1 + i % 3, 1, i % 4 ? '#ac936b' : '#68573d');
+  }
+  for (let k = 0; k < 43; k++) {
+    const g = 19 + Math.round(k * 0.82 + 3 * Math.sin(k / 3)), x = 310 - Math.round(k * k / 84);
+    R(x - g - 2, 147 + k, g * 2 + 3, 1, edge); R(x - g, 147 + k, g * 2, 1, '#756345');
+    R(x - g + 3, 147 + k, g * 2 - 5, 1, '#927954');
+    for (let i = 0; i < 5; i++) R(x - g + Math.floor(wildHash(k, i, 1086) * (g * 2 - 3)), 147 + k, 1 + i, 1, i % 2 ? '#7c6748' : '#ad956e');
+  }
+  for (const [x, y, w] of [[284, 148, 29], [314, 148, 25], [295, 152, 33], [273, 159, 16], [301, 161, 19], [281, 168, 26], [309, 170, 12], [260, 179, 30], [294, 183, 24], [247, 187, 19]]) {
+    R(x, y + 2, w, 2, '#584d39'); R(x + 2, y, w - 3, 3, '#958c75'); R(x + 3, y, w - 6, 1, '#c4b595');
+  }
+  for (const [x, y, w] of [[27, 174, 17], [88, 186, 24], [178, 176, 11], [237, 185, 18], [357, 185, 12], [394, 170, 10], [466, 184, 18], [524, 186, 12], [569, 177, 13]]) dolmenHeath(R, x, y, w, 5, E.season, 0);
+}
 roomAdd('room_tomb_mouth', 'tomb', { doors: [[52, 147, 50], [310, 147, 54], [552, 147, 50]], stand: [410, 176] }, (E, Q) => {
-  const { R } = E, SE = E.season, sun = sceneSun, pal = TOMB_GREY, earth = '#8a7a5a', earthD = '#75664a', cx = 310, hw = 232;
-  landKept(E, 'mound|' + SE + '|' + sun + '|' + Math.round((E.snow || 0) * 5), 0, 148, R => {
-    roomDowns(E, R, 116, 1060);
-    const turf = roomDome(E, R, cx, 36, 147, hw, 1061);
-    if (SE !== 3) for (const [bx, by, bw] of [[-120, 96, 16], [-90, 66, 12], [100, 58, 14], [160, 104, 18], [-176, 126, 14], [186, 96, 12]]) landBush(R, cx + bx, by, bw, Math.round(bw * 0.5), SE === 2 ? ['#5a4a24', '#7a6a30', '#9a8a40'] : ['#2f4a26', '#44682e', '#5e883a'], sun, SE === 0 ? '#e8c838' : null, 1063 + bx);      // gorse, yellow in spring
-    landTree(R, cx - 148, 80, 30, SE === 2 ? ['#5a5a2a', '#7a7434', '#9a8e42'] : ['#3c5a2e', '#527a38', '#6f9646'], sun, -4, { trunk: 0.5, wide: 0.5, round: 0.5, bare: SE === 3, bark: '#4a3a2c' });      // a thorn on its shoulder, to say how big it is
-    roomPaleWall(R, cx - 90, cx + 92, 116, 147, 3, 1064, turf);
-    roomTombDoor(R, cx, 147, 1, sun);
-    roomKerb(R, cx - hw + 4, cx + hw - 4, 148, 13, 8, 1067, sun, [cx - 34, cx + 34]);
-    landStone(R, cx - 30, 137, 60, 11, pal, 1069, sun, { flat: true });      // and the one that lies before the door, carved along its length
-    for (const sx of [cx - 16, cx, cx + 16]) for (let an = 0; an < 9; an += 0.5) { const rr = 1 + an * 0.4; R(Math.round(sx + Math.cos(an) * rr), Math.round(143 + Math.sin(an) * rr * 0.8), 1, 1, '#4a4a45'); }
-  });
+  const { R } = E, sun = sceneSun, pal = TOMB_GREY, hill = { season: E.season, snow: Math.round((E.snow || 0) * 10) / 10 };
+  landKept(E, 'mound|' + hill.season + '|' + sun + '|' + hill.snow, 0, 148, R => tombFront(hill, R, sun));
+  tombWool(E);
   roomTurf(E, 147, 1061);
-  E.bare(() => {                                   // the ways that are trodden: out from the door, and round the foot of the mound to either side
-    for (let k = 0; k < 34; k++) { const g = 9 + Math.round(k * 0.55), px = cx + Math.round(Math.sin(k * 0.16) * 5); R(px - g - 2, 148 + k, g * 2 + 4, 1, earthD); R(px - g + Math.round(wildHash(k, 1, 1086) * 3), 148 + k, g * 2 - 3, 1, earth); if (k % 3 === 1) R(px - g + 4 + Math.floor(wildHash(k, 2, 1086) * (g * 2 - 10)), 148 + k, 4, 1, '#9c8c6a'); }
-    for (let x = 60; x < 548; x += 5) if (x < cx - 34 || x > cx + 34) R(x, 148 + ((x >> 2) % 2), 4, 2, (x >> 3) % 3 ? 'rgba(138,122,90,.6)' : 'rgba(117,102,74,.6)');
-  });
+  E.bare(() => landKept(E, 'moundroad|' + E.season, 147, 43, R => tombRoad(E, R)));
   Q.ways();
   for (const [sx, foot, sw, sh, lean, seed] of [[10, 164, 13, 54, 2, 1], [104, 156, 11, 40, -1, 2], [156, 153, 10, 30, 1, 4], [470, 154, 10, 34, -1, 5], [576, 166, 12, 48, -2, 3]])      // the stones that stand before it, a ring of them once
     Q.people.push([foot, () => { E.bare(() => landCast(E, sx, foot, sw, sh)); R(sx - 1, foot, sw + 2, 1, 'rgba(0,0,0,.25)'); landStone(R, sx, foot - sh, sw, sh, pal, 1080 + seed, sun, { lean, taper: 2 }); }]);
