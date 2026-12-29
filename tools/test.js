@@ -22061,6 +22061,47 @@ test('Low gallery: the roof dips to shoulder height and a bat crosses the light 
   assert(lit && last.x === first.x && last.y === first.y && !last.flying);
 }));
 
+test('Black pool: the water ends at the broken rim and the school can still walk on either side of it', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'), key = 'room_cave_1', D = ROOMS[key];
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  yardForce = { u: 0.3, weather: 'clear' };
+  for (const t of [1.8, 2.15, 3.4, 4.6, 5.8]) {
+    shadeAir.water.length = 0; shadeAir.pool = null;
+    drawPlace(cv, t, key);
+    const blocks = placeSolid[key], rows = shadeAir.water, glass = shadeAir.pool;
+    assert(blocks.length === 1 && blocks[0].slice(0, 4).join() === '238,161,362,178');
+    assert(D.walk.top + 3 < 161 && D.walk.foot > 178 && rows.length === 17 && glass);
+    POOL_ROWS.forEach(([a, b], j) => {
+      const y = 161 + j, edge = rows[j];
+      assert(a >= 238 && b <= 362 && b > a && edge[0] === 2 * a && edge[1] === 2 * y && edge[2] === 2 * b);
+      for (let x = 237; x <= 362; x++) assert((glass.pool[y * 590 + x] >= 128) === (a <= x && x < b));
+    });
+  }
+}));
+
+test('Black pool: each drop gathers speed, breaks into rings and leaves the water still', () => drawingGame()(function () {
+  const c = { globalAlpha: 0.75 };
+  for (const [x, tip, delay] of POOL_TEETH) {
+    const at = t => {
+      const dots = [];
+      poolDrop({ T: t + delay, ctx: () => c, R: (a, b, w, h) => dots.push([a, b, w, h]) }, x, tip, delay);
+      assert(c.globalAlpha === 0.75);
+      return dots;
+    };
+    const end = t => Math.max(...at(t).map(([, b, , h]) => b + h - 1));
+    assert(end(1.2) === tip + 3 && end(1.9) - end(1.6) > end(1.6) - end(1.3));
+    assert(end(2.1) >= 169 && end(4.1) === tip && end(6) === tip);
+    const reach = t => Math.max(...at(t).map(([a, , w]) => a + w - x));
+    assert(reach(2.6) < reach(3.2) && reach(3.2) > 18);
+    for (let i = 0; i < 120; i++) for (const [a, b, w, h] of at(2 + i / 60)) {
+      if (b < 161) continue;
+      const [l, r] = POOL_ROWS[b - 161];
+      assert(a >= l && a + w <= r && b + h <= 178, 'the stone stays dry');
+    }
+  }
+}));
+
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
 // every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
 // opening it has.
