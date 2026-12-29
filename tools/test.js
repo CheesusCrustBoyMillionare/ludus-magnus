@@ -23140,6 +23140,80 @@ test('Camp exits: only the live passage under the pointer lights up and a blocke
   roomWayChosen = light;
 }));
 
+test('Ruin exits: all eight cuts fit the wall, the light follows both edges and only the drain runs', () => drawingGame()(function () {
+  const looks = Object.keys(ROOM_WAY_SIZE.ruin), keep = roomWaySheet;
+  assert(looks.length === 8);
+  roomWaySheet = (E, key, x, y, paint) => keep(E, key, x, y, put => paint((a, b, w, h, c) => {
+    assert(a >= x - 41 && a + w <= x + 41 && b >= y - 74 && b + h <= y && w > 0 && h > 0, key + ' outside the sheet ' + [a, b, w, h]);
+    put(a, b, w, h, c);
+  }));
+  for (const D of Object.values(ROOMS).filter(d => d.set === 'ruin')) for (const [x, y, high] of D.doors) {
+    const faces = new Set();
+    for (const look of looks) {
+      const [w, h] = roomWaySize('ruin', look, high);
+      const frame = (T, chosen) => {
+        const dots = [], pools = [], edge = [], lit = new Set();
+        const E = { T, ctx: () => ({}), bare: f => f(), water: (...a) => pools.push(a),
+          R(a, b, sw, sh, col) {
+            const k = y - b - 1;
+            if (col === '#100e10') edge[k] = [a, a + sw];
+            if (col === '#efbe66') {
+              const [l, r] = edge[k];
+              assert(sh === 1 && a >= l && a + sw <= r && (a === l || a + sw === r));
+              lit.add(k + (a === l ? 'left' : 'right'));
+            }
+            dots.push(a, b, sw, sh, col);
+          } };
+        roomRuinWay(E, look, x, y, w, h, D, chosen);
+        assert(edge.length === h && lit.size === (chosen ? 2 * h : 0), D.key + ' ' + look);
+        assert(pools.length === (look === 'drain' ? 1 : 0));
+        for (const [a, b, sw, sh] of pools) assert(a < x && a + sw > x && b > y && b + sh < D.walk.start[1]);
+        return dots.join();
+      };
+      const still = frame(0, false);
+      faces.add(still);
+      assert((still !== frame(1, false)) === (look === 'drain'));
+      assert(still !== frame(0, true));
+    }
+    assert(faces.size === looks.length);
+  }
+  roomWaySheet = keep;
+}));
+
+test('Ruin exits: the chosen way, its number and its walking target agree until the way is barred', () => drawingGame()(function () {
+  newGame();
+  const key = 'room_ruin_mouth', D = ROOMS[key], cv = document.createElement('canvas');
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  const V = { ...roomShown(key), live: true, kind: 'ruin' }, seen = [], paint = ROOM_WAY_PAINT.ruin;
+  roomView = () => V;
+  ROOM_WAY_PAINT.ruin = (E, look, x, y, w, h, room, chosen) => {
+    seen.push([look, x, y, w, h, !!chosen]);
+    paint(E, look, x, y, w, h, room, chosen);
+  };
+  prov.scene = { name: ROOM_SCENE, t0: performance.now() - 5000, told: null };
+  const names = PLACE_WAYS.ruin;
+  assert(new Set(names.map(name => roomWayLook('ruin', name))).size === 8);
+  for (let q = 0; q < names.length; q++) for (const n of [3, 2, 1, 0]) {
+    V.ways = ROOM_SLOTS[n].map((slot, i) => {
+      const name = names[(q + i) % names.length];
+      return { slot, i, name, look: roomWayLook('ruin', name) };
+    });
+    V.out = n;
+    const pick = q % 3;
+    prov.scene.hover = 'way' + pick; seen.length = 0;
+    drawPlace(cv, 2, key);
+    const spots = roomSpots(V).filter(s => s.id.startsWith('way'));
+    assert(spots.length === n && seen.length === n);
+    for (const [i, spot] of spots.entries()) {
+      const way = V.ways[i], [x, y, high] = D.doors[way.slot], [w, h] = roomWaySize('ruin', way.look, high);
+      assert(seen[i].join() === [way.look, x, y, w, h, pick === i].join());
+      assert(spot.opt === i && spot.name === way.name && spot.at.join() === [x, D.walk.top + 3].join());
+      assert(spot.mark.join() === [x, y - h - 13].join());
+    }
+  }
+  ROOM_WAY_PAINT.ruin = paint;
+}));
+
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
 // every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
 // opening it has.
