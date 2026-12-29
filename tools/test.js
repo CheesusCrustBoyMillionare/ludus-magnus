@@ -23214,6 +23214,70 @@ test('Ruin exits: the chosen way, its number and its walking target agree until 
   ROOM_WAY_PAINT.ruin = paint;
 }));
 
+test('Tomb exits: ten distinct ways fit their sheets, only the lamps flicker and every choice takes the light', () => drawingGame()(function () {
+  const S = PLACE_MADE.barrow, faces = new Set(), keep = roomWaySheet;
+  roomWaySheet = (E, key, x, y, paint, half, up, down) => keep(E, key, x, y, put => paint((a, b, w, h, col) => {
+    assert(w > 0 && h > 0 && a >= x - half && a + w <= x + half && b >= y - up && b + h <= y + down,
+      key + ' outside the sheet ' + [a, b, w, h]);
+    put(a, b, w, h, col);
+  }), half, up, down);
+  for (const [at, names] of S.way.entries()) {
+    const D = ROOMS[roomKey('barrow', { ...S, heart: S.way.length - 1 }, at)];
+    for (const [i, name] of names.entries()) {
+      const look = roomWayLook('tomb', name), slot = (D.slots || ROOM_SLOTS)[names.length][i];
+      const [x, y, high] = D.doors[slot], [w, h] = roomWaySize('tomb', look, high);
+      const frame = (T, chosen) => {
+        const dots = [];
+        const E = { T, sky: { shadow: { len: 0 }, night: 0 }, wx: {}, ctx: () => ({}), season: 0, snow: 0, bare: f => f(),
+          R(a, b, sw, sh, col) {
+            assert(a >= 0 && a + sw <= 590 && b >= 0 && b + sh < D.walk.start[1], look + ' ' + [a, b, sw, sh]);
+            dots.push(a, b, sw, sh, col);
+          } };
+        roomTombWay(E, look, x, y, w, h, D, chosen);
+        assert(dots.includes('#efbe66') === chosen, look);
+        return dots.join();
+      };
+      const still = frame(0, false);
+      faces.add(still);
+      assert((still !== frame(0.72, false)) === D.indoor, look);
+      assert(still !== frame(0, true), look);
+    }
+  }
+  assert(faces.size === 10);
+  roomWaySheet = keep;
+}));
+
+test('Tomb exits: only the offered way under the pointer lights up and each leads to its own threshold', () => drawingGame()(function () {
+  newGame(); wildMap().story = 4; G.tally.wins = 1;
+  const S = placeShape(wildSites().find(s => s.kind === 'barrow')), cv = document.createElement('canvas');
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  const paint = ROOM_WAY_PAINT.tomb, seen = [];
+  ROOM_WAY_PAINT.tomb = (E, look, x, y, w, h, room, chosen) => {
+    seen.push([look, x, y, !!chosen]);
+    paint(E, look, x, y, w, h, room, chosen);
+  };
+  let V;
+  roomView = () => V;
+  prov.scene = { name: ROOM_SCENE, t0: performance.now() - 5000, told: null };
+  for (const [at, names] of S.way.entries()) {
+    const key = roomKey('barrow', S, at), D = ROOMS[key], slots = (D.slots || ROOM_SLOTS)[names.length];
+    const ways = names.map((name, i) => ({ name, i, to: S.to[at][i], slot: slots[i], look: roomWayLook('tomb', name) }));
+    V = { ...roomShown(key), live: true, kind: 'barrow', at, out: ways.length };
+    for (const open of [true, false]) for (const live of [true, false]) for (let pick = 0; pick <= ways.length; pick++) {
+      V.live = live; V.ways = open ? ways : []; prov.scene.hover = 'way' + pick; seen.length = 0;
+      drawPlace(cv, 2, key);
+      const spots = roomSpots(V).filter(s => s.id.startsWith('way'));
+      assert(seen.length === V.ways.length && spots.length === (live ? seen.length : 0), key);
+      for (const [i, way] of V.ways.entries()) {
+        const [x, y] = D.doors[way.slot];
+        assert(seen[i].join() === [way.look, x, y, live && pick === i].join(), key + ' ' + way.look);
+        if (live) assert(spots[i].opt === i && spots[i].name === way.name && spots[i].at.join() === [x, D.walk.top + 3].join());
+      }
+    }
+  }
+  ROOM_WAY_PAINT.tomb = paint;
+}));
+
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
 // every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
 // opening it has.

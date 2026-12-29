@@ -255,7 +255,7 @@ function roomAdd(key, set, o, paint) {
     const ways = () => {
       if (done) return;
       done = true;
-      const hover = (V.set === 'cave' || V.set === 'camp' || V.set === 'ruin') && V.live && landIdle() ? landOn().hover : null;
+      const hover = V.live && landIdle() ? landOn().hover : null;
       for (const w of V.ways) {
         const [x, y, mh] = D.doors[w.slot], [bw, bh] = roomWaySize(V.set, w.look, mh);
         ROOM_WAY_PAINT[V.set](E, w.look, x, y, bw, bh, D, hover && hover === 'way' + w.i);
@@ -527,18 +527,18 @@ function caveDrip(R, T, x, y, h) {
 // The still part of each opening fits on a small sheet. Three ways may stand in one room,
 // so keeping these apart leaves room for its wall, floor and furnishings in landKept.
 const roomWaySheets = new Map();
-function roomWaySheet(E, key, x, y, paint) {
+function roomWaySheet(E, key, x, y, paint, half = 41, up = 74, down = 0) {
   const c = E.ctx(), S = scenePx(c);
   if (!S) return paint(E.R);
   const id = key + '|' + S;
   let cv = roomWaySheets.get(id);
   if (!cv) {
-    const [sheet, brush] = sceneKeep(82, 74, S, y - 74);
-    paint((a, b, w, h, col) => { brush.fillStyle = col; brush.fillRect(a - x + 41, b, w, h); });
+    const [sheet, brush] = sceneKeep(2 * half, up + down, S, y - up);
+    paint((a, b, w, h, col) => { brush.fillStyle = col; brush.fillRect(a - x + half, b, w, h); });
     if (roomWaySheets.size >= 6) roomWaySheets.delete(roomWaySheets.keys().next().value);
     roomWaySheets.set(id, sheet); cv = sheet;
   }
-  sceneLay(c, cv, x - 41, y - 74, S);
+  sceneLay(c, cv, x - half, y - up, S);
 }
 
 // The light on a way under the pointer stands just inside the edge, behind the hanging roots.
@@ -5680,75 +5680,320 @@ function roomUpright(R, x, w, h, lean, i, c, seed, y1) {
   for (let k = 0; k < 30; k += 2) if (20 + i * 5 + k < h - 6) R(x + Math.round(lean * 0.2) + 8 + Math.round(k * 0.3 + Math.sin(k * 0.6 + i) * 2), y1 - h + 20 + i * 5 + k, 1, 2, pal[4]);
   for (let q = 0; q < 5; q++) if (q * 22 + 8 < h) R(x + w - 3 + Math.round(lean * (1 - (110 - q * 20) / h)), y1 - 4 - q * 22, 4, 3, q % 2 ? pal[2] : pal[3]);      // (small stones packed into the gap)
 }
-// A way on in the tomb of the hill-king, by its look: out of doors a way trodden between its stones or round its
-// foot, the hole the robbers sank and the door of the mound; under it a door standing open, a gap between two
-// stones, or a hole broken through at the foot of a wall.
-function roomTombWay(E, look, x, y, w, h, D) {
-  const { R, T } = E, sun = D.indoor ? 1 : sceneSun, hw = w >> 1, pal = TOMB_GREY, S = TOMB_STONE, earth = '#8a7a5a', earthD = '#75664a', dark = '#0c0a09';
-  const path = (n, g0, grow) => E.bare(() => { for (let k = 0; k < n; k++) { const g = g0 + Math.round(k * grow), cx = x + Math.round(Math.sin(k * 0.3 + x) * 2); R(cx - g - 1, y + 3 + k, g * 2 + 2, 1, earthD); R(cx - g + 1, y + 3 + k, g * 2 - 3, 1, earth); } });      // (the ground trodden bare before it)
-  const glow = (k, at, a0) => { const a = a0 * Math.max(0, 1 - Math.abs(k / h - at) * 1.9) * (0.84 + 0.16 * Math.sin(T * 2.7 + k * 0.5)); return a > 0.04 ? 'rgba(214,160,80,' + a.toFixed(3) + ')' : null; };      // (the light of the lamps beyond, seen through it)
-  if (look === 'stones') {                         // two stones set up on end before the kerb of the mound, and the way trodden between them
-    path(14, 6, 0.7); E.bare(() => { landCast(E, x - hw - 2, y + 5, 12, h); landCast(E, x + hw - 10, y + 5, 11, h - 6); });
-    landStone(R, x - hw - 2, y - h + 5, 12, h, pal, 1071 + x, sun, { lean: -2, taper: 2 }); landStone(R, x + hw - 10, y - h + 11, 11, h - 6, pal, 1072 + x, sun, { lean: 2, taper: 2 });
-    return; }
-  if (look === 'hollow') {                         // the ground falls away behind the mound: a dip in the edge of it with lower land seen over the lip, the heads of the thorns that grow down in it, and the way going over
-    const grass = roomGrass(E), SE = E.season, far = landWhite(E, mixHex(shade(grass, 0.96), '#9ab0b0', 0.45)), lip = landWhite(E, shade(grass, 0.6)), leaf = SE === 3 ? ['#4a4038', '#5e5248', '#72665a'] : SE === 2 ? ['#5a4a24', '#7a6a30', '#9a8a40'] : ['#2a4424', '#3c5e2c', '#527a36'], dip = k => Math.round((hw + 4) * Math.sqrt(Math.max(0, 1 - Math.pow(k / 6, 2))));
-    E.bare(() => { for (let k = 0; k < 6; k++) R(x - dip(k), y + k, dip(k) * 2, 1, far); });
-    for (const [dx, bw, bh, s] of [[-14, 20, 13, 1], [8, 26, 18, 2], [23, 14, 10, 3]]) landBush(R, x + dx, y + 4 - Math.round(Math.abs(dx) / 8), bw, bh, leaf, sun, null, 1073 + s);
-    E.bare(() => { for (let k = 0; k < 6; k++) { R(x - dip(k) - 1, y + k, 2, 1, lip); R(x + dip(k) - 1, y + k, 2, 1, lip); } R(x - dip(5), y + 5, dip(5) * 2, 1, lip); });      // (the lip of it, in its own shade)
-    path(12, 5, 0.7);
-    return; }
-  if (look === 'portal') { path(14, 8, 0.8); return; }      // the door of the mound is there whether it is gone to or not: what leads on is the way trodden to it
-  if (look === 'round') {                          // the way round the foot of the mound: trodden along its kerb and gone round the turn of it, past a stone set up there
-    E.bare(() => { for (let k = 0; k < 44; k++) R(x - 2 - k * 2, y + 2 - Math.round(k * 0.1), 3, Math.max(1, 4 - (k >> 4)), k % 3 ? earth : earthD); });
-    path(15, 7, 0.6);
-    E.bare(() => landCast(E, x + hw - 12, y + 4, 11, h));
-    landStone(R, x + hw - 12, y - h + 4, 11, h, pal, 1074, sun, { lean: 2, taper: 2 });
-    return; }
-  if (look === 'shaft') {                          // the hole the robbers sank: timbered once, their rope still made fast to its stake, and what they dug out of it grown over beside it
-    const wood = '#5a4630', woodD = '#3c2e20', woodL = '#7a6244', grass = roomGrass(E), heap = landWhite(E, mixHex(shade(grass, 0.84), '#7a6a4a', 0.45)), heapL = landWhite(E, mixHex(shade(grass, 1.06), '#9a8a5a', 0.3));
-    for (let dy = 0; dy < 11; dy++) { const g = Math.round(22 * Math.sqrt(1 - Math.pow(1 - dy / 11, 2))); R(x + hw + 26 - g, y - 11 + dy, g * 2, 1, heap); if (dy < 2) R(x + hw + 26 - g, y - 11 + dy, g * 2, 1, heapL); }
-    for (let k = 0; k < h; k++) { const g = Math.round(hw * (0.74 + 0.26 * Math.sin(k / h * 2.4))); R(x - g, y - k - 1, g * 2, 1, dark); R(x - g, y - k - 1, 2, 1, '#3a2e22'); R(x + g - 2, y - k - 1, 2, 1, '#2a2218'); }
-    for (let k = 0; k < 5; k++) R(x - hw + 5 + k, y - k - 1, w - 10 - k * 2, 1, shade('#4a3c2c', 0.9 - k * 0.14));
-    R(x - hw - 2, y - h - 1, 4, h + 1, wood); R(x - hw - 2, y - h - 1, 1, h + 1, woodL); R(x + hw - 2, y - h + 5, 4, h - 5, wood); R(x + hw + 1, y - h + 5, 1, h - 5, woodD);      // two props, and the beam they carried, down at one end
-    for (let k = 0; k < w + 8; k++) R(x - hw - 4 + k, y - h - 5 + Math.round(k * 0.14), 1, 4, k % 7 === 0 ? woodD : k % 7 === 3 ? woodL : wood);
-    R(x - hw - 15, y - 13, 3, 13, wood); R(x - hw - 15, y - 13, 1, 13, woodL); R(x - hw - 16, y - 14, 5, 2, woodD);
-    for (let k = 0; k < hw + 9; k++) R(x - hw - 13 + k, y - 11 + Math.round(k * k * 0.012), 1, 1, k % 4 === 3 ? '#6a5e48' : '#a89878');      // the rope, from its stake over the edge
-    for (let k = 0; k < Math.round(h * 0.5); k++) R(x - 4 + (k % 9 === 8 ? 1 : 0), y - h + 14 + k, 1, 1, k % 4 === 3 ? '#4a4234' : '#6a5e48');
-    path(12, 6, 0.6);
-    return; }
-  if (look === 'passage') {                        // the door of the mound, open: its slab drawn out and stood against the wall beside it, and the stones of the passage going in until the dark has them
-    R(x - hw, y - h, w, h, dark);
-    for (let q = 0; q < 4; q++) { const g = hw - 4 - q * 4, top = y - h + 5 + q * 8, c = shade(S[2], 0.64 - q * 0.14); if (g < 3) break; R(x - g - 3, top, 3, y - top - q * 2, c); R(x + g, top, 3, y - top - q * 2, c); R(x - g - 3, top - 3, g * 2 + 6, 3, shade(c, 1.25)); }      // (pair after pair of them, and the stone each pair carries)
-    for (let k = 0; k < 8; k++) { const g = Math.round(hw * (1 - k / 10)); R(x - g, y - k - 1, g * 2, 1, shade('#5f574b', 0.74 - k * 0.08)); }
-    R(x + hw + 24, y - h + 4, w + 3, h - 4, 'rgba(0,0,0,.3)'); roomTombSlab(R, x + hw + 22, y, w, h - 2);
-    path(14, 9, 0.8);
-    return; }
-  if (look === 'crawl') {                          // a hole broken through at the foot of the wall, no higher than a man's knee, and the stones that came out of it
-    for (let k = 0; k < h; k++) { const g = Math.round(hw * Math.sqrt(Math.max(0, 1 - Math.pow(k / h, 2.4)))) + Math.round((wildHash(k, 1, 1076) - 0.5) * 2); R(x - g - 2, y - k - 1, g * 2 + 4, 1, S[4]); R(x - g, y - k - 1, g * 2, 1, dark); const c = glow(k, 0.3, 0.3); if (c && g > 4) R(x - g + 3, y - k - 1, g * 2 - 6, 1, c); }
-    R(x - hw - 4, y - h - 6, w + 8, 6, S[1]); R(x - hw - 4, y - h - 6, w + 8, 1, S[0]); R(x - hw - 4, y - h - 1, w + 8, 1, S[4]); R(x + hw + 1, y - h - 5, 3, 5, S[3]);      // the stone left over it
-    for (let k = 0; k < 4; k++) { const g = Math.round(hw * 0.6) - k * 3; if (g > 1) R(x - g, y - k - 1, g * 2, 1, shade('#4a4238', 0.9 - k * 0.2)); }
-    E.bare(() => { for (const [dx, dy, sw, sh] of [[-hw - 16, 3, 9, 5], [-hw - 6, 7, 7, 4], [hw + 4, 4, 10, 5], [hw + 12, 9, 6, 3], [-4, 10, 8, 4]]) { R(x + dx, y + dy + sh, sw + 1, 1, 'rgba(0,0,0,.3)'); R(x + dx, y + dy, sw, sh, S[2]); R(x + dx, y + dy, sw, 1, S[0]); R(x + dx + sw - 2, y + dy + 1, 2, sh - 1, S[3]); } });
-    return; }
-  if (look === 'gap') {                            // a gap between two of the stones, where the packing has been pulled out: no wider than a man turned sideways, with the light of the hall a slit in it
-    for (let k = 0; k < h; k++) { const u = k / h, g = Math.max(1, Math.round(1.5 + 2.5 * Math.sin(u * 3.1) + (wildHash(k >> 2, 2, 1077) - 0.5) * 2.2)), cx = x + Math.round((wildHash(k >> 3, 3, 1077) - 0.5) * 3);
-      R(cx - g - 1, y - k - 1, g * 2 + 2, 1, S[4]); R(cx - g, y - k - 1, g * 2, 1, dark); if (g > 1 && u > 0.05 && u < 0.8) R(cx - g + 1, y - k - 1, g * 2 - 2, 1, 'rgba(226,170,90,' + (0.5 * (1 - Math.abs(u - 0.4) * 1.6) * (0.84 + 0.16 * Math.sin(T * 2.7 + k * 0.5))).toFixed(3) + ')'); }
-    E.bare(() => { for (const [dx, dy, sw, sh] of [[-hw - 12, 3, 8, 4], [hw + 3, 5, 7, 4], [-hw - 3, 8, 6, 3]]) { R(x + dx, y + dy + sh, sw + 1, 1, 'rgba(0,0,0,.3)'); R(x + dx, y + dy, sw, sh, S[2]); R(x + dx, y + dy, sw, 1, S[0]); } });
-    return; }
-  // an inner door, or the last, open: its leaf swung in against the stone it hangs on; and the way through the thickness of the wall, its two sides and its floor lit from the room beyond, which is seen at the end of it
-  const nl = x - hw, nr = x + hw - 8, d = 5, fh = Math.round(h * 0.6), fw0 = Math.round((nr - nl) * 0.56), fw = fw0 + ((nr - nl - fw0) & 1), side = (nr - nl - fw) >> 1, fx = nl + side, ft = y - d - fh, fl = 0.88 + 0.12 * Math.sin(T * 2.7 + x), warm = look === 'last' ? ['#4c3820', '#80602f', '#9a7a42'] : ['#3a2a1a', '#5e4526', '#7a5c34'];
-  R(nl, y - h, w, h, dark);
-  for (let k = 0; k < d; k++) R(nl, y - 1 - k, nr - nl, 1, shade(warm[2], (0.34 + 0.12 * k) * fl));
-  for (let q = 0; q < side; q++) { const u = q / side, top = Math.round(y - h + u * (h - d - fh)), bot = Math.round(y - u * d), c = shade(warm[0], (0.34 + 0.62 * u * u) * fl); R(nl + q, top, 1, bot - top, c); R(nr - 1 - q, top, 1, bot - top, c); }
-  R(fx, ft, fw, fh, shade(warm[1], fl)); R(fx, ft, fw, Math.round(fh * 0.3), shade(warm[0], 1.2 * fl)); R(fx, y - d - 4, fw, 4, shade(warm[2], fl));
-  if (look === 'inner') {                          // (the hall of shields: one of them on its stone, and a lamp of the old man's)
-    const sx = fx + 7, sy = ft + Math.round(fh * 0.42); R(fx + fw - 5, ft, 1, fh - 4, shade(warm[0], 0.9 * fl)); landBlob(R, sx, sy, 3, 3, shade(TOMB_PAINT.red, 0.9 * fl)); landBlob(R, sx, sy, 2, 2, shade(TOMB_PAINT.white, 0.8 * fl)); R(sx - 1, sy, 2, 1, '#e8c040');
-    R(fx + fw - 4, y - d - 13, 2, 9, shade(S[1], 0.9)); R(fx + fw - 5, y - d - 14, 4, 1, S[0]); R(fx + fw - 4, y - d - 16, 2, 2, '#ffd98a'); R(fx + fw - 4 + (Math.sin(T * 9 + x) > 0.2 ? 1 : 0), y - d - 17, 1, 1, '#ffb040'); }
-  else {                                           // (the king's chamber: a spiral on its far stone, the end of his bench with the gold on it, and the lamp that burns by him)
-    R(fx + 5, ft, 1, fh - 4, shade(warm[0], 0.9 * fl)); roomCarve(R, 'spiral', fx + 13, ft + Math.round(fh * 0.36), 3.2, shade('#c88a52', fl));
-    R(fx + 9, y - d - 10, fw - 9, 2, S[0]); R(fx + 10, y - d - 8, 2, 4, S[2]); R(fx + 12, y - d - 12, 6, 2, '#e8c040'); R(fx + 13, y - d - 13, 2, 1, '#fff0a0'); R(fx + 2, y - d - 6, 2, 2, '#ffd98a'); R(fx + 2 + (Math.sin(T * 9 + x) > 0.2 ? 1 : 0), y - d - 7, 1, 1, '#ffb040'); }
-  R(x + hw - 8, y - h, 8, h, '#3a2c20'); R(x + hw - 8, y - h, 2, h, '#4c3a2a'); R(x + hw - 2, y - h, 2, h, '#261c14');
-  for (const f of [0.14, 0.5, 0.86]) { const by = y - Math.round(h * f) - 2; R(x + hw - 8, by, 8, 4, '#5f7a6c'); R(x + hw - 8, by, 8, 1, '#86a392'); }
+// In the open air a worn track leads to the way on. In the hollow the ground beyond it falls away.
+// Keep its two verges together so the light can follow the turn of the path.
+function tombVerge(look, k) {
+  const t = k / 16, bend = look === 'round' ? -7 : look === 'hollow' ? 5 : look === 'portal' ? -2 : 0;
+  const a = Math.round(bend * (1 - t) + Math.sin(k * 0.36) * 1.4);
+  const g = Math.round((look === 'portal' || look === 'passage' ? 11 : 6) + t * 9);
+  return [a - g, a + g];
+}
+
+function tombTrack(R, look, x, y, snow, lit) {
+  const earth = snow > 0.3 ? ['#746b57', '#9c9885', '#bcbba9', '#dfe4df'] : ['#594429', '#795c37', '#9b7e51', '#c0a16a'];
+  for (let k = 0; k < 17; k++) {
+    const [l, r] = tombVerge(look, k), b = y + k;
+    if (lit) {
+      R(x + l, b, 2, 1, '#efbe66'); R(x + r - 2, b, 2, 1, '#efbe66');
+      R(x + l + 2, b, r - l - 4, 1, 'rgba(255,197,86,.18)');
+    } else {
+      if (k >= 14) {
+        for (let i = l; i < r; i += 3) if (wildHash(i, k, x) > (k - 14) * 0.26) R(x + i, b, 3, 1, earth[2]);
+        continue;
+      }
+      R(x + l - 1, b, r - l + 2, 1, earth[1]); R(x + l + 1, b, r - l - 2, 1, earth[2]);
+      const a = x + l + Math.floor(wildHash(x, k, 1071) * (r - l - 3));
+      R(a, b, 2 + k % 3, 1, earth[k % 2 ? 1 : 3]);
+      if (k % 4 === 2) {
+        const p = x + ((l + r) >> 1) + (k % 8 === 2 ? -4 : 1);
+        R(p, b, 3, 2, earth[0]); R(p, b + 2, 3, 1, earth[3]);
+      }
+    }
+  }
+}
+
+// The same rings that mark the standing stones of the road are cut here at eye level.
+function tombWayStone(R, x, y, h, d, sun, snow) {
+  const lean = (a, b, w, n, col) => {
+    for (let k = 0; k < n; k++) R(a + d * Math.round((y - b - k) / 15), b + k, w, 1, col);
+  };
+  barrowSlab(lean, x - 7, y - h, 14, h, sun, snow, x + 1073);
+  barrowRing(lean, x, y - h + 10, 4, '#eee0b3', '#504338');
+  lean(x - 5, y - h + 17, 10, 3, '#75301c');
+  lean(x - 5, y - h + 17, 9, 1, '#e09747');
+  if (h > 34) roomCarve(lean, 'lozenge', x, y - h + 26, 1, '#5a4838', '#e9d6ac');
+  for (let i = -9; i <= 9; i++) {
+    const b = y - 1 - Math.floor(wildHash(i, 1, x) * 4);
+    R(x + i, b, 1, y - b, '#434827'); R(x + i, b, 1, 1, snow > 0.3 ? '#e1eff2' : '#a4a44e');
+  }
+}
+
+const tombDip = k => 5 - Math.round(0.66 * k) + Math.round(2 * Math.sin(k * 0.42));
+const tombBend = i => Math.round(8 * Math.sin(i * 0.022));
+function tombHollow(E, R, x, y, w, h, sun) {
+  const grass = roomGrass(E), hw = w >> 1, far = landWhite(E, mixHex(grass, '#9bb5c0', 0.64));
+  const hedge = E.season === 3 ? ['#453c32', '#615340', '#9c8e6a'] : E.season === 2 ? ['#563525', '#844526', '#bc772e'] : ['#263d20', '#446128', '#748b39'];
+  for (let k = 0; k < h; k++) {
+    const b = y - 1 - k, g = Math.round(hw * roomLow(k / h)), a = x - g;
+    R(a, b, g * 2, 1, k > 12 ? far : landWhite(E, shade(grass, k < 5 ? 0.64 : 0.86)));
+    const p = x + tombDip(k), n = Math.max(1, 5 - (k >> 2));
+    R(p - n, b, n * 2, 1, k > 9 ? '#b6a578' : '#987444'); R(p - n, b, 1, 1, '#d5bd7b');
+  }
+  for (const d of [-1, 1]) {
+    const a = x + d * 20;
+    landBush(R, a, y + 3, 21, d > 0 ? 16 : 21, hedge, sun, E.season === 0 ? '#ffe1ad' : E.season === 2 ? '#dc6024' : null, 1074 + d);
+    for (let k = 0; k < 9; k++) {
+      const p = a + d * (k - 4), b = y - 12 - Math.round(3 * Math.sin(k * 0.39));
+      R(p, b, 2, 2, '#543925');
+      if (k % 3 === 1) R(p, b - 2, 2, 2, E.snow > 0.3 ? '#ebf5fa' : '#ce4833');
+    }
+  }
+}
+
+function tombOuterWay(E, R, look, x, y, w, h, sun) {
+  if (look === 'hollow') tombHollow(E, R, x, y, w, h, sun);
+  if (look === 'stones') for (const d of [-1, 1]) tombWayStone(R, x + d * 18, y + 5, h + (d < 0 ? 3 : -4), d, sun, E.snow);
+  if (look === 'round') {
+    for (let i = 0; i < 84; i++) {
+      const a = x - 5 - i, b = y - tombBend(i), n = 5 - (i >> 5);
+      R(a, b - 1, 1, n + 2, '#735d3a'); R(a, b, 1, n, i % 7 ? '#a38450' : '#b29c69');
+    }
+    tombWayStone(R, x + 16, y + 4, h + 4, 1, sun, E.snow);
+  }
+  tombTrack(R, look, x, y, E.snow, false);
+  if (look === 'portal') {
+    // The sealed slab belongs to the hill. The last flags of the old causeway lead up to it.
+    for (let i = 0; i < 3; i++) {
+      const g = 13 + i * 2, b = y + i * 4;
+      R(x - g, b, g * 2, 4, '#594933'); R(x - g + 1, b, g * 2 - 2, 3, '#958567');
+      R(x - g + 2, b, g * 2 - 5, 1, '#c7b492'); R(x - 7 + i * 5, b, 2, 3, '#65523d');
+    }
+  }
+}
+
+// The cut seen from the foot up. A little stone still juts out on either side of the crawl and of the narrow gap.
+function tombCut(look, w, h, d) {
+  const hw = w >> 1;
+  if (look === 'gap') return k => Math.max(2, Math.round(2 + 3.5 * Math.sin(k / h * Math.PI) + 3 * wildHash(k >> 2, d, 1077) - 1.5));
+  if (look === 'crawl') return k => Math.round(hw * roomArch(k / h)) - Math.floor(wildHash(k >> 1, d, 1076) * 3);
+  if (look === 'shaft') return k => Math.round(hw * (0.7 + 0.19 * Math.sin(k / h * 2.8)));
+  if (look === 'portal') return () => hw - 6;
+  return () => hw;
+}
+
+// The robbers had propped the mouth of the shaft. A slack rope runs from its peg down past the broken ladder.
+function tombShaft(E, R, x, y, w, h, sun, edge) {
+  const hw = w >> 1, turf = roomGrass(E), post = '#63391f', bark = '#392319', wood = '#b37a41';
+  for (let k = 0; k < 12; k++) {
+    const g = Math.round(21 * roomLow(k / 12)), a = x + hw + 25 - g, b = y - k - 1;
+    R(a, b, g * 2, 1, landWhite(E, mixHex(turf, '#835937', k > 7 ? 0.32 : 0.73)));
+    R(a + (k * 7) % g, b, 5, 1, k % 2 ? '#5e492d' : '#ae814e');
+  }
+  for (let i = 0; i < 7; i++) {
+    const a = x + hw + 8 + i * 4, b = y - 2 - i % 3 * 2;
+    R(a, b, 6, 3, '#504234'); R(a, b, 5, 2, '#988468'); R(a + 1, b - 1, 3, 1, '#cebb95');
+  }
+  for (let k = 0; k < h; k++) {
+    const g = edge(k), b = y - k - 1;
+    R(x - g - 2, b, 2 * g + 4, 1, '#24170f'); R(x - g + 2, b, g * 2 - 4, 1, '#09070a');
+    for (const d of [-1, 1]) R(x + d * (g - 2) - 1, b, 3, 1, k % 6 ? bark : '#765035');
+  }
+  for (let i = 0; i < 3; i++) {
+    const a = x - 8 + i, b = y - h + 7 + i * 6;
+    R(a, b, 15 - i * 2, 2, shade(post, 0.94 - i * 0.18));
+    R(a, b, 14 - i * 2, 1, shade(wood, 0.78 - i * 0.17));
+  }
+  for (const d of [-1, 1]) {
+    const a = x + d * hw - 2, top = y - h - 2 + (d > 0 ? 4 : 0);
+    R(a, top, 5, y - top, bark); R(a + 1, top, 3, y - top - 1, post);
+    R(a + (sun > 0 ? 1 : 3), top, 1, h - 4, wood);
+    R(x + d * 6, y - h + 3, 2, d > 0 ? 20 : 24, '#4f321f');
+    for (let i = 0; i < 8; i++) R(a - d * i, top + 9 - i, 3, 3, '#80502c');
+  }
+  for (let k = 0; k < w + 10; k++) {
+    const a = x - hw - 5 + k, b = y - h - 5 + Math.round(k * 0.12);
+    R(a, b, 1, 6, bark); R(a, b, 1, 4, k % 8 ? '#79502c' : post); R(a, b, 1, 1, wood);
+    if (k < 8 || k > w + 1) R(a, b, 1, 5, k % 2 ? '#be8d55' : '#674121');
+  }
+  R(x - 33, y - 17, 4, 18, bark); R(x - 32, y - 17, 2, 17, wood);
+  for (let i = 0; i < 3; i++) R(x - 34, y - 15 + i * 2, 6, 1, '#deaf66');
+  for (let k = 0; k <= 28; k++) {
+    const b = y - 13 + Math.round(Math.sin(k / 28 * Math.PI) * 5);
+    R(x - 31 + k, b, 1, 2, '#855122'); R(x - 31 + k, b, 1, 1, k % 3 ? '#f1ca80' : '#b48345');
+  }
+  for (let k = 0; k < 11; k++) R(x - 3, y - 12 + k, 2, 1, k % 3 ? '#be8c46' : '#765427');
+}
+
+// The spiral slab has been dragged aside. The uprights and capstones get smaller and closer in the distance.
+function tombOpenHill(R, x, y, w, h) {
+  const hw = w >> 1, top = y - h, end = y - 32;
+  R(x - hw, top, w, h, '#100d0c');
+  for (let i = 0; i < 5; i++) {
+    const g = hw - 4 - i * 4, b = top + 2 + i * 8, foot = y - 10 - 4 * i;
+    const st = shade(TOMB_STONE[1], 0.77 - i * 0.13), face = shade(st, 1.26);
+    for (const d of [-1, 1]) {
+      const a = x + d * g - (d > 0 ? 0 : 3);
+      R(a, b, 3, foot - b, st); R(a + (d > 0 ? 0 : 2), b + 3, 1, foot - b - 4, face);
+      for (let k = 0; k < 4; k++) R(a, b + 6 + k * 5, 2, 1, shade(st, 0.61));
+    }
+    R(x - g - 3, b, 2 * g + 6, 4, st); R(x - g - 3, b, 2 * g + 6, 1, face);
+    if (i < 2) for (let q = -2; q <= 2; q++) R(x + q * 5, b + 2, 2, 1, '#b48748');
+  }
+  R(x - 3, end - 10, 6, 13, '#57371d'); R(x - 2, end - 6, 4, 9, '#bc7637');
+  for (let k = 0; k < 20; k++) {
+    const g = Math.round(3 + 0.96 * k), b = end + k;
+    R(x - g, b, g * 2, 1, shade('#75634b', 0.29 + k * 0.032));
+    if ([1, 3, 6, 10, 15].includes(k)) R(x - g, b, g * 2, 1, '#271b14');
+    R(x - (g >> 1), b, 1, 1, '#35281c'); R(x + (g >> 1), b, 1, 1, '#35281c');
+    R(x - 1, b, k % 3 + 1, 1, k % 4 ? '#9a6b37' : '#c68a44');
+  }
+  const a = x + hw + 22;
+  R(a + 3, top + 4, w + 3, h - 4, 'rgba(0,0,0,.36)');
+  roomTombSlab(R, a, y, w, h - 2);
+  R(a + 1, top + 2, w - 2, 1, '#c9bda0'); R(a + w - 4, top + 3, 3, h - 3, '#49433f');
+  R(a + 4, y - 7, w - 9, 3, '#51463b'); R(a + 4, y - 7, w - 9, 1, '#b49d70');
+  for (let i = 0; i < 7; i++) R(a + 6 + i * 5, y - 6, 2, 1, '#d0a15e');
+}
+
+// The packed stones are missing in two places. The shaft opens into a crawl, the burial chamber into a narrow cleft.
+function tombBreach(R, look, x, y, w, h, left, right) {
+  const low = look === 'crawl', S = TOMB_STONE, hw = w >> 1;
+  for (let k = 0; k < h; k++) {
+    const a = x - left(k), b = x + right(k), row = y - k - 1;
+    R(a, row, b - a, 1, '#130f0d');
+    for (const d of [-1, 1]) {
+      const n = 3 + Math.floor(wildHash(k >> 2, d, 1087) * 4), p = d < 0 ? a - n : b;
+      R(p, row, n, 1, S[k % 5 === 0 ? 4 : 3]);
+      R(p + 1, row, n - 2, 1, k % 5 === 4 ? S[1] : S[2]);
+      R(d < 0 ? a : b - 1, row, 1, 1, d < 0 ? '#352114' : '#744224');
+    }
+  }
+  if (low) {
+    const top = y - h;
+    R(x - hw - 4, top - 6, w + 8, 6, S[4]); R(x - hw - 3, top - 6, w + 5, 4, S[1]);
+    R(x - hw - 2, top - 6, w + 4, 1, '#ba9b72');
+    for (let q = -3; q <= 3; q++) R(x + q * 6 - 1, top - 4, 3, 1, q % 2 ? S[3] : '#ae6237');
+    for (let k = 0; k < 13; k++) {
+      const g = Math.round(12 * roomLow(k / 13));
+      R(x - g, y - k - 1, g * 2, 1, '#5a351f'); R(x - g + 2, y - k - 1, g * 2 - 4, 1, '#211610');
+    }
+    for (let k = 0; k < 5; k++) R(x - 15 + k * 2, y - k - 1, 30 - k * 4, 1, k % 2 ? '#674225' : '#432c1c');
+  }
+  for (let i = 0; i < 7; i++) {
+    const d = i % 2 ? -1 : 1, a = x + d * (hw + 5 + i % 4 * 3) - 4, b = y + i % 3 * 4;
+    R(a - 1, b + 3, 10, 2, '#302820'); R(a, b, 8, 4, S[3]); R(a + 1, b, 6, 3, S[1]);
+    R(a + 1, b, 5, 1, '#be9a70'); R(a + 5, b + 1, 2, 2, S[2]);
+  }
+}
+
+// Through the inner door there are shields on the wall. Through the last, the blue cloth and gold of the king's bench.
+function tombGlimpse(R, x, y, w, h, last) {
+  const hw = w >> 1, top = y - h, cx = x - 4, edge = x + hw - 8, g = last ? 12 : 10, foot = y - 11, high = top + 16;
+  const lit = last ? '#d69746' : '#ab692e', dark = '#21140f';
+  R(x - hw, top, w, h, '#100b0a');
+  for (let i = 0; i < hw - g - 4; i++) {
+    const a = x - hw + i, b = top + 2 * i, col = shade('#784728', 0.42 + i * 0.06);
+    for (const p of [a, edge - 1 - i]) {
+      R(p, b, 1, y - b - i, i % 4 === 0 ? dark : col);
+      R(p, b + 4, 1, 2, '#241810');
+      R(p, y - 9 - i, 1, 1, '#995325');
+    }
+  }
+  R(cx - g, high, 2 * g, foot - high, '#543420');
+  for (let i = 0; i < 3; i++) {
+    const a = cx - g + i * 7;
+    R(a, high + 2, 1, foot - high - 2, '#372114'); R(a + 1, high + 2, 1, foot - high - 2, '#754924');
+  }
+  R(cx - g, high + 2, g * 2, 4, '#35221c'); R(cx - g, high + 3, g * 2, 1, lit);
+  R(cx - g, foot - 4, g * 2, 4, '#91602f');
+  if (last) {
+    R(cx - 7, high + 7, 15, 14, '#203441'); R(cx - 6, high + 8, 13, 1, '#c18142');
+    roomCarve(R, 'spiral', cx, high + 14, 6, '#bd7845', '#eeb95d');
+    R(cx - 6, foot - 9, 17, 3, '#be8b48'); R(cx - 5, foot - 6, 2, 6, '#472c18'); R(cx + 7, foot - 6, 2, 6, '#472c18');
+    R(cx - 3, foot - 9, 9, 6, '#304b5a'); R(cx - 3, foot - 5, 9, 1, '#f2bf65');
+    for (let i = 0; i < 5; i++) {
+      const a = cx - 4 + i * 3, b = foot - 11 - i % 3;
+      R(a, b, 3, foot - b - 9, '#c98627'); R(a, b, 2, 1, '#ffde79');
+    }
+  } else {
+    for (const [dx, dy, r, c] of [[-3, 16, 6, '#952d19'], [1, 28, 4, '#395561']]) {
+      const a = cx + dx, b = high + dy;
+      landBlob(R, a, b, r + 1, r + 1, dark); landBlob(R, a, b, r, r, '#be8643'); landBlob(R, a, b, r - 1, r - 1, c);
+      R(a, b - r + 1, 1, 2 * r - 2, '#efd8aa'); R(a - r + 1, b, 2 * r - 2, 1, '#efd8aa');
+      R(a - 1, b - 1, 3, 3, '#cd8435'); R(a - 1, b - 1, 2, 1, '#fce293');
+    }
+  }
+  for (let k = 0; k < 11; k++) {
+    const n = Math.round(g + (hw - 4 - g) * k / 10), row = foot + k;
+    R(cx - n, row, 2 * n, 1, k === 3 || k === 7 ? '#2a1b11' : shade('#915829', 1 - k * 0.07));
+    R(cx - 3 - (k >> 2), row, 1, 1, '#4a2d1c'); R(cx + 4 + (k >> 2), row, 1, 1, '#4a2d1c');
+  }
+  // The same three bronze straps as on the closed leaf, now seen almost end on.
+  R(edge, top, 8, h, '#321c12'); R(edge, top, 2, h, '#704323'); R(edge + 4, top, 2, h, '#4a2a19');
+  for (const f of [0.14, 0.5, 0.86]) {
+    const b = y - Math.round(h * f) - 2;
+    R(edge, b, 8, 5, '#242b28'); R(edge, b, 8, 3, '#527366'); R(edge, b, 8, 1, '#90a890');
+    R(edge + 1, b + 1, 1, 1, '#ffe8a3'); R(edge + 6, b + 1, 1, 1, '#ffe8a3');
+  }
+  R(edge - 1, y - 24, 4, 6, '#ce9044'); R(edge, y - 23, 2, 4, '#35231b');
+}
+
+// Light in the far room and a little of it let out on the floor. The lamp behind the stone lights no one outside.
+function tombWayLight(E, look, x, y, h, left, right) {
+  const { R, T } = E, low = look === 'crawl', narrow = look === 'gap', last = look === 'last';
+  const flicker = Math.sin(T * 5.6 + x) * 0.07 + Math.sin(T * 8.5) * 0.04;
+  if (low || narrow) {
+    for (let k = 1; k < h - 2; k++) {
+      const a = x - left(k) + 1, b = x + right(k) - 1;
+      const glow = (low ? 0.39 : 0.74) * (1 - Math.abs(k / h - 0.42) * 1.7);
+      R(a, y - k - 1, b - a, 1, 'rgba(243,150,49,' + Math.max(0, glow + flicker).toFixed(2) + ')');
+      if (narrow && k > 10 && k < 33) R(b - 1, y - k - 1, 1, 1, '#f3ba63');
+    }
+  } else {
+    const a = last ? x - 13 : x + 4, b = y - 25;
+    R(a - 1, b, 2, 14, '#56341c'); R(a - 2, b, 4, 1, '#e39732');
+    landBlob(R, a, b - 3, 5, 6, 'rgba(250,152,50,' + (0.26 + flicker).toFixed(2) + ')');
+    R(a - 1, b - 4, 2, 4, '#ffd76d'); R(a - 1 + Math.round(flicker * 8), b - 5, 1, 3, '#fff1b4');
+    R(x - 6, y - 7, 4, 7, 'rgba(242,163,64,' + (0.28 + flicker).toFixed(2) + ')');
+  }
+  E.bare(() => {
+    for (let k = 0; k < 12; k++) {
+      const g = (narrow ? 2 : low ? 10 : 13) + (k >> 1), a = x + (narrow ? -k : low ? 0 : -4);
+      R(a - g, y + k, 2 * g, 1, 'rgba(244,163,63,' + ((0.23 + flicker) * (1 - k / 12)).toFixed(2) + ')');
+    }
+  });
+}
+
+// The ways that can be taken are the ones the room has offered. The sealed slab and the shut doors are the room's.
+function roomTombWay(E, look, x, y, w, h, D, chosen) {
+  const { R } = E, sun = D.indoor ? 1 : sceneSun, snow = D.indoor ? 0 : Math.round((E.snow || 0) * 10) / 10;
+  const left = tombCut(look, w, h, -1), right = tombCut(look, w, h, 1);
+  const trail = look === 'stones' || look === 'hollow' || look === 'round', breach = look === 'gap' || look === 'crawl';
+  if (look === 'stones' || look === 'round') E.bare(() => {
+    if (look === 'stones') landCast(E, x - 25, y + 5, 14, h + 3);
+    landCast(E, x + (look === 'stones' ? 11 : 9), y + 4, 14, look === 'stones' ? h - 4 : h + 4);
+  });
+  const hill = { snow, season: E.season }, key = [D.key, look, x, y, w, h, sun, E.season, snow].join('|');
+  E.bare(() => roomWaySheet(E, key, x, y, put => {
+    if (trail || look === 'portal') return tombOuterWay(hill, put, look, x, y, w, h, sun);
+    if (look === 'shaft' || look === 'passage') {
+      tombTrack(put, look, x, y, snow, false);
+      if (look === 'shaft') tombShaft(hill, put, x, y, w, h, sun, left);
+      else tombOpenHill(put, x, y, w, h);
+    } else if (breach) tombBreach(put, look, x, y, w, h, left, right);
+    else tombGlimpse(put, x, y, w, h, look === 'last');
+  }, D.indoor ? 42 : 98, Math.max(74, h + 5), 18));
+  if (breach || look === 'inner' || look === 'last') tombWayLight(E, look, x, y, h, left, right);
+  if (!chosen) return;
+  if (!D.indoor) E.bare(() => tombTrack(R, look, x, y, snow, true));
+  if (!trail) roomWayChosen(R, x, y, h, left, right);
+  else if (look === 'hollow') {
+    for (let k = 0; k < h; k++) R(x + tombDip(k), y - k - 1, 2, 1, '#ffde8e');
+  } else {
+    if (look === 'stones') barrowRing(R, x - 20, y - h + 12, 4, '#ffe29d', '#efbe66');
+    else for (let i = 0; i < 84; i++) R(x - 5 - i, y - tombBend(i), 1, 1, '#efbe66');
+    barrowRing(R, x + (look === 'stones' ? 20 : 18), y - h + (look === 'stones' ? 19 : 10), 4, '#ffe29d', '#efbe66');
+  }
 }
 // The king's hill from the road. The downs fall away on either side of it. The track can be seen again
 // on the next rise, between the thorn hedges.
