@@ -2720,55 +2720,273 @@ roomAdd('room_camp_heart', 'camp', { stand: [392, 174], fire: [250, 172] }, (E, 
   beaconSmoke(E, 269, 151, 46, 0.55, '#c6b197');
   Q.people.push([170, () => { for (let q = 0; q < 10; q++) { const an = q / 10 * Math.PI * 2, sx = Math.round(268 + Math.cos(an) * 15), sy = Math.round(168 + Math.sin(an) * 3); R(sx, sy, 4, 3, '#6a655c'); R(sx, sy, 3, 1, '#8a857a'); } R(256, 166, 24, 3, '#3a2a1c'); R(260, 163, 16, 3, '#5a3a22'); R(262, 164, 3, 1, '#c8582a'); R(271, 165, 3, 1, '#e88a3a'); E.flame(262, 165, 8); E.flame(270, 166, 10); E.flame(276, 165, 7); E.fire(268, 156, E.night > 0.4 ? 40 : 18); }, { deep: 6 }]);      // (his fire: a big one, and gone round)
 });
-// The hall of Crixos One-Eye: posts and smoke, the long hearth, and the high seat he has made himself.
+// The hall of Crixos One-Eye. The roof is black with smoke. The braces, the iron collars and
+// the cuts of the adze on the posts catch the light of the long fire on the side turned to it.
+function hallTimber(R) {
+  const H = (a, b) => wildHash(a, b, 996), dark = '#201311';
+  R(0, 0, 590, 151, '#190f10');
+  for (let i = 0; i < 60; i++) {
+    const x = 10 * i, wood = ['#493026', '#56311e', '#603d27', '#503222'][Math.floor(H(i, 1) * 4)];
+    R(x, 29, 9, 121, wood); R(x, 32, 1, 117, '#805236'); R(x + 7, 32, 2, 117, '#351f17');
+    for (let j = 0; j < 7; j++) {
+      const a = x + 2 + Math.floor(H(i, j + 6) * 4), y = 33 + Math.floor(H(i, j + 18) * 100);
+      R(a, y, 1, 3 + Math.floor(H(i, j + 41) * 12), j % 3 ? '#3d2219' : '#79472a');
+      if (j === 3) { R(a - 1, y, 3, 4, '#281712'); R(a, y, 1, 2, '#94603b'); }
+    }
+  }
+  for (let x = -12; x < 590; x += 21) {
+    landLimb(R, x, 26, x + 17, 0, 6, 5, '#41271b', dark, '#6c4028');
+    for (let j = 1; j < 6; j++) R(x + 4 * j, 19, 2, 4 + j, '#4f3422');
+  }
+  for (const y of [21, 104, 140]) {
+    R(0, y, 590, 12, dark); R(0, y + 1, 590, 7, '#673b21'); R(0, y + 1, 590, 1, '#a76c36');
+    R(0, y + 6, 590, 1, '#472415');
+    for (let i = 0; i < 62; i++) {
+      const x = Math.floor(H(i, y) * 580);
+      R(x, y + 2 + i % 4, 3 + i % 7, 1, '#482717');
+      if (i % 2) R(x, y + 2, 2, 2, '#271416');
+    }
+  }
+  for (const x of [23, 164, 293, 411, 570]) {
+    const d = x < 292 ? 1 : -1;
+    for (const side of [-1, 1]) {
+      landLimb(R, x, 63, x + side * 37, 26, 9, 8, '#77401d', dark, '#b87737');
+      R(x + side * 32 - 2, 28, 5, 5, '#312021'); R(x + side * 32 - 1, 28, 2, 2, '#c58540');
+    }
+    R(x - 9, 0, 19, 150, dark); R(x - 7, 0, 15, 148, '#76421f');
+    R(x - 4, 0, 9, 145, '#8c5028'); R(x + 6 * d - 1, 0, 3, 145, '#cd8745');
+    for (let i = 0; i < 23; i++) {
+      const a = x + Math.floor(H(i, x) * 12) - 6;
+      R(a, i * 6, 1, 2 + i % 5, i % 4 ? '#61331b' : '#bd753c');
+    }
+    for (const y of [16, 32, 66, 128, 140]) {
+      R(x - 11, y, 23, 8, '#211717'); R(x - 10, y + 1, 21, 5, '#4b3830'); R(x - 10, y + 1, 21, 1, '#a57954');
+      for (const dx of [-7, 0, 7]) { R(x + dx - 1, y + 2, 3, 3, dark); R(x + dx - 1, y + 2, 2, 2, '#ce9349'); }
+    }
+    for (let j = 0; j < 25; j++) {
+      const w = Math.abs(j % 12 - 6);
+      R(x - 6, 83 + j, 13, 1, '#87291a');
+      R(x - w, 83 + j, 2, 1, '#efad4c'); R(x + w, 83 + j, 2, 1, '#efad4c');
+    }
+  }
+}
+
+// The long grey guard hairs of the wolf lie over a pale winter coat. One skin is pegged by the
+// paws to the wall. The other lies across the high seat, its head hanging over the left arm.
+function hallFur(R, x, y, spread) {
+  const edge = '#36261f', grey = '#8f8474', light = '#dfcaa5', shadow = '#605448';
+  for (const d of [-1, 1]) {
+    for (let k = 0; k < 2; k++) {
+      const a = x + d * (spread ? 24 - k * 5 : 22), b = y + (spread ? 9 + k * 40 : 4 + k * 14);
+      landLimb(R, x + d * 7, y + 5 + k * (spread ? 29 : 7), a, b, 7, 4, grey, shadow, light);
+      R(a - 3, b - 1, 7, 5, edge); R(a - 2, b, 5, 3, light);
+      if (spread) R(a - 1, b, 3, 2, '#211b1a');
+    }
+  }
+  for (let i = 0; i < 21; i++) {
+    const a = x + (spread ? 0 : 25) + Math.round(Math.sin(i / 5) * 3), b = y + (spread ? 34 : 12) + i;
+    const w = i < 15 ? 4 : Math.ceil((21 - i) / 2);
+    R(a - w, b, w * 2, 1, shadow); R(a - w, b, w, 1, i < 13 ? grey : light);
+  }
+  const h = spread ? 42 : 17;
+  for (let j = 0; j < h; j++) {
+    const w = (spread ? 16 - Math.round(j * 0.13) : 26) + Math.round(Math.sin(j * 1.6));
+    R(x - w - 1, y + j, w * 2 + 2, 1, edge); R(x - w, y + j, w * 2, 1, light);
+    R(x - w + 3, y + j, w * 2 - 6, 1, grey);
+    const t = spread ? 4 + j % 3 : w - 8;
+    R(x - t, y + j, t * 2, 1, j % 4 ? shadow : '#746659');
+    for (let k = 0; k < 3; k++) R(x - w + Math.floor(wildHash(j, k, x) * w * 2), y + j, 1, 3, k % 2 ? grey : '#c2b191');
+  }
+  const a = spread ? x : x - 22, b = spread ? y - 4 : y + 10;
+  for (const d of [-1, 1]) {
+    for (let j = 0; j < 12; j++) {
+      const p = a + (10 - (j >> 2)) * d, w = 1 + (j >> 2);
+      R(p - w, b - 14 + j, 2 * w + 1, 1, edge); R(p - w + 1, b - 14 + j, 2 * w - 1, 1, j < 4 ? grey : '#b18862');
+    }
+  }
+  landBlob(R, a, b + 1, 10, 9, edge); landBlob(R, a, b, 9, 8, grey);
+  for (const d of [-1, 1]) {
+    landLimb(R, a + d * 8, b, a + 2 * d, b + 8, 3, 3, light);
+    landLimb(R, a + 7 * d, b - 4, a + 2 * d, b - 1, 2, 2, shadow);
+    R(a + 4 * d - 1, b, 3, 2, edge); R(a + 4 * d, b, 1, 1, '#f9cf77');
+  }
+  R(a - 3, b + 2, 7, 8, '#e4d1ad'); R(a - 2, b, 5, 8, '#b1a189'); R(a - 2, b + 8, 5, 3, '#201b1b');
+}
+
+// Red cloth from the gate tower, with One-Eye's gold mark. Above the chair is the staff of
+// the missing eagle, nailed sideways to the wall by the two bronze straps.
+function hallSeat(R) {
+  const x = 486, dark = '#251514', gold = '#d38b32', pale = '#ffda73';
+  for (let j = -44; j <= 44; j++) {
+    const fold = Math.sin(j / 3), h = 94 - Math.floor(Math.abs(j) / 3);
+    R(x + j, 27, 1, h, fold > 0.6 ? '#ae3322' : fold < -0.4 ? '#68171a' : '#8e201b');
+    if (Math.abs(j) === 40 || Math.abs(j) === 43) R(x + j, 27, 1, h, gold);
+    if (j % 3 === 0) R(x + j, 26 + h, 1, 4, gold);
+  }
+  R(x - 48, 24, 97, 4, dark); R(x - 48, 24, 97, 1, gold);
+  for (let j = -19; j <= 19; j++) {
+    const h = Math.round((19 - Math.abs(j)) * 0.57);
+    R(x + j, 43 - h, 1, h * 2 + 1, pale);
+    if (h > 2) R(x + j, 46 - h, 1, h * 2 - 5, '#642021');
+    if (Math.abs(j) < 7) R(x + j, 37 + Math.abs(j), 1, 13 - 2 * Math.abs(j), gold);
+  }
+  R(x - 1, 40, 3, 7, dark); R(x, 39, 2, 2, '#fff3ab');
+  R(431, 59, 111, 6, dark); R(432, 60, 109, 3, '#a7612a'); R(432, 60, 109, 1, '#ffd480');
+  R(535, 54, 5, 15, dark); R(536, 55, 3, 13, gold); R(534, 53, 7, 2, pale);
+  for (const a of [432, 445, 524]) {
+    R(a - 2, 57, 5, 10, '#5f3319'); R(a - 1, 57, 3, 9, gold); R(a - 1, 58, 2, 2, pale); R(a, 64, 2, 2, dark);
+  }
+  // Two oak steps. The front of the seat is open under the cushion.
+  for (let i = 0; i < 2; i++) {
+    const a = 438 - i * 8, b = 134 + i * 8, w = 96 + i * 16;
+    R(a, b, w, 8, dark); R(a + 1, b, w - 2, 6, '#764123'); R(a + 1, b, w - 2, 2, '#c38948');
+    for (let j = a + 3; j < a + w; j += 15) R(j, b + 3, 2, 2, dark);
+  }
+  R(455, 72, 63, 62, dark); R(457, 73, 59, 43, '#854622');
+  for (let i = 0; i < 6; i++) {
+    const a = 462 + i * 9;
+    R(a, 76, 2, 36, '#4d2517'); R(a + 2, 76, 1, 36, '#b66c29');
+  }
+  R(456, 113, 61, 10, '#87201c'); R(458, 114, 57, 4, '#c94522'); R(458, 120, 57, 2, gold);
+  for (const d of [-1, 1]) {
+    const a = x + 31 * d;
+    R(a - 5, 69, 11, 65, dark); R(a - 3, 71, 7, 61, '#94491f'); R(a - 3, 71, 2, 60, '#ed9d45');
+    for (const y of [72, 81, 127]) { R(a - 5, y, 11, 5, gold); R(a - 4, y, 9, 1, pale); R(a - 1, y + 2, 3, 2, dark); }
+    R(a - 10, 107, 21, 7, dark); R(a - 9, 107, 19, 4, '#ac6426'); R(a - 8, 107, 17, 1, pale);
+    landBlob(R, a + 5 * d, 105, 5, 5, gold); landBlob(R, a + 5 * d - 1, 104, 3, 3, pale);
+  }
+  hallFur(R, x, 85, false);
+  for (let j = 0; j < 30; j++) {
+    const w = 17 + (j >> 2), y = 122 + j;
+    R(x - w, y, w * 2 + 1, 1, j % 8 < 2 ? '#d54a21' : '#8a211a');
+    for (const d of [-1, 1]) {
+      R(x + d * (w - 3), y, 2, 1, gold);
+      R(x + d * Math.abs(j % 14 - 7), y, 2, 1, pale);
+    }
+  }
+}
+
+// The boar skull above the table has both its tusks. The javelins are crossed behind the shield.
+function hallWall(R) {
+  hallTimber(R);
+  hallFur(R, 112, 58, true);
+  for (const d of [-1, 1]) {
+    const a = 375 + 23 * d;
+    landLimb(R, a, 51, 375 - 21 * d, 124, 3, 3, '#351a12');
+    landLimb(R, a, 51, 375 - 21 * d, 124, 1, 1, '#d6984c');
+    landLimb(R, a, 51, a + d * 6, 41, 5, 1, '#a5a49c', '#474343', '#ffdda1');
+  }
+  roomShield(R, 64, 80, 18, '#565027', '#bea23c', 1);
+  roomShield(R, 375, 84, 21, '#912a1c', '#e49435', 3);
+  roomShield(R, 548, 89, 14, '#214357', '#7fa4a7', 0);
+  R(186, 47, 45, 49, '#271814'); R(188, 49, 41, 44, '#7b4523');
+  for (let i = 0; i < 4; i++) R(190 + 10 * i, 50, 8, 42, '#4c2817');
+  for (let j = 0; j < 30; j++) {
+    const w = j < 5 ? 7 + j : j < 13 ? 12 : Math.max(5, 13 - Math.round((j - 12) * 0.9));
+    R(208 - w, 55 + j, w * 2 + 1, 1, '#a17d54');
+    R(210 - w, 55 + j, w * 2 - 5, 1, '#eacb91'); R(206, 55 + j, 4, 1, '#fff2bf');
+  }
+  for (const d of [-1, 1]) {
+    landBlob(R, 208 + d * 7, 65, 3, 4, '#271914');
+    R(207 + d * 2, 81, 2, 3, '#45261b');
+    landLimb(R, 208 + d * 3, 81, 208 + d * 13, 78, 4, 3, '#edd595', '#ad854e', '#fff4bf');
+    landLimb(R, 208 + d * 13, 78, 208 + d * 15, 69, 3, 1, '#fff3bb');
+  }
+  R(204, 85, 9, 2, '#a68057'); R(206, 86, 5, 2, '#e9c990');
+  hallSeat(R);
+}
+
+// The guards have left their board in a hurry. Cups, a torn loaf and the knife are still on it.
+function hallBoard(R) {
+  const iron = '#2b1b17';
+  for (const x of [50, 126, 206]) {
+    for (const d of [-1, 1]) landLimb(R, x + d * 7, 126, x - d * 8, 148, 5, 5, '#824622', iron, '#b07537');
+    R(x - 10, 147, 21, 3, iron);
+  }
+  R(36, 123, 184, 8, iron); R(37, 123, 182, 5, '#945026'); R(37, 123, 182, 2, '#d99850');
+  R(46, 138, 158, 5, iron); R(47, 138, 156, 2, '#99562a'); R(48, 138, 154, 1, '#bd8543');
+  for (const x of [54, 130, 195]) { R(x, 142, 6, 8, iron); R(x + 1, 142, 3, 7, '#764023'); }
+  for (const x of [63, 104, 159, 199]) {
+    R(x, 115, 8, 6, '#62311b'); R(x + 1, 116, 5, 5, '#bb722b'); R(x, 115, 8, 1, '#ffdc77');
+    R(x + 2, 121, 4, 2, '#7a451a'); R(x, 122, 8, 1, '#e1ac4b');
+  }
+  landBlob(R, 84, 115, 7, 9, '#9e4827'); R(80, 103, 7, 7, '#b25b28'); R(79, 103, 9, 2, '#e19851');
+  R(89, 108, 5, 9, '#814424'); R(90, 110, 2, 5, '#472417'); R(78, 114, 12, 2, '#efbb6c');
+  landBlob(R, 134, 121, 16, 3, '#b69466'); landBlob(R, 134, 118, 11, 5, '#a75c23');
+  landBlob(R, 134, 117, 10, 4, '#da9443');
+  for (let i = 0; i < 3; i++) landLimb(R, 127 + i * 5, 117, 130 + i * 5, 114, 2, 1, '#ffd177');
+  landLimb(R, 174, 122, 183, 113, 2, 3, '#cdcbc3'); landLimb(R, 183, 113, 189, 107, 3, 3, '#502817');
+  for (const x of [223, 237]) coveCask(R, x, 150);
+  coveCask(R, 230, 138);
+}
+
+// Two high slits let in the light above the hearth. The cups of the oil lamps hang from
+// the tie beam on short chains. Their flames stay in the shelter of the roof.
+function hallLight(E) {
+  const { R } = E, sky = mixHex('#ffe6ac', '#364061', E.night);
+  for (const x of [250, 328]) {
+    R(x - 5, 43, 22, 29, '#291816'); R(x - 3, 44, 18, 23, '#623921');
+    R(x, 45, 12, 20, sky); R(x + 5, 45, 2, 20, '#291816'); R(x, 52, 12, 2, '#4d2c1c');
+    R(x - 6, 67, 24, 3, '#bf8142');
+    E.shaft([[x, 65], [x + 12, 65], [x - 10, 179], [x - 58, 179]]);
+  }
+  for (const x of [146, 347]) {
+    R(x - 2, 25, 5, 5, '#1b1111'); R(x - 1, 25, 3, 3, '#ecae4c');
+    for (let k = 0; k < 9; k++) {
+      R(x - 1, 29 + k * 3, 3, 4, '#261816'); R(x, 29 + k * 3, 1, 2, '#ba874b');
+    }
+    for (const d of [-1, 1]) landLimb(R, x, 55, x + d * 7, 69, 1, 1, '#ce8d47');
+    R(x - 8, 68, 17, 3, '#392119'); R(x - 7, 68, 15, 1, '#ffbb51');
+    R(x - 5, 71, 11, 3, '#a65f28'); R(x - 2, 74, 5, 3, '#da9341');
+    E.lamp(x, 68);
+  }
+}
+
+// The oak logs burn through in five places. Sparks lift off the coals and die below the
+// beams. The smoke spreads out as it rises and thins into the thatch.
+function hallHearth(E) {
+  const { R, T } = E;
+  R(230, 173, 124, 2, 'rgba(0,0,0,.3)'); R(232, 164, 120, 9, '#261819');
+  for (let i = 0; i < 15; i++) {
+    const x = 232 + i * 8, y = 163 + i % 2;
+    R(x, y, 7, 4, '#675147'); R(x, y, 6, 1, '#ce935f'); R(x + 1, y + 2, 6, 1, '#ae5a29');
+  }
+  for (let i = 0; i < 5; i++) {
+    const x = 250 + 21 * i;
+    R(x - 10, 165, 20, 7, '#56211b'); R(x - 10, 166, 20, 4, '#ae3719');
+    for (let j = 0; j < 7; j++) {
+      const b = Math.sin(T * 6 + j * 2 + i * 7);
+      R(x - 10 + j * 3, 166 + j % 3, 2, 2, b > 0.4 ? '#ffcf48' : b > -0.5 ? '#e8571a' : '#56211b');
+    }
+    landLimb(R, x - 11, 168, x + 7, 164, 4, 4, '#81391d', '#391b16', '#e5722c');
+    E.flame(x, 167, [10, 16, 20, 13, 9][i]);
+    const u = (T * 0.65 + i * 0.39) % 1;
+    if (u < 0.85) R(x + Math.round(5 * Math.sin(T * 4 + i)), 157 - Math.round(u * 42), 1, 2, u < 0.4 ? '#ffdd62' : '#c85b24');
+  }
+  for (let i = 0; i < 15; i++) {
+    const x = 232 + i * 8;
+    R(x, 170, 7, 4, '#4e362b'); R(x + 1, 170, 6, 2, i % 3 ? '#99623b' : '#81553a'); R(x + 1, 170, 5, 1, '#eaa257');
+  }
+  E.fire(292, 156, 44);
+  for (let i = 0; i < 12; i++) {
+    const u = (T * 0.18 + i / 12) % 1, x = 269 + i % 3 * 22 + Math.round(Math.sin(u * 7 + i) * (6 + 12 * u));
+    landFaint(E, 0.18 * (1 - u), () => landBlob(R, x, 146 - Math.round(u * 126), 7 + Math.round(u * 17), 3 + Math.round(u * 5), '#d5bc91'));
+  }
+}
+
 roomAdd('room_hold', 'camp', { indoor: true, stand: [404, 174], fire: [150, 174] }, (E, Q) => {
-  const { R, T } = E, c = E.ctx(), wood = '#5a4028', woodL = '#7a5a38', woodD = '#3a2a1c', dark = '#1e1610', iron = '#2a2420', bone = '#e6dcc4', boneD = '#b8ad92';
-  landKept(E, 'hold', 0, 152, R => {
-    // the roof: its thatch gone black with the smoke, the rafters going up into it; and the wall, of split logs set upright
-    R(0, 0, 590, 32, dark); for (let q = 0; q < 30; q++) { const x0 = q * 20 + 4; for (let k = 0; k < 28; k += 2) R(x0 + (k >> 1), 26 - k, 2, 2, '#2e2218'); } for (let y = 6; y < 26; y += 7) R(0, y, 590, 1, '#17100c');
-    for (let x = 0, i = 0; x < 590; i++) { const w = 9 + Math.floor(wildHash(i, 1, 996) * 6), c0 = ['#4f3824', '#463220', '#54402a', '#4a3622'][Math.floor(wildHash(i, 2, 996) * 4)]; R(x, 30, w, 122, c0); R(x, 30, 2, 122, shade(c0, 1.2)); R(x + w - 2, 30, 2, 122, shade(c0, 0.78)); R(x + w - 1, 30, 1, 122, '#241810');
-      for (let q = 0; q < 3; q++) { const ky = 40 + Math.floor(wildHash(i, 3 + q, 996) * 100); if (wildHash(i, 6 + q, 996) > 0.6) { R(x + 3, ky, 3, 4, shade(c0, 0.66)); R(x + 4, ky + 1, 1, 2, '#241810'); } else R(x + 3 + (q % 2) * 2, ky, 1, 9, shade(c0, 0.82)); } x += w; }
-    for (let x = 0; x < 590; x += 4) R(x, 138, 4, 14, 'rgba(20,12,6,.22)');
-    R(0, 26, 590, 7, woodD); R(0, 26, 590, 1, wood); R(0, 32, 590, 1, '#17100c'); R(0, 112, 590, 3, '#3f2c1c'); R(0, 112, 590, 1, '#5a4028'); R(0, 115, 590, 1, '#241810');      // the beam the wall carries, and a rail along it
-  });
-  // what hangs on it: shields, a wolf's skin, spears crossed, and the skull of a boar on a board
-  for (const [sx, col, dev] of [[380, '#7a2a20', 0], [556, '#3a5a7a', 1], [92, '#6a6a3a', 2]]) { landBlob(R, sx + 1, 85, 14, 14, '#17100c'); landBlob(R, sx, 84, 14, 14, shade(col, 0.6)); landBlob(R, sx, 84, 12, 12, col); landBlob(R, sx - 2, 82, 9, 8, shade(col, 1.18));
-    if (dev === 0) { R(sx - 11, 83, 22, 2, '#c8b890'); R(sx - 1, 73, 2, 22, '#c8b890'); } else if (dev === 1) { for (let k = -9; k <= 9; k++) R(sx + k, 84 + Math.round(Math.abs(k) * 0.6) - 4, 1, 3, '#e8e2d2'); } else { landBlob(R, sx, 84, 8, 8, '#2a2a1a'); landBlob(R, sx, 84, 6, 6, col); }
-    landBlob(R, sx, 84, 4, 4, '#b98a34'); R(sx - 2, 82, 2, 2, '#e8c860'); }
-  { const px = 136, fur = '#6e6a62', furL = '#8a867c', furD = '#524e46';      // a wolf's skin, pegged out: its mask at the top, its legs spread, its tail hanging
-    for (let k = 0; k < 30; k++) { const w = k < 3 ? 12 - k : Math.round(11 - k * 0.14 + Math.sin(k * 0.5) * 1.2); R(px - w, 58 + k, w * 2, 1, fur); R(px - w, 58 + k, 2, 1, furL); R(px + w - 2, 58 + k, 2, 1, furD); R(px - 1, 58 + k, 2, 1, furD); }
-    for (const sd of [-1, 1]) { for (let k = 0; k < 12; k++) { R(px + sd * (10 + k) - (sd < 0 ? 3 : 0), 58 + Math.round(k * 0.8), 3, 3, sd < 0 ? furL : fur); R(px + sd * (7 + Math.round(k * 0.7)) - (sd < 0 ? 3 : 0), 85 + k, 3, 2, sd < 0 ? fur : furD); } R(px + sd * 22 - 1, 68, 2, 2, iron); R(px + sd * 15 - 1, 97, 2, 2, iron); }
-    for (let k = 0; k < 9; k++) { const w = k < 2 ? 3 + k : k < 6 ? 5 : 8 - k; R(px - w, 49 + k, w * 2, 1, k < 6 ? fur : furD); } R(px - 5, 46, 2, 3, fur); R(px + 3, 46, 2, 3, fur); R(px - 3, 53, 2, 1, iron); R(px + 1, 53, 2, 1, iron); R(px - 1, 56, 2, 2, iron);
-    for (let k = 0; k < 14; k++) R(px - 1 + Math.round(Math.sin(k * 0.4) * 1), 88 + k, k < 10 ? 3 : 2, 1, k % 4 === 3 ? furL : furD); }
-  for (const [ax, bx] of [[398, 416], [416, 398]]) for (let k = 0; k < 62; k++) { const x = Math.round(ax + (bx - ax) * k / 62); R(x, 54 + k, 1, 1, '#6a4a2a'); if (k < 5) R(x - 1, 51 + k, 3, 1, '#b8b8b2'); }
-  R(186, 56, 38, 30, '#4a3422'); R(186, 56, 38, 1, woodL); R(186, 85, 38, 1, '#241810');
-  for (let k = 0; k < 24; k++) { const w = k < 2 ? 6 + k : k < 8 ? 8 : k < 11 ? 10 - Math.round((k - 8) * 0.5) : Math.max(3, Math.round(8 - (k - 10) * 0.42)); R(205 - w, 59 + k, w * 2, 1, k === 0 ? '#f4eedc' : bone); R(205 + w - 2, 59 + k, 2, 1, boneD); }      // the skull of a boar: long in the snout, its tusks turned up
-  R(198, 64, 3, 3, '#1c1410'); R(209, 64, 3, 3, '#1c1410'); R(204, 78, 2, 3, '#3a2a1c'); R(204, 69, 2, 6, boneD);
-  for (const sd of [-1, 1]) { R(205 + sd * 5 - (sd < 0 ? 2 : 0), 77, 2, 2, bone); R(205 + sd * 7 - (sd < 0 ? 2 : 0), 75, 2, 3, bone); R(205 + sd * 8 - (sd < 0 ? 1 : 0), 71, 1, 4, '#f4eedc'); }
-  // the posts that carry the roof, each with its braces, lit on the side the hearth is
-  for (let q = 0; q < 5; q++) { const px = 40 + q * 128, lit = px < 292 ? 1 : -1; for (let k = 0; k < 24; k++) { R(px - 8 - k, 54 - k, 4, 3, wood); R(px - 8 - k, 54 - k, 4, 1, woodL); R(px + 4 + k, 54 - k, 4, 3, wood); R(px + 4 + k, 54 - k, 4, 1, woodL); }
-    R(px - 6, 8, 12, 144, wood); R(lit > 0 ? px + 3 : px - 6, 8, 3, 144, woodL); R(lit > 0 ? px - 6 : px + 4, 8, 2, 144, woodD); R(px - 7, 96, 14, 3, '#7a2a20'); R(px - 7, 96, 14, 1, '#9a3a2c'); R(px - 7, 102, 14, 2, '#b98a34'); for (let k = 0; k < 6; k++) R(px - 2 + (k % 2) * 2, 40 + k * 17, 1, 7, woodD); R(px - 8, 146, 16, 6, woodD); R(px - 8, 146, 16, 1, wood); }
+  const { R } = E;
+  landKept(E, 'hold-hall', 0, 152, put => { hallWall(put); hallBoard(put); });
+  hallLight(E);
   Q.ways();
   E.floor(150, '#6a583e', '#57482f', 'earth');
-  E.bare(() => { for (let q = 0; q < 110; q++) { const rx = Math.floor(wildHash(q, 1, 995) * 586), ry = 155 + Math.floor(wildHash(q, 2, 995) * 32); R(rx, ry, 5, 1, q % 2 ? '#8a8048' : '#a09654'); if (q % 3 === 0) R(rx + 2, ry - 1, 4, 1, '#766c3c'); } });      // rushes on the floor
-  // the high seat, on its step, with a wolf's skin over it; and nailed over it the bare staff of an eagle that is not there
-  R(430, 150, 100, 2, 'rgba(0,0,0,.3)'); R(432, 140, 96, 10, wood); R(432, 140, 96, 2, woodL); R(432, 148, 96, 2, woodD); for (let q = 0; q < 5; q++) R(440 + q * 20, 142, 1, 7, woodD);
-  R(458, 92, 44, 50, woodD); R(458, 92, 44, 2, woodL); R(462, 96, 36, 20, '#2e2016'); for (let q = 0; q < 4; q++) R(466 + q * 9, 97, 1, 18, woodD);
-  for (const px of [454, 500]) { R(px, 86, 6, 56, wood); R(px, 86, 2, 56, woodL); R(px + 4, 86, 2, 56, woodD); R(px - 1, 82, 8, 5, '#b98a34'); R(px - 1, 82, 8, 1, '#e8c860'); R(px + 1, 79, 4, 3, '#b98a34'); }
-  R(448, 118, 12, 4, wood); R(448, 118, 12, 1, woodL); R(500, 118, 12, 4, wood); R(500, 118, 12, 1, woodL); R(462, 120, 36, 20, '#7a2a20'); R(462, 120, 36, 2, '#9a3a2c'); R(462, 136, 36, 4, '#5e1e16');
-  R(460, 98, 40, 16, '#8a8a84'); R(460, 98, 40, 2, '#a8a8a0'); R(460, 110, 40, 4, '#6e6e68'); R(494, 106, 10, 14, '#8a8a84'); R(500, 118, 4, 6, '#6e6e68'); R(456, 94, 9, 8, '#8a8a84'); R(455, 92, 3, 3, '#6e6e68'); R(461, 92, 3, 3, '#6e6e68'); R(457, 98, 1, 1, iron); R(461, 98, 1, 1, iron); R(458, 101, 4, 2, '#6e6e68');
-  R(436, 70, 88, 2, '#8a7a5a'); R(436, 70, 88, 1, '#a89a72'); R(518, 64, 2, 14, '#8a7a5a'); R(513, 66, 12, 2, '#8a7a5a'); R(446, 69, 2, 4, iron); R(506, 69, 2, 4, iron); R(434, 69, 3, 4, '#b98a34');
-  // a board on trestles with what was being eaten at it, a bench, and a cask
-  R(58, 150, 156, 2, 'rgba(0,0,0,.28)'); R(60, 128, 150, 4, wood); R(60, 128, 150, 1, woodL); R(60, 131, 150, 1, woodD); for (const bx of [70, 134, 198]) { R(bx, 132, 3, 18, woodD); R(bx - 4, 146, 11, 2, woodD); }
-  R(64, 142, 142, 3, wood); R(64, 142, 142, 1, woodL); for (const bx of [72, 138, 196]) R(bx, 145, 3, 5, woodD);
-  R(82, 122, 6, 6, '#8a5a3a'); R(82, 122, 6, 1, '#a4703f'); R(83, 119, 4, 3, '#8a5a3a'); R(88, 123, 2, 3, '#8a5a3a'); R(100, 124, 4, 4, '#b98a34'); R(112, 125, 4, 3, '#8a8478'); R(126, 125, 12, 3, '#c9a878'); R(126, 125, 12, 1, '#e0c090'); R(150, 124, 4, 4, '#b98a34'); R(166, 126, 9, 2, '#8a8478'); R(184, 123, 5, 5, '#8a5a3a'); R(184, 123, 5, 1, '#a4703f');
-  E.barrel(226, 150); R(232, 144, 3, 2, '#8a6a3a');
-  E.lamp(166, 62); R(166, 32, 1, 26, iron); R(163, 58, 7, 2, iron); R(164, 60, 5, 3, iron); E.lamp(360, 62); R(360, 32, 1, 26, iron); R(357, 58, 7, 2, iron); R(358, 60, 5, 3, iron);
-  Q.people.push([172, () => {                      // the long hearth: its kerb of stones, the logs on it, and its smoke going up into the roof
-    R(230, 173, 124, 2, 'rgba(0,0,0,.3)'); R(232, 164, 120, 9, iron); for (let q = 0; q < 15; q++) { R(232 + q * 8, 163 + (q % 2), 7, 3, q % 3 ? '#6a655c' : '#7a756a'); R(232 + q * 8, 163 + (q % 2), 6, 1, '#8a857a'); R(232 + q * 8, 171, 7, 2, '#5a554c'); }
-    R(238, 166, 108, 5, '#3a2a1c'); for (let q = 0; q < 12; q++) R(240 + q * 9, 167 + (q % 2) * 2, 6, 2, q % 3 ? '#5a3a22' : '#a8421c'); for (let q = 0; q < 9; q++) if (Math.sin(T * 3 + q * 1.7) > 0) R(244 + q * 11, 169, 2, 1, '#f0a040');
-    for (let q = 0; q < 5; q++) E.flame(250 + q * 21, 168, 6 + ((q * 3) % 4)); E.fire(292, 156, 44);
-    for (let q = 0; q < 7; q++) { const u = ((T * 0.2 + q * 0.143) % 1); c.globalAlpha = 0.2 * (1 - u); landBlob(R, 292 + Math.round(Math.sin(u * 4 + q) * (8 + u * 16)), 150 - Math.round(u * 126), 9 + Math.round(u * 14), 4 + Math.round(u * 2), '#9a968e'); } c.globalAlpha = 1; }, { deep: 8 }]);
+  E.bare(() => {
+    for (let q = 0; q < 110; q++) {
+      const rx = Math.floor(wildHash(q, 1, 995) * 586), ry = 155 + Math.floor(wildHash(q, 2, 995) * 32);
+      R(rx, ry, 5, 1, q % 2 ? '#8a8048' : '#a09654'); if (q % 3 === 0) R(rx + 2, ry - 1, 4, 1, '#766c3c');
+    }
+  });
+  Q.people.push([172, () => hallHearth(E), { deep: 8 }]);
 });
 
 // ---------- a ruin: its front, three places inside it, and its last room ----------
