@@ -22669,6 +22669,57 @@ test('Stone ring: the fire under the pot throws a longer light at night and the 
   assert(night.reach > day.reach && day.far > 362 && watch(1, 1).far > night.far);
 }));
 
+test('Lion pens: three lions behind their bars, two pacing and one standing, and the hurdles lift out whole', () => drawingGame()(function () {
+  const gates = [];
+  for (const [i, x] of TOMB_PENS.entries()) {
+    const tracks = new Set(), faces = new Set();
+    let still = false, moving = false;
+    for (let k = 0; k < 180; k++) {
+      const E = { T: k / 10, animal(kind, a, y, d, o) {
+        assert(kind === 'lion' && o.behind && y === 148 && o.seed === i + 1);
+        assert(a - 28 >= x && a + 28 < x + 76);
+        assert(o.open === (i !== 1));
+        tracks.add(a); faces.add(d);
+        if (o.moving) moving = true; else still = true;
+      } };
+      tombPenLion(E, x, i);
+    }
+    assert(still && (i === 1 ? !moving && tracks.size === 1 : moving && tracks.size > 12 && faces.size === 2));
+    const bars = closed => {
+      const seen = new Set();
+      tombPenBars((a, b, w, h) => {
+        if (b <= 124 && b + h > 124) for (let j = 0; j < w; j++) seen.add(a + j);
+      }, x, closed);
+      return seen;
+    };
+    const shut = bars(true), open = bars(false);
+    assert([...open].every(a => shut.has(a) && (a < x + 19 || a >= x + 57)));
+    assert([...shut].filter(a => !open.has(a)).length === 8);
+    tombPenGate((a, b, w, h) => { assert(a >= x && a + w <= x + 76 && b >= 152 && b + h <= 168); gates.push(a); }, x, true);
+  }
+  assert(TOMB_PENS.length === 3 && gates.length);
+}));
+
+test('Lion pens: the keeper leaves, the two ways open and only the lions still penned are there by lamplight', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'), key = 'room_tomb_1';
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  const V = { ...roomShown(key), live: true, kind: 'barrow', node: 'choice', at: 2 };
+  roomView = () => V;
+  for (const [u, weather] of [[0.38, 'clear'], [0.85, 'rain'], [0.38, 'snow']]) for (const [met, lions] of [[false, true], [true, false], [true, true]]) {
+    yardForce = { u, weather };
+    V.met = met; V.lions = lions; V.phase = met ? 'ways' : 'ask'; V.out = met ? 2 : -1;
+    V.ways = met ? ['round', 'shaft'].map((look, i) => ({ i, look, slot: ROOM_SLOTS[2][i], to: i + 3 })) : [];
+    drawPlace(cv, u * 10, key);
+    const blocks = placeSolid[key].map(b => b.slice(0, 4).join()), { lamps, fires } = placeLit[key];
+    assert(blocks.includes('446,148,449,153') && blocks.includes('144,149,157,154') === !met);
+    assert(blocks.includes('283,145,313,150') === lions && blocks.length === 1 + Number(!met) + Number(lions));
+    assert(lamps.length === (u > 0.8 ? 2 : 0) && fires.length === lamps.length);
+    const spots = roomSpots(V);
+    assert(met ? spots[0].at[0] === 96 && spots[1].at[0] === 504 && spots[2].id === 'leave' : !spots.length);
+  }
+}));
+
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
 // every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
 // opening it has.

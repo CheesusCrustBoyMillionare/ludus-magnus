@@ -5411,43 +5411,275 @@ roomAdd('room_tomb_0', 'tomb', { doors: [[150, 147, 40], [330, 147, 40], [498, 1
     R(451, 157, 38, 1, 'rgba(0,0,0,.25)'); }]);
   E.wet(147); landSnow(E, 147, 43);
 });
-// Behind the mound: the back of it, with no door, and against its kerb the pens of stone and thorn where the lions
-// are kept for the door; the post their meat hangs from, their trough, and what they have left of it. When the
-// lions have been killed there, or let out onto the fell, the pens stand open.
+// Behind the mound the kerb gives way to three pens sunk in the bank. The pens are a lion's length
+// and half as much again. The two stones between them carry the lights by which the boy feeds them.
+const TOMB_PENS = [174, 260, 346];
+function tombPenHill(E, R, sun) {
+  const { season, snow } = E;
+  roomDowns(E, R, 118, 1110);
+  const turf = roomDome(E, R, 356, -30, 147, 352, 1111), dark = landWhite(E, '#424628'), moss = landWhite(E, '#888b45');
+  for (let i = 0; i < 380; i++) {
+    const y = 3 + Math.floor(wildHash(i, 1, 1112) * 135), g = Math.round(345 * Math.sqrt(1 - ((147 - y) / 177) ** 2));
+    const x = 356 - g + Math.round(wildHash(i, 2, 1112) * Math.min(2 * g, 584 - 356 + g));
+    for (let j = 0; j < 5; j++) {
+      const a = x + Math.round(wildHash(j, i, 1113) * 11) - 5, b = y + Math.round(wildHash(i, j, 1114) * 4);
+      R(a, b, 1 + j, 1, turf[j % 2 ? 3 : 1]);
+      if (j === 0 && i % 4 === 0 && season < 2) {
+        R(a - 1, b - 1, 3, 1, '#ffeecd'); R(a, b - 2, 1, 3, '#ffeecd'); R(a, b - 1, 1, 1, '#e1a133');
+      }
+    }
+  }
+  tombThorn(E, (x, y, w, h, c) => R(x + 264, y - 17, w, h, c), sun);
+  for (const [x, y, w] of [[59, 100, 21], [96, 77, 16], [132, 62, 26], [147, 75, 11], [190, 38, 20], [232, 73, 17],
+    [258, 30, 16], [275, 38, 12], [337, 62, 23], [374, 35, 24], [464, 71, 28], [513, 53, 18], [546, 26, 21], [561, 104, 18], [532, 94, 24]]) {
+    landBlob(R, x + 4 * sun, y, w + 3, 3, dark);
+    if (x % 2 === 0) barrowHeath(R, x, y, w, season, snow);
+    else {
+      const leaf = season === 2 ? ['#5a3a25', '#885931', '#bd823e'] : season === 3 ? ['#605542', '#6d644f', '#8a7a5e'] : ['#314621', '#476324', '#778a34'];
+      for (const d of [-1, 1, 0]) {
+        const a = x + d * (w >> 1), h = d ? 7 : 12;
+        landBush(R, a, y, w + 4, h, leaf, sun, season === 0 ? '#ffcc33' : null, x + d + 1112);
+        if (snow > 0.1) landBlob(R, a, y - h + 1, Math.round(w * 0.35), 2, landWhite(E, '#c4c8b6'));
+      }
+    }
+  }
+  roomKerb(R, 6, 590, 148, 18, 11, 1113, sun, [160, 436]);
+  for (const [x, w] of [[35, 22], [73, 11], [121, 15], [156, 9], [453, 12], [539, 15], [571, 18]]) barrowHeath(R, x, 143, w, season, snow);
+
+  // The wall runs back under the turf. Its stones are laid dry, with a dark joint between courses.
+  for (const d of [-1, 1]) for (let j = 0; j < 7; j++) {
+    const y = 141 - j * 7, n = 6 - j;
+    const x = d < 0 ? 158 - n * 6 : 429;
+    R(x, y, 9 + 6 * n, 7, '#463e31');
+    for (let i = 0; i < 9 + 6 * n; i += 10) {
+      const w = Math.min(9 + n * 6 - i, 9);
+      R(x + i, y, w, 6, (i / 10 + j) % 3 ? '#887c61' : '#68624e');
+      R(x + i, y, w, 1, landWhite(E, '#b7ac8c'));
+    }
+    const a = d < 0 ? x - 2 : x + 6 * n + 3;
+    R(a, y - 1, 8, 3, dark); R(a, y - 2, 8, 2, moss);
+  }
+  R(163, 91, 270, 57, '#211a15');
+  for (const x of TOMB_PENS) tombPenBed(R, x);
+  for (const x of [164, 250, 336, 422]) {
+    R(x - 1, 93, 12, 55, '#362d25');
+    for (let j = 0; j < 8; j++) {
+      const y = 140 - j * 6, a = x - j % 2, w = 10 + 2 * (j % 2);
+      R(a, y, w, 6, '#594e3e'); R(a, y, w - 1, 5, j % 3 ? '#95876a' : '#827960');
+      R(a + 1, y, w - 2, 1, '#c3b797'); R(sun > 0 ? a : a + w - 2, y, 2, 5, '#b0a487');
+      R(a + 2 + j % 4, y + 2, 2, 1, '#72654e');
+    }
+    R(x - 3, 96, 16, 5, '#73624d'); R(x - 3, 96, 16, 1, '#c7b68b');
+    R(x - 2, 142, 14, 6, '#4a4236'); R(x - 2, 142, 14, 2, '#a19379');
+  }
+  // Cut thorn branches held down with poles and crossed ties. The thorns stand out against the grass.
+  R(158, 90, 280, 7, '#39291c'); R(159, 91, 278, 2, '#8f6437');
+  const bark = '#3c2b20', tip = landWhite(E, '#a68554');
+  for (let i = 0; i < 150; i++) {
+    const x = 162 + Math.floor(wildHash(i, 3, 1118) * 267), y = 83 + Math.floor(wildHash(i, 1, 1118) * 9), d = i % 2 ? 1 : -1;
+    for (let k = 0; k < 12; k++) {
+      const b = y + Math.floor(k / 4);
+      R(x + d * k, b, 1, 2, i % 4 ? bark : '#745034');
+      if (k === 2 || k === 7) { R(x + d * k, b - 2, 1, 2, bark); R(x + d * (k - 1), b - 3, 1, 1, tip); }
+    }
+    if (i % 3 === 0) R(x + 1, y - 2, 4, 2, season === 2 ? '#b15427' : season === 3 ? tip : '#55662d');
+    if (snow > 0.1 && y < 87) R(x - 2, y - 3, 7, 2, landWhite(E, '#beb29b'));
+  }
+  for (let x = 164; x < 436; x += 21) {
+    R(x, 82, 3, 14, '#422e1d'); R(x + 1, 81, 2, 13, '#946438');
+    for (let j = 0; j < 7; j++) {
+      R(x - 2 + j, 85 + j, 2, 1, '#d2aa68'); R(x - 2 + j, 91 - j, 2, 1, '#b18649');
+    }
+  }
+  for (const x of TOMB_PENS) tombPenMask(R, x);
+}
+// Each bay has a bed of straw under heavy beams. Narrow bands of daylight get through at the back.
+function tombPenBed(R, x) {
+  R(x, 96, 76, 52, '#181616');
+  for (let j = 0; j < 6; j++) {
+    const y = 101 + j * 7;
+    for (let k = 0; k < 4; k++) {
+      const a = x + 3 + k * 17 + j % 2 * 4;
+      R(a, y, 16, 6, (j + k) % 3 ? '#302821' : '#362c23'); R(a + 1, y, 14, 1, '#43382c');
+    }
+  }
+  for (let i = 0; i < 7; i++) {
+    R(x + i, 99 + i, 1, 46 - i, i < 3 ? '#483526' : '#231e19');
+    R(x + 75 - i, 99 + i, 1, 46 - i, i < 3 ? '#362b21' : '#181616');
+  }
+  R(x, 96, 76, 10, '#342319'); R(x, 97, 76, 6, '#80512c'); R(x, 97, 76, 1, '#bf8c4f');
+  for (let i = 0; i < 14; i++) R(x + 3 + 5 * i, 99 + i % 3, 4, 1, i % 3 ? '#614228' : '#a2703d');
+  for (const a of [x + 4, x + 67]) {
+    R(a, 96, 5, 9, '#302d29'); R(a + 1, 97, 2, 7, '#656053'); R(a + 1, 99, 2, 2, '#bfb498');
+  }
+  for (const a of [x + 16, x + 54]) {
+    R(a, 108, 6, 9, '#120f0b'); R(a + 1, 108, 4, 7, '#a68a54'); R(a + 3, 108, 1, 7, '#54442b');
+  }
+  R(x, 139, 76, 9, '#574126'); R(x, 143, 76, 5, '#775631');
+  for (let i = 0; i < 64; i++) {
+    const a = x + 2 + Math.floor(wildHash(i, x, 1114) * 68), y = 140 + Math.floor(wildHash(i, x, 1116) * 8);
+    R(a, y, 2 + i % 4, 1, i % 3 ? '#b18e47' : '#d3af64');
+    if (i % 5 === 0) R(a + 1, y - 1, 1, 1, '#dcc178');
+  }
+}
+function tombPenMask(R, x) {
+  // A bronze lion mask on each lintel, its ring just over the bar that lifts out.
+  const cx = x + 38;
+  landBlob(R, cx, 99, 8, 7, '#38271d'); landBlob(R, cx, 99, 7, 6, '#815226');
+  for (const d of [-1, 1]) {
+    R(cx + d * 4 - 1, 93, 3, 3, '#c18c3d'); R(cx + d * 4, 94, 1, 2, '#4b331d');
+    R(cx + d * 3 - 1, 96, 3, 4, '#dfaa49'); R(cx + d * 3 - 1, 97, 2, 1, '#342818');
+    R(cx + d * 2 - 1, 99, 3, 3, '#edbd5e'); R(cx + d * 5, 99, 1, 4, '#a8732c');
+  }
+  R(cx - 1, 96, 3, 4, '#c38632'); R(cx - 1, 99, 3, 2, '#452d18');
+  R(cx - 2, 102, 5, 1, '#efd284'); R(cx - 1, 103, 3, 2, '#ad773a');
+}
+// The two outer lions pace between the piers, pausing at each turn. The middle one
+// stands over its meal and lifts its head. Only that lion has a fixed place on the ground.
+function tombPenLion(E, x, i) {
+  const t = E.T, middle = i === 1, u = t * (i ? 0.76 : 0.63) + i * 1.76;
+  const span = clamp(Math.sin(u) * 1.12, -1, 1), step = middle ? 0 : Math.round(9 * span);
+  const walk = !middle && Math.abs(span) < 1, d = middle ? -1 : Math.cos(u) > 0 ? 1 : -1;
+  const low = middle ? Math.round(7 * Math.max(0, Math.sin(t * 0.85))) : 0;
+  E.animal('lion', x + 38 + step, 148, d, {
+    seed: i + 1, c: ['#d4a053', '#e1b367', '#bd8042'][i], moving: walk, walk: d * step * 0.5,
+    low, up: middle && Math.cos(t * 0.85) > 0.94, open: !middle, behind: true
+  });
+}
+// The four bars in the middle lift out together. The hurdle lies on the ground before its own pen,
+// with the same iron bands and ring it had when it stood up.
+function tombPenGate(R, x, down) {
+  const bar = (a, b, w, h, c) => {
+    if (!down) { R(x + a, 105 + b, w, h, c); return; }
+    const y = Math.floor(b / 3), end = Math.ceil((b + h) / 3);
+    for (let i = y; i < end; i++) R(x + a + Math.round((i - 7) * 0.32), 152 + i, w, 1, c);
+  };
+  const oak = '#48301d', iron = '#282320';
+  for (let a = 24; a < 56; a += 9) {
+    bar(a, 0, 2, 43, oak); bar(a, 0, 1, 43, '#a87842');
+    bar(a, 30 + a % 3, 1, 5, '#d1a560');
+  }
+  for (const b of [3, 35]) {
+    bar(19, b, 38, 5, '#302319'); bar(19, b + 1, 38, 2, '#82532e'); bar(19, b, 38, 1, '#bd8f52');
+    for (const a of [23, 50]) {
+      bar(a, b, 5, 5, iron); bar(a, b + 1, 4, 2, '#6b6250'); bar(a + 2, b + 1, 1, 1, '#d6c8a3');
+    }
+  }
+  bar(35, 2, 7, 7, iron); bar(36, 3, 5, 4, '#a67939');
+  bar(36, 5, 5, 1, '#edc16a'); bar(36, 6, 1, 3, '#e4bc61'); bar(40, 6, 1, 3, '#966231'); bar(37, 9, 3, 1, '#b5873e');
+}
+function tombPenBars(R, x, closed) {
+  for (const a of [0, 8, 16, 57, 65, 73]) {
+    R(x + a, 105, 2, 43, '#382515'); R(x + a, 105, 1, 43, '#956333');
+    R(x + a, 113 + a % 5, 1, 6, '#d2a666');
+  }
+  for (const a of [0, 57]) for (const b of [108, 140]) {
+    R(x + a, b, 19, 5, '#322319'); R(x + a, b, 19, 3, '#74482a'); R(x + a, b, 19, 1, '#ad7741');
+    R(x + a + 6, b, 5, 5, '#433931'); R(x + a + 8, b + 1, 2, 2, '#c0ae85');
+  }
+  if (closed) tombPenGate(R, x, false);
+}
+// Straw has blown out onto the worn path. Tracks go away from each opening once the hurdles are down.
+function tombPenYard(R, season, closed) {
+  for (let x = 73; x < 551; x++) {
+    const h = 7 + Math.round(7 * Math.sin((x - 90) / 434 * Math.PI) + 2 * Math.sin(x / 16) + wildHash(x >> 1, 1, 1117) * 4);
+    const edge = Math.max(0, 140 - x, x - 459), fade = Math.round(edge * 0.09 + wildHash(x, 1, 1113) * 2);
+    if (h + 2 <= fade * 2) continue;
+    R(x, 147 + fade, 1, h + 4 - 2 * fade, '#605333'); R(x, 147 + fade, 1, h + 2 - 2 * fade, '#816746');
+    if (h > 2 * fade) R(x, 148 + fade, 1, h - 2 * fade, '#97794e');
+  }
+  for (let i = 0; i < 490; i++) {
+    const x = 107 + Math.floor(wildHash(i, 1, 1114) * 387), y = 148 + Math.floor(wildHash(i, 2, 1114) * 14);
+    R(x, y, 1 + i % 4, 1, i % 3 ? '#735534' : '#c39c62');
+    if (i % 5 === 0) R(x + 2, y + 1, 2, 1, '#dbc16d');
+  }
+  for (const x of TOMB_PENS) {
+    R(x - 3, 147, 82, 2, '#473421');
+    for (let j = 0; j < 20; j++) R(x + j * 4, 149 + j % 3, 3, 1, j % 4 ? '#b08d57' : '#e0b865');
+    if (closed) continue;
+    landBlob(R, x + 38, 161, 25, 7, '#55412c');
+    for (let j = 0; j < 5; j++) {
+      const a = x + 42 + (j % 2 ? 4 : -4) + (x < 298 ? -j * 6 : j * 5), b = 169 + j * 5;
+      R(a, b, 4, 2, '#534830'); R(a + 1, b + 2, 3, 1, '#b39959');
+      for (let k = 0; k < 4; k++) R(a - 1 + k * 2, b - (k === 1 || k === 2 ? 2 : 1), 1, 1, '#493c26');
+    }
+  }
+  for (const [x, y, w] of [[28, 184, 24], [110, 183, 15], [143, 173, 18], [241, 182, 12], [362, 177, 19],
+    [428, 186, 19], [525, 174, 14], [564, 182, 22]]) dolmenHeath(R, x, y, w, 5, season, 0);
+}
+// The stone trough catches a trickle of water from the bank.
+function tombPenTrough(E) {
+  const { R, T } = E;
+  R(127, 116, 8, 22, '#51402c'); R(128, 115, 5, 21, '#86633c'); R(129, 115, 1, 20, '#b49059');
+  R(123, 120, 17, 4, '#352c24'); R(123, 120, 17, 2, '#9e7b45'); R(134, 121, 2, 3, '#594435');
+  R(118, 134, 37, 14, '#47443a'); R(119, 135, 34, 11, '#817d6c'); R(119, 134, 35, 6, '#b7af95');
+  R(121, 135, 30, 4, '#353733'); R(122, 136, 28, 3, '#43717a');
+  R(120, 141, 24, 1, '#988e71'); R(122, 142, 3, 4, '#666257'); R(146, 142, 5, 2, '#625b47');
+  R(138, 124, 1, 13, '#66959a');
+  for (let j = 0; j < 3; j++) R(138, 124 + Math.floor((T * 19 + j * 4) % 12), 1, 2, '#c8ede7');
+  const g = 1 + Math.floor((T * 8) % 5);
+  R(138 - g, 137, 2, 1, '#a1ccd1'); R(138 + g, 137, 2, 1, '#bce1dc');
+  E.water(122, 136, 28, 3);
+}
+// The keeper has hung the joints high, out of reach. Each swings a little on its hook.
+function tombFeedingPost(E) {
+  const { R, T } = E, iron = '#322b26';
+  E.bare(() => landCast(E, 446, 151, 3, 54));
+  R(446, 97, 3, 54, '#432e1c'); R(446, 97, 1, 54, '#bd864c'); R(447, 97, 1, 53, '#825631');
+  R(435, 100, 30, 5, '#422817'); R(436, 100, 28, 3, '#926039'); R(436, 100, 28, 1, '#c59857');
+  for (let j = 0; j < 8; j++) {
+    R(448 + j, 111 - j, 2, 2, '#5d3c22');
+    R(444 + j, 99 + j, 1, 2, '#ceac6f'); R(444 + j, 106 - j, 1, 2, '#b28a50');
+  }
+  for (const x of [439, 460]) {
+    const swing = Math.round(Math.sin(T * 2.4 + x) * (0.5 + (E.wx.gust || 0) * 1.6)), a = x + swing, h = x === 439 ? 9 : 15;
+    R(x - 2, 99, 4, 7, iron); R(x - 1, 100, 1, 4, '#ac9566');
+    for (let j = 0; j < h; j++) R(x + Math.round(j / h * swing), 105 + j, 2, 1, j % 2 ? '#695846' : iron);
+    const y = 105 + h;
+    R(a - 2, y, 5, 2, iron); R(a + 2, y - 2, 1, 3, iron);
+    R(a - 1, y + 1, 3, 18, '#dac9ab'); R(a - 2, y + 18, 5, 2, '#e7d9bf');
+    landBlob(R, a, y + 9, 5, 8, '#561f1c'); landBlob(R, a - 1, y + 8, 4, 6, '#97382a');
+    R(a - 3, y + 5, 2, 5, '#c66444'); R(a - 2, y + 10, 3, 1, '#df9867');
+  }
+  R(445, 151, 6, 1, 'rgba(0,0,0,.25)');
+}
 roomAdd('room_tomb_1', 'tomb', { doors: [[96, 147, 34], [300, 147, 34], [504, 147, 40]], stand: [420, 176], fire: [180, 178], find: [250, 168] }, (E, Q) => {
-  const { R, T } = E, V = Q.V, SE = E.season, sun = sceneSun, pal = TOMB_GREY, wood = '#5a4630', woodD = '#3c2e20', woodL = '#7a6244', lions = V.lions !== false, bays = [174, 260, 346];
-  landKept(E, 'tombpens|' + SE + '|' + sun + '|' + Math.round((E.snow || 0) * 5), 0, 148, R => {
-    roomDowns(E, R, 118, 1110);
-    roomDome(E, R, 356, -30, 147, 352, 1111);
-    if (SE !== 3) for (const [bx, by, bw] of [[70, 92, 14], [128, 52, 16], [300, 30, 16], [470, 44, 18], [540, 88, 14], [226, 70, 12]]) landBush(R, bx, by, bw, Math.round(bw * 0.5), SE === 2 ? ['#5a4a24', '#7a6a30', '#9a8a40'] : ['#2f4a26', '#44682e', '#5e883a'], sun, SE === 0 ? '#e8c838' : null, 1112 + bx);
-    landTree(R, 412, 62, 34, SE === 2 ? ['#5a5a2a', '#7a7434', '#9a8e42'] : ['#3c5a2e', '#527a38', '#6f9646'], sun, 5, { trunk: 0.5, wide: 0.5, round: 0.5, bare: SE === 3, bark: '#4a3a2c' });
-    roomKerb(R, 6, 590, 148, 18, 11, 1113, sun, [160, 436]);
-    R(164, 110, 268, 38, '#1a2016');               // the pens: dark inside, under the mound
-    for (let q = 0; q < 60; q++) R(166 + Math.floor(wildHash(q, 1, 1114) * 262), 141 + Math.floor(wildHash(q, 2, 1114) * 7), 3, 1, q % 3 ? '#8a7a44' : '#a89a5a');      // straw
-    for (const px of [164, 250, 336, 422]) for (let y = 104, r = 0; y < 149; y += 5, r++) for (let x = px - (r % 2); x < px + 10; ) { const w = Math.min(px + 10 - x, 3 + Math.floor(wildHash(x, y, 1115) * 5)), v = wildHash(x, y, 1116); R(x, y, w, 5, v < 0.3 ? pal[2] : v < 0.7 ? pal[1] : pal[0]); R(x, y + 4, w, 1, pal[3]); x += w; }      // the piers between them, of stones laid dry
-    for (const bx of bays) for (let q = 0; q < 44; q++) { const tx = bx - 4 + Math.floor(wildHash(q, bx, 1118) * 82), ty = 104 + Math.floor(wildHash(q, bx + 1, 1118) * 9); R(tx, ty, 4 + (q % 3), 1, q % 4 ? '#3a2e22' : '#5a4630'); if (q % 3 === 0) R(tx + 2, ty - 2, 1, 2, '#3a2e22'); if (q % 5 === 0 && SE !== 3) R(tx + 1, ty - 1, 2, 1, SE === 2 ? '#8a3a2a' : '#4a6a34'); }      // thorn laid along the top of them
-    R(124, 139, 30, 9, pal[2]); R(124, 139, 30, 2, pal[0]); R(127, 141, 24, 3, '#3a4a52'); R(150, 140, 4, 8, pal[3]);      // their trough
-  });
+  const { R, T } = E, V = Q.V, sun = sceneSun, closed = V.lions !== false, wood = '#5a4630', woodL = '#7a6244';
+  const hill = { season: E.season, snow: Math.round((E.snow || 0) * 10) / 10 };
+  landKept(E, 'tombpens|' + hill.season + '|' + sun + '|' + hill.snow, 0, 148, R => tombPenHill(hill, R, sun));
   roomTurf(E, 147, 1117);
-  E.bare(() => {                                   // the ground before the pens, trodden to earth and strewn
-    for (let x = 150; x < 444; x += 4) R(x, 149 + ((x >> 2) % 3), 4, 7 - ((x >> 2) % 3), (x >> 3) % 3 ? 'rgba(138,122,90,.75)' : 'rgba(117,102,74,.75)');
-    for (let q = 0; q < 30; q++) R(156 + Math.floor(wildHash(q, 3, 1114) * 280), 150 + Math.floor(wildHash(q, 4, 1114) * 6), 3, 1, '#a89a5a');
-    if (!lions) for (const bx of bays) { R(bx + 24, 152, 30, 7, '#7a6244'); for (let k = 0; k < 7; k += 2) R(bx + 24, 152 + k, 30, 1, '#a48a62'); for (let k = 0; k < 30; k += 5) R(bx + 24 + k, 152, 1, 7, wood); }      // the hurdles, thrown down
-  });
-  if (lions) bays.forEach((bx, i) => { const u = T * 0.33 + i * 2.1, px = bx + 38 + (i === 1 ? 0 : Math.round(Math.sin(u) * 10)); E.animal('lion', px, 148, i === 1 ? -1 : Math.cos(u) > 0 ? 1 : -1, { seed: i + 1, moving: i !== 1, walk: px * 0.5, behind: true }); });      // one to a pen, walking it (ten dots either way: a lion and its tail are fifty of a pen's seventy-six, and the piers are not before it)
-  for (const bx of bays) {                         // the bars of them: the middle of each lifts out
-    for (let j = 0; j < 13; j++) { if (!lions && j > 3 && j < 9) continue; const x = bx + 1 + j * 6; R(x, 113 + (j % 3), 2, 35 - (j % 3), wood); R(x, 113 + (j % 3), 1, 35 - (j % 3), woodL); }
-    R(bx, 119, 76, 2, woodD); if (lions) R(bx, 139, 76, 2, woodD); else { R(bx, 139, 25, 2, woodD); R(bx + 55, 139, 21, 2, woodD); }
+  E.bare(() => landKept(E, 'penyard|' + E.season + '|' + closed, 147, 43, R => tombPenYard(R, E.season, closed)));
+  tombPenTrough(E);
+  if (closed) TOMB_PENS.forEach((x, i) => tombPenLion(E, x, i));
+  for (const x of TOMB_PENS) tombPenBars(R, x, closed);
+  for (const x of [255, 341]) {
+    R(x - 1, 95, 2, 13, '#37271d'); R(x - 4, 103, 8, 2, '#5b4834');
+    if (E.night > 0.2) {
+      saltLantern(E, x, 109); E.lamp(x, 109, 148); E.heat(x, 109, 8, 14, 0.25);
+      E.glow(x, 119, 51);
+    } else {
+      R(x - 3, 105, 7, 9, '#473326'); R(x - 2, 106, 5, 7, '#8a6640'); R(x, 106, 1, 7, '#b69b76');
+      R(x - 4, 105, 9, 1, '#2e211f'); R(x - 3, 104, 7, 1, '#845535');
+    }
   }
   Q.ways();
-  Q.people.push([151, () => {                      // the post their meat hangs from
-    R(446, 108, 3, 43, wood); R(446, 108, 1, 43, woodL); R(438, 110, 20, 2, woodD); R(441, 112, 1, 5, '#2a2420'); R(438, 117, 7, 12, '#7a2a20'); R(438, 117, 2, 12, '#9a4032'); R(440, 129, 3, 3, '#e6dcc4'); R(454, 112, 1, 4, '#2a2420'); R(452, 116, 5, 8, '#6a2218'); R(445, 151, 6, 1, 'rgba(0,0,0,.25)'); }]);
+  Q.people.push([151, () => tombFeedingPost(E)]);
   if (V.live && !V.met) Q.people.push([152, () => {      // the boy who feeds them, who has not looked round
     const bob = Math.sin(T * 2.4) > 0.5 ? 1 : 0;
     R(150, 152, 9, 1, 'rgba(0,0,0,.25)'); R(151, 146, 2, 6, '#b8946c'); R(155, 146, 2, 6, '#a8845c'); R(150, 137 - bob, 8, 10, '#a89878'); R(150, 137 - bob, 2, 10, '#bcae8e'); R(151, 131 - bob, 6, 6, '#d9a57c'); R(151, 130 - bob, 6, 2, '#4a3220'); R(150, 131 - bob, 1, 4, '#4a3220');
     R(158, 139 - bob, 5, 2, '#d9a57c'); R(162, 136 - bob, 3, 4, '#7a2a20'); R(144, 147, 6, 5, wood); R(144, 147, 6, 1, woodL); R(145, 145, 4, 2, '#7a2a20'); }]);
   roomBones(E, 440, 158, 60, 12, 7, 1119);
   E.wet(147); landSnow(E, 147, 43);
+  // A hurdle is newly down on the snow and the top of each rail catches a little of it.
+  if (!closed) E.bare(() => {
+    for (const x of TOMB_PENS) {
+      tombPenGate(R, x, true);
+      if (E.snow > 0.1) for (let i = 0; i < 4; i++) {
+        R(x + 22 + 9 * i, 153, 3, 1, landWhite(E, '#946641'));
+        R(x + 24 + 9 * i, 163, 6, 1, landWhite(E, '#876440'));
+      }
+    }
+  });
 });
 // The door of the mound: two stones and a lintel, the slit over it, and the slab that stops it, in the wall of
 // pale stones that holds the turf up either side; before it the long stone carved from end to end, the stake and
