@@ -309,7 +309,7 @@ function roomCaveWay(E, look, x, y, w, h, D) {
     for (let k = 0; k < 17; k++) { const cx = x - 2 + Math.round(Math.sin(k * 0.55) * 3); R(cx - 3 - (k >> 3), y + k, 7 + (k >> 2), 1, 'rgba(30,40,46,.3)'); R(cx - 1 - (k >> 3), y + k, 4 + (k >> 2), 1, 'rgba(96,128,150,.6)'); }
     landBlob(R, x + 1, y + 19, 11, 3, 'rgba(30,40,46,.5)'); landBlob(R, x + 1, y + 19, 9, 2, 'rgba(96,128,150,.7)'); R(x - 4, y + 18, 6, 1, 'rgba(200,224,236,.5)');
     const g = Math.floor(T * 3) % 17; R(x - 2 + Math.round(Math.sin(g * 0.55) * 3), y + g, 2, 1, '#cfe2ee'); if (Math.sin(T * 2.1 + x) > 0.4) R(x + 4, y + 19, 2, 1, '#e4f0f6'); });      // it runs out over the floor, to where it lies
-  if (day && look === 'wet') E.water(x - 8, y + 17, 18, 5, { round: true, k: 0.28 });
+  if ((day || D.key === 'room_cave_0') && look === 'wet') E.water(x - 8, y + 17, 18, 5, { round: true, k: 0.28 });
   if (look === 'bones') E.bare(() => { for (let q = 0; q < 9; q++) { const bx = x - 22 + Math.floor(wildHash(q, 1, 830) * 44), by = y + 2 + Math.floor(wildHash(q, 2, 830) * 10); R(bx + 1, by + 1, 7 + (q % 3), 1, 'rgba(0,0,0,.25)'); R(bx, by, 6 + (q % 3), 1, bone); R(bx - 1, by - 1, 2, 3, bone); R(bx + 5 + (q % 3), by - 1, 2, 3, boneD); }
     for (let r = 0; r < 4; r++) { R(x - 16 + r * 3, y - 5, 1, 6, bone); R(x - 16 + r * 3, y - 6, 2, 1, bone); } R(x - 17, y + 1, 12, 1, boneD);
     R(x + 9, y + 2, 6, 5, bone); R(x + 9, y + 2, 6, 1, '#f4eedc'); R(x + 10, y + 4, 1, 2, '#1c1410'); R(x + 13, y + 4, 1, 2, '#1c1410'); R(x + 10, y + 7, 4, 1, boneD); });
@@ -851,15 +851,180 @@ roomAdd('room_cave_mouth', 'cave', { doors: [[250, 150, 44], [384, 150, 52], [51
     }
   });
 });
-// A low gallery, where the roof comes down to a man's shoulder.
+// In the low gallery the beds run across the roof, broken through in one place on the left.
+// The rock dips between the openings until a man against the wall could touch it with his shoulder.
+const galleryRoof = x => Math.round(101 + 9 * Math.cos((x - 84) / 26) + 7 * Math.sin(x / 47) + 4 * Math.sin(x / 12) + 5 * (roomWave(x, 5, 10, 1, 917) - 0.5));
+const gallerySlit = j => 49 + Math.floor(j * 0.63) + Math.floor(wildHash(j >> 2, 62, 918) * 3);
+const GALLERY_STONE = ['#17151b', '#27232a', '#373237', '#504340', '#715847', '#997556', '#c9a271'];
+const GALLERY_POSTS = [[73, 11], [249, 9], [414, 13], [563, 10]];
+function galleryVault(R, pal) {
+  const H = (x, y) => wildHash(x, y, 918), P = GALLERY_STONE;
+  // The edge of each bed has a light underside. The nearer the rock the less light it gets.
+  const shelf = (x, j) => {
+    const slope = Math.sin(x / (36 + 11 * j) + 2 * j), crack = roomWave(x, j, 24, 1, 919);
+    const y = j ? (0.95 - j * 0.22) * (galleryRoof(x) * 0.56 + 44) : galleryRoof(x);
+    return Math.round(y + (slope * 8 + (crack - 0.5) * 23) * (j ? 1 : 0.19) + Math.floor(4 * H(x >> 3, j + 11)) - 2);
+  };
+  for (let j = 0; j < 4; j++) {
+    const face = ['#423535', '#312929', '#242028', '#14131a'][j], edge = ['#896a4e', '#604637', '#443437', '#2c252b'][j];
+    for (let x = 0; x < 590; x += 2) {
+      const y = shelf(x, j);
+      const b = 2 + Math.floor(H(x >> 4, j) * 6), n = Math.floor(4 * H(x >> 2, 18 + j));
+      R(x, 0, 2, y, face); R(x, y - b, 2, b + n, P[0]);
+      const t = Math.round(roomWave(x, j, 26, 1, 925) * 10);
+      R(x, y - b - t, 2, t, t < 5 ? face : P[3 - j]);
+      if (t > 2 && H(x >> 4, j + 21) > 0.35) R(x, y - b - 2, 2, 1 + (t % 2), edge);
+      if (H(x >> 3, j + 8) > 0.24) R(x, y - b, 2, b - 1, P[2 - Math.min(2, j)]);
+      if (H(x >> 4, j + 20) > 0.42) R(x, y - b - 6 - n, 2, 2, P[1]);
+      if (t >= 7 && H(x >> 4, j + 17) > 0.33) R(x, y - b - t, 2, 2 + n, edge);
+      if (j < 2 && H(x >> 2, j + 36) > 0.74) R(x, y - 2, 2, n + 1, P[4 - j]);
+    }
+  }
+  // Cracks break through more than one bed, leaving a little ledge on the lit side.
+  for (const [x, y, n, d] of [[15, 14, 21, 1], [91, 34, 22, -1], [180, 8, 27, 1], [256, 46, 17, -1], [331, 21, 28, -1], [344, 54, 18, 1], [423, 23, 24, 1], [515, 7, 38, -1], [579, 49, 19, -1]]) {
+    for (let k = 0; k < n; k++) {
+      const a = x + d * Math.round(k * 0.72 + Math.sin(k * 0.43) * 3), b = y + k * 2;
+      R(a, b, 3, 2, '#141215');
+      if (k % 5 < 4) R(a + 3, b, 1, 2, b < 39 ? P[2] : P[3]);
+    }
+  }
+  // Thin curtains of calcite and needles of stone. Their light catches on one edge and the tip.
+  for (const [sx, bed, count, depth] of [[0, 1, 6, 38], [56, 2, 6, 24], [121, 1, 4, 20], [185, 2, 9, 31], [224, 1, 8, 29], [277, 2, 4, 20], [361, 1, 8, 40], [426, 1, 4, 20], [456, 2, 6, 17], [525, 1, 10, 36]]) {
+    for (let j = 0; j < count; j++) {
+      const x = sx + j * 5, top = shelf(x, bed) - 4, h = 5 + Math.round(H(x, 50) * depth);
+      for (let k = 0; k < h; k++) {
+        const w = Math.floor((1 - k / h) ** 1.7 * 5), a = x - w + Math.floor(k / 15);
+        R(a, top + k, w * 2 + 2, 1, P[1]); R(a, top + k, w + 1, 1, P[k < 3 ? 2 : 3]);
+        if (w && k > 3) R(a, top + k, 1, 1, P[x < 100 || j % 4 === 1 ? 5 : 4]);
+      }
+      R(x + Math.floor(h / 15), top + h, 1, 1, P[5]);
+    }
+  }
+  // A fine vein shows through the split stone in places.
+  for (const [sx, y, n, slope] of [[96, 58, 24, -0.34], [157, 22, 15, -0.28], [264, 62, 27, -0.5], [329, 84, 23, -0.64], [446, 43, 30, -0.18], [491, 65, 17, -0.52]]) {
+    for (let i = 0; i < n; i++) {
+      const a = sx + 2 * i, b = Math.round(y + i * slope + 3 * Math.sin(i * 0.35));
+      if (H(i, sx) < 0.25) continue;
+      R(a, b, 2, 1, P[H(i >> 1, sx) > 0.8 ? 4 : 3]); R(a, b + 1, 2, 1, P[1]);
+    }
+  }
+  // Two sides of a fissure above the way back out.
+  for (let j = 0; j < 26; j++) {
+    const x = 18 + j, y = gallerySlit(j) - 1;
+    R(x, y - 5, 1, 13, P[0]); R(x, y + 3, 1, 3, P[4]); R(x, y + 1, 1, 2, P[6]);
+  }
+  for (const [x, width] of GALLERY_POSTS) {
+    const top = galleryRoof(x);
+    roomFlow(R, x + 9, top - 12, 151, width - 4, pal, 914 + x);
+    roomPillar(R, x, top - 5, 151, width, P, 1, 913 + x);
+    for (let i = 0; i < 6; i++) {
+      const a = x - width - 3 + 5 * i;
+      R(a, top - 5, 3, 3 + Math.floor(H(a, 70) * 9), P[i < 3 ? 4 : 2]);
+    }
+  }
+}
+// The throat of each passage is set well back. The upper lip overhangs a dark reveal,
+// and the side opposite the light is just visible down to the sill.
+function galleryRecess(R, x, y, w, h) {
+  const P = GALLERY_STONE, hw = w >> 1, H = (a, b) => wildHash(a, b, 9100 + x);
+  for (let k = 0; k < h + 12; k++) {
+    const row = y - 1 - k, u = k / (h + 12), half = Math.round((hw + 17) * Math.sqrt(1 - u ** 4));
+    const a = x - half + Math.floor(4 * H(k >> 2, 1)), b = x + half + Math.floor(4 * H(k >> 2, 2));
+    const rim = 1 + Math.round(3 * H(k >> 3, 3));
+    R(a - 3, row, b - a + 6, 1, P[2]); R(a - 2, row, rim, 1, P[k < h ? 5 : 3]);
+    R(a + rim, row, b - a - rim, 1, '#100f14');
+    if (k < h + 4) {
+      R(a + rim + 1, row, 3, 1, P[1]);
+      R(b - 10, row, 10, 1, k < h * 0.64 ? P[2] : P[1]);
+      R(b - rim, row, rim, 1, P[k < h * 0.52 ? 4 : 3]);
+    }
+  }
+  for (let i = -hw - 13; i < hw + 13; i += 3) {
+    const row = y - h - 13 + Math.round(0.13 * Math.abs(i) + H(i >> 3, 10) * 3);
+    R(x + i, row, 3, 4, P[2]); R(x + i, row, 3, 1, P[i < 0 ? 5 : 4]);
+    R(x + i, row + 4, 3, 1 + Math.floor(H(i, 12) * 3), '#100f14');
+  }
+}
+// The bats hang by their feet. One lets go, flits through the light and catches the roof again.
+const GALLERY_BATS = [112, 99, 123, 202, 212, 223, 372, 384, 394, 531, 541];
+function galleryBatAt(T) {
+  const x = GALLERY_BATS[0], y = galleryRoof(x) + 1, u = (T % 12 - 4) / 4;
+  if (u <= 0 || u >= 1) return { x, y, flying: false };
+  const a = 2 * Math.PI * u, turn = Math.sin(a), reach = 1 - Math.cos(a);
+  return { x: x - Math.round(42 * reach), y: y + Math.round(10 * Math.sin(a / 2) + 8 * turn + 3 * Math.sin(a * 3)), flying: true };
+}
+function galleryBats(E) {
+  const { R, T } = E, bat = galleryBatAt(T), dark = '#110e16', fur = '#392638';
+  GALLERY_BATS.forEach((x, i) => {
+    if (!i && bat.flying) return;
+    const y = galleryRoof(x) - 3, move = Math.sin(T * 1.6 + i * 2.7) > 0.96 ? 1 : 0;
+    R(x - 1, y, 2, 3, dark); R(x - 2, y + 2, 4, 6, dark);
+    R(x - 3 - move, y + 3, 6 + 2 * move, 3, dark); R(x - 2 - move, y + 3, 1, 3, '#67444a');
+    R(x - 1, y + 4, 2, 3, fur); R(x - 1, y + 7, 2, 2, dark);
+    R(x - 2, y + 8, 1, 2, dark); R(x + 1, y + 8, 1, 2, dark);
+  });
+  if (!bat.flying) return;
+  E.air(() => {
+    const { x, y } = bat, flap = Math.sin(T * 24);
+    for (const side of [-1, 1]) for (let i = 1; i <= 10; i++) {
+      const k = Math.round((i < 6 ? i : 10 - i) * 0.8), tip = Math.round(flap * i * 0.65);
+      const a = x + i * side, b = y - k - tip, h = 1 + k + (i % 4 === 1 ? 1 : 0);
+      R(a, b, 1, h, dark);
+      if (h > 2) R(a, b + 1, 1, h - 2, fur);
+    }
+    R(x - 2, y - 2, 5, 4, dark); R(x - 2, y - 4, 1, 2, dark); R(x + 2, y - 4, 1, 2, dark);
+    R(x - 1, y + 1, 3, 2, fur); R(x - 1, y - 2, 1, 1, '#a77c61');
+  });
+}
+// Rubble bunches at the foot of the columns. Pale droppings lie below the roosts.
+function gallerySill(R, doors) {
+  const rock = GALLERY_STONE.slice(2).reverse();
+  for (const [x, w] of GALLERY_POSTS) {
+    landBlob(R, x + 5, 154, 2 * w, 3, 'rgba(24,16,20,.45)');
+    for (let i = 0; i < 5; i++) {
+      const a = x - w - 4 + i * 8, b = 151 + (i * x) % 5;
+      landRock(R, a, b, 8 + i * 2, 4 + (i * 5 + x) % 6, rock, 919 + a, 1);
+    }
+  }
+  for (const x of GALLERY_BATS) {
+    const y = 153 + x % 4;
+    R(x - 3, y, 7, 1, '#978571'); R(x - 1, y - 1, 3, 1, '#b6a98d'); R(x + 2, y + 2, 2, 1, '#998f80');
+  }
+  for (const [x, y, w, h] of doors) {
+    const hw = w >> 1;
+    for (let i = 0; i < 15; i++) {
+      const a = x - hw - i - Math.round(5 * wildHash(x, i >> 1, 916)), width = w + i * 2 + Math.round(6 * wildHash(i, x, 916));
+      R(a, y + i, width, 1, i < 2 ? '#2c2424' : i < 5 ? '#413434' : i < 9 ? '#56473e' : '#6e5c4f');
+      if (i < 10) R(a - 3, y + i, 5, 1, '#393134');
+      if (i % 5 < 3) R(a + width - 1, y + i, 4, 1, i < 8 ? '#655040' : '#95785e');
+    }
+    const side = w > 40 ? -1 : 1, big = hw + 14;
+    landRock(R, x - side * (hw + 11), y + 3, 9 + w % 10, 5 + h % 4, rock, 920 + x, 1);
+    landRock(R, x + side * big, y + 5, 14 + h % 8, 6 + w % 7, rock, 921 + x, 1);
+    landRock(R, x + side * (hw + 7), y + 7, 10, 4, rock, 922 + x, 1);
+    for (let j = 0; j < 37; j++) {
+      const a = x - hw - 9 + Math.floor((w + 16) * wildHash(x, j, 915)), b = y + 5 + j % 14;
+      R(a, b, 1 + j % 6, 1, j % 3 ? '#50403a' : '#836b56');
+    }
+  }
+}
 roomAdd('room_cave_0', 'cave', { indoor: true, doors: [[168, 150, 36], [330, 150, 34], [492, 150, 36]], stand: [408, 174] }, (E, Q) => {
-  const { R, T } = E, roof = x => Math.round(98 + Math.sin(x / 70) * 9 + Math.sin(x / 23) * 4);
-  roomCaveBack(E, roof, 911, { tint: ['#5a4a34', 0.12], more: (R, pal) => { for (const [px, pw] of [[86, 12], [252, 9], [418, 13], [556, 10]]) roomPillar(R, px, roof(px) - 3, 152, pw, pal, 1, 913 + px); } });      // (with the pillars where roof and floor have grown together)
+  const doors = denDoors(Q), key = doors.map(([x, , w, h]) => x + ':' + w + ':' + h).join('.');
+  roomCaveBack(E, galleryRoof, 911, { tint: ['#735544', 0.18], more: galleryVault });
   roomCaveFloor(E, 912);
+  E.bare(() => landKept(E, 'gallery|' + key, 94, 78, R => {
+    for (const [x, y, w, h] of doors) galleryRecess(R, x, y, w, h);
+    gallerySill(R, doors);
+  }));
   Q.ways();
-  E.bare(() => { for (let q = 0; q < 6; q++) { const dx = 40 + q * 100 + (q * 37) % 30; R(dx, 154, 14, 2, 'rgba(230,225,205,.2)'); R(dx + 3, 153, 7, 1, 'rgba(230,225,205,.28)'); } });      // (droppings, under where bats hang)
-  for (let q = 0; q < 11; q++) { const bx = 30 + Math.floor(wildHash(q, 1, 913) * 530), by = roof(bx) + 4, stir = Math.sin(T * 0.9 + q * 2.3) > 0.97 ? 1 : 0; R(bx, by, 2, 4, '#14100e'); R(bx - 1 - stir, by + 2, 4 + stir * 2, 2, '#14100e'); R(bx, by + 5, 1, 1, '#2a2420'); }      // the bats, one of them stirring now and then
-  E.shaft([[0, 104], [0, 150], [70, 186], [0, 186]]);
+  galleryBats(E);
+  const slit = mixHex('#ffe1a1', '#90abce', E.night);
+  for (let j = 0; j < 26; j++) {
+    const y = gallerySlit(j);
+    if (j % 7 !== 0) E.R(18 + j, y, 1, 1, slit);
+  }
+  E.shaft([[18, 52], [32, 60], [119, 178], [63, 178]]);
+  E.shaft([[36, 63], [43, 68], [143, 172], [124, 172]]);
 });
 // A chamber where water drips into a black pool.
 roomAdd('room_cave_1', 'cave', { indoor: true, doors: [[120, 150, 56], [300, 150, 46], [488, 150, 56]], stand: [452, 174], fire: [150, 172], find: [86, 162] }, (E, Q) => {
