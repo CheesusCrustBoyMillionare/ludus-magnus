@@ -22417,6 +22417,36 @@ test('Ruined entrance: the ivy holds fast at the top as its tip blows about and 
   assert(calm.some((dot, i) => dot[4] !== snow[i][4]));
 }));
 
+test('Roofless hall: the roots stay in the way even when the crown is kept on a sheet, and all three approaches are open', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'), key = 'room_ruin_0', D = ROOMS[key], paint = landKept, sky = yardWeather;
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  for (const kept of [false, true]) for (const season of [0, 1, 2, 3]) for (const gust of [0, 0.46]) {
+    G.day = 8 + SEASON * season;
+    yardForce = { u: 0.37, weather: season === 3 ? 'snow' : 'clear' };
+    yardWeather = t => ({ ...sky(t), gust });
+    // On the page a kept sheet sends no blocks through the brush that measures what stands on the ground.
+    landKept = kept ? () => {} : paint;
+    drawPlace(cv, 4, key);
+    const blocks = placeSolid[key].map(b => b.slice(0, 4).join());
+    assert(blocks.length === 3 && blocks.includes('263,160,343,165') && blocks.includes('44,167,78,172') && blocks.includes('520,181,548,186'), JSON.stringify({ kept, season, gust, blocks }));
+    for (const [x] of D.doors) assert(placeSolid[key].every(([a, b, c, y]) => x < a || x > c || D.walk.top + 3 < b || D.walk.top + 3 > y), 'door ' + x);
+  }
+}));
+
+test('Roofless hall: the wind stirs the leaves and only in autumn do they fall to the paving', () => drawingGame()(function () {
+  const sprays = (season, t) => {
+    const dots = [];
+    hallSprays((x, y, w, h) => dots.push([x, y, w, h]), roomLeaves({ season }), season, t, 0.6);
+    return dots;
+  };
+  for (const season of [0, 1, 2]) {
+    const a = sprays(season, 0), b = sprays(season, 2);
+    assert(a.length === b.length && a.some(([x], i) => x !== b[i][0]));
+    assert(a.some(([, y]) => y > 105) === (season === 2));
+  }
+}));
+
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
 // every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
 // opening it has.
