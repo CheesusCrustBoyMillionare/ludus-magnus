@@ -21982,6 +21982,43 @@ test('the province: a save made when a place was one fight opens on the mouth of
 // (In each of these the landmarks are said to stand nowhere, landmarkCache = {}: with the map's drawing loaded, to ask
 // where they stand lays out the whole country, which is ten seconds, and no place of this kind stands at one.)
 
+test('Cave entrance: only the open ways have shadows and worn paths, and the marks stay over them', () => drawingGame()(function () {
+  const D = ROOMS.room_cave_mouth, looks = Object.keys(ROOM_WAY_SIZE.cave);
+  for (let n = 0; n <= 3; n++) for (let j = 0; j < looks.length; j++) {
+    const ways = ROOM_SLOTS[n].map((slot, i) => ({ slot, i, look: looks[(i + j) % looks.length] }));
+    const V = { live: true, key: D.key, set: D.set, phase: 'ways', out: n, ways }, doors = denDoors({ V, D }), spots = roomSpots(V);
+    const paths = [], holes = [], pools = [];
+    denGround((x, y, w, h, c) => { if (y === 150 && c === '#655844') paths.push(x + w / 2); }, doors, false);
+    const E = { T: 0, R(x, y, w, h, c) { if (c === '#090706' && y === 149) holes.push(x + w / 2); }, bare: f => f(), ctx: () => ({}), water(x, y, w, h, o) { assert(o.round && y + h === 172); pools.push(x + 8); } };
+    for (let i = 0; i < n; i++) {
+      const [x, y, w, h, look] = doors[i], spot = spots[i];
+      assert(x === D.doors[ways[i].slot][0] && x === spot.at[0] && spot.at[1] === 156);
+      assert(spot.mark.join() === [x, y - h - 13].join() && spot.box.join() === [x - w / 2 - 3, y - h - 3, x + w / 2 + 3, y + 4].join());
+      roomCaveWay(E, look, x, y, w, h, D);
+    }
+    assert(pools.join() === doors.filter(a => a[4] === 'wet').map(a => a[0]).join());
+    assert(holes.length === n && holes.join() === paths.join() && spots[n].id === 'leave');
+  }
+}));
+
+test('Cave entrance: the last of the light falls on the wall facing the sun and the crow returns to the bones', () => drawingGame()(function () {
+  const floor = sun => {
+    const lit = [], shade = [];
+    denLight((x, y, w, h, c) => { if (c === '#b29b77') lit.push(x + w / 2); if (c === '#201c1d') shade.push(y); }, 250, 150, 36, 30, () => 18, sun);
+    assert(lit.length && shade.length && Math.min(...shade) < 145);
+    return lit[0];
+  };
+  assert(floor(1) > 250 && floor(-1) < 250 && floor(1) + floor(-1) === 500);
+  const foot = denCrowAt(0), shelf = denCrowAt(12);
+  assert(!foot.wing && !shelf.wing && foot.y === 162 && shelf.y === 96 && denCrowAt(9).wing && denCrowAt(15).wing);
+  for (let i = 1; i <= 380; i++) {
+    const a = denCrowAt((i - 1) / 20), b = denCrowAt(i / 20);
+    assert(Math.abs(a.x - b.x) < 4 && Math.abs(a.y - b.y) < 5);
+  }
+  assert(denCrowAt(19).x === foot.x && denCrowAt(19).y === foot.y);
+  assert(DEN_RAM.every(row => row.length === DEN_RAM[0].length && /^[ .bhlw]+$/.test(row)));
+}));
+
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
 // every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
 // opening it has.
