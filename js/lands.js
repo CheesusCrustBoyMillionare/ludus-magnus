@@ -17437,7 +17437,7 @@ LAND_SCENES[COVE.name] = { key: 'land_cove', facts: coveFacts,
   spots(f) {
     const out = [];
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [520, 140, 590, 188] : [556, 140, 580, 182], at: f.errand.kind === 'errand_fight' ? [506, 182] : [544, 182], mark: f.errand.kind === 'errand_fight' ? [552, 132] : [568, 134], go: () => landMeet(f.errand) });
-    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_draco'), box: [452, 140, 480, 170], at: [440, 178], mark: [466, 132], go: () => landMeet(f.tale) });
+    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_draco'), box: [452, 140, 480, 170], at: [440, 178], mark: [466, 119], go: () => landMeet(f.tale) });
     out.push({ id: 'master', name: $t('lands.spots.name.the_smugglers_master'), box: [304, 136, 330, 166], at: [318, 176], look: f.chained ? $t('lands.spots.look.he_does_business_with_you') : f.sailed ? $t('lands.spots.look.he_raises_his_cup_to_you_draco') : $t('lands.spots.look.he_sits_on_a_cask_with_his_cup') });
     out.push({ id: 'cave', name: $t('lands.spots.name.the_cave'), box: [196, 112, 258, 160], at: [228, 172], look: $t('lands.spots.look.it_goes_back_further_than_the') });
     out.push({ id: 'casks', name: $t('lands.spots.name.the_casks'), box: [258, 140, 300, 162], at: [280, 172], look: $t('lands.spots.look.campanian_wine_spanish_oil_and') });
@@ -17445,57 +17445,289 @@ LAND_SCENES[COVE.name] = { key: 'land_cove', facts: coveFacts,
     out.push(landWayOut());
     return out;
   } };
-PLACE_SCENES.land_cove = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = coveFacts(), sun = sceneSun, night = sky.night, gust = wx.gust || 0, rough = Math.min(1, gust + (wx.rain || 0) * 0.6);
-  const sand = '#d8c9a0', sandD = '#bca87a', sandL = '#eadcb4', sea = '#3d6d92', timD = '#4a3a28', timL = '#8f7a58';
-  const { scn, me, nearTo } = landHere(COVE.name);
-  const lit = night > 0.35, fl = Math.sin(T * 9) > 0 ? 1 : 0;
-  // ---- the sea, and the boat lying off ----
-  R(0, 100, 590, 40, sea); R(0, 100, 590, 1, '#8ab8d0'); E.water(0, 101, 590, 37, { far: true }); landGlitter(E, 101, 37); for (let y = 104; y < 138; y += 4) R(0, y, 590, 1, 'rgba(111,156,184,.5)');
-  for (let i = 0; i < 30; i++) { const u = (T * (0.05 + rough * 0.05) + i * 0.19) % 1; ctx.globalAlpha = 0.7 * Math.sin(u * Math.PI); R(300 + (i * 97 + 11) % 290, 104 + (i * 5) % 32, 8 + (i % 3) * 5, 1, '#cfe6f0'); } ctx.globalAlpha = 1;
-  { const bx = 500, by = 116, bob = Math.round(Math.sin(T * 1.1 + sceneRun('gust', T, gust)) * (1 + rough * 1.5)); R(bx - 22, by + bob, 46, 5, timD); R(bx - 22, by + bob, 46, 1, timL); R(bx - 25, by - 3 + bob, 5, 5, timD); R(bx + 22, by - 3 + bob, 4, 4, timD); R(bx, by - 26 + bob, 2, 26, timD); R(bx - 12, by - 22 + bob, 26, 2, timL); R(bx - 10, by - 21 + bob, 22, 3, '#d8cdb4'); R(bx - 24, by + 5 + bob, 50, 1, 'rgba(207,230,240,.5)');      // her sail furled along the yard
-    if (lit) { R(bx + 18, by - 6 + bob, 2, 2, fl ? '#f5c04a' : '#e2a02a'); E.glow(bx + 19, by - 5 + bob, 8); } }      // (and her own light, answering)
-  // the surf, and the shingle
-  { const s = Math.sin(T * 0.7 + sceneRun('gust', T, gust) * 0.9) * (2 + rough * 3), sh = 3 + Math.round(rough * 2); R(0, 138 + Math.round(s), 590, sh, '#e8f0ec'); R(0, 138 + sh + Math.round(s), 590, 1, 'rgba(232,240,236,.5)'); }
-  E.bare(() => { R(0, 142, 590, 48, sand); for (let i = 0; i < 220; i++) { const px = (i * 89 + 7) % 588, py = 144 + Math.round(wildHash(i, 7, 5201) * 43); R(px, py, 2 + (i % 3), 1 + (i % 5 === 0 ? 1 : 0), [sandD, sandL, '#a89878', '#8a8474'][i % 4]); }
-    for (let i = 0; i < 10; i++) { const wxx = 300 + (i * 157 + 20) % 280; R(wxx, 144 + (i % 3), 10 + (i % 4) * 4, 1, '#4a5a3a'); } });      // weed along the tide line
-  landFoot(E, 143);
-  E.wet(143);
-  landSnow(E, 143, 47);
-  // ---- the cliff, come down to the beach, and the cave in the foot of it (kept as a picture: it does not move) ----
-  landKept(E, 'cove|' + sun + '|' + (E.snow > 0.3), 20, 142, R => { const o = y => ({ cracks: 1, ledges: 1.2, pow: 1.5, snow: E.snow > 0.3 ? y + 4 : undefined, snowRun: 8 });
-    landRib(R, 60, 24, 161, 60, 170, COVE_SAND, 5211, sun, o(24)); landRib(R, 200, 40, 161, 70, 210, COVE_SAND, 5212, sun, o(40)); landRib(R, 316, 92, 161, 20, 70, COVE_SAND, 5213, sun, o(92));
-    for (let q = 0; q < 6; q++) R(10 + q * 52, 150 + (q % 2) * 3, 24, 1, 'rgba(60,80,60,.35)'); });      // (the green the sea leaves on it, where the tide comes)
-  E.shut(0, 150, 346, 161);      // (and nobody walks into it)
-  R(0, 160, 350, 3, 'rgba(0,0,0,.2)');
-  E.stands(160, { deep: 20 });      // (the cave goes back into the cliff: nobody walks behind it)
-  for (let y = 112; y < 160; y++) { const k = (y - 112) / 48, w = Math.round(30 * Math.sqrt(Math.min(1, k * 2.2))), cx = 227; if (w < 1) continue; R(cx - w, y, w * 2, 1, '#1c1612'); if (w > 4) R(cx - w + 3, y, w * 2 - 6, 1, '#120d0a'); }      // the mouth of the cave
-  if (lit) { ctx.globalAlpha = 0.4; landBlob(R, 236, 152, 14, 6, '#c0782a'); ctx.globalAlpha = 1; }      // (by night, the light of a lantern a little way in)
+// The limestone shelves on the far side of the inlet fall away to two stacks.
+function covePoint(R, snow) {
+  for (const [a, b, height, c, edge] of [[318, 441, 21, '#899e9b', '#b7c1a8'], [327, 415, 18, '#617f81', '#91a595'], [423, 432, 8, '#688687', '#a8b7a8'], [556, 566, 11, '#638183', '#a2b4a0'], [571, 590, 16, '#52747a', '#93a696']]) {
+    for (let x = a; x < b; x += 3) {
+      const k = (x - a) / (b - a), w = Math.min(3, b - x), h = 1 + Math.floor(height * (1 - (a === 571 ? 1 - k : k) ** 2) * (0.78 + wildHash(x >> 3, a, 5240) * 0.22));
+      R(x, 94 - h, w, h, c); R(x, 94 - h, w, 1 + h % 3, snow ? '#d5dedb' : edge);
+      if (h > 4 && wildHash(x, a, 5243) > 0.58) R(x, 95 - h, 1 + x % 2, Math.floor(h * 0.64), edge);
+      if (h > 9) R(x - 1, 94 - h, w + 1, 1, snow ? '#f1f2ed' : '#657d67');
+    }
+    R(a, 94, b - a, 1, '#556f79'); R(a + 4, 95, b - a - 5, 1, '#72a3af');
+  }
+}
+// The wash reaches further up the shingle in a squall. Each crest breaks first in the middle of the bay.
+function coveWash(x, tide, rough) {
+  const rise = Math.sin(tide + 1.3 * Math.cos((x - 461) * 0.034) + 0.33 * Math.sin(x * 0.13));
+  return 140 + Math.round((2 + rough * 3) * rise + 1.4 * Math.cos(x * 0.089) + Math.cos(x * 0.25));
+}
+function coveBeach(R, sailed) {
+  R(0, 133, 590, 57, '#dbc79d'); R(0, 133, 590, 13, '#a38f72'); R(0, 146, 590, 3, '#bda47c');
+  for (let i = 0; i < 348; i++) {
+    const x = (i * 89 + 7) % 585, y = 143 + Math.floor(wildHash(i, 7, 5201) * 45);
+    R(x, y, 2 + i % 3, 1, ['#b69772', '#ead8ae', '#ad9777', '#897662'][i % 4]);
+    if (i % 5 === 0) { R(x, y - 1, 3, 1, '#f5e2bd'); R(x + 1, y + 1, 3, 1, '#8e795c'); }
+  }
+  for (let x = 330; x < 588; x += 3) {
+    const y = 147 + Math.round(Math.cos(x * 0.089) + wildHash(x, 0, 5233) * 3);
+    R(x, y - 3, 3, 3, '#bda47c');
+    if (x % 7 < 3) { R(x, y, 4, 1, '#786245'); R(x + 1, y - 1, 3, 1, '#828044'); }
+  }
+  // The marks of the keel and its runners go down to the tide.
+  if (sailed) for (let j = 0; j < 16; j++) {
+    const x = 373 + j, y = 160 - j;
+    R(x, y, 6, 1, '#b39a75'); R(x + 6, y, 2, 1, '#f1daab'); R(x + 16, y, 2, 1, '#a58969');
+  }
+}
+function coveSea(E, sailed, snow, tide, rough) {
+  const { R } = E;
+  R(0, 91, 590, 48, '#447c99'); R(0, 91, 590, 1, '#b0d1d3');
+  R(0, 98, 590, 12, '#306c8c'); R(0, 110, 590, 13, '#347f95'); R(0, 123, 590, 12, '#44999d');
+  landKept(E, 'cove-point|' + snow, 70, 26, r => covePoint(r, snow));
+  E.bare(() => landKept(E, 'cove-beach|' + sailed, 133, 57, r => coveBeach(r, sailed)));
+  for (let i = 0; i < 99; i++) {
+    const u = (tide * 0.13 + i * 0.319) % 1, px = 314 + (i * 97 + 11) % 259, py = 96 + (i * 17) % 37;
+    const w = Math.round((4 + i % 13) * Math.sin(u * Math.PI));
+    if (w) R(px + u * 5, py, w, 1, i % 3 ? 'rgba(186,229,239,.46)' : 'rgba(21,58,98,.44)');
+  }
+  for (let x = 318; x < 590; x += 4) {
+    const y = coveWash(x, tide, rough), crest = y - 9 - Math.round(3 * Math.sin(tide + x * 0.083));
+    R(x, 133, 4, y - 132, '#67b3aa');
+    R(x, 133, 4, Math.max(1, Math.floor((y - 132) * 0.45)), '#51a4a7'); R(x, y - 4, 4, 4, '#91c9b9');
+    R(x, y - 2, 4, 2, '#c4e2d4'); R(x, y, 4, 1, '#fff8e3'); R(x, y + 1, 4, 1, '#a29279');
+    R(x, crest, 4, 1, '#378796');
+    if (Math.sin(tide * 2 + x * 0.051) > 0.15 - rough) R(x, crest + 1, 4, 1, '#a5dbd3');
+    if (x % 3) R(x, y - 1 - x % 3, 2, 1, '#f1f8e8');
+    if (x % 5 < 2) R(x + 1, y - 4 - x % 3, 2, 1, '#e2f3ed');
+  }
+  landGlitter(E, 96, 36); landRainRings(E, 24, 5224, 346, 96, 238, 37);
+  // The sheets of the headland and the cliff end outside this strip. The boat cuts its own shape out of it.
+  E.water(346, 96, 244, 37, { far: true });
+}
+// She rides to her anchor. The cloth is bound to the yard in six places. Her stern light answers the shore.
+function coveTrader(E, tide, rough, lit) {
+  const { R, T } = E, phase = tide * 1.35, x = 504 + Math.round(Math.sin(tide * 0.53) * 3), y = 115 + Math.round(Math.sin(phase) * (1 + rough * 2));
+  const lean = Math.round(Math.cos(phase) * (1 + rough * 2)), mast = x + lean, ink = '#352a26';
+  for (let j = 0; j < 4; j++) {
+    const a = x + Math.round(Math.sin(T * 2 + j) * 3);
+    R(a - 20 + j * 4, y + 6 + 2 * j, 39 - j * 7, 1, 'rgba(18,51,66,.5)');
+    if (lit) R(a + 15, y + 7 + 2 * j, 4 - j, 1, 'rgba(255,195,83,.75)');
+  }
+  wreckRope(R, x - 25, y - 4, mast, y - 27, 2, '#604936'); wreckRope(R, mast, y - 27, x + 23, y - 3, 1, '#604936');
+  for (let j = 0; j < 10; j++) {
+    const a = x + Math.round(lean * j / 9);
+    R(a, y - 3 * j - 3, 2, 3, ink); R(a, y - 3 * j - 3, 1, 3, '#946437');
+  }
+  R(mast - 1, y - 31, 4, 2, '#c59654'); R(mast - 16, y - 24, 34, 2, ink);
+  for (let i = 0; i < 6; i++) {
+    const l = mast - 14 + i * 5, h = 3 + Math.round(Math.sin(i * 0.58));
+    R(l, y - 23, 5, h, '#c9995e'); R(l + 1, y - 23, 4, h - 1, '#f6dfb1'); R(l, y - 24, 1, h + 1, '#704634');
+  }
+  R(x - 27, y - 6, 4, 8, ink); R(x - 28, y - 7, 5, 2, '#a5562b');
+  R(x + 21, y - 9, 4, 12, ink); R(x + 19, y - 10, 5, 2, '#bc692f');
+  R(x - 25, y - 2, 50, 5, ink); R(x - 22, y + 2, 44, 3, ink); R(x - 19, y + 5, 38, 1, '#2c2420');
+  R(x - 24, y - 2, 47, 1, '#ecb768'); R(x - 23, y - 1, 46, 2, '#983b21'); R(x - 21, y + 2, 42, 1, '#986038');
+  R(x - 24, y - 4, 4, 3, '#f9e0a7'); R(x - 23, y - 4, 2, 2, ink);
+  R(x + 14, y - 9, 1, 7, ink); R(x + 13, y - 9, 3, 4, ink);
+  if (lit) { R(x + 14, y - 8, 1, 2, '#fff0a9'); E.glow(x + 14, y - 7, 10); }
+  R(x - 22, y + 6, 44, 1, '#94cdc9');
+}
+// Behind the break in the cliff the roof drops twice. A dark band left by the water runs through both walls.
+function coveCliff(R, sun, snow) {
+  const ledge = (x, y, foot, a, b, seed, lean) => landRib(R, x, y, foot, a, b, COVE_SAND, seed, sun, { lean, pow: 1.32, rough: 0.69, ledges: 1.75, snow: snow ? y + 3 : undefined, snowRun: 7 });
+  ledge(54, 40, 161, 145, 252, 5211, 0.23);
+  ledge(181, 61, 161, 120, 193, 5212, -0.08);
+  ledge(227, 85, 161, 112, 189, 5213, 0.13);
+  ledge(25, 26, 161, 77, 115, 5214, -0.12);
+  ledge(92, 51, 161, 57, 84, 5215, -0.15);
+  ledge(146, 74, 161, 45, 77, 5216, 0.04);
+  ledge(296, 99, 161, 33, 68, 5217, 0.18);
+  // Old bedding planes, undercut by the water.
+  for (const [x, y, len] of [[0, 49, 56], [4, 87, 80], [0, 115, 103], [73, 76, 34], [138, 95, 54], [110, 123, 66], [172, 72, 54], [200, 101, 63], [289, 115, 22], [275, 136, 54]]) {
+    for (let i = 0; i < len; i += 5) {
+      const a = y + Math.round(i / 13 + Math.sin(i * 0.19)), h = 1 + Math.floor(wildHash(i, y, 5244) * 3);
+      R(x + i, a - 1, 5, 1, snow ? '#e0e4e4' : '#d4bc90');
+      R(x + i, a, 5, h, '#896b4c');
+    }
+  }
+  // The wind has bent the pines inland. Low myrtle hangs over the rock below them.
+  const needles = snow ? ['#304442', '#536956', '#d8e0dc'] : ['#243e34', '#405935', '#748343'];
+  for (const [x, y, h] of [[89, 41, 26], [108, 41, 16], [193, 62, 19], [247, 86, 16]]) {
+    const a = x - Math.round(h * 0.29), b = y - Math.round(h * 0.68);
+    landLimb(R, x, y, a, b, 3, 2, '#573826', '#372c20', '#946539');
+    for (const d of [-1, 1]) {
+      landLimb(R, x - 3, y - 7, a + d * 8, b, 2, 1, '#483823');
+      landBush(R, a + d * 7, b + 2, 14, 6, needles, sun);
+    }
+    landBush(R, a - 2, b - 1, h, 8, needles, sun);
+  }
+  const scrub = snow ? ['#43564f', '#819487', '#e5eeee'] : ['#435130', '#757b37', '#acaa4d'];
+  for (const [x, y, w] of [[0, 26, 27], [33, 27, 17], [56, 27, 12], [97, 41, 24], [118, 40, 17], [162, 63, 20], [180, 61, 11], [208, 62, 14], [232, 62, 9], [258, 86, 23], [296, 100, 15], [29, 53, 10], [142, 98, 9], [88, 81, 12], [8, 118, 22], [19, 118, 8], [113, 124, 13], [146, 125, 7], [204, 77, 8], [214, 77, 14], [80, 95, 12], [275, 86, 9]]) {
+    landBush(R, x, y, w, Math.ceil(w / 2.8), scrub, sun, snow || w < 11 ? null : '#d3b94b', 5245);
+    for (let i = 0; i < 4; i++) {
+      const a = x - 4 + 2 * i, h = 3 + Math.round(wildHash(i, x, 5248) * 7);
+      R(a, y, 1, h, scrub[0]); R(a - 1, y + h - 2, 2, 1, scrub[1]);
+      for (let j = 1; j < h; j += 3) R(a - j % 2, y + j, 2, 1, scrub[(a + j) % 2 ? 1 : 2]);
+    }
+  }
+  for (let i = 0; i < 56; i++) {
+    const x = (i * 83 + 7) % 332, y = 143 + Math.round(wildHash(i, 0, 5256) * 14);
+    R(x, y, 4 + i % 7, 2, '#817a4f'); R(x, y + 2, 3 + i % 4, 1, '#645837');
+  }
+  for (const [x, w, h] of [[8, 23, 13], [38, 39, 14], [58, 21, 9], [115, 24, 13], [145, 39, 21], [167, 22, 10], [313, 27, 15], [332, 22, 10]]) landRock(R, x, 161, w, h, COVE_SAND, x + 5290, sun);
+  for (let y = 101; y < 160; y++) {
+    const k = Math.min(1, (y - 101) / 42), s = Math.round(32 * Math.sqrt(1 - (1 - k) ** 2));
+    const l = 234 - s - Math.round(k * 7) + (y >> 2) % 3, r = 240 + s - Math.round(k * 5) - (y >> 3) % 3;
+    const left = l - ((y >> 2) % 4), right = r + ((y >> 2) % 3);
+    R(left - 3, y, right - left + 6, 1, '#846143');
+    R(left, y, right - left, 1, '#503a30');
+    if (y < 106) continue;
+    const lip = Math.round(7 * (1 - k)) + (y >> 3) % 4;
+    R(l + lip, y, r - l - lip * 2, 1, '#302223');
+    if (y < 114) continue;
+    const w = Math.round(Math.sqrt(Math.min(1, (y - 114) / 26)) * 22), cx = 230 + Math.round(3 * Math.cos(0.12 * y));
+    R(cx - w, y, 2 * w + 1, 1, '#170f16');
+    if (y > 128) R(222 + (y >> 2) % 3, y, 12 + Math.round(k * 6), 1, '#0a090e');
+  }
+  for (let i = 0; i < 11; i++) {
+    const x = 201 + i * 5, y = 116 - Math.round(Math.sin(i * 0.3) * 11);
+    R(x, y, 2 + i % 3, 3 + i % 5, '#503a30');
+  }
+  for (const y of [115, 118]) {
+    R(184, y, 22, 1, '#755239'); R(185, y - 1, 21, 1, '#d6bb8c');
+    R(261, y, 21, 1, '#755239'); R(261, y - 1, 21, 1, '#d6bb8c');
+  }
+  for (let j = 0; j < 11; j++) R(221 - j * 3, 149 + j, 13 + 6 * j, 1, ['#302221', '#4e3729', '#745238', '#97734f'][Math.floor(j / 3)]);
+  R(238, 123, 1, 14, '#644731'); R(236, 136, 5, 7, '#563123'); R(237, 137, 3, 5, '#93542c');
+}
+function coveMouth(E, snow, lit) {
+  const { R, T } = E;
+  landKept(E, 'cove-cliff|' + sceneSun + '|' + snow, 0, 162, put => coveCliff(put, sceneSun, snow));
+  E.shut(0, 150, 346, 161);
+  R(0, 160, 346, 3, 'rgba(48,29,20,.33)');
+  E.stands(160, { deep: 20 });
+  R(197, 159, 60, 1, '#987550'); R(208, 158, 42, 2, '#a37f55');
+  R(199, 157, 12, 2, '#5a3f31'); R(246, 157, 11, 3, '#66482f');
+  if (lit) {
+    const flick = Math.sin(T * 7) * 1.4;
+    landBlob(R, 236, 152, 10 + Math.round(flick), 2, 'rgba(254,138,38,.4)');
+    R(237, 137, 3, 5, '#ffc04b'); R(238, 138, 1, 3, '#fffac4');
+    E.glow(238, 139, 21 + flick); E.heat(238, 137, 4, 6, 0.25);
+  }
   E.stands();
-  // the casks and the jars, stacked in the mouth of it
+}
+function coveCask(R, x, y) {
+  R(x + 1, y - 12, 10, 12, '#442917'); R(x, y - 10, 12, 9, '#513421');
+  R(x + 1, y - 10, 9, 9, '#915628'); R(x + 2, y - 10, 4, 9, '#b2783a');
+  R(x + 1, y - 12, 10, 1, '#dea75b'); R(x + 2, y - 11, 8, 1, '#a46a35');
+  for (let i = 1; i < 4; i++) R(x + i * 3, y - 10, 1, 9, '#734422');
+  for (const b of [y - 9, y - 4]) { R(x, b, 12, 2, '#453c35'); R(x + 2, b, 5, 1, '#afa485'); }
+}
+function coveCargo(E, lit) {
+  const { R, T } = E;
   E.stands(162, { deep: 6 });
-  for (const [kx, ky] of [[262, 162], [276, 162], [290, 162], [269, 151], [283, 151]]) { R(kx, ky - 11, 12, 11, '#7a5a34'); R(kx, ky - 11, 12, 1, '#94703f'); R(kx, ky - 8, 12, 1, '#3a2a1c'); R(kx, ky - 3, 12, 1, '#3a2a1c'); R(sun > 0 ? kx + 9 : kx, ky - 10, 3, 9, '#5e4426'); }
-  for (const [jx, jy] of [[200, 162], [208, 163], [190, 163]]) { R(jx, jy - 10, 6, 9, '#b8703c'); R(jx + 1, jy - 12, 4, 2, '#a05e30'); R(jx + 2, jy - 1, 2, 1, '#a05e30'); R(jx, jy - 10, 2, 8, '#d08a54'); }
+  R(190, 161, 28, 2, '#66432b'); R(261, 161, 41, 1, '#4d321c');
+  for (const [x, y] of [[262, 162], [276, 162], [290, 162], [269, 150], [283, 150]]) coveCask(R, x, y);
+  for (const x of [194, 205]) {
+    R(x - 1, 143, 3, 17, '#823c22'); R(x - 3, 149, 7, 9, '#a84d28'); R(x - 4, 150, 9, 5, '#ba5e32');
+    R(x - 2, 150, 2, 7, '#ee9750'); R(x + 3, 150, 1, 5, '#73301d');
+    R(x - 2, 143, 5, 2, '#602819'); R(x - 3, 152, 7, 1, '#f3ba76');
+    for (const d of [-1, 1]) { R(x + d * 4, 146, 1, 5, '#79331d'); R(x + (d < 0 ? -4 : 1), 146, 4, 1, '#d88647'); }
+  }
+  villaJar(R, 212, 162, true); villaJar(R, 219, 162, true);
+  R(190, 159, 21, 2, '#af8446'); R(190, 161, 21, 1, '#57351d');
   E.stands();
-  // the lantern on its pole, to bring the boat in
-  E.stands(164); R(306, 120, 2, 44, timD); R(306, 120, 8, 1, timD); R(312, 121, 1, 3, '#3a3a3a'); R(310, 124, 5, 6, '#3a3a3a'); R(311, 125, 3, 4, lit ? (fl ? '#f5c04a' : '#e2a02a') : '#5a4a3a'); if (lit) { E.flame(312, 126, 3); E.fire(312, 128, 34); } E.stands();
-  // ---- the boats on the beach: one drawn up, and one keel up (two drawn up, before Draco's passage was paid) ----
-  const boat = (x, y, c) => { E.stands(y + 1, { deep: 6 }); R(x - 2, y + 1, 50, 2, 'rgba(0,0,0,.2)'); R(x, y - 8, 46, 8, c); R(x, y - 8, 46, 1, shade(c, 1.25)); R(x + 2, y - 1, 42, 1, timD); R(x - 3, y - 10, 5, 5, c); R(x + 44, y - 10, 5, 5, c); for (let q = 6; q < 44; q += 8) R(x + q, y - 7, 1, 6, 'rgba(20,14,10,.3)'); R(x + 21, y - 30, 2, 22, timD); R(x + 8, y - 11, 30, 1, timL); R(x - 6, y - 2, 4, 5, timD); E.stands(); };
-  if (!f.sailed) boat(368, 160, '#5a6a6a');
-  boat(396, 168, '#7a5a3a');
-  E.stands(169, { deep: 6 }); for (let q = 0; q < 8; q++) R(448 + q * 2, 168 - q, 40 - q * 4, 1, q % 2 ? '#6a6a5a' : '#5a5a4a'); R(452, 160, 32, 1, timD); R(446, 168, 44, 2, 'rgba(0,0,0,.2)'); E.stands();      // keel up, for her seams
-  // nets over a rock, and a coil of rope
-  E.stands(166); landRock(R, 540, 166, 26, 10, ['#cfc6b0', '#a89e88', '#8a8270', '#6a6456', '#4a4640'], 5221, sun); for (let q = 0; q < 12; q++) R(530 + q * 2, 157 + (q % 3), 1, 6, 'rgba(120,110,90,.7)'); E.stands();
-  E.bare(() => { landBlob(R, 352, 174, 6, 2, '#8a7a5a'); landBlob(R, 352, 174, 3, 1, '#6a5a3a'); });
+  E.stands(164);
+  R(306, 119, 2, 45, '#442911'); R(306, 120, 1, 40, '#ab7639'); R(305, 120, 11, 2, '#573621');
+  R(305, 121, 4, 2, '#ae915c'); R(313, 122, 1, 4, '#362318');
+  R(310, 125, 7, 8, '#3a261b'); R(309, 125, 9, 1, '#ae763b'); R(311, 127, 5, 5, lit ? '#ffb437' : '#876138');
+  if (lit) { E.flame(313, 130, 3); E.fire(313, 130, 30); }
+  if (E.sky.night < 0.35) landFaint(E, landBy(E.sky.night, 0.35), () => beaconGull(R, 309, 1, T, 120));
+  E.stands();
+}
+// A boat drawn up on two skids. The eye at the bow looks out past the shingle.
+function coveSkiff(E, x, y, blue) {
+  const { R } = E, ink = '#432923', rail = blue ? '#42979b' : '#b74b21', plank = blue ? '#43676a' : '#99542a';
+  E.stands(y + 1, { deep: 6 });
+  R(x - 4, y + 1, 52, 2, 'rgba(0,0,0,.25)');
+  for (const a of [x + 5, x + 33]) { R(a, y - 1, 5, 4, ink); R(a + 1, y, 3, 2, '#b2834c'); }
+  R(x + 21, y - 30, 2, 23, ink); R(x + 21, y - 29, 1, 18, '#b9894c');
+  wreckRope(R, x, y - 11, x + 21, y - 29, 2, '#7d532c');
+  wreckRope(R, x + 22, y - 29, x + 44, y - 10, 1, '#7d532c');
+  for (let i = 0; i < 5; i++) R(x + 9 + 7 * i, y - 12, 2, 4, ink);
+  R(x - 6, y - 3, 7, 5, ink); R(x - 6, y - 2, 5, 2, '#a86c38');
+  R(x - 4, y - 12, 5, 10, ink); R(x + 43, y - 14, 4, 10, ink);
+  R(x + 43, y - 15, 5, 2, '#ce8a43');
+  R(x - 2, y - 10, 48, 8, ink); R(x + 2, y - 4, 41, 4, ink);
+  R(x - 3, y - 10, 49, 1, '#f6c478'); R(x - 2, y - 9, 47, 2, rail); R(x, y - 6, 44, 3, plank); R(x + 3, y - 2, 39, 1, plank);
+  R(x + 38, y - 10, 5, 3, '#efdbb9'); R(x + 40, y - 10, 2, 2, ink);
+  R(x + 2, y - 6, 37, 1, blue ? '#7faaa1' : '#d7904d');
+  for (let i = 0; i < 5; i++) R(x + 6 + 7 * i, y - 8, 1, 1, ink);
+  E.stands();
+}
+function coveShore(E, sailed) {
+  const { R } = E;
+  if (!sailed) coveSkiff(E, 368, 160, true);
+  coveSkiff(E, 396, 168, false);
+  // The third is upside down. There is pitch in her seams.
+  E.stands(169, { deep: 6 });
+  for (let q = 0; q < 8; q++) R(448 + q * 2, 168 - q, 40 - q * 4, 1, ['#38281e', '#8a603b', '#65452c', '#bc905d'][q % 4]);
+  R(452, 160, 32, 2, '#4a3627'); R(454, 160, 28, 1, '#c6a379');
+  R(446, 168, 44, 2, 'rgba(0,0,0,.2)'); E.stands();
+  E.stands(166);
+  landRock(R, 540, 166, 26, 10, ['#cfc6b0', '#a89e88', '#8a8270', '#6a6456', '#4a4640'], 5221, sceneSun);
+  for (let i = 0; i < 6; i++) {
+    const x = 529 + 4 * i, y = 156 + (i === 0 || i === 5 ? 2 : 0);
+    R(x, y - 1, 4, 2, '#785333'); R(x, y - 2, 3, 2, '#e3b875');
+    for (let j = 0; j < 8; j++) {
+      const a = Math.abs(j % 4 - 2);
+      R(x + a, y + j, 1, 1, '#eee0ad'); R(x + 4 - a, y + j, 1, 1, '#674e35');
+    }
+  }
+  if (E.sky.night < 0.35) landFaint(E, landBy(E.sky.night, 0.35), () => saltGull(R, 539, 156, Math.sin(E.T * 1.7) > 0.75));
+  E.stands();
+  E.bare(() => {
+    for (const k of [6, 4]) { landBlob(R, 352, 174, k, 2, '#64462e'); landBlob(R, 352, 173, k, 1, '#cf9c56'); }
+    R(350, 173, 4, 1, '#65422b'); R(356, 175, 7, 1, '#976332');
+  });
+}
+// He keeps his tablet on his knee. He lifts the cup for the friends who paid the passage.
+function coveMaster(E, f, me, near) {
+  const toast = f.sailed && (near || Math.sin(E.T * 1.1) > 0.2), h = toast ? -23 : f.chained ? -10 : -16;
+  const x = f.used ? 300 : 318, d = f.used || (near && me.x > x) ? 1 : -1;
+  coveCask(E.R, x - 6, 166);
+  landSitter(E.R, x, 166, d, { tunic: '#922c22', skin: '#b07a5a', hair: '#3a2a1c', staff: 1, face: f.chained ? 'down' : toast ? 'up' : undefined, hand: [7, h], on: (P, A) => {
+    P(-5, -28, 8, 3, '#a8261c'); P(-4, -30, 6, 2, '#c8402e'); A(-4, -27, 7, 1, '#eeb44b');
+    P(1, -8, 7, 4, '#6e3d1c'); A(2, -7, 5, 2, '#db9951'); A(3, -7, 3, 1, '#4a2a1b');
+    P(7, h - 2, 4, 4, '#a95426'); A(7, h - 2, 4, 1, '#ffd886'); A(8, h - 1, 1, 2, '#ed9540');
+  } });
+}
+// The bung goes round with the head of the cask. The man goes back empty handed.
+function covePorter(E) {
+  const u = (E.T % 16) / 8, up = u < 1, run = Math.round(55 * (up ? u : 2 - u));
+  E.P(394 - run, 170, up ? -1 : 1, { staff: 1, tunic: '#42617a', skin: '#b07a5a', hair: '#2a1c14', moving: true, walk: E.T * 5,
+    face: up ? 'down' : undefined, hand: up ? [8, -12] : undefined,
+    on: up ? (P, A) => {
+      P(8, -10, 12, 7, '#433126'); P(10, -12, 8, 12, '#433126'); P(9, -11, 10, 10, '#433126');
+      A(10, -9, 8, 6, '#b5793e'); A(11, -10, 6, 8, '#ad7033');
+      A(11, -10, 6, 1, '#e6a95b'); A(11, -3, 6, 1, '#7c4a29');
+      A(13 + Math.round(3 * Math.sin(run / 6)), -7 + Math.round(3 * Math.cos(run / 6)), 2, 2, '#512e1b');
+    } : undefined });
+}
+PLACE_SCENES.land_cove = { wild: true, draw(E) {
+  const { R, T, sky, wx } = E, f = coveFacts(), rough = Math.min(1, (wx.gust || 0) + (wx.rain || 0) * 0.6);
+  const { me, nearTo } = landHere(COVE.name);
+  const lit = sky.night > 0.35, snow = E.snow > 0.3, tide = T * 0.85 + sceneRun('gust', T, wx.gust || 0);
+  coveSea(E, f.sailed, snow, tide, rough);
+  coveTrader(E, tide, rough, lit);
+  landFoot(E, 143); E.wet(143); landSnow(E, 143, 47);
+  coveMouth(E, snow, lit);
+  coveCargo(E, lit);
+  coveShore(E, f.sailed);
   E.wetOn(143);
-  if (E.snow > 0.03) { landSnow(E, 160, 28); }
-  // ---- whoever is here ----
-  const people = [], salt = { staff: 1, tunic: '#4a5a6a', skin: '#b07a5a', hair: '#2a1c14' };
-  // the master, on a cask with his cup, turned to whoever comes up to him
-  if (!f.used) people.push([166, () => { const near = nearTo(318, 176, 50); landSitter(R, 318, 166, near && me.x > 318 ? 1 : -1, { tunic: '#7a2a2a', skin: '#b07a5a', hair: '#3a2a1c', hand: [6, -17], on: (P, A) => { P(7, -19, 2, 3, '#b8703c'); P(-3, -36, 6, 3, '#a8261c'); A(-3, -36, 6, 1, '#c8402e'); } }); }]);      // (and his red cap)
-  else people.push([166, () => landSitter(R, 300, 166, 1, { tunic: '#7a2a2a', skin: '#b07a5a', hair: '#3a2a1c', hand: [6, -17], on: (P, A) => { P(7, -19, 2, 3, '#b8703c'); P(-3, -36, 6, 3, '#a8261c'); A(-3, -36, 6, 1, '#c8402e'); } })]);      // (sat down among the school)
-  // one of his men, rolling a cask up from the boat to the cave, and walking back for the next
-  people.push([170, () => { const u = (T * 0.03) % 1, up = u < 0.5, k = up ? u * 2 : 2 - u * 2, x = Math.round(390 - k * 80), y = 170; E.P(x, y, up ? -1 : 1, Object.assign({}, salt, { moving: true, walk: T * 5, hand: up ? [7, -10] : undefined, on: up ? (P, A) => { P(8, -9, 9, 9, '#7a5a34'); A(8, -9, 9, 1, '#94703f'); A(10 + Math.round(T * 6) % 5, -8, 1, 8, '#3a2a1c'); } : undefined })); }]);      // (the cask before him as he goes up, his hands on it)
+  if (E.snow > 0.03) landSnow(E, 160, 28);
+  const people = [[166, () => coveMaster(E, f, me, nearTo(318, 176, 50))], [170, () => covePorter(E)]];
   // Draco, on the upturned boat, his ankles raw from the iron
   if (f.draco) people.push([168, () => { const near = nearTo(466, 178, 50); landSitter(R, 466, 162, near && me.x < 466 ? -1 : 1, { tunic: '#8a8680', skin: '#b89070', hair: '#5a5048', on: (P, A) => { A(-3, -2, 2, 1, '#a8402e'); A(2, -2, 2, 1, '#a8402e'); } }); }]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
