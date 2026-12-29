@@ -7000,10 +7000,235 @@ roomAdd('room_tomb_6', 'tomb', { indoor: true, doors: [[110, 150, 30], [296, 150
       hand: [7, -33 + lift], held: { to: [10, -37], c: '#3a2c20' } });
   }]);
 });
+// The king's cloth has the same border as the unfinished piece on the queen's loom.
+// It falls between two carved feet of stone, over the front of the slab.
+function tombKingBier(R) {
+  const S = TOMB_STONE, ink = '#211812';
+  R(227, 118, 151, 32, 'rgba(12,9,7,.6)');
+  R(218, 149, 164, 3, 'rgba(10,7,6,.54)');
+  for (const x of [227, 348]) {
+    R(x, 129, 25, 21, ink); R(x + 1, 130, 21, 20, S[2]); R(x + 2, 130, 3, 20, S[0]);
+    R(x + 18, 131, 4, 19, S[3]);
+    for (let i = 0; i < 3; i++) {
+      R(x + 6 + 4 * i, 132, 2, 13, S[3]); R(x + 8 + 4 * i, 132, 1, 13, S[0]);
+    }
+    for (const y of [130, 145]) {
+      R(x - 2, y, 29, 5, ink); R(x - 1, y, 26, 4, S[2]); R(x - 1, y, 23, 1, '#afa08a');
+    }
+  }
+  R(219, 116, 162, 15, ink); R(220, 117, 159, 12, S[3]); R(220, 117, 155, 10, S[1]);
+  R(220, 117, 156, 2, '#c9b594'); R(221, 120, 154, 1, S[2]); R(222, 127, 151, 1, S[0]);
+  for (const x of [227, 362]) {
+    roomCarve(R, 'lozenge', x, 123, 2, S[4]); R(x - 1, 122, 3, 2, '#d1ae68'); R(x + 9, 122, 3, 2, '#d1ae68');
+  }
+  R(239, 112, 119, 5, '#361b16'); R(241, 110, 114, 4, '#983c2b');
+  for (let i = 0; i < 104; i++) {
+    const x = 246 + i, y = 106 - Math.round(Math.sin(i * 0.045) * 2), fold = (i + 2) % 13;
+    R(x, y, 1, 127 - y, fold < 3 ? '#512123' : fold < 6 ? '#8c2c26' : '#b74c32');
+    R(x, y, 1, 2, '#d27144');
+    if (i % 3 === 0) R(x, 127, 2, 3 + (i * 5 % 4), i % 2 ? '#b56636' : '#e5a64a');
+  }
+  tombQueenBand(R, 248, 117, 10);
+  R(245, 108, 24, 6, '#5b2821'); R(248, 105, 18, 4, '#bb6841'); R(246, 110, 21, 1, '#e6a74d');
+}
+
+// His coronet, the heavy ring at his neck and the gold about his wrists. The arms are crossed on the ribs.
+function tombKingBones(R) {
+  const dark = '#2b1b13', bone = '#e1d2ae', light = '#fff0ce', old = '#ab8460', amber = '#ad5720', gold = '#f5ba40';
+  R(257, 101, 85, 5, dark); R(258, 102, 83, 2, old);
+  for (let i = 0; i < 6; i++) {
+    const x = 271 + i * 5, y = 95 + Math.floor(i / 2);
+    R(x - 1, y, 5, 12, dark); R(x, y, 3, 11, old); R(x, y, 2, 9, bone);
+    R(x, y, 4, 2, light); R(x, 105, 4, 1, bone);
+  }
+  for (const y of [99, 104]) {
+    R(301, y - 1, 46, 5, dark); R(303, y, 39, 2, bone);
+    for (const x of [303, 323, 342]) { R(x - 1, y - 1, 4, 4, old); R(x - 1, y - 1, 3, 2, light); }
+    R(342, y - 5, 5, 8, dark); R(343, y - 4, 3, 6, old); R(343, y - 4, 2, 4, bone);
+  }
+  for (const d of [-1, 1]) {
+    for (let j = 0; j <= 22; j++) {
+      const x = 272 + j, y = 101 + d * Math.round((j - 11) * 0.5);
+      R(x, y - 2, 3, 5, dark); R(x, y - 1, 2, 3, old); R(x, y - 1, 2, 2, bone);
+      if (j >= 13 && j < 18) {
+        R(x, y - 2, 2, 5, amber); R(x, y - 2, 1, 3, gold); R(x, y - 2, 1, 1, light);
+      }
+    }
+    for (let k = 0; k < 3; k++) R(295, 101 + d * 5 + k - 1, 5 - k, 1, k % 2 ? old : light);
+  }
+  for (const [r, c] of [[8, dark], [7, amber], [6, gold], [4, dark]]) landBlob(R, 267, 101, r - 3, r, c);
+  R(265, 95, 4, 1, light); R(265, 106, 4, 1, gold); R(267, 102, 4, 2, gold);
+  // Hollow eyes, cheekbones and two rows of teeth under the points of the crown.
+  R(247, 92, 17, 11, dark); R(250, 101, 12, 7, dark);
+  R(248, 93, 15, 9, old); R(248, 93, 13, 8, bone); R(249, 94, 11, 2, light);
+  for (const x of [250, 257]) { R(x, 97, 4, 4, dark); R(x - 1, 101, 5, 2, light); }
+  R(254, 100, 3, 4, bone); R(255, 101, 1, 2, dark);
+  for (let x = 252; x <= 260; x += 2) { R(x, 103, 1, 2, light); R(x, 106, 1, 1, old); }
+  R(246, 90, 19, 6, dark); R(247, 91, 17, 4, amber); R(247, 91, 17, 2, gold);
+  for (let i = -2; i <= 2; i++) {
+    const x = 255 + 4 * i, h = i === 0 ? 7 : i % 2 ? 3 : 5;
+    R(x - 1, 91 - h, 3, h, amber); R(x, 91 - h, 1, h, gold); R(x, 91 - h, 1, 2, light);
+    R(x - 1, 92, 3, 2, i % 2 ? '#75271d' : '#276361'); R(x, 92, 1, 1, light);
+  }
+}
+
+// The sword is laid along the fold. A thread of lamplight runs from the guard to the point.
+function tombKingSheen(R, T) {
+  const x = Math.round(272 + (T * 19) % 116);
+  if (x >= 289 && x <= 352) {
+    R(x, 111, 3, 1, '#fff3c8'); R(x - 1, 112, 3, 1, '#fffef0');
+    R(x - 2, 113, 3, 1, '#c5d8d8');
+  }
+}
+
+// The bronze cheek guard hangs from its pin. The horsehair bends over the back of the helmet.
+function tombKingHelm(R) {
+  const dark = '#251c16', bronze = '#a1652c', gold = '#e4aa48';
+  for (let i = 0; i <= 20; i++) {
+    const x = 211 + i, y = 86 + Math.round((i - 14) * (i - 14) / 15);
+    R(x, y, 1, 10, dark); R(x, y + 1, 1, 6, i % 3 ? '#893329' : '#5b261e'); R(x, y + 1, 1, 1, '#de7141');
+  }
+  R(226, 91, 5, 8, dark); R(227, 92, 3, 6, gold);
+  landBlob(R, 229, 105, 11, 11, dark); landBlob(R, 229, 105, 10, 10, bronze);
+  landBlob(R, 231, 103, 7, 7, gold); landBlob(R, 233, 102, 3, 5, '#f4cd76');
+  R(219, 104, 21, 12, dark); R(217, 103, 25, 3, bronze); R(218, 103, 24, 1, '#ffe096');
+  R(220, 106, 5, 8, '#714327'); R(218, 113, 8, 2, bronze); R(236, 105, 2, 6, gold);
+  R(227, 106, 6, 9, bronze); R(229, 106, 4, 7, gold); R(229, 107, 2, 2, '#ffe297');
+  R(215, 115, 25, 1, '#302018');
+}
+function tombKingBlade(R) {
+  R(266, 110, 89, 6, '#281811'); R(285, 111, 70, 4, '#52626a');
+  R(285, 111, 70, 1, '#e1e1ce'); R(285, 112, 70, 1, '#a6bcc0'); R(285, 114, 70, 1, '#829395');
+  R(355, 111, 3, 4, '#281811'); R(355, 112, 5, 1, '#c9d5ca'); R(355, 113, 3, 1, '#73868a');
+  R(271, 112, 11, 2, '#844423');
+  for (let x = 272; x < 282; x += 3) R(x, 111, 1, 3, '#e0a14b');
+  for (const x of [267, 282]) {
+    const y = x === 267 ? 110 : 108;
+    R(x - 1, y - 1, 6, 2 * (114 - y) + 1, '#281811'); R(x, y, 4, 2 * (113 - y) + 1, '#b5752b');
+    R(x, y, 2, 2 * (113 - y), '#fed263'); R(x + 1, 112, 2, 2, '#aa3022'); R(x, y, 3, 1, '#ffeeac');
+  }
+}
+
+// The same sun as on the door, sewn in gold on the long blue hanging over his head.
+function tombKingCloth(R) {
+  const blue = '#263a43', dark = '#201917';
+  R(234, 37, 132, 5, dark); R(235, 38, 130, 2, '#ab6733');
+  for (const x of [233, 367]) { landBlob(R, x, 39, 4, 4, dark); landBlob(R, x, 39, 3, 3, '#cb913e'); R(x - 1, 37, 2, 2, '#ffdc74'); }
+  for (let i = 0; i < 108; i++) {
+    const x = 246 + i, h = 35 + Math.round((54 - Math.abs(54 - i)) * 0.22);
+    R(x + 3, 40, 1, h + 4, 'rgba(16,10,8,.5)');
+    R(x, 40, 1, h, i % 14 < 3 ? '#1d2a33' : i % 14 < 6 ? '#334955' : blue);
+    R(x, 39 + h, 1, 2, '#b77835');
+    if (i % 3 === 0) R(x, 41 + h, 1, 2 + (i * 7 % 3), '#ab6937');
+    if (i % 18 < 6) { R(x, 36, 1, 9, blue); R(x, 36, 1, 2, '#54717b'); }
+  }
+  for (const x of [246, 343]) {
+    R(x, 40, 11, 35, '#692d26'); R(x, 40, 1, 35, '#d4a357'); R(x + 10, 40, 1, 35, '#d4a357');
+    for (let y = 47; y <= 67; y += 10) { roomCarve(R, 'lozenge', x + 5, y, 1, '#d2a35c'); R(x + 4, y - 1, 3, 3, '#c26636'); }
+  }
+  tombHallSun(R, 300, 63);
+}
+
+// Two of the wheels of his chariot are set against the stones. The rim is shod in iron,
+// the spokes let in under a bronze cap, with the end of the axle still in it.
+function tombKingWheel(R, x, r) {
+  const y = 150 - r, dark = '#221914';
+  const ring = (a, c) => {
+    for (let i = 0; i < 8 * a; i++) {
+      const t = Math.PI * i / (4 * a), u = Math.round(Math.cos(t) * a), v = Math.round(Math.sin(t) * a);
+      R(x + u - 1, y + v - 1, 2, 2, c);
+    }
+  };
+  landBlob(R, x + 2, y + 1, r, r, 'rgba(18,11,8,.49)');
+  // Lay down the dark line of each spoke before laying its wood.
+  for (const line of [true, false]) for (let i = 0; i < 12; i++) {
+    const t = Math.PI * i / 6;
+    for (let j = 4; j < r - 2; j++) {
+      const u = x + Math.round(Math.cos(t) * j), v = y + Math.round(Math.sin(t) * j);
+      if (line) R(u - 2, v - 2, 4, 4, dark);
+      else { R(u - 1, v - 1, 2, 2, '#a36536'); R(u - 1, v - 1, 1, 1, '#ebac65'); }
+    }
+  }
+  ring(r - 5, dark); ring(r - 3, '#98502c'); ring(r - 2, '#cc8244'); ring(r - 1, '#484038'); ring(r, dark);
+  for (let i = 0; i < 12; i++) {
+    const t = Math.PI * i / 6, u = x + Math.round(Math.cos(t) * (r - 3)), v = y + Math.round(Math.sin(t) * (r - 3));
+    R(u - 1, v - 1, 3, 3, dark); R(u - 1, v - 1, 2, 2, '#cbad73');
+  }
+  for (const [a, c] of [[7, dark], [6, '#975121'], [5, '#c8883a'], [3, '#493329'], [2, '#79654c']]) landBlob(R, x, y, a, a, c);
+  R(x - 3, y - 4, 4, 1, '#ffdf8b'); R(x - 2, y - 2, 2, 2, '#bdac94');
+}
+
+// The cauldron, its two handles and the cups heaped up inside it.
+function tombKingBowl(R) {
+  const dark = '#271d18', gold = '#edb84a';
+  for (const x of [424, 452]) { R(x, 143, 5, 7, dark); R(x, 145, 2, 5, '#9c6b36'); }
+  for (const x of [415, 466]) {
+    landBlob(R, x, 130, 6, 7, dark); landBlob(R, x, 130, 5, 6, '#b67e3c'); landBlob(R, x, 130, 3, 4, '#382c20');
+    R(x - 2, 124, 4, 1, '#ffe195');
+  }
+  for (const [x, y] of [[427, 119], [451, 117], [439, 112], [434, 123], [446, 122]]) {
+    R(x - 4, y, 8, 3, '#682f12'); R(x - 5, y + 2, 10, 5, '#b36622'); R(x - 3, y + 6, 6, 4, gold);
+    R(x - 6, y, 12, 2, gold); R(x - 4, y, 4, 1, '#fff1a7'); R(x - 3, y + 2, 2, 4, '#ffd767');
+  }
+  for (let j = 0; j <= 18; j++) {
+    const a = Math.round(22 * Math.sqrt(1 - j * j / 400));
+    R(439 - a, 128 + j, 2 * a + 2, 1, dark);
+    if (j === 18) break;
+    R(441 - a, 128 + j, 2 * a - 2, 1, j < 11 ? '#896638' : '#614325');
+    R(442 - a, 128 + j, 6, 1, j < 11 ? '#bea157' : '#9a763a'); R(434 + a, 128 + j, 5, 1, '#4e4127');
+  }
+  R(416, 126, 48, 5, dark); R(417, 127, 46, 3, '#b67e3c'); R(418, 127, 43, 1, '#f2ce75');
+  roomCarve(R, 'lozenge', 425, 136, 4, '#e3c375');
+  for (const x of [425, 435, 445, 455]) { R(x - 1, 135, 3, 3, '#44321b'); R(x - 1, 135, 2, 2, gold); }
+}
+
+function tombKingGifts(R) {
+  // The four spears lean apart above the two wheels.
+  for (let q = 0; q < 4; q++) {
+    const x = 493 + q * 7, h = 82 - 5 * q, slope = (q - 1.5) * 0.12;
+    for (let k = 0; k < h; k++) {
+      const u = x + Math.round(k * slope);
+      R(u - 1, 149 - k, 4, 1, '#2f2117'); R(u, 149 - k, 2, 1, '#84502b'); R(u, 149 - k, 1, 1, k > h - 9 ? k % 3 ? '#d4a14b' : '#552a17' : '#ad7140');
+    }
+    for (let k = 0; k < 16; k++) {
+      const a = k < 3 ? 1 : k < 6 ? 3 : Math.floor((16 - k) / 3), u = x + Math.round((h + k) * slope);
+      R(u - a - 1, 149 - h - k, 2 * a + 3, 1, '#231f1c'); R(u - a, 149 - h - k, 2 * a + 1, 1, '#676d72');
+      R(u - a, 149 - h - k, a + 1, 1, '#bfbfb6'); R(u - a, 149 - h - k, 1, 1, '#ffebc5');
+    }
+  }
+  tombKingWheel(R, 550, 29); tombKingWheel(R, 505, 21);
+  tombKingBowl((x, y, w, h, c) => R(x + 5, y, w, h, c));
+  // Jars of wine and honey and his own shield, hung from a hook by its strap.
+  tombQueenVessel(R, 40, 150, 43, '#9c4727', '#332429');
+  tombQueenVessel(R, 71, 150, 59, '#b66b3c', '#4d2820');
+  tombQueenVessel(R, 100, 150, 34, '#925338', '#322f30');
+  R(147, 71, 8, 8, '#30231a'); R(148, 72, 5, 5, '#875b34'); R(148, 72, 4, 1, '#d5a76a');
+  for (const d of [-1, 1]) for (let i = 0; i < 15; i++) {
+    R(150 + d * i - 1, 76 + i, 3, 3, '#301d15'); R(150 + d * i, 76 + i, 1, 2, '#ab6534');
+  }
+  roomShield(R, 150, 114, 30, '#882a23', '#df9742', 3, true);
+  for (let i = 0; i < 24; i++) {
+    const t = Math.PI * i / 12, x = 150 + Math.round(Math.cos(t) * 27), y = 114 + Math.round(Math.sin(t) * 27);
+    R(x - 2, y - 2, 4, 4, '#4c2719'); R(x - 1, y - 1, 2, 2, '#de9843'); R(x - 1, y - 1, 1, 1, '#ffdc77');
+  }
+  tombHallBoss(R, 150, 114, false);
+}
+
+// The lamps are still filled. The burning wick stands clear of the lip of the clay.
+const TOMB_KING_LAMPS = [204, 396];
+function tombKingLamp(R, x) {
+  const S = TOMB_STONE;
+  R(x - 10, 141, 20, 9, S[4]); R(x - 9, 142, 15, 8, S[2]); R(x - 8, 142, 3, 8, S[0]);
+  R(x - 11, 141, 22, 2, S[1]); R(x - 11, 141, 20, 1, '#b4a78b');
+  R(x - 8, 137, 16, 3, '#3b1d11'); R(x - 6, 139, 12, 2, '#874323');
+  R(x - 7, 138, 14, 1, '#e48d46'); R(x - 1, 136, 2, 2, '#67311a');
+  R(x - 10, 150, 21, 1, 'rgba(0,0,0,.4)');
+}
+
 // The chamber of the hill-king: great slabs set on end and leaning in to a roof of slabs, each laid further in than
 // the one under it; the dead man on his bier with his gold on him, and about him what was put in for him to take.
 roomAdd('room_barrow', 'tomb', { indoor: true, stand: [404, 174] }, (E, Q) => {
-  const { R, T } = E, pal = TOMB_STONE, ochre = '#a4683a', gold = '#e8c040', goldD = '#b98a34', bone = '#e6dcc4', boneD = '#b8ad92', wood = '#6a4a2a', woodD = '#4a3422';
+  const { R, T } = E, pal = TOMB_STONE, ochre = '#a4683a';
   landKept(E, 'barrow', 0, 152, R => {
     R(0, 0, 590, 152, '#0e0b09');
     for (let i = 0; i < 9; i++) roomUpright(R, i * 66 - 8 + Math.round((wildHash(i, 1, 1091) - 0.5) * 6), 60 + Math.round(wildHash(i, 2, 1091) * 6), 110 + Math.round(wildHash(i, 3, 1091) * 12), (4 - i) * 3, i, i % 2 ? pal[1] : pal[2], 1091, 152);      // the uprights, no two alike
@@ -7015,24 +7240,17 @@ roomAdd('room_barrow', 'tomb', { indoor: true, stand: [404, 174] }, (E, Q) => {
     for (const [sx, sy, turns] of [[100, 94, 13], [226, 72, 15], [470, 90, 14], [546, 112, 11], [356, 66, 10]]) roomCarve(R, 'spiral', sx, sy, turns, ochre, '#c88a52');
     for (const [zx, zy, n] of [[20, 118, 9], [286, 100, 8], [404, 120, 9]]) roomCarve(R, 'saw', zx, zy, n, ochre, '#7a4a28');
     for (const [cx, cy] of [[170, 62], [300, 58], [426, 76], [520, 64]]) roomCarve(R, 'rings', cx, cy, 0, ochre);
-    // what was put in with him: his shield, jars of what he would drink, his spears, the wheels of his chariot, a cauldron
-    landBlob(R, 151, 127, 19, 19, '#2e241a'); landBlob(R, 150, 126, 18, 18, '#5a2a20'); landBlob(R, 150, 126, 16, 16, '#8a3024'); landBlob(R, 146, 122, 11, 10, '#a03c2c'); for (let an = 0; an < 6.3; an += 0.26) R(Math.round(150 + Math.cos(an) * 16), Math.round(126 + Math.sin(an) * 16), 2, 2, goldD); landBlob(R, 150, 126, 5, 5, goldD); R(147, 123, 3, 3, gold); for (let k = -11; k <= 11; k += 2) { R(150 + k, 126, 1, 1, goldD); R(150, 126 + k, 1, 1, goldD); }
-    for (const [px, ph, c] of [[58, 22, '#8a5a3a'], [84, 28, '#7a4a30'], [108, 18, '#8a5a3a']]) { const r = Math.round(ph * 0.42); landBlob(R, px, 150 - r, r, r, shade(c, 0.74)); landBlob(R, px - 1, 150 - r - 1, r - 1, r - 1, c); landBlob(R, px - 3, 150 - r - 3, Math.max(2, r - 5), Math.max(2, r - 5), shade(c, 1.2)); R(px - 3, 150 - ph, 6, ph - r * 2 + 2, c); R(px - 3, 150 - ph, 2, ph - r * 2 + 2, shade(c, 1.2)); R(px - 5, 150 - ph - 2, 10, 2, shade(c, 1.2)); for (let k = -r + 2; k < r - 1; k += 2) R(px + k, 150 - r - 1 + (Math.abs(k) % 4 < 2 ? 0 : 1), 1, 1, '#e6dcc4'); R(px - r, 150, r * 2, 1, 'rgba(0,0,0,.4)'); }
-    for (let q = 0; q < 4; q++) { for (let k = 0; k < 86 - q * 4; k++) R(486 + q * 6 + Math.round(k * 0.05 * (q - 1.5)), 150 - k, 1, 1, k % 9 === 0 ? woodD : wood); const tx = 486 + q * 6 + Math.round((86 - q * 4) * 0.05 * (q - 1.5)), ty = 150 - (86 - q * 4); R(tx - 1, ty - 7, 3, 7, '#a8a8a2'); R(tx, ty - 10, 1, 3, '#c8c8c2'); R(tx - 1, ty - 7, 1, 7, '#d0d0ca'); }
-    for (const [wx, wy, wr] of [[548, 130, 20], [526, 134, 16]]) { landBlob(R, wx, wy, wr, wr, '#2a2420'); landBlob(R, wx, wy, wr - 2, wr - 2, woodD); landBlob(R, wx, wy, wr - 4, wr - 4, '#0e0b09'); for (let an = 0; an < 3.15; an += 0.393) for (let k = -wr + 4; k <= wr - 4; k++) R(Math.round(wx + Math.cos(an) * k), Math.round(wy + Math.sin(an) * k), 1, 1, wood); landBlob(R, wx, wy, 3, 3, '#2a2420'); R(wx - 1, wy - 1, 1, 1, '#8a8478'); }
-    for (let dy = -11; dy <= 0; dy++) { const w = Math.round(15 * Math.sqrt(1 - (dy * dy) / 144)); R(436 - w, 148 + dy, w * 2, 1, '#6a5a34'); R(436 - w, 148 + dy, Math.max(1, Math.round(w * 0.4)), 1, '#8a7a44'); R(436 + w - Math.round(w * 0.3), 148 + dy, Math.round(w * 0.3), 1, '#4a3e24'); } R(420, 136, 32, 2, '#9a8a50'); R(420, 136, 32, 1, '#c8b464'); R(418, 137, 2, 5, '#4a3e24'); R(452, 137, 2, 5, '#4a3e24'); R(426, 148, 3, 3, '#4a3e24'); R(444, 148, 3, 3, '#4a3e24'); R(428, 133, 4, 3, goldD); R(434, 132, 5, 4, gold); R(441, 133, 4, 3, goldD);
-    // the bier, and him on it: his helmet by his head, the gold at his neck and on his arms, his sword laid along him
-    R(246, 137, 12, 13, pal[3]); R(342, 137, 12, 13, pal[3]); R(246, 137, 3, 13, pal[1]); R(342, 137, 3, 13, pal[1]); R(234, 128, 132, 9, pal[1]); R(234, 128, 132, 2, pal[0]); R(234, 136, 132, 1, pal[4]); R(362, 130, 4, 7, pal[3]); R(236, 149, 128, 2, 'rgba(0,0,0,.4)');
-    R(258, 121, 86, 7, '#4a2a22'); R(258, 121, 86, 1, '#6a3a2c'); for (let q = 0; q < 12; q++) R(262 + q * 7, 122 + (q % 2), 1, 5, '#3a1e18'); for (let q = 0; q < 14; q++) R(258 + q * 6, 127, 3, 2, '#4a2a22');      // what is left of his cloak
-    R(248, 118, 10, 9, bone); R(248, 118, 10, 1, '#f4eedc'); R(249, 126, 7, 2, boneD); R(250, 121, 2, 2, '#1c1410'); R(254, 121, 2, 2, '#1c1410'); R(252, 124, 1, 2, '#1c1410'); R(248, 117, 10, 2, gold); R(252, 115, 2, 2, gold);
-    for (let q = 0; q < 6; q++) R(270 + q * 5, 118 + (q % 2), 2, 5, bone); R(266, 122, 34, 1, boneD); R(300, 119, 22, 2, bone); R(320, 118, 3, 4, boneD); R(322, 122, 20, 2, bone); R(340, 121, 4, 4, boneD);
-    R(260, 118, 8, 2, gold); R(259, 119, 2, 5, gold); R(267, 119, 2, 5, gold); R(261, 124, 6, 1, goldD); R(304, 118, 3, 4, gold); R(314, 118, 3, 4, gold);
-    R(288, 115, 58, 2, '#9a9a94'); R(288, 115, 58, 1, '#c8c8c2'); R(344, 115, 3, 1, '#c8c8c2'); R(282, 113, 3, 6, goldD); R(276, 115, 6, 2, wood); R(273, 114, 3, 4, gold);
-    R(236, 113, 11, 8, '#9a8a50'); R(236, 113, 11, 1, '#c8b464'); R(244, 114, 3, 7, '#6a5a34'); R(240, 110, 3, 3, '#9a8a50'); R(241, 108, 1, 2, gold); R(235, 121, 13, 2, '#6a5a34'); R(232, 117, 4, 2, '#9a8a50'); R(247, 117, 4, 2, '#6a5a34');
-    for (const lx of [204, 396]) { R(lx - 7, 142, 14, 8, pal[2]); R(lx - 7, 142, 14, 1, pal[0]); R(lx + 4, 143, 3, 7, pal[3]); R(lx - 5, 138, 10, 4, '#8a5a3a'); R(lx - 5, 138, 10, 1, '#a4703f'); R(lx - 8, 150, 16, 1, 'rgba(0,0,0,.4)'); }      // the lamps, that somebody still fills
+    tombKingCloth(R);
+    tombKingGifts(R);
+    tombKingBier(R);
+    tombKingBones(R);
+    tombKingHelm(R);
+    tombKingBlade(R);
+    for (const x of TOMB_KING_LAMPS) tombKingLamp(R, x);
   });
-  E.lamp(204, 136, 150); E.lamp(396, 136, 150);
-  roomGlint(R, T, [[262, 119], [250, 116], [283, 114], [305, 119], [436, 133], [150, 126], [274, 115]]);      // the gold, catching the light of them
+  for (const x of TOMB_KING_LAMPS) E.lamp(x, 136, 150);
+  tombKingSheen(R, T);
+  roomGlint(R, T, [[255, 84], [267, 95], [287, 99], [283, 108], [441, 112], [147, 109], [232, 100], [299, 62], [547, 117]]);
   E.floor(150, '#5f574b', '#473f35', 'flags');
   Q.ways();
 });
