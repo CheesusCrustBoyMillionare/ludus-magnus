@@ -13618,58 +13618,228 @@ LAND_SCENES[NEEDLE.name] = { key: 'land_needle', facts: needleFacts,
     out.push(landWayOut());
     return out;
   } };
+// Rows of barrows beyond the track. A few still have their stones on the crown.
+function needleDowns(R, season, sun, snow, turf) {
+  const E = { R, season, snow, bare: paint => paint() };
+  const far = ['#8fae79', '#a4b46e', '#b9a573', '#96957f'][season], hollow = mixHex(turf, '#454c52', 0.42);
+  for (let j = 0; j < 2; j++) {
+    const grass = landWhite(E, j ? shade(turf, 1.05) : far), light = landWhite(E, j ? shade(turf, 1.23) : shade(far, 1.08)), dark = landWhite(E, j ? hollow : mixHex(far, '#546057', 0.35));
+    for (let x = 0; x < 590; x += 3) {
+      const y = 100 + 13 * j + Math.round(5 * Math.sin(x * 0.023 + j * 2) + 3 * Math.sin(x * 0.048 + j));
+      R(x, y, 3, 126 - y, grass); R(x, y, 3, 1, light);
+      if (wildHash(x, j, 4306) < 0.42) R(x, y + 4, 3, 1, light);
+    }
+    for (const [x, y, w, h] of j ? [[36, 116, 36, 10], [144, 114, 57, 17], [419, 114, 46, 14], [470, 114, 26, 8]] : [[71, 103, 39, 12], [222, 101, 22, 8], [364, 104, 38, 9], [557, 104, 46, 14]]) {
+      landBlob(R, x, y, w, h, dark);
+      landBlob(R, x - 3 * sun, y - 1, w - 4, h - 1, grass);
+      landBlob(R, x - 5 * sun, y - h + 4, w >> 1, 4, light);
+      landBlob(R, x - 4 * sun, y - h + 6, w >> 1, 4, grass);
+      R(x - w, y, 2 * w, h + 1, grass);
+      R(x - w + 4, y, w * 2 - 6, 1, dark);
+      for (let k = 0; k < w; k++) {
+        const a = x - w + 2 * k, b = y - Math.round(h * Math.sin(Math.PI * k / w) * 0.59);
+        if (k % 3) R(a, b + k % 4, 2, 1, (a - x) * sun < 0 ? light : dark);
+        if (k % 5 === 1) R(a, y - 1, 2, 2, dark);
+      }
+      if (j && w >= 45) for (const i of w > 50 ? [-11, -5, 0, 9] : [-6, 0]) {
+        const a = x + i, b = y - h + (Math.abs(i) > 7 ? 2 : 1), len = i ? 5 : w > 50 ? 9 : 7;
+        R(a, b - len, 3, len, dark); R(a + (sun > 0 ? 0 : 2), b - len, 1, len - 1, light);
+        R(a - 1, b, 5, 1, dark);
+      }
+    }
+  }
+  landDowns(E, turf, { seed: 7, to: 166, clear: [230, 370, 146], heath: false,
+    walls: [[[0, 137], [105, 132], [185, 137]], [[105, 132], [129, 124]], [[374, 137], [479, 132], [590, 137]], [[479, 132], [454, 124]]] });
+  for (let i = 0; i < 21; i++) {
+    const x = 9 + (i * 113) % 580;
+    if (x < 235 || x > 367) dolmenHeath(R, x, 138 + i * 17 % 13, 6 + i % 13, 3, season, 0);
+  }
+}
+// The gold is folded over the point. The two edges of the shaft are worn smooth, its middle pitted by the rain.
+function needleStone(R, sun) {
+  for (let y = 24; y < 146; y++) {
+    const r = 8 + Math.floor((y - 24) / 12), bevel = 2 + Math.floor(r / 6);
+    const face = y < 52 ? '#dbc7a3' : y < 80 ? '#d6c19d' : y < 103 ? '#ceba98' : y < 127 ? '#c6b28e' : '#baa581';
+    R(300 - r, y, 2 * r, 1, '#53483f');
+    R(301 - r, y, 2 * r - 2, 1, face);
+    R(sun > 0 ? 301 - r : 300 + r - bevel, y, bevel - 1, 1, '#f2dda9');
+    R(sun > 0 ? 300 + r - bevel : 301 - r, y, bevel - 1, 1, '#897764');
+    R(sun > 0 ? 300 - r + bevel : 299 + r - bevel, y, 1, 1, '#fff2c9');
+    R(sun > 0 ? 299 + r - bevel : 300 - r + bevel, y, 1, 1, '#a89279');
+  }
+  for (let i = 0; i < 128; i++) {
+    const y = 28 + Math.floor(wildHash(i, 4, 4301) * 114), w = 4 + Math.floor((y - 24) / 16);
+    const x = 300 - w + Math.floor(wildHash(i, 2, 4302) * 2 * w);
+    R(x, y, i % 3 ? 1 : 2, 1 + i % 3, i % 4 ? '#b6a180' : '#f3deb4');
+    if (i % 7 === 0) R(x - 1, y + 1, 2, 1, '#958269');
+  }
+  for (let i = 0; i < 21; i++) {
+    const x = (i % 2 ? 284 : 309) + i * 5 % 6, y = 121 + i * 7 % 23;
+    R(x, y, 3, 2, i % 3 ? '#878040' : '#b98932'); R(x + 1, y - 1, 2, 2, i % 3 ? '#a3a15a' : '#e0b240');
+  }
+  for (let i = 0; i < 16; i++) {
+    const y = 8 + i, r = 1 + (i >> 1);
+    R(300 - r, y, 2 * r, 1, '#8d511f');
+    R(sun > 0 ? 300 - r : 300, y, r, 1, '#ffce47');
+    R(sun > 0 ? 300 : 301 - r, y, Math.max(1, r - 1), 1, '#c78320');
+    R(sun > 0 ? 299 : 300, y, 1, 1, '#fff6b0');
+    if (r >= 4) R(sun > 0 ? 301 - r : 298 + r, y, 1, 1, '#fff3a0');
+  }
+  R(291, 23, 18, 5, '#73451f'); R(290, 23, 20, 1, '#ffe278'); R(292, 25, 16, 2, '#d89628');
+  for (let x = 293; x < 309; x += 4) { R(x, 25, 2, 1, '#fff0a1'); R(x + 1, 26, 1, 1, '#9f6223'); }
+  R(292, 28, 16, 1, '#ac8e65');
+}
+// A hand, two ships, names and reckonings on the lower part of the stone. The sun catches the lower lip of each cut.
+const NEEDLE_SIGNS = [
+  [289, 109, ['....#...','..#.#.#.','..#.#.##','..######','#.######','.#######','..#####.','...####.']],
+  [300, 108, ['.#...#...#','#.#..#...#','###...#.#.','#.#....#..','#.#....#..']],
+  [299, 115, ['#.#.#.##.#.','#.#.#..##..','#.#.#..##..','#.#.#.##.#.']],
+  [289, 120, ['.....#.....','...#.#.....','..##.###...','.###.####..','.....#.....','###########','.########..']],
+  [301, 121, ['#.#..#.#','#.#..#.#','.##..#.#','..#..#.#','.##..###']],
+  [289, 130, ['#.#.#..##','#.#.#.#..','.#..#.#..','#.#.#.#..','#.#.#..##']],
+  [299, 129, ['....#......','....##.....','....###....','....####...','....#####..','#...#.....#','.#########.','..#######..']],
+  [289, 139, ['#.#.###..#.#..#..##.#','#.#..#...#.#..#..##.#','.#...#...#.#..#..##.#','.#...#...###..#..##.#']]
+];
+function needleSigns(R) {
+  for (const [x, y, rows] of NEEDLE_SIGNS) for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) {
+    if (rows[j][i] !== '#') continue;
+    R(x + i, y + j + 1, 1, 1, '#ead5ac');
+    R(x + i, y + j, 1, 1, (i + j + y) % 5 ? '#655440' : '#907859');
+  }
+}
+// With each stroke the pale stone shows through. On a return the whole mark is there.
+const NEEDLE_MARK = [[300, 91, 5, 1], [305, 91, 5, 1], [300, 92, 1, 5], [300, 97, 5, 1], [305, 97, 5, 1], [309, 92, 1, 5], [304, 93, 2, 3]];
+function needleMark(R, k) {
+  const n = Math.round(k * NEEDLE_MARK.length);
+  for (const c of ['#80654c', '#fff9dc']) for (let i = 0; i < n; i++) {
+    const [x, y, w, h] = NEEDLE_MARK[i];
+    R(x, y + (c === '#80654c' ? -1 : 0), w, h, c);
+  }
+}
+// The long ends lift in the same wind that bends the thorn. The short ends hang from the knots.
+function needleRibbons(R, T, gust, sun) {
+  for (const [y, d, light, cloth, fold] of [[80, -1, '#fff8da', '#efe0bf', '#b09375'], [103, 1, '#fc7b48', '#c03527', '#7d201d'], [127, -1, '#92bed4', '#41739e', '#253d60']]) {
+    const r = 9 + Math.floor((y - 24) / 12), x = 300 + d * r;
+    R(300 - r, y, 2 * r, 4, fold); R(300 - r, y, 2 * r, 2, cloth);
+    R(300 - r, y + 2, r + 3, 1, cloth);
+    R(sun > 0 ? 301 - r : 295 + r, y, 4, 2, light);
+    R(x - 2, y, 5, 5, fold); R(x - 2, y, 4, 3, cloth); R(x - 1, y, 2, 1, light);
+    for (let i = 0; i < 8; i++) {
+      const a = x + d * (2 + Math.round(i * (0.5 + gust * 0.35) + i * 0.2 * Math.sin(T * 3 + y - i * 0.3)));
+      R(a - 1, y + 3 + i, 3, 1, fold); R(a, y + 3 + i, 1, 1, cloth);
+    }
+    const len = 18 + Math.round(gust * 6);
+    for (let i = 2; i < len; i++) {
+      const t = i / len, wave = Math.sin(T * 3 + y - i * 0.36), b = y + 1 + Math.round(t * (7 - 9 * gust + 3 * wave));
+      R(x + d * i, b, 1, 3, fold); R(x + d * i, b, 1, 2, wave > 0.6 ? light : cloth);
+    }
+  }
+}
+function needleFoot(E, sun, lit) {
+  const { R } = E;
+  for (const [x, y, w, n] of [[258, 158, 84, 4], [270, 150, 60, 3], [279, 145, 42, 2]]) {
+    const h = y === 145 ? 5 : y === 150 ? 8 : 9;
+    R(x, y, w, h, '#514640');
+    for (let i = 0; i < n; i++) {
+      const a = x + i * w / n, len = w / n - 1;
+      R(a, y, len, h - 1, i % 2 ? '#ac987b' : '#beac8c');
+      R(a, y + 3, len, 1, '#796954');
+      R(a + (sun > 0 ? len - 3 : 0), y + 1, 3, h - 2, '#88755f');
+      R(a, y, len, 2, landWhite(E, '#e3d3af')); R(a + 2, y + 1, len - 6, 1, landWhite(E, '#fff0c6'));
+      if (h > 5) for (let j = 0; j < 4; j++) R(a + 2 + (i * 9 + j * 7) % 15, y + 4 + j % 2, 1 + j % 3, 1, j % 2 ? '#8e7b65' : '#cebb96');
+    }
+  }
+  // An earthenware jar with a loop on either side.
+  R(262, 148, 15, 7, '#713920'); R(263, 149, 13, 4, '#bfa582');
+  R(265, 147, 9, 10, '#73371e'); R(264, 149, 11, 6, '#a54826'); R(265, 148, 7, 8, '#ce6933');
+  R(266, 149, 2, 5, '#f29c57'); R(266, 156, 7, 2, '#713920');
+  R(267, 145, 5, 3, '#96441e'); R(266, 144, 7, 2, '#693117'); R(266, 145, 6, 1, '#f2b468');
+  R(264, 151, 11, 2, '#673328'); R(265, 151, 8, 1, '#f6cd80');
+  // A little bronze lamp, lit at dusk.
+  R(291, 146, 13, 3, '#573824'); R(293, 149, 9, 1, '#663c1d'); R(290, 145, 15, 2, '#ba762a');
+  R(292, 145, 9, 1, '#f4d467'); R(294, 147, 4, 1, '#d79943'); R(301, 143, 2, 3, '#3c2e22');
+  if (lit) { E.flame(302, 145, 6); E.glow(302, 142, 21 + Math.sin(8 * E.T)); }
+  for (const [x, y, c] of [[316, 149, '#c53c24'], [323, 151, '#ffe69a'], [320, 147, '#ed847e'], [330, 150, '#af2935']]) {
+    for (let i = 0; i < 8; i++) R(x - i, y + i, 2, 1, '#516633');
+    R(x - 1, y - 2, 3, 5, c); R(x - 2, y - 1, 5, 3, c); R(x, y, 1, 1, '#ffcf50'); R(x - 1, y - 1, 1, 1, '#ffebca');
+  }
+  for (const x of [280, 287, 290, 292, 301, 305, 334]) {
+    const y = 158 - x % 3;
+    R(x, y, 4, 2, '#885422'); R(x, y, 3, 1, '#ffdc50'); R(x, y, 1, 1, '#fff4aa');
+  }
+  for (let i = 0; i < 27; i++) {
+    const x = 258 + (i * 37) % 84;
+    if (x < 278 || x > 319) R(x, 164 - i % 4, 1, 3 + i % 4, landWhite(E, i % 2 ? '#607134' : '#9ea546'));
+  }
+}
 PLACE_SCENES.land_needle = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = needleFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
-  const turf = ['#86a04c', '#8e9a48', '#92884a', '#7e805c'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14), S1 = '#a8a290', SL = '#cfc9b6', SD = '#6d6858', S2 = '#b8b2a0', S3 = '#8f8876', gold = '#e8b545';
+  const turf = ['#86a04c', '#8e9a48', '#92884a', '#7e805c'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14);
   const { scn, me, nearTo } = landHere(NEEDLE.name);
   // what the place remembers while it is looked at: the school's mark just to be cut (cutT)
   if (scn) { if (scn.usedWas === false && f.used) { scn.cutT = T; scn.cutEnd = undefined; } if (scn.cutT !== undefined && scn.cutEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.cutT > 9) scn.cutEnd = T + 8; } }
   if (scn) scn.usedWas = !!f.used;
-  const cutting = !!scn && scn.cutT !== undefined && (scn.cutEnd === undefined || T < scn.cutEnd), atIt = cutting && scn.cutEnd !== undefined, cutK = atIt ? clamp(1 - (scn.cutEnd - T) / 8, 0, 1) : cutting ? 0 : 1, lit = night > 0.4, fl = Math.sin(T * 9) > 0 ? 1 : 0;
-  // ---- the downs ----
-  landDowns(E, turf, { seed: 7, to: 166, clear: [230, 370, 146] });
-  E.bare(() => { landBlob(R, 440, 122, 42, 7, landWhite(E, turfD)); landBlob(R, 440 - sun * 3, 121, 36, 5, landWhite(E, turf)); R(412, 115, 56, 1, landWhite(E, turfL)); });                                  // a barrow on the skyline
-  for (let i = 0; i < 30; i++) { const gx = (i * 197 + 5) % 586, gy = 136 + Math.round(wildHash(i, 9, 28) * 27), sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 4, 1, 5, turfD); R(gx + 2 + sw, gy - 6, 1, 7, turfL); }
-  landAir(E, 122, { to: 166 });
+  const cutting = !!scn && scn.cutT !== undefined && (scn.cutEnd === undefined || T < scn.cutEnd), atIt = cutting && scn.cutEnd !== undefined, cutK = atIt ? clamp(1 - (scn.cutEnd - T) / 8, 0, 1) : cutting ? 0 : 1, lit = night > 0.4;
+  const downs = put => needleDowns(put, SE, sun, E.snow, turf);
+  if (sceneKeeps(ctx)) landKept(E, 'needle|' + SE + '|' + sun + '|' + (E.snow > 0.03 ? Math.round(72 * E.snow) : 0), 80, 110, downs);
+  else E.bare(() => downs(R));
+  E.bare(() => {
+    for (const [x, y, w] of [[24, 161, 21], [181, 154, 11], [204, 158, 16], [382, 152, 12], [492, 160, 14], [570, 159, 20]]) dolmenHeath(R, x, y, w, 6, SE, Math.round(Math.sin(T * 2 + x) * (1 + gust)));
+    for (let i = 0; i < 30; i++) { const gx = (i * 197 + 5) % 586, gy = 136 + Math.round(wildHash(i, 9, 28) * 27), sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 4, 1, 5, turfD); R(gx + 2 + sw, gy - 6, 1, 7, turfL); }
+  });
+  landAir(E, 106, { to: 166 });
   E.wet(122);
   landSnow(E, 122, 68);
-  landThorn(E, 522, 149, 38, -7);      // a thorn, bent the way the wind goes
-  // ---- the steps it stands on, and the stone ----
-  const CX = 300, TOP = 26;
-  R(256, 166, 92, 3, 'rgba(0,0,0,.2)');
-  E.stands(166, { deep: 16 });                     // (the steps go back as far as the ground does: nobody is behind it)
-  R(258, 158, 84, 9, S3); R(258, 158, 84, 2, '#c4beaa'); R(sun > 0 ? 332 : 258, 160, 10, 7, SD); for (const jx of [280, 300, 322]) R(jx, 160, 1, 7, SD); R(270, 150, 60, 8, S1); R(270, 150, 60, 2, SL); R(sun > 0 ? 322 : 270, 152, 8, 6, SD); R(299, 152, 1, 6, S3); for (let q = 0; q < 9; q++) R(259 + (q * 37) % 80, 165 - (q % 3), 1, 2 + (q % 2), q % 2 ? '#6f8a44' : '#8aa04a');
-  // (seen a little from one side: the face the sun is on, and the one beside it in its own shade, with the edge between them)
-  for (let q = 0; q < 150 - TOP; q++) { const k = q / (150 - TOP), w = Math.round(13 + k * 13), x = CX - Math.round(w / 2), e = Math.round(w * 0.58); R(sun > 0 ? x : x + w - e, TOP + q, e, 1, S2); R(sun > 0 ? x + e : x, TOP + q, w - e, 1, S3); R(sun > 0 ? x + e - 1 : x + w - e, TOP + q, 1, 1, SL); R(sun > 0 ? x : x + w - 1, TOP + q, 1, 1, SL); R(sun > 0 ? x + w - 1 : x, TOP + q, 1, 1, SD); }
-  for (let q = 0; q < 13; q++) { const w = 1 + q, x = CX - Math.round(w / 2), e = Math.round(w * 0.58); R(sun > 0 ? x : x + w - e, TOP - 13 + q, e, 1, q < 8 ? gold : S2); R(sun > 0 ? x + e : x, TOP - 13 + q, w - e, 1, q < 8 ? '#b8862a' : S3); } R(CX - (sun > 0 ? 1 : 0), TOP - 12, 1, 3, '#fff2c0');      // gold at its tip
-  // what is cut on it: thick to the height a man can reach, and above that nothing; unless the school has been
-  for (let q = 0; q < 46; q++) { const hy = 70 + Math.round(wildHash(q, 1, 4301) * 76), hx = CX - 7 + Math.round(wildHash(q, 2, 4302) * 12), kind = q % 5; if (kind === 0) { R(hx, hy, 4, 1, SD); R(hx + 1, hy + 1, 1, 3, SD); } else if (kind === 1) { R(hx, hy, 1, 4, SD); R(hx + 2, hy, 1, 4, SD); } else if (kind === 2) { R(hx, hy, 3, 3, SD); R(hx + 1, hy + 1, 1, 1, S1); } else R(hx, hy, 2 + (q % 3), 1, '#857f70'); }
-  for (let q = 0; q < 5; q++) R(CX - 4 + (q % 2) * 3, 46 + q * 5, 3, 1, 'rgba(109,104,88,.35)');
-  if (f.marked && cutK > 0) { const my = 58; ctx.globalAlpha = cutK; R(CX - 5, my, 10, 1, '#e8e2d0'); R(CX - 5, my, 1, 7, '#e8e2d0'); R(CX + 4, my, 1, 7, '#e8e2d0'); R(CX - 5, my + 6, 10, 1, '#e8e2d0'); R(CX - 1, my + 2, 2, 3, '#e8e2d0'); ctx.globalAlpha = 1; }      // (pale, where it is new)
-  for (let q = 0; q < 16; q++) R(CX - 10 + Math.round(wildHash(q, 3, 4303) * 18), 118 + Math.round(wildHash(q, 4, 4304) * 30), 2 + (q % 3), 1 + (q % 2), q % 2 ? '#8aa04a' : '#c9a23a');      // lichen, low down
-  // ribbons tied round it by those who came asking
-  for (const [ry, c, d] of [[112, '#c23b2e', 1], [96, '#f1ead8', -1], [126, '#4a6a8a', 1]]) { const wv = Math.round(Math.sin(T * 2.4 + ry) * (1 + gust * 3)), w = 20 + Math.round((ry - TOP) / 124 * 4); R(CX - Math.round(w / 2) - 1, ry, w + 2, 2, c); R(d > 0 ? CX + Math.round(w / 2) : CX - Math.round(w / 2) - 6 - wv, ry + 1, 6 + wv, 2, c); R(d > 0 ? CX + Math.round(w / 2) + 4 + wv : CX - Math.round(w / 2) - 6 - wv, ry + 3, 2, 5 + wv, shade(c, 0.85)); }
-  // at its foot: the lamp, a jar, flowers, coins
-  R(294, 146, 7, 4, '#8a6a3a'); R(296, 144 - fl, 3, 2 + fl, lit ? '#f5c04a' : '#c9a21e'); if (lit) E.fire(297, 142, 16);
-  R(264, 148, 9, 10, '#b8703c'); R(264, 148, 9, 1, '#d08a54'); R(266, 146, 5, 2, '#8a5028'); R(326, 155, 5, 3, '#c23b2e'); R(312, 156, 3, 2, '#f2e6a0'); R(318, 155, 2, 2, '#e8a0c0'); for (const cx of [282, 288, 306, 336]) R(cx, 157 + (cx % 2) * 6, 2, 1, gold);
-  E.stands();
   // ---- the turf before it ----
   landTurf(E, 166, turf);
-  E.bare(() => { landCast(E, 288, 166, 24, 130); for (let i = 0; i < 52; i++) { const k = i / 52, px = Math.round(k * 236), py = Math.round(185 - k * 9 - Math.sin(k * Math.PI) * 3); R(px, py, 7, 3, 'rgba(168,152,104,.6)'); if (i % 3 === 0) R(px + 1, py + 3, 4, 1, 'rgba(90,80,50,.25)'); }      // (the way to it, worn by those who come)
-    landBlob(R, 300, 176, 96, 8, mixHex(turf, '#a89868', 0.45)); landBlob(R, 300, 176, 78, 5, '#a89868'); for (let i = 0; i < 30; i++) R(220 + (i * 53) % 160, 171 + (i * 31) % 11, 3, 1, i % 2 ? '#94845a' : '#b8a878'); });      // (where the turf is worn by those who come)
+  E.bare(() => {
+    for (let i = 0; i < 80; i++) {
+      const x = i * 3, y = 182 - Math.round(10 * Math.sin(i / 40)) - (i % 2);
+      R(x, y, 4, 9, mixHex(turf, '#bea574', 0.55)); R(x, y + 2, 4, 5, '#b7a071');
+      if (i % 3) R(x, y + 3 + i % 4, 3, 1, i % 2 ? '#947f56' : '#d1bc8a');
+    }
+    landBlob(R, 300, 176, 96, 8, mixHex(turf, '#bba678', 0.63)); landBlob(R, 300, 175, 78, 6, '#b7a071');
+    for (let i = 0; i < 46; i++) R(220 + (i * 53) % 160, 171 + (i * 31) % 10, 3, 1, i % 2 ? '#94845a' : '#d1bc8a');
+  });
   E.wetOn(166);
-  if (E.snow > 0.03) { landSnow(E, 166, 24); ctx.globalAlpha = 0.72 * E.snow; R(260, 156, 80, 2, '#eef3f9'); ctx.globalAlpha = 1; }
+  landSnow(E, 166, 24);
+  E.bare(() => { landCast(E, 284, 166, 32, 148); landBlob(R, 300, 166, 52, 3, 'rgba(35,28,16,.27)'); });
+  landThorn(E, 522, 149, 38, -7);      // a thorn, bent the way the wind goes
+  E.stands(166, { deep: 16 });
+  needleStone(R, sun);
+  needleSigns(R);
+  if (f.marked) needleMark(R, cutK);
+  needleRibbons(R, T, gust, sun);
+  needleFoot(E, sun, lit);
+  if (sky.sun && (wx.over || 0) < 0.4 && Math.sin(T * 2) > 0.82) {
+    const x = 300 - sun * 4;
+    R(x - 3, 16, 7, 1, '#fff4a6'); R(x, 12, 1, 9, '#fffefa'); R(x - 1, 15, 3, 3, '#fffefa');
+  }
+  E.stands();
   // ---- whoever is here ----
   const people = [];
   // the old man who has come to ask: up and down, and stopping to look at it
-  if (night < 0.7 && !cutting) people.push([169, () => { const u = (T * 0.03) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, near = nearTo(430, 178, 70), stop = Math.sin(T * 0.4) > 0.6, go = landGo(E, night, 0.7, near ? 430 : Math.round(404 + tri * 60)), ox = Math.round(go.x0 + (626 - go.x0) * go.k), d = go.k ? (go.out ? 1 : -1) : near ? (me.x > ox ? 1 : -1) : stop ? -1 : u < 0.5 ? 1 : -1; E.P(ox, 169, d, { tunic: '#d8c9a0', skin: '#c9a080', hair: '#8a8a8a', moving: go.k ? true : (!near && !stop), walk: T * 4, item: 'staff' }); }]);
+  if (night < 0.7 && !cutting) people.push([169, () => { const u = (T * 0.03) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, near = nearTo(430, 178, 70), stop = Math.sin(T * 0.4) > 0.6, go = landGo(E, night, 0.7, near ? 430 : Math.round(404 + tri * 60)), ox = Math.round(go.x0 + (626 - go.x0) * go.k), d = go.k ? (go.out ? 1 : -1) : near ? (me.x > ox ? 1 : -1) : stop ? -1 : u < 0.5 ? 1 : -1; E.P(ox, 169, d, { tunic: '#d8c9a0', skin: '#c9a080', hair: '#dedad0', cloak: '#834d38', face: stop && !near ? 'up' : undefined, moving: go.k ? true : (!near && !stop), walk: T * 4, item: 'staff' }); }]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(540, 177, -1, { tunic: '#a8261c', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword', on: soldierKit({ steel: '#c9a21e' }) }); E.P(562, 185, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(580, 177, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); }]);      // somebody's champion, come to be fought here
     else people.push([179, () => { E.P(560, 179, -1, townsman(2)); }]);
   }
   people.push(...landParty(E, { from: 0, mule: [40, 182], lanista: [100, 182],
-    pose: (x, y, d, look) => { if (x === 323) { const hit = atIt && Math.sin(T * 5) > 0.2 ? 2 : 0; E.P(322, y - 37, d, Object.assign({ aloft: true, hand: [8 + hit, -38], on: P => P(10 + hit, -40, 4, 3, '#8f8a84') }, look)); if (hit) { R(303, y - 37 - 38, 2, 2, '#e8e2d0'); R(301, y - 37 - 34, 1, 1, '#e8e2d0'); } return; }      // (the one on his shoulders, with the chisel)
-      E.P(x, y, d, Object.assign(x === 322 ? { hand: [5, -38], far: [-5, -38] } : Math.sin(T * 0.8 + x) > 0.5 ? { hand: [7, -32], face: 'up' } : {}, look)); },      // (the one who holds him up; and the rest, pointing)
+    pose: (x, y, d, look) => {
+      if (x === 323) {
+        const stroke = cutK * NEEDLE_MARK.length, i = Math.min(Math.floor(stroke), NEEDLE_MARK.length - 1), phase = stroke - i;
+        const [a, b, w, h] = NEEDLE_MARK[i], tx = a + (w >> 1), ty = b + (h >> 1);
+        const reach = 322 - tx - Math.round(Math.abs(phase - 0.5) * 8), tool = ty - (y - 37);
+        E.P(322, y - 37, d, Object.assign({ aloft: true, hand: [reach - 5, tool], on: (P, A) => {
+          P(reach - 8, tool - 1, 6, 3, '#755134'); P(reach - 3, tool - 1, 3, 2, '#88888b'); A(reach - 3, tool - 1, 3, 1, '#ece6cd');
+        } }, look));
+        if (atIt && phase > 0.5) E.air(() => {
+          const u = (phase - 0.5) * 2;
+          for (let j = 0; j < 3; j++) R(tx - Math.round(u * (5 + 4 * j)), ty + Math.round(22 * u * u - u * j * 5), 1, 2, 'rgba(255,242,208,.86)');
+        });
+        return;
+      }
+      E.P(x, y, d, Object.assign(x === 322 ? { hand: [5, -38], far: [-5, -38] } : Math.sin(T * 0.8 + x) > 0.5 ? { hand: [7, -32], face: 'up' } : {}, look)); },      // the man holding him up and the others pointing
     at: [[80, 181], [62, 187], [44, 181], [26, 188], [90, 189], [12, 184], [70, 174], [52, 173]], rest: null }));
   E.byDepth(people);
   landShown(E, NEEDLE.name, f);

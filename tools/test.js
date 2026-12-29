@@ -16126,6 +16126,68 @@ test('The white temple: the eagle and cup follow the meeting, the lamps the hour
   } finally { prov.scene = null; scene.draw = draw; landSites = sites; yardForce = force; }
 }));
 
+test('The needle: the gilt point and the old signs fit the stone and their places to look in either light', () => drawingGame()(function () {
+  const spots = LAND_SCENES[NEEDLE.name].spots({}), box = id => spots.find(s => s.id === id).box;
+  const inside = ([l, t, r, b], x, y) => x >= l && x < r && y >= t && y < b;
+  for (const sun of [-1, 1]) {
+    const stone = new Set(), key = (x, y) => y * 590 + x;
+    let tip = 0, old = 0;
+    needleStone((x, y, w, h, c) => {
+      assert(w > 0 && h > 0 && c);
+      for (let i = x; i < x + w; i++) for (let j = y; j < y + h; j++) {
+        stone.add(key(i, j));
+        if (inside(box('tip'), i, j) && c === '#ffce47') tip++;
+      }
+    }, sun);
+    assert(tip > 25 && stone.has(key(300, 8)) && !stone.has(key(289, 34)) && stone.has(key(289, 118)));
+    const marks = box('marks');
+    needleSigns((x, y) => { assert(y >= 107 && inside(marks, x, y) && stone.has(key(x, y))); old++; });
+    assert(old > 200);
+    for (const [x, y, w, h] of NEEDLE_MARK) for (let i = x; i < x + w; i++) for (let j = y; j < y + h; j++) {
+      assert(j < 103 && inside(marks, i, j) && stone.has(key(i, j)));
+    }
+  }
+}));
+
+test('The needle: the chisel leaves one fresh cut per stroke, the lamp burns at night and the mark outlasts the wait', () => drawingGame()(function () {
+  newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  const name = NEEDLE.name, M = wildMap(), sites = landSites, force = yardForce, scene = PLACE_SCENES.land_needle, draw = scene.draw;
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  try {
+    landSites = () => []; M.used = {};
+    const sc = prov.scene = { name, t0: 0, told: null, look: '', hover: null };
+    const visit = (T, night, n) => {
+      const cuts = [];
+      let lamp = false, chisel;
+      scene.draw = E => draw({ ...E,
+        R(x, y, w, h, c) { if (c === '#fff9dc') cuts.push([x, y, w, h]); E.R(x, y, w, h, c); },
+        P(x, y, d, o) {
+          if (o.aloft) o.on((a, b, w, h, c) => { if (c === '#88888b') chisel = [x - a - w, y + b + 1]; }, () => {});
+          E.P(x, y, d, o);
+        },
+        flame(x, y, h) { if (x === 302 && y === 145) lamp = true; E.flame(x, y, h); }
+      });
+      yardForce = { u: night ? 0.85 : 0.35, weather: 'clear' }; drawPlace(cv, T, 'land_needle');
+      assert(lamp === night && cuts.length === n, 'at ' + T + ' saw ' + cuts.length + ' cuts');
+      return chisel;
+    };
+    visit(2, false, 0);
+    M.used[name] = G.day; visit(3, false, 0);
+    assert(sc.cutT === 3 && LAND_SCENES[name].walk.rest() === NEEDLE_CUT && landUseState(name).wait === 40);
+    sc.party.men[G.roster[1].id] = { x: 323, y: 170, d: -1, pose: true };
+    visit(6, false, 0);
+    assert(sc.cutEnd === 14);
+    for (let i = 0; i < NEEDLE_MARK.length; i++) {
+      const [x, y, w, h] = NEEDLE_MARK[i], t = 6 + 8 * (i + 0.51) / NEEDLE_MARK.length;
+      const tool = visit(t, false, i + 1);
+      assert(tool && tool[0] >= x && tool[0] < x + w && tool[1] >= y && tool[1] < y + h, 'stroke ' + i);
+    }
+    prov.scene = { name, t0: 0, told: null, look: '', hover: null };
+    G.day += 39; visit(18, true, NEEDLE_MARK.length); assert(landUseState(name).wait === 1);
+    G.day++; visit(20, false, NEEDLE_MARK.length); assert(!landUseState(name).wait && !prov.scene.cutT);
+  } finally { prov.scene = null; scene.draw = draw; landSites = sites; yardForce = force; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
