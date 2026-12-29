@@ -16698,6 +16698,56 @@ test('The silver mine: the lamp, the way past the shafts and what became of Drac
   } finally { scene.draw = draw; landSites = sites; yardForce = force; prov.scene = before; }
 }));
 
+test('The posting station: couriers on opposite sides of the road, with the post behind their saddles, and the boy at the halt', () => drawingGame()(function () {
+  const rider = (T, rain) => {
+    const people = []; let horse, dust = 0, mail = false;
+    stationRider({ T, wx: { rain }, snow: 0, air: fn => fn(), R() { dust++; },
+      animal(kind, x, y, d, o) {
+        assert(kind === 'horse' && o.rider && o.moving);
+        o.on(() => {}, (x, y, w, h, c) => { if (x < 0 && c === '#8c2918') mail = true; }, -28);
+        horse = { x, y, d, cloth: o.cloth };
+      } }, people);
+    for (const [, paint] of people) paint();
+    assert(!horse || (mail && !!dust === !rain));
+    return horse;
+  };
+  const east = rider(2, 0), west = rider(22, 0.8);
+  assert(east.d === 1 && west.d === -1 && east.cloth !== west.cloth && east.y > west.y);
+  assert(east.x < rider(8, 0).x && west.x > rider(28, 0).x);
+  assert(!rider(15, 0) && !rider(38, 0) && rider(42, 0).x === east.x);
+  const stable = (T, near) => {
+    const pair = [];
+    const at = (x, y, d, o) => { assert(o.moving === !near); pair.push(x); };
+    stationHorse({ T, animal(kind, ...args) { at(...args); }, P: at }, near);
+    return pair.join();
+  };
+  assert(stable(2, false) !== stable(7, false));
+  assert(stable(1, true) === '488,506' && stable(13, true) === '488,506');
+}));
+
+test('The posting station: the trough holds water, and two more bedroom windows shine when the school takes beds', () => drawingGame()(function () {
+  newGame(); const M = wildMap(), name = STATION.name, land = LAND_SCENES[name], scene = PLACE_SCENES.land_station;
+  M.used = {}; G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  const draw = scene.draw, sites = landSites, force = yardForce, before = prov.scene;
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  try {
+    landSites = () => []; prov.scene = null;
+    for (const used of [false, true]) for (const dark of [false, true]) {
+      M.used = used ? { [name]: G.day } : {}; yardForce = { u: dark ? 0.85 : 0.38, weather: 'clear' };
+      const rooms = new Set(); let water = false, flame = false;
+      scene.draw = E => draw({ ...E, glow(x, y, r) { if (y === 105) rooms.add(x); E.glow(x, y, r); },
+        water(x, y, w, h) { water = x === 402 && y === 161 && w === 30 && h === 3; E.water(x, y, w, h); },
+        flame(x, y, h) { if (x === 281 && y === 139) flame = true; E.flame(x, y, h); } });
+      drawPlace(cv, 105, land.key);
+      assert(rooms.size === (dark ? used ? 6 : 4 : 0) && flame === dark && water, 'rooms and trough');
+      const blocks = placeSolid[land.key].map(b => b.slice(0, 4).join());
+      assert(blocks.includes('498,160,562,168') && blocks.includes('400,165,434,170') && blocks.includes('135,165,149,170'));
+      assert(blocks.includes('220,161,239,166') === !used, 'the traveller gives up the bench');
+      assert(land.walk.rest(land.facts()) === (used ? STATION_SEATS : null) && STATION_SEATS.length === 8);
+    }
+  } finally { scene.draw = draw; landSites = sites; yardForce = force; prov.scene = before; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
