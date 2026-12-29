@@ -22488,6 +22488,35 @@ test('Vaulted cellar: the crossbar breaks the light on the flags, and the moon s
   assert(day.every(([x, y, w, c], i) => moon[i][0] === x && moon[i][1] === y && moon[i][2] === w && moon[i][3] !== c && cloud[i][3] !== c));
 }));
 
+test('Painted room: both lamps stay clear of the ways through and nothing fallen blocks the party', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'), key = 'room_ruin_2', D = ROOMS[key];
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  for (const [u, weather] of [[0.36, 'clear'], [0.84, 'rain'], [0.38, 'snow']]) {
+    yardForce = { u, weather };
+    drawPlace(cv, u * 10, key);
+    const { lamps, fires, shafts } = placeLit[key];
+    assert(D.indoor && !placeSolid[key].length && lamps.length === 2 && !fires.length && !shafts.length);
+    for (const [i, [x, y, foot]] of lamps.entries()) {
+      const [a, , w] = D.doors[i], [b, , v] = D.doors[i + 1];
+      assert(x > a + w / 2 && x < b - v / 2 && foot === y && y < D.walk.top);
+    }
+  }
+}));
+
+test('Painted room: the breaks in the plaster spare the three masks and at least one of each pair of paintings', () => drawingGame()(function () {
+  const damaged = new Set();
+  ruinPlaster((x, y, w, h, colour) => {
+    assert(y >= 0 && y + h <= 150 && w > 0);
+    if (colour.startsWith('rgba')) return;      // A hairline crack leaves the plaster in place.
+    for (let i = x; i < x + w; i++) damaged.add(i + 590 * y);
+  });
+  for (const [x, y, r] of [[96, 66, 8], [320, 66, 8], [520, 66, 8], [387, 77, 14], [169, 77, 12], [246, 77, 16]]) {
+    for (let i = x - r; i <= x + r; i++) for (let j = y - r; j <= y + r; j++) assert(!damaged.has(i + 590 * j), 'Lost paint at ' + i + ', ' + j);
+  }
+  for (const [x, y] of [[136, 32], [268, 132], [470, 102], [580, 30]]) assert(damaged.has(x + 590 * y));
+}));
+
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
 // every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
 // opening it has.

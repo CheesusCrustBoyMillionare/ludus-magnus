@@ -3877,50 +3877,272 @@ roomAdd('room_ruin_1', 'ruin', { indoor: true, stone: '#817367', light: -1, door
   cellarGrate(E);
   Q.ways();
 });
-// A painted room, where the plaster still holds its colours: panels of red and black and yellow over a dark
-// skirting, small things painted in the middle of them, and the wall showing where it has come away.
+// A painted room. The dancers, birds and little views of the country are painted in pairs
+// facing one another. The bird on the far right is all but gone.
+function ruinFresco(R, cx, cy, subject, dir) {
+  const ink = '#291e24', gold = '#e2ac4b', ivory = '#fbe5ad', green = '#537254';
+  const P = (x, y, w, h, col) => R(cx + (dir > 0 ? x : -x - w), cy + y, w, h, col);
+  const dot = (x, y, c) => P(x, y, 1, 1, c);
+  const oval = (x, y, w, h, c) => landBlob(P, x, y, w, h, c);
+  const line = (x, y, a, b, w, c) => landLimb(P, x, y, a, b, w, 1, c);
+  if (subject === 'villa') {
+    // An inlet. The reflected columns break up in the water.
+    for (const [r, c] of [[21, '#672b24'], [20, gold], [19, ink], [18, ivory], [17, '#83b0ae']]) oval(0, 0, r, r, c);
+    for (let y = -6; y < 17; y++) {
+      const w = Math.round(Math.sqrt(289 - y * y));
+      P(-w, y, w * 2, 1, y < -1 ? '#bdd0b0' : y < 4 ? '#dbca94' : y < 10 ? '#498187' : '#325965');
+    }
+    oval(-5, -9, 3, 3, ivory); P(1, -8, 9, 1, '#d2d5ac');
+    for (let x = -16; x < 17; x++) {
+      const y = Math.round(-4 + 2 * Math.cos(x * 0.45) + 0.7 * Math.sin(x));
+      P(x, y, 1, 4 - y, '#768e83');
+    }
+    P(-16, 1, 25, 4, '#576c4c'); P(-14, 4, 26, 2, '#374d42'); P(-13, 6, 20, 1, '#b8894f');
+    for (const x of [-12, -9, 7, 10]) {
+      const h = x === -9 ? 8 : x === 7 ? 6 : 4;
+      P(x, -h, 1, h + 4, ink); oval(x, -h + 1, 2, h, '#1c4641'); P(x - 1, 3 - h * 2, 1, h, green);
+    }
+    P(-7, -3, 12, 7, '#99522e'); P(-6, -4, 10, 1, '#d47a40'); P(-8, -2, 14, 1, ink);
+    P(-7, -1, 12, 5, '#7c5138'); P(-7, -1, 12, 1, ivory); P(-8, 4, 14, 1, '#f4cd87');
+    for (let i = -7; i <= 4; i += 2) { P(i, 0, 1, 4, ivory); P(i, 7, 1, 2 + (i & 2), '#95b39d'); }
+    for (const [x, y, w] of [[-11, 8, 5], [-4, 10, 3], [0, 9, 6], [6, 7, 7], [-5, 13, 5], [3, 12, 3]]) P(x, y, w, 1, '#d4ce97');
+    return;
+  }
+  if (subject === 'bird') {
+    // A peacock perched on a sprig of myrtle. The eyes of his train hang down past the berries.
+    for (let x = -11; x <= 21; x++) {
+      const y = 9 - Math.round(x * x / 64);
+      P(x, y, 1, 2, '#453326'); dot(x, y, gold);
+      if (x > 6 && x % 4 === 0) {
+        line(x, y, x + 4, y + 3, 3, green); line(x, y - 2, x + 3, y - 6, 3, '#829450');
+        oval(x, y + 4, 2, 2, '#6b221e'); P(x - 1, y + 3, 2, 2, '#f18738');
+      }
+    }
+    for (const [x, y] of [[-21, 10], [-19, 16], [-15, 21], [-10, 23], [-14, 11], [-9, 16]]) {
+      line(-4, -1, x, y, 3, '#224945'); line(-4, 0, x, y, 2, '#63945d');
+      oval(x, y, 3, 4, '#2a6660'); oval(x, y, 2, 3, gold); oval(x, y, 2, 2, '#142e49'); dot(x, y - 1, '#7ec4b1');
+    }
+    for (const x of [0, 4]) { line(x, 3, x + 1, 8, 1, gold); P(x, 8, 4, 1, gold); }
+    oval(1, -1, 10, 7, '#172d3c'); oval(2, -2, 9, 7, '#1c6176');
+    for (let y = -15; y < 0; y++) {
+      const x = 5 + Math.round(1.7 * Math.sin(y / 3));
+      P(x, y, 6, 1, '#183c59'); P(x + 1, y, 4, 1, '#307e92'); dot(x + 5, y, '#90cec3');
+    }
+    for (let i = -1; i <= 1; i++) { line(8, -16, 7 + i * 4, -21, 1, ink); P(6 + i * 4, -22, 3, 2, gold); }
+    oval(10, -15, 5, 4, '#204d67'); P(9, -17, 5, 2, ivory); dot(11, -16, ink);
+    P(14, -16, 3, 2, gold); P(16, -15, 3, 1, ivory);
+    oval(-2, -2, 8, 5, '#b69948'); oval(-2, -3, 8, 4, '#559e89');
+    for (let i = 0; i < 4; i++) line(2 - i * 2, -4, -7 - i * 2, 3 - i, 2, '#214b55');
+    return;
+  }
+  // One foot lifted, the veil blown back over the arm.
+  const silk = '#468386', flesh = '#f4bb85', fold = '#bc7953';
+  for (let i = 0; i < 36; i++) {
+    const x = i - 18, y = Math.round(-14 - 8 * Math.cos(x * 0.19) + x / 6);
+    P(x, y, 1, 5, '#294e59'); P(x, y, 1, 3, silk); dot(x, y, '#99cbaf');
+  }
+  line(-17, -8, -20, 5, 3, silk); line(15, -4, 18, -9, 3, silk);
+  line(-3, 8, -5, 15, 3, fold); line(-5, 15, -14, 11, 3, flesh); P(-16, 10, 2, 5, flesh);
+  line(4, 10, 1, 21, 3, flesh); P(0, 21, 5, 2, flesh);
+  line(-1, -7, -10, -4, 3, flesh); line(-10, -4, -16, -9, 2, flesh);
+  line(3, -7, 11, -10, 3, flesh); line(11, -10, 16, -6, 2, flesh);
+  oval(1, -13, 5, 5, ink); oval(-4, -15, 3, 3, ink);
+  P(1, -15, 4, 6, flesh); P(5, -13, 1, 2, flesh); dot(3, -13, ink); P(0, -10, 3, 4, flesh);
+  P(-2, -17, 2, 7, gold); dot(0, -12, ivory);
+  oval(1, -5, 5, 5, ivory); line(-3, -7, 3, -2, 2, fold);
+  for (let i = 0; i < 15; i++) {
+    const x = -3 - Math.round(i * i / 15), w = 7 + i;
+    P(x, i, w, 1, fold); P(x + 1, i, w - 2, 1, i > 12 ? gold : ivory);
+    for (let j = 1; j < 4; j++) dot(x + Math.floor(j * w / 4), i, '#d7a773');
+  }
+  P(-4, -1, 9, 2, '#702e27'); P(-2, -1, 3, 2, gold);
+}
+// Water has got behind the plaster. Along the break the coloured coat gives out first, then the
+// coarse lime under it. The stones show in the same courses wherever the wall is bare.
+function ruinPlaster(R) {
+  const stone = ['#8b735e', '#6a5b52', '#997a5d', '#795f50', '#877061', '#a05438'];
+  for (const [x, y, n, d] of [[10, 46, 49, 1], [63, 68, 45, -1], [114, 14, 54, 1], [148, 47, 42, 1], [163, 80, 24, -1],
+    [300, 39, 31, -1], [368, 19, 34, -1], [398, 115, 34, 1], [458, 58, 49, 1], [483, 64, 20, -1], [569, 64, 41, -1]]) {
+    for (let i = 0; i < n; i++) {
+      const u = x + d * Math.round(0.42 * i + 2 * Math.sin(i * 0.37) + 3 * Math.sin(i * 0.17));
+      R(u, y + i, 1 + (i % 5 === 2 ? 1 : 0), 1, 'rgba(35,19,17,.64)');
+      if (i % 4) R(u + 1, y + i, 1, 1, 'rgba(255,224,165,.43)');
+    }
+  }
+  const patches = [[4, 112, 22, 32], [32, 123, 11, 9], [136, 32, 23, 22], [135, 57, 8, 17],
+    [185, 112, 9, 6], [266, 130, 20, 26], [280, 103, 9, 14], [349, 15, 12, 8], [356, 42, 7, 6],
+    [405, 133, 18, 19], [474, 105, 16, 25], [450, 114, 18, 14], [579, 28, 31, 31], [562, 62, 7, 15],
+    [586, 147, 20, 13]];
+  // Two breaks which meet have no rim between them.
+  for (let row = 11; row < 150; row++) {
+    const breaks = [];
+    for (const [i, [x, y, w, h]] of patches.entries()) {
+      const k = row - y, seed = 1050 + i;
+      if (Math.abs(k) > h) continue;
+      const span = w * Math.sqrt(1 - k * k / (h * h));
+      const edge = d => x + Math.round(k * 0.23 + d * (span * (0.6 + 0.72 * roomWave(row, d, 5, 1, seed)) + wildHash(k, d, seed) * 3));
+      breaks.push([edge(-1), edge(1)]);
+    }
+    breaks.sort((a, b) => a[0] - b[0]);
+    for (let i = 0; i < breaks.length; i++) {
+      const a = breaks[i][0], left = 2 + Math.floor(wildHash(a, row, 1045) * 3);
+      let b = breaks[i][1];
+      while (i + 1 < breaks.length && breaks[i + 1][0] <= b + 5) b = Math.max(b, breaks[++i][1]);
+      R(a - left - 2, row, b - a + left + 7, 1, '#b79971');
+      R(a - left, row, b - a + left + 2, 1, '#dfc69a');
+      if (b <= a + 4) continue;
+      R(a, row, b - a, 1, '#4a3830');
+      const band = Math.floor(row / 7), j = row % 7;
+      if (j !== 6) {
+        const off = (band % 2) * 8;
+        for (let u = Math.floor((a - off) / 16) * 16 + off; u < b; u += 16) {
+          const l = Math.max(u + (j === 0 ? 2 : 1), a), r = Math.min(u + 16, b);
+          if (r <= l) continue;
+          const c = stone[Math.floor(wildHash(u, band, 1044) * stone.length)];
+          R(l, row, r - l, 1, j === 0 ? shade(c, 1.24) : j === 5 ? shade(c, 0.78) : c);
+          const nick = u + 2 + Math.floor(wildHash(u, row, 1046) * 11);
+          if (nick >= l && nick + 1 < r) R(nick, row, 2, 1, shade(c, 0.82));
+        }
+      }
+      R(a, row, 2, 1, 'rgba(30,15,12,.55)'); R(b, row, 1 + (row & 1), 1, '#fff0c6');
+      if (wildHash(b, row, 1047) > 0.68) R(b + 5 + Math.floor(wildHash(b, row, 1048) * 5), row, 2, 1, '#cfb88e');
+    }
+  }
+}
+
+// A theatre mask hangs from a garland above each arch.
+function ruinGarland(R, x, pale) {
+  const ink = '#392128', gold = '#df993c', leaf = '#305349', face = pale ? '#f4cf8a' : '#d77b42';
+  for (const d of [-1, 1]) {
+    for (let i = 0; i < 27; i++) {
+      const u = x + d * i, v = 49 + Math.round(11 * (1 - i * i / 676));
+      R(u, v, 1, 3, leaf);
+      if (i % 3 === 0) {
+        R(u, v - 2, 2, 3, '#728044'); R(u + d, v - 3, 1, 2, '#acaa5c');
+        R(u, v + 2, 2, 2, '#466348'); R(u - d, v + 4, 1, 1, leaf);
+      }
+      if (i % 8 === 1) { R(u - 1, v, 3, 3, '#962e28'); R(u, v, 2, 2, '#e76a30'); }
+    }
+    const a = x + d * 26;
+    R(a - 2, 47, 5, 4, '#99422a'); R(a - 1, 48, 3, 2, gold); R(a, 52, 1, 9, '#984629'); R(a - 1, 60, 3, 3, gold);
+  }
+  landBlob(R, x, 65, 9, 9, ink); landBlob(R, x, 68, 7, 9, '#86432b');
+  for (let i = -3; i <= 3; i++) {
+    const y = 56 + Math.round(i * i * 0.7);
+    R(x + 2 * i - 1, y, 3, 4, '#aa592d'); R(x + 2 * i - 1, y, 2, 2, gold);
+  }
+  landBlob(R, x, 67, 6, 8, face);
+  R(x - 5, 64, 4, 2, ink); R(x + 1, 64, 4, 2, ink); R(x - 1, 64, 1, 5, '#ffe3a0'); R(x, 66, 1, 3, '#ad532b');
+  landBlob(R, x, 71, 3, pale ? 3 : 2, ink);
+}
 roomAdd('room_ruin_2', 'ruin', { indoor: true, stone: '#a8a08c', doors: [[96, 150, 48], [320, 150, 50], [520, 150, 48]], stand: [404, 174], find: [226, 162] }, (E, Q) => {
-  const { R } = E, red = '#93291f', redD = '#6e1e16', ochre = '#c9963a', blk = '#231f1c', cream = '#e8dcc0', teal = '#3a5a5a', gold = '#d8b050', skin = '#e3b48f';
-  landKept(E, 'painted', 0, 152, R => {
-    R(0, 0, 590, 152, '#1a1612'); R(0, 14, 590, 138, cream);
-    R(0, 14, 590, 5, '#d0c4a6'); R(0, 14, 590, 1, '#f4ecd6'); R(0, 18, 590, 1, '#a89c80'); for (let x = 2; x < 590; x += 6) { R(x, 15, 3, 3, '#f4ecd6'); R(x + 4, 15, 1, 3, '#a89c80'); }      // the moulding under the ceiling, in plaster: an egg and a dart
-    R(0, 19, 590, 15, teal); R(0, 33, 590, 1, '#274040'); for (let x = 4; x < 590; x += 18) { for (let k = 0; k < 12; k++) R(x + k, 26 + Math.round(Math.sin(k / 12 * Math.PI * 2) * 3), 2, 1, cream); R(x + 13, 24, 3, 3, gold); R(x + 14, 25, 1, 1, cream); }      // the frieze: a running scroll
-    R(0, 34, 590, 3, ochre); R(0, 34, 590, 1, '#e0b458');
-    R(0, 118, 590, 5, ochre); R(0, 118, 590, 1, '#e0b458'); R(0, 122, 590, 1, '#8a6424');
-    R(0, 123, 590, 29, blk); for (let x = 8; x < 590; x += 58) { R(x, 128, 44, 1, redD); R(x, 146, 44, 1, redD); R(x, 128, 1, 19, redD); R(x + 43, 128, 1, 19, redD); for (let k = 0; k < 5; k++) { R(x + 16 + k * 3, 142 - k * 2 - (k % 2), 1, 4 + k, '#3f6a34'); R(x + 17 + k * 3, 141 - k * 2, 1, 2, '#5a8a40'); } }      // the skirting: black, with a plant painted in each of its panels
-    // the panels, each with a thin line round it and a small thing in its middle; and between them a lamp-stand, painted
-    const things = [(x, y) => { R(x - 2, y - 8, 5, 6, skin); R(x - 2, y - 10, 5, 2, '#3a2a1c'); R(x - 4, y - 2, 9, 13, cream); R(x - 4, y - 2, 2, 13, '#c8bc9c'); R(x - 7, y, 3, 7, skin); R(x + 5, y - 4, 3, 7, skin); R(x + 7, y - 6, 5, 2, '#7aa0a8'); R(x + 9, y - 4, 4, 8, '#7aa0a8'); R(x - 3, y + 11, 3, 5, skin); R(x + 1, y + 11, 3, 5, skin); },      // a dancer, with her veil out behind her
-      (x, y) => { landBlob(R, x, y, 9, 9, gold); landBlob(R, x, y, 8, 8, '#7aa0a8'); R(x - 7, y + 2, 14, 5, '#5a8a50'); R(x - 5, y + 6, 10, 2, '#5a8a50'); R(x + 2, y - 4, 1, 7, '#3a2a1c'); landBlob(R, x + 2, y - 4, 3, 2, '#2f5a30'); R(x - 5, y - 1, 4, 3, cream); R(x - 5, y - 2, 4, 1, '#b5522e'); },      // a round, with a little country in it: a tree, and a house
-      (x, y) => { for (let k = 0; k < 20; k++) R(x - 10 + k, y + 4 + Math.round(Math.sin(k * 0.4) * 1.5), 1, 1, '#5a8a40'); R(x - 3, y - 2, 7, 5, '#7aa0a8'); R(x + 3, y - 4, 3, 3, '#7aa0a8'); R(x + 6, y - 3, 2, 1, gold); R(x - 6, y - 1, 4, 2, '#5a8088'); R(x - 1, y + 3, 1, 2, gold); R(x + 1, y + 3, 1, 2, gold); R(x - 8, y + 2, 2, 2, red); R(x + 8, y + 3, 2, 2, red); }];      // a bird, on a spray with berries
-    [[6, 58, red, 0], [136, 202, blk, 1], [212, 280, red, 2], [360, 414, ochre, 0], [424, 480, red, 1], [558, 596, blk, 2]].forEach(([x0, x1, c, t]) => { const w = x1 - x0, line = c === ochre ? redD : cream, thin = c === ochre ? '#a87a2c' : c === blk ? '#4a443e' : '#b04436';
-      R(x0, 40, w, 76, c); R(x0, 40, w, 1, shade(c, 1.2)); R(x0 + 3, 43, w - 6, 1, line); R(x0 + 3, 112, w - 6, 1, line); R(x0 + 3, 43, 1, 70, line); R(x0 + w - 4, 43, 1, 70, line);
-      R(x0 + 6, 46, w - 12, 1, thin); R(x0 + 6, 109, w - 12, 1, thin); R(x0 + 6, 46, 1, 64, thin); R(x0 + w - 7, 46, 1, 64, thin);
-      for (const [px, py] of [[x0 + 3, 43], [x0 + w - 5, 43], [x0 + 3, 111], [x0 + w - 5, 111]]) R(px, py, 2, 2, gold);
-      things[t](x0 + (w >> 1), 78); });
-    for (const cx of [207, 419]) { R(cx, 46, 1, 68, gold); R(cx - 3, 112, 7, 2, gold); R(cx - 2, 110, 5, 2, gold); for (let k = 0; k < 6; k++) { R(cx - 2 - (k % 2), 54 + k * 10, 2, 1, gold); R(cx + 1 + (k % 2), 58 + k * 10, 2, 1, gold); } R(cx - 2, 44, 5, 2, gold); R(cx - 1, 41, 3, 3, '#e8703a'); R(cx, 40, 1, 1, '#f8d060'); }
-    for (const [x0, x1] of [[62, 130], [286, 354], [486, 554]]) { R(x0, 40, x1 - x0, 46, '#efe6cc'); R(x0 + 2, 42, x1 - x0 - 4, 1, red); R(x0 + 2, 83, x1 - x0 - 4, 1, red); R(x0 + 2, 42, 1, 42, red); R(x1 - 3, 42, 1, 42, red);      // over each way out, a white panel with a garland hung across it
-      for (let k = 0; k < x1 - x0 - 16; k++) { const gy = 52 + Math.round(Math.sin(k / (x1 - x0 - 16) * Math.PI) * 10); R(x0 + 8 + k, gy, 1, 2, k % 5 === 2 ? red : '#4f7a3a'); if (k % 7 === 3) R(x0 + 8 + k, gy + 2, 1, 1, '#3f6a34'); } R(x0 + 6, 48, 3, 5, gold); R(x1 - 9, 48, 3, 5, gold); R(((x0 + x1) >> 1) - 2, 66, 5, 6, ochre); R(((x0 + x1) >> 1) - 1, 67, 1, 1, blk); R(((x0 + x1) >> 1) + 1, 67, 1, 1, blk); R(((x0 + x1) >> 1) - 1, 70, 3, 1, blk); }      // (and a mask hung from the middle of it)
-    // where the damp has come down it, and where it has faded
-    for (let q = 0; q < 12; q++) { const sx = Math.floor(wildHash(q, 1, 1043) * 580), len = 24 + Math.floor(wildHash(q, 2, 1043) * 60); for (let k = 0; k < len; k += 2) R(sx + Math.round(Math.sin(k * 0.13 + q) * 1.5), 19 + k, 3 + (q % 3), 2, 'rgba(60,44,24,' + (0.2 * (1 - k / len)).toFixed(3) + ')'); }
-    for (let q = 0; q < 7; q++) landBlob(R, 40 + Math.floor(wildHash(q, 3, 1043) * 520), 50 + Math.floor(wildHash(q, 4, 1043) * 60), 16 + (q % 3) * 8, 7 + (q % 2) * 5, 'rgba(232,220,192,.07)');
-    // and where it has come away, and the wall shows: small stones in courses, and a brick among them
-    for (const [cx, cy, hw, hh, seed] of [[168, 62, 22, 20, 1], [448, 100, 30, 22, 2], [262, 108, 16, 12, 3], [574, 60, 20, 30, 4], [30, 104, 18, 16, 5]]) { const edge = [];
-      for (let dy = -hh; dy <= hh; dy++) { const base = Math.sqrt(Math.max(0, 1 - (dy * dy) / (hh * hh))), wl = Math.round(hw * base * (0.55 + 0.6 * roomWave(dy, 0, 5, 1, 1044 + seed))), wr = Math.round(hw * base * (0.55 + 0.6 * roomWave(dy, 9, 5, 1, 1045 + seed))), y = cy + dy; if (wl + wr < 3 || y > 117) continue; edge.push([cx - wl, cx + wr, y]);
-        R(cx - wl, y, wl + wr, 1, y % 4 === 3 ? '#6c5c4c' : '#86705a'); }
-      for (const [a, b, y] of edge) { if (y % 4 === 0) for (let x = a + 3 + ((y >> 2) % 2) * 5; x < b - 2; x += 10) R(x, y, 1, 3, '#6c5c4c'); if (wildHash(y, seed, 1046) > 0.7) R(a + 3 + Math.floor(wildHash(y, seed + 9, 1046) * Math.max(1, b - a - 8)), y - (y % 4), 4, 3, '#93604a');
-        R(a, y, 2, 1, 'rgba(20,14,8,.6)'); R(b - 1, y, 1, 1, '#f8f0da'); }
-      if (edge.length) { const [a, b, y] = edge[0]; R(a, y, b - a, 1, 'rgba(20,14,8,.55)'); const e = edge[edge.length - 1]; R(e[0], e[2], e[1] - e[0], 1, '#f8f0da'); } }
-    for (const [x0, y0, len, dir] of [[190, 82, 30, 1], [420, 78, 22, -1], [300, 38, 26, 1], [520, 96, 20, 1], [70, 60, 24, -1]]) for (let k = 0; k < len; k++) R(x0 + dir * Math.round(k * 0.5 + Math.sin(k * 0.7) * 1.5), y0 + k, 1, 1, 'rgba(30,22,14,.5)');      // cracks
-    for (const lx of [207, 419]) { for (let k = 0; k < 16; k++) R(lx - 3 + Math.round(Math.sin(k * 0.5)), 58 - k, 7 - (k >> 2), 1, 'rgba(20,14,8,' + (0.3 * (1 - k / 16)).toFixed(3) + ')'); R(lx - 1, 62, 3, 8, '#6a5028'); R(lx - 4, 66, 9, 2, '#8a6a3a'); R(lx - 3, 64, 7, 2, '#b98a34'); }      // the brackets the lamps stand on, and their soot on the wall
+  const red = '#9c3125', dark = '#241e21', ochre = '#cc9138', gold = '#dcaa52', cream = '#ebd7ab', teal = '#29484b';
+  landKept(E, 'painted', 0, 150, R => {
+    const frame = (x, y, w, h, c) => {
+      R(x, y, w, 1, c); R(x, y + h - 1, w, 1, c); R(x, y, 1, h, c); R(x + w - 1, y, 1, h, c);
+    };
+    R(0, 0, 590, 150, '#1a1612'); R(0, 11, 590, 139, cream);
+    // An egg and a dart under the ceiling and a running scroll between two gilt lines.
+    R(0, 11, 590, 7, '#867053'); R(0, 11, 590, 1, '#e9c982');
+    for (let x = 0; x < 590; x += 8) {
+      R(x, 12, 5, 4, '#bea575'); R(x + 1, 12, 3, 3, cream); R(x + 2, 15, 1, 2, '#d6ad65'); R(x + 6, 13, 1, 3, cream);
+    }
+    R(0, 18, 590, 16, teal); R(0, 18, 590, 1, '#192a31'); R(0, 33, 590, 1, '#46706a');
+    for (let x = 0; x < 590; x += 24) {
+      for (let i = 0; i < 24; i++) {
+        const y = 25 + Math.round(4 * Math.cos(i * Math.PI / 12));
+        R(x + i, y, 1, 2, '#c8964f'); R(x + i, y, 1, 1, cream);
+      }
+      for (const d of [0, 1]) {
+        const a = x + 12 * d, y = 23 + 5 * d;
+        R(a - 2, y, 5, 1, gold); R(a, y - 2, 1, 5, gold); R(a - 1, y - 1, 3, 3, red); R(a, y, 1, 1, cream);
+      }
+    }
+    for (const y of [34, 118]) {
+      R(0, y, 590, 5, '#74472b'); R(0, y, 590, 3, ochre); R(0, y, 590, 1, '#efc26d'); R(0, y + 4, 590, 1, '#3e2925');
+    }
+    R(0, 123, 590, 27, dark);
+    for (let x = 0; x < 590; x += 48) {
+      frame(x + 1, 126, 46, 21, '#863d2f');
+      for (let k = -3; k <= 3; k++) {
+        const y = 130 + Math.abs(k) * 3;
+        landLimb(R, x + 24, 144, x + 24 + k * 5, y, 2, 1, '#658255');
+        R(x + 23 + k * 5, y, 3, 2, k ? ochre : red);
+      }
+      R(x + 20, 142, 9, 2, '#ab6335'); R(x + 22, 144, 5, 1, gold);
+    }
+    const panels = [[6, 58, red, 'dancer', 1], [136, 202, dark, 'villa', 1], [212, 280, red, 'bird', 1],
+      [360, 414, ochre, 'dancer', -1], [424, 480, red, 'villa', -1], [558, 606, dark, 'bird', -1]];
+    for (const [x, end, c, subject, dir] of panels) {
+      const w = end - x, line = c === ochre ? '#893129' : gold;
+      R(x, 39, w, 79, shade(c, 0.75)); R(x + 2, 40, w - 4, 76, c);
+      frame(x + 3, 42, w - 6, 72, line); frame(x + 6, 45, w - 12, 66, shade(c, 1.32));
+      for (const u of [x + 5, end - 6]) for (const y of [44, 111]) {
+        R(u - 1, y - 1, 3, 3, line); R(u, y - 2, 1, 5, line); R(u, y, 1, 1, cream);
+      }
+      ruinFresco(R, x + (w >> 1), 77, subject, dir);
+    }
+    for (const x of [96, 320, 520]) {
+      R(x - 34, 40, 68, 77, '#e3c698'); R(x - 32, 41, 64, 75, '#f0dfba');
+      frame(x - 32, 42, 64, 43, red); frame(x - 30, 44, 60, 39, '#d7a363');
+      ruinGarland(R, x, x === 320);
+      frame(x - 30, 88, 60, 28, '#c29457');
+    }
+    // Water marks come down through the border. Specks of bare lime show through the old colours.
+    for (let i = 0; i < 40; i++) {
+      const x = Math.floor(wildHash(i, 1, 1043) * 590), n = 14 + Math.floor(wildHash(i, 2, 1043) * 82);
+      for (let j = 0; j < n; j += 3) {
+        const w = Math.ceil((n - j) / 13);
+        R(x + Math.round(Math.sin(j / 7 + i)), 12 + j, w, 3, 'rgba(63,34,23,.11)');
+      }
+    }
+    for (let i = 0; i < 1700; i++) {
+      const x = Math.floor(wildHash(i, 3, 1043) * 590), y = 14 + Math.floor(wildHash(i, 4, 1043) * 134);
+      R(x, y, 1 + i % 3, 1, i % 5 ? 'rgba(42,21,16,.12)' : 'rgba(255,230,186,.38)');
+    }
+    ruinPlaster(R);
+    for (const x of [207, 419]) {
+      // The painted stems carry real bronze lamps. Smoke has blackened the wall above each wick.
+      R(x - 3, 39, 7, 78, teal); R(x - 1, 46, 2, 68, ochre); R(x, 45, 1, 67, gold);
+      for (let i = 0; i < 4; i++) {
+        R(x - 2, 74 + i * 10, 5, 3, gold); R(x - 1, 75 + i * 10, 3, 1, '#9d5232');
+      }
+      R(x - 3, 112, 7, 3, gold); R(x - 4, 115, 9, 2, '#7d4823');
+      for (let k = 0; k < 19; k++) {
+        const w = 3 + (k >> 2);
+        R(x - w + Math.round(Math.sin(k / 3)), 58 - k, 2 * w, 1, 'rgba(19,14,14,' + (0.65 - k * 0.032).toFixed(3) + ')');
+      }
+      R(x - 2, 62, 5, 10, '#583320'); R(x - 1, 63, 2, 8, '#bc7b37');
+      R(x - 5, 65, 11, 3, '#693522'); R(x - 6, 64, 13, 2, '#b07637'); R(x - 5, 64, 9, 1, '#f6c969');
+    }
   });
   E.lamp(207, 62); E.lamp(419, 62);
   E.floor(150, '#cfc6b0', '#8a8272', 'tiles');
-  E.bare(() => {                                   // the floor is laid in small stones: a border in black and white, and a round in the middle of it
-    R(0, 152, 590, 1, blk); for (let x = 0; x < 590; x += 8) { R(x, 153, 4, 2, blk); R(x + 4, 155, 4, 2, blk); } R(0, 157, 590, 1, blk); R(0, 159, 590, 1, '#6e665a');
-    for (let dy = -9; dy <= 9; dy++) { const w = Math.round(58 * Math.sqrt(1 - (dy * dy) / 81)), a = Math.abs(dy); R(300 - w, 174 + dy, w * 2, 1, blk); if (w > 4) R(300 - w + 3, 174 + dy, w * 2 - 6, 1, '#d8ceb8'); if (a < 7) { const w2 = Math.round(42 * Math.sqrt(1 - (dy * dy) / 49)); R(300 - w2, 174 + dy, w2 * 2, 1, redD); R(300 - w2 + 3, 174 + dy, w2 * 2 - 6, 1, '#d8ceb8'); } if (a < 4) { const w3 = (3 - a) * 5 + 2; R(300 - w3, 174 + dy, w3 * 2, 1, blk); } }
-    for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; R(Math.round(300 + Math.cos(a) * 31) - 2, Math.round(174 + Math.sin(a) * 5), 4, 1, blk); }
-    for (let q = 0; q < 34; q++) { const px = Math.floor(wildHash(q, 1, 1042) * 580), py = 158 + Math.floor(wildHash(q, 2, 1042) * 28); R(px, py, 3 + (q % 3), 2, q % 2 ? cream : '#b8ac94'); R(px, py + 2, 3 + (q % 3), 1, 'rgba(0,0,0,.18)'); }      // and what has fallen on it
-  });
+  E.bare(() => landKept(E, 'paintedfloor', 150, 40, R => {
+    // A black and white meander, and a rosette in the same colours as the wall.
+    R(0, 150, 590, 10, '#756653'); R(0, 151, 590, 8, dark); R(0, 152, 590, 6, cream);
+    for (let x = 0; x < 590; x += 16) {
+      R(x, 153, 12, 1, dark); R(x, 153, 2, 3, dark); R(x + 10, 153, 2, 4, dark);
+      R(x + 5, 156, 9, 1, dark); R(x + 4, 155, 3, 2, dark);
+    }
+    for (const [w, h, c] of [[65, 12, dark], [62, 11, cream], [55, 10, red], [51, 9, '#e4cea1'], [44, 8, teal]]) landBlob(R, 300, 174, w, h, c);
+    for (let i = 0; i < 12; i++) {
+      const a = Math.PI * i / 6;
+      for (let j = 1; j <= 12; j++) {
+        const x = 300 + Math.round(3.3 * j * Math.cos(a)), y = 174 + Math.round(0.52 * j * Math.sin(a));
+        const w = 2 + Math.round(4 * Math.sin(j * Math.PI / 12) * Math.abs(Math.sin(a)));
+        R(x - w, y, w * 2, 1, i % 2 ? gold : cream);
+      }
+    }
+    landBlob(R, 300, 174, 14, 3, red); landBlob(R, 300, 174, 7, 2, gold);
+    // Some of the fallen pieces still have paint on them.
+    for (const x of [16, 134, 263, 412, 470, 580]) for (let i = 0; i < 16; i++) {
+      const px = x + Math.floor(wildHash(i, x, 1042) * 52) - 26;
+      const y = 151 + Math.floor(19 * Math.pow(wildHash(i, x, 1043), 3)), w = 2 + i % 6;
+      R(px, y + 1, w + 1, 1, '#80705c'); R(px, y, w, 1, '#eee0c3');
+      if (w >= 5) R(px + 1, y - 1, w - 2, 1, [red, teal, '#c4a273', cream][i % 4]);
+    }
+  }));
   Q.ways();
 });
 // The last room: a niche like a shell with what is left of a god in it, the day coming down on him through the
