@@ -15974,6 +15974,85 @@ test('The broken aqueduct: Strabo marks out repairs on a good guess but the maso
   } finally { prov.scene = null; scene.draw = draw; landSites = sites; yardForce = force; }
 }));
 
+test('The great waterfall: the two leaps reach their landings, the lower one fans out and the spray moves at both', () => drawingGame()(function () {
+  for (const sun of [-1, 1]) for (const wide of [false, true]) {
+    const top = wide ? 81 : 0, foot = wide ? 158 : 78, falls = new Set(), spray = new Set();
+    for (let n = 0; n < 48; n++) {
+      const rows = new Map(), drops = [], flecks = [];
+      fallLeap((x, y, w, h, c) => {
+        assert(w > 0 && h > 0 && y >= top && y + h <= foot && c);
+        for (let j = y; j < y + h; j++) {
+          if (!rows.has(j)) rows.set(j, new Set());
+          for (let i = x; i < x + w; i++) rows.get(j).add(i);
+        }
+        drops.push([x, y, h]);
+      }, n / 24, wide ? 306 : 302, top, foot, wide, sun);
+      for (let y = top; y < foot; y++) {
+        const line = rows.get(y);
+        assert(line.has(306) && (wide ? line.size >= 42 : line.size < 35), 'curtain at ' + y);
+      }
+      const span = line => Math.max(...line) - Math.min(...line);
+      assert(span(rows.get(foot - 1)) > span(rows.get(top)));
+      fallSpray((x, y) => { if (y < foot - 8) flecks.push([x, y]); }, n / 24, 306, foot, wide ? 39 : 20);
+      assert(flecks.length);
+      falls.add(drops.join()); spray.add(flecks.join());
+    }
+    assert(falls.size > 35 && spray.size > 35);
+  }
+}));
+
+test('The great waterfall: the pool and its outlet carry the trout and the moving water out to the edge', () => drawingGame()(function () {
+  const trout = new Set(), run = new Set();
+  for (let i = 0; i < 36; i++) {
+    const water = [], fish = [], ripples = [];
+    fallPool({ T: i / 12, water(x, y, w, h, o) { water.push([x, y, w, h, !!(o && o.round)]); },
+      R(x, y, w, h, c) {
+        if (c === '#215365') { assert(x > 345 && x + w < 390 && y >= 150 && y + h <= 166); fish.push(x); }
+        if (y >= 159 && x >= 410 && h === 1) ripples.push(x);
+      }
+    });
+    assert(water.join() === '179,148,262,22,true,386,157,204,10,false' && fish.length === 3);
+    trout.add(fish.join()); run.add(ripples.join());
+  }
+  assert(trout.size > 8 && run.size > 20);
+}));
+
+test('The great waterfall: only the true reading clears the stores and shows the mark, and the school can still stand under the fall', () => drawingGame()(function () {
+  newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  const name = WATERFALL.name, M = wildMap(), sites = landSites, force = yardForce, scene = PLACE_SCENES.land_fall, draw = scene.draw;
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  try {
+    landSites = () => [];
+    for (const end of ['', 'shared', 'guessed', 'found']) {
+      M.tales = { surveyor: { step: 1, done: end ? G.day : 0, end } }; M.used = {};
+      const found = end === 'found', land = LAND_SCENES[name], sc = prov.scene = { name, t0: 0, told: null, look: '', hover: null };
+      assert(land.spots(fallFacts()).some(s => s.id === 'man') === !found);
+      const visit = (T, night) => {
+        let marks = 0, fire = 0, bales = 0, ash = 0;
+        scene.draw = E => draw({ ...E,
+          R(x, y, w, h, c) {
+            if (c === '#adbfbd') marks++;
+            if (c === '#965438') bales++;
+            if (c === '#958b7d') ash++;
+            E.R(x, y, w, h, c);
+          },
+          flame(x, y, h) { if (x === 272) fire++; E.flame(x, y, h); }
+        });
+        yardForce = { u: night ? 0.85 : 0.35, weather: 'clear' };
+        drawPlace(cv, T, 'land_fall');
+        assert((marks > 0) === found && ash === 1, end + ' back wall');
+        assert(fire === (found ? 0 : 1) && bales === (found ? 0 : 3), end + ' stores');
+      };
+      visit(3, false); visit(4, true);
+      assert(!land.walk.rest(fallFacts()));
+      M.used[name] = G.day; visit(8, false);
+      assert(sc.underT === 8 && land.walk.rest(fallFacts()) === FALL_STAND);
+      sc.underEnd = sceneClock() - 1;
+      assert(!land.walk.rest(fallFacts()));
+    }
+  } finally { prov.scene = null; scene.draw = draw; landSites = sites; yardForce = force; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
