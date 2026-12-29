@@ -2281,23 +2281,236 @@ roomAdd('room_camp_1', 'camp', { doors: [[60, 148, 56], [372, 148, 56], [540, 14
   E.stands();
   Q.ways();
 });
-// The wagon park, under the trees.
+// The wagon park, under the trees. The iron tyre, the wooden rim and the hollow between the spokes
+// are all concentric. A wheel at the back is seen in the shade of the bed through the one in front.
+function campWheel(R, x, y, r, far, snow) {
+  const dark = '#271d19', iron = far ? '#272329' : '#393437', oak = far ? '#422d20' : '#aa6533', lit = far ? '#523722' : '#ea9d51';
+  // Eight spokes, with the end of each let into the rim.
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4, dx = Math.round((r - 2) * Math.cos(a)), dy = Math.round((r - 2) * Math.sin(a));
+    landLimb(R, x, y, x + dx, y + dy, 3, 2, dark);
+    landLimb(R, x, y - 1, x + dx, y + dy, 2, 1, oak);
+    landLimb(R, x, y - 1, x + dx, y + dy, 1, 1, lit);
+  }
+  for (let k = -r; k <= r; k++) {
+    const width = n => Math.round(Math.sqrt(Math.max(0, n * n - k * k)));
+    for (const [rad, col] of [[r, iron], [r - 1, k < 0 ? lit : oak], [r - 3, dark]]) {
+      const w = width(rad), h = width(rad - (rad === r - 1 ? 2 : 1));
+      if (Math.abs(k) > rad) continue;
+      if (!h) R(x - w, y + k, 2 * w + 1, 1, col);
+      else { R(x - w, y + k, w - h, 1, col); R(x + h + 1, y + k, w - h, 1, col); }
+    }
+  }
+  landBlob(R, x, y, 5, 5, dark); landBlob(R, x, y, 4, 4, oak);
+  R(x - 2, y - 3, 5, 5, iron); R(x - 2, y - 3, 5, 1, far ? '#655747' : '#baa486');
+  R(x - 1, y - 1, 3, 2, far ? '#452d20' : '#e8ac61');
+  if (far) return;
+  for (let i = 0; i < 8; i++) {
+    const a = (i + 0.5) * Math.PI / 4;
+    R(x + Math.round((r - 2) * Math.cos(a)), y + Math.round((r - 2) * Math.sin(a)), 1, 1, '#f5cc7b');
+  }
+  for (let j = -8; j <= 8; j++) {
+    const b = y - Math.round(Math.sqrt(r * r - j * j));
+    if (snow || j * sceneSun < 1) R(x + j, b, 1, snow ? 2 : 1, snow ? '#edf5f7' : '#b9aca0');
+  }
+}
+
+// The shafts rest on a short trestle. The shoes of the two axles are strapped to the long timbers.
+function campAxles(R, x, snow) {
+  for (const d of [-1, 1]) {
+    const a = x + d * 27;
+    campWheel(R, a + 6, 134, 13, true, false);
+    R(a - 4, 125, 9, 14, '#31231b'); R(a - 1, 130, 8, 6, '#50301c');
+  }
+  for (let j = 0; j < 2; j++) {
+    const a = x + 62 + j * 5, b = 139 + j * 4;
+    landLimb(R, x + 35, 124 + j * 4, a, b, 5, 3, '#6d3c21', '#341f17', '#b07743');
+    R(a - 2, b - 1, 6, 3, '#37271f'); R(a - 1, b - 1, 4, 1, '#bf8e58');
+  }
+  R(x + 59, 140, 4, 10, '#442719'); R(x + 60, 141, 1, 8, '#ac6d3b');
+  R(x + 56, 139, 10, 3, '#482a1a'); R(x + 56, 139, 10, 1, snow ? '#dee9ee' : '#e2a45a');
+  R(x - 46, 119, 92, 11, '#321f17'); R(x - 44, 120, 87, 6, '#563319');
+}
+
+// The near side of the wagon. The tailboard lifts out between two iron straps.
+function campRails(R, x, red, snow) {
+  const H = (a, b) => wildHash(a, b, x), wood = red ? '#923621' : '#905127', light = red ? '#d66535' : '#cd8e4a';
+  R(x - 44, 110, 88, 19, '#351d18');
+  for (let j = 0; j < 3; j++) {
+    const y = 111 + j * 5;
+    R(x - 43, y, 86, 4, wood); R(x - 43, y, 86, 1, light);
+    for (let i = 0; i < 9; i++) R(x - 42 + Math.floor(H(i, j) * 76), y + 1 + i % 3, 2 + i % 6, 1, i % 2 ? '#66301e' : light);
+  }
+  R(x - 46, 126, 92, 2, '#734126'); R(x - 46, 126, 92, 1, '#bd7838');
+  for (const dx of [-43, -35, -11, 10, 34, 40]) {
+    const a = x + dx;
+    R(a, 108, 4, 21, '#312622'); R(a + 1, 109, 2, 18, '#635146');
+    for (const y of [111, 117, 124]) R(a + 1, y, 2, 1, '#edbf78');
+  }
+  R(x - 45, 109, 90, 2, snow ? '#ecf3fa' : '#da9750');
+  for (const d of [-1, 1]) {
+    const a = x + d * 27;
+    campWheel(R, a, 136, 14, false, snow);
+    for (let j = 0; j < 5; j++) {
+      const b = a + d * 13 - (d > 0 ? j : 0);
+      R(b, 146 + j, j + 1, 1, j < 4 ? '#5a3422' : '#301e16'); R(b, 146 + j, 1, 1, '#d3a061');
+    }
+  }
+}
+
+// A linen tilt over bent hazel rods. The end facing the shafts is tied back, with a rolled blanket inside.
+function wagonTilt(R, snow) {
+  const H = (a, b) => wildHash(a, b, 983), cream = '#ecd296', ochre = '#b88d55', dark = '#664126';
+  for (let j = 0; j <= 40; j++) {
+    const y = 69 + j, hw = Math.round(17 * Math.sqrt(1 - Math.max(0, 1 - j / 29) ** 2));
+    const a = 151 - hw, b = 207 + hw;
+    R(a - 1, y, b - a + 3, 1, '#39291e'); R(a, y, b - a + 1, 1, j < 3 ? '#fff1c3' : j < 14 ? cream : j < 31 ? '#d3b474' : '#ad824d');
+    if (j >= 2) {
+      R(a, y, 3, 1, ochre); R(a + 3, y, 2, 1, cream);
+      for (let k = 0; k < 4; k++) {
+        const x = a + 1 + k * 14;
+        R(x, y, 1, 1, '#8a5e38'); R(x + 1, y, 2, 1, '#ffe1a5');
+        R(x + 12, y, 2, 1, ochre);
+        if (j > 6 && j % 4 === 0) R(x - 1, y, 2, 1, dark);
+      }
+    }
+    if (j > 1) {
+      const w = Math.max(0, hw - 3);
+      R(207 - hw, y, 2 * hw, 1, '#886237'); R(207 - w, y, 2 * w, 1, '#39241d');
+      if (j >= 10) R(210 - w, y, 2 * w - 5, 1, '#1e1818');
+      R(b - 2, y, 3, 1, j < 25 ? '#f6db9c' : '#c59959');
+    }
+    if (j === 28 || j === 31 || j === 32) R(a, y, 207 - hw - a, 1, '#943922');
+  }
+  for (let j = 0; j < 55; j++) {
+    const x = 152 + j, sag = Math.round(2 * Math.sin((j % 14) / 14 * Math.PI));
+    R(x, 68, 1, sag + 1, '#644328'); R(x, 69, 1, sag, '#ffefbc');
+    if (snow) {
+      R(x, 68, 1, 3 + Math.round(H(j >> 2, 0) * 3), '#c9d8df'); R(x, 68, 1, 3, '#f7fbfe');
+    }
+  }
+  // The tear is darned in a piece of older cloth.
+  R(155, 83, 10, 10, '#a77a43'); R(156, 84, 8, 8, '#cd9f65');
+  for (let i = 0; i < 3; i++) for (const x of [154, 164]) R(x, 84 + i * 3, 3, 1, '#734523');
+  R(198, 103, 21, 7, '#693226'); R(199, 102, 20, 4, '#b34629'); R(201, 102, 18, 1, '#e88546');
+  for (const x of [201, 212]) R(x, 102, 2, 7, '#dfaf61');
+  for (let k = 0; k < 4; k++) {
+    const x = 138 + k * 14;
+    R(x - 2, 104, 5, 3, dark); R(x, 105, 1, 8, '#efc079'); R(x - 1, 112, 4, 2, '#533524');
+  }
+}
+
+// Cross-braced boxes. The same small square nails hold the brace to the lid and the boards to the ends.
+function wagonBox(R, x, y, w, h, snow) {
+  const top = y - h;
+  R(x - 1, top - 1, w + 2, h + 2, '#321f19'); R(x, top, w, h, '#885126');
+  for (let j = 2; j < w - 1; j += 4) R(x + j, top + 1, 1, h - 1, '#5c351d');
+  for (let i = 0; i < w; i++) {
+    const a = x + i, b = top + Math.round((h - 4) * i / w);
+    R(a, b, 1, 4, '#62331e'); R(a, b, 1, 2, '#dda564');
+    if (snow) R(a, top - 1, 1, 2, '#e6f0f6');
+  }
+  for (const a of [x, x + w - 3]) {
+    R(a, top, 3, h, '#bc7536');
+    for (const b of [top + 1, y - 3]) { R(a, b, 2, 2, '#392920'); R(a, b, 1, 1, '#f2d18d'); }
+  }
+  R(x, top, w, 1, '#efb35e');
+}
+
+// The stoppered jars stand upright against the rail. Two ropes cross over the boxes and the bags of meal.
+function wagonFreight(R, snow) {
+  R(389, 101, 82, 13, '#442714'); R(389, 101, 82, 2, '#916134');
+  for (const x of [393, 434, 465]) {
+    R(x, 84, 4, 27, '#402517'); R(x + 1, 84, 2, 26, '#976536'); R(x, 83, 4, 2, snow ? '#f6f7f7' : '#cea364');
+  }
+  for (const x of [448, 461]) {
+    const tilt = x === 448 ? -3 : 1;
+    roomJar(R, x, 112, tilt, sceneSun, x === 448 ? '#b45229' : '#9e6135');
+    R(x + tilt - 2, 80, 4, 3, '#65351b'); R(x + tilt - 2, 80, 4, 1, snow ? '#f2f7fa' : '#d0a261');
+    R(x - 6 + tilt, 94, 12, 2, '#632f1d'); R(x - 6 + tilt, 95, 12, 1, '#e7b96c');
+  }
+  wagonBox(R, 390, 110, 26, 20, false); wagonBox(R, 395, 90, 19, 13, snow);
+  for (const [x, y] of [[418, 107], [428, 108], [423, 96]]) {
+    saltSack(R, x, y);
+    if (snow) R(x + 2, y - 11, 7, 2, '#dce6ed');
+  }
+  coveCask(R, 433, 110); coveCask(R, 458, 110);
+  for (const [a, b, c, d] of [[393, 78, 424, 114], [412, 78, 398, 115], [432, 87, 459, 115], [466, 87, 438, 114]]) {
+    landLimb(R, a, b + 1, c, d + 1, 2, 2, '#412618'); landLimb(R, a, b, c, d, 1, 1, '#e6bd70');
+  }
+}
+
+// The spare wheel leans against a stack of firewood. Fresh cuts show at the ends of the billets.
+function wagonTimber(R, snow) {
+  for (let j = 0; j < 4; j++) {
+    for (let k = 0; k < 4 - j; k++) {
+      const x = 355 + 9 * k + j * 4, y = 146 - j * 7;
+      R(x - 4, y - 4, 13, 7, '#3b2316'); R(x - 2, y - 4, 11, 3, '#784121');
+      R(x - 1, y - 4, 10, 1, snow && k === 3 - j ? '#e7eff5' : '#b77336');
+      landBlob(R, x, y, 4, 4, '#d79851'); landBlob(R, x, y, 2, 2, '#8f532d'); R(x - 1, y, 2, 1, '#f5c379');
+    }
+  }
+  campWheel(R, 380, 138, 12, false, snow);
+  coveCask(R, 226, 150); saltSack(R, 239, 151);
+  if (snow) { R(227, 137, 10, 2, '#d9e6ed'); R(240, 140, 8, 2, '#f2f7f8'); }
+  for (let k = 0; k < 32; k++) {
+    const x = 341 + Math.floor(wildHash(k, 2, 984) * 46), y = 150 + Math.floor(wildHash(k, 1, 984) * 8);
+    R(x, y, 2 + k % 3, 1, '#7c512a'); R(x, y - 1, 2 + k % 3, 1, k % 2 ? '#c19754' : '#e4b16d');
+  }
+}
+
+// Two pairs of wheel marks turn out of the road. The grass is pressed flat and the snow furrowed.
+function wagonRuts(R, snow) {
+  for (const x of [157, 407]) for (const d of [-1, 1]) {
+    for (let j = 0; j < 84; j++) {
+      const b = 147 + Math.round(Math.sqrt(j) * 2.6 + (d > 0 ? 8 : 2)), a = x + j;
+      if (wildHash(a, d + 8, 985) < 0.18) continue;
+      R(a, b, 2, 2, snow ? '#96a4ab' : '#6e5535'); R(a, b + 2, 2, 1, snow ? '#f7fcff' : '#a18958');
+      if (j % 5 === 0) R(a + 3, b - 2, 3, 1, snow ? '#bcc7c8' : '#795f40');
+    }
+  }
+}
+
+// A flap of the tilt blows out from its ties. The lamp hangs from a hook on the last hoop.
+function wagonAir(E) {
+  const { R, T } = E, gust = E.wx.gust || 0;
+  for (let j = 0; j < 23; j++) {
+    const t = j / 22, x = 196 - Math.round(4 * t) + Math.round(t * gust * (6 + Math.sin(T * 3 + j * 0.13) * 5));
+    R(x, 84 + j, 5, 1, '#6e4b2c'); R(x + 1, 84 + j, 3, 1, j < 8 ? '#c6a36b' : '#f5d691');
+    if (j === 8 || j === 9) R(x, 84 + j, 6, 1, '#912d21');
+  }
+  const swing = Math.sin(T * 2.6) * (1 + gust * 4), x = 228 + Math.round(swing);
+  R(220, 93, 10, 3, '#36271b'); R(221, 93, 9, 1, '#ba8452');
+  for (let i = 0; i < 8; i++) {
+    const a = 228 + Math.round(swing * i / 7);
+    R(a, 95 + i, 2, 1, '#37291f'); if (i % 2 === 0) R(a, 95 + i, 1, 1, '#aa966b');
+  }
+  if (E.night > 0.2) {
+    saltLantern(E, x, 108); E.lamp(x, 108, 150); E.heat(x, 108, 9, 15, 0.2);
+  } else {
+    R(x - 3, 103, 7, 10, '#382619'); R(x - 2, 105, 5, 6, '#987247'); R(x, 105, 1, 6, '#644025');
+  }
+  campRag(E, 426, 108, 23, '#226262', '#55a5a2');
+}
+
 roomAdd('room_camp_2', 'camp', { doors: [[62, 148, 58], [300, 148, 58], [536, 148, 58]], stand: [404, 176], fire: [300, 176], find: [208, 164] }, (E, Q) => {
-  const { R } = E, sun = sceneSun, wd = '#6a4c30', wdL = '#8a6a42', wdD = '#4a3422', dk = '#2a1e14';
-  roomWood(E, 148, 981, true, Q); roomClearing(E, 982, roomTrees(981, true).concat(roomWayTrees(Q)));
+  const snow = E.snow > 0.3, trees = roomTrees(981, true);
+  roomWood(E, 148, 981, true, Q); roomClearing(E, 982, trees.concat(roomWayTrees(Q)));
+  E.bare(() => {
+    for (const x of [180, 430]) landCast(E, x - 45, 150, 90, x === 180 ? 82 : 73);
+    landKept(E, 'wagon-park|' + E.season + '|' + sceneSun + '|' + snow, 0, 190, R => {
+      campVerge(E, R, trees, snow); wagonRuts(R, snow);
+      for (const x of [180, 430]) {
+        landBlob(R, x, 149, 49, 3, '#463624');
+        campAxles(R, x, snow);
+        if (x === 180) wagonTilt(R, snow); else wagonFreight(R, snow);
+        campRails(R, x, x === 180, snow);
+      }
+      wagonTimber(R, snow);
+    });
+  });
+  E.stands(150, { open: true }); wagonAir(E); E.stands();
   Q.ways();
-  const wheel = (wx, r) => { landBlob(R, wx, 150 - r, r, r, dk); landBlob(R, wx, 150 - r, r - 1, r - 1, wd); landBlob(R, wx, 150 - r, r - 3, r - 3, '#1f1811'); for (let k = -r + 3; k <= r - 3; k++) { R(wx + k, 150 - r, 1, 1, wdL); R(wx, 150 - r + k, 1, 1, wdL); if (Math.abs(k) < r - 4) { R(wx + k, 150 - r + k, 1, 1, wd); R(wx + k, 150 - r - k, 1, 1, wd); } } landBlob(R, wx, 150 - r, 2, 2, dk); R(wx - 1, 149 - r, 1, 1, wdL); };
-  const wagon = (x, tilt) => {
-    R(x - 40, 148, 84, 2, 'rgba(0,0,0,.3)');
-    R(x - 36, 117, 72, 15, wd); R(x - 36, 117, 72, 1, wdL); R(x - 36, 124, 72, 1, wdD); for (let q = 0; q < 7; q++) R(x - 35 + q * 12, 118, 1, 14, wdD); R(x - 38, 131, 76, 2, dk); R(x - 38, 131, 76, 1, wdD); R(sun > 0 ? x - 36 : x + 34, 117, 2, 15, wdL);
-    if (tilt) { for (let k = 0; k < 22; k++) { const w = Math.round(35 * Math.sqrt(1 - Math.pow((22 - k) / 22, 2))); R(x - w, 96 + k, w * 2, 1, k < 3 ? '#e0d2aa' : '#c8b890'); R(sun > 0 ? x + w - Math.round(w * 0.3) : x - w, 96 + k, Math.round(w * 0.3), 1, '#a89870'); if (k > 2) R(sun > 0 ? x - w : x + w - 2, 96 + k, 2, 1, '#e0d2aa'); }
-      for (const hx of [-20, -4, 12, 26]) for (let k = 3; k < 22; k++) { const w = Math.round(35 * Math.sqrt(1 - Math.pow((22 - k) / 22, 2))); if (Math.abs(hx) < w - 1) R(x + hx, 96 + k, 1, 1, '#9a8a62'); }      // the hoops under the cover
-      landBlob(R, x + 30, 110, 4, 6, '#3a3024'); }
-    else { E.crate(x - 31, 117, 17, 10); E.crate(x - 12, 117, 15, 14); R(x + 6, 110, 20, 7, '#b8a888'); R(x + 6, 110, 20, 1, '#d0c2a0'); R(x + 14, 109, 3, 1, '#8a6a3a'); E.sack(x + 30, 117); for (let k = 0; k < 15; k++) R(x - 4 + k * 2, 104 + Math.round(Math.abs(k - 7) * 0.6), 2, 1, '#8a7a52'); }      // what is on it, roped down
-    wheel(x - 22, 11); wheel(x + 23, 11);
-    for (let k = 0; k < 30; k++) R(x + 36 + k, 128 + Math.round(k * 0.7), 2, 2, wdD); R(x + 64, 147, 6, 2, wdD); };
-  wagon(180, true); wagon(430, false);
-  E.barrel(272, 150); R(281, 141, 12, 9, '#7a6a48'); R(281, 141, 12, 1, '#94845c'); R(285, 139, 4, 2, '#7a6a48'); R(281, 149, 13, 1, 'rgba(0,0,0,.25)');      // a cask, and a sack
 });
 // The leader's fire: his tent, his strongbox, and what he has taken from better men, on poles.
 roomAdd('room_camp_heart', 'camp', { stand: [392, 174], fire: [250, 172] }, (E, Q) => {
