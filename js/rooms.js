@@ -3056,16 +3056,6 @@ function roomIvy(R, x, y, len, w, SE, sun, wind) {
 }
 // A block fallen from above, lying where it fell: the light on its top and on the side the sun is, a corner gone.
 const roomBlock = (R, x, y, w, h) => { const sun = sceneSun; R(x - 1, y, w + 3, 1, 'rgba(0,0,0,.28)'); R(x, y - h, w, h, '#b5ad98'); R(x, y - h, w, 2, '#d6cfbc'); R(sun > 0 ? x + w - 3 : x, y - h + 2, 3, h - 2, '#8d866f'); R(sun > 0 ? x : x + w - 1, y - h + 2, 1, h - 2, '#c9c2ae'); R(x + 2, y - 2, w - 4, 2, '#9a927c'); R(sun > 0 ? x + w - 2 : x, y - h, 2, 2, '#7a7460'); R(x + (w >> 1), y - h + 3, 1, h - 5, '#8d866f'); R(x + 3, y - 1, 4, 1, '#5f7a3c'); };
-// A column of drums, fluted, with its foot at x, y and so tall, the light on the side the sun is. broken: it has
-// lost its head, and ends where it broke.
-function roomColumn(R, x, y, h, sun, broken) {
-  const pal = ['#f2ecdc', '#ddd6c2', '#c9c2ae', '#b0a892', '#958d77', '#a8a08a'], cols = [0, 1, 2, 1, 2, 2, 3, 2, 3, 4, 5];
-  for (let k = 0; k < 11; k++) { const jag = broken ? Math.floor(wildHash(k, 1, x) * 4) : 0, cx = x - 5 + (sun > 0 ? k : 10 - k); R(cx, y - h - jag, 1, h + jag - 3, pal[cols[k]]); if (broken) R(cx, y - h - jag, 1, 1, pal[0]); }
-  for (let j = 16; j < h - 4; j += 15) R(x - 5, y - j, 11, 1, 'rgba(60,50,36,.34)');      // where one drum sits on the next
-  R(x - 7, y - 3, 15, 3, pal[2]); R(x - 7, y - 3, 15, 1, pal[0]); R(x - 6, y - 5, 13, 2, pal[1]); R(sun > 0 ? x + 4 : x - 7, y - 3, 4, 3, pal[4]); R(sun > 0 ? x + 4 : x - 6, y - 5, 3, 2, pal[3]);      // its foot
-  if (broken) return;
-  R(x - 5, y - h, 11, 1, pal[4]); R(x - 6, y - h - 2, 13, 2, pal[1]); R(sun > 0 ? x + 4 : x - 6, y - h - 2, 3, 2, pal[3]); R(x - 7, y - h - 5, 15, 3, pal[1]); R(x - 7, y - h - 5, 15, 1, pal[0]); R(sun > 0 ? x + 5 : x - 7, y - h - 4, 3, 2, pal[3]);      // and its head
-}
 // A heap of what has come down, its middle at x and its foot at y: broken stone, and brick among it.
 function roomRubble(R, x, y, w, h, seed) {
   landBlob(R, x, y - Math.round(h * 0.35), w >> 1, Math.max(2, Math.round(h * 0.6)), '#6f6756');
@@ -3096,49 +3086,265 @@ function roomStonePine(R, x, y, h, sun, sw) {
   landBlob(R, cx, cy + 2, rx, ry, '#1c3520'); landBlob(R, cx - Math.round(rx * 0.42), cy + 1, Math.round(rx * 0.6), ry - 1, '#28492c'); landBlob(R, cx + Math.round(rx * 0.44), cy + 2, Math.round(rx * 0.56), ry - 1, '#28492c'); landBlob(R, cx, cy - 1, Math.round(rx * 0.7), ry - 1, '#28492c');
   landBlob(R, cx - sun * Math.round(rx * 0.32), cy - Math.round(ry * 0.5), Math.round(rx * 0.5), Math.max(1, Math.round(ry * 0.4)), '#40703c'); landBlob(R, cx + sun * Math.round(rx * 0.3), cy - Math.round(ry * 0.3), Math.round(rx * 0.3), Math.max(1, Math.round(ry * 0.3)), '#356034'); landBlob(R, cx - sun * Math.round(rx * 0.4), cy - Math.round(ry * 0.7), Math.round(rx * 0.26), 1, '#5a8c48');
 }
-// The front of it: a wall of dressed stone broken down by its years, with the ways in; before it the steps and the
-// columns of its porch, two of them whole yet under a length of what they carried and two broken off short; pines
-// and cypresses about it, ivy on it, and the grass come back over what fell.
+// The front of the ruin. Two columns still hold up the porch. The right rake of the pediment
+// has come down, taking a run of the painted border with it.
+function ruinPorch(R, snow) {
+  const sun = sceneSun, dark = '#645746', face = '#c9bda5', light = '#f3e6c8', cap = snow ? '#f2f7fc' : light;
+  for (const [x, y] of [[160, 60], [286, 60], [420, 106], [548, 126]]) {
+    drownedColumn(R, x, y, 144, y === 60, sun, snow, '#69793e');
+    if (y > 60) continue;
+    for (const d of [-1, 1]) {
+      const a = x + 10 * d;
+      landBlob(R, a, 61, 5, 5, dark); landBlob(R, a, 60, 4, 4, face);
+      landBlob(R, a, 60, 2, 2, '#89735b'); R(a - sun, 59, 2, 2, light);
+      R(a - 2, 63, 4, 3, '#8f422c'); R(a - 2, 63, 4, 1, '#df9b62');
+    }
+    for (let j = 0; j < 12; j++) {
+      const a = x - 6 + Math.floor(wildHash(j, x, 1017) * 12), b = 70 + j * 5;
+      R(a, b, 2, 1, j % 2 ? '#96846a' : '#f0dfbd');
+    }
+  }
+  for (let j = 0; j < 17; j++) {
+    const y = 39 + j, x = 139 + Math.min(4, j), w = 161 + (j < 8 ? -18 + 2 * j : j % 5);
+    R(x, y, w, 1, j < 3 ? cap : j === 3 || j === 13 || j === 16 ? dark : j < 13 ? '#a06641' : face);
+    R(x + (sun > 0 ? w - 5 : 0), y, 5, 1, '#897456');
+  }
+  for (let i = 0; i < 12; i++) {
+    const x = 145 + i * 12;
+    if (i === 8 || i === 11) { R(x, 44, 7, 5, '#77513e'); continue; }
+    R(x, 43, 6, 9, face); R(x, 43, 6, 1, light);
+    R(x + 1, 45, 1, 7, '#6d6155'); R(x + 4, 45, 1, 7, '#6d6155');
+    R(x + 8, 47, 3, 2, '#f2c476'); R(x + 9, 46, 1, 4, '#e8ad59');
+  }
+  for (let j = 0; j < 25; j++) {
+    const y = 14 + j, a = 222 - j * 3, b = Math.min(229 + j * 3, 229 + Math.floor(j / 5) * 5 + j % 3);
+    R(a - 4, y, b - a + 5, 1, dark);
+    R(a - 3, y, b - a + 2, 1, j < 4 ? face : '#795138');
+    R(a - 3, y, Math.min(12, b - a), 1, cap); R(a + 2, y, 4, 1, '#c6a878');
+    if (j > 4) {
+      R(a + 10, y, b - a - 12, 1, j === 23 ? '#34464b' : '#41616a');
+      R(b - 4, y, 4, 1, j % 4 ? '#95826a' : '#c9b698');
+    }
+  }
+  // Rays are cut into blue plaster. White lime shows where the pigment has flaked off.
+  for (let i = 0; i < 8; i++) {
+    const a = Math.PI * i / 7;
+    landLimb(R, 220, 38, 220 + 15 * Math.cos(a), 38 - 14 * Math.sin(a), 3, 1, '#f0b95c');
+  }
+  for (let i = 0; i < 9; i++) {
+    const w = Math.round(Math.sqrt(81 - i * i));
+    R(220 - w, 38 - i, w * 2, 1, '#bc602a'); R(220 - w, 38 - i, 3, 1, '#ffe18a');
+  }
+  for (let i = 0; i < 19; i++) R(187 + Math.floor(wildHash(i, 2, 1018) * 53), 32 + i % 7, i % 3 + 1, 1, i % 2 ? '#c7ad7b' : '#7e604a');
+  for (const x of [172, 254]) for (let i = 0; i < 15; i++) {
+    const a = x + Math.floor(i / 4) + (i % 5 > 2 ? 1 : 0);
+    R(a, 39 + i, 1, 1, '#67523a'); R(a - 1, 39 + i, 1, 1, light);
+  }
+}
+
+// Broken stone from the roof lies against the steps. A few of the red tiles are still whole.
+function ruinSpill(R, snow) {
+  const sun = sceneSun, stone = [snow ? '#eff6ff' : '#eddfbe', '#c3b395', '#857865', '#9a8e71'];
+  for (const [x, w, h, lean] of [[98, 46, 13, -4], [241, 35, 8, 3], [383, 29, 10, 4], [431, 28, 6, -3], [560, 29, 16, 2]]) {
+    landStone(R, x + 3, 147 - h, w - 7, h, stone, x, sun, { lean, flat: true });
+    if (h > 9) landStone(R, x + 6 + lean, 139 - h, w - 16, 9, stone, x + 1, sun, { lean: -lean, taper: 2 });
+    for (let i = 0; i < 14; i++) {
+      const a = x + Math.floor(wildHash(i, x, 1019) * (w - 9)), b = 146 - Math.round(wildHash(i, x, 1020) * (h - 2));
+      R(a, b, 9, 3, '#544b39'); R(a + 1, b - 1, 7, 3, i % 4 ? '#958c73' : '#a54d29');
+      R(a + 2, b - 1, 6, 1, i % 4 || snow ? stone[0] : '#e08c51');
+    }
+    R(x + 4, 147, w - 11, 2, '#595437');
+    for (let j = 0; j < 7; j++) R(x + j * 3, 144 - j % 4, 2, 4 + j % 4, j % 2 ? '#647134' : '#8a9645');
+  }
+  // The topmost window still goes through the wall.
+  for (const y of [52, 89]) {
+    R(546, y, 29, 5, '#776953'); R(547, y, 27, 3, stone[1]); R(547, y, 27, 1, stone[0]);
+  }
+  for (let i = 0; i < 4; i++) {
+    R(547, 57 + i * 8, 5, 7, '#665946'); R(570, 57 + i * 8, 4, 7, '#dfcfac');
+  }
+  R(550, 57, 2, 32, '#413d33');
+}
+
+// The roots work into the joints. At the edge of the porch the runners twist round the
+// flutes, then hang free. Only the free ends give to the wind.
+function ruinRunner(R, x, y, len, d, season, snow, sway) {
+  const pale = season === 3 ? '#728350' : season === 2 ? '#c49235' : '#93b649';
+  const green = season === 3 ? '#405539' : season === 2 ? '#77632a' : '#4e8331';
+  const deep = season === 2 ? '#423c1d' : '#1c3e21';
+  for (let j = 0; j < len; j++) {
+    const v = j / len, side = (j >> 2) % 2 ? 1 : -1;
+    const a = x + Math.round(Math.sin(j / 8) * d * 4 + v * v * sway), b = y + j;
+    R(a, b, 2, 2, deep);
+    if (j % 4 !== 0) continue;
+    const p = a + 3 * side, w = 3 - (v > 0.72 ? 1 : 0);
+    R(p - w, b, 2 * w + 1, 4, deep); R(p - 1, b + 3, 3, 3, deep);
+    R(p - w, b, 2 * w, 3, j % 12 ? green : pale);
+    R(p - w, b - 1, w, 2, snow ? '#dce6e4' : pale);
+    R(p, b + 1, 1, 4, green);
+    if (j % 20 === 4 && season !== 3) {
+      R(p + side * 3, b + 3, 2, 2, '#372737'); R(p + side * 2, b + 5, 2, 2, '#54334a');
+    }
+  }
+}
+
+function ruinVines(R, W, season, snow) {
+  const sun = sceneSun;
+  roomWallGreen(R, W, season, null);
+  for (const [x, len, w] of [[295, 44, 21], [532, 57, 18], [383, 28, 17], [238, 22, 13]]) {
+    roomIvy(R, x, W.crest, len, w, season, sun, null);
+  }
+  for (const [x, y, w, h] of [[155, 38, 18, 7], [281, 46, 16, 6], [398, W.crest(398), 15, 7], [540, 51, 13, 7], [568, 34, 10, 4]]) {
+    for (let i = 0; i < 7; i++) {
+      const a = x - w + Math.round(2 * w * i / 6), b = y + Math.round(wildHash(i, x, 1021) * 5);
+      landBlob(R, a, b, 7, h, '#21391e'); landBlob(R, a - sun, b - 2, 6, h - 1, season === 2 ? '#72632b' : '#426932');
+      R(a - 3, b - h, 5, 2, snow ? '#f4f9fb' : season === 2 ? '#dda443' : '#82a84b');
+    }
+    for (const d of [-1, 1]) ruinRunner(R, x + d * 10, y, h * (d > 0 ? 4 : 6), d, season, snow, 0);
+  }
+  for (const x of [160, 286]) for (let j = 0; j < 75; j++) {
+    const a = x + Math.round(10 * Math.sin(j / 8));
+    if (Math.cos(j / 8) < 0 && Math.abs(a - x) < 9) continue;
+    R(a - 1, 64 + j, 3, 2, '#3e5423');
+    if (j % 4 === 0) {
+      R(a - 3, 64 + j, 5, 4, '#284320'); R(a - 2, 63 + j, 4, 3, season === 2 ? '#a66a2d' : '#658d39');
+    }
+  }
+}
+
+// The paving has worn away on both sides of the porch. Most of the red and blue border
+// survives in the middle. Where the tesserae are gone, short grass grows through the lime.
+function ruinPaving(R, SE) {
+  const H = (a, b) => wildHash(a, b, 1022);
+  for (let j = 0; j < 4; j++) {
+    for (let i = 0; i < 15; i++) {
+      const a = 177 + i * 21 + (j % 2 ? 10 : 0), y = 155 + j * 8, k = H(i, j);
+      if (k < Math.abs(i - 7) * 0.09 + (j === 3 ? 0.16 : 0)) continue;
+      R(a, y, 21, 8, '#70624c'); R(a + 1, y, 20, 7, k < 0.55 ? '#a29678' : '#b2a68b');
+      R(a + 2, y, 17, 1, '#d3c6a5');
+      R(a + 3 + i % 8, y + 3, 4, 1, '#918364');
+      if (k > 0.73) {
+        for (let p = 0; p < 6; p++) R(a + 10 + Math.round(Math.sin(p + k)), y + p, 1, 1, '#776a51');
+      }
+    }
+  }
+  for (let i = 0; i < 89; i++) {
+    const x = 236 + 2 * i, k = i % 12, n = Math.abs(k - 6);
+    if (H(i >> 1, 5) < 0.13 || (i < 15 || i > 74) && H(i, 6) < 0.65) continue;
+    R(x, 164, 2, 12, '#d5bd93');
+    for (const d of [-1, 1]) {
+      R(x, 169 + d * 5, 2, 2, '#8c4029'); R(x, 169 + d * Math.round(n / 2), 2, 2, '#455764');
+    }
+    if (n > 3) R(x, 169, 2, 2, '#b45e2a');
+  }
+  for (let i = 0; i < 85; i++) {
+    const x = 150 + Math.floor(H(i, 7) * 348), y = 154 + Math.floor(H(i, 8) * 33);
+    if (x > 226 && x < 420 && y > 161 && y < 177) continue;
+    R(x, y, 4 + i % 4, 1, '#605635'); R(x + 1, y - 1, 2 + i % 4, 1, i % 2 ? '#d8c9a8' : '#a6946b');
+    if (i % 3 === 0) R(x + 2, y - 3, 1, 4, SE < 2 ? '#768c35' : '#967238');
+  }
+}
+
+// The stone pine puts out broad shelves of needles on the side facing the valley.
+function ruinPine(R, x, h, sun, snow, sw) {
+  roomStonePine(R, x, 152, h, sun, sw);
+  const y = 152 - h, w = Math.round(h / 3);
+  for (const d of [-1, 1]) {
+    const a = x + 4 + Math.round(sw), b = y + 24;
+    landLimb(R, a, b + 11, a + d * 21, b - 6, 3, 1, '#402e21');
+    landLimb(R, x + 2, 142, x + d * 10, 151, 4, 1, '#59371f', '#39251b', '#93663a');
+  }
+  const H = (i, k) => wildHash(i, k, 1023 + x);
+  for (let i = 0; i < 19; i++) {
+    const a = x + Math.round(sw + 2 + w * (H(i, 1) - 0.5) * 1.9);
+    const b = y + Math.floor(H(i, 2) * 14) + 2, r = 5 + Math.floor(H(i, 3) * 7);
+    landBlob(R, a, b + 2, r, 4, '#233e28');
+    landBlob(R, a - sun, b, r, 4, i % 3 ? '#345a32' : '#44703c');
+    landBlob(R, a - 2 * sun, b - 2, r - 2, 2, i % 2 ? '#4b7439' : '#5c863e');
+    for (let k = 0; k < 4; k++) R(a - r + Math.floor(H(i, 4 + k) * r * 1.5), b - 5 + k % 3, 4, 2, snow ? '#e6f1f5' : k % 2 ? '#709345' : '#507436');
+  }
+}
+
+// The moulding on the fallen cornice matches the fragment still on the porch. A drum of the
+// other column lies in the grass, its flutes running down its side and its pin hole exposed.
+function ruinFalls(E, Q, snow) {
+  const R = E.R, sun = sceneSun, top = snow ? '#edf4fa' : '#f3e3c5';
+  Q.people.push([166, () => {
+    E.bare(() => landCast(E, 96, 166, 30, 14));
+    roomBlock(R, 96, 166, 30, 10);
+    R(99, 151, 24, 5, '#86725b'); R(100, 151, 22, 2, top); R(100, 154, 21, 1, '#c6ac7c');
+    R(98, 158, 26, 5, '#985333');
+    for (const x of [100, 112]) {
+      R(x, 157, 6, 7, '#cab893'); R(x + 1, 158, 1, 6, '#7b6753'); R(x + 4, 158, 1, 6, '#7b6753');
+      R(x + 8, 159, 3, 2, '#e7bc67');
+    }
+    R(119, 164, 6, 2, '#5a702f');
+  }], [186, () => {
+    E.bare(() => landCast(E, 486, 186, 42, 14));
+    R(485, 186, 46, 1, 'rgba(0,0,0,.28)'); R(486, 172, 42, 14, '#95856f');
+    for (const [y, c] of [[172, top], [175, '#dfcfb3'], [178, '#ccbc9c'], [181, '#aa9579']]) R(486, y, 42, 2, c);
+    R(501, 172, 1, 14, '#76634f'); R(502, 174, 1, 9, '#eeddbb');
+    const x = sun > 0 ? 523 : 491;
+    landBlob(R, x, 179, 5, 8, '#6e5c47'); landBlob(R, x, 178, 4, 7, '#c6b693');
+    R(x - 1, 176, 3, 4, '#665844'); R(x - 1, 180, 3, 1, '#f3dfb5');
+    for (let i = 0; i < 8; i++) R(487 + i * 5, 183 - i % 4, 2, 3 + i % 4, i % 2 ? '#5d6830' : '#7b853f');
+  }]);
+}
+
 roomAdd('room_ruin_mouth', 'ruin', { doors: [[208, 144, 50], [348, 144, 54], [494, 144, 50]], stand: [410, 176] }, (E, Q) => {
-  const { R, T } = E, SE = E.season, sun = sceneSun, gust = E.wx.gust || 0, still = gust < 0.03, grass = roomGrass(E), stL = '#d6cfbc', stD = '#8d866f';
+  const { R, T } = E, SE = E.season, sun = sceneSun, gust = E.wx.gust || 0, snow = E.snow > 0.3, grass = roomGrass(E);
   const top = x => Math.round(x < 150 ? 74 + (150 - x) * 3.4 : x > 532 ? 28 + roomWave(x, 0, 14, 1, 1011) * 8 + Math.max(0, 548 - x) * 2.2 : (x < 300 ? 72 : 66) + roomWave(x, 0, 26, 1, 1011) * 12 + 38 * Math.exp(-Math.pow((x - 456) / 19, 2)));
-  const W = roomWall(132, 590, 144, top, 1012, { holes: [[552, 56, 570, 89]] }), wind = still ? null : x => Math.sin(T * 1.4 + x * 0.3) * gust * 2;
-  const green = R => { roomWallGreen(R, W, SE, wind); roomIvy(R, 294, W.crest, 52, 26, SE, sun, wind); roomIvy(R, 534, W.crest, 60, 20, SE, sun, wind); roomIvy(R, 136, W.crest, 34, 22, SE, sun, wind); roomIvy(R, 382, W.crest, 26, 16, SE, sun, wind); };
-  { const far = landWhite(E, shade(grass, 0.86)), farL = landWhite(E, shade(grass, 0.98)); for (let x = 0; x < 590; x += 6) { const h = Math.round(112 + Math.sin(x / 80) * 4 + roomWave(x, 0, 44, 1, 1010) * 6); R(x, h, 6, 42, far); R(x, h, 6, 1, farL); } }      // a rise behind it
-  if (!still) { roomStonePine(R, 40, 152, 108, sun, Math.sin(T * 0.8) * gust * 3); roomStonePine(R, 98, 152, 80, sun, Math.sin(T * 0.8 + 2) * gust * 3); }
-  E.cypress(448, 142, 62); E.cypress(468, 142, 44); E.cypress(512, 142, 92);
-  landKept(E, 'ruinfront|' + SE + '|' + sun + '|' + still, 0, 153, R => {
-    if (still) { roomStonePine(R, 40, 152, 108, sun, 0); roomStonePine(R, 98, 152, 80, sun, 0); }
-    roomMasonry(R, W, { sun, gone: 5 });
-    R(549, 53, 24, 3, stL); R(549, 55, 24, 1, stD); R(549, 89, 24, 2, stL); R(549, 91, 24, 1, stD);      // the window that is left, high up
-    for (const [cx, from] of [[160, 60], [286, 60], [420, 106]]) for (const [a, b, by] of W.blocks) { const sx = cx + sun * 9 - 5, p = Math.max(a, sx), q = Math.min(b, sx + 11); if (q > p && by + W.ch > from) R(p, by, q - p, W.ch, 'rgba(46,36,20,.2)'); }      // the shadows of the columns on it
-    if (SE !== 3) { landBush(R, 446, 110, 20, 12, SE === 2 ? ['#5a4a24', '#7a6a30', '#9a8a40'] : ['#2f4a26', '#44682e', '#5e883a'], sun, null, 1015); landTree(R, 462, 106, 30, SE === 2 ? ['#6a5a24', '#8a7a30', '#aa9a40'] : ['#2f5228', '#447432', '#62963e'], sun, 0, { trunk: 0.4, wide: 0.5, round: 0.6, bark: '#6a5a48' }); }      // a wild fig, in the breach
-    R(126, 144, 464, 2, stL); R(126, 144, 464, 1, '#e8e2d2'); R(126, 146, 464, 2, '#a39b85'); R(120, 148, 470, 2, '#c9c2ae'); R(120, 150, 470, 2, '#948c76');      // the steps
-    for (let x = 131; x < 590; x += 21 + (x % 7)) { R(x, 144, 1, 4, 'rgba(60,50,36,.4)'); R(x + 9, 148, 1, 4, 'rgba(60,50,36,.4)'); }
-    for (let q = 0; q < 18; q++) R(124 + Math.floor(wildHash(q, 1, 1014) * 460), q % 2 ? 146 : 150, 3 + (q % 3), 2, 'rgba(40,32,20,.3)');
-    R(120, 148, 4, 4, stD); R(126, 144, 3, 2, stD);
-    roomColumn(R, 160, 144, 84, sun); roomColumn(R, 286, 144, 84, sun); roomColumn(R, 420, 144, 38, sun, true); roomColumn(R, 548, 144, 18, sun, true);
-    // what the two of them still carry: the beam across them, a length of the frieze over it, and a piece of the cornice
-    R(150, 48, 148, 7, '#c9c2ae'); R(150, 48, 148, 1, '#e8e2d2'); R(150, 51, 148, 1, '#b5ad98'); R(150, 54, 148, 1, stD); R(sun > 0 ? 150 : 296, 48, 2, 7, sun > 0 ? '#e8e2d2' : stD);
-    for (let k = 0; k < 4; k++) R(298 + k * 2, 48 + k, 2, 7 - k * 2, '#b5ad98');
-    R(150, 41, 98, 7, '#bdb6a2'); R(150, 41, 98, 1, stL); for (let x = 154; x < 244; x += 14) { R(x, 42, 6, 6, '#a8a08a'); R(x + 1, 42, 1, 6, stD); R(x + 3, 42, 1, 6, stD); R(x + 5, 42, 1, 6, stD); }
-    R(248, 43, 4, 5, '#bdb6a2'); R(252, 45, 3, 3, '#a8a08a');
-    R(146, 37, 72, 4, stL); R(146, 37, 72, 1, '#f2ecdc'); R(146, 40, 72, 1, stD); R(218, 38, 4, 3, '#c9c2ae');
-    if (still) green(R);
+  const W = roomWall(132, 590, 144, top, 1012, { holes: [[552, 56, 570, 89]] });
+  const far = landWhite(E, shade(grass, 0.86)), farL = landWhite(E, shade(grass, 0.98));
+  for (let x = 0; x < 590; x += 6) {
+    const h = Math.round(112 + Math.sin(x / 80) * 4 + roomWave(x, 0, 44, 1, 1010) * 6);
+    R(x, h, 6, 42, far); R(x, h, 6, 1, farL);
+  }
+  E.cypress(362, 142, 98); E.cypress(386, 142, 121); E.cypress(448, 142, 68); E.cypress(468, 142, 44); E.cypress(512, 142, 92);
+  const still = gust < 0.03, pines = put => {
+    ruinPine(put, 40, 108, sun, snow, still ? 0 : Math.sin(T * 0.8) * gust * 3);
+    ruinPine(put, 98, 80, sun, snow, still ? 0 : Math.sin(T * 0.8 + 2) * gust * 3);
+  };
+  const hang = R => {
+    for (const [x, y, len, d] of [[142, 39, 66, -1], [169, 41, 55, 1], [277, 45, 36, 1], [296, 48, 68, -1], [392, 77, 44, -1], [533, 52, 66, 1]]) {
+      ruinRunner(R, x, y, len, d, SE, snow, still ? 0 : gust * (7 + 5 * Math.sin(T * 2.4 + x)));
+    }
+  };
+  if (!still) pines(R);
+  landKept(E, 'ruinfront|' + SE + '|' + sun + '|' + still + '|' + snow, 0, 153, R => {
+    if (still) pines(R);
+    roomMasonry(R, W, { sun, gone: 8 });
+    for (const [cx, from] of [[160, 60], [286, 60], [420, 106]]) for (const [a, b, by] of W.blocks) {
+      const sx = cx + sun * 11 - 8, p = Math.max(a, sx), q = Math.min(b, sx + 17);
+      if (q > p && by + W.ch > from) R(p, by, q - p, W.ch, 'rgba(46,36,20,.24)');
+    }
+    if (snow) for (const [a, b, y] of W.tops) {
+      R(a, y - 1, b - a, 3, '#dae4e9'); R(a + 1, y - 2, Math.max(1, b - a - 2), 2, '#f5f9fc');
+    }
+    if (SE !== 3) {
+      const leaves = SE === 2 ? ['#6a5a24', '#8a7a30', '#aa9a40'] : ['#2f5228', '#447432', '#62963e'];
+      landBush(R, 446, 110, 20, 12, leaves, sun, null, 1015);
+      landTree(R, 462, 106, 30, leaves, sun, 0, { trunk: 0.4, wide: 0.5, round: 0.6, bark: '#6a5a48' });
+    }
+    for (let j = 0; j < 2; j++) {
+      const x = 126 - 6 * j, y = 144 + j * 4;
+      R(x, y, 590 - x, 4, '#948269'); R(x, y, 590 - x, 2, snow ? '#eef5f7' : '#dbcfb4');
+      for (let a = 131 + 9 * j; a < 590; a += 21 + a % 7) R(a, y, 1, 4, '#6e5b4a');
+    }
+    ruinPorch(R, snow); ruinSpill(R, snow); ruinVines(R, W, SE, snow);
+    if (still) hang(R);
   });
-  if (!still) green(R);
+  if (!still) hang(R);
   roomTurf(E, 152, 1013, { air: false });
   E.bare(() => {
-    E.shade(126, 152, 464); for (const [cx, h] of [[155, 84], [281, 84], [415, 38]]) landCast(E, cx, 152, 11, h);
-    landBlob(R, 350, 172, 150, 12, '#8f7f5f'); landBlob(R, 348, 171, 138, 10, '#9a8a68');      // where the grass is worn through to the old paving
-    for (let q = 0; q < 9; q++) { const px = 250 + Math.floor(wildHash(q, 1, 1016) * 190), py = 164 + Math.floor(wildHash(q, 2, 1016) * 14), pw = 10 + (q % 3) * 4; R(px, py, pw, 3, '#b5ad98'); R(px, py, pw, 1, stL); R(px, py + 3, pw, 1, 'rgba(0,0,0,.2)'); }
+    landKept(E, 'ruinpath|' + SE, 151, 39, put => ruinPaving(put, SE));
+    E.shade(126, 152, 464);
+    for (const [cx, h] of [[151, 84], [277, 84], [411, 38], [539, 18]]) landCast(E, cx, 152, 18, h);
   });
   landAir(E, 152, { far: 0 });
   E.wet(152); landSnow(E, 152, 38);
   Q.ways();
-  Q.people.push([166, () => { E.bare(() => landCast(E, 96, 166, 30, 10)); roomBlock(R, 96, 166, 30, 10); R(100, 152, 22, 4, '#c9c2ae'); R(100, 152, 22, 1, '#e8e2d2'); R(100, 155, 22, 1, stD); }],      // a block of the cornice
-    [186, () => { E.bare(() => landCast(E, 486, 186, 44, 12)); R(485, 186, 46, 1, 'rgba(0,0,0,.28)'); R(486, 174, 42, 12, '#c9c2ae'); R(486, 174, 42, 2, '#f2ecdc'); R(486, 176, 42, 2, '#ddd6c2'); for (let q = 0; q < 3; q++) R(486, 179 + q * 2, 42, 1, '#b0a892'); R(486, 183, 42, 3, '#958d77');
-      const ex = sun > 0 ? 524 : 486; R(ex, 174, 4, 12, '#ddd6c2'); R(ex + 1, 179, 2, 2, stD); R(500, 174, 1, 12, 'rgba(60,50,36,.3)'); }]);      // and a drum of a column, on its side
+  ruinFalls(E, Q, snow);
 });
 // A hall with its roof fallen in, and a tree growing through the floor.
 roomAdd('room_ruin_0', 'ruin', { doors: [[112, 150, 54], [418, 150, 54], [530, 150, 50]], stand: [420, 176], fire: [180, 174], find: [226, 162] }, (E, Q) => {
