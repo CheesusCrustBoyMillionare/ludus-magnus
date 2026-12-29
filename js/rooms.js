@@ -290,6 +290,23 @@ const ROOM_CRAG_HOLE = ['#14110e', mixHex(ROOM_CRAG[4], '#000000', 0.4), ROOM_CR
 // How wide a hole is at each height, from 0 at its foot to 1 at its top.
 const roomArch = u => Math.sqrt(Math.max(0, 1 - u * u * u));                         // round at the top, straight at the sides
 const roomLow = u => Math.sqrt(Math.max(0, 1 - u * u));                              // a low half round
+// A hole in rock, its foot at x, y, w across and h high; half says how wide it is at each height (0 at its foot, 1
+// at its top). The rock has a thickness: the side of the hole that faces the light is seen a little way in, its
+// brow is dark, the corner the light comes round is bright, and the floor goes in until the dark has it. pal is the
+// rock from its dark to its light, and floor what lies before the hole: in the light, further in, at the edge of the dark.
+// The floor is three shades of stone underground, or a painter for the last of the daylight at the entrance.
+function roomMouth(R, x, y, w, h, half, pal, sun, seed, floor) {
+  const at = k => Math.max(1, Math.round(half(k / h) * w / 2 + (wildHash(k >> 1, 5, seed) - 0.5) * 1.6));
+  for (let k = h - 1; k >= 0; k--) { const g = at(k), yy = y - k - 1, u = k / h, side = Math.max(0, Math.round(g * 0.4 * (1 - u * 0.7)));
+    R(x - g - 1, yy, g * 2 + 2, 1, pal[1]); R(x - g, yy, g * 2, 1, '#090706');
+    if (side > 0) R(sun > 0 ? x + g - side : x - g, yy, side, 1, u < 0.5 ? pal[3] : pal[2]);
+    if (side > 1 && u < 0.36) R(sun > 0 ? x + g - 1 : x - g, yy, 1, 1, pal[4]);
+    R(sun > 0 ? x - g - 2 : x + g + 1, yy, 1, 1, pal[5]); }
+  const gt = at(h - 1), fl = Math.max(3, Math.round(h * 0.3));
+  R(x - gt - 2, y - h - 1, gt * 2 + 4, 1, pal[1]); R(x - gt, y - h - 2, gt * 2, 1, pal[2]);
+  if (typeof floor === 'function') return floor(R, x, y, w, h, at, sun);
+  for (let k = 0; k < fl; k++) { const g = Math.round(at(k) * (1 - 0.55 * k / fl)) - 1; if (g < 1) break; R(x - g, y - k - 1, g * 2, 1, floor[k < 2 ? 0 : k < fl * 0.55 ? 1 : 2]); }
+}
 // How far each side is from the middle, a row at a time up from the sill. The gold on a chosen
 // way follows this very edge. In the two clefts whole flakes have come off the sides.
 function caveProfile(look, w, h, seed) {
@@ -302,7 +319,7 @@ function caveProfile(look, w, h, seed) {
 
 // The outer lip is torn across the grain of the rock. The edge towards the light is picked out,
 // the other turns in, first the thickness of the lip and then another fold further back.
-function roomMouth(R, x, y, w, h, at, P, sun, seed, day) {
+function caveThroat(R, x, y, w, h, at, P, sun, seed, day) {
   const top = y - h, gt = at(h - 1);
   for (let k = h - 1; k >= 0; k--) {
     const g = at(k), yy = y - k - 1, u = k / h;
@@ -544,7 +561,7 @@ function roomCaveWay(E, look, x, y, w, h, D, chosen) {
   const { R, T } = E, day = D.key === 'room_cave_mouth', P = day ? ROOM_CRAG_HOLE : D.key === 'room_cave_1' ? CAVE_POOL_ROCK : ROOM_ROCK, sun = day ? sceneSun : 1;
   const seed = 811 + x, at = caveProfile(look, w, h, seed);
   caveStone(E, [D.key, look, x, y, w, h, sun].join('|'), x, y, put => {
-    roomMouth(put, x, y, w, h, at, P, sun, seed, day);
+    caveThroat(put, x, y, w, h, at, P, sun, seed, day);
     caveBrow(put, look, x, y, w, h, P, sun, seed);
   });
   if (chosen) caveChosen(R, x, y, h, at);

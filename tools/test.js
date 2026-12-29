@@ -21997,7 +21997,7 @@ test('Cave exits: the stone fits on its sheet and the light follows the edge of 
           if (c === '#090706') edge[y - b - 1] = [a, a + sw];
           dots.push(a, b, sw, sh, c);
         };
-        roomMouth(put, x, y, w, h, at, P, sun, seed, !D.indoor);
+        caveThroat(put, x, y, w, h, at, P, sun, seed, !D.indoor);
         caveBrow(put, look, x, y, w, h, P, sun, seed);
         if (sun === 1) faces.add(dots.join());
         assert(edge.length === h);
