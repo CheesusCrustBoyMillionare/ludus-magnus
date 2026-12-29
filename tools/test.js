@@ -22019,6 +22019,48 @@ test('Cave entrance: the last of the light falls on the wall facing the sun and 
   assert(DEN_RAM.every(row => row.length === DEN_RAM[0].length && /^[ .bhlw]+$/.test(row)));
 }));
 
+test('Low gallery: only open ways have recessed throats and sills, under their own marks', () => drawingGame()(function () {
+  const D = ROOMS.room_cave_0, looks = Object.keys(ROOM_WAY_SIZE.cave);
+  for (let n = 0; n <= 3; n++) for (let j = 0; j < looks.length; j++) {
+    const ways = ROOM_SLOTS[n].map((slot, i) => ({ slot, i, look: looks[(i + j) % looks.length] }));
+    const V = { live: true, key: D.key, set: D.set, phase: 'ways', out: n, ways }, doors = denDoors({ V, D }), spots = roomSpots(V);
+    const sills = [], recesses = [], pools = [];
+    const put = (x, y, w, h, c) => {
+      assert(y >= 94 && y + h <= 172 && w > 0 && h > 0, 'all the rock fits on its sheet');
+      if (y === 150 && c === '#2c2424') sills.push([x, x + w]);
+      if (y === 149 && c === '#100f14') recesses.push([x, x + w]);
+    };
+    gallerySill(put, doors);
+    const E = { T: 0, R() {}, bare: f => f(), ctx: () => ({}), water(x, y, w, h) { pools.push(x + 8); } };
+    for (const [x, y, w, h, look] of doors) {
+      galleryRecess(put, x, y, w, h);
+      roomCaveWay(E, look, x, y, w, h, D);
+    }
+    assert(pools.join() === doors.filter(d => d[4] === 'wet').map(d => d[0]).join());
+    assert(sills.length === n && recesses.length === n && spots[n].id === 'leave');
+    doors.forEach(([x, y, w, h], i) => {
+      const { box, mark, at } = spots[i];
+      assert(recesses[i][0] < box[0] && recesses[i][1] > box[2] && sills[i][0] <= x - w / 2 && sills[i][1] >= x + w / 2);
+      assert(at.join() === [x, 156].join() && mark.join() === [x, y - h - 13].join());
+      assert(GALLERY_POSTS.every(([px, width]) => Math.abs(px - x) > w / 2 + width + 16));
+    });
+  }
+}));
+
+test('Low gallery: the roof dips to shoulder height and a bat crosses the light and returns clear of the exits', () => drawingGame()(function () {
+  const first = galleryBatAt(0), roof = Array.from({ length: 590 }, (_, x) => galleryRoof(x));
+  assert(Math.max(...roof) >= 119 && Math.max(...roof) < 130 && first.x === GALLERY_BATS[0] && !first.flying);
+  let last = first, lit = false;
+  for (let i = 1; i <= 240; i++) {
+    const b = galleryBatAt(i / 20);
+    assert(Math.abs(b.x - last.x) <= 4 && Math.abs(b.y - last.y) <= 3);
+    assert(b.x - 10 >= 0 && b.x + 10 < ROOMS.room_cave_0.doors[0][0] - 30 && b.y + 9 < 150);
+    if (b.flying && b.x > 55 && b.x < 70 && b.y > 110) lit = true;
+    last = b;
+  }
+  assert(lit && last.x === first.x && last.y === first.y && !last.flying);
+}));
+
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
 // every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
 // opening it has.
