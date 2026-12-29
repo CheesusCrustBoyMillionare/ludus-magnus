@@ -255,7 +255,7 @@ function roomAdd(key, set, o, paint) {
     const ways = () => {
       if (done) return;
       done = true;
-      const hover = (V.set === 'cave' || V.set === 'camp') && V.live && landIdle() ? landOn().hover : null;
+      const hover = (V.set === 'cave' || V.set === 'camp' || V.set === 'ruin') && V.live && landIdle() ? landOn().hover : null;
       for (const w of V.ways) {
         const [x, y, mh] = D.doors[w.slot], [bw, bh] = roomWaySize(V.set, w.look, mh);
         ROOM_WAY_PAINT[V.set](E, w.look, x, y, bw, bh, D, hover && hover === 'way' + w.i);
@@ -524,7 +524,7 @@ function caveDrip(R, T, x, y, h) {
   }
 }
 
-// The still part of a cave or camp opening fits on a small sheet. Three ways may stand in one room,
+// The still part of each opening fits on a small sheet. Three ways may stand in one room,
 // so keeping these apart leaves room for its wall, floor and furnishings in landKept.
 const roomWaySheets = new Map();
 function roomWaySheet(E, key, x, y, paint) {
@@ -543,17 +543,20 @@ function roomWaySheet(E, key, x, y, paint) {
 
 // The light on a way under the pointer stands just inside the edge, behind the hanging roots.
 // The sign and the corners of the target are those of every other passage.
-function roomWayChosen(R, x, y, h, at) {
-  for (let k = 0; k < h; k++) {
-    const g = at(k), next = k + 1 < h ? at(k + 1) : 0;
-    const prev = k ? at(k - 1) : g, w = Math.max(1, g - next, g - prev);
-    R(x - g, y - k - 1, w, 1, '#efbe66'); R(x + g - w, y - k - 1, w, 1, '#efbe66');
+function roomWayChosen(R, x, y, h, left, right = left) {
+  for (const d of [-1, 1]) {
+    const at = d < 0 ? left : right;
+    for (let k = 0; k < h; k++) {
+      const g = at(k), next = k + 1 < h ? at(k + 1) : 0;
+      const prev = k ? at(k - 1) : g, w = Math.max(1, g - next, g - prev);
+      R(d < 0 ? x - g : x + g - w, y - k - 1, w, 1, '#efbe66');
+    }
   }
   for (let k = 0; k < 5; k++) {
-    const g = Math.max(1, at(k) - k);
-    R(x - g, y - k - 1, g * 2, 1, 'rgba(251,188,86,.23)');
+    const a = Math.max(1, left(k) - k), b = Math.max(1, right(k) - k);
+    R(x - a, y - k - 1, a + b, 1, 'rgba(251,188,86,.23)');
   }
-  R(x - at(0), y - 1, 2 * at(0), 1, '#ffe29d');
+  R(x - left(0), y - 1, left(0) + right(0), 1, '#ffe29d');
 }
 
 const CAVE_POOL_ROCK = ROOM_ROCK.map(c => mixHex(c, '#365d73', 0.37));
@@ -827,83 +830,350 @@ function roomCampWay(E, look, x, y, w, h, D, chosen) {
   if (look === 'cart') E.bare(() => campBanks(R, look, x, y, w >> 1, season, sun, snow));
   if (look === 'thorn' || look === 'gully') campBanks(R, look, x, y, w >> 1, season, sun, snow);
 }
-// A doorway through dressed stone with its foot at x, y: the dark, the thickness of the wall seen on the side that
-// faces the light, the floor going in over a sill, and round it jambs under a lintel or, where it is round, the
-// stones of an arch about their key. st: the stone; sun: which side the light is on.
-function roomDoor(R, x, y, w, h, round, st, sun) {
-  const hw = w >> 1, stL = shade(st, 1.16), stD = shade(st, 0.76), stDD = shade(st, 0.54), dark = '#0c0a09', spring = round ? y - h + hw : y - h, rev = [shade(st, 0.64), shade(st, 0.55), shade(st, 0.46)];
-  const half = yy => (round && yy < spring ? Math.round(Math.sqrt(Math.max(0, hw * hw - (spring - yy - 1) * (spring - yy - 1)))) : hw);
-  for (let yy = y - h; yy < y; yy++) { const g = half(yy), side = Math.min(4, g - 1); if (g < 1) continue;
-    R(x - g, yy, g * 2, 1, dark);
-    if (side > 0) R(sun > 0 ? x + g - side : x - g, yy, side, 1, (y - yy) % 10 === 0 ? stDD : rev[Math.min(2, Math.floor((y - yy) * 3 / h))]); }
-  const fl = Math.max(4, Math.round(h * 0.2)), fls = [0.2, 0.5, 0.82].map(t => mixHex(shade(st, 0.72), dark, t));
-  for (let k = 0; k < fl; k++) { const u = k / fl, g = Math.round((hw - 2) * (1 - u * 0.5)); R(x - g + Math.round(sun * u * 2), y - k - 1, g * 2, 1, fls[Math.min(2, Math.floor(u * 3))]); }
-  for (const sd of [-1, 1]) { const jx = sd < 0 ? x - hw - 6 : x + hw; R(jx, spring, 6, y - spring, st); R(sun > 0 ? jx : jx + 5, spring, 1, y - spring, stL); R(sun > 0 ? jx + 5 : jx, spring, 1, y - spring, stD); for (let yy = y - 11; yy > spring + 3; yy -= 11) R(jx, yy, 6, 1, stD); }
-  if (round) {
-    for (let d = 0; d <= hw + 5; d++) { const o = Math.round(Math.sqrt((hw + 6) * (hw + 6) - d * d)), i = d < hw ? Math.round(Math.sqrt(hw * hw - d * d)) : 0, yy = spring - d - 1;
-      if (i > 0) { R(x - o, yy, o - i, 1, st); R(x + i, yy, o - i, 1, st); R(x - i - 1, yy, 1, 1, stD); R(x + i, yy, 1, 1, stD); } else R(x - o, yy, o * 2, 1, d === hw + 5 ? stL : st);
-      R(sun > 0 ? x - o : x + o - 1, yy, 1, 1, stL); R(sun > 0 ? x + o - 1 : x - o, yy, 1, 1, stD); }
-    for (const a of [20, 42, 64, 116, 138, 160]) { const ca = Math.cos(a * Math.PI / 180), sa = Math.sin(a * Math.PI / 180); for (let r = hw + 1; r < hw + 6; r++) R(Math.round(x + ca * r), Math.round(spring - sa * r) - 1, 1, 1, stD); }
-    R(x - 3, spring - hw - 8, 7, 8, st); R(x - 3, spring - hw - 8, 7, 1, stL); R(sun > 0 ? x - 3 : x + 3, spring - hw - 8, 1, 8, stL); R(sun > 0 ? x + 3 : x - 3, spring - hw - 8, 1, 8, stD); R(x - 2, spring - hw, 5, 1, stDD);      // the key
-    R(x - hw - 8, spring - 2, 8, 3, stL); R(x + hw, spring - 2, 8, 3, stL); R(x - hw - 8, spring, 8, 1, stD); R(x + hw, spring, 8, 1, stD);      // and what it springs from
-  } else { R(x - hw - 9, y - h - 8, w + 18, 8, st); R(x - hw - 9, y - h - 8, w + 18, 1, stL); R(x - hw - 9, y - h - 1, w + 18, 1, stD); R(sun > 0 ? x - hw - 9 : x + hw + 8, y - h - 7, 1, 6, stL); R(sun > 0 ? x + hw + 8 : x - hw - 9, y - h - 8, 1, 8, stD); R(x - hw, y - h, w, 2, '#050404'); }
-  R(x - hw - 7, y - 2, w + 14, 3, stD); R(x - hw - 7, y - 2, w + 14, 1, stL); R(x - 6, y - 2, 12, 1, st);      // the sill, worn in the middle
+// The shape cut through the wall also gives the light of a chosen way its line.
+// A breach has lost whole courses, to different depths on the two sides.
+function ruinEdge(look, w, h, x, side) {
+  const hw = w >> 1;
+  if (look === 'door' || look === 'steps') return () => hw;
+  if (look === 'drain') return k => Math.round(hw * roomLow((k + 0.5) * 2 / h - 1));
+  if (look === 'gap' || look === 'hole') {
+    const rows = [];
+    for (let k = 0; k < h; k += 5) {
+      const u = (k + 2) / h, g = look === 'gap' ? 1 - 0.4 * u * u : roomLow(u);
+      rows.push(Math.round(hw * g) + Math.floor(wildHash(k, side, x + 870) * 7) - 3);
+    }
+    return k => rows[Math.floor(k / 5)] - (k % 5 === 4 && k > 5 ? 1 : 0);
+  }
+  return k => Math.round(hw * roomLow(Math.max(0, k + 0.5 - h + hw) / hw));
 }
-// A breach in a wall, its foot at x, y: broken by whole stones, so that its sides go up in steps; the rubble the
-// wall is filled with shows round it, and the side that faces the light is seen a little way in. half says how wide
-// it is at each height (0 at its foot, 1 at its top).
-function roomBreach(R, x, y, w, h, half, st, sun, seed) {
-  const core = mixHex(st, '#3a2e22', 0.6), coreD = shade(core, 0.7), rev = shade(st, 0.5), pale = shade(st, 0.92);
-  for (let k = 0; k < h; k++) { const band = Math.floor(k / 6), u = Math.min(1, (band * 6 + 3) / h), g = Math.max(2, Math.round(half(u) * (w / 2) * (0.8 + 0.4 * wildHash(band, 1, seed)))), gl = Math.max(2, g + Math.round((wildHash(band, 2, seed) - 0.5) * 5)), gr = Math.max(2, g + Math.round((wildHash(band, 3, seed) - 0.5) * 5)), yy = y - k - 1;
-    R(x - gl - 3, yy, gl + gr + 6, 1, k % 6 === 5 ? coreD : core); R(x - gl, yy, gl + gr, 1, '#0c0a09');
-    R(sun > 0 ? x + gr - Math.min(3, gr) : x - gl, yy, Math.min(3, gl), 1, rev);
-    if (wildHash(k, 4, seed) > 0.66) R(wildHash(k, 5, seed) > 0.5 ? x - gl - 3 : x + gr + 1, yy, 2, 1, pale); }
+
+// A slab of the local stone. The top catches the light even on the shadowed side.
+function ruinSlab(R, x, y, w, h, stone, sun) {
+  const edge = shade(stone, 0.49), high = shade(stone, 1.22);
+  R(x, y, w, h, edge); R(x + 1, y, w - 2, h - 1, stone);
+  R(x + 1, y, w - 2, 1, high); R(sun > 0 ? x : x + w - 1, y + 1, 1, h - 2, shade(stone, 1.08));
+  if (w >= 6) R(x + 2 + (x + y) % (w - 4), y + (h >> 1), 2, 1, shade(stone, 0.83));
 }
-// A way on through old masonry, by its look. (D: the room it is in, whose stone it is cut through.)
-function roomRuinWay(E, look, x, y, w, h, D) {
-  const { R, T } = E, sun = D.indoor ? D.light : sceneSun, st = D.stone, stL = shade(st, 1.16), stD = shade(st, 0.76), dark = '#0c0a09', brick = '#a4583a', brickD = '#84442c', hw = w >> 1;
-  if (look === 'steps') {                          // a stair going down under the wall: its lintel with an arch of brick turned over it, and the vault of it going down into the dark
-    for (let q = -4; q <= 4; q++) { const by = y - h - 12 + Math.round(q * q * 0.3); R(x + q * 5 - 2, by, 4, 6, q % 2 ? brick : brickD); R(x + q * 5 - 2, by, 4, 1, '#c07050'); }
-    R(x - hw - 6, y - h - 5, w + 12, 5, st); R(x - hw - 6, y - h - 5, w + 12, 1, stL); R(x - hw - 6, y - h - 1, w + 12, 1, stD);
-    R(x - hw - 5, y - h, 5, h, st); R(x + hw, y - h, 5, h, st); R(sun > 0 ? x - hw - 5 : x + hw + 4, y - h, 1, h, stL); R(sun > 0 ? x + hw + 4 : x - hw - 5, y - h, 1, h, stD);
-    R(x - hw, y - h, w, h, dark); R(sun > 0 ? x + hw - 3 : x - hw, y - h, 3, h, shade(st, 0.5));
-    for (let q = 1; q < 4; q++) { const s = 1 - q * 0.24, gw = Math.round(hw * s), gh = Math.round((h - 1) * s), c = shade(st, 0.52 - q * 0.1); R(x - gw, y - gh, 2, gh, c); R(x + gw - 2, y - gh, 2, gh, c); R(x - gw, y - gh, gw * 2, 2, c); }      // (each rib of its vault lower than the last)
-    R(x - hw, y - 3, w, 3, shade(st, 0.8)); R(x - hw, y - 3, w, 1, stL); R(x - 7, y - 3, 14, 1, st);      // the top tread, worn
-    return; }
-  if (look === 'drain') {                          // a round drain at the foot of the wall: its ring of stones, its bars rusted through, and what still runs out of it
-    const r = h >> 1, cy = y - r;
-    for (let d = -r - 3; d < r; d++) { const o = Math.round(Math.sqrt(Math.max(0, (r + 3) * (r + 3) - d * d))), i = Math.abs(d) < r ? Math.round(Math.sqrt(r * r - d * d)) : 0, yy = cy + d;
-      R(x - o, yy, o * 2, 1, (d + r + 3) % 5 < 1 ? stD : st); if (i > 0) { R(x - i, yy, i * 2, 1, dark); R(sun > 0 ? x + i - Math.min(3, i) : x - i, yy, Math.min(3, i), 1, shade(st, 0.46)); } R(sun > 0 ? x - o : x + o - 1, yy, 1, 1, stL); }
-    for (const bx of [-5, 1, 6]) R(x + bx, cy - r + 2, 1, bx === 1 ? r : r * 2 - 4, '#3a2a22');      // (one of its bars is gone at the foot)
-    R(x - r - 6, y - 4, 5, 4, '#4f6a34'); R(x + r + 2, y - 3, 6, 3, '#4f6a34'); R(x - r - 4, y - 6, 3, 2, '#5f7f3f');
-    E.bare(() => { for (let k = 0; k < 14; k++) { const cx = x + Math.round(Math.sin(k * 0.55) * 2); R(cx - 3 - (k >> 2), y + 2 + k, 6 + (k >> 1), 1, 'rgba(40,58,40,.5)'); } const g = Math.floor(T * 5) % 14; R(x + Math.round(Math.sin(g * 0.55) * 2) - 1, y + 2 + g, 3, 1, 'rgba(190,214,190,.7)'); });
-    return; }
-  if (look === 'hole') {                           // a hole broken through at the foot of the wall by men after what is inside: their spoil beside it, a pick, and the rope they went in by
-    roomBreach(R, x, y, w, h, roomLow, st, sun, 870 + x);
-    landBlob(R, x + hw + 14, y - 3, 13, 6, '#5a4a36'); landBlob(R, x + hw + 13 - sun, y - 5, 10, 4, '#6b5a44'); R(x + hw + 6, y - 9, 12, 1, '#85725a'); for (let q = 0; q < 5; q++) R(x + hw + 5 + q * 4, y - 4 - (q % 3) * 2, 3, 2, q % 2 ? st : stD);      // spoil, with broken stone in it
-    for (let k = 0; k < 18; k++) R(x - hw - 14 + Math.round(k * 0.3), y - 1 - k, 1, 1, '#6a4a2a'); R(x - hw - 13, y - 20, 9, 2, '#5a5a5a'); R(x - hw - 14, y - 19, 2, 3, '#5a5a5a'); R(x - hw - 5, y - 19, 2, 3, '#5a5a5a');      // a pick
-    for (let k = 0; k < 12; k++) R(x - 6 + k, y - 2 - Math.round(Math.sin(k / 12 * Math.PI) * 2), 1, 1, '#c8b890'); R(x - 8, y - 5, 2, 5, '#6a4a2a');      // the rope, pegged
-    return; }
-  if (look === 'gap') {                            // a gap where the wall has come down, and what fell lying before it
-    roomBreach(R, x, y, w, h, u => 0.62 + 0.38 * (1 - u * u), st, sun, 880 + x);
-    for (let q = 0; q < 7; q++) { const bx = x - hw - 8 + Math.floor(wildHash(q, 3, 881 + x) * (w + 12)), bw = 5 + (q % 3) * 2, bh = 3 + (q % 2), c = q % 4 === 3 ? brick : q % 2 ? st : stD; R(bx, y - bh + 1, bw, bh, c); R(bx, y - bh + 1, bw, 1, shade(c, 1.18)); R(bx, y + 1, bw + 1, 1, 'rgba(0,0,0,.3)'); }
-    return; }
-  // a doorway, an arch, a gallery, a stair: squared jambs or a round head
-  roomDoor(R, x, y, w, h, look !== 'door', st, sun);
-  if (look === 'door') { const lx = sun > 0 ? x - hw : x + hw - 7; R(lx, y - h + 4, 7, h - 6, '#3f2c1c'); R(sun > 0 ? lx + 6 : lx, y - h + 4, 1, h - 6, '#5a4028'); R(lx + 2, y - h + 5, 1, h - 8, '#2e2016'); R(lx + 4, y - h + 6, 1, h - 9, '#2e2016'); R(lx, y - h + 10, 7, 2, '#2a2420'); R(lx, y - 12, 7, 2, '#2a2420'); R(lx + 1, y - 6, 4, 4, dark); }      // (what is left of its door, on its hinges yet)
-  if (look === 'arch') {                           // (half its head is down: the rubble of the wall shows where its stones were, and they lie before it)
-    const spring = y - h + hw, side = -sun, core = mixHex(st, '#3a2e22', 0.6), coreD = shade(core, 0.7);
-    for (let d = Math.round(hw * 0.3); d <= hw + 7; d++) { const o = Math.round(Math.sqrt(Math.max(0, (hw + 6) * (hw + 6) - d * d))) + Math.round(wildHash(d >> 2, 1, 890 + x) * 4), i = d < hw ? Math.round(Math.sqrt(hw * hw - d * d)) : 0, yy = spring - d - 1, a = side > 0 ? Math.max(x + 4, x + i) : x - o, b = side > 0 ? x + o : Math.min(x - 4, x - i);
-      if (b > a) { R(a, yy, b - a, 1, d % 5 === 0 ? coreD : core); if (wildHash(d, 2, 890 + x) > 0.6) R(a + Math.floor(wildHash(d, 3, 890 + x) * Math.max(1, b - a - 2)), yy, 2, 1, stD); } }
-    for (let q = 0; q < 4; q++) { const bx = x + side * (hw - 2 + q * 8) - 4, by = y - (q % 2) * 3; R(bx, by - 5, 8, 5, st); R(bx, by - 5, 8, 1, stL); R(side > 0 ? bx : bx + 7, by - 4, 1, 4, stD); R(bx, by, 9, 1, 'rgba(0,0,0,.3)'); } }
-  if (look === 'gallery') { const ey = y - Math.min(26, h - 14);      // (it goes a long way back: arch after arch, each smaller than the last, and at the end of it a little day)
-    for (let q = 1; q < 5; q++) { const s = 1 - q * 0.19, gw = Math.round(hw * s), top = Math.round(ey - (ey - (y - h)) * s), bot = Math.round(ey + (y - ey) * s), c = shade(st, 0.5 - q * 0.08), cl = shade(st, 0.64 - q * 0.09);
-      for (let yy = top; yy < bot; yy++) { const d = top + gw - yy, g = d > 0 ? Math.round(Math.sqrt(Math.max(0, gw * gw - d * d))) : gw; if (g < 1) continue; if (d >= gw - 2) { R(x - g, yy, g * 2, 1, c); continue; } R(x - g, yy, 2, 1, c); R(x + g - 2, yy, 2, 1, sun > 0 ? cl : c); }
-      R(x - gw, bot - 1, gw * 2, 1, shade(st, 0.4 - q * 0.05)); }
-    R(x - 3, ey - 4, 6, 8, '#46565a'); R(x - 2, ey - 3, 4, 6, '#8a9a9c'); R(x - 2, ey - 4, 4, 1, '#46565a'); }
-  if (look === 'stair') {                          // (a stair going up, its treads worn and one of them gone, and what fell from it at its foot)
-    for (let q = 0; q < 7; q++) { const g = hw - 3 - q * 2, yy = y - 4 - q * 5; if (g < 3) break; if (q === 3) { R(x - g, yy, Math.round(g * 0.7), 2, shade(st, 0.6)); continue; } R(x - g, yy, g * 2, 2, shade(st, 0.84 - q * 0.08)); R(x - g, yy + 2, g * 2, 3, shade(st, 0.5 - q * 0.05)); }
-    const bx = x - sun * (hw + 17); R(bx - 6, y - 6, 13, 7, st); R(bx - 6, y - 6, 13, 1, stL); R(sun > 0 ? bx + 5 : bx - 6, y - 5, 2, 6, stD); R(bx - 2, y - 10, 9, 4, stD); R(bx - 2, y - 10, 9, 1, st); R(bx - 7, y + 1, 15, 1, 'rgba(0,0,0,.3)'); }
+
+// The depth of the wall shows in the cut. In a ragged opening the broken core of brick and old mortar shows too.
+function ruinReveal(R, x, y, h, left, right, broken, st, sun) {
+  const dark = '#100e10', cut = [0.61, 0.5, 0.39, 0.29].map(f => shade(st, f)), mud = shade(st, 0.57);
+  for (let k = 0; k < h; k++) {
+    const a = x - left(k), b = x + right(k), row = y - k - 1;
+    R(a, row, b - a, 1, dark);
+    R(sun > 0 ? b - 4 : a, row, 4, 1, k % 8 === 0 ? '#2a2221' : cut[Math.floor(k * 4 / h)]);
+    R(sun > 0 ? a : b - 1, row, 1, 1, '#070609');
+    if (!broken) continue;
+    for (const d of [-1, 1]) {
+      const n = 4 + Math.floor(wildHash(k >> 1, d, x) * 4), p = d < 0 ? a - n : b;
+      R(p, row, n, 1, k % 5 === 4 ? '#514033' : mud);
+      if (k % 5 === 3) R(p + 1, row, n - 1, 2, k % 3 ? st : '#ad5835');
+      if (k % 5 === 2) R(p, row, n, 1, shade(mud, 1.25));
+      if (k % 5 === 0) R(p + 1, row, 3, 1, shade(st, 1.18));
+    }
+  }
+}
+
+// The paving leads the eye to the next room. The light falls off between the slabs.
+function ruinFlags(R, x, y, hw, deep, st, sun) {
+  for (let k = 0; k < deep; k++) {
+    const u = k / deep, g = Math.round((hw - 3) * (1 - u * 0.74)), a = x + Math.round(sun * u * 2);
+    const col = shade(st, 0.69 - u * 0.52), line = k === 4 || k === 8 || k === 11 || k === 13;
+    R(a - g, y - k - 1, g * 2, 1, line ? shade(col, 0.43) : col);
+    R(a - (g >> 1), y - k - 1, 1, 1, '#342822'); R(a + (g >> 1), y - k - 1, 1, 1, '#342822');
+  }
+}
+
+// A ring of wedge stones over the jambs. Where the arch has fallen away, the brick behind it is bare.
+function ruinBow(R, x, spring, hw, st, sun, broken) {
+  const light = shade(st, 1.22), dark = shade(st, 0.46), mortar = shade(st, 0.64);
+  for (const d of [-1, 1]) {
+    const sunlit = d === -sun, c = sunlit ? light : st;
+    for (let k = 0; k < hw + 7; k++) {
+      const inner = k < hw ? Math.round(hw * roomLow((k + 0.5) / hw)) : 0;
+      const outer = Math.round((hw + 7) * roomLow((k + 0.5) / (hw + 7))), b = spring - k - 1;
+      const start = d < 0 ? x - outer : x + inner, n = outer - inner;
+      if (broken && sunlit && k > 6) {
+        const chip = Math.floor(wildHash(k >> 2, d, x) * 4);
+        const a = start - (d < 0 ? chip : 0);
+        R(a, b, n + chip, 1, k % 4 ? '#624333' : dark);
+        R(a + 1, b, n - 1, 1, k % 4 === 3 ? '#ce8861' : k % 4 ? '#a45b3b' : mortar);
+        if (k % 4 === 1) R(a + chip, b, 3, 1, st);
+        continue;
+      }
+      R(start, b, n, 1, k > hw + 4 ? light : k < 3 ? mortar : st);
+      R(d < 0 ? start : start + n - 2, b, 2, 1, c);
+      R(d < 0 ? x - inner - 2 : x + inner, b, 2, 1, k < hw ? mortar : dark);
+    }
+    for (let i = 1; i <= 5; i++) {
+      if (broken && sunlit) break;
+      const t = i * Math.PI / 11;
+      for (let r = hw + 1; r < hw + 7; r++) {
+        const a = Math.round(x + d * Math.cos(t) * r), b = Math.round(spring - Math.sin(t) * r);
+        R(a, b - 1, 1, 2, dark); R(a + d, b - 1, 1, 1, light);
+      }
+    }
+    ruinSlab(R, d < 0 ? x - hw - 10 : x + hw, spring - 2, 10, 4, st, sun);
+  }
+  // The key is wider at its head. A little ochre remains in the cut.
+  const top = spring - hw;
+  for (let k = 0; k < 9; k++) {
+    const g = 3 + (k >> 2);
+    R(x - g, top - k, 2 * g, 1, dark);
+    R(x - g + 1, top - k, 2 * g - 2, 1, k === 8 ? light : st);
+  }
+  R(x - 2, top - 5, 4, 2, '#8c4026'); R(x - 1, top - 6, 2, 4, '#ae572c'); R(x - 1, top - 5, 2, 1, '#efbf65');
+}
+
+function ruinFrame(R, x, y, w, h, look, st, sun) {
+  const hw = w >> 1, top = y - h + (look === 'door' || look === 'steps' ? 0 : hw);
+  for (const d of [-1, 1]) {
+    const a = d < 0 ? x - hw - 7 : x + hw;
+    for (let b = y; b > top; b -= 9) {
+      const height = Math.min(b - top, 9);
+      if (height < 3) R(a, top, 7, height, st);
+      else ruinSlab(R, a, b - height, 7, height, (y - b) % 2 ? shade(st, 0.92) : st, sun);
+    }
+    ruinSlab(R, a - 1, y - 7, 9, 5, st, sun);
+    R(a + (d < 0 ? 6 : 0), top, 1, y - top, shade(st, 0.6));
+  }
+  if (look === 'door') {
+    ruinSlab(R, x - hw - 9, top - 7, w + 18, 7, st, sun);
+    R(x - hw - 10, top - 8, w + 20, 2, shade(st, 1.24));
+    R(x - hw - 5, top - 5, w + 10, 2, '#8c472f');
+    for (let i = -2; i <= 2; i++) R(x + i * 6 - 1, top - 5, 2, 2, '#e3ad56');
+  }
+  ruinSlab(R, x - hw - 8, y - 3, w + 16, 3, st, sun);
+  R(x - 6, y - 3, 12, 1, shade(st, 0.88));
+}
+
+// Coloured borders on the floor run through arch after arch to a little court in the distance.
+function ruinGallery(R, x, y, hw, h, st, sun) {
+  const end = y - 21;
+  R(x - 4, end - 6, 8, 8, '#84b3b5'); R(x - 4, end - 2, 8, 4, '#eed291'); R(x + 1, end - 5, 2, 5, '#476347');
+  for (let q = 0; q < 4; q++) {
+    const g = [6, 9, 13, 18][q], b = end + [3, 6, 10, 16][q], top = end - Math.round((h - 21) * g / hw);
+    const col = shade(st, 0.33 + q * 0.09), lip = shade(col, 1.38);
+    for (let k = 0; k < g; k++) {
+      const span = Math.round(g * roomLow(k / g));
+      R(x - span, top + g - k, 2, 1, col); R(x + span - 2, top + g - k, 2, 1, lip);
+    }
+    R(x - Math.ceil(g / 3), top, Math.ceil(g / 3) * 2, 2, col);
+    for (const d of [-1, 1]) {
+      const a = x + d * g - (d > 0 ? 2 : 0);
+      R(a, top + g, 2, b - top - g, d === sun ? lip : col);
+      R(a - 1, top + g, 4, 1, lip); R(a - 1, b - 1, 4, 2, col);
+    }
+  }
+  for (let k = 0; k < 19; k++) {
+    const g = Math.round(3 + k * 0.69), b = end + k + 1;
+    R(x - g, b, g * 2, 1, k % 4 ? '#51453b' : '#282529');
+    for (const d of [-1, 1]) R(x + d * Math.round(g * 0.69) - 1, b, 2, 1, k % 4 ? '#397172' : '#d29846');
+    if (k % 4 === 2) R(x - 1, b, 2, 1, '#b89562');
+  }
+}
+
+// One flight climbs into daylight. The fourth tread has sheared off and lies at the foot of the wall.
+function ruinFlight(R, x, y, hw, st, sun) {
+  for (let k = 0; k < 12; k++) {
+    const g = Math.round(7 * roomLow(Math.max(0, k - 5) / 7));
+    R(x - g - 1, y - 30 - k, 2 * g + 2, 1, '#634b31');
+    R(x - g + 1, y - 30 - k, 2 * g - 2, 1, k < 4 ? '#d5924b' : '#c2b78b');
+  }
+  R(x - 5, y - 33, 10, 2, '#ffe5a8');
+  for (let q = 0; q < 6; q++) {
+    const a = x + sun * (3 + q), b = y - 39 + (q * 5) % 7;
+    R(a, b, 2, 3, '#485131'); R(a - 1, b, 2, 1, '#909042');
+  }
+  for (let i = 0; i < 7; i++) {
+    const g = hw - 4 - i * 2, b = y - 7 - i * 4, c = shade(st, 0.89 - i * 0.075);
+    const a = x - g, w = i === 3 ? g - 3 : 2 * g;
+    R(a, b, w, 4, shade(c, 0.51)); R(a, b, w, 2, c);
+    R(a, b, w, 1, shade(c, 1.25)); R(a + 3 + i % 3, b, 2, 1, shade(c, 0.81));
+    if (i === 3) {
+      R(x - 4, b + 2, 3, 2, '#473d35'); R(x + g - 3, b + 1, 3, 3, '#6c5948');
+    } else R(x + (i % 2 ? -2 : 3), b, 1, 4, shade(c, 0.32));
+  }
+  const a = x - sun * (hw + 12);
+  ruinSlab(R, a - 6, y - 5, 13, 5, st, sun);
+  ruinSlab(R, a - 3, y - 9, 9, 4, shade(st, 0.88), sun);
+}
+
+// The cellar lies lower with each rib of its vault. Only the first few treads take any light.
+function ruinCellar(R, x, y, w, h, st, sun) {
+  const top = y - h;
+  R(x - 27, top - 3, 54, 3, shade(st, 0.61)); R(x - 27, top - 3, 54, 1, shade(st, 1.2));
+  for (let i = -5; i <= 5; i++) {
+    const b = top - 9 + Math.round(i * i * 0.22), a = x + i * 5 - 2;
+    R(a, b, 5, 6, '#583427'); R(a, b, 4, 5, i % 2 ? '#ae5130' : '#903e26');
+    R(a, b, 4, 1, '#e69a60'); R(a, b + 1, 1, 3, '#c4774a');
+  }
+  R(x - 2, top - 8, 5, 6, '#bf9466'); R(x - 1, top - 7, 3, 3, '#6e3925');
+  for (let q = 1; q <= 3; q++) {
+    const g = 20 - 4 * q, b = y - h + q * 3, c = shade(st, 0.54 - q * 0.11);
+    for (const d of [-1, 1]) {
+      const a = x + d * g - (d > 0 ? 2 : 0);
+      R(a, b + 2, 2, y - b - 2, c);
+      R(a - d * 2, b, 2, 3, shade(c, 1.3));
+    }
+    R(x - g + 4, b, 2 * g - 8, 1, c);
+  }
+  for (let q = 0; q < 4; q++) {
+    const g = (w >> 1) - 4 - q * 3, b = y - 4 - q * 2;
+    R(x - g, b - 1, 2 * g, 2, shade(st, 0.44 - q * 0.11));
+    R(x - g, b, 2 * g, 1, shade(st, 0.91 - q * 0.2));
+    R(x + sun * (g - 3), b, 2, 1, shade(st, 0.55 - q * 0.11));
+    R(x - (g >> 1), b, 1, 1, '#453329');
+  }
+}
+
+// What remains of the door hangs on iron straps. One plank has split below the ring.
+function ruinLeaf(R, x, y, w, h, sun) {
+  const a = sun > 0 ? x - (w >> 1) : x + (w >> 1) - 10, top = y - h + 2;
+  for (let i = 0; i < 3; i++) {
+    const p = a + 3 * i, len = h - (i === 1 ? 13 : 6 + i);
+    R(p, top, 3, len, '#452819'); R(p, top, 2, len, i === 2 ? '#713c21' : '#89502d');
+    R(p, top, 1, len - 1, '#af7041'); R(p + 1, top + i * 3 + 9, 1, 7, '#58311d');
+  }
+  for (const b of [top + 4, y - 16]) {
+    R(a - 1, b, 11, 4, '#211e1b'); R(a - 1, b, 11, 1, '#756958');
+    for (let i = 0; i < 3; i++) R(a + 1 + 3 * i, b + 1, 1, 1, '#c59458');
+  }
+  const p = a + (sun > 0 ? 6 : 2);
+  R(p - 2, top + 14, 5, 6, '#422412'); R(p - 1, top + 15, 3, 4, '#e8ae51'); R(p, top + 16, 1, 2, '#332018');
+}
+
+// Beyond the gap a fallen wall lets in a blade of daylight. A column and its capital stand on the far side.
+function ruinBeyond(R, x, y, st, sun, indoor) {
+  R(x - 8, y - 26, 16, 19, indoor ? '#383942' : '#8cacaf');
+  R(x - 8, y - 14, 16, 6, indoor ? '#675547' : '#a69a60');
+  for (const d of [-1, 1]) {
+    const a = x + d * 6;
+    R(a - 2, y - 23, 4, 15, '#605445'); R(a - sun, y - 23, 2, 15, st);
+    R(a - 3, y - 24, 6, 2, '#ead6ac'); R(a - 3, y - 10, 6, 2, '#846b4e');
+  }
+  R(x - 9, y - 27, 18, 3, shade(st, 0.66));
+  R(x - 7, y - 26, 14, 1, shade(st, 1.08));
+  for (let k = 0; k < 8; k++) R(x - 4 - k, y - 9 + k, k + 6, 1, shade(st, 0.64 + k * 0.035));
+}
+
+// The robbers left a pick, a pile of spoil and a line tied to a peg.
+function ruinSpoil(R, x, y, st, sun) {
+  const a = x + 27;
+  landBlob(R, a, y - 4, 13, 4, '#503321'); landBlob(R, a - sun, y - 7, 9, 5, '#825837');
+  for (let k = 0; k < 6; k++) {
+    const p = a - 8 + k * 3, b = y - 3 - Math.round(Math.sin(k * 0.6) * 6);
+    R(p, b, 4, 3, '#503d2b'); R(p, b, 3, 2, k % 2 ? st : '#c48749'); R(p, b, 2, 1, '#e3bc8a');
+  }
+  for (let k = 0; k < 19; k++) {
+    const p = x - 30 + Math.round(k * 0.35);
+    R(p, y - 1 - k, 3, 1, '#472b19'); R(p + 1, y - 1 - k, 1, 1, '#c1803d');
+  }
+  for (let k = -6; k <= 6; k++) {
+    const b = y - 18 + Math.round(k * k * 0.08) + Math.floor(k * 0.3);
+    R(x - 23 + k, b, 1, 3, '#333032'); R(x - 23 + k, b, 1, 1, '#a9a295');
+  }
+  R(x - 11, y - 8, 3, 8, '#562f16'); R(x - 11, y - 8, 3, 1, '#daac6b');
+  for (let k = 0; k < 17; k++) {
+    const b = y - 5 + Math.round(Math.sin(k * 0.26) * 2) - (k > 12 ? k - 12 : 0);
+    R(x - 12 + k, b, 1, 2, '#83582d'); R(x - 12 + k, b, 1, 1, k % 3 ? '#ffe09a' : '#cd914c');
+  }
+}
+
+// A ring of old stone set low in the wall. Rust has eaten through the bars in the middle.
+function ruinGrille(R, x, y, w, h, edge, st, sun) {
+  const hw = w >> 1, center = y - h / 2;
+  for (let k = 0; k < h + 5; k++) {
+    const inner = k < h ? edge(k) : 0, outer = Math.round((hw + 6) * roomLow((k + 0.5 - h / 2) / (h / 2 + 5)));
+    const b = y - k - 1;
+    for (const d of [-1, 1]) {
+      const a = d < 0 ? x - outer : x + inner;
+      R(a, b, outer - inner, 1, shade(st, 0.87 + d * sun * 0.1));
+      R(d < 0 ? a : x + outer - 1, b, 1, 1, shade(st, 1.18));
+      R(d < 0 ? x - inner - 1 : a, b, 1, 1, shade(st, 0.43));
+    }
+  }
+  for (let q = -5; q <= 5; q++) {
+    const angle = q * Math.PI / 8;
+    for (let k = 1; k < 6; k++) {
+      const a = x + Math.round(Math.sin(angle) * (hw + k)), b = center - Math.round(Math.cos(angle) * (h / 2 + k));
+      R(a, b, 1, 2, '#584d40'); R(a + 1, b, 1, 1, shade(st, 1.17));
+    }
+  }
+  for (const d of [-1, 1]) {
+    const a = x + d * 8 - 1;
+    R(a, center - 7, 2, 15, '#492619'); R(a, center - 7, 1, 14, '#9d5631');
+    R(a - d * 5, center - 10, 2, d < 0 ? 5 : 8, '#893a1b');
+    R(a - d * 5 - 1, center - 9, 1, 3, '#d68141');
+    R(a - d * 5, center + 7, 2, 3, '#6b3522');
+    for (let i = 0; i < 7; i++) {
+      const p = x + d * (10 + i * 2), b = y - 2 - Math.floor(wildHash(i, d, 893) * 4);
+      R(p - 1, b, 4, y - b, '#364320'); R(p, b - 2, 2, 3, '#617334'); R(p, b - 2, 1, 1, '#aabd50');
+    }
+  }
+  R(x - 10, center - 6, 20, 2, '#67321d'); R(x - 10, center - 6, 20, 1, '#be6a34');
+  for (let i = -8; i <= 8; i += 4) R(x + i, center - 6, 1, 1, '#e99855');
+}
+
+// A trickle spills over the sill. Only the pool between the flags takes a reflection.
+function ruinRun(E, x, y) {
+  const { R, T } = E;
+  E.bare(() => {
+    for (let k = -3; k < 16; k++) {
+      const a = x + Math.round(Math.sin(k * 0.38) * 2), b = y + k;
+      const g = k < 7 ? 3 + Math.floor((k + 3) / 4) : 3 + Math.round(8 * roomLow((k - 11) / 5));
+      R(a - g - 2, b, 2 * g + 4, 1, 'rgba(32,35,25,.58)');
+      R(a - g, b, 2 * g, 1, k < 3 ? '#426d73' : '#3e6360');
+      R(a - g + 2, b, g, 1, k < 5 ? '#79aaa3' : '#578484');
+    }
+    E.water(x - 7, y + 7, 13, 9, { round: true, k: 0.25 });
+    for (let i = 0; i < 4; i++) {
+      const k = Math.floor(T * 7 + i * 4) % 16;
+      R(x + Math.round(Math.sin(k * 0.38) * 2) - 3 + i % 2 * 3, y + k, 2 + i % 2, 1, i % 2 ? '#caecdf' : '#92c7c9');
+    }
+    for (const d of [-1, 1]) {
+      R(x + d * 8 - 2, y + 11, 5, 2, '#353831'); R(x + d * 8 - 1, y + 10, 4, 1, '#a79a76');
+    }
+  });
+}
+
+function roomRuinWay(E, look, x, y, w, h, D, chosen) {
+  const { R } = E, sun = D.indoor ? D.light : sceneSun, st = D.stone, hw = w >> 1;
+  const broken = look === 'gap' || look === 'hole', round = look === 'gallery' || look === 'stair' || look === 'arch';
+  const left = ruinEdge(look, w, h, x, -1), right = broken ? ruinEdge(look, w, h, x, 1) : left;
+  roomWaySheet(E, [D.key, look, x, y, w, h, sun].join('|'), x, y, put => {
+    ruinReveal(put, x, y, h, left, right, broken, st, sun);
+    if (look === 'drain') return ruinGrille(put, x, y, w, h, left, st, sun);
+    if (look === 'gallery') ruinGallery(put, x, y, hw, h, st, sun);
+    else if (look === 'steps') ruinCellar(put, x, y, w, h, st, sun);
+    else if (look === 'stair') ruinFlight(put, x, y, hw, st, sun);
+    else {
+      ruinFlags(put, x, y, hw, look === 'hole' ? 6 : 14, st, sun);
+      if (look === 'hole') ruinSpoil(put, x, y, st, sun);
+      if (look === 'door') ruinLeaf(put, x, y, w, h, sun);
+      if (look === 'gap') ruinBeyond(put, x, y, st, sun, D.indoor);
+    }
+    if (!broken) ruinFrame(put, x, y, w, h, look, st, sun);
+    if (round) ruinBow(put, x, y - h + hw, hw, st, sun, look === 'arch');
+    if (look === 'arch') {
+      // Slabs just inside the opening have fallen in at an angle.
+      for (let i = 0; i < 12; i++) {
+        const a = x - sun * (4 + i), b = y - 5 - Math.floor(i * 0.68);
+        put(a, b, 1, y - b - 2, '#483730'); put(a, b, 1, 3, shade(st, 0.72)); put(a, b, 1, 1, st);
+      }
+      ruinSlab(put, x - sun * 10 - 4, y - 6, 8, 4, st, sun);
+    }
+    if (look === 'arch' || look === 'gap') {
+      // The heap lies to the side that gave way, with just a few chips over the path.
+      for (let i = 0; i < 5; i++) {
+        const a = x - sun * (hw + i * 4 - 7) - 4;
+        ruinSlab(put, a, y - 4 - i % 2 * 4, 8, 4, i === 1 ? '#ae5c38' : i % 2 ? st : shade(st, 0.81), sun);
+      }
+      for (let i = 0; i < 7; i++) put(x - 12 + i * 4, y - 2 - i % 3, 3, 2, i % 2 ? st : '#6e5140');
+    }
+  });
+  if (look === 'drain') ruinRun(E, x, y);
+  if (chosen) roomWayChosen(R, x, y, h, left, right);
 }
 const ROOM_WAY_PAINT = { cave: roomCaveWay, camp: roomCampWay, ruin: roomRuinWay, tomb: roomTombWay };
 
