@@ -449,7 +449,8 @@ function roomThings(E, V, D, people) {
   const { R, T } = E, [fx, fy] = D.stand;
   V.foes.slice(0, 8).forEach((what, i) => { const x = fx + ROOM_FOE_AT[i][0], y = fy + ROOM_FOE_AT[i][1], lead = i === 0 && V.node === 'heart', bob = Math.sin(T * 2.2 + i * 1.9) > 0.6 ? 1 : 0;
     people.push([y, () => {
-      if (what === 'wolf' || what === 'boar' || what === 'bear' || what === 'lion') E.animal(what, x, y, -1, { seed: i + 1, big: lead, low: what === 'wolf' && !lead && bob > 0 ? 6 : 0 });
+      if (V.key === 'room_tomb_2' && (what === 'man' || what === 'lion')) tombDoorGuard(E, x, y, i, what);
+      else if (what === 'wolf' || what === 'boar' || what === 'bear' || what === 'lion') E.animal(what, x, y, -1, { seed: i + 1, big: lead, low: what === 'wolf' && !lead && bob > 0 ? 6 : 0 });
       else { const set = V.set, look = what === 'chief' ? { tunic: set === 'tomb' ? '#3a5a7a' : '#7a2a20', item: 'sword', hair: '#1c1310' } : ROOM_MEN[set][i % ROOM_MEN[set].length]; E.P(x, y, -1, Object.assign({ skin: TOWN_SKINS[i % 4], hair: i % 2 ? '#2a1c14' : '#5a3a22', on: what === 'chief' && ((P, A) => { P(-3, -28, 6, 2, '#c9a21e'); A(-3, -27, 6, 1, '#a07f14'); P(-5, -20, 2, 9, '#5a2018'); }) }, look)); }
     }]); });
   if (V.live && V.node === 'rest') people.push([D.fire[1], () => landCampfire(E, D.fire[0], D.fire[1])]);
@@ -5681,41 +5682,222 @@ roomAdd('room_tomb_1', 'tomb', { doors: [[96, 147, 34], [300, 147, 34], [504, 14
     }
   });
 });
-// The door of the mound: two stones and a lintel, the slit over it, and the slab that stops it, in the wall of
-// pale stones that holds the turf up either side; before it the long stone carved from end to end, the stake and
-// the chain of what is kept there, the spears of its watch, and the pole they hang their dead beasts' heads on.
+// At the door the pale wall runs into the hill. The old turf hangs over its courses.
+function tombDoorHill(E, R, sun, shut) {
+  const { season, snow } = E, top = x => Math.round(62 + ((x - 296) / 262) ** 2 * 36 + Math.sin(x / 16) * 3);
+  roomDowns(E, R, 120, 1120);
+  const turf = roomDome(E, R, 296, -26, 147, 376, 1121);
+  for (let i = 0; i < 295; i++) {
+    const y = 3 + Math.floor(wildHash(i, 4, 1122) * 97), g = Math.round(370 * Math.sqrt(1 - ((147 - y) / 173) ** 2));
+    const x = 296 + Math.round((wildHash(i, 6, 1122) * 2 - 1) * Math.min(g, 276));
+    for (let j = 0; j < 5; j++) R(x + Math.floor(wildHash(i, j, 1123) * 21) - 10, y + j % 3, 3 + j, 1, turf[j % 2 ? 3 : 1]);
+  }
+  for (const [x, y, w] of [[54, 83, 22], [92, 59, 29], [134, 65, 24], [163, 33, 16], [201, 45, 23], [238, 24, 14],
+    [327, 19, 12], [379, 49, 24], [414, 31, 27], [449, 44, 13], [510, 55, 22], [539, 70, 20]]) {
+    landBlob(R, x + sun * 6, y, w + 4, 5, turf[3]); barrowHeath(R, x, y, w, season, snow);
+  }
+  const root = landWhite(E, '#48452a'), moss = landWhite(E, '#797934'), straw = landWhite(E, '#bfad66');
+  for (let x = 30; x < 562; x++) {
+    const y = top(x);
+    R(x, y - 4, 1, 151 - y, '#534d3e'); R(x, y - 6, 1, 4, root);
+  }
+  roomPaleWall(R, 30, 562, 56, 147, 5, 1123, turf, top);
+  for (let x = 30; x < 562; x += 2) {
+    const y = top(x), h = Math.round(wildHash(x, 6, 1123) ** 3 * 17);
+    R(x, y, 2, 147 - y, 'rgba(77,53,32,.17)');
+    R(x, y - 1, 2, 10 + h, 'rgba(32,31,18,.26)');
+    R(x, y - 5, 2, 7 + h, root); R(x, y - 7, 2, 7 + h, moss); R(x, y - 7, 1, 3, straw);
+    if (h > 6) { R(x - 2, y + h - 4, 4, 3, moss); R(x, y + h, 1, 4, root); }
+    if (x % 6 === 0) R(x + 1, y - 10, 1, 5, straw);
+  }
+  for (const [x, y, w] of [[25, 140, 21], [76, 125, 16], [174, 138, 18], [389, 135, 11], [514, 127, 20], [561, 138, 26]])
+    barrowHeath(R, x, y, w, season, snow);
+  roomKerb(R, 22, 568, 148, 22, 13, 1124, sun, [226, 366]);
+  for (const [x, y] of [[60, 141], [150, 140], [420, 141], [506, 140]]) barrowRing(R, x, y, 5, '#d9cfa9', '#544c42');
+  tombDoorStones(E, R, sun, shut);
+}
+// The same running horses as on the approach, and a little daylight through the slit above the lintel.
+function tombDoorStones(E, R, sun, shut) {
+  const rim = landWhite(E, '#e5d6b2'), cut = '#42392f', bronze = '#d1a35d';
+  R(245 + 9 * sun, 57, 102, 90, 'rgba(26,22,19,.42)'); R(238 + sun * 6, 49, 116, 23, 'rgba(26,22,19,.46)');
+  R(268, 28, 56, 20, '#484035'); R(273, 30, 46, 14, '#766e61');
+  roomTombDoor(R, 296, 147, 1.8, sun);
+  R(278, 24, 40, 1, rim); R(285, 31, 24, 2, cut); R(285, 37, 25, 1, bronze);
+  R(244, 41, 105, 2, rim); R(243, 57, 106, 2, cut); R(253, 60, 86, 6, 'rgba(26,19,16,.46)');
+  for (const d of [-1, 1]) {
+    const x = 296 + 34 * d;
+    for (let j = 0; j < 3; j++) {
+      const a = 291 + d * (17 + 13 * j);
+      barrowHorse(R, a, 47, -d, rim); barrowHorse(R, a, 46, -d, cut);
+    }
+    R(x - 6, 70, 13, 63, '#736b59'); R(x - 5, 70, 11, 63, '#99917c');
+    R(x - 6, 70, 1, 63, cut); R(x + 6, 70, 1, 63, rim);
+    for (const y of [77, 89, 123]) barrowRing(R, x, y, 4, rim, cut);
+    for (let j = 0; j < 6; j++) {
+      const a = x + d * (6 + j * 2);
+      R(a, 40, 2, 1 + Math.round(wildHash(a, 1, 1120) * 4), '#757339'); R(a, 40, 2, 1, rim);
+    }
+  }
+  landBlob(R, 296, 50, 10, 9, cut); landBlob(R, 296, 49, 9, 8, '#a07541');
+  barrowRing(R, 296, 49, 6, '#f2cc73', '#653c22'); barrowRing(R, 296, 49, 4, '#6b4529', '#fadc91');
+  R(294, 47, 5, 5, '#daa64a'); R(294, 47, 4, 2, '#ffe59b');
+  // The crossbar lifts clear of both iron shoes when the slab is drawn aside.
+  if (shut) {
+    R(255, 102, 86, 16, 'rgba(25,17,11,.5)'); R(253, 97, 86, 15, '#301d15');
+    R(254, 98, 84, 11, '#84492b'); R(254, 98, 84, 2, '#ce894d'); R(254, 108, 84, 2, '#57331c');
+    for (let j = 0; j < 32; j++) R(256 + Math.floor(wildHash(j, 2, 1126) * 72), 100 + j % 8, 3 + j % 8, 1, j % 2 ? '#a35e33' : '#67391f');
+    for (const x of [273, 317]) {
+      R(x, 97, 5, 15, '#322b26'); R(x + 1, 98, 3, 12, '#605851'); R(x + 1, 100, 2, 2, rim); R(x + 1, 106, 2, 2, bronze);
+    }
+    R(291, 93, 11, 22, '#382b1a'); R(292, 94, 9, 19, '#a77234');
+    R(293, 95, 7, 16, '#68462b'); R(295, 96, 3, 2, '#ffd77c');
+    barrowRing(R, 296, 105, 5, '#f5bd63', '#2b211d');
+    R(295, 103, 3, 3, '#211711'); R(296, 106, 1, 2, '#211711');
+  }
+  for (const x of [256, 326]) {
+    R(x, 95, 10, 19, '#25211c'); R(x + 1, 96, 8, 16, '#706257'); R(x + 1, 96, 2, 15, '#a89677');
+    if (!shut) R(x, 99, 10, 9, '#302721');
+    R(x + 4, 97, 2, 2, bronze); R(x + 4, 109, 2, 2, bronze);
+  }
+}
+// The grandsons who bar the way are the men of the fight. The first has a spear, the second a drawn sword.
+function tombDoorGuard(E, x, y, i, what) {
+  if (what === 'lion') {
+    E.animal(what, x, y, -1, { seed: i + 1, on: (P, A) => {
+      for (let j = 0; j < 13; j++) {
+        const a = 8 + Math.floor(j / 2);
+        P(a, -25 + j, 4, 1, '#382115'); A(a + 1, -25 + j, 2, 1, j % 4 === 0 ? '#ffce6a' : '#995629');
+      }
+      P(15, -15, 4, 4, '#513322'); A(15, -15, 3, 1, '#d9a954'); A(16, -14, 2, 2, '#c6ab74');
+    } });
+    return;
+  }
+  const first = i === 0, kit = soldierKit({ steel: '#90826d', knob: '#deac52', slung: first ? null : '#7c3227' });
+  E.P(x, y, -1, { ...ROOM_MEN.tomb[i % ROOM_MEN.tomb.length], skin: TOWN_SKINS[i % 4], hair: first ? '#5a3a22' : '#2a1c14',
+    cloak: first ? '#963c29' : '#4b3130', on: (P, A) => {
+      kit(P, A);
+      if (!first) return;
+      P(5, -45, 1, 9, '#7d5434'); P(4, -48, 3, 6, '#838e94'); P(5, -50, 1, 3, '#dee6d8');
+      A(4, -47, 1, 4, '#f4f0d9'); A(5, -41, 1, 2, '#eb9e43');
+      P(-6, -25, 8, 13, '#bb8a44'); P(-5, -26, 6, 15, '#bb8a44');
+      A(-5, -24, 6, 11, '#243f52'); A(-4, -25, 4, 13, '#305a70');
+      A(-5, -20, 6, 2, '#c89c51'); A(-3, -24, 2, 11, '#dec37f');
+      A(-4, -21, 4, 4, '#533523'); A(-3, -21, 2, 3, '#d69946'); A(-3, -21, 2, 1, '#ffe299');
+    } });
+}
+// The links alternate edge on and face on. With no lion at the door the loose end lies doubled back beside its stake.
+function tombDoorChain(R, T, lion) {
+  const edge = '#211e1c', iron = '#696560', gleam = '#d9cab1';
+  const link = (x, y, i) => {
+    if (i % 2) { R(x - 2, y - 2, 4, 5, edge); R(x - 2, y - 1, 6, 3, edge); R(x - 1, y - 1, 4, 1, iron); R(x, y - 1, 2, 1, gleam); }
+    else {
+      R(x - 2, y - 2, 5, 5, edge); R(x - 3, y - 1, 7, 3, edge); R(x - 1, y - 1, 3, 2, '#82735e');
+      R(x - 2, y - 2, 4, 1, gleam); R(x - 2, y + 1, 4, 1, iron);
+    }
+  };
+  if (lion) {
+    const pull = Math.round(1.5 * Math.sin(T * 2.2));
+    const [x, y] = lion, n = Math.ceil(Math.hypot(x - 388, y - 141) / 2.95);
+    for (let j = 0; j <= n; j++) {
+      const k = j / n;
+      link(388 + Math.round((x - 388) * k), 141 + Math.round((y - 141) * k + (10 + pull) * 4 * k * (1 - k)), j);
+    }
+  } else {
+    for (let j = 0; j < 4; j++) link(388 + j, 141 + j * 4, j);
+    for (let j = 0; j < 8; j++) link(393 + 4 * (j < 4 ? j : 7 - j), 155 + (j < 4 ? 0 : 5) + j % 2, j);
+    barrowRing(R, 389, 161, 4, iron, edge);
+  }
+}
+function tombDoorStake(E) {
+  const { R } = E;
+  R(382, 132, 5, 20, '#28252a'); R(383, 132, 2, 20, '#887966'); R(380, 130, 9, 4, '#352d28'); R(380, 130, 8, 1, '#c7ad82');
+  R(381, 136, 8, 3, '#382f2b'); R(382, 136, 6, 1, '#ae7839'); barrowRing(R, 387, 140, 4, '#ab9975', '#272427');
+  R(381, 152, 8, 1, 'rgba(0,0,0,.3)');
+  R(402, 146, 9, 6, '#503522'); R(402, 146, 9, 2, '#b6864b'); R(404, 148, 5, 2, '#392118');
+}
+// A pair of torches, in iron baskets fastened to the dry wall.
+function tombDoorTorch(E, x) {
+  const { R } = E;
+  R(x - 3, 94, 8, 29, 'rgba(32,17,11,.4)'); R(x - 2, 90, 5, 31, '#3b2c20'); R(x - 1, 91, 2, 29, '#986239');
+  R(x - 5, 110, 11, 4, '#302928'); R(x - 4, 110, 9, 1, '#70695b'); R(x, 111, 2, 2, '#daac5b');
+  R(x - 6, 89, 13, 6, '#47271d'); R(x - 4, 94, 9, 5, '#2d2520');
+  for (let j = -4; j <= 4; j += 4) R(x + j, 90, 2, 6, '#eb7531');
+  const h = 15 + Math.round(2 * Math.sin(E.T * 4 + x));
+  E.flame(x, 91, h); E.fire(x, 87, 18 + 35 * E.night);
+  if (E.night > 0.2) { E.lamp(x, 87, 147); E.glow(x, 91, 50); }
+  R(x - 7, 89, 15, 2, '#532d1d'); R(x - 6, 89, 13, 1, '#ffae50'); R(x - 4, 96, 10, 1, '#cb773c');
+}
+// Three ash shafts bound together and two horned skulls on the watch pole.
+function tombDoorSpears(E) {
+  const { R } = E;
+  for (const [foot, x, y] of [[195, 209, 97], [205, 189, 93], [200, 200, 85]]) {
+    landLimb(R, foot, 143, x, y, 2, 2, '#6e4223', '#381d14', '#c1854c');
+    R(x - 1, y - 2, 3, 7, '#7c311e'); R(x - 1, y, 3, 1, '#fdc476');
+    for (let j = 0; j < 11; j++) {
+      const w = j < 3 ? 0 : j < 6 || j > 8 ? 1 : 2;
+      R(x - w, y - 12 + j, 2 * w + 1, 1, '#444347'); R(x - w, y - 12 + j, w + 1, 1, '#e2e8e7');
+    }
+  }
+  for (let i = 0; i < 4; i++) R(196, 126 + i * 2, 9, 2, i % 2 ? '#6c4025' : '#c59151');
+  R(193, 139, 15, 5, '#372720'); R(194, 139, 13, 2, '#85592f'); R(199, 144, 3, 9, '#513722'); R(199, 144, 1, 9, '#9a7248');
+  R(194, 153, 14, 1, 'rgba(0,0,0,.25)');
+}
+function tombDoorStandard(E) {
+  const { R, T } = E, gust = E.wx.gust || 0;
+  R(150, 65, 3, 89, '#492f21'); R(150, 65, 1, 89, '#bf8a54'); R(131, 88, 41, 3, '#36251d'); R(132, 88, 39, 1, '#9a6943');
+  R(148, 153, 7, 1, 'rgba(0,0,0,.25)'); landBlob(R, 151, 66, 4, 4, '#5e442d'); landBlob(R, 150, 65, 3, 3, '#d69240');
+  for (const x of [137, 166]) {
+    for (const d of [-1, 1]) for (let i = 0; i < 8; i++) {
+      const a = x + d * (3 + Math.min(5, i));
+      R(a - 1, 91 - i, i === 7 ? 1 : 3, 2, i < 3 ? '#775c43' : '#c3ae87');
+    }
+    R(x - 5, 90, 11, 9, '#64513b'); R(x - 4, 90, 9, 8, '#e5d9b8'); R(x - 4, 90, 9, 2, '#fff4d8');
+    R(x - 2, 97, 5, 7, '#c8b38e'); R(x - 1, 97, 2, 5, '#fae9bc');
+    R(x - 4, 94, 3, 3, '#241914'); R(x + 2, 94, 3, 3, '#241914'); R(x, 101, 1, 2, '#472c21');
+  }
+  for (let j = 0; j < 29; j++) {
+    const k = j / 28, a = 153 + j, b = 70 + Math.round(k * (8 - 6 * gust + 4 * Math.sin(T * 3 - k * 6)));
+    const h = 13 - Math.floor(k * 5) - (j > 22 ? j % 3 : 0);
+    R(a, b, 1, h, '#78251e'); R(a, b, 1, h - 2, j % 13 < 6 ? '#a43723' : '#bb482a');
+    R(a, b, 1, 1, '#e58943'); if (j > 3 && j < 15) R(a, b + 2 + Math.round(Math.abs(j - 9) * 0.6), 1, 2, '#ffcf6a');
+  }
+}
+// The long stone is cut from end to end. When the door is open the worn step in its middle shows.
+function tombDoorStep(R, sun, shut) {
+  landStone(R, 242, 135, 108, 15, TOMB_GREY, 1126, sun, { flat: true });
+  for (const dx of [-40, -20, 0, 20, 40]) roomCarve(R, 'spiral', 296 + dx, 142, 6, '#474035', '#c8bfa0');
+  if (!shut) for (let j = 0; j < 3; j++) {
+    const x = 274 - 3 * j, y = 135 + 5 * j;
+    R(x, y, 44 + 6 * j, 5, '#554a3c'); R(x, y, 44 + 6 * j, 3, '#9f9480'); R(x, y + 2, 44 + 6 * j, 1, '#b9b098');
+    R(x + 11 + j * 8, y, 2, 4, '#645945');
+  }
+  for (const x of [263, 328]) {
+    R(x - 3, 130, 7, 6, '#61361f'); R(x - 2, 131, 5, 4, '#b66533'); R(x - 4, 129, 9, 2, '#dca055');
+    R(x - 1, 131, 1, 3, '#efd38c');
+  }
+}
 roomAdd('room_tomb_2', 'tomb', { doors: [[112, 147, 40], [296, 147, 80], [484, 147, 40]], slots: [[], [1], [0, 2], [0, 1, 2]], stand: [424, 176], fire: [150, 178], find: [200, 168] }, (E, Q) => {
-  const { R, T } = E, SE = E.season, sun = sceneSun, pal = TOMB_GREY, wood = '#5a4630', woodD = '#3c2e20', woodL = '#7a6244', gust = E.wx.gust || 0, top = x => Math.round(64 + Math.pow(Math.abs(x - 296) / 262, 2) * 34);
-  landKept(E, 'tombdoor|' + SE + '|' + sun + '|' + Math.round((E.snow || 0) * 5), 0, 148, R => {
-    roomDowns(E, R, 120, 1120);
-    const turf = roomDome(E, R, 296, -26, 147, 376, 1121);
-    if (SE !== 3) for (const [bx, by, bw] of [[60, 70, 14], [176, 34, 16], [420, 30, 16], [530, 62, 14]]) landBush(R, bx, by, bw, Math.round(bw * 0.5), SE === 2 ? ['#5a4a24', '#7a6a30', '#9a8a40'] : ['#2f4a26', '#44682e', '#5e883a'], sun, SE === 0 ? '#e8c838' : null, 1122 + bx);
-    roomPaleWall(R, 30, 562, 60, 147, 5, 1123, turf, top);
-    roomTombDoor(R, 296, 147, 1.8, sun);
-    roomKerb(R, 22, 568, 148, 22, 13, 1124, sun, [226, 366]);
-    for (const [sx, sy, kind, n] of [[60, 141, 'spiral', 5], [150, 140, 'rings', 0], [420, 141, 'spiral', 5], [506, 140, 'rings', 0]]) roomCarve(R, kind, sx, sy, n, '#4a4a45');      // (some of the kerb is cut, too)
-  });
+  const { R, T } = E, V = Q.V, sun = sceneSun, shut = !V.ways.some(w => w.look === 'passage' && w.slot === 1);
+  const hill = { season: E.season, snow: Math.round((E.snow || 0) * 10) / 10 };
+  landKept(E, 'tombdoor|' + hill.season + '|' + sun + '|' + hill.snow + '|' + shut, 0, 148, R => tombDoorHill(hill, R, sun, shut));
   roomTurf(E, 147, 1125);
-  E.bare(() => {                                   // the ground before it, trodden hard, and the chain lying on it
+  E.bare(() => {
     landBlob(R, 296, 162, 120, 14, 'rgba(117,102,74,.5)'); landBlob(R, 296, 161, 96, 10, 'rgba(138,122,90,.62)');
-    for (let k = 0; k < 30; k++) { const cx = 386 + k * 2, cy = 153 + Math.round(Math.sin(k * 0.34) * 3 + k * 0.3); R(cx, cy, 2, 2, k % 2 ? '#3a3a3e' : '#5a5a60'); }
+    for (let i = 0; i < 76; i++) {
+      const x = 198 + Math.floor(wildHash(i, 1, 1125) * 195), y = 151 + Math.floor(wildHash(i, 2, 1125) * 22);
+      R(x, y, 2 + i % 5, 1, i % 3 ? '#77633f' : '#bba075');
+    }
+    for (const [x, y, w] of [[18, 176, 14], [91, 157, 22], [142, 182, 20], [224, 181, 16], [389, 178, 13], [504, 159, 23], [559, 175, 17]])
+      dolmenHeath(R, x, y, w, 5, E.season, 0);
+    landCast(E, 150, 154, 3, 85); landCast(E, 199, 153, 3, 60); landCast(E, 382, 152, 5, 21);
   });
   Q.ways();
-  Q.people.push([150, () => {                      // the stone that lies before the door, cut along its whole length
-    landStone(R, 242, 135, 108, 15, pal, 1126, sun, { flat: true });
-    for (const dx of [-40, -20, 0, 20, 40]) for (let an = 0; an < 10; an += 0.45) { const rr = 1 + an * 0.5; R(Math.round(296 + dx + Math.cos(an) * rr), Math.round(142 + Math.sin(an) * rr * 0.8), 1, 1, '#4a4a45'); }
-    R(262, 133, 6, 3, '#8a5a3a'); R(262, 133, 6, 1, '#a4703f'); R(322, 132, 5, 4, '#6a5a34'); R(322, 132, 5, 1, '#9a8a50'); }]);      // (and what is left on it for him)
-  Q.people.push([152, () => {                      // the stake, with the ring the chain is made fast to
-    R(382, 132, 5, 20, '#3a3a3e'); R(382, 132, 1, 20, '#6a6a70'); R(380, 130, 9, 3, '#2a2a2e'); R(385, 137, 5, 5, '#5a5a60'); R(386, 138, 3, 3, '#3a3a3e'); R(381, 152, 8, 1, 'rgba(0,0,0,.3)');
-    R(402, 148, 9, 4, '#6a4a2a'); R(402, 148, 9, 1, '#8a6a42'); R(404, 149, 5, 2, '#3a2a1c'); }]);
-  Q.people.push([153, () => {                      // their spears, stood together
-    for (const [dx, hh, ln] of [[0, 62, 0], [5, 58, -4], [-5, 56, 4]]) { for (let k = 0; k < hh; k++) R(200 + dx + Math.round(ln * (1 - k / hh)), 153 - k, 1, 1, '#6a4a2a'); R(199 + dx, 153 - hh - 7, 3, 7, '#a8a8a2'); R(200 + dx, 153 - hh - 10, 1, 3, '#c8c8c2'); }
-    R(196, 132, 10, 2, '#3c2e20'); R(194, 153, 14, 1, 'rgba(0,0,0,.25)'); }]);
-  Q.people.push([154, () => {                      // and the pole, with the heads of what they have hunted and the rags that say whose house this is
-    R(150, 78, 3, 76, wood); R(150, 78, 1, 76, woodL); R(138, 88, 27, 2, woodD); R(148, 153, 7, 1, 'rgba(0,0,0,.25)');
-    for (const [dx, dy] of [[-12, 90], [9, 90]]) { R(150 + dx, dy, 8, 6, '#e6dcc4'); R(150 + dx, dy, 8, 1, '#f4eedc'); R(151 + dx, dy + 6, 6, 4, '#d0c6ae'); R(151 + dx, dy + 2, 2, 2, '#1c1410'); R(155 + dx, dy + 2, 2, 2, '#1c1410'); R(149 + dx, dy - 3, 2, 4, '#b8ad92'); R(157 + dx, dy - 3, 2, 4, '#b8ad92'); }
-    for (let k = 0; k < 14; k++) { const sw = Math.round(Math.sin(T * 2.2 + k * 0.5) * (0.6 + gust * 3) * (k / 14)); R(153 + sw, 80 + k, 7 - (k >> 2), 1, k % 5 === 4 ? '#7a2a20' : '#a4472e'); } }]);
+  tombDoorTorch(E, 229); tombDoorTorch(E, 395);
+  Q.people.push([150, () => tombDoorStep(R, sun, shut)], [152, () => tombDoorStake(E)],
+    [153, () => tombDoorSpears(E)], [154, () => tombDoorStandard(E)]);
   E.wet(147); landSnow(E, 147, 43);
+  const lion = ROOM_FOE_AT[V.foes.indexOf('lion')], [x, y] = Q.D.stand;
+  E.bare(() => tombDoorChain(R, T, lion && [x + lion[0] - 17, y + lion[1] - 13]));
 });
 // A course of the roof of the tomb: slabs laid end to end from x0 to x1, their tops at y and h thick, no two of a
 // length (r: which course it is, counted from the lowest).
