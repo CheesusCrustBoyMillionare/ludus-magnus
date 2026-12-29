@@ -16188,6 +16188,76 @@ test('The needle: the chisel leaves one fresh cut per stroke, the lamp burns at 
   } finally { prov.scene = null; scene.draw = draw; landSites = sites; yardForce = force; }
 }));
 
+test('The unfinished columns: three shafts on their rollers, the flutes and the rough block in either light', () => drawingGame()(function () {
+  newGame(); wildMap();
+  const cv = document.createElement('canvas'), force = yardForce;
+  cv.width = 1180; cv.height = 380;
+  const shaft = columnShaft, roller = columnRoller;
+  try {
+    for (const sun of [-1, 1]) {
+      const dots = new Map(), key = (x, y) => y * 590 + x;
+      columnUpright((x, y, w, h, c) => {
+        assert(x >= 425 && x + w <= 469 && y >= 22 && y + h <= 164 && w > 0 && h > 0 && c);
+        for (let a = x; a < x + w; a++) for (let b = y; b < y + h; b++) dots.set(key(a, b), c);
+      }, sun, 0);
+      for (const y of [50, 90, 145]) {
+        const shades = new Set();
+        for (let x = 434; x < 460; x++) shades.add(dots.get(key(x, y)));
+        assert(!shades.has(undefined) && shades.size >= 12, 'flutes at ' + y);
+      }
+      assert(dots.has(key(425, 31)) && dots.has(key(468, 31)) && dots.get(key(447, 28)) === '#ac5943');
+      const shafts = [], rollers = [];
+      columnShaft = (R, x, y, w, h, stage, s, snow) => { shafts.push({ x, y, w, h, stage }); shaft(R, x, y, w, h, stage, s, snow); };
+      columnRoller = (R, x, y) => { rollers.push([x, y]); roller(R, x, y); };
+      yardForce = { u: sun > 0 ? 0.25 : 0.55, weather: 'clear' }; drawPlace(cv, 3, 'land_columns');
+      assert(shafts.length === 3 && rollers.length === 9);
+      for (const [i, a] of shafts.entries()) {
+        assert(a.stage === i && rollers.filter(([x, y]) => x >= a.x && x + 14 <= a.x + a.w && y === a.y + a.h).length === 3);
+      }
+      assert(shafts[2].y === COL_MAN[1] - 1);
+      const blocks = placeSolid.land_columns.map(b => b.slice(0, 4).join(','));
+      for (const b of ['428,158,466,166', '193,158,425,170', '216,169,230,174', '290,169,304,174', '364,169,378,174', '490,158,532,167']) assert(blocks.includes(b), b);
+    }
+  } finally { columnShaft = shaft; columnRoller = roller; yardForce = force; }
+}));
+
+test('The unfinished columns: Statius watches the school, the mason stops for it and the men wrestle on the white ground', () => drawingGame()(function () {
+  newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  const name = COLUMNS.name, M = wildMap(), sites = landSites, force = yardForce, scene = PLACE_SCENES.land_columns, draw = scene.draw;
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  try {
+    landSites = () => []; M.used = {};
+    for (const end of ['', 'stands', 'oath', 'sold']) {
+      const stands = !end || end === 'stands';
+      M.tales = { column: { step: 0, end, done: end ? G.day : 0 } };
+      const sc = prov.scene = { name, t0: 0, told: null, look: '', hover: null };
+      const visit = (T, x, night) => {
+        let man, mason, fire = false;
+        scene.draw = E => draw({ ...E,
+          P(a, y, d, o) {
+            if (a === COL_MAN[0] && y === COL_MAN[1]) man = o;
+            if (a === 549 && y === 170) mason = o;
+            E.P(a, y, d, o);
+          },
+          flame(a, y, h) { if (a === 526 && y === 170) fire = true; E.flame(a, y, h); }
+        });
+        if (sc.party) sc.party.me.x = x;
+        yardForce = { u: night ? 0.85 : 0.35, weather: 'clear' }; drawPlace(cv, T, 'land_columns');
+        assert(!!man === stands && LAND_SCENES[name].spots(columnsFacts()).some(s => s.id === 'statius') === stands);
+        if (man) assert(man.skin === COLUMN_LOOK.skin && man.hair === COLUMN_LOOK.hair && man.turn === (x > 310));
+        assert(fire === night && !!mason !== night);
+        if (night) assert(placeSolid.land_columns.some(b => b.slice(0, 4).join(',') === '520,168,555,173'), 'mason and hearth');
+        if (mason) assert((mason.item === 'hammer') === (x < 490));
+      };
+      visit(2, 80, false); visit(4, 522, false); visit(5, 250, true);
+      M.used[name] = G.day; visit(6, 280, false);
+      assert(sc.wrestT === 6 && LAND_SCENES[name].walk.rest() === COL_PAIRS && landUseState(name).wait === 3);
+      visit(16, 280, false); assert(sc.wrestEnd === 26);
+      visit(27, 280, false); M.used = {};
+    }
+  } finally { prov.scene = null; scene.draw = draw; landSites = sites; yardForce = force; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
