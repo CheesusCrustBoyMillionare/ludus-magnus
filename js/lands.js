@@ -16609,7 +16609,7 @@ LAND_SCENES[MINE.name] = { key: 'land_mine', facts: mineFacts,
   spots(f) {
     const out = [];
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [520, 134, 590, 188] : [552, 138, 576, 182], at: f.errand.kind === 'errand_fight' ? [506, 182] : [540, 182], mark: f.errand.kind === 'errand_fight' ? [552, 128] : [564, 132], go: () => landMeet(f.errand) });
-    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_bassus_the_overseer'), box: [422, 138, 446, 168], at: [412, 176], mark: [434, 132], go: () => landMeet(f.tale) });
+    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_bassus_the_overseer'), box: [422, 138, 446, 168], at: [412, 176], mark: [434, 119], go: () => landMeet(f.tale) });
     else out.push({ id: 'bassus', name: $t('lands.spots.name.bassus_the_overseer'), box: [422, 138, 446, 168], at: [412, 176], look: f.sworn ? $t('lands.spots.look.he_looks_up_from_his_ledger_at') : f.chained ? $t('lands.spots.look.he_nods_to_you_as_to_a_man_who') : f.sailed ? $t('lands.spots.look.he_has_written_draco_down_as') : $t('lands.spots.look.a_heavy_man_with_a_thumb_black') });
     out.push({ id: 'mouth', name: $t('lands.spots.name.the_mouth_of_the_mine'), box: [234, 112, 282, 160], at: [258, 172], look: $t('lands.spots.look.timber_black_with_the_smoke_of') });
     out.push({ id: 'heap', name: $t('lands.spots.name.the_spoil_heap'), box: [318, 124, 410, 160], at: [364, 172], look: $t('lands.spots.look.all_that_is_not_silver_carried') });
@@ -16618,82 +16618,359 @@ LAND_SCENES[MINE.name] = { key: 'land_mine', facts: mineFacts,
     out.push(landWayOut());
     return out;
   } };
-PLACE_SCENES.land_mine = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = mineFacts(), SE = E.season, sun = sceneSun, night = sky.night;
-  const turf = ['#8a9a5a', '#93945a', '#8f8652', '#84836a'][SE], turfD = shade(turf, 0.8), turfL = shade(turf, 1.15), rockD = '#646c78', rockM = '#8a929c', rockL = '#c4cad2';
-  const tim = '#5a4326', timL = '#7a5a34', timD = '#3e2e1c', spoil = '#8f8a84', spoilL = '#aaa59c', spoilD = '#6d6862';
-  const { scn, me, nearTo } = landHere(MINE.name);
-  const lit = night > 0.35, fl = Math.sin(T * 9) > 0 ? 1 : 0;
-  // ---- the fells behind: rock standing up out of the turf (it does not move, and is kept as a picture) ----
-  landKept(E, 'mine|' + sun + '|' + (E.snow > 0.3), 30, 94, R => { const o = y => ({ cracks: 0.8, ledges: 0.8, snow: E.snow > 0.3 ? y + 5 : undefined, snowRun: 10 });
-    landRib(R, 30, 66, 122, 26, 130, LAND_ROCK, 4911, sun, o(66)); landRib(R, 110, 84, 122, 16, 90, LAND_ROCK, 4912, sun, o(84));
-    landRib(R, 258, 44, 122, 40, 250, LAND_ROCK, 4913, sun, o(44));
-    landRib(R, 470, 74, 122, 20, 120, LAND_ROCK, 4914, sun, o(74)); landRib(R, 556, 52, 122, 30, 150, LAND_ROCK, 4915, sun, o(52)); });
-  for (const [bx, by, r] of [[40, 96, 7], [132, 100, 6], [492, 92, 8], [560, 84, 6]]) { const c = SE === 3 ? '#4a5a48' : '#3f5a3a'; landBlob(R, bx, by, r, Math.round(r * 0.7), c); landBlob(R, bx - sun * 2, by - 2, Math.round(r * 0.5), Math.max(1, Math.round(r * 0.3)), shade(c, 1.25)); R(bx, by + Math.round(r * 0.6), 1, 3, '#3a2a1c'); }      // juniper, where it can get a root in
-  // ---- the ground: thin turf, and the stone coming through it ----
-  E.bare(() => { R(0, 122, 590, 68, turf); R(0, 122, 590, 2, 'rgba(30,30,30,.25)');
-    for (let i = 0; i < 180; i++) { const gx = (i * 97 + 13) % 588, gy = 126 + Math.round(wildHash(i, 8, 4931) * 30); R(gx, gy, 1, 2, i % 3 ? turfD : turfL); }
-    for (let i = 0; i < 16; i++) { const bx = Math.round(wildHash(i, 1, 4932) * 580), by = Math.round(128 + wildHash(i, 2, 4933) * 26), w = 5 + (i % 4) * 3; if (bx > 130 && bx < 420) continue; R(bx, by - 3, w, 4, rockM); R(bx, by - 3, w, 1, rockL); R(sun > 0 ? bx + w - 2 : bx, by - 2, 2, 3, rockD); R(bx - 1, by + 1, w + 2, 1, 'rgba(0,0,0,.16)'); } });
-  landAir(E, 122, { to: 160 });
-  E.wet(122);
-  landSnow(E, 122, 38);
-  // ---- the face of the hill, cut back, and the mouth of the mine in its foot ----
-  landKept(E, 'mineface|' + sun + '|' + (E.snow > 0.3), 84, 78, R => landRib(R, 258, 86, 161, 64, 170, LAND_ROCK, 4940, sun, { cracks: 1.2, ledges: 0.7, pow: 1.4, ridge: 0.3, snow: E.snow > 0.3 ? 92 : undefined, snowRun: 8 }));      // (it is kept as a picture: it does not move)
-  E.shut(176, 150, 342, 161);      // (and nobody walks into the hill)
-  R(180, 160, 156, 3, 'rgba(0,0,0,.22)');
-  E.stands(160, { deep: 20 });      // (the mouth goes back into the hill: nobody walks behind it)
-  for (let q = 0; q < 5; q++) R(232 + q * 12, 106 + (q % 2) * 3, 1, 8 + (q * 5) % 7, 'rgba(60,56,48,.35)');                                                    // the marks of the picks round it, where it was cut
-  // the mouth: its dark, the lamp hung inside, and the frame of timbers that holds the hill off it
-  R(238, 118, 40, 42, '#120d0a'); R(242, 122, 32, 38, '#1c1410'); R(248, 128, 20, 32, '#251a14');
-  ctx.globalAlpha = lit ? 0.5 : 0.16 + fl * 0.04; R(244, 130, 28, 30, '#c0782a'); ctx.globalAlpha = 1;      // (the lamp's light on the walls of it)
-  R(257, 122, 1, 8, '#3a3a3a'); R(254, 130, 7, 4, '#8a6a3a'); R(255, 131, 5, 2, fl ? '#f5c04a' : '#e2a02a'); E.flame(257, 130, 3); E.fire(257, 134, lit ? 30 : 12);
-  R(234, 112, 48, 6, timL); R(234, 112, 48, 1, '#94703f'); R(234, 117, 48, 1, timD); for (const px of [234, 276]) { R(px, 118, 6, 42, tim); R(px, 118, 2, 42, timL); R(px + 5, 118, 1, 42, timD); }      // its posts and its cap
-  R(240, 158, 36, 2, '#4a3a2a');                                                                                                                         // its sill
-  // the hut of the overseer, on the right, with its own wall of the hill behind it
-  R(452, 160, 66, 2, 'rgba(0,0,0,.2)'); landCast(E, 456, 160, 58, 34);
-  E.stands(160, { deep: 14 });
-  R(456, 130, 58, 30, '#8a7a5e'); R(456, 130, 4, 30, '#a8987a'); R(506, 130, 8, 30, 'rgba(30,20,10,.22)'); for (let q = 0; q < 6; q++) R(456, 134 + q * 5, 58, 1, 'rgba(60,46,30,.3)');
-  for (let q = 0; q < 10; q++) R(450 + q, 130 - q, 70 - q * 2, 1, q % 2 ? '#6a6052' : '#7a705e'); R(450, 130, 70, 2, '#4a4236');
-  R(470, 140, 14, 20, '#2a1c14'); R(468, 138, 18, 2, timD); if (lit) { ctx.globalAlpha = 0.5; R(472, 142, 10, 18, '#f0c060'); ctx.globalAlpha = 1; E.glow(477, 150, 14); }
-  R(494, 140, 8, 6, '#2a1c14'); R(494, 140, 8, 1, timL);
-  E.stands();
-  // the table before it, and his ledger on it
-  E.stands(164); R(426, 150, 26, 3, timL); R(426, 150, 26, 1, '#94703f'); R(428, 153, 2, 11, tim); R(448, 153, 2, 11, tim); R(432, 147, 12, 3, '#e8dcc0'); R(432, 147, 12, 1, '#f8f0dc'); R(437, 147, 1, 3, '#b5aa94'); R(446, 146, 3, 4, '#3a3a3a'); E.stands();
-  // ---- the spoil heap, grey, and nothing growing on it ----
-  R(322, 160, 92, 2, 'rgba(0,0,0,.2)');
-  E.stands(160, { deep: 12 });
-  for (let dy = -30; dy <= 0; dy++) { const k = -dy / 30, w = Math.round(48 * Math.pow(1 - k, 0.9) + 4 + (wildHash(dy, 3, 4953) - 0.5) * 3), cx = 362 - Math.round(k * 10), y = 160 + dy, lw = Math.max(2, Math.round(w * 0.6)); R(cx - w, y, w * 2, 1, spoil); R(sun > 0 ? cx - w : cx + w - lw, y, lw, 1, spoilL); R(sun > 0 ? cx + w - 4 : cx - w, y, 4, 1, spoilD); }      // (tipped from the end of the planks, it runs down further on the far side)
-  for (let q = 0; q < 70; q++) { const a = wildHash(q, 1, 4951) * Math.PI, rr = Math.sqrt(wildHash(q, 2, 4952)), sx = Math.round(360 + Math.cos(a) * 46 * rr), sy = Math.round(160 - Math.sin(a) * 28 * rr * (1 - Math.abs(Math.cos(a)) * 0.4)); R(sx, sy, 2 + (q % 3), 1 + (q % 2), [spoilL, spoilD, '#7a756e', '#b8b2a8', '#9a8a6a'][q % 5]); }
-  for (let q = 0; q < 6; q++) { const sx = 312 + (q * 37) % 104, sy = 157 + (q % 3); R(sx, sy, 4, 3, spoilD); R(sx, sy, 4, 1, spoilL); }      // what has rolled to the foot of it
-  E.stands();
-  // ---- the windlass over the shaft, on the left ----
-  const drum = T * 1.6;
-  E.stands(162); E.shut(150, 160, 188, 168);      // (the shaft is open under it: nobody stands in it)
-  E.bare(() => { landBlob(R, 168, 164, 16, 3, '#1c1612'); R(152, 162, 32, 1, '#5a4a3a'); });
-  for (const px of [146, 186]) { R(px, 122, 4, 40, tim); R(px, 122, 1, 40, timL); R(px + 3, 122, 1, 40, timD); }
-  R(150, 128, 36, 6, timL); R(150, 128, 36, 1, '#94703f'); for (let q = 0; q < 4; q++) R(150 + Math.round(((drum * 6 + q * 9) % 36)), 128, 1, 6, timD);      // the drum, turning
-  R(167, 134, 1, 28, '#c9b890'); { const by = 150 + Math.round(Math.sin(drum * 0.35) * 10); R(163, by, 9, 7, timL); R(163, by, 9, 1, '#94703f'); R(164, by + 1, 7, 2, '#6a8aa0'); }      // the rope, and a bucket on it, coming up and going down
-  E.stands();
-  // ---- the track of planks from the mouth to the heap ----
-  E.bare(() => { for (let q = 0; q < 18; q++) { const px = 262 + q * 5, py = 160 + Math.round(q * 0.4); R(px, py, 4, 3, q % 2 ? timL : tim); R(px, py, 4, 1, '#94703f'); } });
-  // ---- the near ground: trodden, and grey with the dust ----
-  E.bare(() => { R(0, 162, 590, 28, turf); landFringe(E, 162, turfD, 4); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 165 + Math.round(wildHash(i, 8, 4961) * 23), 3, 1, i % 3 ? turfD : turfL);
-    landBlob(R, 300, 172, 150, 9, 'rgba(150,146,138,.55)'); landBlob(R, 300, 172, 110, 6, 'rgba(160,156,148,.6)'); for (let i = 0; i < 40; i++) R(160 + (i * 53) % 290, 165 + (i * 31) % 16, 2 + (i % 2), 1, i % 2 ? spoilD : spoilL); });
+// The fells have little soil. A few pines have hold below the scree.
+function mineFells(R, sun, snow) {
+  const far = ['#d2d3cc', '#afb1af', '#929aa2', '#74808f', '#596879'];
+  for (const [x, y, w, base, lean] of [[66, 55, 21, 170, 1], [115, 82, 26, 110, -5], [259, 39, 18, 268, 13],
+    [388, 69, 18, 116, -30], [546, 51, 27, 164, 6], [481, 83, 18, 130, -4]]) {
+    landRib(R, x, y, 122, w, base, far, x + 4910, sun, { lean: lean / (122 - y), rough: 1.1, ledges: 1.35, snow: snow ? y + 14 : undefined, snowRun: 18 });
+  }
+  for (const [x, y, a, b] of [[12, 73, 23, 150], [76, 88, 14, 98], [172, 92, 18, 111], [317, 61, 23, 148], [586, 69, 39, 138]]) {
+    landRib(R, x, y, 122, a, b, LAND_ROCK, x + 4851, sun, { lean: -0.22, pow: 1.3, snow: snow ? y + 7 : undefined });
+  }
+  for (let i = 0; i < 70; i++) {
+    const x = (i * 67) % 590, y = 122 - i % 3, h = 3 + Math.round(wildHash(i, 5, 4928) * 12);
+    if (x > 140 && x < 355) continue;
+    landPine(R, x, y, h, ['#38463d', '#556049', '#73805a'], sun, 0, snow);
+  }
+  for (const [x, h] of [[7, 49], [28, 31], [56, 21], [118, 30], [126, 18], [405, 25], [422, 40], [509, 30], [557, 28], [583, 52]]) {
+    landPine(R, x, 123, h, ['#273936', '#394e3e', '#596e46'], sun, 0, snow);
+  }
+}
+// The cut follows the dip of the rock. White spar, broken through with the dark ore, runs down to the mouth.
+function mineFace(R, sun, snow) {
+  const rock = ['#d7cbb5', '#ad9d88', '#796e69', '#534f56', '#353442'];
+  for (const [x, y, top, foot, lean] of [[226, 70, 31, 125, -9], [289, 74, 21, 108, 6], [248, 63, 16, 116, 11]]) {
+    landRib(R, x, y, 160, top, foot, rock, x * 17, sun, { lean: lean / (160 - y), rough: 1.3, ledges: 1.6, snow: snow ? y + 11 : undefined });
+  }
+  const lit = ['#b59f84', '#9b8976', '#83786e', '#9b8c7b'], dim = ['#69606a', '#534e54', '#665c59', '#514c51'];
+  for (let i = 0; i < 14; i++) {
+    const y = 81 + i * 6, left = 209 - i * 3 + (i % 3) * 2, len = 72 + i * 6;
+    for (let j = 0; j < len;) {
+      const x = left + j, n = Math.min(len - j, 9 + Math.round(wildHash(i, j, 4951) * 25));
+      const bright = (x - 259 + i) * sun < 0, palette = bright ? lit : dim, k = (i + j) % 4;
+      const c = palette[k], rim = bright ? '#d7bc99' : '#8d837e', crack = bright ? '#594d45' : '#39343b';
+      const cap = snow && (i < 2 || wildHash(x, i, 49) < 0.24);
+      for (let a = 0; a < n; a += 4) {
+        const len0 = Math.min(n - a, 4), b = y + Math.floor((x + a - 263) / 8) + Math.round(wildHash(x + a, i, 4932) * 2);
+        if (b > 153) continue;
+        R(x + a, b, len0, Math.min(9, 160 - b), c);
+        R(x + a, b, len0, 1, a < n * 0.75 ? crack : c);
+        if (a < n * 0.54) R(x + a, b + 1, len0, cap ? 2 : 1, cap ? (bright ? '#eef2ef' : '#bdcbd8') : rim);
+        if (!a) { R(x, b, 1, 4, crack); R(x - 1, b + 4, 1, 3, crack); }
+        if (a % 12 === 4) R(x + a, b + 4, len0, 1, palette[(k + 1) % 4]);
+      }
+      j += n;
+    }
+  }
+  for (const [x, y, len, slope] of [[231, 78, 29, -0.52], [219, 100, 25, 0.2], [202, 124, 18, 0.32],
+    [318, 136, 16, -0.2], [240, 89, 18, 0.57], [299, 121, 23, -0.37], [296, 91, 17, -0.35]]) {
+    for (let j = 0; j < len; j++) {
+      const a = x + Math.round(slope * j) + Math.floor(j / 6) % 2, b = y + j;
+      R(a, b, j < len * 0.6 ? 2 : 1, 1, '#3d3434');
+      if (j % 10 < 6) R(a - 1, b, 1, 1, sun > 0 ? '#c3aa8c' : '#887f74');
+    }
+  }
+  for (let q = 0; q < 44; q++) {
+    const y = 74 + q, x = 281 - Math.round(q * 0.72) + (q >> 2) % 3 - (q > 21 ? 5 : 0);
+    R(x - 3, y, 9, 1, '#413d43'); R(x - 1, y, 5, 1, '#9aabb5');
+    R(x + q % 2, y, 2 + (q % 5 === 0 ? 2 : 0), 1, q % 7 < 3 ? '#dae1da' : '#78848e');
+    if (q % 6 < 4) R(x - 2, y, 2, 1, '#545e6c');
+    if (q > 11 && q < 29) R(x + 2 + (q - 11) * 2, y, 3, 1, q % 4 ? '#b9bfbd' : '#868c91');
+  }
+  for (let i = 0; i < 21; i++) {
+    const x = 173 + (i * 31) % 144;
+    if (x > 227 && x < 289) continue;
+    const w = 9 + (i * 7) % 10, h = 6 + (i * 19) % 14;
+    landRock(R, x, 159, w, h, rock, 4538 + i, sun);
+    if (snow) R(x - 3, 159 - h, 6, 2, '#e1e7ee');
+  }
+}
+function mineGround(E, sun) {
+  const { R, season, snow } = E, turf = ['#74804a', '#86854a', '#90784b', '#706d58'][season];
+  const side = shade(turf, 0.78), tip = shade(turf, 1.23);
+  E.bare(() => {
+    R(0, 122, 590, 68, turf); R(0, 122, 590, 2, '#515038');
+    for (let i = 0; i < 370; i++) {
+      const x = (i * 97 + 13) % 588, y = 125 + Math.round(wildHash(i, 8, 4931) * 64);
+      R(x, y, 2 + i % 6, 1, i % 3 ? side : tip);
+      if (i % 5 === 0) { R(x, y - 2, 1, 2, side); R(x + 2, y - 3, 1, 3, tip); }
+    }
+    for (let i = 0; i < 24; i++) {
+      const x = 6 + (i * 73) % 580, y = 129 + Math.round(wildHash(i, 2, 4933) * 24);
+      if (x > 130 && x < 420) continue;
+      landRock(R, x, y, 6 + (i % 4) * 3, 4 + i % 6, LAND_ROCK, i + 49, sun);
+    }
+    landBlob(R, 304, 170, 246, 18, '#8b7b65'); landBlob(R, 312, 171, 213, 13, '#a1937e');
+    for (let i = 0; i < 80; i++) {
+      const x = 68 + i * 59 % 475, len = Math.round(16 * Math.sqrt(1 - Math.pow((x - 306) / 248, 2)));
+      R(x, 170 + (i % 2 ? 1 : -1) * len, 4 + i % 7, 2, i % 3 ? '#8b7b65' : turf);
+    }
+    for (let i = 0; i < 208; i++) {
+      const x = 114 + i * 53 % 388, y = 156 + Math.round(wildHash(i, 14, 4961) * 29);
+      R(x, y, 2 + i % 5, 1, ['#6f6254', '#b3a38a', '#887a68'][i % 3]);
+    }
+  });
+  landAir(E, 122, { to: 160 }); E.wet(122); landSnow(E, 122, 68);
+  E.bare(() => {
+    landCast(E, 181, 160, 149, 65); landCast(E, 456, 160, 58, 38);
+    landCast(E, 146, 162, 44, 39); landCast(E, 313, 160, 96, 30);
+    R(165, 159, 249, 4, 'rgba(27,22,24,.24)'); R(452, 160, 66, 2, 'rgba(0,0,0,.2)');
+    // The path from the gallery is planked across the dust.
+    for (let i = 0; i < 19; i++) {
+      const x = 256 + i * 5, y = 159 + Math.round(i * 0.26);
+      R(x, y, 5, 5, '#4a3626'); R(x, y, 4, 4, i % 2 ? '#8f704c' : '#795634');
+      R(x, y, 4, 1, snow > 0.3 ? '#c7cacc' : '#ad895b'); R(x + 2, y + 2, 1, 1, '#493825');
+    }
+  });
   landFoot(E, 162);
+}
+// Light runs down the first pair of props. There are two more beyond them before the dark.
+function mineMouth(E, snow) {
+  const { R, T } = E;
+  E.stands(160, { deep: 20 });
+  R(230, 108, 56, 42, '#403535'); R(232, 111, 52, 44, '#221c1d'); R(234, 116, 48, 44, '#100f15');
+  for (let j = 0; j < 5; j++) {
+    const w = 8 + j * 3;
+    R(258 - w, 149 + j * 2, 2 * w, 3, ['#251c1a', '#39271c', '#503420', '#65432a', '#91623a'][j]);
+  }
+  for (let i = 2; i >= 0; i--) {
+    const left = 234 + i * 7, y = 112 + i * 9, w = 48 - i * 14, post = 6 - i * 2;
+    const wood = ['#5a3520', '#522e1a', '#31211c'][i], edge = ['#be8651', '#9b5426', '#503421'][i];
+    for (const s of [-1, 1]) {
+      const x = s < 0 ? left : left + w - post;
+      R(x, y, post, 160 - i * 5 - y, wood);
+      R(s < 0 ? x + post - 1 : x, y + 4, 1, 155 - i * 5 - y, edge);
+      if (i) continue;
+      R(x + 1, y, 1, 48, '#895a34'); R(x + 3, 124, 1, 9, '#382216'); R(x + 2, 141, 1, 7, '#362118');
+      for (const b of [119, 151]) {
+        R(x, b, 6, 4, '#252224'); R(x, b, 6, 1, '#615a51'); R(x + 2, b + 2, 1, 1, '#c39364');
+      }
+      for (let q = 0; q < 10; q++) {
+        const xx = s < 0 ? x + 5 + q : x - q - 2;
+        R(xx, 126 - q, 3, 4, '#432617'); R(xx, 126 - q, 3, 1, '#a27648');
+      }
+    }
+    R(left - 1, y, w + 2, post, wood); R(left - 1, y + post - 1, w + 2, 1, edge);
+  }
+  R(230, 110, 56, 6, '#6f4627'); R(230, 110, 56, 1, '#c69663');
+  R(245, 112, 23, 1, '#472c1c'); R(261, 113, 17, 1, '#835531');
+  for (const x of [231, 280]) {
+    R(x, 111, 5, 5, '#9c673c'); R(x + 1, 112, 3, 3, '#684025'); R(x + 2, 113, 1, 1, '#d7a563');
+  }
+  if (snow) { R(230, 109, 55, 2, '#dde6ec'); R(232, 108, 34, 1, '#f9fbff'); R(273, 111, 2, 3, '#b8c8d5'); }
+  // A shallow bronze dish on three chains.
+  const flicker = Math.sin(T * 9) + Math.sin(T * 13);
+  const light = E.sky.night > 0.35 ? '#db7b31' : '#8b4b21';
+  for (let i = 0; i < 3; i++) {
+    const l = 240 + i * 5, r = 275 - i * 5;
+    R(l, 129 + i * 2, 1, 24 - i * 5, light); R(r, 129 + i * 2, 1, 24 - i * 5, light);
+    R(l, 155 - i * 2, 4, 1, light); R(r - 3, 155 - i * 2, 4, 1, light);
+  }
+  R(257, 116, 2, 9, '#332621');
+  for (let j = 0; j < 4; j++) R(257, 117 + j * 2, 1, 1, '#c69251');
+  for (let i = 0; i < 6; i++) {
+    const dx = Math.round(i * 0.8);
+    for (const s of [-1, 1]) R(257 + dx * s, 125 + i, 1, 1, i % 2 ? '#835a32' : '#e6b363');
+  }
+  R(252, 130, 11, 2, '#ae6a2d'); R(253, 132, 9, 2, '#6e3b20'); R(255, 134, 5, 1, '#d58a34');
+  R(252, 130, 11, 1, '#ffd470'); E.flame(257, 130, 5);
+  R(256, 127, 3, 3, '#fff4a1');
+  E.glow(257, 129, 15 + Math.round(flicker)); E.fire(257, 131, 19 + Math.round(E.sky.night * 15 + flicker));
+  E.stands();
+}
+function mineOffice(E, f, snow) {
+  const { R, T, sky } = E, lit = sky.night > 0.35;
+  E.stands(160, { deep: 14 });
+  R(456, 126, 58, 34, '#56412f');
+  for (let j = 0; j < 7; j++) {
+    const y = 132 + j * 4;
+    for (let x = 456; x < 514;) {
+      const w = Math.min(514 - x, 8 + (x + j * 5) % 7);
+      R(x, y, Math.max(1, w - 1), 3, ['#a58963', '#987458', '#ab916c'][(x + j) % 3]); R(x, y, Math.max(1, w - 1), 1, '#b89c76');
+      x += w;
+    }
+  }
+  R(456, 131, 58, 5, 'rgba(33,22,14,.38)');
+  for (let i = 0; i < 5; i++) {
+    const l = 461 - i * 3, y = 116 + i * 3;
+    R(l, y, 48 + i * 6, 4, '#4b281e');
+    for (let j = 0; j < 8 + i; j++) {
+      const x = l + j * 6;
+      R(x, y, 5, 3, (i + j) % 3 ? '#8f4730' : '#a55a3d');
+      R(x, y, 1, 3, snow ? '#d5dfea' : '#cf7b4c');
+    }
+  }
+  R(459, 115, 52, 2, snow ? '#f2f6f9' : '#b96941'); R(449, 131, 72, 2, '#422b20');
+  if (snow) { R(450, 129, 69, 2, '#ecf0f2'); R(458, 119, 54, 3, '#d5dce6'); }
+  R(465, 136, 20, 24, '#523621'); R(468, 138, 14, 22, lit ? '#98562c' : '#251e19');
+  R(465, 136, 20, 1, '#c59868'); R(468, 138, 3, 22, '#583722'); R(469, 139, 1, 20, '#845032');
+  R(492, 137, 15, 11, '#49311f'); R(493, 138, 13, 9, lit ? '#ffbd53' : '#201c1c');
+  for (let i = 0; i < 3; i++) R(495 + i * 4, 138, 1, 9, '#442c1d');
+  R(491, 147, 17, 2, '#6e4629'); R(491, 147, 17, 1, '#bc844c');
+  if (lit) { E.glow(477, 150, 17); E.glow(499, 142, 12 + Math.sin(T * 4)); }
+  E.stands();
+  // A sewn book. Bassus crosses out the name of a drowned man. A paid account has his seal.
+  E.stands(164);
+  R(425, 149, 28, 4, '#623a20'); R(425, 149, 28, 1, '#bc8651'); R(428, 157, 22, 2, '#5a371f');
+  for (const x of [428, 447]) { R(x, 153, 3, 11, '#452d1e'); R(x, 154, 1, 9, '#8f5e33'); }
+  R(433, 143, 15, 7, '#481f13'); R(434, 143, 13, 6, '#ebd6a0'); R(440, 143, 1, 6, '#b39471');
+  for (const x of [435, 442]) for (const y of [144, 146, 148]) R(x, y, 4, 1, '#79583e');
+  if (f.sailed) for (let q = 0; q < 6; q++) R(441 + q, 143 + q, 2, 1, '#342018');
+  if (f.sworn) { R(444, 147, 3, 3, '#922d20'); R(445, 147, 1, 1, '#ef9260'); }
+  R(449, 145, 3, 4, '#282124'); R(449, 145, 3, 1, '#89725d');
+  E.stands();
+}
+// Small stones trickle further than the blocks. Nothing takes root here.
+function mineSpoil(R, sun, snow) {
+  const rock = ['#c6b8a0', '#a29686', '#887e75', '#615c5c', '#433e41'];
+  for (let q = 0; q < 32; q++) {
+    const x = 346 - Math.floor(q * 1.2), w = 12 + Math.floor(q * 3);
+    const light = Math.round(w * 0.42), ridge = sun > 0 ? x : x + w - light;
+    R(x, 129 + q, w, 1, '#6b6462'); R(ridge, 129 + q, light, 1, '#988d80');
+  }
+  for (let i = 0; i < 119; i++) {
+    const h = 2 + i % 4, p = Math.floor(27 * Math.sqrt(wildHash(i, 1, 4952)));
+    const x = 351 + Math.round((wildHash(i, 2, 4951) * 3 - 1) * p), y = 133 + p;
+    landRock(R, x, y, 5 + i % 6, h, rock, 4990 + i, sun);
+    if (snow && i % 3 === 0) R(x - 2, y - h, 4, 1, '#e0e4e4');
+  }
+}
+// A full turn of the drum takes up just over twenty dots of rope. Every other bucket is full of water.
+function mineLift(T) {
+  const t = T * 0.56, rise = 10 * (1 - Math.cos(t)), angle = rise / 3.5;
+  return { y: 156 - Math.round(rise), angle, crank: Math.round(Math.sin(angle) * 5), water: Math.sin(t * 0.5) >= 0 };
+}
+function mineWindlass(E, lift, snow) {
+  const { R, T } = E, { angle, y, water } = lift;
+  E.stands(162); E.shut(150, 160, 188, 168);
+  E.bare(() => {
+    landBlob(R, 168, 164, 20, 4, '#514234'); landBlob(R, 168, 164, 17, 3, '#171417');
+    R(151, 160, 34, 2, '#916037'); R(151, 166, 34, 2, '#56351f'); R(151, 166, 34, 1, '#ac804e');
+  });
+  for (const x of [146, 186]) {
+    R(x, 117, 4, 45, '#43291c'); R(x, 117, 3, 45, '#795032'); R(x, 117, 1, 44, '#bb8352');
+    for (const b of [119, 137, 157]) {
+      R(x, b, 4, 3, '#363339'); R(x, b, 4, 1, '#827f76'); R(x + 1, b + 1, 1, 1, '#cabda1');
+    }
+  }
+  R(144, 115, 48, 5, '#533521'); R(144, 115, 48, 2, '#936232');
+  R(144, 115, 48, 1, snow ? '#eff3f8' : '#c49052');
+  R(150, 125, 36, 9, '#52311f');
+  for (let q = 0; q < 8; q++) {
+    const a = angle + q * Math.PI / 4;
+    if (Math.cos(a) > 0) R(150, 129 + Math.round(Math.sin(a) * 4), 36, 1, '#b87742');
+  }
+  for (const x of [151, 182]) { R(x, 123, 3, 13, '#383132'); R(x, 124, 2, 7, '#71685b'); }
+  for (let x = 159; x <= 175; x += 2) {
+    R(x, 124, 2, 11, '#473320'); R(x, 125, 1, 8, '#977244'); R(x, 126, 1, 2, '#cfaa65');
+  }
+  R(167, 133, 2, y - 133, '#48301b');
+  for (let a = y - 2; a >= 133; a -= 3) R(167, a, 1, 2, '#ca9b61');
+  for (const d of [-1, 1]) {
+    for (let q = 0; q < 5; q++) R(168 + d * q, y - 4 + q, 1, 2, '#4e3e31');
+    const c = lift.crank * d, x = d < 0 ? 145 : 190;
+    R(x, 128 + Math.min(0, c), 2, 2 + Math.abs(c), '#3c2b20');
+    R(x - 1, 128 + c, 4, 2, '#896337');
+  }
+  R(162, y, 12, 3, '#463023'); R(163, y + 2, 10, 6, '#69412b');
+  for (let x = 164; x < 173; x += 3) R(x, y + 2, 1, 5, '#b27e46');
+  R(163, y + 1, 10, 1, '#a29b88'); R(163, y + 6, 10, 1, '#464346');
+  if (water) {
+    R(163, y, 10, 1, '#8fbaca'); R(164, y, 4, 1, '#daefea');
+    for (let i = 0; i < 3; i++) {
+      const u = (T * 1.6 + i / 3) % 1, dy = y + 4 + Math.round(u * u * 23);
+      if (dy < 163) R(i % 2 ? 162 : 174, dy, 1, 2, '#b3e1ea');
+    }
+  } else {
+    R(163, y - 2, 8, 3, '#615856'); R(165, y - 3, 4, 2, '#a69e90'); R(169, y - 1, 3, 1, '#c2bbad');
+  }
+  E.stands();
+}
+function mineIrons(P, A, fresh) {
+  for (const x of [-4, 1]) {
+    P(x, -5, 3, 2, '#373039'); A(x, -5, 3, 1, fresh ? '#c2cdd3' : '#7a7066');
+  }
+  for (let q = -3; q < 4; q++) P(q, -2 - Math.floor(Math.abs(q) / 2), 1, 1, q % 2 ? '#302d31' : fresh ? '#c8ced6' : '#685a4d');
+}
+function mineBasket(P, A, full, tip) {
+  const x = full ? 1 + tip : 5, y = full ? -41 + Math.floor(tip / 3) : -16;
+  if (full && tip < 5) {
+    P(x, y - 2, 9, 3, '#585355'); P(x + 2, y - 4, 5, 3, '#857a6d');
+    A(x, y - 2, 3, 1, '#c5bda7'); A(x + 3, y - 4, 3, 1, '#dbd0b7'); A(x + 5, y - 3, 2, 2, '#524f4d');
+  }
+  for (let q = 0; q < 6; q++) {
+    const a = x - 1 + (q >> 1) - Math.round(q * tip / 8), w = 11 - 2 * (q >> 1);
+    P(a, y + q, w, 1, q % 2 ? '#714022' : '#b88c52');
+    A(a + 2, y + q, 1, 1, '#50361e'); A(a + w - 3, y + q, 1, 1, '#5e3a22');
+  }
+}
+function mineCarriers(E, people, grey) {
+  const { T, R } = E;
+  for (let i = 0; i < 3; i++) {
+    const u = (T * 0.035 + i / 3) % 1, out = u < 0.5, k = out ? u * 2 : 2 - u * 2;
+    const x = Math.round(264 + k * 82), y = 164 + Math.round(k * 2) + (i % 2) * 2;
+    const tilt = out ? clamp((u - 0.46) / 0.04, 0, 1) : 0, tip = Math.round(tilt * 8);
+    people.push([y, () => E.P(x, y, out ? 1 : -1, { ...grey, skin: ['#a8968a', '#8a7462', '#b8a08c'][i],
+      moving: true, walk: T * 6 + i, hand: out ? [4 + tip, -35 + Math.floor(tip / 3)] : [8, -16],
+      far: out ? [9 + Math.round(tip / 2), -34] : undefined, shut: out && k < 0.05, face: tilt ? 'up' : 'down',
+      on: (P, A) => { mineIrons(P, A, false); mineBasket(P, A, out, tip); } })]);
+    if (tilt > 0.48) E.air(() => {
+      for (let j = 0; j < 6; j++) {
+        const a = (tilt - 0.48 - 0.03 * j) * 3;
+        if (a >= 0 && a < 1) R(x + 14 + Math.round((8 + j) * a), y - 39 + Math.round(10 * a * a), 2, 2, j % 2 ? '#afa18c' : '#504846');
+      }
+    });
+  }
+}
+function mineHands(E, people, grey, lift, chained) {
+  for (const d of [1, -1]) {
+    const draco = d === 1 && chained, c = lift.crank * d;
+    people.push([164, () => E.P(d === 1 ? 140 : 196, 164, d, { ...grey,
+      skin: draco ? '#b89070' : d === 1 ? '#a8968a' : '#9a8070', hair: draco ? '#736561' : grey.hair,
+      tunic: draco ? '#70645a' : grey.tunic, face: draco ? 'down' : undefined,
+      hand: [5, -35 - c], far: [7, -33 - c], on: (P, A) => mineIrons(P, A, draco) })]);
+  }
+}
+function mineBassus(E, me, near, f) {
+  const t = E.T, d = near ? (me.x > 434 ? 1 : -1) : 1;
+  const write = !near && Math.sin(t * 1.1) > -0.3, stroke = Math.round(1.5 * Math.sin(t * 6));
+  const down = write || near && (f.sworn || f.chained) && Math.sin(t * 2) > 0.45;
+  E.P(434, 168, d, { staff: 1, tunic: '#825339', skin: '#c9966c', hair: '#3a3028', face: down ? 'down' : undefined,
+    hand: write ? [8 + stroke, -25] : [5, -24], on: (P, A) => {
+      P(-5, -24, 10, 6, '#805339'); A(-5, -20, 10, 2, '#412918'); A(2, -20, 2, 2, '#cb9140');
+      P(-5, -29, 3, 10, '#b2915a'); A(-4, -29, 1, 10, '#e0ba7c');
+      if (write) {
+        P(8 + stroke, -26, 2, 4, '#41291b'); A(8 + stroke, -23, 1, 1, '#201c1b');
+        P(9 + stroke, -29, 1, 4, '#e7d7ac'); P(10 + stroke, -31, 1, 3, '#ede0b4');
+      }
+    } });
+}
+PLACE_SCENES.land_mine = { wild: true, draw(E) {
+  const { R, T, snow } = E, f = mineFacts(), sun = sceneSun, white = snow > 0.3, key = sun + '|' + white;
+  const { me, nearTo } = landHere(MINE.name);
+  landKept(E, 'mine-fells|' + key, 34, 90, put => mineFells(put, sun, white));
+  mineGround(E, sun);
+  landKept(E, 'mine-face|' + key, 56, 105, put => mineFace(put, sun, white));
+  E.shut(176, 150, 342, 161);
+  mineMouth(E, white);
+  mineOffice(E, f, white);
+  E.stands(160, { deep: 12 });
+  const spoil = put => mineSpoil(put, sun, white);
+  if (sceneKeeps(E.ctx())) landKept(E, 'mine-spoil|' + key, 126, 35, spoil);
+  else spoil(R);
+  R(309, 159, 106, 1, '#494343');
+  E.stands();
+  const lift = mineLift(T);
+  mineWindlass(E, lift, white);
   E.wetOn(162);
-  if (E.snow > 0.03) { landSnow(E, 162, 28); ctx.globalAlpha = 0.72 * E.snow; R(204, 96, 100, 2, '#eef3f9'); R(450, 120, 70, 2, '#eef3f9'); R(340, 128, 52, 2, '#eef3f9'); ctx.globalAlpha = 1; }
-  // ---- whoever is here ----
-  const people = [], grey = { tunic: '#8a8680', skin: '#a8968a', hair: '#4a4440', staff: 1 }, chain = P => P(-3, -2, 7, 1, '#4a4a4a');      // (grey with the dust; and the chain from ankle to ankle, which is of him)
-  // the condemned, carrying the ore out a basket at a time: full to the heap, and back empty to the mouth
-  for (let i = 0; i < 3; i++) { const u = (T * 0.035 + i / 3) % 1, out = u < 0.5, k = out ? u * 2 : 2 - u * 2, x = Math.round(264 + k * 82), y = 164 + Math.round(k * 2) + (i % 2) * 2;
-    people.push([y, () => E.P(x, y, out ? 1 : -1, Object.assign({}, grey, { skin: ['#a8968a', '#8a7462', '#b8a08c'][i], moving: true, walk: T * 6 + i, hand: out ? [2, -34] : undefined, on: (P, A) => { chain(P); if (out) { P(-1, -40, 8, 5, '#7a6a4a'); A(-1, -40, 8, 1, '#94845c'); P(1, -42, 6, 2, spoilL); } else { P(5, -16, 6, 5, '#7a6a4a'); A(5, -16, 6, 1, '#94845c'); } } })) ]); }      // (full on his shoulder, or empty in his hand)
-  // two at the windlass, one at each end of it, turning; Draco at the near end, once he has been brought back
-  for (const [wx0, d, who] of [[140, 1, 0], [196, -1, 1]]) people.push([164, () => { const c = Math.round(Math.sin(drum + who * Math.PI) * 3); E.P(wx0, 164, d, Object.assign({}, grey, who === 0 && f.chained ? { skin: '#b89070', hair: '#5a5048' } : { skin: who ? '#9a8070' : '#a8968a' }, { hand: [6, -30 + c], far: [6, -28 - c], on: chain })); }]);
+  const people = [], grey = { tunic: '#8a8680', skin: '#a8968a', hair: '#4a4440', staff: 1 };
+  mineCarriers(E, people, grey);
+  mineHands(E, people, grey, lift, f.chained);
   // the guard, up and down before the mouth with his whip
   people.push([170, () => { const u = (T * 0.025) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, near = nearTo(300, 176, 50), gx = near ? 300 : Math.round(286 + tri * 30), d = near ? (me.x > gx ? 1 : -1) : u < 0.5 ? 1 : -1;
     E.P(gx, 170, d, { staff: 1, tunic: '#6a3a2a', skin: TOWN_SKINS[2], hair: '#1e1612', moving: !near, walk: T * 4, hand: [5, -24], on: (P, A) => { soldierKit({ steel: '#7a7a7a' })(P, A); for (let q = 0; q < 9; q++) A(6 + Math.round(q * 0.4), -23 + q * 2, 1, 2, 'rgba(58,42,28,.94)'); } }); }]);      // (its lash hangs from his hand)
-  // Bassus, at his table with his ledger, or come round it to whoever has come up to him
-  people.push([168, () => { const near = nearTo(434, 176, 46), d = near ? (me.x > 434 ? 1 : -1) : -1, write = !near && Math.sin(T * 1.1) > -0.3; E.P(434, 168, d, { staff: 1, tunic: '#6a5a4a', skin: '#c9966c', hair: '#3a3028', hand: write ? [7, -22] : [5, -28], on: (P, A) => { A(-3, -23, 7, 1, '#3a2a1c'); if (write) P(8, -24, 1, 3, '#d8d2c0'); } }); }]);      // (a heavy man: his belt is well round him)
+  people.push([168, () => mineBassus(E, me, nearTo(434, 176, 46), f)]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { landBand(E, [[536, 176], [558, 184], [578, 176]]); }]);
     else people.push([179, () => { E.P(564, 179, -1, townsman(3)); }]);
