@@ -1907,15 +1907,170 @@ roomAdd('room_camp_mouth', 'camp', { doors: [[236, 148, 60], [376, 148, 60], [51
   Q.people.push([164, () => campLog(R, snow)]);
 });
 // A hollow of trampled bracken between the outer fires.
+// Each frond arches away from the root. The leaflets are longest in the middle and turn down with the tip.
+function campFrond(R, x, y, d, w, h, tones, snow) {
+  const [dark, green, light, tip] = tones, n = Math.max(h, w), fall = Math.round(h * 0.68);
+  for (let j = 0; j <= n; j++) {
+    const t = j / n, a = x + d * Math.round(w * t * t), b = y - Math.round((h + fall) * t - fall * t * t * t);
+    if (j > 3 && j < n && j % 2 === 0) {
+      const len = Math.round(Math.sin(t * 3) * 3) + 1, up = t < 0.7 ? -1 : 0;
+      for (let k = 1; k <= len; k++) {
+        const lift = Math.round(k * t);
+        R(a - d * k, b + up - lift, 2, 2, dark);
+        R(a - d * k, b + up - lift, 2, 1, snow && t > 0.55 ? '#ecf1f1' : k === len ? tip : light);
+        R(a + d * k, b + up + lift, 2, 2, dark);
+        R(a + d * k, b + up + lift, 2, 1, k === len ? light : green);
+      }
+    }
+    R(a, b, 2, 2, dark); R(a, b, 1, 1, j < 5 ? green : light);
+  }
+}
+
+// Behind the fires the bracken stands as high as a man's belt. At the front of the hollow it lies broken.
+function campBracken(R, fern, snow, spring) {
+  const H = (i, j) => wildHash(i, j, 963);
+  const shadeFern = fern.map(c => shade(c, 0.71));
+  for (let i = 0; i < 35; i++) {
+    const x = i * 17 + Math.floor(H(i, 0) * 12), y = 147 + i % 5, tones = H(i, 7) < 0.6 ? shadeFern : fern;
+    for (const d of [-1, 1]) {
+      const h = Math.floor(8 + H(i, d + 2) * 19);
+      campFrond(R, x, y, d, 6 + i % 7, h, tones, snow);
+      campFrond(R, x, y, d, 13 + i % 5, 7 + h % 6, tones, snow);
+    }
+    if (spring && H(i, 8) > 0.78) {
+      // A new frond, its head still curled.
+      const a = x + 2, b = y - 18 - i % 12;
+      R(a, b, 1, y - b, '#a3be54'); R(a + 1, b - 2, 4, 2, '#cad96d'); R(a + 5, b, 1, 4, '#adc34d');
+      R(a + 2, b + 3, 3, 1, '#a4b54b'); R(a + 2, b + 1, 1, 2, '#c9dc6f');
+    }
+  }
+  for (const x of [10, 39, 92, 191, 225, 266, 357, 386, 420, 515, 576]) {
+    const y = 155 + x % 4;
+    for (let k = 0; k < 4; k++) roomFern(R, x + k * 6 - 9, y + k % 2, fern[1], fern[2], sceneSun);
+    for (const d of [-1, 1]) campFrond(R, x, y, d, 13, 9 + x % 8, fern, snow);
+    if (!snow && x % 3 === 2) for (const dx of [0, 6]) {
+      const u = x + dx, v = y + (dx ? 2 : 0);
+      R(u, v - 5, 2, 5, '#d2ae76'); R(u - 2, v - 5, 6, 2, '#702e1e');
+      R(u - 1, v - 7, 4, 3, '#bc4c26'); R(u, v - 7, 2, 1, '#efac59');
+    }
+  }
+  for (let i = 0; i < 62; i++) {
+    const x = Math.floor(H(i, 4) * 580), y = 184 + i % 7, d = i % 2 ? -1 : 1;
+    if (x < 34 || x > 551) campFrond(R, x, y, d, 13, 12 + i % 11, shadeFern, snow);
+    else if (x < 104 || x > 480 || i % 4 === 1) roomFern(R, x, y, fern[0], snow ? '#d8e1eb' : fern[2], sceneSun);
+  }
+  for (let i = 0; i < 40; i++) {
+    const x = 112 + Math.floor(H(i, 5) * 356), y = 160 + Math.floor(H(i, 6) * 23), d = i % 2 ? -1 : 1;
+    R(x, y, 8, 1, '#695335');
+    for (let k = 0; k < 3; k++) R(x + k * 3, y + (k === 1 ? d : -d), 3, 1, i % 3 ? fern[1] : '#bc9957');
+  }
+}
+
+// The ash is raked out between the stones. Little chips of charcoal are scattered beyond the ring.
+function campAsh(R, x, y) {
+  const H = (i, j) => wildHash(x + i, j, 964);
+  landBlob(R, x, y, 23, 6, '#59432e'); landBlob(R, x, y, 17, 4, '#8f8067');
+  for (let i = 0; i < 42; i++) {
+    const a = x + Math.floor(H(i, 0) * 52) - 26, b = y + Math.floor(H(i, 1) * 13) - 5;
+    R(a, b, 1 + i % 3, 1, i % 3 ? '#352c24' : '#b6a289');
+  }
+}
+
+// The forked sticks stand on the far side of the fire. The stew comes to the boil just under the rim.
+function campKettle(E, x, y) {
+  const { R, T } = E;
+  for (const d of [-1, 1]) {
+    const a = x + d * 17;
+    landLimb(R, a, y, x + d * 13, y - 40, 4, 2, '#794729', '#352019', '#bc8450');
+    landLimb(R, x + d * 14, y - 32, x + d * 18, y - 39, 3, 2, '#62331c', '#352019', '#bd7c44');
+    R(a - 3, y - 4, 7, 4, '#40322b'); R(a - 2, y - 5, 4, 2, '#918673');
+  }
+  R(x - 22, y - 36, 44, 4, '#2e1c15'); R(x - 22, y - 36, 44, 2, '#b07942');
+  for (const a of [x - 16, x + 14]) for (let j = 0; j < 3; j++) R(a - 2, y - 38 + j * 3, 5, 1, '#f0bb71');
+  for (let i = 0; i < 6; i++) {
+    R(x - 1, y - 37 + i * 3, 3, 4, '#221d1b'); R(x - 1, y - 37 + i * 3, 1, 2, '#c9b490');
+  }
+  y += 6;
+  for (const d of [-1, 1]) landLimb(R, x, y - 26, x + d * 9, y - 19, 1, 1, '#594d45', '#17161b', '#bbc0b5');
+  R(x - 10, y - 19, 21, 7, '#19171d'); R(x - 8, y - 12, 17, 3, '#201d24'); R(x - 5, y - 9, 11, 1, '#cc6731');
+  R(x - 8, y - 17, 15, 5, '#413942'); R(x - 7, y - 17, 3, 4, '#76696a'); R(x - 7, y - 12, 15, 1, '#78372b');
+  R(x - 6, y - 10, 13, 1, '#c1592a'); R(x - 11, y - 20, 23, 2, '#1a1516'); R(x - 9, y - 20, 19, 1, '#bcb5a2');
+  R(x - 8, y - 21, 17, 1, '#743726');
+  for (let i = 0; i < 3; i++) {
+    const t = (T * 1.7 + i * 0.63) % 1;
+    if (t < 0.6) R(x - 6 + 5 * i, y - 21 - Math.round(t * 3), 2, 1, '#ecb763');
+  }
+  beaconSmoke(E, x - 3, y - 23, 28, 0.7, '#fff1d1');
+}
+
+// The two fires burn down to coals under the logs. The nearer stones pick up their light on the inside.
+function campPit(E, x, y, cook) {
+  const { R, T } = E;
+  for (let i = 0; i < 4; i++) {
+    const a = x - 6 + i * 4;
+    R(a, y - 7, 4, 5, '#342921'); R(a, y - 8, 4, 2, '#89806f'); R(a + 1, y - 6, 3, 2, '#c57434');
+  }
+  R(x - 6, y - 3, 16, 5, '#291b13'); R(x - 5, y - 3, 14, 2, '#ad3515');
+  for (const d of [-1, 1]) {
+    const a = x + d * 5;
+    for (let i = 0; i < 6; i++) {
+      const b = a - d * i;
+      R(b, y - 7 + i, 3, 3, '#432316'); R(b, y - 7 + i, 3, 1, '#ad5c23');
+    }
+    R(a, y - 7, 3, 2, '#dfa053');
+  }
+  for (let j = 0; j < 7; j++) R(x - 5 + j * 2, y - 2 + j % 2, 2, 1, Math.sin(T * 7 + j) > 0 ? '#ffb024' : '#da4412');
+  E.flame(x - 3, y - 3, 9); E.flame(x + 5, y - 3, 7); E.flame(x + 1, y - 3, cook ? 13 : 18);
+  for (let i = 0; i < 4; i++) {
+    const a = x - 6 + i * 4, b = y + (i === 1 || i === 2 ? 1 : -1);
+    R(a, b, 4, 3, '#342926'); R(a + 1, b, 3, 2, '#746357'); R(a, b - 1, 3, 1, '#f29c59');
+  }
+  E.fire(x + 1, y - 7, 28);
+  E.glow(x + 1, y - 6, 42 + Math.round(4 * Math.sin(T * 7 + x)));
+  if (!cook) beaconSmoke(E, x, y - 17, 52, 0.62, '#c8b59d');
+}
+
+// The camp left its bedding where it lay. A spear with a scrap of red wool stands over one of the rolls.
+function campBedding(R, x, y, spear) {
+  if (spear) {
+    R(x + 7, y - 46, 2, 46, '#432819'); R(x + 7, y - 43, 1, 43, '#d79953');
+    for (let j = 0; j < 9; j++) {
+      const w = Math.min(2, Math.floor(j / 2), 9 - j);
+      R(x + 8 - w, y - 53 + j, w * 2 + 1, 1, '#615953'); R(x + 8 - w, y - 53 + j, w + 1, 1, '#e2e1cd');
+    }
+    R(x + 6, y - 43, 4, 4, '#9d3020'); R(x + 9, y - 41, 2, 9, '#c44929'); R(x + 10, y - 35, 2, 6, '#80301f');
+  } else {
+    R(x - 9, y - 5, 6, 5, '#433731'); R(x - 8, y - 4, 3, 3, '#ad9682'); R(x - 9, y - 5, 6, 1, '#dfc599');
+    R(x + 17, y - 9, 13, 10, '#3c241a'); R(x + 19, y - 11, 9, 3, '#6a4126'); R(x + 18, y - 8, 11, 7, '#82512a');
+    R(x + 18, y - 8, 11, 3, '#b47a42'); R(x + 23, y - 7, 2, 6, '#482f20'); R(x + 23, y - 5, 2, 2, '#e2b357');
+  }
+  R(x - 1, y - 6, 23, 7, '#31231b'); R(x, y - 5, 21, 5, spear ? '#974633' : '#426361');
+  R(x + 1, y - 6, 20, 2, spear ? '#c5744a' : '#709389');
+  for (const dx of [4, 15]) { R(x + dx, y - 7, 2, 8, '#4a3223'); R(x + dx, y - 6, 2, 2, '#dfad69'); }
+  R(x, y - 5, 4, 5, '#d0b786'); R(x + 1, y - 4, 2, 3, '#705235');
+}
+
 roomAdd('room_camp_0', 'camp', { doors: [[150, 148, 60], [316, 148, 60], [486, 148, 60]], stand: [404, 174], fire: [250, 172] }, (E, Q) => {
-  const { R } = E, SE = E.season, sun = sceneSun, fern = SE === 3 ? '#7a5a30' : SE === 2 ? '#94702e' : '#3f6a34', fernL = shade(fern, 1.25);
-  roomWood(E, 148, 961, true, Q); roomClearing(E, 962, roomTrees(961, true).concat(roomWayTrees(Q)));
+  const { R } = E, trees = roomTrees(961, true), snow = E.snow > 0.3;
+  const fern = [['#153823', '#34632a', '#75a438', '#b1cc57'], ['#123425', '#285736', '#539033', '#9bbe43'],
+    ['#472617', '#894621', '#c47a28', '#ebaf49'], ['#362e26', '#66503a', '#977c54', '#c09f78']][E.season];
+  roomWood(E, 148, 961, true, Q); roomClearing(E, 962, trees.concat(roomWayTrees(Q)));
+  E.bare(() => {
+    landKept(E, 'bracken|' + E.season + '|' + sceneSun + '|' + snow, 0, 190, put => {
+      campVerge(E, put, trees, snow);
+      campBracken(put, fern, snow, E.season === 0);
+      campAsh(put, 66, 164); campAsh(put, 542, 166);
+    });
+    landCast(E, 196, 158, 22, 6); landCast(E, 452, 181, 30, 10);
+  });
+  if (E.season !== 3) {
+    const wind = a => (E.wx.gust || 0) * (1 + Math.sin(E.T * 2.3 + a * 0.25)) * 2;
+    for (const [x, h, i] of trees) if (i % 3 !== 1) roomIvy(R, x - 6, 144 - Math.round(h * 0.47), 21 + i * 2, 13, E.season, sceneSun, wind);
+  }
   Q.ways();
-  E.bare(() => { for (let i = 0; i < 30; i++) { const fx = 30 + Math.floor(wildHash(i, 1, 963) * 530), fy = 154 + Math.floor(wildHash(i, 2, 963) * 7); if (Math.abs(fx - 300) < 150 && fy > 156) continue; roomFern(R, fx, fy, fern, fernL, sun); }      // bracken, trodden flat in the middle and standing round the edge
-    for (let q = 0; q < 26; q++) R(180 + Math.floor(wildHash(q, 3, 963) * 240), 162 + Math.floor(wildHash(q, 4, 963) * 18), 5, 1, SE >= 2 ? '#8a6a3a' : '#5a7a40'); });
-  Q.people.push([164, () => landCampfire(E, 66, 164)], [166, () => landCampfire(E, 542, 166)]);
-  Q.people.push([158, () => { R(206, 128, 1, 30, '#6a4a2a'); R(205, 123, 3, 6, '#a8a8a2'); R(205, 123, 1, 6, '#d0d0ca'); R(206, 121, 1, 2, '#a8a8a2'); R(196, 156, 24, 3, '#6a5a3a'); R(196, 156, 24, 1, '#8a7a52'); R(196, 156, 3, 3, '#4a3e28'); R(217, 156, 3, 3, '#7a3a2c'); }, { open: true }],      // a spear stuck in the ground, and a bedroll (stepped over)
-    [181, () => { R(452, 178, 22, 3, '#5a4a3a'); R(452, 178, 22, 1, '#7a6a52'); R(470, 176, 6, 4, '#6a4a2a'); R(470, 176, 6, 1, '#8a6a42'); R(446, 179, 5, 2, '#8a8478'); }, { open: true }]);      // and another, with a pack and a cup beside it
+  Q.people.push([154, () => campKettle(E, 542, 154), { open: true }],
+    [164, () => campPit(E, 66, 164, false)], [166, () => campPit(E, 542, 166, true)],
+    [158, () => campBedding(R, 196, 158, true), { open: true }], [181, () => campBedding(R, 452, 181, false), { open: true }]);
 });
 // A row of lean-tos beside a midden.
 roomAdd('room_camp_1', 'camp', { doors: [[60, 148, 56], [372, 148, 56], [540, 148, 56]], slots: [[], [1], [1, 2], [0, 1, 2]], stand: [404, 176], fire: [300, 174], find: [226, 160] }, (E, Q) => {
