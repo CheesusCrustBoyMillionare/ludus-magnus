@@ -5062,7 +5062,7 @@ function tombWool(E) {
 function tombFront(E, R, sun) {
   tombDowns(E, R);
   const turf = roomDome(E, R, 310, 36, 147, 232, 1061), { season, snow } = E;
-  const bank = landWhite(E, '#424a2d'), moss = landWhite(E, '#7b8435'), gold = landWhite(E, '#b1aa54');
+  const bank = landWhite(E, '#424a2d');
   for (let i = 0; i < 145; i++) {
     const y = 42 + Math.floor(wildHash(i, 1, 1059) * 99), w = Math.round(215 * Math.sqrt(1 - ((147 - y) / 111) ** 2));
     const x = 310 + Math.round((2 * wildHash(i, 2, 1059) - 1) * w), lit = (x - 310) * sun < 0;
@@ -5095,6 +5095,11 @@ function tombFront(E, R, sun) {
       }
     }
   }
+  tombGateway(E, R, sun, turf);
+}
+// The same wall, door and kerb seen from the road and from inside the ring.
+function tombGateway(E, R, sun, turf) {
+  const { season, snow } = E, bank = landWhite(E, '#424a2d'), moss = landWhite(E, '#7b8435'), gold = landWhite(E, '#b1aa54');
   const ridge = x => 83 + Math.round(Math.min(48, Math.abs(x - 310) * 0.46) + Math.sin(x / 7) * 2);
   for (let x = 196; x < 424; x++) {
     const y = ridge(x);
@@ -5180,43 +5185,229 @@ roomAdd('room_tomb_mouth', 'tomb', { doors: [[52, 147, 50], [310, 147, 54], [552
   Q.people.push([186, () => { E.bare(() => landCast(E, 470, 186, 46, 8)); R(469, 186, 48, 1, 'rgba(0,0,0,.25)'); landStone(R, 470, 177, 46, 9, pal, 1085, sun, { flat: true }); }]);      // and one that has fallen
   E.wet(147); landSnow(E, 147, 43);
 });
-// Between the stones: what is left of the ring of them, tall as two men, the mound rising behind with its door in
-// its wall of pale stones, and the fire the king's grandsons keep before it night and day: their seats at it, a
-// hurdle set up to keep the wind off, their spears stood ready, and wood enough for the winter.
+// Among the stones the hillside fills the sky on the right. On the left the ground falls away
+// beyond the far arc. The stones stand further apart the nearer they come.
+function tombRingHill(E, R, sun) {
+  const { season, snow } = E, grass = roomGrass(E), white = c => landWhite(E, c);
+  const dark = white(shade(grass, 0.65)), edge = white(shade(grass, 1.18));
+  roomDowns(E, R, 102, 1100);
+  for (let x = 0; x < 320; x += 2) {
+    const y = 114 + Math.round(6 * Math.sin(x / 50) + roomWave(x, 0, 15, 1, 1116) * 5);
+    R(x, y, 2, 147 - y, white(shade(grass, 0.84))); R(x, y, 2, 1, edge);
+    if (x % 24 > 4) {
+      const h = Math.floor(wildHash(x, 3, 1114) * 4);
+      R(x, y - h, 2, h + 1, dark); R(x, y - h, 2, 1, white('#979445'));
+    }
+    const near = 137 - Math.round(9 * Math.sin(x / 70));
+    R(x, near, 2, 147 - near, white(grass)); R(x, near, 2, 2, edge);
+  }
+  const turf = roomDome(E, R, 544, 2, 147, 336, 1102);
+  for (let i = 0; i < 320; i++) {
+    const y = 14 + Math.round(wildHash(i, 1, 1103) * 119), w = Math.round(315 * Math.sqrt(1 - ((147 - y) / 145) ** 2));
+    const x = 544 - w + Math.round(wildHash(i, 2, 1103) * (w + 42));
+    for (let j = 0; j < 5; j++) {
+      const a = x + Math.round(wildHash(i, j, 1107) * 10), b = y + Math.round(wildHash(j, i, 1104) * 4);
+      R(a, b, j + 1, 1, turf[j % 2 ? 3 : 1]);
+      if (j === 2 && i % 5 === 0 && season < 2) {
+        R(a - 1, b - 1, 3, 1, '#fff1cf'); R(a, b - 2, 1, 3, '#fff1cf'); R(a, b - 1, 1, 1, '#efb234');
+      }
+    }
+  }
+  for (const [x, y, w] of [[248, 120, 14], [281, 118, 25], [311, 87, 19], [350, 93, 21], [356, 64, 16], [396, 43, 18],
+    [432, 47, 27], [406, 91, 14], [471, 26, 17], [536, 40, 25], [563, 46, 12], [574, 95, 22]]) {
+    if (x % 2 === 0) barrowHeath(R, x, y, w, season, snow);
+    else {
+      const leaf = season === 3 ? ['#525241', '#68674f', '#99865e'].map(c => landWhite({ snow: snow * 0.4 }, c)) :
+        season === 2 ? ['#563a26', '#8b5a31', '#b38138'] : ['#324327', '#4c6025', '#798638'];
+      landBlob(R, x + 4 * sun, y, w + 3, 3, dark);
+      for (const d of [-1, 1, 0]) {
+        const a = x + d * (w >> 1), h = d ? 8 : 13;
+        landBush(R, a, y, w + 5, h, leaf, sun, season === 0 ? '#ffd345' : null, x + d + 1104);
+        if (snow > 0.1) landBlob(R, a, y - h + 1, Math.round(w * 0.4), 2, white('#bbc19e'));
+      }
+    }
+  }
+  tombGateway(E, (x, y, w, h, c) => R(x + 188, y, w, h, c), sun, turf);
+  for (const [x, y, w, h] of [[34, 144, 16, 65], [86, 138, 14, 46], [117, 133, 11, 38], [148, 131, 12, 20],
+    [179, 132, 11, 37], [204, 134, 12, 43], [248, 139, 15, 55], [272, 139, 11, 32]]) {
+    landBlob(R, x + (w >> 1), y, w, 2, dark);
+    const lean = x % 3 - 1, stone = (a, b, width, height, c) => {
+      for (let row = b; row < b + height; row++) R(a + Math.round(lean * (y - row) / 12), row, width, 1, c);
+    };
+    barrowSlab(stone, x, y - h, w, h, sun, snow, x + 1101);
+    barrowRing(stone, x + (w >> 1), y - h + 9, 3, '#e3d8b9', '#615949');
+    if (h > 40) barrowRing(stone, x + (w >> 1), y - h + 20, 4, '#d8ccab', '#615949');
+    for (let i = 0; i < w + 6; i++) {
+      const n = Math.round(wildHash(x, i, 1102) * 4);
+      R(x - 3 + i, y - n, 1, n + 1, i % 3 ? dark : edge);
+    }
+  }
+  for (const [x, w] of [[31, 14], [92, 9], [178, 20], [238, 14], [302, 10]]) barrowHeath(R, x, 144, w, season, snow);
+}
+// The nearest stones have the horses of the lintel, facing in. There is still red in the cuts.
+function tombMonolith(E, x, foot, w, h, lean, seed) {
+  const { R } = E, top = foot - h, cx = x + (w >> 1) + lean, rim = landWhite(E, '#e1d6b7'), cut = '#4c413a';
+  E.bare(() => landCast(E, x, foot, w, h));
+  R(x - 1, foot, w + 2, 1, 'rgba(0,0,0,.25)');
+  landStone(R, x, top, w, h, ['#c8c0a5', '#968e7a', '#615e55', '#423e3b'], 1108 + seed, sceneSun, { lean, taper: 2 });
+  const r = w > 18 ? 5 : w > 12 ? 4 : 2;
+  barrowRing(R, cx, top + 12, r, rim, cut);
+  if (w > 18) {
+    barrowRing(R, cx, top + 12, 2, '#d59053', cut);
+    const d = x < 300 ? 1 : -1, a = cx - d;
+    for (let i = 0; i < 3; i++) {
+      R(a - 6, top + 22 + i * 2, 13, 1, i === 1 ? '#994729' : cut);
+      R(a - 6, top + 22 + i * 2 + 19, 13, 1, i === 1 ? '#994729' : cut);
+    }
+    barrowHorse(R, a - 5, top + 31, d, rim); barrowHorse(R, a - 5, top + 30, d, cut);
+    barrowRing(R, a, top + 55, 4, rim, cut);
+    for (let j = 0; j < 3; j++) {
+      const b = top + 67 + j * 7;
+      for (let i = -5; i <= 5; i++) {
+        const y = b - Math.abs(i);
+        R(a - d + i, y, 1, 2, j === 1 ? '#8f432f' : cut); R(a - d + i, y + 2, 1, 1, rim);
+      }
+    }
+  }
+  for (let i = -r; i <= r; i++) {
+    const n = Math.floor(wildHash(i, seed, 1120) * 5);
+    R(cx + i, top + 1, 1, n + 1, i % 3 ? '#828046' : '#aa9f48');
+    R(cx + i, top, 1, 1 + (n % 2), rim);
+  }
+}
+// The grass is worn through from the guard post to the door. Charcoal and chips of split wood
+// lie in the ash. What lies flat here can be walked over.
+function tombWatchGround(R, season) {
+  const earth = '#86704f', grit = '#998366', chip = '#c6a873';
+  for (let x = 38; x < 514; x++) {
+    const y = 171 + Math.round(4 * Math.sin(x * 0.034) - Math.max(0, x - 403) * 0.14);
+    const h = 2 + Math.round(3 * wildHash(x >> 1, 1, 1106));
+    R(x, y - h, 1, h * 2, '#71623e');
+    R(x, y - h + 1, 1, h * 2 - 2, earth);
+    if (x % 4) R(x - 1, y + (x % 3) - 1, 2, 1, grit);
+  }
+  landBlob(R, 376, 167, 92, 16, '#6c593e');
+  landBlob(R, 376, 167, 87, 15, earth);
+  landBlob(R, 364, 167, 53, 12, '#705941');
+  landBlob(R, 362, 166, 31, 9, '#554638');
+  landBlob(R, 362, 166, 18, 6, '#342c27');
+  for (let i = 0; i < 340; i++) {
+    const a = wildHash(i, 0, 1107) * Math.PI * 2, r = Math.sqrt(wildHash(i, 1, 1107));
+    const x = 373 + Math.round(Math.cos(a) * 95 * r), y = 167 + Math.round(Math.sin(a) * 18 * r);
+    R(x, y, 1 + i % 4, 1, r < 0.45 ? (i % 3 ? '#3c332d' : '#a69880') : (i % 3 ? '#6a523a' : x > 405 ? chip : grit));
+  }
+  for (const [x, y, w] of [[37, 182, 13], [68, 153, 19], [140, 185, 26], [181, 156, 13], [220, 184, 17], [273, 180, 18],
+    [311, 185, 11], [442, 184, 15], [505, 174, 12], [541, 184, 20]]) dolmenHeath(R, x, y, w, 5, season, 0);
+}
+// The withies pass before and behind each stake by turns. A red cloak dries against the weave.
+function tombHurdle(E) {
+  const { R } = E, tip = landWhite(E, '#dcb878');
+  E.bare(() => landCast(E, 389, 154, 56, 32));
+  R(389, 122, 56, 32, '#3c2b1f');
+  for (let i = 0; i < 10; i++) {
+    const x = 389 + i * 6, y = 116 + (i * 7) % 5;
+    R(x, y, 2, 154 - y, '#633d23'); R(x, y, 1, 154 - y, '#ab7a44'); R(x, y, 2, 2, tip);
+  }
+  for (let row = 0; row < 10; row++) {
+    const y = 122 + row * 3, odd = row % 2;
+    R(391, y, 52, 1, odd ? '#9f6832' : '#a97943'); R(391, y + 1, 52, 1, '#80532c');
+    for (let j = 0; j < 10; j++) {
+      const x = 389 + j * 6;
+      if (j % 2 === odd) {
+        R(x, y - 1, 2, 4, '#734729'); R(x, y - 1, 1, 4, '#c59554');
+      } else {
+        R(x, y, 2, 2, '#936238'); R(x, y, 2, 1, '#d4a569');
+      }
+      if (j < 9) R(x + 2, y, 2 + (j + row) % 3, 1, odd ? '#b18851' : '#ba9157');
+    }
+  }
+  for (const x of [389, 439]) for (const y of [123, 145]) for (let j = 0; j < 6; j++) R(x + j, y + (j >> 1), 1, 2, tip);
+  for (let j = 0; j < 19; j++) {
+    const a = 397 + j, y = 120 + Math.round(Math.sin(j * 0.5)), h = 21 + Math.round(3 * Math.cos(j / 4));
+    R(a, y, 1, h + 2, '#491f19'); R(a, y, 1, h, j % 6 < 2 ? '#74251b' : j % 6 === 2 ? '#ca5131' : '#9b3123');
+    R(a, y, 1, 2, '#d06337'); R(a, y + h - 4, 1, 1, j % 6 < 2 ? '#b8803e' : '#ffcd6d');
+    if (j % 2) R(a, y + h, 1, 3, '#bf5c32');
+  }
+  R(388, 154, 58, 1, 'rgba(0,0,0,.25)');
+}
+// Three spears and a painted shield propped against them, with a hammered bronze boss.
+function tombWatchArms(E) {
+  const { R } = E;
+  E.bare(() => landCast(E, 309, 158, 16, 40));
+  for (const [x, y, lean] of [[310, 115, -7], [313, 107, 0], [316, 112, 8]]) {
+    const a = x + lean;
+    landLimb(R, x, 157, a, y, 2, 2, '#57371e', '#382516', '#ae8142');
+    R(a - 1, y - 1, 3, 5, '#784023'); R(a - 1, y + 1, 3, 1, '#f2b946');
+    for (let i = 0; i < 10; i++) {
+      const w = i < 4 ? 1 : i < 9 ? 2 : 1;
+      R(a - w, y - 10 + i, w * 2 + 1, 1, '#575f62');
+      R(a - w + 1, y - 10 + i, w, 1, i < 7 ? '#ecf2ee' : '#a3b1b4');
+    }
+  }
+  landBlob(R, 319, 143, 13, 15, '#39271d'); landBlob(R, 319, 143, 12, 14, '#d0a05a');
+  landBlob(R, 319, 143, 11, 12, '#293849'); landBlob(R, 318, 142, 10, 11, '#3d6279');
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    for (let j = 5; j < 10; j++) R(318 + Math.round(Math.cos(a) * j), 142 + Math.round(Math.sin(a) * j), 2, 2, '#e1cc91');
+  }
+  landBlob(R, 319, 143, 5, 6, '#2c241f'); landBlob(R, 319, 142, 4, 5, '#a56c2c');
+  landBlob(R, 318, 141, 3, 3, '#e4ab3c'); R(317, 139, 2, 2, '#fff3a0');
+  R(313, 158, 16, 1, 'rgba(0,0,0,.25)');
+}
+// A cooking pot on a fork of ash poles. The fire is kept even when the sons of the house are gone.
+function tombWatchFire(E) {
+  const { R, T } = E, iron = '#2a201e';
+  for (let j = 0; j < 10; j++) {
+    const a = j * Math.PI / 5, x = 362 + Math.round(9 * Math.cos(a)), y = 165 + Math.round(3 * Math.sin(a));
+    R(x - 2, y - 2, 4, 3, '#524333'); R(x - 1, y - 3, 3, 2, '#92816b'); R(x - 1, y - 3, 2, 1, '#cda579');
+  }
+  for (let j = 0; j < 14; j++) R(355 + j, 163 + j % 3, 2, 2, Math.sin(T * 6 + j) > 0.4 ? '#ffb742' : j % 3 ? '#a93f1e' : '#542d1f');
+  E.glow(362, 161, 51 + Math.round(5 * Math.sin(T * 7)));
+  E.flame(362, 165, 11); E.fire(362, 161, 22 + 30 * E.night);
+  for (const d of [-1, 1]) for (let j = 0; j < 40; j++) {
+    const x = 362 + d * Math.round(12 - j * 0.35);
+    R(x, 165 - j, 1, 1, '#362417'); R(x - d, 165 - j, 1, 1, j % 7 ? '#916538' : '#714529');
+  }
+  for (let j = 0; j < 5; j++) R(359, 128 + j, 6, 1, j % 2 ? '#573922' : '#cf9f58');
+  R(361, 133, 2, 8, iron);
+  for (let j = 0; j < 7; j++) { R(361 - j, 138 + j, 2, 1, iron); R(362 + j, 138 + j, 2, 1, iron); }
+  landBlob(R, 362, 149, 8, 7, iron); landBlob(R, 362, 149, 7, 6, '#523124');
+  R(353, 144, 18, 3, iron); R(355, 144, 14, 1, '#a57954'); R(357, 147, 2, 4, '#b47042');
+  R(357, 153, 10, 1, '#a44021'); R(359, 154, 6, 1, Math.sin(T * 8) > 0 ? '#ffad42' : '#ce6a25');
+  E.air(() => {
+    for (let i = 0; i < 17; i++) {
+      const q = (T * 0.54 + i / 17) % 1, drift = Math.round(q * (6 + (E.wx.gust || 0) * 22) + Math.sin(q * 11 - T * 2) * 3);
+      R(360 + drift, 143 - Math.round(q * 34), 2 + Math.round(q * 4), 2, 'rgba(238,231,212,' + (0.56 * (1 - q)).toFixed(2) + ')');
+    }
+  });
+}
+function tombWatchLog(R, x, y, w) {
+  R(x + 1, y, w, 1, 'rgba(0,0,0,.25)');
+  R(x, y - 7, w, 7, '#422a19'); R(x + 1, y - 7, w - 2, 5, '#794829');
+  R(x + 2, y - 7, w - 5, 1, '#c18b48'); R(x + 6, y - 4, 9, 1, '#52351d');
+  R(x + 14, y - 5, 4, 1, '#986039'); R(x + w - 4, y - 6, 4, 5, '#f0b970');
+  R(x + w - 3, y - 5, 2, 3, '#8a562f'); R(x + w - 2, y - 4, 1, 1, '#e5a656');
+}
 roomAdd('room_tomb_0', 'tomb', { doors: [[150, 147, 40], [330, 147, 40], [498, 147, 58]], stand: [420, 176], fire: [180, 176], find: [250, 164] }, (E, Q) => {
-  const { R, T } = E, SE = E.season, sun = sceneSun, pal = TOMB_GREY, wood = '#5a4630', woodD = '#3c2e20', woodL = '#7a6244';
-  landKept(E, 'tombfire|' + SE + '|' + sun + '|' + Math.round((E.snow || 0) * 5), 0, 148, R => {
-    roomDowns(E, R, 118, 1100);
-    for (const [sx, sh, sw, lean] of [[36, 26, 7, 1], [92, 31, 8, -1], [178, 22, 6, 1]]) landStone(R, sx, 147 - sh, sw, sh, pal, 1101 + sx, sun, { lean, taper: 1 });      // stones of the ring that stand further off, small against the downs
-    const turf = roomDome(E, R, 544, 2, 147, 336, 1102);
-    if (SE !== 3) for (const [bx, by, bw] of [[330, 86, 16], [392, 50, 14], [560, 40, 16], [300, 124, 14], [452, 74, 12]]) landBush(R, bx, by, bw, Math.round(bw * 0.5), SE === 2 ? ['#5a4a24', '#7a6a30', '#9a8a40'] : ['#2f4a26', '#44682e', '#5e883a'], sun, SE === 0 ? '#e8c838' : null, 1103 + bx);
-    roomPaleWall(R, 398, 590, 102, 147, 4, 1104, turf);
-    roomTombDoor(R, 498, 147, 1.2, sun);
-    roomKerb(R, 214, 590, 148, 15, 9, 1105, sun, [456, 540]);
-  });
+  const { R } = E, sun = sceneSun, hill = { season: E.season, snow: Math.round((E.snow || 0) * 10) / 10 };
+  landKept(E, 'tombfire|' + hill.season + '|' + sun + '|' + hill.snow, 0, 148, R => tombRingHill(hill, R, sun));
   roomTurf(E, 147, 1106);
-  E.bare(() => {                                   // the ground worn bare about the fire, and black where it has burned these forty years
-    landBlob(R, 362, 168, 70, 12, 'rgba(117,102,74,.5)'); landBlob(R, 362, 168, 54, 9, 'rgba(138,122,90,.6)'); landBlob(R, 362, 167, 17, 5, 'rgba(34,28,22,.55)');
-    for (let q = 0; q < 16; q++) R(322 + Math.floor(wildHash(q, 1, 1107) * 80), 161 + Math.floor(wildHash(q, 2, 1107) * 13), 2, 1, q % 3 ? '#4a4038' : '#9c9484');
-  });
+  E.bare(() => landKept(E, 'ringground|' + E.season, 139, 51, R => tombWatchGround(R, E.season)));
   Q.ways();
-  for (const [sx, foot, sw, sh, lean, seed] of [[60, 160, 15, 66, 2, 1], [224, 155, 12, 46, -1, 2], [280, 153, 10, 34, 1, 3], [4, 185, 21, 104, 3, 4], [562, 187, 22, 110, -3, 5]])      // the ring: the nearest of them stand over a man
-    Q.people.push([foot, () => { E.bare(() => landCast(E, sx, foot, sw, sh)); R(sx - 1, foot, sw + 2, 1, 'rgba(0,0,0,.25)'); landStone(R, sx, foot - sh, sw, sh, pal, 1108 + seed, sun, { lean, taper: 2 }); }]);
-  Q.people.push([154, () => {                      // a hurdle of withies set up behind the fire: the wind is always on this hill
-    for (let k = 0; k < 22; k++) { const yy = 131 + k, c = k % 4 < 2 ? '#7a6240' : '#5e4a30'; for (let q = 0; q < 9; q++) R(390 + q * 6 + (((k >> 1) + q) % 2) * 3, yy, 3, 1, c); if (k % 4 === 0) R(390, yy, 54, 1, '#9a8254'); }
-    for (let q = 0; q < 10; q++) { R(389 + q * 6, 127 + (q % 3), 2, 27 - (q % 3), wood); R(389 + q * 6, 127 + (q % 3), 1, 27 - (q % 3), woodL); }
-    R(388, 154, 58, 1, 'rgba(0,0,0,.25)'); }, { deep: 2 }]);
-  Q.people.push([158, () => {                      // their spears, stood in the turf, and a shield against them
-    for (const [dx, hh] of [[0, 46], [4, 42], [-3, 40]]) { R(312 + dx, 158 - hh, 1, hh, '#6a4a2a'); R(311 + dx, 158 - hh - 6, 3, 6, '#a8a8a2'); R(312 + dx, 158 - hh - 9, 1, 3, '#c8c8c2'); }
-    landBlob(R, 321, 149, 8, 9, '#2a2420'); landBlob(R, 321, 149, 7, 8, '#3f5a70'); landBlob(R, 320, 148, 4, 5, '#56748c'); landBlob(R, 321, 149, 2, 2, '#c8963c'); R(313, 158, 16, 1, 'rgba(0,0,0,.25)'); }]);
-  Q.people.push([171, () => { R(331, 171, 26, 1, 'rgba(0,0,0,.25)'); R(330, 165, 26, 6, wood); R(330, 165, 26, 1, woodL); R(330, 166, 3, 4, '#8a7250'); R(353, 166, 3, 5, woodD); R(340, 167, 8, 1, woodD); }]);      // a log to sit on, either side of it
-  Q.people.push([160, () => { R(397, 160, 24, 1, 'rgba(0,0,0,.25)'); R(396, 155, 24, 5, wood); R(396, 155, 24, 1, woodL); R(417, 156, 3, 4, woodD); }]);
-  Q.people.push([166, () => {                      // the fire, and the pot over it
-    landCampfire(E, 362, 166);
-    for (let k = 0; k < 24; k++) { R(350 + Math.round(k * 0.5), 166 - k, 1, 1, woodD); R(374 - Math.round(k * 0.5), 166 - k, 1, 1, woodD); }
-    R(361, 143, 2, 9, '#2a2420'); R(357, 151, 10, 6, '#1c1814'); R(357, 151, 10, 1, '#4a443c'); R(356, 152, 1, 3, '#1c1814'); R(367, 152, 1, 3, '#1c1814'); }]);
+  for (const stone of [[60, 160, 15, 66, 2, 1], [224, 155, 12, 46, -1, 2], [280, 153, 10, 34, 1, 3], [4, 185, 21, 104, 3, 4], [562, 187, 22, 110, -3, 5]])
+    Q.people.push([stone[1], () => tombMonolith(E, ...stone)]);
+  Q.people.push([154, () => tombHurdle(E), { deep: 2 }]);
+  Q.people.push([158, () => tombWatchArms(E)]);
+  Q.people.push([171, () => tombWatchLog(R, 330, 171, 26)]);
+  Q.people.push([160, () => tombWatchLog(R, 396, 160, 24)]);
+  Q.people.push([166, () => tombWatchFire(E)]);
   Q.people.push([157, () => {                      // wood for it, cut and stacked
     for (let r = 0; r < 3; r++) for (let q = 0; q < 6 - r; q++) { const lx = 452 + q * 6 + r * 3, ly = 152 - r * 5, bark = (q + r) % 2 ? '#5a4630' : '#4a3a28'; R(lx + 1, ly, 3, 5, bark); R(lx, ly + 1, 5, 3, bark); R(lx + 1, ly + 1, 3, 3, (q * 3 + r) % 4 ? '#b89c6e' : '#a48a62'); R(lx + 2, ly + 2, 1, 1, '#7a6244'); }
+    for (const x of [457, 480]) { R(x, 140, 2, 16, '#472c1e'); R(x, 140, 1, 14, '#b07338'); }
+    for (let x = 457; x < 482; x++) {
+      const y = 141 - Math.round(Math.sin((x - 457) / 8) * 2);
+      R(x, y, 1, 2, '#533622'); R(x, y, 1, 1, landWhite(hill, '#c99458'));
+    }
     R(451, 157, 38, 1, 'rgba(0,0,0,.25)'); }]);
   E.wet(147); landSnow(E, 147, 43);
 });
