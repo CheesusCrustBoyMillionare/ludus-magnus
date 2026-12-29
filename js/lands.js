@@ -12233,10 +12233,250 @@ LAND_SCENES[BOGOAK.name] = { key: 'land_bogoak', facts: bogFacts,
     out.push(landWayOut());
     return out;
   } };
+// The wood has gone black to the heart. Follow its bends twice, first the broken edge and then the grain.
+function bogWood(R, sun, snow) {
+  const black = '#19191c', heart = '#2e2729', grain = '#483934', lip = landWhite({ snow }, '#897057');
+  return (...path) => {
+    const lay = (off, scale, colour) => {
+      for (let i = 3; i < path.length; i += 3) {
+        const x = path[i - 3], y = path[i - 2], r = path[i - 1], u = path[i], v = path[i + 1], s = path[i + 2];
+        if (off && r < 4) continue;
+        const side = Math.abs(v - y) > Math.abs(u - x), a = Math.round(off * r), b = Math.round(off * s);
+        landLimb(R, x - (side ? sun * a : 0), y - (side ? 0 : a), u - (side ? sun * b : 0), v - (side ? 0 : b),
+          Math.max(1, Math.round(r * scale)), Math.max(1, Math.round(s * scale)), colour, colour, colour);
+      }
+    };
+    lay(0, 1, black);
+    if (path[2] < 4) return;
+    lay(0.09, 0.68, heart); lay(0.24, 0.29, grain); lay(0.4, 0.053, lip);
+    if (path[2] >= 10) { lay(-0.14, 0.065, black); lay(0.13, 0.06, '#685043'); }
+  };
+}
+// The grey trees beyond the bog and the great oak over it. The skin of the pool and the roots come later.
+function bogCrown(R, season, sun, snow) {
+  landCarr({ R, season }, 4101);
+  const grey = season === 3 ? '#596264' : '#455b50', bark = '#303734';
+  for (const [x, h, d] of [[11, 66, 1], [58, 39, -1], [98, 24, 1], [130, 16, -1], [471, 24, 1], [532, 36, -1], [575, 58, -1]]) {
+    const c = h > 48 ? bark : grey, y = 123 - h;
+    const twig = (a, b, u, v, w) => landLimb(R, x + d * a, b, x + d * u, v, w, 1, c, c, c);
+    twig(0, 123, 6, y, Math.floor(h / 7)); twig(4, y + 11, -5, y - 3, 3);
+    for (let j = 0; j < 3; j++) {
+      const s = j % 2 ? -1 : 1, a = Math.round(h * 0.29) * s, b = y + Math.round(h * (0.46 + j * 0.19));
+      twig(3, b, a, b - 8, h > 30 ? 3 : 2); twig(a, b - 8, a + s * 5, b - 19, 2); twig(a, b - 8, a + s * 12, b - 10, 1);
+    }
+  }
+  for (let i = 0; i < 115; i++) {
+    const x = i * 5 + 4, y = 123 - Math.round(5 * wildHash(i, 0, 4101));
+    R(x, y, 4, 6, grey); R(x + 1, y - 3, 1, 3, grey);
+  }
+  const b = bogWood(R, sun, snow);
+  b(295, 84, 16, 281, 63, 11, 279, 41, 7, 265, 33, 4, 259, 18, 1);
+  b(278, 44, 5, 282, 30, 3, 277, 18, 1); b(266, 34, 3, 251, 31, 1);
+  b(300, 81, 21, 304, 54, 14, 318, 41, 9, 319, 23, 6, 315, 15, 2);
+  b(317, 39, 7, 335, 31, 5, 343, 17, 2, 358, 12, 1); b(335, 31, 3, 348, 29, 1);
+  b(318, 28, 5, 329, 18, 2, 331, 11, 1); b(303, 58, 8, 297, 43, 4, 300, 24, 2);
+  b(296, 101, 21, 274, 83, 16, 244, 79, 11, 222, 64, 7, 196, 62, 4, 183, 49, 1);
+  b(222, 65, 6, 211, 53, 4, 210, 39, 2, 202, 32, 1); b(211, 50, 3, 220, 42, 1);
+  b(244, 78, 9, 242, 57, 6, 226, 45, 3, 231, 30, 1); b(240, 56, 4, 248, 40, 1);
+  b(197, 62, 3, 174, 67, 2, 164, 63, 1); b(186, 64, 2, 175, 56, 1);
+  b(295, 89, 20, 325, 68, 15, 355, 63, 11, 379, 46, 7, 403, 44, 4, 416, 34, 1);
+  b(350, 65, 8, 357, 43, 5, 369, 34, 2, 370, 22, 1); b(357, 46, 3, 351, 37, 1);
+  b(380, 46, 5, 391, 33, 3, 392, 22, 1); b(401, 45, 3, 419, 50, 2, 433, 44, 1);
+  b(302, 115, 16, 331, 93, 13, 362, 94, 9, 387, 78, 6, 412, 77, 3, 425, 66, 1);
+  b(362, 93, 8, 374, 73, 4, 373, 61, 1); b(389, 78, 3, 398, 61, 1); b(412, 77, 2, 431, 82, 1);
+  b(292, 124, 15, 268, 108, 11, 241, 111, 7, 225, 96, 4, 204, 91, 1);
+  b(241, 111, 4, 226, 112, 2, 213, 106, 1); b(225, 97, 3, 222, 83, 1);
+  // The split down its middle runs round a hollow.
+  b(298, 121, 34, 304, 110, 28, 295, 89, 27, 293, 69, 19, 282, 53, 7);
+  b(284, 121, 12, 291, 113, 10, 284, 100, 7, 287, 86, 3);
+  b(314, 121, 9, 313, 106, 6, 307, 91, 3, 314, 78, 1);
+  for (const [x, y, w] of [[202, 60, 10], [241, 73, 12], [259, 76, 11], [325, 61, 14], [344, 59, 10], [379, 43, 14], [333, 87, 18], [392, 76, 12], [244, 107, 17], [280, 84, 7], [291, 70, 5]]) {
+    for (let i = 0; i < w; i += 2) {
+      const a = y + Math.round(wildHash(x, i, 14) * 3);
+      R(x + i, a, 3, 4, '#424c33'); R(x + i, a, 3, 2, '#728044'); R(x + i, a - 1, 2, 1, landWhite({ snow }, '#b3b46b'));
+    }
+  }
+}
+function bogHangings(E) {
+  const { R, T, wx } = E, wind = wx.gust || 0;
+  // The grey moss trails below the living green, barely stirring.
+  for (const [x, y, h] of [[202, 63, 19], [244, 77, 24], [261, 79, 15], [328, 64, 21], [382, 46, 16], [337, 91, 26], [394, 79, 29], [248, 110, 18], [364, 94, 18]]) {
+    for (let i = 0; i < 5; i++) {
+      const n = Math.round(h * (0.31 + 0.69 * wildHash(x, i, y))), swing = Math.sin(T * 1.14 + x + i * 0.4) * (1.2 + 4 * wind);
+      for (let j = 0; j < n; j += 2) {
+        const a = x + i * 2 + Math.round(swing * j / n);
+        R(a, y + j, j < n / 2 ? 2 : 1, 2, ['#697452', '#89906a', '#525f47', '#9da479'][(j / 2 + i * 3) % 4]);
+      }
+    }
+  }
+  // The knot stays put as the two torn ends of each rag lift.
+  for (const [x, y, h, c, hem] of [[225, 66, 24, '#b54932', '#f49059'], [271, 82, 18, '#497993', '#90bfcb'], [348, 64, 20, '#d59c32', '#f6da84'], [389, 45, 19, '#d4ceaf', '#fff2cf'], [377, 85, 22, '#9e3529', '#e77041']]) {
+    const fold = shade(c, 0.62);
+    for (let i = 0; i < 2; i++) {
+      const n = i ? h : h - 7;
+      for (let j = 0; j < n; j++) {
+        const u = j / n, curl = (2 + wind * 5) * Math.sin(T * 2.2 + x - u * 3 + i);
+        const a = x + Math.round(u * (curl + (i ? 2 : -3) + wind * 4));
+        R(a, y + j, 3, 1, i ? c : fold);
+        if (i) R(a, y + j, j === n - 4 ? 3 : 1, 1, j % 9 < 6 ? hem : fold);
+      }
+    }
+    R(x - 1, y - 4, 5, 7, fold); R(x, y - 4, 3, 6, c); R(x, y - 4, 2, 2, hem);
+    R(x - 2, y + 1, 6, 2, c); R(x - 1, y + 1, 3, 1, hem);
+  }
+}
+// The black pools are lowest at the oak. The mulch round the roots breaks up their reflection.
+function bogWater(E) {
+  const { R, T, season, snow } = E, sun = sceneSun, ice = season === 3;
+  const paint = brush => bogCrown(brush, season, sun, snow);
+  if (sceneKeeps(E.ctx())) landKept(E, 'bog-crown|' + [season, sun, snow > 0.03 ? Math.round(snow * 72) : 0].join('|'), 6, 148, paint);
+  else E.bare(() => paint(R));
+  const green = ['#7a904a', '#738545', '#977542', '#7d7757'][season];
+  const turf = landWhite(E, green), light = landWhite(E, shade(green, 1.34));
+  R(0, 122, 590, 46, '#4b5337');
+  landSnow(E, 122, 46);
+  for (let i = 0; i < 130; i++) {
+    const x = (i * 89 + 7) % 588, y = 123 + Math.round(wildHash(i, 7, 42) * 42);
+    R(x, y, 5 + (i % 9), 1, i % 3 ? turf : light);
+  }
+  R(0, 114, 271, 10, 'rgba(207,223,201,.14)'); R(325, 114, 265, 10, 'rgba(207,223,201,.14)');
+  for (const [x, y, w, h] of [[76, 136, 85, 7], [515, 135, 81, 7], [295, 146, 165, 20], [69, 159, 36, 4], [550, 149, 41, 4]]) {
+    landBlob(R, x, y + 1, w + 3, h + 2, '#353c29');
+    for (let j = 1 - h; j < h; j++) {
+      const r = Math.round(w * Math.sqrt(1 - j * j / (h * h))), k = (j + h) / (h * 2);
+      R(x - r, y + j, 2 * r, 1, k < 0.18 ? '#769991' : k < 0.38 ? '#517976' : k < 0.56 ? '#355959' : k < 0.87 ? '#28494a' : '#192f33');
+      if (ice) R(x - r, y + j, 2 * r, 1, 'rgba(177,207,214,.36)');
+      for (let i = 0; i < 3; i++) {
+        const a = Math.round((r - 10) * Math.sin(i * 67 + j * 17)) + Math.round(2 * Math.sin(T * 0.86 + j));
+        R(x + a, y + j, 3 + (j + h + 3 * i) % 7, 1, i ? 'rgba(26,39,29,.23)' : 'rgba(214,242,215,.45)');
+      }
+    }
+    E.water(x - w, y - h, w * 2, h * 2 + 1, { round: true, k: 0.3 });
+  }
+  for (let i = 0; i < 68; i++) {
+    const x = 145 + Math.round(wildHash(i, 1, 4102) * 294), y = 137 + Math.round(wildHash(i, 2, 4103) * 25);
+    R(x, y, 5 + i % 5, 1, '#263a2e'); R(x + 1, y - 1, 2 + i % 4, 1, turf);
+    if (i % 5 === 2) R(x, y - 2, 2, 1, light);
+  }
+  for (let i = 0; i < 61; i++) {
+    const x = (i * 173 + 44) % 586, y = 127 + (i * 29) % 32;
+    if (x > 168 && x < 422 && y > 132) continue;
+    R(x - 6, y, 14, 1, '#384432'); R(x - 5, y - 1, 10, 1, turf); R(x + 4, y, 4, 1, light);
+    for (let q = 0; q < 4; q++) {
+      const h = 4 + (i + 3 * q) % 11, sw = Math.round(Math.sin(T * 1.2 + x) * (0.6 + (E.wx.gust || 0) * 2)) + q - 1;
+      landLimb(R, x + q - 1, y - 2, x + q + sw, y - h, 1, 1, q % 2 ? green : '#424d2a');
+      if (!q && i % 3) { R(x + sw, y - h - 3, 2, 4, '#573c26'); R(x + sw, y - h - 4, 1, 2, '#c99d5a'); }
+    }
+  }
+}
+// A root laid over the pool has to go through the brush so that the water stops at its edge.
+// Keep the finished runs of colour, leaving the grain underneath them out of the next frame.
+function bogRootWood(R, sun, snow) {
+  const b = bogWood(R, sun, snow);
+  for (const [x, y, w] of [[219, 154, 36], [300, 158, 57], [385, 151, 31]]) {
+    landBlob(R, x, y, w, 4, '#162526');
+    R(x - w + 2, y + 2, w, 1, '#5c847a'); R(x + 8, y + 3, 12, 1, '#91aa91');
+  }
+  b(301, 149, 30, 295, 138, 36, 298, 124, 32, 302, 113, 21, 301, 104, 6);
+  b(282, 135, 9, 290, 116, 8, 286, 101, 5, 289, 86, 1);
+  b(312, 139, 10, 309, 118, 6, 314, 106, 5, 309, 95, 1);
+  landBlob(R, 300, 105, 8, 16, '#503e36'); landBlob(R, 301, 104, 7, 16, '#121318');
+  R(298, 91, 2, 5, '#19191c'); R(303, 114, 2, 7, '#19191c');
+  b(281, 136, 13, 253, 129, 9, 229, 140, 6, 206, 140, 3, 191, 151, 1);
+  b(300, 131, 21, 329, 138, 15, 357, 126, 9, 380, 134, 6, 395, 148, 3, 422, 152, 1);
+  b(359, 127, 6, 375, 122, 4, 389, 126, 2, 407, 143, 1);
+  b(287, 122, 15, 277, 141, 17, 251, 146, 9, 234, 142, 7, 212, 154, 2);
+  b(258, 144, 9, 248, 156, 6, 223, 160, 2); b(238, 143, 5, 236, 151, 3, 225, 154, 1);
+  b(296, 122, 13, 296, 138, 14, 281, 147, 12, 271, 162, 5, 246, 164, 1);
+  b(305, 129, 16, 317, 147, 11, 308, 158, 8, 319, 165, 3);
+  b(317, 144, 8, 334, 141, 5, 350, 147, 2, 366, 145, 1);
+  b(302, 139, 11, 299, 155, 8, 284, 164, 3);
+  for (const [x, y, w] of [[220, 148, 4], [231, 142, 5], [245, 155, 6], [256, 143, 10], [280, 143, 6], [295, 149, 3], [309, 155, 4], [323, 133, 7], [351, 125, 6], [389, 142, 3]]) {
+    R(x, y, w, 1, '#87a098'); R(x + 1, y + 1, 2, 1, '#cad9b1');
+  }
+  for (const [x, y] of [[234, 139], [257, 127], [269, 135], [281, 124], [309, 132], [339, 131], [364, 124], [378, 131]]) {
+    for (let j = 0; j < 4; j++) {
+      const a = x + 2 * j, h = 3 + Math.floor(8 * wildHash(x, j, 9));
+      R(a, y - 1, 2, h, '#4a5c36'); R(a, y - 2, 2, 3, '#849044'); R(a, y - 2, 1, 1, landWhite({ snow }, '#ccbf68'));
+    }
+  }
+}
+let bogPrint;
+function bogRootRuns(sun, snow) {
+  const white = snow > 0.03 ? Math.round(72 * snow) : 0;
+  if (bogPrint && bogPrint.sun === sun && bogPrint.white === white) return bogPrint.runs;
+  const rows = [], runs = [];
+  bogRootWood((x, y, w, h, c) => {
+    for (let j = y; j < y + h; j++) {
+      const row = rows[j] || (rows[j] = []);
+      for (let i = x; i < x + w; i++) row[i] = c;
+    }
+  }, sun, snow);
+  rows.forEach((row, y) => {
+    for (let x = 0; x < row.length;) {
+      const start = x, c = row[x++];
+      while (x < row.length && row[x] === c) x++;
+      if (c) runs.push([start, y, x - start, c]);
+    }
+  });
+  bogPrint = { sun, white, runs };
+  return runs;
+}
+function bogRoots(E, lit) {
+  const { R, T } = E;
+  for (const [x, y, w, c] of bogRootRuns(sceneSun, E.snow)) R(x, y, w, 1, c);
+  for (const [x, y] of [[211, 155], [223, 161], [392, 149], [252, 163], [415, 152]]) {
+    const w = Math.round(6 + 3 * Math.sin(T * 1.7 + x));
+    R(x - w, y, w, 1, '#8aaaa1'); R(x + 1, y + 1, 5, 1, '#598475');
+  }
+  // A long jaw, broken teeth and the glow low in the socket.
+  R(278, 155, 11, 9, '#19191c'); R(277, 156, 11, 5, '#c4b38a'); R(279, 154, 7, 3, '#f0deaf');
+  R(278, 156, 10, 3, '#eeddb3'); R(281, 155, 4, 1, '#fff8d7'); R(286, 157, 3, 5, '#d2c398');
+  R(280, 158, 4, 4, '#251d1e'); R(279, 158, 2, 2, '#251d1e'); R(285, 160, 2, 3, '#675441');
+  R(287, 159, 7, 3, '#ddc49a'); R(289, 160, 6, 1, '#fff3ce'); R(294, 161, 2, 2, '#22191a');
+  R(286, 164, 8, 1, '#a48a68'); for (let i = 0; i < 4; i++) R(286 + i * 2, 162, 1, i === 3 ? 2 : 1, '#efd5a8');
+  if (lit && Math.sin(T * 0.9 + 1) > 0) { R(281, 159, 2, 2, '#feeb82'); E.glow(282, 160, 8); }
+  if (lit && Math.sin(T * 0.9) > 0) { R(298, 104, 2, 2, '#e8d040'); R(303, 104, 2, 2, '#e8d040'); E.glow(301, 105, 7); }
+}
+// His blanket is pulled up under his beard. Only the gold that the wool has rubbed clean catches the light.
+function bogMan(E, covered, combed, ring) {
+  const { R } = E, wool = '#885478', red = '#b7552c';
+  landLier(R, 364, 164, -1, { seed: 11, shut: true, hair: red, skin: '#825030', tunic: '#513b32',
+    on(P, A) {
+      const cloth = covered ? '#594330' : wool, hem = covered ? '#392e24' : '#52304e';
+      P(-8, -9, 33, 9, cloth); P(-7, -11, 23, 2, cloth); P(24, -6, 6, 6, cloth);
+      A(-8, -2, 38, 2, hem); A(-7, -11, 22, 1, covered ? '#826145' : '#d79da3');
+      P(-9, -9, 1, 7, '#c59762'); A(-8, -7, 1, 2, '#6c4022');
+      if (!combed) { P(-16, -10, 2, 1, red); P(-18, -8, 1, 3, red); }
+      if (covered) {
+        for (let i = 0; i < 13; i++) A(-7 + (i * 7) % 28, -9 + i % 6, 3, 1, i % 3 ? '#705339' : '#392b22');
+      } else {
+        for (let x = -6; x < 24; x += 6) {
+          A(x, -9, 2, 8, hem); A(x + 2, -9, 1, 7, '#c18c9a'); A(x, -4, 2, 1, '#f1be86');
+        }
+        A(-7, -4, 36, 1, '#d39882'); A(24, -5, 1, 4, '#ebb88b');
+        P(-5, -12, 12, 3, '#69391f'); A(-4, -12, 5, 1, '#9f6a45');
+        if (ring) { P(1, -13, 4, 5, '#9b611f'); A(2, -13, 2, 4, '#f7c14c'); A(2, -13, 2, 1, '#fff3b2'); }
+      }
+    }
+  });
+  R(386, 161, 11, 2, '#583122'); R(387, 162, 9, 3, '#b15e34'); R(389, 164, 6, 2, '#693c29');
+  R(387, 160, 9, 2, '#de985c'); R(388, 160, 7, 1, '#fff9e3'); R(388, 162, 3, 1, '#edbc72');
+}
+// The little horse the child leaves him, with the splice on its foreleg.
+function bogHorse(R) {
+  landBlob(R, 494, 163, 25, 7, '#33281f'); landBlob(R, 494, 161, 22, 5, '#584430');
+  for (let i = 0; i < 18; i++) R(477 + (i * 13) % 33, 158 + i % 6, 2 + i % 4, 1, i % 2 ? '#796045' : '#433425');
+  R(486, 156, 14, 1, '#34221c'); R(487, 149, 12, 4, '#633a1d'); R(488, 148, 11, 4, '#c98a47'); R(488, 148, 9, 1, '#edbd70');
+  R(496, 144, 4, 6, '#ecae57'); R(496, 144, 1, 5, '#74452b'); R(499, 142, 1, 3, '#975932'); R(498, 144, 5, 3, '#e9aa5b');
+  R(499, 145, 1, 1, '#432a1d'); R(502, 146, 2, 2, '#94562e'); R(486, 149, 2, 3, '#815136'); R(485, 151, 2, 3, '#815136');
+  for (const x of [488, 496]) { R(x, 152, 2, 5, '#a46835'); R(x, 152, 1, 4, '#e4a958'); }
+  R(495, 154, 4, 1, '#fff2b5');
+}
 PLACE_SCENES.land_bogoak = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = bogFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
-  const water = '#2e4842', waterL = '#3d5a52', oak = '#3a322a', oakL = '#57493c', oakD = '#241e18', mossC = '#7a8a6a', mossD = '#5f6f52', mud = '#5a6444', mudD = '#48523a', mudL = '#6c7650', peat = '#3a2e22', peatL = '#4a3e2c', green = ['#5a7a3a', '#4a6a34', '#7a8a4a'], sedge = ['#7a8a4a', '#8a8a48', '#9a8a4a', '#7a7658'][SE], sedgeL = shade(sedge, 1.2), reed = ['#6f8a4a', '#7a8a4a', '#a8964e', '#8a8262'][SE];
-  const { scn, me, nearTo } = landHere(BOGOAK.name);
+  const mud = '#5a6444', mudD = '#48523a', mudL = '#6c7650', peat = '#3a2e22', peatL = '#4a3e2c', sedge = ['#7a8a4a', '#8a8a48', '#9a8a4a', '#7a7658'][SE], sedgeL = shade(sedge, 1.2);
+  const { scn, nearTo } = landHere(BOGOAK.name);
   // what the place remembers while it is looked at: a grave just to be dug for him (digT), the ring just to be cut from him or the peat just to be put back over him (endT), peat just cut or the grave just stood at (cutT)
   if (scn) { if (scn.openWas === true && f.buried) scn.digT = T; if (scn.openWas === true && (f.torc || f.kept)) scn.endT = T; if (scn.usedWas === false && f.used) { scn.cutT = T; scn.cutEnd = undefined; }
     if (scn.cutT !== undefined && scn.cutEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.cutT > 9) scn.cutEnd = T + 7; } }
@@ -12244,51 +12484,38 @@ PLACE_SCENES.land_bogoak = { wild: true, draw(E) {
   const digU = scn && scn.digT !== undefined ? T - scn.digT : 99, digging = digU < 12, cutting = !!scn && scn.cutT !== undefined && (scn.cutEnd === undefined || T < scn.cutEnd), cutDone = f.used && !f.buried && !cutting;
   const endU = scn && scn.endT !== undefined ? T - scn.endT : 99, ending = endU < 7.5, asWas = endU <= 4.6;      // (the men set to it with their spades, and it is as it was until they have)
   const lies = f.here || (f.buried && digU < 6) || (f.torc && asWas), grave = f.buried && !(digging && digU < 9), dusk = night > 0.25, lit = night > 0.45;
-  // ---- the marsh ----
-  landCarr(E, 4101);
-  for (const [tx, th] of [[58, 22], [176, 16], [420, 20], [548, 26], [486, 14]]) { const c = SE === 3 ? '#7a8480' : '#66786a'; R(tx, 124 - th, 2, th, c); landLimb(R, tx, 124 - Math.round(th * 0.7), tx - 6, 124 - th - 2, 1, 1, c, c, c); landLimb(R, tx + 1, 124 - Math.round(th * 0.55), tx + 7, 124 - th + 2, 1, 1, c, c, c); landLimb(R, tx, 124 - Math.round(th * 0.85), tx + 3, 124 - th - 5, 1, 1, c, c, c); }      // dead trees standing far out in it, grey with the distance
-  E.bare(() => { R(0, 122, 590, 46, mud); for (let i = 0; i < 90; i++) R((i * 89 + 7) % 588, 124 + Math.round(wildHash(i, 7, 42) * 41), 3 + (i % 3), 1, i % 2 ? mudD : mudL);
-    for (let i = 0; i < 44; i++) { const tx = (i * 137 + 20) % 584, ty = 127 + (i * 31) % 38, tw = 4 + (i % 3) * 2; R(tx, ty, tw, 2, mudD); R(tx, ty - 1, tw - 1, 1, sedge); R(tx + 1, ty - 2, 1, 1, sedgeL); R(tx + tw - 2, ty - 3, 1, 2, sedge); } });      // tussocks of sedge
-  landSnow(E, 122, 46);
-  for (const [px, py, pw, ph] of [[300, 158, 170, 9], [110, 140, 60, 5], [500, 136, 50, 4], [190, 150, 40, 3]]) { landBlob(R, px, py + 1, pw + 3, ph + 1, mudD); landBlob(R, px, py, pw, ph, water); R(px - pw + 10, py - 1, pw, 1, waterL); R(px - Math.round(pw * 0.4), py + 1, Math.round(pw * 0.5), 1, 'rgba(160,190,180,.25)'); E.water(px - pw, py - ph, pw * 2, ph * 2 + 1, { round: true, k: 0.3 }); }      // black water standing round its foot, and still enough to see the oak in
-  for (let i = 0; i < 46; i++) { const gx = 140 + Math.round(wildHash(i, 1, 4102) * 320), gy = 151 + Math.round(wildHash(i, 2, 4103) * 14); R(gx, gy, 3 + (i % 3) * 2, 1, green[i % 3]); }                 // and the green on it
-  for (let y = 0; y < 2; y++) { ctx.globalAlpha = 0.14; R(0, 118 + y * 5, 590, 5, '#c8d4cc'); } ctx.globalAlpha = 1;
-  for (let i = 0; i < 38; i++) { const rx = (i * 173 + 44) % 586, ry = 130 + (i * 29) % 26, rh = 6 + (i % 4) * 2, sw = Math.round(Math.sin(T * 1.3 + i) * (0.4 + gust * 2.5)); if (rx > 250 && rx < 370) continue; R(rx, ry - rh, 1, rh, reed); R(rx + sw, ry - rh - 2, 1, 3, '#5a4630'); if (i % 2) { R(rx + 2, ry - rh + 2, 1, rh - 2, shade(reed, 0.85)); R(rx + 2 + sw, ry - rh, 1, 2, '#5a4630'); } }      // reeds standing in the wet, and their heads
+  bogWater(E);
+  bogHangings(E);
+  bogRoots(E, lit);
+  if (night < 0.6) landFaint(E, landBy(night, 0.6), () => {
+    for (const [x, y, d] of [[191, 58, 1], [400, 42, -1]]) {
+      if (d > 0 && nearTo(300, 178, 60)) continue;
+      const down = Math.sin(T * 1.2 + x) > 0.7 ? 2 : 0;
+      R(x, y - 2, 1, 3, '#21191d'); R(x + 2, y - 2, 1, 3, '#21191d');
+      landBlob(R, x, y - 4, 5, 3, '#161721'); R(x - 3, y - 6, 5, 1, '#3e4249');
+      R(x + d * 3 - 2, y - 9 + down, 5, 6, '#161721'); R(x + d * 4, y - 8 + down, 1, 1, '#e4b968');
+      R(x + d * 6 - 1, y - 7 + down, 3, 1, '#3d3732'); R(x - d * 6 - 2, y - 4, 5, 2, '#171621');
+    }
+  });
   // the dry rise, to the east of it
   landBlob(R, 494, 166, 82, 10, mudL); R(430, 158, 120, 1, shade(mudL, 1.12)); for (let i = 0; i < 16; i++) { const gx = 424 + (i * 37) % 140, sw = Math.round(Math.sin(T * 1.4 + i) * (0.5 + gust * 2)); R(gx, 156 - (i % 3), 1, 5, '#6a7a3a'); R(gx + 2 + sw, 153 - (i % 3), 1, 8, '#8a9a4a'); }
   if (E.snow > 0.03) { ctx.globalAlpha = 0.72 * E.snow; landBlob(R, 494, 166, 82, 10, '#eef3f9'); ctx.globalAlpha = 1; }
-  // ---- the oak, as it stands on the map: the trunk, and the bare boughs going out either side ----
-  const K = 4, X0 = 244, Y0 = 124, M = (mx, my, mw, mh, c) => R(X0 + mx * K, Y0 + my * K, mw * K, mh * K, c);
-  R(X0 + 4 * K, Y0 + 10 * K, 22 * K, 3, 'rgba(0,0,0,.25)');
-  for (const [rx0, rl, d] of [[9, 9, -1], [18, 10, 1], [12, 6, -1], [15, 7, 1]]) for (let q = 0; q < rl * K; q += 2) { const k = q / (rl * K); R(X0 + rx0 * K + d * q, Y0 + 9 * K + Math.round(q * 0.3), 3, 4 - Math.round(k * 2), oak); R(X0 + rx0 * K + d * q, Y0 + 9 * K + Math.round(q * 0.3), 3, 1, oakL); }      // its roots, going out into the wet
-  M(12, -16, 4, 26, oak); M(12, -16, 1, 26, oakL); M(14, -14, 0.6, 22, oakD); M(15.2, -16, 0.8, 26, oakD); M(9, 8, 10, 2, oak); M(9, 8, 10, 0.4, oakL);
-  for (let q = 0; q < 12; q++) R(X0 + 12 * K + 3 + (q * 7) % 14, Y0 - 14 * K + q * 10, 1, 7, oakD);                                                                // (the bark gone, and the grain standing)
-  R(294, 48, 12, 12, oak); R(294, 48, 3, 12, oakL); R(303, 48, 2, 12, oakD); R(297, 36, 7, 12, oak); R(297, 36, 2, 12, oakL); R(302, 36, 2, 12, oakD); R(299, 29, 3, 7, oak); R(299, 29, 1, 7, oakL); R(301, 26, 1, 3, oak);      // (the trunk goes on up among the top boughs, narrowing, to where it broke off)
-  const tips = [];
-  for (const [bx, by, l, d] of [[12, -12, 9, -1], [16, -14, 10, 1], [12, -4, 7, -1], [16, -8, 8, 1], [13, -18, 5, -1], [15, -20, 6, 1]]) { for (let q = 0; q < l * K; q++) { const k = q / (l * K), th = Math.max(1, Math.round(6 * (1 - k))); R(X0 + bx * K + d * q, Y0 + by * K - Math.round(q * 0.6), 1, th + 2, oak); if (th > 2) R(X0 + bx * K + d * q, Y0 + by * K - Math.round(q * 0.6), 1, 1, oakL); }
-    const tx = X0 + bx * K + d * l * K, ty = Y0 + by * K - Math.round(l * K * 0.6); tips.push([tx, ty]); landLimb(R, tx, ty, tx + d * 14, ty - 12, 2, 1, oak, 0, 0); landLimb(R, tx - d * 10, ty + 6, tx - d * 4, ty - 12, 2, 1, oak, 0, 0); landLimb(R, tx - d * 22, ty + 13, tx - d * 20, ty - 4, 2, 1, oak, 0, 0); }
-  // grey moss hanging from every bough
-  for (const [mx, my, ml] of [[6, -15, 4], [22, -18, 5], [8, -7, 3], [21, -11, 4], [10, -20, 3], [19, -22, 3], [4, -16, 3], [24, -19, 3], [9, -13, 3], [18, -15, 3]]) { const sw = Math.round(Math.sin(T * 1.1 + mx) * (0.6 + gust * 3)); for (let q = 0; q < ml * K; q++) { const k = q / (ml * K); R(X0 + mx * K + Math.round(sw * k), Y0 + my * K + q, 3 - Math.round(k * 2), 1, q % 3 ? mossC : mossD); } }
-  // rags tied on it
-  for (const [rx, ry, c] of [[4, -17, '#7a2a20'], [24, -20, '#d8d2c0'], [17, -12, '#c9a21e'], [8, -9, '#4a6a8a']]) { const sw = Math.round(Math.sin(T * 2 + rx) * (1 + gust * 3)); R(X0 + rx * K, Y0 + ry * K, 3, 4, c); R(X0 + rx * K + Math.round(sw / 2), Y0 + ry * K + 4, 2, 6, c); R(X0 + rx * K + sw, Y0 + ry * K + 10, 2, 4, shade(c, 0.8)); }
-  // a hollow in the trunk; and, in the roots, the skull
-  M(13, -6, 2, 3, '#1c1410'); if (lit && Math.sin(T * 0.9) > 0) { R(X0 + 13 * K + 2, Y0 - 6 * K + 4, 2, 2, '#e8d040'); R(X0 + 14 * K + 2, Y0 - 5 * K + 2, 2, 2, '#e8d040'); }
-  { const sx = X0 + 8 * K, sy = Y0 + 8 * K; R(sx, sy, 12, 9, '#efe8d8'); R(sx, sy, 12, 1, '#ffffff'); R(sx + 10, sy + 4, 7, 5, '#efe8d8'); R(sx + 3, sy + 3, 3, 3, '#2a1c14'); R(sx + 12, sy + 8, 4, 1, '#c8c0a8'); if (lit && Math.sin(T * 0.9 + 1) > 0) R(sx + 4, sy + 4, 1, 1, '#e8d040'); }
-  // crows in it, by day
-  if (night < 0.6) landFaint(E, landBy(night, 0.6), () => { [[X0 + 1 * K, Y0 - 18 * K], [X0 + 24 * K, Y0 - 21 * K]].forEach(([cx, cy], i) => { if (nearTo(300, 178, 60) && i === 0) return; const dn = (Math.sin(T * 1.2 + i * 2) > 0.7) ? 2 : 0; R(cx, cy - 5, 7, 4, '#1c1310'); R(cx + 6, cy - 7 + dn, 3, 3, '#1c1310'); R(cx + 9, cy - 6 + dn, 2, 1, '#5a5048'); R(cx - 2, cy - 4, 3, 1, '#1c1310'); }); });
   // ---- under the roots: the man in the peat, as the child has left him ----
   const BX = 326, BY = 166;
   landBlob(R, BX + 32, BY - 3, 40, 6, peat); R(BX - 2, BY - 8, 64, 1, peatL);
-  if (f.torc && !asWas) { landBlob(R, BX + 32, BY - 2, 34, 5, '#1a1410'); landBlob(R, BX + 30, BY - 1, 24, 2, water); for (const hx of [BX - 14, BX + 70]) { landBlob(R, hx, BY - 4, 9, 4, peatL); R(hx - 6, BY - 8, 8, 1, '#5e5038'); } R(BX + 58, BY - 7, 10, 3, '#8a6a8a'); R(BX + 58, BY - 7, 10, 1, '#6a4a6a'); }      // (dug open, and left; and her blanket trodden into the edge of it)
-  else if (lies) {
-    if (f.kept && !asWas) { landBlob(R, BX + 28, BY - 6, 30, 4, peatL); R(BX + 2, BY - 9, 50, 1, '#5e5038'); }                                                              // (peat over him again)
-    else { R(BX + 2, BY - 11, 48, 8, '#8a6a8a'); R(BX + 2, BY - 11, 48, 1, '#a88aa8'); for (let q = 0; q < 6; q++) R(BX + 6 + q * 8, BY - 10, 3, 7, '#6a4a6a'); R(BX + 2, BY - 4, 48, 1, '#5a3a5a'); if (f.open || asWas) R(BX + 16, BY - 13, 5, 3, '#c9a21e'); }      // the child's blanket: and, where it has rubbed, gold
-    R(BX + 50, BY - 12, 9, 8, '#3a2a1c'); R(BX + 50, BY - 12, 9, 2, '#8a3a1e'); R(BX + 51, BY - 6, 7, 3, '#a8451e'); R(BX + 56, BY - 9, 1, 1, '#1c1310'); R(BX + 49, BY - 8, 2, 2, '#c9b890');      // his head: dark as the oak, the red of his hair and his beard, and the cord at his neck
-    R(BX + 64, BY - 6, 8, 4, '#b8703c'); R(BX + 64, BY - 6, 8, 1, '#f4f0e8');                                                                                     // the bowl of milk
-  }
+  if (f.torc && !asWas) {
+    landBlob(R, 358, 164, 34, 5, '#191714'); landBlob(R, 356, 165, 24, 3, '#192d2f');
+    R(340, 164, 16, 1, '#486565'); R(360, 165, 8, 1, '#395356');
+    E.water(332, 162, 48, 7, { round: true, k: 0.3 });
+    for (const x of [312, 396]) { landBlob(R, x, 162, 9, 4, peatL); R(x - 6, 158, 8, 1, '#786044'); }
+    for (let i = 0; i < 4; i++) {
+      const x = 379 + 3 * i, y = 159 + (i * 3) % 4;
+      R(x, y, 4, 4, '#885478'); R(x, y + 2, 3, 1, '#d39882'); R(x + 1, y + 3, 2, 2, peatL);
+    }
+  } else if (lies) bogMan(E, f.kept && !asWas, f.t.child, f.open || asWas);
   // ---- the grave on the dry rise, and the wooden horse on it ----
   if (f.buried && digging && digU >= 3 && digU < 9) { R(476, 162, 36, 5, '#1a1410'); R(476, 162, 36, 1, peatL); landBlob(R, 524, 162, 10, 4, peatL); }
-  if (grave) { landBlob(R, 494, 163, 22, 6, '#4a3e2c'); R(476, 158, 34, 1, '#5e5038'); R(490, 150, 9, 4, '#c9a763'); R(497, 146, 3, 5, '#c9a763'); R(499, 145, 3, 3, '#c9a763'); R(490, 154, 2, 4, '#8a6a34'); R(496, 154, 2, 4, '#8a6a34'); R(488, 149, 2, 3, '#8a6a34'); }
+  if (grave) bogHorse(R);
   // peat cut and stacked, and a fire of it
   if (cutDone) { for (let q = 0; q < 9; q++) { const bx = 130 + (q % 4) * 9 + (q > 3 ? 4 : 0), by = 166 - Math.floor(q / 4) * 5; R(bx, by - 5, 8, 5, q % 2 ? peat : peatL); R(bx, by - 5, 8, 1, '#5e5038'); } R(178, 162, 26, 4, '#1a1410'); }
   // the mist that lies on it: thick at either end of the day, and going over slowly; and after dark the lights that are not lamps
@@ -12298,13 +12525,20 @@ PLACE_SCENES.land_bogoak = { wild: true, draw(E) {
   R(0, 168, 590, 22, mud); landFringe(E, 168, mudD, 4, true); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 171 + Math.round(wildHash(i, 8, 18) * 17), 3 + (i % 3) * 2, 1, i % 3 ? mudD : mudL);
   E.bare(() => { for (let i = 0; i < 20; i++) { const tx = (i * 211 + 60) % 580, ty = 172 + (i * 7) % 14; R(tx, ty, 6, 2, mudD); R(tx, ty - 1, 5, 1, sedge); R(tx + 1, ty - 3, 1, 2, sedgeL); R(tx + 4, ty - 2, 1, 1, sedge); } });
   landFoot(E, 168);
-  for (let q = 0; q < 8; q++) { const px = 240 + q * 30; R(px, 177 + (q % 2) * 3, 24, 2, '#8a7a4a'); R(px, 177 + (q % 2) * 3, 24, 1, '#a8965a'); }                                              // the reeds she gave you, laid over the soft of it
+  E.bare(() => {
+    for (let q = 0; q < 8; q++) {
+      const x = 240 + q * 30, y = 177 + (q % 2) * 3;
+      R(x, y - 1, 26, 4, '#504430');
+      for (let j = 0; j < 4; j++) R(x + (q + j) % 3, y - 2 + j, 23 + j % 2, 1, j % 2 ? '#897343' : '#c9aa64');
+      for (const u of [x + 4, x + 19]) { R(u, y - 2, 2, 5, '#64472b'); R(u, y - 2, 1, 3, '#e5bd71'); }
+    }
+  });
   E.wetOn(168);
-  if (E.snow > 0.03) { landSnow(E, 168, 22); ctx.globalAlpha = 0.72 * E.snow; ctx.globalAlpha = 1; }
+  landSnow(E, 168, 22);
   // ---- whoever is here ----
   const people = [];
   // Uisca, of an evening, sat by his head
-  if (f.here && dusk && night < 0.95) people.push([166, () => landFaint(E, Math.min(landAfter(night, 0.25), landBy(night, 0.95)), () => { const x = BX + 78, y = 166, rock = Math.round(Math.sin(T * 0.8) * 1); R(x - 2, y - 10, 6, 10, '#8a9a6a'); R(x - 2 + rock, y - 15, 4, 5, '#c9966c'); R(x - 2 + rock, y - 16, 4, 2, '#8a3a1e'); R(x - 6, y - 2, 6, 2, '#c9966c'); R(x - 5, y - 7, 4, 2, '#c9966c'); })]);
+  if (f.here && dusk && night < 0.95) people.push([166, () => landFaint(E, Math.min(landAfter(night, 0.25), landBy(night, 0.95)), () => stiltChild(E, 405, 158, -1, '#88ac68', false, true))]);
   if (cutDone) people.push([180, () => { for (let q = 0; q < 7; q++) { const an = q / 7 * Math.PI * 2; R(Math.round(240 + Math.cos(an) * 8), Math.round(180 + Math.sin(an) * 3), 3, 2, '#6a655c'); } R(234, 179, 13, 2, peat); R(237, 177, 7, 2, peatL); E.flame(240, 179, 4); E.fire(240, 175, lit ? 20 : 9); for (let q = 0; q < 3; q++) { const u = (T * 0.15 + q * 0.33) % 1; ctx.globalAlpha = 0.3 * (1 - u); R(238 + Math.sin(u * 5 + q) * 3, 172 - u * 30, 3 + u * 4, 3, '#b8b4ac'); } ctx.globalAlpha = 1; }]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([167, () => { const up = (Math.sin(T * 0.6) > 0.4) ? 2 : 0; landBlob(R, 296, 160 - up, 20, 6 + up, '#2a2a26'); R(280, 154 - up, 8, 7, '#2a2a26'); R(279, 152 - up, 2, 3, '#2a2a26'); R(285, 152 - up, 2, 3, '#2a2a26'); R(281, 157 - up, 2, 1, '#e8d040'); R(285, 157 - up, 2, 1, '#e8d040'); R(276, 159 - up, 5, 2, '#2a2a26'); }]);      // what has its den in the roots
