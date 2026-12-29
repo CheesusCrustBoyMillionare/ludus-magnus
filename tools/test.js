@@ -22960,6 +22960,47 @@ test('Shield hall: only gold from the shields exposes the grips, and all answers
   }
 }));
 
+test('Burial chamber: the light travels along the blade and never on to the hilt or the cloth', () => drawingGame()(function () {
+  const dots = {}, lit = new Set();
+  tombKingBlade((x, y, w, h, c) => {
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) dots[(y + j) * 590 + x + i] = c;
+  });
+  let still = 0;
+  for (let frame = 0; frame < 420; frame++) {
+    let n = 0;
+    tombKingSheen((x, y, w, h) => {
+      assert(Number.isInteger(x) && h === 1);
+      for (let i = 0; i < w; i++) {
+        assert(['#e1e1ce', '#a6bcc0', '#52626a'].includes(dots[y * 590 + x + i]), 'the gleam is off the steel');
+        lit.add(x + i); n++;
+      }
+    }, frame / 60);
+    if (!n) still++;
+  }
+  assert(lit.size >= 65 && still > 60);
+}));
+
+test('Burial chamber: the bier and grave goods leave clear ground between the school and the grandsons', () => drawingGame()(function () {
+  newGame(); landmarkCache = {}; wildMap().story = 4; G.tally.wins = 1;
+  G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  const s = wildSites().find(x => x.kind === 'barrow'), cv = document.createElement('canvas');
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  standAt(s, placeShape(s).heart);
+  prov.scene = { name: ROOM_SCENE, t0: performance.now() - 5000, told: null };
+  const V = roomView(), [fight, out] = roomSpots(V);
+  assert(V.key === 'room_barrow' && V.phase === 'fight' && V.foes[0] === 'chief' && !V.ways.length);
+  assert(fight.id === 'foes' && fight.at.join() === '346,176' && out.id === 'leave');
+  const was = JSON.stringify(G);
+  for (const u of [0.38, 0.85]) {
+    yardForce = { weather: 'clear', u };
+    drawPlace(cv, 5 * u, V.key);
+    assert(JSON.stringify(G) === was);
+    assert(placeLit[V.key].lamps.join('|') === '204,136,150|396,136,150');
+    const blocks = placeSolid[V.key];
+    assert(blocks.length === V.foes.length && blocks.every(b => b[0] > fight.at[0]), 'something is in the way');
+  }
+}));
+
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
 // every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
 // opening it has.
