@@ -16258,6 +16258,64 @@ test('The unfinished columns: Statius watches the school, the mason stops for it
   } finally { prov.scene = null; scene.draw = draw; landSites = sites; yardForce = force; }
 }));
 
+test('The fallen colossus: the split from the hair to the mouth, the lizard and the steps between the fingers', () => drawingGame()(function () {
+  const dots = new Map(), key = (x, y) => y * 590 + x;
+  const put = (x, y, w, h, c) => {
+    for (let a = x; a < x + w; a++) for (let b = y; b < y + h; b++) dots.set(key(a, b), c);
+  };
+  for (const sun of [-1, 1]) {
+    dots.clear(); colossusFace(put, sun, 0, 0);
+    for (const y of [36, 70, 92, 121, 134]) {
+      let split = false;
+      for (let x = 149; x <= 167; x++) if (dots.get(key(x, y)) === COLOSSUS_STONE[7]) split = true;
+      assert(split, 'cleft at ' + y);
+    }
+    const brow = (x, y, w, h, c) => {
+      assert(x + w <= 159 && y >= 68 && y + h <= 78 && dots.has(key(x, y)));
+      put(x, y, w, h, c);
+    };
+    colossusLizard(brow, 3); assert([...dots.values()].includes('#9fc848'));
+    colossusLizard(brow, 6); colossusLizard(() => assert(false, 'back in the cleft'), 7);
+  }
+  for (const dug of [false, true]) {
+    dots.clear(); colossusHand(put, dug, 0);
+    assert((dots.get(key(404, 153)) === '#15151b') === dug);
+    if (dug) for (let i = 0; i < 4; i++) assert(dots.get(key(386 + i * 3, 149 + i * 2)) === '#413834');
+  }
+}));
+
+test('The fallen colossus: the way down opens once, the sheep make way for the drill and come back', () => drawingGame()(function () {
+  newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  const name = COLOSSUS.name, M = wildMap(), force = yardForce, scene = PLACE_SCENES.land_colossus, draw = scene.draw;
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  try {
+    for (const ch of [9, 10, 11]) {
+      M.used = {}; sagaOf().ch = ch;
+      if (ch === 11) M.done.vault = 1;
+      const sc = prov.scene = { name, t0: 0, told: null, look: '', hover: null };
+      const f = colossusFacts(), spots = LAND_SCENES[name].spots(f);
+      assert(f.dug === (ch >= 10) && !!f.vault === (ch === 10));
+      assert(spots.some(s => s.id === 'vault' && s.go) === (ch === 10) && spots.some(s => s.id === 'dug') === (ch === 11));
+      const visit = (T, night, expected) => {
+        let sheep = 0, steps = false;
+        scene.draw = E => draw({ ...E,
+          animal(kind, ...args) { if (kind === 'sheep') sheep++; E.animal(kind, ...args); },
+          R(x, y, w, h, c) { if (x === 385 && y === 148 && c === '#15151b') steps = true; E.R(x, y, w, h, c); }
+        });
+        yardForce = { u: night ? 0.85 : 0.35, weather: 'clear' }; drawPlace(cv, T, 'land_colossus');
+        assert(sheep === expected && steps === f.dug, 'chapter ' + ch + ', sheep ' + sheep + ', steps ' + steps);
+        const blocks = placeSolid.land_colossus.map(b => b.slice(0, 4).join(','));
+        for (const b of ['444,154,582,166', '83,154,189,166', '214,154,244,167', '250,154,412,168', '406,154,454,168']) assert(blocks.includes(b), b);
+      };
+      visit(3, false, 3); visit(4, true, 0);
+      M.used[name] = G.day; visit(5, false, 2);
+      assert(sc.drillT === 5 && LAND_SCENES[name].walk.rest() === COLOSSUS_DRILL && landUseState(name).wait === 6);
+      visit(15, false, 2); assert(sc.drillEnd === 27);
+      visit(28, false, 3);
+    }
+  } finally { prov.scene = null; scene.draw = draw; yardForce = force; }
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();

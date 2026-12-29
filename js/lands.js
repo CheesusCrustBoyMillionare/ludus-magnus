@@ -14193,50 +14193,316 @@ LAND_SCENES[COLOSSUS.name] = { key: 'land_colossus', facts: colossusFacts,
     out.push(landWayOut());
     return out;
   } };
+// The broken jaw, the ears and the cap of curls still give the stone its depth when the
+// carving is kept on a sheet. The grass has grown up under the chin.
+const COLOSSUS_STONE = ['#fff2ce', '#ebd9b5', '#d4c09d', '#b6a281', '#94816e', '#71625a', '#4e4544', '#302b2d'];
+function colossusBlock(R) {
+  const cut = wolfCut(R, 0, 1), edge = COLOSSUS_STONE[6];
+  cut(edge, 17, 118, 155, 23, 98, 176, 39, 80, 192, 58, 74, 198, 92, 79, 193, 118, 82, 190, 144, 86, 186, 154, 83, 189, 164, 83, 189);
+  for (const d of [-1, 1]) wolfCut(R, 136, d)(edge, 79, 53, 62, 84, 53, 67, 100, 53, 64, 114, 52, 59, 117, 51, 54);
+}
+function colossusMoss(R, x, y, w, seed, season, snow) {
+  const green = ['#78813c', '#898032', '#927237', '#777053'][season], tip = landWhite({ snow }, shade(green, 1.4));
+  for (let i = 0; i < w; i++) {
+    const a = x + i, b = y + Math.floor(3 * wildHash(i, 1, seed)), n = 1 + Math.floor(wildHash(i, 2, seed) * 5);
+    R(a, b, 1, n, green); R(a, b, 1, 1, tip);
+    if (n > 3) R(a, b + n + 1, 1, 1, green);
+  }
+}
+// A lock of hair turns in on itself. The grooves keep their shadow whichever way the sun falls.
+function colossusCurl(R, x, y, d, sun, snow) {
+  const [rim, light, stone, mid, dim, deep, dark] = COLOSSUS_STONE, high = landWhite({ snow }, d === sun ? light : rim);
+  const cut = wolfCut((a, b, w, h, c) => R(a, y + b, w, h, c), x, d);
+  cut(dark, -9, -4, 4, -5, -10, 9, 1, -11, 10, 6, -8, 7, 10, -2, 2);
+  cut(dim, -8, -4, 4, -4, -10, 8, 2, -10, 9, 8, -4, 4);
+  cut(stone, -8, -4, 4, -4, -9, 8, 0, -10, 8, 5, -8, 5, 8, -4, 0);
+  cut(high, -8, -4, 4, -5, -8, 6, -2, -10, -5, 3, -9, -7);
+  cut(deep, -5, -1, 4, -2, -5, 7, 3, -5, 5, 6, -1, 2);
+  cut(mid, -4, 0, 3, -2, -4, 5, 2, -4, 5, 5, 0, 2);
+  cut(light, -4, 0, 3, -2, -3, 2, 2, -4, -2);
+  cut(dark, -1, 0, 3, 1, -1, 4, 3, 1, 2);
+}
+function colossusFace(R, sun, season, snow) {
+  const [rim, light, stone, mid, dim, deep, dark, pit] = COLOSSUS_STONE, cut = wolfCut(R, 0, 1);
+  cut(deep, 20, 117, 155, 37, 84, 188, 58, 76, 196, 98, 82, 190, 135, 86, 186, 161, 85, 187, 164, 85, 187);
+  cut(mid, 45, 99, 173, 72, 85, 187, 110, 85, 187, 143, 92, 180, 162, 111, 161, 164, 115, 157);
+  cut(stone, 47, 106, 166, 78, 88, 184, 116, 93, 179, 146, 108, 164, 158, 120, 152);
+  cut(light, 50, 113, 159, 62, 95, 177, 77, 101, 171, 85, 130, 143);
+  for (const d of [-1, 1]) {
+    const side = wolfCut(R, 136, d), lit = d === -sun;
+    const high = lit ? rim : light, skin = lit ? light : mid, low = lit ? mid : dim;
+    // Rim of the ear, temple and line of the jaw.
+    side(low, 80, 54, 61, 85, 52, 66, 99, 51, 63, 114, 52, 58);
+    side(high, 81, 57, 61, 85, 54, 65, 91, 60, 64, 104, 59, 60);
+    side(deep, 86, 56, 61, 94, 53, 61, 108, 54, 57);
+    side(skin, 91, 56, 58, 96, 57, 61, 103, 54, 56);
+    side(low, 56, 38, 52, 75, 41, 52, 95, 44, 53, 122, 38, 49, 142, 31, 44, 159, 17, 26);
+    side(skin, 68, 39, 44, 84, 36, 49, 95, 38, 44, 107, 15, 47, 117, 16, 43, 134, 23, 40, 152, 18, 27, 160, 14, 18);
+    side(low, 111, 43, 47, 123, 31, 44, 139, 30, 37, 150, 26, 27);
+    side(high, 104, 28, 41, 108, 19, 44, 112, 19, 39, 119, 23, 25);
+    side(mid, 116, 12, 15, 124, 16, 20, 138, 23, 25, 141, 24, 25);
+    // The projecting brow and the empty stare of the marble under it.
+    side(low, 76, 20, 36, 80, 7, 43, 87, 4, 44, 98, 10, 39, 104, 15, 33, 107, 20, 26);
+    side(deep, 81, 17, 32, 85, 6, 41, 90, 6, 39, 98, 11, 34, 101, 20, 27);
+    side(dark, 84, 19, 33, 87, 9, 39, 91, 7, 34, 99, 10, 15);
+    side(skin, 73, 20, 28, 77, 7, 38, 81, 1, 42, 85, 4, 19, 87, 7, 10);
+    side(high, 75, 20, 30, 78, 11, 37, 81, 7, 20, 83, 6, 8);
+    side(pit, 88, 19, 26, 91, 12, 33, 95, 10, 36, 99, 20, 28);
+    side(mid, 90, 19, 26, 93, 14, 31, 96, 13, 34, 98, 18, 28);
+    side(light, 91, 20, 25, 95, 15, 31, 97, 19, 27);
+    side(skin, 88, 20, 26, 90, 14, 31, 92, 12, 16, 95, 10, 12);
+    side(high, 96, 30, 36, 99, 12, 31, 101, 18, 26);
+    side(low, 102, 11, 18, 104, 14, 29, 105, 19, 25);
+  }
+  // The bridge of the nose throws a long triangular shadow on the cheek.
+  const shadeSide = wolfCut(R, 136, sun);
+  shadeSide(dim, 83, 3, 6, 105, 5, 11, 117, 5, 18, 124, 3, 12, 127, 2, 4);
+  cut(deep, 110, 130, 142, 116, 122, 150, 121, 123, 149, 125, 132, 140);
+  cut(stone, 82, 132, 140, 106, 130, 142, 115, 123, 149, 119, 123, 149, 122, 133, 139);
+  shadeSide(mid, 84, 1, 4, 108, 1, 6, 117, 4, 9, 122, 1, 3);
+  wolfCut(R, 136, -sun)(rim, 83, 0, 2, 105, 0, 4, 114, -2, 6, 118, -4, 5, 120, 0, 3);
+  for (const d of [-1, 1]) {
+    const side = wolfCut(R, 136, d);
+    side(dark, 118, 7, 10, 120, 5, 12, 122, 8, 10);
+    side(light, 114, 10, 12, 117, 8, 14, 118, 11, 13);
+    side(mid, 123, 2, 4, 131, 3, 6);
+    side(dim, 129, 3, 7, 132, 0, 13, 136, 0, 20, 138, 14, 22);
+    side(light, 129, 3, 6, 131, 1, 10, 133, 11, 15);
+    side(dark, 134, 2, 9, 135, 0, 16, 137, 0, 21, 139, 18, 22);
+    side(light, 137, 0, 11, 139, 0, 15, 142, 0, 9);
+    side(dim, 142, 0, 12, 144, 0, 10, 146, 0, 5);
+    side(light, 148, 0, 9, 151, 0, 16, 155, 0, 12, 157, 0, 6);
+  }
+  // The rows overlap, so the locks have a dark edge where they hang over the forehead.
+  for (const [x, y, d] of [[111, 30, 1], [128, 24, 1], [145, 25, -1], [163, 30, -1], [95, 38, 1], [179, 38, -1],
+    [83, 52, 1], [190, 53, -1], [79, 69, -1], [193, 70, 1], [85, 82, 1], [187, 82, -1], [93, 62, 1], [179, 62, -1],
+    [110, 45, -1], [128, 40, 1], [145, 41, -1], [161, 45, 1], [96, 49, -1], [176, 48, 1], [109, 58, 1], [128, 54, -1], [144, 50, 1], [161, 55, -1]]) colossusCurl(R, x, y, d, sun, snow);
+  for (let i = 0; i < 108; i++) {
+    const x = 93 + Math.floor(wildHash(i, 1, 4503) * 86), y = 57 + Math.floor(wildHash(i, 2, 4503) * 91);
+    if (y > 77 && y < 103 || Math.abs(x - 136) < 21 && y > 95) continue;
+    R(x, y, 1 + i % 3, 1, mid); R(x, y + 1, 1, 1, light);
+  }
+  for (const [x, y, w] of [[81, 44, 12], [94, 53, 9], [154, 29, 11], [165, 63, 7], [185, 69, 14], [91, 117, 8], [94, 125, 4], [161, 145, 14]]) colossusMoss(R, x, y, w, x, season, snow);
+  // The cleft runs from the hair through the right eye to the corner of the mouth.
+  const split = [[163, 31], [160, 44], [165, 50], [158, 61], [162, 68], [157, 76], [163, 83], [157, 96], [162, 104], [155, 109], [158, 120], [151, 129], [153, 137]];
+  for (let i = 1; i < split.length; i++) {
+    const [x, y] = split[i - 1], [a, b] = split[i];
+    landLimb(R, x + 1, y, a + 1, b, 3, 3, light);
+    landLimb(R, x, y, a, b, i < 6 ? 3 : 2, i < 8 ? 2 : 1, pit);
+    if (i % 3 === 0) landLimb(R, a, b, a + 9, b - 4, 2, 1, dark);
+  }
+}
+// Out on the warm brow, then back down its crack, tail last.
+function colossusLizard(R, T) {
+  const u = T % 9, run = u < 2 ? 1 - u / 2 : u < 5 ? 0 : Math.min(1, (u - 5) / 1.3);
+  const d = u < 3.5 ? -1 : 1, x = 111 + Math.round(59 * run), y = 72 + Math.round(Math.sin(x * 0.26));
+  if (x >= 170) return;
+  const put = (a, b, w, h, c) => {
+    const l = x + (d > 0 ? a : -a - w);
+    if (l < 159) R(l, y + b, Math.min(w, 159 - l), h, c);
+  };
+  const step = run ? Math.round(Math.sin(T * 28)) : 0;
+  put(-4, -1, 8, 4, '#354526'); put(-4, -1, 8, 2, '#669337'); put(-2, -1, 5, 1, '#b5cf51');
+  put(3, -2, 5, 3, '#416823'); put(4, -2, 4, 1, '#9fc848'); put(6, -1, 1, 1, '#231d16');
+  for (const i of [-1, 1]) {
+    put(-3 + i * step, i > 0 ? 2 : -2, 2, 2, '#354526'); put(2 - i * step, i > 0 ? 2 : -2, 1, 2, '#354526');
+  }
+  for (let i = 0; i < 8; i++) put(-5 - i, 1 + Math.round(Math.sin(i * 0.5 + T * 3)), 1, 1, '#416823');
+}
+// The lettering was taken off with a flat chisel. Only the frame, the sockets for the
+// bronze letters and the two feet in their sandals are left on the pedestal.
+function colossusPlinth(R, sun, season, snow) {
+  const [rim, light, stone, mid, dim, deep, dark] = COLOSSUS_STONE;
+  const cap = landWhite({ snow }, rim), ledge = (x, y, w, h) => {
+    R(x, y, w, h, deep); R(x + 1, y, w - 2, h - 2, mid); R(x + (sun > 0 ? w - 17 : 1), y, 16, h - 1, dim);
+    R(x, y, w, 2, cap); R(x + 3, y + 2, w - 22, 1, light);
+  };
+  R(450, 106, 126, 52, dim); R(451, 110, 108, 47, sun > 0 ? stone : mid);
+  R(560, 110, 15, 46, sun > 0 ? deep : stone); R(450, 109, 126, 9, deep); R(450, 118, 108, 2, dim);
+  ledge(444, 156, 138, 8); ledge(448, 151, 130, 5);
+  ledge(446, 104, 134, 7); ledge(450, 111, 126, 4);
+  for (const x of [458, 548]) {
+    R(x, 118, 5, 33, dim); R(x, 118, 2, 33, light);
+    for (let y = 123; y < 149; y += 7) { R(x - 1, y, 7, 3, deep); R(x + 1, y - 2, 3, 6, deep); R(x, y - 1, 3, 3, stone); }
+  }
+  R(467, 123, 76, 25, light); R(467, 122, 76, 25, deep); R(469, 124, 72, 21, stone);
+  R(471, 126, 68, 17, dim); R(472, 128, 67, 15, mid);
+  for (let i = 0; i < 68; i++) {
+    const x = 474 + Math.floor(wildHash(i, 1, 4527) * 60), y = 129 + Math.floor(wildHash(i, 2, 4527) * 12);
+    R(x, y, 1 + i % 5, 1, i % 3 ? stone : dim);
+    if (i % 9 === 0) R(x, y + 1, 2, 1, deep);
+  }
+  for (const [x, y, d] of [[502, 54, -1], [519, 68, 1]]) {
+    const foot = wolfCut(R, x, d), put = (a, b, w, h, c) => R(x + (d > 0 ? a : -a - w), b, w, h, c);
+    const high = d === -sun ? rim : light, side = d === -sun ? stone : mid;
+    foot(dark, y, 6, 17, y + 4, 0, 31, 79, 1, 29, 87, 0, 35, 94, 0, 49, 104, 0, 49);
+    foot(side, y + 2, 5, 17, y + 6, 2, 30, 78, 3, 27, 89, 2, 35, 96, 1, 48, 101, 1, 48);
+    foot(high, y + 6, 13, 26, 80, 14, 26, 90, 22, 34, 94, 32, 43);
+    foot(dim, y + 4, 2, 12, 87, 3, 9, 100, 1, 17);
+    // Broken stone at the ankle and the dark core left by the bronze.
+    for (let i = 0; i < 32; i += 2) {
+      const b = y + Math.round(3 * Math.sin(i * 0.4 + x) + 4 * wildHash(x, i, 4572));
+      put(i, b, 2, 7, dim); put(i, b, 2, 2, cap);
+      if (i >= 8 && i < 20) put(i, b + 2, 2, 3, '#53675b');
+    }
+    for (const b of [78, 85]) {
+      put(0, b, 31, 5, deep); put(2, b, 26, 3, mid); put(7, b, 20, 1, rim);
+      put(14, b - 1, 6, 5, dim); put(15, b, 4, 3, light); put(16, b + 1, 2, 1, deep);
+    }
+    foot(deep, 88, 6, 12, 99, 26, 34); foot(light, 88, 7, 10, 99, 27, 31);
+    foot(deep, 88, 24, 30, 99, 12, 18); foot(stone, 88, 25, 28, 99, 13, 16);
+    for (let i = 0; i < 5; i++) {
+      const a = 28 + i * 4, b = 94 + Math.floor(i / 2);
+      put(a, b, 4, 7, deep); put(a, b, 3, 5, stone); put(a, b, 3, 2, high);
+    }
+    put(0, 100, 50, 4, deep); put(1, 100, 48, 2, mid);
+    for (let i = 3; i < 49; i += 5) put(i, 101, 2, 1, light);
+  }
+  for (const [x, y, w] of [[470, 99, 11], [551, 102, 17], [451, 109, 9], [533, 148, 14], [476, 155, 10]]) colossusMoss(R, x, y, w, x, season, snow);
+}
+// The robe has broken across the folds. Its border follows the weight of the wool.
+function colossusFolds(R, sun, season, snow) {
+  const [rim, light, stone, mid, dim, deep] = COLOSSUS_STONE;
+  for (let j = 0; j < 7; j++) {
+    const x = 273 + 8 * j, top = 99 + Math.abs(j - 2) * 4;
+    for (let y = top; y < 165; y++) {
+      const k = (y - top) / (165 - top), bend = Math.sin(k * 3.14) * (12 - j * 1.25), a = Math.round(x + bend + k * (j * 6 - 22)), w = 9 + Math.round(k * 5);
+      R(a, y, w, 1, deep); R(a + 1, y, w - 2, 1, dim); R(a + 2, y, w - 5, 1, mid);
+      R(a + (sun > 0 ? 2 : w - 6), y, 4, 1, y < top + 3 ? landWhite({ snow }, rim) : stone);
+      if (y < 157) R(a + (sun > 0 ? 2 : w - 4), y, 2, 1, light);
+    }
+  }
+  for (let i = 0; i < 94; i++) {
+    const x = 256 + i, y = 123 + Math.round(23 * Math.sin(i * Math.PI / 97) + i * 0.06);
+    R(x, y, 1, 12, deep); R(x, y, 1, 9, stone); R(x, y, 1, 2, light);
+    R(x, y + 3, 1, 5, '#a98146'); R(x, y + 3 + Math.abs(i % 8 - 4), 1, 1, '#fbe299');
+  }
+  for (const [x, y, w] of [[268, 105, 13], [298, 111, 12], [303, 117, 5], [320, 120, 18], [258, 151, 15], [336, 146, 11]]) colossusMoss(R, x, y, w, x, season, snow);
+}
+// The open hand. There is room for a stair between the two nearest fingers.
+// Once dug, the stair stays open even when there is no longer a way into the cellar.
+function colossusHand(R, dug, snow) {
+  const [rim, light, stone, mid, dim, deep, dark, pit] = COLOSSUS_STONE, cut = wolfCut(R, 0, 1);
+  const cap = landWhite({ snow }, rim);
+  // The ball of the thumb rises out of the palm.
+  cut(deep, 105, 378, 384, 111, 368, 387, 120, 352, 380, 134, 346, 384, 153, 346, 382, 166, 354, 381);
+  cut(stone, 106, 378, 383, 111, 369, 386, 121, 353, 375, 128, 351, 377, 136, 349, 377, 145, 348, 368);
+  cut(light, 106, 378, 383, 110, 370, 380, 121, 354, 360, 129, 350, 354);
+  cut(mid, 129, 371, 385, 140, 348, 383, 154, 347, 383, 164, 355, 381);
+  cut(stone, 131, 375, 380, 144, 353, 377, 161, 355, 377, 164, 360, 375);
+  cut(light, 137, 350, 352, 146, 348, 356, 161, 354, 363, 163, 356, 361);
+  cut(dim, 129, 356, 358, 138, 363, 367, 147, 364, 367, 155, 360, 361);
+  cut(dim, 139, 377, 380, 145, 369, 374, 158, 366, 368);
+  for (const [x, y, w, h] of [[373, 119, 45, 10], [377, 130, 49, 10], [377, 140, 42, 9], [373, 157, 39, 9]]) {
+    const end = x + w;
+    R(x, y, w - 3, h, deep); R(x + w - 4, y + 2, 4, h - 4, deep);
+    R(x, y, w - 4, h - 2, mid); R(x + 1, y, w - 5, h - 4, stone); R(x + 1, y, w - 5, 2, cap);
+    R(end - 9, y + 1, 7, h - 4, light); R(end - 9, y + 2, 8, 2, rim);
+    for (const j of [x + 13, end - 13]) {
+      R(j, y + 2, 2, h - 3, dim); R(j, y + 2, 2, 2, mid); R(j + 2, y + 1, 2, h - 4, light);
+    }
+  }
+  if (dug) {
+    R(381, 146, 32, 13, '#60422b'); R(383, 147, 29, 11, pit);
+    R(385, 148, 24, 9, '#15151b');
+    for (let i = 0; i < 4; i++) {
+      const x = 384 + i * 3, y = 148 + i * 2;
+      R(x, y, 9, 2, '#413834'); R(x, y, 8, 1, ['#59504b', '#796451', '#9c805e', '#c5a069'][i]);
+    }
+    R(381, 156, 29, 3, deep); R(381, 156, 27, 1, light);
+    for (let i = 0; i < 6; i++) R(382 + i * 4, 158, 3, 1, mid);
+  } else {
+    R(381, 149, 26, 8, '#647039'); R(381, 150, 26, 3, landWhite({ snow }, '#849a4c'));
+    for (let i = 0; i < 16; i++) {
+      const x = 382 + i * 11 % 24, h = 2 + Math.floor(5 * wildHash(i, 1, 4532));
+      R(x, 157 - h, 1, h, i % 3 ? '#485831' : '#91a54d');
+      R(x + (i % 2 ? -1 : 1), 155 - h, 1, 3, landWhite({ snow }, i % 3 ? '#9dab4f' : '#718935'));
+    }
+  }
+}
+// Hollow beneath the stone, and green where the rain has got at the bronze.
+function colossusShin(R, snow) {
+  const [, light, stone, mid, dim, deep] = COLOSSUS_STONE;
+  R(406, 145, 44, 21, deep); R(407, 142, 43, 21, dim); R(409, 141, 39, 18, mid);
+  R(409, 142, 40, 9, stone); R(408, 142, 40, 3, landWhite({ snow }, light));
+  for (const x of [411, 415, 431]) { R(x, 141, 3, 23, dim); R(x + 1, 142, 1, 18, light); }
+  R(420, 153, 10, 2, stone); R(418, 155, 7, 1, dim);
+  landBlob(R, 448, 153, 9, 13, deep); landBlob(R, 448, 153, 8, 12, light);
+  landBlob(R, 448, 153, 7, 10, '#477465'); landBlob(R, 449, 152, 5, 8, '#1e3837');
+  landBlob(R, 449, 151, 4, 6, '#151d21'); R(442, 157, 3, 2, '#75b190'); R(445, 160, 4, 1, '#85ba8d');
+}
+// Hayfields on the far rise, a line of poplars and the meadow wall.
+function colossusFields(R, season, sun, snow, grass) {
+  const white = c => landWhite({ snow }, c), leaf = season === 2 ? ['#6b512b', '#977133', white('#d19538')] : ['#384b35', '#507044', white('#749350')];
+  const hay = ['#a3bb65', '#dfbf6e', '#c99749', '#a9a07a'][season];
+  for (let x = 0; x < 590; x += 4) {
+    const y = 102 + Math.round(6 * Math.sin(x * 0.034) + 4 * Math.cos(x * 0.021)), h = 116 + Math.round(5 * Math.cos(x * 0.037));
+    R(x, y, 4, 123 - y, white(hay)); R(x, y, 4, 1, white(shade(hay, 1.16)));
+    R(x, h, 4, 124 - h, white(shade(grass, 1.09))); R(x, h, 4, 1, white(shade(grass, 1.28)));
+    if (x % 12) R(x, y + 4, 3, 1, white(shade(hay, 0.92)));
+  }
+  R(0, 122, 590, 46, grass);
+  for (const [x, y, h] of [[27, 125, 51], [45, 122, 39], [221, 118, 52], [234, 119, 37], [319, 103, 25], [408, 114, 34], [423, 119, 49], [437, 117, 32], [580, 126, 42]]) {
+    landTree(R, x, y, h, leaf, sun, 0, { wide: 0.12, trunk: 0.22 });
+  }
+  for (let i = 0; i < 19; i++) {
+    const x = 7 + i * 31, y = 124 + Math.round(Math.cos(x * 0.037) * 5);
+    if (x < 246 || x > 385) landBush(R, x, y, 25, 11 + i % 6, leaf, sun, null, 4 + i);
+  }
+  landWall(R, [[0, 138], [93, 128], [222, 134], [318, 126], [590, 134]], '#9b8a6d');
+  for (let i = 0; i < 74; i++) {
+    const x = 4 + i * 149 % 579, y = 139 + i * 13 % 25;
+    R(x, y, 6, 1, shade(grass, i % 3 ? 0.88 : 1.19));
+  }
+}
 PLACE_SCENES.land_colossus = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = colossusFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
-  const grass = ['#86b050', '#8ea84a', '#96924a', '#80845c'][SE], grassD = shade(grass, 0.82), grassL = shade(grass, 1.15), S1 = '#c9c3ae', SL = '#e4dfcd', S2 = '#d8d2c0', S3 = '#b5af9b', S4 = '#a8a290', S5 = '#8f8a78', SD = '#6d6858', LI = ['#9aa85a', '#c9b860', '#7a8a4a'], gr = '#6f9a48';
+  const grass = ['#86b050', '#8ea84a', '#96924a', '#80845c'][SE], grassD = shade(grass, 0.82), grassL = shade(grass, 1.15), gr = '#6f9a48';
   const { scn, me, nearTo } = landHere(COLOSSUS.name);
   // what the place remembers while it is looked at: a day's drill just begun (drillT)
   if (scn) { if (scn.usedWas === false && f.used) { scn.drillT = T; scn.drillEnd = undefined; } if (scn.drillT !== undefined && scn.drillEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.drillT > 9) scn.drillEnd = T + 12; } }
   if (scn) scn.usedWas = !!f.used;
   const drilling = !!scn && scn.drillT !== undefined && (scn.drillEnd === undefined || T < scn.drillEnd), day = night < 0.5;
   // ---- the meadows ----
-  R(0, 122, 590, 68, grass);
-  for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.015) * 3); R(x, 122 + h - 3, 4, 5, grassL); }
+  const sun = sceneSun, snow = E.snow, key = [SE, sun, snow > 0.03 ? Math.round(72 * snow) : 0].join('|');
+  const fields = put => colossusFields(put, SE, sun, snow, grass), keep = sceneKeeps(ctx);
+  if (keep) landKept(E, 'colossus-fields|' + key, 54, 114, fields);
+  else E.bare(() => fields(R));
   for (let i = 0; i < 60; i++) { const gx = (i * 197 + 5) % 586, gy = 130 + Math.round(wildHash(i, 9, 34) * 33), sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 3, 1, 4, grassD); R(gx + 2 + sw, gy - 5, 1, 6, grassL); }
   if (SE !== 3) for (let i = 0; i < 90; i++) { const fx = Math.round(wildHash(i, 1, 4501) * 586), fy = 128 + Math.round(wildHash(i, 2, 4502) * 36); R(fx, fy, 2, 2, ['#f2e6a0', '#f4f4f0', '#e8a0c0'][i % 3]); }
   landAir(E, 122, { to: 168 });
   E.wet(122);
   landSnow(E, 122, 68);
-  // ---- the plinth it stood on, and its feet, still on it ----
-  // (each piece of it stands at its own foot and goes back as far as the ground does: nobody is behind any of them)
-  R(446, 164, 136, 3, 'rgba(0,0,0,.2)'); E.stands(164, { deep: 10 }); R(450, 108, 126, 56, S3); R(450, 108, 126, 3, SL); R(558, 110, 18, 54, S5); R(444, 156, 138, 8, S4); R(444, 156, 138, 2, S2); R(446, 104, 134, 5, S2); R(446, 104, 134, 1, SL);
-  R(472, 126, 78, 22, S4); for (let q = 0; q < 9; q++) R(476 + q * 8, 130 + (q % 3) * 5, 5, 2, S5);                                                                 // (where what was written has been cut away)
-  for (const [fx, fh] of [[464, 46], [512, 32]]) { R(fx, 104 - fh, 34, fh, S1); R(fx, 104 - fh, 5, fh, SL); R(fx + 26, 104 - fh, 8, fh, S5); R(fx - 4, 92, 46, 12, S1); R(fx - 4, 92, 46, 2, SL); R(fx - 4, 102, 46, 2, S5); for (let q = 0; q < 4; q++) R(fx - 2 + q * 5, 96, 1, 8, S5); R(fx, 104 - fh, 34, 3, S5); for (let q = 0; q < 3; q++) R(fx, 86 - q * 9, 34, 2, S4); }      // sandalled, to the ankle; and above that, the break
-  // ---- the head, in the grass to its chin ----
-  const HX = 72, HY = 52, HW = 128, HH = 112;
-  R(HX - 4, 164, HW + 14, 3, 'rgba(0,0,0,.22)'); E.stands(164, { deep: 10 });
-  for (let q = 0; q < HH; q++) { const k = q / HH, inset = Math.round(k < 0.14 ? (0.14 - k) * 120 : k > 0.8 ? (k - 0.8) * 70 : 0); R(HX + inset, HY + q, HW - inset * 2, 1, S1); R(HX + inset, HY + q, 8, 1, SL); R(HX + HW - inset - 22, HY + q, 22, 1, S3); R(HX + HW - inset - 8, HY + q, 8, 1, S5); }
-  R(HX + 12, HY - 4, HW - 24, 16, S3); R(HX + 16, HY - 6, HW - 32, 3, S2); landBlob(R, HX + 10, HY + 10, 10, 12, S3); landBlob(R, HX + HW - 10, HY + 10, 10, 12, S5); for (let q = 0; q < 9; q++) { const cx = HX + 6 + q * 14; landBlob(R, cx + 6, HY + 4 + (q % 2) * 4, 9, 8, q % 2 ? S3 : S4); R(cx, HY - 2 + (q % 2) * 4, 12, 2, S2); R(cx + 4, HY + 4 + (q % 2) * 4, 4, 4, S5); } R(HX + 2, HY + 14, HW - 4, 3, S3);      // the curls of its hair
-  R(HX + 18, HY + 30, 84, 6, S5); R(HX + 18, HY + 28, 84, 2, SL);                                                                                                // the brow
-  for (const ex of [28, 76]) { R(HX + ex, HY + 38, 24, 9, SD); R(HX + ex, HY + 38, 24, 2, '#4a463c'); R(HX + ex + 2, HY + 46, 20, 2, S2); R(HX + ex + 8, HY + 40, 8, 5, S5); }      // the eyes: and nothing in them
-  R(HX + 56, HY + 36, 14, 34, S3); R(HX + 56, HY + 36, 3, 34, SL); R(HX + 66, HY + 38, 4, 32, S5); R(HX + 50, HY + 68, 26, 5, S5); R(HX + 52, HY + 66, 22, 2, S2);      // the nose
-  R(HX + 36, HY + 84, 54, 4, SD); R(HX + 40, HY + 88, 46, 2, S2); R(HX + 44, HY + 94, 38, 3, S4);                                                                 // the line of the mouth
-  for (let q = 0; q < 86; q++) { const cx = HX + 82 + Math.round(Math.sin(q * 0.23) * 4) + Math.round(q * 0.16); R(cx, HY + 8 + q, 2 + (q % 9 === 0 ? 2 : 0), 1, '#3a362c'); if (q % 13 === 0) R(cx + 2, HY + 8 + q, 6, 1, '#3a362c'); }      // a crack through the face
-  for (let q = 0; q < 40; q++) { const lx = HX + 4 + Math.round(wildHash(q, 3, 4503) * (HW - 12)), ly = HY + 6 + Math.round(wildHash(q, 4, 4504) * (HH - 12)); R(lx, ly, 3 + (q % 3) * 2, 2, SE === 3 ? '#8a8a6a' : LI[q % 3]); }      // lichen
-  // a lizard on its brow, that goes into the crack
-  if (day && SE !== 3 && !(wx.rain > 0.3)) landFaint(E, landBy(night, 0.5), () => { { const lz = Math.floor(T * 0.4) % 3, hid = nearTo(136, 178, 50); if (!hid) { R(HX + 22 + lz * 14, HY + 25, 8, 2, '#5f8f3a'); R(HX + 30 + lz * 14, HY + 24, 3, 2, '#7aa84a'); R(HX + 18 + lz * 14, HY + 26, 4, 1, '#5f8f3a'); } } });
-  // ---- a drum of the neck; the folds of the robe; and the hand ----
-  R(212, 165, 34, 2, 'rgba(0,0,0,.2)'); E.stands(165, { deep: 11 }); R(214, 136, 30, 29, S1); R(214, 136, 30, 3, SL); R(236, 139, 8, 26, S5); for (let q = 0; q < 3; q++) R(216, 144 + q * 7, 26, 1, S4);
-  R(248, 165, 180, 3, 'rgba(0,0,0,.2)'); E.stands(166, { deep: 12 }); R(250, 112, 106, 54, S1); R(250, 112, 106, 3, SL); R(250, 162, 106, 4, S5);
-  for (let q = 0; q < 8; q++) { const fx = 256 + q * 13, bend = Math.round(Math.sin(q * 0.9) * 4); for (let r = 0; r < 46; r += 2) R(fx + Math.round(Math.sin(r * 0.08 + q) * 3) + bend, 116 + r, 3, 2, S5); for (let r = 0; r < 46; r += 2) R(fx + 3 + Math.round(Math.sin(r * 0.08 + q) * 3) + bend, 116 + r, 2, 2, S2); }      // the folds, cut to look like wool
-  R(352, 126, 28, 40, S1); R(352, 126, 28, 3, SL); R(352, 126, 4, 40, S2);                                                                                         // the palm
-  for (let q = 0; q < 4; q++) { const fy = 126 + q * 10, fl = 44 - Math.abs(q - 1) * 6; R(380, fy, fl, 8, S1); R(380, fy, fl, 2, SL); R(380, fy + 6, fl, 2, S5); R(380 + Math.round(fl * 0.45), fy, 1, 8, S4); R(380 + Math.round(fl * 0.75), fy, 1, 8, S4); R(380 + fl - 5, fy + 1, 5, 4, S2); } R(356, 116, 22, 10, S1); R(356, 116, 22, 2, SL); R(372, 110, 8, 8, S3);      // the fingers, each as long as a man; and the thumb
-  if (f.dug) { R(382, 152, 34, 4, '#1a1612'); R(384, 151, 28, 1, '#2e2a24'); R(386, 156, 24, 1, '#3a342c'); R(382, 152, 1, 4, S5); R(388, 153, 6, 1, '#3a342c'); }      // (the hole dug down between two of them, to the stair under the statue: saga.js)
-  for (let q = 0; q < 26; q++) { const lx = 252 + Math.round(wildHash(q, 5, 4505) * 164), ly = 116 + Math.round(wildHash(q, 6, 4506) * 44); R(lx, ly, 3 + (q % 3) * 2, 2, SE === 3 ? '#8a8a6a' : LI[q % 3]); }
-  // a length of the shin, hollow, and green inside
-  R(404, 166, 48, 2, 'rgba(0,0,0,.2)'); E.stands(166, { deep: 12 }); R(406, 144, 44, 22, S1); R(406, 144, 44, 3, SL); R(406, 163, 44, 3, S5); landBlob(R, 450, 155, 6, 10, S3); landBlob(R, 451, 155, 4, 7, '#3a5a4a'); landBlob(R, 452, 156, 2, 4, '#1c2a24'); E.stands();
+  E.bare(() => {
+    for (const [x, y, w, h] of [[444, 164, 138, 100], [83, 164, 106, 146], [214, 165, 30, 29], [250, 166, 106, 63]]) {
+      landCast(E, x, y, w, h); R(x - 3, y, w + 6, 2, 'rgba(23,27,15,.29)');
+    }
+  });
+  E.stands(164, { deep: 10 });
+  colossusPlinth(R, sun, SE, snow);
+  E.stands(164, { deep: 10 });
+  colossusBlock(R);
+  const carving = put => colossusFace(put, sun, SE, snow);
+  if (keep) landKept(E, 'colossus-face|' + key, 12, 152, carving);
+  else carving(R);
+  if (day && SE !== 3 && !(wx.rain > 0.3) && !nearTo(136, 178, 50)) landFaint(E, landBy(night, 0.5), () => colossusLizard(R, T));
+  // A drum of the neck with its broken dowel.
+  E.stands(165, { deep: 11 });
+  R(214, 136, 30, 29, '#71625a'); R(215, 136, 24, 28, '#b6a281'); R(216, 136, 11, 28, '#d4c09d');
+  landBlob(R, 229, 136, 15, 5, '#94816e'); landBlob(R, 229, 135, 14, 4, landWhite(E, '#ebd9b5'));
+  R(226, 131, 6, 5, '#4f6658'); R(226, 130, 5, 2, '#8ca587');
+  colossusMoss(R, 216, 137, 12, 724, SE, snow);
+  E.stands(166, { deep: 12 });
+  // The broken edge tells the walker where the stone ends, even when the folds are kept.
+  wolfCut(R, 0, 1)(COLOSSUS_STONE[5], 98, 279, 290, 103, 271, 312, 112, 262, 335, 135, 252, 351, 155, 250, 355, 166, 250, 355);
+  const folds = put => colossusFolds(put, sun, SE, snow);
+  if (keep) landKept(E, 'colossus-folds|' + key, 98, 68, folds);
+  else folds(R);
+  colossusHand(R, f.dug, snow);
+  colossusMoss(R, 351, 127, 10, 451, SE, snow);
+  E.stands(166, { deep: 12 });
+  colossusShin(R, snow);
+  E.stands();
   // the grass coming over all of it (before whoever is behind it, and walked through)
   E.stands(167, { open: true }); for (const [gx, gw] of [[76, 26], [150, 30], [216, 22], [262, 40], [330, 30], [410, 26], [452, 36], [540, 30]]) for (let q = 0; q < gw; q += 3) { const sw = Math.round(Math.sin(T * 1.5 + gx + q) * (0.4 + gust * 2)); R(gx + q, 160 - (q % 5), 1, 7 + (q % 5), SE === 3 ? '#8a8a5a' : gr); R(gx + q + 1 + sw, 157 - (q % 4), 1, 9, SE === 3 ? '#a0a070' : '#86b058'); } E.stands();
   // butterflies
@@ -14247,7 +14513,7 @@ PLACE_SCENES.land_colossus = { wild: true, draw(E) {
   if (f.dug) E.bare(() => { landBlob(R, 404, 172, 24, 4, '#6a5a44'); landBlob(R, 402, 171, 16, 3, '#85725a'); landBlob(R, 400, 170, 8, 1, '#9a8668'); for (let q = 0; q < 6; q++) R(390 + q * 5, 172 + (q % 2), 2, 1, '#4a3c2c'); });      // (the spoil thrown out of it)
   landFoot(E, 168);
   E.wetOn(168);
-  if (E.snow > 0.03) { landSnow(E, 168, 22); ctx.globalAlpha = 0.72 * E.snow; R(HX + 16, HY - 4, HW - 32, 4, '#eef3f9'); R(446, 102, 134, 3, '#eef3f9'); ctx.globalAlpha = 1; }
+  landSnow(E, 168, 22);
   // ---- whoever is here ----
   const people = [];
   // sheep grazing round it: out of the way, when there is drilling

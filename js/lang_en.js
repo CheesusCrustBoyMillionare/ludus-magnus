@@ -5647,7 +5647,7 @@ langAdd('en', {
 'province.LORE.a_senator_comes_here_for_the': 'A senator comes here for the summer.',
 'province.LORE.raised_for_a_victory_nobody_now': 'Raised for a victory nobody now remembers.',
 'province.LORE.the_whole_valley_treads_its': 'The whole valley treads its grapes here.',
-'province.LORE.an_emperor_some_say_the_face_is': 'An emperor, some say. The face is gone.',
+'province.LORE.an_emperor_some_say_the_face_is': 'An emperor, some say. The name is gone.',
 'province.LORE.the_plough_still_turns_up_iron': 'The plough still turns up iron.',
 'province.LORE.honey_for_the_governor_the': 'Honey for the governor. The keeper is never stung.',
 'province.LORE.it_has_ground_this_country_its': 'It has ground this country its bread for a hundred years.',
