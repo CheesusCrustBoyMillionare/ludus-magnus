@@ -4517,31 +4517,349 @@ roomAdd('room_ruin_heart', 'ruin', { indoor: true, stone: '#9a9282', stand: [392
 // One long vault cut in the rock before the statue was set on it, and in its back wall the footing of the statue, the
 // bronze of its heel gone green; a niche low in the footing, broken open, where Glycon laid his account in lead; and
 // the floor before it dug up by lamplight, with a spade left in the spoil.
+// Seen from the side, the foot is still shod. The straps are cast in the bronze, with a lion boss
+// over the ankle. Here and there the green has rubbed away down to the metal.
+function vaultSandal(R) {
+  const deep = '#142b2b', low = '#255048', green = '#37755f', high = '#61a58a', rim = '#91c6a1';
+  const brass = '#b58544', gold = '#e1b76b', brown = '#67482e';
+  const H = (i, k) => wildHash(i, k, 1062);
+  // The stump of the leg. The socket and the broken lip are visible from below.
+  for (let i = 0; i < 49; i++) {
+    const x = 244 + i, y = 38 + Math.round(4 * Math.sin(i * 0.21) + H(i >> 1, 1) * 6);
+    R(x, y, 1, 75 - y, i < 4 || i > 42 ? low : i < 14 ? high : green);
+    R(x, y, 1, 4, deep); R(x, y + 4, 1, 1, rim);
+    if (i % 8 === 3) R(x, y + 6, 1, 12, high);
+  }
+  // The instep falls to the toes. The heel curves back out over the sole.
+  for (let i = 0; i < 126; i++) {
+    const x = 236 + i, k = (i - 55) / 70;
+    const y = i < 9 ? 73 - Math.round(Math.sqrt(81 - (i - 9) * (i - 9)) * 1.65) :
+      i < 55 ? 59 : 49 + Math.floor(30 * (1 - Math.pow(1 - k, 2.2)));
+    const bottom = 89 - Math.round(4 * Math.sin(i / 126 * Math.PI));
+    R(x, y, 1, bottom - y, deep);
+    R(x, y + 1, 1, bottom - y - 3, i < 4 ? low : green);
+    R(x, y + 1, 1, 2, high);
+    if (i >= 55) R(x, y, 1, 1, rim);
+    R(x, bottom - 7, 1, 5, low);
+    if (i < 12) R(x, y + 3, 1, 5, high);
+    for (let j = 0; j < 3; j++) {
+      const v = y + 2 + Math.floor(H(i, j) * Math.max(1, bottom - y - 5));
+      if (H(i, 11 + j) > 0.5) R(x, v, 1, 1, j === 2 ? high : low);
+    }
+  }
+  for (const [x, y, w] of [[359, 83, 7], [351, 82, 6], [344, 82, 5]]) {
+    landBlob(R, x, y, w, 6, deep); landBlob(R, x, y - 1, w - 1, 5, green);
+    R(x - 2, y - 4, 5, 2, high); R(x, y - 4, 3, 1, rim);
+  }
+  // The fixing through the shin has long since torn out.
+  landBlob(R, 266, 48, 15, 5, deep); landBlob(R, 266, 47, 12, 3, '#101b1e');
+  R(255, 45, 7, 1, rim); R(264, 50, 9, 1, high);
+  // Two courses of hobnails follow the turn of the sole.
+  for (let i = 0; i < 136; i++) {
+    const x = 232 + i, y = 86 + Math.round(2 * Math.cos(i / 22)), end = i < 3 || i >= 133;
+    R(x, y + (end ? 2 : 0), 1, 97 - y - (end ? 3 : 0), deep);
+    if (!end) {
+      R(x, y, 1, 1, rim); R(x, y + 1, 1, 4, green); R(x, 94, 1, 1, high);
+      if (i % 7 < 3) R(x, y + 2, 1, 2, i % 7 === 0 ? gold : brass);
+      if (i % 9 < 3) R(x, 95, 1, 2, brown);
+    }
+  }
+  const strap = (x, y, a, b) => {
+    const n = Math.max(Math.abs(a - x), Math.abs(b - y));
+    for (let i = 0; i <= n; i++) {
+      const u = x + Math.round((a - x) * i / n), v = y + Math.round((b - y) * i / n);
+      R(u - 3, v - 2, 7, 6, deep); R(u - 2, v - 2, 5, 4, low); R(u - 2, v - 2, 2, 4, high);
+      if (i % 6 < 2) R(u, v - 2, 1, 1, brass);
+    }
+  };
+  strap(245, 53, 289, 55); strap(251, 53, 240, 85); strap(246, 57, 284, 82);
+  strap(289, 54, 253, 85); strap(289, 57, 314, 83); strap(304, 62, 290, 82);
+  strap(321, 71, 314, 83); strap(333, 76, 328, 84); strap(340, 77, 337, 85);
+  for (let i = 0; i < 185; i++) {
+    const x = 245 + Math.floor(92 * H(i, 14)), y = 55 + Math.floor(31 * H(i, 15));
+    if (y < 55 + Math.max(0, x - 285) * 0.49) continue;
+    R(x, y, 1 + i % 2, 1, i % 3 ? 'rgba(18,44,41,.38)' : 'rgba(197,171,91,.58)');
+  }
+  // A mane with traces of gilding, two eyes under one brow and the turned muzzle.
+  landBlob(R, 269, 64, 14, 14, deep);
+  for (let i = 0; i < 16; i++) {
+    const a = i * Math.PI / 8, x = 269 + Math.round(11 * Math.cos(a)), y = 64 + Math.round(11 * Math.sin(a));
+    landBlob(R, x, y, 3, 3, brown); R(x - 2, y - 2, 4, 2, brass); R(x - 1, y - 2, 2, 1, gold);
+  }
+  landBlob(R, 269, 64, 9, 10, deep); landBlob(R, 269, 63, 8, 9, green);
+  for (const d of [-1, 1]) {
+    const x = 269 + 4 * d;
+    R(x - 3, 60, 6, 4, low); R(x - 2, 60, 4, 1, rim); R(x - 1, 62, 2, 1, gold);
+    R(x - 1, 65, 3, 4, high); R(x, 67, 2, 2, green);
+  }
+  R(268, 61, 2, 5, high); R(267, 65, 4, 2, deep); R(267, 68, 4, 3, low); R(267, 71, 4, 1, high);
+}
+
+// The foundation stones, stained by the bronze. Pale lime marks where they broke the seal
+// over the hiding place. A few shards are still standing in the opening.
+function vaultFooting(R) {
+  const H = (i, k) => wildHash(i, k, 1064);
+  R(217, 83, 165, 67, '#33292a'); R(217, 83, 159, 64, '#584c40');
+  for (let i = 0; i < 5; i++) {
+    const y = 97 + 10 * i;
+    for (let j = 0; j < 3; j++) {
+      const x = 220 + 49 * j;
+      R(x, y, 48, 9, ['#897457', '#9a886d', '#776657'][(i + 2 * j) % 3]);
+      R(x, y, 48, 1, '#bfa985'); R(x, y + 1, 2, 8, '#ab916c'); R(x + 46, y + 1, 2, 8, '#615446');
+      for (let z = 0; z < 8; z++) R(x + Math.floor(H(z, x + y) * 44), y + 1 + Math.floor(H(z, y) * 7), 2, 1, 'rgba(64,47,33,.28)');
+    }
+  }
+  for (const [x, y, w, h] of [[221, 96, 148, 7], [225, 103, 140, 5], [218, 144, 154, 6]]) {
+    R(x, y, w, h, '#6e5841'); R(x, y, w - 10, h - 2, '#a58b6a'); R(x, y, w, 1, '#d2b181');
+    R(x + w - 10, y + 1, 2, h - 1, '#735a41'); R(x, y + h - 1, w, 1, '#3f312c');
+  }
+  for (let i = 0; i < 62; i++) {
+    const x = 233 + Math.floor(H(i, 1) * 127), len = 4 + Math.floor(H(i, 2) * 23);
+    for (let j = 0; j < len; j += 2) R(x + Math.round(Math.sin(j / 5 + i)), 96 + j, j < 6 ? 3 : 1, 2, j < 8 ? 'rgba(34,83,63,.68)' : 'rgba(54,97,71,.48)');
+  }
+  R(268, 111, 54, 31, '#655343'); R(269, 112, 51, 28, '#b09c7f');
+  R(272, 114, 46, 25, '#46342d'); R(275, 116, 40, 23, '#271e1c'); R(278, 119, 34, 19, '#110e12');
+  for (let i = 0; i < 25; i++) {
+    for (const d of [-1, 1]) {
+      const x = 295 + d * (16 + Math.round(4 * roomWave(i, d * 9, 4, 1, 1063) + 3 * H(i, d)));
+      R(x - 2, 114 + i, 4, 1, '#bfac8e'); R(x - 2 * d, 114 + i, 1, 1, '#f2dcab');
+    }
+  }
+  for (let i = 0; i < 39; i++) {
+    const h = Math.floor(1 + H(i >> 2, 10) * 4);
+    R(275 + i, 112, 1, h, '#c7b18e'); R(275 + i, 111 + h, 1, 1, '#eed2a1');
+  }
+  // The jambs have split back to the bed under the plaster.
+  for (const [x, y, d, n] of [[272, 113, -1, 13], [318, 115, 1, 17], [266, 117, -1, 6], [329, 124, 1, 8]]) {
+    for (let i = 0; i < n; i++) {
+      const u = x + d * i, v = y + Math.round(i * 0.65 + Math.sin(i));
+      R(u, v, 1, 2, '#544331'); R(u, v + 2, 1, 1, '#b09670');
+    }
+  }
+  R(279, 136, 32, 3, '#453428'); R(281, 135, 28, 1, '#312824');
+  R(283, 135, 6, 1, '#9f8364'); R(286, 133, 3, 2, '#b29a72'); R(305, 137, 5, 1, '#c8a27a');
+  R(271, 139, 47, 3, '#534234'); R(271, 139, 47, 1, '#b39870');
+  for (let i = 0; i < 28; i++) {
+    const x = 264 + Math.floor(H(i, 4) * 58), y = 144 + Math.floor(H(i, 5) * 6);
+    R(x, y - 1, 3 + i % 6, 2, '#776650'); R(x, y - 2, 2 + i % 5, 2, i % 3 ? '#c4b492' : '#e6cd9d');
+  }
+  vaultSandal(R);
+}
+// The stones turn over in one long barrel, darker with every course away from the two lamps.
+// The lines between them run back to the same point on the wall.
+function vaultBarrel(R) {
+  const H = (a, b) => wildHash(a, b, 1066);
+  const colours = ['#795744', '#88644c', '#735340', '#6c4c3f', '#805f4d', '#93725a'];
+  for (let u = 0; u < 590; u++) {
+    const x = (u - 295) / 296, y = Math.sqrt(1 - x * x);
+    const top = Math.round(70 - 68 * y), spring = Math.round(79 - 64 * y), bottom = Math.round(86 - 55 * y);
+    const theta = Math.acos(-x) / Math.PI, k = theta * 41, i = Math.floor(k), t = k - i;
+    const key = i === 20, lip = key ? 4 : 0, joint = t < 0.06;
+    R(u, 0, 1, bottom, '#191519');
+    R(u, bottom, 1, 9, 'rgba(16,12,18,.48)'); R(u, bottom + 9, 1, 6, 'rgba(16,12,18,.2)');
+    for (let j = 0; j < 3; j++) {
+      const a = spring + Math.round(j * (bottom - spring) / 3), b = spring + Math.round((j + 1) * (bottom - spring) / 3);
+      const q = theta * (41 - j * 4) + 0.5 * (j % 2), v = q - Math.floor(q);
+      R(u, a, 1, b - a - 1, v < 0.07 ? '#211b1a' : ['#544039', '#453334', '#362c2d'][j]);
+      if (v > 0.08 && v < 0.15) R(u, a, 1, b - a - 1, '#655044');
+    }
+    const c = colours[Math.floor(H(i, 3) * colours.length)];
+    R(u, top, 1, spring - top + lip, joint ? '#261d1b' : key ? '#ae8754' : c);
+    R(u, top, 1, 1, joint ? '#2d2525' : '#a37f60');
+    R(u, spring - 2 + lip, 1, 2, joint ? '#372a25' : '#b4865c');
+    R(u, spring + lip, 1, 1, '#241b1b');
+    if (t > 0.06 && t < 0.13) R(u, top + 1, 1, spring - top - 2, '#9f7558');
+    if (H(u, 4) < 0.23) R(u, top + 3 + Math.floor(4 * H(u, 5)), 1, 2, '#634635');
+  }
+  landBlob(R, 295, 10, 6, 6, '#593f32'); landBlob(R, 295, 10, 5, 5, '#785638');
+  R(291, 9, 8, 2, '#d0a567'); R(294, 6, 2, 8, '#d0a567'); R(294, 9, 2, 2, '#dfc285');
+}
+
+// Small blind arches on either side. Under the old plaster the bricks show through in streaks.
+function vaultBay(R, cx, w, top) {
+  const H = (i, j) => wildHash(i, j, 1067 + cx);
+  const grey = '#473a36', edge = '#a1825d', h = 102 - top;
+  for (let i = -w; i <= w; i++) {
+    const curve = Math.sqrt(1 - i * i / (w * w)), x = cx + i, y = 102 - Math.round(h * curve);
+    const k = 15 * Math.acos(i / w) / Math.PI;
+    const dark = Math.abs(i) > w - 7, shadow = dark || i < -w + 16;
+    R(x, y, 1, 150 - y, '#34282a');
+    R(x, y + 1, 1, 6, k % 1 < 0.1 ? grey : Math.floor(k) % 3 ? '#93634a' : '#785442');
+    R(x, y + 1, 1, 1, edge);
+    R(x, y + 9, 1, 140 - y, dark ? '#73604a' : shadow ? '#282122' : grey);
+    if (!dark) {
+      R(x, y + 10, 1, 7, '#241d20');
+      const n = Math.floor(roomWave(x, cx, 6, 1, 1068) * 30);
+      if (y + n < 126) R(x, y + 18, 1, n, '#514339');
+    }
+  }
+  for (let j = 0; j < 7; j++) {
+    const y = 95 + j * 7;
+    for (let x = cx - w + 12 + (j % 2) * 7; x < cx + w - 18; x += 14) {
+      if (H(x, j) < 0.53 || (y < 104 && Math.abs(x - cx) > w - 25)) continue;
+      R(x, y, 13, 6, H(j, x) < 0.5 ? '#573c30' : '#673f31'); R(x, y, 12, 1, '#805541');
+    }
+  }
+  for (const d of [-1, 1]) {
+    const x = cx + (w - 4) * d;
+    R(x - 4, 101, 9, 49, '#6d5a47'); R(x - 4, 101, 2, 49, '#987f5e');
+    R(x + 3, 101, 2, 49, '#423731');
+    for (const y of [100, 111, 122, 133, 144]) R(x - 4, y, 9, 1, '#423733');
+    R(x - 6, 100, 13, 4, '#483931'); R(x - 6, 100, 13, 2, '#947858');
+  }
+  R(cx - w + 6, 142, w * 2 - 12, 8, '#372e2b'); R(cx - w + 6, 142, w * 2 - 12, 2, edge);
+}
+
+// A bracket and its empty cup. On the plaster over it the smoke is still black.
+function vaultBracket(R, x) {
+  for (let j = 0; j < 25; j++) {
+    const w = 3 + (j >> 2), u = x + Math.round(2 * Math.sin(j / 6));
+    R(u - w, 89 - j, 2 * w, 1, 'rgba(21,13,14,' + (0.55 - j * 0.02).toFixed(2) + ')');
+  }
+  R(x - 3, 90, 7, 21, '#211b1d'); R(x - 2, 91, 4, 18, '#524334');
+  for (const y of [92, 108]) R(x - 1, y, 2, 1, '#96764d');
+  for (const d of [-1, 1]) landLimb(R, x, 106, x + d * 10, 97, 2, 2, '#292127');
+  R(x - 12, 96, 25, 3, '#1e1717'); R(x - 11, 96, 21, 1, '#735336');
+  for (let j = 0; j < 6; j++) {
+    const w = 9 - j;
+    R(x - w, 90 + j, w * 2, 1, '#2b2421'); R(x - w + 1, 90 + j, w, 1, '#62432b');
+  }
+  R(x - 10, 89, 20, 2, '#89643a'); R(x - 6, 89, 13, 1, '#241d1a');
+}
+
+function vaultWall(R) {
+  R(0, 0, 590, 150, '#201a1c');
+  roomMasonry(R, roomWall(0, 590, 150, 20, 1061, { ch: 10 }), { pal: '#766452', sun: -1, green: 0, gone: 3 });
+  vaultBarrel(R);
+  for (const x of [65, 525]) vaultBay(R, x, 35, 81);
+  for (const x of [161, 429]) vaultBay(R, x, 48, 60);
+  for (const x of [18, 572]) {
+    R(x - 12, 66, 24, 84, '#534336'); R(x - 11, 67, 15, 82, '#76624c'); R(x - 10, 67, 2, 82, '#9b805b');
+    for (let j = 0; j < 6; j++) {
+      R(x - 12, 67 + 13 * j, 24, 1, '#392d26'); R(x - 10, 68 + 13 * j, 17, 1, '#8d7259');
+    }
+    for (const y of [62, 142]) {
+      R(x - 16, y, 32, 8, '#3a302b'); R(x - 15, y, 28, 6, '#76604c'); R(x - 15, y, 29, 1, '#b0956b');
+    }
+  }
+  for (const x of [120, 470]) vaultBracket(R, x);
+  // A coil of rope on a peg, and the notches a man cut to count his days below.
+  R(153, 91, 15, 3, '#2d221d'); R(154, 91, 11, 1, '#846244');
+  for (let i = 0; i < 5; i++) {
+    const cy = 108 + (i >> 1), cx = 158 + i;
+    for (let j = 0; j < 105; j++) {
+      const a = j * Math.PI / 52, x = cx + Math.round(8 * Math.cos(a)), y = cy + Math.round((14 + i) * Math.sin(a));
+      R(x, y, 2, 2, '#39251d'); R(x, y, 1, 1, j % 3 ? '#9e7040' : '#715030');
+    }
+  }
+  R(157, 91, 7, 5, '#493427'); R(157, 91, 6, 3, '#b08c57');
+  landLimb(R, 166, 114, 163, 137, 2, 1, '#9c7141');
+  for (const [x, y] of [[407, 95], [421, 95], [414, 104]]) {
+    for (let j = 0; j < 4; j++) R(x + 3 * j, y, 1, 6, '#ad8861');
+    landLimb(R, x - 2, y + 5, x + 11, y, 1, 1, '#ad8861');
+  }
+  // Rings fixed into the barrel, the remains of the chains that once held the workmen's tackle.
+  for (const [x, y, n] of [[93, 37, 8], [101, 35, 5], [399, 25, 4], [503, 38, 9]]) {
+    R(x - 3, y - 3, 7, 5, '#342824'); R(x - 2, y - 2, 5, 1, '#765740');
+    for (let i = 0; i < n; i++) {
+      const w = i % 2 ? 1 : 2, v = y + i * 4;
+      R(x - w, v, 2 * w + 1, 1, '#231d1c'); R(x - w, v, 1, 5, '#231d1c'); R(x + w, v, 1, 5, '#231d1c');
+      R(x - w, v + 4, 2 * w + 1, 1, '#231d1c'); R(x - w, v + 1, 1, 2, '#907558');
+    }
+  }
+  for (let i = 0; i < 550; i++) {
+    const x = Math.floor(590 * wildHash(i, 1, 1069)), y = 44 + Math.floor(104 * wildHash(i, 2, 1069));
+    R(x, y, 1 + i % 3, 1, i % 3 ? 'rgba(14,9,12,.17)' : 'rgba(218,170,120,.19)');
+  }
+  roomWeb(R, 31, 66, 42, 42); roomWeb(R, 559, 68, -37, 46); roomWeb(R, 209, 52, -32, 22);
+  vaultFooting(R);
+}
+// The flags have been levered up. The line of light ends at the far lip, where the earth falls
+// away into the hole. What the men have dug out lies in heaps beyond the lamps.
+function vaultDig(R) {
+  const H = (i, k) => wildHash(i, k, 1071);
+  const earth = '#69442b', clay = '#94613c', dust = '#bf8c54', shadow = '#432a20';
+  for (let i = 0; i < 310; i++) {
+    const x = 151 + Math.floor(275 * H(i, 1)), y = 151 + Math.floor(38 * H(i, 2));
+    R(x, y, 1 + i % 4, 1, ['#65503c', '#977651', '#48352c', '#a69979'][i % 4]);
+  }
+  for (const [x, y, w, h] of [[212, 163, 21, 5], [371, 165, 26, 7], [351, 170, 14, 4], [328, 178, 11, 3]]) {
+    landBlob(R, x + 1, y + 1, w + 2, h, shadow); landBlob(R, x, y, w, h, earth);
+    landBlob(R, x - 2, y - 1, w - 3, h - 1, clay);
+    for (let j = 0; j < w * 2; j++) {
+      const a = x + Math.floor(w * (2 * H(x, j) - 1)), b = y + Math.floor(h * (2 * H(y, j) - 1));
+      R(a, b, j % 4 + 1, 1, j % 2 ? shadow : earth); R(a, b - 1, 2, 1, j % 2 ? dust : clay);
+    }
+  }
+  R(247, 155, 96, 19, '#534132'); R(248, 156, 94, 16, '#a89773'); R(250, 158, 90, 14, '#130f11');
+  for (let i = 0; i < 10; i++) {
+    const x = 250 + 9 * i, h = 2 + Math.floor(4 * H(i, 3));
+    R(x, 157, 9, 1, i % 3 ? '#d3b580' : '#897154'); R(x, 158, 9, h + 3, '#2f1d18');
+    R(x, 158, 9, h, shadow); R(x + 1, 158, 8, 2, earth); R(x + 2, 160, 4, 1, clay);
+    R(x + 4, 159 + h, 3, 1, shadow); R(x, 171, 9, 2, '#66503a');
+    R(x + 1, 172, 8, 1, '#a79064'); R(x + 2, 173, 3, 1, '#796044');
+  }
+  for (let i = 0; i < 12; i++) {
+    const w = 5 - Math.floor(i / 3);
+    R(250, 159 + i, w, 1, i < 6 ? earth : shadow); R(340 - w, 159 + i, w, 1, shadow);
+  }
+  // Broken paving, a pick laid across the nearest slab and the prints of muddy boots.
+  for (const [x, y, w] of [[166, 166, 27], [194, 172, 37], [208, 180, 25]]) {
+    R(x, y, w, 2, '#46382d'); R(x + 2, y - 3, w - 3, 4, '#81705a');
+    R(x + 3, y - 4, w - 6, 3, '#ad9673'); R(x + w - 8, y - 4, 2, 3, '#74644c');
+    R(x + 4, y - 4, w - 11, 1, '#c2b18d');
+  }
+  for (let i = 0; i < 28; i++) {
+    const y = 171 + Math.floor(i / 3);
+    R(219 + i, y, 1, 4, '#45301e'); R(219 + i, y, 1, 2, '#bd8550');
+  }
+  for (let i = -9; i <= 9; i++) {
+    const x = 244 - Math.round(i * 0.6 + i * i / 19), w = 4 - Math.floor(Math.abs(i) / 3);
+    R(x, 179 + i, w, 1, '#302827'); R(x, 179 + i, 1, 1, '#988770');
+  }
+  for (let j = 0; j < 8; j++) {
+    const x = 262 + 15 * j, y = 177 + j % 2 * 5;
+    R(x, y, 3, 2, '#57402b'); R(x + 5, y, 4, 2, earth); R(x + 6, y - 1, 2, 1, '#564030');
+  }
+  // Two pinched clay bowls, each with its wick drawn out towards the dig.
+  for (const [x, d] of [[234, 1], [356, -1]]) {
+    const u = x - 4 * d;
+    R(u - 6, 157, 13, 2, '#423026'); R(u - 5, 154, 11, 4, '#62361f');
+    R(u - 6, 153, 13, 3, '#a05b2b'); R(u - 4, 153, 9, 1, '#f0ad52');
+    R(u - 2, 154, 5, 1, '#3a2521'); R(x - 1, 152, 3, 2, '#7c4628');
+    R(u - 7 * d - 1, 152, 3, 3, '#b87c39'); R(u - 7 * d, 153, 1, 1, '#462f21');
+  }
+}
+
+// His men dug for the box. Septimus has put it down by him to draw his sword.
+function vaultAccount(R) {
+  R(386, 175, 20, 2, '#352824'); R(387, 168, 18, 8, '#27242a'); R(388, 170, 16, 5, '#767076');
+  R(389, 166, 14, 2, '#a6a0a0'); R(387, 168, 18, 1, '#c8c0ae');
+  for (const x of [390, 400]) { R(x, 167, 2, 8, '#524c4b'); R(x, 167, 1, 6, '#9c886c'); }
+  R(394, 168, 4, 5, '#785533'); R(394, 168, 4, 1, '#eec174'); R(395, 170, 2, 2, '#3d2a28');
+}
+
 roomAdd('room_vault', 'ruin', { indoor: true, stone: '#8a8070', stand: [420, 174] }, (E, Q) => {
-  const { R } = E, st = '#8a8070', stL = shade(st, 1.16), stD = shade(st, 0.76), stDD = shade(st, 0.52), br = ['#6aa088', '#4f8a72', '#3a6a58', '#2a4a40'], wood = '#6a4a2a', iron = '#3a3430';
-  const arch = x => { const d = (x - 295) / 300; return Math.round(14 + 40 * (1 - Math.sqrt(Math.max(0, 1 - d * d)))); };      // (the wall goes up into the one round of the vault)
-  const W = roomWall(0, 590, 150, arch, 1061, { ch: 10 });
-  landKept(E, 'vault', 0, 152, R => {
-    R(0, 0, 590, 152, '#15110e');
-    roomMasonry(R, W, { pal: st, sun: -1, green: 10, gone: 1 });
-    for (let x = 0; x < 590; x++) { const y = arch(x), v = Math.floor(x / 11) % 2; R(x, y - 3, 1, 7, v ? stL : st); R(x, y - 3, 1, 1, stDD); R(x, y + 4, 1, 1, stDD); if (x % 11 === 0) R(x, y - 2, 1, 6, stD); }      // the stones of the vault
-    R(250, 40, 90, 110, stD); R(250, 40, 90, 2, st); R(250, 40, 2, 110, st); R(338, 40, 2, 110, stDD);      // the footing, of the living rock
-    R(262, 54, 66, 40, br[2]); R(262, 54, 66, 3, br[0]); R(262, 57, 4, 37, br[1]); R(324, 57, 4, 37, br[3]); for (let q = 0; q < 5; q++) R(270 + q * 12, 62, 2, 28, br[3]); R(262, 92, 66, 2, br[3]);      // the heel of the sandal, and its straps
-    for (let q = 0; q < 9; q++) R(264 + q * 7, 94 + (q % 3), 2, 6 + (q * 5) % 9, br[1]);      // (the green run down the rock under it)
-    R(282, 120, 26, 18, '#0e0b09'); R(280, 118, 30, 2, stL); R(280, 138, 30, 2, stDD); for (let q = 0; q < 5; q++) R(276 + q * 9, 140 + (q % 2) * 3, 6, 3, '#d8d0bc');      // the niche, and the plaster broken out of it
-    roomWeb(R, 0, 54, 28, 26); roomWeb(R, 590, 54, -26, 24);
-    for (const hx of [120, 470]) { R(hx - 6, 96, 12, 3, iron); R(hx - 1, 99, 2, 8, iron); R(hx - 4, 88, 8, 8, '#2a2420'); }      // brackets for lamps that nobody had lit for thirty years
-  });
-  E.floor(150, '#7a7262', '#5f584a', 'flags');
+  const { R } = E;
+  landKept(E, 'vault', 0, 150, vaultWall);
+  E.floor(150, '#82735e', '#564735', 'flags');
   Q.ways();
-  E.shut(250, 158, 340, 172);                      // (the hole they dug: nobody walks into it)
-  E.bare(() => {                                   // the floor taken up, and the earth thrown out of it
-    R(248, 156, 94, 18, '#5f584a'); R(250, 158, 90, 14, '#120e0b'); R(250, 158, 90, 3, '#4a3c2c'); R(250, 158, 90, 1, '#6b5a44'); R(248, 156, 94, 1, '#a39c8a'); R(248, 173, 94, 1, '#3a342c');
-    landBlob(R, 372, 166, 24, 6, '#5a4a36'); landBlob(R, 370, 165, 18, 4, '#6b5a44'); landBlob(R, 368, 163, 10, 2, '#85725a');
-    for (const lx of [234, 356]) { R(lx - 3, 156, 6, 2, '#6a5040'); R(lx - 2, 154, 4, 2, '#8a6a3a'); R(lx, 152, 1, 2, '#f5c04a'); }      // the lamps they dug by, on the floor at the edge of it
-  });
-  Q.people.push([167, () => { for (let k = 0; k < 24; k++) R(378 + Math.round(k * 0.25), 166 - k, 2, 1, wood); R(381, 166, 6, 5, iron); R(381, 166, 6, 1, '#6a6460'); }]);      // the spade, stuck in the spoil
-  for (const lx of [234, 356]) E.lamp(lx, 151, 157);
+  E.shut(250, 158, 340, 172);
+  E.bare(() => landKept(E, 'vaultfloor', 150, 40, vaultDig));
+  if (Q.V.node === 'heart' && Q.V.foes[0] === 'chief') Q.people.push([176, () => vaultAccount(R), { open: true }]);
+  // The spade leans into the spoil, its blade still buried.
+  Q.people.push([167, () => {
+    for (let i = 0; i < 24; i++) {
+      const x = 378 + Math.round(i * 0.25), y = 166 - i;
+      R(x, y, 3, 1, '#49311e'); R(x, y, 2, 1, '#956336'); R(x, y, 1, 1, '#d39c58');
+    }
+    R(381, 140, 9, 3, '#52321f'); R(381, 140, 9, 1, '#c98d4d');
+    R(378, 161, 9, 6, '#393033'); R(378, 161, 8, 1, '#97856e');
+    R(379, 162, 5, 4, '#695d53'); R(379, 160, 3, 7, '#373032'); R(380, 161, 1, 4, '#b6a48e');
+    R(381, 166, 6, 5, '#393033'); R(381, 166, 4, 1, '#85786c'); R(382, 167, 3, 2, '#665b4c');
+    R(381, 170, 3, 1, '#7d502e'); R(385, 169, 2, 2, '#a16b3e');
+  }]);
+  for (const x of [234, 356]) E.lamp(x, 151, 157);
 });
 // ---------- the tomb of the hill-king: its mound, what stands about it, and what is under it ----------
 // The stone it is built of under the turf, from its light to its dark; the stone of it that stands out in the

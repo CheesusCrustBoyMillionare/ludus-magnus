@@ -22552,6 +22552,39 @@ test('Broken sanctuary: the shaft through the roof lights the statue and lands o
   }
 }));
 
+test('Vault under the colossus: a lamp on each lip, and the only ground shut is the cut and the spade', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'), key = 'room_vault', D = ROOMS[key];
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  for (const [u, weather] of [[0.36, 'clear'], [0.84, 'rain'], [0.38, 'snow']]) {
+    yardForce = { u, weather };
+    drawPlace(cv, u * 10, key);
+    const { lamps, fires, shafts } = placeLit[key], blocks = placeSolid[key].map(b => b.slice(0, 4).join());
+    assert(D.indoor && !fires.length && !shafts.length && lamps.length === 2);
+    assert(blocks.length === 2 && blocks.includes('250,158,340,172') && blocks.includes('378,164,387,169'));
+    const [[left, y, foot], [right, v, base]] = lamps;
+    assert(left < 250 && right > 340 && right < 378 && y === v && y < foot && base === foot && foot < 158);
+    const [x, h] = D.stand;
+    assert(x - 58 > 340 && x - 58 < 378 && h + 2 > 172);
+  }
+}));
+
+test('Vault under the colossus: the lead box is beside Septimus until the account is taken, and never bars the way', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'), key = 'room_vault', bare = roomShown(key), paint = vaultAccount;
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  let boxes = 0;
+  vaultAccount = R => { boxes++; paint(R); };
+  for (const met of [false, true]) {
+    const V = { ...bare, kind: 'vault', node: 'heart', at: 2, met, foes: met ? [] : ['chief', 'man', 'man'] };
+    roomView = () => V;
+    boxes = 0;
+    drawPlace(cv, 3, key);
+    assert(met ? boxes === 0 : boxes > 0);
+    assert(!placeSolid[key].some(([x, y, a, b]) => x < 405 && a > 387 && y < 177 && b > 166));
+  }
+}));
+
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
 // every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
 // opening it has.
