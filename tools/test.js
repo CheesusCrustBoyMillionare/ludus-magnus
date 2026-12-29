@@ -22102,6 +22102,47 @@ test('Black pool: each drop gathers speed, breaks into rings and leaves the wate
   }
 }));
 
+test('Windy ledge: the broken rim follows the limit of the walk, with the three passages on solid rock', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'), key = 'room_cave_2', D = ROOMS[key];
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  yardForce = { u: 0.3, weather: 'clear' };
+  for (const t of [0, 1, 3, 5.5]) {
+    drawPlace(cv, t, key);
+    const blocks = placeSolid[key];
+    assert(blocks.length === 14);
+    for (let y = 150; y < 190; y++) {
+      const [x, a, right, b] = blocks[Math.floor((y - 150) / 3)];
+      assert(a <= y && y < b && right === 590 && x === Math.round(464 - (a + 2 - 150) * 2.2) + 3);
+      assert(Math.abs(ledgeEdge(y) - x) <= 8);
+    }
+    for (const [x] of D.doors) assert(x + 24 < ledgeEdge(D.walk.top));
+  }
+}));
+
+test('Windy ledge: the wind lifts the torn end of the rag and carries grit up from below', () => drawingGame()(function () {
+  const rag = t => {
+    const dots = [];
+    ledgeRag((x, y, w, h) => dots.push([x, y, w, h]), t);
+    return dots;
+  };
+  const tip = t => Math.min(...rag(t).filter(([x]) => x === 426).map(([, y]) => y));
+  assert(tip(1) + 14 < tip(3));
+  for (let i = 0; i < 120; i++) {
+    const dots = rag(i / 30);
+    assert(dots.some(([x, y, w, h]) => x <= 457 && x + w > 457 && y <= 117 && y + h > 117));
+    assert(dots.every(([x, y, w, h]) => x > 420 && x + w <= 465 && y > 93 && y + h < 150));
+  }
+  const c = { globalAlpha: 0.75 }, grit = t => {
+    const dots = [];
+    ledgeWind({ T: t, ctx: () => c, R: (x, y, w, h) => { if (w <= 2 && h === 1) dots.push([x, y]); } });
+    assert(c.globalAlpha === 0.75 && dots.length === 26);
+    return dots[0];
+  };
+  const start = grit(0.2), end = grit(2.7);
+  assert(start[1] > 170 && end[1] < 100 && end[0] < start[0] - 45);
+}));
+
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
 // every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
 // opening it has.

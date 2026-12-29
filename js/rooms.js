@@ -1223,19 +1223,177 @@ roomAdd('room_cave_1', 'cave', { indoor: true, doors: [[120, 150, 56], [300, 150
   });
 });
 // A ledge of rock above a drop, with a cold wind coming up it.
+const ledgeLip = y => Math.round(464 - (y - 150) * 2.2);
+const ledgeEdge = y => ledgeLip(y) + Math.round((wildHash(y >> 2, 1, 936) - 0.5) * 7 + (wildHash(y, 2, 936) - 0.5) * 2);
+
+// The same beds of stone continue across the wall. The wind has scoured out the softer ones between them.
+function ledgeWall(R, pal) {
+  const H = (x, y) => wildHash(x, y, 937);
+  for (let j = 0; j < 5; j++) {
+    for (let x = 0; x < 451; x += 2) {
+      const y = Math.round(44 + j * 22 - x * 0.05 + 6 * Math.sin(x / 67 + j * 0.4) + 2 * Math.sin(x / 17) + H(x >> 3, j) * 2);
+      if (H(x >> 4, j + 5) < 0.3) continue;
+      const h = 1 + Math.round(3 * H(x >> 4, j + 10));
+      R(x, y, 2, h, pal[1]); R(x, y - 1, 2, 1, pal[4]);
+      if (H(x >> 3, j + 15) > 0.4) R(x, y + h, 2, 1, pal[6]);
+    }
+  }
+  const stone = ['#878478', '#615f58', '#454344', '#323033', '#211f21'];
+  for (const [x, a, b, lean] of [[6, 58, 88, -0.1], [56, 7, 28, -0.22], [173, 14, 44, 0.06], [305, 8, 24, 0.05], [333, 21, 40, -0.04], [432, 13, 45, 0.06]]) {
+    landRib(R, x, 25, 150, a, b, stone, x, -1, { lean, pow: 3 });
+  }
+  // Seams of pale spar, broken where the stone has slipped.
+  for (const [x, y, n, rise] of [[0, 63, 127, 0.35], [119, 96, 93, 0.42], [196, 73, 105, 0.27], [269, 116, 136, 0.45], [376, 53, 69, 0.27]]) {
+    for (let k = 0; k < n; k++) {
+      const b = Math.round(y - k * rise + 4 * Math.sin(k / 14) + H(k >> 4, y) * 5 + H(k >> 2, x) * 2);
+      if (H(k >> 3, x) < 0.24) continue;
+      R(x + k, b, 1, 2, '#5b5046'); R(x + k, b, 1, 1, H(k >> 2, y) < 0.3 ? '#a09377' : '#827861');
+      if (H(k, y) > 0.58) R(x + k, b + 3 + Math.round(H(k >> 2, y) * 4), 1, 1, '#6b624f');
+    }
+  }
+  for (let x = 0; x < 465; x++) {
+    const y = Math.round(15 + 5 * Math.sin(x / 52) + 4 * Math.sin(x / 20) + H(x >> 3, 32) * 4 + 19 * Math.pow(Math.abs(Math.cos((x - 8) / 52)), 9));
+    R(x, 0, 1, y, pal[8]); R(x, 0, 1, y - 3, pal[9]); R(x, 0, 1, Math.max(1, y - 9), pal[10]);
+    if (H(x >> 3, 33) > 0.6) R(x, y, 1, 1, pal[5]);
+  }
+  for (const [x, y, n] of [[48, 19, 25], [153, 27, 30], [283, 20, 22], [356, 13, 26]]) {
+    for (let j = 0; j < 5; j++) {
+      const a = x + j * 5, h = Math.round(n * (0.3 + H(x, j) * 0.7));
+      for (let b = 0; b < h; b++) {
+        const w = Math.floor((h - b) / 6);
+        R(a - w, y + b, w * 2 + 1, 1, pal[1]);
+        if (b > 3) R(a + w, y + b, 1, 1, b > h * 0.7 ? pal[5] : pal[3]);
+      }
+    }
+  }
+  for (const [x, y, w] of [[9, 101, 54], [32, 126, 45], [144, 135, 18], [157, 123, 28], [192, 134, 33], [298, 116, 29], [335, 124, 41], [421, 134, 14]]) {
+    landRib(R, x, y, 151, 3, w, stone, x, -1, { lean: -0.33, pow: 0.7 });
+  }
+  for (let i = 0; i < 41; i++) {
+    const x = Math.floor(H(i, 34) * 441), y = 150 - Math.floor(H(i, 35) * 10);
+    landRib(R, x, y, 152, 3, 9 + i % 11, stone, i, -1, { lean: -0.4, cracks: 0, ledges: 0 });
+  }
+}
+
+// A cold light reaches the other wall through a cleft behind it. There is still a little of the roof left across it.
+function ledgeGulf(R, pal) {
+  const H = (x, y) => wildHash(x, y, 938), dark = '#0a101c', light = '#9acadb';
+  for (let y = 0; y < 190; y++) {
+    const a = Math.max(0, 1 - Math.abs(y - 89) / 91);
+    R(446, y, 144, 1, mixHex(dark, light, Math.round(a * a * 21) / 21));
+  }
+  const far = ['#9ac2d2', '#6591af', '#4d758f', '#40607d', '#395773'], mid = ['#7395a9', '#40607c', '#324963', '#273952', '#1c2b43'];
+  for (const [x, y, w] of [[461, 41, 47], [481, 75, 26], [496, 88, 34], [519, 97, 12], [532, 70, 27], [550, 44, 45]]) {
+    landRib(R, x, y, 190, 3, w, far, x, x > 512 ? 1 : -1, { pow: 0.65 });
+  }
+  for (let x = 466; x < 554; x++) {
+    const d = Math.abs(x - 510) / 44, y = Math.round(102 - 8 * d + 2 * Math.sin(x * 0.14) + H(x >> 2, 1) * 2);
+    const h = 3 + Math.round(46 * Math.pow(d, 3.6) + H(x >> 2, 2) * 5);
+    R(x, y, 1, h, mid[3]); R(x, y, 1, Math.min(h, 2 + Math.round(H(x >> 2, 3) * 3)), mid[1]); R(x, y, 1, 1, far[0]);
+    if (H(x, 4) > 0.83) R(x, y + h, 1, 1 + Math.floor(H(x, 5) * 9), mid[3]);
+  }
+  for (const [x, y, w] of [[459, 12, 55], [478, 84, 25], [493, 135, 22], [528, 124, 22], [546, 78, 40], [576, 17, 69]]) {
+    landRib(R, x, y, 190, 5, w, mid, x, x > 512 ? 1 : -1, { pow: 0.8 });
+  }
+  for (let y = 113; y < 190; y++) R(446, y, 144, 1, 'rgba(5,9,19,' + Math.min(1, (y - 113) / 67) + ')');
+  const near = ['#758796', '#364355', '#242936', '#191b26', '#0e1018'];
+  for (const [x, y, w, lean] of [[576, 0, 77, 0.1], [558, 74, 43, 0.09], [550, 134, 31, -0.13], [446, 0, 48, 0.03], [459, 80, 33, -0.04]]) {
+    landRib(R, x, y, 190, 5, w, near, x, x > 512 ? 1 : -1, { lean, pow: 1.5, ledges: 2 });
+  }
+  for (let x = 410; x < 590; x++) {
+    const y = Math.round(14 + 5 * Math.min(1, (x - 410) / 32) + Math.min(1, (x - 410) / 35) * (x - 500) ** 2 / 165 + 9 * Math.sin(x / 19) + 6 * H(x >> 3, 6) + 2 * H(x, 7));
+    const k = clamp((x - 410) / 35, 0, 1), roof = j => k < 1 ? mixHex(pal[6 + j], near[j], k) : near[j];
+    R(x, 0, 1, y, roof(2)); R(x, 0, 1, y - 5, roof(3)); R(x, 0, 1, Math.max(1, y - 14), roof(4));
+    if (x > 431 && H(x >> 3, 8) > 0.5) R(x, y, 1, 1, near[0]);
+  }
+  for (let q = 0; q < 23; q++) {
+    const x = 455 + Math.floor(H(q, 9) * 100), n = Math.floor(27 + 52 * H(q, 10));
+    for (let y = 19; y < n; y++) {
+      const w = Math.floor((n - y) / 6);
+      R(x - w, y, w * 2 + 1, 1, near[3]); if (y > 26 + w * 2) R(x + (x < 510 ? w : -w), y, 1, 1, near[1]);
+    }
+  }
+}
+
+// Seen edge on, each bed juts out a little further than the one below it. The top one has a pale, broken rim.
+function ledgeShelf(R, F) {
+  const H = (x, y) => wildHash(x, y, 939);
+  for (let y = 150; y < 190; y++) {
+    const x = ledgeEdge(y);
+    R(x, y, 480 - x, 1, '#0c1018');
+  }
+  for (let y = 150; y < 190; y++) {
+    const x = ledgeEdge(y);
+    for (let j = 0; j < 4; j++) {
+      const a = x - 1 - j * 5, n = Math.round(8 + H(y >> 2, j) * 10);
+      R(a - n, y, n, 1, F[H(y >> 2, j) > 0.6 ? 4 : 3]);
+    }
+    R(x - 5, y, 5, 1, H(y, 5) < 0.3 ? '#7c817c' : '#969b91');
+    R(x - 2, y, 3, 1, '#c2cdc6');
+    if (y % 5 === 3) { R(x - 15, y, 11, 1, F[1]); R(x - 10, y + 1, 6, 1, F[5]); }
+    const n = 190 - y, w = 6 + Math.floor(H(y >> 2, 6) * 4);
+    R(x + 1, y, w, n, H(y >> 2, 10) > 0.5 ? '#0c1018' : '#141826');
+    R(x + 1, y, w, Math.min(n, 12 + (y % 5)), H(y >> 2, 7) > 0.6 ? '#2d3645' : '#1a212e');
+    R(x + 1, y, w, Math.min(n, 4), y % 3 ? '#4c5861' : '#354350');
+    R(x + 1, y, w, 1, '#758995');
+    if (n > 1 && H(y, 12) < 0.27) {
+      R(x + 1, y + 1, 2, n - 1, '#0b101a');
+      if (n > 8) R(x + 3, y + 2, 1, 6, '#475361');
+    }
+  }
+  for (let i = 0; i < 50; i++) {
+    const y = 154 + Math.floor(H(i, 8) * 33), x = ledgeEdge(y) - Math.floor(11 + H(i, 9) * 70), w = 1 + i % 5;
+    R(x, y, w + 1, 1, F[1]); R(x + 1, y - 1, w, 1, i % 3 ? F[5] : '#a3aa9f');
+  }
+}
+
+// A rag caught on a tooth of stone lifts with the gust. The fold travels from the knot to the two frayed ends.
+function ledgeRag(R, t) {
+  const gust = (1 + Math.sin(t * Math.PI / 2)) / 2;
+  for (let i = 0; i < 29; i++) {
+    const u = i / 28, y = 116 + Math.round(u * (4 - 18 * gust + 3 * Math.sin(i / 4 - t * Math.PI * 2)) - 4 * Math.sin(u * Math.PI));
+    const fold = Math.sin(i / 3 - t * Math.PI * 2), x = 454 - i;
+    R(x, y, 1, i < 18 ? 5 : 2, fold > 0 ? '#a04932' : '#702f27');
+    R(x, y, 1, 1, fold > 0 ? '#e7a36a' : '#c2724e');
+    if (i < 24) R(x, y + 4 + (i > 19 ? 1 : 0), 1, 1, '#5c2823');
+  }
+  R(454, 119, 3, 9, '#7f3526'); R(455, 127, 2, 5, '#913e27'); R(455, 120, 1, 7, '#dc8047');
+  R(452, 116, 10, 4, '#783a28'); R(452, 116, 7, 1, '#d58e56'); R(454, 117, 2, 4, '#b54c33');
+}
+
+// The mist climbs the shaft in shreds, turning towards the passages as it comes over the brink.
+function ledgeWind(E) {
+  const { R, T } = E;
+  for (let i = 0; i < 19; i++) {
+    const u = (T / 6 + i / 19) % 1, x = Math.round(470 + wildHash(i, 1, 940) * 94 - 77 * u * u + 7 * Math.sin(10 * u + i)), y = Math.round(197 - 123 * u);
+    landFaint(E, 0.24 * Math.sin(u * Math.PI), () => {
+      for (let j = -8; j < 9; j++) {
+        const a = Math.round(j * (1 + u) + Math.sin(0.34 * j + i + u * 8) * 4), b = Math.round(j * (1 - 0.65 * u));
+        R(x + a, y + b, 3 + Math.floor((8 - Math.abs(j)) * u), 1, '#9ac4d8');
+      }
+    });
+  }
+  for (let i = 0; i < 26; i++) {
+    const u = (T / 3 + i / 26) % 1, x = Math.round(477 + wildHash(i, 2, 940) * 83 - u * u * 84 + Math.sin(11 * u + i) * 7);
+    const y = Math.round(189 - 125 * u + 11 * Math.sin(u * 8 + i));
+    landFaint(E, 0.86 * Math.sin(u * Math.PI), () => R(x, y, u > 0.6 ? 2 : 1, 1, '#e4f4ed'));
+  }
+}
+
 roomAdd('room_cave_2', 'cave', { indoor: true, doors: [[110, 150, 54], [250, 150, 48], [392, 150, 54]], stand: [300, 168], fire: [150, 172], find: [60, 160] }, (E, Q) => {
-  const { R, T } = E, ctx = E.ctx(), roof = x => Math.round(34 + Math.sin(x / 80) * 10 + Math.sin(x / 27) * 5 + clamp((x - 430) / 160, 0, 1) * 30), cold = ['#56646e', 0.26];
-  const pal = roomCaveBack(E, roof, 931, { tint: cold }), F = ROOM_FLOOR.map(c => mixHex(c, cold[0], 0.2)), lip = y => Math.round(590 - 126 - (y - 150) * 2.2), jag = y => lip(y) + Math.round((wildHash(y >> 2, 1, 936) - 0.5) * 7 + (wildHash(y, 2, 936) - 0.5) * 2);
+  const roof = x => Math.round(34 + Math.sin(x / 80) * 10 + Math.sin(x / 27) * 5 + clamp((x - 430) / 160, 0, 1) * 30);
+  const F = ROOM_FLOOR.map(c => mixHex(c, '#56646e', 0.2));
+  const pal = roomCaveBack(E, roof, 931, { tint: ['#56646e', 0.26], more: ledgeWall });
   roomCaveFloor(E, 932, F);
+  for (let y = 150; y < 190; y += 3) E.shut(ledgeLip(y + 2) + 3, y, 590, y + 3);
+  E.bare(() => landKept(E, 'ledge|938', 0, 190, R => {
+    ledgeGulf(R, pal);
+    ledgeShelf(R, F);
+    landRib(R, 457, 102, 152, 4, 22, ['#b9c9ca', '#7e8685', '#454a50', '#292b32', '#14141b'], 941, -1, { lean: -0.15 });
+  }));
+  ledgeRag(E.R, E.T);
   Q.ways();
-  // the drop: the ledge breaks off, and under it the wall goes on down into the dark; nothing comes up but the cold
-  for (let y = 150; y < 190; y += 3) E.shut(lip(y + 2) + 3, y, 590, y + 3);      // (and nobody walks off it: the ground is shut from the lip of the ledge out)
-  E.bare(() => { for (let y = 150; y < 190; y++) { const x0 = jag(y), k = (y - 150) / 40; R(x0, y, 590 - x0, 1, '#070605');
-    for (let x = x0 + 6; x < 590; x += 2) { const v = roomWave(x, y * 3, 26, 40, 935); if (v > 0.5 + k * 0.42) R(x, y, 2, 1, k < 0.3 ? pal[2] : k < 0.6 ? pal[1] : pal[0]); }
-    R(x0 - 4, y, 3, 1, F[5]); R(x0 - 1, y, 3, 1, F[1]); R(x0 + 2, y, 3, 1, pal[0]); if (y % 7 === 3) R(x0 - 12 - (y % 5), y, 9, 1, F[1]); } });
-  E.bare(() => { for (let q = 0; q < 7; q++) { const sx = 462 - q * 13 + ((q * 5) % 7), sy = 152 + q * 5; R(sx, sy, 8 - (q % 3), 2, F[2]); R(sx, sy - 1, 6 - (q % 3), 1, F[5]); } });
-  Q.people.push([189, () => { for (let q = 0; q < 9; q++) { const k = ((T * 0.16 + q * 0.11) % 1), mx = 470 + Math.round(wildHash(q, 1, 933) * 110 + Math.sin(T * 0.7 + q) * 8), my = 190 - Math.round(k * 70); ctx.globalAlpha = 0.16 * Math.sin(k * Math.PI); landBlob(R, mx, my, 16, 5, '#aab4b8'); } ctx.globalAlpha = 1; }]);      // the cold of it, rising
-  for (let q = 0; q < 12; q++) { const k = ((T * 0.5 + q * 0.083) % 1); R(456 + Math.round(wildHash(q, 2, 934) * 120 - k * 60), 186 - Math.round(k * 120), 1, 1, 'rgba(200,205,200,.5)'); }
+  E.air(() => ledgeWind(E));
 });
 // Where they sleep: a wide chamber, a hole in its roof, and what they have dragged in.
 roomAdd('room_cave_heart', 'cave', { indoor: true, stand: [372, 172], doors: [[120, 150, 50], [300, 150, 50], [500, 150, 50]] }, (E, Q) => {
