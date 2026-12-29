@@ -22250,6 +22250,40 @@ test('Bracken and fires: the fire flickers and the steam rises while the forked 
   assert(a[0].length && a[0] === b[0] && a[1] !== b[1] && a[2] !== b[2]);
 }));
 
+test('Lean-tos: the lamps come on under the outer roofs, leaving the three ways and the floor clear', () => drawingGame()(function () {
+  newGame();
+  const key = 'room_camp_1', cv = document.createElement('canvas'), D = ROOMS[key];
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  for (const [u, weather] of [[0.35, 'clear'], [0.84, 'rain'], [0.38, 'snow']]) {
+    yardForce = { u, weather };
+    drawPlace(cv, u * 10, key);
+    const lamps = placeLit[key].lamps;
+    assert(!placeSolid[key].length && lamps.length === (u < 0.5 ? 0 : 2));
+    for (const [x, y, foot] of lamps) {
+      assert(y < foot && foot < D.walk.top);
+      for (const [door] of D.doors) assert(Math.abs(door - x) > 32);
+    }
+    if (lamps.length) assert(lamps[0][0] < D.find[0] && D.find[0] < lamps[1][0]);
+  }
+}));
+
+test('Lean-tos: a crow hops from the grain to the basket and back, and both birds leave at dusk', () => drawingGame()(function () {
+  const c = { globalAlpha: 1 };
+  const birds = (T, night) => {
+    const dots = [];
+    middenCrows({ T, night, ctx: () => c, R: (x, y) => dots.push([x, y, c.globalAlpha]) });
+    assert(c.globalAlpha === 1);
+    return dots;
+  };
+  const [a, b] = middenBird(1), [x, y] = middenBird(4), [u, v] = middenBird(2.25);
+  assert(x < u && u < a && v < y && y < b);
+  assert(middenBird(5.75).join() === [u, v].join() && middenBird(7).join() === [a, b].join());
+  const day = birds(1, 0), dusk = birds(1, 0.49);
+  assert(day.some(([px]) => px < 460) && day.some(([px]) => px > 480));
+  assert(dusk.length === day.length && dusk.every(([, , k]) => k > 0 && k < 1));
+  assert(!birds(2.25, 0.85).length && !birds(4, 0.5).length);
+}));
+
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
 // every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
 // opening it has.
