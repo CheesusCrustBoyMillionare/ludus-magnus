@@ -22217,6 +22217,39 @@ test('Outlaw camp entrance: the lookout turns to check the camp and shields his 
   assert(watch(13, 0).join() === road.join());
 }));
 
+test('Bracken and fires: the outer fires light both sides of the hollow and leave the middle to the school', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'), key = 'room_camp_0', D = ROOMS[key];
+  cv.width = cv.offsetWidth = 1180; cv.height = 380;
+  for (const [u, weather] of [[0.38, 'clear'], [0.83, 'rain'], [0.42, 'snow']]) {
+    yardForce = { u, weather };
+    drawPlace(cv, u * 10, key);
+    const blocks = placeSolid[key], fires = placeLit[key].fires;
+    assert(blocks.map(b => b.slice(0, 4).join()).join('|') === '60,161,76,166|536,163,552,168');
+    assert(fires.length === 2);
+    for (let i = 0; i < 2; i++) {
+      const [x, y, reach] = fires[i], [left, top, right] = blocks[i];
+      assert(left < x && x < right && y < top && reach > right - left);
+    }
+    for (const [x] of [D.walk.start, D.stand, D.fire, D.find, ...D.doors]) assert(x > blocks[0][2] && x < blocks[1][0]);
+  }
+}));
+
+test('Bracken and fires: the fire flickers and the steam rises while the forked sticks stay put', () => drawingGame()(function () {
+  const paint = T => {
+    const c = { globalAlpha: 1 }, rack = [], steam = [], flames = [], glows = [];
+    const E = { T, wx: { gust: 0.3 }, ctx: () => c, R: (x, y, w, h) => (c.globalAlpha < 1 ? steam : rack).push([x, y, w, h]),
+      fire: () => {}, flame: (x, y, h) => flames.push([x, y, h]), glow: (x, y, r) => glows.push(r) };
+    campKettle(E, 542, 154);
+    campPit(E, 542, 166, true);
+    assert(c.globalAlpha === 1 && steam.length && steam.every(([, y]) => y < 140));
+    assert(flames.length === 3 && flames.every(([x, y]) => x > 532 && x < 552 && y > 152));
+    return [rack.filter(([, y, w]) => y < 133 && w > 2).join(), steam.join(), glows[0]];
+  };
+  const a = paint(0), b = paint(0.4);
+  assert(a[0].length && a[0] === b[0] && a[1] !== b[1] && a[2] !== b[2]);
+}));
+
 // Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
 // every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
 // opening it has.
