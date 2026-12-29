@@ -17011,84 +17011,399 @@ LAND_SCENES[STATION.name] = { key: 'land_station', facts: stationFacts,
     out.push(landWayOut());
     return out;
   } };
-PLACE_SCENES.land_station = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = stationFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
-  const grass = ['#7fa24a', '#8c9a46', '#8d8644', '#7d7c58'][SE], grassD = shade(grass, 0.8), grassL = shade(grass, 1.16), road = '#b8ab8a', roadD = '#9c8f70', roadL = '#cfc3a4';
-  const wall = '#e2d4b4', wallL = '#f4ead0', wallD = '#c4b494', tile = '#b5522e', tileL = '#d06a3e', tileD = '#963f22', tim = '#6b4f2c', timL = '#8a6a3a', timD = '#4a3420';
-  const { scn, me, nearTo } = landHere(STATION.name);
-  const lit = night > 0.35;
-  // ---- the meadows going back, a line of trees along a field wall, and poplars ----
-  E.bare(() => { R(0, 122, 590, 68, grass);
-    for (let i = 0, x = 0; x < 590; i++) { const w = 46 + (i * 37) % 50; R(x, 122, w, 8, [['#9cae52', '#b9a94e', '#a08a4a', '#8a8062'], ['#6f9440', '#d2b95a', '#7a6a44', '#75705a'], ['#8a6a48', '#8a9a46', '#8a6a48', '#6e6654']][i % 3][SE]); R(x, 122, 1, 8, 'rgba(40,30,10,.18)'); x += w; }
-    for (let x = 0; x < 590; x += 3) { const h = wildHash(x, 2, 5101); R(x, 119 - Math.round(h * 3), 3, 4 + Math.round(h * 3), SE === 3 ? '#5a5a48' : SE === 2 ? '#6a6a34' : '#4a6a36'); } });
-  for (const [px, h] of [[40, 40], [58, 34], [520, 44], [540, 38], [560, 42]]) { const c = SE === 3 ? '#4a5038' : '#3a5a30', cl = shade(c, 1.3); R(px, 120, 1, 3, '#4a3a26'); for (let q = 0; q < h; q++) { const w = Math.max(1, Math.round(4 * Math.sin((q / h) * Math.PI * 0.9 + 0.2))); R(px - w, 120 - q, w * 2 + 1, 1, c); if (q % 3 === 0) R(sun > 0 ? px - w : px + w - 1, 120 - q, 2, 1, cl); } }      // poplars, along the field walls
-  landLea(E, 130, 190, { seed: 61, flowers: false });
-  for (let i = 0; i < 160; i++) { const gx = (i * 97 + 13) % 588, gy = 132 + Math.round(wildHash(i, 8, 5102) * 28); R(gx, gy - 1, 1, 2 + (i % 7 === 0 ? 1 : 0), i % 3 ? grassD : grassL); }
-  landAir(E, 122, { to: 162 });
-  E.wet(122);
-  landSnow(E, 122, 40);
-  // ---- the bath house chimney behind, and its smoke ----
+// The post road crosses the Long Meadows. The poplars follow the field walls.
+function stationFields(R, season, sun, snow) {
+  const fields = [['#91a94e', '#c3aa52', '#988343', '#89846a'], ['#7c9a46', '#b59444', '#a16c3d', '#7f7760'],
+    ['#72923a', '#95954a', '#8a6a48', '#736d59']];
+  for (let i = 0, x = 0; x < 590; i++) {
+    const w = 47 + (i * 37) % 49, c = fields[i % 3][season], line = shade(c, 0.86);
+    R(x, 122, w, 12, c); R(x, 122, 2, 12, line);
+    for (let j = 5; j < w; j += 9) for (let q = 0; q < 4; q++) R(x + j + q, 122 + q * 3, 1, 3, line);
+    x += w;
+  }
+  for (let x = 0; x < 590; x += 3) {
+    const h = 3 + Math.round(wildHash(x, 2, 5101) * 5);
+    R(x, 123 - h, 3, h, ['#476032', '#535e2e', '#75512e', '#595746'][season]);
+    R(x, 123 - h, 3, 1, snow ? '#dbe5ec' : ['#789447', '#949641', '#ad753a', '#796e5b'][season]);
+  }
+  const leaves = [['#27432c', '#476a2f', '#7e9f3f'], ['#2d4125', '#556e2e', '#92a542'], ['#634025', '#a05526', '#de8e2d']][season];
+  for (const [x, h] of [[4, 49], [32, 68], [54, 59], [78, 41], [137, 51], [158, 65], [380, 50], [490, 39], [520, 57], [546, 70], [580, 64]]) {
+    const base = 137 + (x % 4);
+    R(x - 1, base - h, 3, h, '#443224'); R(x - sun, base - h, 1, h, '#856747');
+    for (let k = 10; k < h; k += 2) {
+      const y = base - k, u = (k - 10) / (h - 10), v = wildHash(k, x, 877);
+      const w = Math.max(2, Math.round((5 + h * 0.07) * Math.sin(0.68 + u * 2.44) + v * 3 - 1));
+      if (season !== 3) {
+        R(x - w, y, 2 * w, 3, leaves[0]); const edge = sun > 0 ? x - w : x + w, breadth = Math.round(w * (0.65 + v * 0.95));
+        R(sun > 0 ? edge : edge - breadth, y, breadth, 3, leaves[1]);
+        const twig = x - sun * Math.round(w * v) - 1;
+        R(twig, y, 3, 3 + k % 3, leaves[2]); R(twig - 1, y + 2, 2, 3, leaves[1]);
+      } else if (k % 6 === 0) {
+        const d = k % 12 ? 1 : -1;
+        for (let i = 0; i < w; i++) {
+          const b = y - i - Math.floor(i * v);
+          R(x + i * d, b, 1, 3, '#513a2c');
+          if (i % 4 === 3) R(x + i * d, b - 3, 1, 4, '#715a40');
+          if (snow && i > 1) R(x + i * d, b - 1, 1, 2, '#d9e0e2');
+        }
+      }
+    }
+  }
+  for (let i = 0; i < 3; i++) {
+    R(0, 136 + i * 3, 590, 3, '#645443');
+    for (let x = i % 2 ? -4 : 0; x < 590; x += 9) {
+      R(x, 136 + i * 3, 8, 2, (x + i) % 3 ? '#978567' : '#a69272');
+      if (!i) R(x, 135, 9, 1, snow ? '#eef2f2' : '#c3ae87');
+    }
+  }
+}
+function stationPaving(R) {
+  const stones = ['#b6a789', '#ad9e82', '#c1b496', '#a59880', '#b4a88e'];
+  R(0, 167, 590, 18, '#706552');
+  for (let row = 0; row < 4; row++) {
+    let x = row % 2 ? -6 : 0;
+    for (let i = 0; x < 590; i++) {
+      const h = wildHash(i, row, 5167), y = 168 + row * 4, w = 9 + Math.round(h * 12);
+      R(x, y, w - 1, 3, stones[Math.floor(h * 5) % 5]);
+      R(x + 1, y, w - 3, 1, row ? '#c6b99e' : '#ddd1b2');
+      if (i % 3) R(x + 3, y + 2, 2 + i % 4, 1, '#92856d');
+      x += w;
+    }
+  }
+  for (const y of [172, 180]) {
+    R(0, y, 590, 1, '#988870'); R(0, y + 1, 590, 1, '#a8967a');
+    for (let x = 0; x < 590; x += 23) R(x, y, 5 + x % 7, 1, '#867861');
+  }
+}
+function stationRoad(E, key, white) {
+  const { R, season, snow } = E, grass = ['#7fa24a', '#8c9a46', '#997443', '#7d7c58'][season];
+  const low = shade(grass, 0.8), high = shade(grass, 1.16);
+  E.bare(() => {
+    R(0, 122, 590, 68, grass);
+    landKept(E, 'station-fields|' + key, 60, 86, put => stationFields(put, season, sceneSun, white));
+    landKept(E, 'station-paving', 167, 18, stationPaving);
+    for (let i = 0; i < 240; i++) {
+      const x = (i * 97 + 13) % 588, y = i % 4 ? 147 + Math.round(wildHash(i, 8, 5102) * 20) : 185 + i % 5;
+      R(x, y, 3 + i % 3, 1, low); R(x, y - 2, 1, 2, high);
+    }
+  });
+  landLea(E, 145, 165, { seed: 61 });
+  landAir(E, 122, { to: 161 }); E.wet(122); landSnow(E, 122, 68);
+  E.bare(() => {
+    if (snow > 0.03) for (const y of [172, 180]) R(0, y, 590, 2, 'rgba(78,66,60,.34)');
+    landCast(E, 170, 158, 184, 84); landCast(E, 388, 158, 87, 48);
+    landCast(E, 492, 164, 40, 22); landCast(E, 136, 167, 12, 30);
+    R(166, 157, 310, 4, 'rgba(23,16,9,.3)'); R(396, 166, 40, 3, 'rgba(29,21,14,.23)');
+    for (let i = 0; i < 4; i++) {
+      const x = 248 - i * 2;
+      R(x, 159 + i * 2, 32 + i * 4, 2, '#86745c');
+      for (let j = 0; j < 4; j++) R(x + j * (8 + i), 159 + i * 2, 7 + i, 1, '#cbba99');
+    }
+  });
+  landFoot(E, 162);
+}
+// The clay covers over the joints between the flat tiles catch the sun along one edge.
+function stationTiles(R, x, y, w, rows, sun, snow) {
+  for (let i = 0; i < rows; i++) {
+    const n = (rows - i - 1) * 5, l = x + n, r = x + w - n, b = y + 4 * i;
+    R(l, b, r - l, 4, '#943e26');
+    for (let a = l; a < r - 4; a += 5) {
+      const v = wildHash(a, i, 5126);
+      R(a, b, 4, 3, v < 0.16 ? '#ad4c2d' : v > 0.85 ? '#d16a3e' : '#c15831');
+      R(a + (sun > 0 ? 0 : 3), b, 1, 4, v > 0.3 ? '#e17c46' : '#cc6236');
+      if (snow && (!i || v < 0.23)) R(a, b, 5, 2, '#d4dfe5');
+    }
+    for (let q = 0; q < 4; q++) {
+      if (snow) { R(l, b + q, 5, 1, '#d8e0ea'); R(r - 5, b + q, 5, 1, '#b4c2d2'); }
+      R(l + 3 - q, b + q, 3, 1, snow ? '#eef2f6' : sun > 0 ? '#ec8447' : '#a44324');
+      R(r - 6 + q, b + q, 3, 1, snow ? '#cdd7e2' : sun > 0 ? '#a44324' : '#ec8447');
+    }
+  }
+  const ridge = (rows - 1) * 5, eave = y + 4 * rows;
+  R(x + ridge - 1, y - 3, w - ridge * 2 + 2, 3, '#923925');
+  R(x + ridge - 1, y - 3, w - ridge * 2 + 2, snow ? 3 : 1, snow ? '#f0f3f6' : '#ffac61');
+  R(x, eave, w, 3, '#50271c'); R(x, eave, w, 1, snow ? '#edf1f2' : '#d87b44');
+  for (let j = x + 1; j < x + w - 2; j += 5) {
+    R(j, eave, 3, 2, '#9a4427'); R(j, eave, 2, 1, '#ee9753');
+  }
+}
+function stationHouse(R, sun, snow) {
+  R(170, 89, 184, 4, '#b29269');
+  R(170, 93, 184, 1, '#caac7a'); R(170, 114, 184, 4, '#9a3926');
+  for (let i = 0; i < 32; i++) {
+    const x = 173 + (i * 41) % 174, y = 94 + (i * 17) % 18;
+    R(x, y, 3 + i % 6, 1, i % 3 ? '#d2b383' : '#f0d6ad');
+  }
+  for (const x of [170, 346]) {
+    R(x, 92, 8, 23, '#a5825d');
+    for (let j = 0; j < 5; j++) R(x + (j & 1), 93 + 4 * j, 7, 3, (sun > 0) === (x === 170) ? '#f6dcaf' : '#c8ab7d');
+  }
+  for (const x of STATION_WINDOWS) {
+    R(x - 6, 96, 12, 16, '#875134'); R(x - 5, 97, 10, 14, '#2a1d1a');
+    R(x - 8, 95, 16, 2, '#825635'); R(x - 8, 95, 16, 1, '#be905b');
+    R(x - 7, 111, 15, 2, '#9b6948'); R(x - 7, 111, 15, 1, '#f3d59e');
+    for (const a of [x - 11, x + 6]) {
+      R(a, 97, 5, 14, '#473327'); R(a + 1, 97, 3, 13, '#665334');
+      for (const b of [99, 107]) { R(a, b, 5, 2, '#392c20'); R(a, b, 4, 1, '#90703d'); }
+    }
+  }
+  // The long room is in the shade, under the walk where the guests drink.
+  R(170, 123, 184, 35, '#a58057'); R(170, 146, 184, 12, '#823520');
+  R(170, 144, 184, 2, '#d19c61'); R(170, 154, 184, 4, '#623e2e');
+  R(170, 124, 184, 10, '#775338'); R(170, 134, 184, 3, '#946c43');
+  for (const x of [187, 220, 298, 329]) {
+    R(x - 2, 133, 18, 14, '#6c4424'); R(x, 135, 14, 10, '#31211a');
+    R(x - 2, 133, 18, 1, '#bf925a'); R(x - 2, 145, 18, 1, '#edbf7a');
+  }
+  R(250, 127, 28, 31, '#50301d'); R(253, 129, 22, 29, '#251915');
+  for (const x of [251, 274]) { R(x, 129, 3, 29, '#694323'); R(x, 129, 1, 29, '#9b6b37'); }
+  stationTiles(R, 162, 67, 200, 5, sun, snow);
+  stationTiles(R, 165, 118, 195, 2, sun, snow);
+}
+const STATION_WINDOWS = [191, 218, 244, 284, 311, 337];
+function stationBath(E, white) {
+  const { R, T, wx } = E;
   E.stands(158, { deep: 16 });
-  R(322, 80, 10, 24, '#b8ab94'); R(322, 80, 10, 1, '#d8cdb6'); R(sun > 0 ? 330 : 322, 80, 2, 24, '#9a8e78'); R(321, 78, 12, 2, '#8f8676');
+  R(320, 49, 14, 28, '#8c593c');
+  for (let i = 0; i < 7; i++) {
+    const y = 51 + i * 3;
+    R(320, y, 14, 2, '#b88155'); R(sceneSun > 0 ? 320 : 325, y, 9, 2, '#d9a474');
+    R(323 + i % 2 * 4, y, 1, 2, '#875334');
+  }
+  R(318, 47, 18, 4, '#553125'); R(318, 47, 18, 2, white ? '#eef2f4' : '#bd6039');
   E.stands();
-  for (let q = 0; q < 6; q++) { const u = (T * 0.12 + q / 6) % 1; ctx.globalAlpha = 0.4 * (1 - u); R(Math.round(324 + Math.sin(u * 5 + q) * 3 + u * gust * 40), Math.round(74 - u * 46), 4 + Math.round(u * 8), 3 + Math.round(u * 3), '#d8d4cc'); } ctx.globalAlpha = 1;
-  E.heat(322, 60, 10, 20, 0.4);
-  // ---- the house: two storeys under red tile ----
-  const X0 = 170, X1 = 354, W = X1 - X0;
-  R(X0 - 4, 158, W + 8, 3, 'rgba(0,0,0,.22)'); landCast(E, X0, 158, W, 70);
-  E.stands(158, { deep: 16 });      // (it goes back as far as the ground does)
-  R(X0, 98, W, 60, wall); R(X0, 98, W, 1, wallL); R(sun > 0 ? X1 - 4 : X0, 98, 4, 60, wallD); R(sun > 0 ? X0 : X1 - 2, 98, 2, 60, wallL);
-  for (let q = 0; q < 14; q++) R(X0 + 6 + (q * 41) % (W - 14), 100 + (q * 17) % 54, 6 + (q % 3) * 4, 1, 'rgba(120,100,70,.14)');      // where the plaster has been patched
-  R(X0, 126, W, 2, wallD);                                                                                                          // the floor of the upper storey
-  for (const wx0 of [184, 214, 244, 280, 310, 334]) { R(wx0, 106, 8, 10, '#3a2a1c'); R(wx0 - 2, 105, 12, 1, wallD); R(wx0 - 3, 106, 3, 10, '#6a5034'); R(wx0 + 8, 106, 3, 10, '#6a5034'); if (lit && (wx0 * 7) % 3) { ctx.globalAlpha = 0.6; R(wx0 + 1, 107, 6, 8, '#f0c060'); ctx.globalAlpha = 1; E.glow(wx0 + 4, 111, 10); } }      // the windows of the bedrooms, their shutters open
-  R(X0 - 6, 92, W + 12, 6, tile); R(X0 - 6, 92, W + 12, 1, tileL); for (let q = 0; q < W + 12; q += 4) R(X0 - 6 + q, 92, 1, 6, tileD); R(X0 - 6, 97, W + 12, 1, 'rgba(30,14,8,.35)');      // the roof, seen from below its eaves
-  for (let q = 0; q < 8; q++) R(X0 - 4 + q * 2, 84 + q, W + 8 - q * 4, 1, q % 2 ? tile : tileD); R(X0 + 12, 84, W - 24, 1, tileL);      // and the slope of it going back
-  // the door, with the sign of the cup over it, and the lamp
-  R(256, 136, 18, 22, '#2a1c14'); R(254, 134, 22, 2, timD); R(254, 134, 2, 24, timD); R(274, 134, 2, 24, timD); if (lit) { ctx.globalAlpha = 0.55; R(258, 138, 14, 20, '#f0c060'); ctx.globalAlpha = 1; }
-  R(278, 140, 1, 6, '#3a3a3a'); R(276, 146, 5, 5, '#3a3a3a'); R(277, 147, 3, 3, lit ? '#f5c04a' : '#8a6a3a'); if (lit) { E.flame(278, 147, 3); E.fire(278, 150, 26); }
-  for (const dx0 of [196, 318]) { R(dx0, 136, 12, 10, '#3a2a1c'); R(dx0 - 1, 135, 14, 1, wallD); if (lit) { ctx.globalAlpha = 0.5; R(dx0 + 1, 137, 10, 8, '#f0c060'); ctx.globalAlpha = 1; } }      // the windows of the long room
+  const ctx = E.ctx(), a = ctx.globalAlpha;
+  for (let i = 0; i < 24; i++) {
+    const u = (T * 0.21 + i / 24) % 1, w = 4 + Math.floor(u * 5);
+    const x = 327 + Math.round(u * (wx.gust || 0) * 38 + (2 + u * 5) * Math.sin(9 * u - T * 0.7));
+    const y = 46 - Math.round(u * 43);
+    ctx.globalAlpha = a * 0.32 * (1 - u);
+    R(x - w, y, w * 2, 3, '#cdc1ad'); R(x - w, y - 1, w, 2, '#fff3db');
+  }
+  ctx.globalAlpha = a; E.heat(321, 31, 12, 16, 0.45);
+}
+function stationRooms(E, f, key, white, lit) {
+  const { R, T } = E;
+  E.stands(158, { deep: 16 });
+  R(170, 83, 184, 75, '#e3c492');
+  const house = put => stationHouse(put, sceneSun, white);
+  if (sceneKeeps(E.ctx())) landKept(E, 'station-house|' + key, 63, 96, house);
+  else house(R);
+  // When the school has beds, the two rooms at the ends are lit as well.
+  for (const x of STATION_WINDOWS) {
+    const fire = lit && (f.used || (x !== 191 && x !== 337));
+    if (fire) {
+      R(x - 5, 98, 10, 13, '#d97e2c'); R(x - 4, 100, 8, 11, '#f3ae45');
+      R(x - 4, 106, 8, 5, '#ffd673'); E.glow(x, 105, 11 + Math.sin(T * 4 + x));
+    }
+    R(x - 1, 97, 2, 14, '#503120'); R(x - 5, 101, 10, 1, '#58321f');
+    if (!fire) R(x - 4, 103, 1, 7, '#563e2c');
+  }
+  for (const x of [187, 220, 298, 329]) {
+    if (lit) { R(x, 136, 14, 9, '#b45a24'); R(x, 139, 14, 6, '#ed9e38'); E.glow(x + 7, 141, 12); }
+    for (let i = 0; i < 3; i++) R(x + 2 + i * 4, 135, 1, 10, '#412717');
+  }
+  R(254, 135, 3, 23, '#744525'); R(271, 135, 3, 23, '#744525');
+  if (lit) { R(257, 135, 14, 23, '#b76321'); R(259, 144, 10, 14, '#ec9d37'); }
+  R(281, 129, 1, 4, '#432415'); R(278, 132, 7, 2, '#532a18');
+  R(279, 134, 5, 6, '#503326'); R(280, 134, 3, 5, lit ? '#ffcf57' : '#b6864b');
+  if (lit) { E.flame(281, 139, 4); E.glow(281, 136, 11); E.fire(281, 138, 29); }
   E.stands();
-  // the colonnade along the front: its pent roof on posts, the bench in its shade, and the sign
   E.stands(160, { deep: 2 });
-  R(X0 - 2, 126, W + 4, 4, tile); R(X0 - 2, 126, W + 4, 1, tileL); for (let q = 0; q < W + 4; q += 4) R(X0 - 2 + q, 126, 1, 4, tileD); R(X0 - 2, 130, W + 4, 1, timD);
-  for (const px of [174, 208, 242, 286, 320, 350]) { R(px, 131, 4, 29, wallL); R(px, 131, 1, 29, '#fff8e8'); R(px + 3, 131, 1, 29, wallD); R(px - 1, 131, 6, 2, wallD); R(px - 1, 158, 6, 2, wallD); }
-  R(258, 118, 14, 8, timL); R(258, 118, 14, 1, '#a8834a'); R(262, 120, 6, 4, '#e8b545'); R(263, 119, 4, 1, '#e8b545'); R(264, 124, 2, 1, '#e8b545');      // the sign: a gold cup on a board
+  for (const x of [174, 208, 242, 286, 320, 350]) {
+    R(x, 129, 4, 31, '#ae8153'); R(x + (sceneSun > 0 ? 0 : 1), 130, 3, 28, '#e9c48c');
+    R(x + (sceneSun > 0 ? 0 : 3), 132, 1, 22, '#ffdfa3');
+    for (const b of [129, 155]) {
+      R(x - 1, b, 6, 4, '#ac8058'); R(x - 1, b, 6, 1, '#f5d4a1');
+      R(x - 1, b + 2, 6, 1, '#865d3c');
+    }
+    R(x - 1, 159, 6, 1, '#735539'); R(x, 134, 4, 1, '#9e3020');
+  }
+  // A two-handled cup in gold. Its board hangs clear of the innkeeper's head.
+  for (const x of [256, 271]) R(x, 90, 2, 14, '#573821');
+  R(252, 101, 25, 21, '#43241c'); R(253, 102, 23, 19, '#c68d41'); R(254, 103, 21, 17, '#7c221b');
+  R(255, 104, 19, 1, '#a13824'); R(256, 118, 16, 1, '#4a1917');
+  for (const x of [256, 269]) {
+    R(x, 107, 4, 1, '#edab3a'); R(x, 111, 4, 1, '#d58023'); R(x === 256 ? x : x + 3, 108, 1, 3, '#f9c85c');
+  }
+  R(259, 106, 11, 4, '#d78727'); R(259, 106, 11, 1, '#ffe598');
+  R(260, 107, 8, 4, '#f6b637'); R(261, 108, 2, 3, '#fff2ae');
+  R(261, 111, 7, 2, '#dd8928'); R(263, 113, 3, 3, '#ffba43');
+  R(260, 116, 9, 1, '#ffe694'); R(260, 117, 9, 1, '#b6752f');
   E.stands();
-  E.stands(164); R(214, 156, 30, 2, timL); R(214, 156, 30, 1, '#a8834a'); R(216, 158, 2, 6, tim); R(240, 158, 2, 6, tim); E.stands();      // the bench
-  // ---- the yard wall and its gate; the stable; the trough ----
+  E.stands(164); R(214, 155, 30, 3, '#62371f'); R(214, 155, 30, 1, '#c58a45');
+  for (const x of [216, 240]) { R(x, 158, 2, 6, '#5a371e'); R(x, 159, 1, 4, '#986737'); }
+  E.stands();
+}
+function stationStable(E, white, lit) {
+  const { R, T } = E;
   E.stands(160, { deep: 16 });
-  R(354, 136, 34, 24, wallD); R(354, 136, 34, 2, wallL); R(362, 142, 18, 18, '#4a3a2a'); R(361, 141, 20, 1, wallL); for (let q = 0; q < 4; q++) R(363 + q * 5, 143, 1, 17, '#6a5234');      // the gate, shut
-  R(388, 158, 90, 2, 'rgba(0,0,0,.2)'); R(392, 122, 80, 36, shade(timL, 0.62)); for (let q = 0; q < 16; q++) R(392 + q * 5, 122, 1, 36, shade(tim, 0.6));      // the stable: its back wall in the shade of its roof
-  R(386, 114, 92, 3, '#7a6a52'); R(386, 117, 92, 5, '#5a4a3a'); R(386, 122, 92, 1, 'rgba(20,14,10,.4)');
-  for (let q = 0; q < 8; q++) R(396 + q * 9, 155 + (q % 2), 6, 2, '#d8c070');      // straw
-  E.animal('horse', 406, 157, 1, { c: '#8a6a4a', seed: 11, graze: Math.sin(T * 0.4) > 0.5 }); E.animal('horse', 458, 157, -1, { c: '#3a2a20', seed: 12, graze: Math.sin(T * 0.37 + 2) > 0.6 });
-  for (const px of [388, 430, 472]) { R(px, 120, 3, 38, tim); R(px, 120, 1, 38, timL); }
+  R(354, 133, 36, 27, '#be9969'); R(354, 133, 36, 2, white ? '#f3f6fa' : '#ebcd9a');
+  R(354, 153, 36, 7, '#8b3d23'); R(359, 138, 24, 22, '#4e2b1a');
+  for (let i = 0; i < 5; i++) R(361 + 4 * i, 140, 3, 20, '#85552f');
+  for (const y of [142, 154]) {
+    R(360, y, 22, 2, '#3c2b21'); R(362, y, 2, 1, '#bd954c'); R(378, y, 2, 1, '#bd954c');
+  }
+  R(371, 139, 1, 21, '#41291b'); R(369, 147, 4, 4, '#4f3f31'); R(369, 147, 3, 1, '#ddb163');
+  R(388, 118, 87, 42, '#32221b');
+  for (let q = 0; q < 14; q++) {
+    const x = 391 + q * 6;
+    R(x, 120, 5, 36, q % 3 ? '#4f3627' : '#463125'); R(x, 119, 1, 34, '#6b4529');
+    R(x, 153 + q % 3, 5, 3, '#ab793c'); R(x, 153 + q % 3, 3, 1, '#d9b551');
+  }
+  for (let q = 0; q < 18; q++) {
+    R(389 + q * 4, 116 + q, 4, 1, '#67432b'); R(403 + q * 4, 133 - q, 4, 1, '#69472b');
+  }
+  stationTiles(R, 384, 103, 95, 3, sceneSun, white);
+  E.animal('horse', 406, 157, 1, { c: '#98704e', seed: 11, graze: Math.sin(T * 0.4) > 0.5 });
+  E.animal('horse', 458, 157, -1, { c: '#3e3027', seed: 12, graze: Math.sin(T * 0.37 + 2) > 0.6 });
+  for (const x of [388, 430, 472]) {
+    R(x, 118, 3, 42, '#4b2918'); R(x, 118, 1, 40, '#ab6b35');
+    for (const b of [121, 153]) { R(x, b, 3, 3, '#322921'); R(x, b, 3, 1, '#907e66'); }
+  }
+  // The ledger of the post, tied to the middle post.
+  R(427, 133, 9, 11, '#552716'); R(428, 134, 7, 9, '#e8d19e');
+  for (let q = 0; q < 4; q++) R(429, 135 + q * 2, q === 3 ? 3 : 5, 1, '#755137');
+  R(430, 121, 3, 6, '#281d18'); R(428, 125, 7, 7, '#764325');
+  R(429, 126, 5, 5, lit ? '#ffc453' : '#ac8563');
+  if (lit) { E.glow(431, 128, 13); E.fire(431, 129, 21); }
   E.stands();
-  E.stands(168); R(400, 160, 34, 8, '#a8a298'); R(400, 160, 34, 1, '#cfc9b6'); R(402, 161, 30, 3, '#4a6a8a'); R(402, 161, 30, 1, '#8ab8d0'); R(sun > 0 ? 430 : 400, 162, 4, 6, '#85817a'); E.stands();      // the trough
-  E.water(402, 161, 30, 3);
-  // the cart in from the coast, its shafts down
-  E.stands(166, { deep: 6 }); R(492, 146, 40, 12, timL); R(492, 146, 40, 1, '#a8834a'); for (let q = 0; q < 40; q += 8) R(492 + q, 147, 1, 11, timD); R(498, 140, 10, 6, '#b8703c'); R(510, 141, 8, 5, '#c9b890'); R(520, 140, 9, 6, '#b8703c');      // jars and a sack in it
-  for (const [wx0, wy] of [[502, 158], [524, 158]]) { landBlob(R, wx0, wy, 6, 6, timD); landBlob(R, wx0, wy, 4, 4, tim); R(wx0 - 1, wy - 1, 2, 2, timD); }
-  R(532, 156, 30, 2, timD); R(560, 156, 2, 10, timD); E.stands();
-  // ---- the milestone by the road ----
-  E.stands(168); R(136, 138, 12, 30, '#d8d2c0'); R(136, 138, 12, 2, '#f0e8d6'); R(sun > 0 ? 145 : 136, 140, 3, 28, '#b5aa94'); R(135, 166, 14, 2, '#b5aa94'); for (const [lx, ly, lw] of [[138, 146, 8], [139, 150, 6], [138, 156, 7]]) R(lx, ly, lw, 1, '#8f8876'); E.stands();
-  // ---- the road: paved, worn, and the verge before it ----
-  E.bare(() => { R(0, 162, 590, 28, grass); landFringe(E, 162, grassD, 4);
-    for (let y = 168; y < 184; y++) { R(0, y, 590, 1, y % 4 === 0 ? roadD : road); if (y % 4 === 0) for (let x = (y % 8) * 3; x < 590; x += 14) R(x, y + 1, 1, 3, 'rgba(60,50,30,.2)'); } R(0, 168, 590, 1, roadL); R(0, 184, 590, 1, 'rgba(60,50,30,.25)');
-    for (const ry of [172, 179]) R(0, ry, 590, 1, 'rgba(60,50,30,.14)');      // two ruts worn in it
-    for (let i = 0; i < 80; i++) R((i * 97 + 13) % 588, 163 + Math.round(wildHash(i, 8, 5103) * 4) + (i % 2 ? 22 : 0), 3, 1, i % 3 ? grassD : grassL);
-    for (let i = 0; i < 6; i++) { const dx = 60 + i * 93, dy = 173 + (i % 3) * 3; R(dx, dy, 3, 2, '#6a5a3a'); } });      // what the horses leave
+  E.stands(168);
+  R(400, 159, 34, 9, '#686153'); R(400, 159, 34, 1, '#d2c6ac');
+  R(401, 164, 31, 3, '#968d79'); R(401, 164, 31, 1, '#beb29b');
+  for (const x of [405, 427]) R(x, 164, 2, 4, '#615443');
+  R(402, 160, 30, 4, '#314758'); R(402, 161, 30, 3, '#4f818a');
+  for (let j = 0; j < 4; j++) R(404 + j * 7 + Math.round(Math.sin(T * 3 + j)), 161 + j % 2, 4, 1, '#9cc5c4');
+  E.stands(); E.water(402, 161, 30, 3);
+}
+function stationCart(E, snow) {
+  const R = E.R;
+  E.stands(166, { deep: 6 });
+  // Two amphorae and a sack under the ropes.
+  for (const x of [501, 522]) {
+    R(x - 2, 131, 5, 10, '#974124'); R(x - 3, 131, 7, 2, '#db8749');
+    for (const d of [-1, 1]) {
+      R(x + (d > 0 ? 3 : -5), 134, 3, 1, '#9a4726'); R(x + 5 * d, 134, 1, 6, '#a75329');
+    }
+    landBlob(R, x, 143, 7, 7, '#a44323'); landBlob(R, x - sceneSun * 2, 142, 4, 5, '#cd6632');
+    R(x - sceneSun * 3, 139, 2, 4, '#f9a663'); R(x - 6, 144, 12, 1, '#70331d');
+  }
+  landBlob(R, 511, 144, 7, 8, '#c2a378'); R(507, 138, 3, 7, '#e9cd99');
+  R(509, 134, 5, 3, '#d8bd91'); R(509, 136, 5, 1, '#674329');
+  R(492, 146, 40, 12, '#4d301c');
+  for (let i = 0; i < 3; i++) {
+    R(492, 146 + i * 4, 40, 3, '#925e32'); R(492, 146 + i * 4, 40, 1, i === 0 && snow ? '#f3f6f9' : '#bc8345');
+  }
+  for (const x of [493, 506, 518, 529]) { R(x, 144, 2, 14, '#543018'); R(x, 146, 1, 1, '#ddb568'); }
+  for (let i = 0; i < 30; i++) R(532 + i, 155 + Math.floor(i / 4), 1, 2, '#59391e');
+  R(560, 162, 2, 4, '#54311d');
+  for (const x of [504, 524]) {
+    landBlob(R, x, 158, 7, 8, '#37261b'); landBlob(R, x, 158, 6, 7, '#a06433'); landBlob(R, x, 158, 5, 6, '#49301e');
+    for (let j = -5; j <= 5; j++) {
+      R(x + j, 158, 1, 1, '#bc8846'); R(x, 158 + j, 1, 1, '#bc8846');
+      if (Math.abs(j) < 5) { R(x + j, 158 + j, 1, 1, '#b78447'); R(x + j, 158 - j, 1, 1, '#b78447'); }
+    }
+    R(x - 1, 157, 3, 3, '#352b23'); R(x, 157, 1, 1, '#dcc08c');
+  }
+  E.stands();
+}
+function stationMilestone(E, snow) {
+  const R = E.R;
+  E.stands(168);
+  R(136, 138, 12, 29, '#a9997f'); R(137, 138, 10, 28, '#e4d8b9');
+  R(sceneSun > 0 ? 137 : 145, 139, 2, 25, '#fff4dc'); R(sceneSun > 0 ? 144 : 137, 139, 3, 25, '#c5b696');
+  R(135, 165, 14, 3, '#978571'); R(135, 165, 14, 1, '#d0c198');
+  R(136, 138, 12, 2, '#b3a488'); R(137, 137, 10, 2, snow ? '#f4f8fa' : '#ffedc9');
+  for (const x of [139, 143]) for (let q = 0; q < 4; q++) {
+    R(x + q, 143 + q, 1, 1, '#7c4432'); R(x + q, 146 - q, 1, 1, '#7c4432');
+  }
+  for (const y of [149, 152, 155]) {
+    R(139, y, 6, 1, '#8c7758'); R(142 + y % 2, y, 1, 1, '#d1bd96');
+  }
+  for (let q = 0; q < 4; q++) R(139 + q * 2, 161 - q, 2, 1, '#ad9574');
+  E.stands();
+}
+// The sealed letters lie behind the saddle, under a flap with a brass stud.
+function stationMail(P, A, top) {
+  P(-12, top - 1, 9, 8, '#5d331e'); P(-12, top - 3, 9, 3, '#e4c390');
+  A(-10, top - 3, 2, 3, '#8c2918'); A(-12, top + 1, 9, 3, '#a05a2a');
+  A(-9, top + 3, 2, 2, '#ebb552'); A(-11, top - 2, 1, 1, '#fff3d1');
+}
+function stationRider(E, people) {
+  const { T, R, wx } = E, t = T % 40, d = t < 20 ? 1 : -1, age = t % 20;
+  if (age >= 14) return;
+  const x = Math.round(d > 0 ? -35 + 48 * age : 625 - 48 * age), y = d > 0 ? 183 : 173;
+  const cloak = d > 0 ? '#b83121' : '#356595', trim = d > 0 ? '#711f14' : '#1d3856';
+  const walk = age * 8 * Math.PI;
+  people.push([y, () => {
+    E.animal('horse', x, y, d, { seed: d > 0 ? 16 : 17, c: d > 0 ? '#8b4828' : '#aaa197',
+      moving: true, walk, load: 'cloth', cloth: cloak, rider: { staff: 1, tunic: '#dfb560', skin: '#ba7c51', hair: '#36231c' },
+      on: (P, A, top) => {
+        stationMail(P, A, top);
+        // His cloak streams out behind him. The hem ripples from the shoulder.
+        for (let i = 0; i < 19; i++) {
+          const v = i / 18, a = -2 - i, b = top - 12 + Math.round(v * (4 + Math.sin(T * 10 - v * 6) * 2));
+          const h = 4 + Math.round(3 * v);
+          P(a, b, 1, h, cloak); A(a, b + h - 2, 1, 2, trim);
+          if (i % 6 !== 5) A(a, b + h - 3, 1, 1, '#efbd62');
+        }
+        // The rein falls a little between the rider's hand and the bit.
+        for (let q = 0; q < 19; q++) P(5 + q, top - 6 + Math.round(q * 0.28 + 3 * Math.sin(q / 6)), 1, 1, '#58331d');
+      } });
+    if (wx.rain > 0.1 || E.snow > 0.03) return;
+    E.air(() => {
+      for (let i = 0; i < 12; i++) {
+        const u = (age * 2.4 + i / 12) % 1;
+        const a = x - d * Math.round(12 + u * 33), b = y - Math.round(u * (5 + i % 5));
+        R(a, b, 2 + i % 3, 1 + (i % 2), u < 0.4 ? 'rgba(224,200,151,.58)' : 'rgba(219,199,158,.27)');
+      }
+    });
+  }]);
+}
+// While one courier eats the boy keeps his mount walking. He stops to show its saddle to a visitor.
+function stationHorse(E, near) {
+  const T = E.T, t = T % 18, d = !near && t < 9 ? 1 : -1;
+  const x = near ? 488 : Math.round(465 + 6 * (t < 9 ? t : 18 - t));
+  const step = T * Math.PI, lead = near ? 18 : Math.round(9 * clamp(2 * Math.sin(T * Math.PI / 9), -1, 1));
+  E.animal('horse', x, 176, d, { c: '#633a25', seed: 13, moving: !near, walk: step, load: 'cloth', cloth: '#af3824', on: stationMail });
+  E.P(x + lead, 177, d, { staff: 1, tunic: '#89714c', skin: TOWN_SKINS[0], hair: '#6a4a2a', moving: !near,
+    walk: step, hand: near ? [8, -25] : [9, -26], on: (P, A) => {
+      P(-3, -29, 6, 2, '#ad3c22'); A(-3, -29, 6, 1, '#db693b');
+      if (!near) {
+        const length = 13 - d * lead;
+        for (let i = 0; i < length; i++) A(9 + i, -25 - Math.round(3 * i / length), 1, 1, 'rgba(75,39,22,.9)');
+      }
+    } });
+}
+function stationKeeper(E, me, near, paid) {
+  const d = near ? (me.x > 264 ? 1 : -1) : 1, pour = paid && Math.sin(E.T * 1.8) > 0.35;
+  const y = near || pour ? -27 : -19;
+  E.P(264, 162, d, { staff: 1, tunic: '#a05d31', skin: '#c9966c', hair: '#6a6a6a', apron: '#f1ead8',
+    hand: [7, y], on: (P, A) => {
+      P(8, y - 2, 5, 6, '#803819'); P(9, y - 4, 3, 3, '#a44f20'); P(8, y - 5, 5, 2, '#da8242');
+      A(9, y - 1, 2, 4, '#d78245'); A(8, y + 1, 5, 1, '#f5ba68');
+      P(13, y - 2, 2, 1, '#ae5c2d'); P(14, y - 1, 1, 3, '#ae5c2d'); P(13, y + 2, 2, 1, '#ae5c2d');
+    } });
+}
+PLACE_SCENES.land_station = { wild: true, draw(E) {
+  const { R, T } = E, f = stationFacts(), { me, nearTo } = landHere(STATION.name);
+  const lit = E.sky.night > 0.35, white = E.snow > 0.3, key = [E.season, sceneSun, white].join('|');
+  stationRoad(E, key, white);
+  stationBath(E, white);
+  stationRooms(E, f, key, white, lit);
+  stationStable(E, white, lit);
+  stationCart(E, white);
+  stationMilestone(E, white);
   E.wetOn(162);
-  if (E.snow > 0.03) { landSnow(E, 162, 28); ctx.globalAlpha = 0.72 * E.snow; R(X0 - 6, 84, W + 12, 3, '#eef3f9'); R(X0 - 2, 125, W + 4, 2, '#eef3f9'); R(386, 112, 92, 2, '#eef3f9'); ctx.globalAlpha = 1; }
-  // ---- whoever is here ----
   const people = [];
-  // the innkeeper in his doorway, come out to whoever comes up to him
-  people.push([162, () => { const near = nearTo(264, 172, 50), d = near ? (me.x > 264 ? 1 : -1) : 1; E.P(264, 162, d, { staff: 1, tunic: '#a8834a', skin: '#c9966c', hair: '#6a6a6a', apron: '#f1ead8', hand: near ? [6, -28] : undefined }); }]);
-  // a traveller on the bench, his cup in his hand
-  if (!f.used) people.push([164, () => landSitter(R, 226, 164, 1, { tunic: '#4a6a8a', skin: TOWN_SKINS[1], hair: '#2a1c14', hand: [6, -17], on: P => P(7, -19, 2, 3, '#b8703c') })]);
-  // the stable boy, walking the courier's horse up and down to keep it warm
-  people.push([176, () => { const u = (T * 0.02) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, near = nearTo(500, 182, 40), hx = near ? 500 : Math.round(470 + tri * 70), d = near ? -1 : u < 0.5 ? 1 : -1;
-    E.animal('horse', hx + d * 12, 176, d, { c: '#5a3a2a', seed: 13, moving: !near, walk: T * 4, load: 'cloth' }); E.P(hx - d * 6, 177, d, { staff: 1, tunic: '#8a7a5a', skin: TOWN_SKINS[0], hair: '#6a4a2a', moving: !near, walk: T * 4, hand: [8, -24] }); }]);
+  people.push([162, () => stationKeeper(E, me, nearTo(264, 172, 50), f.used)]);
+  if (!f.used) people.push([164, () => landSitter(R, 226, 164, 1, { tunic: '#4a6a8a', skin: TOWN_SKINS[1], hair: '#2a1c14',
+    hand: [6, -17], on: (P, A) => {
+      P(7, -19, 3, 4, '#b8703c'); A(7, -19, 3, 1, '#f6bc74');
+      P(-5, -17, 3, 9, '#253e66'); A(-5, -17, 3, 1, '#d4a74f');
+    } })]);
+  people.push([176, () => stationHorse(E, nearTo(500, 182, 40))]);
+  stationRider(E, people);
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { landBand(E, [[536, 178], [558, 186], [578, 178]]); }]);
     else people.push([179, () => { E.P(568, 179, -1, townsman(6)); }]);
