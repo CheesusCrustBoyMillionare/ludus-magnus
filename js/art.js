@@ -933,6 +933,100 @@ const BUST_JAW = [
   [10, 10, 10, 9, 9, 8, 6], [9, 9, 9, 8, 8, 6, 4], [8, 7, 7, 7, 6, 5, 3]
 ];
 
+// The three crests are those of the men on the sand, seen from the front. The metal
+// belongs to the piece, the horsehair and the dyed ends of the feathers to the school.
+function bustHelm(R, cls, H, team, teamD, teamL) {
+  const fin = cls === 'murmillo', griffin = cls === 'thraex', fine = ITEM_MAT.indexOf(H) >= 4;
+  const dark = shade(H.d, 0.66), glint = mixHex(H.l, '#fff7d9', 0.57), trim = shade(H.t, 1.4);
+  const full = mixHex(H.m, H.l, 0.47), turn = mixHex(H.m, H.d, 0.55);
+  const root = shade(teamD, 0.7), tip = mixHex(teamL, '#ffe3ae', 0.34);
+  if (fin) {
+    // A fan of horsehair combed back from the high fin.
+    for (let y = 0; y < 8; y++) {
+      const x = [19, 17, 17, 18, 19, 20, 20, 21][y], end = [26, 29, 30, 30, 29, 28, 28, 27][y];
+      R(x, y, end - x, 1, teamD); R(x + 1, y, end - x - 4, 1, y === 0 ? teamL : team);
+      R(x + 1, y, y < 4 ? 2 : 1, 1, teamL);
+    }
+    R(18, 1, 3, 1, tip); R(22, 0, 1, 3, teamD); R(23, 3, 1, 3, teamD); R(23, 1, 1, 2, teamL);
+    R(26, 1, 1, 3, team); R(25, 4, 1, 3, team); R(28, 2, 1, 2, root);
+  } else if (griffin) {
+    // The plume falls behind the neck of the griffin. Its beak hooks down past the eye.
+    R(15, 2, 8, 4, teamD); R(13, 4, 4, 5, team); R(12, 7, 3, 5, teamD); R(12, 11, 1, 3, root);
+    R(17, 1, 6, 1, teamL); R(16, 2, 6, 2, team); R(15, 2, 4, 1, teamL); R(14, 3, 2, 2, teamL);
+    R(13, 5, 1, 3, teamL); R(15, 5, 2, 2, teamD); R(16, 6, 1, 3, root); R(19, 3, 3, 1, root);
+    R(21, 0, 2, 2, H.m); R(22, 1, 6, 4, H.m); R(21, 4, 5, 5, H.d); R(22, 4, 2, 4, H.l);
+    R(24, 0, 3, 1, H.l); R(22, 1, 4, 1, glint); R(23, 2, 2, 1, H.l); R(26, 2, 1, 1, '#1c1310');
+    R(27, 3, 3, 1, H.l); R(28, 4, 2, 1, H.d); R(29, 5, 1, 1, dark); R(25, 4, 3, 1, dark);
+    R(22, 6, 3, 1, H.m); R(21, 7, 1, 1, H.l);
+  } else {
+    // Three white feathers spreading from a single socket.
+    for (let d = -1; d <= 1; d++) {
+      const top = d ? 2 : 0;
+      for (let y = top; y < 9; y++) {
+        const x = 23 + d * (6 - (y >> 1));
+        R(x, y, 2, 1, y < top + 3 ? team : '#f4e6c9');
+        R(x + 1, y, 1, 1, y < top + 3 ? teamD : '#c1ab91');
+        if (y > top && y < top + 4) R(x - 1, y, 1, 1, y === top + 3 ? '#fff7e8' : teamL);
+      }
+    }
+  }
+  R(20, 7, 8, 2, dark); R(21, 7, 6, 1, H.m); R(21, 7, 2, 1, H.l);
+  // The dome turns away from the light. The ridge down its centre widens into a nose guard.
+  const dome = fin ? [5, 7, 9, 10, 10, 11, 11, 11, 11, 11] : griffin ? [4, 6, 7, 8, 9, 10, 10, 10, 10, 10] : [4, 6, 8, 9, 9, 10, 10, 10, 10, 10];
+  dome.forEach((w, i) => {
+    const y = i + 8, x = 24 - w;
+    R(x, y, 2 * w, 1, H.m); R(x, y, 1, 1, H.d); R(x + 1, y, 2, 1, full);
+    R(24 + (w >> 1), y, w - (w >> 1), 1, turn); R(22 + w, y, 2, 1, H.d);
+    if (i < 6) R(x + 2, y, i < 3 ? 4 : 3, 1, H.l);
+  });
+  R(17, 11, 2, 2, glint); R(16, 13, 2, 1, glint); R(16, 15, 2, 1, H.l); R(29, 11, 1, 2, H.m);
+  R(23, 8, 2, 9, H.d); R(23, 9, 1, 7, H.l); R(25, 9, 1, 6, turn);
+  if (fine) {
+    // A bound rim, a pair of wings, or raised ribs, still visible when the crest is out of the picture.
+    if (fin) {
+      R(14, 14, 20, 2, turn); R(14, 14, 19, 1, H.t); R(16, 14, 5, 1, trim);
+      R(22, 13, 4, 3, H.d); R(22, 13, 3, 2, H.t); R(23, 15, 2, 1, H.t);
+    } else if (griffin) {
+      for (let i = 0; i < 4; i++) {
+        const y = 15 - i;
+        R(20 - i, y, 3, 1, H.t); R(25 + i, y, 3, 1, H.t);
+        R(20 - i, y, 1, 1, trim); R(27 + i, y, 1, 1, H.d);
+      }
+    } else {
+      R(19, 11, 1, 3, trim); R(18, 14, 1, 3, H.t); R(20, 11, 1, 3, H.m); R(19, 14, 1, 3, H.l);
+      R(28, 11, 1, 3, H.t); R(29, 14, 1, 3, H.t); R(29, 11, 1, 3, H.d); R(30, 14, 1, 3, H.d);
+    }
+    R(23, 10, 1, 4, glint);
+  }
+  R(14, 17, 20, 1, H.t); R(15, 17, 7, 1, trim);
+  for (const x of [16, 20, 27, 31]) R(x, 17, 1, 1, x < 24 ? glint : H.m);
+  // The broad brim of a murmillo and a thraex flares at the ends. It shades his brows but leaves the eyes clear.
+  const brim = fin || griffin ? 10 : 13;
+  R(15, 20, 18, 2, 'rgba(0,0,0,.3)'); R(16, 22, 16, 1, 'rgba(0,0,0,.14)');
+  R(brim, 19, 48 - 2 * brim, 2, dark); R(brim, 19, 33 - brim, 1, H.m); R(brim + 1, 19, 8, 1, H.l);
+  R(15, 18, 17, 1, H.m); R(17, 18, 5, 1, full); R(29, 18, 4, 1, H.d);
+  if (fin || griffin) { R(9, 20, 4, 1, H.m); R(35, 20, 4, 1, H.d); }
+  R(22, 17, 4, 3, H.d); R(22, 17, 3, 2, H.l); R(23, 18, 2, 1, H.m);
+  R(23, 19, 1, 4, H.l); R(24, 19, 1, 4, turn);
+  // Hinged cheek plates curve back in towards his jaw. The far one is in shade.
+  for (let y = 21; y < 34; y++) {
+    const x = y < 29 ? 12 : 12 + ((y - 27) >> 1), end = y < 27 || y > 30 || fin ? 17 : 16;
+    const w = end - x;
+    R(x, y, w, 1, H.m); R(x, y, 1, 1, y < 30 ? H.l : H.d); R(end - 1, y, 1, 1, H.d);
+    R(48 - end, y, w, 1, H.d); R(48 - end, y, 1, 1, turn); R(47 - x, y, 1, 1, dark);
+  }
+  R(13, 21, 3, 2, H.d); R(14, 21, 1, 1, glint); R(32, 21, 3, 2, dark); R(33, 21, 1, 1, H.l);
+  R(13, 24, 1, 4, H.l); R(14, 29, 1, 2, H.l); R(32, 24, 1, 4, H.m); R(33, 28, 1, 2, H.m);
+  if (fin) {
+    for (const y of [24, 26, 28]) { R(14, y, 1, 1, dark); R(33, y, 1, 1, dark); }
+  } else if (griffin) {
+    R(15, 24, 1, 3, H.t); R(14, 27, 1, 2, H.t); R(32, 24, 1, 3, H.t); R(33, 27, 1, 2, H.t);
+    R(17, 19, 5, 1, H.l); R(26, 19, 5, 1, turn);
+  } else {
+    R(14, 24, 1, 5, full); R(33, 24, 1, 5, turn); R(23, 23, 1, 2, H.l); R(24, 23, 1, 2, H.d);
+  }
+}
+
 // (win: the part of the picture that will be seen, where it is not all of it: x, y, w, h in its dots. The dark of the
 // frame and the marks of his standing are then laid round that part, and the weapon on the wall beside him is left
 // out where only a sliver of it would show.)
@@ -1019,8 +1113,8 @@ function drawBust(ctx, g, col, colD, win, how) {
   if (F) folkBack(R, F, hair, hairD, team);
 
   // long hair falls behind the neck, the lock on the side of the light the brighter
-  if (style === 2 && !mHead && fall < 2) {
-    for (let y = 13; y < 42; y++) {
+  if (style === 2 && fall < 2) {
+    for (let y = mHead ? 20 : 13; y < 42; y++) {
       const x0 = fall ? (y < 16 ? 14 : y < 29 ? 13 : y < 38 ? 12 : 13) : y < 16 ? 13 : y < 21 ? 12 : y < 34 ? 11 : y < 39 ? 12 : 13, x1 = fall ? 24 : 17;
       R(x0, y, x1 - x0, 1, hair); R(x0 + 2, y, x1 - x0 - 2, 1, hairD); R(48 - x1, y, x1 - x0, 1, hairD);
       if (y > 16 && y < 37 && y !== 24 && y !== 31) R(x0 + 1, y, 1, 1, hairL);
@@ -1090,17 +1184,39 @@ function drawBust(ctx, g, col, colD, win, how) {
   const scars = scarsOf(g), scarC = SK[6], scarL = SK[1];
   bustScars(R, scars, SK, hurt, false, shw);
 
-  // chest: a cuirass in the metal of the piece, or bare skin under a sword belt
+  // The cuirass is beaten out over the breast. The rim turns in under it and leaves
+  // three dots of bare arm on either side even on a man with the narrowest shoulders.
   if (mChest) {
-    const C = mChest, cw = y => Math.min(16 + build, 10 + (y - 42) * 2);
-    for (let y = 43; y < 56; y++) { const w = cw(y); R(24 - w, y, w * 2, 1, C.m); R(24 + w - 5, y, 5, 1, C.d); R(24 - w, y, 1, 1, C.d); R(24 - w + 1, y, 1, 1, C.l); }
-    R(20, 43, 8, 1, skinD); R(21, 44, 6, 1, skinDD); R(22, 45, 4, 1, skinDD);                       // the neck of it, cut low
-    R(19, 43, 1, 2, C.t); R(28, 43, 1, 2, C.t); R(20, 45, 2, 1, C.t); R(26, 45, 2, 1, C.t); R(22, 46, 4, 1, C.t);
-    R(14, 47, 7, 1, C.l); R(13, 48, 5, 1, C.l); R(27, 47, 5, 1, C.m);                              // beaten to the shape of a man's breast
-    for (let i = 0; i < 10; i++) { const y = 53 - Math.round(i * i * 0.03); R(22 - i, y, 1, 1, C.d); R(25 + i, y, 1, 1, shade(C.d, 0.8)); }
-    R(23, 47, 2, 9, C.d); R(23, 47, 1, 9, shade(C.d, 1.15));
-    M2(14, 43, 3, 2, leather); M2(14, 43, 3, 1, leatherL); M2(15, 45, 1, 1, C.t);                   // the straps over the shoulders
-    if (g.gear && g.gear.chest && g.gear.chest.r >= 4) { R(21, 48, 6, 5, C.t); R(22, 49, 4, 3, C.l); R(23, 50, 2, 1, C.t); R(22, 47, 4, 1, C.t); R(22, 53, 4, 1, C.t); }      // a boss on a fine one
+    const C = mChest, grade = ITEM_MAT.indexOf(C), dark = shade(C.d, 0.71), turn = mixHex(C.d, C.m, 0.48), full = mixHex(C.m, C.l, 0.42);
+    for (let y = 43; y < 56; y++) {
+      const w = Math.min(16 + build, 10 + (y - 42) * 2);
+      R(24 - w, y, w * 2, 1, C.m); R(24 - w, y, 1, 1, C.d); R(25 - w, y, 1, 1, C.l);
+      R(17 + w, y, 7, 1, turn); R(21 + w, y, 3, 1, C.d); R(23 + w, y, 1, 1, dark);
+    }
+    R(20, 43, 8, 1, skinD); R(21, 44, 6, 1, skinDD); R(22, 45, 4, 1, skinDD);
+    for (let i = 0; i < 4; i++) {
+      const x = 19 + i, y = 43 + i;
+      M2(x, y, 2, 1, C.t); M2(x, y + 1, 1, 1, C.d);
+    }
+    R(22, 46, 4, 1, C.t);
+    // The straps of the cheaper pieces go right down to the buckles.
+    for (const x of [13, 31]) {
+      R(x, 42, 4, 4, grade < 2 ? leatherD : C.d); R(x, 42, 3, 3, grade < 2 ? leather : C.m);
+      R(x, 42, 1, 3, grade < 2 ? leatherL : C.l); R(x, 44, 3, 1, C.t); R(x + 1, 44, 1, 1, C.l);
+    }
+    R(13, 47, 8, 2, full); R(11, 48, 5, 3, full); R(13, 47, 5, 1, C.l); R(12, 48, 3, 2, C.l);
+    R(27, 47, 5, 1, full); R(26, 48, 2, 2, full); R(34, 46, 2, 4, C.m);
+    for (let i = 0; i < 12; i++) {
+      const y = 52 - Math.round(i * i * 0.025);
+      R(22 - i, y, 1, 1, turn); R(22 - i, y + 1, 1, 1, C.d);
+      R(25 + i, y, 1, 1, C.d); R(25 + i, y + 1, 1, 1, dark);
+    }
+    R(23, 47, 1, 9, full); R(24, 47, 1, 9, C.d);
+    if (grade >= 4) {                                     // a raised boss on an officer's breastplate
+      R(21, 48, 6, 6, dark); R(20, 49, 8, 4, C.d); R(21, 48, 6, 5, C.t); R(22, 47, 4, 7, C.t);
+      R(22, 48, 4, 1, C.l); R(21, 49, 1, 2, C.l); R(23, 49, 2, 3, C.l); R(22, 50, 4, 1, C.l);
+      R(25, 51, 1, 1, C.d); R(24, 52, 1, 1, C.d);
+    }
   } else if (F && !F.strap) folkDress(R, F, shw, team);      // (one who is no fighter is dressed; the doctore has the strap over his tunic still)
   else {
     if (F) folkDress(R, F, shw, team);
@@ -1111,23 +1227,44 @@ function drawBust(ctx, g, col, colD, win, how) {
     }
     R(23, 48, 4, 4, '#8a6226'); R(23, 48, 3, 3, '#c8913c'); R(23, 48, 2, 1, '#e8b860'); R(23, 49, 1, 1, '#fbe08a');
   }
-  // arm guard: padded, strapped sleeve on the sword arm
+  // Overlapping hoops bound to a leather sleeve. The school's own guard is wrapped linen.
+  const xArm = 24 - shw(46);
   if (mArms) {
-    const A = mArms, x0 = 24 - shw(50);
-    for (let y = 46; y < 56; y++) { const top = (y - 46) % 3 === 0; R(x0, y, 10 - x0, 1, top ? A.l : (y - 46) % 3 === 2 ? A.d : A.m); R(x0, y, 1, 1, top ? A.l : A.m); R(9, y, 1, 1, A.d); }
-    R(x0, 45, 10 - x0, 1, A.t);
-  }
-  // shoulder guards: layered plates over each shoulder
-  if (mSh) {
-    const Sg = mSh, x0 = 24 - shw(44) - 1;
-    for (let k = 0; k < 3; k++) {
-      const y = 40 + k * 2 + (k ? 1 : 0), x = x0 + (k === 0 ? 3 : k === 1 ? 1 : 0), w = k === 0 ? 9 : k === 1 ? 11 : 11;
-      R(x, y, w, 2, Sg.m); R(x, y, w - 3, 1, Sg.l); R(x, y + 2, w, 1, Sg.d); R(48 - x - w, y, w, 2, Sg.d); R(48 - x - w, y, w, 1, Sg.m); R(48 - x - w, y + 2, w, 1, shade(Sg.d, 0.75));
+    const A = mArms, edge = shade(A.d, 0.7);
+    R(xArm, 45, 10 - xArm, 11, edge); R(xArm + 1, 45, 9 - xArm, 1, A.t);
+    for (let y = 46; y < 56; y += 3) {
+      const h = Math.min(2, 56 - y);
+      R(xArm, y, 9 - xArm, h, A.m); R(xArm, y, 1, h, A.d); R(xArm + 1, y, 7 - xArm, 1, A.l);
+      R(8, y, 1, h, A.d); R(9, y, 1, 1, A.t);
     }
-    M2(x0 + 10, 40, 2, 2, Sg.t); R(x0 + 10, 40, 1, 1, Sg.l);
+  } else if (!F && (g.cls === 'murmillo' || g.cls === 'thraex' || g.cls === 'retiarius')) {
+    R(xArm, 46, 10 - xArm, 10, '#a2977a'); R(xArm + 1, 46, 8 - xArm, 10, '#cfc4a6');
+    for (let y = 46; y < 55; y += 3) {
+      R(xArm, y + 1, 2, 1, '#e5ddc3'); R(xArm + 2, y, 7 - xArm, 1, '#a2977a');
+    }
   }
-  // neck cloth in his house's colour
-  if (!F) { R(17, 40, 14, 1, team); R(18, 41, 12, 1, team); R(20, 42, 8, 1, teamD); R(17, 40, 6, 1, teamL); R(26, 40, 5, 1, teamD); R(24, 41, 6, 1, teamD); R(19, 41, 2, 1, teamL); }
+  if (!F && g.cls === 'retiarius') {
+    // The high guard rises beside the cheek on the same shoulder as it does on the sand.
+    // His school lends him plain bronze. His own bears the trim of its metal.
+    const A = mSh || MAT_SCHOOL, dark = shade(A.d, 0.68), x = xArm + 1;
+    for (let y = 32; y <= 46; y++) {
+      const left = y < 39 ? x + 2 : y < 41 ? x + 1 : x - 1;
+      const right = y < 35 ? 12 : y < 39 ? 13 : y < 43 ? 14 : 13;
+      R(left, y, right - left, 1, A.m); R(left, y, 1, 1, A.l); R(right - 2, y, 2, 1, A.d); R(right - 1, y, 1, 1, dark);
+    }
+    R(x + 1, 32, 12 - x, 1, A.l); R(x + 2, 33, 10 - x, 1, A.d); R(x + 3, 35, 1, 4, A.l);
+    R(x - 1, 42, 13 - x, 1, A.l); R(x - 1, 45, 14 - x, 1, A.d); R(x, 43, 1, 1, dark); R(11, 43, 1, 1, dark);
+    if (mSh) { R(x + 2, 35, 2, 1, A.t); R(x + 3, 36, 2, 1, A.t); R(x + 4, 37, 1, 3, A.t); R(x, 44, 12 - x, 1, A.t); }
+  }
+  // A fold of his school's cloth catches the light. The ends tuck into the knot on his left.
+  if (!F) {
+    const hem = shade(teamD, 0.69);
+    R(17, 39, 14, 2, teamD); R(18, 41, 12, 1, teamD); R(20, 42, 8, 1, hem); R(22, 43, 4, 1, hem);
+    R(17, 38, 3, 1, team); R(18, 39, 5, 1, teamL); R(17, 40, 10, 1, team); R(19, 41, 6, 1, team);
+    R(18, 40, 3, 1, teamL); R(21, 41, 2, 1, teamL); R(23, 42, 3, 1, teamD);
+    R(26, 39, 4, 1, team); R(28, 38, 3, 1, teamD); R(29, 39, 3, 2, hem);
+    R(29, 38, 2, 2, team); R(29, 38, 1, 1, teamL); R(31, 40, 2, 2, teamD); R(32, 41, 2, 1, team);
+  }
 
   // ---- head ----
   const hw = y => y < 22 ? crown[y - 11] : y <= 28 ? (high && y >= 25 ? 10 : 9) : chin[y - 29];
@@ -1390,23 +1527,13 @@ function drawBust(ctx, g, col, colD, win, how) {
 
   bustScars(R, scars, SK, hurt, true, hw);
 
-  // hair, or the helmet over it
+  // The hair at the nape and temples still shows under a helmet.
   if (mHead) {
-    const H = mHead, wide = g.cls === 'murmillo' || g.cls === 'thraex', Hx = shade(H.d, 0.72);
-    R(15, 20, 18, 2, 'rgba(0,0,0,.3)'); R(16, 22, 16, 1, 'rgba(0,0,0,.14)');                        // the shade of its brim on his eyes
-    const dome = [5, 7, 9, 10, 10, 10, 10, 10, 10, 10, 10, 10];
-    dome.forEach((w, i) => { const y = 8 + i; R(24 - w, y, w * 2, 1, H.m); R(24 + w - 5, y, 5, 1, H.d); R(24 + w - 2, y, 2, 1, Hx); R(24 - w, y, 1, 1, H.d); });
-    R(17, 10, 3, 1, H.l); R(16, 11, 2, 5, H.l); R(18, 11, 1, 3, H.l); R(15, 13, 1, 4, H.l); R(21, 9, 2, 1, H.l);      // the light on the crown of it
-    R(14, 17, 20, 1, H.d); R(14, 18, 20, 1, H.t); R(14, 18, 7, 1, shade(H.t, 1.3)); for (let x = 16; x < 33; x += 4) R(x, 18, 1, 1, H.l);      // the band round the brow, and its rivets
-    const bx = wide ? 10 : 13, bw = wide ? 28 : 22;
-    R(bx, 19, bw, 2, H.m); R(bx, 20, bw, 1, H.d); R(bx, 19, 9, 1, H.l); R(bx + bw - 6, 19, 6, 1, H.d); R(bx + bw - 6, 20, 6, 1, Hx);      // the brim
-    R(22, 18, 4, 1, H.t); R(23, 19, 2, 4, H.m); R(23, 19, 1, 4, H.l); R(24, 19, 1, 4, H.d);          // nose guard
-    for (let y = 21; y <= 33; y++) { const w = y < 27 ? 4 : y < 30 ? 3 : y < 33 ? 2 : 1; R(13, y, w, 1, H.m); R(13, y, 1, 1, H.l); R(13 + w - 1, y, 1, 1, H.d); R(35 - w, y, w, 1, H.d); R(35 - w, y, 1, 1, H.m); R(34, y, 1, 1, Hx); }      // the cheek pieces
-    M2(14, 22, 1, 1, H.t); R(14, 22, 1, 1, shade(H.t, 1.3));
-    if (g.gear && g.gear.head && g.gear.head.r >= 4) { R(15, 15, 18, 1, H.t); R(15, 15, 6, 1, shade(H.t, 1.3)); R(23, 11, 2, 4, H.t); R(23, 11, 1, 4, shade(H.t, 1.3)); }
-    if (g.cls === 'murmillo') { R(22, 1, 4, 8, team); R(22, 1, 1, 8, teamL); R(25, 1, 1, 8, teamD); R(21, 3, 1, 5, teamD); R(26, 3, 1, 5, teamD); R(23, 0, 2, 1, teamL); R(21, 7, 6, 2, H.d); R(21, 7, 2, 1, H.m); }
-    else if (g.cls === 'thraex') { R(22, 4, 3, 5, H.m); R(23, 2, 4, 3, H.m); R(26, 3, 2, 2, H.l); R(22, 4, 1, 5, H.l); R(25, 3, 1, 1, ink); R(17, 3, 5, 5, team); R(16, 5, 2, 5, teamD); R(18, 2, 3, 2, teamL); }
-    else if (g.cls === 'hoplomachus') { R(23, 2, 2, 7, '#f0ead8'); R(20, 3, 2, 6, '#f0ead8'); R(26, 4, 2, 5, '#d8d0b8'); R(24, 3, 1, 6, '#d8d0b8'); R(23, 1, 2, 2, team); R(20, 2, 2, 2, team); R(26, 3, 2, 2, teamD); }
+    if (style !== 1) {
+      R(11, 21, 1, 3, hair); R(36, 21, 1, 3, hairD);
+      if (style === 2) { R(11, 23, 1, 6, hairL); R(36, 23, 1, 6, hairD); }
+    }
+    bustHelm(R, g.cls, mHead, team, teamD, teamL);
   } else {
     const curly = style !== 1 && (F ? !!F.curly : origin === 'Numidia' || origin === 'Greece' || seed % 7 === 3), back = style !== 1 && (F ? !!F.back : veteran && seed % 4 === 0);
     if (F && F.bald) {                                         // bare on the crown, with what is left of it standing out over his ears
@@ -1483,7 +1610,13 @@ function drawBust(ctx, g, col, colD, win, how) {
     if (veteran && style !== 1) for (const [x, y] of [[14, 15], [15, 17], [14, 18], [15, 14], [16, 12], [14, 20]]) { R(x, y, 1, 1, '#c4c0b6'); R(47 - x, y + (x & 1), 1, 1, '#8f8b82'); }      // grey coming in at the temples, a hair at a time
     if (seasoned && style !== 1) { R(14, 15, 1, 5, '#c4c0b6'); R(15, 13, 2, 1, '#a8a091'); R(32, 16, 1, 4, '#8f8b82'); }
     if ((F ? F.fillet : origin === 'Greece') && style !== 1) { R(14, 12, 20, 1, '#f1ead8'); R(27, 12, 7, 1, '#cfc8b4'); R(14, 13, 20, 1, 'rgba(0,0,0,.18)'); }      // a white fillet round the hair
-    if (g.cls === 'retiarius') { R(14, 14, 20, 2, team); R(14, 15, 20, 1, teamD); R(14, 14, 7, 1, teamL); R(27, 14, 7, 1, teamD); R(12, 15, 2, 5, teamD); R(12, 15, 1, 4, team); }      // headband
+    if (g.cls === 'retiarius') {
+      // The net fighter ties his hair clear of the cast.
+      R(14, 14, 20, 2, teamD); R(14, 13, 4, 2, team); R(17, 14, 11, 1, team); R(29, 13, 5, 1, teamD);
+      R(15, 13, 3, 1, teamL); R(18, 14, 4, 1, teamL); R(30, 13, 2, 1, team);
+      R(12, 14, 3, 3, teamD); R(12, 14, 2, 2, team); R(12, 14, 1, 1, teamL);
+      R(11, 16, 2, 4, teamD); R(11, 16, 1, 3, team); R(10, 19, 2, 3, teamD); R(10, 22, 1, 2, teamD);
+    }
     if (g.traits.includes('laureate')) {                       // the tournament's laurel
       const leaf = '#5a9a3a', leafL = '#8fc35a';
       for (let i = 0; i < 5; i++) { R(14 + i * 2, 13 - (i >> 1), 2, 2, i % 2 ? leaf : leafL); R(32 - i * 2, 13 - (i >> 1), 2, 2, i % 2 ? '#467a2c' : leaf); }
