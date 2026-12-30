@@ -45,7 +45,7 @@ const ROOM_WAY_SIZE = {
 const roomWaySize = (set, look, max) => { const [w, h] = ROOM_WAY_SIZE[set][look]; return [w, Math.min(h, max || h)]; };
 
 // What is to be painted and asked just now: the room the column stands in, as the rules have it.
-//   { live, key, set, kind, sid, at, name, tier, node (what the rules dealt here), met, phase ('ways', 'fight', 'ask'),
+//   { live, key, set, kind, sid, at, name, tier, node, detail (what the rules dealt here), man, met, phase ('ways', 'fight', 'ask'),
 //     ways: [{ i (which answer takes it), slot (which opening of the picture), to, name, look }], out (the answer that
 //     leaves, or -1), outName, foes: [what each is: a beast's kind, 'chief' or 'man'], fightName, lions (in the
 //     tomb: whether they are in their pens yet) }
@@ -65,7 +65,7 @@ function roomView() {
     const opts = view.opts.map((o, i) => ({ o, i })), going = opts.filter(x => x.o.to !== undefined), slots = (D.slots || ROOM_SLOTS)[going.length] || [], out = opts.find(x => x.o.out), fight = view.phase === 'fight';
     const ways = going.map((x, j) => { const name = S.way[P.at][S.to[P.at].indexOf(x.o.to)], hint = placeHint(P, s, x.o.to); return { i: x.i, slot: slots[j], to: x.o.to, name: name.charAt(0).toUpperCase() + name.slice(1) + (hint ? ` (${hint})` : ''), look: roomWayLook(set, name) }; });
     const foes = fight ? placeFoes(s, P.at).map((f, i) => (f.beast ? roomBeastOf(f) : i === 0 && P.at === S.heart ? 'chief' : 'man')) : [];
-    const V = { live: true, key, set, kind, sid: P.sid, at: P.at, name: s.name, tier: clamp(s.tier, 1, 5), node: N.k, met: !!P.met, phase: view.phase, ways, lions: kind === 'barrow' && roomLions(s),
+    const V = { live: true, key, set, kind, sid: P.sid, at: P.at, name: s.name, tier: clamp(s.tier, 1, 5), node: N.k, detail: N.id, man: P.man, met: !!P.met, phase: view.phase, ways, lions: kind === 'barrow' && roomLions(s),
       out: out ? out.i : -1, outName: !out ? '' : P.at === 0 ? $t('rooms.roomView.V.leave_it_for_now') : $t('rooms.roomView.V.turn_back_weeksof_to_open', { weeksOf: weeksOf(placeWayOut(P)) }), foes, fightName: fight ? view.opts[0].label() : '' };
     // In the barrow the gold cut off the shields is the only coin carried without the number of a find.
     if (key === 'room_tomb_6') V.stripped = V.met && P.carried.some(c => c.id === undefined && c.coin > 0);
@@ -263,7 +263,12 @@ function roomAdd(key, set, o, paint) {
     };
     paint(E, { V, D, people, ways }); ways();
     roomThings(E, V, D, people);
-    if (roomView() === V) people.push(...landParty(E, { from: 0, lanista: D.walk.start, at: ROOM_REST.map(([dx, dy]) => [96 + dx, 176 + dy / 2]), rest: null }));      // (the school is in the room it is in, and in no other)
+    if (roomView() === V) people.push(...landParty(E, { from: 0, lanista: D.walk.start, at: ROOM_REST.map(([dx, dy]) => [96 + dx, 176 + dy / 2]),
+      pose: (x, y, d, look) => roomMeal(E.R, x, y, d, look, D.fire[0], E.T),
+      afoot: (x, y, d, m) => {
+        if (V.phase === 'ask' && V.detail === 'fear' && landOn()?.party?.men[V.man] === m) return { face: 'down', hand: [3, -31] };
+        if (V.phase === 'ask' && (V.detail === 'dome' || V.detail === 'barrowKings')) return { face: 'up' };
+      } }));      // (the school is in the room it is in, and in no other)
     E.byDepth(people);
     if (V.live && landIdle()) {
       const spots = roomSpots(V);
@@ -1185,17 +1190,384 @@ const ROOM_MEN = {
   tomb: [{ tunic: '#3f5a70', item: 'staff' }, { tunic: '#4a6452', item: 'sword' }, { tunic: '#5a4a6a', item: 'staff' }, { tunic: '#365060', item: 'sword' }],
 };
 const ROOM_FOE_AT = [[0, 0], [28, -7], [16, 9], [46, 3], [-14, -9], [60, -8], [38, 13], [72, 8]];
-// What is in the room besides its walls: whoever bars the way; the fire the column rests at; what was found, opened.
+// The lid of a find is up. The box bolted to the floor is the one still shut, with a second hole by the lock.
+function roomCoffer(R, x, y, open, royal) {
+  const rim = royal ? '#f6c66a' : '#c49050', oak = royal ? '#24516a' : '#895031', deep = royal ? '#112938' : '#48281c';
+  R(x - 14, y - 2, 29, 3, 'rgba(0,0,0,.32)');
+  R(x - 12, y - 12, 24, 12, '#211613'); R(x - 11, y - 11, 22, 9, oak);
+  for (const j of [4, 7, 10]) { R(x - 11, y - j, 22, 1, deep); R(x - 9, y - j + 1, 5, 1, shade(oak, 1.26)); }
+  R(x - 10, y - 10, 20, 1, rim);
+  for (const dx of [-9, 6]) {
+    R(x + dx, y - 10, 3, 10, '#413638'); R(x + dx, y - 9, 1, 8, '#887766');
+    for (const j of [3, 8]) R(x + dx + 1, y - j, 1, 1, '#edd29a');
+  }
+  R(x - 2, y - 9, 4, 4, rim); R(x - 1, y - 8, 2, 2, deep);
+  if (open) {
+    R(x - 12, y - 22, 24, 11, deep); R(x - 11, y - 21, 22, 8, oak);
+    R(x - 9, y - 19, 18, 6, deep); R(x - 11, y - 22, 22, 1, rim); R(x - 2, y - 23, 4, 3, rim);
+    R(x - 11, y - 13, 22, 3, '#130f12'); R(x - 7, y - 12, 9, 2, royal ? '#b18334' : '#7f3124');
+    R(x - 6, y - 12, 3, 1, '#efce81'); R(x + 4, y - 11, 4, 1, rim);
+  } else {
+    R(x - 12, y - 16, 24, 6, '#35231b'); R(x - 11, y - 16, 22, 4, oak); R(x - 10, y - 16, 20, 1, rim);
+    for (const dx of [-9, 6]) { R(x + dx, y - 16, 3, 6, '#645554'); R(x + dx, y - 16, 2, 2, '#d8c7a8'); R(x + dx - 2, y - 1, 7, 2, '#544747'); }
+    R(x + 3, y - 8, 2, 2, '#141117');
+  }
+}
+
+function roomBales(R, x, y) {
+  for (const [i, c] of ['#426276', '#9e3e28', '#b58241'].entries()) {
+    const a = x - 8 + i, b = y - i * 4;
+    R(a, b - 5, 16, 5, '#281c18'); R(a + 1, b - 4, 14, 3, c); R(a + 1, b - 4, 12, 1, shade(c, 1.4));
+    for (const dx of [3, 11]) R(a + dx, b - 4, 1, 4, '#f2ce85');
+  }
+}
+
+function roomOffering(R, x, y, gold) {
+  const c = gold ? '#ebb34a' : '#c5c4bb', shine = gold ? '#ffe797' : '#f6f3dc';
+  R(x - 5, y - 2, 10, 2, '#735537'); R(x - 3, y - 5, 6, 4, c);
+  for (let i = 0; i < 5; i++) { R(x - 5 - i, y - 4 - i, 10 + 2 * i, 1, c); R(x - 3 - i, y - 4 - i, 3, 1, shine); }
+  R(x - 8, y - 9, 16, 2, '#563420'); R(x - 9, y - 8, 18, 1, shine);
+}
+
+function roomAntlers(R, x, y) {
+  for (const d of [-1, 1]) {
+    landLimb(R, x, y - 1, x + d * 12, y - 8, 3, 2, '#bf925c');
+    for (let i = 0; i < 3; i++) landLimb(R, x + d * (4 + i * 4), y - 3 - i * 2, x + d * (3 + i * 5), y - 10 - i * 3, 2, 1, '#f3deae');
+  }
+}
+
+// The order here is the order of PLACE_FINDS. What is painted is what they found, not another throw for what they carry.
+const ROOM_FINDS = {
+  lair: ['pack', 'hunter', 'antlers', 'horn'], camp: ['stores', 'box', 'arms', 'salt'],
+  ruin: ['bronze', 'silver', 'chest', 'rings', 'jar'], hold: ['plunder'], barrow: ['gold'],
+};
+function roomFind(E, V, D, people) {
+  const { R, T } = E, [x, y] = D.find, what = ROOM_FINDS[V.kind]?.[V.detail] || 'box', gold = what === 'gold';
+  if (V.kind === 'lair' || what === 'rings') roomBones(E, x - 21, y - 3, 30, 6, 8, 317);
+  people.push([y, () => {
+    if (what === 'pack' || what === 'salt' || what === 'stores') {
+      saltSack(R, x - 6, y);
+      if (what === 'stores') { coveCask(R, x + 7, y); roomBales(R, x - 17, y); }
+      if (what === 'salt') { saltSack(R, x - 16, y - 1); saltSack(R, x - 12, y - 9); }
+    } else if (what === 'antlers') roomAntlers(R, x, y);
+    else if (what === 'horn') {
+      for (let i = 0; i < 15; i++) { const h = 1 + (i >> 1); R(x - 8 + i, y - h - Math.round((i - 7) ** 2 / 9), 1, h, i % 5 === 3 ? '#8b9196' : '#edd598'); }
+      R(x + 7, y - 14, 2, 9, '#dedbd1'); R(x + 7, y - 14, 1, 4, '#fffcdf');
+    } else if (what === 'hunter' || what === 'arms' || what === 'plunder') {
+      if (what === 'hunter') saltSack(R, x - 5, y);
+      else roomBales(R, x, y);
+      for (let j = 0; j < (what === 'plunder' ? 3 : 1); j++) {
+        const a = x - 10 - j * 4;
+        R(a, y - 24, 2, 24, '#aaa89f'); R(a, y - 18, 1, 17, '#eee2c2'); R(a - 2, y - 19, 6, 2, '#c18d4a'); R(a, y - 23, 2, 4, '#603721');
+      }
+    } else if (what === 'bronze' || what === 'jar') {
+      roomJar(R, x - 5, y, -3, 1, what === 'bronze' ? '#538171' : '#a24f2c');
+      if (what === 'bronze') roomOffering(R, x + 9, y, true);
+    } else if (what === 'silver') roomOffering(R, x, y, false);
+    else if (what === 'rings') { for (const u of [-5, 2]) { R(x + u, y - 6, 5, 5, '#f4bd51'); R(x + u + 1, y - 5, 3, 3, '#4f311b'); R(x + u + 1, y - 7, 2, 2, '#56b196'); } }
+    else { roomCoffer(R, x, y, true, gold); if (gold) roomOffering(R, x - 22, y, true); if (what === 'chest') saltSack(R, x - 22, y); }
+  }]);
+  if (V.kind !== 'lair' || what === 'hunter') E.bare(() => {
+    const silver = what === 'silver' || what === 'jar';
+    for (const [a, b] of [[14, 1], [20, 0], [12, 4], [17, 5]]) {
+      R(x + a, y + b, 4, 2, silver ? '#797575' : '#97642e'); R(x + a, y + b, 3, 1, silver ? '#e7e0ce' : '#ffd775');
+    }
+    roomGlint(R, T, [[x + 15, y + 1], [x + 18, y + 5]]);
+  });
+}
+
+// Broken ground is part of the floor. The bands on the water follow the lip of each step.
+function roomSink(E, x, y, what) {
+  const { R, T } = E, wet = ['water', 'flood', 'cistern', 'holdReeds'].includes(what), stone = what === 'flood' || what === 'cistern';
+  for (let j = 0; j < 4; j++) {
+    const w = 38 - j * 3;
+    landBlob(R, x, y - 2, w, 10 - j, ['#251c18', stone ? '#a89979' : '#785941', '#43372e', '#151419'][j]);
+  }
+  if (what === 'drop' || what === 'flood') {
+    for (let i = 0; i < 4; i++) {
+      R(x - 23 + i * 3, y - 9 + i * 2, 28, 2, shade('#555255', 1 - i * 0.18));
+      R(x - 23 + i * 3, y - 9 + i * 2, 27, 1, shade('#89a29e', 1 - i * 0.18));
+    }
+  }
+  if (wet) {
+    const w = what === 'flood' ? 24 : 27, h = what === 'flood' ? 3 : 6, b = y + 4 - h;
+    landBlob(R, x, b, w, h, '#21353c');
+    for (let j = 0; j < 6; j++) R(x - 18 + j * 6 + Math.round(2 * Math.sin(T + j)), b + j % 3 - 1, j % 2 ? 4 : 6, 1, j % 2 ? '#56808a' : '#364f52');
+    if (what === 'cistern') roomGlint(R, T, [[x + 8, b], [x - 11, b - 1]]);
+    E.water(x - w, b - h, w * 2, h * 2, { round: true });
+  } else if (what === 'caltrops') {
+    for (let j = 0; j < 11; j++) {
+      const a = x - 27 + j * 5;
+      R(a, y - 10 + j % 3, 4, 15, '#4d3525'); R(a, y - 10 + j % 3, 2, 14, '#ad8952');
+    }
+    for (const b of [-6, 1]) R(x - 29, y + b, 57, 1, '#e4b75e');
+  } else if (what === 'pit') {
+    for (let i = -2; i <= 2; i++) { R(x + i * 9, y - 3, 3, 5, '#825128'); R(x + i * 9 + 1, y - 7, 1, 6, '#edc58b'); }
+  } else {
+    for (let i = 0; i < 6; i++) R(x - 15 + i * 6, y - 8 + Math.floor(T * 12 + i * 3) % 9, 1, 2, '#92bcc1');
+  }
+}
+
+// Some dangers are on the ground, some stand across the path. They go with the answer to the question.
+function roomDanger(E, what, x, y, people) {
+  const { R, T } = E;
+  const flat = f => E.bare(f), stand = f => people.push([y, f]);
+  if (what === 'slab') flat(() => {
+    for (const i of [-1, 1, 0]) {
+      const a = x + i * 24, b = y - 11 + (i ? 0 : 3);
+      R(a - 12, y - 12, 24, 17, '#191617'); R(a - 11, b, 22, 12, i ? '#857864' : '#625649');
+      R(a - 11, b, 22, 1, '#b09f7e'); R(a - 11, b + 11, 22, 1, '#473b33'); R(a - 9, b + 2, 6, 1, '#97856c');
+    }
+    for (const d of [-1, 1]) for (let j = 0; j < 5; j++) R(x + d * (4 - j), y - 2 - j, 1, 2, '#312825');
+    roomGlint(R, T, [[x - 8, y + 3], [x + 9, y - 9]]);
+  });
+  else if (what === 'caltrops') flat(() => {
+    roomSink(E, x + 33, y - 6, what);
+    for (let i = 0; i < 13; i++) {
+      const a = x - 64 + (i * 21) % 59, b = y - 7 + (i * 7) % 17;
+      R(a - 4, b, 9, 1, '#30281e'); R(a + 3, b - 2, 4, 2, i % 2 ? '#ac752a' : '#84743c');
+      for (const d of [-1, 1]) landLimb(R, a - 3 * d, b, a + 2 * d, b - 4, 2, 1, '#343137');
+      R(a, b - 5, 1, 4, '#d4d5cb'); R(a + 1, b - 3, 1, 1, '#fffade');
+    }
+  });
+  else if (what === 'dogs') {
+    stand(() => {
+      R(x - 2, y - 14, 5, 14, '#54311c'); R(x - 1, y - 14, 2, 14, '#c68844');
+      for (const d of [-1, 1]) for (let k = 0; k < 13; k++) {
+        const b = y - 10 + Math.round(Math.sin(k / 4) * 5);
+        R(x + d * k * 2, b, 3, 2, '#3b3735'); R(x + d * k * 2, b, 2, 1, '#c6c0a4');
+      }
+    });
+    for (const d of [-1, 1]) people.push([y + 1, () => E.animal('dog', x + d * 30, y + 1, -1, { wag: true, low: d + 1 })]);
+  } else if (what === 'thorn' || what === 'holdReeds') {
+    const reeds = what === 'holdReeds';
+    if (reeds) flat(() => roomSink(E, x, y, what));
+    stand(() => {
+      for (let j = 0; j < 20; j++) {
+        if (reeds && j > 4 && j < 15) continue;
+        const a = x - 47 + j * 5, b = y - 19 - j * 13 % 21, d = j % 2 ? 1 : -1;
+        const end = a + (reeds ? Math.round(Math.sin(T * 1.7 + j) * 3) : d * 12);
+        landLimb(R, a, y, end, b, reeds ? 2 : 3, 1, reeds ? '#87884c' : '#402517');
+        if (reeds) R(end - 1, b - 4, 2, 7, '#b67739');
+        else {
+          landLimb(R, a + d * 4, y - 11, a - d * 5, b + 2, 2, 1, '#674329');
+          for (let k = 1; k < 4; k++) R(a + k * d * 3, y + Math.round((b - y) * k / 4) - 3, 1, 4, '#bd995f');
+        }
+      }
+    });
+  } else if (what === 'prop') stand(() => {
+    for (let i = -2; i <= 2; i++) {
+      const b = y - 53 + i, a = x + i * 16;
+      R(a - 8, b - 12, 16, 12, '#332c27'); R(a - 8, b - 12, 15, 9, i % 2 ? '#696054' : '#564b43'); R(a - 8, b - 12, 15, 1, '#897c68');
+      R(a - 6, b - 8, 3, 1, '#453a32');
+    }
+    landLimb(R, x - 6, y - 2, x + 3, y - 46, 8, 6, '#6d452d', '#36241e', '#96704a');
+    landLimb(R, x, y - 31, x - 16, y - 48, 3, 3, '#704b2c');
+    landLimb(R, x - 38, y - 51, x + 37, y - 47, 7, 8, '#785239', '#38251e', '#b68b57');
+    for (let i = 0; i < 4; i++) R(x - 6 + i, y - 13 - i * 2, 6 - i, 2, '#2c211d');
+    for (let i = 0; i < 5; i++) R(x + 12 + i * 2, y - 44 + Math.floor(T * 10 + i * 8) % 41, 1, 1, '#bca784');
+  });
+  else if (what === 'squeeze') stand(() => {
+    R(x - 13, y - 51, 26, 51, '#130f11');
+    for (const d of [-1, 1]) for (let j = 0; j < 48; j++) {
+      const a = Math.round(3 * Math.sin(j * .13)) + d * (4 + Math.floor(j / 20)), w = 30 - (j >> 2) - (j % 9 >> 1);
+      R(x + a - (d < 0 ? w : 0), y - j, w, 1, ROOM_ROCK[2 + (j >> 4)]);
+      const b = x + a + d * (7 + Math.round(2 * Math.cos(j / 5)));
+      R(b - (d < 0 ? 6 : 0), y - j, 6, 1, j % 17 ? '#433a32' : '#312924');
+      R(x + a, y - j, 2, 1, d > 0 ? '#927966' : '#231e1c');
+      if (j % 13 < 3) R(x + a + d * 4, y - j, 2, 1, '#695847');
+    }
+    for (let j = 0; j < 5; j++) {
+      const b = y - 46 - j * 2; R(x - 24 + j, b, 48 - j * 2, 2, ROOM_ROCK[2 + (j >> 1)]); R(x - 18, b, 11 + j, 1, '#746555');
+    }
+  });
+  else if (what === 'badair') stand(() => {
+    for (const a of [x - 22, x + 22]) {
+      R(a - 1, y - 22, 3, 22, '#8c5b31'); R(a - 2, y - 25, 5, 7, '#463932'); R(a - 2, y - 20, 5, 1, '#bd9562');
+      const h = 4 + Math.round(2 * Math.sin(T * 7 + a));
+      R(a - 2, y - 25 - h, 5, h, '#24729c'); R(a, y - 27 - h, 2, h + 2, '#73c8dc'); R(a - 1, y - 27, 2, 2, '#efffff');
+      E.heat(a - 3, y - 33, 6, 8, .45);
+    }
+    for (let i = 0; i < 6; i++) landBlob(R, x - 34 + i * 14 + Math.round(5 * Math.sin(T + i)), y - 4 - i % 3 * 3, 19, 4, 'rgba(126,172,181,.14)');
+  });
+  else if (what === 'barrowKings') flat(() => {
+    // The three guttering torches catch the joints of the flags as the men look up at the kings.
+    TOMB_TORCHES.forEach((tx, i) => {
+      const light = tombGutter(T, i);
+      for (let j = 0; j < 4; j++) {
+        const w = Math.round((18 - j * 3) * (.55 + light * .45));
+        R(tx - w, 154 + j * 8, w * 2, 1, 'rgba(255,178,88,' + ((.24 + .31 * light) / (1 + j)).toFixed(2) + ')');
+      }
+    });
+  });
+  else if (what === 'barrowShaft') flat(() => {
+    for (let i = 0; i < 65; i++) {
+      const a = Math.round(16 * Math.cos(i / 4) + i * .35), b = Math.round(4 * Math.sin(i / 4) - i / 10);
+      R(x + a, y + b, 4, 3, '#60422a'); R(x + a, y + b, 3, 1, i % 3 ? '#cea56d' : '#9c6c42');
+    }
+    landLimb(R, x + 16, y - 2, x + 36, y + 3, 2, 1, '#c7995d');
+  });
+  else flat(() => roomSink(E, x, y, what));
+}
+
+// Only their heads are above the fur. They have the ears, eyes and noses of their kind on the sand.
+function roomNest(E, x, y, kind) {
+  const { R, T } = E, rows = BEAST_HEAD[kind].shut, pal = beastPal(kind);
+  landBlob(R, x, y - 4, 34, 8, '#462c22');
+  for (const i of [-1, 0, 1]) {
+    const a = x + i * 18, b = y - 6 - (Math.sin(T * 2 + i * 3) > .6 ? 2 : 0);
+    rows.forEach((row, j) => {
+      for (let k = 0; k < row.length; k++) {
+        const ink = BEAST_KEY[row.charCodeAt(k)];
+        if (ink) R(a + (i < 0 ? k - 6 : 6 - k), b - rows.length + j, 1, 1, pal[ink]);
+      }
+    });
+  }
+  for (let i = -30; i < 31; i += 2) { R(x + i, y - 7 + i % 3, 3, 6, '#936444'); R(x + i, y - 7 + i % 3, 2, 2, '#e1b27b'); }
+}
+
+// Food and the light to eat by. The flame is low beneath the bowl, the steam leans as it rises.
+function roomKettle(E, x, y) {
+  const { R, T } = E;
+  landCampfire(E, x, y);
+  for (const d of [-1, 1]) landLimb(R, x + d * 12, y, x - d * 3, y - 25, 2, 2, '#996540');
+  R(x, y - 23, 1, 8, '#9d8d77'); R(x - 6, y - 16, 13, 6, '#19191c'); R(x - 4, y - 12, 9, 4, '#272329');
+  R(x - 5, y - 14, 3, 4, '#744d39'); R(x - 6, y - 16, 13, 1, '#b89f7c'); R(x - 4, y - 15, 9, 1, '#d17d38');
+  for (let i = 0; i < 4; i++) {
+    const k = Math.floor(T * 8 + i * 6) % 24;
+    R(x + Math.round(3 * Math.sin(k * .4 + T)) + (k >> 2), y - 17 - k, 3 + (k >> 3), 2, 'rgba(240,224,195,' + ((24 - k) / 96).toFixed(2) + ')');
+  }
+}
+
+function roomChoice(E, V, x, y, people) {
+  const { R, T } = E, id = V.detail, beast = PLACE_BEAST[V.tier - 1][0];
+  const at = (dy, f) => people.push([y + dy, f]);
+  const folk = (dx, dy, d, o) => at(dy, () => E.P(x + dx, y + dy, d, { tunic: '#927448', hair: '#3c241b', staff: 1, ...o }));
+  const sit = (dx, o) => at(0, () => landSitter(R, x + dx, y, -1, { tunic: '#835341', hair: '#382118', staff: 1, ...o }));
+  const animal = (kind, dx, dy, o) => at(dy, () => E.animal(kind, x + dx, y + dy, -1, o));
+  const lamp = a => at(1, () => { roomOffering(R, a, y + 1, true); E.flame(a + 4, y - 7, 3); E.fire(a + 4, y - 8, 17); });
+  switch (id) {
+    case 'young': at(0, () => roomNest(E, x, y, beast)); break;
+    case 'outcast': animal(beast, 0, 0, { low: 7, seed: 7 }); break;
+    case 'dog': animal('dog', -12, 2, { low: 2 }); at(-2, () => landLier(R, x + 14, y - 2, 1, { tunic: '#86705b', shut: true })); break;
+    case 'herdboy': sit(0, { tunic: '#aca173', face: 'up', thin: true }); break;
+    case 'hunter': case 'wounded': case 'trapped':
+      at(0, () => landLier(R, x, y, 1, { staff: 1, tunic: id === 'wounded' ? '#773228' : '#8b7957', shut: Math.sin(T) > .6 }));
+      if (id === 'trapped') at(2, () => { R(x + 9, y - 11, 46, 13, '#423833'); R(x + 9, y - 11, 43, 10, '#988569'); R(x + 9, y - 11, 43, 2, '#cab998'); });
+      else at(-2, () => roomJar(R, x - 30, y - 2, -2, 1, '#99512d'));
+      break;
+    case 'kill': case 'bones': case 'legionary':
+      roomBones(E, x - 29, y - 6, 46, 10, id === 'kill' ? 4 : 13, 11);
+      if (id === 'kill') E.bare(() => landBlob(R, x, y - 4, 14, 3, '#61281c'));
+      if (id === 'legionary') E.bare(() => { R(x - 19, y - 1, 28, 2, '#7b7974'); R(x - 19, y - 1, 21, 1, '#d2ccb7'); R(x + 3, y - 3, 2, 6, '#b37837'); });
+      break;
+    case 'pit': case 'cistern': case 'water': E.bare(() => roomSink(E, x, y, id)); break;
+    case 'spoor': E.bare(() => {
+      for (let i = 0; i < 7; i++) {
+        const a = x - 44 + i * 13, b = y - (i % 2) * 6;
+        R(a, b, 4, 3, '#392c23'); for (let j = 0; j < 3; j++) R(a + 4 + j % 2, b - 2 + j * 2, 2, 1, '#241d18');
+      }
+    }); break;
+    case 'watchfire': case 'cook': case 'squatters':
+      at(0, () => roomKettle(E, x, y));
+      if (id === 'cook') folk(20, 1, -1, { long: true, hair: '#bbb2a5', item: 'ladle', face: 'down' });
+      else if (id === 'squatters') { folk(-26, 1, -1, { item: 'staff' }); sit(24, { long: true }); animal('goat', 54, -4, { graze: true }); }
+      else { folk(26, 0, -1, { item: 'sword' }); sit(-25, { turn: true }); }
+      break;
+    case 'smoke': at(0, () => { landCampfire(E, x, y); for (let i = 0; i < 12; i++) { const k = Math.floor(T * 17 + i * 5) % 60; landBlob(R, x + (k >> 2), y - 13 - k, 3 + (k >> 3), 4, 'rgba(205,199,184,.14)'); } }); break;
+    case 'hostage': at(-2, () => campWheel(R, x, y - 18, 16, false, 0)); sit(0, { face: 'down' }); break;
+    case 'sleeper': case 'holdCellar': sit(0, { shut: id === 'sleeper', face: 'down', thin: true }); if (id === 'holdCellar') lamp(x - 26); break;
+    case 'turncoat': case 'soldier': folk(0, 0, -1, { item: id === 'soldier' ? 'sword' : 'bag', cloak: '#643227', stripe: '#dbaf6e' }); break;
+    case 'horses': animal('horse', -19, 2, { graze: true }); animal('horse', 25, -4, { wag: true }); break;
+    case 'wine': case 'vintage': at(0, () => {
+      for (const d of [-1, 0, 1]) if (id === 'vintage') roomJar(R, x + d * 14, y, d * 2, 1, '#994f34'); else coveCask(R, x - 6 + d * 14, y);
+    }); break;
+    case 'pen': case 'holdPen':
+      for (let i = -2; i <= 2; i++) folk(i * 15, -4, i % 2 ? -1 : 1, { long: i % 2 !== 0, tunic: ['#68644e', '#a47854', '#684735'][Math.abs(i)] });
+      at(0, () => {
+        for (let i = -4; i <= 4; i++) { R(x + i * 11, y - 23, 3, 23, '#69462c'); R(x + i * 11, y - 23, 1, 22, '#c09250'); }
+        for (let i = 0; i < 6; i++) R(x - 44, y - 3 - i * 3, 92, 2, i % 2 ? '#966237' : '#bf8846');
+      }); break;
+    case 'tallies': folk(0, 0, -1, { item: 'scroll', face: 'down' }); break;
+    case 'ring':
+      for (const d of [-1, 1]) at(d, () => landSpar(E, x + 14 * d, y + d, -d, { tunic: d < 0 ? '#774132' : '#40524b', staff: 1 }, d < 0 ? 1 : 0));
+      break;
+    case 'diggers':
+      for (let i = -1; i <= 1; i++) folk(i * 23, Math.abs(i) * 3, i > 0 ? -1 : 1, { face: 'down', ...landSpade(Math.sin(T * 3 + i * 2) > 0) });
+      lamp(x - 37); break;
+    case 'chest': at(0, () => roomCoffer(R, x, y, false, false)); break;
+    case 'mosaic': E.bare(() => {
+      for (let i = -5; i <= 5; i++) for (let j = -2; j <= 2; j++) R(x + i * 6, y + j * 3, 5, 2, ['#a7492e', '#d1b37b', '#497570'][Math.abs(i + j) % 3]);
+    }); break;
+    case 'altar': case 'laverna': case 'idol':
+      at(0, () => { R(x - 13, y - 12, 26, 12, '#695a4a'); R(x - 15, y - 15, 30, 4, '#bda785'); roomOffering(R, x, y - 15, id !== 'idol'); });
+      if (id === 'altar') at(1, () => roomAntlers(R, x, y + 1)); else lamp(x + 24);
+      break;
+    case 'door': at(0, () => {
+      R(x - 21, y - 51, 42, 51, '#3c342b'); R(x - 17, y - 46, 34, 46, '#1f1411');
+      for (let i = -3; i <= 2; i++) R(x + i * 5, y - 44, 4, 44, '#623c25');
+      for (const b of [-39, -23, -7]) R(x - 16, y + b, 32, 3, '#92643d');
+      landBlob(R, x, y - 22, 6, 6, '#9b9892');
+      for (const d of [-1, 1]) landLimb(R, x + d * 3, y - 25, x - d * 3, y - 19, 1, 1, '#3b3a3e');
+    }); break;
+    // The keeper and the boy at the pens are in the rooms themselves. A sound turns the heads of the party.
+    case 'lamp': lamp(x); break;
+  }
+}
+
+// At the fire some sit up to eat, and those further from it stretch out. The cup goes with the hand.
+function roomMeal(R, x, y, d, look, fire, T) {
+  if (Math.abs(x - fire) > 40) return landLier(R, x, y, d, look);
+  const sip = Math.sin(T * 1.4 + x) > .74;
+  landSitter(R, x, y, d, { ...look, face: sip ? 'up' : 'down', on(P, A, arm) {
+    const a = sip ? 5 : 8, b = sip ? -20 : -10;
+    arm(a, b); P(a + 1, b - 2, 4, 4, '#955531'); P(a, b - 2, 6, 1, '#f1c176'); A(a + 2, b - 1, 1, 2, '#d9924b');
+  } });
+}
+
+function roomFighter(E, set, x, y, i, chief) {
+  const look = chief ? { tunic: set === 'tomb' ? '#3a5a7a' : '#7a2a20', item: 'sword', hair: '#1c1310' } : ROOM_MEN[set][i % ROOM_MEN[set].length];
+  const bright = set === 'tomb' ? '#e9bd53' : '#cf9a51';
+  E.P(x, y, -1, { staff: 1, skin: TOWN_SKINS[i % 4], hair: i % 2 ? '#2a1c14' : '#5a3a22', ...look,
+    cloak: chief ? '#59201a' : i % 2 ? '#373a35' : null, stripe: chief ? bright : null,
+    on(P, A) {
+      if (chief) {
+        P(-4, -36, 8, 2, bright); A(-3, -36, 5, 1, '#ffdf87'); P(-3, -38, 1, 2, bright); P(2, -38, 1, 2, bright);
+        P(-5, -28, 9, 2, '#813828'); A(-3, -28, 2, 2, '#ffd478');
+        shieldOn(P, A, set === 'tomb' ? '#255577' : '#812d23');
+      } else if (look.item === 'staff') {
+        P(5, -41, 1, 6, '#b6aba0'); P(4, -39, 3, 3, '#858486'); A(4, -39, 1, 3, '#f0e9d6');
+      } else if (i % 3) shieldOn(P, A, look.tunic);
+    } });
+}
+
+// The beasts are wider than a man. Leave a head's breadth between the two ranks of a pack.
+const ROOM_PACK_AT = [[-4, 8], [26, -12], [45, 7], [68, -11], [-16, -13]];
+
+// Each question goes away when answered. A find has already been gathered by the time the room is seen.
 function roomThings(E, V, D, people) {
   const { R, T } = E, [fx, fy] = D.stand;
-  V.foes.slice(0, 8).forEach((what, i) => { const x = fx + ROOM_FOE_AT[i][0], y = fy + ROOM_FOE_AT[i][1], lead = i === 0 && V.node === 'heart', bob = Math.sin(T * 2.2 + i * 1.9) > 0.6 ? 1 : 0;
+  const row = V.set !== 'tomb' && V.foes.length > 1 && V.foes.length <= ROOM_PACK_AT.length && V.foes.every(f => BEAST_ART[f]) ? ROOM_PACK_AT : ROOM_FOE_AT;
+  V.foes.slice(0, ROOM_FOE_AT.length).forEach((what, i) => {
+    const x = fx + row[i][0], y = fy + row[i][1], lead = i === 0 && V.node === 'heart';
     people.push([y, () => {
       if (V.key === 'room_tomb_2' && (what === 'man' || what === 'lion')) tombDoorGuard(E, x, y, i, what);
-      else if (what === 'wolf' || what === 'boar' || what === 'bear' || what === 'lion') E.animal(what, x, y, -1, { seed: i + 1, big: lead, low: what === 'wolf' && !lead && bob > 0 ? 6 : 0 });
-      else { const set = V.set, look = what === 'chief' ? { tunic: set === 'tomb' ? '#3a5a7a' : '#7a2a20', item: 'sword', hair: '#1c1310' } : ROOM_MEN[set][i % ROOM_MEN[set].length]; E.P(x, y, -1, Object.assign({ skin: TOWN_SKINS[i % 4], hair: i % 2 ? '#2a1c14' : '#5a3a22', on: what === 'chief' && ((P, A) => { P(-3, -28, 6, 2, '#c9a21e'); A(-3, -27, 6, 1, '#a07f14'); P(-5, -20, 2, 9, '#5a2018'); }) }, look)); }
-    }]); });
-  if (V.live && V.node === 'rest') people.push([D.fire[1], () => landCampfire(E, D.fire[0], D.fire[1])]);
-  if (V.node === 'find') { const [x, y] = D.find; people.push([y, () => { R(x - 9, y - 2, 20, 2, 'rgba(0,0,0,.25)'); R(x - 8, y - 9, 16, 8, '#6a4a2a'); R(x - 8, y - 9, 16, 1, '#8a6a42'); R(x - 8, y - 5, 16, 1, '#3a2a1c'); R(x - 9, y - 16, 16, 7, '#5a3e24'); R(x - 9, y - 16, 16, 1, '#8a6a42'); R(x - 7, y - 10, 12, 2, '#1c1410'); R(x - 1, y - 6, 2, 3, '#b0a890'); R(x + 10, y - 3, 5, 2, '#b98a34'); R(x + 13, y - 1, 3, 1, '#c8b890'); }]); }      // (its lid thrown back, and what was not worth carrying left beside it)
+      else if (what === 'man' || what === 'chief') roomFighter(E, V.set, x, y, i, what === 'chief');
+      else {
+        const watch = Math.sin(T * 2.2 + i * 1.9);
+        E.animal(what, x, y, -1, { seed: i + 1, big: lead, low: !lead && watch > .6 ? 4 : 0, up: lead && watch < -.83 });
+      }
+    }]);
+  });
+  if (V.live && V.node === 'rest') {
+    const [x, y] = D.fire;
+    people.push([y, () => roomKettle(E, x, y)], [y - 7, () => { saltSack(R, x - 28, y - 7); coveCask(R, x - 19, y - 7); }]);
+  }
+  if (V.node === 'find') roomFind(E, V, D, people);
+  if (V.phase === 'ask' && V.detail) {
+    if (V.node === 'hazard') roomDanger(E, V.detail, fx - 42, fy, people);
+    else roomChoice(E, V, fx - 42, fy, people);
+  }
 }
 
 // ---------- a den of beasts: the hillside it opens in, three places inside it, and where they sleep ----------
@@ -7454,12 +7826,14 @@ function tombKingWall(R, D, torches) {
   }
 }
 // The two stones nearest us stand in silhouette. The kings on the far side watch the party go past.
+const TOMB_TORCHES = [114, 303, 564];
+const tombGutter = (T, i) => Math.max(0, Math.sin(T * 3.1 + i * 2) * Math.sin(T * 1.3 + i * 5));
 roomAdd('room_tomb_4', 'tomb', { indoor: true, doors: [[120, 150, 30], [300, 150, 30], [508, 150, 66]], stand: [404, 174], fire: [250, 176], find: [300, 164] }, (E, Q) => {
-  const { R, T } = E, me = landOn()?.party?.me, torches = [114, 303, 564];
+  const { R, T } = E, me = landOn()?.party?.me, torches = TOMB_TORCHES;
   landKept(E, 'tombkings', 0, 152, R => tombKingWall(R, Q.D, torches));
   for (let i = 0; i < TOMB_KINGS.length; i++) tombKingEyes(R, tombKingX(i), me);
   torches.forEach((tx, i) => {
-    const g = Math.max(0, Math.sin(T * 3.1 + i * 2) * Math.sin(T * 1.3 + i * 5));
+    const g = tombGutter(T, i);
     E.flame(tx + 1, 90, 5 + Math.round(g * 6)); E.fire(tx + 1, 86, 30 + g * 10);
   });
   E.floor(150, '#5f574b', '#473f35', 'flags');
