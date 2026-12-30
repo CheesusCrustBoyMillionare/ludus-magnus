@@ -6686,7 +6686,7 @@ langAdd('en', {
 'intro.CINE_OPENING.text.he_had_no_son_the_letter_that': 'He had no son. The letter that found you a month later left you everything that was his: the school, and a purse of {v} denarii.',
 'intro.CINE_OPENING.alt.a_paved_road_through_dry_country': 'On a paved road through dry fields you plant your staff and lead a loaded mule. Beyond the olives an aqueduct crosses the valley.',
 'intro.CINE_OPENING.text.it_was_six_days_on_the_road_and': 'It was six days on the road, and you spent them reckoning what a school of gladiators might be worth.',
-'intro.CINE_OPENING.alt.the_wall_of_the_school_in_the': 'The wall of the school in the rain, towards evening. One leaf of the gate hangs from a single hinge, and there are holes in the roof.',
+'intro.CINE_OPENING.alt.the_wall_of_the_school_in_the': 'You lead the loaded mule up to the school in the rain. Water spills through the roof and one gate hangs by a single hinge. Two men wait there. One steps out and raises a lamp.',
 'intro.CINE_OPENING.text.this_is_what_it_was_worth_the': 'This is what it was worth. The gate would not shut, and the roof let the rain in.',
 'intro.CINE_OPENING.alt.the_yard_of_the_school_early_the': 'The yard of the school, early the next morning.',
 'intro.CINE_OPENING.text.there_are_games_once_a_season': 'There are games once a season, and the school is yours.',

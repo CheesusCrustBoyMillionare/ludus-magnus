@@ -12,9 +12,13 @@ const cineOn = () => !!cine;
 const cineU = () => !cine ? 30 : Math.max(0, performance.now() / 1000 - cine.t0);
 
 // The two men who came with the school, if they can still be told from the rest.
+function cineFounders() {
+  return G.dynasty.gen === 1 ? G.roster.filter(g => (g.story || []).some(s => s.t === $t('sim.newGame.came_to_you_with_the_ludus'))) : [];
+}
+
 function cineMen() {
   const an = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w.toLowerCase();
-  const men = G.dynasty.gen === 1 ? G.roster.filter(g => (g.story || []).some(s => s.t === 'Came to you with the ludus.')) : [];
+  const men = cineFounders();
   if (men.length < 2) return $t('intro.cineMen.two_men_were_still_there_since');
   return $t('intro.cineMen.two_men_were_still_there_since_2', { name: men[0].name, an: an(CLASSES[men[0].cls].name), name2: men[1].name, an2: an(CLASSES[men[1].cls].name) });
 }
@@ -138,8 +142,6 @@ function cineYou(E, x, y, d, o) {
   x = Math.round(x); y = Math.round(y); o = o || {};
   E.P(x, y, d, Object.assign({ tunic: '#f1ead8', hair: '#4a3320', item: 'lanista', stripe: '#7a2a8a' }, o, { cloak: o.cloak ? '#6a5238' : null }));
 }
-// The mule, loaded: the pack roped on it; and it walks while the men do (step: how far they are in their stride).
-function cineMule(E, x, y, d, step) { E.animal('mule', x, y, d, { c: '#7c624a', load: 'pack', moving: !!step, walk: step * 0.55 }); }
 // Open ground from the foot of the hills down: dry grass, lighter where the light lies along it.
 function cineGround(E, c) {
   const R = E.R;
@@ -1619,9 +1621,9 @@ function cinePack(P, A, top) {
   A(19, top, 3, 1, '#ad5a25'); A(20, top + 1, 3, 1, '#f8b33f');
 }
 
-function cineRoadMule(E, travel, x, y, d, lead) {
+function cineRoadMule(E, travel, x, y, d, lead, moving = true) {
   const mule = x - d * 61, walk = travel * Math.PI / 8;
-  E.animal('mule', mule, y + 2, d, { c: '#80513a', load: 'pack', moving: true, walk: travel * Math.PI / 6,
+  E.animal('mule', mule, y + 2, d, { c: '#80513a', load: 'pack', moving, walk: travel * Math.PI / 6,
     on: (P, A, top) => {
       cinePack(P, A, top);
       // The line runs from the halter to his other hand.
@@ -1644,13 +1646,13 @@ function cineHoofDust(E, travel, mule, y, d) {
   });
 }
 
-function cineTraveller(E, travel) {
+function cineTraveller(E, travel, arrival) {
   const walk = travel * Math.PI / 8, stride = Math.floor(travel) % 16, lift = Math.round(3 * Math.max(0, -Math.sin(walk)));
   // The ferrule stays on one stone for half a stride. Then he swings it forward clear of the road.
   const toe = 13 - Math.min(stride, 16 - stride), grip = 8 + Math.round((toe - 9) / 2), hand = -23 - lift;
-  const x = 305, y = 168, lead = [-12, -17], breeze = Math.round((E.wx.gust || 0) * 3);
-  const mule = cineRoadMule(E, travel, x, y, 1, lead);
-  cineYou(E, x, y, 1, { moving: true, walk, item: 'staff', staff: 1, cloak: true, hand: [grip - 2, hand], far: lead,
+  const x = arrival ? arrival.x : 305, y = 168, lead = [-12, -17], breeze = Math.round((E.wx.gust || 0) * 3);
+  const moving = !arrival || arrival.moving, mule = cineRoadMule(E, travel, x, y, 1, lead, moving);
+  cineYou(E, x, y, 1, { moving, walk, face: arrival && arrival.look ? 'up' : undefined, item: 'staff', staff: 1, cloak: true, hand: [grip - 2, hand], far: lead,
     on: (P, A) => {
       // The fold of the cloak blows back over his elbow.
       for (let j = 0; j < 15; j++) {
@@ -1665,7 +1667,7 @@ function cineTraveller(E, travel) {
         P(a, hand + j, 1, hand + j === -11 ? 2 : 1, j < -10 ? '#ea4321' : j === -10 || j === 21 ? '#ffc256' : j === 22 ? '#513529' : '#a26130');
       }
     } });
-  cineHoofDust(E, travel, mule, y, 1);
+  if (!arrival) cineHoofDust(E, travel, mule, y, 1);
 }
 
 // Years on the school goes up the same road. The crossed swords from the counting room go at the head.
@@ -1805,57 +1807,206 @@ PLACE_SCENES.cine_road = { wild: true, draw(E) { cineRoad(E, false); } };
 PLACE_SCENES.cine_road_back = { wild: true, draw(E) { cineRoad(E, true); } };
 
 // ---------- the gate ----------
-PLACE_SCENES.cine_gate = { wild: true, draw(E) {
-  const { R, T } = E, ctx = E.ctx(), u = cineU(), gx = 262, gw = 66, wt = 62, gy = 130;
-  cineGround(E, '#7f8250');
-  // the roofs of the school over its wall: the barracks to one side, the hall to the other, and what is missing from each
-  const roof = (x, y, w, holes) => {
-    R(x, y + 8, w, wt - y - 8, '#c9b890'); R(x, y + 8, w, 2, 'rgba(40,24,8,.25)');
-    E.tiles(x - 3, y, w + 6, 8);
-    for (const [hx, hw] of holes) { R(x + hx, y + 1, hw, 7, '#241812'); R(x + hx, y + 1, hw, 1, '#3a2a1c'); R(x + hx + 2, y + 1, 1, 7, '#6e5230'); if (hw > 9) R(x + hx + hw - 4, y + 1, 1, 7, '#6e5230'); R(x + hx - 2, y + 6, 3, 2, '#963f22'); R(x + hx + hw, y + 4, 2, 2, '#c66444'); }
-  };
-  roof(40, 34, 190, [[30, 12], [84, 8], [140, 16]]); roof(356, 28, 200, [[44, 14], [120, 9]]);
-  // the wall, the length of the street: its plaster stained by every winter, and fallen from the brick in places
-  R(0, wt, 590, gy - wt, '#cdbb96'); R(0, wt, 590, 2, '#e4d6b4'); R(0, wt - 3, 590, 3, '#b3a17c'); R(0, wt - 4, 590, 1, '#d8c9a4');
-  for (let i = 0; i < 34; i++) { const x = (i * 173 + 20) % 580, h = 14 + (i * 29) % 40; ctx.globalAlpha = 0.5; R(x, wt + 2, 2 + (i % 3), h, 'rgba(70,60,40,.22)'); } ctx.globalAlpha = 1;
-  for (const [bx, by, bw, bh] of [[70, 84, 46, 30], [176, 100, 34, 28], [384, 76, 52, 36], [498, 96, 40, 32], [22, 104, 26, 24]]) {
-    R(bx, by, bw, bh, '#a8603c'); E.brick(bx, by, bw, bh, 'rgba(60,24,10,.4)');
-    for (let q = 0; q < bw; q += 5) { R(bx + q, by - 1 - (q * 7) % 3, 3, 2, '#cdbb96'); R(bx + q + 1, by + bh - 1 + (q * 5) % 3, 3, 2, '#cdbb96'); } R(bx - 1, by + 3, 2, bh - 7, '#cdbb96'); R(bx + bw - 1, by + 5, 2, bh - 9, '#cdbb96'); R(bx, by, bw, 1, 'rgba(40,24,8,.3)');
+// Rafters show through the holes. The water which finds its way inside runs down past the shutters.
+function cineLeakingRoof(E, x, y, w, holes) {
+  const { R, T } = E, lip = y + 13;
+  R(x, lip, w, 61 - lip, '#baa581'); R(x, lip, w, 5, '#725845');
+  for (let i = 5; i < w - 20; i += 26) {
+    R(x + i, lip, 3, 60 - lip, '#806049');
+    R(x + i + 8, lip + 4, 12, 12, '#493332'); R(x + i + 7, lip + 3, 14, 2, '#634735');
+    R(x + i + 9, lip + 6, 10, 8, i === 57 || i === 135 ? '#ffb249' : '#292534');
+    for (let j = 11; j < 19; j += 3) R(x + i + j, lip + 5, 1, 10, '#563625');
   }
-  for (let q = 0; q < 6; q++) R(132 + q, 70 + q * 6, 1, 6, 'rgba(60,44,24,.5)'); for (let q = 0; q < 5; q++) R(470 - q, 66 + q * 7, 1, 7, 'rgba(60,44,24,.5)');      // cracks
-  R(0, gy - 8, 590, 8, 'rgba(60,70,40,.2)'); R(0, gy - 3, 590, 3, 'rgba(50,60,36,.22)');      // green with damp along its foot
-  // the name of the house over the gate, on a board that has slipped
-  { const bx = gx + 8, by = wt - 16; ctx.save(); ctx.translate(bx + 25, by + 6); ctx.rotate(-0.07); ctx.fillStyle = '#5e4426'; ctx.fillRect(-27, -6, 54, 12); ctx.fillStyle = '#7a5a34'; ctx.fillRect(-27, -6, 54, 1); ctx.fillStyle = '#3a2a1c'; ctx.fillRect(-27, 5, 54, 1); ctx.restore();
-    if (typeof provText === 'function') { ctx.save(); ctx.translate(bx + 25, by + 6); ctx.rotate(-0.07); provText(ctx, 'LVDVS', -Math.round(provTextW('LVDVS') / 2), -3, '#c9b48a'); ctx.restore(); } }
-  // the gateway: the yard seen through it, darker than the street
-  R(gx - 6, wt - 6, gw + 12, gy - wt + 6, '#bcaa84'); R(gx - 6, wt - 6, gw + 12, 2, '#d8c9a4'); R(gx - 6, wt - 6, 2, gy - wt + 6, '#d8c9a4'); R(gx + gw + 4, wt - 6, 2, gy - wt + 6, '#9a8a68');
-  R(gx, wt + 4, gw, gy - wt - 4, '#2c221a'); R(gx, wt + 4, gw, 3, '#1a120c');
-  R(gx, 112, gw, 18, '#4a4032'); R(gx + 6, 96, 20, 16, '#3a3026'); R(gx + 6, 94, 22, 2, '#5a3226'); R(gx + 40, 100, 3, 12, '#4a3a28'); R(gx + 34, 100, 15, 2, '#4a3a28');      // (a shed, and the post men practise against)
-  // one leaf hangs by its lower hinge; the other has been taken off and stood against the wall
-  const sag = Math.sin(T * 0.9) * 0.012 + Math.sin(T * 2.3) * 0.006;      // (it moves when the wind gets under it)
-  ctx.save(); ctx.translate(gx + 1, gy); ctx.rotate(0.1 + sag);
-  ctx.fillStyle = '#5a4026'; ctx.fillRect(0, -60, 28, 60); ctx.fillStyle = '#74552f'; for (let q = 0; q < 28; q += 7) ctx.fillRect(q, -60, 1, 60);
-  ctx.fillStyle = '#3a2a1c'; ctx.fillRect(0, -50, 28, 3); ctx.fillRect(0, -14, 28, 3); ctx.fillRect(27, -60, 1, 60); ctx.fillStyle = '#8d9094'; for (let q = 3; q < 28; q += 7) { ctx.fillRect(q, -49, 1, 1); ctx.fillRect(q, -13, 1, 1); }
-  ctx.restore();
-  ctx.save(); ctx.translate(gx + gw + 12, gy + 2); ctx.rotate(-0.16);
-  ctx.fillStyle = '#4f3a22'; ctx.fillRect(0, -58, 26, 58); ctx.fillStyle = '#6a4e2c'; for (let q = 0; q < 26; q += 7) ctx.fillRect(q, -58, 1, 58);
-  ctx.fillStyle = '#34261a'; ctx.fillRect(0, -48, 26, 3); ctx.fillRect(0, -13, 26, 3);
-  ctx.restore();
-  // the street: paved once, and the weeds through it
-  E.paving(gy, '#a89c7c', 'rgba(60,44,20,.2)');
-  for (let i = 0; i < 16; i++) { const x = (i * 149 + 31) % 580, y = gy + 4 + (i * 23) % 50; R(x, y - 3, 1, 4, '#5f7f3f'); R(x + 1, y - 2, 1, 3, '#7a9a4b'); R(x - 1, y - 1, 1, 2, '#4f6f35'); }
-  // what has come down and been left where it fell: tiles, a jar, a cart with one wheel
-  for (const [tx, ty] of [[96, 134], [104, 137], [88, 138], [420, 135], [431, 138], [200, 133]]) { R(tx, ty, 6, 2, '#b5522e'); R(tx, ty, 6, 1, '#d87650'); R(tx + 1, ty + 2, 5, 1, 'rgba(0,0,0,.2)'); }
-  E.amphora(150, 134, '#9a5c34'); R(158, 131, 6, 3, '#9a5c34'); R(158, 131, 6, 1, '#b8703c'); R(165, 133, 3, 1, '#8a5028');
-  { const x = 470, y = 140; R(x - 4, y, 58, 2, 'rgba(0,0,0,.22)'); ctx.save(); ctx.translate(x, y); ctx.rotate(0.09); ctx.fillStyle = '#6e5230'; ctx.fillRect(0, -16, 46, 8); ctx.fillStyle = '#8a6a3a'; ctx.fillRect(0, -16, 46, 1); ctx.fillStyle = '#4a3620'; ctx.fillRect(0, -9, 46, 1); ctx.fillRect(44, -22, 2, 8); ctx.fillRect(0, -22, 2, 8); ctx.fillRect(-18, -13, 18, 2); ctx.restore();
-    for (let a = 0; a < 16; a++) { const an = a / 16 * Math.PI * 2; R(x + 36 + Math.round(Math.cos(an) * 8), y - 8 + Math.round(Math.sin(an) * 8), 2, 2, '#4a3620'); } for (let a = 0; a < 4; a++) { const an = a / 4 * Math.PI; for (let q = -7; q <= 7; q += 2) R(x + 37 + Math.round(Math.cos(an) * q), y - 7 + Math.round(Math.sin(an) * q), 1, 1, '#5e4426'); } }
-  // the rain coming off the wall's coping, and through the roofs
-  ctx.fillStyle = 'rgba(214,230,246,.7)'; for (let q = 0; q < 42; q++) { const x = 6 + q * 14 + (q * 5) % 7; if (x > gx - 8 && x < gx + gw + 8) continue; const p = (T * (1.5 + (q % 3) * 0.3) + q * 0.137) % 1; ctx.fillRect(x, Math.round(wt + p * (gy - wt)), 1, 3); if (p > 0.9) ctx.fillRect(x - 1, gy, 3, 1); }
-  // you come up the street with the mule, and stop
-  const k = clamp(u / 4.5, 0, 1), e = k * k * (3 - 2 * k), yx = -20 + e * 236, moving = k < 1;
-  cineMule(E, yx - 46, 172, 1, moving ? T * 9 : 0);
-  for (let q = 0; q < 10; q++) R(Math.round(yx - 30 + q * 3), 155 + Math.round(Math.sin(q / 9 * Math.PI) * 4), 2, 1, '#5e4426');
-  cineYou(E, yx, 170, 1, { moving, walk: T * 9, item: 'staff', cloak: true });
+  R(x - 3, lip, w + 6, 3, '#4b3026');
+  E.tiles(x - 4, y, w + 8, 11);
+  R(x - 2, y - 2, w + 4, 2, '#873c27'); R(x, y - 2, w, 1, '#efa061');
+  for (const [off, wide] of holes) {
+    const a = x + off;
+    for (let j = 0; j < wide; j++) {
+      const top = y + Math.floor(wildHash(a, j >> 2, 3701) * 5);
+      R(a + j, top, 1, lip - top, '#221c26');
+      if (j % 7 === 2) { R(a + j, top, 1, lip + 3 - top, '#a17249'); R(a + j - 1, top, 1, lip + 3 - top, '#63412b'); }
+    }
+    R(a - 2, y + 7, 5, 3, '#a54424'); R(a + wide - 3, y + 5, 4, 2, '#cf7040');
+    for (let j = 0; j < 3; j++) {
+      const px = a + 3 + j * 4, dy = Math.floor((T * (2 + j * 0.4) + j * 0.29) % 1 * (55 - lip));
+      R(px, lip, 2, 57 - lip, 'rgba(30,29,45,.25)'); R(px, lip + dy, 1, 3, '#b5cdda');
+    }
+  }
+}
+
+function cineGateWall(E) {
+  const { R } = E;
+  for (const [x, h] of [[16, 59], [32, 41], [229, 56], [245, 36], [365, 49], [564, 62], [578, 46]]) E.cypress(x, 75, h);
+  cineLeakingRoof(E, 42, 29, 188, [[27, 18], [95, 12], [148, 23]]);
+  cineLeakingRoof(E, 356, 24, 196, [[37, 21], [116, 14]]);
+  // The red paint at the foot of the wall survives in strips between patches of bare brick.
+  R(0, 60, 590, 70, '#d2bd98'); R(0, 106, 590, 24, '#a44530'); R(0, 102, 590, 2, '#aa5232');
+  for (let i = 0; i < 106; i++) {
+    const x = i * 193 % 590;
+    R(x, 62, 1 + i % 5, 6 + i * 13 % 41, 'rgba(72,48,38,.14)');
+    R(x, 129 - i % 13, 3 + i % 8, 1 + i % 13, 'rgba(38,45,37,.24)');
+  }
+  for (const [x, y, w] of [[14, 93, 31], [91, 82, 53], [189, 113, 47], [389, 87, 59], [519, 115, 51]]) {
+    for (let i = 0; i < 17; i++) R(x + (i >> 2) - (i % 6 < 2 ? 1 : 0), y - i * 2, 1, 3, '#846751');
+    for (let j = 0; j < 7; j++) {
+      const left = x - Math.round(w * Math.sin(j / 2) / 2) + (j % 2) * 4 + Math.floor(wildHash(x, j, 3711) * 7);
+      const n = Math.round(w * Math.sin((j + 1) / 2.5) / 10);
+      for (let i = 0; i < n; i++) {
+        const a = left + i * 10, b = y + j * 4;
+        R(a, b, 10, 4, '#70402e'); R(a, b, 9, 3, ['#a85938', '#bc7149', '#985139'][(i + j + x) % 3]); R(a, b, 7, 1, '#d08a5a');
+      }
+    }
+  }
+  R(0, 121, 590, 9, 'rgba(31,39,44,.35)'); R(0, 126, 590, 4, '#4b4942');
+  R(0, 60, 590, 6, '#947456'); R(0, 60, 590, 3, '#513932'); E.tiles(0, 55, 590, 5);
+  for (const a of [43, 152, 440, 543]) {
+    R(a, 61, 13, 69, '#957354'); R(a, 63, 9, 62, '#ddc499'); R(a, 104, 9, 18, '#a94c31');
+    R(a - 2, 61, 16, 4, '#73533d'); R(a - 2, 61, 16, 2, '#e0cda7'); R(a - 2, 122, 15, 7, '#6c5443');
+  }
+  for (const [a, h] of [[13, 38], [30, 20], [145, 24], [165, 12], [222, 17], [402, 14], [457, 36], [472, 19], [567, 47], [583, 20]]) oldIvy(R, a, 56, h, '#5e803d');
+  E.eave(0, 242, 61); E.eave(350, 240, 61);
+}
+
+// The wind rocks the broken gate. The lower hinge still holds.
+function cineBrokenLeaf(E, x, foot, lean, loose) {
+  const { R } = E, iron = '#29252b', bright = '#b2a688';
+  E.stands(foot);
+  for (let i = 0; i < 59; i++) {
+    const a = x + Math.round(lean * i / 58), y = foot - i;
+    if (i < 54) R(a - 1, y, 32, 1, '#281d20');
+    for (let j = 0; j < 5; j++) {
+      const b = a + 6 * j;
+      if (i > 54 + (loose ? j : 4 - j)) continue;
+      if (i >= 54) R(b - 1, y, 7, 1, '#281d20');
+      R(b, y, 5, 1, ['#804020', '#97552b', '#693620'][j % 3]); R(b, y, 1, 1, '#bd7542');
+      if ((i + 5 * j) % 23 < 12) R(b + 3, y, 1, 1, '#673319');
+    }
+    if (i > 12 && i < 47) R(a + Math.round((i - 12) * 0.7), y, 5, 1, '#512e20');
+    if (i % 36 >= 10 && i % 36 < 15) {
+      R(a, y, 30, 1, i % 36 === 14 ? '#676061' : iron);
+      if (i % 36 === 12) for (let j = 2; j < 30; j += 6) R(a + j, y, 1, 1, bright);
+    }
+  }
+  const ring = x + Math.round(lean / 2) + (loose ? 6 : 23);
+  R(ring - 2, foot - 32, 5, 5, iron); R(ring - 1, foot - 31, 3, 2, '#cc8c3d');
+  for (const d of [-1, 1]) R(ring + d * 2, foot - 29, 1, 4, '#d59940');
+  R(ring - 1, foot - 26, 3, 1, '#ffcf63');
+  if (!loose) { R(257, foot - 14, 10, 5, iron); R(261, foot - 15, 2, 7, bright); }
+  E.stands();
+}
+
+function cineBrokenGate(E) {
+  const { R, T } = E;
+  // Across the empty yard, a practice post under a lean-to.
+  R(260, 60, 70, 70, '#1f1a23'); R(268, 83, 56, 29, '#534040'); R(265, 112, 62, 18, '#514439');
+  R(268, 84, 56, 4, '#372a29'); R(313, 88, 10, 14, '#bf642d'); R(317, 88, 2, 14, '#542d1a');
+  R(304, 92, 3, 22, '#2c1d1a'); R(305, 93, 1, 20, '#c68143'); R(298, 97, 15, 3, '#3d251e'); R(299, 97, 14, 1, '#a75730');
+  for (const x of [245, 328]) {
+    R(x, 56, 17, 74, '#614132');
+    for (let i = 0; i < 6; i++) {
+      const y = 64 + i * 10;
+      R(x, y, 14, 9, '#b49473'); R(x, y, 14, 1, '#ecd4a0'); R(x + 1, y + 1, 10, 7, '#cfb38c');
+    }
+    R(x - 2, 118, 21, 12, '#755542'); R(x - 2, 118, 21, 2, '#b59776');
+    R(x - 2, 60, 21, 6, '#674430'); R(x - 2, 60, 21, 3, '#f3d69a');
+  }
+  R(242, 39, 106, 21, '#553326'); R(244, 41, 102, 16, '#914029'); R(244, 57, 102, 2, '#d0924d');
+  E.tiles(237, 32, 116, 7); E.eave(237, 116, 40);
+  // One end of the name board has slipped off its nail.
+  for (let i = 0; i < 74; i++) {
+    const y = 44 - Math.floor(i / 15);
+    R(258 + i, y, 1, 17, '#362120'); R(258 + i, y, 1, 1, '#ce8e48'); R(258 + i, y + 14, 1, 1, '#97512b');
+  }
+  if (typeof provText === 'function') {
+    const name = 'LVDVS', k = 2;
+    let a = 295 - Math.floor(provTextW(name, 'small', { k }) / 2);
+    for (const c of name) {
+      provText(E.ctx(), c, a, 47 - Math.floor((a - 258) / 15), '#ffde88', 'small', { k });
+      a += provTextW(c, 'small', { k }) + 2;
+    }
+  }
+  R(261, 42, 2, 2, '#251824'); R(326, 42, 2, 2, '#eac378');
+  R(257, 81, 8, 4, '#322626'); R(261, 80, 2, 6, '#827876');
+  cineBrokenLeaf(E, 262, 130, 9 + Math.sin(T * 1.2) * 1.6 + Math.sin(T * 2.6), false);
+  cineBrokenLeaf(E, 355, 133, -12, true);
+}
+
+function cineGateStreet(E, lamp) {
+  const { R, T } = E;
+  E.paving(130, '#737d88', 'rgba(37,32,44,.22)');
+  E.bare(() => {
+    for (const [x, y, w, h] of [[20, 147, 82, 7], [107, 175, 112, 7], [242, 150, 88, 13], [316, 177, 142, 9], [446, 149, 90, 8]]) {
+      for (let j = 0; j < h; j++) {
+        const b = Math.round(w / 2 * Math.sqrt(1 - ((j + 0.5) / h * 2 - 1) ** 2)), a = x + w / 2 - b;
+        R(a, y + j, b * 2, 1, j === h - 1 ? '#adc5d5' : '#627893');
+        R(a + (j * 5) % b, y + j, b, 1, j % 2 ? '#889cb3' : '#758aa4');
+        if (lamp >= a + 12 && lamp <= a + b * 2 - 12) {
+          const k = Math.round(Math.sin(T * 5 + j * 4) * 4);
+          R(lamp + k - 8, y + j, 16, 1, j % 3 ? '#dc8544' : '#e4ad6d'); R(lamp - k - 3, y + j, 6, 1, '#ffe18a');
+        }
+      }
+      for (let j = 0; j < 5; j++) {
+        const phase = T * 1.7 + j * 0.37 + x / 27, p = phase % 1, b = 1 + Math.round(p * 5);
+        const a = x + 16 + (j * 29 + Math.floor(phase) * 19) % (w - 32);
+        for (const d of [-1, 1]) R(a + d * b, y + 2 + j % 4, 2, 1, 'rgba(210,233,250,' + (1 - p).toFixed(2) + ')');
+      }
+      E.water(x, y, w, h, { round: true, k: 0.4 });
+    }
+    for (const [x, y] of [[93, 134], [104, 137], [85, 139], [420, 135], [431, 138], [205, 133], [369, 138]]) {
+      R(x, y, 8, 2, '#623124'); R(x, y, 6, 1, '#e78241'); R(x + 1, y + 2, 7, 1, '#443e39'); R(x - 3, y + 2, 2, 1, '#aa5734');
+    }
+  });
+  E.stands(135); E.amphora(146, 135, '#a05133'); E.amphora(158, 135, '#be763a'); E.stands();
+  // A cart tipped forward on its one remaining wheel.
+  E.stands(142);
+  R(449, 141, 74, 2, 'rgba(15,16,28,.42)');
+  for (let i = 0; i < 74; i++) {
+    const x = 449 + i, y = 139 - Math.floor(i / 5);
+    R(x, y, 1, 3, '#42281f'); R(x, y, 1, 1, '#b3783f');
+    if (i < 22) continue;
+    for (let j = 1; j <= 3; j++) { R(x, y - 4 * j, 1, 3, '#834521'); R(x, y - 4 * j, 1, 1, '#c97a3b'); }
+    if (i % 24 < 2) R(x, y - 16, 1, 17, '#402726');
+  }
+  for (let j = 0; j < 8; j++) {
+    const a = j * Math.PI / 4;
+    for (let i = 0; i < 11; i++) R(505 + Math.round(Math.cos(a) * i), 130 + Math.round(Math.sin(a) * i), 2, 2, '#67381e');
+  }
+  for (let j = 0; j < 64; j++) {
+    const a = j * Math.PI / 32, x = 504 + Math.round(Math.cos(a) * 11), y = 129 + Math.round(Math.sin(a) * 11);
+    R(x, y, 3, 3, '#322228'); R(x, y, 2, 1, '#c58643');
+  }
+  R(503, 128, 6, 5, '#392624'); R(504, 129, 4, 3, '#c8a168');
+  E.stands();
+}
+
+// The two men in the next caption. One steps out with a lamp and holds it up to see who has come.
+function cineWelcome(E, u) {
+  const men = cineFounders(), man = (i, coat, stripe) => men[i] ? marketMan(men[i], coat, stripe) : { seed: 27 + i, tunic: coat, stripe };
+  const step = clamp((u - 2.8) / 1.2, 0, 1), lift = clamp((u - 4) / 0.9, 0, 1);
+  const x = 307 - Math.round(22 * step), y = 135 + Math.round(10 * step), hand = -21 - Math.round(10 * lift);
+  const lx = x - 14, ly = y + hand + 6;
+  cineGateStreet(E, lx);
+  cineBrokenGate(E);
+  E.P(329, 139, -1, Object.assign(man(1, '#72989b', '#e4be70'), { staff: 1, turn: u < 1.2, face: u > 5 && u < 5.55 ? 'down' : undefined }));
+  E.P(x, y, -1, Object.assign(man(0, '#d39b5f', '#992f20'), { staff: 1, moving: step > 0 && step < 1, walk: step * 3 * Math.PI,
+    hand: [12, hand], on: (P, A) => {
+      P(13, hand, 2, 4, '#613516'); P(10, hand + 3, 8, 7, '#6e3617'); P(9, hand + 9, 10, 2, '#542514');
+      A(10, hand + 3, 8, 1, '#ffa52e'); A(11, hand + 4, 6, 5, '#ff9c19'); A(12, hand + 4, 4, 5, '#fff395');
+      A(13, hand + 5, 2, 4, '#ffffed'); A(10, hand + 9, 8, 1, '#ffae30');
+    } }));
+  E.fire(lx, ly, 40); E.heat(lx, ly, 6, 13, 0.12);
+  sceneGlow(E.ctx(), lx, ly, 37, '255,128,29', 0.65 + 0.04 * Math.sin(E.T * 9));
+  sceneGlow(E.ctx(), lx, ly, 11, '255,173,51', 0.82);
+}
+
+PLACE_SCENES.cine_gate = { wild: true, draw(E) {
+  const u = cineU();
+  cineGateWall(E);
+  cineWelcome(E, u);
+  // Slow down over the last second and come to rest on a planted foot.
+  const travel = u < 4.5 ? 32 * u : 160 - 16 * Math.max(0, 5.5 - u) ** 2;
+  cineTraveller(E, travel, { x: 82 + Math.round(travel), moving: u < 5.5, look: u > 5.6 && u < 7.2 });
 } };
 
 // ---------- the gate, years on ----------
