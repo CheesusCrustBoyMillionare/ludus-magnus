@@ -6710,7 +6710,7 @@ langAdd('en', {
 'intro.CINE_SUMMONS.alt.the_great_arena_four_storeys_of': 'The Great Arena: four storeys of white stone hung with purple, and the town at its gates.',
 'intro.CINE_SUMMONS.text.the_great_arena_holds_fifty': 'The Great Arena holds fifty thousand, and the Emperor sits among them.',
 'intro.CINE_SUMMONS.text.his_games_are_fought_on_a_games': 'His games are fought on a games week, three of yours against three of his. Rome is slow to send twice for a school it has seen lose: go up when the school is ready, and not before.',
-'intro.cineFallList.alt.the_back_wall_of_the_school_by': 'The back wall of the school by night. A small door stands open on a lit kitchen; a man with a bundle is crossing to a cart under the cypresses, and somebody holds a lantern for him.',
+'intro.cineFallList.alt.the_back_wall_of_the_school_by': 'At night you raise a lantern by the kitchen door. A man with a bundle crosses the lane, climbs onto a cart and takes the reins. The mule draws him away past the cypresses.',
 'intro.cineFallList.text.v_one_man_went_out_by_the': '{v}, one man went out by the kitchen gate: {man}, with nothing on him but what he knew.',
 'intro.cineFallList.text.before_the_gate_was_chained': 'Before the gate was chained',
 'intro.cineFallList.text.the_night_before_they_came': 'The night before they came',
