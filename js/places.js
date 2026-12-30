@@ -61,7 +61,7 @@ function placeSnowCaps(layer, key, T) {
 // Where the ground of a place lies, for the rain (sceneRain, yard.js). Where it strikes is painted with the wet of
 // the ground (part 2), under whoever stands there; the streaks of the same rain last, over everything (part 1).
 const PLACE_RAIN = part => ({ gy: 130, bottom: 189, part });
-function drawPlace(cv, T, tab) {
+function drawPlace(cv, T, tab, plain) {
   const S = cv.width / 590, main = cv.getContext('2d'), scene = PLACE_SCENES[tab];
   if (!placeLayer || placeLayer.width !== cv.width) {
     placeLayer = document.createElement('canvas'); placeMask = document.createElement('canvas');
@@ -180,6 +180,8 @@ function drawPlace(cv, T, tab) {
       if (thing && !quiet && footNow >= 0) { if (Y < thing.top) thing.top = Y;
         if (Y + h >= thing.y - 3 && Y <= thing.y + 3) { if (X < thing.x0) thing.x0 = X; if (X + w > thing.x1) thing.x1 = X + w; } } }      // (and it comes down to the foot of the thing: the thing is as wide as this on the ground)
   };
+  // A picture behind a question or in the opening has no labels or prices.
+  const signs = !plain && !(typeof cineOn === 'function' && cineOn());
   const sky = yardSky(T), wx = yardWeather(T), late = [], lamps = [], fires = [], shafts = [], glows = [], eaves = [];
   sceneCold = !scene.indoor && sceneSeason() === 3;      // (winter, and out of doors: whoever is in the picture breathes a cloud: see sceneBreath, in yard.js)
   const snowK = scene.indoor ? 0 : Math.min(1, (wx.white || 0) * 1.5);      // snow lying out of doors: on the ground (see paving, below), on the hills, and on the top of whatever stands there (placeSnowCaps)
@@ -318,8 +320,8 @@ function drawPlace(cv, T, tab) {
     walker: (i, y, speed, o) => { const ph = (((i * 137 + T * speed) % 660) + 660) % 660, dark = yardSky(T - (speed > 0 ? ph : 660 - ph) / (Math.abs(speed) || 1)).night > 0.6; if (dark && i > 0) return; const x = ph - 35, lap = Math.floor((i * 137 + T * speed) / 660), k = Math.abs(i * 5 + lap * 3) % 8, carry = (o && o.item) || dark ? {} : k === 1 ? { item: 'basket' } : k === 3 ? { item: 'jar' } : k === 5 ? { item: 'sack' } : {}; walkers.push([Math.round(x), walkY(x, y), speed > 0 ? 1 : -1, Object.assign({ tunic: '#8a4a3a', moving: true, walk: T * 9 + i }, o, carry)]); },      // some of them are carrying something home, and not the same thing each time they come by. After dark all but one have gone in, as on the map of the town, and he carries nothing: it is the hour at which each came into the street that says so, and whoever was on his way when night fell goes on to the end of it
     passer: (x, y, d, o) => { walkers.push([Math.round(x), Math.round(y), d, Object.assign({ tunic: '#8a4a3a' }, o)]); },      // one who crosses the place by a way of his own: painted with the walkers, once everything that stands in it is, so that he cuts nothing he passes before out of what is known of it
     visit: (x, y, o, goods) => { visit = () => townVisit(E, walkY, x, y, o, goods); },
-    sign: (x, y, text, gold) => { if (!(typeof cineOn === 'function' && cineOn())) late.push(() => sceneSign(ctx, x, y, text, gold)); },      // (shown in a run of pictures, intro.js, a place has nothing written over it)
-    price: (x, y, amount) => { if (!(typeof cineOn === 'function' && cineOn())) late.push(() => townPrice(E, x, y, amount)); },
+    sign: (x, y, text, gold) => { if (signs) late.push(() => sceneSign(ctx, x, y, text, gold)); },
+    price: (x, y, amount) => { if (signs) late.push(() => townPrice(E, x, y, amount)); },
     lamp: (x, y, foot) => lamps.push([x, y, foot === undefined ? y : foot]),      // (foot: how far down the picture the thing that carries it stands, if that is lower than the flame: a lamp on a post)
     glow: (x, y, r) => glows.push([x, y, r]),            // a lit window or doorway out of doors: the dark of the hour is laid over the whole place, and takes the light out of it; this is its glow, put back over the dark
     fire: (x, y, r) => fires.push([x, y, r]),            // a hearth: it lights the room about it, and flickers

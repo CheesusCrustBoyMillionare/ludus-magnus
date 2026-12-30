@@ -1254,6 +1254,289 @@ function drawPortrait(canvas, g, team, col, colD) {
   if (win) drawBust(ctx, g, col || TEAM_COL[team || 0], colD, win); else drawBust(ctx, g, col || TEAM_COL[team || 0], colD);
 }
 
+// Each thing on the table is drawn from the middle of its foot. A pot and a cup
+// take the same light on the left rim and a little of the table on the right.
+function eventPiece(ctx, kind, offer) {
+  const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+  const ink = '#23141a', dark = '#58291c', red = '#ac2826', gold = '#e7a03a', light = '#fff1ac';
+  const brass = ['#75331e', '#b76221', gold, light], clay = ['#67221c', '#a93d1d', '#d96c32', '#ffa963'];
+  const blue = ['#16293c', '#24516a', '#528a9a', '#bce3d4'], pale = ['#804f34', '#c68d4a', '#edc77d', '#fff1c2'];
+  const band = (y, r, h, p) => {
+    const a = Math.ceil(r / 3);
+    R(-r, y, 2 * r, h, ink); R(1 - r, y, 2 * r - 2, h, p[0]); R(2 - r, y, 2 * r - a - 2, h, p[1]);
+    R(2 - r, y, r, h, p[2]); R(2 - r + Math.floor(r / 4), y, Math.max(1, a - 1), h, p[3]);
+  };
+  const flame = (x, y) => {
+    const glow = ctx.createRadialGradient(x, y - 6, 1, x, y - 6, 19);
+    glow.addColorStop(0, 'rgba(255,184,44,.62)'); glow.addColorStop(1, 'rgba(255,103,12,0)');
+    R(x - 19, y - 25, 38, 38, glow);
+    for (let i = 0; i < 13; i++) {
+      const u = x + (i > 7 ? 1 - Math.floor((i - 7) / 2) : 0), w = i < 2 ? 2 : i < 6 ? 3 : Math.floor((13 - i) / 3);
+      R(u - w, y - i, w * 2 + 1, 1, i < 9 ? '#fb6120' : '#ffc140');
+      if (w) R(u - w + 1, y - i, 2 * w - 1, 1, '#ffcf3c');
+      if (i < 6) R(u - 1, y - i, i < 4 ? 3 : 2, 1, '#fff8c2');
+    }
+  };
+  const stone = ['#382937', '#675462', '#a89187', '#f5dabc'];
+  switch (kind) {
+    case 'rudis':
+      band(-11, 3, 11, clay); band(-3, 4, 3, brass); band(-13, 8, 3, brass);
+      for (let y = -33; y < -13; y++) band(y, Math.min(4, y + 35), 1, pale);
+      R(-3, -25, 6, 2, red); R(3, -25, 7, 2, red); R(8, -24, 3, 12, red); R(9, -22, 1, 7, '#e65727'); break;
+    case 'gear': case 'helm': case 'blade': {
+      const [slot, rank, cls] = kind === 'gear' && offer ? offer.split(':') : [kind === 'helm' ? 'head' : 'weapon', 3, 'murmillo'];
+      R(-13, -3, 26, 4, dark); R(-12, -3, 24, 1, gold);
+      if (slot !== 'head') {
+        for (const x of [-7, 7]) { R(x, -19, 3, 16, dark); R(x, -18, 1, 15, '#ad6a33'); }
+        R(-9, -17, 20, 3, dark); R(-9, -17, 20, 1, gold);
+      }
+      ctx.save(); ctx.translate(-16, -31); drawItemArt(ctx, slot, +rank, cls); ctx.restore();
+      break;
+    }
+    case 'coin':
+      for (const [x, y, n] of [[-8, -2, 5], [3, -2, 8], [10, 0, 2], [-3, 0, 3]]) {
+        ctx.save(); ctx.translate(x, y);
+        for (let i = 1; i <= n; i++) { band(-i * 3, 6, 2, brass); R(-5, 2 - i * 3, 10, 1, dark); }
+        R(-5, -n * 3 - 1, 10, 1, light); R(-3, -n * 3, 6, 1, '#c77c24'); ctx.restore();
+      }
+      break;
+    case 'wine': case 'jug': {
+      const p = kind === 'wine' ? clay : blue;
+      for (const d of [-1, 1]) {
+        R(d * 9 - 4, -29, 9, 3, ink); R(d * 12 - 2, -28, 4, 13, ink);
+        R(d * 9 - 3, -28, 7, 1, p[2]); R(d * 12 - 1, -27, 2, 11, p[1]); R(d * 12 - 1, -27, 1, 6, p[3]);
+      }
+      band(-31, 6, 10, p); band(-32, 8, 3, brass);
+      for (const [y, r, h] of [[-23, 8, 2], [-21, 10, 2], [-19, 12, 8], [-11, 11, 3], [-8, 9, 3], [-5, 7, 4]]) band(y, r, h, p);
+      for (const y of [-19, -12]) band(y, 12, 1, brass);
+      R(-11, -18, 22, 6, '#302027');
+      for (let x = -8; x <= 8; x += 4) { R(x, -17, 1, 4, gold); R(x - 1, -16, 3, 2, x < 2 ? light : gold); }
+      band(-2, 9, 2, brass); break;
+    }
+    case 'cup':
+      for (const x of [-16, 9]) {
+        R(x, -22, 7, 12, ink); R(x + 1, -21, 5, 10, gold); R(x + 2, -19, 3, 6, dark); R(x + 1, -21, 5, 1, light);
+      }
+      for (const [y, r, h] of [[-24, 13, 4], [-20, 12, 5], [-15, 10, 3], [-12, 8, 2], [-10, 4, 7], [-8, 5, 3], [-4, 6, 2], [-3, 9, 3]]) band(y, r, h, brass);
+      R(-11, -24, 22, 1, light); R(-10, -23, 20, 2, '#621226'); R(-8, -23, 8, 1, '#d74746');
+      for (const x of [-7, 0, 7]) { R(x - 2, -19, 5, 4, dark); R(x - 1, -18, 3, 2, red); R(x - 1, -18, 1, 1, '#ffd587'); }
+      break;
+    case 'venom': case 'herb': {
+      const poison = kind === 'venom';
+      const p = poison ? ['#112728', '#184432', '#448437', '#bfe755'] : blue;
+      band(-23, 5, 11, p); band(-24, 7, 3, brass); band(-17, 8, 2, p); band(-15, 10, 13, p); band(-2, 8, 2, p);
+      R(-9, -12, 18, 7, '#cda669'); R(-8, -12, 11, 7, '#f7dd9a');
+      if (poison) {
+        band(-28, 5, 5, clay); R(-3, -11, 6, 4, ink); R(-2, -7, 4, 1, ink);
+        for (const x of [-2, 1]) R(x, -10, 1, 2, light);
+      } else for (const d of [-1, 1]) for (let i = 0; i < 10; i++) {
+        R(d * i, -24 - i, 2, 2, '#394522');
+        if (i % 3 === 1) { R(d * i - 1, -26 - i, 3, 4, '#728637'); R(d * i - 1, -26 - i, 2, 2, '#b4bf56'); }
+      }
+      break;
+    }
+    case 'lamp':
+      band(-4, 8, 4, brass); band(-9, 11, 6, clay); band(-11, 8, 2, brass);
+      R(-16, -11, 9, 6, dark); R(-15, -10, 8, 3, gold); R(-15, -13, 4, 4, ink);
+      R(9, -16, 6, 10, dark); R(10, -15, 4, 8, gold); R(11, -13, 2, 4, dark);
+      flame(-14, -13); break;
+    case 'torch':
+      band(-17, 4, 17, clay); band(-22, 7, 8, stone); band(-24, 8, 3, brass); band(-17, 7, 2, brass);
+      flame(-3, -21); flame(3, -22); flame(0, -24); break;
+    case 'scroll':
+      R(-12, -29, 24, 28, dark); R(-11, -28, 22, 26, pale[1]); R(-10, -27, 19, 24, pale[3]); R(-10, -26, 19, 3, pale[2]);
+      for (const y of [-29, -5]) {
+        R(-16, y, 32, 5, ink); R(-15, y + 1, 30, 3, pale[1]); R(-14, y + 1, 27, 1, light);
+        R(-14, y + 2, 2, 2, dark); R(11, y + 1, 2, 3, gold);
+      }
+      for (let i = 0; i < 6; i++) R(-8, -21 + i * 2, 15 - i * 7 % 5, 1, '#945535');
+      R(-11, -12, 22, 2, red); R(2, -13, 2, 12, red); R(6, -13, 2, 10, red);
+      R(0, -15, 10, 8, dark); R(1, -16, 8, 10, dark); R(1, -14, 8, 6, red); R(2, -15, 6, 7, '#d83323');
+      R(3, -13, 4, 4, '#8e1818'); R(3, -14, 3, 1, '#ff9464'); break;
+    case 'quill':
+      for (let i = 0; i < 23; i++) {
+        const x = Math.floor(i * 0.66) - 4, y = -10 - i, w = Math.min(i + 1, 5, 23 - i);
+        R(x - w, y, 2 * w + 2, 1, dark); R(x - w + 1, y, w, 1, pale[3]); R(x + 1, y, w, 1, i % 4 ? pale[2] : pale[1]); R(x, y, 1, 1, '#9f693d');
+      }
+      band(-10, 9, 10, blue); band(-12, 6, 3, brass); band(-3, 9, 1, brass); break;
+    case 'hammer':
+      band(-26, 4, 26, clay); band(-6, 4, 4, brass);
+      for (let y = -28; y <= -19; y++) {
+        const x = Math.round((y + 28) * 0.9);
+        R(x - 15, y, 29 - x, 1, ink); R(x - 13, y, 26 - x, 1, y < -25 ? stone[2] : stone[1]);
+      }
+      R(-3, -27, 5, 6, stone[0]); R(-2, -27, 3, 5, dark); R(9, -30, 7, 13, ink); R(10, -29, 5, 11, stone[2]); R(11, -29, 1, 9, light); break;
+    case 'dice':
+      for (const [x, y, n] of [[-14, -15, 5], [0, -12, 3]]) {
+        R(x - 1, y - 2, 15, 14, ink); R(x, y - 1, 13, 12, pale[1]); R(x, y, 11, 11, pale[3]);
+        for (const i of [1, 5, 9]) { R(x + i - 1, y + i - 1, 2, 2, ink); if (n === 5) R(x + 9 - i, y + i - 1, 2, 2, ink); }
+      }
+      break;
+    case 'chest':
+      R(-16, -20, 32, 20, ink); R(-14, -22, 28, 3, ink); R(-15, -19, 30, 18, dark);
+      for (let i = -19; i < -1; i += 3) R(-14, i, 28, 2, i < -12 ? '#bc5e27' : '#893619');
+      R(-15, -13, 30, 2, ink);
+      for (const x of [-12, 9]) { R(x, -20, 3, 19, gold); R(x, -20, 1, 19, pale[3]); for (const y of [-18, -10, -4]) R(x + 1, y, 1, 1, dark); }
+      R(-4, -15, 8, 9, ink); R(-3, -14, 6, 7, gold); R(-1, -12, 2, 4, dark); break;
+    case 'grain':
+      band(-24, 7, 4, pale); band(-21, 6, 3, clay);
+      for (let i = 0; i < 18; i++) band(-18 + i, Math.min(12, 7 + i, 27 - i), 1, pale);
+      for (let i = 0; i < 13; i++) {
+        R(0, -3 - i, 1, 1, dark);
+        if (i % 3 === 1) { R(-2, -4 - i, 2, 2, dark); R(1, -5 - i, 2, 2, dark); }
+      }
+      for (let i = 0; i < 13; i++) R(-13 + i * 9 % 28, -2 + i % 4, 2, 1, i % 3 ? gold : light);
+      break;
+    case 'bread':
+      for (const [y, r, h] of [[-13, 7, 2], [-11, 12, 3], [-8, 15, 6], [-2, 13, 2]]) band(y, r, h, clay);
+      for (let x = -8; x <= 8; x += 4) {
+        for (let i = 0; i < 6; i++) { R(x + i - 3, -11 + i, 3, 1, dark); R(x + i - 3, -11 + i, 1, 1, pale[3]); }
+      }
+      R(-14, -5, 28, 1, gold); break;
+    case 'fish':
+      for (let i = 0; i < 28; i++) {
+        const x = i - 14, r = i < 21 ? Math.min(6, 2 + i, 22 - i) : i - 19;
+        R(x, -8 - r, 1, 2 * r, ink); R(x, -7 - r, 1, 2 * r - 2, blue[1]);
+        R(x, -8, 1, r - 1, blue[3]); if (i % 3 === 1) R(x, -10, 1, 2, blue[2]);
+      }
+      R(-11, -11, 3, 3, ink); R(-11, -11, 1, 1, light); break;
+    case 'bone':
+      for (let i = 0; i < 20; i++) {
+        const y = -6 - Math.floor(i * 0.6);
+        R(i - 10, y, 1, 6, dark); R(i - 10, y + 1, 1, 3, pale[3]);
+      }
+      for (const [x, y] of [[-14, -9], [-11, -6], [5, -21], [9, -17]]) {
+        R(x, y, 7, 7, dark); R(x + 1, y + 1, 5, 5, pale[2]); R(x + 1, y + 1, 4, 3, pale[3]);
+      }
+      break;
+    case 'chain':
+      for (let i = 0; i < 5; i++) {
+        const x = i * 5 - 15, y = -9 - Math.abs(2 - i) * 3;
+        R(x, y, 10, 8, ink); R(x + 1, y + 1, 8, 6, stone[2]); R(x + 2, y + 2, 6, 4, stone[0]);
+        R(x + 2, y + 1, 5, 1, stone[3]); if (i) R(x - 3, y + 3, 6, 2, stone[1]);
+      }
+      band(-15, 7, 14, brass); R(-2, -12, 4, 4, ink); R(-1, -8, 2, 3, ink); break;
+    case 'crown':
+      for (const d of [-1, 1]) for (let i = 0; i < 11; i++) {
+        const x = d * Math.round(11 * Math.sin(i * 0.24)), y = -4 - Math.round(11 * (1 - Math.cos(i * 0.24)));
+        R(x - 1, y - 2, 3, 5, '#3c371a');
+        for (const k of [-1, 1]) {
+          R(x + 3 * k - 2, y - 4, 5, 5, '#373319'); R(x + 3 * k - 2, y - 4, 4, 3, k === d ? '#889533' : '#657224');
+          R(x + 3 * k - 2, y - 4, 3, 1, k === d ? '#eecc58' : '#aeb349');
+        }
+      }
+      R(-5, -6, 10, 5, red); R(-2, -7, 4, 6, gold); break;
+    case 'rain':
+      // A bronze bucket catching the leak.
+      for (let i = 0; i < 17; i++) band(-17 + i, 12 - Math.floor(i / 6), 1, clay);
+      for (const y of [-17, -5]) band(y, y === -17 ? 13 : 11, 2, brass);
+      R(-11, -18, 22, 2, blue[2]); R(-9, -18, 7, 1, blue[3]);
+      for (const [x, y] of [[-7, -30], [2, -25], [8, -33]]) {
+        R(x, y, 2, 5, blue[1]); R(x - 1, y + 3, 4, 3, blue[2]); R(x, y + 2, 1, 3, '#e1ffff');
+      }
+      break;
+  }
+}
+
+// The cloth hangs over the near edge. The object behind stands a little higher.
+function eventTable(ctx, pair, offer) {
+  const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+  const [front, back] = pair.split('.');
+  for (let i = 0; i < 8; i++) {
+    R(-31 - i, -14 + i, 62 + 2 * i, 1, '#311820');
+    if (i) R(-30 - i, -14 + i, 60 + 2 * i, 1, i % 3 ? '#ad602d' : '#8d4421');
+  }
+  R(-38, -6, 76, 6, '#2b1618'); R(-37, -6, 74, 1, '#efae57'); R(-36, -5, 72, 2, '#74301d');
+  R(-24, -13, 48, 13, '#621222'); R(-23, -13, 46, 7, '#b43022'); R(-22, -6, 44, 1, '#ef6731');
+  for (const x of [-22, 20]) R(x, -13, 2, 13, '#f8ae45');
+  for (let i = -18; i < 20; i += 6) { R(i, -4, 4, 1, '#db8632'); R(i + 1, -3, 2, 2, '#ffcf64'); }
+  for (const [x, y, k] of [[-14, -11, back], [10, -8, front]]) {
+    R(x - 11, y - 1, 26, 2, 'rgba(38,12,14,.6)'); R(x - 9, y + 1, 20, 1, 'rgba(38,12,14,.3)');
+    ctx.save(); ctx.translate(x, y);
+    eventPiece(ctx, k, offer); ctx.restore();
+  }
+}
+
+// The hour and weather of the telling belong to the illustration alone.
+// A garland is caught up at the ends. Its leaves hang from the cord in pairs.
+function eventAir(ctx, id) {
+  const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+  const tint = (a, b) => {
+    const grad = ctx.createLinearGradient(0, 0, 0, 190);
+    grad.addColorStop(0, a); grad.addColorStop(1, b); R(0, 0, 590, 190, grad);
+  };
+  switch (id) {
+    case 'rain': case 'roof': case 'washout': case 'wStorm': case 'wFlood': case 'wHarvest':
+      tint('rgba(28,36,64,.71)', 'rgba(60,93,125,.18)');
+      for (let i = 0; i < 98; i++) {
+        const x = i * 157 % 590, y = i * i * 31 % 173;
+        for (let j = 0; j < 4; j++) R(x - j, y + j * 3, 1, 3, i % 3 ? 'rgba(196,221,252,.38)' : 'rgba(230,241,255,.7)');
+        if (i % 3 === 1) R(x, 152 + y % 36, 5, 1, '#adc9de');
+      }
+      break;
+    case 'nightmare': case 'sleepless': case 'spy': case 'wLights': case 'wGraveThieves':
+      tint('rgba(18,16,53,.79)', 'rgba(27,22,53,.35)'); break;
+    case 'arson': case 'sagaPyre': case 'wBurntFarm': case 'wFireside':
+      tint('rgba(38,17,32,.75)', 'rgba(191,53,9,.35)');
+      for (let i = 0; i < 46; i++) {
+        const x = i * 37 % 590, y = 39 + i * i * 13 % 151;
+        R(x - 1, y, 4, 4, 'rgba(255,93,9,.38)'); R(x, y + 1, 2, i % 3 + 1, i % 2 ? '#ffb238' : '#ff7331');
+      }
+      break;
+    case 'heat': case 'hotDay': case 'wDryWell':
+      tint('rgba(255,194,76,.47)', 'rgba(255,149,32,.08)'); break;
+    case 'feast': case 'dinner': case 'sagaFeast': case 'foundersDay': case 'rites': case 'wFlora': case 'wWedding': case 'wSaturnalia':
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 99; j++) {
+        const x = i * 197 + j * 2, y = Math.round(22 * Math.sin(j * Math.PI / 98));
+        R(x, y, 3, 4, '#452810'); R(x, y, 3, 1, '#f4c755');
+        if (j % 3 === 0) {
+          R(x - 2, y + 2, 4, 6, '#2c3117'); R(x - 2, y + 2, 3, 4, '#779336'); R(x - 1, y + 2, 2, 2, '#bfd558');
+          R(x + 2, y + 3, 3, 3, '#4c6321');
+        }
+        if (j % 14 === 7) {
+          R(x - 3, y + 3, 7, 5, '#661a13'); R(x - 2, y + 2, 5, 7, '#c22e21'); R(x - 1, y + 3, 3, 3, '#ffe892');
+        }
+      }
+      break;
+  }
+}
+
+// The picture of a question is on the glass, like the likenesses over a fight.
+// The ground behind has already had its light, heat and water. Keep the figures
+// and the table at the foot even when a narrow window crops the sky.
+function eventIllustration(cv, pair, faces) {
+  const ctx = cv.getContext('2d'), w = cv.width, h = cv.height, u = w / 320;
+  const shown = cv.clientWidth && cv.clientHeight ? Math.min(h, w * cv.clientHeight / cv.clientWidth) : h;
+  const d = Math.max(1, Math.floor(shown / 60)), two = faces.length > 1, B = { col: TEAM_COL.slice(), colD: [] };
+  ctx.save();
+  try {
+    ctx.setTransform(w / 590, 0, 0, w / 590, 0, 0);
+    eventAir(ctx, cv.dataset.matter);
+    ctx.setTransform(u, 0, 0, u, 0, 0); ctx.imageSmoothingEnabled = false;
+    const dusk = ctx.createLinearGradient(0, h / u, 0, (h - shown * 0.65) / u);
+    dusk.addColorStop(0, 'rgba(30,10,15,.72)'); dusk.addColorStop(1, 'rgba(38,17,13,0)');
+    ctx.fillStyle = dusk; ctx.fillRect(0, 0, 320, h / u);
+    let solo = false;
+    for (let i = 0; i < Math.min(2, faces.length); i++) {
+      const f = faces[i], team = f.speaks ? 1 : 0, g = f.speaks ? f.speaks[0] : f;
+      if (f.speaks) { B.col[1] = f.speaks[1] || TEAM_COL[1]; B.colD[1] = f.speaks[2]; }
+      const bust = closeUp(B, { g, team }, true);
+      if (!bust) continue;
+      const x = (i ? w - 52 * d : 4 * d) / u, y = (h - 56 * d) / u;
+      layBust(ctx, bust, x + d / u, y, d / u, { as: 'dark', a: 0.65 });
+      layBust(ctx, bust, x - d / u, y - d / u, d / u, { as: 'lit', a: 0.42 });
+      layBust(ctx, bust, x, y, d / u);
+      solo = faces.length === 1;
+    }
+    if (pair) {
+      const s = Math.max(1, Math.round(shown / 71));
+      ctx.setTransform(s, 0, 0, s, two ? Math.round(w / 2) : w - 42 * s, h);
+      eventTable(ctx, pair, cv.dataset.offer);
+    }
+    return solo;
+  } finally { ctx.restore(); }
+}
+
 // ---------- those who are not fighters ----------
 // The lanista of another school, the three powers of the town and whoever holds a post of the household, or asks for
 // one, are painted by the hand that paints the fighters (drawBust), on the same 48 dots by 56 and in the same light.

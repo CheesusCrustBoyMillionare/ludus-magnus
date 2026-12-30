@@ -2971,7 +2971,7 @@ function yardSweep(T) {
     } };
 }
 
-function drawYard(cv, T) {
+function drawYard(cv, T, plain) {
   YARD.S = cv.width / 590;                    // whatever whole number of canvas pixels to the unit the screen calls for (see fitScenes in main.js)
   const main = cv.getContext('2d'), GY = YARD.GY, F = G.fac, t = tier();
   sceneBodies = [];
@@ -2982,7 +2982,7 @@ function drawYard(cv, T) {
   // names and signs are drawn last, after the light of the hour has been laid over the scene
   const late = [];
   // (Every word in the picture is in the letters the map of the province is written in: see LETTER, in province.js.)
-  const menu = typeof titleOn === 'function' && titleOn(), bare = menu || (typeof cineOn === 'function' && cineOn());      // shown in the opening (intro.js) or behind the main menu (main.js): the picture alone, with no names or signs written over it
+  const menu = typeof titleOn === 'function' && titleOn(), bare = plain || menu || (typeof cineOn === 'function' && cineOn());      // shown in the opening (intro.js) or behind the main menu (main.js): the picture alone, with no names or signs written over it
   const showLabels = typeof ui !== 'undefined' && ui.yardLabels;
   const label = (x, y, text) => !bare && late.push(() => {
     // a name over a man's head stands on bare sand or a wall: a dark edge all round it, so it reads on either

@@ -1145,6 +1145,7 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 .ev .evwho > div { border-bottom: 1px solid #9b683778; padding-bottom: 8px; gap: 11px; }
 .ev .evwho > div > div { flex: 1; min-width: 0; }
 .ev .evwho canvas { width: 48px; height: 56px; border: 0; box-shadow: 0 0 0 1px #583617,0 0 0 2px #eac883,0 0 0 3px #976129; }
+.evart[data-solo] + .evwho canvas { display: none; }
 .ev .evwho b { font-size: 16px; }
 #modalBox .evwho small { font: 14px/1.35 Georgia,serif; color: #54381a; }
 .evbars .evvalue { display: none; }
@@ -1188,7 +1189,7 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
   .ev { grid-template-columns: minmax(0,1fr); }
   .ev header { padding: 9px 12px; }
   #modalBox .ev h2 { font-size: 18px; }
-  .ev .evart { max-height: 122px; }
+  .ev .evart { max-height: 122px; object-position: center bottom; }
   .ev .evwho, .ev .evtext { margin: 11px 12px 0; }
   .evpanel { border-left: 0; border-top: 2px solid #ac783c; padding: 12px; }
 }
