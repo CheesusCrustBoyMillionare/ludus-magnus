@@ -129,57 +129,80 @@ function roomOut() {
 // ---------- the chart ----------
 // What stands at a node, drawn small: for the chart, and for the key under it.
 const ROOM_GLYPH = {
-  mouth: '<path class="ln" d="M-5 5V-1a5 5 0 0 1 10 0V5"/>',
-  fight: '<path class="ln" d="M-5-5 5 5M5-5-5 5"/>',
-  find: '<path d="M0-6 5 0 0 6-5 0Z"/>',
-  choice: '<path d="M-5-5H5V2H0L-3 5V2H-5Z"/>',
-  hazard: '<path class="ln" d="M0-6 6 5H-6Z"/><path class="ln" d="M0-2V2"/>',
-  rest: '<path d="M0-6C4-2 5 1 3 4 1 6-1 6-3 4-5 1-3-1 0-6Z"/>',
-  quiet: '<circle r="2" class="dot"/>',
-  heart: '<path d="M-5-1a5 5 0 0 1 10 0v2l-2 1v3h-6v-3l-2-1Z"/><circle cx="-2" cy="-1" r="1.2" class="eye"/><circle cx="2" cy="-1" r="1.2" class="eye"/>',
-  unknown: '<text y="4">?</text>',
+  mouth: '<path fill="#e3ae65" d="M-8 7V-2L-6-6-3-8H3L6-6 8-2V7H4V-1A4 4 0 0 0-4-1V7Z"/><path fill="#fff1bd" d="M-3-8H3L2-3H-2ZM-8-1H-3V1H-8ZM3-1H8V1H3ZM-8 5H-3V7H-8ZM3 5H8V7H3Z"/>',
+  fight: '<path fill="#e8e7d6" d="M-8-8-4-7 6 4 4 6-7-4ZM8-8 4-7-6 4-4 6 7-4Z"/><path stroke="#f59166" stroke-width="2" d="M-7 7-4 4M7 7 4 4"/><path stroke="#ffca61" stroke-width="2" d="M-7 1-1 7M1 7 7 1"/>',
+  find: '<path fill="#61c9bc" d="M-8-2-4-7H4L8-2 0 8Z"/><path fill="#dafbe6" d="M-8-2-4-7 0-7-3-2 0 8ZM0-7 4-7 8-2H3Z"/><path fill="#368e92" d="M0 8 3-2H8Z"/><path stroke="#b6fff3" d="M-7-2H7"/>',
+  choice: '<path fill="#f3db9c" d="M-8-6H8V4H0L-5 8V4H-8Z"/><path stroke="#60371c" stroke-width="2.5" d="M-5-1H-3M-1-1H1M3-1H5"/>',
+  hazard: '<path fill="#ffbf44" d="M0-8 8 7H-8Z"/><path fill="#462018" d="M-1.5-3H1.5L1 2H-1ZM-1 3H1V5H-1Z"/>',
+  rest: '<path fill="#ff8551" d="M-4 7Q-9 3-5-4L-3-1Q0-4-1-8Q4-6 4-1L6-3Q9 4 4 7Z"/><path fill="#fff2aa" d="M-2 7Q-5 5-2 1L-1 3 2-2Q5 5 2 7Z"/>',
+  quiet: '<path stroke="#efdc91" stroke-width="1.5" d="M-6 7 4-4"/><path fill="#c4dc89" d="M1-1Q1-7 7-8 7-2 1-1ZM-2 2Q-7-2-4-7-1-5-2 2ZM-1 3Q3-2 8 1 6 4-1 3ZM-5 6Q-9 4-8-1-4 1-5 6ZM-4 7Q0 4 5 6 2 9-4 7Z"/>',
+  heart: '<path fill="#ff9380" d="M-7-2Q-7-8 0-8T7-2V2L4 4V7H-4V4L-7 2Z"/><path fill="#421b18" d="M-5-3-1-1V1H-5ZM5-3 1-1V1H5ZM0 1 1 4H-1ZM-2 5H-1V7H-2ZM1 5H2V7H1Z"/>',
+  unknown: '<path fill="none" stroke="#f2deba" stroke-width="3" d="M-4-3C-4-9 4-9 4-4 4 0 0-1 0 3M0 5V8"/>',
 };
 const ROOM_WORD = { mouth: $t('rooms.ROOM_WORD.mouth.the_way_in'), fight: $t('rooms.ROOM_WORD.fight.a_fight'), find: $t('rooms.ROOM_WORD.find.something_to_be_found'), choice: $t('rooms.ROOM_WORD.choice.something_to_be_decided'), hazard: $t('rooms.ROOM_WORD.hazard.a_danger_of_the_place'), rest: $t('rooms.ROOM_WORD.rest.somewhere_to_rest'), quiet: $t('rooms.panel.quiet'), heart: $t('rooms.ROOM_WORD.heart.the_heart_of_it'), unknown: $t('rooms.ROOM_WORD.unknown.not_known') };
 // The family's chart of the place (placeChart, in wilds.js), drawn: what has been seen of it, the way the column came,
 // and the openings before it that lead off the edge of what is known. Told is for a place the column is not in, as it
 // was told in town (placeChartOf): nothing on it is walked, and nobody stands in it.
 function roomChartHtml(C, told, exits = [], finished = false) {
-  const here = C.nodes.find(n => n.here), last = Math.max(...C.nodes.map(n => n.col));
-  const unknown = finished ? [] : C.stubs;
-  // On a return visit a known room can lie just beyond an unknown opening. Leave a column for the stubs.
-  const wide = 48 + (last + (unknown.length ? 1 : 0)) * 48, X = c => 24 + (c + (unknown.length && c > here.col ? 1 : 0)) * 48;
-  const Y = r => 60 + r * 38, at = i => C.nodes.find(n => n.i === i);
-  const compact = !told && unknown.length < 3 && C.nodes.every(n => Math.abs(n.row) <= 0.5);
+  const here = C.nodes.find(n => n.here), at = i => C.nodes.find(n => n.i === i);
+  const unknown = finished || told ? [] : C.stubs, next = C.ways.filter(w => w.a === here.i);
+  // Where a short way divides again, its next rooms can be several columns on. Put an unknown opening
+  // beside its known neighbour so the path to that room never runs through the opening.
+  const fork = unknown.length + next.length, col = here.col && next.length ? at(next[0].b).col : here.col + 1;
+  const taken = C.nodes.filter(n => n.col === col).map(n => n.row);
+  const ends = unknown.map(st => {
+    let row = fork === 1 ? here.row : st.j - (fork - 1) / 2;
+    while (taken.some(r => Math.abs(row - r) < 1)) row += row < 0 ? -1 : 1;
+    taken.push(row);
+    return { col, row };
+  });
+  const points = C.nodes.concat(ends), pitch = 46, X = n => 19 + n.col * pitch, Y = n => n.row * 56;
+  const wide = Math.max(...points.map(X)) + 19, top = Math.min(...points.map(Y)) - 29, bottom = Math.max(...points.map(Y)) + 29;
   const word = n => ROOM_WORD[n.kind || 'unknown'] + (n.strength ? $t('rooms.roomChartHtml.word.strength_strength', { strength: n.strength }) : '');
-  const ways = C.ways.map(w => {
-    const a = at(w.a), b = at(w.b);
-    return `<line class="rway${w.walked ? ' walked' : ''}" x1="${X(a.col)}" y1="${Y(a.row)}" x2="${X(b.col)}" y2="${Y(b.row)}"/>`;
-  }).join('');
-  // The same number is on the opening, the chart and its answer. A stub has no known room at its far end.
-  const number = (exit, x, y) => exit ? `<g class="rnumber" data-exit="${exit.i}" transform="translate(${x} ${y})"><rect x="-7" y="-7" width="14" height="14" rx="2"/><text y="4">${exit.i + 1}</text></g>` : '';
+  // Stay in the lane of a shorter branch until the last bend. The dark edge separates two paths where they cross.
+  const link = (a, b, cls) => {
+    const x = X(a), y = Y(a), u = X(b), v = Y(b);
+    const bend = u - pitch / 2;
+    // At a fork with one room on one side and none on the other, take the shortcut under the room.
+    const d = a.col === 0 && b.col > 1 ? `M${x} ${y}Q${(x + u) / 2} 32 ${u} ${v}`
+      : `M${x} ${y}H${u - pitch}C${bend} ${y} ${bend} ${v} ${u} ${v}`;
+    return `<path class="redge" d="${d}"/><path class="${cls}" d="${d}"/>`;
+  };
+  // One mark lights the path and its number together with the opening in the picture and its answer.
+  const passage = (a, b, cls, exit) => {
+    const path = link(a, b, cls);
+    if (!exit || told || finished) return path;
+    return `<g data-exit="${exit.i}">${path}<g class="rnumber" transform="translate(${X(b)} ${Y(b) - 18})">
+      <rect x="-8" y="-8" width="16" height="15" rx="3"/><text y="4">${exit.i + 1}</text></g></g>`;
+  };
+  const order = w => told ? 0 : w.a === here.i ? 2 : w.walked ? 1 : 0;
+  const ways = C.ways.slice().sort((a, b) => order(a) - order(b)).map(w =>
+    passage(at(w.a), at(w.b), `rway${!told && w.walked ? ' walked' : ''}`, w.a === here.i && exits.find(e => e.to === w.b))).join('');
+  const seal = '<circle class="rrim" r="12"/><path fill="#ffdf90" d="M-7-8Q0-14 7-8Q0-11-7-8Z"/>';
   const stubs = unknown.map((st, q) => {
-    const x = X(here.col), y = Y(here.row), end = clamp(y, 40, 84) + (q - (unknown.length - 1) / 2) * 29;
+    const end = ends[q];
     return `<g class="rstub"><title>${$t('rooms.roomChartHtml.stubs.name_not_known', { name: st.name })}</title>
-      <line x1="${x}" y1="${y}" x2="${x + 31}" y2="${end}"/><text x="${x + 37}" y="${end + 4}">?</text>
-      ${number(exits[st.j], x + 52, end)}</g>`;
+      ${passage(here, end, 'ropen', exits[st.j])}
+      <g transform="translate(${X(end)} ${Y(end)})">${seal}${ROOM_GLYPH.unknown}</g></g>`;
   }).join('');
   const nodes = C.nodes.map(n => {
     const active = n.here && !told && !finished;
     const state = told ? '' : `${active ? ' here' : ''}${n.walked ? ' walked' : ''}${n.done ? ' done' : ''}`;
-    return `<g class="rnode k-${n.kind || 'unknown'}${state}" transform="translate(${X(n.col)} ${Y(n.row)})">
+    const mark = active ? '<circle class="rhalo" r="15"/><path fill="#ffdc80" d="M-6-25H6L0-17Z"/>'
+      : !told && n.walked ? '<circle fill="#eac174" cx="-10" cy="-10" r="6"/><path fill="none" stroke="#392315" stroke-width="2" d="M-13-10l2 3 5-6"/>' : '';
+    return `<g class="rnode k-${n.kind || 'unknown'}${state}" transform="translate(${X(n)} ${Y(n)})">
       <title>${active ? $t('rooms.roomChartHtml.nodes.you_are_here') : ''}${word(n)}</title>
-      <circle r="${n.kind === 'heart' ? 12 : 10}"/>${ROOM_GLYPH[n.kind || 'unknown']}
-      ${n.strength ? `<text class="rstr" y="22">${n.strength}</text>` : ''}
-      ${number(exits.find(w => w.to === n.i), 13, -12)}</g>`;
+      ${seal}${ROOM_GLYPH[n.kind || 'unknown']}${mark}
+      ${n.strength ? `<text class="rstr" y="26">${n.strength}</text>` : ''}</g>`;
   }).join('');
-  const ahead = C.ways.filter(w => w.a === here.i).map(w => word(at(w.b))).concat(unknown.map(() => $t('rooms.ROOM_WORD.unknown.not_known')));
+  const ahead = next.map(w => word(at(w.b))).concat(unknown.map(() => $t('rooms.ROOM_WORD.unknown.not_known')));
   const walked = C.nodes.filter(n => n.walked).length;
   const count = $t('rooms.panel.count', { walked, mapped: C.nodes.length });
   const words = told ? $t('rooms.roomChartHtml.words.the_place_as_it_was_told_to_you', { length: C.nodes.length, join: C.nodes.filter(n => !n.here).map(word).join('; ') })
     : finished ? count : $t('rooms.roomChartHtml.words.your_chart_of_the_place_length_v', { length: C.nodes.length, v: C.nodes.length === 1 ? $t('rooms.roomChartHtml.words.room') : $t('rooms.roomChartHtml.words.rooms'), word: word(here), v2: ahead.length ? $t('rooms.panel.ahead', { join: ahead.join('; ') }) : '' });
   const kinds = Object.keys(ROOM_GLYPH).filter(k => C.nodes.some(n => (n.kind || 'unknown') === k) || (k === 'unknown' && unknown.length));
   return `<div class="rchart"><span class="gl">${told ? $t('rooms.roomChartHtml.as_he_drew_it') : finished ? $t('rooms.panel.taken') : $t('rooms.roomChartHtml.your_chart_of_it')}</span>
-    <svg viewBox="0 ${compact ? 16 : 0} ${wide} ${compact ? 90 : 124}" ${told ? `style="width:${Math.round(wide * 1.15)}px" ` : ''}role="img" aria-label="${words}">${ways}${stubs}${nodes}</svg>
+    <svg viewBox="0 ${top} ${wide} ${bottom - top}" ${told ? `style="width:${Math.round(wide * 1.15)}px" ` : ''}role="img" aria-label="${words}">${ways}${stubs}${nodes}</svg>
     ${told ? '' : `<div class="rcount">${count}</div>`}
     <div class="rkey">${kinds.map(k => `<span><svg viewBox="-9 -9 18 18" class="rnode k-${k}" aria-hidden="true">${ROOM_GLYPH[k]}</svg>${ROOM_WORD[k]}</span>`).join('')}</div></div>`;
 }
