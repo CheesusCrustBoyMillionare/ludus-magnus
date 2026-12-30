@@ -1158,8 +1158,8 @@ function drawBust(ctx, g, col, colD, win, how) {
   }
   if (!alone && !F && (!win || wx <= 1)) bustPennant(R, team, teamD, teamL, g.cls === 'dimachaerus');
   if (F && F.wall !== 'rudis') {
-    // The accounts and the wooden sword stay on their nails when the face is cut out.
-    if ((!win || wx <= 1) && !(alone && (F.wall === 'note' || F.wall === 'sword'))) {
+    // The things hung behind the three faces of the story stay on the wall when a face is cut out.
+    if ((!win || wx <= 1) && !(alone && (F.wall === 'note' || F.wall === 'sword' || F.wall === 'serpent'))) {
       if (!alone) folkWall(R, F, 4, true, team);
       folkWall(R, F, 3, false, team);
     }
@@ -2143,7 +2143,7 @@ const FOLK_SAGA = {
     dress: 'cloak', cloth: 'house', under: '#e2dccb', pin: '#e8b545', wall: 'note' },
   // Glycon, who was physician to House Aquila: an old Greek gone grey in the marsh, in a cloak the colour of reeds, with the snake of his god
   glycon: { skin: '#d9ae86', hair: '#c9c4b8', str: 3, age: 2, jaw: 0, nose: 2, brow: 2, mouth: 2, eyes: 1, style: 1, line: 3, beard: 4,
-    dress: 'drape', cloth: '#7d8a6a', under: '#d8d0b8', wall: 'snake' },
+    dress: 'drape', cloth: '#7d8a6a', under: '#d8d0b8', wall: 'serpent' },
   // Brennus the Gaul, who was the uncle's champion: big still, gone white, with an old cut over one eye, in undyed wool
   // and with the wooden sword of a freed man behind him
   brennus: { skin: '#e0b08a', hair: '#e4e0d6', str: 17, age: 2, jaw: 0, nose: 0, brow: 0, mouth: 0, eyes: 1, style: 2, fall: 1, beard: 4, scars: [{ k: 'cut', p: 0 }],
@@ -2329,6 +2329,31 @@ function folkWall(R, F, x, dark, team) {
     D(1, 19, 1, 2, '#791b17'); D(2, 19, 1, 1, '#efe6d2'); D(3, 20, 1, 1, '#cebba1'); D(5, 19, 1, 2, '#791b17');
     B(0, 20, 1, 3, '#efe6d2'); B(-1, 23, 1, 6, '#cebba1'); B(-2, 29, 1, 3, '#efe6d2');
     B(1, 21, 1, 5, red); B(0, 26, 1, 8, red); B(-1, 34, 1, 2, '#7a1a12'); D(0, 26, 1, 3, '#d64729');
+  } else if (what === 'serpent') {
+    // The snake on Glycon's staff lifts its head clear of the coils.
+    const bark = '#985a31', cut = '#e2a55b', green = '#61964e', leaf = '#a6c962', shade = '#264d3b', belly = '#e9d983';
+    B(1, 3, 3, 1, cut); B(0, 4, 5, 2, bark); B(1, 6, 3, 40, bark);
+    D(0, 4, 2, 1, cut); D(3, 5, 2, 1, woodD); D(1, 6, 1, 40, cut); D(3, 6, 1, 40, woodD);
+    D(2, 19, 1, 3, woodD); D(2, 34, 1, 5, woodD); D(1, 38, 1, 2, bark);
+    for (const y of [6, 39, 41]) { D(1, y, 3, 1, goldD); D(1, y, 1, 1, goldL); }
+    B(4, 7, 3, 1, leaf); B(4, 8, 4, 2, green); B(4, 10, 3, 1, shade);
+    D(2, 7, 2, 1, leaf); D(1, 8, 4, 2, green); D(2, 9, 2, 1, shade);
+    D(6, 8, 1, 1, goldL); D(5, 8, 1, 1, '#17120f'); D(4, 9, 4, 1, belly);
+    B(8, 10, 1, 2, '#df482e'); B(9, 11, 1, 1, red);
+    B(0, 9, 1, 2, leaf); B(-1, 10, 1, 2, green); B(-2, 11, 1, 1, leaf);
+    // Each turn passes behind the wood on its way back to the light.
+    for (const y of [12, 20, 28]) {
+      B(-2, y, 3, 3, green); D(-2, y, 1, 2, leaf); D(-2, y + 2, 2, 1, shade); D(-1, y + 1, 1, 1, belly);
+      B(4, y + 3, 2, 3, shade); B(6, y + 4, 1, 2, shade);
+      D(4, y + 3, 2, 2, green); D(5, y + 3, 1, 1, leaf);
+      for (let i = 0; i < 3; i++) {
+        D(1 + i, y + 1 + i, 1, 3, shade); D(1 + i, y + 1 + i, 1, 1, leaf); D(1 + i, y + 2 + i, 1, 1, i === 1 ? belly : green);
+      }
+      B(4, y + 6, 2, 1, shade); D(4, y + 4, 1, 1, leaf);
+      B(-1, y + 7, 2, 1, shade);
+    }
+    B(-1, 36, 1, 1, green); B(0, 36, 1, 1, leaf);
+    D(1, 37, 2, 1, green); D(1, 37, 1, 1, leaf); D(3, 38, 1, 1, shade);
   } else if (what === 'snake') {                 // the staff of the god of healing, with his snake about it
     const sn = '#6a8a3a', snL = '#9aba5a', snD = '#3f5a26';
     B(0, 4, 4, 2, wood); B(1, 6, 2, 40, wood);
@@ -2568,6 +2593,13 @@ function folkDress(R, F, shw, team, teamD) {
         R(x + 3, y, 1, 1, F.edge); R(x + 4, y, 1, 1, '#511a3a'); R(x + 5, y, 1, 1, K.l);
         R(x + 7, y, 1, 1, '#ad7291');
       }
+      // A band of paired leaves woven into the hem.
+      if (F.wall === 'serpent' && y >= 40) {
+        R(x + 1, y, 4, 1, K.x);
+        R(x + 2, y, 2, 1, K.d); R(x + 5, y, 1, 1, K.l);
+        if (y % 4 !== 3) R(x + 2 + (y & 1), y, 1, 1, y % 4 ? '#d6bd76' : '#f7df96');
+        if (y > 44) R(x + 8, y, 1, 1, K.d);
+      }
       if (F.sign === 'eagle' && y > 39) {
         // A thread of gold runs along the blue border of Aquila's toga.
         R(x + 3, y, 1, 1, teamD); R(x + 4, y, 2, 1, y % 4 ? gold : goldL);
@@ -2612,7 +2644,29 @@ function folkDress(R, F, shw, team, teamD) {
     body(U, 39, tunicNeck); R(22, 44, 4, 1, U.d);
     if (F.stripe) { const p = '#7a2a5a'; for (let y = 41; y < 56; y++) { R(17 - (y > 47 ? 1 : 0), y, F.stripe, 1, p); R(17 - (y > 47 ? 1 : 0), y, 1, 1, mixHex(p, '#ffffff', 0.22)); } }      // the purple down his tunic: broad, of a senator
     for (let i = 0; i < 10; i++) R(12 + (i >> 2), 45 + i, 1, 1, U.d);
+    const brass = '#c18d48';
+    if (F.wall === 'serpent') {
+      // The strap of his bag of instruments crosses the linen and disappears under the green cloak.
+      const leather = '#81452b', seam = '#c4834a';
+      for (let i = 0; i < 10; i++) {
+        const x = 10 + (i >> 1), y = 41 + i;
+        R(x, y, 5, 1, '#502f22'); R(x + 1, y, 3, 1, leather); R(x + 1, y, 1, 1, seam);
+      }
+      R(11, 44, 5, 1, brass); R(11, 44, 2, 1, goldL); R(15, 45, 1, 3, goldD);
+      R(12, 45, 1, 3, brass); R(12, 47, 4, 1, goldD); R(14, 44, 1, 2, goldL);
+      R(17, 41, 1, 3, U.d); R(18, 43, 2, 1, U.l); R(19, 44, 2, 1, U.d);
+      R(8, 44, 1, 4, U.l); R(9, 47, 1, 3, U.d); R(7, 49, 1, 5, U.l);
+    }
     drape(C, F.edge ? col(F.edge) : null, 31, 1.35);
+    if (F.wall === 'serpent') {
+      // A green stone in a brass clasp gathers the cloth at his shoulder.
+      R(30, 38, 3, 1, C.l); R(34, 40, 2, 1, C.d); R(36, 41, 1, 3, C.d);
+      R(37, 44, 1, 4, C.x); R(36, 48, 1, 5, C.d); R(34, 50, 1, 6, C.l);
+      R(28, 42, 6, 6, C.x); R(27, 43, 8, 4, C.x); R(29, 41, 4, 1, goldD);
+      R(28, 42, 6, 4, brass); R(29, 46, 4, 1, goldD); R(29, 41, 3, 1, goldL);
+      R(28, 42, 1, 3, goldL); R(29, 43, 4, 2, '#244742'); R(30, 42, 2, 4, '#244742');
+      R(30, 43, 2, 2, '#558d74'); R(30, 43, 1, 1, '#b4edbc'); R(32, 45, 1, 1, gold);
+    }
     if (F.wall === 'fasces') {
       // The toga lies in a roll on his shoulder, with the scales of the court in gold on the purple.
       R(13, 43, 3, 1, U.d); R(11, 44, 3, 1, U.l); R(9, 45, 2, 1, U.l); R(8, 46, 1, 4, U.d);
@@ -3021,6 +3075,43 @@ function guildFace(R, F, c) {
   }
 }
 
+// Glycon's hair has gone thin on top. The curls at his ears and the short beard under his chin are still thick.
+function glyconFace(R, F, c) {
+  const { skin, skinD, skinDD, lid } = c, sun = shade(skin, 1.12), crease = mixHex(skinDD, lid, 0.45);
+  const grey = F.hair, silver = '#f3e9d3', low = '#91887c', ash = '#625651', dark = '#433934';
+  R(19, 13, 8, 2, skin); R(20, 12, 5, 1, sun); R(18, 14, 4, 1, sun);
+  R(19, 16, 9, 1, skinD); R(19, 17, 6, 1, sun); R(22, 18, 5, 1, skinD);
+  R(18, 19, 4, 1, skin); R(22, 19, 2, 1, skinDD); R(24, 19, 3, 1, skin);
+  for (let side = 0; side < 2; side++) {
+    const put = (x, y, w, h, col) => R(side ? 48 - x - w : x, y, w, h, col);
+    const light = side ? grey : silver, hair = side ? low : grey, deep = side ? dark : ash, fold = side ? crease : skinDD;
+    put(13, 17, 2, 5, hair); put(14, 16, 2, 6, hair); put(15, 19, 1, 5, low); put(14, 26, 2, 4, deep);
+    put(15, 30, 2, 3, hair); put(17, 31, 2, 5, low); put(19, 34, 2, 4, hair);
+    for (const [x, y] of [[16, 13], [14, 15], [13, 17], [13, 20], [14, 26], [15, 29], [16, 32], [18, 34], [20, 36]]) {
+      put(x, y, 3, 1, light); put(x - 1, y + 1, 3, 2, hair);
+      put(x + 1, y + 2, 2, 1, low); put(x, y + 3, 2, 1, deep); put(x + 1, y + 1, 1, 1, deep);
+      put(x - 1, y + 1, 1, 1, light);
+    }
+    // Deep sockets, a fold under the lower lid and two lines running out towards the ear.
+    put(16, 20, 6, 2, side ? skinD : skin); put(17, 20, 4, 1, deep); put(16, 21, 2, 1, deep);
+    put(17, 19, 3, 1, hair); put(20, 20, 2, 1, hair); put(20, 21, 2, 1, ash); put(22, 20, 1, 2, fold);
+    put(16, 23, 1, 1, fold); put(16, 25, 1, 1, crease); put(17, 26, 4, 1, fold);
+    put(17, 25, 3, 1, side ? skinDD : skinD); put(17, 27, 2, 1, side ? skinD : sun);
+    put(19, 28, 1, 2, fold); put(18, 29, 1, 2, fold);
+    put(19, 34, 5, 3, hair); put(21, 36, 3, 3, low); put(21, 39, 3, 1, deep);
+    put(18, 31, 2, 3, hair); put(19, 30, 3, 2, hair); put(20, 30, 3, 1, light);
+    put(18, 32, 2, 1, light); put(19, 33, 2, 1, deep); put(18, 35, 1, 1, light);
+    put(20, 36, 2, 1, light); put(19, 37, 1, 1, deep); put(20, 38, 1, 1, hair);
+  }
+  R(14, 17, 1, 2, silver); R(16, 15, 1, 1, low); R(32, 16, 1, 2, low);
+  R(17, 20, 1, 1, silver); R(21, 21, 1, 1, low); R(28, 18, 2, 1, low);
+  R(23, 22, 1, 6, sun); R(24, 25, 1, 3, skinD); R(22, 28, 3, 1, sun);
+  R(21, 29, 2, 1, crease); R(23, 29, 2, 1, skinD); R(25, 28, 2, 1, crease);
+  R(22, 31, 4, 1, low); R(21, 32, 5, 1, '#6a3628'); R(26, 31, 1, 1, ash);
+  R(21, 33, 5, 1, '#b76c52'); R(22, 34, 4, 1, ash); R(22, 35, 3, 1, silver);
+  R(22, 36, 2, 2, grey); R(24, 37, 2, 1, ash); R(22, 38, 2, 1, grey); R(22, 39, 1, 1, low); R(23, 40, 2, 1, ash); R(26, 37, 1, 1, grey);
+}
+
 // Brennus wears his hair long. It and the two ends of his moustache have gone white.
 function brennusFace(R, F, c) {
   const { skin, skinD, skinDD, lid } = c, white = F.hair, light = '#fff5df', silver = '#bdbbb5', grey = '#827e7a', ash = '#575052';
@@ -3169,6 +3260,7 @@ function folkHead(R, F, c, team) {
   if (F.ash) charunFace(R, F, c);
   if (F.sign === 'eagle') aquilaFace(R, F, c);
   if (F.wall === 'note') philerosFace(R, F, c);
+  if (F.wall === 'serpent') glyconFace(R, F, c);
   if (F.wall === 'sword') brennusFace(R, F, c);
   if (F.soot) { R(17, 28, 2, 1, 'rgba(20,16,12,.38)'); R(28, 19, 3, 1, 'rgba(20,16,12,.3)'); R(20, 17, 2, 1, 'rgba(20,16,12,.3)'); R(29, 30, 1, 2, 'rgba(20,16,12,.3)'); }
   // ---- what is on his head ----
