@@ -25244,6 +25244,37 @@ test('the return road: the school marches under its standard with the men who ar
   assert(!tally.bad.length, 'a bad stroke on the return road');
 }));
 
+test('approaching the gates: the men who came with the school meet the traveller and his mule in the rain', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad();
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  const scene = PLACE_SCENES.cine_gate, draw = scene.draw, sky = yardForce, founders = G.roster.slice(0, 2);
+  const shot = age => {
+    const before = JSON.stringify(G), people = [], beasts = [], lights = [], eaves = [];
+    cine = { list: CINE_OPENING, i: CINE_OPENING.findIndex(s => s.key === 'cine_gate'), cv, t0: performance.now() / 1000 - age };
+    scene.draw = E => draw(Object.assign({}, E, {
+      P(x, y, d, o) { people.push({ x, y, d, o }); E.P(x, y, d, o); },
+      animal(kind, x, y, d, o) { beasts.push({ kind, x, y, d, o }); E.animal(kind, x, y, d, o); },
+      fire(x, y, r) { lights.push({ x, y }); E.fire(x, y, r); },
+      eave(x, w, y) { eaves.push(x); E.eave(x, w, y); },
+    }));
+    try { cinePaint(7 + age); } finally { scene.draw = draw; cine = null; yardForce = sky; }
+    assert(before === JSON.stringify(G), 'the arrival leaves the campaign alone');
+    const owner = people.find(p => p.d === 1), waiting = people.filter(p => p.d === -1), [mule] = beasts;
+    assert(owner && owner.o.cloak && waiting.length === 2 && waiting.every(p => p.x > owner.x), 'two men wait ahead of the traveller');
+    if (G.dynasty.gen === 1) for (const g of founders) assert(waiting.some(p => p.o.seed === faceSeed(g)), 'the men in the next caption have their own faces');
+    assert(beasts.length === 1 && mule.kind === 'mule' && mule.x < owner.x && mule.o.load === 'pack' && mule.o.moving === owner.o.moving, 'the loaded mule stops with him');
+    const bearer = waiting.find(p => p.o.hand), [lamp] = lights;
+    assert(eaves.length && bearer && lamp && lamp.x < bearer.x && lamp.y > bearer.y + bearer.o.hand[1], 'water runs off the roof and the lamp hangs from a hand');
+    return { owner, mule, bearer, lamp };
+  };
+  const start = shot(0.1), near = shot(3.5), end = shot(6), later = shot(20);
+  assert(start.owner.o.moving && start.owner.x < near.owner.x && near.owner.x < end.owner.x && !end.owner.o.moving, 'he walks up and stops');
+  assert(start.bearer.x > near.bearer.x && near.bearer.x > end.bearer.x && end.lamp.y < near.lamp.y, 'one man steps out and raises the lamp');
+  assert(end.owner.x === later.owner.x && end.mule.x === later.mule.x && end.bearer.x === later.bearer.x, 'they wait while the caption is read');
+  G.dynasty.gen = 2; G.roster = []; shot(5);
+  assert(!tally.bad.length, 'a bad stroke at the gate');
+}));
+
 test('cinematic playback follows each caption and returns from a replay without changing the campaign', () => wholeGame()(function () {
   titleEnd(); newGame(); afterLoad();
   const state = () => JSON.stringify([G.day, G.denarii, G.fame, G.won, G.shuts, G.roster, G.dynasty]);
