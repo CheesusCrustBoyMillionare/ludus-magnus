@@ -6729,6 +6729,7 @@ langAdd('en', {
 'intro.cineLossList.alt.a_cell_in_the_barracks_by_night': 'A cell in the barracks by night: a cot with the blanket folded on it, a helmet on its peg, marks scratched on the wall. A man stands in the doorway, looking in.',
 'intro.cineLossList.text.that_night_name_s_cell_was_empty': 'That night {name}\'s cell was empty. Somebody had folded his blanket.',
 'intro.cineLossList.alt.a_pyre_burning_outside_the_town': 'A pyre burning outside the town at dusk, and the men of the school standing close about it.',
+'intro.cineLossList.alt.at_dusk_you_stand_alone_with_a': 'At dusk you stand alone with a torch beside the pyre outside the school gate.',
 'intro.cineLossList.text.the_school_burned_him_outside': 'The school burned him outside the walls, and every man of it who could stand was there.',
 'intro.cineLossList.text.you_burned_him_outside_the_walls': 'You burned him outside the walls. There was nobody else left to come.',
 'intro.cineLossList.text.in_the_morning_the_others': 'In the morning the others trained. Dead men stay dead.',
