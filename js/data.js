@@ -44,22 +44,32 @@ const CLASSES = {
   },
 };
 
+// A visiting house can say the skin of a man's people in one bit, and his hair by its place
+// on their list. Keep those colours in order. The other shades travel as the colours themselves.
 const ORIGINS = [
   { name: $t('data.ORIGINS.name.gaul'), skin: '#e3b48f', hair: ['#b5842d', '#7a4a1e', '#c9a24a'],
+    moreSkin: ['#efc7a2', '#d89b78', '#be8363'], moreHair: ['#984526', '#40261e'],
     names: [$t('data.ORIGINS.names.brennos'), $t('data.ORIGINS.names.ambiorix'), $t('data.ORIGINS.names.dumnac'), $t('data.ORIGINS.names.vercas'), $t('data.ORIGINS.names.lugos'), $t('data.ORIGINS.names.segomar'), $t('data.ORIGINS.names.taran'), $t('data.ORIGINS.names.catuvel')] },
   { name: $t('data.ORIGINS.name.thrace'), skin: '#d9a57c', hair: ['#3a2a1c', '#5a3a22', '#1e1612'],
+    moreSkin: ['#e6b792', '#bf8663', '#9f6349'], moreHair: ['#773929', '#70502b'],
     names: [$t('data.ORIGINS.names.rhesos'), $t('data.ORIGINS.names.sitalkes'), $t('data.ORIGINS.names.dromos'), $t('data.ORIGINS.names.kotys'), $t('data.ORIGINS.names.bithus'), $t('data.ORIGINS.names.zalmos'), $t('data.ORIGINS.names.teres'), $t('data.ORIGINS.names.mukas')] },
   { name: $t('data.ORIGINS.name.numidia'), skin: '#8a5a3a', hair: ['#15100d', '#241812'],
+    moreSkin: ['#b67a50', '#704331', '#62392e'], moreHair: ['#361c27', '#402210', '#232331'],
     names: [$t('data.ORIGINS.names.juba'), $t('data.ORIGINS.names.massin'), $t('data.ORIGINS.names.gauda'), $t('data.ORIGINS.names.tacfar'), $t('data.ORIGINS.names.adher'), $t('data.ORIGINS.names.micip'), $t('data.ORIGINS.names.zelal'), $t('data.ORIGINS.names.narava')] },
   { name: $t('data.ORIGINS.name.germania'), skin: '#ebc3a0', hair: ['#d2b25a', '#b88a3a', '#8a5a2a'],
+    moreSkin: ['#f3d1af', '#d7ab87', '#ba866c'], moreHair: ['#ecd278', '#523125'],
     names: [$t('data.ORIGINS.names.arnulf'), $t('data.ORIGINS.names.segest'), $t('data.ORIGINS.names.ingmar'), $t('data.ORIGINS.names.gund'), $t('data.ORIGINS.names.maro'), $t('data.ORIGINS.names.catual'), $t('data.ORIGINS.names.ermin'), $t('data.ORIGINS.names.wulfar')] },
   { name: $t('data.ORIGINS.name.hispania'), skin: '#c9966c', hair: ['#2a1c14', '#3c2a1c'],
+    moreSkin: ['#dfb288', '#b47a52', '#965a3c'], moreHair: ['#67422d', '#77301b', '#201c23'],
     names: [$t('data.ORIGINS.names.indibil'), $t('data.ORIGINS.names.viriat'), $t('data.ORIGINS.names.corbis'), $t('data.ORIGINS.names.orsua'), $t('data.ORIGINS.names.tautal'), $t('data.ORIGINS.names.luxin'), $t('data.ORIGINS.names.caro'), $t('data.ORIGINS.names.besadin')] },
   { name: $t('data.ORIGINS.name.greece'), skin: '#d6a47a', hair: ['#2a1c14', '#4a3320', '#1a1410'],
+    moreSkin: ['#e5bc93', '#bf875d', '#9f6446'], moreHair: ['#783625', '#70502a'],
     names: [$t('data.ORIGINS.names.nikandros'), $t('data.ORIGINS.names.phaidon'), $t('data.ORIGINS.names.lykos'), $t('data.ORIGINS.names.damon'), $t('data.ORIGINS.names.kleitos'), $t('data.ORIGINS.names.xanthos'), $t('data.ORIGINS.names.theron'), $t('data.ORIGINS.names.ajax')] },
   { name: $t('data.ORIGINS.name.britannia'), skin: '#ecc6a6', hair: ['#a8452a', '#7a3a1e', '#c56a32'],
+    moreSkin: ['#f3d0b5', '#dba886', '#bf8765'], moreHair: ['#543222', '#dda446'],
     names: [$t('data.ORIGINS.names.cadoc'), $t('data.ORIGINS.names.brannoc'), $t('data.ORIGINS.names.tasgo'), $t('data.ORIGINS.names.cunobel'), $t('data.ORIGINS.names.addomar'), $t('data.ORIGINS.names.togod'), $t('data.ORIGINS.names.venut'), $t('data.ORIGINS.names.dubnov')] },
   { name: $t('data.ORIGINS.name.syria'), skin: '#b98660', hair: ['#18120e', '#2a1e16'],
+    moreSkin: ['#dca778', '#a9714b', '#91553c'], moreHair: ['#573025', '#412924', '#201d2b'],
     names: [$t('data.ORIGINS.names.barates'), $t('data.ORIGINS.names.malchos'), $t('data.ORIGINS.names.zabdas'), $t('data.ORIGINS.names.hairan'), $t('data.ORIGINS.names.iamlik'), $t('data.ORIGINS.names.sohaem'), $t('data.ORIGINS.names.azizos'), $t('data.ORIGINS.names.bolan')] },
 ];
 

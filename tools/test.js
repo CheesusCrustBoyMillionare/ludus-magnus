@@ -2537,6 +2537,56 @@ test('when every man with the school dies in a fight in the province, the house 
   return 'why ' + G.ruin.why + ', legacy ' + G.ruin.earned;
 }));
 
+test('origin palettes: every pairing survives a visit, and the same colours are on the portrait and the man on the sand', () => pageGame({ quick, helpers: HELPERS, assert, more: ['intro', 'art'] })(function () {
+  newGame();
+  const g = makeGladiator(30, { cls: 'murmillo' }), ctx = document.createElement('canvas').getContext('2d');
+  // Face 66 has a crop of hair. A shaved head on the sand may show only the shade of it.
+  Object.assign(g, { face: 66, gear: emptyGear(), scars: [], traits: [], morale: 55, injury: 0, fatigue: 0 });
+  const colours = new Set();
+  ctx.fillRect = function () { colours.add(this.fillStyle); };
+  let total = 0;
+  for (const o of ORIGINS) {
+    const skins = [o.skin, ...o.moreSkin], hair = [...o.hair, ...o.moreHair], n = skins.length * hair.length, seen = new Set();
+    assert(new Set(skins).size >= 4 && new Set(hair).size >= 5, 'too few colours for ' + o.name);
+    g.origin = o.name;
+    for (let i = 0; i < n; i++) {
+      g.look = originLook(o, (i + 0.5) / n);
+      const { skin: s, hair: h } = g.look, what = o.name + ' ' + s + ' ' + h;
+      assert(skins.includes(s) && hair.includes(h) && /^#[0-9a-f]{6}$/i.test(s) && /^#[0-9a-f]{6}$/i.test(h), what);
+      seen.add(s + h);
+      const visit = readHouseCode(houseCode([g])), man = visit.ok && visit.house.men[0];
+      assert(man && man.origin === o.name && man.look.skin === s && man.look.hair === h, 'changed on a visit: ' + what);
+      colours.clear(); drawBust(ctx, man, TEAM_COL[0]);
+      assert(colours.has(s) && colours.has(h), 'missing from the portrait: ' + what);
+      colours.clear(); drawSprite(ctx, { x: 24, y: 52, facing: 1, g: man, team: 0, clock: 0, walk: 0, atkAnim: 0, flash: 0 });
+      assert(colours.has(s) && colours.has(h), 'missing on the sand: ' + what);
+    }
+    assert(seen.size === n, 'a pairing never appears for ' + o.name);
+    total += seen.size;
+  }
+  return total + ' pairs across ' + ORIGINS.length + ' origins';
+}));
+
+test('origin palettes: a new recruit keeps his colouring on reload and a mod can name either colour or both', () => modGame([modFolder(EXAMPLE_MOD)])(function () {
+  newGame();
+  const dice = Math.random, from = ORIGINS.find(o => o.name === 'Gaul'), i = ORIGINS.indexOf(from);
+  try {
+    let first = true;
+    Math.random = () => { if (!first) return 0.999; first = false; return (i + 0.5) / ORIGINS.length; };
+    G.roster.push(welcome(makeGladiator(6, { cls: 'murmillo' })));
+  } finally { Math.random = dice; }
+  const g = G.roster[G.roster.length - 1];
+  assert(g.origin === from.name && from.moreSkin.includes(g.look.skin) && from.moreHair.includes(g.look.hair), 'the new colours never reach the roster');
+  assert(save() && load(), 'the roster could not be opened');
+  const saved = byId(g.id);
+  assert(saved && saved !== g && saved.look.skin === g.look.skin && saved.look.hair === g.look.hair, 'the colours were chosen afresh on load');
+  const own = ORIGINS.find(o => o.name === 'Scythia');
+  for (const change of [{}, { skin: '#c7885a' }, { hair: '#613019' }, { skin: '#ac6951', hair: '#39261d' }]) {
+    const d = Object.assign({ name: 'Test', origin: own.name }, change), m = modMan({ key: 'example/test', d });
+    assert(m.look.skin === (d.skin || own.skin) && (d.hair ? m.look.hair === d.hair : own.hair.includes(m.look.hair)), 'a colour supplied by the mod was lost');
+  }
+}));
+
 // A man's portrait (drawBust in art.js) is painted from the number of his face, his people, his way of fighting, his
 // mood, his record and his kit. Every kind of man is painted here and what was painted is looked at: all of it lies in
 // his frame of forty-eight dots by fifty-six, and nothing is left on the brush for whatever is painted next.

@@ -273,7 +273,7 @@ function modMan(m) {
   const d = m.d, g = makeGladiator(18 + tier() * 8 + rint(-3, 6), d.style ? { cls: d.style } : null);
   const o = d.origin && ORIGINS.find(x => x.name === d.origin);
   g.name = d.name; g.mod = m.key;
-  if (o) { g.origin = o.name; g.look = { skin: o.skin, hair: pick(o.hair) }; }
+  if (o) { g.origin = o.name; g.look = originLook(o); }
   if (d.stats) g.stats = Object.assign({}, d.stats);
   if (d.pot) g.pot = Object.assign({}, d.pot);
   if (d.traits) g.traits = d.traits.slice();

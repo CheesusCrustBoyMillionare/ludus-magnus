@@ -252,6 +252,14 @@ function freshName(origin) {
   return pick(free.length ? free : origin.names);
 }
 
+// A fighter takes both his colours when he is made. One draw covers every pairing, so choosing
+// his skin as well as his hair leaves the next throw of the dice where it was.
+function originLook(o, roll = Math.random()) {
+  const skins = [o.skin].concat(o.moreSkin || []), hair = o.hair.concat(o.moreHair || []);
+  const i = Math.floor(roll * (skins.length * hair.length));
+  return { skin: skins[Math.floor(i / hair.length)], hair: hair[i % hair.length] };
+}
+
 // The most any one skill of a man made with this budget can be. Up to three times MADE_CAP it is MADE_CAP, as it always
 // was, so that the men of the arenas are spread across their skills as they were; a greater man (the Emperor's own) has
 // room above it, a little more than an even share, and never more than a skill can be.
@@ -283,7 +291,7 @@ function makeGladiator(budget, o) {
     wins: 0, losses: 0, kills: 0, fame: 0, foughtDay: -1,
     story: [], wish: null, lostTo: null, promise: null, scars: [],
     xp: 0, rank: 0, perkPending: 0, perkOffer: null, abil: [],
-    look: { skin: origin.skin, hair: pick(origin.hair) },
+    look: originLook(origin),
   };
   g.hp = maxHp(g);
   return g;
