@@ -1391,10 +1391,284 @@ function cineImperialLetter(E) {
 }
 PLACE_SCENES.cine_letter_rome = { indoor: true, floor: 142, draw: cineImperialLetter };
 
-// ---------- the road ----------
-// (back: the other way, years on, with the school behind you)
-function cineRoad(E, back) {
-  const { R, T } = E, ctx = E.ctx(), s = (T * 24) * (back ? -1 : 1), walk = T * 9;
+// ---------- the road to the school ----------
+// The aqueduct crosses the saddle below a farm. Out here even its shadow is a long way off.
+function cineValley(E, s) {
+  const { R } = E;
+  E.bare(() => {
+    const far = Math.round(s / 12) % 720;
+    for (let start = -far; start < 590; start += 720) {
+      for (let i = 0; i < 18; i++) {
+        const x = start + 333 + i * 16, y = 83 - Math.floor(i / 6);
+        if (x < -18 || x > 590) continue;
+        R(x, y, 16, 5, '#b58c71'); R(x, y, 16, 1, '#f6d49b'); R(x, y + 3, 16, 1, '#936c5e');
+        R(x, y + 5, 4, 32, '#966f5d'); R(x + 3, y + 5, 2, 32, '#d4ab80');
+        R(x - 1, y + 10, 7, 2, '#bb8d69'); R(x, y + 10, 6, 1, '#ebc288');
+        for (let k = 0; k < 4; k++) {
+          const w = [4, 2, 1, 1][k];
+          R(x + 5, y + 5 + k, w, 1, '#d4ab80'); R(x + 16 - w, y + 5 + k, w, 1, '#976e60');
+        }
+      }
+      for (const x of [start + 333, start + 621]) {
+        R(x - 5, 78, 15, 40, '#a67758'); R(x - 1, 78, 10, 40, '#d4a477'); R(x + 7, 78, 2, 40, '#e8c18a');
+        R(x - 6, 76, 17, 4, '#915840'); R(x - 5, 76, 16, 1, '#f4c584'); R(x + 2, 83, 3, 6, '#8e604b');
+        for (let d = -2; d <= 2; d++) {
+          const a = x + d * 7, y = 100 + 2 * d * d;
+          R(a - 3, y, 7, 19, '#777e46'); R(a - 3, y, 7, 4, '#acac56');
+          R(a, y - 5, 3, 6, '#6a7748'); R(a, y - 7, 2, 3, '#899454');
+        }
+      }
+      // The sunny brow of the hill breaks into strips of stubble and newly turned earth.
+      for (let i = 0; i < 180; i++) {
+        const x = start + i * 4;
+        if (x < -4 || x > 590) continue;
+        const y = 102 - Math.round(10 * Math.cos((i - 36) * Math.PI / 90) + 4 * Math.cos(i * Math.PI / 30));
+        R(x, y, 4, 125 - y, '#a2a257'); R(x, y, 4, 2, '#d8bd65');
+        R(x, y + 4, 4, 5, i < 48 || i > 140 ? '#dcac50' : '#858c49');
+        R(x, y + 10, 4, 2, '#c6a250');
+        if (i % 3) R(x, y + 6, 3, 1, '#ffe08a');
+      }
+      // A farm with a tiled roof, a tower for the doves and a line of cypresses.
+      const x = start + 122;
+      for (const dx of [-18, -12, 28, 52, 57, 65]) {
+        const h = 12 + (dx + 18) % 9;
+        R(x + dx, 94 - h, 2, h, '#526545'); R(x + dx - 1, 98 - h, 4, h - 6, '#64784c'); R(x + dx + 2, 98 - h, 1, h - 7, '#94a85d');
+      }
+      for (const [dx, y, w] of [[-7, 84, 31], [15, 80, 13], [25, 87, 22]]) {
+        const a = x + dx;
+        R(a, y, w, 96 - y, '#ffdb9b'); R(a, y, 5, 96 - y, '#b0774d'); R(a, y, w, 2, '#9d5637');
+        R(a - 1, y - 1, w + 2, 2, '#b85132'); R(a + 1, y - 3, w - 2, 2, '#e48144'); R(a + 2, y - 3, w - 4, 1, '#ffb959');
+        for (let j = 7; j < w - 1; j += 5) R(a + j, y + 3, 2, 3, '#744e3a');
+      }
+      for (let i = 0; i < 23; i++) {
+        const a = x + 21 + Math.round(19 * Math.sin(i * 0.29));
+        R(a, 96 + i, 5 + Math.floor(i / 5), 1, '#ffe299'); R(a, 96 + i, 2, 1, '#d1904d');
+      }
+      R(x - 14, 95, 70, 3, '#83823e'); R(x - 12, 98, 58, 1, '#f6cf72');
+    }
+    R(0, 119, 590, 32, '#cc9948');
+    for (let i = -1; i < 13; i++) {
+      const x = 54 * i - Math.round(s / 4) % 54;
+      R(x, 118, 54, 8, '#e9bd60'); R(x, 119, 54, 1, '#ffda73');
+      for (let j = 0; j < 6; j++) R(x + 4 * j, 120 + j, 13, 1, '#b79143');
+    }
+    R(0, 127, 590, 19, '#dcaa56'); R(0, 133, 590, 3, '#eec568'); R(0, 140, 590, 8, '#be8f41');
+  });
+  // Dusty silver olives stand above the terraces, their shade close under them.
+  for (let i = 0; i < 11; i++) {
+    const x = (i * 71 + 781 - Math.round(s * 0.43) % 781) % 781 - 68, y = 129 + i % 3 * 3;
+    if (x < -20 || x > 610) continue;
+    E.stands(y);
+    R(x - 13, y - 1, 20, 2, '#a17b41'); R(x - 2, y - 9, 3, 9, '#624730'); R(x - 4, y - 7, 7, 2, '#80522c');
+    for (const [dx, dy, w] of [[-7, -10, 7], [6, -11, 8], [-1, -14 - i % 3, 8]]) {
+      landBlob(R, x + dx, y + dy, w, 5, '#455b45'); landBlob(R, x + dx + 1, y + dy - 2, w - 1, 4, '#798753');
+      R(x + dx, y + dy - 5, 5, 2, '#aeba71'); R(x + dx - 3, y + dy - 3, 3, 1, '#c2c986');
+    }
+    E.stands();
+  }
+}
+
+// The joints of the three courses are staggered. Two pale tracks have been worn by the carts.
+function cinePavers(E, s) {
+  const { R } = E;
+  E.bare(() => {
+    R(0, 149, 590, 28, '#826649'); R(0, 177, 590, 13, '#aa7b38');
+    for (let j = 0; j < 5; j++) {
+      const y = [149, 153, 160, 167, 174][j], kerb = !j || j === 4, w = kerb ? 15 : 23, h = kerb ? 3 : 6, offset = s + (j % 2) * 11;
+      for (let x = -(offset % w), i = Math.floor(offset / w); x < 590; x += w, i++) {
+        const k = wildHash(i, j, 4410), dip = Math.min(2, Math.floor(k * 3));
+        R(x, y, w - 1, h, kerb ? '#c69760' : ['#c9a574', '#d5b384', '#dbbd8f'][dip]);
+        R(x + dip, y, w - 2 - dip, 1, kerb ? '#ffe0a0' : '#efd29d');
+        R(x + w - 2, y + h - 2, 2, 2, '#a38160');
+        if (!kerb && k > 0.45) { R(x + 3, y + 2, dip + 1, 1, '#ae8d66'); R(x + 2, y + 3, 2, 1, '#ffe3af'); }
+      }
+    }
+    for (const y of [156, 169]) { R(0, y, 590, 2, 'rgba(255,245,198,.23)'); R(0, y + 2, 590, 1, 'rgba(111,72,39,.14)'); }
+    for (let i = 0; i < 74; i++) {
+      const x = (i * 19 + 1406 - s % 1406) % 1406 - 25;
+      R(x, 139 + i * 7 % 10, 5 + i % 12, 1, i % 2 ? '#f3bd57' : '#97733a');
+      R(x + 4, 178 + i * 5 % 11, 10, 2, i % 3 ? '#ca9240' : '#90672d');
+    }
+  });
+}
+
+// The long bare trunks and spreading crowns of the stone pines beside the road.
+function cineStonePine(E, x, h) {
+  const { R } = E, y = 147 - h, sway = Math.round((E.wx.gust || 0) * (2 + Math.sin(E.T * 2)));
+  E.bare(() => {
+    for (let i = 0; i < 7; i++) {
+      const a = x - 47 + Math.round(4 * Math.sin(i * 2)), y0 = 150 + i * 4;
+      R(a, y0, 61 + i % 4 * 3, 4, 'rgba(62,39,44,.19)');
+      R(a - 7, y0 + i % 3, 6, 2, 'rgba(62,39,44,.12)');
+    }
+  });
+  E.stands(147);
+  R(x - 38, 145, 52, 3, '#956d39'); R(x - 6, 144, 13, 3, '#614227');
+  R(x - 3, y, 7, h, '#523528'); R(x + 1, y, 3, h, '#93603b'); R(x + 3, y + 10, 1, h - 13, '#e5a14e');
+  for (let j = 0; j < 8; j++) R(x - 1, y + j * 7, 2, 4, '#6e4229');
+  for (const d of [-1, 1]) {
+    for (let j = 0; j < 16; j++) {
+      const bx = x + j * d, by = y + 19 - j - (d === 1 ? 5 : 0);
+      R(bx - 2, by, 5, 7, '#523528'); R(bx + 1, by, 2, 4, '#995f36');
+      if (j > 7) R(bx + d * (j - 7), by + 3, 3, 4, '#523528');
+    }
+  }
+  for (const [dx, dy, w, r] of [[-24, 1, 17, 8], [24, -2, 18, 9], [-6, 0, 23, 12], [-15, -9, 19, 9], [15, -11, 20, 8], [2, -13, 18, 9]]) {
+    const a = x + dx + sway, b = y + dy;
+    landBlob(R, a, b, w, r, '#283f36'); landBlob(R, a + 1, b - 3, w, r - 1, '#3e603b');
+    landBlob(R, a + 3, b - 6, w - 3, r - 3, '#67833e'); landBlob(R, a + 5, b - 9, w - 7, 3, '#91a449');
+    for (let j = 0; j < 5; j++) {
+      const q = a - w + 4 + j * 6;
+      R(q, b - 6 - j % 3, 4, 2, '#506e36'); R(q + 3, b - 10 + j % 2, 3, 1, '#bbc15a');
+    }
+  }
+  E.stands();
+}
+
+// Low walls in the stubble, a garland on a roadside tomb and the stones that count the miles.
+function cineWayside(E, s) {
+  const { R } = E;
+  const at = x => (x + 1440 - s % 1440) % 1440 - 70;
+  for (const a of [183, 503, 774, 961, 1263]) {
+    const x = at(a);
+    if (x > 650) continue;
+    E.stands(143);
+    for (let r = 0; r < 3; r++) for (let i = r; i < 11 - r; i++) {
+      const bx = x - 55 + i * 10 + r % 2 * 4, y = 140 - r * 3;
+      R(bx, y, 10, 3, '#815738'); R(bx + 1, y, 9, 2, (a + i + r) % 3 ? '#bf8e58' : '#d1a66f'); R(bx + 2, y, 7, 1, '#f3cc87');
+    }
+    E.stands();
+  }
+  for (const a of [78, 246, 520, 535, 878, 1031, 1216, 1405]) {
+    const x = at(a);
+    if (x > 600) continue;
+    E.stands(146); E.cypress(x, 146, 38 + a % 28); E.stands();
+  }
+  for (const a of [165, 741, 1148]) {
+    const x = at(a);
+    if (x <= 650) cineStonePine(E, x, 72 + a % 17);
+  }
+  const x = at(582);
+  if (x < 616) {
+    E.stands(148);
+    R(x - 33, 146, 54, 3, '#865b36'); R(x - 20, 112, 40, 34, '#956149'); R(x - 13, 113, 33, 33, '#efbe82');
+    R(x - 14, 113, 34, 6, '#bd834f'); R(x - 16, 119, 17, 15, '#d69c60');
+    for (let j = 0; j < 10; j++) {
+      const w = 2 + j * 2;
+      R(x - w, 102 + j, 2 * w, 1, '#ba7149'); R(x - w + 5, 102 + j, 2 * w - 3, 1, '#f3c47e');
+      R(x + w, 102 + j, 4, 1, '#ffe5a2');
+    }
+    R(x - 23, 112, 47, 4, '#a16f4c'); R(x - 22, 112, 46, 2, '#ffe2a5');
+    R(x - 22, 144, 45, 4, '#a56a42'); R(x - 22, 144, 45, 1, '#ffda94'); R(x - 23, 147, 47, 1, '#e7b470');
+    for (const dx of [-13, 13]) {
+      R(x + dx, 117, 4, 27, '#ffe1a1'); R(x + dx - 1, 117, 2, 27, '#b48457'); R(x + dx - 2, 118, 8, 2, '#ffe6ab'); R(x + dx - 2, 141, 8, 3, '#ffe6ab');
+    }
+    R(x - 4, 126, 12, 18, '#72402f'); R(x - 2, 128, 10, 16, '#432f28');
+    for (let j = 0; j < 23; j++) {
+      const y = 119 + Math.round(5 * Math.sin(j / 22 * Math.PI));
+      R(x - 9 + j, y, 1, 2, '#60652e'); if (j % 4 === 1) R(x - 9 + j, y + 1, 2, 2, '#c03f24');
+    }
+    E.amphora(x + 9, 146);
+    E.stands();
+  }
+  for (const a of [273, 700, 1004, 1362]) {
+    const x = at(a);
+    if (x > 602) continue;
+    E.stands(149);
+    R(x - 13, 148, 18, 2, '#96602d'); R(x - 6, 146, 13, 3, '#ad7d51');
+    R(x - 4, 125, 9, 22, '#a37756'); R(x - 2, 125, 6, 21, '#ecd097'); R(x + 3, 125, 2, 19, '#fff0b2');
+    R(x - 3, 124, 7, 2, '#fff0b2'); R(x - 2, 130, 5, 1, '#9e7247');
+    for (let j = 0; j < a % 3 + 1; j++) R(x - 2 + j * 2, 133, 1, 4, '#825032');
+    E.stands();
+  }
+}
+
+// Dry grass leans in the wind. Red poppies show along the near edge of the paving.
+function cineVerge(E, travel, near) {
+  const { R, T } = E, s = Math.round(travel * (near ? 1.36 : 1)), y = near ? 189 : 150;
+  E.stands(y, { open: true });
+  for (let i = 0; i < 46; i++) {
+    const x = (i * 24 + i * 7 % 13 + 1104 - s % 1104) % 1104 - 18;
+    if (x > 600) continue;
+    const base = y - i % 4, g = Math.round((E.wx.gust || 0) * (1 + Math.sin(T * 3 + i)));
+    R(x - 7, base - 1, 16, 2, near ? '#684b27' : '#91622e');
+    for (let j = 0; j < 5; j++) {
+      const h = 3 + (i * 3 + j * 7) % (near ? 10 : 5), a = x + j * 2 - 4;
+      R(a, base - h + 2, 2, h - 1, j % 2 ? '#74762c' : '#56592c');
+      R(a + 1, base - h, 1, h - 2, j % 2 ? '#b7a439' : '#dfae42');
+      R(a + 1, base - h, 1 + g, 1, '#f7c75a'); R(a + 1 + g, base - h - 1, 1, 1, '#ffe079');
+      if (near && i % 4 === 0 && j % 2) { R(a + g, base - h - 3, 4, 3, '#b13321'); R(a + g + 1, base - h - 3, 3, 2, '#ff5a24'); R(a + g + 1, base - h - 2, 1, 1, '#602921'); }
+    }
+  }
+  E.stands();
+}
+
+// All that was yours goes under one pair of straps.
+function cinePack(P, A, top) {
+  P(-10, top + 2, 19, 4, '#9b3625'); A(-10, top + 4, 18, 1, '#ecac41');
+  A(-9, top - 5, 17, 2, '#ffcf7c'); A(-9, top + 1, 17, 1, '#95542e');
+  P(-8, top - 10, 15, 5, '#3a5a5b'); A(-7, top - 10, 13, 1, '#97c4a5'); A(-6, top - 8, 10, 1, '#5a8680');
+  for (const x of [-5, 3]) {
+    A(x, top - 10, 2, 14, '#623724'); A(x + 1, top - 10, 1, 13, '#955129');
+    A(x, top - 2, 2, 2, '#ffca65');
+  }
+  P(-12, top - 1, 5, 6, '#74381e'); P(-11, top - 3, 3, 2, '#d16e2f'); A(-11, top, 4, 3, '#cf6930'); A(-11, top, 2, 1, '#ffd172');
+  A(19, top, 3, 1, '#ad5a25'); A(20, top + 1, 3, 1, '#f8b33f');
+}
+
+function cineTraveller(E, travel) {
+  const walk = travel * Math.PI / 8, stride = Math.floor(travel) % 16, lift = Math.round(3 * Math.max(0, -Math.sin(walk)));
+  // The ferrule stays on one stone for half a stride. Then he swings it forward clear of the road.
+  const toe = 13 - Math.min(stride, 16 - stride), grip = 8 + Math.round((toe - 9) / 2), hand = -23 - lift;
+  const x = 305, y = 168, mule = 244, lead = [-12, -17], breeze = Math.round((E.wx.gust || 0) * 3);
+  E.animal('mule', mule, y + 2, 1, { c: '#80513a', load: 'pack', moving: true, walk: travel * Math.PI / 6,
+    on: (P, A, top) => {
+      cinePack(P, A, top);
+      // The line runs from the halter to his other hand.
+      const start = top + 3, len = x + lead[0] - mule - 22;
+      for (let i = 0; i <= len; i++) {
+        const u = i / len, sag = Math.sin(u * Math.PI) * (5 + Math.sin(walk));
+        P(22 + i, Math.round(start + (lead[1] - 2 - start) * u + sag), 1, 1, '#c48c49');
+      }
+    } });
+  cineYou(E, x, y, 1, { moving: true, walk, item: 'staff', staff: 1, cloak: true, hand: [grip - 2, hand], far: lead,
+    on: (P, A) => {
+      // The fold of the cloak blows back over his elbow.
+      for (let j = 0; j < 15; j++) {
+        const w = 2 + Math.round(j * (3 + breeze) / 14);
+        P(-3 - w, -27 + j, w, 1, '#803725'); A(-3 - w, -27 + j, 1, 1, '#bc5831');
+        if (j === 13) A(-3 - w, -27 + j, w, 1, '#e99637');
+      }
+      A(2, -26, 2, 2, '#f6bd49');
+      // Let the shaft overlap by a dot at the hem, where his coat lifts as he walks.
+      for (let j = -13; j < 23; j++) {
+        const a = grip + Math.round((toe - grip) * j / 23);
+        P(a, hand + j, 1, hand + j === -11 ? 2 : 1, j < -10 ? '#ea4321' : j === -10 || j === 21 ? '#ffc256' : j === 22 ? '#513529' : '#a26130');
+      }
+    } });
+  // Dust kicked up behind the hooves thins as it rises.
+  E.air(() => {
+    for (let i = 0; i < 7; i++) {
+      const p = (travel / 17 + i / 7) % 1;
+      E.R(mule - 14 - Math.round(p * 24), y + 1 - Math.round(p * (5 + i % 4)), 2 + Math.round(p * 6), 1 + i % 2, 'rgba(255,222,156,' + (0.78 * (1 - p)).toFixed(2) + ')');
+    }
+  });
+}
+
+function cineSchoolRoad(E) {
+  const travel = (cine ? cineU() : E.T) * 20, s = Math.floor(travel);
+  cineValley(E, s);
+  cinePavers(E, s);
+  cineWayside(E, s);
+  cineVerge(E, s, false);
+  cineTraveller(E, travel);
+  cineVerge(E, travel, true);
+}
+PLACE_SCENES.cine_road = { wild: true, draw: cineSchoolRoad };
+
+// Years on you go the other way, with the school behind you.
+function cineReturnRoad(E) {
+  const { R, T } = E, ctx = E.ctx(), s = -T * 24, walk = T * 9;
   const at = (x0, span, k) => ((((x0 - s * (k || 1)) % span) + span) % span) - 60;      // where something beside the road has got to: it goes by, and another like it comes
   cineGround(E, '#a09a56');
   // far fields, hardly moving; and nearer, olives in their rows
@@ -1409,26 +1683,14 @@ function cineRoad(E, back) {
   for (let i = 0; i < 4; i++) E.cypress(Math.round(at(i * 330 + 90, 1320, 1)), 149, 34 + (i * 7) % 14);
   { const x = Math.round(at(700, 1320, 1)); R(x - 2, 147, 30, 3, 'rgba(0,0,0,.18)'); R(x, 126, 26, 22, '#d2c8b0'); R(x, 126, 26, 1, '#eee6d2'); R(x + 22, 126, 4, 22, '#b3a98f'); R(x - 2, 122, 30, 4, '#c4baa0'); R(x - 2, 122, 30, 1, '#eee6d2'); R(x + 9, 134, 8, 14, '#6a5c48'); R(x + 5, 130, 16, 1, '#9a917a'); }
   for (let i = 0; i < 2; i++) { const x = Math.round(at(i * 660 + 380, 1320, 1)); R(x - 2, 148, 10, 2, 'rgba(0,0,0,.2)'); R(x, 135, 6, 14, '#d8d0bc'); R(x, 135, 6, 1, '#f2ecdc'); R(x + 4, 135, 2, 14, '#b8b09a'); R(x + 1, 134, 4, 1, '#d8d0bc'); R(x + 1, 139, 3, 1, '#8a826c'); R(x + 1, 141, 4, 1, '#8a826c'); R(x + 2, 143, 2, 1, '#8a826c'); }
-  if (back) {      // you at the head of them, each man with his kit on his back, and the mule last
-    const n = clamp(cineMarchers(), 1, 7), TU = ['#8a2a20', '#2f5a8a', '#7a7a3a', '#6a4a7a', '#3f7a5a', '#a8763a', '#5a8a9a'], x0 = 250 - n * 9;
-    cineMule(E, x0 + 34 + n * 24 + 32, 169, -1, walk);
-    for (let i = n - 1; i >= 0; i--) E.P(x0 + 34 + i * 24, 166 + (i % 2) * 4, -1, { tunic: TU[i % 7], skin: TOWN_SKINS[(i * 3 + 1) % 4], hair: i % 3 ? '#2a1c14' : '#6a4a2a', item: 'sack', moving: true, walk: walk + i * 1.3 });
-    ctx.globalAlpha = 0.5; for (let q = 0; q < 5; q++) { const p = (T * 1.6 + q / 5) % 1; R(x0 + 50 + q * (n * 5) + p * 12, 169 - p * 5, 2 + Math.round(p * 2), 1, '#d6be8c'); } ctx.globalAlpha = 1;
-    cineYou(E, x0, 167, -1, { moving: true, walk, item: 'staff', cloak: true });
-    for (let i = 0; i < 26; i++) { const x = at(i * 67, 1742, 1.5), h = 4 + (i * 5) % 6; R(x, 190 - h, 2, h, '#6f7a3a'); R(x + 2, 191 - h, 1, h, '#8a9648'); R(x - 2, 192 - h, 1, h - 2, '#5c6630'); }
-    return;
-  }
-  // you, and the mule with everything you own on it
-  const mx = 244, yx = 300;
-  cineMule(E, mx, 169, 1, walk);
-  ctx.globalAlpha = 0.5; for (let q = 0; q < 3; q++) { const p = (T * 1.6 + q / 3) % 1; R(mx - 12 - p * 12, 168 - p * 5, 2 + Math.round(p * 2), 1, '#d6be8c'); } ctx.globalAlpha = 1;
-  for (let q = 0; q < 12; q++) R(mx + 16 + q * 3, 151 + Math.round(Math.sin(q / 11 * Math.PI) * 4) - (q > 9 ? q - 9 : 0), 2, 1, '#5e4426');      // the rope from its head to your hand
-  cineYou(E, yx, 167, 1, { moving: true, walk, item: 'staff', cloak: true });
-  // and, nearest of all, the grass of the near verge going by fastest
+  const n = clamp(cineMarchers(), 1, 7), TU = ['#8a2a20', '#2f5a8a', '#7a7a3a', '#6a4a7a', '#3f7a5a', '#a8763a', '#5a8a9a'], x0 = 250 - n * 9;
+  cineMule(E, x0 + 34 + n * 24 + 32, 169, -1, walk);
+  for (let i = n - 1; i >= 0; i--) E.P(x0 + 34 + i * 24, 166 + (i % 2) * 4, -1, { tunic: TU[i % 7], skin: TOWN_SKINS[(i * 3 + 1) % 4], hair: i % 3 ? '#2a1c14' : '#6a4a2a', item: 'sack', moving: true, walk: walk + i * 1.3 });
+  ctx.globalAlpha = 0.5; for (let q = 0; q < 5; q++) { const p = (T * 1.6 + q / 5) % 1; R(x0 + 50 + q * (n * 5) + p * 12, 169 - p * 5, 2 + Math.round(p * 2), 1, '#d6be8c'); } ctx.globalAlpha = 1;
+  cineYou(E, x0, 167, -1, { moving: true, walk, item: 'staff', cloak: true });
   for (let i = 0; i < 26; i++) { const x = at(i * 67, 1742, 1.5), h = 4 + (i * 5) % 6; R(x, 190 - h, 2, h, '#6f7a3a'); R(x + 2, 191 - h, 1, h, '#8a9648'); R(x - 2, 192 - h, 1, h - 2, '#5c6630'); }
 }
-PLACE_SCENES.cine_road = { wild: true, draw(E) { cineRoad(E, false); } };
-PLACE_SCENES.cine_road_back = { wild: true, draw(E) { cineRoad(E, true); } };
+PLACE_SCENES.cine_road_back = { wild: true, draw: cineReturnRoad };
 
 // ---------- the gate ----------
 PLACE_SCENES.cine_gate = { wild: true, draw(E) {

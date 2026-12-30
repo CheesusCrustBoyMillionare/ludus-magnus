@@ -25172,6 +25172,38 @@ test('the imperial letter: four lines by lamplight, the rider salutes and the la
   assert(!tally.bad.length, 'a bad stroke in the imperial letter');
 }));
 
+test('the road to the school: the traveller plants his staff on the paving and leads the loaded mule, for the founder and the heir', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad();
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  const scene = PLACE_SCENES.cine_road, draw = scene.draw, sky = yardForce;
+  const shot = (list, age) => {
+    const men = [], beasts = [], trees = [], before = JSON.stringify(G);
+    cine = { list, i: list.findIndex(s => s.key === 'cine_road'), cv, t0: performance.now() / 1000 - age };
+    scene.draw = E => draw(Object.assign({}, E, {
+      P(x, y, d, o) { men.push({ x, y, d, o }); E.P(x, y, d, o); },
+      animal(kind, x, y, d, o) { beasts.push({ kind, x, y, d, o }); E.animal(kind, x, y, d, o); },
+      cypress(x, y, h) { trees.push(x); E.cypress(x, y, h); },
+    }));
+    try { cinePaint(7 + age); } finally { scene.draw = draw; cine = null; yardForce = sky; }
+    assert(before === JSON.stringify(G), 'the journey leaves the campaign alone');
+    const [man] = men, [mule] = beasts;
+    assert(men.length === 1 && man.d === 1 && man.o.moving && man.o.item === 'staff' && man.o.cloak, 'one traveller, cloaked, walking towards the school');
+    assert(beasts.length === 1 && mule.kind === 'mule' && mule.o.load === 'pack' && mule.o.moving && mule.x < man.x && mule.d === man.d, 'one laden mule follows');
+    let tip, end;
+    man.o.on((x, y) => { if (x > 0 && (!tip || y > tip.y)) tip = { x, y }; }, () => {});
+    mule.o.on((x, y) => { if (!end || x > end.x) end = { x, y }; }, () => {}, -26);
+    assert(mule.x + end.x === man.x + man.o.far[0] && mule.y + end.y === man.y + man.o.far[1], 'the lead reaches his free hand');
+    return { tip, tree: trees[0], walk: man.o.walk, step: mule.o.walk };
+  };
+  for (const list of [CINE_OPENING, cineFallList()]) {
+    const start = shot(list, 0), plant = shot(list, 0.25), lift = shot(list, 0.625);
+    assert(plant.tree < start.tree && plant.tip.x - start.tip.x === plant.tree - start.tree && plant.tip.y === start.tip.y, 'the staff stays planted while the road passes');
+    assert(lift.tip.y < plant.tip.y && lift.walk > plant.walk && lift.step > plant.step, 'both walk and the staff clears the ground');
+    assert(shot(list, 0).tree === start.tree, 'the road starts afresh on replay');
+  }
+  assert(!tally.bad.length, 'a bad stroke on the road to the school');
+}));
+
 test('cinematic playback follows each caption and returns from a replay without changing the campaign', () => wholeGame()(function () {
   titleEnd(); newGame(); afterLoad();
   const state = () => JSON.stringify([G.day, G.denarii, G.fame, G.won, G.shuts, G.roster, G.dynasty]);
