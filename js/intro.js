@@ -2118,18 +2118,29 @@ function cineGateRing(R, x, lift) {
   R(x - 2, 106 - lift, 5, 3, '#713611'); R(x - 2, 106 - lift, 5, 2, '#ffcc50'); R(x - 1, 106 - lift, 3, 1, '#fffac0');
 }
 
-function cineShutDoors(E, lift) {
+// The same board high over the street at the summons and down on the stones when the school is sold.
+function cineSchoolBoard(E, left, top) {
+  const { R } = E;
+  R(left, top, 80, 19, '#45232b'); R(left + 1, top + 1, 78, 17, '#ea9940'); R(left + 2, top + 2, 76, 15, '#532434');
+  if (typeof provText === 'function') {
+    const k = 2, a = left + 40 - Math.round(provTextW('LVDVS', 'small', { k }) / 2);
+    provText(E.ctx(), 'LVDVS', a, top + 5, '#a74d1e', 'small', { k }); provText(E.ctx(), 'LVDVS', a, top + 4, '#ffe486', 'small', { k });
+  }
+  for (const x of [left + 9, left + 71]) {
+    R(x - 3, top + 8, 7, 3, '#d3792a'); R(x - 1, top + 6, 3, 7, '#f9bb4a'); R(x, top + 8, 1, 2, '#fff6b1');
+  }
+}
+
+function cineShutDoors(E, lift, bare) {
   const { R } = E;
   cineGateStone(E);
-  // The board has been hung straight and the name picked out in gold.
-  R(255, 40, 80, 19, '#45232b'); R(256, 41, 78, 17, '#ea9940'); R(257, 42, 76, 15, '#532434');
-  if (typeof provText === 'function') {
-    const k = 2, a = 295 - Math.round(provTextW('LVDVS', 'small', { k }) / 2);
-    provText(E.ctx(), 'LVDVS', a, 45, '#a74d1e', 'small', { k }); provText(E.ctx(), 'LVDVS', a, 44, '#ffe486', 'small', { k });
-  }
-  for (const x of [264, 326]) {
-    R(x - 3, 48, 7, 3, '#d3792a'); R(x - 1, 46, 3, 7, '#f9bb4a'); R(x, 48, 1, 2, '#fff6b1');
-  }
+  if (bare) {
+    // The plaster kept its colour only where the board sheltered it.
+    R(255, 41, 80, 16, '#bc613e'); R(255, 41, 80, 2, '#9d482e');
+    for (const x of [264, 326]) {
+      R(x - 1, 47, 4, 4, '#813728'); R(x, 48, 2, 5, '#553028'); R(x, 48, 2, 1, '#edaa6a');
+    }
+  } else cineSchoolBoard(E, 255, 40);
   // The two oak leaves meet along a single dark seam, each strapped and studded with iron.
   E.stands(129);
   R(262, 60, 66, 69, '#281827');
@@ -2247,15 +2258,24 @@ function cineBarredGate(E) {
   R(294, 105, 3, 9, '#791120'); R(295, 105, 1, 8, '#ffac51');
   for (const d of [-1, 1]) for (let i = 1; i <= 4; i++) R(295 + d * i, 110 - i, 1, 4, '#fe8235');
 
-  // The sale notice is pinned at the top. Its lower corner lifts in the morning air.
-  const curl = Math.round(2 + 1.5 * Math.sin(T * 2.2));
+  cineSaleNotice(E);
+  E.stands();
+}
+
+// The notice hangs from one nail. A corner moves even in the still air of the morning.
+function cineSaleNotice(E) {
+  const { T } = E, sw = sceneSwing(T, 388, E.wx.gust, 0.38);
+  const R = sw ? (x, y, w, h, c) => sceneCloth(E.ctx(), x, y, w, h, c, sw, 74) : E.R;
+  const curl = Math.round(2 + 1.5 * Math.sin(T * 2.2) + Math.abs(sw) * 11);
   R(375, 76, 32, 36, 'rgba(52,29,35,.4)'); R(373, 74, 32, 34, '#d8aa72');
   R(374, 75, 29, 32, '#fff0c7'); R(373, 74, 32, 2, '#ffe2a1'); R(387, 73, 3, 4, '#43302a');
   R(378, 79, 21, 2, '#922831');
-  for (let j = 0; j < 5; j++) R(377, 84 + j * 3, 23 - j * 7 % 9, 1, '#7a5039');
+  // Broad strokes on the loose sheet still read as writing when the picture is small.
+  if (E.wx.gust) {
+    for (let j = 0; j < 3; j++) R(377, 84 + j * 5, 23 - j * 4, 2, '#7a5039');
+  } else for (let j = 0; j < 5; j++) R(377, 84 + j * 3, 23 - j * 7 % 9, 1, '#7a5039');
   R(379, 99, 5, 5, '#ac2b24'); R(380, 99, 2, 2, '#ef6934');
   for (let j = 0; j < curl; j++) R(397 + j, 106 - j, 8 - j, 2, '#e3bf87');
-  E.stands();
 }
 
 // By the first light along the wall the brackets are bare, the shutters closed and the braziers cold.
@@ -2388,29 +2408,118 @@ function cineDebtGate(E) {
 PLACE_SCENES.cine_gate_debt = { wild: true, draw: cineDebtGate };
 
 // ---------- the deserted gate ----------
+// The colour was deeper under the standards. A single strip is caught on one of the hooks.
+function cineStrippedWall(E) {
+  const { R, T, wx } = E;
+  for (const x of [97, 201, 389, 493]) {
+    R(x - 12, 72, 25, 29, 'rgba(131,73,43,.15)');
+    for (let i = 0; i < 8; i++) R(x - 11 + 3 * i, 101, 2, i % 3 + 1, 'rgba(131,73,43,.14)');
+  }
+  for (const [x, y, h] of [[46, 57, 25], [134, 57, 12], [458, 57, 21], [534, 57, 34]]) oldIvy(R, x, y, h, '#737331');
+  // A board over a pair of shutters, nailed down at either end.
+  for (const [x, y] of [[51, 48], [181, 48], [417, 43], [495, 43]]) {
+    for (let j = 0; j < 6; j++) {
+      const a = x + j * 3, b = y + (j >> 1);
+      R(a, b, 3, 4, '#4e3230'); R(a, b, 3, 2, '#98613b'); R(a, b, 3, 1, '#da9453');
+    }
+    R(x + 1, y, 2, 2, '#322629'); R(x + 15, y + 2, 2, 2, '#39282b');
+  }
+  const sw = sceneSwing(T, 478, wx.gust, 0.63), ctx = E.ctx();
+  for (let j = 0; j < 21; j++) {
+    const x = 477 + Math.round(Math.sin(j * 0.4 - T * 7) * j * 0.09);
+    sceneCloth(ctx, x, 71 + j, j > 16 ? 2 : 4, 1, j === 13 || j === 14 ? '#e7ac51' : '#8e233b', sw, 71);
+    if (j > 16 && j < 20) sceneCloth(ctx, x + 3, 71 + j, 1, 1, '#6f1c36', sw, 71);
+  }
+  R(476, 70, 6, 3, '#802235'); R(478, 70, 2, 1, '#eda353');
+}
+
+// The board was set against the wall. The cord is still threaded through one end.
+function cineFallenBoard(E) {
+  const { R } = E;
+  E.bare(() => R(84, 136, 90, 4, 'rgba(48,32,46,.4)'));
+  E.stands(138);
+  cineSchoolBoard(E, 86, 119);
+  R(86, 119, 80, 19, 'rgba(68,43,51,.28)'); R(87, 119, 78, 1, '#d99764');
+  for (let j = 0; j < 7; j++) {
+    const y = 118 - Math.round(Math.sin(j * Math.PI / 6) * 6);
+    R(94 + j, y, 2, 4, '#472a25'); R(94 + j, y, 1, 2, '#cf8a47');
+  }
+  R(93, 118, 4, 5, '#8d5839'); R(93, 120, 4, 1, '#ebbe68');
+  E.stands();
+}
+
+// Little drifts against the piers and in the joints of the steps. Dry grass grows through the paving.
+function cineUnswept(E) {
+  const { R, T, wx } = E;
+  E.bare(() => {
+    for (const [x, y, w] of [[38, 135, 32], [144, 140, 44], [236, 137, 47], [330, 138, 21], [456, 134, 36], [548, 136, 53]]) {
+      for (let j = 0; j < w; j++) {
+        const a = x + 17 * j % w - (w >> 1), b = y - j % 5 - Math.round(3 * Math.cos((a - x) * Math.PI / w));
+        R(a, b + 2, 5, 1, '#664530'); R(a, b, 4, 2, ['#a24c26', '#cd7628', '#867631'][j % 3]);
+        R(a + j % 3, b, 2, 1, j % 2 ? '#f7b844' : '#e28c38');
+      }
+    }
+    for (const [x, y] of [[59, 134], [79, 139], [171, 137], [226, 136], [247, 137], [342, 134], [448, 134], [535, 137], [138, 164], [469, 155]]) {
+      const bend = sceneSwing(T, x, wx.gust, 0.48);
+      R(x - 7, y, 17, 1, '#635334');
+      for (let i = -3; i <= 3; i++) {
+        const h = 4 + (x + 73 * i + 240) % 7;
+        for (let j = 0; j < h; j++) R(x + i * 2 + Math.round(j * (i / 4 + bend)), y - j, j < h / 2 ? 2 : 1, 1, j < h / 2 ? '#555725' : '#ac933c');
+      }
+    }
+  });
+}
+
+// Each leaf travels to the right, turning edge on, with its shadow still on the stone as it lifts.
+function cineGateLeaves(E, near) {
+  const { R, T, wx } = E;
+  if (!wx.gust) return;
+  for (let i = near ? 10 : 0; i < (near ? 15 : 10); i++) {
+    const t = T * (1.4 + i % 4 * 0.2), turn = Math.sin(t * 4 + i);
+    const x = Math.floor((i * 173 + (t + 0.36 * Math.sin(t + i)) * 45) % 626) - 18;
+    const floor = (near ? 169 : 140) + i * 7 % 17;
+    const lift = Math.round((10 + 6 * (i % 5)) * Math.sin(t + i) ** 4);
+    const y = floor - lift, w = 3 + Math.round(Math.abs(turn) * 3), d = turn > 0 ? 1 : -1;
+    R(x + (lift >> 2), floor, w, 1, lift > 12 ? 'rgba(60,34,32,.19)' : 'rgba(60,34,32,.39)');
+    R(x, y - 1, w, 2, i % 3 ? '#994027' : '#786021');
+    R(x + 1, y - 1 - d, w - 2, 2, i % 3 ? '#e27825' : '#d19824');
+    R(x + w - 2, y - 1 - d, 2, 1, '#ffd670');
+  }
+}
+
 function cineEmptyGate(E) {
-  const { R } = E, ctx = E.ctx(), gx = 262, gw = 66, wt = 62, gy = 130;
-  cineGround(E, '#7f8250');
-  for (const [x, y, w] of [[40, 34, 190], [356, 28, 200]]) { R(x, y + 8, w, wt - y - 8, '#e0d2ae'); R(x, y + 8, w, 2, 'rgba(40,24,8,.2)'); E.tiles(x - 3, y, w + 6, 8); for (let q = 14; q < w - 10; q += 44) { R(x + q, y + 14, 8, 9, '#3a2a1c'); R(x + q, y + 14, 8, 1, '#7a5a34'); } }
-  R(0, wt, 590, gy - wt, '#e4d8b8'); R(0, wt, 590, 2, '#f4ecd4'); R(0, wt - 3, 590, 3, '#b5522e'); R(0, wt - 4, 590, 1, '#d87650'); R(0, gy - 16, 590, 16, '#a8463a'); R(0, gy - 16, 590, 1, '#c8604e'); R(0, gy - 2, 590, 2, '#7a2f26');
-  for (let i = 0; i < 30; i++) R((i * 173 + 20) % 580, wt + 6 + (i * 29) % 40, 5 + (i % 4) * 3, 1, i % 2 ? 'rgba(255,250,235,.12)' : 'rgba(60,44,20,.05)');
-  // The lights are out and the colours have been taken down.
-  R(gx + 4, wt - 20, 58, 13, '#5e4426'); R(gx + 4, wt - 20, 58, 1, '#8a6a3a'); R(gx + 4, wt - 8, 58, 1, '#3a2a1c'); R(gx + 5, wt - 19, 56, 11, '#4a3520');
-  if (typeof provText === 'function') provText(ctx, 'LVDVS', gx + 33 - Math.round(provTextW('LVDVS') / 2), wt - 17, '#b9a682');
-  R(gx - 6, wt - 6, gw + 12, gy - wt + 6, '#d6c8a4'); R(gx - 6, wt - 6, gw + 12, 2, '#f0e6c8'); R(gx - 6, wt - 6, 2, gy - wt + 6, '#f0e6c8'); R(gx + gw + 4, wt - 6, 2, gy - wt + 6, '#a89a76');
-  R(gx, wt + 4, gw, gy - wt - 4, '#6a4a28'); for (let q = 0; q < gw; q += 6) R(gx + q, wt + 4, 1, gy - wt - 4, q % 12 ? '#7c5a32' : '#553a1e');
-  R(gx + gw / 2 - 1, wt + 4, 2, gy - wt - 4, '#2a1c14'); R(gx, wt + 4, gw, 2, '#2a1c14');
-  for (const by of [wt + 14, gy - 16]) { R(gx, by, gw, 3, '#3a3a40'); R(gx, by, gw, 1, '#6a6a72'); for (let q = 3; q < gw; q += 8) R(gx + q, by + 1, 2, 1, '#c1c7cc'); }
-  R(gx + gw / 2 - 7, 100, 4, 4, '#c9a21e'); R(gx + gw / 2 + 3, 100, 4, 4, '#c9a21e'); R(gx + gw / 2 - 6, 104, 2, 3, '#8a6a1e'); R(gx + gw / 2 + 4, 104, 2, 3, '#8a6a1e');      // rings to knock with
-  for (const tx of [gx - 16, gx + gw + 15]) { R(tx, 92, 2, 12, '#3a3a40'); R(tx - 2, 91, 6, 2, '#5a5a62'); }
-  E.paving(gy, '#b8ac8c', 'rgba(60,44,20,.14)');
-  E.cypress(26, gy + 2, 40); E.cypress(566, gy + 2, 44);
-  // the beam across it, the chain, and the magistrate's seal on the chain; the notice of sale nailed up beside it
-  R(gx - 4, 106, gw + 8, 5, '#7a5a34'); R(gx - 4, 106, gw + 8, 1, '#a8834a'); R(gx - 4, 110, gw + 8, 1, '#4a3520'); R(gx - 7, 104, 3, 9, '#3a3a40'); R(gx + gw + 4, 104, 3, 9, '#3a3a40');
-  for (let i = 0; i < 9; i++) R(gx + 12 + i * 5, 112 + Math.round(Math.sin(i / 8 * Math.PI) * 4), 3, 2, i % 2 ? '#8d9094' : '#6a6a72');
-  R(gx + gw / 2 - 3, 116, 6, 6, '#a02d22'); R(gx + gw / 2 - 2, 117, 2, 2, '#d0564a'); R(gx + gw / 2 - 1, 122, 1, 4, '#7a3a8e'); R(gx + gw / 2 + 1, 122, 1, 3, '#7a3a8e');
-  R(gx - 36, 84, 18, 22, '#f2ecd8'); R(gx - 36, 84, 18, 1, '#fffaf0'); R(gx - 36, 105, 18, 1, '#c9c0aa'); for (let q = 0; q < 5; q++) R(gx - 34, 89 + q * 3, 14 - (q % 2) * 4, 1, '#6a5c48'); R(gx - 28, 85, 2, 2, '#3a3a40');
-  cineYou(E, gx + gw / 2 - 30, 152, 1, { cloak: true });      // nobody but you, and the wind
+  const { R, T, wx } = E, u = cineU();
+  cineGateWall(E, 'sealed');
+  cineStrippedWall(E);
+  cineSchoolStreet(E, true);
+  cineShutDoors(E, 0, true);
+  // Where the torches were, only their sockets. The empty street lies in the shadow of a cloud.
+  for (const x of [252, 337]) {
+    R(x - 2, 88, 5, 12, '#533839'); R(x - 4, 89, 9, 4, '#302538'); R(x - 3, 89, 7, 1, '#a28873');
+  }
+  cineFallenBoard(E);
+  cineUnswept(E);
+  R(0, 55, 590, 135, 'rgba(46,51,85,.15)');
+  // A last patch of sunlight moves across the threshold.
+  E.bare(() => {
+    const edge = 222 + Math.round(22 * Math.sin(T * 0.48));
+    for (let j = 0; j < 30; j++) {
+      const x = edge + j * 3, y = 130 + j * 2;
+      R(x, y, 148, 2, 'rgba(255,229,158,.13)'); R(x - 19, y, 14, 2, 'rgba(255,232,177,.08)');
+    }
+  });
+  cineBarredGate(E);
+  cineGateLeaves(E, false);
+  // You look up at the place your name used to hang. The wind gets under your cloak.
+  const sw = Math.max(0, sceneSwing(T, 354, wx.gust, 0.63));
+  cineYou(E, 354, 158, -1, { cloak: true, face: u < 2.8 ? 'up' : u < 3.5 ? undefined : 'down', on: (P, A) => {
+    for (let j = 0; j < 15; j++) {
+      const fold = Math.round(j * sw), x = -5 - fold, w = 3 + Math.min(fold, j >> 2);
+      P(x, j - 25, w, 1, '#6a5238'); A(x, j - 25, 1, 1, '#4e3831');
+      if (j === 12) A(x, j - 25, w, 1, '#bc8347');
+    }
+  } });
+  E.air(() => cineGateLeaves(E, true));
 }
 PLACE_SCENES.cine_gate_empty = { wild: true, draw: cineEmptyGate };
 
