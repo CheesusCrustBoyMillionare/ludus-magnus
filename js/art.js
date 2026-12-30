@@ -2285,10 +2285,24 @@ function folkWall(R, F, x, dark, team) {
       }
     }
   } else if (what === 'sheaf') {                 // a sheaf of the corn his guild buys and sells
-    B(2, 1, 1, 2, goldL); B(1, 3, 3, 17, gold); B(-2, 6, 1, 2, goldL); B(-2, 8, 2, 9, gold); B(-1, 17, 2, 3, gold); B(6, 6, 1, 2, goldD); B(5, 8, 2, 9, goldD); B(4, 17, 2, 3, goldD); B(0, 20, 5, 4, gold); B(0, 24, 5, 22, '#c9a24a');
-    for (let y = 3; y < 20; y++) { D(y % 2 ? 1 : 3, y, 1, 1, goldD); D(y % 2 ? 3 : 1, y, 1, 1, goldL); D(2, y, 1, 1, y % 2 ? gold : goldD); }      // the grains of each ear, lying over one another
-    for (let y = 8; y < 17; y++) { D(y % 2 ? -2 : -1, y, 1, 1, goldD); D(y % 2 ? -1 : -2, y, 1, 1, goldL); D(y % 2 ? 5 : 6, y, 1, 1, '#8a5a1a'); }
-    D(0, 22, 5, 2, red); D(0, 22, 1, 2, '#d04a3a'); D(4, 22, 1, 2, '#7a1a12'); D(1, 24, 1, 22, '#a8842e'); D(3, 24, 1, 22, '#8a6a22'); D(4, 24, 1, 22, '#7a5a1e'); D(0, 20, 1, 2, goldL); D(4, 20, 1, 2, goldD);
+    // Three ears at different heights. The grains tilt out from the stem in pairs.
+    for (const [x, y] of [[-1, 7], [3, 2], [7, 5]]) {
+      B(x, y, 1, 21 - y, goldD); D(x, y, 1, 2, goldL);
+      for (let j = y + 2; j < y + 12; j += 3) {
+        B(x - 1, j, 1, 2, gold); B(x + 1, j + 1, 1, 2, goldD);
+        D(x - 1, j, 1, 1, goldL); D(x, j, 1, 1, wood); D(x, j + 1, 1, 2, gold); D(x + 1, j + 1, 1, 1, gold);
+      }
+    }
+    B(0, 21, 1, 4, gold); B(3, 21, 1, 4, goldD); B(6, 21, 1, 4, goldD);
+    B(1, 16, 1, 4, gold); B(2, 20, 1, 5, goldD); B(5, 18, 1, 3, goldD); B(4, 21, 1, 4, woodL);
+    B(-2, 20, 1, 2, goldD); B(-1, 22, 1, 2, goldD); B(8, 20, 1, 2, woodL); B(7, 22, 1, 2, woodL);
+    B(1, 23, 1, 2, gold); B(5, 23, 1, 2, goldD);
+    B(1, 25, 5, 7, goldD); B(0, 32, 7, 7, goldD);
+    for (let i = 0; i < 7; i++) B(i, 39, 1, 1 + i % 3, i % 2 ? wood : gold);
+    D(1, 28, 1, 11, gold); D(3, 29, 1, 10, gold); D(5, 28, 1, 11, wood);
+    B(0, 26, 1, 4, red); B(6, 26, 1, 3, red); D(1, 26, 5, 3, red);
+    D(0, 26, 4, 1, '#f0723e'); D(2, 27, 2, 2, '#d64729'); D(4, 28, 3, 1, '#741d16');
+    B(-1, 29, 1, 3, red); D(0, 29, 2, 1, red); D(1, 30, 1, 2, red); D(2, 32, 1, 2, '#741d16');
   } else if (what === 'wheel') {                 // the wheel of Nemesis, which turns, on its staff
     B(0, 3, 4, 1, gold); B(-1, 4, 1, 1, gold); B(4, 4, 1, 1, gold); B(-2, 5, 1, 5, gold); B(5, 5, 1, 5, goldD); B(-1, 10, 1, 1, goldD); B(4, 10, 1, 1, goldD); B(0, 11, 4, 1, goldD);
     B(1, 4, 2, 7, '#8a6226'); B(-1, 7, 2, 1, '#8a6226'); B(3, 7, 2, 1, '#8a6226'); B(1, 12, 2, 34, '#4a3320');
@@ -2563,9 +2577,27 @@ function folkDress(R, F, shw, team, teamD) {
     for (const y of [50, 52]) { R(15, y, 5, 1, '#a3261b'); R(28, y, 5, 1, '#7a1a12'); }
     R(20, 40, 1, 16, 'rgba(60,20,10,.22)'); R(33, 40, 1, 16, 'rgba(60,20,10,.22)');
   }
-  if (F.chain) {                                 // a chain of gold, for all to see
-    for (let i = 0; i < 8; i++) { R(16 + i, 42 + i, 1, 1, i % 2 ? gold : goldL); R(31 - i, 42 + i, 1, 1, i % 2 ? goldD : gold); }
-    R(23, 50, 2, 3, gold); R(23, 50, 1, 1, goldL); R(24, 52, 1, 1, goldD); R(23, 51, 1, 1, '#a3261b');
+  if (F.chain) {
+    // The ears of corn are woven into the tunic. The links of his chain stand out from it.
+    for (let side = 0; side < 2; side++) {
+      const put = (x, y, w, h, col) => R(side ? 48 - x - w : x, y, w, h, col);
+      const thread = side ? '#b4773f' : '#e5a45e', glint = side ? gold : goldL;
+      put(10, 42, 5, 14, C.d); put(10, 42, 1, 14, side ? C.x : C.l);
+      put(12, 43, 1, 12, thread); put(12, 44, 1, 9, C.m);
+      for (let y = 45; y < 54; y += 3) {
+        put(11, y, 1, 2, thread); put(13, y, 1, 2, thread); put(12, y + 2, 1, 1, thread);
+      }
+      put(15, 43, 1, 6, C.l); put(16, 49, 1, 7, C.d); put(8, 45, 1, 5, C.d);
+      for (let i = 0; i < 4; i++) {
+        const x = 15 + 2 * i, y = 40 + 2 * i;
+        put(x, y + 1, 3, 3, C.x); put(x, y, 3, 1, goldD); put(x, y, 1, 3, gold);
+        put(x, y + 2, 2, 1, goldD); put(x + 2, y + 1, 1, 2, gold); put(x, y, 1, 1, glint);
+      }
+    }
+    // A garnet in a hammered rim.
+    R(21, 49, 6, 6, C.x); R(22, 48, 4, 6, goldD); R(21, 49, 6, 4, gold);
+    R(22, 48, 3, 1, goldL); R(21, 49, 1, 2, goldL); R(26, 51, 1, 2, goldD);
+    R(22, 50, 4, 2, '#621826'); R(23, 49, 2, 4, '#941c2a'); R(22, 50, 2, 1, '#ef503d'); R(23, 49, 1, 1, '#ffb592');
   }
 }
 
@@ -2818,6 +2850,46 @@ function magistrateFace(R, F, c) {
   }
 }
 
+// The master of the Guild fought nine years for Mamercus. His ear is split and the grey has come into his beard.
+function guildFace(R, F, c) {
+  const { skin, skinD, skinDD, lid } = c, proud = F.mood === 'proud';
+  const curl = F.hair, dark = '#160e0c', warm = '#69402d', light = shade(skin, 1.16);
+  R(12, 22, 2, 2, skin); R(12, 23, 1, 1, skinDD); R(13, 24, 1, 2, light);
+  R(22, 25, 1, 3, light); R(22, 28, 2, 1, '#ec996b'); R(23, 29, 2, 1, '#b86545');
+  R(20, 17, 4, 1, light); R(27, 18, 3, 1, skinD);
+  for (const [x, y] of [[15, 12], [18, 10], [21, 12], [22, 8], [25, 10], [28, 12], [30, 10]]) {
+    R(x, y, 3, 1, x > 25 ? '#4b2e21' : warm); R(x, y + 1, 1, 1, curl);
+    R(x + 1, y + 1, 2, 2, dark); R(x + 2, y + 1, 1, 1, curl);
+  }
+  for (let side = 0; side < 2; side++) {
+    const put = (x, y, w, h, col) => R(side ? 48 - x - w : x, y, w, h, col);
+    const grey = side ? '#796554' : '#ae9173', brown = side ? curl : warm;
+    put(14, 17, 1, 5, brown); put(15, 19, 1, 4, curl); put(14, 20, 1, 1, grey);
+    put(16, 29, 1, 3, curl); put(17, 31, 1, 2, brown); put(18, 33, 2, 2, curl);
+    put(18, 33, 1, 1, grey); put(19, 34, 1, 1, brown); put(21, 36, 2, 1, brown);
+    put(16, 23, 1, 1, lid); put(16, 25, 2, 1, skinDD);
+    // His moustache lifts at the corners when he smiles.
+    if (proud) {
+      put(16, 20, 6, 2, side ? skinD : skin); put(16, 20, 2, 1, curl);
+      put(17, 19, 5, 1, dark); put(18, 18, 3, 1, brown); put(20, 20, 2, 1, curl);
+      put(17, 25, 4, 1, lid); put(16, 26, 4, 3, side ? '#bd6548' : '#df7952');
+      put(17, 26, 2, 1, side ? skin : light); put(20, 28, 1, 1, skinDD); put(19, 29, 1, 1, skinDD);
+      put(18, 29, 1, 2, brown); put(19, 30, 1, 1, dark); put(19, 31, 2, 1, dark);
+      put(18, 31, 1, 1, skinDD); put(20, 30, 2, 1, skinD); put(20, 29, 2, 1, brown);
+    } else {
+      put(16, 21, 6, 1, dark); put(17, 20, 4, 1, brown); put(20, 22, 2, 1, lid);
+      put(17, 26, 3, 1, side ? skinD : light); put(20, 30, 3, 1, brown);
+      put(18, 31, 4, 1, curl); put(18, 32, 2, 1, curl); put(19, 31, 1, 1, grey);
+    }
+  }
+  if (proud) {
+    R(20, 31, 8, 1, '#d29b77'); R(21, 31, 6, 1, '#ffe3bb'); R(20, 32, 8, 1, '#522521');
+    R(22, 32, 4, 1, '#9b4232'); R(22, 33, 4, 1, '#da7556');
+  } else {
+    R(21, 32, 6, 1, '#612a21'); R(22, 33, 4, 1, '#ba6149');
+  }
+}
+
 // What he has on his head, over his hair, and the small things about his face. (c: his colours, as his portrait has
 // them; team: the colour of his house.)
 function folkHead(R, F, c, team) {
@@ -2831,6 +2903,7 @@ function folkHead(R, F, c, team) {
   if (F.jowl) { R(16, 31, 1, 3, c.skinD); R(17, 34, 2, 1, c.skinD); R(31, 31, 1, 3, c.skinDD); R(29, 34, 2, 1, c.skinDD); R(20, 36, 8, 1, c.skinD); }      // heavy about the jaw, and under the chin
   if (F.wall === 'fasces') magistrateFace(R, F, c);
   if (F.flush) { R(16, 27, 4, 3, 'rgba(205,60,40,.2)'); R(28, 27, 4, 3, 'rgba(205,60,40,.2)'); R(22, 27, 4, 3, 'rgba(205,60,40,.16)'); }
+  if (F.wall === 'sheaf') guildFace(R, F, c);
   if (F.woman) {                                 // her lashes, and her mouth
     const rose = mixHex(c.skin, '#b03a3a', 0.5);
     R(16, 23, 1, 1, c.lid); R(31, 23, 1, 1, c.lid); R(22, 31, 4, 1, rose); R(22, 33, 4, 1, mixHex(c.skin, '#c85a52', 0.45));
