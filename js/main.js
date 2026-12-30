@@ -863,6 +863,7 @@ function paintModal(fresh = false) {
   if (heir || isAssignmentReport(modalQueue[0]) || atTable() || atExchange() || atFriend()) paintPortraits($('#modalBox'));
   if (atFriend()) paintMatchFaces();
   if (modalQueue[0].startsWith('<div class="saves">')) paintSaveFaces();
+  if (menuOpen()) document.querySelectorAll('#modalBox .mreplays canvas').forEach(cv => cineMiniature(cv, cv.dataset.story));
   if (menuOpen()) document.querySelectorAll('#modalBox .mhero canvas').forEach(cv => {
     const games = sideState(0).games;
     games.air.sky = yardSky(0, 0.68);
@@ -7120,7 +7121,7 @@ const menuHands = () => fight && !fight.finished ? !!fight.B.hands : !ui.watch;
 function menuModal() {
   const page = ui.menuPage || 'main', inFight = !!(fight && !fight.finished);
   const item = (act, label, note, o = {}) => `<button class="mitem${o.cls ? ' ' + o.cls : ''}" data-act="${act}"${o.v ? ` data-v="${o.v}"` : ''}${o.w ? ` data-w="${o.w}"` : ''}${o.off ? ' disabled' : ''}${o.pressed !== undefined ? ` data-toggle aria-pressed="${!!o.pressed}"` : ''}>
-    ${o.icon ? menuSign(o.icon) : ''}<span><b>${label}</b>${note ? `<small>${note}</small>` : ''}</span>${o.key ? `<kbd>${o.key}</kbd>` : ''}</button>`;
+    ${act === 'cinereplay' ? `<canvas class="cinepic" data-story="${o.v}" width="96" height="48" aria-hidden="true"></canvas>` : o.icon ? menuSign(o.icon) : ''}<span><b>${label}</b>${note ? `<small>${note}</small>` : ''}</span>${o.key ? `<kbd>${o.key}</kbd>` : ''}</button>`;
   const back = item('menupage', $t('main.renderTutor.back'), '', { v: 'main', icon: 'back' });
   const bar = name => `<div class="mbar">${titleCrest()}<h2>${name}</h2>${back}</div>`;
   if (page === 'settings') {
@@ -7158,11 +7159,11 @@ function menuModal() {
   if (page === 'shown') {
     const seen = (G.dynasty && G.dynasty.cines) || {};
     return `<div class="menu">${bar($t('main.menuModal.what_you_were_shown'))}<div class="mlist mreplays">
-      ${item('cinereplay', $t('main.menuModal.the_opening'), $t('main.menuModal.how_the_school_came_to_you'), { v: 'opening', icon: 'home' })}
-      ${seen.arena ? item('cinereplay', $t('main.menuModal.the_arena'), $t('main.menuModal.the_first_sight_of_it'), { v: 'arena', icon: 'arch' }) : ''}
-      ${seen.summons ? item('cinereplay', $t('main.menuModal.the_summons'), $t('main.menuModal.the_emperor_sends_for_the_school'), { v: 'summons', icon: 'temple' }) : ''}
-      ${seen.loss ? item('cinereplay', $t('main.menuModal.the_first_man_you_lost'), G.dynasty.lost ? esc(G.dynasty.lost.name) : '', { v: 'loss', icon: 'swords' }) : ''}
-      ${seen.fall ? item('cinereplay', $t('main.menuModal.the_fall_of_the_house'), $t('main.menuModal.and_the_heir_who_began_again'), { v: 'fall', icon: 'oak' }) : ''}
+      ${item('cinereplay', $t('main.menuModal.the_opening'), $t('main.menuModal.how_the_school_came_to_you'), { v: 'opening' })}
+      ${seen.arena ? item('cinereplay', $t('main.menuModal.the_arena'), $t('main.menuModal.the_first_sight_of_it'), { v: 'arena' }) : ''}
+      ${seen.summons ? item('cinereplay', $t('main.menuModal.the_summons'), $t('main.menuModal.the_emperor_sends_for_the_school'), { v: 'summons' }) : ''}
+      ${seen.loss ? item('cinereplay', $t('main.menuModal.the_first_man_you_lost'), G.dynasty.lost ? esc(G.dynasty.lost.name) : '', { v: 'loss' }) : ''}
+      ${seen.fall ? item('cinereplay', $t('main.menuModal.the_fall_of_the_house'), $t('main.menuModal.and_the_heir_who_began_again'), { v: 'fall' }) : ''}
       </div></div>`;
   }
   if (page === 'stats') return `<div class="menu">${bar($t('main.menuModal.the_house_in_figures'))}${menuStats()}</div>`;
