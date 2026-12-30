@@ -25309,6 +25309,40 @@ test('gates at dusk: the imperial rider gets down, walks to the closed doors and
   assert(!tally.bad.length, 'a bad stroke at dusk');
 }));
 
+test('creditors at the gate: the keys change hands once, the guard leads the men away and the creditors stay', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad();
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  const scene = PLACE_SCENES.cine_gate_debt, draw = scene.draw, keys = cineHouseKeys, sky = yardForce;
+  const shot = age => {
+    const before = JSON.stringify(G), list = cineFallList(), people = [], hands = [], lights = [];
+    cine = { list, i: list.findIndex(s => s.key === 'cine_gate_debt'), cv, t0: performance.now() / 1000 - age };
+    scene.draw = E => draw(Object.assign({}, E, {
+      P(x, y, d, o) { people.push({ x, y, d, o }); E.P(x, y, d, o); },
+      lamp(...args) { lights.push(args); E.lamp(...args); },
+      glow(...args) { lights.push(args); E.glow(...args); },
+    }));
+    cineHouseKeys = (P, A, hand, d) => { hands.push(hand); keys(P, A, hand, d); };
+    try { cinePaint(7 + age); } finally { scene.draw = draw; cineHouseKeys = keys; cine = null; yardForce = sky; }
+    assert(before === JSON.stringify(G), 'the seizure leaves the campaign alone');
+    const owner = people.find(p => p.d === 1 && p.o.stripe), judge = people.find(p => p.d === -1 && p.o.far && p.o.staff);
+    const holder = people.find(p => p.o.hand === hands[0]);
+    assert(!lights.length && people.filter(p => p.x < owner.x).length === 3, 'the lights are out and the three men from the pyre have come');
+    assert(hands.length && hands.every(h => h === hands[0]) && (holder === owner || holder === judge), 'only one of them holds the keys');
+    const grip = p => [p.x + p.d * (p.o.hand[0] + 1), p.y + p.o.hand[1]];
+    return { given: holder === judge, grip: grip(holder), moving: people.filter(p => p.o.moving), count: people.length };
+  };
+  G.dynasty.fell = { why: 'debt', man: 'Titus' };
+  const first = shot(0.1), offer = shot(2.75), taken = shot(2.95), march = shot(5), last = shot(13);
+  assert(!first.given && !offer.given && taken.given && march.given && last.given, 'the magistrate keeps the keys');
+  assert(offer.grip.join() === taken.grip.join(), 'the hands meet where the ring passes between them');
+  assert(offer.moving.length === 4 && march.moving.every((p, i) => p.x > offer.moving[i].x) && march.moving.length === 4, 'the three men and their escort move up the street');
+  assert(first.count === 11 && last.count === 7 && !last.moving.length, 'the two sentries and both parties stay by the gate');
+  G.dynasty.fell = {};
+  assert(shot(4).given, 'the ordinary fall can be replayed without a rescue');
+  for (const why of ['empty', 'field']) { G.dynasty.fell.why = why; assert(cineFallList()[0].key === 'cine_gate_empty', 'an empty school has its own picture'); }
+  assert(!tally.bad.length, 'a bad stroke at dawn');
+}));
+
 test('cinematic playback follows each caption and returns from a replay without changing the campaign', () => wholeGame()(function () {
   titleEnd(); newGame(); afterLoad();
   const state = () => JSON.stringify([G.day, G.denarii, G.fame, G.won, G.shuts, G.roster, G.dynasty]);

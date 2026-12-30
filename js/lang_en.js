@@ -6716,7 +6716,7 @@ langAdd('en', {
 'intro.cineFallList.text.the_night_before_they_came': 'The night before they came',
 'intro.cineFallList.alt.the_gate_of_the_school_chained': 'The gate of the school, chained and sealed, a notice of sale nailed beside it. You are standing in front of it, alone in the street.',
 'intro.cineFallList.text.there_was_nobody_left_in_the': 'There was nobody left in the cells, and nothing in the purse to fill them. The gate was chained, and the house was sold for what its walls would fetch.',
-'intro.cineFallList.alt.the_gate_of_the_school_at_dawn': 'The gate of the school at dawn, chained and sealed, a soldier to each side of it. A magistrate holds a scroll; your men are being led away up the street.',
+'intro.cineFallList.alt.the_gate_of_the_school_at_dawn': 'At dawn two soldiers guard the chained gate. A red seal hangs from the chain. The creditors gather by a chest as the magistrate reads an order and takes your keys. A soldier leads three men away on a rope.',
 'intro.cineFallList.text.they_came_at_dawn_with_soldiers': 'They came at dawn with soldiers and a magistrate\'s seal, and took the school, the men and the keys. The gate shut well enough, with you on the wrong side of it.',
 'intro.cineFallList.alt.the_paved_road_again_and_one': 'Under a clouded sky a lone heir walks the same stone road with a staff, leading a loaded mule past the milestones.',
 'intro.cineFallList.text.a_house_is_more_than_its_walls': 'A house is more than its walls. Its name went down the road to the next who would carry it, and that was you.',
