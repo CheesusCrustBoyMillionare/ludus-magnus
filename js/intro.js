@@ -157,8 +157,234 @@ function cineTown(E, x) {
 }
 
 // ---------- the pyre ----------
-// (school: years on, one of your own men on it, and the school about it)
-function cinePyre(E, school) {
+// The last light catches the roofs behind the wall and the tops of the arches across the valley.
+function cineHill(E) {
+  const { R, T } = E;
+  E.bare(() => {
+    R(0, 116, 590, 74, '#947451');
+    for (let i = 0; i < 12; i++) {
+      const x = 390 + 17 * i, y = 97 - Math.floor(i / 3);
+      R(x, y, 17, 3, '#866556'); R(x, y, 17, 1, '#efb774'); R(x, y + 3, 4, 20, '#805f53'); R(x + 3, y + 3, 1, 20, '#c48c65');
+      for (let q = 0; q < 3; q++) { R(x + 4, y + 3 + q, 3 - q, 1, '#805f53'); R(x + 14 + q, y + 3 + q, 3 - q, 1, '#805f53'); }
+    }
+    for (let x = 0; x < 590; x += 4) {
+      const y = Math.round(109 + Math.sin(x * 0.047) * 4 + Math.sin(x * 0.019) * 5);
+      R(x, y, 4, 125 - y, '#676159');
+      if (x % 12) {
+        const h = 2 + x * 3 % 7;
+        R(x + 1, y - h, 2, h, '#545651'); R(x - 1, y - h + 2, 5, 3, '#585949');
+        R(x + 2, y - h + 1, 1, 3, '#987a4f');
+      }
+    }
+    for (let i = 0; i < 29; i++) {
+      const x = 12 + i * 6, y = 94 + (i * 13) % 11 + Math.abs(i - 13) / 2;
+      R(x, y, 9, 11, '#bc8963'); R(x, y, 3, 11, '#875849'); R(x - 1, y - 1, 11, 3, '#914530'); R(x, y - 1, 10, 1, '#e28950');
+      R(x + 6, y + 3, 1, 2, i % 5 ? '#5d4340' : '#ffe5a4');
+    }
+    // A temple on the ridge and the square towers of the gate.
+    R(78, 86, 30, 11, '#784b3b');
+    for (let x = 79; x < 109; x += 5) { R(x, 86, 3, 11, '#c49467'); R(x + 2, 86, 1, 11, '#ffe1a0'); }
+    for (let j = 0; j < 6; j++) R(76 + j * 3, 85 - j, 34 - j * 6, 1, j ? '#9e533a' : '#ffcb84');
+    R(6, 106, 180, 14, '#b58d6c'); R(6, 106, 180, 1, '#f8c785'); R(6, 108, 180, 2, '#996847');
+    for (let x = 6; x < 186; x += 5) R(x, 104, 3, 2, '#c9986a');
+    for (const x of [43, 109, 131, 168]) {
+      R(x, 99, 10, 21, '#97674e'); R(x + 6, 99, 4, 21, '#d7a06b'); R(x - 1, 98, 12, 3, '#814538');
+      R(x, 97, 10, 1, '#f8aa68'); R(x + 3, 103, 2, 3, '#4b3532'); R(x + 7, 103, 1, 3, '#ffe69a');
+    }
+    R(120, 111, 10, 9, '#553738'); R(122, 109, 6, 2, '#553738'); R(121, 113, 1, 3, '#ffbd61');
+    // A fold of grass hides the foot of the wall. The pale road to the tombs climbs it twice.
+    R(0, 117, 590, 73, '#777044');
+    for (let x = 0; x < 590; x += 3) {
+      const y = 121 + Math.round(Math.sin(x * 0.025) * 4 + Math.cos(x * 0.018) * 3);
+      R(x, y, 3, 138 - y, '#665e38');
+      if (x % 12) R(x, y - x % 4, 3, 5, x % 5 ? '#726736' : '#887638');
+      if (x % 9) R(x, y + x % 3, 2, 1, '#ad914b');
+    }
+    for (let j = 0; j < 11; j++) R(121 - j * 2, 117 + j, 9 + j, 1, '#c79a65');
+    R(0, 138, 590, 52, '#705632');
+    for (let j = 0; j < 62; j++) {
+      const x = 106 + Math.round(26 * Math.sin(j / 11)) + j * 2;
+      R(x + (j * 47 % 5), 128 + j, 20 + j * 2, 1, j % 5 ? '#ad7b4e' : '#996d44');
+    }
+    for (let dy = -17; dy <= 17; dy++) {
+      const w = Math.round(Math.sqrt(1 - dy * dy / 320) * 186);
+      R(303 - w, 162 + dy, w * 2, 1, '#93643f');
+    }
+    for (let i = 1; i < 192; i++) {
+      const x = (i * 137 + i * i * 5) % 588, y = 126 + (i * 47) % 64;
+      R(x, y, 2 + i % 9, 1, i % 3 ? 'rgba(53,30,24,.23)' : 'rgba(255,202,117,.27)');
+    }
+    sceneGlow(E.ctx(), 518, 91, 94, '255,161,73', 0.24);
+  });
+  // On the nearer ridge the road runs between low courses of broken stone.
+  for (const [left, right, foot] of [[0, 90, 150], [148, 201, 142], [434, 517, 147], [524, 590, 153]]) {
+    E.stands(foot);
+    for (let x = left; x < right; x += 9) {
+      const n = (x * 11) % 5;
+      R(x, foot, 9, 1, 'rgba(38,26,15,.25)');
+      for (let j = 0; j < (n === 1 ? 1 : 2); j++) {
+        const u = x - (j ? 3 : 0), y = foot - (j + 1) * 4;
+        R(u, y, 9, 4, '#513e34'); R(u + 1, y, 8, 3, n % 2 ? '#90745a' : '#7b6250');
+        R(u + 1, y, 7, 1, '#cda574'); R(u + 5, y + 2, 2, 1, '#625345');
+      }
+    }
+    E.stands();
+  }
+  // The dark cypresses stand in pairs on the road. Only their tips go with the smoke.
+  for (const [x, y, h] of [[62, 125, 28], [161, 128, 38], [206, 130, 46], [217, 128, 32], [480, 127, 30], [551, 132, 49], [574, 137, 75], [27, 140, 57], [10, 144, 85]]) {
+    E.stands(y);
+    R(x - 1, y - 10, 3, 10, '#402c22');
+    for (let i = 0; i < h; i += 2) {
+      const w = Math.round(1 + h * 0.092 * Math.sin(Math.PI * Math.pow((i + 1) / h, 1.18))) + ((i + x) % 5 === 0 ? 1 : 0);
+      const u = x - Math.round((1.5 + Math.sin(T * 2 + x)) * Math.pow(i / h, 3));
+      R(u - w, y - 6 - i, w * 2, 3, h > 45 ? '#283630' : '#41513b');
+      R(u - w, y - 6 - i, w + i % 3 - 1, 3, h > 45 ? '#222427' : '#313d31');
+      R(u + w - 2, y - 6 - i, 2, 2, (x + i) % 7 ? '#596335' : '#c39042');
+    }
+    E.stands();
+  }
+  for (const [x, y, h] of [[39, 136, 19], [75, 133, 14], [135, 130, 11], [178, 134, 16], [455, 135, 15], [503, 138, 20], [530, 139, 13]]) {
+    E.stands(y);
+    R(x - 4, y - h, 9, h, '#b99d7d'); R(x - 4, y - h, 2, h, '#806553'); R(x + 4, y - h, 1, h, '#fbc486');
+    R(x - 5, y - h - 1, 11, 2, '#dcc09a'); R(x - 3, y - h - 2, 7, 1, '#e5cba0');
+    R(x - 1, y - h + 3, 4, 1, '#815849'); R(x - 1, y - h + 5, 3, 1, '#815849');
+    R(x - 6, y - 2, 13, 3, '#7e6551'); R(x - 6, y - 2, 13, 1, '#cbab86');
+    E.stands();
+  }
+}
+
+// The grass lies low where the men have walked. Above the road the seed heads bend to the left.
+function cineHillGrass(E) {
+  const { R, T } = E;
+  for (let i = 0; i < 110; i++) {
+    const x = (i * 127 + i * i * 3 + Math.floor(i / 7) * 41) % 590, y = 132 + (i * 37 + (i % 3) * 13) % 58;
+    if ((x > 204 && x < 448 && y < 183) || (x < 95 && y < 151) || (x >= 434 && y < 154) || (x >= 148 && x < 201 && y < 143)) continue;
+    const near = y > 178, high = x < 92 || x > 490, h = 2 + i % (high ? 9 : 4) + (near ? 3 : 0);
+    const drift = Math.round((0.16 + 0.11 * Math.sin(T * 2.6 + x / 21 + y * 0.05)) * h);
+    E.stands(y, { open: true });
+    R(x - 5, y, 12, 1, 'rgba(42,26,19,.33)');
+    for (let j = -2; j <= 2; j++) {
+      const k = Math.ceil(h * (1 - Math.abs(j) * 0.25)), tip = x + j * 2 - drift, c = near ? '#29251d' : '#464323';
+      R(x + j, y - k, 1, k, c); R(Math.min(tip, x + j), y - k, Math.abs(tip - x - j) + 1, 1, c);
+      R(tip, y - k - 2, 1, 3, j & 1 ? c : near ? '#846331' : '#c99749');
+      if (j === 0 && i % 5 === 0) R(tip - 1, y - k - 3, 2, 2, '#f3d495');
+    }
+    E.stands();
+  }
+  for (const [x, y, w] of [[68, 162, 18], [103, 169, 7], [218, 187, 13], [241, 189, 6], [465, 166, 8], [482, 173, 14], [510, 181, 7], [544, 187, 21]]) {
+    E.stands(y);
+    R(x - 3, y, w + 5, 1, '#503a28'); R(x, y - 3, w, 4, '#635044'); R(x + 2, y - 4, w - 4, 2, '#98806a');
+    R(x + 2, y - 3, 3, 2, '#806254'); R(x + w - 5, y - 4, 3, 1, '#d9a362'); E.stands();
+  }
+}
+
+// The wind carries the ash towards the town. As the smoke rises its folds open out, dark below, pink along the sunward edge.
+function cineHillSmoke(E, grow) {
+  const { R, T } = E, ctx = E.ctx();
+  E.air(() => {
+    for (let i = 0; i < 24; i++) {
+      const p = (T * 0.085 + i / 24) % 1, w = Math.round(6 + 16 * p + 2 * Math.sin(i * 3.4 + p * 13));
+      const x = Math.round(300 - 117 * p * p - p * 12 + (5 + 16 * p) * Math.sin(i * 1.83 + p * 5));
+      const y = Math.round(129 - p * 114 - 6 * grow);
+      ctx.globalAlpha = grow * 0.41 * Math.min(1, p * 10) * (1 - p * p);
+      const c = i % 3 ? '#382c33' : '#5c4750';
+      R(x - w, y - 2, w * 2, 5, c);
+      R(x - w + 2, y - 5, w * 2 - 4, 3, c);
+      R(x - w + 3, y + 3, w * 2 - 6, 2, c);
+      R(x - (w >> 1), y - 7, w, 2, c);
+      R(x + (w >> 1), y - 5, w >> 1, 1, '#d89373');
+    }
+    for (let i = 0; i < 32; i++) {
+      const p = (i / 32 + T * (0.21 + i % 4 * 0.04)) % 1;
+      const x = 300 + (i * 37 % 47) - 23 - p * p * 46 + Math.sin(i * 3 + p * 8) * 4;
+      ctx.globalAlpha = grow * (1 - p * p);
+      R(x, 136 - p * (38 + i % 6 * 6), 1, i % 5 ? 1 : 2, i % 3 ? '#ffba4e' : '#fff3af');
+    }
+    ctx.globalAlpha = 1;
+  });
+}
+
+// The bier stands clear of the flames at first. Fire takes the brushwood in the gaps and climbs up the back of the pile.
+function cineHillPyre(E) {
+  const { R, T } = E, ctx = E.ctx(), grow = clamp(0.26 + cineU() / 7, 0.26, 1);
+  E.bare(() => {
+    for (let j = -6; j <= 6; j++) {
+      const w = Math.round(62 * Math.sqrt(1 - j * j / 39));
+      R(300 - w, 164 + j, w * 2, 1, '#503124');
+    }
+    scenePool(ctx, 300, 164, 125, '255,145,47', 0.48 * grow);
+    for (let i = 0; i < 36; i++) R(247 + i * 37 % 106, 162 + i * 11 % 9, i % 4 + 1, 1, i % 3 ? '#37241e' : '#f69232');
+  });
+  cineHillSmoke(E, grow);
+  E.stands(165, { deep: 8 });
+  // Broad tongues behind the shroud, narrower and paler as they curl up in the wind.
+  for (let i = -4; i <= 4; i++) {
+    const x = 301 + 7 * i, h = Math.round(6 + grow * (39 - 5 * Math.abs(i) + 5 * Math.sin(5 * T + i * 2)));
+    for (let j = 0; j < h; j += 2) {
+      const p = j / h, w = Math.ceil(6 * (1 - p)), dx = Math.round(-p * p * 9 + Math.sin(j / 5 - 6 * T + i) * 3 * p);
+      R(x + dx - w, 141 - j, w * 2, 2, p > 0.68 ? '#ef5e20' : '#ff9925');
+      if (w > 2) R(x + dx - w + 2, 141 - j, w * 2 - 4, 2, p > 0.34 ? '#ffcf43' : '#fff0a3');
+    }
+  }
+  E.heat(296, 141, 64, 83, grow);
+  // The split faces of the logs, a cross course, and the coals below.
+  R(266, 140, 68, 24, '#301b19');
+  for (let i = 0; i < 29; i++) R(267 + (i * 37) % 64, 141 + i * 7 % 22, 3, 2, i % 3 ? '#ae3517' : '#ff9b22');
+  for (let i = 0; i < 3; i++) {
+    const x = 263 + i * 3, y = 160 - i * 9, w = 74 - i * 6;
+    R(x - 1, y, w + 2, 5, '#301c18'); R(x, y, w, 3, '#70351d'); R(x, y, w, 1, '#c0672b');
+    for (let j = 0; j < 7; j++) {
+      const u = x + 2 + j * (11 - i);
+      R(u, y + 1 + j % 2, 4 + j % 3, 1, j % 3 ? '#472018' : '#f78121');
+      if (i === 2) continue;
+      R(u, y - 4, 6, 5, '#3c2119'); R(u + 1, y - 5, 4, 5, '#84421e'); R(u + 1, y - 4, 4, 3, '#d48339');
+      R(u + 2, y - 3, 2, 2, '#8c3c18'); R(u + 1, y - 5, 4, 1, '#f79a3f');
+      if (j < 6 && j % 2 === i) E.flame(u + 7, y - 1, (6 + j) * grow);
+    }
+  }
+  R(266, 138, 68, 4, '#54261b'); R(266, 138, 68, 1, '#da8943'); R(268, 140, 64, 1, '#a55023');
+  // A wine-red hanging with a gold border. The winding sheet rises over the knees, chest and brow.
+  R(275, 137, 50, 6, '#932933'); R(275, 141, 50, 1, '#f1ac43');
+  for (let x = 276; x < 324; x += 5) { R(x, 138, 2, 3, '#631d29'); R(x, 143, 1, 2, '#c9712f'); }
+  R(275, 134, 50, 4, '#af9785'); R(275, 132, 6, 4, '#e1c8a9'); R(281, 133, 12, 3, '#e7d1af');
+  R(290, 132, 25, 4, '#e6ceb4'); R(300, 130, 13, 4, '#f3ddbc'); R(315, 129, 8, 7, '#ebd4b9');
+  R(316, 128, 6, 1, '#fff1c8'); R(324, 132, 2, 6, '#b79985'); R(315, 130, 1, 5, '#b39583');
+  for (const [x, y] of [[279, 133], [287, 134], [294, 133], [305, 131], [312, 132], [320, 130]]) {
+    R(x, y, 1, 2, '#fff5db'); R(x - 1, y + 2, 2, 2, '#c5aa90'); R(x - 2, y + 4, 2, 1, '#987268');
+  }
+  // A laurel bough on the breast, the leaves still green.
+  for (let i = 0; i < 6; i++) { const x = 297 + i * 2, y = 132 - (i >> 1); R(x, y, 2, 1, '#7e6836'); R(x + 1, y - 2, 2, 2, i % 2 ? '#6d8134' : '#95a343'); }
+  for (const x of [271, 283, 307, 329]) E.flame(x, 144, (x === 283 ? 20 : 13) * grow);
+  E.stands();
+  E.fire(300, 138, 99 * grow); sceneGlow(ctx, 300, 131, 85, '255,117,35', 0.27 * grow);
+}
+
+// The torch bearer and, standing apart, the three who are owed. One looks down at his account, another back over his shoulder.
+function cineCreditors(E) {
+  const { T } = E, read = Math.sin(T * 0.94) > -0.34, lift = read ? -25 : -21;
+  E.P(235, 170, 1, { tunic: '#594539', hair: '#968679', skin: '#c9966c', staff: 1, face: 'down', cloak: '#472e27',
+    hand: [7, -23], held: { to: [13, -37], c: '#b67c43' },
+    on: (P, A) => { P(12, -39, 4, 5, '#70361d'); A(12, -37, 4, 1, '#e7a250'); P(8, -22, 1, 3, '#9a6438'); } });
+  E.flame(249, 131, 9); E.fire(249, 130, 25);
+  E.P(372, 172, -1, { tunic: '#858341', hair: '#2a1c14', cloak: '#59392a', item: 'scroll', face: read ? 'down' : 'up',
+    hand: [5, lift + 5], far: [14, lift + 4], on: (P, A) => {
+      P(6, lift, 11, 6, '#efd29b'); P(5, lift - 1, 13, 2, '#fff0c7'); P(6, lift + 5, 12, 2, '#d3a46b');
+      A(7, lift + 2, 7, 1, '#916047'); A(9, lift + 4, 5, 1, '#a77650'); A(6, lift, 1, 6, '#be8d5b');
+      P(14, lift + 6, 2, 3, '#a62618'); A(15, lift + 6, 1, 1, '#ff7851');
+    } });
+  E.P(414, 168, -1, { tunic: '#754a78', stripe: '#e3ba77', cloak: '#56324c', skin: '#e3b48f', hair: '#2a1c14', item: 'lanista', turn: Math.sin(T * 0.73) < -0.73, hand: [3, -22] });
+  E.P(393, 178, -1, { tunic: '#526c89', skin: '#c9966c', hair: '#6a4a2a', item: 'bag', hand: [1, -24], face: 'down' });
+}
+
+PLACE_SCENES.cine_pyre = { wild: true, draw(E) {
+  cineHill(E);
+  cineHillGrass(E);
+  cineHillPyre(E);
+  cineCreditors(E);
+} };
+
+// Years on, one of your own men, with his fellows close on the side the smoke is not going.
+function cineSchoolPyre(E) {
   const { R, T } = E, ctx = E.ctx(), px = 300, py = 164, top = py - 24;
   const grow = clamp(0.35 + cineU() / 7, 0.35, 1);      // it has only just been lit
   cineGround(E, '#8c8a52');
@@ -188,21 +414,12 @@ function cinePyre(E, school) {
     ctx.globalAlpha = 0.42 * (1 - p) * Math.min(1, p * 6) * grow; R(sx - w / 2, sy, w, Math.max(3, w >> 1), q % 2 ? '#3c3632' : '#5c544c'); R(sx - w / 2 + 1, sy - 1, w - 3, 1, '#6e665c');
   }
   ctx.globalAlpha = 1;
-  if (school) {      // the man with the torch; you; and his fellows, close, on the side the smoke is not going
-    E.P(238, 170, 1, { tunic: '#4a4038', hair: '#8a8478', skin: '#c9966c', item: 'staff' }); E.flame(244, 132, 5);
-    cineYou(E, 214, 175, 1, { cloak: true });
-    const n = clamp(cineLost().n, 0, 7), TU = ['#8a2a20', '#2f5a8a', '#7a7a3a', '#6a4a7a', '#3f7a5a', '#a8763a', '#5a8a9a'];
-    for (let i = 0; i < n; i++) E.P(360 + i * 15 + (i % 2) * 3, 166 + ((i * 2) % 3) * 6, -1, { tunic: shade(TU[i % 7], 0.82), skin: TOWN_SKINS[(i * 3 + 1) % 4], hair: i % 3 ? '#2a1c14' : '#6a4a2a', item: 'lanista' });
-    return;
-  }
-  // the man who lit it, his torch still in his hand; and, standing well off, the three who are owed
   E.P(238, 170, 1, { tunic: '#4a4038', hair: '#8a8478', skin: '#c9966c', item: 'staff' }); E.flame(244, 132, 5);
-  E.P(382, 171, -1, { tunic: '#7a7a3a', hair: '#2a1c14', item: 'scroll' });
-  E.P(401, 176, -1, { tunic: '#4a6a8a', skin: '#c9966c', hair: '#6a4a2a', item: 'bag' });
-  E.P(416, 169, (Math.sin(T * 0.23) > -0.5) ? -1 : 1, { tunic: '#6a4a7a', skin: '#e3b48f', hair: '#2a1c14', item: 'lanista' });      // (one of them looks back at the town now and then)
+  cineYou(E, 214, 175, 1, { cloak: true });
+  const n = clamp(cineLost().n, 0, 7), TU = ['#8a2a20', '#2f5a8a', '#7a7a3a', '#6a4a7a', '#3f7a5a', '#a8763a', '#5a8a9a'];
+  for (let i = 0; i < n; i++) E.P(360 + i * 15 + (i % 2) * 3, 166 + ((i * 2) % 3) * 6, -1, { tunic: shade(TU[i % 7], 0.82), skin: TOWN_SKINS[(i * 3 + 1) % 4], hair: i % 3 ? '#2a1c14' : '#6a4a2a', item: 'lanista' });
 }
-PLACE_SCENES.cine_pyre = { wild: true, draw(E) { cinePyre(E, false); } };
-PLACE_SCENES.cine_pyre_school = { wild: true, draw(E) { cinePyre(E, true); } };
+PLACE_SCENES.cine_pyre_school = { wild: true, draw: cineSchoolPyre };
 
 // ---------- the cell ----------
 // His cell in the barracks, that night: the cot and the blanket folded on it, what he fought in on its pegs, the bouts
