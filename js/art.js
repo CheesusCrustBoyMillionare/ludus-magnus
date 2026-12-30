@@ -661,13 +661,84 @@ function moodOf(g) {
   if (g.morale >= 75) return 'proud';
   return 'grim';
 }
-// Fighters with a recorded history carry exactly those scars; anyone else (rivals, men at market)
-// gets a few that fit his record.
+// Give a man with no written history a first scar on his face, and the rest in the order he
+// would earn them. They go by his likeness, so another number in another school leaves them alone.
 function scarsOf(g) {
   if (g.scars) return g.scars;
-  const n = Math.min(3, Math.floor(((g.losses || 0) + (g.rank || 0)) / 2)), out = [];
-  for (let i = 0; i < n; i++) out.push({ k: (g.id + i) % 4 === 0 ? 'deep' : 'cut', p: (g.id * 3 + i * 5) % 6 });
+  const n = Math.min(3, Math.floor(((g.losses || 0) + (g.rank || 0)) / 2)), out = [], seed = faceSeed(g);
+  for (let i = 0; i < n; i++) {
+    const kinds = i ? SCAR_KINDS : ['cut', 'deep'];
+    const k = kinds[Math.floor(wildHash(seed, i, 41) * kinds.length)];
+    out.push({ k, p: (Math.floor(wildHash(seed, 4, 42) * 6) + 5 * i) % 6 });
+  }
   return out;
+}
+
+// A scar belongs to the skin under the harness. Paint the body before the straps go on,
+// then the face before the hair, linen or helmet. A claw can catch either cheek or the breast.
+function bustScars(R, scars, SK, hurt, face, width) {
+  scars.forEach(({ k, p }, i) => {
+    const cheek = k === 'claw' && p >= 4;
+    if (face !== (k === 'cut' || k === 'deep' || cheek)) return;
+    // A second blow to the same spot opens the seam a little wider. Only the last wound
+    // colours up while he is hurt. The raised lip catches the light even on dark skin.
+    let hits = 0;
+    for (let j = 0; j < i; j++) if (scars[j].k === k && scars[j].p === p) hits++;
+    const sore = hurt && i === scars.length - 1;
+    const red = mixHex(SK[6], sore ? '#a02a20' : '#733432', sore ? 0.74 : 0.32);
+    const seam = hits ? mixHex(red, '#30131a', hits * 0.09) : red;
+    const lip = mixHex(SK[1], sore ? '#fa9870' : '#ffddbd', sore ? 0.56 : 0.25);
+    const edge = mixHex(SK[4], sore ? '#c44a30' : '#a15442', sore ? 0.66 : 0.34);
+    const dot = (x, y, c) => {
+      if (k !== 'cut' && p % 2) x = 47 - x;
+      const w = width(y);
+      if (x >= 24 - w && x < 24 + w) R(x, y, 1, 1, c);
+    };
+    // One column for each row of the cut. It tapers at either end. A deep one has
+    // the little cross marks of the thread that held it shut.
+    const line = (y, xs, sewn) => xs.forEach((x, j) => {
+      const end = !j || j === xs.length - 1;
+      const stitch = sewn && j % 4 === 2;
+      if (stitch || (hits && !end)) dot(x - 1, y + j, stitch || hits > 1 ? seam : edge);
+      dot(x, y + j, end && !hits ? edge : seam);
+      if (!end) dot(x + 1, y + j, stitch ? edge : lip);
+    });
+    if (k === 'cut') {
+      if (p === 0) line(26, [16, 17, 18, 18, 19]);
+      if (p === 1) line(26, [30, 29, 29, 28, 27]);
+      if (p === 2) line(15, [26, 27, 28, 29, 29]);
+      if (p === 3) {                                      // across the bridge of the nose
+        for (let x = 21; x < 27; x++) {
+          const y = x < 24 ? 26 : 25;
+          dot(x, y, x === 21 || x === 26 ? edge : seam);
+          if (x > 21 && x < 26) dot(x, y + 1, hits ? edge : lip);
+        }
+      }
+      if (p === 4) line(31, [19, 20, 20, 21, 22]);
+      if (p === 5) line(16, [21, 20, 19, 18, 17]);
+    } else if (k === 'deep') {
+      if (p < 2) {                                      // through the brow, clear of the eye
+        line(16, [17, 17, 18, 18, 18, 19, 19], true);
+        line(26, [19, 19, 20, 20, 20, 21], true);
+      } else if (p < 4) {
+        line(16, [22, 21, 20, 20, 19, 18, 17], true);
+        line(25, [15, 16, 16, 17, 17, 18], true);
+      } else line(26, [16, 17, 18, 18, 19, 19, 20, 20, 21], true);
+    } else if (k === 'claw') {
+      for (let t = 0; t < 3; t++) {
+        const x = (cheek ? 16 : p < 2 ? 10 : 12) + t * (cheek ? 2 : 3);
+        const y = !cheek && p >= 2 ? 46 - t : (cheek ? 26 : 46) + (t === 1 ? 0 : 1);
+        if (cheek) line(y, [x, x, x + 1, x + 1]);
+        else if (p < 2) line(y, [x, x, x + 1, x + 1, x + 2, x + 3, x + 4]);
+        else line(y, [x, x - 1, x - 1, x - 2, x - 2, x - 2, x - 3]);
+      }
+    } else if (k === 'arm') {
+      const x = 25 - width(46);
+      if (p < 2) line(45, [x + 2, x + 1, x + 1, x, x, x]);
+      else if (p < 4) line(47, [x, x, x + 1, x + 1, x + 2, x + 2, x + 2], true);
+      else line(51, [x + 3, x + 2, x + 1, x + 1, x]);
+    }
+  });
 }
 
 // The wall behind a portrait: old plaster with the courses of the stone showing through, the light of a window on it
@@ -1016,13 +1087,8 @@ function drawBust(ctx, g, col, colD, win, how) {
   } else if (build === 2) { lit(6, 47, 1, 6, 2); lit(40, 48, 2, 6, 5); }
   flesh();
 
-  // scars on the body show only where no armour covers them
-  const scars = scarsOf(g);
-  const scarC = SK[6], scarL = SK[1];
-  if (!mChest) scars.forEach(s => {
-    if (s.k === 'claw') for (let i = 0; i < 3; i++) for (let j = 0; j < 6; j++) R((s.p % 2 ? 28 : 10) + i * 3 + (j >> 1), 45 + j, 1, 1, scarC);
-    if (s.k === 'arm') for (let j = 0; j < 6; j++) { R((s.p % 2 ? 39 : 6) + (j >> 1), 46 + j, 1, 1, scarC); R((s.p % 2 ? 40 : 7) + (j >> 1), 46 + j, 1, 1, scarL); }
-  });
+  const scars = scarsOf(g), scarC = SK[6], scarL = SK[1];
+  bustScars(R, scars, SK, hurt, false, shw);
 
   // chest: a cuirass in the metal of the piece, or bare skin under a sword belt
   if (mChest) {
@@ -1322,16 +1388,7 @@ function drawBust(ctx, g, col, colD, win, how) {
     }
   }
 
-  // scars on the face
-  scars.forEach(s => {
-    const D = (x, y, n, dx) => { for (let i = 0; i < n; i++) { R(x + Math.round(i * dx), y + i, 1, 1, scarC); R(x + Math.round(i * dx) + 1, y + i, 1, 1, scarL); } };
-    if (s.k === 'deep') { const x = s.p % 2 ? 29 : 18; D(x, 17, 4, 0.3); D(x + 1, 26, 5, 0.3); R(x, 21, 2, 1, skin); }        // through the brow and down the cheek
-    else if (s.k === 'cut') {
-      const p = s.p % 6;
-      if (p === 0) D(16, 26, 4, 0.6); else if (p === 1) D(29, 26, 4, -0.6); else if (p === 2) D(27, 14, 4, 0.7);
-      else if (p === 3) { R(22, 25, 4, 1, scarC); R(22, 24, 4, 1, scarL); } else if (p === 4) D(20, 33, 3, 0.5); else D(19, 14, 3, -0.5);
-    } else if (s.k === 'claw' && mChest) for (let i = 0; i < 3; i++) D(28 + i * 2, 26, 4, -0.4);
-  });
+  bustScars(R, scars, SK, hurt, true, hw);
 
   // hair, or the helmet over it
   if (mHead) {
