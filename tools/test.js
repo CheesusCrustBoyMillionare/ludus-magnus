@@ -3826,9 +3826,9 @@ test('visitors at landmarks: the staff, packs, destination and message, then res
   assert(file.sort().join() === men.slice(0, 8).map(faceSeed).sort().join(), 'the men carry their own kit');
   landSpot('cutters'); step(6); paint();
   assert(p.then && to === 'cutters' && master.moving && !p.stand, 'the destination follows the order');
-  step(150); to = null; paint();
+  step(100); to = null; paint();
   assert(!to && !p.goal && sc.look.id === 'cutters' && p.me.x < p.watch[0], 'the party stops beside the woodcutters');
-  assert(Object.values(p.men).every(m => m.x < p.watch[0] || m.x > p.watch[2]), 'the woodcutters are in sight');
+  assert(Object.values(p.men).every(m => !m.moving && m.x < p.watch[0]), 'the last man need not cross the woodcutters to find a place');
   assert(JSON.stringify(G.roster) === before, 'walking and looking leave the roster alone');
   const M = wildMap(); M.used = M.used || {}; M.used[name] = G.day; men[0].injury = 2;
   step(160); paint();

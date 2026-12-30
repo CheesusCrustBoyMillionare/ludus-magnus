@@ -701,29 +701,31 @@ function landGather(W, B, P, n) {
   const { me, trail, watch } = P, places = [], back = trail.find(q => Math.abs(q.x - me.x) > 12);
   const side = back ? Math.sign(back.x - me.x) : -me.d;
   // At a narrow gate close ranks before looking farther afield. At the last, take any clear ground.
-  for (const reach of [216, 300, 580]) {
+  for (const reach of [244, 300, 580]) {
     places.length = 0;
     for (const d of [side, -side]) {
+      if (watch && reach === 244 && d !== side) continue;
       for (let gap = 22; gap <= reach && places.length < n; gap += 2) {
         const x = Math.round(me.x) + d * gap;
         if (x < 11 || x > 578) break;
         const mule = W.start[0] - P.gap;
         if (P.gap && x > mule - 24 && x < mule + 30) continue;
         if (reach < 580 && watch && watch[2] - watch[0] <= 128 && x > watch[0] - 9 && x < watch[2] + 9) continue;
-        if (reach < 580 && B.some(b => b[2] - b[0] >= 6 && b[2] - b[0] <= (reach === 216 ? 44 : 32) && b[4] < b[1] - 12 && b[4] >= b[1] - 44 && x > b[0] - 10 && x < b[2] + 14 && Math.abs(me.y - b[1]) < 42)) continue;
+        if (reach < 580 && B.some(b => b[2] - b[0] >= 6 && b[2] - b[0] <= (reach === 244 ? 44 : 32) && b[4] < b[1] - 12 && b[4] >= b[1] - 44 && x > b[0] - 10 && x < b[2] + 14 && Math.abs(me.y - b[1]) < 42)) continue;
         const y0 = Math.round(me.y) + [-6, 4, -2, 8, -9, 2, -5, 6][places.length];
         for (const dy of [0, -5, 5, -10, 10, -16, 16, W.foot - 2 - y0, W.top - y0]) {
           const y = clamp(y0 + dy, W.top, W.foot - 1);
           if (landIn(W, B, x, y) || landHid(B, x, y)) continue;
           places.push([x, y]);
-          gap += reach > 216 ? 14 : places.length % 3 ? 16 : 20;
+          gap += reach > 244 ? 14 : places.length % 3 ? 16 : 20;
           break;
         }
       }
     }
     if (places.length === n) break;
   }
-  return places;
+  // Where they have to stand on both sides, the men at the head go through first.
+  return places.sort((a, b) => side * (a[0] - b[0]));
 }
 // A moment of it (provFrame, in province.js, while a place is open).
 function landStep(dt) {
