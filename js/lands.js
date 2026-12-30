@@ -125,6 +125,7 @@ function landSpot(id) {
     SFX.ui('tick'); landPaintPanel();
   });
   if (W && P) { const B = landBlocks(W), g = landNear(W, B, P.me.x, P.me.y, s.at ? landFree(W, B, s.at[0], s.at[1]) : landBeside(W, B, s.box, P.me.x));
+    if (!roomOn()) { P.watch = s.box; P.stand = null; P.goal = P.then = null; if (g) g.spot = id; }
     if (g && Math.hypot(g.x - P.me.x, g.y - P.me.y) > 3) { P.goal = g; P.then = act; P.stuck = 0; return; } }
   act();
 }
@@ -607,9 +608,9 @@ const landBlocks = W => placeSolid[W.key] || [];
 const landIn = (W, B, x, y) => y < W.top || y > W.foot || x < -24 || x > 578 || B.some(b => x > b[0] - 5 && x < b[2] + 5 && y >= b[1] && y < b[3]);
 // Where he stands to speak to somebody, or to look at a thing no wider than a cart: on the ground under it, a pace
 // clear of it to the side he is coming from, so that he is not stood in front of what he came to see. Anything
-// wider he walks up to the middle of.
+// wider he walks up to the middle of, except a group gathered on the ground of a landmark.
 function landBeside(W, B, box, fromX) {
-  const cx = (box[0] + box[2]) / 2, w = box[2] - box[0], y = box[3] + 6, side = fromX <= cx ? -1 : 1, off = w <= 64 ? w / 2 + 12 : 0;
+  const cx = (box[0] + box[2]) / 2, w = box[2] - box[0], y = box[3] + 6, side = fromX <= cx ? -1 : 1, off = w <= 64 || (!roomOn() && w <= 112 && box[3] >= W.top) ? w / 2 + 12 : 0;
   const good = (x, yy) => x >= 12 && x <= 574 && !landIn(W, B, x, yy) && !landHid(B, x, yy);
   for (let yy = clamp(y, W.top, W.foot); yy <= W.foot; yy += 2) for (const k of off ? [side, -side] : [0]) { const x = cx + k * off; if (good(x, yy)) return { x, y: yy }; }      // (as near under it as there is room to either side of it, and he can be seen)
   return landFree(W, B, cx + side * off, y);
@@ -692,7 +693,37 @@ function landDayTurn(sc) {
 function landPartyNew(W) {
   const x0 = -16, y0 = W.start[1], trail = [];
   for (let j = 0; j < 120; j++) trail.push({ x: x0 - j * 2, y: y0 });
-  return { me: { x: x0, y: y0, d: 1, walk: 0, moving: false }, men: {}, trail, goal: { x: W.start[0], y: y0 }, then: null, stuck: 0, stepT: 0 };
+  return { me: { x: x0, y: y0, d: 1, walk: 0, moving: false }, men: {}, trail, road: x0, goal: { x: W.start[0], y: y0, entry: true }, then: null, stuck: 0, stepT: 0 };
+}
+// When the file comes to a halt it opens out. Start on the side they came from. Leave the people
+// of the place, the pack mule and the thing being looked at in sight, even if there is room at their feet.
+function landGather(W, B, P, n) {
+  const { me, trail, watch } = P, places = [], back = trail.find(q => Math.abs(q.x - me.x) > 12);
+  const side = back ? Math.sign(back.x - me.x) : -me.d;
+  // At a narrow gate close ranks before looking farther afield. At the last, take any clear ground.
+  for (const reach of [216, 300, 580]) {
+    places.length = 0;
+    for (const d of [side, -side]) {
+      for (let gap = 22; gap <= reach && places.length < n; gap += 2) {
+        const x = Math.round(me.x) + d * gap;
+        if (x < 11 || x > 578) break;
+        const mule = W.start[0] - P.gap;
+        if (P.gap && x > mule - 24 && x < mule + 30) continue;
+        if (reach < 580 && watch && watch[2] - watch[0] <= 128 && x > watch[0] - 9 && x < watch[2] + 9) continue;
+        if (reach < 580 && B.some(b => b[2] - b[0] >= 6 && b[2] - b[0] <= (reach === 216 ? 44 : 32) && b[4] < b[1] - 12 && b[4] >= b[1] - 44 && x > b[0] - 10 && x < b[2] + 14 && Math.abs(me.y - b[1]) < 42)) continue;
+        const y0 = Math.round(me.y) + [-6, 4, -2, 8, -9, 2, -5, 6][places.length];
+        for (const dy of [0, -5, 5, -10, 10, -16, 16, W.foot - 2 - y0, W.top - y0]) {
+          const y = clamp(y0 + dy, W.top, W.foot - 1);
+          if (landIn(W, B, x, y) || landHid(B, x, y)) continue;
+          places.push([x, y]);
+          gap += reach > 216 ? 14 : places.length % 3 ? 16 : 20;
+          break;
+        }
+      }
+    }
+    if (places.length === n) break;
+  }
+  return places;
 }
 // A moment of it (provFrame, in province.js, while a place is open).
 function landStep(dt) {
@@ -725,13 +756,25 @@ function landStep(dt) {
   if (me.moving) { me.walk += dt * 11; if (Math.abs(me.x - x0) > 0.05) me.d = me.x > x0 ? 1 : -1; if (me.x > 0) guestSteps(P, dt); P.stuck = 0; }
   else if (P.goal) { P.stuck += dt; if (P.stuck > 0.5) { if (P.leaving) { const then = P.then || landLeave; P.goal = null; P.then = null; then(); return; } P.goal = null; P.then = null; } }
   if (ky > 0 && me.y >= W.foot - 0.5 && !roomOn()) landOut();      // walked down to the foot of the picture, and still walking: out of it, and back to the road
+  if (P.road < W.start[0]) P.road = P.goal?.entry ? Math.min(me.x, W.start[0]) : Math.min(W.start[0], P.road + sp);
   if (!P.trail.length || Math.hypot(me.x - P.trail[0].x, me.y - P.trail[0].y) >= 2) { P.trail.unshift({ x: me.x, y: me.y }); if (P.trail.length > 170) P.trail.pop(); }
-  const rest = W.rest ? W.rest(f) : null      // (where each man is to go and stay, if the place has them somewhere just now: its own business when);
-  G.roster.filter(g => !g.away).slice(0, 8).forEach((g, i) => {
+  const rest = W.rest ? W.rest(f) : null, men = G.roster.filter(g => !g.away).slice(0, 8);
+  // Let the last step finish and the mule take its place first. Keep the chosen places as the
+  // people around them come and go. A room or a job of the school has its own arrangement.
+  if (me.moving || P.goal || rest || roomOn() || P.road < W.start[0]) {
+    P.halt = 0; P.stand = null;
+    if ((kx || ky || P.goal) && !P.goal?.spot) P.watch = null;
+  } else {
+    P.halt = (P.halt || 0) + dt;
+    if (P.halt > .15 && (!P.stand || P.count !== men.length)) { P.count = men.length; P.stand = landGather(W, B, P, men.length); }
+  }
+  men.forEach((g, i) => {
     let tx, ty; const lie = !!(rest && rest[i]);
     if (lie) { tx = rest[i][0]; ty = rest[i][1]; }
+    else if (P.stand && P.stand[i]) [tx, ty] = P.stand[i];
     else {                                             // his place in the file: so far back along the way the lanista came
       let need = 16 * (i + 1) + 4, px = me.x, py = me.y, t = null;
+      if (P.gap && P.goal?.entry) { const ahead = Math.max(0, Math.floor((P.gap - 35) / 16)); if (i >= ahead) need = P.gap + 29 + (i - ahead) * 16; }
       for (const q of P.trail) { const d = Math.hypot(q.x - px, q.y - py); if (d >= need) { const u = need / d; t = { x: px + (q.x - px) * u, y: py + (q.y - py) * u }; break; } need -= d; px = q.x; py = q.y; }
       if (!t) t = { x: px - need, y: py };
       tx = t.x; ty = clamp(t.y + (i % 2 ? 3 : -3), W.top, P.leaving ? LAND_OFF : W.foot);      // (and out by the foot of the picture after him, when he leaves)
@@ -740,10 +783,79 @@ function landStep(dt) {
     const from = (!P.men[g.id] && P.filed) && sc.metAt ? { x: (sc.metAt[0] + sc.metAt[2]) / 2, y: clamp(sc.metAt[3] + 2, W.top, W.foot) } : null;
     const m = P.men[g.id] || (P.men[g.id] = { x: from ? from.x : tx, y: from ? from.y : ty, d: from && tx < from.x ? -1 : 1, walk: i * 1.7, moving: false, pose: '' });
     const gx = tx - m.x, gy = ty - m.y, gd = Math.hypot(gx, gy), v = pace * (lie ? 1 : 1.08) * (g.injury > 0 ? 0.8 : 1) * dt;
-    if (gd > (m.moving ? 0.6 : 3)) { const st = Math.min(v, gd); m.x += gx / gd * st; m.y += gy / gd * st; m.moving = true; m.walk += dt * 11; if (Math.abs(gx) > 0.5) m.d = gx > 0 ? 1 : -1; m.pose = ''; }
+    if (gd > (m.moving || P.stand ? 0.6 : 3)) { const st = Math.min(v, gd); m.x += gx / gd * st; m.y += gy / gd * st; m.moving = true; m.walk += dt * 11; if (Math.abs(gx) > 0.5) m.d = gx > 0 ? 1 : -1; m.pose = ''; }
     else { m.moving = false; m.pose = lie ? (g.injury > 0 ? 'sit' : 'lie') : ''; if (lie) m.d = rest[i][2]; else if (Math.abs(me.x - m.x) > 4) m.d = me.x > m.x ? 1 : -1; }
   });
   P.filed = true;
+}
+// A purple travelling cloak, the gold pin of the school and a staff shod in bronze. The foot of
+// the staff comes forward as the hand swings, then stays on the ground as he walks past it.
+function landRoadMaster(T, moving, walk, looking) {
+  const stride = moving ? Math.sin(walk) : 0, hand = 6 + Math.round(stride), x = hand + 2;
+  const fold = moving ? 2 + Math.round(Math.cos(walk)) : 0;
+  return { cloak: '#713057', hand: [hand, -21], turn: !moving && !looking && T % 8 > 6.8,
+    face: !moving && looking ? 'up' : undefined, on: (P, A) => {
+      P(-6, -26, 3, 14, '#953c63'); P(-7 - fold, -19, 4 + fold, 7, '#692547');
+      P(-7 - fold, -13, 4 + fold, 4, '#4e1c3b'); A(-7 - fold, -11, 4 + fold, 1, '#e5a04e');
+      A(-6, -24, 1, 9, '#bc5974'); A(-5, -26, 5, 1, '#e2a44e');
+      P(-3, -26, 3, 3, '#a2642a'); A(-3, -26, 2, 2, '#ffdb77'); A(-3, -26, 1, 1, '#fff4c2');
+      P(x, -33, 1, 14, '#a7652a'); P(x - 1, -34, 3, 3, '#ae6428');
+      A(x - 1, -34, 3, 1, '#ffde7c'); A(x - 1, -33, 1, 2, '#f9bc54'); A(x, -30, 1, 2, '#ffe8a5');
+      const lift = moving && Math.cos(walk) > 0 ? 2 : 0;
+      for (let j = 0; j < 20 - lift; j++) P(x + Math.round(stride * j / 7), -20 + j, 1, j === 9 ? 2 : 1, j >= 17 - lift ? '#cf9141' : '#895027');
+    } };
+}
+// The men keep their school tunic and their own faces. Each has his own roll of wool, flask or
+// leather case, tied to the same strap. He eases it on his shoulder or looks back while he waits.
+function landRoadMan(T, seed, hurt, moving) {
+  const wool = ['#48747a', '#a64831', '#ad8038', '#5f597d'][seed % 4], u = (T + seed * .71) % 9;
+  const roll = seed % 3 !== 0, flask = seed % 2 === 0;
+  return { turn: !moving && u > 7.8, face: !moving && u < 1.5 ? 'down' : undefined,
+    hand: !moving && u > 3 && u < 5 ? [-1, -24] : undefined,
+    on: (P, A) => {
+      P(-7, -25, 4, 9, '#754323'); A(-7, -25, 4, 2, '#cc8d47'); A(-7, -22, 1, 5, '#99592d');
+      if (roll) {
+        P(-8, -28, 6, 5, wool); A(-8, -28, 6, 1, shade(wool, 1.5)); A(-8, -24, 6, 1, shade(wool, .65));
+        A(-6, -28, 1, 5, '#e0b26e'); A(-4, -28, 1, 5, '#683923');
+      }
+      for (let j = 0; j < 8; j++) {
+        const x = 1 - Math.floor(j * .65);
+        A(x, -26 + j, 2, 1, '#56321e'); A(x, -26 + j, 1, 1, '#d09855');
+      }
+      A(-1, -23, 2, 2, '#e8b656'); A(-1, -23, 1, 1, '#fff2ac');
+      if (flask) {
+        P(-6, -18, 4, 5, '#773a25'); A(-5, -18, 2, 4, '#c87c42'); A(-5, -17, 1, 2, '#ffcb78');
+        P(-5, -20, 2, 2, '#f1bc67');
+      } else {
+        P(-6, -17, 5, 4, '#532c1a'); A(-6, -17, 5, 2, '#a4612d'); A(-4, -16, 1, 2, '#f0bd64');
+      }
+      if (hurt) { P(-3, -27, 5, 2, '#f0dfb7'); A(-2, -26, 2, 1, '#b0563d'); }
+    } };
+}
+// A striped saddlecloth, rolled rug, two brass buckles and a jar slung beside the baggage.
+function landRoadLoad(P, A, top) {
+  P(-10, top, 19, 7, '#552141'); A(-10, top + 1, 19, 4, '#8a3653'); A(-10, top + 5, 19, 1, '#e3a049');
+  for (let x = -9; x < 9; x += 3) A(x, top + 3, 1, 1, '#ffde8d');
+  P(-8, top - 10, 15, 4, '#356169'); A(-8, top - 10, 15, 1, '#81b3a5'); A(-7, top - 7, 13, 1, '#223748');
+  for (const x of [-5, 3]) {
+    A(x, top - 10, 2, 13, '#6b351e'); A(x, top - 10, 1, 10, '#a86630');
+    P(x - 1, top - 2, 4, 3, '#854519'); A(x - 1, top - 2, 4, 1, '#ffce62'); A(x, top, 2, 1, '#ffce62');
+  }
+  P(-12, top - 3, 5, 7, '#8f442b'); P(-11, top - 5, 3, 2, '#da863b');
+  A(-12, top - 3, 5, 1, '#ffcb75'); A(-11, top - 2, 2, 4, '#e89745'); A(-11, top - 2, 1, 2, '#ffe199');
+}
+// A ring at his destination, laid on the ground so he can step over it. Its two ends close as he arrives.
+function landFooting(E, goal, me) {
+  const { R, T } = E, c = E.ctx(), was = c.globalAlpha, x = Math.round(goal.x), y = Math.round(goal.y);
+  const reach = Math.min(4, Math.floor(Math.hypot(goal.x - me.x, goal.y - me.y) / 18));
+  c.globalAlpha = was * (.75 + .2 * Math.sin(T * 5));
+  for (const d of [-1, 1]) {
+    R(x - 4, y + 2 * d, 9, 1, '#784322'); R(x - 3, y + 2 * d - 1, 7, 1, '#ffda74');
+    R(x + d * (6 + reach) - 1, y - 1, 3, 2, '#73381e');
+    R(x + d * (6 + reach) - 1, y - 2, 3, 2, '#ffde85');
+  }
+  R(x - 1, y - 1, 3, 1, '#fff8ca');
+  c.globalAlpha = was;
 }
 // The school, come up to the place: the lanista, the men who are with him, and the mule with the baggage. Returned as
 // what there is to paint, each with how far down the picture it stands, so that whoever is nearer is painted over
@@ -760,22 +872,47 @@ function landParty(E, o) {
   const men = G.roster.filter(g => !g.away).slice(0, o.at.length), from = o.from < 295 ? -1 : 1, lx = v => Math.round((from < 0 ? -30 : 620) + (v - (from < 0 ? -30 : 620)) * k);
   const draw = [], lookOf = g => ({ tunic: '#8a3a2e', skin: g.look ? g.look.skin : '#c9966c', hair: g.look ? g.look.hair : '#2a1c14', seed: faceSeed(g) });      // (seed: each has the hair and the beard of his portrait)
   const quiet = list => list.map(([y, f]) => [y, () => E.bare(f)]);      // (they are not of the place: none of them is written down as standing on its ground)
-  const master = (x, y, d, mv, walk) => E.P0(x, y, d, { tunic: '#f1ead8', hair: '#4a3320', moving: mv, walk, item: 'lanista', stripe: '#7a2a8a', laurel: true });
-  const beast = [];                                // (the mule is not of the place either, but it stands where it is put and is gone round: once it has come in it is written down like anything else)
-  if (o.mule) beast.push([o.mule[1], () => E.animal('mule', lx(o.mule[0]), o.mule[1], -from, { load: 'pack', moving, walk: T * 5, graze: !!o.graze && !moving && landGrazes(T, 1) })]);      // (with the baggage on it; where there is grass for it, its head is down to that most of the time)
-  if (W && sc) {
-    const P = sc.party || (sc.party = landPartyNew(W)), me = P.me;
-    if (P.goal && !P.then && me.moving && me.x > 8) draw.push([0, () => { const c = E.ctx(); c.globalAlpha = 0.45 + 0.35 * Math.sin(T * 6); R(P.goal.x - 4, P.goal.y - 1, 9, 2, '#f5d584'); R(P.goal.x - 2, P.goal.y - 2, 5, 4, '#f5d584'); c.globalAlpha = 1; }]);      // where he has been sent, marked on the ground
-    men.forEach(g => { const m = P.men[g.id]; if (!m) return; const look = lookOf(g), x = Math.round(m.x), y = Math.round(m.y);
-      draw.push([m.y, () => (!m.pose && o.wade && o.wade(x, y, m.d, look, m) ? null : !m.pose ? E.P(x, y, m.d, Object.assign({ moving: m.moving, walk: m.walk }, look, o.carry && m.moving ? { item: o.carry } : {}, o.afoot ? o.afoot(x, y, m.d, m) : null)) : o.pose ? o.pose(x, y, m.d, look) : m.pose === 'sit' || o.sit ? landSitter(R, x, y, m.d, Object.assign({}, look, o.sit && o.holds ? o.holds(x, y, m.d, look) : null)) : landLier(R, x, y, m.d, look))]); });      // (taking their ease as the place has it)
+  const master = (x, y, d, mv, walk) => E.P0(x, y, d, { tunic: '#f1ead8', hair: '#4a3320', moving: mv, walk, item: 'lanista', stripe: '#7a2a8a', laurel: true,
+    ...(o.mule && landRoadMaster(T, mv, walk, sc?.party?.watch && sc.party.watch[3] < y - 32)) });
+  // The mule comes in at walking pace. Leave a space in the file for it, the length of the
+  // road between its patch of grass and the master's first stop.
+  const beast = [], P = W && sc && (sc.party || (sc.party = landPartyNew(W)));
+  if (o.mule) {
+    const [gx, y] = o.mule;
+    let x = lx(gx);
+    if (P) {
+      P.gap = W.start[0] - gx;
+      x = Math.round((P.road ?? W.start[0]) - P.gap);
+    }
+    const walking = x !== gx;
+    beast.push([y, () => E.animal('mule', x, y, -from, { load: 'pack', on: landRoadLoad, moving: walking, walk: T * 5, graze: !!o.graze && !walking && landGrazes(T, 1) })]);
+  }
+  if (P) {
+    const me = P.me;
+    if (P.goal && !P.leaving && (!P.then || P.goal.spot) && me.moving && me.x > 8) draw.push([0, () => landFooting(E, P.goal, me)]);
+    men.forEach(g => {
+      const m = P.men[g.id]; if (!m) return;
+      const look = lookOf(g), x = Math.round(m.x), y = Math.round(m.y), d = m.d;
+      draw.push([m.y, () => {
+        if (m.pose) {
+          if (o.pose) return o.pose(x, y, d, look);
+          if (m.pose === 'sit' || o.sit) return landSitter(R, x, y, d, Object.assign({}, look, o.sit && o.holds ? o.holds(x, y, d, look) : null));
+          return landLier(R, x, y, d, look);
+        }
+        if (o.wade && o.wade(x, y, d, look, m)) return;
+        const work = o.afoot && o.afoot(x, y, d, m), carry = o.carry && m.moving;
+        const kit = o.mule && !carry && !work?.on ? landRoadMan(T, look.seed, g.injury > 0, m.moving) : null;
+        E.P(x, y, d, Object.assign({ moving: m.moving, walk: m.walk }, look, kit, carry ? { item: o.carry } : null, work));
+      }]);
+    });
     draw.push([me.y + 0.2, () => master(Math.round(me.x), Math.round(me.y), me.d, me.moving, me.walk)]);
-    return (moving ? quiet(beast) : beast).concat(quiet(draw));
+    return beast.concat(quiet(draw));
   }
   men.forEach((g, i) => {
     const look = lookOf(g), [ax, ay] = o.at[i];
     if (o.rest && !moving && o.rest[i]) { const [rx, ry, rd] = o.rest[i]; draw.push([ry, () => (o.pose ? o.pose(rx, ry, rd, look) : g.injury > 0 || o.sit ? landSitter(R, rx, ry, rd, Object.assign({}, look, o.sit && o.holds ? o.holds(rx, ry, rd, look) : null)) : landLier(R, rx, ry, rd, look))]); return; }
     if (g.injury > 0 && !moving) { draw.push([ay, () => landSitter(R, ax, ay, -from, look)]); return; }
-    draw.push([ay, () => E.P(lx(ax), ay, -from, Object.assign({ moving, walk: T * 9 + i * 1.7 }, look))]);
+    draw.push([ay, () => E.P(lx(ax), ay, -from, Object.assign({ moving, walk: T * 9 + i * 1.7 }, look, o.mule && landRoadMan(T, look.seed, false, moving)))]);
   });
   { const [x0, y] = o.lanista; draw.push([y, () => master(lx(x0), y, -from, moving, T * 9)]); }
   return (moving ? quiet(beast) : beast).concat(quiet(draw));
@@ -883,8 +1020,28 @@ function landShown(E, name, f) { const spots = LAND_SCENES[name].spots(f); landM
 // the fountain in the square (spots that say where: mark: [x, y], a little above the head).
 function landMarks(E, spots) {
   if (!landIdle()) return;
-  const { R, T } = E, nb = Math.round(Math.sin(T * 6) * 1.5);
-  E.air(() => { for (const s of spots) if (s.mark) { const [x, y] = s.mark; R(x - 4, y - 7 + nb, 9, 13, '#1a110c'); R(x - 3, y - 6 + nb, 7, 11, '#e8b545'); R(x - 1, y - 5 + nb, 2, 6, '#fff6e0'); R(x - 1, y + 2 + nb, 2, 2, '#fff6e0'); } });      // (it hangs over the picture, before whoever it is over: it stands on nobody's ground)
+  const { R, T } = E, sc = landOn(), nb = Math.round(Math.sin(T * 5) * 1.5);
+  E.air(() => {
+    const chosen = sc.party?.goal?.spot, to = chosen && spots.find(s => s.id === chosen);
+    if (to && !to.mark && sc.hover !== chosen) {
+      const [l, t, r, b] = to.box;
+      for (const x of [l, r - 1]) for (const y of [t, b - 1]) {
+        R(x === l ? x : x - 4, y, 5, 1, '#ffce60'); R(x, y === t ? y : y - 4, 1, 5, '#fff1b2');
+      }
+    }
+    for (const s of spots) if (s.mark) {
+      const [x, top] = s.mark, y = top + nb, lit = sc.hover === s.id || chosen === s.id;
+      const rim = lit ? '#fff2b6' : '#f6be55', enamel = lit ? '#a43d22' : '#713220';
+      for (let j = -8; j <= 8; j++) {
+        const w = Math.min(6, 8 - Math.abs(j));
+        R(x - w, y + j, w * 2 + 1, 1, '#261512');
+        if (w) R(x - w + 1, y + j, w * 2 - 1, 1, j > 4 && !lit ? '#b77130' : rim);
+        if (w > 2) R(x - w + 2, y + j, w * 2 - 3, 1, enamel);
+      }
+      R(x - 1, y - 5, 3, 2, '#ffdd81'); R(x - 1, y - 4, 2, 5, '#fff5be'); R(x - 1, y + 2, 3, 2, '#fff5be');
+      if (lit) for (const d of [-1, 1]) { R(x + d * 9 - 1, y, 3, 1, rim); R(x + d * 9, y - 1, 1, 3, rim); }
+    }
+  });
 }
 // The name of whatever the mouse is on, and a ring of light round it.
 function landHover(E, spots) {
