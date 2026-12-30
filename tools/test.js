@@ -2573,6 +2573,53 @@ test('a man\'s portrait: any man there can be is painted, of every people and wa
   assert(faces.size === 97, 'two men have the one face: only ' + faces.size + ' of 97 are their own');
 }));
 
+// The last colour laid on each dot is what distinguishes two heads in a list. The wall, the weapon,
+// the cut of the shoulders and any brushwork since painted over cannot help here.
+test('human portraits: all 97 heads differ in the small window, keep their number, age with bouts and broaden with strength', () => pageGame({ quick, helpers: HELPERS, assert, more: ['intro', 'art'] })(function () {
+  newGame();
+  const g = makeGladiator(30, { cls: 'murmillo' }), o = ORIGINS.find(o => o.name === 'Hispania');
+  Object.assign(g, { origin: o.name, look: { skin: o.skin, hair: o.hair[0] }, gear: emptyGear(), scars: [], traits: [], rank: 0, wins: 0, losses: 0, morale: 55, injury: 0, fatigue: 0 });
+  g.stats.str = 10;
+  const ctx = document.createElement('canvas').getContext('2d'), win = faceWindow(24, 28);
+  const dots = new Array(48 * 56), row = y => dots.slice(y * 48 + win.x, y * 48 + win.x + win.w);
+  ctx.fillRect = function (x, y, w, h) {
+    for (let j = y; j < y + h; j++) dots.fill(this.fillStyle, j * 48 + x, j * 48 + x + w);
+  };
+  const paint = () => {
+    dots.fill(null);
+    drawBust(ctx, g, TEAM_COL[0], null, win, { alone: true });
+    return Array.from({ length: win.h }, (_, i) => row(win.y + i).join('/')).join('|');
+  };
+  const heads = new Set(), crowns = new Set(), jaws = new Set(), span = y => row(y).filter(Boolean).length;
+  for (let face = 0; face < 97; face++) {
+    g.id = face; delete g.face;
+    const seen = paint();
+    heads.add(seen);
+    const eyes = row(24);
+    assert(eyes[6] === eyes[7] && eyes[6] === eyes[16] && eyes[6] === eyes[17] && eyes[5] !== eyes[6], 'lost an eye on face ' + face);
+    if (faceSeed(g) % 3 === 1) {
+      crowns.add([11, 12, 13, 14, 15].map(span).join('/'));
+      jaws.add([29, 30, 31, 32, 33].map(span).join('/'));
+    }
+    g.face = face; g.id += 100;
+    assert(paint() === seen, 'the saved number no longer gives face ' + face);
+  }
+  assert(heads.size === 97, 'only ' + heads.size + ' heads differ in the small window');
+  assert(crowns.size >= 4 && jaws.size >= 6, 'too few skulls or jaws beneath the hair: ' + crowns.size + ', ' + jaws.size);
+  g.face = 0; const young = paint();
+  g.wins = 10; const veteran = paint();
+  g.losses = 15; const old = paint();
+  assert(young !== veteran && old !== veteran, 'the years left no trace on his face or beard');
+  // The small window includes the top of his neck below row 32. Only that may change with training.
+  const features = () => dots.slice(11 * 48, 33 * 48).join('/'), same = features();
+  const widths = [5, 10, 15].map(str => {
+    g.stats.str = str;
+    paint(); assert(features() === same, 'training changed his head');
+    return [span(37), span(39)];
+  });
+  for (const i of [0, 1]) assert(widths[0][i] < widths[1][i] && widths[1][i] < widths[2][i], 'neck or shoulders failed to broaden: ' + widths);
+}));
+
 // A face is fitted to the place it has on the page before it is painted (dotFit, drawPortrait in art.js): the
 // canvas is given a whole number of its own pixels to the dot for the screen it is on, and a place too small for the
 // whole bust shows his head at a whole number of the page's pixels to the dot, where the bust was once squeezed in

@@ -849,6 +849,19 @@ function beastBust(ctx, g, win, how) {
   if (old || seed % 3 === 0) for (let i = 0; i < 5; i++) { R(28 + i, 12 + i, 1, 1, mixHex(C2[2], '#c87a70', 0.55)); if (i % 2) R(29 + i, 12 + i, 1, 1, C1[6]); }
 }
 
+// Half the width of the skull, row 11 down to the temples, and the jaw from
+// below the cheekbones. The ears and the eyes stay on the same rows in all of them.
+const BUST_CROWN = [
+  [5, 7, 8, 9, 9, 9, 9, 9, 9, 9, 9],
+  [6, 8, 9, 10, 10, 10, 10, 10, 10, 10, 9],
+  [4, 6, 7, 8, 8, 8, 8, 8, 8, 9, 9],
+  [5, 8, 9, 9, 10, 10, 10, 9, 9, 9, 9]
+];
+const BUST_JAW = [
+  [9, 9, 8, 8, 7, 6, 5], [9, 8, 8, 7, 6, 5, 4], [8, 8, 7, 6, 5, 4, 3],
+  [10, 10, 10, 9, 9, 8, 6], [9, 9, 9, 8, 8, 6, 4], [8, 7, 7, 7, 6, 5, 3]
+];
+
 // (win: the part of the picture that will be seen, where it is not all of it: x, y, w, h in its dots. The dark of the
 // frame and the marks of his standing are then laid round that part, and the weapon on the wall beside him is left
 // out where only a sliver of it would show.)
@@ -868,7 +881,9 @@ function drawBust(ctx, g, col, colD, win, how) {
   // His skin in six tones, from where the light lies on it to where none reaches: the shade goes a little red as it
   // deepens, as flesh does. The light is from the left and above, in every portrait.
   const skin = g.look.skin, tone = (f, w) => mixHex(shade(skin, f), '#7a2e20', w);
-  const SK = [null, tone(1.2, 0), tone(1.09, 0), skin, tone(0.88, 0.07), tone(0.74, 0.12), tone(0.58, 0.18)], skinD = SK[4], skinDD = SK[5];
+  const SK = F ? [null, tone(1.2, 0), tone(1.09, 0), skin, tone(0.88, 0.07), tone(0.74, 0.12), tone(0.58, 0.18)]
+    : [null, mixHex(skin, '#ffedbb', 0.35), mixHex(skin, '#ffdaa0', 0.18), skin, tone(0.84, 0.12), tone(0.69, 0.18), mixHex(shade(skin, 0.46), '#441e29', 0.33)];
+  const skinD = SK[4], skinDD = SK[5];
   // (fair hair goes brown in the shade, not green, as a yellow simply darkened does)
   const hair = g.look.hair, hc = colourOf(hair), fair = !!hc && hc[0] + hc[1] + hc[2] > 285, ink = '#1c1310';
   const grey = !!F && fair && Math.max(hc[0], hc[1], hc[2]) - Math.min(hc[0], hc[1], hc[2]) < 34;      // (and hair gone grey or white, which only they have, goes grey)
@@ -882,7 +897,12 @@ function drawBust(ctx, g, col, colD, win, how) {
   const jaw = say('jaw', Math.floor(seed / 3) % 3);       // 0 square, 1 even, 2 narrow (not counted as his hair is, or one jaw would go with one head of hair)
   const style = say('style', seed % 3);                   // his hair: 0 cropped, 1 shaved close, 2 worn long (as the arena draws him)
   const fall = say('fall', Math.floor(seed / 9) % 3);              // and worn long, it hangs down either side of his face (0), is pushed back behind his ears (1), or is drawn up into a knot (2)
-  const bearded = F ? F.beard > 0 && F.beard < 4 : seed % 5 < 2, origin = g.origin, veteran = F ? F.age > 0 : (g.wins || 0) + (g.losses || 0) >= 10 || (g.rank || 0) >= 3;
+  const bearded = F ? F.beard > 0 && F.beard < 4 : seed % 5 < 2, origin = g.origin, bouts = (g.wins || 0) + (g.losses || 0);
+  const veteran = F ? F.age > 0 : bouts >= 10 || (g.rank || 0) >= 3, seasoned = !F && bouts >= 25;
+  // Pick these separately. Two men with the same haircut and jaw need not have the same temples or ears.
+  const crown = BUST_CROWN[F ? 0 : Math.floor(wildHash(seed, 7, 2) * 4)];
+  const chin = BUST_JAW[jaw + (!F && wildHash(seed, 3, 8) < 0.5 ? 3 : 0)];
+  const high = !F && wildHash(seed, 2, 5) < 0.46, ear = F ? 0 : Math.floor(wildHash(seed, 8, 3) * 3);
 
   // Flesh is laid on a sheet of its own first, a tone to a dot, so that the light can be worked over the whole shape
   // of it, and the sheet is then painted in runs. (lay: flesh, here. lit: a tone, wherever there is flesh already.)
@@ -940,8 +960,13 @@ function drawBust(ctx, g, col, colD, win, how) {
   // ---- neck and shoulders ----
   // The neck comes down thick into the slope of the shoulders, which round out into the arms: broader the stronger he is.
   const slim = F && F.woman ? 2 : 0;                      // (a woman is narrower in the neck and across the shoulders)
-  const nk = (build === 2 ? 6 : 5) - (slim ? 1 : 0);
-  const shw = y => y < 37 ? nk : y < 44 ? [6, 7, 9, 12, 15, 17, 18][y - 37] + (y >= 41 ? build : y === 40 ? Math.min(1, build) : 0) - (y > 38 ? slim : slim >> 1) : 19 + build - slim;
+  const nk = F ? (build === 2 ? 6 : 5) - (slim ? 1 : 0) : 4 + build;
+  const shw = y => {
+    if (y < 37) return nk;
+    if (y >= 44) return 19 + build - slim;
+    if (F) return [6, 7, 9, 12, 15, 17, 18][y - 37] + (y >= 41 ? build : y === 40 ? Math.min(1, build) : 0) - (y > 38 ? slim : slim >> 1);
+    return [5, 6, 8, 11, 14, 16, 18][y - 37] + build + (build === 2 && y <= 41 ? 1 : 0);
+  };
   for (let y = 33; y < 56; y++) {
     const w = shw(y); lay(24 - w, y, w * 2, 1, 3);
     if (y < 37) lit(24 + w - 3, y, 3, 1, 4); else { lit(24 + w - 6, y, 6, 1, 4); lit(24 + w - 2, y, 2, 1, 5); lit(24 - w, y, 1, 1, 4); }
@@ -955,7 +980,40 @@ function drawBust(ctx, g, col, colD, win, how) {
   lit(23, 45, 1, 10, 4); lit(24, 45, 1, 10, 5);                                                    // the breastbone
   for (let i = 0; i < 12; i++) { const y = 53 - Math.round(i * i * 0.025); lit(22 - i, y, 1, 1, i < 3 ? 5 : 4); lit(25 + i, y, 1, 1, i < 4 ? 6 : 5); if (i > 1 && i < 10) lit(25 + i, y + 1, 1, 1, 5); }      // and the line of shade under each
   lit(9, 47, 1, 9, 4); lit(8, 48, 1, 8, 2); lit(37, 47, 1, 9, 5); lit(38, 47, 1, 9, 4);            // where the arms lie against him
-  if (build === 2) { lit(6, 47, 1, 6, 2); lit(40, 48, 2, 6, 5); }
+  if (!F) {
+    // The hollow under the jaw, then the cords of the neck as they go out to the collar bones.
+    lit(17, 35, 14, 2, 5); lit(21, 36, 8, 1, 6); lit(23, 37, 4, 1, 4);
+    lit(24 - nk, 37, 2, 2, 2); lit(21, 38, 1, 2, 1); lit(25, 38, 1, 2, 5);
+    // Each shoulder turns in under its rounded cap. The near one catches the window.
+    for (let y = 41; y < 56; y++) {
+      const edge = 24 - shw(y), pit = y < 50 ? 9 : 10;
+      lit(edge, y, 1, 1, 5); lit(47 - edge, y, 1, 1, 6);
+      if (y < 48) {
+        lit(edge + 1, y, 3, 1, 2); lit(edge + 2, y, y < 46 ? 3 : 1, 1, 1);
+        lit(43 - edge, y, 3, 1, 3);
+      } else {
+        lit(edge + 1, y, 2, 1, 2); lit(44 - edge, y, 3, 1, 5);
+      }
+      if (y >= 45) {
+        lit(pit, y, 1, 1, 4); lit(47 - pit, y, 1, 1, 5);
+        if (y < 51) lit(46 - pit, y, 1, 1, 4);
+      }
+    }
+    // Shade beneath the collar bones and the light across the top of the chest.
+    for (let i = 0; i < 11; i++) {
+      const y = 45 - Math.round(i / 4), x = 25 + i;
+      lit(x, y, 1, 1, 4); lit(x, y - 1, 1, 1, 2);
+      lit(x, y + 1, 1, 1, i < 3 ? 4 : 3);
+      if (build) lit(x + 1, y + 3, 1, build, 2);
+    }
+    lit(23, 43, 2, 2, 5); lit(25, 49, 2, 3, 4); lit(15, 47, 4, 1, 1);
+    lit(12, 52, 6, 1, 4); lit(34, 47, 2, 3, 4);
+    if (build === 2) {
+      lit(7, 46, 2, 3, 1); lit(9, 49, 2, 2, 5); lit(36, 49, 2, 2, 6);
+      lit(12, 51, 3, 1, 5); lit(13, 49, 6, 1, 2); lit(31, 46, 3, 1, 1);
+      lit(7, 53, 1, 3, 4); lit(40, 53, 1, 3, 5);
+    }
+  } else if (build === 2) { lit(6, 47, 1, 6, 2); lit(40, 48, 2, 6, 5); }
   flesh();
 
   // scars on the body show only where no armour covers them
@@ -1006,15 +1064,38 @@ function drawBust(ctx, g, col, colD, win, how) {
   if (!F) { R(17, 40, 14, 1, team); R(18, 41, 12, 1, team); R(20, 42, 8, 1, teamD); R(17, 40, 6, 1, teamL); R(26, 40, 5, 1, teamD); R(24, 41, 6, 1, teamD); R(19, 41, 2, 1, teamL); }
 
   // ---- head ----
-  const hw = y => y < 11 ? 0 : y === 11 ? 5 : y === 12 ? 7 : y === 13 ? 8 : y <= 28 ? 9
-    : [[9, 9, 8, 8, 7, 6, 5], [9, 8, 8, 7, 6, 5, 4], [8, 8, 7, 6, 5, 4, 3]][jaw][y - 29];
-  lay(13, 23, 1, 4, 3); lay(14, 22, 1, 6, 4); lit(14, 24, 1, 2, 5); lay(34, 23, 1, 4, 5); lay(33, 22, 1, 6, 5); lit(33, 24, 1, 2, 6);      // ears
+  const hw = y => y < 22 ? crown[y - 11] : y <= 28 ? (high && y >= 25 ? 10 : 9) : chin[y - 29];
+  lay(13, 23, 1, 4, 3); lay(14, 22, 1, 6, 4); lit(14, 24, 1, 2, 5); lay(34, 23, 1, 4, 5); lay(33, 22, 1, 6, 5); lit(33, 24, 1, 2, 6);
+  if (!F) {
+    // The turned rim, the hollow and the lobe. Some have the thick, folded ear of a wrestler.
+    if (ear === 1) { lay(12, 23, 2, 4, 4); lay(34, 23, 2, 4, 5); lay(13, 22, 1, 1, 3); lay(34, 22, 1, 1, 4); }
+    if (ear === 2) { lay(13, 27, 2, 2, 4); lay(33, 27, 2, 2, 5); }
+    lit(12, 23, 3, 1, 1); lit(13, 24, 1, 2, ear === 1 ? 5 : 2); lit(14, 24, 1, 2, 6);
+    lit(13, 26, 1, 2, 2); lit(34, 23, 2, 1, 3); lit(34, 26, 1, 2, 4);
+  }
   for (let y = 11; y <= 35; y++) {
     const w = hw(y); lay(24 - w, y, w * 2, 1, 3); lit(24 + w - 3, y, 2, 1, 4); lit(24 + w - 1, y, 1, 1, 5);
     if (y > 19) lit(24 - w, y, 1, 1, 4);
     if (y > 28) { lit(24 + w - 4, y, 2, 1, 4); lit(24 + w - 2, y, 2, 1, 5); }                       // the jaw turns under, away from the light
   }
   lit(17, 15, 5, 3, 2); lit(18, 15, 2, 1, 1); lit(19, 12, 3, 2, 2);                                 // light on the brow, and on the crown where it is bare
+  if (!F) {
+    // Light down the near temple, across the cheek and the slope of the far one.
+    for (let y = 15; y <= 28; y++) {
+      const w = hw(y), edge = 24 + w;
+      lit(edge - (y < 20 ? 4 : 5), y, 3, 1, 4); lit(edge - 2, y, 1, 1, 5);
+      if (y < 20) lit(25 - w, y, y < 18 ? 4 : 2, 1, 2);
+    }
+    lit(18, 18, 5, 1, 2); lit(18, 16, 3, 1, 1); lit(22, 20, 2, 2, 2);
+    lit(16, 25, 1, 2, 2); lit(17, 26, 4, high ? 2 : 1, 2); lit(16, 27, 2, 1, 1);
+    lit(28, 26, 4, 1, 3); lit(27, 27, 3, 1, 3);
+    lit(29, 28, 3, 1, 5); lit(28, 29, 3, 2, 4); lit(27, 31, 2, 1, 4);
+    if (high) { lit(15, 28, 4, 1, 4); lit(16, 29, 4, 1, 4); lit(28, 29, 4, 1, 5); }
+    for (let y = 29; y <= 35; y++) {
+      const w = hw(y);
+      lit(23 + w, y, 1, 1, 6); lit(24 - w, y, 1, 1, y < 32 ? 4 : 5);
+    }
+  }
   lit(16, 22, 6, 1, 4); lit(26, 22, 4, 1, 4); lit(30, 22, 2, 1, 5); lit(21, 23, 1, 2, 4); lit(26, 23, 1, 2, 4);      // the sockets of the eyes, under the ridge of the brow
   lit(17, 25, 4, 1, 4); lit(27, 25, 3, 1, 4);
   lit(16, 26, 3, 2, 2); lit(17, 26, 1, 1, 1); lit(28, 26, 2, 1, 2);                                 // light on the cheekbones
@@ -1029,6 +1110,17 @@ function drawBust(ctx, g, col, colD, win, how) {
   if (nose === 1) { lit(23, 24, 1, 2, 3); lit(24, 24, 1, 2, 1); lit(25, 24, 1, 2, 5); }                           // broken once
   if (nose === 3) { lit(22, 28, 1, 1, 4); lit(24, 27, 1, 1, 2); }                                                 // thin and high
   lit(21, 34, 6, 1, 4); if (jaw < 2) lit(22, 35, 3, 1, 2); else lit(23, 35, 1, 1, 2);                             // the shade under the lip, and the light on the chin
+  if (!F) {
+    // One edge of the bridge catches the light. The other casts its shade across the cheek.
+    lit(24, 22, 2, 2, 4); lit(25, 26, 1, 2, 5); lit(26, 27, 1, 2, 4);
+    lit(22, 27, 2, 1, 1); lit(23, 28, 2, 1, 2); lit(25, 28, 1, 1, 5);
+    if (!nose) { lit(21, 28, 2, 1, 2); lit(22, 26, 1, 1, 2); lit(26, 28, 1, 1, 5); lit(27, 29, 1, 1, 4); }
+    if (nose === 1) { lit(24, 26, 1, 1, 2); lit(25, 25, 2, 1, 5); lit(22, 28, 1, 1, 2); }
+    if (nose === 3) { lit(22, 27, 1, 1, 3); lit(24, 24, 1, 4, 4); lit(23, 28, 1, 1, 1); lit(22, 29, 1, 1, 4); }
+    lit(22, 30, 1, 1, 2); lit(25, 30, 1, 1, 5); lit(20, 34, 1, 1, 2);
+    lit(22, 35, 2, 1, 1); lit(25, 35, 2, 1, 4);
+    if (seasoned) { lit(20, 30, 1, 2, 4); lit(19, 32, 1, 2, 4); lit(27, 30, 1, 2, 5); lit(28, 32, 1, 2, 5); }
+  }
   flesh();
   R(13, 23, 2, 4, 'rgba(190,60,40,.16)'); R(33, 23, 2, 4, 'rgba(150,40,30,.14)'); R(16, 27, 3, 2, 'rgba(200,70,50,.1)'); R(29, 27, 3, 2, 'rgba(200,70,50,.1)'); R(22, 27, 4, 2, 'rgba(200,70,50,.08)');      // the blood under the skin: ears, cheeks, the end of the nose
 
@@ -1039,6 +1131,12 @@ function drawBust(ctx, g, col, colD, win, how) {
   else if (mood === 'angry') { R(20, 32, 8, 1, lip); R(20, 33, 1, 1, lip); R(27, 33, 1, 1, lip); R(21, 31, 6, 1, skinD); }
   else if (hurt) { R(20, 31, 8, 3, lip); R(21, 32, 6, 1, '#efe6d2'); R(23, 32, 1, 1, lip); R(25, 32, 1, 1, lip); }
   else if (mood === 'weary') { R(21, 32, 6, 1, lip); R(22, 33, 4, 1, shade(skin, 0.45)); }
+  else if (!F) {
+    const x = (seed >> 1) % 2 ? 21 : 20;
+    R(x, 32, 48 - x * 2, 1, lip); R(22, 33, 4, 1, lipL);
+    if (wildHash(seed, 1, 6) > 0.33) { M2(21, 31, 2, 1, skinD); R(22, 33, 2, 1, mixHex(lipL, SK[1], 0.44)); }
+    else R(x - 1, 32, 1, 1, skinDD);
+  }
   else if (say('mouth', (seed >> 1) % 2)) { R(21, 32, 6, 1, lip); R(22, 33, 4, 1, lipL); }           // a small mouth, or a wide one
   else { R(20, 32, 8, 1, lip); R(22, 33, 4, 1, lipL); }
 
@@ -1052,6 +1150,14 @@ function drawBust(ctx, g, col, colD, win, how) {
     R(x, 23, 4, 1, lid); R(x, 24, 4, 1, wh); R(x + px, 24, 2, 1, iris);
     if (mood === 'weary') { R(x, 24, 4, 1, lid); R(x + 1, 25, 2, 1, wh); R(x + px, 25, 1, 1, iris); R(x, 27, 4, 1, skinDD); }
     R(far ? x + 4 : x - 1, 24, 1, 1, far ? skinDD : skinD);                                         // the outer corner of the lid
+    if (!F && mood !== 'weary') {
+      const corner = far ? x + 4 : x - 1;
+      R(corner, 23, 1, 1, skinDD); R(x, 22, 4, 1, far ? skinDD : skinD);
+      R(x + 1, 25, 3, 1, far ? skinDD : skinD);
+      if (seed % 4 < 2) R(far ? x + 3 : x, 24, 1, 1, mixHex(wh, skinD, 0.5));
+      if (high) R(corner, 24, 1, 1, lid);
+      else R(x + 1, 22, 2, 1, far ? skinD : skin);
+    }
   };
   eye(17, false, 1); eye(27, hurt, 1, true);
   if (hurt) { R(26, 22, 6, 5, 'rgba(110,40,90,.35)'); R(27, 26, 4, 1, 'rgba(60,20,60,.45)'); }
@@ -1060,6 +1166,7 @@ function drawBust(ctx, g, col, colD, win, how) {
   else if (mood === 'proud') { M2(16, 20, 6, 1, brow); M2(16, 21, 1, 1, brow); }
   else if (say('brow', (seed >> 2) % 3) === 0) { M2(16, 21, 6, 1, brow); M2(18, 20, 4, 1, brow); }  // a heavy brow
   else if (say('brow', (seed >> 2) % 3) === 1) M2(16, 20, 6, 1, brow);                               // one set high
+  else if (!F) { M2(16, 21, 2, 1, brow); M2(17, 20, 3, 1, brow); M2(19, 21, 3, 1, brow); }
   else M2(16, 21, 6, 1, brow);
 
   // beard, by the same rule the arena sprite uses: worn full, or kept short along the jaw, or on the lip and the chin only
@@ -1091,6 +1198,16 @@ function drawBust(ctx, g, col, colD, win, how) {
     ctx.globalAlpha = 1;
   }
 
+  if (!F && bearded) {
+    // Short locks turning under the chin, streaked with grey on an old hand.
+    const streak = seasoned ? '#c4bba7' : hairL;
+    R(22, 34, 1, 2, streak); R(24, 34, 1, 1, hairD); R(26, 34, 1, 1, hair);
+    if (cut !== 2) for (let y = 29; y < 34; y += 2) {
+      R(25 - hw(y), y, 1, 1, streak); R(22 + hw(y), y, 1, 1, seasoned ? '#968779' : hair);
+    }
+    if (!cut) { R(20, 31, 2, 1, hairL); R(23, 30, 2, 1, hairD); R(26, 31, 2, 1, hair); }
+  }
+
   // ---- where he comes from, and how long he has been at this ----
   if (veteran) {                                 // the years: lines across the brow, and at the corners of the eyes
     R(19, 17, 10, 1, skinD); R(21, 19, 6, 1, skinD); R(15, 25, 1, 1, skinDD); R(32, 25, 1, 1, skinDD); R(16, 26, 1, 1, skinDD); R(31, 26, 1, 1, skinDD);
@@ -1098,7 +1215,13 @@ function drawBust(ctx, g, col, colD, win, how) {
   }
   if (F ? F.nick : seed % 7 === 0) { R(29, 18, 1, 2, scarC); R(29, 20, 1, 2, scarL); R(30, 22, 1, 1, scarC); }      // an old scar through one brow, which the arena shows on him too
   if (F ? F.mole : seed % 11 === 0) R(seed % 2 ? 29 : 18, 30, 1, 1, shade(skin, 0.5));            // a mole
-  if (F ? F.freckled : seed % 13 < 2 && origin !== 'Numidia') for (let i = 0; i < 6; i++) R(17 + (i * 5) % 14, 26 + (i * 3) % 4, 1, 1, shade(skin, 0.82));      // freckles
+  if (F && F.freckled) for (let i = 0; i < 6; i++) R(17 + (i * 5) % 14, 26 + (i * 3) % 4, 1, 1, shade(skin, 0.82));
+  if (!F && seed % 13 < 2 && origin !== 'Numidia') {
+    // Each cheek has its own scattering of freckles, clear of the eyes and beard.
+    const freckle = mixHex(skinDD, '#873c1d', 0.35);
+    for (const x of [17, 19, 21, 27, 29, 31]) R(x, wildHash(x, seed, 4) < 0.5 ? 26 : 27, 1, 1, freckle);
+    if (seed % 2) R(20, 28, 1, 1, skinDD); else R(28, 28, 1, 1, skinDD);
+  }
   if (origin === 'Thrace') {                     // tattooed, as his people are: a mark on the brow and a line of dots down the cheek
     const tat = '#3f5a7a';
     R(23, 16, 2, 1, tat); R(24, 15, 1, 3, tat); R(17, 27, 1, 1, tat); R(18, 29, 1, 1, tat); R(17, 31, 1, 1, tat); R(30, 27, 1, 1, tat); R(29, 29, 1, 1, tat);
@@ -1155,6 +1278,18 @@ function drawBust(ctx, g, col, colD, win, how) {
     const curly = style !== 1 && (F ? !!F.curly : origin === 'Numidia' || origin === 'Greece' || seed % 7 === 3), back = style !== 1 && (F ? !!F.back : veteran && seed % 4 === 0);
     if (F && F.bald) {                                         // bare on the crown, with what is left of it standing out over his ears
       R(13, 17, 3, 5, hair); R(13, 17, 1, 4, hairL); R(15, 16, 1, 1, hair); R(14, 22, 1, 1, hairD); R(32, 17, 3, 5, hairD); R(32, 16, 1, 1, hairD); R(34, 18, 1, 3, mixHex(hairD, '#0c0806', 0.3));
+    } else if (!F && style === 1) {
+      // The shadow of a close shave follows his skull all the way to the ears.
+      ctx.globalAlpha = 0.42;
+      for (let y = 11; y <= 20; y++) {
+        const w = hw(y);
+        if (y < (seasoned ? 14 : 15)) {
+          R(24 - w, y, 2 * w, 1, hair); R(24 + w - 3, y, 3, 1, ink);
+          if (y === 13) R(26 - w, y, 3, 1, SK[1]);
+        } else M2(24 - w, y, y < 17 ? 2 : 1, 1, hairD);
+      }
+      for (let x = 18; x <= 29; x += 2) R(x, seasoned ? 14 : 15, 1, 1, hair);
+      ctx.globalAlpha = 1;
     } else if (style === 1) {                                  // shaved close: the shape of his skull, and the shadow of what would grow there
       ctx.globalAlpha = 0.42;
       R(19, 11, 10, 1, hair); R(17, 12, 14, 1, hair); R(15, 13, 18, 2, hair); for (let x = 15; x < 33; x += 2) R(x + (x > 23 ? 1 : 0), 15, 1, 1, hair);
@@ -1173,8 +1308,29 @@ function drawBust(ctx, g, col, colD, win, how) {
       else if (line === 2) { R(16, 15, 3, 1, hair); R(21, 15, 6, 1, hair); R(23, 16, 2, 1, hair); R(25, 15, 2, 1, hairD); R(29, 15, 3, 1, hairD); }
       else if (line === 3) { R(16, 15, 4, 1, hair); R(22, 15, 3, 1, hair); R(28, 15, 4, 1, hairD); }
       else { R(18, 12, 12, 3, SK[3]); R(18, 12, 6, 2, SK[2]); R(19, 11, 10, 1, SK[3]); R(26, 12, 4, 3, SK[4]); R(19, 12, 3, 1, SK[1]); }      // gone back from the brow, with the years
-      R(18, 10, 5, 1, hairL); R(16, 12, 3, 1, hairL); R(17, 11, 2, 1, hairL); R(21, 9, 3, 1, hairL); R(15, 14, 2, 1, hairL);
-      if (line !== 4) { R(21, 12, 3, 1, hairL); R(24, 11, 1, 3, hairD); R(21, 13, 1, 2, hairD); R(19, 13, 1, 1, hairD); }
+      if (!F && !curly && !back) {
+        // The light follows his part. A close crop breaks it up into short tufts.
+        const gleam = mixHex(hairL, '#ffda90', fair ? 0.44 : 0.2);
+        R(16, 12, 3, 1, hairL); R(15, 13, 2, 2, hairL); R(27, 11, 1, 2, hairD);
+        R(28, 12, 2, 1, hair); R(30, 13, 1, 2, hair);
+        if (line === 1) {
+          R(20, 9, 5, 1, hairL); R(18, 10, 4, 1, hairL); R(17, 11, 3, 1, gleam);
+          R(25, 10, 2, 1, hairD); R(23, 11, 3, 1, hairD); R(20, 12, 4, 1, hairD);
+          R(22, 13, 4, 1, hairL); R(21, 14, 3, 1, hairD); R(17, 15, 3, 1, hairL);
+        } else if (line === 2 || style === 2) {
+          R(18, 10, 5, 1, hairL); R(17, 11, 2, 1, gleam); R(16, 12, 1, 1, gleam);
+          R(20, 12, 3, 1, hairL); R(19, 13, 1, 1, hairD); R(22, 14, 1, 1, hairD);
+          R(24, 9, 1, 4, hairD); R(25, 10, 2, 1, hairL); R(26, 12, 1, 2, hairD);
+        } else for (let x = 17; x <= 27; x += 3) {
+          const y = 10 + (wildHash(x, seed, 6) < 0.5 ? 0 : 1);
+          R(x, y, 2, 1, x < 21 ? gleam : hairL); R(x - 1, y + 1, 1, 2, hairL); R(x + 1, y + 2, 1, 2, hairD);
+          if (line === 3) R(x + 1, y - 2, 2, 1, hair);
+        }
+        if (style === 2 && !fall) { R(13, 17, 1, 5, hair); R(15, 21, 1, 6, hairD); R(33, 16, 1, 8, hair); }
+      } else {
+        R(18, 10, 5, 1, hairL); R(16, 12, 3, 1, hairL); R(17, 11, 2, 1, hairL); R(21, 9, 3, 1, hairL); R(15, 14, 2, 1, hairL);
+        if (line !== 4) { R(21, 12, 3, 1, hairL); R(24, 11, 1, 3, hairD); R(21, 13, 1, 2, hairD); R(19, 13, 1, 1, hairD); }
+      }
       if (style === 2 && !fall) { R(14, 14, 2, 17, hair); R(14, 16, 1, 13, hairL); R(32, 14, 2, 17, hairD); if (line !== 4) { R(23, 9, 2, 5, hairD); R(22, 10, 1, 3, hairL); } }      // long: it hangs down past the face either side, parted in the middle
       if (style === 2 && fall === 2) { R(22, 4, 5, 4, hair); R(21, 5, 1, 2, hair); R(22, 4, 2, 2, hairL); R(25, 5, 2, 3, hairD); R(22, 7, 5, 1, leather); R(15, 21, 1, 8, hair); R(32, 21, 1, 8, hairD); }      // or it is drawn up into a knot on his crown, and what is too short for the knot hangs before his ears
       if (curly) {                                             // tight curls
@@ -1192,6 +1348,7 @@ function drawBust(ctx, g, col, colD, win, how) {
       }
     }
     if (veteran && style !== 1) for (const [x, y] of [[14, 15], [15, 17], [14, 18], [15, 14], [16, 12], [14, 20]]) { R(x, y, 1, 1, '#c4c0b6'); R(47 - x, y + (x & 1), 1, 1, '#8f8b82'); }      // grey coming in at the temples, a hair at a time
+    if (seasoned && style !== 1) { R(14, 15, 1, 5, '#c4c0b6'); R(15, 13, 2, 1, '#a8a091'); R(32, 16, 1, 4, '#8f8b82'); }
     if ((F ? F.fillet : origin === 'Greece') && style !== 1) { R(14, 12, 20, 1, '#f1ead8'); R(27, 12, 7, 1, '#cfc8b4'); R(14, 13, 20, 1, 'rgba(0,0,0,.18)'); }      // a white fillet round the hair
     if (g.cls === 'retiarius') { R(14, 14, 20, 2, team); R(14, 15, 20, 1, teamD); R(14, 14, 7, 1, teamL); R(27, 14, 7, 1, teamD); R(12, 15, 2, 5, teamD); R(12, 15, 1, 4, team); }      // headband
     if (g.traits.includes('laureate')) {                       // the tournament's laurel
