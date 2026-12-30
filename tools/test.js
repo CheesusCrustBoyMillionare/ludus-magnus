@@ -25343,6 +25343,39 @@ test('creditors at the gate: the keys change hands once, the guard leads the men
   assert(!tally.bad.length, 'a bad stroke at dawn');
 }));
 
+test('the deserted gate: the board is down, you stand alone and the wind scatters leaves across the street', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad();
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  const scene = PLACE_SCENES.cine_gate_empty, draw = scene.draw, board = cineSchoolBoard, leaves = cineGateLeaves, sky = yardForce;
+  const shot = (why, man, age) => {
+    G.dynasty.fell = { why, man };
+    const before = JSON.stringify(G), list = cineFallList(), people = [], signs = [], litter = [[], []];
+    const i = man ? 1 : 0;
+    assert(list[i].key === 'cine_gate_empty' && list[i + 1].key === 'cine_road' && (!man || list[0].key === 'cine_postern'), 'the empty street comes before the road');
+    cine = { list, i, cv, t0: performance.now() / 1000 - age };
+    scene.draw = E => {
+      assert(E.wx.gust > 0, 'a windy day');
+      const dark = () => assert(false, 'nobody has lit the school');
+      draw(Object.assign({}, E, { lamp: dark, glow: dark, flame: dark, P(x, y, d, o) { people.push({ x, y, o }); E.P(x, y, d, o); } }));
+    };
+    cineSchoolBoard = (E, x, y) => { signs.push({ x, y }); board(E, x, y); };
+    cineGateLeaves = (E, near) => leaves(Object.assign({}, E, {
+      R(x, y, w, h, c) { litter[Number(near)].push(x, y); E.R(x, y, w, h, c); },
+    }), near);
+    try { cinePaint(7 + age); } finally { scene.draw = draw; cineSchoolBoard = board; cineGateLeaves = leaves; cine = null; yardForce = sky; }
+    assert(before === JSON.stringify(G), 'the empty street leaves the campaign alone');
+    assert(people.length === 1 && people[0].o.stripe && !people[0].o.moving, 'the owner alone');
+    assert(signs.length === 1 && signs[0].y > 110 && signs[0].x < people[0].x, 'the sign is down by the wall');
+    return { face: people[0].o.face, litter };
+  };
+  for (const why of ['empty', 'field']) {
+    const first = shot(why, null, 0.2), last = shot(why, 'Titus', 5);
+    assert(first.face === 'up' && last.face === 'down', 'you look up at the gate and lower your head');
+    assert(first.litter.every((a, i) => a.length && a.length === last.litter[i].length && a.join() !== last.litter[i].join()), 'leaves blow along both sides of the street');
+  }
+  assert(!tally.bad.length, 'a bad stroke at the deserted gate');
+}));
+
 test('cinematic playback follows each caption and returns from a replay without changing the campaign', () => wholeGame()(function () {
   titleEnd(); newGame(); afterLoad();
   const state = () => JSON.stringify([G.day, G.denarii, G.fame, G.won, G.shuts, G.roster, G.dynasty]);

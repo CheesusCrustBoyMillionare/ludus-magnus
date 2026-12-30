@@ -6714,7 +6714,7 @@ langAdd('en', {
 'intro.cineFallList.text.v_one_man_went_out_by_the': '{v}, one man went out by the kitchen gate: {man}, with nothing on him but what he knew.',
 'intro.cineFallList.text.before_the_gate_was_chained': 'Before the gate was chained',
 'intro.cineFallList.text.the_night_before_they_came': 'The night before they came',
-'intro.cineFallList.alt.the_gate_of_the_school_chained': 'The gate of the school, chained and sealed, a notice of sale nailed beside it. You are standing in front of it, alone in the street.',
+'intro.cineFallList.alt.the_gate_of_the_school_chained': 'You stand alone at the chained gate. The school sign rests against the wall. The wind lifts the notice of sale and blows dry leaves across the street.',
 'intro.cineFallList.text.there_was_nobody_left_in_the': 'There was nobody left in the cells, and nothing in the purse to fill them. The gate was chained, and the house was sold for what its walls would fetch.',
 'intro.cineFallList.alt.the_gate_of_the_school_at_dawn': 'At dawn two soldiers guard the chained gate. A red seal hangs from the chain. The creditors gather by a chest as the magistrate reads an order and takes your keys. A soldier leads three men away on a rope.',
 'intro.cineFallList.text.they_came_at_dawn_with_soldiers': 'They came at dawn with soldiers and a magistrate\'s seal, and took the school, the men and the keys. The gate shut well enough, with you on the wrong side of it.',
