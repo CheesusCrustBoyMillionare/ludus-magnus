@@ -2800,6 +2800,64 @@ test('portrait scars: a generated history grows with the record and leaves a wri
   assert(kinds.size === 4 && places.size === 6, 'the men at market all have the same marks');
 }));
 
+// Look under the brim and at the kit below it after the last dot is down.
+test('portrait clothing: a crest of his style, cloth of his school and the metal of each piece he puts on', () => pageGame({ quick, helpers: HELPERS, assert, more: ['intro', 'art'] })(function () {
+  newGame();
+  const g = makeGladiator(35, { cls: 'murmillo' }), ctx = document.createElement('canvas').getContext('2d');
+  Object.assign(g, { gear: emptyGear(), traits: [], scars: [], injury: 0, fatigue: 0, morale: 55, wish: null, rank: 0 });
+  g.stats.str = 11;
+  const dots = new Array(48 * 56), team = '#348359';
+  ctx.fillRect = function (x, y, w, h) {
+    for (let j = y; j < y + h; j++) dots.fill(this.fillStyle, j * 48 + x, j * 48 + x + w);
+  };
+  const paint = (bare, col) => {
+    dots.fill(null);
+    drawBust(ctx, g, col || team, null, null, { alone: true, bare });
+    return dots.slice();
+  };
+  const has = (a, c, x, y, w, h) => a.some((v, j) => v === c && j % 48 >= x && j % 48 < x + w && j >= y * 48 && j < (y + h) * 48);
+  const crests = new Set();
+  for (const cls of Object.keys(STYLE_KIT)) {
+    g.cls = cls; g.gear = emptyGear(); g.face = 0;
+    const school = paint();
+    assert(has(school, team, 16, 38, 18, 6), cls + ' has no cloth in his own colours');
+    if (cls === 'retiarius') {
+      assert(has(school, team, 10, 12, 24, 6), 'the headband lost its colour');
+      assert(has(school, MAT_SCHOOL.m, 6, 32, 7, 8), 'the plain bronze guard is missing');
+    }
+    for (const [slot, x, y, w, h] of [['head', 14, 8, 20, 11], ['chest', 12, 46, 24, 10], ['arms', 4, 45, 6, 11], ['shoulders', 6, 32, 7, 8]]) {
+      const looks = new Set();
+      for (let r = 0; r < ITEM_MAT.length; r++) {
+        g.gear[slot] = makeItem(slot, r, cls);
+        const seen = paint();
+        if (!wears(cls, slot)) assert(seen.join() === school.join(), cls + ' put on a piece he cannot wear: ' + slot);
+        else {
+          assert(has(seen, ITEM_MAT[r].m, x, y, w, h), cls + ' missing the metal of ' + slot + ' ' + r);
+          looks.add(seen.join());
+        }
+      }
+      assert(looks.size === (wears(cls, slot) ? ITEM_MAT.length : 0), cls + ' two grades of ' + slot + ' look alike');
+      g.gear[slot] = null;
+    }
+    if (!wears(cls, 'head')) continue;
+    const head = g.gear.head = makeItem('head', 4);
+    const crest = paint().slice(0, 7 * 48);
+    assert(crest.includes(team) && paint(false, TEAM_COL[0]).slice(0, 7 * 48).includes(TEAM_COL[0]), cls + ' crest kept the wrong colour');
+    crests.add(crest.join());
+    for (let face = 0; face < 97; face++) {
+      g.face = face;
+      const held = paint(), bare = paint(true), seed = faceSeed(g);
+      assert(g.gear.head === head, 'losing a helmet in a fight took it out of his kit');
+      g.gear.head = null;
+      assert(bare.join() === paint().join(), cls + ' lost his own face with his helmet: ' + face);
+      g.gear.head = head;
+      for (const x of [18, 19, 28, 29]) assert(held[24 * 48 + x] === bare[24 * 48 + x], cls + ' the helmet hides an eye');
+      if (seed % 3 === 2 && Math.floor(seed / 9) % 3 < 2) assert(has(held, g.look.hair, 11, 34, 4, 4), cls + ' long hair vanished under the helmet');
+    }
+  }
+  assert(crests.size === 3, 'the fin, griffin and feathers must be different');
+}));
+
 // A face is fitted to the place it has on the page before it is painted (dotFit, drawPortrait in art.js): the
 // canvas is given a whole number of its own pixels to the dot for the screen it is on, and a place too small for the
 // whole bust shows his head at a whole number of the page's pixels to the dot, where the bust was once squeezed in
