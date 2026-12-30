@@ -2858,6 +2858,51 @@ test('portrait clothing: a crest of his style, cloth of his school and the metal
   assert(crests.size === 3, 'the fin, griffin and feathers must be different');
 }));
 
+// The grade of the frame is independent of his gear and of the years on his face.
+test('portrait frames: seven ranks on a full bust and every crop, clear of eyes and mouth', () => pageGame({ quick, helpers: HELPERS, assert, more: ['intro', 'art'] })(function () {
+  newGame();
+  const team = '#248163', ctx = document.createElement('canvas').getContext('2d'), g = makeGladiator(40, { cls: 'murmillo' });
+  Object.assign(g, { face: 12, injury: 0, fatigue: 0, morale: 53, traits: [], gear: emptyGear(), scars: [] });
+  g.gear.head = makeItem('head', 4);
+  for (const [w, h] of [[48, 56], [48, 46], [46, 54], [40, 46], [36, 42], [34, 40], [30, 35], [26, 30], [24, 28], [20, 23], [18, 21], [18, 20]]) {
+    const win = faceWindow(w, h), seen = new Set(), dots = new Array(w * h);
+    const put = (x, y, a, b, c) => {
+      for (let j = Math.max(0, y - win.y); j < Math.min(h, y + b - win.y); j++)
+        for (let i = Math.max(0, x - win.x); i < Math.min(w, x + a - win.x); i++) dots[j * w + i] = c;
+    };
+    ctx.fillRect = function (x, y, a, b) { put(x, y, a, b, this.fillStyle); };
+    for (let rank = 0; rank < RANKS.length; rank++) {
+      g.rank = rank;
+      const what = RANKS[rank].name + ' at ' + w + ' by ' + h;
+      dots.fill(null);
+      bustRank((x, y, a, b, c) => {
+        assert(x >= win.x && y >= win.y && x + a <= win.x + w && y + b <= win.y + h, what + ' frame fell outside its crop');
+        assert((y + b <= 22 || y > 26 || x + a <= 17 || x > 30) && (y + b <= 30 || y > 33 || x + a <= 20 || x > 27), what + ' frame lies over an expression');
+        put(x, y, a, b, c);
+      }, g, false, team, win.x, win.y, w, h);
+      assert(!seen.has(dots.join()), what + ' shares a frame with a lower rank');
+      seen.add(dots.join());
+      const rim = dots.slice(); dots.fill(null);
+      drawBust(ctx, g, team, null, win);
+      assert(!dots.includes(null) && dots.includes(team) && rim.every((c, i) => !c || dots[i] === c), what + ' lost the wall, school colours or metalwork');
+    }
+  }
+}));
+
+test('portrait frames: the whole tool of each vacant post stays in the smallest list window', () => pageGame({ quick, helpers: HELPERS, assert, more: ['intro', 'art'] })(function () {
+  const ctx = document.createElement('canvas').getContext('2d'), win = faceWindow(18, 21), tools = new Set();
+  for (const role of Object.keys(STAFF_ROLES)) {
+    const man = folkMan(folkVacant(role)), blocks = [];
+    ctx.fillRect = function (x, y, w, h) {
+      assert(x >= win.x && x + w <= win.x + win.w && y >= win.y && y + h <= win.y + win.h, role + ' tool cut off in the list');
+      blocks.push([x, y, w, h, this.fillStyle]);
+    };
+    drawBust(ctx, man, TEAM_COL[0], null, win, { alone: true });
+    assert(blocks.length && !tools.has(blocks.join()), role + ' lost its tool');
+    tools.add(blocks.join());
+  }
+}));
+
 // A face is fitted to the place it has on the page before it is painted (dotFit, drawPortrait in art.js): the
 // canvas is given a whole number of its own pixels to the dot for the screen it is on, and a place too small for the
 // whole bust shows his head at a whole number of the page's pixels to the dot, where the bust was once squeezed in
