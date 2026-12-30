@@ -2207,6 +2207,16 @@ function folkWasp(R, x, y) {
   R(x + 2, y + 5, 4, 1, '#ffcf47'); R(x + 3, y + 7, 1, 1, ink);
 }
 
+// The sign of Dis is sewn to the banner and carved in bone at the priest's throat.
+function disSkull(R, x, y) {
+  const bone = '#e6dcc4', light = '#fff4d6', ivory = '#b69d7c', hollow = '#25172a';
+  R(x + 2, y, 4, 8, bone); R(x + 1, y + 1, 6, 5, bone); R(x, y + 2, 8, 3, bone);
+  R(x + 2, y, 3, 1, light); R(x + 1, y + 1, 1, 2, light);
+  R(x + 6, y + 1, 1, 1, ivory); R(x + 7, y + 2, 1, 3, ivory); R(x + 6, y + 5, 1, 1, ivory);
+  R(x + 1, y + 3, 2, 2, hollow); R(x + 5, y + 3, 2, 2, hollow); R(x + 3, y + 5, 2, 1, hollow);
+  R(x + 3, y + 7, 2, 1, '#876e60'); R(x + 5, y + 7, 1, 1, ivory);
+}
+
 // What stands on the wall behind his shoulder (x: where, as a fighter's weapon has it; dark: its shade on the wall,
 // for which only the shape of it is laid, each dot once).
 function folkWall(R, F, x, dark, team) {
@@ -2239,7 +2249,10 @@ function folkWall(R, F, x, dark, team) {
         D(u + 2, v + 6, 1, 1, bone); D(u + 3, v + 7, 1, 1, '#dbc794');
       }
     }
-    else if (sign === 'skull') { D(0, 10, 4, 4, bone); D(1, 14, 2, 2, bone); D(0, 12, 1, 1, ink); D(3, 12, 1, 1, ink); D(1, 15, 1, 1, ink); D(-1, 11, 1, 2, bone); D(4, 11, 1, 2, bone); }
+    else if (sign === 'skull') {
+      D(-1, 9, 6, 9, K.d); D(-2, 18, 8, 1, goldD); D(-2, 18, 3, 1, goldL);
+      disSkull(D, -2, 9);
+    }
     else if (sign === 'eagle') { D(-1, 10, 2, 1, gold); D(4, 10, 2, 1, gold); D(0, 11, 5, 1, gold); D(1, 12, 3, 1, gold); D(2, 9, 1, 6, gold); D(3, 9, 1, 1, goldL); D(1, 15, 3, 1, gold); D(0, 16, 1, 1, goldD); D(4, 16, 1, 1, goldD); }
   } else if (what === 'fasces') {                // the rods and the axe of a man who may have another beaten, or killed
     B(1, 5, 3, 3, wood); B(0, 8, 5, 38, wood); B(5, 9, 2, 9, iron); B(7, 10, 2, 7, iron); B(9, 11, 1, 5, iron);
@@ -2371,6 +2384,35 @@ function feroxFur(R, C, U, deep, pin) {
   R(23, 43, 1, 1, hide); R(23, 48, 3, 1, '#b49b74'); R(23, 48, 2, 1, bone); R(24, 49, 2, 1, bone); R(26, 49, 1, 1, '#b49b74');
 }
 
+// The heavy folds of Charun's hood fall across his shoulders. A bronze rim holds the bone.
+function charunRobe(R, C, team, deep) {
+  const light = clothOf(team).l;
+  R(19, 37, 10, 3, C.x); R(17, 40, 14, 2, C.d); R(21, 40, 6, 1, C.m);
+  for (let side = 0; side < 2; side++) {
+    const put = (x, y, w, h, col) => R(side ? 48 - x - w : x, y, w, h, col);
+    const lit = side ? C.m : C.l, cloth = side ? C.d : C.m, band = side ? deep : team;
+    // The turned edge of the hood, down to the clasp.
+    for (let i = 0; i < 10; i++) {
+      const x = 12 + i, y = 36 + i;
+      put(x, y, 1, 5, cloth); put(x, y, 1, 2, band); put(x, y + 2, 1, 1, side ? team : light);
+      put(x, y + 5, 1, 2, C.x);
+    }
+    put(11, 38, 1, 3, lit); put(10, 41, 3, 1, lit); put(12, 42, 2, 1, lit); put(14, 43, 1, 1, lit);
+    put(8, 44, 4, 1, cloth); put(9, 45, 5, 1, C.d); put(14, 46, 3, 1, C.x);
+    put(8, 46, 2, 1, lit); put(7, 47, 1, 3, lit); put(6, 50, 1, 3, cloth);
+    // A broad stripe on each of the two ends of the cloth.
+    for (let y = 47; y < 56; y++) {
+      const x = 14 - ((y - 47) >> 2);
+      put(x - 3, y, 1, 1, C.x); put(x - 2, y, 2, 1, lit); put(x, y, 4, 1, band);
+      put(x + 1, y, 1, 1, side ? team : light); put(x + 4, y, 1, 1, C.x);
+    }
+    put(20, 45, 4, 10, C.x); put(19, 47, 1, 6, side ? '#764421' : '#d49b50');
+    put(20, 46, 1, 1, '#ebc47d'); put(20, 53, 1, 1, '#9c6336');
+  }
+  R(21, 45, 6, 1, '#d49b50'); R(21, 45, 2, 1, '#ffe7a6'); R(21, 54, 6, 1, '#97572e');
+  disSkull(R, 20, 46);
+}
+
 // What he wears, over the shoulders as they are painted. (shw: how far his shoulders go either side of his middle
 // on a row; team: the colour of his house.)
 function folkDress(R, F, shw, team, teamD) {
@@ -2417,11 +2459,8 @@ function folkDress(R, F, shw, team, teamD) {
   } else if (kind === 'cloak' || kind === 'robe') {
     const robe = kind === 'robe', neck = robe ? y => y < 37 ? 99 : y < 40 ? [5, 4, 2][y - 37] : 0 : highNeck;
     body(C, robe ? 37 : 38, neck, 1);
-    if (robe) {                                                // the cowl of it, lying in a roll about his neck
-      for (let y = 39; y < 43; y++) { const w = y === 39 ? 9 : y === 42 ? 9 : 11; R(24 - w, y, w * 2, 1, y === 39 ? C.l : y === 42 ? C.x : C.m); R(24 + w - 6, y, 6, 1, y === 42 ? C.x : C.d); R(24 - w, y, 1, 1, C.d); }
-      R(21, 37, 6, 2, C.x); R(20, 39, 8, 1, C.d);
-      folds(C, 44); R(23, 44, 1, 12, C.d); R(24, 44, 1, 12, C.x);
-    } else if (F.sign === 'raven') corvinusCloak(R, C, U, teamD, F.pin);
+    if (robe) charunRobe(R, C, team, teamD);
+    else if (F.sign === 'raven') corvinusCloak(R, C, U, teamD, F.pin);
     else if (F.fur) feroxFur(R, C, U, teamD, F.pin || gold);
     else {
       R(21, 41, 6, 1, U.m); R(24, 41, 3, 1, U.d); R(22, 40, 4, 1, U.l);                              // his tunic, at his throat
@@ -2581,6 +2620,56 @@ function feroxFace(R, F, c) {
   }
 }
 
+// The ash of the pyres lies deepest in the sockets. His eyes stay pale even in a feud.
+function charunFace(R, F, c) {
+  const { skin, skinD, skinDD, lid } = c, angry = F.mood === 'angry';
+  const ash = '#514451', soot = '#302634', black = '#1e1622', chalk = '#e5d3ba';
+  R(23, 13, 2, 6, ash); R(22, 14, 4, 3, ash); R(23, 15, 2, 1, '#aa9190'); R(24, 17, 1, 3, soot);
+  R(23, 34, 2, 3, ash); R(24, 35, 1, 2, soot);
+  for (let side = 0; side < 2; side++) {
+    const put = (x, y, w, h, col) => R(side ? 48 - x - w : x, y, w, h, col);
+    const ridge = side ? skinD : chalk, hollow = side ? '#756058' : skinDD;
+    put(16, 19, 3, 2, skinD); put(18, 18, 4, 1, ridge);
+    put(15, 21, 7, 3, ash); put(15, 24, 1, 1, ash); put(21, 24, 1, 1, ash);
+    put(16, 25, 6, 1, ash); put(17, 26, 3, 1, ash);
+    put(16, 23, 6, 1, soot); put(16, 24, 1, 1, soot); put(17, 25, 4, 1, soot);
+    put(17, 27, 1, 2, ash); put(19, 27, 1, 1, hollow);
+    // High cheekbones, and the shadow down to the jaw.
+    put(15, 26, 2, 2, ridge); put(18, 28, 2, 1, ridge); put(16, 29, 3, 1, hollow);
+    put(17, 30, 2, 2, hollow); put(18, 32, 1, 1, hollow); put(20, 30, 1, 1, hollow);
+    if (angry) {
+      put(15, 20, 3, 2, black); put(18, 21, 3, 2, black); put(21, 22, 2, 2, black);
+      put(21, 19, 1, 1, hollow); put(22, 20, 1, 2, lid); put(18, 26, 3, 1, soot);
+      put(19, 31, 2, 1, hollow); put(19, 33, 2, 1, '#382328'); put(19, 34, 1, 1, hollow);
+    } else {
+      put(16, 21, 6, 1, black); put(17, 20, 4, 1, hollow); put(17, 22, 4, 1, '#857278');
+    }
+  }
+  R(23, 23, 1, 5, chalk); R(24, 24, 1, 5, skinDD); R(22, 28, 2, 1, chalk); R(23, 29, 3, 1, lid);
+  if (angry) {
+    R(20, 32, 8, 1, '#382328'); R(22, 31, 4, 1, lid); R(22, 33, 4, 1, skinDD);
+  } else {
+    R(21, 32, 6, 1, '#604348'); R(22, 33, 4, 1, skin);
+  }
+}
+
+// A violet binding follows the arch of the hood and turns out over the robe.
+function charunHood(R, K, team) {
+  const light = clothOf(team).l;
+  R(21, 5, 4, 1, K.l); R(19, 6, 3, 1, K.l); R(17, 7, 3, 1, K.l);
+  R(21, 9, 6, 1, K.x); R(21, 10, 6, 2, team); R(21, 10, 4, 1, light); R(21, 12, 6, 1, K.x);
+  for (let side = 0; side < 2; side++) {
+    const put = (x, y, w, h, col) => R(side ? 48 - x - w : x, y, w, h, col);
+    const band = side ? K.m : team, edge = side ? team : light;
+    put(18, 9, 3, 1, K.d); put(16, 10, 2, 1, K.d); put(15, 11, 1, 1, K.d);
+    put(18, 11, 3, 2, band); put(16, 12, 2, 2, band); put(14, 13, 2, 2, band);
+    put(18, 11, 3, 1, edge); put(16, 12, 2, 1, edge); put(14, 13, 2, 1, edge);
+    put(13, 15, 1, 22, band); put(14, 15, 1, 22, K.x);
+    put(13, 16, 1, 4, edge); put(13, 31, 1, 4, edge);
+    put(14, 32, 1, 3, band); put(15, 34, 1, 2, band); put(16, 35, 1, 2, band); put(17, 36, 1, 2, band);
+  }
+}
+
 // What he has on his head, over his hair, and the small things about his face. (c: his colours, as his portrait has
 // them; team: the colour of his house.)
 function folkHead(R, F, c, team) {
@@ -2599,7 +2688,7 @@ function folkHead(R, F, c, team) {
   }
   if (F.kohl) { const k = mixHex(c.skin, '#241812', 0.6); R(17, 25, 3, 1, k); R(28, 25, 3, 1, k); R(16, 24, 1, 1, '#241812'); R(31, 24, 1, 1, '#241812'); }
   if (F.sign === 'wasp') vespaFace(R, F, c);
-  if (F.ash) { R(15, 21, 18, 5, 'rgba(34,30,44,.4)'); R(16, 26, 16, 1, 'rgba(34,30,44,.2)'); R(24, 13, 1, 7, 'rgba(34,30,44,.5)'); R(24, 34, 1, 2, 'rgba(34,30,44,.4)'); }      // ash across his eyes, and a line of it down his brow
+  if (F.ash) charunFace(R, F, c);
   if (F.soot) { R(17, 28, 2, 1, 'rgba(20,16,12,.38)'); R(28, 19, 3, 1, 'rgba(20,16,12,.3)'); R(20, 17, 2, 1, 'rgba(20,16,12,.3)'); R(29, 30, 1, 2, 'rgba(20,16,12,.3)'); }
   // ---- what is on his head ----
   const what = F.head, K = what ? clothOf(folkCol(F.headCol, team)) : null;
@@ -2612,7 +2701,10 @@ function folkHead(R, F, c, team) {
       R(24 - w, y, w - in0, 1, K.m); R(24 - w, y, 1, 1, K.l); R(24 - in0 - 1, y, 1, 1, K.x); R(24 + in0, y, w - in0, 1, K.d); R(24 + in0, y, 1, 1, K.x); R(24 + w - 1, y, 1, 1, K.x);
     }
     if (veil) { for (let x = 14; x < 34; x++) R(x, 11, 1, 1, x % 3 === 0 ? '#efe6d2' : x > 26 ? '#7a1a12' : '#a3261b'); R(14, 12, 20, 1, 'rgba(0,0,0,.16)'); }      // the band of red wool and white across her hair
-    else { R(18, 13, 12, 1, 'rgba(0,0,0,.34)'); R(16, 14, 16, 2, 'rgba(0,0,0,.26)'); R(15, 16, 18, 3, 'rgba(0,0,0,.12)'); }                                       // and the shade of it on his face
+    else {
+      R(18, 13, 12, 1, 'rgba(0,0,0,.34)'); R(16, 14, 16, 2, 'rgba(0,0,0,.26)'); R(15, 16, 18, 3, 'rgba(0,0,0,.12)');
+      if (F.ash) charunHood(R, K, team);
+    }
   } else if (what === 'hat') {                   // a traveller's hat of felt, broad in the brim
     for (let y = 6; y < 12; y++) { const w = y < 7 ? 5 : y < 8 ? 7 : y < 9 ? 8 : 9; R(24 - w, y, w * 2, 1, K.m); R(24 - w + 1, y, 3, 1, K.l); R(24 + w - 4, y, 4, 1, K.d); R(24 + w - 1, y, 1, 1, K.x); }
     R(15, 11, 18, 1, '#4a2f1a'); R(15, 11, 6, 1, '#6b4526');
