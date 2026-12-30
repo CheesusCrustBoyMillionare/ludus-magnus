@@ -3545,6 +3545,19 @@ test('portrait of the Grain Guild: the tied sheaf, embroidered wheat and gold ch
     drawBust(ctx, g, null, null, win);
     return (x, y) => dots[y * 48 + x];
   };
+  const wall = dark => {
+    const dots = new Set();
+    folkWall((x, y, w, h) => {
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) {
+        const p = j * 48 + i;
+        if (dark) assert(!dots.has(p), 'the shadow of the sheaf falls twice on one dot');
+        dots.add(p);
+      }
+    }, FOLK.guild, 3, dark);
+    return dots;
+  };
+  const sheaf = wall(false), shadow = wall(true);
+  assert(sheaf.size === shadow.size && [...sheaf].every(p => shadow.has(p)), 'the shadow no longer follows the sheaf and its tie');
   const at = paint(0);
   for (const [x, y] of [[2, 7], [6, 2], [10, 5]]) assert(at(x, y) === '#fff0b0' && at(x, y + 2) !== at(x, y), 'an ear of corn is missing');
   assert(at(3, 26) === '#f0723e' && at(9, 28) === '#741d16', 'the red tie has come off the sheaf');

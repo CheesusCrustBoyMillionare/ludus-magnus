@@ -2300,7 +2300,7 @@ function folkWall(R, F, x, dark, team) {
     B(1, 25, 5, 7, goldD); B(0, 32, 7, 7, goldD);
     for (let i = 0; i < 7; i++) B(i, 39, 1, 1 + i % 3, i % 2 ? wood : gold);
     D(1, 28, 1, 11, gold); D(3, 29, 1, 10, gold); D(5, 28, 1, 11, wood);
-    B(0, 26, 1, 3, red); B(6, 26, 1, 3, red); D(1, 26, 5, 3, red);
+    B(0, 26, 1, 4, red); B(6, 26, 1, 3, red); D(1, 26, 5, 3, red);
     D(0, 26, 4, 1, '#f0723e'); D(2, 27, 2, 2, '#d64729'); D(4, 28, 3, 1, '#741d16');
     B(-1, 29, 1, 3, red); D(0, 29, 2, 1, red); D(1, 30, 1, 2, red); D(2, 32, 1, 2, '#741d16');
   } else if (what === 'wheel') {                 // the wheel of Nemesis, which turns, on its staff
