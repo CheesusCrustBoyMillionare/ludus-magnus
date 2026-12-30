@@ -298,7 +298,7 @@ The 26 full room pictures are listed first. A room’s exits, occupants, light a
 
 Fourteen illustrated shots are shared by five sequences. The story also uses the school and the arena street scene.
 
-- [ ] **C01 · Funeral on the hill** — The uncle’s pyre, witnesses, scroll, skyline, wind and evening smoke. `cine_pyre` [js/intro.js · 204](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/intro.js#L204)
+- [ ] **C01 · Funeral on the hill** — The uncle’s pyre, witnesses, scroll, skyline, wind and evening smoke. `cine_pyre` [js/intro.js · 204](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/intro.js#L204) · [js/intro.js · 161](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/bed7be244cfb031cf1cb73a0d44caa86518b4dc4/js/intro.js#L161)
 - [ ] **C02 · Funeral at the school** — A fallen fighter’s pyre, companions, flames and school setting. `cine_pyre_school` [js/intro.js · 205](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/intro.js#L205)
 - [ ] **C03 · Barracks by night** — The empty sleeping place and possessions left after a loss. `cine_cell` [js/intro.js · 210](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/intro.js#L210)
 - [ ] **C04 · Counting room** — Messenger, purse, table and inheritance letter. `cine_letter` [js/intro.js · 274](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/intro.js#L274)
