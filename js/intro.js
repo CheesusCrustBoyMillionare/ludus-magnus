@@ -2747,20 +2747,28 @@ PLACE_SCENES.cine_postern = { wild: true, lit: true, draw(E) {
 } };
 
 // ---------- the pit, from inside it ----------
+const CINE_PIT_POLES = [47, 150, 236, 349, 438, 542];
+
+// The same planks in both pictures. The gaps are for the two stairways.
+function cinePitBank(r) {
+  const y = 74 - r * 12, x0 = 10 + r * 11, w = 590 - x0 * 2;
+  const width = 10 - r, left = 145 + 3 * r, right = 590 - left;
+  return { y, x0, w, width, left, right, spans: [[x0, left - width], [left + width, right - width], [right + width, x0 + w]] };
+}
+
 // Four terraces cut into the bank. The two stairways widen as they come down towards the sand.
 function cinePitBenches(E) {
   const { R, T } = E;
   for (const [x, h] of [[8, 64], [25, 45], [105, 69], [380, 62], [564, 46], [579, 60]]) E.cypress(x, 84, h);
   for (let r = 3; r >= 0; r--) {
-    const y = 74 - r * 12, x0 = 10 + r * 11, w = 590 - x0 * 2;
+    const { y, x0, w, width, left, right, spans } = cinePitBank(r);
     R(x0, y + 2, w, 15, '#776035'); R(x0, y + 2, w, 7, '#8c9042');
     R(x0, y + 9, w, 2, '#bb9a4e'); R(x0, y + 11, w, 4, '#533126');
     for (let j = 0; j < 90; j++) {
       const x = x0 + j * 113 % (w - 4), h = 1 + (j + r) % 4;
       R(x, y + 10 - h, 2, h, j % 3 ? '#726d2e' : '#dcc15d');
     }
-    const width = 10 - r, left = 145 + 3 * r, right = 590 - left;
-    for (const [a, b] of [[x0, left - width], [left + width, right - width], [right + width, x0 + w]]) {
+    for (const [a, b] of spans) {
       // The planks meet over the trestles. The pegs catch the first light along the rim.
       R(a, y + 1, b - a, 6, 'rgba(50,26,23,.38)');
       for (let x = a + 3; x < b; x += 28) {
@@ -2786,7 +2794,7 @@ function cinePitBenches(E) {
     }
   }
   // There is no bunting between the six poles until the games.
-  for (const [i, x] of [47, 150, 236, 349, 438, 542].entries()) {
+  for (const [i, x] of CINE_PIT_POLES.entries()) {
     const colour = ['#b02f28', '#df972d', '#295493'][i % 3], gust = E.wx.gust || 0;
     R(x, 13, 2, 27, '#543126'); R(x, 14, 1, 26, '#b8783b');
     R(x - 1, 12, 4, 3, '#89462d'); R(x, 11, 2, 3, '#ffcf57');
@@ -2800,7 +2808,7 @@ function cinePitBenches(E) {
 }
 
 // The empty chair over the entrance. The valance lifts one scallop after another.
-function cinePitShelter(E) {
+function cinePitShelter(E, bout) {
   const { R, T } = E;
   R(262, 44, 66, 40, '#37202b'); R(266, 54, 58, 18, '#50282a');
   for (const x of [261, 324]) {
@@ -2813,6 +2821,7 @@ function cinePitShelter(E) {
   for (const x of [284, 303]) {
     R(x, 58, 3, 12, '#b35b23'); R(x - 1, 57, 5, 3, '#ffbd42'); R(x, 57, 2, 1, '#fff5bd');
   }
+  if (bout) cineGamesBox(E, bout);
   R(264, 69, 62, 11, '#61321f');
   for (let x = 267; x < 325; x += 6) { R(x, 68, 3, 11, '#90502a'); R(x, 69, 1, 10, '#e18738'); }
   R(259, 67, 72, 4, '#733423'); R(259, 67, 72, 1, '#ffbf5d');
@@ -2825,7 +2834,7 @@ function cinePitShelter(E) {
 }
 
 // The split logs are bound to the rails. The birds have the pick of the posts before the crowd comes.
-function cinePitRail(E) {
+function cinePitRail(E, full) {
   const { R, T } = E;
   for (let x = 0; x < 590; x += 6) {
     if (x >= 258 && x <= 330) continue;
@@ -2847,7 +2856,7 @@ function cinePitRail(E) {
     R(x, 72, 1, 50, '#df8b47'); R(x + 2, 75, 2, 4, '#4b251d');
     for (const y of [81, 106, 118]) { R(x, y, 6, 3, '#472325'); R(x + 1, y, 3, 2, '#d5833a'); }
   }
-  for (const [i, x] of [85, 445, 481].entries()) battleCrow(R, T, x, 78, i, false);
+  if (!full) for (const [i, x] of [85, 445, 481].entries()) battleCrow(R, T, x, 78, i, false);
 }
 
 function cinePitTools(E) {
@@ -2978,45 +2987,195 @@ function cineEmptyPit(E, u) {
   cinePitKeeper(E, pass);
 }
 
-function cineGamesBenches(E, W, sunlit) {
-  const { R, T } = E, g = E.wx.gust || 0, aisle = x => Math.abs(x - 153) < 10 || Math.abs(x - 439) < 10;
-  // the bank the town sits on, and its benches: four rows, each further back and higher. The bank is turf, rough with
-  // tufts; each bench is planks on short legs, with a post at either end of it; and two flights of steps go up through them.
+// Each family keeps its seat when the picture is played again. Paint the seated crowd once, in the same
+// cells the fight uses for those on their feet, so no seated head stays behind when its owner gets up.
+let cinePitSeats = null;
+function cineGamesSeats() {
+  if (cinePitSeats) return cinePitSeats;
+  const B = { theme: THEMES[0], crowd: [] }, hair = ['#34231f', '#19151a', '#9d582e', '#d8ae63', '#604332', '#c9c2b2'];
   for (let r = 3; r >= 0; r--) {
-    const y = 84 - (r + 1) * 11, x0 = 14 + r * 12, w = 562 - r * 24;
-    R(x0, y + 3, w, 12, r % 2 ? '#7c7446' : '#868050'); R(x0, y + 3, w, 1, 'rgba(255,244,200,.14)');
-    for (let x = x0 + 3; x < x0 + w - 4; x += 7) { const h = (x * 7 + r * 13) % 9; if (h < 3) R(x + h, y + 6 + (x * 5 + r) % 7, 2, 1, h ? '#6c6a3c' : '#9a9660'); else if (h === 8) R(x, y + 8 + (x % 5), 1, 2, '#5e5c34'); }
-    R(x0, y, w, 3, '#8a6a3a'); R(x0, y, w, 1, '#a8834a'); R(x0, y + 2, w, 1, '#5e4426'); for (let x = x0 + 8; x < x0 + w - 4; x += 34) { R(x, y + 3, 2, 6, '#5e4426'); R(x + 17, y, 1, 2, '#6e5230'); }
-    if (sunlit) R(x0, y, w, 1, 'rgba(255,240,200,.3)');
-    for (const px of [x0 - 2, x0 + w]) { R(px, y - 6, 2, 21, '#4a3520'); R(px, y - 6, 1, 21, W.l); R(px - 1, y - 7, 4, 1, W.d); }
-    for (let x = x0 + 5, n = 0; x < x0 + w - 8; x += 8, n++) {      // the town, shoulder to shoulder; a few of them always on their feet
-      if (x > 268 - r * 4 && x < 322 + r * 4 && r < 2) continue; if (aisle(x + 3)) continue; if ((n * 7 + r * 5) % 11 === 0) continue;
-      const up = Math.sin(T * (2.2 + (n % 5) * 0.5) + n * 1.7 + r) > 0.72 ? 2 : 0, sk = TOWN_SKINS[(n + r) % 4], tu = TOWN_TUNICS[(n * 3 + r * 2) % 9];
-      R(x + 1, y - 9 - up, 4, 4, sk); R(x + 1, y - 10 - up, 4, 1, (n + r) % 3 ? '#2a1c14' : '#6a4a2a'); R(x, y - 5 - up, 6, 5 + up, tu); R(x, y - 5 - up, 1, 5 + up, shade(tu, 0.75));
-      if (up) { R(x - 1, y - 9 - up, 1, 4, sk); R(x + 6, y - 9 - up, 1, 4, sk); }      // and their arms up
+    const { y, spans } = cinePitBank(r);
+    for (const [a, b] of spans) for (let x = a + 4; x <= b - 7; x += 6) {
+      if (x > 247 && x < 342) continue;      // the box over the gate
+      const n = i => wildHash(x, r, 811 + i), cloth = n(1) < 0.22 ? (x < 295 ? '#ff5440' : '#84ceff') : null;
+      const p = { x: Math.round(x * 426 / 590), y: y + 3, row: 3 - r, skin0: TOWN_SKINS[Math.floor(4 * n(2))], hair0: hair[Math.floor(6 * n(3))],
+        cloth, arms: !cloth && n(4) < 0.35, delay: n(5) * 0.35 + r * 0.06, ph: n(6), side: x < 295 ? 1 : -1 };
+      crowdSeat(B, p, n(7), n(8));
+      if (cloth && p.garb === 'tunic') p.col0 = p.side > 0 ? '#d74334' : '#3986c6';
+      crowdTones(B, p);
+      p.x = x; B.crowd.push(p);
     }
   }
-  for (const ax of [147, 433]) for (let r = 0; r < 4; r++) { const y = 84 - (r + 1) * 11; R(ax, y, 13, 15, '#6a6238'); for (let s = 0; s < 3; s++) { R(ax + 1, y + 2 + s * 4, 11, 2, '#a8834a'); R(ax + 1, y + 4 + s * 4, 11, 1, '#4a3520'); } R(ax, y, 1, 15, '#4a3520'); R(ax + 12, y, 1, 15, '#4a3520'); }
-  // the flags along the back of it, each standing out in whatever wind there is; and on a games week a line of pennants
-  // strung from pole to pole, as it is seen over the fence from the street
-  for (let i = 0; i < 6; i++) { const x = 44 + i * 100, fc = ['#8a2a20', '#c9a21e', '#2f6db8'][i % 3], fy = 16 + (Math.sin(T * 4 + i) > 0 ? 0 : 1); R(x, 16, 1, 26, '#5a4326');
-    if (g < 0.02) R(x + 1, fy, 8, 4, fc); else { const L = 8 + Math.round(g * 3); for (let q = 0; q < L; q++) R(x + 1 + q, fy + Math.round(Math.sin(T * 10 - q * 0.9 + i * 1.7) * g * 1.7 * (q / L)), 1, 4, fc); } }
-  for (let i = 0; i < 5; i++) for (let q = 1; q < 16; q++) { const x = 45 + i * 100 + Math.round(q * 6.2), y = 22 + Math.round(Math.sin(q / 16 * Math.PI) * 6), fl = Math.sin(T * 5 + x * 0.3) > 0 ? 1 : 0, c = ['#c23b2e', '#e3b04a', '#2f6db8', '#f1ead8'][(i * 3 + q) % 4]; R(x - 3, y, 7, 1, '#3a2a1c'); R(x, y + 1, 3, 2 + fl, c); R(x + 1, y + 3 + fl, 1, 1, c); }
-  // the box of whoever gives the games, over the way in: a floor of boards with a rail, a striped awning on two posts, and
-  // a chair.
-  R(274, 58, 42, 26, '#3a2a1c'); R(274, 70, 42, 14, '#6a4e2c'); R(274, 70, 42, 1, W.l); for (let x = 278; x < 314; x += 6) R(x, 71, 1, 13, '#4a3520');
-  R(274, 50, 2, 34, '#4a3520'); R(314, 50, 2, 34, '#4a3520'); for (let q = 0; q < 9; q++) { const x = 268 + q * 6, c = q % 2 ? '#f1ead8' : '#c23b2e'; R(x, 48, 6, 4, c); R(x, 48, 6, 1, shade(c, 1.12)); R(x + 1, 52, 4, 1 + (Math.sin(T * 3 + x) > 0 ? 1 : 0), c); }
-  R(291, 60, 8, 10, '#5e4426'); R(291, 58, 8, 2, '#8a6a3a'); R(290, 64, 1, 6, '#8a6a3a'); R(299, 64, 1, 6, '#8a6a3a');
-  { R(293, 59, 4, 4, TOWN_SKINS[1]); R(293, 58, 4, 1, '#8a8478'); R(292, 63, 6, 7, '#f1ead8'); R(294, 63, 1, 7, '#7a3a8e'); R(298, 64 - (Math.sin(T * 0.9) > 0.8 ? 3 : 0), 1, 4, TOWN_SKINS[1]);      // the giver of the games, and the man at his shoulder
-    R(304, 57, 4, 4, TOWN_SKINS[3]); R(304, 56, 4, 1, '#1c1410'); R(303, 61, 6, 9, '#5a6a8a'); R(280, 58, 3, 3, TOWN_SKINS[0]); R(279, 61, 5, 9, '#8a2a20'); R(284, 55, 1, 12, '#e8b545'); R(285, 54, 3, 2, '#e8b545'); }
+  const seated = Object.assign(document.createElement('canvas'), { width: CROWD_CELL * 11, height: Math.ceil(B.crowd.length / CROWD_CELL) * 15 });
+  const ctx = seated.getContext('2d');
+  B.crowd.forEach((p, i) => {
+    p.cx = (i % CROWD_CELL) * 11; p.cy = Math.floor(i / CROWD_CELL) * 15;
+    ctx.setTransform(1, 0, 0, 1, p.cx - p.x + 3, p.cy - p.y + 15);
+    drawSpectator(ctx, p, 0, '', 0);
+  });
+  cinePitSeats = { crowd: B.crowd, seated, wave: [crowdPose(B, 'wave0'), crowdPose(B, 'wave1')], cheer: [crowdPose(B, 'cheer0'), crowdPose(B, 'cheer1')] };
+  return cinePitSeats;
+}
+
+// The nearer rows are up first. Those whose man caught the blow wave their colours longest.
+function cineGamesBenches(E, bout) {
+  const { R, T } = E, ctx = E.ctx(), seats = cineGamesSeats();
+  for (const p of seats.crowd) {
+    const t = bout.t - p.delay, home = p.side === -bout.d, a = Math.floor((bout.u + p.ph) * 5) & 1;
+    const up = t > 0 && t < (home ? 1.35 : 0.75) - p.ph * 0.4;
+    const stir = Math.sin(T * 2.1 + p.ph * 45 + p.x * 0.02) > (p.cloth ? 0.80 : 0.98);
+    const sheet = up && (home || p.ph < 0.54) ? (p.cloth || p.arms ? seats.wave[a] : seats.cheer[a]) : stir ? seats.wave[a] : seats.seated;
+    ctx.drawImage(sheet, p.cx, p.cy, 11, 15, p.x - 3, p.y - 15, 11, 15);
+  }
+  // Strings of fifteen pennants between the six poles, above the highest row.
+  const poles = CINE_PIT_POLES;
+  for (let i = 0; i < 5; i++) for (let q = 1; q < 16; q++) {
+    const a = poles[i], span = poles[i + 1] - a, x = Math.round(a + span * q / 16), y = 20 + Math.round(5 * Math.sin(Math.PI * q / 16));
+    const sway = Math.round(Math.sin(T * 3.2 - q * 0.7 + i) * (0.8 + (E.wx.gust || 0)));
+    const c = ['#c23b2e', '#f1ead8', '#e3b04a', '#2f6db8'][(i * 3 + q) % 4];
+    if (q === 1) R(a + 1, y, 5, 1, '#472921');
+    if (q === 15) R(poles[i + 1] - 4, y, 5, 1, '#472921');
+    R(x - 4, y, 9, 1, '#472921'); R(x - 2, y + 1, 5, 2, c); R(x - 1 + sway, y + 3, 3, 1, c); R(x + sway, y + 4, 1, 1, c);
+  }
+  // Flowers thrown up over the cheering section fall back to the benches.
+  for (const p of seats.crowd) {
+    if (p.side === bout.d || p.ph > 0.14) continue;
+    const t = (bout.t - 0.16 - p.delay) / 0.96;
+    if (t < 0 || t > 1) continue;
+    const x = p.x + Math.round(14 * p.side * t), y = p.y - 9 - Math.round(4 * t * (1 - t) * (12 + p.ph * 54));
+    R(x - 1, y, 4, 2, p.ph < 0.06 ? '#be243b' : '#fff0aa'); R(x, y - 1, 2, 4, p.ph < 0.06 ? '#ff725d' : '#ffc330'); R(x, y, 1, 1, '#fffce1');
+  }
+}
+
+// The giver of the games leans out over his rail as the blades come down.
+function cineGamesBox(E, bout) {
+  const Q = [], ctx = E.ctx(), pal = Object.assign({ h: '#6a4a3a', H: '#a17651', b: '#6e4d39', w: '#7c9d39', W: '#e4da66',
+    n: '#fff5de', T: '#fbf0ca', t: '#ddc8a1', u: '#c59f78', U: '#976b5c', p: '#823052' }, SHOW_SKIN);
+  const rise = Math.round(3 * clamp(Math.min((bout.t + 0.35) * 5, (1.1 - bout.t) * 3), 0, 1));
+  const guard = Object.assign({ r: '#b03023', R: '#ed5632', G: '#d7aa41', g: '#fff1ad', B: '#8d602a', C: '#a88b4e', c: '#f3d076', D: '#745334', b: '#57301f', y: '#ffdb68', t: '#912821', T: '#da4129' }, SHOW_SKIN);
+  for (const x of [269, 313]) {
+    showFig(Q, SHOW_FIG.guard, x, 49, guard, x > 295);
+    const pole = x > 295 ? x + 9 : x - 2;
+    Q.push(pole, 51, 1, 18, '#cc8945', pole, 48, 1, 4, '#fff7c0', pole - 1, 50, 3, 2, '#ded6c3');
+  }
+  showFig(Q, SHOW_FIG.toga, 288, 60 - rise, pal, false);
+  showFig(Q, SHOW_FIG.front, 292, 52 - rise, pal, false);
+  Q.push(287, 65 - rise, 3, 3, pal.s, 300, 65 - rise, 3, 3, pal.s);
+  showLay(ctx, Q);
+}
+
+// The two visiting schools use the same kit and the same blows as a bout on this sand.
+// The two men circle between exchanges. Each of them has his two strokes in the course of a turn.
+const CINE_PAIR = [
+  { id: 71, cls: 'murmillo', armor: 1, weapon: 2, look: { skin: '#b97649', hair: '#251417' } },
+  { id: 83, cls: 'thraex', armor: 2, weapon: 2, look: { skin: '#e2a678', hair: '#75381c' } },
+];
+function cinePitBout(age) {
+  const u = age % 16, t = Math.round((u % 4 - 2.2) * 1000) / 1000, side = Math.floor(u / 4) % 2, d = side ? -1 : 1;
+  const swing = Math.floor(u / 8), stroke = SWINGS[CINE_PAIR[side].cls][swing], a = (u - 0.2) * Math.PI / 4;
+  const step = poseEase((t + 0.95) / 0.95) * poseEase((1.28 - t) / 1.05);
+  const centre = 295 + 25 * Math.sin(a), space = 62 + (TITLE_REACH[stroke] - 62) * step;
+  const left = Math.round(centre + d * step * 4 - space / 2), right = left + Math.round(space);
+  const turn = Math.round(4 * Math.cos(a) * (1 - step));
+  return { u, t, d, swing, stroke, left, right, turn, centre, y: 173 };
+}
+
+function cinePitFight(E, bout) {
+  const { R } = E, { u, t, d, swing, stroke, left, right, turn } = bout;
+  const at = s => {
+    const x = s > 0 ? left : right, y = bout.y + turn * s, attacking = d === s;
+    const moving = t < -0.48 || t > 0.63, windup = attacking && t >= -0.82 && t < 0;
+    const advancing = Math.abs(t) < 1.25 ? attacking && t < 0 : Math.cos((u - 0.2) * Math.PI / 4) * s > 0;
+    const g = CINE_PAIR[s > 0 ? 0 : 1];
+    const sp = { x, y, g, facing: s, team: s > 0 ? 0 : 1, clock: E.T + g.id, engaged: 1,
+      col: s > 0 ? '#bd2f28' : '#2463ad', colD: s > 0 ? '#711e27' : '#142e65',
+      shadow: { sil: true, len: 6, dir: sceneSun, a: 0.32 }, moving, back: !advancing,
+      ph: (x - 295) * s * Math.PI / 6, amp: 3.1, swing, windup, windP: windup ? 1 + t / 0.82 : 0,
+      atkAnim: attacking && t >= 0 ? clamp(1 - t / 0.72, 0, 1) : 0,
+      guarding: !attacking && t > -0.46 && t < 0.73, guard: !attacking && t >= 0 ? Math.max(0, GUARD_JOLT - t) : 0 };
+    E.at(y, () => drawSprite(E.ctx(), sp));
+    // A scuff at the hind foot on the way in and a kick of dust when a shield takes the weight.
+    const dust = moving ? (u * 2 + (s > 0 ? 0 : 0.5)) % 1 : (t + (attacking ? 0.26 : 0)) * 2.1;
+    if (dust >= 0 && dust < 1) E.air(() => {
+      for (let i = 0; i < 7; i++) {
+        const f = dust * (1 + i % 3 * 0.12);
+        if (f >= 1) continue;
+        R(x - s * Math.round(5 + f * (6 + i * 2)), y - Math.round((3 + i % 4) * 4 * f * (1 - f)) + i % 3, f < 0.5 ? 3 : 1, 1, i % 2 ? '#fff0ad' : '#ca8a46');
+      }
+    });
+  };
+  at(turn > 0 ? -1 : 1); at(turn > 0 ? 1 : -1);
+  if (t >= 0 && t < 0.32) E.air(() => {
+    const x = (d > 0 ? right : left) - d * 14, y = bout.y - YARD_HIT[stroke], f = t / 0.32;
+    if (f < 0.4) { R(x - 4, y, 9, 1, '#ffffe3'); R(x, y - 5, 1, 11, '#ffffe3'); R(x - 1, y - 1, 3, 3, '#fffcc7'); }
+    for (let i = 0; i < 9; i++) {
+      const a = 0.22 + i * 0.54, r = 3 + f * (9 + (i * 7 % 13));
+      R(x - d * Math.round(r * Math.sin(a)), y + Math.round(10 * f * f + r * Math.cos(a)), f < 0.6 ? 2 : 1, 1, i % 3 ? '#fff5b8' : '#ffac31');
+    }
+  });
+}
+
+// The colours over the two ends of the fence. A gilt boss and a spray of laurel on each hanging.
+function cinePitColours(E) {
+  const { R, T } = E;
+  for (const [x, c, dark, lit] of [[49, '#ad2530', '#721729', '#de4530'], [121, '#ad2530', '#721729', '#de4530'],
+    [481, '#234e89', '#112d57', '#367acc'], [553, '#234e89', '#112d57', '#367acc']]) {
+    R(x - 17, 87, 34, 3, '#3e1f20'); R(x - 16, 87, 32, 1, '#f6bd53');
+    for (let i = -13; i <= 13; i++) {
+      const height = 30 - Math.floor(Math.abs(i) * 0.52) + Math.round(Math.sin(T * 3 - i / 6 + x));
+      R(x + i, 89, 1, height, Math.abs(i) === 12 ? '#ffd265' : Math.abs(i) === 13 || i === 6 ? dark : i === -8 || i === 7 ? lit : c);
+      R(x + i, 87 + height, 1, 2, '#e6a43e');
+    }
+    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) {
+      const a = i * 0.26, bx = x + s * Math.round(8 * Math.cos(a)), by = 100 + Math.round(9 * Math.sin(a));
+      R(bx, by, 1, 3, '#b5712e'); R(bx + s, by - 1, 2, 2, '#ffdf72');
+    }
+    R(x - 4, 98, 9, 5, '#cd8228'); R(x - 2, 96, 5, 9, '#ffcc4c'); R(x - 3, 97, 7, 7, '#efad36'); R(x - 2, 97, 3, 2, '#fff1a1');
+  }
+  for (const x of [14, 337]) sceneBunting(E.ctx(), T, x, x + 239, 79, E.wx);
+}
+
+function cinePackedPit(E, bout) {
+  const { R } = E;
+  E.bare(() => {
+    // A worn oval in the sand, crossed by the heel marks of earlier pairs.
+    for (let i = -23; i <= 23; i++) {
+      const w = Math.round(Math.sqrt(1 - i * i / 576) * 158);
+      R(295 - w, 163 + i, w * 2, 1, 'rgba(255,232,145,.29)');
+      for (const d of [-1, 1]) R(295 + d * w, 163 + i, 4, 1, 'rgba(140,72,33,.24)');
+    }
+    for (let i = 0; i < 220; i++) {
+      const x = 8 + Math.floor(wildHash(i, 0, 941) * 570), y = 130 + Math.floor(56 * wildHash(i, 1, 941));
+      R(x, y, 2 + i % 5, 1, i % 3 ? 'rgba(113,56,23,.26)' : '#ffedab');
+      if (i % 8 === 0) R(x + 2, y + 1, 5, 1, '#f7d48e');
+    }
+  });
+  // The water carrier, the two bearers and the empty litter by the gate.
+  E.P(231, 133, 1, { tunic: '#818d95', staff: 1, hair: '#2a1c14', skin: TOWN_SKINS[2], item: 'jar' });
+  E.P(382, 133, -1, { tunic: '#4a4038', staff: 1, hair: '#1c1410', skin: TOWN_SKINS[1], hand: [6, -20], on: (P, A) => {
+    P(7, -35, 2, 35, '#6d442b'); A(7, -35, 1, 35, '#bd9159');
+    P(7, -37, 6, 3, '#616270'); P(12, -36, 2, 5, '#616270'); A(8, -37, 5, 1, '#e5e5dc');
+  } });
+  E.P(401, 136, -1, { tunic: '#493438', staff: 1, hair: '#2a1c14', skin: TOWN_SKINS[3] });
+  E.at(137, () => {
+    R(409, 136, 54, 2, 'rgba(0,0,0,.23)'); R(408, 131, 55, 3, '#542c1a'); R(409, 131, 53, 1, '#b16f39');
+    R(415, 127, 40, 5, '#ae906d'); R(416, 127, 39, 3, '#fff0ca');
+    for (const x of [415, 452]) { R(x, 131, 3, 6, '#693826'); R(x, 127, 2, 5, '#b98765'); }
+  });
+  // The referee follows the pair and raises his rod when a blow lands.
+  const lift = Math.round(8 * poseEase(1 - Math.abs(bout.t - 0.12) / 0.6));
+  E.P(Math.round(164 + (bout.centre - 295) * 0.68), 161, 1, { staff: 1, tunic: '#f1ead8', stripe: '#7a3046', hair: '#978476', hand: [6, -19 - lift], moving: Math.abs(bout.t) > 0.65, walk: bout.centre * 0.44,
+    held: { to: [10 + lift * 2, -2 - lift * 3], c: '#703919', tip: '#e1af52' } });
+  cinePitFight(E, bout);
 }
 
 function cinePit(E, full) {
-  const { R, T } = E, ctx = E.ctx(), u = cineU();
+  const { R } = E, u = cineU(), bout = full ? cinePitBout(u) : null;
   const sunlit = E.sky.sun && E.night < 0.3 && !(E.wx.over > 0.6);
-  const W = full ? { c: '#7a5a34', d: '#5e4426', l: '#94703f' } : { c: '#935433', d: '#4b2920', l: '#de8946' };
-  if (full) cineGamesBenches(E, W, sunlit);
-  else { cinePitBenches(E); cinePitShelter(E); }
+  const W = { c: '#935433', d: '#4b2920', l: '#de8946' };
+  cinePitBenches(E);
+  if (full) cineGamesBenches(E, bout);
+  cinePitShelter(E, bout);
   // the fence, the length of the far side: split logs, each cut to a point, pegged to two rails
   for (let x = 0; x < 590; x += 6) { const hgt = 38 + ((x * 7) % 5) - (x % 18 === 0 ? 3 : 0), c = (x / 6) % 3 ? W.c : shade(W.c, 0.9); R(x, 124 - hgt, 6, hgt, c); R(x, 124 - hgt, 1, hgt, W.l); R(x + 5, 124 - hgt, 1, hgt, W.d); R(x + 1, 122 - hgt, 4, 2, c); R(x + 2, 120 - hgt, 2, 2, c); if ((x * 13) % 7 === 0) R(x + 2, 124 - hgt + 12 + (x % 11), 2, 3, W.d);
     if (sunlit) { R(x + 2, 120 - hgt, 2, 1, 'rgba(255,240,200,.55)'); R(x + (sceneSun > 0 ? 1 : 4), 122 - hgt, 1, 3, 'rgba(255,240,200,.3)'); } }
@@ -3030,8 +3189,8 @@ function cinePit(E, full) {
     R(283, 81, 7, 2, horn); R(282, 80, 3, 2, horn); R(282, 80, 1, 1, '#8a7a5a'); R(284, 83, 5, 1, boneD); R(300, 81, 7, 2, horn); R(305, 80, 3, 2, horn); R(307, 80, 1, 1, '#8a7a5a'); R(301, 83, 5, 1, boneD);
     R(290, 80, 10, 1, '#f4efe2'); R(289, 81, 12, 5, bone); R(290, 86, 10, 3, bone); R(292, 89, 6, 4, bone); R(293, 93, 4, 2, bone); R(294, 82, 2, 9, '#f4efe2'); R(289, 85, 1, 1, boneD); R(300, 85, 1, 1, boneD); R(299, 86, 1, 3, boneD); R(297, 89, 1, 4, boneD);
     R(290, 83, 3, 2, hole); R(297, 83, 3, 2, hole); R(291, 85, 1, 1, hole); R(298, 85, 1, 1, hole); R(293, 93, 1, 1, hole); R(295, 93, 1, 1, hole); }
-  if (full) sceneBunting(ctx, T, 30, 560, 64, E.wx);
-  else cinePitRail(E);
+  cinePitRail(E, full);
+  if (full) cinePitColours(E);
   // the sand: raked in long rows when nobody has been on it, and never quite clean
   R(0, 124, 590, 66, '#d6bc86'); R(0, 124, 590, 3, 'rgba(60,40,14,.28)'); R(0, 127, 590, 4, 'rgba(60,40,14,.10)');
   if (sunlit) { const len = 3 + Math.round(sceneLow * 14); for (let r = 0; r < len; r++) R(0, 124 + r, 590, 1, `rgba(40,24,8,${(0.13 * (1 - r / len)).toFixed(3)})`); }      // the fence's own shadow along the foot of it, deeper as the sun goes down
@@ -3040,23 +3199,10 @@ function cinePit(E, full) {
   for (let y = 126; y < 150; y += 2) { const half = Math.round(18 + (y - 126) * 0.7); R(295 - half, y, half * 2, 2, 'rgba(255,244,214,.08)'); }      // trodden pale where they all come in
   // a brazier at either side of the way in (lit on a games week), and a rack of spare spears against the fence
   for (const x of [250, 340]) E.at(131, () => { R(x - 6, 130, 13, 2, 'rgba(0,0,0,.22)'); R(x - 4, 113, 1, 18, '#3a342e'); R(x + 4, 113, 1, 18, '#3a342e'); R(x, 115, 1, 16, '#2a2420'); R(x - 5, 121, 11, 1, '#3a342e'); R(x - 6, 108, 13, 5, '#4a423a'); R(x - 6, 108, 13, 1, '#6a6058'); for (let i = 0; i < 4; i++) R(x - 4 + i * 3, 107, 2, 1, full && i % 2 ? '#c8421c' : '#2a1410'); if (full) E.flame(x, 107, 7, '#f08a3a'); });
-  if (!full) E.stands(126);
+  E.stands(126);
   R(196, 104, 2, 22, '#4a3520'); R(224, 104, 2, 22, '#4a3520'); R(196, 108, 30, 2, W.d); R(196, 108, 30, 1, W.l); for (let i = 0; i < (full ? 2 : 4); i++) { const x = 201 + i * 6; R(x, 92, 1, 34, '#8a6a3a'); R(x, 89, 1, 3, '#c1c7cc'); R(x - 1, 91, 3, 1, '#8d9094'); }
-  if (!full) { E.stands(); return cineEmptyPit(E, u); }
-  for (let i = 0; i < 26; i++) R((i * 211 + 40) % 580, 134 + (i * 29) % 50, 5 + (i % 3) * 3, 1, 'rgba(120,90,40,.2)');      // trodden, not raked
-  // what the benches throw up when the place roars: caps, cushions and flowers, up over their heads and down again
-  { const rp = ((T + 3) % 11) / 1.5; if (rp < 1) { const up = Math.sin(rp * Math.PI); for (let i = 0; i < 22; i++) { const x = 30 + (i * 131) % 530 + Math.round((rp - 0.5) * ((i % 5) - 2) * 6), y = 34 + (i % 4) * 11 - Math.round(up * (6 + (i * 7) % 10)); R(x, y, 2, 1 + (i % 2), ['#c23b2e', '#f1ead8', '#e3b04a', '#8a9a5a', '#e8a0a0'][i % 5]); } } }
-  // two men at it, going round each other; and the man with the staff who says when it is over
-  const a = u * 0.5, cx = 295 + Math.sin(a * 0.7) * 26, gap = 20 + Math.sin(a * 2.3) * 5, lunge = (Math.sin(u * 2.1) > 0.86) ? 4 : 0;
-  const man = (x, d, tunic, skin, crest) => { const kit = soldierKit({ knob: crest, slung: shade(tunic, 0.8) });      // a helmet with its crest, its visor down; and a shield on the other arm, with its boss
-    E.P(Math.round(x), 164, d, { tunic, skin, hair: '#2a1c14', item: 'sword', moving: true, walk: T * 7 + (d > 0 ? 0 : 2), on: (P, A) => { kit(P, A); A(1, -34, 2, 2, '#3a3a40'); A(-6, -18, 2, 3, '#c9a21e'); } });
-  };
-  man(cx - gap + lunge, 1, '#8a2a20', '#c9966c', '#c23b2e'); man(cx + gap, -1, '#2f5a8a', '#d9a57c', '#e8e2d2');
-  ctx.globalAlpha = 0.5; for (let q = 0; q < 4; q++) { const p = (T * 1.4 + q / 4) % 1; R(cx - 10 + q * 6 + p * 5, 164 - p * 7, 2 + Math.round(p * 2), 1, '#ecd9a8'); } ctx.globalAlpha = 1;
-  E.P(Math.round(cx + 74), 156, -1, { tunic: '#f1ead8', hair: '#8a8478', item: 'staff' });
-  // and by the way in, the men who wait there: one with the water, and two with the hook and the litter for whoever does not get up
-  E.P(236, 134, 1, { tunic: '#8a8a8a', hair: '#2a1c14', skin: TOWN_SKINS[2], item: 'jar' }); E.P(356, 133, -1, { tunic: '#4a4038', hair: '#1c1410', skin: TOWN_SKINS[1], item: 'staff' }); E.P(370, 136, -1, { tunic: '#4a4038', hair: '#2a1c14', skin: TOWN_SKINS[3] });
-  E.at(137, () => { R(376, 136, 26, 1, 'rgba(0,0,0,.2)'); R(376, 133, 26, 1, '#5e4426'); R(380, 131, 18, 2, '#d8cfb8'); R(380, 131, 18, 1, '#efe8d4'); });
+  E.stands();
+  if (full) cinePackedPit(E, bout); else cineEmptyPit(E, u);
 }
 PLACE_SCENES.cine_pit = { wild: true, draw(E) { cinePit(E, false); } };
 PLACE_SCENES.cine_pit_full = { wild: true, draw(E) { cinePit(E, true); } };
