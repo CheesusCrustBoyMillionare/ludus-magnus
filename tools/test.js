@@ -21445,7 +21445,8 @@ test('the town: an arena as great as the games, the doctore and the stables at t
   { const p = read('js/places.js'); assert(p.includes("const wonHere = !shut && (G.bouts || []).some(b => b.done && b.res && b.res.win), deadHere =") && p.includes("if (wonHere) { E.wreath(255, 91, '#6f8f48');") && p.includes("R(525, 99, 12, 25, '#2a1c14');") && p.includes("if (deadHere && E.night < 0.6) { const cyc = ((T + 11) % 52) / 30;") && p.includes("E.at(150, () => { bird(172, 135, 3); bird(222, 135, 4); }); }") && p.includes("if (!shut) E.animal('dog', 148, 139, 1, { c: '#6b5a48', seed: 6, lie: true, up: E.games && ((T + 3) % 11) < 2.4,") && p.includes("const hx = 344, hy = 129, play = ((T + 7) % 13) < 4;"), 'the arena has no door for its dead or garland for a win, or no pigeons, dog or horn about its gate'); }
   { const p = read('js/places.js'); assert(p.includes("  arena: { lit: true, draw(E) {") && p.includes("if (scene.lit && !scene.indoor && la > 0) { m.setTransform(S, 0, 0, S, 0, 0);") && p.includes("hole(lx, Math.max(lf, ly) + 7, 44 * fl, 0.85 * la, 0.42); }") && p.includes("for (const [gx, gy, gr] of glows) hole(gx, gy, gr * 1.4, 0.7 * la, 1);") && p.includes("(scene.lit ? 0.22 : 0.4) * la"), 'the street before the arena is darkened flat at night, with no light let through the dark at its lamps'); }
   { const p = read('js/places.js'); assert(p.includes("c.translate(124, 140); c.scale(1, 0.22); sceneGlow(c, 0, 0, 200, '255,150,60', 0.3 * flick); c.restore(); }") && !p.includes("R(14 + i * 14, 141 + i, 264 - i * 38, 13 - i,"), 'the firelight on the floor of the forge stops at an edge and does not die away'); }
-  { const p = read('js/intro.js'); assert(p.includes("aisle = x => Math.abs(x - 153) < 10 || Math.abs(x - 439) < 10;") && p.includes("for (const x0 of [262, 314]) { for (let x = x0; x < x0 + 14; x += 7) { const h = 52 + ((x * 3) % 4);") && p.includes("R(283, 81, 7, 2, horn);") && p.includes("if (full) for (let i = 0; i < 5; i++) for (let q = 1; q < 16; q++) {") && p.includes("for (const x of [250, 340]) E.at(131, () => {"), 'the inside of the pit, in the first sight of the arena, is not the place that is seen from the street: no pointed logs, gate towers and ox skull, no box over the way in, no pennants on a games week'); }
+  { const p = read('js/intro.js'), games = p.slice(p.indexOf('function cineGamesBenches('), p.indexOf('function cinePit('));
+    assert(p.includes("aisle = x => Math.abs(x - 153) < 10 || Math.abs(x - 439) < 10;") && p.includes("for (const x0 of [262, 314]) { for (let x = x0; x < x0 + 14; x += 7) { const h = 52 + ((x * 3) % 4);") && p.includes("R(283, 81, 7, 2, horn);") && p.includes("if (full) cineGamesBenches(E, W, sunlit);") && games.includes("for (let i = 0; i < 5; i++) for (let q = 1; q < 16; q++) {") && p.includes("if (full) sceneBunting(ctx, T, 30, 560, 64, E.wx);") && p.includes("for (const x of [250, 340]) E.at(131, () => {"), 'the inside of the pit, in the first sight of the arena, is not the place that is seen from the street: no pointed logs, gate towers and ox skull, no box over the way in, no pennants on a games week'); }
   // the east gate in the middle of its wall, between the two streets, which turn in and meet before it
   { const gate = eval('(' + v.match(/const VIL_GATE = (\{.*?\})/)[1] + ')'), bend = eval(v.match(/VIL_BEND = (\[.*?\]);/)[1]);
     assert(gate.y > 92 && gate.y < 152 && Math.abs(gate.y - (83 + 160) / 2) <= 1 && bend[0] < bend[1] && bend[1] < 572, 'the gate stands midway between the upper street and the lower, and the streets have met before they reach it');
@@ -25411,6 +25412,40 @@ test('the postern: the man who got out crosses the lane, boards the waiting cart
   G.dynasty.fell.man = null;
   assert(cineFallList()[0].key === 'cine_gate_debt', 'no escape when nobody got out');
   assert(!tally.bad.length, 'a bad stroke at the kitchen gate');
+}));
+
+test('the empty pit: one man draws five furrows, lifts the rake and comes back along the next row', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad();
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  const scene = PLACE_SCENES.cine_pit, draw = scene.draw, furrows = cinePitFurrows, sky = yardForce;
+  const i = CINE_ARENA.findIndex(s => s.key === 'cine_pit');
+  assert(i > 0 && CINE_ARENA[i + 1].key === 'cine_pit_full', 'the empty pit comes before the crowd');
+  const shot = age => {
+    const before = JSON.stringify(G), people = [], cuts = [], teeth = [];
+    cine = { list: CINE_ARENA, i, cv, t0: performance.now() / 1000 - age };
+    scene.draw = E => draw(Object.assign({}, E, {
+      flame() { assert(false, 'the braziers should be cold'); },
+      P(x, y, d, o) { people.push({ x, y, d, o }); E.P(x, y, d, o); },
+    }));
+    cinePitFurrows = (E, pass) => furrows(Object.assign({}, E, {
+      R(x, y, w, h, c) { if (h === 1 && Math.abs(y - pass.y - 1) <= 6 && (y - pass.y - 1) % 3 === 0) cuts.push({ x, y, w }); E.R(x, y, w, h, c); },
+    }), pass);
+    try { cinePaint(7 + age); } finally { scene.draw = draw; cinePitFurrows = furrows; cine = null; yardForce = sky; }
+    assert(before === JSON.stringify(G), 'the groundskeeper leaves the campaign alone');
+    assert(people.length === 1, 'the only man in the pit');
+    const { x, y, d, o } = people[0];
+    assert(o.hand && o.far, 'both hands on the shaft');
+    o.on((a, b, w, h) => { if (w === 1 && h === 2) teeth.push([x + (d < 0 ? -a - 1 : a), y + b + 1]); }, () => {});
+    assert(teeth.length === 5, 'five teeth');
+    if (o.moving) assert(cuts.length === 5 && teeth.every(([tx, ty]) => cuts.some(c => c.y === ty && (d < 0 ? c.x + c.w : c.x) === tx)), 'each furrow ends under its tooth');
+    else assert(teeth.every(p => p[1] < y), 'he lifts the whole rake clear');
+    return { x, y, d, moving: o.moving };
+  };
+  const start = shot(0.5), out = shot(10), turn = shot(15), back = shot(19), home = shot(29), again = shot(36.5);
+  assert(start.moving && start.d < 0 && start.x < out.x && !turn.moving, 'he backs across the sand, then stops');
+  assert(back.moving && back.d > 0 && back.x > home.x && back.y > out.y, 'he returns on the nearer row');
+  assert(start.x === again.x && start.y === again.y && start.d === again.d, 'another pass begins');
+  assert(!tally.bad.length, 'a bad stroke in the empty pit');
 }));
 
 test('cinematic playback follows each caption and returns from a replay without changing the campaign', () => wholeGame()(function () {
