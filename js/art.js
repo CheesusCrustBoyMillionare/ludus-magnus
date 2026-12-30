@@ -2156,7 +2156,7 @@ const FOLK_POST = {
     own: (f, n) => { f.age = n(3) ? 1 : 2; f.beard = 1 + n(2); f.style = 0; f.curly = true; f.fillet = true; f.str = 5 + n(5); } },
   cook: { dress: 'apron', cloth: '#f2ecd8', edge: '#a4422d', under: '#a0623a', head: 'cloth', headCol: '#dfd5b8', wall: 'ladle', flush: true,      // red from his fires
     own: (f, n) => { f.jaw = n(2); f.str = 13 + n(5); f.beard = n(3) ? 0 : 4; if (f.style === 2) f.style = 0; } },
-  scout: { dress: 'cloak', cloth: '#5f6a44', under: '#8a7a5a', pin: '#b98a34', head: 'hat', headCol: '#b79a62', wall: 'staff',      // a man of the roads, in a traveller's hat
+  scout: { dress: 'cloak', cloth: '#546434', under: '#8a7a5a', pin: '#b98a34', head: 'hat', headCol: '#d8c070', wall: 'staff',      // a man of the roads, in a traveller's hat
     own: (f, n) => { f.beard = n(2) ? 4 : n(2) ? 3 : 0; f.str = 7 + n(6); } },
   unctor: { dress: 'towel', cloth: '#ece6d6', wall: 'strigil',      // bare to the waist, with his towel round his neck
     own: (f, n) => { f.style = n(3) ? 1 : 0; f.beard = 0; f.str = 9 + n(7); } },
@@ -2415,8 +2415,22 @@ function folkWall(R, F, x, dark, team) {
     D(0, 40, 4, 1, copper); D(0, 40, 2, 1, gleam); D(1, 41, 3, 3, shaft);
     D(1, 41, 1, 2, '#d48b49'); D(2, 42, 1, 1, gleam); D(1, 44, 2, 1, copper);
   } else if (what === 'staff') {                 // the staff he walks the roads with
-    B(1, 3, 4, 2, wood); B(4, 5, 2, 3, wood); B(1, 5, 2, 41, wood);
-    D(1, 3, 3, 1, woodL); D(5, 5, 1, 3, woodD); D(2, 5, 1, 41, woodD); D(1, 20, 2, 3, '#4a2f1a'); D(1, 20, 1, 3, '#6b4526');
+    const oak = '#a36232', sun = '#edb766', grain = '#58301e', hide = '#733421', thong = '#c46634';
+    // A crooked bough, worn pale where his hand goes over the bend.
+    B(1, 3, 5, 1, sun); B(0, 4, 7, 2, oak); B(0, 6, 2, 5, oak);
+    B(5, 6, 3, 3, oak); B(4, 9, 3, 1, oak); B(3, 10, 3, 1, oak); B(2, 11, 3, 32, oak);
+    D(0, 4, 2, 1, goldL); D(0, 5, 1, 5, sun); D(1, 7, 1, 4, grain); D(2, 5, 3, 1, grain);
+    D(5, 4, 1, 1, sun); D(6, 5, 1, 3, sun); D(7, 6, 1, 3, grain); D(6, 9, 1, 1, grain); D(5, 10, 1, 1, grain);
+    D(4, 9, 1, 1, sun); D(3, 10, 1, 1, sun); D(2, 11, 1, 2, sun); D(4, 11, 1, 2, grain);
+    D(2, 25, 1, 18, sun); D(4, 25, 1, 18, grain);
+    // A loop for his wrist and a grip bound in leather.
+    B(0, 13, 2, 2, hide); B(-1, 14, 1, 9, hide); B(0, 22, 2, 1, hide);
+    D(0, 13, 2, 1, thong); D(-1, 14, 1, 5, thong); D(0, 22, 1, 1, thong);
+    B(5, 13, 1, 12, grain); D(2, 13, 3, 12, hide);
+    for (const y of [13, 23]) { D(2, y, 4, 2, goldD); D(2, y, 2, 1, goldL); }
+    for (const y of [15, 18, 21]) { D(2, y, 2, 1, thong); D(4, y + 1, 1, 1, thong); D(2, y + 1, 1, 1, grain); }
+    D(3, 27, 1, 4, grain); D(2, 30, 1, 2, oak); D(3, 35, 1, 3, '#814525');
+    B(2, 43, 3, 3, ironD); D(2, 43, 1, 2, ironL); D(3, 43, 1, 2, iron);
   } else if (what === 'strigil') {               // what he works with, hung on its ring: the flask of oil, and the scraper
     const br = '#b98a34', brL = '#e8b860', brD = '#7a5a1e';
     B(1, 4, 2, 1, br); B(0, 5, 1, 2, br); B(3, 5, 1, 2, brD); B(1, 7, 2, 1, brD); B(0, 8, 1, 6, '#6b4526'); B(3, 8, 1, 4, '#4a2f1a');
@@ -2612,6 +2626,39 @@ function philerosCloak(R, C, U, pin) {
   R(14, 45, 1, 1, bronze); R(16, 45, 1, 1, bronze);
 }
 
+// The scout keeps his roll of names on the strap that crosses his cloak.
+function scoutCloak(R, C, U, pin) {
+  const light = '#fff0b0', bronze = '#8c5727', leather = '#754026', seam = '#c68449';
+  R(21, 41, 6, 2, U.m); R(22, 40, 4, 1, U.l); R(25, 41, 2, 2, U.d);
+  R(17, 39, 2, 1, C.l); R(19, 40, 2, 1, C.l); R(28, 40, 3, 1, C.l);
+  // The cloth falls away from the ring on his shoulder.
+  for (let i = 0; i < 10; i++) {
+    const x = 12 - (i >> 2), y = 46 + i;
+    R(x, y, 1, 1, C.d); R(x + 1, y, 1, 1, C.l);
+    R(15 + (i >> 2), y, 1, 1, C.x); R(16 + (i >> 2), y, 1, 1, C.l);
+    R(18 + i, y, 2, 1, C.d); R(18 + 2 * i, 43 + (i >> 1), 2, 1, C.l);
+    R(18 + 2 * i, 44 + (i >> 1), 2, 1, C.x);
+  }
+  R(35, 45, 1, 5, C.d); R(36, 50, 1, 6, C.d); R(37, 48, 1, 6, C.x);
+  R(12, 41, 7, 4, C.x); R(13, 40, 5, 6, C.x);
+  R(13, 41, 5, 3, pin); R(14, 40, 3, 5, pin); R(14, 41, 3, 3, C.d);
+  R(14, 40, 3, 1, light); R(13, 41, 1, 2, light); R(14, 44, 3, 1, bronze);
+  R(13, 43, 2, 1, light); R(15, 42, 1, 1, light); R(16, 41, 1, 1, light);
+  for (let y = 40; y < 56; y++) {
+    const x = 31 - Math.round((y - 40) * 0.8);
+    R(x, y, 5, 1, '#40251b'); R(x + 1, y, 3, 1, leather); R(x + 1, y, 1, 1, seam);
+    if (y % 3 === 0) R(x + 3, y, 1, 1, '#da9a55');
+  }
+  // The coiled end of the scroll and the red thread round it.
+  for (let i = 0; i < 7; i++) {
+    const x = 28 + (i >> 1), y = 41 + i;
+    R(x - 1, y, 6, 1, '#58301e'); R(x + 2, y, 2, 1, '#c9c0aa'); R(x, y, 2, 1, '#f2ecd8');
+  }
+  R(28, 40, 4, 1, '#fff5ce'); R(29, 41, 3, 2, '#bb8c56'); R(30, 41, 2, 1, '#765032');
+  R(29, 44, 3, 1, '#9c3120'); R(32, 43, 2, 1, '#9c3120'); R(29, 44, 2, 1, '#ea7040');
+  R(32, 44, 1, 2, '#b64020'); R(33, 45, 1, 1, '#9c3120'); R(34, 46, 2, 1, '#9c3120');
+}
+
 // What he wears, over the shoulders as they are painted. (shw: how far his shoulders go either side of his middle
 // on a row; team: the colour of his house.)
 function folkDress(R, F, shw, team, teamD) {
@@ -2804,11 +2851,7 @@ function folkDress(R, F, shw, team, teamD) {
     else if (F.sign === 'raven') corvinusCloak(R, C, U, teamD, F.pin);
     else if (F.fur) feroxFur(R, C, U, teamD, F.pin || gold);
     else if (F.wall === 'note') philerosCloak(R, C, U, F.pin);
-    else {
-      R(21, 41, 6, 1, U.m); R(24, 41, 3, 1, U.d); R(22, 40, 4, 1, U.l);                              // his tunic, at his throat
-      for (let i = 0; i < 13; i++) { R(17 + i * 2, 44 + (i >> 1), 2, 1, i > 6 ? C.x : C.d); if (i < 9) R(16 + i, 46 + i, 1, 1, C.d); if (i < 10) R(12 - (i >> 2), 45 + i, 1, 1, C.d); if (i < 10) R(15 + (i >> 3), 46 + i, 1, 1, C.l); }      // the folds of it, falling from the pin
-      const p = F.pin || gold; R(13, 42, 4, 2, p); R(14, 41, 2, 4, p); R(14, 42, 1, 1, mixHex(p, '#ffffff', 0.55)); R(15, 43, 1, 1, shade(p, 0.6)); R(16, 44, 1, 1, 'rgba(0,0,0,.3)');      // pinned at the shoulder
-    }
+    else if (F.wall === 'staff') scoutCloak(R, C, U, F.pin);
   } else if (kind === 'stola') {
     const neck = y => y < 40 ? 99 : y < 47 ? [9, 8, 7, 6, 5, 3, 1][y - 40] : 0;
     body(C, 40, neck); folds(C, 46); R(23, 47, 2, 1, C.d);
@@ -3405,10 +3448,22 @@ function folkHead(R, F, c, team) {
       R(18, 13, 12, 1, 'rgba(0,0,0,.34)'); R(16, 14, 16, 2, 'rgba(0,0,0,.26)'); R(15, 16, 18, 3, 'rgba(0,0,0,.12)');
       if (F.ash) charunHood(R, K, team);
     }
-  } else if (what === 'hat') {                   // a traveller's hat of felt, broad in the brim
-    for (let y = 6; y < 12; y++) { const w = y < 7 ? 5 : y < 8 ? 7 : y < 9 ? 8 : 9; R(24 - w, y, w * 2, 1, K.m); R(24 - w + 1, y, 3, 1, K.l); R(24 + w - 4, y, 4, 1, K.d); R(24 + w - 1, y, 1, 1, K.x); }
-    R(15, 11, 18, 1, '#4a2f1a'); R(15, 11, 6, 1, '#6b4526');
-    R(8, 12, 32, 1, K.m); R(8, 12, 13, 1, K.l); R(31, 12, 9, 1, K.d); R(9, 13, 30, 1, K.d); R(30, 13, 9, 1, K.x); R(7, 12, 1, 1, K.d);
+  } else if (what === 'hat') {                   // his broad hat of straw, as he wears it in the yard
+    const straw = '#e8d48a', weave = '#b89a50', band = '#5e4829';
+    for (let y = 5; y < 10; y++) {
+      const w = y === 5 ? 6 : y === 6 ? 8 : 9;
+      R(24 - w, y, w * 2, 1, K.m); R(24 - w, y, 4, 1, K.l); R(19, y, 4, 1, straw);
+      R(24 + w - 5, y, 4, 1, weave); R(24 + w - 1, y, 1, 1, K.x);
+      for (let x = 17 + (y & 1) * 2; x < 31; x += 4) if (x > 24 - w && x < 23 + w) R(x, y, 1, 1, x < 23 ? K.m : K.d);
+    }
+    R(15, 10, 18, 2, band); R(16, 10, 7, 1, '#9b7235'); R(28, 11, 5, 1, '#362216');
+    R(11, 13, 16, 1, K.d); R(12, 11, 4, 1, straw); R(32, 11, 4, 1, weave);
+    R(19, 12, 11, 1, K.m); R(10, 12, 9, 1, K.l); R(30, 12, 8, 1, weave); R(27, 13, 10, 1, K.x);
+    for (let x = 11; x < 32; x += 4) R(x, 13, 2, 1, x < 21 ? K.m : weave);
+    // Two leaves tucked into the band.
+    R(30, 9, 2, 2, '#455525'); R(28, 6, 2, 1, '#a5b858'); R(29, 7, 2, 3, '#73913c'); R(29, 7, 1, 2, '#b6ca64');
+    R(32, 7, 2, 3, '#455525'); R(33, 6, 2, 3, '#73913c'); R(34, 5, 2, 2, '#9eb455'); R(35, 4, 1, 1, '#cee080');
+    R(33, 7, 1, 1, '#bed76c'); R(31, 10, 2, 1, F.pin);
     R(15, 14, 18, 2, 'rgba(0,0,0,.3)'); R(15, 16, 18, 1, 'rgba(0,0,0,.14)');
   } else if (what === 'cap') {                   // a smith's cap of felt
     for (let y = 4; y < 13; y++) { const w = y < 5 ? 2 : y < 6 ? 4 : y < 7 ? 6 : y < 8 ? 7 : y < 9 ? 8 : 9; R(24 - w, y, w * 2, 1, K.m); R(24 - w + 1, y, Math.min(3, w), 1, K.l); R(24 + w - Math.min(4, w), y, Math.min(4, w), 1, K.d); R(24 + w - 1, y, 1, 1, K.x); }
