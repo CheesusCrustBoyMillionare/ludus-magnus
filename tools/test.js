@@ -25502,6 +25502,62 @@ test('the packed pit: four full rows, two swordsmen taking turns and a cheer aft
   assert(!tally.bad.length, 'a bad stroke in the packed pit');
 }));
 
+test('cinematic playback dissolves between places and keeps the clock on a second caption', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad();
+  cinePlay('opening', null, true);
+  const c = cine, later = [], timer = setTimeout, ctx = c.prev.getContext('2d'), draw = ctx.drawImage;
+  let copies = 0;
+  try {
+    setTimeout = (fn, ms) => later.push([fn, ms]);
+    ctx.drawImage = (source, ...args) => { assert(source === c.cv); copies++; draw.call(ctx, source, ...args); };
+    ACTIONS.cinenext(); ACTIONS.cinenext();
+    assert(later.length === 1 && c.i === 0 && c.busy && later[0][1] === CINE_LINE, 'one caption fades first');
+    later.shift()[0]();
+    assert(copies === 1 && !c.prev.hidden && c.prev.width === c.cv.width && c.i === 1 && c.busy, 'the old view covers the new');
+    const at = c.t0 * 1000, fade = CINE_FADE - CINE_LINE;
+    cineFrame(at + fade / 2);
+    assert(Math.abs(+c.prev.style.opacity - .5) < .01, 'both pictures show halfway through');
+    cineFrame(at + fade + 1);
+    assert(c.prev.hidden && c.prev.width === 1 && !c.busy, 'the old picture is released');
+    c.i = 4; cineWrite();
+    const start = c.t0;
+    ACTIONS.cinenext(); later.shift()[0]();
+    assert(c.i === 5 && c.t0 === start && copies === 1 && c.prev.hidden && !c.busy, 'the last two lines share a picture');
+  } finally { setTimeout = timer; cineEnd(true); }
+}));
+
+test('cinematic playback gives each unlocked replay its own picture with its companions', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad(); ui.menuPage = 'shown';
+  G.dynasty.cines = {};
+  assert((menuModal().match(/data-story=/g) || []).length === 1 && menuModal().includes('data-story="opening"'));
+  G.dynasty.cines = { arena: true, summons: true, loss: true, fall: true };
+  const menu = menuModal(), cv = document.createElement('canvas'), person = yardPerson, sprite = drawSprite;
+  let folk = 0, fighters = 0;
+  yardPerson = (...args) => { folk++; person(...args); };
+  drawSprite = (...args) => { fighters++; sprite(...args); };
+  const picture = key => {
+    const state = JSON.stringify(G), bodies = sceneBodies, cold = sceneCold;
+    assert(menu.includes('data-story="' + key + '"'));
+    folk = fighters = 0;
+    cineMiniature(cv, key);
+    assert(sceneBodies === bodies && sceneCold === cold && JSON.stringify(G) === state, 'a picture leaves the game alone');
+    return folk;
+  };
+  assert(picture('opening') === 3 && picture('arena') === 0 && fighters === 2);
+  G.roster.forEach(g => g.away = {});
+  assert(picture('summons') === 1);
+  G.roster[0].away = null;
+  assert(picture('summons') === 2);
+  G.dynasty.lost = { n: 0 };
+  assert(picture('loss') === 1);
+  G.dynasty.lost.n = 2;
+  assert(picture('loss') === 3);
+  G.dynasty.fell = {};
+  assert(picture('fall') === 1);
+  G.dynasty.fell.man = 'Corvus';
+  assert(picture('fall') === 2 && !tally.bad.length);
+}));
+
 test('cinematic playback follows each caption and returns from a replay without changing the campaign', () => wholeGame()(function () {
   titleEnd(); newGame(); afterLoad();
   const state = () => JSON.stringify([G.day, G.denarii, G.fame, G.won, G.shuts, G.roster, G.dynasty]);

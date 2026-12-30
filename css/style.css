@@ -2471,7 +2471,7 @@ h2 .h2btn { margin-left: 10px; vertical-align: 2px; padding: 1px 9px; font-size:
 .menu .mfoot svg, .menu .mbar button svg { width: 19px; height: 19px; }
 .menu .mfoot b, .menu .mbar button b { font-size: 14px; }
 #modalBox .menu .mfoot small { font-size: 13px; }
-.menu .mreplays { margin-top: 18px; }
+.menu .mreplays { margin-top: 18px; gap: 10px; }
 .menu .mstats { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 15px; color: #f1dfc0; background: #1d110db3; }
 .menu .mstats td { padding: 6px 10px; border-bottom: 1px solid #684323; }
 .menu .mstats td:last-child { text-align: right; font-weight: 600; color: #f7cf89; }
@@ -3590,32 +3590,31 @@ html:has(#cine) { overflow: hidden; }
 }
 .cinehead, .cinebar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; margin: 0 auto; width: 93%; }
 .cinehead { padding: 0 0 clamp(12px, 2vh, 28px); font-size: clamp(14px, 1.1cqw, 22px); grid-template-rows: minmax(2.45em, auto); }
-.cinekind { display: inline-flex; align-items: center; gap: 9px; color: #deb16e; font: 600 clamp(14px, 1.12cqw, 24px) var(--display); letter-spacing: .12em; text-transform: uppercase; }
-.cinekind svg { width: 1.4em; height: 1.4em; }
+.cinekind { display: inline-flex; align-items: center; gap: 14px; color: #deb16e; font: 600 clamp(14px, 1.12cqw, 24px) var(--display); letter-spacing: .12em; text-transform: uppercase; }
 #cine .cinehead h2 { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 0; margin: 0; border: 0; box-shadow: none; color: #f5d496; text-align: center; text-wrap: balance; font: 600 clamp(18px, 1.65cqw, 36px)/1.2 var(--display); letter-spacing: .055em; }
 #cine .cinehead h2::before, #cine .cinehead h2::after { content: ''; display: block; position: static; width: 6px; height: 6px; background: #ae7940; box-shadow: none; transform: rotate(45deg); }
 #cine .cinestage {
   position: relative; width: 100%; aspect-ratio: 59 / 19; overflow: hidden; cursor: var(--cur-hand); background: #000;
   box-shadow: 0 -1px #916434, 0 1px #c89856, 0 5px #160f09, 0 6px #63401f, 0 10px 28px #0009;
 }
-#cineCanvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+#cineCanvas, #cinePrev { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 #cine .cineshade { position: absolute; inset: 0; background: #070504; opacity: 0; transition: opacity .52s ease; pointer-events: none; }
 #cine.dark .cineshade { opacity: 1; }
 #cine .cinetitle { position: absolute; inset: 12% 0 auto; text-align: center; font: 700 6cqw/1.08 var(--display); letter-spacing: .14em; text-transform: uppercase; color: #f6e3b0; text-shadow: 0 2px 0 #3a1c0c, 0 0 6px rgba(0, 0, 0, .8), 0 0 30px rgba(0, 0, 0, .75); opacity: 0; transform: translateY(8px); transition: opacity 1.6s ease .3s, transform 1.6s ease .3s; pointer-events: none; }
 #cine .cinetitle.on { opacity: 1; transform: none; }
 /* Reserve three lines, so that a short caption doesn't move the picture or the controls. */
-#cineText {
+.cinelines {
   width: min(90%, 43em); min-height: 4.35em; margin: clamp(14px, 2.2vh, 34px) auto clamp(10px, 1.7vh, 28px);
   display: grid; align-items: center; font: clamp(18px, 1.7cqw, 38px)/1.45 Georgia, 'Palatino Linotype', serif;
-  text-align: center; text-wrap: balance; overflow-wrap: anywhere; color: #fff1d3; text-shadow: 0 2px #000; transition: opacity .5s ease;
+  text-align: center; text-wrap: balance; overflow-wrap: anywhere; color: #fff1d3; text-shadow: 0 2px #000;
 }
 #cine.dark #cineText, #cine.turn #cineText, #cine.out .cinebar, #cine.out .cinehead { opacity: 0; }
-#cine.turn #cineText { transition-duration: .25s; }
+#cine.turn #cineText { transition-duration: var(--cine-line); }
 .cinebar, .cinehead { transition: opacity .4s ease; }
 .cinebar { border-top: 1px solid #8c653e88; padding: clamp(12px, 1.9vh, 28px) 0 4px; }
 .cineprogress { display: grid; justify-items: center; gap: 8px; color: #ebc791; font: clamp(14px, 1.14cqw, 24px)/1.15 Georgia, serif; font-variant-numeric: tabular-nums; }
 .cinepips { display: flex; align-items: center; gap: .85em; height: 1em; padding-inline: .25em; }
-.cinepips i { width: .57em; height: .57em; transform: rotate(45deg); background: #1c130c; border: 1px solid #ba9059; }
+.cinepips i { position: relative; transition: background-color .28s ease; width: .57em; height: .57em; transform: rotate(45deg); background: #1c130c; border: 1px solid #ba9059; }
 .cinepips i.done { background: #c28d48; }
 .cinepips i.on { background: #fff2c2; box-shadow: 0 0 0 2px #241408, 0 0 0 3px #edb454, 0 0 12px #ffb445aa; border-color: #ffdc8e; }
 #cine button { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 2.65em; padding: .48em 1.05em; font-size: clamp(16px, 1.26cqw, 26px); letter-spacing: .04em; line-height: 1.18; }
@@ -3632,12 +3631,12 @@ html:has(#cine) { overflow: hidden; }
 @container cinema (max-width: 730px) {
   .cinehead { grid-template-columns: 1fr auto; gap: 12px; }
   #cine .cinehead h2 { grid-column: 1 / -1; grid-row: 2; gap: 9px; }
-  #cineText { font-size: 17px; min-height: 5.8em; }
+  .cinelines { font-size: 17px; min-height: 5.8em; }
   #cine button { gap: 7px; padding-inline: 10px; }
   #cine button.primary { min-width: auto; }
 }
 @container cinema (max-width: 535px) {
-  #cineText { min-height: 8.7em; margin: 15px auto 12px; }
+  .cinelines { min-height: 8.7em; margin: 15px auto 12px; }
   .cinebar { grid-template-columns: auto 1fr; gap: 15px 8px; }
   .cineprogress { grid-area: 1 / 1 / 2 / -1; display: flex; justify-content: center; gap: 16px; }
   #cine button { font-size: 15px; min-height: 44px; }
@@ -3653,7 +3652,7 @@ html:has(#cine) { overflow: hidden; }
   .cinekind { font-size: 13px; gap: 5px; }
   #cine .cinehead h2 { font-size: clamp(13px, 2.75cqw, 16px); grid-area: 1 / 2; }
   #cine .cinehead h2::before, #cine .cinehead h2::after, #cine button .k { display: none; }
-  #cineText { font-size: 15px; line-height: 1.3; min-height: 3.9em; margin: 10px auto 6px; width: 96%; }
+  .cinelines { font-size: 15px; line-height: 1.3; min-height: 3.9em; margin: 10px auto 6px; width: 96%; }
   .cinebar { padding: 7px 0 2px; }
   .cineprogress { grid-area: auto; display: flex; gap: 14px; }
   #cine button { font-size: 14px; min-height: 34px; padding: 6px 10px; }
@@ -3662,12 +3661,45 @@ html:has(#cine) { overflow: hidden; }
 }
 @media (max-height: 555px) and (min-width: 460px) and (max-width: 535px) {
   .cinebook { --stage: max(310px, (100vh - 201px) * 59 / 19); }
-  #cineText { min-height: 5.2em; }
+  .cinelines { min-height: 5.2em; }
   #cine button.primary { font-size: 13px; padding-inline: 5px; }
   .cinepips { gap: .65em; }
 }
+/* A story has the same little painting here and on the button that plays it again. */
+.cinepic { display: block; flex: none; width: 96px; height: 48px; box-shadow: 0 0 0 1px #c18b49, 0 0 0 3px #1d100a, 0 0 0 4px #74502c; }
+.menu .mreplays button { padding: 10px 18px 10px 11px; gap: 20px; background: linear-gradient(100deg, #5d331d, #331c13 55%, #25150e); }
+.menu .mreplays button:hover { background: linear-gradient(100deg, #714323, #4c2716); }
+.menu .mreplays button::after { content: ''; margin-left: auto; border: 6px solid transparent; border-width: 6px 0 6px 9px; border-left-color: #e3ae60; }
+.menu .mreplays button > span { min-width: 0; overflow-wrap: anywhere; }
+.menu .mreplays button:focus-visible .cinepic, .menu .mreplays button:hover .cinepic { box-shadow: 0 0 0 1px #ffe6a1, 0 0 0 3px #29160d, 0 0 0 4px #dcaa57; }
+.cinekind .cinepic { width: clamp(80px, 8.1cqw, 144px); height: auto; aspect-ratio: 2; }
+#cinePrev { position: absolute; inset: 0; pointer-events: none; }
+.cinelines > * { grid-area: 1 / 1; margin: 0; }
+.cinelines > span { visibility: hidden; pointer-events: none; }
+#cineText { transition: opacity .25s ease-out; }
+#cine .cinestage::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, #ffde88, transparent 30%, transparent 70%, #ffde88) top / 100% 1px no-repeat,
+    linear-gradient(90deg, #d38934, #ffe4a4, #d38934) bottom / 100% 1px no-repeat;
+}
+.cinepips i:not(:last-child)::after { content: ''; position: absolute; width: .56em; height: 1px; left: 50%; top: 50%; transform-origin: left; transform: rotate(-45deg) translateX(.44em); background: #81552c; }
+.cinepips i.done::after { background: #e2aa51; }
+@container cinema (max-width: 920px) {
+  .cinekind .cinepic { width: 68px; }
+}
+@container cinema (min-width: 536px) and (max-width: 730px) {
+  .cinebar { gap: 6px; }
+  #cine .cinebar .k { display: none; }
+}
+@media (max-height: 555px) and (min-width: 460px) {
+  .cinekind .cinepic { display: none; }
+}
+@media (max-width: 510px) {
+  .menu .mreplays button { padding: 9px 10px; gap: 12px; }
+  .menu .mreplays .cinepic { width: 72px; height: 36px; }
+}
 @media (prefers-reduced-motion: reduce) {
-  #cine, #cine .cineshade, #cine .cinetitle, #cineText, .cinehead, .cinebar { transition: none; }
+  #cine .cinepips i, #cine, #cine .cineshade, #cine .cinetitle, #cineText, .cinehead, .cinebar { transition: none; }
 }
 
 /* Leave: the way out of a scene, a button in the bottom right corner of its picture, the same over a place of the town

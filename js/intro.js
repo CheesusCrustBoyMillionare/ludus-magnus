@@ -3207,11 +3207,116 @@ function cinePit(E, full) {
 PLACE_SCENES.cine_pit = { wild: true, draw(E) { cinePit(E, false); } };
 PLACE_SCENES.cine_pit_full = { wild: true, draw(E) { cinePit(E, true); } };
 
+// The five small pictures in the replay menu and at the head of a story. As on the road, the stripe
+// tells you which is the lanista. His companions are the ones the story can still name.
+const CINE_SKIES = {
+  opening: ['#795779', '#efa16b', '#ffdb84', '#91462e', '#55282a', '#4e3826'],
+  arena: ['#518db3', '#86c6dc', '#fff1b3', '#91562c', '#643223', '#936333'],
+  summons: ['#57467d', '#d46768', '#ffbd69', '#8c4553', '#543147', '#54252e'],
+  loss: ['#151534', '#28325b', '#576288', '#343250', '#231e35', '#201924'],
+  fall: ['#273646', '#718293', '#dfccc2', '#665652', '#382e36', '#42333a'],
+};
+function cineMiniature(cv, key) {
+  const scale = dotFit(cv, 96, 48), ctx = cv.getContext('2d'), sky = CINE_SKIES[key];
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+  const moon = key === 'loss', night = moon || key === 'fall', road = key === 'summons';
+  for (let y = 0; y < 32; y += 2) R(0, y, 96, 2, mixHex(sky[y < 16 ? 0 : 1], sky[y < 16 ? 1 : 2], (y % 16) / 16));
+  const sun = road ? 28 : 33;
+  for (let y = -5; y <= 5; y++) {
+    const w = Math.round(Math.sqrt(28 - y * y));
+    R(sun - w, 10 + y, w * 2, 1, night ? '#f6efce' : '#fff7a9');
+  }
+  if (moon) {
+    for (let i = 0; i < 23; i++) R(i * 37 % 96, (i * 13 + 3) % 21, 1, 1, i % 3 ? '#8996c7' : '#fff1bb');
+  } else for (const [x, y] of [[4, 10], [28, 13], [67, 5], [80, 17]]) {
+    R(x, y, 19, 1, sky[2]); R(x + 5, y - 2, 9, 2, sky[2]); R(x + 12, y + 2, 13, 1, sky[1]);
+  }
+  for (let i = 0; i < 48; i++) {
+    const y = 23 + Math.round(2 * Math.sin(i / 3) + 4 * Math.sin(i / 7));
+    R(i * 2, y, 2, 38 - y, sky[3]); R(i * 2, 29 + i % 3, 2, 9, sky[4]);
+  }
+  R(0, 36, 96, 12, sky[5]);
+  for (let i = 0; i < 32; i++) R(i * 23 % 96, 37 + i * 7 % 11, 2 + i % 4, 1, i % 3 ? sky[4] : sky[3]);
+  for (const x of [3, 7, 88, 93]) {
+    const h = x % 2 ? 28 : 21;
+    R(x, 38 - h, 1, h, '#251f24'); R(x - 1, 41 - h, 3, h - 8, '#28262a'); R(x - 2, 46 - h, 5, h - 14, night ? '#19192a' : '#313523');
+  }
+  // The rail, the road to Rome, the pyre, or the roof over the school gate.
+  if (key === 'arena') {
+    for (let i = 0; i < 24; i++) {
+      const x = 4 * i;
+      R(x, 22, 4, 16, '#5a2c20'); R(x, 21, 3, 15, '#a45631'); R(x + 1, 20, 1, 13, '#dc8641');
+      if (i % 2) R(x, 14 + i % 4, 3, 4, i % 3 ? '#392020' : '#fce2ba');
+    }
+    R(0, 26, 96, 2, '#67321b'); R(0, 32, 96, 2, '#67321b');
+    for (let i = 0; i < 11; i++) {
+      const y = 5 + Math.round(4 * Math.sin(Math.PI * i / 10)), x = 1 + i * 9;
+      R(x - 4, y, 10, 1, '#55322d'); R(x - 2, y + 1, 5, 3, i % 2 ? '#a82726' : '#255392'); R(x - 1, y + 4, 3, 1, '#ffcd62');
+    }
+    for (const [team, g] of CINE_PAIR.entries()) drawSprite(ctx, { x: team ? 68 : 28, y: 45, g, team, facing: team ? -1 : 1, clock: 3, engaged: 1, guarding: !!team, atkAnim: team ? 0 : 1 });
+    return;
+  }
+  if (road) {
+    for (let x = -2; x < 96; x += 12) {
+      R(x, 18, 12, 3, '#553045'); R(x, 17, 12, 1, '#ffd184'); R(x, 21, 3, 13, '#593048'); R(x - 2, 21, 7, 2, '#593048');
+    }
+    R(0, 37, 96, 2, '#ae6453'); R(0, 39, 96, 6, '#d69763');
+    for (let i = 0; i < 9; i++) R(11 * i, 41, 9, 1, '#f7c27f');
+    R(32, 4, 2, 36, '#572320'); R(29, 4, 9, 2, '#f9c655'); R(33, 6, 14, 12, '#8a1732'); R(34, 7, 12, 1, '#eb4d35');
+    R(34, 17, 13, 2, '#f8c14a'); R(37, 10, 7, 2, '#ffda57'); R(39, 9, 3, 6, '#ffe07a');
+  } else if (moon) {
+    for (let i = 0; i < 4; i++) {
+      R(30 + i, 38 - i * 3, 29 - i * 2, 3, '#572324'); R(30 + i, 38 - i * 3, 28 - i * 2, 1, '#ef622c');
+    }
+    for (let i = 0; i < 11; i++) {
+      const x = 34 + i * 2, h = 6 + i * 7 % 11 + (i === 5 ? 7 : 0);
+      R(x, 32 - h, 3, h, '#ef4b20'); R(x, 36 - h, 2, h - 3, '#ff9a28'); R(x, 33 - (h >> 1), 2, h >> 1, '#fff189');
+      R(x + 1, 27 - h, 1, 2, '#ffad43');
+    }
+    R(29, 41, 32, 1, '#9f4829'); R(33, 43, 25, 1, '#6f3126');
+  } else {
+    R(0, 24, 96, 14, sky[3]); R(26, 18, 43, 22, sky[4]); R(31, 20, 33, 20, '#241721');
+    for (let i = 0; i < 4; i++) {
+      R(20 + i * 3, 18 - i * 2, 55 - i * 6, 2, i % 2 ? sky[4] : sky[3]);
+      R(19 + i * 3, 17 - i * 2, 57 - i * 6, 1, night ? '#978176' : '#ffad51');
+    }
+    if (night) {
+      for (let i = 0; i < 6; i++) R(32 + i * 5, 21, 4, 18, '#664337');
+      for (let i = 0; i < 15; i++) R(32 + i * 2, 25 + Math.round(5 * Math.sin(Math.PI * i / 14)), 2, 2, i % 2 ? '#c4b6a8' : '#817677');
+      R(44, 29, 6, 6, '#cb8130'); R(46, 30, 2, 3, '#261925');
+    } else {
+      R(38, 22, 19, 18, '#e59b45'); R(39, 23, 17, 12, '#ffd578'); R(39, 30, 17, 6, '#b56428');
+      for (let i = 0; i < 9; i++) R(38 - i * 2, 36 + i, 19 + i * 4, 1, '#d7994c');
+    }
+  }
+  const E = { P: (x, y, d, o) => yardPerson(ctx, x, y, d, { aloft: true, ...o }) };
+  const bodies = sceneBodies, cold = sceneCold;
+  try {
+    sceneBodies = null; sceneCold = false;
+    cineYou(E, road ? 20 : 17, 46, 1, { cloak: road || night, face: moon ? 'down' : undefined, moving: road, walk: 1.2 });
+    if (key === 'fall') {
+      if (G.dynasty.fell && G.dynasty.fell.man) cineFugitive(E, 77, 45, 1.2, true, false, false);
+      return;
+    }
+    const men = road ? cineMarchers() : moon ? [] : cineFounders();
+    const count = road ? Math.min(2, men.length) : moon ? Math.min(2, cineLost().n) : 2;
+    for (let i = 0; i < count; i++) {
+      const g = men[i], coat = moon ? '#685164' : i ? '#487b97' : '#b3442e';
+      const o = g ? marketMan(g, coat, '#edb45c') : { seed: 27 + i, tunic: coat };
+      E.P(67 + i * 17, 44 + i * 2, road ? 1 : -1, { ...o, staff: 1, face: moon ? 'down' : undefined, moving: road, walk: 1.5 + i * 2.8, item: road ? 'sack' : null });
+    }
+  } finally { sceneBodies = bodies; sceneCold = cold; }
+}
+
 // ---------- showing it ----------
-const CINE_FADE = 520;      // how long a picture takes to go, and the next to come, in thousandths of a second
+const CINE_FADE = 520, CINE_LINE = 160;      // the whole change in milliseconds, and the part for the outgoing caption
 
 function cineFit() {
   if (!cine) return;
+  if (cine.mini && cine.mini.clientWidth && cine.width !== cine.mini.clientWidth) {
+    cineMiniature(cine.mini, cine.name); cine.width = cine.mini.clientWidth;
+  }
   const cv = cine.cv, w = cv.getBoundingClientRect().width * (window.devicePixelRatio || 1);
   if (!(w > 8)) return;
   const k = Math.max(2, Math.min(6, Math.ceil(w / 590 - 0.04)));
@@ -3234,6 +3339,15 @@ function cineFrame(ts) {
   cine.last = ts;
   try {
     cinePaint(ts / 1000);
+    const c = cine;
+    if (!c.prev.hidden && !c.ending) {
+      const f = (ts - c.t0 * 1000) / (CINE_FADE - CINE_LINE);
+      c.prev.style.opacity = String(1 - poseEase(f));
+      if (f >= 1) {
+        c.prev.hidden = true; c.prev.width = c.prev.height = 1;
+        c.busy = false;
+      }
+    }
   } catch (e) { console.error(e); cineEnd(true); }      // a picture that cannot be painted does not keep anybody from the game
 }
 // The count follows the caption. Two consecutive lines can belong to the same picture.
@@ -3251,44 +3365,56 @@ function cineWrite() {
   skip.hidden = last;
   back.disabled = i === 0;
 }
-// To picture i. The one showing goes dark first, unless the same picture stays and only the line under it changes.
+// Let the caption go first. Between different places the last painted frame lies over the next
+// picture as it begins to move. Two lines on the same view keep a single, uninterrupted clock.
 function cineGo(i) {
   const c = cine;
   if (!c || c.busy || i < 0 || i === c.i) return;
   const L = c.list;
   if (i >= L.length) return cineEnd();
-  const el = c.el, same = L[i].key === L[c.i].key && (L[i].same || L[c.i].same);
+  const same = L[i].key === L[c.i].key && (L[i].same || L[c.i].same);
   const swap = () => {
-    if (cine !== c || c.ending) return;      // Escape can end the sequence during a fade
+    if (cine !== c || c.ending) return;
+    const now = performance.now() / 1000;
+    if (!same && !c.still) {
+      const prev = c.prev;
+      prev.width = c.cv.width; prev.height = c.cv.height;
+      prev.getContext('2d').drawImage(c.cv, 0, 0);
+      prev.style.opacity = '1'; prev.hidden = false;
+    }
     c.i = i;
-    if (!same) c.t0 = performance.now() / 1000;
+    if (!same) c.t0 = now;
     cineWrite();
-    if (!same) { try { cinePaint(performance.now() / 1000); } catch (e) { /* the next frame says so */ } }
-    el.classList.remove('dark', 'turn'); c.busy = false;
+    if (!same) {
+      try { cinePaint(now); } catch (e) { console.error(e); cineEnd(true); return; }
+    }
+    c.el.classList.remove('dark', 'turn');
+    if (same || c.still) c.busy = false;
   };
   c.busy = true;
   if (c.still) return swap();
-  el.classList.add(same ? 'turn' : 'dark');
-  setTimeout(swap, same ? 260 : CINE_FADE);
+  c.el.classList.add('turn');
+  setTimeout(swap, CINE_LINE);
 }
 function cinePlay(name, done, replay) {
   const C = CINES[name];
   if (!C || cine || typeof document === 'undefined' || typeof PLACE_SCENES === 'undefined' || typeof drawPlace !== 'function') { if (done) done(); return; }
   const el = document.createElement('div'), still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   el.id = 'cine'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', C.name);
-  el.className = 'dark';
+  el.className = 'dark'; el.style.setProperty('--cine-line', CINE_LINE + 'ms');
   el.innerHTML = `<div class="cinebook">
     <header class="cinehead">
-      <span class="cinekind">${campSign(replay ? 'eye' : 'book')}${replay ? $t('intro.player.replay') : $t('intro.player.story')}</span>
+      <span class="cinekind"><canvas class="cinepic" width="96" height="48" aria-hidden="true"></canvas>${replay ? $t('intro.player.replay') : $t('intro.player.story')}</span>
       <h2>${C.name}</h2>
       <button data-act="cineskip" aria-keyshortcuts="Escape">${replay ? $t('intro.player.end_replay') : $t('intro.player.skip')}<span class="k" aria-hidden="true">Esc</span></button>
     </header>
     <div class="cinestage" data-act="cinenext" data-a11y="1" role="img">
       <canvas id="cineCanvas" width="1180" height="380" aria-hidden="true"></canvas>
+      <canvas id="cinePrev" width="1" height="1" aria-hidden="true" hidden></canvas>
       <div class="cinetitle" aria-hidden="true">${$t('intro.cinePlay.ludus_magnus')}</div>
       <div class="cineshade"></div>
     </div>
-    <p id="cineText" aria-live="polite" aria-atomic="true"></p>
+    <div class="cinelines"><p id="cineText" aria-live="polite" aria-atomic="true"></p></div>
     <div class="cinebar">
       <button data-act="cineback" aria-keyshortcuts="ArrowLeft"><span class="k" aria-hidden="true">←</span>${$t('intro.cinePlay.back')}</button>
       <div class="cineprogress"><span class="cinepips" aria-hidden="true"></span><span id="cineCount"></span></div>
@@ -3296,7 +3422,14 @@ function cinePlay(name, done, replay) {
     </div>
   </div>`;
   document.body.appendChild(el);
-  cine = { list: typeof C.list === 'function' ? C.list() : C.list, end: C.end, el, cv: el.querySelector('#cineCanvas'), i: 0, t0: performance.now() / 1000, done: done || null, replay: !!replay, last: 0, busy: false, still, raf: 0, was: yardForce };
+  cine = { name, mini: el.querySelector('.cinepic'), prev: el.querySelector('#cinePrev'), list: typeof C.list === 'function' ? C.list() : C.list, end: C.end, el, cv: el.querySelector('#cineCanvas'), i: 0, t0: performance.now() / 1000, done: done || null, replay: !!replay, last: 0, busy: false, still, raf: 0, was: yardForce };
+  // All the lines share a cell. Reserve the height of the longest even when the screen turns.
+  const lines = el.querySelector('.cinelines');
+  for (const sc of cine.list) {
+    const measure = document.createElement('span');
+    measure.setAttribute('aria-hidden', 'true'); measure.textContent = sc.text(); lines.appendChild(measure);
+  }
+  cine.prev.hidden = true;
   cineWrite(); cineFit();
   cine.raf = requestAnimationFrame(cineFrame);
   requestAnimationFrame(() => requestAnimationFrame(() => { if (cine && cine.el === el && !cine.busy) el.classList.remove('dark'); }));
