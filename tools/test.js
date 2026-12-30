@@ -25054,6 +25054,36 @@ test('the funeral on the hill: the torch, three creditors and the account stay c
   assert(first.face !== late.face && JSON.stringify(late.smoke) !== JSON.stringify(held.smoke), 'the account is read and the smoke keeps moving');
 }));
 
+test('the funeral at the school: the lanista carries the torch, the men are as many as were there and the arms are of the lost man', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad();
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  const scene = PLACE_SCENES.cine_pyre_school, draw = scene.draw, sky = yardForce;
+  const shot = (n, cls, age) => {
+    const men = [], heat = [], fire = [], F = G.dynasty.lost = { name: 'Marcus', day: 4, n, cls, by: '', wins: 2 };
+    const list = cineLossList(), before = JSON.stringify(F);
+    assert(list[1].alt.includes('alone') === !n, 'the picture is described with the company that came');
+    cine = { list, i: 1, cv, t0: performance.now() / 1000 - age };
+    scene.draw = E => draw(Object.assign({}, E, {
+      P(x, y, d, o) { men.push({ x, y, d, o }); E.P(x, y, d, o); },
+      heat(x, y, w, h, k) { heat.push(k); E.heat(x, y, w, h, k); },
+      flame(x, y, h) { fire.push({ x, y, h }); E.flame(x, y, h); },
+    }));
+    try { cinePaint(4 + age); } finally { scene.draw = draw; cine = null; yardForce = sky; }
+    assert(before === JSON.stringify(F) && men.length === n + 1, 'the saved company and the lanista, even when alone: ' + n);
+    const master = men.find(m => m.o.item === 'lanista' && m.o.held);
+    assert(master && fire.some(f => f.x === master.x + master.o.held.to[0] + 1), 'his torch burns in his hand');
+    assert(men.every(m => m.d === (m.x < 300 ? 1 : -1) && Math.abs(m.x - 300) > 40) && new Set(men.map(m => m.x)).size === men.length, 'each faces the pyre with a place of his own');
+    assert(!n || men.some(m => m.o.far && m.o.on), 'one holds the wreath for the others');
+    assert(heat.length === 1 && fire.some(f => f.x > 265 && f.x < 335), 'flames across the bier and heat over it');
+    return heat[0];
+  };
+  assert(shot(0, 'murmillo', 0.2) < shot(1, 'retiarius', 7), 'the wood catches');
+  shot(3, 'dimachaerus', 3); shot(3 + 2 * facMax('barracks'), 'thraex', 9);
+  const arms = cls => { const blocks = []; cineArms({ stands() {}, R(...b) { blocks.push(b); } }, cls); return JSON.stringify(blocks); };
+  assert(new Set(Object.keys(CLASSES).map(arms)).size === Object.keys(CLASSES).length && arms('') === arms('murmillo'), 'each style has its own arms, with a shield and sword for an unknown style');
+  assert(!tally.bad.length, 'a bad stroke at the school funeral');
+}));
+
 test('cinematic playback follows each caption and returns from a replay without changing the campaign', () => wholeGame()(function () {
   titleEnd(); newGame(); afterLoad();
   const state = () => JSON.stringify([G.day, G.denarii, G.fame, G.won, G.shuts, G.roster, G.dynasty]);
