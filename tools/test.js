@@ -23453,12 +23453,33 @@ test('the province: every room is painted as the column finds it: its openings, 
   assert(!tally.bad.length, 'something in a room was drawn at a place that is not a number: ' + tally.bad.slice(0, 3).join('; '));
 }));
 
+test('the province: the route diagram shares its nine signs with the key and numbers only the ways on', () => drawingGame()(function () {
+  const kinds = ['mouth', 'fight', 'find', 'choice', 'hazard', 'rest', 'quiet', 'heart', 'unknown'];
+  assert(new Set(kinds.map(k => ROOM_GLYPH[k])).size === 9 && kinds.every(k => ROOM_GLYPH[k] && ROOM_WORD[k]), 'each kind has a sign and a name');
+  const nodes = kinds.map((kind, i) => ({ i, kind: i === 8 ? null : kind, col: i, row: 0, walked: i <= 1, here: i === 1, strength: i === 1 ? 128 : 0 }));
+  const C = { nodes, ways: [{ a: 0, b: 1, walked: true }, { a: 1, b: 2, walked: false }], stubs: [{ a: 1, j: 0, name: 'left' }] };
+  const exits = [{ i: 0, to: 9 }, { i: 1, to: 2 }], before = JSON.stringify(C);
+  const [map, key] = roomChartHtml(C, false, exits).split('<div class="rkey">');
+  for (const k of kinds) assert(map.includes(ROOM_GLYPH[k]) && key.includes(ROOM_GLYPH[k]) && key.includes(ROOM_WORD[k]), 'the same sign in both places for ' + k);
+  assert(map.includes('class="rway walked"') && map.includes('class="rhalo"') && /class="rstr"[^>]*>128</.test(map), 'the path taken, the room and its strength');
+  const routes = [...map.matchAll(/<g data-exit="(\d+)">.*?class="(rway|ropen)".*?<text[^>]*>(\d+)<\/text>/gs)];
+  assert(routes.length === 2 && routes.every(([, id, path, number]) => path === (id === '0' ? 'ropen' : 'rway') && +number === +id + 1), 'a known and an unknown way each light with their number');
+  assert(!/data-exit|rhalo|rstub/.test(roomChartHtml(C, false, exits, true)) && !/data-exit|rhalo|rstub| walked/.test(roomChartHtml(C, true, exits)), 'neither the route taken nor a chart told in town offers a way on');
+  assert(before === JSON.stringify(C), 'drawing leaves the remembered chart alone');
+  // The shorter of two ways can divide again. On a return just one arm of that fork may be known.
+  const fork = { nodes: [{ i: 0, col: 0, row: 0, kind: 'mouth' }, { i: 1, col: 1, row: -0.5, kind: 'find', here: true }, { i: 5, col: 3, row: 0.5, kind: 'rest' }],
+    ways: [{ a: 0, b: 1, walked: true }, { a: 1, b: 5, walked: false }], stubs: C.stubs };
+  const partial = roomChartHtml(fork, false, [{ i: 0, to: 4 }, { i: 1, to: 5 }]);
+  const marks = [...partial.matchAll(/class="rnumber" transform="translate\((\d+) (-?\d+)\)"/g)];
+  assert(marks.length === 2 && marks[0][1] === marks[1][1] && marks[0][2] !== marks[1][2], 'the opening is beside its known sibling, clear of the way to it');
+}));
+
 // The chart beside the picture is the family's: what has been seen of the place and no more. And the room is what the
 // rules have put: an opening for each way on, whoever bars them where there is a fight, and the way back out.
 test('the province: the chart of a place shows what has been seen of it and no more, and its room what the rules allow: the ways on, whoever bars them, and the way out', () => drawingGame()(function () {
   const ready = () => { landmarkCache = {}; G.tally.wins = 1; G.denarii = 5000; G.fac.barracks = 3; while (G.roster.length < 9) G.roster.push(welcome(makeGladiator(40))); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; };
   const open = () => { prov.scene = { name: ROOM_SCENE, t0: 0, told: null, look: '', hover: null }; return prov.scene; };
-  const drawn = html => ({ nodes: (html.match(/<g class="rnode /g) || []).length, stubs: (html.match(/<g class="rstub"/g) || []).length, lines: (html.match(/<line class="rway/g) || []).length, here: (html.match(/<g class="rnode [^"]* here/g) || []).length });
+  const drawn = html => ({ nodes: (html.match(/<g class="rnode /g) || []).length, stubs: (html.match(/<g class="rstub"/g) || []).length, lines: (html.match(/<path class="rway/g) || []).length, here: (html.match(/<g class="rnode [^"]* here/g) || []).length });
   const s = provinceWith(x => x.kind === 'ruin' && siteLive(x) && placeShape(x).n >= 6 && placeShape(x).to[0].length === 2, ready);      // a ruin of some size, whose way in divides
   const S = placeShape(s), D = placeDeal(s);
   // at the mouth, with no scout: the mouth alone, and an opening for each way on, of which nothing is known
