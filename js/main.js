@@ -4676,7 +4676,77 @@ function eventScene(id) {
   for (const k in EVENT_SCENE) if (EVENT_SCENE[k].includes(id)) return k;
   return 'ludus';
 }
-let evFaces = [];
+// What is laid before the school with a question. The first thing is nearest the eye.
+// A matter that takes place at a landmark has its own picture there instead.
+const EVENT_TABLE = {
+  // The temple and its patrons
+  feast: 'cup.crown', dinner: 'cup.wine', fix: 'coin.blade', vigil: 'lamp.crown', sponsor: 'helm.coin', foundersDay: 'crown.helm',
+  widow: 'wine.crown', noble: 'helm.blade', omen: 'lamp.bone', rites: 'cup.lamp', sagaPyre: 'torch.crown', sagaFeast: 'wine.helm',
+
+  // In the school
+  trainer: 'helm.crown', brawl: 'bread.cup', kinship: 'cup.wine', rivalry: 'blade.helm', rematch: 'blade.crown', freedom: 'chain.rudis',
+  promiseDue: 'rudis.scroll', leave: 'wine.dice', arson: 'torch.grain', roof: 'hammer.rain', rain: 'rain.grain', heat: 'jug.lamp',
+  diceGame: 'dice.coin', stray: 'bone.bread', mentor: 'blade.scroll', runaway: 'chain.helm', nightmare: 'lamp.blade', tremor: 'hammer.jug',
+  veteran: 'helm.bread', letter: 'scroll.coin', quest: 'scroll.quill', questBrother: 'hammer.chain', questVillage: 'blade.chain',
+  questShrine: 'lamp.herb', questMaster: 'helm.scroll', questGrave: 'lamp.crown', questBeast: 'bone.blade', questChild: 'scroll.bread',
+  questBetrayer: 'blade.coin', errandOffer: 'scroll.blade', errandThanks: 'coin.scroll', magistrateHoney: 'jug.coin',
+  wallName: 'quill.helm', gateDog: 'bread.bone', lostBet: 'dice.blade', versifier: 'quill.crown', ratCatcher: 'grain.coin',
+  boyRuns: 'helm.dice', physician: 'herb.jug', hotDay: 'jug.herb', taxMan: 'coin.quill', songbird: 'quill.bread', wineGift: 'wine.scroll',
+  sleepless: 'lamp.jug', rivalOffer: 'coin.helm', oldArmour: 'chest.helm', bathhouse: 'jug.crown', cookQuits: 'bread.blade',
+  omenBirds: 'quill.lamp', apprentice: 'hammer.helm', sagaScroll: 'scroll.lamp', sagaBribe: 'coin.cup', sagaMarsh: 'scroll.fish',
+  sagaGlycon: 'cup.venom', sagaAccount: 'scroll.chest', sagaTable: 'cup.scroll', sagaReckon: 'chest.coin', sagaRider: 'helm.quill',
+  sagaHeirNote: 'scroll.crown',
+
+  // The household
+  fever: 'herb.lamp', rats: 'grain.bone', meat: 'bread.bone', tax: 'coin.scroll', healer: 'herb.scroll', masseur: 'jug.herb',
+  sagaStrongbox: 'chest.rudis',
+
+  // The market
+  volunteer: 'helm.coin', merchant: 'grain.coin', coins: 'coin.dice', cargo: 'wine.fish', fugitive: 'chain.grain', hound: 'bone.coin',
+  thief: 'bread.coin',
+
+  // The arena
+  gift: 'wine.cup', graffiti: 'quill.crown', poet: 'quill.scroll', sculptor: 'hammer.crown', admirers: 'crown.scroll', tout: 'coin.quill',
+
+  // The tavern
+  poach: 'coin.helm', poison: 'venom.cup', truce: 'cup.crown', slander: 'quill.coin', editorsEar: 'coin.scroll', defector: 'helm.chain',
+  sparring: 'rudis.coin', boast: 'helm.wine', spy: 'lamp.scroll', sagaDis: 'coin.lamp',
+
+  // The forge
+  dig: 'gear.chest', smithCart: 'gear.hammer',
+
+  // Away on a contract
+  ambush: 'blade.coin', bribe: 'coin.cup', insult: 'blade.scroll', wound: 'herb.blade', dice: 'dice.cup', rivals: 'blade.helm',
+  homesick: 'scroll.lamp', windfall: 'crown.coin', crowd: 'helm.crown', shortpay: 'wine.coin', sickness: 'venom.jug',
+  stranger: 'bread.jug', sidebout: 'blade.crown', admirer: 'scroll.crown', jobThief: 'coin.bread', washout: 'rain.jug', oldfoe: 'cup.helm',
+  jobOmen: 'lamp.bone', staylonger: 'coin.scroll', jobBrawl: 'wine.blade',
+
+  // On the road
+  wShrine: 'lamp.crown', wHermit: 'helm.bread', wHamlet: 'chain.bread', wHealer: 'herb.lamp', wMerchant: 'grain.coin',
+  wCache: 'chest.coin', wHerb: 'herb.jug', wDeserter: 'helm.blade', wBattlefield: 'blade.helm', eagleHome: 'crown.helm',
+  wJourney: 'torch.scroll', wCaptive: 'chain.blade', wFireside: 'torch.cup', wErrandFight: 'blade.scroll', wErrandFetch: 'chest.quill',
+  wErrandGive: 'scroll.coin', wErrandClue: 'scroll.quill', wAfter_wolves: 'bone.grain', wAfter_bandits: 'chest.wine',
+  wAfter_champion: 'helm.blade', wAfter_ledger: 'chest.scroll', wAfter_supplies: 'bread.helm', wAfter_rescue: 'chain.scroll',
+  wTale: 'scroll.lamp', wPlace: 'lamp.jug', wPedlar: 'jug.coin', wTraveller: 'jug.herb', wFind: 'chest.grain', wStorm: 'rain.lamp',
+  wShepherdBoy: 'scroll.grain', wDeadMule: 'grain.bone', wOldSoldier: 'helm.scroll', wWedding: 'cup.crown', wSpring: 'jug.herb',
+  wToll: 'blade.coin', wLetter: 'scroll.helm', wFuneral: 'torch.crown', wPlayers: 'crown.quill', wTaxCart: 'coin.grain',
+  wCoffle: 'chain.coin', wShells: 'cup.dice', wSurgeon: 'herb.wine', wPhilosopher: 'scroll.cup', wWoodenSword: 'rudis.crown',
+  wLostChild: 'lamp.bread', wBride: 'crown.chain', wBoundary: 'hammer.grain', wCourier: 'scroll.crown', wBeggars: 'bread.coin',
+  wGrainCarts: 'grain.scroll', wBundle: 'blade.grain', wBoysPlay: 'helm.dice', wReader: 'lamp.quill', wRivalWell: 'jug.helm',
+  wRivalCart: 'helm.grain', wPatrol: 'helm.blade', wMapSeller: 'scroll.quill', wCharcoal: 'torch.bread', wBees: 'jug.crown',
+  wSnare: 'chain.bone', wStag: 'blade.bone', wOfferings: 'crown.lamp', wLostWood: 'torch.scroll', wTied: 'chain.blade',
+  wRockfall: 'hammer.blade', wBlock: 'hammer.coin', wCleft: 'bone.hammer', wCave: 'lamp.torch', wHighPlace: 'crown.scroll',
+  wSnowPass: 'rain.helm', wFever: 'venom.herb', wEelmen: 'fish.jug', wBogBody: 'bone.crown', wSinking: 'grain.chain', wLights: 'lamp.fish',
+  wWreck: 'chest.fish', wNets: 'fish.bread', wStrangeShip: 'wine.fish', wSwim: 'jug.crown', wFlood: 'rain.grain', wDrowning: 'jug.chain',
+  wWasherwomen: 'jug.wine', wHerd: 'grain.herb', wHarvest: 'rain.grain', wBull: 'helm.bone', wBreaker: 'chain.crown', wFlora: 'crown.cup',
+  wDryWell: 'jug.grain', wVintage: 'wine.grain', wSaturnalia: 'cup.dice', wFrozen: 'lamp.rain', wWinterWolves: 'torch.bone',
+  wBurntFarm: 'torch.grain', wGraveThieves: 'lamp.chest', wChieftain: 'crown.blade', wDeserters: 'helm.chain', wCountryman: 'cup.scroll',
+  wSitDown: 'bread.jug', wBlisters: 'herb.chain', wLedge: 'chain.jug', wOldQuarrel: 'blade.cup', wNovice: 'scroll.helm',
+  wCantKeepUp: 'herb.bread', wInn: 'wine.bread', wHuntParty: 'blade.crown', wGoddess: 'lamp.crown', wGuildMan: 'coin.helm',
+  wRunaway: 'chain.grain', wRunawayBack: 'scroll.chain', wSeedCorn: 'grain.coin', wSeedPaid: 'coin.grain', wPup: 'bone.bread',
+  wPupBarks: 'bone.torch', wRobberHurt: 'herb.blade', wRedScarf: 'blade.wine', landSunset: 'jug.lamp',
+};
+let evFaces = [], evReplyFaces = [];
 // Who speaks to you in an event from outside the school: the lanista of the house it names, or one of the three powers.
 const EVENT_SPEAKS = { poach: 'house', truce: 'house', slander: 'house', sparring: 'house', boast: 'house', dinner: 'patron:magistrate', vigil: 'patron:temple', sponsor: 'patron:guild' };
 // Whoever it concerns, with his face: whoever speaks in it (as folkSaid has him, with how he stands towards you),
@@ -4700,13 +4770,18 @@ function eventPeople(c, id) {
   };
   return `<div class="evwho">${evFaces.map(face).join('')}</div>`;
 }
-const eventArt = id => { const sc = eventScene(id), y = $('#yard'); return sc ? `<canvas class="evart" aria-hidden="true" data-evart="${sc}" width="${y && y.width > 100 ? y.width : 1180}" height="${y && y.width > 100 ? y.height : 380}"></canvas>` : ''; };
+function eventArt({ id, c }, reply) {
+  const scene = eventScene(id), y = $('#yard');
+  if (!scene) return '';
+  const offer = (id === 'smithCart' || id === 'dig') && c && c.slot ? ` data-offer="${esc([c.slot, c.r, c.cls].join(':'))}"` : '';
+  return `<canvas class="evart" aria-hidden="true" data-evart="${scene}" data-matter="${esc(id)}"${offer}${reply ? ' data-reply="1"' : ''} width="${y && y.width > 100 ? y.width : 1180}" height="${y && y.width > 100 ? y.height : 380}"></canvas>`;
+}
 function paintEventArt() {
   document.querySelectorAll('[data-evface]').forEach(cv => { const g = evFaces[+cv.dataset.evface]; if (g) try { if (g.speaks) drawPortrait(cv, g.speaks[0], 1, g.speaks[1], g.speaks[2]); else drawPortrait(cv, g, 0); } catch (e) { cv.style.display = 'none'; } });
   document.querySelectorAll('[data-evart]').forEach(cv => {
     try {
-      const T = performance.now() / 1000, scene = cv.dataset.evart;
-      if (scene === 'ludus') drawYard(cv, T);
+      const T = performance.now() / 1000, scene = cv.dataset.evart, id = cv.dataset.matter;
+      if (scene === 'ludus') drawYard(cv, T, !!id);
       else if (scene === 'fields') {
         // The season picture shows open country without consulting a landmark or creating a province map.
         const c = cv.getContext('2d'), scale = cv.width / 118;
@@ -4719,8 +4794,12 @@ function paintEventArt() {
         const town = villageLayer(), scale = town.width / VILLAGE.W, c = cv.getContext('2d');
         c.imageSmoothingEnabled = false;
         c.drawImage(town, 148 * scale, 72 * scale, 295 * scale, 95 * scale, 0, 0, cv.width, cv.height);
-      } else drawPlace(cv, T, scene);
+      } else drawPlace(cv, T, scene, !!id);
       sceneShade(cv, cv.width / 590, true);
+      if (id) {
+        const faces = cv.dataset.reply ? evReplyFaces : evFaces;
+        if (eventIllustration(cv, EVENT_TABLE[id], faces)) cv.dataset.solo = '1';
+      }
     } catch (e) { cv.style.display = 'none'; }
   });
 }
@@ -4786,6 +4865,8 @@ function eventAnswers(pe, title) {
 // the answer changes the school, and show the actual changes separately from what was offered.
 function eventWindow(pe, text, answer, before) {
   const E = EVENTS[pe.id], reply = !!before;
+  // Another question can take the place of this one while its answer is still being read.
+  if (reply) evReplyFaces = evFaces;
   const purse = eventPurse(reply ? before.den : undefined);
   let panel;
   if (reply) {
@@ -4797,7 +4878,7 @@ function eventWindow(pe, text, answer, before) {
   } else panel = eventAnswers(pe);
   return `<div class="ev">
     <header><h2>${E.title}</h2><span>${$t('main.assignment.week', { n: G.day })}</span></header>
-    <div class="evstory">${eventArt(pe.id)}${reply ? '' : eventPeople(pe.c, pe.id)}<div class="evtext">${text}</div></div>
+    <div class="evstory">${eventArt(pe, reply)}${reply ? '' : eventPeople(pe.c, pe.id)}<div class="evtext">${text}</div></div>
     <div class="evpanel">${purse}${panel}</div>
   </div>`;
 }

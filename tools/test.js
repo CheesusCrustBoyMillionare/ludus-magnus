@@ -2669,6 +2669,73 @@ test('a face in its place: a canvas with a place on the page has a whole number 
     return 'faces fitted on 8 screens, 16 places each';
   });
 });
+test('event illustrations: every question lays two things on the table and the smith brings the piece he names', () => wholeGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), things = new Set(), marks = new Set(), calls = [];
+  cv.width = 1180; cv.height = 380;
+  const fill = ctx.fillRect;
+  ctx.fillRect = function (x, y, w, h) {
+    assert([x, y, w, h].every(Number.isFinite) && w > 0 && h > 0, cv.dataset.matter + ' has a mark without a place ' + [x, y, w, h]);
+    calls.push([this.fillStyle, x, y, w, h]);
+  };
+  try {
+    for (const [id, E] of Object.entries(EVENTS)) {
+      if (E.mod) continue;
+      const pair = EVENT_TABLE[id];
+      assert(pair && pair.split('.').length === 2, id + ' has nothing on the table');
+      for (const item of pair.split('.')) things.add(item);
+      cv.dataset.matter = id;
+      calls.length = 0; eventIllustration(cv, pair, []);
+      assert(calls.length > 20, id + ' left the table bare');
+    }
+    for (const kind of things) {
+      calls.length = 0; eventPiece(ctx, kind, 'arms:5:murmillo');
+      const shape = JSON.stringify(calls);
+      assert(calls.length && !marks.has(shape), kind + ' is absent or the same as another object');
+      marks.add(shape);
+    }
+    for (const id of ['smithCart', 'dig']) {
+      const c = { slot: 'arms', r: 5, cls: 'murmillo' };
+      assert(eventArt({ id, c }).includes('data-offer="arms:5:murmillo"') && EVENT_TABLE[id].includes('gear'));
+      const art = drawItemArt, pieces = [];
+      drawItemArt = (ctx, ...args) => pieces.push(args);
+      try { eventTable(ctx, EVENT_TABLE[id], 'arms:5:murmillo'); } finally { drawItemArt = art; }
+      assert(pieces.length === 1 && pieces[0].join() === 'arms,5,murmillo', id + ' shows the wrong piece');
+    }
+  } finally { ctx.fillRect = fill; }
+  return things.size + ' objects';
+}));
+
+test('event illustrations: the answer keeps its speaker when the next question is waiting, even after a repaint', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad();
+  const g = G.roster[0], h = G.roster[1], cv = document.createElement('canvas'), seen = [];
+  cv.width = 1180; cv.height = 380;
+  const qa = document.querySelectorAll, face = closeUp, sign = sceneSign, names = yardNames;
+  const paint = () => {
+    document.querySelectorAll = sel => sel === '[data-evart]' ? [cv] : [];
+    closeUp = (B, f, ...rest) => { seen.push(f.g.name); return face(B, f, ...rest); };
+    if (cv.dataset.matter) sceneSign = yardNames = () => { throw Error('labels over the event'); };
+    try { cv.style.display = ''; seen.length = 0; paintEventArt(); }
+    finally { document.querySelectorAll = qa; closeUp = face; sceneSign = sign; yardNames = names; }
+  };
+  const check = (id, expected, reply) => {
+    const html = modalQueue[0];
+    assert(html.includes('data-matter="' + id + '"') && html.includes('data-reply="1"') === !!reply);
+    Object.assign(cv.dataset, { evart: eventScene(id), matter: id, reply, solo: '' });
+    paint();
+    assert(cv.style.display !== 'none' && seen.join() === expected.join(), id + ' showed ' + seen);
+    assert(!!cv.dataset.solo === (expected.length === 1));
+  };
+  G.denarii = 100;
+  raiseEvent('dinner', { cost: 30 }); raiseEvent('brawl', { a: g.id, b: h.id });
+  showEvent(); check('dinner', [PATRONS.magistrate.name]);
+  ACTIONS.evopt('0'); assert(modalQueue.length === 2);
+  check('dinner', [PATRONS.magistrate.name], '1');
+  ACTIONS.close(); check('brawl', [g.name, h.name]);
+  cv.dataset.matter = ''; paint();
+  assert(!seen.length && cv.style.display !== 'none', 'another window borrowed the last speaker');
+}));
+
 test('event window: the price, purse, speaker and blocked answers stay visible on a story or a journey', () => wholeGame()(function () {
   titleEnd(); newGame(); G.tut.on = false; afterLoad();
   const show = (id, c) => {
