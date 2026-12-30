@@ -2154,7 +2154,7 @@ const FOLK_POST = {
     own: (f, n) => { f.age = n(3) ? 1 : 2; f.style = n(2); f.beard = n(2) ? 4 : 0; f.str = 12 + n(5); f.scars = [{ k: n(3) ? 'cut' : 'deep', p: n(6) }]; f.nick = !n(3); } },
   medicus: { dress: 'drape', cloth: '#899e8a', under: '#f2ecd8', edge: '#46786b', wall: 'snake', from: [$t('art.FOLK_POST.medicus.greece'), $t('art.FOLK_POST.medicus.syria'), $t('art.FOLK_POST.medicus.thrace')],      // out of the east, in a Greek's cloak, with the staff and the snake of his god
     own: (f, n) => { f.age = n(3) ? 1 : 2; f.beard = 1 + n(2); f.style = 0; f.curly = true; f.fillet = true; f.str = 5 + n(5); } },
-  cook: { dress: 'apron', cloth: '#d9cfb4', under: '#a0623a', head: 'cloth', headCol: '#e4dcc6', wall: 'ladle', flush: true,      // red from his fires
+  cook: { dress: 'apron', cloth: '#f2ecd8', edge: '#a4422d', under: '#a0623a', head: 'cloth', headCol: '#dfd5b8', wall: 'ladle', flush: true,      // red from his fires
     own: (f, n) => { f.jaw = n(2); f.str = 13 + n(5); f.beard = n(3) ? 0 : 4; if (f.style === 2) f.style = 0; } },
   scout: { dress: 'cloak', cloth: '#5f6a44', under: '#8a7a5a', pin: '#b98a34', head: 'hat', headCol: '#b79a62', wall: 'staff',      // a man of the roads, in a traveller's hat
     own: (f, n) => { f.beard = n(2) ? 4 : n(2) ? 3 : 0; f.str = 7 + n(6); } },
@@ -2394,9 +2394,26 @@ function folkWall(R, F, x, dark, team) {
     D(0, 36, 2, 1, light); D(1, 37, 3, 2, shade); D(2, 37, 2, 1, scale);
     B(4, 37, 2, 1, scale); B(6, 36, 1, 1, light);
   } else if (what === 'ladle') {                 // his ladle, the bowl of it up
-    const br = '#b98a34', brL = '#e8b860', brD = '#7a5a1e';
-    B(0, 5, 4, 8, br); B(-1, 6, 1, 6, br); B(4, 6, 1, 6, br); B(1, 13, 2, 33, br);
-    D(0, 7, 4, 4, brD); D(1, 7, 3, 1, '#4a3512'); D(-1, 6, 1, 4, brL); D(0, 5, 2, 1, brL); D(4, 7, 1, 5, brD); D(2, 13, 1, 33, brD); D(1, 13, 1, 12, brL);
+    // The light on the lip and the deep copper of the bowl are those of the ladle in the yard.
+    const copper = '#da9142', gleam = '#ffe193', dark = '#694037', bright = '#ffbf69', shaft = '#8c5328';
+    B(0, 5, 6, 1, copper); B(-1, 6, 8, 1, bright); B(-2, 7, 10, 5, dark);
+    B(-1, 12, 8, 2, dark); B(0, 14, 6, 1, dark); B(1, 15, 4, 2, copper);
+    D(0, 5, 4, 1, gleam); D(0, 6, 6, 1, dark); D(-1, 7, 8, 2, '#40201b');
+    D(-2, 7, 1, 2, gleam); D(-1, 7, 1, 1, bright); D(7, 7, 1, 2, copper); D(2, 8, 4, 1, '#994322');
+    D(-2, 9, 10, 1, copper); D(-1, 9, 3, 1, gleam); D(0, 10, 6, 1, bright);
+    D(-1, 10, 1, 3, '#aa552d'); D(0, 11, 5, 2, '#b75f30'); D(1, 13, 3, 1, '#8d452a');
+    D(0, 11, 2, 1, bright); D(1, 12, 1, 1, copper); D(6, 10, 1, 2, '#8d452a');
+    D(1, 15, 2, 1, gleam); D(4, 15, 1, 2, '#8d452a');
+    // Two rivets hold the wooden handle in its socket.
+    B(1, 17, 3, 23, shaft); D(1, 21, 1, 19, '#d48b49'); D(3, 21, 1, 19, '#502919');
+    D(1, 17, 3, 4, dark); D(1, 17, 1, 4, copper); D(2, 17, 1, 1, gleam); D(2, 19, 1, 1, bright);
+    D(1, 26, 1, 3, '#b97139'); D(2, 29, 1, 3, '#65301c');
+    for (const y of [32, 35, 38]) {
+      D(1, y, 3, 2, '#64291d'); D(1, y, 2, 1, '#ae4724'); D(1, y, 1, 1, '#ed9860');
+    }
+    B(0, 40, 5, 4, dark); B(1, 44, 3, 2, dark);
+    D(0, 40, 4, 1, copper); D(0, 40, 2, 1, gleam); D(1, 41, 3, 3, shaft);
+    D(1, 41, 1, 2, '#d48b49'); D(2, 42, 1, 1, gleam); D(1, 44, 2, 1, copper);
   } else if (what === 'staff') {                 // the staff he walks the roads with
     B(1, 3, 4, 2, wood); B(4, 5, 2, 3, wood); B(1, 5, 2, 41, wood);
     D(1, 3, 3, 1, woodL); D(5, 5, 1, 3, woodD); D(2, 5, 1, 41, woodD); D(1, 20, 2, 3, '#4a2f1a'); D(1, 20, 1, 3, '#6b4526');
@@ -2839,10 +2856,31 @@ function folkDress(R, F, shw, team, teamD) {
       R(25, 50, 1, 2, goldD); R(23, 52, 2, 1, goldD);
     }
   } else if (kind === 'apron') {
-    if (F.under) { body(U, 39, tunicNeck); R(22, 44, 4, 1, U.d); folds(U, 44); }
-    for (let y = 45; y < 56; y++) { R(14, y, 20, 1, y === 45 ? C.l : C.m); R(28, y, 6, 1, C.d); R(14, y, 1, 1, C.d); if (y > 45) R(15, y, 2, 1, C.l); R(33, y, 1, 1, C.x); }      // the bib of it
-    for (let i = 0; i < 7; i++) { const y = 44 - i, d = Math.round(i * 0.6); R(15 + d, y, 2, 1, C.m); R(15 + d, y, 1, 1, C.l); R(31 - d, y, 2, 1, C.d); R(32 - d, y, 1, 1, C.x); }      // and its straps, up over his shoulders
-    R(15, 45, 1, 1, '#c8913c'); R(32, 45, 1, 1, '#8a6226'); R(20, 49, 1, 5, C.d); R(27, 48, 1, 6, C.x); R(17, 52, 3, 1, C.d);
+    const linen = F.wall === 'ladle', top = linen ? 43 : 45;
+    if (F.under) { body(U, 39, tunicNeck); folds(U, 44); }
+    for (let y = top; y < 56; y++) { R(14, y, 20, 1, y === top ? C.l : C.m); R(28, y, 6, 1, C.d); R(14, y, 1, 1, C.d); if (y > top) R(15, y, 2, 1, C.l); R(33, y, 1, 1, C.x); }      // the bib of it
+    for (let y = top - 1; y >= 38; y--) {
+      const d = Math.round((44 - y) * 0.6);
+      R(15 + d, y, 2, 1, C.m); R(15 + d, y, 1, 1, C.l); R(31 - d, y, 2, 1, C.d); R(32 - d, y, 1, 1, C.x);
+    }
+    if (linen) {
+      // The straps are buttoned to the bib. A red check runs between the buttons.
+      R(19, 44, 10, 2, '#e4af85');
+      for (let x = 19; x < 29; x += 2) R(x, x % 4 === 3 ? 44 : 45, 2, 1, F.edge);
+      for (const x of [16, 30]) {
+        R(x - 1, 42, 4, 4, C.x); R(x - 1, 42, 3, 3, C.m);
+        R(x, 43, 2, 2, '#9e542a'); R(x, 43, 2, 1, gold); R(x, 43, 1, 1, goldL);
+      }
+      R(15, 48, 13, 1, F.edge); R(28, 48, 5, 1, '#742d1d');
+      R(19, 50, 1, 4, C.d); R(20, 51, 1, 4, C.l); R(26, 51, 2, 1, C.d); R(27, 52, 1, 4, C.d);
+      R(30, 50, 1, 5, C.x); R(31, 50, 1, 3, C.m);
+      // Flour on the shoulder of his tunic.
+      R(11, 42, 3, 1, U.l); R(9, 43, 2, 1, U.l); R(9, 46, 1, 6, U.d); R(8, 45, 1, 5, U.l);
+      R(11, 43, 2, 1, C.m); R(10, 44, 1, 1, C.m); R(12, 46, 1, 1, C.m); R(10, 48, 1, 1, C.d);
+      R(35, 43, 2, 1, U.l); R(37, 44, 1, 4, U.d); R(38, 48, 1, 5, U.x);
+    } else {
+      R(15, 45, 1, 1, '#c8913c'); R(32, 45, 1, 1, '#8a6226'); R(20, 49, 1, 5, C.d); R(27, 48, 1, 6, C.x); R(17, 52, 3, 1, C.d);
+    }
   } else if (kind === 'towel') {
     for (let y = 38; y < 56; y++) {                            // over the back of his neck, with an end of it down either side of his chest
       const in0 = y < 39 ? 2 : y < 40 ? 1 : 0;
@@ -3376,8 +3414,21 @@ function folkHead(R, F, c, team) {
     for (let y = 4; y < 13; y++) { const w = y < 5 ? 2 : y < 6 ? 4 : y < 7 ? 6 : y < 8 ? 7 : y < 9 ? 8 : 9; R(24 - w, y, w * 2, 1, K.m); R(24 - w + 1, y, Math.min(3, w), 1, K.l); R(24 + w - Math.min(4, w), y, Math.min(4, w), 1, K.d); R(24 + w - 1, y, 1, 1, K.x); }
     R(14, 13, 20, 1, K.d); R(14, 13, 7, 1, K.m); R(28, 13, 6, 1, K.x); R(15, 14, 18, 1, 'rgba(0,0,0,.2)');
   } else if (what === 'cloth') {                 // a cloth tied over his hair, the knot of it at one side
-    for (let y = 8; y < 14; y++) { const w = y < 9 ? 4 : y < 10 ? 6 : y < 11 ? 8 : y < 12 ? 9 : 10; R(24 - w, y, w * 2, 1, K.m); R(24 - w + 1, y, 3, 1, K.l); R(24 + w - 4, y, 4, 1, K.d); R(24 + w - 1, y, 1, 1, K.x); }
-    R(14, 14, 20, 1, K.d); R(14, 14, 8, 1, K.m); R(34, 12, 2, 3, K.d); R(35, 15, 2, 3, K.x); R(34, 15, 1, 2, K.d); R(15, 15, 18, 1, 'rgba(0,0,0,.16)');
+    const band = '#f8efd3', fold = '#b8936c', widths = [4, 7, 9, 9, 10, 10];
+    for (let y = 6; y < 12; y++) {
+      const w = widths[y - 6];
+      R(24 - w, y, w * 2, 1, K.m); R(25 - w, y, 3, 1, K.l);
+      R(24 + w - 4, y, 4, 1, K.d); R(24 + w - 1, y, 1, 1, K.x);
+    }
+    // The folds pull round to the knot above his ear.
+    R(20, 6, 6, 1, band); R(18, 8, 5, 1, band); R(17, 9, 3, 1, band);
+    R(24, 7, 3, 1, fold); R(27, 8, 2, 1, fold); R(29, 9, 2, 1, fold);
+    R(19, 10, 5, 1, K.l); R(24, 9, 4, 1, K.l); R(28, 10, 4, 1, K.x);
+    R(14, 12, 20, 3, fold); R(14, 12, 15, 2, band); R(15, 11, 8, 1, K.l);
+    R(23, 11, 9, 1, K.m); R(29, 12, 4, 2, K.d); R(15, 15, 18, 1, 'rgba(0,0,0,.16)');
+    R(32, 11, 4, 4, K.x); R(33, 10, 2, 1, K.m); R(32, 11, 3, 2, band); R(33, 12, 2, 2, fold);
+    R(34, 14, 2, 2, fold); R(34, 16, 3, 3, K.x); R(35, 15, 2, 3, K.m); R(36, 17, 2, 3, K.d); R(36, 17, 1, 2, band);
+    R(33, 12, 2, 1, F.edge); R(36, 19, 2, 1, fold);
   }
   // ---- and what is put in it, or hung from it ----
   if (F.pins) {
