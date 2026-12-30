@@ -3420,6 +3420,36 @@ test('portrait of Vibia Vespa: her wasp on both banner and shawl, her raised bro
   }
 }));
 
+test('portrait of Titus Ferox: the three claws of his house, the pelt and tooth, and a snarl clear of his beard', () => wholeGame()(function () {
+  newGame();
+  const H = houseOf('ferox'), d = houseDef(H.id), ctx = document.createElement('canvas').getContext('2d');
+  const paint = (grudge, win) => {
+    H.grudge = grudge;
+    const [g, col, dark] = folkSaid('house:ferox'), dots = [];
+    ctx.fillRect = function (x, y, w, h) {
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++)
+        if (!win || i >= win.x && i < win.x + win.w && j >= win.y && j < win.y + win.h) dots[j * 48 + i] = this.fillStyle;
+    };
+    drawBust(ctx, g, col, dark, win);
+    return dots;
+  };
+  const full = paint(0), at = (x, y) => full[y * 48 + x];
+  for (let i = 0; i < 3; i++) {
+    const x = 1 + 2 * i, y = 11 - i;
+    assert(at(x, y) === '#fff4d3' && at(x + 1, y) !== at(x, y) && at(x + 3, y + 7) === '#dbc794', 'a claw is missing its hook or runs into the next');
+  }
+  const cloak = full.slice(44 * 48);
+  assert(cloak.includes(d.col) && cloak.includes(d.colD) && at(23, 46) === '#e6dcc4' && at(22, 43) === FOLK.ferox.pin, 'the green cloak lost its folds or the tooth at his throat');
+  assert(new Set(full.slice(43 * 48 + 2, 43 * 48 + 15)).size >= 4, 'the locks of the pelt have gone flat');
+  for (const [w, h] of [[48, 56], [34, 40], [24, 28], [18, 21]]) {
+    const win = faceWindow(w, h), calm = paint(39, win), angry = paint(40, win), again = paint(0, win);
+    assert(calm.join() === again.join(), 'the snarl outlasts a feud');
+    const changed = y => angry.slice(y * 48 + 17, y * 48 + 31).filter((c, i) => c !== calm[y * 48 + 17 + i]).length;
+    assert(!changed(24), 'his eyes moved when the scowl came on');
+    assert(changed(22) >= 4 && changed(32) >= 6 && angry[31 * 48 + 23] === '#fff0ce', 'the brow or the bared teeth are lost at ' + w + ' by ' + h);
+  }
+}));
+
 test('the interface: those who are no fighters are seen by their faces: the card of a rival house has its lanista in the colours of his house, who scowls once the feud is open, and a patron\'s card whoever speaks for that power, pleased once they trust you; a post of the household has its holder or its bare wall, and whoever asks for a post the face he keeps when he is taken on and raised; a page paints each where it says he is, and nobody where it names nobody; and an event in which a lanista or one of the three powers speaks has him first among its people, with how he stands towards you', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
   slot = 1; newGame(); G.tut.on = false; G.denarii = 50000; G.fac.barracks = 3; genMarket();
