@@ -3390,6 +3390,36 @@ test('portrait of Decimus Corvinus: his colours, the raven and the scowl that co
   }
 }));
 
+test('portrait of Vibia Vespa: her wasp on both banner and shawl, her raised brow and smile giving way to a scowl', () => wholeGame()(function () {
+  newGame();
+  const H = houseOf('vespa'), d = houseDef(H.id), ctx = document.createElement('canvas').getContext('2d');
+  const picture = (grudge, win) => {
+    H.grudge = grudge;
+    const [g, col, dark] = folkSaid('house:vespa'), dots = [];
+    ctx.fillRect = function (x, y, w, h) {
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots[j * 48 + i] = this.fillStyle;
+    };
+    drawBust(ctx, g, col, dark, win);
+    return (x, y) => dots[y * 48 + x];
+  };
+  const full = picture(0), wing = full(2, 11);
+  assert([9, 12, 17].every(y => full(1, y) === full(4, y) && full(1, y) === '#17120f') && full(1, 9) !== full(1, 11) && full(2, 8) === d.col, 'the black bands are missing from the yellow banner');
+  assert(wing === full(6, 11) && wing !== full(4, 11) && full(4, 14) !== full(4, 13), 'the wasp lost its wings or its stripe');
+  for (const [x, y] of [[1, 2], [5, 2], [3, 4], [4, 5], [3, 7]]) assert(full(1 + x, 9 + y) === full(28 + x, 39 + y), 'the clasp does not bear the wasp of the banner');
+  assert(full(18, 30) !== full(19, 30) && full(13, 32) === '#fff4ce' && full(13, 32) === full(34, 32), 'the mole or one of the drops is missing');
+  for (const [w, h] of [[48, 56], [34, 40], [24, 28], [18, 21]]) {
+    const win = faceWindow(w, h), proud = picture(39, win), stern = picture(40, win), again = picture(0, win);
+    let brow = 0, mouth = 0;
+    for (let y = win.y; y < win.y + h; y++) for (let x = win.x; x < win.x + w; x++) {
+      assert(proud(x, y) === again(x, y), 'her scowl outlasts the feud');
+      if (proud(x, y) === stern(x, y)) continue;
+      if (y >= 18 && y <= 25) brow++;
+      if (y >= 31 && y <= 33) mouth++;
+    }
+    assert(brow >= 12 && mouth >= 5 && stern(18, 30) === full(18, 30), 'her expression or her mark is lost at ' + w + ' by ' + h);
+  }
+}));
+
 test('the interface: those who are no fighters are seen by their faces: the card of a rival house has its lanista in the colours of his house, who scowls once the feud is open, and a patron\'s card whoever speaks for that power, pleased once they trust you; a post of the household has its holder or its bare wall, and whoever asks for a post the face he keeps when he is taken on and raised; a page paints each where it says he is, and nobody where it names nobody; and an event in which a lanista or one of the three powers speaks has him first among its people, with how he stands towards you', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
   slot = 1; newGame(); G.tut.on = false; G.denarii = 50000; G.fac.barracks = 3; genMarket();
