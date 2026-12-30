@@ -3572,6 +3572,49 @@ test('portrait of the Grain Guild: the tied sheaf, embroidered wheat and gold ch
   }
 }));
 
+test('portrait of the Temple of Nemesis: the wheel and veil, the wings on the stola and a smile at sixty favour', () => wholeGame()(function () {
+  newGame();
+  const ctx = document.createElement('canvas').getContext('2d');
+  const paint = (favour, win) => {
+    G.patrons.temple = favour;
+    const [g] = folkSaid('patron:temple'), dots = [];
+    ctx.fillRect = function (x, y, w, h) {
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++)
+        if (!win || i >= win.x && i < win.x + win.w && j >= win.y && j < win.y + win.h) dots[j * 48 + i] = this.fillStyle;
+    };
+    drawBust(ctx, g, null, null, win);
+    return (x, y) => dots[y * 48 + x];
+  };
+  const wall = dark => {
+    const dots = new Set();
+    folkWall((x, y, w, h) => {
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) {
+        const p = j * 48 + i;
+        if (dark) assert(!dots.has(p), 'the shadow of the wheel falls twice on one dot');
+        dots.add(p);
+      }
+    }, FOLK.temple, 3, dark);
+    return dots;
+  };
+  const wheel = wall(false), shadow = wall(true);
+  assert(wheel.size === shadow.size && [...wheel].every(p => shadow.has(p)), 'the shadow no longer follows the wheel and its ribbons');
+  const at = paint(0);
+  assert(at(6, 7) === '#fff0b0' && at(6, 2) === '#fff0b0' && at(6, 12) === '#b6832c', 'the axle or rim is gone');
+  for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) {
+    if (dx || dy) assert(at(6 + dx * 2, 7 + dy * 2) === '#b6832c', 'a spoke has come out of the wheel');
+  }
+  assert(at(3, 30) === '#a3261b' && at(1, 30) === '#efe6d2' && at(19, 11) === '#ba3629' && at(21, 11) === '#fff6df', 'the red and white wool on her staff or in her hair is gone');
+  assert(at(12, 41) === '#fffdf0' && at(35, 41) === FOLK.temple.pin && at(13, 48) === '#bc9258', 'the folds of the veil hide its pins or its gold edge');
+  assert(at(17, 47) === FOLK.temple.pin && at(30, 47) === '#8d9ab4' && at(23, 49) === '#fff0b0', 'the winged wheel is gone from her stola');
+  for (const [w, h] of [[48, 56], [34, 40], [24, 28], [18, 21]]) {
+    const win = faceWindow(w, h), friendly = paint(59, win), trusted = paint(60, win), again = paint(50, win);
+    for (const x of [18, 19, 28, 29]) assert(friendly(x, 24) && friendly(x, 24) === trusted(x, 24), 'the smile moved her eyes');
+    for (const [x, y] of [[19, 19], [28, 19], [16, 27], [31, 27], [20, 31], [27, 31], [23, 31]]) {
+      assert(friendly(x, y) !== trusted(x, y) && friendly(x, y) === again(x, y), 'her brows, cheeks or smile failed to change with favour at ' + w + ' by ' + h);
+    }
+  }
+}));
+
 test('the interface: those who are no fighters are seen by their faces: the card of a rival house has its lanista in the colours of his house, who scowls once the feud is open, and a patron\'s card whoever speaks for that power, pleased once they trust you; a post of the household has its holder or its bare wall, and whoever asks for a post the face he keeps when he is taken on and raised; a page paints each where it says he is, and nobody where it names nobody; and an event in which a lanista or one of the three powers speaks has him first among its people, with how he stands towards you', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
   slot = 1; newGame(); G.tut.on = false; G.denarii = 50000; G.fac.barracks = 3; genMarket();
