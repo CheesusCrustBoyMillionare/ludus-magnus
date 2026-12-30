@@ -3450,6 +3450,35 @@ test('portrait of Titus Ferox: the three claws of his house, the pelt and tooth,
   }
 }));
 
+test('portrait of Charun: the skull of Dis, a violet hood, eyes pale through the ash and a scowl in a feud', () => wholeGame()(function () {
+  newGame();
+  const H = houseOf('dis'), d = houseDef(H.id), ctx = document.createElement('canvas').getContext('2d');
+  const paint = (grudge, win) => {
+    H.grudge = grudge;
+    const [g, col, dark] = folkSaid('house:dis'), dots = [];
+    ctx.fillRect = function (x, y, w, h) {
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++)
+        if (!win || i >= win.x && i < win.x + win.w && j >= win.y && j < win.y + win.h) dots[j * 48 + i] = this.fillStyle;
+    };
+    drawBust(ctx, g, col, dark, win);
+    return (x, y) => dots[y * 48 + x];
+  };
+  const at = paint(0);
+  for (const [x, y] of [[1, 9], [20, 46]]) {
+    const socket = at(x + 1, y + 3);
+    assert(socket === '#25172a' && at(x + 5, y + 3) === socket && at(x + 3, y + 3) === '#e6dcc4' && at(x + 3, y + 5) === socket, 'the banner or the clasp has lost its skull');
+  }
+  assert(at(13, 23) === d.col && at(14, 48) === d.col && at(33, 48) === d.colD, 'the hood and robe have lost the violet of Dis');
+  for (const [w, h] of [[48, 56], [34, 40], [24, 28], [18, 21]]) {
+    const win = faceWindow(w, h), calm = paint(39, win), angry = paint(40, win), again = paint(0, win);
+    for (const x of [17, 30]) assert(calm(x, 27) === '#514451' && angry(x, 27) === calm(x, 27), 'the ash no longer runs down the cheek');
+    for (const x of [18, 28]) assert(calm(x, 24) !== calm(x, 25) && angry(x, 24) === calm(x, 24), 'the ash has covered his eyes');
+    for (const [x, y] of [[21, 22], [26, 22], [19, 33], [28, 33]]) {
+      assert(calm(x, y) !== angry(x, y) && again(x, y) === calm(x, y), 'the brow or mouth fails to change with a feud at ' + w + ' by ' + h);
+    }
+  }
+}));
+
 test('the interface: those who are no fighters are seen by their faces: the card of a rival house has its lanista in the colours of his house, who scowls once the feud is open, and a patron\'s card whoever speaks for that power, pleased once they trust you; a post of the household has its holder or its bare wall, and whoever asks for a post the face he keeps when he is taken on and raised; a page paints each where it says he is, and nobody where it names nobody; and an event in which a lanista or one of the three powers speaks has him first among its people, with how he stands towards you', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
   slot = 1; newGame(); G.tut.on = false; G.denarii = 50000; G.fac.barracks = 3; genMarket();
