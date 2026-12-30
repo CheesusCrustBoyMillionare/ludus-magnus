@@ -2735,6 +2735,71 @@ test('portrait expressions: all six read in a small window on all 97 faces, bare
   return least + ' dots apart at the least';
 }));
 
+// Look at what is left on the skin when the last strap has been painted.
+test('portrait scars: six places for each wound, and only the skin under a piece of kit is hidden', () => wholeGame()(function () {
+  newGame();
+  const g = makeGladiator(32, { cls: 'dimachaerus' }), ctx = document.createElement('canvas').getContext('2d');
+  Object.assign(g, { face: 18, rank: 0, morale: 55, fatigue: 0, injury: 0, wish: null, traits: [], gear: emptyGear(), scars: [] });
+  const dots = new Array(48 * 56);
+  ctx.fillRect = function (x, y, w, h) {
+    for (let j = y; j < y + h; j++) dots.fill(this.fillStyle, j * 48 + x, j * 48 + x + w);
+  };
+  const paint = (scars, man = g) => {
+    dots.fill(null);
+    drawBust(ctx, { ...man, scars }, TEAM_COL[0], null, null, { alone: true });
+    return dots.slice();
+  };
+  const places = k => Array.from({ length: 6 }, (_, p) => ({ k, p }));
+  const wounds = SCAR_KINDS.flatMap(places);
+  for (const str of [6, 10, 16]) {
+    g.stats.str = str;
+    const seen = new Set([paint([]).join()]);
+    for (const s of wounds) {
+      const one = paint([s]).join();
+      assert(!seen.has(one), 'lost ' + s.k + ' at ' + s.p + ' on build ' + str);
+      seen.add(one);
+      assert(paint([s, s]).join() !== one, 'a second ' + s.k + ' on the same spot left no trace at ' + s.p);
+    }
+  }
+  const arms = places('arm'), claws = places('claw'), marks = [claws[0], claws[5], arms[1], { k: 'deep', p: 0 }], bare = paint(marks);
+  g.gear.chest = makeItem('chest', 4);
+  assert(gearLook(g).armor && paint([]).join() === paint(claws.slice(0, 4)).join(), 'the cuirass moved claw marks onto his face');
+  assert(paint(arms).join() !== paint([]).join(), 'the cuirass hid his bare arms');
+  assert(paint(marks).slice(0, 36 * 48).join() === bare.slice(0, 36 * 48).join(), 'his face changed with his cuirass');
+  g.gear.arms = makeItem('arms', 4);
+  assert(paint(arms.filter(s => !(s.p % 2))).join() === paint([]).join(), 'the wounds showed through the sleeve');
+  assert(paint(arms).join() !== paint([]).join(), 'the sleeve hid the other arm');
+  g.gear = emptyGear();
+  assert(paint(marks).join() === bare.join(), 'he took a scar off with the kit');
+
+  const hurt = { ...g, injury: 2 }, pair = [arms[0], arms[1]];
+  const body = (list, man) => paint(list, man).slice(45 * 48).join();
+  assert(body(pair, hurt) !== body(pair.slice().reverse(), hurt), 'the latest wound did not redden');
+  assert(body(pair, g) === body(pair.slice().reverse(), g), 'one arm stayed red after healing');
+  const record = [claws[0], arms[3], { k: 'deep', p: 1 }, { k: 'cut', p: 3 }];
+  g.scars = record; G.roster.push(g);
+  const marked = paint(record).join();
+  assert(save(), 'could not save the wounded man'); G = null; assert(load(), 'could not read the wounded man');
+  const back = G.roster.find(m => m.id === g.id), visitor = readHouseCode(houseCode([back])).house.men[0];
+  for (const m of [back, visitor]) {
+    assert(JSON.stringify(m.scars) === JSON.stringify(record), 'a wound changed on the journey');
+    assert(paint(m.scars, m).join() === marked, 'his scars looked different on the journey');
+  }
+}));
+
+test('portrait scars: a generated history grows with the record and leaves a written one alone', () => pageGame({ quick, helpers: HELPERS, assert, more: ['intro', 'art'] })(function () {
+  const kinds = new Set(), places = new Set();
+  for (let face = 0; face < 97; face++) {
+    const g = { face, id: 3, losses: 2 }, first = scarsOf(g);
+    assert(first.length === 1 && ['cut', 'deep'].includes(first[0].k), 'his first mark is on his face');
+    const more = scarsOf({ ...g, id: 44, rank: 4 });
+    assert(more.length === 3 && JSON.stringify(more[0]) === JSON.stringify(first[0]), 'a new number or another bout changed his old scar');
+    more.forEach(s => { kinds.add(s.k); places.add(s.p); });
+    assert(!g.scars && !scarsOf({ ...g, scars: [] }).length, 'a man with an unmarked face acquired a wound');
+  }
+  assert(kinds.size === 4 && places.size === 6, 'the men at market all have the same marks');
+}));
+
 // A face is fitted to the place it has on the page before it is painted (dotFit, drawPortrait in art.js): the
 // canvas is given a whole number of its own pixels to the dot for the screen it is on, and a place too small for the
 // whole bust shows his head at a whole number of the page's pixels to the dot, where the bust was once squeezed in
