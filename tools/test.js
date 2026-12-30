@@ -3766,6 +3766,76 @@ test('a man\'s row says his state in a word, which says the rest when it is poin
 // A place of the province is left by the foot of its picture: asked for (the button, Esc, or the strip along the bottom
 // of the picture), he walks straight down from wherever he stands until he is off it, and only then is the school on
 // the road again; and a place of the town is left the same way, whichever side its door is on.
+test('visitors at landmarks: a full file closes up on clear ground at every stop', () => drawingGame()(function () {
+  newGame(); wildMap(); landSites = () => [];
+  G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  while (G.roster.length < 9) G.roster.push(welcome(makeGladiator(40)));
+  G.roster[2].away = {}; G.roster[4].injury = 2;
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  const men = G.roster.filter(g => !g.away).slice(0, 8);
+  let places = 0;
+  for (const [name, L] of Object.entries(LAND_SCENES)) {
+    const W = L.walk, sc = prov.scene = { name, t0: tally.now, told: null, look: '', hover: null };
+    const paint = () => drawPlace(cv, tally.now / 1000, L.key);
+    paint();
+    for (let i = 0; i < 220; i++) {
+      landStep(.05); tally.now += 50;
+      if (i === 33 || i === 90) paint();
+      const p = sc.party;
+      if (p.goal?.entry && p.me.x > 0) assert(p.road - p.gap < p.me.x - 20, name + ' the mule passed the master');
+    }
+    const p = sc.party, B = landBlocks(W), xs = [p.me.x];
+    assert(!p.goal && p.road === W.start[0] && p.stand?.length === 8 && !p.men[G.roster[2].id], name + ' has the eight men who came');
+    for (const g of men) {
+      const { x, y, moving } = p.men[g.id];
+      assert(!moving && x >= 10 && x <= 579 && !landIn(W, B, x, y) && !landHid(B, x, y), name + ' hidden or still walking at ' + [x, y]);
+      assert(Math.abs(x - (p.road - p.gap)) >= 23, name + ' a companion is on the mule');
+      assert(xs.every(a => Math.abs(a - x) >= 14), name + ' two heads together at ' + x);
+      xs.push(x);
+    }
+    const before = JSON.stringify(p.men);
+    paint(); landStep(.05);
+    assert(JSON.stringify(p.men) === before, name + ' the file will not stand still');
+    places++;
+  }
+  assert(!tally.bad.length && places === LANDMARKS.length);
+  return places + ' places, ' + places * men.length + ' companions';
+}));
+
+test('visitors at landmarks: the staff, packs, destination and message, then rest under the oak', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad(); G.tally.wins = 1; wildEnter();
+  const name = OAK.name, at = landmarkAt(name);
+  Object.assign(G.field, { x: at.x, y: at.y, spot: name });
+  landEnter(name, true);
+  const step = n => { while (n--) { landStep(.05); tally.now += 50; } };
+  step(100);
+  const sc = prov.scene, p = sc.party, men = G.roster.filter(g => !g.away), before = JSON.stringify(G.roster);
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  const paint = () => drawPlace(cv, tally.now / 1000, 'land_oak');
+  const person = yardPerson, animal = yardAnimal, feet = landFooting;
+  let master, load, to, file = [];
+  yardPerson = (c, x, y, d, o) => {
+    if (o.item === 'lanista') master = o;
+    if (o.tunic === '#8a3a2e' && o.on && !o.cut && !o.lightOnly) file.push(o.seed);
+    person(c, x, y, d, o);
+  };
+  yardAnimal = (c, k, x, y, d, o) => { if (k === 'mule') load = o; animal(c, k, x, y, d, o); };
+  landFooting = (E, goal, me) => { to = goal.spot; feet(E, goal, me); };
+  paint();
+  assert(master.on && master.hand && master.laurel && master.stripe && load.load === 'pack' && load.on, 'the master and the baggage');
+  assert(file.sort().join() === men.slice(0, 8).map(faceSeed).sort().join(), 'the men carry their own kit');
+  landSpot('cutters'); step(6); paint();
+  assert(p.then && to === 'cutters' && master.moving && !p.stand, 'the destination follows the order');
+  step(100); to = null; paint();
+  assert(!to && !p.goal && sc.look.id === 'cutters' && p.me.x < p.watch[0], 'the party stops beside the woodcutters');
+  assert(Object.values(p.men).every(m => !m.moving && m.x < p.watch[0]), 'the last man need not cross the woodcutters to find a place');
+  assert(JSON.stringify(G.roster) === before, 'walking and looking leave the roster alone');
+  const M = wildMap(); M.used = M.used || {}; M.used[name] = G.day; men[0].injury = 2;
+  step(160); paint();
+  assert(!p.stand && p.men[men[0].id].pose === 'sit' && p.men[men[1].id].pose === 'lie', 'the wounded man sits and his neighbour lies down');
+  assert(!tally.bad.length);
+}));
+
 test('a place is left by the foot of its picture: he walks down out of it, and not off to one side', () => drawingGame()(function () {
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
   let n = 0;
