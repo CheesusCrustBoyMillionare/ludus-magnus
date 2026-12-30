@@ -1099,7 +1099,10 @@ function sceneOutPlace() {
     // (What is measured is in the pixels of the window, and where the button is put is in those of the interface, which
     // is enlarged as a whole in a window bigger than it was drawn for: fitScreen. So the one is divided by the other.)
     const z = free ? 1 : ui.z || 1, ox = free ? -window.scrollX : q.left, oy = free ? -window.scrollY : q.top, ix = free ? 0 : p.clientLeft - p.scrollLeft, iy = free ? 0 : p.clientTop - p.scrollTop, gap = r.width / z < 500 ? 3 : 7;
-    b.style.left = Math.round((r.right - ox) / z - ix - b.offsetWidth - gap) + 'px'; b.style.top = Math.round((r.bottom - oy) / z - iy - b.offsetHeight - gap) + 'px'; b.style.visibility = '';
+    b.style.left = Math.round((r.right - ox) / z - ix - b.offsetWidth - gap) + 'px';
+    // An errand usually stands at the bottom right. Keep the way out above it for the whole visit.
+    const above = id === 'landOut' && typeof landOn === 'function' && landOn() && (landOn().encounter || (!roomOn() && landSpots().some(s => s.id === 'errand')));
+    b.style.top = Math.round(above ? (r.top - oy) / z - iy + gap : (r.bottom - oy) / z - iy - b.offsetHeight - gap) + 'px'; b.style.visibility = '';
   }
 }
 // Called by the village when the lanista steps onto a doorstep.
@@ -5563,7 +5566,7 @@ const ACTIONS = {
     const title = E.title;
     G.pendingEvent = null; nextEvent(); save();
     if (inLand) {
-      landTold(title, res, eventDiff(before), answer, before.den);
+      landTold(title, res, eventDiff(before), answer, before.den, pe, +v);
       render();
       // A room prepares its next opening immediately. At a landmark, Continue brings up the next question.
       if (G.pendingEvent && (room || !landOn())) showEvent();

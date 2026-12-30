@@ -95,8 +95,9 @@ function landLeave() {
   return true;
 }
 // What an answer came to (evopt, in main.js): read beside the picture, and sent away with Continue.
-function landTold(title, html, diff, answer, den) {
+function landTold(title, html, diff, answer, den, pe, choice) {
   const sc = landOn(); if (!sc) return;
+  if (sc.encounter && pe?.c?.o === sc.encounter.id && /^wAfter_/.test(pe.id)) sc.encounter.choice = choice;
   sc.told = { title, html, diff: diff || '', answer, den };
   sc.look = ''; sc.hover = null;
 }
@@ -890,6 +891,7 @@ function landParty(E, o) {
     beast.push([y, () => E.animal('mule', x, y, -from, { load: 'pack', on: landRoadLoad, moving: walking, walk: T * 5, graze: !!o.graze && !walking && landGrazes(T, 1) })]);
   }
   if (P) {
+    if (o.mule) landQuestAfter(E, draw, sc);
     const me = P.me;
     if (P.goal && !P.leaving && (!P.then || P.goal.spot) && me.moving && me.x > 8) draw.push([0, () => landFooting(E, P.goal, me)]);
     men.forEach(g => {
@@ -1032,7 +1034,8 @@ function landMarks(E, spots) {
       }
     }
     for (const s of spots) if (s.mark) {
-      const [x, top] = s.mark, y = top + nb, lit = sc.hover === s.id || chosen === s.id;
+      const [x, top] = s.mark, seen = s.id === 'errand' && sc.encounter;
+      const y = (seen ? Math.min(top, seen.top) : top) + nb, lit = sc.hover === s.id || chosen === s.id;
       const rim = lit ? '#fff2b6' : '#f6be55', enamel = lit ? '#a43d22' : '#713220';
       for (let j = -8; j <= 8; j++) {
         const w = Math.min(6, 8 - Math.abs(j));
@@ -17927,55 +17930,239 @@ function landQuestHere(site) {
   else if (q.tpl === 'strayed') what = type === 'fight' ? 'boyband' : 'girl';
   return what ? { q, T, type, what, tier: q.tier || 1, kind: typeof greatKind === 'function' ? greatKind(q.tier || 1) : 'boar' } : null;
 }
+// The patch of ground stays with this visit. The errand and its mark go away as soon as it is answered.
+function landQuestGround(box) {
+  const [x0, , x1, y1] = box, wide = x1 - x0, base = y1 > 170 ? Math.min(184, y1 - 6) : y1 - 2, cx = Math.round((x0 + x1) / 2);
+  return { x0, x1, wide, base, cx, d: cx > 295 ? -1 : 1, two: y1 > 170 && wide >= 50 };
+}
+function landQuestLoot(R, fx, fy) {
+  for (const sx of [fx - 15, fx + 10]) {
+    R(sx, fy - 6, 9, 7, '#825433'); R(sx + 1, fy - 7, 7, 7, '#bc8956'); R(sx + 1, fy - 6, 3, 5, '#ddb777');
+    R(sx + 2, fy - 10, 5, 2, '#d5ac76'); R(sx + 3, fy - 8, 3, 2, '#65452b'); R(sx + 3, fy - 8, 3, 1, '#98271c');
+  }
+}
+function landQuestChest(R, x, y, open) {
+  const lid = open ? y - 16 : y - 10;
+  R(x - 9, lid + 1, 18, y - lid, '#34231c'); R(x - 8, lid, 16, 1, '#463024');
+  R(x - 8, lid + 1, 16, y - lid - 1, '#975937'); R(x - 8, lid + 1, 16, 1, '#d39957');
+  R(x - 8, y - 7, 16, 2, '#522f22'); R(x - 8, y - 2, 16, 2, '#76432a');
+  for (const u of [-7, 5]) {
+    R(x + u, lid + 1, 2, y - lid - 1, '#49464a'); R(x + u, lid + 1, 1, y - lid - 2, '#999282');
+    for (const v of [lid + 2, y - 3]) R(x + u, v, 1, 1, '#ffe5a1');
+  }
+  if (open) { R(x - 7, lid + 3, 14, 6, '#48291d'); R(x - 7, y - 8, 14, 1, '#c48d52'); }
+  R(x - 2, y - 7, 4, 4, '#db9f38'); R(x - 1, y - 6, 2, 2, '#6d4323'); R(x - 2, y - 7, 4, 1, '#ffdf87');
+}
+// Their fence is lashed together. The two middle stakes lie where the prisoners came out.
+function landQuestPen(R, x, y, open) {
+  for (let i = 0; i < 6; i++) {
+    const u = x + i * 6, top = y - 28 + i % 3;
+    if (open && (i === 2 || i === 3)) { R(u - 9, y + i, 21, 2, '#503021'); R(u - 9, y + i, 21, 1, '#ad7541'); continue; }
+    R(u, top, 3, y - top, '#513121'); R(u, top, 1, y - top, '#b78450'); R(u, top, 3, 1, '#dcc18a');
+    for (const v of [y - 22, y - 9]) {
+      const w = (open && i === 1) || i === 5 ? 5 : 7;
+      R(u - 1, v, w, 3, '#623b29'); R(u - 1, v, w, 1, '#a26b39'); R(u, v - 1, 1, 5, '#d5ae72');
+    }
+  }
+}
+function landQuestGuide(E, x, y, d, girl, told) {
+  const point = told ? [12, -30 + Math.round(Math.sin(E.T * 3))] : undefined;
+  if (girl) landLady(E, x - d * 8, y, d, { tunic: '#b8a070', hair: '#2a1c14', item: 'jar', far: point, apron: '#dad0a8' });
+  else landLady(E, x, y, d, { tunic: '#6a5a6a', hair: '#d8d4cc', skin: '#c9a080', shawl: '#4a4a5a', hand: [3, -22], far: point,
+    on: (P, A) => { P(5, -27, 1, 27, '#6b4f2c'); A(5, -27, 1, 1, '#d4ac70'); } });
+}
+function landQuestAltar(E, x, y, lit) {
+  const { R, T } = E;
+  R(x - 9, y - 10, 18, 10, '#aaa28e'); R(x + 4, y - 10, 5, 10, '#857b6b'); R(x - 10, y - 2, 20, 2, '#ccc3aa');
+  R(x - 11, y - 12, 22, 4, '#cfc9b6'); R(x - 11, y - 12, 22, 1, '#e8e2d2'); R(x - 4, y - 15, 8, 3, '#9c4e2c'); R(x - 5, y - 15, 10, 1, '#edb964');
+  if (lit) {
+    E.flame(x, y - 15, 6); E.fire(x, y - 18, 17);
+    for (let i = -8; i <= 8; i++) R(x + i, y - 10 + Math.round(3 * Math.cos(i / 4)), 1, 2, i % 3 ? '#697636' : '#eeb347');
+  } else for (let i = 0; i < 2; i++) {
+    const u = (T * 0.3 + i * 0.5) % 1;
+    R(x - 1 + Math.sin(u * 5 + i) * 2, y - 18 - u * 14, 2, 3, 'rgba(216,212,204,' + 0.35 * (1 - u) + ')');
+  }
+}
+const LAND_FREED = ['#c9c2b2', '#b8a888', '#d8cdb6'];
+// Only a clue followed or work actually done changes the picture. The things left behind and
+// the people going free are of the visit, like the school itself, and never shut the road.
+function landQuestAfter(E, draw, sc) {
+  const seen = sc.encounter;
+  if (!seen || seen.key !== E.key) return;
+  const { id, what, choice, cx: x, base: y, d, wide, two } = seen, { R, T } = E;
+  const clue = what === 'girl' || what === 'witness';
+  if (clue ? errandById(id)?.step !== 1 : choice === undefined && !(G.owed || []).some(q => q.id === id)) return;
+  if (seen.at === undefined) seen.at = T;
+  const age = Math.max(0, T - seen.at), put = (foot, fn) => draw.push([foot, fn]);
+  const asking = G.pendingEvent?.c?.o === id && /^wAfter_/.test(G.pendingEvent.id);
+  const coins = (u, v, gold) => {
+    for (let i = 0; i < 4; i++) {
+      R(u + d * i * 3, v + i % 2, 3, 2, gold ? '#ad7428' : '#77747b');
+      R(u + d * i * 3, v + i % 2, 3, 1, gold ? '#ffe997' : '#efeee3');
+    }
+  };
+  if (clue) return put(y, () => landQuestGuide(E, x, y, d, what === 'girl', true));
+  if (what === 'slavers' || what === 'slavemart' || what === 'boyband') {
+    const boy = what === 'boyband', py = y - (two ? 19 : 20);
+    if (what === 'slavers' && choice === 2) put(y, () => { landQuestChest(R, x - d * 15, y, true); coins(x - d * 11, y, false); });
+    if (what === 'slavemart') put(py - 1, () => landQuestPen(R, x - 16, py, true));
+    for (let i = 0; i < (boy ? 1 : 3); i++) {
+      const u = clamp((age - i * 0.23) / 1.8, 0, 1), moving = u > 0 && u < 1, walk = u * 11;
+      const fx = x + d * Math.round((boy ? -wide / 2 + 10 : 9 - i * 9) + u * (boy ? wide * 0.68 : 19 - 4 * i));
+      const fy = boy ? y : Math.round(py + u * (y - py - 3 - i * 4));
+      put(fy, () => {
+        if (boy) landSoldier(E, fx, fy, d, { skin: TOWN_SKINS[3], moving, walk, hand: moving ? undefined : [3, -24] });
+        else E.P(fx, fy, d, { staff: 1, tunic: LAND_FREED[i], skin: TOWN_SKINS[i], hair: i % 2 ? '#2a1c14' : '#6a4a2a', moving, walk, hand: !moving && i === 0 ? [6, -37] : undefined });
+      });
+    }
+    put(y + 1, () => {
+      if (boy) { R(x - 21, y, 42, 2, '#764124'); R(x - 21, y, 42, 1, '#c59355'); R(x - 23, y - 1, 6, 3, '#95989a'); R(x - 24, y, 6, 1, '#e7edf0'); }
+      else for (let i = -14; i <= 14; i++) if (Math.abs(i) > 2) R(x + i, y + Math.round(1.5 * Math.sin(i / 3)), 1, 2, '#cf9c5c');
+    });
+    return;
+  }
+  if (what === 'champion' && (choice === 0 || choice === 2)) return;      // he took his kit with him
+  if (what === 'wolves' && (asking || choice === 2)) {
+    for (const i of [-1, 1]) put(y + i * 3, () => E.animal('wolf', x + i * 12, y + i * 3, -i, { seed: i + 3, low: Math.round(5 + Math.sin(T * 2 + i) * 2) }));
+  }
+  put(y, () => {
+    switch (what) {
+      case 'bandits': case 'siege':
+        landBlob(R, x, y - 2, 11, 3, '#4c3c34');
+        for (let i = -8; i < 9; i += 3) R(x + i, y - 4 + Math.abs(i % 3), 3, 2, i % 2 ? '#81766a' : '#b64f29');
+        R(x - 19, y, 15, 2, '#77281f'); R(x - 17, y - 1, 9, 2, '#bd4934');
+        if (what === 'bandits' && asking) landQuestLoot(R, x, y - 3);
+        if (what === 'bandits' && choice === 2) coins(x + d * 6, y + 1, true);
+        break;
+      case 'paymaster': case 'ledger':
+        if (what === 'ledger' && choice === 2) {      // the tablets have gone to the guild
+          R(x - 6, y - 3, 11, 3, '#e7ddc4'); R(x - 5, y - 2, 8, 1, '#8c6c52'); R(x + 2, y - 3, 2, 3, '#a63326');
+        } else {
+          landQuestChest(R, x + (what === 'ledger' ? -2 : -d * 4), y, choice !== 0);
+          if (what === 'paymaster' || choice === 1) coins(x + d * 6, y, true);
+        }
+        break;
+      case 'champion':
+        if (choice === 1) {      // his sword, broken in two
+          R(x - 15, y - 2, 10, 3, '#c7c7bf'); R(x, y - 3, 10, 3, '#a9abb0'); R(x + 9, y - 6, 2, 9, '#cb953c'); R(x + 11, y - 3, 6, 2, '#694832'); break;
+        }
+        R(x - 7, y - 10, 14, 10, '#99581b'); R(x - 6, y - 12, 11, 9, '#d09a35'); R(x - 4, y - 11, 3, 7, '#f4cf66');
+        R(x - 8, y - 5, 16, 2, '#f8d679'); R(x - 3, y - 16, 11, 4, '#9b231e'); R(x + 6, y - 14, 4, 7, '#b62d22'); break;
+      case 'wolves': case 'beast':
+        for (let i = -2; i <= 2; i++) {
+          const u = x + i * 8, v = y - 5 + (i % 2 ? 3 : -2);
+          R(u, v, 4, 2, '#5f4531'); for (let j = 0; j < 3; j++) R(u + j * 2, v - 2, 1, 1, '#493226');
+        } break;
+      case 'supplies':
+        E.crate(x - d * 10 - 6, y, 12, 9);
+        for (const u of [x - 3, x + 4]) { R(u - 3, y - 7, 7, 7, '#895531'); R(u - 2, y - 9, 5, 7, '#c39957'); R(u - 2, y - 7, 5, 1, '#603c23'); R(u - 1, y - 4, 3, 2, '#ffe094'); }
+        landSoldier(E, x + d * 11, y, -d, choice === 0 ? { item: 'sword', shield: true } : choice === 1
+          ? { hand: [4, -28], on: P => { P(4, -31, 4, 5, '#a85128'); P(4, -31, 4, 1, '#ffbf72'); } }
+          : { hand: [5, -23], on: P => { P(4, -24, 7, 5, '#efe0b9'); P(5, -23, 4, 1, '#826049'); } }); break;
+      case 'offering': case 'pilgrims': landQuestAltar(E, x, y, true); break;
+      case 'survey':
+        R(x - 12, y - 6, 25, 1, '#e3d39d');
+        for (const u of [x - 12, x + 11]) { R(u, y - 11, 2, 11, '#745333'); R(u, y - 10, 2, 3, '#bb3e26'); } break;
+      case 'burial':
+        for (let i = -1; i <= 1; i++) {
+          const u = x + i * 11;
+          R(u - 2, y - 14, 5, 13, '#938976'); R(u - 2, y - 14, 4, 11, '#c7bda6'); R(u - 3, y - 15, 7, 2, '#e0d8c5'); R(u - 1, y - 11, 2, 2, '#897660');
+          landBlob(R, u, y - 2, 6, 3, '#755237'); landBlob(R, u - 1, y - 3, 5, 2, '#997048'); R(u, y - 5, 2, 1, '#ffe28a');
+        } break;
+      case 'honey': E.crate(x - 7, y, 14, 6); R(x + 4, y - 8, 3, 2, '#e8b545'); break;
+      default:      // A ring, roots, a soldier's pay or a relic taken out of the ground.
+        landBlob(R, x, y, 11, 3, '#966d45'); landBlob(R, x, y - 1, 8, 2, '#423022');
+        for (let i = -2; i <= 2; i++) R(x + i * 4, y + 2 + i % 2, 3, 2, '#ac8155');
+    }
+  });
+}
 // Painted, into the list of who is in the picture. True if it was: and then the place paints nobody of its own for it.
 function landWaiting(E, people, site) {
   const Q = landQuestHere(site), L = Q && Object.values(LAND_SCENES).find(l => l.key === E.key), spot = L && L.spots(L.facts()).find(s => s.id === 'errand');
   if (!spot || (Q.what === 'siege' && E.key === 'land_fort')) return false;      // (the fort, besieged, is seen from inside it: its gate barred. That is the fort's to paint)
-  const { R, T } = E, ctx = E.ctx(), [x0, y0, x1, y1] = spot.box, wide = x1 - x0, base = y1 > 170 ? Math.min(184, y1 - 6) : y1 - 2, cx = Math.round((x0 + x1) / 2), d = cx > 295 ? -1 : 1, t = Q.tier;
-  const two = y1 > 170 && wide >= 50, row = i => base - (two ? (i % 2 ? 0 : 8) : 0);                                   // (two rows of them where there is the depth for it)
+  const { R, T } = E, ground = landQuestGround(spot.box), { x0, x1, wide, base, cx, d, two } = ground, t = Q.tier, sc = landOn();
+  if (sc && LAND_SCENES[sc.name] === L && sc.encounter?.id !== Q.q.id) {
+    const tall = Q.what === 'champion' ? 76 : Q.what === 'boyband' || Q.what === 'supplies' ? 62 : Q.what === 'wolves' ? 36 : 54;
+    const top = Q.type === 'fetch' || Q.what === 'honey' || Q.what === 'offering' || Q.what === 'burial' ? base - 31 : base - tall - (two ? 8 : 0);
+    sc.encounter = { ...ground, key: E.key, id: Q.q.id, what: Q.what, top };
+  }
+  const row = i => base - (two ? (i % 2 ? 0 : 8) : 0);                                   // (two rows of them where there is the depth for it)
   const slots = n => { const m = Math.max(1, Math.min(n, Math.floor((wide - 8) / 15))), out = []; for (let i = 0; i < m; i++) out.push([Math.round(x0 + 10 + (m === 1 ? (wide - 20) / 2 : i * (wide - 20) / (m - 1))), row(i)]); return d < 0 ? out : out.reverse(); };      // nearest the school first
   const put = (y, fn) => people.push([y, fn]);
   // (One of them: what he wears, where his hand is and what else is of him are said as he is asked for, as the painter
   // takes them: nothing is painted over him afterwards. staff: the scene knows him for a man.)
-  const man = (x, y, o) => E.P(x, y, o.d || d, { tunic: o.tunic, skin: o.skin || TOWN_SKINS[(x >> 2) % 4], hair: o.hair || '#2a1c14', item: o.item, moving: !!o.moving, walk: o.walk || 0, staff: o.staff, cloak: o.cloak, hand: o.hand, on: o.on });
+  const man = (x, y, o) => E.P(x, y, o.d || d, { staff: 1, skin: TOWN_SKINS[(x >> 2) % 4], hair: '#2a1c14', ...o });
   const rough = ['#4a4a4a', '#5a3a2a', '#6a5a3a', '#4a5a4a', '#5a4a3a'];
-  const scarf = (P, A) => { P(-3, -29, 6, 2, '#a8261c'); A(-3, -29, 6, 1, '#c8402e'); P(-5, -28, 2, 5, '#a8261c'); A(-5, -28, 1, 5, '#8a1c14'); };      // a red scarf: round his neck and up to his chin, its end down his back
-  const whip = (P, A) => { for (let q = 0; q < 10; q++) A(5 + q, -24 + Math.round(Math.sin(q * 0.7 + T * 3) * 2) + q, 1, 1, 'rgba(58,42,28,.94)'); };      // a whip in his hand: its lash is a thread, and hangs off him
+  const belt = (P, A) => {
+    for (let i = 0; i < 7; i++) { P(i - 4, -27 + i, 2, 3, '#563324'); A(i - 4, -27 + i, 1, 1, '#c48c52'); }
+    P(-4, -20, 8, 2, '#422819'); A(0, -20, 2, 2, '#c19349');
+  };
+  const scarf = (P, A) => {
+    belt(P, A);
+    P(-3, -30, 7, 3, '#aa1f19'); A(-3, -30, 7, 1, '#eb5033');
+    for (let i = 0; i < 8; i++) {
+      const y = -29 + Math.round(i * 0.6 + Math.sin(T * 4 - i * 0.5));
+      P(-4 - i, y, 1, 3, '#96201b'); A(-4 - i, y, 1, 1, '#d73a23');
+    }
+  };
+  const whip = (P, A) => { belt(P, A); P(3, -26, 2, 5, '#583220'); for (let q = 0; q < 10; q++) A(5 + q, -24 + Math.round(Math.sin(q * 0.7 + T * 3) * 2) + q, 1, 1, 'rgba(58,42,28,.94)'); };      // a whip in his hand: its lash is a thread, and hangs off him
   switch (Q.what) {
-    case 'wolves': { const ps = slots(2 + Math.min(3, t)); ps.forEach(([x, y], i) => put(y, () => E.animal('wolf', x, y, d, i === 0 ? { c: '#2a2622', big: true, seed: 7 } : { seed: i, low: Math.sin(T * 0.7 + i * 2) > 0.5 ? 6 : 0 })));      // the big one, black, with the marks of what he has killed
+    case 'wolves': { const ps = slots(Math.min(2 + t, Math.ceil(wide / 30))); ps.forEach(([x, y], i) => put(y, () => E.animal('wolf', clamp(x, 25, 565), y, d, i === 0 ? { c: '#2a2622', big: true, seed: 7, low: Math.round(3 + 3 * Math.sin(T * 1.7)) } : { seed: i, low: Math.round(4 + 4 * Math.sin(T * 1.5 + i * 2)) })));      // the big one, black, with the marks of what he has killed
       put(base - 12, () => { for (let q = 0; q < 4; q++) { const bx = x0 + 6 + (q * 17) % Math.max(10, wide - 12), by = base - 2 + (q % 2) * 4; R(bx, by, 7, 1, '#efe8d8'); R(bx - 1, by - 1, 2, 3, '#efe8d8'); R(bx + 6, by - 1, 2, 3, '#efe8d8'); } landBlob(R, cx, base + 1, Math.round(wide / 2) - 4, 3, 'rgba(70,50,30,.3)'); }); return true; }      // the ground torn up, and bones in the grass
-    case 'beast': { put(base, () => E.animal(Q.kind, cx, base, d, { big: true, seed: 9, up: Q.kind === 'bear' && Math.sin(T * 0.3) > 0.75 }));      // (a bear gets up on its hind legs now and then, to see)
+    case 'beast': { const pair = Q.q.tpl !== 'wolfden' && t >= 3 && wide >= 60;
+      put(base, () => E.animal(Q.kind, pair ? cx + d * 21 : cx, base, d, { big: true, seed: 9, low: Q.kind === 'bear' ? 0 : Math.round(3 + 3 * Math.sin(T * 2)), up: Q.kind === 'bear' && Math.sin(T * 0.3) > 0.75 }));      // (a bear gets up on its hind legs now and then, to see)
       if (Q.q.tpl === 'wolfden') put(base - 20, () => { for (const [bx, by] of [[x0 + 8, base - 2], [x1 - 14, base + 2]]) { R(bx, by, 8, 1, '#efe8d8'); R(bx + 2, by - 2, 4, 2, '#8a8478'); } });      // (what is left of the wolves it drove out)
-      else if (t >= 3 && wide >= 60) put(base - 8, () => E.animal(Q.kind, cx - d * 30, base - 8, d, { seed: 4 }));
+      else if (pair) put(base - 11, () => E.animal(Q.kind, clamp(cx - d * 19, 29, 561), base - 11, d, { seed: 4 }));
       return true; }
-    case 'bandits': { const ps = slots(Math.min(4, 2 + t)), fx = cx + d * 2, fy = base - 3; put(fy + 0.5, () => { landCampfire(E, fx, fy); for (const sx of [fx - 14, fx + 12]) { R(sx, fy - 6, 8, 7, '#c9b48a'); R(sx, fy - 6, 8, 1, '#e0cfa6'); R(sx + 2, fy - 8, 4, 2, '#8a6a3a'); } });      // their fire, and what they have taken
-      ps.forEach(([x, y], i) => put(y, () => { man(x, y, { tunic: i === 0 ? '#7a2a20' : rough[i % 5], item: i % 2 ? 'staff' : 'sword', skin: TOWN_SKINS[(i + 1) % 4], on: i === 0 ? scarf : undefined }); })); return true; }      // (their leader: a red scarf)
+    case 'bandits': { const ps = slots(Math.min(4, 2 + t)), fx = cx + d * 2, fy = base - 3;
+      put(fy + 0.5, () => {
+        landCampfire(E, fx, fy);
+        landQuestLoot(R, fx, fy);
+      });
+      ps.forEach(([x, y], i) => put(y, () => { man(x, y, { tunic: i === 0 ? '#7a2a20' : rough[i % 5], item: i % 2 ? 'staff' : 'sword', skin: TOWN_SKINS[(i + 1) % 4], on: i === 0 ? scarf : belt, turn: i > 0 && Math.sin(T * 1.2 + i * 2) > 0.68, cloak: i === 0 ? '#482123' : undefined }); })); return true; }      // (their leader: a red scarf)
     case 'paymaster': slots(Math.min(4, 2 + t)).forEach(([x, y], i) => put(y, () => man(x, y, i === 0 ? { tunic: '#3a3a5a', item: 'sword', skin: TOWN_SKINS[1], hair: '#3a2a1c', cloak: '#2a2a4a', on: (P, A) => A(-5, -14, 3, 1, '#c9a21e') }
       : { tunic: ['#5a5a6a', '#4a4a5a', '#6a6a7a', '#5a5a6a', '#4a4a5a'][i % 5], item: i % 2 ? 'staff' : 'sword', skin: TOWN_SKINS[(i + 1) % 4], hair: i % 3 ? '#2a1c14' : '#3a2a1c', on: (P, A) => shieldOn(P, A, '#6a6a7a') })));      // armed men, too many of them and too well kept, each behind his shield; and the one who pays them, in a good cloak with gold at its hem
-      put(base + 1, () => { const bx = cx - d * 4; R(bx - 7, base - 7, 14, 8, '#5a4326'); R(bx - 7, base - 7, 14, 1, '#8a6a3a'); R(bx - 7, base - 4, 14, 1, '#3a3f48'); R(bx - 1, base - 5, 2, 3, '#c9a21e'); }); return true;      // his chest
+      put(base + 1, () => landQuestChest(R, cx - d * 4, base, false)); return true;
     case 'champion': { const ps = slots(3); ps.forEach(([x, y], i) => put(y, () => { if (i === 0) man(x, y, { tunic: '#a8261c', item: 'sword', skin: TOWN_SKINS[1], on: soldierKit({ steel: '#c9a21e', knob: '#a8261c', shield: '#c9a21e' }) }); else man(x, y, { tunic: i === 1 ? '#5a3a2a' : '#4a4a4a', item: 'staff', skin: TOWN_SKINS[i % 4] }); }));      // the swordsman, in a gilded helmet with a red crest and behind a gilded shield, and his followers
       for (let i = 0; i < 3; i++) { const fx = d < 0 ? x1 - 4 - i * 9 : x0 + 4 + i * 9, fy = base - 22 - (i % 2) * 3; put(fy, () => { man(fx, fy, { tunic: TOWN_TUNICS[(i * 2 + 1) % 9], skin: TOWN_SKINS[i % 4], hair: i % 2 ? '#6a4a2a' : '#2a1c14', hand: Math.sin(T * 2 + i * 2) > 0.7 ? [4, -37] : undefined }); }); }      // and the people of the farms, come to watch, one or another with a hand up
       return true; }
-    case 'slavers': case 'slavemart': { const ps = slots(Math.min(4, 2 + (Q.what === 'slavemart' ? t : Math.max(0, t - 1)))); ps.forEach(([x, y], i) => put(y, () => { man(x, y, { tunic: i === 0 ? '#2a4a4a' : ['#3a5a5a', '#4a4a3a', '#3a4a4a', '#5a5a4a'][i % 4], item: i === 0 ? undefined : i % 2 ? 'staff' : 'sword', staff: 1, skin: TOWN_SKINS[(i + 2) % 4], hand: i === 0 ? [3, -24] : undefined, on: i === 0 ? whip : undefined }); }));      // the one with the whip
+    case 'slavers': case 'slavemart': { const ps = slots(Math.min(4, 2 + (Q.what === 'slavemart' ? t : Math.max(0, t - 1)))); ps.forEach(([x], i) => put(base, () => { man(x, base, { tunic: i === 0 ? '#2a4a4a' : ['#3a5a5a', '#4a4a3a', '#3a4a4a', '#5a5a4a'][i % 4], item: i === 0 ? undefined : i % 2 ? 'staff' : 'sword', staff: 1, skin: TOWN_SKINS[(i + 2) % 4], hand: i === 0 ? [3, -24] : undefined, on: i === 0 ? whip : belt, turn: i > 0 && Math.sin(T + i * 3) > 0.6 }); }));      // the one with the whip
       // their prisoners, tied in a line at the neck: the rope is round the neck of each, and goes back from him to the next
-      const px = d < 0 ? x1 - 6 : x0 + 6, py = base - (two ? 18 : 22); put(py, () => { for (let i = 0; i < 3; i++) { const hx = px - d * i * 9; landSitter(R, hx, py, d, { tunic: ['#c9c2b2', '#b8a888', '#d8cdb6'][i], skin: TOWN_SKINS[i % 4], hair: i % 2 ? '#2a1c14' : '#6a4a2a', turn: false, on: (P, A) => { A(-4, -19, 6, 1, '#8a7a5a'); if (i < 2) P(-7, -19, 3, 1, '#8a7a5a'); } }); } });
-      if (Q.what === 'slavemart') put(py - 1, () => { const ex = Math.min(px, px - d * 18) - 8; for (let q = 0; q < 6; q++) R(ex + q * 6, py - 26, 2, 28, '#5a4326'); R(ex - 1, py - 26, 34, 2, '#6b4f2c'); R(ex - 1, py - 12, 34, 2, '#6b4f2c'); });      // (the pen they are kept in)
+      const px = cx + d * 9, py = base - (two ? 19 : 20); put(py, () => { for (let i = 0; i < 3; i++) { const hx = px - d * i * 9; landSitter(R, hx, py, d, { tunic: LAND_FREED[i], skin: TOWN_SKINS[i % 4], hair: i % 2 ? '#2a1c14' : '#6a4a2a', turn: i === 2 && Math.sin(T) > 0.35, on: (P, A) => { A(-4, -19, 6, 1, '#8a7a5a'); if (i < 2) P(-7, -19, 3, 1, '#8a7a5a'); } }); } });
+      if (Q.what === 'slavemart') put(py - 1, () => landQuestPen(R, cx - 16, py, false));
       else put(base - 2.5, () => landCampfire(E, cx - d * 6, base - 3));
       return true; }
-    case 'boyband': { const ps = slots(Math.min(4, 2 + t)); put(base - 2.5, () => landCampfire(E, cx + d * 2, base - 3)); ps.forEach(([x, y], i) => put(y, () => { if (i === ps.length - 1) { landSoldier(E, x, y, d, { skin: TOWN_SKINS[3], hand: [4, -24], on: P => { P(6, -44, 1, 44, '#8a6a3a'); P(6, -47, 1, 4, '#c1c7cc'); } }); } else man(x, y, { tunic: rough[i % 5], item: i % 2 ? 'staff' : 'sword', skin: TOWN_SKINS[(i + 1) % 4] }); })); return true; }      // outlaws round a fire, and the boy still in his soldier's tunic, holding a spear he does not know how to use
+    case 'boyband': { const ps = slots(Math.min(4, 2 + t)); put(base - 2.5, () => landCampfire(E, cx + d * 2, base - 3)); ps.forEach(([x, y], i) => put(y, () => { if (i === ps.length - 1) { landSoldier(E, x, y, d, { skin: TOWN_SKINS[3], hand: [4, -24], on: P => { P(6, -44, 1, 44, '#8a6a3a'); P(6, -47, 1, 4, '#c1c7cc'); } }); } else man(x, y, { tunic: rough[i % 5], item: i % 2 ? 'staff' : 'sword', skin: TOWN_SKINS[(i + 1) % 4], on: i ? belt : scarf }); })); return true; }      // outlaws round a fire, and the boy still in his soldier's tunic, holding a spear he does not know how to use
     case 'siege': { const ps = slots(Math.min(4, 2 + t)); ps.forEach(([x, y], i) => put(y, () => { landSoldier(E, x, y, d, { skin: TOWN_SKINS[i % 4], shield: i % 2 === 0, item: i % 2 ? 'sword' : undefined, on: (P, A) => { A(-4, -22, 7, 2, '#5a4a3a'); A(-4, -22, 7, 1, '#6e5c48'); } }); }));      // deserters: the army's red, gone ragged, a rag tied across it
       put(base - 20, () => { const rx = cx - 16, ry = base - 22; for (const lx of [rx, rx + 30]) { landLimb(R, lx, ry + 20, lx + 4, ry - 6, 2, 2, '#5a4326', 0, 0); landLimb(R, lx + 8, ry + 20, lx + 4, ry - 6, 2, 2, '#5a4326', 0, 0); } R(rx - 6, ry + 6, 46, 5, '#7a5a34'); R(rx - 6, ry + 6, 46, 1, '#94703f'); R(rx - 10, ry + 5, 6, 7, '#8d9094'); R(rx + 3, ry - 4, 1, 10, '#c9b890'); R(rx + 33, ry - 4, 1, 10, '#c9b890'); }); return true; }      // and the ram, half built
-    case 'supplies': slots(2).forEach(([x, y], i) => put(y, () => { landSoldier(E, x, y, d, { skin: TOWN_SKINS[i + 1], hand: Math.sin(T * 3 + i * 2) > 0 ? [4, -38] : undefined }); })); put(base + 1, () => { E.crate(cx - d * 14 - 6, base, 12, 9); }); return true;      // soldiers, glad to see you, and an empty crate
+    case 'supplies': {
+      const bx = cx - d * 10;
+      slots(2).forEach(([x, y], i) => put(y, () => landSoldier(E, x, y, d, { skin: TOWN_SKINS[i + 1], shield: !!i, hand: Math.sin(T * 3 + i * 2) > 0 ? [4, -38] : undefined })));
+      put(base + 1, () => {
+        E.crate(bx - 6, base, 12, 9); R(bx - 5, base - 10, 10, 2, '#49331f');
+        R(bx, base - 45, 2, 36, '#78502f'); R(bx - 1, base - 46, 4, 3, '#dbac4c'); R(bx, base - 46, 1, 1, '#fff0ab');
+        for (let i = 1; i <= 12; i++) {
+          const v = base - 42 + Math.round(Math.sin(i * 0.5 - T * 4)), u = bx - d * i;
+          R(u, v, 1, 10 - i % 3, '#982b1f'); R(u, v, 1, 1, '#e69b53'); R(u, v + 2 + Math.floor(Math.abs(i - 6) / 2), 1, 2, '#f3c865');
+        }
+      }); return true;
+    }
     case 'pilgrims': slots(Math.min(4, Math.max(2, Math.floor(wide / 12)))).forEach(([x, y], i) => put(y, () => { const mouth = Math.sin(T * 2.4 + i * 1.7) > 0 ? (P, A) => A(2, -30, 1, 1, '#3a2a1c') : undefined; if (i % 2) landLady(E, x, y, d, { tunic: ['#c9c2b2', '#b8a888', '#d8cdb6'][i % 3], hair: '#6a4a2a', shawl: '#8a8a7a', on: mouth }); else man(x, y, { tunic: ['#c9c2b2', '#b8a888', '#d8cdb6'][i % 3], item: 'staff', hair: i ? '#c9c2b2' : '#6a4a2a', on: mouth }); })); return true;      // the pilgrims who came with you, still singing
-    case 'offering': put(base, () => { R(cx - 9, base - 9, 18, 9, '#b8b2a0'); R(cx - 11, base - 12, 22, 4, '#cfc9b6'); R(cx - 11, base - 12, 22, 1, '#e8e2d2'); R(cx - 4, base - 15, 8, 3, '#b8703c'); R(cx - 4, base - 15, 8, 1, '#d08a54'); for (let q = 0; q < 2; q++) { const u = (T * 0.3 + q * 0.5) % 1; ctx.globalAlpha = 0.35 * (1 - u); R(cx - 1 + Math.sin(u * 5 + q) * 2, base - 18 - u * 14, 2, 3, '#d8d4cc'); } ctx.globalAlpha = 1; }); return true;      // a small altar, with a bowl on it, and the last of somebody's incense
-    case 'survey': put(base, () => { man(cx - d * 6, base, { tunic: '#8a8a7a', hair: '#6a4a2a' }); const gx = cx + d * 8; R(gx, base - 34, 1, 34, '#c9a05a'); R(gx - 8, base - 34, 17, 1, '#c9a05a'); for (const px of [-8, 8]) { R(gx + px, base - 34, 1, 8, 'rgba(232,226,210,.6)'); R(gx + px - 1, base - 26, 3, 3, '#8d9094'); } R(cx - d * 18 - 5, base - 6, 10, 6, '#7a5a34'); R(cx - d * 18 - 5, base - 6, 10, 1, '#94703f'); }); return true;      // the surveyor's assistant, his cross-staff with its plumb lines set up, and his box
+    case 'offering': put(base, () => landQuestAltar(E, cx, base, false)); return true;
+    case 'survey': put(base, () => { man(cx - d * 6, base, { tunic: '#8a8a7a', hair: '#6a4a2a', hand: [5, -21], on: P => { P(4, -24, 6, 7, '#764328'); P(5, -23, 4, 5, '#e3be85'); } }); const gx = cx + d * 8; R(gx, base - 34, 1, 34, '#c9a05a'); R(gx - 8, base - 34, 17, 1, '#c9a05a'); for (const px of [-8, 8]) { R(gx + px, base - 34, 1, 8, 'rgba(232,226,210,.6)'); R(gx + px - 1, base - 26, 3, 3, '#8d9094'); } R(cx - d * 18 - 5, base - 6, 10, 6, '#7a5a34'); R(cx - d * 18 - 5, base - 6, 10, 1, '#94703f'); }); return true;      // the surveyor's assistant, his cross-staff with its plumb lines set up, and his box
     case 'burial': put(base, () => { for (let i = 0; i < 3; i++) { const bx = x0 + 2 + i * Math.max(12, Math.floor((wide - 6) / 3)); R(bx, base - 4, 12, 4, '#d8d2c0'); R(bx, base - 4, 12, 1, '#eee8d8'); R(bx + 4, base - 4, 1, 4, '#b8b2a0'); R(bx + 11, base - 5, 3, 3, '#d8d2c0'); } R(cx + d * 14, base - 22, 1, 22, '#7a5a2a'); R(cx + d * 14 - 1, base - 3, 4, 4, '#8d9094'); }); return true;      // the dead, wrapped and laid in a row; and a spade
-    case 'heirloom': case 'buried': case 'glint': put(base, () => { landBlob(R, cx, base, 9, 2, '#6a5236'); R(cx - 7, base - 2, 6, 1, '#8a6a48'); if (Q.what === 'buried') { R(cx + 8, base - 12, 1, 12, '#7a5a2a'); R(cx + 6, base - 12, 5, 1, '#7a5a2a'); } if (Math.sin(T * 1.3) > 0.8) { R(cx, base - 2, 1, 1, '#ffffff'); R(cx - 1, base - 2, 3, 1, 'rgba(255,255,255,.5)'); } }); return true;      // ground that has been turned, and now and then something catching the light in it
-    case 'simples': put(base, () => { for (let i = 0; i < 4; i++) { const hx = x0 + 3 + i * Math.max(5, Math.floor((wide - 6) / 4)), hy = base - (i % 2); R(hx, hy - 2, 5, 2, '#8a9a8a'); R(hx + 1, hy - 3, 1, 1, '#a8b8a8'); R(hx + 3, hy - 3, 1, 1, '#a8b8a8'); R(hx + 2, hy, 1, 1, '#5a6a5a'); } }); return true;      // the plant in the picture: grey, toothed, close to the ground
-    case 'ledger': put(base, () => { R(cx - 9, base - 7, 14, 7, '#5a4326'); R(cx - 9, base - 7, 14, 1, '#8a6a3a'); R(cx - 11, base - 12, 14, 5, '#6b4f2c'); R(cx - 11, base - 12, 14, 1, '#94703f'); R(cx - 3, base - 5, 2, 3, '#3a3f48'); R(cx + 8, base - 9, 9, 2, '#7a5a34'); R(cx + 15, base - 9, 2, 9, '#7a5a34'); for (const [px, py] of [[cx - 20, base - 1], [cx + 10, base + 1], [cx - 14, base + 2], [cx + 20, base - 2], [cx - 2, base + 3]]) { R(px, py, 4, 3, '#f2ecd8'); R(px, py, 4, 1, '#ffffff'); R(px + 1, py + 1, 2, 1, '#8a8474'); } }); return true;      // the agent's strongbox, forced, its lid thrown back; a stool kicked over; and his papers all over the ground
-    case 'honey': put(base, () => { R(cx - 7, base - 6, 14, 6, '#7a5a34'); R(cx - 7, base - 6, 14, 1, '#94703f'); R(cx - 5, base - 6, 1, 6, '#5e4426'); R(cx - 4, base - 15, 8, 9, '#b8703c'); R(cx - 4, base - 15, 8, 1, '#d08a54'); R(cx - 4, base - 15, 1, 9, '#8a5028'); R(cx - 5, base - 18, 10, 3, '#e8e2d2'); R(cx - 5, base - 16, 10, 1, '#8a6a3a'); R(cx + 5, base - 8, 3, 2, '#e8b545'); }); return true;      // a jar on a block by the hut, a cloth tied over its mouth, and a piece of the comb beside it
-    case 'witness': put(base, () => { landLady(E, cx, base, d, { tunic: '#6a5a6a', hair: '#d8d4cc', skin: '#c9a080', shawl: '#4a4a5a', hand: [3, -22], on: (P, A) => { P(5, -27, 1, 27, '#6b4f2c'); A(5, -27, 1, 1, '#8a6a48'); } }); }); return true;      // an old woman, who saw it, on her stick
-    case 'girl': put(base, () => { landLady(E, cx - d * 8, base, d, { tunic: '#b8a070', hair: '#2a1c14', item: 'jar' }); }); return true;      // a girl carrying water: the jar on her head, and a hand up to it (she stands to one side of the middle, where the mark of the quest would be over her jar)
+    case 'heirloom': case 'buried': case 'glint': put(base, () => {
+      landBlob(R, cx, base, 9, 2, '#6a5236'); R(cx - 7, base - 2, 6, 1, '#8a6a48');
+      if (Q.what === 'buried') { R(cx + 8, base - 12, 2, 12, '#7a5a2a'); R(cx + 6, base - 12, 6, 2, '#a6793a'); }
+      const iron = Q.what === 'heirloom';
+      R(cx - 2, base - 5, 5, 5, iron ? '#aab4ba' : '#c5943a'); R(cx - 1, base - 4, 3, 3, '#6a5236'); R(cx - 2, base - 5, 3, 1, '#ffefb6');
+      const k = Math.round(4 * Math.max(0, Math.sin(T * 2.6) - 0.3));
+      if (k) { R(cx - 1 - k, base - 5, 1 + k * 2, 1, '#fff2ae'); R(cx - 1, base - 5 - k, 1, 1 + k * 2, '#ffffff'); }
+    }); return true;
+    case 'simples': put(base, () => { for (let i = 0; i < 4; i++) { const hx = x0 + 3 + i * Math.max(5, Math.floor((wide - 6) / 4)), hy = base - (i % 2); R(hx, hy - 5, 5, 4, '#46583f'); R(hx + 1, hy - 6, 1, 2, '#bcc99c'); R(hx + 3, hy - 6, 1, 2, '#9cae82'); R(hx, hy - 2, 5, 2, '#8a9a8a'); R(hx + 1, hy - 3, 1, 1, '#a8b8a8'); R(hx + 3, hy - 3, 1, 1, '#a8b8a8'); R(hx + 2, hy, 1, 1, '#5a6a5a'); } }); return true;      // the plant in the picture: grey, toothed, close to the ground
+    case 'ledger': put(base, () => { landQuestChest(R, cx - 2, base, true); R(cx + 8, base - 9, 9, 2, '#7a5a34'); R(cx + 15, base - 9, 2, 9, '#7a5a34'); for (const [px, py] of [[cx - 20, base - 1], [cx + 10, base + 1], [cx - 14, base + 2], [cx + 20, base - 2], [cx - 2, base + 3]]) { R(px, py, 4, 3, '#f2ecd8'); R(px, py, 4, 1, '#ffffff'); R(px + 1, py + 1, 2, 1, '#8a8474'); } }); return true;      // the agent's strongbox, forced, its lid thrown back; a stool kicked over; and his papers all over the ground
+    case 'honey': put(base, () => { R(cx - 7, base - 6, 14, 6, '#7a5a34'); R(cx - 7, base - 6, 14, 1, '#94703f'); R(cx - 5, base - 6, 1, 6, '#5e4426'); R(cx - 4, base - 15, 8, 9, '#b8703c'); R(cx - 4, base - 15, 8, 1, '#d08a54'); R(cx - 4, base - 15, 1, 9, '#8a5028'); R(cx + 2, base - 13, 1, 5, '#f8ba65'); R(cx - 3, base - 12, 5, 2, '#e19b34'); R(cx - 5, base - 18, 10, 3, '#e8e2d2'); R(cx - 5, base - 16, 10, 1, '#8a6a3a'); R(cx + 5, base - 8, 3, 2, '#e8b545'); }); return true;      // a jar on a block by the hut, a cloth tied over its mouth, and a piece of the comb beside it
+    case 'witness': case 'girl': put(base, () => landQuestGuide(E, cx, base, d, Q.what === 'girl', false)); return true;
     default: return false;
   }
 }
