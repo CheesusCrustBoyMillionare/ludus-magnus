@@ -6682,7 +6682,7 @@ langAdd('en', {
 'intro.cineMen.two_men_were_still_there_since_2': 'Two men were still there, since nobody had told them they might go: {name}, {an}, and {name2}, {an2}.',
 'intro.CINE_OPENING.alt.a_pyre_burning_on_a_hill_outside': 'A pyre burning on a hill outside a town at dusk. Three men stand apart from it, one with a scroll.',
 'intro.CINE_OPENING.text.your_uncle_kept_a_school_of': 'Your uncle kept a school of gladiators for thirty years. When they burned him, the only men at the pyre were the ones he owed.',
-'intro.CINE_OPENING.alt.a_counting_room_a_dusty': 'A counting room. A dusty messenger stands at a table with a purse on it, and you are reading a letter.',
+'intro.CINE_OPENING.alt.a_counting_room_a_dusty': 'In a sunlit counting room a dusty messenger counts coins into two piles beside a leather purse. You unroll the letter and read it.',
 'intro.CINE_OPENING.text.he_had_no_son_the_letter_that': 'He had no son. The letter that found you a month later left you everything that was his: the school, and a purse of {v} denarii.',
 'intro.CINE_OPENING.alt.a_paved_road_through_dry_country': 'A paved road through dry country. You are walking it with a staff, a loaded mule behind you.',
 'intro.CINE_OPENING.text.it_was_six_days_on_the_road_and': 'It was six days on the road, and you spent them reckoning what a school of gladiators might be worth.',
