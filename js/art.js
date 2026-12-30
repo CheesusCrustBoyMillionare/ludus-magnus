@@ -741,18 +741,56 @@ function bustScars(R, scars, SK, hurt, face, width) {
   });
 }
 
-// The wall behind a portrait: old plaster with the courses of the stone showing through, the light of a window on it
-// at the sitter's shoulder, his own shade on it at the other, and the corners dark. (wx, wy, ww, wh: the part of the
-// picture that will be seen, round which the dark of the frame is laid.)
+// The wall is the same behind every sitter. A recessed arch catches the light from his right.
+// Darken the edges of the part that will be seen, even when that is only his head.
 function bustWall(R, wx, wy, ww, wh) {
-  const X1 = wx + ww;
   R(0, 0, 48, 56, '#55443b');
-  for (let y = 6, r = 0; y < 56; y += 8, r++) { R(0, y, 48, 1, '#4b3b33'); for (let x = r % 2 ? 6 : 15; x < 48; x += 18) R(x, Math.max(0, y - 7), 1, Math.min(7, y), '#4d3d34'); }
-  for (const [x, y, w, h] of [[7, 2, 30, 42], [10, 4, 24, 36], [13, 6, 18, 30]]) R(x, y, w, h, 'rgba(255,214,150,.045)');
-  R(34, 13, 4, 25, 'rgba(0,0,0,.16)'); R(38, 17, 2, 18, 'rgba(0,0,0,.08)');
-  const e = ww >= 40 ? 2 : 1;      // (the dark along the top of the picture and down its sides: thinner round a small one)
-  R(wx, wy, ww, e, 'rgba(0,0,0,.3)'); R(wx, wy + e, ww, e, 'rgba(0,0,0,.13)'); R(wx, wy, e, wh, 'rgba(0,0,0,.24)'); R(X1 - e, wy, e, wh, 'rgba(0,0,0,.24)'); R(wx + e, wy, e, wh, 'rgba(0,0,0,.1)'); R(X1 - 2 * e, wy, e, wh, 'rgba(0,0,0,.1)');
+  const stone = ['#59483d', '#604d40', '#503f38', '#5c493f'];
+  for (let row = 0, y = -2; y < 56; row++, y += 8) {
+    const top = Math.max(0, y), h = Math.min(56, y + 7) - top;
+    for (let x = row % 2 ? -8 : -2, i = 0; x < 48; x += 15, i++) {
+      const a = Math.max(x, 0), b = Math.min(48, x + 14), w = b - a;
+      R(a, top, w, h, stone[(i + 3 * row) % 4]);
+      if (b < 48) R(b, top, 1, h, '#42332d');
+      if (y >= 0) R(a, y, w, 1, '#695548');
+      if (w > 5 && h >= 5) {
+        R(a, top, 1, h - 1, '#635044');
+        R(b - 2, top + h - 1, 2, 1, '#493831');
+        R(a + 2, top + 2 + ((row + i) & 1), 2, 1, '#665144');
+      }
+    }
+    if (y + 7 < 56) R(0, y + 7, 48, 1, '#41312c');
+  }
+  // The light inside the arch, and the shadow of its stone lip against the recess.
+  for (const [x, y, w, h] of [[5, 12, 35, 30], [8, 7, 27, 5], [13, 4, 20, 3], [8, 12, 20, 25]]) R(x, y, w, h, 'rgba(255,198,122,.09)');
+  const arch = [15, 12, 10, 9, 8, 7, 6, 6, 5, 5];
+  arch.forEach((x, i) => {
+    const y = i + 2, w = (i ? arch[i - 1] : 24) - x + 1;
+    R(x, y, w, 1, '#876b4f'); R(48 - x - w, y, w, 1, '#584135');
+    R(x + 1, y + 1, w, 1, '#433129'); R(47 - x - w, y + 1, w, 1, '#372822');
+  });
+  R(5, 12, 1, 30, '#84664c'); R(6, 13, 1, 29, '#46342c');
+  R(41, 13, 1, 29, '#34251f'); R(42, 12, 1, 30, '#6b5040');
+  R(35, 13, 6, 25, 'rgba(28,12,18,.31)'); R(33, 17, 2, 19, 'rgba(28,12,18,.18)');
   R(0, 44, 48, 12, 'rgba(0,0,0,.14)');
+  const e = ww >= 40 ? 2 : 1;
+  R(wx, wy, ww, e, 'rgba(0,0,0,.39)'); R(wx, wy + e, ww, e, 'rgba(0,0,0,.16)');
+  R(wx, wy, e, wh, 'rgba(0,0,0,.27)'); R(wx + ww - e, wy, e, wh, 'rgba(0,0,0,.32)');
+  R(wx + e, wy, e, wh, 'rgba(0,0,0,.12)'); R(wx + ww - 2 * e, wy, e, wh, 'rgba(0,0,0,.16)');
+}
+
+// A strip of his school's cloth hung opposite his weapon, behind the second blade where he carries two.
+function bustPennant(R, team, teamD, teamL, pair) {
+  const x = pair ? 36 : 38;
+  R(x + 1, 7, 8, 19, 'rgba(22,9,8,.42)');
+  R(x - 1, 5, 10, 1, '#c38a43'); R(x - 1, 6, 10, 1, '#56321c'); R(x, 5, 3, 1, '#ffdc86');
+  R(x, 7, 8, 14, teamD); R(x, 7, 5, 14, team); R(x + 1, 8, 1, 12, teamL); R(x + 3, 7, 1, 14, teamD);
+  R(x + 6, 8, 1, 12, team); R(x, 7, 8, 1, 'rgba(20,8,5,.32)');
+  for (let i = 0; i < 4; i++) {
+    R(x + i, 20, 1, 5 - i, i === 1 ? teamL : team);
+    R(x + 7 - i, 20, 1, 5 - i, teamD);
+    R(x + i, 22 - i, 1, 1, '#e7b45d'); R(x + 7 - i, 22 - i, 1, 1, '#ad7236');
+  }
 }
 
 // ---------- the faces of the beasts ----------
@@ -1079,12 +1117,12 @@ function drawBust(ctx, g, col, colD, win, how) {
   if (!alone) bustWall(R, wx, wy, ww, wh);
   // (a man a mod has given a portrait of his own is that picture, before the same wall and in the same frame: mods.js)
   const own = g.art && typeof modBust === 'function' ? modBust(g, how) : null;
-  if (own) { const k = own.naturalWidth / 48; ctx.drawImage(own, wx * k, wy * k, ww * k, wh * k, wx, wy, ww, wh); bustRank(R, g, alone, win, wx, wy, ww, wh); return; }
+  if (own) { const k = own.naturalWidth / 48; ctx.drawImage(own, wx * k, wy * k, ww * k, wh * k, wx, wy, ww, wh); bustRank(R, g, alone, team, wx, wy, ww, wh); return; }
 
   // his weapon, held upright behind the shoulder, and its shade on the wall beside it
-  const weapon = (x, flip, dark) => {
+  const weapon = (x, flip, dark, put = R) => {
     const W = mWep || { m: '#a07a44', d: woodD, l: '#c49a5c', t: woodD };       // no item: a wooden practice piece
-    const F = (dx, y, w, h, c) => R(flip ? x + 3 - dx - w + 1 : x + dx, y, w, h, dark ? 'rgba(0,0,0,.2)' : c);
+    const F = (dx, y, w, h, c) => put(flip ? x + 3 - dx - w + 1 : x + dx, y, w, h, dark ? 'rgba(0,0,0,.2)' : c);
     if (g.cls === 'retiarius') {
       F(1, 16, 2, 30, wood); F(2, 16, 1, 30, woodD); F(-2, 14, 8, 2, W.d);
       F(-2, 5, 1, 9, W.m); F(1, 3, 2, 11, W.m); F(5, 5, 1, 9, W.m); F(1, 3, 1, 8, W.l); F(-2, 4, 1, 1, W.l); F(5, 4, 1, 1, W.l);
@@ -1098,12 +1136,27 @@ function drawBust(ctx, g, col, colD, win, how) {
     } else {
       F(0, 10, 4, 28, W.m); F(0, 10, 1, 28, W.l); F(3, 10, 1, 28, W.d); F(1, 7, 2, 3, W.m); F(1, 5, 1, 2, W.l); F(2, 14, 1, 20, W.d);
       F(-2, 38, 8, 2, W.t); F(0, 40, 4, 6, leather);
+      if (g.folk && g.folk.empty && !dark) { F(-2, 38, 7, 1, W.l); F(0, 41, 1, 4, leatherL); F(0, 45, 4, 1, W.l); }
     }
   };
-  if (F && F.empty) {                           // a post that nobody holds: the wall where he would stand, with the tool of the post hung in the middle of it
-    if (F.wall === 'rudis') { if (!alone) weapon(22, false, true); weapon(21, false); } else { if (!alone) folkWall(R, F, 22, true, team); folkWall(R, F, 21, false, team); }
+  // A vacant post shows its tool from end to end. Centre the tool in the opening,
+  // shortening it where a crop about a face would leave just the shaft in sight.
+  if (F && F.empty) {
+    const top = F.wall === 'staff' ? 3 : F.wall === 'snake' || F.wall === 'strigil' ? 4 : 5;
+    const end = F.wall === 'tablets' ? 21 : F.wall === 'strigil' ? 37 : 46;
+    const h = Math.min(end - top, wh - 4), y0 = wy + Math.floor((wh - h) / 2);
+    const row = y => y0 + Math.round((y - top) * h / (end - top));
+    const hang = (x, y, w, height, c) => R(x, row(y), w, Math.max(1, row(y + height) - row(y)), c);
+    if (!alone) {
+      const y = y0 + Math.floor(h / 2);
+      R(16, y, 16, 3, '#41281d'); R(16, y, 16, 1, '#a16f43'); R(16, y + 1, 16, 1, '#755038');
+      for (const x of [17, 29]) { R(x, y, 2, 2, '#ab7936'); R(x, y, 1, 1, '#fed181'); }
+    }
+    if (F.wall === 'rudis') { if (!alone) weapon(22, false, true, hang); weapon(21, false, false, hang); }
+    else { if (!alone) folkWall(hang, F, 22, true, team); folkWall(hang, F, 21, false, team); }
     return;
   }
+  if (!alone && !F && (!win || wx <= 1)) bustPennant(R, team, teamD, teamL, g.cls === 'dimachaerus');
   if (F && F.wall !== 'rudis') { if (!win || wx <= 1) { if (!alone) folkWall(R, F, 4, true, team); folkWall(R, F, 3, false, team); } }      // (whoever is no fighter has the tool of his trade there, or the banner of his house; the doctore the wooden sword he teaches with)
   else if (!win || wx <= 1) {
     if (!alone) weapon(4, false, true);
@@ -1641,20 +1694,75 @@ function drawBust(ctx, g, col, colD, win, how) {
     if (!mHead) { R(16, 18, 1, 2, '#c8e8f8'); R(16, 20, 1, 1, '#8fc0e0'); }
     R(31, 27, 1, 2, '#c8e8f8'); R(31, 29, 1, 1, '#7496a8');
   }
-  bustRank(R, g, alone, win, wx, wy, ww, wh);
+  bustRank(R, g, alone, team, wx, wy, ww, wh);
 }
-// His standing, on the frame of his portrait: bronze corners for a Gregarius, silver for a Veteranus, gold above that, and a champion's laurel.
-function bustRank(R, g, alone, win, wx, wy, ww, wh) {
-  const X1 = wx + ww, Y1 = wy + wh;
-  const rk = alone ? 0 : g.rank || 0;
-  if (rk > 0) {
-    // (round the part that is seen; the corners are shorter on a small picture, and the smallest have neither studs nor laurel)
-    const rc = ['', '#b98a34', '#c9d1d9', '#e8b545', '#e8b545'][Math.min(4, rk)], rl = shade(rc, 1.3), n = win ? Math.max(3, Math.round(ww / 6)) + (rk >= 3 ? 1 : 0) : rk >= 3 ? 9 : 7, big = ww >= 30;
-    for (const [x, y, w, h] of [[wx, wy, n, 1], [wx, wy, 1, n], [X1 - n, wy, n, 1], [X1 - 1, wy, 1, n], [wx, Y1 - 1, n, 1], [wx, Y1 - n, 1, n], [X1 - n, Y1 - 1, n, 1], [X1 - 1, Y1 - n, 1, n]]) R(x, y, w, h, rc);
-    R(wx, wy, 3, 1, rl); R(wx, wy, 1, 3, rl); R(X1 - 3, wy, 3, 1, rl); R(wx, Y1 - 1, 3, 1, rl);
-    if (rk >= 3 && big) { R(wx + 1, wy + 1, 2, 2, rc); R(X1 - 3, wy + 1, 2, 2, rc); R(wx + 1, Y1 - 3, 2, 2, rc); R(X1 - 3, Y1 - 3, 2, 2, rc); }
-    if (rk >= 4 && big) for (let i = 0; i < 4; i++) { R(wx + 3 + i * 2, Y1 - 4 - i, 2, 2, i % 2 ? '#5a9a3a' : '#8fc35a'); R(X1 - 5 - i * 2, Y1 - 4 - i, 2, 2, i % 2 ? '#5a9a3a' : '#8fc35a'); }
+// Fit the metalwork to the part of the picture being shown. A narrow crop
+// keeps the school colours at the top and a sprig of the victor's wreath at the foot.
+function bustRank(R, g, alone, team, wx, wy, ww, wh) {
+  if (alone || ww < 12 || wh < 14) return;
+  const rk = clamp(g.rank || 0, 0, 6), wide = wx <= 1, small = ww < 26;
+  const metal = ['#81573d', '#b98a34', '#c9d1d9', '#e8b545', '#e8b545', '#ffd678', '#ffe29a'][rk];
+  const light = mixHex(metal, '#fff8d4', rk ? 0.56 : 0.25), shadeC = mixHex(metal, '#311712', 0.61);
+  const n = (small ? 3 : wide ? 6 : 4) + (rk >= 3 ? 1 : 0) + (rk >= 5 && !small ? 2 : 0);
+  const right = wx + ww, bottom = wy + wh;
+  // Count inwards from each corner. A dot on his brow or his lip must never become a leaf.
+  for (let side = 0; side < 2; side++) {
+    const lay = (x, y, w, h, c) => R(side ? right - x - w : wx + x, wy + y, w, h, c);
+    const foot = (x, y, w, h, c) => lay(x, wh - y - h, w, h, c);
+    for (const put of [lay, foot]) {
+      put(0, 0, n + 1, 2, '#2d1b16'); put(0, 1, 2, n, '#2d1b16');
+      put(1, 1, n - 1, 1, shadeC); put(1, 1, 1, n - 1, shadeC);
+      if (rk === 2) { put(2, 2, 1, 1, shadeC); put(1, 1, 1, 1, light); }
+      if (rk >= 3) {
+        put(1, 1, 2, 2, shadeC); put(1, 1, 1, 1, light);
+        if (!small) { put(1, 2, 1, 1, metal); put(2, 1, 1, 1, metal); }
+      }
+    }
+    // Even in a list the colour belongs to the school, independently of the metal of the frame.
+    if (!wide) {
+      lay(0, 3, 2, small ? 3 : 4, '#291a16');
+      lay(0, 3, 2, small ? 2 : 3, team);
+      lay(1, 3, 1, small ? 1 : 2, shade(team, 1.4));
+    }
+    if (rk >= 4) {
+      // Green laurel for the champion, gold on red for Invictus and ivory on purple for a legend.
+      const enamel = rk === 4 ? '#38603b' : rk === 5 ? '#a32c21' : '#743a94';
+      const leaf = rk === 4 ? '#99c45c' : rk === 5 ? '#ffd564' : '#fff1be';
+      const stem = rk === 4 ? '#60853a' : rk === 5 ? '#d58632' : '#cf9948';
+      const count = small ? 1 : wide ? 4 : 2;
+      foot(1, 1, small ? 3 : 4, 2, enamel); foot(1, 2, 2, small ? 1 : 3, enamel);
+      for (let i = 0; i < count; i++) {
+        const x = 2 + 2 * i, y = 2 + i;
+        if (!small) {
+          foot(x, y - 1, 3, 2, '#432a1d'); foot(x + 1, y, 1, 3, '#432a1d');
+          foot(x, y + 1, 1, 2, leaf); foot(x + 1, y - 1, 2, 1, stem);
+        }
+        foot(x, y, 2, 1, stem); foot(x + 1, y + 1, 1, 1, leaf);
+      }
+      if (rk >= 5) {
+        lay(1, 1, small ? 2 : 3, 2, enamel); lay(1, 1, 1, 1, light);
+        if (!small) {
+          lay(2, 3, 2, 1, enamel); lay(3, 2, 1, 1, metal);
+          lay(4, 1, 2, 1, enamel); lay(4, 2, 1, 1, metal);
+        }
+      }
+      if (rk === 6) {
+        lay(n, 0, 1, 1, light); lay(n + 1, 0, 1, 1, enamel);
+        if (!small) {
+          lay(n + 1, 1, 1, 1, light); lay(n + 2, 0, 1, 1, light);
+          foot(1, 1, 1, 1, light); foot(2, 2, 1, 1, metal);
+          if (wide) {
+            lay(1, 3, 2, 4, enamel); lay(2, 4, 1, 2, light);
+            lay(4, 2, 3, 1, enamel); lay(4, 2, 2, 1, light);
+          }
+        }
+      }
+    }
   }
+  // The raised edges and the light along the two sides facing the window.
+  for (const [x, y, w, h] of [[wx, wy, n, 1], [wx, wy, 1, n], [right - n, wy, n, 1], [right - 1, wy, 1, n], [wx, bottom - 1, n, 1], [wx, bottom - n, 1, n], [right - n, bottom - 1, n, 1], [right - 1, bottom - n, 1, n]]) R(x, y, w, h, metal);
+  const glint = small ? 1 : 2;
+  R(wx, wy, glint, 1, light); R(wx, wy, 1, glint, light); R(right - glint, wy, glint, 1, light); R(wx, bottom - glint, 1, glint, light);
 }
 
 // The part of the bust that a picture of W dots by H shows, where that is not all of it: about his head, which is in
@@ -1678,7 +1786,7 @@ function faceWindow(W, H, g) {
 function drawPortrait(canvas, g, team, col, colD) {
   if (!g.beast && !g.look) return;
   const at = dotPlace(canvas), all = !at || at[0] >= 70, n = all ? 0 : Math.max(1, Math.ceil(at[0] / 48 - 0.05));
-  const W = all ? 48 : Math.round(at[0] / n), H = all ? 56 : Math.round(at[1] / n);
+  const W = all ? 48 : Math.min(48, Math.round(at[0] / n)), H = all ? 56 : Math.min(56, Math.round(at[1] / n));
   const s = at ? dotFit(canvas, W, H) : Math.max(1, Math.floor(Math.min(canvas.width / 48, canvas.height / 56))), ctx = canvas.getContext('2d');
   const win = W < 48 || H < 56 ? faceWindow(W, H, g) : null;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
