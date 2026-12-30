@@ -25024,6 +25024,36 @@ test('house inheritance omits unavailable choices in both directions and handles
   }
 }));
 
+test('the funeral on the hill: the torch, three creditors and the account stay clear of the rising fire and the smoke drifts towards town', () => wholeGame()(function () {
+  const shot = (age, T) => {
+    const men = [], smoke = [], heat = [], ctx = document.createElement('canvas').getContext('2d');
+    let air = false;
+    cine = { t0: performance.now() / 1000 - age };
+    try {
+      PLACE_SCENES.cine_pyre.draw({
+        T, ctx: () => ctx, bare: f => f(), stands() {}, flame() {}, fire() {},
+        air(f) { air = true; f(); air = false; },
+        heat(x, y, w, h, k) { heat.push({ x, w, k }); },
+        R(x, y, w, h) {
+          assert([x, y, w, h].every(Number.isFinite) && w >= 0 && h >= 0, 'a bad stroke on the hill');
+          if (air && w > 3 && ctx.globalAlpha > 0) smoke.push([x, y]);
+        },
+        P(x, y, d, o) { men.push({ x, y, d, o }); },
+      });
+    } finally { cine = null; }
+    assert(men.length === 4 && heat.length === 1 && ctx.globalAlpha === 1, 'the torch bearer and the three he owed');
+    const { x, w, k } = heat[0], off = men.filter(m => m.x > x + w / 2 && m.d < 0);
+    assert(men[0].x < x - w / 2 && men[0].o.held && off.length === 3, 'the witnesses stand apart from the fire');
+    const clerk = off.find(m => m.o.item === 'scroll');
+    assert(clerk && clerk.o.on && clerk.o.hand && clerk.o.far, 'one has the scroll between his hands');
+    assert(smoke.some(([a, b]) => a < x - w && b < 60) && smoke.some(([a, b]) => Math.abs(x - a) < w && b > 100), 'smoke over the fire and out towards town');
+    return { k, smoke, face: clerk.o.face };
+  };
+  const first = shot(0, 1), late = shot(8, 5), held = shot(30, 6);
+  assert(first.k > 0 && first.k < late.k && late.k === held.k, 'the fire takes hold and burns steadily');
+  assert(first.face !== late.face && JSON.stringify(late.smoke) !== JSON.stringify(held.smoke), 'the account is read and the smoke keeps moving');
+}));
+
 test('cinematic playback follows each caption and returns from a replay without changing the campaign', () => wholeGame()(function () {
   titleEnd(); newGame(); afterLoad();
   const state = () => JSON.stringify([G.day, G.denarii, G.fame, G.won, G.shuts, G.roster, G.dynasty]);
