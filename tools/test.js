@@ -25376,6 +25376,43 @@ test('the deserted gate: the board is down, you stand alone and the wind scatter
   assert(!tally.bad.length, 'a bad stroke at the deserted gate');
 }));
 
+test('the postern: the man who got out crosses the lane, boards the waiting cart and rides away', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad();
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  const scene = PLACE_SCENES.cine_postern, draw = scene.draw, wheel = cineCartWheel, sky = yardForce;
+  const g = G.roster[0];
+  G.dynasty.fell = { why: 'debt', man: g.name };
+  G.ruin = { fighter: g.id };
+  assert(startHeir(), 'the heir keeps a man');
+  const rescued = G.roster.find(m => m.name === g.name && (m.story || []).some(s => s.t === $t('sim.newGame.smuggled_out_of_the_fallen_ludus')));
+  const shot = age => {
+    const before = JSON.stringify(G), list = cineFallList(), people = [], mules = [], wheels = [];
+    assert(list[0].key === 'cine_postern' && list[0].text().includes(g.name), 'the escape names him before the house falls');
+    cine = { list, i: 0, cv, t0: performance.now() / 1000 - age };
+    scene.draw = E => draw(Object.assign({}, E, {
+      P(x, y, d, o) { people.push({ x, y, o }); E.P(x, y, d, o); },
+      animal(kind, x, y, d, o) { mules.push({ kind, x, o }); E.animal(kind, x, y, d, o); },
+    }));
+    cineCartWheel = (R, x, y, travel) => { wheels.push({ x, travel }); wheel(R, x, y, travel); };
+    try { cinePaint(7 + age); } finally { scene.draw = draw; cineCartWheel = wheel; cine = null; yardForce = sky; }
+    assert(before === JSON.stringify(G), 'the escape leaves the campaign alone');
+    return { keeper: people[0], man: people[1], mule: mules[0], wheels };
+  };
+  const door = shot(0.1), lane = shot(3), climb = shot(5.7), seat = shot(6.6), away = shot(8.5), end = shot(13);
+  assert(rescued && door.man.o.seed === faceSeed(rescued) && seat.man.o.seed === door.man.o.seed, 'the man in the doorway and on the cart is the one who came through');
+  assert(door.keeper.o.hand[1] > lane.keeper.o.hand[1] && end.keeper.o.hand[1] > lane.keeper.o.hand[1], 'you raise and lower the lantern');
+  assert(lane.man.o.moving && door.man.x < lane.man.x && lane.man.x < climb.man.x && climb.man.o.aloft && !climb.man.o.sit && seat.man.o.sit, 'he walks, climbs and sits');
+  const dx = away.man.x - seat.man.x;
+  assert(!seat.mule.o.moving && seat.mule.x === door.mule.x && dx > 0 && away.mule.kind === 'mule' && away.mule.o.moving && away.mule.x - seat.mule.x === dx, 'the mule waits until he sits and pulls him along');
+  assert(away.wheels.length === 2 && away.wheels.every((w, i) => w.x - seat.wheels[i].x === dx && Math.round(w.travel) === dx), 'both wheels roll as far as the cart goes');
+  assert(!end.man && !end.mule && !end.wheels.length, 'the cart has left the street');
+  G.roster = [];
+  assert(shot(3).man, 'his story can be replayed after he is gone');
+  G.dynasty.fell.man = null;
+  assert(cineFallList()[0].key === 'cine_gate_debt', 'no escape when nobody got out');
+  assert(!tally.bad.length, 'a bad stroke at the kitchen gate');
+}));
+
 test('cinematic playback follows each caption and returns from a replay without changing the campaign', () => wholeGame()(function () {
   titleEnd(); newGame(); afterLoad();
   const state = () => JSON.stringify([G.day, G.denarii, G.fame, G.won, G.shuts, G.roster, G.dynasty]);

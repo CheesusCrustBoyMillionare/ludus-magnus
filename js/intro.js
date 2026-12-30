@@ -2002,6 +2002,12 @@ function cineGateStreet(E, lamp) {
   E.stands();
 }
 
+function cineHandLamp(P, A, hand) {
+  P(13, hand, 2, 4, '#613516'); P(10, hand + 3, 8, 7, '#6e3617'); P(9, hand + 9, 10, 2, '#542514');
+  A(10, hand + 3, 8, 1, '#ffa52e'); A(11, hand + 4, 6, 5, '#ff9c19'); A(12, hand + 4, 4, 5, '#fff395');
+  A(13, hand + 5, 2, 4, '#ffffed'); A(10, hand + 9, 8, 1, '#ffae30');
+}
+
 // The two men in the next caption. One steps out with a lamp and holds it up to see who has come.
 function cineWelcome(E, u) {
   const men = cineFounders(), man = (i, coat, stripe) => men[i] ? marketMan(men[i], coat, stripe) : { seed: 27 + i, tunic: coat, stripe };
@@ -2012,11 +2018,7 @@ function cineWelcome(E, u) {
   cineBrokenGate(E);
   E.P(329, 139, -1, Object.assign(man(1, '#72989b', '#e4be70'), { staff: 1, turn: u < 1.2, face: u > 5 && u < 5.55 ? 'down' : undefined }));
   E.P(x, y, -1, Object.assign(man(0, '#d39b5f', '#992f20'), { staff: 1, moving: step > 0 && step < 1, walk: step * 3 * Math.PI,
-    hand: [12, hand], on: (P, A) => {
-      P(13, hand, 2, 4, '#613516'); P(10, hand + 3, 8, 7, '#6e3617'); P(9, hand + 9, 10, 2, '#542514');
-      A(10, hand + 3, 8, 1, '#ffa52e'); A(11, hand + 4, 6, 5, '#ff9c19'); A(12, hand + 4, 4, 5, '#fff395');
-      A(13, hand + 5, 2, 4, '#ffffed'); A(10, hand + 9, 8, 1, '#ffae30');
-    } }));
+    hand: [12, hand], on: (P, A) => cineHandLamp(P, A, hand) }));
   E.fire(lx, ly, 40); E.heat(lx, ly, 6, 13, 0.12);
   sceneGlow(E.ctx(), lx, ly, 37, '255,128,29', 0.65 + 0.04 * Math.sin(E.T * 9));
   sceneGlow(E.ctx(), lx, ly, 11, '255,173,51', 0.82);
@@ -2524,33 +2526,224 @@ function cineEmptyGate(E) {
 PLACE_SCENES.cine_gate_empty = { wild: true, draw: cineEmptyGate };
 
 // ---------- the kitchen gate ----------
-// The back of the school by night: a small door open on the kitchen, the one who holds the lantern, and the man who
-// was got out, crossing with his bundle to a cart that waits under the cypresses.
-PLACE_SCENES.cine_postern = { wild: true, draw(E) {
-  const { R, T } = E, ctx = E.ctx(), u = cineU(), wt = 58, gy = 130, dx = 246;
-  cineGround(E, '#6f7448');
-  R(170, 34, 180, wt - 34, '#cdbf9c'); E.tiles(167, 26, 186, 8); R(312, 12, 9, 14, '#b8a888'); R(311, 11, 11, 2, '#8a7c60');      // the kitchen's roof, and its chimney still warm
-  for (let q = 0; q < 5; q++) { const p = (T * 0.1 + q / 5) % 1; ctx.globalAlpha = 0.4 * (1 - p); R(314 + p * 14, 8 - p * 22, 3 + Math.round(p * 5), 3, '#b8b4ac'); } ctx.globalAlpha = 1;
-  R(0, wt, 590, gy - wt, '#d6c9a6'); R(0, wt, 590, 2, '#ece2c4'); R(0, wt - 3, 590, 3, '#b5522e'); R(0, wt - 4, 590, 1, '#d87650');
-  for (let i = 0; i < 30; i++) { const x = (i * 173 + 20) % 580; R(x, wt + 4 + (i * 29) % 44, 2 + (i % 3), 10 + (i * 7) % 16, 'rgba(60,50,30,.10)'); }
-  R(0, gy - 6, 590, 6, 'rgba(50,60,36,.2)');
-  for (const wx2 of [96, 400, 520]) { R(wx2, 80, 10, 8, '#2a1c14'); R(wx2, 80, 10, 1, '#7a5a34'); for (let q = 2; q < 10; q += 3) R(wx2 + q, 80, 1, 8, '#5e4426'); }      // barred windows, dark
-  // the door: small, low, and the light of the kitchen in it
-  R(dx - 4, 90, 30, gy - 90, '#bcae8a'); R(dx - 4, 90, 30, 2, '#d8cba6'); R(dx, 94, 22, gy - 94, '#a86a2c'); R(dx + 2, 98, 18, gy - 98, '#e8a850'); R(dx + 5, 104, 12, gy - 104, '#f6cf80'); R(dx + 22, 94, 6, gy - 94, '#4f3a22'); R(dx + 27, 94, 1, gy - 94, '#34261a');
-  E.fire(dx + 11, 118, 60); sceneGlow(ctx, dx + 11, 114, 54, '255,176,90', 0.5); scenePool(ctx, dx + 11, gy + 12, 70, '255,170,80', 0.4);
-  // the lane behind the school: beaten earth, the woodpile, the barrels the kitchen empties
-  R(0, gy, 590, 30, '#8a7c5c'); R(0, gy, 590, 2, 'rgba(40,24,8,.3)'); for (let i = 0; i < 40; i++) R((i * 131 + 9) % 584, gy + 4 + (i * 17) % 24, 6 + (i % 3) * 4, 1, i % 2 ? 'rgba(40,24,8,.14)' : 'rgba(255,240,200,.08)');
-  for (let r = 0; r < 4; r++) for (let q = 0; q < 7 - r; q++) { const x = 316 + q * 7 + r * 3, y = gy - 5 - r * 6; R(x, y, 6, 6, '#7a5430'); R(x + 1, y + 1, 4, 4, '#a37a48'); R(x + 2, y + 2, 2, 2, '#6e4a26'); }
-  E.barrel(206, gy + 5); E.barrel(220, gy + 8); E.crate(150, gy + 6, 18, 12);
-  // the cart that waits, and the mule in its shafts, under the cypresses
-  E.cypress(470, gy + 4, 46); E.cypress(498, gy + 8, 38); E.cypress(60, gy + 4, 40);
-  { const x = 410, y = 160; R(x - 2, y, 52, 2, 'rgba(0,0,0,.25)'); R(x, y - 16, 44, 8, '#6e5230'); R(x, y - 16, 44, 1, '#8a6a3a'); R(x, y - 9, 44, 1, '#4a3620'); R(x, y - 22, 2, 7, '#4a3620'); R(x + 42, y - 22, 2, 7, '#4a3620'); for (let q = 0; q < 4; q++) R(x + 44 + q * 2, y - 15 - q * 2, 3, 2, '#4a3620');      // (and its shafts, up to the collar)
-    for (const wx3 of [x + 10, x + 34]) { for (let a = 0; a < 16; a++) { const an = a / 16 * Math.PI * 2; R(wx3 + Math.round(Math.cos(an) * 7), y - 7 + Math.round(Math.sin(an) * 7), 2, 2, '#4a3620'); } R(wx3, y - 7, 2, 2, '#5e4426'); }
-    E.animal('mule', x + 66, y, 1, { c: '#6a5440', seed: 6, load: 'harness' }); }
-  // whoever holds the lantern for him; and the man himself, his bundle on his back, not looking round
-  cineYou(E, dx - 18, 150, 1, { cloak: true }); E.lamp(dx - 10, 132); R(dx - 11, 132, 3, 4, '#8a6a30');
-  const k = clamp((u - 1.2) / 7, 0, 1), mx = dx + 14 + k * 142, my = 144 + k * 14;
-  E.P(mx, my, 1, { tunic: '#4a4038', skin: '#c9966c', hair: '#2a1c14', item: 'sack', moving: (k > 0) && k < 1, walk: T * 8 });
+// The roofs of the cells are dark. At the kitchen the last of the fire is still drawing.
+function cineKitchenWall(E) {
+  const { R } = E;
+  for (const [x, h] of [[18, 57], [46, 39], [105, 45], [328, 56], [351, 44], [438, 49], [568, 56]]) E.cypress(x, 70, h);
+  cineGateRoof(E, 52, 39, 103, null, true);
+  cineGateRoof(E, 377, 38, 164, null, true);
+  R(166, 36, 141, 23, '#b29b82'); R(166, 36, 141, 8, '#61403b');
+  for (let x = 171; x < 301; x += 20) {
+    R(x, 40, 4, 20, '#694134'); R(x + 1, 46, 1, 14, '#a66539');
+    R(x + 7, 47, 9, 7, '#411e24');
+    for (let j = 0; j <= 6; j += 3) R(x + 8 + j, 49, 2, 4, x < 200 || x > 253 ? '#714236' : '#ffb33b');
+  }
+  R(183, 16, 16, 14, '#b2754c'); R(193, 16, 6, 14, '#714032');
+  for (let j = 0; j < 3; j++) R(183, 18 + j * 4, 16, 1, '#593331');
+  R(181, 14, 20, 4, '#743625'); R(181, 14, 20, 1, '#d28155');
+  beaconSmoke(E, 191, 14, 21, 0.92, '#b6acc5');
+  E.tiles(160, 26, 153, 13); R(163, 24, 147, 2, '#853b2a'); R(163, 24, 147, 1, '#dc7b4c');
+  E.eave(160, 153, 40);
+  R(0, 58, 590, 72, '#b69883'); R(0, 58, 590, 8, '#815747');
+  R(0, 109, 590, 21, '#943c31'); R(0, 107, 590, 2, '#c97946'); R(0, 125, 590, 6, '#553139');
+  for (let i = 0; i < 93; i++) {
+    const x = i * 173 % 590;
+    R(x, 66, 2 + i % 4, 2 + i * 29 % 34, 'rgba(69,35,40,.1)');
+    R(x, 69 + i * 13 % 53, 4 + i % 7, 1, 'rgba(255,220,171,.16)');
+  }
+  E.tiles(0, 54, 590, 6);
+  for (const x of [33, 124, 301, 394, 533]) {
+    R(x, 60, 16, 70, '#69453d'); R(x, 62, 11, 61, '#c59974');
+    R(x + 1, 67, 3, 53, '#edc490'); R(x - 2, 61, 18, 5, '#926046');
+    for (const y of [61, 121]) { R(x - 2, y, 18, 3, '#d8a674'); R(x - 2, y, 16, 1, '#ffdb9a'); }
+  }
+  for (const x of [75, 344, 444, 483]) {
+    R(x - 3, 76, 26, 20, '#805042'); R(x, 78, 20, 16, '#251d28');
+    for (let i = 3; i < 20; i += 5) { R(x + i, 78, 2, 16, '#47373c'); R(x + i, 78, 1, 16, '#907c70'); }
+    R(x - 4, 94, 28, 4, '#734239'); R(x - 4, 94, 28, 2, '#d7ae7d');
+  }
+  for (const [x, h] of [[32, 35], [102, 18], [132, 30], [332, 15], [399, 27], [520, 19], [535, 48]]) oldIvy(R, x, 57, h, '#52683b');
+}
+
+// The light on the lane is as wide at the threshold as the opening that throws it.
+function cineKitchenDoor(E) {
+  const { R, T } = E, flicker = Math.sin(7 * T) * Math.sin(3 * T);
+  R(197, 74, 60, 57, '#5d352b');
+  for (let i = 0; i < 6; i++) {
+    const x = 198 + i * 10, y = 70 + Math.abs(5 - 2 * i);
+    R(x, y, 9, 10, '#98543c'); R(x, y, 9, 2, '#f4b868');
+  }
+  for (const x of [198, 246]) for (let i = 0; i < 5; i++) {
+    R(x, 81 + i * 10, 10, 9, '#b47143'); R(x, 81 + i * 10, 8, 8, '#d69b57'); R(x, 81 + i * 10, 9, 1, '#faca7d');
+  }
+  // The hearth and a pot hung over it, seen past the open door.
+  R(208, 82, 38, 49, '#8d3c23'); R(211, 85, 34, 45, '#da702a');
+  R(215, 88, 30, 30, '#ffb13e'); R(215, 103, 29, 14, '#812d1c');
+  R(211, 117, 35, 13, '#f39539'); R(211, 117, 35, 2, '#ffdc6f');
+  for (let i = 0; i < 3; i++) E.flame(220 + i * 8, 116, 5 + i);
+  R(232, 86, 1, 19, '#583024'); R(227, 102, 12, 7, '#612123'); R(228, 109, 10, 2, '#9b3521');
+  R(226, 102, 14, 2, '#351923'); R(228, 105, 2, 3, '#e78137');
+  R(213, 85, 33, 3, '#733524'); R(208, 82, 38, 4, '#472427');
+  R(209, 128, 37, 3, '#ffde87'); R(205, 131, 44, 3, '#a95429'); R(205, 131, 44, 1, '#ffd067');
+  E.stands(133);
+  for (let j = 0; j < 5; j++) {
+    const x = 246 + j * 5, y = 82 + j;
+    R(x, y, 5, 47, '#432029'); R(x + 1, y + 1, 4, 45, '#833b20'); R(x + 1, y, 1, 44, '#c9702c');
+    for (const a of [y + 6, y + 37]) { R(x, a, 5, 4, '#31202b'); R(x, a, 5, 1, '#a15831'); R(x + 1, a + 1, 1, 1, '#fac365'); }
+  }
+  R(260, 108, 5, 6, '#351d20'); R(261, 109, 3, 4, '#cd8437'); R(262, 110, 1, 2, '#4a2425');
+  E.stands();
+  E.bare(() => {
+    for (let i = 0; i < 21; i++) {
+      const x = 208 - i, y = 134 + i * 2, w = 38 + 3 * i;
+      R(x, y, w, 2, 'rgba(255,155,42,' + ((1 - i / 21) * (0.66 + 0.04 * flicker)).toFixed(3) + ')');
+      if (i < 12) R(x + 2, y, 3, 2, 'rgba(255,235,133,.35)');
+    }
+  });
+  E.fire(229, 112, 80); E.glow(227, 108, 49 + 2 * flicker);
+  scenePool(E.ctx(), 230, 144, 65, '255,161,51', 0.43);
+}
+
+// The ruts run on past the light. The grass comes right up to the wheels.
+function cineKitchenLane(E) {
+  const { R } = E;
+  E.bare(() => {
+    R(0, 131, 590, 38, '#a58160'); R(0, 131, 590, 5, 'rgba(38,23,38,.46)');
+    for (const y of [149, 162]) {
+      R(0, y, 590, 2, '#76523f'); R(0, y + 2, 590, 1, '#bd9060');
+    }
+    for (let i = 0; i < 82; i++) {
+      const x = i * 137 % 590, y = 135 + (i * 71 % 33);
+      R(x, y, 4 + i % 9, 1, i % 3 ? '#805e44' : '#ccac7a');
+      R(x, 165 + i % 11, 9, 3 + i % 4, '#74683d');
+      const foot = 176 + Math.floor(14 * wildHash(i, 0, 389));
+      for (let j = -2; j <= 2; j++) {
+        const h = 2 + Math.floor(7 * wildHash(i, j, 397));
+        R(x + j, foot - h, 1, h, j > 0 ? '#8e913e' : '#414c31');
+        if (j === 1 && i % 3 === 0) R(x, foot - h, 3, 2, '#ffcd7d');
+      }
+    }
+    for (let i = 0; i < 45; i++) {
+      const x = 163 * i % 590, y = 149 + i % 2 * 13;
+      R(x, y, 5 + i % 8, 1, '#553c38'); R(x, y + 2, 7, 1, '#e0bc80');
+    }
+  });
+  for (const [x, y, h] of [[16, 135, 93], [58, 136, 61], [416, 133, 68], [518, 136, 95], [552, 135, 71], [578, 139, 113]]) {
+    E.stands(y); E.cypress(x, y, h); E.stands();
+  }
+  E.stands(136); E.crate(86, 136, 30, 20); E.crate(88, 116, 20, 14); E.stands();
+  E.stands(139); E.barrel(132, 139); E.barrel(153, 139); E.amphora(168, 139, '#bf6631'); E.stands();
+  // The kitchen's winter wood under a lean-to.
+  E.stands(135);
+  R(302, 102, 77, 33, '#37242a');
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 9 - j; i++) {
+    const x = 308 + j * 3 + i * 7, y = 128 - j * 6;
+    R(x, y + 1, 7, 4, '#7d4529'); R(x + 1, y, 5, 6, '#b1743f');
+    R(x + 1, y, 5, 2, '#d29550'); R(x + 2, y + 2, 3, 2, '#824022');
+  }
+  for (const x of [302, 373]) { R(x, 102, 6, 33, '#543022'); R(x, 102, 2, 33, '#99532d'); }
+  E.tiles(298, 97, 84, 6); E.stands();
+  E.stands(138); E.crate(277, 138, 23, 16); E.stands();
+  E.stands(139); E.amphora(288, 139, '#af5629'); E.stands();
+}
+
+function cineKitchenLantern(E, u) {
+  const raise = clamp(u / 0.8, 0, 1) - clamp((u - 7.8) / 1.1, 0, 1);
+  const hand = -19 - Math.round(14 * raise), lx = 199, ly = 147 + hand + 6;
+  cineYou(E, 185, 147, 1, { cloak: true, hand: [12, hand], face: u > 10 ? 'down' : undefined, on: (P, A) => cineHandLamp(P, A, hand) });
+  E.fire(lx, ly, 46); E.heat(lx, ly, 6, 13, 0.12); E.glow(lx, ly, 28);
+  sceneGlow(E.ctx(), lx, ly, 15, '255,164,46', 0.84);
+  scenePool(E.ctx(), lx, 149, 37, '255,165,59', 0.32);
+}
+
+// The rim rolls one radius along the track for each radian the spokes turn.
+function cineCartWheel(R, x, y, travel) {
+  for (let j = 0; j < 8; j++) {
+    const a = j * Math.PI / 4 + travel / 11;
+    for (let i = 2; i <= 10; i++) {
+      const px = x + Math.round(Math.cos(a) * i), py = y + Math.round(Math.sin(a) * i);
+      R(px, py, 2, 2, '#50261d'); R(px, py, 1, 1, '#efae5f');
+    }
+  }
+  for (let j = 0; j < 64; j++) {
+    const a = j * Math.PI / 32, px = x + Math.round(Math.cos(a) * 10), py = y + Math.round(Math.sin(a) * 10);
+    R(px - 1, py - 1, 3, 3, '#291e28'); R(px, py, 2, 2, '#efa552');
+  }
+  R(x - 3, y - 3, 7, 7, '#422430'); R(x - 2, y - 2, 5, 5, '#ae5e26'); R(x - 1, y - 2, 3, 2, '#ffda80');
+  R(x - 1, y, 3, 2, '#633121');
+}
+
+// The saved man arrives with the heir. On a later replay he may have left the roster.
+function cineFugitive(E, x, y, walk, moving, seated, climbing) {
+  const fell = G.dynasty && G.dynasty.fell, g = fell && G.roster.find(m => m.name === fell.man && (m.story || []).some(s => s.t === $t('sim.newGame.smuggled_out_of_the_fallen_ludus')));
+  const man = g ? marketMan(g, '#68839a') : { seed: 27, tunic: '#68839a', skin: '#c9966c', hair: '#2a1c14' };
+  E.P(x, y, 1, { ...man, staff: 1, moving, walk, aloft: climbing || seated, behind: climbing || seated,
+    face: climbing ? 'down' : undefined, sit: seated, cup: false, hand: seated ? [12, -19] : climbing ? [9, -22] : undefined,
+    on: (P, A) => {
+      // A change of clothes knotted into a roll, carried over the far shoulder.
+      P(-10, -29, 8, 12, '#dca558'); P(-9, -31, 6, 2, '#ffd683'); P(-9, -18, 6, 2, '#94522b');
+      A(-10, -28, 2, 11, '#ffdc89'); A(-5, -28, 2, 11, '#9b5830');
+      for (const h of [-27, -20]) { A(-10, h, 8, 2, '#69412c'); A(-10, h, 4, 1, '#ca7836'); }
+      P(-5, -27, 5, 2, '#a44c27'); A(-4, -27, 3, 1, '#ffe296');
+    } });
+}
+
+// He steps onto the tailboard and takes the reins before the mule begins to pull.
+function cineKitchenCart(E, u) {
+  const { R } = E, cross = clamp((u - 0.8) / 4.2, 0, 1), climb = clamp((u - 5) / 1.4, 0, 1);
+  const time = Math.max(0, u - 6.9), travel = 46 * (time < 1 ? time * time / 2 : time - 0.5);
+  const x = 368 + Math.round(travel), y = 162;
+  if (x > 602) return;
+  const seated = climb === 1, moving = travel > 0;
+  const mx = x - 142 + Math.round(cross * 134 + climb * 53);
+  // His feet clear the tailboard. As he sits his shoulders sink six dots, as far as the seated figure's.
+  const rise = Math.round(13 * clamp((climb - 0.06) * 2.8, 0, 1)), sink = seated ? 0 : Math.round(6 * clamp((climb - 0.8) * 5, 0, 1));
+  const my = 134 + Math.round(23 * Math.min(1, cross * 2)) - rise + sink;
+  E.bare(() => R(x - 3, y - 1, 78, 3, 'rgba(21,12,33,.45)'));
+  cineFugitive(E, mx, my, (mx - 226) * Math.PI / 10, cross > 0 && !seated, seated, climb > 0 && !seated);
+  E.stands(y);
+  R(x - 4, y - 17, 73, 5, '#412325'); R(x - 4, y - 17, 73, 2, '#d48541');
+  for (let j = 0; j < 3; j++) {
+    const a = y - 30 + j * 5;
+    R(x, a, 63, 5, '#562716'); R(x + 1, a, 61, 4, '#a45a2e'); R(x + 1, a, 61, 1, '#efab5a');
+  }
+  for (const i of [2, 31, 57]) {
+    R(x + i, y - 33, 4, 18, '#40212a'); R(x + i, y - 33, 2, 16, '#985331');
+    for (const j of [29, 20]) R(x + i + 1, y - j, 2, 2, '#d8bc83');
+  }
+  for (const i of [13, 50]) cineCartWheel(R, x + i, y - 11, travel);
+  // A hooded light on the front post passes the trees with him.
+  R(x + 56, y - 28, 6, 8, '#542126'); R(x + 57, y - 27, 4, 6, '#ffbf46');
+  R(x + 58, y - 27, 2, 5, '#fff4a6'); R(x + 55, y - 29, 8, 2, '#782a19');
+  R(x + 56, y - 29, 6, 1, '#ffa933'); R(x + 55, y - 21, 8, 2, '#be6825');
+  E.glow(x + 59, y - 24, 32); E.fire(x + 59, y - 24, 44);
+  E.heat(x + 59, y - 28, 5, 9, 0.09);
+  E.stands();
+  const mule = x + 91;
+  if (mule > 644) return;
+  E.animal('mule', mule, y, 1, { c: '#b58d64', seed: 6, load: 'harness', moving, walk: travel * Math.PI / 8,
+    on: (P, A, top) => {
+      // The shaft meets the traces at his flank. The slack in the reins comes out as the cart moves.
+      for (let j = -29; j < -10; j++) {
+        const h = -16 + Math.round((j + 29) * (top + 22) / 18);
+        P(j, h, 1, 3, '#713c22'); A(j, h, 1, 1, '#ecaf62');
+      }
+      if (seated) for (let j = -33; j <= 19; j++) {
+        const k = (j + 33) / 52, sag = (9 - Math.min(1, time) * 5) * Math.sin(k * Math.PI);
+        P(j, Math.round(-37 + k * (top + 39) + sag), 1, 1, '#d5a65d');
+      }
+    } });
+  if (moving) cineHoofDust(E, travel, mule, y, 1);
+}
+
+PLACE_SCENES.cine_postern = { wild: true, lit: true, draw(E) {
+  const u = cineU();
+  cineGround(E, '#68683d');
+  cineKitchenWall(E);
+  cineKitchenLane(E);
+  cineKitchenDoor(E);
+  cineKitchenLantern(E, u);
+  cineKitchenCart(E, u);
 } };
 
 // ---------- the pit, from inside it ----------
