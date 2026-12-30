@@ -1158,8 +1158,8 @@ function drawBust(ctx, g, col, colD, win, how) {
   }
   if (!alone && !F && (!win || wx <= 1)) bustPennant(R, team, teamD, teamL, g.cls === 'dimachaerus');
   if (F && F.wall !== 'rudis') {
-    // The steward leaves the accounts on their nail when he steps out of the frame to speak.
-    if ((!win || wx <= 1) && !(alone && F.wall === 'note')) {
+    // The accounts and the wooden sword stay on their nails when the face is cut out.
+    if ((!win || wx <= 1) && !(alone && (F.wall === 'note' || F.wall === 'sword'))) {
       if (!alone) folkWall(R, F, 4, true, team);
       folkWall(R, F, 3, false, team);
     }
@@ -2147,7 +2147,7 @@ const FOLK_SAGA = {
   // Brennus the Gaul, who was the uncle's champion: big still, gone white, with an old cut over one eye, in undyed wool
   // and with the wooden sword of a freed man behind him
   brennus: { skin: '#e0b08a', hair: '#e4e0d6', str: 17, age: 2, jaw: 0, nose: 0, brow: 0, mouth: 0, eyes: 1, style: 2, fall: 1, beard: 4, scars: [{ k: 'cut', p: 0 }],
-    dress: 'tunic', cloth: '#8a7a5c', wall: 'rudis' },
+    dress: 'tunic', cloth: '#878279', wall: 'sword' },
 };
 // The posts of the household: what the holder of each wears and carries, whoever he is, and what the post makes of
 // his face (own: f is his face as his name gave it, n(k) the next number out of his name, 0 to k - 1).
@@ -2350,6 +2350,21 @@ function folkWall(R, F, x, dark, team) {
     B(3, 12, 2, 12, br); B(4, 24, 2, 5, br); B(5, 29, 2, 4, br); B(4, 33, 2, 3, br); B(2, 35, 2, 2, br);
     D(-2, 15, 1, 2, '#b8845a'); D(-1, 14, 1, 1, '#b8845a'); D(2, 16, 1, 2, '#5e3a22'); D(0, 13, 1, 1, '#17120f');
     D(3, 12, 1, 12, brL); D(4, 24, 1, 5, brL); D(6, 29, 1, 4, brD); D(5, 33, 1, 3, brD); D(2, 36, 2, 1, brD);
+  } else if (what === 'sword') {
+    // The wooden sword from the box, with red wool knotted about the blade and cuts in the grip.
+    const ash = '#e3bf81', edge = '#ffe4ad', grain = '#b47b41', knot = '#711c17';
+    B(2, 4, 1, 1, edge); B(1, 5, 3, 2, ash); B(0, 7, 5, 22, ash);
+    D(1, 5, 1, 2, edge); D(0, 7, 1, 22, edge); D(3, 6, 1, 1, grain); D(4, 7, 1, 22, grain);
+    D(2, 6, 1, 4, grain); D(1, 15, 1, 6, grain); D(2, 20, 1, 5, grain); D(3, 17, 1, 3, edge); D(3, 25, 1, 3, woodL);
+    B(-1, 11, 1, 2, red); B(5, 10, 2, 4, red); D(0, 11, 5, 2, red);
+    D(0, 11, 4, 1, '#e65727'); D(2, 12, 4, 1, knot); D(5, 10, 1, 2, '#ff9551');
+    B(7, 12, 1, 5, knot); B(8, 15, 1, 7, red); B(7, 17, 1, 8, red); B(6, 23, 1, 4, knot);
+    B(6, 14, 1, 3, knot); D(7, 13, 1, 3, '#e65727'); D(8, 16, 1, 4, '#e65727'); D(7, 22, 1, 2, knot);
+    B(-1, 29, 7, 1, gold); B(-2, 30, 9, 2, goldD); B(0, 32, 5, 1, woodD);
+    D(-2, 30, 4, 1, goldL); D(1, 29, 2, 1, goldL); D(2, 30, 3, 1, gold); D(4, 31, 3, 1, woodD);
+    B(1, 33, 3, 7, '#9a4c2e'); D(3, 33, 1, 7, '#522619'); D(1, 34, 1, 6, '#cb7645');
+    for (const y of [33, 36, 38]) { D(1, y, 1, 1, ash); D(2, y + 1, 1, 1, woodD); }
+    B(0, 40, 5, 2, goldD); B(1, 42, 3, 1, woodD); D(0, 40, 2, 1, goldL); D(2, 40, 2, 1, gold);
   } else if (what === 'tablets' || what === 'note') {     // his tablets on their nail, the wax of them written on, and a pen beside them
     B(2, 5, 1, 1, ironD); B(1, 6, 1, 2, '#6b4526'); B(0, 8, 1, 2, '#6b4526'); B(3, 6, 1, 2, '#6b4526'); B(4, 8, 1, 2, '#6b4526'); B(-2, 10, 8, 11, wood); B(6, 12, 1, 9, '#e6dcc4');
     D(-1, 11, 6, 9, '#3a2a1c'); D(-2, 15, 8, 1, woodD); D(-2, 10, 8, 1, woodL); D(-2, 10, 1, 11, woodL); D(5, 11, 1, 10, woodD);
@@ -2569,6 +2584,29 @@ function folkDress(R, F, shw, team, teamD) {
 
   if (kind === 'tunic') {
     body(C, 39, tunicNeck); R(22, 44, 4, 1, C.d); folds(C, 44);
+    if (F.wall === 'sword') {
+      // The grey wool of the White Temple, turned under at the neck and darned at the shoulder.
+      const yarn = '#dbd1b8';
+      for (let side = 0; side < 2; side++) {
+        const put = (x, y, w, h, tone) => R(side ? 48 - x - w : x, y, w, h, tone);
+        for (let y = 39; y <= 44; y++) {
+          const x = 24 - tunicNeck(y);
+          put(x - 2, y, 2, 1, C.x); put(x - 3, y + 1, 2, 1, side ? C.m : C.l);
+          put(x - 4, y + 2, 2, 1, C.d);
+        }
+        put(10, 42, 2, 1, C.l); put(8, 43, 2, 1, C.l); put(7, 44, 1, 3, C.d);
+        put(6, 47, 1, 5, C.d); put(9, 45, 1, 3, side ? C.d : C.l);
+        for (let y = 47; y < 56; y++) {
+          const x = 21 - ((y - 47) >> 1);
+          put(x, y, 1, 1, C.d); put(x - 1, y, 1, 1, side ? C.m : C.l);
+        }
+      }
+      R(22, 45, 4, 1, C.l); R(22, 46, 4, 1, C.d); R(23, 47, 2, 3, C.x); R(23, 47, 1, 2, yarn);
+      R(10, 48, 1, 2, C.l); R(11, 49, 1, 1, C.d); R(9, 50, 1, 1, C.d);
+      R(15, 45, 2, 1, C.l); R(17, 46, 1, 1, C.l); R(20, 54, 1, 2, C.d);
+      R(31, 45, 6, 5, C.d); R(32, 46, 4, 3, C.m); R(33, 47, 3, 1, C.d);
+      for (const x of [31, 33, 35]) { R(x, 45, 1, 2, C.l); R(x + 1, 49, 1, 2, C.l); }
+    }
     if (F.edge) { const e = col(F.edge); for (let y = 39; y < 44; y++) { const o = tunicNeck(y); R(24 - o - 2, y, 2, 1, e); R(24 + o, y, 2, 1, shade(e, 0.75)); } R(21, 44, 6, 1, e); R(24, 44, 3, 1, shade(e, 0.75)); }      // a band of colour at the neck of it
   } else if (kind === 'drape') {
     body(U, 39, tunicNeck); R(22, 44, 4, 1, U.d);
@@ -2983,6 +3021,45 @@ function guildFace(R, F, c) {
   }
 }
 
+// Brennus wears his hair long. It and the two ends of his moustache have gone white.
+function brennusFace(R, F, c) {
+  const { skin, skinD, skinDD, lid } = c, white = F.hair, light = '#fff5df', silver = '#bdbbb5', grey = '#827e7a', ash = '#575052';
+  const sun = shade(skin, 1.1), crease = mixHex(skinDD, lid, 0.42);
+  // The hair sweeps back from a high brow and lies in heavy locks behind his ears.
+  R(18, 12, 11, 3, skin); R(21, 11, 5, 1, skin);
+  R(20, 8, 7, 1, white); R(18, 9, 10, 1, white); R(19, 9, 5, 1, light);
+  R(17, 10, 4, 1, light); R(22, 10, 4, 1, silver); R(26, 10, 4, 1, white); R(25, 11, 3, 1, grey);
+  R(18, 17, 11, 1, skin); R(20, 15, 7, 1, skinD); R(22, 14, 4, 1, sun);
+  R(19, 17, 5, 1, sun); R(24, 17, 4, 1, skinD); R(22, 18, 4, 1, skinD);
+  for (let side = 0; side < 2; side++) {
+    const put = (x, y, w, h, col) => R(side ? 48 - x - w : x, y, w, h, col);
+    const top = side ? silver : light, hair = side ? grey : white, low = side ? ash : grey, fold = side ? crease : skinDD;
+    put(16, 11, 3, 1, top); put(14, 12, 3, 1, hair); put(15, 13, 3, 1, low);
+    put(14, 14, 2, 1, low); put(13, 15, 2, 4, hair); put(13, 16, 2, 1, top);
+    put(14, 18, 1, 5, low); put(13, 20, 1, 2, hair); put(15, 15, 1, 2, hair);
+    put(13, 27, 1, 9, low); put(12, 28, 1, 8, top); put(11, 32, 1, 5, hair);
+    put(14, 30, 1, 5, hair); put(15, 33, 1, 4, low); put(13, 36, 2, 3, hair);
+    put(12, 36, 1, 3, low); put(15, 37, 1, 2, hair); put(16, 35, 1, 2, hair);
+    put(11, 36, 1, 2, low); put(12, 38, 2, 1, hair); put(12, 39, 1, 1, low); put(13, 33, 1, 2, hair);
+    // The hood of the eye and the lines fanning out from it.
+    put(16, 21, 5, 1, low); put(17, 20, 4, 1, hair); put(16, 20, 2, 1, top);
+    put(21, 21, 1, 2, low); put(22, 19, 1, 2, fold); put(16, 23, 1, 1, fold);
+    put(15, 25, 2, 1, fold); put(17, 26, 4, 1, fold); put(16, 27, 3, 1, side ? skinD : sun);
+    put(20, 28, 1, 1, fold); put(19, 29, 1, 1, fold); put(17, 30, 1, 2, fold);
+    put(19, 31, 2, 2, low); put(20, 30, 3, 1, hair); put(19, 31, 3, 1, hair); put(20, 31, 2, 1, top);
+    put(18, 32, 2, 3, hair); put(18, 32, 1, 4, top); put(17, 34, 1, 3, hair); put(19, 34, 1, 2, low);
+    put(20, 35, 2, 1, low); put(21, 36, 3, 1, hair); put(21, 37, 3, 1, low);
+  }
+  // The old cut breaks the brow over the white eye.
+  R(16, 16, 1, 3, '#b16a54'); R(17, 18, 1, 5, '#9a5643'); R(18, 19, 1, 4, sun);
+  R(17, 23, 4, 1, crease); R(17, 24, 4, 1, light); R(18, 24, 2, 1, '#c2cfcc');
+  R(18, 25, 1, 3, '#b16a54'); R(19, 26, 1, 2, sun); R(19, 28, 1, 1, skinDD);
+  R(22, 24, 1, 4, sun); R(23, 27, 1, 2, sun); R(21, 29, 2, 1, crease); R(25, 29, 2, 1, crease);
+  R(20, 32, 8, 1, '#61332a'); R(21, 33, 6, 1, '#b06b55'); R(22, 34, 4, 1, skinDD);
+  R(22, 30, 2, 1, light); R(25, 30, 1, 1, silver); R(24, 31, 2, 1, grey);
+  R(23, 35, 2, 1, silver); R(22, 36, 2, 1, white);
+}
+
 // Phileros keeps the beard on his chin to a point. One brow is raised as he takes the measure of the school.
 function philerosFace(R, F, c) {
   const { skin, skinD, skinDD, lid } = c, curl = F.hair, dark = '#180f0d', brown = '#67432d';
@@ -3092,6 +3169,7 @@ function folkHead(R, F, c, team) {
   if (F.ash) charunFace(R, F, c);
   if (F.sign === 'eagle') aquilaFace(R, F, c);
   if (F.wall === 'note') philerosFace(R, F, c);
+  if (F.wall === 'sword') brennusFace(R, F, c);
   if (F.soot) { R(17, 28, 2, 1, 'rgba(20,16,12,.38)'); R(28, 19, 3, 1, 'rgba(20,16,12,.3)'); R(20, 17, 2, 1, 'rgba(20,16,12,.3)'); R(29, 30, 1, 2, 'rgba(20,16,12,.3)'); }
   // ---- what is on his head ----
   const what = F.head, K = what ? clothOf(folkCol(F.headCol, team)) : null;

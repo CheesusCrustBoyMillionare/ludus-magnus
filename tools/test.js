@@ -3185,8 +3185,8 @@ test('the faces of those who are no fighters: every other school, every power of
   said = []; bustWall((x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }, 0, 0, 48, 56);
   const WALL = dots(), wallSaid = said.map(b => b.join(' ')).join('|'), wallN = said.length;
   const seated = () => said.length > wallN + 300 && said.slice(0, wallN).map(b => b.join(' ')).join('|') === wallSaid;
-  // (an eye: two dots of the one colour in four of its white, on the row a fighter's are on, and the two eyes alike)
-  const eyed = P => { const at = x => P[24 * 48 + x].split(' ')[0]; return at(18) === at(19) && at(28) === at(29) && at(18) === at(28) && at(17) !== at(18) && at(20) !== at(18) && at(27) !== at(28) && at(30) !== at(28); };
+  // (an eye: two dots of the one colour in four of its white, on the row a fighter's are on, and the two eyes alike unless one has gone white)
+  const eyed = (P, brennus) => { const at = x => P[24 * 48 + x].split(' ')[0]; return at(18) === at(19) && at(28) === at(29) && (brennus ? at(18) === '#c2cfcc' && at(18) !== at(28) : at(18) === at(28)) && at(17) !== at(18) && at(20) !== at(18) && at(27) !== at(28) && at(30) !== at(28); };
   const houses = HOUSES.map(h => h.id), powers = Object.keys(PATRONS), posts = Object.keys(STAFF_ROLES);
   assert(Object.keys(FOLK).sort().join() === houses.concat(powers).sort().join(), 'the faces that are designed are not those of the other schools and of the powers of the town, each once: ' + Object.keys(FOLK));
   assert(Object.keys(FOLK_POST).sort().join() === posts.slice().sort().join(), 'the posts that dress a man are not the posts of the household, each once: ' + Object.keys(FOLK_POST));
@@ -3209,7 +3209,7 @@ test('the faces of those who are no fighters: every other school, every power of
   assert(Object.keys(FOLK_SAGA).sort().join() === Object.keys(SAGA_PEOPLE).sort().join(), 'the faces of the main story are not those who speak in it, each once: ' + Object.keys(FOLK_SAGA));
   for (const k of Object.keys(FOLK_SAGA)) {
     const P0 = SAGA_PEOPLE[k], d = P0.house ? houseDef(P0.house) : P0, P = paint(folkMan(FOLK_SAGA[k], P0.name), P0.name, d.col, d.colD);
-    assert(seated() && !P.includes('') && eyed(P), P0.name + ' does not sit before a fighter\'s wall with his eyes on a fighter\'s row (' + said.length + ' blocks)');
+    assert(seated() && !P.includes('') && eyed(P, k === 'brennus'), P0.name + ' does not sit before a fighter\'s wall with his eyes on a fighter\'s row (' + said.length + ' blocks)');
     for (const b of Object.keys(eight)) assert(other(P, eight[b]).length >= 300, P0.name + ' is all but the face of ' + b);
   }
   // the household: sixteen names in seven posts
@@ -3642,6 +3642,37 @@ test('portrait of Phileros: the note stays on his wall when he speaks, the eagle
     assert(speaker[0].name === SAGA_PEOPLE.phileros.name && speaker[1] === house.col, 'the wrong steward in ' + id);
     for (const [x, y] of [[3, 12], [3, 27], [4, 38]]) assert(!cut(x, y), 'the accounts came off the wall in ' + id);
     for (const [x, y] of [[18, 19], [23, 38], [15, 41], [12, 42], [26, 52]]) assert(cut(x, y) === at(x, y), 'the speaker differs from the journal in ' + id);
+  }
+}));
+
+test('portrait of Brennus: the champion in the journal has one white eye and his wooden sword', () => wholeGame()(function () {
+  newGame();
+  const ctx = document.createElement('canvas').getContext('2d');
+  const seen = () => sagaCast().some(p => p.folk === 'saga:brennus');
+  EVENTS.sagaScroll.opts[1].run({}); EVENTS.sagaStrongbox.opts[0].run({});
+  assert(!seen(), 'the box alone gave the champion a face');
+  EVENTS.sagaPyre.opts[0].run({});
+  const said = folkSaid('saga:brennus');
+  assert(seen() && said[0].name === SAGA_PEOPLE.brennus.name, 'the men at the pyre are missing the champion');
+  const paint = ([g, col, deep], win, alone) => {
+    const dots = [];
+    ctx.fillRect = function (x, y, w, h) {
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++)
+        if (!win || i >= win.x && i < win.x + win.w && j >= win.y && j < win.y + win.h) dots[j * 48 + i] = this.fillStyle;
+    };
+    drawBust(ctx, g, col, deep, win, { alone });
+    return (x, y) => dots[y * 48 + x];
+  };
+  const at = paint(said);
+  assert(at(3, 8) === '#ffe4ad' && at(4, 11) === '#e65727' && at(3, 30) === '#fff0b0' && at(4, 36) === '#e3bf81', 'the wooden blade, wool, guard or cut grip is gone');
+  assert(at(25, 51) === '#878279' && at(33, 45) === clothOf('#878279').l, 'the grey of the temple or the stitching at his shoulder is gone');
+  assert(at(17, 19) === '#9a5643' && at(18, 24) === '#c2cfcc' && at(28, 24) === '#22140a' && at(18, 26) === '#b16a54', 'the cut must cross his one white eye');
+  const cut = paint(said, null, true);
+  assert(!cut(4, 11) && !cut(3, 30), 'the sword came off the wall');
+  for (const [w, h] of [[48, 56], [34, 40], [24, 28], [18, 21]]) {
+    const face = paint(said, faceWindow(w, h));
+    for (const [x, y] of [[17, 19], [18, 24], [19, 24], [28, 24], [29, 24], [18, 26], [22, 30], [20, 31], [25, 30]])
+      assert(face(x, y) && face(x, y) === at(x, y) && cut(x, y) === at(x, y), 'his scar, eyes or moustache changed at ' + [x, y] + ' in ' + w + ' by ' + h);
   }
 }));
 
