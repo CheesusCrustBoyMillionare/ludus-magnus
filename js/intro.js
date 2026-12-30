@@ -913,8 +913,8 @@ PLACE_SCENES.cine_cell = { indoor: true, floor: 142, draw(E) {
 } };
 
 // ---------- the letter ----------
-// The counting room. Limewash above a red dado, the beam ends and a balance worked in gold on the wall.
-function cineCountingRoom(E) {
+// The two counting rooms have limewash above a red dado, heavy beams and a carpet under the table.
+function cineCountingRoom(E, emblem = cineBalance) {
   const { R } = E;
   R(0, 0, 590, 142, '#dfb47e'); R(0, 103, 590, 39, '#a84532');
   for (let i = 0; i < 135; i++) {
@@ -928,28 +928,7 @@ function cineCountingRoom(E) {
   }
   R(0, 99, 590, 5, '#743833'); R(0, 100, 590, 2, '#edba60'); R(0, 104, 590, 1, '#ffd58a');
   R(0, 135, 590, 7, '#5d3029'); R(0, 135, 590, 2, '#c97942');
-  // The dark panel and the two pans hanging from their chains.
-  R(228, 17, 134, 83, '#6d3b31'); R(231, 17, 128, 81, '#204448'); R(235, 22, 120, 72, '#cb9346'); R(236, 23, 118, 70, '#275254');
-  for (const x of [240, 349]) for (const y of [30, 87]) {
-    R(x - 2, y, 5, 1, '#efbf6b'); R(x, y - 2, 1, 5, '#efbf6b');
-    R(x - 2, y - 2, 1, 1, '#e8a346'); R(x + 2, y + 2, 1, 1, '#e8a346');
-  }
-  for (const d of [-1, 1]) {
-    for (let i = 0; i < 9; i++) {
-      const x = 295 + d * (15 + i * 4), y = 83 - Math.floor(i * i / 5);
-      R(x - 2, y, 5, 1, '#9b883e');
-      R(x, y - 3, 2, 3, '#e5b450'); R(x - d, y - 4, 2, 2, '#f6c767');
-      R(x + 2 * d, y + 1, 3, 2, '#be8f37');
-    }
-  }
-  R(294, 39, 3, 36, '#b17a35'); R(294, 38, 1, 36, '#ffde79'); R(293, 36, 5, 4, '#ffce62');
-  R(267, 46, 57, 3, '#8f5b2b'); R(267, 46, 57, 1, '#ffdc7a'); R(292, 44, 7, 6, '#ebb450');
-  R(294, 45, 3, 3, '#fff0a4'); R(293, 54, 5, 3, '#ffc858'); R(293, 68, 5, 2, '#ffcf52'); R(289, 74, 13, 3, '#e4a243'); R(285, 77, 21, 1, '#ffe08a');
-  for (const x of [270, 320]) {
-    R(x - 1, 44, 3, 6, '#e7a751');
-    for (let j = 0; j < 15; j++) for (const d of [-1, 1]) R(x + d * Math.round(j * 0.65), 49 + j, 1, 1, '#f6c96f');
-    for (let j = 0; j < 6; j++) R(x - 11 + j * 2, 64 + j, 23 - j * 4, 1, j === 0 ? '#fff09a' : j < 3 ? '#e6a548' : '#b17132');
-  }
+  emblem(R);
   for (let j = 0; j < 6; j++) R(0, 17, 590, 5 + 6 * j, 'rgba(37,15,13,.06)');
   R(0, 0, 590, 16, '#482824'); R(0, 16, 590, 6, '#7b4026'); R(0, 18, 590, 1, '#bc7140');
   for (let x = 9; x < 590; x += 47) {
@@ -978,6 +957,31 @@ function cineCountingRoom(E) {
   });
 }
 
+
+function cineBalance(R) {
+  // The dark panel and the two pans hanging from their chains.
+  R(228, 17, 134, 83, '#6d3b31'); R(231, 17, 128, 81, '#204448'); R(235, 22, 120, 72, '#cb9346'); R(236, 23, 118, 70, '#275254');
+  for (const x of [240, 349]) for (const y of [30, 87]) {
+    R(x - 2, y, 5, 1, '#efbf6b'); R(x, y - 2, 1, 5, '#efbf6b');
+    R(x - 2, y - 2, 1, 1, '#e8a346'); R(x + 2, y + 2, 1, 1, '#e8a346');
+  }
+  for (const d of [-1, 1]) {
+    for (let i = 0; i < 9; i++) {
+      const x = 295 + d * (15 + i * 4), y = 83 - Math.floor(i * i / 5);
+      R(x - 2, y, 5, 1, '#9b883e');
+      R(x, y - 3, 2, 3, '#e5b450'); R(x - d, y - 4, 2, 2, '#f6c767');
+      R(x + 2 * d, y + 1, 3, 2, '#be8f37');
+    }
+  }
+  R(294, 39, 3, 36, '#b17a35'); R(294, 38, 1, 36, '#ffde79'); R(293, 36, 5, 4, '#ffce62');
+  R(267, 46, 57, 3, '#8f5b2b'); R(267, 46, 57, 1, '#ffdc7a'); R(292, 44, 7, 6, '#ebb450');
+  R(294, 45, 3, 3, '#fff0a4'); R(293, 54, 5, 3, '#ffc858'); R(293, 68, 5, 2, '#ffcf52'); R(289, 74, 13, 3, '#e4a243'); R(285, 77, 21, 1, '#ffe08a');
+  for (const x of [270, 320]) {
+    R(x - 1, 44, 3, 6, '#e7a751');
+    for (let j = 0; j < 15; j++) for (const d of [-1, 1]) R(x + d * Math.round(j * 0.65), 49 + j, 1, 1, '#f6c96f');
+    for (let j = 0; j < 6; j++) R(x - 11 + j * 2, 64 + j, 23 - j * 4, 1, j === 0 ? '#fff09a' : j < 3 ? '#e6a548' : '#b17132');
+  }
+}
 
 // Through the door where the messenger came in, and the shutters over the rooftops.
 function cineCountingStreet(E) {
@@ -1033,7 +1037,7 @@ function cineCountingStreet(E) {
 
 
 // The rolls of the accounts have coloured ties to tell them apart.
-function cineAccounts(E) {
+function cineAccounts(E, school) {
   const { R } = E;
   const roll = (x, y, w, tie) => {
     R(x, y, w, 5, '#ac7340'); R(x, y, w, 3, '#f8d892'); R(x + 1, y, w - 2, 1, '#fff3be');
@@ -1045,7 +1049,7 @@ function cineAccounts(E) {
   for (let j = 0; j < 5; j++) {
     const y = 41 + j * 20;
     for (let i = 0; i < 4; i++) {
-      const x = 114 + i * 23, n = Math.floor(wildHash(i, j, 4401) * 4);
+      const x = 114 + i * 23, n = Math.floor(wildHash(i, j, school ? 4402 : 4401) * 4);
       for (let k = 0; k < n; k++) roll(x + ((j + k) % 2), y + 12 - k * 5, 14 + (i + k) % 4, ['#b53929', '#448381', '#81547a'][(i + j) % 3]);
     }
     R(109, y + 17, 98, 3, '#8d4328'); R(109, y + 17, 98, 1, '#d18a49');
@@ -1055,6 +1059,7 @@ function cineAccounts(E) {
     for (const x of [110, 202]) R(x, y + 2, 3, 3, '#e7a549');
   }
   E.stands();
+  if (school) { cinePrizes(E); return; }
   // A low coffer, writing tablets and rolls waiting to be put away.
   E.stands(150);
   R(399, 148, 81, 4, 'rgba(46,21,19,.35)'); R(403, 125, 72, 25, '#472023');
@@ -1096,8 +1101,8 @@ function cineAccounts(E) {
 }
 
 
-// One more denarius comes to rest every count. He puts them in two piles beside the purse.
-function cineCountingTable(E, coins) {
+// The same table is laid for the business of each letter.
+function cineWritingTable(E, lay) {
   const { R } = E;
   E.bare(() => { R(250, 163, 88, 7, 'rgba(48,16,13,.34)'); R(254, 169, 80, 2, 'rgba(47,15,14,.29)'); });
   E.stands(169);
@@ -1113,6 +1118,12 @@ function cineCountingTable(E, coins) {
     R(x - 2, 153, 5, 1, '#ffca5e'); R(x - 1, 152, 3, 3, '#e58a40'); R(x, 151, 1, 5, '#ffda7c');
     R(x - 1, 164, 2, 2, '#faca6a');
   }
+  lay(R);
+  E.stands();
+}
+
+// One more denarius comes to rest every count. He puts them in two piles beside the purse.
+function cinePurse(R, coins) {
   // The open mouth of the leather purse, the drawstring hanging over its side.
   R(271, 144, 20, 1, '#502225');
   for (let j = 0; j < 12; j++) {
@@ -1133,7 +1144,6 @@ function cineCountingTable(E, coins) {
   R(296, 142, 16, 3, '#4b2219'); R(297, 141, 15, 2, '#bf8648'); R(299, 141, 11, 1, '#612923');
   for (let i = 0; i < 11; i++) R(299 + i, 140 - Math.floor(i / 4), 1, 1, '#f7cf79');
   R(314, 142, 3, 3, '#9a211f'); R(318, 143, 2, 2, '#c02b1a'); R(314, 142, 2, 1, '#ff6544');
-  E.stands();
 }
 
 // His other hand holds the change. Once the last coin is down he looks up and waits.
@@ -1156,15 +1166,20 @@ function cineMessenger(E, u) {
   return 2 + laid;
 }
 
-// The letter unrolls between his hands. The cut red cord is still tied to the lower roll.
-function cineInheritance(E, u) {
-  const open = clamp((u - 0.25) / 1.6, 0, 1), h = 3 + Math.round(8 * open), top = -28 - Math.round(6 * open), bottom = top + h;
-  cineYou(E, 341, 166, -1, { face: 'down', hand: [7, bottom], far: [14, top],
+// The letter unrolls between his hands. The first has a red cord, the summons the Emperor's purple.
+function cineRead(E, u, imperial) {
+  // Four lines, then he lifts his eyes from the summons to the rider.
+  const look = imperial ? clamp((u - 4.5) / 0.8, 0, 1) : 0;
+  const open = clamp((u - 0.25) / 1.6, 0, 1), h = 3 + Math.round(8 * open), top = -28 - Math.round(6 * open) + Math.round(2 * look), bottom = top + h;
+  cineYou(E, imperial ? 245 : 341, imperial ? 170 : 166, imperial ? 1 : -1, { face: look > 0.5 ? 'up' : 'down', hand: [7, bottom], far: [14, top],
     on: (P, A) => {
       P(7, top, 12, h + 1, '#ffe8ab'); A(7, top, 1, h, '#dba468');
-      for (let j = 2; j < h - 1; j += 2) A(9, top + j, j === 2 ? 5 : 8 - j % 3, 1, '#996034');
+      for (let j = 2; j < h - 1; j += 2) A(9, top + j, j === 2 ? 5 : 8 - j % 3, 1, imperial ? '#542536' : '#996034');
       for (const y of [top, bottom]) { P(6, y, 14, 2, '#d29d5c'); A(6, y, 14, 1, '#fff6cc'); A(18, y, 1, 2, '#af7442'); }
-      P(15, bottom + 2, 1, 2, '#ac241c'); P(16, bottom + 3, 2, 1, '#e93f29');
+      if (imperial) {
+        A(8, top, 10, 1, '#8c3071'); A(10, bottom, 7, 1, '#94336c');
+        P(16, bottom + 2, 2, 3, '#7a3a8e'); P(15, bottom + 4, 4, 3, '#c41f1e'); A(16, bottom + 4, 2, 1, '#ff884e');
+      } else { P(15, bottom + 2, 1, 2, '#ac241c'); P(16, bottom + 3, 2, 1, '#e93f29'); }
       P(6, bottom, 3, 2, '#de955e'); A(6, bottom, 2, 1, '#ffbe7c');
     } });
 }
@@ -1175,40 +1190,204 @@ function cineLetter(E) {
   cineCountingStreet(E);
   cineAccounts(E);
   const coins = cineMessenger(E, u);
-  cineCountingTable(E, coins);
-  cineInheritance(E, u);
+  cineWritingTable(E, R => cinePurse(R, coins));
+  cineRead(E, u);
 }
 PLACE_SCENES.cine_letter = { indoor: true, floor: 142, draw: cineLetter };
 
-// Years later in your own house, the man at the table is the Emperor's.
-function cineImperialLetter(E) {
+// In the school the colours hang in the place of the balance. A pair of blades lies in a wreath of gold.
+function cineSchoolColours(R) {
+  R(247, 22, 101, 80, 'rgba(35,14,26,.38)');
+  R(239, 26, 112, 4, '#5d3323'); R(238, 26, 114, 1, '#f6c46c');
+  for (const x of [236, 348]) { R(x, 25, 6, 6, '#c57e32'); R(x + 1, 25, 3, 3, '#ffdb82'); }
+  for (let i = 0; i < 9; i++) R(251 + 10 * i, 25, 7, 11, '#8a2a20');
+  for (let i = -46; i <= 46; i++) {
+    const h = 81 - Math.floor(Math.abs(i) * 0.35), x = 295 + i;
+    R(x, 31, 1, h, Math.abs(i) % 23 < 5 ? '#922238' : '#ab2936');
+    R(x, 30 + h, 1, 2, '#f2ad45'); R(x, 26 + h, 1, 1, '#f2ad45');
+    if (i % 4 === 0) R(x, 32 + h, 1, 3, '#ffcb65');
+  }
+  R(249, 34, 93, 2, '#edac4a');
+  for (const d of [-1, 1]) {
+    R(294 + d * 42, 37, 2, 54, '#f4b455');
+    for (let i = 0; i < 12; i++) {
+      const a = i * 0.18 + 0.09, x = 295 + d * Math.round(35 * Math.sin(a)), y = 65 + Math.round(28 * Math.cos(a));
+      R(x - 2, y, 5, 2, '#c17e26'); R(x - 1, y - 3, 2, 4, '#ffd16a');
+      R(x + d * 3 - 1, y + 1, 3, 2, '#ffbe4d'); R(x + d * 4 - 1, y, 2, 2, '#ffe992');
+    }
+    for (let j = -21; j <= 18; j++) {
+      const x = 295 + d * j, y = 63 + j, w = Math.min(3, j + 21);
+      if (j < 10) {
+        R(x - w, y, w * 2 + 1, 1, '#c68b42'); R(x - w, y, w + 1, 1, '#ffe8a0');
+      } else R(x - 1, y, 3, 1, j % 3 ? '#f5b34a' : '#81391e');
+    }
+    for (let i = -5; i <= 5; i++) R(294 + d * (10 + i), 73 - i, 3, 2, '#ffcc63');
+    R(293 + d * 18, 79, 5, 5, '#e89d36'); R(294 + d * 18, 79, 3, 2, '#fff7a5');
+  }
+}
+
+// The rider came in at dusk. The door is barred again and the town is lighting its lamps.
+function cineEvening(E) {
   const { R, T } = E;
-  // the wall, plastered and painted red to the height of a man's waist; the boards of the floor
-  R(0, 16, 590, 126, '#b79d74'); R(0, 16, 590, 2, '#8a7350'); R(0, 104, 590, 38, '#8e3b2c'); R(0, 104, 590, 1, '#b0503c'); R(0, 102, 590, 2, '#e0cda0'); R(0, 140, 590, 2, '#5a241a');
-  for (let i = 0; i < 40; i++) R((i * 149) % 580, 22 + (i * 31) % 76, 6 + (i % 4) * 4, 1, i % 2 ? 'rgba(255,244,214,.07)' : 'rgba(40,24,8,.06)');
-  E.floor(142, '#7a5c3c', 'rgba(30,18,8,.3)', 'boards');
-  // the window, and the day coming in at it across the floor
-  R(426, 34, 50, 44, '#5e4426'); R(429, 37, 44, 38, '#b9d7de'); R(429, 37, 44, 12, '#a3c9d6'); R(450, 37, 2, 38, '#5e4426'); R(429, 55, 44, 2, '#5e4426'); R(424, 78, 54, 3, '#7a5a34'); R(424, 78, 54, 1, '#94703f');
-  R(431, 62, 9, 13, '#8fae7c'); R(441, 66, 8, 9, '#7c9c6c'); R(456, 60, 12, 15, '#c9b999'); R(455, 58, 14, 2, '#b5522e');      // (a roof and a tree, out in the street)
-  E.shaft([[429, 37], [473, 37], [404, 176], [300, 176]]);
-  // the pigeonholes of a man who keeps accounts: a roll in most of them
-  R(58, 40, 124, 64, '#5e4426'); R(58, 40, 124, 2, '#7a5a34');
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) { const x = 61 + c * 15, y = 44 + r * 15; R(x, y, 13, 13, '#2a1c14'); const h = wildHash(c, r, 4401); if (h > 0.22) { R(x + 2, y + 7, 4, 4, '#e8dcc0'); R(x + 3, y + 8, 2, 2, '#b9ab8a'); if (h > 0.5) { R(x + 7, y + 6, 4, 4, '#dccfae'); R(x + 8, y + 7, 2, 2, '#a89a7a'); } if (h > 0.8) { R(x + 4, y + 2, 4, 4, '#e8dcc0'); R(x + 5, y + 3, 2, 2, '#b9ab8a'); } } }
-  E.lamp(214, 62); R(210, 64, 9, 2, '#8a6a30'); R(213, 66, 3, 3, '#6e5226');
-  // the door he came in at, standing open on the street
-  R(8, 46, 40, 96, '#5e4426'); R(11, 49, 34, 93, '#cfe0dc'); R(11, 49, 34, 30, '#b9d7de'); R(11, 118, 34, 24, '#c9b999'); R(11, 116, 34, 2, '#a89a7a'); R(39, 49, 6, 93, '#7a5a34'); R(39, 49, 1, 93, '#94703f'); R(41, 96, 2, 3, '#c9a21e');
-  E.shaft([[11, 49], [45, 49], [150, 180], [40, 180]]);
-  // a chest against the wall, a stool, and the jars of the house
-  E.crate(520, 150, 44, 22); R(520, 136, 44, 2, '#3a2a1c'); R(540, 138, 4, 5, '#c9a21e');
-  E.amphora(498, 150); E.amphora(508, 152, '#a8643a');
-  R(338, 152, 14, 2, '#94703f'); R(339, 154, 2, 9, '#5e4426'); R(349, 154, 2, 9, '#5e4426'); R(337, 163, 16, 1, 'rgba(0,0,0,.25)');
-  // the messenger, the dust of the road still on him, and you with the letter open in your hands
-  const sway = Math.sin(T * 0.7) > 0.92 ? 1 : 0;
-  E.P(236 + sway, 166, 1, { tunic: '#7a3a8e', skin: '#c9966c', hair: '#2a1c14', item: 'bag', on: (P, A) => { A(-3, -26, 7, 1, '#e8b545'); A(-4, -11, 9, 1, '#e8b545'); } });      // (purple, and gold at the neck and the hem)
-  cineYou(E, 322, 166, -1, { item: 'scroll' });
-  // The table between you.
-  R(256, 165, 52, 2, 'rgba(0,0,0,.25)'); R(254, 139, 54, 4, '#8a6a3a'); R(254, 139, 54, 1, '#a8834a'); R(254, 142, 54, 1, '#5e4426'); R(257, 143, 3, 23, '#6e5230'); R(302, 143, 3, 23, '#6e5230'); R(260, 150, 42, 2, '#6e5230');
-  R(264, 135, 22, 4, '#f2ecd8'); R(264, 135, 22, 1, '#fffaf0'); R(264, 138, 22, 1, '#c9c0aa'); R(262, 135, 2, 4, '#c9a21e'); R(286, 135, 2, 4, '#c9a21e'); R(273, 136, 4, 3, '#7a3a8e'); R(274, 139, 2, 3, '#7a3a8e'); R(292, 134, 5, 5, '#a02d22'); R(293, 135, 2, 2, '#d0564a');      // the roll it came in, its ribbon, and the seal broken off it
+  R(24, 39, 58, 103, '#371f27'); R(21, 35, 64, 7, '#653424'); R(21, 35, 64, 2, '#dd9049');
+  for (let i = 0; i < 7; i++) {
+    const x = 29 + i * 7;
+    R(x, 45, 6, 95, i % 2 ? '#82432a' : '#74352a'); R(x, 45, 1, 95, '#bd6c37');
+    for (let j = 0; j < 4; j++) R(x + 3, 50 + j * 21 + i % 3, 1, 7 + i, '#552523');
+  }
+  for (const y of [54, 116]) {
+    R(28, y, 50, 6, '#382730'); R(28, y, 50, 1, '#86604f');
+    for (let x = 30; x < 78; x += 7) R(x, y + 2, 2, 2, '#c79053');
+  }
+  R(19, 98, 68, 8, '#512926'); R(19, 98, 68, 2, '#d28c48');
+  for (const x of [24, 77]) { R(x, 95, 5, 14, '#382632'); R(x + 1, 96, 1, 11, '#a56b41'); }
+  R(48, 71, 11, 12, '#492635'); R(51, 73, 5, 6, '#db903e');
+  for (let i = 0; i < 20; i++) R(52 + 5 * Math.cos(i * Math.PI / 10), 82 + 6 * Math.sin(i * Math.PI / 10), 2, 2, i < 10 ? '#ca8538' : '#ffe08d');
+  E.bare(() => { R(23, 141, 60, 3, '#754134'); R(20, 144, 66, 2, '#482532'); });
+  // The evening star above the arena. The last light is caught in the upper seats.
+  R(379, 27, 121, 76, '#3a202c'); R(383, 30, 113, 69, '#694133');
+  for (let j = 0; j < 6; j++) R(386, 32 + j * 10, 107, 10, ['#415caa', '#936ab5', '#e77798', '#ff8c70', '#ffad61', '#ffe19d'][j]);
+  for (let j = 0; j < 12; j++) R(390 + j * 59 % 98, 35 + j * 11 % 16, 1, 1, '#eee2cd');
+  R(464, 42, 5, 1, '#ffe6ac'); R(466, 40, 1, 5, '#fff6cd');
+  for (let i = 0; i < 4; i++) {
+    const x = 397 + i * 19 + Math.round(7 * Math.sin(0.22 * T)), y = 51 + i * 4;
+    R(x, y, 21, 1, '#ff997c'); R(x + 4, y - 2, 14, 2, '#b66975');
+  }
+  for (let j = 0; j < 107; j++) {
+    const y = 76 - Math.round(3 * Math.sin(0.17 * j) + 4 * Math.cos(0.08 * j));
+    R(386 + j, y, 1, 97 - y, '#66374c');
+  }
+  for (let i = 0; i < 9; i++) {
+    const x = 417 + 5 * i, y = 61 + Math.floor((i - 4) ** 2 / 6);
+    R(x, y, 5, 23, '#ae544e'); R(x, y, 5, 1, '#ffcf77');
+    for (let j = 0; j < 3; j++) {
+      const v = y + 2 + j * 6;
+      R(x + 1, v + 1, 3, 4, '#361d3b'); R(x + 2, v, 1, 1, '#361d3b'); R(x + 4, v, 1, 5, '#ffae66');
+      if ((i + j * 2) % 4 === 0) R(x + 1, v + 3, 2, 2, '#ffbb4c');
+    }
+  }
+  for (let i = 0; i < 10; i++) {
+    const x = 387 + 10 * i, y = 79 + i * 13 % 8;
+    R(x, y, 12, 97 - y, '#402840'); R(x - 1, y, 14, 1, '#bd5e4c');
+    R(x + 2, y + 3, 2, 3, Math.sin(T * 4 + i) > 0 ? '#ffa944' : '#ffdb7c');
+  }
+  for (const x of [400, 407, 477]) {
+    const h = x === 407 ? 31 : 40;
+    for (let j = 0; j < h; j++) {
+      const w = Math.floor(3.8 * Math.sin(Math.PI * j / h));
+      R(x - w, 97 - h + j, 1 + 2 * w, 1, '#232335');
+    }
+  }
+  R(378, 96, 123, 5, '#68332c'); R(378, 96, 123, 1, '#fda465');
+  R(379, 31, 7, 65, '#6e332c'); R(493, 31, 7, 65, '#6e332c');
+  for (const x of [384, 492]) {
+    const d = x === 384 ? 1 : -1;
+    for (let j = 0; j < 65; j++) {
+      const w = 5 + Math.round(Math.abs(42 - j) * 0.45);
+      R(d > 0 ? x : x - w, 31 + j, w, 1, j > 39 && j < 44 ? '#ffbe49' : '#7b1837');
+      R(x + d * (w - 2), 31 + j, 2, 1, '#ce4844');
+    }
+  }
+}
+
+
+// Three helmets on the bench under the window, and the rider's cloak on a peg.
+function cinePrizes(E) {
+  const { R } = E;
+  E.stands(150);
+  R(390, 149, 99, 3, 'rgba(30,11,20,.5)'); R(397, 130, 85, 20, '#381f27');
+  for (const x of [398, 426, 454]) {
+    R(x, 132, 26, 16, '#82402b'); R(x + 2, 134, 22, 12, '#602e28');
+    R(x + 11, 135, 5, 5, '#da873b'); R(x + 12, 136, 3, 3, '#4a2831');
+  }
+  R(394, 126, 91, 5, '#743529'); R(394, 126, 91, 1, '#ffb457'); R(398, 148, 83, 2, '#a45630');
+  for (const x of [413, 440, 467]) {
+    const middle = x === 440;
+    R(x - 6, 122, 13, 4, '#512525'); R(x - 7, 124, 15, 2, '#cb7839');
+    R(x - 5, 116, 11, 7, '#c77935'); R(x - 6, 116, 10, 2, '#321a22');
+    for (let j = 0; j < 7; j++) {
+      const w = Math.round(Math.sqrt(43 - (6 - j) ** 2));
+      R(x - w, 109 + j, w * 2 + 1, 1, '#88462a'); R(x - w, 109 + j, w, 1, '#d58c43');
+      R(x - w + 1, 109 + j, 1, 1, '#ffdd81');
+    }
+    R(x - 8, 115, 16, 1, '#ffcb69'); R(x - 3, 110, 2, 4, '#ffe088');
+    for (let i = -5; i < 3; i += 2) R(x + i, 119, 1, 4, '#ffe18b');
+    R(x - 2, 106, 4, 4, '#bd7d37'); R(x - 5, 104, 11, 4, middle ? '#b51e38' : '#702039');
+    R(x - 4, 103, 11, 2, middle ? '#ff9452' : '#f7703f');
+    for (let i = 0; i < 4; i++) R(x - 4 + i * 3, 103, 1, 3, '#8c2335');
+  }
+  E.stands();
+  R(521, 54, 42, 6, '#58252a'); R(521, 54, 42, 1, '#d68a40');
+  for (const x of [527, 540, 553]) { R(x, 56, 4, 6, '#43202d'); R(x, 56, 3, 3, '#eda649'); }
+  for (let j = 0; j < 71; j++) {
+    const w = Math.min(18, 2 + Math.floor(j * 0.45));
+    R(543 - w, 62 + j, 2 * w, 1, 'rgba(25,9,24,.34)');
+    R(541 - w, 59 + j, 2 * w, 1, '#682768'); R(541 - w, 59 + j, 3, 1, '#df6986');
+    if (j > 12) R(541 - Math.floor(w / 2), 59 + j, 2, 1, '#a84080');
+    if (w > 6) R(540 + (w >> 1), 59 + j, 4, 1, '#451f56');
+  }
+  R(539, 61, 5, 5, '#f0ac44'); R(540, 62, 2, 2, '#fff08c');
+  for (const y of [121, 124]) R(523, y, 36, 2, '#f9bb49');
+  for (let i = 0; i < 5; i++) { R(526 + i * 7, 117, 3, 2, '#ffdb77'); R(527 + i * 7, 116, 1, 4, '#fa9e54'); }
+  E.stands(158); E.amphora(506, 158, '#c46b36'); E.stands();
+  E.stands(153); E.amphora(515, 153, '#8e4135'); E.stands();
+}
+
+// A bronze cup on each post lights the way to the table. An oil lamp stands by the letter.
+function cineLetterLamps(E) {
+  const { R } = E;
+  for (const x of [220, 370]) {
+    R(x - 5, 74, 11, 24, '#4e2926'); R(x - 3, 76, 7, 21, '#ae622c');
+    R(x - 1, 77, 2, 18, '#efad4e'); R(x - 3, 95, 7, 3, '#713320');
+    tavernLamp(E, x, 83, false); E.fire(x, 81, 74);
+  }
+  E.lamp(287, 129, 169); E.fire(287, 126, 61);
+}
+
+// The ivory case, the purple ribbon that bound it, and the wax broken in two.
+function cineDispatch(R) {
+  R(282, 143, 17, 2, '#54231c'); R(284, 142, 13, 2, '#da8937');
+  R(289, 134, 4, 9, '#64321e'); R(290, 134, 1, 9, '#ffcf66');
+  R(285, 131, 12, 4, '#a3541c'); R(283, 129, 15, 3, '#de8a22'); R(283, 129, 14, 1, '#fff095');
+  R(297, 127, 4, 2, '#ffb731'); R(299, 128, 2, 4, '#d9852c'); R(297, 131, 3, 1, '#e58d29');
+  R(302, 139, 25, 6, '#b46e35'); R(302, 139, 25, 4, '#ecd593'); R(303, 139, 23, 1, '#fff7cf');
+  for (const x of [301, 325]) { R(x, 138, 3, 7, '#cd7d22'); R(x + 1, 139, 1, 4, '#ffed83'); }
+  R(310, 138, 5, 7, '#702048'); R(311, 138, 2, 7, '#a84689');
+  R(309, 145, 3, 10, '#7e2154'); R(314, 145, 2, 7, '#a64077'); R(309, 153, 3, 1, '#ffbc54');
+  R(271, 141, 5, 4, '#94201a'); R(272, 140, 4, 3, '#eb4222'); R(273, 140, 2, 1, '#ffaf58');
+  R(277, 142, 3, 3, '#b62119'); R(278, 142, 2, 1, '#fa7748');
+}
+
+
+// The rider takes his hand off the case, salutes and waits for the answer.
+function cineRider(E, u) {
+  const back = clamp((u - 0.6) / 1.2, 0, 1), salute = clamp((u - 1.8) / 0.6, 0, 1), bow = u > 1.7 && u < 3.8;
+  const x = Math.round(14 - 9 * back), y = Math.round(-29 + 10 * back - 6 * salute);
+  E.P(342, 166, -1, { tunic: '#7a3a8e', skin: '#c9966c', hair: '#2a1c14', item: 'bag', face: bow ? 'down' : 'up',
+    hand: [x, y], shut: bow, on: (P, A) => {
+      A(-4, -26, 8, 1, '#e8b545'); A(-4, -11, 8, 1, '#e8b545');
+      P(-7, -23, 5, 10, '#462439'); A(-7, -23, 5, 4, '#974431'); A(-5, -20, 2, 2, '#ffc95c');
+      A(-3, -17, 6, 1, '#482127'); A(-1, -18, 2, 2, '#ffcf61');
+    } });
+}
+
+function cineImperialLetter(E) {
+  const { R } = E, u = cineU();
+  cineCountingRoom(E, cineSchoolColours);
+  cineAccounts(E, true);
+  cineEvening(E);
+  // Twilight lies deepest at the sides, away from the lamps.
+  E.bare(() => {
+    R(0, 0, 590, 190, 'rgba(23,10,45,.27)');
+    for (let j = 0; j < 16; j++) {
+      const w = 18 + j * 12;
+      R(0, 0, w, 190, 'rgba(13,10,39,.032)'); R(590 - w, 0, w, 190, 'rgba(13,10,39,.022)');
+    }
+  });
+  cineWritingTable(E, cineDispatch);
+  cineLetterLamps(E);
+  cineRead(E, u, true);
+  cineRider(E, u);
 }
 PLACE_SCENES.cine_letter_rome = { indoor: true, floor: 142, draw: cineImperialLetter };
 

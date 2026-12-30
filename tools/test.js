@@ -25144,6 +25144,34 @@ test('the counting room: he counts the purse onto the table as the letter is ope
   assert(!tally.bad.length, 'a bad stroke in the counting room');
 }));
 
+test('the imperial letter: four lines by lamplight, the rider salutes and the lanista looks up', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad();
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  const scene = PLACE_SCENES.cine_letter_rome, draw = scene.draw, sky = yardForce;
+  const shot = age => {
+    const men = [], lamps = [], shafts = [], before = JSON.stringify(G);
+    cine = { list: CINE_SUMMONS, i: 1, cv, t0: performance.now() / 1000 - age };
+    scene.draw = E => draw(Object.assign({}, E, {
+      P(x, y, d, o) { men.push({ x, y, d, o }); E.P(x, y, d, o); },
+      lamp(...args) { lamps.push(args); E.lamp(...args); },
+      shaft(p) { shafts.push(p); E.shaft(p); },
+    }));
+    try { cinePaint(7 + age); } finally { scene.draw = draw; cine = null; yardForce = sky; }
+    assert(before === JSON.stringify(G), 'reading the summons does not change the campaign');
+    const [reader, rider] = men;
+    assert(men.length === 2 && reader.d === 1 && rider.d === -1 && rider.o.tunic === '#7a3a8e', 'the rider from the gate faces you');
+    assert(!shafts.length && lamps.length === 3 && lamps.some(([x, y, foot]) => x > reader.x && x < rider.x && foot > y), 'the desk lamp between them and the pair on the wall');
+    const lines = [];
+    reader.o.on(() => {}, (x, y, w, h) => { if (w >= 5 && h === 1 && y > reader.o.far[1] && y < reader.o.hand[1]) lines.push(y); });
+    return { lines: new Set(lines).size, reader: reader.o, rider: rider.o };
+  };
+  const arrival = shot(0.1), reading = shot(3), answer = shot(7);
+  assert(arrival.lines === 0 && reading.lines === 4 && answer.lines === 4, 'the roll opens on four lines');
+  assert(arrival.rider.hand[0] > reading.rider.hand[0] && reading.rider.shut && !answer.rider.shut, 'the rider withdraws his hand and bows');
+  assert(reading.reader.face === 'down' && answer.reader.face === 'up' && shot(0).lines === 0, 'the reader looks up, and starts afresh on replay');
+  assert(!tally.bad.length, 'a bad stroke in the imperial letter');
+}));
+
 test('cinematic playback follows each caption and returns from a replay without changing the campaign', () => wholeGame()(function () {
   titleEnd(); newGame(); afterLoad();
   const state = () => JSON.stringify([G.day, G.denarii, G.fame, G.won, G.shuts, G.roster, G.dynasty]);
