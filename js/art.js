@@ -2158,7 +2158,7 @@ const FOLK_POST = {
     own: (f, n) => { f.jaw = n(2); f.str = 13 + n(5); f.beard = n(3) ? 0 : 4; if (f.style === 2) f.style = 0; } },
   scout: { dress: 'cloak', cloth: '#546434', under: '#8a7a5a', pin: '#b98a34', head: 'hat', headCol: '#d8c070', wall: 'staff',      // a man of the roads, in a traveller's hat
     own: (f, n) => { f.beard = n(2) ? 4 : n(2) ? 3 : 0; f.str = 7 + n(6); } },
-  unctor: { dress: 'towel', cloth: '#ece6d6', wall: 'strigil',      // bare to the waist, with his towel round his neck
+  unctor: { dress: 'towel', cloth: '#ede8d0', under: '#4a8192', edge: '#356685', wall: 'strigil',      // the towel over the blue tunic he wears in the yard
     own: (f, n) => { f.style = n(3) ? 1 : 0; f.beard = 0; f.str = 9 + n(7); } },
   dispensator: { dress: 'tunic', cloth: '#b9b2a0', edge: '#5a4a6a', wall: 'tablets', stylus: true,      // thin, with his pen behind his ear
     own: (f, n) => { f.jaw = 1 + n(2); f.str = 3 + n(5); if (f.style === 2) f.style = 0; f.beard = n(4) ? 0 : 3; } },
@@ -2432,12 +2432,25 @@ function folkWall(R, F, x, dark, team) {
     D(3, 27, 1, 4, grain); D(2, 30, 1, 2, oak); D(3, 35, 1, 3, '#814525');
     B(2, 43, 3, 3, ironD); D(2, 43, 1, 2, ironL); D(3, 43, 1, 2, iron);
   } else if (what === 'strigil') {               // what he works with, hung on its ring: the flask of oil, and the scraper
-    const br = '#b98a34', brL = '#e8b860', brD = '#7a5a1e';
-    B(1, 4, 2, 1, br); B(0, 5, 1, 2, br); B(3, 5, 1, 2, brD); B(1, 7, 2, 1, brD); B(0, 8, 1, 6, '#6b4526'); B(3, 8, 1, 4, '#4a2f1a');
-    B(-1, 14, 3, 1, '#8a5a3a'); B(-2, 15, 5, 3, '#8a5a3a'); B(-1, 18, 3, 1, '#8a5a3a');
-    B(3, 12, 2, 12, br); B(4, 24, 2, 5, br); B(5, 29, 2, 4, br); B(4, 33, 2, 3, br); B(2, 35, 2, 2, br);
-    D(-2, 15, 1, 2, '#b8845a'); D(-1, 14, 1, 1, '#b8845a'); D(2, 16, 1, 2, '#5e3a22'); D(0, 13, 1, 1, '#17120f');
-    D(3, 12, 1, 12, brL); D(4, 24, 1, 5, brL); D(6, 29, 1, 4, brD); D(5, 33, 1, 3, brD); D(2, 36, 2, 1, brD);
+    const bronze = '#bf7834', lip = '#f4be58', hollow = '#874524', leather = '#643423', clay = '#b64d25', glaze = '#f89b43';
+    B(1, 4, 4, 1, lip); B(0, 5, 1, 4, goldL); B(5, 5, 1, 4, bronze); B(1, 9, 4, 1, bronze);
+    B(1, 5, 1, 1, goldL); B(4, 5, 1, 1, bronze);
+    D(1, 4, 2, 1, goldL); D(1, 9, 1, 1, lip);
+    // A stopper in the little flask, and a band of blue glaze round its belly.
+    B(0, 9, 1, 4, leather); B(-1, 13, 4, 2, hollow); B(0, 15, 2, 1, bronze);
+    B(-1, 16, 4, 1, glaze); B(-2, 17, 6, 5, clay); B(-1, 22, 4, 1, hollow);
+    D(-1, 14, 4, 1, lip); D(0, 13, 2, 1, '#49271a'); D(-2, 17, 3, 2, glaze); D(-1, 17, 1, 1, goldL);
+    D(3, 17, 1, 5, hollow); D(-2, 19, 6, 2, '#194757'); D(-2, 19, 4, 1, '#77c4c7'); D(0, 19, 1, 2, goldL);
+    D(-1, 21, 2, 1, glaze); D(1, 16, 2, 1, clay);
+    // His hand goes round the leather. The bright edge turns back under the flask.
+    B(5, 9, 1, 2, leather); B(5, 11, 3, 10, leather);
+    for (const y of [11, 19]) { D(5, y, 3, 2, bronze); D(5, y, 2, 1, goldL); }
+    for (const y of [13, 16]) { D(5, y, 2, 1, '#cf7240'); D(6, y + 1, 2, 1, '#9a4927'); }
+    B(5, 21, 3, 3, lip); B(6, 24, 3, 6, bronze); B(5, 30, 3, 3, bronze);
+    B(3, 33, 4, 2, bronze); B(-1, 35, 6, 2, bronze); B(-2, 34, 2, 1, lip);
+    D(6, 21, 1, 3, bronze); D(7, 21, 1, 3, hollow); D(6, 24, 1, 6, goldL); D(8, 24, 1, 6, hollow);
+    D(5, 30, 1, 3, lip); D(7, 30, 1, 3, hollow); D(3, 33, 2, 1, goldL); D(5, 34, 2, 1, hollow);
+    D(-1, 35, 4, 1, lip); D(0, 36, 4, 1, hollow); D(-2, 34, 1, 1, goldL);
   } else if (what === 'sword') {
     // The wooden sword from the box, with red wool knotted about the blade and cuts in the grip.
     const ash = '#e3bf81', edge = '#ffe4ad', grain = '#b47b41', knot = '#711c17';
@@ -2925,12 +2938,35 @@ function folkDress(R, F, shw, team, teamD) {
       R(15, 45, 1, 1, '#c8913c'); R(32, 45, 1, 1, '#8a6226'); R(20, 49, 1, 5, C.d); R(27, 48, 1, 6, C.x); R(17, 52, 3, 1, C.d);
     }
   } else if (kind === 'towel') {
-    for (let y = 38; y < 56; y++) {                            // over the back of his neck, with an end of it down either side of his chest
-      const in0 = y < 39 ? 2 : y < 40 ? 1 : 0;
-      R(15 + in0, y, 5 - in0, 1, C.m); R(15 + in0, y, 1, 1, C.l); R(19, y, 1, 1, C.d); R(28, y, 5 - in0, 1, C.d); R(28, y, 1, 1, C.m); R(32 - in0, y, 1, 1, C.x);
+    body(U, 38, highNeck, 1);
+    // The neck and the short folds at the shoulders of his blue tunic.
+    R(20, 42, 8, 1, U.d); R(21, 43, 6, 1, U.l);
+    R(22, 45, 1, 4, U.l); R(23, 45, 1, 5, U.d); R(24, 50, 1, 4, U.d); R(25, 48, 1, 3, U.l);
+    R(10, 42, 4, 1, U.l); R(8, 43, 3, 1, U.l); R(34, 42, 3, 1, U.d);
+    for (let i = 0; i < 10; i++) {
+      const x = 11 - (i >> 2);
+      R(x, 45 + i, 1, 1, U.d); R(x - 1, 45 + i, 1, 1, U.l); R(47 - x, 45 + i, 1, 1, U.x);
     }
-    for (const y of [50, 52]) { R(15, y, 5, 1, '#a3261b'); R(28, y, 5, 1, '#7a1a12'); }
-    R(20, 40, 1, 16, 'rgba(60,20,10,.22)'); R(33, 40, 1, 16, 'rgba(60,20,10,.22)');
+    // A towel across the nape, pulled a little lower on the far side.
+    for (let side = 0; side < 2; side++) {
+      const put = (x, y, w, h, c) => R(side ? 48 - x - w : x, y, w, h, c);
+      const linen = side ? C.d : C.m, light = side ? C.m : C.l, dark = side ? C.x : C.d;
+      const blue = side ? U.d : F.edge, end = side ? 53 : 48;
+      for (let y = 38; y <= 42; y++) {
+        const x = 17 - (y - 38), h = y < 42 ? 1 : end - y;
+        put(x, y, 20 - x, h, linen);
+        put(side ? 19 : x, y, 1, h, light); put(side ? x : 19, y, 1, h, dark);
+        if (y > 39) put(side ? x - 1 : 20, y, 1, h, U.x);
+      }
+      put(16, 40, 2, 1, light); put(15, 41, 2, 2, light); put(17, 42, 1, 2, dark);
+      put(14, 43, 1, 2, light); put(15, 44, 1, 2, dark); put(18, 43, 1, 3, light);
+      if (side) { put(16, 45, 2, 4, light); put(15, 47, 1, 2, dark); put(19, 45, 1, 3, linen); }
+      // A woven band of blue and a short fringe follow the fall of the cloth.
+      for (const y of [end - 4, end - 2]) { put(14, y, 3, 1, blue); put(17, y + 1, 2, 1, blue); }
+      put(15, end - 3, 1, 1, blue); put(17, end, 3, 1, linen);
+      put(13, end, 1, 2, light); put(15, end, 1, 2, linen);
+      put(17, end + 1, 1, 1, linen); put(19, end + 1, 1, 2, side ? light : dark);
+    }
   }
   if (F.chain) {
     // The ears of corn are woven into the tunic. The links of his chain stand out from it.

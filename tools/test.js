@@ -3849,6 +3849,40 @@ test('portrait of the scout: his crooked staff, straw hat and the scroll on his 
   }
   assert(dismissStaff('scout') && paint(post)(21, 7) === '#fff0b0', 'the staff did not go back to the middle of the wall');
 }));
+test('portrait of the unctor: his oil flask and strigil, blue tunic and fringed towel from hiring to master', () => wholeGame()(function () {
+  newGame(); delete G.staff.unctor; G.denarii = 1200;
+  const ctx = document.createElement('canvas').getContext('2d');
+  const paint = (who, win) => {
+    const [man] = folkSaid(who), dots = [];
+    ctx.fillRect = function (x, y, w, h) {
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++)
+        if (!win || i >= win.x && i < win.x + win.w && j >= win.y && j < win.y + win.h) dots[j * 48 + i] = this.fillStyle;
+    };
+    drawBust(ctx, man, TEAM_COL[0], null, win);
+    return (x, y) => dots[y * 48 + x];
+  };
+  const post = 'post:unctor';
+  // The ring, the blue on the oil flask and the end of the scraper must fit together.
+  for (const [w, h, ring, flask, tip] of [[48, 56, 11, 26, 41], [48, 46, 6, 21, 36], [34, 40, 6, 21, 36], [18, 21, 15, 23, 30]]) {
+    const at = paint(post, faceWindow(w, h));
+    assert(at(22, ring) === '#fff0b0' && at(19, flask) === '#77c4c7' && at(19, tip) === '#fff0b0', 'the ring or what hangs from it is lost in ' + w + ' by ' + h);
+  }
+  const offer = { id: ++G.nextId, role: 'unctor', name: 'Hermes', skill: 1, wage: 3, fee: 40 };
+  G.hires = [offer];
+  const asking = paint('hire:' + offer.id, faceWindow(48, 46)), villa = VILLA_POSTS.unctor;
+  assert(asking(2, 17) === '#fff0b0' && asking(1, 19) === '#77c4c7', 'the glazed flask is missing');
+  assert(asking(8, 13) === '#cf7240' && asking(9, 26) === '#fff0b0' && asking(1, 34) === '#fff0b0', 'the grip or the curve of the strigil is gone');
+  assert(asking(10, 44) === villa.tunic && asking(16, 43) === '#ede8d0' && asking(15, 44) === villa.cloth, 'his tunic or the blue band of his towel is lost in the household tile');
+  assert(hireStaff(offer));
+  for (let grade = 1; grade <= staffMax('unctor'); grade++) {
+    if (grade > 1) { G.day += raiseDays(G.staff.unctor); assert(raiseStaff('unctor')); }
+    const at = paint(post);
+    for (const [x, y] of [[2, 17], [1, 19], [8, 13], [9, 26], [1, 34], [18, 24], [28, 24], [10, 44], [16, 43], [15, 44]])
+      assert(at(x, y) === asking(x, y), 'his face, tools or clothes changed at grade ' + grade);
+    assert(at(15, 49) === '#ede8d0' && at(28, 55) === '#ede8d0', 'the fringe is lost from one end of the towel');
+  }
+  assert(dismissStaff('unctor') && paint(post)(19, 41) === '#fff0b0', 'the strigil did not go back to the middle of the wall');
+}));
 test('the interface: those who are no fighters are seen by their faces: the card of a rival house has its lanista in the colours of his house, who scowls once the feud is open, and a patron\'s card whoever speaks for that power, pleased once they trust you; a post of the household has its holder or its bare wall, and whoever asks for a post the face he keeps when he is taken on and raised; a page paints each where it says he is, and nobody where it names nobody; and an event in which a lanista or one of the three powers speaks has him first among its people, with how he stands towards you', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
   slot = 1; newGame(); G.tut.on = false; G.denarii = 50000; G.fac.barracks = 3; genMarket();
