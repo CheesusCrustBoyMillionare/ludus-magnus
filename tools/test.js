@@ -25114,6 +25114,36 @@ test('the barracks by night: the empty cot, the marks of the lost man and the fe
   assert(!tally.bad.length, 'a bad stroke in the cell');
 }));
 
+test('the counting room: he counts the purse onto the table as the letter is opened, then waits', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad();
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  const scene = PLACE_SCENES.cine_letter, draw = scene.draw, sky = yardForce;
+  const shot = age => {
+    const men = [], coins = [], shafts = [], before = JSON.stringify(G);
+    cine = { list: CINE_OPENING, i: 1, cv, t0: performance.now() / 1000 - age };
+    scene.draw = E => draw(Object.assign({}, E, {
+      R(x, y, w, h, c) { if (c === '#ffcf39') coins.push([x, y]); E.R(x, y, w, h, c); },
+      P(x, y, d, o) { men.push({ x, y, d, o }); E.P(x, y, d, o); },
+      shaft(p) { shafts.push(p); E.shaft(p); },
+    }));
+    try { cinePaint(7 + age); } finally { scene.draw = draw; cine = null; yardForce = sky; }
+    assert(before === JSON.stringify(G), 'counting the money never changes the actual purse');
+    const [messenger, reader] = men;
+    assert(shafts.length === 2 && men.length === 2 && messenger.d === 1 && reader.d === -1 && messenger.o.item === 'bag', 'he came from the street and faces you');
+    assert(coins.every(([x]) => x > messenger.x && x < reader.x), 'the coins lie between them');
+    return { coins, sender: messenger.o, span: reader.o.hand[1] - reader.o.far[1] };
+  };
+  const early = shot(0.1), late = shot(9);
+  assert(early.coins.length === 2 && late.coins.length === 7 && late.span > early.span && late.sender.face === 'up', 'the letter opens and he looks up');
+  assert(new Set(late.coins.map(([x]) => x)).size === 2 && new Set(late.coins.map(String)).size === 7, 'two piles, each coin in its own place');
+  for (let i = 1; i <= 5; i++) {
+    const a = shot(1.4 * i - 0.1), b = shot(1.4 * i + 0.1);
+    assert(a.coins.length === i + 1 && b.coins.length === i + 2 && a.sender.face === 'down', 'one coin each time');
+  }
+  assert(shot(15).coins.length === 7 && shot(0).coins.length === 2, 'he waits, and starts again on replay');
+  assert(!tally.bad.length, 'a bad stroke in the counting room');
+}));
+
 test('cinematic playback follows each caption and returns from a replay without changing the campaign', () => wholeGame()(function () {
   titleEnd(); newGame(); afterLoad();
   const state = () => JSON.stringify([G.day, G.denarii, G.fame, G.won, G.shuts, G.roster, G.dynasty]);
