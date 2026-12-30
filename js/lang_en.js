@@ -6700,7 +6700,7 @@ langAdd('en', {
 'intro.CINE_ARENA.text.there_are_greater_arenas_in': 'There are greater arenas in greater towns, and the greatest of them is the Emperor\'s. The way to every one is across this sand.',
 'intro.CINE_SUMMONS.alt.the_gate_of_the_school_at_dusk': 'The gate of the school at dusk, mended and shut, torches lit beside it. A rider in a purple cloak is knocking, his horse behind him.',
 'intro.CINE_SUMMONS.text.a_rider_came_to_the_gate_at_dusk': 'A rider came to the gate at dusk, in the Emperor\'s colours. The gate was shut, and he had to knock.',
-'intro.CINE_SUMMONS.alt.your_counting_room_by_lamplight': 'Your counting room by lamplight. The rider stands at the table, a sealed roll on it, and you are reading.',
+'intro.CINE_SUMMONS.alt.your_counting_room_by_lamplight': 'By lamplight you read four lines, then look up at the rider in purple. He salutes across the table, beside the ivory case and broken seal.',
 'intro.CINE_SUMMONS.text.the_letter_was_four_lines_long': 'The letter was four lines long. The Emperor had heard the name of the school, and would see three of its men at his games.',
 'intro.CINE_SUMMONS.alt.the_same_paved_road_walked_the': 'The same paved road, walked the other way: you at the head, your men behind you carrying their kit, and a loaded mule last.',
 'intro.CINE_SUMMONS.text.it_is_six_days_by_the_same_road': 'It is six days by the same road, the other way. You came down it with a mule, and you go back up it with {v} behind you.',
