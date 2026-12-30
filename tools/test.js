@@ -3361,6 +3361,35 @@ test('the interface: what is raised or improved is shown in one way: a square ov
   } finally { performance.now = real; upgradeEnd(); }
 }));
 
+test('portrait of Decimus Corvinus: his colours, the raven and the scowl that comes and goes with a feud', () => wholeGame()(function () {
+  newGame();
+  const H = houseOf('corvinus'), d = houseDef(H.id), ctx = document.createElement('canvas').getContext('2d');
+  const see = (grudge, win) => {
+    H.grudge = grudge;
+    const [man, col, dark] = folkSaid('house:' + H.id), dots = [];
+    ctx.fillRect = function (x, y, w, h) {
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++)
+        if (!win || i >= win.x && i < win.x + win.w && j >= win.y && j < win.y + win.h) dots[j * 48 + i] = this.fillStyle;
+    };
+    drawBust(ctx, man, col, dark, win);
+    return dots;
+  };
+  const full = see(0), at = (x, y) => full[y * 48 + x];
+  assert(at(4, 11) === '#17120f' && at(6, 10) === '#fff0b0' && at(8, 11) === '#e8b545', 'the raven has lost its head, eye or bill');
+  const cloak = full.slice(38 * 48);
+  assert(cloak.includes(d.col) && cloak.includes(d.colD) && cloak.includes(FOLK.corvinus.pin), 'the cloak has lost the house colours or the bronze of its pin');
+  for (const win of [null, faceWindow(34, 40), faceWindow(18, 21)]) {
+    const calm = see(39, win), angry = see(40, win);
+    assert(see(100, win).join() === angry.join() && see(0, win).join() === calm.join(), 'the scowl does not last the feud, or outlasts it');
+    const changes = (y, h) => angry.slice(48 * y, 48 * (y + h)).filter((c, i) => c !== calm[48 * y + i]).length;
+    assert(changes(19, 7) >= 12 && changes(31, 3) >= 6, 'the feud must show in his eyes and mouth even in a list');
+    for (const [x, y] of [[29, 20], [18, 28], [24, 25]]) {
+      const i = y * 48 + x;
+      assert(full[i] !== full[i + 1] && calm[i] === full[i] && angry[i] === full[i], 'the split brow, cut cheek or broken nose moved or disappeared');
+    }
+  }
+}));
+
 test('the interface: those who are no fighters are seen by their faces: the card of a rival house has its lanista in the colours of his house, who scowls once the feud is open, and a patron\'s card whoever speaks for that power, pleased once they trust you; a post of the household has its holder or its bare wall, and whoever asks for a post the face he keeps when he is taken on and raised; a page paints each where it says he is, and nobody where it names nobody; and an event in which a lanista or one of the three powers speaks has him first among its people, with how he stands towards you', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
   slot = 1; newGame(); G.tut.on = false; G.denarii = 50000; G.fac.barracks = 3; genMarket();

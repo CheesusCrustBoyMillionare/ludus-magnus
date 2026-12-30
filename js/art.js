@@ -1270,9 +1270,9 @@ function drawBust(ctx, g, col, colD, win, how) {
       R(22, 48, 4, 1, C.l); R(21, 49, 1, 2, C.l); R(23, 49, 2, 3, C.l); R(22, 50, 4, 1, C.l);
       R(25, 51, 1, 1, C.d); R(24, 52, 1, 1, C.d);
     }
-  } else if (F && !F.strap) folkDress(R, F, shw, team);      // (one who is no fighter is dressed; the doctore has the strap over his tunic still)
+  } else if (F && !F.strap) folkDress(R, F, shw, team, teamD);      // (one who is no fighter is dressed; the doctore has the strap over his tunic still)
   else {
-    if (F) folkDress(R, F, shw, team);
+    if (F) folkDress(R, F, shw, team, teamD);
     for (let i = 0; i < 14; i++) {                            // the strap of it, down across him to the foot of the picture, with its studs and its shade on his skin
       const x = 10 + i * 2, y = 42 + i;
       [leatherL, leather, leatherD, 'rgba(60,20,10,.28)'].forEach((c, k) => { if (y + k < 56) R(x, y + k, 3, 1, c); });
@@ -2107,7 +2107,7 @@ const clothOf = c => ({ m: c, l: mixHex(shade(c, 1.2), '#fff0cc', 0.14), d: mixH
 // The five who keep the other schools, each by the name of his house, and the three powers of the town.
 const FOLK = {
   // Decimus Corvinus, who came up off the sand himself and has the face to show for it
-  corvinus: { skin: '#c9966c', hair: '#1e1612', str: 13, age: 1, jaw: 0, nose: 1, brow: 0, mouth: 0, eyes: 1, style: 0, line: 0, beard: 4, scars: [{ k: 'cut', p: 0 }], nick: true,
+  corvinus: { skin: '#c9966c', hair: '#1e1612', str: 13, age: 1, jaw: 0, nose: 1, brow: 0, mouth: 0, eyes: 1, style: 0, line: 2, beard: 4, scars: [{ k: 'cut', p: 0 }], nick: true,
     dress: 'cloak', cloth: 'house', under: '#2c2826', pin: '#c8913c', wall: 'banner', sign: 'raven' },
   // Vibia Vespa, in the black and yellow of her house
   vespa: { woman: true, skin: '#d6a47a', hair: '#1a1410', str: 4, age: 0, jaw: 2, nose: 3, brow: 1, mouth: 1, eyes: 0, style: 2, fall: 2, beard: 0, mood: 'proud', kohl: true, rings: true, pins: true,
@@ -2206,7 +2206,13 @@ function folkWall(R, F, x, dark, team) {
     B(1, 2, 2, 2, gold); B(1, 4, 2, 2, wood); B(-2, 6, 8, 1, woodD); B(-2, 7, 8, 13, K.m); for (let i = 0; i < 4; i++) B(-2 + i * 2, 20, 1, 2, gold); B(1, 22, 2, 24, wood);
     D(1, 2, 1, 1, goldL); D(2, 4, 1, 2, woodD); D(-2, 6, 3, 1, woodL); D(2, 22, 1, 24, woodD);
     D(-2, 7, 8, 1, K.d); D(4, 8, 2, 12, K.d); D(-2, 8, 1, 12, K.l); D(1, 10, 1, 10, K.l); D(-1, 19, 7, 1, K.d);
-    if (sign === 'raven') { D(0, 12, 4, 3, ink); D(3, 11, 2, 2, ink); D(5, 12, 1, 1, gold); D(-1, 14, 2, 2, ink); D(1, 15, 1, 2, ink); D(3, 15, 1, 2, ink); }
+    if (sign === 'raven') {
+      // A hooked bill above the folded wing. The tail hangs below the perch.
+      D(-1, 9, 6, 9, K.l); D(-2, 18, 8, 1, goldD); D(-2, 18, 3, 1, goldL);
+      D(1, 9, 3, 3, ink); D(2, 10, 3, 3, ink); D(4, 11, 2, 1, gold); D(5, 12, 1, 1, goldD); D(3, 10, 1, 1, goldL);
+      D(0, 12, 4, 3, ink); D(0, 15, 3, 1, ink); D(-1, 13, 2, 4, ink); D(-2, 16, 2, 2, ink); D(0, 13, 2, 1, K.d); D(-1, 15, 2, 1, K.d);
+      D(1, 16, 1, 2, ink); D(3, 15, 1, 2, ink); D(1, 17, 1, 1, goldD); D(3, 17, 1, 1, goldD);
+    }
     else if (sign === 'bands') { D(-2, 10, 8, 2, ink); D(-2, 14, 8, 2, ink); D(-2, 18, 8, 1, ink); }
     else if (sign === 'claws') for (let i = 0; i < 3; i++) { D(-1 + i * 2, 10 + i, 1, 3, bone); D(i * 2, 13 + i, 1, 3, bone); }
     else if (sign === 'skull') { D(0, 10, 4, 4, bone); D(1, 14, 2, 2, bone); D(0, 12, 1, 1, ink); D(3, 12, 1, 1, ink); D(1, 15, 1, 1, ink); D(-1, 11, 1, 2, bone); D(4, 11, 1, 2, bone); }
@@ -2267,9 +2273,44 @@ function folkBack(R, F, hair, hairD, team) {
 // How far a hood stands out either side of the middle of his head, on each row from its point down.
 const folkHoodW = y => y < 5 ? 3 : y < 6 ? 6 : y < 7 ? 8 : y < 8 ? 10 : y < 12 ? 11 : y < 37 ? 12 : 13;
 
+// Corvinus gathers the cloth over one shoulder. The dark border dips under its own weight.
+function corvinusCloak(R, C, U, edge, pin) {
+  const brass = shade(pin, 0.7), bright = mixHex(pin, '#fff8bc', 0.75);
+  R(18, 40, 12, 3, U.m); R(21, 40, 6, 1, U.l); R(24, 41, 5, 1, U.d);
+  R(15, 37, 4, 2, C.d); R(16, 37, 3, 1, C.l); R(13, 39, 6, 2, C.m); R(14, 39, 3, 1, C.l);
+  R(29, 37, 5, 2, edge); R(30, 37, 3, 1, C.l); R(33, 38, 3, 2, C.d);
+  for (let i = 0; i < 10; i++) {
+    const x = 17 + i * 2, y = 42 - Math.floor(i * i / 17);
+    R(x, y, 2, 3, i > 7 ? C.d : C.m); R(x, y, 2, 1, i > 7 ? C.m : C.l);
+    R(x, y + 3, 2, 1, i > 6 ? edge : C.d);
+  }
+  for (let i = 0; i < 10; i++) {
+    const y = 46 + i, x = 12 - (i >> 2);
+    R(x, y, 2, 1, edge); R(x - 1, y, 1, 1, C.l);
+    R(15, y, 1, 1, C.l); R(16, y, 1, 1, C.d);
+    R(17 + i, y, 2, 1, C.d); R(19 + i, y, 1, 1, C.l);
+  }
+  R(27, 45, 5, 1, C.l); R(32, 44, 3, 1, C.l); R(35, 43, 2, 1, C.l);
+  R(32, 45, 4, 1, C.d); R(36, 44, 2, 1, edge); R(38, 43, 2, 1, edge);
+  R(9, 43, 2, 1, C.l); R(7, 44, 2, 1, C.l); R(6, 45, 3, 1, C.d);
+  for (let i = 0; i < 26; i++) {
+    const x = 17 + i, y = 44 + Math.round(i * (31 - i) / 35);
+    R(x, y - 1, 1, 1, i > 19 ? C.m : C.l);
+    R(x, y, 1, 3, edge); R(x, y + 1, 1, 1, i > 17 ? brass : pin);
+    R(x, y + 3, 1, 1, C.x);
+  }
+  // A boss of black glass set in bronze, worn bright at the top.
+  R(13, 41, 4, 7, C.x); R(11, 43, 8, 3, C.x); R(12, 42, 6, 5, U.x);
+  R(13, 40, 3, 7, brass); R(12, 41, 5, 5, pin); R(11, 42, 7, 3, pin);
+  R(13, 41, 3, 5, brass); R(12, 42, 5, 3, brass); R(13, 42, 3, 3, U.x);
+  R(13, 40, 3, 1, bright); R(12, 41, 1, 1, bright); R(11, 42, 1, 2, bright);
+  R(13, 42, 1, 1, C.l); R(14, 42, 1, 1, edge); R(15, 44, 1, 1, C.d);
+  R(16, 45, 1, 1, brass); R(13, 45, 2, 1, pin); R(17, 44, 1, 1, bright);
+}
+
 // What he wears, over the shoulders as they are painted. (shw: how far his shoulders go either side of his middle
 // on a row; team: the colour of his house.)
-function folkDress(R, F, shw, team) {
+function folkDress(R, F, shw, team, teamD) {
   const col = c => folkCol(c, team), kind = F.dress, gold = '#e8b545', goldL = '#fff0b0', goldD = '#b6832c';
   const C = clothOf(col(F.cloth)), U = F.under ? clothOf(col(F.under)) : C;
   // one row of a cloth lying on him, from x0 as far as x1: lit as he is, from the left (grow: how far it stands out from him)
@@ -2312,7 +2353,8 @@ function folkDress(R, F, shw, team) {
       for (let y = 39; y < 43; y++) { const w = y === 39 ? 9 : y === 42 ? 9 : 11; R(24 - w, y, w * 2, 1, y === 39 ? C.l : y === 42 ? C.x : C.m); R(24 + w - 6, y, 6, 1, y === 42 ? C.x : C.d); R(24 - w, y, 1, 1, C.d); }
       R(21, 37, 6, 2, C.x); R(20, 39, 8, 1, C.d);
       folds(C, 44); R(23, 44, 1, 12, C.d); R(24, 44, 1, 12, C.x);
-    } else {
+    } else if (F.sign === 'raven') corvinusCloak(R, C, U, teamD, F.pin);
+    else {
       R(21, 41, 6, 1, U.m); R(24, 41, 3, 1, U.d); R(22, 40, 4, 1, U.l);                              // his tunic, at his throat
       for (let i = 0; i < 13; i++) { R(17 + i * 2, 44 + (i >> 1), 2, 1, i > 6 ? C.x : C.d); if (i < 9) R(16 + i, 46 + i, 1, 1, C.d); if (i < 10) R(12 - (i >> 2), 45 + i, 1, 1, C.d); if (i < 10) R(15 + (i >> 3), 46 + i, 1, 1, C.l); }      // the folds of it, falling from the pin
       const p = F.pin || gold; R(13, 42, 4, 2, p); R(14, 41, 2, 4, p); R(14, 42, 1, 1, mixHex(p, '#ffffff', 0.55)); R(15, 43, 1, 1, shade(p, 0.6)); R(16, 44, 1, 1, 'rgba(0,0,0,.3)');      // pinned at the shoulder
@@ -2361,11 +2403,45 @@ function folkDress(R, F, shw, team) {
   }
 }
 
+// His nose set crooked. A nick divides one brow and the cut on the other cheek still pulls at his lip.
+function corvinusFace(R, F, c) {
+  const { skin, skinD, skinDD, lid } = c, light = shade(skin, 1.18), grey = '#928e83';
+  const ink = shade(F.hair, 0.7), fold = mixHex(skinDD, lid, 0.45);
+  // The hair is black still except over his ears. The left ear has thickened where it took blows.
+  R(19, 10, 4, 1, '#55453b'); R(22, 9, 5, 1, '#43362f'); R(25, 11, 3, 1, '#473730');
+  R(15, 13, 3, 1, grey); R(14, 14, 2, 1, '#cdc4af'); R(14, 16, 1, 4, grey);
+  R(32, 14, 1, 4, '#69625e'); R(33, 17, 1, 3, '#544c47'); R(31, 13, 2, 1, grey);
+  R(12, 23, 2, 4, skinDD); R(12, 22, 2, 2, skin); R(12, 22, 1, 3, light); R(13, 24, 1, 2, fold);
+  R(13, 26, 1, 2, skinD); R(14, 27, 1, 2, skinDD);
+  R(22, 25, 2, 1, skinD); R(24, 25, 1, 2, light); R(25, 25, 1, 2, skinDD);
+  R(23, 27, 2, 1, light); R(22, 28, 1, 1, light); R(21, 28, 1, 1, skinD); R(26, 28, 1, 1, skinDD);
+  R(22, 29, 1, 1, fold); R(25, 29, 2, 1, fold); R(27, 30, 1, 1, skinDD);
+  R(28, 27, 3, 1, skinD); R(30, 28, 2, 1, skinDD); R(20, 35, 3, 1, skinD); R(24, 35, 2, 1, skinDD);
+  R(16, 31, 1, 1, grey); R(18, 33, 1, 1, grey); R(21, 34, 1, 1, fold); R(29, 33, 1, 1, fold);
+  R(30, 16, 2, 1, skinDD); R(31, 17, 1, 2, skinDD); R(28, 16, 1, 1, skinD);
+  if (F.mood === 'angry') {
+    // The brows draw in, the lids narrow and he shows his teeth on the side of the cut.
+    for (const x of [17, 27]) {
+      R(x, 22, 4, 1, skinDD); R(x, 23, 4, 1, lid); R(x, 25, 4, 1, fold);
+    }
+    R(20, 22, 3, 1, ink); R(25, 22, 3, 1, ink); R(21, 23, 2, 1, lid); R(25, 23, 2, 1, lid);
+    R(21, 19, 1, 2, skinDD); R(22, 20, 1, 2, fold); R(25, 20, 1, 2, fold); R(26, 19, 1, 1, skinDD);
+    R(23, 19, 1, 1, light); R(20, 27, 1, 2, skinDD); R(27, 27, 1, 2, skinDD);
+    R(19, 31, 8, 2, lid); R(20, 31, 6, 1, '#dfc7a4'); R(23, 31, 1, 1, skinDD);
+    R(27, 32, 2, 1, fold); R(28, 33, 1, 1, lid); R(21, 33, 5, 1, skinDD);
+  } else {
+    R(17, 19, 3, 1, ink); R(16, 21, 2, 1, ink); R(26, 21, 3, 1, ink);
+    R(17, 25, 3, 1, skinDD); R(28, 25, 3, 1, skinDD); R(19, 31, 2, 1, lid);
+    R(20, 32, 1, 1, skinD); R(26, 32, 2, 1, lid); R(28, 33, 1, 1, fold);
+  }
+}
+
 // What he has on his head, over his hair, and the small things about his face. (c: his colours, as his portrait has
 // them; team: the colour of his house.)
 function folkHead(R, F, c, team) {
   const gold = '#e8b545', goldL = '#fff0b0', goldD = '#b6832c';
   // ---- his face ----
+  if (F.sign === 'raven') corvinusFace(R, F, c);
   if (F.age > 1) {                               // old: the folds from his nose to the corners of his mouth, the hollows under his eyes, a neck gone to cords
     R(20, 29, 1, 2, c.skinD); R(19, 31, 1, 1, c.skinD); R(27, 29, 1, 2, c.skinDD); R(28, 31, 1, 1, c.skinDD); R(17, 27, 3, 1, c.skinD); R(28, 27, 3, 1, c.skinDD); R(22, 36, 1, 3, c.skinD); R(26, 36, 1, 3, c.skinDD);
   }
