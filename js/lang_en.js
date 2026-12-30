@@ -6692,7 +6692,7 @@ langAdd('en', {
 'intro.CINE_OPENING.text.there_are_games_once_a_season': 'There are games once a season, and the school is yours.',
 'intro.CINE_ARENA.alt.the_arena_from_the_street_a': 'The arena from the street: a fence of split logs, an ox skull over the way in, a man sweeping in front of it.',
 'intro.CINE_ARENA.text.the_town_calls_it_the_arena_it': 'The town calls it the arena. It is a fence of split logs round a pit in a field, with the skull of an ox nailed over the way in.',
-'intro.CINE_ARENA.alt.inside_it_early_the_sand_empty': 'Inside it, early: the sand, empty benches on a bank of earth, and one man with a rake.',
+'intro.CINE_ARENA.alt.inside_it_early_the_sand_empty': 'In the early light, crows perch on the fence below empty wooden benches. One man walks backwards across the sand, drawing five lines with his rake.',
 'intro.CINE_ARENA.text.twelve_weeks_in_thirteen_there': 'Twelve weeks in thirteen there is nobody in it but the man who rakes the sand.',
 'intro.CINE_ARENA.alt.the_same_pit_on_a_games_week': 'The same pit on a games week: every bench full, and two men with swords circling each other on the sand.',
 'intro.CINE_ARENA.text.on_the_thirteenth_once_a_season': 'On the thirteenth, once a season, the whole town sits round it. A man who wins here brings home a purse, and the name of his school is spoken; a man who loses may not be brought home at all.',

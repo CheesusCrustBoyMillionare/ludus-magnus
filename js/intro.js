@@ -2747,11 +2747,239 @@ PLACE_SCENES.cine_postern = { wild: true, lit: true, draw(E) {
 } };
 
 // ---------- the pit, from inside it ----------
-// Seen from the sand, looking across at the far side: the fence, the bank of earth behind it with its benches, the way
-// in. Empty, with the man who rakes it; or on a games week, with the town on every bench and two men at work.
-function cinePit(E, full) {
-  const { R, T } = E, ctx = E.ctx(), u = cineU(), W = { c: '#7a5a34', d: '#5e4426', l: '#94703f' }, g = E.wx.gust || 0;
-  const sunlit = E.sky.sun && E.night < 0.3 && !(E.wx.over > 0.6), aisle = x => Math.abs(x - 153) < 10 || Math.abs(x - 439) < 10;
+// Four terraces cut into the bank. The two stairways widen as they come down towards the sand.
+function cinePitBenches(E) {
+  const { R, T } = E;
+  for (const [x, h] of [[8, 64], [25, 45], [105, 69], [380, 62], [564, 46], [579, 60]]) E.cypress(x, 84, h);
+  for (let r = 3; r >= 0; r--) {
+    const y = 74 - r * 12, x0 = 10 + r * 11, w = 590 - x0 * 2;
+    R(x0, y + 2, w, 15, '#776035'); R(x0, y + 2, w, 7, '#8c9042');
+    R(x0, y + 9, w, 2, '#bb9a4e'); R(x0, y + 11, w, 4, '#533126');
+    for (let j = 0; j < 90; j++) {
+      const x = x0 + j * 113 % (w - 4), h = 1 + (j + r) % 4;
+      R(x, y + 10 - h, 2, h, j % 3 ? '#726d2e' : '#dcc15d');
+    }
+    const width = 10 - r, left = 145 + 3 * r, right = 590 - left;
+    for (const [a, b] of [[x0, left - width], [left + width, right - width], [right + width, x0 + w]]) {
+      // The planks meet over the trestles. The pegs catch the first light along the rim.
+      R(a, y + 1, b - a, 6, 'rgba(50,26,23,.38)');
+      for (let x = a + 3; x < b; x += 28) {
+        R(x, y, 4, 11, '#482820'); R(x, y + 4, 1, 6, '#925433');
+        if (x + 6 < b) for (let j = 0; j < 5; j++) R(x + 3 + j, y + 7 - j, 2, 2, '#64341e');
+      }
+      for (let x = a; x < b; x += 28) {
+        const n = Math.min(28, b - x);
+        R(x, y, n, 5, '#49231c'); R(x, y, Math.max(1, n - 1), 3, x % 3 ? '#ad6033' : '#c17a40');
+        R(x, y, Math.max(1, n - 1), 1, '#ffd486'); if (n > 4) R(x + 2, y + 1, 2, 1, '#5d2a1b');
+        if (n > 5) R(x + 5, y + 2, Math.min(n - 5, 8), 1, '#844021');
+      }
+      for (const x of [a, b - 3]) {
+        R(x, y - 5, 3, 16, '#4b281c'); R(x, y - 5, 1, 14, '#b06738');
+        R(x - 1, y - 6, 5, 2, '#723b25'); R(x - 1, y - 6, 4, 1, '#ffc676');
+      }
+    }
+    for (const x of [left, right]) {
+      R(x - width, y, width * 2, 12, '#4f2c20');
+      for (let i = 0; i < 3; i++) {
+        R(x - width + 1, y + i * 4, width * 2 - 2, 3, '#9e6540'); R(x - width + 1, y + i * 4, width * 2 - 2, 1, '#e99f5b');
+      }
+    }
+  }
+  // There is no bunting between the six poles until the games.
+  for (const [i, x] of [47, 150, 236, 349, 438, 542].entries()) {
+    const colour = ['#b02f28', '#df972d', '#295493'][i % 3], gust = E.wx.gust || 0;
+    R(x, 13, 2, 27, '#543126'); R(x, 14, 1, 26, '#b8783b');
+    R(x - 1, 12, 4, 3, '#89462d'); R(x, 11, 2, 3, '#ffcf57');
+    for (let j = 0; j < 17; j++) {
+      const top = 16 + Math.round((1 + gust * 2) * Math.sin(T * 3.6 + i - j * 0.43) * j / 12);
+      const h = j > 12 ? 21 - j : 9;
+      R(x + j + 2, top, 1, h, colour); R(x + j + 2, top, 1, 1, '#ffd97e');
+      R(x + j + 2, top + h - 1, 1, 1, 'rgba(65,19,23,.38)');
+    }
+  }
+}
+
+// The empty chair over the entrance. The valance lifts one scallop after another.
+function cinePitShelter(E) {
+  const { R, T } = E;
+  R(262, 44, 66, 40, '#37202b'); R(266, 54, 58, 18, '#50282a');
+  for (const x of [261, 324]) {
+    R(x, 40, 5, 40, '#56271c'); R(x, 41, 2, 39, '#c37233');
+    for (const y of [48, 51, 69]) R(x - 1, y, 7, 2, '#eda346');
+  }
+  R(286, 50, 18, 17, '#ad5626'); R(288, 52, 14, 14, '#931c2c');
+  R(287, 50, 16, 2, '#fac451'); R(289, 53, 12, 1, '#d4462d');
+  R(285, 63, 20, 3, '#eeaa34'); R(286, 63, 18, 1, '#ffd784');
+  for (const x of [284, 303]) {
+    R(x, 58, 3, 12, '#b35b23'); R(x - 1, 57, 5, 3, '#ffbd42'); R(x, 57, 2, 1, '#fff5bd');
+  }
+  R(264, 69, 62, 11, '#61321f');
+  for (let x = 267; x < 325; x += 6) { R(x, 68, 3, 11, '#90502a'); R(x, 69, 1, 10, '#e18738'); }
+  R(259, 67, 72, 4, '#733423'); R(259, 67, 72, 1, '#ffbf5d');
+  for (let i = 0; i < 11; i++) {
+    const x = 251 + i * 8, red = i % 2 === 0, c = red ? '#bd2925' : '#ffdfa3', edge = red ? '#83202a' : '#e59851';
+    const h = 4 + Math.round(Math.sin(T * 2.7 - i * 0.6));
+    R(x, 34, 8, 10, c); R(x, 34, 8, 2, red ? '#fc6841' : '#fff8d0'); R(x, 42, 8, 2, edge);
+    R(x + 1, 44, 6, h, edge); R(x + 2, 44, 4, h + 1, c); R(x + 2, 43 + h, 4, 1, '#f9ac3d');
+  }
+}
+
+// The split logs are bound to the rails. The birds have the pick of the posts before the crowd comes.
+function cinePitRail(E) {
+  const { R, T } = E;
+  for (let x = 0; x < 590; x += 6) {
+    if (x >= 258 && x <= 330) continue;
+    const y = 88 + x * 7 % 5;
+    R(x + 1, y, 1, 5 + x % 13, '#b9703b'); R(x + 3, 102 + x % 7, 1, 2 + x % 4, '#603523');
+    R(x + 1, 120 - x % 5, 3, 4 + x % 5, 'rgba(39,15,24,.15)');
+  }
+  for (let x = 10; x < 590; x += 36) {
+    if (x >= 258 && x <= 330) continue;
+    R(x, 80, 6, 44, '#43231e'); R(x + 1, 80, 4, 42, '#793a23'); R(x + 1, 80, 1, 40, '#d68749');
+    R(x - 1, 79, 8, 3, '#864125'); R(x - 1, 79, 8, 1, '#ffbe65');
+    for (const y of [94, 110]) {
+      R(x - 1, y, 8, 6, '#52241a');
+      for (let i = 0; i < 4; i++) R(x - 1 + i * 2, y + i, 2, 2, '#de9956');
+      R(x - 1, y + 4, 8, 1, '#f8bd68');
+    }
+  }
+  for (const x of [264, 319]) {
+    R(x, 72, 1, 50, '#df8b47'); R(x + 2, 75, 2, 4, '#4b251d');
+    for (const y of [81, 106, 118]) { R(x, y, 6, 3, '#472325'); R(x + 1, y, 3, 2, '#d5833a'); }
+  }
+  for (const [i, x] of [85, 445, 481].entries()) battleCrow(R, T, x, 78, i, false);
+}
+
+function cinePitTools(E) {
+  const { R } = E;
+  E.bare(() => {
+    R(548, 148, 22, 2, 'rgba(74,37,24,.31)');
+    R(53, 153, 26, 3, 'rgba(68,29,26,.25)'); R(477, 149, 61, 4, 'rgba(68,29,26,.28)');
+    for (let j = 0; j < 12; j++) {
+      R(65 + j * 4, 155 + j, 7, 1, 'rgba(71,35,36,.28)');
+      R(492 + j * 3, 152 + j, 30 - 2 * j, 1, 'rgba(71,35,36,.21)');
+    }
+  });
+  E.stands(155); drillPost((x, y, w, h, c) => R(x + 65, y + 155, w, h, c), 1); E.stands();
+  // Fresh sand in the barrow and a little of it spilled over the lip.
+  E.stands(152);
+  R(477, 140, 60, 3, '#5f2a20'); R(477, 140, 60, 1, '#d78949'); R(533, 142, 4, 3, '#7d3c2a');
+  for (let j = 0; j < 3; j++) {
+    R(478 + j * 2, 129 + j * 4, 39 - j * 4, 4, '#5c2b21'); R(479 + j * 2, 129 + j * 4, 37 - j * 4, 3, '#ba6733');
+    R(479 + j * 2, 129 + j * 4, 37 - j * 4, 1, '#f9b666');
+    R(480 + j * 4, 127 - j * 2, 34 - j * 8, 2, j === 2 ? '#fff3ac' : '#ffd977');
+  }
+  for (const x of [485, 507]) { R(x, 129, 3, 13, '#64351e'); R(x, 130, 1, 10, '#e2a251'); }
+  R(508, 142, 3, 10, '#5f3625'); R(508, 142, 1, 9, '#a15c2d');
+  for (let j = 0; j < 4; j++) {
+    const a = j * Math.PI / 4;
+    for (let i = -6; i <= 6; i++) R(485 + Math.round(Math.cos(a) * i), 145 + Math.round(Math.sin(a) * i), 1, 1, '#612a1b');
+  }
+  for (let i = 0; i < 40; i++) {
+    const a = i * Math.PI / 20, x = 485 + Math.round(Math.cos(a) * 6), y = 145 + Math.round(Math.sin(a) * 6);
+    R(x - 1, y - 1, 3, 3, '#431d19'); R(x, y, 1, 1, '#ed9d52');
+  }
+  R(483, 143, 5, 5, '#542618'); R(484, 144, 3, 2, '#ffbf6a'); E.stands();
+  E.stands(149);
+  R(552, 139, 13, 10, '#613022'); R(553, 140, 10, 8, '#a45b2f');
+  for (const y of [139, 146]) { R(551, y, 15, 2, '#3c3440'); R(552, y, 10, 1, '#b8b0a0'); }
+  R(553, 136, 2, 5, '#54433d'); R(562, 136, 2, 5, '#54433d'); R(554, 135, 9, 2, '#6e4930'); E.stands();
+  E.bare(() => {
+    for (let i = 0; i < 26; i++) R(464 + i * 13 % 22, 151 + i % 5, 3, 1, i % 3 ? '#ffe08c' : '#ba8543');
+  });
+}
+
+// He works backwards and changes rows at either end. He lifts the rake before he turns.
+function cinePitPass(u) {
+  const phase = (u + 3) % 36, t = phase % 18, d = phase < 18 ? -1 : 1;
+  const step = clamp((t - 1) / 16, 0, 1), lift = Math.max(0, 1 - t, t - 17);
+  const x = Math.round(d < 0 ? 136 + step * 316 : 452 - step * 316);
+  const y = Math.round(161 + d * (10 - 10 * lift));
+  const pull = Math.sin(2 * Math.PI * step * 12);
+  const tip = 23 + Math.round(3 * pull - 17 * lift);
+  return { x, y, d, t, step, tip, lift, head: x + d * tip - Number(d < 0) };
+}
+
+// Five teeth. The streak behind each ends right at the wood, even on the return journey.
+// The older cuts are darker where the morning light no longer reaches their edges.
+function cinePitFurrows(E, pass) {
+  const { R } = E, { d, t, step, head } = pass;
+  E.bare(() => {
+    for (const side of [-1, 1]) {
+      const here = d === side, y = 161 + side * 10;
+      if (here && step === 0) continue;
+      const end = here && step < 1 ? head : (side < 0 ? 428 : 159);
+      const strength = here ? 1 : 1 - clamp((t - 1) / 15, 0, 1);
+      if (!strength) continue;
+      const light = 'rgba(255,240,161,' + (0.66 * strength).toFixed(3) + ')';
+      const dark = 'rgba(124,58,27,' + (0.52 * strength).toFixed(3) + ')';
+      for (let i = -2; i <= 2; i++) {
+        const a = (side < 0 ? 112 : end) - i * side, b = (side < 0 ? end : 475) - i * side;
+        if (b <= a) continue;
+        R(a, y + i * 3 + 1, b - a, 1, dark); R(a, y + i * 3 + 2, b - a, 1, light);
+      }
+    }
+  });
+}
+
+function cinePitKeeper(E, pass) {
+  const { R, T } = E, { x, y, d, t, step, lift, tip, head } = pass;
+  const high = -2 - Math.round(lift * 11), moving = t > 1 && t < 17;
+  const shaft = h => Math.round(4 + (h + 29) * (tip - 4) / (high + 29));
+  const hand = [shaft(-22), -22], far = [shaft(-15), -15];
+  E.bare(() => {
+    R(head - 4 + Math.round(lift * 10), y + 1, 9, 2, 'rgba(73,33,26,.2)');
+    for (let j = 0; j < 13; j++) R(x + j * 3, y + Math.floor(j / 2), 5, j > 4 ? 3 : 2, 'rgba(71,35,36,.18)');
+    if (moving) for (let j = 0; j < 13; j++) {
+      const p = (T * 1.6 + j / 13) % 1, a = head + Math.round(d * p * 7);
+      R(a, y - 6 + (j * 5 % 14) - Math.round(4 * Math.sin(p * Math.PI)), 2, 1, j % 3 ? '#ffd679' : '#a9642c');
+    }
+  });
+  E.P(x, y, d, { tunic: '#54768e', skin: '#c78d5f', hair: '#75615c', staff: 1, hand, far,
+    face: lift > 0.45 ? undefined : 'down', moving, walk: -step * 32 * Math.PI,
+    on: (P, A) => {
+      // A folded cloth round his brow, and the patched hem of his tunic.
+      P(-5, -35, 9, 2, '#ebc183'); A(-4, -35, 7, 1, '#fff2b2'); P(-6, -34, 2, 4, '#c88f56');
+      P(-4, -13, 8, 2, '#28425a'); A(-3, -13, 3, 1, '#f6b553');
+      for (let h = -29; h <= high; h++) {
+        const a = shaft(h);
+        P(a, h, 2, 1, '#8e4827'); A(a, h, 1, 1, '#ffca71');
+      }
+      for (const [a, h] of [hand, far]) { P(a, h, 3, 2, '#d08a56'); A(a, h, 2, 1, '#ffd796'); }
+      for (let i = -2; i <= 2; i++) {
+        const a = tip - i, h = high + i * 3;
+        P(a, h, 3, 3, '#813517'); A(a, h, 2, 1, '#f2a844');
+        P(a, h + 2, 1, 2, '#513023'); P(a + 2, h + 2, 1, 1, '#b66830');
+      }
+    } });
+}
+
+function cineEmptyPit(E, u) {
+  const { R, T } = E, pass = cinePitPass(u);
+  // Low light across the bank and the long shadows of the gate posts.
+  E.bare(() => {
+    for (let i = 0; i < 14; i++) {
+      R(0, 124 + i, 590, 1, 'rgba(78,39,47,' + (0.26 - 0.016 * i).toFixed(3) + ')');
+      for (const x of [262, 314]) R(x + i * 3, 124 + i, 15, 1, 'rgba(62,29,37,.18)');
+    }
+    for (let j = 0; j < 22; j++) {
+      const x = 84 + j * 6, y = 124 + j * 3;
+      R(x, y, 149, 3, 'rgba(255,222,135,.15)'); R(x - 22, y, 14, 3, 'rgba(255,232,145,.11)');
+    }
+    for (let i = 0; i < 160; i++) {
+      const x = i * 139 % 590, y = 130 + Math.floor(58 * wildHash(i, 0, 4021));
+      R(x, y, 2 + i % 4, 1, i % 3 ? 'rgba(96,49,22,.27)' : '#ffedaf');
+    }
+    for (const y of [137, 141, 184, 189]) R(0, y, 590, 1, 'rgba(139,76,35,.19)');
+  });
+  cinePitFurrows(E, pass);
+  cinePitTools(E);
+  sceneGlow(E.ctx(), 34, 38, 188, '255,165,65', 0.31 + Math.sin(T * 0.54) * 0.03);
+  cinePitKeeper(E, pass);
+}
+
+function cineGamesBenches(E, W, sunlit) {
+  const { R, T } = E, g = E.wx.gust || 0, aisle = x => Math.abs(x - 153) < 10 || Math.abs(x - 439) < 10;
   // the bank the town sits on, and its benches: four rows, each further back and higher. The bank is turf, rough with
   // tufts; each bench is planks on short legs, with a post at either end of it; and two flights of steps go up through them.
   for (let r = 3; r >= 0; r--) {
@@ -2761,7 +2989,7 @@ function cinePit(E, full) {
     R(x0, y, w, 3, '#8a6a3a'); R(x0, y, w, 1, '#a8834a'); R(x0, y + 2, w, 1, '#5e4426'); for (let x = x0 + 8; x < x0 + w - 4; x += 34) { R(x, y + 3, 2, 6, '#5e4426'); R(x + 17, y, 1, 2, '#6e5230'); }
     if (sunlit) R(x0, y, w, 1, 'rgba(255,240,200,.3)');
     for (const px of [x0 - 2, x0 + w]) { R(px, y - 6, 2, 21, '#4a3520'); R(px, y - 6, 1, 21, W.l); R(px - 1, y - 7, 4, 1, W.d); }
-    if (full) for (let x = x0 + 5, n = 0; x < x0 + w - 8; x += 8, n++) {      // the town, shoulder to shoulder; a few of them always on their feet
+    for (let x = x0 + 5, n = 0; x < x0 + w - 8; x += 8, n++) {      // the town, shoulder to shoulder; a few of them always on their feet
       if (x > 268 - r * 4 && x < 322 + r * 4 && r < 2) continue; if (aisle(x + 3)) continue; if ((n * 7 + r * 5) % 11 === 0) continue;
       const up = Math.sin(T * (2.2 + (n % 5) * 0.5) + n * 1.7 + r) > 0.72 ? 2 : 0, sk = TOWN_SKINS[(n + r) % 4], tu = TOWN_TUNICS[(n * 3 + r * 2) % 9];
       R(x + 1, y - 9 - up, 4, 4, sk); R(x + 1, y - 10 - up, 4, 1, (n + r) % 3 ? '#2a1c14' : '#6a4a2a'); R(x, y - 5 - up, 6, 5 + up, tu); R(x, y - 5 - up, 1, 5 + up, shade(tu, 0.75));
@@ -2773,14 +3001,22 @@ function cinePit(E, full) {
   // strung from pole to pole, as it is seen over the fence from the street
   for (let i = 0; i < 6; i++) { const x = 44 + i * 100, fc = ['#8a2a20', '#c9a21e', '#2f6db8'][i % 3], fy = 16 + (Math.sin(T * 4 + i) > 0 ? 0 : 1); R(x, 16, 1, 26, '#5a4326');
     if (g < 0.02) R(x + 1, fy, 8, 4, fc); else { const L = 8 + Math.round(g * 3); for (let q = 0; q < L; q++) R(x + 1 + q, fy + Math.round(Math.sin(T * 10 - q * 0.9 + i * 1.7) * g * 1.7 * (q / L)), 1, 4, fc); } }
-  if (full) for (let i = 0; i < 5; i++) for (let q = 1; q < 16; q++) { const x = 45 + i * 100 + Math.round(q * 6.2), y = 22 + Math.round(Math.sin(q / 16 * Math.PI) * 6), fl = Math.sin(T * 5 + x * 0.3) > 0 ? 1 : 0, c = ['#c23b2e', '#e3b04a', '#2f6db8', '#f1ead8'][(i * 3 + q) % 4]; R(x - 3, y, 7, 1, '#3a2a1c'); R(x, y + 1, 3, 2 + fl, c); R(x + 1, y + 3 + fl, 1, 1, c); }
+  for (let i = 0; i < 5; i++) for (let q = 1; q < 16; q++) { const x = 45 + i * 100 + Math.round(q * 6.2), y = 22 + Math.round(Math.sin(q / 16 * Math.PI) * 6), fl = Math.sin(T * 5 + x * 0.3) > 0 ? 1 : 0, c = ['#c23b2e', '#e3b04a', '#2f6db8', '#f1ead8'][(i * 3 + q) % 4]; R(x - 3, y, 7, 1, '#3a2a1c'); R(x, y + 1, 3, 2 + fl, c); R(x + 1, y + 3 + fl, 1, 1, c); }
   // the box of whoever gives the games, over the way in: a floor of boards with a rail, a striped awning on two posts, and
-  // a chair. It is empty but for the chair, twelve weeks in thirteen.
+  // a chair.
   R(274, 58, 42, 26, '#3a2a1c'); R(274, 70, 42, 14, '#6a4e2c'); R(274, 70, 42, 1, W.l); for (let x = 278; x < 314; x += 6) R(x, 71, 1, 13, '#4a3520');
   R(274, 50, 2, 34, '#4a3520'); R(314, 50, 2, 34, '#4a3520'); for (let q = 0; q < 9; q++) { const x = 268 + q * 6, c = q % 2 ? '#f1ead8' : '#c23b2e'; R(x, 48, 6, 4, c); R(x, 48, 6, 1, shade(c, 1.12)); R(x + 1, 52, 4, 1 + (Math.sin(T * 3 + x) > 0 ? 1 : 0), c); }
   R(291, 60, 8, 10, '#5e4426'); R(291, 58, 8, 2, '#8a6a3a'); R(290, 64, 1, 6, '#8a6a3a'); R(299, 64, 1, 6, '#8a6a3a');
-  if (full) { R(293, 59, 4, 4, TOWN_SKINS[1]); R(293, 58, 4, 1, '#8a8478'); R(292, 63, 6, 7, '#f1ead8'); R(294, 63, 1, 7, '#7a3a8e'); R(298, 64 - (Math.sin(T * 0.9) > 0.8 ? 3 : 0), 1, 4, TOWN_SKINS[1]);      // the giver of the games, and the man at his shoulder
+  { R(293, 59, 4, 4, TOWN_SKINS[1]); R(293, 58, 4, 1, '#8a8478'); R(292, 63, 6, 7, '#f1ead8'); R(294, 63, 1, 7, '#7a3a8e'); R(298, 64 - (Math.sin(T * 0.9) > 0.8 ? 3 : 0), 1, 4, TOWN_SKINS[1]);      // the giver of the games, and the man at his shoulder
     R(304, 57, 4, 4, TOWN_SKINS[3]); R(304, 56, 4, 1, '#1c1410'); R(303, 61, 6, 9, '#5a6a8a'); R(280, 58, 3, 3, TOWN_SKINS[0]); R(279, 61, 5, 9, '#8a2a20'); R(284, 55, 1, 12, '#e8b545'); R(285, 54, 3, 2, '#e8b545'); }
+}
+
+function cinePit(E, full) {
+  const { R, T } = E, ctx = E.ctx(), u = cineU();
+  const sunlit = E.sky.sun && E.night < 0.3 && !(E.wx.over > 0.6);
+  const W = full ? { c: '#7a5a34', d: '#5e4426', l: '#94703f' } : { c: '#935433', d: '#4b2920', l: '#de8946' };
+  if (full) cineGamesBenches(E, W, sunlit);
+  else { cinePitBenches(E); cinePitShelter(E); }
   // the fence, the length of the far side: split logs, each cut to a point, pegged to two rails
   for (let x = 0; x < 590; x += 6) { const hgt = 38 + ((x * 7) % 5) - (x % 18 === 0 ? 3 : 0), c = (x / 6) % 3 ? W.c : shade(W.c, 0.9); R(x, 124 - hgt, 6, hgt, c); R(x, 124 - hgt, 1, hgt, W.l); R(x + 5, 124 - hgt, 1, hgt, W.d); R(x + 1, 122 - hgt, 4, 2, c); R(x + 2, 120 - hgt, 2, 2, c); if ((x * 13) % 7 === 0) R(x + 2, 124 - hgt + 12 + (x % 11), 2, 3, W.d);
     if (sunlit) { R(x + 2, 120 - hgt, 2, 1, 'rgba(255,240,200,.55)'); R(x + (sceneSun > 0 ? 1 : 4), 122 - hgt, 1, 3, 'rgba(255,240,200,.3)'); } }
@@ -2795,6 +3031,7 @@ function cinePit(E, full) {
     R(290, 80, 10, 1, '#f4efe2'); R(289, 81, 12, 5, bone); R(290, 86, 10, 3, bone); R(292, 89, 6, 4, bone); R(293, 93, 4, 2, bone); R(294, 82, 2, 9, '#f4efe2'); R(289, 85, 1, 1, boneD); R(300, 85, 1, 1, boneD); R(299, 86, 1, 3, boneD); R(297, 89, 1, 4, boneD);
     R(290, 83, 3, 2, hole); R(297, 83, 3, 2, hole); R(291, 85, 1, 1, hole); R(298, 85, 1, 1, hole); R(293, 93, 1, 1, hole); R(295, 93, 1, 1, hole); }
   if (full) sceneBunting(ctx, T, 30, 560, 64, E.wx);
+  else cinePitRail(E);
   // the sand: raked in long rows when nobody has been on it, and never quite clean
   R(0, 124, 590, 66, '#d6bc86'); R(0, 124, 590, 3, 'rgba(60,40,14,.28)'); R(0, 127, 590, 4, 'rgba(60,40,14,.10)');
   if (sunlit) { const len = 3 + Math.round(sceneLow * 14); for (let r = 0; r < len; r++) R(0, 124 + r, 590, 1, `rgba(40,24,8,${(0.13 * (1 - r / len)).toFixed(3)})`); }      // the fence's own shadow along the foot of it, deeper as the sun goes down
@@ -2803,19 +3040,9 @@ function cinePit(E, full) {
   for (let y = 126; y < 150; y += 2) { const half = Math.round(18 + (y - 126) * 0.7); R(295 - half, y, half * 2, 2, 'rgba(255,244,214,.08)'); }      // trodden pale where they all come in
   // a brazier at either side of the way in (lit on a games week), and a rack of spare spears against the fence
   for (const x of [250, 340]) E.at(131, () => { R(x - 6, 130, 13, 2, 'rgba(0,0,0,.22)'); R(x - 4, 113, 1, 18, '#3a342e'); R(x + 4, 113, 1, 18, '#3a342e'); R(x, 115, 1, 16, '#2a2420'); R(x - 5, 121, 11, 1, '#3a342e'); R(x - 6, 108, 13, 5, '#4a423a'); R(x - 6, 108, 13, 1, '#6a6058'); for (let i = 0; i < 4; i++) R(x - 4 + i * 3, 107, 2, 1, full && i % 2 ? '#c8421c' : '#2a1410'); if (full) E.flame(x, 107, 7, '#f08a3a'); });
+  if (!full) E.stands(126);
   R(196, 104, 2, 22, '#4a3520'); R(224, 104, 2, 22, '#4a3520'); R(196, 108, 30, 2, W.d); R(196, 108, 30, 1, W.l); for (let i = 0; i < (full ? 2 : 4); i++) { const x = 201 + i * 6; R(x, 92, 1, 34, '#8a6a3a'); R(x, 89, 1, 3, '#c1c7cc'); R(x - 1, 91, 3, 1, '#8d9094'); }
-  if (!full) {
-    const rx = 120 + ((u * 9) % 380), ry = 158;      // he works across it, and the rows behind him are fresh
-    for (let y = 134, h = 3; y < 188; y += h + 2, h++) { R(0, y, 590, 1, 'rgba(120,90,40,.13)'); if (y > 148 && y < 170) R(0, y + 1, Math.max(0, rx - 12), 1, 'rgba(255,246,214,.22)'); }
-    E.P(rx, ry, 1, { tunic: '#8a8a8a', hair: '#6a6a6a', skin: '#c9966c', item: 'broom', sweep: Math.sin(T * 3) > 0, moving: true, walk: T * 4 });
-    for (const [bx, by] of [[150, 81], [412, 80], [430, 81]]) { const hop = Math.sin(T * 1.3 + bx) > 0.9 ? 1 : 0; R(bx, by - 3 - hop, 4, 3, '#1c1814'); R(bx + 3, by - 4 - hop, 2, 2, '#1c1814'); R(bx + 5, by - 3 - hop, 1, 1, '#5a5046'); }      // crows on the fence
-    R(70, 126, 3, 30, '#4a3a28'); R(62, 130, 19, 3, '#4a3a28'); R(70, 126, 1, 30, '#6a543a'); R(64, 154, 15, 2, 'rgba(0,0,0,.2)');      // the post they practise against, left out
-    if (sunlit) { const len = Math.round(30 * (0.25 + sceneLow * 0.9)); for (let r = 0; r < Math.max(2, Math.round(len * 0.3)); r++) R(71 + Math.round(sceneSun * len * (r + 1) / Math.max(2, Math.round(len * 0.3))), 155 + r, 3, 1, 'rgba(40,24,8,.17)'); }
-    // the barrow the fresh sand comes in, and his pail, where he left them
-    E.at(152, () => { const bx = 470, by = 152; R(bx - 12, by - 1, 30, 2, 'rgba(0,0,0,.2)'); R(bx - 10, by - 11, 20, 7, W.c); R(bx - 10, by - 11, 20, 1, W.l); R(bx - 10, by - 5, 20, 1, W.d); R(bx - 8, by - 13, 16, 2, '#e0c890'); R(bx - 5, by - 14, 9, 1, '#ecd9a8'); R(bx + 10, by - 9, 9, 1, '#5e4426'); R(bx + 18, by - 9, 1, 3, '#5e4426'); R(bx - 9, by - 4, 5, 4, '#3a2a1c'); R(bx - 8, by - 3, 3, 2, '#5e4426'); R(bx + 6, by - 4, 1, 4, '#4a3520'); });
-    E.at(140, () => { R(350, 139, 8, 2, 'rgba(0,0,0,.2)'); R(351, 133, 6, 7, '#6a543a'); R(351, 133, 6, 1, '#8d9094'); R(351, 137, 6, 1, '#8d9094'); R(352, 131, 4, 1, '#3a342e'); });
-    return;
-  }
+  if (!full) { E.stands(); return cineEmptyPit(E, u); }
   for (let i = 0; i < 26; i++) R((i * 211 + 40) % 580, 134 + (i * 29) % 50, 5 + (i % 3) * 3, 1, 'rgba(120,90,40,.2)');      // trodden, not raked
   // what the benches throw up when the place roars: caps, cushions and flowers, up over their heads and down again
   { const rp = ((T + 3) % 11) / 1.5; if (rp < 1) { const up = Math.sin(rp * Math.PI); for (let i = 0; i < 22; i++) { const x = 30 + (i * 131) % 530 + Math.round((rp - 0.5) * ((i % 5) - 2) * 6), y = 34 + (i % 4) * 11 - Math.round(up * (6 + (i * 7) % 10)); R(x, y, 2, 1 + (i % 2), ['#c23b2e', '#f1ead8', '#e3b04a', '#8a9a5a', '#e8a0a0'][i % 5]); } } }

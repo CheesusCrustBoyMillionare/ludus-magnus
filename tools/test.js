@@ -25413,6 +25413,40 @@ test('the postern: the man who got out crosses the lane, boards the waiting cart
   assert(!tally.bad.length, 'a bad stroke at the kitchen gate');
 }));
 
+test('the empty pit: one man draws five furrows, lifts the rake and comes back along the next row', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad();
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  const scene = PLACE_SCENES.cine_pit, draw = scene.draw, furrows = cinePitFurrows, sky = yardForce;
+  const i = CINE_ARENA.findIndex(s => s.key === 'cine_pit');
+  assert(i > 0 && CINE_ARENA[i + 1].key === 'cine_pit_full', 'the empty pit comes before the crowd');
+  const shot = age => {
+    const before = JSON.stringify(G), people = [], cuts = [], teeth = [];
+    cine = { list: CINE_ARENA, i, cv, t0: performance.now() / 1000 - age };
+    scene.draw = E => draw(Object.assign({}, E, {
+      flame() { assert(false, 'the braziers should be cold'); },
+      P(x, y, d, o) { people.push({ x, y, d, o }); E.P(x, y, d, o); },
+    }));
+    cinePitFurrows = (E, pass) => furrows(Object.assign({}, E, {
+      R(x, y, w, h, c) { if (h === 1 && Math.abs(y - pass.y - 1) <= 6 && (y - pass.y - 1) % 3 === 0) cuts.push({ x, y, w }); E.R(x, y, w, h, c); },
+    }), pass);
+    try { cinePaint(7 + age); } finally { scene.draw = draw; cinePitFurrows = furrows; cine = null; yardForce = sky; }
+    assert(before === JSON.stringify(G), 'the groundskeeper leaves the campaign alone');
+    assert(people.length === 1, 'the only man in the pit');
+    const { x, y, d, o } = people[0];
+    assert(o.hand && o.far, 'both hands on the shaft');
+    o.on((a, b, w, h) => { if (w === 1 && h === 2) teeth.push([x + (d < 0 ? -a - 1 : a), y + b + 1]); }, () => {});
+    assert(teeth.length === 5, 'five teeth');
+    if (o.moving) assert(cuts.length === 5 && teeth.every(([tx, ty]) => cuts.some(c => c.y === ty && (d < 0 ? c.x + c.w : c.x) === tx)), 'each furrow ends under its tooth');
+    else assert(teeth.every(p => p[1] < y), 'he lifts the whole rake clear');
+    return { x, y, d, moving: o.moving };
+  };
+  const start = shot(0.5), out = shot(10), turn = shot(15), back = shot(19), home = shot(29), again = shot(36.5);
+  assert(start.moving && start.d < 0 && start.x < out.x && !turn.moving, 'he backs across the sand, then stops');
+  assert(back.moving && back.d > 0 && back.x > home.x && back.y > out.y, 'he returns on the nearer row');
+  assert(start.x === again.x && start.y === again.y && start.d === again.d, 'another pass begins');
+  assert(!tally.bad.length, 'a bad stroke in the empty pit');
+}));
+
 test('cinematic playback follows each caption and returns from a replay without changing the campaign', () => wholeGame()(function () {
   titleEnd(); newGame(); afterLoad();
   const state = () => JSON.stringify([G.day, G.denarii, G.fame, G.won, G.shuts, G.roster, G.dynasty]);
