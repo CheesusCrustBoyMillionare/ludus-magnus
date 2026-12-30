@@ -2304,9 +2304,26 @@ function folkWall(R, F, x, dark, team) {
     D(0, 26, 4, 1, '#f0723e'); D(2, 27, 2, 2, '#d64729'); D(4, 28, 3, 1, '#741d16');
     B(-1, 29, 1, 3, red); D(0, 29, 2, 1, red); D(1, 30, 1, 2, red); D(2, 32, 1, 2, '#741d16');
   } else if (what === 'wheel') {                 // the wheel of Nemesis, which turns, on its staff
-    B(0, 3, 4, 1, gold); B(-1, 4, 1, 1, gold); B(4, 4, 1, 1, gold); B(-2, 5, 1, 5, gold); B(5, 5, 1, 5, goldD); B(-1, 10, 1, 1, goldD); B(4, 10, 1, 1, goldD); B(0, 11, 4, 1, goldD);
-    B(1, 4, 2, 7, '#8a6226'); B(-1, 7, 2, 1, '#8a6226'); B(3, 7, 2, 1, '#8a6226'); B(1, 12, 2, 34, '#4a3320');
-    D(0, 3, 2, 1, goldL); D(-2, 5, 1, 2, goldL); D(1, 6, 2, 3, gold); D(1, 7, 1, 1, goldL); D(2, 12, 1, 34, '#33231a');
+    // Eight spokes, with daylight between them. The light catches the upper rim and the end of the axle.
+    for (const d of [-1, 1]) {
+      const rim = d < 0 ? gold : goldD;
+      B(1, 7 + d * 5, 5, 1, rim); B(3, 7 + (d < 0 ? -4 : 1), 1, 4, goldD);
+      B(3 + d * 5, 5, 1, 5, rim); B(3 + (d < 0 ? -4 : 1), 7, 4, 1, goldD);
+      for (const e of [-1, 1]) {
+        B(3 + e * 3, 7 + d * 4, 1, 1, rim); B(3 + e * 4, 7 + d * 3, 1, 1, e < 0 ? gold : goldD);
+        for (let i = 1; i < 4; i++) B(3 + i * e, 7 + i * d, 1, 1, i === 1 ? gold : goldD);
+      }
+    }
+    B(3, 7, 1, 1, goldL); D(1, 2, 3, 1, goldL); D(0, 3, 1, 1, goldL); D(-2, 5, 1, 2, goldL);
+    D(2, 6, 1, 1, goldL); D(4, 8, 1, 1, woodD); D(6, 11, 1, 1, gold); D(8, 5, 1, 2, gold); D(4, 12, 2, 1, gold);
+    B(1, 13, 5, 2, goldD); D(1, 13, 3, 1, goldL); D(2, 14, 2, 1, gold);
+    B(2, 15, 3, 31, woodD); D(2, 15, 1, 31, woodL); D(4, 15, 1, 31, '#33231a');
+    for (const y of [16, 28, 30]) { D(2, y, 3, 1, goldD); D(2, y, 1, 1, goldL); }
+    // The wool tied to the staff is the red and white of the band about her hair.
+    B(1, 18, 1, 3, red); B(5, 18, 1, 3, red); D(2, 18, 3, 3, red); D(1, 18, 3, 1, '#e45b40');
+    D(1, 19, 1, 2, '#791b17'); D(2, 19, 1, 1, '#efe6d2'); D(3, 20, 1, 1, '#cebba1'); D(5, 19, 1, 2, '#791b17');
+    B(0, 20, 1, 3, '#efe6d2'); B(-1, 23, 1, 6, '#cebba1'); B(-2, 29, 1, 3, '#efe6d2');
+    B(1, 21, 1, 5, red); B(0, 26, 1, 8, red); B(-1, 34, 1, 2, '#7a1a12'); D(0, 26, 1, 3, '#d64729');
   } else if (what === 'snake') {                 // the staff of the god of healing, with his snake about it
     const sn = '#6a8a3a', snL = '#9aba5a', snD = '#3f5a26';
     B(0, 4, 4, 2, wood); B(1, 6, 2, 40, wood);
@@ -2344,6 +2361,10 @@ function folkBack(R, F, hair, hairD, team) {
   if (F.head === 'hood' || F.head === 'veil') {
     const K = clothOf(folkCol(F.headCol, team)), far = F.head === 'veil' ? 1 : 0;
     for (let y = 4; y < 41; y++) { const w = folkHoodW(y) + (y > 9 ? far : 0); R(24 - w, y, w * 2, 1, K.x); }
+    if (far) {      // the folds of her veil in the shadow of her chin
+      R(13, 24, 22, 16, '#514841'); R(13, 27, 1, 12, K.d); R(14, 31, 1, 8, K.x);
+      R(16, 33, 1, 6, K.x); R(31, 33, 1, 6, '#3b332f'); R(34, 26, 1, 12, K.x);
+    }
   } else if (F.woman && !(F.style === 2 && F.fall === 2)) { R(12, 25, 6, 9, hair); R(12, 26, 1, 6, hairD); R(30, 25, 6, 9, hairD); R(13, 34, 4, 1, hairD); R(31, 34, 4, 1, hairD); }
 }
 // How far a hood stands out either side of the middle of his head, on each row from its point down.
@@ -2542,7 +2563,8 @@ function folkDress(R, F, shw, team, teamD) {
   } else if (kind === 'stola') {
     const neck = y => y < 40 ? 99 : y < 47 ? [9, 8, 7, 6, 5, 3, 1][y - 40] : 0;
     body(C, 40, neck); folds(C, 46); R(23, 47, 2, 1, C.d);
-    const p = F.pin || gold; for (const x of [24 - shw(42) + 2, 24 + shw(42) - 4]) { R(x, 41, 2, 2, p); R(x, 41, 1, 1, mixHex(p, '#ffffff', 0.5)); }      // pinned on either shoulder
+    const p = F.pin || gold;
+    if (F.head !== 'veil') for (const x of [24 - shw(42) + 2, 24 + shw(42) - 4]) { R(x, 41, 2, 2, p); R(x, 41, 1, 1, mixHex(p, '#ffffff', 0.5)); }      // pinned on either shoulder
     if (F.shawl) {
       const wasp = F.sign === 'wasp';
       drape(clothOf(col(F.shawl)), wasp ? C.m : null, 30, 1.2);
@@ -2556,13 +2578,33 @@ function folkDress(R, F, shw, team, teamD) {
         for (let i = 0; i < 6; i++) R(15 + i, 40 + i, 1, 1, i % 2 ? goldD : goldL);
       }
     }
-    if (F.head === 'veil') {                                   // and her veil comes down over her shoulders either side
+    if (F.head === 'veil') {
       const V = clothOf(col(F.headCol));
       for (let y = 37; y < 56; y++) {
-        const w = shw(y) + 1, a = Math.min(11, 24 - w), b = 48 - a, n = y < 44 ? 14 : 15;
-        R(a, y, n - a, 1, V.m); R(a, y, 1, 1, V.l); R(n - 1, y, 1, 1, V.d); if (y > 42) R(a + 3 + ((y - 43) >> 3), y, 1, 1, V.d);
-        R(48 - n, y, b - 48 + n, 1, V.d); R(48 - n, y, 1, 1, V.x); R(b - 2, y, 2, 1, V.x);
+        const a = Math.min(11, 23 - shw(y)), n = y < 44 ? 14 : y < 50 ? 16 : 15;
+        R(a, y, n - a, 1, V.m); R(a, y, 1, 1, V.l); R(n - 1, y, 1, 1, V.d);
+        R(48 - n, y, n - a, 1, V.d); R(48 - n, y, 1, 1, V.x); R(46 - a, y, 2, 1, V.x);
+        if (y < 41) { R(13, y, 1, 1, V.l); R(34, y, 1, 1, V.d); }
+        if (y > 43) {
+          const fold = a + 3 + ((y - 44) >> 3);
+          R(fold, y, 1, 1, V.d); R(fold + 1, y, 2, 1, V.l); R(46 - fold, y, 1, 1, V.m);
+          R(n - 3, y, 1, 1, '#bc9258'); R(50 - n, y, 1, 1, '#86653e');
+        }
       }
+      // The veil is pinned over the blue stola. The silver wings rise as they do in the temple gable.
+      for (let side = 0; side < 2; side++) {
+        const put = (x, y, w, h, col) => R(side ? 48 - x - w : x, y, w, h, col);
+        const silver = side ? '#8d9ab4' : p, gleam = side ? p : '#fffdf0';
+        put(11, 42, 5, 3, C.x); put(12, 41, 3, 5, C.x);
+        put(11, 42, 5, 2, silver); put(12, 41, 3, 4, silver); put(12, 41, 2, 1, gleam);
+        put(13, 42, 1, 2, C.m); put(12, 43, 1, 1, gleam); put(14, 43, 1, 1, C.l);
+        for (let y = 41; y < 47; y++) put(23 - neck(y), y, 1, 1, C.l);
+        put(17, 45, 1, 6, C.d); put(18, 52, 1, 4, C.l);
+        put(17, 47, 3, 1, silver); put(18, 48, 3, 1, silver); put(20, 49, 2, 1, silver);
+        put(18, 50, 2, 1, silver); put(20, 51, 2, 1, silver);
+      }
+      R(22, 49, 4, 4, C.d); R(23, 49, 2, 1, goldL); R(22, 50, 1, 2, gold);
+      R(25, 50, 1, 2, goldD); R(23, 52, 2, 1, goldD);
     }
   } else if (kind === 'apron') {
     if (F.under) { body(U, 39, tunicNeck); R(22, 44, 4, 1, U.d); folds(U, 44); }
@@ -2890,6 +2932,58 @@ function guildFace(R, F, c) {
   }
 }
 
+// The priestess of Nemesis wears her hair parted under the wool. Her smile is a quiet one.
+function priestessFace(R, F, c) {
+  const { skin, skinD, skinDD, lid } = c, proud = F.mood === 'proud';
+  const light = shade(skin, 1.09), dark = '#261915', lip = '#873c38', rose = '#c86f61';
+  R(18, 17, 11, 1, skin); R(20, 16, 6, 1, light); R(25, 18, 2, 1, skinD);
+  R(21, 34, 4, 1, light); R(24, 35, 3, 1, skinD);
+  for (let side = 0; side < 2; side++) {
+    const put = (x, y, w, h, col) => R(side ? 48 - x - w : x, y, w, h, col);
+    const lock = side ? F.hair : '#79533a', fold = side ? skinDD : skinD;
+    put(14, 14, 4, 3, F.hair); put(17, 13, 4, 2, F.hair); put(20, 12, 4, 2, dark);
+    put(19, 13, 3, 1, lock); put(16, 15, 3, 1, lock); put(15, 16, 2, 2, F.hair);
+    put(14, 17, 1, 3, lock); put(15, 18, 1, 3, F.hair); put(14, 21, 1, 3, lock); put(14, 24, 1, 4, F.hair); put(15, 27, 1, 2, dark);
+    put(16, 18, 6, 1, side ? skinD : skin); put(16, 20, 6, 2, side ? skinD : skin);
+    put(16, 23, 3, 1, dark); put(15, 22, 1, 1, F.hair); put(19, 23, 2, 1, lid);
+    put(16, 25, 2, 1, fold); put(17, 29, 1, 2, fold);
+    if (proud) {
+      put(16, 20, 1, 1, F.hair); put(17, 19, 4, 1, F.hair); put(21, 20, 1, 1, lock);
+      put(17, 25, 3, 1, skinDD); put(16, 26, 4, 2, side ? '#d39680' : '#f2b399');
+      put(17, 26, 2, 1, side ? skin : light); put(19, 28, 1, 1, fold);
+      put(19, 30, 1, 1, fold); put(20, 31, 2, 1, lip); put(19, 31, 1, 1, fold);
+    } else {
+      put(16, 20, 5, 1, F.hair); put(21, 21, 1, 1, F.hair); put(19, 21, 2, 1, fold);
+      put(17, 26, 3, 1, fold); put(17, 27, 2, 1, side ? skinD : light);
+      put(20, 32, 2, 1, lip); put(19, 32, 1, 1, fold);
+    }
+  }
+  R(22, 24, 1, 4, light); R(23, 28, 1, 1, light); R(23, 29, 2, 1, skinD);
+  R(22, 31, 4, 1, proud ? '#e9a795' : rose); R(21, 32, 6, 1, lip);
+  R(22, 33, 4, 1, rose); R(23, 33, 2, 1, proud ? '#f0aa90' : '#dc8978');
+}
+
+// The veil falls away from the band in folds, with a thread of gold along the edge.
+function priestessVeil(R, K) {
+  R(21, 5, 3, 1, K.l); R(18, 6, 4, 1, K.l); R(16, 7, 3, 1, K.l);
+  R(24, 5, 2, 1, K.d); R(26, 6, 3, 1, K.d); R(29, 7, 2, 1, K.d);
+  for (let side = 0; side < 2; side++) {
+    const put = (x, y, w, h, col) => R(side ? 48 - x - w : x, y, w, h, col);
+    const lit = side ? K.d : K.l, mid = side ? K.x : K.d, thread = side ? '#86653e' : '#bc9258';
+    put(19, 8, 5, 1, mid); put(16, 9, 3, 1, mid); put(14, 10, 2, 1, mid);
+    put(19, 9, 5, 1, lit); put(16, 10, 3, 1, lit); put(14, 11, 2, 1, lit);
+    put(19, 10, 5, 1, thread); put(16, 11, 3, 1, thread); put(14, 12, 2, 1, thread);
+    put(13, 13, 1, 9, mid); put(12, 22, 1, 8, mid); put(13, 30, 1, 7, lit);
+    put(12, 13, 1, 9, lit); put(12, 30, 1, 7, mid); put(11, 32, 1, 5, lit);
+    put(13, 28, 1, 4, lit); put(14, 32, 1, 5, mid);
+    for (let x = 14; x < 24; x++) {
+      const y = x < 16 ? 13 : x < 19 ? 12 : 11;
+      put(x, y, 1, 1, x % 3 === 0 ? '#fff6df' : side ? '#911e1b' : '#ba3629');
+      put(x, y + 1, 1, 1, x % 3 === 1 ? '#d5bda1' : '#671714');
+    }
+  }
+}
+
 // What he has on his head, over his hair, and the small things about his face. (c: his colours, as his portrait has
 // them; team: the colour of his house.)
 function folkHead(R, F, c, team) {
@@ -2909,6 +3003,7 @@ function folkHead(R, F, c, team) {
     R(16, 23, 1, 1, c.lid); R(31, 23, 1, 1, c.lid); R(22, 31, 4, 1, rose); R(22, 33, 4, 1, mixHex(c.skin, '#c85a52', 0.45));
   }
   if (F.kohl) { const k = mixHex(c.skin, '#241812', 0.6); R(17, 25, 3, 1, k); R(28, 25, 3, 1, k); R(16, 24, 1, 1, '#241812'); R(31, 24, 1, 1, '#241812'); }
+  if (F.wall === 'wheel') priestessFace(R, F, c);
   if (F.sign === 'wasp') vespaFace(R, F, c);
   if (F.ash) charunFace(R, F, c);
   if (F.sign === 'eagle') aquilaFace(R, F, c);
@@ -2923,7 +3018,7 @@ function folkHead(R, F, c, team) {
       const w = folkHoodW(y) + (veil ? 1 : 0), in0 = y === top ? (veil ? 7 : 6) : y === top + 1 ? (veil ? 10 : 8) : veil ? 11 : 9;
       R(24 - w, y, w - in0, 1, K.m); R(24 - w, y, 1, 1, K.l); R(24 - in0 - 1, y, 1, 1, K.x); R(24 + in0, y, w - in0, 1, K.d); R(24 + in0, y, 1, 1, K.x); R(24 + w - 1, y, 1, 1, K.x);
     }
-    if (veil) { for (let x = 14; x < 34; x++) R(x, 11, 1, 1, x % 3 === 0 ? '#efe6d2' : x > 26 ? '#7a1a12' : '#a3261b'); R(14, 12, 20, 1, 'rgba(0,0,0,.16)'); }      // the band of red wool and white across her hair
+    if (veil) priestessVeil(R, K);
     else {
       R(18, 13, 12, 1, 'rgba(0,0,0,.34)'); R(16, 14, 16, 2, 'rgba(0,0,0,.26)'); R(15, 16, 18, 3, 'rgba(0,0,0,.12)');
       if (F.ash) charunHood(R, K, team);
