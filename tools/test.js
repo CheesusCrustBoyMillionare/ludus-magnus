@@ -3782,6 +3782,39 @@ test('portrait of the medicus: his snake staff, the colours of the villa and the
   }
   assert(dismissStaff('medicus') && paint(post)(26, 8) === '#17120f', 'the snake did not go back to the middle of the wall');
 }));
+test('portrait of the cook: the ladle on its peg, his headcloth and the checked apron from hiring to master', () => wholeGame()(function () {
+  newGame(); delete G.staff.cook; G.denarii = 1200;
+  const ctx = document.createElement('canvas').getContext('2d');
+  const paint = (who, win) => {
+    const [man] = folkSaid(who), dots = [];
+    ctx.fillRect = function (x, y, w, h) {
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++)
+        if (!win || i >= win.x && i < win.x + win.w && j >= win.y && j < win.y + win.h) dots[j * 48 + i] = this.fillStyle;
+    };
+    drawBust(ctx, man, TEAM_COL[0], null, win);
+    return (x, y) => dots[y * 48 + x];
+  };
+  const post = 'post:cook';
+  // The hollow of the bowl and the end of the grip fit even in a little place for a face.
+  for (const [w, h, bowl, grip] of [[48, 56, 9, 47], [48, 46, 4, 42], [34, 40, 7, 40], [18, 21, 16, 31]]) {
+    const at = paint(post, faceWindow(w, h));
+    assert(at(22, bowl) === '#40201b' && at(24, grip) === '#694037', 'the ladle is cut short in ' + w + ' by ' + h);
+  }
+  const offer = { id: ++G.nextId, role: 'cook', name: 'Felix', skill: 1, wage: 3, fee: 40 };
+  G.hires = [offer];
+  const asking = paint('hire:' + offer.id, faceWindow(48, 46)), villa = VILLA_POSTS.cook;
+  assert(asking(3, 9) === '#ffe193' && asking(5, 19) === '#ffbf69' && asking(5, 23) === '#8c5328' && asking(4, 35) === '#ed9860', 'the copper lip, rivets or wrapped handle are gone');
+  assert(asking(16, 12) === '#f8efd3' && asking(34, 12) === villa.cloth && asking(36, 17) === '#f8efd3', 'his headcloth has lost its band, knot or end');
+  assert(asking(11, 44) === villa.tunic && asking(16, 42) === villa.apron && asking(19, 44) === villa.cloth && asking(21, 45) === villa.cloth, 'the tunic or the checked bib is lost in the household tile');
+  assert(hireStaff(offer));
+  for (let grade = 1; grade <= staffMax('cook'); grade++) {
+    if (grade > 1) { G.day += raiseDays(G.staff.cook); assert(raiseStaff('cook')); }
+    const at = paint(post);
+    for (const [x, y] of [[3, 9], [5, 19], [4, 35], [16, 12], [34, 12], [18, 24], [28, 24], [16, 42], [19, 44], [21, 45]])
+      assert(at(x, y) === asking(x, y), 'his face, ladle or clothes changed at grade ' + grade);
+  }
+  assert(dismissStaff('cook') && paint(post)(22, 9) === '#40201b', 'the ladle did not go back to the middle of the wall');
+}));
 test('the interface: those who are no fighters are seen by their faces: the card of a rival house has its lanista in the colours of his house, who scowls once the feud is open, and a patron\'s card whoever speaks for that power, pleased once they trust you; a post of the household has its holder or its bare wall, and whoever asks for a post the face he keeps when he is taken on and raised; a page paints each where it says he is, and nobody where it names nobody; and an event in which a lanista or one of the three powers speaks has him first among its people, with how he stands towards you', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
   slot = 1; newGame(); G.tut.on = false; G.denarii = 50000; G.fac.barracks = 3; genMarket();
