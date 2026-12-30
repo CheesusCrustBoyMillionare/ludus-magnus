@@ -3715,6 +3715,40 @@ test('portrait of Glycon: the physician who speaks at the school keeps his face 
   }
 }));
 
+test('portrait of the doctore: his training sword on its peg, his yard colours and his strap from hiring to magister', () => wholeGame()(function () {
+  newGame(); delete G.staff.doctore; G.denarii = 1200;
+  const ctx = document.createElement('canvas').getContext('2d');
+  const paint = (who, win) => {
+    const [man] = folkSaid(who), dots = [];
+    ctx.fillRect = function (x, y, w, h) {
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++)
+        if (!win || i >= win.x && i < win.x + win.w && j >= win.y && j < win.y + win.h) dots[j * 48 + i] = this.fillStyle;
+    };
+    drawBust(ctx, man, TEAM_COL[0], null, win);
+    return (x, y) => dots[y * 48 + x];
+  };
+  const post = 'post:doctore';
+  // The whole wooden sword fits even where a man would be seen only from the chin up.
+  for (const [w, h, top, bottom] of [[48, 56, 7, 47], [48, 46, 2, 42], [34, 40, 5, 40], [18, 21, 15, 31]]) {
+    const at = paint(post, faceWindow(w, h));
+    assert(at(23, top) === '#ffe1a0' && at(24, bottom) === '#4b291c', 'the tip or pommel is lost in ' + w + ' by ' + h);
+  }
+  const offer = { id: ++G.nextId, role: 'doctore', name: 'Priscus', skill: 1, wage: 3, fee: 40 };
+  G.hires = [offer];
+  const asking = paint('hire:' + offer.id);
+  assert(asking(3, 9) === '#ffe1a0' && asking(3, 12) === '#98552a' && asking(4, 32) === '#edb86a' && asking(4, 38) === '#ffe1a0', 'the nicked blade or wrapped grip is gone');
+  assert(asking(26, 46) === '#ffdb88' && asking(24, 50) === '#ffeec8' && asking(11, 43) === '#ffdb88', 'the crossed swords or studs are missing from his strap');
+  assert(asking(32, 49) === '#d79c47' && asking(16, 53) === '#8a3a2a', 'the gold stripe or the red of his tunic is gone');
+  assert(hireStaff(offer));
+  for (let grade = 1; grade <= 4; grade++) {
+    if (grade > 1) { G.day += raiseDays(G.staff.doctore); assert(raiseStaff('doctore')); }
+    const at = paint(post);
+    for (const [x, y] of [[3, 9], [3, 12], [4, 32], [4, 38], [18, 24], [28, 24], [11, 43], [32, 49], [24, 50]])
+      assert(at(x, y) === asking(x, y), 'his face, sword or tunic changed at grade ' + grade);
+  }
+  assert(dismissStaff('doctore') && paint(post)(23, 7) === '#ffe1a0', 'the sword did not go back to the middle of the wall');
+}));
+
 test('the interface: those who are no fighters are seen by their faces: the card of a rival house has its lanista in the colours of his house, who scowls once the feud is open, and a patron\'s card whoever speaks for that power, pleased once they trust you; a post of the household has its holder or its bare wall, and whoever asks for a post the face he keeps when he is taken on and raised; a page paints each where it says he is, and nobody where it names nobody; and an event in which a lanista or one of the three powers speaks has him first among its people, with how he stands towards you', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
   slot = 1; newGame(); G.tut.on = false; G.denarii = 50000; G.fac.barracks = 3; genMarket();

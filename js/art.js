@@ -1120,9 +1120,9 @@ function drawBust(ctx, g, col, colD, win, how) {
   if (own) { const k = own.naturalWidth / 48; ctx.drawImage(own, wx * k, wy * k, ww * k, wh * k, wx, wy, ww, wh); bustRank(R, g, alone, team, wx, wy, ww, wh); return; }
 
   // his weapon, held upright behind the shoulder, and its shade on the wall beside it
-  const weapon = (x, flip, dark, put = R) => {
+  const weapon = (x, flip, dark) => {
     const W = mWep || { m: '#a07a44', d: woodD, l: '#c49a5c', t: woodD };       // no item: a wooden practice piece
-    const F = (dx, y, w, h, c) => put(flip ? x + 3 - dx - w + 1 : x + dx, y, w, h, dark ? 'rgba(0,0,0,.2)' : c);
+    const F = (dx, y, w, h, c) => R(flip ? x + 3 - dx - w + 1 : x + dx, y, w, h, dark ? 'rgba(0,0,0,.2)' : c);
     if (g.cls === 'retiarius') {
       F(1, 16, 2, 30, wood); F(2, 16, 1, 30, woodD); F(-2, 14, 8, 2, W.d);
       F(-2, 5, 1, 9, W.m); F(1, 3, 2, 11, W.m); F(5, 5, 1, 9, W.m); F(1, 3, 1, 8, W.l); F(-2, 4, 1, 1, W.l); F(5, 4, 1, 1, W.l);
@@ -1136,7 +1136,6 @@ function drawBust(ctx, g, col, colD, win, how) {
     } else {
       F(0, 10, 4, 28, W.m); F(0, 10, 1, 28, W.l); F(3, 10, 1, 28, W.d); F(1, 7, 2, 3, W.m); F(1, 5, 1, 2, W.l); F(2, 14, 1, 20, W.d);
       F(-2, 38, 8, 2, W.t); F(0, 40, 4, 6, leather);
-      if (g.folk && g.folk.empty && !dark) { F(-2, 38, 7, 1, W.l); F(0, 41, 1, 4, leatherL); F(0, 45, 4, 1, W.l); }
     }
   };
   // A vacant post shows its tool from end to end. Centre the tool in the opening,
@@ -1152,12 +1151,12 @@ function drawBust(ctx, g, col, colD, win, how) {
       R(16, y, 16, 3, '#41281d'); R(16, y, 16, 1, '#a16f43'); R(16, y + 1, 16, 1, '#755038');
       for (const x of [17, 29]) { R(x, y, 2, 2, '#ab7936'); R(x, y, 1, 1, '#fed181'); }
     }
-    if (F.wall === 'rudis') { if (!alone) weapon(22, false, true, hang); weapon(21, false, false, hang); }
-    else { if (!alone) folkWall(hang, F, 22, true, team); folkWall(hang, F, 21, false, team); }
+    if (!alone) folkWall(hang, F, 22, true, team);
+    folkWall(hang, F, 21, false, team);
     return;
   }
   if (!alone && !F && (!win || wx <= 1)) bustPennant(R, team, teamD, teamL, g.cls === 'dimachaerus');
-  if (F && F.wall !== 'rudis') {
+  if (F) {
     // The things hung behind the three faces of the story stay on the wall when a face is cut out.
     if ((!win || wx <= 1) && !(alone && (F.wall === 'note' || F.wall === 'sword' || F.wall === 'serpent'))) {
       if (!alone) folkWall(R, F, 4, true, team);
@@ -1275,9 +1274,8 @@ function drawBust(ctx, g, col, colD, win, how) {
       R(22, 48, 4, 1, C.l); R(21, 49, 1, 2, C.l); R(23, 49, 2, 3, C.l); R(22, 50, 4, 1, C.l);
       R(25, 51, 1, 1, C.d); R(24, 52, 1, 1, C.d);
     }
-  } else if (F && !F.strap) folkDress(R, F, shw, team, teamD);      // (one who is no fighter is dressed; the doctore has the strap over his tunic still)
+  } else if (F) folkDress(R, F, shw, team, teamD);
   else {
-    if (F) folkDress(R, F, shw, team, teamD);
     for (let i = 0; i < 14; i++) {                            // the strap of it, down across him to the foot of the picture, with its studs and its shade on his skin
       const x = 10 + i * 2, y = 42 + i;
       [leatherL, leather, leatherD, 'rgba(60,20,10,.28)'].forEach((c, k) => { if (y + k < 56) R(x, y + k, 3, 1, c); });
@@ -2098,7 +2096,7 @@ function eventIllustration(cv, pair, faces) {
 //                       his face and his hair, as drawBust counts them (beard: 0 none, 1 full, 2 along the jaw,
 //                       3 on the lip and the chin, 4 a day's growth)
 //   mood                what his face is doing, where it is not what a man's week makes of it
-//   dress, cloth, under, edge, pin, stripe, strap, fur, chain, shawl
+//   dress, cloth, under, edge, pin, stripe, fur, chain, shawl
 //                       what he wears ('house' for a colour is the colour of his house, 'dusk' that colour gone dark)
 //   head, headCol       what he has on his head
 //   wall, sign          what stands behind his shoulder, and the device on a banner
@@ -2152,7 +2150,7 @@ const FOLK_SAGA = {
 // The posts of the household: what the holder of each wears and carries, whoever he is, and what the post makes of
 // his face (own: f is his face as his name gave it, n(k) the next number out of his name, 0 to k - 1).
 const FOLK_POST = {
-  doctore: { dress: 'tunic', cloth: '#7d6a52', strap: true, wall: 'rudis',      // an old fighter, in the strap of one still
+  doctore: { dress: 'tunic', cloth: '#8a3a2a', edge: '#d79c47', wall: 'rudis',      // an old fighter, in the strap of one still
     own: (f, n) => { f.age = n(3) ? 1 : 2; f.style = n(2); f.beard = n(2) ? 4 : 0; f.str = 12 + n(5); f.scars = [{ k: n(3) ? 'cut' : 'deep', p: n(6) }]; f.nick = !n(3); } },
   medicus: { dress: 'drape', cloth: '#b6c4bc', under: '#e9e2cf', wall: 'snake', from: [$t('art.FOLK_POST.medicus.greece'), $t('art.FOLK_POST.medicus.syria'), $t('art.FOLK_POST.medicus.thrace')],      // out of the east, in a Greek's cloak, with the staff and the snake of his god
     own: (f, n) => { f.age = n(3) ? 1 : 2; f.beard = 1 + n(2); f.style = 0; f.curly = true; f.fillet = true; f.str = 5 + n(5); } },
@@ -2228,7 +2226,28 @@ function folkWall(R, F, x, dark, team) {
   const B = (dx, y, w, h, c) => R(x + dx, y, w, h, dark ? 'rgba(0,0,0,.2)' : c), D = (dx, y, w, h, c) => { if (!dark) R(x + dx, y, w, h, c); };
   const wood = '#7a5a2a', woodD = '#5e4222', woodL = '#a07a44', gold = '#e8b545', goldL = '#fff0b0', goldD = '#b6832c', iron = '#9aa3ad', ironD = '#5e6670', ironL = '#d0d6dc', red = '#a3261b';
   const what = F.wall;
-  if (what === 'banner') {                       // the banner of his house, hung from a bar on its pole, with the sign of the house on it
+  if (what === 'rudis') {
+    // The doctore's wooden blade has a blunt end and the cuts of other practice swords in its grain.
+    // It hangs a little higher behind his shoulder so that the whole grip shows.
+    const y = F.empty ? 32 : 28, ash = '#cf8e4f', light = '#ffe1a0', grain = '#98552a', end = '#4b291c';
+    B(2, 5, 2, 2, light); B(1, 7, 4, 1, ash); B(0, 8, 6, y - 8, grain);
+    D(1, 7, 2, 1, light); D(4, 7, 1, 1, grain);
+    D(0, 8, 4, y - 8, ash); D(0, 9, 1, y - 10, light); D(5, 8, 1, y - 8, woodD);
+    D(2, 8, 1, 7, '#edb86a'); D(3, 14, 1, 5, grain); D(2, 19, 1, y - 21, grain);
+    D(1, 23, 1, y - 24, '#edb86a'); D(3, y - 5, 1, 4, '#edb86a');
+    D(0, 12, 1, 2, grain); D(1, 13, 1, 1, grain); D(1, 14, 1, 1, light);
+    D(4, 19, 1, 1, end); D(3, 20, 1, 1, grain); D(4, 20, 1, 1, ash);
+    B(-1, y, 8, 1, grain); B(-2, y + 1, 10, 2, end); B(0, y + 3, 6, 1, end);
+    D(-1, y, 5, 1, light); D(-2, y + 1, 8, 1, ash); D(-1, y + 2, 7, 1, grain);
+    D(2, y + 1, 2, 2, goldD); D(2, y + 1, 1, 1, goldL);
+    // A leather thong wound around the grip and a turned wooden pommel.
+    B(1, y + 4, 4, 6, end);
+    for (let j = y + 4; j < y + 10; j += 2) {
+      D(1, j, 1, 1, '#edb86a'); D(2, j, 2, 1, '#ad5731'); D(1, j + 1, 2, 1, '#80391e');
+    }
+    B(0, y + 10, 6, 2, grain); D(0, y + 10, 4, 1, ash); D(1, y + 10, 2, 1, light);
+    D(1, y + 11, 2, 1, ash); B(1, y + 12, 4, 2, end); D(1, y + 12, 2, 1, grain);
+  } else if (what === 'banner') {                       // the banner of his house, hung from a bar on its pole, with the sign of the house on it
     const K = clothOf(team), sign = F.sign, ink = '#17120f', bone = '#e6dcc4';
     B(1, 2, 2, 2, gold); B(1, 4, 2, 2, wood); B(-2, 6, 8, 1, woodD); B(-2, 7, 8, 13, K.m); for (let i = 0; i < 4; i++) B(-2 + i * 2, 20, 1, 2, gold); B(1, 22, 2, 24, wood);
     D(1, 2, 1, 1, goldL); D(2, 4, 1, 2, woodD); D(-2, 6, 3, 1, woodL); D(2, 22, 1, 24, woodD);
@@ -2640,6 +2659,40 @@ function folkDress(R, F, shw, team, teamD) {
       for (const x of [31, 33, 35]) { R(x, 45, 1, 2, C.l); R(x + 1, 49, 1, 2, C.l); }
     }
     if (F.edge) { const e = col(F.edge); for (let y = 39; y < 44; y++) { const o = tunicNeck(y); R(24 - o - 2, y, 2, 1, e); R(24 + o, y, 2, 1, shade(e, 0.75)); } R(21, 44, 6, 1, e); R(24, 44, 3, 1, shade(e, 0.75)); }      // a band of colour at the neck of it
+    if (F.wall === 'rudis') {
+      // The red tunic with its gold stripe is the one he wears out among the posts of the yard.
+      const brass = '#ba7730', glint = '#ffdb88', leather = '#61301f', dark = '#321b18';
+      R(11, 41, 3, 1, C.l); R(9, 42, 2, 1, C.l); R(8, 43, 1, 3, C.l);
+      R(7, 46, 1, 6, C.d); R(8, 50, 1, 6, C.l); R(11, 51, 1, 4, C.d);
+      R(14, 46, 2, 1, C.d); R(16, 47, 1, 4, C.l); R(19, 50, 1, 5, C.d);
+      R(36, 42, 2, 1, C.m); R(37, 43, 1, 3, C.d); R(38, 46, 1, 6, C.x);
+      R(37, 48, 1, 5, C.d); R(36, 46, 1, 4, C.l); R(35, 50, 1, 3, C.d);
+      R(22, 45, 4, 1, C.x); R(20, 44, 2, 1, C.d); R(26, 44, 2, 1, C.d);
+      for (let y = 40; y < 56; y++) {
+        const x = 32 - ((y - 40) >> 3);
+        R(x - 1, y, 5, 1, C.x); R(x, y, 3, 1, brass); R(x, y, 2, 1, F.edge);
+        if (y % 4 < 2) R(x, y, 1, 1, glint);
+      }
+      // He still wears a fighter's strap, with studs on either side of the crossed swords of the school.
+      const strap = [dark, '#af683a', leather, leather, dark, C.x];
+      for (let i = 0; i < 15; i++) {
+        const x = 10 + i * 2, y = 41 + i;
+        for (let j = 0; j < strap.length && y + j < 56; j++) R(x, y + j, 3, 1, strap[j]);
+      }
+      for (const [x, y] of [[11, 43], [16, 46], [30, 53]]) {
+        R(x, y, 2, 2, brass); R(x, y, 1, 1, glint);
+      }
+      R(18, 48, 13, 6, dark); R(20, 46, 9, 9, dark); R(22, 45, 5, 11, dark);
+      R(19, 48, 11, 5, brass); R(20, 47, 9, 7, brass); R(22, 46, 5, 9, brass);
+      R(22, 46, 5, 1, glint); R(20, 47, 2, 1, glint); R(19, 48, 1, 4, glint);
+      R(20, 49, 9, 3, dark); R(21, 48, 7, 5, dark); R(22, 47, 5, 7, dark);
+      for (let side = 0; side < 2; side++) {
+        const d = side ? -1 : 1;
+        for (let j = -3; j <= 1; j++) R(24 + d * j, 50 + j, 1, 1, side ? '#ffeec8' : '#beb9ae');
+        R(24 + d * 3, 51, 1, 1, F.edge); R(24 + d * 2, 52, 1, 1, gold); R(24 + d, 53, 1, 1, F.edge);
+        R(24 + d * 3, 53, 1, 1, goldL);
+      }
+    }
   } else if (kind === 'drape') {
     body(U, 39, tunicNeck); R(22, 44, 4, 1, U.d);
     if (F.stripe) { const p = '#7a2a5a'; for (let y = 41; y < 56; y++) { R(17 - (y > 47 ? 1 : 0), y, F.stripe, 1, p); R(17 - (y > 47 ? 1 : 0), y, 1, 1, mixHex(p, '#ffffff', 0.22)); } }      // the purple down his tunic: broad, of a senator
