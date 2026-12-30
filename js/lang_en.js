@@ -6698,7 +6698,7 @@ langAdd('en', {
 'intro.CINE_ARENA.text.on_the_thirteenth_once_a_season': 'On the thirteenth, once a season, the whole town sits round it. A man who wins here brings home a purse, and the name of his school is spoken; a man who loses may not be brought home at all.',
 'intro.CINE_ARENA.alt.a_great_arena_of_white_stone': 'A great arena of white stone, four storeys of arches, hung with the purple of the Emperor, and a crowd at its gates.',
 'intro.CINE_ARENA.text.there_are_greater_arenas_in': 'There are greater arenas in greater towns, and the greatest of them is the Emperor\'s. The way to every one is across this sand.',
-'intro.CINE_SUMMONS.alt.the_gate_of_the_school_at_dusk': 'The gate of the school at dusk, mended and shut, torches lit beside it. A rider in a purple cloak is knocking, his horse behind him.',
+'intro.CINE_SUMMONS.alt.the_gate_of_the_school_at_dusk': 'At dusk, torches burn beside the repaired school gate. A rider in imperial purple dismounts, walks up the steps and knocks three times with the bronze ring. The doors stay shut and his horse waits behind him.',
 'intro.CINE_SUMMONS.text.a_rider_came_to_the_gate_at_dusk': 'A rider came to the gate at dusk, in the Emperor\'s colours. The gate was shut, and he had to knock.',
 'intro.CINE_SUMMONS.alt.your_counting_room_by_lamplight': 'By lamplight you read four lines, then look up at the rider in purple. He salutes across the table, beside the ivory case and broken seal.',
 'intro.CINE_SUMMONS.text.the_letter_was_four_lines_long': 'The letter was four lines long. The Emperor had heard the name of the school, and would see three of its men at his games.',

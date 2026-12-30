@@ -25275,6 +25275,40 @@ test('approaching the gates: the men who came with the school meet the traveller
   assert(!tally.bad.length, 'a bad stroke at the gate');
 }));
 
+test('gates at dusk: the imperial rider gets down, walks to the closed doors and knocks three times while his horse waits', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad();
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  const scene = PLACE_SCENES.cine_gate_shut, draw = scene.draw, ring = cineGateRing, sky = yardForce;
+  const shot = age => {
+    const before = JSON.stringify(G), people = [], horses = [], lamps = [], rings = [];
+    cine = { list: CINE_SUMMONS, i: CINE_SUMMONS.findIndex(s => s.key === 'cine_gate_shut'), cv, t0: performance.now() / 1000 - age };
+    scene.draw = E => draw(Object.assign({}, E, {
+      P(x, y, d, o) { people.push({ x, y, o }); E.P(x, y, d, o); },
+      animal(kind, x, y, d, o) { horses.push({ kind, x, y, o }); E.animal(kind, x, y, d, o); },
+      lamp(x, y, foot) { lamps.push(x); E.lamp(x, y, foot); },
+    }));
+    cineGateRing = (R, x, lift) => { rings.push({ x, lift }); ring(R, x, lift); };
+    try { cinePaint(7 + age); } finally { scene.draw = draw; cineGateRing = ring; cine = null; yardForce = sky; }
+    assert(before === JSON.stringify(G), 'the summons leaves the campaign alone');
+    const [horse] = horses, [man] = people, [left, right] = rings;
+    assert(horses.length === 1 && horse.kind === 'horse' && people.length + Number(!!horse.o.rider) === 1, 'one rider, mounted or on foot');
+    assert((horse.o.rider || man.o).tunic === horse.o.cloth, 'the saddle cloth and the imperial tunic match');
+    assert(lamps.length === 2 && rings.length === 2 && lamps[0] < left.x && left.x < right.x && right.x < lamps[1] && !right.lift, 'the torches flank both doors and the far ring stays still');
+    return { horse, man, left };
+  };
+  const ride = shot(1), down = shot(3.85), walk = shot(5), rest = shot(6.15);
+  assert(ride.horse.o.moving && ride.horse.o.rider && ride.horse.x < down.horse.x && !down.horse.o.moving, 'he rides up and stops');
+  assert(down.man.y < down.horse.y && down.man.x < walk.man.x && walk.man.o.moving && walk.man.x < rest.man.x && !rest.man.o.moving, 'he comes down from the saddle and crosses the paving');
+  for (let i = 0; i < 3; i++) {
+    const up = shot(6.35 + i * 0.4), hit = shot(6.55 + i * 0.4);
+    assert(up.left.lift > 0 && !hit.left.lift && up.man.o.hand[1] + up.left.lift === hit.man.o.hand[1], 'his hand goes up and down with the ring');
+    assert(up.man.x + up.man.o.hand[0] + 1 === up.left.x && up.horse.x === down.horse.x, 'he reaches the near ring and the horse stays behind');
+  }
+  const wait = shot(18);
+  assert(!wait.left.lift && wait.man.o.hand[1] > rest.man.o.hand[1] && wait.man.x === rest.man.x && wait.horse.x === down.horse.x, 'he lowers his hand and waits');
+  assert(!tally.bad.length, 'a bad stroke at dusk');
+}));
+
 test('cinematic playback follows each caption and returns from a replay without changing the campaign', () => wholeGame()(function () {
   titleEnd(); newGame(); afterLoad();
   const state = () => JSON.stringify([G.day, G.denarii, G.fame, G.won, G.shuts, G.roster, G.dynasty]);
