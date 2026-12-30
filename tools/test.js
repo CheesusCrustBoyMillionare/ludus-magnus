@@ -25084,6 +25084,36 @@ test('the funeral at the school: the lanista carries the torch, the men are as m
   assert(!tally.bad.length, 'a bad stroke at the school funeral');
 }));
 
+test('the barracks by night: the empty cot, the marks of the lost man and the fellow in the doorway', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad();
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  const scene = PLACE_SCENES.cine_cell, draw = scene.draw, sky = yardForce;
+  const shot = (n, wins, cls, age) => {
+    const men = [], lamps = [], shafts = [], blocks = [];
+    G.dynasty.lost = { name: 'Marcus', day: 4, n, cls, by: '', wins };
+    const before = JSON.stringify(G), list = cineLossList();
+    assert(list[0].key === 'cine_cell' && list[0].alt.includes('blanket') && list[0].alt.includes('doorway is empty') === !n);
+    cine = { list, i: 0, cv, t0: performance.now() / 1000 - age };
+    scene.draw = E => draw(Object.assign({}, E, {
+      R(...r) { blocks.push(r); E.R(...r); },
+      P(x, y, d, o) { men.push({ x, y, d, o }); E.P(x, y, d, o); },
+      lamp(x, y) { lamps.push(x); E.lamp(x, y); },
+      shaft(p) { shafts.push(p); E.shaft(p); },
+    }));
+    try { cinePaint(7); } finally { scene.draw = draw; cine = null; yardForce = sky; }
+    assert(before === JSON.stringify(G) && men.length === (n ? 1 : 0), 'only a surviving companion stops at the door');
+    assert(shafts.length && lamps.length && shafts[0][0][0] < lamps[0], 'moonlight on the bed and a lamp beyond it');
+    if (n) assert(men[0].d === -1 && Math.abs(men[0].x - lamps[0]) < 32, 'he faces the empty bed from the doorway');
+    return { man: men[0] && men[0].o, picture: JSON.stringify(blocks) };
+  };
+  const early = shot(3, 5, 'murmillo', 0.2).man, late = shot(3, 5, 'murmillo', 4).man;
+  assert(!early.shut && late.shut && late.face === 'down' && late.hand[1] < early.hand[1], 'he raises his hand and bows');
+  const cell = (wins, cls = 'murmillo') => shot(0, wins, cls, 4).picture;
+  assert(new Set([0, 1, 4, 5, 6, 40].map(wins => cell(wins))).size === 6 && cell(40) === cell(41), 'his victories up to the last mark that fits');
+  assert(new Set(Object.keys(CLASSES).map(cls => cell(0, cls))).size === Object.keys(CLASSES).length && cell(0, '') === cell(0), 'the kit is his own');
+  assert(!tally.bad.length, 'a bad stroke in the cell');
+}));
+
 test('cinematic playback follows each caption and returns from a replay without changing the campaign', () => wholeGame()(function () {
   titleEnd(); newGame(); afterLoad();
   const state = () => JSON.stringify([G.day, G.denarii, G.fame, G.won, G.shuts, G.roster, G.dynasty]);

@@ -92,7 +92,7 @@ function cineLossList() {
   const an = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w.toLowerCase(), F = cineLost(), cls = CLASSES[F.cls] ? CLASSES[F.cls].name : 'gladiator';
   const won = F.wins > 1 ? $t('intro.cineLossList.won.wins_victories', { wins: F.wins }) : F.wins === 1 ? $t('intro.cineLossList.won.one_victory') : $t('intro.cineLossList.won.no_victory_yet');
   return [
-    { key: 'cine_cell', force: { u: 0.8, weather: 'clear' }, alt: $t('intro.cineLossList.alt.a_cell_in_the_barracks_by_night'),
+    { key: 'cine_cell', force: { u: 0.8, weather: 'clear' }, alt: F.n > 0 ? $t('intro.cineLossList.alt.a_cell_in_the_barracks_by_night') : $t('intro.cineLossList.alt.moonlight_falls_across_an_empty'),
       text: () => $t('intro.cineLossList.text.that_night_name_s_cell_was_empty', { name: F.name }) },
     { key: 'cine_pyre_school', force: { u: 0.675, weather: 'clear' }, alt: F.n > 0 ? $t('intro.cineLossList.alt.a_pyre_burning_outside_the_town') : $t('intro.cineLossList.alt.at_dusk_you_stand_alone_with_a'),
       text: () => F.n > 0 ? $t('intro.cineLossList.text.the_school_burned_him_outside') : $t('intro.cineLossList.text.you_burned_him_outside_the_walls') },
@@ -526,12 +526,13 @@ function cineSchoolWall(E) {
   }
 }
 
-// A man's fighting style is kept with the account of his loss. The arms at the foot of the bier are those of that style.
-function cineArms(E, cls) {
-  const { R } = E, style = CLASSES[cls] || CLASSES.murmillo, x = 345, y = 179;
+// The same weapons lie by the bed and at the foot of the bier, by the style kept with the account of his loss.
+function cineArms(E, cls, inCell) {
+  const x = inCell ? 389 : 345, y = inCell ? 153 : 179;
+  const { R } = E, style = CLASSES[cls] || CLASSES.murmillo;
   E.stands(y);
   R(x - 15, y - 1, 29, 2, 'rgba(29,14,11,.5)');
-  // His weapons lean on a low trestle set just clear of the coals.
+  // His weapons lean on a low trestle.
   for (const u of [x - 9, x + 7]) { R(u, y - 12, 2, 12, '#40271e'); R(u, y - 12, 1, 11, '#876043'); }
   R(x - 11, y - 13, 22, 3, '#46261a'); R(x - 11, y - 13, 22, 1, '#c88c59');
   R(x - 7, y - 12, 14, 10, '#412330'); R(x - 7, y - 4, 14, 1, '#b5804b');
@@ -541,8 +542,8 @@ function cineArms(E, cls) {
     if (style.weapon === 'trident') {
       for (const u of [x - 4, x + 4]) { R(u, y - 33, 2, 6, '#ada598'); R(u, y - 34, 1, 5, '#fff1bf'); }
       R(x - 4, y - 28, 10, 2, '#948783'); R(x - 4, y - 28, 10, 1, '#ffd78f');
-      // The net has been drawn into a heap, its lead weights along the edge.
-      for (let i = 0; i < 15; i++) {
+      // In the cell the net hangs above the trident. At the pyre it lies in a heap with its weights along the edge.
+      if (!inCell) for (let i = 0; i < 15; i++) {
         const u = x - 10 + i, h = 3 + Math.round(5 * Math.sin(i / 14 * Math.PI));
         R(u, y - h, 1, h, '#6b4828');
         for (let j = 1; j <= h; j++) if ((i + j) % 4 === 0 || (i - j) % 4 === 0) R(u, y - j, 1, 1, '#dba866');
@@ -622,34 +623,293 @@ function cineSchoolPyre(E) {
 PLACE_SCENES.cine_pyre_school = { wild: true, draw: cineSchoolPyre };
 
 // ---------- the cell ----------
-// His cell in the barracks, that night: the cot and the blanket folded on it, what he fought in on its pegs, the bouts
-// he won scratched on the wall, and one of the others in the doorway.
+// What is left of the old red wash, the rafters, and the chest at the dark end of the cell.
+function cineCellWall(E) {
+  const { R } = E;
+  R(0, 16, 590, 93, '#797487'); R(0, 109, 590, 33, '#753c3e');
+  R(0, 106, 590, 2, '#ba8960'); R(0, 111, 590, 1, '#ab6a4e'); R(0, 134, 590, 8, '#46333b');
+  // Where the plaster has fallen, the courses of stone show through.
+  for (const [x, y, w] of [[20, 73, 59], [100, 24, 68], [151, 114, 27], [152, 79, 23], [304, 28, 58], [408, 112, 33], [532, 84, 38]]) {
+    for (let j = 0; j < 4; j++) {
+      const u = x + (j % 2) * 7, v = y + j * 6, n = Math.ceil((w - j * 6) / 14);
+      R(u - 2, v - 1, n * 14 + 3, 7, '#413746');
+      R(u - 4, v + 2, 2, 4, '#62586a'); R(u + n * 14, v, 4, 2, '#9891a1');
+      for (let k = 0; k < n; k++) {
+        const a = u + k * 14;
+        R(a, v, 13, 5, (k + j) % 3 ? '#635969' : '#5a5364'); R(a, v, 12, 1, '#8e8190');
+      }
+    }
+  }
+  for (let i = 0; i < 152; i++) {
+    const x = (i * 137) % 578, y = 22 + (i * 43) % 113;
+    R(x, y, 2 + i % 11, 1 + i % 3, i % 3 ? 'rgba(34,21,33,.11)' : 'rgba(235,214,196,.1)');
+  }
+  for (let i = 0; i < 6; i++) R(0, 20, 590, 9 + i * 6, 'rgba(16,11,25,.08)');
+  R(0, 0, 590, 18, '#281e2a'); R(0, 18, 590, 4, '#47313a');
+  for (let i = 0; i < 9; i++) {
+    const x = 23 + i * 66;
+    R(x, 0, 15, 27, '#1e1925'); R(x + 1, 0, 11, 25, '#48313a'); R(x + 2, 23, 9, 2, '#624747');
+    R(x + 2, 18, 2, 3, '#251927'); R(x + 9, 18, 2, 3, '#251927');
+  }
+  for (const x of [0, 136, 430, 534]) {
+    R(x - 8, 22, 33, 120, 'rgba(23,16,34,.24)'); R(x, 14, 14, 128, '#312531');
+    R(x + 2, 17, 9, 120, '#563b3e'); R(x + 3, 32, 2, 89, '#704e47');
+    for (const y of [23, 125]) {
+      R(x - 4, y, 22, 7, '#302837'); R(x - 3, y, 20, 2, '#97705a');
+      for (const a of [1, 11]) R(x + a, y + 3, 2, 2, '#ad8a62');
+    }
+  }
+  for (let x = 0; x < 18; x++) {
+    const w = 8 + 8 * x;
+    R(0, 18, w, 124, 'rgba(16,15,34,.055)'); R(590 - w, 18, w, 124, 'rgba(27,11,25,.04)');
+  }
+  E.floor(142, '#565365', 'rgba(23,15,28,.4)');
+  E.bare(() => {
+    R(0, 142, 590, 9, 'rgba(15,14,35,.27)');
+    for (let i = 0; i < 80; i++) R((71 * i) % 581, 147 + i * 11 % 42, 2 + i % 6, 1, 'rgba(201,184,164,.13)');
+    R(0, 142, 147, 48, 'rgba(11,11,26,.29)'); R(545, 142, 45, 48, 'rgba(11,11,26,.29)');
+  });
+  // A travelling cloak on a peg, its hem touching the lid of the chest.
+  R(56, 60, 58, 6, '#3e2a32'); R(56, 60, 58, 1, '#926955');
+  for (const x of [65, 81, 97]) { R(x, 62, 4, 6, '#261e28'); R(x, 61, 3, 4, '#a07650'); }
+  for (let y = 0; y < 62; y++) {
+    const w = Math.min(16, 2 + Math.floor(y / 2)) + Math.round(2 * Math.sin(y * 0.15));
+    R(85 - w, 66 + y, w * 2, 1, '#2f202e'); R(81 - w, 64 + y, w * 2, 1, '#663041');
+    R(81 - w, 64 + y, 3, 1, '#472135'); R(79 + w, 64 + y, 2, 1, '#b9624b');
+    if (w > 8) R(80 - (w >> 1), 64 + y, 4, 1, '#432137');
+  }
+  R(80, 67, 4, 4, '#eda844'); R(81, 67, 2, 2, '#ffdc97');
+  for (let i = 0; i < 28; i++) {
+    const x = 81 + Math.round(0.22 * i);
+    R(x, 73 + i, 2, 1, '#a54e3f'); R(x + 2, 73 + i, 1, 1, '#382036');
+  }
+  R(65, 120, 32, 2, '#b2824b'); R(65, 124, 32, 1, '#d9a468');
+  for (let i = 0; i < 5; i++) { R(68 + i * 6, 116, 2, 2, '#eaae60'); R(67 + i * 6, 118, 4, 1, '#c4884c'); }
+  E.stands(151);
+  R(41, 150, 79, 3, '#221d2a'); R(47, 126, 66, 25, '#332430');
+  for (let y = 127; y < 150; y += 6) R(48, y, 64, 5, '#68463b');
+  R(45, 125, 70, 2, '#92634c'); R(45, 131, 70, 2, '#211b2b');
+  for (const x of [53, 102]) {
+    R(x, 125, 5, 26, '#2a2734'); R(x, 125, 1, 26, '#665564');
+    for (const y of [127, 136, 145]) R(x + 2, y, 1, 2, '#d7a96a');
+  }
+  R(76, 130, 8, 7, '#b48a51'); R(79, 132, 2, 4, '#432831'); E.stands();
+  E.stands(158); E.amphora(119, 158, '#965445'); E.stands();
+}
+
+// The bars cut the light into stripes. A few motes catch it above the bed.
+function cineCellWindow(E) {
+  const { R, T } = E;
+  R(185, 29, 89, 48, '#41394b'); R(188, 30, 83, 43, '#28283f');
+  R(193, 33, 72, 38, '#344785'); R(193, 55, 72, 16, '#566699');
+  R(191, 33, 2, 38, '#6675ad'); R(265, 33, 2, 38, '#9baedd');
+  for (let i = 0; i < 17; i++) R(194 + (i * 37) % 70, 34 + i * 13 % 19, 1, 1, '#e4eaff');
+  for (let j = -5; j <= 5; j++) {
+    const w = Math.round(Math.sqrt(28 - j * j));
+    R(214 - w, 44 + j, w * 2 + 1, 1, '#fffeed');
+  }
+  for (let i = 0; i < 4; i++) {
+    const x = 195 + Math.round(3 * Math.sin(T * 0.28)) + 14 * i;
+    R(Math.max(193, x), 53 - i * 2, 16, 2, 'rgba(158,191,246,.34)'); R(x + 5, 52 - i * 2, 7, 1, '#677fb5');
+  }
+  for (let i = 0; i < 4; i++) {
+    const x = 193 + i * 17, h = [8, 4, 7, 6][i];
+    R(x, 71 - h, 21, h, '#222440'); R(x + 4, 69 - h, 13, 2, '#222440');
+    R(x + 7, 73 - h, 2, 2, '#ffa35d');
+  }
+  for (let j = 0; j < 18; j++) R(252 - (j >> 2), 51 + j, 1 + 2 * (j >> 2), 1, '#191c36');
+  E.shaft([[193, 71], [265, 71], [342, 181], [227, 181]]);
+  for (let i = 1; i < 5; i++) {
+    const x = 193 + i * 15;
+    R(x - 3, 33, 3, 38, '#151a2c'); R(x - 1, 33, 1, 38, '#465381');
+    for (let j = 0; j < 24; j++) R(x - 2 + (7 + 2 * i) * j / 24, 80 + j * 2, 3 + (j >> 3), 2, 'rgba(27,29,63,.16)');
+  }
+  R(184, 71, 90, 3, '#a8b0ce'); R(181, 74, 96, 4, '#686a87'); R(181, 78, 96, 2, '#393044');
+  E.bare(() => {
+    for (let i = 0; i < 5; i++) {
+      for (let j = 0; j < 14; j++) R(216 + i * 23 + j, 168 + j, 18, 1, 'rgba(171,196,255,.16)');
+    }
+  });
+  for (let i = 0; i < 24; i++) {
+    const q = (0.023 * T + 0.37 * i) % 1, x = 201 + (i * 19) % 64 + 45 * q;
+    R(x + 4 * Math.sin(T * 0.6 + i), 80 + q * 48, 1, 1, Math.sin(i + T) > 0 ? '#c2d3f9' : '#9497b8');
+  }
+}
+
+// The little table, his drinking bowl, and the pair of sandals set under the bed.
+function cineCellBed(E) {
+  const { R } = E;
+  E.bare(() => {
+    R(163, 147, 205, 17, 'rgba(18,13,31,.38)'); R(176, 162, 168, 5, 'rgba(16,12,31,.44)');
+    R(190, 165, 145, 3, 'rgba(16,12,31,.27)');
+  });
+  E.stands(162);
+  for (const x of [153, 174]) {
+    R(x, 144, 4, 18, '#352433'); R(x + 2, 145, 1, 17, '#ae7650');
+  }
+  R(149, 140, 33, 5, '#633939'); R(149, 140, 33, 1, '#dc9d65'); R(155, 155, 21, 2, '#715048');
+  R(158, 133, 15, 4, '#a65b3d'); R(156, 132, 19, 2, '#f1b774'); R(160, 137, 11, 3, '#773932');
+  R(161, 134, 3, 2, '#ce8250'); R(161, 139, 9, 1, '#dc9d65'); E.stands();
+  // The straw shows between the ropes. The linen is drawn tight over it.
+  E.stands(165);
+  R(189, 137, 145, 12, '#82573b'); R(190, 138, 143, 5, '#d19b57');
+  for (let i = 0; i < 23; i++) {
+    const x = 194 + 6 * i;
+    R(x, 142, 3, 5 + i % 3, i % 2 ? '#be8547' : '#e9bc70');
+    if (i % 2) { R(x, 141, 2, 8, '#503539'); R(x, 145, 1, 3, '#a58365'); }
+  }
+  R(187, 148, 149, 7, '#452a30'); R(187, 148, 149, 2, '#bb7c52'); R(187, 150, 149, 3, '#87503d');
+  R(191, 131, 141, 10, '#a1968e'); R(193, 129, 137, 7, '#e9dfc8'); R(196, 128, 131, 2, '#fff4d9');
+  R(194, 136, 136, 2, '#c4c2bf'); R(194, 139, 136, 1, '#645e73');
+  for (const x of [208, 223, 245, 261, 268]) {
+    R(x, 135, 2, 5, '#948c93'); R(x + 2, 134, 3, 4, '#ded6cd');
+  }
+  R(195, 121, 38, 7, '#b7abb1'); R(198, 119, 32, 6, '#dedad1'); R(201, 118, 26, 2, '#faf1dd');
+  R(202, 122, 1, 4, '#9d949e'); R(227, 120, 2, 4, '#b8b3b3');
+  // A red wool blanket, folded twice with the woven border out.
+  R(277, 116, 48, 13, '#692038'); R(279, 114, 44, 2, '#fc9171');
+  for (const y of [116, 121, 125]) {
+    R(278, y, 46, 3, '#bf3839'); R(278, y, 45, 1, '#f2614b'); R(281, y + 2, 40, 1, '#99223b');
+    for (const x of [281, 318]) { R(x, y, 3, 3, '#ffd37a'); R(x + 4, y, 1, 3, '#f6a955'); }
+  }
+  R(286, 122, 29, 22, '#991e36'); R(288, 122, 25, 18, '#cc4140');
+  for (const y of [124, 137, 139]) R(287, y, 27, 1, '#ffc46e');
+  for (let i = 0; i < 3; i++) for (let j = -3; j <= 3; j++) {
+    const w = 3 - Math.abs(j);
+    R(292 + i * 8 - w, 131 + j, 1 + 2 * w, 1, '#fbc666');
+    if (w > 1) R(294 + i * 8 - w, 131 + j, 2 * w - 3, 1, '#ae3040');
+  }
+  for (let x = 287; x <= 313; x += 3) R(x, 143, 1, 3 + (x % 2), '#f4ac62');
+  for (const x of [186, 330]) {
+    const y = x === 186 ? 112 : 125;
+    R(x, y, 7, 165 - y, '#3a2631'); R(x + 1, y, 4, 164 - y, '#90543b');
+    R(x + 1, y, 1, 164 - y, '#e19c60'); R(x - 1, y - 2, 9, 4, '#a86342'); R(x, y - 3, 7, 2, '#eaa460');
+    R(x, 149, 7, 6, '#53383d'); R(x + 2, 150, 3, 3, '#e3b66d'); R(x - 1, 162, 9, 3, '#5a3834');
+  }
+  E.stands();
+  for (const [x, y] of [[229, 163], [248, 165]]) {
+    E.stands(y);
+    R(x, y - 2, 16, 3, '#291d2b'); R(x + 1, y - 3, 14, 2, '#a56339'); R(x + 2, y - 3, 11, 1, '#e5af6d');
+    R(x + 1, y - 7, 2, 5, '#764130'); R(x + 3, y - 6, 3, 2, '#ba7142');
+    for (let i = 0; i < 4; i++) { R(x + 5 + i, y - 3 - i, 2, 2, '#cc8545'); R(x + 8 + i, y - 6 + i, 2, 2, '#e4b16a'); }
+    E.stands();
+  }
+}
+
+// He scratched his victories in fives in the plaster beside the window.
+function cineCellWins(R, wins) {
+  for (let i = 0; i < Math.min(40, wins); i++) {
+    const g = Math.floor(i / 5), k = i % 5, x = 286 + (g % 4) * 16, y = 77 + Math.floor(g / 4) * 14;
+    if (k < 4) {
+      R(x + k * 3 + 1, y + 1, 1, 9, '#cbbba8'); R(x + k * 3, y + k % 2, 1, 9, '#352839');
+    } else for (let q = 0; q < 14; q++) {
+      const v = y + 7 - Math.floor(q / 2);
+      R(x - 2 + q, v + 1, 1, 1, '#cbbba8'); R(x - 2 + q, v, 1, 1, '#352839');
+    }
+  }
+}
+
+// What he hung up after training. A net hangs in the helmet's place for the man who fought with one.
+function cineCellKit(E, cls) {
+  const { R } = E, style = CLASSES[cls] || CLASSES.murmillo;
+  R(354, 74, 66, 36, 'rgba(39,26,41,.16)');
+  R(357, 68, 64, 8, '#332536'); R(355, 66, 64, 7, '#714335'); R(355, 66, 64, 1, '#b48558');
+  for (const x of [363, 384, 405]) {
+    R(x, 69, 4, 7, '#33212d'); R(x, 68, 3, 4, '#e2ab5d');
+  }
+  for (const x of [363, 410]) {
+    R(x, 72, 5, 38, '#412430'); R(x + 1, 73, 3, 36, '#9d563e');
+    for (let y = 78; y < 103; y += 6) R(x + 2, y, 1, 2, '#efb566');
+    R(x - 1, 102, 7, 6, '#cf9549'); R(x, 103, 5, 4, '#43232e');
+  }
+  if (style.net) {
+    for (let i = -14; i <= 14; i++) {
+      const v = 75 + Math.abs(i) * 2;
+      for (let j = v; j < 110; j++) if ((j + i) % 6 === 0 || (j - i) % 6 === 0) R(386 + i, j, 1, 1, '#f6c67d');
+      if (i % 4 === 0) R(385 + i, 110 - Math.abs(i) % 3, 3, 3, '#494053');
+    }
+  } else if (style.helm === 'band') {
+    for (let i = 0; i < 18; i++) {
+      const w = 2 + Math.round(5 * Math.sin(Math.PI * i / 18));
+      R(385 - w, 73 + i, 3, 1, '#b8303b'); R(385 + w, 73 + i, 3, 1, '#f25341');
+    }
+    R(383, 89, 7, 4, '#efb154'); R(383, 93, 3, 14, '#8d2034'); R(389, 93, 3, 10, '#d54032');
+  } else {
+    // A bronze faceguard with a narrow slit under the brim.
+    R(385, 72, 3, 11, '#543536');
+    for (let j = 0; j < 8; j++) {
+      const w = Math.round(Math.sqrt(64 - (7 - j) ** 2));
+      R(386 - w, 83 + j, 2 * w, 1, '#85542c'); R(386 - w, 83 + j, w + 2, 1, '#d3923e'); R(385 - (w >> 1), 83 + j, 2, 1, '#ffefa7');
+    }
+    R(377, 90, 19, 2, '#583535'); R(377, 90, 19, 1, '#facc66'); R(381, 92, 12, 8, '#a86631');
+    R(380, 92, 10, 2, '#291f29'); R(385, 92, 1, 5, '#ffde82');
+    for (let x = 381; x < 392; x += 2) R(x, 95, 1, 5, '#ffbc57');
+    R(382, 100, 9, 1, '#6c4541'); R(382, 95, 1, 4, '#fff5ad'); R(391, 94, 2, 6, '#72412e');
+    const w = style.helm === 'crest' ? 9 : style.helm === 'plume' ? 3 : 6;
+    R(385 - w, 78, 2 * w, 4, '#a02733'); R(388 - w, 77, 2 * w - 1, 2, '#ee6444'); R(384, 80, 4, 4, '#ecb653');
+    for (let x = 388 - w; x < 387 + w; x += 3) R(x, 76, 1, 4, '#ffae67');
+  }
+  cineArms(E, cls, true);
+}
+
+// The passage beyond the arch is lit all night. Its lamp throws a long patch of light across the flags.
+function cineCellDoor(E) {
+  const { R } = E;
+  for (let j = 0; j < 38; j++) {
+    const w = Math.round(Math.sqrt(38 * 38 - (37 - j) ** 2));
+    R(491 - w, 31 + j, w * 2, 1, '#b5845a');
+    if (j >= 8) {
+      const v = Math.round(Math.sqrt(30 * 30 - (37 - j) ** 2));
+      R(491 - v, 31 + j, 2 * v, 1, '#542634');
+    }
+  }
+  for (let j = 0; j < 13; j++) {
+    const a = Math.PI * j / 12;
+    for (let r = 30; r <= 38; r++) R(491 + Math.cos(a) * r, 68 - Math.sin(a) * r, 1, 1, '#49333b');
+  }
+  R(486, 29, 10, 12, '#e1a869'); R(486, 29, 10, 2, '#ffda8d');
+  for (let j = 0; j < 29; j++) {
+    const w = Math.round(Math.sqrt(841 - (28 - j) ** 2));
+    R(491 - w, 40 + j, 2 * w, 1, j % 6 === 4 ? '#623127' : '#8a4630');
+  }
+  R(461, 69, 60, 73, '#b56736'); E.brick(461, 69, 60, 60, 'rgba(74,34,21,.24)');
+  R(461, 128, 60, 14, '#e3994e'); R(461, 128, 60, 1, '#7e4126');
+  for (const y of [131, 136, 141]) R(461, y, 60, 1, '#ac5b35');
+  R(463, 69, 50, 2, '#774031'); R(464, 71, 47, 1, '#dc8442');
+  R(461, 69, 19, 59, '#622f29'); R(463, 77, 13, 51, '#361f2c'); R(464, 78, 1, 49, '#d2843f');
+  R(512, 65, 9, 77, '#583030'); R(512, 67, 1, 73, '#f9ab56');
+  for (const x of [453, 521]) {
+    R(x, 68, 8, 74, '#633a35');
+    for (let j = 0; j < 6; j++) {
+      const y = 69 + 12 * j;
+      R(x, y, 8, 11, j % 2 ? '#a36c47' : '#9a6044'); R(x, y, 8, 1, '#ce9161');
+      R(x === 453 ? x + 6 : x, y, 2, 11, '#e6a367');
+    }
+    for (const y of [66, 136]) { R(x - 3, y, 14, 5, '#704336'); R(x - 3, y, 14, 2, '#f1ad63'); }
+  }
+  R(496, 41, 1, 47, '#281f2a'); R(506, 44, 1, 44, '#281f2a');
+  R(494, 87, 15, 3, '#592d23'); R(496, 90, 11, 2, '#753e24'); R(495, 87, 13, 1, '#ffd266'); R(500, 92, 3, 4, '#d49442');
+  E.lamp(501, 87); E.fire(501, 84, 64);
+  E.bare(() => {
+    for (let y = 0; y < 48; y++) R(461 - y * 1.7, 142 + y, 59 + Math.round(y * 2.1), 1, 'rgba(250,152,64,.29)');
+    R(459, 142, 64, 2, '#ffbd69');
+  });
+}
+
 PLACE_SCENES.cine_cell = { indoor: true, floor: 142, draw(E) {
-  const { R, T } = E, F = cineLost();
-  // the wall: stone, limewashed once; the floor, flags
-  R(0, 14, 590, 128, '#8f8470'); R(0, 14, 590, 2, '#6a6050'); E.brick(0, 16, 590, 126, 'rgba(40,30,16,.22)'); R(0, 136, 590, 6, 'rgba(30,20,10,.25)');
-  for (let i = 0; i < 26; i++) R((i * 149 + 30) % 570, 24 + (i * 37) % 100, 10 + (i % 4) * 6, 2 + (i % 3), 'rgba(236,228,206,.10)');
-  E.floor(142, '#6e6656', 'rgba(20,14,8,.3)');
-  // the window, high up and barred, and what light there is coming down from it onto the cot
-  R(246, 30, 34, 26, '#4a4234'); R(249, 33, 28, 20, '#1f2b54'); for (let q = 0; q < 4; q++) R(253 + q * 7, 33, 2, 20, '#2a2620'); R(244, 56, 38, 3, '#6a6050');
-  E.shaft([[249, 33], [277, 33], [330, 176], [222, 176]]);
-  // the cot: its frame, the straw, and the blanket folded square at the head of it
-  R(196, 166, 124, 2, 'rgba(0,0,0,.3)'); R(198, 150, 120, 5, '#6e5230'); R(198, 150, 120, 1, '#8a6a3a'); R(198, 154, 120, 1, '#4a3620'); R(200, 155, 4, 12, '#5e4426'); R(312, 155, 4, 12, '#5e4426');
-  R(200, 145, 116, 5, '#c9b88a'); R(200, 145, 116, 1, '#e0d2a6'); for (let q = 0; q < 116; q += 9) R(200 + q, 147 + (q % 2), 4, 1, '#a8956a');
-  R(204, 136, 26, 9, '#8a3a2c'); R(204, 136, 26, 1, '#b0503c'); R(204, 139, 26, 1, '#6a2a20'); R(204, 142, 26, 1, '#6a2a20'); R(228, 136, 2, 9, '#6a2a20');
-  // what he fought in: the helmet on its peg, the shield against the wall, the wooden sword they train with
-  R(346, 84, 3, 4, '#4a3620'); R(340, 88, 15, 11, '#8d9094'); R(340, 88, 15, 2, '#c1c7cc'); R(338, 97, 19, 2, '#6a6a72'); R(346, 82, 3, 6, '#c23b2e'); R(344, 80, 7, 3, '#c23b2e'); R(342, 93, 5, 3, '#2a2620');
-  R(372, 104, 22, 38, '#7a2a20'); R(372, 104, 22, 2, '#c9a21e'); R(372, 140, 22, 2, '#c9a21e'); R(372, 104, 2, 38, '#5a1c16'); R(380, 119, 6, 8, '#c9a21e'); R(381, 121, 4, 4, '#e8c860'); R(370, 142, 26, 1, 'rgba(0,0,0,.3)');
-  R(404, 96, 3, 46, '#a8834a'); R(404, 96, 1, 46, '#c9a763'); R(400, 128, 11, 2, '#7a5a34'); R(404, 130, 3, 8, '#5e4426');
-  // the bouts he won, scratched in fives over the cot
-  { const n = Math.min(40, F.wins || 0); for (let i = 0; i < n; i++) { const g = Math.floor(i / 5), k = i % 5, x = 206 + (g % 5) * 20, y = 74 + Math.floor(g / 5) * 14; if (k < 4) R(x + k * 3, y, 1, 9, 'rgba(40,30,16,.6)'); else for (let q = 0; q < 13; q++) R(x - 2 + q, y + 7 - Math.round(q * 0.45), 1, 1, 'rgba(40,30,16,.6)'); } }
-  // a stool, his bowl on it, his sandals under the cot
-  R(150, 152, 16, 2, '#8a6a3a'); R(151, 154, 2, 11, '#5e4426'); R(163, 154, 2, 11, '#5e4426'); R(153, 148, 10, 4, '#b8703c'); R(153, 148, 10, 1, '#d08a54'); R(149, 165, 18, 1, 'rgba(0,0,0,.25)');
-  R(240, 163, 7, 3, '#6b4526'); R(250, 164, 7, 3, '#6b4526');
-  // the door, open on the passage and its lamp; and one of the others, who has stopped in it
-  R(470, 46, 50, 96, '#3a3026'); R(474, 50, 42, 92, '#5a4a34'); R(474, 50, 42, 92, 'rgba(255,170,80,.16)'); R(516, 50, 8, 92, '#5e4426'); R(516, 50, 1, 92, '#7a5a34');
-  E.lamp(500, 72); E.shaft([[474, 60], [516, 60], [470, 182], [380, 182]]);
-  if (F.n > 0 || !G.dynasty.lost) E.P(488, 158, (Math.sin(T * 0.19) > -0.7) ? -1 : 1, { tunic: '#6a5a44', skin: '#c9966c', hair: '#2a1c14', item: 'lanista' });
+  const F = cineLost();
+  cineCellWall(E);
+  cineCellWindow(E);
+  cineCellWins(E.R, F.wins);
+  cineCellDoor(E);
+  cineCellKit(E, F.cls);
+  cineCellBed(E);
+  // One of his fellows has stopped in the doorway. A little while passes before he bows his head.
+  if (F.n > 0) {
+    const lift = clamp((cineU() - 1.4) / 0.8, 0, 1), bowed = lift > 0.7;
+    E.P(483, 154, -1, { staff: 1, tunic: '#793e36', skin: '#d8a373', hair: '#2a1c14', cloak: '#4f3640',
+      face: bowed ? 'down' : 'up', shut: bowed, hand: [5 + Math.round(3 * Math.sin(lift * Math.PI)), -14 - Math.round(10 * lift)] });
+  }
 } };
 
 // ---------- the letter ----------
