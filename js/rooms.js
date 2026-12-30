@@ -267,7 +267,7 @@ function roomAdd(key, set, o, paint) {
       pose: (x, y, d, look) => roomMeal(E.R, x, y, d, look, D.fire[0], E.T),
       afoot: (x, y, d, m) => {
         if (V.phase === 'ask' && V.detail === 'fear' && landOn()?.party?.men[V.man] === m) return { face: 'down', hand: [3, -31] };
-        if (V.phase === 'ask' && V.detail === 'dome') return { face: 'up' };
+        if (V.phase === 'ask' && (V.detail === 'dome' || V.detail === 'barrowKings')) return { face: 'up' };
       } }));      // (the school is in the room it is in, and in no other)
     E.byDepth(people);
     if (V.live && landIdle()) {
@@ -1390,9 +1390,15 @@ function roomDanger(E, what, x, y, people) {
     }
     for (let i = 0; i < 6; i++) landBlob(R, x - 34 + i * 14 + Math.round(5 * Math.sin(T + i)), y - 4 - i % 3 * 3, 19, 4, 'rgba(126,172,181,.14)');
   });
-  else if (what === 'barrowKings') stand(() => {
-    R(x - 1, y - 19, 2, 19, '#83512d'); R(x - 3, y - 23, 6, 5, '#32251d');
-    E.flame(x, y - 23, Math.sin(T * 5) > 0 ? 2 : 4); E.fire(x, y - 23, 12);
+  else if (what === 'barrowKings') flat(() => {
+    // The three guttering torches catch the joints of the flags as the men look up at the kings.
+    TOMB_TORCHES.forEach((tx, i) => {
+      const light = tombGutter(T, i);
+      for (let j = 0; j < 4; j++) {
+        const w = Math.round((18 - j * 3) * (.55 + light * .45));
+        R(tx - w, 154 + j * 8, w * 2, 1, 'rgba(255,178,88,' + ((.24 + .31 * light) / (1 + j)).toFixed(2) + ')');
+      }
+    });
   });
   else if (what === 'barrowShaft') flat(() => {
     for (let i = 0; i < 65; i++) {
@@ -7820,12 +7826,14 @@ function tombKingWall(R, D, torches) {
   }
 }
 // The two stones nearest us stand in silhouette. The kings on the far side watch the party go past.
+const TOMB_TORCHES = [114, 303, 564];
+const tombGutter = (T, i) => Math.max(0, Math.sin(T * 3.1 + i * 2) * Math.sin(T * 1.3 + i * 5));
 roomAdd('room_tomb_4', 'tomb', { indoor: true, doors: [[120, 150, 30], [300, 150, 30], [508, 150, 66]], stand: [404, 174], fire: [250, 176], find: [300, 164] }, (E, Q) => {
-  const { R, T } = E, me = landOn()?.party?.me, torches = [114, 303, 564];
+  const { R, T } = E, me = landOn()?.party?.me, torches = TOMB_TORCHES;
   landKept(E, 'tombkings', 0, 152, R => tombKingWall(R, Q.D, torches));
   for (let i = 0; i < TOMB_KINGS.length; i++) tombKingEyes(R, tombKingX(i), me);
   torches.forEach((tx, i) => {
-    const g = Math.max(0, Math.sin(T * 3.1 + i * 2) * Math.sin(T * 1.3 + i * 5));
+    const g = tombGutter(T, i);
     E.flame(tx + 1, 90, 5 + Math.round(g * 6)); E.fire(tx + 1, 86, 30 + g * 10);
   });
   E.floor(150, '#5f574b', '#473f35', 'flags');
