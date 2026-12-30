@@ -2110,8 +2110,8 @@ const FOLK = {
   corvinus: { skin: '#c9966c', hair: '#1e1612', str: 13, age: 1, jaw: 0, nose: 1, brow: 0, mouth: 0, eyes: 1, style: 0, line: 2, beard: 4, scars: [{ k: 'cut', p: 0 }], nick: true,
     dress: 'cloak', cloth: 'house', under: '#2c2826', pin: '#c8913c', wall: 'banner', sign: 'raven' },
   // Vibia Vespa, in the black and yellow of her house
-  vespa: { woman: true, skin: '#d6a47a', hair: '#1a1410', str: 4, age: 0, jaw: 2, nose: 3, brow: 1, mouth: 1, eyes: 0, style: 2, fall: 2, beard: 0, mood: 'proud', kohl: true, rings: true, pins: true,
-    dress: 'stola', cloth: '#262020', shawl: 'house', pin: '#e8b545', wall: 'banner', sign: 'bands' },
+  vespa: { woman: true, skin: '#d6a47a', hair: '#1a1410', str: 4, age: 0, jaw: 2, nose: 3, brow: 1, mouth: 1, eyes: 0, style: 2, fall: 2, beard: 0, mood: 'proud', mole: true, kohl: true, rings: true, pins: true,
+    dress: 'stola', cloth: '#262020', shawl: 'house', pin: '#e8b545', wall: 'banner', sign: 'wasp' },
   // Titus Ferox, twenty years on the northern frontier, in the skin of something he killed there
   ferox: { skin: '#e3b48f', hair: '#a8452a', str: 16, age: 1, jaw: 0, nose: 0, brow: 0, mouth: 0, eyes: 2, style: 2, fall: 1, beard: 1,
     dress: 'cloak', cloth: 'house', under: '#5a4632', pin: '#b98a34', fur: true, wall: 'banner', sign: 'claws' },
@@ -2195,6 +2195,18 @@ function folkMan(f, name, grade, mood) {
     traits: [], gear: {}, origin: '', cls: '', wins: 0, losses: 0, rank: grade || 0, injury: 0, fatigue: 0, morale: 50, scars: f.scars || [] };
 }
 
+// The winged wasp of the tavern banner, small enough for the clasp of Vibia's shawl.
+function folkWasp(R, x, y) {
+  const ink = '#17120f';
+  for (const [tip, root, lower] of [[0, 1, 0], [6, 5, 5]]) {
+    R(x + tip, y + 1, 2, 1, '#ece4ca'); R(x + root, y + 2, 2, 1, '#fff6d4');
+    R(x + root, y + 3, 2, 1, '#c9b991'); R(x + lower, y + 4, 3, 1, '#e7e2c1');
+    R(x + lower + 1, y + 5, 1, 1, '#b69867');
+  }
+  R(x + 3, y, 2, 7, ink); R(x + 2, y + 4, 4, 3, ink); R(x + 3, y + 1, 1, 1, '#ead6a6');
+  R(x + 2, y + 5, 4, 1, '#ffcf47'); R(x + 3, y + 7, 1, 1, ink);
+}
+
 // What stands on the wall behind his shoulder (x: where, as a fighter's weapon has it; dark: its shade on the wall,
 // for which only the shape of it is laid, each dot once).
 function folkWall(R, F, x, dark, team) {
@@ -2213,7 +2225,11 @@ function folkWall(R, F, x, dark, team) {
       D(0, 12, 4, 3, ink); D(0, 15, 3, 1, ink); D(-1, 13, 2, 4, ink); D(-2, 16, 2, 2, ink); D(0, 13, 2, 1, K.d); D(-1, 15, 2, 1, K.d);
       D(1, 16, 1, 2, ink); D(3, 15, 1, 2, ink); D(1, 17, 1, 1, goldD); D(3, 17, 1, 1, goldD);
     }
-    else if (sign === 'bands') { D(-2, 10, 8, 2, ink); D(-2, 14, 8, 2, ink); D(-2, 18, 8, 1, ink); }
+    else if (sign === 'wasp') {
+      folkWasp(D, -2, 9);
+      // The middle band passes between the two pairs of wings.
+      for (const y of [9, 12, 17]) D(-2, y, 8, 1, ink);
+    }
     else if (sign === 'claws') for (let i = 0; i < 3; i++) { D(-1 + i * 2, 10 + i, 1, 3, bone); D(i * 2, 13 + i, 1, 3, bone); }
     else if (sign === 'skull') { D(0, 10, 4, 4, bone); D(1, 14, 2, 2, bone); D(0, 12, 1, 1, ink); D(3, 12, 1, 1, ink); D(1, 15, 1, 1, ink); D(-1, 11, 1, 2, bone); D(4, 11, 1, 2, bone); }
     else if (sign === 'eagle') { D(-1, 10, 2, 1, gold); D(4, 10, 2, 1, gold); D(0, 11, 5, 1, gold); D(1, 12, 3, 1, gold); D(2, 9, 1, 6, gold); D(3, 9, 1, 1, goldL); D(1, 15, 3, 1, gold); D(0, 16, 1, 1, goldD); D(4, 16, 1, 1, goldD); }
@@ -2334,6 +2350,11 @@ function folkDress(R, F, shw, team, teamD) {
       row(y, Math.max(x, a), 48, K, 1);
       if (x >= a) { R(x - 1, y, 1, 1, U.x); if (edge) { R(x, y, 3, 1, edge); R(x, y, 1, 1, mixHex(edge, '#ffffff', 0.25)); R(x + 3, y, 1, 1, K.l); } else { R(x, y, 2, 1, K.l); R(x + 2, y, 1, 1, K.d); } }
       if (y > 40) for (const [to, c, lit] of [[17, K.d, 1], [26, K.d, 0], [33, K.x, 0]]) { const fx = ray(y, to); if (fx > x + 4 && fx < b - 1 && (to < 30 || y > 43)) { R(fx, y, 1, 1, c); if (lit) R(fx - 1, y, 1, 1, K.l); } }
+      // Two black bands on Vibia's yellow hem, a few stitches picking up the light.
+      if (F.sign === 'wasp' && y > 43) {
+        R(x + 4, y, 2, 1, team); R(x + 6, y, 1, 1, C.m); R(x + 7, y, 1, 1, teamD);
+        if (y % 3 === 0) R(x + 1, y, 1, 1, K.l);
+      }
     }
   };
   const tunicNeck = y => y < 39 ? 99 : y < 44 ? [8, 6, 5, 4, 2][y - 39] : 0, highNeck = y => y < 38 ? 99 : y < 42 ? [7, 6, 5, 3][y - 38] : 0;
@@ -2375,7 +2396,19 @@ function folkDress(R, F, shw, team, teamD) {
     const neck = y => y < 40 ? 99 : y < 47 ? [9, 8, 7, 6, 5, 3, 1][y - 40] : 0;
     body(C, 40, neck); folds(C, 46); R(23, 47, 2, 1, C.d);
     const p = F.pin || gold; for (const x of [24 - shw(42) + 2, 24 + shw(42) - 4]) { R(x, 41, 2, 2, p); R(x, 41, 1, 1, mixHex(p, '#ffffff', 0.5)); }      // pinned on either shoulder
-    if (F.shawl) drape(clothOf(col(F.shawl)), null, 30, 1.2);
+    if (F.shawl) {
+      const wasp = F.sign === 'wasp';
+      drape(clothOf(col(F.shawl)), wasp ? C.m : null, 30, 1.2);
+      if (wasp) {
+        // The clasp on one shoulder and a small gold button on the other.
+        R(29, 40, 6, 1, teamD); R(28, 42, 9, 2, teamD); R(31, 45, 3, 2, teamD);
+        folkWasp(R, 28, 39);
+        R(11, 41, 4, 4, C.x); R(11, 41, 3, 3, goldD); R(11, 41, 2, 2, p); R(11, 41, 1, 1, goldL);
+        R(12, 42, 1, 1, C.m); R(13, 43, 1, 1, p);
+        R(14, 46, 1, 6, C.d); R(11, 46, 1, 8, C.l);
+        for (let i = 0; i < 6; i++) R(15 + i, 40 + i, 1, 1, i % 2 ? goldD : goldL);
+      }
+    }
     if (F.head === 'veil') {                                   // and her veil comes down over her shoulders either side
       const V = clothOf(col(F.headCol));
       for (let y = 37; y < 56; y++) {
@@ -2436,6 +2469,40 @@ function corvinusFace(R, F, c) {
   }
 }
 
+// Vibia wears her hair in two plaits swept back from the part. One brow is raised until the feud opens.
+function vespaFace(R, F, c) {
+  const { skin, skinD, skinDD, lid } = c, ink = F.hair, light = shade(skin, 1.16);
+  const lip = mixHex(skin, '#901c39', 0.74), line = mixHex(lip, '#2b1119', 0.6);
+  for (let side = 0; side < 2; side++) {
+    const put = (x, y, w, h, col) => R(side ? 48 - x - w : x, y, w, h, col);
+    const lock = side ? '#41302a' : '#695244', glint = side ? '#614b3e' : '#9c7760';
+    for (let i = 0; i < 4; i++) {
+      const x = 21 - 2 * i, y = 10 + [0, 1, 2, 4][i];
+      put(x - 1, y, 3, 2, ink); put(x, y, 2, 1, lock); put(x - 1, y + 1, 2, 1, lock);
+      put(x, y + 1, 1, 1, glint); put(x + 1, y + 2, 1, 1, '#0d0a0b');
+    }
+    put(15, 17, 2, 2, ink); put(15, 17, 1, 1, lock); put(16, 19, 1, 1, ink);
+    put(15, 22, 2, 1, ink); put(16, 23, 4, 1, ink); put(17, 26, 3, 1, side ? skin : light);
+    put(17, 27, 3, 2, 'rgba(175,47,52,.19)'); put(18, 29, 3, 1, 'rgba(175,47,52,.12)');
+  }
+  R(22, 26, 1, 2, light); R(24, 25, 1, 3, skinD); R(25, 27, 1, 2, skinDD);
+  R(23, 28, 1, 1, light); R(24, 29, 2, 1, skinDD); R(23, 35, 2, 1, light);
+  if (F.mood === 'angry') {
+    R(19, 22, 3, 1, ink); R(26, 22, 3, 1, ink);
+    R(22, 20, 1, 2, skinDD); R(25, 20, 1, 2, skinDD); R(24, 19, 1, 2, skinD);
+    R(20, 23, 2, 1, lid); R(26, 23, 2, 1, lid); R(17, 25, 4, 1, lid); R(27, 25, 4, 1, lid);
+    R(20, 26, 1, 1, skinD); R(27, 26, 1, 1, skinD);
+    R(21, 31, 6, 1, lip); R(20, 32, 8, 1, line); R(22, 33, 4, 1, lip);
+    R(19, 33, 2, 1, line); R(27, 33, 1, 1, line); R(22, 34, 4, 1, skinDD);
+  } else {
+    R(16, 20, 6, 1, skin); R(17, 19, 4, 1, ink); R(16, 20, 1, 1, ink); R(21, 20, 1, 1, ink);
+    R(17, 21, 4, 1, light); R(27, 21, 3, 1, skin); R(18, 27, 1, 1, light); R(28, 31, 1, 1, skin);
+    R(19, 31, 2, 1, line); R(20, 32, 7, 1, line);
+    R(21, 31, 2, 1, lip); R(24, 31, 2, 1, lip); R(27, 32, 2, 1, skinD);
+    R(22, 33, 4, 1, lip); R(23, 33, 1, 1, '#ed9d81');
+  }
+}
+
 // What he has on his head, over his hair, and the small things about his face. (c: his colours, as his portrait has
 // them; team: the colour of his house.)
 function folkHead(R, F, c, team) {
@@ -2452,6 +2519,7 @@ function folkHead(R, F, c, team) {
     R(16, 23, 1, 1, c.lid); R(31, 23, 1, 1, c.lid); R(22, 31, 4, 1, rose); R(22, 33, 4, 1, mixHex(c.skin, '#c85a52', 0.45));
   }
   if (F.kohl) { const k = mixHex(c.skin, '#241812', 0.6); R(17, 25, 3, 1, k); R(28, 25, 3, 1, k); R(16, 24, 1, 1, '#241812'); R(31, 24, 1, 1, '#241812'); }
+  if (F.sign === 'wasp') vespaFace(R, F, c);
   if (F.ash) { R(15, 21, 18, 5, 'rgba(34,30,44,.4)'); R(16, 26, 16, 1, 'rgba(34,30,44,.2)'); R(24, 13, 1, 7, 'rgba(34,30,44,.5)'); R(24, 34, 1, 2, 'rgba(34,30,44,.4)'); }      // ash across his eyes, and a line of it down his brow
   if (F.soot) { R(17, 28, 2, 1, 'rgba(20,16,12,.38)'); R(28, 19, 3, 1, 'rgba(20,16,12,.3)'); R(20, 17, 2, 1, 'rgba(20,16,12,.3)'); R(29, 30, 1, 2, 'rgba(20,16,12,.3)'); }
   // ---- what is on his head ----
@@ -2479,8 +2547,18 @@ function folkHead(R, F, c, team) {
     R(14, 14, 20, 1, K.d); R(14, 14, 8, 1, K.m); R(34, 12, 2, 3, K.d); R(35, 15, 2, 3, K.x); R(34, 15, 1, 2, K.d); R(15, 15, 18, 1, 'rgba(0,0,0,.16)');
   }
   // ---- and what is put in it, or hung from it ----
-  if (F.pins) { R(22, 7, 5, 1, gold); R(22, 7, 2, 1, goldL); R(19, 2, 1, 1, goldL); R(20, 3, 1, 1, gold); R(21, 4, 1, 1, gold); R(28, 2, 1, 1, gold); R(27, 3, 1, 1, gold); R(26, 4, 1, 1, goldD); }      // pins of gold through the knot of her hair
-  if (F.rings) { R(13, 28, 1, 3, gold); R(13, 31, 1, 1, goldL); R(34, 28, 1, 3, goldD); R(34, 31, 1, 1, gold); }
+  if (F.pins) {
+    // The two pins go into the knot from opposite sides.
+    R(20, 4, 8, 3, F.hair); R(21, 3, 6, 1, F.hair); R(19, 5, 10, 1, F.hair);
+    R(21, 4, 4, 1, '#67544a'); R(20, 5, 3, 1, '#47362b'); R(24, 5, 2, 1, '#47362b');
+    R(21, 7, 6, 1, gold); R(22, 7, 2, 1, goldL);
+    for (let i = 0; i < 4; i++) { R(18 + i, 2 + i, 1, 1, gold); R(29 - i, 2 + i, 1, 1, goldD); }
+    for (const x of [17, 29]) { R(x, 1, 2, 2, gold); R(x, 1, 1, 1, goldL); }
+  }
+  if (F.rings) for (const x of [13, 34]) {
+    R(x, 27, 1, 2, gold); R(x - 1, 29, 1, 2, goldL); R(x + 1, 29, 1, 2, goldD);
+    R(x, 31, 1, 2, gold); R(x, 32, 1, 1, '#fff4ce');
+  }
   if (F.stylus) { R(13, 15, 1, 8, '#e6dcc4'); R(13, 20, 1, 3, '#cfc4a2'); R(13, 14, 1, 1, '#5e6670'); R(12, 15, 1, 2, '#e6dcc4'); }      // his pen, behind his ear
 }
 
