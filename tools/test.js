@@ -25204,6 +25204,46 @@ test('the road to the school: the traveller plants his staff on the paving and l
   assert(!tally.bad.length, 'a bad stroke on the road to the school');
 }));
 
+test('the return road: the school marches under its standard with the men who are home and the loaded mule last', () => wholeGame()(function () {
+  titleEnd(); newGame(); afterLoad();
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  const scene = PLACE_SCENES.cine_road_back, draw = scene.draw, sky = yardForce;
+  const styles = Object.keys(CLASSES), roster = Array.from({ length: 10 }, (_, i) => makeGladiator(700, { cls: styles[i % styles.length] }));
+  const shot = age => {
+    const before = JSON.stringify(G), home = G.roster.filter(g => !g.away), line = [], beasts = [], trees = [];
+    cine = { list: CINE_SUMMONS, i: CINE_SUMMONS.findIndex(s => s.key === 'cine_road_back'), cv, t0: performance.now() / 1000 - age };
+    scene.draw = E => draw(Object.assign({}, E, {
+      P(x, y, d, o) { line.push({ x, y, d, o }); E.P(x, y, d, o); },
+      animal(kind, x, y, d, o) { beasts.push({ kind, x, y, d, o }); E.animal(kind, x, y, d, o); },
+      cypress(x, y, h) { trees.push(x); E.cypress(x, y, h); },
+    }));
+    try { cinePaint(7 + age); } finally { scene.draw = draw; cine = null; yardForce = sky; }
+    assert(before === JSON.stringify(G), 'the march leaves the campaign alone');
+    const first = line[0], last = line[line.length - 1], [mule] = beasts;
+    assert(line.length === home.length + 1 && line.every((m, i) => m.d === -1 && m.o.moving && m.x > (i ? line[i - 1].x : 0)), 'the lanista leads only those at home, going left');
+    let top = 0;
+    first.o.on((x, y) => { top = Math.min(top, y); }, () => {});
+    assert(first.o.cloak && top < -60, 'the standard rises above the column');
+    const kits = home.map((g, i) => {
+      const m = line[i + 1].o, blocks = [];
+      assert(m.seed === faceSeed(g) && m.item === 'sack', 'each carries his own kit and has his own face');
+      m.on((x, y, w, h) => blocks.push([x, y, w, h]), () => {});
+      return JSON.stringify(blocks);
+    });
+    assert(new Set(kits).size === new Set(home.map(g => g.cls)).size, 'the five styles carry different kit');
+    assert(beasts.length === 1 && mule.kind === 'mule' && mule.o.load === 'pack' && mule.o.moving && mule.d === -1 && mule.x > last.x && mule.x < 590, 'the mule follows the column');
+    let end;
+    mule.o.on((x, y) => { if (!end || x > end.x) end = { x, y }; }, () => {}, -26);
+    assert(mule.x - end.x === last.x - last.o.far[0] && mule.y + end.y === last.y + last.o.far[1], 'the lead reaches the last hand, even when it is the lanista’s');
+    return trees[0];
+  };
+  G.roster = roster; roster[7].away = true;
+  for (const age of [0, 8.5]) assert(shot(age + 0.25) > shot(age), 'the trees pass to the right, even past the start of the road');
+  G.roster = roster.slice(0, 1); shot(3);
+  G.roster[0].away = true; shot(3);
+  assert(!tally.bad.length, 'a bad stroke on the return road');
+}));
+
 test('cinematic playback follows each caption and returns from a replay without changing the campaign', () => wholeGame()(function () {
   titleEnd(); newGame(); afterLoad();
   const state = () => JSON.stringify([G.day, G.denarii, G.fame, G.won, G.shuts, G.roster, G.dynasty]);
