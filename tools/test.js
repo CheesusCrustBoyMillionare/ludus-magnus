@@ -3836,6 +3836,74 @@ test('visitors at landmarks: the staff, packs, destination and message, then res
   assert(!tally.bad.length);
 }));
 
+test('quest encounters: only the errand seen here can leave its people and possessions on the ground, after a clue or a victory', () => drawingGame()(function () {
+  newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  const cv = document.createElement('canvas'), after = landQuestAfter, sites = landSites, kinds = new Set();
+  cv.width = 1180; cv.height = 380;
+  let added, count = 0, waiting;
+  landQuestAfter = (E, list, sc) => { const n = list.length; after(E, list, sc); added += list.length - n; };
+  landSites = () => waiting;
+  try {
+    for (const [tpl, T] of Object.entries(ERRANDS)) {
+      const stages = T.type === 'rescue' ? [['clue', T.marks], ['fight', T.marks2]] : [[T.type, T.marks]];
+      for (const [type, marks] of stages) for (const mark of marks) {
+        const L = LAND_SCENES[mark]; if (!L) continue;
+        const q = { id: 2800 + count++, tpl, mark, mark2: mark, step: T.type === 'rescue' && type === 'fight' ? 1 : 0, tier: 3, boss: 'Varro', giver: { kind: T.givers[0], name: 'Cassia' }, pay: 90, fame: 2, until: G.day + 9 };
+        const sc = prov.scene = { name: mark, t0: performance.now() - 5000, look: '' }, where = tpl + ' at ' + mark;
+        waiting = [{ kind: 'errand_' + type, errand: q.id, name: tpl, x: 0, y: 0 }]; G.errands = [q]; G.owed = [];
+        const paint = t => { added = 0; drawPlace(cv, t, L.key); return added; };
+        assert(!paint(2), where + ' showed its ending first');
+        const Q = landQuestHere(waiting[0]);
+        if (!Q || (tpl === 'siege' && L.key === 'land_fort')) { assert(!sc.encounter, where + ' should be painted by the place'); continue; }
+        assert(sc.encounter && sc.encounter.what === Q.what, where + ' has lost its spot');
+        kinds.add(Q.what); waiting = []; G.errands = []; G.owed = [{ id: q.id + 1 }];
+        assert(!paint(3), where + ' changed for a dropped errand or somebody else');
+        if (type === 'clue') { q.step = 1; G.errands = [q]; } else G.owed = [q];
+        const n = paint(4), freed = ['slavemart', 'slavers', 'boyband'].includes(Q.what);
+        assert(n >= (freed ? (Q.what === 'boyband' ? 2 : 4) : 1) && paint(5) === n && paint(7) === n, where + ' has no lasting outcome');
+        assert(!L.spots(L.facts()).some(s => s.id === 'errand'), where + ' left an errand to click on');
+      }
+    }
+    assert(count >= 120 && kinds.size >= 20, 'too few quest encounters');
+  } finally { landQuestAfter = after; landSites = sites; }
+}));
+test('quest encounters: leaving the beekeeper her honey, taking it and returning to the same place', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad(); G.tally.wins = 1; wildEnter();
+  const mark = ERRANDS.honey.marks[0], p = landmarkAt(mark), L = LAND_SCENES[mark], cv = document.createElement('canvas');
+  cv.width = 1180; cv.height = 380;
+  Object.assign(G.field, { x: p.x, y: p.y, spot: mark });
+  const q = { id: 391, tpl: 'honey', mark, x: p.x, y: p.y, tier: 1, giver: { kind: ERRANDS.honey.givers[0], name: 'Cassia' }, pay: 60, fame: 1, until: G.day + 9 };
+  G.errands = [q]; landEnter(mark, true);
+  const meet = () => landMeet(landSites(mark).find(s => s.errand === q.id));
+  drawPlace(cv, 2, L.key); meet(); ACTIONS.evopt('1'); drawPlace(cv, 3, L.key);
+  assert(landOn().encounter.what === 'honey' && landOn().encounter.at === undefined && errandById(q.id) === q);
+  landCont(); meet(); ACTIONS.evopt('0'); drawPlace(cv, 4, L.key);
+  assert(landOn().encounter.at === 4 && !errandById(q.id) && owed().includes(q));
+  landCont(); landLeave(); landEnter(mark, true); drawPlace(cv, 5, L.key);
+  assert(!landOn().encounter && !landSpots().some(s => s.id === 'errand'), 'the jar came back');
+}));
+
+test('quest encounters: the ledger can be tied shut, left open or taken to the guild', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false; afterLoad(); G.tally.wins = 1; wildEnter();
+  const mark = ERRANDS.ledger.marks[0], p = landmarkAt(mark), L = LAND_SCENES[mark], cv = document.createElement('canvas');
+  cv.width = 1180; cv.height = 380;
+  Object.assign(G.field, { x: p.x, y: p.y, spot: mark });
+  const chest = landQuestChest;
+  let lid;
+  landQuestChest = (R, x, y, open) => { lid = open; chest(R, x, y, open); };
+  try {
+    for (let i = 0; i < 3; i++) {
+      const q = { id: 392 + i, tpl: 'ledger', mark, x: p.x, y: p.y, tier: 1, giver: { kind: ERRANDS.ledger.givers[0], name: 'Cassia' }, pay: 60, fame: 1, until: G.day + 9 };
+      G.errands = [q]; G.owed = []; landEnter(mark, true); drawPlace(cv, 2, L.key);
+      assert(lid === true && landOn().encounter.what === 'ledger');
+      G.errands = []; q.owedPay = q.pay; q.done = G.day; G.owed = [q]; errandTwist(q); showEvent();
+      ACTIONS.evopt(String(i)); lid = null; drawPlace(cv, 3, L.key);
+      assert(landOn().encounter.choice === i && lid === [false, true, null][i] && owed().includes(q) === (i !== 2), 'wrong strongbox after choice ' + i);
+      landCont(); landLeave();
+    }
+  } finally { landQuestChest = chest; }
+}));
+
 test('a place is left by the foot of its picture: he walks down out of it, and not off to one side', () => drawingGame()(function () {
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
   let n = 0;
