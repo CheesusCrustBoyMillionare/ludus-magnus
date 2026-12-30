@@ -2230,7 +2230,15 @@ function folkWall(R, F, x, dark, team) {
       // The middle band passes between the two pairs of wings.
       for (const y of [9, 12, 17]) D(-2, y, 8, 1, ink);
     }
-    else if (sign === 'claws') for (let i = 0; i < 3; i++) { D(-1 + i * 2, 10 + i, 1, 3, bone); D(i * 2, 13 + i, 1, 3, bone); }
+    else if (sign === 'claws') {
+      // The three hooked claws of the tavern banner. Each tapers at its tip.
+      for (let i = 0; i < 3; i++) {
+        const u = -2 + i * 2, v = 11 - i;
+        D(u + 1, v, 1, 3, K.x); D(u + 2, v + 3, 1, 3, K.x); D(u + 3, v + 6, 1, 2, K.x);
+        D(u, v, 1, 3, '#fff4d3'); D(u + 1, v + 3, 1, 3, bone);
+        D(u + 2, v + 6, 1, 1, bone); D(u + 3, v + 7, 1, 1, '#dbc794');
+      }
+    }
     else if (sign === 'skull') { D(0, 10, 4, 4, bone); D(1, 14, 2, 2, bone); D(0, 12, 1, 1, ink); D(3, 12, 1, 1, ink); D(1, 15, 1, 1, ink); D(-1, 11, 1, 2, bone); D(4, 11, 1, 2, bone); }
     else if (sign === 'eagle') { D(-1, 10, 2, 1, gold); D(4, 10, 2, 1, gold); D(0, 11, 5, 1, gold); D(1, 12, 3, 1, gold); D(2, 9, 1, 6, gold); D(3, 9, 1, 1, goldL); D(1, 15, 3, 1, gold); D(0, 16, 1, 1, goldD); D(4, 16, 1, 1, goldD); }
   } else if (what === 'fasces') {                // the rods and the axe of a man who may have another beaten, or killed
@@ -2324,6 +2332,45 @@ function corvinusCloak(R, C, U, edge, pin) {
   R(16, 45, 1, 1, brass); R(13, 45, 2, 1, pin); R(17, 44, 1, 1, bright);
 }
 
+// The green wool falls in folds from the weight of the pelt. The long locks lie out over its edge.
+function feroxFur(R, C, U, deep, pin) {
+  const hide = '#35221e', bone = '#e6dcc4';
+  R(20, 40, 8, 4, U.m); R(23, 40, 5, 4, U.d);
+  for (let side = 0; side < 2; side++) {
+    const put = (x, y, w, h, col) => R(side ? 48 - x - w : x, y, w, h, col);
+    const shadeC = side ? C.x : deep, lit = side ? C.m : C.l;
+    for (let i = 0; i < 12; i++) {
+      const y = 44 + i, x = 18 - Math.floor(i * 0.8);
+      put(x, y, 2, 1, deep); put(x - 1, y, 1, 1, lit);
+      put(6 + (i >> 2), y, 1, 1, shadeC); put(19 - (i >> 2), y, 1, 1, shadeC);
+      put(21 - (i >> 2), y, 1, 1, lit); put(23, y, 1, 1, shadeC);
+    }
+    // Dark undercoat, then the lighter, sharp ends of the fur. The far shoulder is in shadow.
+    const fur = side ? ['#472e23', '#69442e', '#906644', '#b68b59'] : ['#60402b', '#895d38', '#b68b59', '#e0bf88'];
+    for (let x = 1; x < 22; x++) {
+      const y = 36 + Math.floor(Math.abs(x - 16) / 2), end = 47 - Math.floor(x / 5) + (x + side) % 3;
+      put(x, y + 1, 1, end - y - 1, hide); put(x, y, 1, end - y - 1, fur[0]);
+    }
+    for (const [x, y, n, lean] of [[3, 43, 5, 2], [6, 42, 6, 3], [8, 43, 4, 1], [11, 41, 6, 2], [14, 42, 4, 2], [15, 40, 5, 1], [18, 40, 4, -1], [20, 40, 5, 1],
+      [6, 41, 3, 3], [9, 40, 4, 2], [12, 38, 4, 3], [14, 38, 5, 2], [16, 36, 4, 1], [19, 38, 3, -1]]) {
+      const length = n + (side ? x % 3 - 1 : 0);
+      for (let i = 0; i < length; i++) {
+        const u = x - Math.round(lean * i / n), tip = i === length - 1;
+        put(u, y + i, 1, 1, fur[tip ? 1 : i ? 2 : 3]);
+        if (!tip) put(u + 1, y + i, 1, 1, i ? fur[1] : fur[2]);
+        if (i === 1 || i === 2 && n > 4) put(u - 1, y + i, 1, 1, fur[1]);
+      }
+    }
+    put(17, 41, 4, 2, hide); put(20, 42, 4, 2, hide);
+    put(17, 41, 2, 1, pin); put(19, 42, 2, 1, '#af7951'); put(21, 43, 2, 1, '#81522d');
+  }
+  R(24, 47, 3, 3, deep); R(26, 49, 2, 2, C.x);
+  // The tooth holding the two thongs together is capped in bronze.
+  R(21, 43, 6, 4, hide); R(22, 42, 4, 3, pin); R(22, 42, 2, 1, '#ffe399'); R(24, 43, 2, 2, '#865328');
+  R(22, 45, 4, 3, '#b49b74'); R(22, 45, 3, 3, bone); R(22, 45, 1, 2, '#fff4d3');
+  R(23, 43, 1, 1, hide); R(23, 48, 3, 1, '#b49b74'); R(23, 48, 2, 1, bone); R(24, 49, 2, 1, bone); R(26, 49, 1, 1, '#b49b74');
+}
+
 // What he wears, over the shoulders as they are painted. (shw: how far his shoulders go either side of his middle
 // on a row; team: the colour of his house.)
 function folkDress(R, F, shw, team, teamD) {
@@ -2375,22 +2422,11 @@ function folkDress(R, F, shw, team, teamD) {
       R(21, 37, 6, 2, C.x); R(20, 39, 8, 1, C.d);
       folds(C, 44); R(23, 44, 1, 12, C.d); R(24, 44, 1, 12, C.x);
     } else if (F.sign === 'raven') corvinusCloak(R, C, U, teamD, F.pin);
+    else if (F.fur) feroxFur(R, C, U, teamD, F.pin || gold);
     else {
       R(21, 41, 6, 1, U.m); R(24, 41, 3, 1, U.d); R(22, 40, 4, 1, U.l);                              // his tunic, at his throat
       for (let i = 0; i < 13; i++) { R(17 + i * 2, 44 + (i >> 1), 2, 1, i > 6 ? C.x : C.d); if (i < 9) R(16 + i, 46 + i, 1, 1, C.d); if (i < 10) R(12 - (i >> 2), 45 + i, 1, 1, C.d); if (i < 10) R(15 + (i >> 3), 46 + i, 1, 1, C.l); }      // the folds of it, falling from the pin
       const p = F.pin || gold; R(13, 42, 4, 2, p); R(14, 41, 2, 4, p); R(14, 42, 1, 1, mixHex(p, '#ffffff', 0.55)); R(15, 43, 1, 1, shade(p, 0.6)); R(16, 44, 1, 1, 'rgba(0,0,0,.3)');      // pinned at the shoulder
-    }
-    if (F.fur) {                                               // and a skin over his shoulders, the hair of it outward
-      const fur = clothOf('#6a4a2a');
-      for (let y = 38; y < 48; y++) {
-        const w = shw(y) + 2, o = y < 42 ? [7, 6, 5, 3][y - 38] : y < 44 ? 2 : 0;
-        for (let x = 24 - w; x < 24 + w; x++) {                // (each lock of it its own length, and lit along the top of the shoulder)
-          if (Math.abs(x - 23.5) < o || y > 44 + Math.floor(wildHash(x, 1, 7) * 3.2)) continue;
-          const t = wildHash(x, y >> 1, 3) * 0.55 + wildHash(x, 0, 5) * 0.45 + (y < 41 ? 0.16 : y > 44 ? -0.14 : 0);
-          R(x, y, 1, 1, x > 24 + w - 7 ? (t > 0.55 ? fur.d : fur.x) : t > 0.66 ? fur.l : t > 0.36 ? fur.m : fur.d);
-        }
-      }
-      R(21, 42, 6, 1, '#3a2616'); R(22, 43, 4, 1, '#e6dcc4'); R(22, 43, 1, 1, '#3a2616'); R(25, 43, 1, 1, '#3a2616');      // tied at his throat, with a tooth of it
     }
   } else if (kind === 'stola') {
     const neck = y => y < 40 ? 99 : y < 47 ? [9, 8, 7, 6, 5, 3, 1][y - 40] : 0;
@@ -2503,12 +2539,55 @@ function vespaFace(R, F, c) {
   }
 }
 
+// Twenty years on the frontier. His hair is still red under the grey, and his beard parts below the lip.
+function feroxFace(R, F, c) {
+  const { skin, skinD, skinDD, lid } = c, angry = F.mood === 'angry';
+  const dark = '#51231b', light = '#eb9864', grey = '#d6c4ab', red = F.hair;
+  R(20, 36, 8, 3, dark); R(21, 39, 6, 1, dark); R(20, 36, 4, 2, red);
+  for (let side = 0; side < 2; side++) {
+    const put = (x, y, w, h, col) => R(side ? 48 - x - w : x, y, w, h, col);
+    const curl = side ? '#7f301e' : red, streak = side ? red : light, ash = side ? '#9e8975' : grey;
+    // A lock over each temple and long waves behind the ears.
+    put(20, 10, 3, 1, streak); put(18, 11, 3, 1, streak); put(16, 12, 3, 2, curl);
+    put(15, 14, 3, 1, streak); put(15, 15, 1, 4, ash); put(14, 18, 1, 2, ash);
+    put(13, 27, 2, 6, curl); put(14, 29, 1, 5, streak); put(13, 33, 1, 3, streak);
+    put(15, 34, 2, 4, dark); put(16, 37, 1, 2, curl);
+    // The whiskers run down either side of his mouth. A few white hairs are coming in low on the jaw.
+    put(16, 29, 2, 2, curl); put(17, 30, 1, 2, streak); put(18, 32, 1, 3, ash);
+    put(19, 34, 1, 2, streak); put(20, 35, 1, 2, curl); put(21, 36, 1, 2, ash);
+    put(22, 35, 1, 4, curl); put(22, 35, 1, 2, streak); put(23, 37, 1, 2, dark);
+    put(20, 30, 3, 1, curl); put(19, 31, 3, 1, streak); put(19, 32, 1, 2, curl);
+    put(17, 25, 3, 1, skinDD); put(16, 26, 2, 1, skinD);
+    put(17, 27, 4, 2, angry ? 'rgba(185,41,23,.4)' : 'rgba(187,58,32,.19)');
+    if (angry) {
+      put(16, 20, 3, 1, dark); put(17, 21, 4, 1, dark); put(19, 22, 4, 1, dark);
+      put(22, 19, 1, 3, skinDD); put(21, 23, 2, 1, lid); put(17, 23, 4, 1, dark);
+      put(17, 25, 4, 1, lid); put(20, 26, 1, 2, skinDD); put(21, 29, 2, 1, lid);
+      put(19, 32, 1, 2, dark); put(18, 33, 1, 1, streak);
+    } else {
+      put(16, 20, 3, 1, red); put(17, 21, 4, 1, dark); put(20, 21, 2, 1, curl);
+      put(16, 23, 2, 1, skinDD); put(19, 26, 2, 1, skin); put(21, 29, 1, 1, skinDD);
+    }
+  }
+  R(22, 27, 4, 2, angry ? 'rgba(193,46,22,.38)' : 'rgba(196,64,36,.2)'); R(22, 27, 2, 1, shade(skin, 1.14));
+  R(23, 30, 2, 1, skinDD);
+  R(29, 12, 2, 1, '#722a1a'); R(23, 12, 1, 3, dark); R(19, 15, 2, 1, light);
+  if (angry) {
+    // The moustache lifts clear of his teeth.
+    R(20, 31, 8, 3, '#35161a'); R(21, 31, 6, 1, '#fff0ce'); R(25, 31, 1, 1, '#ab865e');
+    R(21, 33, 6, 1, '#973639'); R(20, 31, 1, 1, red); R(27, 31, 1, 1, dark); R(22, 33, 3, 1, '#da7260'); R(21, 34, 6, 1, dark); R(23, 34, 2, 1, '#35161a');
+  } else {
+    R(21, 32, 6, 1, '#53231b'); R(22, 33, 4, 1, '#ba6448'); R(22, 34, 4, 1, dark);
+  }
+}
+
 // What he has on his head, over his hair, and the small things about his face. (c: his colours, as his portrait has
 // them; team: the colour of his house.)
 function folkHead(R, F, c, team) {
   const gold = '#e8b545', goldL = '#fff0b0', goldD = '#b6832c';
   // ---- his face ----
   if (F.sign === 'raven') corvinusFace(R, F, c);
+  if (F.sign === 'claws') feroxFace(R, F, c);
   if (F.age > 1) {                               // old: the folds from his nose to the corners of his mouth, the hollows under his eyes, a neck gone to cords
     R(20, 29, 1, 2, c.skinD); R(19, 31, 1, 1, c.skinD); R(27, 29, 1, 2, c.skinDD); R(28, 31, 1, 1, c.skinDD); R(17, 27, 3, 1, c.skinD); R(28, 27, 3, 1, c.skinDD); R(22, 36, 1, 3, c.skinD); R(26, 36, 1, 3, c.skinDD);
   }
