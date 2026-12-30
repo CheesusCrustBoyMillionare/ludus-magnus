@@ -3904,6 +3904,62 @@ test('quest encounters: the ledger can be tied shut, left open or taken to the g
   } finally { landQuestChest = chest; }
 }));
 
+test('tale outcomes: the nineteen stories leave distinct work at both ends of the road, from the next visit on, without changing a path', () => drawingGame()(function () {
+  newGame(); const W = wildMap(), sites = landSites, paint = landTaleKeeps, cv = document.createElement('canvas');
+  G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  cv.width = 1180; cv.height = 380; G.day = 25; landSites = () => [];
+  let calls = [], drawn, count = 0;
+  landTaleKeeps = (E, end) => {
+    drawn = end;
+    paint({ ...E, R: (...args) => { calls.push(args); E.R(...args); } }, end);
+  };
+  try {
+    const { endsOf } = taleEnds();
+    for (const [id, story] of Object.entries(TALES)) {
+      if (story.after) continue;
+      for (const name of new Set(story.steps.map(s => s.mark))) {
+        const L = LAND_SCENES[name], looks = new Set();
+        const enter = () => { prov.scene = { name, t0: performance.now() - 5000, look: '' }; };
+        const frame = () => { calls = []; drawn = null; drawPlace(cv, 20, L.key); return JSON.stringify(landBlocks(L.walk)); };
+        for (const end of endsOf[id]) {
+          const what = name + ' after ' + end;
+          W.tales = { [id]: { step: 0, end } }; enter(); frame();
+          assert(!drawn, what + ' appeared while the story was open');
+          W.tales[id].done = 18; W.tales[id].step = story.steps.length - 1;
+          frame(); assert(!drawn, what + ' interrupted the answer');
+          enter(); const ground = frame();
+          assert(drawn === end && calls.length, what + ' left nothing');
+          assert(calls.every(a => a.slice(0, 4).every(Number.isFinite)), what + ' painted off the picture');
+          const picture = JSON.stringify(calls); assert(!looks.has(picture), what + ' has the same signs as another ending'); looks.add(picture);
+          assert(frame() === ground && JSON.stringify(calls) === picture, what + ' did not last');
+          const before = JSON.stringify(W.tales); prov.scene.returnEnd = '';
+          assert(frame() === ground && !drawn && JSON.stringify(W.tales) === before, what + ' changed the ground or the story');
+          count++;
+        }
+      }
+    }
+    assert(count >= 102, 'too few places revisited');
+  } finally { landSites = sites; landTaleKeeps = paint; }
+}));
+test('tale outcomes: the later story of Gnaeus takes precedence and Brennus recognises the school on the steps', () => drawingGame()(function () {
+  newGame(); const W = wildMap(), sites = landSites, paint = landTaleKeeps;
+  const seen = []; landSites = () => []; landTaleKeeps = (E, end) => seen.push(end);
+  try {
+    for (const name of [MILL.name, SPRING.name]) {
+      const L = LAND_SCENES[name], E = { key: L.key, bare: fn => fn() };
+      for (const end of ['taken', 'smith']) {
+        W.tales = { miller: { done: 1, end: 'widowed' }, widower: { step: 2 } };
+        prov.scene = { name }; landRevisit(E, name, L.facts()); assert(!seen.length);
+        W.tales.widower = { done: 6, end }; prov.scene = { name }; landRevisit(E, name, L.facts());
+        assert(seen.pop() === end, name + ' still shows the widower');
+      }
+    }
+    const near = { x: 374, y: 172 };
+    assert(whiteSweeper({ end: 'vigil' }, 2, near).greeting);
+    assert(!whiteSweeper({ end: 'vigil' }, 2, { x: 50, y: 172 }).greeting && !whiteSweeper({ end: 'home', home: true }, 2, near).greeting);
+  } finally { landSites = sites; landTaleKeeps = paint; }
+}));
+
 test('a place is left by the foot of its picture: he walks down out of it, and not off to one side', () => drawingGame()(function () {
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
   let n = 0;

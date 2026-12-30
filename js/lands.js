@@ -1019,7 +1019,7 @@ const landWayOut = () => ({ id: 'leave', name: $t('lands.landWayOut.name.back_to
 const LAND_BAND = [['#4a4a4a', 2, '#1e1612', 'sword'], ['#5a3a2a', 0, '#3a2a1c', 'staff'], ['#6a5a3a', 1, '#2a1c14', 'sword']];
 function landBand(E, at) { at.forEach(([x, y], i) => { const [tunic, skin, hair, item] = LAND_BAND[i]; E.P(x, y, -1, { tunic, skin: TOWN_SKINS[skin], hair, item }); }); }
 // When all of a scene is painted: its things that can be gone up to are marked, and the one under the pointer named.
-function landShown(E, name, f) { const spots = LAND_SCENES[name].spots(f); landMarks(E, spots); landHover(E, spots); }
+function landShown(E, name, f) { const spots = LAND_SCENES[name].spots(f); landRevisit(E, name, f); landMarks(E, spots); landHover(E, spots); }
 // A gold mark over whoever has something to say to the school, or something for it to do, as over those who wait at
 // the fountain in the square (spots that say where: mark: [x, y], a little above the head).
 function landMarks(E, spots) {
@@ -13404,7 +13404,7 @@ const WHITETEMPLE = { name: $t('lands.WHITETEMPLE.name.the_white_temple') };
 const WHITE_ROW = [[232, 176, 1], [250, 184, 1], [214, 184, 1], [358, 176, -1], [340, 184, -1], [376, 184, -1], [196, 177, 1], [394, 177, -1]];      // (where before the altar each man stands to be blessed)
 function whiteFacts() {
   const { end, sites } = landStory(WHITETEMPLE.name, 'brennus'), S = G.dynasty && G.dynasty.saga;
-  return { used: landUsed(WHITETEMPLE.name), home: end === 'home' || (!!S && S.brennus === 'home'), known: !!end || (!!S && S.ch >= 5), ...landFolk(sites) };      // (how his story ended, or how it stands for the family when an heir has another province: home, Brennus has gone home to the school; known, he has been found)
+  return { end, used: landUsed(WHITETEMPLE.name), home: end === 'home' || (!!S && S.brennus === 'home'), known: !!end || (!!S && S.ch >= 5), ...landFolk(sites) };      // (how his story ended, or how it stands for the family when an heir has another province: home, Brennus has gone home to the school; known, he has been found)
 }
 // The old man who sweeps the steps (Brennus, of the main story: saga.js), or the servant who sweeps them once he has
 // gone home with the school. He sweeps the bottom step from one lamp to the next and back, slowly; and when the school
@@ -13412,7 +13412,7 @@ function whiteFacts() {
 function whiteSweeper(f, T, me) {
   const c = (T * 0.04) % 1, x = c < 0.4 ? 384 : c < 0.5 ? 384 + (c - 0.4) / 0.1 * 44 : c < 0.9 ? 428 : 428 - (c - 0.9) / 0.1 * 44, moving = (c >= 0.4 && c < 0.5) || c >= 0.9;
   const near = !f.home && !!me && Math.hypot(me.x - x, (me.y - 172) * 1.5) < 90;
-  return { x: Math.round(x), y: 162, d: near ? (me.x > x ? 1 : -1) : moving ? (c < 0.5 ? 1 : -1) : -1, moving: moving && !near, sweep: !moving && !near && Math.sin(T * 2.4) > 0 };
+  return { x: Math.round(x), y: 162, d: near ? (me.x > x ? 1 : -1) : moving ? (c < 0.5 ? 1 : -1) : -1, moving: moving && !near, greeting: f.end === 'vigil' && near, sweep: !moving && !near && Math.sin(T * 2.4) > 0 };
 }
 LAND_SCENES[WHITETEMPLE.name] = { key: 'land_whitetemple', facts: whiteFacts,
   // the paving before the steps
@@ -13735,7 +13735,7 @@ PLACE_SCENES.land_whitetemple = { wild: true, draw(E) {
       R(w.x + w.d * (9 + u * 7), 161 - Math.sin(u * Math.PI) * (i % 3 + 1), 2, 1, 'rgba(169,124,70,.57)');
     }
   });
-  people.push([w.y, () => E.P(w.x, w.y, w.d, { item: 'broom', staff: 1, sweep: w.sweep, moving: w.moving, walk: T * 3, tunic: old ? '#878279' : '#aea797', skin: old ? '#b98a64' : '#d0a07a', hair: old ? '#dedad0' : '#3a2a1c', face: old && !w.moving ? 'down' : undefined,
+  people.push([w.y, () => E.P(w.x, w.y, w.d, { item: 'broom', staff: 1, sweep: w.sweep, moving: w.moving, walk: T * 3, tunic: old ? '#878279' : '#aea797', skin: old ? '#b98a64' : '#d0a07a', hair: old ? '#dedad0' : '#3a2a1c', face: old && !w.moving && !w.greeting ? 'down' : undefined, far: w.greeting ? [6, -26] : undefined,
     on: (P, A) => {
       if (old) A(1, w.moving ? -33 : -32, 1, 1, '#e6e4da');
       const a = w.sweep ? 2 : 0;
@@ -16024,7 +16024,7 @@ const CHARCOAL = { name: $t('lands.CHARCOAL.name.the_charcoal_burners') };
 const CHARCOAL_SEATS = [[358, 178, 1], [370, 187, 1], [344, 187, 1], [424, 178, -1], [412, 187, -1], [438, 187, -1], [332, 178, 1], [450, 178, -1]];      // (where at their fire each man sits)
 function charcoalFacts() {
   const sites = landSites(CHARCOAL.name), w = widowerTale();
-  return { miller: !!w && !w.done && w.step === 2, used: landUsed(CHARCOAL.name), ...landFolk(sites) };
+  return { end: taleEnd('column'), miller: !!w && !w.done && w.step === 2, used: landUsed(CHARCOAL.name), ...landFolk(sites) };
 }
 LAND_SCENES[CHARCOAL.name] = { key: 'land_charcoal', facts: charcoalFacts,
   // the black ground before the clamp
@@ -16279,7 +16279,7 @@ function charcoalBurner(E, me, near) {
     for (let i = 0; i < 4; i++) P(28, -24 + lift + i * 2, 3, 1, '#413e3d');
   } });
 }
-function charcoalCarbo(R, miller) {
+function charcoalCarbo(R, miller, end, me, T) {
   // Two sets of notches on his stick, one for each winter on the miller's account.
   const old = { seed: 11, tunic: '#534434', skin: '#865b3e', hair: '#b0a189' };
   if (miller) {
@@ -16288,6 +16288,12 @@ function charcoalCarbo(R, miller) {
       P(-17, -13, 14, 2, '#a67140'); A(-17, -13, 13, 1, '#edc789');
       for (const x of [-16, -14, -12, -9, -7, -5]) A(x, -13, 1, 1, '#462613');
     };
+  }
+  // Carbo looks back for Statius among the school. If he was sold he turns his back on them.
+  if (!miller && end && me && Math.abs(me.x - 372) < 135) {
+    const welcome = end === 'oath';
+    if (welcome || end === 'sold') old.turn = welcome === (me.x < 372);
+    if (welcome) old.hand = [old.turn ? -9 : 7, -24 + Math.round(Math.sin(T * 4) * 2)];
   }
   landSitter(R, 372, 172, 1, old);
 }
@@ -16338,7 +16344,7 @@ PLACE_SCENES.land_charcoal = { wild: true, draw(E) {
     }
   })]);
   people.push([181, () => charcoalFire(E, lit)]);
-  if (!f.used || f.tale) people.push([172, () => charcoalCarbo(R, f.miller)]);
+  if (!f.used || f.tale) people.push([172, () => charcoalCarbo(R, f.miller, f.end, me, T)]);
   people.push([169, () => { const up = nearTo(414, 180, 40); E.animal('hound', 414, 169, -1, up ? { c: '#2a2620', seed: 3, wag: true } : { c: '#2a2620', seed: 3, lie: true, up: Math.sin(T * 0.4) > 0.7 }); }]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([160, () => { for (let q = 0; q < 3; q++) E.animal('wolf', 554 + q * 16, 150 + (q % 2) * 8, -1, { seed: q + 1, low: Math.sin(T * 0.7 + q * 2) > 0.5 ? 6 : 0 }); }]);      // wolves, at the edge of the trees
@@ -17929,6 +17935,356 @@ function landQuestHere(site) {
   else if (q.tpl === 'rescue') what = type === 'fight' ? 'slavers' : 'witness';
   else if (q.tpl === 'strayed') what = type === 'fight' ? 'boyband' : 'girl';
   return what ? { q, T, type, what, tier: q.tier || 1, kind: typeof greatKind === 'function' ? greatKind(q.tier || 1) : 'boar' } : null;
+}
+// The little things that have appeared since the school was last here. A ribbon is
+// tied by its first dot. Its loose ends take the wind of the place.
+function landKnot(E, x, y, c, len) {
+  const { R, T } = E, dark = shade(c, 0.62), light = shade(c, 1.3);
+  for (const d of [-1, 1]) {
+    for (let i = 0; i < len; i++) {
+      const sway = Math.sin(T * 3 - i * 0.45 + x) * (1 + (E.wx.gust || 0) * 2);
+      const u = x + Math.round(d * (2 + i / 5) + i / len * (sway - 3));
+      R(u - 1, y + i, 3, 1, dark); R(u, y + i, 1, 1, i % 7 < 4 ? c : light);
+    }
+    R(x + d * 3 - 2, y - 2, 5, 5, dark); R(x + d * 3 - 1, y - 2, 3, 4, c); R(x + d * 3 - 1, y - 2, 3, 1, light);
+  }
+  R(x - 1, y - 1, 3, 3, light);
+}
+// Cut leaves, hung in a loop or laid over a grave. The flowers are interleaved with them.
+function landBough(R, x, y, w, drop, c) {
+  for (let i = 0; i <= w; i++) {
+    const u = x + i, v = y + Math.round(drop * Math.sin(Math.PI * i / w));
+    R(u, v, 1, 3, '#3e4922');
+    if (i % 2) { R(u - 1, v - 1, 2, 3, '#65712e'); R(u, v - 2, 1, 2, '#abac46'); }
+    if (c && i % 6 === 3) { R(u - 1, v, 3, 3, c); R(u, v - 1, 1, 2, '#ffe19a'); }
+  }
+}
+function landVotive(E, x, y, lit) {
+  const { R } = E;
+  R(x - 5, y - 4, 11, 2, '#763d23'); R(x - 3, y - 2, 7, 2, '#ac5a26'); R(x - 5, y - 5, 11, 1, '#efb65b');
+  if (lit) { E.flame(x, y - 5, 4); E.fire(x, y - 8, 13); }
+  else R(x - 2, y - 6, 4, 1, '#514438');
+}
+// A pair of wax tablets, one marked in the hand of the clerk. A seal can be broken off.
+function landTablets(R, x, y, sealed) {
+  R(x - 1, y - 1, 19, 14, '#422319'); R(x, y, 17, 12, '#d89b50');
+  for (const u of [x + 1, x + 9]) {
+    R(u, y + 1, 7, 10, '#843d29'); R(u, y + 1, 7, 1, '#693022');
+    for (let i = 0; i < 3; i++) R(u + 1, y + 3 + 2 * i, i === 2 ? 3 : 5, 1, '#efbc80');
+  }
+  for (const v of [2, 9]) R(x + 7, y + v, 3, 1, '#492922');
+  if (sealed) { R(x - 1, y + 6, 19, 1, '#ecd2a1'); R(x + 6, y + 4, 5, 5, '#9a1716'); R(x + 7, y + 4, 3, 2, '#f15b36'); }
+}
+// A fish hung by its tail to dry or painted beside the door of a shop.
+function landSaltFish(R, x, y, c) {
+  R(x - 2, y, 5, 2, '#534633'); R(x - 1, y + 1, 3, 11, '#494633'); R(x - 2, y + 4, 5, 6, '#494633');
+  R(x - 1, y + 3, 3, 8, c); R(x, y + 4, 1, 4, '#f7e9bf'); R(x - 1, y + 9, 1, 1, '#2e2822');
+}
+// The new work belongs to the next visit. The day of the decision has its own
+// painting, often with somebody still crossing the picture to put things right.
+function landRevisit(E, name, f) {
+  const sc = landOn(), here = sc && sc.name === name;
+  let end = (f.t ? f.t.done && f.t.end : f.end) || '';
+  if (end === 'widowed') {
+    const w = widowerTale();
+    if (w && w.done) end = w.end;
+    else if (w && w.step) end = '';
+  }
+  if (here) {
+    if (sc.returnEnd === undefined) sc.returnEnd = end;
+    if (sc.returnEnd !== end) return;
+  }
+  if (end) E.bare(() => landTaleKeeps(E, end));
+}
+// What hangs on a wall, lies on the ground or has been left on a table has no
+// ground of its own. The people of the place and the school stand before it.
+function landTaleKeeps(E, end) {
+  const { R } = E, red = '#b42b23', cream = '#e6d6ab', gold = '#dda032', blue = '#477984', violet = '#864767';
+  switch (E.key) {
+    case 'land_mill': {
+      // Only Varia's best bread goes in the upstairs window. A mended pair of irons hangs from the beam.
+      const alone = end === 'stayed' || end === 'widowed' || end === 'smith';
+      R(290, 102, 25, 3, '#6b3920'); R(290, 102, 25, 1, '#edab58');
+      if (alone) {
+        for (const x of [292, 303]) millLoaf(R, x, 102);
+        millLoaf(R, 298, 98);
+        if (end === 'widowed') landKnot(E, 290, 103, '#504050', 13);
+        if (end === 'smith') for (const x of [317, 324]) {
+          R(x, 108, 2, 12, '#4b4036'); R(x - 1, 118, 4, 7, '#494846'); R(x, 118, 1, 6, '#c7c7b5');
+        }
+      } else if (end === 'taken') {
+        for (const x of [292, 303]) { R(x, 92, 10, 10, '#bf884e'); R(x + 2, 89, 6, 4, '#dbc08c'); R(x + 1, 92, 8, 1, '#804827'); R(x + 1, 94, 2, 7, '#f1d9a2'); }
+      } else if (end === 'home') { millLoaf(R, 298, 102); landBough(R, 290, 78, 24, 5, red); }
+      else { R(293, 81, 20, 21, '#634029'); for (let i = 0; i < 5; i++) R(294 + i * 4, 83, 3, 17, '#87512d'); R(293, 93, 20, 3, '#4e3726'); }
+      break;
+    }
+    case 'land_spring':
+      if (end === 'stayed') {
+        // His sandals and folded clothes are still on the bank.
+        R(256, 169, 17, 5, '#74432c'); R(257, 168, 15, 3, '#b55b34'); R(259, 166, 12, 3, cream);
+        for (const x of [276, 281]) { R(x, 169, 4, 6, '#633819'); R(x, 170, 4, 2, '#ba8046'); }
+      } else if (end === 'dragged') {
+        for (let i = 0; i < 6; i++) for (const u of [0, 6]) R(235 + i * 8, 180 - i * 2 + u, 6, 2, 'rgba(99,57,29,.48)');
+      } else if (end === 'taken' || end === 'home') { millLoaf(R, 148, 151); if (end === 'taken') landBough(R, 143, 154, 18, 4, gold); }
+      else landBough(R, 144, 165, 21, 2, end === 'smith' ? cream : violet);
+      break;
+    case 'land_beacon':
+      if (end === 'lit') {
+        // Two strips of sailcloth stream from the gallery as a daymark.
+        for (const x of [378, 422]) landKnot(E, x, 32, gold, 21);
+        landBough(R, 388, 33, 24, 5, red);
+      } else {
+        R(261, 135, 16, 20, '#5d3926');
+        for (const y of [137, 149]) { R(258, y, 23, 4, '#744626'); R(259, y, 22, 1, '#b8824f'); for (const x of [261, 277]) R(x, y + 1, 1, 1, '#2e2421'); }
+      }
+      break;
+    case 'land_wreck':
+      if (end === 'lit') { oldWreath(R, 465, 121); landKnot(E, 465, 125, gold, 12); }
+      else {
+        // A strip of black cloth on the stranded ship, long after the wreckers have left.
+        landKnot(E, 474, 98, '#4b4042', 23);
+        for (let i = 0; i < 7; i++) R(395 + i * 5, 162 + i % 3, 4, 2, '#90633c');
+      }
+      break;
+    case 'land_oak':
+      if (end === 'stands') { landBough(R, 280, 116, 35, 6, cream); landKnot(E, 282, 120, red, 16); }
+      else {
+        // The chippings left by the sawyers, pale all the way to the heart of the limb.
+        for (let i = 0; i < 24; i++) { const x = 318 + i * 29 % 69, y = 154 + i * 7 % 13; R(x, y, 3 + i % 6, 2, '#956038'); R(x, y, 3 + i % 5, 1, '#f8cc81'); }
+      }
+      break;
+    case 'land_grove':
+      if (end === 'stands') { landBough(R, 266, 152, 55, 6, cream); landKnot(E, 293, 158, red, 12); }
+      else { R(272, 158, 29, 2, '#8c3024'); R(282, 159, 14, 2, red); R(298, 157, 5, 2, '#d46a3a'); }
+      break;
+    case 'land_ferry': {
+      // The ferryman paints the hours of the crossing on his house.
+      R(67, 118, 23, 21, '#512e1e'); R(68, 119, 21, 19, '#78432a'); R(69, 120, 19, 17, '#3d4c58');
+      if (end !== 'kept') {
+        const x = end === 'silent' ? 74 : 79;
+        landBlob(R, x, 128, 4, 4, '#f3a42c'); R(x - 2, 126, 5, 4, '#ffe993');
+        for (const d of [-1, 1]) R(x, 128 + d * 6, 1, 2, gold);
+      }
+      if (end !== 'noon') {
+        const x = end === 'silent' ? 83 : 78;
+        landBlob(R, x, 128, 4, 5, '#fff0c2'); landBlob(R, x + 2, 127, 4, 4, '#3d4c58');
+      }
+      R(71, 135, 15, 1, '#85b9bc'); break;
+    }
+    case 'land_drowned':
+      if (end === 'silent') {
+        for (let i = 0; i < 4; i++) R(261 + i, 85, 1, 5 + i % 3, '#bf9858');
+      } else {
+        const noon = end === 'noon';
+        landBough(R, 246, 77, 32, 3, noon ? gold : cream); landKnot(E, noon ? 246 : 278, 78, noon ? gold : violet, 13);
+      }
+      break;
+    case 'land_watch':
+      // The men keep their spare cloaks along the rail.
+      for (const u of end === 'back' ? [282, 310] : [282]) {
+        R(u, 45, 11, 18, '#711e1b'); R(u, 45, 9, 16, red); R(u + 1, 45, 2, 16, '#da4e2d'); R(u, 58, 10, 2, gold);
+      }
+      if (end === 'oath') landKnot(E, 316, 45, violet, 13);
+      break;
+    case 'land_burnt':
+      if (end === 'gone') landBough(R, 243, 162, 35, 1);
+      else { landBough(R, 246, 162, 38, 3, end === 'oath' ? violet : red); landVotive(E, 289, 165, true); }
+      break;
+    case 'land_dolmen':
+      if (end === 'fed') { R(307, 108, 20, 12, cream); R(308, 116, 18, 2, red); R(310, 109, 2, 11, '#c1ad82'); }
+      else if (end === 'oath') {
+        for (let i = 0; i < 7; i++) {
+          const x = 335 + i * 7, y = 167 - i + i % 2 * 3;
+          R(x, y, 3, 2, '#473c2b'); R(x + 3, y - 1, 1, 3, '#6e5338');
+        }
+      } else landBough(R, 278, 102, 35, -2);
+      break;
+    case 'land_ring':
+      if (end === 'fed') { dolmenLoaf(R, 287, 151); villaJar(R, 309, 151, false); }
+      else if (end === 'oath') landKnot(E, 426, 93, violet, 21);
+      else { R(308, 161, 12, 5, '#8c492c'); R(311, 160, 7, 3, '#e88c49'); R(326, 165, 4, 2, '#aa552d'); }
+      break;
+    case 'land_columns':
+      if (end === 'stands') { oldWreath(R, 306, 162); landBough(R, 286, 151, 40, 7, gold); }
+      else if (end === 'oath') { R(293, 150, 25, 13, '#672a33'); R(294, 150, 22, 10, red); R(294, 157, 22, 2, gold);
+        for (const x of [296, 308, 313]) R(x, 150, 2, 12, '#842422');
+        for (let i = 0; i < 8; i++) R(294 + i * 3, 162, 1, 2, gold); }
+      else {
+        for (const x of [276, 308]) { R(x, 169, 16, 3, '#ad753e'); R(x + 4, 168, 9, 2, '#dcb572'); }
+        R(296, 171, 10, 2, '#b53a27');
+      }
+      break;
+    case 'land_charcoal':
+      if (end === 'stands') landKnot(E, 479, 127, gold, 15);
+      else if (end === 'oath') { millLoaf(R, 365, 176); villaJar(R, 379, 177, false); }
+      else R(362, 173, 19, 3, '#43382e');
+      break;
+    case 'land_press':
+      if (end === 'supper') { landBough(R, 257, 82, 72, 9, cream); landKnot(E, 293, 91, red, 15); }
+      else { for (let i = 0; i < 3; i++) villaJar(R, 436 + i * 6, 138, true); }
+      break;
+    case 'land_bees':
+      if (end === 'supper') {
+        landBough(R, 78, 122, 47, 7, cream); landKnot(E, 101, 129, red, 12);
+        R(130, 148, 23, 3, '#6b4127'); R(130, 148, 23, 1, '#d29755');
+        landLimb(R, 133, 158, 146, 150, 2, 2, '#71442b');
+        for (const x of [138, 146]) villaJar(R, x, 148, x === 146);
+      } else { R(111, 141, 17, 9, '#77532c'); for (const x of [113, 122]) R(x, 139, 4, 3, gold); }
+      break;
+    case 'land_fishers': {
+      // The catch hangs from the drying line. When the boats stay in there is only the line.
+      R(126, 121, 53, 2, '#5c3a23'); R(126, 121, 53, 1, '#c39253');
+      if (end !== 'carted') for (let i = 0; i < 6; i++) landSaltFish(R, 130 + i * 8, 122, i % 2 ? '#94abb0' : '#e2c377');
+      if (end === 'cast') landKnot(E, 174, 122, cream, 14);
+      break;
+    }
+    case 'land_whale':
+      if (end === 'carted') {
+        for (const y of [155, 165]) for (let i = 0; i < 8; i++) R(224 + i * 14, y - Math.round(i * 0.8), 12, 2, '#ab8555');
+      } else {
+        landBough(R, 187, 143, 41, 5, blue);
+        if (end === 'cast') {
+          // Chips of the plaster that came away with the mould.
+          for (let i = 0; i < 11; i++) R(182 + i * 13 % 37, 156 + i * 5 % 7, 3 + i % 3, 2, '#fff8df');
+          landKnot(E, 210, 147, cream, 10);
+        }
+      }
+      break;
+    case 'land_gallows':
+      if (end === 'hanged') landKnot(E, 300, 74, '#49353a', 28);
+      else if (end === 'freed') { landTablets(R, 222, 129, true); landBough(R, 209, 124, 41, 3, gold); }
+      else {
+        // The notice has been torn down with the rope.
+        R(222, 127, 17, 15, '#774625');
+        for (let i = 0; i < 17; i++) R(222 + i, 127, 1, 2 + i * 3 % 5, cream);
+        R(226, 157, 12, 4, '#e8d9ab'); R(226, 159, 4, 2, red);
+      }
+      break;
+    case 'land_fort':
+      if (end === 'freed') landTablets(R, 96, 119, true);
+      else if (end === 'cut') {
+        for (const x of [36, 49]) { R(x, 134, 2, 16, '#4d4037'); R(x, 134, 1, 16, '#b1a38a'); }
+        R(35, 146, 16, 2, '#4d4037');
+      } else landTablets(R, 96, 119, false);
+      break;
+    case 'land_kiln':
+      if (end === 'out') {
+        // A cold lamp and a wreath for the priest who will kindle it.
+        landBough(R, 277, 121, 34, 7, cream); landVotive(E, 307, 164, false);
+      } else {
+        R(274, 96, 42, 2, '#573620');
+        for (let i = 0; i < (end === 'round' ? 6 : 3); i++) {
+          const x = 279 + i * 6; R(x, 96, 2, 13, '#432d24'); R(x, 96, 1, 13, '#b3864b'); R(x - 1, 106, 4, 4, '#484446'); R(x - 1, 109, 4, 1, '#a59f93');
+        }
+      }
+      break;
+    case 'land_quarry':
+      if (end === 'broken') {
+        for (let i = 0; i < 9; i++) {
+          const x = 456 + i * 19 % 32, y = 155 + i * 5 % 7;
+          R(x, y, 6, 3, '#69584b'); R(x, y, 5, 2, '#d4b79b'); R(x + 1, y - 1, 4, 1, '#ffe2c1');
+        }
+      } else {
+        landBough(R, 452, 105, 35, 6, end === 'round' ? red : cream);
+        if (end === 'out') for (const x of [452, 487]) landKnot(E, x, 106, cream, 18);
+      }
+      break;
+    case 'land_stilts':
+      if (end === 'torc') {
+        R(317, 95, 19, 24, '#573725'); for (const x of [318, 324, 330]) R(x, 96, 5, 22, '#80502c');
+        for (const y of [99, 112]) R(316, y, 21, 3, '#bb8444');
+      } else {
+        landBough(R, 304, 91, 44, 6, end === 'buried' ? cream : gold);
+        if (end === 'kept') villaJar(R, 337, 118, true);
+      }
+      break;
+    case 'land_bogoak':
+      if (end === 'buried') landBough(R, 470, 162, 34, 3, cream);
+      else if (end === 'kept') { landVotive(E, 479, 166, false); R(475, 161, 9, 1, '#fff8e4'); villaJar(R, 486, 166, false); }
+      else {
+        for (let i = 0; i < 6; i++) { const x = 466 + i * 7; R(x, 163 + i % 2, 6, 3, '#291d17'); R(x + 1, 162 + i % 2, 4, 2, '#64462e'); }
+      }
+      break;
+    case 'land_arena_old':
+      if (end === 'held') {
+        landBough(R, 253, 105, 84, 11, gold);
+        for (const x of [257, 333]) landKnot(E, x, 107, red, 19);
+      } else {
+        for (const x of [257, 268, 318, 330]) landBough(R, x, 105, 8, x % 7 + 6);
+        for (let i = 0; i < 18; i++) R(262 + i * 4, 130 - i % 4, 2, 1 + i % 5, '#717737');
+      }
+      break;
+    case 'land_arch':
+      if (end === 'held') { oldWreath(R, 253, 144); landKnot(E, 253, 146, red, 11); }
+      else landBough(R, 237, 149, 31, -2);
+      break;
+    case 'land_fold':
+      if (end === 'dog') { landVotive(E, 418, 170, false); R(415, 164, 7, 2, '#c08042'); R(419, 163, 3, 1, cream); }
+      else {
+        R(89, 122, 2, 18, '#50311e');
+        if (end === 'left') { for (const x of [85, 93]) R(x, 127, 2, 15, '#914729'); R(85, 141, 10, 2, '#ae6237'); R(89, 141, 3, 3, gold); }
+        else landKnot(E, 90, 125, cream, 14);
+      }
+      break;
+    case 'land_wolf':
+      if (end === 'killed') { landBough(R, 425, 165, 38, 1, cream); landKnot(E, 477, 122, cream, 19); }
+      else {
+        // The prints go both ways if the dog comes back to visit.
+        for (let i = 0; i < (end === 'dog' ? 9 : 4); i++) {
+          const x = 410 + i * 8, y = 174 - i + i % 2 * 4;
+          R(x, y, 3, 2, '#563c24'); R(x, y - 2, 1, 1, '#755538'); R(x + 2, y - 2, 1, 1, '#755538');
+        }
+      }
+      break;
+    case 'land_aqueduct':
+      if (end === 'shared') landKnot(E, 340, 54, blue, 17);
+      else {
+        // A straight plumb line for Strabo, a broken one for a guess.
+        const y = end === 'found' ? 117 : 88;
+        R(330, 61, 15, 3, '#714829'); R(337, 64, 1, y - 64, '#f7c873');
+        if (end === 'found') { R(334, y, 7, 5, '#634431'); R(335, y, 4, 5, gold); R(336, y + 5, 3, 2, '#674722'); }
+        else { R(338, y - 3, 1, 5, cream); R(336, y, 1, 4, cream); }
+      }
+      break;
+    case 'land_fall':
+      if (end === 'shared') { landKnot(E, 260, 99, blue, 13); landVotive(E, 254, 150, true); }
+      else if (end === 'found') { R(240, 123, 2, 17, cream); for (let i = 0; i < 5; i++) R(240, 122 + i * 4, i % 2 ? 5 : 8, 1, '#f5dab3'); }
+      else { R(239, 127, 9, 1, '#f1c08a'); R(241, 129, 7, 1, '#ad7860'); }
+      break;
+    case 'land_villa':
+      if (end === 'free') { for (const x of [97, 104, 111]) villaJar(R, x, 160, true); landSaltFish(R, 141, 130, gold); }
+      else if (end === 'jar') villaJar(R, 148, 145, false);
+      else { R(142, 131, 14, 13, '#4d2b21'); R(143, 132, 12, 11, '#713d29'); R(142, 135, 14, 2, '#a2683d'); }
+      break;
+    case 'land_saltpans':
+      if (end === 'free') {
+        R(492, 111, 42, 18, '#55311f'); R(493, 112, 40, 16, '#31585b');
+        for (const x of [500, 513, 526]) landSaltFish(R, x, 114, gold);
+      } else if (end === 'jar') landSaltFish(R, 544, 125, '#abbcb9');
+      else { R(508, 127, 17, 30, '#543221'); for (const x of [509, 514, 519]) R(x, 129, 4, 27, '#824727'); R(505, 139, 23, 3, '#bc8246'); }
+      break;
+    case 'land_mine':
+      if (end === 'chained') {
+        for (let i = 0; i < 13; i++) { const x = 232 + i * 4, y = 114 + Math.round(Math.sin(i * Math.PI / 12) * 8); R(x, y, 5, 4, '#343132'); R(x + 1, y, 3, 1, '#a59986'); }
+      } else landTablets(R, 469, 130, end === 'sworn');
+      break;
+    case 'land_cove':
+      if (end === 'sailed') { landTablets(R, 269, 133, false); landKnot(E, 283, 138, blue, 14); }
+      else if (end === 'sworn') landTablets(R, 269, 133, true);
+      else { R(264, 139, 29, 2, '#3e3028'); landKnot(E, 277, 140, '#503532', 14); }
+      break;
+    case 'land_whitetemple':
+      if (end === 'asked') landTablets(R, 348, 147, false);
+      else if (end === 'vigil') { landVotive(E, 355, 162, true); landBough(R, 338, 162, 28, 1, red); }
+      else { oldWreath(R, 355, 151); landKnot(E, 355, 153, violet, 10); }
+      break;
+    case 'land_causeway':
+      if (end === 'left') {
+        for (let i = 0; i < 16; i++) { const x = 439 + i * 11 % 49; R(x, 119 - i % 3, 3, 2, '#423437'); R(x, 118 - i % 3, 2, 1, '#817571'); }
+      } else if (end === 'saved') landKnot(E, 470, 95, blue, 14);
+      else { R(445, 108, 12, 1, '#65462b'); for (let i = 0; i < 4; i++) R(446 + i * 3, 107 - i % 2, 2, 1, '#ffdb64'); }
+      break;
+  }
 }
 // The patch of ground stays with this visit. The errand and its mark go away as soon as it is answered.
 function landQuestGround(box) {
