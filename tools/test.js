@@ -3676,6 +3676,45 @@ test('portrait of Brennus: the champion in the journal has one white eye and his
   }
 }));
 
+test('portrait of Glycon: the physician who speaks at the school keeps his face when he takes the post', () => wholeGame()(function () {
+  newGame();
+  const ctx = document.createElement('canvas').getContext('2d');
+  const cast = () => sagaCast().find(p => p.folk === 'saga:glycon');
+  const S = sagaOf(); S.ch = 7;
+  assert(!cast(), 'the physician was in the journal before word came from the Blackmere');
+  EVENTS.sagaMarsh.opts[0].run({});
+  assert(cast() && cast().name() === SAGA_MEDICUS.name, 'the journal is missing the physician');
+  const said = folkSaid(cast().folk);
+  const paint = ([g, col, deep], win, alone) => {
+    const dots = [];
+    ctx.fillRect = function (x, y, w, h) {
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++)
+        if (!win || i >= win.x && i < win.x + win.w && j >= win.y && j < win.y + win.h) dots[j * 48 + i] = this.fillStyle;
+    };
+    drawBust(ctx, g, col, deep, win, { alone });
+    return (x, y) => dots[y * 48 + x];
+  };
+  const at = paint(said);
+  assert(at(8, 8) === '#17120f' && at(11, 10) === '#df482e' && at(5, 23) === '#e9d983', 'the eye, tongue or coils of the snake are gone');
+  assert(at(14, 44) === '#fff0b0' && at(30, 43) === '#b4edbc' && at(26, 52) === '#7d8a6a', 'the strap, clasp or green cloak is gone');
+  assert(at(17, 14) === '#625651' && at(22, 35) === '#f3e9d3', 'the grey curls or the beard is gone');
+  TALES.glycon.steps[0].opts[0].won({});
+  eventPeople({}, 'sagaGlycon');
+  const speaker = evFaces[0].speaks, cut = paint(speaker, null, true);
+  assert(speaker[0].name === said[0].name && !cut(8, 8) && !cut(5, 23), 'the wrong speaker or the staff came off the wall');
+  G.staff.medicus = { name: 'Rufus', skill: 1, wage: 4, since: 1 };
+  EVENTS.sagaGlycon.opts[0].run({});
+  const doctor = folkSaid('post:medicus'), tile = paint(doctor, faceWindow(48, 46));
+  assert(doctor[0].name === said[0].name && doctor[0].rank === 3 && tile(8, 8) === at(8, 8) && tile(5, 23) === at(5, 23), 'the master or his staff is missing from the household');
+  for (const [x, y] of [[14, 17], [18, 24], [28, 24], [22, 35], [14, 44], [30, 43]])
+    assert(cut(x, y) === at(x, y) && tile(x, y) === at(x, y), 'the physician changed between the journal, his account and his post');
+  for (const [w, h] of [[34, 40], [24, 28], [18, 21]]) {
+    const face = paint(said, faceWindow(w, h));
+    for (const [x, y] of [[17, 20], [18, 24], [28, 24], [23, 25], [20, 30], [24, 32]])
+      assert(face(x, y) && face(x, y) === at(x, y), 'his brow, eyes or beard changed in the smaller frame');
+  }
+}));
+
 test('the interface: those who are no fighters are seen by their faces: the card of a rival house has its lanista in the colours of his house, who scowls once the feud is open, and a patron\'s card whoever speaks for that power, pleased once they trust you; a post of the household has its holder or its bare wall, and whoever asks for a post the face he keeps when he is taken on and raised; a page paints each where it says he is, and nobody where it names nobody; and an event in which a lanista or one of the three powers speaks has him first among its people, with how he stands towards you', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
   slot = 1; newGame(); G.tut.on = false; G.denarii = 50000; G.fac.barracks = 3; genMarket();
