@@ -2263,10 +2263,27 @@ function folkWall(R, F, x, dark, team) {
       D(1, 11, 1, 3, goldL); D(0, 15, 4, 1, gold); D(0, 16, 1, 1, goldD); D(3, 16, 1, 1, goldD);
     }
   } else if (what === 'fasces') {                // the rods and the axe of a man who may have another beaten, or killed
-    B(1, 5, 3, 3, wood); B(0, 8, 5, 38, wood); B(5, 9, 2, 9, iron); B(7, 10, 2, 7, iron); B(9, 11, 1, 5, iron);
-    D(0, 8, 1, 38, woodL); D(2, 5, 1, 41, woodD); D(4, 8, 1, 38, woodD); D(1, 5, 1, 3, woodL);
-    for (const y of [12, 22, 32, 42]) { D(0, y, 5, 2, red); D(0, y, 1, 2, '#d04a3a'); D(4, y, 1, 2, '#7a1a12'); }
-    D(5, 9, 1, 9, ironD); D(6, 9, 2, 1, ironL); D(8, 10, 1, 1, ironL); D(9, 11, 1, 5, ironL); D(8, 12, 1, 3, ironL); D(6, 17, 1, 1, ironD); D(7, 16, 2, 1, ironD);
+    // Three pairs of rods about the axe haft. The cut ends stand at different heights.
+    B(1, 3, 1, 43, wood); D(1, 3, 1, 2, '#d8aa63');
+    for (const [x, top] of [[-2, 7], [-1, 5], [0, 6], [2, 5], [3, 7], [4, 6]]) {
+      B(x, top, 1, 46 - top, x % 2 ? woodD : woodL);
+      D(x, top, 1, 1, x % 2 ? woodL : '#e4ba77');
+    }
+    // An iron socket and a bright, curved edge.
+    B(5, 10, 2, 4, ironD); B(7, 9, 1, 6, iron); B(8, 7, 1, 10, iron); B(9, 8, 1, 8, iron); B(10, 10, 1, 4, ironL);
+    D(5, 10, 1, 1, ironL); D(6, 11, 1, 2, iron); D(7, 13, 1, 2, ironD); D(8, 15, 1, 2, ironD);
+    D(8, 7, 1, 2, ironL); D(9, 9, 1, 6, ironL); D(10, 10, 1, 3, '#fff9e4');
+    // The red leather crosses in front of the bundle and turns twice round it.
+    for (const y of [10, 21, 32]) {
+      D(-2, y, 7, 2, red); D(-2, y + 7, 7, 2, red);
+      for (const v of [y, y + 7]) {
+        D(-2, v, 2, 1, '#e2693e'); D(3, v, 2, 2, '#681b1b'); D(0, v + 1, 3, 1, '#781e18');
+      }
+      for (let i = 0; i < 7; i++) {
+        D(i - 2, y + 1 + i, 1, 1, '#781e18');
+        D(i - 2, y + 7 - i, 1, 1, i < 4 ? '#d64729' : red);
+      }
+    }
   } else if (what === 'sheaf') {                 // a sheaf of the corn his guild buys and sells
     B(2, 1, 1, 2, goldL); B(1, 3, 3, 17, gold); B(-2, 6, 1, 2, goldL); B(-2, 8, 2, 9, gold); B(-1, 17, 2, 3, gold); B(6, 6, 1, 2, goldD); B(5, 8, 2, 9, goldD); B(4, 17, 2, 3, goldD); B(0, 20, 5, 4, gold); B(0, 24, 5, 22, '#c9a24a');
     for (let y = 3; y < 20; y++) { D(y % 2 ? 1 : 3, y, 1, 1, goldD); D(y % 2 ? 3 : 1, y, 1, 1, goldL); D(2, y, 1, 1, y % 2 ? gold : goldD); }      // the grains of each ear, lying over one another
@@ -2447,6 +2464,10 @@ function folkDress(R, F, shw, team, teamD) {
       row(y, Math.max(x, a), 48, K, 1);
       if (x >= a) { R(x - 1, y, 1, 1, U.x); if (edge) { R(x, y, 3, 1, edge); R(x, y, 1, 1, mixHex(edge, '#ffffff', 0.25)); R(x + 3, y, 1, 1, K.l); } else { R(x, y, 2, 1, K.l); R(x + 2, y, 1, 1, K.d); } }
       if (y > 40) for (const [to, c, lit] of [[17, K.d, 1], [26, K.d, 0], [33, K.x, 0]]) { const fx = ray(y, to); if (fx > x + 4 && fx < b - 1 && (to < 30 || y > 43)) { R(fx, y, 1, 1, c); if (lit) R(fx - 1, y, 1, 1, K.l); } }
+      if (F.wall === 'fasces' && y > 41) {
+        R(x + 3, y, 1, 1, F.edge); R(x + 4, y, 1, 1, '#511a3a'); R(x + 5, y, 1, 1, K.l);
+        R(x + 7, y, 1, 1, '#ad7291');
+      }
       if (F.sign === 'eagle' && y > 39) {
         // A thread of gold runs along the blue border of Aquila's toga.
         R(x + 3, y, 1, 1, teamD); R(x + 4, y, 2, 1, y % 4 ? gold : goldL);
@@ -2469,6 +2490,21 @@ function folkDress(R, F, shw, team, teamD) {
     if (F.stripe) { const p = '#7a2a5a'; for (let y = 41; y < 56; y++) { R(17 - (y > 47 ? 1 : 0), y, F.stripe, 1, p); R(17 - (y > 47 ? 1 : 0), y, 1, 1, mixHex(p, '#ffffff', 0.22)); } }      // the purple down his tunic: broad, of a senator
     for (let i = 0; i < 10; i++) R(12 + (i >> 2), 45 + i, 1, 1, U.d);
     drape(C, F.edge ? col(F.edge) : null, 31, 1.35);
+    if (F.wall === 'fasces') {
+      // The toga lies in a roll on his shoulder, with the scales of the court in gold on the purple.
+      R(13, 43, 3, 1, U.d); R(11, 44, 3, 1, U.l); R(9, 45, 2, 1, U.l); R(8, 46, 1, 4, U.d);
+      R(9, 47, 1, 4, U.l); R(10, 51, 1, 2, U.l); R(15, 44, 1, 4, U.l); R(16, 42, 1, 5, U.d);
+      R(29, 38, 5, 2, F.edge); R(33, 39, 3, 2, '#511a3a'); R(36, 41, 2, 1, C.l);
+      R(37, 43, 2, 2, C.d); R(38, 45, 2, 3, C.m); R(37, 48, 1, 5, C.l); R(36, 53, 1, 3, C.l);
+      R(27, 43, 11, 5, C.x); R(29, 41, 7, 9, C.x);
+      R(26, 42, 11, 5, goldD); R(27, 41, 9, 7, gold); R(28, 40, 7, 9, goldD); R(29, 39, 5, 1, goldL);
+      R(27, 42, 9, 5, '#541638'); R(28, 41, 7, 7, '#541638'); R(29, 40, 5, 1, F.edge);
+      R(26, 42, 1, 3, goldL); R(28, 40, 1, 1, goldL); R(36, 45, 1, 2, '#713b22'); R(28, 48, 7, 1, '#a2682b');
+      R(31, 41, 1, 6, gold); R(28, 42, 7, 1, goldL); R(30, 47, 3, 1, gold);
+      for (const x of [28, 34]) {
+        R(x, 43, 1, 2, goldD); R(x - 1, 45, 3, 1, goldL); R(x, 46, 1, 1, gold);
+      }
+    }
     if (F.sign === 'eagle') {
       // The tunic gathers on one shoulder. The broad purple stripe disappears beneath the toga.
       R(15, 40, 3, 1, U.l); R(14, 41, 3, 1, U.l); R(11, 42, 5, 1, U.l); R(10, 43, 2, 1, U.d);
@@ -2743,6 +2779,45 @@ function aquilaFace(R, F, c) {
   }
 }
 
+// The Magistrate is bald, with a fringe of grey and a heavy jaw. His cheeks rise when he smiles.
+function magistrateFace(R, F, c) {
+  const { skin, skinD, skinDD, lid } = c, proud = F.mood === 'proud';
+  const light = shade(skin, 1.15), crease = mixHex(skinDD, lid, 0.45), grey = F.hair, ink = '#49352e';
+  R(19, 12, 5, 1, light); R(17, 13, 4, 1, light); R(18, 14, 1, 1, '#ffe1ab');
+  R(23, 13, 5, 1, skin); R(28, 14, 2, 1, skinD); R(29, 15, 2, 2, skinD);
+  R(20, 16, 6, 1, light); R(22, 35, 4, 1, light); R(21, 37, 6, 1, skinDD);
+  for (let side = 0; side < 2; side++) {
+    const put = (x, y, w, h, col) => R(side ? 48 - x - w : x, y, w, h, col);
+    const lock = side ? '#625752' : grey, silver = side ? grey : '#d5cbb4', fold = side ? skinDD : skinD;
+    put(14, 16, 3, 1, lock); put(13, 17, 3, 1, silver); put(12, 18, 4, 2, lock);
+    put(13, 19, 2, 1, silver); put(12, 20, 1, 1, '#514842'); put(13, 20, 1, 2, lock); put(14, 21, 2, 1, silver); put(15, 22, 1, 1, lock);
+    // The weight of his cheeks comes down below his mouth.
+    put(15, 30, 1, 3, fold); put(16, 30, 1, 1, fold); put(17, 33, 1, 1, fold); put(19, 34, 1, 1, fold);
+    put(17, 31, 1, 2, side ? skinD : light); put(18, 34, 1, 1, skinDD);
+    put(16, 23, 1, 1, crease); put(17, 25, 4, 1, fold); put(15, 26, 1, 1, skinDD);
+    if (proud) {
+      put(16, 20, 6, 2, side ? skinD : skin); put(16, 20, 2, 1, ink);
+      put(17, 19, 4, 1, ink); put(18, 18, 3, 1, grey); put(21, 20, 1, 1, ink); put(17, 20, 4, 1, lock);
+      put(16, 25, 4, 1, crease); put(16, 26, 4, 2, side ? '#d2825d' : '#ec9767');
+      put(17, 26, 2, 1, side ? skin : light); put(20, 28, 1, 1, skinDD);
+      put(19, 29, 1, 1, crease); put(18, 30, 1, 2, crease);
+    } else {
+      put(16, 21, 6, 1, ink); put(17, 20, 4, 1, lock); put(20, 22, 3, 1, lid);
+      put(16, 26, 4, 1, fold); put(17, 27, 3, 1, side ? skinD : light);
+      put(19, 30, 1, 2, skinDD); put(18, 32, 1, 1, crease);
+    }
+  }
+  R(22, 25, 2, 3, light); R(21, 28, 5, 1, '#ce8057'); R(24, 27, 1, 2, skinD); R(22, 28, 1, 1, skin);
+  R(21, 29, 2, 1, crease); R(25, 29, 2, 1, crease); R(23, 29, 2, 1, skinD);
+  if (proud) {
+    R(19, 30, 1, 1, skinDD); R(28, 30, 1, 1, skinDD); R(19, 31, 10, 1, '#652b23');
+    R(20, 32, 8, 1, '#652b23'); R(21, 31, 6, 1, '#f2d7ac'); R(22, 33, 4, 1, '#b75c43');
+  } else {
+    R(20, 32, 8, 1, '#67342c'); R(21, 31, 6, 1, skinD); R(22, 33, 4, 1, '#bb6b51');
+    R(19, 33, 2, 1, crease); R(27, 33, 2, 1, crease);
+  }
+}
+
 // What he has on his head, over his hair, and the small things about his face. (c: his colours, as his portrait has
 // them; team: the colour of his house.)
 function folkHead(R, F, c, team) {
@@ -2754,6 +2829,7 @@ function folkHead(R, F, c, team) {
     R(20, 29, 1, 2, c.skinD); R(19, 31, 1, 1, c.skinD); R(27, 29, 1, 2, c.skinDD); R(28, 31, 1, 1, c.skinDD); R(17, 27, 3, 1, c.skinD); R(28, 27, 3, 1, c.skinDD); R(22, 36, 1, 3, c.skinD); R(26, 36, 1, 3, c.skinDD);
   }
   if (F.jowl) { R(16, 31, 1, 3, c.skinD); R(17, 34, 2, 1, c.skinD); R(31, 31, 1, 3, c.skinDD); R(29, 34, 2, 1, c.skinDD); R(20, 36, 8, 1, c.skinD); }      // heavy about the jaw, and under the chin
+  if (F.wall === 'fasces') magistrateFace(R, F, c);
   if (F.flush) { R(16, 27, 4, 3, 'rgba(205,60,40,.2)'); R(28, 27, 4, 3, 'rgba(205,60,40,.2)'); R(22, 27, 4, 3, 'rgba(205,60,40,.16)'); }
   if (F.woman) {                                 // her lashes, and her mouth
     const rose = mixHex(c.skin, '#b03a3a', 0.5);
