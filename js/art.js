@@ -1124,34 +1124,59 @@ function drawBust(ctx, g, col, colD, win, how) {
   flesh();
   R(13, 23, 2, 4, 'rgba(190,60,40,.16)'); R(33, 23, 2, 4, 'rgba(150,40,30,.14)'); R(16, 27, 3, 2, 'rgba(200,70,50,.1)'); R(29, 27, 3, 2, 'rgba(200,70,50,.1)'); R(22, 27, 4, 2, 'rgba(200,70,50,.08)');      // the blood under the skin: ears, cheeks, the end of the nose
 
-  // mouth
   const lip = mixHex(shade(skin, 0.56), '#7a1e1a', 0.3), lipL = mixHex(skin, '#b8483a', 0.3);
-  if (mood === 'proud') { R(20, 32, 8, 1, lip); R(19, 31, 1, 1, lip); R(28, 31, 1, 1, lip); R(22, 33, 4, 1, lipL); }
-  else if (mood === 'low') { R(20, 32, 8, 1, lip); R(19, 33, 1, 1, lip); R(28, 33, 1, 1, lip); R(22, 33, 4, 1, lipL); }
-  else if (mood === 'angry') { R(20, 32, 8, 1, lip); R(20, 33, 1, 1, lip); R(27, 33, 1, 1, lip); R(21, 31, 6, 1, skinD); }
-  else if (hurt) { R(20, 31, 8, 3, lip); R(21, 32, 6, 1, '#efe6d2'); R(23, 32, 1, 1, lip); R(25, 32, 1, 1, lip); }
-  else if (mood === 'weary') { R(21, 32, 6, 1, lip); R(22, 33, 4, 1, shade(skin, 0.45)); }
-  else if (!F) {
-    const x = (seed >> 1) % 2 ? 21 : 20;
-    R(x, 32, 48 - x * 2, 1, lip); R(22, 33, 4, 1, lipL);
-    if (wildHash(seed, 1, 6) > 0.33) { M2(21, 31, 2, 1, skinD); R(22, 33, 2, 1, mixHex(lipL, SK[1], 0.44)); }
-    else R(x - 1, 32, 1, 1, skinDD);
+  const proud = mood === 'proud', low = mood === 'low', angry = mood === 'angry', weary = mood === 'weary';
+  // The townsfolk keep their own expressions. A fighter's mouth is painted after his beard.
+  if (F) {
+    if (proud) { R(20, 32, 8, 1, lip); R(19, 31, 1, 1, lip); R(28, 31, 1, 1, lip); R(22, 33, 4, 1, lipL); }
+    else if (low) { R(20, 32, 8, 1, lip); R(19, 33, 1, 1, lip); R(28, 33, 1, 1, lip); R(22, 33, 4, 1, lipL); }
+    else if (angry) { R(20, 32, 8, 1, lip); R(20, 33, 1, 1, lip); R(27, 33, 1, 1, lip); R(21, 31, 6, 1, skinD); }
+    else if (hurt) { R(20, 31, 8, 3, lip); R(21, 32, 6, 1, '#efe6d2'); R(23, 32, 1, 1, lip); R(25, 32, 1, 1, lip); }
+    else if (weary) { R(21, 32, 6, 1, lip); R(22, 33, 4, 1, shade(skin, 0.45)); }
+    else if (say('mouth', (seed >> 1) % 2)) { R(21, 32, 6, 1, lip); R(22, 33, 4, 1, lipL); }           // a small mouth, or a wide one
+    else { R(20, 32, 8, 1, lip); R(22, 33, 4, 1, lipL); }
   }
-  else if (say('mouth', (seed >> 1) % 2)) { R(21, 32, 6, 1, lip); R(22, 33, 4, 1, lipL); }           // a small mouth, or a wide one
-  else { R(20, 32, 8, 1, lip); R(22, 33, 4, 1, lipL); }
 
   // eyes and brows
   // (the colour of his eyes, with the dark of them in it: two dots of the one colour, so that both eyes are still alike where a portrait is shown small and a column of it is left out)
   const iris = mixHex(['#3a2412', '#241408', '#3f6a8a', '#4a6a3a', '#5a3a1a', '#8fa0a8'][say('eyes', Math.floor(seed / 5) % 5)], ink, 0.25);      // (the last and palest of them no fighter has)
   const lid = mixHex(shade(skin, 0.4), ink, 0.3), white = mixHex('#f2ead8', skin, 0.22), whiteD = mixHex('#f2ead8', skin, 0.42), brow = mixHex(fair ? hairD : shade(hair, 0.6), ink, 0.25);
-  const eye = (x, shut, px, far) => {
-    const wh = far ? whiteD : white;
-    if (shut) { R(x, 24, 4, 1, lid); return; }
-    R(x, 23, 4, 1, lid); R(x, 24, 4, 1, wh); R(x + px, 24, 2, 1, iris);
-    if (mood === 'weary') { R(x, 24, 4, 1, lid); R(x + 1, 25, 2, 1, wh); R(x + px, 25, 1, 1, iris); R(x, 27, 4, 1, skinDD); }
-    R(far ? x + 4 : x - 1, 24, 1, 1, far ? skinDD : skinD);                                         // the outer corner of the lid
-    if (!F && mood !== 'weary') {
-      const corner = far ? x + 4 : x - 1;
+  const eye = (x, far) => {
+    const wh = far ? whiteD : white, corner = far ? x + 4 : x - 1;
+    if (hurt && far) {
+      // The swollen lid closes in a crooked line. Keep the white of the other eye.
+      const bruise = mixHex(skinDD, '#622944', 0.53), rim = mixHex(skinD, '#a4535b', 0.42);
+      R(27, 22, 4, 5, rim); R(26, 23, 6, 3, bruise); R(27, 26, 3, 1, bruise);
+      R(27, 23, 3, 1, rim); R(26, 24, 4, 1, ink); R(30, 23, 2, 1, lid); R(28, 25, 3, 1, rim);
+      return;
+    }
+    if (weary) {
+      // Heavy lids and a pocket of cool shade under each eye.
+      const hollow = mixHex(skinDD, '#493543', 0.34);
+      R(x, 22, 4, 2, skinD); R(x, 23, 3, 1, far ? skinDD : skin); R(x, 24, 4, 1, lid);
+      R(x, 25, 4, 1, mixHex(wh, skin, 0.4)); R(x + 1, 25, 2, 1, iris);
+      R(corner, 25, 1, 1, skinDD); R(x, 26, 4, 1, hollow); R(x + 1, 27, 3, 1, hollow);
+      return;
+    }
+    const y = low ? 25 : 24;
+    R(x, y - 1, 4, 1, lid); R(x, y, 4, 1, wh); R(x + 1, y, 2, 1, iris);
+    R(corner, y, 1, 1, far ? skinDD : skinD);
+    if (F) return;
+    if (low) {
+      // The outer corners droop as he looks down.
+      R(x, 23, 4, 1, far ? skinDD : skinD); R(corner, 25, 1, 1, lid);
+      R(x, 26, 4, 1, skinDD); R(x + 1, 22, 2, 1, skinD);
+    } else if (proud) {
+      // A lifted cheek and a glint at the corner of the eye under the raised brow.
+      R(x, 22, 4, 1, far ? skin : SK[2]); R(x, 24, 1, 1, far ? white : '#fff5db');
+      R(x, 25, 4, 1, far ? skin : SK[2]); R(corner, 23, 1, 1, lid);
+      R(x, 26, 3, 1, far ? SK[2] : SK[1]); R(corner, 26, 1, 1, skinD);
+    } else if (angry) {
+      R(x, 22, 4, 1, skinDD); R(far ? x : x + 3, 24, 1, 1, lid);
+      R(x, 25, 4, 1, skinDD); R(corner, 23, 1, 1, lid);
+    } else if (hurt) {
+      R(x, 22, 3, 1, skinDD); R(x, 25, 4, 1, skinDD); R(x + 3, 24, 1, 1, lid);
+    } else {
       R(corner, 23, 1, 1, skinDD); R(x, 22, 4, 1, far ? skinDD : skinD);
       R(x + 1, 25, 3, 1, far ? skinDD : skinD);
       if (seed % 4 < 2) R(far ? x + 3 : x, 24, 1, 1, mixHex(wh, skinD, 0.5));
@@ -1159,12 +1184,32 @@ function drawBust(ctx, g, col, colD, win, how) {
       else R(x + 1, 22, 2, 1, far ? skinD : skin);
     }
   };
-  eye(17, false, 1); eye(27, hurt, 1, true);
-  if (hurt) { R(26, 22, 6, 5, 'rgba(110,40,90,.35)'); R(27, 26, 4, 1, 'rgba(60,20,60,.45)'); }
-  if (mood === 'angry') { R(16, 20, 3, 1, brow); R(18, 21, 4, 1, brow); R(21, 22, 1, 1, brow); R(29, 20, 3, 1, brow); R(26, 21, 4, 1, brow); R(26, 22, 1, 1, brow); R(23, 21, 2, 1, skinD); }
-  else if (mood === 'low' || hurt) { R(16, 22, 2, 1, brow); R(17, 21, 3, 1, brow); R(20, 20, 2, 1, brow); R(30, 22, 2, 1, brow); R(28, 21, 3, 1, brow); R(26, 20, 2, 1, brow); }
-  else if (mood === 'proud') { M2(16, 20, 6, 1, brow); M2(16, 21, 1, 1, brow); }
-  else if (say('brow', (seed >> 2) % 3) === 0) { M2(16, 21, 6, 1, brow); M2(18, 20, 4, 1, brow); }  // a heavy brow
+  eye(17, false); eye(27, true);
+  // The inner ends of the brows stay below a helmet brim, where a frown can be read even in a list.
+  if (angry) {
+    M2(16, 20, 3, 1, brow); M2(18, 21, 4, 1, brow); M2(21, 22, 1, 1, brow); R(23, 21, 2, 1, skinD);
+    if (!F) {
+      M2(17, 21, 2, 1, brow); M2(19, 22, 3, 1, brow); M2(21, 23, 2, 1, lid);
+      M2(22, 20, 1, 2, skinDD); M2(21, 27, 1, 2, skinD);
+      M2(16, 27, 4, 2, 'rgba(190,46,20,.23)'); M2(20, 29, 1, 2, skinDD);
+    }
+  } else if (hurt) {
+    R(16, 22, 3, 1, brow); R(18, 21, 3, 1, brow); R(20, 20, 2, 1, brow);
+    R(26, 21, 4, 1, brow); R(29, 20, 3, 1, brow); R(26, 22, 2, 1, lid); R(26, 20, 2, 1, skinDD);
+    R(20, 27, 1, 2, skinDD); R(21, 28, 1, 1, skinDD);
+  } else if (low) {
+    M2(16, 22, 2, 1, brow); M2(17, 21, 3, 1, brow); M2(19, 20, 3, 1, brow);
+    M2(20, 21, 2, 1, skinDD); M2(21, 19, 1, 1, skinD); M2(16, 23, 1, 1, brow);
+  } else if (proud) {
+    if (F) { M2(16, 20, 6, 1, brow); M2(16, 21, 1, 1, brow); }
+    else {
+      M2(16, 21, 2, 1, brow); M2(17, 20, 5, 1, brow); R(26, 21, 3, 1, brow);
+      M2(17, 27, 3, 1, 'rgba(218,92,47,.18)'); M2(19, 29, 1, 2, skinD);
+    }
+  } else if (weary) {
+    M2(16, 21, 2, 1, brow); M2(17, 22, 5, 1, brow); M2(19, 21, 3, 1, skinDD);
+    R(20, 18, 7, 1, skinD); R(18, 19, 3, 1, skinD);
+  } else if (say('brow', (seed >> 2) % 3) === 0) { M2(16, 21, 6, 1, brow); M2(18, 20, 4, 1, brow); }  // a heavy brow
   else if (say('brow', (seed >> 2) % 3) === 1) M2(16, 20, 6, 1, brow);                               // one set high
   else if (!F) { M2(16, 21, 2, 1, brow); M2(17, 20, 3, 1, brow); M2(19, 21, 3, 1, brow); }
   else M2(16, 21, 6, 1, brow);
@@ -1180,7 +1225,7 @@ function drawBust(ctx, g, col, colD, win, how) {
     R(25 - hw(35), 36, hw(35) * 2 - 2, 1, hairD);
     for (const [x, y] of [[19, 31], [20, 33], [22, 35], [25, 34], [18, 34], [23, 34]]) R(x, y, 1, 1, hairD);      // the lie of it
     for (const [x, y] of [[18, 32], [21, 34], [19, 30], [20, 30], [22, 31], [17, 30]]) R(x, y, 1, 1, hairL);
-    R(20, 32, 8, 1, hairD); R(21, 32, 6, 1, hurt ? '#efe6d2' : lip); R(21, 33, 6, 1, skinD); R(22, 33, 4, 1, hurt ? lip : lipL);      // his mouth in it
+    if (F) { R(20, 32, 8, 1, hairD); R(21, 32, 6, 1, hurt ? '#efe6d2' : lip); R(21, 33, 6, 1, skinD); R(22, 33, 4, 1, hurt ? lip : lipL); }
     R(24 - hw(27), 25, 1, 3, hair); R(23 + hw(27), 25, 1, 3, hairD);                                // and it goes up before the ears
   } else if (bearded) {
     if (cut === 1) for (let y = 25; y <= 33; y++) { const w = hw(y), n = y < 29 ? 1 : 2; R(24 - w, y, n, 1, hair); R(24 + w - n, y, n, 1, hairD); }      // a strap of it along the jaw, from the ears down
@@ -1242,8 +1287,39 @@ function drawBust(ctx, g, col, colD, win, how) {
     for (let i = 0; i < 3; i++) { R(16, 26 + i * 2, 3 - (i & 1), 1, woad); R(29 + (i & 1), 26 + i * 2, 3 - (i & 1), 1, shade(woad, 0.82)); }
     R(22, 13, 4, 1, woad);
   } else if (origin === 'Syria') {               // eyes lined with kohl, and a ring in one ear
-    const kohl = mixHex(skin, '#241812', 0.6), ky = mood === 'weary' ? 26 : 25;      // (a weary eye sits lower)
+    const kohl = mixHex(skin, '#241812', 0.6), ky = weary || low ? 26 : 25;      // a lowered gaze takes the kohl with it
     R(17, ky, 3, 1, kohl); if (!hurt) R(28, ky, 3, 1, kohl); R(16, ky - 1, 1, 1, '#241812'); R(31, ky - 1, 1, 1, '#241812'); R(34, 27, 1, 2, '#c9d1d9');
+  }
+
+  // Part the beard where his lips are. The bend of the mouth stays inside the cheek pieces.
+  if (!F) {
+    const full = bearded && !cut, framed = bearded || origin === 'Gaul';
+    const line = mixHex(lip, ink, 0.48), lower = mixHex(lipL, SK[1], 0.38), tooth = mixHex('#fff1cf', skin, 0.18);
+    if (full) { R(20, 32, 8, 1, hairD); R(21, 33, 6, 1, skinD); }
+    if (proud) {
+      // One corner just higher than the other, still visible under a moustache.
+      R(20, 31, 2, 1, line); R(26, 31, 2, 1, line); R(27, 30, 1, 1, line);
+      R(21, 32, 6, 1, line); R(22, 31, 4, 1, mixHex(tooth, lipL, 0.31)); R(22, 33, 4, 1, lower);
+    } else if (low) {
+      R(21, 31, 6, 1, line); M2(20, 32, 2, 1, line); M2(20, 33, 1, 1, line);
+      R(22, 32, 4, 1, lipL); R(22, 33, 4, 1, skinDD);
+    } else if (weary) {
+      R(21, 32, 6, 1, line); R(22, 33, 4, 1, line); R(22, 31, 4, 1, lip);
+      R(21, 33, 1, 1, lipL); R(26, 33, 1, 1, lipL);
+    } else if (angry) {
+      // Teeth just showing between pressed lips.
+      R(20, 31, 8, 2, line); R(21, 32, 6, 1, tooth); M2(20, 33, 1, 1, line);
+      R(22, 33, 4, 1, lip); R(24, 32, 1, 1, mixHex(skin, tooth, 0.48));
+    } else if (hurt) {
+      // His mouth is pulled up on the side that took the blow.
+      R(20, 32, 2, 2, line); R(21, 31, 7, 2, line); R(24, 30, 3, 1, line);
+      R(22, 32, 2, 1, tooth); R(24, 31, 3, 1, tooth); R(23, 33, 3, 1, lipL);
+    } else {
+      const x = framed || (seed >> 1) % 2 ? 21 : 20;
+      R(x, 32, 48 - x * 2, 1, line); R(22, 33, 4, 1, lipL);
+      if (!framed && wildHash(seed, 1, 6) > 0.33) { M2(21, 31, 2, 1, skinD); R(22, 33, 2, 1, lower); }
+      else M2(x - 1, 32, 1, 1, skinDD);
+    }
   }
 
   // scars on the face
@@ -1356,13 +1432,25 @@ function drawBust(ctx, g, col, colD, win, how) {
       for (let i = 0; i < 5; i++) { R(14 + i * 2, 13 - (i >> 1), 2, 2, i % 2 ? leaf : leafL); R(32 - i * 2, 13 - (i >> 1), 2, 2, i % 2 ? '#467a2c' : leaf); }
       R(23, 10, 2, 1, '#e8b545');
     }
-    if (hurt) {                                                // bandaged, and no helmet until he heals
-      for (let x = 14; x < 34; x++) { R(x, 13 + ((x - 14) >> 3), 1, 3, x % 4 === 0 ? '#cfc6b0' : x > 27 ? '#d9d0bc' : '#efe8d6'); R(x, 15 + ((x - 14) >> 3), 1, 1, '#b8ae98'); }
-      R(27, 15, 3, 2, '#a3261b'); R(28, 16, 1, 1, '#7a1a12'); R(33, 15, 2, 4, '#cfc6b0');
+    if (hurt) {
+      // A second turn of linen crosses the first. Its loose end hangs beside the bruised eye.
+      for (let x = 14; x < 34; x++) {
+        const y = 13 + ((x - 14) >> 3);
+        R(x, y, 1, 3, x < 22 ? '#f3ead4' : x < 30 ? '#ded2bb' : '#c6b99c');
+        R(x, y + 3, 1, 1, 'rgba(44,17,11,.38)');
+        R(x, y + (x < 19 ? 2 : x < 25 ? 1 : 0), 1, 1, '#bcae96');
+      }
+      R(16, 13, 5, 1, '#fff7df'); R(23, 15, 3, 1, '#efe5cd');
+      R(26, 15, 4, 1, '#96392b'); R(27, 16, 2, 1, '#78261e'); R(28, 14, 1, 1, '#b2634f');
+      R(32, 16, 3, 3, '#c8b99d'); R(32, 16, 2, 1, '#f5e9d0'); R(33, 18, 1, 4, '#ded0b7'); R(34, 19, 1, 2, '#998975');
     }
   }
   if (F) folkHead(R, F, { skin, skinD, skinDD, lid }, team);
-  if (mood === 'weary') { R(15, 18, 1, 2, '#c8e8f8'); R(32, 26, 1, 2, '#c8e8f8'); R(15, 20, 1, 1, '#8fc0e0'); }
+  if (weary) {
+    // Beads of sweat on bare skin, below the rim of a helmet.
+    if (!mHead) { R(16, 18, 1, 2, '#c8e8f8'); R(16, 20, 1, 1, '#8fc0e0'); }
+    R(31, 27, 1, 2, '#c8e8f8'); R(31, 29, 1, 1, '#7496a8');
+  }
   bustRank(R, g, alone, win, wx, wy, ww, wh);
 }
 // His standing, on the frame of his portrait: bronze corners for a Gregarius, silver for a Veteranus, gold above that, and a champion's laurel.

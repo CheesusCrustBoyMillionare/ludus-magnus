@@ -2670,6 +2670,71 @@ test('human portraits: all 97 heads differ in the small window, keep their numbe
   for (const i of [0, 1]) assert(widths[0][i] < widths[1][i] && widths[1][i] < widths[2][i], 'neck or shoulders failed to broaden: ' + widths);
 }));
 
+// A man's expression and the words beside his portrait follow the same change of fortune.
+test('portrait expressions: morale, fatigue, a vow of vengeance and injury take their turns on one face', () => wholeGame()(function () {
+  newGame();
+  const [g, friend] = G.roster, seen = new Map();
+  Object.assign(g, { morale: 35, fatigue: 69, injury: 0, wish: null, traits: [], scars: [] });
+  const expect = mood => {
+    assert(moodOf(g) === mood, 'expected ' + mood + ', got ' + moodOf(g));
+    const tip = faceTip(g);
+    assert(tip && (!seen.has(mood) || seen.get(mood) === tip), 'the words changed for ' + mood);
+    seen.set(mood, tip);
+  };
+  expect('grim'); g.morale = 34; expect('low'); g.morale = 74; expect('grim'); g.morale = 75; expect('proud');
+  g.wish = { type: 'rematch' }; expect('proud'); g.wish = null;
+  g.fatigue = 70; expect('weary'); g.morale = 30; expect('weary');
+  g.traits.push('embittered'); expect('angry'); g.traits.pop(); expect('weary');
+  assert(makeBond(g, friend, 'friend'), 'the two men became friends');
+  G.roster = G.roster.filter(m => m !== friend);
+  departed(friend, 'dead', G.houses[0].roster[0]);
+  assert(g.wish && g.wish.type === 'avenge', 'his friend left a vow');
+  expect('angry'); g.injury = 1; expect('hurt'); g.injury = 0; expect('angry');
+  g.wish = null; expect('weary'); g.fatigue = 0; expect('low');
+  assert(new Set(seen.values()).size === 6, 'two expressions have the same description');
+}));
+
+// A helmet can hide the brows, a full beard the mouth. Look at the dots left on the face after both
+// are painted, keeping the dressing on the forehead out of the comparison.
+test('portrait expressions: all six read in a small window on all 97 faces, bareheaded or in a helmet', () => pageGame({ quick, helpers: HELPERS, assert, more: ['intro', 'art'] })(function () {
+  newGame();
+  const g = makeGladiator(32, { cls: 'murmillo' }), ctx = document.createElement('canvas').getContext('2d'), win = faceWindow(18, 20);
+  const helm = makeItem('head', 4, g.cls), dots = new Array(48 * 56);
+  ctx.fillRect = function (x, y, w, h) {
+    for (let j = y; j < y + h; j++) dots.fill(this.fillStyle, j * 48 + x, j * 48 + x + w);
+  };
+  const paint = (state, bare) => {
+    dots.fill(null);
+    drawBust(ctx, { ...g, ...state }, TEAM_COL[0], null, win, { bare });
+    const face = [];
+    for (let y = 21; y < win.y + win.h; y++) face.push(...dots.slice(y * 48 + win.x, y * 48 + win.x + win.w));
+    return face;
+  };
+  const states = [{}, { morale: 75 }, { morale: 34 }, { fatigue: 70 }, { wish: { type: 'avenge' } }, { injury: 2 }];
+  Object.assign(g, { rank: 0, morale: 55, fatigue: 0, injury: 0, wish: null, traits: [], gear: emptyGear(), scars: [] });
+  let least = Infinity;
+  for (let f = 0; f < 97; f++) {
+    const o = ORIGINS[f % ORIGINS.length];
+    g.face = f; g.origin = o.name; g.look = originLook(o, (f + 0.5) / 97); g.wins = f % 30;
+    for (const head of [null, helm]) {
+      g.gear.head = head;
+      const faces = states.map(state => paint(state));
+      for (let i = 1; i < faces.length; i++) for (let j = 0; j < i; j++) {
+        const different = faces[i].filter((c, k) => c !== faces[j][k]).length;
+        // They should differ by at least as many dots as the width of a mouth.
+        assert(different >= 8, 'only ' + different + ' dots tell expressions ' + i + ' and ' + j + ' apart on face ' + f);
+        least = Math.min(least, different);
+      }
+      assert(paint({ traits: ['embittered'] }).join() === faces[4].join(), 'bitterness and a vow both give anger');
+      if (head) {
+        assert(paint({}, true).join() !== faces[0].join(), 'the helmet was missing before the injury');
+        assert(paint({ injury: 2 }, true).join() === faces[5].join() && g.gear.head === head, 'the injury leaves the helmet off without taking it away');
+      }
+    }
+  }
+  return least + ' dots apart at the least';
+}));
+
 // A face is fitted to the place it has on the page before it is painted (dotFit, drawPortrait in art.js): the
 // canvas is given a whole number of its own pixels to the dot for the screen it is on, and a place too small for the
 // whole bust shows his head at a whole number of the page's pixels to the dot, where the bust was once squeezed in
