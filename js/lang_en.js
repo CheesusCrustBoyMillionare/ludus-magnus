@@ -6694,7 +6694,7 @@ langAdd('en', {
 'intro.CINE_ARENA.text.the_town_calls_it_the_arena_it': 'The town calls it the arena. It is a fence of split logs round a pit in a field, with the skull of an ox nailed over the way in.',
 'intro.CINE_ARENA.alt.inside_it_early_the_sand_empty': 'In the early light, crows perch on the fence below empty wooden benches. One man walks backwards across the sand, drawing five lines with his rake.',
 'intro.CINE_ARENA.text.twelve_weeks_in_thirteen_there': 'Twelve weeks in thirteen there is nobody in it but the man who rakes the sand.',
-'intro.CINE_ARENA.alt.the_same_pit_on_a_games_week': 'The same pit on a games week: every bench full, and two men with swords circling each other on the sand.',
+'intro.CINE_ARENA.alt.the_same_pit_on_a_games_week': 'Red and blue hangings flank the gate. Two gladiators circle on the sand. As sword meets shield, the packed benches rise and flowers fly above the crowd.',
 'intro.CINE_ARENA.text.on_the_thirteenth_once_a_season': 'On the thirteenth, once a season, the whole town sits round it. A man who wins here brings home a purse, and the name of his school is spoken; a man who loses may not be brought home at all.',
 'intro.CINE_ARENA.alt.a_great_arena_of_white_stone': 'A great arena of white stone, four storeys of arches, hung with the purple of the Emperor, and a crowd at its gates.',
 'intro.CINE_ARENA.text.there_are_greater_arenas_in': 'There are greater arenas in greater towns, and the greatest of them is the Emperor\'s. The way to every one is across this sand.',
