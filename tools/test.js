@@ -3479,6 +3479,33 @@ test('portrait of Charun: the skull of Dis, a violet hood, eyes pale through the
   }
 }));
 
+test('portrait of Senator Aquila: the eagle, blue and gold over the broad stripe, white hair and the end of his smile in a feud', () => wholeGame()(function () {
+  newGame();
+  const H = houseOf('aquila'), d = houseDef(H.id), ctx = document.createElement('canvas').getContext('2d');
+  const paint = (grudge, win) => {
+    H.grudge = grudge;
+    const [g, col, dark] = folkSaid('house:aquila'), dots = [];
+    ctx.fillRect = function (x, y, w, h) {
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++)
+        if (!win || i >= win.x && i < win.x + win.w && j >= win.y && j < win.y + win.h) dots[j * 48 + i] = this.fillStyle;
+    };
+    drawBust(ctx, g, col, dark, win);
+    return (x, y) => dots[y * 48 + x];
+  };
+  const at = paint(0);
+  assert(at(5, 9) === '#17120f' && at(7, 9) === '#e8b545', 'the eagle has lost its eye or beak');
+  for (let i = 0; i < 3; i++) assert(at(1 + i, 10 + i) === '#fff0b0' && at(8 - i, 10 + i) === '#fff0b0', 'the eagle has lost a wing feather');
+  assert(at(18, 43) === '#7a2a5a' && at(16, 50) === d.col && at(18, 50) === d.colD && at(19, 50) === '#e8b545', 'the purple of his tunic or the blue and gold of his toga is gone');
+  assert(at(20, 8) === '#fff7df' && at(14, 17) === at(20, 8), 'his hair has lost the white over the brow or the ear');
+  for (const [w, h] of [[48, 56], [34, 40], [24, 28], [18, 21]]) {
+    const win = faceWindow(w, h), proud = paint(39, win), angry = paint(40, win), again = paint(0, win);
+    for (const x of [18, 19, 28, 29]) assert(proud(x, 24) && angry(x, 24) === proud(x, 24), 'his eyes moved when his brows came down');
+    for (const [x, y] of [[18, 19], [21, 22], [26, 22], [20, 31], [27, 33]]) {
+      assert(proud(x, y) !== angry(x, y) && proud(x, y) === again(x, y), 'the brow or mouth failed to change with the feud at ' + w + ' by ' + h);
+    }
+  }
+}));
+
 test('the interface: those who are no fighters are seen by their faces: the card of a rival house has its lanista in the colours of his house, who scowls once the feud is open, and a patron\'s card whoever speaks for that power, pleased once they trust you; a post of the household has its holder or its bare wall, and whoever asks for a post the face he keeps when he is taken on and raised; a page paints each where it says he is, and nobody where it names nobody; and an event in which a lanista or one of the three powers speaks has him first among its people, with how he stands towards you', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
   slot = 1; newGame(); G.tut.on = false; G.denarii = 50000; G.fac.barracks = 3; genMarket();
