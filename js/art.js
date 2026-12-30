@@ -1157,8 +1157,13 @@ function drawBust(ctx, g, col, colD, win, how) {
     return;
   }
   if (!alone && !F && (!win || wx <= 1)) bustPennant(R, team, teamD, teamL, g.cls === 'dimachaerus');
-  if (F && F.wall !== 'rudis') { if (!win || wx <= 1) { if (!alone) folkWall(R, F, 4, true, team); folkWall(R, F, 3, false, team); } }      // (whoever is no fighter has the tool of his trade there, or the banner of his house; the doctore the wooden sword he teaches with)
-  else if (!win || wx <= 1) {
+  if (F && F.wall !== 'rudis') {
+    // The steward leaves the accounts on their nail when he steps out of the frame to speak.
+    if ((!win || wx <= 1) && !(alone && F.wall === 'note')) {
+      if (!alone) folkWall(R, F, 4, true, team);
+      folkWall(R, F, 3, false, team);
+    }
+  } else if (!win || wx <= 1) {
     if (!alone) weapon(4, false, true);
     weapon(3, false);
     if (g.cls === 'dimachaerus' && !(how && how.left)) { if (!alone) weapon(42, true, true); weapon(41, true); }
@@ -2133,9 +2138,9 @@ const FOLK = {
 };
 // Those who speak in the main story and are nobody else's (saga.js, SAGA_PEOPLE), by the same hand.
 const FOLK_SAGA = {
-  // Phileros, steward to Senator Aquila: a Greek freedman in his master's blue, with the accounts on the wall behind him
+  // Phileros, steward to Senator Aquila: a Greek freedman in his master's blue, with the sealed note and accounts on the wall behind him
   phileros: { skin: '#d6a47a', hair: '#2a1c14', str: 6, age: 1, jaw: 2, nose: 3, brow: 1, mouth: 1, eyes: 3, style: 0, line: 1, curly: true, beard: 3,
-    dress: 'cloak', cloth: 'house', under: '#e2dccb', pin: '#e8b545', wall: 'tablets' },
+    dress: 'cloak', cloth: 'house', under: '#e2dccb', pin: '#e8b545', wall: 'note' },
   // Glycon, who was physician to House Aquila: an old Greek gone grey in the marsh, in a cloak the colour of reeds, with the snake of his god
   glycon: { skin: '#d9ae86', hair: '#c9c4b8', str: 3, age: 2, jaw: 0, nose: 2, brow: 2, mouth: 2, eyes: 1, style: 1, line: 3, beard: 4,
     dress: 'drape', cloth: '#7d8a6a', under: '#d8d0b8', wall: 'snake' },
@@ -2345,10 +2350,27 @@ function folkWall(R, F, x, dark, team) {
     B(3, 12, 2, 12, br); B(4, 24, 2, 5, br); B(5, 29, 2, 4, br); B(4, 33, 2, 3, br); B(2, 35, 2, 2, br);
     D(-2, 15, 1, 2, '#b8845a'); D(-1, 14, 1, 1, '#b8845a'); D(2, 16, 1, 2, '#5e3a22'); D(0, 13, 1, 1, '#17120f');
     D(3, 12, 1, 12, brL); D(4, 24, 1, 5, brL); D(6, 29, 1, 4, brD); D(5, 33, 1, 3, brD); D(2, 36, 2, 1, brD);
-  } else if (what === 'tablets') {               // his tablets on their nail, the wax of them written on, and a pen beside them
+  } else if (what === 'tablets' || what === 'note') {     // his tablets on their nail, the wax of them written on, and a pen beside them
     B(2, 5, 1, 1, ironD); B(1, 6, 1, 2, '#6b4526'); B(0, 8, 1, 2, '#6b4526'); B(3, 6, 1, 2, '#6b4526'); B(4, 8, 1, 2, '#6b4526'); B(-2, 10, 8, 11, wood); B(6, 12, 1, 9, '#e6dcc4');
     D(-1, 11, 6, 9, '#3a2a1c'); D(-2, 15, 8, 1, woodD); D(-2, 10, 8, 1, woodL); D(-2, 10, 1, 11, woodL); D(5, 11, 1, 10, woodD);
     D(0, 12, 4, 1, '#c8b07a'); D(0, 13, 3, 1, '#a8905e'); D(0, 17, 4, 1, '#c8b07a'); D(0, 18, 2, 1, '#a8905e'); D(6, 20, 1, 1, ironD);
+    if (what === 'note') {
+      // The steward keeps the note of debt below his accounts. The seal of the Magistrate hangs from it.
+      const paper = '#e5c785', light = '#fff1bd', edge = '#b0884d', ink = '#815329';
+      D(2, 5, 1, 1, goldL); D(-1, 15, 1, 1, gold); D(4, 15, 1, 1, goldD);
+      D(6, 12, 1, 2, gold); D(6, 18, 1, 2, woodL);
+      for (const x of [0, 4]) B(x, 21, 1, 2, woodL);
+      B(-1, 26, 8, 9, paper); D(-1, 26, 1, 9, light); D(6, 26, 1, 9, edge);
+      for (const y of [23, 35]) {
+        B(-2, y, 10, 3, paper); D(-2, y, 9, 1, light); D(7, y, 1, 3, ink);
+        D(-2, y + 2, 9, 1, edge); D(-1, y + 1, 1, 1, ink); D(6, y + 1, 1, 1, edge);
+      }
+      D(0, 27, 5, 1, ink); D(0, 29, 3, 1, ink); D(4, 29, 1, 1, ink); D(0, 31, 4, 1, ink);
+      D(4, 32, 1, 1, ink); D(2, 33, 4, 1, ink);
+      D(0, 34, 1, 4, red); D(4, 34, 1, 4, red);
+      B(0, 38, 5, 3, red); B(1, 41, 3, 1, '#731d17'); D(1, 37, 3, 1, '#d94028');
+      D(0, 38, 1, 2, '#ed6035'); D(1, 38, 1, 1, '#ff9961'); D(2, 39, 2, 1, '#731d17'); D(4, 39, 1, 2, '#731d17');
+    }
   } else if (what === 'hammer') {                // the hammer of his forge
     B(-2, 5, 8, 7, iron); B(1, 12, 2, 34, wood);
     D(-2, 5, 8, 1, ironL); D(-2, 5, 1, 6, ironL); D(4, 6, 2, 6, ironD); D(-2, 11, 8, 1, ironD); D(1, 7, 2, 3, '#7c858f'); D(2, 12, 1, 34, woodD); D(1, 12, 2, 1, woodD);
@@ -2473,6 +2495,34 @@ function charunRobe(R, C, team, deep) {
   disSkull(R, 20, 46);
 }
 
+// The steward's cloak gathers on a small gold eagle, in the blue of the Senator's house.
+function philerosCloak(R, C, U, pin) {
+  const light = '#fff0b0', bronze = '#a76d2a';
+  R(20, 41, 8, 1, U.m); R(22, 40, 4, 1, U.l); R(21, 42, 6, 1, U.d);
+  R(24, 41, 3, 1, U.d); R(24, 42, 1, 1, U.x);
+  R(30, 39, 3, 1, C.l); R(29, 40, 3, 1, C.l); R(27, 41, 3, 1, C.m);
+  R(33, 40, 2, 1, C.d); R(35, 41, 2, 2, C.d); R(37, 43, 1, 4, C.d); R(38, 47, 1, 5, C.d); R(39, 52, 1, 4, C.d);
+  // The upper fold comes back up to the far shoulder. The narrow border falls across his chest.
+  for (let i = 0; i < 20; i++) {
+    const x = 17 + i, y = 42 + Math.min(i >> 1, Math.floor((19 - i) * 0.4)), hem = 45 + (i >> 1);
+    R(x, y, 1, 1, i < 11 ? C.l : C.m); R(x, y + 1, 1, 1, i < 11 ? C.d : C.x);
+    R(x, hem - 1, 1, 1, C.d); R(x, hem, 1, 1, i < 10 ? i % 6 === 2 ? light : pin : i % 4 === 0 ? pin : bronze); R(x, hem + 1, 1, 1, C.x);
+  }
+  R(37, 54, 2, 1, C.d); R(37, 55, 2, 1, bronze);
+  for (let i = 0; i < 10; i++) {
+    const x = 11 - (i >> 2);
+    R(x, 46 + i, 1, 1, C.d); R(x + 1, 46 + i, 1, 1, C.l);
+    R(14 + (i >> 2), 46 + i, 1, 1, C.x); R(15 + (i >> 2), 46 + i, 1, 1, C.m);
+    R(17 + i, 46 + i, 1, 1, C.d);
+  }
+  R(15, 39, 3, 1, C.l); R(10, 42, 2, 1, C.l); R(8, 43, 2, 1, C.l);
+  R(11, 41, 9, 4, C.x); R(12, 40, 7, 6, C.x); R(13, 45, 5, 2, C.x);
+  R(12, 42, 7, 1, pin); R(13, 43, 5, 1, bronze); R(14, 44, 3, 1, pin);
+  R(12, 41, 1, 1, light); R(18, 41, 1, 1, light); R(15, 41, 1, 4, light);
+  R(14, 40, 2, 2, U.l); R(15, 41, 1, 1, '#21160f'); R(16, 41, 1, 1, pin);
+  R(14, 45, 1, 1, bronze); R(16, 45, 1, 1, bronze);
+}
+
 // What he wears, over the shoulders as they are painted. (shw: how far his shoulders go either side of his middle
 // on a row; team: the colour of his house.)
 function folkDress(R, F, shw, team, teamD) {
@@ -2555,6 +2605,7 @@ function folkDress(R, F, shw, team, teamD) {
     if (robe) charunRobe(R, C, team, teamD);
     else if (F.sign === 'raven') corvinusCloak(R, C, U, teamD, F.pin);
     else if (F.fur) feroxFur(R, C, U, teamD, F.pin || gold);
+    else if (F.wall === 'note') philerosCloak(R, C, U, F.pin);
     else {
       R(21, 41, 6, 1, U.m); R(24, 41, 3, 1, U.d); R(22, 40, 4, 1, U.l);                              // his tunic, at his throat
       for (let i = 0; i < 13; i++) { R(17 + i * 2, 44 + (i >> 1), 2, 1, i > 6 ? C.x : C.d); if (i < 9) R(16 + i, 46 + i, 1, 1, C.d); if (i < 10) R(12 - (i >> 2), 45 + i, 1, 1, C.d); if (i < 10) R(15 + (i >> 3), 46 + i, 1, 1, C.l); }      // the folds of it, falling from the pin
@@ -2932,6 +2983,39 @@ function guildFace(R, F, c) {
   }
 }
 
+// Phileros keeps the beard on his chin to a point. One brow is raised as he takes the measure of the school.
+function philerosFace(R, F, c) {
+  const { skin, skinD, skinDD, lid } = c, curl = F.hair, dark = '#180f0d', brown = '#67432d';
+  const light = shade(skin, 1.1), crease = mixHex(skinDD, lid, 0.4);
+  // Short curls brushed back from his brow, with a little grey above his ears.
+  for (const [x, y] of [[14, 12], [16, 10], [19, 8], [19, 12], [22, 9], [25, 8], [24, 12], [28, 10], [31, 12]]) {
+    const gloss = x > 24 ? '#53321e' : '#866043';
+    R(x, y, 3, 1, gloss); R(x, y + 1, 1, 2, brown); R(x + 1, y + 1, 2, 2, dark); R(x + 3, y + 1, 1, 1, curl);
+    R(x + 1, y + 3, 2, 1, curl);
+  }
+  R(17, 10, 1, 1, brown); R(22, 8, 1, 1, curl); R(27, 10, 1, 1, brown);
+  R(18, 17, 10, 1, skin); R(18, 16, 6, 1, light); R(21, 18, 4, 1, skinD); R(28, 18, 2, 1, skinD);
+  for (let side = 0; side < 2; side++) {
+    const put = (x, y, w, h, col) => R(side ? 48 - x - w : x, y, w, h, col);
+    const fold = side ? skinDD : skinD, hair = side ? dark : curl;
+    put(14, 15, 2, 6, hair); put(15, 20, 1, 3, hair); put(14, 17, 1, 2, side ? '#866a56' : '#bea68c');
+    put(15, 16, 1, 1, brown); put(15, 19, 1, 1, side ? brown : '#9b8268');
+    put(16, 20, 6, 2, side ? skinD : skin);
+    put(16, 23, 1, 1, lid); put(17, 25, 4, 1, fold); put(16, 26, 2, 1, fold);
+    put(16, 27, 3, 1, side ? skinD : light); put(17, 29, 1, 2, fold);
+    put(20, 29, 1, 1, fold); put(19, 30, 1, 1, crease);
+    put(19, 31, 2, 1, hair); put(20, 30, 3, 1, hair); put(18, 32, 1, 2, fold);
+    put(19, 33, 1, 1, hair); put(20, 34, 2, 1, hair); put(21, 35, 3, 2, hair);
+  }
+  R(16, 20, 2, 1, curl); R(17, 19, 4, 1, dark); R(21, 20, 1, 1, curl);
+  R(26, 21, 3, 1, dark); R(28, 20, 4, 1, dark); R(30, 21, 2, 1, skinDD);
+  R(22, 24, 1, 4, light); R(23, 27, 1, 2, light); R(24, 28, 1, 1, skinD);
+  R(21, 29, 2, 1, crease); R(25, 29, 2, 1, crease);
+  R(20, 30, 2, 1, brown); R(22, 31, 4, 1, skinD); R(20, 32, 7, 1, '#683329');
+  R(27, 31, 1, 1, crease); R(22, 33, 3, 1, '#c87859');
+  R(20, 34, 1, 1, brown); R(21, 35, 1, 1, brown); R(22, 36, 1, 1, brown); R(23, 34, 2, 1, curl); R(22, 37, 4, 1, dark); R(23, 38, 2, 1, dark);
+}
+
 // The priestess of Nemesis wears her hair parted under the wool. Her smile is a quiet one.
 function priestessFace(R, F, c) {
   const { skin, skinD, skinDD, lid } = c, proud = F.mood === 'proud';
@@ -3007,6 +3091,7 @@ function folkHead(R, F, c, team) {
   if (F.sign === 'wasp') vespaFace(R, F, c);
   if (F.ash) charunFace(R, F, c);
   if (F.sign === 'eagle') aquilaFace(R, F, c);
+  if (F.wall === 'note') philerosFace(R, F, c);
   if (F.soot) { R(17, 28, 2, 1, 'rgba(20,16,12,.38)'); R(28, 19, 3, 1, 'rgba(20,16,12,.3)'); R(20, 17, 2, 1, 'rgba(20,16,12,.3)'); R(29, 30, 1, 2, 'rgba(20,16,12,.3)'); }
   // ---- what is on his head ----
   const what = F.head, K = what ? clothOf(folkCol(F.headCol, team)) : null;
