@@ -3615,6 +3615,36 @@ test('portrait of the Temple of Nemesis: the wheel and veil, the wings on the st
   }
 }));
 
+test('portrait of Phileros: the note stays on his wall when he speaks, the eagle stays on his cloak', () => wholeGame()(function () {
+  newGame();
+  const ctx = document.createElement('canvas').getContext('2d'), house = houseDef('aquila');
+  const said = folkSaid('saga:phileros');
+  const paint = ([g, col, deep], win, alone) => {
+    const dots = [];
+    ctx.fillRect = function (x, y, w, h) {
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++)
+        if (!win || i >= win.x && i < win.x + win.w && j >= win.y && j < win.y + win.h) dots[j * 48 + i] = this.fillStyle;
+    };
+    drawBust(ctx, g, col, deep, win, { alone });
+    return (x, y) => dots[y * 48 + x];
+  };
+  const at = paint(said);
+  assert(at(3, 12) === '#c8b07a' && at(3, 27) === '#815329' && at(4, 38) === '#ff9961', 'the accounts, the writing or the wax seal is gone');
+  assert(at(15, 41) === '#21160f' && at(12, 42) === FOLK_SAGA.phileros.pin && at(26, 52) === house.col, 'the gold eagle or the blue of House Aquila is gone');
+  for (const [w, h] of [[48, 56], [34, 40], [24, 28], [18, 21]]) {
+    const face = paint(said, faceWindow(w, h));
+    for (const [x, y] of [[18, 19], [27, 21], [18, 24], [29, 24], [20, 30], [25, 30], [23, 32]])
+      assert(face(x, y) && face(x, y) === at(x, y), 'his raised brow, eyes or beard changed in the smaller frame');
+  }
+  for (const id of ['sagaScroll', 'sagaBribe', 'sagaHeirNote', 'sagaRider']) {
+    eventPeople({}, id);
+    const speaker = evFaces[0].speaks, cut = paint(speaker, null, true);
+    assert(speaker[0].name === SAGA_PEOPLE.phileros.name && speaker[1] === house.col, 'the wrong steward in ' + id);
+    for (const [x, y] of [[3, 12], [3, 27], [4, 38]]) assert(!cut(x, y), 'the accounts came off the wall in ' + id);
+    for (const [x, y] of [[18, 19], [23, 38], [15, 41], [12, 42], [26, 52]]) assert(cut(x, y) === at(x, y), 'the speaker differs from the journal in ' + id);
+  }
+}));
+
 test('the interface: those who are no fighters are seen by their faces: the card of a rival house has its lanista in the colours of his house, who scowls once the feud is open, and a patron\'s card whoever speaks for that power, pleased once they trust you; a post of the household has its holder or its bare wall, and whoever asks for a post the face he keeps when he is taken on and raised; a page paints each where it says he is, and nobody where it names nobody; and an event in which a lanista or one of the three powers speaks has him first among its people, with how he stands towards you', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
   slot = 1; newGame(); G.tut.on = false; G.denarii = 50000; G.fac.barracks = 3; genMarket();

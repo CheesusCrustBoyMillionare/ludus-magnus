@@ -2707,7 +2707,7 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 .jside h3::after { content: ''; height: 1px; background: #896239; flex: 1; }
 .jcast { display: grid; gap: 7px; max-height: clamp(310px, calc(var(--vh, 100vh) - 300px), 545px); }
 .jwho { align-items: center; background: linear-gradient(110deg, #432a1c, #23140e); }
-.jwho canvas { flex: none; width: 60px; height: 70px; image-rendering: pixelated; box-shadow: 0 0 0 1px #ba8449, 0 0 0 3px #201009; }
+.jwho canvas { flex: none; width: 72px; height: 84px; image-rendering: pixelated; box-shadow: 0 0 0 1px #ba8449, 0 0 0 3px #201009; }
 #modalBox .jwho small { display: block; margin-top: 4px; line-height: 1.35; color: #eed8b6; }
 .jwho b { display: block; font-size: 14px; }
 
