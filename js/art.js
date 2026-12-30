@@ -2152,7 +2152,7 @@ const FOLK_SAGA = {
 const FOLK_POST = {
   doctore: { dress: 'tunic', cloth: '#8a3a2a', edge: '#d79c47', wall: 'rudis',      // an old fighter, in the strap of one still
     own: (f, n) => { f.age = n(3) ? 1 : 2; f.style = n(2); f.beard = n(2) ? 4 : 0; f.str = 12 + n(5); f.scars = [{ k: n(3) ? 'cut' : 'deep', p: n(6) }]; f.nick = !n(3); } },
-  medicus: { dress: 'drape', cloth: '#b6c4bc', under: '#e9e2cf', wall: 'snake', from: [$t('art.FOLK_POST.medicus.greece'), $t('art.FOLK_POST.medicus.syria'), $t('art.FOLK_POST.medicus.thrace')],      // out of the east, in a Greek's cloak, with the staff and the snake of his god
+  medicus: { dress: 'drape', cloth: '#899e8a', under: '#f2ecd8', edge: '#46786b', wall: 'snake', from: [$t('art.FOLK_POST.medicus.greece'), $t('art.FOLK_POST.medicus.syria'), $t('art.FOLK_POST.medicus.thrace')],      // out of the east, in a Greek's cloak, with the staff and the snake of his god
     own: (f, n) => { f.age = n(3) ? 1 : 2; f.beard = 1 + n(2); f.style = 0; f.curly = true; f.fillet = true; f.str = 5 + n(5); } },
   cook: { dress: 'apron', cloth: '#d9cfb4', under: '#a0623a', head: 'cloth', headCol: '#e4dcc6', wall: 'ladle', flush: true,      // red from his fires
     own: (f, n) => { f.jaw = n(2); f.str = 13 + n(5); f.beard = n(3) ? 0 : 4; if (f.style === 2) f.style = 0; } },
@@ -2374,12 +2374,25 @@ function folkWall(R, F, x, dark, team) {
     B(-1, 36, 1, 1, green); B(0, 36, 1, 1, leaf);
     D(1, 37, 2, 1, green); D(1, 37, 1, 1, leaf); D(3, 38, 1, 1, shade);
   } else if (what === 'snake') {                 // the staff of the god of healing, with his snake about it
-    const sn = '#6a8a3a', snL = '#9aba5a', snD = '#3f5a26';
-    B(0, 4, 4, 2, wood); B(1, 6, 2, 40, wood);
-    for (let i = 0; i < 7; i++) B(i % 2 ? 3 : -1, 10 + i * 3, 2, 2, i % 2 ? snD : sn);
-    B(3, 7, 3, 2, sn); B(6, 8, 1, 1, red);
-    D(2, 6, 1, 40, woodD); D(0, 4, 2, 1, woodL); for (let i = 0; i < 6; i++) D(1, 12 + i * 3, 2, 1, i % 2 ? sn : snD);
-    for (let i = 0; i < 7; i += 2) D(-1, 10 + i * 3, 1, 1, snL); D(3, 7, 2, 1, snL); D(4, 7, 1, 1, '#17120f');
+    const bark = '#995331', cut = '#e19c58', scale = '#36907b', light = '#92d99b', shade = '#16463f', belly = '#ffda79';
+    B(1, 7, 3, 39, bark); D(1, 7, 1, 37, cut); D(3, 7, 1, 39, '#522b20');
+    for (const y of [8, 42]) { D(1, y, 3, 2, goldD); D(1, y, 2, 1, goldL); }
+    // Its head is up above the staff, its throat in the light.
+    B(2, 4, 5, 3, scale); B(7, 5, 1, 2, scale); B(0, 5, 2, 2, light);
+    B(-2, 7, 3, 6, scale); D(-2, 8, 1, 4, light); D(0, 8, 1, 4, shade);
+    D(2, 4, 4, 1, light); D(5, 5, 1, 1, '#17120f'); D(6, 5, 1, 1, goldL);
+    D(4, 6, 4, 1, belly); B(8, 7, 1, 2, '#e44e31');
+    // Twice round the staff. On the far side only the dark of the back shows.
+    for (const y of [12, 24]) {
+      B(-1, y + 1, 2, 2, scale);
+      B(4, y + 2, 2, 8, shade); B(6, y + 3, 1, 6, scale);
+      for (let i = 0; i < 3; i++) {
+        D(2 * i, y + i, 2, 1, light); D(2 * i, y + i + 1, 2, 1, scale); D(2 * i, y + i + 2, 2, 1, belly);
+      }
+      B(-2, y + 9, 3, 4, scale); D(-2, y + 9, 3, 1, shade); D(-2, y + 11, 1, 2, light);
+    }
+    D(0, 36, 2, 1, light); D(1, 37, 3, 2, shade); D(2, 37, 2, 1, scale);
+    B(4, 37, 2, 1, scale); B(6, 36, 1, 1, light);
   } else if (what === 'ladle') {                 // his ladle, the bowl of it up
     const br = '#b98a34', brL = '#e8b860', brD = '#7a5a1e';
     B(0, 5, 4, 8, br); B(-1, 6, 1, 6, br); B(4, 6, 1, 6, br); B(1, 13, 2, 33, br);
@@ -2612,6 +2625,11 @@ function folkDress(R, F, shw, team, teamD) {
         R(x + 3, y, 1, 1, F.edge); R(x + 4, y, 1, 1, '#511a3a'); R(x + 5, y, 1, 1, K.l);
         R(x + 7, y, 1, 1, '#ad7291');
       }
+      if (F.wall === 'snake' && y > 40) {
+        // A white cord sewn down the green border of the medicus's cloak.
+        R(x + 1, y, 4, 1, '#224a43'); R(x + 2, y, 2, 1, edge);
+        R(x + 2 + (y % 4 < 2 ? 1 : 0), y, 1, 1, U.m); R(x + 5, y, 1, 1, K.l);
+      }
       // A band of paired leaves woven into the hem.
       if (F.wall === 'serpent' && y >= 40) {
         R(x + 1, y, 4, 1, K.x);
@@ -2697,6 +2715,13 @@ function folkDress(R, F, shw, team, teamD) {
     body(U, 39, tunicNeck); R(22, 44, 4, 1, U.d);
     if (F.stripe) { const p = '#7a2a5a'; for (let y = 41; y < 56; y++) { R(17 - (y > 47 ? 1 : 0), y, F.stripe, 1, p); R(17 - (y > 47 ? 1 : 0), y, 1, 1, mixHex(p, '#ffffff', 0.22)); } }      // the purple down his tunic: broad, of a senator
     for (let i = 0; i < 10; i++) R(12 + (i >> 2), 45 + i, 1, 1, U.d);
+    if (F.wall === 'snake') {
+      R(13, 41, 4, 1, U.l); R(11, 42, 3, 1, U.l); R(9, 43, 2, 1, U.l);
+      for (let i = 0; i < 7; i++) {
+        R(14 + (i >> 1), 42 + i, 1, 1, U.d); R(13 + (i >> 1), 42 + i, 1, 1, U.l);
+        R(10 - (i >> 2), 44 + i, 1, 1, U.d); R(9 - (i >> 2), 44 + i, 1, 1, U.l);
+      }
+    }
     const brass = '#c18d48';
     if (F.wall === 'serpent') {
       // The strap of his bag of instruments crosses the linen and disappears under the green cloak.
@@ -2711,6 +2736,17 @@ function folkDress(R, F, shw, team, teamD) {
       R(8, 44, 1, 4, U.l); R(9, 47, 1, 3, U.d); R(7, 49, 1, 5, U.l);
     }
     drape(C, F.edge ? col(F.edge) : null, 31, 1.35);
+    if (F.wall === 'snake') {
+      // A sprig of the same flowering herb he holds in the villa, tucked through a brass ring.
+      R(35, 42, 1, 5, C.d); R(36, 46, 1, 6, C.x); R(35, 49, 1, 7, C.l);
+      R(28, 42, 6, 4, C.x); R(29, 41, 4, 6, C.x);
+      R(28, 42, 6, 3, brass); R(29, 41, 4, 5, gold); R(29, 41, 3, 1, goldL); R(28, 42, 1, 2, goldL);
+      R(29, 42, 4, 3, '#203c2d'); R(30, 41, 1, 5, '#789540'); R(31, 43, 2, 1, '#b8d677');
+      R(27, 40, 2, 2, '#507030'); R(28, 41, 2, 2, '#789540'); R(27, 40, 2, 1, '#b8d677');
+      R(31, 40, 3, 2, '#507030'); R(32, 40, 2, 1, '#b8d677'); R(31, 41, 2, 1, '#789540');
+      R(29, 38, 3, 3, '#66375d'); R(28, 39, 5, 1, '#aa7aba'); R(29, 38, 3, 1, '#e2a5dd');
+      R(29, 39, 1, 1, '#f6ceef'); R(30, 39, 1, 1, goldL);
+    }
     if (F.wall === 'serpent') {
       // A green stone in a brass clasp gathers the cloth at his shoulder.
       R(30, 38, 3, 1, C.l); R(34, 40, 2, 1, C.d); R(36, 41, 1, 3, C.d);
