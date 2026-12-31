@@ -7868,7 +7868,7 @@ PLACE_SCENES.land_dolmen = { wild: true, draw(E) {
     landGiant(R, 322, 167, -1, { sip });
   })]);
   // or, if he went to the sand, a fox
-  if (f.oath && night > 0.2) people.push([168, () => landFaint(E, landAfter(night, 0.2), () => { if (!nearTo(346, 174, 80)) E.animal('fox', 346, 168, 1, { seed: 1, low: Math.sin(T * 3) > 0.2 ? 3 : 0, open: true }); }), { open: true }]);      // (it is gone before anybody is near enough to be in its way)
+  if (f.oath && night > 0.2) people.push([168, () => landFaint(E, landAfter(night, 0.2), () => { if (!nearTo(346, 174, 80)) E.animal('fox', 346, 168, 1, { seed: 1, eyes: night > 0.55 ? '#ffe77a' : null, low: Math.sin(T * 3) > 0.2 ? 3 : 0, open: true }); }), { open: true }]);      // (it is gone before anybody is near enough to be in its way)
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { for (let q = 0; q < 3; q++) { const bx = 528 + q * 22, by = 176 + (q % 2) * 8, hk = (Math.sin(T * 2 + q) > 0.5) ? 1 : 0; E.at(by, () => { R(bx - 9, by - 10, 16, 7, '#6a6a66'); R(bx - 9, by - 10, 16, 1, '#8a8a84'); R(bx - 8, by - 3, 2, 4, '#4a4a48'); R(bx + 4, by - 3, 2, 4, '#4a4a48'); R(bx - 15, by - 13 - hk, 7, 6, '#6a6a66'); R(bx - 15, by - 15 - hk, 2, 2, '#4a4a48'); R(bx - 11, by - 15 - hk, 2, 2, '#4a4a48'); R(bx - 14, by - 11 - hk, 1, 1, '#e8c040'); R(bx + 7, by - 12, 4, 2, '#6a6a66'); }); } }]);      // what has denned in the second chamber: grey, and watching (each stands on its own ground)
     else people.push([178, () => { E.P(548, 178, -1, Object.assign({ item: 'staff' }, townsman(6))); }]);

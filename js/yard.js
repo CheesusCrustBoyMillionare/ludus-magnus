@@ -688,10 +688,17 @@ const ANIMALS = (() => {
       }
     },
   });
-  const fox = Object.assign({}, small, { col: '#c8642a', legs: [[19, 18, 19, 18, 18], [18, 17, 18, 17, 17]], lies: 0,
-    up: { at: [-1, -4], join: [2, 3.5, 4], eye: [4, 2], rows: ['.5.5....', '.4545...', '3444y54.', '.34cdddn', '..3cckk.', '...cc...'] },
-    coats: c => [c, '#f4f0e8', '#5a3018'],
-    tail: (x0, ry, wag) => { bsLimb(x0 + 1, ry + 1.5, 3, x0 - 5, ry + 3 + wag, 4.4, 4, 3); bsLimb(x0 - 5, ry + 3 + wag, 4.4, x0 - 8, ry + 4 + wag, 2.4, 12, 11); },
+  // The black backs of the ears show above the heather. One turns to listen.
+  const fox = Object.assign({}, small, { col: '#d15e22', legs: [[4, 3, 19, 18, 17], [3, 2, 18, 17, 17]], lies: 0,
+    up: { at: [-1, -4], join: [1.5, 3, 4], eye: [4, 2], rows: ['.34555...', '345565...', '345ey45..', '3de34455n', '.cdddcbk.', '..bcc....'] },
+    ears: (x, y, flick) => {
+      bsMap(['..A', '.4B', '54C', '44.'], x + 3, y - 3);
+      bsMap(flick ? ['A...', 'BC..', '.B54', '..D3'] : ['.A..', '.BB.', '.C64', '.CD3'], x - 2, y - 3);
+    },
+    coats: c => [c, '#fff0d2', '#41201e'],
+    marks: ['...566555455.', '..5554434454d', '.5444333444de', '...32bbb33ced', '..........cb.'],
+    // The long brush swings from the root. Its white end breaks into the red.
+    tail: (x0, ry, wag) => bsMap(['.........5555.', '......55565443', '....e55544433.', '..eed4454333..', '.eddd443333...', 'dccc43333.....', '..bbb22.......'], x0 - 12, ry - 1 + wag, -wag / 13),
   });
   const sheep = { col: '#ece6d6', bw: 17, bh: 9, lh: 5, wool: true, eye: '#d8ccb0',
     top: [[0, 3], [1, 1.4], [3, 0.4], [6, 0], [13, 0], [16, 1]], bot: [[0, 7], [2, 8.6], [5, 9], [12, 9], [15, 8.4], [16, 7]],
@@ -856,7 +863,7 @@ function animalCat(K, o) {
 // trough); low, how far its head is let down; lie, for a dog on its belly or a cat curled up, and up for the head of
 // a dog that lies; wag; for a mule or a horse load ('pack', 'panniers', 'cloth' with o.cloth its colour, 'harness')
 // and rider (who: as a person is said). A horse can have a rein (its colour) or a lead (where the hand is); for one of the four that fight up (a bear, risen on its hind legs) and big
-// (the great one of its kind, with the marks of it); eyes, the colour a cat's eyes give back at night; on, what the
+// (the great one of its kind, with the marks of it); eyes, the colour a cat or fox gives back at night; on, what the
 // scene puts on it besides (P and A, as for a person, and the row of its back). light, lightOnly, cut and cast are
 // as a person's.
 function yardAnimal(ctx, kind, X, Y, d, o) {
@@ -895,6 +902,10 @@ function yardAnimal(ctx, kind, X, Y, d, o) {
     }
   }
   if (o.eyes && K && K.sit && !o.lie) A(1, -7, 1, 1, o.eyes);
+  if (o.eyes && kind === 'fox') {
+    const x = pose.ax + K.up.eye[0], y = pose.ay + K.up.eye[1];
+    if (bsAt(x, y) === BT.eye) { A(x - 1, y, 1, 1, '#32151a'); A(x, y, 1, 1, o.eyes); }
+  }
   if (o.on) o.on(P, A, top);
   if (kind === 'horse' && (o.load || o.rider || o.lead || o.rein)) horseBridle(P, A, pose, o);
   if (!only) personLay(o.cut ? (x, y, w, h) => { ctx.fillStyle = '#000'; ctx.fillRect(x, y, w, h); } : (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); });

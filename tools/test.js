@@ -5869,6 +5869,7 @@ test('the animals of the scenes: whatever goes on four legs and is seen whole in
         if (K && !K.sit) L.push({ graze: true }, { graze: true, over: 5 }, { wag: true });
         if (K && K.lies) L.push({ lie: true }, { lie: true, up: true }, { lie: true, up: true, wag: true, T: 3.1 });
         if (K && K.loads) { for (const load of Object.keys(K.loads)) L.push({ load }); L.push({ load: 'cloth', cloth: '#7a3a8e' }, { rider }, { rider, load: 'cloth', moving: true, walk: 2.5 }, { load: 'pack', graze: true }, { on: (P, A, back) => { P(-2, back - 4, 5, 4, '#123456'); A(-1, back + 1, 3, 2, '#654321'); } }); }
+        if (kind === 'fox') for (const T of [0.62, 1.55, 2.38, 6.25]) L.push({ seed: 1, T, low: Math.sin(T * 3) > 0.2 ? 3 : 0, eyes: '#ffe77a' });
         if (kind === 'dog') L.push({ lie: true, T: 0.8 }, { lie: true, up: true, wag: true, seed: 6, T: 8.45 }, { wag: true, low: 2 }, { c: '#c9a86a', moving: true, walk: 0.1, wag: true, seed: 5 });
         if (kind === 'hound') L.push({ low: 9, c: '#f0ece0', seed: 1 }, { c: '#2a2620', lie: true }, { lie: true, wag: true, T: 0.1 });
         if (kind === 'horse') {
@@ -5952,6 +5953,17 @@ test('the animals of the scenes: whatever goes on four legs and is seen whole in
           // (two moments of its stride, at the second of which its back is a dot higher: where its back is, over the middle of it, and where its pack)
           const w1 = { moving: true, walk: 0.1 + Math.PI / 4 }, w2 = { moving: true, walk: 0.1 + Math.PI / 2 }, backAt = L => top(L.filter(r => r[5] && r[3] === 1 && r[0] <= 0 && r[0] + r[2] > 0)), packAt = L => L.find(r => r[4] === '#c9b48a' && r[2] === 17)[1];
           assert(backAt(set(kind, w1)) - backAt(set(kind, w2)) === 1 && packAt(set(kind, Object.assign({ load: 'pack' }, w1))) - packAt(set(kind, Object.assign({ load: 'pack' }, w2))) === 1, 'the back of a ' + kind + ' does not rise and fall as it walks, or its pack does not go with it'); } }
+      // The near ear turns. The light follows the eye down and goes out when it blinks.
+      { const eyes = '#ffe77a', fox = (T, low) => set('fox', { seed: 1, T, low, eyes });
+        assert(has(fox(1.55, 0), 9, -12, 1, 1, eyes, 0) && bsAt(4, -17) && !bsAt(3, -17));
+        assert(has(fox(6, 0), 9, -12, 1, 1, eyes, 0) && bsAt(3, -17) && !bsAt(4, -17), 'the ear stayed still or took the eye with it');
+        assert(has(fox(2.38, 3), 9, -9, 1, 1, eyes, 0) && !fox(0.62, 3).some(r => r[4] === eyes) && !eyed(), 'the fox left a light behind as it sniffed or blinked');
+        for (let i = 0; i < 8; i++) {
+          const y = -back('fox') - (i % 4 >= 2 ? 1 : 0), dip = i % 2;
+          set('fox', { T: dip * 0.5, moving: true, walk: i * Math.PI / 4 + 0.1 });
+          assert(bsAt(-18, y + 6 + dip) === 12 && bsAt(-10, y + 4) && bsAt(5, y + 2) === 12 && bsAt(13, y - 1) === BT.nose, 'the fox lost its white brush, throat or nose at step ' + i);
+        }
+      }
       // Only the flank rises in sleep. On its feet the tail curls back towards the rump.
       { const rest = set('dog', { lie: true }), still = L => L.filter(r => r[1] >= -5);
         assert(!eyed() && bsAt(8, -2) === BT.nose, 'the sleeping dog has its eye open or its head off its paws');
@@ -16592,6 +16604,31 @@ test("The giant's table: Buccio brings the bowl to his mouth without shifting hi
     levels.add(lip);
   }
   assert(levels.size === 14 && levels.has(135) && levels.has(122));
+}));
+
+test("The giant's table: the fox comes after dusk in Buccio's place and slips off at an approach", () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const M = wildMap(), scene = PLACE_SCENES.land_dolmen, draw = scene.draw, sites = landSites, force = yardForce, cv = document.createElement('canvas');
+  cv.width = 1180; cv.height = 380;
+  let fox;
+  try {
+    landSites = () => [];
+    const sc = prov.scene = { name: DOLMEN.name, t0: 0, told: null };
+    sc.party = landPartyNew(landWalkOf());
+    scene.draw = E => draw({ ...E, animal(kind, x, y, d, o) {
+      if (kind === 'fox') { assert(!fox && x === 346 && y === 168 && d === 1 && o.open); fox = o; }
+      E.animal(kind, x, y, d, o);
+    } });
+    const visit = (end, u, T, x) => {
+      M.tales = { giant: { step: 1, done: G.day, end } }; yardForce = { u, weather: 'clear' };
+      Object.assign(sc.party.me, { x, y: 174 });
+      fox = null; drawPlace(cv, T, 'land_dolmen'); return fox;
+    };
+    for (const end of ['fed', 'taken']) assert(!visit(end, 0.81, 1, 130));
+    assert(!visit('oath', 0.35, 1, 130) && !visit('oath', 0.81, 1, 267));
+    const dusk = visit('oath', 0.69, 1.55, 266), night = visit('oath', 0.81, 2.38, 266);
+    assert(dusk && !dusk.eyes && !dusk.low && night && night.eyes === '#ffe77a' && night.low === 3);
+  } finally { scene.draw = draw; landSites = sites; yardForce = force; prov.scene = null; }
 }));
 
 test("The giant's table: the footprints lead east and only Brica's invitation seats the school", () => drawingGame()(function () {
