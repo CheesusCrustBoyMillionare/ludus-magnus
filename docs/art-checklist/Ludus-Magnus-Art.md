@@ -358,7 +358,7 @@ Portraits are built on a 48 × 56 grid with different framing for small spaces. 
 
 Each style has a portrait, a full figure and a moving combat version. Static figures in the Codex and fighter pages use the combat drawing.
 
-- [ ] **F01 · Murmillo** — Short gladius, large shield, heavy helm and crest. Equipped slots include head, arms, legs. Basic attack poses include hack, thrust. [js/combat.js · 2067](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/combat.js#L2067)
+- [ ] **F01 · Murmillo** — Short gladius, large shield, heavy helm and crest. Equipped slots include head, arms, legs. Basic attack poses include hack, thrust. [js/combat.js · 2071](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/combat.js#L2067)
 - [ ] **F02 · Thraex** — Curved sica, small shield and distinctive high helmet. Equipped slots include head, arms, legs. Basic attack poses include hook, rise. [js/combat.js · 2067](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/combat.js#L2067)
 - [ ] **F03 · Retiarius** — Trident, throwing net, bare head and raised shoulder guard. Equipped slots include arms, shoulders. Basic attack poses include under, rake. [js/combat.js · 2067](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/combat.js#L2067)
 - [ ] **F04 · Hoplomachus** — Long spear, small round shield and helmet. Equipped slots include head, arms, legs. Basic attack poses include over, under. [js/combat.js · 2067](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/combat.js#L2067)
