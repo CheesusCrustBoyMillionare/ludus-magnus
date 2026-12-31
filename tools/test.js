@@ -3084,6 +3084,33 @@ test('Trident: three separate tines at every grade, the middle one longer, and t
   }
   assert(shapes.size === ITEM_MAT.length, 'two grades of trident have the same outline');
 }));
+test('Spear: a leaf with a single point, two ends to the tassel on fine work and room below the socket for every fitting', () => wholeGame()(function () {
+  const shapes = new Set();
+  for (let r = 0; r < ITEM_MAT.length; r++) {
+    const grips = new Set();
+    for (const fit of ['', 'weighted', 'balanced', 'quick']) {
+      const rows = Array.from({ length: ITEM_N }, () => Array(ITEM_N).fill(''));
+      drawItemArt({ fillRect(x, y) {
+        if (this.fillStyle.startsWith('#')) rows[y][x] = this.fillStyle;
+      } }, 'weapon', r, 'hoplomachus', { fit });
+      grips.add(rows.slice(21).map(row => row.slice(0, 11).join()).join('|'));
+      const rib = rows.map((row, y) => row[ITEM_N - 1 - y]), tip = rib.findIndex(Boolean);
+      assert(tip > 0 && tip < 8 && rib.slice(tip).every(Boolean), 'grade ' + r + ': the shaft and point do not meet or the point leaves the tile');
+      if (fit) continue;
+      shapes.add(rows.map(row => row.map(c => c ? '#' : '.').join('')).join(''));
+      // Count dots across the diagonal blade at the neck, the broad part of the leaf and its point.
+      const across = d => rows.filter((row, y) => row[y + d]).length;
+      const width = d => across(d) + across(d + 1), neck = Math.min(...[-3, -2, -1, 0, 1].map(width));
+      const point = ITEM_N - 1 - 2 * tip;
+      assert(width(6) > neck && width(6) > width(point - 4) && across(point) === 1, 'grade ' + r + ': the spearhead has lost its taper');
+      const tails = rows[26].slice(10).map(c => c ? '#' : '.').join('').match(/#+/g) || [];
+      assert(tails.length === (r >= 4 ? 2 : 0), 'grade ' + r + ': wrong tassel');
+      if (r >= 4) assert(rib[tip] === '#ffffff', 'grade ' + r + ': the point has lost its glint');
+    }
+    assert(grips.size === 4, 'grade ' + r + ': the socket hides a fitting');
+  }
+  assert(shapes.size === ITEM_MAT.length, 'two grades of spear have the same outline');
+}));
 test('event illustrations: every question lays two things on the table and the smith brings the piece he names', () => wholeGame()(function () {
   newGame();
   const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), things = new Set(), marks = new Set(), calls = [];
