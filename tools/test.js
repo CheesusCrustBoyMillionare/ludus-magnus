@@ -4658,6 +4658,30 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
     }
   }
 
+  // The Retiarius keeps his head bare above the high plate. He lets the weighted net go as he casts.
+  {
+    const g = man('retiarius', { shoulders: 3, arms: 4, weapon: 1 }), edge = ITEM_MAT[1].l;
+    const see = o => { seen++; return look(g, o); };
+    const rest = see(), guard = see({ engaged: 1, guarding: true, guard: 1 });
+    assert(rest.n(TEAM_COL[0], -38, -36, -10, -5) >= 3 && rest.dots.get('2,-33') === EYE, 'the knot of the headband or his bare face is gone');
+    assert(rest.n(ITEM_MAT[3].t, -32, -30, -7, -5) >= 3 && rest.n(ITEM_MAT[4].t, -22, -20) >= 2, 'the shoulder plate or elbow lost the trim of his kit');
+    assert(rest.n(NET_KNOT, -19, -10, 6, 10) >= 4 && rest.n(NET_LEAD, -10, -8) === 6 && guard.n(NET_LEAD, -12, -10, 10, 14) === 6, 'the net or its leads no longer hang from his far hand');
+    for (const L of [see({ abil: { k: 'throw', u: 0 } }), see({ netOut: true }), see({ falling: true, fallP: 0.75, netOut: true })]) {
+      assert(!L.n(NET_LEAD, -60, 4) && !L.n(NET_KNOT, -60, 4), 'a second net is still on the man who has cast his');
+    }
+    for (const swing of [0, 1]) {
+      const ready = see({ engaged: 1, swing, windup: true, windP: 0.65 }), hit = see({ engaged: 1, swing, atkU: 0 });
+      const point = (L, x, y) => L.n('#ffffff', y - 1, y + 1, x - 1, x + 1);
+      assert(swing ? point(ready, 6, -40) && point(hit, 29, -14) : point(ready, 8, -19) && point(hit, 34, -21), 'the trident no longer follows the ' + SWINGS.retiarius[swing]);
+      assert(swing ? hit.n(edge, -18, -17, 27, 30) && hit.n(edge, -12, -11, 25, 28) : hit.n(edge, -24, -24, 29, 33) && hit.n(edge, -18, -18, 30, 34), 'the trident lost an outer tooth as it turned');
+    }
+    for (const L of [see({ yielded: true }), see({ falling: true, fallP: 0.75 }), see({ down: true, pitch: 0.7 }), see({ down: true })]) {
+      assert(L.n(NET_LEAD, -7, -4, -17, -6) && L.dots.get('21,-3') === '#ffffff' && L.n(edge, -6, -6, 17, 21) === 5 && L.n(edge, 0, 0, 17, 21) === 5, 'he dropped the net or the fork in a different place as he fell');
+    }
+    const struck = look(man('retiarius', full(5), 35), { engaged: 1, hit: 0.6375, hitW: 1, clock: 2.25, fine: 3 }, true); seen++;
+    assert(struck.R.length <= 300, 'the net and plate take him over 300 blocks as he reels');
+  }
+
   // ---- what is laid on him has no line, and does not stick out of his shape; he is under his bar ----
   // (his shape is the blocks with the line. A block without it is looked at a place at a time, three places to a dot,
   // and each must be on his shape or within a place of it. The light at the point of a blow that has landed is no part of him.)
