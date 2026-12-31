@@ -1,4 +1,4 @@
-// Ludus Magnus desktop shell.
+// Gladiator: Debt of Blood desktop shell.
 // A single exe that carries the game files inside it and serves them from memory
 // to a WebView2 window. Saves live under %LOCALAPPDATA%\LudusMagnus.
 // The browser is the WebView2 Runtime that Windows has; where it has none (a stripped-down Windows, Proton on the Steam Deck),
@@ -19,11 +19,14 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
+[assembly: AssemblyTitle(Program.GameTitle)]
+[assembly: AssemblyProduct(Program.GameTitle)]
 [assembly: AssemblyVersion("0.1.0.0")]
 [assembly: AssemblyInformationalVersion("0.1.0")]
 
 static class Program
 {
+    internal const string GameTitle = "Gladiator: Debt of Blood";
     internal static string BaseDir;
 
     [STAThread]
@@ -42,7 +45,7 @@ static class Program
         }
         catch (Exception e)
         {
-            MessageBox.Show("Ludus Magnus could not start.\n\n" + e.Message, "Ludus Magnus", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(GameTitle + " could not start.\n\n" + e.Message, GameTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
@@ -109,7 +112,7 @@ class MainForm : Form
 
     public MainForm()
     {
-        Text = "Ludus Magnus";
+        Text = Program.GameTitle;
         BackColor = Color.FromArgb(23, 17, 15);
         StartPosition = FormStartPosition.CenterScreen;
         float scale;
@@ -187,9 +190,9 @@ class MainForm : Form
         catch (Exception ex)
         {
             MessageBox.Show(
-                "Ludus Magnus could not open its window. It needs the Microsoft Edge WebView2 Runtime: Windows 10 and 11 nearly always have it, " +
+                Program.GameTitle + " could not open its window. It needs the Microsoft Edge WebView2 Runtime: Windows 10 and 11 nearly always have it, " +
                 "and the game carries its own copy in the WebView2 folder beside LudusMagnus.exe. If that folder is missing, verify the game's files in Steam.\n\n" + ex.Message,
-                "Ludus Magnus", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Program.GameTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
             Close();
         }
     }

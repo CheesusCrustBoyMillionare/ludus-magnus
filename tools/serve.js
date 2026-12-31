@@ -44,4 +44,4 @@ http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });
     res.end(body);
   });
-}).listen(port, '127.0.0.1', () => console.log(`Ludus Magnus on http://localhost:${port}/ (nothing cached)${modsAt ? ', with the mods in ' + modsAt : ''}`));
+}).listen(port, '127.0.0.1', () => console.log(`Gladiator: Debt of Blood on http://localhost:${port}/ (nothing cached)${modsAt ? ', with the mods in ' + modsAt : ''}`));
