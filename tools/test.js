@@ -5955,6 +5955,16 @@ test('the animals of the scenes: whatever goes on four legs and is seen whole in
           // (two moments of its stride, at the second of which its back is a dot higher: where its back is, over the middle of it, and where its pack)
           const w1 = { moving: true, walk: 0.1 + Math.PI / 4 }, w2 = { moving: true, walk: 0.1 + Math.PI / 2 }, backAt = L => top(L.filter(r => r[5] && r[3] === 1 && r[0] <= 0 && r[0] + r[2] > 0)), packAt = L => L.find(r => r[4] === '#c9b48a' && r[2] === 17)[1];
           assert(backAt(set(kind, w1)) - backAt(set(kind, w2)) === 1 && packAt(set(kind, Object.assign({ load: 'pack' }, w1))) - packAt(set(kind, Object.assign({ load: 'pack' }, w2))) === 1, 'the back of a ' + kind + ' does not rise and fall as it walks, or its pack does not go with it'); } }
+      // The pig turns the flat end of its snout to the soil. Its back and belly keep their curve as it walks.
+      for (let i = 0; i < 8; i++) {
+        const walk = i * Math.PI / 4 + 0.1, T = i / 8, y = -13 - (i & 2 ? 1 : 0);
+        set('pig', { moving: true, walk, T });
+        assert(bsAt(0, y) && !bsAt(-5, y) && bsAt(0, y + 9) && !bsAt(0, y + 10), 'the pig lost its round back or belly');
+        assert(bsAt(14, y + 3) === BT.nose && bsAt(15, y + 3) && bsAt(14, y + 4), 'the pig lost its snout in stride');
+        set('pig', { moving: true, walk, T, graze: true });
+        const soil = Math.sin(T * 7) > 0 ? -1 : -2;
+        assert(bsAt(12, soil - 1) === BT.nose && bsAt(11, soil) && bsAt(13, soil) && !bsAt(12, soil + 1), 'the pig does not root with the end of its snout');
+      }
       // A grazing goat reaches with one forefoot. Both horns turn with its face.
       {
         set('goat', {});
