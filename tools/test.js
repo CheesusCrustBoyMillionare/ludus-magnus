@@ -3263,6 +3263,36 @@ test('Arms armour: seven bent sleeves with overlapping plates and room for all t
   }
   assert(shapes.size === ITEM_MAT.length, 'two grades of arm guard have the same outline');
 }));
+test('Shoulders armour: seven high guards with a buckled strap and all five fittings clear of the boss and collar', () => wholeGame()(function () {
+  const shapes = new Set(), fits = Object.keys(FITS).filter(k => !FITS[k].weapon);
+  const draw = (r, seed, fit) => {
+    const rows = Array.from({ length: ITEM_N }, () => Array(ITEM_N).fill(''));
+    drawItemArt({ fillRect(x, y) {
+      if (this.fillStyle.startsWith('#')) rows[y][x] = this.fillStyle;
+    } }, 'shoulders', r, '', { fit, seed });
+    return rows;
+  };
+  const shape = rows => rows.map(row => row.map(c => c ? '#' : '.').join('')).join('');
+  for (let r = 0; r < ITEM_MAT.length; r++) for (const seed of [0, 7]) {
+    const plain = draw(r, seed, ''), outline = shape(plain), seen = new Set([plain.join()]);
+    if (!seed) shapes.add(outline);
+    assert(plain[6][21] && !plain[6][8] && plain[12][13], 'grade ' + r + ': missing raised neck guard or cap');
+    assert(plain[17][27] && plain[22][28] && plain[28][19] && !plain[22][23], 'grade ' + r + ': no opening under the buckle');
+    // The star of the master smith lies in the top right corner of the tile.
+    for (let y = 0; y <= 4; y++) assert(!plain[y].slice(26).some(Boolean), 'grade ' + r + ': collar touches the star');
+    for (const fit of fits) {
+      const rows = draw(r, seed, fit), what = 'grade ' + r + ', ' + fit;
+      seen.add(rows.join());
+      assert(shape(rows) === outline, what + ': changed the edge of the guard');
+      for (const [x, y, w, h] of [[15, 0, 12, 9], [10, 10, 7, 6], [23, 14, 7, 16], [19, 25, 4, 5]]) for (let j = y; j < y + h; j++)
+        assert(rows[j].slice(x, x + w).join() === plain[j].slice(x, x + w).join(), what + ': covered the collar, boss or strap');
+      if (fit === 'lightened') assert(rows[13][6] === '#1c1310' && rows[13][21] === '#1c1310', what + ': missing vents');
+      if (fit === 'braced') assert(rows[11][8] === '#fff6d8' && rows[11][19] === '#fff6d8', what + ': missing splint');
+    }
+    assert(seen.size === fits.length + 1, 'grade ' + r + ': two fittings look alike');
+  }
+  assert(shapes.size === ITEM_MAT.length, 'two grades of shoulder guard have the same outline');
+}));
 test('event illustrations: every question lays two things on the table and the smith brings the piece he names', () => wholeGame()(function () {
   newGame();
   const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), things = new Set(), marks = new Set(), calls = [];
