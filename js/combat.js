@@ -469,6 +469,10 @@ function tryRiposte(B, d) {
   fxText(B, d, 'riposte', '#e8d7a0');
 }
 
+// The place a weapon reaches, in dots above the sand. A guard that meets it gives the
+// light its own place instead, once the shield or the crossing blades have been drawn.
+const BLOW_UP = { low: 10, body: 17, thrust: 22, slash: 21, over: 27, back: 25, rise: 31, up: 29 };
+
 // A blow met on a guard held up, for the eye: the fight holds a moment and shakes, sparks fly back the way the blow
 // came, and a ring goes out over the sand from the man who met it. (k: how much of all that; a turned blow is all of it.)
 function wardFx(B, a, d, k) {
@@ -533,9 +537,9 @@ function resolveAttack(B, a, d, o) {
     chargeUp(a, 4); chargeUp(d, 6);
     a.thrownOff = turnOff(a, d, k); a.open = Math.max(a.open, TURN_REEL * k); a.beaten = true; d.cd = 0;
     d.turned = (d.turned || 0) + 1; d.guard = GUARD_JOLT; d.kx = a.facing * 8; d.thrown = null;
-    vfx(B, { k: 'ward', x: d.x - a.facing * 4, y: d.y, dir: -a.facing, size: 2, col: '#ffe9a0', dur: 0.5 }); wardFx(B, a, d, 1);
+    vfx(B, { k: 'ward', f: d, met: true, x: d.x - a.facing * 4, y: d.y, dir: -a.facing, size: 2, col: '#ffe9a0', dur: 0.5 }); wardFx(B, a, d, 1);
     fxText(B, d, 'turned', '#ffd24a', 'strong'); snd(B, 'block', 1.2 + 0.2 * k, d, d.c.shield); B.hitstop = Math.max(B.hitstop, 0.05);
-    vfx(B, { k: 'hit', x: d.x - a.facing * 4, y: d.y, dir: -a.facing, size: 1.5, col: '#ffe9a0', col2: '#c9d1d9', dur: 0.26 });
+    vfx(B, { k: 'hit', f: d, met: true, x: d.x - a.facing * 4, y: d.y, dir: -a.facing, size: 1.5, col: '#ffe9a0', col2: '#c9d1d9', dur: 0.26 });
     for (let i = 0; i < 6; i++) B.parts.push({ x: d.x - a.facing * 3, y: d.y, h: 10, vx: rand(-34, 34), vh: rand(10, 44), col: '#ffe9a0', spark: true });
     B.exc += (0.025 + 0.03 * k) * d.show;
     return 'block';
@@ -570,7 +574,9 @@ function resolveAttack(B, a, d, o) {
   if (!blocked) { d.hitT = HIT_TIME * (0.6 + 0.4 * heavy); d.hitW = heavy; d.hitD = a.facing === d.facing ? -1 : 1; }     // (he is seen to stagger, longer and further for a heavier blow, and away from whoever struck it: sprPose)
   if (crit) { B.hitstop = Math.max(B.hitstop, 0.06 + 0.04 * heavy); B.flashT = 0.07; }
   else if (!blocked && heavy > 0.45 && B.fighters.length <= 6) B.hitstop = Math.max(B.hitstop, 0.045 * heavy);      // a hard blow holds the eye a moment; in a crowd of men it would only stutter
-  vfx(B, { k: 'hit', x: d.x - a.facing * 2.5, y: d.y, dir: a.facing, size: blocked ? 0.75 : 0.9 + heavy * 0.6 + (crit ? 0.35 : 0), col: blocked ? '#ffe9a0' : '#ffffff', col2: blocked ? '#c9d1d9' : '#e8584a', dur: blocked ? 0.16 : 0.22 });
+  const blow = o.aim ? o.aim.k : SWING_AIM[(SWINGS[a.g.cls] || SWINGS.murmillo)[(a.swingN | 0) & 1]];
+  const up = !a.g.beast && !d.g.beast && !o.ability ? BLOW_UP[blow] : 0;
+  vfx(B, { k: 'hit', f: d, met: blocked, up, x: d.x - a.facing * 2.5, y: d.y, dir: blocked ? -a.facing : a.facing, size: blocked ? 0.75 : 0.9 + heavy * 0.6 + (crit ? 0.35 : 0), col: blocked ? '#ffe9a0' : '#ffffff', col2: blocked ? '#c9d1d9' : '#e8584a', dur: blocked ? 0.16 : 0.22 });
   if (!blocked && Math.abs(d.kx) > 30) { fxScuff(B, d.x, d.y, a.facing, 5 + heavy * 6); fxDust(B, d.x - a.facing * 2, d.y, crit ? 4 : 2); }      // driven back: his heels mark the sand
   if (blocked) {
     fxText(B, d, 'block ' + dmg, '#e8e2d0');
@@ -1956,7 +1962,25 @@ function sprPose(o) {
   } else if (gd > 0 && upright) {
     const j = clamp(gd / 0.25, 0, 1);
     poseMix(p, c.shield ? BLOCK_CATCH : net ? GUARD_NET : GUARD_TWIN, poseEase(j * 1.6));
-    p.lean -= 1.4 * j; p.px -= 0.7 * j; p.sx -= 1.2 * S(PI * j);
+    const rock = S(PI * j);
+    p.lean -= 1.4 * j; p.px -= 0.7 * j; p.sx -= 1.2 * rock;
+    p.py += 1.3 * rock; p.bfx -= 1.4 * rock; p.st -= 1.8 * rock;
+    if (!c.shield) { p.a2 += 14 * rock; p.av += 17 * rock; p.bv -= 12 * rock; }
+  }
+  // Turn the rim towards the blow. Across his body he tucks the elbow in. Without a shield
+  // he sets the shaft or the crossing of his swords where he would have held the boss.
+  if (upright && (o.guarding || gd > 0)) {
+    const way = o.guardWay == null ? null : o.guardWay * PI / 180;
+    const high = way === null ? (o.guardLift || 0) * poseEase((gd - 0.09) / 0.16) : S(way);
+    const across = way === null ? 0 : Math.max(0, -Math.cos(way) * (o.facing || 1));
+    const rock = o.guarding ? S(PI * clamp(gd / GUARD_JOLT, 0, 1)) : 0;
+    p.px -= across; p.py += 1.5 * Math.max(0, -high); p.hx += 0.6 * across; p.ht -= 0.6 * high;
+    p.sx -= 2.4 * across; p.sy -= 5.5 * high; p.st += 2.1 * high - 1.6 * across - 1.8 * rock;
+    if (!c.shield) {
+      const low = Math.max(0, -high);
+      p.a1 -= 27 * high; p.a2 -= 32 * high + 18 * across; p.av += 23 * across - 14 * high + (net ? 58 : 68) * low;
+      p.b1 -= 28 * high; p.b2 -= 24 * high; p.bv += 18 * high - 84 * low; p.flap += 1.5 * rock;
+    }
   }
   // ---- a blow ----
   // Gathered over the first half of his wind-up and held there; then the blow itself, which is quick, and has landed
@@ -1984,7 +2008,15 @@ function sprPose(o) {
       const blade = sw === SWING.left ? 'bv' : 'av';
       p[blade] += poseTurn(follow[blade] - p[blade]) * w * (sw.vfx.jab ? -0.45 : 0.55);
     }
-    if (o.beat > 0) { const w = o.beat > 0.7 ? poseEase((1 - o.beat) / 0.3 * 0.6 + 0.4) : poseEase(o.beat / 0.7); poseMix(p, BEAT_BODY, w); poseMix(p, long ? BEAT_LONG : BEAT_SHORT, w); if (o.beat > 0.6) p.ffy += (o.beat - 0.6) / 0.4 * 2.2; }      // beaten off a guard: thrown back at once, and a while gathering himself
+    if (o.beat > 0) {
+      // A parried weapon flies out of line. He catches himself on his back leg before he brings it in.
+      const w = o.beat > 0.7 ? poseEase((1 - o.beat) / 0.3 * 0.6 + 0.4) : poseEase(o.beat / 0.7);
+      const plant = S(PI * Math.min(1, o.beat / 0.68));
+      poseMix(p, BEAT_BODY, w);
+      if (sw === SWING.left) poseMix(p, _off(-46, 4.4, -82, 4.6, -103), w);
+      else poseMix(p, long ? BEAT_LONG : BEAT_SHORT, w);
+      p.ffy += 2.2 * poseEase((o.beat - 0.6) / 0.4); p.py += 1.8 * plant; p.st -= 1.5 * w; p.sway += 2 * w;
+    }
     // Ready and waiting, he has gathered already (gathered): his next blow is seen drawn back before it is begun, as far
     // as it will be when he begins it. His feet are his own while he comes on.
     if (o.gath > 0 && !o.guarding && !(gd > 0)) poseMix(p, swingOf(cls, (o.swing | 0) + 1).ant, poseEase(o.gath * GATHER / WIND_UP / 0.5), o.moving ? 0.35 : 1);
@@ -2052,14 +2084,30 @@ function sprPose(o) {
     // staggers him for longer. hitW is how heavy it was, and says how far.)
     const hv = o.hitW === undefined ? 1 : o.hitW, n = clamp(hk / (0.6 + 0.4 * hv), 0, 1), w = (n > 0.72 ? 1 : poseEase(n / 0.72)) * (0.5 + 0.5 * hv), back = !(o.hitD < 0);
     poseMix(p, back ? REEL_BACK : REEL_FWD, w); poseMix(p, long ? REEL_LONG : REEL_SHORT, w);
-    if (back && n > 0.6) p.ffy += (n - 0.6) / 0.4 * 1.2 * w;      // the first of it takes his front foot off the sand
-    p.sway += 2 * w;
+    // The foot nearest the blow comes up first. Then he takes a stumbling step in the other
+    // direction and bends the knee as the foot comes down. A glancing blow costs him less ground.
+    const side = back ? -1 : 1, kick = poseEase((n - 0.64) / 0.36) * w;
+    const step = S(PI * poseEase((0.87 - n) / 0.49)) * hv, land = S(PI * poseEase((0.6 - n) / 0.6)) * hv;
+    p.ffy += back ? 1.8 * kick : 2.4 * step; p.bfy += back ? 2.4 * step : 1.8 * kick;
+    if (back) p.bfx -= 2.2 * step + 1.5 * land; else p.ffx += 2.2 * step + 1.5 * land;
+    p.px += side * (step + 1.3 * land); p.py += 2.3 * land; p.hy += 0.7 * land;
+    p.lean -= side * 1.6 * land; p.sway -= side * 2 * w; p.flap -= side * (step + land);
   }
   const sl = upright && !(hk > 0.2) ? o.slip || 0 : 0;
   if (sl) {
     const w = S(PI * Math.pow(1 - Math.min(1, Math.abs(sl)), 0.55));
     poseMix(p, o.duck ? SLIP_DUCK : sl > 0 ? SLIP_BACK : SLIP_FWD, w);
-    if (!o.duck && sl > 0) poseMix(p, long ? { a1: 100, a2: -10, av: -30 } : { a1: 150, a2: -80, av: -60 }, w);
+    if (o.duck) { p.sy -= w; p.st += 2 * w; p.ht -= 0.6 * w; }
+    else {
+      const back = sl > 0, step = S(PI * poseEase((1 - Math.abs(sl)) / 0.55));
+      if (back) {
+        poseMix(p, long ? { a1: 100, a2: -10, av: -30 } : { a1: 150, a2: -80, av: -60 }, w);
+        p.ffy += 1.6 * step; p.bfx -= 1.4 * w; p.sx -= w; p.st -= 2 * w;
+      } else {
+        p.bfy += 2.5 * step; p.ffx += 1.8 * w; p.sx += w; p.st += 1.6 * w;
+      }
+      p.sway += (back ? 1.5 : -1.5) * w; p.py += 1.1 * w * (1 - step);
+    }
   }
   if (o.dazed && upright && !o.windup) {      // reeling or stunned: not steady on his feet, his head a beat behind him, his point hanging
     const zs = S(T * 4.2), zl = S(T * 4.2 - 1.1);
@@ -2714,7 +2762,9 @@ function spriteRects(o) {
     // curved one of the murmillo with its corners rounded, the small one of the thraex, and the round bronze one
     // of the hoplomachus with his colour at the middle of it.)
     // The round shield turns about its centre without changing its outline.
-    const tipAt = y => p.st * (cls === 'hoplomachus' ? 1 : -21 - y) / 9;
+    // Keep the long boards in whole steps so one tilt does not split every stripe into nineteen pieces.
+    const tipAt = y => cls === 'hoplomachus' ? p.st / 9 : Math.round(p.st * (-21 - y) / 9);
+    if (o.meet) { o.meet.x = sbx + 10 + tipAt(-22); o.meet.y = sby - 22; }
     const Sd = (x, y, w, h, col) => rows(x, y, w, h, col, sbx, sby, tipAt);
     if (cls === 'murmillo') {
       // A curved board bound in bronze. Its near edge turns into shade and the far one catches the sun.
@@ -2778,6 +2828,10 @@ function spriteRects(o) {
   } else tip = sword(hx, hy, p.av);
   armOf(s1x, sy0, e1x, e1y, hx, hy);
   hand(hx, hy, p.av);
+  if (o.meet && !c.shield) {
+    const at = cls === 'retiarius' ? 0.5 : 0.64;
+    o.meet.x = hx + (tip[0] - hx) * at; o.meet.y = hy + (tip[1] - hy) * at;
+  }
   if (landed && !left) A(tip[0] + 1, tip[1] - 3, 1, 7, 'rgba(255,255,255,.8)');      // a tick of light at the point, where the blow stopped (the way it came is drawn over him: drawVfx, 'swing')
 
   if (cls === 'retiarius') galerus();
@@ -4079,7 +4133,10 @@ function hudFace(ctx, B, f, x, y, w, h, T, lit) {
 // How much of its old thickness the raised dome keeps across the top of its arc.
 const DOME_TOP = 0.1;
 const DOME_R = 15, SWIPE_LEN = 31, MOMENT_ZOOM = 1.7, MOMENT_ZOOM_OWN = 1.35;
-const domeUp = (B, f) => { const M = B.moment || B.momentWas; return !!M && M.d === f && !!M.said && !M.said.step; };
+function guardWay(B, f) {
+  const M = B.moment || B.momentWas;
+  return M && M.d === f && M.said && !M.said.step ? M.said.way : null;
+}
 function drawMoment(ctx, B, M) {
   const over = B.moment !== M, gone = over ? clamp((M.gone || 0) / MOMENT_FADE, 0, 1) : 0, d = M.d;
   const cx = d.x * Z, cy = d.y * Z - d.tall * FINE / SCALE * 0.5, al = 1 - gone, rad = Math.PI / 180;
@@ -5653,6 +5710,17 @@ function renderWildSnow(B) {
 // blow, a shockwave, the streak of a lunge, motes rising round a man who has steeled or mended himself.
 // Positions are in world units; they are drawn in sprite pixels (two to a unit). `under` ones go beneath the fighters.
 function vfx(B, o) { if (B.vfx.length < 60) B.vfx.push(Object.assign({ t: 0, dur: 0.4 }, o)); }
+// Place the flare on the rim or weapon as it moves, at the same scale as the man. A blow
+// that got through stays where it struck even as the man is driven away from it.
+function blowSpot(B, v) {
+  const f = v.f, meet = v.met && f && f.an && f.an.meet;
+  if (meet && meet.x !== undefined) {
+    const scale = arenaScale(B, f);
+    return [Math.round(f.x * 2 + f.facing * meet.x * scale), Math.round(f.y * 2 + meet.y * scale)];
+  }
+  const up = v.up && f ? v.up * arenaScale(B, f) : 23;
+  return [Math.round(v.x * 2), Math.round(v.y * 2 - up)];
+}
 function drawVfx(ctx, B, under) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   // A line of light from one place to another: as thick as w0 where it begins and a point where it ends, in c0 and, toward the point, c1.
@@ -5709,7 +5777,7 @@ function drawVfx(ctx, B, under) {
         ctx.fillRect(v.dir > 0 ? cx + xx : cx - xx - 1, cy + yy, 1, 1);
       }
     } else if (v.k === 'hit') {                // where a blow landed: a star of light, thrown on the way the blow was going
-      const sz = v.size || 1, cx = Math.round(v.x * 2), cy = Math.round(v.y * 2) - 23, e = 1 - (1 - k) * (1 - k), len = sz * (13 + 13 * e), c2 = v.col2 || v.col;
+      const [cx, cy] = blowSpot(B, v), sz = (v.size || 1) * (v.met ? 0.78 : 1), e = 1 - (1 - k) * (1 - k), len = sz * (13 + 13 * e), c2 = v.col2 || v.col;
       ctx.globalAlpha = Math.min(1, a * 2.4);
       if (!B.wild) {
         const r = 30 * sz, glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
@@ -5733,7 +5801,7 @@ function drawVfx(ctx, B, under) {
         star(cx, cy, arm + 1, fat + 1, c2); star(cx, cy, arm, fat, '#ffffff');
       }
     } else if (v.k === 'ward') {               // a blow met on a guard held up: a bow of light standing before him, its back to him and its belly to the blow, that opens outward and is gone; and a second inside it, a moment after
-      const sz = v.size || 1, cx = Math.round(v.x * 2), cy = Math.round(v.y * 2) - 22;
+      const [at, cy] = blowSpot(B, v), sz = v.size || 1, cx = at - v.dir * sz * 4;
       for (let ring = 0; ring < 2; ring++) {
         const kk = clamp(ring ? (k - 0.22) / 0.78 : k, 0, 1); if (ring && k < 0.22) continue;
         const e = 1 - (1 - kk) * (1 - kk), H = Math.round(sz * (9 + 8 * e)), bulge = sz * (4 + 5 * e), fat = Math.max(1, (ring ? 3 : 6) * (1 - kk));
@@ -6131,6 +6199,7 @@ function drawBattle(ctx, B) {
   const flags = (f, dark) => {
     const an = f.an, falling = f.fallT > FALL_LIE, wp = f.t0 ? clamp(1 - f.t / f.t0, 0, 1) : 1, t = f.target, ps = f.pose;
     const off = t && !out(t) && !out(f) ? Math.hypot(t.x - f.x, t.y - f.y) : 1e9;      // how far off his man is
+    const way = guardWay(B, f), caught = way == null && f.guard > 0 && B.vfx.find(v => v.k === 'hit' && v.met && v.f === f);
     return {
       x: f.x * 2, y: f.y * 2, facing: f.facing, g: f.g, team: f.team, col: B.col[f.team], colD: B.colD[f.team], fine: FINE,
       moving: f.moving, walk: f.walk, clock: T + (an ? an.t0 : f.walk), atkAnim: f.atkAnim,
@@ -6146,12 +6215,12 @@ function drawBattle(ctx, B) {
       recoil: clamp(-f.kx * f.facing / 40, -1, 1), shadow, light: dark ? null : lightOn(f),      // (thrown back he rocks back; carried forward, after his own blow or by one from behind, he goes with it)
       hit: f.hitT > 0 ? f.hitT / HIT_TIME : 0, hitD: f.hitD, hitW: f.hitW,
       slip: f.slipT > 0 ? f.slipT / SLIP_TIME * (f.slipD * f.facing > 0 ? -1 : 1) : 0, duck: f.slipT > 0 && !f.slipD, dazed: f.reel > 0 || f.stun > 0.3,
-      guard: f.guard, guarding: domeUp(B, f), beat: f.beatT > 0 ? f.beatT / f.beat0 : 0,
+      guard: f.guard, guarding: way != null, guardWay: way, guardLift: caught && caught.up ? clamp((caught.up - 22) / 9, -1, 1) : 0, beat: f.beatT > 0 ? f.beatT / f.beat0 : 0,
       // (falling: his knees going and himself after them; then, for the last of it, flat and not yet still)
       flash: f.flash, down: f.down, falling, fallP: falling ? clamp(1 - (f.fallT - FALL_LIE) / ((f.fall0 || FALL_TIME) - FALL_LIE), 0, 1) : undefined, pitch: f.down && !falling && f.fallT > 0 && f.fall0 ? f.fallT / FALL_LIE : 0, settle: f.down && !falling && f.fallT > 0 && !f.fall0 ? f.fallT / FALL_LIE : 0,
       yielded: f.yielded, snare: f.snare, slash: f.slash,
       // (quick: his pose is itself on its way through something fast, and he is to be in it now and not presently)
-      quick: !falling && ((f.state === 'windup' && wp > 0.66) || f.atkAge < 0.12 || f.flash > 0 || f.snapT > 0 || f.beatT > f.beat0 * 0.8 || f.guard > GUARD_JOLT - 0.1 || !!ps || f.slipT > SLIP_TIME * 0.8),
+      quick: !falling && ((f.state === 'windup' && wp > 0.66) || f.atkAge < 0.12 || f.flash > 0 || f.snapT > 0 || f.beatT > f.beat0 * 0.8 || way != null || f.guard > GUARD_JOLT - 0.1 || !!ps || f.slipT > SLIP_TIME * 0.8),
       cheer: (B.over && !out(f) && f.team === B.winner && B.slowmo <= 0) || f.flourish > 0 ? T + f.walk : 0,
       noHelm: f.noHelm, hurt: f.hp < f.maxHp * 0.3 ? 3 : f.hp < f.maxHp * 0.55 ? 2 : f.hp < f.maxHp * 0.8 ? 1 : 0,
       hamstrung: f.hamstrung, armWound: f.armWound, shieldDmg: f.shieldHits >= 9 ? 2 : f.shieldHits >= 4 ? 1 : 0,
@@ -6196,6 +6265,8 @@ function drawBattle(ctx, B) {
   for (const f of sorted) {
     if (salute && (f === B.hero || Math.abs(f.x - 107) < 24)) continue;
     const o = spr(f);
+    // Only his figure here tells the flare where the blow was met. A shadow or a reflection does not.
+    if (f.an) o.meet = f.an.meet = f.guard > 0 ? {} : null;
     ctx.save(); arenaFoot(ctx, B, f);
     if (!B.wild && !f.down) {
       ctx.fillStyle = '#42170844'; ctx.beginPath(); ctx.ellipse(o.x - 1, o.y + 0.25, 10, 2.25, 0, 0, 2 * Math.PI); ctx.fill();
