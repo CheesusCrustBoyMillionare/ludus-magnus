@@ -1791,7 +1791,7 @@ const BODY_LOW = [
   { px: 3.5, py: 3, lean: 4, hx: 1, hy: 1, ht: 0.6, ffx: 5, bfx: -1.5, sx: -1, sy: 0.5 },
   { px: 3.8, py: 3.2, lean: 4.2, hx: 1, hy: 1.1, ht: 0.7, ffx: 5, bfx: -1.5, sx: -1, sy: 0.5 }];
 const BODY_OVER = [Object.assign({}, BODY_HACK[0], { sx: 1, sy: -0.5 }), BODY_HACK[1], BODY_HACK[2]];      // (the spear drawn back over his shoulder, and his shield out in front of him while it is)
-const TWIN_REST = _off(50, 4, 50, 3.8, -37), TWIN_UP = _off(45, 1.6, 45, 1.3, -75), TWIN_BACK = _arm(150, 4.5, -95, 4.2, -100);
+const TWIN_REST = _off(46, 4, -3, 3.8, -58), TWIN_UP = _off(49, 3.7, 5, 3.7, -72), TWIN_BACK = _arm(150, 4.5, -106, 4.2, -118);
 const SWING = {
   hack:   _swing(BODY_HACK, [_arm(-126, 4.3, -131, 4.6, -125), _arm(14, 4.1, 17, 5.2, 30), _arm(38, 4.3, 44, 5, 68)], { a0: -2.2, span: 2.6, r: 20, cx: 5, cy: 25 }),      // over his head and down
   thrust: _swing(BODY_STAB, [_arm(156, 4.9, 54, 4.3, -5), _arm(18, 4.7, 6, 5, 0), _arm(16, 4.8, 4, 5.2, 2)], { jab: 1, up: 22, x0: 12 }),                                    // from the hip, straight in
@@ -1801,7 +1801,7 @@ const SWING = {
   under:  _swing(BODY_STAB, [_arm(143, 5, 50, 3.9, -6, -2), _arm(32, 4.7, 11, 5.1, -4, 3), _arm(30, 4.8, 9, 5.2, -3, 3)], { jab: 1, up: 21, slope: -0.07, x0: 14 }),        // and from the hip
   rake:   _swing(BODY_HACK, [_arm(-130, 3.9, -54.5, 4.3, -42, -2), _arm(7, 4, 29, 5.1, 24, 2), _arm(25, 4.2, 45, 5, 40, 2)], { a0: -1, span: 1.5, r: 27, cx: 6, cy: 27 }),  // the trident raised, and brought down
   cut:    _swing(_lite(BODY_HACK, 0.85), [Object.assign(_arm(-146, 3.6, -140, 3.9, -160), TWIN_REST), Object.assign(_arm(20.6, 4.3, 29, 5.1, 40), TWIN_UP), Object.assign(_arm(42, 4.4, 60, 4.8, 80), TWIN_UP)], { a0: -2.4, span: 3, r: 18, cx: 5, cy: 25 }),      // one blade across
-  left:   _swing(_lite(BODY_STAB, 0.9), [Object.assign({}, TWIN_BACK, _off(135, 4.2, 30, 4, -15)), Object.assign({}, TWIN_BACK, _off(14, 4.1, 6, 4.5, -5)), Object.assign({}, TWIN_BACK, _off(12, 4.2, 4, 4.6, -3))], { jab: 1, up: 23, x0: 13, len: 13 }),      // and the other in after it
+  left:   _swing(_lite(BODY_STAB, 0.9), [Object.assign({}, TWIN_BACK, _off(111, 4.2, 30, 4.5, -19)), Object.assign({}, TWIN_BACK, _off(14, 4.1, 6, 4.5, -5)), Object.assign({}, TWIN_BACK, _off(12, 4.2, 4, 4.6, -3))], { jab: 1, up: 23, x0: 13, len: 13 }),      // and the other in after it
 };
 // (And one that no school makes by itself, but any man may be sent to make: AIMS.)
 SWING.low = _swing(BODY_LOW, [_arm(140, 5.4, 120, 4.6, 130), _arm(62, 4.6, 48, 5, 35), _arm(40, 4.5, 22, 5, 5)], AIM_VFX.low);      // crouched, and drawn across at the knee
@@ -1814,7 +1814,7 @@ const POSE_READY = { py: 1, lean: 0.7, hy: 0.3, ffx: 1.5, bfx: -1.5, sx: 0.5, sy
 // the shaft across him, or the two blades crossed. And a blow caught on a shield by a man who was not holding it up.
 const GUARD_BODY = { py: 2, lean: 0.5, hx: -0.3, hy: 1, ffx: 2, ffy: 0, bfx: -2, bfy: 0, sx: 1.5, sy: -2.5, st: 0 };
 const GUARD_SHORT = _arm(140, 4.6, 55, 4, -18), GUARD_LONG = _arm(100, 4.5, 10, 3.5, -22);
-const GUARD_NET = Object.assign(_arm(80, 4.5, -35, 4, -58), _off(20, 3.5, -40, 3, 0)), GUARD_TWIN = Object.assign(_arm(95, 4.5, -25, 4.2, -62), _off(55, 4, -35, 4, -118));
+const GUARD_NET = Object.assign(_arm(80, 4.5, -35, 4, -58), _off(20, 3.5, -40, 3, 0)), GUARD_TWIN = Object.assign(_arm(62, 4.8, -39, 4.8, -47), _off(20, 4.8, -9, 4.7, -122));
 // His blow met on a guard and beaten off it: thrown back onto his rear foot, his arm flung up and wide.
 const GUARD_JOLT = 0.5;      // how long a blow met on a guard held up is seen in the man who met it
 const BEAT_BODY = { px: -2.6, py: 1.2, lean: -4.6, hx: -1.4, hy: -0.4, ht: -1.8, ffx: -0.5, ffy: 0, bfx: -4.2, bfy: 0, sx: -1.5, sy: 1.5 };
@@ -1877,6 +1877,10 @@ function sprPose(o) {
   const eng = upright ? o.engaged || 0 : 0;
   if (eng > 0) { poseMix(p, POSE_READY, eng); poseMix(p, long ? READY_LONG : READY_SHORT, eng); p.px += 0.4 * eng * S(T * 1.6 + seed); }      // (and his weight is never quite still)
   if (net && upright && !o.unarmed) { p.b1 -= 15; p.b2 -= 26; }      // the gathered net hangs clear of his knee
+  // One point low across his belt and the other high, until he crosses them on guard.
+  if (c.weapon === 'twin' && upright && !o.unarmed) {
+    poseMix(p, TWIN_REST, 1); p.a1 -= 21 + 9 * eng; p.a2 += 30 * eng; p.av += 33 + 14 * eng;
+  }
   // The leaf of his spear shows above the round shield until he levels the point.
   if (cls === 'hoplomachus' && upright && !o.unarmed) { p.a2 -= 22 - 12 * eng; p.av -= 13 - 6 * eng; }
   // He carries the sica clear of the little shield, the hook turned down outside its rim.
@@ -2101,7 +2105,7 @@ function spriteRects(o) {
   // o: {x,y,facing,g,team,col,colD,clock,flash,down,falling,pitch,settle,yielded,snare,shadow,solid,noHelm,hurt,hamstrung,armWound,shieldDmg},
   // and either pose, already worked out, or what he is doing, for sprPose to work one out from (see there).
   // fine: how many places to a pixel he may be set at: one, where a pixel of his is a pixel of the picture; a fight gives more.
-  const g = o.g, c = CLASSES[g.cls], cls = g.cls, d = o.facing;
+  const g = o.g, c = CLASSES[g.cls], cls = g.cls, d = o.facing, RAD = Math.PI / 180;
   const look = gearLook(g);
   const fine = o.fine || 1, q = v => Math.round(v * fine) / fine;
   const X = q(o.x), Y = q(o.y);
@@ -2275,6 +2279,11 @@ function spriteRects(o) {
     P(-17, -5, 2, 2, NET_LEAD); P(-12, -4, 2, 1, NET_LEAD); P(-7, -5, 2, 2, NET_LEAD);
   };
 
+  const fallenTwins = spread => {
+    sword(-7 - 6 * spread, -3 - 4 * spread, 180, true);
+    sword(7 + 10 * spread, -2, 0, true);
+  };
+
   // ---- lying on the sand ----
   // He has pitched forward and lies on his front, his head the way he was going and turned on its cheek, his shield
   // behind him and what he held before him. (o.settle: he has only now come down, and is not yet still: one, falling
@@ -2308,7 +2317,11 @@ function spriteRects(o) {
     const T = mChest;
     F(-3, -8, 11, 7, T ? T.m : skin); F(-1, -9, 8, 1, T ? T.m : skin);                       // his back, and the rise of his shoulders
     Fa(-3, -2, 11, 1, T ? T.d : skinD); Fa(0, -9, 6, 1, T ? T.l : skinL);
-    if (T) { Fa(-2, -8, 1, 6, T.t); if (grade(T) > 1) Fa(2, -6, 4, 1, T.d); else Fa(3, -8, 1, 6, leather); }
+    if (T) {
+      Fa(-2, -8, 1, 6, T.t); Fa(7, -8, 1, 5, T.t);
+      if (grade(T) > 1) { Fa(0, -8, 1, 6, T.d); Fa(2, -8, 1, 6, T.d); Fa(3, -6, 3, 1, T.l); }
+      else Fa(3, -8, 1, 6, leather);
+    }
     else { Fa(1, -6, 5, 1, skinD); Fa(4, -8, 1, 6, leather); }                               // (the strap of his baldric across it)
     F(-4, -8, 2, 7, team); Fa(-4, -3, 2, 1, teamD); Fa(-4, -7, 1, 1, gold); Fa(-4, -5, 1, 1, gold);
     if (mSh && cls !== 'retiarius') { F(4, -10, 4, 3, mSh.m); Fa(4, -10, 4, 1, mSh.l); Fa(4, -8, 4, 1, mSh.d); }
@@ -2320,12 +2333,12 @@ function spriteRects(o) {
     else if (c.weapon === 'spear') spear(7, -1, 1, 0, 0);
     else if (cls === 'murmillo') fallenGladius(14);
     else if (cls === 'thraex') fallenSica(15);
-    else { L(15, -1, 23, -1, 1, blade); P(14, -2, 1, 2, hilt); }
+    else fallenTwins(1);
     return;
   }
 
   // ---- his pose, and the parts of him it moves ----
-  const p = o.pose || sprPose(o), RAD = Math.PI / 180;
+  const p = o.pose || sprPose(o);
   const kneel = !!(o.yielded || o.falling), bare = kneel && (!!o.yielded || o.fallP === undefined || o.fallP > 0.3);      // (bare: what he held lies on the sand)
   const landed = !kneel && !o.cheer && !o.windup && (o.atkU !== undefined ? o.atkU < 0.14 : o.atkAnim > 0.55), left = cls === 'dimachaerus' && (o.swing & 1);      // (landed: his blow has only now stopped; left: it was his other blade)
   const pvx = p.px, pvy = p.py - (p.lift || 0), by = pvy + p.bob;      // his hips; and how far his trunk is down
@@ -2396,7 +2409,7 @@ function spriteRects(o) {
       let lip = back ? null : shine;
       if (look.legs && cls === 'murmillo') lip = { marks: [[0.12, G.t]], lit: back ? null : G.l, lo: 1 };
       if (look.legs && cls === 'thraex') lip = { marks: [[0.08, G.t], [0.39, back ? G.m : G.t]], lit: back ? null : G.l, lo: 1 };
-      if (look.legs && cls === 'hoplomachus') lip = { marks: [[0.18, G.t]], lit: back ? null : G.l, lo: 1 };
+      if (look.legs && (cls === 'hoplomachus' || cls === 'dimachaerus')) lip = { marks: [[0.18, G.t]], lit: back ? null : G.l, lo: 1 };
       limb(kx - (ax - kx) / sl * e, ky - (ay - ky) / sl * e, ax, ay, 4, back ? G.d : G.m, back ? null : G.d, -1, 0, 0, lip);
     } else limb(kx, ky, ax, ay, 4, sk, se, -1, 0, 0, straps);      // (bare, with the straps of his sandal across it)
     if (flat) P(ax - 2, ay - 1.5, 2, 3, leather);
@@ -2428,43 +2441,40 @@ function spriteRects(o) {
       if (cls === 'thraex') { A(sx - 1, sy, 3, 1, mArms.t); A(ex - 1, ey, 2, 1, mArms.t); }
       if (cls === 'retiarius') { A(ex - 1, ey, 2, 1, mArms.t); }
       if (cls === 'hoplomachus') { A(sx - 1, sy, 2, 1, mArms.t); A(ex, ey, 1, 1, mArms.t); }
+      if (cls === 'dimachaerus') { A(sx - 1, sy, 1, 1, mArms.t); A(ex - 1, ey, 2, 1, mArms.t); }
     }
     else if (manica) A(ex - 1, ey - 1, 3, 1, armD);
   };
-  const sword = (x, y, turn, len, hook) => {      // a blade from a hand: bright along one edge and dark along the other, a point of light at its tip, and its guard and pommel in the colour of its trim
+  // A sword points out of the hand that holds it. Both of a Dimachaerus's are short, with narrow guards.
+  function sword(x, y, turn, loose) {
+    const hook = c.weapon === 'sica', twin = c.weapon === 'twin', len = hook ? 5 : twin ? 7 : 9;
     const vx = Math.cos(turn * RAD), vy = Math.sin(turn * RAD);
     let tx = x + vx * len, ty = y + vy * len;
-    const k = grand(mWep) ? ((o.clock || 0) * 0.55 + seed * 0.13) % 1 : 1;      // a glint runs up a fine blade
-    if (cls === 'murmillo' || hook) {
-      const shine = k < 0.22 ? { marks: [[0.34 + 0.41 * k / 0.22, '#ffffff']] } : null;
-      const point = { marks: [[0.62, '#ffffff']] };
-      if (hook) {
-        // The sica turns in two steps. Its narrow point curls towards the inside of the blow.
-        const bx = tx + vx * 2 - vy * 0.6, by = ty + vy * 2 + vx * 0.6;
-        limb(x + vx, y + vy, tx, ty, 2, blade, bladeD, -1, 0, 1, shine);
-        limb(tx, ty, bx, by, 2, blade, bladeD, -1, 0, 1.2);
-        tx += (vx * 0.64 - vy * 0.77) * 4; ty += (vx * 0.77 + vy * 0.64) * 4;
-        limb(bx, by, tx, ty, 1, blade, null, undefined, 0, 1, point);
-      } else {
-        // Both edges of the gladius run straight to the last two dots, where they meet in a point.
-        const bx = tx - vx * 2, by = ty - vy * 2;
-        limb(x + vx, y + vy, bx, by, 2, blade, bladeD, -1, 0, 1, shine);
-        limb(bx, by, tx, ty, 1, blade, null, undefined, 0, 1, point);
-      }
-      // The guard sits just beyond his knuckles. The grip shows between it and the pommel as he lets go.
-      const guard = hook ? 2 : 2.3, gx = x + guard * vx, gy = y + guard * vy;
-      if (bare) limb(x - vx * 2.4, y - vy * 2.4, gx, gy, 1, leather);
-      if (hook) limb(gx + vy * 2, gy - vx * 2, gx - vy * 2, gy + vx * 2, 1, hilt, null, undefined, 0, 0, { marks: [[0.14, blade]] });
-      else limb(gx + vy * 2, gy - vx * 2, gx - vy * 2, gy + vx * 2, 2, hilt, mWep.d, -1, 0, 0, { marks: [[0.14, blade], [0.86, bladeD]] });
-      P(x - vx * 2.4 - 1, y - vy * 2.4 - 1, 2, 2, hilt);
-      return [tx, ty];
+    const glint = grand(mWep) ? ((o.clock || 0) * 0.55 + seed * 0.13) % 1 : 1;      // a glint runs up a fine blade
+    const shine = glint < 0.22 ? { marks: [[0.34 + 0.41 * glint / 0.22, '#ffffff']] } : null;
+    const point = { marks: [[twin ? 0.8 : 0.62, '#ffffff']] };
+    if (hook) {
+      // The sica turns in two steps. Its narrow point curls towards the inside of the blow.
+      const bx = tx + vx * 2 - vy * 0.6, by = ty + vy * 2 + vx * 0.6;
+      limb(x + vx, y + vy, tx, ty, 2, blade, bladeD, -1, 0, 1, shine);
+      limb(tx, ty, bx, by, 2, blade, bladeD, -1, 0, 1.2);
+      tx += (vx * 0.64 - vy * 0.77) * 4; ty += (vx * 0.77 + vy * 0.64) * 4;
+      limb(bx, by, tx, ty, 1, blade, null, undefined, 0, 1, point);
+    } else {
+      // The straight edges meet in a point.
+      const taper = twin ? 2.3 : 2, bx = tx - vx * taper, by = ty - vy * taper;
+      limb(x + vx, y + vy, bx, by, 2, blade, bladeD, -1, 0, 1, shine);
+      limb(bx, by, tx, ty, 1, blade, null, undefined, 0, 1, point);
     }
-    limb(x + vx, y + vy, tx, ty, 2, blade, bladeD, undefined, 1, 1);
-    P(tx - 0.5, ty - 1, 1, 1, '#ffffff');
-    if (k < 0.22) A(x + vx * (1 + (len - 1) * k / 0.22) - 0.5, y + vy * (1 + (len - 1) * k / 0.22) - 0.5, 1, 1, '#ffffff');
-    P(x - vy - 1, y + vx - 1, 2, 2, hilt); P(x + vy - 1, y - vx - 1, 2, 2, hilt); P(x - vx * 2 - 0.5, y - vy * 2 - 0.5, 1, 1, hilt);
+    // The guard sits just beyond his knuckles. The grip shows between it and the pommel as he lets go.
+    const guard = hook ? 2 : 2.3, gx = x + guard * vx, gy = y + guard * vy;
+    if (loose) limb(x - vx * 2.4, y - vy * 2.4, gx, gy, 1, leather);
+    if (hook || twin) limb(gx + vy * 2, gy - vx * 2, gx - vy * 2, gy + vx * 2, 1, hilt, null, undefined, 0, 0, { marks: [[0.14, blade]] });
+    else limb(gx + vy * 2, gy - vx * 2, gx - vy * 2, gy + vx * 2, 2, hilt, mWep.d, -1, 0, 0, { marks: [[0.14, blade], [0.86, bladeD]] });
+    P(x - vx * 2.4 - 1, y - vy * 2.4 - 1, 2, 2, hilt);
+    if (twin) A(x - vx * 2.4 - 1, y - vy * 2.4 - 1, 1, 1, blade);
     return [tx, ty];
-  };
+  }
   // ---- the arm beyond, and what is in it ----
   // He is seen from his sword side, so his other arm is the far one: it comes from behind his trunk, which is painted
   // over it, and is in the shade the whole of it, as the leg beyond is. Only where it reaches out past him is it seen.
@@ -2485,8 +2495,9 @@ function spriteRects(o) {
     else { limb(e2x, e2y, gx, gy, 3, armB); joint(e2x, e2y, 3, armB); P(gx - 1, gy - 1, 2, 2, skinD); }
   } else if (c.shield) reachTo(s2x, sy0, sbx + 6.5, sby - 21.5, 4.2, skinD);
   else {
-    const t2 = cls === 'retiarius' ? null : sword(gx, gy, p.bv, 7, false);
+    const t2 = cls === 'retiarius' ? null : sword(gx, gy, p.bv);
     limb(s2x, sy0, e2x, e2y, 3, armB); limb(e2x, e2y, gx, gy, 3, armB); joint(s2x, sy0, 3, armB); joint(e2x, e2y, 3, armB); P(gx - 1, gy - 1, 3, 3, skinD);
+    if (t2 && mArms) { A(e2x - 1, e2y - 1, 2, 1, mArms.t); A(gx - 1, gy + 1, 3, 1, leather); }
     if (t2 && landed && left) A(t2[0] + 1, t2[1] - 3, 1, 7, 'rgba(255,255,255,.8)');
     if (!t2 && !netOut) netFold(gx + 1, gy + 1, p.flap, 2);
   }
@@ -2510,10 +2521,15 @@ function spriteRects(o) {
     // A cuirass, shaped to him: dark down its back and under the breast, the light on the breast of it, and its
     // hem in its trim. Scrap is buckled on with straps; an officer's has a boss on the breast.
     U(-5, -28, 2, 5, T.d); U(-4, -23, 1, 5, T.d); U(-2, -24, 6, 1, T.d);
+    // The collar dips under his throat. The lames below the breast catch the light at the front.
+    U(-1, -28, 2, 1, T.t); U(1, -27, 2, 1, T.t); U(3, -28, 2, 1, T.t);
     U(-4, -19, 8, 1, T.t);
     if (grade(T) <= 1) { U(3, -27, 1, 2, T.l); U(-2, -28, 1, 4, leather); U(2, -28, 1, 4, leather); }
-    else { U(3, -27, 1, 3, T.l); U(2, -22, 1, 2, T.l); U(-1, -21, 3, 1, T.d); }
-    if (grand(T)) { U(0, -27, 2, 2, T.t); U(0, -27, 1, 1, T.l); }
+    else {
+      U(3, -24, 2, 1, T.t); U(-3, -22, 6, 1, T.d); U(-3, -20, 6, 1, T.d);
+      U(3, -27, 1, 3, T.l); U(1, -23, 2, 1, T.l); U(1, -21, 2, 1, T.l);
+    }
+    if (grand(T)) { U(0, -26, 2, 2, T.t); U(0, -26, 1, 1, T.l); }
   }
   inked = 1;
   if (mSh && cls !== 'retiarius') {      // a plate on his shoulder (a retiarius has his tall one, further on)
@@ -2566,7 +2582,7 @@ function spriteRects(o) {
       if (dk < 1) {
         const hook = cls === 'thraex', arc = Math.sin(Math.PI * dk);
         const wx = hx + ((hook ? 15 : 13) - hx) * dk, wy = hy + ((hook ? -3 : -1) - hy) * dk * dk;
-        sword(wx, hook ? wy - 2 * arc : wy, p.av + poseTurn(-p.av) * dk, hook ? 5 : 9, hook);
+        sword(wx, hook ? wy - 2 * arc : wy, p.av + poseTurn(-p.av) * dk, true);
         const w = q(hook ? 6 + 2 * dk : 8 + 3 * dk), h = q(hook ? 10 - 6 * dk : 19 - 15 * dk);
         const cx0 = sbx + 7, cy0 = sby - (hook ? 22 : 19.5);
         const cx = cx0 + ((hook ? -14 : -12.5) - cx0) * dk, cy = cy0 + ((hook ? -6 : -7) - cy0) * dk * dk - 5 * arc;
@@ -2578,7 +2594,7 @@ function spriteRects(o) {
         fallenGladius(o.falling ? 14 : 6); fallenBoard(-18, o.falling ? -9 : -4, 11, 4);
       }
     } else if (dk < 1) {
-      const tv = (p.av + poseTurn(-p.av) * dk) * RAD, vx = Math.cos(tv), vy = Math.sin(tv), slide = p.wl * (1 - dk);
+      const turn = p.av + poseTurn(-p.av) * dk, vx = Math.cos(turn * RAD), vy = Math.sin(turn * RAD), slide = p.wl * (1 - dk);
       if (c.weapon === 'trident') {
         // The low tooth touches first. The shaft turns down about it to lie flat.
         const low = (16 + slide) * vy + 3 * Math.abs(vx);
@@ -2590,13 +2606,15 @@ function spriteRects(o) {
         const cx = sbx + 7, cy = sby - 22;
         fallenRound(cx + (-14 - cx) * dk, cy + (-6 - cy) * dk * dk - 5 * Math.sin(Math.PI * dk), q(10 - 6 * dk));
       } else {
-        const wx = hx + (6.5 - hx) * dk, wy = hy + (-0.5 - hy) * dk * dk;
-        limb(wx + vx * 0.5, wy + vy * 0.5, wx + vx * 9.5, wy + vy * 9.5, 1, blade); P(wx - 1, wy - 1, 1, 2, hilt);
+        // One sword spins behind him. The other falls where his hand will strike the sand.
+        const arc = Math.sin(Math.PI * dk);
+        sword(gx + (-13 - gx) * dk, gy + (-7 - gy) * dk * dk - 6 * arc, p.bv + poseTurn(180 - p.bv) * dk, true);
+        sword(hx + (17 - hx) * dk, hy + (-2 - hy) * dk * dk - 2 * arc, turn, true);
       }
     } else {
       if (c.weapon === 'trident') trident(6, -3, 1, 0, 0);
       else if (c.weapon === 'spear') { spear(7, -1, 1, 0, 0); fallenRound(-14, o.falling ? -6 : -2, 4); }
-      else { P(7, -1, 9, 1, blade); P(6, -2, 1, 2, hilt); }
+      else fallenTwins(o.falling ? 1 : 0);
     }
     limb(s1x, sy0, e1x, e1y, 3, arm); limb(e1x, e1y, hx, hy, 3, arm); joint(s1x, sy0, 3, arm); joint(e1x, e1y, 3, arm); P(hx - 1, hy - 1, 2, 2, skin);
     if (cls === 'retiarius') galerus();
@@ -2672,7 +2690,7 @@ function spriteRects(o) {
   if (long) {
     const vx = Math.cos(p.av * RAD), vy = Math.sin(p.av * RAD);
     tip = c.weapon === 'spear' ? spear(hx, hy, vx, vy, p.wl) : trident(hx, hy, vx, vy, p.wl);
-  } else tip = sword(hx, hy, p.av, c.weapon === 'gladius' ? 9 : c.weapon === 'sica' ? 5 : 7, c.weapon === 'sica');
+  } else tip = sword(hx, hy, p.av);
   armOf(s1x, sy0, e1x, e1y, hx, hy);
   hand(hx, hy);
   if (landed && !left) A(tip[0] + 1, tip[1] - 3, 1, 7, 'rgba(255,255,255,.8)');      // a tick of light at the point, where the blow stopped (the way it came is drawn over him: drawVfx, 'swing')

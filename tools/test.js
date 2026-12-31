@@ -4705,6 +4705,26 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
     assert(struck.R.length <= 300, 'the spear and broken shield take him over 300 blocks as he reels');
   }
 
+  // The Dimachaerus holds one blade above the other. They cross on guard and strike in turn.
+  {
+    const g = man('dimachaerus', { chest: 3, arms: 4, legs: 4, weapon: 1 }), trim = ITEM_MAT[4].t;
+    const see = o => { seen++; return look(g, o); };
+    const tips = (L, x, y, u, v) => L.n('#ffffff', y - 1, y + 1, x - 1, x + 1) && L.n('#ffffff', v - 1, v + 1, u - 1, u + 1);
+    const rest = see(), guard = see({ engaged: 1, guarding: true, guard: 1 });
+    assert(tips(rest, 12, -29, 10, -18) && tips(guard, 11, -29, 15, -29), 'the two short blades have run together');
+    assert(!see({ unarmed: true }).n('#ffffff', -40, 0), 'he still has a sword when he comes unarmed');
+    assert(rest.n(ITEM_MAT[3].t, -27, -26, -1, 4) >= 5 && rest.n(trim, -25, -20) >= 3 && rest.n(trim, -8, -6) >= 6, 'the collar, arm guards or greaves have lost their trim');
+    const wind = swing => see({ engaged: 1, swing, windup: true, windP: 0.65 });
+    assert(tips(wind(0), -17, -32, 10, -29) && tips(wind(1), -12, -33, 8, -20), 'a blade is hidden as he draws back');
+    const cut = see({ engaged: 1, swing: 0, atkU: 0 }), left = see({ engaged: 1, swing: 1, atkU: 0 }), light = 'rgba(255,255,255,.8)';
+    assert(tips(cut, 15, -28, 18, -15) && cut.n(light, -19, -13, 19, 19) === 7, 'the cut missed the point of the near blade');
+    assert(tips(left, -3, -32, 24, -23) && left.n(light, -26, -20, 25, 25) === 7, 'the thrust missed the point of the far blade');
+    assert(tips(see({ yielded: true }), -15, -3, 14, -2), 'he did not lay both blades down to yield');
+    for (const L of [see({ falling: true, fallP: 0.75 }), see({ down: true, pitch: 0.7 }), see({ down: true })]) {
+      assert(tips(L, -21, -7, 24, -2), 'one of the fallen swords moved as he went over');
+    }
+  }
+
   // ---- what is laid on him has no line, and does not stick out of his shape; he is under his bar ----
   // (his shape is the blocks with the line. A block without it is looked at a place at a time, three places to a dot,
   // and each must be on his shape or within a place of it. The light at the point of a blow that has landed is no part of him.)
