@@ -22326,6 +22326,44 @@ test('Town people: the light after dark follows the hood, the shield and the tab
   }
 }));
 
+test('Children: two sizes of the same run, with the spectator and the child beside the bench at rest', () => wholeGame()(function () {
+  const blue = '#5a8a9a', red = '#b85a48';
+  function frame(town, face, walk, tunic) {
+    const dots = new Map();
+    const ctx = { fillRect(x, y, w, h) {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0, 'a mark fell between dots');
+      if (this.fillStyle.startsWith('rgba')) return;
+      for (let i = y; i < y + h; i++) for (let j = x; j < x + w; j++) dots.set((i - 50) * 100 + j - 50, this.fillStyle);
+    } };
+    if (town) vilChild(ctx, 50.2, 50.3, face, walk || 0, tunic, walk == null);
+    else sceneChild(ctx, 50.2, 50.3, face === 'left' ? -1 : 1, walk, tunic);
+    return dots;
+  }
+  const print = dots => JSON.stringify([...dots]);
+  for (const town of [false, true]) for (const tunic of [blue, red]) {
+    const poses = new Set();
+    for (let i = 0; i < 8; i++) {
+      const walk = (i + 0.25) * Math.PI / 4, left = frame(town, 'left', walk, tunic), right = frame(town, 'right', walk, tunic);
+      poses.add(print(right));
+      assert(print(right) === print(frame(town, 'right', walk + 2 * Math.PI, tunic)), 'a stride does not repeat');
+      const rows = [];
+      for (const [p, c] of right) {
+        const y = Math.round(p / 100), x = p - 100 * y;
+        assert(left.get(100 * y - x - (town ? 0 : 1)) === c, 'a child turned without the rest of the figure');
+        if (c !== SPRITE_INK) rows.push(y);
+      }
+      const up = i % 4 === 3 ? 1 : 0;
+      assert(Math.min(...rows) === (town ? -11 : -21) - up && Math.max(...rows) === -1 - up, 'the head and sandals should rise together');
+      assert([...right.values()].includes('#efbf5a') === (tunic === blue), 'the hair tie went missing or changed owners');
+    }
+    assert(poses.size === 8, 'the run has only ' + poses.size + ' poses');
+    assert(!poses.has(print(frame(town, 'right', null, tunic))), 'a child standing still is caught mid-stride');
+  }
+  const back = frame(true, 'up', 0, blue), front = frame(true, 'down', 0, blue);
+  assert(![...back.values()].includes('#1c1310') && [...front.values()].filter(c => c === '#1c1310').length === 2, 'one going home should look towards the door');
+  assert(frame(true, 'left', null, '#667e86').get(-703) === '#d9a57c', 'the child has let go of the hand at the bench');
+}));
+
 test('Town people: the family, the visitors, the procession and the change of watch', () => wholeGame()(function () {
   titleEnd(); newGame(); G.tut.on = false; villagePlace('ludus'); vil.inside = null; stewardTo('ludus', true);
   G.owed = [{ giver: { kind: 'merchant' } }]; G.asks = [{ giver: { kind: 'shepherd' } }, { giver: { kind: 'clerk' } }];
@@ -23182,7 +23220,7 @@ test('the town: an arena as great as the games, the doctore and the stables at t
   assert(y.includes("const win = (x, y, shut) => {") && y.includes("(sky.night > 0.8 || wx.rain > 0.5) && i % 2 === 1);") && y.includes("yardWash(ctx, R, T, x, w, wx, sky.night < 0.6") && y.includes("stands(105, 127, 162);") && y.includes("yardStill(ctx, yardWall, 0, 67, 590, 61, t);") && y.includes("yardStill(ctx, yardWatch, 381, 11, 34, 67);") && y.includes("yardSentry(ctx, gx, on || ph >= 1 ? -1 : 1, T * 3.5, on);") && y.includes("if (fy > GY - 40) lit.push("), 'the barracks of the school have no life about them, or its wall nothing behind it');
   assert(y.includes("for (const [hx, hc] of [[x + 4, '#5f8a3f'], [x + 9, '#8a6a9a'],") && y.includes("fires.push([fx + 2, GY - 3, 8]);") && y.includes("const rx = x + w / 2 + 9, rw = w / 2 - 13;") && y.includes("cats.push([x + w - 1, GY]);") && y.includes("for (const [cx, cy] of cats) things.push(") && y.includes("R(x + 5, GY - 12, sw - 5, 4, '#a8452e');") && y.includes("const sl = F.stables | 0, gv = F.stores | 0, bl = F.baths;"), 'the buildings of the school do not show at their fronts what each is for');
   assert(y.includes("const thrown = (x, y, w, h) => {") && y.includes("thrown(px - 2, py, 4, 34);") && y.includes("thrown(452, 170, 20, 30);") && y.includes("if (dusty && !sp.down && !sp.falling) {") && y.includes("if (dustUp >= 2 && sky.night < 0.5) {") && y.includes("const mud = `rgba(74,46,20,") && y.includes("casts.map(([bx, bw, bh]) => [bx - 3, bw + 6, GY - bh])") && y.includes("for (const [ex, ew, ey] of eaves) eaveDrops(T, ex, ew, ey + 2, gy,") && y.includes("if (snowK > 0.3) {      // and the snow is trodden where the men go") && y.includes("sceneLow > 0.25 && wx.over < 0.6) { const a = (sceneLow - 0.25) * 0.36;"), 'the yard of the school has no shadows of what stands in it, no dust under the men, or no mud and dripping eaves in the wet');
-  assert(y.includes("staffer('carrier', {") && y.includes("staffer('groom', {") && y.includes("staffer('stoker', {") && y.includes("const gamesNow = typeof isGamesDay === 'function' && isGamesDay() && !!G.bouts && sky.night < 0.4;") && y.includes("const nm = typeof houseName === 'function' ? houseName() : '', nl =") && y.includes("yardStill(ctx, yardPorch, 504, 62, 66, 66, t);") && y.includes("things.push({ y: GY + 8, draw: () => sceneChild(ctx, 533, GY + 8, 1, 0, '#c9684a') });") && y.includes("const tens = G.tally.wins > 20 ?") && !y.includes("WON - "), 'the school has no water carrier, groom or stoker, or its gate no porch, porter, painted record or onlookers on a week of games');
+  assert(y.includes("staffer('carrier', {") && y.includes("staffer('groom', {") && y.includes("staffer('stoker', {") && y.includes("const gamesNow = typeof isGamesDay === 'function' && isGamesDay() && !!G.bouts && sky.night < 0.4;") && y.includes("const nm = typeof houseName === 'function' ? houseName() : '', nl =") && y.includes("yardStill(ctx, yardPorch, 504, 62, 66, 66, t);") && y.includes("things.push({ y: GY + 8, draw: () => sceneChild(ctx, 533, GY + 8, 1, null, '#c9684a') });") && y.includes("const tens = G.tally.wins > 20 ?") && !y.includes("WON - "), 'the school has no water carrier, groom or stoker, or its gate no porch, porter, painted record or onlookers on a week of games');
   { const p = read('js/places.js'); assert(p.includes("glows = [], eaves = [];") && p.includes("eave: (x, w, y) => { eaves.push([x, w, y]); },") && p.includes("sceneWet(ctx, T, sky, wx, 128, lamps, eaves, true, folk);") && p.includes("E.eave(448, 42, 81); E.eave(76, 44, 93); if (!shut) E.eave(120, 48, 91);") && p.includes("cast(166, 151, 64, 26); cast(190, 151, 16, 60); cast(120, 133, 48, 44);") && p.includes("if (sunlit && sceneLow > 0.3) { const a = (sceneLow - 0.3) * 0.5, gold =") && p.includes("if (E.wx.wet > 0.1) { const a = E.wx.wet, pc = mixHex('#8a7a62', E.sky.bands[2], 0.6), mud =") && p.includes("if (E.snow > 0.3) { const tr = 'rgba(132,146,178,.16)';"), 'before the arena nothing throws a shadow, its gate is not gold toward evening, or its street has no mud, no water in its ruts and no rain off its awnings'); }
   { const p = read('js/places.js'); assert(p.includes("if (E.games) { const c = E.ctx(), g = E.wx.gust || 0;") && p.includes("const rp = ((T + 3) % 11) / 1.5; if (rp < 1) {") && p.includes("R(259, 144, 14, 4, '#3a342e');") && p.includes("const hunts = (G.bouts || []).filter(b => b.hunt), wait = hunts.find(b => !b.done), soon = !hunts.length && G.festival && G.festival.type === 'hunt'") && p.includes("if (!wait && hunts.length) { R(68, 152, 9, 20, 'rgba(18,12,8,.25)');") && p.includes("FOR THE HUNT` : 'THE BEASTS ARE LOOSED');"), 'a day of games cannot be told from the street before the arena, or no cart stands there when beasts are on the card'); }
   { const p = read('js/places.js'); assert(p.includes("const wonHere = !shut && (G.bouts || []).some(b => b.done && b.res && b.res.win), deadHere =") && p.includes("if (wonHere) { E.wreath(255, 91, '#6f8f48');") && p.includes("R(525, 99, 12, 25, '#2a1c14');") && p.includes("if (deadHere && E.night < 0.6) { const cyc = ((T + 11) % 52) / 30;") && p.includes("E.at(150, () => { bird(172, 135, 3); bird(222, 135, 4); }); }") && p.includes("if (!shut) E.animal('dog', 148, 139, 1, { c: '#6b5a48', seed: 6, lie: true, up: E.games && ((T + 3) % 11) < 2.4,") && p.includes("const hx = 344, hy = 129, play = ((T + 7) % 13) < 4;"), 'the arena has no door for its dead or garland for a win, or no pigeons, dog or horn about its gate'); }
