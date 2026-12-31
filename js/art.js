@@ -306,6 +306,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
       if (tip) R(a, y + n - 2, b - a + 1, 2, tip);
     }
   };
+  const shoulderRim = x => 19 - Math.round((x - 11) * (x - 11) / 34);
   const armour = {
     head: () => {
       const B = relic ? 1 : band, lea = B === 0, pal = lea ? HIDE : METAL;
@@ -651,35 +652,66 @@ function drawItemArt(ctx, slot, r, cls, o) {
         both([[13, 7]], 'k'); R(14, 8, 4, 2, 'n'); R(15, 8, 2, 1, 'k'); R(14, 10, 4, 1, 'N'); P([[15, 10], [16, 10]], 'k');
         return;
       }
-      // one pauldron: a domed cap with plates lapping down the arm under it, the whole leaning out over the arm; a
-      // strap up to the neck and another round under the arm
-      const lea = band === 0, pal = lea ? HIDE : METAL, trim = band === 3 ? 'g' : 't', trimD = band === 3 ? 'y' : 'T';
-      mass(4, [[11, 18], [9, 20], [7, 22], [6, 23], [5, 24], [4, 24], [4, 25], [3, 25], [3, 25], [3, 25], [3, 25], [3, 25]], pal, 1);
-      R(3, 16, 23, 1, lea ? 'C' : band >= 2 ? trim : 'D'); if (band >= 2) R(19, 16, 7, 1, trimD);      // the cap's rim
-      const lames = [[[4, 24, 4]], [[4, 24, 3], [5, 23, 3]], [[4, 24, 3], [5, 23, 3], [6, 22, 2]], [[4, 24, 3], [5, 23, 3], [6, 22, 2]]][band].slice();
-      if (hi && band < 2) lames.push([[5, 23, 3], [6, 22, 2]][band]);                        // one more plate down the arm
-      if (hi && band === 2) { R(10, 3, 10, 1, 'm'); R(12, 2, 6, 1, 'l'); put(10, 3, 'l'); put(19, 3, 'd'); }      // or a ridge standing on the cap
-      let y = 17;
-      for (const [a, b, h] of lames) {
-        mass(y, new Array(h).fill([a, b]), pal, 0.5);
-        R(a, y + h, b - a + 1, 1, lea ? 'C' : band >= 2 ? trim : 'D'); if (band >= 2) R(b - 5, y + h, 6, 1, trimD);
-        if (band >= 1) P([[a + 2, y + h - 1], [b - 3, y + h - 1], [(a + b) >> 1, y + h - 1]], 'v');
-        y += h + 1;
+      // A strap goes under the arm and buckles just below the high guard at the neck.
+      const lea = band === 0, fine = band >= 2, imperial = band === 3, pal = lea ? HIDE : METAL;
+      const trim = imperial ? 'g' : fine ? 't' : lea ? 'e' : 'l', shade = imperial ? 'y' : fine ? 'T' : lea ? 'C' : 'd';
+      const pin = fine ? 'G' : 'h';
+      mass(14, [[23, 27], [23, 28], [24, 28], [25, 28], [26, 28], [26, 28], [27, 29], [27, 29], [27, 29], [26, 29], [25, 28], [24, 28], [22, 27], [19, 26], [12, 24], [15, 21]], HIDE, 0.4);
+      R(12, 26, 4, 2, 'C');
+      P([[28, 21], [27, 24], [25, 26], [22, 28]], 'k');
+      P([[27, 21], [27, 22], [26, 23], [25, 24], [24, 25], [23, 26], [22, 26], [21, 27], [20, 27]], 'e');
+      R(24, 15, 6, 5, fine ? 'y' : 'd'); R(24, 15, 5, 4, fine ? 'g' : 'l');
+      R(25, 16, 3, 3, 'C'); R(26, 16, 2, 2, 'c'); R(27, 17, 2, 1, pin); put(24, 15, pin);
+
+      // The turned lip flares out beside the neck. Its back edge falls into shadow.
+      const lip = [6, 5, 5, 4, 4, 3, 2][r];
+      const neck = [[21, 24], [20, 24], [19, 24], [18, 24], [17, 23], [16, 23], [16, 24], [16, 25], [16, 25], [16, 25], [16, 25], [16, 25], [16, 25]];
+      mass(lip, neck.slice(lip - 2), pal, 0.6);
+      for (let y = lip; y <= 14; y++) put(neck[y - 2][1], y, shade);
+      const x0 = neck[lip - 2][0];
+      R(x0, lip, 25 - x0, 1, trim); R(x0 + 1, lip + 1, 23 - x0, 1, shade);
+      if (hi || imperial) {
+        R(21, lip - 1, 4, 1, trim); put(21, lip - 1, pin);
+        P([[21, 6], [21, 7], [22, 8]], trim);
       }
-      if (lea) { R(10, 8, 7, 5, 'm'); R(10, 8, 7, 1, 'l'); R(10, 8, 1, 5, 'l'); R(10, 12, 7, 1, 'd'); R(16, 8, 1, 5, 'd'); P([[13, 10]], 'x'); if (r === 0) put(12, 11, 'p'); P([[6, 18], [10, 18], [14, 18], [18, 18], [22, 18]], 'C'); }      // a plate sewn to the hide
-      else if (band === 1) P([[5, 15], [10, 15], [15, 15], [20, 15], [24, 15]], 'v');
-      else {                                     // a boss on the cap, and on the best a gilded crown to it
-        disc(14, 10.5, 3.4, u => (u > -0.2 ? trim : trimD)); disc(14, 10.5, 1.9, band === 3 ? (u => (u > 0 ? 'J' : 'j')) : M3);
-        if (band === 3) { R(11, 4, 8, 1, 'g'); P([[9, 5], [10, 5], [19, 5], [20, 5]], 'g'); for (let x = 4; x < 25; x += 3) put(x, 16, 'G'); }
+      if (imperial) { R(20, 2, 3, 1, pin); put(21, 5, 'j'); }
+      R(24, 12, 1, 3, 'k'); put(23, 9, pin);
+
+      // The plates below the shoulder overlap, each a little narrower than the one above.
+      const n = fine ? 3 : 2, h = fine ? 3 : 4;
+      for (let i = 0; i < n; i++) {
+        const a = 3 + i, b = 22 - i * 2, c = lea && !i ? HIDE : METAL;
+        for (let x = a; x <= b; x++) {
+          const y = shoulderRim(x) + i * h;
+          put(x, y + 1, 'k');
+          for (let j = 2; j < h; j++) put(x, y + j, c[tone5(0.95 - (x - a) * 0.115 - (j - 2) * 0.5)]);
+          put(x, y + h, fine ? (x < 14 ? trim : shade) : c.d);
+          if (x === a + 1 || x === b - 1) put(x, y + 2, pin);
+        }
       }
-      // lean it: each row slides over, top toward the neck and bottom out along the arm
-      const flat = cells.slice(); cells.fill('');
-      for (let yy = 0; yy < N; yy++) for (let xx = 0; xx < N; xx++) { const c = flat[yy * N + xx], nx = xx + Math.round((16 - yy) / 3); if (c && nx >= 0 && nx < N) cells[yy * N + nx] = c; }
-      under = true;
-      limb(22, 10, 30.5, 1.5, 1.35, 1.35, L3);                                              // to the neck
-      limb(17, 18, 29, 30, 1.35, 1.35, L3);                                                 // under the arm
-      under = false;
-      R(26, 4, 3, 3, band === 3 ? 'g' : 'l'); R(28, 4, 1, 3, band === 3 ? 'y' : 'd'); R(26, 6, 3, 1, band === 3 ? 'y' : 'd'); put(27, 5, 'k');      // and its buckle
+
+      // The cap swells out over the arm. A patch of riveted iron gives way to a boss on the better ones.
+      mass(7, [[12, 18], [9, 20], [7, 21], [6, 22], [5, 22], [4, 23], [4, 23], [3, 23], [3, 23], [2, 20], [3, 18], [6, 16]], pal, 1.1);
+      for (let x = 2; x <= 23; x++) {
+        const y = shoulderRim(x);
+        put(x, y - 1, x < 15 ? trim : shade); put(x, y, lea ? 'C' : 'D');
+        if ((x - 3) % 4 === 0) put(x, y - 2, lea ? 'C' : pin);
+      }
+      P([[5, 13], [6, 12], [7, 11], [8, 10], [9, 10], [10, 9], [11, 9], [12, 8], [13, 8], [14, 8]], lea ? 'e' : 'h');
+      if (lea) {
+        P([[4, 15], [6, 16], [9, 17], [12, 17], [16, 16], [19, 15], [22, 13]], 'n');
+        mass(10, [[12, 16], [10, 17], [10, 17], [10, 17], [11, 16], [13, 15]], METAL, 1.2);
+        P([[11, 12], [16, 12], [13, 14]], 'n'); put(14, 11, 'x'); if (!r) put(13, 12, 'p');
+      } else {
+        if (fine) {
+          P([[7, 13], [8, 12], [9, 11], [10, 10], [11, 9], [12, 9], [13, 8], [14, 8], [15, 8], [16, 8]], trim);
+          P([[17, 8], [18, 9], [19, 10], [20, 11], [21, 12]], shade);
+        }
+        disc(14, 13, fine ? 4 : 3, u => u > 0 ? trim : shade);
+        disc(14, 13, fine ? 3 : 2.4, u => u > 0 ? 'd' : 'D');
+        disc(14, 13, fine ? 2 : 1.5, imperial ? (u => u > 0 ? 'J' : 'j') : fine ? G3 : M3);
+        put(13, 12, imperial ? 'J' : pin);
+      }
     },
   };
   if (slot === 'weapon' && !relic) draw[WEAPON_NAMES[cls] || 'gladius']();
@@ -737,6 +769,28 @@ function drawItemArt(ctx, slot, r, cls, o) {
       onPair([[3, 9], [4, 9], [5, 10], [6, 10], [11, 10], [12, 9]], pad ? 'n' : 'e', pad ? 'N' : 'c');
       onPair([[4, 25], [5, 26], [6, 26], [7, 27], [8, 27], [9, 27], [10, 27], [11, 26], [12, 25]], pad ? 'n' : 'e');
       onPair([[5, 25], [6, 25], [7, 26], [8, 26], [9, 26], [10, 26], [11, 25]], pad ? 'N' : 'c');
+    }
+  } else if (slot === 'shoulders' && !relic && fit) {
+    // Follow the arc of the plates, clear of the boss, the strap and any nicks in the edge.
+    const set = (x, y, c) => { if (at(x, y)) put(x, y, c); };
+    if (fit === 'studded') {
+      for (const x of [5, 8, 11, 14, 17, 20]) {
+        const y = shoulderRim(x);
+        set(x, y - 1, 'o'); set(x, y, 'O'); set(x, y + 2, 'o');
+      }
+    } else if (fit === 'braced') {
+      for (const a of [8, 19]) for (let y = 11; y <= 22; y++) {
+        const x = a - Math.floor((y - 11) / 4);
+        set(x, y, y === 11 || y === 22 ? 'o' : 'l'); set(x + 1, y, 'D');
+      }
+    } else if (fit === 'lightened') {
+      for (const x of [6, 8, 19, 21]) for (let y = 12; y <= 14; y++) set(x, y, 'k');
+    } else if (fit === 'lined' || fit === 'padded') {
+      const pad = fit === 'padded';
+      for (let x = 5; x <= 18; x++) {
+        const y = shoulderRim(x) + (band >= 2 ? 9 : 8);
+        set(x, y, pad ? 'n' : 'e'); set(x, y - 1, pad ? 'N' : 'c');
+      }
     }
   } else if (slot !== 'weapon' && fit) {
     const helm = slot === 'head' && !relic, cuirass = slot === 'chest' && !relic, sleeve = slot === 'arms' && !relic;
