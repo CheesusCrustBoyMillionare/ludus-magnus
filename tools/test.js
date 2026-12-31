@@ -4880,7 +4880,7 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
       Math.random = dice;
       assert(fd.noHelm === true && B.props.length === 1, 'a heavy blow to the head of a ' + cls + ', with the dice for it, leaves his helmet on');
       const pr = B.props[0];
-      assert(pr.mat === ITEM_MAT[4] && pr.cls === cls && pr.team === 1 && pr.col === undefined && Number.isFinite(pr.x) && Number.isFinite(pr.y) && pr.t === B.clock, 'what lies on the sand after it is not said to be his helmet: ' + JSON.stringify(pr));
+      assert(pr.mat === ITEM_MAT[4] && pr.cls === cls && pr.team === 1 && pr.facing === fd.facing && pr.col === undefined && Number.isFinite(pr.x) && Number.isFinite(pr.y) && pr.t === B.clock, 'what lies on the sand after it is not said to be his helmet: ' + JSON.stringify(pr));
     }
   } finally { Math.random = dice; }
   return seen + ' pictures of five schools; a man is ' + Math.round(blocks / (SCHOOLS.length * 4 * 4 * poses.length)) + ' blocks, and ' + most + ' at the most';
@@ -20066,6 +20066,38 @@ test('the grounds of a fight in the province: every ground the rules begin a fig
     return painted + ' grounds painted, ' + snowed + ' of them under snow';
   }, [...new Set(named)], unread);
 });
+
+test('armour on the sand: the plume follows the stride, a broken rim loses its light and a helmet spins, bounces and comes to rest', () => drawingGame()(function () {
+  newGame();
+  for (const cls of ['murmillo', 'thraex', 'hoplomachus']) for (const team of [0, 1]) {
+    const g = makeGladiator(40, { cls }), face = team ? -1 : 1;
+    g.gear = { head: { slot: 'head', r: 4 } };
+    const stride = ph => sprPose({ g, moving: true, facing: face, ph, amp: 4 }).sway;
+    assert(Math.abs(stride(0) - stride(Math.PI / 2)) > 1 && Math.abs(stride(0) - stride(Math.PI)) < 1e-6, 'the plume should lift once per footfall');
+    const rim = shieldDmg => {
+      _spr.n = 0;
+      spriteRects({ x: 0, y: 0, facing: face, g, team, guarding: true, guardWay: 45, shieldDmg });
+      return _spr.c.slice(0, _spr.n);
+    };
+    assert(rim(0).includes('#fff4ce') && rim(1).includes('#e6bc82') && !rim(2).includes('#fff4ce'), cls + ' has no change of light as the rim breaks');
+    const B = { col: TEAM_COL, colD: TEAM_DARK, wild: !!team };
+    const p = { x0: 100, y0: 80, x: 100 - 18 * face, y: 80, team, facing: face, mat: ITEM_MAT[4], cls, t: 0 };
+    const frame = t => {
+      const dots = [];
+      showHelmet((x, y, w, h, c) => {
+        assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0, 'the turning helmet is drawn in whole dots');
+        if (c[0] === '#') dots.push([x, y, w, c]);
+      }, B, p, t);
+      assert(dots.some(r => r[3] === B.col[team]) && dots.some(r => r[3] === p.mat.m), cls + ' lost its colour or metal in flight');
+      const height = c => { const rows = dots.filter(r => r[3] === c); return rows.reduce((sum, r) => sum + r[1], 0) / rows.length; };
+      return { low: Math.max(...dots.map(r => r[1])), crestUp: height(B.col[team]) < height(p.mat.m), dots: JSON.stringify(dots) };
+    };
+    const start = frame(0), first = frame(0.42), bounce = frame(0.515), landed = frame(0.63);
+    assert(start.crestUp && !frame(0.42 / 2.12).crestUp, 'the crest never turns under the bowl');
+    assert(start.low < 136 && first.low === 160 && bounce.low < 158 && landed.low === 160, cls + ' missed the sand or sank into it');
+    assert(landed.dots === frame(9).dots && start.dots === frame(0).dots, 'a helmet moves after landing or stays down when the fight is played back');
+  }
+}));
 
 test('guards on the sand: the flare follows a turned blow to the rim or blade, a clean hit keeps its height and the feet catch a stumble', () => drawingGame()(function () {
   newGame();
