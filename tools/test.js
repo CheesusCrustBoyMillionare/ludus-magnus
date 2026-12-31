@@ -4811,6 +4811,7 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
   const poses = [[{}, 'at rest'], [{ engaged: 1 }, 'standing to a man'], [{ engaged: 1, hurt: 3, armWound: true, hamstrung: true, shieldDmg: 2 }, 'hurt'], [{ engaged: 1, noHelm: true }, 'bareheaded'], [{ windup: true, windP: 0.9, engaged: 1 }, 'gathering a blow'], [{ atkU: 0.1, engaged: 1 }, 'his blow landed'], [{ atkU: 0.5, swing: 1, engaged: 1 }, 'after a blow'],
     [{ hit: 1, hitW: 1, engaged: 1 }, 'struck'], [{ guarding: true, guard: 1, engaged: 1 }, 'behind his guard'], [{ cheer: 0.2 }, 'cheering'], [{ yielded: true }, 'on his knee'], [{ falling: true, fallP: 0.2 }, 'going down'], [{ falling: true, fallP: 0.6 }, 'going down'], [{ down: true }, 'lying'], [{ down: true, settle: 0.6 }, 'struck where he lies'], [{ down: true, pitch: 0.9 }, 'coming down onto his front'], [{ down: true, pitch: 0.5 }, 'coming down onto his front'], [{ down: true, pitch: 0.2 }, 'thrown up off the sand']];
   for (let k = 0; k < 8; k++) poses.push([{ moving: true, engaged: k & 1, ph: k * Math.PI / 4, amp: 1.8 + k * 0.3 }, 'walking']);
+  poses.push([{ guarding: true, guardWay: 90 }, 'high guard'], [{ guarding: true, guardWay: 270 }, 'low guard'], [{ guard: 0.2, guardLift: 1 }, 'a high block'], [{ hit: 0.55, hitW: 1, hitD: -1 }, 'a stumbling step'], [{ slip: 0.72 }, 'slipping back']);
   let blocks = 0, most = 0;
   for (const cls of SCHOOLS) for (const kit of [null, full(1), full(4), { head: 6, chest: 3, legs: 0, arms: 5, shoulders: 2, weapon: 4 }]) {
     const g = man(cls, kit, kit && kit.head === 6 ? 2 : 12);
@@ -20065,6 +20066,40 @@ test('the grounds of a fight in the province: every ground the rules begin a fig
     return painted + ' grounds painted, ' + snowed + ' of them under snow';
   }, [...new Set(named)], unread);
 });
+
+test('guards on the sand: the flare follows a turned blow to the rim or blade, a clean hit keeps its height and the feet catch a stumble', () => drawingGame()(function () {
+  newGame();
+  for (const cls of ['murmillo', 'thraex', 'hoplomachus', 'retiarius', 'dimachaerus']) for (const facing of [1, -1]) {
+    const g = makeGladiator(30, { cls }), B = createBattle([makeGladiator(30, { cls: 'murmillo' })], [g], { noIntro: true }), a = B.fighters[0], d = B.fighters[1];
+    d.facing = facing; a.facing = -facing; d.x = 100; d.y = 80; d.an = {}; a.domed = d; a.domeK = 1;
+    resolveAttack(B, a, d, { nocrit: true });
+    const flare = B.vfx.find(v => v.k === 'hit'), arc = B.vfx.find(v => v.k === 'ward');
+    const block = way => {
+      B.momentWas = { d, said: { way } };
+      const meet = d.an.meet = {};
+      _spr.n = 0;
+      spriteRects({ g, facing, col: TEAM_COL[0], colD: TEAM_DARK[0], engaged: 1, clock: 0.3, guarding: true, guardWay: guardWay(B, d), guard: d.guard, meet });
+      const point = blowSpot(B, flare);
+      assert(point.join() === blowSpot(B, arc).join() && (point[0] - d.x * 2) * facing > 0, cls + ' catches the blow in front of him');
+      return point[1];
+    };
+    assert(block(90) + 4 < block(270), cls + ' holds his guard at the height he chose');
+    block(0);
+    assert(guardWay(B, d) === 0 && guardWay(B, a) === null, 'a guard due right belongs to one man');
+    B.momentWas.said.step = true;
+    assert(guardWay(B, d) === null, 'stepping out of the way is no guard');
+    B.vfx.length = 0;
+    resolveAttack(B, a, d, { nodge: true, unblockable: true, nocrit: true, aim: aimMix(AIM_TURN.low) });
+    const leg = B.vfx.find(v => v.k === 'hit');
+    assert(blowSpot(B, leg)[1] === Math.round(160 - 10 * arenaScale(B, d)), 'a low cut through the guard lands at his shin');
+    const pose = o => sprPose({ g, facing, engaged: 1, clock: 0.3, ...o });
+    assert(pose({ guard: 0.25, guardLift: 1 }).sy < pose({ guard: 0.25, guardLift: -1 }).sy, 'a block of his own follows the blow');
+    const step = pose({ hit: 0.63, hitD: 1 });
+    assert(step.bfy > 1 && pose({ hit: 0.63, hitD: -1 }).ffy > 1 && pose({ hit: 0.29 }).py > step.py, 'he steps with the blow and bends his knees as he lands');
+    const duck = pose({ slip: 0.72, duck: true });
+    assert(pose({ slip: 0.72 }).ffy > 1 && pose({ slip: -0.72 }).bfy > 1 && duck.py > 5 && !duck.ffy && !duck.bfy, 'a slip lifts a foot and a duck leaves both planted');
+  }
+}));
 
 test('eight blows on the sand: the aim chooses the hand, the way the blade travels and the light it leaves', () => drawingGame()(function () {
   newGame();
