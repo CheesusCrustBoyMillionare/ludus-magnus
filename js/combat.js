@@ -598,7 +598,7 @@ function resolveAttack(B, a, d, o) {
     if (dl && dl.head && chance(0.4)) {
       d.noHelm = true;
       // (what lies there is the helmet he wore: of its stuff, and with what his school wears on it)
-      B.props.push({ x0: d.x, y0: d.y, x: clamp(d.x + a.facing * rand(10, 22), B.field.x0, B.field.x1), y: clamp(d.y + rand(-5, 6), B.field.y0, B.field.y1), t: B.clock, mat: slotMat(d.g, 'head', dl), cls: d.g.cls, team: d.team });
+      B.props.push({ x0: d.x, y0: d.y, x: clamp(d.x + a.facing * rand(10, 22), B.field.x0, B.field.x1), y: clamp(d.y + rand(-5, 6), B.field.y0, B.field.y1), t: B.clock, mat: slotMat(d.g, 'head', dl), cls: d.g.cls, team: d.team, facing: d.facing });
       fxText(B, d, $t('combat.resolveAttack.helmet_torn_off'), '#ffd24a');
       feed(B, $t('combat.resolveAttack.name_knocks_the_helmet_from', { name: a.g.name, name2: d.g.name }), a.team);
       B.exc += 0.04 * a.show;
@@ -746,10 +746,12 @@ const TOLD_R = 5.2, TOLD_UP = 14;
 // The arena figures are enlarged about their feet. The ground stays put, as do
 // the rules' distances. The bar, warning and words all follow the new height.
 function arenaScale(B, f) {
-  if (B.wild || f.g.beast) return 1;
+  return B.wild || f.g.beast ? 1 : arenaManScale(f.y);
+}
+function arenaManScale(y) {
   // A man at the far wall is further away. Bring him up to full size as he
   // leaves its shadow, keeping his head clear of the lines beneath the stands.
-  const u = clamp((f.y - ARENA.y0) / 22, 0, 1);
+  const u = clamp((y - ARENA.y0) / 22, 0, 1);
   return 1 + 0.2 * u * u * (3 - 2 * u);
 }
 function arenaFoot(ctx, B, f) {
@@ -1941,7 +1943,9 @@ function sprPose(o) {
     const press = Math.cos(2 * ph - W * beta * (o.back ? 0.7 : 0.35)), swing = S(ph - PI * beta);
     p.bob *= 0.35; p.py += 0.6 + (0.55 + 0.9 * run) * press; p.hy -= 0.4 * press;
     p.px += o.back ? -0.8 : 0.4 + 0.5 * run; p.lean += o.back ? -0.6 : 0.9 + 1.8 * run;
-    p.flap += swing * (0.7 + run); p.sway += o.back ? 0.5 : -1 - run;
+    // The loose ends follow the rise of his head a little late, twice to a stride.
+    p.flap += swing * (0.7 + run);
+    p.sway += (o.back ? 0.5 : -1 - run) + (0.6 + 0.5 * run) * S(2 * ph - W * beta * 0.35 - 0.8);
     p.sy += 0.4 * press; p.sx += 0.7 * swing;
     p.a1 += (5 + 6 * run) * swing; p.b1 -= 8 * swing; p.b2 -= 9 * swing;
   }
@@ -2176,6 +2180,9 @@ const MAT_SCHOOL = ITEM_MAT[2], MAT_PLAIN = { m: '#74777b', d: '#55585c', l: '#8
 // head and y down, the row of his eyes being -34; on: laid on the helmet, and no part of its shape. grand: an
 // officer's work or better, which has a ridge of its trim over the crown. sway: how far what is on top of it trails.
 function helmRects(H, M, cls, team, teamD, teamL, grand, sway) {
+  // The socket never moves. The hair bends along its length and kicks up at the loose end.
+  sway = clamp(sway, -3, 2);
+  const lift = Math.round(Math.max(0, -sway) * 0.6);
   const wide = cls === 'murmillo' || cls === 'thraex', b0 = wide ? -6 : -5, bw = wide ? 12 : 10;
   H(-2, -39, 5, 1, M.m); H(-3, -38, 7, 1, M.m); H(-4, -37, 8, 2, M.m);                                        // the dome
   H(b0, -35, bw, 1, M.m);                                                                                     // the brim
@@ -2184,6 +2191,7 @@ function helmRects(H, M, cls, team, teamD, teamL, grand, sway) {
   H(-4, -36, 8, 1, M.t, 1);                                                                                   // the band round the brow
   H(1, -35, b0 + bw - 1, 1, M.l, 1); H(b0, -35, 3, 1, M.d, 1);
   H(-4, -34, 1, 3, M.d, 1); H(0, -34, 1, 3, M.l, 1); H(-1, -30, 2, 1, M.d, 1);                                // (the edges of the cheek piece)
+  H(-4, -35, 1, 1, M.l, 1);      // the pin of the cheek piece
   if (grand) { H(-2, -39, 5, 1, M.l, 1); H(3, -38, 1, 1, M.l, 1); }                                           // (the ridge over its crown, polished, is seen as the line of its top)
   if (cls === 'murmillo') {
     // The bowl flares over the nape. A rivet holds the cheek piece below the band.
@@ -2193,7 +2201,8 @@ function helmRects(H, M, cls, team, teamD, teamL, grand, sway) {
     H(-3, -40, 6, 1, M.d); H(0, -40, 3, 1, M.m, 1); H(2, -40, 1, 1, M.l, 1);
     H(-4, -41, 7, 1, teamD); H(-5 + sway / 2, -42, 9, 1, team);
     H(-7 + sway, -44, 11, 2, team); H(-4 + sway, -45, 7, 1, teamL);
-    H(-8 + sway, -43, 2, 2, teamD); H(-9 + sway, -41, 2, 2, team);
+    H(-8 + sway, -43, 2, 2, teamD); H(-9 + sway, -41 - lift, 2, 2, team);
+    H(-10 + sway, -40 - lift, 1, 2, teamD); H(-9 + sway, -41 - lift, 1, 1, teamL, 1);
     H(-7 + sway, -44, 4, 1, teamL, 1); H(3 + sway, -44, 1, 2, teamD, 1);
     H(-4 + sway, -43, 2, 1, teamD, 1); H(-3 + sway / 2, -42, 2, 1, teamD, 1);
     H(sway, -44, 1, 2, teamD, 1); H(1 + sway / 2, -42, 1, 1, teamD, 1);
@@ -2201,6 +2210,7 @@ function helmRects(H, M, cls, team, teamD, teamL, grand, sway) {
     // The plume streams from the back of the griffin's head. Only the ends are loose.
     H(-5, -44, 6, 2, team); H(-4, -45, 4, 1, teamL); H(-6 + sway / 2, -43, 5, 3, team);
     H(-8 + sway, -41, 4, 2, teamD); H(-9 + sway, -40, 2, 3, team);
+    H(-10 + sway, -39 - lift, 2, 2, team); H(-11 + sway, -38 - lift, 1, 2, teamD);
     H(-6 + sway / 2, -43, 2, 1, teamL, 1); H(-8 + sway, -41, 2, 1, teamL, 1);
     H(-4 + sway / 2, -42, 3, 1, teamD, 1); H(-8 + sway, -39, 1, 2, teamD, 1);
     // A raised brow over a dark eye and a hooked beak, as in his portrait.
@@ -2214,7 +2224,7 @@ function helmRects(H, M, cls, team, teamD, teamL, grand, sway) {
     H(-1 + sway, -45, 2, 1, team); H(-1 + sway, -44, 2, 3, '#f0ead8');
     H(-1 + sway, -44, 1, 1, teamL, 1); H(-1 + sway / 2, -42, 2, 2, '#f0ead8');
     for (const d of [-1, 1]) {
-      H(-1 + d * 5 + sway, -44, 2, 1, team);
+      H(-1 + d * 5 + sway, -44 + (d < 0 && lift === 2 ? 1 : 0), 2, 1, team);
       H(-1 + d * 4 + sway, -43, 2, 2, '#f0ead8');
       H(-1 + d * 3 + sway / 2, -42, 2, 1, '#f0ead8'); H(-1 + d * 2, -41, 2, 1, '#c1ab91');
     }
@@ -2532,6 +2542,11 @@ function spriteRects(o) {
       if (look.legs && cls === 'murmillo') lip = { marks: [[0.12, G.t]], lit: back ? null : G.l, lo: 1 };
       if (look.legs && cls === 'thraex') lip = { marks: [[0.08, G.t], [0.39, back ? G.m : G.t]], lit: back ? null : G.l, lo: 1 };
       if (look.legs && (cls === 'hoplomachus' || cls === 'dimachaerus')) lip = { marks: [[0.18, G.t]], lit: back ? null : G.l, lo: 1 };
+      // The buckle crosses the far greave. The bright ridge on the near one turns with the shin.
+      if (look.legs) {
+        if (back) lip = { marks: [...(lip && lip.marks || []), [0.74, leatherL]] };
+        else lip = { ...lip, lo: ax > kx ? 2 : 1 };
+      }
       limb(kx - (ax - kx) / sl * e, ky - (ay - ky) / sl * e, ax, ay, 4, back ? G.d : G.m, back ? null : G.d, -1, 0, 0, lip);
     } else limb(kx, ky, ax, ay, 4, sk, se, -1, 0, 0, straps);      // (bare, with the straps of his sandal across it)
     if (flat) P(ax - 2, ay - 1.5, 2, 3, leather);
@@ -2566,10 +2581,11 @@ function spriteRects(o) {
   // An arm from its shoulder to its hand, in what it wears: dark along one edge, so that it is seen where it lies
   // across his own body, and with the hoops of its guard across it if it has one.
   const hoops = mArms ? { marks: [[0.3, mArms.m], [0.7, mArms.m]] } : manica ? { marks: [[0.5, armD]] } : null;      // (the plates of a guard, one over the next; the turns of the linen)
+  // Leather binds the plates down the forearm. Light catches the elbow as he raises his hand.
   const armOf = (sx, sy, ex, ey, wx, wy) => {
-    joint(sx, sy, 3, arm); joint(ex, ey, 3, arm); limb(sx, sy, ex, ey, 3, arm, armD, undefined, 0, 0, hoops); limb(ex, ey, wx, wy, 3, arm, armD, undefined, 0, 0, hoops);
+    joint(sx, sy, 3, arm); joint(ex, ey, 3, arm); limb(sx, sy, ex, ey, 3, arm, armD, undefined, 0, 0, hoops); limb(ex, ey, wx, wy, 3, arm, mArms ? leather : armD, undefined, 0, 0, hoops);
     if (mArms) {
-      A(ex - 1, ey - 1, 2, 2, mArms.l); A(sx - 1, sy - 1, 2, 1, mArms.l);
+      A(ex - 1, ey - 1, 2, 2, wy < ey ? mArms.l : mArms.m); A(sx - 1, sy - 1, 2, 1, mArms.l);
       if (cls === 'murmillo') { A(sx - 1, sy, 3, 1, mArms.t); A(ex, ey, 1, 1, mArms.d); }
       if (cls === 'thraex') { A(sx - 1, sy, 3, 1, mArms.t); A(ex - 1, ey, 2, 1, mArms.t); }
       if (cls === 'retiarius') { A(ex - 1, ey, 2, 1, mArms.t); }
@@ -2636,7 +2652,9 @@ function spriteRects(o) {
   }
 
   // ---- hips and belt ----
-  P(pvx - 5, pvy - 17, 10, 5, cloth); A(pvx - 5, pvy - 13, 10, 1, clothD); A(pvx - 5, pvy - 17, 1, 4, clothD); A(pvx - 1, pvy - 15, 1, 2, clothD);
+  P(pvx - 5, pvy - 17, 10, 5, cloth); A(pvx - 5, pvy - 13, 10, 1, clothD);
+  // His side's colours hang from the belt, clear of the arm even as it comes across him.
+  A(pvx - 5, pvy - 16, 3, 4, teamD); A(pvx - 4, pvy - 16, 2, 3, team);
   if (pvy < 5) { P(pvx + 1 + p.flap, pvy - 12, 3, 3, cloth); P(pvx + 1 + p.flap, pvy - 9, 3, 1, clothD); }
   U(-5, -18, 10, 2, team);
   inked = 0; U(-5, -17, 10, 1, teamD); U(-3, -18, 1, 1, gold); U(0, -18, 1, 1, gold); U(3, -18, 1, 1, gold); inked = 1;
@@ -2799,7 +2817,7 @@ function spriteRects(o) {
       // The rim catches the light at the top. A painted ring surrounds the bronze boss.
       Sd(5, -27, 4, 10, bz.d); Sd(4, -26, 6, 8, bz.d); Sd(3, -25, 8, 6, bz.d); Sd(2, -24, 10, 4, bz.m);
       inked = 0;
-      Sd(5, -27, 4, 1, bz.l); Sd(4, -26, 6, 1, bz.m); Sd(3, -25, 8, 1, bz.m);
+      if ((o.shieldDmg || 0) < 2) { Sd(5, -27, 4, 1, bz.l); Sd(4, -26, 6, 1, bz.m); Sd(3, -25, 8, 1, bz.m); }
       Sd(4, -26, 2, 1, bz.l); Sd(2, -24, 1, 3, bz.l);
       Sd(11, -23, 1, 3, bz.d); Sd(3, -20, 6, 1, bz.m); Sd(4, -19, 4, 1, bz.m);
       Sd(5, -25, 4, 6, teamD); Sd(4, -24, 6, 4, team); Sd(5, -25, 4, 1, teamL);
@@ -2807,9 +2825,16 @@ function spriteRects(o) {
       Sd(6, -24, 2, 3, bz.m); Sd(5, -23, 3, 1, bz.l); Sd(6, -23, 1, 1, '#fff0b0');
       inked = 1;
     }
+    // The shine travels along the metal as the shield tips. A broken rim has lost it.
+    const round = cls === 'hoplomachus', top = cls === 'murmillo' ? -29 : -27;
+    inked = 0;
+    if ((o.shieldDmg || 0) < 2) {
+      const gleam = clamp(Math.round(7 + p.st - p.sy * 0.3), round ? 5 : 4, round ? 7 : 8);
+      Sd(gleam, top, 2, 1, '#fff4ce');
+    }
     if (o.shieldDmg) {          // cracks, then a corner gone
-      const top = cls === 'murmillo' ? -29 : -27, cut = cls === 'hoplomachus' ? top + 1 : top;      // (cut: where its corner is, which on all but the thraex's is rounded)
-      inked = 0;
+      const cut = round ? top + 1 : top;
+      Sd(5, top + 3, 1, 2, '#e6bc82'); Sd(6, top + 2, 2, 1, leather);
       Sd(6, top + 3, 1, 4, ink); Sd(7, top + 6, 1, 3, ink); Sd(5, top + 8, 2, 1, ink);
       if (o.shieldDmg >= 2) {
         const x = cls === 'murmillo' ? 8 : 7;
@@ -2817,8 +2842,8 @@ function spriteRects(o) {
         Sd(x + 1, top + 5, 1, 3, ink); Sd(4, top + 5, 2, 1, ink);
         if (cls === 'hoplomachus') { Sd(7, top, 2, 1, '#3a2a1c'); Sd(9, top + 2, 2, 1, '#3a2a1c'); }
       }
-      inked = 1;
     }
+    inked = 1;
   }
   // ---- weapon arm ----
   let tip;

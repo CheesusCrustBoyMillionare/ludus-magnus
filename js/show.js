@@ -901,14 +901,57 @@ function showBack(ctx, B, T) {
     if (age < 1.2) { ctx.fillStyle = '#e8584a'; ctx.fillRect(x + (sz > 1 ? 1 : 0), y, 1, 1); }      // the wet of it
   }
   for (const l of S.litter) { R(l.x, l.y, 2, 1, l.col); R(l.x, l.y + 1, 2, 1, 'rgba(0,0,0,.18)'); }
-  for (const p of B.props) {              // helmets torn off: they spin away, land, and lie there, each the helmet it was on his head (helmRects), with a dark line round it and the hollow of it where his face was
-    const q = Math.min(1, (T - p.t) / 0.5), x = Math.round((p.x0 + (p.x - p.x0) * q) * 2), y = Math.round((p.y0 * 2 - 70) + (p.y * 2 - (p.y0 * 2 - 70)) * q - Math.sin(q * Math.PI) * 14);
-    const col = B.col[p.team], lay = line => helmRects((hx, hy, w, h, c, on) => { if (!line) R(x + hx, y + hy + 29, w, h, c); else if (!on) { R(x + hx - 1, y + hy + 29, w + 2, h, '#3b2a1b'); R(x + hx, y + hy + 28, w, h + 2, '#3b2a1b'); } }, p.mat, p.cls, col, B.colD[p.team], shade(col, 1.3), ITEM_MAT.indexOf(p.mat) >= 4, 0);
-    if (q >= 1) R(x - 6, y - 1, 13, 2, 'rgba(0,0,0,.2)');
-    lay(true); R(x + 1, y - 5, 3, 4, '#1c1310'); lay(false);
-  }
+  for (const p of B.props) showHelmet(R, B, p, T);
   showBlown(ctx, B, T);       // what the wind takes off the ground
   showShade(ctx, B);          // and the shadows of the clouds going over it
+}
+
+// A helmet torn off leaves at the height of its wearer and turns in the direction of the blow.
+// The first landing checks its roll. It hops once more and lies on its side, its face empty.
+const HELMS_DOWN = new WeakMap();
+function showHelmet(R, B, p, T) {
+  const down = HELMS_DOWN.get(p);
+  if (down && T >= down.t && down.col === B.col[p.team] && down.dark === B.colD[p.team]) {
+    for (const r of down.paint) R(...r);
+    return;
+  }
+  const age = T - p.t, flight = clamp(age / 0.42, 0, 1), hop = clamp((age - 0.42) / 0.19, 0, 1);
+  const along = 0.8 * flight + 0.2 * hop, dir = p.x < p.x0 ? -1 : 1, face = p.facing || -dir;
+  const x = Math.round(2 * (p.x0 + (p.x - p.x0) * along)), floor = Math.round(2 * (p.y0 + (p.y - p.y0) * along));
+  const turn = dir * Math.PI * (2.12 * flight + 0.38 * hop), cs = Math.cos(turn), sn = Math.sin(turn);
+  const high = 37 * (B.wild ? 1 : arenaManScale(p.y0));
+  const lift = (1 - flight) * (high - 8 + 56 * flight) + 18 * hop * (1 - hop);
+  // Lay out the very helmet he wore. Read the sheet backwards through the turn so the rim
+  // has no holes and each dot keeps its colour. The hair trails behind the turning bowl.
+  const sheet = [], col = B.col[p.team], edge = '#3b2a1b';
+  const dot = (a, b) => (b + 16) * 32 + a + 16;
+  const put = (a, b, w, h, c, on) => {
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const k = dot(Math.round(a) + i, b + 37 + j);
+      sheet[k] = c;
+      if (!on) { sheet[k - 1] ||= edge; sheet[k + 1] ||= edge; sheet[k - 32] ||= edge; sheet[k + 32] ||= edge; }
+    }
+  };
+  put(1, -34, 3, 4, '#1c1310', true);
+  helmRects(put, p.mat, p.cls, col, B.colD[p.team], hexShade(col, 1.3), ITEM_MAT.indexOf(p.mat) >= 4, -dir * face * (1 - hop));
+  // Put the lowest dot on the sand, whichever way the crest fell.
+  const half = Math.max(3, 8 - Math.round(lift / 7));
+  const paint = [[x - half, floor - 1, half * 2, 2, 'rgba(0,0,0,.2)']];
+  let bottom = 0;
+  for (let j = -14; j <= 14; j++) {
+    let last, start;
+    for (let i = -14; i <= 15; i++) {
+      const a = i + 0.5, b = j + 0.5;
+      const c = sheet[dot(Math.floor(face * (a * cs + b * sn)), Math.floor(b * cs - a * sn))];
+      if (last === c) continue;
+      if (last) { paint.push([x + start, j, i - start, 1, last]); bottom = j; }
+      last = c; start = i;
+    }
+  }
+  const y = floor - Math.round(lift + 8 + (bottom - 8) * flight * flight);
+  for (let i = 1; i < paint.length; i++) paint[i][1] += y;
+  if (hop === 1) HELMS_DOWN.set(p, { t: p.t + 0.61, col, dark: B.colD[p.team], paint });
+  for (const r of paint) R(...r);
 }
 
 // In front of the fighters: what is in the air.
