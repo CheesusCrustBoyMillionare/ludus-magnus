@@ -2969,16 +2969,16 @@ test('a face in its place: a canvas with a place on the page has a whole number 
     // a beast's head is fitted as a man's is. Its eyes are where his are and its mouth is lower: a place too small for
     // all of it has both where it has the room, and its eyes with as much of its muzzle as there is room for where it has not
     for (const kind of Object.keys(BEASTS)) {
-      const beast = makeBeast(kind, 30), chin = BEAST_CHIN[kind];
-      assert(chin > 30 && chin < 56, 'nothing says where the mouth of a ' + kind + ' ends');
+      const beast = makeBeast(kind, 30), { brow, chin } = BEAST_FRAME[kind];
+      assert(brow >= 16 && brow <= 19 && chin > 30 && chin < 56, 'nothing says where the brow and mouth of a ' + kind + ' lie');
       for (const [w, h] of [[96, 112], [48, 56], [36, 42], [34, 40], [26, 30], [26, 27], [24, 28], [22, 26], [20, 24], [20, 23], [18, 21]]) {
         const cv = canvasAt(w, h), what = 'a ' + kind + ' in a place of ' + w + ' by ' + h;
         said = []; T = null; drawPortrait(cv, beast, 1);
         const W = w >= 48 ? 48 : w, H = h >= 56 ? 56 : h, win = W < 48 || H < 56 ? faceWindow(W, H, beast) : { x: 0, y: 0, w: 48, h: 56 }, S = w >= 96 ? 2 : 1;
         assert(cv.width === W * S && cv.height === H * S && cv.style.imageRendering === 'pixelated', what + ': its canvas is ' + cv.width + ' by ' + cv.height + ', its edges ' + cv.style.imageRendering);
         assert(win.x >= 0 && win.y >= 0 && win.x + win.w <= 48 && win.y + win.h <= 56 && win.w === W && win.h === H, what + ': what is seen of it is not a part of its picture: ' + JSON.stringify(win));
-        assert(win.x <= 15 && win.x + win.w >= 33 && win.y <= BEAST_BROW, what + ': its eyes are not in what is seen: ' + JSON.stringify(win));
-        assert(H > chin - BEAST_BROW ? win.y + win.h > chin : win.y === BEAST_BROW, what + ': its mouth is not in what is seen, or no more of its muzzle than might be: ' + JSON.stringify(win));
+        assert(win.x <= 15 && win.x + win.w >= 33 && win.y <= brow, what + ': its eyes are not in what is seen: ' + JSON.stringify(win));
+        assert(H > chin + 1 - brow ? win.y + win.h > chin + 1 : win.y === brow, what + ': its mouth is not in what is seen, or no more of its muzzle than might be: ' + JSON.stringify(win));
         assert(win.y >= faceWindow(W, H).y, what + ': it is shown from higher up than a man is');
         assert(T && T[0] === S && T[1] === S && T[2] === -win.x * S && T[3] === -win.y * S, what + ': its picture is not set so that this part of it fills the canvas: ' + JSON.stringify(T));
         assert(said.length > 150, what + ': hardly anything of it was painted');
@@ -4134,7 +4134,7 @@ test('the faces of the beasts: every kind has its head on the 48 dots by 56 of a
     assert(faceWindow(20, 23, g).y <= 19 && faceWindow(20, 23, g).y + 23 > 22, a + ': the smallest picture of it has not its eyes');
     // with its teeth showing: another picture below its eyes, the same above them
     const rows = alone.map((c, i) => c !== open[i] ? Math.floor(i / 48) : -1).filter(y => y >= 0);
-    assert(rows.length > 10 && Math.min(...rows) > 22 && Math.max(...rows) <= BEAST_CHIN[kind] + 8 && open.includes(MAW) && !alone.includes(MAW), a + ' that shows its teeth: ' + rows.length + ' dots are other than with its mouth shut, from row ' + Math.min(...rows) + ' to row ' + Math.max(...rows));
+    assert(rows.length > 10 && Math.min(...rows) > 22 && Math.max(...rows) <= BEAST_FRAME[kind].chin + 4 && open.includes(MAW) && !alone.includes(MAW), a + ' that shows its teeth: ' + rows.length + ' dots are other than with its mouth shut, from row ' + Math.min(...rows) + ' to row ' + Math.max(...rows));
     if (kind === 'wolf') {
       // The ears stand clear of the crown. The upper fangs reach down outside the lower pair.
       assert(count(alone, 6, 0, 15, 6) && count(alone, 32, 0, 41, 6) && !count(alone, 18, 0, 29, 6), 'a wolf has not two pricked ears');
@@ -4162,6 +4162,14 @@ test('the faces of the beasts: every kind has its head on the 48 dots by 56 of a
     assert(new Set(scar).size === 1 && scar[0] && !alone.includes(scar[0]), 'the great ' + kind + ' has no scar over its eye: ' + scar);
     assert(count(great, 0, 0, 23, 19) < count(alone, 0, 0, 23, 19) && count(great, 24, 0, 47, 19) === count(alone, 24, 0, 47, 19), 'the great ' + kind + ' has no bite out of its left ear, or one out of its right: ' + [count(great, 0, 0, 23, 19), count(alone, 0, 0, 23, 19)]);
     assert(count(great, 17, 24, 31, 38, alone) > 10, 'the great ' + kind + ' has not a muzzle gone grey: ' + count(great, 17, 24, 31, 38, alone) + ' dots of it are other than a young one\'s');
+    const threat = paint(g, { alone: true, snarl: true });
+    for (const [w, h] of [[18, 21], [20, 23], [24, 28], [26, 27]]) {
+      const { x, y } = faceWindow(w, h, g), crop = P => P.filter((_, i) => i % 48 >= x && i % 48 < x + w && i >= 48 * y && i < 48 * (y + h));
+      const calm = crop(great), bared = crop(threat), what = a + ' at ' + w + ' by ' + h;
+      assert(calm.filter(c => c === EYE[kind]).length === eyes.length && calm.includes(scar[0]) && bared.includes(scar[0]), what + ' loses its eye or scar in a small frame');
+      assert(!calm.includes(MAW) && bared.includes(MAW) && bared.includes('#fbf6e6'), what + ' cannot show its teeth');
+      assert(count(great, x, y, x + w - 1, 22, threat) === 0, what + ' moves its eyes when its mouth opens');
+    }
     seen++;
   }
   return seen + ' kinds of beast';
@@ -4315,6 +4323,15 @@ test('the close-ups of a fight: the card before it, the plates, the card beside 
     // (the card beside a beast)
     B.intro = 0; B.inspect = boar; paint(c, B, 'the card beside a beast');
     assert(!sprites.drawInspect && at('drawInspect').length === 1 && at('drawInspect')[0].img === keep.closeUp(B, boar).cv && at('drawInspect')[0].sy === faceWindow(24, 28, boar.g).y, 'the card beside a beast: it has not its face');
+    // The plate and the card beside it use the same open mouth, and neither jumps as the jaws close.
+    const mouth = (f, open) => {
+      B.inspect = f; paint(c, B, f.g.cls + (open ? ' striking' : ' at rest'));
+      const head = keep.closeUp(B, f, false, open).cv;
+      for (const k of ['drawInspect', 'hudFace']) assert(at(k).some(l => l.img === head && l.sy === faceWindow(l.sw, l.sh, f.g).y), f.g.cls + ': the wrong mouth or frame in ' + k);
+    };
+    boar.atkAnim = 1; mouth(boar, true); boar.atkAnim = 0; mouth(boar, false);
+    wolf.pose = { k: 'flurry', t: 0.4, dur: 0.48 }; wolf.atkAnim = 1; mouth(wolf, true);
+    wolf.atkAnim = 0.6; mouth(wolf, false); wolf.pose = null; wolf.atkAnim = 0;
     B.inspect = null;
     // (a beast's own move: its head as it gathers itself, its teeth as it lets go)
     wolf.target = a; B.cut = { f: wolf, ab: BEAST_MOVES.wolf, t: 1.0, dur: 2.72, ts: 1.674 }; paint(c, B, 'the cut-in of a beast');
