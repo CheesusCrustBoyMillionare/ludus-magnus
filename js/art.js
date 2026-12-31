@@ -889,7 +889,8 @@ function beastBust(ctx, g, win, how) {
     ball(24, 29, 6.8, 7.6, 2, 1, 5);                                                               // its muzzle, paler and long
   } else {
     ball(24, 54, 27, 25, 1, 3, 6, { teeth: 29, jag: 0.07 });                                       // its shoulders and the ridge of its back, all bristles
-    ball(24, 9, 8, 7.5, 3, 2, 6, { teeth: 9, jag: 0.26, ph: 0.25 });                               // the crest between its ears
+    ball(24, 10, 8, 5, 3, 2, 6);                                                                   // the ridge between its ears
+    for (const [x, y] of [[14, 5], [17, 2], [21, 0], [25, 1], [29, 4]]) tri([x, y, x - 1, 11, x + 5, 11], 3, 2, 6);
     tri([7.5, 4.5, 10.5, 18, 19, 12], 1, 2, 5); tri([40.5, 4.5, 29, 12, 37.5, 18], 1, 3, 6);      // its ears, pointed and standing out
     tri([9.5, 8, 11.5, 16, 16, 12.5], 3, 3, 5); tri([38.5, 8, 32, 12.5, 36.5, 16], 3, 4, 6);
     ball(12.5, 30, 5.5, 7, 1, 3, 6, { teeth: 7, jag: 0.16 }); ball(35.5, 30, 5.5, 7, 1, 4, 6, { teeth: 7, jag: 0.16, ph: 0.4 });      // the bristles of its jowls
@@ -897,9 +898,16 @@ function beastBust(ctx, g, win, how) {
     taper(16, 22, 13, 13.5, 1, 2, 6); taper(22, 39, 13.5, 8, 1, 2, 6);                             // its long face, narrowing to the snout
     tint(24, 24, 3.2, 11, -1, 1);                                                                  // (lighter down the ridge of it)
     tint(15.5, 21, 3, 2.6, 1, 1); tint(31.5, 21, 3, 2.6, 1, 1);                                    // (its eyes in their hollows)
-    for (const y of [26, 29, 32]) for (let x = 19; x <= 28; x++) tone(y * 48 + x, 1);              // (and the folds across its snout)
-    ball(24, snarl ? 45 : 43, 5.5, 2.5, 1, 4, 6);                                                  // its lower jaw
-    ball(24, 37.5, 7, 4.8, 2, 1, 5);                                                               // the disc of its snout
+    for (const y of [25, 29]) for (let x = 18; x <= 29; x++) {                                      // the folds across the ridge of its snout
+      const i = (y + (x > 20 && x < 27 ? 1 : 0)) * 48 + x;
+      tone(i, 1); if (x > 19 && x < 25) tone(i + 48, -1);
+    }
+    ball(24, snarl ? 45 : 43, 7.5, 3.5, 1, 4, 6);                                                  // its lower jaw
+    ball(24, 37.5, 9, 6, 2, 2, 6);                                                                 // the heavy rim of its snout
+    ball(24, 37, 8, 5, 2, 1, 5);
+    if (old || seed % 5 === 0) for (let i = 0; i < 4; i++) for (const x of [16 + i, 31 - i]) {       // silver hairs on either side of it
+      put(x, 29 + i, 2, 3); put(x, 30 + i, 2, 2); put(x, 31 + i, 2, 3);
+    }
   }
   if (old || seed % 5 === 0) tint(24, 31, 7, 7, -1, 2);                                            // a muzzle gone grey
   rough(1, kind === 'boar' ? 7 : 4); if (kind === 'lion' || kind === 'boar') rough(3, 9);
@@ -948,11 +956,16 @@ function beastBust(ctx, g, win, how) {
     }
   } else {
     M2(15, 20, 2, 2, ink); M2(16, 20, 1, 1, '#c23b2e'); R(15, 20, 1, 1, '#e8a090');                // its eyes, small and red
-    M2(21, 37, 2, 2, '#2a1612');                                                                   // its nostrils
-    R(19, 42, 10, snarl ? 3 : 1, snarl ? maw : C1[6]); if (snarl) { R(21, 44, 6, 1, tooth); R(22, 43, 4, 1, tongue); }
-    // its tusks, curving up and out from the corners of its mouth
-    for (const [x, y, w, h] of [[16, 39, 2, 2], [15, 37, 2, 2], [14, 34, 2, 3], [13, 31, 2, 3]]) { M2(x, y, w, h, '#f2ecd8'); R(x + w - 1, y, 1, h, '#cfc4a2'); R(48 - x - w, y, 1, h, '#cfc4a2'); }
-    M2(13, 30, 1, 1, white);
+    M2(14, 18, 3, 1, C1[2]); M2(17, 19, 2, 1, C1[5]);                                             // its heavy brows
+    M2(19, 36, 3, 4, C2[5]); M2(19, 36, 2, 3, ink); M2(20, 38, 2, 2, ink);                        // its nostrils
+    M2(19, 35, 2, 1, C2[1]); M2(18, 36, 1, 2, C2[1]); R(21, 33, 5, 1, C2[1]);
+    R(18, 43, 12, snarl ? 4 : 1, snarl ? maw : ink);
+    if (snarl) { M2(18, 43, 2, 2, tooth); R(21, 45, 6, 2, tongue); R(20, 47, 8, 1, tooth); }
+    // The tusks rise from the lower jaw, broad at the root and hooked back at the tip.
+    for (const [x, y, w, h] of [[12, 27, 1, 1], [11, 28, 2, 2], [10, 30, 3, 3], [10, 33, 4, 3], [11, 36, 5, 3], [13, 39, 5, 2], [15, 41, 4, 2]]) {
+      M2(x - 1, y, w + 2, h, C1[6]); M2(x, y, w, h, tooth); M2(x, y, Math.max(1, Math.floor(w / 2)), h, white);
+      if (w > 2) M2(x + w - 1, y, 1, h, '#b69c78');
+    }
   }
   // an old scar over its eye
   if (old || seed % 3 === 0) for (let i = 0; i < 5; i++) { R(28 + i, 12 + i, 1, 1, mixHex(C2[2], '#c87a70', 0.55)); if (i % 2) R(29 + i, 12 + i, 1, 1, C1[6]); }
