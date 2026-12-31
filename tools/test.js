@@ -20066,6 +20066,45 @@ test('the grounds of a fight in the province: every ground the rules begin a fig
   }, [...new Set(named)], unread);
 });
 
+test('eight blows on the sand: the aim chooses the hand, the way the blade travels and the light it leaves', () => drawingGame()(function () {
+  newGame();
+  for (const cls of ['murmillo', 'thraex', 'hoplomachus', 'retiarius', 'dimachaerus']) {
+    const g = makeGladiator(30, { cls }), B = createBattle([g], [makeGladiator(30, { cls: 'murmillo' })], { noIntro: true, hands: true }), a = B.me, b = B.fighters[1];
+    const drawn = new Set(), struck = new Set(), through = new Set();
+    for (const k of AIM_ROUND) {
+      const who = cls + ' ' + k;
+      a.facing = 1; a.x = 75; b.x = 83; b.y = a.y; b.hp = b.maxHp = 9999; B.inp.strike = true; B.vfx.length = 0;
+      handAim(B, (360 - AIM_TURN[k]) % 360); performMove(B, a, b, 8, 0, 8);
+      const swingK = a.swingK, sw = SWING[swingK], trail = B.vfx.find(v => v.k === 'swing' || v.k === 'jab');
+      assert(swingK === AIM_SWING[k][cls] && trail && (sw.vfx.jab ? trail.k === 'jab' && trail.slope === sw.vfx.slope : trail.k === 'swing' && trail.span === sw.vfx.span), who + ' lost the trail of his blow');
+      const pose = (windup, t) => sprPose({ g, engaged: 1, clock: 0.3, swingK, windup, windP: t, atkU: windup ? 1 : t });
+      const arms = p => [p.a1, p.a2, p.av, p.b1, p.b2, p.bv].map(n => Math.round(poseTurn(n))).join();
+      drawn.add(arms(pose(true, 0.65))); through.add(arms(pose(false, 0.18)));
+      assert(arms(pose(true, 1)) === arms(pose(false, 0)), who + ' jumps at contact');
+      assert(arms(pose(false, 1)) === arms(sprPose({ g, engaged: 1, clock: 0.3 })), who + ' has not come back to his stance');
+      // Close to the ground the far end of a long shaft can bury itself as the hand turns.
+      if (cls === 'hoplomachus' || cls === 'retiarius') for (const windup of [true, false]) for (let i = 0; i <= 40; i++) {
+        const p = pose(windup, i / 40), sin = v => Math.sin(v * Math.PI / 180);
+        const y = p.py + p.bob - 26 + p.r1 * sin(p.a1) + p.r2 * sin(p.a2);
+        const fork = cls === 'retiarius', end = y + (p.wl - (fork ? 9 : 15)) * sin(p.av);
+        const tooth = y + (15 + p.wl) * sin(p.av) + 3 * Math.abs(Math.cos(p.av * Math.PI / 180));
+        assert(end < 0 && y + (16 + p.wl) * sin(p.av) < 0 && (!fork || tooth < 0), who + ' puts his weapon through the sand');
+      }
+      // The light belongs to the point that struck even when it was the other sword's turn.
+      let point;
+      for (const swing of [0, 1]) for (const facing of [1, -1]) {
+        _spr.n = 0; spriteRects({ x: 0, y: 0, facing, g, team: 0, col: TEAM_COL[0], colD: TEAM_DARK[0], engaged: 1, clock: 0.3, swing, swingK, atkU: 0 });
+        const flashes = [];
+        for (let i = 0; i < _spr.n; i++) if (_spr.c[i] === 'rgba(255,255,255,.8)') flashes.push([facing > 0 ? _spr.x[i] : -_spr.x[i] - _spr.w[i], _spr.y[i]]);
+        assert(flashes.length === 1 && flashes[0][0] > 10 && (!point || point === flashes[0].join()), who + ' lights the wrong blade');
+        point = flashes[0].join();
+      }
+      struck.add(point);
+    }
+    assert(drawn.size === 8 && struck.size === 8 && through.size === 8, cls + ' repeats a wind-up, contact or follow-through');
+  }
+}));
+
 test('footwork on the sand: a steady foot, a change of step and a turn over the planted leg', () => drawingGame()(function () {
   newGame();
   const PI = Math.PI;
