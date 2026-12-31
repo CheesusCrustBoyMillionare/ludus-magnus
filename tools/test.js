@@ -2999,6 +2999,33 @@ test('a face in its place: a canvas with a place on the page has a whole number 
     return 'faces fitted on 8 screens, 16 places each';
   });
 });
+test('Gladius: the ridge reaches the point at every grade, the quick blade is slimmer and the pommel bears its fitting', () => wholeGame()(function () {
+  function blade(r, fit, seed) {
+    const rows = Array.from({ length: ITEM_N }, () => Array(ITEM_N).fill(''));
+    drawItemArt({ fillRect(x, y) {
+      if (this.fillStyle.startsWith('#')) rows[y][x] = this.fillStyle;
+    } }, 'weapon', r, 'murmillo', { fit, seed });
+    return rows;
+  }
+  // Count both halves of a diagonal cut. The dots on one row fall between those on the next.
+  const across = (rows, d) => rows.reduce((n, row, y) => n + (row[y + d] ? 1 : 0) + (row[y + d + 1] ? 1 : 0), 0);
+  const shapes = new Set();
+  for (let r = 0; r < ITEM_MAT.length; r++) {
+    const plain = blade(r), light = blade(r, 'quick'), ring = blade(r, 'balanced'), lead = blade(r, 'weighted');
+    shapes.add(plain.map(row => row.map(c => c ? '#' : '.').join('')).join(''));
+    for (const rows of [plain, light, ring, lead]) {
+      const tip = rows.findIndex(row => row.some(Boolean)) + 1;
+      assert(tip >= 2 && tip <= 6 && across(rows, 2) > across(rows, 30 - 2 * tip), 'grade ' + r + ': the blade has no taper or is out of frame');
+      if (r >= 4) assert(rows[tip][31 - tip] === '#ffffff', 'grade ' + r + ': no gleam at the point');
+      for (let y = tip; y <= 26; y++) assert(rows[y][31 - y] && rows[y][31 - y] !== '#1c1310', 'grade ' + r + ': a break in the blade or its grip at ' + y);
+    }
+    assert(across(light, 2) < across(plain, 2), 'grade ' + r + ': the quick blade is as wide as the plain one');
+    assert(ring[28][4] === '#1c1310' && lead[28][4] !== ring[28][4] && lead[28][4] !== plain[28][4], 'grade ' + r + ': the ring or the weight is missing');
+    const worn = JSON.stringify(blade(r, '', 71));
+    assert(worn === JSON.stringify(blade(r, '', 71)) && worn !== JSON.stringify(blade(r, '', 72)), 'grade ' + r + ': the piece does not keep its own marks and colours');
+  }
+  assert(shapes.size === ITEM_MAT.length, 'two grades have the same outline');
+}));
 test('event illustrations: every question lays two things on the table and the smith brings the piece he names', () => wholeGame()(function () {
   newGame();
   const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), things = new Set(), marks = new Set(), calls = [];
