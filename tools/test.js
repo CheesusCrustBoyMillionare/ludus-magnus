@@ -4135,6 +4135,14 @@ test('the faces of the beasts: every kind has its head on the 48 dots by 56 of a
     // with its teeth showing: another picture below its eyes, the same above them
     const rows = alone.map((c, i) => c !== open[i] ? Math.floor(i / 48) : -1).filter(y => y >= 0);
     assert(rows.length > 10 && Math.min(...rows) > 22 && Math.max(...rows) <= BEAST_CHIN[kind] + 8 && open.includes(MAW) && !alone.includes(MAW), a + ' that shows its teeth: ' + rows.length + ' dots are other than with its mouth shut, from row ' + Math.min(...rows) + ' to row ' + Math.max(...rows));
+    if (kind === 'boar') for (const P of [alone, open]) {
+      // Each tusk hooks back toward the face at the tip, and widens as it meets the jaw.
+      for (const side of [-1, 1]) {
+        const tusk = y => Array.from({ length: 14 }, (_, i) => i + 4).filter(x => ['#fbf6e6', '#e6dcc0'].includes(P[y * 48 + (side < 0 ? 23 - x : 24 + x)]));
+        const tip = tusk(27), bend = tusk(32), root = tusk(41);
+        assert(tip.length && root.length > tip.length && Math.max(...bend) > Math.max(...tip) && Math.min(...bend) > Math.max(...root), 'a boar has lost the hook of its tusk');
+      }
+    }
     // no two of a kind are alike
     const many = new Set(); for (g.id = 1; g.id <= 30; g.id++) many.add(paint(g, { alone: true }).join());
     assert(many.size >= 25, a + ': thirty of them have ' + many.size + ' faces between them');
@@ -4423,6 +4431,16 @@ test('the beasts on the sand: every kind in every pose is whole dots within its 
     assert(falls.every((h, i) => !i || h <= falls[i - 1]) && falls[4] <= falls[0] - 4, kind + ' does not sink as it goes down: ' + falls);
     const out = [...D.shown.keys()].filter(k => { const [x, y] = spot(k); return y >= 0 && x < (a.bw >> 1) - back - 5; }).length;      // (what of it lies nearer than its body, behind its head: its legs)
     assert(-D.top <= a.bh && -D.top < falls[4] && out >= 12, kind + ' does not lie low once it is down, its legs out toward whoever looks: ' + -D.top + ' high, ' + out + ' dots of leg before it');
+    if (kind === 'boar') {
+      const lift = look(g, { atkAnim: 0.7 });
+      const tip = P => {
+        const ivory = [...P.shown].filter(([, c]) => c === pal[BT.bone] || c === pal[BT.white]).map(([k]) => spot(k));
+        assert(ivory.length >= 7 && P.cols.has(pal[BT.nose]), 'a boar has lost its tusk or snout');
+        return Math.min(...ivory.map(p => p[1]));
+      };
+      assert(tip(G1) > tip(S) && tip(K) < tip(G1) && tip(lift) < tip(K) && tip(L.landing) > tip(lift), 'a boar does not lower its tusk, sweep it up through the charge and settle back');
+      assert(tip(D) > tip(G1) && -S.top >= a.lh + a.bh + 4, 'a boar has no ridge of bristles or lies with its tusk held high');
+    }
     // claws have no line: a bear has them always, a lion when it springs, and they are off its body
     const bone = pal[BT.bone], claws = P => P.claws.filter(k => P.shown.get(k) === bone).length;
     assert(S.claws.length === claws(S) && claws(S) === (kind === 'bear' ? 4 : 0), kind + ': as it stands ' + S.claws.length + ' dots of it have no line, ' + claws(S) + ' of them claws');
@@ -4448,7 +4466,7 @@ test('the beasts on the sand: every kind in every pose is whole dots within its 
     const diff = (A, B) => [...new Set([...A.shown.keys(), ...B.shown.keys()])].filter(k => spot(k)[0] > 0 && A.shown.get(k) !== B.shown.get(k));
     assert(!P0.cols.has(scar) && P1.cols.has(scar) && diff(P0, P1).length === 2, kind + ': a scar is ' + diff(P0, P1).length + ' dots of it');
     assert(diff(P0, P2).length === 1 && !P2.cols.has(scar), kind + ': a torn ear is ' + diff(P0, P2).length + ' dots of it');
-    if (kind !== 'boar') assert(diff(P0, P3).length >= 4 && !P3.cols.has(scar), kind + ': a muzzle gone grey is ' + diff(P0, P3).length + ' dots of it');
+    assert(diff(P0, P3).length >= 4 && !P3.cols.has(scar), kind + ': a muzzle gone grey is ' + diff(P0, P3).length + ' dots of it');
     assert(PB.cols.has(scar) && diff(P0, PB).length === 3 + diff(P0, P3).length, kind + ': the great one of its kind has not every mark and no other: ' + diff(P0, PB).length + ' dots of it for ' + (3 + diff(P0, P3).length));
     assert(look(marked(scarred), { down: true }).cols.has(scar) && !look(marked(plain), { down: true }).cols.has(scar), kind + ': it loses its scar when it lies, or gains one');
   }
