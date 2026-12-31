@@ -859,16 +859,22 @@ function beastBust(ctx, g, win, how) {
   if (kind === 'wolf') {
     taper(31, 55, 11, 20, 1, 3, 6, { jag: 2.6, per: 5 });                                          // the ruff of its neck, hanging in tufts
     taper(35, 55, 4, 8.5, 2, 2, 4, { jag: 1.4, per: 4 });                                          // and the pale of its chest
-    tri([12.5, 1.5, 7.5, 15.5, 19.5, 13.5], 1, 2, 5); tri([35.5, 1.5, 28.5, 13.5, 40.5, 15.5], 1, 3, 6);      // its ears, pricked
-    tri([13, 6, 10.5, 14.5, 17, 13.5], 3, 2, 4); tri([35, 6, 31, 13.5, 37.5, 14.5], 3, 3, 5);
+    tri([9, 1, 7, 19, 20, 13], 1, 2, 5); tri([39, 1, 28, 13, 41, 19], 1, 3, 6);                    // ears pricked, dark within
+    tri([11, 5, 9, 16, 18, 13], 3, 3, 6); tri([37, 5, 30, 13, 39, 16], 3, 4, 6);
+    tri([9, 12, 12, 16, 15, 10], 2, 2, 4); tri([39, 12, 33, 10, 36, 16], 2, 3, 5);                  // the tufts in them
     ball(24, 19.5, 12.5, 11.5, 1, 2, 6);                                                           // its skull
     tint(24, 11, 9, 5.5, 1, 1);                                                                    // (darker over the crown)
     tri([11.5, 15.5, 4.5, 30, 18.5, 34.5], 1, 2, 4); tri([36.5, 15.5, 29.5, 34.5, 43.5, 30], 1, 4, 6);      // its cheeks, which flare out and down into points
     tri([9.5, 23.5, 5.5, 30.5, 18.5, 34.5], 2, 2, 4); tri([38.5, 23.5, 29.5, 34.5, 42.5, 30.5], 2, 3, 5);   // pale along their lower edge
     tri([8.5, 30, 7, 36, 16, 34.5], 2, 3, 5); tri([39.5, 30, 32, 34.5, 41, 36], 2, 4, 5);                    // with a second tuft under the first
-    ball(24, 29.5, 6.5, 8, 2, 1, 5);                                                               // its muzzle, pale down both sides
-    taper(14, 29, 4, 1.6, 1, 3, 4);                                                                // and grey along the top of it, from between its eyes
-    ball(24, snarl ? 41 : 38.3, 3.8, 2.3, 2, 2, 4);                                                // its chin
+    tri([12, 17, 21, 21, 18, 31], 1, 4, 6); tri([36, 17, 30, 31, 27, 21], 1, 5, 6);              // the dark from the temples through the eyes
+    taper(20, 32, 2, 7, 2, 2, 5);
+    taper(13, 30, 4.5, 1.5, 1, 3, 5);                                                              // the bridge of its nose
+    ball(24, snarl ? 41 : 37, 5, 3, 2, 3, 5);                                                       // its chin
+    for (const x of [20, 28]) ball(x, snarl ? 31 : 32, 4.5, 4.5, 2, x < 24 ? 1 : 2, 5);              // the pads of its muzzle
+    if (old || seed % 5 === 0) for (let i = 0; i < 4; i++) for (const x of [15 + i, 32 - i]) {       // the hairs gone white beside it
+      put(x, 26 + i, 2, 2); put(x, 27 + i, 2, 1);
+    }
   } else if (kind === 'lion') {
     ball(24, 27, 21.5, 27, 3, 1, 5, { teeth: 19, jag: 0.12, ph: 0.4 });                            // its mane: all round its head
     ball(24, 48, 20, 14, 3, 2, 6, { teeth: 11, jag: 0.14 });                                       // and down over its chest
@@ -918,17 +924,20 @@ function beastBust(ctx, g, win, how) {
   fur();
 
   if (kind === 'wolf') {
-    M2(16, 18, 3, 1, C2[2]);                                                                       // the pale spots over its eyes
+    M2(13, 17, 4, 1, C2[3]); M2(15, 18, 4, 1, C2[2]); M2(18, 19, 2, 1, C1[4]);                  // the slant of the brow
     eyes(16, 21, '#e8c84a', '#fff6c0');
     M2(14, 19, 2, 1, C1[5]); M2(15, 20, 4, 1, ink); M2(15, 21, 1, 1, ink); M2(19, 21, 1, 2, ink); M2(16, 23, 3, 1, C1[6]); M2(20, 23, 1, 1, C1[5]);      // its lids: high at the outer end, low at the inner
-    R(22, 30, 4, 1, '#16110f'); R(21, 31, 6, 2, '#16110f'); R(22, 33, 4, 1, '#16110f'); R(22, 31, 2, 1, '#4c4648'); R(21, 32, 1, 1, '#000000'); R(26, 32, 1, 1, '#000000');      // its nose
-    M2(19, 32, 1, 1, C2[5]); M2(20, 30, 1, 1, C2[5]); M2(18, 30, 1, 1, C2[5]);                     // where its whiskers stand
+    R(21, 29, 6, 1, '#28232a'); R(20, 30, 8, 2, ink); R(21, 32, 6, 1, ink); R(22, 33, 4, 1, ink);   // its wet nose
+    R(21, 30, 3, 1, '#68636a'); M2(21, 31, 2, 1, '#09090d'); M2(21, 32, 1, 1, '#09090d');
+    M2(17, 31, 1, 1, C2[5]); M2(19, 32, 1, 1, C2[5]); M2(17, 33, 1, 1, C2[5]);                     // where its whiskers stand
     R(23, 34, 2, 1, C1[6]);
-    if (!snarl) R(19, 35, 10, 1, C1[6]);                                                           // its mouth, shut
+    if (!snarl) { M2(17, 34, 2, 1, C1[5]); M2(19, 35, 4, 1, C1[6]); R(21, 37, 6, 1, C2[2]); }
     else {
-      R(19, 34, 10, 1, ink); R(19, 35, 10, 4, maw); R(20, 39, 8, 1, maw);                          // its lips drawn back off its teeth
-      M2(20, 35, 1, 3, white); R(22, 35, 4, 1, tooth); M2(21, 38, 1, 2, white); R(22, 39, 4, 1, tooth); R(22, 37, 4, 2, tongue); R(22, 37, 4, 1, shade(tongue, 0.8));
-      M2(21, 26, 2, 1, C1[5]); M2(20, 28, 2, 1, C2[5]);                                            // and its nose wrinkled
+      M2(20, 25, 3, 1, C1[5]); M2(19, 27, 3, 1, C2[5]);                                            // its nose wrinkled and the lip drawn up
+      M2(16, 33, 2, 1, ink); R(16, 34, 16, 3, ink); R(18, 37, 12, 4, ink); R(20, 41, 8, 1, ink);
+      R(18, 35, 12, 2, maw); R(19, 37, 10, 3, maw); R(21, 38, 6, 2, tongue); R(23, 38, 1, 1, shade(tongue, 0.7));
+      M2(18, 35, 2, 2, tooth); M2(19, 35, 1, 4, white); R(22, 35, 4, 1, tooth);                     // the long fangs close outside the lower pair
+      M2(21, 38, 1, 3, white); M2(20, 40, 1, 1, tooth); R(22, 40, 4, 1, tooth);
     }
   } else if (kind === 'lion') {
     eyes(16, 20, '#e8a83a', '#fff0b0');
