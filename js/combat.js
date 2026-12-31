@@ -1876,6 +1876,8 @@ function sprPose(o) {
   // ---- how he stands ----
   const eng = upright ? o.engaged || 0 : 0;
   if (eng > 0) { poseMix(p, POSE_READY, eng); poseMix(p, long ? READY_LONG : READY_SHORT, eng); p.px += 0.4 * eng * S(T * 1.6 + seed); }      // (and his weight is never quite still)
+  // He carries the sica clear of the little shield, the hook turned down outside its rim.
+  if (cls === 'thraex' && upright && !o.unarmed) { p.a1 -= 36 - 6 * eng; p.av += 25 - 8 * eng; }
   if (hurt >= 2) { p.lean += hurt >= 3 ? 1.3 : 0.6; p.hy += hurt >= 3 ? 0.6 : 0.3; p.py += 0.4; if (hurt >= 3) { p.av += 12; p.sy += 1; } }      // hurt, he stoops; and his point and his shield begin to drop
   // ---- on the move ----
   if (o.moving && upright) {
@@ -2066,9 +2068,18 @@ function helmRects(H, M, cls, team, teamD, teamL, grand, sway) {
     H(-7 + sway, -44, 4, 1, teamL, 1); H(3 + sway, -44, 1, 2, teamD, 1);
     H(-4 + sway, -43, 2, 1, teamD, 1); H(-3 + sway / 2, -42, 2, 1, teamD, 1);
     H(sway, -44, 1, 2, teamD, 1); H(1 + sway / 2, -42, 1, 1, teamD, 1);
-  } else if (cls === 'thraex') {       // the griffin's neck and head, and a plume behind it
-    H(-5, -41, 4, 2, team); H(-5 + sway, -43, 4, 2, team); H(-6, -42, 1, 5, teamD); H(-4 + sway, -44, 2, 1, teamL);
-    H(0, -42, 2, 3, M.m); H(1, -44, 3, 2, M.m); H(4, -43, 1, 2, M.l); H(2, -43, 1, 1, '#1c1310', 1); H(0, -42, 1, 3, M.d, 1);
+  } else if (cls === 'thraex') {
+    // The plume streams from the back of the griffin's head. Only the ends are loose.
+    H(-5, -44, 6, 2, team); H(-4, -45, 4, 1, teamL); H(-6 + sway / 2, -43, 5, 3, team);
+    H(-8 + sway, -41, 4, 2, teamD); H(-9 + sway, -40, 2, 3, team);
+    H(-6 + sway / 2, -43, 2, 1, teamL, 1); H(-8 + sway, -41, 2, 1, teamL, 1);
+    H(-4 + sway / 2, -42, 3, 1, teamD, 1); H(-8 + sway, -39, 1, 2, teamD, 1);
+    // A raised brow over a dark eye and a hooked beak, as in his portrait.
+    H(-2, -40, 5, 1, M.d); H(-1, -43, 3, 4, M.m); H(0, -44, 4, 3, M.m);
+    H(-1, -45, 1, 2, M.m); H(1, -45, 3, 1, M.l); H(4, -43, 2, 1, M.l); H(5, -42, 1, 2, M.d);
+    H(-1, -42, 1, 3, M.d, 1); H(0, -43, 1, 3, M.l, 1); H(1, -44, 2, 1, M.l, 1);
+    H(3, -43, 1, 1, '#1c1310', 1); H(2, -42, 2, 1, M.d, 1);
+    H(-3, -34, 2, 1, M.d, 1); H(-2, -33, 1, 1, M.t, 1); H(-2, -32, 1, 1, M.l, 1);
   } else if (cls === 'hoplomachus') {  // two feathers standing apart, the hinder one the taller, each tipped with his colour
     H(-3, -41, 2, 2, '#d8d0b8'); H(-3 + sway, -44, 2, 3, '#f0ead8'); H(-3 + sway, -45, 2, 1, team);
     H(0, -41, 2, 2, '#d8d0b8'); H(sway, -43, 2, 2, '#f0ead8'); H(sway, -44, 2, 1, team);
@@ -2179,6 +2190,21 @@ function spriteRects(o) {
     P(x + 2, -2, 6, 2, bladeD); A(x + 2, -2, 6, 1, blade); P(x + 8, -1, 2, 1, blade);
   };
 
+  // A Thraex drops the little shield on its long edge. The hook of his sica digs into the sand.
+  const fallenParma = (x, y, w, h) => {
+    P(x, y, w, h, bz.d); A(x, y, w, 1, bz.m); A(x + w - 3, y, 3, 1, bz.l);
+    A(x + 1, y + 1, w - 2, h - 2, team); A(x + w - 2, y + 1, 1, h - 2, teamL);
+    const mid = x + w / 2, row = y + h / 2;
+    if (h > 6) { A(mid - 1, y + 1, 2, 1, gold); A(mid - 1, y + h - 2, 2, 1, gold); }
+    else { A(x + 1, row - 1, 1, 1, gold); A(x + w - 2, row - 1, 1, 1, gold); }
+    A(mid - 1, row - 1, 2, 2, bz.m); A(mid, row - 1, 1, 1, '#fff0b0');
+  };
+  const fallenSica = x => {
+    P(x - 2, -2, 3, 1, hilt); P(x + 1, -4, 1, 4, hilt); A(x + 1, -4, 1, 1, blade);
+    P(x + 2, -4, 4, 2, bladeD); A(x + 2, -4, 4, 1, blade);
+    P(x + 6, -3, 2, 2, bladeD); A(x + 7, -3, 1, 1, blade); P(x + 8, -2, 1, 2, blade);
+  };
+
   // ---- lying on the sand ----
   // He has pitched forward and lies on his front, his head the way he was going and turned on its cheek, his shield
   // behind him and what he held before him. (o.settle: he has only now come down, and is not yet still: one, falling
@@ -2199,7 +2225,7 @@ function spriteRects(o) {
     const F = (x, y, w, h, col) => cols(P, x, y, w, h, col), Fa = (x, y, w, h, col) => cols(A, x, y, w, h, col), hu = q(upAt(15));
     if (c.shield) {
       if (cls === 'murmillo') fallenBoard(-18, -9, 11, 4);
-      else if (cls === 'thraex') { P(-16, -11, 8, 4, teamD); A(-15, -10, 6, 2, team); A(-15, -10, 6, 1, teamL); A(-13, -10, 2, 2, bz.m); }
+      else if (cls === 'thraex') fallenParma(-18, -8, 8, 4);
       else { P(-15, -11, 6, 4, bz.m); P(-16, -10, 8, 2, bz.m); A(-15, -11, 3, 1, bz.l); A(-14, -10, 4, 2, team); A(-13, -10, 2, 1, bz.l); A(-12, -8, 2, 1, bz.d); }
     }
     F(-19, -5, 9, 2, skinD);                                                                 // the leg beyond, a little drawn up
@@ -2221,6 +2247,7 @@ function spriteRects(o) {
     head((x, y, w, h, col, on) => { inked = on ? 0 : 1; P(x + 11 + fwd, y + 28 - (rise ? hu : up), w, h, col); inked = 1; }, true, 0);
     if (c.weapon === 'spear' || c.weapon === 'trident') { P(-3, 0, 21, 1, wood); P(18, c.weapon === 'trident' ? -1 : 0, 4, c.weapon === 'trident' ? 2 : 1, blade); }      // (a shaft lies its whole length along him)
     else if (cls === 'murmillo') fallenGladius(14);
+    else if (cls === 'thraex') fallenSica(15);
     else { L(15, -1, 23, -1, 1, blade); P(14, -2, 1, 2, hilt); }
     return;
   }
@@ -2293,9 +2320,11 @@ function spriteRects(o) {
     if (gr) {      // a greave: the shin in metal, and a tall one over the knee as well, with a boss on it
       const sl = Math.hypot(ax - kx, ay - ky) || 1, e = gr === 2 ? 3 : 1, G = mLegs;
       if (gr === 2) { joint(kx, ky, 4, back ? G.d : G.m); if (!back) A(kx - 1, ky - 1, 1, 1, G.l); }
-      // The short greave on the shield side is in shade except for the rolled lip under his knee.
-      const lip = cls === 'murmillo' && look.legs ? { marks: [[0.12, G.t]], lit: back ? null : G.l, lo: 1 } : null;
-      limb(kx - (ax - kx) / sl * e, ky - (ay - ky) / sl * e, ax, ay, 4, back ? G.d : G.m, back ? null : G.d, -1, 0, 0, lip || (back ? null : shine));
+      // The short greave has a rolled lip. The Thraex binds both his tall ones above and below the knee.
+      let lip = back ? null : shine;
+      if (look.legs && cls === 'murmillo') lip = { marks: [[0.12, G.t]], lit: back ? null : G.l, lo: 1 };
+      if (look.legs && cls === 'thraex') lip = { marks: [[0.08, G.t], [0.39, back ? G.m : G.t]], lit: back ? null : G.l, lo: 1 };
+      limb(kx - (ax - kx) / sl * e, ky - (ay - ky) / sl * e, ax, ay, 4, back ? G.d : G.m, back ? null : G.d, -1, 0, 0, lip);
     } else limb(kx, ky, ax, ay, 4, sk, se, -1, 0, 0, straps);      // (bare, with the straps of his sandal across it)
     if (flat) P(ax - 2, ay - 1.5, 2, 3, leather);
     else { P(ax - 2, ay - 1, 5, 2, leather); P(ax - 2, ay, 6, 1, sole); if (!back) A(ax + 1, ay - 1, 2, 1, leatherL); }
@@ -2323,6 +2352,7 @@ function spriteRects(o) {
     if (mArms) {
       A(ex - 1, ey - 1, 2, 2, mArms.l); A(sx - 1, sy - 1, 2, 1, mArms.l);
       if (cls === 'murmillo') { A(sx - 1, sy, 3, 1, mArms.t); A(ex, ey, 1, 1, mArms.d); }
+      if (cls === 'thraex') { A(sx - 1, sy, 3, 1, mArms.t); A(ex - 1, ey, 2, 1, mArms.t); }
     }
     else if (manica) A(ex - 1, ey - 1, 3, 1, armD);
   };
@@ -2330,21 +2360,31 @@ function spriteRects(o) {
     const vx = Math.cos(turn * RAD), vy = Math.sin(turn * RAD);
     let tx = x + vx * len, ty = y + vy * len;
     const k = grand(mWep) ? ((o.clock || 0) * 0.55 + seed * 0.13) % 1 : 1;      // a glint runs up a fine blade
-    if (cls === 'murmillo') {
-      // Both edges of the gladius run straight to the last two dots, where they meet in a point.
-      // The glint is laid across a slice of the blade so that it cannot come off the steel as his wrist turns.
-      const bx = tx - vx * 2, by = ty - vy * 2;
-      limb(x + vx, y + vy, bx, by, 2, blade, bladeD, -1, 0, 1, k < 0.22 ? { marks: [[0.34 + 0.41 * k / 0.22, '#ffffff']] } : null);
-      limb(bx, by, tx, ty, 1, blade, null, undefined, 0, 1, { marks: [[0.62, '#ffffff']] });
+    if (cls === 'murmillo' || hook) {
+      const shine = k < 0.22 ? { marks: [[0.34 + 0.41 * k / 0.22, '#ffffff']] } : null;
+      const point = { marks: [[0.62, '#ffffff']] };
+      if (hook) {
+        // The sica turns in two steps. Its narrow point curls towards the inside of the blow.
+        const bx = tx + vx * 2 - vy * 0.6, by = ty + vy * 2 + vx * 0.6;
+        limb(x + vx, y + vy, tx, ty, 2, blade, bladeD, -1, 0, 1, shine);
+        limb(tx, ty, bx, by, 2, blade, bladeD, -1, 0, 1.2);
+        tx += (vx * 0.64 - vy * 0.77) * 4; ty += (vx * 0.77 + vy * 0.64) * 4;
+        limb(bx, by, tx, ty, 1, blade, null, undefined, 0, 1, point);
+      } else {
+        // Both edges of the gladius run straight to the last two dots, where they meet in a point.
+        const bx = tx - vx * 2, by = ty - vy * 2;
+        limb(x + vx, y + vy, bx, by, 2, blade, bladeD, -1, 0, 1, shine);
+        limb(bx, by, tx, ty, 1, blade, null, undefined, 0, 1, point);
+      }
       // The guard sits just beyond his knuckles. The grip shows between it and the pommel as he lets go.
-      const gx = x + 2.3 * vx, gy = y + 2.3 * vy;
+      const guard = hook ? 2 : 2.3, gx = x + guard * vx, gy = y + guard * vy;
       if (bare) limb(x - vx * 2.4, y - vy * 2.4, gx, gy, 1, leather);
-      limb(gx + vy * 2, gy - vx * 2, gx - vy * 2, gy + vx * 2, 2, hilt, mWep.d, -1, 0, 0, { marks: [[0.14, blade], [0.86, bladeD]] });
+      if (hook) limb(gx + vy * 2, gy - vx * 2, gx - vy * 2, gy + vx * 2, 1, hilt, null, undefined, 0, 0, { marks: [[0.14, blade]] });
+      else limb(gx + vy * 2, gy - vx * 2, gx - vy * 2, gy + vx * 2, 2, hilt, mWep.d, -1, 0, 0, { marks: [[0.14, blade], [0.86, bladeD]] });
       P(x - vx * 2.4 - 1, y - vy * 2.4 - 1, 2, 2, hilt);
       return [tx, ty];
     }
     limb(x + vx, y + vy, tx, ty, 2, blade, bladeD, undefined, 1, 1);
-    if (hook) { const rx = vx * 0.64 - vy * 0.77, ry = vx * 0.77 + vy * 0.64; limb(tx, ty, tx + rx * 4, ty + ry * 4, 2, blade, null, undefined, 1, 1); tx += rx * 4; ty += ry * 4; }      // (the sica hooks forward)
     P(tx - 0.5, ty - 1, 1, 1, '#ffffff');
     if (k < 0.22) A(x + vx * (1 + (len - 1) * k / 0.22) - 0.5, y + vy * (1 + (len - 1) * k / 0.22) - 0.5, 1, 1, '#ffffff');
     P(x - vy - 1, y + vx - 1, 2, 2, hilt); P(x + vy - 1, y - vx - 1, 2, 2, hilt); P(x - vx * 2 - 0.5, y - vy * 2 - 0.5, 1, 1, hilt);
@@ -2434,14 +2474,19 @@ function spriteRects(o) {
     // (A man going down has only now let go of it, dk: the blade drops from his hand to lie in front of him, and his
     // shield is off his arm and over behind him.)
     const dk = o.falling && o.fallP !== undefined ? clamp((o.fallP - 0.3) / 0.3, 0, 1) : 1;
-    if (cls === 'murmillo') {
+    if (cls === 'murmillo' || cls === 'thraex') {
       // He lets go in mid-fall. Both pieces come to rest where they will lie when he pitches forward.
       if (dk < 1) {
-        sword(hx + (13 - hx) * dk, hy + (-1 - hy) * dk * dk, p.av + poseTurn(-p.av) * dk, 9, false);
-        const w = q(8 + 3 * dk), h = q(19 - 15 * dk);
-        const cx = sbx + 7 + (-12.5 - sbx - 7) * dk, cy0 = sby - 19.5;
-        const cy = cy0 + (-7 - cy0) * dk * dk - 5 * Math.sin(Math.PI * dk);
-        fallenBoard(cx - w / 2, cy - h / 2, w, h);
+        const hook = cls === 'thraex', arc = Math.sin(Math.PI * dk);
+        const wx = hx + ((hook ? 15 : 13) - hx) * dk, wy = hy + ((hook ? -3 : -1) - hy) * dk * dk;
+        sword(wx, hook ? wy - 2 * arc : wy, p.av + poseTurn(-p.av) * dk, hook ? 5 : 9, hook);
+        const w = q(hook ? 6 + 2 * dk : 8 + 3 * dk), h = q(hook ? 10 - 6 * dk : 19 - 15 * dk);
+        const cx0 = sbx + 7, cy0 = sby - (hook ? 22 : 19.5);
+        const cx = cx0 + ((hook ? -14 : -12.5) - cx0) * dk, cy = cy0 + ((hook ? -6 : -7) - cy0) * dk * dk - 5 * arc;
+        const board = hook ? fallenParma : fallenBoard;
+        board(cx - w / 2, cy - h / 2, w, h);
+      } else if (cls === 'thraex') {
+        fallenSica(o.falling ? 15 : 6); fallenParma(-18, o.falling ? -8 : -4, 8, 4);
       } else {
         fallenGladius(o.falling ? 14 : 6); fallenBoard(-18, o.falling ? -9 : -4, 11, 4);
       }
@@ -2450,14 +2495,14 @@ function spriteRects(o) {
       if (long) { limb(wx - vx * 9, wy - vy * 9, wx + vx * 12, wy + vy * 12, 1, wood); limb(wx + vx * 12, wy + vy * 12, wx + vx * 16, wy + vy * 16, c.weapon === 'trident' ? 2 : 1, blade); }
       else { limb(wx + vx * 0.5, wy + vy * 0.5, wx + vx * 9.5, wy + vy * 9.5, 1, blade); P(wx - 1, wy - 1, 1, 2, hilt); }
       if (c.shield) {
-        const tall = cls === 'thraex' ? 10 : 8, w = q(6 + 2 * dk), h = q(tall + (3 - tall) * dk), face = cls === 'hoplomachus' ? bz.m : team, rim = cls === 'hoplomachus' ? bz.d : teamD;
-        const cx = pvx + 7 + (-14 - pvx - 7) * dk, cy0 = by - 29 + tall / 2, cy = cy0 + (-1.5 - cy0) * dk * dk - 5 * Math.sin(Math.PI * dk);
-        P(cx - w / 2, cy - h / 2, w, h, rim); A(cx - w / 2 + 1, cy - h / 2 + 1, w - 2, h - 2, face);
+        const w = q(6 + 2 * dk), h = q(8 - 5 * dk);
+        const cx = pvx + 7 + (-14 - pvx - 7) * dk, cy0 = by - 25, cy = cy0 + (-1.5 - cy0) * dk * dk - 5 * Math.sin(Math.PI * dk);
+        P(cx - w / 2, cy - h / 2, w, h, bz.d); A(cx - w / 2 + 1, cy - h / 2 + 1, w - 2, h - 2, bz.m);
       }
     } else {
       if (long) { P(1, -1, 21, 1, wood); P(22, c.weapon === 'trident' ? -2 : -1, 4, c.weapon === 'trident' ? 2 : 1, blade); }
       else { P(7, -1, 9, 1, blade); P(6, -2, 1, 2, hilt); }
-      if (c.shield) { const face = cls === 'hoplomachus' ? bz.m : team, rim = cls === 'hoplomachus' ? bz.d : teamD; P(-18, -3, 8, 3, rim); A(-17, -2, 6, 1, face); }
+      if (c.shield) { P(-18, -3, 8, 3, bz.d); A(-17, -2, 6, 1, bz.m); }
     }
     limb(s1x, sy0, e1x, e1y, 3, arm); limb(e1x, e1y, hx, hy, 3, arm); joint(s1x, sy0, 3, arm); joint(e1x, e1y, 3, arm); P(hx - 1, hy - 1, 2, 2, skin);
     return;
@@ -2491,10 +2536,15 @@ function spriteRects(o) {
       Sd(6, -22, 2, 1, bz.l); Sd(7, -21, 1, 1, '#fff0b0');
       inked = 1;
     } else if (cls === 'thraex') {
+      // Two gold points face the bronze boss across the painted field of his little shield.
       Sd(4, -27, 6, 10, teamD);
       inked = 0;
-      Sd(5, -26, 4, 8, team); Sd(8, -26, 1, 8, teamL); Sd(4, -27, 6, 1, bz.m); Sd(4, -27, 2, 1, bz.l); Sd(4, -18, 6, 1, bz.d);
-      Sd(6, -23, 2, 2, bz.m); Sd(6, -23, 1, 1, bz.l);
+      Sd(5, -26, 4, 8, team); Sd(8, -26, 1, 8, teamL); Sd(9, -27, 1, 10, bz.d);
+      Sd(4, -27, 6, 1, bz.m); Sd(6, -27, 4, 1, bz.l); Sd(9, -26, 1, 3, bz.l);
+      Sd(4, -18, 6, 1, bz.d); Sd(7, -18, 3, 1, bz.m);
+      Sd(6, -26, 2, 1, gold); Sd(6, -19, 2, 1, gold);
+      Sd(5, -23, 4, 2, bz.d); Sd(6, -24, 2, 4, bz.d);
+      Sd(6, -24, 2, 3, bz.m); Sd(5, -23, 3, 1, bz.l); Sd(7, -23, 1, 1, '#fff0b0');
       inked = 1;
     } else {
       Sd(5, -26, 4, 8, bz.m); Sd(4, -25, 6, 6, bz.m);

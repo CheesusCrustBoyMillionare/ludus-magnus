@@ -4637,6 +4637,27 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
     }
   }
 
+  // The Thraex carries the hook beyond the edge of his shield. It comes down from above or up from his hip.
+  {
+    const g = man('thraex', { head: 3, arms: 4, legs: 4, weapon: 1 }), edge = ITEM_MAT[1].l;
+    const see = o => { seen++; return look(g, o); };
+    const rest = see(), held = see({ engaged: 1, guarding: true, guard: 1 }), broken = see({ shieldDmg: 2 });
+    assert(rest.n(TEAM_COL[0], -44, -38, -10, -8) && rest.dots.get('3,-42') === EYE && rest.n(ITEM_MAT[3].d, -41, -40, 5, 5) === 2, 'the plume, eye or hooked beak is missing from the griffin');
+    assert(rest.n(ITEM_MAT[4].t, -26, -20) >= 4 && rest.n(ITEM_MAT[4].t, -11, -6) >= 8, 'the arm guard or the tall greaves lost their bands');
+    assert(held.n('#e8b545', -28, -19, 13, 17) === 4 && held.dots.get('15,-24') === '#fff0b0', 'the raised shield lost its gold points or its boss');
+    assert(broken.dots.get('9,-26') === '#3a2a1c' && broken.dots.get('7,-22') === '#fff0b0', 'the broken corner missed the rim or took the boss with it');
+    assert(rest.n(edge, -20, -19, 7, 11) >= 4 && rest.n(edge, -17, -15, 11, 13), 'the hook does not bend down beyond the shield');
+    for (const swing of [0, 1]) {
+      const ready = see({ engaged: 1, swing, windup: true, windP: 0.65 }), hit = see({ engaged: 1, swing, atkU: 0 });
+      const point = (L, x, y) => L.n('#ffffff', y - 1, y + 1, x - 1, x + 1);
+      assert(swing ? point(ready, -13, -10) && point(hit, 18, -30) : point(ready, -14, -37) && point(hit, 15, -11), 'the sica no longer follows the ' + SWINGS.thraex[swing]);
+      assert(swing ? hit.n(edge, -33, -32, 15, 17) : hit.n(edge, -15, -13, 17, 18), 'the sica lost its bend at the end of the ' + SWINGS.thraex[swing]);
+    }
+    for (const L of [see({ falling: true, fallP: 0.75 }), see({ down: true, pitch: 0.7 }), see({ down: true })]) {
+      assert(L.dots.get('-14,-7') === '#fff0b0' && L.n(edge, -4, -4, 17, 20) === 4 && L.dots.get('23,-1') === edge, 'the shield moved or the sica straightened as he fell');
+    }
+  }
+
   // ---- what is laid on him has no line, and does not stick out of his shape; he is under his bar ----
   // (his shape is the blocks with the line. A block without it is looked at a place at a time, three places to a dot,
   // and each must be on his shape or within a place of it. The light at the point of a blow that has landed is no part of him.)
