@@ -5869,6 +5869,7 @@ test('the animals of the scenes: whatever goes on four legs and is seen whole in
         if (K && !K.sit) L.push({ graze: true }, { graze: true, over: 5 }, { wag: true });
         if (K && K.lies) L.push({ lie: true }, { lie: true, up: true }, { lie: true, up: true, wag: true, T: 3.1 });
         if (K && K.loads) { for (const load of Object.keys(K.loads)) L.push({ load }); L.push({ load: 'cloth', cloth: '#7a3a8e' }, { rider }, { rider, load: 'cloth', moving: true, walk: 2.5 }, { load: 'pack', graze: true }, { on: (P, A, back) => { P(-2, back - 4, 5, 4, '#123456'); A(-1, back + 1, 3, 2, '#654321'); } }); }
+        if (kind === 'dog') L.push({ lie: true, T: 0.8 }, { lie: true, up: true, wag: true, seed: 6, T: 8.45 }, { wag: true, low: 2 }, { c: '#c9a86a', moving: true, walk: 0.1, wag: true, seed: 5 });
         if (kind === 'hound') L.push({ low: 9, c: '#f0ece0', seed: 1 }, { c: '#2a2620', lie: true }, { lie: true, wag: true, T: 0.1 });
         if (kind === 'horse') {
           for (let i = 0; i < 8; i++) {
@@ -5951,6 +5952,21 @@ test('the animals of the scenes: whatever goes on four legs and is seen whole in
           // (two moments of its stride, at the second of which its back is a dot higher: where its back is, over the middle of it, and where its pack)
           const w1 = { moving: true, walk: 0.1 + Math.PI / 4 }, w2 = { moving: true, walk: 0.1 + Math.PI / 2 }, backAt = L => top(L.filter(r => r[5] && r[3] === 1 && r[0] <= 0 && r[0] + r[2] > 0)), packAt = L => L.find(r => r[4] === '#c9b48a' && r[2] === 17)[1];
           assert(backAt(set(kind, w1)) - backAt(set(kind, w2)) === 1 && packAt(set(kind, Object.assign({ load: 'pack' }, w1))) - packAt(set(kind, Object.assign({ load: 'pack' }, w2))) === 1, 'the back of a ' + kind + ' does not rise and fall as it walks, or its pack does not go with it'); } }
+      // Only the flank rises in sleep. On its feet the tail curls back towards the rump.
+      { const rest = set('dog', { lie: true }), still = L => L.filter(r => r[1] >= -5);
+        assert(!eyed() && bsAt(8, -2) === BT.nose, 'the sleeping dog has its eye open or its head off its paws');
+        const breath = set('dog', { lie: true, T: 0.8 });
+        assert(!eyed() && top(breath) === top(rest) - 1 && same(still(rest), still(breath)), 'the dog woke or shifted as it breathed');
+        assert(same(rest, set('dog', { lie: true, T: 2 })), 'the dog never let its breath out');
+        set('dog', { lie: true, up: true });
+        assert(eyed() && bsAt(9, -7) === BT.eye && bsAt(5, -3) === 13 && bsAt(8, -1), 'the dog did not raise its ears and show its ruff over its paws');
+        for (let i = 0; i < 8; i++) {
+          const y = -back('dog') - (i % 4 >= 2 ? 1 : 0), wag = i % 2, x = -6 + wag, tip = y - 1 - wag;
+          set('dog', { moving: true, walk: i * Math.PI / 4 + 0.1, wag: true, T: wag / 10 });
+          assert(bsAt(-2, y + 1) === 20 && bsAt(5, y + 2) === 13 && bsAt(9, y - 3) === BT.eye, 'the patch, ruff or eye slipped as the dog walked');
+          assert(bsAt(x, tip) === 11 && !bsAt(x - 2, tip) && bsAt(x - 2, tip - 2) && bsAt(x - 4, tip), 'the curl of the dog’s tail opened at step ' + i);
+        }
+      }
       // The hound keeps its patch, bib and pale feet as it strides and when it lies down.
       { const K = ANIMALS.hound, b = -back('hound');
         for (let i = 0; i < 8; i++) {
