@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   launch:
-    runs-on: windows-2025
+    runs-on: windows-2022
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v6
@@ -28,11 +28,12 @@ jobs:
           $expected = 'Gladiator: Debt of Blood'
           $exe = Get-Item .\dist\LudusMagnus.exe
           if ($exe.VersionInfo.ProductName -cne $expected) { throw 'Unexpected product name' }
+          Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\*' | Select-Object name,pv
           $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9333'
           $game = Start-Process -FilePath $exe.FullName -PassThru
           try {
             $page = $null
-            for ($i = 0; $i -lt 60; $i++) {
+            for ($i = 0; $i -lt 20; $i++) {
               Start-Sleep -Milliseconds 500
               $game.Refresh()
               if ($game.HasExited) { throw "Game exited with code $($game.ExitCode)" }
