@@ -230,18 +230,40 @@ function drawItemArt(ctx, slot, r, cls, o) {
       rust([[ah + 4, 1.2], [ah + len * 0.6, -0.9], [ah + 3, -1], [7, 0]]);
     },
     trident: () => {
-      const a0 = 12.5, sp = band ? 7.4 : 6.2;
-      shaft(a0 - 0.6);
-      if (hi && band) seg(a0 - 3.2, 0, a0 - 0.8, 0, 2.1, 2.1, band === 2 ? T3 : M3);        // a collar where the head meets the shaft
-      seg(a0, -sp, a0, sp, 1.5, 1.5, band === 3 ? G3 : band === 0 ? L3 : I3);              // the bar the tines stand on
-      for (const s of [sp, -sp, 0]) {
-        const n = (s ? 8.5 : 12) - (band ? 0 : 1) + (hi && band && !s ? 1.2 : 0);
-        seg(a0, s, a0 + n - 2.4, s, 1.45, 1.3, M3); seg(a0 + n - 2.4, s, a0 + n + 0.8, s, 1.3, 0.15, M3);
-        if (band >= 1 || hi) for (const k of s ? [-Math.sign(s)] : [1, -1]) seg(a0 + n - 1.6, s, a0 + n - 4.4, s + k * 2.6, 0.95, 0.3, M3);      // a barb on each: the outer tines hooked inward, the middle one both ways
-        if (band >= 2) seg(a0 + 0.8, s + 0.75, a0 + n - 2, s + 0.75, 0.34, 0.34, () => 'h');
+      const trim = [L3, I3, T3, G3][band], shine = band || o.mw ? 'h' : 'l';
+      const spread = [6.4, 7.8, 8.5, 9.2][band], point = 22.5 + band + (hi ? 1 : 0);
+      shaft(11.5);
+      // Leather under the hand, linen on a light shaft. Leave room for the smith's weight or collar.
+      seg(0, 0, 4, 0, 1.6, 1.6, fit === 'quick' ? (u => u > 0 ? 'n' : 'N') : L3);
+      for (const a of [0.5, 2, 3.5]) seg(a, -1.6, a, 1.6, 0.4, 0.4, fit === 'quick' ? L3 : band ? trim : W3);
+      // The arms sweep out from the socket. All but the roughest have barbs facing inwards.
+      const end = [19.5, 20.5, 21.5, 21.5][band];
+      for (const d of [-1, 1]) {
+        const s = d * spread, shoulder = s * 0.7, hook = s - d * (band ? 1.5 : 0.7);
+        seg(11, 0, 12, shoulder, 1.7, 1.45, band === 3 ? G3 : M3);
+        disc(...A(12, shoulder), 1.5, M3);
+        seg(12, shoulder, 14, s, 1.5, 1.4, M3);
+        disc(...A(14, s), 1.45, M3);
+        seg(14, s, end - 3, s, 1.35, 1.55, M3);
+        disc(...A(end - 3, s), 1.55, M3);
+        if (r) seg(end - 2.8, s, end - 5.3, s - d * (band ? 3 : 2), 1.15, 0.35, M3);
+        seg(end - 3, s, end, hook, 1.65, 0.2, M3);
+        if (band >= 2) seg(14, s + 0.75, end - 3, s + 0.75, 0.36, 0.36, () => 'h');
+        dot(end, hook, shine);
       }
-      if (band === 3) disc(...A(a0), 1.5, u => (u > 0 ? 'J' : 'j'));
-      rust([[a0 + 4, 0.3], [a0 + 3, -sp], [a0 + 5, sp + 0.4], [6, 0.2]]);
+      // A higher point with a bevel on each side and a bright rib between them.
+      const wide = [1.6, 2.1, 2.6, 2.9][band], base = point - 5;
+      seg(10, 0, base, 0, 1.7, 1.2, M3);
+      if (band) for (const d of [-1, 1]) seg(base + 1, 0, base - 1.5, d * (wide + 0.7), 1.7, 0.25, M3);
+      seg(base, 0, point, 0, wide, 0, u => u > 0 ? 'l' : 'd');
+      for (let a = base; a <= point; a++) dot(a, 0, shine);
+      // A binding of hide gives way to an iron socket, enamel and finally a stone set in gold.
+      seg(9, 0, 12, 0, 1.75, 2.2, trim);
+      seg(9, -1.9, 9, 1.9, 0.55, 0.55, M3);
+      disc(...A(11.5), band >= 2 ? 2.2 : 1.6, band >= 2 ? G3 : M3);
+      if (band >= 2) disc(...A(11.5), 1.25, band === 3 ? (u => u > 0 ? 'J' : 'j') : T3);
+      dot(11.5, 1.4, shine);
+      rust([[15, 0.6], [15, -spread], [16, spread], [11.5, 0]]);
     },
   };
 
