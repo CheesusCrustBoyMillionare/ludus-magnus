@@ -5598,6 +5598,8 @@ test('the people of the town and the country: whoever is no fighter is set down 
       { stone: '#d8d2c0' }, { stone: '#e8e2d2', long: true }, { stone: '#d8d2c0', item: 'sword' }, { stone: '#d8d2c0', hand: [6, -24] }, { bald: true }, { face: 'up' }, { face: 'up', long: true }, { staff: 1 }, { item: 'broom', sweep: true },
       { moving: true, walk: 0 }, { moving: true, walk: 1.2 }, { moving: true, walk: -1.2 }, { moving: true, walk: 3.3 }, { moving: true, walk: 1.2, long: true }, { moving: true, walk: 1.2, boots: '#a8452e' }, { moving: true, walk: 3.3, item: 'sack' }, { kick: 0.2 }, { kick: 0.5 }, { kick: 0.9 },
       { hand: [9, -20] }, { hand: [5, -40] }, { hand: [8, -18], held: { to: [16, -14], c: '#8d9094', tip: '#e8b545' } }, { sit: true }, { sit: true, cup: false }, { sit: true, apron: '#c9c2b2', hand: [9, -22] }, { sit: true, long: true }, { sit: true, hood: '#6a5a4a' },
+      arenaHorn(true), arenaHorn(false), { staff: 1, robe: '#9c3026', shawl: '#a93829', laurel: true }, townsman(0), townsman(6),
+      { moving: true, walk: 0, apron: '#f1ead8', item: 'ladle' }, { moving: true, walk: 1.5, long: true, apron: '#e8dcc0', item: 'broom' },
       { on: soldierKit({ shield: '#a8261c' }) }, { on: soldierKit({ steel: '#c1c7cc', across: '#a8261c' }) }, { on: soldierKit({ knob: '#c23b2e', slung: '#7a2a20' }) }, { item: 'sword', turn: true, on: soldierKit({ shield: '#702222', across: '#c32721' }) }, { item: 'staff', moving: true, walk: 0, on: soldierKit({ slung: '#224477', across: '#b72525' }) }, { on: strawHat }, { long: true, up: true, on: strawHat }, { on: (P, A, arm) => arm(4, -40) }, { moving: true, walk: 3.3, on: (P, A) => { P(6, -42, 1, 42, '#94703f'); A(-4, -11, 9, 1, '#3a6aba'); } },
       { face: 'down' }, { face: 'down', long: true }, { face: 'down', seed: 0 }, { face: 'down', hand: [7, -19], item: 'sack', on: P => P(8, -21, 3, 2, '#9a8a6a') }, { shut: true }, { face: 'down', shut: true }, { turn: true }, { turn: true, long: true }, { turn: true, seed: 44 }, { turn: true, hood: '#6a5a4a' }, { turn: true, face: 'up' },
       { far: [-6, -36] }, { hand: [4, -36], far: [-6, -36] }, { hand: [12, -28], far: [4, -24] }, { aloft: true }, { aloft: true, hand: [4, -39] }, { item: 'bag', hand: [6, -28] }, { item: 'sack', hand: [7, -19] }]
@@ -5625,6 +5627,17 @@ test('the people of the town and the country: whoever is no fighter is set down 
     }
     assert(top(set(kit({}))) === -37 && top(set(kit({}), 1, BREATH)) === -38 && top(set(kit({ sit: true }))) === -31 && top(set(kit({ sit: true }), 1, BREATH)) === -31, 'one who stands is not as tall as he was, or does not breathe; or one who sits does not sit as low, or his head goes up and down');
     assert(top(set(kit({ item: 'jar' }))) === -46 && has(set(kit({ item: 'staff' })), 5, -38, 1, 38) && has(set(kit({ on: soldierKit({ shield: '#a8261c' }) })), 3, -27, 4, 15, '#a8261c', 1), 'a jar is not on his head, a staff not in his hand or a shield not on his arm');
+    // The horn goes with its player, from his mouth to his knee. The pin and the hem go with their owner.
+    { const call = whole(set(arenaHorn(true))), rest = whole(set(arenaHorn(false)));
+      assert(call.get(at(3, -31)) === '#fff0b0' && call.get(at(5, -30)) === '#d9a57c' && call.get(at(19, -38)) === '#fff0b0', 'the player lost the mouthpiece, his grip or the bell');
+      assert(!rest.has(at(19, -38)) && rest.get(at(4, -21)) === '#d9a57c' && rest.get(at(9, -8)) === '#fff0b0', 'the horn did not come down with his hand');
+      const buyer = townsman(0), crowd = whole(set(buyer)), priest = whole(set({ staff: 1, robe: '#9c3026', shawl: '#a93829', laurel: true }));
+      assert(buyer.shawl && crowd.get(at(-2, -25)) === '#ffe18a' && crowd.get(at(0, -12)) === buyer.shawl && !townsman(1).shawl, 'the shawl has no pin, no matching hem or is on everybody');
+      assert(priest.get(at(0, -4)) === '#9c3026' && priest.get(at(2, -37)) === '#c9cf79', 'the priest lost his long robe or his wreath');
+      const apron = '#e8dcc0', worn = opts => whole(set(kit({ apron, ...opts }))), edge = shade(apron, 0.68);
+      assert(worn({}).get(at(0, -12)) === edge && worn({ long: true }).get(at(0, -7)) === edge && worn({ sit: true }).get(at(6, -14)) === edge, 'the apron no longer fits the tunic, the gown or the lap');
+      assert(worn({ item: 'ladle' }).get(at(12, -18)) === '#493630' && worn({ on: strawHat }).get(at(0, -38)) === '#873925', 'a ladle without a bowl or a straw hat without its band');
+    }
     // The metal belongs to the soldier. A visitor can carry the same shield without wearing his helmet or plates.
     { const shield = '#325679', steel = '#967244', across = '#c13127', mail = shade(steel, 0.57);
       const soldier = set(kit({ item: 'sword', on: soldierKit({ shield, steel, across }) }));

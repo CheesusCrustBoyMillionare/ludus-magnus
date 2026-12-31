@@ -522,7 +522,34 @@ function drawPlace(cv, T, tab, plain) {
 // A row of townsfolk in assorted tunics, for wherever a crowd is wanted.
 const TOWN_TUNICS = ['#8a4a3a', '#4a6a8a', '#7a7a3a', '#6a4a7a', '#3f7a5a', '#a8763a', '#8a8a8a', '#b06a8a', '#5a8a9a'];
 const TOWN_SKINS = ['#d9a57c', '#c9966c', '#8a5a3a', '#e3b48f'];
-const townsman = i => ({ tunic: TOWN_TUNICS[i % 9], skin: TOWN_SKINS[i % 4], hair: i % 2 ? '#2a1c14' : '#6a4a2a' });
+const TOWN_SHAWLS = ['#dbb66a', null, '#a44630', null, '#ece1bd', null, '#505e84'];
+const townsman = i => ({ tunic: TOWN_TUNICS[i % 9], skin: TOWN_SKINS[i % 4], hair: i % 2 ? '#2a1c14' : '#6a4a2a', shawl: TOWN_SHAWLS[i % TOWN_SHAWLS.length] });
+
+// The horn sounds at the gate. The player holds the brass at his mouth with one hand
+// and supports it with the other. Between calls he lowers the bell to his knee.
+function arenaHorn(play) {
+  return { staff: 1, tunic: '#a8261c', hair: '#2a1c14', stripe: '#e3b04a', shawl: '#f4c260',
+    hand: play ? [5, -30] : [4, -21], far: play ? [10, -32] : null, face: play ? 'up' : undefined,
+    on(P, A) {
+      const gold = '#e8b545', light = '#fff0b0', dark = '#91411d';
+      if (play) {
+        for (let i = 0; i < 5; i++) {
+          const x = 3 + i * 3, y = -31 - i;
+          P(x, y, 3, 2, gold); A(x, y, 3, 1, light); A(x + 2, y + 1, 1, 1, dark);
+        }
+        P(16, -36, 3, 4, gold); P(18, -37, 2, 6, '#b56924'); P(19, -38, 1, 8, light);
+        A(16, -36, 3, 1, light); A(18, -34, 1, 3, dark);
+        A(5, -31, 2, 2, '#d9a57c'); A(5, -31, 1, 1, '#ffcf9e'); A(10, -32, 2, 1, '#bb8054');
+      } else {
+        for (let i = 0; i < 4; i++) {
+          const x = 4 + i, y = -23 + i * 3;
+          P(x, y, 2, 3, gold); A(x + 1, y, 1, 2, light); A(x, y + 2, 1, 1, dark);
+        }
+        P(6, -11, 4, 3, gold); P(5, -9, 6, 2, '#b56924'); P(4, -8, 8, 1, light);
+        A(8, -11, 1, 3, light); A(4, -21, 2, 1, '#d9a57c');
+      }
+    } };
+}
 
 // Someone with business here walks in, shows what he has in hand and takes the same way home.
 // He can finish an errand after dark. Even while stopped he is a passer-by, so he never shuts a path.
@@ -1716,7 +1743,7 @@ const PLACE_SCENES = {
     }); E.stands();
     const offer = Math.sin(T * 1.6) > 0;
     E.P(52, 150, 1, { tunic: '#b93a2e', hair: '#2a1c14', apron: '#e8dcc0', hand: offer ? [8, -23] : [5, -18] });
-    E.P(486, 150, -1, { tunic: '#2f6db8', hair: '#6a4a2a', stripe: '#f3c568', hand: [5, offer ? -19 : -23], held: { to: [9, offer ? -19 : -23], c: '#994771', tip: '#f5d48a' } });
+    E.P(486, 150, -1, { tunic: '#2f6db8', hair: '#6a4a2a', stripe: '#f3c568', shawl: '#a8436c', hand: [5, offer ? -19 : -23], held: { to: [9, offer ? -19 : -23], c: '#994771', tip: '#f5d48a' } });
     // the block: a platform of dressed stone with steps up the end of it, and a striped awning on four posts over it;
     // on it whoever the dealer has brought, each as he is (his own face and build, and whatever he was sold with: the
     // painter of the sand draws him), with his price chalked on a board hung from the awning over him. The one being read stands a step
@@ -1788,7 +1815,7 @@ const PLACE_SCENES = {
       }
     }), { deep: 7 });
     E.at(143, () => { for (const [x, y, c, c2] of [[176, 141, '#c23b2e', '#e06a5a'], [164, 143, '#6f9a3a', '#8ab04a']]) { E.crate(x, y, 11, 6); for (let i = 0; i < 4; i++) { R(x + 1 + i * 3 - (i % 2), y - 8 - (i % 2), 3, 2, c); R(x + 2 + i * 3 - (i % 2), y - 9 - (i % 2), 1, 1, c2); } } });      // and its baskets set out on the ground before it      // (behind the dealer, who was painted before it and stands in front of the end of it)
-    E.P(140, 150, -1, { tunic: '#c9a21e', hair: '#6a4a2a', hand: [5, offer ? -18 : -22] });
+    E.P(140, 150, -1, { tunic: '#c9a21e', hair: '#6a4a2a', shawl: '#a03f2c', on: strawHat, hood: false, hand: [5, offer ? -18 : -22] });
     E.stands(150); R(404, 132, 30, 4, '#6b4f2c'); R(407, 136, 3, 14, '#5e4426'); R(428, 136, 3, 14, '#5e4426'); R(410, 128, 10, 4, '#f1ead8'); for (let i = 0; i < 4; i++) R(422 + (i % 2) * 3, 130 - Math.floor(i / 2) * 2, 2, 2, '#e8b545'); E.stands();
     E.P(420, 152, -1, { tunic: '#e8dcc0', hair: '#8a8a8a', item: 'scroll' });
     // the buyers, in knots before the block and not in a row: three who are bidding, one or another of them with a hand
@@ -2486,9 +2513,7 @@ const PLACE_SCENES = {
         F(-2, -3, 5, 3, c); F(-4, -3, 2, 1, shade(c, 0.75)); F(2, -5 + nod, 2, 2, c); F(4, -4 + nod, 1, 1, '#e3b04a'); F(-1, -2, 3, 1, shade(c, 0.8)); F(0, 0, 1, 1, '#c9684a'); };
       E.at(124, () => { for (const [x, i] of [[268, 0], [276, 1], [318, 2]]) bird(x, t === 0 ? 62 : 61, i); }); E.at(150, () => { bird(172, 135, 3); bird(222, 135, 4); }); }
     if (!shut) E.animal('dog', 148, 139, 1, { c: '#6b5a48', seed: 6, lie: true, up: E.games && ((T + 3) % 11) < 2.4, wag: E.games && ((T + 3) % 11) < 2.4 });
-    if (E.games && E.night < 0.6) { const hx = 344, hy = 129, play = ((T + 7) % 13) < 4; E.P(hx, hy, -1, { tunic: '#a8261c', hair: '#2a1c14', apron: '#e3b04a' });
-      E.at(hy + 0.2, () => { if (play) { for (let q = 0; q < 12; q++) R(hx - 5 - q, hy - 27 - Math.round(q * 0.7), 2, 1, q % 4 === 3 ? '#b6832c' : '#e8b545'); R(hx - 19, hy - 38, 3, 5, '#e8b545'); R(hx - 20, hy - 39, 1, 7, '#fff0b0'); R(hx - 4, hy - 26, 2, 2, '#d9a57c'); }
-        else { for (let q = 0; q < 12; q++) R(hx - 4 - Math.round(q * 0.3), hy - 20 + q, 1, 2, q % 4 === 3 ? '#b6832c' : '#e8b545'); R(hx - 9, hy - 8, 3, 3, '#e8b545'); } }); }
+    if (E.games && E.night < 0.6) { const hx = 344, hy = 129, play = ((T + 7) % 13) < 4; E.P(hx, hy, -1, arenaHorn(play)); }
     for (const x of [22, 574]) E.cypress(x, 126, 40);
   } },
 
@@ -2756,7 +2781,7 @@ const PLACE_SCENES = {
     }
     E.glow(TX, 90, 26); if (dark) E.glow(TX, 116, 22);
     for (const x of [217, 373]) { R(x, 51, 1, 9, '#3a2a1c'); R(x - 2, 60, 5, 2, '#b98a34'); R(x - 1, 62, 3, 1, '#8a6a2a'); E.lamp(x, 60, 108); }      // a lamp of bronze on its chain in the porch, to either side
-    E.P(251, 108, 1, { hood: false, tunic: '#f1ead8', hair: '#c9c2b2' });      // the priest (under the porch, as those at their prayers are: no hood up in the rain)
+    E.P(251, 108, 1, { staff: 1, hood: false, tunic: '#f1ead8', hair: '#c9c2b2', robe: '#9c3026', shawl: '#a93829', laurel: true });      // the priest (under the porch, as those at their prayers are: no hood up in the rain)
     const column = x => { R(x, 56, 8, 49, '#e6e0d0'); R(x, 56, 1, 49, '#f8f4ea'); R(x + 2, 56, 1, 49, '#d6cfbd'); R(x + 4, 56, 1, 49, '#d2cbb8'); R(x + 6, 56, 1, 49, '#c4bca8'); R(x + 7, 56, 1, 49, '#b3ab96');
       R(x - 2, 51, 12, 2, '#f2eee2'); R(x - 2, 51, 12, 1, '#fbf8ef'); R(x, 53, 8, 2, '#e2dccb'); R(x, 55, 8, 1, '#cfc8b5');
       for (const u of [x - 3, x + 7]) { R(u, 53, 4, 3, '#b59865'); R(u, 53, 3, 2, '#f5e8ce'); R(u + 1, 54, 1, 1, '#ae8043'); }
