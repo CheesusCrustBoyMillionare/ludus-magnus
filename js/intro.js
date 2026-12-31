@@ -1365,7 +1365,7 @@ function cineDispatch(R) {
 }
 
 
-const CINE_COURIER = { tunic: '#7a3a8e', skin: '#c9966c', hair: '#2a1c14' };
+const CINE_COURIER = { tunic: '#7a3a8e', skin: '#c9966c', hair: '#2a1c14', boots: '#55291c' };
 function cineRiderCase(P, A) {
   P(-7, -23, 5, 10, '#462439'); A(-7, -23, 5, 4, '#974431'); A(-5, -20, 2, 2, '#ffc95c');
   A(-3, -17, 6, 1, '#482127'); A(-1, -18, 2, 2, '#ffcf61');

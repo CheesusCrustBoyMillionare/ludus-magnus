@@ -27137,6 +27137,7 @@ test('gates at dusk: the imperial rider gets down, walks to the closed doors and
   };
   const ride = shot(1), down = shot(3.85), walk = shot(5), rest = shot(6.15);
   assert(ride.horse.o.moving && ride.horse.o.rider && ride.horse.x < down.horse.x && !down.horse.o.moving, 'he rides up and stops');
+  assert(ride.horse.o.rider.boots && ride.horse.o.rider.boots === down.man.o.boots && walk.man.o.boots === down.man.o.boots, 'the rider changed his boots as he got down');
   assert(down.man.y < down.horse.y && down.man.x < walk.man.x && walk.man.o.moving && walk.man.x < rest.man.x && !rest.man.o.moving, 'he comes down from the saddle and crosses the paving');
   for (let i = 0; i < 3; i++) {
     const up = shot(6.35 + i * 0.4), hit = shot(6.55 + i * 0.4);

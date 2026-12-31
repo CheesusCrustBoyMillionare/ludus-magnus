@@ -847,7 +847,7 @@ function yardAnimal(ctx, kind, X, Y, d, o) {
         A(0, top - 12, 2, 1, shade(tc, 1.25)); A(0, top - 9, 2, 1, tcD);
         A(-1, top - 5, 2, 1, '#f5bd5b'); A(1, top - 1, 4, 1, shade(tc, 1.24));
         P(4, top - 7, 2, 2, skin); A(4, top - 7, 1, 1, shade(skin, 1.25)); A(5, top - 6, 1, 1, skinD);
-        A(4, top + 4, 3, 6, '#55291c'); A(5, top + 5, 1, 4, '#93512d');
+        A(4, top + 4, 3, 6, r.boots || '#55291c'); A(5, top + 5, 1, 4, '#93512d');
         A(4, top + 4, 3, 1, '#c18547'); A(4, top + 10, 5, 1, '#351f19');
       }
     }
