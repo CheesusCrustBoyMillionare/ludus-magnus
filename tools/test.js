@@ -3883,6 +3883,42 @@ test('portrait of the unctor: his oil flask and strigil, blue tunic and fringed 
   }
   assert(dismissStaff('unctor') && paint(post)(19, 41) === '#fff0b0', 'the strigil did not go back to the middle of the wall');
 }));
+test('portrait of the dispensator: the two wax tablets, the stylus and his striped tunic from hiring to master', () => wholeGame()(function () {
+  newGame(); delete G.staff.dispensator; G.denarii = 1200;
+  const ctx = document.createElement('canvas').getContext('2d');
+  const paint = (who, win) => {
+    const [man] = folkSaid(who), dots = [];
+    ctx.fillRect = function (x, y, w, h) {
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++)
+        if (!win || i >= win.x && i < win.x + win.w && j >= win.y && j < win.y + win.h) dots[j * 48 + i] = this.fillStyle;
+    };
+    drawBust(ctx, man, TEAM_COL[0], null, win);
+    return (x, y) => dots[y * 48 + x];
+  };
+  const post = 'post:dispensator';
+  // Even at the smallest size, two entries in the wax must not run together.
+  for (const [w, h, first, next, hinge, total] of [[48, 56, 20, 23, 28, 38], [48, 46, 15, 18, 23, 33], [34, 40, 15, 18, 23, 33], [18, 21, 19, 21, 24, 30]]) {
+    const at = paint(post, faceWindow(w, h));
+    assert(at(21, first) === '#77502c' && at(21, first + 1) === '#d9aa61' && at(21, next) === '#77502c', 'the accounts run together in ' + w + ' by ' + h);
+    assert(at(20, hinge) === '#fff0b0' && at(25, hinge) === '#fff0b0' && at(21, total) === '#a3261b', 'a hinge or the total is lost in ' + w + ' by ' + h);
+    assert(at(29, hinge) === '#e6dcc4', 'no stylus beside the vacant post');
+  }
+  const offer = { id: ++G.nextId, role: 'dispensator', name: 'Priscus', skill: 1, wage: 3, fee: 40 };
+  G.hires = [offer];
+  const asking = paint('hire:' + offer.id, faceWindow(48, 46)), villa = VILLA_POSTS.dispensator;
+  assert(asking(3, 11) === '#77502c' && asking(3, 29) === '#a3261b', 'both tablets must hang behind the applicant');
+  assert(asking(11, 19) !== '#e6dcc4' && asking(13, 19) === '#e6dcc4', 'his stylus belongs behind his ear');
+  assert(asking(11, 44) === villa.tunic && asking(14, 44) === villa.stripe && asking(14, 42) === '#efc576', 'his striped linen is lost in the household tile');
+  assert(hireStaff(offer));
+  for (let grade = 1; grade <= staffMax('dispensator'); grade++) {
+    if (grade > 1) { G.day += raiseDays(G.staff.dispensator); assert(raiseStaff('dispensator')); }
+    const at = paint(post);
+    for (const [x, y] of [[3, 11], [3, 29], [13, 19], [18, 24], [28, 24], [11, 44], [14, 44], [14, 42]])
+      assert(at(x, y) === asking(x, y), 'his accounts, face or clothes changed at grade ' + grade);
+    assert(at(12, 52) === '#efc576' && at(35, 52) === '#b0825e', 'the stitching stops short on one shoulder');
+  }
+  assert(dismissStaff('dispensator') && paint(post)(29, 28) === '#e6dcc4', 'the stylus did not go back beside the tablets');
+}));
 test('the interface: those who are no fighters are seen by their faces: the card of a rival house has its lanista in the colours of his house, who scowls once the feud is open, and a patron\'s card whoever speaks for that power, pleased once they trust you; a post of the household has its holder or its bare wall, and whoever asks for a post the face he keeps when he is taken on and raised; a page paints each where it says he is, and nobody where it names nobody; and an event in which a lanista or one of the three powers speaks has him first among its people, with how he stands towards you', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
   slot = 1; newGame(); G.tut.on = false; G.denarii = 50000; G.fac.barracks = 3; genMarket();
