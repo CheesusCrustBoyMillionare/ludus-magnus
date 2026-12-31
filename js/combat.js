@@ -2784,7 +2784,7 @@ function bsBall(cx, cy, rx, ry, c) {
     bsPut(x, y, c * 8 + (v < -0.62 ? 5 : v < 0.2 ? 4 : v < 0.68 ? 3 : 2));
   }
 }
-// Three toes show on each of a lion's paws. The far paws are in shade.
+// The toes show on the broad paws of a lion or a bear. The far paws are in shade.
 function bsPaw(F, x, y, t, near) {
   if (F.pads) bsMap(F.pads[near ? 0 : 1], x, y - 2);
   else { bsRun(x, y, F.paw, t); if (F.tall > 1) bsRun(x, y - 1, F.paw - 1, t); }
@@ -2853,8 +2853,14 @@ const BEAST_FORM = {
     tuft: ['..DE.', '.DEDC', '.DCBB', '.BCB.', 'AB...'],
     top: [[0, 4], [1, 2], [3, 0.6], [6, 0], [13, 1], [20, 0], [24, -1], [29, -1]], bot: [[0, 9], [4, 8], [9, 8], [14, 9], [19, 11], [26, 11], [29, 8]],
     hip: [5, 3], sho: [23.5, 5], rest: [-1.5, 0.5], hind: [9, 3.8, 3], fore: [5, 3.6], hock: 4.5, back: 1.8, paw: 6, tall: 3, stride: 3, lift: 2, crouch: 3, legs: [[4, 3, 4, 3, 5], [2, 1, 2, 1, 3]], reach: 5, spring: 3, lies: 6, low: [[0, -4], [2, -7], [6, -8], [11, -7], [17, -8], [24, -9.5], [29, -7]] },
-  bear: { top: [[0, 6], [1, 4], [3, 2], [6, 1], [12, 0.4], [18, 0], [22, -2], [26, -4], [30, -4], [33, -2], [35, 0]], bot: [[0, 13], [3, 15], [8, 16], [20, 17], [28, 16], [33, 14], [35, 11]],
-    hip: [6, 5], sho: [27.5, 6], rest: [-1, 0.5], hind: [11, 6.6, 6], fore: [8, 6], hock: 3.5, back: 0.6, paw: 8, tall: 2, stride: 2.5, lift: 1, crouch: 2, legs: [[4, 3, 3, 2, 19], [19, 18, 18, 17, 18]], reach: 3, spring: 2, rear: 12, lies: 5, low: [[0, -5], [2, -9], [6, -12], [14, -12], [22, -13], [29, -13], [35, -9]] },
+  bear: { shag: [
+    '....5566565.....', '..55566555555...', '.5655455545655..', '455445445544555.', '.443445434545455', '343344534434544.',
+    '.33435344334434.', '233443433243433.', '.23433432343432.', '233233323343232.', '.32323233332323.', '.22.23233223232.',
+    '.2.23.232.223.2.', '...2..32..23....', '......2...2.....'],
+    rake: ['..45554..', '.444443..', '3443332..', '33445443.', '23344332.', '2323332..', '.23344332', '..223322.'],
+    pads: [['.33434..', '34434343', 'CBDBDBDB'], ['.CDCDC..', 'CDCDCDCC', 'BABABABA']],
+    top: [[0, 6], [2, 3], [6, 1], [12, 0], [16, -1], [20, -3], [24, -4], [28, -4], [31, -3], [35, 0]], bot: [[0, 13], [3, 15], [8, 16], [20, 17], [28, 16], [33, 14], [35, 11]],
+    hip: [6, 5], sho: [27.5, 6], rest: [-1, 0.5], hind: [11, 6.6, 6], fore: [9, 6], hock: 3.5, back: 0.6, paw: 8, tall: 3, stride: 2.5, lift: 1, crouch: 2, legs: [[4, 3, 3, 2, 19], [19, 18, 18, 17, 18]], reach: 3, spring: 2, rear: 12, lies: 5, low: [[0, -5], [2, -9], [6, -11], [15, -12], [22, -14], [26, -15], [30, -14], [35, -9]] },
   boar: { top: [[0, 5], [1, 3], [4, 2], [10, 1], [16, 0], [20, -1], [24, -1], [26, 0]], bot: [[0, 10], [3, 12], [8, 13], [20, 13], [24, 12], [26, 10]],
     hip: [4, 5], sho: [21, 7], rest: [-1, 0.5], hind: [7, 2.6, 2], fore: [4, 2.2], hock: 2.5, back: 0.7, paw: 3, tall: 1, stride: 2, lift: 1, crouch: 1, legs: [[4, 3, 20, 19, 35], [19, 18, 18, 17, 35]], reach: 2, spring: 1, lies: 4, low: [[0, -4], [2, -7], [6, -9], [14, -10], [21, -10], [26, -8]] },
 };
@@ -2875,10 +2881,10 @@ const BEAST_HEAD = {
   lion: { at: [1, 0], eye: [6, 2], from: 6, deep: 15, ears: 0, rows: 9, lean: 0.25, lick: [10, 7], torn: [3, 0], shut: [
     '.ED4r5.....', '.D455554...', '.C454ky45..', '.B34444455.', '.C3444eeedn', '..334eeedkn', '..B34dckkkk', '...B3deeeed', '....Bccccc.'],
     open: ['..B34ewmiww', '...33mwmmtw', '...Ccmttmm.', '....dcwdwd.', '.....cccc..'] },
-  bear: { at: [0, -2], eye: [5, 5], from: 8, deep: 12, ears: 0, rows: 10, lean: 0.2, lick: [13, 9], torn: [3, 0], shut: [
-    '..45............', '.4r54...........', '.4455554........', '344444554.......', '3444444454......', '34444k44445dd...',
-    '3344444444deeen.', '23344444ddddekk.', '223344cdddkkkk..', '.2233ccdddddd...', '..2233ccccc.....', '...22233........'],
-    open: ['223344cdwmwmwk..', '.2233ccmmmttm...', '..2233cdwdwdd...', '...2223cccc.....'] },
+  bear: { at: [0, -3], eye: [5, 5], from: 8, deep: 12, ears: 0, rows: 10, lean: 0.2, lick: [13, 9], torn: [3, 0], shut: [
+    '..565...........', '.5rr45..........', '.4rr3554........', '345445554.......', '4454463455......', '34443y54454ed...',
+    '3434344444deenn.', '23434343ddedekn.', '3233344cddkkkk..', '.23233ccdddddd..', '..2233bccccc....', '...2.233........'],
+    open: ['3233344cdwmwmw..', '.23233ccmmmtmw..', '..2233ccdwttm...', '...2.23ccddd....'] },
   boar: { at: [-1, -2], eye: [3, 4], from: 10, deep: 11, ears: 2, rows: 9, lean: 0.15, lick: [11, 10], torn: [2, 1], shut: [
     '55............', '2rr5..........', '.2r455........', '.344655.......', '234y2355.w....', '334444355i....',
     '234454edci5ee.', '23443dceii5enn', '.2343ddwi4cnkn', '.22333ii4dcnkn', '..2223kkkccnn.', '....2223333...'],
@@ -2933,7 +2939,14 @@ function beastCoat(kind, i, k, r, n, bw) {
     else if ((i >= bw - 5 && k >= 4) || (r === 0 && i >= 12)) { c = 1; l = r === 0 ? 3 : 4; }
     else if (i >= 13 && i + (k >> 1) < 19) l = k === cape + 1 ? 5 : 3;
   } else if (kind === 'lion') { if (r <= 1 && i >= 6 && i < bw - 5) { c = 1; l = r === 0 ? 2 : 4; } }      // the pale under its belly
-  else if (kind === 'bear') { if (k > 1 && r > 0 && (i + 2 * Math.floor(k / 3)) % 4 === 0 && k % 3 !== 2) l = Math.max(2, l - 1); }      // its shag: short locks, row under row
+  else if (kind === 'bear') {
+    // The tips of a row of locks lie over the next row, darkening under the belly.
+    const lock = (i + (k >> 1) + 3 * Math.floor(k / 5)) % 6;
+    if (k < 2) l = lock < 2 ? 6 : 5;
+    else if (r <= 1) { c = 2; l = lock < 2 ? 3 : 2; }
+    else if (lock === 0 || (lock === 1 && k % 5 < 3)) l--;
+    else if (lock === 5 && k % 5 < 2) l++;
+  }
   else if (k < 3 && i >= 9) l = k === 0 ? 4 : 5;      // the light under a boar's ridge of bristles
   else if (k > 1 && r > 0) {
     const lock = (i + (k >> 1)) % 5;
@@ -2980,6 +2993,16 @@ function bsLeg(F, hind, near, jx, jy, px, gy, up, ia) {
   bsPaw(F, fx, gy, L[4], near);
   return fx;
 }
+// The points turn down beyond a bear's toes. When it strikes with its paw open, three claws rake the air.
+function bearClaws(x, y, rake) {
+  const claw = BT.bone | BT_BARE;
+  if (!rake) { bsPut(x - 1, y - 1, claw); bsPut(x, y, claw); return; }
+  bsMap(BEAST_FORM.bear.rake, x - 8, y - 7);
+  for (let i = 0; i < 3; i++) {
+    const u = x + i, v = y - 7 + 3 * i;
+    bsRun(u - 1, v, 2, claw); bsPut(u + 1, v + 1, claw);
+  }
+}
 // A beast on its feet: standing, running, gathering itself to spring, springing, struck, and going down.
 function beastStands(o, kind, a) {
   const F = BEAST_FORM[kind], H = BEAST_HEAD[kind], wolf = kind === 'wolf', lion = kind === 'lion', bear = kind === 'bear', boar = kind === 'boar';
@@ -3007,11 +3030,14 @@ function beastStands(o, kind, a) {
   // come up with its chest; springing, its hind feet are left behind it and its forefeet are up and reaching.)
   // The paws reach past the muzzle at the height of Pounce, then come down ahead of the chest.
   const pounce = lion && o.abil && o.abil.k === 'leap' ? clamp((o.atkAnim - 0.2) / 0.7, 0, 1) : 0;
+  // In Maul the bear throws its weight on the far foreleg and hooks the near paw down past its nose.
+  const maul = bear && !o.windup && o.abil && o.abil.k === 'thrust' ? clamp((o.atkAnim - 0.2) / 0.8, 0, 1) : 0;
   const foot = (hind, near) => {
     const rest = F.rest[hind ? 0 : 1] + (hind ? (near ? 0 : 3) : (near ? 0 : -2));
+    if (maul && !hind) return near ? [rest + Math.round(20 * Math.min(1, maul * 1.65)), Math.round(12 * maul)] : [rest + 2, 0];
     if (pounce && !hind) return [rest + (near ? 13 : 10) * pounce, Math.round((near ? 10 : 7) * pounce * pounce)];
     if (strike) return hind ? [rest - (near ? 4 : 2), 0] : F.reach ? [rest + (near ? 6 : 4), near ? F.reach : F.reach - 2] : [rest + 2, 0];
-    if (rear && !hind) return [rest + sat + (near ? 3 : 1), Math.max(0, rise(Math.round(F.sho[0])) - (near ? 0 : 1))];
+    if (rear && !hind) return [rest + sat + (near ? 7 : 1), Math.max(0, rise(Math.round(F.sho[0])) + (near ? Math.round(rear / 2) : -1))];
     if (step < 0) return [rest + sat, 0];
     const u = (step + (hind === near ? 0.5 : 0)) % 1;
     return u < 0.5 ? [F.rest[hind ? 0 : 1] + F.stride * (1 - 4 * u), 0] : [F.rest[hind ? 0 : 1] + F.stride * (4 * u - 3), Math.round(F.lift * Math.sin((u - 0.5) * 2 * Math.PI))];
@@ -3020,8 +3046,16 @@ function beastStands(o, kind, a) {
     const at = hind ? F.hip : F.sho, off = foot(hind, near), jx = x0 + at[0], jy = top + (near ? at[1] : at[1] + 2) - rise(at[0]), px = jx + off[0], gy = -1 - off[1];
     // its leg, and its foot: a paw or a hoof, and the claws of a lion or a bear
     const fx = bsLeg(F, hind, near, jx, jy, px, gy, off[1] > 0, Math.round(at[0]));
-    if (near && !boar && !lion) bsTone(fx, gy, -1);
-    if (near && (bear || (lion && strike && !hind))) for (let k = 0; k < 2; k++) bsPut(fx + F.paw + k, gy, BT.bone | BT_BARE);
+    if (near && bear) {
+      // A few locks come down over the bend of the leg.
+      if (!off[1] && !fall) for (let k = 0; k < 3; k++) {
+        const x = Math.round(jx) + k * 2 - 2, y = _bsBot[Math.round(at[0])] + (k & 1);
+        bsTone(x, y, -1); bsTone(x, y + 1, -1);
+      }
+      bearClaws(fx + F.paw, gy, maul && !hind && gy < -2);
+    }
+    if (near && wolf) bsTone(fx, gy, -1);
+    if (near && lion && strike && !hind) for (let k = 0; k < 2; k++) bsPut(fx + F.paw + k, gy, BT.bone | BT_BARE);
   };
   leg(true, false); leg(false, false);
   // ---- tail ----
@@ -3050,7 +3084,7 @@ function beastStands(o, kind, a) {
     const up = rise(i), ty = top + Math.round(bsLine(F.top, i)) - up, by = top + Math.round(bsLine(F.bot, i)) - up - 1, n = by - ty + 1;
     _bsTop[i] = ty; _bsBot[i] = by;
     for (let y = ty; y <= by; y++) bsPut(x0 + i, y, beastCoat(kind, i, y - ty, by - y, n, bw));
-    if (bear && i > 6 && i < bw - 6 && i % 4 === 1) bsPut(x0 + i, by + 1, 2);      // what hangs under it
+    if (bear && i > 6 && i < bw - 6 && i % 4 < 2) bsPut(x0 + i, by + 1, i % 4 ? 18 : 3);      // what hangs under it
     if (boar) beastCrest(x0, i, ty, bw);
   }
   // ---- wounds: on its flank and along its back, where neither a haunch nor a mane is over them ----
@@ -3060,19 +3094,22 @@ function beastStands(o, kind, a) {
     if (o.hurt >= 2) { W(m + 5, 1, 2, 3, BT.blood); W(2, 1, 2, 2, BT.blood); }
     if (o.hurt >= 3) { W(m - 4, 1, 4, 1, BT.blood); W(m + 4, 4, 2, 2, BT.gore); }
   }
-  leg(true, true); leg(false, true);
+  leg(true, true); if (!maul) leg(false, true);
   if (lion) { bsGlow(x0 + 5.5, top + 4.5 - rise(5), 3.5, 2.4); bsGlow(x0 + 22, top + 4 - rise(22), 3, 2.6); }
   // ---- neck and head ----
   // (a boar puts its head down to charge and throws it up as it strikes; the others go for him with the head up)
   // (o.low: so far its head is let down besides, out in the country: a wolf with its nose to the ground, a bear drinking)
   // The boar leads with its tusks, then lifts them as its front hoof comes up.
   const sweep = boar ? gather - (strike ? Math.min(1, (1 - o.atkAnim) * 4) : after) : 0, lean = sweep * 0.11;
-  const toss = (boar ? Math.round(3 * sweep) : strike ? -1 : lion && gather ? 1 : 0) - (roar ? (wolf ? 2 : 1) : 0), hang = (o.hurt >= 2 ? 1 : 0) + (o.dazed ? 1 : 0) + Math.round(fall * 3) + (o.low || 0);
+  const toss = (boar ? Math.round(3 * sweep) : maul ? -Math.round(4 * maul) : strike ? -1 : lion && gather ? 1 : 0) - (roar ? (wolf ? 2 : 1) : 0), hang = (o.hurt >= 2 ? 1 : 0) + (o.dazed ? 1 : 0) + Math.round(fall * 3) + (o.low || 0);
   // (its head comes no lower than the sand, however far it has sunk)
   const hx = x0 + bw - 2 + bite, hy = Math.min(top + a.hy + breath + toss + hang - rise(bw - 1) + 2 * bite, -H.deep), ax = hx + H.at[0], ay = hy + H.at[1], fy = top - rise(bw - 1);
   if (wolf) { bsLimb(x0 + bw - 5, fy + 4, 9, hx + 3, hy + 4.5, 8, 4, 11); bsLimb(x0 + bw - 5, fy + 0.5, 2, hx + 2, hy + 1, 2, 21, 0); for (let k = 0; k < 3; k++) bsPut(hx + k, hy + 8 + (k & 1), 11); }
   else if (lion) bsMap(F.mane, hx - 10, hy - 3, 0, -1);
-  else if (bear) bsLimb(x0 + bw - 6, fy + 5.5, 13, hx + 3, hy + 6, 11, 4, 2);
+  else if (bear) {
+    bsLimb(x0 + bw - 6, fy + 5.5, 13, hx + 3, hy + 6, 11, 4, 2);
+    bsMap(F.shag, x0 + 20, top - 4 - rise(20), -tilt / (bw - 1));
+  }
   else bsLimb(x0 + bw - 5, fy + 6, 11, hx + 2, hy + 5.5, 10, 4, 2);
   const jaw = bite ? H.snap : open ? H.open : null;
   bsMap(jaw ? H.shut.slice(0, H.from) : H.shut, ax, ay, lean, undefined, savage ? H.ears : 0, beastTorn(o.g, H));
@@ -3080,6 +3117,7 @@ function beastStands(o, kind, a) {
   if (jaw) bsMap(jaw, ax, ay + H.from, lean);
   beastMarks(o.g, H, ax, ay, lean);
   if (blink) { bsPut(ax + H.eye[0], ay + H.eye[1], bear ? 3 : 2); if (!bear) bsPut(ax + H.eye[0] - 1, ay + H.eye[1], 2); }
+  if (maul) leg(false, true);      // the blow passes in front of its muzzle
 }
 // A beast that is down: on its side on the sand, its back to the far side and its legs out toward whoever looks,
 // its head let down before it with its nose on the ground, its eye shut and its tongue out.
@@ -3098,12 +3136,12 @@ function beastLies(o, kind, a) {
   // its head: the back of it as high as the neck it comes from, and leaning down to its nose
   const lean = H.lean, hx = x0 + bw - 2, ax = hx + H.at[0] + 1, ay = Math.round(bsLine(F.low, bw - 1)) - 1 - (H.shut.length - H.rows);
   if (lion) bsMap(F.spread, hx - 10, ay - 2);
-  else if (bear) bsLimb(x0 + bw - 6, -6, 11, hx + 3, ay + 8, 10, 4, 2);
+  else if (bear) { bsLimb(x0 + bw - 6, -6, 11, hx + 3, ay + 8, 10, 4, 2); bsMap(F.shag, x0 + 20, -15, 0.18, -1); }
   else bsLimb(x0 + bw - 5, -4, wolf ? 6 : 8, hx + 2, ay + (wolf ? 8 : 7), wolf ? 6 : 8, 4, wolf ? 11 : 2);
   bsMap(H.shut, ax, ay, lean, 2, H.ears, beastTorn(o.g, H)); beastMarks(o.g, H, ax, ay, lean);
   if (H.ears) { bsPut(ax + 1, ay + H.ears, 3); bsPut(ax, ay + H.ears + 1, 3); bsPut(ax - 1, ay + H.ears + 1, 2); }      // (its ears, laid back)
   const ey = ay + H.eye[1] + Math.round(lean * H.eye[0]);
-  bsPut(ax + H.eye[0], ey, BT.ink); if (!bear) bsPut(ax + H.eye[0] - 1, ey, BT.ink);
+  bsRun(ax + H.eye[0] - 1, ey, 2, BT.ink);
   bsPut(ax + H.lick[0], ay + H.lick[1] + Math.round(lean * H.lick[0]), BT.tongue); bsPut(ax + H.lick[0] + 1, ay + H.lick[1] + Math.round(lean * H.lick[0]) + 1, BT.tongue);
   // its legs, out before it on the sand: the pair it lies on, and over them the pair that is uppermost
   for (const up of [0, 1]) for (const hind of [1, 0]) {
@@ -3111,7 +3149,9 @@ function beastLies(o, kind, a) {
     const rx = x0 + at[0] + (hind ? 1 : -2) + up * 2.5, ry = -3 - up, far = F.lies, ex = rx + far, ey2 = 2 - up;
     if (hind) { bsLimb(rx, ry, w[0] * 0.55, rx + far * 0.55, ey2 - 2, w[1], t, te, -1); bsLimb(rx + far * 0.55, ey2 - 2, w[1], ex, ey2, w2, lt, te, -1); }
     else bsLimb(rx, ry, w[0], ex, ey2, w2, t, te, -1);
-    bsPaw(F, Math.round(ex - w2 / 2), ey2, boar ? BT.hoof : L[4], up);
+    const fx = Math.round(ex - w2 / 2);
+    bsPaw(F, fx, ey2, boar ? BT.hoof : L[4], up);
+    if (up && bear) bearClaws(fx + F.paw, ey2, false);
   }
 }
 
