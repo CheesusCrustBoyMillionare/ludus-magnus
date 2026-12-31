@@ -20066,6 +20066,41 @@ test('the grounds of a fight in the province: every ground the rules begin a fig
   }, [...new Set(named)], unread);
 });
 
+test('footwork on the sand: a steady foot, a change of step and a turn over the planted leg', () => drawingGame()(function () {
+  newGame();
+  const PI = Math.PI;
+  for (const cls of ['murmillo', 'thraex', 'hoplomachus', 'retiarius', 'dimachaerus']) {
+    const g = makeGladiator(30, { cls }), pose = o => sprPose(Object.assign({ g, facing: 1, engaged: 1 }, o));
+    const a = pose({ clock: 0.6, engaged: 0 }), b = pose({ clock: 1.8, engaged: 0 });
+    assert(a.bob > b.bob + 0.7 && a.sy !== b.sy && a.ffx === b.ffx && a.bfx === b.bfx, cls + ' should breathe without moving his feet');
+    for (const [amp, beta] of [[1.7, 0.62], [4.6, 0.32]]) {
+      const step = (phase, back) => pose({ moving: true, amp, beta, back, ph: phase * 2 * PI });
+      const early = step(beta / 4), late = step(3 * beta / 4);
+      assert(!early.ffy && !late.ffy && Math.abs(early.ffx - late.ffx - amp) < 1e-6, cls + ' slides on his leading foot');
+      const on = step((1 + beta) / 2), off = step((1 + beta) / 2, true);
+      assert(on.ffy > off.ffy && off.ffy > 1 && off.px < on.px && off.lean < on.lean, cls + ' should retreat low and come forward over his knee');
+      for (let i = -60; i <= 60; i++) {
+        const p = step(i / 60, i < 0);
+        for (const k of ['ff', 'bf']) assert(p[k + 'y'] >= 0 && Math.hypot(p.px - p[k + 'x'], 12 - p.py - p[k + 'y']) <= 12.01, cls + ' lost the ground or stretched a leg');
+      }
+    }
+    const low = pose({ slip: 0.72, duck: true }), out = pose({ abil: { k: 'thrust', u: 0.2 } }), home = pose({ abil: { k: 'thrust', u: 0.65 } });
+    assert(low.py > 5 && low.px < 0 && out.px > 5 && !out.ffy && home.ffy > 1 && !home.bfy, cls + ' should sit back, lunge and lift his front foot on the way back');
+
+    const f = { g, facing: 1, x: 12, y: 20, walk: 0, moving: true };
+    const frame = dt => fightPoses({ fighters: [f] }, () => ({ g, facing: f.facing, engaged: 1, moving: f.moving, ph: f.an.ph, amp: f.an.amp, beta: f.an.beta }), dt);
+    frame(0);
+    const p = f.an.pose, front = p.ffx, rear = p.bfx, hips = p.px;
+    f.moving = false; f.facing = -1; frame(0);
+    assert(p.ffx === -rear && p.bfx === -front && p.px === -hips, cls + ' changed places as he turned');
+    for (let i = 0; i < 7; i++) frame(1 / 60);
+    const up = p.ffy; frame(0);
+    assert(up > 0.8 && p.ffy === up && !p.bfy && p.py > 1.5, cls + ' should turn over the planted foot and hold in a pause');
+    for (let i = 0; i < 40; i++) frame(1 / 60);
+    assert(p.ffy < 0.01 && Math.abs(p.px - pose({}).px) < 0.01 && f.x === 12 && f.y === 20, cls + ' did not settle in the same place');
+  }
+}));
+
 test('the sand: a man can be drawn whatever he is doing, and a fight painted from its first moment to its last', () => drawingGame()(function () {
   newGame();
   const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720; const ctx = cv.getContext('2d');
