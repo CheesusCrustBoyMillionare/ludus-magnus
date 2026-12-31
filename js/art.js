@@ -2162,7 +2162,7 @@ const FOLK_POST = {
     own: (f, n) => { f.style = n(3) ? 1 : 0; f.beard = 0; f.str = 9 + n(7); } },
   dispensator: { dress: 'tunic', cloth: '#c9bda6', edge: '#563b68', wall: 'tablets', stylus: true,      // thin, with his pen behind his ear
     own: (f, n) => { f.jaw = 1 + n(2); f.str = 3 + n(5); if (f.style === 2) f.style = 0; f.beard = n(4) ? 0 : 3; } },
-  faber: { dress: 'apron', cloth: '#6b4526', head: 'cap', headCol: '#8a7a62', wall: 'hammer', soot: true,      // in a smith's cap and his leather, black from the forge
+  faber: { dress: 'apron', cloth: '#3c2720', under: '#784630', head: 'cap', headCol: '#8a7a62', wall: 'hammer', soot: true,      // in a smith's cap and his leather, black from the forge
     own: (f, n) => { f.beard = 1 + n(2); f.str = 14 + n(5); f.jaw = n(2); } },
 };
 // What a name says of the man who has it, where it says anything: Rufus is red-haired, Niger dark, Macer thin.
@@ -2510,8 +2510,28 @@ function folkWall(R, F, x, dark, team) {
     B(0, 38, 5, 3, red); B(1, 41, 3, 1, '#731d17'); D(1, 37, 3, 1, '#d94028');
     D(0, 38, 1, 2, '#ed6035'); D(1, 38, 1, 1, '#ff9961'); D(2, 39, 2, 1, '#731d17'); D(4, 39, 1, 2, '#731d17');
   } else if (what === 'hammer') {                // the hammer of his forge
-    B(-2, 5, 8, 7, iron); B(1, 12, 2, 34, wood);
-    D(-2, 5, 8, 1, ironL); D(-2, 5, 1, 6, ironL); D(4, 6, 2, 6, ironD); D(-2, 11, 8, 1, ironD); D(1, 7, 2, 3, '#7c858f'); D(2, 12, 1, 34, woodD); D(1, 12, 2, 1, woodD);
+    // The flat face on the left, the narrow peen on the right and the warm light of the forge underneath.
+    if (!F.empty) x += 2;      // Keep the striking face clear of the corner that shows his grade.
+    const steel = '#8d9094', glint = '#f0f6f4', scale = '#363441', ash = '#d18a48', grain = '#884427';
+    B(-3, 6, 3, 7, steel); B(0, 7, 1, 5, ironD); B(1, 5, 4, 9, scale);
+    B(5, 6, 1, 7, ironD); B(6, 7, 2, 5, ironD); B(8, 8, 1, 3, iron);
+    D(-3, 6, 3, 1, ironL); D(-3, 7, 1, 4, glint); D(-1, 7, 1, 5, ironD);
+    D(-3, 11, 2, 1, '#ec9956'); D(-3, 12, 3, 1, scale); D(0, 7, 1, 1, ironL);
+    D(1, 5, 4, 1, glint); D(1, 6, 4, 6, steel); D(1, 6, 1, 4, ironL);
+    D(2, 8, 2, 3, scale); D(2, 8, 2, 1, grain); D(2, 8, 1, 1, ash);
+    D(1, 12, 4, 1, '#c3663e'); D(1, 12, 2, 1, '#ffbe65');
+    D(5, 6, 1, 1, ironL); D(6, 7, 2, 1, ironL); D(8, 8, 1, 1, glint);
+    D(5, 12, 1, 1, scale); D(6, 11, 2, 1, scale); D(8, 10, 1, 1, ironD);
+    // A strip of leather wound round the ash handle. The heel clears his shoulder.
+    const grip = F.empty ? 30 : 23;
+    B(1, 14, 3, grip - 14, grain); D(1, 15, 2, grip - 15, ash); D(1, 16, 1, 5, '#ffce85');
+    D(2, 19, 1, 3, '#aa5c2e');
+    B(1, grip, 4, 13, '#4b201a');
+    for (let y = grip; y < grip + 12; y += 3) {
+      D(1, y, 2, 2, '#963e26'); D(1, y, 1, 1, '#eb8842'); D(3, y + 1, 1, 2, '#782919');
+    }
+    B(0, grip + 13, 5, 2, grain); B(1, grip + 15, 3, 1, woodD);
+    D(0, grip + 13, 4, 1, ash); D(1, grip + 13, 1, 1, '#ffce85');
   }
 }
 
@@ -2978,7 +2998,26 @@ function folkDress(R, F, shw, team, teamD) {
       R(11, 43, 2, 1, C.m); R(10, 44, 1, 1, C.m); R(12, 46, 1, 1, C.m); R(10, 48, 1, 1, C.d);
       R(35, 43, 2, 1, U.l); R(37, 44, 1, 4, U.d); R(38, 48, 1, 5, U.x);
     } else {
-      R(15, 45, 1, 1, '#c8913c'); R(32, 45, 1, 1, '#8a6226'); R(20, 49, 1, 5, C.d); R(27, 48, 1, 6, C.x); R(17, 52, 3, 1, C.d);
+      // Thick hide over his yard tunic. Two copper rivets hold the straps to the turned edge.
+      const leather = '#855039', worn = '#bd7947', copper = '#d77335';
+      R(10, 42, 4, 1, U.l); R(8, 43, 2, 1, U.l); R(7, 44, 1, 5, U.l);
+      R(8, 46, 1, 8, U.d); R(11, 48, 1, 5, U.l); R(12, 49, 1, 7, U.d);
+      R(35, 42, 2, 1, U.d); R(37, 43, 1, 5, U.d); R(38, 47, 1, 7, U.x);
+      R(22, 44, 4, 1, U.d); R(14, 45, 20, 2, leather); R(17, 45, 13, 1, worn);
+      for (let i = 0; i < 7; i++) {
+        const x = 18 - (i >> 1);
+        R(x, 38 + i, 1, 1, leather); R(47 - x, 38 + i, 1, 1, C.l);
+      }
+      for (const x of [15, 30]) {
+        R(x - 1, 44, 5, 5, C.x); R(x, 44, 3, 4, leather); R(x, 45, 3, 2, copper); R(x + 1, 44, 1, 1, copper);
+        R(x, 45, 2, 1, '#ffca78'); R(x, 45, 1, 1, goldL); R(x + 2, 46, 1, 1, '#903f22'); R(x + 1, 47, 1, 1, '#903f22');
+      }
+      // The leather is scored where the hot scale has flown off the iron.
+      for (let x = 19; x < 29; x += 3) R(x, 47, 2, 1, worn);
+      R(15, 49, 1, 7, leather); R(32, 49, 1, 7, C.l);
+      R(18, 50, 1, 3, C.l); R(19, 52, 1, 4, C.x); R(27, 49, 1, 6, C.x); R(28, 51, 1, 4, C.m);
+      R(21, 51, 3, 1, C.x); R(22, 50, 2, 1, leather); R(24, 49, 1, 1, worn);
+      R(25, 53, 1, 1, leather); R(23, 55, 1, 1, C.l); R(30, 50, 1, 2, C.x);
     }
   } else if (kind === 'towel') {
     body(U, 38, highNeck, 1);
@@ -3546,6 +3585,13 @@ function folkHead(R, F, c, team) {
     R(15, 14, 18, 2, 'rgba(0,0,0,.3)'); R(15, 16, 18, 1, 'rgba(0,0,0,.14)');
   } else if (what === 'cap') {                   // a smith's cap of felt
     for (let y = 4; y < 13; y++) { const w = y < 5 ? 2 : y < 6 ? 4 : y < 7 ? 6 : y < 8 ? 7 : y < 9 ? 8 : 9; R(24 - w, y, w * 2, 1, K.m); R(24 - w + 1, y, Math.min(3, w), 1, K.l); R(24 + w - Math.min(4, w), y, Math.min(4, w), 1, K.d); R(24 + w - 1, y, 1, 1, K.x); }
+    // The felt is pressed in at the crown and turned up in a heavy band.
+    R(22, 5, 3, 1, K.d); R(21, 6, 3, 1, K.l); R(24, 6, 2, 1, K.x);
+    R(25, 7, 3, 1, K.d); R(27, 8, 2, 2, K.d); R(26, 9, 1, 2, K.l);
+    R(16, 9, 3, 1, K.m); R(19, 8, 1, 2, K.l); R(16, 10, 2, 1, K.d);
+    R(14, 11, 20, 2, K.d); R(15, 11, 12, 1, K.l); R(14, 12, 8, 1, K.m);
+    R(27, 11, 5, 1, K.m); R(32, 11, 2, 2, K.x);
+    for (const x of [17, 19, 21]) { R(x, 11, 1, 2, '#68402b'); R(x, 11, 1, 1, '#ebbf82'); }
     R(14, 13, 20, 1, K.d); R(14, 13, 7, 1, K.m); R(28, 13, 6, 1, K.x); R(15, 14, 18, 1, 'rgba(0,0,0,.2)');
   } else if (what === 'cloth') {                 // a cloth tied over his hair, the knot of it at one side
     const band = '#f8efd3', fold = '#b8936c', widths = [4, 7, 9, 9, 10, 10];

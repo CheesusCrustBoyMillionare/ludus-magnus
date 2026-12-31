@@ -3919,6 +3919,40 @@ test('portrait of the dispensator: the two wax tablets, the stylus and his strip
   }
   assert(dismissStaff('dispensator') && paint(post)(29, 28) === '#e6dcc4', 'the stylus did not go back beside the tablets');
 }));
+test('portrait of the armourer: his hammer, folded cap and riveted apron from hiring to master', () => wholeGame()(function () {
+  newGame(); delete G.staff.faber; G.denarii = 1200;
+  const ctx = document.createElement('canvas').getContext('2d');
+  const paint = (who, win) => {
+    const [man] = folkSaid(who), dots = [];
+    ctx.fillRect = function (x, y, w, h) {
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++)
+        if (!win || i >= win.x && i < win.x + win.w && j >= win.y && j < win.y + win.h) dots[j * 48 + i] = this.fillStyle;
+    };
+    drawBust(ctx, man, TEAM_COL[0], null, win);
+    return (x, y) => dots[y * 48 + x];
+  };
+  const post = 'post:faber';
+  // Both ends of the head, the leather grip and the heel must fit in the vacant post.
+  for (const [w, h, face, peen, grip, heel] of [[48, 56, 9, 10, 32, 45], [48, 46, 4, 5, 27, 40], [34, 40, 7, 8, 27, 38], [18, 21, 16, 16, 25, 31]]) {
+    const at = paint(post, faceWindow(w, h));
+    assert(at(18, face) === '#f0f6f4' && at(29, peen) === '#f0f6f4', 'one end of the hammer head is lost in ' + w + ' by ' + h);
+    assert(at(22, grip) === '#eb8842' && at(22, heel) === '#ffce85', 'the grip or heel is lost in ' + w + ' by ' + h);
+  }
+  const offer = { id: ++G.nextId, role: 'faber', name: 'Rufus', skill: 1, wage: 3, fee: 40 };
+  G.hires = [offer];
+  const asking = paint('hire:' + offer.id, faceWindow(48, 56));
+  assert(asking(2, 7) === '#f0f6f4' && asking(13, 8) === '#f0f6f4' && asking(6, 36) === '#ffce85', 'his hammer must clear the frame and his shoulder');
+  assert(asking(17, 11) === '#ebbf82' && asking(10, 44) === '#784630' && asking(24, 52) === '#3c2720', 'his mended cap, yard tunic or leather apron is missing');
+  assert(asking(15, 45) === '#fff0b0' && asking(30, 45) === '#fff0b0', 'one of the straps has lost its rivet');
+  assert(hireStaff(offer));
+  for (let grade = 1; grade <= staffMax('faber'); grade++) {
+    if (grade > 1) { G.day += raiseDays(G.staff.faber); assert(raiseStaff('faber')); }
+    const at = paint(post);
+    for (const [x, y] of [[2, 7], [13, 8], [6, 36], [17, 11], [18, 24], [28, 24], [10, 44], [15, 45], [30, 45], [24, 52]])
+      assert(at(x, y) === asking(x, y), 'his face, hammer or clothes changed at grade ' + grade);
+  }
+  assert(dismissStaff('faber') && paint(post)(22, 45) === '#ffce85', 'the hammer did not go back to the middle of the wall');
+}));
 test('the interface: those who are no fighters are seen by their faces: the card of a rival house has its lanista in the colours of his house, who scowls once the feud is open, and a patron\'s card whoever speaks for that power, pleased once they trust you; a post of the household has its holder or its bare wall, and whoever asks for a post the face he keeps when he is taken on and raised; a page paints each where it says he is, and nobody where it names nobody; and an event in which a lanista or one of the three powers speaks has him first among its people, with how he stands towards you', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
   slot = 1; newGame(); G.tut.on = false; G.denarii = 50000; G.fac.barracks = 3; genMarket();
