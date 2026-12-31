@@ -3169,6 +3169,36 @@ test('Head armour: each grade has its own outline and the smith leaves the eyes 
   }
   assert(shapes.size === ITEM_MAT.length, 'two grades of head armour have the same outline');
 }));
+test('Chest armour: seven outlines, two shoulder straps and five hanging tabs, with all three buckles clear of every fitting', () => wholeGame()(function () {
+  const shapes = new Set(), ink = '#1c1310', fits = Object.keys(FITS).filter(k => !FITS[k].weapon);
+  for (let r = 0; r < ITEM_MAT.length; r++) {
+    const draw = fit => {
+      const rows = Array.from({ length: ITEM_N }, () => Array(ITEM_N).fill(''));
+      drawItemArt({ fillRect(x, y) {
+        if (this.fillStyle.startsWith('#')) rows[y][x] = this.fillStyle;
+      } }, 'chest', r, '', { fit });
+      return rows;
+    };
+    const plain = draw(''), seen = new Set([plain.join()]);
+    shapes.add(plain.map(row => row.map(c => c ? '#' : '.').join('')).join(''));
+    assert(!plain[5][15] && !plain[5][16], 'grade ' + r + ': closed neck');
+    for (const x of [9, 22]) {
+      assert(plain[4][x] && plain[7][x - 1] === ink && plain[7][x] !== ink && plain[7][x + 1] === ink, 'grade ' + r + ': missing strap or buckle');
+    }
+    assert(plain[21][15] === ink && plain[20][15] !== ink, 'grade ' + r + ': missing belt buckle');
+    const foot = x => plain.findLastIndex(row => row[x]);
+    assert([7, 11, 20, 24].every(x => foot(x) > 25 && foot(x) < foot(15)), 'grade ' + r + ': the middle tab should hang lowest');
+    for (const fit of fits) {
+      const rows = draw(fit), what = 'grade ' + r + ', ' + fit;
+      seen.add(rows.join());
+      for (const [x, y, w, h] of [[7, 6, 5, 3], [20, 6, 5, 3], [13, 19, 6, 4]]) for (let j = y; j < y + h; j++)
+        assert(rows[j].slice(x, x + w).join() === plain[j].slice(x, x + w).join(), what + ': changed the buckle at ' + x);
+      if (fit === 'lightened') assert([9, 12, 19, 22].every(x => rows[12][x] === ink && rows[17][x] === ink), what + ': missing vents');
+    }
+    assert(seen.size === fits.length + 1, 'grade ' + r + ': two fittings look alike');
+  }
+  assert(shapes.size === ITEM_MAT.length, 'two grades of chest armour have the same outline');
+}));
 test('event illustrations: every question lays two things on the table and the smith brings the piece he names', () => wholeGame()(function () {
   newGame();
   const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), things = new Set(), marks = new Set(), calls = [];

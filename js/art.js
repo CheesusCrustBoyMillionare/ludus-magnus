@@ -404,9 +404,8 @@ function drawItemArt(ctx, slot, r, cls, o) {
       }
     },
     chest: () => {
-      const B = relic ? 2 : band, lea = B === 0, pal = lea ? HIDE : METAL;
-      const tl = relic || B === 3 ? 'g' : 't', td = relic || B === 3 ? 'y' : 'T';
-      const yoke = [[8, 10], [7, 11], [6, 12], [5, 12]];                                    // a strap over each shoulder, broadening into it
+      const lea = !relic && !band, pal = lea ? HIDE : METAL;
+      const yoke = relic ? [[8, 10], [7, 11], [6, 12], [5, 12]] : [[7, 10], [6, 11], [6, 11], [5, 12]];
       mass(3, yoke, pal, 0.3); mass(3, yoke.map(([a, b]) => [31 - b, 31 - a]), pal, 0.3);
       const body = [[5, 26], [4, 27], [4, 27], [5, 26], [6, 25], [6, 25], [6, 25], [7, 24], [7, 24], [7, 24], [7, 24], [7, 24], [6, 25], [6, 25]];
       mass(7, body, pal, 0.5);
@@ -416,34 +415,77 @@ function drawItemArt(ctx, slot, r, cls, o) {
         limb(25, 6, 8, 19, 1.8, 1.8, u => (u > 0 ? 'R' : 'r'));
         limb(8, 20, 5.5, 27, 1.2, 0.9, u => (u > 0 ? 'R' : 'r')); limb(9.5, 20, 11, 28, 1.2, 0.9, u => (u > 0.2 ? 'R' : 'r'));
         disc(8.5, 19.5, 2.3, u => (u > 0.2 ? 'R' : 'r'));
-      } else if (lea) {
-        // a hide jerkin, and a plate of iron riveted over the heart
-        R(11, 10, 10, 7, 'm'); R(11, 10, 10, 1, 'l'); R(11, 10, 1, 7, 'l'); R(11, 16, 10, 1, 'd'); R(20, 10, 1, 7, 'd');
-        P([[11, 10], [20, 10], [11, 16], [20, 16]], 'k'); P([[14, 12], [17, 14]], 'x'); if (r === 0) P([[13, 14], [18, 11]], 'p');
-        for (let x = 7; x < 25; x += 2) put(x, 19, 'C');
-      } else {
-        // a breastplate, the chest and belly beaten into it; on the better ones the edges are bound in colour
-        both([[8, 5]], 'v');
-        both([[8, 12], [8, 13], [9, 14], [10, 14], [11, 14], [12, 14], [13, 13], [14, 12]], 'd'); both([[9, 15], [10, 15], [11, 15], [12, 15]], 'l', 'm');
-        for (let y = 10; y < 20; y++) put(16, y, 'd');
-        if (B === 1) P([[9, 19], [13, 19], [18, 19], [22, 19]], 'v');
-        else {
-          both([[11, 17], [12, 17], [13, 17], [11, 19], [12, 19], [13, 19]], 'd'); put(15, 19, 'D');
-          P([[12, 7], [13, 8], [14, 9], [15, 9], [16, 9], [17, 9], [18, 8], [19, 7]], tl);
-          for (let j = 2; j < 7; j++) { put(body[j][0], 7 + j, tl); put(body[j][1], 7 + j, td); }
-          R(6, 20, 20, 1, tl); R(20, 20, 6, 1, td);
-        }
-        if (B === 3) { both([[13, 10], [12, 10], [11, 9], [10, 9], [9, 8], [13, 11], [12, 11], [11, 11], [10, 10]], 'g', 'g'); R(15, 10, 2, 2, 'j'); put(15, 10, 'J'); P([[14, 10], [17, 10], [14, 11], [17, 11]], 'G'); }
-        if (hi && B === 1) both([[3, 8], [3, 9], [4, 10]], 'l', 'D');                         // broader at the shoulder
-        if (hi && B === 2) { R(14, 10, 4, 3, 't'); R(15, 11, 2, 1, 'l'); put(17, 12, 'T'); }  // a medallion on the breast
+        R(6, 21, 20, 1, 'g'); R(15, 21, 2, 1, 'G');
+        strips(22, 5, 'r', 'r', 'g');
+        for (const x of [6, 10, 14, 19, 23]) put(x, 22, 'R');
+        return;
       }
-      R(6, 21, 20, 1, relic ? 'g' : 'C'); R(15, 21, 2, 1, B === 3 || relic ? 'G' : lea ? 'd' : 'l');      // the belt
-      if (hi) for (const x of [9, 13, 18, 22]) R(x, 22, 1, 4, B >= 2 ? 'T' : 'C');          // a second row to the skirt, showing between
-      if (relic) strips(22, 5, 'r', 'r', 'g');
-      else if (B >= 2) strips(22, hi ? 6 : 5, 't', 'T', B === 3 ? 'g' : '');
-      else strips(22, hi ? 6 : 5, 'c', 'C');
-      if (B === 2 && !relic) for (const x of [7, 11, 15, 20, 24]) put(x, 25, 'l');
-      if (!lea) for (const x of [6, 10, 14, 19, 23]) put(x, 22, B >= 2 ? (relic ? 'R' : 't') : 'e');
+      // Two straps come down over the turned edge of the neck. Each has a tongue through a square buckle.
+      const fine = band >= 2, imperial = band === 3, bright = fine ? 'G' : 'l', dark = fine ? 'y' : 'D';
+      const edge = imperial ? 'g' : fine ? 't' : lea ? 'C' : 'l', shade = imperial ? 'y' : fine ? 'T' : lea ? 'C' : 'd';
+      both([[12, 7], [12, 8], [13, 8], [13, 9], [14, 9], [15, 9]], edge, shade);
+      if (!lea) {
+        const lip = hi || imperial ? 3 : 4;
+        for (let x = lip; x <= 6; x++) both([[x, 7], [x, 8], [x, 9]], 'l', 'd');
+        both([[5, 7], [6, 7]], 'h', 'm');
+        both([[lip, 8], [lip + 1, 9], [lip + 2, 10], [6, 11], [6, 12], [7, 13]], edge, shade);
+        if (fine) {
+          both([[5, 6], [4, 5], [5, 5], [6, 4]], 'l', 'm');
+          both([[4, 6], [5, 7], [6, 8]], 'h', 'l');
+          if (imperial) both([[3, 4], [3, 5], [4, 4], [5, 4], [6, 3]], 'G', 'g');
+        }
+      }
+      for (const x of [8, 21]) {
+        R(x, 3, 3, 3, 'c'); R(x, 3, 1, 3, 'e'); R(x + 2, 3, 1, 3, 'C');
+        put(x + 1, 4, 'C');
+        R(x - 1, 6, 5, 3, dark); R(x - 1, 6, 5, 1, bright); R(x - 1, 7, 1, 1, bright);
+        R(x, 7, 3, 1, 'k'); put(x + 1, 7, fine ? 'g' : 'm'); put(x + 1, 9, 'C');
+      }
+      if (fit === 'lined') both([[12, 6], [13, 7], [14, 8], [15, 8]], 'e', 'c');
+      if (lea) {
+        // Stitches hold the sides of the jerkin. The iron plate comes to a point over the belly.
+        for (let y = 11; y < 19; y += 2) both([[8, y], [9, y + 1]], 'C', 'e');
+        mass(10, sym([5, 6, 6, 6, 6, 5, 4, 2]), METAL, 0.7);
+        both([[10, 14], [11, 15], [12, 16], [14, 17], [15, 17]], 'd', 'D');
+        both([[12, 11], [12, 15]], 'h', 'l');
+        P([[20, 10], [21, 11], [21, 12], [21, 13], [20, 14]], 'm');
+        P([[14, 12], [17, 14]], 'x');
+        if (hi) { R(15, 10, 1, 7, 'l'); R(16, 10, 1, 7, 'd'); }
+        else P([[13, 14], [18, 11]], 'p');
+      } else {
+        // A raised ridge between two rounded plates. Light catches the lips of the plates below them.
+        R(15, 10, 1, 9, 'l'); R(16, 10, 1, 9, 'd');
+        both([[7, 12], [8, 13], [9, 14], [10, 14], [11, 14], [12, 14], [13, 14], [14, 13]], 'd', 'D');
+        both([[8, 10], [9, 10], [10, 10], [11, 11]], 'h', 'l');
+        P([[21, 11], [22, 11], [23, 11], [22, 12], [21, 12], [20, 12], [19, 12]], 'm');
+        both([[9, 15], [10, 15], [11, 15], [12, 15], [13, 15]], 'l', 'm');
+        both([[7, 15], [8, 16], [9, 17], [10, 18]], 'm', 'D');
+        both([[8, 18], [9, 18]], 'd', 'm');
+        if (fine) {
+          both([[11, 17], [12, 17], [13, 17], [14, 16]], 'd', 'D');
+          both([[12, 18], [13, 18]], 'l', 'm');
+          if (imperial) both([[8, 9], [9, 10], [10, 10], [11, 11], [12, 11], [13, 12], [12, 12]], 'g', 'G');
+          if (hi || imperial) {
+            R(14, 10, 4, 3, edge); R(15, 9, 2, 5, edge);
+            R(15, 10, 2, 2, imperial ? 'j' : 'T'); put(15, 10, imperial ? 'J' : 'G');
+          }
+        }
+      }
+      // Five tabs hang from the belt. The wider one in the middle hangs lowest.
+      if (hi || imperial) for (const x of [9, 13, 18, 22]) R(x, 22, 1, 4, fine ? 'T' : 'C');
+      const n = hi || imperial ? 6 : 5;
+      strips(22, n, fine ? 't' : 'c', fine ? 'T' : 'C');
+      const tip = imperial ? 'G' : fine ? 'g' : 'e';
+      both([[7, 23], [11, 23]], bright, fine ? 'g' : 'e');
+      both([[7, 21 + n], [11, 21 + n]], tip);
+      R(14, 22 + n, 4, 1, fine ? 'T' : 'C'); R(15, 23 + n, 2, 1, fine ? 'T' : 'C');
+      R(15, 22 + n, 2, 1, tip);
+      R(15, 23, 2, 1, bright); R(14, 24, 1, n - 2, fine ? 'T' : 'C');
+      R(6, 19, 20, 3, 'C'); R(6, 20, 20, 1, 'c'); R(6, 19, 7, 1, lea ? 'c' : fine ? edge : 'd'); R(19, 19, 7, 1, shade);
+      both([[8, 20], [11, 20]], bright, fine ? 'g' : 'm');
+      R(13, 19, 6, 4, dark); R(13, 19, 6, 1, bright); R(13, 20, 1, 2, bright);
+      R(14, 20, 4, 2, 'k'); R(15, 20, 3, 1, fine ? 'g' : 'm'); R(14, 22, 4, 1, fine ? 'g' : 'm');
+      put(13, 19, fine ? 'h' : 'l');
     },
     legs: () => {
       const B = relic ? 1 : band, lea = B === 0, pal = lea ? HIDE : METAL;
@@ -600,7 +642,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
   //   lined      oiled leather showing along the lower and the shaded edges
   //   padded     a roll of cloth under the bottom edge
   if (slot !== 'weapon' && fit) {
-    const helm = slot === 'head' && !relic;
+    const helm = slot === 'head' && !relic, cuirass = slot === 'chest' && !relic;
     const snap = cells.slice(), was = (x, y) => (x < 0 || y < 0 || x >= N || y >= N ? '' : snap[y * N + x]);
     const body = c => metal(c) || c === 'c' || c === 'e' || c === 'C';
     const rimmed = (x, y) => !(was(x - 1, y) && was(x + 1, y) && was(x, y - 1) && was(x, y + 1));
@@ -610,10 +652,17 @@ function drawItemArt(ctx, slot, r, cls, o) {
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (body(was(x, y))) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     if (fit === 'studded') {
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        if (cuirass && ((y >= 5 && y <= 8) || (y >= 20 && y <= 22 && x >= 13 && x <= 18))) continue;      // clear of the buckles
         if (helm && band >= 2 && y < 8) continue;      // the gleam on the horsehair is not metal
         if (!body(was(x, y)) || !deep(x, y) || (x + 2 * y) % 5) continue;
         if (!(rimmed(x - 1, y) || rimmed(x + 1, y) || rimmed(x, y - 1) || rimmed(x, y + 1))) continue;
         set(x, y, 'o'); if (deep(x, y + 1) && body(was(x, y + 1))) set(x, y + 1, 'O');
+      }
+    } else if (fit === 'braced' && cuirass) {
+      // The braces run down the sides between the straps and the belt.
+      for (const x of [8, 22]) {
+        R(x, 10, 1, 9, 'l'); R(x + 1, 10, 1, 9, 'D');
+        put(x, 10, 'o'); put(x, 18, 'o');
       }
     } else if (fit === 'braced' && slot === 'arms' && !relic) {
       // on an arm the splints run the way the arm does: one down the slope of the upper arm, one up the forearm
@@ -628,6 +677,9 @@ function drawItemArt(ctx, slot, r, cls, o) {
         }
         if (last >= 0) set(x, last, 'o');
       }
+    } else if (fit === 'lightened' && cuirass) {
+      // Two rows of vents keep clear of the central ridge and the buckle.
+      for (const x of [9, 12]) for (const y of [11, 16]) both([[x, y], [x, y + 1], [x, y + 2]], 'k');
     } else if (fit === 'lightened' && helm) {
       // Two vents either side of the crown, clear of the brow, the stone and the eyes.
       for (const x of [10, 13]) for (let y = 11; y < 14; y++) both([[x, y]], 'k');
@@ -642,6 +694,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
     } else for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const c = was(x, y);
       if (!c || c === 'k') continue;
+      if (cuirass && y >= 19 && y <= 22) continue;      // the lining stops at the belt and starts again on the tabs
       if (helm && y < 18) continue;      // the lining goes under the cheek guards, never the plume
       if (fit === 'lined' && body(c)) { if (!was(x, y + 1)) set(x, y, 'e'); else if (!was(x + 1, y) || (!was(x, y + 2) && !rimmed(x, y))) set(x, y, 'c'); }
       if (fit === 'padded') { if (!was(x, y + 1)) set(x, y, 'n'); else if (!was(x, y + 2) && !rimmed(x, y)) set(x, y, 'N'); }
