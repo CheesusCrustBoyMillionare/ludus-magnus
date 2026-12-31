@@ -999,7 +999,17 @@ function landSnow(E, y, h) {
 }
 // Whether one that grazes has its head down to the grass just now: most of the time, and each by its own number (i),
 // so that a flock does not nod together.
-function landGrazes(T, i) { return (T * 0.09 + i * 0.37) % 1 < 0.6; }
+const LAND_GRAZE = 0.6;
+function landGrazePhase(T, i) { return (T * 0.09 + i * 0.37) % 1; }
+function landGrazes(T, i) { return landGrazePhase(T, i) < LAND_GRAZE; }
+// A sheep dips its head five dots before turning its nose down, then lowers it the rest of the way.
+// Each half of the turn takes a little under half a second. One that steps aside looks up at once.
+function landFlockPose(T, seed, off) {
+  if (off) return { seed };
+  const u = landGrazePhase(T, seed), turn = Math.min(u, Math.abs(u - LAND_GRAZE), 1 - u);
+  const bend = Math.max(0, Math.round(5 * (1 - turn / 0.04)));
+  return u < LAND_GRAZE ? { seed, graze: true, over: bend } : { seed, low: bend };
+}
 // ---- What every landmark's scene says the same way, said once. ----
 // Whether the school is standing at this place just now (scn: what is kept of its visit), where the lanista is in the
 // picture (me), and whether he is within r of a point of it (nearTo: a dot down the picture counts for one and a half across).
@@ -9765,7 +9775,7 @@ PLACE_SCENES.land_fold = { wild: true, draw(E) {
   const flock = [[274, 144, 1], [302, 142, 1], [335, 145, -1], [370, 142, 1], [397, 145, 1], [283, 157, -1], [317, 156, 1], [348, 158, -1], [385, 156, 1], [432, 141, -1], [416, 157, -1]];
   for (let q = 0; q < (openGate ? 9 : 11); q++) {
     const [x, y, d] = flock[q];
-    E.animal('sheep', x, y, d, { seed: q, graze: landGrazes(T, q), c: q === 3 ? '#b19069' : q % 3 ? '#fff4dc' : '#e4d5b7' });
+    E.animal('sheep', x, y, d, { ...landFlockPose(T, q), c: q === 3 ? '#b19069' : q % 3 ? '#fff4dc' : '#e4d5b7' });
   }
   foldStone(R, 250, 439, 166, 2, sun, snow); foldStone(R, 468, 481, 166, 3, sun, snow);
   foldHurdle(R, openGate, f.left);
@@ -9786,7 +9796,7 @@ PLACE_SCENES.land_fold = { wild: true, draw(E) {
     } });
   })]);
   // two or three of the flock out on the turf
-  [[383, 178, 1], [423, 186, 1], [345, 187, -1]].forEach(([sx, sy, d], i) => people.push([sy, () => { const off = nearTo(sx, sy, 22); E.animal('sheep', off ? sx + d * 12 : sx, sy, d, { seed: i + 20, graze: !off && landGrazes(T, i + 20), open: true }); }, { open: true }]));      // (they get out of his way)
+  [[383, 178, 1], [423, 186, 1], [345, 187, -1]].forEach(([sx, sy, d], i) => people.push([sy, () => { const off = nearTo(sx, sy, 22); E.animal('sheep', off ? sx + d * 12 : sx, sy, d, { ...landFlockPose(T, i + 20, off), open: true }); }, { open: true }]));      // (they get out of his way)
   // the fire, and the pot
   people.push([179, () => foldPot(E, potOn)]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
@@ -14679,8 +14689,8 @@ PLACE_SCENES.land_colossus = { wild: true, draw(E) {
   // ---- whoever is here ----
   const people = [];
   // sheep grazing round it: out of the way, when there is drilling
-  if (day && !drilling) [[250, 178, 1], [424, 184, -1], [540, 176, -1]].forEach(([sx, sy, d], i) => people.push([sy, () => landFaint(E, landBy(night, 0.5), () => { const off = nearTo(sx, sy, 24); E.animal('sheep', off ? sx + d * 14 : sx, sy, d, { seed: i + 30, graze: !off && landGrazes(T, i + 30), open: true }); }), { open: true }]));      // (they start out of his way, and are walked among)
-  else if (day) people.push([150, () => landFaint(E, landBy(night, 0.5), () => { E.animal('sheep', 566, 150, -1, { seed: 31, graze: landGrazes(T, 31) }); E.animal('sheep', 546, 146, 1, { seed: 32, graze: landGrazes(T, 32) }); })]);
+  if (day && !drilling) [[250, 178, 1], [424, 184, -1], [540, 176, -1]].forEach(([sx, sy, d], i) => people.push([sy, () => landFaint(E, landBy(night, 0.5), () => { const off = nearTo(sx, sy, 24); E.animal('sheep', off ? sx + d * 14 : sx, sy, d, { ...landFlockPose(T, i + 30, off), open: true }); }), { open: true }]));      // (they start out of his way, and are walked among)
+  else if (day) people.push([150, () => landFaint(E, landBy(night, 0.5), () => { E.animal('sheep', 566, 150, -1, landFlockPose(T, 31)); E.animal('sheep', 546, 146, 1, landFlockPose(T, 32)); })]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([169, () => landBand(E, [[486, 168], [512, 169], [538, 168]])]);
     else people.push([169, () => { E.P(532, 169, -1, townsman(4)); }]);
