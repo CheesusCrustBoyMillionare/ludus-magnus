@@ -3003,6 +3003,11 @@ function bearClaws(x, y, rake) {
     bsRun(u - 1, v, 2, claw); bsPut(u + 1, v + 1, claw);
   }
 }
+// The face on the plate bares its teeth with the figure on the sand. A wolf snaps its jaws shut between bites.
+function beastSnarl(kind, windup, attack, move) {
+  if (windup && kind !== 'boar') return true;
+  return attack > 0.3 && !(kind === 'wolf' && move && move.k === 'flurry' && attack < 0.78);
+}
 // A beast on its feet: standing, running, gathering itself to spring, springing, struck, and going down.
 function beastStands(o, kind, a) {
   const F = BEAST_FORM[kind], H = BEAST_HEAD[kind], wolf = kind === 'wolf', lion = kind === 'lion', bear = kind === 'bear', boar = kind === 'boar';
@@ -3021,8 +3026,9 @@ function beastStands(o, kind, a) {
   const rise = i => Math.round(tilt * (i / (bw - 1) - 0.35));      // (how far its body is tipped up at that place along it: its chest comes up as it springs)
   // Each blow of Savage starts the stroke afresh. It snaps its teeth together and opens them again for the next bite.
   const savage = wolf && o.abil && o.abil.k === 'flurry' && o.atkAnim > 0.3;
-  const bite = savage && o.atkAnim < 0.78 ? (o.abil.more ? 1 : -1) : 0;      // forward and down on the first bite, drawn back and up on the last
-  const roar = o.cheer > 0 && Math.sin(o.cheer * 5) > -0.2, open = (o.atkAnim > 0.3 && !bite) || (!!o.windup && !boar) || roar;      // (roar: it has won, and says so)
+  const snarl = beastSnarl(kind, o.windup, o.atkAnim, o.abil);
+  const bite = savage && !snarl ? (o.abil.more ? 1 : -1) : 0;      // forward and down on the first bite, drawn back and up on the last
+  const roar = o.cheer > 0 && Math.sin(o.cheer * 5) > -0.2, open = snarl || roar;      // (roar: it has won, and says so)
   const blink = (!open && Math.sin(T * 1.1 + seed) > 0.975) || o.hit > 0.25;
   // ---- legs: each from where it hangs to its foot; the far pair behind the body in shade, the near pair over it ----
   // (where a foot is: how far before the place it rests, and how far off the ground. Running, the feet go in
@@ -3179,6 +3185,10 @@ function closeUp(B, f, close, snarl) {
     for (const [c, ink] of [[b.lit, '#ffffff'], [b.dark, '#000000']]) { const x = c.getContext('2d'); x.drawImage(b.cv, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = ink; x.fillRect(0, 0, 48, 56); }
   }
   return kept[key];
+}
+// The two small frames of a fighter show the same expression, including when the fight is paused to look at him.
+function fightFace(B, f) {
+  return closeUp(B, f, false, f.g.beast && !out(f) && !B.over && beastSnarl(f.g.cls, f.state === 'windup', f.atkAnim, f.pose));
 }
 // The size a dot of a likeness really gets on the interface's picture where d of its units is asked for: a whole
 // number of the canvas's pixels, so that every dot of the face comes out as wide as the next.
@@ -3658,7 +3668,7 @@ function drawInspect(ctx, B, who, T) {
   ctx.save(); ctx.beginPath(); ctx.rect(cx + 4, cy + 3, 18, 21); ctx.clip();
   ctx.fillStyle = colD; ctx.fillRect(cx + 4, cy + 3, 18, 21); ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fillRect(cx + 4, cy + 3, 18, 8);
   // (where there are no likenesses: a beast too long for the frame, a bear, is shown from its head back as far as there is room: its head and its shoulders, as a man is)
-  const ib = closeUp(B, who), ibox = g.beast ? beastBox(g) : null, ilong = !!ibox && (ibox.aft + ibox.fore) * 0.55 > 18;
+  const ib = fightFace(B, who), ibox = g.beast ? beastBox(g) : null, ilong = !!ibox && (ibox.aft + ibox.fore) * 0.55 > 18;
   if (ib) layBust(ctx, ib, cx + 4, cy + 3, 0.75, { win: faceWindow(24, 28, g) });      // (his face and his hair, as a list shows him)
   else {
     ctx.translate(cx + 13 + (ilong ? (who.team ? -1 : 1) * (8 - ibox.fore * 0.55) : 0), cy + (g.beast ? 22 : 37)); ctx.scale(g.beast ? 0.55 : 0.85, g.beast ? 0.55 : 0.85);
@@ -3964,7 +3974,7 @@ function hudFace(ctx, B, f, x, y, w, h, T, lit) {
   ctx.fillStyle = lit || HUD_BRONZE; ctx.fillRect(x - 0.25, y - 0.25, w + 0.5, h + 0.5);
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
   ctx.fillStyle = B.colD[f.team]; ctx.fillRect(x, y, w, h); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(x, y, w, h * 0.4);
-  const b = closeUp(B, f);
+  const b = fightFace(B, f);
   if (b) layBust(ctx, b, x, y, 0.25, { win: faceWindow(Math.round(w * 4), Math.round(h * 4), f.g), as: !gone && f.flash > HIT_WHITE ? 'lit' : 'cv' });      // (his face alone, a quarter of a unit to the dot, white as he is hit)
   else {
     const k = g.beast ? 0.3 : 0.6, box = g.beast ? beastBox(g) : null, great = !!box && (box.aft + box.fore) * k > w + 1;      // (great: a bear, too long for the frame. It is shown from its head back as far as there is room)

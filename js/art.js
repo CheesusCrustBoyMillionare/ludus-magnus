@@ -870,6 +870,9 @@ function beastBust(ctx, g, win, how) {
     tri([12, 17, 21, 21, 18, 31], 1, 4, 6); tri([36, 17, 30, 31, 27, 21], 1, 5, 6);              // the dark from the temples through the eyes
     taper(20, 32, 2, 7, 2, 2, 5);
     taper(13, 30, 4.5, 1.5, 1, 3, 5);                                                              // the bridge of its nose
+    // A blaze between the eyes, narrower on a dark wolf.
+    taper(12, 21, 1 + seed % 3, 0.5, 1, 2, 4);
+    for (const x of [12, 36]) tint(x, 24, 4, 2, -1, 1);
     ball(24, snarl ? 41 : 37, 5, 3, 2, 3, 5);                                                       // its chin
     for (const x of [20, 28]) ball(x, snarl ? 31 : 32, 4.5, 4.5, 2, x < 24 ? 1 : 2, 5);              // the pads of its muzzle
     if (old || seed % 5 === 0) for (let i = 0; i < 4; i++) for (const x of [15 + i, 32 - i]) {       // the hairs gone white beside it
@@ -889,7 +892,9 @@ function beastBust(ctx, g, win, how) {
     ball(12.9, 10.1, 1.8, 2, 3, 4, 6); ball(35.1, 10.1, 1.8, 2, 3, 5, 6);
     ball(24, 22.5, 11, 12.5, 1, 1, 5);                                                             // its face
     tri([16, 9, 29, 9, 22, 14], 3, 2, 5); tri([22, 9, 31, 9, 25, 12], 3, 3, 5);
-    ball(19.5, 31, 5.6, 4.6, 2, 1, 4); ball(28.5, 31, 5.6, 4.6, 2, 2, 5);                           // the pads its whiskers stand in
+    for (const x of [17, 31]) tint(x, 20, 4, 3 + seed % 2, 1, 1);
+    const lip = snarl ? 30 : 31;
+    ball(19.5, lip, 5.6, 4.6, 2, 1, 4); ball(28.5, lip, 5.6, 4.6, 2, 2, 5);                           // the pads its whiskers stand in
     ball(24, snarl ? 41 : 36, 5.5, 3, 2, 1, 4);                                                     // its chin
     if (old || seed % 5 === 0) for (let i = 0; i < 4; i++) for (const x of [14 + i, 33 - i]) {        // pale hairs climbing into its mane
       put(x, 26 + i, 2, 2); put(x, 27 + i, 2, 3);
@@ -911,6 +916,8 @@ function beastBust(ctx, g, win, how) {
     tint(18.5, 19.5, 4, 3.5, 2, 1); tint(29.5, 19.5, 4, 3.5, 2, 1);
     ball(24, snarl ? 36 : 33, 6, 4, 2, 3, 6);
     ball(24, 28, 7.5, 7, 2, 1, 5);
+    // A pair of lighter patches above the eyes, with the dark of the brow beneath.
+    for (const x of [17, 31]) tint(x, 16, 3 + seed % 3, 1.5, -1, 1);
     if (old || seed % 5 === 0) for (let i = 0; i < 4; i++) for (const x of [13 + i, 34 - i]) {
       put(x, 26 + i, 2, 3); put(x, 27 + i, 2, 2);
     }
@@ -925,15 +932,17 @@ function beastBust(ctx, g, win, how) {
     taper(16, 22, 13, 13.5, 1, 2, 6); taper(22, 39, 13.5, 8, 1, 2, 6);                             // its long face, narrowing to the snout
     tint(24, 24, 3.2, 11, -1, 1);                                                                  // (lighter down the ridge of it)
     tint(15.5, 21, 3, 2.6, 1, 1); tint(31.5, 21, 3, 2.6, 1, 1);                                    // (its eyes in their hollows)
-    for (const y of [25, 29]) for (let x = 18; x <= 29; x++) {                                      // the folds across the ridge of its snout
+    for (const y of (snarl ? [23, 25, 27] : [25, 28])) for (let x = 18; x <= 29; x++) {                                      // the folds across the ridge of its snout
       const i = (y + (x > 20 && x < 27 ? 1 : 0)) * 48 + x;
       tone(i, 1); if (x > 19 && x < 25) tone(i + 48, -1);
     }
-    ball(24, snarl ? 45 : 43, 7.5, 3.5, 1, 4, 6);                                                  // its lower jaw
-    ball(24, 37.5, 9, 6, 2, 2, 6);                                                                 // the heavy rim of its snout
-    ball(24, 37, 8, 5, 2, 1, 5);
-    if (old || seed % 5 === 0) for (let i = 0; i < 4; i++) for (const x of [16 + i, 31 - i]) {       // silver hairs on either side of it
-      put(x, 29 + i, 2, 3); put(x, 30 + i, 2, 2); put(x, 31 + i, 2, 3);
+    // The snout lifts clear of the jaw when it bares its teeth.
+    const nose = snarl ? 33 : 35;
+    ball(24, snarl ? 43 : 41, 7.5, 3.5, 1, 4, 6);
+    ball(24, nose + 0.5, 9, 6, 2, 2, 6);
+    ball(24, nose, 8, 5, 2, 1, 5);
+    if (old || seed % 5 === 0) for (let i = 0; i < 4; i++) for (const x of [16 + i, 31 - i]) {
+      put(x, 27 + i, 2, 3); put(x, 28 + i, 2, 2); put(x, 29 + i, 2, 3);
     }
   }
   if (old || seed % 5 === 0) tint(24, 31, 7, 7, -1, 2);                                            // a muzzle gone grey
@@ -945,6 +954,7 @@ function beastBust(ctx, g, win, how) {
   fur();
 
   if (kind === 'wolf') {
+    M2(12, 16, 3, 1, C1[5]); M2(19, 18, 2, 1, C1[5]);
     M2(13, 17, 4, 1, C2[3]); M2(15, 18, 4, 1, C2[2]); M2(18, 19, 2, 1, C1[4]);                  // the slant of the brow
     eyes(16, 21, '#e8c84a', '#fff6c0');
     M2(14, 19, 2, 1, C1[5]); M2(15, 20, 4, 1, ink); M2(15, 21, 1, 1, ink); M2(19, 21, 1, 2, ink); M2(16, 23, 3, 1, C1[6]); M2(20, 23, 1, 1, C1[5]);      // its lids: high at the outer end, low at the inner
@@ -954,6 +964,7 @@ function beastBust(ctx, g, win, how) {
     R(23, 34, 2, 1, C1[6]);
     if (!snarl) { M2(17, 34, 2, 1, C1[5]); M2(19, 35, 4, 1, C1[6]); R(21, 37, 6, 1, C2[2]); }
     else {
+      M2(14, 24, 2, 1, C1[5]); M2(15, 25, 2, 1, C1[4]); M2(15, 32, 2, 1, ink);
       M2(20, 25, 3, 1, C1[5]); M2(19, 27, 3, 1, C2[5]);                                            // its nose wrinkled and the lip drawn up
       M2(16, 33, 2, 1, ink); R(16, 34, 16, 3, ink); R(18, 37, 12, 4, ink); R(20, 41, 8, 1, ink);
       R(18, 35, 12, 2, maw); R(19, 37, 10, 3, maw); R(21, 38, 6, 2, tongue); R(23, 38, 1, 1, shade(tongue, 0.7));
@@ -976,6 +987,8 @@ function beastBust(ctx, g, win, how) {
       R(22, 36, 4, 3, tongue); R(22, 36, 4, 1, shade(tongue, 0.8));
       M2(21, 37, 1, 3, white); R(22, 39, 4, 1, tooth);
       M2(21, 24, 2, 1, C1[5]); M2(20, 26, 1, 1, C1[5]);
+      M2(17, 31, 2, 1, C1[6]); M2(18, 32, 1, 4, ink); M2(18, 33, 1, 1, tooth);
+      M2(12, 27, 4, 1, 'rgba(255,244,214,.6)'); M2(14, 28, 2, 1, C2[2]);
     }
   } else if (kind === 'bear') {
     M2(18, 19, 2, 2, '#120c08'); R(18, 19, 1, 1, '#c9ac81'); R(28, 19, 1, 1, '#c9ac81');          // a point of light under each brow
@@ -986,25 +999,39 @@ function beastBust(ctx, g, win, how) {
     M2(18, 27, 1, 1, C2[5]); M2(20, 29, 1, 1, C2[5]);
     if (!snarl) { R(19, 31, 10, 1, C2[6]); M2(18, 32, 2, 1, C2[6]); R(22, 33, 4, 1, C2[5]); }
     else {
+      M2(15, 25, 2, 1, C1[6]); M2(16, 26, 2, 1, C2[5]); M2(17, 29, 2, 1, C2[6]);
+      M2(17, 30, 1, 4, ink); M2(18, 34, 1, 2, ink);
       R(18, 30, 12, 1, ink); R(18, 31, 12, 4, maw); R(19, 35, 10, 2, maw);
       M2(19, 31, 2, 2, tooth); M2(20, 31, 1, 4, white); R(22, 31, 4, 1, tooth);
       R(22, 34, 4, 2, tongue); R(22, 34, 4, 1, shade(tongue, 0.8)); M2(21, 35, 1, 2, white); R(22, 36, 4, 1, tooth);
     }
   } else {
     M2(15, 20, 2, 2, ink); M2(16, 20, 1, 1, '#c23b2e'); R(15, 20, 1, 1, '#e8a090');                // its eyes, small and red
-    M2(14, 18, 3, 1, C1[2]); M2(17, 19, 2, 1, C1[5]);                                             // its heavy brows
-    M2(19, 36, 3, 4, C2[5]); M2(19, 36, 2, 3, ink); M2(20, 38, 2, 2, ink);                        // its nostrils
-    M2(19, 35, 2, 1, C2[1]); M2(18, 36, 1, 2, C2[1]); R(21, 33, 5, 1, C2[1]);
-    R(18, 43, 12, snarl ? 4 : 1, snarl ? maw : ink);
-    if (snarl) { M2(18, 43, 2, 2, tooth); R(21, 45, 6, 2, tongue); R(20, 47, 8, 1, tooth); }
+    M2(13, 17, 4, 1, C1[2]); M2(14, 18, 4, 1, C1[4]); M2(16, 19, 4, 1, C1[6]);
+    M2(17, 20, 1, 2, C1[6]); M2(15, 22, 2, 1, C1[5]);
+    const y = snarl ? 32 : 34;
+    M2(19, y, 3, 4, C2[5]); M2(19, y, 2, 3, ink); M2(20, y + 2, 2, 2, ink);
+    M2(19, y - 1, 2, 1, C2[1]); M2(18, y, 1, 2, C2[1]); R(21, y - 3, 5, 1, C2[1]);
+    if (!snarl) { R(18, 41, 12, 1, ink); R(21, 42, 6, 1, C1[3]); }
+    else {
+      R(17, 38, 14, 5, ink); R(19, 38, 10, 5, maw); M2(19, 38, 2, 2, tooth);
+      M2(21, 38, 2, 1, white); R(21, 41, 6, 2, tongue); R(20, 43, 8, 1, tooth);
+    }
     // The tusks rise from the lower jaw, broad at the root and hooked back at the tip.
-    for (const [x, y, w, h] of [[12, 27, 1, 1], [11, 28, 2, 2], [10, 30, 3, 3], [10, 33, 4, 3], [11, 36, 5, 3], [13, 39, 5, 2], [15, 41, 4, 2]]) {
+    for (const [x, y, w, h] of [[12, 27, 1, 1], [11, 28, 2, 2], [10, 30, 3, 3], [10, 33, 5, 2], [11, 35, 6, 3], [13, 38, 6, 2], [15, 40, 4, 2]]) {
       M2(x - 1, y, w + 2, h, C1[6]); M2(x, y, w, h, tooth); M2(x, y, Math.max(1, Math.floor(w / 2)), h, white);
       if (w > 2) M2(x + w - 1, y, 1, h, '#b69c78');
     }
   }
-  // an old scar over its eye
-  if (old || seed % 3 === 0) for (let i = 0; i < 5; i++) { R(28 + i, 12 + i, 1, 1, mixHex(C2[2], '#c87a70', 0.55)); if (i % 2) R(29 + i, 12 + i, 1, 1, C1[6]); }
+  // The old scar crosses the brow. On a great beast it shows again under the eye, even in the smallest frame.
+  if (old || seed % 3 === 0) {
+    const scar = mixHex(C2[2], '#c87a70', 0.55);
+    for (let i = 0; i < 5; i++) { R(28 + i, 12 + i, 1, 1, scar); if (i % 2) R(29 + i, 12 + i, 1, 1, C1[6]); }
+    if (old) for (let i = 0; i < 4; i++) {
+      const x = 32 - i, y = 23 + i;
+      R(x + 1, y, 1, 1, C1[6]); R(x, y, 1, 1, scar);
+    }
+  }
 }
 
 // Half the width of the skull, row 11 down to the temples, and the jaw from
@@ -1821,11 +1848,15 @@ function bustRank(R, g, alone, team, wx, wy, ww, wh) {
 // head and neck with his neck cloth, one of 24 by 28 his face with his hair, and the smallest of all his face alone,
 // set a dot lower so that it still has the whole of his mouth. (g: whose face it is. A beast's eyes are where a man's
 // are, but its muzzle goes lower than his chin, the boar's to its snout and its tusks: its window is let down until
-// the last row of its mouth is in it, BEAST_CHIN, though never past the row over its eyes, BEAST_BROW.)
-const BEAST_CHIN = { wolf: 36, lion: 35, bear: 33, boar: 42 }, BEAST_BROW = 19;
+// a dot below its open mouth (chin) is in it, though never past its brow. The same window shows it at rest
+// and with its teeth bared, so its eyes stay put as its jaws open.)
+const BEAST_FRAME = {
+  wolf: { brow: 17, chin: 40 }, lion: { brow: 17, chin: 39 }, bear: { brow: 17, chin: 36 }, boar: { brow: 19, chin: 43 }
+};
 function faceWindow(W, H, g) {
-  const low = g && g.beast && BEAST_CHIN[g.cls] || 0;
-  return { x: clamp(Math.round((48 - W) / 2), 0, Math.max(0, 48 - W)), y: clamp(Math.max(Math.round((H <= 24 ? 23.5 : 22.5) - H / 2), low ? Math.min(BEAST_BROW, low + 1 - H) : 0), 0, Math.max(0, 56 - H)), w: W, h: H };
+  const frame = g && g.beast && BEAST_FRAME[g.cls], top = Math.round((H <= 24 ? 23.5 : 22.5) - H / 2);
+  const y = frame ? Math.max(top, Math.min(frame.brow, frame.chin + 2 - H)) : top;
+  return { x: clamp(Math.round((48 - W) / 2), 0, Math.max(0, 48 - W)), y: clamp(y, 0, Math.max(0, 56 - H)), w: W, h: H };
 }
 
 // Paints a fighter onto any portrait canvas: a man's bust, or a beast's head. (Nothing, of a man with no look of his own.)
