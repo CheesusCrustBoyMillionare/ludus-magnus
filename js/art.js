@@ -159,6 +159,9 @@ function drawItemArt(ctx, slot, r, cls, o) {
     if (fit === 'weighted') { disc(...A(6.2), 2.8, u => (u > 0.45 ? 'm' : u < -0.35 ? 'D' : 'd')); dot(6.2, 1.5, 'l'); }      // a lump of lead on the shaft
     if (fit === 'balanced') seg(5.6, 0, 8.2, 0, 1.95, 1.95, G3);                            // a collar where the hand goes
     if (fit === 'quick') { seg(3, 0, 9.6, 0, 1.4, 1.4, u => (u > 0.1 ? 'n' : 'N')); for (let a = 4; a < 9.5; a += 1.8) seg(a, -1.4, a, 1.4, 0.4, 0.4, () => 'N'); }
+    // Leather under the hand, linen on a light shaft. Leave room for the smith's weight or collar.
+    seg(0, 0, 4, 0, 1.6, 1.6, fit === 'quick' ? (u => u > 0 ? 'n' : 'N') : L3);
+    for (const a of [0.5, 2, 3.5]) seg(a, -1.6, a, 1.6, 0.4, 0.4, fit === 'quick' ? L3 : [W3, I3, T3, G3][band]);
   };
   const draw = {
     gladius: () => {
@@ -216,26 +219,41 @@ function drawItemArt(ctx, slot, r, cls, o) {
       pommel();
     },
     spear: () => {
-      // a narrow head lashed on; a soldier's leaf; a broad polished leaf with a tassel; the same with gold let in
-      const ah = [12, 10.5, 9, 9][band], len = [12, 15, 17.5, 17.5][band], W = [3, 4.2, 5.4, 5.4][band] + (hi && !band ? 0.9 : 0);
-      shaft(ah - 1);
-      if (band >= 2) { const [tx, ty] = A(ah - 2.2, -1.2), x = Math.floor(tx), y = Math.floor(ty); R(x, y, 2, 6, 'r'); P([[x + 1, y + 1], [x + 1, y + 3], [x, y + 5]], 'R'); put(x, y + 6, 'r'); put(x + 1, y + 7, 'r'); }      // a tassel under the head
-      if (hi && band >= 1) seg(ah - 0.9, -4.2, ah - 0.9, 4.2, 0.95, 0.75, M3);              // a wing each side of the socket
-      seg(ah - 3.4, 0, ah + 0.4, 0, 1.75, 1.5, band === 3 ? G3 : band >= 1 ? I3 : L3);      // the socket, or the binding
-      if (!band) for (const a of [ah - 2.7, ah - 1.3]) seg(a, -1.75, a, 1.75, 0.4, 0.4, () => 'C');
-      const rib = band >= 2 ? 'h' : 'd';
-      const face = (u, t, w) => { const s = u * w; return Math.abs(s) < 0.5 ? rib : u > 0 ? (u > 0.8 && w > 2.4 ? 'm' : 'l') : u < -0.72 && w > 1.6 ? 'd' : 'm'; };
-      seg(ah, 0, ah + len * 0.36, 0, 0.9, W, face); seg(ah + len * 0.36, 0, ah + len, 0, W, 0, face);
-      if (band === 3) for (let a = ah + 2; a < ah + len - 3; a += 2.4) dot(a, 0, 'g');      // gold down the rib
-      rust([[ah + 4, 1.2], [ah + len * 0.6, -0.9], [ah + 3, -1], [7, 0]]);
+      const root = [12, 11.5, 11, 11][band], tip = [22.5, 24.5, 25.5, 25.5][band] + (hi && band < 2 ? 1 : 0);
+      const width = [2.8, 3.6, 4.6, 5.3][band] + (hi ? 0.5 : 0), shine = band || o.mw ? 'h' : 'l';
+      shaft(root);
+      // Two ends of the tassel hang from the socket of a fine spear.
+      if (band >= 2) {
+        mass(20, [[13, 14], [13, 15], [14, 16], [15, 18], [17, 20], [18, 21], [20, 22], [22, 22]], RED);
+        mass(22, [[13, 15], [14, 15], [14, 15], [13, 15], [13, 15], [13, 15], [13, 14], [12, 13]], RED);
+        P([[16, 23], [18, 24], [20, 25], [21, 26]], 'R');
+        if (band === 3) P([[13, 27], [14, 27], [15, 27], [20, 24], [19, 25]], 'G');
+        R(13, 21, 3, 1, 'g'); put(13, 21, 'G');
+      }
+      // Hide lashings give way to a metal socket with rings at the neck and foot.
+      const trim = [L3, I3, T3, G3][band], ring = band === 3 ? G3 : band ? M3 : W3;
+      seg(9, 0, root + 0.5, 0, 1.7, 2, trim);
+      for (const a of [9, root - 0.4]) seg(a, -2.1, a, 2.1, 0.55, 0.55, ring);
+      if ((hi && band) || band === 3) for (const d of [-1, 1]) seg(root - 0.5, d, root + 0.5, d * 4.6, 1.1, 0.45, ring);
+      // A leaf swells above the neck, with a raised rib between the two faces and a ground edge on each.
+      const face = (u, t, w) => {
+        if (Math.abs(u * w) < 0.5) return shine;
+        if (u > 0) return u > 0.8 || u < 0.25 ? 'l' : 'm';
+        return u > -0.75 ? 'd' : 'm';
+      };
+      seg(root, 0, root + 2.2, 0, 1.35, width * 0.8, face);
+      seg(root + 2.2, 0, root + 5.2, 0, width * 0.8, width, face);
+      seg(root + 5.2, 0, tip - 3.1, 0, width, width * 0.4, face);
+      seg(tip - 3.1, 0, tip, 0, width * 0.4, 0, face);
+      dot(tip, 0, shine);
+      if (band === 3) for (const a of [13.5, 16.5, 19.5]) for (const d of [-1, 1]) seg(a, 0, a + 1, d * 2.4, 0.6, 0.35, G3);
+      if (!r) wipe(17, 11);      // a nick out of the edge
+      rust([[15, 0.7], [19, -0.7], [16.5, -1.4], [13.5, 0]]);
     },
     trident: () => {
       const trim = [L3, I3, T3, G3][band], shine = band || o.mw ? 'h' : 'l';
       const spread = [6.4, 7.8, 8.5, 9.2][band], point = 22.5 + band + (hi ? 1 : 0);
       shaft(11.5);
-      // Leather under the hand, linen on a light shaft. Leave room for the smith's weight or collar.
-      seg(0, 0, 4, 0, 1.6, 1.6, fit === 'quick' ? (u => u > 0 ? 'n' : 'N') : L3);
-      for (const a of [0.5, 2, 3.5]) seg(a, -1.6, a, 1.6, 0.4, 0.4, fit === 'quick' ? L3 : band ? trim : W3);
       // The arms sweep out from the socket. All but the roughest have barbs facing inwards.
       const end = [19.5, 20.5, 21.5, 21.5][band];
       for (const d of [-1, 1]) {
