@@ -380,7 +380,7 @@ Each style has a portrait, a full figure and a moving combat version. Static fig
 
 These are the actors drawn inside the yard, shops, landmarks, rooms and story shots. Their proportions differ from the tiny town and province figures.
 
-- [ ] **N01 · Shared people** — Bodies, skin, face and hair, turning, walking, working, sitting, carrying, leaning, shadows, clothing, hands, headwear and held objects. [js/yard.js · 196](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/yard.js#L196)
+- [ ] **N01 · Shared people** — Bodies, skin, face and hair, turning, walking, working, sitting, carrying, leaning, shadows, clothing, hands, headwear and held objects. [js/yard.js · 196](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/a422e25dffa9c059a15ce4d1f1aef06f9b04eea3/js/yard.js#L196)
 - [ ] **N02 · Soldiers & armed visitors** — Helmets, standard kit, spears, swords, staves, shields, patrols, uniforms and guards. [js/yard.js · 174](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/yard.js#L174)
 - [ ] **N03 · Children** — Small running figures in the scenery, with a separate town-size version. [js/yard.js · 1122](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/yard.js#L1122)
 - [ ] **N04 · Workers & crowds** — Traders, labourers, servants, priests, performers, townspeople and bystanders. Includes hats, aprons, tunics, robes and tools. [js/yard.js · 126](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/yard.js#L126)
