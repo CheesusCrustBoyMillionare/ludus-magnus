@@ -143,16 +143,22 @@ function personHead(U, V, o, k) {
   V(-3, -31, 2, 1, skinD); V(-2, -30, 2, 1, skinD); V(-1, -29, 1, 1, skinD); V(-1, -33, 1, 2, skinD); V(2, -30, 1, 1, skinD); V(2 - dn, -29, 1, 1, shade(skin, 0.86));      // the far side of his jaw in shade, his ear, the corner of his mouth (on his chin, which is drawn in when his head is bowed)
   V(1, -33 - up + dn, 1, 1, shut ? skinD : dn ? shade(skin, 0.5) : '#1c1310');                                        // his eye
   if (dn) V(0, -34, 3, 1, skinD);                                                                                     // (his head bowed: his lids are down, and his brow is in its own shade)
+  // Light along the brow, the cheek turned towards us and the tip of the nose. They go with his gaze.
+  const skinL = shade(skin, 1.22);
+  V(2, -34 - up + dn, 1, 1, skinL); V(1, -32 - up + dn, 2, 1, skinL);
+  V(3, -32 - up + dn, 1, 1, shade(skin, 1.1)); V(-1, -33, 1, 1, shade(skin, 1.12));
+  if (!dn) V(0, -34 - up, 2, 1, shade(skin, 0.68));
   if (own && sd % 7 === 0) { V(0, -32, 1, 1, shade(skin, 0.62)); V(1, -31, 1, 1, shade(skin, 0.62)); }                // an old scar, down his cheek
-  if (beard) { V(0, -30, 2, 1, hair); U(0, -29, 3, 1, hair); V(2, -31, 1, 1, hair); }
+  if (beard) { V(0, -30, 2, 1, hair); U(0, -29, 3, 1, hair); V(2, -31, 1, 1, hair); V(0, -29, 2, 1, hairD); V(0, -30, 1, 1, hairL); }
   if (o.hood) {      // his hood up, in rain and in snow: over his hair, round the back of his head to his cheek, and its cape on his shoulders
     const h = o.hood, hD = shade(h, 0.8);
     U(-3, -37, 6, 1, h); U(-4, -36, 8, 1, h); U(-4, -35, 3, 6, h); U(-4, -29, 2, 1, h); V(-4, -35, 1, 7, hD); V(-2, -34, 1, 4, hD); V(-2, -37, 3, 1, shade(h, 1.2)); U(-4, -28, 8, 2, h); V(-4, -27, 8, 1, hD);
+    V(-1, -36, 4, 1, shade(h, 1.16)); V(-3, -32, 1, 3, hD); V(-2, -28, 4, 1, shade(h, 1.22));
   }
   else if (woman) {
     U(-2, -37, 4, 1, hair); U(-3, -36, 6, 1, hair); U(-4, -35, 5, 1, hair); V(1, -35, 1, 1, hair); V(-1, -37, 2, 1, hairL);      // parted over her brow
-    if (o.up || (!o.long && hsh % 8 === 4)) { U(-5, -35, 2, 3, hair); U(-4, -34, 2, 2, hair); V(-5, -33, 2, 1, hairD); V(-3, -36, 1, 1, gold); }      // put up in a knot behind, with a pin in it (o.up: so she wears it)
-    else { U(-4, -34, 2, 4, hair); U(-5, -31, 2, 8, hair); V(-4, -30, 1, 7, hairD); U(-5, -23, 1, 1, hair); }        // or worn long, down behind her shoulders
+    if (o.up || (!o.long && hsh % 8 === 4)) { U(-5, -35, 2, 3, hair); U(-4, -34, 2, 2, hair); V(-5, -33, 2, 1, hairD); V(-5, -35, 1, 1, hairL); V(-3, -36, 1, 1, gold); }      // put up in a knot behind, with a pin in it (o.up: so she wears it)
+    else { U(-4, -34, 2, 4, hair); U(-5, -31, 2, 8, hair); V(-4, -30, 1, 7, hairD); V(-4, -34, 1, 3, hairL); V(-5, -28, 1, 3, shade(hair, 1.12)); U(-5, -23, 1, 1, hair); }        // or worn long, down behind her shoulders
   }
   else if (own && sd % 3 === 1) { const stub = mixHex(skin, hair, 0.42); V(-2, -36, 4, 1, stub); V(-3, -35, 4, 1, stub); V(-3, -34, 1, 2, stub); }      // one of the school's, shaved close: the shadow of what would grow there
   else if (bald) { U(-3, -34, 1, 3, hair); V(-2, -34, 1, 1, hair); V(0, -36, 2, 1, shade(skin, 1.12)); }             // a bald head, with what hair he has round the back of it
@@ -164,7 +170,10 @@ function personHead(U, V, o, k) {
   }
   else if (crop === 1) { U(-3, -37, 5, 1, hair); U(-4, -36, 7, 1, hair); U(-4, -35, 5, 1, hair); U(-4, -34, 2, 3, hair); V(-2, -37, 2, 1, hairL); V(-4, -33, 1, 2, hairD); }      // thick, and over his collar
   else { U(-2, -37, 3, 1, hair); U(-3, -36, 5, 1, hair); U(-3, -35, 3, 1, hair); U(-3, -34, 1, 2, hair); V(-2, -37, 2, 1, hairL); }      // thin over his brow
-  if (o.laurel) { U(-3, -36, 6, 1, '#6f8f48'); U(2, -37, 1, 1, '#6f8f48'); U(0, -37, 1, 1, '#8fb060'); V(-3, -36, 1, 1, '#e8b545'); }      // the master's laurel, tied behind with gold (over his hood too, that he may be known in the rain): of his shape, since a shaved head or a bald one has nothing under it there
+  if (!o.hood && (woman || !(own ? sd % 3 === 1 : bald))) {
+    V(-3, -35, 2, 1, hairD); V(-2, -36, 1, 1, shade(hair, 1.13));
+  }
+  if (o.laurel) { U(-3, -36, 6, 1, '#6f8f48'); U(2, -37, 1, 1, '#6f8f48'); U(0, -37, 1, 1, '#8fb060'); V(-3, -36, 1, 1, '#e8b545'); V(-1, -36, 1, 1, '#b1bd60'); V(2, -37, 1, 1, '#c9cf79'); }      // the master's laurel, tied behind with gold (over his hood too, that he may be known in the rain): of his shape, since a shaved head or a bald one has nothing under it there
 }
 // What a soldier has on, for whoever asks the painter for him (its on). k says of it: steel, the colour of his
 // helmet; knob, the colour of the knob on it, or across, that of a crest from ear to ear, which a centurion wears;
@@ -182,7 +191,7 @@ function soldierKit(k) {
   };
 }
 // A straw hat, for whoever asks the painter for somebody in one (its on).
-function strawHat(P, A) { P(-3, -39, 7, 2, '#d8c070'); P(-5, -37, 11, 1, '#d8c070'); A(-3, -39, 6, 1, '#e8d48a'); A(-3, -38, 7, 1, '#b89a50'); A(-5, -37, 3, 1, '#b89a50'); }
+function strawHat(P, A) { P(-3, -39, 7, 2, '#d8c070'); P(-5, -37, 11, 1, '#d8c070'); A(-3, -39, 6, 1, '#e8d48a'); A(-3, -38, 7, 1, '#b89a50'); A(-5, -37, 3, 1, '#b89a50'); A(-2, -38, 5, 1, '#875537'); A(1, -37, 4, 1, '#fae5a0'); }
 // What has been set down of somebody (in _spr, as a fighter is: sprPut) is laid on the picture with the brush it is
 // given: the dark line first, which is his shape in ink a dot wider and a dot taller, and then himself. A man of
 // stone is all of his stone: whatever he would have of another colour is as light or as dark of it.
@@ -204,7 +213,14 @@ function yardPerson(ctx, X, Y, d, o) {
   // or the moon: away from it, longer the lower it stands, and hardly any under cloud (sceneSun, sceneLow, sceneDim:
   // the scene that is drawing sets them). Where there is no sky, whoever draws him says (o.cast: which way, dir; how
   // far, ext, of which the first eleven are under him; how dark, a): a place of the town does, under a roof.
-  if (!only && !o.cut && !o.aloft) { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(X - 7, Y - 2, 14, 3); { const c = o.cast, ext = c ? c.ext : Math.round(11 + (3 + sceneLow * 16) * sceneDim), dir = c ? c.dir : sceneSun; if (ext > 0) { ctx.fillStyle = c ? 'rgba(0,0,0,' + c.a + ')' : 'rgba(0,0,0,' + (0.11 * (0.5 + 0.5 * sceneDim)).toFixed(3) + ')'; ctx.fillRect(dir > 0 ? X - 4 : X + 4 - ext, Y - 1, ext, 2); } } }
+  const grounded = !only && !o.cut && !o.aloft;
+  if (grounded) {
+    ctx.fillStyle = 'rgba(0,0,0,.16)'; ctx.fillRect(X - 7, Y - 1, 14, 2); ctx.fillRect(X - 5, Y - 2, 10, 1);
+    const c = o.cast, ext = c ? c.ext : Math.round(11 + (3 + sceneLow * 16) * sceneDim), dir = c ? c.dir : sceneSun;
+    if (ext > 0) { ctx.fillStyle = c ? 'rgba(0,0,0,' + c.a + ')' : 'rgba(0,0,0,' + (0.11 * (0.5 + 0.5 * sceneDim)).toFixed(3) + ')'; ctx.fillRect(dir > 0 ? X - 4 : X + 4 - ext, Y - 1, ext, 2); }
+  }
+  // The dark contact with the ground belongs only to a foot that bears weight.
+  const sole = (x, w) => { if (grounded) { ctx.fillStyle = 'rgba(0,0,0,.23)'; ctx.fillRect(d > 0 ? X + x : X - x - w, Y + 1, w, 1); } };
   const sw = o.moving && !o.sit ? Math.sin(o.walk) : 0, st = sw > 0.38 ? 1 : sw < -0.38 ? -1 : 0;      // his stride: the near leg forward, the legs passing, the near leg back
   // The body rises a little in the middle of each stride; standing, it lifts now and then with a breath (kept, o._ub,
   // so that the light laid on him afterwards is laid on him as he was drawn; and not while his hands are on his work,
@@ -224,11 +240,19 @@ function yardPerson(ctx, X, Y, d, o) {
       U(x, y, 2, 2, i <= cuff ? tc : skin); if (i === cuff) { cx = x; cy = y; }
     }
     if (hy > -24 && !o.bare) V(cx, cy + 1, 2, 1, tunicD);
-    V(hx, hy + 1, 2, 1, skinD);
+    // The turned edge of the sleeve, and his knuckles round what he holds.
+    if (cuff > 0 && !o.bare) { V(2, -26, 2, 1, tunicL); V(cx, cy, 2, 1, shade(tc, 1.23)); }
+    V(hx, hy + 1, 2, 1, skinD); V(hx, hy, 1, 1, shade(skin, 1.24));
   };
   // His other arm, out to where its hand is said to be (o.far): from his far shoulder, all of it in his shade. It is
   // set down before his body, which is in front of it.
   const armFar = (hx, hy) => { const n = Math.max(Math.abs(hx - 1), Math.abs(hy + 26), 1), cuff = Math.min(n - 1, Math.max(3, Math.round(n * 0.34))); for (let i = 0; i <= n; i++) U(Math.round(1 + (hx - 1) * i / n), Math.round(-26 + (hy + 26) * i / n), 2, 2, i <= cuff ? tunicD : skinD); };
+  // A fold over the belt and a sliver of light on the shoulder, under his apron or cloak.
+  const folds = () => {
+    V(-3, -26, 2, 1, tunicL); V(-2, -25, 1, 5, shade(tc, 0.87));
+    V(-1, -26, 1, 2, shade(tc, 1.2)); V(0, -24, 1, 4, tunicL);
+    V(-3, -20, 3, 1, tunicD);
+  };
   // o.sit: he is sitting on a stool, seen from the side, and X, Y is the foot of the stool under him. o.hand is where
   // his hand is, from there and the way he faces (on a table before him, where nothing is said), and o.cup the colour
   // of what is in it (false: nothing).
@@ -237,25 +261,37 @@ function yardPerson(ctx, X, Y, d, o) {
     P(-5, -10, 10, 2, '#6b4f2c'); A(-5, -10, 10, 1, '#8a6a3a'); P(-4, -8, 2, 8, '#4a3520'); P(2, -8, 2, 8, '#4a3520');                               // the stool
     P(5, -9, 3, 9, skinD); P(7, -10, 3, 10, skin); P(7, -2, 5, 2, leather); P(5, -1, 3, 1, leather); A(7, -5, 3, 1, leather); A(10, -2, 2, 1, skin);      // his shins, and his sandals laced up the ankle
     U(-3, -27, 6, 1, tc); U(-4, -26, 8, 10, tc); V(-4, -26, 2, 10, tunicD); V(0, -27, 2, 1, skin); V(-4, -19, 5, 1, leather);                       // his tunic, belted,
+    folds(); sole(-4, 2); sole(2, 2); sole(7, 5);
+    A(-4, -8, 1, 6, '#785433'); A(2, -8, 1, 6, '#785433'); A(8, -9, 1, 4, shade(skin, 1.16));
     P(1, -16, 8, 6, tc); A(1, -11, 8, 1, tunicD); A(4, -15, 1, 4, tunicD); P(9, -15, 1, 5, skin);                                                    // and down over his lap to the knee
+    A(3, -16, 5, 1, tunicL); A(5, -15, 1, 3, tunicL);
     if (o.apron) { V(-1, -26, 5, 9, o.apron); V(-1, -26, 1, 9, shade(o.apron, 0.8)); }
     personHead(HU, HV, o, k);
     arm(hx, hy - lift);
-    if (o.cup !== false) { P(hx + 1, hy - 2, 4, 4, o.cup || '#c9c2ae'); A(hx + 1, hy - 2, 4, 1, shade(o.cup || '#c9c2ae', 1.2)); }                   // and the cup in his hand
+    if (o.cup !== false) {
+      const cup = o.cup || '#c9c2ae';
+      P(hx + 1, hy - 2, 4, 4, cup); A(hx + 1, hy - 2, 4, 1, shade(cup, 1.32));
+      A(hx + 1, hy + 1, 4, 1, shade(cup, 0.65)); A(hx + 3, hy - 1, 1, 2, shade(cup, 1.24)); A(hx + 1, hy, 1, 1, skin);
+    }
   } else {
     const gown = woman && o.kick === undefined && !o.bare;
     // A leg, its thigh at x and its shin at fx, the foot up dots off the ground; near: the nearer of his two.
     const leg = (x, fx, up, near) => {
       const c = near ? skin : skinD;
-      if (!gown) { P(x, -11, 3, 5, c); P(fx, -6, 3, 4 - up, c); A(fx, -4 - up, 3, 1, leather); }
-      if (o.boots) { P(fx, -4 - up, 3, 2, o.boots); P(fx, -2 - up, near ? 5 : 4, 2, o.boots); A(fx, -1 - up, near ? 5 : 4, 1, shade(o.boots, 0.75)); return; }      // (boots: a colour, where he is not in sandals)
+      if (!up) sole(fx, near ? 5 : 4);
+      if (!gown) {
+        P(x, -11, 3, 5, c); P(fx, -6, 3, 4 - up, c); A(fx, -4 - up, 3, 1, leather);
+        A(x, -11, 3, 2, shade(c, 0.78));
+        A(x + 1, -8, 1, 2, shade(c, 1.17)); A(fx + 1, -6, 1, 2 - up, shade(c, 1.14));
+      }
+      if (o.boots) { P(fx, -4 - up, 3, 2, o.boots); P(fx, -2 - up, near ? 5 : 4, 2, o.boots); A(fx, -4 - up, 3, 1, shade(o.boots, 1.18)); A(fx, -1 - up, near ? 5 : 4, 1, shade(o.boots, 0.75)); return; }      // (boots: a colour, where he is not in sandals)
       P(fx, -2 - up, near ? 5 : 4, 2, leather); A(fx + (near ? 3 : 2), -2 - up, 2, 1, c);                              // his sandal, and his toes out of it
     };
     if (o.kick !== undefined) {      // a kick, o.kick going from 0 to 1 through it: the near leg drawn back, swung out at the height of a hen, and set down again
       const k = o.kick, [fx, fy] = k < 0.35 ? [-4, -4] : k < 0.75 ? [9, -6] : [4, -2];
       leg(-3, -3, 0, false);
       for (let i = 0; i <= 4; i++) P(Math.round(fx * i / 4), Math.round(-12 + (fy - 1 + 12) * i / 4), 3, 3, skin);
-      P(fx + (fx > 0 ? 1 : 0), fy, 4, 2, leather);
+      P(fx + (fx > 0 ? 1 : 0), fy, 4, 2, leather); if (fy === -2) sole(fx + 1, 4);
     } else if (st) { leg(st > 0 ? -3 : 0, st > 0 ? -5 : 2, 0, false); leg(st > 0 ? 0 : -3, st > 0 ? 2 : -5, 0, true); }      // walking: one leg forward and one back, the near one and the far one by turns,
     else if (o.moving) { const fwd = Math.cos(o.walk) > 0; leg(-2, -2, fwd ? 0 : 1, false); leg(-1, -1, fwd ? 1 : 0, true); }      // and between the two they pass, the foot that is coming through off the ground
     else { leg(-3, -3, 0, false); leg(0, 0, 0, true); }                                                                // standing
@@ -263,21 +299,27 @@ function yardPerson(ctx, X, Y, d, o) {
     else if (o.moving && st && !o.hand && o.item !== 'hammer') U(st > 0 ? 3 : -5, -21, 2, 5, skinD);                  // or swung the other way from the near one
     if (o.bare) {      // nothing on him but the cloth round his middle, knotted before him
       U(-3, -27, 6, 1, skin); U(-4, -26, 8, 10, skin); V(-4, -26, 2, 10, skinD); V(0, -22, 3, 1, shade(skin, 0.88)); V(2, -19, 1, 1, skinD);
+      V(-2, -26, 2, 1, shade(skin, 1.21)); V(-1, -25, 1, 2, shade(skin, 1.12)); V(-2, -20, 1, 3, shade(skin, 0.88));
       P(-4, -17, 8, 6, o.bare); P(4, -17, 1, 3, o.bare); A(-4, -17, 8, 1, shade(o.bare, 1.5)); A(-4, -12, 8, 1, shade(o.bare, 0.82)); A(-4, -16, 2, 4, shade(o.bare, 0.9));
     } else {
       U(-3, -27, 6, 1, tc); U(-4, -26, 8, 16, tc); U(4, -13, 1, 3, tc);                                               // his tunic: the shoulders, the body of it, and the hem standing out before him
-      V(-4, -26, 2, 16, tunicD); V(-1, -16, 1, 5, tunicD); V(1, -15, 1, 4, tunicL); V(0, -27, 2, 1, skin);            // the back of it in shade, its folds, and the opening at his neck
-      if (gown) { P(-4, -12, 9, 10, tc); A(-4, -12, 2, 10, tunicD); A(-1, -11, 1, 8, tunicD); A(2, -10, 1, 6, tunicL); A(-4, -3, 9, 1, o.hem || shade(tc, 1.25)); V(-4, -19, 8, 1, shade(tc, 0.6)); }      // a woman's gown, to her ankles, with a cord under the breast
+      V(-4, -26, 2, 16, tunicD); V(-1, -16, 1, 3, tunicD); V(1, -15, 1, 1, tunicL); V(0, -27, 2, 1, skin);            // the back of it in shade, its folds, and the opening at his neck
+      folds();
+      if (gown) { P(-4, -12, 9, 10, tc); A(-4, -12, 2, 10, tunicD); A(-2, -10, 1, 6, shade(tc, 0.86)); A(-4, -3, 9, 1, o.hem || shade(tc, 1.25)); V(-4, -19, 8, 1, shade(tc, 0.6)); }      // a woman's gown, to her ankles, with a cord under the breast
       else { V(-4, -11, 9, 1, tunicD); V(-4, -18, 8, 1, leather); V(1, -18, 2, 1, gold); }                           // or his belt and its buckle
+      // The front fold fans towards the knee as the near leg swings through.
+      const pleat = st + 1;
+      V(pleat, -14, 1, 3, shade(tc, 1.23)); V(pleat - 1, -14, 1, 3, shade(tc, 0.81));
+      if (gown) { A(pleat, -11, 1, 7, tunicL); A(pleat - 1, -10, 1, 7, tunicD); A(-3, -3, 2, 1, shade(o.hem || tc, 1.42)); }
       if (plain && hsh % 3 === 0) { if (gown) A(-4, -4, 9, 1, shade(tc, 1.45)); else V(-4, -12, 9, 1, shade(tc, 1.3)); }      // a border on the hem
       if (o.stripe) V(0, -27, 2, 16, o.stripe);                                                                       // the stripe down the front of it, which the master wears
-      if (o.apron) { V(-1, -25, 5, 14, o.apron); V(-1, -25, 1, 14, shade(o.apron, 0.8)); V(1, -27, 1, 2, o.apron); V(-4, -19, 3, 1, shade(o.apron, 0.8)); if (gown) { A(-1, -12, 5, 6, o.apron); A(-1, -12, 1, 6, shade(o.apron, 0.8)); } }
+      if (o.apron) { V(-1, -25, 5, 14, o.apron); V(-1, -25, 1, 14, shade(o.apron, 0.8)); V(0, -25, 4, 1, shade(o.apron, 1.25)); V(1, -17, 1, 5, shade(o.apron, 1.16)); V(0, -12, 4, 1, shade(o.apron, 0.73)); V(1, -27, 1, 2, o.apron); V(-4, -19, 3, 1, shade(o.apron, 0.8)); if (gown) { A(-1, -12, 5, 6, o.apron); A(-1, -12, 1, 6, shade(o.apron, 0.8)); } }
     }
     const cl = o.cloak || (plain && hsh % 6 === 3 ? shade(tc, 0.58) : null);
-    if (cl) { U(-5, -27, 3, 14, cl); U(-5, -27, 9, 2, cl); V(-5, -25, 1, 12, shade(cl, 0.8)); V(2, -26, 1, 1, gold); }      // a cloak down his back, pinned at the shoulder
+    if (cl) { U(-5, -27, 3, 14, cl); U(-5, -27, 9, 2, cl); V(-5, -25, 1, 12, shade(cl, 0.8)); V(-4, -26, 1, 9, shade(cl, 1.13)); V(-3, -27, 5, 1, shade(cl, 1.28)); V(-4, -14, 2, 1, shade(cl, 0.6)); V(2, -26, 1, 1, gold); }      // a cloak down his back, pinned at the shoulder
     personHead(HU, HV, o, k);
-    const bag = () => { U(-6, -24, 3, 8, '#f2ecd8'); V(-6, -24, 3, 1, '#c9c0aa'); for (let q = 0; q < 5; q++) V(1 - q, -26 + q, 1, 1, '#8a7a5a'); };      // (a bag on his back, by a strap over his shoulder: it stays there whatever his hand is at)
-    const sack = () => { U(-7, -30, 6, 9, '#c9b48a'); V(-7, -30, 6, 1, '#e0cfa6'); V(-7, -22, 6, 1, '#a8956a'); U(-2, -28, 3, 2, skin); };      // (and so does a sack over his shoulder, which his other hand has hold of)
+    const bag = () => { U(-6, -24, 3, 8, '#f2ecd8'); V(-6, -24, 3, 1, '#c9c0aa'); V(-6, -23, 1, 7, '#bca783'); V(-5, -21, 2, 1, '#93724a'); V(-5, -22, 1, 1, gold); for (let q = 0; q < 5; q++) V(1 - q, -26 + q, 1, 1, '#8a7a5a'); };      // (a bag on his back, by a strap over his shoulder: it stays there whatever his hand is at)
+    const sack = () => { U(-7, -30, 6, 9, '#c9b48a'); V(-7, -30, 6, 1, '#e0cfa6'); V(-7, -22, 6, 1, '#a8956a'); V(-7, -29, 1, 7, '#937344'); V(-6, -28, 5, 1, '#a28659'); V(-5, -27, 1, 4, '#e3ca95'); V(-4, -25, 1, 3, '#af8f58'); U(-2, -28, 3, 2, skin); V(-2, -28, 2, 1, shade(skin, 1.22)); };      // (and so does a sack over his shoulder, which his other hand has hold of)
     if (o.item === 'hammer') {
       // o.swing, 0..1 through one blow: the hammer is up until 0.42, comes down, lies on the work from 0.5 (which is when
       // whoever paints the sparks paints them) and is lifted again from 0.72. o.hit is where its face comes down, from his
@@ -288,9 +330,9 @@ function yardPerson(ctx, X, Y, d, o) {
       const hx = pose === 2 ? tx - 6 : pose === 1 ? 6 : o.tap ? 4 : 3, hy = pose === 2 ? ty - 3 : pose === 1 ? (o.tap ? -27 : -31) : o.tap ? -30 : -36;
       if (o.tongs) { U(3, ty - 1, 2, 2, skinD); U(5, ty, o.tongs - 5, 1, '#3a3532'); }
       arm(hx, hy);
-      if (pose === 2) { U(hx + 2, hy + 1, 3, 1, wood); U(tx - 1, ty - 4, 3, 4, '#8d9094'); V(tx - 1, ty - 4, 3, 1, '#c1c7cc'); V(tx - 1, ty - 1, 3, 1, '#6f7478'); }      // (laid along, its face on the work)
-      else if (pose === 1) { U(hx + 1, hy - 2, 1, 3, wood); U(hx + 2, hy - 4, 1, 3, wood); U(hx + 1, hy - 7, 4, 3, '#8d9094'); V(hx + 1, hy - 7, 4, 1, '#c1c7cc'); }      // (half way, the head leading)
-      else { U(hx, hy - 4, 1, 5, wood); U(hx - 2, hy - 6, 5, 3, '#8d9094'); V(hx - 2, hy - 6, 5, 1, '#c1c7cc'); }
+      if (pose === 2) { U(hx + 2, hy + 1, 3, 1, wood); U(tx - 1, ty - 4, 3, 4, '#8d9094'); V(tx - 1, ty - 4, 3, 1, '#c1c7cc'); V(tx - 1, ty - 1, 3, 1, '#6f7478'); V(tx + 1, ty - 3, 1, 2, '#dbe0de'); }      // (laid along, its face on the work)
+      else if (pose === 1) { U(hx + 1, hy - 2, 1, 3, wood); U(hx + 2, hy - 4, 1, 3, wood); U(hx + 1, hy - 7, 4, 3, '#8d9094'); V(hx + 1, hy - 7, 4, 1, '#c1c7cc'); V(hx + 4, hy - 6, 1, 2, '#dbe0de'); }      // (half way, the head leading)
+      else { U(hx, hy - 4, 1, 5, wood); U(hx - 2, hy - 6, 5, 3, '#8d9094'); V(hx - 2, hy - 6, 5, 1, '#c1c7cc'); V(hx + 2, hy - 5, 1, 2, '#dbe0de'); }
     } else if (o.hand) {
       // his arm out to where o.hand says his hand is, from his feet and the way he faces; and o.held, what is in it: a
       // straight thing from his hand to { to }, of the colour c, with a block of the colour tip at the end of it (a blade
@@ -301,25 +343,33 @@ function yardPerson(ctx, X, Y, d, o) {
       if (o.item === 'bag') bag(); if (o.item === 'sack') sack();
     } else if (o.item === 'jar') {      // a jar on his head, and his arm up to steady it
       U(-2, -44, 5, 7, '#b8703c'); U(-1, -46, 3, 2, '#b8703c'); V(-2, -44, 1, 7, '#8a5028'); V(1, -43, 1, 5, '#d08a54');
+      V(-1, -46, 3, 1, '#edb87a'); V(-1, -45, 3, 1, '#894322');
+      V(-2, -42, 5, 2, '#863723'); V(-1, -42, 3, 1, '#efc381');
+      V(-2, -38, 5, 1, '#8a5028'); V(-1, -39, 3, 1, '#d08a54');
       arm(3, -38);
     } else {
       // What he has in his hand, and where his hand is to hold it; with nothing in it his arm hangs, and swings against his stride.
-      const it = o.item, grip = { staff: [3, -23], sword: [3, -22], ladle: [3, -21], scroll: [3, -21], broom: [3, -22], bucket: [2, -20], pot: [3, -20], basket: [2, -20] }[it];
-      arm(grip ? grip[0] : 2 - st, grip ? grip[1] : -17);
+      const it = o.item, grip = { staff: [3, -23], sword: [3, -22], ladle: [3, -21], scroll: [3, -21], broom: [o.sweep ? 4 : 3, -22], bucket: [2, -20], pot: [3, -20], basket: [2, -20] }[it];
+      arm(grip ? grip[0] : st > 0 ? -1 : 2 - st, grip ? grip[1] : -17 - Math.abs(st));
       if (it === 'staff') { U(5, -38, 1, 38, wood); V(5, -38, 1, 3, '#a8452e'); }
-      if (it === 'ladle') { U(4, -20, 7, 1, wood); U(10, -20, 2, 2, '#8d9094'); }
+      if (it === 'ladle') { U(4, -20, 7, 1, wood); U(10, -20, 2, 2, '#8d9094'); V(10, -20, 2, 1, '#dce2dc'); }
       if (it === 'bag') bag();
-      if (it === 'scroll') { U(4, -21, 4, 2, '#f2ecd8'); V(7, -21, 1, 2, '#c9c0aa'); }
-      if (it === 'bucket') { U(3, -18, 1, 4, '#3a2a1c'); U(1, -14, 6, 5, '#7a5a2a'); V(1, -14, 6, 1, '#5aa0d0'); V(1, -11, 6, 1, '#5e4426'); }
-      if (it === 'pot') { U(3, -22, 7, 5, '#2e2a28'); U(2, -23, 9, 1, '#4a4440'); U(4, -24, 5, 1, '#e8e0d0'); }
+      if (it === 'scroll') { U(4, -21, 4, 2, '#f2ecd8'); V(7, -21, 1, 2, '#c9c0aa'); V(5, -21, 1, 2, '#b73e2b'); }
+      if (it === 'bucket') { U(3, -18, 1, 4, '#3a2a1c'); U(1, -14, 6, 5, '#7a5a2a'); V(1, -14, 6, 1, '#5aa0d0'); V(2, -14, 3, 1, '#a4dcec'); V(2, -13, 1, 3, '#b48748'); V(5, -13, 1, 3, '#50371d'); V(1, -11, 6, 1, '#5e4426'); }
+      if (it === 'pot') { U(3, -22, 7, 5, '#2e2a28'); U(2, -23, 9, 1, '#4a4440'); U(4, -24, 5, 1, '#e8e0d0'); V(3, -23, 7, 1, '#968777'); V(7, -22, 2, 3, '#60514b'); V(7, -22, 1, 1, '#b19d87'); V(3, -20, 2, 1, skin); V(3, -19, 1, 1, skinD); }
       if (it === 'sword') { U(5, -36, 1, 15, '#c1c7cc'); U(4, -22, 3, 1, '#8a6230'); }
-      if (it === 'broom') { const b = o.sweep ? 2 : 0; U(5 + (b >> 1), -24, 1, 22, wood); U(3 + b, -3, 6, 3, '#c9a763'); V(3 + b, -1, 6, 1, '#a88a4a'); }
-      if (it === 'basket') { U(3, -19, 7, 5, '#b8904a'); V(3, -19, 7, 1, '#d8b06a'); V(3, -17, 7, 1, '#8a6a30'); U(4, -21, 5, 2, ['#c23b2e', '#6f9a3a', '#e8d27a'][hsh % 3]); }
+      if (it === 'broom') { const b = o.sweep ? 2 : 0; U(5 + (b >> 1), -24, 1, 22, wood); U(3 + b, -3, 6, 3, '#c9a763'); V(3 + b, -1, 6, 1, '#a88a4a'); V(4 + b, -3, 4, 1, '#86412c'); V(4 + b, -2, 1, 2, '#e4c16e'); V(7 + b, -2, 1, 2, '#906439'); }
+      if (it === 'basket') {
+        const fruit = ['#c23b2e', '#6f9a3a', '#e8d27a'][hsh % 3];
+        U(3, -19, 7, 5, '#b8904a'); V(3, -19, 7, 1, '#eec477'); V(3, -17, 7, 1, '#8a6a30'); V(3, -15, 7, 1, '#82532b');
+        for (let x = 4; x < 10; x += 2) { V(x, -17, 1, 2, '#daaa55'); V(x - 1, -18, 1, 1, '#8a5a30'); }
+        U(4, -21, 5, 2, fruit); V(6, -21, 1, 2, shade(fruit, 0.56)); V(4, -21, 1, 1, shade(fruit, 1.46)); V(7, -21, 1, 1, shade(fruit, 1.34));
+      }
       if (it === 'sack') sack();
     }
   }
   // The dust a foot kicks up as he walks.
-  if (!only && !o.cut && !o.aloft && o.moving && !o.sit && Math.abs(sw) > 0.86) { ctx.fillStyle = sceneFoot === 2 ? 'rgba(250,252,255,.75)' : sceneFoot === 1 ? 'rgba(196,214,232,.5)' : 'rgba(214,190,140,.5)'; ctx.fillRect(d > 0 ? X - 9 : X + 7, Y - 2, 2, 1); ctx.fillRect(d > 0 ? X - 11 : X + 10, Y - 3, 1, 1); }
+  if (grounded && o.moving && !o.sit && Math.abs(sw) > 0.86) { ctx.fillStyle = sceneFoot === 2 ? 'rgba(250,252,255,.75)' : sceneFoot === 1 ? 'rgba(196,214,232,.5)' : 'rgba(214,190,140,.5)'; ctx.fillRect(d > 0 ? X - 9 : X + 7, Y - 2, 2, 1); ctx.fillRect(d > 0 ? X - 11 : X + 10, Y - 3, 1, 1); }
   if (o.on) o.on((x, y, w, h, c) => (y <= -11 ? U : P)(x, y, w, h, c), (x, y, w, h, c) => (y <= -11 ? V : A)(x, y, w, h, c), arm);      // what the scene says he has on besides: whatever of it begins at his hem or over it goes with his body as that rises
   // He is laid on the picture. (o.cut: all of him and his line are taken out of what is under him.)
   if (!only) personLay(o.cut ? (x, y, w, h) => { ctx.fillStyle = '#000'; ctx.fillRect(x, y, w, h); } : (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }, stone);

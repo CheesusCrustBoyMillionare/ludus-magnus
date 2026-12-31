@@ -5625,6 +5625,21 @@ test('the people of the town and the country: whoever is no fighter is set down 
     }
     assert(top(set(kit({}))) === -37 && top(set(kit({}), 1, BREATH)) === -38 && top(set(kit({ sit: true }))) === -31 && top(set(kit({ sit: true }), 1, BREATH)) === -31, 'one who stands is not as tall as he was, or does not breathe; or one who sits does not sit as low, or his head goes up and down');
     assert(top(set(kit({ item: 'jar' }))) === -46 && has(set(kit({ item: 'staff' })), 5, -38, 1, 38) && has(set(kit({ on: soldierKit({ shield: '#a8261c' }) })), 3, -27, 4, 15, '#a8261c', 1), 'a jar is not on his head, a staff not in his hand or a shield not on his arm');
+    // Follow a fold and the empty hand through the stride. Only a planted foot darkens the ground below his line.
+    { const steps = (walk, more, d) => {
+        const L = set(kit(Object.assign({ moving: true, walk, long: true }, more)), d);
+        return { face: whole(L), feet: got.filter(r => r[1] === Y + 1 && r[4].startsWith('rgba(0,0,0,')).map(r => [r[0] - X, r[2]]) };
+      };
+      const fore = steps(1.5), back = steps(-1.5), fold = shade(base.tunic, 1.12), hand = shade(base.skin, 1.24);
+      assert(fore.face.get(at(2, -7)) === fold && back.face.get(at(0, -7)) === fold && fore.face.get(at(-1, -18)) === hand && back.face.get(at(3, -18)) === hand, 'the hem and empty hand should swing in opposite directions');
+      assert(same(fore.feet, [[-5, 4], [2, 5]]) && same(steps(1.5, {}, -1).feet, [[1, 4], [-7, 5]]) && same(steps(0).feet, [[-2, 4]]) && same(steps(Math.PI).feet, [[-1, 5]]), 'a shadow lost its sandal or followed a lifted foot');
+      assert(!steps(1.5, { aloft: true }).feet.length && !steps(1.5, { cut: true }).feet.length, 'a foot left a shadow in the air or on a cutout');
+      for (const s of [fore, back]) assert(s.face.get(at(1, -32)) === shade(base.skin, 1.22), 'the light on her cheek flickers as she walks');
+      const carrying = steps(1.5, { item: 'basket' }).face;
+      assert(carrying.get(at(2, -20)) === hand && carrying.get(at(4, -17)) !== carrying.get(at(5, -17)), 'the carrying hand swings free or the basket has lost its weave');
+      const pot = whole(set(kit({ item: 'pot' })));
+      assert(pot.get(at(3, -20)) === base.skin && pot.get(at(7, -22)) !== pot.get(at(6, -22)), 'the pot hides the hand or has no shine');
+    }
     // what a scene has on him: whatever of it begins at his hem or over it rises with his body as he breathes and what is under that stays on the ground; and the arm the scene is handed is his own, out to where it is told
     { const mark = (P, A) => { P(-9, -20, 2, 2, '#123456'); A(-9, -20, 1, 1, '#654321'); P(-9, -5, 2, 2, '#123457'); }, L = set(kit({ on: mark }), 1, BREATH), up = set(kit({ on: (P, A, arm) => arm(4, -40) }));
       assert(has(L, -9, -21, 2, 2, '#123456', 1) && has(L, -9, -21, 1, 1, '#654321', 0) && has(L, -9, -5, 2, 2, '#123457', 1), 'what a scene has on him over his hem does not rise with him as he breathes, or what is under it does');
