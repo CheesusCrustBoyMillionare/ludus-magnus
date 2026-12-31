@@ -20067,6 +20067,57 @@ test('the grounds of a fight in the province: every ground the rules begin a fig
   }, [...new Set(named)], unread);
 });
 
+test('thrown nets on the sand: five leads open from the hand, fall round a man or beast, and lie on the ground after a miss or an escape', () => drawingGame()(function () {
+  newGame();
+  const picture = paint => {
+    const weights = [], knots = [];
+    paint({ fillRect(x, y, w, h) {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0, 'the cords are whole dots');
+      if (this.fillStyle === NET_LEAD) weights.push([x, y]);
+      if (this.fillStyle === NET_KNOT) knots.push(y);
+    } });
+    assert(weights.length === 5 && knots.length >= 5, 'the rim lost a lead or its knot');
+    const xs = weights.map(p => p[0]);
+    return { width: Math.max(...xs) - Math.min(...xs), low: Math.max(...weights.map(p => p[1])), top: Math.min(...knots), weights: JSON.stringify(weights) };
+  };
+  for (const dir of [1, -1]) for (const kind of ['miss', 'escape', 'cleanse', 'lion']) {
+    const beast = kind === 'lion', target = beast ? makeBeast('lion', 45) : makeGladiator(45, { cls: 'murmillo' });
+    const B = createBattle([makeGladiator(45, { cls: 'retiarius' })], [target], { noIntro: true }), f = B.fighters[0], d = B.fighters[1];
+    f.x = 100; d.x = kind === 'miss' ? (dir === 1 ? B.field.x1 - 1 : B.field.x0 + 1) : 100 + 35 * dir;
+    f.y = d.y = 80; f.target = d; f.cd = d.cd = 99; B.cutins = false;
+    castNow(B, f, abilityById('retiarius.skl0'));
+    const p = B.projs[0]; p.hit = kind !== 'miss';
+    const air = k => { p.k = k; return picture(ctx => drawNets(ctx, B)); };
+    const start = air(0), flight = air(0.55);
+    f.x -= 5 * dir; f.facing = -dir;
+    assert(flight.weights === air(0.55).weights && flight.width > start.width * 2 && flight.low < start.low, kind + ' cast should open and rise without following his hand back: ' + JSON.stringify([start, flight, air(0.55)]));
+    assert(netAway(B, f) && !d.snare, 'the net must leave his hand before it catches');
+    const end = air(1);
+    f.stun = d.stun = 8; B.hitstop = 0;
+    for (let i = 0; i < 30 && B.projs.length; i++) stepBattle(B, 1 / 60);
+    assert(!B.projs.length && netAway(B, f), 'he is holding a second net');
+    if (p.hit) {
+      assert(d.snare === netHold(d, p.snare) && d.netFrom === f, 'the hold changed');
+      const caught = (netAge, snare) => {
+        const o = { x: 100, y: 80, g: target, team: 1, facing: -dir, clock: 0.3, walk: 0, atkAnim: 0, snare, netAge };
+        _spr.n = 0;
+        if (beast) beastRects(o); else spriteRects(o);
+        return picture(ctx => sprNet(ctx, o, sprGrid()));
+      };
+      const first = caught(0, 2), held = caught(1, 2), loose = caught(2, 0.06);
+      assert(first.low < held.low - 5 && held.low >= 79 && loose.top > held.top + 5, 'the mesh should fall to the feet and peel away from the head');
+      if (kind === 'cleanse') castNow(B, d, abilityById('murmillo.agi2'));
+      else { d.snare = 0.01; stepBattle(B, 1 / 60); }
+    }
+    const v = B.vfx.find(v => v.k === 'netdown');
+    assert(!d.snare && v && v.under && v.from === f && netAway(B, f), 'the loose net is on the sand until hauled in');
+    const ground = picture(ctx => drawVfx(ctx, { vfx: [v] }, true));
+    if (!p.hit) assert(end.weights === ground.weights && v.x === (dir === 1 ? B.field.x1 : B.field.x0), 'a miss jumps at the wall');
+    stepFx(B, v.dur + 0.1);
+    assert(!netAway(B, f), 'the net never came back');
+  }
+}));
+
 test('armour on the sand: the plume follows the stride, a broken rim loses its light and a helmet spins, bounces and comes to rest', () => drawingGame()(function () {
   newGame();
   for (const cls of ['murmillo', 'thraex', 'hoplomachus']) for (const team of [0, 1]) {

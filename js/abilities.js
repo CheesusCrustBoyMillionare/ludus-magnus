@@ -401,7 +401,7 @@ function castNow(B, f, ab) {
   if (x.heal) pose('surge', 0.7);
   else if (x.buff && !x.mult) pose(x.buff.block || x.buff.dr > 0 ? 'brace' : 'surge', 0.65);
   if (x.heal) { const h = Math.round(f.maxHp * x.heal); f.hp = Math.min(f.maxHp, f.hp + h); if (f.ablEntry) f.ablEntry.str = `${f.ablEntry.base}: +${h} health`; fxText(B, f, '+' + h, '#9fd070'); vfx(B, { k: 'motes', f, col: '#9fd070', dur: 1.1 }); vfx(B, { k: 'plus', f, col: '#b8e890', dur: 1.2 }); }
-  if (x.cleanse) { f.bleed = 0; f.snare = 0; f.weakT = 0; }
+  if (x.cleanse) { f.bleed = 0; netFree(B, f); f.weakT = 0; }
   if (x.buff) {
     f.buff = Object.assign({}, x.buff);
     vfx(B, { k: 'motes', f, col: x.buff.dmg > 0 && !(x.buff.dr > 0) && !x.buff.block ? '#ff8a5a' : x.buff.dr > 0 || x.buff.block ? '#8fc0ff' : '#ffe27a', dur: 0.9 });
@@ -419,7 +419,7 @@ function castNow(B, f, ab) {
   // a net with no blow behind it is thrown: it flies, and may miss (as a net swung or hauled may: below)
   if (x.net && !x.mult) {
     const an = answerOf(f, t), hit = !slipped(an) && Math.random() < clamp(0.62 + f.g.stats.skl * 0.012 - t.g.stats.agi * 0.012, 0.25, 0.9);
-    B.projs.push({ from: f, to: t, x: f.x, y: f.y, t: 0, dur: 0.35, hit, snare: x.net, weak: x.weak, ab });
+    B.projs.push({ from: f, to: t, cast: { x: f.x, y: f.y, facing: f.facing }, x: f.x, y: f.y, t: 0, dur: 0.35, hit, snare: x.net, weak: x.weak, ab });
     snd(B, 'net', 1, f); f.atkAnim = 1; pose('throw', 0.42);
     return;
   }
@@ -447,7 +447,7 @@ function castNow(B, f, ab) {
   // certain, a Retiarius of 20 in every skill won 80 duels in a hundred: Drag down held a man still for the Gaff after it.)
   if (x.net) for (const o of foes) {
     const an = answerOf(f, o), got = !slipped(an) && Math.random() < clamp(0.62 + f.g.stats.skl * 0.012 - o.g.stats.agi * 0.012, 0.25, 0.9);
-    if (got) { o.snare = Math.max(o.snare, netHold(o, x.net)); fxText(B, o, 'netted', '#d8c79a'); snd(B, 'net', 1, o); if (o.state === 'windup') { o.state = 'ready'; o.move = null; } }
+    if (got) { netCatch(B, o, f, x.net); fxText(B, o, 'netted', '#d8c79a'); snd(B, 'net', 1, o); if (o.state === 'windup') { o.state = 'ready'; o.move = null; } }
     else fxText(B, o, $t('abilities.castNow.net_misses'), '#cfc6b4');
   }
   const hit = abilityStrike(B, f, foes, x);
