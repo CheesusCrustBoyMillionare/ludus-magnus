@@ -4811,6 +4811,7 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
   const poses = [[{}, 'at rest'], [{ engaged: 1 }, 'standing to a man'], [{ engaged: 1, hurt: 3, armWound: true, hamstrung: true, shieldDmg: 2 }, 'hurt'], [{ engaged: 1, noHelm: true }, 'bareheaded'], [{ windup: true, windP: 0.9, engaged: 1 }, 'gathering a blow'], [{ atkU: 0.1, engaged: 1 }, 'his blow landed'], [{ atkU: 0.5, swing: 1, engaged: 1 }, 'after a blow'],
     [{ hit: 1, hitW: 1, engaged: 1 }, 'struck'], [{ guarding: true, guard: 1, engaged: 1 }, 'behind his guard'], [{ cheer: 0.2 }, 'cheering'], [{ yielded: true }, 'on his knee'], [{ falling: true, fallP: 0.2 }, 'going down'], [{ falling: true, fallP: 0.6 }, 'going down'], [{ down: true }, 'lying'], [{ down: true, settle: 0.6 }, 'struck where he lies'], [{ down: true, pitch: 0.9 }, 'coming down onto his front'], [{ down: true, pitch: 0.5 }, 'coming down onto his front'], [{ down: true, pitch: 0.2 }, 'thrown up off the sand']];
   for (let k = 0; k < 8; k++) poses.push([{ moving: true, engaged: k & 1, ph: k * Math.PI / 4, amp: 1.8 + k * 0.3 }, 'walking']);
+  poses.push([{ weary: 1, hurt: 3 }, 'exhausted'], [{ yielded: true, spared: true }, 'bowing'], [{ down: true, hurt: 3, dead: true }, 'dead'], [{ down: true, hurt: 3, spared: true, clock: 0.4 }, 'breathing']);
   poses.push([{ guarding: true, guardWay: 90 }, 'high guard'], [{ guarding: true, guardWay: 270 }, 'low guard'], [{ guard: 0.2, guardLift: 1 }, 'a high block'], [{ hit: 0.55, hitW: 1, hitD: -1 }, 'a stumbling step'], [{ slip: 0.72 }, 'slipping back']);
   let blocks = 0, most = 0;
   for (const cls of SCHOOLS) for (const kit of [null, full(1), full(4), { head: 6, chest: 3, legs: 0, arms: 5, shoulders: 2, weapon: 4 }]) {
@@ -20066,6 +20067,58 @@ test('the grounds of a fight in the province: every ground the rules begin a fig
     return painted + ' grounds painted, ' + snowed + ' of them under snow';
   }, [...new Set(named)], unread);
 });
+
+test('injury on the sand: fatigue, surrender, a breath only after mercy, and wounds that stay with a fallen beast', () => drawingGame()(function () {
+  newGame();
+  const stunned = { x: 30, y: 50, g: makeGladiator(40, { cls: 'murmillo' }), tall: MAN_TALL, stun: 1 };
+  for (let i = 0; i < 24; i++) {
+    let stars = 0;
+    drawAuras({ fillRect(x, y) {
+      assert(y >= 100 - MAN_TALL, 'the bar hides the stars');
+      if (this.fillStyle === '#ffffff') stars++;
+    } }, { fighters: [stunned] }, i / 24);
+    assert(stars === 3, 'three stars should travel round his head');
+  }
+  const frame = o => {
+    const dots = new Map();
+    drawSprite({ fillRect(x, y, w, h) {
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots.set(i + ',' + j, this.fillStyle);
+    } }, { x: 0, y: 0, facing: 1, team: 0, walk: 0, atkAnim: 0, ...o });
+    return dots;
+  };
+  for (const cls of ['murmillo', 'thraex', 'hoplomachus', 'retiarius', 'dimachaerus']) {
+    const g = makeGladiator(40, { cls }), f = { g, maxHp: 100, hp: 25, shieldHits: 9 };
+    g.fatigue = 90;
+    const o = { g, clock: 1.1, facing: 1, ...fightMarks(f) }, fresh = sprPose({ ...o, weary: 0 }), tired = sprPose(o);
+    assert(o.hurt === 3 && o.shieldDmg === 2 && tired.hy > fresh.hy && tired.av > fresh.av, cls + ' does not lower his head and point with fatigue');
+    const ask = sprPose({ ...o, yielded: true }), win = sprPose({ ...o, cheer: 0.3 });
+    assert(ask.b1 > -45 && ask.b2 < -60 && win.av < -90 && win.ffx > 0 && win.bfx < 0, cls + ' hides his hand or does not plant his feet to salute');
+    const down = clock => JSON.stringify([...frame({ g, clock, down: true, ...fightMarks(f) })]);
+    f.hp = 0; f.revealAt = 2; f.fate = 'dead';
+    const still = down(0.4);
+    f.fate = 'spared';
+    assert(down(1.3) === still, 'the picture gave the verdict away');
+    f.revealed = true;
+    assert(down(0.4) !== down(1.3) && sprPose({ ...o, yielded: true, ...fightMarks(f) }).b2 > 0, 'he must breathe or lower his hand when spared');
+    f.fate = 'dead';
+    assert(down(0.4) === down(1.3) && down(0.4) !== still, 'a dead man lies still, his hand slack');
+  }
+  for (const kind of Object.keys(BEAST_ART)) {
+    const g = makeBeast(kind, 50), pal = beastPal(kind);
+    const top = (o, fallen) => {
+      const dots = frame({ g, clock: 0.7, hurt: 3, ...o }), ys = [];
+      let blood = 0;
+      for (const [k, c] of dots) {
+        if (c === pal[BT.blood] || c === pal[BT.gore]) blood++;
+        if (c[0] === '#' && c !== SPRITE_INK) ys.push(+k.split(',')[1]);
+      }
+      assert(blood && (fallen || Math.max(...ys) === -1), kind + ' lost its cuts or sank below the sand');
+      return Math.min(...ys);
+    };
+    for (let i = 0; i <= 30; i++) top({ falling: true, fallP: i / 30 }, false);
+    assert(top({ down: true, pitch: 1 }, true) < top({ down: true }, true) - 2, kind + ' does not settle on its side');
+  }
+}));
 
 test('thrown nets on the sand: five leads open from the hand, fall round a man or beast, and lie on the ground after a miss or an escape', () => drawingGame()(function () {
   newGame();
