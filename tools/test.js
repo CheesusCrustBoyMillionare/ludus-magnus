@@ -28188,6 +28188,10 @@ test('the pause menu and settings keep direct controls, remember where Back goes
     assert(new RegExp('data-v="' + k + '"[^>]*disabled').test(page()), 'the match does not allow changes to ' + k);
 }));
 
+test('the main menu: the very first render shows the schoolyard behind the menu', () => wholeGame()(function () {
+  assert(titleFresh() && vil.inside === 'ludus' && ui.shown === 'ludus', 'the first render left the player in the school with the street showing');
+}));
+
 test('the main menu: the first button follows the save, and the notice opens and closes over the menu', () => wholeGame()(function () {
   const first = () => titleMenu().match(/<button[^>]*data-act="([^"]+)"/)[1];
   assert(titleFresh() && first() === 'titlenew', 'a new player is not offered a new game first');

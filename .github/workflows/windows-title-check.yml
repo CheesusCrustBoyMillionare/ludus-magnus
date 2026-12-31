@@ -8,9 +8,20 @@ permissions:
   contents: read
 
 jobs:
+  quick:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: node --max-old-space-size=5120 tools/test.js --quick
   launch:
     runs-on: windows-2022
-    timeout-minutes: 12
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v6
         with:
@@ -21,7 +32,7 @@ jobs:
       - run: node tools/stamp.js --check
       - name: Build the game with the Windows compiler
         shell: powershell
-        run: .\desktop\build.ps1 -NoRuntime
+        run: .\desktop\build.ps1
       - name: Check the window and menu on startup
         shell: powershell
         run: |
@@ -70,10 +81,10 @@ jobs:
             if (message.id !== 2) return;
             const menu = message.result?.result?.value;
             console.log('Menu =', JSON.stringify(menu));
-            process.exit(menu?.title === process.env.GAME_TITLE ? 0 : 1);
+            process.exit(menu?.title === process.env.GAME_TITLE && menu.canvases[0][4] && menu.canvases[1][4] ? 0 : 1);
           };
           '@ | node
-            if ($LASTEXITCODE -ne 0) { throw 'Unexpected in-game title' }
+            if ($LASTEXITCODE -ne 0) { throw 'Unexpected title or unpainted canvas' }
           } finally {
             if (!$game.HasExited) {
               $null = $game.CloseMainWindow()
@@ -83,9 +94,13 @@ jobs:
           Get-FileHash $exe.FullName -Algorithm SHA256 | Format-List
       - name: Check the painted main menu and game
         run: node tools/check-exe.js
+      - name: Check the bundled WebView2 runtime
+        run: node tools/check-exe.js --bundled
       - uses: actions/upload-artifact@v6
         with:
           name: Gladiator-Debt-of-Blood-Windows
           path: dist/LudusMagnus.exe
           if-no-files-found: error
           retention-days: 1
+      - name: Run the full suite on Windows
+        run: node --max-old-space-size=5120 tools/test.js
