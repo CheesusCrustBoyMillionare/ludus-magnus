@@ -1829,13 +1829,13 @@ const REEL_SHORT = _arm(79, 5.1, 45, 4.2, 50), REEL_LONG = _arm(68, 5.4, 34, 3.6
 // it, where there is a wall at his back.
 const SLIP_BACK = { px: -2, py: 1, lean: -3.8, hx: -1, hy: 0.3, ht: -1, ffx: -1, ffy: 0.8, bfx: -3, sx: -1, sy: -1 };
 const SLIP_FWD = { px: 2, py: 1.5, lean: 3.5, hx: 1, hy: 1, ffx: 3, bfx: 1 };
-const SLIP_DUCK = { py: 4.5, lean: 2, hx: 0.5, hy: 1.5, ffx: 1.5, bfx: -1.5, sy: -1 };
+const SLIP_DUCK = { px: -1.2, py: 5.3, lean: 3, hx: 0.5, hy: 1.5, ht: -0.6, ffx: 2, ffy: 0, bfx: -2, bfy: 0, sy: -1.5 };
 // On his knees, and what is left of him going over onto the sand.
 const POSE_KNEEL = { px: 0, py: 7.5, lean: 0.5, hx: 0.3, hy: 0.8, ht: 0.5, ffx: 3.5, ffy: 0, bfx: -6, bfy: 0, a1: 100, r1: 4, a2: 95, r2: 3.5, av: 90, wl: 0, b1: 80, q1: 4, b2: 85, q2: 3.5, bv: 90, sx: 0, sy: 0, st: 0, lift: 0 };
 const POSE_SLUMP = { px: 1.5, py: 9.5, lean: 6.5, hx: 1.5, hy: 2.5, ht: 1.5, a1: 60, a2: 40, b1: 50, b2: 30 };
 const POSE_CHEER = { a1: -90, r1: 5, a2: -68, r2: 5.4, av: -90, lean: -0.5, hy: -0.5, ht: -0.5, b1: -60, q1: 4, b2: -80, q2: 4, bv: -85, sy: -3 };
 // What his body does in an ability (f.pose, set by castAbility; where the whole of him goes is poseOf's).
-const ABIL_LUNGE = { px: 5.5, py: 2.4, lean: 4, hx: 1.2, hy: 0.4, ffx: 7, ffy: 0, bfx: -1.5, bfy: 0 };
+const ABIL_LUNGE = { px: 5.5, py: 3.6, lean: 4, hx: 1.2, hy: 0.4, ffx: 8, ffy: 0, bfx: -3, bfy: 0 };
 const ABIL_AIR = { px: 1, lean: 2, ffx: 2, ffy: 3, bfx: -2.5, bfy: 2.5 }, ABIL_LAND = { py: 4, lean: 3.4, hx: 1, hy: 1.2, ffx: 4, ffy: 0, bfx: -2, bfy: 0 };
 const ABIL_SPIN = { py: 1, lean: 0, ffx: 1, bfx: -1, a1: 0, r1: 4.6, a2: 0, r2: 5, av: 0, b1: 170, b2: 175, bv: 180, sx: -3, sy: 0 };
 const ABIL_SURGE = { lean: -1.2, hy: -1, ht: -0.5, ffx: 1, bfx: -1, a1: -35, r1: 4.6, a2: -70, r2: 4.6, av: -80, b1: -30, b2: -60, bv: -100, sx: 1, sy: -2 };
@@ -1865,7 +1865,8 @@ const ABIL_TEAR = { px: -2, py: 1.5, lean: -3, hx: -0.8, ht: -0.6, ffx: 2.5, ffy
 function sprPose(o) {
   const g = o.g, cls = g.cls, c = CLASSES[cls], long = c.weapon === 'spear' || c.weapon === 'trident', net = cls === 'retiarius';
   const T = o.clock || 0, seed = faceSeed(g), S = Math.sin, PI = Math.PI, hurt = o.hurt || 0;
-  const p = { px: 0, py: 0, lean: 0, bob: 0.4 + 0.4 * S(T * (hurt >= 2 ? 5.4 : 2.6)), hx: 0, hy: 0, ht: 0, ffx: 0, ffy: 0, bfx: 0, bfy: 0,      // (his breath: a badly hurt man pants)
+  const breath = T * (hurt >= 2 ? 5.4 : 2.6), chest = S(breath);
+  const p = { px: 0, py: 0, lean: 0, bob: 0.4 + 0.4 * chest, hx: 0, hy: 0, ht: 0, ffx: 0, ffy: 0, bfx: 0, bfy: 0,      // (his breath: a badly hurt man pants)
     // (a blade is carried low at his side, its point forward and a little up. It was folded back onto his own shoulder,
     // hand and all, and stood up behind his head.)
     a1: long ? 63 : 104, r1: long ? 4.5 : 5, a2: long ? 0 : 38, r2: long ? 3 : 4.1, av: (long ? -14 : -32) + 2 * S(T * 1.7 + seed), wl: 0,
@@ -1875,7 +1876,16 @@ function sprPose(o) {
   const upright = !o.yielded && !o.falling && !o.cheer;
   // ---- how he stands ----
   const eng = upright ? o.engaged || 0 : 0;
-  if (eng > 0) { poseMix(p, POSE_READY, eng); poseMix(p, long ? READY_LONG : READY_SHORT, eng); p.px += 0.4 * eng * S(T * 1.6 + seed); }      // (and his weight is never quite still)
+  if (eng > 0) {
+    poseMix(p, POSE_READY, eng); poseMix(p, long ? READY_LONG : READY_SHORT, eng);
+    const rock = eng * S(T * 1.6 + seed);
+    p.px += 0.8 * rock; p.lean += 0.4 * rock; p.hy -= 0.35 * eng * chest;
+  }
+  // At rest the weight on his arms follows his chest a little late.
+  if (upright && !o.moving) {
+    const hang = S(breath - 0.8);
+    p.sy += 0.6 * hang; p.b1 -= 4 * hang; p.a1 += 3 * hang; p.av -= 3 * chest * eng;
+  }
   if (net && upright && !o.unarmed) { p.b1 -= 15; p.b2 -= 26; }      // the gathered net hangs clear of his knee
   // One point low across his belt and the other high, until he crosses them on guard.
   if (c.weapon === 'twin' && upright && !o.unarmed) {
@@ -1889,17 +1899,29 @@ function sprPose(o) {
   // ---- on the move ----
   if (o.moving && upright) {
     const ph = o.ph !== undefined ? o.ph : (o.walk || 0) * PI / 2, amp = o.amp || 2.5, beta = o.beta || 0.55, run = clamp((amp - 2.4) / 2.2, 0, 1), W = 2 * PI;
-    // A foot is on the ground for beta of the stride, going back under him as he goes on, and is then carried forward
-    // through the air: higher and further the faster he is going.
+    // A planted foot gives up exactly the ground he covers. He picks the heel up early, carries the
+    // knee through and reaches for the sand. Going back he takes a lower step, toe first.
     const foot = (f, k) => {
       f = ((f % W) + W) % W; const st = W * beta;
       if (f < st) { p[k + 'x'] += amp * (1 - 2 * f / st); return; }
-      const s = (f - st) / (W - st); p[k + 'x'] -= amp * Math.cos(PI * s); p[k + 'y'] += S(PI * s) * (1 + 0.5 * amp);
+      const s = (f - st) / (W - st), t = o.back ? 1 - s : s, arc = S(PI * t);
+      p[k + 'x'] += amp * (2 * poseEase(s - 0.09 * arc) - 1);
+      p[k + 'y'] += arc * (1 + 0.32 * Math.cos(PI * t)) * (o.back ? 1.8 + run : 2.4 + 2 * run);
     };
     foot(ph, 'ff'); foot(ph + PI, 'bf');
-    p.lean += o.back ? -0.5 : 0.8 + 1.2 * run; p.py += 0.3 + 0.4 * run; p.hy += 0.2 * run;
-    p.flap += S(ph + 1.2) * (0.6 + 0.6 * run); p.sway -= 1; p.sy += 0.5 + 0.5 * S(ph * 2);      // (the shield rides with his stride)
-    p.a1 += 3 * S(ph); p.b1 += 6 * S(ph + PI); p.b2 += 8 * S(ph + PI);
+    // He sinks as each foot takes his weight. His arms swing against his legs, his eye stays on his man.
+    const press = Math.cos(2 * ph - W * beta * (o.back ? 0.7 : 0.35)), swing = S(ph - PI * beta);
+    p.bob *= 0.35; p.py += 0.6 + (0.55 + 0.9 * run) * press; p.hy -= 0.4 * press;
+    p.px += o.back ? -0.8 : 0.4 + 0.5 * run; p.lean += o.back ? -0.6 : 0.9 + 1.8 * run;
+    p.flap += swing * (0.7 + run); p.sway += o.back ? 0.5 : -1 - run;
+    p.sy += 0.4 * press; p.sx += 0.7 * swing;
+    p.a1 += (5 + 6 * run) * swing; p.b1 -= 8 * swing; p.b2 -= 9 * swing;
+  }
+  // He comes round over the foot that is now behind him. His head leads, then he sets the other foot down.
+  if (o.turn > 0 && upright) {
+    const dip = S(PI * o.turn);
+    poseMix(p, { px: -1, py: 2.5, lean: -0.6, hx: 1, ffx: 0, ffy: 1.6, bfy: 0, sx: -1 }, dip);
+    p.sway += 1.5 * dip;
   }
   // ---- his guard ----
   const gd = o.guard || 0;
@@ -1938,6 +1960,7 @@ function sprPose(o) {
     if (k === 'thrust' || k === 'flank') {      // the length of him behind it, held, and drawn back
       const w = u < 0.3 ? 1 : 1 - poseEase((u - 0.3) / 0.7);
       poseMix(p, SWING[kinds[cls === 'murmillo' || cls === 'hoplomachus' ? 1 : 0]].hit, w); poseMix(p, ABIL_LUNGE, w);
+      if (u > 0.3) p.ffy += 1.8 * S(PI * (u - 0.3) / 0.7);      // lifts the forward foot to gather it under him
     } else if (k === 'leap') {       // in the air with the blow already coming down; onto it with his whole weight; and up
       const s = SWING[kinds[net ? 1 : 0]];
       if (u < 0.2) { const a = u / 0.2; poseMix(p, poseLerp(s.hit, s.fol, a), 1); poseMix(p, ABIL_AIR, 1 - a); poseMix(p, ABIL_LAND, a); }
@@ -2034,8 +2057,18 @@ function fightPoses(B, flags, adt) {
     const mx = (f.x - an.x) * 2, my = (f.y - an.y) * 2, mv = Math.hypot(mx, my); an.x = f.x; an.y = f.y;
     if (adt > 0) an.sp += (Math.min(80, mv / adt) - an.sp) * (1 - Math.exp(-adt * 9));
     an.amp = clamp(an.sp / 11, 1.7, 4.6); an.beta = clamp(0.62 - (an.sp - 14) / 38 * 0.3, 0.32, 0.62); an.back = mx * f.facing < -Math.abs(my) * 0.6;
+    const cur = an.pose;
+    if (cur && an.facing !== f.facing) {
+      // He has changed sides. Keep the two feet where they were on the sand and count from the other one.
+      an.ph = Math.PI * (1 + 2 * an.beta) - an.ph;
+      [cur.ffx, cur.bfx] = [-cur.bfx, -cur.ffx]; [cur.ffy, cur.bfy] = [cur.bfy, cur.ffy];
+      cur.px = -cur.px; an.turn = 1;
+    }
+    an.facing = f.facing;
     if (f.moving && mv > 0 && mv < 14) an.ph += (an.back ? -1 : 1) * Math.PI * an.beta * mv / an.amp;
-    const o = flags(f), t = sprPose(o), cur = an.pose;
+    const o = flags(f);
+    if (an.turn > 0) o.turn = an.turn = Math.max(0, an.turn - adt / 0.22);
+    const t = sprPose(o);
     if (!cur) { an.pose = t; continue; }
     const kb = 1 - Math.exp(-adt * (o.quick ? 110 : 16)), kl = 1 - Math.exp(-adt * (o.quick ? 110 : 26));
     for (const k in t) { const dv = t[k] - cur[k]; cur[k] += (POSE_TURNS[k] ? poseTurn(dv) : dv) * (POSE_SLOW[k] ? kb : kl); }
@@ -2413,7 +2446,10 @@ function spriteRects(o) {
       limb(kx - (ax - kx) / sl * e, ky - (ay - ky) / sl * e, ax, ay, 4, back ? G.d : G.m, back ? null : G.d, -1, 0, 0, lip);
     } else limb(kx, ky, ax, ay, 4, sk, se, -1, 0, 0, straps);      // (bare, with the straps of his sandal across it)
     if (flat) P(ax - 2, ay - 1.5, 2, 3, leather);
-    else { P(ax - 2, ay - 1, 5, 2, leather); P(ax - 2, ay, 6, 1, sole); if (!back) A(ax + 1, ay - 1, 2, 1, leatherL); }
+    else if (o.moving && ay + up <= -2.5 && ax < hx) {      // the toe trails below the lifted heel
+      P(ax - 2, ay - 1, 3, 2, leather); P(ax - 2, ay, 3, 1, sole);
+      P(ax + 1, ay, 3, 2, leather); P(ax + 1, ay + 1, 3, 1, sole); if (!back) A(ax + 1, ay, 2, 1, leatherL);
+    } else { P(ax - 2, ay - 1, 5, 2, leather); P(ax - 2, ay, 6, 1, sole); if (!back) A(ax + 1, ay - 1, 2, 1, leatherL); }
     return [kx, ky];
   };
   const up = p.lift || 0;      // (off the ground, his feet come up with the rest of him)
