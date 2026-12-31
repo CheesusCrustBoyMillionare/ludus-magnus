@@ -499,7 +499,7 @@ function yardPerson(ctx, X, Y, d, o) {
 // on it; col, its colour where none is said, and coats, the three coats that colour makes (its own, a pale one and a
 // third: a mane and a tail, the ears of a dog, the face and legs of a sheep). A cat is its two pictures, sit and curl.
 const ANIMALS = (() => {
-  const HOOF = BT.hoof, hoofed = [[4, 3, 3, 2, HOOF], [2, 1, 2, 1, HOOF]], pawed = [[4, 3, 4, 3, 3], [2, 1, 2, 1, 2]];
+  const HOOF = BT.hoof, hoofed = [[4, 3, 3, 2, HOOF], [2, 1, 2, 1, HOOF]], pawed = [[4, 3, 4, 3, 12], [2, 1, 2, 1, 10]];
   const longFace = {
     up: { at: [1, -6], join: [2.5, 2, 6.5], eye: [4, 2], rows: [
       '..455......', '.45554.....', '.445y54....', '34444554...', '334444454..', '.33444445..', '..3344445..', '...334cde..', '....3cddde.', '.....cddn..', '......ckk..'] },
@@ -664,16 +664,31 @@ const ANIMALS = (() => {
       }
     },
   };
-  const dog = { col: '#8a6a4a', bw: 13, bh: 5, lh: 5, lies: 5,
+  // The dog and fox have the same reach and stride.
+  const small = { bw: 13, bh: 5, lh: 5,
     top: [[0, 2], [1, 0.8], [3, 0.2], [8, 0.2], [12, -0.4]], bot: [[0, 4], [3, 4.4], [7, 4.4], [10, 5], [12, 4]],
-    hip: [2.5, 1.5], sho: [10.5, 3], rest: [-1, 0.5], apart: [2, -2], hind: [3.6, 1.8, 1.4], fore: [2, 1.4], hock: 2.4, back: 0.6, paw: 2, tall: 1, stride: 2, lift: 1, legs: pawed,
-    low: [[0, -3], [2, -5], [4, -5.4], [8, -5], [12, -5.4]], neck: [-2, 2, 5],
-    up: { at: [-1, -4], join: [1.5, 3.5, 4], eye: [3, 1], rows: ['.3455..', '3B4y45.', '3BC4ddn', '.B34ckk', '...2c..'] },
-    asleep: ['...3455.........', '.34455554433....', '.344555444434553', '3444444444BC4554', '344334444cBC4k4n', '.2222333ccc22ddk'],
-    coats: c => [c, mixHex(c, '#f4ece0', 0.45), shade(c, 0.62)],
-    tail: (x0, ry, wag, o) => { if (o.wag || o.moving) { bsLimb(x0 + 1, ry + 1, 1.6, x0 - 2, ry - 1 - wag, 1.4, 4, 3); bsPut(x0 - 3, ry - 3 - wag, 4); } else { bsLimb(x0 + 1, ry + 1, 1.6, x0 - 1, ry + 4, 1.4, 4, 3, -1); bsPut(x0 - 2 - wag, ry + 5, 3); } },
+    hip: [2.5, 1.5], sho: [10.5, 3], rest: [-1, 0.5], apart: [2, -2], hind: [3.6, 1.8, 1.4], fore: [2, 1.4], hock: 2.4, back: 0.6, paw: 2, tall: 1, stride: 2, lift: 1, neck: [-2, 2, 5],
   };
-  const fox = Object.assign({}, dog, { col: '#c8642a', legs: [[19, 18, 19, 18, 18], [18, 17, 18, 17, 17]], lies: 0,
+  const dog = Object.assign({}, small, { col: '#8a6a4a', lies: 5, legs: pawed,
+    low: [[0, -3], [2, -5], [4, -5.4], [8, -5], [12, -5.4]],
+    up: { at: [-1, -6], join: [1.5, 4.5, 5], eye: [4, 3], rows: ['D....4..', 'CD.554..', 'CD455d..', 'BC4eye4.', '3C44dddn', '.3eccbk.', '.cdc....'] },
+    // A dark cap over the rump and a light ruff below the ears.
+    marks: ['..EEEE...ee..', '.DEDDD4...ed.', '.CDDC.....dec', '...C.....cddc', '..........cb.'],
+    asleep: ['...5EE55..........', '..5DDDD554..D.....', '.4DDDC444eeCD554..', '344CC3444ddBC44e5.', '33433333cddBC4kkdn', '.2222cb22cccbbdddk'],
+    breath: ['....E5555...', '....DD4455..'],
+    coats: c => [c, mixHex(c, '#ffedbf', 0.77), mixHex(c, '#251922', 0.57)],
+    tail: (x0, ry, wag, o) => {
+      if (o.wag || o.moving) {
+        // The curl tips forward over the back as it wags.
+        bsLimb(x0 + 1, ry + 1, 2.2, x0 - 3 + wag, ry - 2 - wag, 2, 4, 3);
+        bsMap(['.55e.', '54.cd', '43..c', '.3...'], x0 - 4 + wag, ry - 5 - wag);
+      } else {
+        bsLimb(x0 + 1, ry + 1, 2.3, x0 - 2, ry + 4, 2, 4, 3);
+        bsMap(['..4', 'dc3', '.c.'], x0 - 4 - wag, ry + 3);
+      }
+    },
+  });
+  const fox = Object.assign({}, small, { col: '#c8642a', legs: [[19, 18, 19, 18, 18], [18, 17, 18, 17, 17]], lies: 0,
     up: { at: [-1, -4], join: [2, 3.5, 4], eye: [4, 2], rows: ['.5.5....', '.4545...', '3444y54.', '.34cdddn', '..3cckk.', '...cc...'] },
     coats: c => [c, '#f4f0e8', '#5a3018'],
     tail: (x0, ry, wag) => { bsLimb(x0 + 1, ry + 1.5, 3, x0 - 5, ry + 3 + wag, 4.4, 4, 3); bsLimb(x0 - 5, ry + 3 + wag, 4.4, x0 - 8, ry + 4 + wag, 2.4, 12, 11); },
@@ -809,14 +824,20 @@ function animalLies(K, o) {
     bsLimb(x0 + 1, -2 - wag, 2, x0 - 4, -2 - wag * 2, 1.6, 3, 2);
     bsRun(x0 - 6, -2 - wag * 2, 2, 12);
   } else bsLimb(x0 + 1, -2 - wag, 1.4, x0 - 3, -1.5 - wag * 2, 1.2, 3, 2);
-  if (!o.up && K.asleep) { bsMap(K.asleep, -(K.asleep[0].length >> 1), -K.asleep.length); return; }      // (asleep it is drawn whole: its haunch up, its head down on its forefeet, its eye shut)
+  if (!o.up && K.asleep) {
+    // Its head stays on its paws while its ribs rise a dot with each breath.
+    const x = -(K.asleep[0].length >> 1), y = -K.asleep.length;
+    bsMap(K.asleep, x, y);
+    if (K.breath && Math.sin(T * 2.4 + seed) > 0.4) bsMap(K.breath, x, y - 1);
+    return;
+  }
   for (let i = 0; i < bw; i++) { const ty = Math.round(bsLine(K.low, i)); for (let y = ty; y <= -1; y++) bsPut(x0 + i, y, animalCoat(K, i, y - ty, -1 - y, -ty)); }
   bsBall(x0 + (big ? 4 : 2.5), big ? -4 : -2.6, big ? 3.6 : 2.4, big ? 3.4 : 2.2, 0); bsRun(x0 + (big ? 5 : 3), -1, big ? 4 : 3, L[4]);      // its haunch, and the hind foot that comes out from under it
   bsLimb(x0 + bw - 3, -2.4, big ? 2.4 : 1.6, x0 + bw + (big ? 4 : 2), -1.6, big ? 2 : 1.4, L[2], L[3]); bsRun(x0 + bw + (big ? 3 : 1), -1, 2, L[4]);
   // (asleep, its head is let down between its feet: lower than its back, and what of it is under the ground is not there)
   const ax = x0 + bw - 1 + H.at[0] + (o.up ? 0 : 1), ay = o.up ? -(K.lies + H.rows.length - 2) : -H.rows.length + 2;
   if (o.up) bsLimb(x0 + bw - 4, -K.lies + 2, K.neck[2], ax + H.join[0], ay + H.join[1], H.join[2], 4, 3, 1);
-  if (K.marks) bsMap(K.marks, x0, -K.lies + 1);
+  if (K.marks) bsMap(K.marks, x0, -K.marks.length);
   bsMap(H.rows, ax, ay, 0, -1);
   if (!o.up || Math.sin(T * 1.1 + seed) > 0.975) bsPut(ax + H.eye[0], ay + H.eye[1], 3);
 }
