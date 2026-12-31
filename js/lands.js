@@ -1942,13 +1942,16 @@ PLACE_SCENES.land_grove = { wild: true, draw(E) {
   else if (bare) for (let i = 0; i < 50; i++) R((i * 97 + 13) % 580, 126 + Math.round(wildHash(i, 8, 62) * 61), 5 + (i % 4) * 3, 1, 'rgba(240,246,252,.26)');
   E.wet(122);
   // ---- a doe, at the far edge of the clearing: she is off into the trees when anybody moves on her side of it, and is some time coming back ----
-  if (sky.night < 0.6) landFaint(E, landBy(sky.night, 0.6), () => { { const D = scn ? (scn.deer || (scn.deer = { gone: -99 })) : { gone: -99 };
+  if (sky.night < 0.6) landFaint(E, landBy(sky.night, 0.6), () => {
+    const D = scn ? (scn.deer || (scn.deer = { gone: -99 })) : { gone: -99 };
     if (scn && me && me.moving && me.x > 40 && me.x < 300 && T - D.gone > 24) D.gone = T;
-    const since = T - D.gone, run = since < 1.7, back = since >= 17 && since < 24, here = run || back || since >= 24;
-    if (here) { const dx = run ? 172 - since * 140 : back ? -24 + (since - 17) / 7 * 196 : 172, d = run ? -1 : 1, hop = run ? Math.abs(Math.round(Math.sin(since * 14) * 3)) : 0, dy = 132 - hop, x = Math.round(dx), c = '#a8784a', cd = '#8a5e36';
-      const graze = !run && !back && (T * 0.05) % 1 < 0.6, st = back ? (Math.sin(T * 8) > 0 ? 1 : 0) : run ? (Math.sin(since * 28) > 0 ? 2 : 0) : 0, F = (px, py, w, h, col) => R(d > 0 ? x + px : x - px - w, dy + py, w, h, col);
-      R(x - 8, 131, 16, 2, 'rgba(0,0,0,.18)'); F(-7, -12, 14, 6, c); F(-7, -12, 14, 1, '#c0905e'); F(-6, -7, 12, 1, '#d8c0a0'); F(-6 - st, -6, 2, 6, cd); F(-3 + st, -6, 2, 6, cd); F(3 - st, -6, 2, 6, cd); F(5 + st, -6, 2, 6, cd); F(-8, -13 - (run ? 2 : 0), 2, 3, run ? '#ffffff' : '#e8dcc0');
-      if (graze) { F(6, -10, 3, 6, c); F(7, -5, 5, 3, c); F(7, -6, 1, 1, cd); F(11, -3, 1, 1, '#2a1c14'); } else { F(5, -17, 3, 7, c); F(6, -20, 5, 4, c); F(6, -22, 1, 2, cd); F(8, -22, 1, 2, cd); F(10, -18, 1, 1, '#2a1c14'); F(9, -19, 1, 1, '#1c1310'); } } } });
+    const since = T - D.gone, run = since < 1.7, back = since >= 17 && since < 24;
+    if (!run && !back && since < 24) return;
+    const x = run ? 172 - since * 140 : back ? -24 + (since - 17) * 28 : 172;
+    const hop = run ? Math.round(Math.abs(Math.sin(since * 14)) * 3) : 0;
+    E.animal('doe', Math.round(x), 132, run ? -1 : 1, { open: true, behind: true, seed: 3, alarm: run, hop,
+      moving: run || back, walk: run ? since * 28 : (since - 17) * 14, graze: !run && !back && (T * 0.05) % 1 < 0.6 });
+  });
 
   // ---- the ring: the oaks on the far side of the clearing ----
   for (const [tx, foot, w] of [[118, 138, 20], [480, 138, 20], [229, 131, 15], [372, 131, 15]]) {
@@ -6722,8 +6725,12 @@ function villaBasin(E) {
   R(401, 155, 34, 3, ice ? '#bfddea' : '#368695'); R(401, 155, 34, 1, ice ? ivory : '#6fb4bb');
   if (!ice) {
     for (const d of [-1, 1]) {
-      const a = T * 0.9 + d, x = 417 + d * 10 + Math.round(4 * Math.sin(a)), y = 156 + Math.round(0.5 + 0.5 * Math.sin(3 * a));
-      R(x, y, 3, 1, d === 1 ? '#ffbf55' : '#ff7940'); R(x + (Math.cos(a) < 0 ? 3 : -1), y - 1, 1, 1, '#ffe197');
+      const a = T * 0.9 + d, x = 417 + d * 9 + Math.round(4 * Math.sin(a)), y = 156 + Math.round(0.5 + 0.5 * Math.sin(3 * a));
+      // The eye leads the turn. The tail sweeps to either side without crossing the rim.
+      const face = Math.cos(a) < 0 ? -1 : 1, fin = y === 156 ? 1 : -1, tail = x + 1 - face * 2;
+      R(x, y, 3, 1, d === 1 ? '#ffbf55' : '#ff7940');
+      R(x + (face > 0 ? 1 : 0), y + fin, 2, 1, '#ffe197'); R(x + 1 + face, y, 1, 1, '#66322c');
+      R(tail, y, 1, 1, '#dd5734'); R(tail - face, y + (Math.sin(T * 10 + d) > 0 ? fin : 0), 1, 1, '#ffdd80');
     }
     E.water(401, 155, 34, 3, { k: 0.5 });
   }
@@ -7830,14 +7837,28 @@ function dolmenCrow(E, shy, peck) {
   R(x + 8, head + 2, 3, 1, '#443331'); R(x + 8, head + 3, 2, 1, '#775b40');
   if (dip && peck) R(x + 11, head + 3, 1, 1, '#ffe49b');
 }
+// The kestrel holds its head steady over the grass. Its wrists rise before the narrow tips, and the tail opens to brake.
 function dolmenKestrel(R, T) {
-  const x = 460 + Math.round(Math.sin(T * 0.3) * 20), y = 58 + Math.round(Math.sin(T * 0.7) * 3), beat = Math.round(Math.sin(T * 16));
-  R(x - 1, y - 2, 4, 5, '#633e2e'); R(x, y - 1, 2, 3, '#cf9056');
-  R(x - 1, y + 3, 4, 2, '#af7043'); R(x - 1, y + 5, 4, 1, '#483436');
+  const x = 460 + Math.round(Math.sin(T * 0.3) * 20), y = 58 + Math.round(Math.sin(T * 0.7) * 3);
+  const beat = T * 16, bank = Math.sin(T * 1.8), ink = '#392831', rust = '#af6036', buff = '#efba73';
+  const fan = Math.sin(beat - 0.8) < 0 ? 1 : 0;
+  R(x - 1, y + 1, 3, 5, ink); R(x - 1 - fan, y + 3, 3 + fan * 2, 3, '#b07852');
+  R(x - 1 - fan, y + 5, 3 + fan * 2, 1, ink); R(x, y + 3, 1, 2, buff);
   for (const d of [-1, 1]) {
-    R(x + 4 * d - 2, y - 1, 5, 2, '#88462b');
-    R(x + 7 * d - 1, y - 2 + beat, 3, 2, '#6a4033'); R(x + 9 * d, y - 2 + beat * 2, 2, 1, '#392831');
+    const span = 10 + Math.round(d * bank);
+    for (let i = 1; i <= span; i++) {
+      const u = i / span, wrist = Math.min(1, u * 2), tip = Math.max(0, u * 2 - 1);
+      const v = y - Math.round(wrist * 2 + u * (d * bank + 4 * Math.sin(beat - tip)) - tip * 2);
+      const h = i === span ? 1 : tip > 0.55 ? 2 : i % 2 ? 4 : 3;
+      R(x + d * i, v, 1, h, ink);
+      if (tip < 0.55) R(x + d * i, v, 1, 2, i % 3 ? rust : '#86422d');
+      if (i < 4) R(x + d * i, v, 1, 1, buff);
+    }
   }
+  R(x - 2, y - 2, 5, 5, ink); R(x - 1, y, 3, 3, '#d6894c'); R(x, y + 1, 1, 2, buff);
+  const d = Math.cos(T * 0.3) > 0 ? 1 : -1;
+  R(x - 1, y - 3, 3, 3, '#676372'); R(x - 1, y - 3, 3, 1, '#b7b2a8');
+  R(x + d, y - 2, 1, 1, ink); R(x + d * 2, y - 1, 1, 1, '#ffcd52');
 }
 PLACE_SCENES.land_dolmen = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = dolmenFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
@@ -11101,7 +11122,17 @@ function pressFacts() {
 // Bees about a place: n of them, in a cloud w by h round (x, y). They are in the air, before whoever they are about.
 function landBees(E, T, x, y, w, h, n) {
   const R = E.R;
-  E.air(() => { for (let q = 0; q < n; q++) { const a = T * (2 + (q % 3)) + q * 1.7, bx = x + Math.cos(a) * w * (0.35 + (q % 5) * 0.14) + Math.sin(a * 0.37 + q) * w * 0.2, by = y + Math.sin(a * 1.3) * h * (0.4 + (q % 4) * 0.15); R(Math.round(bx), Math.round(by), 1, 1, q % 3 ? '#2a1c14' : '#e8c040'); } });
+  E.air(() => {
+    for (let q = 0; q < n; q++) {
+      const a = T * (2 + (q % 3)) + q * 1.7, bx = x + Math.cos(a) * w * (0.35 + (q % 5) * 0.14) + Math.sin(a * 0.37 + q) * w * 0.2;
+      const u = Math.round(bx), v = Math.round(y + Math.sin(a * 1.3) * h * (0.4 + (q % 4) * 0.15));
+      R(u, v, 1, 1, '#2a1c14');
+      if (q % 3 === 0) {
+        R(u + (Math.sin(a) > 0 ? 1 : -1), v, 1, 1, '#f7b934');
+        if (Math.sin(T * 28 + q) > 0) R(u, v - 1, 1, 1, '#fff4ce');
+      }
+    }
+  });
 }
 LAND_SCENES[WINEPRESS.name] = { key: 'land_press', facts: pressFacts,
   // the pressing floor, and the stained ground before it
@@ -11813,7 +11844,11 @@ function beeFlight(R, x, y, T, far, down) {
   x = Math.round(x); y = Math.round(y);
   if (far) { R(x, y, 1, 1, '#3d291b'); return; }
   R(x - 1, y, 3, 2, '#321a12'); R(x, y, 1, 2, '#ffc330');
-  if (!down) R(x - 1, y - 1, Math.sin(T * 28) > 0 ? 2 : 1, 1, '#fff4ce');
+  if (!down) {
+    const beat = Math.sin(T * 28);
+    R(x - 1, y - 1, beat > 0 ? 2 : 1, 1, '#fff4ce');
+    if (beat > 0.5) R(x + 1, y - 1, 1, 1, '#c4deea');
+  } else R(x + 1, y + 1, 1, 1, '#ea8a24');      // pollen caught on a leg
 }
 // Out to the lavender and back to the same door. For a moment the bee is quite still
 // on a spike, then it rises the long way round to the board below the door.
@@ -14687,8 +14722,19 @@ PLACE_SCENES.land_colossus = { wild: true, draw(E) {
   E.stands();
   // the grass coming over all of it (before whoever is behind it, and walked through)
   E.stands(167, { open: true }); for (const [gx, gw] of [[76, 26], [150, 30], [216, 22], [262, 40], [330, 30], [410, 26], [452, 36], [540, 30]]) for (let q = 0; q < gw; q += 3) { const sw = Math.round(Math.sin(T * 1.5 + gx + q) * (0.4 + gust * 2)); R(gx + q, 160 - (q % 5), 1, 7 + (q % 5), SE === 3 ? '#8a8a5a' : gr); R(gx + q + 1 + sw, 157 - (q % 4), 1, 9, SE === 3 ? '#a0a070' : '#86b058'); } E.stands();
-  // butterflies
-  if ((day && SE !== 3) && !(wx.rain > 0.3)) landFaint(E, landBy(night, 0.5), () => { for (let q = 0; q < 2; q++) { const an = T * 1.6 + q * 3, bx = 300 + Math.cos(an * 0.5) * 60, by = 100 + Math.sin(an * 0.7) * 16, fl = Math.sin(T * 12 + q) > 0; R(bx, by, 1, 2, '#3a2a1c'); R(bx - (fl ? 2 : 1), by, fl ? 2 : 1, 2, q ? '#f4f4f0' : '#e8c040'); R(bx + 1, by, fl ? 2 : 1, 2, q ? '#f4f4f0' : '#e8c040'); } });
+  // Butterflies open the tips of their wings above the grass.
+  if (day && SE !== 3 && !(wx.rain > 0.3)) landFaint(E, landBy(night, 0.5), () => E.air(() => {
+    for (let q = 0; q < 2; q++) {
+      const an = T * 1.6 + q * 3, bx = Math.round(300 + Math.cos(an * 0.5) * 60), by = Math.round(100 + Math.sin(an * 0.7) * 16);
+      const span = 1 + Math.round(1 + Math.sin(T * 12 + q));
+      R(bx, by, 1, 2, '#3a2a1c');
+      for (const d of [-1, 1]) {
+        R(bx + (d > 0 ? 1 : -span), by, span, 1, q ? '#fff9dc' : '#ffc136');
+        R(bx + d * span, by - 1, 1, 1, q ? '#584459' : '#953816');
+        R(bx + d, by + 1, 1, 1, q ? '#cba9c8' : '#f47e26');
+      }
+    }
+  }));
   // ---- the grass before it ----
   R(0, 168, 590, 22, grass); landFringe(E, 168, grassD, 4); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 171 + Math.round(wildHash(i, 8, 18) * 17), 3, 1, i % 3 ? grassD : grassL);
   if (drilling || f.used) E.bare(() => landBlob(R, 310, 180, 110, 6, shade(grass, 0.88)));      // (the grass trodden by the drill)

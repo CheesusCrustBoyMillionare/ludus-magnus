@@ -15565,6 +15565,60 @@ test('The great oak: Senna is freed, the cutters carry the saw or leave it, and 
   } finally { oakSwing = swing; oakSaw = saw; oakGifts = gifts; }
 }));
 
+test('Local wildlife: the kestrel holds together from tip to tip and the small birds stay in during rain', () => drawingGame()(function () {
+  const widths = new Set(), tails = new Set();
+  for (let j = 0; j < 240; j++) {
+    const dots = new Set(), T = j / 30;
+    dolmenKestrel((x, y, w, h, c) => {
+      if (c === '#b07852') tails.add(w);
+      for (let u = x; u < x + w; u++) for (let v = y; v < y + h; v++) dots.add(v * 1000 + u);
+    }, T);
+    const row = [...dots].map(k => k % 1000);
+    widths.add(Math.max(...row) - Math.min(...row));
+    const todo = [dots.values().next().value];
+    while (todo.length) {
+      const p = todo.pop();
+      if (dots.delete(p)) for (const n of [1, 999, 1000, 1001]) todo.push(p + n, p - n);
+    }
+    assert(!dots.size, 'a feather came off the hovering kestrel');
+  }
+  assert(tails.size === 2 && Math.min(...widths) >= 18, 'the tail never fans or a wing has gone');
+  const flock = (night, rain) => {
+    let n = 0;
+    sceneBirds({ fillRect() { n++; } }, 4, { night }, { rain }, 122, 0);
+    return n;
+  };
+  assert(flock(0, 0) && !flock(1, 0) && !flock(0, 1), 'the skein missed a clear sky or flew into a storm or the night');
+}));
+
+test('Local wildlife: the doe browses, bounds out of the grove and walks back when it is quiet', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const cv = document.createElement('canvas'), scene = PLACE_SCENES.land_grove, draw = scene.draw, force = yardForce;
+  cv.width = 1180; cv.height = 380;
+  const sc = prov.scene = { name: GROVE.name, t0: 0, told: null };
+  sc.party = landPartyNew(landWalkOf());
+  const frame = (T, moving, u = 0.36) => {
+    let doe;
+    Object.assign(sc.party.me, { x: 60, y: 176, moving });
+    scene.draw = E => draw({ ...E, animal(kind, x, y, d, o) {
+      if (kind === 'doe') doe = { x, y, d, ...o };
+      E.animal(kind, x, y, d, o);
+    } });
+    yardForce = { u, weather: 'clear' };
+    drawPlace(cv, T, 'land_grove', true);
+    return doe;
+  };
+  try {
+    const graze = frame(2, false), up = frame(13, false);
+    assert(graze.graze && !up.graze && !up.moving && graze.open && graze.behind, 'the doe does not browse behind the oaks');
+    frame(14, true);
+    const leap = frame(14.1, false);
+    assert(leap.moving && leap.alarm && leap.hop && leap.d === -1 && leap.x < up.x && leap.y === up.y && !frame(17, false), 'the doe did not clear the grove');
+    const back = frame(37, false);
+    assert(back.moving && !back.alarm && !back.hop && back.d === 1 && back.x < up.x && frame(38, false).x === up.x && !frame(39, false, 0.84), 'the doe did not come back on foot or stayed out in the dark');
+  } finally { scene.draw = draw; yardForce = force; prov.scene = null; }
+}));
+
 test('The sacred grove: a strip is fast at the knot, even when the long end blows about in winter', () => drawingGame()(function () {
   for (const w of [0, 15, 38]) {
     let knot;
@@ -16486,6 +16540,7 @@ test('The garden villa: both fish swim in the basin and the ice takes neither fi
     const fish = [], dots = [], water = [];
     villaBasin({ T, season, stands() {}, water: (...p) => water.push(p), R(x, y, w, h, c) {
       dots.push([x, y, w, h, c]);
+      if (['#ffdd80', '#dd5734', '#66322c', '#ffe197'].includes(c)) assert(season !== 3 && !water.length && x >= 401 && x + w <= 435 && y >= 155 && y + h <= 158, 'a fin or eye is out of the water');
       if (c === '#ffbf55' || c === '#ff7940') {
         assert(!water.length && x >= 401 && x + w <= 435 && y >= 155 && y + h <= 158);
         fish.push(x);

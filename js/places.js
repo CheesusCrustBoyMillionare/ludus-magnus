@@ -413,7 +413,13 @@ function drawPlace(cv, T, tab, plain) {
   }
   if (town && sky.night < 0.5 && wx.rain < 0.3) {      // pigeons, wherever people are
     const up = ((T + tab.length * 17) % 61) / 14, fl = up > 0.05 && up < 0.5 ? (up - 0.05) / 0.45 : 0, roost = clamp((sky.night - 0.36) / 0.14, 0, 1), rk = roost * roost * (3 - 2 * roost);      // PASS 35: they go up together when the dog comes through, wheel, and settle again. In the dusk they go up to the roofs to roost, and come down from them in the morning
-    for (let i = 0; i < 6; i++) { const px = 60 + ((i * 163 + tab.length * 37) % 470), py = 176 + (i % 2) * 6, peck = Math.sin(T * 5 + i * 1.7) > 0.5 ? 1 : 0; if (fl > 0 || rk > 0) { const a = Math.sin(fl * Math.PI) * (1 - rk), fx = px + Math.sin(fl * 6 + i) * 40 * a + (i % 2 ? 1 : -1) * rk * (50 + i * 8), fy = py - a * (70 + i * 6) - rk * (py + 6), wg = Math.sin(T * 20 + i) > 0 ? 1 : 0; R(fx, fy - 1, 3, 2, i % 2 ? '#8f97a0' : '#c9d1d9'); R(fx - 2, fy - 1 - wg, 2, 1, '#6f7780'); R(fx + 3, fy - 1 - wg, 2, 1, '#6f7780'); } else behind(py, () => { R(px, py - 2, 3, 2, i % 2 ? '#8f97a0' : '#c9d1d9'); R(px + 2, py - 3 + peck, 1, 1, '#6f7780'); R(px, py, 1, 1, '#c98a4a'); R(px - 1, py, 5, 1, 'rgba(0,0,0,.14)'); }, true); }
+    for (let i = 0; i < 6; i++) {
+      const px = 60 + ((i * 163 + tab.length * 37) % 470), py = 176 + (i % 2) * 6, d = i % 2 ? 1 : -1;
+      if (fl > 0 || rk > 0) {
+        const a = Math.sin(fl * Math.PI) * (1 - rk), x = px + Math.sin(fl * 6 + i) * 40 * a + d * rk * (50 + i * 8), y = py - a * (70 + i * 6) - rk * (py + 6);
+        yardPigeon(R, { x, y, d: rk ? d : Math.cos(fl * 6 + i) > 0 ? 1 : -1, state: 'fly', p: 0, t: rk ? 0 : fl }, i % 4, false, T + i);
+      } else behind(py, () => yardPigeon(R, { x: px, y: py, d, state: 'sit' }, i % 4, true, T + i), true);
+    }
   }
 
   if (watch) delete layerCtx.fillRect;      // (nothing more is painted over anybody)

@@ -769,7 +769,21 @@ const ANIMALS = (() => {
     coats: c => [c, mixHex(c, '#fff3d8', 0.68), mixHex(c, '#281923', 0.62)],
     tail: (x0, ry, wag) => bsMap(wag ? ['.dd.', 'D...', '4...', '.C..', '.4..', '..D.', '...3'] : ['dd..', '..D.', '..4.', '..C.', '..4.', '...3'], x0 - 4, ry - (wag ? 5 : 4)),
   };
-  return { mule, horse, hound, dog, fox, sheep, goat, pig, cat };
+  const doe = { col: '#b97b46', bw: 14, bh: 6, lh: 7,
+    top: [[0, 2], [2, 0], [8, 0.6], [13, 0]], bot: [[0, 4], [3, 6], [7, 5.2], [11, 6], [13, 5]],
+    hip: [2.5, 3], sho: [11.5, 3], rest: [-0.5, 0.5], apart: [2, -2], hind: [3.4, 1.5, 1], fore: [2, 1], hock: 3, back: 1, paw: 2, tall: 1, stride: 2.5, lift: 2,
+    legs: [[4, 3, 19, 18, HOOF], [3, 2, 18, 17, HOOF]], neck: [-2, 2, 4],
+    up: { at: [1, -6], join: [1, 3, 3], eye: [2, 1], rows: ['.555..', '54y45.', '44c44n', '3dcddn', '.cd...'] },
+    down: { at: [1, 0], join: [1, 2, 3], eye: [3, 2], rows: ['.55..', '4455.', '344y5', '.dc44', '..dc4', '..cdD', '...dn'] },
+    ears: (x, y, flick, down) => {
+      if (down) bsMap(['4....5', '35..54', '.34.3.'], x - 2, y - 2);
+      else bsMap(flick ? ['.....5', '54..54', '.34.3.'] : ['5....5', '34..54', '.34.3.'], x - 2, y - 3);
+    },
+    marks: ['..55.......5..', '.d554554455...', 'cd44....4.45..', 'b344...4...4.c', '..34cccccc3..b', '...b.....bb...'],
+    coats: c => [c, mixHex(c, '#fff6d8', 0.72), mixHex(c, '#39202a', 0.52)],
+    tail: (x, y, wag, o) => bsMap(o.alarm ? ['.d', 'de', '.d', '..c'] : [wag ? '.55' : '..5', '.4c', '.c.'], x - 2, y - (o.alarm ? 4 : 1)),
+  };
+  return { mule, horse, hound, dog, fox, sheep, goat, pig, cat, doe };
 })();
 // The colours of an animal of that kind and that colour, by tone, as a beast's are (beastPal, in combat.js).
 // (coatDark: what a coat goes over to as it deepens: a pale one to the grey of white in shade.)
@@ -914,6 +928,7 @@ function yardAnimal(ctx, kind, X, Y, d, o) {
   const only = !!o.light && !!o.lightOnly, wild = BEAST_ART[kind] || null, K = wild ? null : ANIMALS[kind], half = (wild || K).bw >> 1;
   // Its shadow, as a person's is: what is dark under it, and the rest thrown along the ground.
   if (!only && !o.cut) { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(X - half - 1, Y - 2, half * 2 + 3, 3); { const c = o.cast, ext = c ? (c.ext ? c.ext + half - 6 : 0) : Math.round(half + 5 + (3 + sceneLow * 16) * sceneDim), dir = c ? c.dir : sceneSun; if (ext > 0) { ctx.fillStyle = c ? 'rgba(0,0,0,' + c.a + ')' : 'rgba(0,0,0,' + (0.11 * (0.5 + 0.5 * sceneDim)).toFixed(3) + ')'; ctx.fillRect(dir > 0 ? X - 4 : X + 4 - ext, Y - 1, ext, 2); } } }
+  if (o.hop) Y -= o.hop;      // A bounding doe leaves her shadow on the ground.
   _spr.n = 0; _bst.fill(0);
   let top = 0, pose;
   if (wild) {
@@ -1384,13 +1399,29 @@ function sceneGlow(ctx, x, y, r, rgb, a) {
   g.addColorStop(0, `rgba(${rgb},${a.toFixed(3)})`); g.addColorStop(0.45, `rgba(${rgb},${(a * 0.45).toFixed(3)})`); g.addColorStop(1, `rgba(${rgb},0)`);
   ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); ctx.globalCompositeOperation = 'source-over';
 }
+// A dark back between two wings. The tips follow the wrists a little late in the beat.
+function skyBird(ctx, x, y, beat, d, swift) {
+  const flap = Math.round(Math.sin(beat)), tip = Math.round(Math.sin(beat - 0.7)), reach = swift ? 1 : 2;
+  ctx.fillStyle = '#2a2a33';
+  ctx.fillRect(x - 1, y, 3, 1);
+  for (const side of [-1, 1]) {
+    ctx.fillRect(x + (side < 0 ? -2 : 1), y + flap, 2, 1);
+    ctx.fillRect(x + (side < 0 ? -2 - reach : 3), y + flap + tip, reach, 1);
+  }
+  if (!swift) ctx.fillRect(x + d, y - 1, 1, 1);
+}
 // Birds in the sky of any scene: a skein going over now and then, and at evening swifts hawking low over the roofs.
 function sceneBirds(ctx, T, sky, wx, H, seed) {
   if (sky.night > 0.5 || wx.rain > 0.3) return;
   const q = ((T + seed * 11) % 53) / 9;
-  ctx.fillStyle = '#2a2a33';
-  if (q < 1) for (let i = 0; i < 6; i++) { const bx = Math.round(610 - q * 660 + Math.abs(i - 2.5) * 7), by = Math.round(16 + seed % 14 + Math.sin(q * 5) * 5 + (i - 2.5) * 3), f = Math.floor(T * 7 + i) % 2 ? -1 : 1; ctx.fillRect(bx, by, 2, 1); ctx.fillRect(bx - 2, by + f, 2, 1); ctx.fillRect(bx + 2, by + f, 2, 1); }
-  if (sky.sun && sky.sun[0] > 380) for (let i = 0; i < 4; i++) { const an = T * 70 / (150 + i * 30) + i * 2 + seed,      /* (round at the pace the skein crosses at: the wider its round, the slower it turns) */ bx = Math.round(295 + Math.cos(an) * (150 + i * 30) + Math.sin(an * 2.3) * 30), by = Math.round(H - 34 + Math.sin(an * 1.7) * 14 + i * 3), f = Math.sin(T * 16 + i) > 0 ? 1 : 0; ctx.fillRect(bx, by, 1, 1); ctx.fillRect(bx - 2, by - f, 2, 1); ctx.fillRect(bx + 1, by - f, 2, 1); }
+  if (q < 1) for (let i = 0; i < 6; i++) {
+    const x = 610 - q * 660 + Math.abs(i - 2.5) * 7, y = 16 + seed % 14 + Math.sin(q * 5) * 5 + (i - 2.5) * 3;
+    skyBird(ctx, Math.round(x), Math.round(y), T * 19 + i * 1.7, -1, false);
+  }
+  if (sky.sun && sky.sun[0] > 380) for (let i = 0; i < 4; i++) {
+    const a = T * 70 / (150 + i * 30) + i * 2 + seed, x = 295 + Math.cos(a) * (150 + i * 30) + Math.sin(a * 2.3) * 30;
+    skyBird(ctx, Math.round(x), Math.round(H - 34 + Math.sin(a * 1.7) * 14 + i * 3), T * 32 + i, 1, true);
+  }
 }
 // Wet weather. Every light lies on the wet ground in a long broken streak; the ground takes a sheen of the sky;
 // puddles hold the sky and are ringed where drops fall; water runs off the eaves (eaveDrops); and in a heavy storm, lightning.
@@ -1590,7 +1621,13 @@ function sceneBunting(ctx, T, x0, x1, y, wx) {
 // Moths about a light after dark: three of them, never still.
 function sceneMoths(ctx, T, x, y, a) {
   if (!(a > 0.2)) return;
-  for (let q = 0; q < 3; q++) { const an = T * (2.3 + q * 0.9) + x * 0.7 + q * 2.1, r = 4 + q * 2 + Math.sin(T * 1.7 + q) * 2; ctx.fillStyle = `rgba(255,244,214,${(0.75 * a).toFixed(3)})`; ctx.fillRect(Math.round(x + Math.cos(an) * r), Math.round(y + Math.sin(an * 1.3) * r * 0.7), 1, 1); }
+  for (let q = 0; q < 3; q++) {
+    const an = T * (2.3 + q * 0.9) + x * 0.7 + q * 2.1, r = 4 + q * 2 + Math.sin(T * 1.7 + q) * 2;
+    const u = Math.round(x + Math.cos(an) * r), v = Math.round(y + Math.sin(an * 1.3) * r * 0.7);
+    ctx.fillStyle = `rgba(255,244,214,${(0.75 * a).toFixed(3)})`;
+    ctx.fillRect(u, v, 1, 1);
+    if (Math.sin(T * 31 + q) > 0) { ctx.fillRect(u - 1, v - 1, 1, 1); ctx.fillRect(u + 1, v - 1, 1, 1); }
+  }
 }
 // The same light where it lies on the ground: a flattened pool.
 function scenePool(ctx, x, y, r, rgb, a) { ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.32); sceneGlow(ctx, 0, 0, r, rgb, a); ctx.restore(); }
@@ -2652,11 +2689,13 @@ function yardHen(R, hen, i, d, peck, t) {
   const x = dip ? 3 : 2, y = -8 + 2 * dip + (stride > 0 ? 1 : 0);
   P(1, Math.min(y + 1, -5), 3, dip ? 3 : 4, col); P(x - 1, y, 3, 3, tip);
   P(x - 1, y - 1, 3, 1, '#b7281e'); P(x, y - 2, 1, 1, '#ff4730'); P(x + 1, y - 1, 1, 1, '#fe4828');
-  P(x + 1, y + 1, 1, 1, '#301b14'); P(x + 1, y + 3, 1, 1, '#b92b1b');
+  P(x, y + 2, 1, 1, col); P(x + 1, y + 1, 1, 1, '#301b14'); P(x + 1, y + 3, 1, 1, '#b92b1b');
   P(x + 2, y + 2, dip ? 1 : 2, dip === 2 ? 2 : 1, '#e88115');
   if (flying) birdWing(P, Math.floor(t * 43 + i * 3) % 8, dark, col, tip);
   else {
-    P(-3, -5, 4, 2, dark); P(-2, -6, 3, 2, tip); P(-3, -5, 2, 1, tip); P(-1, -4, 1, 1, col);
+    // The coverts overlap the darker tips of the folded wing.
+    P(-3, -5, 4, 2, dark); P(-2, -6, 3, 2, tip); P(-3, -5, 2, 1, tip);
+    P(-2, -5, 1, 2, col); P(0, -4, 1, 1, col); P(1, -5, 1, 1, tip); P(-4, -4, 1, 1, tail);
     if (i === 2) { P(-2, -5, 1, 1, dark); P(0, -6, 1, 1, tail); }
   }
 }
@@ -2700,7 +2739,8 @@ function yardPigeon(R, b, i, ground, T) {
   if (flying) birdWing(P, Math.floor(phase * (landing ? 50 : 35)) % 8, ink, back, breast);
   else {
     P(-3, -5, 4, 2, back); P(-2, -5, 3, 1, breast); P(-3, -3, 3, 1, back);
-    P(-3, -4, 1, 2, ink); P(-1, -4, 1, 2, ink);
+    P(-3, -4, 1, 2, ink); P(-1, -4, 1, 2, ink); P(-2, -4, 1, 1, breast);
+    P(0, -4, 1, 1, back); P(1, -5, 1, 1, '#92c3a9');
   }
 }
 
@@ -3486,8 +3526,8 @@ function drawYard(cv, T, plain) {
   if (sky.night < 0.3 && wx.rain < 0.2) {        // now and then a skein of birds crosses the sky
     const q = (T % 48) / 10;
     if (q < 1) for (let i = 0; i < 5; i++) {
-      const bx = -20 + q * 640 - Math.abs(i - 2) * 7, by = 20 + Math.sin(q * 5) * 6 + (i - 2) * 4, f = Math.floor(T * 7 + i) % 2 ? -1 : 1;
-      R(bx, by, 2, 1, '#2a2a33'); R(bx - 2, by + f, 2, 1, '#2a2a33'); R(bx + 2, by + f, 2, 1, '#2a2a33');
+      const bx = -20 + q * 640 - Math.abs(i - 2) * 7, by = 20 + Math.sin(q * 5) * 6 + (i - 2) * 4;
+      skyBird(ctx, Math.round(bx), Math.round(by), T * 19 + i * 1.7, 1, false);
     }
   }
 
