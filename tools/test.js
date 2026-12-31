@@ -3111,6 +3111,34 @@ test('Spear: a leaf with a single point, two ends to the tassel on fine work and
   }
   assert(shapes.size === ITEM_MAT.length, 'two grades of spear have the same outline');
 }));
+test('Twin blades: two points, one sword passing over the other and the same fitting on both grips at every grade', () => wholeGame()(function () {
+  const shapes = new Set(), ink = '#1c1310';
+  for (let r = 0; r < ITEM_MAT.length; r++) {
+    const grips = new Set();
+    for (const fit of ['', 'weighted', 'balanced', 'quick']) {
+      const rows = Array.from({ length: ITEM_N }, () => Array(ITEM_N).fill(''));
+      drawItemArt({ fillRect(x, y) {
+        if (this.fillStyle.startsWith('#')) rows[y][x] = this.fillStyle;
+      } }, 'weapon', r, 'dimachaerus', { fit });
+      const tip = rows.findIndex((row, y) => row[y]), other = ITEM_N - 1 - tip;
+      assert(tip > 0 && tip <= 8 && rows[tip][tip] === rows[tip][other] && !rows[tip][16], 'grade ' + r + ': the points are missing or run together');
+      if (r >= 4) assert(rows[tip][tip] === '#ffffff', 'grade ' + r + ': no glint on the points');
+      for (let y = tip; y <= 24; y++) assert(rows[y][y] && rows[y][y] !== ink, 'grade ' + r + ': a break in the upper sword at ' + y);
+      // Look out from the upper sword on either side. Its shadow falls between two runs of metal.
+      for (const y of [14, 17]) {
+        const cut = y === 14 ? rows[y].slice(y) : rows[y].slice(0, y + 1).reverse(), edge = cut.indexOf(ink);
+        assert(edge > 0 && cut[edge + 1] && cut[edge + 1] !== ink, 'grade ' + r + ': lost the crossing at ' + y);
+      }
+      // Follow the middle of each grip down to its pommel, clear of the shadow on the right.
+      const grip = [24, 25, 26, 27, 28];
+      assert(grip.every(y => rows[y][y] && rows[y][y] === rows[y][ITEM_N - 1 - y]), 'grade ' + r + ': mismatched grips for ' + fit);
+      grips.add(grip.map(y => rows[y][y]).join());
+      if (!fit) shapes.add(rows.map(row => row.map(c => c ? '#' : '.').join('')).join(''));
+    }
+    assert(grips.size === 4, 'grade ' + r + ': two fittings look alike');
+  }
+  assert(shapes.size === ITEM_MAT.length, 'two grades of twin blades have the same outline');
+}));
 test('event illustrations: every question lays two things on the table and the smith brings the piece he names', () => wholeGame()(function () {
   newGame();
   const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), things = new Set(), marks = new Set(), calls = [];

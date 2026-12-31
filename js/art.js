@@ -135,21 +135,35 @@ function drawItemArt(ctx, slot, r, cls, o) {
     else if (band === 2) { disc(px, py, 2.2, T3); put(Math.floor(px), Math.floor(py), 'l'); }
     else { disc(px, py, 2.4, G3); put(Math.floor(px), Math.floor(py), 'j'); put(Math.floor(px) - 1, Math.floor(py) - 1, 'J'); }
   };
-  const twin = L => {
-    const bw = fit === 'quick' ? 1.6 : 2.3, g0 = 6.5;
-    if (hi) L += 1.2;
-    const b0 = g0 + 0.6, b1 = g0 + 1 + L;
-    seg(b0, 0, b1, 0, bw, bw, M3); seg(b1, 0, b1 + bw * 1.5, 0, bw, 0, M3);                 // the blade and its point
-    if (band >= 1 && fit !== 'quick') seg(b0 + 1.4, 0, b1 - 1, 0, 0.5, 0.5, () => 'd');     // a fuller down it
-    if (band >= 2) seg(b0 + 0.6, bw * 0.55, b1 + 0.6, bw * 0.55, 0.36, 0.36, () => 'h');    // ground and polished
-    if (band === 3) for (let a = b0 + 2.4; a < b1 - 1; a += 2.6) dot(a, 0, 'g');            // gold let into the steel
-    rust([[b0 + 3.3, 0.9], [b0 + L * 0.7, -0.8], [b0 + L * 0.45, 0.2], [b0 + 1.6, -1]]);
-    if (r === 0) { const [x, y] = A(b0 + L * 0.55, -bw + 0.2); wipe(Math.floor(x), Math.floor(y)); }      // and a notch out of the edge
-    const wrap = band === 3 ? 'g' : band === 2 ? 't' : 'W';
-    seg(2.2, 0, g0, 0, 1.3, 1.3, fit === 'quick' ? (u => (u > 0 ? 'n' : 'N')) : W3);
-    for (let a = 3.6; a < g0 - 1; a += 1.9) seg(a, -1.3, a, 1.3, 0.42, 0.42, () => (fit === 'quick' ? 'N' : wrap));
-    seg(g0, -2.3, g0, 2.3, 1.15, 1.15, [I3, M3, T3, G3][band]);
-    if (band === 3) dot(g0, 0, 'j');
+  const twin = () => {
+    const quick = fit === 'quick', w = [2.15, 2.3, 2.5, 2.6][band] - (quick ? 0.7 : 0);
+    const tip = [21.5, 22.5, 23.5, 24.5][band] + (hi ? 1 : 0), shoulder = tip - (band ? 4.5 : 3.5);
+    const shine = band || o.mw ? 'h' : 'l';
+    // The swords cross at the middle of the tile. The one on top casts a narrow shadow on its mate.
+    const flat = u => u > 0.78 ? 'l' : u > 0.1 ? 'm' : u > -0.1 ? 'l' : u < -0.78 ? 'm' : 'd';
+    seg(7, 0, 16, 0, w, w, (u, t) => {
+      const a = 7 + 9 * t;
+      if (!flip && Math.abs(a - 13) * Math.SQRT2 <= w + Math.SQRT1_2) return 'k';
+      return flat(u);
+    });
+    // The blade widens a little below the point.
+    const broad = w + (band ? 0.65 : 0.4);
+    seg(16, 0, shoulder, 0, w, broad, flat);
+    seg(shoulder, 0, tip, 0, broad, 0, flat);
+    for (let a = 16.5; a <= tip; a++) dot(a, 0, shine);
+    if (band === 3) for (const a of [9.5, 17.5, 19.5]) { dot(a, 0, 'G'); dot(a, -1.4, 'g'); dot(a, 1.4, 'g'); }
+    rust([[9.5, 0], [17, 0.7], [10, -0.7], [16.5, 0]]);
+    if (!r) { const [x, y] = quick ? A(9.5, -1.4) : A(9, -2.1); wipe(Math.floor(x), Math.floor(y)); }
+    // The guards turn back over the two grips.
+    const trim = [I3, M3, T3, G3][band], span = [3, 3.5, 4, 4.5][band] + (hi ? 0.6 : 0);
+    seg(1.5, 0, 7, 0, 1.5, 1.5, quick ? (u => u > 0 ? 'n' : 'N') : L3);
+    for (const a of [3.5, 5]) seg(a, -1.5, a, 1.5, 0.45, 0.45, quick ? L3 : band ? trim : W3);
+    for (const s of [span, -span]) {
+      seg(7, 0, 6, s, 1.25, 1, trim);
+      if (band >= 2) disc(...A(6, s), 1.15, G3);
+    }
+    seg(7.5, -span * 0.72, 7.5, span * 0.72, 0.5, 0.5, band >= 2 ? G3 : M3);
+    dot(6.5, 0, band === 3 ? 'j' : 'l');
     pommel();
   };
   // A pole arm is drawn close: the head fills the picture and the shaft runs out of the bottom corner of the frame.
@@ -188,7 +202,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
       dot(8, 0, band === 3 ? 'j' : 'l');
       pommel(band ? trim : W3);
     },
-    'twin blades': () => { const L = [7.5, 8.5, 9.5, 9.5][band]; twin(L); flip = true; twin(L); flip = false; },
+    'twin blades': () => { twin(); flip = true; twin(); flip = false; },
     sica: () => {
       // The back rises straight from the guard, levels out, then turns down into the point.
       const quick = fit === 'quick', bend = 16 + band + (hi ? 0.5 : 0);
