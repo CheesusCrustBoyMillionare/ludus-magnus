@@ -585,7 +585,54 @@ const ANIMALS = (() => {
     ears: (ax, ay, flick, down) => { if (down) { bsLimb(ax + 4.5, ay + 1, 2, ax + 6.5 + flick, ay - 5, 1.2, 2, 0); bsLimb(ax + 3, ay + 1, 2.4, ax + 3.5 - flick, ay - 7, 1.4, 4, 3, -1); } else { bsLimb(ax + 4.5, ay + 1, 2, ax + 4 + flick, ay - 5, 1.2, 2, 0); bsLimb(ax + 2.5, ay + 1, 2.4, ax + 1.5 - flick, ay - 6, 1.4, 4, 3, -1); } },
     tail: (x0, ry, wag) => { bsLimb(x0, ry + 1, 2.2, x0 - 2.5, ry + 9, 1.6, 3, 2, -1); bsLimb(x0 - 2.5, ry + 9, 1.8, x0 - 3 - wag, ry + 15, 2.6, 19, 18, -1); },
   }, longFace);
-  const horse = Object.assign({}, mule, { col: '#6a4a2e', loads, bw: 30, lh: 16, mane: 3,
+  // On the post horse the letter case sits behind the saddle. Keep the front of the
+  // cloth clear of it, and the girth under the near leg of whoever rides.
+  const horseLoads = {
+    cloth(P, A, top, o) {
+      loads.cloth(P, A, top, o);
+      const c = o.cloth || '#a8452e', fold = shade(c, 0.65);
+      A(-7, top + 7, 13, 2, fold); A(-7, top + 8, 13, 1, shade(c, 1.13));
+      A(-7, top + 1, 1, 6, fold); A(5, top + 1, 1, 6, fold);
+      for (const x of [-5, -1, 3]) {
+        A(x, top + 4, 1, 1, '#ffdc80'); A(x - 1, top + 5, 3, 1, '#db9133'); A(x, top + 5, 1, 1, fold);
+      }
+      P(-6, top - 2, 12, 3, '#622e1c'); A(-6, top - 2, 12, 1, '#b17340');
+      for (const x of [-6, 4]) { P(x, top - 4, 2, 4, '#844326'); A(x, top - 4, 2, 1, '#f8c674'); }
+      A(-3, top, 6, 3, '#803d22'); A(-2, top + 2, 4, 1, '#532719');
+      A(0, top + 1, 2, 10, '#4e2519'); A(1, top + 1, 1, 8, '#a46232');
+      A(0, top + 2, 2, 2, '#e6a343'); A(0, top + 2, 1, 1, '#fff1a4');
+    },
+    // A red roll tied over the folded canvas, with the small purse on the near side.
+    pack(P, A, top) {
+      loads.pack(P, A, top);
+      A(-9, top - 5, 2, 6, '#a47949'); A(-7, top - 5, 13, 1, '#f9e7bc'); A(6, top - 5, 2, 6, '#976238');
+      A(-7, top - 1, 13, 1, '#b28a58'); A(-9, top + 1, 17, 1, '#814727');
+      A(-6, top - 9, 11, 1, '#e6955b'); A(-6, top - 8, 11, 1, '#a4422c'); A(-6, top - 7, 11, 1, '#68281c');
+      for (const x of [-4, 3]) {
+        A(x, top - 9, 2, 16, '#562d1a'); A(x, top - 9, 1, 14, '#a36032');
+        A(x, top - 4, 2, 2, '#9a521f'); A(x, top - 4, 2, 1, '#ffda78');
+      }
+      A(-6, top + 2, 12, 6, '#402c23'); A(-6, top + 2, 12, 2, '#98502c');
+      A(-5, top + 4, 10, 3, '#69371e'); A(-2, top + 2, 4, 3, '#bb6935');
+      A(-1, top + 4, 2, 2, '#e9a641'); A(-1, top + 4, 1, 1, '#fff0a0');
+    },
+    panniers(P, A, top) {
+      loads.panniers(P, A, top);
+      P(-5, top - 3, 8, 3, '#3c5862'); A(-4, top - 3, 6, 1, '#829fa4');
+      A(-7, top + 1, 12, 2, '#673a21'); A(-7, top + 1, 12, 1, '#d8a866');
+      for (const x of [-6, -2, 2]) {
+        A(x, top + 4, 2, 1, '#e4b862'); A(x, top + 6, 2, 1, '#cb954a'); A(x, top + 8, 2, 1, '#ae713a');
+      }
+      for (const x of [-4, 1]) { A(x, top - 3, 1, 12, '#5c2f1d'); A(x, top + 2, 1, 1, '#ffe089'); }
+    },
+    harness(P, A, top) {
+      loads.harness(P, A, top);
+      A(7, top + 1, 1, 9, '#9c4c29'); A(-13, top + 5, 21, 1, '#a86633');
+      A(-5, top + 2, 2, 8, '#562917');
+      for (const x of [-5, 7]) { A(x, top + 4, 3, 3, '#673616'); A(x, top + 4, 2, 2, '#d99739'); A(x, top + 4, 1, 1, '#fff2a0'); }
+    }
+  };
+  const horse = Object.assign({}, mule, { col: '#6a4a2e', loads: horseLoads, bw: 30, lh: 16, mane: 3,
     top: [[0, 4.4], [1, 2.4], [2, 1.2], [4, 0.2], [6, 0], [10, 0.6], [16, 1], [21, 0.6], [24, 0], [26, -0.4], [28, -0.2], [29, 0.4]],
     bot: [[0, 8], [1, 9.2], [3, 9.8], [6, 10], [11, 11], [17, 11.8], [23, 12], [26, 11], [28, 9.4], [29, 8]],
     hip: [5, 4], sho: [25, 6], hind: [8, 2.8, 2], fore: [3.8, 2], hock: 7.5, back: 2.2, round: [[5.5, 5, 4, 3], [24, 6, 3.5, 3]], neck: [-3, 4, 11],
@@ -715,8 +762,29 @@ function animalStands(K, o) {
   if (K.ears) K.ears(ax, ay, Math.sin(T * 0.9 + seed * 2.1) > 0.93 ? 1 : 0, down);
   bsMap(H.rows, ax, ay);
   if (Math.sin(T * 1.1 + seed) > 0.975) bsPut(ax + H.eye[0], ay + H.eye[1], K.wool ? 19 : 3);      // (it blinks)
-  return top;
+  return { top, ax, ay, down };
 }
+// The browband, cheek strap and bit follow the head, even with its muzzle down.
+// A lead goes to the hand of the boy at the post. Reins left on the neck hang low.
+function horseBridle(P, A, pose, o) {
+  const { ax, ay, down, top } = pose, bitX = ax + (down ? 4 : 5), bitY = ay + (down ? 9 : 8);
+  const leather = '#552a1c', brass = '#efb849';
+  A(ax + 1, ay + 1, 5, 1, leather); A(ax + 3, ay + 1, 2, 1, '#c17c3c');
+  A(ax + 2, ay + 1, 1, 5, leather); A(ax + 2, ay + 2, 1, 1, brass);
+  A(ax + 3, ay + 5, 1, 2, leather); A(ax + 4, ay + 6, 1, down ? 4 : 2, leather);
+  A(bitX, bitY - 2, 4, 1, leather); A(bitX + 1, bitY - 2, 2, 1, '#c37d3e');
+  if (o.rider || o.lead || o.rein) {
+    const [x, y] = o.lead || (o.rider ? [6, top - 6] : [5, top - 1]), slack = o.lead ? 1 : o.rider ? 3 : 6;
+    // When the horse dips its head the rein can be steeper than it is long across the picture.
+    const n = Math.max(Math.abs(bitX - x), Math.abs(bitY - y) + 4 * slack);
+    for (let j = 0; j < n; j++) {
+      const u = j / n;
+      P(Math.round(x + (bitX - x) * u), Math.round(y + (bitY - y) * u + 4 * u * (1 - u) * slack), 1, 1, o.rein || '#c28545');
+    }
+  }
+  P(bitX, bitY - 1, 2, 2, brass); A(bitX, bitY - 1, 1, 1, '#ffefaf'); A(bitX + 1, bitY, 1, 1, '#9e5728');
+}
+
 // A dog on its belly, its forelegs out before it: its head up (o.up), or down on them and its eye shut.
 function animalLies(K, o) {
   const bw = K.bw, x0 = -(bw >> 1), T = o.T || 0, seed = o.seed | 0, L = K.legs[0], H = K.up, big = bw > 15;
@@ -745,7 +813,7 @@ function animalCat(K, o) {
 // when another does not); moving and walk; graze, and over, how high off the ground what it eats or drinks from is (a
 // trough); low, how far its head is let down; lie, for a dog on its belly or a cat curled up, and up for the head of
 // a dog that lies; wag; for a mule or a horse load ('pack', 'panniers', 'cloth' with o.cloth its colour, 'harness')
-// and rider (who: as a person is said); for one of the four that fight up (a bear, risen on its hind legs) and big
+// and rider (who: as a person is said). A horse can have a rein (its colour) or a lead (where the hand is); for one of the four that fight up (a bear, risen on its hind legs) and big
 // (the great one of its kind, with the marks of it); eyes, the colour a cat's eyes give back at night; on, what the
 // scene puts on it besides (P and A, as for a person, and the row of its back). light, lightOnly, cut and cast are
 // as a person's.
@@ -756,13 +824,13 @@ function yardAnimal(ctx, kind, X, Y, d, o) {
   // Its shadow, as a person's is: what is dark under it, and the rest thrown along the ground.
   if (!only && !o.cut) { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(X - half - 1, Y - 2, half * 2 + 3, 3); { const c = o.cast, ext = c ? (c.ext ? c.ext + half - 6 : 0) : Math.round(half + 5 + (3 + sceneLow * 16) * sceneDim), dir = c ? c.dir : sceneSun; if (ext > 0) { ctx.fillStyle = c ? 'rgba(0,0,0,' + c.a + ')' : 'rgba(0,0,0,' + (0.11 * (0.5 + 0.5 * sceneDim)).toFixed(3) + ')'; ctx.fillRect(dir > 0 ? X - 4 : X + 4 - ext, Y - 1, ext, 2); } } }
   _spr.n = 0; _bst.fill(0);
-  let top = 0;
+  let top = 0, pose;
   if (wild) {
     const b = { g: { cls: kind, id: o.seed | 0, boss: !!o.big }, clock: o.T || 0, moving: !!o.moving, walk: (o.walk || 0) * 0.6366, windup: !!o.up, windP: 1, atkAnim: 0, low: o.low || 0 };
     beastStands(b, kind, wild);
     beastRows(X, Y, d, o.c ? beastCoated(kind, o.c) : beastPal(kind), false, 0);
   } else {
-    if (K.sit) animalCat(K, o); else if (o.lie && K.lies) animalLies(K, o); else top = animalStands(K, o);
+    if (K.sit) animalCat(K, o); else if (o.lie && K.lies) animalLies(K, o); else { pose = animalStands(K, o); top = pose.top; }
     beastRows(X, Y, d, animalPal(kind, o.c), false, 0);
   }
   const P = (x, y, w, h, c) => sprPut(d > 0 ? X + x : X - x - w, Y + y, w, h, c, 1), A = (x, y, w, h, c) => sprPut(d > 0 ? X + x : X - x - w, Y + y, w, h, c, 0);
@@ -774,10 +842,19 @@ function yardAnimal(ctx, kind, X, Y, d, o) {
       P(-1, top - 1, 7, 4, tc); A(-1, top + 2, 7, 1, tcD); P(4, top + 2, 3, 8, skin); A(4, top + 2, 1, 8, skinD); P(4, top + 9, 5, 2, '#6b4526');
       personHead((x, y, w, h, c) => P(x, y + top + 14, w, h, c), (x, y, w, h, c) => A(x, y + top + 14, w, h, c), r, k);
       A(-1, top - 12, 1, 4, tcD); P(0, top - 12, 2, 5, tc); P(1, top - 7, 4, 2, skin); A(1, top - 6, 4, 1, skinD);
+      if (kind === 'horse') {
+        // His cuff, the hand round the rein and the turned top of a riding boot.
+        A(0, top - 12, 2, 1, shade(tc, 1.25)); A(0, top - 9, 2, 1, tcD);
+        A(-1, top - 5, 2, 1, '#f5bd5b'); A(1, top - 1, 4, 1, shade(tc, 1.24));
+        P(4, top - 7, 2, 2, skin); A(4, top - 7, 1, 1, shade(skin, 1.25)); A(5, top - 6, 1, 1, skinD);
+        A(4, top + 4, 3, 6, '#55291c'); A(5, top + 5, 1, 4, '#93512d');
+        A(4, top + 4, 3, 1, '#c18547'); A(4, top + 10, 5, 1, '#351f19');
+      }
     }
   }
   if (o.eyes && K && K.sit && !o.lie) A(1, -7, 1, 1, o.eyes);
   if (o.on) o.on(P, A, top);
+  if (kind === 'horse' && (o.load || o.rider || o.lead || o.rein)) horseBridle(P, A, pose, o);
   if (!only) personLay(o.cut ? (x, y, w, h) => { ctx.fillStyle = '#000'; ctx.fillRect(x, y, w, h); } : (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); });
   if (o.light) sprLight(ctx, o.light);
 }

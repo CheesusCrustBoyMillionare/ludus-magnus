@@ -17515,8 +17515,6 @@ function stationRider(E, people) {
           P(a, b, 1, h, cloak); A(a, b + h - 2, 1, 2, trim);
           if (i % 6 !== 5) A(a, b + h - 3, 1, 1, '#efbd62');
         }
-        // The rein falls a little between the rider's hand and the bit.
-        for (let q = 0; q < 19; q++) P(5 + q, top - 6 + Math.round(q * 0.28 + 3 * Math.sin(q / 6)), 1, 1, '#58331d');
       } });
     if (wx.rain > 0.1 || E.snow > 0.03) return;
     E.air(() => {
@@ -17533,14 +17531,11 @@ function stationHorse(E, near) {
   const T = E.T, t = T % 18, d = !near && t < 9 ? 1 : -1;
   const x = near ? 488 : Math.round(465 + 6 * (t < 9 ? t : 18 - t));
   const step = T * Math.PI, lead = near ? 18 : Math.round(9 * clamp(2 * Math.sin(T * Math.PI / 9), -1, 1));
-  E.animal('horse', x, 176, d, { c: '#633a25', seed: 13, moving: !near, walk: step, load: 'cloth', cloth: '#af3824', on: stationMail });
+  const hand = near ? [8, -25] : [9, -26];
+  E.animal('horse', x, 176, d, { c: '#633a25', seed: 13, moving: !near, walk: step, load: 'cloth', cloth: '#af3824', lead: [d * lead + hand[0], 1 + hand[1]], on: stationMail });
   E.P(x + lead, 177, d, { staff: 1, tunic: '#89714c', skin: TOWN_SKINS[0], hair: '#6a4a2a', moving: !near,
-    walk: step, hand: near ? [8, -25] : [9, -26], on: (P, A) => {
+    walk: step, hand, on: (P, A) => {
       P(-3, -29, 6, 2, '#ad3c22'); A(-3, -29, 6, 1, '#db693b');
-      if (!near) {
-        const length = 13 - d * lead;
-        for (let i = 0; i < length; i++) A(9 + i, -25 - Math.round(3 * i / length), 1, 1, 'rgba(75,39,22,.9)');
-      }
     } });
 }
 function stationKeeper(E, me, near, paid) {

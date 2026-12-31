@@ -2184,15 +2184,8 @@ function cineImperialHorse(E, u) {
   const travel = u < 2.5 ? u * 60 : 180 - 30 * Math.max(0, 3.5 - u) ** 2;
   const x = 32 + Math.round(travel), riding = u < 3.6, moving = u < 3.5, walk = travel * Math.PI / 8;
   const rider = { ...CINE_COURIER, staff: 1 };
-  E.animal('horse', x, 156, 1, { c: '#754631', seed: 3, load: 'cloth', cloth: rider.tunic, moving, walk, rider: riding ? rider : null,
+  E.animal('horse', x, 156, 1, { c: '#754631', seed: 3, load: 'cloth', cloth: rider.tunic, moving, walk, rider: riding ? rider : null, rein: '#d28b3a',
     on: (P, A, top) => {
-      // The bit rises when the horse nods. Once he is down the rider leaves the reins over its neck.
-      const bit = top - 2 + (!moving && Math.sin(E.T * 1.7 + 3.9) > 0.7 ? 1 : 0);
-      for (let j = 0; j <= 17; j++) {
-        const p = j / 17, y = Math.round((1 - p) * (riding ? top - 6 : top - 1) + p * bit + Math.sin(p * Math.PI) * (riding ? 3 : 6));
-        P(5 + j, y, 1, 1, '#d28b3a');
-      }
-      P(21, bit - 1, 3, 2, '#d6852d'); A(22, bit - 1, 1, 1, '#fff09a');
       P(-11, top + 1, 5, 7, '#622365'); A(-11, top + 6, 5, 1, '#ffad36'); A(-10, top + 2, 3, 2, '#fbd473');
       if (riding) cinePurple(P, A, top - 13, 4 + 10 * clamp(3.5 - u, 0, 1) + Math.sin(walk));
     } });
