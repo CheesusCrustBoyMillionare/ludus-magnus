@@ -4135,6 +4135,12 @@ test('the faces of the beasts: every kind has its head on the 48 dots by 56 of a
     // with its teeth showing: another picture below its eyes, the same above them
     const rows = alone.map((c, i) => c !== open[i] ? Math.floor(i / 48) : -1).filter(y => y >= 0);
     assert(rows.length > 10 && Math.min(...rows) > 22 && Math.max(...rows) <= BEAST_CHIN[kind] + 8 && open.includes(MAW) && !alone.includes(MAW), a + ' that shows its teeth: ' + rows.length + ' dots are other than with its mouth shut, from row ' + Math.min(...rows) + ' to row ' + Math.max(...rows));
+    if (kind === 'wolf') {
+      // The ears stand clear of the crown. The upper fangs reach down outside the lower pair.
+      assert(count(alone, 6, 0, 15, 6) && count(alone, 32, 0, 41, 6) && !count(alone, 18, 0, 29, 6), 'a wolf has not two pricked ears');
+      const fang = (x, y, h) => open.slice(y * 48, (y + h) * 48).filter((c, i) => i % 48 === x && c === '#fbf6e6').length === h;
+      for (const x of [19, 28]) assert(fang(x, 35, 4) && fang(x < 24 ? x + 2 : x - 2, 38, 3), 'a snarling wolf has lost a pair of fangs');
+    }
     if (kind === 'boar') for (const P of [alone, open]) {
       // Each tusk hooks back toward the face at the tip, and widens as it meets the jaw.
       for (const side of [-1, 1]) {
@@ -4431,6 +4437,17 @@ test('the beasts on the sand: every kind in every pose is whole dots within its 
     assert(falls.every((h, i) => !i || h <= falls[i - 1]) && falls[4] <= falls[0] - 4, kind + ' does not sink as it goes down: ' + falls);
     const out = [...D.shown.keys()].filter(k => { const [x, y] = spot(k); return y >= 0 && x < (a.bw >> 1) - back - 5; }).length;      // (what of it lies nearer than its body, behind its head: its legs)
     assert(-D.top <= a.bh && -D.top < falls[4] && out >= 12, kind + ' does not lie low once it is down, its legs out toward whoever looks: ' + -D.top + ' high, ' + out + ' dots of leg before it');
+    if (kind === 'wolf') {
+      const tip = P => [...P.shown].filter(([k, c]) => spot(k)[0] < -box.aft && c === pal[18]).map(([k]) => spot(k)[1]);
+      assert(tip(S).some(y => y >= -3) && tip(K).every(y => y < -a.lh / 2) && tip(K).length && tip(D).includes(-1) && D.x0 < S.x0, 'a wolf does not hang its dark tail tip low, lift it in the leap and lay it out on the ground: ' + [S, K, D].map(tip).join(' / '));
+      // Each blow starts the stroke again. It bites low, opens its jaws again, then pulls up.
+      const savage = (atkAnim, more) => look(g, { atkAnim, abil: { k: 'flurry', more } });
+      const first = savage(0.6, true), next = savage(1, false), last = savage(0.6, false);
+      const teeth = P => P.cols.has(pal[BT.white]), tongue = P => P.cols.has(pal[BT.tongue]);
+      assert([first, next, last].every(teeth) && !tongue(first) && tongue(next) && !tongue(last) && tongue(look(g, { atkAnim: 0.6 })), 'the two bites of Savage run together or a common bite is one of them');
+      const eye = P => spot([...P.shown].find(([, c]) => c === pal[BT.eye])[0])[1];
+      assert(first.x1 > next.x1 && next.x1 > last.x1 && eye(first) > eye(next) && eye(next) > eye(last), 'a wolf does not tug up and back with its second bite');
+    }
     if (kind === 'boar') {
       const lift = look(g, { atkAnim: 0.7 });
       const tip = P => {
