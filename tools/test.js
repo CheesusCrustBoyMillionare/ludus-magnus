@@ -5869,6 +5869,13 @@ test('the animals of the scenes: whatever goes on four legs and is seen whole in
         if (K && !K.sit) L.push({ graze: true }, { graze: true, over: 5 }, { wag: true });
         if (K && K.lies) L.push({ lie: true }, { lie: true, up: true }, { lie: true, up: true, wag: true, T: 3.1 });
         if (K && K.loads) { for (const load of Object.keys(K.loads)) L.push({ load }); L.push({ load: 'cloth', cloth: '#7a3a8e' }, { rider }, { rider, load: 'cloth', moving: true, walk: 2.5 }, { load: 'pack', graze: true }, { on: (P, A, back) => { P(-2, back - 4, 5, 4, '#123456'); A(-1, back + 1, 3, 2, '#654321'); } }); }
+        if (kind === 'horse') {
+          for (let i = 0; i < 8; i++) {
+            const stride = { moving: true, walk: i * Math.PI / 4 + 0.1 };
+            L.push({ ...stride, rider, load: 'cloth', on: stationMail }, { ...stride, load: 'cloth', lead: [18, -25] }, { ...stride, load: 'pack' });
+          }
+          L.push({ load: 'cloth', lead: [-10, -24], on: stationMail }, { load: 'cloth', graze: true, rein: '#d28b3a' }, { T: 1, load: 'cloth', rein: '#d28b3a' });
+        }
         if (kind === 'mule') {
           for (const load of Object.keys(K.loads)) for (let i = 0; i < 8; i++) L.push({ load, moving: true, walk: i * Math.PI / 4 + 0.1 });
           L.push({ load: 'panniers', graze: true, over: 5 }, { load: 'cloth', graze: true, over: 7, on: stableTack }, { load: 'pack', on: cinePack }, { load: 'pack', on: landRoadLoad });
@@ -5943,6 +5950,16 @@ test('the animals of the scenes: whatever goes on four legs and is seen whole in
           // (two moments of its stride, at the second of which its back is a dot higher: where its back is, over the middle of it, and where its pack)
           const w1 = { moving: true, walk: 0.1 + Math.PI / 4 }, w2 = { moving: true, walk: 0.1 + Math.PI / 2 }, backAt = L => top(L.filter(r => r[5] && r[3] === 1 && r[0] <= 0 && r[0] + r[2] > 0)), packAt = L => L.find(r => r[4] === '#c9b48a' && r[2] === 17)[1];
           assert(backAt(set(kind, w1)) - backAt(set(kind, w2)) === 1 && packAt(set(kind, Object.assign({ load: 'pack' }, w1))) - packAt(set(kind, Object.assign({ load: 'pack' }, w2))) === 1, 'the back of a ' + kind + ' does not rise and fall as it walks, or its pack does not go with it'); } }
+      // Both ends of the rein stay put on the hand and the bit as the horse moves.
+      { const b = -back('horse'), face = o => whole(set('horse', { load: 'cloth', ...o })), ring = '#ffefaf';
+        for (const [walk, y] of [[0.1, b], [1.7, b - 1]]) {
+          const mount = face({ walk, moving: true, rider, on: stationMail }), pack = face({ walk, moving: true, load: 'pack' });
+          assert(mount.get(at(6, y - 6)) === '#c28545' && mount.get(at(21, y - 2)) === ring && mount.get(at(5, y + 4)) === '#c18547', 'the horse went on without the rider’s grip, bit or boot');
+          assert(mount.get(at(-9, y + 3)) === '#ebb552' && pack.get(at(-1, y + 4)) === '#fff0a0', 'the mail or purse lost its fastening');
+        }
+        assert(face({}).get(at(21, b - 2)) === ring && face({ T: 1 }).get(at(21, b - 1)) === ring && face({ graze: true }).get(at(24, -5)) === ring, 'the bridle did not follow a nod or a mouthful of grass');
+        assert(face({ lead: [-10, -24], on: stationMail }).get(at(-10, -24)) === '#c28545', 'the bag has hidden the lead from the hand');
+      }
       // The load rises with the back. Check the dots that show after all the straps are on.
       for (const [walk, rise] of [[0.1, 0], [1.7, 1]]) {
         const b = -back('mule') - rise;
@@ -18245,11 +18262,17 @@ test('The posting station: couriers on opposite sides of the road, with the post
   assert(!rider(15, 0) && !rider(38, 0) && rider(42, 0).x === east.x);
   const stable = (T, near) => {
     const pair = [];
-    const at = (x, y, d, o) => { assert(o.moving === !near); pair.push(x); };
+    let grip;
+    const at = (x, y, d, o) => {
+      assert(o.moving === !near);
+      if (o.lead) grip = [x + d * o.lead[0], y + o.lead[1]];
+      else assert(grip[0] === x + d * o.hand[0] && grip[1] === y + o.hand[1], 'the boy lost the lead');
+      pair.push(x);
+    };
     stationHorse({ T, animal(kind, ...args) { at(...args); }, P: at }, near);
     return pair.join();
   };
-  assert(stable(2, false) !== stable(7, false));
+  assert(stable(2, false) !== stable(7, false) && stable(7, false) !== stable(16, false));
   assert(stable(1, true) === '488,506' && stable(13, true) === '488,506');
 }));
 
@@ -27114,6 +27137,7 @@ test('gates at dusk: the imperial rider gets down, walks to the closed doors and
   };
   const ride = shot(1), down = shot(3.85), walk = shot(5), rest = shot(6.15);
   assert(ride.horse.o.moving && ride.horse.o.rider && ride.horse.x < down.horse.x && !down.horse.o.moving, 'he rides up and stops');
+  assert(ride.horse.o.rider.boots && ride.horse.o.rider.boots === down.man.o.boots && walk.man.o.boots === down.man.o.boots, 'the rider changed his boots as he got down');
   assert(down.man.y < down.horse.y && down.man.x < walk.man.x && walk.man.o.moving && walk.man.x < rest.man.x && !rest.man.o.moving, 'he comes down from the saddle and crosses the paving');
   for (let i = 0; i < 3; i++) {
     const up = shot(6.35 + i * 0.4), hit = shot(6.55 + i * 0.4);
