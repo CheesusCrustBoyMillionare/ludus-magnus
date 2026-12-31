@@ -432,7 +432,7 @@ function tryYield(B, d, a) {
   let p = 0.3 + (60 - d.g.morale) / 200;
   if (d.g.traits.includes('nervous')) p += 0.2;
   if (Math.random() >= clamp(p, 0.05, 0.8)) return;
-  d.yielded = true; d.downedBy = a; d.state = 'ready'; d.snare = 0; B.lastDown = null;
+  d.yielded = true; d.downedBy = a; d.state = 'ready'; netFree(B, d); B.lastDown = null;
   B.exc += 0.08; snd(B, 'yield');
   fxText(B, d, 'yields', '#ffffff', true);
   feed(B, $t('combat.tryYield.name_raises_a_finger_and_yields', { name: d.g.name }), d.team);
@@ -454,7 +454,7 @@ function giveOrder(B, kind) {
   const f = clothFighter(B);
   B.towel = true;
   if (f.g.traits.includes('lionheart')) { fxText(B, f, $t('combat.giveOrder.will_not_yield'), '#ffd24a', true); feed(B, $t('combat.giveOrder.name_sees_the_cloth_and_fights', { name: f.g.name }), 0); return true; }
-  f.yielded = true; f.downedBy = f.target; f.state = 'ready'; f.snare = 0; B.lastDown = null;
+  f.yielded = true; f.downedBy = f.target; f.state = 'ready'; netFree(B, f); B.lastDown = null;
   fxText(B, f, 'yields', '#ffffff', true); snd(B, 'yield');
   feed(B, $t('combat.giveOrder.you_throw_in_the_cloth_for_name', { name: f.g.name }), 0);
   verdictNow(B, f);
@@ -1234,7 +1234,8 @@ function fighterAct(B, f, dt) {
   chargeUp(f, 3.2 * dt);                               // the charge builds by itself, slowly
   if (f.buff && (f.buff.t -= dt) <= 0) f.buff = null;
   f.weakT = Math.max(0, f.weakT - dt);
-  f.snare = Math.max(0, f.snare - dt); f.reel = Math.max(0, f.reel - dt);
+  if (f.snare > dt) f.snare -= dt; else if (f.snare > 0) netFree(B, f);
+  f.reel = Math.max(0, f.reel - dt);
   f.cd -= dt; f.retarget -= dt;
 
   if (f === B.me) return handAct(B, f, dt);       // the player's own hands are on this one
@@ -1424,13 +1425,16 @@ function stepBattle(B, dt) {
       p.dead = true;
       if (p.hit && !out(p.to)) {
         const was = foeStates(p.to);
-        p.to.snare = Math.max(p.to.snare, netHold(p.to, p.snare || 3)); fxText(B, p.to, 'netted', '#d8c79a'); B.exc += 0.05 * p.from.show;
+        netCatch(B, p.to, p.from, p.snare || 3); fxText(B, p.to, 'netted', '#d8c79a'); B.exc += 0.05 * p.from.show;
         if (p.weak) { p.to.weakT = p.weak.t; p.to.weakAmt = p.weak.amt; vfx(B, { k: 'drip', f: p.to, col: '#c9b458', dur: 0.9 }); }
         vfx(B, { k: 'ring', under: true, x: p.to.x, y: p.to.y, r: 12, col: '#e8dcb4', dur: 0.35 });
         if (p.to.state === 'windup') { p.to.state = 'ready'; p.to.move = null; }
         feed(B, $t('combat.stepBattle.name_nets_name2', { name: p.from.g.name, name2: p.to.g.name }), p.from.team);
         if (p.ab) seesOpening(B, p.from, p.ab, p.to, was);
-      } else if (!out(p.to)) { fxText(B, p.to, $t('combat.stepBattle.net_misses'), '#cfc6b4'); vfx(B, { k: 'netdown', under: true, x: clamp(p.to.x + (p.to.x >= p.from.x ? 7 : -7), B.field.x0, B.field.x1), y: p.to.y + 1.5, dur: 1.9 }); }      // (and lies on the sand beyond him for a while: drawVfx)
+      } else {
+        if (!out(p.to)) fxText(B, p.to, $t('combat.stepBattle.net_misses'), '#cfc6b4');
+        vfx(B, { k: 'netdown', under: true, from: p.from, x: netBeyond(B, p), y: p.to.y + 1.5, dir: (p.cast || p.from).facing, dur: 1.9 });
+      }
     }
   }
   B.projs = B.projs.filter(p => !p.dead);
@@ -1601,56 +1605,115 @@ function drawSprite(ctx, o) {
   if (o.light && !(o.flash > HIT_WHITE)) sprLight(ctx, o.light, M);
   if (o.snare > 0) sprNet(ctx, o, M || sprGrid());
 }
-// A man in the net, or a beast. It was thrown over him and hangs from him, so it has his shape and not a box's: it
-// begins at the top of him, each row of it runs from just outside one edge of him to just outside the other and can
-// only widen as it goes down, and at his feet it lies out a little way on the ground, where its weights are. Its
-// meshes are diamonds, the cords crossing at a knot, and it is not still while he fights it. (M: where he is,
-// sprGrid. It goes no further to either side of his middle than a net would, so that a spear held out does not
-// carry it away with it.)
+// A cast starts at the thrower's hand and ends on the man he aimed at, or just beyond him.
+// Remember whose net it is so there is none in his hand until this one is hauled back.
+const netBeyond = (B, p) => clamp(p.to.x + (p.cast || p.from).facing * 7, B.field.x0, B.field.x1);
+function netCatch(B, f, from, duration) {
+  if (!f.snare) f.netAt = B.clock;
+  f.netFrom = from;
+  f.snare = Math.max(f.snare, netHold(f, duration));
+}
+function netFree(B, f) {
+  if (f.snare > 0) vfx(B, { k: 'netdown', under: true, from: f.netFrom, x: f.x, y: f.y, dir: f.facing, shed: true, dur: 1.3 });
+  f.snare = 0; f.netFrom = null;
+}
+function netAway(B, f) {
+  return B.projs.some(p => p.from === f) || B.fighters.some(o => o.netFrom === f && o.snare > 0) || B.vfx.some(v => v.k === 'netdown' && v.from === f);
+}
 const NET_CORD = 'rgba(226,214,176,.8)', NET_RIM = '#d9cba2', NET_KNOT = '#f6eed6', NET_LEAD = '#5d5443';
+// Each lead is tied through the rolled edge. The bright knot is on the cord, the dark lip below it.
+const NET_EDGE = '#665442';
+function netLead(ctx, x, y) {
+  ctx.fillStyle = '#35291e'; ctx.fillRect(x - 1, y + 1, 3, 2);
+  ctx.fillStyle = NET_LEAD; ctx.fillRect(x - 1, y, 3, 2);
+  ctx.fillStyle = '#a79c85'; ctx.fillRect(x - 1, y, 2, 1);
+  ctx.fillStyle = NET_KNOT; ctx.fillRect(x, y - 1, 1, 1);
+}
+// The same five leads carry the edge out in flight and hold it down where it fell.
+// Tilt lifts the leading edge and bow lets the weighted sides hang below the middle.
+function netWeb(ctx, cx, cy, rx, ry, tilt, bow, turn) {
+  const lift = x => Math.round((tilt + bow * x / rx) * x / rx);
+  const deep = x => Math.abs(x) > rx ? -1 : Math.round(ry * Math.sqrt(1 - x * x / (rx * rx)));
+  for (let x = -rx; x <= rx; x++) {
+    const h = deep(x), next = deep(x + (x < 0 ? -1 : 1)), rim = Math.max(1, h - next), top = cy + lift(x);
+    for (let y = -h; y <= h; y++) {
+      const edge = Math.abs(y) > h - rim, v = y * (ry < 6 ? 2 : 1) + (x & 1 && ry < 6 ? 1 : 0);
+      const s = (x + v) % 6 === 0, t = (x - v) % 6 === 0;
+      if (!edge && !s && !t) continue;
+      if (edge || s && t) { ctx.fillStyle = NET_EDGE; ctx.fillRect(cx + x, top + y + 1, 1, 1); }
+      ctx.fillStyle = edge ? NET_RIM : s && t ? NET_KNOT : NET_CORD;
+      ctx.fillRect(cx + x, top + y, 1, 1);
+    }
+  }
+  for (let i = 0; i < 5; i++) {
+    const angle = turn + i * Math.PI * 2 / 5, x = Math.round(rx * Math.cos(angle));
+    netLead(ctx, cx + x, cy + lift(x) + Math.round(ry * Math.sin(angle)));
+  }
+}
+// Follow the outline from the crown down. The skirt falls over the shoulders and widens at
+// the feet. As he pulls free the top slides down and gathers at the ankles. A spear held out
+// to one side cannot take the mesh with it.
 function sprNet(ctx, o, M) {
   if (!M) return;
-  const g = _lg, x0 = M.x0, y0 = M.y0, w = M.w, h = M.h, a = o.g.beast ? BEAST_ART[o.g.cls] : null;
-  const mid = Math.round(o.x), gy = Math.round(o.y), half = a ? (a.bw >> 1) + a.hw + 3 : 11, tug = Math.sin((o.clock || 0) * 11) > 0.35 ? 1 : 0;
-  let lo = 1e9, hi = -1e9, L = 0, R = -1;
-  for (let y = 0; y < h; y++) {
-    let p = -1, q = -1; for (let x = 0, r = y * w; x < w; x++) if (g[r + x]) { if (p < 0) p = x; q = x; }
-    if (p >= 0) { lo = Math.min(lo, x0 + p - 1); hi = Math.max(hi, x0 + q + 1); }
-    if (hi < lo) continue;
-    const l = Math.max(lo, mid - half), r = Math.min(hi, mid + half), py = y0 + y, v = py - gy + 80;
-    for (let px = l; px <= r; px++) {
-      const u = px - mid + tug + 80, s = (u + v) % 5 === 0, t = (u - v + 160) % 5 === 0, edge = (px < L || px > R) && R >= L;      // (edge: where it steps out to go round more of him, the cord that runs along the step)
-      if (!s && !t && !edge) continue;
-      ctx.fillStyle = s && t ? NET_KNOT : NET_CORD; ctx.fillRect(px, py, 1, 1);
+  const a = o.g.beast ? BEAST_ART[o.g.cls] : null, half = a ? (a.bw >> 1) + a.hw + 3 : 11;
+  const mid = Math.round(o.x), gy = Math.round(o.y), tug = Math.sin((o.clock || 0) * 11);
+  const caught = o.netAge == null ? 1 : poseEase(o.netAge / 0.22), loose = poseEase(1 - o.snare / 0.38);
+  const crown = Math.max(M.y0, gy - (a ? a.lh + a.bh + 10 : 45));
+  const top = Math.round(crown + (gy - crown - 5) * loose);
+  const hem = Math.max(top + 4, Math.round(gy - (gy - crown - 11) * (1 - caught)));
+  let l = mid - 2, r = mid + 2;
+  for (let y = 0; y < M.h; y++) {
+    const py = M.y0 + y;
+    if (py < crown) continue;
+    if (py > hem) break;
+    const row = y * M.w;
+    let left = -1, right;
+    for (let x = 0; x < M.w; x++) if (_lg[row + x]) { if (left < 0) left = x; right = x; }
+    // The cords draw in below a crest or a shield. At the bottom the weights spread them out again.
+    if (left >= 0) {
+      const give = y % 3 === 0 ? 1 : 0;
+      l = Math.max(mid - half, Math.min(l + give, M.x0 + left - 1, mid - 3));
+      r = Math.min(mid + half, Math.max(r - give, M.x0 + right + 1, mid + 3));
     }
-    L = l; R = r;
+    if (py < top) continue;
+    if (hem - py < 6 && (py & 1)) { l--; r++; }
+    const v = py - top, pull = Math.round(tug * (1.5 + Math.sin(v * 0.24)));
+    for (let px = l; px <= r; px++) {
+      const u = px - mid + pull, s = (u + v) % 6 === 0, t = (u - v) % 6 === 0;
+      const edge = py === top || ((px === l || px === r) && (py + mid) % 3 !== 0);
+      if (!edge && !s && !t) continue;
+      if (edge || s && t) { ctx.fillStyle = NET_EDGE; ctx.fillRect(px, py + 1, 1, 1); }
+      ctx.fillStyle = edge ? NET_RIM : s && t ? NET_KNOT : NET_CORD;
+      ctx.fillRect(px, py, 1, 1);
+    }
   }
-  if (R < L) return;
-  ctx.fillStyle = NET_CORD; for (let px = L - 2; px <= R + 2; px++) if ((px - mid + tug) & 1) ctx.fillRect(px, gy + ((px - mid + 80) % 3 === 0 ? 1 : 0), 1, 1);      // what of it lies on the ground
-  ctx.fillStyle = NET_LEAD; ctx.fillRect(L - 3, gy, 2, 1); ctx.fillRect(R + 2, gy, 2, 1); ctx.fillRect(mid - 1, gy + 1, 2, 1);
+  const spread = Math.round(2 + 2 * loose + 3 * (1 - caught));
+  for (let x = l - spread; x <= r + spread; x++) {
+    const y = hem + Math.round(Math.sin((x - mid) * 0.55 + tug));
+    ctx.fillStyle = NET_RIM; ctx.fillRect(x, y, 1, 1);
+    if ((x - l + spread) % 4 === 0) { ctx.fillStyle = NET_CORD; ctx.fillRect(x, y - 2, 1, 2); }
+  }
+  for (let i = 0; i < 5; i++) {
+    const x = l - spread + Math.round((r - l + 2 * spread) * i / 4);
+    netLead(ctx, x, hem + Math.round(Math.sin((x - mid) * 0.55 + tug)));
+  }
 }
-// A net in the air. It leaves his hand a bundle and opens as it goes: a round of mesh, never the same shape twice,
-// with its weights going round the rim of it; it rises and comes down over the other man's head, and what is dark on
-// the sand under it keeps pace. One that is going to miss goes long, and comes down on the sand beyond him.
+// The cast leaves the outstretched hand. It opens on the rise, cups on the way down,
+// then catches above the shoulders or goes long and flattens on the sand.
 function drawNets(ctx, B) {
   for (const p of B.projs) {
-    const k = clamp(p.k || 0, 0, 1), dir = p.to.x >= p.from.x ? 1 : -1, x0 = p.from.x * 2 + p.from.facing * 7, y0 = p.from.y * 2;
-    const x1 = (p.hit ? p.to.x : clamp(p.to.x + dir * 7, B.field.x0, B.field.x1)) * 2, y1 = (p.hit ? p.to.y : p.to.y + 1.5) * 2, up0 = 26, up1 = p.hit ? 30 : 3;
-    const gx = Math.round(x0 + (x1 - x0) * k), gy = Math.round(y0 + (y1 - y0) * k), cx = gx, cy = Math.round(gy - (up0 + (up1 - up0) * k) - Math.sin(k * Math.PI) * 13);
-    const rx = Math.round(3 + 8 * Math.min(1, 0.2 + k * 1.25)), ry = Math.max(2, Math.round(rx * (0.62 + 0.2 * Math.sin(k * 7))));
-    const hwAt = yy => Math.abs(yy) > ry ? -1 : Math.round(rx * Math.sqrt(Math.max(0, 1 - (yy * yy) / (ry * ry + 0.5))));
-    ctx.fillStyle = 'rgba(0,0,0,.15)';
-    for (let yy = -2; yy <= 2; yy++) { const hw = Math.round(rx * Math.sqrt(1 - (yy * yy) / 6.5)); ctx.fillRect(gx - hw, gy + yy, hw * 2, 1); }
-    for (let yy = -ry; yy <= ry; yy++) {
-      const hw = hwAt(yy), out = hwAt(yy + (yy < 0 ? -1 : 1));
-      for (let xx = -hw; xx <= hw; xx++) {
-        const rim = Math.abs(xx) >= hw || Math.abs(xx) > out, s = (xx + yy + 80) % 4 === 0, t = (xx - yy + 80) % 4 === 0;
-        if (!rim && !s && !t) continue;
-        ctx.fillStyle = rim ? NET_RIM : s && t ? NET_KNOT : NET_CORD; ctx.fillRect(cx + xx, cy + yy, 1, 1);
-      }
-    }
-    ctx.fillStyle = NET_LEAD;
-    for (let i = 0; i < 5; i++) { const an = k * 9 + i * 1.2566; ctx.fillRect(Math.round(cx + Math.cos(an) * (rx + 1)) - 1, Math.round(cy + Math.sin(an) * (ry + 1)), 2, 2); }
+    const k = clamp(p.k || 0, 0, 1), from = p.cast || p.from, dir = from.facing, hit = p.hit && (!p.cast || !out(p.to));
+    const reach = p.cast && !B.wild ? arenaManScale(from.y) : 1;
+    const x0 = from.x * 2 + dir * 17 * reach, y0 = from.y * 2;
+    const x1 = (hit ? p.to.x : netBeyond(B, p)) * 2, y1 = (p.to.y + (hit ? 0 : 1.5)) * 2;
+    const at = p.to.g && p.to.g.beast ? p.to.tall - 5 : 37 * (p.cast ? arenaScale(B, p.to) : 1);
+    const cx = Math.round(x0 + (x1 - x0) * k), gy = Math.round(y0 + (y1 - y0) * k);
+    const arc = Math.sin(k * Math.PI), drop = hit ? k : k * k, up = 25 * reach;
+    const cy = Math.round(gy - up - ((hit ? at : 0) - up) * drop - arc * (hit ? 14 : 20));
+    const open = poseEase(k / 0.67), rx = Math.round(3 + 10 * open), ry = Math.round(3 + 5 * open - (hit ? 1 : 4) * k * k);
+    ctx.fillStyle = 'rgba(0,0,0,.16)';
+    for (let y = -2; y <= 2; y++) { const w = rx - Math.abs(y); ctx.fillRect(cx - w, gy + y, 2 * w + 1, 1); }
+    netWeb(ctx, cx, cy, rx, ry, -dir * arc * 3, (hit ? k : arc) * 3, dir * k * 3.6);
   }
 }
 // Where a figure is, on a small grid: 1 wherever any part of his body lies. The list of rectangles he was drawn from
@@ -2118,8 +2181,10 @@ function sprPose(o) {
     p.lean += 1.5 * zs; p.ht += 1.2 * zl; p.hx += 0.6 * zl; p.py += 0.8; p.ffx += 0.5 * zs; p.a2 += 15; p.av += 25 + 10 * zs; p.sy += 1.5;
   }
   if (o.snare > 0 && upright) {               // in the net: hunched, his arms held in by it, and pulling at it
-    const tg = S(T * 11);
-    poseMix(p, { a1: 100, r1: 3.6, a2: 20, r2: 3.6, sx: -1 }, 0.7); p.py += 1.5; p.lean += 1 + 0.5 * tg; p.hy += 0.8; p.hx += 0.4 * tg;
+    const tg = S(T * 11), slip = poseEase(1 - o.snare / 0.38);
+    poseMix(p, { a1: 100 + 12 * tg, r1: 3.6, a2: 20 - 14 * tg, r2: 3.6, sx: -1 }, 0.7 * (1 - slip));
+    p.py += 1.5 - 1.5 * slip; p.lean += 1 + 0.5 * tg - 2 * slip; p.hy += 0.8; p.hx += 0.4 * tg;
+    p.ffy += 3 * S(PI * slip); p.ffx += 1.7 * slip;
   }
   // ---- his arm up to the stands ----
   if (o.cheer) { const pm = S(o.cheer * 9), up = Math.max(0, pm); poseMix(p, POSE_CHEER, 1); p.lift += 2 * up; p.a2 += 8 * pm; p.av += 6 * pm; p.b2 += 8 * pm; p.sy -= 1.5 * up; }
@@ -2406,9 +2471,11 @@ function spriteRects(o) {
   };
   const fallenNet = () => {
     if (netOut) return;
-    P(-16, -7, 10, 3, NET_RIM); P(-14, -8, 6, 1, NET_RIM);
-    for (let x = -15; x <= -7; x += 2) { A(x, -6, 1, 1, NET_LEAD); A(x - 1, -5, 1, 1, NET_KNOT); }
-    P(-17, -5, 2, 2, NET_LEAD); P(-12, -4, 2, 1, NET_LEAD); P(-7, -5, 2, 2, NET_LEAD);
+    P(-16, -7, 10, 3, NET_EDGE); P(-14, -8, 6, 1, NET_RIM);
+    for (let x = -15; x <= -7; x += 2) {
+      A(x, -7, 1, 1, NET_RIM); A(x - 1, -6, 1, 1, NET_KNOT); A(x, -5, 1, 1, NET_RIM);
+    }
+    for (let i = 0; i < 5; i++) P(-17 + 2.5 * i, i & 1 ? -7 : -5, 2, 2, NET_LEAD);
   };
 
   const fallenTwins = spread => {
@@ -5924,14 +5991,16 @@ function drawVfx(ctx, B, under) {
     } else if (v.k === 'cracks') {             // a blow that takes in everyone near: the sand splits outward from it
       const len = (v.r || 20) * 2 * Math.min(1, k * 2.6), D = fightDust(B, v.x * 2, v.y * 2), chip = D === DUST_SAND ? '#e2cf9c' : D.lite; ctx.globalAlpha = a * 0.85;
       for (let i = 0; i < 7; i++) { const an = i * 0.9 + 0.3; for (let q = 4; q < len; q += 3) R(v.x * 2 + Math.cos(an) * q + Math.sin(q * 1.3 + i) * 1.5, v.y * 2 + Math.sin(an) * q * 0.45, 2, 1, '#4a3320'); R(v.x * 2 + Math.cos(an) * len - 2, v.y * 2 + Math.sin(an) * len * 0.45 - k * 9, 4, 3, chip); }
-    } else if (v.k === 'netdown') {            // a net that missed: it comes down open on the sand and lies there, a round of mesh with its weights at the rim, until it is hauled in
-      const cx = Math.round(v.x * 2), cy = Math.round(v.y * 2), rx = Math.round(4 + 7 * Math.min(1, k * 14)), ry = Math.max(1, Math.round(rx * 0.36));
-      ctx.globalAlpha = Math.min(1, a * 3.5);
-      for (let yy = -ry; yy <= ry; yy++) {
-        const hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - (yy * yy) / (ry * ry + 0.5))));
-        for (let xx = -hw; xx <= hw; xx++) { const rim = Math.abs(xx) >= hw - (Math.abs(yy) === ry ? 9 : 0), s = (xx + yy * 2 + 80) % 4 === 0, t = (xx - yy * 2 + 80) % 4 === 0; if (!rim && !s && !t) continue; ctx.fillStyle = rim ? NET_RIM : s && t ? NET_KNOT : NET_CORD; ctx.fillRect(cx + xx, cy + yy, 1, 1); }
-      }
-      ctx.fillStyle = NET_LEAD; for (let i = 0; i < 4; i++) { const an = 0.5 + i * 1.5708; ctx.fillRect(Math.round(cx + Math.cos(an) * (rx + 1)) - 1, Math.round(cy + Math.sin(an) * (ry + 1)), 2, 1); }
+    } else if (v.k === 'netdown') {
+      // A miss lands wide. A net stepped out of is already in folds. The leads bounce,
+      // then the net lies still until the cord draws the rim in towards its owner.
+      const hop = Math.sin(Math.PI * Math.min(1, v.t / 0.16)), haul = poseEase((k - 0.72) / 0.28);
+      const back = v.from ? clamp(v.from.x - v.x, -8, 8) : 0;
+      const x = Math.round(v.x * 2 + back * haul), y = Math.round(v.y * 2 - 2 * hop);
+      const rx = Math.round((v.shed ? 11 : 13) - 7 * haul), ry = Math.round((v.shed ? 3 : 4) + hop - 2 * haul);
+      ctx.globalAlpha = Math.min(1, a * 4);
+      ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(x - rx, Math.round(v.y * 2), rx * 2, 3);
+      netWeb(ctx, x, y, rx, ry, 0, hop, v.shed ? 0.3 : v.dir * 3.6);
     } else if (v.k === 'speed') {              // a rush: lines of speed along the way he came
       for (let i = 0; i < 6; i++) { const q = (k * 1.5 + i * 0.17) % 1, px = v.x + (v.x2 - v.x) * q, py = v.y + (v.y2 - v.y) * q; ctx.globalAlpha = a * 0.8; R(px * 2 - 9, py * 2 - 8 - i * 6, 18, 1, '#fff0c0'); }
     }
@@ -6236,14 +6305,14 @@ function drawBattle(ctx, B) {
       // blow will be at the man the player fights as, since that one is made from the beginning.)
       gath: fighting && !f.g.beast && f.state === 'ready' && f.cd <= 0 && !(f.stun > 0) && (f === B.me || t !== B.me) ? clamp(-f.cd / (f.atkTime * GATHER), 0, 1) * clamp(1 - (off - f.reach * 1.3) / 10, 0, 1) : 0,
       abil: ps ? { k: ps.k, u: clamp(1 - ps.t / ps.dur, 0, 1), dur: ps.dur, n: ps.n, more: !!f.combo, dir: ps.gx ? clamp(-ps.gx * f.facing, -1, 1) : 0 } : null,
-      netOut: f.g.cls === 'retiarius' && B.projs.some(p => p.from === f),
+      netOut: f.g.cls === 'retiarius' && netAway(B, f),
       recoil: clamp(-f.kx * f.facing / 40, -1, 1), shadow, light: dark ? null : lightOn(f),      // (thrown back he rocks back; carried forward, after his own blow or by one from behind, he goes with it)
       hit: f.hitT > 0 ? f.hitT / HIT_TIME : 0, hitD: f.hitD, hitW: f.hitW,
       slip: f.slipT > 0 ? f.slipT / SLIP_TIME * (f.slipD * f.facing > 0 ? -1 : 1) : 0, duck: f.slipT > 0 && !f.slipD, dazed: f.reel > 0 || f.stun > 0.3,
       guard: f.guard, guarding: way != null, guardWay: way, guardLift: caught && caught.up ? clamp((caught.up - 22) / 9, -1, 1) : 0, beat: f.beatT > 0 ? f.beatT / f.beat0 : 0,
       // (falling: his knees going and himself after them; then, for the last of it, flat and not yet still)
       flash: f.flash, down: f.down, falling, fallP: falling ? clamp(1 - (f.fallT - FALL_LIE) / ((f.fall0 || FALL_TIME) - FALL_LIE), 0, 1) : undefined, pitch: f.down && !falling && f.fallT > 0 && f.fall0 ? f.fallT / FALL_LIE : 0, settle: f.down && !falling && f.fallT > 0 && !f.fall0 ? f.fallT / FALL_LIE : 0,
-      yielded: f.yielded, snare: f.snare, slash: f.slash,
+      yielded: f.yielded, snare: f.snare, netAge: f.snare && f.netAt != null ? T - f.netAt : null, slash: f.slash,
       // (quick: his pose is itself on its way through something fast, and he is to be in it now and not presently)
       quick: !falling && ((f.state === 'windup' && wp > 0.66) || f.atkAge < 0.12 || f.flash > 0 || f.snapT > 0 || f.beatT > f.beat0 * 0.8 || way != null || f.guard > GUARD_JOLT - 0.1 || !!ps || f.slipT > SLIP_TIME * 0.8),
       cheer: (B.over && !out(f) && f.team === B.winner && B.slowmo <= 0) || f.flourish > 0 ? T + f.walk : 0,
