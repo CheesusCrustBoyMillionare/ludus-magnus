@@ -1,0 +1,79 @@
+name: Verify the Windows game title
+
+on:
+  push:
+    branches: [codex/windows-title-check]
+
+permissions:
+  contents: read
+
+jobs:
+  launch:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node tools/stamp.js --check
+      - name: Build the game with the Windows compiler
+        shell: powershell
+        run: .\desktop\build.ps1 -NoRuntime
+      - name: Check the window and menu on startup
+        shell: powershell
+        run: |
+          $expected = 'Gladiator: Debt of Blood'
+          $exe = Get-Item .\dist\LudusMagnus.exe
+          if ($exe.VersionInfo.ProductName -cne $expected) { throw 'Unexpected product name' }
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9333'
+          $game = Start-Process -FilePath $exe.FullName -PassThru
+          try {
+            $page = $null
+            for ($i = 0; $i -lt 60; $i++) {
+              Start-Sleep -Milliseconds 500
+              $game.Refresh()
+              if ($game.HasExited) { throw "Game exited with code $($game.ExitCode)" }
+              try {
+                $pages = Invoke-RestMethod http://127.0.0.1:9333/json -TimeoutSec 2
+                $page = $pages | Where-Object { $_.url -eq 'https://ludus.game/index.html' } | Select-Object -First 1
+              } catch { continue }
+              if ($page -and $page.title.EndsWith($expected)) { break }
+            }
+            Write-Host "Window = $($game.MainWindowTitle)"
+            Write-Host "WebView = $($page.title)"
+            if ($game.MainWindowTitle -cne $expected) { throw 'Unexpected window title' }
+            if (!$page -or !$page.title.EndsWith($expected)) { throw 'Game page did not load with the expected title' }
+            $env:GAME_PAGE = $page.webSocketDebuggerUrl
+            $env:GAME_TITLE = $expected
+            @'
+          const socket = new WebSocket(process.env.GAME_PAGE);
+          setTimeout(() => process.exit(1), 15000).unref();
+          socket.onopen = () => socket.send(JSON.stringify({id: 1, method: 'Runtime.evaluate',
+            params: {expression: "document.querySelector('#title .titlename b')?.textContent"}}));
+          socket.onmessage = ({data}) => {
+            const message = JSON.parse(data);
+            if (message.id !== 1) return;
+            const title = message.result?.result?.value;
+            console.log('Menu =', title);
+            process.exit(title === process.env.GAME_TITLE ? 0 : 1);
+          };
+          '@ | node
+            if ($LASTEXITCODE -ne 0) { throw 'Unexpected in-game title' }
+          } finally {
+            if (!$game.HasExited) {
+              $null = $game.CloseMainWindow()
+              if (!$game.WaitForExit(5000)) { $game.Kill() }
+            }
+          }
+          Get-FileHash $exe.FullName -Algorithm SHA256 | Format-List
+      - name: Check the painted main menu and game
+        run: node tools/check-exe.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gladiator-Debt-of-Blood-Windows
+          path: dist/LudusMagnus.exe
+          if-no-files-found: error
+          retention-days: 1
