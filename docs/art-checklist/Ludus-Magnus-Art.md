@@ -399,7 +399,7 @@ These are the actors drawn inside the yard, shops, landmarks, rooms and story sh
 
 The inventory tile is a 32 × 32 drawing within a 36 × 36 frame. Each equipment family has seven grades using four silhouette groups, material changes and small variations.
 
-- [ ] **G01 · Gladius** — Murmillo weapon. Includes blade or point, shaft, grip, fittings, grade changes and highlights. [js/art.js · 64](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/art.js#L64)
+- [ ] **G01 · Gladius** — Murmillo weapon. Includes blade or point, shaft, grip, fittings, grade changes and highlights. [js/art.js · 162](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/989d91923540d3e5cbf9ae8f13f0d875fedaa0ee/js/art.js#L162)
 - [ ] **G02 · Sica** — Thraex weapon. Includes blade or point, shaft, grip, fittings, grade changes and highlights. [js/art.js · 64](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/art.js#L64)
 - [ ] **G03 · Trident** — Retiarius weapon. Includes blade or point, shaft, grip, fittings, grade changes and highlights. [js/art.js · 64](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/art.js#L64)
 - [ ] **G04 · Spear** — Hoplomachus weapon. Includes blade or point, shaft, grip, fittings, grade changes and highlights. [js/art.js · 64](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/art.js#L64)
