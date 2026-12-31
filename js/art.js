@@ -488,38 +488,89 @@ function drawItemArt(ctx, slot, r, cls, o) {
       put(13, 19, fine ? 'h' : 'l');
     },
     legs: () => {
-      const B = relic ? 1 : band, lea = B === 0, pal = lea ? HIDE : METAL;
-      // a cap for the knee, and under it a plate that is broadest over the calf and narrows to the ankle
-      const shin = [[4, 6], [3, 7], [3, 7], [3, 7], [2, 8], [1, 9], [1, 9], [1, 9], [1, 9], [1, 9], [1, 9], [1, 9], [2, 9], [2, 9], [2, 9], [2, 9], [2, 8], [2, 8], [2, 8], [3, 8], [3, 8]];
-      for (const gx of relic ? [5, 17] : [3, 17]) {
-        mass(3, shin.map(([a, b]) => [gx + a, gx + b]), pal, 0.5);
-        R(gx + 2, 7, 7, 1, lea ? 'C' : 'D');
-        R(gx + 2, 24, 8, 1, 'C'); R(gx + 1, 25, 10, 1, 'w'); R(gx + 1, 26, 10, 1, 'W'); put(gx + 10, 25, 'W');      // the sandal under it
-        if (relic) {                             // beaten thin, with a wing at each ankle
+      if (relic) {
+        // The runner's greaves are beaten thin, with a wing at each ankle.
+        const shin = [[4, 6], [3, 7], [3, 7], [3, 7], [2, 8], [1, 9], [1, 9], [1, 9], [1, 9], [1, 9], [1, 9], [1, 9], [2, 9], [2, 9], [2, 9], [2, 9], [2, 8], [2, 8], [2, 8], [3, 8], [3, 8]];
+        for (const gx of [5, 17]) {
+          mass(3, shin.map(([a, b]) => [gx + a, gx + b]), METAL, 0.5);
+          R(gx + 2, 7, 7, 1, 'D');
+          R(gx + 2, 24, 8, 1, 'C'); R(gx + 1, 25, 10, 1, 'w'); R(gx + 1, 26, 10, 1, 'W'); put(gx + 10, 25, 'W');      // the sandal under it
           const dir = gx < 16 ? -1 : 1, bx = dir < 0 ? gx + 2 : gx + 9, wing = u => (u > -0.1 ? 'n' : 'N');
           under = true;
           limb(bx, 21, bx + dir * 5.5, 14.5, 1.3, 0.4, wing); limb(bx, 22, bx + dir * 5, 18.5, 1.1, 0.4, wing); limb(bx, 23, bx + dir * 4, 21.5, 0.9, 0.4, wing);
           under = false;
           for (let y = 9; y < 22; y++) put(gx + 4, y, 'h');
           R(gx + 3, 22, 6, 1, 'd');
-        } else if (lea) {
-          // hide bound round the shin, a splint of iron down the front of it
-          for (const y of [10, 14, 18, 21]) for (let x = 1; x < 10; x++) if (at(gx + x, y)) put(gx + x, y, 'C');
-          for (let y = 3; y < 23; y++) if (y !== 7) { put(gx + 5, y, 'l'); put(gx + 6, y, 'd'); }
-          put(gx + 5, 11, 'x'); put(gx + 6, 19, 'x'); if (r === 0) put(gx + 5, 16, 'p');
-        } else if (B === 1) {
-          P([[gx + 3, 10], [gx + 4, 21], [gx + 5, 5]], 'v');
-          R(gx + 10, 11, 1, 2, 'C'); R(gx + 9, 19, 1, 2, 'C');                              // the straps round the calf
-        } else {
-          // a cap over the knee, a ridge down the shin, and a band at the knee and the ankle
-          const tl = B === 3 ? 'g' : 't', td = B === 3 ? 'y' : 'T';
-          R(gx + 1, 8, 9, 1, tl); R(gx + 8, 8, 2, 1, td); R(gx + 3, 22, 6, 1, tl); put(gx + 8, 22, td);
-          for (let y = 9; y < 22; y++) { put(gx + 4, y, B === 3 ? 'G' : 'h'); put(gx + 5, y, B === 3 ? 'g' : 'd'); }
-          if (B === 3) { R(gx + 3, 4, 5, 3, 'g'); R(gx + 3, 4, 5, 1, 'G'); R(gx + 7, 5, 1, 2, 'y'); R(gx + 4, 5, 3, 1, 'j'); put(gx + 4, 5, 'J'); }
-          else { R(gx + 4, 4, 2, 2, 'l'); put(gx + 4, 4, 'h'); }
         }
-        if (hi) { R(gx + 4, 2, 3, 1, pal.l); put(gx + 6, 2, pal.m); R(gx + 2, 4, 1, 3, pal.l); R(gx + 8, 4, 1, 3, pal.D); R(gx + 1, 5, 1, 1, pal.l); R(gx + 9, 5, 1, 1, pal.D); }      // a cap standing over the knee, and a wing either side of it
+        return;
       }
+      // The calves bow outwards. Both plates catch the light on the left.
+      const lea = !band, fine = band >= 2, imperial = band === 3, pal = lea ? HIDE : METAL;
+      const pair = (y, rows, colours, round) => {
+        mass(y, rows, colours, round);
+        mass(y, rows.map(([a, b]) => [31 - b, 31 - a]), colours, round);
+      };
+      const shin = [[4, 12], [3, 12], [3, 12], [3, 12], [3, 12], [3, 12], [3, 12], [4, 12], [4, 12], [4, 12], [5, 12], [5, 11], [5, 11], [5, 11], [6, 11], [6, 11], [5, 12], [4, 12], [5, 11]];
+      pair(8, shin, pal, 0.4);
+      both([[12, 13], [12, 14], [12, 15], [12, 16], [12, 17], [11, 18]], lea ? 'c' : 'm', lea ? 'e' : 'l');
+      P([[28, 13], [28, 14], [27, 15], [27, 16], [27, 17], [26, 18], [26, 19]], lea ? 'c' : 'm');
+      // Leather wraps the cheaper pair. A narrow splint over the ties gives way to a ridge beaten into the metal.
+      if (lea) {
+        for (const y of [13, 17]) {
+          both([[4, y], [5, y], [6, y + 1], [7, y + 1], [10, y + 2], [11, y + 2]], 'C');
+          both([[6, y], [7, y], [10, y + 1], [11, y + 1]], 'e');
+        }
+      } else {
+        both([[5, 13], [5, 14], [6, 15], [6, 16], [7, 17]], 'm', 'd');
+        both([[11, 12], [11, 13], [11, 14], [10, 15], [10, 16]], 'D', 'm');
+      }
+      for (const x of [8, 22]) {
+        R(x, 11, 1, 13, imperial ? 'G' : fine || hi ? 'h' : 'l');
+        R(x + 1, 11, 1, 13, imperial ? 'g' : 'd');
+      }
+      if (lea) { both([[8, 13], [9, 20]], 'x'); if (!r) both([[8, 16]], 'p'); }
+      else both([[7, 13], [10, 22]], 'h', 'l');
+
+      // The knee sits under a rounded cap with a turned lip.
+      const trim = imperial ? 'g' : fine ? 't' : lea ? 'C' : 'l', shade = imperial ? 'y' : fine ? 'T' : lea ? 'C' : 'D';
+      const cap = [[5, 11], [4, 12], [4, 12], [4, 12], [5, 11], [7, 10]];
+      if (!lea) cap.unshift([6, 10]);
+      if (hi || imperial) { cap[0] = [5, 11]; cap.unshift([7, 9]); }
+      pair(10 - cap.length, cap, pal, 0.9);
+      if (!lea && (hi || imperial)) both([[3, 5], [3, 6], [13, 5], [13, 6]], trim, shade);
+      if (fine) both([[3, 7], [3, 8], [13, 7], [13, 8]], trim);
+      both([[4, 7], [5, 8], [6, 8], [7, 9], [8, 9], [9, 9], [10, 9], [11, 8], [12, 7]], trim);
+      both([[5, 7], [6, 7], [7, 8], [8, 8], [9, 8], [10, 8], [11, 7]], lea ? 'e' : 'm', lea ? 'c' : 'd');
+      both([[5, 9], [6, 9], [7, 10], [8, 10], [9, 10], [10, 10], [11, 9]], lea ? 'C' : 'D');
+      if (fine) {
+        both([[5, 5], [6, 4], [7, 4], [8, 3], [9, 4], [10, 4], [11, 5]], trim);
+        both([[8, 8], [9, 8]], 'G', 'g');
+        if (imperial) {
+          both([[3, 3], [3, 4], [4, 4], [12, 4], [13, 4], [13, 3]], 'G', 'g');
+          both([[7, 6], [8, 5], [9, 5], [10, 6], [8, 7], [9, 7]], 'g');
+          both([[8, 6]], 'J', 'j'); both([[9, 6]], 'j', 'J');
+        }
+      } else if (lea) {
+        both([[6, 5], [7, 6], [9, 6], [10, 5]], 'C');
+        both([[8, 6]], 'h', 'l');
+        if (hi) both([[6, 4], [7, 4], [8, 4], [9, 4], [10, 4]], 'l', 'm');
+      } else both([[6, 4], [7, 4], [5, 5]], 'h', 'l');
+
+      // Two leather bindings buckle on the outside, one below the knee and one above the ankle.
+      for (const [x, y] of [[2, 11], [4, 20]]) {
+        both([[x + 3, y]], 'e', 'c');
+        both([[x + 1, y + 1], [x + 3, y + 1]], 'C');
+        both([[x, y], [x + 1, y], [x + 2, y], [x, y + 1]], fine ? 'G' : 'l', fine ? 'g' : 'l');
+        both([[x + 2, y + 1]], 'k');
+        both([[x + 1, y + 2], [x + 2, y + 2]], 'c', 'e');
+      }
+      // The plate flares over the top of the sandal.
+      both([[5, 24], [6, 24], [7, 25], [8, 25], [9, 25], [10, 25], [11, 24], [12, 24]], trim);
+      both([[6, 25], [7, 26], [8, 26], [9, 26], [10, 26], [11, 25]], shade);
+      pair(27, [[5, 11], [3, 11], [2, 11]], HIDE, 0.3);
+      both([[3, 28], [4, 28], [5, 27], [6, 27], [8, 28], [9, 27]], 'e');
+      both([[6, 28], [7, 27], [10, 27]], 'C');
+      R(2, 29, 10, 1, 'W'); R(20, 29, 10, 1, 'W');
     },
     arms: () => {
       if (relic) {                               // an arm-ring of three coils, gold over iron
@@ -641,7 +692,33 @@ function drawItemArt(ctx, slot, r, cls, o) {
   //   lightened  rows of slits cut through the plate
   //   lined      oiled leather showing along the lower and the shaded edges
   //   padded     a roll of cloth under the bottom edge
-  if (slot !== 'weapon' && fit) {
+  if (slot === 'legs' && !relic && fit) {
+    // The smith fits both greaves alike, clear of the buckles and any nicks in the edge.
+    const onPair = (pts, left, right) => {
+      for (const [x, y] of pts) {
+        if (at(x, y)) put(x, y, left);
+        if (at(N - 1 - x, y)) put(N - 1 - x, y, right || left);
+      }
+    };
+    if (fit === 'studded') {
+      for (const [x, y] of [[5, 6], [11, 6], [4, 14], [5, 17], [11, 14], [10, 18], [6, 24], [11, 24]]) {
+        onPair([[x, y]], 'o'); onPair([[x, y + 1]], 'O');
+      }
+    } else if (fit === 'braced') {
+      for (let y = 14; y <= 19; y++) {
+        const x = y < 16 ? 5 : 6, pin = y === 14 || y === 19;
+        onPair([[x, y]], pin ? 'o' : 'l', pin ? 'o' : 'D');
+        onPair([[x + 1, y]], 'D', 'l');
+      }
+    } else if (fit === 'lightened') {
+      for (const x of [6, 10]) for (const y of [13, 17]) onPair([[x, y], [x, y + 1], [x, y + 2]], 'k');
+    } else if (fit === 'lined' || fit === 'padded') {
+      const pad = fit === 'padded';
+      onPair([[3, 9], [4, 9], [5, 10], [6, 10], [11, 10], [12, 9]], pad ? 'n' : 'e', pad ? 'N' : 'c');
+      onPair([[4, 25], [5, 26], [6, 26], [7, 27], [8, 27], [9, 27], [10, 27], [11, 26], [12, 25]], pad ? 'n' : 'e');
+      onPair([[5, 25], [6, 25], [7, 26], [8, 26], [9, 26], [10, 26], [11, 25]], pad ? 'N' : 'c');
+    }
+  } else if (slot !== 'weapon' && fit) {
     const helm = slot === 'head' && !relic, cuirass = slot === 'chest' && !relic;
     const snap = cells.slice(), was = (x, y) => (x < 0 || y < 0 || x >= N || y >= N ? '' : snap[y * N + x]);
     const body = c => metal(c) || c === 'c' || c === 'e' || c === 'C';
