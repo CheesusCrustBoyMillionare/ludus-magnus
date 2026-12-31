@@ -641,14 +641,28 @@ const ANIMALS = (() => {
     ears: (ax, ay, flick, down) => { if (down) { bsLimb(ax + 4.5, ay + 1, 1.6, ax + 5 + flick, ay - 2, 1, 2, 0); bsLimb(ax + 3, ay + 1, 2, ax + 3 - flick, ay - 2, 1, 4, 3, -1); } else { bsLimb(ax + 4, ay + 1, 1.6, ax + 4 + flick, ay - 2, 1, 2, 0); bsLimb(ax + 2.5, ay + 1, 2, ax + 2 - flick, ay - 3, 1, 4, 3, -1); } },
     tail: (x0, ry, wag) => { bsLimb(x0 + 0.5, ry + 0.5, 3, x0 - 3, ry + 7, 4, 19, 18, -1); bsLimb(x0 - 3, ry + 7, 4, x0 - 3.5 - wag, ry + 18, 2.6, 19, 18, -1); },
   });
+  // The hound has a deep chest, a tucked flank and a light flag at the end of its tail.
   const hound = { col: '#a8865a', bw: 19, bh: 7, lh: 8, lies: 8,
-    top: [[0, 2.4], [1, 1], [3, 0.2], [8, 0.4], [13, 0], [18, -0.6]], bot: [[0, 5], [3, 5.6], [7, 5.4], [11, 6.4], [15, 7], [17, 7], [18, 5]],
-    hip: [3.5, 2], sho: [15.5, 4], rest: [-1.5, 0.5], apart: [3, -2], hind: [5, 2.2, 1.8], fore: [2.8, 2], hock: 3.5, back: 0.8, paw: 3, tall: 1, stride: 3, lift: 2, legs: pawed,
-    low: [[0, -4], [2, -7], [5, -8], [10, -7], [14, -7.4], [18, -8]], neck: [-3, 3, 7],
-    up: { at: [-1, -5], join: [2.5, 4, 6], eye: [4, 2], rows: ['..3455...', '.345554..', '.BC4y45..', '.BC444ddn', '.BB34cdkk', '..B.2cc..'] },
-    asleep: ['....3455................', '..34455555543...........', '.3445555555444433.......', '.34455444444444434555...', '3444544444444443BC45554.', '3444444444444433BC4k444n', '34433344444443ccB344dddk', '.2222223333322ccccc22cc.'],
-    coats: c => [c, mixHex(c, '#f4ece0', 0.45), shade(c, 0.62)],
-    tail: (x0, ry, wag, o) => { if (o.wag || o.moving) { bsLimb(x0 + 1, ry + 1, 2.4, x0 - 3, ry - 2 - wag, 2, 4, 3); bsLimb(x0 - 3, ry - 2 - wag, 2, x0 - 4, ry - 5 - wag, 1.4, 4, 3, -1); } else { bsLimb(x0 + 1, ry + 1, 2.4, x0 - 1.5, ry + 5, 2, 4, 3, -1); bsLimb(x0 - 1.5, ry + 5, 2, x0 - 2.5 - wag, ry + 9, 1.4, 4, 3, -1); } },
+    top: [[0, 2.4], [1, 1], [3, 0], [5, -0.6], [8, -0.6], [12, 0.4], [15, 0], [18, -0.5]], bot: [[0, 5], [3, 5.6], [7, 4.2], [9, 4.4], [12, 6.6], [15, 7.8], [17, 7], [18, 5]],
+    hip: [3.5, 2], sho: [15.5, 4], rest: [-1.5, 0.5], apart: [3.5, -2.5], hind: [5, 2.4, 1.8], fore: [2.8, 2], hock: 4, back: 1.5, paw: 3, tall: 1, stride: 3, lift: 2,
+    legs: [[4, 3, 4, 3, 12], [2, 1, 2, 1, 10]], round: [[3.5, 3.5, 2, 2.2], [14.5, 3.5, 1.8, 2.8]],
+    low: [[0, -4], [2, -7], [5, -8], [10, -7], [14, -7.4], [18, -8]], neck: [-3, 3, 6],
+    up: { at: [-1, -6], join: [2.5, 4, 5], eye: [5, 2], rows: ['..455e5....', '.DEE5ed4...', 'DCDCeye5...', 'BCDC35ded5n', 'BCC34ccdbkk', '.BA3ccbb...', '...3cd.....'] },
+    // The dark patch over the ribs and the pale bib are there too when it lies watching.
+    marks: ['....5EEEEE5........', '...5DDDDDDD4.......', '....4CCCDDDC.....5d', '.....33..CC......dc', '...............4edc', '................cc.', '................b..'],
+    asleep: ['....4555..................', '..44555EEEE5..............', '.45554DDDDDDC443..........', '.45544CCDDDDC44345e5......', '345443433CCC34DCD45d5.....', '3444333444443BCC34kkdd55n.', '34333ccc3333cBBC33bbdddbk.', '.2222bcd2222bccAccddcc....'],
+    coats: c => [c, mixHex(c, '#fff0ce', 0.78), mixHex(c, '#221727', 0.49)],
+    tail: (x0, ry, wag, o) => {
+      if (o.wag || o.moving) {
+        bsLimb(x0 + 1, ry + 1, 2.4, x0 - 4, ry - 1 - wag, 2, 4, 3);
+        bsLimb(x0 - 4, ry - 1 - wag, 2, x0 - 6, ry - 4 - wag, 1.5, 4, 3);
+        bsLimb(x0 - 6, ry - 4 - wag, 1.8, x0 - 6 + wag, ry - 6 - wag, 1, 13, 11);
+      } else {
+        bsLimb(x0 + 1, ry + 1, 2.4, x0 - 2, ry + 5, 2, 4, 3);
+        bsLimb(x0 - 2, ry + 5, 2, x0 - 5 - wag, ry + 9, 1.6, 4, 3);
+        bsLimb(x0 - 5 - wag, ry + 9, 1.6, x0 - 7 - wag, ry + 9 - wag, 1, 12, 11);
+      }
+    },
   };
   const dog = { col: '#8a6a4a', bw: 13, bh: 5, lh: 5, lies: 5,
     top: [[0, 2], [1, 0.8], [3, 0.2], [8, 0.2], [12, -0.4]], bot: [[0, 4], [3, 4.4], [7, 4.4], [10, 5], [12, 4]],
@@ -759,6 +773,7 @@ function animalStands(K, o) {
     else for (let x = Math.round(Math.min(nx, jx)), e = Math.round(Math.max(nx, jx)); x <= e; x++) { const k = clamp((x - nx) / dx, 0, 1), w = Math.max(1, Math.round(w0 + (w1 - w0) * k)), y = Math.round(ny + dy * k - w / 2); if (!bsAt(x, y) && !bsAt(x, y - 1)) crest.push([x, y, 0, 1]); } }
   bsLimb(nx, ny, w0, jx, jy, w1, 4, 3, 1);
   for (const [x, y, ex, ey] of crest) for (let q = 0; q < K.mane; q++) bsPut(x + (q - 1) * ex, y + (q - 1) * ey, q ? 18 : 19);
+  if (K.marks) bsMap(K.marks, x0, top);
   if (K.ears) K.ears(ax, ay, Math.sin(T * 0.9 + seed * 2.1) > 0.93 ? 1 : 0, down);
   bsMap(H.rows, ax, ay);
   if (Math.sin(T * 1.1 + seed) > 0.975) bsPut(ax + H.eye[0], ay + H.eye[1], K.wool ? 19 : 3);      // (it blinks)
@@ -788,7 +803,12 @@ function horseBridle(P, A, pose, o) {
 // A dog on its belly, its forelegs out before it: its head up (o.up), or down on them and its eye shut.
 function animalLies(K, o) {
   const bw = K.bw, x0 = -(bw >> 1), T = o.T || 0, seed = o.seed | 0, L = K.legs[0], H = K.up, big = bw > 15;
-  { const wag = o.wag && Math.sin(T * 11 + seed) > 0 ? 1 : 0; bsLimb(x0 + 1, -2 - wag, big ? 2 : 1.4, x0 - (big ? 5 : 3), -1.5 - wag * 2, big ? 1.6 : 1.2, 3, 2); }      // its tail, on the ground behind it
+  // Its tail rests on the ground behind it.
+  const wag = o.wag && Math.sin(T * 11 + seed) > 0 ? 1 : 0;
+  if (big) {
+    bsLimb(x0 + 1, -2 - wag, 2, x0 - 4, -2 - wag * 2, 1.6, 3, 2);
+    bsRun(x0 - 6, -2 - wag * 2, 2, 12);
+  } else bsLimb(x0 + 1, -2 - wag, 1.4, x0 - 3, -1.5 - wag * 2, 1.2, 3, 2);
   if (!o.up && K.asleep) { bsMap(K.asleep, -(K.asleep[0].length >> 1), -K.asleep.length); return; }      // (asleep it is drawn whole: its haunch up, its head down on its forefeet, its eye shut)
   for (let i = 0; i < bw; i++) { const ty = Math.round(bsLine(K.low, i)); for (let y = ty; y <= -1; y++) bsPut(x0 + i, y, animalCoat(K, i, y - ty, -1 - y, -ty)); }
   bsBall(x0 + (big ? 4 : 2.5), big ? -4 : -2.6, big ? 3.6 : 2.4, big ? 3.4 : 2.2, 0); bsRun(x0 + (big ? 5 : 3), -1, big ? 4 : 3, L[4]);      // its haunch, and the hind foot that comes out from under it
@@ -796,6 +816,7 @@ function animalLies(K, o) {
   // (asleep, its head is let down between its feet: lower than its back, and what of it is under the ground is not there)
   const ax = x0 + bw - 1 + H.at[0] + (o.up ? 0 : 1), ay = o.up ? -(K.lies + H.rows.length - 2) : -H.rows.length + 2;
   if (o.up) bsLimb(x0 + bw - 4, -K.lies + 2, K.neck[2], ax + H.join[0], ay + H.join[1], H.join[2], 4, 3, 1);
+  if (K.marks) bsMap(K.marks, x0, -K.lies + 1);
   bsMap(H.rows, ax, ay, 0, -1);
   if (!o.up || Math.sin(T * 1.1 + seed) > 0.975) bsPut(ax + H.eye[0], ay + H.eye[1], 3);
 }

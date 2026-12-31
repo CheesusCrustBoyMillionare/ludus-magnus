@@ -5869,6 +5869,7 @@ test('the animals of the scenes: whatever goes on four legs and is seen whole in
         if (K && !K.sit) L.push({ graze: true }, { graze: true, over: 5 }, { wag: true });
         if (K && K.lies) L.push({ lie: true }, { lie: true, up: true }, { lie: true, up: true, wag: true, T: 3.1 });
         if (K && K.loads) { for (const load of Object.keys(K.loads)) L.push({ load }); L.push({ load: 'cloth', cloth: '#7a3a8e' }, { rider }, { rider, load: 'cloth', moving: true, walk: 2.5 }, { load: 'pack', graze: true }, { on: (P, A, back) => { P(-2, back - 4, 5, 4, '#123456'); A(-1, back + 1, 3, 2, '#654321'); } }); }
+        if (kind === 'hound') L.push({ low: 9, c: '#f0ece0', seed: 1 }, { c: '#2a2620', lie: true }, { lie: true, wag: true, T: 0.1 });
         if (kind === 'horse') {
           for (let i = 0; i < 8; i++) {
             const stride = { moving: true, walk: i * Math.PI / 4 + 0.1 };
@@ -5950,6 +5951,21 @@ test('the animals of the scenes: whatever goes on four legs and is seen whole in
           // (two moments of its stride, at the second of which its back is a dot higher: where its back is, over the middle of it, and where its pack)
           const w1 = { moving: true, walk: 0.1 + Math.PI / 4 }, w2 = { moving: true, walk: 0.1 + Math.PI / 2 }, backAt = L => top(L.filter(r => r[5] && r[3] === 1 && r[0] <= 0 && r[0] + r[2] > 0)), packAt = L => L.find(r => r[4] === '#c9b48a' && r[2] === 17)[1];
           assert(backAt(set(kind, w1)) - backAt(set(kind, w2)) === 1 && packAt(set(kind, Object.assign({ load: 'pack' }, w1))) - packAt(set(kind, Object.assign({ load: 'pack' }, w2))) === 1, 'the back of a ' + kind + ' does not rise and fall as it walks, or its pack does not go with it'); } }
+      // The hound keeps its patch, bib and pale feet as it strides and when it lies down.
+      { const K = ANIMALS.hound, b = -back('hound');
+        for (let i = 0; i < 8; i++) {
+          const y = b - (i % 4 >= 2 ? 1 : 0);
+          set('hound', { moving: true, walk: i * Math.PI / 4 + 0.1 });
+          assert(bsAt(-2, y + 1) === 20 && bsAt(7, y + 4) === 13 && bsAt(13, y - 4) === BT.eye, 'the markings or eye left the hound at step ' + i);
+          assert(bsAt(-1, y + 5) === 0 && bsAt(6, y + 5) && Array.from({ length: 23 }, (_, x) => bsAt(x - 11, -1)).includes(12), 'the hound lost its waist, chest or pale toes');
+        }
+        set('hound', { lie: true, up: true });
+        assert(bsAt(-2, -K.lies + 2) === 20 && bsAt(7, -K.lies + 5) === 13 && bsAt(13, -1) === 12, 'the hound changed its coat on watch');
+        set('hound', { lie: true });
+        assert(bsAt(-5, -6) === 20 && bsAt(11, -3) === BT.nose && bsAt(-15, -2) === 12 && !eyed(), 'the sleeping hound lost its patch, muzzle or tail tip');
+        set('hound', { low: 9, c: '#f0ece0', seed: 1 });
+        assert(bsAt(18, -8) === BT.nose, 'the white hound misses the offering at the wolf stone');
+      }
       // Both ends of the rein stay put on the hand and the bit as the horse moves.
       { const b = -back('horse'), face = o => whole(set('horse', { load: 'cloth', ...o })), ring = '#ffefaf';
         for (const [walk, y] of [[0.1, b], [1.7, b - 1]]) {
