@@ -4606,19 +4606,18 @@ function viewChronicle() {
   </div></div>`;
 }
 
-// The whole man as the arena draws him, in what he wears now, against the arena's wall and sand. (house: a rival
-// school, whose colours he then wears: the encyclopedia shows a man of each, and the beasts, which stand further
-// back from their heads than a man does and are given a wider picture.)
+// The whole man on his plinth, in his own kit and the colours of his school. The encyclopedia gives
+// a beast a wider niche. The smaller window in the mod maker still has room for the whole crest.
 function paintFigure(cv, g, house) {
   if (!cv.dots) cv.dots = [cv.width / 4, cv.height / 4];      // (it is written into the page four pixels to the dot, and then fitted to the place it has there: dotFit in art.js)
   const [w, h] = cv.dots, k = dotPlace(cv) ? dotFit(cv, w, h) : cv.width / w, ctx = cv.getContext('2d');
   ctx.setTransform(k, 0, 0, k, 0, 0); ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = '#54433a'; ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = '#483930';
-  for (let y = 4, r = 0; y < h - 8; y += 6, r++) { ctx.fillRect(0, y, w, 1); for (let x = r % 2 ? 4 : 10; x < w; x += 12) ctx.fillRect(x, y - 5, 1, 5); }
-  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(0, 0, w, 2);
-  ctx.fillStyle = '#c9a763'; ctx.fillRect(0, h - 8, w, 8); ctx.fillStyle = '#a88a52'; ctx.fillRect(0, h - 8, w, 1);
-  drawSprite(ctx, { x: Math.round(w / 2) + (g.beast ? 4 : -4), y: Math.round(h) - 4, facing: 1, g, team: house ? 1 : 0, col: house ? house.col : TEAM_COL[0], colD: house ? house.colD : TEAM_DARK[0],
+  const col = house ? house.col : TEAM_COL[0], colD = house ? house.colD : TEAM_DARK[0];
+  figureNiche((x, y, a, b, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, a, b); }, w, h, g.beast ? null : col, colD);
+  // Leave room for the tail as well as the muzzle. A man needs more space before him for a long weapon.
+  const box = g.beast && beastBox(g);
+  const shift = box ? Math.round((box.rear - box.fore) / 2) : g.cls === 'murmillo' ? 0 : g.cls === 'thraex' ? -1 : g.cls === 'dimachaerus' ? -4 : -6;
+  drawSprite(ctx, { x: w / 2 + shift, y: h - 7, facing: 1, g, team: house ? 1 : 0, col, colD,
     moving: false, walk: 0, clock: 0, atkAnim: 0, flash: 0, down: false, snare: 0, slash: 0,
     hurt: g.hp < maxHp(g) * 0.3 ? 3 : g.hp < maxHp(g) * 0.55 ? 2 : g.hp < maxHp(g) * 0.8 ? 1 : 0 });
 }
@@ -7871,7 +7870,7 @@ function makerGladiators(now) {
     ['skills', $t('main.fighter.skills'), makerSkills], ['market', $t('main.fighter.market'), makerMarket]];
   return `<section class="mkeditor mkfighters"><aside>
     ${now ? `<div class="mkmodel"><canvas width="144" height="168" data-mkman="${i}" aria-hidden="true"></canvas>
-      <canvas width="120" height="144" data-mkfig="${i}" aria-hidden="true"></canvas></div>` : ''}
+      <canvas width="200" height="240" data-mkfig="${i}" aria-hidden="true"></canvas></div>` : ''}
     <div class="mkroster"><button data-act="makeradd"${n >= MOD_LIMIT.men ? ' disabled' : ''}>+ ${$t('main.makerList.add.add_a_gladiator')}</button>
       <span>${$t('main.fighter.count', { n, max: MOD_LIMIT.men })}</span>
       <div id="makerList" class="mklist">${makerList()}</div>
