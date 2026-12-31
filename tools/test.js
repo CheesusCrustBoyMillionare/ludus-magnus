@@ -3199,6 +3199,39 @@ test('Chest armour: seven outlines, two shoulder straps and five hanging tabs, w
   }
   assert(shapes.size === ITEM_MAT.length, 'two grades of chest armour have the same outline');
 }));
+test('Legs armour: two greaves that taper to the ankle, the same fitting on each and both bindings left clear', () => wholeGame()(function () {
+  const shapes = new Set(), fits = Object.keys(FITS).filter(k => !FITS[k].weapon), ink = '#1c1310';
+  for (let r = 0; r < ITEM_MAT.length; r++) {
+    const draw = (fit, seed) => {
+      const rows = Array.from({ length: ITEM_N }, () => Array(ITEM_N).fill(''));
+      drawItemArt({ fillRect(x, y) {
+        if (this.fillStyle.startsWith('#')) rows[y][x] = this.fillStyle;
+      } }, 'legs', r, '', { fit, seed });
+      return rows;
+    };
+    const shape = rows => rows.map(row => row.map(c => c ? '#' : '.').join(''));
+    const plain = draw(''), outline = shape(plain);
+    shapes.add(outline.join(''));
+    assert(outline.every(line => line === line.split('').reverse().join('') && line.slice(15, 17) === '..'), 'grade ' + r + ': greaves run together or do not match');
+    assert(plain[14].filter(Boolean).length > plain[23].filter(Boolean).length, 'grade ' + r + ': no taper below the calf');
+    const seen = [new Set(), new Set()], worn = shape(draw('', 7)).join();
+    for (const fit of ['', ...fits]) {
+      const rows = fit ? draw(fit) : plain, what = 'grade ' + r + ', ' + (fit || 'plain');
+      for (const side of [0, 1]) {
+        seen[side].add(rows.map(row => row.slice(side * 16, side * 16 + 16)).join());
+        for (const [x, y] of [[2, 11], [4, 20]]) {
+          const a = side ? ITEM_N - x - 3 : x;
+          assert(rows[y + 1][side ? a : a + 2] === ink && rows[y][a] && rows[y][a] !== ink, what + ': lost a buckle');
+          for (let j = y; j < y + 3; j++) assert(rows[j].slice(a, a + 3).join() === plain[j].slice(a, a + 3).join(), what + ': covered a binding');
+        }
+      }
+      if (fit) assert(shape(draw(fit, 7)).join() === worn, what + ': changed a worn edge');
+      if (fit === 'lightened') assert([6, 10, 21, 25].every(x => rows[14][x] === ink && rows[18][x] === ink), what + ': missing vents');
+    }
+    assert(seen.every(s => s.size === fits.length + 1), 'grade ' + r + ': two fittings look alike on a greave');
+  }
+  assert(shapes.size === ITEM_MAT.length, 'two grades of greaves have the same outline');
+}));
 test('event illustrations: every question lays two things on the table and the smith brings the piece he names', () => wholeGame()(function () {
   newGame();
   const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), things = new Set(), marks = new Set(), calls = [];
