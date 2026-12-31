@@ -897,12 +897,23 @@ function beastBust(ctx, g, win, how) {
     for (let y = 15; y <= 26; y++) { tone(y * 48 + 21, -1); tone(y * 48 + 26, 1); }                // the broad bridge of its nose: light down one edge of it, dark down the other
     for (let x = 15; x <= 19; x++) { put(x, 23, 2, 3); put(47 - x, 23, 2, 4); }                    // (pale under its eyes)
   } else if (kind === 'bear') {
-    ball(24, 56, 31, 32, 1, 3, 6, { teeth: 29, jag: 0.03 });                                       // its shoulders, which fill the picture, humped behind its head
-    ball(11.5, 10.5, 4.2, 4.2, 1, 2, 5); ball(36.5, 10.5, 4.2, 4.2, 1, 3, 6);                      // its ears, small and round
-    ball(11.9, 11.1, 2.1, 2.3, 3, 3, 5); ball(36.1, 11.1, 2.1, 2.3, 3, 4, 6);
-    ball(24, 22, 14.2, 13.8, 1, 2, 6, { teeth: 29, jag: 0.03 });                                   // its head, broad
-    tint(18.5, 19.5, 3, 2.6, 1, 1); tint(29.5, 19.5, 3, 2.6, 1, 1);                                // (its eyes are set in the dark of it)
-    ball(24, 29, 6.8, 7.6, 2, 1, 5);                                                               // its muzzle, paler and long
+    // The shoulders rise behind the ears. The long hair lies out over them and turns in under the chin.
+    ball(24, 53, 32, 31, 1, 3, 6, { teeth: 23, jag: 0.07 });
+    ball(24, 45, 16, 18, 3, 3, 6, { teeth: 17, jag: 0.12 });
+    for (const [x, y, w, tx, ty] of [[8, 24, 10, 0, 31], [6, 27, 9, 1, 37], [10, 29, 8, 5, 42],
+      [6, 34, 7, 0, 46], [9, 35, 8, 6, 49], [13, 32, 8, 12, 45], [15, 34, 7, 18, 47], [19, 35, 5, 22, 44]]) {
+      tri([x, y, x + w, y, tx, ty], 1, 2, 6); tri([48 - x, y, 48 - x - w, y, 48 - tx, ty], 1, 3, 6);
+    }
+    ball(11, 10, 4.8, 5, 1, 2, 5); ball(37, 10, 4.8, 5, 1, 3, 6);                                 // round ears with a dark hollow
+    ball(11.5, 10.5, 3, 3, 3, 3, 5); ball(36.5, 10.5, 3, 3, 3, 4, 6);
+    ball(24, 22, 15.5, 14.5, 1, 2, 6, { teeth: 17, jag: 0.07 });
+    for (const x of [14, 34]) ball(x, 26, 6, 8, 1, x < 24 ? 2 : 3, 6, { teeth: 9, jag: 0.13 });
+    tint(18.5, 19.5, 4, 3.5, 2, 1); tint(29.5, 19.5, 4, 3.5, 2, 1);
+    ball(24, snarl ? 36 : 33, 6, 4, 2, 3, 6);
+    ball(24, 28, 7.5, 7, 2, 1, 5);
+    if (old || seed % 5 === 0) for (let i = 0; i < 4; i++) for (const x of [13 + i, 34 - i]) {
+      put(x, 26 + i, 2, 3); put(x, 27 + i, 2, 2);
+    }
   } else {
     ball(24, 54, 27, 25, 1, 3, 6, { teeth: 29, jag: 0.07 });                                       // its shoulders and the ridge of its back, all bristles
     ball(24, 10, 8, 5, 3, 2, 6);                                                                   // the ridge between its ears
@@ -967,14 +978,17 @@ function beastBust(ctx, g, win, how) {
       M2(21, 24, 2, 1, C1[5]); M2(20, 26, 1, 1, C1[5]);
     }
   } else if (kind === 'bear') {
-    M2(18, 19, 2, 2, '#120c08'); R(18, 19, 1, 1, '#7a6a5a'); R(28, 19, 1, 1, '#7a6a5a');           // its eyes, small, with a light in each
-    M2(17, 18, 3, 1, C1[6]); M2(16, 17, 2, 1, C1[5]); R(23, 15, 2, 4, C1[5]);                      // under a heavy brow, with a furrow between
-    R(22, 24, 4, 1, '#16110f'); R(21, 25, 6, 2, '#16110f'); R(22, 27, 4, 1, '#16110f'); R(22, 25, 2, 1, '#4c4648'); R(21, 26, 1, 1, '#000000'); R(26, 26, 1, 1, '#000000');      // its nose
-    R(23, 28, 2, 3, C2[6]);
-    if (!snarl) { R(19, 31, 10, 1, C2[6]); R(22, 33, 4, 1, C2[5]); }
+    M2(18, 19, 2, 2, '#120c08'); R(18, 19, 1, 1, '#c9ac81'); R(28, 19, 1, 1, '#c9ac81');          // a point of light under each brow
+    M2(14, 17, 4, 1, C1[2]); M2(16, 18, 4, 1, C1[6]); M2(20, 19, 2, 1, C1[6]);
+    M2(21, 15, 1, 3, C1[4]); M2(22, 17, 1, 2, C1[5]);
+    R(21, 24, 6, 1, '#16110f'); R(20, 25, 8, 2, '#16110f'); R(22, 27, 4, 1, '#16110f');
+    R(21, 25, 4, 1, '#4c4648'); M2(20, 26, 2, 1, '#000000'); R(23, 28, 2, 3, C2[6]);
+    M2(18, 27, 1, 1, C2[5]); M2(20, 29, 1, 1, C2[5]);
+    if (!snarl) { R(19, 31, 10, 1, C2[6]); M2(18, 32, 2, 1, C2[6]); R(22, 33, 4, 1, C2[5]); }
     else {
-      R(19, 30, 10, 1, ink); R(19, 31, 10, 4, maw); R(20, 35, 8, 1, maw);
-      M2(20, 31, 1, 3, white); R(22, 31, 4, 1, tooth); M2(21, 34, 1, 2, white); R(22, 35, 4, 1, tooth); R(22, 33, 4, 2, tongue); R(22, 33, 4, 1, shade(tongue, 0.8));
+      R(18, 30, 12, 1, ink); R(18, 31, 12, 4, maw); R(19, 35, 10, 2, maw);
+      M2(19, 31, 2, 2, tooth); M2(20, 31, 1, 4, white); R(22, 31, 4, 1, tooth);
+      R(22, 34, 4, 2, tongue); R(22, 34, 4, 1, shade(tongue, 0.8)); M2(21, 35, 1, 2, white); R(22, 36, 4, 1, tooth);
     }
   } else {
     M2(15, 20, 2, 2, ink); M2(16, 20, 1, 1, '#c23b2e'); R(15, 20, 1, 1, '#e8a090');                // its eyes, small and red

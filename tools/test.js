@@ -4141,6 +4141,11 @@ test('the faces of the beasts: every kind has its head on the 48 dots by 56 of a
       const fang = (x, y, h) => open.slice(y * 48, (y + h) * 48).filter((c, i) => i % 48 === x && c === '#fbf6e6').length === h;
       for (const x of [19, 28]) assert(fang(x, 35, 4) && fang(x < 24 ? x + 2 : x - 2, 38, 3), 'a snarling wolf has lost a pair of fangs');
     }
+    if (kind === 'bear') {
+      assert(count(alone, 6, 4, 15, 7) && count(alone, 32, 4, 41, 7) && !count(alone, 18, 4, 29, 6), 'a bear has lost its round ears above the brow');
+      assert(count(alone, 0, 32, 47, 55) > 1080 && new Set(alone.slice(38 * 48)).size >= 6, 'the shoulders of a bear no longer fill the picture in a heavy coat');
+      for (const x of [20, 27]) for (let y = 31; y < 35; y++) assert(open[y * 48 + x] === '#fbf6e6', 'a bear has lost a fang when it opens its mouth');
+    }
     if (kind === 'boar') for (const P of [alone, open]) {
       // Each tusk hooks back toward the face at the tip, and widens as it meets the jaw.
       for (const side of [-1, 1]) {
@@ -4461,6 +4466,17 @@ test('the beasts on the sand: every kind in every pose is whole dots within its 
     // claws have no line: a bear has them always, a lion when it springs, and they are off its body
     const bone = pal[BT.bone], claws = P => P.claws.filter(k => P.shown.get(k) === bone).length;
     assert(S.claws.length === claws(S) && claws(S) === (kind === 'bear' ? 4 : 0), kind + ': as it stands ' + S.claws.length + ' dots of it have no line, ' + claws(S) + ' of them claws');
+    if (kind === 'bear') {
+      const maul = atkAnim => look(g, { atkAnim, abil: { k: 'thrust' } }), sweep = [1, 0.7, 0.4].map(maul);
+      const tips = P => P.claws.map(spot).filter(p => p[0] > 0).map(p => p[1]);
+      assert(claws(D) === 4 && -D.top >= a.bh - 2 && -S.top >= a.bh + a.lh + 4, 'a bear has lost its claws or the hump of its shoulders');
+      // The paw opens in front of the muzzle and rakes down with three hooked claws.
+      for (const [i, P] of sweep.entries()) {
+        assert(claws(P) === 11 && tips(P).length === 9 && P.low === -1 && P.x1 < BEAST_W - BEAST_OX - back, 'a bear has lost a claw or its footing in Maul');
+        if (i) assert(Math.min(...tips(P)) > Math.min(...tips(sweep[i - 1])), 'the paw does not come down in Maul');
+      }
+      assert(sweep[0].x1 > K.x1 && sweep[2].x1 < sweep[0].x1 && maul(0.2).key === look(g, { atkAnim: 0.2 }).key, 'Maul does not reach past a common blow and draw back into step');
+    }
     if (kind === 'lion') {
       assert(claws(K) === 2, 'a lion that springs shows ' + claws(K) + ' dots of claw');
       const leap = atkAnim => look(g, { atkAnim, abil: { k: 'leap' } }), reach = leap(1), land = leap(0.7);
