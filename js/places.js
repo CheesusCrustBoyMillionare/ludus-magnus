@@ -3244,7 +3244,7 @@ const PLACE_SCENES = {
         R(u, v - 1, 5, 2, seasonHex('#4d682e', E.season)); R(u + (q + r) % 2, v - 2, 2, 2, seasonHex('#97ae52', E.season)); R(u + 3, v - 2, 1, 2, seasonHex('#769235', E.season));
         if (E.season === 1 && !((q + r) % 3)) R(u + 2, v, 2, 2, '#c84a2b');
       }
-      if (gl >= 3) E.animal('pig', x - 20, 179, 1, { seed: 2, low: !dark && Math.sin(T * 2.4) > 0.5 ? 2 : 0 });
+      if (gl >= 3) E.animal('pig', x - 20, 179, 1, { seed: 2, graze: !dark && Math.sin(T * 2.4) > 0.5 });
       E.sign(x + 14, 110, $t('places.PLACE_SCENES.facilities.granary_pips', { pips: E.pips(gl, 3) }), gl >= 3); }
     E.sign(470, 28, $t('places.PLACE_SCENES.facilities.the_table_name', { name: RATIONS[G.ration].name.toUpperCase() }));
     if (G.denarii >= 0) { const net = stipend() - upkeep(); E.sign(412, 108, $t('places.PLACE_SCENES.facilities.v_net_a_week', { v: net >= 0 ? '+' : '', net }), net >= 0); }

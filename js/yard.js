@@ -745,13 +745,19 @@ const ANIMALS = (() => {
     coats: c => [c, mixHex(c, '#fff5d8', 0.7), mixHex(c, '#25191b', 0.76)],
     tail: (x0, ry, wag) => bsMap(wag ? ['.D.', '.54', '.34', '..3'] : ['D..', '54.', '.34', '..3'], x0 - 2, ry - 3),
   };
-  const pig = { col: '#e3a6a0', bw: 17, bh: 8, lh: 4, nose: '#c98880',
-    top: [[0, 3], [1, 1.4], [3, 0.4], [7, 0], [13, 0.4], [16, 1.4]], bot: [[0, 6], [2, 7.6], [5, 8], [12, 8], [15, 7.4], [16, 6]],
-    hip: [3, 5], sho: [13, 5], rest: [0, 0], apart: [2, -2], hind: [3.4, 2, 1.6], fore: [2.4, 1.6], hock: 1.5, back: 0.4, paw: 2, tall: 1, stride: 1.5, lift: 1,
-    legs: [[3, 2, 3, 2, HOOF], [2, 1, 2, 1, HOOF]], neck: [-3, 4, 7],
-    up: { at: [-2, 1], join: [2, 3.5, 6], eye: [3, 2], rows: ['.BC.....', '4BC54...', '44By554.', '3444445n', '.344444n', '..33kkk.'] },
-    coats: c => [c, mixHex(c, '#ffffff', 0.4), shade(c, 0.82)],
-    tail: (x0, ry, wag) => { bsPut(x0 - 1, ry + 1, 3); bsPut(x0 - 2, ry, 3); bsPut(x0 - 2 + wag, ry - 1, 4); },
+  const pig = { col: '#e3a6a0', bw: 17, bh: 10, lh: 3, nose: '#6a302c',
+    top: [[0, 4], [1, 2], [4, 0.8], [8, 0], [12, 0.8], [16, 3]], bot: [[0, 7], [2, 8.5], [8, 10], [14, 8.5], [16, 7]],
+    hip: [3, 6], sho: [13, 6], rest: [0, 0], apart: [2, -2], hind: [3.4, 2, 1.6], fore: [2.4, 1.6], hock: 1.5, back: 0.4, paw: 2, tall: 1, stride: 1.5, lift: 1,
+    legs: [[3, 2, 3, 2, HOOF], [2, 1, 2, 1, HOOF]], neck: [-3, 5, 7], round: [[3, 4, 3, 3], [12, 4, 2, 3]],
+    up: { at: [-2, 0], join: [2, 3, 6], eye: [4, 2], rows: ['..555.....', '..54d5....', '.444y45deE', '3444445EnD', '3444444DDC', '.2333BB...'] },
+    down: { at: [-2, 0], join: [2, 3, 6], eye: [5, 3], rows: ['...55....', '...445...', '.444445..', '34444y5..', '34444445.', '.33445de.', '..23BDnED', '.....DDC.'] },
+    ears: (x, y, flick, down) => {
+      bsMap(['.D', '5C', '4B'], x + 4, y - (down ? 1 : 2));
+      bsMap(flick ? ['5...', '5DD.', '.4CB', '..3B'] : ['.55D', '54DC', 'DCCB', 'B...'], x - 2, y - 1);
+    },
+    marks: ['......5ddd5......', '....55.....55....', '..55.........5...', '.....544444......', '.......444.......', '.....4444444.....', '...444444443.....', '...3433333334....'],
+    coats: c => [c, mixHex(c, '#fff1cb', 0.55), mixHex(c, '#951f31', 0.46)],
+    tail: (x0, ry, wag) => bsMap(wag ? ['.55.', '5..4', '4.53', '.433', '...3'] : ['.55.', '5..4', '.433', '...3'], x0 - 4, ry - (wag ? 4 : 3)),
   };
   const cat = { col: '#8a7a6a', bw: 7, eye: '#1c1310',
     sit: ['...4.4.', '...4555', '...4y5n', '..34444', '.34444.', '.34444.', '334444.', '3344d4.', '2334dd.'],
@@ -3931,7 +3937,7 @@ function drawYard(cv, T, plain) {
     }
     if ((F.stores | 0) >= 3) { const asleep = sky.night >= 0.5, ph = asleep ? 0 : T * 0.22, px = Math.round(392 + Math.sin(ph) * 9), py = GY + 15, d = Math.cos(ph) > 0 ? 1 : -1;      // (at night it stands where it is, asleep)
       stands(px - 8, px + 8, py);
-      things.push({ y: py, draw: () => animal('pig', px, py, d, { seed: 2, moving: !asleep && Math.abs(Math.cos(ph)) > 0.3, walk: px * 0.9, low: !asleep && Math.sin(T * 2.4) > 0.5 ? 2 : 0 }) }); }      // (rooting, between one step and the next)
+      things.push({ y: py, draw: () => animal('pig', px, py, d, { seed: 2, moving: !asleep && Math.abs(Math.cos(ph)) > 0.3, walk: px * 0.9, graze: !asleep && Math.sin(T * 2.4) > 0.5 }) }); }      // (rooting, between one step and the next)
     for (const h of yardHens) h.box = null;      // a hen gone in for the night can no longer be clicked
     if (birdNight < 0.5 && wx.rain < 0.3 && !(wx.snow > 0.3)) {       // hens about the granary door, by day and in the dry: not in rain, nor in falling snow
       const roost = clamp((birdNight - 0.3) / 0.2, 0, 1), rx = F.stores ? GRANARY_X + GRANARY[F.stores].w - 12 : 372, ry = GY + 2;      // (as the light goes they make for the door, one behind another, and are in by dark)
