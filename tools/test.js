@@ -4611,6 +4611,32 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
   // worn long, a lock of his hair comes out from under it behind (face 2: long and hanging; face 20: drawn up in a knot, and none)
   assert(look(man('murmillo', { head: 3 }, 2)).n(HAIR, -32, -27, -6, -4) >= 3 && look(man('murmillo', { head: 3 }, 20)).n(HAIR, -46, -27, -6, -4) === 0 && look(man('murmillo', { head: 3 })).n(HAIR, -46, -27) === 0, 'long hair is not seen under a helmet, or short hair is, or hair drawn up in a knot');
 
+  // The Murmillo's high comb, his guard and the short blade as he brings it down or thrusts it forward.
+  {
+    const g = man('murmillo', { head: 3, arms: 4, legs: 4, weapon: 1 });
+    const see = o => { seen++; return look(g, o); };
+    const rest = see(), held = see({ engaged: 1, guarding: true, guard: 1 }), broken = see({ shieldDmg: 2 });
+    assert(rest.n(TEAM_COL[0], -45, -38, -10, -8) >= 2 && rest.n(ITEM_MAT[3].l, -32, -30, -6, -5) === 2, 'the comb or the flared neck guard is gone');
+    assert(rest.n(ITEM_MAT[4].t, -26, -24) >= 3 && rest.n(ITEM_MAT[4].t, -10, -6) >= 6, 'the arm guard and greaves have lost their trim');
+    assert(held.n('#e8b545', -30, -24, 11, 18) === 6 && held.n('#e8b545', -18, -12, 11, 18) === 6 && held.n('#fff0b0', -23, -20) === 1, 'the wings or the boss came off the raised shield');
+    assert(broken.dots.get('10,-27') === '#3a2a1c' && broken.dots.get('4,-13') === '#e8b545', 'the break missed the rim or took the lower wing');
+    for (const swing of [0, 1]) {
+      const ready = see({ engaged: 1, swing, windup: true, windP: 0.65 }), hit = see({ engaged: 1, swing, atkU: 0 });
+      const point = (L, x, y) => L.n('#ffffff', y - 1, y + 1, x - 1, x + 1);
+      assert(swing ? point(ready, 3, -19) && point(hit, 25, -21) : point(ready, -15, -40) && point(hit, 22, -16), 'the gladius no longer follows the ' + SWINGS.murmillo[swing]);
+      assert(hit.n(ITEM_MAT[1].t, -23, -19, 15, 19) && hit.n(ITEM_MAT[1].l, -22, -16, 17, 25), 'the guard or the edge of the blade is missing');
+    }
+    for (const L of [see({ falling: true, fallP: 0.75 }), see({ down: true, pitch: 0.7 }), see({ down: true })]) {
+      assert(L.n('#e8b545', -8, -7, -18, -8) === 4 && L.dots.get('22,-1') === ITEM_MAT[1].l, 'the fallen shield or gladius moved when he pitched forward');
+    }
+    const fine = man('murmillo', full(4), 2);
+    for (const swing of [0, 1]) for (const frame of [17, 19]) {
+      const L = look(fine, { engaged: 1, swing, atkU: frame / 60, clock: 1.4 + frame / 60 }); seen++;
+      assert(L.n('#ffffff', -60, 0) >= 2, 'the fine gladius lost its glint or its point');
+      for (const [at, c] of L.dots) if (c === '#ffffff') assert(L.shape.has(at), 'the glint left the gladius at ' + at);
+    }
+  }
+
   // ---- what is laid on him has no line, and does not stick out of his shape; he is under his bar ----
   // (his shape is the blocks with the line. A block without it is looked at a place at a time, three places to a dot,
   // and each must be on his shape or within a place of it. The light at the point of a blow that has landed is no part of him.)
