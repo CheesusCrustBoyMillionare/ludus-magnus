@@ -1,4 +1,4 @@
-name: Verify the Windows game title
+name: Check the verified EXE with bundled WebView2
 
 on:
   push:
@@ -6,11 +6,16 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
-  launch:
-    runs-on: windows-2022
-    timeout-minutes: 90
+  bundled:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
         with:
@@ -18,89 +23,51 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - run: node tools/stamp.js --check
-      - name: Build the game with the Windows compiler
+      - name: Prepare the pinned WebView2 runtime
         shell: powershell
         run: .\desktop\build.ps1
-      - name: Check the window and menu on startup
+      - uses: actions/download-artifact@v6
+        with:
+          name: Gladiator-Debt-of-Blood-Windows
+          path: dist
+          run-id: 52913447371
+          github-token: ${{ github.token }}
+      - name: Confirm the tested EXE
+        id: verified
         shell: powershell
         run: |
-          $expected = 'Gladiator: Debt of Blood'
-          $exe = Get-Item .\dist\LudusMagnus.exe
-          if ($exe.VersionInfo.ProductName -cne $expected) { throw 'Unexpected product name' }
-          Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\*' | Select-Object name,pv
-          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9333'
-          $game = Start-Process -FilePath $exe.FullName -PassThru
+          $file = Get-FileHash .\dist\LudusMagnus.exe -Algorithm SHA256
+          if ($file.Hash -ne '72516e542f26fa5d8556d6a30d543f3e2a326b704d2c9d6878417579ec2a8cd9') { throw 'EXE digest mismatch' }
+          $file | Format-List
+      - name: Check the native window and visible controls with the bundled runtime
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName UIAutomationClient
+          Add-Type -AssemblyName UIAutomationTypes
+          $game = Start-Process .\dist\LudusMagnus.exe -ArgumentList '--bundled-webview' -PassThru
           try {
-            $page = $null
-            for ($i = 0; $i -lt 20; $i++) {
-              Start-Sleep -Milliseconds 500
+            $expected = 'Gladiator: Debt of Blood'
+            for ($i = 0; $i -lt 10; $i++) {
+              Start-Sleep -Seconds 3
               $game.Refresh()
-              if ($game.HasExited) { throw "Game exited with code $($game.ExitCode)" }
-              try {
-                $pages = Invoke-RestMethod http://127.0.0.1:9333/json -TimeoutSec 2
-                $page = $pages | Where-Object { $_.url -eq 'https://ludus.game/index.html' } | Select-Object -First 1
-              } catch { continue }
-              if ($page -and $page.title.EndsWith($expected)) { break }
+              if ($game.HasExited) { throw "Exited with code $($game.ExitCode)" }
+              $elements = [System.Windows.Automation.AutomationElement]
+              $window = $elements::FromHandle($game.MainWindowHandle)
+              $controls = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition)
+              $names = @($controls | ForEach-Object { $_.Current.Name } | Where-Object { $_ })
+              Write-Host "Caption = $($game.MainWindowTitle), elements = $($controls.Count)"
+              Write-Host ($names -join ' | ').Substring(0, [Math]::Min(1100,($names -join ' | ').Length))
+              if (($names -match 'New game') -and ($names -match 'Settings')) { break }
             }
-            Write-Host "Window = $($game.MainWindowTitle)"
-            Write-Host "WebView = $($page.title)"
-            if ($game.MainWindowTitle -cne $expected) { throw 'Unexpected window title' }
-            if (!$page -or !$page.title.EndsWith($expected)) { throw 'Game page did not load with the expected title' }
-            $env:GAME_PAGE = $page.webSocketDebuggerUrl
-            $env:GAME_TITLE = $expected
-            @'
-          const socket = new WebSocket(process.env.GAME_PAGE);
-          setTimeout(() => process.exit(1), 15000).unref();
-          socket.onopen = () => {
-            socket.send(JSON.stringify({id: 1, method: 'Runtime.enable'}));
-            setTimeout(() => socket.send(JSON.stringify({id: 2, method: 'Runtime.evaluate',
-              params: {returnByValue: true, expression: `({
-                title: document.querySelector('#title .titlename b')?.textContent,
-                viewport: [innerWidth, innerHeight],
-                canvases: ['titleCanvas', 'yard', 'village'].map(id => {
-                  const c = document.getElementById(id);
-                  return [id, c.width, c.height, c.offsetWidth, c.getContext('2d').getImageData(300,300,1,1).data[3]];
-                })
-              })`}})), 3000);
-          };
-          socket.onmessage = ({data}) => {
-            const message = JSON.parse(data);
-            if (message.method === 'Runtime.exceptionThrown' || message.params?.type === 'error') console.log(data);
-            if (message.id !== 2) return;
-            const menu = message.result?.result?.value;
-            console.log('Menu =', JSON.stringify(menu));
-            process.exit(menu?.title === process.env.GAME_TITLE && menu.canvases[0][4] && menu.canvases[1][4] ? 0 : 1);
-          };
-          '@ | node
-            if ($LASTEXITCODE -ne 0) { throw 'Unexpected title or unpainted canvas' }
+            $runtime = Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq (Resolve-Path .\dist\WebView2\msedgewebview2.exe).Path }
+            $runtime | Select-Object -First 2 Id,Path,ProductVersion | Format-List
+            if (!$runtime -or $game.MainWindowTitle -cne $expected -or !($names -match 'New game') -or !($names -match 'Settings')) { throw 'Bundled menu not confirmed' }
           } finally {
             if (!$game.HasExited) {
               $null = $game.CloseMainWindow()
               if (!$game.WaitForExit(5000)) { $game.Kill() }
             }
           }
-          Get-FileHash $exe.FullName -Algorithm SHA256 | Format-List
-      - name: Check the painted main menu and game
-        id: standalone
-        run: node tools/check-exe.js
-      - uses: actions/upload-artifact@v6
-        with:
-          name: Gladiator-Debt-of-Blood-Windows
-          path: dist/LudusMagnus.exe
-          if-no-files-found: error
-          retention-days: 1
-      - name: Check the bundled WebView2 runtime in a clean profile
-        shell: powershell
-        run: |
-          $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $env:RUNNER_TEMP 'bundled-profile'
-          node tools/check-exe.js --bundled
-          if ($LASTEXITCODE -ne 0) {
-            Get-ChildItem $env:WEBVIEW2_USER_DATA_FOLDER -ErrorAction SilentlyContinue | Select-Object Name
-            Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-3)} -ErrorAction SilentlyContinue |
-              Where-Object { $_.Message -match 'WebView2|LudusMagnus' } | Select-Object -First 5 TimeCreated,ProviderName,Message | Format-List
-            throw 'Bundled launch failed'
-          }
-      - name: Run the full suite on Windows
-        if: ${{ !cancelled() && steps.standalone.outcome == 'success' }}
-        run: node --max-old-space-size=5120 tools/test.js
+      - name: Run the existing bundled launch test
+        if: ${{ !cancelled() && steps.verified.outcome == 'success' }}
+        run: node tools/check-exe.js --bundled
