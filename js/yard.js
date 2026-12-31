@@ -1210,11 +1210,59 @@ function sceneSign(ctx, x, y, text, gold) {
   scenePlaque(ctx, x, y, w, gold);
   provText(ctx, text, Math.round(x - w / 2) + 4, y - 5, gold ? '#ffe9a0' : '#f2e6cc');
 }
-// PASS 16. A child, feet at x, y: half a man's height, and always running.
+// One run at both scales. Each row gives the knee, the sandal, the elbow and the hand.
+// The other side is half a stride ahead. Both feet leave the ground twice in a stride.
+const CHILD_RUN = [
+  [ 2, -4,  2, -1, -4, -3, -10], [ 0, -4,  0, -1, -3, -1,  -9],
+  [-1, -4, -3, -1,  0,  3, -10], [-3, -4, -5, -2,  1,  4, -12],
+  [-3, -5, -5, -4,  2,  4, -13], [-1, -5, -4, -4,  1,  3, -11],
+  [ 1, -5, -2, -3, -2,  0,  -9], [ 3, -5,  2, -2, -4, -3, -11]
+];
+function childStride(walk, tunic) {
+  // As with the grown townsfolk, the same colours always give the same head of hair.
+  const tied = personKind({ tunic }).hsh % 3 === 0;
+  if (walk == null) return { near: [0, -4, 0, -1, 1, 1, -9], far: [-2, -4, -2, -1, -2, -2, -9], up: 0, tied };
+  const step = Math.floor(walk * 4 / Math.PI) & 7;
+  return { near: CHILD_RUN[step], far: CHILD_RUN[(step + 4) & 7], up: step % 4 === 3 ? 1 : 0, tied };
+}
+
+// A child on the street, half a man's height. The one watching the games stands still.
 function sceneChild(ctx, x, y, d, walk, tunic) {
-  const R = (px, py, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(d > 0 ? x + px : x - px - w), Math.round(y + py), w, h); }, st = Math.sin(walk) > 0 ? 1 : -1;
-  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(Math.round(x - 4), Math.round(y - 1), 9, 2);
-  R(-2 - st, -6, 2, 6, '#c9966c'); R(st, -6, 2, 6, '#d9a57c'); R(-3, -15, 6, 10, tunic); R(-3, -15, 1, 10, shade(tunic, 0.72)); R(2 + st, -14, 2, 5, '#d9a57c'); R(-2, -20, 5, 5, '#d9a57c'); R(-2, -21, 5, 2, '#3a2a1c'); R(1, -18, 1, 1, '#1c1310');
+  const X = Math.round(x), Y = Math.round(y), { near, far, up, tied } = childStride(walk, tunic);
+  const skin = '#d9a57c', dim = '#ad7354', hair = '#482818', dark = shade(tunic, 0.68), light = shade(tunic, 1.26);
+  ctx.fillStyle = up ? 'rgba(0,0,0,.14)' : 'rgba(0,0,0,.23)'; ctx.fillRect(X - 5 + up, Y - 1, 10 - 2 * up, 2);
+  _spr.n = 0;
+  const P = (a, b, w, h, c) => sprPut(d > 0 ? X + a : X - a - w, Y + b, w, h, c, 1);
+  const A = (a, b, w, h, c) => sprPut(d > 0 ? X + a : X - a - w, Y + b, w, h, c, 0);
+  const joint = (a, b, u, v, c) => {
+    const n = Math.max(1, Math.abs(u - a), Math.abs(v - b));
+    for (let i = 0; i <= n; i++) P(Math.round(a + (u - a) * i / n), Math.round(b + (v - b) * i / n), 2, 2, c);
+  };
+  for (const pose of [far, near]) {
+    const [k, knee, f, sole] = pose, c = pose === near ? skin : dim;
+    joint(-1, -7 - up, k, knee, c); joint(k, knee, f, sole - 1, c);
+    P(f, sole, 3, 1, '#562d1b'); A(f, sole - 1, 1, 1, '#85512e');
+  }
+  // The arms swing against the legs, the sleeve over the upper arm.
+  const arm = (pose, c, cloth) => {
+    const [, , , , elbow, hand, high] = pose;
+    joint(0, -14 - up, elbow, -11 - up, cloth);
+    joint(elbow, -11 - up, hand, high - up, c);
+    A(hand, high + 1 - up, 2, 1, dim);
+  };
+  arm(far, dim, dark);
+  P(-3, -14 - up, 6, 9, tunic); P(-2, -15 - up, 4, 1, tunic);
+  A(-3, -14 - up, 1, 9, dark); A(1, -14 - up, 1, 8, light);
+  A(-3, -10 - up, 6, 1, '#713d24'); A(1, -10 - up, 1, 1, '#ffdb86');
+  A(-2, -7 - up, 5, 1, light); A(-1, -9 - up, 1, 3, dark);
+  arm(near, skin, tunic); A(0, -14 - up, 2, 1, light);
+  // A lock falls over the ear. A second catches the light at the crown.
+  P(-2, -20 - up, 5, 5, skin); P(3, -17 - up, 1, 1, skin); A(0, -15 - up, 2, 1, dim);
+  P(-2, -21 - up, 4, 1, hair); P(-3, -20 - up, 6, 1, hair); P(-3, -19 - up, 2, 3, hair);
+  if (tied) { P(-5, -19 - up, 2, 2, hair); P(-5, -17 - up, 1, 1, hair); A(-4, -19 - up, 1, 2, '#efbf5a'); }
+  A(-2, -20 - up, 2, 1, '#885535'); A(0, -19 - up, 1, 1, hair); A(-1, -18 - up, 1, 2, dim);
+  A(1, -18 - up, 1, 1, '#1c1310'); A(1, -17 - up, 1, 1, '#f2bc8b');
+  personLay((a, b, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(a, b, w, h); });
 }
 // PASS 18. The rest of the town, seen over the wall in the middle distance: roofs at all heights, a pediment, a tower, smoke.
 function sceneTown(ctx, base, seed, T) {
@@ -3849,7 +3897,7 @@ function drawYard(cv, T, plain) {
       [[541, GY + 1, -1, '#4a6a8a', '#2a1c14'], [547, GY + 2, -1, '#c9a21e', '#5a3a22'], [529, GY + 4, 1, '#8a3a5a', '#3a2a1c'], [523, GY + 6, 1, '#5f7f3f', '#c9c2b2']].forEach(([ox, oy, od, tc, hc], i) => {
         const up = Math.sin(T * 1.7 + i * 2.1) > 0.75 ? 1 : 0; stands(ox - 1, ox + 1, oy);
         things.push({ y: oy, draw: () => person(ox, oy - up, od, { tunic: tc, hair: hc, item: i === 3 ? 'staff' : i === 1 ? 'basket' : undefined }) }); });
-      things.push({ y: GY + 8, draw: () => sceneChild(ctx, 533, GY + 8, 1, 0, '#c9684a') });
+      things.push({ y: GY + 8, draw: () => sceneChild(ctx, 533, GY + 8, 1, null, '#c9684a') });
     }
   // ---- people going about their day ----
   const dt = clamp(T - yardPrev, 0, 0.1); yardPrev = T;

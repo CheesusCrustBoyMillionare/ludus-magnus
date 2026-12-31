@@ -359,22 +359,37 @@ function townStep(dt) {
   vil.flock = Math.max(0, vil.flock - dt);
 }
 
-// A child: half the size of a man and twice as quick.
+// At street scale the same stride has a single dot for a knee. The child beside
+// the bench holds out a hand and stays put until the family heads indoors.
 function vilChild(ctx, X, Y, face, walk, tunic, held) {
-  const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(X + x), Math.round(Y + y), w, h); };
-  const d = face === 'left' ? -1 : 1, stride = held ? 0 : Math.round(Math.sin(walk)), up = !held && !stride ? 1 : 0, skin = '#d9a57c', hair = '#482818';
-  const P = (x, y, w, h, c) => R(d > 0 ? x : 1 - x - w, y - up, w, h, c);
-  R(-2, -1, 5, 1, 'rgba(0,0,0,.25)');
-  for (const s of [-1, 1]) {
-    const x = s * (1 + Math.abs(stride)), lift = stride === s ? 1 : 0;
-    R(x, -4, 1, 2 - lift, skin); R(x, -2 - lift, 1, 1, '#542e20');
+  const side = face === 'left' || face === 'right', { near, far, up, tied } = childStride(held ? null : walk, tunic);
+  const skin = '#d9a57c', hair = '#482818', dark = hexShade(tunic, 0.65), light = hexShade(tunic, 1.24);
+  const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(X) + (face === 'left' ? 1 - x - w : x), Math.round(Y) + y, w, h); };
+  const P = (x, y, w, h, c) => R(x, y - up, w, h, c);
+  R(-2, -1, 5, 1, 'rgba(0,0,0,' + (vilDim * (up ? 0.13 : 0.25)).toFixed(3) + ')');
+  for (const pose of [far, near]) {
+    const [k, , f, sole] = pose, foot = held || !side ? (pose === far ? -1 : 1) : Math.floor(f / 2);
+    const knee = held || !side ? foot : Math.floor(k / 2), y = held ? -1 : Math.floor(sole / 2) - up, c = pose === far ? '#a36947' : skin;
+    R(knee, -4 - up, 1, 2 + up, c); R(Math.min(knee, foot), -3, Math.abs(knee - foot) + 1, 1, c);
+    if (y === -1) R(foot, -2, 1, 1, c);
+    R(foot, y, side ? 2 : 1, 1, '#542e20');
   }
-  P(-2, -7, 5, 4, tunic); P(-2, -7, 1, 4, hexShade(tunic, 0.65)); P(-2, -5, 5, 1, '#f0c16d');
-  P(-2, -7, 1, 2, skin); P(2, -7 - stride, 1, 2, skin);
-  if (held) P(3, -7, 1, 1, skin);
-  P(-1, -10, 3, 3, skin); P(-1, -11, 3, 1, hair); P(-2, -10, 2, 1, hair); P(-2, -9, 1, 1, hair);
+  P(-2, -7, 5, 4, tunic); P(-2, -7, 1, 4, dark); P(1, -7, 1, 4, light); P(-2, -5, 5, 1, '#f0c16d');
+  const swing = held ? 0 : Math.round(near[5] / 3);
+  if (side) {
+    P(0, -7, 1, 1, light); P(swing, -6, 1, 1, dark); P(swing * 2, -6, 1, 1, skin);
+    if (swing) P(swing * 3, swing > 0 ? -7 : -6, 1, 2, skin);
+    if (held) P(1, -7, 3, 1, skin);
+  } else {
+    P(-2, -6 - swing, 1, 2, skin); P(2, -6 + swing, 1, 2, skin);
+  }
+  P(-1, -10, 3, 3, skin); P(-1, -11, 3, 1, hair); P(-1, -11, 1, 1, '#805335');
   if (face === 'up') P(-1, -10, 3, 2, hair);
-  else { P(1, -9, 1, 1, '#1c1310'); P(2, -8, 1, 1, skin); }
+  else if (side) {
+    P(-2, -10, 2, 1, hair); P(-2, -9, 1, 1, hair);
+    if (tied) { P(-3, -10, 1, 2, hair); P(-2, -10, 1, 1, '#efbf5a'); }
+    P(1, -9, 1, 1, '#1c1310'); P(2, -8, 1, 1, skin);
+  } else { P(-1, -9, 1, 1, '#1c1310'); P(1, -9, 1, 1, '#1c1310'); }
 }
 
 // At the scale of the street a fold is one dot wide. Keep the school colours above and below
