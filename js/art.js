@@ -121,16 +121,6 @@ function drawItemArt(ctx, slot, r, cls, o) {
   const seg = (a0, s0, a1, s1, r0, r1, pal) => limb(...A(a0, s0), ...A(a1, s1), r0, r1, pal);
   const dot = (a, s, c) => { const [x, y] = A(a, s); put(Math.floor(x), Math.floor(y), c); };
   const rust = spots => { if (r <= 1) spots.forEach(([a, s], i) => dot(a, s, i < 2 ? 'x' : r === 0 ? 'p' : '')); };      // two of rust, and the rest pits
-  const hilt = (g0, small) => {
-    const bd = band, wrap = bd === 3 ? 'g' : bd === 2 ? 't' : 'W';
-    seg(2.2, 0, g0, 0, 1.3, 1.3, fit === 'quick' ? (u => (u > 0 ? 'n' : 'N')) : W3);       // the grip, bound in linen for a light hand
-    for (let a = 3.6; a < g0 - 1; a += 1.9) seg(a, -1.3, a, 1.3, 0.42, 0.42, () => (fit === 'quick' ? 'N' : wrap));      // cord or wire round it
-    const gl = (small ? 2.3 : [2.4, 3.4, 4.4, 4.4][bd]) + (hi && !small ? 1.3 : 0);         // the guard, across the blade
-    seg(g0, -gl, g0, gl, 1.15, 1.15, bd === 3 ? G3 : bd === 0 ? I3 : bd === 1 ? M3 : T3);
-    if (bd >= 2 && !small) for (const s of [gl, -gl]) disc(...A(g0, s), 1.45, bd === 3 ? G3 : T3);      // a knob on each end of it
-    if (bd === 3) dot(g0, 0, 'j');
-    pommel();
-  };
   // A lump of lead if weighted, a ring if balanced.
   const pommel = finish => {
     const [px, py] = A(1.1);
@@ -155,7 +145,12 @@ function drawItemArt(ctx, slot, r, cls, o) {
     if (band === 3) for (let a = b0 + 2.4; a < b1 - 1; a += 2.6) dot(a, 0, 'g');            // gold let into the steel
     rust([[b0 + 3.3, 0.9], [b0 + L * 0.7, -0.8], [b0 + L * 0.45, 0.2], [b0 + 1.6, -1]]);
     if (r === 0) { const [x, y] = A(b0 + L * 0.55, -bw + 0.2); wipe(Math.floor(x), Math.floor(y)); }      // and a notch out of the edge
-    hilt(g0, true);
+    const wrap = band === 3 ? 'g' : band === 2 ? 't' : 'W';
+    seg(2.2, 0, g0, 0, 1.3, 1.3, fit === 'quick' ? (u => (u > 0 ? 'n' : 'N')) : W3);
+    for (let a = 3.6; a < g0 - 1; a += 1.9) seg(a, -1.3, a, 1.3, 0.42, 0.42, () => (fit === 'quick' ? 'N' : wrap));
+    seg(g0, -2.3, g0, 2.3, 1.15, 1.15, [I3, M3, T3, G3][band]);
+    if (band === 3) dot(g0, 0, 'j');
+    pommel();
   };
   // A pole arm is drawn close: the head fills the picture and the shaft runs out of the bottom corner of the frame.
   const shaft = a1 => {
@@ -191,16 +186,34 @@ function drawItemArt(ctx, slot, r, cls, o) {
       pommel(band ? trim : W3);
     },
     'twin blades': () => { const L = [7.5, 8.5, 9.5, 9.5][band]; twin(L); flip = true; twin(L); flip = false; },
-    sica: () => {                                // a short blade that hooks forward at the end
-      const g0 = 8.5, b0 = g0 + 0.6, n = [7, 8, 8.5, 8.5][band] + (hi && band < 2 ? 1 : 0), [x1, y1] = A(b0 + n);
-      disc(x1, y1, 2.3, M3);
-      seg(b0, 0, b0 + n, 0, 2.3, 2.3, M3);
-      limb(x1, y1, x1 + 4.6, y1 - 2.1, 2.3, 1.9, M3); disc(x1 + 4.6, y1 - 2.1, 1.9, M3); limb(x1 + 4.6, y1 - 2.1, x1 + 9.4, y1 - 2.5, 1.9, 0, M3);
-      if (band >= 1) seg(b0 + 1.2, -0.4, b0 + n, -0.4, 0.45, 0.45, () => 'd');
-      if (band >= 2) { seg(b0 + 0.6, 1.3, b0 + n, 1.3, 0.36, 0.36, () => 'h'); limb(x1 + 1, y1 - 2, x1 + 6.5, y1 - 3.7, 0.36, 0.36, () => 'h'); }
-      if (band === 3) for (let a = b0 + 2; a < b0 + n; a += 2.5) dot(a, 0.4, 'g');
-      rust([[b0 + 3, 0.9], [b0 + n - 1, -0.9], [b0 + n * 0.5, 0.2], [b0 + n + 2.5, 0.5]]);
-      hilt(g0);
+    sica: () => {
+      // The back rises straight from the guard, levels out, then turns down into the point.
+      const quick = fit === 'quick', bend = 16 + band + (hi ? 0.5 : 0);
+      const w = [2.6, 3.1, 3.6, 4][band] - (quick ? 1 : 0), shine = band || o.mw ? 'h' : 'l';
+      for (let x = 9; x <= 29; x++) {
+        // Past the bend, t runs from the end of the straight back to the single dot of the point.
+        const t = Math.max(0, (x - bend) / (29 - bend)), centre = 31 - x + 6 * t * t * (1 + t);
+        const width = w * (1 - t) * (1 + 0.4 * t), back = Math.round(centre - width), edge = Math.round(centre + width);
+        // The bright cutting edge is inside the hook, with a dark bevel just above it.
+        for (let y = back; y <= edge && y <= x + 10; y++) {
+          const c = y === edge ? (t > 0.5 ? shine : 'l') : y === back ? 'l' : y > centre ? 'd' : y < centre - 1.5 && x >= bend - 1 && x < bend + 4 ? shine : 'm';
+          put(x, y, c);
+        }
+      }
+      if (band === 3) for (const a of [10.5, 13.5, 16.5]) { dot(a, 0, 'G'); dot(a, 1.3, 'g'); }
+      rust([[11, 0.8], [15, -0.8], [12.5, 0], [14, 0.7]]);
+      if (!r) wipe(16, quick ? 13 : 12);      // a nick out of the back
+      // Bound leather and a short guard. One end curls up along the blade.
+      const trim = [I3, M3, T3, G3][band], span = [3.1, 3.8, 4.3, 4.7][band] + (hi ? 0.5 : 0);
+      seg(1.5, 0, 8, 0, 1.6, 1.6, quick ? (u => u > 0 ? 'n' : 'N') : L3);
+      for (const a of [3.5, 5, 6.5]) seg(a, -1.6, a, 1.6, 0.45, 0.45, quick ? L3 : trim);
+      seg(8, span, 8, -span, 1, 1, trim);
+      seg(8, -span, 9.7, -span - 0.6, 1, 0.6, trim);
+      if (band) disc(...A(9.7, -span - 0.6), 1.1, band > 1 ? G3 : M3);
+      disc(...A(8), band === 3 ? 2.2 : 1.7, band >= 2 ? G3 : M3);
+      if (band === 3) { dot(8, 0.7, 'J'); dot(8, -0.7, 'j'); }
+      else dot(8.5, 0, 'l');
+      pommel();
     },
     spear: () => {
       // a narrow head lashed on; a soldier's leaf; a broad polished leaf with a tassel; the same with gold let in

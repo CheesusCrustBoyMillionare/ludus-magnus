@@ -3026,6 +3026,32 @@ test('Gladius: the ridge reaches the point at every grade, the quick blade is sl
   }
   assert(shapes.size === ITEM_MAT.length, 'two grades have the same outline');
 }));
+test('Sica: the cutting edge hooks down to a fine point at every grade and keeps its curve when ground thin', () => wholeGame()(function () {
+  function sica(r, fit, mw) {
+    const columns = Array.from({ length: ITEM_N }, () => []);
+    drawItemArt({ fillRect(x, y) {
+      if (this.fillStyle.startsWith('#')) columns[x][y] = this.fillStyle;
+    } }, 'weapon', r, 'thraex', { fit, mw });
+    return columns;
+  }
+  const shapes = new Set();
+  for (let r = 0; r < ITEM_MAT.length; r++) {
+    const plain = sica(r), quick = sica(r, 'quick'), ring = sica(r, 'balanced'), weight = sica(r, 'weighted');
+    shapes.add(plain.map(col => col.map(() => '#').join('.')).join('|'));
+    for (const blade of [plain, quick, ring, weight, sica(r, '', true)]) {
+      // Read the top of each column and the bottom of the cutting edge, including the line around it.
+      const back = blade.map(col => col.findIndex(Boolean)), edge = blade.map(col => col.length - 1);
+      const point = edge.findLastIndex(y => y >= 0) - 1, at = edge[point + 1];      // only the tip leaves a mark in the next column
+      assert(point > 25 && point < ITEM_N - 2 && back[point + 1] === at && blade[point][at], 'grade ' + r + ': a blunt or missing point');
+      if (r >= 4) assert(blade[point][at] === '#ffffff', 'grade ' + r + ': the point has lost its glint');
+      assert(Math.min(...edge.slice(20, point)) <= edge[point] - 2 && back[17] > Math.min(...back.slice(20, point)), 'grade ' + r + ': the edge no longer hooks inwards');
+      for (let x = 17; x <= point; x++) assert(back[x] >= 1 && back[x] < edge[x - 1], 'grade ' + r + ': a break in the blade at ' + x);
+    }
+    assert(quick[17].filter(Boolean).length < plain[17].filter(Boolean).length, 'grade ' + r + ': the quick blade was not ground thin');
+    assert(ring[4][28] === '#1c1310' && weight[4][28] !== ring[4][28] && weight[4][28] !== plain[4][28], 'grade ' + r + ': the pommel does not show its fitting');
+  }
+  assert(shapes.size === ITEM_MAT.length, 'two grades of sica have the same outline');
+}));
 test('event illustrations: every question lays two things on the table and the smith brings the piece he names', () => wholeGame()(function () {
   newGame();
   const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), things = new Set(), marks = new Set(), calls = [];
