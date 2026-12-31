@@ -1464,9 +1464,9 @@ function stepBattle(B, dt) {
 const HIT_WHITE = 0.075, _flush = {};
 function flush(hex, k) {
   if (typeof hex !== 'string' || hex[0] !== '#' || hex.length !== 7) return hex;
-  const q = k > 0.66 ? 3 : k > 0.33 ? 2 : 1, key = hex + q;
+  const q = Math.ceil(clamp(k, 0, 1) * 5), key = hex + q;
   if (_flush[key]) return _flush[key];
-  const m = q * 0.17, n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const m = q * 0.12, n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
   return _flush[key] = 'rgb(' + Math.round(r + (255 - r) * m) + ',' + Math.round(g + (70 - g) * m) + ',' + Math.round(b + (50 - b) * m) + ')';
 }
 // A colour made darker (f under 1) or paler (over 1). Every painter in the game asks this, hundreds of times a frame,
@@ -1926,7 +1926,7 @@ const SLIP_DUCK = { px: -1.2, py: 5.3, lean: 3, hx: 0.5, hy: 1.5, ht: -0.6, ffx:
 // On his knees, and what is left of him going over onto the sand.
 const POSE_KNEEL = { px: 0, py: 7.5, lean: 0.5, hx: 0.3, hy: 0.8, ht: 0.5, ffx: 3.5, ffy: 0, bfx: -6, bfy: 0, a1: 100, r1: 4, a2: 95, r2: 3.5, av: 90, wl: 0, b1: 80, q1: 4, b2: 85, q2: 3.5, bv: 90, sx: 0, sy: 0, st: 0, lift: 0 };
 const POSE_SLUMP = { px: 1.5, py: 9.5, lean: 6.5, hx: 1.5, hy: 2.5, ht: 1.5, a1: 60, a2: 40, b1: 50, b2: 30 };
-const POSE_CHEER = { a1: -90, r1: 5, a2: -68, r2: 5.4, av: -90, lean: -0.5, hy: -0.5, ht: -0.5, b1: -60, q1: 4, b2: -80, q2: 4, bv: -85, sy: -3 };
+const POSE_CHEER = { a1: -139, r1: 5, a2: -92, r2: 5.4, av: -110, lean: -0.5, hy: -0.5, ht: -0.5, b1: -30, q1: 5, b2: -65, q2: 5, bv: -67, sy: -3, ffx: 2, bfx: -2 };
 // What his body does in an ability (f.pose, set by castAbility; where the whole of him goes is poseOf's).
 const ABIL_LUNGE = { px: 5.5, py: 3.6, lean: 4, hx: 1.2, hy: 0.4, ffx: 8, ffy: 0, bfx: -3, bfy: 0 };
 const ABIL_AIR = { px: 1, lean: 2, ffx: 2, ffy: 3, bfx: -2.5, bfy: 2.5 }, ABIL_LAND = { py: 4, lean: 3.4, hx: 1, hy: 1.2, ffx: 4, ffy: 0, bfx: -2, bfy: 0 };
@@ -1958,7 +1958,7 @@ const ABIL_TEAR = { px: -2, py: 1.5, lean: -3, hx: -0.8, ht: -0.6, ffx: 2.5, ffy
 function sprPose(o) {
   const g = o.g, cls = g.cls, c = CLASSES[cls], long = c.weapon === 'spear' || c.weapon === 'trident', net = cls === 'retiarius';
   const T = o.clock || 0, seed = faceSeed(g), S = Math.sin, PI = Math.PI, hurt = o.hurt || 0;
-  const breath = T * (hurt >= 2 ? 5.4 : 2.6), chest = S(breath);
+  const weary = o.weary || 0, breath = T * (hurt >= 2 ? 5.4 : 2.6 + 3.8 * weary), chest = S(breath);
   const p = { px: 0, py: 0, lean: 0, bob: 0.4 + 0.4 * chest, hx: 0, hy: 0, ht: 0, ffx: 0, ffy: 0, bfx: 0, bfy: 0,      // (his breath: a badly hurt man pants)
     // (a blade is carried low at his side, its point forward and a little up. It was folded back onto his own shoulder,
     // hand and all, and stood up behind his head.)
@@ -2176,9 +2176,16 @@ function sprPose(o) {
       p.sway += (back ? 1.5 : -1.5) * w; p.py += 1.1 * w * (1 - step);
     }
   }
+  // A winded man gets his breath in great heaves, with his point down until he needs it.
+  if (weary && upright && !o.windup && !o.abil && !o.guarding && !(o.guard > 0) && !(o.atkAnim > 0) && !o.hit) {
+    const sag = weary * (0.78 + 0.22 * chest);
+    p.lean += (hurt >= 2 ? 0.7 : 2) * sag; p.py += 1.6 * sag; p.bob += weary * chest; p.hy += 1.6 * sag; p.ht += 0.6 * sag;
+    p.a2 += 31 * sag; p.av += (long ? 20 : 49) * sag; p.b2 += 30 * sag; p.bv += 35 * sag; p.sy += 3 * sag;
+  }
   if (o.dazed && upright && !o.windup) {      // reeling or stunned: not steady on his feet, his head a beat behind him, his point hanging
     const zs = S(T * 4.2), zl = S(T * 4.2 - 1.1);
-    p.lean += 1.5 * zs; p.ht += 1.2 * zl; p.hx += 0.6 * zl; p.py += 0.8; p.ffx += 0.5 * zs; p.a2 += 15; p.av += 25 + 10 * zs; p.sy += 1.5;
+    p.lean += 2.4 * zs; p.ht += 1.6 * zl; p.hx += zl; p.hy += 1 - zl; p.py += 1.5; p.ffx += 1.4 * zs;
+    p.a2 += 28; p.av += 35 + 15 * zs; p.b2 += 21; p.sy += 2.5; p.sway -= zs;
   }
   if (o.snare > 0 && upright) {               // in the net: hunched, his arms held in by it, and pulling at it
     const tg = S(T * 11), slip = poseEase(1 - o.snare / 0.38);
@@ -2187,14 +2194,33 @@ function sprPose(o) {
     p.ffy += 3 * S(PI * slip); p.ffx += 1.7 * slip;
   }
   // ---- his arm up to the stands ----
-  if (o.cheer) { const pm = S(o.cheer * 9), up = Math.max(0, pm); poseMix(p, POSE_CHEER, 1); p.lift += 2 * up; p.a2 += 8 * pm; p.av += 6 * pm; p.b2 += 8 * pm; p.sy -= 1.5 * up; }
+  if (o.cheer) {
+    // Feet planted wide, he salutes with the steel clear of his face. The two swords make a V.
+    const up = poseEase(0.62 + 0.55 * S(o.cheer * 4.5));
+    poseMix(p, POSE_CHEER, 1);
+    p.a1 -= 15 * (1 - up); p.a2 -= 29 - 17 * up; p.av -= 22 - 9 * up;
+    p.lean -= up; p.bob = 1 - up; p.ht -= up; p.sy -= 2 * up; p.sx += 2;
+    if (c.shield && !long) { p.a1 = -174 + 18 * up; p.a2 = -145 + 19 * up; p.av = -144 + 17 * up; }
+    if (long) { p.a1 = -182 + 14 * up; p.a2 = -127 + 18 * up; p.av = -99; }
+    if (net) { p.b1 = 25; p.b2 = -5 - 35 * up; }
+  }
   // ---- on his knees ----
   if (o.yielded || o.falling) {
     const fp = o.falling && o.fallP !== undefined ? o.fallP : -1;
     const K = Object.assign({}, POSE_KNEEL);
-    if (o.yielded && !o.falling) { K.b1 = -72; K.q1 = 6.3; K.b2 = -90; K.q2 = 5; K.hy = 0; K.ht = -0.4; }      // a finger raised: he asks for his life
+    if (o.yielded && !o.falling) {
+      // The far hand must clear his visor. When he hears he lives, he lets it fall and bows.
+      if (o.spared) { K.lean = 3; K.hy = 2; K.ht = 1.6; K.b1 = 60; K.b2 = 32; }
+      else { K.b1 = -24; K.q1 = 6.3; K.b2 = -74 + S(T * 8) * 3; K.q2 = 5; K.hy = 0; K.ht = -0.6; }
+    }
     if (fp < 0) poseMix(p, K, 1);
-    else { poseMix(p, K, poseEase(fp / 0.5)); if (fp > 0.5) poseMix(p, POSE_SLUMP, poseEase((fp - 0.5) / 0.5)); }      // his knees go; and he pitches forward onto the sand
+    else {
+      poseMix(p, K, poseEase(fp / 0.5));
+      // His knees strike first. His head lags behind and he reaches to break the fall.
+      const strike = S(PI * poseEase((fp - 0.2) / 0.5));
+      p.hy -= strike; p.ht -= 1.5 * strike; p.sway += 2 * strike;
+      if (fp > 0.5) poseMix(p, POSE_SLUMP, poseEase((fp - 0.5) / 0.5));
+    }
   }
   // His legs are only so long. With his feet apart his hips must come down for both to reach the ground (which is
   // the dip in his stride, and what puts him down onto his front knee in a lunge).
@@ -2350,7 +2376,7 @@ function spriteRects(o) {
       if (bearded) H(1, -31, 3, 2, hair, 1);
       if (style === 2 && fall < 2) { H(-4, -31, 1, 3, hair); H(-5, -30, 1, 2, hair); H(-5, -30, 1, 1, hairL, 1); }      // worn long, a lock of his hair comes out from under it behind
       helmRects(H, mHead, cls, team, teamD, teamL, grand(mHead), sway);
-      if (grand(mHead) && Math.sin((o.clock || 0) * 0.8 + seed) > 0.93) { H(0, -38, 1, 1, '#ffffff', 1); H(-1, -37, 1, 1, '#ffffff', 1); }      // and the sun on a fine one
+      if (!o.down && grand(mHead) && Math.sin((o.clock || 0) * 0.8 + seed) > 0.93) { H(0, -38, 1, 1, '#ffffff', 1); H(-1, -37, 1, 1, '#ffffff', 1); }      // and the sun on a fine one
       return;
     }
     H(-3, -36, 7, 7, skin); H(4, -33, 1, 1, skin);
@@ -2367,6 +2393,10 @@ function spriteRects(o) {
       }
     }
     if (bearded) { H(1, -31, 3, 2, hair, 1); H(0, -32, 1, 2, hair, 1); }
+    if (!shut && o.weary > 0.5 && !o.cheer) {
+      H(2, -31, 2, 1, ink, 1);
+      H(0, -34 + Math.floor(((o.clock || 0) * 4) % 4), 1, 1, '#d3ebea', 1);
+    }
     if (seed % 7 === 0) { H(0, -33, 1, 1, skinX, 1); H(1, -32, 1, 1, skinX, 1); }      // an old scar, down his cheek
     if (cls === 'retiarius') {
       // The loose ends of his headband stream above the shoulder plate.
@@ -2513,9 +2543,10 @@ function spriteRects(o) {
     if (gBack) { F(-18, -4, 6, 3, mLegs.m); Fa(-18, -4, 6, 1, mLegs.l); Fa(-18, -2, 6, 1, mLegs.d); }
     F(-21, -4, 3, 3, leather); Fa(-21, -4, 1, 3, sole);                                      // his foot, the sole of it showing
     F(-9, -6, 6, 5, cloth); Fa(-9, -2, 6, 1, clothD); Fa(-7, -6, 1, 4, clothD);
-    const T = mChest;
-    F(-3, -8, 11, 7, T ? T.m : skin); F(-1, -9, 8, 1, T ? T.m : skin);                       // his back, and the rise of his shoulders
-    Fa(-3, -2, 11, 1, T ? T.d : skinD); Fa(0, -9, 6, 1, T ? T.l : skinL);
+    // Only after the verdict can he be seen drawing breath. His shoulder rises, his cheek stays on the sand.
+    const T = mChest, air = o.spared && !rise && !up ? Math.round(1 + Math.sin((o.clock || 0) * 3.6)) : 0;
+    F(-3, -8, 11, 7, T ? T.m : skin); F(-1, -9 - air, 8, 1 + air, T ? T.m : skin);
+    Fa(-3, -2, 11, 1, T ? T.d : skinD); Fa(0, -9 - air, 6, 1, T ? T.l : skinL);
     if (T) {
       Fa(-2, -8, 1, 6, T.t); Fa(7, -8, 1, 5, T.t);
       if (grade(T) > 1) { Fa(0, -8, 1, 6, T.d); Fa(2, -8, 1, 6, T.d); Fa(3, -6, 3, 1, T.l); }
@@ -2523,11 +2554,19 @@ function spriteRects(o) {
     }
     else { Fa(1, -6, 5, 1, skinD); Fa(4, -8, 1, 6, leather); }                               // (the strap of his baldric across it)
     F(-4, -8, 2, 7, team); Fa(-4, -3, 2, 1, teamD); Fa(-4, -7, 1, 1, gold); Fa(-4, -5, 1, 1, gold);
-    if (mSh && cls !== 'retiarius') { F(4, -10, 4, 3, mSh.m); Fa(4, -10, 4, 1, mSh.l); Fa(4, -8, 4, 1, mSh.d); }
-    if (o.hurt) { Fa(0, -7, 2, 2, '#a3261b'); if (o.hurt >= 2) Fa(3, -5, 3, 2, '#7a1a12'); }
+    if (mSh && cls !== 'retiarius') { F(4, -10 - air, 4, 3 + air, mSh.m); Fa(4, -10 - air, 4, 1, mSh.l); Fa(4, -8, 4, 1, mSh.d); }
+    if (o.hurt) {
+      Fa(0, -7, 2, 1, '#a3261b'); Fa(1, -6, 2, 1, '#7a1a12');
+      if (o.hurt >= 2) { Fa(3, -5, 3, 2, '#a3261b'); Fa(5, -3, 1, 2, '#7a1a12'); }
+      if (o.hurt >= 3) { Fa(5, -8, 2, 2, '#a3261b'); Fa(6, -6, 1, 3, '#7a1a12'); }
+    }
     if (rise) { L(6 + fwd, -3 - upAt(6), 14 + fwd, -1 - upAt(14) * 0.25, 2, arm); P(14 + fwd, -2 - upAt(14) * 0.25, 2, 2, skin); }      // (his arm out to the sand)
-    else { L(6, -3, 13, -1, 2, arm); F(13, -2, 2, 2, skin); }
+    else if (o.dead) {
+      L(6, -3, 10, 0, 3, arm); L(10, 0, 16, 1, 2, skinD); F(16, 0, 3, 2, skin); F(19, 1, 2, 1, skinD);
+      Fa(16, 0, 2, 1, skinL);
+    } else { L(6, -3, 13, -1, 2, arm); F(13, -2, 2, 2, skin); }
     head((x, y, w, h, col, on) => { inked = on ? 0 : 1; P(x + 11 + fwd, y + 28 - (rise ? hu : up), w, h, col); inked = 1; }, true, 0);
+    if (o.dead && !rise) { Fa(13, -3, 2, 1, '#a3261b'); Fa(13, -2, 1, 1, '#7a1a12'); }
     if (c.weapon === 'trident') trident(6, -3, 1, 0, 0);
     else if (c.weapon === 'spear') spear(7, -1, 1, 0, 0);
     else if (cls === 'murmillo') fallenGladius(14);
@@ -2707,7 +2746,10 @@ function spriteRects(o) {
       } else fallenNet();
     }
     limb(s2x, sy0, e2x, e2y, 3, armB); joint(s2x, sy0, 3, armB);
-    if (o.yielded && !o.falling) { limb(e2x, e2y, gx, gy, 2, skinD); P(gx - 1, gy - 4, 1, 3, skinD); }
+    if (o.yielded && !o.falling && !o.spared) {
+      limb(e2x, e2y, gx, gy, 2, skinD); hand(gx, gy, undefined, true);
+      P(gx, gy - 5, 1, 4, skin); A(gx, gy - 5, 1, 1, skinL); A(gx - 1, gy - 1, 2, 1, skin);
+    }
     else { limb(e2x, e2y, gx, gy, 3, armB); joint(e2x, e2y, 3, armB); P(gx - 1, gy - 1, 2, 2, skinD); }
   } else if (c.shield) reachTo(s2x, sy0, sbx + 6.5, sby - 21.5, 4.2, skinD);
   else {
@@ -2759,7 +2801,7 @@ function spriteRects(o) {
   inked = 0;
   if (o.hurt) {
     const bl = '#a3261b', blD = '#7a1a12';
-    U(-1, -25, 2, 2, bl); U(0, -23, 1, 2, blD);
+    U(-2, -26, 2, 1, bl); U(-1, -25, 2, 1, blD); U(0, -24, 2, 1, bl); U(0, -23, 1, 2, blD);
     if (o.hurt >= 2) { U(-4, -22, 3, 2, bl); U(-3, -20, 1, 2, blD); U(1, -27, 2, 1, bl); }
     if (o.hurt >= 3) { U(-2, -27, 4, 1, bl); U(2, -21, 2, 3, bl); P(pvx - 1, pvy - 16, 3, 2, blD); if (!kneel) P((pvx + 2 + knee[0]) / 2 - 1, (hipY + knee[1]) / 2 - 1, 2, 3, bl); }
   }
@@ -2768,7 +2810,10 @@ function spriteRects(o) {
   inked = 1;
 
   // ---- head ----
-  head((x, y, w, h, col, on) => { inked = on ? 0 : 1; Hd(x, y, w, h, col); inked = 1; }, !!o.asleep, p.sway);      // (what is on his helmet trails behind him, and is thrown forward when his head goes back)
+  head((x, y, w, h, col, on) => { inked = on ? 0 : 1; Hd(x, y, w, h, col); inked = 1; }, o.asleep || o.dazed || o.falling || (o.yielded && o.spared), p.sway);
+  if (o.hurt >= 2 && !helmed) {
+    inked = 0; Hd(1, -33, 2, 1, '#a3261b'); if (o.hurt >= 3) Hd(1, -32, 1, 2, '#7a1a12'); inked = 1;
+  }
 
   // The high plate stands beside his cheek and flares over his shoulder. He still wears it on his knees.
   const galerus = () => {
@@ -3239,6 +3284,20 @@ function beastSnarl(kind, windup, attack, move) {
   if (windup && kind !== 'boar') return true;
   return attack > 0.3 && !(kind === 'wolf' && move && move.k === 'flurry' && attack < 0.78);
 }
+// The same cuts along its back whether the beast is on its feet or down on its side.
+function beastCuts(x0, bw, hurt) {
+  if (!hurt) return;
+  const cut = (i, k, w, h, t) => {
+    for (let q = i; q < i + w; q++) for (let j = k; j < k + h; j++) {
+      const y = _bsTop[q] + j;
+      if (y <= _bsBot[q]) bsPut(x0 + q, y, t);
+    }
+  };
+  const m = Math.round(bw * 0.42);
+  cut(m, 2, 2, 1, BT.blood); cut(m + 1, 3, 2, 1, BT.blood); cut(m + 1, 4, 1, 2, BT.gore);
+  if (hurt >= 2) { cut(m + 5, 1, 2, 3, BT.blood); cut(2, 1, 2, 2, BT.blood); }
+  if (hurt >= 3) { cut(m - 4, 1, 4, 1, BT.blood); cut(m + 4, 4, 2, 2, BT.gore); }
+}
 // A beast on its feet: standing, running, gathering itself to spring, springing, struck, and going down.
 function beastStands(o, kind, a) {
   const F = BEAST_FORM[kind], H = BEAST_HEAD[kind], wolf = kind === 'wolf', lion = kind === 'lion', bear = kind === 'bear', boar = kind === 'boar';
@@ -3252,15 +3311,17 @@ function beastStands(o, kind, a) {
   const step = o.moving ? ((Math.floor(o.walk * 2) % 8) + 8) % 8 / 8 : -1;      // where it is in its stride, in eighths; less than nothing while it stands
   const breath = step < 0 && Math.sin(T * (o.hurt >= 2 ? 4.6 : 2.2)) > 0.6 ? 1 : 0;
   const rear = F.rear ? Math.round(gather * F.rear) : 0;
-  const crouch = Math.round((rear ? 0 : gather * F.crouch) + fall * (lh - 2)), tilt = strike ? F.spring : rear ? rear : lion && gather ? -1 : 0;
+  // The forelegs buckle first, then the haunches sink after them.
+  const dip = Math.min(Math.round(4 * Math.sin(Math.PI * fall)), Math.round((1 - fall) * (lh - 2))), roar = o.cheer > 0 && Math.sin(o.cheer * 5) > -0.2;
+  const crouch = Math.round((rear ? 0 : gather * F.crouch) + fall * (lh - 2)), tilt = fall ? -dip : strike ? F.spring : rear ? rear : lion && gather ? -1 : roar ? 3 : 0;
   const x0 = -(bw >> 1) + lunge, top = -(lh + a.bh) + crouch - (step >= 0 && step * 2 % 1 >= 0.5 ? 1 : 0);
   const rise = i => Math.round(tilt * (i / (bw - 1) - 0.35));      // (how far its body is tipped up at that place along it: its chest comes up as it springs)
   // Each blow of Savage starts the stroke afresh. It snaps its teeth together and opens them again for the next bite.
   const savage = wolf && o.abil && o.abil.k === 'flurry' && o.atkAnim > 0.3;
   const snarl = beastSnarl(kind, o.windup, o.atkAnim, o.abil);
   const bite = savage && !snarl ? (o.abil.more ? 1 : -1) : 0;      // forward and down on the first bite, drawn back and up on the last
-  const roar = o.cheer > 0 && Math.sin(o.cheer * 5) > -0.2, open = snarl || roar;      // (roar: it has won, and says so)
-  const blink = (!open && Math.sin(T * 1.1 + seed) > 0.975) || o.hit > 0.25;
+  const open = snarl || roar;
+  const blink = fall > 0.38 || o.dazed || (!open && Math.sin(T * 1.1 + seed) > 0.975) || o.hit > 0.25;
   // ---- legs: each from where it hangs to its foot; the far pair behind the body in shade, the near pair over it ----
   // (where a foot is: how far before the place it rests, and how far off the ground. Running, the feet go in
   // diagonal pairs; gathered, they stay where they were while the body sits back over them, and a bear's forefeet
@@ -3271,6 +3332,7 @@ function beastStands(o, kind, a) {
   const maul = bear && !o.windup && o.abil && o.abil.k === 'thrust' ? clamp((o.atkAnim - 0.2) / 0.8, 0, 1) : 0;
   const foot = (hind, near) => {
     const rest = F.rest[hind ? 0 : 1] + (hind ? (near ? 0 : 3) : (near ? 0 : -2));
+    if (fall) return [rest + fall * (hind ? 3 : near ? 3 : 2), 0];
     if (maul && !hind) return near ? [rest + Math.round(20 * Math.min(1, maul * 1.65)), Math.round(12 * maul)] : [rest + 2, 0];
     if (pounce && !hind) return [rest + (near ? 13 : 10) * pounce, Math.round((near ? 10 : 7) * pounce * pounce)];
     if (strike) return hind ? [rest - (near ? 4 : 2), 0] : F.reach ? [rest + (near ? 6 : 4), near ? F.reach : F.reach - 2] : [rest + 2, 0];
@@ -3324,13 +3386,7 @@ function beastStands(o, kind, a) {
     if (bear && i > 6 && i < bw - 6 && i % 4 < 2) bsPut(x0 + i, by + 1, i % 4 ? 18 : 3);      // what hangs under it
     if (boar) beastCrest(x0, i, ty, bw);
   }
-  // ---- wounds: on its flank and along its back, where neither a haunch nor a mane is over them ----
-  if (o.hurt) {
-    const W = (i, k, w, h, t) => { for (let q = 0; q < w; q++) for (let p = 0; p < h; p++) bsPut(x0 + i + q, _bsTop[i] + k + p, t); }, m = Math.round(bw * 0.42);
-    W(m, 2, 3, 2, BT.blood); W(m + 1, 4, 1, 2, BT.gore);
-    if (o.hurt >= 2) { W(m + 5, 1, 2, 3, BT.blood); W(2, 1, 2, 2, BT.blood); }
-    if (o.hurt >= 3) { W(m - 4, 1, 4, 1, BT.blood); W(m + 4, 4, 2, 2, BT.gore); }
-  }
+  beastCuts(x0, bw, o.hurt);
   leg(true, true); if (!maul) leg(false, true);
   if (lion) { bsGlow(x0 + 5.5, top + 4.5 - rise(5), 3.5, 2.4); bsGlow(x0 + 22, top + 4 - rise(22), 3, 2.6); }
   // ---- neck and head ----
@@ -3338,7 +3394,7 @@ function beastStands(o, kind, a) {
   // (o.low: so far its head is let down besides, out in the country: a wolf with its nose to the ground, a bear drinking)
   // The boar leads with its tusks, then lifts them as its front hoof comes up.
   const sweep = boar ? gather - (strike ? Math.min(1, (1 - o.atkAnim) * 4) : after) : 0, lean = sweep * 0.11;
-  const toss = (boar ? Math.round(3 * sweep) : maul ? -Math.round(4 * maul) : strike ? -1 : lion && gather ? 1 : 0) - (roar ? (wolf ? 2 : 1) : 0), hang = (o.hurt >= 2 ? 1 : 0) + (o.dazed ? 1 : 0) + Math.round(fall * 3) + (o.low || 0);
+  const toss = (boar ? Math.round(3 * sweep) : maul ? -Math.round(4 * maul) : strike ? -1 : lion && gather ? 1 : 0) - (roar ? (wolf ? 2 : 1) : 0), hang = (o.hurt >= 2 ? 1 : 0) + (o.dazed ? 2 + Math.round(Math.sin(T * 6)) : 0) + Math.round(fall * 3) + (o.low || 0);
   // (its head comes no lower than the sand, however far it has sunk)
   const hx = x0 + bw - 2 + bite, hy = Math.min(top + a.hy + breath + toss + hang - rise(bw - 1) + 2 * bite, -H.deep), ax = hx + H.at[0], ay = hy + H.at[1], fy = top - rise(bw - 1);
   if (wolf) { bsLimb(x0 + bw - 5, fy + 4, 9, hx + 3, hy + 4.5, 8, 4, 11); bsLimb(x0 + bw - 5, fy + 0.5, 2, hx + 2, hy + 1, 2, 21, 0); for (let k = 0; k < 3; k++) bsPut(hx + k, hy + 8 + (k & 1), 11); }
@@ -3360,20 +3416,27 @@ function beastStands(o, kind, a) {
 // its head let down before it with its nose on the ground, its eye shut and its tongue out.
 function beastLies(o, kind, a) {
   const F = BEAST_FORM[kind], H = BEAST_HEAD[kind], wolf = kind === 'wolf', lion = kind === 'lion', bear = kind === 'bear', boar = kind === 'boar', bw = a.bw, x0 = -(bw >> 1), L = F.legs[0];
+  // Its shoulder and head come down together. The upper paws slide out and stay where they come to rest.
+  const p = 1 - clamp(o.pitch || 0, 0, 1);
+  const lift = p < FALL_CONTACT ? 1 - (p / FALL_CONTACT) ** 2 : 0;
+  const bump = p < FALL_CONTACT ? 0 : Math.sin(Math.PI * (p - FALL_CONTACT) / (1 - FALL_CONTACT));
+  const heave = Math.round(lift * (wolf ? 4 : 5) + bump + (o.settle || 0));
   // its tail, out on the sand behind it
   if (wolf) bsMap(F.flat, x0 - 11, -4);
   else if (lion) { bsMap(F.flat, x0 - 14, -4); bsMap(F.tuft, x0 - 17, -5); }
   else if (boar) { bsLimb(x0, -4, 1.2, x0 - 3, -2, 1.2, 3, 0); bsPut(x0 - 4, -2, 18); }
   // its body, a mound from the line of its back down to the sand
   for (let i = 0; i < bw; i++) {
-    const ty = Math.round(bsLine(F.low, i));
+    const ty = Math.round(bsLine(F.low, i) - heave * (0.5 + 0.5 * i / (bw - 1)));
+    _bsTop[i] = ty; _bsBot[i] = -1;
     for (let y = ty; y <= -1; y++) bsPut(x0 + i, y, beastCoat(kind, i, y - ty, -1 - y, -ty, bw));
     if (boar) beastCrest(x0, i, ty, bw, true);
   }
+  beastCuts(x0, bw, o.hurt);
   // its head: the back of it as high as the neck it comes from, and leaning down to its nose
-  const lean = H.lean, hx = x0 + bw - 2, ax = hx + H.at[0] + 1, ay = Math.round(bsLine(F.low, bw - 1)) - 1 - (H.shut.length - H.rows);
+  const lean = H.lean, hx = x0 + bw - 2, ax = hx + H.at[0] + 1, ay = _bsTop[bw - 1] - 1 - (H.shut.length - H.rows);
   if (lion) bsMap(F.spread, hx - 10, ay - 2);
-  else if (bear) { bsLimb(x0 + bw - 6, -6, 11, hx + 3, ay + 8, 10, 4, 2); bsMap(F.shag, x0 + 20, -15, 0.18, -1); }
+  else if (bear) { bsLimb(x0 + bw - 6, -6, 11, hx + 3, ay + 8, 10, 4, 2); bsMap(F.shag, x0 + 20, -15 - heave, 0.18, -1); }
   else bsLimb(x0 + bw - 5, -4, wolf ? 6 : 8, hx + 2, ay + (wolf ? 8 : 7), wolf ? 6 : 8, 4, wolf ? 11 : 2);
   bsMap(H.shut, ax, ay, lean, 2, H.ears, beastTorn(o.g, H)); beastMarks(o.g, H, ax, ay, lean);
   if (H.ears) { bsPut(ax + 1, ay + H.ears, 3); bsPut(ax, ay + H.ears + 1, 3); bsPut(ax - 1, ay + H.ears + 1, 2); }      // (its ears, laid back)
@@ -3383,7 +3446,7 @@ function beastLies(o, kind, a) {
   // its legs, out before it on the sand: the pair it lies on, and over them the pair that is uppermost
   for (const up of [0, 1]) for (const hind of [1, 0]) {
     const at = hind ? F.hip : F.sho, w = hind ? F.hind : F.fore, w2 = w[w.length - 1], t = up ? L[0] : L[1], te = up ? L[1] : Math.max(1, L[1] - 1), lt = up ? L[2] : L[3];
-    const rx = x0 + at[0] + (hind ? 1 : -2) + up * 2.5, ry = -3 - up, far = F.lies, ex = rx + far, ey2 = 2 - up;
+    const rx = x0 + at[0] + (hind ? 1 : -2) + up * 2.5, ry = -3 - up, far = F.lies - 3 * lift, ex = rx + far, ey2 = 2 - up;
     if (hind) { bsLimb(rx, ry, w[0] * 0.55, rx + far * 0.55, ey2 - 2, w[1], t, te, -1); bsLimb(rx + far * 0.55, ey2 - 2, w[1], ex, ey2, w2, lt, te, -1); }
     else bsLimb(rx, ry, w[0], ex, ey2, w2, t, te, -1);
     const fx = Math.round(ex - w2 / 2);
@@ -3662,6 +3725,16 @@ function arenaResult(B) {
   return B.cardAt === undefined || !B.hero ? 0 : 1 - Math.pow(1 - clamp((B.outro - B.cardAt) / 0.4, 0, 1), 3);
 }
 
+// He carries the same cuts into the salute as he had at the last exchange.
+function fightMarks(f) {
+  return {
+    noHelm: f.noHelm, hamstrung: f.hamstrung, armWound: f.armWound, shieldDmg: f.shieldHits >= 9 ? 2 : f.shieldHits >= 4 ? 1 : 0,
+    hurt: f.hp < f.maxHp * 0.3 ? 3 : f.hp < f.maxHp * 0.55 ? 2 : f.hp < f.maxHp * 0.8 ? 1 : 0,
+    weary: f.weakT > 0 ? 1 : clamp(((f.g.fatigue || 0) - 60) / 30, 0, 1),
+    // The decision can already be in the book while the editor keeps him waiting.
+    spared: f.fate === 'spared' && f.revealed, dead: f.fate === 'dead' && (f.revealed || !f.revealAt),
+  };
+}
 // A last picture, held after the verdict. The man salutes in the middle of the
 // sand without moving anyone in the battle. The winner of a hunt may be a beast.
 function arenaSalute(ctx, B, T, amount) {
@@ -3674,7 +3747,7 @@ function arenaSalute(ctx, B, T, amount) {
   ctx.translate(213, 153); ctx.scale(zoom, zoom);
   drawSprite(ctx, { x: 0, y: 0, facing: h.team ? -1 : 1, g: h.g, team: h.team, col: B.col[h.team], colD: B.colD[h.team],
     moving: false, walk: 0, clock: T, atkAnim: 0, flash: 0, down: false, snare: 0, slash: 0, shadow: { len: 6, a: 0.36, sil: true },
-    noHelm: h.noHelm, cheer: beast ? 0 : T });
+    ...fightMarks(h), cheer: T });
   ctx.restore();
 }
 
@@ -6036,12 +6109,35 @@ function drawAuras(ctx, B, T) {
       else if (b.dmg > 0) { ctx.globalAlpha = Math.min(1, al * 1.4); for (let i = 0; i < 5; i++) flameAt(ctx, Math.round(x) - 11 + i * 5 + (i & 1), Math.round(y) - (i === 2 ? 0 : 1), Math.round(4 + (i * 3) % 3 + Math.sin(T * 15 + i * 2.1) * 1.6), Math.sin(T * 8 + i * 1.9)); }
       else if (b.haste || b.dodge) { ctx.globalAlpha = al * 0.8; for (let i = 0; i < 3; i++) { const off = (T * 40 + i * 13) % 22; R(x - f.facing * (8 + off) - 4, y - 10 - i * 9, 8, 1, '#fff6c0'); } }
     }
-    if (f.bleed > 0) { ctx.globalAlpha = 0.95; const d = (T * 30 + f.x * 3) % 20; R(x - 3, y - 20 + d, 2, 3, '#c22a1e'); R(x + 4, y - 26 + ((d + 9) % 20), 1, 2, '#e8584a'); if (d > 17) R(x - 4, y - 1, 4, 1, '#8e1b14'); }      // bleeding: it runs off him and spots the sand
+    if (f.bleed > 0) {
+      // From the cut to the sand, a drop lengthens as it falls and breaks into two flecks.
+      const a = f.g.beast && BEAST_ART[f.g.cls], ox = x - f.facing * (a ? a.back + 2 : 3), h = a ? a.lh + a.bh - 4 : 22;
+      ctx.globalAlpha = 0.95;
+      for (let i = 0; i < 2; i++) {
+        const k = (T * 1.55 + f.x * 0.1 + i * 0.5) % 1, dx = ox + f.facing * (i * 4 - k * 3);
+        if (k < 0.8) {
+          const dy = y - h * (1 - (k / 0.8) ** 2);
+          R(dx, dy - 1, 1, 2 + Math.round(k * 2), '#7a1a12'); R(dx, dy, 1, 1, '#ef5c42');
+        } else {
+          R(dx - 1, y, 3, 1, '#8e1b14'); R(dx + 2, y - 2 + (k - 0.8) * 9, 1, 1, '#c22a1e');
+        }
+      }
+    }
     if (f.open > 0) {                           // open to every blow: the mark stays on him
       ctx.globalAlpha = 0.55 + 0.35 * Math.sin(T * 9); const sz = 11, cy = y - 22;
       for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { R(x + sx * sz + (sx > 0 ? -4 : 0), cy + sy * sz + (sy > 0 ? -1 : 0), 6, 2, '#ff6a3a'); R(x + sx * sz, cy + sy * sz + (sy > 0 ? -4 : 0), 2, 6, '#ff6a3a'); }
     }
-    if (f.stun > 0.35) { ctx.globalAlpha = 1; for (let i = 0; i < 3; i++) { const an = T * 7 + i * 2.094; R(x + Math.cos(an) * 8, top + Math.sin(an) * 2.5, 2, 2, i ? '#ffe27a' : '#ffffff'); } }
+    if (f.stun > 0.35) {
+      ctx.globalAlpha = 1;
+      // The stars pass below the bar. Those on the far side are only a glint.
+      const crown = y - hudTall(f) + 2;
+      for (let i = 0; i < 3; i++) {
+        const an = T * 6 + i * 2.094, u = x + Math.cos(an) * 11, v = crown + Math.sin(an) * 1.5;
+        if (Math.sin(an) < 0) R(u - 1, v, 3, 1, '#d9902e');
+        else { R(u - 2, v, 5, 1, '#ffe27a'); R(u, v - 2, 1, 5, '#ffe27a'); }
+        R(u, v, 1, 1, '#ffffff');
+      }
+    }
     if (f.weakT > 0) { ctx.globalAlpha = 0.8; for (let i = 0; i < 2; i++) { const d = (T * 14 + i * 7) % 12; R(x - 12 + i * 22, y - 30 + d, 3, 1, '#a39a88'); R(x - 11 + i * 22, y - 29 + d, 1, 1, '#a39a88'); } }
     if (f.charge >= 100) { ctx.globalAlpha = 0.5 + 0.4 * Math.sin(T * 10); R(x - 10, y + 2, 20, 1, '#ffd24a'); R(x - 7, y + 4, 14, 1, '#ffd24a'); }
   }
@@ -6316,8 +6412,7 @@ function drawBattle(ctx, B) {
       // (quick: his pose is itself on its way through something fast, and he is to be in it now and not presently)
       quick: !falling && ((f.state === 'windup' && wp > 0.66) || f.atkAge < 0.12 || f.flash > 0 || f.snapT > 0 || f.beatT > f.beat0 * 0.8 || way != null || f.guard > GUARD_JOLT - 0.1 || !!ps || f.slipT > SLIP_TIME * 0.8),
       cheer: (B.over && !out(f) && f.team === B.winner && B.slowmo <= 0) || f.flourish > 0 ? T + f.walk : 0,
-      noHelm: f.noHelm, hurt: f.hp < f.maxHp * 0.3 ? 3 : f.hp < f.maxHp * 0.55 ? 2 : f.hp < f.maxHp * 0.8 ? 1 : 0,
-      hamstrung: f.hamstrung, armWound: f.armWound, shieldDmg: f.shieldHits >= 9 ? 2 : f.shieldHits >= 4 ? 1 : 0,
+      ...fightMarks(f),
     };
   };
   // (by the fight's own clock, which a hard blow holds: so the men hold with it)
