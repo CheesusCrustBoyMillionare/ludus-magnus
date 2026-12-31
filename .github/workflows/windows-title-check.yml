@@ -9,13 +9,13 @@ permissions:
 
 jobs:
   launch:
-    runs-on: windows-2022
+    runs-on: windows-2025
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
       - run: node tools/stamp.js --check
@@ -51,14 +51,25 @@ jobs:
             @'
           const socket = new WebSocket(process.env.GAME_PAGE);
           setTimeout(() => process.exit(1), 15000).unref();
-          socket.onopen = () => socket.send(JSON.stringify({id: 1, method: 'Runtime.evaluate',
-            params: {expression: "document.querySelector('#title .titlename b')?.textContent"}}));
+          socket.onopen = () => {
+            socket.send(JSON.stringify({id: 1, method: 'Runtime.enable'}));
+            setTimeout(() => socket.send(JSON.stringify({id: 2, method: 'Runtime.evaluate',
+              params: {returnByValue: true, expression: `({
+                title: document.querySelector('#title .titlename b')?.textContent,
+                viewport: [innerWidth, innerHeight],
+                canvases: ['titleCanvas', 'yard', 'village'].map(id => {
+                  const c = document.getElementById(id);
+                  return [id, c.width, c.height, c.offsetWidth, c.getContext('2d').getImageData(300,300,1,1).data[3]];
+                })
+              })`}})), 3000);
+          };
           socket.onmessage = ({data}) => {
             const message = JSON.parse(data);
-            if (message.id !== 1) return;
-            const title = message.result?.result?.value;
-            console.log('Menu =', title);
-            process.exit(title === process.env.GAME_TITLE ? 0 : 1);
+            if (message.method === 'Runtime.exceptionThrown' || message.params?.type === 'error') console.log(data);
+            if (message.id !== 2) return;
+            const menu = message.result?.result?.value;
+            console.log('Menu =', JSON.stringify(menu));
+            process.exit(menu?.title === process.env.GAME_TITLE ? 0 : 1);
           };
           '@ | node
             if ($LASTEXITCODE -ne 0) { throw 'Unexpected in-game title' }
@@ -71,7 +82,7 @@ jobs:
           Get-FileHash $exe.FullName -Algorithm SHA256 | Format-List
       - name: Check the painted main menu and game
         run: node tools/check-exe.js
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Gladiator-Debt-of-Blood-Windows
           path: dist/LudusMagnus.exe
