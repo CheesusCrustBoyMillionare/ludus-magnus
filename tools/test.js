@@ -3234,6 +3234,28 @@ test('the faces of those who are no fighters: every other school, every power of
     assert(rufus.freckled && rufus.skin === FOLK_NAMED.Rufus.skin && (rufus.age > 1) !== (rufus.hair === FOLK_NAMED.Rufus.hair), 'Rufus the ' + role + ' is not a red-haired man, or one whose red hair has gone grey: ' + rufus.hair);
     assert(niger.skin === FOLK_NAMED.Niger.skin && macer.jaw === 2 && macer.str <= 6 && priscus.age === 2, 'Niger the ' + role + ' is not dark, or Macer not thin, or Priscus not old');
   }
+  // The six named faces have to be recognisable even in the smallest window, whatever post the man holds.
+  const named = ['Rufus', 'Niger', 'Syrus', 'Glaucus', 'Macer', 'Priscus'], tiny = faceWindow(18, 21);
+  const inFace = j => col(j) >= tiny.x && col(j) < tiny.x + tiny.w && row(j) >= tiny.y && row(j) < tiny.y + tiny.h;
+  for (const role of posts) {
+    const faces = new Set();
+    for (const name of named) {
+      const f = folkFace(name, role), P = pic[role][name], what = name + ' the ' + role;
+      const plain = { ...f }; delete plain.feature;
+      const M = other(P, paint(folkMan(plain, name, 0), what));
+      assert(M.length >= 10 && M.every(inFace),
+        what + ' has lost his likeness or it has slipped outside the small window');
+      const at = (x, y) => P[y * 48 + x].split(' ')[0];
+      if (name === 'Rufus') assert(at(18, 26) === '#ad5b3a' && at(29, 28) === '#c88960', what + ' has lost his freckles');
+      if (name === 'Niger') assert(at(16, 17) === '#fff0ce' && at(18, 20) !== at(19, 20), what + ' has lost the pale streak or the break in his brow');
+      if (name === 'Syrus') assert(at(22, 17) === f.hair && at(16, 21) === f.hair, what + ' has lost his curl or his arched brow');
+      if (name === 'Glaucus') assert(at(18, 24) === '#317292' && at(28, 24) === '#317292', what + ' has lost his blue eyes');
+      if (name === 'Macer') assert(at(17, 26) !== at(17, 28) && at(29, 26) !== at(29, 28), what + ' has lost the hollows under his cheekbones');
+      if (name === 'Priscus') assert(at(17, 20) === '#fff3d8' && at(27, 20) === '#fff3d8', what + ' has lost his white brows');
+      faces.add(P.filter((_, j) => inFace(j)).join());
+    }
+    assert(faces.size === named.length, 'two of the named ' + role + ' faces are the same in the small window');
+  }
   for (const name of STAFF_NAMES) assert(new Set(posts.map(role => pic[role][name].join())).size === posts.length, name + ' is the one picture in two posts');
   assert(greys >= 7, 'hardly an old man in the household: ' + greys);
   // a post that nobody holds: its wall, with the tool of the post in the middle of it and nobody before it

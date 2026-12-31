@@ -1519,7 +1519,7 @@ function drawBust(ctx, g, col, colD, win, how) {
   }
   if (F ? F.nick : seed % 7 === 0) { R(29, 18, 1, 2, scarC); R(29, 20, 1, 2, scarL); R(30, 22, 1, 1, scarC); }      // an old scar through one brow, which the arena shows on him too
   if (F ? F.mole : seed % 11 === 0) R(seed % 2 ? 29 : 18, 30, 1, 1, shade(skin, 0.5));            // a mole
-  if (F && F.freckled) for (let i = 0; i < 6; i++) R(17 + (i * 5) % 14, 26 + (i * 3) % 4, 1, 1, shade(skin, 0.82));
+  if (F && F.freckled && F.feature !== 'copper') for (let i = 0; i < 6; i++) R(17 + (i * 5) % 14, 26 + (i * 3) % 4, 1, 1, shade(skin, 0.82));
   if (!F && seed % 13 < 2 && origin !== 'Numidia') {
     // Each cheek has its own scattering of freckles, clear of the eyes and beard.
     const freckle = mixHex(skinDD, '#873c1d', 0.35);
@@ -2167,8 +2167,12 @@ const FOLK_POST = {
 };
 // What a name says of the man who has it, where it says anything: Rufus is red-haired, Niger dark, Macer thin.
 const FOLK_NAMED = {
-  Rufus: { skin: '#ecc6a6', hair: '#a8452a', freckled: true }, Niger: { skin: '#8a5a3a', hair: '#15100d' }, Syrus: { skin: '#b98660', hair: '#18120e' },
-  Glaucus: { eyes: 2 }, Macer: { jaw: 2, lean: true }, Priscus: { old: true },
+  Rufus: { skin: '#ecc6a6', hair: '#a8452a', freckled: true, feature: 'copper' },
+  Niger: { skin: '#8a5a3a', hair: '#15100d', feature: 'streak' },
+  Syrus: { skin: '#b98660', hair: '#18120e', feature: 'waves' },
+  Glaucus: { eyes: 2, feature: 'sea' },
+  Macer: { jaw: 2, lean: true, feature: 'hollow' },
+  Priscus: { old: true, feature: 'silver' },
 };
 // One of the household: his face out of his name and his post, so that the man who asks for a post is the man who
 // holds it after, whatever he has been raised to since.
@@ -3524,6 +3528,64 @@ function priestessVeil(R, K) {
   }
 }
 
+// The same small likeness goes with a name whatever post he asks for. Keep it in the window about the eyes.
+function namedFace(R, F, c) {
+  const { skin, skinD, skinDD, lid } = c, light = mixHex(skin, '#ffedc6', 0.34);
+  const hair = F.hair, dark = shade(hair, 0.65);
+  if (F.feature === 'copper') {
+    // A copper tuft under the brim and freckles across the bridge of the nose.
+    R(16, 15, 4, 1, dark); R(16, 16, 3, 1, hair); R(15, 16, 2, 3, hair); R(15, 19, 1, 1, dark);
+    R(16, 16, 1, 2, mixHex(hair, '#ffbe66', 0.44)); R(19, 16, 1, 1, dark);
+    R(17, 21, 4, 1, dark); R(17, 20, 2, 1, hair); R(27, 21, 4, 1, dark); R(29, 20, 2, 1, hair);
+    for (const [x, y] of [[16, 27], [18, 26], [20, 28], [17, 29], [22, 26], [25, 27], [27, 26], [29, 28], [31, 27]])
+      R(x, y, 1, 1, y === 26 ? '#ad5b3a' : '#c88960');
+  } else if (F.feature === 'streak') {
+    // One pale lock at the temple, and a break in the near brow.
+    R(15, 15, 3, 3, hair); R(15, 18, 2, 2, dark);
+    R(17, 15, 2, 1, '#f1dbaf'); R(16, 16, 2, 2, '#bbb1a1'); R(16, 16, 1, 2, '#fff0ce');
+    R(15, 18, 2, 1, '#b4a89b'); R(15, 19, 1, 2, '#887d75'); R(16, 19, 1, 1, '#b4a89b');
+    R(17, 20, 4, 1, dark); R(16, 21, 6, 1, dark); R(18, 20, 1, 1, light); R(19, 21, 1, 1, skin);
+    R(27, 20, 4, 1, hair); R(26, 21, 6, 1, dark);
+    R(17, 26, 3, 1, light); R(16, 27, 2, 1, light); R(29, 26, 2, 1, skin);
+  } else if (F.feature === 'waves') {
+    // A wave over his right eye, and the long arches of his brows.
+    R(16, 15, 8, 1, hair); R(18, 16, 5, 1, dark); R(22, 17, 2, 1, hair);
+    R(21, 18, 2, 1, dark); R(22, 16, 1, 1, mixHex(hair, '#d69d65', 0.2)); R(20, 15, 3, 1, mixHex(hair, '#d69d65', 0.36));
+    R(15, 16, 2, 4, dark); R(17, 16, 1, 2, hair); R(31, 15, 2, 4, dark); R(30, 16, 1, 1, hair);
+    for (const x of [16, 26]) {
+      R(x, 20, 6, 2, x === 16 ? skin : skinD); R(x + 1, 20, 4, 1, dark);
+      R(x, 21, 2, 1, hair); R(x + 4, 21, 2, 1, hair);
+    }
+    R(16, 23, 1, 1, lid); R(31, 23, 1, 1, lid);
+  } else if (F.feature === 'sea') {
+    // Light under the blue of each eye. The two dots of the iris stay alike.
+    for (const x of [17, 27]) {
+      R(x, 22, 4, 1, skinDD); R(x, 23, 4, 1, '#273844');
+      R(x + 1, 24, 2, 1, '#317292'); R(x + 1, 25, 2, 1, mixHex(skinD, '#91b9bb', 0.42));
+      R(x, 26, 3, 1, x === 17 ? light : skin);
+    }
+    R(16, 24, 1, 1, lid); R(31, 24, 1, 1, lid);
+    R(22, 21, 1, 4, light); R(25, 21, 1, 3, skinD);
+  } else if (F.feature === 'hollow') {
+    // The light catches his high cheekbones and leaves a hollow under each.
+    R(16, 26, 3, 1, light); R(18, 27, 2, 1, light); R(16, 28, 3, 1, skinDD);
+    R(17, 29, 3, 1, skinD); R(18, 30, 2, 1, skinDD); R(19, 31, 1, 1, skinD);
+    R(29, 26, 3, 1, skin); R(27, 27, 3, 1, skin); R(29, 28, 3, 1, skinDD);
+    R(28, 29, 3, 1, skinDD); R(28, 30, 1, 1, lid); R(28, 31, 1, 1, skinDD);
+    R(22, 20, 1, 3, skinD); R(23, 23, 1, 5, light); R(25, 22, 1, 5, skinDD);
+  } else if (F.feature === 'silver') {
+    // White tufts at the brows, and the little fans of lines at the eyes.
+    for (const x of [16, 26]) {
+      R(x, 21, 6, 1, skinDD); R(x + 1, 20, 4, 1, '#d8c9ae');
+      R(x + 2, 19, 2, 1, '#b6a38b'); R(x + 1, 20, 2, 1, '#fff3d8'); R(x + 3, 21, 1, 1, '#d9c9b6');
+      R(x + 2, 26, 3, 1, skinDD); R(x + 1, 28, 2, 1, x === 16 ? light : skin);
+    }
+    R(16, 23, 1, 1, skinDD); R(15, 22, 1, 1, skinD); R(31, 23, 1, 1, skinDD); R(32, 22, 1, 1, skinD);
+    R(15, 16, 1, 4, '#cfc5af'); R(16, 15, 1, 3, '#eee3cd'); R(32, 15, 1, 4, '#ae9e8d');
+    R(19, 17, 6, 1, skinDD); R(20, 18, 5, 1, light); R(23, 19, 1, 3, skinD);
+  }
+}
+
 // What he has on his head, over his hair, and the small things about his face. (c: his colours, as his portrait has
 // them; team: the colour of his house.)
 function folkHead(R, F, c, team) {
@@ -3550,6 +3612,7 @@ function folkHead(R, F, c, team) {
   if (F.wall === 'note') philerosFace(R, F, c);
   if (F.wall === 'serpent') glyconFace(R, F, c);
   if (F.wall === 'sword') brennusFace(R, F, c);
+  if (F.feature) namedFace(R, F, c);
   if (F.soot) { R(17, 28, 2, 1, 'rgba(20,16,12,.38)'); R(28, 19, 3, 1, 'rgba(20,16,12,.3)'); R(20, 17, 2, 1, 'rgba(20,16,12,.3)'); R(29, 30, 1, 2, 'rgba(20,16,12,.3)'); }
   // ---- what is on his head ----
   const what = F.head, K = what ? clothOf(folkCol(F.headCol, team)) : null;
