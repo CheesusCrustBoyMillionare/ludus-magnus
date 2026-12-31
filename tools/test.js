@@ -5869,6 +5869,7 @@ test('the animals of the scenes: whatever goes on four legs and is seen whole in
         if (K && !K.sit) L.push({ graze: true }, { graze: true, over: 5 }, { wag: true });
         if (K && K.lies) L.push({ lie: true }, { lie: true, up: true }, { lie: true, up: true, wag: true, T: 3.1 });
         if (K && K.loads) { for (const load of Object.keys(K.loads)) L.push({ load }); L.push({ load: 'cloth', cloth: '#7a3a8e' }, { rider }, { rider, load: 'cloth', moving: true, walk: 2.5 }, { load: 'pack', graze: true }, { on: (P, A, back) => { P(-2, back - 4, 5, 4, '#123456'); A(-1, back + 1, 3, 2, '#654321'); } }); }
+        if (kind === 'goat') for (const T of [0.1, 1.6, 5, 5.4]) L.push({ T, seed: 5, c: '#e8e2d2', ...landGoatPose(Math.sin(T * 0.6), 0.6) });
         if (kind === 'sheep') for (const T of [0.2, 1.6, 6.4, 6.9, 10.9]) L.push({ T, ...landFlockPose(T, 0), c: '#b19069' });
         if (kind === 'fox') for (const T of [0.62, 1.55, 2.38, 6.25]) L.push({ seed: 1, T, low: Math.sin(T * 3) > 0.2 ? 3 : 0, eyes: '#ffe77a' });
         if (kind === 'dog') L.push({ lie: true, T: 0.8 }, { lie: true, up: true, wag: true, seed: 6, T: 8.45 }, { wag: true, low: 2 }, { c: '#c9a86a', moving: true, walk: 0.1, wag: true, seed: 5 });
@@ -5954,6 +5955,22 @@ test('the animals of the scenes: whatever goes on four legs and is seen whole in
           // (two moments of its stride, at the second of which its back is a dot higher: where its back is, over the middle of it, and where its pack)
           const w1 = { moving: true, walk: 0.1 + Math.PI / 4 }, w2 = { moving: true, walk: 0.1 + Math.PI / 2 }, backAt = L => top(L.filter(r => r[5] && r[3] === 1 && r[0] <= 0 && r[0] + r[2] > 0)), packAt = L => L.find(r => r[4] === '#c9b48a' && r[2] === 17)[1];
           assert(backAt(set(kind, w1)) - backAt(set(kind, w2)) === 1 && packAt(set(kind, Object.assign({ load: 'pack' }, w1))) - packAt(set(kind, Object.assign({ load: 'pack' }, w2))) === 1, 'the back of a ' + kind + ' does not rise and fall as it walks, or its pack does not go with it'); } }
+      // A grazing goat reaches with one forefoot. Both horns turn with its face.
+      {
+        set('goat', {});
+        assert(bsAt(5, -1) === BT.hoof && !bsAt(7, -1));
+        for (const T of [0, 0.1]) {
+          set('goat', { graze: true, T });
+          const y = T ? -1 : -2;
+          assert(bsAt(7, -1) === BT.hoof && bsAt(3, -1) === BT.hoof && bsAt(13, y) === BT.nose, 'the goat did not brace to pull at the grass');
+          assert(bsAt(7, y - 11) === BT.bone && bsAt(11, y - 13) === BT.bone, 'the horns did not turn down with the head');
+        }
+        for (let i = 0; i < 8; i++) {
+          set('goat', { moving: true, walk: i * Math.PI / 4 + 0.1 });
+          const y = -back('goat') - (i % 4 >= 2 ? 1 : 0);
+          assert(bsAt(1, y - 9) === BT.bone && bsAt(5, y - 11) === BT.bone && bsAt(12, y - 2) === BT.nose, 'the goat lost a horn or its muzzle at step ' + i);
+        }
+      }
       // The near ear turns. The light follows the eye down and goes out when it blinks.
       { const eyes = '#ffe77a', fox = (T, low) => set('fox', { seed: 1, T, low, eyes });
         assert(has(fox(1.55, 0), 9, -12, 1, 1, eyes, 0) && bsAt(4, -17) && !bsAt(3, -17));
@@ -15743,6 +15760,30 @@ test('The hot spring: steam rises higher in the cold, drifts in a wind and leave
   assert(cloud(3, 0, 0, 1).top < day.top && cloud(0, 1, 0, 1).top < day.top);
   assert(cloud(0, 0, 1, 1).right > day.right + 20);
   assert(cloud(0, 0, 0, 1.5).positions !== day.positions);
+}));
+
+test('The hot spring: both goats can graze on the ledge, look up at a visitor and keep their horns apart through the jump', () => drawingGame()(function () {
+  newGame(); G.tally.wins = 1; wildEnter();
+  const cv = document.createElement('canvas'), scene = PLACE_SCENES.land_spring, draw = scene.draw, force = yardForce, sites = landSites;
+  cv.width = 1180; cv.height = 380;
+  const sc = prov.scene = { name: SPRING.name, t0: 0, told: null }, goats = [];
+  try {
+    landSites = () => []; yardForce = { u: 0.36, weather: 'clear' };
+    scene.draw = E => draw({ ...E, animal(kind, x, y, d, o) {
+      E.animal(kind, x, y, d, o);
+      if (kind === 'goat') goats.push({ x, y, d, ...o });
+    } });
+    const visit = T => {
+      goats.length = 0; drawPlace(cv, T, 'land_spring');
+      assert(goats.length === 2 && goats[1].x - goats[0].x >= 30, 'the two goats run into one another');
+      return goats[1];
+    };
+    visit(0.2);
+    assert(goats.every(g => g.graze && g.y === 80) && goats[0].d === 1 && goats[1].d === -1);
+    assert(!visit(11).graze && visit(11.7).moving && visit(16).y === 62 && visit(21).moving && visit(22.5).graze);
+    sc.party.me.x = 380; visit(0.2);
+    assert(goats.every(g => g.d === -1 && !g.graze && !g.low), 'a goat kept its head down when the school came near');
+  } finally { scene.draw = draw; yardForce = force; landSites = sites; }
 }));
 
 test('The hot spring: Thalna sinks when approached, offers the pearl when asked and is gone when the miller sits on the bank', () => drawingGame()(function () {
