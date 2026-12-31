@@ -1,4 +1,4 @@
-# Ludus Magnus
+# Gladiator: Debt of Blood
 
 A gladiator-school management game that runs in the browser. Plain scripts, no build step, no dependencies:
 `index.html` loads `css/style.css` and the scripts in `js/` in order. `desktop/build.ps1` wraps the same files

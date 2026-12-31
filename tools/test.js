@@ -1,4 +1,4 @@
-// Ludus Magnus test suite. Run from the project folder:
+// Gladiator: Debt of Blood test suite. Run from the project folder:
 //   node tools/test.js            everything (about two minutes; briefly opens the exe)
 //   node tools/test.js --quick    rule checks only (about half a minute)
 //   node tools/test.js --no-exe   everything except launching the exe
@@ -25928,6 +25928,12 @@ test('played from Steam, campaigns are kept in the files Steam Cloud carries and
   assert(wholeGame()(function () { return DEEDS.every(D => /^[A-Za-z0-9_]+$/.test(D.id)); }), 'a deed has an id Steam cannot take as the name of an achievement');
   // and with no Steam, nothing of this is there
   assert(wholeGame()(function () { return steamStore === null && saveStore() === localStorage; }), 'in a browser the campaigns are where they were');
+});
+test('the game title agrees across the main menu, browser tab and Windows build', () => {
+  const title = read('index.html').match(/<title>([^<]+)<\/title>/)[1];
+  const menu = wholeGame()(function () { return titleScreen.el.innerHTML.replace(/<[^>]+>/g, ''); });
+  assert(menu.includes(title), 'the main menu and browser tab show different titles');
+  assert(read('desktop/Program.cs').includes(`GameTitle = "${title}"`), 'the Windows game title differs');
 });
 test('the game version on the main menu agrees with the Windows build', () => {
   const version = wholeGame()(function () {
