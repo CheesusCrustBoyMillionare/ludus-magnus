@@ -586,39 +586,59 @@ function drawItemArt(ctx, slot, r, cls, o) {
         R(25, 25, 3, 3, 'g'); R(26, 26, 2, 2, 'j'); put(26, 26, 'J');
         return;
       }
-      // an arm guard on a bent arm: plates down the upper arm from the shoulder at the top left, the elbow at the
-      // bottom, and more up the forearm to a fist. Leather between the plates on the worst; a cop over the elbow
-      // on the best.
-      const lea0 = band === 0, trim = band === 3 ? 'g' : 't', trimD = band === 3 ? 'y' : 'T';
-      const drop = x => Math.round((x - 4) * 0.8);                                          // the upper arm slopes down to the elbow
-      const lame = (x, y, w, h, lea, up) => {
-        for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) {
-          const a = up ? j : i, an = up ? h : w, b = up ? i : j, bn = up ? w : h;           // a runs across the joins, b round the arm
-          let c = a === an - 1 ? 'D' : b < 2 ? (a === 0 ? 'h' : 'l') : b >= bn - 1 ? 'D' : b >= bn - 3 ? 'd' : 'm';
-          if (a === 0 && band >= 2) c = b >= bn - 2 ? trimD : trim;
-          if (band >= 1 && a === an >> 1 && b === bn - 4 && an > 2) c = 'v';
-          if (lea) c = a === an - 1 || b >= bn - 2 ? 'C' : b < 2 ? 'e' : 'c';
-          put(x + i, y + j + (up ? 0 : drop(x + i)), c);
-        }
+      // The arm bends from the shoulder on the left to the elbow below and back up to a closed hand.
+      const lea = !band, fine = band >= 2, imperial = band === 3;
+      const trim = imperial ? 'g' : fine ? 't' : lea ? 'c' : 'm', shade = imperial ? 'y' : fine ? 'T' : lea ? 'C' : 'D';
+      const pin = fine ? 'G' : 'l', rim = fine ? 'g' : 'd';
+      // Each plate overlaps the next. The joins curve round the arm and dip into shadow underneath.
+      const plates = (u, t) => {
+        const a = t * (imperial ? 5 : 4) + u * u * 0.25 + 0.08, j = Math.floor(a), seam = a - j;
+        const hide = lea && j % 2 === 1;
+        if (seam < 0.27) return u < -0.45 ? 'k' : lea ? 'C' : 'D';
+        if (seam < 0.49) return fine ? (u > -0.3 ? trim : shade) : hide ? 'e' : u > 0 ? 'h' : 'm';
+        return (hide ? HIDE : METAL)[tone5(u - 0.12)];
       };
-      R(1, 6, 3, 13, lea0 ? 'c' : trim); R(3, 6, 1, 13, lea0 ? 'C' : trimD); put(1, 6, lea0 ? 'e' : band === 3 ? 'G' : trim);      // the strap at the shoulder
-      let x = 4;
-      [[7, 6], [5, 4, 4], [5, 4, 4], [4, 3, 3, 3]][band].forEach((w, i) => { lame(x, 7, w, 10, lea0 && i === 1, false); if (lea0 && !i) P([[x + 2, 12], [x + 4, 16]], 'x'); x += w; });      // upper arm, shoulder to elbow
-      let y = 19;
-      [[6, 5], [4, 4, 3], [4, 4, 3], [3, 3, 3, 2]][band].forEach((h, i) => { y -= h; const thin = y < 13 ? 1 : 0; lame(19 + thin, y, 9 - thin * 2, h, lea0 && i === 1, true); if (lea0 && !i) put(22, y + 3, 'p'); });      // forearm, elbow up to the wrist
-      R(20, 7, 7, 1, lea0 ? 'C' : band === 1 ? 'd' : trim);                                 // the cuff
-      R(19, 2, 9, 5, 's'); R(20, 1, 7, 1, 's'); R(27, 2, 1, 5, 'S'); R(20, 6, 8, 1, 'S');   // the fist
-      P([[22, 1], [22, 2], [24, 1], [24, 2], [26, 1], [26, 2], [19, 4], [20, 4], [21, 4], [22, 4], [23, 4], [23, 3]], 'S');
-      // the elbow: a plain joint plate, or a round cop with a boss
-      mass(19, [[17, 27], [17, 28], [17, 28], [17, 28], [17, 28], [17, 28], [17, 28], [18, 27], [19, 26]], lea0 ? HIDE : METAL, 0.8);
-      if (lea0) P([[20, 21], [24, 21], [20, 25], [24, 25], [22, 23]], 'C');
-      else if (band === 1) P([[20, 22], [25, 22], [22, 25]], 'v');
-      else { disc(22.5, 23.5, 3.2, u => (u > -0.2 ? trim : trimD)); disc(22.5, 23.5, 1.7, band === 3 ? (u => (u > 0 ? 'J' : 'j')) : M3); }
-      if (hi) {                                  // a point to the elbow, and a cap over the top of the arm
-        const E = lea0 ? HIDE : METAL;
-        P([[28, 26], [29, 27]], E.d); P([[28, 27], [29, 28], [27, 27]], E.D);
-        R(4, 4, 7, 3, E.m); R(4, 4, 7, 1, E.l); R(10, 5, 1, 2, E.d); R(5, 3, 5, 1, E.l);
+      limb(5, 10, 21, 23, 5.2, 4.6, plates);
+      limb(23.5, 8, 22, 23, 3.6, 5.4, plates);
+      P([[18, 14], [18, 15], [18, 16], [17, 17], [17, 18], [17, 19]], 'k');
+      if (lea) { P([[9, 14], [16, 19], [23, 10]], 'x'); if (!r) P([[15, 20], [21, 11]], 'p'); }
+
+      // The shoulder cap sits over a band with the two ends of its tie hanging free.
+      const cap = [[5, 8], [4, 10], [3, 11], [2, 12], [2, 12], [2, 11], [2, 10], [2, 9], [3, 8], [4, 7]];
+      if (hi || imperial) cap.unshift([6, 9]);
+      if (fine) { cap[1] = [3, 11]; cap[2] = [2, 12]; }
+      mass(14 - cap.length, cap, lea ? HIDE : METAL, 0.8);
+      P([[2, 10], [3, 11], [4, 12], [5, 12], [6, 12], [7, 11], [8, 11], [9, 10], [10, 9], [11, 8], [12, 8]], trim);
+      P([[3, 12], [4, 13], [5, 13], [6, 13], [7, 12], [8, 12], [9, 11], [10, 10], [11, 9], [12, 9]], shade);
+      if (hi || imperial) P([[3, 6], [4, 5], [5, 4], [6, 4], [7, 4], [8, 4], [9, 4], [10, 5], [11, 6]], fine ? 'G' : 'l');
+      if (imperial) P([[4, 3], [5, 3], [6, 2], [7, 2], [8, 2], [9, 2], [10, 3], [11, 4]], 'g');
+      disc(6.5, 8.5, 2, fine ? G3 : I3);
+      put(6, 8, imperial ? 'j' : pin);
+      P([[2, 14], [2, 15], [1, 16], [4, 14], [4, 15], [5, 16], [5, 17]], fine ? 't' : 'e');
+      P([[3, 14], [3, 15], [2, 16], [1, 17], [4, 16], [4, 17], [5, 18]], fine ? 'T' : 'C');
+      R(3, 12, 3, 2, 'C'); R(3, 12, 2, 1, pin); put(4, 13, rim);
+
+      // The fingers curl into the palm and the thumb closes across them.
+      R(19, 2, 7, 4, 's'); R(20, 1, 5, 1, 's'); R(20, 6, 6, 2, 'S');
+      for (const x of [20, 22, 24]) R(x, 2, 1, 2, 'S');
+      R(26, 3, 1, 3, 'S'); R(23, 5, 3, 1, 'S'); R(20, 4, 5, 1, 'S');
+      R(18, 4, 2, 2, 's'); R(19, 6, 3, 1, 's');
+      P([[21, 4], [22, 4], [23, 5], [22, 6]], 'C');
+      R(19, 8, 9, 2, shade); R(19, 8, 7, 1, trim); R(20, 9, 6, 1, 'C');
+      R(21, 8, 2, 1, pin); put(22, 9, rim);
+
+      // The elbow turns under a leather patch or a domed plate with a pin in the middle.
+      const radius = [5, 5.5, 6, 6.5][band] + (hi ? 0.5 : 0);
+      if (hi || imperial) {
+        mass(21, [[24, 27], [24, 28], [24, 29], [24, 29], [24, 28], [24, 28], [24, 26]], lea ? HIDE : METAL);
+        P([[28, 23], [28, 24]], trim);
       }
+      disc(22, 23, radius, u => u > 0.81 || u < -0.81 ? shade : (lea ? HIDE : METAL)[tone5(u * 1.3)]);
+      disc(22, 23, fine ? 4.5 : 3.5, u => u > 0 ? trim : shade);
+      disc(22, 23, fine ? 3.4 : 2.5, lea ? L3 : M3);
+      disc(22, 23, imperial ? 2.4 : 1.5, imperial ? (u => u > 0 ? 'J' : 'j') : fine ? G3 : I3);
+      put(21, 22, imperial ? 'J' : 'h');
+      if (!lea) P([[18, 21], [19, 20], [20, 19]], 'h');
     },
     shoulders: () => {
       if (relic) {                               // the fell lion, his mask at the collar and a paw over each shoulder
@@ -719,12 +739,16 @@ function drawItemArt(ctx, slot, r, cls, o) {
       onPair([[5, 25], [6, 25], [7, 26], [8, 26], [9, 26], [10, 26], [11, 25]], pad ? 'N' : 'c');
     }
   } else if (slot !== 'weapon' && fit) {
-    const helm = slot === 'head' && !relic, cuirass = slot === 'chest' && !relic;
+    const helm = slot === 'head' && !relic, cuirass = slot === 'chest' && !relic, sleeve = slot === 'arms' && !relic;
     const snap = cells.slice(), was = (x, y) => (x < 0 || y < 0 || x >= N || y >= N ? '' : snap[y * N + x]);
     const body = c => metal(c) || c === 'c' || c === 'e' || c === 'C';
     const rimmed = (x, y) => !(was(x - 1, y) && was(x + 1, y) && was(x, y - 1) && was(x, y + 1));
     const deep = (x, y) => was(x, y) && !rimmed(x, y);
-    const set = (x, y, c) => { cells[y * N + x] = c; };
+    const set = (x, y, c) => {
+      // A fitting on the sleeve stops short of the hand, the wrist band and the shoulder ties.
+      if (sleeve && (!was(x, y) || (x >= 18 && y < 10) || (x <= 5 && y >= 12))) return;
+      cells[y * N + x] = c;
+    };
     let y0 = N, y1 = 0;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (body(was(x, y))) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     if (fit === 'studded') {
@@ -741,10 +765,13 @@ function drawItemArt(ctx, slot, r, cls, o) {
         R(x, 10, 1, 9, 'l'); R(x + 1, 10, 1, 9, 'D');
         put(x, 10, 'o'); put(x, 18, 'o');
       }
-    } else if (fit === 'braced' && slot === 'arms' && !relic) {
-      // on an arm the splints run the way the arm does: one down the slope of the upper arm, one up the forearm
-      for (let x = 5; x < 16; x++) { const y = 11 + Math.round((x - 4) * 0.8); if (was(x, y) && was(x, y + 1)) { set(x, y, x === 5 || x === 15 ? 'o' : 'l'); set(x, y + 1, 'D'); } }
-      for (let y = 8; y < 19; y++) if (was(22, y) && was(23, y)) { set(22, y, y === 8 || y === 18 ? 'o' : 'l'); set(23, y, 'D'); }
+    } else if (fit === 'braced' && sleeve) {
+      // One splint follows the slope of the upper arm. The other runs from wrist to elbow.
+      for (let x = 8; x <= 16; x++) {
+        const y = 13 + Math.round((x - 8) * 0.75);
+        set(x, y, x === 8 || x === 16 ? 'o' : 'l'); set(x, y + 1, 'D');
+      }
+      for (let y = 10; y <= 16; y++) { set(22, y, y === 10 || y === 16 ? 'o' : 'l'); set(23, y, 'D'); }
     } else if (fit === 'braced') {
       for (const x of { head: [8, 22], chest: [10, 20], shoulders: [10, 18], legs: [7, 21], arms: [9, 23] }[slot] || []) {
         let first = true, last = -1;
@@ -754,6 +781,10 @@ function drawItemArt(ctx, slot, r, cls, o) {
         }
         if (last >= 0) set(x, last, 'o');
       }
+    } else if (fit === 'lightened' && sleeve) {
+      // The vents follow the plates, well away from the pin at the elbow.
+      for (const [x, y] of [[9, 16], [12, 18], [14, 20]]) for (let k = 0; k < 3; k++) set(x + k, y - k, 'k');
+      for (const x of [21, 24]) for (let y = 12; y <= 15; y++) set(x, y, 'k');
     } else if (fit === 'lightened' && cuirass) {
       // Two rows of vents keep clear of the central ridge and the buckle.
       for (const x of [9, 12]) for (const y of [11, 16]) both([[x, y], [x, y + 1], [x, y + 2]], 'k');
