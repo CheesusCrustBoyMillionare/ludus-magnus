@@ -314,26 +314,44 @@ function drawItemArt(ctx, slot, r, cls, o) {
         for (let x = 3; x < 29; x += 2) for (let y = 1; y < 7; y++) if (at(x, y)) put(x, y, x < 16 ? 'R' : 'r');
         for (let x = 4; x < 29; x += 2) for (let y = 1; y < 7; y++) if (at(x, y) === 'R' && x > 16) put(x, y, 'r');
         R(7, 7, 18, 1, 'g'); R(7, 7, 6, 1, 'G'); R(20, 7, 5, 1, 'y');
-      } else if (B >= 2) {                       // a plume, front to back
-        mass(B === 3 ? 0 : 1, sym(B === 3 ? [2, 3, 4, 5, 5, 4, 4, 3] : [1, 2, 3, 4, 4, 3, 3]), DYED, 0.3);
-        for (let y = 2; y < 8; y++) if (at(15, y)) put(15, y, y % 2 ? 'T' : 't');
-        R(13, 8, 6, 1, B === 3 ? 'g' : 'd');
+      } else if (B >= 2) {
+        // A hank of horsehair caught in a socket. The loose ends sweep back over the crown.
+        mass(1, [[14, 20], [12, 22], [11, 23], [11, 18], [12, 17], [13, 17], [14, 17]], DYED, 0.3);
+        P([[12, 4], [13, 3], [14, 2], [19, 4], [20, 4], [21, 4], [22, 4], [21, 5], [22, 5], [23, 5]], 'T');
+        P([[13, 4], [14, 3], [15, 3], [16, 2], [17, 2]], B === 3 ? 'G' : 'l');
+        P([[19, 2], [20, 2], [21, 3], [22, 3], [23, 4], [24, 5], [24, 6], [25, 6]], 't');
+        if (B === 3) {
+          R(22, 4, 3, 1, 'G'); R(23, 5, 3, 1, 'g'); R(24, 6, 3, 1, 'y');
+          P([[10, 3], [9, 4], [10, 4], [10, 5], [11, 5], [11, 6]], 'G');
+        }
+        R(13, 7, 6, 1, 'g'); R(13, 7, 2, 1, 'G'); R(17, 7, 2, 1, 'y');
       }
       const top = B >= 2 || relic ? 8 : 5;
       mass(top, sym(top === 8 ? [6, 8, 9, 10, 10, 11, 11, 11, 11] : [3, 5, 7, 8, 9, 10, 10, 11, 11, 11, 11, 11]), pal, 0.9);
       if (lea) {
-        // a leather cap, sewn down the middle, with an iron band round the brow and a flap over each ear
-        for (let y = 6; y < 14; y++) { put(16, y, 'C'); if (y % 2) put(15, y, 'e'); }
+        // Two pieces of stitched hide under an iron band. The better cap has a strip over the seam.
+        for (let y = 5; y < 14; y++) {
+          put(15, y, hi ? 'l' : y % 2 ? 'e' : 'c'); put(16, y, hi ? 'd' : 'C');
+        }
+        if (hi) { R(14, 4, 4, 1, 'd'); R(15, 3, 2, 1, 'l'); }
+        both([[12, 7], [11, 8], [10, 9], [9, 11], [9, 13]], 'C', 'c');
         R(5, 14, 22, 1, 'l'); R(5, 15, 22, 1, 'm'); R(5, 16, 22, 1, 'd'); R(21, 15, 6, 1, 'd');
-        P([[9, 15], [19, 15]], 'x'); if (r === 0) P([[13, 15], [24, 14]], 'p');
-        const flap = [[5, 9], [5, 9], [5, 9], [5, 8], [6, 8], [6, 8], [6, 7]];
+        both([[7, 15], [15, 15]], 'h', 'l');
+        P([[9, 15], [19, 15]], 'x'); if (!r) P([[13, 15], [24, 14]], 'p');
+        R(10, 17, 12, 6, 'k');
+        const flap = [[5, 10], [5, 10], [5, 9], [5, 9], [5, 9], [6, 10], [6, 10], [7, 11], [8, 11], [9, 10]];
         mass(17, flap, HIDE, 0.3); mass(17, flap.map(([a, b]) => [31 - b, 31 - a]), HIDE, 0.3);
-        both([[6, 24], [6, 25], [7, 26]], 'C');
-        R(10, 17, 12, 5, 'k');
-        if (hi) { R(15, 3, 2, 2, 'm'); put(15, 3, 'l'); for (let y = 5; y < 14; y++) { put(15, y, 'l'); put(16, y, 'd'); } }      // a button on the crown, and a strip of iron over it
+        both([[7, 18], [8, 18], [7, 19], [8, 19]], 'C');
+        both([[7, 18]], 'h', 'l'); both([[6, 21], [7, 23], [9, 25]], 'c', 'e');
+        both([[10, 27], [11, 27], [11, 28]], 'c', 'C');
       } else if (B === 1) {
-        // a soldier's pot: a knob, a band riveted round the brow, a brim, and a cheek-piece hinged each side
-        if (!relic) { R(15, 3, 2, 2, 'm'); put(15, 3, 'l'); put(16, 4, 'd'); }
+        // A soldier's helmet. The cheek plates swing inwards on pins just below the brim.
+        if (!relic) {
+          R(14, 4, 4, 1, 'd'); R(15, 3, 2, 1, 'l');
+          if (hi) { R(15, 1, 2, 2, 'm'); put(15, 1, 'h'); }
+          R(15, 5, 1, 9, 'l'); R(16, 5, 1, 9, 'd');
+          both([[11, 8], [10, 9], [9, 10], [9, 11], [8, 12], [8, 13]], 'h', 'm');
+        }
         const G = relic ? ['G', 'g', 'y'] : ['l', 'm', 'd'];
         R(5, 14, 22, 1, G[0]); R(5, 15, 22, 1, G[1]); R(5, 16, 22, 1, G[2]); R(22, 15, 5, 1, G[2]);
         P([[8, 15], [13, 15], [18, 15], [23, 15]], relic ? 'G' : 'v');
@@ -342,24 +360,47 @@ function drawItemArt(ctx, slot, r, cls, o) {
         R(10, 18, 12, 6, 'k');
         const cheek = [[5, 9], [5, 9], [5, 9], [5, 9], [5, 9], [6, 9], [6, 10], [7, 10], [8, 10], [9, 10]];
         mass(18, cheek, METAL, 0.4); mass(18, cheek.map(([a, b]) => [31 - b, 31 - a]), METAL, 0.4);
-        both([[7, 20]], 'v'); both([[5, 18], [6, 18], [7, 18], [8, 18], [9, 18]], 'd', 'D');
-        if (relic) for (let y = 19; y < 28; y++) for (let x = 0; x < 16; x++) if (at(x, y) && at(x, y) !== 'k' && !at(x - 1, y)) { put(x, y, 'g'); put(31 - x, y, 'y'); }
-        if (hi) { R(15, 1, 2, 2, 'm'); put(15, 1, 'l'); }                                    // a spike, and a broader brim
+        both([[5, 18], [6, 18], [7, 18], [8, 18], [9, 18]], 'd', 'D');
+        if (relic) {
+          both([[7, 20]], 'v');
+          for (let y = 19; y < 28; y++) for (let x = 0; x < 16; x++) if (at(x, y) && at(x, y) !== 'k' && !at(x - 1, y)) { put(x, y, 'g'); put(31 - x, y, 'y'); }
+        } else {
+          R(4, 17, 10, 1, 'h'); R(18, 17, 9, 1, 'm');
+          both([[6, 19], [7, 19], [8, 19], [6, 20], [8, 20], [7, 21]], 'd', 'D');
+          both([[7, 20]], 'h', 'l');
+          both([[6, 22], [7, 23], [8, 24], [9, 25], [10, 26]], 'l', 'm');
+          both([[10, 24], [11, 25], [11, 26], [11, 27], [10, 28]], 'm', 'l');
+          if (hi) { R(15, 18, 2, 5, 'd'); R(15, 18, 1, 4, 'l'); }
+        }
       } else {
-        // an officer's helm: the brow bound in colour, and a mask over the face with slits for the eyes
-        R(5, 14, 22, 1, 'l');
-        if (B === 3) { for (let x = 5; x < 27; x++) { put(x, 14, x % 2 ? 'q' : 'g'); put(x, 15, x % 2 ? 'g' : 'q'); } R(5, 16, 22, 1, 'y'); }      // a wreath of laurel
-        else { R(5, 15, 22, 1, 't'); R(5, 16, 22, 1, 'T'); }
+        // The closed helm has a turned rim, a raised nose and vents cut in the cheeks.
+        const imperial = B === 3, trim = imperial ? 'g' : 't', shade = imperial ? 'y' : 'T';
+        both([[11, 10], [10, 11], [9, 12], [9, 13]], 'h', 'm');
+        R(5, 14, 22, 1, 'l'); R(5, 15, 22, 1, trim); R(5, 16, 22, 1, shade);
+        if (imperial) {
+          // Two sprigs of laurel meet under a stone set in gold.
+          for (let x = 6; x < 15; x += 3) { both([[x, 14], [x + 1, 15]], 'q'); both([[x + 1, 14]], 'G'); }
+          R(14, 10, 4, 3, 'g'); R(15, 9, 2, 5, 'g'); R(15, 10, 2, 2, 'j'); put(15, 10, 'J');
+        } else { R(15, 8, 1, 6, 'l'); R(16, 8, 1, 6, 'd'); }
+        if (hi || imperial) {
+          // Small wings rise from the pins at the temples.
+          both([[5, 16], [4, 15], [4, 14], [3, 13], [3, 12], [2, 11], [2, 10]], trim, shade);
+          both([[4, 16], [3, 15], [3, 14], [2, 13], [2, 12], [4, 12], [4, 13]], 'G', 'g');
+          if (imperial) both([[2, 9], [2, 8], [3, 10], [3, 11], [4, 11]], 'G', 'g');
+        }
         mass(17, sym([13]), METAL, 0);
-        const mask = sym([11, 11, 11, 11, 10, 10, 9, 8, 7, 5]);
+        const mask = sym([11, 11, 11, 11, 11, 10, 10, 9, 8, 7, 6, 4]);
         mass(18, mask, METAL, 0.5);
-        mask.forEach(([a, b], j) => { put(a, 18 + j, B === 3 ? 'g' : 't'); put(b, 18 + j, B === 3 ? 'y' : 'T'); });
-        R(11, 27, 10, 1, B === 3 ? 'y' : 'T');
-        R(9, 19, 5, 1, 'd'); R(18, 19, 5, 1, 'd'); R(9, 20, 5, 2, 'k'); R(18, 20, 5, 2, 'k');
-        R(15, 19, 1, 6, 'l'); R(16, 19, 1, 6, 'd');
-        P([[11, 24], [13, 24], [12, 26], [18, 24], [20, 24], [19, 26]], 'k');
-        if (B === 3) { P([[14, 10], [14, 11], [17, 10], [17, 11], [15, 9], [16, 9], [15, 12], [16, 12]], 'g'); R(15, 10, 2, 2, 'j'); put(15, 10, 'J'); }
-        if (hi) both([[3, 15], [2, 14], [3, 14], [2, 13], [1, 12], [2, 12], [1, 11], [1, 10]], 't', 'T');      // a feather at each temple
+        mask.forEach(([a, b], j) => { put(a, 18 + j, trim); put(b, 18 + j, shade); });
+        R(12, 29, 8, 1, shade);
+        R(6, 18, 20, 1, 'd'); R(8, 19, 6, 1, 'D'); R(18, 19, 6, 1, 'D');
+        R(8, 20, 6, 2, 'k'); R(18, 20, 6, 2, 'k');
+        both([[13, 20], [8, 21], [8, 22], [9, 22], [10, 22], [11, 22], [12, 22]], 'l', 'm');
+        R(15, 18, 1, 8, 'h'); R(16, 18, 1, 8, 'd');
+        both([[14, 26], [15, 26]], 'l', 'm');
+        both([[14, 23], [14, 24], [13, 25], [12, 26], [11, 27]], 'm', 'D');
+        both([[9, 24], [11, 24], [10, 26], [13, 27]], 'k');
+        both([[6, 20], [7, 23], [8, 25], [10, 27]], 'G', 'g');
       }
     },
     chest: () => {
@@ -559,6 +600,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
   //   lined      oiled leather showing along the lower and the shaded edges
   //   padded     a roll of cloth under the bottom edge
   if (slot !== 'weapon' && fit) {
+    const helm = slot === 'head' && !relic;
     const snap = cells.slice(), was = (x, y) => (x < 0 || y < 0 || x >= N || y >= N ? '' : snap[y * N + x]);
     const body = c => metal(c) || c === 'c' || c === 'e' || c === 'C';
     const rimmed = (x, y) => !(was(x - 1, y) && was(x + 1, y) && was(x, y - 1) && was(x, y + 1));
@@ -568,6 +610,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (body(was(x, y))) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     if (fit === 'studded') {
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        if (helm && band >= 2 && y < 8) continue;      // the gleam on the horsehair is not metal
         if (!body(was(x, y)) || !deep(x, y) || (x + 2 * y) % 5) continue;
         if (!(rimmed(x - 1, y) || rimmed(x + 1, y) || rimmed(x, y - 1) || rimmed(x, y + 1))) continue;
         set(x, y, 'o'); if (deep(x, y + 1) && body(was(x, y + 1))) set(x, y + 1, 'O');
@@ -585,6 +628,9 @@ function drawItemArt(ctx, slot, r, cls, o) {
         }
         if (last >= 0) set(x, last, 'o');
       }
+    } else if (fit === 'lightened' && helm) {
+      // Two vents either side of the crown, clear of the brow, the stone and the eyes.
+      for (const x of [10, 13]) for (let y = 11; y < 14; y++) both([[x, y]], 'k');
     } else if (fit === 'lightened') {
       const rows = { head: [0.3], chest: [0.28, 0.6], shoulders: [0.3, 0.62], legs: [0.3, 0.62], arms: [0.42, 0.8] }[slot] || [0.5];
       for (const t of rows) {
@@ -596,6 +642,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
     } else for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const c = was(x, y);
       if (!c || c === 'k') continue;
+      if (helm && y < 18) continue;      // the lining goes under the cheek guards, never the plume
       if (fit === 'lined' && body(c)) { if (!was(x, y + 1)) set(x, y, 'e'); else if (!was(x + 1, y) || (!was(x, y + 2) && !rimmed(x, y))) set(x, y, 'c'); }
       if (fit === 'padded') { if (!was(x, y + 1)) set(x, y, 'n'); else if (!was(x, y + 2) && !rimmed(x, y)) set(x, y, 'N'); }
     }

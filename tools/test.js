@@ -3139,6 +3139,36 @@ test('Twin blades: two points, one sword passing over the other and the same fit
   }
   assert(shapes.size === ITEM_MAT.length, 'two grades of twin blades have the same outline');
 }));
+test('Head armour: each grade has its own outline and the smith leaves the eyes clear and the plume intact', () => wholeGame()(function () {
+  const shapes = new Set(), ink = '#1c1310', fits = Object.keys(FITS).filter(k => !FITS[k].weapon);
+  for (let r = 0; r < ITEM_MAT.length; r++) {
+    const draw = fit => {
+      const rows = Array.from({ length: ITEM_N }, () => Array(ITEM_N).fill(''));
+      drawItemArt({ fillRect(x, y) {
+        if (this.fillStyle.startsWith('#')) rows[y][x] = this.fillStyle;
+      } }, 'head', r, '', { fit });
+      return rows;
+    };
+    const plain = draw(''), seen = new Set();
+    shapes.add(plain.map(row => row.map(c => c ? '#' : '.').join('')).join(''));
+    for (const fit of ['', ...fits]) {
+      const rows = fit ? draw(fit) : plain, what = 'grade ' + r + ', ' + (fit || 'plain');
+      seen.add(rows.join());
+      assert([9, 22].every(x => rows[25][x] && rows[25][x] !== ink), what + ': missing cheek guard');
+      assert([10, 11, 12, 19, 20, 21].every(x => rows[20][x] === ink && rows[21][x] === ink), what + ': blocked view');
+      if (r >= 4) {
+        assert(rows[20][15] === '#ffffff' && rows[20][16] !== ink, what + ': missing nose between the slits');
+        assert(rows[3][12] && rows[5][24] && rows.slice(0, 8).join() === plain.slice(0, 8).join(), what + ': changed the plume');
+      }
+      if (fit === 'lightened') {
+        assert([10, 13, 18, 21].every(x => rows[12][x] === ink), what + ': missing vents');
+        assert(rows.slice(14).join() === plain.slice(14).join(), what + ': cuts below the crown');
+      }
+    }
+    assert(seen.size === fits.length + 1, 'grade ' + r + ': two fittings look alike');
+  }
+  assert(shapes.size === ITEM_MAT.length, 'two grades of head armour have the same outline');
+}));
 test('event illustrations: every question lays two things on the table and the smith brings the piece he names', () => wholeGame()(function () {
   newGame();
   const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), things = new Set(), marks = new Set(), calls = [];
