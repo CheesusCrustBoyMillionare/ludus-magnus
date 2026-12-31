@@ -513,7 +513,69 @@ const ANIMALS = (() => {
     cloth: (P, A, top, o) => { const c = o.cloth || '#a8452e'; P(-6, top - 1, 11, 2, shade(c, 0.8)); A(-7, top + 1, 13, 5, c); A(-7, top + 1, 13, 1, shade(c, 1.18)); A(-7, top + 6, 13, 1, '#e8b545'); },      // a saddle cloth, with a border
     harness: (P, A, top) => { A(8, top + 1, 2, 9, '#4a3420'); A(9, top + 2, 1, 7, '#8a6a3a'); A(-13, top + 6, 21, 1, '#4a3420'); },      // a collar, and the traces back to a cart
   };
-  const mule = Object.assign({ col: '#8a6a4a', bw: 28, bh: 12, lh: 14, loads,
+  // A mule carries the same loads on a smaller back. The cloth under the pack keeps the
+  // ropes off its coat. The two straps pass round the roll and buckle against the bale.
+  const muleLoads = {
+    pack(P, A, top) {
+      loads.pack(P, A, top);
+      A(-8, top + 2, 15, 5, '#722c28'); A(-8, top + 2, 15, 1, '#4f251e');
+      A(-7, top + 3, 13, 2, '#ae4931'); A(-7, top + 5, 13, 1, '#f2b351');
+      A(-9, top - 5, 2, 6, '#997049'); A(-8, top - 5, 1, 4, '#b58c5b');
+      A(-7, top - 5, 14, 1, '#f9dfab'); A(7, top - 5, 1, 6, '#956039');
+      A(-7, top, 14, 2, '#a57849'); A(-6, top, 12, 1, '#dca86d');
+      for (let i = 0; i < 3; i++) {
+        A(-3 + i, top - 4 + i, 2, 1, '#9d6c42'); A(1 - i, top - 4 + i, 2, 1, '#fff0c5');
+      }
+      A(-1, top - 2, 2, 2, '#70442a'); A(-1, top - 2, 1, 1, '#efcc85');
+      A(-6, top - 7, 11, 1, '#30515a'); A(-5, top - 9, 9, 1, '#91c2b1'); A(-6, top - 8, 11, 1, '#528c89');
+      for (const x of [-5, 3]) {
+        A(x, top - 9, 2, 13, '#61301f'); A(x, top - 9, 1, 11, '#aa6132');
+        A(x, top - 4, 2, 2, '#8c481d'); A(x, top - 4, 2, 1, '#ffd675'); A(x + 1, top - 3, 1, 1, '#e6a544');
+        A(x, top + 3, 1, 1, '#efb454');
+      }
+    },
+    // A clay flask and a folded wrap show above the lip of the basket.
+    panniers(P, A, top) {
+      A(-6, top + 2, 10, 8, '#8a6a3a');
+      P(-5, top - 3, 5, 4, '#ad542c'); P(-4, top - 5, 3, 2, '#763620');
+      A(-4, top - 5, 3, 1, '#ffbc6a'); A(-4, top - 3, 2, 3, '#ec8b46'); A(-4, top - 2, 1, 1, '#ffde92');
+      P(0, top - 3, 5, 4, '#224552'); A(1, top - 3, 3, 1, '#94c7af'); A(0, top - 2, 5, 1, '#468887');
+      A(-7, top + 1, 12, 2, '#633b1c'); A(-7, top + 1, 12, 1, '#f4bc62');
+      // A strip passes in front of every other upright. The next strip passes behind it.
+      for (let row = 0; row < 5; row++) {
+        const straw = row % 2 ? '#c68139' : '#f4c575';
+        for (let x = -4 + row % 2 * 2; x < 2; x += 4) A(x, top + 3 + row, 2, 1, straw);
+      }
+      A(-6, top + 8, 10, 2, '#542f1a'); A(-5, top + 8, 8, 1, '#bf7d3e');
+      for (const x of [-5, 2]) {
+        A(x, top - 1, 1, 10, '#653820'); A(x, top + 1, 1, 2, '#a75629'); A(x, top + 3, 1, 1, '#ffdf89');
+      }
+    },
+    // A patterned border and three short tassels. The colour belongs to the scene.
+    cloth(P, A, top, o) {
+      loads.cloth(P, A, top, o);
+      const c = o.cloth || '#a8452e', fold = shade(c, 0.64);
+      A(-7, top + 1, 1, 6, fold); A(5, top + 1, 1, 6, fold);
+      A(-5, top, 9, 1, shade(c, 1.46)); A(-5, top + 2, 1, 3, shade(c, 0.83)); A(3, top + 2, 1, 3, shade(c, 1.22));
+      A(-7, top + 5, 13, 1, fold); A(-7, top + 7, 13, 1, fold);
+      for (const x of [-6, -1, 4]) {
+        A(x, top + 3, 1, 1, '#ffd575'); A(x - 1, top + 4, 3, 1, '#d98e32'); A(x, top + 4, 1, 1, fold);
+        A(x, top + 5, 1, 1, '#ffd575'); A(x, top + 7, 1, 2, '#efae43'); A(x, top + 9, 1, 1, '#973c22');
+      }
+    },
+    // The traces meet the padded collar at a bronze ring.
+    harness(P, A, top) {
+      loads.harness(P, A, top);
+      P(7, top - 1, 4, 3, '#813925'); A(7, top - 1, 4, 1, '#d68449');
+      A(6, top + 1, 2, 9, '#6a3020'); A(7, top + 1, 1, 8, '#bc6134');
+      A(10, top + 2, 1, 7, '#e0aa67'); A(8, top + 1, 1, 9, '#482319');
+      A(-12, top + 5, 19, 1, '#ab6137'); A(-11, top + 5, 2, 1, '#f0b756');
+      A(-6, top + 1, 2, 9, '#65341e'); A(-5, top + 2, 1, 7, '#ae6739'); A(-6, top + 5, 2, 1, '#ffd270');
+      A(5, top + 4, 4, 4, '#83481f'); A(5, top + 5, 4, 2, '#e9aa3b'); A(6, top + 4, 2, 4, '#ffd979');
+      A(6, top + 5, 2, 2, '#54281b'); A(5, top + 5, 1, 1, '#fff1af');
+    }
+  };
+  const mule = Object.assign({ col: '#8a6a4a', bw: 28, bh: 12, lh: 14, loads: muleLoads,
     top: [[0, 4.4], [1, 2.4], [2, 1.2], [4, 0.2], [6, 0], [9, 0.6], [14, 1.4], [19, 1], [22, 0], [24, -0.8], [26, -0.6], [27, 0.4]],
     bot: [[0, 8], [1, 9.2], [3, 10], [6, 10.4], [10, 11.4], [15, 12], [21, 12], [24, 11], [26, 9.4], [27, 8]],
     hip: [5, 4], sho: [23, 6], rest: [-0.5, 0.5], apart: [4, -3], hind: [8, 3, 2], fore: [4, 2], hock: 6.5, back: 2, paw: 3, tall: 1, stride: 3, lift: 2, legs: hoofed,
@@ -523,7 +585,7 @@ const ANIMALS = (() => {
     ears: (ax, ay, flick, down) => { if (down) { bsLimb(ax + 4.5, ay + 1, 2, ax + 6.5 + flick, ay - 5, 1.2, 2, 0); bsLimb(ax + 3, ay + 1, 2.4, ax + 3.5 - flick, ay - 7, 1.4, 4, 3, -1); } else { bsLimb(ax + 4.5, ay + 1, 2, ax + 4 + flick, ay - 5, 1.2, 2, 0); bsLimb(ax + 2.5, ay + 1, 2.4, ax + 1.5 - flick, ay - 6, 1.4, 4, 3, -1); } },
     tail: (x0, ry, wag) => { bsLimb(x0, ry + 1, 2.2, x0 - 2.5, ry + 9, 1.6, 3, 2, -1); bsLimb(x0 - 2.5, ry + 9, 1.8, x0 - 3 - wag, ry + 15, 2.6, 19, 18, -1); },
   }, longFace);
-  const horse = Object.assign({}, mule, { col: '#6a4a2e', bw: 30, lh: 16, mane: 3,
+  const horse = Object.assign({}, mule, { col: '#6a4a2e', loads, bw: 30, lh: 16, mane: 3,
     top: [[0, 4.4], [1, 2.4], [2, 1.2], [4, 0.2], [6, 0], [10, 0.6], [16, 1], [21, 0.6], [24, 0], [26, -0.4], [28, -0.2], [29, 0.4]],
     bot: [[0, 8], [1, 9.2], [3, 9.8], [6, 10], [11, 11], [17, 11.8], [23, 12], [26, 11], [28, 9.4], [29, 8]],
     hip: [5, 4], sho: [25, 6], hind: [8, 2.8, 2], fore: [3.8, 2], hock: 7.5, back: 2.2, round: [[5.5, 5, 4, 3], [24, 6, 3.5, 3]], neck: [-3, 4, 11],
@@ -2707,10 +2769,12 @@ function stableTrough(R, x, y, T, ice) {
 
 // The red cloth matches the one drying on the stall. The roll is strapped on for the road.
 function stableTack(P, A, top) {
-  A(-7, top + 5, 13, 1, '#813125');
-  for (let i = -6; i < 6; i += 3) A(i, top + 4, 1, 1, '#ffcf66');
+  // The raised ends of the saddle leave the pattern on the cloth in view.
+  P(-6, top - 5, 2, 5, '#69341c'); P(4, top - 5, 2, 5, '#69341c');
+  A(-6, top - 5, 2, 1, '#ebb367'); A(4, top - 5, 2, 1, '#ebb367');
   P(-5, top - 4, 10, 4, '#9c7041'); A(-5, top - 4, 10, 1, '#e0b677'); A(-5, top - 1, 10, 1, '#694229');
-  for (const u of [-4, 2]) { A(u, top - 4, 1, 9, '#55311f'); A(u, top + 2, 1, 1, '#f3ba4a'); }
+  A(-3, top - 3, 6, 2, '#85412a'); A(-2, top - 3, 4, 1, '#bc7143');
+  for (const u of [-4, 2]) { A(u, top - 4, 1, 9, '#55311f'); A(u, top + 2, 2, 2, '#8e491b'); A(u, top + 2, 2, 1, '#ffd279'); }
 }
 
 // The temple has the family's altar. Here in the yard a little lamp burns on a shelf

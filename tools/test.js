@@ -5869,6 +5869,10 @@ test('the animals of the scenes: whatever goes on four legs and is seen whole in
         if (K && !K.sit) L.push({ graze: true }, { graze: true, over: 5 }, { wag: true });
         if (K && K.lies) L.push({ lie: true }, { lie: true, up: true }, { lie: true, up: true, wag: true, T: 3.1 });
         if (K && K.loads) { for (const load of Object.keys(K.loads)) L.push({ load }); L.push({ load: 'cloth', cloth: '#7a3a8e' }, { rider }, { rider, load: 'cloth', moving: true, walk: 2.5 }, { load: 'pack', graze: true }, { on: (P, A, back) => { P(-2, back - 4, 5, 4, '#123456'); A(-1, back + 1, 3, 2, '#654321'); } }); }
+        if (kind === 'mule') {
+          for (const load of Object.keys(K.loads)) for (let i = 0; i < 8; i++) L.push({ load, moving: true, walk: i * Math.PI / 4 + 0.1 });
+          L.push({ load: 'panniers', graze: true, over: 5 }, { load: 'cloth', graze: true, over: 7, on: stableTack }, { load: 'pack', on: cinePack }, { load: 'pack', on: landRoadLoad });
+        }
         return L; };
       let looked = 0;
       for (const kind of KINDS) for (const o of ways(kind)) { const who = say(kind, o), L = set(kind, o, 1), laid = got.slice(), free = claws(1, 0, 0), gap = room(), M = set(kind, o, -1); looked++;
@@ -5939,6 +5943,17 @@ test('the animals of the scenes: whatever goes on four legs and is seen whole in
           // (two moments of its stride, at the second of which its back is a dot higher: where its back is, over the middle of it, and where its pack)
           const w1 = { moving: true, walk: 0.1 + Math.PI / 4 }, w2 = { moving: true, walk: 0.1 + Math.PI / 2 }, backAt = L => top(L.filter(r => r[5] && r[3] === 1 && r[0] <= 0 && r[0] + r[2] > 0)), packAt = L => L.find(r => r[4] === '#c9b48a' && r[2] === 17)[1];
           assert(backAt(set(kind, w1)) - backAt(set(kind, w2)) === 1 && packAt(set(kind, Object.assign({ load: 'pack' }, w1))) - packAt(set(kind, Object.assign({ load: 'pack' }, w2))) === 1, 'the back of a ' + kind + ' does not rise and fall as it walks, or its pack does not go with it'); } }
+      // The load rises with the back. Check the dots that show after all the straps are on.
+      for (const [walk, rise] of [[0.1, 0], [1.7, 1]]) {
+        const b = -back('mule') - rise;
+        const wear = (load, more) => whole(set('mule', { load, moving: true, walk, ...more }));
+        const pack = wear('pack'), basket = wear('panniers'), cloth = wear('cloth', { cloth: '#405c91' }), cart = wear('harness');
+        assert(pack.get(at(0, b - 9)) === '#91c2b1' && [-5, 3].every(x => pack.get(at(x, b - 4)) === '#ffd675'), 'the roll or one of its buckles came loose');
+        assert(basket.get(at(-4, b + 3)) === '#f4c575' && basket.get(at(-4, b + 4)) !== '#f4c575' && basket.get(at(-2, b + 4)) === '#c68139', 'the basket lost its weave');
+        assert(basket.get(at(-3, b - 5)) === '#ffbc6a' && basket.get(at(2, b - 3)) === '#94c7af', 'the flask or the wrap has slipped into the basket');
+        assert(cloth.get(at(0, b + 2)) === '#405c91' && [-6, -1, 4].every(x => cloth.get(at(x, b + 8)) === '#efae43'), 'the cloth changed colour or lost a tassel');
+        assert(cart.get(at(5, b + 5)) === '#fff1af' && cart.get(at(-11, b + 5)) === '#f0b756', 'the traces came away from the collar or the shaft');
+      }
       // a coat that is asked for; and one of the four that fight in a coat that is not its kind's
       { const lum = L => { let s = 0, n = 0; for (const r of L) if (r[5]) { const p = colourOf(r[4]); s += (p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11) * r[2] * r[3]; n += r[2] * r[3]; } return s / n; };
         for (const kind of KINDS) { const own = lum(set(kind, {})), pale = lum(set(kind, { c: '#f0ece0' })), dark = lum(set(kind, { c: '#2a2622' }));
