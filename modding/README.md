@@ -1,4 +1,4 @@
-# Making mods for Ludus Magnus
+# Making mods for Gladiator: Debt of Blood
 
 A mod adds things to the game: **gladiators** who turn up at the slave market (with portraits of their own if you
 like), new **origins** for the men of the market to come from, and **events** that ask you a question and do what

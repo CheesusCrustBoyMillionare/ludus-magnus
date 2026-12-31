@@ -6168,7 +6168,7 @@ const ACTIONS = {
     const a = document.createElement('a');
     try {
       a.href = URL.createObjectURL(new Blob([JSON.stringify(d)], { type: 'application/json' }));
-      a.download = `ludus-magnus-slot${v}-week${d.day}.json`;
+      a.download = `gladiator-debt-of-blood-slot${v}-week${d.day}.json`;
       document.body.appendChild(a); a.click();
     } catch (e) {
       const msg = $t('main.notice.export_failed');
