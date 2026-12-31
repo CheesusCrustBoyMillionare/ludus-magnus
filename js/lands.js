@@ -1010,6 +1010,13 @@ function landFlockPose(T, seed, off) {
   const bend = Math.max(0, Math.round(5 * (1 - turn / 0.04)));
   return u < LAND_GRAZE ? { seed, graze: true, over: bend } : { seed, low: bend };
 }
+// A goat takes four tenths of a second on either side of the turn of its head. Its nose moves
+// six dots each way. The swing is positive while it grazes, and rate is its speed at the turn.
+const GOAT_DIP = 0.4;
+function landGoatPose(swing, rate) {
+  const bend = Math.max(0, Math.round(6 * (1 - Math.abs(swing) / (GOAT_DIP * rate))));
+  return swing > 0 ? { graze: true, over: bend } : { low: bend };
+}
 // ---- What every landmark's scene says the same way, said once. ----
 // Whether the school is standing at this place just now (scn: what is kept of its visit), where the lanista is in the
 // picture (me), and whether he is within r of a point of it (nearTo: a dot down the picture counts for one and a half across).
@@ -2959,8 +2966,11 @@ PLACE_SCENES.land_spring = { wild: true, draw(E) {
   R(516, 80, 46, 3, rockL); R(516, 83, 46, 2, rockD); R(560, 62, 22, 2, rockL); R(560, 64, 22, 2, rockD);                                                           // and two on the right, where the goats are
   for (const [bx, by, r] of [[30, 92, 8], [128, 84, 6], [500, 70, 9], [556, 62, 7], [452, 104, 6], [180, 108, 5]]) { const c = SE === 3 ? '#4a5a48' : '#3f5a3a'; landBlob(R, bx, by, r, Math.round(r * 0.7), c); landBlob(R, bx - sun * 2, by - 2, Math.round(r * 0.5), Math.max(1, Math.round(r * 0.3)), shade(c, 1.25)); R(bx, by + Math.round(r * 0.6), 1, 3, '#3a2a1c'); }      // juniper, where it can get a root in (before the goats, which go among it)
   if (night < 0.6) landFaint(E, landBy(night, 0.6), () => { { const hopC = (T * 0.045) % 1, hop = hopC > 0.5 && hopC < 0.56 ? (hopC - 0.5) / 0.06 : hopC >= 0.56 && hopC < 0.9 ? 1 : hopC >= 0.9 && hopC < 0.96 ? 1 - (hopC - 0.9) / 0.06 : 0, watch = !!me && me.x > 330;
-    E.animal('goat', 530, 80, watch ? -1 : 1, { c: '#d8d2c0', seed: 1, graze: !watch && Math.sin(T * 0.3) <= 0.2 });
-    E.animal('goat', Math.round(550 + hop * 20), Math.round(80 - hop * 18 - Math.sin(hop * Math.PI) * 6), hop > 0 && hop < 1 ? 1 : -1, { c: '#c9c0aa', seed: 2, graze: !watch && hop <= 0, moving: hop > 0 && hop < 1, walk: T * 14 }); } });      // (one of them cannot stay on one ledge; both look round when anybody comes to their end of the basin)
+    // Leave both noses room on the lower ledge. The one that jumps lifts its head before takeoff.
+    const ground = (hopC + 0.04) % 1;      // from landing at 0.96 to leaving at 0.50
+    const feed = !watch && !hop ? landGoatPose(Math.min(ground, 0.54 - ground) - GOAT_DIP * 0.045, 0.045) : {};
+    E.animal('goat', 524, 80, watch ? -1 : 1, { c: '#d8d2c0', seed: 1, ...(watch ? {} : landGoatPose(0.2 - Math.sin(T * 0.3), 0.3)) });
+    E.animal('goat', Math.round(554 + hop * 16), Math.round(80 - hop * 18 - Math.sin(hop * Math.PI) * 6), hop > 0 && hop < 1 ? 1 : -1, { c: '#c9c0aa', seed: 2, ...feed, moving: hop > 0 && hop < 1, walk: T * 14 }); } });      // (one of them cannot stay on one ledge; both look round when anybody comes to their end of the basin)
   if (night < 0.5 && wx.rain < 0.3) landFaint(E, landBy(night, 0.5), () => { { const an = T * 0.11, ex = Math.round(300 + Math.cos(an) * 190), ey = Math.round(34 + Math.sin(an * 2) * 12), tilt = Math.sin(an) > 0 ? 1 : -1; R(ex - 1, ey, 3, 2, '#3a3028'); R(ex - 6, ey - tilt, 5, 1, '#3a3028'); R(ex + 2, ey + tilt, 5, 1, '#3a3028'); R(ex - 8, ey - tilt * 2, 2, 1, '#5a4a3a'); R(ex + 7, ey + tilt * 2, 2, 1, '#5a4a3a'); } });      // an eagle, going round
   // ---- the ground: thin turf, and stone through it ----
   R(0, 122, 590, 68, turf); R(0, 122, 590, 2, 'rgba(30,30,30,.25)');
@@ -4575,7 +4585,7 @@ PLACE_SCENES.land_arena_old = { wild: true, draw(E) {
     R(239, FOOT - 6, 6, 1, '#553523');
   }
   // a goat that has got in among the seats; and swallows, that never left
-  if (night < 0.6 && SE !== 3) landFaint(E, landBy(night, 0.6), () => E.animal('goat', 164, ARENA_ROWS[2], 1, { c: '#b08a5c', seed: 3, graze: Math.sin(T * 0.3) <= 0.1 }));      // the goat that has the seats to itself
+  if (night < 0.6 && SE !== 3) landFaint(E, landBy(night, 0.6), () => E.animal('goat', 164, ARENA_ROWS[2], 1, { c: '#b08a5c', seed: 3, ...landGoatPose(0.1 - Math.sin(T * 0.3), 0.3) }));      // the goat that has the seats to itself
   E.stands();
   if (night < 0.5 && wx.rain < 0.3) landFaint(E, landBy(night, 0.5), () => { for (let q = 0; q < 4; q++) { const an = T * (0.5 + q * 0.07) + q * 1.7, sx = 295 + Math.cos(an) * (170 - q * 30), sy = 26 + Math.sin(an * 2) * 10 + q * 4, wg = Math.sin(T * 16 + q) > 0 ? 1 : 0; R(sx, sy, 2, 1, '#2a2a33'); R(sx - 2, sy - wg, 2, 1, '#3a3a44'); R(sx + 2, sy - wg, 2, 1, '#3a3a44'); } });
   // ---- the sand ----
@@ -10580,7 +10590,7 @@ PLACE_SCENES.land_kiln = { wild: true, draw(E) {
   kilnLime(E);
   kilnFence(E, f.open);
   // a goat
-  if (night < 0.6) landFaint(E, landBy(night, 0.6), () => E.animal('goat', f.open ? 474 : 520, f.open ? 166 : 160, 1, { c: '#d8d0bc', seed: 4, graze: Math.sin(T * 0.8) > 0 }));
+  if (night < 0.6) landFaint(E, landBy(night, 0.6), () => E.animal('goat', f.open ? 474 : 520, f.open ? 166 : 160, 1, { c: '#d8d0bc', seed: 4, ...landGoatPose(Math.sin(T * 0.8), 0.8) }));
   // ---- whoever is here ----
   const people = [], fu = { tunic: '#dad1bd', skin: '#c9a888', hair: '#e9e2d1' };
   // Fuscus pushes a fence rail into the arch, works the rake or, with the kiln cold, sits facing away.
@@ -15637,7 +15647,7 @@ PLACE_SCENES.land_eagle = { wild: true, draw(E) {
   eagleNest(R, SE, snow);
   eaglePair(E, cu, false);
   // a goat, where no goat should be able to stand
-  if (day) E.animal('goat', 372, 96, 1, { c: '#e8e2d2', seed: 5, graze: Math.sin(T * 0.6) > 0, foot: 166 });
+  if (day) E.animal('goat', 372, 96, 1, { c: '#e8e2d2', seed: 5, ...landGoatPose(Math.sin(T * 0.6), 0.6), foot: 166 });
   // ---- scree at the foot, and what the eagles dropped ----
   E.bare(() => { landShingle(E, 168, 22, '#7c8087', ['#8b9096', '#a9a69c', '#5b626e', '#9a9488']); landFringe(E, 168, LAND_ROCK[3], 5); });
   landCast(E, 262, 168, 76, 120, 0.8);

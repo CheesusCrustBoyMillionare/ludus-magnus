@@ -725,14 +725,25 @@ const ANIMALS = (() => {
     coats: c => [c, mixHex(c, '#614439', 0.28), '#483b38'],
     tail: (x0, ry, wag) => bsMap(wag ? ['.55', '54d', '33.'] : ['.55', '544', '4d3', '32.'], x0 - 2, ry),
   };
-  const goat = { col: '#d8d2c0', bw: 14, bh: 6, lh: 7, shag: true,
+    // The horns sweep back over the neck. When the goat crops the grass the tips point up and the beard folds back.
+  const goat = { col: '#d8d2c0', bw: 14, bh: 6, lh: 7, shag: true, brace: 2,
     top: [[0, 2], [1, 0.8], [3, 0], [9, 0.4], [13, -0.4]], bot: [[0, 5], [3, 6], [9, 6], [12, 5.4], [13, 4]],
     hip: [2.5, 3], sho: [11, 4], rest: [-0.5, 0.3], apart: [2, -2], hind: [3, 1.6, 1.4], fore: [2, 1.4], hock: 3, back: 0.6, paw: 2, tall: 1, stride: 2, lift: 1,
-    legs: [[3, 2, 3, 2, HOOF], [2, 1, 2, 1, HOOF]], neck: [-2, 2, 5],
-    up: { at: [0, -5], join: [1.5, 4, 4], eye: [3, 2], rows: ['..45...', 'B3455..', '.34y54.', '.344d5n', '..33dkk', '...2c..', '...b...'] },
-    coats: c => [c, mixHex(c, '#ffffff', 0.5), shade(c, 0.55)],
-    ears: (ax, ay) => { bsLimb(ax + 3.5, ay, 1.4, ax + 1, ay - 3, 1, BT.bone, 0); bsPut(ax, ay - 3, BT.bone); },      // (its horns, going back)
-    tail: (x0, ry) => { bsPut(x0 - 1, ry, 4); bsPut(x0 - 1, ry - 1, 5); },
+    legs: [[4, 3, 19, 18, HOOF], [3, 2, 18, 17, HOOF]], neck: [-2, 2, 5],
+    up: { at: [-1, -5], join: [1.5, 4, 4], eye: [3, 2], rows: ['..455...', '.34554..', '.34ye45.', '.334d45n', '..3cdkk.', '...ced..', '...bd...', '...c....'] },
+    down: { at: [2, 0], join: [1.5, 2, 4], eye: [3, 3], rows: ['.55...', '44554.', '34545.', '.34ye5', '..34d5', '..cc4D', '.cb3dn', '...knn'] },
+    ears: (x, y, flick, down) => {
+      if (down) {
+        bsMap(['....D..', '....iD.', 'D....i.', 'iD...iD', '.iD..Di', '..iD.Ci', '...iCD.', '...DC..'], x - 1, y - 7);
+        bsMap(flick ? ['D...', 'EC..', '.4DC'] : ['D...', '4EC.', '..4C'], x - 3, y - 1);
+      } else {
+        bsMap(['....Diii..', '.......Di.', 'Diiii...iD', '....Di..Ci', '.....Di..i', '......DiDD', '.......CD.'], x - 5, y - 6);
+        bsMap(flick ? ['D...', 'E4D.', '.3CB'] : ['EE4D', '.3CB'], x - 3, y + (flick ? 0 : 1));
+      }
+    },
+    marks: ['..DEE455555ED.', '.55445544445D.', '44...44555.5..', '..3..4dcdd43..', '..3.ccbbbcd3..'],
+    coats: c => [c, mixHex(c, '#fff5d8', 0.7), mixHex(c, '#25191b', 0.76)],
+    tail: (x0, ry, wag) => bsMap(wag ? ['.D.', '.54', '.34', '..3'] : ['D..', '54.', '.34', '..3'], x0 - 2, ry - 3),
   };
   const pig = { col: '#e3a6a0', bw: 17, bh: 8, lh: 4, nose: '#c98880',
     top: [[0, 3], [1, 1.4], [3, 0.4], [7, 0], [13, 0.4], [16, 1.4]], bot: [[0, 6], [2, 7.6], [5, 8], [12, 8], [15, 7.4], [16, 6]],
@@ -779,6 +790,7 @@ function animalStands(K, o) {
   // its legs: the far pair behind its body, the near pair over it; walking, its feet go in diagonal pairs
   const foot = (hind, near) => {
     const rest = K.rest[hind ? 0 : 1];
+    if (step < 0 && o.graze && K.brace && near && !hind) return [rest + K.brace, 0];      // a goat sets one forefoot forward to graze
     if (step < 0) return [rest + (near ? 0 : K.apart[hind ? 0 : 1]), 0];
     const u = (step + (hind === near ? 0.5 : 0)) % 1;
     return u < 0.5 ? [rest + K.stride * (1 - 4 * u), 0] : [rest + K.stride * (4 * u - 3), Math.round(K.lift * Math.sin((u - 0.5) * 2 * Math.PI))];
