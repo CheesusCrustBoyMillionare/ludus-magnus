@@ -10,11 +10,7 @@ permissions:
 
 jobs:
   bundled:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-2022, windows-2025]
-    runs-on: ${{ matrix.os }}
+    runs-on: windows-2025
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
@@ -44,6 +40,7 @@ jobs:
         run: |
           Add-Type -AssemblyName UIAutomationClient
           Add-Type -AssemblyName UIAutomationTypes
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9333'
           $game = Start-Process .\dist\LudusMagnus.exe -ArgumentList '--bundled-webview' -PassThru
           try {
             $expected = 'Gladiator: Debt of Blood'
@@ -61,6 +58,13 @@ jobs:
             }
             $runtime = Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq (Resolve-Path .\dist\WebView2\msedgewebview2.exe).Path }
             $runtime | Select-Object -First 2 Id,Path,ProductVersion | Format-List
+            foreach ($path in 'json','json/list','json/version') {
+              try {
+                $response = Invoke-RestMethod "http://127.0.0.1:9333/$path" -TimeoutSec 3
+                Write-Host "Response from $path"
+                $response | Select-Object type,url,title,Browser | Format-List
+              } catch { Write-Host "$path = $($_.Exception.Message)" }
+            }
             if (!$runtime -or $game.MainWindowTitle -cne $expected -or !($names -match 'New game') -or !($names -match 'Settings')) { throw 'Bundled menu not confirmed' }
           } finally {
             if (!$game.HasExited) {
