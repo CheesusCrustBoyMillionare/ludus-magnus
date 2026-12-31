@@ -3052,6 +3052,38 @@ test('Sica: the cutting edge hooks down to a fine point at every grade and keeps
   }
   assert(shapes.size === ITEM_MAT.length, 'two grades of sica have the same outline');
 }));
+test('Trident: three separate tines at every grade, the middle one longer, and the smith changes the shaft without touching the points', () => wholeGame()(function () {
+  function trident(r, fit) {
+    const rows = Array.from({ length: ITEM_N }, () => Array(ITEM_N).fill(''));
+    drawItemArt({ fillRect(x, y) {
+      if (this.fillStyle.startsWith('#')) rows[y][x] = this.fillStyle;
+    } }, 'weapon', r, 'retiarius', { fit });
+    return rows;
+  }
+  const shapes = new Set();
+  for (let r = 0; r < ITEM_MAT.length; r++) {
+    const rows = trident(r), grips = new Set();
+    shapes.add(rows.map(row => row.map(c => c ? '#' : '.').join('')).join(''));
+    // Cut across the diagonal shaft, starting above the two arms. Each tine makes one run of dots.
+    const cuts = [];
+    for (let d = 5; d < ITEM_N; d++) {
+      const cut = rows.map((row, y) => row[y + d] ? '#' : '.').join('');
+      if (!cut.includes('#')) break;
+      cuts.push(cut.match(/#+/g).length);
+    }
+    const tip = cuts.indexOf(1);
+    assert(tip >= 8 && cuts.slice(0, tip).every(n => n === 3) && cuts.length - tip >= 4 && cuts.slice(tip).every(n => n === 1), 'grade ' + r + ': the tines run together or a point is missing: ' + cuts);
+    const yTip = rows.findIndex((row, y) => row[ITEM_N - 1 - y]);
+    if (r >= 4) assert(yTip > 0 && rows[yTip][ITEM_N - 1 - yTip] === '#ffffff', 'grade ' + r + ': the middle tine has no glint');
+    for (const fit of ['', 'weighted', 'balanced', 'quick']) {
+      const piece = fit ? trident(r, fit) : rows;
+      grips.add(piece.slice(20).map(row => row.slice(0, 12).join()).join('|'));
+      assert(piece.every((row, y) => row.slice(y).join() === rows[y].slice(y).join()), 'grade ' + r + ': ' + fit + ' changes the head');
+    }
+    assert(grips.size === 4, 'grade ' + r + ': two fittings look alike');
+  }
+  assert(shapes.size === ITEM_MAT.length, 'two grades of trident have the same outline');
+}));
 test('event illustrations: every question lays two things on the table and the smith brings the piece he names', () => wholeGame()(function () {
   newGame();
   const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), things = new Set(), marks = new Set(), calls = [];
