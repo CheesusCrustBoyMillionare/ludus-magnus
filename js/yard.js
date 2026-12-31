@@ -497,7 +497,7 @@ function yardPerson(ctx, X, Y, d, o) {
 // its haunch and its shoulder; lid, its eye shut, and shag, what hangs under a goat; lies and low, how it
 // lies on its belly with its head up, and asleep, the whole of it lying asleep, dot for dot; loads, what can be put
 // on it; col, its colour where none is said, and coats, the three coats that colour makes (its own, a pale one and a
-// third: a mane and a tail, the ears of a dog, the face and legs of a sheep). A cat is its two pictures, sit and curl.
+// third: a mane and a tail, the ears of a dog, the face and legs of a sheep). The cat also sits and curls up.
 const ANIMALS = (() => {
   const HOOF = BT.hoof, hoofed = [[4, 3, 3, 2, HOOF], [2, 1, 2, 1, HOOF]], pawed = [[4, 3, 4, 3, 12], [2, 1, 2, 1, 10]];
   const longFace = {
@@ -759,10 +759,16 @@ const ANIMALS = (() => {
     coats: c => [c, mixHex(c, '#fff1cb', 0.55), mixHex(c, '#951f31', 0.46)],
     tail: (x0, ry, wag) => bsMap(wag ? ['.55.', '5..4', '4.53', '.433', '...3'] : ['.55.', '5..4', '.433', '...3'], x0 - 4, ry - (wag ? 4 : 3)),
   };
-  const cat = { col: '#8a7a6a', bw: 7, eye: '#1c1310',
-    sit: ['...4.4.', '...4555', '...4y5n', '..34444', '.34444.', '.34444.', '334444.', '3344d4.', '2334dd.'],
-    curl: ['......4.4', '..3455444', '.34555k44', '3444444d.', '.2CCCCC2.'],
-    coats: c => [c, mixHex(c, '#ffffff', 0.4), shade(c, 0.62)] };
+  const cat = { col: '#8a7a6a', bw: 7, bh: 4, lh: 3, nose: '#693934',
+    top: [[0, 1], [2, 0], [6, 0]], bot: [[0, 3], [2, 4], [5, 4], [6, 3]],
+    hip: [1, 2], sho: [5, 2], rest: [0, 0], apart: [1, -1], hind: [2, 1, 1], fore: [1.5, 1], hock: 1, back: 0.5, paw: 2, tall: 1, stride: 1.5, lift: 1, legs: pawed, neck: [-1, 2, 3],
+    up: { at: [-2, -1], join: [1, 3, 3], eye: [3, 2], rows: ['5..5.', 'D455.', '34dy5', '.3cdn'] },
+    marks: ['.5D5D5.', '..C4C..', '.....d.', '....bc.'],
+    sit: ['...4dc.', '..54dd.', '.5D44c.', '4C534b.', '3D43c3.', '23cbdd.'],
+    curl: ['......5..5', '..5D54D45D', '.54C444kk4', '4C54C33cdn', '3D44Cbcde.', '.234D43D..'], breath: ['..5D5', '.54C4'],
+    coats: c => [c, mixHex(c, '#fff3d8', 0.68), mixHex(c, '#281923', 0.62)],
+    tail: (x0, ry, wag) => bsMap(wag ? ['.dd.', 'D...', '4...', '.C..', '.4..', '..D.', '...3'] : ['dd..', '..D.', '..4.', '..C.', '..4.', '...3'], x0 - 4, ry - (wag ? 5 : 4)),
+  };
   return { mule, horse, hound, dog, fox, sheep, goat, pig, cat };
 })();
 // The colours of an animal of that kind and that colour, by tone, as a beast's are (beastPal, in combat.js).
@@ -877,14 +883,21 @@ function animalLies(K, o) {
   bsMap(H.rows, ax, ay, 0, -1);
   if (!o.up || Math.sin(T * 1.1 + seed) > 0.975) bsPut(ax + H.eye[0], ay + H.eye[1], 3);
 }
-// A cat: sitting, its tail going now and then; or curled up asleep (o.lie).
+// The cat tucks its nose into its ringed tail to sleep. Sitting up, it watches with the same face it walks with.
 function animalCat(K, o) {
   const T = o.T || 0, seed = o.seed | 0;
-  if (o.lie) { bsMap(K.curl, -5, -K.curl.length); return; }
-  const tw = Math.sin(T * 2.3 + seed) > 0.7 ? 1 : 0;
-  bsPut(-4, -1, 3); bsPut(-5, -1 - tw, 3); bsPut(-6, -2 - tw, 4);
+  if (o.lie) {
+    bsMap(K.curl, -5, -K.curl.length);
+    if (Math.sin(T * 2 + seed) > 0) bsMap(K.breath, -5, -K.curl.length);
+    return;
+  }
+  const ax = -2, ay = o.low ? -8 : -9;
+  const flick = Math.sin(T * 2.3 + seed) > 0.7;
+  bsMap(flick ? ['.d..', 'C...', '4...', '.D43'] : ['c...', 'D4..', '..D3'], -7, flick ? -4 : -3);
   bsMap(K.sit, -3, -K.sit.length);
-  if (Math.sin(T * 0.7 + seed) > 0.96) bsPut(1, -7, 3);
+  bsMap(K.up.rows, ax, ay);
+  if (Math.sin(T * 0.7 + seed) > 0.96) bsPut(ax + K.up.eye[0], ay + K.up.eye[1], 3);
+  return { ax, ay };
 }
 // One of them, where it stands: its feet at X, Y and the middle of its body over them, facing d. o: T, the hour of
 // the picture, by which whatever it does of itself is timed; c, its colour; seed, which of its kind it is (one nods
@@ -908,7 +921,7 @@ function yardAnimal(ctx, kind, X, Y, d, o) {
     beastStands(b, kind, wild);
     beastRows(X, Y, d, o.c ? beastCoated(kind, o.c) : beastPal(kind), false, 0);
   } else {
-    if (K.sit) animalCat(K, o); else if (o.lie && K.lies) animalLies(K, o); else { pose = animalStands(K, o); top = pose.top; }
+    if (K.sit && (!o.moving || o.lie)) pose = animalCat(K, o); else if (o.lie && K.lies) animalLies(K, o); else { pose = animalStands(K, o); top = pose.top; }
     beastRows(X, Y, d, animalPal(kind, o.c), false, 0);
   }
   const P = (x, y, w, h, c) => sprPut(d > 0 ? X + x : X - x - w, Y + y, w, h, c, 1), A = (x, y, w, h, c) => sprPut(d > 0 ? X + x : X - x - w, Y + y, w, h, c, 0);
@@ -930,10 +943,9 @@ function yardAnimal(ctx, kind, X, Y, d, o) {
       }
     }
   }
-  if (o.eyes && K && K.sit && !o.lie) A(1, -7, 1, 1, o.eyes);
-  if (o.eyes && kind === 'fox') {
+  if (o.eyes && pose && (K.sit || kind === 'fox')) {
     const x = pose.ax + K.up.eye[0], y = pose.ay + K.up.eye[1];
-    if (bsAt(x, y) === BT.eye) { A(x - 1, y, 1, 1, '#32151a'); A(x, y, 1, 1, o.eyes); }
+    if (bsAt(x, y) === BT.eye) { if (kind === 'fox') A(x - 1, y, 1, 1, '#32151a'); A(x, y, 1, 1, o.eyes); }
   }
   if (o.on) o.on(P, A, top);
   if (kind === 'horse' && (o.load || o.rider || o.lead || o.rein)) horseBridle(P, A, pose, o);
@@ -4065,7 +4077,12 @@ function drawYard(cv, T, plain) {
   const people = [], person = (X, Y, d, o) => { const q = Object.assign({ light: manSun }, o); if (((wx.rain || 0) > 0.25 || (wx.snow || 0) > 0.25) && q.hood === undefined && q.tunic) q.hood = shade(q.tunic, 0.62); yardPerson(ctx, X, Y, d, q); people.push({ x: X, y: Y, d, o: q }); };
   // (and an animal of the yard is lit as they are: animal, which is yardAnimal)
   const animal = (kind, X, Y, d, o) => { const q = Object.assign({ light: manSun, T }, o); yardAnimal(ctx, kind, X, Y, d, q); people.push({ x: X, y: Y, d, o: q, kind }); };
-  for (const [cx, cy] of cats) things.push({ y: cy, draw: () => animal('cat', cx, cy, -1, { c: '#b27342', seed: 9, lie: !guestNear(cx, cy) && Math.sin(T * 0.25) < -0.4 }) });
+  for (const [cx, cy] of cats) things.push({ y: cy, draw: () => {
+    // On the sacks it stays put. On the ground it crosses the doorway and comes back before it sleeps.
+    const t = T % (Math.PI * 8), u = cy === GY ? clamp(Math.min(t - 3, 12 - t), 0, 3) : 0;
+    const x = cx - Math.round(u * 6), d = cy === GY && t >= 7.5 && t < 14 ? 1 : -1, moving = u > 0 && u < 3;
+    animal('cat', x, cy, d, { c: '#b27342', seed: 9, moving, walk: (d < 0 ? u : 3 - u) * Math.PI * 2, lie: !guestNear(x, cy) && Math.sin(T * 0.25) < -0.4 });
+  } });
   const manGlow = sp => {
     const n = sky.night, FIRE = '255,168,84', MOON = '150,172,240';
     let la = 0, lc = FIRE, ra = 0, rc = FIRE, ta = 0, tc = FIRE;

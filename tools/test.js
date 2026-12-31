@@ -5864,8 +5864,8 @@ test('the animals of the scenes: whatever goes on four legs and is seen whole in
       const rider = { staff: 1, tunic: '#7a3a8e', skin: '#c9966c', hair: '#2a1c14' };
       const ways = kind => { const K = ANIMALS[kind], L = [{}, { seed: 3 }, { T: 7.3, seed: 2 }, { low: 6 }, { c: '#3a322c' }, { c: '#f0ece0', seed: 7 }];
         if (!K) { L.push({ big: true }, { big: true, c: '#2a2622', seed: 7 }); if (kind === 'bear') L.push({ up: true }); }
-        if (!K || !K.sit) for (let i = 0; i < 8; i++) L.push({ moving: true, walk: i * Math.PI / 4 + 0.1, wag: i % 2 === 1 });
-        if (K && K.sit) L.push({ lie: true }, { eyes: '#c8f060' });
+        for (let i = 0; i < 8; i++) L.push({ moving: true, walk: i * Math.PI / 4 + 0.1, wag: i % 2 === 1 });
+        if (K && K.sit) L.push({ lie: true }, { lie: true, T: 1 }, { eyes: '#c8f060' }, { moving: true, T: 0.5, walk: 1.7, eyes: '#c8f060' });
         if (K && !K.sit) L.push({ graze: true }, { graze: true, over: 5 }, { wag: true });
         if (K && K.lies) L.push({ lie: true }, { lie: true, up: true }, { lie: true, up: true, wag: true, T: 3.1 });
         if (K && K.loads) { for (const load of Object.keys(K.loads)) L.push({ load }); L.push({ load: 'cloth', cloth: '#7a3a8e' }, { rider }, { rider, load: 'cloth', moving: true, walk: 2.5 }, { load: 'pack', graze: true }, { on: (P, A, back) => { P(-2, back - 4, 5, 4, '#123456'); A(-1, back + 1, 3, 2, '#654321'); } }); }
@@ -5935,7 +5935,7 @@ test('the animals of the scenes: whatever goes on four legs and is seen whole in
 
       // ---- what it does ----
       const eyed = () => _bst.includes(BT.eye);
-      for (const kind of KINDS) { if (kind === 'cat') continue;
+      for (const kind of KINDS) {
         const S = key(set(kind, {})), strides = []; for (let i = 0; i < 8; i++) strides.push(key(set(kind, { moving: true, walk: i * Math.PI / 4 + 0.1 })));
         assert(new Set(strides).size >= 6 && !strides.includes(S), 'the stride of a ' + kind + ' is ' + new Set(strides).size + ' pictures of 8, or one of them is how it stands');
         assert(key(set(kind, { moving: true, walk: 0.1 + 2 * Math.PI })) === strides[0] && key(set(kind, { moving: true, walk: 0.1 + 2.25 * Math.PI })) === strides[1], 'the stride of a ' + kind + ' does not come round to where it began');
@@ -5946,7 +5946,11 @@ test('the animals of the scenes: whatever goes on four legs and is seen whole in
         if (K.lies) { const lying = set(kind, { lie: true, up: true }), open = eyed(), asleep = set(kind, { lie: true }), shut = !eyed();
           assert(-top(lying) < tall(kind) && -top(asleep) < -top(lying) && open && shut && key(set(kind, { lie: true, up: true, wag: true, T: 0.1 })) !== key(set(kind, { lie: true, up: true, T: 0.1 })), 'a ' + kind + ' does not lie lower than it stands, or lower still asleep with its eye shut, or cannot wag its tail lying'); }
         if (K.sit) { const sat = set(kind, {}), night = set(kind, { eyes: '#c8f060' }), curled = set(kind, { lie: true });
-          assert(-top(curled) < -top(sat) && has(night, 1, -7, 1, 1, '#c8f060', 0) && !sat.some(r => r[4] === '#c8f060') && !set(kind, { lie: true, eyes: '#c8f060' }).some(r => r[4] === '#c8f060'), 'a cat curled up is as high as one that sits, or its eyes do not shine when they are asked to (or shine through its lids)'); }
+          assert(-top(curled) < -top(sat) && has(night, 1, -7, 1, 1, '#c8f060', 0) && !sat.some(r => r[4] === '#c8f060') && !set(kind, { lie: true, eyes: '#c8f060' }).some(r => r[4] === '#c8f060'), 'a cat curled up is as high as one that sits, or its eyes do not shine when they are asked to (or shine through its lids)');
+          const lit = { eyes: '#c8f060' };
+          assert(!set(kind, { ...lit, T: 2.2 }).some(r => r[4] === lit.eyes), 'the cat still shines through a blink');
+          assert(has(set(kind, { ...lit, moving: true, walk: 0.1 }), 4, -6, 1, 1, lit.eyes, 0) && has(set(kind, { ...lit, moving: true, walk: 1.7 }), 4, -7, 1, 1, lit.eyes, 0), 'the light in the eye stays behind as the cat walks');
+          assert(!same(curled, set(kind, { lie: true, T: 1 })) && !eyed(), 'the sleeping cat does not breathe or has opened its eye'); }
         if (K.loads) { const b = -back(kind), packed = set(kind, { load: 'pack' }), cloth = set(kind, { load: 'cloth', cloth: '#7a3a8e' }), ridden = set(kind, { rider });
           assert(has(packed, -9, b - 6, 17, 8, '#c9b48a', 1) && has(packed, -6, b - 9, 11, 3, '#8a6a3a', 1) && has(cloth, -7, b + 1, 13, 5, '#7a3a8e', 0) && has(set(kind, { load: 'cloth' }), -7, b + 1, 13, 5, '#a8452e', 0), 'a pack is not on the back of a ' + kind + ', or its cloth is not of the colour that is asked for');
           assert(has(set(kind, { load: 'panniers' }), -6, b + 2, 10, 8, '#8a6a3a', 0) && has(set(kind, { load: 'harness' }), 8, b + 1, 2, 9, '#4a3420', 0), 'a ' + kind + ' has no basket at its side, or no collar');
@@ -29172,7 +29176,7 @@ test('the school granary: the beds turn with the year and the hens go in before 
   titleEnd();
   const cv = document.createElement('canvas'), force = yardForce, still = yardStill, animal = yardAnimal, hen = yardHen;
   cv.width = 1180; cv.height = 380;
-  let beds, hens, pigs, cats;
+  let beds, hens, pigs, cats, cat;
   yardStill = (ctx, draw, x, y, w, h, variant) => {
     if (draw === kitchenGarden) {
       beds = [];
@@ -29183,16 +29187,16 @@ test('the school granary: the beds turn with the year and the hens go in before 
   yardAnimal = (ctx, kind, x, y, d, o) => {
     if (!o.cut && !o.lightOnly) {
       if (kind === 'pig') pigs++;
-      if (kind === 'cat') cats++;
+      if (kind === 'cat') { cats++; cat = { x, y, d, moving: o.moving, lie: o.lie }; }
     }
     animal(ctx, kind, x, y, d, o);
   };
   yardHen = (...args) => { hens++; hen(...args); };
-  const frame = (day, u, weather) => {
+  const frame = (day, u, weather, T = 5) => {
     G.day = day; yardForce = { u, weather };
     beds = null; hens = pigs = cats = 0;
     const before = JSON.stringify(G);
-    drawYard(cv, 5);
+    drawYard(cv, T);
     assert(before === JSON.stringify(G), 'painting the granary changed the school');
     assert(pigs === (G.fac.stores === 3 ? 1 : 0), 'the pig is missing or too early');
   };
@@ -29214,6 +29218,17 @@ test('the school granary: the beds turn with the year and the hens go in before 
         }
       }
       assert(views.size === (lv >= 2 ? 4 : 0), 'the garden has missed a season');
+      const pose = T => {
+        frame(1, 0.3, 'clear', T);
+        assert(cats === 1, 'the cat left the granary');
+        return cat;
+      };
+      const home = pose(1), out = pose(4), turn = pose(7), back = pose(11), sleep = pose(16);
+      assert(!home.moving && !home.lie && sleep.lie && !sleep.moving && sleep.x === home.x, 'the cat does not return to its bed');
+      if (lv) {
+        assert(out.moving && out.d === -1 && back.moving && back.d === 1 && out.x === back.x && out.x < home.x && turn.x < out.x && !turn.moving, 'the cat did not cross the doorway, sit and return');
+        assert([home, out, turn, back, sleep].every(c => c.y === YARD.GY), 'the cat walked off the ground');
+      } else assert([home, out, turn, back, sleep].every(c => !c.moving && c.x === 376 && c.y === YARD.GY - 9), 'the cat walked off the sacks');
       for (const args of [[1, 0.86, 'clear'], [1, 0.3, 'rain'], [42, 0.3, 'rain']]) {
         frame(...args);
         assert(!hens && !cats, 'hens or cat left out in the dark, rain or snow');
