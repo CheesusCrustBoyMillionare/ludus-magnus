@@ -1142,7 +1142,7 @@ function drawBust(ctx, g, col, colD, win, how) {
   // shortening it where a crop about a face would leave just the shaft in sight.
   if (F && F.empty) {
     const top = F.wall === 'staff' ? 3 : F.wall === 'snake' || F.wall === 'strigil' ? 4 : 5;
-    const end = F.wall === 'tablets' ? 21 : F.wall === 'strigil' ? 37 : 46;
+    const end = F.wall === 'tablets' ? 32 : F.wall === 'strigil' ? 37 : 46;
     const h = Math.min(end - top, wh - 4), y0 = wy + Math.floor((wh - h) / 2);
     const row = y => y0 + Math.round((y - top) * h / (end - top));
     const hang = (x, y, w, height, c) => R(x, row(y), w, Math.max(1, row(y + height) - row(y)), c);
@@ -2160,7 +2160,7 @@ const FOLK_POST = {
     own: (f, n) => { f.beard = n(2) ? 4 : n(2) ? 3 : 0; f.str = 7 + n(6); } },
   unctor: { dress: 'towel', cloth: '#ede8d0', under: '#4a8192', edge: '#356685', wall: 'strigil',      // the towel over the blue tunic he wears in the yard
     own: (f, n) => { f.style = n(3) ? 1 : 0; f.beard = 0; f.str = 9 + n(7); } },
-  dispensator: { dress: 'tunic', cloth: '#b9b2a0', edge: '#5a4a6a', wall: 'tablets', stylus: true,      // thin, with his pen behind his ear
+  dispensator: { dress: 'tunic', cloth: '#c9bda6', edge: '#563b68', wall: 'tablets', stylus: true,      // thin, with his pen behind his ear
     own: (f, n) => { f.jaw = 1 + n(2); f.str = 3 + n(5); if (f.style === 2) f.style = 0; f.beard = n(4) ? 0 : 3; } },
   faber: { dress: 'apron', cloth: '#6b4526', head: 'cap', headCol: '#8a7a62', wall: 'hammer', soot: true,      // in a smith's cap and his leather, black from the forge
     own: (f, n) => { f.beard = 1 + n(2); f.str = 14 + n(5); f.jaw = n(2); } },
@@ -2466,27 +2466,49 @@ function folkWall(R, F, x, dark, team) {
     B(1, 33, 3, 7, '#9a4c2e'); D(3, 33, 1, 7, '#522619'); D(1, 34, 1, 6, '#cb7645');
     for (const y of [33, 36, 38]) { D(1, y, 1, 1, ash); D(2, y + 1, 1, 1, woodD); }
     B(0, 40, 5, 2, goldD); B(1, 42, 3, 1, woodD); D(0, 40, 2, 1, goldL); D(2, 40, 2, 1, gold);
-  } else if (what === 'tablets' || what === 'note') {     // his tablets on their nail, the wax of them written on, and a pen beside them
+  } else if (what === 'tablets') {
+    // A loop of red cord over the nail. Two brass hinges join the leaves of his account book.
+    const rim = '#704125', lip = '#e49b56', wax = '#d9aa61', cut = '#77502c';
+    B(1, 5, 3, 2, goldD); D(1, 5, 2, 1, goldL);
+    for (let i = 0; i < 2; i++) {
+      B(-i, 7 + i, 2, 1, '#f2623c'); B(3 + i, 7 + i, 2, 1, red);
+    }
+    for (const y of [9, 21]) {
+      B(-2, y, 9, 11, rim);
+      D(-2, y, 9, 1, lip); D(-2, y + 1, 1, 9, '#bb6d37'); D(6, y + 1, 1, 10, '#46201a');
+      D(-1, y + 1, 7, 9, wax); D(-1, y + 1, 7, 1, '#c6924a'); D(-1, y + 9, 7, 1, '#ffda83');
+      // Names on the left, what each man is owed on the right.
+      D(0, y + 2, y === 9 ? 3 : 2, 1, cut); D(4, y + 2, 1, 1, cut);
+      D(0, y + 5, y === 9 ? 2 : 3, 1, cut); D(4, y + 5, 1, 1, cut);
+      D(0, y + 8, 5, 1, y === 9 ? cut : red);
+    }
+    for (const x of [-1, 4]) {
+      B(x, 20, 2, 1, goldD); D(x, 19, 1, 3, gold); D(x, 19, 1, 1, goldL); D(x + 1, 21, 1, 1, goldD);
+    }
+    // When he is here the stylus is behind his ear.
+    if (F.empty) {
+      B(8, 13, 1, 16, '#e6dcc4'); B(7, 13, 1, 2, ironL);
+      D(8, 13, 1, 1, ironD); D(8, 16, 1, 2, goldD); D(8, 25, 1, 3, '#cfc4a2'); D(8, 28, 1, 1, ironD);
+    }
+  } else if (what === 'note') {
     B(2, 5, 1, 1, ironD); B(1, 6, 1, 2, '#6b4526'); B(0, 8, 1, 2, '#6b4526'); B(3, 6, 1, 2, '#6b4526'); B(4, 8, 1, 2, '#6b4526'); B(-2, 10, 8, 11, wood); B(6, 12, 1, 9, '#e6dcc4');
     D(-1, 11, 6, 9, '#3a2a1c'); D(-2, 15, 8, 1, woodD); D(-2, 10, 8, 1, woodL); D(-2, 10, 1, 11, woodL); D(5, 11, 1, 10, woodD);
     D(0, 12, 4, 1, '#c8b07a'); D(0, 13, 3, 1, '#a8905e'); D(0, 17, 4, 1, '#c8b07a'); D(0, 18, 2, 1, '#a8905e'); D(6, 20, 1, 1, ironD);
-    if (what === 'note') {
-      // The steward keeps the note of debt below his accounts. The seal of the Magistrate hangs from it.
-      const paper = '#e5c785', light = '#fff1bd', edge = '#b0884d', ink = '#815329';
-      D(2, 5, 1, 1, goldL); D(-1, 15, 1, 1, gold); D(4, 15, 1, 1, goldD);
-      D(6, 12, 1, 2, gold); D(6, 18, 1, 2, woodL);
-      for (const x of [0, 4]) B(x, 21, 1, 2, woodL);
-      B(-1, 26, 8, 9, paper); D(-1, 26, 1, 9, light); D(6, 26, 1, 9, edge);
-      for (const y of [23, 35]) {
-        B(-2, y, 10, 3, paper); D(-2, y, 9, 1, light); D(7, y, 1, 3, ink);
-        D(-2, y + 2, 9, 1, edge); D(-1, y + 1, 1, 1, ink); D(6, y + 1, 1, 1, edge);
-      }
-      D(0, 27, 5, 1, ink); D(0, 29, 3, 1, ink); D(4, 29, 1, 1, ink); D(0, 31, 4, 1, ink);
-      D(4, 32, 1, 1, ink); D(2, 33, 4, 1, ink);
-      D(0, 34, 1, 4, red); D(4, 34, 1, 4, red);
-      B(0, 38, 5, 3, red); B(1, 41, 3, 1, '#731d17'); D(1, 37, 3, 1, '#d94028');
-      D(0, 38, 1, 2, '#ed6035'); D(1, 38, 1, 1, '#ff9961'); D(2, 39, 2, 1, '#731d17'); D(4, 39, 1, 2, '#731d17');
+    // The steward keeps the note of debt below his accounts. The seal of the Magistrate hangs from it.
+    const paper = '#e5c785', light = '#fff1bd', edge = '#b0884d', ink = '#815329';
+    D(2, 5, 1, 1, goldL); D(-1, 15, 1, 1, gold); D(4, 15, 1, 1, goldD);
+    D(6, 12, 1, 2, gold); D(6, 18, 1, 2, woodL);
+    for (const x of [0, 4]) B(x, 21, 1, 2, woodL);
+    B(-1, 26, 8, 9, paper); D(-1, 26, 1, 9, light); D(6, 26, 1, 9, edge);
+    for (const y of [23, 35]) {
+      B(-2, y, 10, 3, paper); D(-2, y, 9, 1, light); D(7, y, 1, 3, ink);
+      D(-2, y + 2, 9, 1, edge); D(-1, y + 1, 1, 1, ink); D(6, y + 1, 1, 1, edge);
     }
+    D(0, 27, 5, 1, ink); D(0, 29, 3, 1, ink); D(4, 29, 1, 1, ink); D(0, 31, 4, 1, ink);
+    D(4, 32, 1, 1, ink); D(2, 33, 4, 1, ink);
+    D(0, 34, 1, 4, red); D(4, 34, 1, 4, red);
+    B(0, 38, 5, 3, red); B(1, 41, 3, 1, '#731d17'); D(1, 37, 3, 1, '#d94028');
+    D(0, 38, 1, 2, '#ed6035'); D(1, 38, 1, 1, '#ff9961'); D(2, 39, 2, 1, '#731d17'); D(4, 39, 1, 2, '#731d17');
   } else if (what === 'hammer') {                // the hammer of his forge
     B(-2, 5, 8, 7, iron); B(1, 12, 2, 34, wood);
     D(-2, 5, 8, 1, ironL); D(-2, 5, 1, 6, ironL); D(4, 6, 2, 6, ironD); D(-2, 11, 8, 1, ironD); D(1, 7, 2, 3, '#7c858f'); D(2, 12, 1, 34, woodD); D(1, 12, 2, 1, woodD);
@@ -2754,6 +2776,27 @@ function folkDress(R, F, shw, team, teamD) {
       for (const x of [31, 33, 35]) { R(x, 45, 1, 2, C.l); R(x + 1, 49, 1, 2, C.l); }
     }
     if (F.edge) { const e = col(F.edge); for (let y = 39; y < 44; y++) { const o = tunicNeck(y); R(24 - o - 2, y, 2, 1, e); R(24 + o, y, 2, 1, shade(e, 0.75)); } R(21, 44, 6, 1, e); R(24, 44, 3, 1, shade(e, 0.75)); }      // a band of colour at the neck of it
+    if (F.wall === 'tablets') {
+      // The purple stripes on his linen turn with the folds. Gold stitches pick out the middle of each.
+      const silk = clothOf(F.edge);
+      for (let side = 0; side < 2; side++) {
+        const put = (x, y, w, h, c) => R(side ? 48 - x - w : x, y, w, h, c);
+        put(10, 42, 2, 1, side ? C.d : C.l); put(9, 43, 1, 4, C.d);
+        put(8, 47, 1, 5, C.d); put(10, 46, 1, 3, side ? C.d : C.l);
+        for (let y = 40; y < 56; y++) {
+          const x = y < 42 ? 14 : y < 46 ? 13 : y < 52 ? 12 : 11;
+          put(x - 1, y, 1, 1, side ? C.d : C.l);
+          put(x, y, 3, 1, side ? silk.d : silk.m); put(x, y, 1, 1, side ? silk.m : silk.l);
+          put(x + 2, y, 1, 1, side ? silk.x : silk.d);
+          put(x + 3, y, 1, 1, side ? C.d : C.l);
+          if (y % 5 === 2) put(x + 1, y, 1, 1, side ? '#b0825e' : '#efc576');
+        }
+        put(17, 43, 2, 1, C.l); put(19, 44, 2, 1, C.d);
+        put(20, 46, 1, 4, C.l); put(21, 47, 1, 3, C.d);
+        put(21, 51, 1, 3, C.l); put(22, 50, 1, 5, C.d);
+      }
+      R(21, 45, 6, 1, C.d); R(23, 44, 2, 3, goldD); R(23, 44, 2, 1, goldL); R(23, 45, 1, 1, gold);
+    }
     if (F.wall === 'rudis') {
       // The red tunic with its gold stripe is the one he wears out among the posts of the yard.
       const brass = '#ba7730', glint = '#ffdb88', leather = '#61301f', dark = '#321b18';
