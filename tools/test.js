@@ -4682,6 +4682,29 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
     assert(struck.R.length <= 300, 'the net and plate take him over 300 blocks as he reels');
   }
 
+  // The Hoplomachus has the three feathers of his portrait. His long spear comes over his shoulder or up from the hip.
+  {
+    const g = man('hoplomachus', { head: 3, arms: 4, legs: 4, weapon: 1 }), edge = ITEM_MAT[1].l;
+    const see = o => { seen++; return look(g, o); };
+    const rest = see(), guard = see({ engaged: 1, guarding: true, guard: 1 }), broken = see({ shieldDmg: 2 });
+    for (const x of [-6, -1, 4]) assert(rest.n(TEAM_COL[0], -44, -43, x, x + 1) === 2, 'a feather has come off the helmet at ' + x);
+    assert(rest.n(ITEM_MAT[4].t, -26, -20) >= 3 && rest.n(ITEM_MAT[4].t, -10, -8) >= 5, 'the arm and greaves have lost their trim');
+    assert(rest.dots.get('6,-22') === '#fff0b0' && guard.dots.get('14,-24') === '#fff0b0', 'the boss no longer moves with the round shield');
+    assert(broken.dots.get('8,-26') === '#3a2a1c' && broken.dots.get('10,-24') === '#3a2a1c', 'the break misses the rounded rim');
+    const point = (L, x, y) => L.n('#ffffff', y - 1, y + 1, x - 1, x + 1);
+    assert(point(rest, 18, -30), 'the spear no longer stands above his shield');
+    for (const swing of [0, 1]) {
+      const ready = see({ engaged: 1, swing, windup: true, windP: 0.65 }), hit = see({ engaged: 1, swing, atkU: 0 });
+      assert(swing ? point(ready, 8, -19) && point(hit, 34, -21) : point(ready, 9, -27) && point(hit, 32, -21), 'the spear no longer follows the ' + SWINGS.hoplomachus[swing]);
+      assert(hit.n(edge, -25, -19, 26, 35) >= 4, 'the leaf of the spear lost its edge');
+    }
+    for (const L of [see({ falling: true, fallP: 0.75 }), see({ down: true, pitch: 0.7 }), see({ down: true })]) {
+      assert(L.dots.get('-15,-7') === '#fff0b0' && L.dots.get('23,-1') === '#ffffff' && L.n(edge, -2, 0, 17, 22) >= 4, 'the round shield or the spear moved as he pitched forward');
+    }
+    const struck = look(man('hoplomachus', full(5), 56), { engaged: 1, hit: 0.65, hitW: 1, clock: 34 / 15, fine: 3, shieldDmg: 2 }, true); seen++;
+    assert(struck.R.length <= 300, 'the spear and broken shield take him over 300 blocks as he reels');
+  }
+
   // ---- what is laid on him has no line, and does not stick out of his shape; he is under his bar ----
   // (his shape is the blocks with the line. A block without it is looked at a place at a time, three places to a dot,
   // and each must be on his shape or within a place of it. The light at the point of a blow that has landed is no part of him.)
