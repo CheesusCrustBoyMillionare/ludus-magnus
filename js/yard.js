@@ -179,15 +179,49 @@ function personHead(U, V, o, k) {
 // helmet; knob, the colour of the knob on it, or across, that of a crest from ear to ear, which a centurion wears;
 // shield, the colour of the shield on his arm, or slung, of one at his back.
 // (shieldOn: the shield on his arm by itself, for whoever is no soldier and has one; c is its colour.)
-function shieldOn(P, A, c) { P(3, -27, 4, 15, c); A(3, -27, 1, 15, shade(c, 0.62)); A(4, -27, 3, 1, shade(c, 1.25)); A(4, -13, 3, 1, shade(c, 0.75)); A(4, -21, 2, 3, '#e8b545'); A(4, -21, 2, 1, '#f6dc8a'); }
+function shieldOn(P, A, c, slung) {
+  // A curved board, edged with brass. Seen over the shoulder it is shorter and turned away.
+  const x = slung ? -7 : 3, y = slung ? -23 : -27, h = slung ? 13 : 15, mid = y + (h >> 1);
+  const dark = shade(c, 0.58), light = shade(c, 1.24);
+  P(x, y, 4, h, c); P(x - 1, y + 1, 1, h - 2, dark);
+  A(x, y, 4, 1, '#e4b566'); A(x, y + h - 1, 4, 1, '#9e652f');
+  A(x - 1, y + 2, 1, h - 4, '#b47836'); A(x + 3, y + 1, 1, h - 2, dark);
+  A(x + 1, y + 1, 1, h - 2, light); A(x, y, 2, 1, '#ffe5a0');
+  // Two chevrons meeting at the boss.
+  for (const d of [-1, 1]) {
+    A(x, mid + 4 * d, 1, 1, '#efb95b'); A(x + 2, mid + 4 * d, 1, 1, '#efb95b');
+    A(x + 1, mid + 3 * d, 1, 1, '#ffdc83');
+  }
+  A(x, mid - 1, 3, 3, '#55301f'); A(x, mid - 1, 2, 2, '#bd6726');
+  A(x, mid - 1, 2, 1, '#ffdb83'); A(x, mid - 1, 1, 1, '#fff2c6');
+}
 function soldierKit(k) {
-  const steel = k.steel || '#8d9094', light = shade(steel, 1.45), dark = shade(steel, 0.78);
+  const steel = k.steel || '#8d9094', light = shade(steel, 1.48), dark = shade(steel, 0.57), band = shade(steel, 0.82);
   return (P, A) => {
-    P(-2, -38, 4, 1, steel); P(-3, -37, 6, 3, steel); P(-4, -35, 1, 4, steel); A(-2, -38, 3, 1, light); A(-3, -37, 1, 1, light); A(-3, -35, 6, 1, dark); A(-4, -34, 1, 3, dark);      // the bowl of it, its rim, and the guard down the back of his neck
-    if (k.knob) { P(-1, -40, 2, 2, k.knob); A(-1, -40, 2, 1, shade(k.knob, 1.3)); }
-    if (k.across) { P(-3, -41, 6, 1, k.across); P(-5, -40, 10, 2, k.across); A(-3, -41, 6, 1, shade(k.across, 1.3)); A(-5, -39, 10, 1, shade(k.across, 0.78)); }
+    // The raised ridge on the bowl, the brass brow and the hinged cheek piece.
+    P(-2, -38, 4, 1, steel); P(-3, -37, 6, 3, steel); P(-4, -35, 1, 4, steel);
+    A(-2, -38, 3, 1, light); A(-3, -37, 1, 2, band); A(-1, -37, 1, 2, light);
+    A(2, -37, 1, 2, band); A(-3, -35, 6, 1, dark); A(-2, -35, 4, 1, '#c39347'); A(1, -35, 2, 1, '#ffdf91');
+    A(-4, -34, 1, 2, dark); A(-4, -32, 1, 1, light);
+    A(-1, -34, 1, 4, band); A(-1, -34, 1, 1, '#ffdb89'); A(-1, -32, 1, 2, light);
+    if (k.knob) {
+      P(-1, -40, 2, 2, k.knob); A(-1, -40, 1, 1, shade(k.knob, 1.5)); A(0, -39, 1, 1, shade(k.knob, 0.64));
+    }
+    if (k.across) {
+      const red = k.across, tuft = shade(red, 1.28);
+      P(-3, -42, 5, 1, red); P(-5, -41, 9, 2, red); P(-2, -39, 4, 1, '#a16a2f');
+      A(-3, -42, 4, 1, tuft); A(-5, -40, 9, 1, shade(red, 0.65));
+      for (let x = -4; x < 4; x += 3) A(x, -41, 1, 2, tuft);
+      A(-1, -39, 2, 1, '#ffe3a0');
+    }
+    // Overlapping plates leave the sword arm free. The colour of the tunic shows below the belt.
+    A(-4, -26, 5, 8, dark); A(-3, -27, 4, 1, light);
+    for (let y = -26; y < -18; y += 3) {
+      A(-3, y, 4, 2, band); A(-3, y, 4, 1, steel); A(-1, y, 2, 1, light);
+    }
+    A(-3, -26, 1, 8, '#673826'); A(-3, -25, 1, 1, '#ffcd6a'); A(-3, -20, 1, 1, '#d7913a');
+    if (k.slung) shieldOn(P, A, k.slung, true);
     if (k.shield) shieldOn(P, A, k.shield);
-    if (k.slung) { P(-7, -23, 4, 13, k.slung); A(-7, -23, 4, 1, '#c9a21e'); A(-7, -22, 1, 12, shade(k.slung, 0.78)); }
   };
 }
 // A straw hat, for whoever asks the painter for somebody in one (its on).
@@ -351,13 +385,21 @@ function yardPerson(ctx, X, Y, d, o) {
       // What he has in his hand, and where his hand is to hold it; with nothing in it his arm hangs, and swings against his stride.
       const it = o.item, grip = { staff: [3, -23], sword: [3, -22], ladle: [3, -21], scroll: [3, -21], broom: [o.sweep ? 4 : 3, -22], bucket: [2, -20], pot: [3, -20], basket: [2, -20] }[it];
       arm(grip ? grip[0] : st > 0 ? -1 : 2 - st, grip ? grip[1] : -17 - Math.abs(st));
-      if (it === 'staff') { U(5, -38, 1, 38, wood); V(5, -38, 1, 3, '#a8452e'); }
+      if (it === 'staff') {
+        U(5, -38, 1, 38, wood); V(5, -38, 1, 3, '#a8452e'); V(5, -38, 1, 1, '#f4cc74'); V(5, -35, 1, 1, '#e1a34e');
+        V(5, -34, 1, 9, '#a77842'); V(5, -24, 1, 4, '#482819'); V(5, -23, 1, 1, skin); V(5, -2, 1, 2, '#4b3930');
+      }
       if (it === 'ladle') { U(4, -20, 7, 1, wood); U(10, -20, 2, 2, '#8d9094'); V(10, -20, 2, 1, '#dce2dc'); }
       if (it === 'bag') bag();
       if (it === 'scroll') { U(4, -21, 4, 2, '#f2ecd8'); V(7, -21, 1, 2, '#c9c0aa'); V(5, -21, 1, 2, '#b73e2b'); }
       if (it === 'bucket') { U(3, -18, 1, 4, '#3a2a1c'); U(1, -14, 6, 5, '#7a5a2a'); V(1, -14, 6, 1, '#5aa0d0'); V(2, -14, 3, 1, '#a4dcec'); V(2, -13, 1, 3, '#b48748'); V(5, -13, 1, 3, '#50371d'); V(1, -11, 6, 1, '#5e4426'); }
       if (it === 'pot') { U(3, -22, 7, 5, '#2e2a28'); U(2, -23, 9, 1, '#4a4440'); U(4, -24, 5, 1, '#e8e0d0'); V(3, -23, 7, 1, '#968777'); V(7, -22, 2, 3, '#60514b'); V(7, -22, 1, 1, '#b19d87'); V(3, -20, 2, 1, skin); V(3, -19, 1, 1, skinD); }
-      if (it === 'sword') { U(5, -36, 1, 15, '#c1c7cc'); U(4, -22, 3, 1, '#8a6230'); }
+      if (it === 'sword') {
+        // Keep the bright edge clear of his face and the rim of a shield.
+        U(6, -37, 1, 15, '#f1f0dc'); U(5, -35, 1, 13, '#8594a3'); V(5, -25, 1, 3, '#596570');
+        U(4, -23, 3, 1, '#a96a2b'); V(4, -23, 2, 1, '#ffcf6a');
+        U(5, -22, 1, 3, '#583322'); U(4, -19, 2, 1, '#d29746'); V(4, -19, 1, 1, '#ffe08a');
+      }
       if (it === 'broom') { const b = o.sweep ? 2 : 0; U(5 + (b >> 1), -24, 1, 22, wood); U(3 + b, -3, 6, 3, '#c9a763'); V(3 + b, -1, 6, 1, '#a88a4a'); V(4 + b, -3, 4, 1, '#86412c'); V(4 + b, -2, 1, 2, '#e4c16e'); V(7 + b, -2, 1, 2, '#906439'); }
       if (it === 'basket') {
         const fruit = ['#c23b2e', '#6f9a3a', '#e8d27a'][hsh % 3];
@@ -1421,6 +1463,20 @@ function yardTree(R, season) {
   }
 }
 
+// The wall guard marches with his spear upright. Under the thatch he rests the butt on the deck.
+function yardSentry(ctx, x, d, walk, underRoof) {
+  const kit = soldierKit({ knob: underRoof ? null : '#b72a22' }), tip = underRoof ? -38 : -46;
+  yardPerson(ctx, x, underRoof ? 64 : 88, d, {
+    staff: 1, tunic: '#7a2a20', hair: '#3b261a', moving: !underRoof, walk, hand: [3, -23],
+    on(P, A) {
+      kit(P, A);
+      P(5, tip + 5, 1, -tip - 5, '#814829'); A(5, tip + 6, 1, 2, '#d69d44');
+      P(4, tip + 2, 3, 4, '#65737b'); P(5, tip, 1, 5, '#cedae0');
+      A(4, tip + 2, 1, 3, '#fff5d6'); A(5, tip + 5, 1, 1, '#4c4140');
+      A(5, -23, 1, 2, '#4c2d19'); A(5, -23, 1, 1, '#d9a57c');
+    }
+  });
+}
 // The tower is high enough to stand under with a spear. Its ragged eaves are bound down with rope.
 function yardWatch(R) {
   for (const x of [388, 404]) {
@@ -3131,7 +3187,7 @@ function drawYard(cv, T, plain) {
     for (let i = 0; i < 6; i++) snowOn(390 - i * 2, 10 + i * 2, i ? 3 : 16, 1, 1);
     for (let i = 1; i < 6; i++) snowOn(403 + i * 2, 10 + i * 2, 3, 1, 1);
     const on = sky.night > 0.5 || wx.rain > 0.3 || wx.snow > 0.3, ph = (T * 0.035) % 2, gx = on ? 398 : Math.round(178 + (ph < 1 ? ph : 2 - ph) * 190);
-    yardPerson(ctx, gx, on ? 64 : 88, on ? -1 : ph < 1 ? 1 : -1, { tunic: '#7a2a20', hair: '#8d9094', item: 'staff' });
+    yardSentry(ctx, gx, on || ph >= 1 ? -1 : 1, T * 3.5, on);
     R(409, 48, 2, 10, '#4c3224'); R(407, 48, 6, 2, '#4d3930'); R(408, 50, 4, 1, '#b88646');
     if (sky.night > 0.25) { sceneFlame(ctx, T, 410, 48, 6, null, wx); fires.push([410, 48, 13]); } }
 
