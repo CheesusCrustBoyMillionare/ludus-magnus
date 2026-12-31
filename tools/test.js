@@ -3383,6 +3383,34 @@ test('the interface: what is raised or improved is shown in one way: a square ov
   } finally { performance.now = real; upgradeEnd(); }
 }));
 
+test('civilian portraits: the sitter keeps the clothes and jewellery, the wall keeps the tools and banners', () => wholeGame()(function () {
+  const ctx = document.createElement('canvas').getContext('2d');
+  const paint = (man, col, win, alone) => {
+    const dots = [];
+    ctx.fillRect = function (x, y, w, h) {
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dots[j * 48 + i] = this.fillStyle;
+    };
+    drawBust(ctx, man, col, null, win, { alone });
+    return (x, y) => dots[y * 48 + x];
+  };
+  const posts = Object.fromEntries(Object.keys(FOLK_POST).map(role => [role, folkFace('Felix', role)]));
+  for (const [name, f] of Object.entries({ ...FOLK, ...FOLK_SAGA, ...posts })) {
+    const man = folkMan(f, name), col = f.sign ? houseDef(name).col : TEAM_COL[0];
+    const full = paint(man, col), tile = paint(man, col, faceWindow(48, 46)), cut = paint(man, col, null, true);
+    for (let y = 0; y < 37; y++) for (let x = 0; x < 10; x++)
+      assert(!cut(x, y), name + ' took part of the wall along at ' + [x, y]);
+    for (let y = 3; y < 56; y++) for (let x = 11; x < 37; x++) {
+      const c = cut(x, y);
+      if (c) assert(c === full(x, y) && (y >= 46 || c === tile(x, y)), name + ' changed in the frame at ' + [x, y]);
+    }
+    if (f.sign) assert(full(4, 23) === '#fff0b0' && tile(2, 33) === '#e8b545' && tile(7, 30) === '#b6832c', name + ' has lost the knot or the ends of the ribbon');
+    if (f.rail) assert(full(2, f.rail) === '#fed181' && tile(2, f.rail) === '#fed181', name + ' has lost the brass stud on the rail');
+    if (f.rings) assert(cut(13, 29) === f.cloth && cut(34, 29) === f.cloth, 'the black beads are gone');
+    if (f.head === 'veil') assert(cut(12, 17) === '#fbe0a4' && cut(13, 46) === '#ba3629', 'the veil lost its edging');
+    if (f.head === 'cloth') assert(cut(19, 13) === f.edge && cut(19, 44) === f.edge, 'the cook lost his matching checks');
+  }
+}));
+
 test('portrait of Decimus Corvinus: his colours, the raven and the scowl that comes and goes with a feud', () => wholeGame()(function () {
   newGame();
   const H = houseOf('corvinus'), d = houseDef(H.id), ctx = document.createElement('canvas').getContext('2d');
