@@ -3150,17 +3150,55 @@ test('a figure in its place: a man as he stands on the sand keeps the dots he wa
   const g = G.roster[0], keepZ = ui.z;
   for (const [d, z] of [[1, 1], [1, 1.41], [1.5, 1], [2, 1]]) {
     devicePixelRatio = d; ui.z = z;
-    for (const [ww, w, h, dots] of [[192, 72, 84, 48], [192, 96, 112, 48], [192, 144, 168, 48], [288, 144, 112, 72]]) {
-      const cv = document.createElement('canvas'); cv.width = ww; cv.height = 224; cv.clientWidth = w; cv.clientHeight = h;
+    for (const [ww, w, h, dots] of [[192, 72, 84, 48], [192, 96, 112, 48], [192, 144, 168, 48], [200, 80, 96, 50], [200, 70, 84, 50], [288, 144, 112, 72]]) {
+      const cv = document.createElement('canvas'), rows = dots === 50 ? 60 : 56;
+      cv.width = ww; cv.height = rows * 4; cv.clientWidth = w; cv.clientHeight = h;
       const man = dots === 72 ? makeBeast('boar', 30) : g, what = 'a figure of ' + dots + ' dots in a place of ' + w + ' by ' + h + ', a screen of ' + d + ' to the pixel, the page enlarged ' + z + ' times';
       paintFigure(cv, man);
       const S = cv.width / dots, px = w / dots * z * d, want = dotPxHard(px);
-      assert(cv.dots && cv.dots[0] === dots && cv.dots[1] === 56 && S === want[0] && cv.height === 56 * S && cv.style.imageRendering === (want[1] ? 'auto' : 'pixelated'), what + ': the canvas is ' + cv.width + ' by ' + cv.height + ' (' + cv.style.imageRendering + '), and ' + want[0] + ' pixels to the dot were looked for');
+      assert(cv.dots && cv.dots[0] === dots && cv.dots[1] === rows && S === want[0] && cv.height === rows * S && cv.style.imageRendering === (want[1] ? 'auto' : 'pixelated'), what + ': the canvas is ' + cv.width + ' by ' + cv.height + ' (' + cv.style.imageRendering + '), and ' + want[0] + ' pixels to the dot were looked for');
       const was = [cv.width, cv.height].join(); paintFigure(cv, man);
       assert([cv.width, cv.height].join() === was && cv.dots[0] === dots, what + ': painted again, it is another size');
     }
   }
   devicePixelRatio = 1; ui.z = keepZ;
+}));
+
+test('full-body display: the crest, weapon and tail clear the niche, the feet rest above the gold rim and the pennant belongs to the school', () => wholeGame()(function () {
+  newGame();
+  const sprite = drawSprite;
+  for (const cls of [...Object.keys(CLASSES), ...Object.keys(BEASTS)]) {
+    const g = codexMan(cls);
+    for (const w of g.beast ? [72] : [48, 50]) for (const house of g.beast || w === 50 ? [null] : [null, ...HOUSES]) {
+      const h = w === 50 ? 60 : 56, cv = document.createElement('canvas'), ctx = cv.getContext('2d'), what = cls + ' at ' + w;
+      cv.width = w * 4; cv.height = h * 4;
+      const wall = [], body = [];
+      let figure;
+      drawSprite = (c, o) => { figure = o; sprite(c, o); };
+      ctx.fillRect = function (x, y, a, b) {
+        assert(x >= 0 && y >= 0 && a > 0 && b > 0 && x + a <= w && y + b <= h, what + ' paints outside the picture');
+        if (!figure) assert([x, y, a, b].every(Number.isInteger), 'the stonework must be whole dots');
+        (figure ? body : wall).push([x, y, a, b, this.fillStyle]);
+      };
+      const paint = () => {
+        wall.length = body.length = 0; figure = null;
+        paintFigure(cv, g, house);
+        return JSON.stringify([wall, body]);
+      };
+      const first = paint();
+      assert(first === paint() && figure.g === g && !figure.moving && !figure.clock && figure.facing === 1, what + ' is not the same still figure');
+      const shape = body.filter(r => !r[4].startsWith('rgba(0,0,0,'));      // his shadow can fall further to one side
+      const left = Math.min(...shape.map(r => r[0])), right = w - Math.max(...shape.map(r => r[0] + r[2]));
+      assert(Math.min(left, right) >= 5 && Math.abs(left - right) <= 3 && Math.min(...body.map(r => r[1])) >= 3, what + ' is off centre or crowded against the arch');
+      assert(wall.some(([x, y, a, b, c]) => !x && a === w && y === h - 5 && c === '#f3ca74') && Math.max(...shape.map(r => r[1] + r[3])) === h - 6 && body.every(r => r[1] + r[3] <= h - 5), what + ' does not stand on the plinth');
+      if (!g.beast) {
+        const col = house ? house.col : TEAM_COL[0];
+        assert(figure.col === col && figure.colD === (house ? house.colD : TEAM_DARK[0]) && wall.some(([x, y, a, b, c]) => x >= w - 10 && c === col), what + ' lost the colours of his house');
+        assert(body.every(([x, y, a]) => x + a <= w - 10 || y > 15), what + ' meets the pennant');
+      }
+    }
+  }
+  drawSprite = sprite;
 }));
 
 // Those who are no fighters (the lanistae of the other schools, the three powers of the town, whoever holds a post of
@@ -26365,7 +26403,7 @@ test('gladiator editor shows direct choices and keeps skills, traits and market 
   assert(page().includes('No gladiators yet') && !page().includes('data-act="makerdrop"'), 'empty roster');
   ACTIONS.makeradd();
   const d = makerNow().d;
-  assert(radios('style') && radios('origin') && page().includes('data-mkfig="0"') && page().includes('data-mkman="0"'), 'profile with both previews');
+  assert(radios('style') && radios('origin') && page().includes('width="200" height="240" data-mkfig="0"') && page().includes('data-mkman="0"'), 'profile with both previews');
   edit('name', 'A <B>'); edit('id', 'aeon'); edit('style', 'retiarius'); edit('origin', 'Syria');
   assert(page().includes('A &lt;B>') && makerMan(d).cls === 'retiarius' && makerMan(d).origin === 'Syria', 'safe name and live preview');
   ACTIONS.makersection('skills');

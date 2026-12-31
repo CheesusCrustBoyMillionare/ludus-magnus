@@ -741,17 +741,16 @@ function bustScars(R, scars, SK, hurt, face, width) {
   });
 }
 
-// The wall is the same behind every sitter. A recessed arch catches the light from his right.
-// Darken the edges of the part that will be seen, even when that is only his head.
-function bustWall(R, wx, wy, ww, wh) {
-  R(0, 0, 48, 56, '#55443b');
+// The same courses of stone behind a portrait and a figure on its plinth.
+function stoneCourses(R, W, H) {
+  R(0, 0, W, H, '#55443b');
   const stone = ['#59483d', '#604d40', '#503f38', '#5c493f'];
-  for (let row = 0, y = -2; y < 56; row++, y += 8) {
-    const top = Math.max(0, y), h = Math.min(56, y + 7) - top;
-    for (let x = row % 2 ? -8 : -2, i = 0; x < 48; x += 15, i++) {
-      const a = Math.max(x, 0), b = Math.min(48, x + 14), w = b - a;
+  for (let row = 0, y = -2; y < H; row++, y += 8) {
+    const top = Math.max(0, y), h = Math.min(H, y + 7) - top;
+    for (let x = row % 2 ? -8 : -2, i = 0; x < W; x += 15, i++) {
+      const a = Math.max(x, 0), b = Math.min(W, x + 14), w = b - a;
       R(a, top, w, h, stone[(i + 3 * row) % 4]);
-      if (b < 48) R(b, top, 1, h, '#42332d');
+      if (b < W) R(b, top, 1, h, '#42332d');
       if (y >= 0) R(a, y, w, 1, '#695548');
       if (w > 5 && h >= 5) {
         R(a, top, 1, h - 1, '#635044');
@@ -759,8 +758,14 @@ function bustWall(R, wx, wy, ww, wh) {
         R(a + 2, top + 2 + ((row + i) & 1), 2, 1, '#665144');
       }
     }
-    if (y + 7 < 56) R(0, y + 7, 48, 1, '#41312c');
+    if (y + 7 < H) R(0, y + 7, W, 1, '#41312c');
   }
+}
+
+// The wall is the same behind every sitter. A recessed arch catches the light from his right.
+// Darken the edges of the part that will be seen, even when that is only his head.
+function bustWall(R, wx, wy, ww, wh) {
+  stoneCourses(R, 48, 56);
   // The light inside the arch, and the shadow of its stone lip against the recess.
   for (const [x, y, w, h] of [[5, 12, 35, 30], [8, 7, 27, 5], [13, 4, 20, 3], [8, 12, 20, 25]]) R(x, y, w, h, 'rgba(255,198,122,.09)');
   const arch = [15, 12, 10, 9, 8, 7, 6, 6, 5, 5];
@@ -780,17 +785,84 @@ function bustWall(R, wx, wy, ww, wh) {
 }
 
 // A strip of his school's cloth hung opposite his weapon, behind the second blade where he carries two.
-function bustPennant(R, team, teamD, teamL, pair) {
-  const x = pair ? 36 : 38;
-  R(x + 1, 7, 8, 19, 'rgba(22,9,8,.42)');
+function bustPennant(R, team, teamD, teamL, pair, drop = 14) {
+  const x = pair ? 36 : 38, hem = 6 + drop;
+  R(x + 1, 7, 8, drop + 5, 'rgba(22,9,8,.42)');
   R(x - 1, 5, 10, 1, '#c38a43'); R(x - 1, 6, 10, 1, '#56321c'); R(x, 5, 3, 1, '#ffdc86');
-  R(x, 7, 8, 14, teamD); R(x, 7, 5, 14, team); R(x + 1, 8, 1, 12, teamL); R(x + 3, 7, 1, 14, teamD);
-  R(x + 6, 8, 1, 12, team); R(x, 7, 8, 1, 'rgba(20,8,5,.32)');
+  R(x, 7, 8, drop, teamD); R(x, 7, 5, drop, team); R(x + 1, 8, 1, drop - 2, teamL); R(x + 3, 7, 1, drop, teamD);
+  R(x + 6, 8, 1, drop - 2, team); R(x, 7, 8, 1, 'rgba(20,8,5,.32)');
   for (let i = 0; i < 4; i++) {
-    R(x + i, 20, 1, 5 - i, i === 1 ? teamL : team);
-    R(x + 7 - i, 20, 1, 5 - i, teamD);
-    R(x + i, 22 - i, 1, 1, '#e7b45d'); R(x + 7 - i, 22 - i, 1, 1, '#ad7236');
+    R(x + i, hem, 1, 5 - i, i === 1 ? teamL : team);
+    R(x + 7 - i, hem, 1, 5 - i, teamD);
+    R(x + i, hem + 2 - i, 1, 1, '#e7b45d'); R(x + 7 - i, hem + 2 - i, 1, 1, '#ad7236');
   }
+}
+
+// A niche for the whole figure. The arch springs from two fluted piers, with the light on the left.
+function figureNiche(R, w, h, col, colD) {
+  const mid = w / 2, spring = w > h ? 19 : 15, floor = h - 11;
+  stoneCourses(R, w, floor);
+  R(0, 0, w, floor, 'rgba(29,17,21,.31)');
+  R(8, 7, w - 18, floor - 10, 'rgba(239,166,95,.08)');
+  R(12, 10, w - 27, floor - 15, 'rgba(255,198,122,.06)');
+  R(0, floor - 4, w, 4, '#30231f'); R(0, floor - 4, w, 1, '#70533e');
+  R(0, floor - 2, w, 1, '#4d392d');
+
+  // Each course of the arch runs from the outside of the curve to the lip over the recess.
+  const edge = (y, inset) => mid - Math.round((mid - inset) * Math.sqrt(Math.max(0, 1 - ((spring - y) / (spring - inset + 1)) ** 2)));
+  for (const right of [false, true]) {
+    const side = (x, y, a, b, c) => R(right ? w - x - a : x, y, a, b, c);
+    const lit = right ? '#946d49' : '#c09361', face = right ? '#745239' : '#98714e', dark = right ? '#493227' : '#604431';
+    let prev = mid;
+    for (let y = 0; y < spring; y++) {
+      const outer = edge(y, 1), inner = edge(y, 5);
+      side(0, y, outer, 1, '#33251f');
+      if (inner > outer) {
+        side(outer, y, inner - outer, 1, face);
+        side(outer, y, Math.max(1, prev - outer), 1, lit);
+        side(inner - 1, y, 1, 1, dark);
+      }
+      if (inner < mid) side(inner, y, Math.min(right ? 3 : 2, mid - inner), 1, '#2a1d1b');
+      prev = outer;
+    }
+    for (const a of [0.42, 0.82, 1.21]) for (let i = 1; i <= 4; i++) {
+      const x = mid - Math.round((mid - i) * Math.sin(a)), y = spring - Math.round((spring + 1 - i) * Math.cos(a));
+      side(x, y, 1, 1, dark);
+    }
+    side(0, spring - 1, 6, floor - spring + 1, '#2d201c');
+    side(0, spring, 6, 1, lit); side(1, spring + 1, 4, 1, face);
+    side(1, spring + 3, 4, floor - spring - 6, face);
+    side(right ? 4 : 1, spring + 3, 1, floor - spring - 6, lit);
+    side(right ? 2 : 3, spring + 4, 1, floor - spring - 8, dark);
+    side(1, floor - 3, 4, 1, lit); side(0, floor - 2, 6, 2, dark); side(0, floor - 2, 6, 1, face);
+  }
+  R(mid - 3, 0, 6, 2, '#735035'); R(mid - 2, 1, 4, 2, '#b7874e');
+  R(mid - 3, 0, 6, 1, '#d1a66c'); R(mid - 1, 1, 2, 1, '#ffdb86');
+  if (col) {
+    // His own school's colours, hung high enough to clear the spear point.
+    bustPennant((x, y, a, b, c) => R(x + w - 48, y - 2, a, b, c), col, colD, shade(col, 1.3), false, 7);
+  } else {
+    // Over the beasts a bronze roundel between two sprays of laurel.
+    R(mid - 3, 8, 6, 4, '#271a16'); R(mid - 2, 7, 4, 6, '#322019');
+    R(mid - 2, 8, 4, 4, '#906037'); R(mid - 2, 8, 4, 1, '#d7a258'); R(mid - 1, 9, 2, 2, '#e9b95d');
+    for (const d of [-1, 1]) for (let i = 0; i < 4; i++) {
+      const x = mid + d * (5 + i * 2) - 1, y = 13 - Math.round(i * i / 2);
+      R(x, y, 2, 1, '#976637'); R(x, y - 2, 1, 2, '#bf904e'); R(x + d, y - 1, 2, 1, '#745031');
+    }
+  }
+
+  // The top catches the light. A rolled gold rim stands proud of the dark bronze foot.
+  R(0, floor, w, 11, '#291913');
+  for (let i = 0; i < 6; i++) {
+    const cut = Math.max(0, 4 - i);
+    R(cut, floor + i, w - 2 * cut, 1, i ? '#b48a52' : '#8b623a');
+  }
+  R(6, floor + 1, w - 12, 1, '#ca9e60');
+  R(2, floor + 4, w - 4, 1, '#c39857');
+  R(0, h - 5, w, 1, '#f3ca74'); R(3, h - 5, 9, 1, '#ffe8a4');
+  R(1, h - 4, w - 2, 1, '#99572a'); R(2, h - 3, w - 4, 1, '#57321e');
+  R(1, h - 2, w - 2, 1, '#ac7134'); R(0, h - 1, w, 1, '#654020');
+  for (const x of [4, mid - 1, w - 6]) { R(x, h - 4, 2, 3, '#d49640'); R(x, h - 4, 2, 1, '#ffe297'); }
 }
 
 // ---------- the faces of the beasts ----------
