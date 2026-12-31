@@ -884,11 +884,31 @@ function drawItemArt(ctx, slot, r, cls, o) {
     o: '#fff6d8', O: mixHex(cool(M.d), ink, 0.4),
     x: r <= 1 ? '#a0522d' : V.m, p: r === 0 ? '#3a1c10' : V.m, v: r >= 3 ? cool(V.d) : V.m,
   };
+  const rusted = r === 0 && !o.relic;
+  if (rusted) {
+    // Cold iron shows through the red scale. The leather beside it stays dull.
+    C.m = mixHex(V.m, '#b34526', 0.64); C.d = mixHex(C.d, '#713025', 0.7);
+    C.l = mixHex(C.l, '#a6b6bf', 0.78); C.h = o.mw ? '#ffffff' : '#e5dcc7';
+    C.x = '#ee843d'; C.c = tone('#785131', leather); C.e = warm(tone('#a27549', leather), 0.16);
+  }
+  // A pit catches light on its lower lip and scale runs down from a rust spot.
+  // The bare flecks along the edge follow the same pattern on a pair of blades.
+  const iron = (x, y, c) => {
+    const above = at(x, y - 1), left = at(x - 1, y);
+    if (above === 'p' || left === 'p') return '#d5622c';
+    if (above === 'x' || left === 'x') return '#893320';
+    if (c === 'l' && !o.mw) {
+      const fleck = (Math.min(x, N - 1 - x) * 3 + y + seed) % 7;
+      if (fleck === 0 || (fleck === 1 && !inside(x, y))) return '#e0d6ba';
+    }
+    return C[c];
+  };
   // The outline is ink underneath and on the right, but on the lit side it is only the piece's own colour gone
   // dark; and the whole casts a shadow one pixel down and across.
   const rim = [];
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    if (at(x, y)) { rim.push([x, y, C[at(x, y)] || V.m]); continue; }
+    const c = at(x, y);
+    if (c) { rim.push([x, y, rusted && (c === 'l' || c === 'm' || c === 'd') ? iron(x, y, c) : C[c] || V.m]); continue; }
     const lit = at(x + 1, y) || at(x, y + 1), dark = at(x - 1, y) || at(x, y - 1);
     if (lit || dark) rim.push([x, y, dark ? ink : mixHex(C[lit] || V.m, ink, 0.6)]);
   }
@@ -924,7 +944,7 @@ function paintItemOn(cv, said) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
   ctx.setTransform(s, 0, 0, s, 0, 0); ctx.imageSmoothingEnabled = false;
   const fc = relic ? '#d8a657' : RARITY_COL[r], e = U - 1;
-  R(0, 0, U, U, fc); R(1, 1, U - 2, U - 2, '#17110f'); R(2, 2, U - 4, U - 4, relic ? '#33261a' : '#2c211c');
+  R(0, 0, U, U, fc); R(1, 1, U - 2, U - 2, '#17110f'); R(2, 2, U - 4, U - 4, relic ? '#33261a' : r === 0 ? '#221d1c' : '#2c211c');
   R(2, 2, U - 4, 14, 'rgba(255,255,255,.05)');
   if (r >= 3 || relic) {                         // a glow behind the better pieces, in the colour of their grade
     const n = parseInt(fc.slice(1), 16), rgb = `${n >> 16},${(n >> 8) & 255},${n & 255}`;
@@ -936,7 +956,17 @@ function paintItemOn(cv, said) {
     const c = shade(fc, 1.3); R(1, 0, 5, 1, c); R(0, 1, 1, 5, c); R(e - 5, e, 5, 1, c); R(e, e - 5, 1, 5, c);
   }
   if (relic) { R(1, 1, U - 2, 1, '#7a5a2a'); R(1, e - 1, U - 2, 1, '#7a5a2a'); R(1, 1, 1, U - 2, '#7a5a2a'); R(e - 1, 1, 1, U - 2, '#7a5a2a'); for (const [x, y] of [[1, 1], [e - 1, 1], [1, e - 1], [e - 1, e - 1]]) R(x, y, 1, 1, '#fbe08a'); }      // an old frame inside the new
-  if (r === 0 && !relic) R(2, 25, U - 4, 9, 'rgba(160,82,45,.10)');                          // and the worst sit in their own rust
+  if (r === 0 && !relic) {
+    // A dull iron frame, rubbed bare above and eaten into at the foot.
+    R(0, 1, 1, e, '#776e68'); R(1, e, e, 1, '#655350'); R(e, 1, 1, e - 1, '#696263');
+    R(0, 0, 7, 1, '#aba49a'); R(0, 1, 1, 4, '#948b81');
+    R(7, 0, 3, 1, '#885337'); R(8, 0, 1, 1, '#483837');
+    R(0, 12, 1, 5, '#8e4d30'); R(0, 13, 1, 1, '#c07945'); R(0, 16, 1, 1, '#46302b');
+    R(e, 22, 1, 7, '#82442c'); R(e, 24, 1, 2, '#b06238');
+    R(6, e, 12, 1, '#8c482c'); R(9, e, 3, 1, '#b76539'); R(13, e, 2, 1, '#402927');
+    R(2, 26, U - 4, 8, 'rgba(140,58,32,.10)'); R(2, 31, U - 4, 3, 'rgba(140,58,32,.12)');
+    for (const [x, y] of [[3, 32], [5, 31], [6, 33], [10, 33], [28, 32], [31, 30], [32, 32]]) R(x, y, 1, 1, '#653b2b');
+  }
   ctx.translate(2, 2);
   drawItemArt(ctx, slot, r, cls, { fit, mw: mw === '1', relic, seed: +seed || 0 });
   ctx.translate(-2, -2);
