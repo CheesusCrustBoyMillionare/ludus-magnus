@@ -2784,15 +2784,10 @@ function bsBall(cx, cy, rx, ry, c) {
     bsPut(x, y, c * 8 + (v < -0.62 ? 5 : v < 0.2 ? 4 : v < 0.68 ? 3 : 2));
   }
 }
-// A round of one tone; and what lights a mass of hair that hangs (every dot of that coat from column xa to xb): the
-// top of it in the light, darker the further down, and every other lock of it a tone apart from the one beside it.
-function bsFlat(cx, cy, rx, ry, t) { for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) { const u = (x + 0.5 - cx) / rx, v = (y + 0.5 - cy) / ry; if (u * u + v * v <= 1) bsPut(x, y, t); } }
-function bsHang(xa, xb, c) {
-  for (let x = xa; x <= xb; x++) {
-    let y0 = 1e9, y1 = -1e9;
-    for (let y = -BEAST_GY; y < BEAST_H - BEAST_GY; y++) if (bsAt(x, y) >> 3 === c && bsAt(x, y) < 24) { if (y < y0) y0 = y; y1 = y; }
-    for (let y = y0; y <= y1; y++) { if (bsAt(x, y) >> 3 !== c || bsAt(x, y) >= 24) continue; const k = (y - y0) / Math.max(1, y1 - y0); bsPut(x, y, c * 8 + clamp((y - y0 < 2 ? 5 : k < 0.45 ? 4 : k < 0.85 ? 3 : 2) - ((x & 1) && k > 0.3 ? 1 : 0), 1, 6)); }
-  }
+// Three toes show on each of a lion's paws. The far paws are in shade.
+function bsPaw(F, x, y, t, near) {
+  if (F.pads) bsMap(F.pads[near ? 0 : 1], x, y - 2);
+  else { bsRun(x, y, F.paw, t); if (F.tall > 1) bsRun(x, y - 1, F.paw - 1, t); }
 }
 // A piece of it drawn out dot for dot (its head): rows of letters, each a tone or a dot for nothing, laid with its
 // corner at x, y. 1 to 6 are its own coat, a to f the pale one, A to F the third; k its dark line, y an eye, w a
@@ -2845,8 +2840,19 @@ const BEAST_FORM = {
     flat: ['.......DD5444', '...DEEE554444', '.BCD5444ddddc', 'BB33cccccc...'],
     top: [[0, 3], [1, 1.6], [3, 0.4], [6, 0], [15, 0], [18, -1], [22, -1]], bot: [[0, 7], [4, 6], [10, 6], [14, 8], [16, 9], [21, 9.6], [22, 8]],
     hip: [4, 2], sho: [18.5, 5], rest: [-1.5, 0.5], hind: [6, 2.6, 2], fore: [3.2, 2.4], hock: 4, back: 0.8, paw: 3, tall: 1, stride: 3, lift: 2, crouch: 2, legs: [[4, 3, 11, 10, 12], [2, 1, 2, 1, 3]], reach: 4, spring: 2, lies: 5, low: [[0, -3], [2, -5], [5, -6], [9, -5.4], [13, -6], [18, -7], [22, -5]] },
-  lion: { top: [[0, 4], [1, 2], [3, 0.6], [6, 0], [13, 1], [20, 0], [24, -1], [29, -1]], bot: [[0, 9], [4, 8], [9, 8], [14, 9], [19, 11], [26, 11], [29, 8]],
-    hip: [5, 3], sho: [23.5, 5], rest: [-1.5, 0.5], hind: [9, 3.8, 3], fore: [5, 3.6], hock: 4.5, back: 1.8, paw: 5, tall: 2, stride: 3, lift: 2, crouch: 3, legs: [[4, 3, 4, 3, 5], [2, 1, 2, 1, 3]], reach: 5, spring: 3, lies: 6, low: [[0, -4], [2, -7], [6, -8], [11, -7], [17, -8], [24, -9.5], [29, -7]] },
+  lion: { mane: [
+    '.......FF.EF......', '.....FFEEEEFFE....', '...EFFEEDDEEEE....', '....EEDDFEEDDDD...', '..EEDDCFEDCCDDD...', '.DEDCDEECCDDEDC...',
+    '..DCCDECCBDEDCB...', '.DCBDDCBBDDCBCC...', 'CCBBDCBCDCCBCDC...', '.BCDCBACCBBCDCB...', '..BCABCCBACDCBC...', '...BBCCBACDCBCBD..',
+    '....BBAACDCBCBDC..', '......ABDCACBDCB..', '.......BCABCBCBA..', '........ABBACBA...', '.........A.BBA....', '...........A......'],
+    spread: [
+      '........EEFFEEE....', '....EFFEEEDDDDE....', '..DEDEEDDCDECDC....', '....DDCCDEDDDCDC...', '..DCBCDECBDCCDCC...', '.BCDDDCBCDDCCBCDC..',
+      '..CCCBBDDCBBBCBCDC.', '.BBBCCCBACCCDCBCBC.', '...BABBCCDDCBACBBA.', '..AABBDDCCABBCCBA..', '.....ABBAACCBBA....', '........ABA........'],
+    pads: [['.554..', '465665', '343434'], ['.343..', '344443', '232323']],
+    tail: [1, 1, 2, 4, 6, 8, 10, 10, 10, 9, 7, 6], trail: [1, 1, 1, 2, 2, 2, 2, 2, 1, 1, 0, -1, -2, -3, -4, -4],
+    flat: ['..........55554', '..4555555543333', '4433333333.....', '33.............'],
+    tuft: ['..DE.', '.DEDC', '.DCBB', '.BCB.', 'AB...'],
+    top: [[0, 4], [1, 2], [3, 0.6], [6, 0], [13, 1], [20, 0], [24, -1], [29, -1]], bot: [[0, 9], [4, 8], [9, 8], [14, 9], [19, 11], [26, 11], [29, 8]],
+    hip: [5, 3], sho: [23.5, 5], rest: [-1.5, 0.5], hind: [9, 3.8, 3], fore: [5, 3.6], hock: 4.5, back: 1.8, paw: 6, tall: 3, stride: 3, lift: 2, crouch: 3, legs: [[4, 3, 4, 3, 5], [2, 1, 2, 1, 3]], reach: 5, spring: 3, lies: 6, low: [[0, -4], [2, -7], [6, -8], [11, -7], [17, -8], [24, -9.5], [29, -7]] },
   bear: { top: [[0, 6], [1, 4], [3, 2], [6, 1], [12, 0.4], [18, 0], [22, -2], [26, -4], [30, -4], [33, -2], [35, 0]], bot: [[0, 13], [3, 15], [8, 16], [20, 17], [28, 16], [33, 14], [35, 11]],
     hip: [6, 5], sho: [27.5, 6], rest: [-1, 0.5], hind: [11, 6.6, 6], fore: [8, 6], hock: 3.5, back: 0.6, paw: 8, tall: 2, stride: 2.5, lift: 1, crouch: 2, legs: [[4, 3, 3, 2, 19], [19, 18, 18, 17, 18]], reach: 3, spring: 2, rear: 12, lies: 5, low: [[0, -5], [2, -9], [6, -12], [14, -12], [22, -13], [29, -13], [35, -9]] },
   boar: { top: [[0, 5], [1, 3], [4, 2], [10, 1], [16, 0], [20, -1], [24, -1], [26, 0]], bot: [[0, 10], [3, 12], [8, 13], [20, 13], [24, 12], [26, 10]],
@@ -2867,8 +2873,8 @@ const BEAST_HEAD = {
     open: ['22ceckwmiwwk.', '.2cecmmmmmw..', '..2ccmttmm...', '...cccwcwi...', '....bccc.....'],
     snap: ['22ceekwikkwk.', '.2cdcckmwik..', '..2bcccccc...'] },
   lion: { at: [1, 0], eye: [6, 2], from: 6, deep: 15, ears: 0, rows: 9, lean: 0.25, lick: [10, 7], torn: [3, 0], shut: [
-    '..r45......', '.4445554...', '.4444ky45..', '.344444455.', '.334444eeen', '..3344eeeek', '..334edkkkk', '...33dddddd', '....2ccccc.'],
-    open: ['..334ewmwmw', '...33mmmttm', '...3dwdwdd.', '....cdddd..'] },
+    '.ED4r5.....', '.D455554...', '.C454ky45..', '.B34444455.', '.C3444eeedn', '..334eeedkn', '..B34dckkkk', '...B3deeeed', '....Bccccc.'],
+    open: ['..B34ewmiww', '...33mwmmtw', '...Ccmttmm.', '....dcwdwd.', '.....cccc..'] },
   bear: { at: [0, -2], eye: [5, 5], from: 8, deep: 12, ears: 0, rows: 10, lean: 0.2, lick: [13, 9], torn: [3, 0], shut: [
     '..45............', '.4r54...........', '.4455554........', '344444554.......', '3444444454......', '34444k44445dd...',
     '3344444444deeen.', '23344444ddddekk.', '223344cdddkkkk..', '.2233ccdddddd...', '..2233ccccc.....', '...22233........'],
@@ -2971,7 +2977,7 @@ function bsLeg(F, hind, near, jx, jy, px, gy, up, ia) {
     if (near) bsCrease(jx, jy, F.fore[0], wx, wy, mid, -1, yMin - 1);
   }
   const fx = Math.round(px - w2 / 2);
-  bsRun(fx, gy, F.paw, L[4]); if (F.tall > 1) bsRun(fx, gy - 1, F.paw - 1, L[4]);
+  bsPaw(F, fx, gy, L[4], near);
   return fx;
 }
 // A beast on its feet: standing, running, gathering itself to spring, springing, struck, and going down.
@@ -2999,8 +3005,11 @@ function beastStands(o, kind, a) {
   // (where a foot is: how far before the place it rests, and how far off the ground. Running, the feet go in
   // diagonal pairs; gathered, they stay where they were while the body sits back over them, and a bear's forefeet
   // come up with its chest; springing, its hind feet are left behind it and its forefeet are up and reaching.)
+  // The paws reach past the muzzle at the height of Pounce, then come down ahead of the chest.
+  const pounce = lion && o.abil && o.abil.k === 'leap' ? clamp((o.atkAnim - 0.2) / 0.7, 0, 1) : 0;
   const foot = (hind, near) => {
     const rest = F.rest[hind ? 0 : 1] + (hind ? (near ? 0 : 3) : (near ? 0 : -2));
+    if (pounce && !hind) return [rest + (near ? 13 : 10) * pounce, Math.round((near ? 10 : 7) * pounce * pounce)];
     if (strike) return hind ? [rest - (near ? 4 : 2), 0] : F.reach ? [rest + (near ? 6 : 4), near ? F.reach : F.reach - 2] : [rest + 2, 0];
     if (rear && !hind) return [rest + sat + (near ? 3 : 1), Math.max(0, rise(Math.round(F.sho[0])) - (near ? 0 : 1))];
     if (step < 0) return [rest + sat, 0];
@@ -3011,7 +3020,7 @@ function beastStands(o, kind, a) {
     const at = hind ? F.hip : F.sho, off = foot(hind, near), jx = x0 + at[0], jy = top + (near ? at[1] : at[1] + 2) - rise(at[0]), px = jx + off[0], gy = -1 - off[1];
     // its leg, and its foot: a paw or a hoof, and the claws of a lion or a bear
     const fx = bsLeg(F, hind, near, jx, jy, px, gy, off[1] > 0, Math.round(at[0]));
-    if (near && !boar) { bsTone(fx, gy, -1); if (lion) bsTone(fx + F.paw - 2, gy, -1); }
+    if (near && !boar && !lion) bsTone(fx, gy, -1);
     if (near && (bear || (lion && strike && !hind))) for (let k = 0; k < 2; k++) bsPut(fx + F.paw + k, gy, BT.bone | BT_BARE);
   };
   leg(true, false); leg(false, false);
@@ -3022,8 +3031,17 @@ function beastStands(o, kind, a) {
     if (out) bsMap(F.trail, x0 - 11, ry + wag, -wag / 12);
     else bsMap(F.tail, x0 - 7 - wag, ry);
   } else if (lion) {
-    if (out) { bsLimb(x0 + 1, ry + 1, 2, x0 - 5, ry, 1.6, 4, 0); bsLimb(x0 - 5, ry, 1.6, x0 - 8, ry - 4 - wag, 1.4, 4, 0, -1); bsBall(x0 - 8.5, ry - 5.5 - wag, 1.6, 1.6, 2); }
-    else { bsLimb(x0 + 1, ry + 1, 2, x0 - 4, ry + 5, 1.6, 4, 0, -1); bsLimb(x0 - 4, ry + 5, 1.6, x0 - 6, ry + 10, 1.4, 4, 0, -1); bsLimb(x0 - 6, ry + 10, 1.4, x0 - 9 - wag, ry + 11 - wag, 1.4, 4, 0); bsBall(x0 - 10 - wag, ry + 11 - wag, 1.6, 1.6, 2); }
+    // A flick travels down the tail to the tuft. The leap draws the curve out straight behind it.
+    const tail = out || pounce ? F.trail : F.tail;
+    let last = ry;
+    for (let i = 0; i < tail.length; i++) {
+      const u = i / (tail.length - 1), y = ry + Math.round(tail[i] * (1 - pounce) + pounce + u * 1.5 * Math.sin(3 * T + seed - 2 * u));
+      const x = x0 - i;
+      bsPut(x, y, 5); bsPut(x, y + 1, 3);
+      if (y > last + 1) bsPut(x, y - 1, 4); else if (y < last - 1) bsPut(x, y + 2, 3);
+      last = y;
+    }
+    bsMap(F.tuft, x0 - tail.length - 1, last - 2);
   } else if (boar) { bsLimb(x0, ry + 2, 1.2, x0 - 3, ry + (out ? 0 : 3) + wag, 1.2, 3, 0); bsPut(x0 - 4, ry + (out ? 0 : 3) + wag, 18); }
   else { bsRun(x0 - 1, ry + 2, 2, 3); bsRun(x0 - 1, ry + 3, 2, 2); }
   // ---- body: every column of it between the line of its back and the line under it, lit along the back and in
@@ -3053,10 +3071,7 @@ function beastStands(o, kind, a) {
   // (its head comes no lower than the sand, however far it has sunk)
   const hx = x0 + bw - 2 + bite, hy = Math.min(top + a.hy + breath + toss + hang - rise(bw - 1) + 2 * bite, -H.deep), ax = hx + H.at[0], ay = hy + H.at[1], fy = top - rise(bw - 1);
   if (wolf) { bsLimb(x0 + bw - 5, fy + 4, 9, hx + 3, hy + 4.5, 8, 4, 11); bsLimb(x0 + bw - 5, fy + 0.5, 2, hx + 2, hy + 1, 2, 21, 0); for (let k = 0; k < 3; k++) bsPut(hx + k, hy + 8 + (k & 1), 11); }
-  else if (lion) {                               // the mane: one mass from the top of its head down its neck to its chest, the face before it
-    bsFlat(hx - 0.5, hy + 4.5, 6.5, 7.5, 20); bsFlat(hx + 2, hy + 10, 5, 4.5, 20); bsFlat(hx - 4, hy + 5, 4, 5, 20);
-    bsHang(hx - 9, hx + 8, 2);
-  }
+  else if (lion) bsMap(F.mane, hx - 10, hy - 3, 0, -1);
   else if (bear) bsLimb(x0 + bw - 6, fy + 5.5, 13, hx + 3, hy + 6, 11, 4, 2);
   else bsLimb(x0 + bw - 5, fy + 6, 11, hx + 2, hy + 5.5, 10, 4, 2);
   const jaw = bite ? H.snap : open ? H.open : null;
@@ -3072,7 +3087,7 @@ function beastLies(o, kind, a) {
   const F = BEAST_FORM[kind], H = BEAST_HEAD[kind], wolf = kind === 'wolf', lion = kind === 'lion', bear = kind === 'bear', boar = kind === 'boar', bw = a.bw, x0 = -(bw >> 1), L = F.legs[0];
   // its tail, out on the sand behind it
   if (wolf) bsMap(F.flat, x0 - 11, -4);
-  else if (lion) { bsLimb(x0 + 1, -3, 2, x0 - 6, -1.5, 1.5, 4, 0); bsLimb(x0 - 6, -1.5, 1.5, x0 - 10, -1, 1.5, 4, 0); bsFlat(x0 - 11.5, -1.5, 1.6, 1.4, 20); }
+  else if (lion) { bsMap(F.flat, x0 - 14, -4); bsMap(F.tuft, x0 - 17, -5); }
   else if (boar) { bsLimb(x0, -4, 1.2, x0 - 3, -2, 1.2, 3, 0); bsPut(x0 - 4, -2, 18); }
   // its body, a mound from the line of its back down to the sand
   for (let i = 0; i < bw; i++) {
@@ -3082,7 +3097,7 @@ function beastLies(o, kind, a) {
   }
   // its head: the back of it as high as the neck it comes from, and leaning down to its nose
   const lean = H.lean, hx = x0 + bw - 2, ax = hx + H.at[0] + 1, ay = Math.round(bsLine(F.low, bw - 1)) - 1 - (H.shut.length - H.rows);
-  if (lion) { bsFlat(hx, ay + 5, 6.5, 6, 20); bsFlat(hx - 4, ay + 5, 4, 4.5, 20); bsHang(hx - 9, hx + 8, 2); }
+  if (lion) bsMap(F.spread, hx - 10, ay - 2);
   else if (bear) bsLimb(x0 + bw - 6, -6, 11, hx + 3, ay + 8, 10, 4, 2);
   else bsLimb(x0 + bw - 5, -4, wolf ? 6 : 8, hx + 2, ay + (wolf ? 8 : 7), wolf ? 6 : 8, 4, wolf ? 11 : 2);
   bsMap(H.shut, ax, ay, lean, 2, H.ears, beastTorn(o.g, H)); beastMarks(o.g, H, ax, ay, lean);
@@ -3096,7 +3111,7 @@ function beastLies(o, kind, a) {
     const rx = x0 + at[0] + (hind ? 1 : -2) + up * 2.5, ry = -3 - up, far = F.lies, ex = rx + far, ey2 = 2 - up;
     if (hind) { bsLimb(rx, ry, w[0] * 0.55, rx + far * 0.55, ey2 - 2, w[1], t, te, -1); bsLimb(rx + far * 0.55, ey2 - 2, w[1], ex, ey2, w2, lt, te, -1); }
     else bsLimb(rx, ry, w[0], ex, ey2, w2, t, te, -1);
-    bsRun(Math.round(ex - w2 / 2), ey2, F.paw, boar ? BT.hoof : L[4]); if (F.tall > 1) bsRun(Math.round(ex - w2 / 2), ey2 - 1, F.paw - 1, L[4]);
+    bsPaw(F, Math.round(ex - w2 / 2), ey2, boar ? BT.hoof : L[4], up);
   }
 }
 
@@ -4081,6 +4096,13 @@ function drawHud(ctx, B) {
   return plates;
 }
 
+// The bar and the words over a lion follow its mane off the sand when it pounces.
+function hudTall(f) {
+  if (f.g.cls !== 'lion') return f.tall;
+  const p = f.pose && f.pose.k === 'leap' && poseOf(f);
+  return f.tall + 2 + (p ? p.lift : 0);      // two dots clear the crown and its line
+}
+
 // The telling of the fight, a line at a time, on the glass. What is told of a side stands under that side's plate,
 // the newest lowest and brightest, each with a mark for what kind of thing it is, and as many of them as there is
 // room for over the sand: three under a plate of three men, fewer under a longer one. The middle of the stands is
@@ -4092,7 +4114,7 @@ const TELL_PITCH = 7.5, TELL_FOOT = 61;      // from the top of one line to the 
 function hudTell(ctx, B, plates, dt) {
   const boxes = [], V = B.view || { z: 1, ox: 0, oy: 0 };
   // (each man who stands and the bar over his head, on the glass: what a line is not to hide)
-  const heads = B.fighters.filter(f => !out(f)).map(f => { const x = f.x * Z * V.z + V.ox / SCALE, y = (f.y * Z - f.tall * FINE / SCALE) * V.z + V.oy / SCALE; return [x - 9 * V.z, y - 6 * V.z, x + 9 * V.z, f.y * Z * V.z + V.oy / SCALE]; });
+  const heads = B.fighters.filter(f => !out(f)).map(f => { const x = f.x * Z * V.z + V.ox / SCALE, y = (f.y * Z - hudTall(f) * FINE / SCALE) * V.z + V.oy / SCALE; return [x - 9 * V.z, y - 6 * V.z, x + 9 * V.z, f.y * Z * V.z + V.oy / SCALE]; });
   ctx.textBaseline = 'alphabetic';
   // One line of side t with its top at y; the last said of its side is the brightest. It says where it is.
   const line = (l, t, y, last) => {
@@ -4155,7 +4177,7 @@ const WORD_WIDE = [60, 42, 30], WORD_FAR = [132, 60, 60], WORD_SEEN = 0.5, WORD_
 const WORD_BAR = 9, WORD_EDGE = 12;      // what it costs a plate to lie on the bar over another man (a row and a half); and how far out of the picture a thing's own place may be
 function hudWords(ctx, B, fixed, dt, shx, shy) {
   const V = B.view || { z: 1, ox: 0, oy: 0 }, cz = V.z, ox = V.ox / SCALE, oy = V.oy / SCALE, L = [], great = [];
-  const headOf = f => (f.y * Z - Math.round(f.tall * FINE / SCALE)) * cz + oy;      // the top of a man's head, on the glass
+  const headOf = f => (f.y * Z - Math.round(hudTall(f) * FINE / SCALE)) * cz + oy;      // the top of a man's head, on the glass
   // (where a man is on the glass, from his feet to the top of his head: nothing written of him is put on him)
   const bodyOf = f => { const x = f.x * Z * cz + ox, hw = (f.g.beast ? 11 : 6) * cz; return [x - hw, headOf(f), x + hw, f.y * Z * cz + oy]; };
   for (const v of B.vfx) {
@@ -6181,7 +6203,7 @@ function drawBattle(ctx, B) {
   hudLag(B);
   for (const f of B.fighters) {
     if (out(f) || B.intro > 0) continue;
-    const fx = f.x * Z, x = Math.round(fx) - 7, y = Math.round(f.y * Z * 4) / 4 - Math.round(f.tall * FINE / SCALE) - 4;
+    const fx = f.x * Z, x = Math.round(fx) - 7, y = Math.round(f.y * Z * 4) / 4 - Math.round(hudTall(f) * FINE / SCALE) - 4;
     ctx.fillStyle = f.charge >= 100 ? '#ffd24a' : '#f5cf9177'; ctx.fillRect(x - 0.75, y - 0.75, 15.5, 3.75);
     hudGauge(ctx, x, y, 14, 1.25, f.hp / f.maxHp, B.col[f.team], { lag: f.hudHp / f.maxHp });
     hudGauge(ctx, x, y + 1.9, 14, 0.6, f.charge / 100, f.charge >= 100 ? '#fff4ad' : '#eebb4f', { trough: '#372216' });

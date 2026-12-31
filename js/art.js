@@ -876,14 +876,24 @@ function beastBust(ctx, g, win, how) {
       put(x, 26 + i, 2, 2); put(x, 27 + i, 2, 1);
     }
   } else if (kind === 'lion') {
-    ball(24, 27, 21.5, 27, 3, 1, 5, { teeth: 19, jag: 0.12, ph: 0.4 });                            // its mane: all round its head
-    ball(24, 48, 20, 14, 3, 2, 6, { teeth: 11, jag: 0.14 });                                       // and down over its chest
-    tint(24, 26, 14.5, 17, 1, 3);                                                                  // (darker close about its face)
+    ball(24, 26, 21, 25, 3, 2, 6, { teeth: 17, jag: 0.12, ph: 0.4 });                            // the mane, dark close about its face
+    ball(24, 48, 20, 14, 3, 2, 6, { teeth: 11, jag: 0.14 });
+    tint(24, 26, 15, 18, 1, 3);
+    // Locks fan out from the temples and hang over the chest. The edge of each catches the light.
+    for (const [x, y, w, tx, ty] of [[12, 9, 10, 6, 4], [16, 11, 9, 15, 0], [19, 11, 11, 22, 1], [9, 12, 9, 2, 17],
+      [9, 17, 7, 0, 25], [8, 22, 8, 3, 34], [9, 26, 8, 5, 42], [6, 37, 8, 3, 51], [11, 30, 8, 11, 48],
+      [12, 42, 9, 15, 56], [16, 34, 8, 21, 53], [18, 46, 7, 23, 56]]) {
+      tri([x, y, x + w, y, tx, ty], 3, 2, 6); tri([48 - x, y, 48 - x - w, y, 48 - tx, ty], 3, 3, 6);
+    }
     ball(12.5, 9.5, 3.6, 3.6, 1, 2, 5); ball(35.5, 9.5, 3.6, 3.6, 1, 3, 6);                        // its ears, round, out of the mane
     ball(12.9, 10.1, 1.8, 2, 3, 4, 6); ball(35.1, 10.1, 1.8, 2, 3, 5, 6);
-    ball(24, 22.5, 10.5, 12.5, 1, 1, 5);                                                           // its face
-    ball(19.5, 31, 5.2, 4.6, 2, 1, 4); ball(28.5, 31, 5.2, 4.6, 2, 2, 5);                          // the pads its whiskers stand in
-    ball(24, snarl ? 41.5 : 36.5, 4.6, 3, 2, 1, 4);                                                // its chin
+    ball(24, 22.5, 11, 12.5, 1, 1, 5);                                                             // its face
+    tri([16, 9, 29, 9, 22, 14], 3, 2, 5); tri([22, 9, 31, 9, 25, 12], 3, 3, 5);
+    ball(19.5, 31, 5.6, 4.6, 2, 1, 4); ball(28.5, 31, 5.6, 4.6, 2, 2, 5);                           // the pads its whiskers stand in
+    ball(24, snarl ? 41 : 36, 5.5, 3, 2, 1, 4);                                                     // its chin
+    if (old || seed % 5 === 0) for (let i = 0; i < 4; i++) for (const x of [14 + i, 33 - i]) {        // pale hairs climbing into its mane
+      put(x, 26 + i, 2, 2); put(x, 27 + i, 2, 3);
+    }
     for (let y = 15; y <= 26; y++) { tone(y * 48 + 21, -1); tone(y * 48 + 26, 1); }                // the broad bridge of its nose: light down one edge of it, dark down the other
     for (let x = 15; x <= 19; x++) { put(x, 23, 2, 3); put(47 - x, 23, 2, 4); }                    // (pale under its eyes)
   } else if (kind === 'bear') {
@@ -942,7 +952,8 @@ function beastBust(ctx, g, win, how) {
   } else if (kind === 'lion') {
     eyes(16, 20, '#e8a83a', '#fff0b0');
     M2(15, 19, 5, 1, ink); M2(15, 20, 1, 1, ink); M2(19, 20, 1, 2, ink); M2(20, 22, 1, 1, C1[6]); M2(16, 22, 3, 1, C1[5]);      // its lids, and the dark that runs from the inner corner
-    M2(15, 17, 4, 1, C1[4]); M2(16, 16, 3, 1, C1[4]);                                              // its brow, heavy
+    M2(14, 17, 4, 1, C1[4]); M2(17, 18, 3, 1, C1[4]); M2(14, 16, 4, 1, C1[2]);                     // its brow, heavy
+    M2(20, 23, 1, 2, C1[5]); M2(19, 25, 1, 1, C1[4]);
     R(20, 27, 8, 2, '#8a4a3a'); R(21, 29, 6, 1, '#8a4a3a'); R(22, 30, 4, 1, '#7a3e30'); R(21, 27, 3, 1, '#a8625a'); R(20, 28, 1, 1, '#3a1c16'); R(27, 28, 1, 1, '#3a1c16');      // its nose, broad and flat
     R(23, 31, 2, 2, C1[6]);
     M2(17, 30, 1, 1, C2[5]); M2(19, 31, 1, 1, C2[5]); M2(17, 32, 1, 1, C2[5]);                     // where its whiskers stand
@@ -950,7 +961,9 @@ function beastBust(ctx, g, win, how) {
     if (!snarl) { R(19, 33, 10, 1, C1[6]); R(22, 35, 4, 1, C2[5]); }
     else {
       R(19, 32, 10, 1, ink); R(19, 33, 10, 6, maw); R(20, 39, 8, 1, maw);                          // it roars
-      M2(20, 33, 1, 4, white); R(22, 33, 4, 1, tooth); M2(21, 37, 1, 3, white); R(22, 39, 4, 1, tooth); R(22, 36, 4, 3, tongue); R(22, 36, 4, 1, shade(tongue, 0.8));
+      M2(19, 33, 2, 2, tooth); M2(20, 33, 1, 4, white); R(22, 33, 4, 1, tooth);
+      R(22, 36, 4, 3, tongue); R(22, 36, 4, 1, shade(tongue, 0.8));
+      M2(21, 37, 1, 3, white); R(22, 39, 4, 1, tooth);
       M2(21, 24, 2, 1, C1[5]); M2(20, 26, 1, 1, C1[5]);
     }
   } else if (kind === 'bear') {

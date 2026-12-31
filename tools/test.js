@@ -4461,7 +4461,18 @@ test('the beasts on the sand: every kind in every pose is whole dots within its 
     // claws have no line: a bear has them always, a lion when it springs, and they are off its body
     const bone = pal[BT.bone], claws = P => P.claws.filter(k => P.shown.get(k) === bone).length;
     assert(S.claws.length === claws(S) && claws(S) === (kind === 'bear' ? 4 : 0), kind + ': as it stands ' + S.claws.length + ' dots of it have no line, ' + claws(S) + ' of them claws');
-    if (kind === 'lion') assert(claws(K) === 2, 'a lion that springs shows ' + claws(K) + ' dots of claw');
+    if (kind === 'lion') {
+      assert(claws(K) === 2, 'a lion that springs shows ' + claws(K) + ' dots of claw');
+      const leap = atkAnim => look(g, { atkAnim, abil: { k: 'leap' } }), reach = leap(1), land = leap(0.7);
+      assert(claws(reach) === 2 && claws(land) === 2 && reach.x1 > K.x1 && spot(reach.claws[0])[1] < spot(land.claws[0])[1] && !leap(0.2).claws.length, 'a lion does not reach past its bite, come down on its paws and draw in its claws in Pounce');
+      const mane = pal.slice(17, 23), locks = (P, tail) => [...P.shown].filter(([k, c]) => (tail ? spot(k)[0] < -box.aft : spot(k)[0] > 0) && mane.includes(c)).length;
+      assert(locks(S) > 64 && locks(D) > 24 && locks(S, true) >= 6 && locks(D, true) >= 6, 'a lion loses its mane or the tuft of its tail as it stands or lies');
+      assert(-S.x0 - back <= 28, 'the last lion at the Great Waterfall has its tail cut off');
+      const f = { g, tall, facing: 1, pose: { k: 'leap', t: 0.44, dur: 0.44 } };
+      assert(hudTall(f) >= -reach.top + 1 + poseOf(f).lift, 'the bar over a lion cuts across its mane in Pounce');
+      f.pose.t = 0;
+      assert(hudTall(f) === hudTall({ g, tall }), 'the bar stays up when a lion lands');
+    }
     // turned about it is its own mirror, about the spot it stands on
     for (const name of ['standing', 'striding 3', 'gathering 1', 'springing', 'hurt 3', 'lying']) {
       const R = L[name], M = look(g, Object.assign({ facing: -1 }, poses.find(p => p[0] === name)[1]));
