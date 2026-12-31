@@ -5869,6 +5869,7 @@ test('the animals of the scenes: whatever goes on four legs and is seen whole in
         if (K && !K.sit) L.push({ graze: true }, { graze: true, over: 5 }, { wag: true });
         if (K && K.lies) L.push({ lie: true }, { lie: true, up: true }, { lie: true, up: true, wag: true, T: 3.1 });
         if (K && K.loads) { for (const load of Object.keys(K.loads)) L.push({ load }); L.push({ load: 'cloth', cloth: '#7a3a8e' }, { rider }, { rider, load: 'cloth', moving: true, walk: 2.5 }, { load: 'pack', graze: true }, { on: (P, A, back) => { P(-2, back - 4, 5, 4, '#123456'); A(-1, back + 1, 3, 2, '#654321'); } }); }
+        if (kind === 'sheep') for (const T of [0.2, 1.6, 6.4, 6.9, 10.9]) L.push({ T, ...landFlockPose(T, 0), c: '#b19069' });
         if (kind === 'fox') for (const T of [0.62, 1.55, 2.38, 6.25]) L.push({ seed: 1, T, low: Math.sin(T * 3) > 0.2 ? 3 : 0, eyes: '#ffe77a' });
         if (kind === 'dog') L.push({ lie: true, T: 0.8 }, { lie: true, up: true, wag: true, seed: 6, T: 8.45 }, { wag: true, low: 2 }, { c: '#c9a86a', moving: true, walk: 0.1, wag: true, seed: 5 });
         if (kind === 'hound') L.push({ low: 9, c: '#f0ece0', seed: 1 }, { c: '#2a2620', lie: true }, { lie: true, wag: true, T: 0.1 });
@@ -16977,6 +16978,32 @@ test('The bones of a whale: the jaw blocks the sand only after it is set down, a
       assert((end === 'carted' ? sc.loadT : sc.liftT) === 2);
     }
   } finally { landSites = sites; }
+}));
+
+test('The flock: the fleece rises with the stride, the head goes down and comes up by degrees, and a sheep that steps aside looks up', () => drawingGame()(function () {
+  const ctx = document.createElement('canvas').getContext('2d'), paint = o => yardAnimal(ctx, 'sheep', 40, 40, 1, o);
+  for (let i = 0; i < 8; i++) {
+    paint({ moving: true, walk: i * Math.PI / 4 + 0.1 });
+    const y = i % 4 < 2 ? -14 : -15;
+    assert(bsAt(-5, y) === 6 && bsAt(-1, y + 9) === 2 && bsAt(11, y - 1) === BT.eye, 'the fleece or the face came away on step ' + i);
+  }
+  for (const seed of [0, 3, 20, 30]) {
+    let last, fed = false, raised = false;
+    for (let i = 0; i <= 270; i++) {
+      const T = i / 24, pose = landFlockPose(T, seed);
+      assert(!!pose.graze === landGrazes(T, seed));
+      paint({ T, ...pose });
+      let y = -1;
+      while (y >= -18 && bsAt(pose.graze ? 15 : 14, y) !== BT.nose) y--;
+      assert(y >= -18 && (!last || Math.abs(y - last) <= 2), 'the nose jumped or disappeared at ' + T + ' for sheep ' + seed);
+      last = y;
+      if (y === -1) fed = true;
+      if (y <= -12) raised = true;
+    }
+    assert(fed && raised, 'a sheep never grazed or never looked up');
+  }
+  paint(landFlockPose(0, 20, true));
+  assert(bsAt(14, -13) === BT.nose || bsAt(14, -12) === BT.nose, 'a sheep stepped aside with its nose in the grass');
 }));
 
 test("The shepherds' fold: the boy's dog, the bowl and the flock follow the ending at the wolf stone", () => drawingGame()(function () {

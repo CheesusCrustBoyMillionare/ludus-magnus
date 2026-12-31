@@ -494,7 +494,7 @@ function yardPerson(ctx, X, Y, d, o) {
 // it, dot for dot (rows, as BEAST_HEAD has them), with at, where the corner of that lies from the end of its chest
 // and the top of its back, join, where in it the neck comes and how thick, and eye; down, the same for its head let
 // down to the grass (at: from its chest, and from the ground); ears and tail, which paint those; round, the lights on
-// its haunch and its shoulder; wool and shag, the coat of a sheep and what hangs under a goat; lies and low, how it
+// its haunch and its shoulder; lid, its eye shut, and shag, what hangs under a goat; lies and low, how it
 // lies on its belly with its head up, and asleep, the whole of it lying asleep, dot for dot; loads, what can be put
 // on it; col, its colour where none is said, and coats, the three coats that colour makes (its own, a pale one and a
 // third: a mane and a tail, the ears of a dog, the face and legs of a sheep). A cat is its two pictures, sit and curl.
@@ -700,14 +700,30 @@ const ANIMALS = (() => {
     // The long brush swings from the root. Its white end breaks into the red.
     tail: (x0, ry, wag) => bsMap(['.........5555.', '......55565443', '....e55544433.', '..eed4454333..', '.eddd443333...', 'dccc43333.....', '..bbb22.......'], x0 - 12, ry - 1 + wag, -wag / 13),
   });
-  const sheep = { col: '#ece6d6', bw: 17, bh: 9, lh: 5, wool: true, eye: '#d8ccb0',
-    top: [[0, 3], [1, 1.4], [3, 0.4], [6, 0], [13, 0], [16, 1]], bot: [[0, 7], [2, 8.6], [5, 9], [12, 9], [15, 8.4], [16, 7]],
+  // Locks of fleece overlap the dark legs. The cap comes down with the brow when it grazes.
+  const sheep = { col: '#ece6d6', bw: 17, bh: 9, lh: 5, eye: '#f5d592', lid: 19,
+    top: [[0, 3], [2, 1], [14, 1], [16, 2]], bot: [[0, 7], [2, 8], [14, 8], [16, 7]],
     hip: [3, 6], sho: [13, 6], rest: [0, 0], apart: [2, -2], hind: [2.6, 1.6, 1.4], fore: [2, 1.4], hock: 2, back: 0.4, paw: 2, tall: 1, stride: 1.5, lift: 1,
-    legs: [[19, 18, 19, 18, HOOF], [18, 17, 18, 17, HOOF]], neck: [-2, 2, 6],
-    up: { at: [0, -3], join: [1.5, 3, 4], eye: [3, 2], rows: ['.565..', 'BCDDC.', '.CDyDC', '.CDDDD', '..CDDn', '...CC.'] },
-    down: { at: [2, 0], join: [1.5, 1, 4], eye: [3, 2], rows: ['.56...', 'BCDD..', '.CDyD.', '.CDDDC', '..CDDD', '..CDDn', '...CC.'] },
-    coats: c => [c, '#faf6ea', '#3a3228'],
-    tail: (x0, ry) => { bsPut(x0 - 1, ry + 1, 3); bsPut(x0 - 1, ry + 2, 3); bsPut(x0 - 1, ry + 3, 2); },
+    legs: [[20, 18, 19, 18, HOOF], [18, 17, 18, 17, HOOF]], neck: [-2, 3, 5],
+    up: { at: [0, -4], join: [1.5, 3, 4], eye: [3, 3], rows: ['.565...', '45556..', '.3DDE..', '.BCyDE.', '.BCDEFn', '..BCDCn', '...ABB.'] },
+    down: { at: [2, 0], join: [1.5, 2, 4], eye: [3, 3], rows: ['.565..', '45556.', '.3CDD.', '.BCyDE', '..BCEF', '..BCDn', '...BAn'] },
+    ears: (x, y, flick, down) => {
+      if (down) bsMap(flick ? ['..E.', '..DB', '..DC', '...B'] : ['.E..', '.ED.', '..DB', '...A'], x - 3, y - 2);
+      else bsMap(flick ? ['FE..', '.DCB', '..BA'] : ['.EED', 'EDBA', 'CB..'], x - 3, y + (flick ? 1 : 2));
+    },
+    marks: [
+      '...665.5665.565..',
+      '..65545555456554.',
+      '.55.dd5..d4555455',
+      '45.d445dd4554dd.5',
+      '345665455....5654',
+      '3d455d4554d54454d',
+      '234dd34dd3454dd43',
+      '.3334333433d4433.',
+      '..232.3322.3332..',
+      '...2...2....22...'],
+    coats: c => [c, mixHex(c, '#614439', 0.28), '#483b38'],
+    tail: (x0, ry, wag) => bsMap(wag ? ['.55', '54d', '33.'] : ['.55', '544', '4d3', '32.'], x0 - 2, ry),
   };
   const goat = { col: '#d8d2c0', bw: 14, bh: 6, lh: 7, shag: true,
     top: [[0, 2], [1, 0.8], [3, 0], [9, 0.4], [13, -0.4]], bot: [[0, 5], [3, 6], [9, 6], [12, 5.4], [13, 4]],
@@ -752,13 +768,8 @@ function animalPal(kind, c) {
   P[BT.ink] = '#1c1310'; P[BT.eye] = K.eye || '#1c1310'; P[BT.white] = '#ffffff'; P[BT.bone] = '#d8ccb0'; P[BT.nose] = K.nose || '#1c1310'; P[BT.hoof] = '#2a1e16';
   return _animalPal[key] = P;
 }
-// The tone of a dot of its body: light along its back and in shade under its belly, as a beast's is; and the curls
-// of a sheep.
-function animalCoat(K, i, k, r, n) {
-  let l = k === 0 || k < n * 0.22 ? 5 : r < n * 0.14 ? 2 : r < n * 0.38 ? 3 : 4;
-  if (K.wool && k > 0 && r > 0 && (i * 3 + k * 5) % 7 === 0) l = Math.max(2, l - 1);
-  return l;
-}
+// Light along its back and shade under its belly, as on a beast.
+function animalCoat(k, r, n) { return k === 0 || k < n * 0.22 ? 5 : r < n * 0.14 ? 2 : r < n * 0.38 ? 3 : 4; }
 // One of them on its feet: standing, walking (o.moving, and o.walk, which goes round once in a stride as a man's
 // does), or with its head down to the grass (o.graze). Says the row its back is on.
 function animalStands(K, o) {
@@ -777,9 +788,9 @@ function animalStands(K, o) {
   K.tail(x0, top + Math.round(bsLine(K.top, 0)), Math.sin(T * (o.wag ? 11 : 3) + seed) > (o.wag ? 0 : 0.6) ? 1 : 0, o);
   // its body: every column of it between the line of its back and the line under it
   for (let i = 0; i < bw; i++) {
-    const ty = top + Math.round(bsLine(K.top, i)) + (K.wool && i % 4 === 2 ? 1 : 0), by = top + Math.round(bsLine(K.bot, i)) - 1 - (K.wool && i % 4 === 0 ? 1 : 0), n = by - ty + 1;
+    const ty = top + Math.round(bsLine(K.top, i)), by = top + Math.round(bsLine(K.bot, i)) - 1, n = by - ty + 1;
     _bsTop[i] = ty; _bsBot[i] = by;
-    for (let y = ty; y <= by; y++) bsPut(x0 + i, y, animalCoat(K, i, y - ty, by - y, n));
+    for (let y = ty; y <= by; y++) bsPut(x0 + i, y, animalCoat(y - ty, by - y, n));
     if (K.shag && i > 1 && i < bw - 2 && i % 2) bsPut(x0 + i, by + 1, 2);      // what hangs under it
   }
   leg(true, true); leg(false, true);
@@ -798,7 +809,7 @@ function animalStands(K, o) {
   if (K.marks) bsMap(K.marks, x0, top);
   if (K.ears) K.ears(ax, ay, Math.sin(T * 0.9 + seed * 2.1) > 0.93 ? 1 : 0, down);
   bsMap(H.rows, ax, ay);
-  if (Math.sin(T * 1.1 + seed) > 0.975) bsPut(ax + H.eye[0], ay + H.eye[1], K.wool ? 19 : 3);      // (it blinks)
+  if (Math.sin(T * 1.1 + seed) > 0.975) bsPut(ax + H.eye[0], ay + H.eye[1], K.lid || 3);      // (it blinks)
   return { top, ax, ay, down };
 }
 // The browband, cheek strap and bit follow the head, even with its muzzle down.
@@ -838,7 +849,7 @@ function animalLies(K, o) {
     if (K.breath && Math.sin(T * 2.4 + seed) > 0.4) bsMap(K.breath, x, y - 1);
     return;
   }
-  for (let i = 0; i < bw; i++) { const ty = Math.round(bsLine(K.low, i)); for (let y = ty; y <= -1; y++) bsPut(x0 + i, y, animalCoat(K, i, y - ty, -1 - y, -ty)); }
+  for (let i = 0; i < bw; i++) { const ty = Math.round(bsLine(K.low, i)); for (let y = ty; y <= -1; y++) bsPut(x0 + i, y, animalCoat(y - ty, -1 - y, -ty)); }
   bsBall(x0 + (big ? 4 : 2.5), big ? -4 : -2.6, big ? 3.6 : 2.4, big ? 3.4 : 2.2, 0); bsRun(x0 + (big ? 5 : 3), -1, big ? 4 : 3, L[4]);      // its haunch, and the hind foot that comes out from under it
   bsLimb(x0 + bw - 3, -2.4, big ? 2.4 : 1.6, x0 + bw + (big ? 4 : 2), -1.6, big ? 2 : 1.4, L[2], L[3]); bsRun(x0 + bw + (big ? 3 : 1), -1, 2, L[4]);
   // (asleep, its head is let down between its feet: lower than its back, and what of it is under the ground is not there)
