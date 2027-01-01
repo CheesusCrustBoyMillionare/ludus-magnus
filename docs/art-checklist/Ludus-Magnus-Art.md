@@ -447,7 +447,7 @@ Each of the 17 named relics has its own drawing. The journal shows the captain�
 
 Four fame tiers, one imperial variant and four families of wild battleground. These are the fight views, separate from the street facade and story pit.
 
-- [ ] **A01 · Village Pits** — Timber barrier, planks, rough seating and small crowd. [js/combat.js · 17](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/combat.js#L17)
+- [ ] **A01 · Village Pits** — Timber barrier, planks, rough seating and small crowd. [js/combat.js · 5564](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/61a68cb1a70d98f39e9bf39b666f1bc5b2e09eeb/js/combat.js#L5564)
 - [ ] **A02 · Provincial Arena** — Rough stone, higher stands and a denser crowd. [js/combat.js · 17](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/combat.js#L17)
 - [ ] **A03 · City Amphitheatre** — Stone tiers, banners, packed stands and arena trim. [js/combat.js · 17](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/combat.js#L17)
 - [ ] **A04 · The Great Arena** — Marble, awnings, coloured cloth and full amphitheatre. [js/combat.js · 17](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/combat.js#L17)
