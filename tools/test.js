@@ -21060,6 +21060,46 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('objects thrown from the seats: each turns in flight and lies where it landed, coins and crusts hop, and the rain of flowers waits for the victor', () => drawingGame()(function () {
+  newGame();
+  const man = cls => makeGladiator(30, { cls }), B = createBattle([man('murmillo')], [man('thraex')], { tier: 2, noIntro: true });
+  const S = showInit(B), hand = { x: 85, y: 49, stand: 0 }, kinds = ['petal', 'leaf', 'bread', 'palm', 'coin'];
+  for (const [i, kind] of kinds.entries()) {
+    const scrap = kind === 'leaf' || kind === 'bread', which = scrap ? 'scrap' : kind;
+    showThrow(B, 140 + i * 24, 161, which, hand);
+    const o = S.thrown[i], start = showFlight(B, o, 0);
+    assert(start.x === hand.x + 2 && start.y === hand.y - 9 && hand.stand > 0, 'a throw misses the hand');
+    assert((scrap ? o.kind === (SHOW_GIFTS.scrap.indexOf(o.col) < 2 ? 'leaf' : 'bread') : o.kind === kind) && SHOW_GIFTS[which].includes(o.col), 'the wrong thing leaves the seats');
+    // Look at both sorts of scrap, whichever two were thrown.
+    o.kind = kind; o.col = SHOW_GIFTS[which][kind === 'bread' ? 2 : 0];
+    const middle = showFlight(B, { ...o, t: 0.5 }, 1), end = showFlight(B, { ...o, t: 1 }, 2);
+    assert(middle.y < (start.y + end.y) / 2 - 20 && end.x === o.x1 && end.y === o.y1, 'the arc or its end is lost');
+    const face = showGift(kind, o.col, 0), edge = showGift(kind, o.col, 2), flat = showGift(kind, o.col, -1);
+    assert(face === showGift(kind, o.col, 8) && edge.width < face.width && flat.height < face.height, 'a piece does not turn, lie flat or keep its sheet');
+    assert(SHOW_DEBRIS[kind].every(rows => rows.every(row => row.length === rows[0].length && /^[.hcd]+$/.test(row))), 'a torn drawing of a ' + kind);
+    o.t = 0.99; o.dur = 1;
+  }
+  showStep(B, S.t + 0.02);
+  assert(!S.thrown.length && S.litter.length === kinds.length && S.litter.every((l, i) => l.kind === kinds[i] && l.x === 140 + i * 24 && l.y === 161), 'a throw leaves the wrong litter');
+  const paint = fn => {
+    const laid = [];
+    fn({ fillRect() {}, drawImage(cv, x, y) { laid.push([x, y + cv.height - 1]); } });
+    return laid;
+  };
+  const floor = t => paint(c => showLitter(c, S, t));
+  assert(floor(S.t + 0.1).map(a => a[1]).join() === '161,161,159,161,157', 'a crust or a coin misses its hop, or a leaf bounces');
+  assert(floor(S.t + 1).every(a => a[1] === 161), 'something stays in the air');
+  for (let i = 0; i < 160; i++) S.thrown.push({ kind: 'petal', col: '#d94a3a', t: 1, dur: 1, x1: i + 9, y1: 173 });
+  showStep(B, S.t + 0.05);
+  assert(S.litter.length === 160 && S.litter.every((l, i) => l.x === i + 9), 'the oldest litter was not cleared first');
+  B.over = true; B.winner = 0; B.outro = 2;
+  const petals = time => paint(c => showFront(c, B, time)).join(), shower = petals(2);
+  assert(shower && petals(3) === shower, 'the flowers are missing or still falling while the ceremony is paused');
+  B.outro += 0.25;
+  assert(petals(3) !== shower, 'the flowers hang still as the ceremony goes on');
+  B.blunt = true; assert(!petals(3), 'a practice bout brings flowers');
+}));
+
 // The people who watch a fight: the crowd in the seats (createBattle seats it and drawSpectator paints one of it), the
 // men with trays on the stairs, and the editor in his box with those about him (showEditor). Every arena is filled
 // here several times over and everybody in it looked at: where he sits and as what, each way he can be painted, and

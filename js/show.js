@@ -5,8 +5,11 @@
 // and never changes it, and it keeps its own state on B.show, stepped from the drawing code.
 // Coordinates are sprite pixels (428x240), the same as the backdrop.
 
-const SHOW_PETALS = ['#e06a8a', '#f2ecd8', '#e8b545', '#d94a3a', '#f0c0d0'];
-const SHOW_SCRAPS = ['#6f9a3a', '#8ab04a', '#c9a763', '#7a5a2a'];
+const SHOW_GIFTS = {
+  petal: ['#e06a8a', '#f2ecd8', '#e8b545', '#d94a3a', '#f0c0d0'],
+  scrap: ['#6f9a3a', '#8ab04a', '#c9a763', '#7a5a2a'],
+  palm: ['#5a9a3a', '#8fc35a'], coin: ['#e8b545', '#fff0b0'],
+};
 
 function showInit(B) {
   const S = B.show = { t: B.clock, exc: B.exc, thrown: [], litter: [], puffs: [], motes: [], bored: 0, nextThrow: 0, steps: {}, fell: {}, at: {}, fill: 0, rings: [] };
@@ -59,12 +62,84 @@ function showDress(B) {
 }
 
 // Something leaves a spectator's hand and lands on the sand, where it stays.
-function showThrow(B, tx, ty, cols, from) {
+function showThrow(B, tx, ty, kind, from) {
   const S = B.show, front = B.crowd.filter(p => p.y >= 40 && Math.abs(p.x - tx) < 150);
   const p = from || (front.length ? pick(front) : null);
   if (!p) return;
   p.stand = Math.max(p.stand, 0.7);
-  S.thrown.push({ x0: p.x + 2, y0: p.y - 9, x1: clamp(tx, 6, 420), y1: clamp(ty, 92, 232), t: 0, dur: rand(0.7, 1.15), col: pick(cols), arc: rand(26, 44) });
+  const dur = rand(0.7, 1.15), col = pick(SHOW_GIFTS[kind]);
+  if (kind === 'scrap') kind = SHOW_GIFTS.scrap.indexOf(col) < 2 ? 'leaf' : 'bread';
+  S.thrown.push({ x0: p.x + 2, y0: p.y - 9, x1: clamp(tx, 6, 420), y1: clamp(ty, 92, 232), t: 0, dur, col, kind, arc: rand(26, 44) });
+}
+
+// Face on, turning, edge on and at rest. A scrap is a torn leaf or the heel of a loaf.
+const SHOW_DEBRIS = {
+  petal: [
+    ['.h.h.', 'hcccd', '.ccd.', '..d..'],
+    ['..hc', '.hcd', 'ccd.', '.d..'],
+    ['.h', '.c', 'cd', 'd.'],
+    ['.h.c.', 'dcccd'],
+  ],
+  leaf: [
+    ['..h.h.', 'h.chcd', 'hchcd.', '.dhd..', '.d....'],
+    ['..h.', 'h.ch', 'chcd', '.hd.', 'd...'],
+    ['.h.', 'ch.', '.cd', '.c.', '.d.'],
+    ['..hc.h.', '.cchccd', 'ddcd.d.'],
+  ],
+  bread: [
+    ['.hhh.', 'hcchc', 'dchc.', '.ddd.'],
+    ['.hh.', 'hchc', 'chc.', 'dc..', '.d..'],
+    ['hc', 'ch', 'cc', 'dc', 'd.'],
+    ['.hhc.', 'hcccd', 'dd.d.'],
+  ],
+  palm: [
+    ['......hh', '....h.hc', '..h.ccd.', '..c.hccc', '.hchdd..', '.chccc..', '.hd.....', 'd.......'],
+    ['...h.', '.h.ch', '.chcd', 'h.hc.', 'cch.h', '.hcc.', '.hd..', '.d...'],
+    ['..h.', '.ch.', '..cc', '.ch.', '..c.', '.hd.', '.d..'],
+    ['...h.h.h.', '..c.c.cch', '.dhhcccd.', 'd..dd.d..'],
+  ],
+  coin: [
+    ['.hhh.', 'hcchd', 'hchcd', 'dcccd', '.ddd.'],
+    ['.hh.', 'hccd', 'hchd', 'dcd.', '.dd.'],
+    ['.h', 'hc', 'hc', 'cd', 'd.'],
+    ['.hhc.', 'hcccd', '.ddd.'],
+  ],
+};
+// One sheet for each way a thing turns in the air. Its last picture lies flat on the sand.
+const showDebris = new Map();
+function showGift(kind, col, turn) {
+  // Turn the slant the other way once past the edge. A negative turn is one of the two ways it can lie.
+  const edge = turn & 3, pose = turn < 0 ? 3 : edge === 3 ? 1 : edge;
+  const flip = turn < 0 ? turn === -2 : !!(turn & 4) !== (edge === 3);
+  const key = kind + col + pose + Number(flip);
+  if (showDebris.has(key)) return showDebris.get(key);
+  const rows = SHOW_DEBRIS[kind][pose], cv = Object.assign(document.createElement('canvas'), { width: rows[0].length, height: rows.length });
+  const gold = kind === 'coin', Q = [];
+  showFig(Q, rows, 0, 0, { c: col, h: gold ? '#fff9cd' : hexShade(col, 1.47), d: gold ? '#9a521d' : hexShade(col, 0.54) }, flip);
+  showLay(cv.getContext('2d'), Q, true);
+  showDebris.set(key, cv);
+  return cv;
+}
+// A gust catches the light things broadside. The flutter dies away at either end of the flight.
+function showFlight(B, o, T) {
+  const t = o.t, lift = 4 * t * (1 - t), x = o.x0 + (o.x1 - o.x0) * t, y = o.y0 + (o.y1 - o.y0) * t - lift * o.arc;
+  const light = o.kind === 'petal' || o.kind === 'leaf', phase = o.x0 + o.arc + t * (light ? 14 : 19);
+  const drift = light ? lift * (Math.sin(phase) * 4 + showWind(B, x, y, T) * 9) : 0;
+  return { x: Math.round(x + drift), y: Math.round(y + (light ? lift * Math.cos(phase) * 2 : 0)), turn: Math.floor(phase) };
+}
+function showLitter(ctx, S, T) {
+  for (const l of S.litter) {
+    const { x, y, col, kind } = l;
+    if (!kind) {      // the folds of the starter's white cloth
+      ctx.fillStyle = col; ctx.fillRect(x, y, 2, 1); ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(x, y + 1, 2, 1);
+      continue;
+    }
+    // A coin hops on its rim, a crust once on its heel. The rest settle where they fall.
+    const t = (T - l.at) / 0.22, hop = t > 0 && t < 1 ? Math.round(4 * t * (1 - t) * (kind === 'coin' ? 4 : kind === 'bread' ? 2 : 0)) : 0;
+    const piece = showGift(kind, col, hop ? Math.floor(6 * t) : -1 - (x & 1));
+    ctx.fillStyle = '#3c201d55'; ctx.fillRect(x - 1, y + 1, kind === 'palm' ? 6 : 4, 1);
+    ctx.drawImage(piece, x - (piece.width >> 1), y + 1 - piece.height - hop);
+  }
 }
 
 // ---- snow under their feet ----
@@ -246,7 +321,7 @@ function showStep(B, T) {
     for (const p of B.crowd) if (Math.random() < jump * 4) p.stand = Math.max(p.stand, rand(0.5, 1.5));
     if (jump > 0.07) {
       const live = B.fighters.filter(f => !out(f)), f = live.length ? pick(live) : B.fighters[0];
-      for (let i = 0; i < Math.min(6, Math.round(jump * 30)); i++) showThrow(B, f.x * 2 + rand(-40, 40), Math.max(94, f.y * 2 + rand(-30, 6)), SHOW_PETALS);
+      for (let i = 0; i < Math.min(6, Math.round(jump * 30)); i++) showThrow(B, f.x * 2 + rand(-40, 40), Math.max(94, f.y * 2 + rand(-30, 6)), 'petal');
     }
   }
   // They follow the fight as partisans. Each new thing that is told of it (B.log) lifts one side and sinks the other:
@@ -294,19 +369,19 @@ function showStep(B, T) {
     for (const p of B.crowd) if (Math.abs(p.x - S.wave.x) < 12 && !p.slump) p.stand = Math.max(p.stand, 0.4);
     if (S.wave.x > 450) S.wave = S.wave.dir > 0 && Math.random() < 0.5 ? { x: 450, dir: -1 } : null; else if (S.wave.x < -30) S.wave = null;
   }
-  // a dull fight brings cabbage stalks instead
+  // A dull fight brings torn cabbage leaves and crusts instead.
   S.bored = fighting && B.exc < 0.05 ? S.bored + dt : 0;
   if (S.bored > 7 && T > S.nextThrow) {
     S.nextThrow = T + rand(0.8, 2.2);
     const live = B.fighters.filter(f => !out(f));
-    if (live.length) { const f = pick(live); showThrow(B, f.x * 2 + rand(-18, 18), f.y * 2 + rand(-8, 8), SHOW_SCRAPS); }
+    if (live.length) { const f = pick(live); showThrow(B, f.x * 2 + rand(-18, 18), f.y * 2 + rand(-8, 8), 'scrap'); }
     if (Math.random() < 0.4) cry('VERBERA!', -1, 1);              // and shouts to get on with it
   }
   // when it is settled the victors stand in a rain of petals and coins
   if (B.over && B.outro > 0.2 && B.outro < B.outroEnd && T > S.nextThrow) {
     S.nextThrow = T + 0.07;
     const win = B.fighters.filter(f => f.team === B.winner && !out(f));
-    if (win.length) { const f = pick(win); showThrow(B, f.x * 2 + rand(-34, 34), f.y * 2 + rand(-22, 12), SHOW_PETALS); }
+    if (win.length) { const f = pick(win); showThrow(B, f.x * 2 + rand(-34, 34), f.y * 2 + rand(-22, 12), 'petal'); }
   }
   for (const p of B.crowd) { p.stand = Math.max(0, p.stand - dt); p.slump = Math.max(0, p.slump - dt); }
   for (const c of S.shouts) c.t += dt;
@@ -319,7 +394,7 @@ function showStep(B, T) {
   }
   for (const o of S.thrown) {
     o.t += dt / o.dur;
-    if (o.t >= 1) { o.dead = true; S.litter.push({ x: Math.round(o.x1), y: Math.round(o.y1), col: o.col }); }
+    if (o.t >= 1) { o.dead = true; S.litter.push({ x: Math.round(o.x1), y: Math.round(o.y1), col: o.col, kind: o.kind, at: T - (o.t - 1) * o.dur }); }
   }
   S.thrown = S.thrown.filter(o => !o.dead);
   if (S.litter.length > 160) S.litter.splice(0, S.litter.length - 160);
@@ -588,7 +663,7 @@ function showEditor(ctx, B, T) {
   if (B.over && !E.tossed && B.outro > (B.cardAt === undefined ? 1.5 : B.cardAt) - 0.2) {
     E.tossed = true;
     const win = B.fighters.filter(f => f.team === B.winner && !out(f) && !f.g.beast);
-    if (win.length && !B.hunt) { const f = win[0]; for (let n = 0; n < 6; n++) showThrow(B, f.x * 2 + rand(-10, 10), f.y * 2 + rand(-4, 5), n < 2 ? ['#5a9a3a', '#8fc35a'] : [GOLD, '#fff0b0'], { x: 204, y: 56, stand: 0 }); }
+    if (win.length && !B.hunt) { const f = win[0]; for (let n = 0; n < 6; n++) showThrow(B, f.x * 2 + rand(-10, 10), f.y * 2 + rand(-4, 5), n < 2 ? 'palm' : 'coin', { x: 204, y: 56, stand: 0 }); }
   }
   // the verdict, written large above his head for the back rows
   if (v && v.done) {
@@ -1046,7 +1121,11 @@ function showBack(ctx, B, T) {
     }
     if (age < 1.2) { ctx.fillStyle = '#e8584a'; ctx.fillRect(x + (sz > 1 ? 1 : 0), y, 1, 1); }      // the wet of it
   }
-  for (const l of S.litter) { R(l.x, l.y, 2, 1, l.col); R(l.x, l.y + 1, 2, 1, 'rgba(0,0,0,.18)'); }
+  showLitter(ctx, S, T);
+  for (const o of S.thrown) if (o.t > 0.5) {
+    const p = showFlight(B, o, T), depth = Math.round(92 + (o.y1 - 92) * o.t);
+    R(p.x - 1, depth + 1, o.t > 0.85 ? 4 : 2, 1, o.t > 0.85 ? '#3c201d55' : '#3c201d33');
+  }
   for (const p of B.props) showHelmet(R, B, p, T);
   showBlown(ctx, B, T);       // what the wind takes off the ground
   showShade(ctx, B);          // and the shadows of the clouds going over it
@@ -1124,13 +1203,13 @@ function showFront(ctx, B, T) {
       const y = Math.round((t * (35 + i % 27) + 227 - (i * 83 % 227)) % 227);
       if (y > t * (35 + i % 27)) continue;
       const x = Math.round((i * 113) % 428 + Math.sin(i + t * 2.7) * 9);
-      ctx.fillStyle = SHOW_PETALS[i % SHOW_PETALS.length]; ctx.fillRect(x, y, 1 + (Math.sin(i + t * 6) > 0 ? 2 : 0), 2);
-      ctx.fillStyle = '#ffdf8888'; ctx.fillRect(x, y, 2, 1);
+      const cols = SHOW_GIFTS.petal, petal = showGift('petal', cols[i % cols.length], Math.floor(i + t * 9));
+      ctx.drawImage(petal, x - (petal.width >> 1), y);
     }
   }
   for (const o of S.thrown) {
-    const x = o.x0 + (o.x1 - o.x0) * o.t, y = o.y0 + (o.y1 - o.y0) * o.t - Math.sin(o.t * Math.PI) * o.arc;
-    ctx.fillStyle = o.col; ctx.fillRect(Math.round(x), Math.round(y), 2, 2);
+    const p = showFlight(B, o, T), piece = showGift(o.kind, o.col, p.turn);
+    ctx.drawImage(piece, p.x - (piece.width >> 1), p.y + 1 - piece.height);
   }
   showMist(ctx, B, T);
   // Motes drifting in the light. It is the sun that shows them: so not after dark, fewer to be seen as the sky clouds
