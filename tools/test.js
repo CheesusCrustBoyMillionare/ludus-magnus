@@ -3322,6 +3322,23 @@ test('Arms armour: seven bent sleeves with overlapping plates and room for all t
   }
   assert(shapes.size === ITEM_MAT.length, 'two grades of arm guard have the same outline');
 }));
+test('The hill-king’s arm-ring: three open coils of gold over iron, with a violet stone on the last turn', () => wholeGame()(function () {
+  const it = RELICS.vambrace, iron = ITEM_MAT[RELIC_MAT.vambrace];
+  const draw = (seed, fit) => {
+    const dots = Array(ITEM_N * ITEM_N).fill('');
+    drawItemArt({ fillRect() {} }, it.slot, it.r, '', { relic: 'vambrace', seed, fit, dots });
+    return dots;
+  };
+  const dots = draw(1, ''), at = (x, y) => dots[y * ITEM_N + x];
+  assert(it.slot === 'arms' && it.r === 6 && iron === ITEM_MAT[3], 'the hill-king wears iron under the gold');
+  for (const y of [11, 18, 25]) {
+    for (let x = 12; x < 20; x++) assert(!at(x, y - 3) && !at(x, y - 2), 'no opening above the turn at ' + y);
+    assert(at(6, y) === parseInt(iron.m.slice(1), 16) && at(11, y + 1) === 0xffffff && at(12, y + 2) === 0xe8b545, 'lost the iron collar or the gold at ' + y);
+    assert(at(15, y + 1) === 0xfff6d8 && at(15, y) !== at(15, y + 1), 'missing lozenge at ' + y);
+  }
+  assert(at(24, 24) === 0xb77be8 && at(23, 24) === 0xf0e0ff && at(24, 26) === 0x41465e, 'lost a facet of the stone');
+  assert(draw(4713, 'studded').join() === dots.join(), 'a change of owner or a fitting marked the ring');
+}));
 test('Shoulders armour: seven high guards with a buckled strap and all five fittings clear of the boss and collar', () => wholeGame()(function () {
   const shapes = new Set(), fits = Object.keys(FITS).filter(k => !FITS[k].weapon);
   const draw = (r, seed, fit) => {
