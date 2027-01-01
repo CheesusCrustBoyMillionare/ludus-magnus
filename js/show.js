@@ -643,7 +643,7 @@ function showSway(ctx, B, T) {
 
 // A house hangs its colours from a bronze rod. As the hem lifts in the wind the
 // crest stays on the taut part of the cloth, and the fringe follows the gust.
-function showBanner(ctx, x, c, cD, T, blow, house) {
+function showBanner(ctx, x, c, cD, T, blow, house, city) {
   const R = (bx, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(bx, y, w, h); };
   if (house !== undefined) {
     const mid = x + 6, glint = '#ffd379', gold = '#ca892e', fold = shade(c, 0.8);
@@ -676,10 +676,25 @@ function showBanner(ctx, x, c, cD, T, blow, house) {
     return;
   }
   R(x - 1, 68, 14, 2, '#3a2a1c');
+  if (city) R(x - 2, 68, 16, 1, '#efbf65');
   for (let j = 0; j < 13; j++) {
     // (it sways as cloth does that hangs, and a gust has the foot of it out downwind, and shaking)
     const off = Math.round((Math.sin(T * 2.6 + j * 0.55 + x * 0.3) * (0.5 + blow * 1.6) + Math.sin(T * 7.3 + j * 0.9 + x) * blow * 1.1 + blow * blow * 5) * (j / 12)), y = 70 + j;
-    if (j < 10) { R(x + off, y, 12, 1, c); R(x + off, y, 2, 1, cD); if (j >= 2 && j < 7) R(x + 5 + off, y, 2, 1, 'rgba(255,255,255,.35)'); }
+    if (city) {
+      // The city's two little banners bear the prize cup. It goes with each fold of the cloth.
+      const a = x + off, light = '#ffe293';
+      if (j < 10) {
+        R(a, y, 12, 1, '#77251d'); R(a + 1, y, 10, 1, j === 9 ? c : '#ae3825');
+        R(a + 1, y, 1, 1, cD); R(a + 10, y, 1, 1, c);
+        if (j === 1) R(a + 2, y, 8, 1, light);
+        if (j >= 2 && j <= 4) {
+          R(a + j + 1, y, 10 - 2 * j, 1, c);
+          if (j < 4) for (const k of [2, 9]) R(a + k, y, 1, 1, light);
+        }
+        if (j === 5 || j === 6) R(a + 5, y, 2, 1, c);
+        if (j === 7) R(a + 3, y, 6, 1, light);
+      } else for (const k of [0, 8]) R(a + k, y, 4, 1, j === 12 ? c : '#962e20');
+    } else if (j < 10) { R(x + off, y, 12, 1, c); R(x + off, y, 2, 1, cD); if (j >= 2 && j < 7) R(x + 5 + off, y, 2, 1, 'rgba(255,255,255,.35)'); }
     else { R(x + off, y, 4, 1, c); R(x + 8 + off, y, 4, 1, c); }
   }
 }
@@ -827,11 +842,11 @@ function showBack(ctx, B, T) {
   }
   // (each of them by the wind where it hangs: so a gust is seen to cross the arena, one banner after the next)
   // A banner hangs twenty-four dots on from its pier. In a greater arena
-  // each house flanks the gate as well, with a pennant of gold between its two standards.
+  // each house flanks the gate as well, with a pennant between its two standards.
   { const bay = i => ARENA_PIERS[i] + 24;
     for (const i of th.banners ? [0, 1, 2, 4, 5, 6] : [0, 6]) {
-      const t = i > 3 ? 1 : 0, gold = i === 1 || i === 5;
-      showBanner(ctx, bay(i), gold ? '#d9a441' : B.col[t], gold ? '#a87a26' : B.colD[t], T + bay(i), showWind(B, bay(i), 76, T), gold || th.planks ? undefined : t);
+      const t = i > 3 ? 1 : 0, pennant = i === 1 || i === 5;
+      showBanner(ctx, bay(i), pennant ? '#d9a441' : B.col[t], pennant ? '#a87a26' : B.colD[t], T + bay(i), showWind(B, bay(i), 76, T), pennant || th.planks ? undefined : t, pennant && th.city);
     }
   }
   // The awning of a great arena: its hem hangs in a row of tongues, one to each stripe (arenaAwning paints the
