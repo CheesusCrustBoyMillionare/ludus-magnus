@@ -708,6 +708,50 @@ function drawItemArt(ctx, slot, r, cls, o) {
       }
     },
     chest: () => {
+      if (relic === 'bogiron') {
+        // The black breastplate from under the bog oak. The high fold down the middle is worn to bare iron.
+        const black = { h: 'l', l: 'v', m: 'm', d: 'd', D: 'p' };
+        const shoulder = [[7, 11], [6, 11], [5, 11], [4, 11], [3, 12], [3, 12]];
+        mass(2, shoulder, black); mass(2, shoulder.map(([a, b]) => [31 - b, 31 - a]), black);
+        mass(8, sym([13, 12, 11, 10, 10, 10, 10, 9, 9, 9, 9, 10, 10]), black);
+        wipe(13, 8, 6, 1); wipe(14, 9, 4, 1);
+        // The leather shoulder straps turn through copper loops. The same copper binds the neck.
+        both([[7, 2], [6, 3], [5, 4], [4, 5], [3, 6], [3, 7], [4, 8], [5, 9], [6, 10]], 'h', 'l');
+        both([[11, 3], [11, 4], [11, 5], [12, 6], [12, 7], [13, 8], [13, 9], [14, 10], [15, 10]], 's', 't');
+        for (const x of [7, 22]) {
+          R(x, 2, 3, 6, 'C'); R(x, 2, 2, 6, 'c'); R(x, 2, 1, 3, 'e');
+          put(x + 1, 3, 't'); put(x + 1, 4, 'C');
+          R(x - 1, 5, 5, 3, 't'); R(x - 1, 5, 5, 1, 's'); R(x, 6, 3, 1, 'p'); put(x + 1, 6, 's');
+          R(x, 8, 3, 1, 'd'); put(x + 1, 8, 't');
+        }
+        // Light bends round the breast and dies under the rim of the plate.
+        both([[7, 11], [8, 12], [9, 13], [10, 13], [11, 14], [12, 14], [13, 14], [14, 14]], 'l', 'v');
+        both([[6, 12], [7, 13], [8, 14], [9, 14], [10, 15], [11, 15], [12, 15], [13, 15], [14, 15]], 'd', 'p');
+        R(8, 10, 5, 2, 'v'); R(8, 10, 4, 1, 'l'); put(8, 10, 'h');
+        R(18, 10, 5, 2, 'm'); R(18, 10, 3, 1, 'v');
+        R(15, 11, 1, 8, 'l'); R(16, 11, 1, 9, 'd'); R(15, 14, 1, 2, 'h');
+        both([[7, 15], [7, 16], [7, 17], [7, 18]], 'l', 'v');
+        both([[8, 16], [9, 17], [10, 17], [11, 18], [12, 18], [13, 18], [14, 19]], 'v', 'm');
+        // The lower lip of each pit catches the light.
+        for (const [x, y, w] of [[5, 7, 1], [10, 11, 2], [13, 12, 1], [19, 11, 1], [22, 9, 2], [9, 15, 1], [12, 17, 1], [20, 16, 2], [18, 17, 1]]) {
+          R(x, y, w, 1, 'p'); put(x, y + 1, x < 16 ? 'l' : 'v');
+        }
+        // Two flared plates at the hips, with a pointed tongue between them.
+        const hip = [[6, 11], [6, 11], [5, 11], [5, 10], [4, 10], [6, 10], [9, 10]];
+        mass(22, hip, black); mass(22, hip.map(([a, b]) => [31 - b, 31 - a]), black);
+        both([[6, 22], [7, 22], [8, 22], [9, 22], [10, 22], [11, 22], [5, 24], [4, 26]], 'l', 'v');
+        both([[7, 23], [10, 23]], 's', 't');
+        both([[5, 26], [6, 26], [7, 27], [8, 27], [9, 27]], 't', 'c');
+        both([[8, 24], [9, 25]], 'd', 'p');
+        mass(22, sym([3, 3, 3, 3, 3, 3, 2, 1]), black);
+        R(15, 24, 1, 4, 'l'); R(16, 24, 1, 4, 'd');
+        both([[13, 26], [14, 27], [15, 28]], 't', 'c');
+        R(6, 19, 20, 3, 'C'); R(6, 19, 20, 1, 'c'); R(6, 21, 20, 1, 'p');
+        both([[7, 20], [11, 20]], 's', 't');
+        R(13, 19, 6, 4, 't'); R(13, 19, 6, 1, 's'); R(14, 20, 4, 2, 'p');
+        R(15, 20, 2, 1, 't'); put(15, 20, 's'); put(13, 20, 's'); put(18, 22, 'c');
+        return;
+      }
       const lea = !relic && !band, pal = lea ? HIDE : METAL;
       const yoke = relic ? [[8, 10], [7, 11], [6, 12], [5, 12]] : [[7, 10], [6, 11], [6, 11], [5, 12]];
       mass(3, yoke, pal, 0.3); mass(3, yoke.map(([a, b]) => [31 - b, 31 - a]), pal, 0.3);
@@ -1431,6 +1475,8 @@ function drawItemArt(ctx, slot, r, cls, o) {
     // The water on the strand, the dark paint round the eye and the white of the sail.
     C.t = '#38668a'; C.T = '#1f3954'; C.v = '#609e9a'; C.u = '#cde6eb'; C.U = '#252532';
     C.R = '#91d8cd'; C.r = '#327b82'; C.o = '#f1d8ac'; C.n = '#bcaa89'; C.D = '#3e3031'; C.l = '#deeff6'; C.d = '#637997';
+  } else if (relic === 'bogiron') {
+    Object.assign(C, BOG_IRON); C.h = M.l;
   } else if (relic === 'bracers') {
     C.r = QUARRY_RED;
   } else if (relic === 'eaglecrest') {
@@ -2624,7 +2670,7 @@ function drawBust(ctx, g, col, colD, win, how) {
   // The cuirass is beaten out over the breast. The rim turns in under it and leaves
   // three dots of bare arm on either side even on a man with the narrowest shoulders.
   if (mChest) {
-    const C = mChest, grade = ITEM_MAT.indexOf(C), dark = shade(C.d, 0.71), turn = mixHex(C.d, C.m, 0.48), full = mixHex(C.m, C.l, 0.42);
+    const C = bogIron(g) ? BOG_IRON : mChest, grade = ITEM_MAT.indexOf(mChest), dark = shade(C.d, 0.71), turn = mixHex(C.d, C.m, 0.48), full = mixHex(C.m, C.l, 0.42);
     for (let y = 43; y < 56; y++) {
       const w = Math.min(16 + build, 10 + (y - 42) * 2);
       R(24 - w, y, w * 2, 1, C.m); R(24 - w, y, 1, 1, C.d); R(25 - w, y, 1, 1, C.l);
@@ -2649,7 +2695,13 @@ function drawBust(ctx, g, col, colD, win, how) {
       R(25 + i, y, 1, 1, C.d); R(25 + i, y + 1, 1, 1, dark);
     }
     R(23, 47, 1, 9, full); R(24, 47, 1, 9, C.d);
-    if (grade >= 4) {                                     // a raised boss on an officer's breastplate
+    if (C === BOG_IRON) {
+      // The same pits as on the rack. The deepest one is just under his right collarbone.
+      for (const [x, y, w] of [[15, 48, 2], [19, 49, 1], [28, 48, 1], [32, 46, 2], [14, 52, 1], [18, 54, 1], [30, 52, 2], [27, 54, 1]]) {
+        R(x, y, w, 1, C.p); R(x, y + 1, 1, 1, x < 24 ? C.l : full);
+      }
+      R(23, 49, 1, 4, C.l); M2(14, 44, 2, 1, C.s);
+    } else if (grade >= 4) {                              // a raised boss on an officer's breastplate
       R(21, 48, 6, 6, dark); R(20, 49, 8, 4, C.d); R(21, 48, 6, 5, C.t); R(22, 47, 4, 7, C.t);
       R(22, 48, 4, 1, C.l); R(21, 49, 1, 2, C.l); R(23, 49, 2, 3, C.l); R(22, 50, 4, 1, C.l);
       R(25, 51, 1, 1, C.d); R(24, 52, 1, 1, C.d);
