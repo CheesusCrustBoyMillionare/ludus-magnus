@@ -20960,6 +20960,23 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
         assert(bg.said.filter(q => q[1] === 62 && q[4] === '#d9af72').length >= 53, 'the fret does not run the length of the rail');
         for (const y of [76, 81]) for (let x = 195; x < 234; x += 6) assert(bg.said.some(q => q[0] === x && q[1] === y && q[4] === '#ebbb6a'), 'the grille is missing a stud at ' + x + ', ' + y);
       }
+      if (tier === 3) {
+        assert(th.great && th.marble && th.awning && th.crowd === 1 && !th.box, 'the Great Arena has lost its awning, marble or full stands');
+        const hems = bg.said.filter(q => q[4] === '#e7b14f');
+        assert(hems.every(([x, , w]) => x + w <= 190 || x >= 238) && new Set(hems.map(q => q[1])).size === 7, 'the swags cross the gate or hang flat');
+        for (const x of ARENA_PIERS) assert(bg.said.some(q => q[0] === x && q[1] === 61 && q[4] === '#dfa847') && led.some(q => q[0] === x + 1 && q[1] === 59 && q[2] === 4 && q[5]), 'missing clasp or snow at ' + x);
+        for (const a of ARENA_AISLES) assert(bg.said.filter(q => q[0] === a + 3 && q[2] === 3 && q[4] === '#62251f').length === 13, 'broken stair runner at ' + a);
+        assert(bg.said.filter(q => q[1] === 71 && q[2] === 15 && q[4] === '#fffae4').length === 14, 'missing inset marble round the sand');
+        assert(fore.said.filter(q => q[1] === 7 && q[4] === '#f1c769').length === 18, 'missing gold edging on a sail');
+        for (const v of [-1, -0.5, 0, 0.5, 1]) {
+          const knots = [];
+          showTongue((x, y, w, h, c) => {
+            assert(x >= 0 && x + w <= 24 && y >= 8 && y + h <= 14 && w > 0 && h > 0, 'the fringe leaves its sail or covers the back row');
+            if (c === '#ffdc7d') knots.push(y);
+          }, 0, th.cloth[0], v, th.great);
+          assert(v === -1 ? !knots.length : knots.length === 1 && knots[0] === 11 + 2 * v, 'the central tassel does not rise with the hem');
+        }
+      }
       // what stands before the crowd
       assert(fore && fore.width === 428 && fore.height === 68 && fore !== bg, what + ': nothing is kept to lay over the crowd');
       onSheet(fore, what + ', before the crowd');
