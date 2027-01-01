@@ -2849,6 +2849,10 @@ test('portrait clothing: a crest of his style, cloth of his school and the metal
     const old = paint();
     assert(!old.slice(0, 7 * 48).includes(team) && has(old, ITEM_MAT[6].t, 21, 5, 2, 2) && has(old, ITEM_MAT[6].t, 25, 6, 2, 1), cls + ' lost the champion’s broken crest in his portrait');
     assert(paint(true).join() === school.join(), cls + ' kept the champion’s helm after a blow struck it off');
+    g.gear.head = { ...makeItem('head', RELICS.eaglecrest.r), relic: 'eaglecrest' };
+    const eagle = paint();
+    for (const x of [11, 21, 31]) assert(has(eagle, EAGLE_COAT.neck, x, 0, 6, 6), cls + ' lost one of the three eagle feathers');
+    assert(has(eagle, '#fce395', 23, 20, 1, 3) && paint(true).join() === school.join(), cls + ' lost the beak or kept it after the helmet came off');
     const head = g.gear.head = makeItem('head', 4);
     const crest = paint().slice(0, 7 * 48);
     assert(crest.includes(team) && paint(false, TEAM_COL[0]).slice(0, 7 * 48).includes(TEAM_COL[0]), cls + ' crest kept the wrong colour');
@@ -3275,6 +3279,26 @@ test('The first champion’s helm: two broken lugs above the dents, a gold wreat
   assert(at(13, 14) === 0xfce395 && at(18, 14) === 0xe8b545, 'the wreath does not meet above the nose');
   for (const x of [10, 11, 12, 19, 20, 21]) assert(at(x, 19) === 0x1c1310 && at(x, 20) === 0x1c1310, 'the brim or cheek covers an eye');
   assert(draw(4713, 'lightened').join() === dots.join(), 'a change of owner or a fitting marked the helm');
+}));
+
+test('The eagle-feather crest: three barred feathers, the blue of the steel and a gold beak between the eyes', () => wholeGame()(function () {
+  const it = RELICS.eaglecrest, steel = ITEM_MAT[4], colour = c => parseInt(c.slice(1), 16);
+  const draw = (seed, fit) => {
+    const dots = Array(ITEM_N * ITEM_N).fill('');
+    drawItemArt({ fillRect() {} }, it.slot, it.r, '', { relic: 'eaglecrest', seed, fit, dots });
+    return dots;
+  };
+  const dots = draw(1, ''), at = (x, y) => dots[y * ITEM_N + x];
+  assert(it.r === 4 && dots.includes(colour(steel.m)) && at(5, 17) === colour(steel.t), 'missing steel or blue fillet');
+  for (const [a, b] of [[3, 10], [13, 18], [21, 28]]) {
+    const feather = [];
+    for (let y = 1; y <= 6; y++) for (let x = a; x <= b; x++) feather.push(at(x, y));
+    for (const c of [EAGLE_COAT.pinion, EAGLE_COAT.back, EAGLE_COAT.mantle, EAGLE_COAT.neck]) assert(feather.includes(colour(c)), 'a feather lost the colour of the bird at the rock');
+  }
+  for (let y = 1; y <= 6; y++) assert(!at(12, y) && !at(19, y), 'two feathers run together');
+  assert(at(15, 21) === 0xfce395 && at(16, 21) === 0x926c30, 'the beak has no edge');
+  for (const x of [10, 11, 12, 19, 20, 21]) assert(at(x, 20) === 0x1c1310 && at(x, 21) === 0x1c1310, 'an eye is covered');
+  assert(draw(4713, 'lightened').join() === dots.join(), 'a change of owner or fitting marked the feathers');
 }));
 
 test('Chest armour: seven outlines, two shoulder straps and five hanging tabs, with all three buckles clear of every fitting', () => wholeGame()(function () {
@@ -5373,6 +5397,10 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
       const old = look(g);
       assert(RELICS.oldhelm.slot === 'head' && slotMat(g, 'head', gearLook(g)) === ITEM_MAT[RELICS.oldhelm.r] && old.n(ITEM_MAT[RELICS.oldhelm.r].m, -46 + dy, -30 + dy) >= 22, 'the first champion\'s helm, which has no metal of its own, is not of its grade on a ' + cls);
       assert(!old.n(TEAM_COL[0], -46 + dy, -40 + dy) && old.n(ITEM_MAT[6].t, -40 + dy, -40 + dy) === 3, cls + ' has the wrong crest on the first champion’s helm');
+      g.gear.head.relic = 'eaglecrest'; g.gear.head.r = RELICS.eaglecrest.r;
+      const eagle = look(g);
+      assert(eagle.n(EAGLE_COAT.pinion, -45 + dy, -44 + dy) === 6 && eagle.n(EAGLE_COAT.neck, -43 + dy, -41 + dy) >= 8, cls + ' lost the three feathers of the eagle crest');
+      assert(eagle.n(ITEM_MAT[4].m, -39 + dy, -30 + dy) >= 22 && eagle.dots.get('2,' + (-34 + dy)) === EYE, cls + ' lost the steel or covered his eye');
     }
   }
 
@@ -5614,7 +5642,7 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
   }
   const dice = Math.random;
   try {
-    for (const cls of SCHOOLS.filter(c => wears(c, 'head'))) for (const relic of [undefined, 'oldhelm']) {
+    for (const cls of SCHOOLS.filter(c => wears(c, 'head'))) for (const relic of [undefined, 'oldhelm', 'eaglecrest']) {
       const r = relic ? RELICS[relic].r : 4, a = man('murmillo', full(3)), d = man(cls, { head: r, chest: 2 });
       if (relic) d.gear.head.relic = relic;
       const B = createBattle([a], [d], { death: false }), fa = B.fighters[0], fd = B.fighters[1];
@@ -21234,10 +21262,14 @@ test('armour on the sand: the plume follows the stride, a broken rim loses its l
     assert(start.low < 136 && first.low === 160 && bounce.low < 158 && landed.low === 160, cls + ' missed the sand or sank into it');
     assert(landed.dots === frame(9).dots && start.dots === frame(0).dots, 'a helmet moves after landing or stays down when the fight is played back');
     const champion = { ...p, mat: ITEM_MAT[RELICS.oldhelm.r], relic: 'oldhelm' };
+    const eagle = { ...p, relic: 'eaglecrest' };
     for (const t of [0, 0.2, 0.42, 0.515, 0.63, 9]) {
       const colours = [];
       showHelmet((x, y, w, h, c) => colours.push(c), B, champion, t);
       assert(!colours.includes(B.col[team]) && colours.includes(champion.mat.m), cls + ' gave the champion’s helm a new plume as it fell');
+      const feathers = [];
+      showHelmet((x, y, w, h, c) => feathers.push(c), B, eagle, t);
+      assert(feathers.includes(EAGLE_COAT.mantle) && feathers.includes(EAGLE_COAT.neck) && feathers.includes(eagle.mat.m), cls + ' lost the eagle feathers or the steel as the helm fell');
     }
   }
 }));
