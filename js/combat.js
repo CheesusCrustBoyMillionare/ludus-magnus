@@ -243,7 +243,7 @@ function fightDust(B, x, y) {
   if (!B.wild || typeof mixHex !== 'function') return DUST_SAND;
   const W = WILD_GROUND[B.wild] || WILD_GROUND.forest, earth = (wildOpen(B, Math.round(x), Math.round(y)) || (W.lie[0] > 0.5 ? 2 : 1)) === 2, g = B._soil ? B._soil[earth ? 1 : 0] : (earth ? W.bare : W.turf)[1];
   const kept = B._dust || (B._dust = {});      // (what rises off each of the two, once it has been asked for)
-  if (!kept[g]) { const s = mixHex(g, '#e6dcc0', 0.5), amt = W.dust[earth ? 1 : 0]; kept[g] = { c0: mixHex(g, '#e6dcc0', 0.25), c1: mixHex(g, '#e6dcc0', 0.55), mid: mixHex(g, '#e6dcc0', 0.4), lite: mixHex(g, '#e6dcc0', 0.6), soft: [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)).join(','), amt, a: amt }; }
+  if (!kept[g]) { const tint = (earth && W.chalk) || '#e6dcc0', s = mixHex(g, tint, 0.5), amt = W.dust[earth ? 1 : 0]; kept[g] = { c0: mixHex(g, tint, 0.25), c1: mixHex(g, tint, 0.55), mid: mixHex(g, tint, 0.4), lite: mixHex(g, tint, 0.6), soft: [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)).join(','), amt, a: amt }; }
   return kept[g];
 }
 // Whether a dot of the picture of a ground in the province is open ground, and of which kind: 0 where a thing
@@ -4884,7 +4884,7 @@ const WILD_FAR = 86;
 // sides and the near edge); how much of each a man's feet raise (dust), and what stands and lies there (paint).
 const WILD_GROUND = {
   forest: { turf: ['#6f8a45', '#788a44', '#857a46', '#77805c'], bare: ['#8a7850', '#8c7a52', '#86704a', '#857a62'], lie: [0, 0.62, 0], dust: [0.3, 0.85], shafts: true, paint: P => wildWood(P) },
-  rock: { turf: ['#7a8456', '#808452', '#84794e', '#7a7c62'], bare: ['#8f8a78', '#908a76', '#8f8674', '#8c8a80'], lie: [0.86, 0.3, 0.75], dust: [0.3, 0.85], paint: P => wildCrag(P) },
+  rock: { turf: ['#7a8456', '#808452', '#84794e', '#7a7c62'], bare: ['#8f8a78', '#908a76', '#8f8674', '#8c8a80'], lie: [0.86, 0.3, 0.75], dust: [0.3, 0.85], chalk: '#f3e4ca', paint: P => wildCrag(P) },
   camp: { turf: ['#7f8a4a', '#868a48', '#887c48', '#7c805c'], bare: ['#8a7650', '#8e7a50', '#8a704c', '#857a62'], lie: [0.9, 0.3, 0.8], dust: [0.3, 0.85], paint: P => wildCamp(P) },
   ruin: { turf: ['#7f8a55', '#888a52', '#8a7e50', '#7c8262'], bare: ['#9a9070', '#9c9272', '#96886a', '#928c78'], lie: [0.04, 0.34, 0], dust: [0.45, 0.85], paint: P => wildRuin(P) } };
 
@@ -5086,7 +5086,36 @@ function wildCrag(P) {
   // on the ground: the way worn into the lair, and what has come down off the rock, thickest under it
   P.floor((x, y) => (Math.abs(x - mx) < 18 + (y - WILD_FAR) * 0.5 ? 0.3 : 0));
   const pale = mixHex(P.bare, '#d8cfb4', 0.3), dark = shade(P.bare, 0.74);
-  for (let q = 0; q < 56; q++) { const w = 24 + q * 1.5, x = mx - w / 2 + Math.sin(q * 0.13 + seed) * 6; for (let n = 0; n < 2; n++) if (H(q, 2 + n) > 0.35) R(x + H(q, 4 + n) * w, WILD_FAR + q, 2 + Math.floor(H(q, 8 + n) * 3), 1, n ? pale : dark); }
+  // Dust has washed down the run into the open. The shadow of the rock reaches out across it at a low sun.
+  for (let q = 0; q < 64; q++) {
+    const w = 22 + q, x = mx + Math.round(Math.sin(q * 0.09 + seed) * 6), y = WILD_FAR + q;
+    const a = Math.round(w * (0.68 + 0.32 * H(q >> 2, 2))), b = Math.round(w * (0.68 + 0.32 * H(q >> 2, 3)));
+    R(x - a, y, a + b, 1, 'rgba(225,185,117,' + (0.28 * (1 - q / 64)).toFixed(3) + ')');
+    if (q < 9) R(mx - (mw >> 1) + lit * q, y, mw - q, 1, 'rgba(32,24,19,' + (0.29 - q * 0.032).toFixed(3) + ')');
+    for (const d of [-1, 1]) if (H(q, 5 + d) > 0.38) {
+      const u = x + d * Math.round((d < 0 ? a : b) * H(q, 8 + d)), len = 2 + Math.floor(H(u, 10) * 7);
+      R(u, y, len, 1, pale); R(u + 2, y + 1, len - 1, 1, dark);
+    }
+  }
+  for (let x = 0; x < 428; x += 3) {
+    if (Math.abs(x - mx) < mw / 2) continue;
+    const reach = 5 + Math.floor((5 + P.low * 20) * (0.6 + H(x >> 4, 61) * 0.8) + H(x, 62) * 3);
+    for (let q = 0; q < reach; q++) R(x + Math.round(lit * q * P.low), WILD_FAR + q, 3, 1, 'rgba(32,25,23,' + (0.29 * (1 - q / reach)).toFixed(3) + ')');
+  }
+  // Shelves of shale lie flush with the ground. Each has a broken edge and a thin seam of grit on its high side.
+  for (let i = 0; i < 32; i++) {
+    const x = Math.floor(H(i, 63) * 428), y = 106 + Math.floor(H(i, 64) * 127);
+    if (Math.abs(x - mx) < 76 && y < 190) continue;
+    const w = 8 + Math.floor(H(i, 65) * 16), h = 3 + Math.floor(H(i, 66) * 4);
+    for (let j = 0; j < h; j++) {
+      const u = x - Math.round(w * 0.5) + Math.abs(j - 2) * 2 + Math.floor(H(x, j) * 3), span = Math.max(3, w - Math.abs(j - 3) * 3);
+      R(u, y + j, span, 1, j === h - 1 ? 'rgba(44,38,34,.33)' : 'rgba(98,95,92,.36)');
+      R(u + (lit < 0 ? span - 2 : 0), y + j, 2, 1, pale);
+      if (j === 1) R(u + 2, y + j, span - 2, 1, pale);
+    }
+    R(x + 1, y + h - 2, 3, 1, dark); R(x + 3, y + h - 3, 2, 1, dark);
+    for (let j = 0; j < 6; j++) R(x + Math.floor(H(i * 6 + j, 67) * 30) - 15, y + h + (j % 3), j % 2 + 1, 1, j % 3 ? dark : pale);
+  }
   for (let n = 0; n < 320; n++) { const x = Math.floor(H(n, 13) * 426), y = 88 + Math.floor(Math.pow(H(n, 14), 1.6) * 150); R(x, y, 2, 1, n % 3 ? C[3] : C[1]); if (n % 5 === 0) R(x, y + 1, 3, 1, 'rgba(0,0,0,.16)'); }
   for (let x = -1; x < 428; x += 2) { if (Math.abs(x - mx) < mw / 2 - 4) continue; const len = 4 + Math.round(H(x >> 3, 57) * 7 + H(x >> 1, 58) * 4); for (let q = 0; q < len; q++) if (H(x, 59 + q) > q / len * 0.8) R(x, WILD_FAR + q, 2, 1, C[q < 2 ? 4 : 1 + Math.floor(H(x + q, 60) * 3)]); }      // the fine stuff that lies along its foot
   P.floorDone();
@@ -5094,18 +5123,69 @@ function wildCrag(P) {
   const sky = x => Math.round(15 + Math.sin(x * 0.021 + seed) * 9 + Math.sin(x * 0.05 + 2) * 4 - Math.max(0, Math.abs(x - 214) - 132) * 0.5);
   for (let x = 0; x < 428; x += 2) { const t = sky(x); R(x, t, 2, WILD_FAR + 1 - t, C[3]); R(x, t, 2, 2, C[2]); if (H(x >> 1, 19) > 0.8) R(x, t + 6 + Math.floor(H(x >> 1, 18) * 30), 1, 8 + Math.floor(H(x >> 1, 17) * 10), C[4]); }
   const ribs = []; for (let i = 0; i < 6; i++) { const x = 18 + i * 78 + Math.round((H(i, 20) - 0.5) * 30); ribs.push([x, sky(x) + 3 + Math.round(H(i, 21) * 12), 26 + Math.round(H(i, 22) * 18), 100 + Math.round(H(i, 23) * 44), i]); }
-  for (const i of [0, 5, 1, 4, 2, 3]) { const [x, y0, w0, w1] = ribs[i]; landRib(R, x, y0, WILD_FAR + 1, w0, w1, C, seed * 7 + i, lit, { pow: 1.2 + H(i, 24) * 0.12, lean: (H(i, 25) - 0.5) * 0.08, ridge: 0.1 + H(i, 26) * 0.12, snow: P.snow ? y0 + 4 : undefined, snowRun: 12 }); }
-  for (let i = 0; i < 5; i++) { const x = 40 + i * 86 + Math.round((H(i, 27) - 0.5) * 40); if (Math.abs(x - mx) < mw / 2 + 24) continue; landRib(R, x, 52 + Math.round(H(i, 28) * 14), WILD_FAR + 1, 12, 46 + Math.round(H(i, 29) * 24), C, seed * 7 + 10 + i, lit, { pow: 1.1, rough: 1.5, ledges: 0, snow: P.snow ? 60 : undefined, snowRun: 8 }); }
+  // Follow each side of the rib a row at a time. The beds tip the same way across the face, with a step
+  // where the stone has sheared. A vein of pale stone shows through the broken edge.
+  const seam = (u, y, w, h, c) => {
+    R(u, y, w, h, c);
+    if (w < 6 || (c !== C[1] && c !== C[3])) return;
+    const sunny = c === C[1], a = Math.floor((y + 96 + (u >> 3) + (seed % 13)) / 13), shift = Math.floor(H(a, 68) * 4);
+    for (let j = 0; j < w; j += 3) {
+      const x = u + j, n = Math.min(3, w - j), cut = (x >> 3) + Math.floor(H(x >> 5, 69) * 4), row = (y + 96 + cut + shift) % 13;
+      if (row === 0) R(x, y, n, 1, sunny ? '#766552' : '#413e42');
+      else if (row === 1 && H(x >> 4, a) > 0.28) R(x, y, n, 1, sunny ? '#dfc18e' : '#988675');
+      else if (row >= 10) R(x, y, n, 1, 'rgba(59,46,37,.16)');
+      else if (row === 3 && H(x >> 2, a) > 0.64) R(x, y, n, 1, sunny ? C[0] : C[2]);
+    }
+  };
+  for (const i of [0, 5, 1, 4, 2, 3]) { const [x, y0, w0, w1] = ribs[i]; landRib(seam, x, y0, WILD_FAR + 1, w0, w1, C, seed * 7 + i, lit, { pow: 1.2 + H(i, 24) * 0.12, lean: (H(i, 25) - 0.5) * 0.08, ridge: 0.1 + H(i, 26) * 0.12, snow: P.snow ? y0 + 4 : undefined, snowRun: 12 }); }
+  for (let i = 0; i < 5; i++) { const x = 40 + i * 86 + Math.round((H(i, 27) - 0.5) * 40); if (Math.abs(x - mx) < mw / 2 + 24) continue; landRib(seam, x, 52 + Math.round(H(i, 28) * 14), WILD_FAR + 1, 12, 46 + Math.round(H(i, 29) * 24), C, seed * 7 + 10 + i, lit, { pow: 1.1, rough: 1.5, ledges: 0, snow: P.snow ? 60 : undefined, snowRun: 8 }); }
   // turf on the heads of the ribs and on its ledges, a bush or two, and a fir that has found a footing
   const pineR = P.leafR(P.pines);
   for (const [x, y0, w0, , i] of ribs) { if (y0 < 4) continue; const cw = Math.round(w0 * 0.5) + 2;
     landBlob(R, x, y0 + 1, cw, 3, turfD); landBlob(R, x - lit, y0 - 1, cw - 2, 2, turf); R(x - cw + 3, y0 - 3, cw * 2 - 8, 1, turfL); P.cap(x - cw + 3, y0 - 4, cw * 2 - 7, 2);
     for (let q = -cw + 2; q < cw - 2; q += 3) if (H(q + 100, 30 + i) > 0.45) R(x + q, y0 + 3, 1, 2 + (q & 1), turfD);
     if (H(i, 31) > 0.5) landPine(pineR, x + Math.round((H(i, 32) - 0.5) * cw), y0, 18 + Math.round(H(i, 33) * 16), P.pines, lit, 0, P.snow); else if (se !== 3) P.bush(P.under, x + 3, y0, 14, 8, null, seed + i); }
-  for (let i = 0; i < 7; i++) { const lx = 20 + Math.floor(H(i, 34) * 388), ly = 30 + Math.floor(H(i, 35) * 40), lw = 7 + Math.floor(H(i, 36) * 6); if (Math.abs(lx - mx) < mw / 2 + 16 && ly > 24) continue;
-    R(lx - lw, ly, lw * 2, 2, turf); R(lx - lw + 1, ly - 1, lw * 2 - 3, 1, turfL); R(lx - lw + 1, ly + 2, lw * 2 - 2, 1, C[4]); P.cap(lx - lw + 1, ly - 2, lw * 2 - 3, 1); for (let q = 0; q < 6 + (lx % 5); q++) R(lx - 2 + (q % 3), ly + 3 + q, 1, 1, 'rgba(40,36,30,.3)'); }
-  // the lair
-  roomMouth(R, mx, WILD_FAR + 1, mw, mh, roomArch, ROOM_CRAG_HOLE, lit, seed, [shade(P.bare, 0.62), shade(P.bare, 0.42), shade(P.bare, 0.24)]);
+  // Little fans of thorn cling to the ledges and grow out through the scree.
+  const scrub = se === 3 ? ['#4a4436', '#5e5846', '#746c58'] : se === 2 ? ['#5a5226', '#7a6c30', '#9a8a3e'] : ['#3e5230', '#56703c', '#74904c'];
+  const leaf = P.leafR(scrub);
+  const thorn = (x, y, i) => {
+    for (let q = -2; q <= 2; q++) {
+      const h = 4 + Math.floor(H(i * 5 + q, 71) * 7), tip = x + q * 4;
+      landLimb(R, x, y, tip, y - h, 2, 1, '#564531', C[4], C[1]);
+      if (se !== 3) {
+        leaf(tip - 2, y - h, 5, 2, scrub[0]); leaf(tip - lit - 1, y - h - 1, 3, 2, scrub[2]);
+        leaf(x + q * 2, y - (h >> 1) - 1, 3, 2, scrub[1]);
+        if (se === 0 && q % 2) R(tip - 1, y - h - 2, 2, 1, '#f4ce73');
+      }
+      P.cap(tip - 1, y - h - 1, 2);
+    }
+  };
+  for (let i = 0; i < 9; i++) {
+    const x = 20 + Math.floor(H(i, 34) * 388), y = 37 + Math.floor(H(i, 35) * 34), w = 7 + Math.floor(H(i, 36) * 6);
+    if (Math.abs(x - mx) < mw / 2 + 21) continue;
+    for (let q = 0; q < 8; q++) {
+      const span = Math.round(w * (1 - q / 9)), u = x - span + (q >> 1);
+      R(u, y + q, span * 2, 1, q < 2 ? turfD : C[4]); R(u + (lit > 0 ? 0 : span), y + q, span, 1, q < 2 ? turf : C[2]);
+    }
+    R(x - w + 2, y - 1, w * 2 - 5, 1, turfL);
+    if (i % 2) thorn(x, y - 1, i);
+    P.cap(x - w + 2, y - 2, w * 2 - 5);
+  }
+  // The same broken overhang and last daylight on the floor as at the mouth of a den.
+  denRecess(R, mx, WILD_FAR + 1, mw, mh, lit, P.snow);
+  roomMouth(R, mx, WILD_FAR + 1, mw, mh, u => roomArch(u) * (0.9 + H(Math.floor(u * 9), 72) * 0.1), ROOM_CRAG_HOLE, lit, seed, denLight);
+  // The stone that has flaked off the roof lies in heaps at the two sides, still in the shade.
+  const inside = C.map(c => shade(c, 0.57));
+  for (const d of [-1, 1]) {
+    for (let q = 0; q < 5; q++) {
+      const x = mx + d * ((mw >> 1) - 4 - 3 * q), y = WILD_FAR - 1 - Math.floor(H(q, 73 + d) * 5);
+      landRock(R, x, y, 12 - q, 3 + Math.round((5 - q) * H(q, 76 + d)), inside, seed + q, lit);
+    }
+  }
+  for (let q = 0; q < 28; q++) {
+    const k = Math.floor(H(q, 78) * 14), x = mx + Math.round((H(q, 79) - 0.5) * (mw - 14 - k * 2));
+    R(x, WILD_FAR - k, 1 + q % 4, 1, q % 3 ? 'rgba(25,18,14,.36)' : 'rgba(207,172,122,.23)');
+  }
   // what has come down off the rock, along its foot; and the old tree
   const fell = (sx, sy, w, hh, q) => { R(sx - (w >> 1), sy, w + 2, 1, 'rgba(0,0,0,.24)'); landRock(R, sx, sy, w, hh, C, seed + q, lit); if (w > 9) P.cap(sx - w * 0.3, sy - hh, w * 0.6, 1); };
   for (let q = 0; q < 44; q++) { const sx = Math.floor(H(q, 40) * 428); if (Math.abs(sx - mx) < mw / 2 + 6) continue; fell(sx, WILD_FAR + 1 + Math.floor(H(q, 41) * 6), 6 + Math.floor(H(q, 42) * 11), 3 + Math.floor(H(q, 43) * 5), q); }
@@ -5119,8 +5199,12 @@ function wildCrag(P) {
     else if (kind === 1) { for (let r = 0; r < 3; r++) R(bx + r * 2, by - 2, 1, 3, r % 2 ? boneD : bone); R(bx - 1, by - 3, 6, 1, boneD); }                             // ribs
     else if (kind === 2) { R(bx, by - 3, 5, 3, bone); R(bx + 1, by - 4, 3, 1, bone); R(bx + 1, by - 2, 1, 1, '#1c1310'); R(bx + 3, by - 2, 1, 1, '#1c1310'); R(bx + 1, by, 3, 1, boneD); }      // a skull
     else { R(bx, by, 3, 1, boneD); R(bx + 2, by - 1, 1, 1, bone); } }                                                                                                  // a splinter of one
-  const scrub = se === 3 ? ['#4a4436', '#5e5846', '#746c58'] : se === 2 ? ['#5a5226', '#7a6c30', '#9a8a3e'] : ['#3e5230', '#56703c', '#74904c'];
-  for (let i = 0; i < 9; i++) { const x = Math.floor(H(i, 53) * 428); if (Math.abs(x - mx) < mw / 2 + 12) continue; P.bush(scrub, x, WILD_FAR + 2 + Math.floor(H(i, 54) * 8), 10 + Math.floor(H(i, 55) * 8), 5 + Math.floor(H(i, 56) * 4), null, seed + i); }
+  for (let i = 0; i < 13; i++) {
+    const x = 6 + i * 34 + Math.floor(H(i, 53) * 18), y = WILD_FAR + 2 + Math.floor(H(i, 54) * 8);
+    if (Math.abs(x - mx) < mw / 2 + 12) continue;
+    if (H(i, 81) > 0.3) thorn(x, y - 3, i + 10);
+    P.bush(scrub, x + lit * 5, y, 10 + Math.floor(H(i, 55) * 8), 5 + Math.floor(H(i, 56) * 4), null, seed + i);
+  }
 }
 
 // A tent of hides on a ridge pole, its front corner at x, y: the end of it with its door, and the long side of it

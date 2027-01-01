@@ -21317,6 +21317,19 @@ test('the grounds of a fight in the province: every ground the rules begin a fig
           // the wind has leaf to move (the sheets of it, a dot and two dots downwind), and the leaf is counted for the season
           assert(B._sway && B._sway.length === 2 && B._leaves.length > 0 && B._tufts.length > 40, what + ': the wind has no leaf or no grass to move');
           if (seed === 7) { const V = wildNear(B, false).veg.dots(); let n = 0; for (let i = 3; i < V.length; i += 4) if (V[i] > 250) n++; leaf[se] = n; }
+          // The veins in the rock show on both sides of the den. The pale dust is from the stone alone.
+          if (kind === 'rock') {
+            const veins = [0, 0];
+            for (let y = 20; y < FAR; y++) for (let x = 0; x < 428; x++) {
+              const a = at(x, y) * 4;
+              if (N[a] === 223 && N[a + 1] === 193 && N[a + 2] === 142) veins[x < 214 ? 0 : 1]++;
+            }
+            assert(veins.every(n => n > 20), what + ': the veins stop on one side of the crag');
+            assert(W.chalk && dE.lite === mixHex(W.bare[se], W.chalk, 0.6) && dT.lite === mixHex(W.turf[se], '#e6dcc0', 0.6), what + ': chalk in the wrong dust');
+            B.wet = 1;
+            assert(fightDust(B, E[0], E[1]) === DUST_WET, what + ': the wet stone throws up dry chalk');
+            B.wet = 0;
+          }
           // The shelves on the trunks stay put in the wind. The fronds at the lower corners move with it.
           if (kind === 'forest') {
             const V = wildNear(B, false).veg.dots(); let shelves = 0, fronds = 0;
