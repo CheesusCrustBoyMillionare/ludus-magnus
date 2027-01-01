@@ -21317,6 +21317,20 @@ test('the grounds of a fight in the province: every ground the rules begin a fig
           // the wind has leaf to move (the sheets of it, a dot and two dots downwind), and the leaf is counted for the season
           assert(B._sway && B._sway.length === 2 && B._leaves.length > 0 && B._tufts.length > 40, what + ': the wind has no leaf or no grass to move');
           if (seed === 7) { const V = wildNear(B, false).veg.dots(); let n = 0; for (let i = 3; i < V.length; i += 4) if (V[i] > 250) n++; leaf[se] = n; }
+          // The broken drums show the sockets of their pins. The mosaic is flush with the paving.
+          if (kind === 'ruin') {
+            let scrolls = 0, sockets = 0, tiles = 0;
+            for (let y = 10; y <= FAR + 13; y++) for (let x = 0; x < 428; x++) {
+              const j = at(x, y), a = j * 4;
+              if (y < 24 && N[a] === 119 && N[a + 1] === 108 && N[a + 2] === 90) scrolls++;
+              if (y >= FAR && N[a] === 102 && N[a + 1] === 91 && N[a + 2] === 73) sockets++;
+              if (y > FAR && N[a] === 152 && N[a + 1] === 95 && N[a + 2] === 66) {
+                tiles++;
+                assert(clear[j], what + ': a mosaic tile stands above the paving');
+              }
+            }
+            assert(scrolls && sockets && tiles, what + ': no carving on the capitals, no socket in the fallen drums or no trace of the mosaic ' + [scrolls, sockets, tiles].join(', '));
+          }
           // The veins in the rock show on both sides of the den. The pale dust is from the stone alone.
           if (kind === 'rock') {
             const veins = [0, 0];
