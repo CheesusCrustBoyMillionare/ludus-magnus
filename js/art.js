@@ -981,6 +981,56 @@ function drawItemArt(ctx, slot, r, cls, o) {
         mass(y, rows, colours, round);
         mass(y, rows.map(([a, b]) => [31 - b, 31 - a]), colours, round);
       };
+      if (relic === 'vinestaff') {
+        // A fold down each shin catches the light. The iron is scored where it has turned a blow.
+        pair(9, [[3, 13], [3, 13], [3, 13], [3, 13], [3, 13], [4, 13], [4, 13], [4, 12], [5, 12], [5, 12], [5, 12], [6, 12], [6, 12], [6, 12]], METAL, 0.45);
+        for (const x of [8, 23]) {
+          R(x, 12, 1, 10, 'l'); R(x + 1, 12, 1, 10, 'D');
+          R(x, 14, 1, 4, 'h'); R(x - 1, 15, 1, 3, 'm');
+          put(x + 1, 20, 'd'); put(x + 2, 17, 'm');
+        }
+        both([[5, 14], [5, 15], [6, 17], [7, 19]], 'l', 'D');
+        both([[12, 14], [12, 15], [11, 16], [11, 17]], 'D', 'l');
+        P([[5, 17], [6, 16], [7, 16], [24, 19], [25, 18]], 'D');
+        P([[6, 17], [7, 17], [24, 20], [25, 19]], 'h');
+        // The doctore buried them under the great oak on the day he was freed. A brass leaf lies on each knee.
+        pair(2, [[6, 10], [4, 12], [3, 13], [3, 13], [3, 13], [3, 13], [3, 13], [4, 12], [5, 11], [6, 10], [7, 9]], METAL);
+        pair(3, [[6, 10], [5, 11], [4, 12], [4, 12], [4, 12], [4, 12], [5, 11], [6, 10], [7, 9]], { h: 'r', l: 'r', m: 't', d: 'T', D: 'T' });
+        for (const x of [8, 23]) {
+          R(x, 6, 1, 6, 'y'); put(x + 1, 5, 'g'); put(x + 1, 8, 'g');
+          for (const y of [5, 8]) {
+            put(x - 3, y, 'G'); put(x + 3, y, 'g');
+            R(x - 3, y + 1, 3, 1, 'g'); R(x + 1, y + 1, 2, 1, 'g'); put(x + 3, y + 1, 'y');
+            put(x - 1, y + 2, 'g'); put(x + 1, y + 2, 'y');
+          }
+          P([[x, 4], [x - 1, 5], [x - 2, 6], [x - 1, 8], [x - 2, 9], [x, 10]], 'G');
+          P([[x, 5], [x - 3, 5], [x - 1, 9]], 'o');
+        }
+        both([[3, 6], [4, 9], [5, 10], [6, 11]], 'h', 'd');
+        both([[12, 9], [11, 10], [10, 11]], 'd', 'l');
+        // Two buckles on the outside, with a tongue of red leather loose below the lower one.
+        for (const [x, y] of [[2, 11], [4, 20]]) {
+          for (let j = 0; j < 2; j++) {
+            both([[x + j, y], [x + j, y + 2]], 't', 'T');
+            both([[x + j, y + 1]], 'r', 't');
+          }
+          both([[x + 3, y], [x + 2, y + 1]], 'G', 'g');
+          both([[x + 3, y + 1], [x + 3, y + 2], [x + 2, y + 2]], 'y');
+          both([[x + 2, y]], 'o', 'G');
+        }
+        both([[4, 22], [3, 23], [3, 24], [2, 25]], 'r', 't');
+        both([[4, 23], [4, 24], [3, 25], [3, 26]], 'T');
+        // Linen at the ankle and narrow leather straps over the foot.
+        pair(23, [[5, 13], [6, 12], [6, 12]], { h: 'o', l: 'n', m: 'n', d: 'N', D: 'C' });
+        both([[6, 23], [7, 23], [10, 24], [11, 24]], 'o', 'N');
+        both([[7, 25], [8, 24], [9, 24], [10, 23]], 'N', 'C');
+        pair(26, [[5, 12], [4, 13], [3, 13], [3, 13]], HIDE, 0.3);
+        both([[6, 26], [7, 27], [9, 27], [10, 26]], 's', 'e');
+        both([[5, 27], [6, 28], [8, 26], [10, 28], [11, 27]], 'C');
+        both([[8, 28]], 'G', 'g');
+        R(3, 29, 11, 1, 'W'); R(18, 29, 11, 1, 'W');
+        return;
+      }
       if (relic === 'colossus') {
         // The flutes down the shin keep their green. The ribs between them are worn back to bronze.
         const old = { h: 'u', l: 'v', m: 'V', d: 'U', D: 'U' };
@@ -1594,6 +1644,8 @@ function drawItemArt(ctx, slot, r, cls, o) {
     C.r = QUARRY_RED;
   } else if (relic === 'eaglecrest') {
     Object.assign(C, plumeTones());
+  } else if (relic === 'vinestaff') {
+    C.h = '#f6f6eb'; C.D = '#313343'; C.r = '#b53c2a'; C.T = '#461a21'; C.y = '#a06228';
   } else if (relic === 'colossus') {
     // The green bronze of the broken shin in the meadow and the sandal in the vault.
     C.u = '#91c6a1'; C.v = '#61a58a'; C.V = '#477465'; C.U = '#1e3837';
