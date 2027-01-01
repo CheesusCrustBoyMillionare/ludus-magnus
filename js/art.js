@@ -1051,7 +1051,7 @@ function paintItemOn(cv, said) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
   ctx.setTransform(s, 0, 0, s, 0, 0); ctx.imageSmoothingEnabled = false;
   const fc = relic ? '#d8a657' : RARITY_COL[r], e = U - 1;
-  R(0, 0, U, U, fc); R(1, 1, U - 2, U - 2, '#17110f'); R(2, 2, U - 4, U - 4, relic ? '#33261a' : r === 0 ? '#221d1c' : '#2c211c');
+  R(0, 0, U, U, fc); R(1, 1, U - 2, U - 2, '#17110f'); R(2, 2, U - 4, U - 4, relic ? '#182326' : r === 0 ? '#221d1c' : '#2c211c');
   if (r === 1 && !relic) {
     // A shaft of light falls across the upper left of the dark plate.
     for (let y = 0; y < 14; y++) R(2, y + 2, 30 - 2 * y, 1, 'rgba(255,229,183,.055)');
@@ -1093,11 +1093,29 @@ function paintItemOn(cv, said) {
     const peak = 0.22 + (relic ? 2 : r - 3) * 0.06;                                         // round, and fading out to nothing at the frame
     for (let y = 2; y < U - 2; y++) for (let x = 2; x < U - 2; x++) { const d = Math.hypot(x + 0.5 - U / 2, y + 0.5 - U / 2) / 16.5; if (d < 1) R(x, y, 1, 1, `rgba(${rgb},${(peak * Math.pow(1 - d, 1.4)).toFixed(3)})`); }
   }
-  if (r >= 5 || relic) {                         // the best have their corners picked out
+  if (relic) {
+    // A dark groove divides the two bands of old gold. The inner one passes behind the piece.
+    R(0, 0, U, 1, '#f4cd72'); R(0, 1, 1, e, '#da9a40');
+    R(1, e, e, 1, '#b37432'); R(e, 1, 1, e - 1, '#c98a37');
+    for (const a of [2, e - 2]) {
+      const gold = a === 2 ? '#a87637' : '#e4b45a';
+      R(2, a, U - 4, 1, gold); R(a, 2, 1, U - 4, gold);
+    }
+    // A square of blue glass is set into the gold at each corner.
+    for (const x of [0, e - 3]) for (const y of [0, e - 3]) {
+      R(x, y, 4, 4, '#8e5029'); R(x, y, 4, 1, '#ffe59b'); R(x, y, 1, 4, '#f1ba54');
+      R(x + 1, y + 1, 2, 2, '#225263'); R(x + 1, y + 1, 1, 1, '#b9ffff');
+      R(x + 2, y + 1, 1, 1, '#4ab6bc'); R(x + 3, y + 3, 1, 1, '#fbe08a');
+    }
+    for (const a of [0, e]) {
+      const inner = a ? e - 1 : 1;
+      R(15, a, 6, 1, '#ffeb9a'); R(17, inner, 2, 1, '#c2863b');
+      R(a, 15, 1, 6, '#ffeb9a'); R(inner, 17, 1, 2, '#c2863b');
+    }
+  } else if (r >= 5) {
     for (const [x, y] of [[0, 0], [e, 0], [0, e], [e, e]]) R(x, y, 1, 1, '#fff6d8');
     const c = shade(fc, 1.3); R(1, 0, 5, 1, c); R(0, 1, 1, 5, c); R(e - 5, e, 5, 1, c); R(e, e - 5, 1, 5, c);
   }
-  if (relic) { R(1, 1, U - 2, 1, '#7a5a2a'); R(1, e - 1, U - 2, 1, '#7a5a2a'); R(1, 1, 1, U - 2, '#7a5a2a'); R(e - 1, 1, 1, U - 2, '#7a5a2a'); for (const [x, y] of [[1, 1], [e - 1, 1], [1, e - 1], [e - 1, e - 1]]) R(x, y, 1, 1, '#fbe08a'); }      // an old frame inside the new
   if (r === 0 && !relic) {
     // A dull iron frame, rubbed bare above and eaten into at the foot.
     R(0, 1, 1, e, '#776e68'); R(1, e, e, 1, '#655350'); R(e, 1, 1, e - 1, '#696263');
@@ -1107,7 +1125,11 @@ function paintItemOn(cv, said) {
     R(e, 22, 1, 7, '#82442c'); R(e, 24, 1, 2, '#b06238');
     R(6, e, 12, 1, '#8c482c'); R(9, e, 3, 1, '#b76539'); R(13, e, 2, 1, '#402927');
     R(2, 26, U - 4, 8, 'rgba(140,58,32,.10)'); R(2, 31, U - 4, 3, 'rgba(140,58,32,.12)');
-    for (const [x, y] of [[3, 32], [5, 31], [6, 33], [10, 33], [28, 32], [31, 30], [32, 32]]) R(x, y, 1, 1, '#653b2b');
+    // The rust gathers in the lower corners. A pale lip catches the light above the deepest pits.
+    for (const [x, y] of [[3, 32], [5, 31], [6, 33], [10, 33], [28, 32], [31, 30], [32, 32]]) {
+      R(x - 1, y, 2, 1, '#532f26'); R(x, y - 1, 1, 1, '#995035'); R(x, y, 1, 1, '#281d1d');
+    }
+    R(0, e, 5, 1, '#482c27'); R(e - 4, e, 5, 1, '#773b26'); R(e - 2, e - 1, 2, 1, '#bf6335');
   } else if (r === 1 && !relic) {
     // The raised edge of the frame is rubbed smooth at the top. Two scores cross its lip.
     R(0, 1, 1, e, '#a39579'); R(1, e, e, 1, '#78654d'); R(e, 1, 1, e - 1, '#867760');
@@ -1154,6 +1176,24 @@ function paintItemOn(cv, said) {
       R(b + 1, inner, 2, 1, '#802533'); R(inner, b + 1, 1, 2, '#802533');
     }
   }
+  // The folded corners take the colour of the metal. On iron they turn under the rivets.
+  if (!relic && r >= 1 && r <= 5) {
+    const light = ['#dec293', '#efae63', '#a2b9c9', '#cce4f6', '#fff2a3'][r - 1];
+    const low = ['#70543f', '#9d552f', '#495768', '#716098', '#b36224'][r - 1];
+    for (const x of [0, e]) for (const y of [0, e]) {
+      const u = x ? e - 1 : 1, v = y ? e - 1 : 1;
+      if (r !== 3) { R(x, y, 1, 1, light); R(u, v, 1, 1, low); }
+      R(x ? e - 3 : 2, v, 2, 1, y ? low : light);
+      R(u, y ? e - 3 : 2, 1, 2, x ? low : light);
+    }
+  }
+  if (r === 6 && !relic) {
+    // Pinpoints of light on the purple cloth disappear where the piece covers them.
+    for (const [x, y] of [[6, 7], [30, 29]]) {
+      R(x - 1, y, 3, 1, '#ba7397'); R(x, y - 1, 1, 3, '#f4af31'); R(x, y, 1, 1, '#fff9cf');
+    }
+    R(31, 7, 1, 1, '#ffffff'); R(5, 29, 1, 1, '#fbe08a');
+  }
   ctx.translate(2, 2);
   drawItemArt(ctx, slot, r, cls, { fit, mw: mw === '1', relic, seed: +seed || 0 });
   ctx.translate(-2, -2);
@@ -1170,16 +1210,24 @@ function paintItemOn(cv, said) {
       }
       R(a, inner, 1, 1, '#fff4d5'); R(inner, a, 1, 1, '#fff4d5');
     }
-    R(4, 4, 1, 1, '#ffffff'); R(31, 7, 1, 1, '#ffffff'); R(30, 31, 1, 1, '#fbe08a'); R(5, 29, 1, 1, '#fbe08a');      // an imperial piece glints
   }
-  if (mw === '1') { R(28, 4, 5, 1, '#fff6d8'); R(30, 2, 1, 5, '#fff6d8'); R(1, 31, 4, 4, '#17110f'); R(2, 31, 1, 4, '#fbe08a'); R(1, 32, 4, 1, '#fbe08a'); R(4, 34, 1, 1, '#fbe08a'); }      // a glint, and the maker's mark in the corner
+  if (mw === '1') {
+    // The anvil fits above the piece, clear of the pommel and the straps.
+    R(2, 2, 6, 2, '#271715'); R(2, 4, 3, 2, '#271715');
+    R(2, 2, 6, 1, '#fff0a6'); R(2, 3, 4, 1, '#e7a438');
+    R(3, 4, 1, 1, '#cb812c'); R(2, 5, 3, 1, '#ffcf60');
+    // A white point glints on the opposite corner, just where a blade comes to its tip.
+    R(28, 3, 6, 1, '#fcb747'); R(31, 1, 1, 5, '#ffcf60');
+    R(30, 2, 3, 3, '#ab6129'); R(30, 3, 3, 1, '#fff6d8'); R(31, 2, 1, 3, '#fff6d8');
+    R(30, 4, 1, 1, '#fff6d8'); R(31, 3, 1, 1, '#ffffff');
+  }
 }
 // size: how wide it is on the page, all 36 dots of it: 36, 72 or 108 is one, two or three of the page's pixels to
 // the dot, and a full rack at the smith's has less. It is written as the width of the canvas on the page as well,
 // since the canvas is given other pixels of its own where the screen has more or fewer (paintItem); its height
 // follows its width, so that a piece can give way with a column that is too narrow for it.
 // A relic or an imperial piece is never quite still: its frame breathes light, each in its own time.
-function itemArt(it, size) { const lit = it.relic || it.r === 6; return `<canvas class="itemart${lit ? (it.relic ? $t('art.itemArt.shim_relic') : ' shim') : ''}" style="width:${size}px${lit ? `;animation-delay:-${((it.id || 0) * 617) % 3600}ms` : ''}" width="${size}" height="${size}" data-item="${it.slot}:${it.r}:${it.cls || ''}:${it.fit || ''}:${it.mw ? 1 : ''}:${it.relic || ''}:${it.id || 0}"></canvas>`; }
+function itemArt(it, size) { const lit = it.relic || it.r === 6; return `<canvas class="itemart${lit ? (it.relic ? $t('art.itemArt.shim_relic') : ' shim') : ''}" style="width:${size}px${lit ? `;animation-delay:-${((it.id || 0) * 617) % (it.relic ? 4800 : 3600)}ms` : ''}" width="${size}" height="${size}" data-item="${it.slot}:${it.r}:${it.cls || ''}:${it.fit || ''}:${it.mw ? 1 : ''}:${it.relic || ''}:${it.id || 0}"></canvas>`; }
 const ic = name => `<i class="ic ic-${name}"></i>`;
 
 // Turns the icon maps, and a neutral picture of each gear slot, into CSS classes.
