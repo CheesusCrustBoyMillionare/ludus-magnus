@@ -684,17 +684,56 @@ function drawItemArt(ctx, slot, r, cls, o) {
       R(2, 29, 10, 1, 'W'); R(20, 29, 10, 1, 'W');
     },
     arms: () => {
-      if (relic) {                               // an arm-ring of three coils, gold over iron
-        for (const front of [false, true]) for (let i = 0; i < 3; i++) {
-          const cy = 9 + i * 6.5;
-          for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-            const ex = (x + 0.5 - 16) / 11.5, ey = (y + 0.5 - cy) / 5, ix = (x + 0.5 - 16) / 8.4, iy = (y + 0.5 - cy) / 2.5;
-            if (ex * ex + ey * ey > 1 || ix * ix + iy * iy <= 1 || (y + 0.5 > cy) !== front) continue;
-            const f = (x - 4.5) / 23, k = (f < 0.28 ? 0 : f < 0.72 ? 1 : 2) + (front ? 0 : 1);
-            put(x, y, ix * ix + iy * iy < 1.45 && front ? 'd' : ['G', 'g', 'y', 'y'][k]);
+            if (relic) {
+        // The hill-king's ring winds three times round the arm. Inside the gold lip the iron is bare.
+        const bend = [4, 3, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0];
+        for (const y of [3, 10, 17]) {
+          for (let x = 3; x <= 28; x++) {
+            const u = Math.min(x, 31 - x), z = y + bend[u - 3];
+            if (y > 3 && u >= 10) continue;      // Only the ends of the lower turns show behind the arm.
+            const light = x < 12 || (x >= 19 && x <= 21);
+            put(x, z, y === 3 ? (light ? 'G' : 'g') : 'D');
+            put(x, z + 1, y === 3 ? (light ? 'g' : 'y') : 'd');
+            put(x, z + 2, x > 19 ? 'm' : 'd');
+            put(x, z + 3, 'D');
           }
         }
-        R(25, 25, 3, 3, 'g'); R(26, 26, 2, 2, 'j'); put(26, 26, 'J');
+        P([[8, 4], [9, 4], [10, 4], [11, 3]], 'h');
+        P([[21, 6], [22, 6], [23, 7]], 'l');
+        // The nearer turns cross the far ones. A lozenge is cut into the middle of each.
+        for (const y of [11, 18, 25]) {
+          for (let x = 3; x <= 28; x++) {
+            const u = Math.min(x, 31 - x), z = y - bend[u - 3];
+            const light = x < 9 || x === 12 || x === 13;
+            put(x, z, light ? 'o' : x < 25 ? 'G' : 'g');
+            put(x, z + 1, light ? 'G' : x < 24 ? 'g' : 'y');
+            put(x, z + 2, x < 16 ? 'g' : 'y');
+            put(x, z + 3, x < 15 ? 'y' : 'F');
+          }
+          both([[14, y + 1], [15, y]], 'D');
+          both([[14, y + 2]], 'F');
+          both([[15, y + 1]], 'o', 'G'); both([[15, y + 2]], 'g', 'F');
+          both([[11, y + 1], [12, y]], 'h', 'G');
+          both([[10, y], [11, y - 1]], 'G', 'g');
+          both([[13, y + 2]], 'y', 'F');
+          // Iron collars with gold edges bind the turns where they come into the light.
+          both([[6, y - 1], [7, y - 2]], 'h', 'G');
+          both([[6, y], [7, y - 1], [8, y - 2]], 'm', 'd');
+          both([[6, y + 1], [7, y], [8, y - 1], [9, y - 2]], 'D');
+          both([[7, y + 1], [8, y], [9, y - 1], [10, y - 2]], 'G', 'g');
+          both([[4, y - 5], [5, y - 4], [5, y - 3], [6, y - 3]], 'G', 'y');
+          P([[4, y - 4], [4, y - 3], [5, y - 2]], 'h');
+          P([[26, y - 3], [27, y - 4]], 'g'); put(27, y - 3, 'G');
+        }
+        // A violet stone sits in a stepped gold setting on the last turn.
+        disc(24.5, 24.5, 3.7, G3);
+        R(23, 22, 3, 5, 'I'); R(22, 23, 5, 3, 'I');
+        R(23, 23, 3, 3, 'j');
+        P([[22, 24], [24, 22], [25, 22], [26, 23]], 'j');
+        P([[23, 24], [24, 23], [25, 25]], 'J'); put(23, 23, 'h');
+        P([[21, 23], [22, 22], [23, 21]], 'o');
+        P([[26, 26], [25, 27], [27, 25]], 'g');
+        P([[23, 27], [24, 27]], 'F');
         return;
       }
       // The arm bends from the shoulder on the left to the elbow below and back up to a closed hand.
