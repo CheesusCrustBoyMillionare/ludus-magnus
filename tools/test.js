@@ -3096,6 +3096,33 @@ test('The sea-captain’s blade: a curved edge and a brass bow, with the eye of 
   }
   assert(shapes.size === Object.keys(WEAPON_NAMES).length, 'two styles received the same weapon');
 }));
+test('A centurion’s gladius: the diamond of the fort and all three discs go with each weapon of the cohort', () => wholeGame()(function () {
+  const it = RELICS.gladius, shapes = new Set();
+  const draw = (cls, seed, fit, relic) => {
+    const dots = Array(ITEM_N * ITEM_N).fill('');
+    drawItemArt({ fillRect() {} }, it.slot, it.r, cls, { relic, seed, fit, dots });
+    return dots;
+  };
+  const journal = draw('', 0, '', 'gladius'), at = (x, y) => journal[y * ITEM_N + x];
+  assert(ERRANDS.siege.relic === 'gladius' && it.slot === 'weapon' && it.r === 5, 'the centurion’s reward changed');
+  assert(journal.join() === draw('murmillo', 12, '', 'gladius').join(), 'the journal and the gladius disagree');
+  assert(at(28, 3) === 0xffffff && !at(27, 3) && at(27, 4) === 0xffffff, 'the point should be a single dot');
+  assert(at(8, 13) === 0xffffff && at(18, 23) === 0xffffff && at(4, 27) === 0xffe289, 'lost a wing of the guard or the stud on the pommel');
+  const first = { murmillo: 16, thraex: 15, retiarius: 18, hoplomachus: 17, dimachaerus: 20 };
+  for (const cls in WEAPON_NAMES) {
+    const dots = draw(cls, 12, '', 'gladius'), twin = cls === 'dimachaerus';
+    shapes.add(dots.map(c => c ? '#' : '.').join(''));
+    const badges = dots.filter((c, i) => c === 0xfff6d8 && dots[i - 1] === 0xdc9a37 && dots[i + 1] === 0xdc9a37 && dots[i - 2 * ITEM_N + 1] === 0xb62c1d);
+    assert(badges.length === (twin ? 2 : 1), cls + ' lost the diamond on red');
+    for (let j = 0; j < 3; j++) {
+      const x = first[cls] + j * (cls === 'murmillo' ? 3 : 2), row = (31 - x) * ITEM_N;
+      assert(dots[row + x] === 0xfff6d8 && (!twin || dots[row + 31 - x] === 0xfff6d8), cls + ' lost a disc at ' + x);
+    }
+    assert(dots.join() === draw(cls, 4713, 'quick', 'gladius').join(), cls + ' lost the centurion’s work on changing hands');
+    for (const other of ['', 'kingsblade']) assert(dots.join() !== draw(cls, 12, '', other).join(), cls + ' looks like another weapon of the same grade');
+  }
+  assert(shapes.size === 5, 'two fighting styles share a weapon');
+}));
 test('Sica: the cutting edge hooks down to a fine point at every grade and keeps its curve when ground thin', () => wholeGame()(function () {
   function sica(r, fit, mw) {
     const columns = Array.from({ length: ITEM_N }, () => []);
