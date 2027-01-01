@@ -21166,12 +21166,13 @@ test('the people who watch a fight: every one of the crowd has a place of his ow
     }
     yardForce = null;
     // ---- the editor ----
-    assert(Object.keys(SHOW_FIG).length >= 9 && Object.values(SHOW_FIG).every(rows => rows.length >= 6 && rows.every(r => r.length === rows[0].length)), 'a drawing of the editor\'s box has rows of more than one length');
+    assert(['side', 'front', 'toga', 'picta', 'guard', 'slave', 'fan', 'lady', 'stola', 'eagle'].every(key => SHOW_FIG[key]) && Object.values(SHOW_FIG).every(rows => rows.length >= 6 && rows.every(r => r.length === rows[0].length)), 'a drawing of the editor\'s box is missing or has rows of more than one length');
     const HOW = ['start', 'quiet', 'left', 'right', 'keen', 'clap', 'sip', 'bored', 'ask', 'death', 'spared'];
-    const stage = (tier, how) => {
-      const B = fight(tier), c = brush(), S = showInit(B); let T = 10;
+    const stage = (tier, how, start = 10) => {
+      const B = fight(tier), c = brush(), S = showInit(B); let T = start;
       const frame = () => { T += 0.05; c.said.length = 0; c.laid.length = 0; showEditor(c, B, T); };
       B.intro = 0; B.exc = 0.2; B.fighters.forEach(f => { f.x = 107; }); frame();
+      const seated = S.box;
       if (how === 'start') B.intro = 1;
       else if (how === 'left' || how === 'right') B.fighters.forEach(f => { f.x = how === 'left' ? 40 : 170; });
       else if (how === 'keen') B.exc = 0.6;
@@ -21180,6 +21181,7 @@ test('the people who watch a fight: every one of the crowd has a place of his ow
       else if (how === 'bored') S.bored = 9;
       else if (how !== 'quiet') { B.over = true; B.winner = 0; const f = B.fighters[1]; f.revealAt = 2; f.fate = how === 'spared' ? 'spared' : 'dead'; B.outro = how === 'ask' ? 1.55 : 2.3; B.cardAt = 99; }
       frame();
+      assert(S.box === seated, 'the fixed part of the editor’s box was painted twice');
       return { S, said: c.said.slice(), laid: c.laid.slice() };
     };
     // (the dots of a head, where it is painted: of his own seated, and of the lady's; and the same turned over)
@@ -21200,6 +21202,24 @@ test('the people who watch a fight: every one of the crowd has a place of his ow
       const box = R.quiet.S.box.said, has = c => box.some(q => q[4] === c), spears = box.filter(q => q[2] === 1 && q[3] === 29).length, fan = R.quiet.said.some(q => q[4] === (tier === 4 ? '#4fa884' : '#f8f2e0'));
       assert(spears === (tier === 4 ? 2 : tier ? 1 : 0) && has('#cfc8b6') === tier > 0 && fan === tier > 0 && has('#c8607a') === (tier === 4) && has('#8a2a20') === (tier === 4), what + ': not those who should be are about him (' + spears + ' guards)');
       if (!tier) assert(within(box, 33, 15, 56, 40), 'the pits: something stands in the editor\'s booth beside his chair');
+      // The fan swings through five places. Its feathers stay joined to the hand, which stays put.
+      if (tier) {
+        const tips = new Set(), grips = new Set();
+        for (const t of [0, 0.3, 0.9, 2.2, 2.9]) {
+          const { said } = stage(tier, 'quiet', t);
+          const collar = said.find(q => q[1] === 39 && q[2] === 3 && q[4] === (tier === 4 ? '#e8b545' : '#b8452e'));
+          const grip = said.find(q => q[4] === '#bf8961');
+          assert(collar && grip, what + ': the fan has no collar or no hand to hold it');
+          tips.add(collar[0]); grips.add(grip[0]);
+          let last = collar;
+          for (let y = collar[1] + 1; y <= grip[1]; y++) {
+            const next = y === grip[1] ? grip : said.find(q => (q[4] === '#9a672d' || q[4] === '#6b4f2c') && q[1] <= y && q[1] + q[3] > y);
+            assert(next && next[0] < last[0] + last[2] && last[0] < next[0] + next[2], what + ': the fan is broken at row ' + y);
+            last = next;
+          }
+        }
+        assert(tips.size === 5 && grips.size === 1, what + ': the fan has stopped or the hand goes with it');
+      }
       // where he looks
       assert(dots(R.left, 209, 220, 44, 52) === dots(R.right, 209, 220, 44, 52, 429) && dots(R.left, 209, 220, 44, 52) !== dots(R.right, 209, 220, 44, 52) && dots(R.quiet, 209, 220, 44, 52) !== dots(R.left, 209, 220, 44, 52) && dots(R.quiet, 209, 220, 44, 52) !== dots(R.right, 209, 220, 44, 52) && dots(R.quiet, 209, 220, 44, 52).length > 40, what + ': he does not look where the fighting is');
       const eyes = r => r.said.filter(q => q[4] === '#1c1310' && q[2] === 1 && q[3] === 1 && q[1] >= 44 && q[1] < 52 && q[0] >= 209 && q[0] < 220).map(q => q[0] + ',' + q[1]).sort().join(' ');

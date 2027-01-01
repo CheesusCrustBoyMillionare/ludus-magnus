@@ -369,22 +369,22 @@ function showStep(B, T) {
 // kept (showBoxFolk).
 const SHOW_FIG = {
   // his head from the side, looking to the right (turned over, to the left), and from the front
-  side: ['.hhHHHh.', 'vwWwWwWw', 'ghssbbb.', 'ghdssks.', 'ghdsssss', 'dssssss.', 'dssssmm.', '.dddddd.'],
-  front: ['.hHHHh.', 'wWwWwWw', 'hsssssh', 'sbbsbbd', 'skssskd', 'sssdssd', 'ssmmmsd', '.sssdd.'],
+  side: ['.hHHghh.', 'vWwWwWwW', 'ghssbbb.', 'ghdssks.', 'gddsssss', 'dsssdss.', 'ddsssmm.', '.ddsssd.'],
+  front: ['.hHhHH.', 'WwWwWwW', 'hssssdh', 'sbbsbbd', 'skssskd', 'dssdssd', 'dsmmmsd', '.dsssd.'],
   // his body from his shoulders down: his tunic with its stripe, and the toga across it from his left shoulder
-  toga: ['....nndddTT....', '..nnnpnnnTTtu..', '.nnnnpnnTTtUtu.', 'nnnnnpnTTtUttuu', 'nnnnnpTTtUtttuu', 'nnnnnTTtUttttuu', 'nnnnTTtUtttttuu', 'nnnTTtUttttttuu', 'nnTTtUtttUUttuu', 'nTTtttUUUtttuuu', 'TTttUUUttttttuu', 'TtttttttttUUuuu', 'tttttUUUUUtttuu', 'ttUUUttttttttuu'],
+  toga: ['....nndddTT....', '..nnnpunnTTtu..', '.nTnnpnnTTtUtu.', 'nTtnnpnTTtUuttu', 'ntunupTTtUuttuu', 'tuunnTTtUuttTuu', 'uunnTTtUuttTtuu', 'unnTTtUuttTttUu', 'unTTtUuttTttUuu', 'nTTtUuttTTUUutu', 'TTtUutTTUutttuu', 'TttTTUUutttTtuu', 'tTTUuutttTTtUuu', 'UuuttTTTTttUuuu'],
   // At Rome he has the purple toga with a border and sprigs of gold.
-  picta: ['....nndddWw....', '..nnnpnnWwPpQ..', '.nnnnpnWwPpQQq.', 'nnnnnpWwPpQpQqq', 'nnnnnWwPpQppQqq', 'nnnnWwPpQppwQqq', 'nnnWwPpQppppQqq', 'nnWwPpQppwppQqq', 'nWwPpQppppQQpqq', 'WwPpQpppQQpppqq', 'wPpQppQQpppppqq', 'PpQpppppppQQqqq', 'pQpppQQQQQpppqq', 'QppQQppppppppqq'],
+  picta: ['....nndddWw....', '..nTnpnnWwPpQ..', '.nTnnpnWwPpQQq.', 'nTtnnpWwPpQwQqq', 'ntunPWwPpQwWwqq', 'tuunWwPpQppwQqq', 'uQnWwPpQppppQqq', 'unWwPpQppwppQqq', 'nWwPpQppwWwQpqq', 'WwPpQpppQwPpQqq', 'wPpQppQQPPppQqq', 'PpQppPPPppQQqqq', 'pQPPpQQQQQpppqq', 'QppQQppppPPpqqq'],
   // a guard: his crest, his helmet with its cheek-pieces, his cuirass, the cloak on his shoulders, his kilt and his greaves
-  guard: ['...rr...', '..rRRr..', '.GGgGGG.', '.GgGGGB.', '.GGGGGB.', '.GksskB.', '.GssssB.', '..sssd..', '.rCCCCr.', 'rCcCCCDr', 'rCcCCCDr', 'sCCcCCDs', 'sCCCCDDd', 'sbbybbbd', '.tTtTtT.', '.tttttt.', '.tTtTtT.', '.tttttt.', '.ss..sd.', '.ss..sd.', '.ss..sd.', '.GG..GB.', '.Gg..GB.', '.GG..GB.'],
+  guard: ['.rRrr...', 'rRRRrr..', 'rrGggGB.', '.GgGGBB.', 'gGGyGGGB', '.BksskB.', '.GdssGB.', '.BssdB..', '.rDCCDr.', 'RycCcCyr', 'rCcCDCCr', 'sDDCCDDs', 'sCcCcCDd', 'sbbgbbbd', '.tTtTtT.', '.TtTtTt.', '.tTtTtT.', '.btbtbt.', '.ss..sd.', '.sd..sd.', '.Gg..GG.', '.gG..GB.', '.GB..GB.', '.bb..bb.'],
   // the slave with the fan, looking to the left: and the fan, of an ostrich's feathers or a peacock's
-  slave: ['..hhhh.', '.hhhhhh', '.sssshh', '.kssdhh', 'ssssdh.', '.sssd..', '..dd...', '.TTTTt.', 'TTTTTTt', 'sTTTTts', 'sTTTTtd', 'sTTTTtd', '.TTTTt.', '.bbbbb.', '.TTTTt.', '.TTTTt.', '.TTTTt.', '.TTTtt.'],
-  fan: ['...eFe...', '..fFfFf..', '.eFfFfFe.', 'fFfFfFfFf', 'eFfFyFfFe', '.ffFyFff.'],
+  slave: ['..hhHh.', '.hHhhhh', '.sssdhh', '.kssdHh', 'sssddh.', '.msdd..', '..dd...', '.TTddt.', 'TTtTTTt', 'sTtTTts', 'sTtTTtd', 'sTTtTtd', '.tTTtt.', '.bbybb.', '.TTtTt.', '.TtTTt.', '.TtTtt.', '.tTttt.'],
+  fan: ['.....FFF.....', '..FF.FyF.FF..', '.FyFffeffFyF.', '.FefFfyfFfeF.', 'FFyFffFffFyFF', 'fFffFfFfFffFf', '.fFffFFFffFf.', '..ffFfFfFff..', '....ffyff....', '.....yyy.....'],
   // the lady, looking to the left (turned over, away): her hair dressed high over a band of gold, her dress, and her mantle over her left shoulder and across her lap
-  lady: ['..hhhh..', '.hhHhhh.', '.hyyyyh.', '.sssshhh', '.ksssdhh', 'ssssddh.', '.smssd..', '..ssd...'],
-  stola: ['...aadddqq.', '.aaaAaaqqqQ', 'aaaAaaqqqqQ', 'saaAaqqqqqQ', 'saaaqqqqqqQ', 'saaqqqqqqQQ', '.sqqqqqqqQ.', '.qqqqqqqqQ.', '.qqqqqqqqQ.', '.qqqqqqqQQ.'],
+  lady: ['..HhhH..', '.HhhHhh.', '.yyYyyH.', '.sssdhHh', '.kssdHhh', 'ssssdYh.', '.smsdy..', '..sdd...'],
+  stola: ['...aadddqq.', '.aAaaYYqqqQ', 'aAaaAaqYQqQ', 'saaAaqQqqqQ', 'daaAqQqqQQQ', 'saaqQqqQqQq', '.syqqQqqqQ.', '.qssQqqQQQ.', '.QqqqqQqqQ.', '.qqQQQqqQQ.'],
   // the eagle on its staff, its wings up, and the plate under it
-  eagle: ['.y.....y.', '.yy.Y.yy.', '.yyyYyyy.', '..yYYYy..', '...yYy...', '.ooooooo.', '....P....', '..rrrrr..', '..rryrr..', '..rrrrr..'],
+  eagle: ['Y.........Y', 'yY.......Yy', 'yYy.YYY.yYy', '.yYyYkYyYy.', '.yoyYYYyoy.', '..yoyYYoy..', '...oyYyo...', '..YyyyyyY..', '....oPo....', '..orrrrro..', '..oryYyro..', '..orrrrro..'],
 };
 const SHOW_SKIN = { s: '#d9a57c', d: '#b08258', k: '#1c1310', m: '#a36c4c' };
 // A drawing laid at x, y: each run of one letter along a row is a block of that tone (pal), gathered into Q (five
@@ -407,6 +407,8 @@ function showLay(ctx, Q, plain) {
   for (let i = 0; i < Q.length; i += 5) { ctx.fillStyle = Q[i + 4]; ctx.fillRect(Q[i], Q[i + 1], Q[i + 2], Q[i + 3]); }
   Q.length = 0;
 }
+// The fan bearer stands just behind the hand about which the fan turns.
+const showFanGrip = th => th.box ? 232 : 228;
 // Those who attend him and do not move, and his chair: a sheet as wide as the Emperor's box (from x 170, y 26),
 // painted once. The guard stands to his right hand with spear and shield, and at Rome another to his left; the
 // slave who fans him stands at his left shoulder (the fan, which moves, is showEditor's); the eagle is set up at the
@@ -418,22 +420,36 @@ function showBoxFolk(B) {
     const guard = (gx, flip) => {
       const pal = Object.assign({ r: '#a8322a', R: '#d0483a', G: '#c9a94a', g: '#f0dc8a', B: '#8a6f2c', C: '#c9a94a', c: '#ecd684', D: '#94782e', b: '#5a3a22', y: GOLD, t: '#8a2a22', T: '#b8452e' }, SHOW_SKIN);
       const sx = flip ? gx + 9 : gx - 2;
-      put(sx, 34, 1, 29, '#6b4f2c'); put(sx, 31, 1, 4, '#d8dde2'); put(sx - 1, 32, 3, 2, '#d8dde2'); showLay(c, Q);                           // his spear
-      showFig(Q, SHOW_FIG.guard, gx - 170, 38 - 26, pal, flip); showLay(c, Q);
+      // The edge of the spearhead catches the sun. His fingers close round the haft below the binding.
+      put(sx, 34, 1, 29, '#6b4f2c'); put(sx, 30, 1, 5, '#fff6da'); put(sx - 1, 32, 1, 2, '#d8dde2');
+      put(sx + 1, 32, 1, 2, '#8a92a0'); put(sx, 35, 1, 2, GOLD); showLay(c, Q);
+      showFig(Q, SHOW_FIG.guard, gx - 170, 38 - 26, pal, flip);
+      put(flip ? gx + 7 : sx, 49, 3, 2, pal.d); put(sx - 1, 48, 3, 2, pal.s);
+      put(sx - 1, 49, 2, 1, pal.d); showLay(c, Q);
       const hx = flip ? gx - 3 : gx + 5;                                                                                                    // his shield, on the arm away from the spear
       put(hx + 1, 47, 4, 14, '#a8322a'); put(hx, 49, 6, 10, '#a8322a'); put(hx + 1, 47, 4, 1, GOLD); put(hx + 1, 60, 4, 1, '#b8862e'); put(hx, 49, 1, 10, GOLD); put(hx + 5, 49, 1, 10, '#b8862e');
-      put(hx + 2, 52, 2, 4, GOLD); put(hx + 2, 52, 1, 1, '#fff0b0'); put(hx + 1, 50, 1, 1, '#d0483a'); put(hx + 4, 57, 1, 1, '#7e241c'); showLay(c, Q);
+      // Twin bolts run out from the boss of the shield.
+      put(hx + 4, 49, 1, 10, '#7e241c'); put(hx + 1, 48, 1, 11, pal.R);
+      for (const d of [-1, 1]) {
+        put(hx + 2, 53 + d * 4, 1, 1, GOLD); put(hx + 3, 53 + d * 3, 1, 2, GOLD);
+      }
+      put(hx + 1, 53, 4, 2, '#b8862e'); put(hx + 2, 52, 2, 4, GOLD); put(hx + 2, 53, 1, 1, '#fff0b0');
+      put(hx + 3, 54, 1, 1, '#8a5620'); showLay(c, Q);
     };
-    guard(grand ? 186 : 194, false);
+    guard(grand ? 186 : 192, false);
     if (grand) guard(240, true);
     // the slave
-    const sx = grand ? 232 : 229;
-    showFig(Q, SHOW_FIG.slave, sx - 170, 43 - 26, Object.assign({ h: '#1c1310', T: '#cfc8b6', t: '#a8a08e', b: '#6b4f2c' }, SHOW_SKIN, { s: '#a8744a', d: '#845634' }), false); showLay(c, Q);
+    const sx = showFanGrip(th) + 2;
+    showFig(Q, SHOW_FIG.slave, sx - 170, 43 - 26, Object.assign({ h: '#1c1310', H: '#51352a', y: GOLD, T: '#cfc8b6', t: '#a8a08e', b: '#6b4f2c' }, SHOW_SKIN, { s: '#a8744a', d: '#845634' }), false); showLay(c, Q);
     if (grand) {
-      showFig(Q, SHOW_FIG.eagle, 247 - 170, 30 - 26, { y: GOLD, Y: '#fff0b0', o: '#b8862e', P: '#6b4f2c', r: '#8a2a20' }, false); put(251, 40, 1, 23, '#6b4f2c'); showLay(c, Q);
+      showFig(Q, SHOW_FIG.eagle, 246 - 170, 28 - 26, { y: GOLD, Y: '#fff0b0', o: '#b8862e', P: '#6b4f2c', r: '#8a2a20', k: '#6e411a' }, false);
+      put(251, 40, 1, 23, '#6b4f2c');
+      for (const y of [40, 47, 54]) { put(250, y, 3, 1, GOLD); put(251, y, 1, 1, '#fff0b0'); }
+      showLay(c, Q);
       // the lady's chair, and her body in it
       put(222, 45, 13, 21, '#4a3323'); put(222, 45, 13, 1, GOLD); put(222, 45, 1, 21, '#33241c'); put(234, 45, 1, 21, '#33241c'); showLay(c, Q, true);
-      showFig(Q, SHOW_FIG.stola, 223 - 170, 55 - 26, Object.assign({ a: '#e8c878', A: '#f6e2a8', q: '#c8607a', Q: '#9a4660' }, SHOW_SKIN), false); showLay(c, Q);
+      put(227, 54, 3, 2, '#b88a66');
+      showFig(Q, SHOW_FIG.stola, 223 - 170, 55 - 26, Object.assign({ a: '#e8c878', A: '#f6e2a8', q: '#c8607a', Q: '#9a4660', Y: '#fff0b0', y: GOLD }, SHOW_SKIN), false); showLay(c, Q);
     }
   }
   // his chair, and the cushion on it
@@ -446,6 +462,9 @@ function showBoxFolk(B) {
       put(x, 37, 3, 3, GOLD); put(x + 1, 36, 1, 3, '#fff0a4');
     }
     for (let y = 44; y < 62; y += 4) for (let x = 207 + y % 8 / 2; x < 223; x += 4) put(x, y, 1, 1, '#ca8648');
+    for (const x of [207, 214, 221]) {
+      put(x - 1, 40, 3, 1, '#b8862e'); put(x, 39, 1, 3, '#fff0b0'); put(x, 40, 1, 1, '#9e2c26');
+    }
   } else {
     const wood = humble ? '#5a4630' : '#4a3323', woodD = '#33241c';
     put(204, 43, 21, 23, wood); put(204, 43, 21, 2, humble ? '#7a6244' : GOLD); put(204, 43, 2, 23, woodD); put(223, 43, 2, 23, woodD); put(206, 45, 17, 1, 'rgba(0,0,0,.25)');
@@ -475,12 +494,18 @@ function showEditor(ctx, B, T) {
   const Q = S.fig || (S.fig = []), put = (x, y, w, h, c) => Q.push(x, y, w, h, c);
   if (!humble) {
     // the fan, which he keeps going over his master's head
-    const sway = Math.round(Math.sin(T * 1.6) * 2), fx = grand ? 222 : 219;
-    put(fx + 9, 41, 1, 16, '#6b4f2c');
-    showFig(Q, SHOW_FIG.fan, fx + sway, 34, grand ? { f: '#2f7a5e', F: '#4fa884', e: '#3a5ac0', y: GOLD } : { f: '#d8ccb0', F: '#f8f2e0', e: '#f8f2e0', y: '#b8452e' }, false); showLay(ctx, Q);
+    // The feathers swing about his grip. Join the foot of the fan to the fixed part of its handle.
+    const grip = showFanGrip(th), tip = grip - 4 + Math.round(Math.sin(T * 1.6) * 2);
+    put(grip, 45, 1, 12, '#6b4f2c');
+    for (let i = 0; i < 6; i++) {
+      const x = tip + Math.round((grip - tip) * i / 6), end = tip + Math.round((grip - tip) * (i + 1) / 6);
+      put(x, 39 + i, end - x + 1, 1, i === 0 ? GOLD : '#9a672d');
+    }
+    put(grip, 49, 2, 1, GOLD); put(grip, 51, 3, 2, '#bf8961'); put(grip, 52, 2, 1, '#845634');
+    showFig(Q, SHOW_FIG.fan, tip - 6, 30, grand ? { f: '#246355', F: '#4fa884', e: '#32449a', y: GOLD } : { f: '#c8bca2', F: '#f8f2e0', e: '#a08d6e', y: '#b8452e' }, false); showLay(ctx, Q);
     if (grand) {      // the lady beside him, who watches when he does and looks away when a man is killed
       const away = v && v.done && v.f.fate === 'dead';
-      showFig(Q, SHOW_FIG.lady, 224, 46, Object.assign({ h: '#3a2414', H: '#5a3a22', y: GOLD }, SHOW_SKIN, { s: '#e3b48f', d: '#b88a66' }), away); showLay(ctx, Q);
+      showFig(Q, SHOW_FIG.lady, 224, 46, Object.assign({ h: '#3a2414', H: '#5a3a22', y: GOLD, Y: '#fff0b0' }, SHOW_SKIN, { s: '#e3b48f', d: '#b88a66' }), away); showLay(ctx, Q);
     }
   }
   // ---- himself ----
@@ -496,17 +521,28 @@ function showEditor(ctx, B, T) {
   if (blink) pal.k = skinD;
   if (yawn) pal.m = '#5a2a1c';
   if (look) showFig(Q, SHOW_FIG.side, look > 0 ? 211 : 210, hy, pal, look < 0); else showFig(Q, SHOW_FIG.front, 211, hy, pal, false);
+  // The two sprays of the wreath turn up at his temples.
+  for (const x of [211, 216]) { put(x, hy, 2, 1, pal.w); put(x, hy - 1, 2, 1, pal.w); put(x === 211 ? x + 1 : x, hy, 1, 1, pal.W); }
   // ---- his arms: what he is doing ----
-  const rest = () => { put(207, by + 4, 2, 4, skin); put(208, by + 4, 1, 4, skinD); put(208, by + 8, 2, 1, skin); };      // his right arm at his side
-  const hand = () => { put(219, by + 7, 2, 2, skin); put(220, by + 8, 1, 1, skinD); };                                    // his left hand, out of the folds
+  const rest = () => { put(207, by + 4, 2, 4, skin); put(208, by + 4, 1, 4, skinD); put(207, by + 7, 2, 1, GOLD); put(208, by + 8, 2, 1, skin); };
+  const hand = () => { put(219, by + 6, 2, 1, pal.u); put(219, by + 7, 2, 2, skin); put(220, by + 8, 1, 1, skinD); put(219, by + 7, 1, 1, GOLD); };
   const armOut = (thumb) => {            // his right arm held out: thumb -1 turned down, 0 wavering, 1 hidden in the fist
-    put(203, by + 1, 5, 3, white); put(203, by + 3, 5, 1, pal.u); put(199, by + 1, 4, 2, skin); put(199, by + 2, 4, 1, skinD); put(196, by, 3, 3, skin); put(196, by + 2, 3, 1, skinD);
-    if (thumb < 0) put(197, by + 3, 1, 2, skin);
+    put(203, by + 1, 5, 3, white); put(203, by + 3, 5, 1, pal.u); put(204, by + 1, 1, 2, pal.p);
+    put(199, by + 1, 4, 2, skin); put(199, by + 2, 4, 1, skinD); put(200, by + 1, 1, 2, GOLD);
+    put(196, by, 3, 3, skin); put(196, by + 2, 3, 1, skinD); put(196, by + 1, 2, 1, skinD);
+    if (thumb < 0) { put(197, by + 3, 1, 2, skin); put(198, by + 3, 1, 1, skinD); }
     else if (thumb === 0) put(Math.sin(T * 11) > 0 ? 195 : 197, Math.sin(T * 7) > 0 ? by - 1 : by + 3, 1, 1, skin);
   };
   const armUp = (cloth) => {             // his right arm up, and the cloth in it
-    put(205, by - 1, 3, 3, white); put(204, by - 6, 2, 6, skin); put(205, by - 6, 1, 6, skinD); put(204, by - 8, 2, 2, skin);
-    if (cloth) { const w = Math.round(Math.sin(T * 9) * 1.5); put(202 + w, by - 13, 5, 4, '#ffffff'); put(203 + w * 2, by - 10, 4, 3, '#ffffff'); put(202 + w, by - 13, 1, 4, '#d8d8d8'); }
+    put(205, by - 1, 3, 3, white); put(205, by + 1, 3, 1, pal.u); put(206, by - 1, 1, 2, pal.p);
+    put(204, by - 6, 2, 6, skin); put(205, by - 6, 1, 6, skinD); put(204, by - 5, 2, 1, GOLD);
+    put(203, by - 8, 3, 2, skin); put(203, by - 7, 2, 1, skinD);
+    if (cloth) {
+      const w = Math.round(Math.sin(T * 9) * 1.5), x = 201 + w;
+      put(x, by - 12, 6, 3, '#ffffff'); put(x + 1, by - 13, 3, 1, '#ffffff');
+      put(x, by - 10, 1, 2, '#d8d8d8'); put(x + 4, by - 11, 1, 2, '#d8d8d8');
+      put(203, by - 9, 3, 1, '#ffffff'); put(204, by - 8, 1, 1, '#ffffff');
+    }
   };
   if (starting) {
     hand();
@@ -559,8 +595,17 @@ function showEditor(ctx, B, T) {
     const spared = v.f.fate === 'spared', a = clamp((v.f.revealAt + 0.75 - B.outro) * 4, 0, 1), x = 207, y = 20;
     ctx.globalAlpha = a;
     R(x - 2, y - 2, 17, 17, Math.sin(T * 16) > 0 ? GOLD : '#fff0b0'); R(x - 1, y - 1, 15, 15, '#1c1310'); R(x, y, 13, 13, spared ? '#efe8d6' : '#7e1b14');
-    if (spared) { R(x + 4, y + 4, 5, 5, '#d9a57c'); R(x + 4, y + 5, 5, 1, '#b08258'); R(x + 4, y + 7, 5, 1, '#b08258'); R(x + 3, y + 6, 1, 2, '#d9a57c'); R(x + 5, y + 9, 3, 2, '#f2ecd8'); }   // the closed fist
-    else { R(x + 3, y + 3, 6, 4, '#d9a57c'); R(x + 3, y + 4, 6, 1, '#b08258'); R(x + 7, y + 7, 2, 4, '#d9a57c'); R(x + 7, y + 10, 2, 1, '#f2ecd8'); }                                             // the turned thumb
+    // The knuckles and the folded fingers show which way his thumb has gone, even in the back row.
+    R(x + 1, y + 1, 11, 1, spared ? '#fffaf0' : '#b73f2d'); R(x + 1, y + 11, 11, 1, spared ? '#c9b58b' : '#57211e');
+    if (spared) {
+      R(x + 3, y + 4, 7, 5, '#96583a'); R(x + 5, y + 9, 4, 2, '#925742');
+      for (let i = 0; i < 4; i++) { R(x + 3 + i * 2, y + 3, 1, 4, '#eeb58a'); R(x + 3 + i * 2, y + 3, 1, 1, '#ffdaac'); }
+      R(x + 3, y + 6, 2, 2, '#cc8658'); R(x + 4, y + 7, 4, 1, '#f6c596'); R(x + 5, y + 9, 4, 1, GOLD);
+    } else {
+      R(x + 3, y + 3, 7, 4, '#b67350'); R(x + 3, y + 3, 6, 1, '#f2c196'); R(x + 2, y + 3, 1, 4, '#ffe5a8');
+      for (let i = 0; i < 3; i++) R(x + 3 + 2 * i, y + 4, 1, 3, '#e9ad7a');
+      R(x + 7, y + 6, 2, 5, '#e9ad7a'); R(x + 8, y + 9, 1, 2, '#fff0c4');
+    }
     ctx.globalAlpha = 1;
   }
 }
