@@ -884,7 +884,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
     o: '#fff6d8', O: mixHex(cool(M.d), ink, 0.4),
     x: r <= 1 ? '#a0522d' : V.m, p: r === 0 ? '#3a1c10' : V.m, v: r >= 3 ? cool(V.d) : V.m,
   };
-  const rusted = r === 0 && !o.relic, worn = r === 1 && !o.relic;
+  const rusted = r === 0 && !o.relic, worn = r === 1 && !o.relic, bronze = r === 2 && !o.relic;
   if (rusted) {
     // Cold iron shows through the red scale. The leather beside it stays dull.
     C.m = mixHex(V.m, '#b34526', 0.64); C.d = mixHex(C.d, '#713025', 0.7);
@@ -897,6 +897,11 @@ function drawItemArt(ctx, slot, r, cls, o) {
     C.h = o.mw ? '#ffffff' : '#f4e5bf'; C.x = '#96512e';
     C.c = tone('#87482c', leather); C.e = warm(tone('#ad673a', leather), 0.32);
     C.C = cool(tone('#4e281c', leather), 0.16);
+  } else if (bronze) {
+    // Polished bronze is pale at the lip and red in the turn of the plate.
+    C.m = mixHex(V.m, '#aa5527', 0.65); C.d = mixHex(C.d, '#76321e', 0.72);
+    C.D = mixHex(C.D, '#47292a', 0.78); C.l = mixHex(C.l, '#f99a51', 0.66);
+    C.h = o.mw ? '#ffffff' : '#ffe3a0'; C.v = '#ffe3a0';
   }
   // A pit catches light on its lower lip and scale runs down from a rust spot.
   // The bare flecks along the edge follow the same pattern on a pair of blades.
@@ -921,6 +926,17 @@ function drawItemArt(ctx, slot, r, cls, o) {
     }
     return C[c];
   };
+  // The ridge takes a streak of light. Verdigris gathers on the shaded side of the edge.
+  const bronzeTone = (x, y, c) => {
+    const u = Math.min(x, N - 1 - x), glint = (u + 2 * y) % 17;
+    if (c === 'l' && glint < 5) return '#ffdc8d';
+    if (c === 'm' && glint < 2) return '#ed9a4f';
+    if (!o.mw && (c === 'd' || c === 'D')) {
+      const stain = ((u >> 1) * 7 + (y >> 1) * 11 + (seed >>> 0)) % 19;
+      if (stain < 3) return c === 'D' || (u + y) % 3 === 0 ? '#345649' : '#589782';
+    }
+    return C[c];
+  };
   // The outline is ink underneath and on the right, but on the lit side it is only the piece's own colour gone
   // dark; and the whole casts a shadow one pixel down and across.
   const rim = [];
@@ -930,6 +946,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
       let col = C[c] || V.m;
       if ((rusted || worn) && (c === 'l' || c === 'm' || c === 'd')) col = iron(x, y, c);
       if (worn && c === 'e' && !inside(x, y)) col = '#e8b875';
+      if (bronze && metal(c)) col = bronzeTone(x, y, c);
       rim.push([x, y, col]); continue;
     }
     const lit = at(x + 1, y) || at(x, y + 1), dark = at(x - 1, y) || at(x, y - 1);
@@ -971,6 +988,12 @@ function paintItemOn(cv, said) {
   if (r === 1 && !relic) {
     // A shaft of light falls across the upper left of the dark plate.
     for (let y = 0; y < 14; y++) R(2, y + 2, 30 - 2 * y, 1, 'rgba(255,229,183,.055)');
+  } else if (r === 2 && !relic) {
+    // A warm light from the upper left and a cool reflection below the bronze.
+    for (let i = 0; i < 8; i++) {
+      R(2, 2 + i * 2, U - 4 - 3 * i, 2, 'rgba(244,182,103,.075)');
+      R(2 + 3 * i, U - 3 - i, U - 4 - 3 * i, 1, 'rgba(45,102,80,.12)');
+    }
   } else R(2, 2, U - 4, 14, 'rgba(255,255,255,.05)');
   if (r >= 3 || relic) {                         // a glow behind the better pieces, in the colour of their grade
     const n = parseInt(fc.slice(1), 16), rgb = `${n >> 16},${(n >> 8) & 255},${n & 255}`;
@@ -1000,6 +1023,16 @@ function paintItemOn(cv, said) {
     R(0, 19, 1, 1, '#63503f'); R(1, 18, 1, 1, '#554331'); R(0, 20, 1, 2, '#d7bd8e');
     R(e, 14, 1, 4, '#b6a68a'); R(e, 18, 1, 1, '#514232');
     R(19, e, 6, 1, '#aa9370'); R(24, e, 1, 1, '#d7bd8e');
+  } else if (r === 2 && !relic) {
+    // A green rim with the bronze showing at the joints.
+    R(0, 1, 1, e, '#719c59'); R(1, e, e, 1, '#466742'); R(e, 1, 1, e - 1, '#52774a');
+    R(0, 0, 9, 1, '#abc979'); R(0, 1, 1, 6, '#94bd6b');
+    for (const a of [5, e - 6]) {
+      R(a, 0, 2, 1, '#d5914e'); R(a, e, 2, 1, '#96532d');
+      R(0, a, 1, 2, '#ce8842'); R(e, a, 1, 2, '#ac6636');
+      R(a, 0, 1, 1, '#ffce78'); R(a, 1, 2, 1, '#693c2c');
+      R(0, a, 1, 1, '#ffd78c'); R(1, a, 1, 2, '#693c2c');
+    }
   }
   ctx.translate(2, 2);
   drawItemArt(ctx, slot, r, cls, { fit, mw: mw === '1', relic, seed: +seed || 0 });
