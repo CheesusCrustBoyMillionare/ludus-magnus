@@ -40,6 +40,7 @@ const RARITY_COL = ['#8a8a8a', '#c2b79d', '#7fb85a', '#5aa0e0', '#b77be8', '#e8b
 // Letters: h l m d D metal · t T trim · w W wood · e c C leather (light, main, dark) · G g y gold · J j gem ·
 // n N cloth · r R crest red · s S skin · f F fur · q laurel · k ink · x rust on the two worst grades · p a pit on the
 // worst · v a rivet from iron upward · o O a stud and its shadow.
+// b i I the bright, middle and shaded faces of a lead weight.
 const ITEM_BAND = [0, 0, 1, 1, 2, 2, 3];
 const ITEM_N = 32;
 
@@ -121,12 +122,30 @@ function drawItemArt(ctx, slot, r, cls, o) {
   const seg = (a0, s0, a1, s1, r0, r1, pal) => limb(...A(a0, s0), ...A(a1, s1), r0, r1, pal);
   const dot = (a, s, c) => { const [x, y] = A(a, s); put(Math.floor(x), Math.floor(y), c); };
   const rust = spots => { if (r <= 1) spots.forEach(([a, s], i) => dot(a, s, i < 2 ? 'x' : r === 0 ? 'p' : '')); };      // two of rust, and the rest pits
-  // A lump of lead if weighted, a ring if balanced.
+  // The same lead weight is pinned to a pommel or a shaft. Its faces stay grey whatever the blade is made of.
+  const weight = a => {
+    disc(...A(a), 3.1, u => u > 0.42 ? 'b' : u < -0.22 ? 'I' : 'i');
+    seg(a - 0.85, 0, a + 0.85, 0, 2.8, 2.8, u => u > 0.55 ? 'o' : u < -0.52 ? 'k' : 'I');
+    disc(...A(a), 1.45, G3);
+    dot(a, 0.7, 'G');
+  };
+  // Pale linen winds under the hand on a light weapon, tied off with leather at each end.
+  const linen = end => {
+    seg(0, 0, end, 0, 1.6, 1.6, u => u > 0.32 ? 'o' : u < -0.3 ? 'N' : 'n');
+    for (let a = 1; a < end; a += 2) seg(a - 0.4, 1.6, a + 0.4, -1.6, 0.48, 0.48, a === 1 || a + 2 >= end ? L3 : u => u > 0 ? 'N' : 'C');
+  };
   const pommel = finish => {
     const [px, py] = A(1.1);
-    if (fit === 'weighted') { disc(px, py, 3, u => (u > 0.45 ? 'm' : u < -0.35 ? 'D' : 'd')); put(Math.floor(px) - 1, Math.floor(py) - 1, 'l'); }
-    else if (fit === 'balanced') { disc(px, py, 2.9, G3); disc(px, py, 1.15, () => 'k'); }
-    else if (finish) {
+    if (fit === 'weighted') weight(1);
+    else if (fit === 'balanced') {
+      disc(px, py, 3.15, G3);
+      disc(px, py, 2.25, u => u > 0 ? 'y' : 'G');
+      disc(px, py, 1.65, () => 'k');
+      put(2, 26, 'o');
+    } else if (fit === 'quick') {
+      seg(0, 0, 0.8, 0, 1.25, 1.6, G3);
+      dot(0.5, 0, 'o');
+    } else if (finish) {
       disc(px, py, [2.1, 2.5, 2.7, 2.8][band], finish);
       put(3, 27, band >= 2 ? 'G' : 'l');
       if (band === 3) put(4, 28, 'j');
@@ -156,8 +175,11 @@ function drawItemArt(ctx, slot, r, cls, o) {
     if (!r) { const [x, y] = quick ? A(9.5, -1.4) : A(9, -2.1); wipe(Math.floor(x), Math.floor(y)); }
     // The guards turn back over the two grips.
     const trim = [I3, M3, T3, G3][band], span = [3, 3.5, 4, 4.5][band] + (hi ? 0.6 : 0);
-    seg(1.5, 0, 7, 0, 1.5, 1.5, quick ? (u => u > 0 ? 'n' : 'N') : L3);
-    for (const a of [3.5, 5]) seg(a, -1.5, a, 1.5, 0.45, 0.45, quick ? L3 : band ? trim : W3);
+    if (quick) linen(7);
+    else {
+      seg(1.5, 0, 7, 0, 1.5, 1.5, L3);
+      for (const a of [3.5, 5]) seg(a, -1.5, a, 1.5, 0.45, 0.45, band ? trim : W3);
+    }
     for (const s of [span, -span]) {
       seg(7, 0, 6, s, 1.25, 1, trim);
       if (band >= 2) disc(...A(6, s), 1.15, G3);
@@ -170,12 +192,15 @@ function drawItemArt(ctx, slot, r, cls, o) {
   const shaft = a1 => {
     limb(-1, 33, ...A(a1), 1.3, 1.3, W3);
     if (band >= 1) for (const a of [4.6, 8.8]) seg(a, -1.35, a, 1.35, 0.5, 0.5, () => (band === 3 ? 'g' : 'd'));      // iron bands
-    if (fit === 'weighted') { disc(...A(6.2), 2.8, u => (u > 0.45 ? 'm' : u < -0.35 ? 'D' : 'd')); dot(6.2, 1.5, 'l'); }      // a lump of lead on the shaft
-    if (fit === 'balanced') seg(5.6, 0, 8.2, 0, 1.95, 1.95, G3);                            // a collar where the hand goes
-    if (fit === 'quick') { seg(3, 0, 9.6, 0, 1.4, 1.4, u => (u > 0.1 ? 'n' : 'N')); for (let a = 4; a < 9.5; a += 1.8) seg(a, -1.4, a, 1.4, 0.4, 0.4, () => 'N'); }
-    // Leather under the hand, linen on a light shaft. Leave room for the smith's weight or collar.
-    seg(0, 0, 4, 0, 1.6, 1.6, fit === 'quick' ? (u => u > 0 ? 'n' : 'N') : L3);
-    for (const a of [0.5, 2, 3.5]) seg(a, -1.6, a, 1.6, 0.4, 0.4, fit === 'quick' ? L3 : [W3, I3, T3, G3][band]);
+    if (fit === 'quick') { linen(9); return; }
+    seg(0, 0, 4, 0, 1.6, 1.6, L3);
+    for (const a of [0.5, 2, 3.5]) seg(a, -1.6, a, 1.6, 0.4, 0.4, [W3, I3, T3, G3][band]);
+    if (fit === 'weighted') weight(6);
+    if (fit === 'balanced') {
+      // Two raised gold bands flank the dark waist of the collar.
+      seg(4.5, 0, 8.5, 0, 1.8, 1.8, I3);
+      for (const a of [5, 7.5]) seg(a - 0.65, 0, a + 0.65, 0, 2.65, 2.65, G3);
+    }
   };
   const draw = {
     gladius: () => {
@@ -194,8 +219,11 @@ function drawItemArt(ctx, slot, r, cls, o) {
       if (!r) { const [x, y] = quick ? A(15.5, -1.4) : A(15, -2.1); wipe(Math.floor(x), Math.floor(y)); }
       // Finger grooves, a domed guard with a flat lip against the blade, and a round pommel.
       const trim = [I3, M3, T3, G3][band], span = width + (hi ? 2.1 : 1.4);
-      seg(2, 0, 8, 0, 1.6, 1.6, quick ? u => u > 0 ? 'n' : 'N' : L3);
-      for (const a of [3.5, 5, 6.5]) seg(a, -1.7, a, 1.7, 0.42, 0.42, quick ? L3 : band >= 2 ? trim : W3);
+      if (quick) linen(8);
+      else {
+        seg(2, 0, 8, 0, 1.6, 1.6, L3);
+        for (const a of [3.5, 5, 6.5]) seg(a, -1.7, a, 1.7, 0.42, 0.42, band >= 2 ? trim : W3);
+      }
       seg(6.8, 0, 9, 0, 1.7, span, trim);
       seg(9, -span, 9, span, 0.8, 0.8, band >= 2 ? G3 : M3);
       if (band >= 2) for (const s of [span, -span]) disc(...A(9, s), 1.1, trim);
@@ -222,8 +250,11 @@ function drawItemArt(ctx, slot, r, cls, o) {
       if (!r) wipe(16, quick ? 13 : 12);      // a nick out of the back
       // Bound leather and a short guard. One end curls up along the blade.
       const trim = [I3, M3, T3, G3][band], span = [3.1, 3.8, 4.3, 4.7][band] + (hi ? 0.5 : 0);
-      seg(1.5, 0, 8, 0, 1.6, 1.6, quick ? (u => u > 0 ? 'n' : 'N') : L3);
-      for (const a of [3.5, 5, 6.5]) seg(a, -1.6, a, 1.6, 0.45, 0.45, quick ? L3 : trim);
+      if (quick) linen(8);
+      else {
+        seg(1.5, 0, 8, 0, 1.6, 1.6, L3);
+        for (const a of [3.5, 5, 6.5]) seg(a, -1.6, a, 1.6, 0.45, 0.45, trim);
+      }
       seg(8, span, 8, -span, 1, 1, trim);
       seg(8, -span, 9.7, -span - 0.6, 1, 0.6, trim);
       if (band) disc(...A(9.7, -span - 0.6), 1.1, band > 1 ? G3 : M3);
@@ -879,6 +910,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
     m: V.m, d: cool(V.d), D: cool(tone(V.d, 0.74), 0.34), l: warm(V.l), h: top ? '#ffffff' : warm(tone(V.l, 1.14), 0.34), t: V.t, T: cool(tone(V.t, 0.68)),
     w: tone('#7a5a2a', wood), W: cool(tone('#5e4222', wood)), c: tone('#8a5a34', leather), e: warm(tone('#a87244', leather), 0.2), C: cool(tone('#5e3a22', leather)),
     g: '#e8b545', G: warm('#fbe08a', 0.3), y: cool('#a87a26', 0.18),
+    b: '#c4dbe5', i: '#8296ab', I: '#41465e',
     j: r === 6 ? '#b77be8' : '#d8402e', J: r === 6 ? '#f0e0ff' : '#ff9a8a', n: '#d8c8a0', N: cool('#a89870', 0.16),
     r: dye ? dye[0] : '#c23b2e', R: dye ? dye[1] : warm('#ef7a66', 0.16), s: '#d9a57c', S: cool('#a87450', 0.14), f: '#c8913c', F: cool('#8a6226'), q: '#8fc35a', k: ink,
     o: '#fff6d8', O: mixHex(cool(M.d), ink, 0.4),
