@@ -3342,6 +3342,20 @@ test('Worn gear: a break in the polished edge follows the piece and the scores o
     for (let r = 0; r < grades; r++) if (r !== 1) assert(!scored(tile(slot, cls, r, 7)), name + ': worn frame on grade ' + r);
   }
 });
+test('Bronze gear: the ridge shines, verdigris follows the piece and the green frame shows bronze at the joints', () => {
+  const { tile, pieces, w, grades } = gearTiles();
+  const patina = dots => dots.map(c => c === '#589782' || c === '#345649' ? '*' : '.').join('');
+  const joints = dots => dots[5] === '#ffce78' && dots[5 * w] === '#ffd78c' && dots[w * w - 6] === '#96532d';
+  for (const [slot, cls] of pieces) {
+    const name = cls || slot, plain = tile(slot, cls, 2, 0), old = tile(slot, cls, 2, 7), best = tile(slot, cls, 2, 7, true);
+    assert(plain.includes('#ffe3a0') && plain.includes('#ffdc8d'), name + ': missing bronze highlights');
+    assert(plain[15] === '#7fb85a' && joints(plain) && joints(old) && joints(best), name + ': missing green rim or bronze joints');
+    assert(patina(plain).includes('*') && patina(old) !== patina(plain), name + ': verdigris did not vary between pieces');
+    assert(patina(old) === patina(tile(slot, cls, 2, 7)), name + ': verdigris moved when repainted');
+    assert(!patina(best).includes('*') && best.includes('#ffffff'), name + ': tarnished a masterwork');
+    for (let r = 0; r < grades; r++) if (r !== 2) assert(!joints(tile(slot, cls, r, 7)), name + ': bronze frame on grade ' + r);
+  }
+});
 test('event illustrations: every question lays two things on the table and the smith brings the piece he names', () => wholeGame()(function () {
   newGame();
   const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), things = new Set(), marks = new Set(), calls = [];
