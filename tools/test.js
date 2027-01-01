@@ -3169,6 +3169,28 @@ test('Head armour: each grade has its own outline and the smith leaves the eyes 
   }
   assert(shapes.size === ITEM_MAT.length, 'two grades of head armour have the same outline');
 }));
+test('The centurion’s crest: the red fan spans the steel helm and its gold hinges leave both eyes clear', () => wholeGame()(function () {
+  const it = RELICS.crest, steel = ITEM_MAT[RELIC_MAT.crest], ink = '#1c1310';
+  const paint = (seed, fit) => {
+    const rows = Array.from({ length: ITEM_N }, () => Array(ITEM_N).fill(''));
+    drawItemArt({ fillRect(x, y) {
+      if (this.fillStyle.startsWith('#')) rows[y][x] = this.fillStyle;
+    } }, it.slot, it.r, '', { relic: 'crest', seed, fit });
+    return rows;
+  };
+  const rows = paint(1, ''), red = c => c && parseInt(c.slice(1, 3), 16) > 2 * parseInt(c.slice(3, 5), 16);
+  assert(steel === ITEM_MAT[4] && rows[10].includes(steel.m) && rows[13].includes(steel.t), 'steel and blue glass under the comb');
+  assert(rows.every(row => !row[0] && !row[ITEM_N - 1]), 'the outline overlaps the gold at the sides');
+  assert(rows[1].filter(red).length >= 8 && rows[7].filter(red).length >= 16 && rows[7][15] !== ink, 'the horsehair arches over the mount');
+  for (const side of [x => x, x => ITEM_N - 1 - x]) {
+    const locks = rows.slice(1, 8).flatMap(row => row.filter((c, x) => side(x) < 16 && red(c)));
+    assert(new Set(locks).size >= 4 && red(rows[8][side(2)]), 'missing locks over one ear');
+    assert(rows[20][side(7)] === rows[7][side(14)] && rows[28][side(10)] && rows[28][side(10)] !== ink, 'a hinge or the turned rim is missing');
+    for (let y = 19; y <= 22; y++) for (let x = 10; x <= 15; x++) assert(rows[y][side(x)] === ink, 'a cheek guard covers the eyes');
+  }
+  assert(paint(4713, 'lightened').join() === rows.join(), 'a change of owner or a fitting marked the relic');
+}));
+
 test('Chest armour: seven outlines, two shoulder straps and five hanging tabs, with all three buckles clear of every fitting', () => wholeGame()(function () {
   const shapes = new Set(), ink = '#1c1310', fits = Object.keys(FITS).filter(k => !FITS[k].weapon);
   for (let r = 0; r < ITEM_MAT.length; r++) {
