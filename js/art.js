@@ -574,28 +574,53 @@ function drawItemArt(ctx, slot, r, cls, o) {
       put(13, 19, fine ? 'h' : 'l');
     },
     legs: () => {
-      if (relic) {
-        // The runner's greaves are beaten thin, with a wing at each ankle.
-        const shin = [[4, 6], [3, 7], [3, 7], [3, 7], [2, 8], [1, 9], [1, 9], [1, 9], [1, 9], [1, 9], [1, 9], [1, 9], [2, 9], [2, 9], [2, 9], [2, 9], [2, 8], [2, 8], [2, 8], [3, 8], [3, 8]];
-        for (const gx of [5, 17]) {
-          mass(3, shin.map(([a, b]) => [gx + a, gx + b]), METAL, 0.5);
-          R(gx + 2, 7, 7, 1, 'D');
-          R(gx + 2, 24, 8, 1, 'C'); R(gx + 1, 25, 10, 1, 'w'); R(gx + 1, 26, 10, 1, 'W'); put(gx + 10, 25, 'W');      // the sandal under it
-          const dir = gx < 16 ? -1 : 1, bx = dir < 0 ? gx + 2 : gx + 9, wing = u => (u > -0.1 ? 'n' : 'N');
-          under = true;
-          limb(bx, 21, bx + dir * 5.5, 14.5, 1.3, 0.4, wing); limb(bx, 22, bx + dir * 5, 18.5, 1.1, 0.4, wing); limb(bx, 23, bx + dir * 4, 21.5, 0.9, 0.4, wing);
-          under = false;
-          for (let y = 9; y < 22; y++) put(gx + 4, y, 'h');
-          R(gx + 3, 22, 6, 1, 'd');
-        }
-        return;
-      }
-      // The calves bow outwards. Both plates catch the light on the left.
-      const lea = !band, fine = band >= 2, imperial = band === 3, pal = lea ? HIDE : METAL;
       const pair = (y, rows, colours, round) => {
         mass(y, rows, colours, round);
         mass(y, rows.map(([a, b]) => [31 - b, 31 - a]), colours, round);
       };
+      if (relic) {
+        // A narrow fold stiffens the leaf of bronze. It turns in towards the ankle with the shin.
+        pair(7, [[6, 12], [5, 13], [5, 13], [5, 13], [5, 13], [5, 13], [6, 13], [6, 13], [7, 13], [7, 13], [7, 13], [8, 13], [8, 13], [8, 13], [8, 13], [7, 13], [7, 13], [8, 12]], METAL, 0.5);
+        for (let y = 10; y < 21; y++) {
+          const x = y < 15 ? 9 : 10;
+          const light = y === 11 || y === 12 || y === 17 ? 'h' : 'G';
+          both([[x, y]], light, 'd'); both([[x + 1, y]], 'd', light);
+        }
+        both([[6, 11], [6, 12], [7, 13], [7, 14], [8, 15]], 'l', 'D');
+        both([[12, 11], [12, 12], [11, 13], [11, 14]], 'D', 'l');
+        // A turned rim follows the point of the knee. A red binding runs behind it.
+        pair(2, [[8, 10], [7, 11], [6, 12], [6, 12], [6, 12], [7, 11], [8, 10], [9, 9]], METAL, 0.8);
+        both([[7, 4], [8, 3], [9, 2], [10, 3], [11, 4]], 'G', 'g');
+        both([[7, 5], [8, 6], [9, 7], [10, 6], [11, 5]], 'd', 'D');
+        both([[8, 5], [9, 6], [10, 5]], 'G', 'g'); both([[9, 4], [9, 5]], 'h', 'G');
+        both([[6, 7], [7, 8], [8, 9], [9, 10], [10, 9], [11, 8], [12, 7]], 'D');
+        both([[6, 6], [7, 7], [8, 8], [9, 9], [10, 8], [11, 7], [12, 6]], 'g', 'G');
+        both([[5, 8], [6, 9], [7, 10], [11, 10], [12, 9], [13, 8]], 't');
+        both([[5, 9], [13, 9]], 'o', 'G');
+        // Three ivory feathers rise from the outside of each ankle, each with a cool edge below it.
+        under = true;
+        const feather = { h: 'h', l: 'o', m: 'b', d: 'i', D: 'I' };
+        pair(12, [[2, 2], [2, 3], [2, 4], [3, 5], [4, 6], [5, 7], [6, 8], [7, 8]], feather, 0.5);
+        pair(16, [[2, 2], [2, 3], [2, 4], [3, 6], [4, 7], [5, 7]], feather, 0.5);
+        pair(20, [[2, 2], [2, 3], [3, 5], [4, 6]], feather, 0.5);
+        under = false;
+        both([[2, 12], [3, 13], [4, 14], [5, 15], [6, 16], [7, 17], [2, 16], [3, 17], [4, 18], [5, 19], [2, 20], [3, 21]], 'o', 'h');
+        both([[8, 21], [9, 21], [10, 21], [11, 21], [12, 21], [13, 21]], 't');
+        for (const x of [8, 23]) {
+          disc(x + 0.5, 21.5, 2.1, G3);
+          disc(x + 0.5, 21.5, 1.1, u => u > 0 ? 'j' : 't'); put(x, 21, 'J');
+        }
+        // The straps cross on the sandal below the flared lip.
+        both([[8, 23], [9, 24], [10, 24], [11, 24], [12, 24], [13, 23]], 'G', 'g');
+        pair(25, [[7, 12], [5, 12], [4, 13], [3, 13]], HIDE, 0.4);
+        both([[5, 27], [6, 26], [7, 25], [8, 26], [9, 27], [10, 26], [11, 25]], 'e');
+        both([[7, 27], [9, 25], [11, 27]], 'C');
+        both([[8, 26]], 'G', 'g');
+        R(3, 28, 11, 1, 'W'); R(18, 28, 11, 1, 'W');
+        return;
+      }
+      // The calves bow outwards. Both plates catch the light on the left.
+      const lea = !band, fine = band >= 2, imperial = band === 3, pal = lea ? HIDE : METAL;
       const shin = [[4, 12], [3, 12], [3, 12], [3, 12], [3, 12], [3, 12], [3, 12], [4, 12], [4, 12], [4, 12], [5, 12], [5, 11], [5, 11], [5, 11], [6, 11], [6, 11], [5, 12], [4, 12], [5, 11]];
       pair(8, shin, pal, 0.4);
       both([[12, 13], [12, 14], [12, 15], [12, 16], [12, 17], [11, 18]], lea ? 'c' : 'm', lea ? 'e' : 'l');
