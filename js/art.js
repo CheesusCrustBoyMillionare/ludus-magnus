@@ -884,7 +884,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
     o: '#fff6d8', O: mixHex(cool(M.d), ink, 0.4),
     x: r <= 1 ? '#a0522d' : V.m, p: r === 0 ? '#3a1c10' : V.m, v: r >= 3 ? cool(V.d) : V.m,
   };
-  const rusted = r === 0 && !o.relic, worn = r === 1 && !o.relic, bronze = r === 2 && !o.relic, forged = r === 3 && !o.relic, steel = r === 4 && !o.relic, gilded = r === 5 && !o.relic;
+  const rusted = r === 0 && !o.relic, worn = r === 1 && !o.relic, bronze = r === 2 && !o.relic, forged = r === 3 && !o.relic, steel = r === 4 && !o.relic, gilded = r === 5 && !o.relic, imperial = r === 6 && !o.relic;
   if (rusted) {
     // Cold iron shows through the red scale. The leather beside it stays dull.
     C.m = mixHex(V.m, '#b34526', 0.64); C.d = mixHex(C.d, '#713025', 0.7);
@@ -916,6 +916,12 @@ function drawItemArt(ctx, slot, r, cls, o) {
     // The gold leaf is pale on the high points and red where the plate turns under.
     C.m = mixHex(V.m, '#f3ac25', 0.68); C.d = mixHex(C.d, '#a3471d', 0.85);
     C.D = mixHex(C.D, '#562134', 0.78); C.l = mixHex(C.l, '#ffe77b', 0.75);
+  } else if (imperial) {
+    // The gold stands out against the violet depths of the polished metal.
+    C.m = mixHex(V.m, '#bdb0f8', 0.72); C.d = mixHex(C.d, '#64439e', 0.8);
+    C.D = mixHex(C.D, '#352555', 0.85); C.l = mixHex(C.l, '#f8eaff', 0.8);
+    C.g = '#f4af31'; C.G = '#fff1a2'; C.y = '#9b4927';
+    C.j = '#a852ef'; C.J = '#f8dfff';
   }
   // A pit catches light on its lower lip and scale runs down from a rust spot.
   // The bare flecks along the edge follow the same pattern on a pair of blades.
@@ -987,6 +993,17 @@ function drawItemArt(ctx, slot, r, cls, o) {
     if (c === 'd' && (!at(x - 1, y) || !at(x, y - 1))) return '#d47a23';
     return C[c];
   };
+  // A pearly reflection curves across a parade piece. The smith keeps its edge free of marks.
+  const pearlTone = (x, y, c) => {
+    const arc = y + (Math.min(x, N - 1 - x) >> 2);
+    if (arc >= 11 && arc <= 16) {
+      if (c === 'm') return o.mw ? '#f4ffff' : '#cdf5f6';
+      if (c === 'd') return '#9484dc';
+    }
+    if (c === 'l' && !inside(x, y)) return '#fff4d5';
+    if (c === 'm' && arc === 17) return '#aa8cd9';
+    return C[c];
+  };
   // The outline is ink underneath and on the right, but on the lit side it is only the piece's own colour gone
   // dark; and the whole casts a shadow one pixel down and across.
   const rim = [];
@@ -999,6 +1016,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
       if (bronze && metal(c)) col = bronzeTone(x, y, c);
       if (steel && metal(c)) col = steelTone(x, y, c);
       if (gilded && metal(c)) col = goldTone(x, y, c);
+      if (imperial && metal(c)) col = pearlTone(x, y, c);
       rim.push([x, y, col]); continue;
     }
     const lit = at(x + 1, y) || at(x, y + 1), dark = at(x - 1, y) || at(x, y - 1);
@@ -1064,6 +1082,13 @@ function paintItemOn(cv, said) {
     for (let i = 0; i < 8; i++) {
       R(2, 2 + i * 2, U - 4 - i * 3, 2, 'rgba(255,178,76,.08)');
       R(2 + i * 4, 2, 2, U - 4, 'rgba(101,35,42,.14)');
+    }
+  } else if (r === 6 && !relic) {
+    // Light fans out from the top of the purple cloth.
+    R(2, 2, U - 4, U - 4, '#20132e');
+    for (let i = 0; i < 8; i++) {
+      R(10 - i, 2 + 2 * i, 16 + 2 * i, 2, 'rgba(215,169,244,.08)');
+      R(15 - i, 2 + 2 * i, 6 + 2 * i, 2, 'rgba(250,216,183,.05)');
     }
   } else R(2, 2, U - 4, 14, 'rgba(255,255,255,.05)');
   if (r >= 3 || relic) {                         // a glow behind the better pieces, in the colour of their grade
@@ -1135,7 +1160,21 @@ function paintItemOn(cv, said) {
   ctx.translate(2, 2);
   drawItemArt(ctx, slot, r, cls, { fit, mw: mw === '1', relic, seed: +seed || 0 });
   ctx.translate(-2, -2);
-  if (r === 6 && !relic) { R(4, 4, 1, 1, '#ffffff'); R(31, 7, 1, 1, '#ffffff'); R(30, 31, 1, 1, '#fbe08a'); R(5, 29, 1, 1, '#fbe08a'); }      // an imperial piece glints
+  if (r === 6 && !relic) {
+    // The gold corners of the scarlet frame stand clear of the shadow of the piece.
+    R(0, 6, 1, e - 6, '#e05755'); R(1, e, e - 6, 1, '#a33148'); R(e, 1, 1, e - 6, '#bc4153');
+    for (const a of [0, e]) {
+      const inner = a ? e - 1 : 1;
+      for (const b of [1, e - 7]) {
+        const end = b === 1 ? b + 5 : b;
+        R(b, a, 7, 1, '#f4af31'); R(a, b, 1, 7, '#f4af31');
+        R(b, inner, 7, 1, '#8a4327'); R(inner, b, 1, 7, '#8a4327');
+        R(end, inner, 2, 1, '#ffdb71'); R(inner, end, 1, 2, '#ffdb71');
+      }
+      R(a, inner, 1, 1, '#fff4d5'); R(inner, a, 1, 1, '#fff4d5');
+    }
+    R(4, 4, 1, 1, '#ffffff'); R(31, 7, 1, 1, '#ffffff'); R(30, 31, 1, 1, '#fbe08a'); R(5, 29, 1, 1, '#fbe08a');      // an imperial piece glints
+  }
   if (mw === '1') { R(28, 4, 5, 1, '#fff6d8'); R(30, 2, 1, 5, '#fff6d8'); R(1, 31, 4, 4, '#17110f'); R(2, 31, 1, 4, '#fbe08a'); R(1, 32, 4, 1, '#fbe08a'); R(4, 34, 1, 1, '#fbe08a'); }      // a glint, and the maker's mark in the corner
 }
 // size: how wide it is on the page, all 36 dots of it: 36, 72 or 108 is one, two or three of the page's pixels to

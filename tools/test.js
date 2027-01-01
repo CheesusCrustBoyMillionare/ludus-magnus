@@ -3398,6 +3398,19 @@ test('Gilded gear: gold follows the ridge, steel shows through the worn leaf and
     for (let r = 0; r < grades; r++) if (r !== 5) assert(!enamel(tile(slot, cls, r, 7)), name + ': enamel frame on grade ' + r);
   }
 });
+test('Imperial gear: the pearl finish stays unmarked, gold turns the corners and the maker keeps his star', () => {
+  const { tile, pieces, w, grades } = gearTiles();
+  const sheen = dots => dots.map(c => c === '#cdf5f6' || c === '#f4ffff' ? '*' : '.').join('');
+  const corners = dots => [w + 6, w + 28, (w - 2) * w + 6, (w - 2) * w + 28].every(i => dots[i] === '#ffdb71');
+  for (const [slot, cls] of pieces) {
+    const name = cls || slot, plain = tile(slot, cls, 6, 0), other = tile(slot, cls, 6, 7), best = tile(slot, cls, 6, 7, true);
+    assert(plain.includes('#cdf5f6') && plain.includes('#9484dc') && plain.includes('#fff1a2'), name + ': missing pearl or gold');
+    assert(plain[15] === '#f0705e' && corners(plain) && corners(other) && corners(best), name + ': missing scarlet rim or gold corners');
+    assert(sheen(plain) === sheen(other) && sheen(other) === sheen(best), name + ': marks on a parade piece');
+    assert(best.includes('#f4ffff') && best[4 * w + 30] === '#fff6d8', name + ': missing polish or star on the masterwork');
+    for (let r = 0; r < grades; r++) if (r !== 6) assert(!corners(tile(slot, cls, r, 7)), name + ': imperial frame on grade ' + r);
+  }
+});
 test('event illustrations: every question lays two things on the table and the smith brings the piece he names', () => wholeGame()(function () {
   newGame();
   const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), things = new Set(), marks = new Set(), calls = [];
