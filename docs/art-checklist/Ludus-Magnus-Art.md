@@ -426,7 +426,7 @@ The inventory tile is a 32 × 32 drawing within a 36 × 36 frame. Each equipment
 Five special designs have explicit art branches. The remaining named relics use their slot and grade with relic trim. Weapon examples show a gladius as the base.
 
 - [x] **K01 · The centurion's crest** — Head · A grade. Dedicated drawing and relic material. [js/art.js · 344](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/9ac173f933126165b426a5a7535f4cb858cc6dc8/js/art.js#L344) · [PR 452](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/452)
-- [ ] **K02 · A legate's cuirass** — Chest · S grade. Dedicated drawing and relic material. [js/art.js · 66](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/art.js#L66)
+- [ ] **K02 · A legate's cuirass** — Chest · S grade. Dedicated drawing and relic material. [js/art.js · 465](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/a6ed3cbd58d9cde4bb1c2c48f4096219111e09da/js/art.js#L465)
 - [ ] **K03 · Pelt of the fell lion** — Shoulders · A grade. Dedicated drawing and relic material. [js/art.js · 66](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/art.js#L66)
 - [ ] **K04 · The runner's greaves** — Legs · A grade. Dedicated drawing and relic material. [js/art.js · 66](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/art.js#L66)
 - [ ] **K05 · The hill-king's arm-ring** — Arms · S grade. Dedicated drawing and relic material. [js/art.js · 66](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/art.js#L66)
