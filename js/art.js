@@ -387,6 +387,57 @@ function drawItemArt(ctx, slot, r, cls, o) {
   const shoulderRim = x => 19 - Math.round((x - 11) * (x - 11) / 34);
   const armour = {
     head: () => {
+      if (relic === 'tidemask') {
+        // Blackmere has turned the bronze green. The high places still catch the light.
+        const green = { h: 'u', l: 'v', m: 'v', d: 'V', D: 'U' };
+        mass(3, sym([4, 7, 9, 10, 11, 11, 11, 11, 11, 11, 11, 11, 11, 10, 10, 10, 10, 9, 9, 9, 8, 8, 7, 6, 5, 3]), green, 0.7);
+        // The hammered sun of the temple stands above a fillet with two raised edges.
+        mass(2, sym([1, 2, 3, 4, 5, 4, 3, 2, 1]), { h: 'l', l: 'm', m: 'd', d: 'D', D: 'U' });
+        mass(3, sym([1, 2, 3, 4, 3, 2, 1]), { h: 'G', l: 'l', m: 'm', d: 'd', D: 'D' });
+        R(15, 5, 2, 3, 'G'); R(14, 6, 4, 1, 'G'); put(15, 5, 'h'); put(15, 6, 'h');
+        both([[14, 9], [13, 8], [12, 7]], 'D', 'U');
+        both([[5, 7], [6, 6], [7, 5], [8, 4], [9, 4], [10, 3], [11, 3], [12, 3]], 'm', 'd');
+        both([[9, 6], [10, 7]], 'l', 'm');
+        both([[6, 8], [7, 8], [8, 8], [9, 8], [10, 9], [11, 9], [12, 9], [13, 10], [14, 10], [15, 11]], 'G', 'm');
+        both([[6, 9], [7, 9], [8, 9], [9, 9], [10, 10], [11, 10], [12, 10], [13, 11], [14, 11], [15, 12]], 'd', 'D');
+        both([[8, 6], [9, 5], [10, 4], [11, 7], [12, 8]], 'u', 'V');
+        // Deep openings under the brows. The bridge comes out to a point between them.
+        for (const x of [5, 26]) {
+          disc(x + 0.5, 13.5, 2.7, G3);
+          disc(x + 0.5, 13.5, 1.65, u => u > 0 ? 'v' : 'U');
+          put(x, 13, 'u');
+          // A drop of bronze hangs from the pin.
+          const p = x < 16 ? x - 2 : x + 2;
+          R(p, 15, 1, 4, 'm'); put(p, 17, 'G');
+          disc(p + 0.5, 20.5, 1.7, u => u > 0.4 ? 'G' : u < -0.4 ? 'd' : 'm');
+          put(p, 19, 'l'); put(p, 20, 'v'); put(p, 22, 'd');
+        }
+        both([[8, 11], [9, 11], [10, 11], [11, 11], [12, 12], [13, 12], [14, 13]], 'l', 'm');
+        both([[7, 13], [11, 12], [13, 13], [14, 14]], 'V', 'U');
+        for (const x of [8, 18]) R(x, 14, 6, 2, 'k');
+        both([[8, 13], [9, 13], [10, 13], [10, 16], [11, 16], [12, 16]], 'k');
+        both([[13, 14], [8, 15]], 'U');
+        both([[8, 16], [9, 16], [10, 17], [11, 17], [12, 17], [13, 16]], 'u', 'v');
+        both([[7, 12], [8, 12], [9, 12], [10, 12], [11, 13], [12, 13]], 'G', 'm');
+        mass(12, sym([1, 1, 1, 1, 1, 2, 2, 3, 2]), METAL);
+        R(15, 13, 1, 7, 'l'); R(16, 14, 1, 6, 'd'); put(15, 19, 'G');
+        both([[13, 20], [14, 20], [15, 21]], 'U');
+        // The face is cast shut from the nose to the chin. Water has run down both cheeks.
+        mass(22, sym([3, 4, 5, 5, 4, 3, 2]), green);
+        both([[7, 17], [8, 18], [9, 19], [10, 19], [11, 20], [12, 21]], 'l', 'm');
+        both([[7, 18], [8, 19], [9, 20], [10, 20], [11, 21], [12, 22]], 'm', 'd');
+        both([[9, 21], [10, 22], [10, 23], [11, 24], [11, 25]], 'V', 'U');
+        both([[8, 22], [9, 23], [9, 24], [10, 25], [11, 26], [12, 27], [13, 28]], 'G', 'm');
+        P([[11, 18], [12, 18], [12, 19], [13, 22], [13, 23], [14, 24], [14, 25], [15, 26]], 'u');
+        both([[9, 17], [9, 18], [10, 18], [11, 19], [11, 20]], 'v', 'V');
+        both([[7, 20], [8, 21], [9, 22]], 'u', 'V');
+        both([[6, 16], [6, 17], [7, 19]], 'm', 'd');
+        both([[11, 22], [12, 23], [12, 24]], 'u', 'v');
+        P([[7, 7], [8, 5], [9, 8], [8, 11], [9, 11], [15, 15], [14, 19], [8, 18], [13, 27]], 'G');
+        P([[7, 10], [11, 8], [12, 10], [18, 18], [20, 20], [20, 22], [22, 19], [24, 17]], 'v');
+        P([[19, 22], [19, 23], [18, 24], [18, 25], [17, 26], [17, 27]], 'V');
+        return;
+      }
       const B = relic ? 1 : band, lea = B === 0, pal = lea ? HIDE : METAL;
       if (relic) {
         // The centurion's horsehair fans out across the helm. Each lock leans away from the middle of the comb.
@@ -1080,7 +1131,10 @@ function drawItemArt(ctx, slot, r, cls, o) {
     x: r <= 1 ? '#a0522d' : V.m, p: r === 0 ? '#3a1c10' : V.m, v: r >= 3 ? cool(V.d) : V.m,
   };
   const rusted = r === 0 && !o.relic, worn = r === 1 && !o.relic, bronze = r === 2 && !o.relic, forged = r === 3 && !o.relic, steel = r === 4 && !o.relic, gilded = r === 5 && !o.relic, imperial = r === 6 && !o.relic;
-  if (kingsblade) {
+  if (relic === 'tidemask') {
+    // The verdigris of the bell at the drowned temple.
+    C.u = '#94c49b'; C.v = '#54957b'; C.V = '#315e50'; C.U = '#203d39';
+  } else if (kingsblade) {
     // The high bevel has just been honed. The cuts in the old gold are still dark.
     C.l = '#fff4c6'; C.d = '#a26029'; C.D = '#4b2933';
   } else if (rusted) {
