@@ -11890,7 +11890,8 @@ function provRider(ctx, X, Y, o, lvl, who, g) {
     B(hip - 2, -sit - 15, 5, 1, '#ffda72'); B(hip - 3, -sit - 16, 2, 1, '#f0ae2c'); B(hip + 1, -sit - 16, 2, 1, '#fff4b5');
   }
   if (kit) {
-    if (kit.chest) { B(hip - 3, -sit - 10, 7, 4, kit.chest.m); B(hip - 3, -sit - 10, 7, 1, kit.chest.l); }
+    if (kit.chest && groveGirdle(g)) provGirdle(B, hip, -sit - 8, f);
+    else if (kit.chest) { B(hip - 3, -sit - 10, 7, 4, kit.chest.m); B(hip - 3, -sit - 10, 7, 1, kit.chest.l); }
     if (kit.shoulders) { B(hip - 4, -sit - 11, 3, 3, kit.shoulders.m); B(hip - 4, -sit - 11, 3, 1, kit.shoulders.l); }
     if (o.kit === 'murmillo' || o.kit === 'thraex') {
       B(hip + 2, -sit - 7, 2, 4, leather); B(hip + 2, -sit - 8, 2, 2, kit.weapon ? kit.weapon.m : KIT.steel); B(hip + 1, -sit - 7, 3, 1, '#ffda72');
@@ -11917,6 +11918,15 @@ function provRider(ctx, X, Y, o, lvl, who, g) {
     B(x, -19, 1, 6, hoof); B(x - 1, -21, 3, 3, '#e2702a'); B(x, -22 - fl, 1, 4 + fl, '#ffdf73');
   }
   if (typeof provBreath === 'function') provBreath(ctx, rx, ry, rider);
+}
+
+// The leaf fastens the girdle at the front, out of sight when he has his back to us.
+function provGirdle(B, x, y, face) {
+  const belt = GROVE_GIRDLE;
+  B(x - 3, y, 7, 2, belt.m); B(x - 3, y, 7, 1, belt.b);
+  if (face === 'up') return;
+  const leaf = x + (face === 'down' ? 0 : 2);
+  B(leaf, y, 2, 2, belt.t); B(leaf, y, 1, 1, belt.q);
 }
 
 // Both a horseman and a man on foot wear the metals of the pieces that fit them.
@@ -12049,7 +12059,8 @@ function provWalker(ctx, X, Y, o, g) {
     const { arms, shoulders: shoulder } = kit;
     if (arms) { const y = -9 + (ph === (side ? 0 : 2) ? 1 : 0); B(4, y, 1, 3, arms.d); B(4, y, 1, 1, arms.l); }
     if (shoulder) { B(-4, -11, 3, 3, shoulder.m); B(-4, -11, 3, 1, shoulder.l); }
-    if (chest) { B(-3, -10, 7, 3, chest.m); B(-3, -10, 7, 1, chest.l); B(-3, -9, 1, 2, chest.d); }
+    if (chest && groveGirdle(g)) provGirdle(B, 0, -9, f);
+    else if (chest) { B(-3, -10, 7, 3, chest.m); B(-3, -10, 7, 1, chest.l); B(-3, -9, 1, 2, chest.d); }
     if (o.hood) { B(-2, -17, 5, 1, o.tunic); B(-3, -10, 7, 1, o.hood); }
     else if (f === 'down') { B(-2, -10, 1, 3, leather); B(2, -10, 1, 3, leather); }
     if (f !== 'down') {

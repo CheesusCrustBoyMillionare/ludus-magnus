@@ -708,6 +708,54 @@ function drawItemArt(ctx, slot, r, cls, o) {
       }
     },
     chest: () => {
+      if (relic === 'girdle') {
+        // The shaded inside of the band, seen through the opening above the clasp.
+        for (let x = 2; x < 30; x++) {
+          const end = Math.min(x, 31 - x), y = 3 + Math.round((14 - end) ** 2 / 24);
+          R(x, y, 1, 6, end < 6 ? 'C' : 'd');
+          put(x, y, x < 14 ? 'b' : 'i'); put(x, y + 1, x % 5 === 0 ? 'l' : 'm');
+          if (x % 4 === 0) R(x, y + 2, 1, 3, 'C');
+          if (end < 6) R(x, y + 3, 1, 5, 'C');
+        }
+        P([[8, 7], [9, 7], [11, 5], [14, 7], [15, 7], [18, 6], [23, 8], [25, 10]], 'm');
+        P([[7, 6], [17, 4], [18, 4], [23, 6]], 'l');
+        // The two ends of the green knot hang behind the bark.
+        limb(13, 19, 8, 28, 2.5, 2.1, u => u > 0.35 ? 'q' : u < -0.48 ? 'T' : 't');
+        limb(18, 19, 22, 26, 2.6, 2.1, u => u > 0.4 ? 'q' : u < -0.5 ? 'T' : 't');
+        P([[7, 26], [8, 26], [9, 27], [10, 27], [20, 25], [21, 25], [22, 24], [23, 24]], 'b');
+        // A wire runs along either edge. Between them the ridges of bark stand across the band.
+        for (let x = 2; x < 30; x++) {
+          const end = Math.min(x, 31 - x), y = 14 - Math.round((14 - end) ** 2 / 26);
+          const face = x < 4 || x > 25 ? 'd' : x < 12 ? 'c' : 'm';
+          R(x, y, 1, 10, face);
+          R(x, y + 1, 1, 1, x < 13 ? 'l' : 'c'); put(x, y + 8, 'd');
+          if (x % 3 === 0) R(x, y + 2 + x % 2, 1, 4, end < 6 ? 'C' : 'd');
+          if (x % 3 === 1) R(x, y + 3, 1, 3 + x % 2, x < 16 ? 'e' : 'c');
+          put(x, y, end < 4 ? 'i' : x < 14 ? 'h' : 'b');
+          put(x, y + 9, end < 4 ? 'I' : x < 16 ? 'b' : 'i');
+        }
+        // Crossed turns of silver wire hold the pieces of bark together.
+        both([[4, 12], [5, 14], [6, 16], [7, 18], [8, 20], [9, 21]], 'b', 'i');
+        both([[4, 13], [5, 15], [6, 17], [7, 19], [8, 21]], 'i', 'I');
+        both([[4, 18], [5, 17], [6, 16], [7, 15], [8, 14], [9, 13]], 'h', 'b');
+        both([[4, 19], [9, 22]], 'h', 'b');
+        P([[22, 13], [25, 16], [23, 20], [27, 18], [20, 23]], 'h');
+        P([[3, 13], [3, 14], [6, 19], [8, 17], [23, 16], [25, 19], [28, 14]], 'C');
+        // A lobed oak leaf fastens the ends. Its stem passes through the silver ring.
+        mass(10, sym([2, 4, 5, 6, 6, 6, 6, 6, 6, 6, 5, 4, 3, 2, 1]), { h: 'h', l: 'b', m: 'i', d: 'I', D: 'd' });
+        mass(11, sym([2, 4, 5, 5, 5, 5, 5, 5, 5, 4, 3, 2]), { h: 'C', l: 'C', m: 'C', d: 'C', D: 'C' });
+        const leaf = [1, 2, 2, 4, 4, 3, 5, 5, 3, 4, 3, 2];
+        leaf.forEach((w, j) => {
+          const y = 10 + j;
+          R(16 - w, y, w, 1, 'q'); R(16, y, w, 1, 't');
+          put(16 - w, y, j < 8 ? 'f' : 't'); put(15 + w, y, 'T');
+        });
+        R(15, 13, 1, 10, 'b'); R(16, 14, 1, 8, 'T');
+        both([[12, 13], [13, 14], [14, 15], [12, 17], [13, 18], [14, 19]], 'f', 'q');
+        P([[15, 12], [15, 13], [15, 16], [15, 20], [15, 23], [11, 12], [10, 15], [20, 13], [21, 17], [19, 21]], 'h');
+        P([[19, 12], [21, 16], [20, 20], [17, 22]], 'b');
+        return;
+      }
       if (relic === 'bogiron') {
         // The black breastplate from under the bog oak. The high fold down the middle is worn to bare iron.
         const black = { h: 'l', l: 'v', m: 'm', d: 'd', D: 'p' };
@@ -1475,6 +1523,8 @@ function drawItemArt(ctx, slot, r, cls, o) {
     // The water on the strand, the dark paint round the eye and the white of the sail.
     C.t = '#38668a'; C.T = '#1f3954'; C.v = '#609e9a'; C.u = '#cde6eb'; C.U = '#252532';
     C.R = '#91d8cd'; C.r = '#327b82'; C.o = '#f1d8ac'; C.n = '#bcaa89'; C.D = '#3e3031'; C.l = '#deeff6'; C.d = '#637997';
+  } else if (relic === 'girdle') {
+    Object.assign(C, GROVE_GIRDLE); C.C = '#34221f'; C.e = '#d89959';
   } else if (relic === 'bogiron') {
     Object.assign(C, BOG_IRON); C.h = M.l;
   } else if (relic === 'bracers') {
@@ -2669,7 +2719,23 @@ function drawBust(ctx, g, col, colD, win, how) {
 
   // The cuirass is beaten out over the breast. The rim turns in under it and leaves
   // three dots of bare arm on either side even on a man with the narrowest shoulders.
-  if (mChest) {
+  if (mChest && groveGirdle(g)) {
+    // The upper edge of the girdle comes just under the breast. Its leaf rises above the wire.
+    const B = GROVE_GIRDLE;
+    for (let x = 10; x < 38; x++) {
+      const y = x < 14 || x > 33 ? 50 : x < 18 || x > 29 ? 51 : 52;
+      R(x, y, 1, 56 - y, x % 4 === 0 ? B.d : x < 18 ? B.c : B.m);
+      R(x, y, 1, 1, x < 24 ? B.h : B.b);
+    }
+    for (let j = 0; j < 4; j++) {
+      M2(13 + j, 51 + j, 1, 1, B.b); M2(13 + j, 54 - j, 1, 1, B.h);
+    }
+    M2(19, 52, 1, 3, B.d); M2(20, 51, 2, 1, B.b); M2(20, 55, 2, 1, B.b);
+    for (const [j, w] of [1, 2, 3, 2, 4, 3, 2].entries()) {
+      R(24 - w, 49 + j, w, 1, B.q); R(24, 49 + j, w, 1, B.t);
+    }
+    R(23, 51, 1, 5, B.h); R(21, 51, 1, 1, B.f); R(20, 53, 2, 1, B.f);
+  } else if (mChest) {
     const C = bogIron(g) ? BOG_IRON : mChest, grade = ITEM_MAT.indexOf(mChest), dark = shade(C.d, 0.71), turn = mixHex(C.d, C.m, 0.48), full = mixHex(C.m, C.l, 0.42);
     for (let y = 43; y < 56; y++) {
       const w = Math.min(16 + build, 10 + (y - 42) * 2);

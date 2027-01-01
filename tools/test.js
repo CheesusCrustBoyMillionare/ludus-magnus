@@ -2846,6 +2846,12 @@ test('portrait clothing: a crest of his style, cloth of his school and the metal
     const bog = paint();
     if (wears(cls, 'chest')) assert(has(bog, BOG_IRON.m, 12, 46, 24, 10) && has(bog, BOG_IRON.p, 15, 48, 2, 1) && has(bog, BOG_IRON.l, 23, 49, 1, 4), 'missing bog iron, pits or fold in the portrait');
     else assert(bog.join() === school.join(), cls + ' put on the bog-iron cuirass');
+    g.gear.chest = { ...makeItem('chest', RELICS.girdle.r), relic: 'girdle' };
+    const girdle = paint();
+    if (wears(cls, 'chest')) {
+      assert(has(girdle, GROVE_GIRDLE.m, 12, 52, 24, 4) && has(girdle, GROVE_GIRDLE.t, 24, 49, 4, 7) && has(girdle, GROVE_GIRDLE.h, 23, 51, 1, 5), 'lost the bark, leaf or silver in the portrait');
+      assert(!has(girdle, ITEM_MAT[4].m, 12, 43, 24, 6), 'a steel breastplate above the girdle');
+    } else assert(girdle.join() === school.join(), cls + ' put on the girdle of the grove');
     g.gear.chest = null;
     g.gear.arms = { ...makeItem('arms', RELICS.bracers.r), relic: 'bracers' };
     const guards = paint();
@@ -3374,6 +3380,22 @@ test('The bog-iron cuirass: pits in the black plate, a copper collar and three s
   assert(at(13, 20) === colour(BOG_IRON.s) && at(5, 26) === colour(BOG_IRON.t) && at(26, 26) && at(15, 29), 'missing buckle or skirt');
   for (let y = 23; y <= 29; y++) assert(!at(12, y) && !at(19, y), 'one hip plate touches the middle one');
   assert(draw(4713, 'studded').join() === dots.join(), 'a fitting or a change of owner marked the iron');
+}));
+test('The girdle of the grove: an open band of oak bark, bound with crossed silver wire and fastened with a leaf', () => wholeGame()(function () {
+  const it = RELICS.girdle, B = GROVE_GIRDLE, colour = c => parseInt(c.slice(1), 16);
+  const draw = (seed, fit) => {
+    const dots = Array(ITEM_N * ITEM_N).fill('');
+    drawItemArt({ fillRect() {} }, it.slot, it.r, '', { relic: 'girdle', seed, fit, dots });
+    return dots;
+  };
+  const dots = draw(1, ''), at = (x, y) => dots[y * ITEM_N + x];
+  assert(it.slot === 'chest' && it.r === 4 && B.c === ITEM_MAT[RELIC_MAT.girdle].m, 'lost the B grade or the colour of the bark');
+  assert(at(15, 7) === colour(B.m) && !at(15, 9) && at(15, 10) === colour(B.f), 'the opening closed or the leaf lost its tip');
+  for (const x of [6, 25]) assert(at(x, 16) === colour(B.h), 'missing wire at ' + x);
+  const green = groveDress({ item: 'staff' }, 0).stripe;
+  assert(at(13, 13) === colour(B.q) && at(18, 13) === colour(green) && at(15, 16) === colour(B.h), 'the clasp lost the green of the priestess or its silver stem');
+  assert(at(8, 26) === colour(B.b) && at(21, 25) === colour(B.b) && !at(15, 26), 'lost the silver on the two loose ends or joined them');
+  assert(draw(4713, 'studded').join() === dots.join(), 'a fitting or a change of owner marked the girdle');
 }));
 test('Legs armour: two greaves that taper to the ankle, the same fitting on each and both bindings left clear', () => wholeGame()(function () {
   const shapes = new Set(), fits = Object.keys(FITS).filter(k => !FITS[k].weapon), ink = '#1c1310';
@@ -5421,7 +5443,7 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
 
   // ---- a piece out of the old stories is on him in the metal of its picture, whatever its grade ----
   const OLD = [['head', 'crest'], ['chest', 'cuirass'], ['shoulders', 'pelt'], ['legs', 'greaves'], ['arms', 'vambrace']];
-  const metals = OLD.concat([['head', 'tidemask'], ['shoulders', 'wolfmantle'], ['legs', 'colossus'], ['arms', 'bracers'], ['chest', 'bogiron']]);
+  const metals = OLD.concat([['head', 'tidemask'], ['shoulders', 'wolfmantle'], ['legs', 'colossus'], ['arms', 'bracers'], ['chest', 'bogiron'], ['chest', 'girdle']]);
   assert(Object.keys(RELIC_MAT).sort().join() === metals.map(o => o[1]).sort().join() && metals.every(([s, k]) => RELICS[k].slot === s && RELIC_MAT[k] !== RELICS[k].r), 'the pieces with a metal of their own are other than those this looks at, each of a metal that is not its grade\'s');
   for (const cls of SCHOOLS) {
     const kit = { weapon: 0 }; for (const [s, k] of OLD) kit[s] = RELICS[k].r;
@@ -5445,6 +5467,15 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
       const down = look(g, { down: true, hurt: 3, spared: true });
       assert(down.n(BOG_IRON.m, -99, 99) && down.n(BOG_IRON.p, -99, 99), 'lost the black plate on falling');
     } else assert(!bog.n(BOG_IRON.m, -99, 99), cls + ' wears the bog-iron cuirass on the sand');
+    g.gear.chest = { slot: 'chest', r: RELICS.girdle.r, relic: 'girdle' };
+    const girdle = look(g), B = GROVE_GIRDLE;
+    assert(slotMat(g, 'chest', gearLook(g)) === (W('chest') ? ITEM_MAT[RELIC_MAT.girdle] : null), cls + ' has the wrong material at the grove');
+    if (W('chest')) {
+      assert(girdle.n(B.m, -22 + dy, -19 + dy) && girdle.n(B.q, -23 + dy, -20 + dy), 'missing bark or leaf at his waist');
+      assert(!girdle.n(B.m, -28 + dy, -24 + dy), 'a girdle worn as a breastplate');
+      const down = look(g, { down: true, spared: true });
+      assert(down.n(B.m, -99, 99) && down.n(B.t, -99, 99), 'lost the girdle on falling');
+    } else assert(!girdle.n(B.t, -99, 99), cls + ' wears the girdle on the sand');
     g.gear.legs.relic = 'colossus'; g.gear.legs.r = RELICS.colossus.r;
     assert(slotMat(g, 'legs', gearLook(g)) === (W('legs') ? ITEM_MAT[2] : null), cls + ': the colossus’s greaves should be bronze where they can be worn');
     if (W('legs')) assert(look(g).n(bronze, -13, -1) >= 10, cls + ': the colossus’s greaves are not bronze on the sand');
@@ -5644,11 +5675,13 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
   poses.push([{ weary: 1, hurt: 3 }, 'exhausted'], [{ yielded: true, spared: true }, 'bowing'], [{ down: true, hurt: 3, dead: true }, 'dead'], [{ down: true, hurt: 3, spared: true, clock: 0.4 }, 'breathing']);
   poses.push([{ guarding: true, guardWay: 90 }, 'high guard'], [{ guarding: true, guardWay: 270 }, 'low guard'], [{ guard: 0.2, guardLift: 1 }, 'a high block'], [{ hit: 0.55, hitW: 1, hitD: -1 }, 'a stumbling step'], [{ slip: 0.72 }, 'slipping back']);
   let blocks = 0, most = 0;
-  const quarry = full(RELICS.bracers.r), bog = { chest: RELICS.bogiron.r }, kits = [null, full(1), full(4), { head: 6, chest: 3, legs: 0, arms: 5, shoulders: 2, weapon: 4 }, quarry, bog];
+  const quarry = full(RELICS.bracers.r), bog = { chest: RELICS.bogiron.r }, grove = { chest: RELICS.girdle.r };
+  const kits = [null, full(1), full(4), { head: 6, chest: 3, legs: 0, arms: 5, shoulders: 2, weapon: 4 }, quarry, bog, grove];
   for (const cls of SCHOOLS) for (const kit of kits) {
     const g = man(cls, kit, kit && kit.head === 6 ? 2 : 12);
     if (kit === quarry) g.gear.arms.relic = 'bracers';
     if (kit === bog) g.gear.chest.relic = 'bogiron';
+    if (kit === grove) g.gear.chest.relic = 'girdle';
     for (const fine of [1, 3]) for (const facing of [1, -1]) for (const [pose, what] of poses) {
       const L = look(g, Object.assign({ fine, facing }, pose), true), who = cls + ', ' + what + (kit ? '' : ', with nothing of his own') + (facing < 0 ? ', turned about' : '') + ', set at ' + fine + ' to a dot'; seen++;
       grid.fill(0);
@@ -14897,6 +14930,19 @@ test('Province mounted: all five styles take the arms and armour they wear onto 
       assert(rain.has('#7a2018'));
     }
     assert(keep === JSON.stringify(g));
+  }
+}));
+test('The girdle on the road: the leaf is at his front whether he walks or rides', () => drawingGame()(function () {
+  newGame();
+  for (const cls of Object.keys(STYLE_KIT)) for (const face of ['down', 'up', 'left', 'right']) {
+    const g = { cls, gear: { chest: { slot: 'chest', r: RELICS.girdle.r, relic: 'girdle' } } }, foot = [];
+    provWalker({ fillRect(x, y, w, h) { foot.push({ x, y, w, h, c: this.fillStyle }); } }, 0, 0, { face, kit: cls, tunic: '#c23b2e', moving: true, walk: 2, t: 1 }, g);
+    for (const dots of [foot, mountedDots(2, face, { moving: true, walk: 2 }, g).dots]) {
+      const bark = dots.find(p => p.c === GROVE_GIRDLE.m && p.w === 7 && p.h === 2);
+      const leaf = dots.find(p => p.c === GROVE_GIRDLE.t && p.w === 2 && p.h === 2);
+      assert(!!bark === wears(cls, 'chest') && !!leaf === (!!bark && face !== 'up'), cls + ' has the wrong girdle facing ' + face);
+      if (leaf) assert(leaf.y === bark.y && leaf.x - bark.x === (face === 'left' ? 0 : face === 'right' ? 5 : 3), 'the leaf moved off the girdle');
+    }
   }
 }));
 test('Province mounted: the first four at home ride different horses, and the lanista carries a brand at dusk', () => drawingGame()(function () {

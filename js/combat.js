@@ -2265,6 +2265,7 @@ function fightPoses(B, flags, adt) {
 const MAT_SCHOOL = ITEM_MAT[2], MAT_PLAIN = { m: '#74777b', d: '#55585c', l: '#8d9094', t: '#5e4222' };
 // A relic may keep the metal of its grade but have a crest of its own.
 function helmRelic(g) { return g.gear && g.gear.head && g.gear.head.relic; }
+function groveGirdle(g) { return g.gear && g.gear.chest && g.gear.chest.relic === 'girdle'; }
 function bogIron(g) { return g.gear && g.gear.chest && g.gear.chest.relic === 'bogiron'; }
 function quarryBracers(g) { return g.gear && g.gear.arms && g.gear.arms.relic === 'bracers'; }
 // A helmet from the side, as his portrait has it from the front: a dome with a band of its trim round the brow, a
@@ -2373,7 +2374,8 @@ function spriteRects(o) {
   // What he wears, each piece of the stuff it is made of, as his portrait and its picture at the smith's have it.
   const helmed = look.head > 0 && !o.noHelm;      // a helmet only where he wears one; what is on top of it is his school's
   const mHead = helmed ? slotMat(g, 'head', look) : null, mChest = slotMat(g, 'chest', look), mArms = slotMat(g, 'arms', look), mSh = slotMat(g, 'shoulders', look);
-  const T = mChest && bogIron(g) ? BOG_IRON : mChest;
+  const girdle = mChest && groveGirdle(g) ? GROVE_GIRDLE : null;
+  const T = girdle ? null : mChest && bogIron(g) ? BOG_IRON : mChest;
   const mLegs = slotMat(g, 'legs', look) || MAT_SCHOOL, mWep = slotMat(g, 'weapon', look) || MAT_PLAIN, bz = MAT_SCHOOL;
   const grade = m => ITEM_MAT.indexOf(m), grand = m => grade(m) >= 4;      // (grand: an officer's work or better, which has more on it)
   const blade = mWep.l, bladeD = mWep.m, hilt = mWep.t;
@@ -2578,6 +2580,10 @@ function spriteRects(o) {
       if (T === BOG_IRON) { Fa(4, -6, 1, 1, T.p); Fa(5, -4, 1, 1, T.p); }
     }
     else { Fa(1, -6, 5, 1, skinD); Fa(4, -8, 1, 6, leather); }                               // (the strap of his baldric across it)
+    if (girdle) {
+      Fa(-3, -8, 4, 7, girdle.m); Fa(0, -8, 1, 7, girdle.b); Fa(-2, -8, 1, 7, girdle.d);
+      Fa(-2, -5, 2, 2, girdle.t); Fa(-1, -5, 2, 1, girdle.q); Fa(0, -7, 1, 2, girdle.h);
+    }
     F(-4, -8, 2, 7, team); Fa(-4, -3, 2, 1, teamD); Fa(-4, -7, 1, 1, gold); Fa(-4, -5, 1, 1, gold);
     if (mSh && cls !== 'retiarius') { F(4, -10 - air, 4, 3 + air, mSh.m); Fa(4, -10 - air, 4, 1, mSh.l); Fa(4, -8, 4, 1, mSh.d); }
     if (o.hurt) {
@@ -2805,6 +2811,12 @@ function spriteRects(o) {
     U(-2, -24, 6, 1, skinD); U(1, -22, 1, 1, skinD); U(1, -20, 1, 1, skinD); U(3, -27, 1, 3, skinL);    // his chest and his belly, and the light on them
     for (let i = 0; i <= 8; i++) U(Math.round(-4 + 7 * i / 8), -27 + i, 1, 1, leather);                 // the strap of his baldric, and its stud
     U(0, -23, 1, 1, gold);
+    if (girdle) {
+      // The bark is wound round his waist, with the leaf over the two turns of silver.
+      U(-4, -22, 8, 4, girdle.m); U(-4, -22, 8, 1, girdle.b); U(-4, -19, 8, 1, girdle.d);
+      U(-2, -21, 1, 2, girdle.c); U(0, -22, 3, 1, girdle.h); U(2, -22, 2, 3, girdle.t);
+      U(2, -23, 1, 2, girdle.q); U(1, -21, 2, 1, girdle.q); U(2, -20, 1, 1, girdle.h);
+    }
   } else {
     // A cuirass, shaped to him: dark down its back and under the breast, the light on the breast of it, and its
     // hem in its trim. Scrap is buckled on with straps; an officer's has a boss on the breast.
