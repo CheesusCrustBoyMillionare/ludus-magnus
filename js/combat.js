@@ -5414,7 +5414,16 @@ function arenaStone(R, th, x0, y0, x1, y1, seed) {
       const w = th.rough ? 8 + Math.floor(wildHash(n, r, seed) * 13) : 20, a = Math.max(x, x0), b = Math.min(x + w, x1);
       if (b > a) {
         const c = shade(th.wall, (th.marble ? 0.97 : 0.93) + wildHash(n, r, seed + 1) * (th.marble ? 0.06 : 0.14));
-        R(a, y, b - a, h, c); if (!th.rough) R(a, y, b - a, 1, shade(c, 1.07));
+        R(a, y, b - a, h, c);
+        if (!th.rough) R(a, y, b - a, 1, shade(c, 1.07));
+        else if (b - a >= 6 && h >= 3) {
+          // The high spots of a rough block catch the sun. The corners have crumbled into the joint.
+          const k = wildHash(n, r, seed + 2), chip = a + 1 + Math.floor(k * (b - a - 4));
+          R(a, y, b - a - 1, 1, shade(c, 1.14)); R(a, y + 1, 1, h - 2, shade(c, 1.09));
+          R(b - 2, y, 1, h - 1, shade(c, 0.79)); R(a, y, 1, 1, th.wallLine);
+          R(chip, y + 1, 2, 1, shade(c, 0.8)); R(chip + 1, y, 2, 1, c);
+          if (h > 3) R(chip - 1, y + 2, 2, 1, shade(c, 1.11));
+        }
         if (x + w <= x1) R(x + w - 1, y, 1, h, th.wallLine);
       }
       x += w;
@@ -5422,6 +5431,91 @@ function arenaStone(R, th, x0, y0, x1, y1, seed) {
     R(x0, y + h - 1, x1 - x0, 1, th.wallLine);
     y += h;
   }
+}
+
+// The benches of the provincial arena are long stones on rubble. The tread catches the light
+// and the riser is dark under the lip above it. The lower rows stand further out in the sun.
+function provincialRow(R, th, y, r) {
+  const hv = (x, k) => wildHash(x, r, 1728 + k), base = shade('#594335', 0.72 + r * 0.07);
+  R(0, y - 8, 428, 9, th.step);
+  for (let x = 0; x < 428;) {
+    const w = Math.min(428 - x, 10 + Math.floor(hv(x, 0) * 13));
+    const face = shade(base, 0.86 + hv(x, 1) * 0.22);
+    if (w > 1) {
+      R(x, y - 7, w - 1, 5, face); R(x, y - 6, 1, 4, shade(face, 1.1));
+      R(x, y - 7, w - 1, 1, shade(face, 0.78));
+      R(x, y - 2, w - 1, 2, shade('#8d6b49', 0.69 + r * 0.07));
+      R(x, y - 1, w - 1, 1, shade('#bf9967', 0.72 + r * 0.055));
+      R(x, y, w - 1, 1, '#583e2c');
+    }
+    if (w > 8) {
+      const a = x + 2 + Math.floor(hv(x, 2) * (w - 6));
+      R(a, y - 5, 3, 1, shade(face, 0.84)); R(a + 1, y - 4, 2, 1, shade(face, 1.07));
+      if (hv(x, 3) < 0.35) { R(a, y - 1, 2, 1, '#684830'); R(a + 2, y - 2, 1, 1, '#ba9665'); }
+    }
+    x += w;
+  }
+}
+
+// The first row is a storey above the sand. The steps down to it turn into the dark under
+// a little arch at each of the four ways through the seats.
+function provincialStands(R, th, lie) {
+  const L = th.wallTop, M = th.wall, D = '#604734', hv = (x, y) => wildHash(x, y, 1733);
+  R(0, 60, 428, 6, '#3a281e');
+  for (let x = -6; x < 428; x += 13) {
+    R(x, 61, 12, 4, hv(x, 1) < 0.5 ? '#745438' : '#866445');
+    R(x, 61, 12, 1, '#543824'); R(x, 62, 1, 3, '#9e7a52');
+    R(x, 60, 12, 1, M); R(x + 1, 60, 4, 1, L);
+    if (hv(x, 2) < 0.45) R(x + 7, 63, 4, 1, '#715037');
+  }
+  for (const a of ARENA_AISLES) {
+    R(a, 15, 9, 51, '#38261f');
+    for (let y = 15; y < 54; y += 3) {
+      const k = hv(a, y);
+      R(a + 1, y, 7, 1, k < 0.4 ? '#a9845a' : '#b79469'); R(a + 1, y + 1, 7, 1, '#725239');
+      R(a + 2 + Math.floor(k * 3), y, 3, 1, '#d0b282');
+      for (const x of [a, a + 8]) R(x, y, 1, 2, x === a ? '#896444' : '#533623');
+    }
+    R(a, 56, 9, 10, '#180f0e'); R(a + 2, 58, 1, 8, '#432b20');
+    R(a + 3, 64, 4, 2, '#4d3324'); R(a + 4, 63, 3, 1, '#321f18');
+    for (const d of [0, 1]) {
+      const x = a + d * 7;
+      for (let y = 57; y < 66; y += 3) { R(x, y, 2, 3, D); R(x, y, 2, 2, d ? M : L); }
+      R(x, 55, 2, 2, M); R(x + 1 - d * 2, 54, 2, 2, L);
+      R(a + 2 + d * 4, 55, 1, 2, D); R(a + 2 + d * 4, 53, 1, 2, M);
+    }
+    R(a + 3, 52, 3, 3, '#dcc495'); R(a + 4, 55, 1, 1, L);
+    lie(a + 3, 51, 3, 1); lie(a + 2, 52, 1, 1); lie(a + 6, 52, 1, 1);
+  }
+}
+
+// An arch of long wedges over the iron-bound doors. Each leaf has a ring below the upper strap.
+function provincialGate(R, th) {
+  const dark = '#36221a', iron = '#30292a', L = th.wallTop, M = th.wall;
+  R(190, 70, 48, 16, dark);
+  for (const d of [-1, 1]) {
+    const side = (a, y, w, h, c) => R(d < 0 ? 214 - a - w : 214 + a, y, w, h, c);
+    for (let i = 0; i < 5; i++) {
+      const a = 1 + 4 * i, y = 70 + Math.floor(i * i / 4);
+      side(a, y, 4, 85 - y, i % 2 ? '#6c3824' : '#804627');
+      side(a + (d < 0 ? 3 : 0), y, 1, 85 - y, '#ac6a3c'); side(a + (d < 0 ? 0 : 3), y, 1, 85 - y, '#472519');
+      side(a, y, 4, 2, 'rgba(23,13,10,.45)');
+    }
+    for (const y of [75, 82]) {
+      side(2, y, 20, 2, iron); side(3, y, 19, 1, '#635349');
+      for (const a of [4, 10, 16, 20]) side(a, y, 1, 1, '#c5aa7a');
+    }
+    side(4, 77, 4, 4, iron); side(5, 78, 2, 2, '#8e4f2d');
+    side(5, 77, 2, 1, '#f1c97f'); side(4, 78, 1, 2, '#ad7b41'); side(5, 80, 2, 1, '#ce984a');
+    for (let y = 74; y <= 82; y += 4) { side(21, y, 3, 3, M); side(21, y, 1, 3, d > 0 ? L : '#735035'); }
+    for (let i = 0; i < 5; i++) {
+      const a = 3 + i * 4, y = 66 + Math.floor(i * i / 3);
+      side(a, y, 5, 5, '#65472c'); side(a, y, 4, 4, i % 2 ? M : L); side(a, y, 4, 1, '#e3c48a');
+      side(a, y + 3, 3, 1, '#987451'); side(a + 3, y + 2, 1, 2, '#765434');
+    }
+  }
+  R(210, 66, 8, 2, '#ead2a0'); R(211, 68, 6, 3, L); R(212, 71, 4, 1, '#765434');
+  R(212, 67, 4, 1, '#bb8c52'); R(213, 68, 2, 2, '#986038');
 }
 
 // What stands against the sky over the seats, where there is no awning. (P paints it: once into the picture, and once
@@ -5675,7 +5769,7 @@ function pitWall(R, th, lie) {
 }
 
 // The wall round the sand and the gate under the box. At the pits a fence of split logs (pitWall). Elsewhere
-// the rough blocks of a provincial arena, green at the foot, with plain piers and a gate of planks;
+// the rough blocks of a provincial arena, green at the foot, with plain piers and an arch over a gate of planks;
 // a city's dressed stone, with a coping cut in teeth, a plinth, piers with a cap and a foot, garlands swung
 // between them and a grating in the gateway; and the marble of a great arena, with panels of red and green stone
 // let into it and doors of bronze.
@@ -5694,8 +5788,18 @@ function arenaWall(R, th, lie) {
   for (const x of ARENA_PIERS) {
     const h = th.rough ? 17 : 12;
     R(x, 69, 6, h, shade(W, 1.1)); R(x, 69, 1, h, shade(WT, 1.06)); R(x + 5, 69, 1, h, WL); R(x + 6, 70, 1, h - 1, 'rgba(40,24,10,.16)');
-    if (th.rough) for (let y = 72; y < 86; y += 4) R(x + 1, y, 4, 1, WL);
-    else {
+    if (th.rough) {
+      // Broad footings and a capital pieced out of two slabs.
+      R(x + 6, 70, 2, 16, 'rgba(48,27,13,.28)');
+      for (let y = 69; y < 82; y += 4) {
+        R(x + 1, y, 4, 3, hv(x, y) < 0.5 ? W : WT); R(x, y + 3, 6, 1, '#78583a');
+        R(x + 4, y + 1, 1, 2, WL);
+      }
+      for (const y of [66, 82]) {
+        R(x - 1, y, 8, 4, '#6b4c34'); R(x - 1, y, 7, 3, W);
+        R(x - 1, y, 8, 1, '#e3c48a'); R(x, y + 1, 5, 1, WT);
+      }
+    } else {
       R(x - 1, 69, 8, 1, shade(WT, 1.08)); R(x - 1, 70, 8, 1, W); R(x - 1, 79, 8, 1, WT); R(x - 1, 80, 8, 1, WL);
       if (th.marble) { R(x + 2, 71, 1, 8, shade(W, 0.94)); R(x + 3, 71, 1, 8, shade(WT, 1.06)); if (th.box) R(x - 1, 69, 8, 1, GOLD); }
     }
@@ -5726,14 +5830,8 @@ function arenaWall(R, th, lie) {
     lie(0, 60, 428, 2);
   } else lie(0, 65, 428, 2);
   // the gate
-  if (th.rough) {
-    // of planks, with bands of iron across them, under three long stones
-    R(190, 69, 48, 17, shade(WL, 0.62)); R(189, 69, 50, 3, shade(W, 1.12)); R(189, 69, 50, 1, WT); R(189, 71, 50, 1, WL); R(205, 69, 1, 2, WL); R(222, 69, 1, 2, WL);
-    R(192, 72, 44, 14, '#6b4a2a'); for (let x = 192; x < 236; x += 4) { R(x, 72, 1, 14, '#523820'); R(x + 1, 72, 1, 14, '#7d5a36'); }
-    R(192, 72, 44, 1, 'rgba(0,0,0,.4)'); R(213, 72, 2, 14, '#20140c');
-    for (const y of [75, 82]) { R(192, y, 44, 2, '#2e2620'); R(192, y, 44, 1, '#4a4038'); for (let x = 194; x < 236; x += 4) R(x, y, 1, 1, '#8a8078'); }
-    for (const x of [209, 217]) { R(x, 78, 2, 1, '#8a8078'); R(x, 79, 2, 2, '#4a4038'); }
-  } else if (th.marble) {
+  if (th.rough) provincialGate(R, th);
+  else if (th.marble) {
     // two leaves of bronze, each of four panels with a boss in it, and a ring in a lion's mouth on either
     const bz = th.box ? '#b8862e' : '#7a4e22', bzL = th.box ? '#f2d27a' : '#c08a3a', bzD = th.box ? '#7a5416' : '#4a3014';      // (gilded, at Rome)
     R(189, 69, 50, 2, WT); R(189, 69, 50, 1, shade(WT, 1.1)); R(190, 71, 48, 1, GOLD); R(190, 72, 2, 14, WT); R(236, 72, 2, 14, WL);
@@ -5793,6 +5891,7 @@ function renderBackdrop(B) {
   // the rows: each seat lit along its top edge, in shade down its face
   for (let y = 23, r = 0; y <= 65; y += 9, r++) {
     if (th.planks) { pitBank(R, y, r); continue; }
+    if (th.rough) { provincialRow(R, th, y, r); continue; }
     const face = shade(th.stands, 0.92 + r * 0.04);
     R(0, y - 8, 428, 8, face);
     for (let x = (r % 2) * 7 - 14, n = 0; x < 428; x += 14, n++) {      // its blocks: one here and there a little paler or darker than the rest, and the joints between them
@@ -5803,7 +5902,8 @@ function renderBackdrop(B) {
     for (let x = 0; x < 428; x += 2) if (hv(x, y) < 0.07) R(x, y, 2, 1, shade(th.stands, 1.2));      // the edge of the seat, chipped here and there
   }
   // the stairs up through the crowd, each from its own doorway
-  for (const a of ARENA_AISLES) {
+  if (th.rough) provincialStands(R, th, lie);
+  else for (const a of ARENA_AISLES) {
     if (th.planks) {      // a path trodden down the bank, and no doorway at the foot of it: a log laid across it at every step
       R(a, 15, 9, 46, '#574326'); R(a + 1, 15, 7, 46, '#977147');
       for (let y = 18; y < 60; y += 5) {
