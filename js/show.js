@@ -765,13 +765,35 @@ function showWild(ctx, B, T) {
   ctx.globalAlpha = 1;
   if (k === 'camp') {
     // (where the fire burns and where the banner flies is the picture's to say: WILD_CAMP, in combat.js)
-    const fl = Math.sin(T * 13) > 0 ? 1 : 0, k2 = 0.8 + Math.sin(T * 9) * 0.2, [fx, fy] = WILD_CAMP.fire, [bx, by] = WILD_CAMP.banner;
+    const k2 = 0.8 + Math.sin(T * 9) * 0.2, [fx, fy] = WILD_CAMP.fire, [bx, by] = WILD_CAMP.banner;
     ctx.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 6; i++) { const r = 34 - i * 5; ctx.fillStyle = `rgba(255,150,60,${(0.04 * k2).toFixed(3)})`; ctx.fillRect(fx - r, fy + 4 - Math.round(r * 0.5), r * 2, r); }
+    // The glow spreads along the ground, with more of it visible after dark.
+    ctx.fillStyle = 'rgba(255,134,46,' + ((B._sun ? 0.043 : 0.083) * k2).toFixed(3) + ')';
+    for (let i = 0; i < 6; i++) {
+      const r = 39 - i * 6, h = Math.round(r * 0.46);
+      for (let j = 0; j < h; j += 2) {
+        const w = Math.round(r * Math.sqrt(1 - ((j + 0.5) / h) ** 2)), rows = Math.min(2, h - j);
+        ctx.fillRect(fx - w, fy + 4 + j, w * 2, rows); ctx.fillRect(fx - w, fy + 4 - j - rows, w * 2, rows);
+      }
+    }
     ctx.globalCompositeOperation = 'source-over';
     // (the fire leans from a gust, its smoke goes flat before one, and their banner hangs when there is none)
     const bl = showWind(B, fx, fy - 6, T), ln = bl > 0.7 ? 2 : bl > 0.35 ? 1 : 0, bb = showWind(B, bx + 8, by + 3, T), droop = 1 - Math.min(1, bb * 4);
-    R(fx - 5, fy - 5 - fl, 10, 9 + fl, '#e2702a'); R(fx - 3 + ln, fy - 7 - fl * 2, 6, 4, '#f08a3a'); R(fx - 3, fy - 3 - fl * 2, 6, 5, '#f08a3a'); R(fx - 2, fy - 4 - fl, 4, 6, '#f5c04a'); R(fx - 1, fy - 2, 2, 4, '#fff0b0');
+    // The flames fork and bend with a gust. The bottom of the kettle catches their light.
+    R(fx - 7, fy + 2, 14, 2, '#b23b1c');
+    for (let i = -1; i <= 1; i++) {
+      const h = 10 - Math.abs(i) * 3 + Math.round(2 * Math.sin(T * 13 + i * 2));
+      for (let j = 0; j < h; j++) {
+        const u = j / h, x = fx + i * 4 + Math.round(u * (ln * 2 + Math.sin(T * 11 + i * 3 + u * 5) * 1.6)), y = fy + 2 - j, w = Math.round((1 - u) * 3);
+        R(x - w, y, w * 2 + 1, 1, u > 0.7 ? '#ea6326' : '#f28b2b');
+        if (w > 1) R(x - w + 1, y, w * 2 - 1, 1, i ? '#ffbd42' : '#fff0a6');
+      }
+    }
+    R(fx - 3, fy - 10, 7, 1, k2 > 0.8 ? '#e68032' : '#b65924');
+    for (let i = 0; i < 5; i++) {
+      const q = (T * 0.93 + i / 5) % 1;
+      R(fx + (i % 2 ? 1 : -1) * (6 + Math.sin(T * 5 + i) * 2) + q * bl * 14, fy - 1 - q * 23, 1, 1, q > 0.6 ? '#c25321' : '#ffc258');
+    }
     for (let i = 0; i < 4; i++) { const q = (T * 0.3 + i / 4) % 1; ctx.globalAlpha = 0.45 * (1 - q); R(fx - 2 + Math.sin(q * 5 + i) * 4 + q * (8 + 46 * bl), fy - 10 - q * (46 - 16 * bl), 4 + Math.round(q * 5), 3 + Math.round(q * 3), '#cfcac0'); }
     ctx.globalAlpha = 1;
     for (let i = 0; i < 12; i++) { const dy = Math.round((Math.sin(T * 6 - i * 0.8) * (0.4 + bb * 1.5) + Math.sin(T * 11 - i * 1.3) * bb * 0.6) * (i / 11) + droop * i * i / 26); R(bx + 2 + i, by + dy, 1, i > 8 ? 6 : 8, i % 5 < 3 ? '#8a2a20' : '#6a1f18'); }      // their banner

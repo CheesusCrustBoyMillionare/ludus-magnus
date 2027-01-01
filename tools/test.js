@@ -21348,7 +21348,21 @@ test('the grounds of a fight in the province: every ground the rules begin a fig
             for (let y = fy - 2; y <= fy + 11; y++) for (let x = fx - 18; x <= fx + 18; x++) if (!clear[at(x, y)]) { if (x < fx - 6) l++; else if (x > fx + 6) r++; }
             for (let y = by + 2; y <= 30; y++) if (N[at(bx, y) * 4 + 3] === 255) pole++;
             assert(l > 30 && r > 30, what + ': there are no stones round the place where the fire burns');
-            assert(pole === 29 - by, what + ': there is no pole under the place where the banner flies'); }
+            assert(pole === 29 - by, what + ': there is no pole under the place where the banner flies');
+            // The copper rim is in the fixed picture. The flame changes shape beneath it, inside the ring.
+            const rim = at(fx, fy - 16) * 4;
+            assert(N[rim] === 223 && N[rim + 1] === 151 && N[rim + 2] === 86, what + ': the kettle is missing');
+            const flame = t => {
+              const rows = [], brush = { fillRect(x, y, w, h) {
+                if (!['#ea6326', '#f28b2b', '#ffbd42', '#fff0a6'].includes(this.fillStyle)) return;
+                assert(x >= fx - 12 && x + w <= fx + 12 && y >= fy - 9 && y + h <= fy + 4, what + ': flame outside the ring or over the kettle');
+                rows.push([x, y, w]);
+              } };
+              showWild(brush, B, t);
+              assert(rows.length && brush.globalCompositeOperation === 'source-over' && brush.globalAlpha === 1, what + ': the campfire is missing or leaves its light on the brush');
+              return JSON.stringify(rows);
+            };
+            assert(flame(0.08) !== flame(0.34), what + ': the flame stands still'); }
           // snow lying
           if (se === 3) { snowed++;
             const S = renderWildSnow(B).dots(), N2 = wildNear(B, true).near.dots(), L = B._land.dots(), fx = WILD_CAMP.fire[0], fy = WILD_CAMP.fire[1]; let white = 0, all2 = 0, sky = 0, hill = 0, things = 0, fire = 0, moved = 0, dark = 0, left = 0, rim = 0;
