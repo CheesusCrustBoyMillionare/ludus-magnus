@@ -4740,6 +4740,9 @@ function crowdSeat(B, p, u, v) {
   p.long = p.woman && !p.veil;
   p.bald = !p.woman && !p.small && (p.hair0 === '#c9c2b2' ? fr(v * 9.1) < 0.6 : fr(v * 9.1) < 0.07);
   p.beard = !p.woman && !p.small && fr(v * 13.9) < 0.3;
+  // A knot of hair at the nape, or a woven band down a tunic. Both stay with the wearer as the crowd moves.
+  p.knot = p.long && !p.hat && !p.small && fr(v * 19.7) < 0.55;
+  p.band = p.garb === 'tunic' && !p.small && fr(q * 11.3) < 0.45;
   p.turn = t < Math.min(0.85, Math.abs(d) * 1.5) ? Math.sign(d) : t > 0.94 ? (d > 0 ? -1 : 1) : 0;
 }
 // The light at a seat (k: how much of it; tint and t: its colour, and how far whatever it falls on goes toward it).
@@ -4760,6 +4763,8 @@ function crowdTones(B, p) {
   p.trim = t(p.trim0, 1); p.trimD = t(p.trim0, 0.72);
   p.skin = t(p.skin0, 1); p.skinD = t(p.skin0, 0.76); p.eye = t(p.skin0, 0.52);
   p.hair = t(p.hair0, 1); p.hairL = t(p.hair0, 1.2);
+  p.skinL = t(p.skin0, 1.22); p.pin = t('#e8bb64', 1);
+  if (p.hat) { p.brim = t('#b3924e', 1); p.straw = t('#e7c881', 1); }
 }
 // One of the crowd, in the place that is his: five pixels wide and nine high over his seat, which nothing of him
 // comes out of while he sits. Seated (up 0), he is a head with its hair and his eyes (turned toward the middle of the
@@ -4776,8 +4781,8 @@ function drawSpectator(ctx, p, up, act, a, cloth) {
   const R = (ax, ay, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(ax, ay, w, h); };
   const x = p.x, kid = p.small, g = p.garb, sy = p.y - (kid ? 3 : 6) - up, hy = sy - 3 + (act === 'slump' ? 1 : 0), n = up ? (kid ? 2 : 5) + up : kid ? 1 : 4;
   const C = p.col, CD = p.colD, DK = p.dk, S = p.skin, SD = p.skinD, P = p.trim, PD = p.trimD, H = p.hair, F = p.stripe ? P : CD;
-  const aL = act === 'arms' ? 1 : act === 'cheer' ? (a ? 1 : 2) : act === 'slump' ? 4 : 0, aR = act === 'arms' || act === 'cloth' ? 1 : act === 'cheer' ? (a ? 2 : 1) : act === 'thumb' ? 3 : act === 'slump' ? 4 : 0;
-  const sideL = !aL || aL === 4, sideR = !aR || aR === 4;      // (the upper part of that arm is at his side)
+  const aL = act === 'arms' ? 1 : act === 'cheer' ? (a ? 1 : 2) : 0, aR = act === 'arms' || act === 'cloth' ? 1 : act === 'cheer' ? (a ? 2 : 1) : act === 'thumb' ? 3 : 0;
+  const sideL = !aL, sideR = !aR;      // (the upper part of that arm is at his side)
   const wide = (y, c, d) => { R(x - 1, y, 5, 1, c); R(x + 3, y, 1, 1, d); }, slim = (y, c, d) => { R(x, y, 3, 1, c); R(x + 2, y, 1, 1, d); };
   // his shoulders, and what is under them down to his seat, or to his feet
   wide(sy, C, CD); R(x - 1, sy, 1, 1, p.colL);
@@ -4790,38 +4795,95 @@ function drawSpectator(ctx, p, up, act, a, cloth) {
     if (k === 'leg' && (g === 'tunic' || g === 'cloak')) { R(x, y, 1, 1, S); R(x + 1, y, 1, 1, DK); R(x + 2, y, 1, 1, SD); continue; }
     if (g === 'toga') {
       if (k === 'skirt' || k === 'leg') slim(y, C, CD); else wide(y, C, CD);
-      if (i <= 3) R(x + 3 - i, y, 1, 1, F);                                                             // the fold of it, from his shoulder down across him
-    } else if (g === 'cloak') { wide(y, C, CD); R(x + 1, y, 1, 1, CD); }
-    else if (g === 'stola') {
+      if (i <= 3) { R(x + 2 - i, y, 1, 1, p.colL); R(x + 3 - i, y, 1, 1, F); }      // the roll of the toga over its border
+      if (k === 'skirt') R(x + (i === 4 ? 1 : 0), y, 1, 1, CD);
+      if (k === 'fore' && sideL) R(x - 1, y, 1, 1, S);
+    } else if (g === 'cloak') {
+      wide(y, C, CD); R(x + (i < 3 ? 1 : 0), y, 1, 1, CD);
+      if (i === 1) { R(x, y, 1, 1, p.pin); R(x + 2, y, 1, 1, p.colL); }
+      if (i >= 3) R(x - 1, y, 1, 1, p.colL);
+    } else if (g === 'stola') {
       if (k === 'leg' || (k === 'skirt' && i > 4)) slim(y, C, CD);
-      else { const e = Math.max(-1, 2 - i); if (e >= 0) R(x - 1, y, e + 1, 1, C); R(x + e, y, 4 - e, 1, P); R(x + 3, y, 1, 1, PD); if (k === 'fore' && sideL) R(x - 1, y, 1, 1, S); }
+      else {
+        const e = Math.max(-1, 2 - i);
+        if (e >= 0) R(x - 1, y, e + 1, 1, C);
+        R(x + e, y, 4 - e, 1, P); R(x + 3, y, 1, 1, PD);
+        R(x + e + 1, y, 1, 1, i === 1 ? p.pin : PD);
+        if (k === 'fore' && sideL) R(x - 1, y, 1, 1, S);
+      }
     } else if (kid) { slim(y, C, CD); if (k === 'fore') { if (sideL) R(x - 1, y, 1, 1, S); if (sideR) R(x + 3, y, 1, 1, SD); } }
-    else if (k === 'sleeve') wide(y, C, CD);
+    else if (k === 'sleeve') { wide(y, C, CD); if (p.band) R(x, y, 1, 1, DK); }
     else if (k === 'knee') { wide(y, C, CD); R(x + 1, y, 1, 1, CD); }                                  // his knees apart
     else {
       slim(y, k === 'belt' ? CD : C, CD);
       if (k !== 'skirt') { if (sideL) R(x - 1, y, 1, 1, S); if (sideR) R(x + 3, y, 1, 1, SD); }       // his bare arms at his sides
     }
-  }
-  // his head
-  const t = p.turn, back = t > 0 ? x : x + 2;
-  if (g === 'cloak' && p.veil) { R(x, hy, 3, 3, C); R(x + 2, hy + 1, 1, 2, CD); R(x + 1, hy + 1, 1, 2, SD); }      // the hood of it up
-  else {
-    R(x, hy + 1, 3, 2, S); R(x + 2, hy + 1, 1, 2, SD);
-    if (t <= 0) R(x, hy + 1, 1, 1, p.eye); if (t >= 0) R(x + 2, hy + 1, 1, 1, p.eye);      // his eyes: the one he shows, if he has turned his head
-    if (p.hat) { R(x - 1, hy, 5, 1, '#b3924e'); R(x, hy, 3, 1, '#d8ba74'); R(x, hy + 1, 3, 1, SD); }      // a straw hat, and his eyes in the shade of it
-    else if (p.veil) { R(x, hy, 3, 1, P); R(t > 0 ? x : x + 2, hy + 1, 1, 3, t > 0 ? P : PD); }         // her mantle over her head, and down onto her shoulder
-    else {
-      if (p.bald) { R(x, hy, 3, 1, S); R(back, hy + 1, 1, 1, H); } else { R(x, hy, 3, 1, H); R(x, hy, 1, 1, p.hairL); if (t) R(back, hy + 1, 1, 1, H); }
-      if (p.long) R(t ? back : x + 2, hy + 1, 1, 3, H);                                                  // her hair, down onto her shoulder
+    if (k === 'fore' && g === 'tunic' && p.band) R(x, y, 1, 1, DK);
+    if (k === 'belt' && g === 'tunic') R(x + 1, y, 1, 1, p.pin);
+    if (k === 'knee' && (g === 'tunic' || g === 'toga')) R(x + 2, y, 1, 1, p.colL);
+    if (up && i === n) {      // a hem, or two feet in sandals
+      if (g === 'stola' || g === 'toga') R(x, y, 3, 1, g === 'stola' ? PD : F);
+      else { R(x, y, 1, 1, DK); R(x + 2, y, 1, 1, DK); }
     }
-    if (p.beard) R(t > 0 ? x + 1 : x, hy + 2, t ? 2 : 3, 1, H);
+  }
+  // The top of a hood catches the light. A bare face shows a cheek and, as the crowd cheers, an open mouth.
+  const t = p.turn, back = t > 0 ? x : x + 2;
+  if (g === 'cloak' && p.veil) {
+    R(x, hy, 3, 3, C); R(x, hy, 2, 1, p.colL); R(x + 2, hy + 1, 1, 2, CD);
+    R(x + 1, hy + 1, 1, 1, p.eye); R(x + 1, hy + 2, 1, 1, S);
+    R(x - 1, hy + 2, 1, 1, p.colL); R(x + 3, hy + 2, 1, 1, CD);
+  } else {
+    R(x, hy + 1, 3, 2, S); R(x + 2, hy + 1, 1, 2, SD);
+    R(x + (t > 0 ? 1 : 0), hy + 2, 1, 1, p.skinL);
+    if (p.hat) {      // below the brim his eyes are in shade
+      R(x - 1, hy, 5, 1, p.brim); R(x, hy, 2, 1, p.straw); R(x, hy + 1, 3, 1, SD);
+    } else if (p.veil) {
+      R(x, hy, 3, 1, P); R(back, hy + 1, 1, 3, t > 0 ? P : PD);
+      R(t > 0 ? x - 1 : x + 3, hy + 2, 1, 2, PD);
+    } else {
+      if (p.bald) { R(x, hy, 3, 1, S); R(x, hy, 1, 1, p.skinL); R(back, hy + 1, 1, 1, H); }
+      else {
+        R(x, hy, 3, 1, H); R(x, hy, 1, 1, p.hairL);
+        if (t) R(back, hy + 1, 1, 1, H);
+      }
+      if (p.long) {
+        R(back, hy + 1, 1, p.knot ? 2 : 3, H);
+        if (p.knot) { const u = t > 0 ? x - 1 : x + 3; R(u, hy + 1, 1, 2, H); R(u, hy + 1, 1, 1, p.hairL); }
+      }
+    }
+    if (t <= 0) R(x, hy + 1, 1, 1, p.eye);
+    if (t >= 0) R(x + 2, hy + 1, 1, 1, p.eye);
+    if (p.beard) { R(t > 0 ? x + 1 : x, hy + 2, t ? 2 : 3, 1, H); R(x + 1, hy + 2, 1, 1, p.hairL); }
+    if (act === 'cheer') R(x + 1 + t, hy + 2, 1, 1, p.eye);
     if (act !== 'slump') R(x + 1, sy, 1, 1, SD);                                                         // his neck
   }
-  // his arms, where they are not at his sides: one that is up goes out a little from his shoulder to his fist
-  if (aL === 1) { R(x - 2, sy - 2, 1, 2, S); R(x - 3, sy - 4, 1, 2, S); } else if (aL === 2) R(x - 2, sy - 2, 1, 2, S); else if (aL === 4) R(x - 1, hy, 1, 2, S);
-  if (aR === 1) { R(x + 4, sy - 2, 1, 2, S); R(x + 5, sy - 4, 1, 2, S); } else if (aR === 2) R(x + 4, sy - 2, 1, 2, S); else if (aR === 3) { R(x + 4, sy, 3, 1, S); R(x + 6, sy + 1, 1, 2, S); } else if (aR === 4) R(x + 3, hy, 1, 2, SD);
-  if (cloth) R(x + 4 + (a ? 1 : 0), sy - 6, 2, 2, cloth);
+  // A forearm goes out from the shoulder, bent at the elbow. The nearer edge of the fist is in the light.
+  if (act === 'slump') {
+    R(x - 1, hy + 1, 1, 3, SD); R(x + 3, hy + 1, 1, 3, SD);
+    R(x - 1, hy + 1, 2, 1, S); R(x + 2, hy + 1, 2, 1, S);
+    R(x + 1, hy + 1, 1, 1, SD);
+    return;
+  }
+  if (!aL && !aR) return;
+  const arm = (d, how) => {
+    const elbow = x + 1 + d * 3;
+    R(elbow, sy - 1, 1, 2, SD);
+    R(elbow, sy - 2, 1, 1, S);
+    const hand = how === 1 ? elbow + d : elbow, y = sy - (how === 1 ? 4 : 2);
+    if (how === 1) R(hand, y + 1, 1, 2, S);
+    R(hand, y, 1, 1, p.skinL); R(hand - d, y, 1, 1, S);
+    if (d < 0 || !cloth) return;
+    if (p.row == null) { R(hand - 1, y - 2, 2, 2, cloth); return; }      // the seller holds up a loaf
+    // A corner stays in the fist even when this arm comes down. The free edge curls back as it swings.
+    const edge = a ? hand + 2 : hand - 3;
+    R(a ? hand : edge, y - 2, a ? 3 : 4, 1, cloth); R(a ? hand : hand - 1, y - 1, 2, 1, cloth);
+    R(edge, y - 1, 1, a ? 2 : 1, hexShade(cloth, 0.72)); R(hand + (a ? 1 : -1), y - 2, 1, 1, hexShade(cloth, 1.38));
+  };
+  if (aL) arm(-1, aL);
+  if (aR === 3) {      // the fist held out, the thumb turned down
+    R(x + 4, sy, 4, 1, S); R(x + 6, sy - 1, 2, 1, p.skinL);
+    R(x + 6, sy + 1, 1, 1, SD); R(x + 6, sy + 2, 1, 1, S);
+  } else if (aR) arm(1, aR);
 }
 // The ways the crowd moves, by name: how far each is out of his seat in it, what his arms are at, which way his cloth
 // has swung, and whose cloth it is (1 the white one that asks for a life, 2 the colour of his own side, 0 none). Where
