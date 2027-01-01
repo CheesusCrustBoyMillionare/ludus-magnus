@@ -988,7 +988,56 @@ function drawItemArt(ctx, slot, r, cls, o) {
       R(2, 29, 10, 1, 'W'); R(20, 29, 10, 1, 'W');
     },
     arms: () => {
-            if (relic) {
+      if (relic === 'bracers') {
+        // A pair of iron guards, wide at the elbow and bound with leather at the wrist.
+        const guard = (x, y, side) => {
+          const bar = (u, v, w, h, c) => R(x + u, y + v, w, h, c);
+          const dot = (u, v, c) => put(x + u, y + v, c);
+          // The far lip and the hollow inside the rolled leather lining.
+          mass(y, [[x - 3, x + 3], [x - 5, x + 5], [x - 6, x + 6], [x - 6, x + 6]], HIDE);
+          bar(-3, 0, 6, 1, 'e'); bar(-5, 1, 3, 1, 'e'); bar(-3, 1, 7, 1, 'C');
+          bar(-4, 2, 9, 2, 'k'); bar(-3, 2, 4, 1, 'W'); dot(-5, 2, 'g');
+          dot(-2, 0, 's'); dot(2, 0, 'c'); dot(4, 1, 'a'); dot(5, 2, 'c');
+          // Each hoop bows down in front. The upper edge catches the light on the left.
+          const hoop = (v, r, h) => {
+            for (let u = -r; u <= r; u++) {
+              const edge = r - Math.abs(u), z = v + (edge === 0 ? 0 : edge < 3 ? 1 : 2);
+              const face = u === -r ? 'd' : u < -1 ? 'l' : u < 2 ? 'm' : u < r - 1 ? 'd' : 'D';
+              bar(u, z, 1, h, face);
+              dot(u, z, u < -1 ? 'h' : u < r - 1 ? 'l' : 'm');
+              dot(u, z + h - 1, u < 0 ? 'd' : 'D');
+            }
+          };
+          bar(-5, 4, 11, 6, 'C'); bar(-4 + side, 9, 9, 11, 'W');
+          hoop(3, 6, 4);
+          // Brass studs fasten the ends of the band to the hide.
+          for (const d of [-1, 1]) {
+            bar(d * 5 - 1, 5, 2, 2, 'y'); dot(d * 5 - 1, 5, 'G'); dot(d * 5, 5, 'g');
+          }
+          dot(-2, 6, 'h'); dot(1, 5, 'm'); dot(3, 7, 'l');
+          bar(-4, 8, 3, 1, 'e'); bar(-1, 9, 5, 1, 'c');
+          x += side;
+          hoop(8, 5, 7);
+          // The cutters' red marks are still on the blocks in the great quarry.
+          bar(-1, 11, 1, 5, 'r'); bar(-3, 12, 5, 1, 'r'); bar(2, 11, 1, 4, 'r');
+          if (side < 0) bar(-1, 15, 4, 1, 'r');
+          dot(-4, 10, 'h'); dot(-4, 14, 'h'); dot(4, 12, 'm');
+          dot(0, 10, 'h'); dot(-3, 13, 'm'); dot(3, 14, 'D');
+          // A short strap comes through the buckle and hangs clear of the wrist.
+          bar(-4, 16, 9, 3, 'C'); bar(-3, 17, 7, 1, 'c'); bar(-3, 17, 3, 1, 'e');
+          bar(-5 * side, 16, 1, 6, 'c'); bar(-6 * side, 17, 1, 4, 'C');
+          dot(-5 * side, 16, 'e'); dot(-5 * side, 18, 'g'); dot(-5 * side, 20, 'W');
+          bar(-2, 16, 4, 3, 'y'); bar(-2, 16, 4, 1, 'G'); bar(-2, 17, 1, 2, 'g');
+          bar(-1, 17, 2, 1, 'C'); dot(0, 17, 'g');
+          x += side;
+          hoop(17, 4, 4);
+          bar(-2, 22, 5, 2, 'C'); bar(-2, 22, 3, 1, 'c'); dot(-2, 22, 'e'); dot(0, 21, 'l');
+          dot(-2, 20, 'D'); dot(2, 20, 'D'); dot(-2, 19, 'G'); dot(2, 19, 'g');
+        };
+        guard(23, 2, -1); guard(8, 6, 1);
+        return;
+      }
+      if (relic) {
         // The hill-king's ring winds three times round the arm. Inside the gold lip the iron is bare.
         const bend = [4, 3, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0];
         for (const y of [3, 10, 17]) {
@@ -1382,6 +1431,8 @@ function drawItemArt(ctx, slot, r, cls, o) {
     // The water on the strand, the dark paint round the eye and the white of the sail.
     C.t = '#38668a'; C.T = '#1f3954'; C.v = '#609e9a'; C.u = '#cde6eb'; C.U = '#252532';
     C.R = '#91d8cd'; C.r = '#327b82'; C.o = '#f1d8ac'; C.n = '#bcaa89'; C.D = '#3e3031'; C.l = '#deeff6'; C.d = '#637997';
+  } else if (relic === 'bracers') {
+    C.r = QUARRY_RED;
   } else if (relic === 'eaglecrest') {
     Object.assign(C, plumeTones());
   } else if (relic === 'colossus') {
@@ -2621,6 +2672,12 @@ function drawBust(ctx, g, col, colD, win, how) {
       const h = Math.min(2, 56 - y);
       R(xArm, y, 9 - xArm, h, A.m); R(xArm, y, 1, h, A.d); R(xArm + 1, y, 7 - xArm, 1, A.l);
       R(8, y, 1, h, A.d); R(9, y, 1, 1, A.t);
+    }
+    if (quarryBracers(g)) {
+      // The red mark of the stonecutters on the broad middle hoop.
+      R(xArm + 1, 49, 8 - xArm, 4, A.m); R(xArm + 1, 49, 1, 4, A.l);
+      R(7, 49, 1, 4, QUARRY_RED); R(6, 50, 3, 1, QUARRY_RED);
+      R(8, 47, 1, 1, '#fce395'); R(8, 54, 1, 1, '#e8b545');
     }
   } else if (!F && (g.cls === 'murmillo' || g.cls === 'thraex' || g.cls === 'retiarius')) {
     R(xArm, 46, 10 - xArm, 10, '#a2977a'); R(xArm + 1, 46, 8 - xArm, 10, '#cfc4a6');
