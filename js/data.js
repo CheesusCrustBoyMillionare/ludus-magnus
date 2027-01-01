@@ -147,8 +147,8 @@ const ITEM_MAT = [
   { m: '#e8b545', d: '#a87a26', l: '#fbe08a', t: '#c23b2e' },   // A gilded
   { m: '#dcd0f2', d: '#8a5fc0', l: '#ffffff', t: '#e8b545' },   // S imperial
 ];
-// The five pieces out of the old stories (RELICS in wilds.js) that are each of a metal of their own, whatever their grade.
-const RELIC_MAT = { crest: 4, cuirass: 4, pelt: 2, greaves: 2, vambrace: 3 };
+// The pieces out of the old stories (RELICS in wilds.js) that are each of a metal of their own, whatever their grade.
+const RELIC_MAT = { crest: 4, cuirass: 4, pelt: 2, greaves: 2, vambrace: 3, tidemask: 2 };
 const SLOTS = ['weapon', 'head', 'chest', 'legs', 'arms', 'shoulders'];
 const ARMOR_SLOTS = ['head', 'chest', 'legs', 'arms', 'shoulders'];
 // The pieces of armour each style wears, as they were worn in the arena: the murmillo, the thraex and the hoplomachus a helmet,

@@ -2840,6 +2840,8 @@ test('portrait clothing: a crest of his style, cloth of his school and the metal
       g.gear[slot] = null;
     }
     if (!wears(cls, 'head')) continue;
+    g.gear.head = { ...makeItem('head', RELICS.tidemask.r), relic: 'tidemask' };
+    assert(has(paint(), ITEM_MAT[2].m, 14, 8, 20, 11), cls + ': the bronze of the drowned priest’s mask is missing from the portrait');
     const head = g.gear.head = makeItem('head', 4);
     const crest = paint().slice(0, 7 * 48);
     assert(crest.includes(team) && paint(false, TEAM_COL[0]).slice(0, 7 * 48).includes(TEAM_COL[0]), cls + ' crest kept the wrong colour');
@@ -3209,6 +3211,25 @@ test('The centurion’s crest: the red fan spans the steel helm and its gold hin
     for (let y = 19; y <= 22; y++) for (let x = 10; x <= 15; x++) assert(rows[y][side(x)] === ink, 'a cheek guard covers the eyes');
   }
   assert(paint(4713, 'lightened').join() === rows.join(), 'a change of owner or a fitting marked the relic');
+}));
+
+test('The drowned priest’s mask: two dark eyes below the temple sun, and unbroken green bronze down to the chin', () => wholeGame()(function () {
+  const it = RELICS.tidemask, bronze = ITEM_MAT[RELIC_MAT.tidemask];
+  const draw = (seed, fit) => {
+    const dots = Array(ITEM_N * ITEM_N).fill('');
+    drawItemArt({ fillRect() {} }, it.slot, it.r, '', { relic: 'tidemask', seed, fit, dots });
+    return dots;
+  };
+  const dots = draw(1, ''), at = (x, y) => dots[y * ITEM_N + x];
+  assert(bronze === ITEM_MAT[2] && dots.includes(parseInt(bronze.m.slice(1), 16)), 'no bronze under the green');
+  assert(at(15, 6) === 0xffffff && at(16, 6) === 0xfce395, 'the hammered sun has lost its light');
+  for (const side of [x => x, x => ITEM_N - 1 - x]) {
+    for (let x = 9; x <= 12; x++) assert(at(side(x), 14) === 0x1c1310 && at(side(x), 15) === 0x1c1310, 'an eye is covered');
+    assert(at(side(3), 20) === 0x54957b && !at(side(5), 20), 'a drop is missing or runs into the cheek');
+  }
+  const green = [0x94c49b, 0x54957b, 0x315e50, 0x203d39];
+  for (let y = 22; y <= 26; y++) for (let x = 13; x <= 18; x++) assert(green.includes(at(x, y)), 'the mask has a mouth');
+  assert(draw(4713, 'lightened').join() === dots.join(), 'a change of owner or a fitting marked the mask');
 }));
 
 test('Chest armour: seven outlines, two shoulder straps and five hanging tabs, with all three buckles clear of every fitting', () => wholeGame()(function () {
@@ -5249,7 +5270,8 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
 
   // ---- a piece out of the old stories is on him in the metal of its picture, whatever its grade ----
   const OLD = [['head', 'crest'], ['chest', 'cuirass'], ['shoulders', 'pelt'], ['legs', 'greaves'], ['arms', 'vambrace']];
-  assert(Object.keys(RELIC_MAT).sort().join() === OLD.map(o => o[1]).sort().join() && OLD.every(([s, k]) => RELICS[k].slot === s && RELIC_MAT[k] !== RELICS[k].r), 'the pieces with a metal of their own are other than the five this looks at, each of a metal that is not its grade\'s');
+  const metals = OLD.concat([['head', 'tidemask']]);
+  assert(Object.keys(RELIC_MAT).sort().join() === metals.map(o => o[1]).sort().join() && metals.every(([s, k]) => RELICS[k].slot === s && RELIC_MAT[k] !== RELICS[k].r), 'the pieces with a metal of their own are other than those this looks at, each of a metal that is not its grade\'s');
   for (const cls of SCHOOLS) {
     const kit = { weapon: 0 }; for (const [s, k] of OLD) kit[s] = RELICS[k].r;
     const g = man(cls, kit), was = look(g), purple = ITEM_MAT[6].m;
@@ -5260,6 +5282,9 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
     assert((!W('head') || L.n(steel, -46 + dy, -30 + dy) >= 22) && (!W('chest') || L.n(steel, -28 + dy, -19 + dy, -5, 4) >= 8), cls + ': the centurion\'s crest and the legate\'s cuirass are not steel on him');
     assert((!W('legs') || L.n(bronze, -13, -1) >= 10) && (!W('shoulders') || L.n(bronze, -35 + dy, -26 + dy, -9, -1) >= 12), cls + ': the runner\'s greaves and the pelt of the fell lion are not bronze on him');
     assert(L.n(ring, -30 + dy, -6) >= 6, cls + ': the hill-king\'s arm-ring is not iron on him');
+    g.gear.head.relic = 'tidemask'; g.gear.head.r = RELICS.tidemask.r;
+    assert(slotMat(g, 'head', gearLook(g)) === (W('head') ? ITEM_MAT[2] : null), cls + ': the mask should be bronze where it can be worn');
+    if (W('head')) assert(look(g).n(bronze, -46 + dy, -30 + dy) >= 22, cls + ': the priest’s mask is not bronze on the sand');
     g.gear.head.relic = 'oldhelm'; g.gear.head.r = RELICS.oldhelm.r;      // (a piece with a story and no metal of its own)
     if (W('head')) assert(RELICS.oldhelm.slot === 'head' && slotMat(g, 'head', gearLook(g)) === ITEM_MAT[RELICS.oldhelm.r] && look(g).n(ITEM_MAT[RELICS.oldhelm.r].m, -46 + dy, -30 + dy) >= 22, 'the first champion\'s helm, which has no metal of its own, is not of its grade on a ' + cls);
   }
