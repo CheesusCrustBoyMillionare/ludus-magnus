@@ -3495,6 +3495,27 @@ test('The colossus’s greaves: two cast faces above fluted bronze shins and the
   for (const x of [5, 26]) assert([0xffffff, 0xfce395].includes(at(x, 21)) && at(x, 21) === at(x, 24) && at(x, 22) === 0x1e3837, 'the two ankle bands have run together');
   assert(draw(4713, 'braced').join() === dots.join(), 'a change of owner or a fitting marked the greaves');
 }));
+test('The old doctore’s greaves: a brass oak leaf on each knee, iron down the shins and red ties at the ankles', () => wholeGame()(function () {
+  const it = RELICS.vinestaff, iron = ITEM_MAT[RELIC_MAT.vinestaff];
+  const draw = (seed, fit) => {
+    const dots = Array(ITEM_N * ITEM_N).fill('');
+    drawItemArt({ fillRect() {} }, it.slot, it.r, '', { relic: 'vinestaff', seed, fit, dots });
+    return dots;
+  };
+  const dots = draw(1, ''), at = (x, y) => dots[y * ITEM_N + x];
+  assert(it.slot === 'legs' && it.r === 4 && iron === ITEM_MAT[3], 'the B grade reward under the oak should be iron');
+  for (let y = 0; y < ITEM_N; y++) {
+    assert(!at(15, y) && !at(16, y), 'the greaves run together');
+    for (let x = 0; x < 15; x++) assert(!!at(x, y) === !!at(31 - x, y), 'the two greaves have different outlines');
+  }
+  for (const x of [8, 23]) {
+    assert(at(x, 5) === 0xfff6d8 && at(x - 3, 8) === 0xfce395 && at(x + 3, 5) === 0xe8b545 && at(x, 11) === 0xa06228, 'lost a lobe or the stem of the leaf');
+    assert(at(x - 1, 15) === parseInt(iron.m.slice(1), 16) && at(x, 15) === 0xf6f6eb && at(x + 1, 15) === 0x313343, 'lost the fold in the iron');
+  }
+  assert(at(6, 20) === 0xfff6d8 && at(25, 20) === 0xfce395, 'lost an ankle buckle');
+  assert(at(3, 24) === 0xb53c2a && at(28, 24) === 0x7e241c, 'lost a loose red tie');
+  assert(draw(4713, 'braced').join() === dots.join(), 'a change of owner or a fitting marked the greaves');
+}));
 test('Arms armour: seven bent sleeves with overlapping plates and room for all the fittings between the ties, the elbow pin and the hand', () => wholeGame()(function () {
   const shapes = new Set(), fits = Object.keys(FITS).filter(k => !FITS[k].weapon), ink = '#1c1310';
   const draw = (r, seed, fit) => {
@@ -5470,7 +5491,7 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
 
   // ---- a piece out of the old stories is on him in the metal of its picture, whatever its grade ----
   const OLD = [['head', 'crest'], ['chest', 'cuirass'], ['shoulders', 'pelt'], ['legs', 'greaves'], ['arms', 'vambrace']];
-  const metals = OLD.concat([['head', 'tidemask'], ['shoulders', 'wolfmantle'], ['legs', 'colossus'], ['arms', 'bracers'], ['chest', 'bogiron'], ['chest', 'girdle']]);
+  const metals = OLD.concat([['head', 'tidemask'], ['shoulders', 'wolfmantle'], ['legs', 'colossus'], ['arms', 'bracers'], ['chest', 'bogiron'], ['chest', 'girdle'], ['legs', 'vinestaff']]);
   assert(Object.keys(RELIC_MAT).sort().join() === metals.map(o => o[1]).sort().join() && metals.every(([s, k]) => RELICS[k].slot === s && RELIC_MAT[k] !== RELICS[k].r), 'the pieces with a metal of their own are other than those this looks at, each of a metal that is not its grade\'s');
   for (const cls of SCHOOLS) {
     const kit = { weapon: 0 }; for (const [s, k] of OLD) kit[s] = RELICS[k].r;
@@ -5506,6 +5527,9 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
     g.gear.legs.relic = 'colossus'; g.gear.legs.r = RELICS.colossus.r;
     assert(slotMat(g, 'legs', gearLook(g)) === (W('legs') ? ITEM_MAT[2] : null), cls + ': the colossus’s greaves should be bronze where they can be worn');
     if (W('legs')) assert(look(g).n(bronze, -13, -1) >= 10, cls + ': the colossus’s greaves are not bronze on the sand');
+    g.gear.legs.relic = 'vinestaff'; g.gear.legs.r = RELICS.vinestaff.r;
+    assert(slotMat(g, 'legs', gearLook(g)) === (W('legs') ? ITEM_MAT[3] : null), cls + ': the doctore’s greaves are iron where they can be worn');
+    if (W('legs')) assert(look(g).n(ITEM_MAT[3].m, -13, -1) >= 10, cls + ': the doctore’s greaves are not iron on the sand');
     g.gear.shoulders.relic = 'wolfmantle'; g.gear.shoulders.r = RELICS.wolfmantle.r;
     assert(slotMat(g, 'shoulders', gearLook(g)) === (W('shoulders') ? ITEM_MAT[3] : null), cls + ': the mantle should be grey where it can be worn');
     if (W('shoulders')) assert(look(g).n(ITEM_MAT[3].m, -35 + dy, -26 + dy, -9, -1) >= 12, cls + ': the wolf-stone mantle is not grey on the sand');

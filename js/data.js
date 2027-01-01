@@ -148,7 +148,7 @@ const ITEM_MAT = [
   { m: '#dcd0f2', d: '#8a5fc0', l: '#ffffff', t: '#e8b545' },   // S imperial
 ];
 // The pieces out of the old stories (RELICS in wilds.js) that are each of a metal of their own, whatever their grade.
-const RELIC_MAT = { crest: 4, cuirass: 4, pelt: 2, greaves: 2, vambrace: 3, tidemask: 2, wolfmantle: 3, colossus: 2, bracers: 3, bogiron: 3, girdle: 0 };
+const RELIC_MAT = { crest: 4, cuirass: 4, pelt: 2, greaves: 2, vambrace: 3, tidemask: 2, wolfmantle: 3, colossus: 2, bracers: 3, bogiron: 3, girdle: 0, vinestaff: 3 };
 // The bark of the hollow oak and the green of the priestess's wreath, bound with silver wire.
 const GROVE_GIRDLE = { m: '#75472e', d: '#583423', c: ITEM_MAT[RELIC_MAT.girdle].m, l: ITEM_MAT[RELIC_MAT.girdle].l, h: ITEM_MAT[4].l, b: ITEM_MAT[4].m, t: '#367053', q: '#81a543', T: '#1c4036', f: '#ccdb75' };
 // The iron under the peat is black except where it has been rubbed bright. Its rim is copper.
