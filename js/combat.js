@@ -5210,31 +5210,63 @@ function wildCrag(P) {
 // A tent of hides on a ridge pole, its front corner at x, y: the end of it with its door, and the long side of it
 // going away to the right (dir 1) or the left (-1). Whichever of the two faces the sun is in the light. Its poles
 // stand out above the ridge, its seams go down the side, and a rope goes out from either end to a peg.
-function wildTent(P, x, y, dir, seed) {
-  const { R, lit } = P, hide = '#b0946a', A = [shade(hide, 1.16), hide, shade(hide, 0.84), shade(hide, 0.68)], hh = 42, half = 17, len = 40, toSun = dir * lit < 0, front = toSun ? A[0] : A[2], side = toSun ? A[2] : A[1];
+function wildTent(P, x, y, dir, seed, hide) {
+  const { R, lit } = P, A = [shade(hide, 1.16), hide, shade(hide, 0.84), shade(hide, 0.68)], hh = 42, half = 17, len = 40, toSun = dir * lit < 0, front = toSun ? A[0] : A[2], side = toSun ? A[2] : A[1];
   const X = (dx, w) => (dir > 0 ? x + dx : x - dx - w);      // (laid out as it stands with its side to the right, and turned about for the other)
   for (let q = 0; q < 3; q++) R(X(-half - 2, half * 2 + len + 6), y + q, half * 2 + len + 6, 1, `rgba(20,14,8,${(0.2 - q * 0.06).toFixed(3)})`);
   for (let r = 0; r <= hh; r++) { const t = r / hh, w = Math.round(half * t), yy = y - hh + r;
     R(X(w, len), yy, len, 1, r < 2 ? A[0] : t > 0.82 ? shade(side, 0.9) : side);                    // its long side
-    for (let s = 9; s < len; s += 10) R(X(w + s, 1), yy, 1, 1, shade(side, 0.8));                   // the seams of it
+    for (let s = 9; s < len; s += 10) {
+      const seam = w + s + Math.round(Math.sin(t * Math.PI) * ((s % 3) - 1) * 2);
+      R(X(seam, 1), yy, 1, 1, shade(side, 0.74)); R(X(seam - 1, 1), yy, 1, 1, shade(side, 1.11));
+      if (r % 5 === 2) R(X(seam - 1, 3), yy, 3, 1, '#765338');
+    }
+    if (r === 4 || r === 37 || r === 39) R(X(w, len), yy, len, 1, '#82412d');
     R(X(-w, w * 2), yy, w * 2, 1, front);                                                           // the end of it
-    if (t > 0.3) { const d = Math.round((t - 0.3) * 9); R(X(-d, d * 2), yy, d * 2, 1, '#1a130e'); R(X(d, 1), yy, 1, 1, A[3]); if (t > 0.5) R(X(-d - 2, 2), yy, 2, 1, A[0]); }      // its door, and the flap of it turned back
+    if (t > 0.3) {
+      const d = Math.round((t - 0.3) * 9);
+      R(X(-d, d * 2), yy, d * 2, 1, '#1a130e');
+      for (const z of [-1, 1]) {
+        const flap = z < 0 ? -d - 3 : d;
+        R(X(flap, 3), yy, 3, 1, z < 0 ? A[0] : A[3]); R(X(flap + 1, 1), yy, 1, 1, '#8c3826');
+        if (r === 28 || r === 30) R(X(flap - 1, 5), yy, 5, 1, '#e2be7e');
+      }
+    }
     R(X(w, 1), yy, 1, 1, A[3]); }
-  for (const [px, py, pw, ph] of [[14 + Math.floor(wildHash(1, 1, seed) * 14), 18, 7, 6], [26 + Math.floor(wildHash(2, 1, seed) * 10), 30, 6, 5]]) { R(X(Math.round(half * (1 - py / hh)) + px, pw), y - py, pw, ph, shade(side, 0.9)); R(X(Math.round(half * (1 - py / hh)) + px, pw), y - py, pw, 1, shade(side, 1.1)); }      // where it has been patched
+  // The patches are sewn on with a running stitch.
+  for (const [px, py, pw, ph] of [[14 + Math.floor(wildHash(1, 1, seed) * 10), 18, 7, 6], [26 + Math.floor(wildHash(2, 1, seed) * 7), 30, 6, 5]]) {
+    const u = Math.round(half * (1 - py / hh)) + px;
+    R(X(u, pw), y - py, pw, ph, shade(side, 0.73)); R(X(u, pw - 1), y - py, pw - 1, ph - 1, shade(side, 1.12));
+    for (let j = 0; j < pw; j += 2) R(X(u + j, 1), y - py, 1, 1, '#644832');
+  }
   R(X(-1, 2), y - hh - 4, 2, 5, '#4a3524'); R(X(len - 1, 2), y - hh - 3, 2, 4, '#4a3524'); R(X(-2, 1), y - hh - 5, 1, 2, '#6a4e36'); R(X(1, 1), y - hh - 5, 1, 2, '#6a4e36');      // its poles
-  for (let q = 0; q < 22; q += 2) { R(X(-half - 1 - q * 0.8, 1), y - 19 + q, 1, 1, '#d8c8a0'); R(X(half + len + q * 0.8, 1), y - 19 + q, 1, 1, '#d8c8a0'); }      // its ropes
-  R(X(-half - 19, 2), y + 2, 2, 2, '#4a3524'); R(X(half + len + 17, 2), y + 2, 2, 2, '#4a3524');
+  for (const end of [-1, 1]) {
+    const u = end < 0 ? -9 : len + 9, out = end < 0 ? 16 : 12;
+    for (let q = 0; q < 21; q++) R(X(u + end * Math.round(q * out / 20), 1), y - 19 + q, 1, 1, '#d8c8a0');
+    R(X(u + end * out, 2), y, 2, 4, '#4a3524'); R(X(u + end * out, 2), y, 2, 1, '#b9945a');
+  }
   P.cap(X(0, len), y - hh - 1, len, 1); for (let r = 1; r < 6; r++) P.cap(X(Math.round(half * r / hh) + 3 + r * 2, len - 6 - r * 5), y - hh + r, len - 6 - r * 5, 1);      // (snow along its ridge, and a little way down the side)
 }
 // The small things of a camp, each with its foot at x, y. A crate of boards; a barrel with its hoops; a sack.
 function wildCrate(R, x, y, w, h, lit) {
   const c = '#8a6a3c'; R(x - 1, y, w + 3, 1, 'rgba(0,0,0,.26)'); R(x, y - h, w, h, c); R(x, y - h, w, 2, shade(c, 1.28)); R(lit > 0 ? x + w - 2 : x, y - h + 2, 2, h - 2, shade(c, 0.7)); R(lit > 0 ? x : x + w - 1, y - h + 2, 1, h - 2, shade(c, 1.14));
-  for (let q = 4; q < h - 1; q += 4) R(x + 1, y - h + q, w - 2, 1, shade(c, 0.8)); R(x + (w >> 1) - 1, y - h + 2, 2, h - 2, shade(c, 0.86));
+  for (let q = 4; q < h - 1; q += 4) R(x + 1, y - h + q, w - 2, 1, shade(c, 0.68));
+  for (let q = 1; q < w - 1; q++) {
+    const v = y - 3 - Math.round((h - 5) * (lit > 0 ? q : w - q) / w);
+    R(x + q, v, 1, 3, '#5a3924'); R(x + q, v, 1, 2, '#bd9157');
+  }
+  R(x, y - 2, w, 2, '#664328');
+  for (const u of [x + 1, x + w - 2]) { R(u, y - h + 1, 1, 1, '#46372b'); R(u, y - 2, 1, 1, '#d5bd8e'); }
 }
 function wildBarrel(R, x, y, lit) {
   const c = '#7a5630'; R(x - 1, y, 13, 1, 'rgba(0,0,0,.26)');
   for (let q = 0; q < 14; q++) { const b = q < 2 || q > 11 ? 1 : 0; R(x + b, y - 14 + q, 10 - b * 2, 1, c); R(lit > 0 ? x + b : x + 8 - b, y - 14 + q, 2, 1, shade(c, 1.24)); R(lit > 0 ? x + 7 - b : x + b + 1, y - 14 + q, 2, 1, shade(c, 0.72)); }
-  R(x, y - 11, 10, 1, '#3c3a38'); R(x, y - 4, 10, 1, '#3c3a38'); R(x + 1, y - 14, 8, 1, shade(c, 1.34));
+  for (const u of [3, 6]) R(x + u, y - 13, 1, 12, '#563719');
+  for (const v of [y - 12, y - 5]) {
+    R(x, v, 10, 2, '#323033'); R(x + 1, v, 8, 1, '#807972');
+    R(lit > 0 ? x + 1 : x + 7, v, 2, 1, '#c8bda6');
+  }
+  R(x + 1, y - 14, 8, 1, shade(c, 1.34)); R(x + 4, y - 8, 2, 2, '#ca9a4d');
 }
 const wildSack = (R, x, y, lit) => { R(x - 1, y, 11, 1, 'rgba(0,0,0,.22)'); landBlob(R, x + 4, y - 4, 5, 4, '#a89468'); landBlob(R, x + 4 - lit, y - 5, 3, 2, '#c4b080'); R(x + 3, y - 9, 3, 2, '#8a7850'); R(x + 4, y - 10, 1, 1, '#6a5a3c'); };
 
@@ -5251,7 +5283,27 @@ function wildCamp(P) {
   const wood = ['#5e4228', '#6a4a2c', '#74522f', '#7e5a34'], dark = '#2a1c10', topAt = i => 31 + Math.floor(H(i, 1) * 7);
   // on the ground: the ruts of carts in from the gate, the ash about the fire, straw at the doors of the tents, and the shade of the wall
   P.floor((x, y) => (Math.abs(x - (g0 + g1) / 2 + (y - foot) * 0.55) < 26 ? 0.5 : 0));
-  for (const off of [-9, 9]) for (let q = 0; q < 70; q++) { const x = (g0 + g1) / 2 + off - q * 0.55 - Math.sin(q * 0.05) * 14, y = foot + 1 + q; if (H(q, 2 + off) > 0.2) R(x, y, 3, 1, shade(P.bare, 0.78)); if (H(q, 3 + off) > 0.6) R(x + 3, y, 2, 1, shade(P.bare, 1.12)); }
+  // Iron rims cut into the road and leave a ridge of loose dirt along each rut. The prints between fade away.
+  for (let q = 0; q < 86; q++) {
+    const cx = Math.round((g0 + g1) / 2 - q * 0.55 - Math.sin(q * 0.05) * 14), y = foot + 1 + q, worn = q / 86;
+    for (const d of [-1, 1]) {
+      const x = cx + d * (8 + (q >> 5)) + Math.round((H(q >> 2, 2 + d) - 0.5) * 1.6);
+      if (H(q, 27 + d) < worn * 0.64) continue;
+      R(x - 2, y, 5, 1, 'rgba(75,42,20,.14)'); R(x, y, 2, 1, shade(P.bare, 0.73 + worn * 0.16));
+      R(x - lit * 2, y, 1, 1, shade(P.bare, 1.16 - worn * 0.1));
+      if (q % 4 === 0) R(x + d * 4, y, 2, 1, shade(P.bare, 0.8));
+    }
+    if (q % 8 === 3) {
+      const x = cx + (q % 16 > 7 ? 2 : -3);
+      R(x, y, 3, 1, 'rgba(52,31,15,.32)'); R(x, y + 1, 1, 2, 'rgba(52,31,15,.27)'); R(x + 2, y + 1, 1, 2, 'rgba(52,31,15,.27)');
+    }
+  }
+  // Scuffs from the tents and the stores towards the fire.
+  for (let i = 0; i < 108; i++) {
+    const t = H(i, 29), x = Math.round(i % 2 ? 26 + t * 164 : 402 - t * 166), y = 96 + Math.floor(19 * Math.sin(t * 2.6) + H(i, 30) * 22);
+    const w = 3 + Math.floor(H(i, 31) * 8);
+    R(x, y, w, 1, 'rgba(64,39,15,.21)'); R(x + lit, y + 1, w - 2, 1, 'rgba(221,176,100,.23)');
+  }
   landBlob(R, fx, fy + 6, 26, 7, 'rgba(60,54,48,.34)'); landBlob(R, fx, fy + 5, 17, 4, 'rgba(40,36,32,.4)');
   for (let q = 0; q < 46; q++) R(fx - 24 + Math.floor(H(q, 4) * 48), fy + 1 + Math.floor(H(q, 5) * 11), 1, 1, q % 3 ? '#2a2622' : '#c9c4ba');
   for (let q = 0; q < 60; q++) R((q % 2 ? 44 : 380) - 22 + Math.floor(H(q, 6) * 44), foot + 2 + Math.floor(H(q, 7) * 9), 2, 1, q % 3 ? '#c9a94e' : '#a8883a');
@@ -5291,12 +5343,34 @@ function wildCamp(P) {
   // the pole of their banner (its cloth is painted as it flies: showWild)
   R(px, 8, 2, foot + 1 - 8, '#4a3524'); R(lit > 0 ? px : px + 1, 8, 1, foot - 8, '#6a4e36'); R(px - 1, 7, 4, 1, '#c9a94e'); R(px - 2, foot - 1, 6, 2, shade(P.bare, 0.7));
   // their tents, and what they have taken under its roof of hides
-  wildTent(P, 30, foot + 4, 1, seed + 1);
+  wildTent(P, 90 + Math.floor(H(1, 32) * 3), foot, -1, seed + 2, '#966046');
+  wildTent(P, 24 + Math.floor(H(2, 32) * 5), foot + 4, 1, seed + 1, '#b0946a');
+  // A bedroll tied around a reed mat just outside the tent.
+  R(54, foot + 6, 25, 1, 'rgba(20,12,6,.36)'); R(56, foot, 20, 6, '#633324'); R(56, foot, 20, 3, '#a95736');
+  R(57, foot, 18, 1, '#c87a48'); R(74, foot + 1, 3, 4, '#e1ba80'); R(75, foot + 2, 1, 2, '#8c613b');
+  for (const x of [59, 69]) { R(x, foot, 2, 6, '#433228'); R(x, foot + 2, 2, 1, '#c99e5e'); }
+  P.cap(56, foot - 1, 20);
   { const x0 = 350, x1 = 424, hide = '#9a8058';
     R(x0 + 4, 58, x1 - x0 - 8, foot - 58, 'rgba(12,8,4,.4)');
+    roomJar(R, x0 + 61, foot + 1, 2, lit, '#b65a36');
+    R(x0 + 56, foot - 16, 12, 2, '#e5b877'); R(x0 + 56, foot - 13, 12, 1, '#632c21');
     wildCrate(R, x0 + 10, foot + 1, 16, 13, lit); wildCrate(R, x0 + 14, foot - 12, 12, 9, lit); wildBarrel(R, x0 + 30, foot + 2, lit); wildBarrel(R, x0 + 43, foot + 1, lit); wildSack(R, x0 + 56, foot + 2, lit); wildSack(R, x0 + 62, foot + 4, lit);
+    // Onions and strips of meat hang under the eaves.
+    for (let i = 0; i < 4; i++) {
+      const x = x0 + 27 + i * 6, y = 64 + Math.floor(H(i, 33) * 4);
+      R(x, 57, 1, y - 57, '#c2a379');
+      if (i % 2) { R(x - 1, y - 2, 3, 6, '#7a2d22'); R(x - 1, y - 1, 1, 4, '#d47c4f'); R(x, y + 4, 2, 1, '#56261c'); }
+      else for (let j = 0; j < 3; j++) { const u = x - 2 + j % 2 * 2; R(u, y - 3 + j * 2, 3, 3, '#bb8042'); R(u, y - 3 + j * 2, 2, 1, '#f0c37c'); }
+    }
     for (let q = 0; q < 13; q++) { const xa = x0 + 6 - q * 0.7, w = x1 - x0 - 12 + q * 1.4; R(xa, 46 + q, w, 1, q < 2 ? shade(hide, 1.2) : q > 10 ? shade(hide, 0.7) : q % 4 === 3 ? shade(hide, 0.9) : hide); }
     for (let q = 0; q < 6; q++) R(x0 + 2 + q * 13 + Math.floor(H(q, 19) * 4), 59, 3, 2 + (q % 2), shade(hide, 0.7));      // the edge of the hides hanging
+    for (let q = 0; q < 13; q++) {
+      for (let j = 0; j < 5; j++) {
+        const x = x0 + 13 + j * 12 + Math.round((j - 2) * q * 0.23);
+        R(x, 46 + q, 1, 1, '#745032'); R(x + 1, 46 + q, 1, 1, '#bba06c');
+      }
+    }
+    R(x0 + 1, 55, x1 - x0 - 2, 2, '#773520');
     P.cap(x0 + 6, 45, x1 - x0 - 12, 2);
     for (const lx of [x0 - 2, x1]) { R(lx, 56, 2, foot + 3 - 56, '#4a3524'); R(lit > 0 ? lx : lx + 1, 56, 1, foot + 3 - 56, '#6a4e36'); } }
   // their spears in a rack, and two shields against it
@@ -5311,7 +5385,12 @@ function wildCamp(P) {
   for (let q = 0; q < 3; q++) R(fx - 9 + q * 6, fy + 3 + (q % 2), 7, 2, q % 2 ? '#2a1c10' : '#4a3020');
   for (let q = 0; q < 12; q++) { const a = q / 12 * Math.PI * 2, sx = fx - 2 + Math.round(Math.cos(a) * 14), sy = fy + 5 + Math.round(Math.sin(a) * 4); R(sx, sy - 2, 4, 3, q % 3 ? '#6e6a62' : '#827c72'); R(sx, sy - 2, 3, 1, '#9a9488'); R(sx, sy + 1, 4, 1, 'rgba(0,0,0,.3)'); }
   for (let q = 0; q <= 34; q++) { R(fx - 15 + Math.round(q * 0.44), fy + 6 - q, 1, 1, '#3a2a1c'); R(fx + 15 - Math.round(q * 0.44), fy + 6 - q, 1, 1, '#3a2a1c'); }
-  R(fx, fy - 30, 1, 14, '#2a2622'); R(fx - 4, fy - 16, 9, 6, '#2e2c2a'); R(fx - 5, fy - 16, 11, 1, '#4a4844'); R(fx - 3, fy - 10, 7, 1, '#1c1a18'); R(lit > 0 ? fx - 4 : fx + 4, fy - 15, 1, 4, '#5a5854');
+  // A copper kettle blackened at the base, hung on a chain.
+  R(fx, fy - 30, 1, 11, '#2a2622');
+  for (let j = 0; j < 4; j++) R(fx - 1, fy - 29 + j * 3, 3, 1, '#928470');
+  for (const d of [-1, 1]) for (let j = 0; j < 5; j++) R(fx + j * d, fy - 20 + j, 1, 1, '#241910');
+  R(fx - 5, fy - 16, 11, 6, '#361f19'); R(fx - 6, fy - 16, 13, 1, '#df9756'); R(fx - 4, fy - 15, 9, 3, '#985233');
+  R(lit > 0 ? fx - 3 : fx + 2, fy - 15, 2, 3, '#c47941'); R(fx - 4, fy - 10, 9, 1, '#1c1a18');
   // a great tree outside the wall at the end of it, its head over it
   if (!P.leaves) roomBareTree(R, 440, foot - 4, 146, '#3e2c1e', lit, seed + 1, P.snow); else landTree(P.leafR(P.leaves[1]), 440, foot - 4, 146, P.leaves[1], lit, 0, { trunk: 0.5, wide: 0.36, round: 0.6, bark: '#3e2c1e' });
   for (let i = 0; i < 6; i++) { const x = [4, 96, 168, 262, 340, 426][i] + Math.floor(H(i, 20) * 6); P.bush(P.under, x, foot + 3 + Math.floor(H(i, 21) * 3), 11 + Math.floor(H(i, 22) * 6), 5 + Math.floor(H(i, 23) * 3), null, seed + i); }
