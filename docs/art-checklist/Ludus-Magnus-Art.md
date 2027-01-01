@@ -423,7 +423,7 @@ The inventory tile is a 32 × 32 drawing within a 36 × 36 frame. Each equipment
 
 ## K · Named relics
 
-Relics without a dedicated drawing use their slot and grade with relic trim. The journal shows the captain’s curved blade for K10 and a gladius for other weapons. The quest reward takes the shape of the lead fighter’s weapon.
+Each of the 17 named relics has its own drawing. The journal shows the captain’s curved blade for K10 and a gladius for other weapons. The quest reward takes the shape of the lead fighter’s weapon.
 
 - [x] **K01 · The centurion's crest** — Head · A grade. Dedicated drawing and relic material. [js/art.js · 344](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/9ac173f933126165b426a5a7535f4cb858cc6dc8/js/art.js#L344) · [PR 452](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/452)
 - [x] **K02 · A legate's cuirass** — Chest · S grade. Dedicated drawing and relic material. [js/art.js · 465](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/4f55ec4f36bd2378d8f47f79e6c676be22a12cc4/js/art.js#L465) · [PR 453](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/453)
@@ -441,7 +441,7 @@ Relics without a dedicated drawing use their slot and grade with relic trim. The
 - [x] **K14 · The bog-iron cuirass** — Chest · A grade. Dedicated black iron plate with matching portrait and arena details. [js/art.js · 711](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/8fc086508a38431d29a1725136811e61d54f3154/js/art.js#L711) · [PR 465](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/465)
 - [x] **K15 · The girdle of the grove** — Chest · B grade. Dedicated oak bark girdle with a silver-bound leaf clasp. [js/art.js · 711](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/bc3e20cb74aaa1f73c312bacad37d62a7ccff49f/js/art.js#L711) · [PR 466](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/466)
 - [x] **K16 · A centurion's gladius** — Weapon · A grade. Dedicated gladius and matching details for all five fighting styles. [js/art.js · 302](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/efa2c2623194430c381a05983fd443cd51bf28ed/js/art.js#L302) · [PR 467](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/467)
-- [ ] **K17 · The old doctore's greaves** — Legs · B grade. Uses the shared slot artwork and relic frame. [js/wilds.js · 1257](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/a567b6a292912fa40668d088dcbb4ca462d24f4d/js/wilds.js#L1257)
+- [x] **K17 · The old doctore's greaves** — Legs · B grade. Dedicated iron greaves with brass oak leaves and red leather ties. [js/art.js · 984](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/fbf6004001cbb5177ed6cf702437512d68fed91d/js/art.js#L984) · [PR 468](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/468)
 
 ## A · Arena & wilderness battles
 
@@ -929,3 +929,4 @@ These are checks for screens that display graphics found above. They also identi
 - **K14 · The bog-iron cuirass** — [PR 465](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/465) Light catches the pits in the black iron and the fold down the breast. Copper binds the neck. Two plates flare over the hips on either side of a pointed tongue. The dimachaerus wears the pitted plate in his portrait and on the sand.
 - **K15 · The girdle of the grove** — [PR 466](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/466) Silver wire crosses the bark on either side of an oak leaf the green of the priestess’s wreath. Two loose ends hang below the clasp. The dimachaerus wears it in his portrait, on the sand and on the road.
 - **K16 · A centurion's gladius** — [PR 467](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/467) The wings of the cohort’s eagle spread across the guard. The gold diamond on red and the three discs from the standard at the fort also mark the sica, trident, spear and twin blades.
+- **K17 · The old doctore's greaves** — [PR 468](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/468) A brass leaf on each knee recalls the great oak where the doctore buried the pair on the day he was freed. A bright fold runs down each scored iron shin. The red ties hang loose over the linen at the ankle.
