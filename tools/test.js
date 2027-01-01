@@ -3026,6 +3026,26 @@ test('Gladius: the ridge reaches the point at every grade, the quick blade is sl
   }
   assert(shapes.size === ITEM_MAT.length, 'two grades have the same outline');
 }));
+test('The barrow-king’s sword: the journal blade has an upturned guard, and the gold leaf and red stone go with every fighting style', () => wholeGame()(function () {
+  const it = RELICS.kingsblade, shapes = new Set();
+  const draw = (cls, seed, fit, relic) => {
+    const dots = Array(ITEM_N * ITEM_N).fill('');
+    drawItemArt({ fillRect() {} }, it.slot, it.r, cls, { relic, seed, fit, dots });
+    return dots;
+  };
+  const journal = draw('', 0, '', 'kingsblade'), at = (x, y) => journal[y * ITEM_N + x];
+  assert(journal.join() === draw('murmillo', 12, '', 'kingsblade').join(), 'the journal and the gladius disagree');
+  assert(at(28, 3) === 0xffffff && at(8, 12) && at(19, 23) && at(11, 20) === 0xd8402e, 'lost the bright point, guard tips or stone');
+  for (let y = 3; y <= 28; y++) assert(at(31 - y, y), 'break in blade or grip on row ' + y);
+  for (const cls in WEAPON_NAMES) {
+    const dots = draw(cls, 12, '', 'kingsblade');
+    shapes.add(dots.map(c => c ? '#' : '.').join(''));
+    assert(dots.includes(0x4b2933) && dots.includes(0xfce395) && dots.includes(0xff9a8a), cls + ': lost the inlay or the stone');
+    assert(dots.join() === draw(cls, 4713, 'quick', 'kingsblade').join(), cls + ': a fitting or a new owner changed the relic');
+    assert(dots.join() !== draw(cls, 12, '', '').join(), cls + ': the king carries an ordinary weapon');
+  }
+  assert(shapes.size === Object.keys(WEAPON_NAMES).length, 'two styles received the same weapon');
+}));
 test('Sica: the cutting edge hooks down to a fine point at every grade and keeps its curve when ground thin', () => wholeGame()(function () {
   function sica(r, fit, mw) {
     const columns = Array.from({ length: ITEM_N }, () => []);

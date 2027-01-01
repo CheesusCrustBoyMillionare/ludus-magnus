@@ -65,7 +65,8 @@ function artRng(seed) {
 function drawItemArt(ctx, slot, r, cls, o) {
   o = o || {};
   const relic = o.relic && RELIC_MAT[o.relic] !== undefined ? o.relic : '';
-  const band = ITEM_BAND[r], M = ITEM_MAT[relic ? RELIC_MAT[relic] : r], fit = o.fit || '';
+  const kingsblade = slot === 'weapon' && o.relic === 'kingsblade';
+  const band = ITEM_BAND[r], M = ITEM_MAT[relic ? RELIC_MAT[relic] : r], fit = kingsblade ? '' : o.fit || '';
   const hi = !relic && r < 6 && r % 2 === 1;      // the better grade of the two that share a drawing: it gets a step up in shape
   const N = ITEM_N, cells = new Array(N * N).fill('');
   let flip = false, under = false;
@@ -136,7 +137,11 @@ function drawItemArt(ctx, slot, r, cls, o) {
   };
   const pommel = finish => {
     const [px, py] = A(1.1);
-    if (fit === 'weighted') weight(1);
+    if (kingsblade) {
+      disc(px, py, 2.8, G3);
+      disc(px, py, 1.6, u => u > 0 ? 'D' : 'T');
+      put(3, 26, 'h'); put(4, 28, 'j');
+    } else if (fit === 'weighted') weight(1);
     else if (fit === 'balanced') {
       disc(px, py, 3.15, G3);
       disc(px, py, 2.25, u => u > 0 ? 'y' : 'G');
@@ -153,6 +158,42 @@ function drawItemArt(ctx, slot, r, cls, o) {
     else if (band === 1) disc(px, py, 2, M3);
     else if (band === 2) { disc(px, py, 2.2, T3); put(Math.floor(px), Math.floor(py), 'l'); }
     else { disc(px, py, 2.4, G3); put(Math.floor(px), Math.floor(py), 'j'); put(Math.floor(px) - 1, Math.floor(py) - 1, 'J'); }
+  };
+  // The sword from the barrow has a bright edge, a gold leaf in the fuller and a red stone in the guard.
+  // The king's work goes on the weapon of the man who brings it home. The journal shows the straight sword.
+  const kingStone = a => {
+    disc(...A(a), 3, u => u > 0.45 ? 'o' : u > 0 ? 'G' : u > -0.55 ? 'g' : 'y');
+    disc(...A(a), 2.15, () => 'D');
+    disc(...A(a), 1.65, u => u > 0.25 ? 'J' : u > -0.18 ? 'j' : 'T');
+    dot(a, 1.4, 'h');
+  };
+  const kingLeaf = (a, end, w = 2.35) => {
+    seg(a, 0, a + 2, 0, 0.75, w, () => 'D');
+    seg(a + 2, 0, end, 0, w, 0.55, () => 'D');
+    for (let p = a + 1.5; p < end - 1; p++) dot(p, 0, 'G');
+    for (const d of [-1, 1]) dot(a + 2.5, d * 0.8, d > 0 ? 'o' : 'g');
+    dot(a + 2.5, 0, 'h');
+  };
+  const kingSword = () => {
+    // The blade narrows at the waist and opens out again below the point.
+    const edge = u => u > 0.7 ? 'h' : u > 0.5 ? 'l' : u > 0.08 ? 'm' : u > -0.1 ? 'o' : u > -0.72 ? 'd' : 'b';
+    seg(8, 0, 15, 0, 4.5, 3.25, edge);
+    seg(15, 0, 20, 0, 3.25, 4.05, edge);
+    seg(20, 0, 25.5, 0, 4.05, 0, edge);
+    for (let a = 21.5; a <= 25.5; a++) dot(a, 0, 'h');
+    kingLeaf(10, 21.5);
+    // Red leather bound in gold wire. Both ends of the guard turn up towards the blade.
+    seg(1.5, 0, 8.5, 0, 1.8, 1.8, u => u > 0.4 ? 'R' : u < -0.3 ? 'T' : 't');
+    for (const a of [3, 4.5, 6]) seg(a - 0.45, 1.6, a + 0.45, -1.6, 0.45, 0.45, G3);
+    for (const d of [-1, 1]) {
+      seg(8.5, 0, 7.6, d * 6.6, 2.45, 1.65, G3);
+      seg(7.6, d * 6, 11, d * 8, 1.8, 0.25, G3);
+      disc(...A(7.6, d * 6.3), 1.6, G3);
+      dot(7.5, d * 6.3, 'T'); dot(9.5, d * 7.4, 'h');
+      seg(9.7, 0, 8.5, d * 5.4, 0.65, 0.44, () => 'o');
+    }
+    kingStone(8.5);
+    pommel();
   };
   const twin = () => {
     const quick = fit === 'quick', w = [2.15, 2.3, 2.5, 2.6][band] - (quick ? 0.7 : 0);
@@ -187,12 +228,14 @@ function drawItemArt(ctx, slot, r, cls, o) {
     seg(7.5, -span * 0.72, 7.5, span * 0.72, 0.5, 0.5, band >= 2 ? G3 : M3);
     dot(6.5, 0, band === 3 ? 'j' : 'l');
     pommel();
+    if (kingsblade) { kingLeaf(17, 22); kingStone(6.5); }
   };
   // A pole arm is drawn close: the head fills the picture and the shaft runs out of the bottom corner of the frame.
   const shaft = a1 => {
     limb(-1, 33, ...A(a1), 1.3, 1.3, W3);
     if (band >= 1) for (const a of [4.6, 8.8]) seg(a, -1.35, a, 1.35, 0.5, 0.5, () => (band === 3 ? 'g' : 'd'));      // iron bands
     if (fit === 'quick') { linen(9); return; }
+    if (kingsblade) for (const a of [5, 6.5, 8]) seg(a, -1.8, a, 1.8, 0.5, 0.5, G3);
     seg(0, 0, 4, 0, 1.6, 1.6, L3);
     for (const a of [0.5, 2, 3.5]) seg(a, -1.6, a, 1.6, 0.4, 0.4, [W3, I3, T3, G3][band]);
     if (fit === 'weighted') weight(6);
@@ -204,6 +247,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
   };
   const draw = {
     gladius: () => {
+      if (kingsblade) return kingSword();
       // A broad, double-edged blade. The two flats meet in a ridge that runs right out to the point.
       const quick = fit === 'quick', tip = [22.5, 24.5, 25.5, 25.5][band] + (hi && band < 2 ? 1 : 0);
       const shoulder = tip - [4, 5, 5, 6][band], width = [2.3, 2.9, 3, 3.6][band], w = width - (quick ? 0.7 : 0);
@@ -262,6 +306,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
       if (band === 3) { dot(8, 0.7, 'J'); dot(8, -0.7, 'j'); }
       else dot(8.5, 0, 'l');
       pommel();
+      if (kingsblade) { kingLeaf(10, 16); kingStone(8.5); }
     },
     spear: () => {
       const root = [12, 11.5, 11, 11][band], tip = [22.5, 24.5, 25.5, 25.5][band] + (hi && band < 2 ? 1 : 0);
@@ -294,6 +339,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
       if (band === 3) for (const a of [13.5, 16.5, 19.5]) for (const d of [-1, 1]) seg(a, 0, a + 1, d * 2.4, 0.6, 0.35, G3);
       if (!r) wipe(17, 11);      // a nick out of the edge
       rust([[15, 0.7], [19, -0.7], [16.5, -1.4], [13.5, 0]]);
+      if (kingsblade) { kingLeaf(13, 21); kingStone(10.5); }
     },
     trident: () => {
       const trim = [L3, I3, T3, G3][band], shine = band || o.mw ? 'h' : 'l';
@@ -327,6 +373,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
       if (band >= 2) disc(...A(11.5), 1.25, band === 3 ? (u => u > 0 ? 'J' : 'j') : T3);
       dot(11.5, 1.4, shine);
       rust([[15, 0.6], [15, -spread], [16, spread], [11.5, 0]]);
+      if (kingsblade) { kingLeaf(19, 23, 1.5); kingStone(11.5); }
     },
   };
 
@@ -903,7 +950,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
   // ---- what is this piece's alone: no two are quite alike. Each item's number picks its marks of use (a dent or a
   // scratch, and on poor work a nick out of the edge), and further down the tone of its leather, wood and metal
   // and the dye of its cloth. Relics, parade pieces and master-wrought work carry no marks.
-  const seed = relic ? 0 : o.seed | 0;
+  const seed = relic || kingsblade ? 0 : o.seed | 0;
   if (seed && !o.mw && band < 3) {
     const rw = artRng(seed ^ 0x51ed27), spots = [], edges = [];
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -1033,7 +1080,10 @@ function drawItemArt(ctx, slot, r, cls, o) {
     x: r <= 1 ? '#a0522d' : V.m, p: r === 0 ? '#3a1c10' : V.m, v: r >= 3 ? cool(V.d) : V.m,
   };
   const rusted = r === 0 && !o.relic, worn = r === 1 && !o.relic, bronze = r === 2 && !o.relic, forged = r === 3 && !o.relic, steel = r === 4 && !o.relic, gilded = r === 5 && !o.relic, imperial = r === 6 && !o.relic;
-  if (rusted) {
+  if (kingsblade) {
+    // The high bevel has just been honed. The cuts in the old gold are still dark.
+    C.l = '#fff4c6'; C.d = '#a26029'; C.D = '#4b2933';
+  } else if (rusted) {
     // Cold iron shows through the red scale. The leather beside it stays dull.
     C.m = mixHex(V.m, '#b34526', 0.64); C.d = mixHex(C.d, '#713025', 0.7);
     C.l = mixHex(C.l, '#a6b6bf', 0.78); C.h = o.mw ? '#ffffff' : '#e5dcc7';
