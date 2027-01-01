@@ -2824,6 +2824,9 @@ test('portrait clothing: a crest of his style, cloth of his school and the metal
     if (cls === 'retiarius') {
       assert(has(school, team, 10, 12, 24, 6), 'the headband lost its colour');
       assert(has(school, MAT_SCHOOL.m, 6, 32, 7, 8), 'the plain bronze guard is missing');
+      g.gear.shoulders = { ...makeItem('shoulders', RELICS.wolfmantle.r), relic: 'wolfmantle' };
+      assert(has(paint(), ITEM_MAT[3].m, 6, 32, 7, 8), 'the grey of the wolf-stone mantle is missing from the portrait');
+      g.gear.shoulders = null;
     }
     for (const [slot, x, y, w, h] of [['head', 14, 8, 20, 11], ['chest', 12, 46, 24, 10], ['arms', 4, 45, 6, 11], ['shoulders', 6, 32, 7, 8]]) {
       const looks = new Set();
@@ -3426,6 +3429,20 @@ test('Pelt of the fell lion: the mane frames the mask and four claws hang clear 
     }
   }
   assert(draw(4713, 'lined').join() === dots.join(), 'a change of owner or a fitting marked the pelt');
+});
+test('The wolf-stone mantle: two pointed ears, yellow eyes and long grey locks on either side of the clasp', () => {
+  const { tile, w, relics } = gearTiles(), it = relics.wolfmantle;
+  const draw = (seed, fit) => tile(it.slot, it.cls, it.r, seed, false, fit, 'wolfmantle');
+  const dots = draw(1, ''), at = (x, y) => dots[(y + 2) * w + x + 2];
+  const grey = c => ['#d3d6dc', '#b9c2cb', '#8f979f', '#5a5d66'].includes(c);
+  assert(it.slot === 'shoulders' && it.r === 5 && at(15, 22) === '#ff9a8a' && at(16, 24) === '#7e241c', 'missing the red stone under the muzzle');
+  for (const side of [x => x, x => 31 - x]) {
+    assert(grey(at(side(6), 2)) && !grey(at(side(7), 2)) && at(side(8), 6) === '#6a4a52', 'an ear lost its point or lining');
+    assert(at(side(11), 10) === '#1c1310' && at(side(11), 11) === '#e8c84a', 'missing the dark brow or yellow eye');
+    assert(at(side(15), 16) === '#1c1310' && ['#fff6d8', '#d8c8a0'].includes(at(side(12), 20)), 'lost the nose or a fang');
+    assert(grey(at(side(5), 29)) && !grey(at(side(11), 29)), 'the coat must fall in two points');
+  }
+  assert(draw(4713, 'lined').join() === dots.join(), 'a change of owner or a fitting marked the mantle');
 });
 // Read the colours on the finished tile, frame and all, for every kind of blade and armour.
 function gearTiles() {
@@ -5270,7 +5287,7 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
 
   // ---- a piece out of the old stories is on him in the metal of its picture, whatever its grade ----
   const OLD = [['head', 'crest'], ['chest', 'cuirass'], ['shoulders', 'pelt'], ['legs', 'greaves'], ['arms', 'vambrace']];
-  const metals = OLD.concat([['head', 'tidemask']]);
+  const metals = OLD.concat([['head', 'tidemask'], ['shoulders', 'wolfmantle']]);
   assert(Object.keys(RELIC_MAT).sort().join() === metals.map(o => o[1]).sort().join() && metals.every(([s, k]) => RELICS[k].slot === s && RELIC_MAT[k] !== RELICS[k].r), 'the pieces with a metal of their own are other than those this looks at, each of a metal that is not its grade\'s');
   for (const cls of SCHOOLS) {
     const kit = { weapon: 0 }; for (const [s, k] of OLD) kit[s] = RELICS[k].r;
@@ -5282,6 +5299,9 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
     assert((!W('head') || L.n(steel, -46 + dy, -30 + dy) >= 22) && (!W('chest') || L.n(steel, -28 + dy, -19 + dy, -5, 4) >= 8), cls + ': the centurion\'s crest and the legate\'s cuirass are not steel on him');
     assert((!W('legs') || L.n(bronze, -13, -1) >= 10) && (!W('shoulders') || L.n(bronze, -35 + dy, -26 + dy, -9, -1) >= 12), cls + ': the runner\'s greaves and the pelt of the fell lion are not bronze on him');
     assert(L.n(ring, -30 + dy, -6) >= 6, cls + ': the hill-king\'s arm-ring is not iron on him');
+    g.gear.shoulders.relic = 'wolfmantle'; g.gear.shoulders.r = RELICS.wolfmantle.r;
+    assert(slotMat(g, 'shoulders', gearLook(g)) === (W('shoulders') ? ITEM_MAT[3] : null), cls + ': the mantle should be grey where it can be worn');
+    if (W('shoulders')) assert(look(g).n(ITEM_MAT[3].m, -35 + dy, -26 + dy, -9, -1) >= 12, cls + ': the wolf-stone mantle is not grey on the sand');
     g.gear.head.relic = 'tidemask'; g.gear.head.r = RELICS.tidemask.r;
     assert(slotMat(g, 'head', gearLook(g)) === (W('head') ? ITEM_MAT[2] : null), cls + ': the mask should be bronze where it can be worn');
     if (W('head')) assert(look(g).n(bronze, -46 + dy, -30 + dy) >= 22, cls + ': the priest’s mask is not bronze on the sand');
