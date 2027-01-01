@@ -3297,7 +3297,7 @@ test('Shoulders armour: seven high guards with a buckled strap and all five fitt
 function gearTiles() {
   return wholeGame()(function () {
     const w = ITEM_N + 4;
-    const tile = (slot, cls, r, seed, mw) => {
+    const tile = (slot, cls, r, seed, mw, fit) => {
       const dots = Array(w * w).fill('');
       let dx = 0, dy = 0;
       const ctx = {
@@ -3306,7 +3306,7 @@ function gearTiles() {
           for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) dots[(dy + y + j) * w + dx + x + i] = this.fillStyle;
         },
       };
-      paintItemOn({ width: w, getContext: () => ctx }, [slot, r, cls, '', mw ? 1 : '', '', seed].join(':'));
+      paintItemOn({ width: w, getContext: () => ctx }, [slot, r, cls, fit, mw ? 1 : '', '', seed].join(':'));
       return dots;
     };
     const pieces = Object.keys(WEAPON_NAMES).map(cls => ['weapon', cls]);
@@ -3409,6 +3409,23 @@ test('Imperial gear: the pearl finish stays unmarked, gold turns the corners and
     assert(sheen(plain) === sheen(other) && sheen(other) === sheen(best), name + ': marks on a parade piece');
     assert(best.includes('#f4ffff') && best[4 * w + 30] === '#fff6d8', name + ': missing polish or star on the masterwork');
     for (let r = 0; r < grades; r++) if (r !== 6) assert(!corners(tile(slot, cls, r, 7)), name + ': imperial frame on grade ' + r);
+  }
+});
+test('Weapon fittings: the smith pins lead to a weighted grip, balances it with gold and binds the quick one in linen', () => {
+  const { tile, pieces, w, grades } = gearTiles();
+  for (const [slot, cls] of pieces) if (slot === 'weapon') for (let r = 0; r < grades; r++) for (const mw of [false, true]) {
+    const piece = fit => tile(slot, cls, r, 7, mw, fit);
+    const plain = piece(''), lead = piece('weighted'), ring = piece('balanced'), linen = piece('quick');
+    const gold = r === 6 ? '#f4af31' : '#e8b545';
+    const pole = cls === 'hoplomachus' || cls === 'retiarius', shift = pole ? 5 : 0, name = cls + ' grade ' + r;
+    for (const flip of cls === 'dimachaerus' ? [false, true] : [false]) {
+      const at = (dots, x, y) => dots[(y + 2) * w + 2 + (flip ? 31 - x : x)];
+      assert(at(lead, 2 + shift, 25 - shift) === '#c4dbe5' && at(lead, 5 + shift, 27 - shift) === '#41465e', name + ': missing lead weight');
+      assert(!plain.includes('#c4dbe5') && !ring.includes('#c4dbe5') && !linen.includes('#c4dbe5'), name + ': weight left on another grip');
+      if (pole) assert(at(ring, 8, 23) === gold && at(ring, 10, 21) === gold && at(ring, 9, 22) !== gold, name + ': missing double collar');
+      else assert(at(ring, 4, 28) === '#1c1310' && at(ring, 2, 26) === '#fff6d8', name + ': missing open ring');
+      assert(at(linen, 5, 24) === '#fff6d8' && at(linen, 7, 24) === '#d8c8a0', name + ': missing linen');
+    }
   }
 });
 test('event illustrations: every question lays two things on the table and the smith brings the piece he names', () => wholeGame()(function () {
