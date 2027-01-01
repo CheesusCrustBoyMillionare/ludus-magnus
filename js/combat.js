@@ -2265,6 +2265,7 @@ function fightPoses(B, flags, adt) {
 const MAT_SCHOOL = ITEM_MAT[2], MAT_PLAIN = { m: '#74777b', d: '#55585c', l: '#8d9094', t: '#5e4222' };
 // A relic may keep the metal of its grade but have a crest of its own.
 function helmRelic(g) { return g.gear && g.gear.head && g.gear.head.relic; }
+function bogIron(g) { return g.gear && g.gear.chest && g.gear.chest.relic === 'bogiron'; }
 function quarryBracers(g) { return g.gear && g.gear.arms && g.gear.arms.relic === 'bracers'; }
 // A helmet from the side, as his portrait has it from the front: a dome with a band of its trim round the brow, a
 // brim (broad on a murmillo and a thraex), a piece down over the cheek that leaves his face bare, a guard for the
@@ -2372,6 +2373,7 @@ function spriteRects(o) {
   // What he wears, each piece of the stuff it is made of, as his portrait and its picture at the smith's have it.
   const helmed = look.head > 0 && !o.noHelm;      // a helmet only where he wears one; what is on top of it is his school's
   const mHead = helmed ? slotMat(g, 'head', look) : null, mChest = slotMat(g, 'chest', look), mArms = slotMat(g, 'arms', look), mSh = slotMat(g, 'shoulders', look);
+  const T = mChest && bogIron(g) ? BOG_IRON : mChest;
   const mLegs = slotMat(g, 'legs', look) || MAT_SCHOOL, mWep = slotMat(g, 'weapon', look) || MAT_PLAIN, bz = MAT_SCHOOL;
   const grade = m => ITEM_MAT.indexOf(m), grand = m => grade(m) >= 4;      // (grand: an officer's work or better, which has more on it)
   const blade = mWep.l, bladeD = mWep.m, hilt = mWep.t;
@@ -2566,13 +2568,14 @@ function spriteRects(o) {
     F(-21, -4, 3, 3, leather); Fa(-21, -4, 1, 3, sole);                                      // his foot, the sole of it showing
     F(-9, -6, 6, 5, cloth); Fa(-9, -2, 6, 1, clothD); Fa(-7, -6, 1, 4, clothD);
     // Only after the verdict can he be seen drawing breath. His shoulder rises, his cheek stays on the sand.
-    const T = mChest, air = o.spared && !rise && !up ? Math.round(1 + Math.sin((o.clock || 0) * 3.6)) : 0;
+    const air = o.spared && !rise && !up ? Math.round(1 + Math.sin((o.clock || 0) * 3.6)) : 0;
     F(-3, -8, 11, 7, T ? T.m : skin); F(-1, -9 - air, 8, 1 + air, T ? T.m : skin);
     Fa(-3, -2, 11, 1, T ? T.d : skinD); Fa(0, -9 - air, 6, 1, T ? T.l : skinL);
     if (T) {
       Fa(-2, -8, 1, 6, T.t); Fa(7, -8, 1, 5, T.t);
-      if (grade(T) > 1) { Fa(0, -8, 1, 6, T.d); Fa(2, -8, 1, 6, T.d); Fa(3, -6, 3, 1, T.l); }
+      if (grade(mChest) > 1) { Fa(0, -8, 1, 6, T.d); Fa(2, -8, 1, 6, T.d); Fa(3, -6, 3, 1, T.l); }
       else Fa(3, -8, 1, 6, leather);
+      if (T === BOG_IRON) { Fa(4, -6, 1, 1, T.p); Fa(5, -4, 1, 1, T.p); }
     }
     else { Fa(1, -6, 5, 1, skinD); Fa(4, -8, 1, 6, leather); }                               // (the strap of his baldric across it)
     F(-4, -8, 2, 7, team); Fa(-4, -3, 2, 1, teamD); Fa(-4, -7, 1, 1, gold); Fa(-4, -5, 1, 1, gold);
@@ -2795,7 +2798,6 @@ function spriteRects(o) {
   inked = 0; U(-5, -17, 10, 1, teamD); U(-3, -18, 1, 1, gold); U(0, -18, 1, 1, gold); U(3, -18, 1, 1, gold); inked = 1;
 
   // ---- his trunk: broad at the shoulder and across the chest, and narrower at the waist ----
-  const T = mChest;
   U(-5, -28, 10, 5, T ? T.m : skin); U(-4, -23, 8, 5, T ? T.m : skin);
   inked = 0;
   if (!T) {
@@ -2810,12 +2812,13 @@ function spriteRects(o) {
     // The collar dips under his throat. The lames below the breast catch the light at the front.
     U(-1, -28, 2, 1, T.t); U(1, -27, 2, 1, T.t); U(3, -28, 2, 1, T.t);
     U(-4, -19, 8, 1, T.t);
-    if (grade(T) <= 1) { U(3, -27, 1, 2, T.l); U(-2, -28, 1, 4, leather); U(2, -28, 1, 4, leather); }
+    if (grade(mChest) <= 1) { U(3, -27, 1, 2, T.l); U(-2, -28, 1, 4, leather); U(2, -28, 1, 4, leather); }
     else {
       U(3, -24, 2, 1, T.t); U(-3, -22, 6, 1, T.d); U(-3, -20, 6, 1, T.d);
       U(3, -27, 1, 3, T.l); U(1, -23, 2, 1, T.l); U(1, -21, 2, 1, T.l);
     }
-    if (grand(T)) { U(0, -26, 2, 2, T.t); U(0, -26, 1, 1, T.l); }
+    if (T === BOG_IRON) { U(0, -26, 2, 1, T.p); U(0, -25, 1, 1, T.l); U(2, -23, 1, 1, T.p); }
+    if (grand(mChest)) { U(0, -26, 2, 2, T.t); U(0, -26, 1, 1, T.l); }
   }
   inked = 1;
   if (mSh && cls !== 'retiarius') {      // a plate on his shoulder (a retiarius has his tall one, further on)

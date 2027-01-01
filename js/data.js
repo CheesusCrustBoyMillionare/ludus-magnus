@@ -148,7 +148,9 @@ const ITEM_MAT = [
   { m: '#dcd0f2', d: '#8a5fc0', l: '#ffffff', t: '#e8b545' },   // S imperial
 ];
 // The pieces out of the old stories (RELICS in wilds.js) that are each of a metal of their own, whatever their grade.
-const RELIC_MAT = { crest: 4, cuirass: 4, pelt: 2, greaves: 2, vambrace: 3, tidemask: 2, wolfmantle: 3, colossus: 2, bracers: 3 };
+const RELIC_MAT = { crest: 4, cuirass: 4, pelt: 2, greaves: 2, vambrace: 3, tidemask: 2, wolfmantle: 3, colossus: 2, bracers: 3, bogiron: 3 };
+// The iron under the peat is black except where it has been rubbed bright. Its rim is copper.
+const BOG_IRON = { m: '#394152', d: '#222432', v: '#58657a', l: ITEM_MAT[RELIC_MAT.bogiron].m, t: '#c57c47', s: '#ffcc89', p: '#12121b' };
 // The paint on the quarry-master's iron is that of the cutters' marks on the stone (quarryBlock).
 const QUARRY_RED = '#a2412c';
 const SLOTS = ['weapon', 'head', 'chest', 'legs', 'arms', 'shoulders'];

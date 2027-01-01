@@ -2842,6 +2842,11 @@ test('portrait clothing: a crest of his style, cloth of his school and the metal
       assert(looks.size === (wears(cls, slot) ? ITEM_MAT.length : 0), cls + ' two grades of ' + slot + ' look alike');
       g.gear[slot] = null;
     }
+    g.gear.chest = { ...makeItem('chest', RELICS.bogiron.r), relic: 'bogiron' };
+    const bog = paint();
+    if (wears(cls, 'chest')) assert(has(bog, BOG_IRON.m, 12, 46, 24, 10) && has(bog, BOG_IRON.p, 15, 48, 2, 1) && has(bog, BOG_IRON.l, 23, 49, 1, 4), 'missing bog iron, pits or fold in the portrait');
+    else assert(bog.join() === school.join(), cls + ' put on the bog-iron cuirass');
+    g.gear.chest = null;
     g.gear.arms = { ...makeItem('arms', RELICS.bracers.r), relic: 'bracers' };
     const guards = paint();
     assert(has(guards, ITEM_MAT[3].m, 4, 45, 6, 11) && has(guards, QUARRY_RED, 6, 49, 3, 4), cls + ' lost the quarry-master’s iron or the red mark in his portrait');
@@ -3351,6 +3356,24 @@ test('A legate’s cuirass: silver scales under a knotted sash, with the loose e
   assert(rows[19][7] === gold && rows[20][3] === red && rows[25][3] === red && rows[21][15] === steel.t, 'lost the knot, a loose end or the buckle');
   for (const x of [7, 11, 15, 20, 24]) assert(rows[25][x] === red && rows[x === 15 ? 28 : 26][x] === gold, 'lost a gold tip at ' + x);
   assert(paint(4713, 'studded').join() === rows.join(), 'the smith marked the relic');
+}));
+test('The bog-iron cuirass: pits in the black plate, a copper collar and three separate plates below the belt', () => wholeGame()(function () {
+  const it = RELICS.bogiron, colour = c => parseInt(c.slice(1), 16);
+  const draw = (seed, fit) => {
+    const dots = Array(ITEM_N * ITEM_N).fill('');
+    drawItemArt({ fillRect() {} }, it.slot, it.r, '', { relic: 'bogiron', seed, fit, dots });
+    return dots;
+  };
+  const dots = draw(1, ''), at = (x, y) => dots[y * ITEM_N + x];
+  assert(it.slot === 'chest' && it.r === 5 && RELIC_MAT.bogiron === 3 && BOG_IRON.l === ITEM_MAT[3].m, 'the grade or the iron of the bog oak reward changed');
+  assert(!at(15, 9) && !at(16, 9) && at(15, 10) === colour(BOG_IRON.s) && at(16, 10) === colour(BOG_IRON.t), 'lost the copper round the throat');
+  for (const [x, y] of [[10, 11], [13, 12], [19, 11], [22, 9], [9, 15], [12, 17], [20, 16], [18, 17]]) {
+    assert(at(x, y) === colour(BOG_IRON.p) && at(x, y + 1) === colour(x < 16 ? BOG_IRON.l : BOG_IRON.v), 'lost a pit or the light below it at ' + [x, y]);
+  }
+  assert(at(15, 13) === colour(BOG_IRON.l) && at(16, 13) === colour(BOG_IRON.d) && at(18, 12) === colour(BOG_IRON.m), 'lost the fold down the black breast');
+  assert(at(13, 20) === colour(BOG_IRON.s) && at(5, 26) === colour(BOG_IRON.t) && at(26, 26) && at(15, 29), 'missing buckle or skirt');
+  for (let y = 23; y <= 29; y++) assert(!at(12, y) && !at(19, y), 'one hip plate touches the middle one');
+  assert(draw(4713, 'studded').join() === dots.join(), 'a fitting or a change of owner marked the iron');
 }));
 test('Legs armour: two greaves that taper to the ankle, the same fitting on each and both bindings left clear', () => wholeGame()(function () {
   const shapes = new Set(), fits = Object.keys(FITS).filter(k => !FITS[k].weapon), ink = '#1c1310';
@@ -5398,7 +5421,7 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
 
   // ---- a piece out of the old stories is on him in the metal of its picture, whatever its grade ----
   const OLD = [['head', 'crest'], ['chest', 'cuirass'], ['shoulders', 'pelt'], ['legs', 'greaves'], ['arms', 'vambrace']];
-  const metals = OLD.concat([['head', 'tidemask'], ['shoulders', 'wolfmantle'], ['legs', 'colossus'], ['arms', 'bracers']]);
+  const metals = OLD.concat([['head', 'tidemask'], ['shoulders', 'wolfmantle'], ['legs', 'colossus'], ['arms', 'bracers'], ['chest', 'bogiron']]);
   assert(Object.keys(RELIC_MAT).sort().join() === metals.map(o => o[1]).sort().join() && metals.every(([s, k]) => RELICS[k].slot === s && RELIC_MAT[k] !== RELICS[k].r), 'the pieces with a metal of their own are other than those this looks at, each of a metal that is not its grade\'s');
   for (const cls of SCHOOLS) {
     const kit = { weapon: 0 }; for (const [s, k] of OLD) kit[s] = RELICS[k].r;
@@ -5414,6 +5437,14 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
     const guards = look(g);
     assert(slotMat(g, 'arms', gearLook(g)) === ITEM_MAT[3] && guards.n(ring, -30 + dy, -6) >= 6, cls + ' lost the quarry-master’s iron on the sand');
     assert(guards.n(QUARRY_RED, -30 + dy, -6) >= 2 && !L.n(QUARRY_RED, -99, 99), cls + ' has the wrong arm guard marked in red');
+    g.gear.chest = { slot: 'chest', r: RELICS.bogiron.r, relic: 'bogiron' };
+    const bog = look(g);
+    assert(slotMat(g, 'chest', gearLook(g)) === (W('chest') ? ITEM_MAT[3] : null), cls + ' has the wrong metal at the bog oak');
+    if (W('chest')) {
+      assert(bog.n(BOG_IRON.m, -28 + dy, -19 + dy, -5, 4) >= 8 && bog.n(BOG_IRON.p, -26 + dy, -23 + dy) > 0, 'lost the pitted black plate on the sand');
+      const down = look(g, { down: true, hurt: 3, spared: true });
+      assert(down.n(BOG_IRON.m, -99, 99) && down.n(BOG_IRON.p, -99, 99), 'lost the black plate on falling');
+    } else assert(!bog.n(BOG_IRON.m, -99, 99), cls + ' wears the bog-iron cuirass on the sand');
     g.gear.legs.relic = 'colossus'; g.gear.legs.r = RELICS.colossus.r;
     assert(slotMat(g, 'legs', gearLook(g)) === (W('legs') ? ITEM_MAT[2] : null), cls + ': the colossus’s greaves should be bronze where they can be worn');
     if (W('legs')) assert(look(g).n(bronze, -13, -1) >= 10, cls + ': the colossus’s greaves are not bronze on the sand');
@@ -5613,10 +5644,11 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
   poses.push([{ weary: 1, hurt: 3 }, 'exhausted'], [{ yielded: true, spared: true }, 'bowing'], [{ down: true, hurt: 3, dead: true }, 'dead'], [{ down: true, hurt: 3, spared: true, clock: 0.4 }, 'breathing']);
   poses.push([{ guarding: true, guardWay: 90 }, 'high guard'], [{ guarding: true, guardWay: 270 }, 'low guard'], [{ guard: 0.2, guardLift: 1 }, 'a high block'], [{ hit: 0.55, hitW: 1, hitD: -1 }, 'a stumbling step'], [{ slip: 0.72 }, 'slipping back']);
   let blocks = 0, most = 0;
-  const quarry = full(RELICS.bracers.r), kits = [null, full(1), full(4), { head: 6, chest: 3, legs: 0, arms: 5, shoulders: 2, weapon: 4 }, quarry];
+  const quarry = full(RELICS.bracers.r), bog = { chest: RELICS.bogiron.r }, kits = [null, full(1), full(4), { head: 6, chest: 3, legs: 0, arms: 5, shoulders: 2, weapon: 4 }, quarry, bog];
   for (const cls of SCHOOLS) for (const kit of kits) {
     const g = man(cls, kit, kit && kit.head === 6 ? 2 : 12);
     if (kit === quarry) g.gear.arms.relic = 'bracers';
+    if (kit === bog) g.gear.chest.relic = 'bogiron';
     for (const fine of [1, 3]) for (const facing of [1, -1]) for (const [pose, what] of poses) {
       const L = look(g, Object.assign({ fine, facing }, pose), true), who = cls + ', ' + what + (kit ? '' : ', with nothing of his own') + (facing < 0 ? ', turned about' : '') + ', set at ' + fine + ' to a dot'; seen++;
       grid.fill(0);
