@@ -12,7 +12,7 @@ const SHOW_GIFTS = {
 };
 
 function showInit(B) {
-  const S = B.show = { t: B.clock, exc: B.exc, thrown: [], litter: [], puffs: [], motes: [], bored: 0, nextThrow: 0, steps: {}, fell: {}, at: {}, fill: 0, rings: [] };
+  const S = B.show = { t: B.clock, exc: B.exc, thrown: [], litter: [], puffs: [], motes: [], bored: 0, nextThrow: 0, steps: {}, fell: {}, at: {}, tracks: [], fill: 0, rings: [] };
   // Each of them has a side: the red's people sit mostly under the red banner and the blue's under the blue, with some who
   // have come only for the show. One in five has brought a cloth in his side's colour, and each side has its flags.
   B.crowd.forEach((p, i) => {
@@ -151,18 +151,36 @@ function showLitter(ctx, S, T) {
 // shape of himself. While snow is falling it all fills again, slowly (showStep).
 const SNOW_PRINT = '#93a4c2', SNOW_HEEL = '#5f7298';
 function snowWear(B, x, y, by) { const W = B._wear, i = (clamp(y | 0, 0, 239) >> 2) * 54 + (clamp(x | 0, 0, 427) >> 3); return W[i] = Math.min(1, W[i] + by); }
-// One foot set down at x, y by someone going the way of ux, uy: side is which foot, 1 or -1. A man's is four pixels
-// by two, dark along the edge the low sun does not reach, so that it is not taken for one of the specks of bare
-// ground in the sheet; a beast's is a pad.
+// The heel is separate from the ball of the foot, the toes of a paw from the pad. The near lip catches the light.
+function treadPrint(c, x, y, ux, uy, beast, low, mid, light) {
+  const flat = Math.abs(ux) >= Math.abs(uy), d = (flat ? ux : uy) < 0 ? -1 : 1;
+  const dot = (u, v, w, h, col) => {
+    c.fillStyle = col;
+    if (flat) c.fillRect(x + (d > 0 ? u : 1 - u - w), y + v, w, h);
+    else c.fillRect(x + v, y + (d > 0 ? u : 1 - u - w), h, w);
+  };
+  if (beast) {
+    dot(-1, -1, 2, 2, mid); dot(-1, -1, 1, 1, low);
+    dot(1, -2, 1, 1, low); dot(2, -1, 1, 1, low); dot(1, 0, 1, 1, low);
+  } else {
+    dot(-2, -1, 1, 2, low); dot(0, -1, 2, 2, mid);
+    dot(0, -1, 2, 1, low); dot(2, 0, 1, 1, mid);
+  }
+  c.fillStyle = light; c.fillRect(x - 1, y + (flat ? 1 : 3), 2, 1);
+}
+// On snow the same stride wears the hollow down to the ground beneath it.
 function snowPrint(B, x, y, ux, uy, side, beast) {
   const c = B._snow.getContext('2d'), flat = Math.abs(ux) >= Math.abs(uy);
   const w = beast ? 2 : flat ? 4 : 3, h = beast ? 1 : flat ? 2 : 3, px = Math.round(x - uy * side * 3) - (w >> 1), py = Math.round(y + ux * side * 2) - (flat ? 1 : 2);
   const worn = snowWear(B, px + 1, py, beast ? 0.03 : 0.05);
-  c.globalCompositeOperation = 'source-atop';
-  c.fillStyle = SNOW_PRINT; c.fillRect(px, py, w, h);
-  c.fillStyle = SNOW_HEEL; c.fillRect(px, py, w, 1);
+  // Even where the snow has worn through, it is the shape of the foot that shows bare ground.
+  const sx = px + (w >> 1), sy = py + (flat ? 1 : 2);
+  c.globalCompositeOperation = worn > 0.55 ? 'destination-out' : 'source-atop';
+  treadPrint(c, sx, sy, ux, uy, beast, worn > 0.25 ? '#70665b' : SNOW_HEEL, worn > 0.25 ? '#ae9b85' : SNOW_PRINT, '#f9fcff');
   c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000';
-  if (worn > 0.55) c.fillRect(px, py, w, h); else if (!beast && Math.random() < worn * 1.4) c.fillRect(px + 1, py + h - 1, 2, 1);
+  if (worn > 0.55) {
+    if (!beast) c.fillRect(sx - (flat ? 2 : 0), sy - (flat ? 0 : 2), flat ? 4 : 1, flat ? 1 : 4);
+  } else if (!beast && Math.random() < worn * 1.4) c.fillRect(px + 1, py + h - 1, 2, 1);
   c.globalCompositeOperation = 'source-over';
 }
 // Where a man went down: the length of him pressed into it, and bare in the middle.
@@ -170,6 +188,9 @@ function snowHollow(B, x, y, d) {
   const c = B._snow.getContext('2d'); x = Math.round(x) + d; y = Math.round(y) - 1;
   c.globalCompositeOperation = 'source-atop'; c.fillStyle = SNOW_PRINT;
   for (let r = -4; r <= 4; r++) { const hw = Math.round(25 * Math.sqrt(1 - r * r / 16.5)); c.fillRect(x - hw, y + r, hw * 2, 1); }
+  c.fillStyle = SNOW_HEEL; c.fillRect(x - 11, y - 4, 18, 1); c.fillRect(x + d * 15 - 4, y - 3, 8, 1);
+  c.fillStyle = '#f9fcff'; c.fillRect(x - 8, y + 4, 16, 1); c.fillRect(x + d * 17 - 3, y + 3, 7, 1);
+  for (let i = 0; i < 8; i++) c.fillRect(x - 18 + i * 5, y + (i % 3 ? 5 : -5), i % 2 + 1, 1);
   c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000';
   for (let r = -2; r <= 2; r++) { const hw = Math.round(21 * Math.sqrt(1 - r * r / 7)) - (Math.random() < 0.5 ? 1 : 0); c.fillRect(x - hw, y + r, hw * 2, 1); }
   c.globalCompositeOperation = 'source-over';
@@ -178,19 +199,60 @@ function snowHollow(B, x, y, d) {
 // Where one was driven back on his heels (a scuff: see fxScuff in combat.js): a furrow, bare along the middle of it.
 function snowDrag(B, s) {
   const c = B._snow.getContext('2d'), len = Math.round(s.len * 2), x = Math.round(s.x * 2), y = Math.round(s.y * 2), x0 = s.dir > 0 ? x - len : x;
-  c.globalCompositeOperation = 'source-atop'; c.fillStyle = SNOW_PRINT; c.fillRect(x0, y - 1, len, 3); c.fillStyle = SNOW_HEEL; c.fillRect(x0 + 1, y + 1, Math.max(0, len - 2), 1);
-  c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; c.fillRect(x0 + 1, y, Math.max(0, len - 2), 1);
+  if (!len) return;
+  c.globalCompositeOperation = 'source-atop'; c.fillStyle = SNOW_PRINT; c.fillRect(x0, y - 1, len, 3);
+  c.fillStyle = SNOW_HEEL; c.fillRect(x0, y - 1, len, 1); c.fillRect(x - 1, y - 2, 3, 1);
+  c.fillStyle = '#f9fcff'; c.fillRect(x0, y + 1, len, 1);
+  for (let i = 1; i < len; i += 5) c.fillRect(x0 + i, y + (i % 3 ? 2 : -2), 2, 1);
+  c.fillRect(x + s.dir * 2 - 1, y, 3, 2); c.fillRect(x + s.dir * 5, y - 2, 1, 1);
+  c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000';
+  if (len > 2) c.fillRect(x0 + 1, y, len - 2, 1);
   c.globalCompositeOperation = 'source-over';
 }
 // Each of them, as far as he has come since his last print. He is followed where he is drawn, which in the middle of
 // an ability is not yet where the rules have put him (poseOf), and while he is off the ground he leaves nothing.
-function snowTread(B, S, f, i) {
+function groundTread(B, S, f, i, snowy) {
   const P = poseOf(f), x = f.x * 2 + (P ? P.ox : 0), y = f.y * 2 + (P ? P.oy : 0), a = S.at[i] || (S.at[i] = { x, y, side: 1 });
   if (out(f) || (P && P.lift > 2)) { a.x = x; a.y = y; return; }
   const dx = x - a.x, dy = y - a.y, d = Math.hypot(dx, dy), stride = f.g.beast ? 4 : 6; if (d < stride) return;
   const n = Math.floor(d / stride); if (n > 30) { a.x = x; a.y = y; return; }
-  for (let q = 1; q <= n; q++) snowPrint(B, a.x + dx / d * stride * q, a.y + dy / d * stride * q, dx / d, dy / d, a.side = -a.side, !!f.g.beast);
+  for (let q = 1; q <= n; q++) {
+    const ux = dx / d, uy = dy / d, px = a.x + ux * stride * q, py = a.y + uy * stride * q, beast = !!f.g.beast;
+    a.side = -a.side;
+    if (snowy) { a.mud = 0; snowPrint(B, px, py, ux, uy, a.side, beast); continue; }
+    // Crossing a puddle leaves mud on the sole for the next few strides.
+    const sx = Math.round(px - uy * a.side * 3), sy = Math.round(py + ux * a.side * 2);
+    if (poolAt(B, sx, sy)) { a.mud = 4; continue; }
+    S.tracks.push({ x: sx, y: sy, ux, uy, beast, mud: a.mud || 0, wet: B.wet > 0.3, t: S.t });
+    if (a.mud) a.mud--;
+  }
   a.x += dx / d * stride * n; a.y += dy / d * stride * n;
+}
+// Keep the four directions of a print as they are asked for, in sand and in mud.
+const treadSheets = new Map();
+function treadSheet(p) {
+  const flat = Math.abs(p.ux) >= Math.abs(p.uy), d = (flat ? p.ux : p.uy) < 0 ? -1 : 1;
+  const key = (p.wet ? 8 : 0) + (p.beast ? 4 : 0) + (flat ? 2 : 0) + (d < 0 ? 1 : 0);
+  if (!treadSheets.has(key)) {
+    const cv = Object.assign(document.createElement('canvas'), { width: 5, height: 6 });
+    treadPrint(cv.getContext('2d'), 2, 2, p.ux, p.uy, p.beast, p.wet ? '#402b21' : '#70401e', p.wet ? '#9b6b45' : '#9a632d', p.wet ? '#e2bc86' : '#fff0bb');
+    treadSheets.set(key, cv);
+  }
+  return treadSheets.get(key);
+}
+function showTracks(ctx, B, S, T) {
+  const tracks = S.tracks;
+  if (!tracks.length) return;
+  let first = Math.max(0, tracks.length - 96);
+  while (first < tracks.length && T - tracks[first].t >= 12) first++;
+  if (first) tracks.splice(0, first);
+  for (const p of tracks) {
+    const life = p.wet ? 12 : 8, age = T - p.t;
+    if (age >= life || poolAt(B, p.x, p.y)) continue;
+    ctx.globalAlpha = (p.wet ? 0.5 + p.mud * 0.1 : 0.36) * Math.min(1, 2 * (1 - age / life));
+    ctx.drawImage(treadSheet(p), p.x - 2, p.y - 2);
+  }
+  ctx.globalAlpha = 1;
 }
 
 // ---- wet ground ----
@@ -238,23 +300,32 @@ function showWet(ctx, B, T, wx, o) {
   const gy = B.wild ? 98 : 88, night = o.night || 0, lit = B.wild ? 0 : o.lit || 0, pools = S.pools || wetPools(B, S);
   const ground = B.wild ? B._ground || '#6f8a45' : B.theme.sand;
   const sky = mixHex(o.sky, '#9aa4b4', night * 0.6);      // (after dark the whole picture is darkened once it is drawn, the water with it: so it is not painted as dark as the sky it holds)
-  const body = mixHex(mixHex(ground, '#33261a', 0.5), sky, 0.5), far = mixHex(body, '#2a2420', 0.3), pale = mixHex(sky, '#ffffff', 0.4 * (1 - night * 0.6));
+  const body = mixHex(mixHex(ground, '#33261a', 0.56), sky, 0.65), far = mixHex(body, '#292331', 0.39), near = mixHex(body, sky, 0.42), pale = mixHex(sky, '#ffffff', 0.47 * (1 - night * 0.6));
   // the sheen of it
   ctx.fillStyle = `rgba(${night > 0.5 ? '120,140,200' : '236,240,246'},${(0.07 * wet * dry).toFixed(3)})`;
   for (let i = 0; i < 18; i++) ctx.fillRect((i * 149 + 20) % 396, gy + 8 + (i * 31) % (230 - gy), 18 + (i % 4) * 10, 1);
   // (the fires there are to lie on it: each torch, if they are lit, or a camp's fire. Kept for showWetFire.)
   S.wetF = { k: wet * dry, fires: lit > 0 ? ARENA_TORCHES.map(x => [x + 1, 88, lit]) : B.wild === 'camp' ? [[214, 100, 0.35 + 0.65 * night]] : [] };
-  // the pools
+  // The pools.
   ctx.globalAlpha = dry;
   pools.forEach((p, i) => {
     const w = Math.round(p.w * (0.4 + 0.6 * wet)); p.rx = w >> 1; p.ry = w < 7 ? 0 : Math.max(1, Math.round((2 + Math.round(p.w / 14)) * (0.5 + 0.5 * wet)));
     if (w < 7) { p.rx = 0; return; }
     for (let yy = -p.ry; yy <= p.ry; yy++) {
       const hw = poolHalf(p, yy); if (hw < 1) continue;
-      ctx.fillStyle = 'rgba(58,38,18,.34)'; ctx.fillRect(p.x - hw - 1, p.y + yy, hw * 2 + 2, 1);
-      ctx.fillStyle = yy < 0 && yy <= -p.ry + (p.ry > 3 ? 1 : 0) ? far : body; ctx.fillRect(p.x - hw, p.y + yy, hw * 2, 1);      // (its far edge darker: what it shows there stands lower in the sky)
+      const x = p.x - hw, y = p.y + yy;
+      ctx.fillStyle = '#39251470'; ctx.fillRect(x - 1, y, hw * 2 + 2, 1);
+      ctx.fillStyle = yy < -p.ry * 0.5 ? far : yy > 0 ? near : body; ctx.fillRect(x, y, hw * 2, 1);
+      if (yy > 0 && hw > 3) { ctx.fillStyle = '#f9deb070'; ctx.fillRect(x - 1, y, 1, 1); }
     }
-    { const yy = p.ry > 2 ? 1 : 0, hw = poolHalf(p, yy); if (hw > 3) { ctx.fillStyle = pale; ctx.fillRect(p.x - Math.round(hw * 0.7), p.y + yy, Math.round(hw * 0.9), 1); if (p.ry > 2) ctx.fillRect(p.x - Math.round(hw * 0.3), p.y + yy - 1, Math.round(hw * 0.5), 1); } }
+    // A broken band of sky travels across the near half of the pool.
+    for (let j = 0; j < 3; j++) {
+      const yy = j - 1, hw = poolHalf(p, yy);
+      if (hw < 4) continue;
+      const u = Math.round(hw * (0.26 * Math.sin(T * 2.4 + p.s + j * 0.8) - 0.18)), w = Math.round(hw * (j === 1 ? 0.47 : 0.28));
+      ctx.fillStyle = j === 1 ? pale : '#e8f6ff77';
+      ctx.fillRect(p.x + u - w, p.y + yy, w, 1); ctx.fillRect(p.x + u + 1, p.y + yy, Math.ceil(w * 0.65), 1);
+    }
     // rings where drops strike it
     if (rain > 0.05) for (let j = 0; j < (p.w > 32 ? 2 : 1); j++) {
       const ph = T * 1.5 + i * 0.37 + j * 0.53, cyc = Math.floor(ph), rp = ph - cyc; if (wildHash(cyc, i * 4 + j, 791) > rain * 1.6 + 0.25) continue;
@@ -268,10 +339,30 @@ function showWet(ctx, B, T, wx, o) {
     const row = (yy, x0, x1) => { const hw = poolHalf(p, cy + yy - p.y); x0 = Math.max(x0, p.x - hw); x1 = Math.min(x1, p.x + hw); if (x1 > x0) ctx.fillRect(x0, cy + yy, x1 - x0, 1); };
     const R = Math.round(r);
     if (R < 3) { row(0, cx - R, cx + R); return; }
-    row(-1, cx - R + 1, cx + R - 1); row(1, cx - R + 1, cx + R - 1); row(0, cx - R, cx - R + 1); row(0, cx + R - 1, cx + R);
+    const h = R > 7 ? 2 : 1, w = Math.floor(R * 0.65);
+    row(-h, cx - w, cx + w); row(h, cx - w, cx + w);
+    for (const d of [-1, 1]) {
+      const u = cx + d * (R - 1);
+      row(0, u - 1, u + 1);
+      if (h === 2) for (const v of [-1, 1]) row(v, u - d * 2 - 1, u - d * 2 + 2);
+    }
   }
-  // and where the men have gone through one
-  if (S.rings) { S.rings = S.rings.filter(r => T - r.t < 0.7 && T >= r.t); for (const r of S.rings) { const k = (T - r.t) / 0.7; if (r.p.rx > 0) ring(r.p, Math.round(r.x), Math.round(r.y), 2 + k * (r.big ? 12 : 6), 0.8 * (1 - k)); } }
+  // Water flies out to either side of a foot. A fall throws it higher and sends a second ring after the first.
+  S.rings = S.rings.filter(r => T - r.t < 0.7 && T >= r.t);
+  for (const r of S.rings) {
+    if (!(r.p.rx > 0)) continue;
+    const k = (T - r.t) / 0.7, x = Math.round(r.x), y = Math.round(r.y);
+    ring(r.p, x, y, 2 + k * (r.big ? 12 : 6), 0.85 * (1 - k));
+    if (r.big && k > 0.2) ring(r.p, x, y, 1 + k * 6, 0.6 * (1 - k));
+    for (let j = 0; j < (r.big ? 10 : 6); j++) {
+      const t = k / ((r.big ? 0.62 : 0.44) - j % 3 * 0.07);
+      if (t >= 1) continue;
+      const d = j & 1 ? -1 : 1, u = x + d * Math.round(1 + (4 + j) * t);
+      const v = y - Math.round((r.big ? 10 : 6) * (1 - j % 3 * 0.22) * 4 * t * (1 - t));
+      ctx.fillStyle = '#5a718f'; ctx.fillRect(u, v + 1, 1, 1);
+      ctx.fillStyle = '#e7f6ff'; ctx.fillRect(u, v, 1, 1);
+    }
+  }
   ctx.globalAlpha = 1;
   // rain striking the open ground: a drop jumps, and is gone
   if (rain > 0) {
@@ -288,14 +379,20 @@ function showWetFire(ctx, B, T) {
   ctx.globalCompositeOperation = 'lighter';
   for (const [fx, fy, k] of F.fires) {
     for (let q = 0; q < 11; q++) {
-      const x = fx - 2 + Math.round(Math.sin(T * 2.2 + q * 1.3 + fx) * 1.5), y = fy + q * 3; if (hid(x + 2, y + 1)) continue;
-      ctx.fillStyle = `rgba(255,150,56,${(0.34 * F.k * k * (1 - q / 12)).toFixed(3)})`; ctx.fillRect(x, y, 4 - (q > 6 ? 1 : 0), 2);
+      const wave = Math.sin(T * 2.2 + q * 1.3 + fx), w = 3 + Math.round((1 + wave) * 2), x = fx - (w >> 1) + Math.round(wave * 2), y = fy + q * 3 + (q & 1);
+      if (hid(x, y) || hid(x + w - 1, y)) continue;
+      const a = F.k * k * (1 - q / 12);
+      ctx.fillStyle = 'rgba(255,133,41,' + (0.31 * a).toFixed(3) + ')'; ctx.fillRect(x, y, w, 1);
+      ctx.fillStyle = 'rgba(255,207,102,' + (0.35 * a).toFixed(3) + ')'; ctx.fillRect(x + 1, y + 1, w >> 1, 1);
     }
     for (const p of S.pools || []) {
       const near = k * F.k * clamp(1 - (p.y - fy) / 150, 0, 1); if (near < 0.06 || !(p.rx > 0)) continue;      // (it is in a pool only where the pool lies between the fire and you)
       for (let yy = -p.ry; yy <= p.ry; yy++) {
-        const hw = poolHalf(p, yy), x = fx - 1 + Math.round(Math.sin(T * 2.2 + yy * 1.3 + fx) * 1.2); if (x < p.x - hw || x + 2 > p.x + hw || hid(x + 1, p.y + yy)) continue;
-        ctx.fillStyle = `rgba(255,170,80,${Math.min(0.8, 0.9 * near).toFixed(3)})`; ctx.fillRect(x, p.y + yy, 2, 1);
+        const hw = poolHalf(p, yy), y = p.y + yy, wave = Math.sin(T * 3.2 + yy * 1.9 + fx);
+        const x = fx + Math.round(wave * 2), w = 1 + Math.round(1.5 * (1 + wave)), left = Math.max(p.x - hw, x - w), right = Math.min(p.x + hw, x + w);
+        if (left >= right || hid(left, y) || hid(right - 1, y)) continue;
+        ctx.fillStyle = 'rgba(255,122,36,' + (0.46 * near).toFixed(3) + ')'; ctx.fillRect(left, y, right - left, 1);
+        if (x >= left && x < right) { ctx.fillStyle = 'rgba(255,214,112,' + (0.68 * near).toFixed(3) + ')'; ctx.fillRect(x, y, 1, 1); }
       }
     }
   }
@@ -401,6 +498,7 @@ function showStep(B, T) {
   // dust: kicked up by moving feet, thrown up where a man falls
   // (and in snow: their prints, the furrows of their heels, and all of it filling again while more comes down)
   const snowy = (B.lying || 0) > 0.03 && !!B._snow && !!B._wear;
+  if (!(B.wet > 0)) { S.wetF = null; S.rings.length = 0; }
   if (snowy) {
     for (const c of B.scuffs || []) if (c.sv === undefined) { c.sv = fightSnow(B, c.x * 2, c.y * 2); if (!c.wide) snowDrag(B, c); }
     const wx = typeof yardWeather === 'function' && typeof sceneClock === 'function' ? yardWeather(sceneClock()) : null;
@@ -414,7 +512,7 @@ function showStep(B, T) {
     }
   }
   B.fighters.forEach((f, i) => {
-    if (snowy) snowTread(B, S, f, i);
+    if (snowy || !B.wild) groundTread(B, S, f, i, snowy);
     if (out(f)) { if (f.down && !S.fell[i]) { S.fell[i] = 1; const d = fightDust(B, f.x * 2, f.y * 2), pl = poolAt(B, f.x * 2, f.y * 2); if (pl) S.rings.push({ p: pl, x: f.x * 2, y: f.y * 2, t: T, big: true }); if (snowy) snowHollow(B, f.x * 2, f.y * 2, f.facing || 1); for (let k = 0; k < 9; k++) S.puffs.push({ x: f.x * 2 + rand(-12, 12), y: f.y * 2 + rand(-2, 3), vx: rand(-9, 9), life: rand(0.6, 1.1), max: 1.1, r: rint(2, 4), d }); } return; }
     if (!f.moving && f.state !== 'windup') return;
     S.steps[i] = (S.steps[i] || 0) + dt;
@@ -1069,15 +1167,28 @@ function showBack(ctx, B, T) {
     }
   }
   }
-  // blood: bright where it has just fallen, then darkening and spreading as the sand drinks it
+  if (!B.wild && !(B.lying > 0.03)) showTracks(ctx, B, S, T);
+  // The heel cuts a groove and pushes a little bank of sand ahead of it.
   for (const c of B.scuffs || []) {              // the sand as it has been used: heels dragged through it, a man fallen on it
     if (c.sv > 0.45) continue;      // (in snow it is the snow that keeps it: snowDrag, snowHollow)
     if (poolAt(B, c.x * 2, c.y * 2)) continue;      // (and standing water keeps nothing)
-    const age = T - c.t, k = Math.min(1, age / 0.25), len = Math.round(c.len * 2 * k), x = Math.round(c.x * 2), y = Math.round(c.y * 2), x0 = c.dir > 0 ? x - len : x;
-    ctx.fillStyle = 'rgba(96,66,30,.2)'; ctx.fillRect(x0, y - 1, len, 1); ctx.fillRect(x0 + 2, y + 1, Math.max(0, len - 4), 1);
-    ctx.fillStyle = 'rgba(255,238,196,.16)'; ctx.fillRect(x0 + 1, y, Math.max(0, len - 2), 1);
-    if (c.wide) { ctx.fillStyle = 'rgba(96,66,30,.14)'; ctx.fillRect(x - len / 2, y - 3, len, 1); ctx.fillRect(x - len / 2 + 3, y + 3, len - 6, 1); ctx.fillStyle = 'rgba(255,238,196,.1)'; ctx.fillRect(x - len / 2 + 2, y - 2, len - 4, 1); }
+    const age = T - c.t, k = clamp(age / 0.25, 0, 1), len = Math.round(c.len * 2 * k), x = Math.round(c.x * 2), y = Math.round(c.y * 2);
+    if (!len) continue;
+    const x0 = c.wide ? x - (len >> 1) : c.dir > 0 ? x - len : x, lip = c.dir > 0 ? x0 + len : x0;
+    const mud = B.wet > 0.3, dark = mud ? '#422a1c80' : '#703a1966', light = mud ? '#dab88688' : '#fff0b988';
+    R(x0, y - 1, len, 1, dark); R(x0, y, len, 1, light);
+    if (len > 4) R(x0 + 2, y + 1, len - 4, 1, '#67351738');
+    if (c.wide && len > 6) {
+      R(x0 + 2, y - 3, len - 4, 1, dark); R(x0 + 3, y + 3, len - 6, 1, light);
+      R(x0 + 1, y - 2, len - 2, 5, '#61331421');
+    }
+    R(lip - 1, y - 2, 3, 3, dark); R(lip - 1, y - 2, 2, 1, light);
+    for (let j = 0; j < 5; j++) {
+      const u = lip + c.dir * Math.round((2 + j) * k), v = y + (j * 3 % 7) - 3 - Math.round(4 * k * (1 - k) * (j + 1));
+      R(u, v, j & 1 ? 2 : 1, 1, j & 1 ? dark : light);
+    }
   }
+  // Blood is bright where it has just fallen and darkens as the sand drinks it.
   for (const marks of [B.stains, B.spatter || []]) for (const s of marks) {
     const age = T - (s.t || 0), x = Math.round(s.x * 2), y = Math.round(s.y * 2);
     // On snow it does not go brown, as it does where sand drinks it: it stays red, and what soaks out round it is pink.
@@ -1090,11 +1201,22 @@ function showBack(ctx, B, T) {
         const q = 1 - (yy * yy) / (ry * ry + 0.5); if (q <= 0) continue;
         const hw = Math.round(rx * Math.sqrt(q) + Math.sin(s.seed + yy * 1.7) * Math.min(1.5, rx * 0.2));
         if (hw < 1) continue;
-        if (age > 2.5) { ctx.fillStyle = `rgba(${soak},${Math.min(s.sn ? 0.34 : 0.22, (age - 2.5) * 0.03).toFixed(3)})`; ctx.fillRect(x - hw - 2, y + yy, hw * 2 + 4, 1); }
-        ctx.fillStyle = rim; ctx.fillRect(x - hw, y + yy, hw * 2, 1);
-        if (hw > 1) { ctx.fillStyle = body; ctx.fillRect(x - hw + 1, y + yy, hw * 2 - 2, 1); }
+        const grain = (x + 3 * yy + y) & 3, left = x - hw + (grain === 0 ? 1 : 0), right = x + hw + (grain === 2 ? 1 : 0);
+        if (age > 2.5) {
+          // The stain creeps between the grains, leaving a few pale flecks of sand in the drying rim.
+          const reach = Math.round(Math.min(1, (age - 2.5) / 8) * (2 + grain));
+          ctx.fillStyle = 'rgba(' + soak + ',' + Math.min(s.sn ? 0.4 : 0.29, (age - 2.5) * 0.04).toFixed(3) + ')';
+          ctx.fillRect(left - reach, y + yy, right - left + reach + 2, 1);
+          if (reach > 1) ctx.fillRect(right + grain + 1, y + yy, 1, 1);
+        }
+        R(left, y + yy, right - left, 1, rim);
+        if (right - left > 2) R(left + 1, y + yy, right - left - 2, 1, body);
+        if (age > 5 && hw > 3 && grain !== 1) R(grain ? right - 2 : left + 2, y + yy, 1, 1, s.sn ? '#e4948b' : '#aa6341');
       }
-      if (age < 5 && rx > 3) { ctx.fillStyle = age < 1.5 ? '#e8584a' : '#b3261c'; ctx.fillRect(x - Math.round(rx * 0.45), y - 1, Math.max(1, Math.round(rx * 0.4)), 1); }      // the wet of it catching the light
+      if (age < 5 && rx > 3) {
+        R(x - Math.round(rx * 0.55), y - 1, Math.round(rx * 0.4), 1, age < 1.5 ? '#e8584a' : '#b3261c');
+        if (age < 1.5) R(x + 1, y, 2, 1, '#f27660');
+      }
       continue;
     }
     // A mark of blood is not a square. Each has a shape of its own, kept from the first time it is drawn (s.k): a

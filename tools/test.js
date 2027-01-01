@@ -21060,6 +21060,48 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('the ground underfoot: strides leave alternating prints, water gives up mud and spray, and snow wears through under a heel', () => drawingGame()(function () {
+  newGame();
+  const man = cls => makeGladiator(30, { cls }), B = createBattle([man('murmillo')], [man('thraex')], { tier: 2, noIntro: true });
+  const S = showInit(B), f = B.fighters[0], track = x => { f.x = x / 2; f.y = 80; groundTread(B, S, f, 0, false); };
+  const dots = [], prints = [], c = { globalAlpha: 1, fillRect(x, y, w, h) { dots.push([x, y, w, h, this.fillStyle, this.globalCompositeOperation]); }, drawImage(cv, x, y) { prints.push([cv, x, y, this.globalAlpha]); } };
+  track(40); track(45); assert(!S.tracks.length, 'less than a stride left a mark');
+  track(52); track(52);
+  assert(S.tracks.length === 2 && S.tracks[0].y === 158 && S.tracks[1].y === 162, 'his feet do not alternate or he marks time standing still');
+  const sole = S.tracks[0];
+  assert(treadSheet(sole) === treadSheet(S.tracks[1]) && treadSheet(sole) !== treadSheet({ ...sole, beast: true }) && treadSheet(sole) !== treadSheet({ ...sole, ux: -1 }), 'a print is redrawn or a paw or a retreat looks the same');
+  const p = { x: 76, y: 160, w: 32, s: 1 }, wx = { wet: 1 }, light = { sky: '#aaccee', lit: 1 };
+  B.wet = 1; S.pools = [p]; showWet(c, B, 0, wx, light);
+  track(130);
+  assert(S.tracks.every(a => !poolAt(B, a.x, a.y)), 'a foot left a print on water');
+  const bank = S.tracks.filter(a => a.x > p.x);
+  assert(bank.slice(0, 5).map(a => a.mud).join() === '4,3,2,1,0', 'mud does not wear off on the bank');
+  showTracks(c, B, S, S.t + 9);
+  assert(prints.length === S.tracks.length - 2 && prints.every(a => a[3] > 0 && a[3] < 0.5) && c.globalAlpha === 1, 'prints do not fade or leave the next picture faint');
+  showTracks(c, B, S, S.t + 12); assert(!S.tracks.length, 'the tracks are kept forever');
+  track(340); assert(!S.tracks.length, 'a jump across the arena drew a trail');
+  for (let i = 0; i < 12; i++) track(i % 2 ? 340 : 232);
+  prints.length = 0; showTracks(c, B, S, S.t);
+  assert(S.tracks.length === 96 && prints.length === 96, 'too many prints left to paint');
+  // A step breaks the water, a fall sends it higher. The splash dies before its ring does.
+  const spray = (big, time) => {
+    S.rings = [{ p, x: p.x, y: p.y, big, t: 0 }]; dots.length = 0;
+    showWet(c, B, time, wx, light);
+    return dots.filter(a => a[4] === '#e7f6ff').map(a => a[1]);
+  };
+  const step = spray(false, 0.15), fall = spray(true, 0.15);
+  assert(step.length && fall.length > step.length && Math.min(...fall) < Math.min(...step), 'a fall throws no more water than a foot');
+  assert(!spray(true, 0.5).length && S.rings.length && !spray(true, 0.8).length && !S.rings.length, 'the spray or its ring lasts too long');
+  showWet(c, B, 1, wx, { ...light, lying: 1 }); assert(!S.wetF, 'the fire is reflected in snow');
+  B.lying = 1; B._snow = { getContext() { return c; } }; B._wear = new Float32Array(54 * 60);
+  dots.length = 0;
+  for (let i = 0; i < 13; i++) snowPrint(B, 122, 160, 1, 0, 1, false);
+  assert(fightSnow(B, 122, 161) < 0.4 && dots.some(a => a[5] === 'destination-out' && a[2] >= 4), 'a repeated stride does not wear through');
+  assert(dots.every(a => a[5] !== 'destination-out' || a[2] * a[3] <= 4), 'a worn print cuts out its whole box');
+  snowDrag(B, { x: 86, y: 74, dir: -1, len: 8 }); snowHollow(B, 260, 172, 1);
+  assert(c.globalCompositeOperation === 'source-over' && dots.every(a => a[2] > 0 && a[3] > 0 && ['source-atop', 'destination-out'].includes(a[5])), 'a mark escaped the snow or left the brush cutting holes');
+}));
+
 test('objects thrown from the seats: each turns in flight and lies where it landed, coins and crusts hop, and the rain of flowers waits for the victor', () => drawingGame()(function () {
   newGame();
   const man = cls => makeGladiator(30, { cls }), B = createBattle([man('murmillo')], [man('thraex')], { tier: 2, noIntro: true });
