@@ -676,6 +676,58 @@ function drawItemArt(ctx, slot, r, cls, o) {
         mass(y, rows, colours, round);
         mass(y, rows.map(([a, b]) => [31 - b, 31 - a]), colours, round);
       };
+      if (relic === 'colossus') {
+        // The flutes down the shin keep their green. The ribs between them are worn back to bronze.
+        const old = { h: 'u', l: 'v', m: 'V', d: 'U', D: 'U' };
+        pair(10, [[3, 13], [3, 13], [3, 13], [3, 13], [3, 13], [4, 13], [4, 13], [4, 12], [5, 12], [5, 12]], old, 0.45);
+        for (let y = 12; y <= 19; y++) {
+          const a = y < 15 ? 3 : y < 18 ? 4 : 5, b = y < 17 ? 13 : 12;
+          both([[a, y]], 'm', 'D'); both([[b, y]], 'D', 'm');
+          both([[a + 1, y]], 'u', 'V'); both([[b - 1, y]], 'V', 'u');
+          both([[a + 2, y]], 'v', 'U'); both([[b - 2, y]], 'U', 'v');
+        }
+        for (const x of [8, 22]) {
+          R(x - 1, 14, 1, 6, 'm'); R(x, 14, 1, 6, 'G'); R(x + 1, 14, 1, 6, 'd');
+          R(x, 14, 1, 2, 'h'); put(x, 19, 'l');
+        }
+        both([[3, 12], [4, 15], [4, 16], [5, 19]], 'G', 'm');
+        both([[4, 12], [5, 13], [5, 14], [6, 17], [12, 12]], 'v', 'V');
+        // A cast of the emperor's face sits over each knee. The curls turn in above the brow.
+        pair(2, [[5, 11], [3, 13], [2, 14], [2, 14], [2, 14], [2, 14], [2, 14], [3, 13], [4, 12], [5, 11], [6, 10], [7, 9]], old);
+        for (const x of [8, 23]) {
+          mass(4, [[x - 3, x + 3], [x - 4, x + 4], [x - 4, x + 4], [x - 4, x + 4], [x - 4, x + 4], [x - 3, x + 3], [x - 3, x + 3], [x - 2, x + 2], [x - 1, x + 1]], METAL);
+          for (const dx of [-4, 0, 4]) {
+            const a = x + dx, y = dx ? 4 : 3;
+            disc(a + 0.5, y + 0.5, 1.8, M3); R(a - 1, y - 1, 2, 1, 'G');
+            put(a - 1, y, 'l'); put(a, y, 'D'); put(a, y + 1, 'm'); put(a + 1, y, 'g');
+          }
+          R(x - 3, 6, 3, 1, 'G'); R(x + 1, 6, 3, 1, 'l');
+          R(x - 3, 7, 3, 1, 'D'); R(x + 1, 7, 3, 1, 'D');
+          put(x - 2, 7, 'k'); put(x + 2, 7, 'k');
+          R(x, 6, 1, 2, 'G'); put(x, 8, 'h'); put(x + 1, 8, 'd');
+          put(x - 2, 8, 'G'); put(x + 2, 8, 'l'); put(x, 9, 'd');
+          R(x - 1, 10, 3, 1, 'k'); R(x - 1, 11, 2, 1, 'l'); R(x - 1, 12, 3, 1, 'm');
+        }
+        both([[3, 5], [3, 6], [3, 7], [4, 9], [5, 10], [6, 11]], 'G', 'd');
+        both([[13, 5], [13, 6], [13, 7], [12, 9], [11, 10], [10, 11]], 'd', 'l');
+        both([[3, 8], [5, 11], [6, 12], [7, 13], [8, 13], [9, 13], [10, 12], [11, 11], [13, 8]], 'U');
+        both([[2, 6], [4, 10], [5, 12], [7, 14], [14, 5], [14, 6]], 'u', 'v');
+        P([[10, 3], [9, 4], [10, 5], [26, 5], [27, 6]], 'D');
+        P([[9, 3], [10, 4], [27, 4], [26, 6]], 'l');
+        // Two bands at the ankle and crossed straps over the instep, as on the feet left on the plinth.
+        for (const y of [20, 23]) {
+          pair(y, [[4, 13], [4, 13]], METAL, 0.8);
+          both([[4, y], [5, y], [6, y], [7, y], [8, y]], 'G', 'm');
+          both([[5, y + 1], [12, y + 1]], 'h', 'G'); both([[9, y + 1]], 'D');
+        }
+        R(5, 22, 8, 1, 'U'); R(19, 22, 8, 1, 'U');
+        pair(25, [[5, 12], [4, 12], [3, 13], [2, 13], [2, 13]], old);
+        both([[5, 25], [11, 25], [6, 26], [10, 26], [7, 27], [9, 27], [6, 28], [10, 28]], 'G', 'l');
+        both([[6, 25], [10, 25], [7, 26], [9, 26], [7, 28], [9, 28]], 'd', 'D');
+        both([[4, 28], [12, 28]], 'l', 'm'); both([[8, 27]], 'h', 'G');
+        R(2, 29, 12, 1, 'D'); R(18, 29, 12, 1, 'D');
+        return;
+      }
       if (relic) {
         // A narrow fold stiffens the leaf of bronze. It turns in towards the ankle with the shin.
         pair(7, [[6, 12], [5, 13], [5, 13], [5, 13], [5, 13], [5, 13], [6, 13], [6, 13], [7, 13], [7, 13], [7, 13], [8, 13], [8, 13], [8, 13], [8, 13], [7, 13], [7, 13], [8, 12]], METAL, 0.5);
@@ -1172,7 +1224,10 @@ function drawItemArt(ctx, slot, r, cls, o) {
     x: r <= 1 ? '#a0522d' : V.m, p: r === 0 ? '#3a1c10' : V.m, v: r >= 3 ? cool(V.d) : V.m,
   };
   const rusted = r === 0 && !o.relic, worn = r === 1 && !o.relic, bronze = r === 2 && !o.relic, forged = r === 3 && !o.relic, steel = r === 4 && !o.relic, gilded = r === 5 && !o.relic, imperial = r === 6 && !o.relic;
-  if (relic === 'wolfmantle') {
+  if (relic === 'colossus') {
+    // The green bronze of the broken shin in the meadow and the sandal in the vault.
+    C.u = '#91c6a1'; C.v = '#61a58a'; C.V = '#477465'; C.U = '#1e3837';
+  } else if (relic === 'wolfmantle') {
     // The grey coat, pale cheeks and yellow eyes of the wolf on the sand.
     C.f = '#d3d6dc'; C.b = '#b9c2cb'; C.F = '#5a5d66'; C.I = '#3a3c50'; C.U = '#1a1c30'; C.u = '#6a4a52'; C.g = '#e8c84a';
   } else if (relic === 'tidemask') {
