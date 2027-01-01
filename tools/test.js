@@ -3051,6 +3051,28 @@ test('The barrow-king’s sword: the journal blade has an upturned guard, and th
   }
   assert(shapes.size === Object.keys(WEAPON_NAMES).length, 'two styles received the same weapon');
 }));
+test('The sea-captain’s blade: a curved edge and a brass bow, with the eye of the wreck on every style', () => wholeGame()(function () {
+  const it = RELICS.cutlass, shapes = new Set();
+  const draw = (cls, seed, fit, relic) => {
+    const dots = Array(ITEM_N * ITEM_N).fill('');
+    drawItemArt({ fillRect() {} }, it.slot, it.r, cls, { relic, seed, fit, dots });
+    return dots;
+  };
+  const journal = draw('', 0, '', 'cutlass'), at = (x, y) => journal[y * ITEM_N + x];
+  assert(it.slot === 'weapon' && it.r === 4 && journal.join() === draw('murmillo', 12, '', 'cutlass').join(), 'the journal should show the captain’s steel blade');
+  assert(at(27, 2) === 0xffffff && at(27, 10) === 0xffffff && at(20, 18) === 0xffffff && !at(21, 10), 'the outer edge lost its curve');
+  assert(at(15, 25) === 0xffffff && at(11, 28) === 0xffffff && !at(11, 26), 'the brass bow should leave room for the hand');
+  for (const cls in WEAPON_NAMES) {
+    const dots = draw(cls, 12, '', 'cutlass');
+    shapes.add(dots.map(c => c ? '#' : '.').join(''));
+    const eyes = dots.filter((c, i) => c === 0x252532 && dots[i - 1] === 0xf1d8ac && dots[i + 1] === 0xf1d8ac && dots[i - ITEM_N] === 0xffffff);
+    assert(eyes.length === (cls === 'dimachaerus' ? 2 : 1), cls + ': missing the painted eye');
+    assert(dots.includes(0x609e9a) && dots.includes(0xcde6eb) && dots.includes(0xbcaa89), cls + ': missing the streak of sea colour or the cord on the grip');
+    assert(dots.join() === draw(cls, 4713, 'quick', 'cutlass').join(), cls + ': a fitting or a change of owner marked the blade');
+    assert(dots.join() !== draw(cls, 12, '', '').join(), cls + ': the captain carries an ordinary weapon');
+  }
+  assert(shapes.size === Object.keys(WEAPON_NAMES).length, 'two styles received the same weapon');
+}));
 test('Sica: the cutting edge hooks down to a fine point at every grade and keeps its curve when ground thin', () => wholeGame()(function () {
   function sica(r, fit, mw) {
     const columns = Array.from({ length: ITEM_N }, () => []);
