@@ -3293,33 +3293,55 @@ test('Shoulders armour: seven high guards with a buckled strap and all five fitt
   }
   assert(shapes.size === ITEM_MAT.length, 'two grades of shoulder guard have the same outline');
 }));
-test('Rusted gear: iron shows through the rust on every weapon and armour tile, the frame wears at the foot and the smith keeps his mark', () => wholeGame()(function () {
-  const tile = (slot, cls, r, seed, mw) => {
-    const w = ITEM_N + 4, dots = Array(w * w).fill('');
-    let dx = 0, dy = 0;
-    const ctx = {
-      setTransform() {}, translate(x, y) { dx += x; dy += y; },
-      fillRect(x, y, a, b) {
-        for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) dots[(dy + y + j) * w + dx + x + i] = this.fillStyle;
-      },
+// Read the colours on the finished tile, frame and all, for every kind of blade and armour.
+function gearTiles() {
+  return wholeGame()(function () {
+    const w = ITEM_N + 4;
+    const tile = (slot, cls, r, seed, mw) => {
+      const dots = Array(w * w).fill('');
+      let dx = 0, dy = 0;
+      const ctx = {
+        setTransform() {}, translate(x, y) { dx += x; dy += y; },
+        fillRect(x, y, a, b) {
+          for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) dots[(dy + y + j) * w + dx + x + i] = this.fillStyle;
+        },
+      };
+      paintItemOn({ width: w, getContext: () => ctx }, [slot, r, cls, '', mw ? 1 : '', '', seed].join(':'));
+      return dots;
     };
-    paintItemOn({ width: w, getContext: () => ctx }, [slot, r, cls, '', mw ? 1 : '', '', seed].join(':'));
-    return dots;
-  };
-  const pieces = Object.keys(WEAPON_NAMES).map(cls => ['weapon', cls]);
-  for (const slot of ['head', 'chest', 'legs', 'arms', 'shoulders']) pieces.push([slot, '']);
+    const pieces = Object.keys(WEAPON_NAMES).map(cls => ['weapon', cls]);
+    for (const slot of ['head', 'chest', 'legs', 'arms', 'shoulders']) pieces.push([slot, '']);
+    return { tile, pieces, w, grades: ITEM_MAT.length };
+  });
+}
+test('Rusted gear: iron shows through the rust on every weapon and armour tile, the frame wears at the foot and the smith keeps his mark', () => {
+  const { tile, pieces, w, grades } = gearTiles();
   for (const [slot, cls] of pieces) {
-    const w = ITEM_N + 4, name = cls || slot, plain = tile(slot, cls, 0, 0), old = tile(slot, cls, 0, 7), best = tile(slot, cls, 0, 7, true);
+    const name = cls || slot, plain = tile(slot, cls, 0, 0), old = tile(slot, cls, 0, 7), best = tile(slot, cls, 0, 7, true);
     assert(plain.includes('#ee843d') && plain.includes('#3a1c10') && plain.includes('#e0d6ba'), name + ': missing rust, pit or bare iron');
     assert(plain[0] === '#aba49a' && plain[(w - 1) * w + 10] === '#b76539', name + ': missing wear on the frame');
     assert(old.join() !== plain.join() && old.join() === tile(slot, cls, 0, 7).join(), name + ': the marks must follow the piece');
     assert(!best.includes('#e0d6ba') && best[4 * w + 30] === '#fff6d8', name + ': masterwork has chips or no star');
-    for (let r = 1; r < ITEM_MAT.length; r++) {
+    for (let r = 1; r < grades; r++) {
       const other = tile(slot, cls, r, 7);
       assert(!other.includes('#ee843d') && !other.includes('#b76539'), name + ': F grade rust on grade ' + r);
     }
   }
-}));
+});
+test('Worn gear: a break in the polished edge follows the piece and the scores on the frame stay put', () => {
+  const { tile, pieces, w, grades } = gearTiles();
+  const scored = dots => dots[9] === '#80694d' && dots[19 * w] === '#63503f';
+  const polish = dots => dots.map(c => c === '#f4dfae' ? '*' : '.').join('');
+  for (const [slot, cls] of pieces) {
+    const name = cls || slot, plain = tile(slot, cls, 1, 0), old = tile(slot, cls, 1, 7), best = tile(slot, cls, 1, 7, true);
+    assert(plain.includes('#f4dfae') && plain.includes('#796956'), name + ': missing polished or scored iron');
+    if (!cls) assert(plain.includes('#e8b875'), name + ': no light on the edge of the hide');
+    assert(scored(plain) && scored(old) && scored(best), name + ': missing or moving frame scores');
+    assert(polish(old) !== polish(plain) && polish(old) === polish(tile(slot, cls, 1, 7)), name + ': wear did not follow the piece');
+    assert(!best.includes('#796956') && !best.includes('#f4dfae'), name + ': scored a masterwork');
+    for (let r = 0; r < grades; r++) if (r !== 1) assert(!scored(tile(slot, cls, r, 7)), name + ': worn frame on grade ' + r);
+  }
+});
 test('event illustrations: every question lays two things on the table and the smith brings the piece he names', () => wholeGame()(function () {
   newGame();
   const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), things = new Set(), marks = new Set(), calls = [];
