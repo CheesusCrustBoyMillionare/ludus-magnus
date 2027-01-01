@@ -4963,6 +4963,19 @@ function wildWood(P) {
   for (let i = 0; i < 7; i++) { const x = 12 + i * 62 + Math.round(H(i, 5) * 40); if (away(x) > 26 && !great.some(g => Math.abs(g[0] - x) < 22)) trees.push([x, WILD_FAR - 4 + Math.round(H(i, 6) * 3), 54 + Math.round(H(i, 7) * 30), i + 6, 0.44 + H(i + 6, 18) * 0.08, 0.25 + H(i + 6, 19) * 0.06, 0.72 + H(i + 6, 20) * 0.12]); }
   // on the ground: what the trees have let fall, thickest under them, and the shade that each great trunk throws
   P.floor();
+  // Scrapes through the dry litter, and little pools of light through the leaves at the edge of the wood.
+  for (let n = 0; n < 86; n++) {
+    const x = 42 + Math.floor(H(n, 50) * 344), y = 112 + Math.floor(H(n, 51) * 102), w = 3 + Math.floor(H(n, 52) * 7);
+    R(x, y, w, 1, 'rgba(63,38,14,.14)'); R(x + lit, y + 1, w - 2, 1, 'rgba(236,199,126,.18)');
+    R(x - 3, y - 1, 2, 1, 'rgba(63,38,14,.16)');
+  }
+  for (const [x, y] of great) for (let n = 0; n < 26; n++) {
+    const u = x + Math.round((H(x + n, 53) - 0.5) * 79), v = y + 4 + Math.round(H(x + n, 54) * 27);
+    if (away(u) < 24) continue;
+    const c = P.cast && n % 3 === 0 ? 'rgba(255,222,121,.13)' : 'rgba(25,36,12,.08)';
+    landBlob(R, u, v, 4 + Math.floor(H(x + n, 55) * 10), 2 + n % 3, c);
+    R(u - 6, v + 3, 4, 1, c); R(u + 8, v - 2, 3, 1, c);
+  }
   const fallen = se === 2 ? ['#c9822e', '#a8562a', '#d9a23a'] : ['#8a6a3a', '#a8762e', '#6a5a2a'];
   for (let n = 0; n < (se === 2 ? 520 : 170); n++) R(Math.floor(H(n, 8) * 426), 88 + Math.floor(Math.pow(H(n, 9), 1.7) * 150), 2, 1, fallen[n % 3]);
   if (P.cast > 0) for (const [x, y, hh] of great) { const tw = Math.round(hh / 14) + 2, len = Math.round(14 + P.low * 46); for (let q = 0; q < len; q++) R(x - (tw >> 1) + Math.round(lit * q * (0.45 + P.low * 1.3)), y + q, tw + (q >> 3), 1, `rgba(16,26,8,${(0.15 * P.cast * (1 - q / len * 0.6)).toFixed(3)})`); }
@@ -4973,21 +4986,62 @@ function wildWood(P) {
   R(gap - 34, 73, 68, 13, meadow); R(gap - 34, 73, 68, 1, mixHex(meadow, '#ffffff', 0.25));
   for (let x = gap - 34; x < gap + 34; x += 2) { const hh = 1 + Math.round((wildSwell(x, 0, 9, 1, seed + 44) + 0.5) * 3); R(x, 73 - hh, 2, hh, mixHex(P.under[1], P.haze, 0.5)); if (hh > 2) R(x, 73 - hh, 2, 1, mixHex(P.under[2], P.haze, 0.5)); }      // (the brush along the far side of that grass)
   for (let i = 0; i < 46; i++) { const x = i * 10 - 6 + Math.floor(H(i, 10) * 7), d = away(x); if (d < 30) continue; landPine(R, x, 76, Math.round((28 + H(i, 11) * 24) * (d < 60 ? 0.6 + d / 150 : 1)), P.pinesFar, lit, 0, P.snow); }
-  for (let x = 0; x < 428; x += 2) { if (away(x) < 26 + (H(x >> 2, 12) - 0.5) * 10) continue; const t = 60 - Math.floor(H(x >> 2, 13) * 4); R(x, t, 2, WILD_FAR - 1 - t, P.pines[0]); }
+  for (let x = 0; x < 428; x += 2) { if (away(x) < 31 + Math.floor(H(x < gap ? 0 : 1, 12) * 4)) continue; const t = 60 - Math.floor(H(x >> 2, 13) * 4); R(x, t, 2, WILD_FAR - 1 - t, P.pines[0]); }
   const pineR = P.leafR(P.pines);
   for (let i = 0; i < 34; i++) { const x = i * 13 - 4 + Math.floor(H(i, 14) * 9), d = away(x); if (d < 30) continue; landPine(pineR, x, WILD_FAR - 3 + Math.floor(H(i, 15) * 4), Math.round(50 + H(i, 16) * 36 - (d < 62 ? (62 - d) * 0.5 : 0)), P.pines, lit, 0, P.snow); }
   // the trees of the place, the further before the nearer
   const green = typeof roomLeaves === 'function' ? roomLeaves({ season: 1 }) : P.leaves;
+  // The roots of the older trees stand out above the ground. Little shelves of fungus catch snow.
+  const bole = (x, y, tw, th, i) => {
+    const left = x - (tw >> 1), light = lit > 0 ? left : left + tw - 1, dark = lit > 0 ? left + tw - 2 : left;
+    R(dark, y - th + 7, 2, th - 7, barkD);
+    for (let q = 0; q < 14; q++) {
+      const u = light + lit * (1 + Math.floor(H(q + i * 14, 56) * (tw - 3))), v = y - 9 - Math.floor(H(q + i * 14, 57) * (th - 18));
+      R(u, v, 1, 3 + q % 6, q % 3 ? barkD : barkL);
+    }
+    for (const d of [-1, 1]) {
+      const end = x + d * (10 + Math.round(H(i + d, 58) * 6));
+      landLimb(R, x + d * 3, y - 7, x + d * 7, y - 2, 5, 3, bark, barkD, barkL);
+      landLimb(R, x + d * 7, y - 2, end, y + 1, 3, 1, barkD, barkD, barkL);
+      R(x + d * 7 - 2, y - 4, 5, 1, P.under[1]); P.cap(x + d * 7 - 2, y - 5, 4);
+    }
+    const knot = y - 12 - Math.floor(H(i, 59) * 20);
+    if ((i + seed) % 2) {
+      landBlob(R, x - lit, knot, 2, 4, barkL); landBlob(R, x - lit, knot - 1, 2, 3, barkD); R(x, knot - 2, 1, 3, bark);
+    } else for (let q = 0; q < 1 + (i % 3); q++) {
+      const u = light - 2 - lit * (q % 2), v = knot + q * 4 - 3;
+      R(u, v, 4 + q, 2, '#906039'); R(u - 1, v, 5 + q, 1, '#d4a567'); P.cap(u, v - 1, 4 + q);
+    }
+  };
   for (const [x, y, hh, i, trunk, wide, round] of trees.sort((a, b) => a[1] - b[1])) {
-    if (!P.leaves) { roomBareTree(R, x, y, hh, bark, lit, seed + i, P.snow); continue; }
+    if (!P.leaves) { roomBareTree(R, x, y, hh, bark, lit, seed + i, P.snow); if (hh > 100) bole(x, y, Math.round(hh / 13), Math.round(hh * 0.46), i); continue; }
     const big = hh > 100, pal = se === 2 && H(i, 17) > 0.8 ? green[i % 3] : P.leaves[(i + seed) % 3], tw = Math.max(2, Math.round(hh / 14)), th = Math.round(hh * trunk), rx = Math.round(hh * wide), ry = Math.round((hh - th) * round), cy = y - th - Math.round(ry * 0.6);
     const leafR = P.leafR(pal);
     if (big) for (let q = 0; q < 5; q++) { const lx = x + Math.round((H(i * 7 + q, 41) - 0.5) * rx * 1.7), ly = cy + Math.round(ry * (0.5 + H(i * 7 + q, 42) * 0.3)), lr = Math.round(rx * (0.2 + H(i * 7 + q, 43) * 0.14)); landBlob(leafR, lx, ly, lr, Math.round(lr * 0.6), pal[0]); }      // (the boughs of a great tree that hang lowest, in the shade of the rest)
     landTree(leafR, x, y, hh, pal, lit, 0, { trunk, wide, round, bark: big ? bark : '#4a3524' });
-    if (big) {      // (a great trunk is round, and furrowed, and has its roots out)
-      R(lit > 0 ? x - (tw >> 1) + tw - 2 : x - (tw >> 1), y - th + 6, 2, th - 6, barkD);
-      for (let q = 0; q < 9; q++) R(x - (tw >> 1) + 2 + (q * 7) % Math.max(1, tw - 4), y - 8 - (q * 13) % Math.max(1, th - 22), 1, 4 + (q % 3) * 2, barkD);
-      R(x - (tw >> 1) - 3, y - 1, 3, 2, bark); R(x - (tw >> 1) + tw, y - 1, 3, 2, barkD); R(x - (tw >> 1) - 5, y, 3, 1, barkD);
+    if (big) {
+      bole(x, y, tw, th, i);
+      // Under the crown a fork reaches out on each side, with sprays of leaves hanging from it.
+      for (const d of [-1, 1]) {
+        const fork = y - th + 10 + Math.round(H(i * 3 + d, 60) * 17), end = x + d * Math.round(rx * 0.73);
+        landLimb(R, x + d * 2, fork, x + d * 15, fork - 11, 6, 4, bark, barkD, barkL);
+        landLimb(R, x + d * 15, fork - 11, end, fork - 15, 4, 1, bark, barkD, barkL);
+        landLimb(R, x + d * 12, fork - 9, x + d * 19, fork - 22, 3, 1, barkD, barkD, barkL);
+        if (H(i * 3 + d, 67) < 0.4) {
+          const vine = x + d * 17, length = 8 + Math.floor(H(i * 3 + d, 68) * 13);
+          R(vine, fork - 13, 1, length, pal[0]);
+          for (let j = 0; j < length; j += 3) {
+            const u = vine + (j % 2 ? -3 : 1);
+            leafR(u, fork - 13 + j, 3, 2, pal[1]); leafR(u + 1, fork - 11 + j, 1, 1, pal[2]);
+          }
+        }
+        for (let q = 0; q < 8; q++) {
+          const id = i * 17 + d * (q + 1), u = x + d * (15 + q * 4), v = fork - 17 + Math.round(H(id, 61) * 8) - Math.abs(q - 4), w = 5 + Math.floor(H(id, 62) * 6);
+          landBlob(leafR, u, v, w, 6, pal[0]); landBlob(leafR, u - lit, v - 2, w - 1, 4, pal[1]);
+          leafR(u - lit * 3, v - 5, 4, 2, pal[2]); leafR(u - lit * 5, v - 3, 3, 1, pal[2]);
+          for (let j = 0; j < 4; j++) leafR(u - 4 + j * 2, v + 3 + Math.round(H(id * 4 + j, 63) * 4), 2, 2, pal[j % 2]);
+        }
+      }
     }
     if (se === 0 && H(i, 21) > 0.5) P.leaf(() => { for (let q = 0; q < Math.round(hh * 0.45); q++) { const a = H(i * 31 + q, 22) * Math.PI * 2, r = Math.sqrt(H(i * 31 + q, 23)) * 0.82; R(x + Math.round(Math.cos(a) * rx * r), cy + Math.round(Math.sin(a) * ry * r), 1, 1, q % 2 ? '#f8e0e8' : '#ffffff'); } });      // in blossom
   }
@@ -4995,6 +5049,19 @@ function wildWood(P) {
   const fc = se === 3 ? '#7a6a4a' : se === 2 ? '#a8702e' : '#3f7030', fl = shade(fc, 1.25), frondR = P.leafR([fc, fl]);
   for (let i = 0; i < 16; i++) P.bush(P.under, Math.floor(H(i, 24) * 428), WILD_FAR + 1 + Math.floor(H(i, 25) * 6), 12 + Math.floor(H(i, 26) * 10), 6 + Math.floor(H(i, 27) * 5), se === 0 && i % 3 === 0 ? '#f4f0e0' : null, seed + i);
   for (let i = 0; i < 12; i++) wildFrond(frondR, Math.floor(H(i, 28) * 420) + 4, WILD_FAR + 3 + Math.floor(H(i, 29) * 8), se === 3 ? 4 : 6 + Math.floor(H(i, 30) * 5), fc, fl, lit);
+  // Bracken and young shoots between the trees. The flowers give way to berries in autumn.
+  for (let n = 0; n < 23; n++) {
+    const x = 5 + n * 19 + Math.floor(H(n, 64) * 11), y = WILD_FAR + 3 + Math.floor(H(n, 65) * 5);
+    if (away(x) < 23) continue;
+    const stem = se === 3 ? 6 : 8 + Math.floor(H(n, 66) * 9);
+    R(x, y - stem, 1, stem, P.under[0]);
+    P.leaf(() => { for (let q = 2; q < stem; q += 2) {
+      const d = q % 4 ? 1 : -1, u = x + d * (q > stem - 4 ? 2 : 4), v = y - q;
+      R(Math.min(x, u), v, Math.abs(x - u), 2, P.under[1]); R(u - 1, v - 1, 3, 2, P.under[2]);
+      if (q >= stem - 3 && (se === 0 || se === 2)) R(u, v - 3, 2, 2, se === 0 ? '#e5c8e1' : '#c34e27');
+    } });
+    P.cap(x - 1, y - stem, 3);
+  }
   // a trunk that came down long ago, mossed over, and the stump of one that was felled
   { const lx = 56 + Math.floor(H(2, 31) * 250), ly = 104 + Math.floor(H(2, 32) * 6), moss = se === 3 ? '#5a6a3a' : '#4f7a3a', end = lit > 0 ? lx : lx + 43;
     R(lx - 1, ly + 8, 48, 1, 'rgba(0,0,0,.24)'); R(lx, ly, 46, 8, bark); R(lx, ly, 46, 2, barkL); R(lx, ly + 6, 46, 2, barkD);
@@ -5282,6 +5349,17 @@ function wildNear(B, snow) {
   if (k !== 'rock') for (let n = 0; n < 8; n++) { const x = 8 + Math.floor(H(n, 106) * 410), y = 104 + Math.floor(H(n, 107) * 126), w = 4 + Math.floor(H(n, 108) * 5); if (!at(x - 3, y) || !at(x + 3, y) || !at(x, y - 3)) continue; R(x - 1, y, w + 2, 1, 'rgba(0,0,0,.18)'); R(x, y - 2, w, 2, grey[2]); R(x + 1, y - 3, w - 2, 1, grey[1]); R(lit > 0 ? x : x + w - 2, y - 2, 2, 1, grey[0]); R(lit > 0 ? x + w - 1 : x, y - 2, 1, 2, grey[4]); P.cap(x + 1, y - 4, w - 2, 1); }
   const dk = se === 3 ? ['#2c241a', '#3a3024', '#4a3e2e'] : [shade(tc, 0.42), shade(tc, 0.56), shade(tc, 0.72)], frameR = P.leafR(dk);
   if (typeof landBush === 'function') for (let n = 0; n < 26; n++) landBush(frameR, n * 17 + Math.floor(H(n, 110) * 10), 244 + Math.floor(H(n, 111) * 3), 18, 11, dk, lit, null, seed + n);
+  if (k === 'forest') for (let n = 0; n < 18; n++) {
+    const x = 5 + n * 24 + Math.floor(H(n, 112) * 19), height = 5 + Math.floor(H(n, 113) * 6) + (x < 80 || x > 348 ? 5 : 0);
+    if (n % 3) wildFrond(frameR, x, 241, height - 2, dk[0], dk[2], lit);
+    for (let q = 0; q < 5; q++) {
+      const d = q - 2, h = height - Math.floor(H(n * 5 + q, 114) * 5);
+      for (let j = 0; j < h; j++) {
+        const u = x + d + Math.round(d * j * j / (h * 3));
+        frameR(u, 239 - j, j < h - 2 ? 3 : 1, 1, dk[q % 2]); frameR(u - lit, 239 - j, 1, 1, dk[2]);
+      }
+    }
+  }
   const lie = open();
   for (let n = 0; n < 4; n++) R(0, 224 + n * 4, 428, 4, `rgba(15,20,8,${(0.06 + n * 0.05).toFixed(3)})`);      // (the dark laid along the near edge of the picture: on the sheet of what is leaf as on the picture)
   vg.globalCompositeOperation = 'source-atop'; for (let n = 0; n < 4; n++) { vg.fillStyle = 'rgba(15,20,8,' + (0.06 + n * 0.05).toFixed(3) + ')'; vg.fillRect(0, 224 + n * 4, 428, 4); } vg.globalCompositeOperation = 'source-over';
@@ -5352,7 +5430,18 @@ function renderWild(B) {
   const N0 = wildNear(B, false), fg = N0.near;
   B._tufts = N0.tufts; B._clear = N0.clear; B._lie = N0.lie;      // (kept: the grass, for the wind; and where the ground is open, and whether turf or earth. wildOpen asks.)
   let shafts = null;      // (the sun coming down through a wood, if this is one and it is in leaf)
-  if (W.shafts && se !== 3) shafts = () => { for (let n = 0; n < 5; n++) { const x = 30 + n * 90 + h(n + 77) * 40, k = clamp((x + 6 - sun[0]) / 150, -0.8, 0.8); ctx.fillStyle = 'rgba(255,248,200,.07)'; for (let q = 0; q < 70; q++) ctx.fillRect(Math.round(x + q * k), 14 + q, 12, 1); } };      // light coming down through the leaves, away from the sun on either side of it (laid on last, and only under a fair sky: see the end of this)
+  // Each shaft opens out towards the ground. A few motes catch the light under the boughs.
+  if (W.shafts && se !== 3) shafts = () => {
+    for (let n = 0; n < 5; n++) {
+      const x = 30 + n * 90 + h(n + 77) * 40, k = clamp((x + 6 - sun[0]) / 150, -0.8, 0.8), wide = 7 + Math.round(h(n + 82) * 8);
+      for (let q = 0; q < 86; q++) {
+        const u = Math.round(x + q * k), w = wide + (q >> 3), v = 12 + q, light = Math.min(1, q / 18, (86 - q) / 32);
+        ctx.fillStyle = 'rgba(255,242,184,' + (light * 0.054).toFixed(3) + ')';
+        ctx.fillRect(u, v, w, 1); ctx.fillRect(u + 2, v, w >> 2, 1); ctx.fillRect(u + w + 3, v, 2 + (q >> 5), 1);
+        if (q > 32 && q < 74 && h(n * 100 + q + 900) < 0.1) { ctx.fillStyle = 'rgba(255,236,165,.58)'; ctx.fillRect(u + 2 + q % (w - 2), v, 1, 1); }
+      }
+    }
+  };
   // ---- what the wind moves (showSway, in show.js, moves it) ----
   // All that is leaf was painted on its own sheet as well. Of that, what can still be seen in the finished picture
   // (nothing standing in front of it) is kept twice more: as it is a dot downwind of where it stands, and two dots;

@@ -21317,6 +21317,19 @@ test('the grounds of a fight in the province: every ground the rules begin a fig
           // the wind has leaf to move (the sheets of it, a dot and two dots downwind), and the leaf is counted for the season
           assert(B._sway && B._sway.length === 2 && B._leaves.length > 0 && B._tufts.length > 40, what + ': the wind has no leaf or no grass to move');
           if (seed === 7) { const V = wildNear(B, false).veg.dots(); let n = 0; for (let i = 3; i < V.length; i += 4) if (V[i] > 250) n++; leaf[se] = n; }
+          // The shelves on the trunks stay put in the wind. The fronds at the lower corners move with it.
+          if (kind === 'forest') {
+            const V = wildNear(B, false).veg.dots(); let shelves = 0, fronds = 0;
+            for (let y = 40; y < FAR; y++) for (let x = 0; x < 428; x++) {
+              const a = at(x, y) * 4;
+              if (N[a] === 212 && N[a + 1] === 165 && N[a + 2] === 103) {
+                shelves++;
+                assert(V[a] !== N[a] || V[a + 1] !== N[a + 1] || V[a + 2] !== N[a + 2], what + ': the wind moves fungus on a trunk');
+              }
+            }
+            for (let y = 224; y < 233; y++) for (let x = 0; x < 428; x++) if ((x < 80 || x > 348) && V[at(x, y) * 4 + 3] > 250) fronds++;
+            assert(shelves && fronds > 20, what + ': missing shelves on the trees or fronds along the near edge');
+          }
           // the camp: its fire is in a ring of stones, and its banner on a pole that stands clear of the palisade
           if (kind === 'camp') { const [fx, fy] = WILD_CAMP.fire, [bx, by] = WILD_CAMP.banner; let l = 0, r = 0, pole = 0;
             for (let y = fy - 2; y <= fy + 11; y++) for (let x = fx - 18; x <= fx + 18; x++) if (!clear[at(x, y)]) { if (x < fx - 6) l++; else if (x > fx + 6) r++; }
