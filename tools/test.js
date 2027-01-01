@@ -21079,7 +21079,7 @@ test('the people who watch a fight: every one of the crowd has a place of his ow
         if (tier === 4 && p.row === 4) assert(p.small || (p.garb === 'toga' && p.stripe), 'the Emperor\'s arena: the row at the wall is not the senators\' (' + p.garb + ')');
         if (p.row === 0 || p.row === 4) { const n = togas[tier][p.row ? 1 : 0]; n[1]++; if (p.garb === 'toga') n[0]++; }
         // every tone of him, in the light of where he sits
-        for (const k of ['col', 'colL', 'colD', 'dk', 'trim', 'trimD', 'skin', 'skinD', 'eye', 'hair', 'hairL']) assert(hex.test(p[k]), what + ': one of the crowd has no ' + k + ' (' + p[k] + ')');
+        for (const k of ['col', 'colL', 'colD', 'dk', 'trim', 'trimD', 'skin', 'skinL', 'skinD', 'eye', 'hair', 'hairL', 'pin']) assert(hex.test(p[k]), what + ': one of the crowd has no ' + k + ' (' + p[k] + ')');
         const L = crowdLight(th, p.x + 1, p.y - 4);
         assert(th.awning ? th.cloth.includes(L.tint) && L.t > 0 : !L.tint, what + ': the light on one of the crowd is not the awning\'s where there is one, or is coloured where there is none');
         // as he sits: within his place
@@ -21092,6 +21092,13 @@ test('the people who watch a fight: every one of the crowd has a place of his ow
           const [up, act, a, cl] = CROWD_POSE[key], c = brush();
           drawSpectator(c, p, up, act || (p.arms ? 'arms' : cl ? 'cloth' : ''), a, cl === 1 ? '#ffffff' : cl === 2 ? B.col[0] : null);
           sound(c.said, what + ', one of the crowd (' + key + ')');
+          // The waving cloth stays in the fist on both beats of a cheer, even when that arm comes down.
+          if (cl) {
+            const dye = cl === 1 ? '#ffffff' : B.col[0], fold = hexShade(dye, 0.72);
+            const grip = c.said.find(q => q[0] >= p.x + 4 && q[4] === p.skinL);
+            const held = grip && c.said.some(([x, y, w, h, col]) => col === dye && x <= grip[0] && grip[0] < x + w && y + h === grip[1]);
+            assert(held && c.said.some(q => q[4] === fold), what + ': the cloth has lost its fold or come out of the hand (' + key + ')');
+          }
           assert(within(c.said, p.x - 3, p.y - 15, p.x + 8, p.y), what + ': one of the crowd comes out of his cell (' + key + ', ' + p.garb + ')');
           assert(up ? Math.min(...c.said.map(q => q[1])) < top : within(c.said, p.x - 1, p.y - 9, p.x + 4, p.y), what + ': one of the crowd ' + (up ? 'has not got up' : 'comes out of his place with his head in his hands') + ' (' + key + ')');
           assert(JSON.stringify(c.said) !== JSON.stringify(c0.said), what + ': one of the crowd is as he sits (' + key + ')');
