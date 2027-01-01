@@ -5638,14 +5638,14 @@ function arenaRim(P, th, lie) {
   }
 }
 
-// The stairs of the Great Arena are marble with a strip of red cloth down the middle.
+// The stairs of the Great Arena are marble with a runner down the middle, red or imperial purple.
 // The little roof over each way in takes snow on its two slopes.
 function greatStairs(R, th, a, lie) {
   R(a, 15, 9, 46, '#453435');
   for (let y = 15; y < 54; y += 3) {
     const k = 0.56 + (y - 15) / 120;
     R(a + 1, y, 7, 1, shade(th.wallTop, k)); R(a + 1, y + 1, 7, 1, shade(th.wallLine, k * 0.82));
-    R(a + 3, y, 3, 3, '#62251f'); R(a + 3, y, 3, 1, shade(th.cloth[0], k * 1.2));
+    R(a + 3, y, 3, 3, th.box ? '#401643' : '#62251f'); R(a + 3, y, 3, 1, shade(th.cloth[0], k * 1.2));
     if (y % 9 === 6) for (const x of [a + 2, a + 6]) R(x, y, 1, 1, '#e3b55e');
   }
   R(a, 55, 9, 6, '#211714'); R(a + 1, 56, 1, 5, '#674b40');
@@ -5704,19 +5704,64 @@ function arenaAwning(F, th, lie) {
     for (let i = 0; i < 24; i++) F(x + i, 0, 1, 8, shade(c, 0.78 + 0.3 * Math.sin((i + 0.5) / 24 * Math.PI)));
     F(x + 6, 2, 12, 1, shade(c, 1.12)); F(x + 4, 5, 15, 1, shade(c, 0.9));      // a fold across it, and the light on another
     F(x, 0, 1, 8, shade(c, 0.5));                                             // the rope it is laced to
-    if (th.great) {
-      // A rope is stitched to each sail, its two neighbours gathered to it by short golden ties.
-      for (const d of [-1, 1]) {
-        const a = d < 0 ? x + 3 : x + 20;
-        F(a, 0, 2, 7, shade(c, 0.68)); F(a + 1, 0, 1, 6, shade(c, 1.04));
-        F(a - d * 2, 4, 1, 3, shade(c, 0.8)); F(a - d * 3, 6, 2, 1, shade(c, 1.22));
-      }
-      F(x + 1, 7, 23, 1, '#854421'); F(x + 4, 7, 16, 1, '#f1c769');
-      for (const y of [2, 5]) { F(x, y, 3, 1, '#bf8b47'); F(x + 1, y, 1, 1, '#ffe39b'); }
+    // A rope is stitched to each sail, its two neighbours gathered to it by short golden ties.
+    for (const d of [-1, 1]) {
+      const a = d < 0 ? x + 3 : x + 20;
+      F(a, 0, 2, 7, shade(c, 0.68)); F(a + 1, 0, 1, 6, shade(c, 1.04));
+      F(a - d * 2, 4, 1, 3, shade(c, 0.8)); F(a - d * 3, 6, 2, 1, shade(c, 1.22));
     }
+    F(x + 1, 7, 23, 1, '#854421'); F(x + 4, 7, 16, 1, '#f1c769');
+    for (const y of [2, 5]) { F(x, y, 3, 1, '#bf8b47'); F(x + 1, y, 1, 1, '#ffe39b'); }
   }
   F(0, 0, 428, 1, 'rgba(30,14,6,.3)');
   F(0, 11, 428, 3, 'rgba(0,0,0,.3)');
+}
+
+// Three lengths of purple hang above the court. The curtains at the ends are gathered in gold
+// behind the guards, leaving the white cloth and the hand that gives the verdict clear.
+function imperialCurtains(F, purple) {
+  for (const d of [-1, 1]) {
+    const edge = (a, y, w, h, c) => F(d < 0 ? 175 + a : 253 - a - w, y, w, h, c);
+    for (let y = 26; y < 62; y++) {
+      const w = 4 + Math.floor(Math.abs(y - 47) / 3);
+      edge(0, y, w, 1, '#582264'); edge(1, y, 2, 1, purple);
+      edge(w - 2, y, 1, 1, '#9c54a6'); edge(w - 1, y, 1, 1, '#dd9d44');
+    }
+    edge(0, 45, 5, 3, '#ad6428'); edge(0, 45, 5, 1, '#ffd679'); edge(2, 46, 2, 2, '#ffec99');
+    edge(3, 48, 1, 4, '#da9b41'); edge(3, 52, 2, 3, '#f4bc50');
+  }
+  for (let x = 175; x < 253; x += 26) {
+    F(x, 26, 26, 2, '#36133e');
+    for (const [i, w, h] of [[0, 3, 3], [3, 3, 4], [6, 4, 5], [10, 3, 6]]) {
+      for (const a of [x + i, x + 26 - i - w]) {
+        F(a, 27, w, h, purple); F(a, 26 + h, w, 1, '#511950');
+        F(a, 27 + h, w, 1, '#e6ad48'); F(a, 25 + h, w, 1, '#9a4b9a');
+      }
+    }
+    F(x + 12, 34, 2, 1, '#ffda75');
+  }
+}
+
+// Purple hangings below the box and on the two outer piers. A pair of laurel branches round a gold boss.
+function imperialHangings(R, purple) {
+  for (const x of [72, 176, 238, 342]) {
+    const y = x === 176 || x === 238 ? 66 : 61;
+    R(x + 1, y + 1, 14, 18, 'rgba(46,20,32,.35)');
+    R(x, y, 14, 17, '#3d1746'); R(x + 1, y, 12, 16, purple);
+    R(x + 2, y + 1, 2, 14, '#58215c'); R(x + 10, y + 1, 2, 14, '#a352ad');
+    R(x, y, 14, 2, '#9c6026'); R(x, y, 14, 1, '#ffdf80');
+    R(x + 1, y + 14, 12, 1, '#da9842');
+    for (let i = 0; i < 7; i++) R(x + i * 2, y + 16, 1, 2, '#e7aa45');
+    for (const d of [-1, 1]) {
+      const stem = x + (d < 0 ? 2 : 10);
+      for (let i = 0; i < 3; i++) {
+        R(stem - i * d, y + 5 + i * 2, 2, 2, '#df9a35');
+        R(stem + (d > 0 ? 1 : 0) - i * d, y + 5 + i * 2, 1, 1, '#ffef9c');
+      }
+    }
+    R(x + 5, y + 11, 4, 1, '#f8c457'); R(x + 5, y + 6, 4, 3, '#d99036');
+    R(x + 6, y + 5, 2, 4, '#ffdb71'); R(x + 6, y + 6, 1, 1, '#fff8ca');
+  }
 }
 
 // The box the games are given from, which stands before the crowd (F paints it onto the sheet that is laid over
@@ -5740,12 +5785,13 @@ function arenaBox(F, th, lie) {
     return;
   }
   const big = !!th.box, x0 = big ? 170 : 187, x1 = big ? 258 : 241, top = big ? 22 : 30, mid = 214, W = th.wall, WT = th.wallTop, WL = th.wallLine;
-  const hang = big ? '#4a2258' : '#5a1f1a', hangD = big ? '#371a44' : '#461612', hangL = big ? '#5e2c70' : '#6e2a22', val = big ? '#7a3a8e' : '#8a2a22', sw = big ? 13 : 11;
+  const hang = big ? '#4a2258' : '#5a1f1a', hangD = big ? '#371a44' : '#461612', hangL = big ? '#5e2c70' : '#6e2a22', val = '#8a2a22', sw = 11;
   // what hangs behind him: cloth in deep folds, darker up under the roof, and along the top of it a valance cut in scallops
   F(x0 + 5, top + 4, x1 - x0 - 10, 62 - top, hang);
   for (let x = x0 + 9; x < x1 - 7; x += 8) { F(x, top + 4, 2, 62 - top, hangD); F(x + 2, top + 4, 1, 62 - top, hangL); }
   F(x0 + 5, top + 4, x1 - x0 - 10, 4, 'rgba(0,0,0,.3)'); F(x0 + 5, top + 8, x1 - x0 - 10, 3, 'rgba(0,0,0,.14)');
-  if (!th.rough) for (let x = x0 + 5; x < x1 - 5; x += sw) {
+  if (big) imperialCurtains(F, th.cloth[0]);
+  else if (!th.rough) for (let x = x0 + 5; x < x1 - 5; x += sw) {
     F(x, top + 5, sw, 2, val); F(x + 1, top + 7, sw - 2, 1, val); F(x + 3, top + 8, sw - 6, 1, val);
     F(x, top + 5, sw, 1, GOLD); F(x + Math.floor(sw / 2), top + 9, 1, 2, GOLD); F(x, top + 6, 1, 2, hangD);
   }
@@ -5761,6 +5807,10 @@ function arenaBox(F, th, lie) {
   for (const cx of [x0, x1 - 5]) {
     F(cx, top + 6, 5, 58 - top, shade(W, 1.06)); F(cx, top + 6, 1, 58 - top, WT); F(cx + 2, top + 6, 1, 58 - top, shade(W, 0.96)); F(cx + 4, top + 6, 1, 58 - top, WL);
     F(cx - 1, top + 4, 7, 1, th.marble ? GOLDL : WT); F(cx - 1, top + 5, 7, 1, th.marble ? GOLD : W); F(cx - 1, 64, 7, 1, WT); F(cx - 1, 65, 7, 1, WL);
+    if (big) {
+      F(cx + 1, 28, 3, 2, GOLDD); F(cx + 2, 28, 1, 33, GOLD);
+      for (const y of [30, 59, 62]) { F(cx, y, 5, 2, GOLD); F(cx + 1, y, 3, 1, GOLDL); }
+    }
   }
   // the beam they carry: a cornice, a frieze with its ornament, and a line of gold under it
   F(x0 - 3, top - 1, x1 - x0 + 6, 1, shade(WT, 1.08)); F(x0 - 2, top, x1 - x0 + 4, 1, WL);
@@ -5771,14 +5821,22 @@ function arenaBox(F, th, lie) {
   for (let r = 0; r < ht; r++) {
     const hw = Math.round(4 + r * (half - 4) / (ht - 1)), hw0 = r ? Math.round(4 + (r - 1) * (half - 4) / (ht - 1)) : 0, y = top - 1 - ht + r;
     F(mid - hw, y, hw * 2, 1, shade(W, 0.84)); F(mid - hw, y, hw - hw0 + 1, 1, shade(WT, 1.08)); F(mid + hw0 - 1, y, hw - hw0 + 1, 1, WT);
-    if (r) F(mid - hw0 + 1, y, hw0 * 2 - 2, 1, shade(W, r === 1 ? 0.7 : 0.84));
+    if (r) F(mid - hw0 + 1, y, hw0 * 2 - 2, 1, big ? (r < 4 ? '#50214e' : '#612568') : shade(W, r === 1 ? 0.7 : 0.84));
     lie(mid - hw, y - 1, hw - hw0 + 1, 2); lie(mid + hw0 - 1, y - 1, hw - hw0 + 1, 2);
   }
   if (big) {      // the eagle, its wings spread
     F(212, 15, 4, 4, GOLD); F(213, 13, 2, 2, GOLD); F(213, 13, 2, 1, GOLDL); F(212, 13, 1, 1, GOLDD); F(213, 19, 2, 1, GOLDD); F(211, 19, 1, 1, GOLDD); F(216, 19, 1, 1, GOLDD);
     for (const [x, y, w] of [[205, 14, 2], [205, 15, 4], [207, 16, 5], [209, 17, 3]]) { F(x, y, w, 1, GOLD); F(428 - x - w, y, w, 1, GOLD); }      // (each wing, its tip the higher)
     F(205, 14, 2, 1, GOLDL); F(221, 14, 2, 1, GOLDL); F(207, 17, 2, 1, GOLDD); F(219, 17, 2, 1, GOLDD); F(213, 16, 2, 2, GOLDL);
-    for (const x of [mid - half - 1, mid + half - 1]) F(x, 18, 2, 3, GOLD);      // and a point of gold at either end of the gable
+    for (const d of [-1, 1]) {
+      for (let i = 0; i < 5; i++) {
+        const x = mid + d * (12 + i * 4) - 1, y = 17 + Math.floor(i / 2);
+        F(x, y, 3, 1, GOLD); F(x + d, y - 1, 2, 1, GOLDL);
+      }
+      const x = mid + d * half;
+      F(x - 2, 19, 4, 2, GOLDD); F(x - 1, 16, 2, 4, GOLD); F(x - 2, 17, 4, 1, GOLDL);
+      lie(x - 1, 15, 2, 1);
+    }
   } else { F(212, 25, 4, 1, GOLD); F(211, 26, 1, 2, GOLD); F(216, 26, 1, 2, GOLD); F(212, 28, 4, 1, GOLDD); if (th.marble) for (const x of [mid - half - 1, mid + half - 1, mid - 1]) F(x, x === mid - 1 ? 21 : 26, 2, 2, GOLD); }      // or a wreath
 }
 
@@ -5944,9 +6002,8 @@ function arenaWall(R, th, lie) {
     if (th.marble) for (const px of [x + 3, x + 32]) {
       if (px < 1 || px > 414) continue;
       const c = (x + 26) / 54 % 2 ? '#7a3440' : '#4a6a55';
-      if (th.great) { greatPanel(R, px, c); continue; }
-      R(px, 72, 13, 7, WL); R(px, 72, 13, 1, shade(WL, 0.8)); R(px + 1, 73, 11, 5, c); R(px + 1, 73, 11, 1, shade(c, 0.72));
-      for (let i = 0; i < 4; i++) R(px + 2 + Math.floor(hv(px, i) * 9), 74 + Math.floor(hv(px, i + 5) * 3), 2, 1, shade(c, 1.22));      // the veins in it
+      if (th.box && (px === 168 || px === 247)) continue;      // the hangings beside the gate would cut the bosses in half
+      greatPanel(R, px, c);
       if (th.box) { R(px + 5, 74, 3, 3, GOLD); R(px + 6, 75, 1, 1, '#a87a26'); R(px + 5, 74, 1, 1, '#fff0b0'); }                          // and at Rome a boss of gold on each
     }
     if (th.rough && x > 0 && x < 400) { const rx = x + 8 + Math.floor(hv(x, 12) * 26); R(rx, 75, 3, 1, '#3a2c22'); R(rx, 76, 1, 2, '#3a2c22'); R(rx + 2, 76, 1, 2, '#3a2c22'); R(rx, 78, 3, 1, '#2a2018'); R(rx + 1, 74, 1, 1, '#5a4a3c'); }
@@ -5971,6 +6028,7 @@ function arenaWall(R, th, lie) {
     for (let x = 0; x < 428; x += 3) { R(x, 63, 1, 2, WT); if (x % 24 === 0) R(x - 1, 62, 3, 4, shade(WT, 1.06)); }
     lie(0, 60, 428, 2);
     if (th.great) greatSilks(R, th, lie);
+    if (th.box) imperialHangings(R, th.cloth[0]);
   } else lie(0, 65, 428, 2);
   // the gate
   if (th.rough) provincialGate(R, th);
@@ -6052,12 +6110,7 @@ function renderBackdrop(B) {
       continue;
     }
     if (th.city) { cityStairs(R, th, a, lie); continue; }
-    if (th.great) { greatStairs(R, th, a, lie); continue; }
-    for (let y = 15; y < 57; y++) { const k = (y - 15) % 3; R(a + 1, y, 7, 1, shade(th.stands, k === 0 ? 1.62 : k === 1 ? 1.4 : 1.12)); }      // each step: its tread in the light, its riser, and the shade under its nose
-    R(a, 15, 1, 42, shade(th.stands, 1.25)); R(a + 8, 15, 1, 42, shade(th.stands, 0.8));
-    // the doorway: an arch of the wall's stone, and the dark of the passage behind it
-    R(a, 55, 9, 11, th.wallTop); R(a + 8, 56, 1, 10, th.wallLine); R(a, 55, 1, 1, th.stands); R(a + 8, 55, 1, 1, th.stands); R(a + 4, 55, 1, 1, shade(th.wallTop, 1.12));
-    R(a + 1, 57, 7, 9, '#120c0a'); R(a + 1, 57, 1, 1, th.wallTop); R(a + 7, 57, 1, 1, th.wallLine); R(a + 1, 58, 1, 8, '#33241c'); R(a + 2, 64, 6, 2, '#241812');
+    greatStairs(R, th, a, lie);
   }
   // under an awning, the light that comes through it: a band of the arena's colour and a pale one by turns (crowdLight)
   if (th.awning) {

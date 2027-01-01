@@ -373,6 +373,8 @@ const SHOW_FIG = {
   front: ['.hHHHh.', 'wWwWwWw', 'hsssssh', 'sbbsbbd', 'skssskd', 'sssdssd', 'ssmmmsd', '.sssdd.'],
   // his body from his shoulders down: his tunic with its stripe, and the toga across it from his left shoulder
   toga: ['....nndddTT....', '..nnnpnnnTTtu..', '.nnnnpnnTTtUtu.', 'nnnnnpnTTtUttuu', 'nnnnnpTTtUtttuu', 'nnnnnTTtUttttuu', 'nnnnTTtUtttttuu', 'nnnTTtUttttttuu', 'nnTTtUtttUUttuu', 'nTTtttUUUtttuuu', 'TTttUUUttttttuu', 'TtttttttttUUuuu', 'tttttUUUUUtttuu', 'ttUUUttttttttuu'],
+  // At Rome he has the purple toga with a border and sprigs of gold.
+  picta: ['....nndddWw....', '..nnnpnnWwPpQ..', '.nnnnpnWwPpQQq.', 'nnnnnpWwPpQpQqq', 'nnnnnWwPpQppQqq', 'nnnnWwPpQppwQqq', 'nnnWwPpQppppQqq', 'nnWwPpQppwppQqq', 'nWwPpQppppQQpqq', 'WwPpQpppQQpppqq', 'wPpQppQQpppppqq', 'PpQpppppppQQqqq', 'pQpppQQQQQpppqq', 'QppQQppppppppqq'],
   // a guard: his crest, his helmet with its cheek-pieces, his cuirass, the cloak on his shoulders, his kilt and his greaves
   guard: ['...rr...', '..rRRr..', '.GGgGGG.', '.GgGGGB.', '.GGGGGB.', '.GksskB.', '.GssssB.', '..sssd..', '.rCCCCr.', 'rCcCCCDr', 'rCcCCCDr', 'sCCcCCDs', 'sCCCCDDd', 'sbbybbbd', '.tTtTtT.', '.tttttt.', '.tTtTtT.', '.tttttt.', '.ss..sd.', '.ss..sd.', '.ss..sd.', '.GG..GB.', '.Gg..GB.', '.GG..GB.'],
   // the slave with the fan, looking to the left: and the fan, of an ostrich's feathers or a peacock's
@@ -435,9 +437,20 @@ function showBoxFolk(B) {
     }
   }
   // his chair, and the cushion on it
-  const wood = humble ? '#5a4630' : '#4a3323', woodD = '#33241c';
-  put(204, 43, 21, 23, wood); put(204, 43, 21, 2, humble ? '#7a6244' : GOLD); put(204, 43, 2, 23, woodD); put(223, 43, 2, 23, woodD); put(206, 45, 17, 1, 'rgba(0,0,0,.25)');
-  if (!humble) { put(204, 41, 2, 2, GOLD); put(223, 41, 2, 2, GOLD); put(204, 41, 1, 1, '#fff0b0'); put(223, 41, 1, 1, '#fff0b0'); put(207, 47, 15, 14, grand ? '#5e2c70' : '#7a2a22'); put(207, 47, 15, 1, grand ? '#7a3a8e' : '#a8452e'); for (let y = 49; y < 60; y += 4) for (let x = 209 + (y % 8 ? 2 : 0); x < 221; x += 4) put(x, y, 1, 1, GOLD); }
+  if (grand) {
+    // A high back of ivory with two gilt finials and a cushion of purple.
+    put(203, 39, 23, 24, '#702c73'); put(203, 39, 23, 2, GOLD);
+    put(206, 41, 17, 2, '#4a184e'); put(208, 38, 13, 1, '#ffdb82');
+    for (const x of [203, 223]) {
+      put(x, 40, 3, 22, '#aa6927'); put(x + 1, 41, 1, 20, '#ffeab2');
+      put(x, 37, 3, 3, GOLD); put(x + 1, 36, 1, 3, '#fff0a4');
+    }
+    for (let y = 44; y < 62; y += 4) for (let x = 207 + y % 8 / 2; x < 223; x += 4) put(x, y, 1, 1, '#ca8648');
+  } else {
+    const wood = humble ? '#5a4630' : '#4a3323', woodD = '#33241c';
+    put(204, 43, 21, 23, wood); put(204, 43, 21, 2, humble ? '#7a6244' : GOLD); put(204, 43, 2, 23, woodD); put(223, 43, 2, 23, woodD); put(206, 45, 17, 1, 'rgba(0,0,0,.25)');
+    if (!humble) { put(204, 41, 2, 2, GOLD); put(223, 41, 2, 2, GOLD); put(204, 41, 1, 1, '#fff0b0'); put(223, 41, 1, 1, '#fff0b0'); put(207, 47, 15, 14, '#7a2a22'); put(207, 47, 15, 1, '#a8452e'); for (let y = 49; y < 60; y += 4) for (let x = 209 + (y % 8 ? 2 : 0); x < 221; x += 4) put(x, y, 1, 1, GOLD); }
+  }
   showLay(c, Q, true);
   return cv;
 }
@@ -477,7 +490,8 @@ function showEditor(ctx, B, T) {
     T: humble ? '#ddd4ba' : '#f6f1e2', t: humble ? '#cabfa2' : '#e6dec8', u: humble ? '#aea48a' : '#cbc3ac', U: humble ? '#8f866e' : '#a8a08a', n: humble ? '#d2c8ac' : '#eee9da', p: grand ? '#7a3a8e' : humble ? '#8a6a4a' : '#a8452e' }, SHOW_SKIN);
   if (humble) { pal.s = '#c9956a'; pal.d = '#a2744c'; }
   const skin = pal.s, skinD = pal.d, white = pal.n;
-  showFig(Q, SHOW_FIG.toga, 207, by, pal, false);
+  if (grand) Object.assign(pal, { p: th.cloth[0], P: '#b764bd', Q: '#53205d', q: '#37183e' });
+  showFig(Q, grand ? SHOW_FIG.picta : SHOW_FIG.toga, 207, by, pal, false);
   // his head: turned to where he looks
   if (blink) pal.k = skinD;
   if (yawn) pal.m = '#5a2a1c';
@@ -511,8 +525,18 @@ function showEditor(ctx, B, T) {
   // the rail of his box, in front of him: of wood at the pits and in a provincial arena; elsewhere of the arena's
   // stone, with a cloth hung over it, red or the Emperor's purple, fringed with gold and a wreath worked on it
   if (humble || th.rough) { R(190, 62, 48, 1, '#94703f'); R(190, 63, 48, 3, '#5e4426'); for (let x = 193; x < 238; x += 7) R(x, 63, 1, 3, '#3a2a1c'); }
-  else {
-    const rx = grand ? 175 : 192, rw = grand ? 78 : 44, cl = grand ? '#7a3a8e' : '#a8452e';
+  else if (grand) {
+    const purple = th.cloth[0];
+    R(175, 62, 78, 5, '#421843'); R(175, 62, 78, 1, '#ffe7a1');
+    for (let x = 175; x < 253; x += 6) {
+      R(x, 63, 5, 3, purple); R(x + 1, 63, 1, 3, '#a554ac');
+      R(x + 2, 66, 3, 1, GOLD); R(x + 3, 67, 1, 1, '#ffdb78');
+    }
+    R(208, 62, 12, 6, '#5b225f'); R(209, 62, 10, 1, GOLD);
+    for (const x of [209, 217]) { R(x, 63, 2, 2, '#ffdf79'); R(x, 65, 2, 2, '#bf7e2c'); }
+    R(211, 66, 6, 2, GOLD); R(212, 63, 4, 3, '#febf48'); R(213, 64, 2, 2, '#a32a2b');
+  } else {
+    const rx = 192, rw = 44, cl = '#a8452e';
     R(rx, 62, rw, 1, th.wallTop); R(rx, 63, rw, 3, cl); R(rx, 63, rw, 1, shade(cl, 0.75));
     for (let x = rx + 3; x < rx + rw; x += 6) R(x, 64, 1, 2, shade(cl, 0.8));
     for (let x = rx; x < rx + rw; x += 2) R(x, 65, 1, 1, GOLD);
@@ -702,25 +726,17 @@ function showBanner(ctx, x, c, cD, T, blow, house, city) {
 // One tongue of the hem of the awning, which hangs under the stripe that begins at x: v is what the wind is doing to
 // it, from -1 (lifted, the tip of it gone up out of sight) through nothing (hanging as it was cut) to 1 (bellied
 // out, and hanging lower). Its edge is darker than the cloth, and a tassel of gold hangs from the point of it.
-function showTongue(R, x, c, v, fringe) {
+function showTongue(R, x, c, v) {
   const d = shade(c, 0.7), l = shade(c, 1.1);
-  if (fringe) {
-    // The hem curls up in a gust. Three knots follow the fold, the middle one hanging lowest.
-    const drop = Math.round(2 * v), y = 10 + drop;
-    R(x + 1, 8, 22, 1, d);
-    if (drop === -2) return;
-    R(x + 3, 8, 18, y - 8, c); R(x + 7, 8, 10, y - 8, l);
-    R(x + 3, y - 1, 4, 1, d); R(x + 17, y - 1, 4, 1, d);
-    R(x + 6, y, 12, 1, d); R(x + 9, y, 6, 1, '#f4c45b');
-    for (const k of [4, 18]) R(x + k, y, 2, 1, '#d99238');
-    R(x + 11, y + 1, 2, 1, '#ffdc7d');
-    return;
-  }
-  if (v < -0.3) { R(x + 2, 8, 20, 1, d); if (v > -0.7) R(x + 6, 9, 12, 1, d); return; }
-  const low = v > 0.7 ? 2 : v > 0.3 ? 1 : 0;
-  R(x + 2, 8, 20, 2, c); R(x + 8, 8, 8, 2, l); R(x + 2, 8, 1, 2, d); R(x + 21, 8, 1, 2, d);
-  if (low) { R(x + 4, 10, 16, 1, c); R(x + 7, 11, 10, low, c); R(x + 7, 10 + low, 10, 1, d); R(x + 4, 10, 3, 1, d); R(x + 17, 10, 3, 1, d); R(x + 11, 11 + low, 2, 1, '#e8b545'); }
-  else { R(x + 2, 9, 4, 1, d); R(x + 18, 9, 4, 1, d); R(x + 6, 10, 12, 1, d); R(x + 11, 11, 2, 1, '#e8b545'); }
+  // The hem curls up in a gust. Three knots follow the fold, the middle one hanging lowest.
+  const drop = Math.round(2 * v), y = 10 + drop;
+  R(x + 1, 8, 22, 1, d);
+  if (drop === -2) return;
+  R(x + 3, 8, 18, y - 8, c); R(x + 7, 8, 10, y - 8, l);
+  R(x + 3, y - 1, 4, 1, d); R(x + 17, y - 1, 4, 1, d);
+  R(x + 6, y, 12, 1, d); R(x + 9, y, 6, 1, '#f4c45b');
+  for (const k of [4, 18]) R(x + k, y, 2, 1, '#d99238');
+  R(x + 11, y + 1, 2, 1, '#ffdc7d');
 }
 
 // Behind the fighters: the crowd, the editor, cloth in the wind, what lies on the sand, the shimmer of heat.
@@ -866,7 +882,7 @@ function showBack(ctx, B, T) {
   // Still, they hang as they were cut; and with snow lying on it, it does not stir.
   if (th.awning) for (let x = -4, n = 0; x < 428; x += 24, n++) {
     const blow = (B.lying || 0) < 0.3 ? showWind(B, x + 12, 6, T) : 0;
-    showTongue(R, x, th.cloth[n % 2], blow < 0.25 ? 0 : Math.sin(T * 6 - x * 0.09) * blow, th.great);
+    showTongue(R, x, th.cloth[n % 2], blow < 0.25 ? 0 : Math.sin(T * 6 - x * 0.09) * blow);
   }
   if (!th.awning && th.crowd >= 0.7) for (const x of [45, 129, 297, 381]) {          // pennants along the rim, on a pier of the gallery or standing over the back wall: out and snapping in a gust, and hanging down the pole when the air is still
     const top = th.rough ? 0 : 3;
