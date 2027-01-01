@@ -441,7 +441,7 @@ Relics without a dedicated drawing use their slot and grade with relic trim. The
 - [x] **K14 · The bog-iron cuirass** — Chest · A grade. Dedicated black iron plate with matching portrait and arena details. [js/art.js · 711](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/8fc086508a38431d29a1725136811e61d54f3154/js/art.js#L711) · [PR 465](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/465)
 - [x] **K15 · The girdle of the grove** — Chest · B grade. Dedicated oak bark girdle with a silver-bound leaf clasp. [js/art.js · 711](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/bc3e20cb74aaa1f73c312bacad37d62a7ccff49f/js/art.js#L711) · [PR 466](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/466)
 - [x] **K16 · A centurion's gladius** — Weapon · A grade. Dedicated gladius and matching details for all five fighting styles. [js/art.js · 302](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/efa2c2623194430c381a05983fd443cd51bf28ed/js/art.js#L302) · [PR 467](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/pull/467)
-- [ ] **K17 · The old doctore's greaves** — Legs · B grade. Uses the shared slot artwork and relic frame. [js/wilds.js · 825](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/wilds.js#L825)
+- [ ] **K17 · The old doctore's greaves** — Legs · B grade. Uses the shared slot artwork and relic frame. [js/wilds.js · 1257](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/a567b6a292912fa40668d088dcbb4ca462d24f4d/js/wilds.js#L1257)
 
 ## A · Arena & wilderness battles
 
