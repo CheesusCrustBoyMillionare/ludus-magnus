@@ -17,7 +17,7 @@ const Z = WORLD / SCALE;
 const THEMES = [
   { stands: '#2e2a22', step: '#25211b', wall: '#7a5a34', wallTop: '#94703f', wallLine: '#5e4426', sand: '#cfae6f', crowd: 0.35, planks: true },
   { stands: '#35261f', step: '#2a1d18', wall: '#a88f66', wallTop: '#c4ab7c', wallLine: '#8f7650', sand: '#d9b877', crowd: 0.7, rough: true },
-  { stands: '#35261f', step: '#2a1d18', wall: '#b89b6e', wallTop: '#d8c08e', wallLine: '#a3875c', sand: '#d9b877', crowd: 1, banners: true },
+  { stands: '#35261f', step: '#2a1d18', wall: '#b89b6e', wallTop: '#d8c08e', wallLine: '#a3875c', sand: '#d9b877', crowd: 1, banners: true, city: true },
   { stands: '#3a2c26', step: '#2e221d', wall: '#d6ccb8', wallTop: '#f0e8d6', wallLine: '#b5aa94', sand: '#e0c283', crowd: 1, banners: true, awning: true, marble: true, cloth: ['#b8452e', '#e8d7b0'] },
   { stands: '#3a2c26', step: '#2e221d', wall: '#d6ccb8', wallTop: '#f0e8d6', wallLine: '#b5aa94', sand: '#e0c283', crowd: 1, banners: true, awning: true, marble: true, cloth: ['#7a3a8e', '#e8d7b0'], box: true },
 ];
@@ -5518,6 +5518,73 @@ function provincialGate(R, th) {
   R(212, 67, 4, 1, '#bb8c52'); R(213, 68, 2, 2, '#986038');
 }
 
+// The city lays its benches in courses of dressed stone. Three steps rise to a row of seats.
+function cityRow(R, th, y, r) {
+  const sun = 0.64 + r * 0.07, lip = shade(th.wallTop, sun);
+  R(0, y - 8, 428, 9, th.step);
+  for (let x = r % 2 ? -9 : 0; x < 428; x += 18) {
+    const c = shade(th.wall, sun * (0.55 + wildHash(x, r, 1742) * 0.1));
+    R(x, y - 7, 17, 6, c); R(x, y - 7, 17, 2, shade(c, 0.68));
+    R(x, y - 5, 1, 4, shade(c, 1.24)); R(x, y - 2, 17, 1, shade(th.wallLine, sun));
+    R(x, y - 1, 17, 1, lip); R(x, y, 17, 1, '#644436');
+  }
+}
+
+// A red line up each cheek of the stairs, and a gilded boss above the passage below them.
+function cityStairs(R, th, a, lie) {
+  R(a, 15, 9, 45, '#42241e');
+  for (let y = 15; y < 54; y += 3) {
+    const landing = (y - 15) % 9 === 6;
+    R(a + 1, y, 7, 1, landing ? '#d8bd8c' : '#b79870'); R(a + 1, y + 1, 7, 1, '#856148');
+    R(a + 1, y, 1, 2, '#694633'); R(a + 7, y, 1, 1, th.wallTop);
+    for (const x of [a, a + 8]) R(x, y, 1, 2, landing ? '#d89b4a' : '#953729');
+  }
+  R(a, 55, 9, 6, '#190e0b'); R(a + 1, 57, 1, 4, '#553527');
+  for (const d of [-1, 1]) {
+    const x = a + 4 + d * 4;
+    R(x, 55, 1, 6, th.wall); R(x - d, 55, 1, 2, th.wallLine); R(x - d, 55, 1, 1, th.wallTop);
+  }
+  R(a, 53, 9, 2, th.wallLine); R(a, 53, 9, 1, '#edd19c');
+  R(a + 3, 52, 3, 4, '#923124'); R(a + 4, 53, 1, 2, '#ffdb7a');
+  lie(a, 52, 9, 1); lie(a + 3, 51, 3, 1);
+}
+
+// A fret in red and cream runs along the rail, under the feet of the front row.
+function cityRail(R, lie) {
+  R(0, 61, 428, 5, '#68261e'); R(0, 61, 428, 1, '#efdaa4'); R(0, 65, 428, 1, '#4a271e');
+  for (let x = -2; x < 428; x += 8) {
+    R(x, 62, 5, 1, '#d9af72'); R(x, 63, 1, 1, '#c68a52');
+    R(x + 4, 63, 1, 1, '#c68a52'); R(x + 4, 64, 5, 1, '#daa765');
+    R(x + 2, 64, 1, 1, '#ecbf67'); R(x + 6, 62, 1, 1, '#ecbf67');
+  }
+  lie(0, 60, 428, 2);
+}
+
+// The iron grille drops behind the arch. Its bars have a point at the foot and a bronze stud at each crossing.
+function cityGate(R, th) {
+  R(190, 71, 48, 15, '#1d1413'); R(193, 83, 42, 3, '#37241c');
+  for (let x = 195; x < 234; x += 6) {
+    R(x - 1, 71, 4, 12, '#120e0e'); R(x, 71, 2, 12, '#493d39'); R(x, 71, 1, 12, '#937864');
+    R(x, 83, 1, 2, '#78604e');
+  }
+  for (const y of [76, 81]) {
+    R(192, y, 44, 2, '#31211f'); R(192, y, 44, 1, '#736056');
+    for (let x = 195; x < 234; x += 6) R(x, y, 1, 1, '#ebbb6a');
+  }
+  for (const d of [-1, 1]) {
+    const side = (a, y, w, h, c) => R(d < 0 ? 214 - a - w : 214 + a, y, w, h, c);
+    side(20, 74, 4, 12, th.wall); side(20, 74, 1, 12, '#765138');
+    for (const y of [74, 83]) { side(19, y, 5, 3, th.wallLine); side(19, y, 5, 1, '#f3d8a1'); }
+    for (let i = 0; i < 5; i++) {
+      const x = 4 + i * 4, y = 67 + Math.floor(i * i / 4);
+      side(x, y, 4, 5, '#805637'); side(x, y, 3, 4, th.wallTop);
+      side(x, y, 4, 1, '#f2d9a1'); side(x, y + 3, 3, 1, th.wall);
+    }
+  }
+  R(210, 66, 8, 6, '#764327'); R(211, 66, 6, 7, '#b77530'); R(212, 67, 4, 4, '#ffda74');
+  R(213, 68, 2, 2, '#ac4527'); R(211, 66, 6, 1, '#ffe5a0');
+}
+
 // What stands against the sky over the seats, where there is no awning. (P paints it: once into the picture, and once
 // onto a strip with nothing behind it, which is laid back over the sky of the hour with every frame: drawBattle. lie
 // says where snow would lie on it.) Over the pits it is the country: hills gone pale with distance, nearer ones with
@@ -5770,7 +5837,7 @@ function pitWall(R, th, lie) {
 
 // The wall round the sand and the gate under the box. At the pits a fence of split logs (pitWall). Elsewhere
 // the rough blocks of a provincial arena, green at the foot, with plain piers and an arch over a gate of planks;
-// a city's dressed stone, with a coping cut in teeth, a plinth, piers with a cap and a foot, garlands swung
+// a city's dressed stone, with a red fret on the rail, a plinth, piers with a cap and a foot, garlands swung
 // between them and a grating in the gateway; and the marble of a great arena, with panels of red and green stone
 // let into it and doors of bronze.
 function arenaWall(R, th, lie) {
@@ -5801,6 +5868,7 @@ function arenaWall(R, th, lie) {
       }
     } else {
       R(x - 1, 69, 8, 1, shade(WT, 1.08)); R(x - 1, 70, 8, 1, W); R(x - 1, 79, 8, 1, WT); R(x - 1, 80, 8, 1, WL);
+      if (th.city) { R(x + 2, 71, 1, 8, WL); R(x + 3, 71, 1, 8, WT); R(x - 1, 80, 8, 1, '#8b5b39'); }
       if (th.marble) { R(x + 2, 71, 1, 8, shade(W, 0.94)); R(x + 3, 71, 1, 8, shade(WT, 1.06)); if (th.box) R(x - 1, 69, 8, 1, GOLD); }
     }
   }
@@ -5814,19 +5882,25 @@ function arenaWall(R, th, lie) {
       if (th.box) { R(px + 5, 74, 3, 3, GOLD); R(px + 6, 75, 1, 1, '#a87a26'); R(px + 5, 74, 1, 1, '#fff0b0'); }                          // and at Rome a boss of gold on each
     }
     if (th.rough && x > 0 && x < 400) { const rx = x + 8 + Math.floor(hv(x, 12) * 26); R(rx, 75, 3, 1, '#3a2c22'); R(rx, 76, 1, 2, '#3a2c22'); R(rx + 2, 76, 1, 2, '#3a2c22'); R(rx, 78, 3, 1, '#2a2018'); R(rx + 1, 74, 1, 1, '#5a4a3c'); }
-    if (th.banners && !th.marble) for (let i = 0; i < 48; i++) {
-      const gx = x + i; if (gx < 0 || gx > 427) continue;
-      const dy = Math.round(Math.sin(i / 47 * Math.PI) * 4), k = hv(gx, 13);
-      R(gx, 71 + dy, 1, 2, k < 0.5 ? '#4f7a3a' : '#3f6a30'); if (k > 0.6) R(gx, 71 + dy, 1, 1, '#7aa84e');
-      if (i % 8 === 4) R(gx, 71 + dy, 2, 2, i % 16 === 4 ? '#c23b2e' : '#e8d7b0');
+    if (th.city) for (let i = 0; i < 48; i++) {
+      const gx = x + i, y = 71 + Math.round(5 * Math.sin(i / 47 * Math.PI));
+      if (gx < 0 || gx >= 428) continue;
+      R(gx, y + 2, 1, 2, 'rgba(78,44,21,.28)'); R(gx, y, 1, 3, '#38482c');
+      R(gx, y + (i % 2), 1, 2, i % 3 ? '#5c7633' : '#799343');
+      if (i % 3 === 0) R(gx, y - 1, 1, 2, '#99a651');
+      if (i % 12 === 5) {
+        R(gx - 1, y, 3, 2, '#9b3523'); R(gx, y - 1, 1, 3, '#c84928'); R(gx, y, 1, 1, '#ffdc83');
+      }
     }
   }
-  if (th.banners && !th.marble) for (const x of [76, 184, 238, 346]) { R(x + 1, 70, 4, 2, '#b8452e'); R(x + 2, 70, 2, 2, GOLD); R(x + 1, 72, 1, 2, '#8a2a20'); R(x + 4, 72, 1, 2, '#8a2a20'); }      // a knot of ribbon where two of them meet
-  // a parapet along the top of it, before the first row: pierced stone in a city, and in a great arena little columns of marble
-  if (!th.rough) {
+  if (th.city) for (const x of [76, 184, 238, 346]) {
+    R(x, 70, 6, 4, '#84251b'); R(x + 1, 70, 4, 1, '#e16e32'); R(x + 2, 71, 2, 2, GOLD);
+    for (const a of [x, x + 4]) { R(a, 74, 2, 3, '#b53d28'); R(a, 77, 2, 1, GOLD); }
+  }
+  if (th.city) cityRail(R, lie);
+  else if (th.marble) {      // little columns of marble
     R(0, 61, 428, 5, '#1a1210'); R(0, 61, 428, 1, shade(WT, 1.1)); R(0, 62, 428, 1, WL); R(0, 65, 428, 1, W);
-    if (th.marble) for (let x = 0; x < 428; x += 3) { R(x, 63, 1, 2, WT); if (x % 24 === 0) R(x - 1, 62, 3, 4, shade(WT, 1.06)); }
-    else for (let x = 0; x < 428; x += 6) { R(x, 63, 3, 2, W); R(x, 63, 1, 2, WT); }
+    for (let x = 0; x < 428; x += 3) { R(x, 63, 1, 2, WT); if (x % 24 === 0) R(x - 1, 62, 3, 4, shade(WT, 1.06)); }
     lie(0, 60, 428, 2);
   } else lie(0, 65, 428, 2);
   // the gate
@@ -5840,14 +5914,7 @@ function arenaWall(R, th, lie) {
       R(lx + px, py, 9, 6, bzD); R(lx + px, py, 9, 1, bzL); R(lx + px, py, 1, 6, bzL); R(lx + px + 1, py + 1, 7, 4, shade(bz, 0.86)); R(lx + px + 4, py + 2, 2, 2, bzL); R(lx + px + 5, py + 3, 1, 1, bzD);
     }
     R(213, 72, 2, 14, '#20140c'); for (const x of [210, 216]) { R(x, 78, 2, 2, '#fff0b0'); R(x, 80, 2, 1, bzD); }
-  } else {
-    // an archway with a grating of iron let down in it
-    R(189, 69, 50, 2, WT); R(189, 69, 50, 1, shade(WT, 1.1)); for (let x = 189; x < 239; x += 6) R(x, 69, 1, 2, WL); R(211, 68, 6, 4, shade(WT, 1.1)); R(211, 71, 6, 1, WL); R(216, 68, 1, 3, WL);
-    R(192, 71, 44, 15, '#1c130f'); R(192, 71, 2, 1, W); R(192, 72, 1, 1, W); R(234, 71, 2, 1, W); R(235, 72, 1, 1, W); R(190, 71, 2, 15, shade(W, 0.9)); R(236, 71, 2, 15, shade(W, 0.7));
-    R(196, 84, 36, 2, '#2a1c14');
-    for (let x = 195; x < 234; x += 6) { R(x, 72, 2, 14, '#4a3a2e'); R(x, 72, 1, 14, '#6a5646'); }
-    for (const y of [75, 80]) { R(192, y, 44, 1, '#5a4a3c'); R(192, y + 1, 44, 1, '#2a2018'); for (let x = 195; x < 234; x += 6) R(x, y, 1, 1, '#a89a88'); }
-  }
+  } else cityGate(R, th);
   // torch brackets on four of the piers; the flames are drawn live
   for (const x of ARENA_TORCHES) { R(x, 71, 2, 8, '#2e2218'); R(x, 71, 1, 8, '#4a3a2c'); R(x - 1, 78, 4, 1, '#2e2218'); R(x - 2, 69, 6, 2, '#5a4334'); R(x - 2, 69, 6, 1, '#7a6250'); }
 }
@@ -5892,6 +5959,7 @@ function renderBackdrop(B) {
   for (let y = 23, r = 0; y <= 65; y += 9, r++) {
     if (th.planks) { pitBank(R, y, r); continue; }
     if (th.rough) { provincialRow(R, th, y, r); continue; }
+    if (th.city) { cityRow(R, th, y, r); continue; }
     const face = shade(th.stands, 0.92 + r * 0.04);
     R(0, y - 8, 428, 8, face);
     for (let x = (r % 2) * 7 - 14, n = 0; x < 428; x += 14, n++) {      // its blocks: one here and there a little paler or darker than the rest, and the joints between them
@@ -5914,6 +5982,7 @@ function renderBackdrop(B) {
       }
       continue;
     }
+    if (th.city) { cityStairs(R, th, a, lie); continue; }
     for (let y = 15; y < 57; y++) { const k = (y - 15) % 3; R(a + 1, y, 7, 1, shade(th.stands, k === 0 ? 1.62 : k === 1 ? 1.4 : 1.12)); }      // each step: its tread in the light, its riser, and the shade under its nose
     R(a, 15, 1, 42, shade(th.stands, 1.25)); R(a + 8, 15, 1, 42, shade(th.stands, 0.8));
     // the doorway: an arch of the wall's stone, and the dark of the passage behind it

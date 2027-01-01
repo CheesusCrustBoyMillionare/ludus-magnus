@@ -20912,7 +20912,7 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   document.createElement = tag => { const el = mk(tag); if (tag === 'canvas') { const c = el.getContext('2d'); el.said = []; c.fillRect = function (x, y, w, h) { el.said.push([x, y, w, h, this.fillStyle]); }; c.clearRect = function (x, y, w, h) { el.said.push([x, y, w, h, null]); }; } return el; };
   // and of a frame is kept where each banner was hung, and how many sheets had been laid on it when the last of the
   // crowd was painted as he moves, and when the editor was
-  const hang = showBanner, hung = []; showBanner = function (ctx, x) { hung.push(x); return hang.apply(this, arguments); };
+  const hang = showBanner, hung = [], cups = []; showBanner = function (ctx, x, c, cD, T, blow, house, city) { hung.push(x); if (city && house === undefined) cups.push(x); return hang.apply(this, arguments); };
   const seat = drawSpectator, give = showEditor; let main = null, laid = [], crowdAt = -1, editorAt = -1;
   drawSpectator = function (c) { if (c === main) crowdAt = laid.length; return seat.apply(this, arguments); };
   showEditor = function () { editorAt = laid.length; return give.apply(this, arguments); };
@@ -20950,6 +20950,16 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
         for (const x of ARENA_PIERS) for (const y of [66, 82]) assert(bg.said.some(q => q[0] === x - 1 && q[1] === y && q[2] === 8 && q[4] === '#e3c48a'), 'missing capital or foot of the pier at ' + x);
         for (const x of [207, 219]) assert(bg.said.some(q => q[0] === x && q[1] === 77 && q[2] === 2 && q[4] === '#f1c97f'), 'missing ring on the provincial gate at ' + x);
       }
+      if (tier === 2) {
+        assert(th.city && th.banners && th.crowd === 1 && !th.awning, 'the city has lost its banners or its packed open stands');
+        for (let y = 23; y <= 59; y += 9) assert(bg.said.filter(q => q[1] === y && q[2] === 17 && q[4] === '#644436').length >= 23, 'a broken course of seats at ' + y);
+        for (const a of ARENA_AISLES) {
+          for (let y = 15; y < 54; y += 3) assert(bg.said.some(q => q[0] === a + 1 && q[1] === y + 1 && q[2] === 7 && q[4] === '#856148'), 'missing city step at ' + a + ', ' + y);
+          assert(bg.said.some(q => q[0] === a + 4 && q[1] === 53 && q[4] === '#ffdb7a') && led.some(q => q[0] === a + 3 && q[1] === 51 && q[2] === 3 && q[5]), 'no boss or snow over the way through at ' + a);
+        }
+        assert(bg.said.filter(q => q[1] === 62 && q[4] === '#d9af72').length >= 53, 'the fret does not run the length of the rail');
+        for (const y of [76, 81]) for (let x = 195; x < 234; x += 6) assert(bg.said.some(q => q[0] === x && q[1] === y && q[4] === '#ebbb6a'), 'the grille is missing a stud at ' + x + ', ' + y);
+      }
       // what stands before the crowd
       assert(fore && fore.width === 428 && fore.height === 68 && fore !== bg, what + ': nothing is kept to lay over the crowd');
       onSheet(fore, what + ', before the crowd');
@@ -20981,7 +20991,8 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
         const cv = mk('canvas'); cv.width = 1280; cv.height = 720; const ctx = main = cv.getContext('2d'); laid = []; crowdAt = editorAt = -1;
         ctx.drawImage = function (img) { laid.push(img); };
         const F = createBattle([man('murmillo')], [man('thraex')], { tier, light, mercy: [0, 0], names: ['Your ludus', 'Another house'] });
-        hung.length = 0; stepBattle(F, 1 / 30); F.exc = 1; drawBattle(ctx, F);      // (the whole place roaring, so that some of the crowd are on the move)
+        hung.length = cups.length = 0; stepBattle(F, 1 / 30); F.exc = 1; drawBattle(ctx, F);      // (the whole place roaring, so that some of the crowd are on the move)
+        assert(cups.length === (th.city ? 2 : 0) && cups.every(x => x === ARENA_PIERS[1] + 24 || x === ARENA_PIERS[5] + 24), what + ': the two pennants of the city belong between the house standards');
         const at = img => laid.indexOf(img);
         assert(hung.length === (th.banners ? 6 : 2) && new Set(hung).size === hung.length && hung.every(x => ARENA_PIERS.includes(x - 24) && x - 24 !== 184), what + ': a banner does not hang in the middle of a bay of the wall, or hangs in the gate (' + hung + ')');
         assert(F._bg && at(F._bg) >= 0 && F._fore && at(F._fore) > at(F._bg) && laid.filter(i => i === F._fore).length === 1, what + ': what stands before the crowd is not laid over the backdrop, once');
