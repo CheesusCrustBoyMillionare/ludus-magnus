@@ -4930,24 +4930,64 @@ function wildFrond(R, x, y, h, c, cl, lit) {
 // side the sun is, in its own shade on the other), standing on its base, and with its head unless it is broken
 // off, which leaves its top ragged.
 const WILD_MARBLE = ['#f2ecdc', '#ddd6c2', '#c9c2ae', '#b0a892', '#958d77', '#a8a08a'];
-function wildColumn(R, x, y, h, lit, broken, seed) {
-  const pal = WILD_MARBLE, tone = [1, 0, 0, 1, 1, 2, 1, 2, 2, 3, 2, 3, 3, 4, 4, 5, 4];
-  for (let k = 0; k < 17; k++) { const jag = broken ? Math.floor(wildHash(k >> 1, 1, seed) * 6) : 0, cx = x - 8 + (lit > 0 ? k : 16 - k); R(cx, y - h - jag, 1, h + jag - 4, pal[tone[k]]); if (broken) R(cx, y - h - jag, 1, 1, pal[0]); }
+function wildColumn(P, x, y, h, broken, seed) {
+  const { R, lit } = P, pal = WILD_MARBLE, tone = [2, 0, 2, 1, 0, 3, 1, 0, 2, 4, 2, 1, 3, 4, 3, 5, 4];
+  const H = (a, b) => wildHash(a, b, seed), top = y - h;
+  // A break runs across several flutes. The snow follows the broken edge, down to the last chip.
+  for (let k = 0; k < 17; k++) {
+    const jag = broken ? Math.floor(H(k >> 2, 1) * 5 + H(k, 2) * 2) : 0, cx = x + lit * (k - 8);
+    R(cx, top - jag, 1, h + jag - 4, pal[tone[k]]);
+    if (broken) {
+      R(cx, top - jag, 1, 1 + (k % 3), pal[k < 11 ? 1 : 3]); R(cx, top - jag, 1, 1, pal[0]);
+      if (jag < 3) R(cx, top + 1, 1, 1 + (k % 2), pal[4]);
+      P.cap(cx, top - jag - 1, 1);
+    }
+  }
+  // Long chips at the edges and the fine fractures leading away from them.
+  for (let i = 0; i < Math.ceil(h / 20); i++) {
+    const d = H(i, 3) < 0.5 ? -1 : 1, u = x + d * 8, v = top + 2 + Math.floor(H(i, 4) * (h - 12));
+    for (let j = 0; j < 5; j++) {
+      const w = 1 + Math.min(j, 4 - j);
+      R(d < 0 ? u : u - w + 1, v + j, w, 1, j < 3 ? '#857b66' : pal[2]);
+    }
+    for (let j = 2; j < 8; j++) {
+      const a = u - d * j, b = v + 2 - Math.floor(j * 0.6) + (H(j, 5) < 0.3 ? 1 : 0);
+      R(a, b, 1, 1, pal[4]); R(a, b + 1, 1, 1, pal[0]);
+    }
+  }
   for (let j = 22; j < h - 6; j += 22) { R(x - 8, y - j, 17, 1, 'rgba(60,50,36,.4)'); R(x - 8, y - j + 1, 17, 1, 'rgba(255,250,235,.22)'); }      // where one drum sits on the next
   R(x - 11, y - 4, 23, 4, pal[2]); R(x - 11, y - 4, 23, 1, pal[0]); R(x - 10, y - 7, 21, 3, pal[1]); R(x - 10, y - 5, 21, 1, pal[3]);      // its foot
   R(lit > 0 ? x + 6 : x - 11, y - 3, 6, 3, pal[4]); R(lit > 0 ? x + 6 : x - 10, y - 7, 5, 3, pal[3]);
+  R(x - 9, y - 8, 19, 1, '#837963'); R(x - 9, y - 7, 18, 1, pal[0]);
+  R(x - 11, y - 1, 23, 1, '#817965');
   if (broken) return;
   R(x - 8, y - h, 17, 1, pal[4]); R(x - 9, y - h - 2, 19, 2, pal[1]); R(x - 10, y - h - 5, 21, 3, pal[1]); R(x - 10, y - h - 5, 21, 1, pal[0]); R(x - 11, y - h - 9, 23, 4, pal[2]); R(x - 11, y - h - 9, 23, 1, pal[0]);      // and its head
   R(lit > 0 ? x + 6 : x - 9, y - h - 2, 4, 2, pal[3]); R(lit > 0 ? x + 6 : x - 10, y - h - 4, 5, 2, pal[3]); R(lit > 0 ? x + 6 : x - 11, y - h - 8, 6, 3, pal[4]);
+  // A scroll on either side of the capital, and the shade of its projecting lip.
+  R(x - 8, top, 17, 2, 'rgba(61,46,34,.36)'); R(x - 10, top - 6, 21, 1, '#8c806b');
+  for (const u of [x - 11, x + 5]) {
+    R(u, top - 5, 7, 4, pal[0]); R(u + 1, top - 5, 5, 4, pal[4]);
+    R(u + 2, top - 4, 3, 2, pal[1]); R(u + 3, top - 4, 1, 1, '#776c5a');
+    R(u + 1, top - 1, 5, 1, pal[3]);
+  }
+  for (let q = -3; q <= 3; q += 3) { R(x + q, top - 4, 1, 2, pal[4]); R(x + q - lit, top - 4, 1, 2, pal[0]); }
 }
 // A drum of a fallen column lying on its side with its foot at x, y: lit along the top of its round and dark under
 // it, its flutes lying along it, and the end of it that is turned this way (end: -1 the left, 1 the right) a flat round.
 function wildDrum(R, x, y, w, h, lit, end) {
   const pal = WILD_MARBLE;
   R(x - 1, y, w + 3, 1, 'rgba(0,0,0,.26)');
-  for (let q = 0; q < h; q++) { const u = q / (h - 1), c = pal[u < 0.12 ? 0 : u < 0.4 ? 1 : u < 0.62 ? 2 : u < 0.85 ? 3 : 4]; R(x + (q === 0 || q === h - 1 ? 1 : 0), y - h + q, w - (q === 0 || q === h - 1 ? 2 : 0), 1, q % 2 && u > 0.15 && u < 0.9 ? shade(c, 0.93) : c); }
-  const ex = end > 0 ? x + w - 3 : x, to = lit * end < 0;      // (the end that is turned to the light)
-  R(ex, y - h + 1, 3, h - 2, pal[to ? 1 : 3]); R(ex + (end > 0 ? 2 : 0), y - h + 2, 1, h - 4, pal[to ? 0 : 4]); R(ex + 1, y - (h >> 1) - 1, 1, 2, pal[4]);
+  const ex = end > 0 ? x + w - 3 : x + 3, to = lit * end < 0, mid = y - (h >> 1);
+  for (let q = 0; q < h; q++) {
+    const u = q / (h - 1), b = q === 0 || q === h - 1 ? 2 : q === 1 || q === h - 2 ? 1 : 0;
+    const c = pal[u < 0.12 ? 0 : u < 0.4 ? 1 : u < 0.62 ? 2 : u < 0.85 ? 3 : 4];
+    R(x + b, y - h + q, w - b * 2, 1, q % 3 === 2 ? shade(c, 0.78) : c);
+  }
+  // The rim is chipped through to the socket where the pin held two drums together.
+  landBlob(R, ex, mid, 4, h >> 1, '#807560'); landBlob(R, ex, mid - 1, 3, (h >> 1) - 1, pal[to ? 1 : 3]);
+  R(ex - 2, y - h + 1, 4, 1, pal[to ? 0 : 2]);
+  R(ex - 1, mid - 1, 2, 2, '#665b49'); R(ex - 1, mid + 1, 2, 1, pal[to ? 0 : 2]);
+  R(ex - end * 2, mid - 2, 1, 1, pal[4]); R(ex - end * 3, mid - 3, 2, 1, pal[3]);
 }
 
 // A clearing in a wood. Behind it a far rank of firs gone pale, with the dark under them, and a nearer rank in
@@ -5411,11 +5451,38 @@ function wildRuin(P) {
   const slabs = [];
   for (let r = 0; r < 5; r++) for (let q = 0, x = 92 + Math.floor(H(r, 4) * 22) - r * 5; x < 336 + r * 5; q++) { const w = 26 + Math.floor(H(r * 17 + q, 5) * 20), y = foot + 4 + r * 11; if (H(r * 17 + q, 6) > 0.16 + r * 0.13 && x + w < 346 + r * 5) slabs.push([x, y, w, 10, H(r * 17 + q, 7)]); x += w + 1; }
   P.floor((x, y) => (y < foot + 60 && x > 84 && x < 346 ? -0.3 : 0));
-  for (const [x, y, w, hh, v] of slabs) { const c = shade(mixHex(stone, P.turf, 0.36), 0.9 + v * 0.14); R(x, y, w, hh, c); R(x, y, w, 1, shade(c, 1.14)); R(lit > 0 ? x : x + w - 1, y + 1, 1, hh - 1, shade(c, 1.07)); R(x, y + hh - 1, w, 1, shade(c, 0.8)); R(lit > 0 ? x + w - 1 : x, y, 1, hh, shade(c, 0.84));
-    if (v > 0.6) { let cx = x + 4 + Math.floor(v * (w - 8)); for (let q = 1; q < hh - 1; q++) { R(cx, y + q, 1, 1, shade(c, 0.72)); if (wildHash(cx, q, seed) > 0.55) cx += wildHash(q, cx, seed) > 0.5 ? 1 : -1; } }      // one that has cracked across
-    if (v < 0.3) R(x + 2 + Math.floor(v * 3 * (w - 8)), y + 2 + Math.floor(v * 20) % 5, 4, 2, shade(c, 0.9));
-    for (let q = 0; q < 5; q++) { const e = wildHash(q, y, seed + x), gx = x + Math.floor(wildHash(q, y + 1, seed + x) * (w - 2)); if (e < 0.5) R(gx, y + hh - 1 - (q % 2), 2 + (q % 2), 1 + (q % 2), shade(P.turf, 0.94)); else R(e < 0.75 ? x : x + w - 2, y + 1 + Math.floor(e * 31) % (hh - 2), 2, 2, P.turf); }      // the grass coming in over its edges
-    if (v > 0.8) R(x + 3 + Math.floor(v * 7), y + 3, 5, 3, mixHex(c, '#5f7a3c', 0.4)); }      // and moss on one
+  for (const [x, y, w, hh, v] of slabs) {
+    const c = shade(mixHex(stone, P.turf, 0.36), 0.9 + v * 0.14), light = shade(c, 1.16), dark = shade(c, 0.74);
+    for (let j = 0; j < hh; j++) {
+      const bite = j < 3 ? 3 - j : j > hh - 4 ? j - hh + 4 : 0, u = x + Math.floor(bite * H(x, y)), span = w - bite;
+      R(u, y + j, span, 1, j === 0 ? light : j === hh - 1 ? dark : c);
+      R(lit > 0 ? u : u + span - 1, y + j, 1, 1, light); R(lit > 0 ? u + span - 1 : u, y + j, 1, 1, dark);
+    }
+    // Pieces of the old red and cream mosaic survive in the first course below the step.
+    if (y === foot + 4) for (let u = x + 3; u < x + w - 3; u += 2) {
+      if (H(u >> 2, 34) < 0.22) continue;
+      const d = Math.abs(3 - ((u >> 1) % 6));
+      R(u, y + 2, 2, 5, '#c6b492'); R(u, y + 2 + d, 2, 2, '#985f42');
+      if (d < 2) R(u, y + 6, 2, 1, '#6d6251');
+    }
+    for (let j = 0; j < 7; j++) {
+      const u = x + 3 + Math.floor(H(x + j, y + 1) * (w - 8)), b = y + 1 + Math.floor(H(x + j, y + 2) * (hh - 3));
+      R(u, b, 1 + j % 4, 1, j % 2 ? 'rgba(54,44,26,.14)' : 'rgba(241,229,191,.2)');
+    }
+    if (v > 0.38) {
+      let u = x + 4 + Math.floor(v * (w - 9));
+      for (let j = 0; j < hh; j++) {
+        R(u, y + j, 1, 1, dark); R(u + lit, y + j, 1, 1, light);
+        if (j === 4) { R(u - 3, y + j + 1, 3, 1, dark); R(u - 5, y + j + 2, 2, 1, dark); }
+        u = clamp(u + Math.floor(H(j + x, y) * 3) - 1, x + 2, x + w - 3);
+      }
+    }
+    const moss = mixHex(c, P.under[0], 0.6);
+    for (let j = 0; j < 6; j++) {
+      const u = x + Math.floor(H(j + x, y + 3) * (w - 3)), h = 1 + Math.floor(H(j + x, y + 4) * 3);
+      R(u, y + hh - h, 3, h, moss); R(u + 1, y + hh - h, 1, h, P.turf);
+    }
+  }
   if (P.cast > 0) for (const [cx, hh] of cols) { const len = Math.round((8 + P.low * 40) * (0.4 + hh / 100)); for (let q = 0; q < len; q++) R(cx - 9 + Math.round(lit * q * (0.45 + P.low * 1.3)), foot + 3 + q, 18, 1, `rgba(20,24,12,${(0.17 * P.cast * (1 - q / len * 0.6)).toFixed(3)})`); }
   P.floorDone();
   // what has grown up behind: cypresses, dark and narrow, and stone pines
@@ -5432,6 +5499,13 @@ function wildRuin(P) {
     [[-4, 106, tops[0], [[34, 48, 54, 66]]], [338, 432, tops[1], []]].forEach(([x0, x1, top, holes], n) => {
       const W = roomWall(x0, x1, foot + 1, top, 7300000 + seed * 4 + n, { ch: 9, holes });
       roomMasonry(R, W, { pal: stone, sun: lit, green: 24, gone: 5 });
+      // Small chips collect in the joints of the dressed stone. The ledges catch the snow.
+      for (const [a, b, y] of W.blocks) {
+        if (b - a < 9) continue;
+        const u = H(a, y) > 0.5 ? a + 1 : b - 4;
+        R(u, y + 1, 3, 1, '#93886f'); R(u + 1, y + 2, 2, 1, '#d3c7ab');
+        if (H(b, y) < 0.35) { R(u, y + 6, 3, 2, '#766d5a'); R(u + 2, y + 5, 1, 1, '#837762'); }
+      }
       for (const [a, b, y] of W.tops) P.cap(a, y - 1, b - a, 1);
       for (const [a, , b, d] of holes) { R(a - 3, d, b - a + 6, 3, shade(stone, 1.1)); R(a - 3, d + 3, b - a + 6, 1, shade(stone, 0.6)); R(lit > 0 ? b - 3 : a, 48, 3, d - 48, shade(stone, 0.62)); R(a, 48, b - a, 2, shade(stone, 0.5)); P.cap(a - 3, d - 1, b - a + 6, 1); }      // the sill of its window, and the thickness of the wall in it
       const crest = x => { let y = foot + 1; for (const [a, b, by] of W.blocks) if (x >= a && x < b && by < y) y = by; return y; };      // (the top of the wall at x, where it hangs from)
@@ -5443,19 +5517,58 @@ function wildRuin(P) {
   for (let x = step[0] + 14 + Math.floor(H(3, 14) * 10); x < step[1] - 4; x += 26 + Math.floor(H(x, 15) * 14)) R(x, foot - 5, 1, 7, M[4]);
   for (const sd of [0, 1]) { const ex = sd ? step[1] : step[0] - 3; R(ex, foot - 4 + sd, 3, 5 - sd, M[4]); }
   P.cap(step[0], foot - 7, step[1] - step[0], 1);
-  cols.forEach(([cx, hh], i) => { wildColumn(R, cx, foot - 5, hh, lit, hh < 60, seed + i); if (hh < 60) P.cap(cx - 7, foot - 8 - hh, 15, 1); else if (i !== pair && i !== pair + 1) P.cap(cx - 11, foot - 15 - hh, 23, 1); });
+  cols.forEach(([cx, hh], i) => {
+    wildColumn(P, cx, foot - 5, hh, hh < 60, seed + i);
+    if (hh === 60 && i !== pair && i !== pair + 1) P.cap(cx - 11, foot - 15 - hh, 23);
+  });
   { const xa = cols[pair][0] - 13, xb = cols[pair + 1][0] + 13, y = foot - 5 - 60 - 9;      // (its architrave, its frieze, and the cornice over them, which goes out of the picture)
     R(xa, y - 8, xb - xa, 8, M[2]); R(xa, y - 8, xb - xa, 1, M[0]); R(xa, y - 5, xb - xa, 1, M[3]); R(xa, y - 2, xb - xa, 1, M[3]); R(xa, y - 1, xb - xa, 1, M[4]);
     R(xa, y - 15, xb - xa, 7, M[1]); for (let x = xa + 3; x < xb - 5; x += 9) { R(x, y - 14, 5, 6, M[2]); R(x + 1, y - 14, 1, 6, M[4]); R(x + 3, y - 14, 1, 6, M[4]); }
     R(xa - 2, y - 19, xb - xa + 4, 4, M[1]); R(xa - 2, y - 19, xb - xa + 4, 1, M[0]); R(xa - 2, y - 16, xb - xa + 4, 1, M[4]);
     for (let q = 0; q < 19; q += 3) { const w = 2 + Math.floor(H(q, 17) * 4); R(H(4, 16) < 0.5 ? xa - 2 : xb + 2 - w, y - 19 + q, w, 3, M[3]); }      // the end of it that broke off, ragged
-    R(lit > 0 ? xb - 3 : xa, y - 15, 3, 15, M[4]); }
+    R(lit > 0 ? xb - 3 : xa, y - 15, 3, 15, M[4]);
+    P.leaf(() => roomIvy(R, H(1, 35) < 0.5 ? xa + 2 : xb - 16, y - 6, 30, 14, se, lit, null)); }
+  // A stem coils up from the step. Its leaves stir in the wind while the root stays against the stone.
+  const vine = P.leafR(P.under);
+  cols.forEach(([cx, hh], i) => {
+    if (i !== pair && H(i, 36) < 0.42) return;
+    const len = Math.min(hh, 15 + Math.floor(H(i, 37) * 30));
+    for (let q = 0; q < len; q++) {
+      const x = cx + Math.round(Math.sin(q * 0.18 + i * 4) * 8), y = foot - 7 - q;
+      R(x, y, 2, 1, '#645637');
+      if (q % 3) continue;
+      const u = x + (q % 2 ? 1 : -3);
+      if (se === 3) {
+        if (q % 9 === 3) { R(u + 1, y - 1, 2, 1, '#645637'); R(u + (q % 2 ? 3 : 0), y - 2, 1, 1, '#766344'); }
+        continue;
+      }
+      vine(u, y - 1, 4, 3, P.under[0]); vine(u - lit, y - 2, 3, 2, P.under[1]); vine(u - lit, y - 2, 2, 1, P.under[2]);
+      if (se === 0 && q % 9 === 0) P.leaf(() => R(u + 1, y - 3, 2, 1, '#ead3ba'));
+    }
+  });
   // what has fallen: drums of a column sunk in the turf, the head of one, and blocks from the wall
+  for (const x of [20, 93, 339, 401]) {
+    const w = 19 + Math.floor(H(x, 38) * 13), y = foot + 4;
+    // Snow on the heap follows the highest stone in each strip of it.
+    const crest = new Map();
+    roomRubble((a, b, span, h, c) => {
+      R(a, b, span, h, c);
+      if (P.snow) for (let u = a; u < a + span; u++) crest.set(u, Math.min(b, crest.get(u) || y));
+    }, x, y, w, 8, seed + x);
+    for (const [u, top] of crest) P.cap(u, top - 1, 1);
+  }
+  for (let q = 0; q < 5; q++) { const bx = (q % 2 ? 344 : 14) + Math.floor(H(q, 19) * 70), by = foot + 4 + Math.floor(H(q, 20) * 9), bw = 9 + Math.floor(H(q, 21) * 8), bh = 5 + Math.floor(H(q, 22) * 3);
+    R(bx - 1, by, bw + 3, 1, 'rgba(0,0,0,.26)');
+    for (let j = 0; j < bh; j++) {
+      const bite = Math.max(0, 3 - j), u = bx + (q % 2 ? bite : 0);
+      R(u, by - bh + j, bw - bite, 1, j < 2 ? '#d6cfbc' : j === bh - 1 ? '#94896f' : stone);
+      R(lit > 0 ? u + bw - bite - 2 : u, by - bh + j, 2, 1, '#817760');
+    }
+    R(bx + 3, by - 2, 4, 1, '#94896f'); P.cap(bx + (q % 2 ? 3 : 0), by - bh - 1, bw - 3);
+  }
   const down = H(5, 18) < 0.5 ? 60 : 300;
   for (const [dx, dy, dw, dh, end] of [[-14, 9, 19, 10, -1], [10, 13, 17, 10, 1], [32, 8, 15, 9, 1]]) { wildDrum(R, down + dx, foot + dy, dw, dh, lit, end); P.cap(down + dx + 2, foot + dy - dh - 1, dw - 4, 1); }
   { const cx = down === 60 ? 356 : 44, cy = foot + 11; R(cx - 1, cy, 18, 1, 'rgba(0,0,0,.26)'); R(cx, cy - 4, 16, 4, M[1]); R(cx, cy - 4, 16, 1, M[0]); R(cx + 2, cy - 8, 12, 4, M[2]); R(cx + 2, cy - 8, 12, 1, M[1]); R(lit > 0 ? cx + 12 : cx, cy - 4, 4, 4, M[4]); R(cx + 1, cy - 3, 2, 2, M[4]); R(cx + 13, cy - 3, 2, 2, M[3]); P.cap(cx + 2, cy - 9, 12, 1); }
-  for (let q = 0; q < 5; q++) { const bx = (q % 2 ? 344 : 14) + Math.floor(H(q, 19) * 70), by = foot + 4 + Math.floor(H(q, 20) * 9), bw = 9 + Math.floor(H(q, 21) * 8), bh = 5 + Math.floor(H(q, 22) * 3);
-    R(bx - 1, by, bw + 3, 1, 'rgba(0,0,0,.26)'); R(bx, by - bh, bw, bh, stone); R(bx, by - bh, bw, 2, shade(stone, 1.2)); R(lit > 0 ? bx + bw - 2 : bx, by - bh + 2, 2, bh - 2, shade(stone, 0.72)); R(bx + 2, by - 1, bw - 4, 1, shade(stone, 0.84)); if (se !== 3) R(bx + 2, by - 1, 3, 1, '#5f7a3c'); P.cap(bx, by - bh - 1, bw, 1); }
   // what grows among the stones
   for (let i = 0; i < 10; i++) { const x = Math.floor(H(i, 23) * 428); if (x > step[0] - 8 && x < step[1] + 8) continue; P.bush(P.under, x, foot + 2 + Math.floor(H(i, 24) * 6), 11 + Math.floor(H(i, 25) * 8), 5 + Math.floor(H(i, 26) * 4), se === 0 && i % 2 ? '#f0d860' : se === 1 && i % 3 === 0 ? '#d83a2a' : null, seed + i); }
   if (se !== 3) for (let q = 0; q < 26; q++) { const x = step[0] + Math.floor(H(q, 27) * (step[1] - step[0])); R(x, foot + 1 - (q % 3), 1, 2 + (q % 3), q % 2 ? shade(P.turf, 0.8) : shade(P.turf, 1.1)); }      // grass at the foot of the step
