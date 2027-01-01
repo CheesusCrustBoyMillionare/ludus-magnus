@@ -933,7 +933,7 @@ function showHelmet(R, B, p, T) {
     }
   };
   put(1, -34, 3, 4, '#1c1310', true);
-  helmRects(put, p.mat, p.cls, col, B.colD[p.team], hexShade(col, 1.3), ITEM_MAT.indexOf(p.mat) >= 4, -dir * face * (1 - hop));
+  helmRects(put, p.mat, p.cls, col, B.colD[p.team], hexShade(col, 1.3), ITEM_MAT.indexOf(p.mat) >= 4, -dir * face * (1 - hop), p.relic);
   // Put the lowest dot on the sand, whichever way the crest fell.
   const half = Math.max(3, 8 - Math.round(lift / 7));
   const paint = [[x - half, floor - 1, half * 2, 2, 'rgba(0,0,0,.2)']];

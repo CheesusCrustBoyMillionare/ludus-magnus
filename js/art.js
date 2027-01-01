@@ -64,9 +64,9 @@ function artRng(seed) {
 
 function drawItemArt(ctx, slot, r, cls, o) {
   o = o || {};
-  const relic = o.relic && RELIC_MAT[o.relic] !== undefined ? o.relic : '';
+  const relic = o.relic && (RELIC_MAT[o.relic] !== undefined || o.relic === 'oldhelm') ? o.relic : '';
   const kingsblade = slot === 'weapon' && o.relic === 'kingsblade', cutlass = slot === 'weapon' && o.relic === 'cutlass';
-  const band = ITEM_BAND[r], M = ITEM_MAT[relic ? RELIC_MAT[relic] : r], fit = kingsblade || cutlass ? '' : o.fit || '';
+  const band = ITEM_BAND[r], M = ITEM_MAT[RELIC_MAT[relic] ?? r], fit = kingsblade || cutlass ? '' : o.fit || '';
   const hi = !relic && r < 6 && r % 2 === 1;      // the better grade of the two that share a drawing: it gets a step up in shape
   const N = ITEM_N, cells = new Array(N * N).fill('');
   let flip = false, under = false;
@@ -441,6 +441,45 @@ function drawItemArt(ctx, slot, r, cls, o) {
   const shoulderRim = x => 19 - Math.round((x - 11) * (x - 11) / 34);
   const armour = {
     head: () => {
+      if (relic === 'oldhelm') {
+        // Two broken lugs are all that is left of the champion's crest.
+        R(11, 4, 10, 2, 'D'); R(12, 4, 8, 1, 'g');
+        R(12, 2, 2, 2, 'y'); put(12, 2, 'G'); put(12, 3, 'g');
+        R(17, 3, 3, 1, 'y'); put(18, 2, 'g'); put(17, 3, 'G');
+        mass(5, sym([5, 7, 9, 10, 11, 11, 12, 12, 12, 12, 12]), METAL, 0.6);
+        R(15, 5, 1, 9, 'l'); R(16, 5, 1, 9, 'd');
+        P([[11, 5], [10, 6], [11, 6], [12, 6], [9, 7], [8, 8], [7, 9], [6, 10]], 'h');
+        P([[18, 6], [19, 6], [20, 7], [21, 8], [22, 9], [24, 11]], 'd');
+        // Each hollow is dark at the top and catches the light on the lip below it.
+        P([[8, 9], [9, 8], [10, 8], [11, 8], [12, 9], [13, 9]], 'D');
+        R(9, 9, 3, 1, 'd'); R(10, 10, 2, 1, 'm');
+        P([[9, 10], [10, 11], [11, 11], [12, 10]], 'h');
+        P([[19, 9], [20, 9], [21, 9], [22, 10], [20, 10], [21, 10]], 'D');
+        P([[20, 11], [21, 11], [22, 11]], 'l'); put(21, 11, 'h');
+        // The leaves of a gold wreath point inwards to the stud above the nose.
+        both([[4, 11], [5, 12], [6, 13], [7, 14], [8, 14], [9, 15], [10, 15], [11, 15], [12, 15], [13, 15], [14, 15]], 'y', 'D');
+        both([[4, 10], [5, 11], [6, 12], [7, 13], [8, 13], [9, 14], [10, 14], [11, 14], [12, 14], [13, 14], [14, 14]], 'G', 'g');
+        both([[5, 10], [7, 11], [8, 12], [10, 12], [11, 13], [13, 12], [14, 13]], 'g', 'y');
+        both([[4, 9], [7, 10], [10, 11], [13, 11]], 'G', 'g');
+        // A wide brim shades the eyes. The two cheek pieces turn under the jaw.
+        mass(16, sym([12, 11, 10, 10, 10, 9, 9, 8, 7, 6, 4]), { h: 'D', l: 'k', m: 'k', d: 'k', D: 'D' });
+        const cheek = [[4, 8], [4, 8], [4, 8], [4, 9], [5, 10], [5, 11], [6, 12], [6, 12], [7, 13], [8, 13], [9, 13], [10, 12]];
+        mass(18, cheek, METAL, 0.55); mass(18, cheek.map(([a, b]) => [31 - b, 31 - a]), METAL, 0.55);
+        both([[8, 19], [8, 20], [9, 21], [10, 22], [11, 23], [12, 24], [12, 25], [13, 26], [13, 27], [13, 28]], 'g', 'G');
+        both([[5, 22], [5, 23], [6, 24], [6, 25], [7, 26], [8, 27], [9, 28], [10, 29], [11, 29], [12, 29]], 'g', 'y');
+        both([[7, 22], [8, 24], [10, 25], [10, 27]], 'D');
+        both([[7, 23], [8, 25], [10, 26]], 'h', 'l');
+        P([[22, 22], [23, 22], [23, 23], [24, 23]], 'D'); P([[22, 23], [23, 24]], 'l');
+        mass(15, sym([13, 14, 14, 11]), METAL, 1);
+        R(3, 16, 23, 1, 'g'); R(4, 16, 10, 1, 'G'); R(3, 17, 26, 1, 'D');
+        R(15, 16, 2, 7, 'd'); R(15, 16, 1, 6, 'l'); R(14, 22, 4, 1, 'm'); put(14, 22, 'h');
+        disc(16, 14.5, 2.4, G3); R(15, 14, 2, 2, 'y'); put(15, 14, 'h');
+        for (const x of [6, 25]) {
+          disc(x + 0.5, 19.5, 2.2, G3);
+          disc(x + 0.5, 19.5, 1.35, I3); put(x, 19, 'G');
+        }
+        return;
+      }
       if (relic === 'tidemask') {
         // Blackmere has turned the bronze green. The high places still catch the light.
         const green = { h: 'u', l: 'v', m: 'v', d: 'V', D: 'U' };
@@ -2174,12 +2213,15 @@ const BUST_JAW = [
 
 // The three crests are those of the men on the sand, seen from the front. The metal
 // belongs to the piece, the horsehair and the dyed ends of the feathers to the school.
-function bustHelm(R, cls, H, team, teamD, teamL) {
+function bustHelm(R, cls, H, team, teamD, teamL, relic) {
   const fin = cls === 'murmillo', griffin = cls === 'thraex', fine = ITEM_MAT.indexOf(H) >= 4;
   const dark = shade(H.d, 0.66), glint = mixHex(H.l, '#fff7d9', 0.57), trim = shade(H.t, 1.4);
   const full = mixHex(H.m, H.l, 0.47), turn = mixHex(H.m, H.d, 0.55);
   const root = shade(teamD, 0.7), tip = mixHex(teamL, '#ffe3ae', 0.34);
-  if (fin) {
+  if (relic === 'oldhelm') {
+    // Both lugs are broken, one a little higher than the other.
+    R(21, 5, 2, 2, H.t); R(21, 5, 1, 1, trim); R(25, 6, 2, 1, H.t);
+  } else if (fin) {
     // A fan of horsehair combed back from the high fin.
     for (let y = 0; y < 8; y++) {
       const x = [19, 17, 17, 18, 19, 20, 20, 21][y], end = [26, 29, 30, 30, 29, 28, 28, 27][y];
@@ -2220,7 +2262,17 @@ function bustHelm(R, cls, H, team, teamD, teamL) {
   });
   R(17, 11, 2, 2, glint); R(16, 13, 2, 1, glint); R(16, 15, 2, 1, H.l); R(29, 11, 1, 2, H.m);
   R(23, 8, 2, 9, H.d); R(23, 9, 1, 7, H.l); R(25, 9, 1, 6, turn);
-  if (fine) {
+  if (relic === 'oldhelm') {
+    // A pair of old dents with a light on the lower edge of each.
+    R(17, 10, 4, 1, dark); R(18, 11, 3, 1, H.d); R(18, 12, 2, 1, glint);
+    R(26, 11, 3, 1, dark); R(27, 12, 2, 1, H.d); R(27, 13, 2, 1, H.l);
+    for (let i = 0; i < 4; i++) {
+      const y = 13 + Math.min(i, 2);
+      R(14 + i * 2, y, 1, 2, trim); R(15 + i * 2, y + 1, 1, 1, H.t);
+      R(33 - i * 2, y, 1, 2, H.t); R(32 - i * 2, y + 1, 1, 1, H.t);
+    }
+    R(22, 15, 4, 2, H.t); R(23, 15, 1, 1, glint);
+  } else if (fine) {
     // A bound rim, a pair of wings, or raised ribs, still visible when the crest is out of the picture.
     if (fin) {
       R(14, 14, 20, 2, turn); R(14, 14, 19, 1, H.t); R(16, 14, 5, 1, trim);
@@ -2789,7 +2841,7 @@ function drawBust(ctx, g, col, colD, win, how) {
       R(11, 21, 1, 3, hair); R(36, 21, 1, 3, hairD);
       if (style === 2) { R(11, 23, 1, 6, hairL); R(36, 23, 1, 6, hairD); }
     }
-    bustHelm(R, g.cls, mHead, team, teamD, teamL);
+    bustHelm(R, g.cls, mHead, team, teamD, teamL, helmRelic(g));
   } else {
     const curly = style !== 1 && (F ? !!F.curly : origin === 'Numidia' || origin === 'Greece' || seed % 7 === 3), back = style !== 1 && (F ? !!F.back : veteran && seed % 4 === 0);
     if (F && F.bald) {                                         // bare on the crown, with what is left of it standing out over his ears

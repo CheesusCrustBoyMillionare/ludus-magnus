@@ -2845,6 +2845,10 @@ test('portrait clothing: a crest of his style, cloth of his school and the metal
     if (!wears(cls, 'head')) continue;
     g.gear.head = { ...makeItem('head', RELICS.tidemask.r), relic: 'tidemask' };
     assert(has(paint(), ITEM_MAT[2].m, 14, 8, 20, 11), cls + ': the bronze of the drowned priest’s mask is missing from the portrait');
+    g.gear.head = { ...makeItem('head', RELICS.oldhelm.r), relic: 'oldhelm' };
+    const old = paint();
+    assert(!old.slice(0, 7 * 48).includes(team) && has(old, ITEM_MAT[6].t, 21, 5, 2, 2) && has(old, ITEM_MAT[6].t, 25, 6, 2, 1), cls + ' lost the champion’s broken crest in his portrait');
+    assert(paint(true).join() === school.join(), cls + ' kept the champion’s helm after a blow struck it off');
     const head = g.gear.head = makeItem('head', 4);
     const crest = paint().slice(0, 7 * 48);
     assert(crest.includes(team) && paint(false, TEAM_COL[0]).slice(0, 7 * 48).includes(TEAM_COL[0]), cls + ' crest kept the wrong colour');
@@ -3255,6 +3259,22 @@ test('The drowned priest’s mask: two dark eyes below the temple sun, and unbro
   const green = [0x94c49b, 0x54957b, 0x315e50, 0x203d39];
   for (let y = 22; y <= 26; y++) for (let x = 13; x <= 18; x++) assert(green.includes(at(x, y)), 'the mask has a mouth');
   assert(draw(4713, 'lightened').join() === dots.join(), 'a change of owner or a fitting marked the mask');
+}));
+
+test('The first champion’s helm: two broken lugs above the dents, a gold wreath and clear eyes', () => wholeGame()(function () {
+  const it = RELICS.oldhelm;
+  const draw = (seed, fit) => {
+    const dots = Array(ITEM_N * ITEM_N).fill('');
+    drawItemArt({ fillRect() {} }, it.slot, it.r, '', { relic: 'oldhelm', seed, fit, dots });
+    return dots;
+  };
+  const dots = draw(1, ''), at = (x, y) => dots[y * ITEM_N + x];
+  assert(it.r === 6 && at(10, 10) === 0xdcd0f2, 'the helm lost the silver of its grade');
+  assert(at(12, 2) === 0xfce395 && at(18, 2) === 0xe8b545 && !at(15, 3), 'the empty crest socket is gone');
+  assert(at(10, 8) === 0x523c7d && at(21, 9) === 0x523c7d && at(11, 11) === 0xffffff, 'the two hollows or the light on the lip is gone');
+  assert(at(13, 14) === 0xfce395 && at(18, 14) === 0xe8b545, 'the wreath does not meet above the nose');
+  for (const x of [10, 11, 12, 19, 20, 21]) assert(at(x, 19) === 0x1c1310 && at(x, 20) === 0x1c1310, 'the brim or cheek covers an eye');
+  assert(draw(4713, 'lightened').join() === dots.join(), 'a change of owner or a fitting marked the helm');
 }));
 
 test('Chest armour: seven outlines, two shoulder straps and five hanging tabs, with all three buckles clear of every fitting', () => wholeGame()(function () {
@@ -5349,7 +5369,11 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
     assert(slotMat(g, 'head', gearLook(g)) === (W('head') ? ITEM_MAT[2] : null), cls + ': the mask should be bronze where it can be worn');
     if (W('head')) assert(look(g).n(bronze, -46 + dy, -30 + dy) >= 22, cls + ': the priest’s mask is not bronze on the sand');
     g.gear.head.relic = 'oldhelm'; g.gear.head.r = RELICS.oldhelm.r;      // (a piece with a story and no metal of its own)
-    if (W('head')) assert(RELICS.oldhelm.slot === 'head' && slotMat(g, 'head', gearLook(g)) === ITEM_MAT[RELICS.oldhelm.r] && look(g).n(ITEM_MAT[RELICS.oldhelm.r].m, -46 + dy, -30 + dy) >= 22, 'the first champion\'s helm, which has no metal of its own, is not of its grade on a ' + cls);
+    if (W('head')) {
+      const old = look(g);
+      assert(RELICS.oldhelm.slot === 'head' && slotMat(g, 'head', gearLook(g)) === ITEM_MAT[RELICS.oldhelm.r] && old.n(ITEM_MAT[RELICS.oldhelm.r].m, -46 + dy, -30 + dy) >= 22, 'the first champion\'s helm, which has no metal of its own, is not of its grade on a ' + cls);
+      assert(!old.n(TEAM_COL[0], -46 + dy, -40 + dy) && old.n(ITEM_MAT[6].t, -40 + dy, -40 + dy) === 3, cls + ' has the wrong crest on the first champion’s helm');
+    }
   }
 
   // ---- a man with nothing of his own: his skin, and what his school gives him ----
@@ -5590,14 +5614,16 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
   }
   const dice = Math.random;
   try {
-    for (const cls of SCHOOLS.filter(c => wears(c, 'head'))) {
-      const a = man('murmillo', full(3)), d = man(cls, { head: 4, chest: 2 }), B = createBattle([a], [d], { death: false }), fa = B.fighters[0], fd = B.fighters[1];
+    for (const cls of SCHOOLS.filter(c => wears(c, 'head'))) for (const relic of [undefined, 'oldhelm']) {
+      const r = relic ? RELICS[relic].r : 4, a = man('murmillo', full(3)), d = man(cls, { head: r, chest: 2 });
+      if (relic) d.gear.head.relic = relic;
+      const B = createBattle([a], [d], { death: false }), fa = B.fighters[0], fd = B.fighters[1];
       fd.hp = fd.maxHp = 9999; Math.random = () => 0.1;
       resolveAttack(B, fa, fd, { crit: true, nodge: true, unblockable: true });
       Math.random = dice;
       assert(fd.noHelm === true && B.props.length === 1, 'a heavy blow to the head of a ' + cls + ', with the dice for it, leaves his helmet on');
       const pr = B.props[0];
-      assert(pr.mat === ITEM_MAT[4] && pr.cls === cls && pr.team === 1 && pr.facing === fd.facing && pr.col === undefined && Number.isFinite(pr.x) && Number.isFinite(pr.y) && pr.t === B.clock, 'what lies on the sand after it is not said to be his helmet: ' + JSON.stringify(pr));
+      assert(pr.mat === ITEM_MAT[r] && pr.relic === relic && pr.cls === cls && pr.team === 1 && pr.facing === fd.facing && pr.col === undefined && Number.isFinite(pr.x) && Number.isFinite(pr.y) && pr.t === B.clock, 'what lies on the sand after it is not said to be his helmet: ' + JSON.stringify(pr));
     }
   } finally { Math.random = dice; }
   return seen + ' pictures of five schools; a man is ' + Math.round(blocks / (SCHOOLS.length * 4 * 4 * poses.length)) + ' blocks, and ' + most + ' at the most';
@@ -21207,6 +21233,12 @@ test('armour on the sand: the plume follows the stride, a broken rim loses its l
     assert(start.crestUp && !frame(0.42 / 2.12).crestUp, 'the crest never turns under the bowl');
     assert(start.low < 136 && first.low === 160 && bounce.low < 158 && landed.low === 160, cls + ' missed the sand or sank into it');
     assert(landed.dots === frame(9).dots && start.dots === frame(0).dots, 'a helmet moves after landing or stays down when the fight is played back');
+    const champion = { ...p, mat: ITEM_MAT[RELICS.oldhelm.r], relic: 'oldhelm' };
+    for (const t of [0, 0.2, 0.42, 0.515, 0.63, 9]) {
+      const colours = [];
+      showHelmet((x, y, w, h, c) => colours.push(c), B, champion, t);
+      assert(!colours.includes(B.col[team]) && colours.includes(champion.mat.m), cls + ' gave the champion’s helm a new plume as it fell');
+    }
   }
 }));
 

@@ -598,7 +598,7 @@ function resolveAttack(B, a, d, o) {
     if (dl && dl.head && chance(0.4)) {
       d.noHelm = true;
       // (what lies there is the helmet he wore: of its stuff, and with what his school wears on it)
-      B.props.push({ x0: d.x, y0: d.y, x: clamp(d.x + a.facing * rand(10, 22), B.field.x0, B.field.x1), y: clamp(d.y + rand(-5, 6), B.field.y0, B.field.y1), t: B.clock, mat: slotMat(d.g, 'head', dl), cls: d.g.cls, team: d.team, facing: d.facing });
+      B.props.push({ x0: d.x, y0: d.y, x: clamp(d.x + a.facing * rand(10, 22), B.field.x0, B.field.x1), y: clamp(d.y + rand(-5, 6), B.field.y0, B.field.y1), t: B.clock, mat: slotMat(d.g, 'head', dl), relic: helmRelic(d.g), cls: d.g.cls, team: d.team, facing: d.facing });
       fxText(B, d, $t('combat.resolveAttack.helmet_torn_off'), '#ffd24a');
       feed(B, $t('combat.resolveAttack.name_knocks_the_helmet_from', { name: a.g.name, name2: d.g.name }), a.team);
       B.exc += 0.04 * a.show;
@@ -2263,6 +2263,8 @@ function fightPoses(B, flags, adt) {
 // bronze, and so is the shield on his arm; the blade he is handed for the sand is plain dull iron. (His portrait has
 // the wooden one of the yard on its wall. He is not sent out to be killed with that.)
 const MAT_SCHOOL = ITEM_MAT[2], MAT_PLAIN = { m: '#74777b', d: '#55585c', l: '#8d9094', t: '#5e4222' };
+// The first champion's helmet keeps its grade's metal but has lost its crest.
+function helmRelic(g) { return g.gear && g.gear.head && g.gear.head.relic; }
 // A helmet from the side, as his portrait has it from the front: a dome with a band of its trim round the brow, a
 // brim (broad on a murmillo and a thraex), a piece down over the cheek that leaves his face bare, a guard for the
 // neck, and on top what his school wears: the fin and horsehair of the murmillo, the griffin and plume of the
@@ -2270,7 +2272,7 @@ const MAT_SCHOOL = ITEM_MAT[2], MAT_PLAIN = { m: '#74777b', d: '#55585c', l: '#8
 // (M: ITEM_MAT). Whoever paints one gives the brush, H(x, y, w, h, colour, on): x is forward from the middle of the
 // head and y down, the row of his eyes being -34; on: laid on the helmet, and no part of its shape. grand: an
 // officer's work or better, which has a ridge of its trim over the crown. sway: how far what is on top of it trails.
-function helmRects(H, M, cls, team, teamD, teamL, grand, sway) {
+function helmRects(H, M, cls, team, teamD, teamL, grand, sway, relic) {
   // The socket never moves. The hair bends along its length and kicks up at the loose end.
   sway = clamp(sway, -3, 2);
   const lift = Math.round(Math.max(0, -sway) * 0.6);
@@ -2283,8 +2285,14 @@ function helmRects(H, M, cls, team, teamD, teamL, grand, sway) {
   H(1, -35, b0 + bw - 1, 1, M.l, 1); H(b0, -35, 3, 1, M.d, 1);
   H(-4, -34, 1, 3, M.d, 1); H(0, -34, 1, 3, M.l, 1); H(-1, -30, 2, 1, M.d, 1);                                // (the edges of the cheek piece)
   H(-4, -35, 1, 1, M.l, 1);      // the pin of the cheek piece
-  if (grand) { H(-2, -39, 5, 1, M.l, 1); H(3, -38, 1, 1, M.l, 1); }                                           // (the ridge over its crown, polished, is seen as the line of its top)
-  if (cls === 'murmillo') {
+  if (grand && relic !== 'oldhelm') { H(-2, -39, 5, 1, M.l, 1); H(3, -38, 1, 1, M.l, 1); }                                           // (the ridge over its crown, polished, is seen as the line of its top)
+  if (relic === 'oldhelm') {
+    // The empty socket, a dent under it and the gold pin of the cheek piece.
+    H(-2, -40, 2, 1, M.t); H(1, -40, 1, 1, M.t);
+    H(-2, -38, 2, 1, M.d, 1); H(-2, -37, 1, 1, M.l, 1); H(2, -37, 1, 1, M.d, 1);
+    H(-5, -33, 1, 3, M.m); H(-5, -31, 3, 1, M.d, 1);
+    H(-2, -34, 1, 1, M.t, 1); H(-2, -33, 1, 1, M.d, 1);
+  } else if (cls === 'murmillo') {
     // The bowl flares over the nape. A rivet holds the cheek piece below the band.
     H(-5, -33, 1, 2, M.m); H(-6, -32, 4, 1, M.d); H(-6, -32, 2, 1, M.l, 1);
     H(-2, -34, 2, 2, M.d, 1); H(-2, -34, 1, 1, M.l, 1); H(-2, -32, 1, 1, M.t, 1);
@@ -2375,7 +2383,7 @@ function spriteRects(o) {
       H(2, -31, 2, 1, skinD, 1); H(-3, -31, 3, 2, skinD, 1); H(1, -30, 3, 1, skinD, 1);      // his mouth, the nape of his neck, and under his jaw
       if (bearded) H(1, -31, 3, 2, hair, 1);
       if (style === 2 && fall < 2) { H(-4, -31, 1, 3, hair); H(-5, -30, 1, 2, hair); H(-5, -30, 1, 1, hairL, 1); }      // worn long, a lock of his hair comes out from under it behind
-      helmRects(H, mHead, cls, team, teamD, teamL, grand(mHead), sway);
+      helmRects(H, mHead, cls, team, teamD, teamL, grand(mHead), sway, helmRelic(g));
       if (!o.down && grand(mHead) && Math.sin((o.clock || 0) * 0.8 + seed) > 0.93) { H(0, -38, 1, 1, '#ffffff', 1); H(-1, -37, 1, 1, '#ffffff', 1); }      // and the sun on a fine one
       return;
     }
