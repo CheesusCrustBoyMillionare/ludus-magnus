@@ -3221,6 +3221,23 @@ test('Chest armour: seven outlines, two shoulder straps and five hanging tabs, w
   }
   assert(shapes.size === ITEM_MAT.length, 'two grades of chest armour have the same outline');
 }));
+test('A legate’s cuirass: silver scales under a knotted sash, with the loose ends clear of the five tabs', () => wholeGame()(function () {
+  const it = RELICS.cuirass, steel = ITEM_MAT[RELIC_MAT.cuirass];
+  const paint = (seed, fit) => {
+    const rows = Array.from({ length: ITEM_N }, () => Array(ITEM_N).fill(''));
+    drawItemArt({ fillRect(x, y) {
+      if (this.fillStyle.startsWith('#')) rows[y][x] = this.fillStyle;
+    } }, it.slot, it.r, '', { relic: 'cuirass', seed, fit });
+    return rows;
+  };
+  const rows = paint(1, ''), gold = '#e8b545', red = '#c23b2e';
+  assert(!rows[5][15] && !rows[5][16] && [9, 22].every(x => rows[5][x] === steel.t), 'blocked neck or missing shoulder clasps');
+  assert(steel === ITEM_MAT[4] && rows[15][17] === steel.m && rows[15][19] !== steel.m && rows[18][17] !== steel.m && rows[18][19] === steel.m, 'successive rows should be offset by half a scale');
+  for (let y = 8; y <= 18; y++) assert(rows[y].slice(26 - y, 30 - y).includes(red), 'a break in the sash at row ' + y);
+  assert(rows[19][7] === gold && rows[20][3] === red && rows[25][3] === red && rows[21][15] === steel.t, 'lost the knot, a loose end or the buckle');
+  for (const x of [7, 11, 15, 20, 24]) assert(rows[25][x] === red && rows[x === 15 ? 28 : 26][x] === gold, 'lost a gold tip at ' + x);
+  assert(paint(4713, 'studded').join() === rows.join(), 'the smith marked the relic');
+}));
 test('Legs armour: two greaves that taper to the ankle, the same fitting on each and both bindings left clear', () => wholeGame()(function () {
   const shapes = new Set(), fits = Object.keys(FITS).filter(k => !FITS[k].weapon), ink = '#1c1310';
   for (let r = 0; r < ITEM_MAT.length; r++) {

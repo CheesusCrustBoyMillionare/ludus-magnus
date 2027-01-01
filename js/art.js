@@ -462,14 +462,49 @@ function drawItemArt(ctx, slot, r, cls, o) {
       const body = [[5, 26], [4, 27], [4, 27], [5, 26], [6, 25], [6, 25], [6, 25], [7, 24], [7, 24], [7, 24], [7, 24], [7, 24], [6, 25], [6, 25]];
       mass(7, body, pal, 0.5);
       wipe(13, 7, 6, 1); wipe(14, 8, 4, 1);                                                // the neck
-      if (relic) {                               // silvered scale, and a legate's red sash knotted over it
-        body.forEach(([a, b], j) => { for (let x = a; x <= b; x++) if (at(x, 7 + j)) { const s = (x + ((j >> 1) & 1) * 2) % 4; put(x, 7 + j, j % 2 ? 'dmdD'[s] : 'lmmd'[s]); } });
-        limb(25, 6, 8, 19, 1.8, 1.8, u => (u > 0 ? 'R' : 'r'));
-        limb(8, 20, 5.5, 27, 1.2, 0.9, u => (u > 0 ? 'R' : 'r')); limb(9.5, 20, 11, 28, 1.2, 0.9, u => (u > 0.2 ? 'R' : 'r'));
-        disc(8.5, 19.5, 2.3, u => (u > 0.2 ? 'R' : 'r'));
-        R(6, 21, 20, 1, 'g'); R(15, 21, 2, 1, 'G');
-        strips(22, 5, 'r', 'r', 'g');
-        for (const x of [6, 10, 14, 19, 23]) put(x, 22, 'R');
+      if (relic) {
+        // The next row of silver scales shows between the rounded ends of the row above.
+        const scales = [['llmd', 'hlmd', 'DlmD'], ['lmmd', 'lmmd', 'DmmD'], ['mmdD', 'mmdD', 'DmdD']];
+        body.forEach(([a, b], j) => {
+          const y = j + 7, shift = 2 * (Math.floor(j / 3) % 2);
+          for (let x = a; x <= b; x++) if (at(x, y)) {
+            const shade = x + Math.floor(j / 4);
+            put(x, y, scales[shade < 15 ? 0 : shade < 24 ? 1 : 2][j % 3][(x + shift) % 4]);
+          }
+        });
+        P([[8, 10], [9, 10], [11, 12], [17, 17], [21, 14]], 'h');
+        // The neck and the armholes are bound in gold.
+        both([[9, 3], [10, 3], [11, 3], [3, 7]], 'm', 'd');
+        both([[7, 3], [8, 3], [6, 4], [5, 5], [4, 6]], 'h', 'l');
+        both([[11, 4], [12, 5], [12, 6], [12, 7], [13, 8], [14, 9], [15, 9]], 'g', 'G');
+        both([[4, 7], [5, 6], [6, 5], [7, 4], [8, 4]], 'g', 'y');
+        both([[3, 8], [4, 9], [5, 10], [6, 11], [6, 12], [6, 13], [7, 14], [7, 15], [7, 16], [7, 17], [7, 18]], 'g', 'y');
+        both([[4, 8], [5, 9], [6, 10], [7, 11], [7, 12]], 'h', 'd');
+        // Gold shoes on the five tabs. The middle one hangs a little lower than the others.
+        strips(22, 6, 'r', 'A');
+        for (const x of [6, 10, 14, 19, 23]) {
+          const w = x === 14 ? 4 : 3, y = x === 14 ? 28 : 26;
+          R(x, 22, 1, 3, 'R'); put(x + 1, 23, 'G');
+          R(x, y, w, 1, 'g'); put(x, y, 'G'); R(x, y + 1, w, 1, 'y');
+        }
+        R(6, 19, 20, 1, 'g'); R(6, 20, 20, 1, 'C'); R(6, 21, 20, 1, 'y');
+        both([[8, 20], [11, 20]], 'G', 'g');
+        R(13, 19, 6, 4, 'y'); R(13, 19, 6, 1, 'G'); R(13, 20, 1, 2, 'g');
+        R(14, 20, 4, 2, 'k'); R(15, 20, 2, 2, 't'); put(15, 20, 'b');
+        // The sash passes over the belt. Its loose ends fall outside the skirt.
+        const silk = u => u > 0.48 ? 'R' : u < -0.48 ? 'A' : 'r';
+        limb(23, 8, 7, 21, 2.3, 1.7, () => 'D');
+        limb(23, 7, 7, 20, 2.3, 1.7, silk);
+        P([[19, 10], [18, 11], [14, 14], [13, 15], [9, 18]], 'R');
+        limb(7, 19, 2, 21, 1.4, 1.3, silk); limb(7, 20, 3, 27, 1.5, 1, silk);
+        disc(7.5, 19.5, 2.6, silk);
+        P([[5, 18], [6, 19], [7, 20], [8, 21], [5, 22], [4, 21]], 'A');
+        P([[5, 19], [6, 20], [7, 21]], 'R'); put(6, 18, 'G'); P([[7, 19], [8, 20]], 'g');
+        P([[2, 20], [2, 21], [2, 26], [3, 27]], 'g');
+        for (const x of [9, 22]) {
+          disc(x + 0.5, 6.5, 2.1, G3);
+          disc(x + 0.5, 6.5, 1.2, u => u > 0 ? 't' : 'T'); put(x, 6, 'b');
+        }
         return;
       }
       // Two straps come down over the turned edge of the neck. Each has a tongue through a square buckle.
