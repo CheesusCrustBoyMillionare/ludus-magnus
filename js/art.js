@@ -40,7 +40,7 @@ const RARITY_COL = ['#8a8a8a', '#c2b79d', '#7fb85a', '#5aa0e0', '#b77be8', '#e8b
 // Letters: h l m d D metal · t T trim · w W wood · e c C leather (light, main, dark) · G g y gold · J j gem ·
 // n N cloth · r R crest red · s S skin · f F fur · q laurel · k ink · x rust on the two worst grades · p a pit on the
 // worst · v a rivet from iron upward · o O a stud and its shadow.
-// b i I the bright, middle and shaded faces of a lead weight.
+// b i I the cool faces of lead and splint steel · a A the lip and shade of an oiled lining.
 const ITEM_BAND = [0, 0, 1, 1, 2, 2, 3];
 const ITEM_N = 32;
 
@@ -473,7 +473,6 @@ function drawItemArt(ctx, slot, r, cls, o) {
         R(x - 1, 6, 5, 3, dark); R(x - 1, 6, 5, 1, bright); R(x - 1, 7, 1, 1, bright);
         R(x, 7, 3, 1, 'k'); put(x + 1, 7, fine ? 'g' : 'm'); put(x + 1, 9, 'C');
       }
-      if (fit === 'lined') both([[12, 6], [13, 7], [14, 8], [15, 8]], 'e', 'c');
       if (lea) {
         // Stitches hold the sides of the jerkin. The iron plate comes to a point over the belly.
         for (let y = 11; y < 19; y += 2) both([[8, y], [9, y + 1]], 'C', 'e');
@@ -768,129 +767,95 @@ function drawItemArt(ctx, slot, r, cls, o) {
     }
     if (edges.length && (band === 0 || (band === 1 && rw() < 0.5))) { const [x, y] = edges[Math.floor(rw() * edges.length)]; cells[y * N + x] = ''; }
   }
-  // ---- what the smith has done to it since: armour only; a weapon's fitting is in how it was drawn above. Each is
-  // placed by the shape of the piece it is on, so that it sits on the drawing and not across it:
-  //   studded    a line of studs following the rim, just inside it
-  //   braced     two splints riveted on, where the slot's joints are
-  //   lightened  rows of slits cut through the plate
-  //   lined      oiled leather showing along the lower and the shaded edges
-  //   padded     a roll of cloth under the bottom edge
-  if (slot === 'legs' && !relic && fit) {
-    // The smith fits both greaves alike, clear of the buckles and any nicks in the edge.
-    const onPair = (pts, left, right) => {
-      for (const [x, y] of pts) {
-        if (at(x, y)) put(x, y, left);
-        if (at(N - 1 - x, y)) put(N - 1 - x, y, right || left);
-      }
-    };
-    if (fit === 'studded') {
-      for (const [x, y] of [[5, 6], [11, 6], [4, 14], [5, 17], [11, 14], [10, 18], [6, 24], [11, 24]]) {
-        onPair([[x, y]], 'o'); onPair([[x, y + 1]], 'O');
-      }
-    } else if (fit === 'braced') {
-      for (let y = 14; y <= 19; y++) {
-        const x = y < 16 ? 5 : 6, pin = y === 14 || y === 19;
-        onPair([[x, y]], pin ? 'o' : 'l', pin ? 'o' : 'D');
-        onPair([[x + 1, y]], 'D', 'l');
-      }
-    } else if (fit === 'lightened') {
-      for (const x of [6, 10]) for (const y of [13, 17]) onPair([[x, y], [x, y + 1], [x, y + 2]], 'k');
-    } else if (fit === 'lined' || fit === 'padded') {
-      const pad = fit === 'padded';
-      onPair([[3, 9], [4, 9], [5, 10], [6, 10], [11, 10], [12, 9]], pad ? 'n' : 'e', pad ? 'N' : 'c');
-      onPair([[4, 25], [5, 26], [6, 26], [7, 27], [8, 27], [9, 27], [10, 27], [11, 26], [12, 25]], pad ? 'n' : 'e');
-      onPair([[5, 25], [6, 25], [7, 26], [8, 26], [9, 26], [10, 26], [11, 25]], pad ? 'N' : 'c');
-    }
-  } else if (slot === 'shoulders' && !relic && fit) {
-    // Follow the arc of the plates, clear of the boss, the strap and any nicks in the edge.
+  // ---- the smith's fittings. Only a weapon has its fitting drawn with the piece itself. ----
+  if (fit && slot !== 'weapon' && !relic) {
+    // A fitting ends where the plate does, even at a nick in the rim. The two greaves are fitted alike.
     const set = (x, y, c) => { if (at(x, y)) put(x, y, c); };
+    const paired = slot === 'head' || slot === 'chest' || slot === 'legs';
+    const across = (x, w, fn) => { fn(x); if (paired) fn(N - w - x); };
     if (fit === 'studded') {
-      for (const x of [5, 8, 11, 14, 17, 20]) {
-        const y = shoulderRim(x);
-        set(x, y - 1, 'o'); set(x, y, 'O'); set(x, y + 2, 'o');
+      // Rounded brass heads sit proud of the plate, with a glint at the top left and shade beneath.
+      const stud = (x, y) => across(x, 2, a => {
+        set(a, y, 'o'); set(a + 1, y, 'g');
+        set(a, y + 1, 'y'); set(a + 1, y + 1, 'O');
+      });
+      if (slot === 'head') {
+        for (const x of [5, 9, 13]) stud(x, 14);
+        stud(6, 20); stud(8, 24);
+      } else if (slot === 'chest') {
+        for (const y of [10, 14, 17]) stud(8, y);
+        stud(12, 10); stud(7, 24); stud(11, 24);
+      } else if (slot === 'legs') {
+        for (const x of [5, 10]) { stud(x, 6); stud(x, 14); stud(x, 24); }
+      } else if (slot === 'arms') {
+        for (const [x, y] of [[4, 7], [8, 10], [12, 13], [15, 17], [19, 12], [24, 12], [19, 17], [24, 17], [17, 23], [24, 23]]) stud(x, y);
+      } else if (slot === 'shoulders') {
+        for (const x of [4, 8, 12, 16, 20]) stud(x, shoulderRim(x) - 2);
+        for (const x of [5, 9, 13, 17]) stud(x, shoulderRim(x) + 2);
       }
     } else if (fit === 'braced') {
-      for (const a of [8, 19]) for (let y = 11; y <= 22; y++) {
-        const x = a - Math.floor((y - 11) / 4);
-        set(x, y, y === 11 || y === 22 ? 'o' : 'l'); set(x + 1, y, 'D');
+      // A cold steel splint has a bright edge, a shadow where it stands off the plate and a pin at either end.
+      const splint = (x, y, i, last, along) => across(x, 3, a => {
+        const pin = i === 0 || i === last;
+        const strip = pin ? 'ogy' : i === 1 || i === last - 1 ? 'iIk' : 'biI';
+        const width = slot === 'shoulders' && a === 8 ? 2 : 3;      // beside the boss
+        for (let k = 0; k < width; k++) set(a + (along ? 0 : k), y + (along ? k : 0), strip[k]);
+      });
+      if (slot === 'head') {
+        for (let i = 0; i <= 6; i++) splint(10 - Math.floor(i / 2), 9 + i, i, 6);
+        for (let i = 0; i <= 5; i++) splint(i < 3 ? 5 : i < 5 ? 6 : 7, 19 + i, i, 5);
+      } else if (slot === 'chest') {
+        for (let i = 0; i <= 8; i++) splint(i < 4 ? 8 : 9, 10 + i, i, 8);
+      } else if (slot === 'legs') {
+        for (let i = 0; i <= 9; i++) splint(i < 3 ? 8 : 7, 13 + i, i, 9);
+      } else if (slot === 'arms') {
+        for (let i = 0; i <= 8; i++) splint(8 + i, 13 + Math.round(i * 0.75), i, 8, true);
+        for (let i = 0; i <= 6; i++) splint(22, 10 + i, i, 6);
+      } else if (slot === 'shoulders') {
+        for (const x of [8, 19]) for (let i = 0; i <= 11; i++) splint(x - Math.floor(i / 4), 11 + i, i, 11);
       }
     } else if (fit === 'lightened') {
-      for (const x of [6, 8, 19, 21]) for (let y = 12; y <= 14; y++) set(x, y, 'k');
-    } else if (fit === 'lined' || fit === 'padded') {
-      const pad = fit === 'padded';
-      for (let x = 5; x <= 18; x++) {
-        const y = shoulderRim(x) + (band >= 2 ? 9 : 8);
-        set(x, y, pad ? 'n' : 'e'); set(x, y - 1, pad ? 'N' : 'c');
-      }
-    }
-  } else if (slot !== 'weapon' && fit) {
-    const helm = slot === 'head' && !relic, cuirass = slot === 'chest' && !relic, sleeve = slot === 'arms' && !relic;
-    const snap = cells.slice(), was = (x, y) => (x < 0 || y < 0 || x >= N || y >= N ? '' : snap[y * N + x]);
-    const body = c => metal(c) || c === 'c' || c === 'e' || c === 'C';
-    const rimmed = (x, y) => !(was(x - 1, y) && was(x + 1, y) && was(x, y - 1) && was(x, y + 1));
-    const deep = (x, y) => was(x, y) && !rimmed(x, y);
-    const set = (x, y, c) => {
-      // A fitting on the sleeve stops short of the hand, the wrist band and the shoulder ties.
-      if (sleeve && (!was(x, y) || (x >= 18 && y < 10) || (x <= 5 && y >= 12))) return;
-      cells[y * N + x] = c;
-    };
-    let y0 = N, y1 = 0;
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (body(was(x, y))) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-    if (fit === 'studded') {
-      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-        if (cuirass && ((y >= 5 && y <= 8) || (y >= 20 && y <= 22 && x >= 13 && x <= 18))) continue;      // clear of the buckles
-        if (helm && band >= 2 && y < 8) continue;      // the gleam on the horsehair is not metal
-        if (!body(was(x, y)) || !deep(x, y) || (x + 2 * y) % 5) continue;
-        if (!(rimmed(x - 1, y) || rimmed(x + 1, y) || rimmed(x, y - 1) || rimmed(x, y + 1))) continue;
-        set(x, y, 'o'); if (deep(x, y + 1) && body(was(x, y + 1))) set(x, y + 1, 'O');
-      }
-    } else if (fit === 'braced' && cuirass) {
-      // The braces run down the sides between the straps and the belt.
-      for (const x of [8, 22]) {
-        R(x, 10, 1, 9, 'l'); R(x + 1, 10, 1, 9, 'D');
-        put(x, 10, 'o'); put(x, 18, 'o');
-      }
-    } else if (fit === 'braced' && sleeve) {
-      // One splint follows the slope of the upper arm. The other runs from wrist to elbow.
-      for (let x = 8; x <= 16; x++) {
-        const y = 13 + Math.round((x - 8) * 0.75);
-        set(x, y, x === 8 || x === 16 ? 'o' : 'l'); set(x, y + 1, 'D');
-      }
-      for (let y = 10; y <= 16; y++) { set(22, y, y === 10 || y === 16 ? 'o' : 'l'); set(23, y, 'D'); }
-    } else if (fit === 'braced') {
-      for (const x of { head: [8, 22], chest: [10, 20], shoulders: [10, 18], legs: [7, 21], arms: [9, 23] }[slot] || []) {
-        let first = true, last = -1;
-        for (let y = 0; y < N; y++) {
-          if (!(body(was(x, y)) && body(was(x + 1, y)) && deep(x, y) && deep(x + 1, y))) continue;
-          set(x, y, first ? 'o' : 'l'); set(x + 1, y, 'D'); first = false; last = y;
+      // Light falls on the lip inside each cut. Those in the sleeve slant with the arm.
+      const vent = (x, y, n, slant) => across(x, 1, a => {
+        for (let i = 0; i < n; i++) {
+          const u = slant ? a + i : a, v = slant ? y - i : y + i;
+          const lip = slot === 'head' && u < 16 ? u - 1 : u + 1;      // clear of the stone in the crown
+          set(u, v, 'k'); set(lip, v, i === n - 1 ? 'o' : 'b');
         }
-        if (last >= 0) set(x, last, 'o');
+      });
+      if (slot === 'head') { vent(10, 11, 3); vent(13, 11, 3); }
+      else if (slot === 'chest') { for (const y of [11, 16]) { vent(9, y, 3); vent(12, y, 3); } }
+      else if (slot === 'legs') { for (const y of [13, 17]) { vent(6, y, 3); vent(10, y, 3); } }
+      else if (slot === 'arms') {
+        for (const [x, y] of [[9, 16], [12, 18], [14, 20]]) vent(x, y, 3, true);
+        vent(21, 12, 4); vent(24, 12, 4);
+      } else if (slot === 'shoulders') for (const x of [6, 8, 19, 21]) vent(x, 12, 3);
+    } else if (fit === 'padded' || fit === 'lined') {
+      // The seam draws a roll of linen into tufts. The oiled red hide has a narrow lip sewn with light thread.
+      const pad = fit === 'padded';
+      const hem = (x, y, i) => across(x, 1, a => {
+        const seam = i % 4 === 3;
+        set(a, y - 2, pad ? (seam ? 'C' : 'N') : 'A');
+        set(a, y - 1, pad ? (seam ? 'N' : i % 4 === 0 ? 'o' : 'n') : (i % 3 === 1 ? 'n' : 'a'));
+        set(a, y, pad ? (seam ? 'C' : 'N') : 'A');
+      });
+      if (slot === 'head') {
+        // Under the cheek guards, leaving the eyes and nose free.
+        for (let x = 5; x <= 11; x++) hem(x, 17 + x, x - 5);
+      } else if (slot === 'chest') {
+        for (let x = 6; x <= 15; x++) if (x !== 9 && x !== 13) hem(x, x < 14 ? 27 : 28, x - 6);
+        for (let x = 7; x <= 15; x++) hem(x, 18, x - 7);
+      } else if (slot === 'legs') {
+        for (let x = 4; x <= 12; x++) {
+          hem(x, x < 6 || x > 10 ? 9 : 10, x - 4);
+          hem(x, x < 6 || x > 10 ? 26 : 27, x - 4);
+        }
+      } else if (slot === 'arms') {
+        for (let x = 6; x <= 15; x++) hem(x, 15 + Math.round((x - 6) * 0.8), x - 6);
+        for (let x = 17; x <= 26; x++) hem(x, 27 - Math.floor(Math.abs(x - 21) / 3), x - 17);
+      } else if (slot === 'shoulders') {
+        for (let x = 5; x <= 18; x++) hem(x, shoulderRim(x) + (band >= 2 ? 9 : 8), x - 5);
       }
-    } else if (fit === 'lightened' && sleeve) {
-      // The vents follow the plates, well away from the pin at the elbow.
-      for (const [x, y] of [[9, 16], [12, 18], [14, 20]]) for (let k = 0; k < 3; k++) set(x + k, y - k, 'k');
-      for (const x of [21, 24]) for (let y = 12; y <= 15; y++) set(x, y, 'k');
-    } else if (fit === 'lightened' && cuirass) {
-      // Two rows of vents keep clear of the central ridge and the buckle.
-      for (const x of [9, 12]) for (const y of [11, 16]) both([[x, y], [x, y + 1], [x, y + 2]], 'k');
-    } else if (fit === 'lightened' && helm) {
-      // Two vents either side of the crown, clear of the brow, the stone and the eyes.
-      for (const x of [10, 13]) for (let y = 11; y < 14; y++) both([[x, y]], 'k');
-    } else if (fit === 'lightened') {
-      const rows = { head: [0.3], chest: [0.28, 0.6], shoulders: [0.3, 0.62], legs: [0.3, 0.62], arms: [0.42, 0.8] }[slot] || [0.5];
-      for (const t of rows) {
-        const ya = Math.round(y0 + (y1 - y0) * t);
-        const slits = y => { const out = []; for (let x = 0; x < N; x++) if (x % 3 === 1 && [0, 1, 2].every(k => body(was(x, y + k)) && deep(x, y + k)) && deep(x + 1, y)) out.push(x); return out; };
-        const y = [0, 1, -1, 2, -2, 3].map(k => ya + k).find(y => slits(y).length >= 2);      // a row that has room for them
-        if (y !== undefined) for (const x of slits(y)) { set(x, y, 'k'); set(x, y + 1, 'k'); set(x, y + 2, 'k'); }
-      }
-    } else for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const c = was(x, y);
-      if (!c || c === 'k') continue;
-      if (cuirass && y >= 19 && y <= 22) continue;      // the lining stops at the belt and starts again on the tabs
-      if (helm && y < 18) continue;      // the lining goes under the cheek guards, never the plume
-      if (fit === 'lined' && body(c)) { if (!was(x, y + 1)) set(x, y, 'e'); else if (!was(x + 1, y) || (!was(x, y + 2) && !rimmed(x, y))) set(x, y, 'c'); }
-      if (fit === 'padded') { if (!was(x, y + 1)) set(x, y, 'n'); else if (!was(x, y + 2) && !rimmed(x, y)) set(x, y, 'N'); }
     }
   }
   // ---- the outline, then colour (a master-wrought piece shines white where a plain one only catches the light) ----
@@ -910,7 +875,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
     m: V.m, d: cool(V.d), D: cool(tone(V.d, 0.74), 0.34), l: warm(V.l), h: top ? '#ffffff' : warm(tone(V.l, 1.14), 0.34), t: V.t, T: cool(tone(V.t, 0.68)),
     w: tone('#7a5a2a', wood), W: cool(tone('#5e4222', wood)), c: tone('#8a5a34', leather), e: warm(tone('#a87244', leather), 0.2), C: cool(tone('#5e3a22', leather)),
     g: '#e8b545', G: warm('#fbe08a', 0.3), y: cool('#a87a26', 0.18),
-    b: '#c4dbe5', i: '#8296ab', I: '#41465e',
+    b: '#c4dbe5', i: '#8296ab', I: '#41465e', a: tone('#d36e38', leather), A: tone('#752e23', leather),
     j: r === 6 ? '#b77be8' : '#d8402e', J: r === 6 ? '#f0e0ff' : '#ff9a8a', n: '#d8c8a0', N: cool('#a89870', 0.16),
     r: dye ? dye[0] : '#c23b2e', R: dye ? dye[1] : warm('#ef7a66', 0.16), s: '#d9a57c', S: cool('#a87450', 0.14), f: '#c8913c', F: cool('#8a6226'), q: '#8fc35a', k: ink,
     o: '#fff6d8', O: mixHex(cool(M.d), ink, 0.4),
