@@ -2263,7 +2263,7 @@ function fightPoses(B, flags, adt) {
 // bronze, and so is the shield on his arm; the blade he is handed for the sand is plain dull iron. (His portrait has
 // the wooden one of the yard on its wall. He is not sent out to be killed with that.)
 const MAT_SCHOOL = ITEM_MAT[2], MAT_PLAIN = { m: '#74777b', d: '#55585c', l: '#8d9094', t: '#5e4222' };
-// The first champion's helmet keeps its grade's metal but has lost its crest.
+// A relic may keep the metal of its grade but have a crest of its own.
 function helmRelic(g) { return g.gear && g.gear.head && g.gear.head.relic; }
 // A helmet from the side, as his portrait has it from the front: a dome with a band of its trim round the brow, a
 // brim (broad on a murmillo and a thraex), a piece down over the cheek that leaves his face bare, a guard for the
@@ -2286,7 +2286,20 @@ function helmRects(H, M, cls, team, teamD, teamL, grand, sway, relic) {
   H(-4, -34, 1, 3, M.d, 1); H(0, -34, 1, 3, M.l, 1); H(-1, -30, 2, 1, M.d, 1);                                // (the edges of the cheek piece)
   H(-4, -35, 1, 1, M.l, 1);      // the pin of the cheek piece
   if (grand && relic !== 'oldhelm') { H(-2, -39, 5, 1, M.l, 1); H(3, -38, 1, 1, M.l, 1); }                                           // (the ridge over its crown, polished, is seen as the line of its top)
-  if (relic === 'oldhelm') {
+  if (relic === 'eaglecrest') {
+    // The tips trail the stride. The quills stay bound together at the brow.
+    const { pinion, back, mantle, neck } = EAGLE_COAT;
+    for (let d = -1; d <= 1; d++) {
+      const x = 5 * d + sway - 1;
+      if (!d) H(x, -45, 2, 1, pinion);
+      H(x, -44, d ? 2 : 3, 1, d ? pinion : mantle);
+      H(4 * d + sway * 0.75 - 1, -43, 3, 1, d ? mantle : neck);
+      H(3 * d + sway / 2 - 1, -42, 3, 1, d ? neck : back);
+      H(2 * d + sway / 4 - 1, -41, 2, 1, d ? back : neck);
+    }
+    H(-3, -40, 6, 1, '#e8b545'); H(-1, -40, 2, 1, '#fce395', 1);
+    H(2, -35, 2, 1, '#e8b545', 1); H(-2, -33, 1, 1, '#e8b545', 1);
+  } else if (relic === 'oldhelm') {
     // The empty socket, a dent under it and the gold pin of the cheek piece.
     H(-2, -40, 2, 1, M.t); H(1, -40, 1, 1, M.t);
     H(-2, -38, 2, 1, M.d, 1); H(-2, -37, 1, 1, M.l, 1); H(2, -37, 1, 1, M.d, 1);

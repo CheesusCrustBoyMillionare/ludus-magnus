@@ -62,9 +62,37 @@ function artRng(seed) {
   return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
+// Three feathers from the eagle rock, seen from the front both on the rack and on a man.
+// The rack takes the letters of its palette and a portrait takes the colours themselves.
+const EAGLE_PLUMES = [
+  '............vV............',
+  '...........vvVU...........',
+  'vvVU......VvuvVU......VvvV',
+  'VuvvVU....uVuvvu....UVvuvU',
+  '.Vvuuvuv..VuuvVU..vuuvuvU.',
+  '..VUvuuVv.UvuuvU.vVuuvVU..',
+  '...UVvUuuV.vuVU.VuuVvvU...',
+  '.....UVvvuuVuVUuuvvVU.....',
+  '.......UVvuuuVuuuVU.......',
+];
+function plumeTones() {
+  const { pinion, back, mantle, neck } = EAGLE_COAT;
+  return { U: pinion, V: back, v: mantle, u: neck };
+}
+function eaglePlumes(R, x, y, tones) {
+  EAGLE_PLUMES.forEach((row, j) => {
+    for (let i = 0, end; i < row.length; i = end) {
+      const c = row[i];
+      end = i + 1;
+      while (row[end] === c) end++;
+      if (c !== '.') R(x - 13 + i, y + j, end - i, 1, tones ? tones[c] : c);
+    }
+  });
+}
+
 function drawItemArt(ctx, slot, r, cls, o) {
   o = o || {};
-  const relic = o.relic && (RELIC_MAT[o.relic] !== undefined || o.relic === 'oldhelm') ? o.relic : '';
+  const relic = o.relic && (RELIC_MAT[o.relic] !== undefined || o.relic === 'oldhelm' || o.relic === 'eaglecrest') ? o.relic : '';
   const kingsblade = slot === 'weapon' && o.relic === 'kingsblade', cutlass = slot === 'weapon' && o.relic === 'cutlass';
   const band = ITEM_BAND[r], M = ITEM_MAT[RELIC_MAT[relic] ?? r], fit = kingsblade || cutlass ? '' : o.fit || '';
   const hi = !relic && r < 6 && r % 2 === 1;      // the better grade of the two that share a drawing: it gets a step up in shape
@@ -441,6 +469,39 @@ function drawItemArt(ctx, slot, r, cls, o) {
   const shoulderRim = x => 19 - Math.round((x - 11) * (x - 11) / 34);
   const armour = {
     head: () => {
+      if (relic === 'eaglecrest') {
+        eaglePlumes(R, 16, 1);
+        // The three quills meet in a gold socket on the crown.
+        R(11, 9, 10, 2, 'y'); R(12, 9, 8, 1, 'g'); R(12, 9, 3, 1, 'G');
+        R(13, 10, 6, 2, 'g'); R(14, 10, 2, 1, 'G');
+        mass(11, sym([5, 8, 10, 11, 11, 12, 12, 12]), METAL, 0.8);
+        R(15, 11, 1, 6, 'l'); R(16, 11, 1, 6, 'd');
+        both([[12, 12], [11, 13], [10, 14], [9, 14]], 'h', 'm');
+        both([[13, 12], [12, 13], [11, 14], [10, 15]], 'm', 'D');
+        // A blue fillet under a pair of wings that meet over the nose.
+        R(4, 16, 24, 3, 'T'); R(5, 16, 21, 2, 't'); R(6, 16, 7, 1, 'b');
+        both([[5, 14], [6, 15], [7, 16], [8, 16], [9, 17], [10, 17], [11, 17], [12, 18], [13, 18], [14, 18]], 'y', 'D');
+        both([[5, 13], [6, 14], [7, 15], [8, 15], [9, 16], [10, 16], [11, 16], [12, 17], [13, 17], [14, 17]], 'G', 'g');
+        both([[6, 13], [7, 14], [8, 14], [9, 15], [10, 15], [12, 16], [13, 16]], 'g', 'y');
+        both([[10, 15], [11, 15], [13, 16], [14, 16]], 'G', 'g');
+        // The plates are hinged high. Their lower edges turn under the jaw.
+        mass(19, sym([11, 11, 10, 10, 9, 7]), { h: 'D', l: 'k', m: 'k', d: 'k', D: 'D' });
+        const cheek = [[4, 8], [4, 8], [4, 8], [5, 9], [5, 10], [6, 11], [7, 12], [8, 12], [9, 13], [10, 13], [12, 13]];
+        mass(19, cheek, METAL, 0.55); mass(19, cheek.map(([a, b]) => [31 - b, 31 - a]), METAL, 0.55);
+        both([[5, 22], [6, 23], [6, 24], [7, 25], [8, 26], [9, 27], [10, 28], [11, 28], [12, 29]], 't', 'T');
+        both([[8, 23], [9, 24], [10, 25], [11, 26], [12, 27]], 'D');
+        both([[8, 24], [9, 25], [10, 26], [11, 27]], 'h', 'l');
+        both([[8, 22], [9, 23], [10, 24], [11, 25]], 'g', 'y');
+        mass(18, sym([14]), METAL, 0); R(3, 19, 26, 1, 'D');
+        for (const x of [6, 25]) {
+          disc(x + 0.5, 20.5, 2.2, G3);
+          disc(x + 0.5, 20.5, 1.25, T3); put(x, 20, 'b');
+        }
+        // The gold beak comes to a point between the eyes.
+        mass(16, sym([1, 2, 3, 2, 2, 1, 1, 1]), { h: 'G', l: 'G', m: 'g', d: 'y', D: 'y' });
+        put(15, 17, 'h'); put(15, 21, 'G'); put(16, 23, 'D');
+        return;
+      }
       if (relic === 'oldhelm') {
         // Two broken lugs are all that is left of the champion's crest.
         R(11, 4, 10, 2, 'D'); R(12, 4, 8, 1, 'g');
@@ -1321,6 +1382,8 @@ function drawItemArt(ctx, slot, r, cls, o) {
     // The water on the strand, the dark paint round the eye and the white of the sail.
     C.t = '#38668a'; C.T = '#1f3954'; C.v = '#609e9a'; C.u = '#cde6eb'; C.U = '#252532';
     C.R = '#91d8cd'; C.r = '#327b82'; C.o = '#f1d8ac'; C.n = '#bcaa89'; C.D = '#3e3031'; C.l = '#deeff6'; C.d = '#637997';
+  } else if (relic === 'eaglecrest') {
+    Object.assign(C, plumeTones());
   } else if (relic === 'colossus') {
     // The green bronze of the broken shin in the meadow and the sandal in the vault.
     C.u = '#91c6a1'; C.v = '#61a58a'; C.V = '#477465'; C.U = '#1e3837';
@@ -2218,7 +2281,10 @@ function bustHelm(R, cls, H, team, teamD, teamL, relic) {
   const dark = shade(H.d, 0.66), glint = mixHex(H.l, '#fff7d9', 0.57), trim = shade(H.t, 1.4);
   const full = mixHex(H.m, H.l, 0.47), turn = mixHex(H.m, H.d, 0.55);
   const root = shade(teamD, 0.7), tip = mixHex(teamL, '#ffe3ae', 0.34);
-  if (relic === 'oldhelm') {
+  if (relic === 'eaglecrest') {
+    eaglePlumes(R, 24, 0, plumeTones());
+    R(20, 6, 8, 1, '#e8b545'); R(21, 6, 3, 1, '#fce395');
+  } else if (relic === 'oldhelm') {
     // Both lugs are broken, one a little higher than the other.
     R(21, 5, 2, 2, H.t); R(21, 5, 1, 1, trim); R(25, 6, 2, 1, H.t);
   } else if (fin) {
@@ -2262,7 +2328,14 @@ function bustHelm(R, cls, H, team, teamD, teamL, relic) {
   });
   R(17, 11, 2, 2, glint); R(16, 13, 2, 1, glint); R(16, 15, 2, 1, H.l); R(29, 11, 1, 2, H.m);
   R(23, 8, 2, 9, H.d); R(23, 9, 1, 7, H.l); R(25, 9, 1, 6, turn);
-  if (relic === 'oldhelm') {
+  if (relic === 'eaglecrest') {
+    // The same wings and gold beak as on the rack.
+    for (let i = 0; i < 4; i++) {
+      R(14 + 2 * i, 12 + i, 3, 1, '#fce395'); R(31 - 2 * i, 12 + i, 3, 1, '#e8b545');
+      R(15 + 2 * i, 13 + i, 2, 1, '#e8b545'); R(31 - 2 * i, 13 + i, 2, 1, '#926c30');
+    }
+    R(22, 15, 4, 2, '#e8b545'); R(23, 14, 2, 2, '#fce395');
+  } else if (relic === 'oldhelm') {
     // A pair of old dents with a light on the lower edge of each.
     R(17, 10, 4, 1, dark); R(18, 11, 3, 1, H.d); R(18, 12, 2, 1, glint);
     R(26, 11, 3, 1, dark); R(27, 12, 2, 1, H.d); R(27, 13, 2, 1, H.l);
@@ -2297,8 +2370,12 @@ function bustHelm(R, cls, H, team, teamD, teamL, relic) {
   R(brim, 19, 48 - 2 * brim, 2, dark); R(brim, 19, 33 - brim, 1, H.m); R(brim + 1, 19, 8, 1, H.l);
   R(15, 18, 17, 1, H.m); R(17, 18, 5, 1, full); R(29, 18, 4, 1, H.d);
   if (fin || griffin) { R(9, 20, 4, 1, H.m); R(35, 20, 4, 1, H.d); }
-  R(22, 17, 4, 3, H.d); R(22, 17, 3, 2, H.l); R(23, 18, 2, 1, H.m);
-  R(23, 19, 1, 4, H.l); R(24, 19, 1, 4, turn);
+  if (relic === 'eaglecrest') {
+    R(22, 17, 4, 3, '#e8b545'); R(23, 17, 1, 6, '#fce395'); R(24, 19, 1, 4, '#926c30');
+  } else {
+    R(22, 17, 4, 3, H.d); R(22, 17, 3, 2, H.l); R(23, 18, 2, 1, H.m);
+    R(23, 19, 1, 4, H.l); R(24, 19, 1, 4, turn);
+  }
   // Hinged cheek plates curve back in towards his jaw. The far one is in shade.
   for (let y = 21; y < 34; y++) {
     const x = y < 29 ? 12 : 12 + ((y - 27) >> 1), end = y < 27 || y > 30 || fin ? 17 : 16;
