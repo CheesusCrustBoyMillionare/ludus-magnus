@@ -3332,6 +3332,23 @@ test('Shoulders armour: seven high guards with a buckled strap and all five fitt
   }
   assert(shapes.size === ITEM_MAT.length, 'two grades of shoulder guard have the same outline');
 }));
+test('Pelt of the fell lion: the mane frames the mask and four claws hang clear of the clasp on each side', () => {
+  const { tile, w, relics } = gearTiles(), it = relics.pelt;
+  const draw = (seed, fit) => tile(it.slot, it.cls, it.r, seed, false, fit, 'pelt');
+  const dots = draw(1, ''), at = (x, y) => dots[(y + 2) * w + x + 2];
+  assert(it.slot === 'shoulders' && it.r === 5 && at(16, 22) === '#7e241c', 'missing the bronze clasp with its red stone');
+  const ivory = c => c === '#fff6d8' || c === '#d8c8a0';
+  for (const side of [x => x, x => 31 - x]) {
+    assert(at(side(12), 9) === '#e8b545' && at(side(12), 8) === '#1c1310' && ivory(at(side(12), 16)), 'lost an eye, brow or fang');
+    const mane = [8, 9, 10, 11, 12, 13, 14, 15].map(y => at(side(8), y));
+    assert(new Set(mane).size >= 4, 'lost the light and shade on the locks');
+    for (const x of [2, 4, 6, 8]) {
+      const y = x === 4 || x === 6 ? 27 : 26;
+      assert(ivory(at(side(x), y)) && !ivory(at(side(x + 1), y)), 'missing or joined claws');
+    }
+  }
+  assert(draw(4713, 'lined').join() === dots.join(), 'a change of owner or a fitting marked the pelt');
+});
 // Read the colours on the finished tile, frame and all, for every kind of blade and armour.
 function gearTiles() {
   return wholeGame()(function () {
