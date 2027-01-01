@@ -3271,6 +3271,26 @@ test('Legs armour: two greaves that taper to the ankle, the same fitting on each
   }
   assert(shapes.size === ITEM_MAT.length, 'two grades of greaves have the same outline');
 }));
+test('The runner’s greaves: the bronze plates catch the light on the left and three feathers rise from each ankle', () => wholeGame()(function () {
+  const it = RELICS.greaves, bronze = ITEM_MAT[RELIC_MAT.greaves];
+  const draw = (seed, fit) => {
+    const dots = Array(ITEM_N * ITEM_N).fill('');
+    drawItemArt({ fillRect() {} }, it.slot, it.r, '', { relic: 'greaves', seed, fit, dots });
+    return Array.from({ length: ITEM_N }, (_, y) => dots.slice(y * ITEM_N, (y + 1) * ITEM_N));
+  };
+  const rows = draw(1, '');
+  assert(bronze === ITEM_MAT[2] && rows[12].includes(parseInt(bronze.m.slice(1), 16)), 'the runner wears bronze');
+  for (const row of rows) {
+    const line = row.map(c => c ? '#' : '.').join('');
+    assert(line === line.split('').reverse().join('') && line.slice(15, 17) === '..', 'greaves run together or do not match');
+  }
+  for (const x of [9, 21]) assert(rows[12][x] === 0xffffff && rows[12][x + 1] === 0x755632, 'lost the fold down the shin');
+  for (const side of [x => x, x => ITEM_N - 1 - x]) {
+    for (const y of [12, 16, 20]) assert([0xfff6d8, 0xffffff].includes(rows[y][side(2)]) && !rows[y - 1][side(2)], 'missing or joined feather tips');
+    assert(rows[21][side(8)] === 0xff9a8a && rows[21][side(11)] === parseInt(bronze.t.slice(1), 16), 'lost the pin or the ankle tie');
+  }
+  assert(draw(4713, 'braced').join() === rows.join(), 'a change of owner or a fitting marked the greaves');
+}));
 test('Arms armour: seven bent sleeves with overlapping plates and room for all the fittings between the ties, the elbow pin and the hand', () => wholeGame()(function () {
   const shapes = new Set(), fits = Object.keys(FITS).filter(k => !FITS[k].weapon), ink = '#1c1310';
   const draw = (r, seed, fit) => {
