@@ -148,7 +148,9 @@ const ITEM_MAT = [
   { m: '#dcd0f2', d: '#8a5fc0', l: '#ffffff', t: '#e8b545' },   // S imperial
 ];
 // The pieces out of the old stories (RELICS in wilds.js) that are each of a metal of their own, whatever their grade.
-const RELIC_MAT = { crest: 4, cuirass: 4, pelt: 2, greaves: 2, vambrace: 3, tidemask: 2, wolfmantle: 3, colossus: 2 };
+const RELIC_MAT = { crest: 4, cuirass: 4, pelt: 2, greaves: 2, vambrace: 3, tidemask: 2, wolfmantle: 3, colossus: 2, bracers: 3 };
+// The paint on the quarry-master's iron is that of the cutters' marks on the stone (quarryBlock).
+const QUARRY_RED = '#a2412c';
 const SLOTS = ['weapon', 'head', 'chest', 'legs', 'arms', 'shoulders'];
 const ARMOR_SLOTS = ['head', 'chest', 'legs', 'arms', 'shoulders'];
 // The pieces of armour each style wears, as they were worn in the arena: the murmillo, the thraex and the hoplomachus a helmet,

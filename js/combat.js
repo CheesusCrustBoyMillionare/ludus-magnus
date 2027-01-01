@@ -2265,6 +2265,7 @@ function fightPoses(B, flags, adt) {
 const MAT_SCHOOL = ITEM_MAT[2], MAT_PLAIN = { m: '#74777b', d: '#55585c', l: '#8d9094', t: '#5e4222' };
 // A relic may keep the metal of its grade but have a crest of its own.
 function helmRelic(g) { return g.gear && g.gear.head && g.gear.head.relic; }
+function quarryBracers(g) { return g.gear && g.gear.arms && g.gear.arms.relic === 'bracers'; }
 // A helmet from the side, as his portrait has it from the front: a dome with a band of its trim round the brow, a
 // brim (broad on a murmillo and a thraex), a piece down over the cheek that leaves his face bare, a guard for the
 // neck, and on top what his school wears: the fin and horsehair of the murmillo, the griffin and plume of the
@@ -2707,7 +2708,11 @@ function spriteRects(o) {
   };
   // An arm from its shoulder to its hand, in what it wears: dark along one edge, so that it is seen where it lies
   // across his own body, and with the hoops of its guard across it if it has one.
-  const hoops = mArms ? { marks: [[0.3, mArms.m], [0.7, mArms.m]] } : manica ? { marks: [[0.5, armD]] } : null;      // (the plates of a guard, one over the next; the turns of the linen)
+  // The quarry-master's broad iron band has the cutters' mark across it.
+  let hoops = null;
+  if (mArms && quarryBracers(g)) hoops = { marks: [[0.3, mArms.d], [0.7, QUARRY_RED]] };
+  else if (mArms) hoops = { marks: [[0.3, mArms.m], [0.7, mArms.m]] };      // the plates of a guard, one over the next
+  else if (manica) hoops = { marks: [[0.5, armD]] };      // the turns of the linen
   // Leather binds the plates down the forearm. Light catches the elbow as he raises his hand.
   const armOf = (sx, sy, ex, ey, wx, wy) => {
     joint(sx, sy, 3, arm); joint(ex, ey, 3, arm); limb(sx, sy, ex, ey, 3, arm, armD, undefined, 0, 0, hoops); limb(ex, ey, wx, wy, 3, arm, mArms ? leather : armD, undefined, 0, 0, hoops);
