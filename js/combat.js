@@ -5554,35 +5554,134 @@ function arenaBox(F, th, lie) {
   } else { F(212, 25, 4, 1, GOLD); F(211, 26, 1, 2, GOLD); F(216, 26, 1, 2, GOLD); F(212, 28, 4, 1, GOLDD); if (th.marble) for (const x of [mid - half - 1, mid + half - 1, mid - 1]) F(x, x === mid - 1 ? 21 : 26, 2, 2, GOLD); }      // or a wreath
 }
 
-// The wall round the sand, with the gate under the box (lie says where snow would lie on it). At the pits a fence of
-// split logs set on end, each cut to a point, bound together with withies. Elsewhere stone: the rough blocks of a
-// provincial arena, green at the foot, with plain piers and a gate of planks; a city's dressed stone, with a coping
-// cut in teeth, a plinth, piers with a cap and a foot, garlands swung between them and a grating in the gateway; and
-// the marble of a great arena, with panels of red and green stone let into it and doors of bronze.
-function arenaWall(R, th, lie) {
-  const hv = (x, y) => wildHash(x, y, 1704), W = th.wall, WT = th.wallTop, WL = th.wallLine, GOLD = '#e8b545';
-  if (th.planks) {
-    R(0, 61, 428, 5, '#4f4428'); R(0, 66, 428, 20, shade(WL, 0.6));      // (the foot of the bank behind it, in its shade)
-    for (let x = -2, n = 0; x < 428; x += 5, n++) {
-      const t = 62 + Math.floor(hv(n, 1) * 3), c = shade(W, 0.9 + hv(n, 2) * 0.2);
-      R(x + 1, t + 2, 4, 84 - t, c); R(x + 1, t + 2, 1, 84 - t, shade(WT, 0.95 + hv(n, 3) * 0.15)); R(x + 4, t + 2, 1, 84 - t, shade(W, 0.78));
-      R(x + 1, t + 1, 3, 1, c); R(x + 1, t + 1, 1, 1, WT); R(x + 2, t, 1, 1, '#c9a763');      // its point, with the sun on the tip of it
-      if (hv(n, 4) < 0.35) R(x + 2, 70 + Math.floor(hv(n, 5) * 12), 1, 2, WL);                // a knot in it, or a split
-      lie(x + 1, t - 1, 3, 2);
-    }
-    for (const y of [72, 80]) { R(0, y, 428, 1, 'rgba(40,24,10,.45)'); for (let x = 0; x < 428; x += 5) R(x, y - (x % 2), 2, 1, '#b89a66'); }      // the withies
-    for (let x = 0; x < 428; x += 2) if (hv(x, 6) < 0.3) R(x, 84 + (hv(x, 7) < 0.5 ? 1 : 0), 1, 2, hv(x, 8) < 0.5 ? '#6f8f42' : '#93ab58');           // grass at the foot of it
-    // the gate: two leaves of the same logs, a bar across them, between two posts that stand taller than the fence
-    R(192, 67, 44, 19, '#1c130f');
-    for (let x = 193, n = 0; x < 235; x += 4, n++) { const c = shade(W, 0.82 + hv(n, 9) * 0.16); R(x, 68, 3, 18, c); R(x, 68, 1, 18, shade(WT, 0.9)); }
-    R(213, 67, 2, 19, '#1c130f');
-    for (const y of [71, 81]) { R(193, y, 42, 2, shade(WT, 0.92)); R(193, y + 1, 42, 1, WL); }
-    for (let i = 0; i < 9; i++) { R(194 + i * 2, 80 - i, 2, 1, shade(WT, 0.92)); R(232 - i * 2, 80 - i, 2, 1, shade(WT, 0.92)); }      // a brace on each leaf
-    R(211, 75, 6, 2, '#c9b48a'); R(211, 77, 6, 1, '#8a7a5a');      // the rope that holds them shut
-    for (const x of [188, 236]) { R(x, 60, 4, 26, shade(W, 1.05)); R(x, 60, 1, 26, WT); R(x + 3, 60, 1, 26, WL); R(x + 1, 59, 2, 1, WT); R(x + 1, 58, 1, 1, '#c9a763'); lie(x, 58, 4, 2); }
-    R(0, 85, 428, 1, 'rgba(40,24,10,.35)');
-    return;
+// The pits are cut into the bank. The treads are green at the lip, worn to clay in the middle.
+// On each stretch between paths the villagers have propped up a few boards on short lengths of log.
+function pitBank(R, y, r) {
+  const hv = (x, k) => wildHash(x, y, 1720 + k), earth = shade('#685036', 0.78 + r * 0.065);
+  R(0, y - 8, 428, 8, earth); R(0, y - 8, 428, 2, shade(earth, 0.72));
+  R(0, y - 3, 428, 3, shade(earth, 1.08)); R(0, y, 428, 1, '#47512a');
+  for (let x = 0; x < 428; x += 4) {
+    const k = hv(x, 0), t = y - 1 - (k < 0.28 ? 1 : 0);
+    R(x, t, 4, y - t, k < 0.4 ? '#667638' : k < 0.75 ? '#7a8841' : '#918c48');
+    if (k < 0.28) R(x + 1, t - 1, 1, 2, '#9ba657');
+    if (k > 0.65) R(x, y, 3, 1, '#5c4c2b');
+    if (hv(x, 1) < 0.5) R(x, y - 7 + Math.floor(k * 4), 2 + (x % 3), 1, shade(earth, k < 0.5 ? 0.8 : 1.09));
   }
+  let left = 0;
+  for (const right of [...ARENA_AISLES, 428]) {
+    for (let x = left + 2 + Math.floor(hv(left, 2) * 14); x < right - 12;) {
+      const w = Math.min(right - x - 2, 16 + Math.floor(hv(x, 3) * 17)), split = 5 + Math.floor(hv(x, 4) * (w - 8));
+      R(x + 1, y - 2, w, 3, 'rgba(38,21,12,.48)');
+      for (const a of [x + 2, x + w - 4]) {
+        R(a, y - 2, 3, 3, '#402919'); R(a, y - 1, 1, 2, '#805231');
+        R(a, y - 4, 2, 1, '#624126');
+      }
+      R(x, y - 3, w, 2, hv(x, 5) < 0.5 ? '#8b5933' : '#986439');
+      R(x, y - 3, w - 1, 1, '#c49658'); R(x + 1, y - 3, 4, 1, '#e2ba78');
+      R(x + split, y - 3, 1, 2, '#54331f'); R(x + split + 1, y - 3, 2, 1, '#dfaf66');
+      x += w + 6 + Math.floor(hv(x, 6) * 16);
+    }
+    left = right + 9;
+  }
+}
+
+// Split timber in the village pits. The rails are lashed to the posts, with an iron socket on
+// the four that carry torches. Two leaves of planks swing in the gap under the editor's box.
+function pitWall(R, th, lie) {
+  const hv = (x, k) => wildHash(x, k, 1704), dark = '#382114', cut = '#d3a467', rope = '#c49a5e';
+  R(0, 61, 428, 5, '#4f4428'); R(0, 66, 428, 20, dark);
+  for (const [left, end] of [[0, 190], [238, 428]]) for (let x = left; x < end;) {
+    const room = end - x, w = room < 10 ? room : Math.min(room - 5, 5 + Math.floor(hv(x, 1) * 4));
+    const t = 62 + Math.floor(hv(x, 2) * 4);
+    const c = shade(hv(x, 9) < 0.3 ? '#955b32' : th.wall, 0.8 + Math.floor(hv(x, 3) * 6) * 0.065);
+    // Each split has a pale cut at the head, bark on the right and a check or a knot in the grain.
+    R(x, t + 2, w, 83 - t, dark); R(x, t + 2, w - 1, 82 - t, c);
+    R(x, t + 1, w - 2, 2, '#a67843'); R(x + 1, t, w - 3, 2, cut);
+    R(x + 1, t, 1, 2, '#f0ce88'); R(x, t + 3, 1, 81 - t, th.wallTop);
+    if (w >= 7) { R(x + 3, t, 1, 3, th.wallLine); R(x + 4, t + 2, 1, 2, th.wallTop); }
+    R(x + w - 2, t + 2, 1, 82 - t, shade(c, 0.7));
+    const a = x + 1 + Math.floor(hv(x, 4) * (w - 3)), b = 73 + Math.floor(hv(x, 5) * 3);
+    R(a, b - 2, 1, 5, shade(c, 0.8));
+    if (hv(x, 6) < 0.4) { R(a - 1, b, 2, 2, th.wallLine); R(a, b, 1, 1, dark); R(a - 1, b + 2, 2, 1, th.wallTop); }
+    else R(a - 1, b + 2, 1, 3, shade(c, 0.78));
+    lie(x, t - 1, w - 2, 1); lie(x + 1, t, 2, 1, '#e3eaf3');
+    x += w;
+  }
+  // The rails sit proud of the stakes. Rain has darkened the wood under the lower one.
+  R(0, 81, 428, 4, 'rgba(45,25,10,.35)');
+  for (const y of [69, 79]) {
+    R(0, y, 428, 3, '#663d24'); R(0, y, 428, 1, '#ac7642'); R(0, y + 2, 428, 1, dark);
+    for (let x = 1; x < 426; x += 13) R(x, y, 3 + x % 7, 1, hv(x, y) < 0.45 ? '#82532f' : '#c28d4d');
+    for (let x = 6; x < 420; x += 17) if (hv(x, y + 1) < 0.46) lie(x, y - 1, 4 + x % 5, 1, '#e3eaf3');
+  }
+  // Short offcuts nailed over the splits, the heads of the nails rusting.
+  for (const [x, d] of [[57, 1], [110, -1], [161, -1], [304, 1], [365, -1]]) {
+    for (let i = 0; i < 10; i++) {
+      const a = x + d * i;
+      R(a, 71 + i, 4, 3, dark); R(a, 70 + i, 4, 2, '#a36c3c'); R(d < 0 ? a : a + 3, 70 + i, 1, 2, '#cc9755');
+    }
+    for (const i of [1, 9]) { R(x + d * i + 1, 70 + i, 2, 2, '#5c341e'); R(x + d * i + 1, 70 + i, 1, 1, '#d6b882'); }
+    lie(x + d * 8, 78, 4, 1, null);
+  }
+  // The gate. The two braces run up from the bottom hinges towards the bar.
+  R(190, 61, 48, 25, '#211614'); lie(190, 61, 48, 20, null);
+  for (const d of [-1, 1]) {
+    const board = (a, y, w, h, c) => R(d < 0 ? 214 - a - w : 214 + a, y, w, h, c);
+    for (let a = 1; a < 24; a += 6) {
+      board(a, 67, 5, 18, shade('#704128', 0.86 + hv(a, d) * 0.2));
+      board(d < 0 ? a + 4 : a, 67, 1, 18, '#a96b38'); board(a + 2, 72, 1, 9, '#55311f');
+    }
+    for (let i = 0; i < 10; i++) {
+      board(1 + i * 2, 71 + i, 2, 4, dark); board(1 + i * 2, 70 + i, 2, 3, '#a36b39'); board(1 + i * 2, 70 + i, 2, 1, cut);
+    }
+    for (const y of [68, 81]) {
+      board(1, y, 23, 3, th.wallLine); board(1, y, 23, 1, th.wallTop);
+      board(14, y, 10, 2, '#392e29'); board(15, y, 9, 1, '#716259');
+      for (const a of [16, 21]) board(a, y, 1, 1, '#c7b59a');
+    }
+  }
+  R(202, 75, 24, 4, dark); R(202, 74, 24, 3, '#975b2d'); R(202, 74, 24, 1, cut);
+  for (const x of [205, 220]) { R(x, 73, 3, 6, '#312622'); R(x, 74, 2, 3, '#706056'); R(x, 74, 1, 1, '#d7c19a'); }
+  for (const a of [211, 213, 215]) { R(a, 74, 1, 4, rope); R(a, 74, 1, 1, '#f6d193'); R(a + 1, 77, 1, 2, '#775134'); }
+  R(214, 78, 1, 3, rope); R(215, 80, 1, 1, '#875e38');
+  lie(208, 73, 10, 1); lie(209, 74, 3, 1, '#e3eaf3');
+  // The posts stand higher than the points. Withies cross at the foot and the head of each.
+  for (const x of ARENA_PIERS) {
+    const t = x === 184 || x === 238 ? 59 : 60;
+    R(x - 1, t + 2, 8, 84 - t, 'rgba(33,18,10,.56)'); R(x, t, 6, 85 - t, '#60381f');
+    R(x, t, 4, 85 - t, '#986036'); R(x, t, 1, 85 - t, '#bf8748');
+    R(x, t, 6, 2, '#ad7742'); R(x + 1, t, 4, 1, '#e0b471'); R(x + 3, t + 1, 1, 3, '#613b23');
+    lie(x, t, 6, 20, null); lie(x, t - 1, 6, 1); lie(x + 1, t, 3, 1, '#e3eaf3');
+    for (const y of [64, 79]) {
+      R(x - 1, y, 8, 4, dark);
+      for (let i = 0; i < 4; i++) {
+        R(x - 1 + 2 * i, y + i, 2, 1, '#906539'); R(x - 1 + 2 * i, y + 3 - i, 2, 1, rope);
+      }
+      R(x, y + 2, 2, 1, '#e6c087');
+    }
+  }
+  for (const x of ARENA_TORCHES) {
+    lie(x - 2, 68, 6, 1, null);
+    R(x, 69, 2, 7, '#382825'); R(x, 71, 1, 4, '#81705c');
+    R(x - 2, 69, 6, 2, '#30231e'); R(x - 1, 71, 4, 1, '#382825'); R(x - 2, 69, 4, 1, '#9a8871');
+  }
+  R(0, 85, 428, 1, '#392717');
+  for (let x = 1; x < 426; x += 3) {
+    if (x >= 190 && x < 238) continue;
+    const k = hv(x, 8);
+    if (k < 0.5) { R(x, 84, 3, 1, '#57572b'); R(x + 1, 82 + (x % 2), 1, 2, k < 0.25 ? '#849443' : '#706d31'); }
+    else if (k < 0.7) R(x, 84, 2, 1, '#92744b');
+  }
+}
+
+// The wall round the sand and the gate under the box. At the pits a fence of split logs (pitWall). Elsewhere
+// the rough blocks of a provincial arena, green at the foot, with plain piers and a gate of planks;
+// a city's dressed stone, with a coping cut in teeth, a plinth, piers with a cap and a foot, garlands swung
+// between them and a grating in the gateway; and the marble of a great arena, with panels of red and green stone
+// let into it and doors of bronze.
+function arenaWall(R, th, lie) {
+  if (th.planks) return pitWall(R, th, lie);
+  const hv = (x, y) => wildHash(x, y, 1704), W = th.wall, WT = th.wallTop, WL = th.wallLine, GOLD = '#e8b545';
   arenaStone(R, th, 0, 69, 428, th.rough ? 86 : 81, 1711);
   for (let i = 0; i < (th.rough ? 30 : th.marble ? 8 : 16); i++) { const x = Math.floor(hv(i, 1) * 428), h = 3 + Math.floor(hv(i, 2) * 9); R(x, 69, 1 + (hv(i, 3) < 0.3 ? 1 : 0), h, 'rgba(80,56,30,.13)'); }      // where the rain has run down it
   if (th.rough) { for (let x = 0; x < 428; x++) { const m = hv(x, 4); if (m < 0.36) R(x, 85 - Math.floor(m * 12), 1, 1 + Math.floor(m * 12), 'rgba(84,112,60,.34)'); } R(0, 84, 428, 2, 'rgba(40,24,10,.3)'); }      // green at the foot, where the damp stands
@@ -5693,17 +5792,7 @@ function renderBackdrop(B) {
   }
   // the rows: each seat lit along its top edge, in shade down its face
   for (let y = 23, r = 0; y <= 65; y += 9, r++) {
-    if (th.planks) {      // the pits: no seats, only the earth thrown up out of the hole, cut into steps, turf along each and a plank here and there to sit on
-      const e = shade('#77653f', 0.86 + (y - 23) / 42 * 0.24);
-      R(0, y - 8, 428, 8, e);
-      for (let x = 0; x < 428; x += 2) { const k = hv(x, y); if (k < 0.16) R(x, y - 7 + Math.floor(k * 40), 2 + (k < 0.05 ? 1 : 0), 1, shade(e, k < 0.08 ? 0.84 : 1.14)); }      // clods, and the light on them
-      for (let i = 0; i < 9; i++) { const x = Math.floor(hv(i, y + 1) * 424); R(x, y - 4 - (i % 3), 2, 1, '#a39a86'); R(x, y - 3 - (i % 3), 2, 1, shade(e, 0.7)); }      // a stone in it
-      R(0, y, 428, 1, '#7f9a4b'); R(0, y + 1, 428, 1, shade(e, 0.7));
-      for (let x = (y * 7) % 13; x < 428; x += 13) R(x, y - 1, 2 + (x % 3), 1, (x + y) % 2 ? '#6f8f42' : '#93ab58');
-      for (let x = 0; x < 428; x += 3) if (hv(x, y + 2) < 0.3) R(x, y, 2, 1, hv(x, y + 3) < 0.5 ? '#93ab58' : '#6a8440');      // the turf, of more greens than one
-      for (let x = 12 + (y % 18) * 2; x < 428; x += 46) { R(x, y - 3, 24, 2, '#a8834a'); R(x, y - 3, 24, 1, '#c9a763'); R(x, y - 1, 24, 1, 'rgba(0,0,0,.25)'); R(x + 2, y - 1, 1, 1, '#5e4426'); R(x + 21, y - 1, 1, 1, '#5e4426'); R(x + 9 + (x % 7), y - 3, 1, 2, '#8a6a3e'); }
-      continue;
-    }
+    if (th.planks) { pitBank(R, y, r); continue; }
     const face = shade(th.stands, 0.92 + r * 0.04);
     R(0, y - 8, 428, 8, face);
     for (let x = (r % 2) * 7 - 14, n = 0; x < 428; x += 14, n++) {      // its blocks: one here and there a little paler or darker than the rest, and the joints between them
@@ -5716,8 +5805,13 @@ function renderBackdrop(B) {
   // the stairs up through the crowd, each from its own doorway
   for (const a of ARENA_AISLES) {
     if (th.planks) {      // a path trodden down the bank, and no doorway at the foot of it: a log laid across it at every step
-      R(a, 15, 9, 51, '#8f7c52'); R(a, 15, 1, 51, '#75643e'); R(a + 8, 15, 1, 51, '#75643e');
-      for (let y = 18; y < 66; y += 5) { R(a + 1, y, 7, 1, '#a8834a'); R(a + 1, y + 1, 7, 1, '#5e4a2c'); R(a + 1, y, 1, 1, '#c9a763'); R(a + 2 + (y % 4), y + 3, 2, 1, '#9a8758'); }
+      R(a, 15, 9, 46, '#574326'); R(a + 1, 15, 7, 46, '#977147');
+      for (let y = 18; y < 60; y += 5) {
+        const worn = a + 2 + Math.floor(hv(a, y) * 3);
+        R(a + 1, y, 7, 2, '#543219'); R(a, y, 8, 1, '#ac7743'); R(worn, y, 3, 1, '#d19b5e');
+        R(a + 1, y + 2, 7, 1, '#765234'); R(worn, y - 1, 2, 1, '#b38d58');
+        R(a + (y % 2 ? 0 : 8), y - 2, 1, 2, '#788342');
+      }
       continue;
     }
     for (let y = 15; y < 57; y++) { const k = (y - 15) % 3; R(a + 1, y, 7, 1, shade(th.stands, k === 0 ? 1.62 : k === 1 ? 1.4 : 1.12)); }      // each step: its tread in the light, its riser, and the shade under its nose

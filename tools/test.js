@@ -20926,6 +20926,18 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
       const bg = renderBackdrop(B), fore = B._fore, led = B._ledges;
       assert(bg.width === 428 && bg.height === 240 && bg.said.length > 3000, what + ': the picture is not painted (' + bg.said.length + ' blocks)');
       onSheet(bg, what);
+      if (tier === 0) {
+        const boards = bg.said.filter(q => q[4] === '#c49658'), tips = bg.said.filter(q => q[4] === '#d3a467' && q[1] < 66);
+        assert(th.planks && th.crowd === 0.35 && new Set(boards.map(q => q[1])).size === 5, 'the pits have lost the five rows of rough seating or their small crowd');
+        assert(new Set(boards.map(q => q[2])).size > 3 && boards.every(([x, , w]) => ARENA_AISLES.every(a => x + w < a || x >= a + 9)), 'a bench in the pits runs through a path, or all are cut to one length');
+        assert(new Set(tips.map(q => q[1])).size >= 3 && tips.every(([x, y]) => (x < 190 || x >= 238) && led.some(q => q[0] === x - 1 && q[1] === y - 1 && q[5])), 'the fence is level, crosses the gate or has no snow on a cut end');
+        for (const x of ARENA_PIERS) {
+          assert(led.some(q => q[0] === x && q[1] < 61 && q[2] === 6 && q[5]), 'no cap of snow on the post at ' + x);
+          for (const y of [64, 79]) assert(bg.said.some(q => q[0] === x && q[1] === y + 2 && q[4] === '#e6c087'), 'missing lashing at ' + x);
+        }
+        assert(ARENA_TORCHES.every(x => bg.said.some(q => q[0] === x - 2 && q[1] === 69 && q[2] === 6 && q[3] === 2)), 'a torch has no socket on its post');
+        assert([68, 81].every(y => [190, 228].every(x => bg.said.some(q => q[0] === x && q[1] === y && q[2] === 10 && q[4] === '#392e29'))), 'lost a hinge on the gate of the pits');
+      }
       // what stands before the crowd
       assert(fore && fore.width === 428 && fore.height === 68 && fore !== bg, what + ': nothing is kept to lay over the crowd');
       onSheet(fore, what + ', before the crowd');
