@@ -1014,6 +1014,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
       if (steel && metal(c)) col = steelTone(x, y, c);
       if (gilded && metal(c)) col = goldTone(x, y, c);
       if (imperial && metal(c)) col = pearlTone(x, y, c);
+      if (o.dots) o.dots[y * N + x] = parseInt(col.slice(1), 16);      // the smith hangs a smaller copy with a line of its own
       rim.push([x, y, col]); continue;
     }
     const lit = at(x + 1, y) || at(x, y + 1), dark = at(x - 1, y) || at(x, y - 1);
@@ -1222,12 +1223,14 @@ function paintItemOn(cv, said) {
     R(30, 4, 1, 1, '#fff6d8'); R(31, 3, 1, 1, '#ffffff');
   }
 }
+// The inventory and the pegs at the smith’s know the same piece by the same marks.
+function itemSaid(it) { return `${it.slot}:${it.r}:${it.cls || ''}:${it.fit || ''}:${it.mw ? 1 : ''}:${it.relic || ''}:${it.id || 0}`; }
 // size: how wide it is on the page, all 36 dots of it: 36, 72 or 108 is one, two or three of the page's pixels to
 // the dot, and a full rack at the smith's has less. It is written as the width of the canvas on the page as well,
 // since the canvas is given other pixels of its own where the screen has more or fewer (paintItem); its height
 // follows its width, so that a piece can give way with a column that is too narrow for it.
 // A relic or an imperial piece is never quite still: its frame breathes light, each in its own time.
-function itemArt(it, size) { const lit = it.relic || it.r === 6; return `<canvas class="itemart${lit ? (it.relic ? $t('art.itemArt.shim_relic') : ' shim') : ''}" style="width:${size}px${lit ? `;animation-delay:-${((it.id || 0) * 617) % (it.relic ? 4800 : 3600)}ms` : ''}" width="${size}" height="${size}" data-item="${it.slot}:${it.r}:${it.cls || ''}:${it.fit || ''}:${it.mw ? 1 : ''}:${it.relic || ''}:${it.id || 0}"></canvas>`; }
+function itemArt(it, size) { const lit = it.relic || it.r === 6; return `<canvas class="itemart${lit ? (it.relic ? $t('art.itemArt.shim_relic') : ' shim') : ''}" style="width:${size}px${lit ? `;animation-delay:-${((it.id || 0) * 617) % (it.relic ? 4800 : 3600)}ms` : ''}" width="${size}" height="${size}" data-item="${itemSaid(it)}"></canvas>`; }
 const ic = name => `<i class="ic ic-${name}"></i>`;
 
 // Turns the icon maps, and a neutral picture of each gear slot, into CSS classes.

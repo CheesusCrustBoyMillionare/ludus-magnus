@@ -2258,7 +2258,7 @@ function marketCard(g, selling, lot, scout) {
       <div><h3>${esc(g.name)} ${styleMark(g)}</h3>
         <div>${$t('main.viewMarket.card.name_of_origin', { name: CLASSES[g.cls].name, origin: g.origin })} &middot; ${$t('main.market.record', { w: g.wins, l: g.losses })}</div>
         <div>${ratingLine(g, hidden)} &middot; ${$t('main.market.health', { n: maxHp(g) })}</div>
-        ${g.gear && g.gear.weapon ? `<div>${itemTag(g.gear.weapon)}</div>` : ''}
+        ${g.gear && g.gear.weapon ? `<div class="marketarm">${selling ? '' : itemArt(g.gear.weapon, 36)}<span>${itemTag(g.gear.weapon)}</span></div>` : ''}
       </div>
     </div>
     <div class="markettabs">${RTABS.map(([k, n]) => `<button class="${k === tab ? 'on' : ''}" data-act="rtab" data-v="${k}" aria-pressed="${k === tab}">${n}</button>`).join('')}</div>
@@ -2306,7 +2306,8 @@ function marketSale(g) {
     ${g.away ? `<p class="bad">${$t('main.market.away')}</p>` : `<div class="mktterms">${$t('main.market.after_sale', { n: G.denarii + sellPrice(g) })}</div>`}
     ${G.roster.length === 1 ? `<p class="bad">${$t('main.market.only')}</p>` : ''}
     ${friends.length ? `<p>${$t('main.market.friends', { names: friends.map(b => esc(b.other.name)).join(', ') })}</p>` : ''}
-    ${kit.length ? `<p>${$t('main.market.kit', { items: kit.map(k => itemName(g.gear[k])).join(', ') })}</p>` : ''}`;
+    ${kit.length ? `<div class="marketkit" aria-hidden="true">${kit.map(k => itemArt(g.gear[k], 36)).join('')}</div>
+      <p>${$t('main.market.kit', { items: kit.map(k => itemName(g.gear[k])).join(', ') })}</p>` : ''}`;
 }
 
 function viewMarket() {
@@ -3859,8 +3860,8 @@ function gearBlock(g) {
       ${$t('main.gearBlock.slotBox.slotpic_name_not_worn_by_his', { slotPic: slotPic(null, slot, 36), name: SLOT_INFO[slot].name })}</div>`;      // (STYLE_KIT: what his style wears)
     const it = g.gear[slot], sp = spareOf(slot), up = sp.length && sp[0].dl.d > 0.05, sm = smithOf(slot);
     return `<button class="dslot ${side}${open === slot ? ' on' : ''}" aria-pressed="${open === slot}" data-act="gearmore" data-v="${g.id}" data-w="${slot}" ${it ? `data-cmp="${it.id}"` : tip($t('main.gearBlock.slotBox.name_v_click_to_see_what_on_the', { name: SLOT_INFO[slot].name, v: slot === 'weapon' ? $t('main.gearBlock.slotBox.a_practice_weapon_names', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : $t('main.gearBlock.slotBox.nothing') })).trim()}>
-      <span class="dpic">${slotPic(it, slot, 36)}${up ? '<u class="up">&#9650;</u>' : ''}${sm ? '<u class="sm">&#9679;</u>' : ''}</span>
-      <span class="dtxt"><small>${SLOT_INFO[slot].name}</small><b>${it ? `<span class="rar r${it.r}">${RARITY[it.r]}</span> ${itemName(it)}` : `<span class="dim">${slot === 'weapon' ? $t('main.gearBlock.slotBox.practice_weapon_names', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : $t('main.cmpCard.side.nothing')}</span>`}</b><i>${it ? itemGist(it) : sp.length ? $t('main.gearBlock.slotBox.length_on_the_racks', { length: sp.length }) : ''}</i></span></button>`;
+      <span class="dpic">${slotPic(it, slot, 36)}</span>
+      <span class="dtxt"><small>${SLOT_INFO[slot].name}${up ? '<u class="up">&#9650;</u>' : ''}${sm ? '<u class="sm">&#9679;</u>' : ''}</small><b>${it ? `<span class="rar r${it.r}">${RARITY[it.r]}</span> ${itemName(it)}` : `<span class="dim">${slot === 'weapon' ? $t('main.gearBlock.slotBox.practice_weapon_names', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : $t('main.cmpCard.side.nothing')}</span>`}</b><i>${it ? itemGist(it) : sp.length ? $t('main.gearBlock.slotBox.length_on_the_racks', { length: sp.length }) : ''}</i></span></button>`;
   };
   const it = g.gear[open], sp = spareOf(open), sm = smithOf(open);
   const tiles = sp.map(({ x, dl }) => `<button ${tileLook(x, 'sparepiece')} data-act="equip" data-v="${g.id}" data-w="${x.id}" data-cmp="${x.id}:${g.id}">

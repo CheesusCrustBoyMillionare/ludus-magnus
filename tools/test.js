@@ -23275,6 +23275,37 @@ test('Market square: the wind lifts the scallops and their trim together on all 
   }
 }));
 
+test('Forge racks: each hook has its own size, and a fitting or a new grade changes the drawing on both boards', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const ctx = document.createElement('canvas').getContext('2d');
+  const pieces = Object.keys(WEAPON_NAMES).map(cls => makeItem('weapon', 3, cls)).concat(ARMOR_SLOTS.map(slot => makeItem(slot, 3)));
+  for (const it of pieces) {
+    const peg = forgeSheet(ctx, it), hook = forgeSheet(ctx, it, true);
+    assert(peg && hook && hook !== peg && forgeSheet(ctx, it, true) === hook && forgeSheet(ctx, it) === peg, it.slot + ': stock and spare sheets');
+    assert(peg.w + 4 <= FORGE_PEG.step && peg.h <= forgeSize(it) && Math.max(hook.w, hook.h) === 10, it.slot + ': wrong size');
+    assert(hook.width === (hook.w + 2) * 2 && hook.height === (hook.h + 2) * 2 && peg.original.width === ITEM_N, it.slot + ': missing line or cloth');
+    it.fit = it.slot === 'weapon' ? 'weighted' : 'braced';
+    const fitted = forgeSheet(ctx, it, true);
+    assert(fitted !== hook && forgeSheet(ctx, it) !== peg, it.slot + ': fitting did not reach the wall');
+    it.r++;
+    assert(forgeSheet(ctx, it, true) !== fitted, it.slot + ': reforged piece still in its old metal');
+  }
+}));
+
+test('Forge racks: the fitted pieces a fighter wears are the ones the dealer returns to the armoury', () => wholeGame()(function () {
+  titleEnd(); newGame(); G.tut.on = false;
+  const g = G.roster[0], slots = ['weapon', ...STYLE_KIT[g.cls]];
+  for (const slot of slots) g.gear[slot] = { ...makeItem(slot, 4, g.cls), fit: slot === 'weapon' ? 'balanced' : 'lined', mw: true };
+  const sale = marketSale(g), worn = smithKit(), profile = gearBlock(g);
+  for (const slot of slots) {
+    const it = g.gear[slot], tile = itemArt(it, 36);
+    assert([sale, worn, profile].every(html => html.includes(tile)) && sale.includes(itemName(it)), slot + ': missing fitted piece');
+  }
+  assert(marketCard(g, false, null, 1).includes(itemArt(g.gear.weapon, 36)), 'the weapon by its name at market');
+  g.gear = {};
+  assert(!marketSale(g).includes('marketkit'), 'empty hooks at market');
+}));
+
 test('Forge interior: the pegs, grade tags and picture on the cloth follow the stock through a sale', () => wholeGame()(function () {
   titleEnd(); newGame(); G.tut.on = false; G.denarii = 10000; G.smith.level = 4; genSmith();
   const cv = document.createElement('canvas'), draw = PLACE_SCENES.smith.draw, art = forgeArt, cloth = forgeCloth;
@@ -23312,7 +23343,7 @@ test('Forge interior: even the last piece in a full armoury has a hook when it i
   cv.width = 1180; cv.height = 380;
   G.armoury = Array.from({ length: 19 }, (_, i) => makeItem(SLOTS[i % SLOTS.length], i % 7, 'retiarius'));
   const ids = G.armoury.map(it => it.id);
-  forgeSheet = (ctx, it) => { seen.push(it.id); return sheet(ctx, it); };
+  forgeSheet = (ctx, it, hook) => { seen.push(it.id); return sheet(ctx, it, hook); };
   try {
     for (const i of [0, 8, 18]) {
       ui.sside = 'racks'; ui.isel = ids[i]; seen.length = 0; drawPlace(cv, 3, 'smith');
