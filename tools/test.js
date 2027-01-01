@@ -3356,6 +3356,20 @@ test('Bronze gear: the ridge shines, verdigris follows the piece and the green f
     for (let r = 0; r < grades; r++) if (r !== 2) assert(!joints(tile(slot, cls, r, 7)), name + ': bronze frame on grade ' + r);
   }
 });
+test('Iron gear: the hammer leaves flats on each piece, the hone shines at the edge and four rivets hold the blue frame', () => {
+  const { tile, pieces, w, grades } = gearTiles();
+  const marks = dots => dots.map(c => c === '#94acbc' || c === '#586b81' || c === '#526674' ? '*' : '.').join('');
+  const rivets = dots => [0, w - 2, (w - 2) * w, (w - 1) * w - 2].every(i => dots[i] === '#f5e6c7' && dots[i + w + 1] === '#495768');
+  for (const [slot, cls] of pieces) {
+    const name = cls || slot, plain = tile(slot, cls, 3, 0), old = tile(slot, cls, 3, 7), best = tile(slot, cls, 3, 7, true);
+    assert(plain.includes('#fff3d6') && plain.includes('#e1f5fb') && plain.includes('#526674'), name + ': missing shine or score on the edge');
+    assert(plain[15] === '#5aa0e0' && rivets(plain) && rivets(old) && rivets(best), name + ': missing blue frame or rivets');
+    assert(plain.includes('#94acbc') && marks(plain) !== marks(old), name + ': missing hammer marks or the same marks on both pieces');
+    assert(marks(old) === marks(tile(slot, cls, 3, 7)), name + ': marks moved when repainted');
+    assert(!marks(best).includes('*') && best.includes('#ffffff'), name + ': the smith left marks on a masterwork');
+    for (let r = 0; r < grades; r++) if (r !== 3) assert(!rivets(tile(slot, cls, r, 7)), name + ': iron frame on grade ' + r);
+  }
+});
 test('event illustrations: every question lays two things on the table and the smith brings the piece he names', () => wholeGame()(function () {
   newGame();
   const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), things = new Set(), marks = new Set(), calls = [];

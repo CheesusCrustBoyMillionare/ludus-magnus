@@ -884,7 +884,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
     o: '#fff6d8', O: mixHex(cool(M.d), ink, 0.4),
     x: r <= 1 ? '#a0522d' : V.m, p: r === 0 ? '#3a1c10' : V.m, v: r >= 3 ? cool(V.d) : V.m,
   };
-  const rusted = r === 0 && !o.relic, worn = r === 1 && !o.relic, bronze = r === 2 && !o.relic;
+  const rusted = r === 0 && !o.relic, worn = r === 1 && !o.relic, bronze = r === 2 && !o.relic, forged = r === 3 && !o.relic;
   if (rusted) {
     // Cold iron shows through the red scale. The leather beside it stays dull.
     C.m = mixHex(V.m, '#b34526', 0.64); C.d = mixHex(C.d, '#713025', 0.7);
@@ -902,10 +902,30 @@ function drawItemArt(ctx, slot, r, cls, o) {
     C.m = mixHex(V.m, '#aa5527', 0.65); C.d = mixHex(C.d, '#76321e', 0.72);
     C.D = mixHex(C.D, '#47292a', 0.78); C.l = mixHex(C.l, '#f99a51', 0.66);
     C.h = o.mw ? '#ffffff' : '#ffe3a0'; C.v = '#ffe3a0';
+  } else if (forged) {
+    // The iron is blue black in the hollows, almost white at the very edge.
+    C.m = mixHex(V.m, '#677e92', 0.7); C.d = mixHex(C.d, '#37485f', 0.73);
+    C.D = mixHex(C.D, '#232639', 0.78); C.l = mixHex(C.l, '#b4cedc', 0.7);
+    C.h = o.mw ? '#ffffff' : '#fff3d6'; C.v = '#394456';
   }
   // A pit catches light on its lower lip and scale runs down from a rust spot.
   // The bare flecks along the edge follow the same pattern on a pair of blades.
   const iron = (x, y, c) => {
+    if (forged) {
+      // Shallow flats left by the hammer catch light on one side. A score breaks the honed edge.
+      const u = Math.min(x, N - 1 - x), id = seed >>> 0;
+      if (c === 'l') {
+        const edge = (u + 3 * y + id) % 17;
+        if (!o.mw && edge === 0) return '#526674';
+        if (edge < 5) return '#e1f5fb';
+      }
+      if (c === 'm' && !o.mw) {
+        const mark = (((u + (y & 2)) >> 1) * 5 + (y >> 1) * 7 + id) % 13;
+        if (mark < 3) return '#94acbc';
+        if (mark === 3) return '#586b81';
+      }
+      return C[c];
+    }
     if (worn) {
       // Short bright runs where the whetstone passed, broken by a dark score.
       if (o.mw) return C[c];
@@ -944,7 +964,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
     const c = at(x, y);
     if (c) {
       let col = C[c] || V.m;
-      if ((rusted || worn) && (c === 'l' || c === 'm' || c === 'd')) col = iron(x, y, c);
+      if ((rusted || worn || forged) && (c === 'l' || c === 'm' || c === 'd')) col = iron(x, y, c);
       if (worn && c === 'e' && !inside(x, y)) col = '#e8b875';
       if (bronze && metal(c)) col = bronzeTone(x, y, c);
       rim.push([x, y, col]); continue;
@@ -994,6 +1014,12 @@ function paintItemOn(cv, said) {
       R(2, 2 + i * 2, U - 4 - 3 * i, 2, 'rgba(244,182,103,.075)');
       R(2 + 3 * i, U - 3 - i, U - 4 - 3 * i, 1, 'rgba(45,102,80,.12)');
     }
+  } else if (r === 3 && !relic) {
+    // A slant of daylight falls across the iron. The forge lights the foot of the plate.
+    for (let i = 0; i < 8; i++) {
+      R(2, 2 + 2 * i, U - 4 - 4 * i, 2, 'rgba(139,197,235,.105)');
+      R(2 + 2 * i, U - 3 - i, U - 4 - 2 * i, 1, 'rgba(233,129,64,.075)');
+    }
   } else R(2, 2, U - 4, 14, 'rgba(255,255,255,.05)');
   if (r >= 3 || relic) {                         // a glow behind the better pieces, in the colour of their grade
     const n = parseInt(fc.slice(1), 16), rgb = `${n >> 16},${(n >> 8) & 255},${n & 255}`;
@@ -1032,6 +1058,14 @@ function paintItemOn(cv, said) {
       R(0, a, 1, 2, '#ce8842'); R(e, a, 1, 2, '#ac6636');
       R(a, 0, 1, 1, '#ffce78'); R(a, 1, 2, 1, '#693c2c');
       R(0, a, 1, 1, '#ffd78c'); R(1, a, 1, 2, '#693c2c');
+    }
+  } else if (r === 3 && !relic) {
+    // A blued frame held by four square iron rivets.
+    R(0, 1, 1, e, '#548db7'); R(1, e, e, 1, '#35567c'); R(e, 1, 1, e - 1, '#41668f');
+    R(2, 0, 9, 1, '#89c6ed'); R(0, 2, 1, 5, '#6eadde');
+    for (const x of [0, e - 1]) for (const y of [0, e - 1]) {
+      R(x, y, 2, 2, '#495768'); R(x, y, 2, 1, '#a2b9c9');
+      R(x, y, 1, 2, '#778ca2'); R(x, y, 1, 1, '#f5e6c7');
     }
   }
   ctx.translate(2, 2);
