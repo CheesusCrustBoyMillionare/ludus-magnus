@@ -614,45 +614,53 @@ function forgeSize(it) {      // (dots across its longer side: a man stands 38)
   if (it.slot === 'weapon') return ['trident', 'spear'].includes(WEAPON_NAMES[it.cls]) ? 22 : 15;
   return { head: 10, chest: 13, arms: 12, legs: 12, shoulders: 9 }[it.slot] || 12;
 }
-function forgeSheet(ctx, it) {
+function forgeSheet(ctx, it, hook) {
   if (typeof drawItemArt !== 'function' || typeof document === 'undefined' || !ctx.getTransform) return null;
-  const k = Math.round(ctx.getTransform().a) || 1, key = [k, it.slot, it.r, it.cls || '', it.fit || '', it.mw ? 1 : 0, it.relic || '', it.id || 0].join(':');
+  const k = Math.round(ctx.getTransform().a) || 1, key = itemSaid(it) + '@' + k + (hook ? 'h' : '');
   let sheet = forgeSheets.get(key);
   if (sheet === undefined) {
     if (forgeSheets.size > 80) forgeSheets.clear();      // (stock long sold)
-    sheet = forgeSmall(it, k); forgeSheets.set(key, sheet);
+    sheet = forgeSmall(it, k, hook); forgeSheets.set(key, sheet);
   }
   return sheet;
+}
+function forgeHang(ctx, sheet, x, y) {
+  ctx.drawImage(sheet, x - Math.floor(sheet.w / 2) - 1, y - 1, sheet.w + 2, sheet.h + 2);
 }
 function forgeArt(ctx, it, x, y) {
   const sheet = forgeSheet(ctx, it);
   if (!sheet) return null;
-  ctx.drawImage(sheet, x - Math.floor(sheet.w / 2) - 1, y - 1, sheet.w + 2, sheet.h + 2);
+  forgeHang(ctx, sheet, x, y);
   return [sheet.w, sheet.h];
 }
-// The list's drawing taken down: each dot of the small piece is the colour of the dots of the large one it covers (their
-// dark line left out), if the piece covers most of it.
-function forgeSmall(it, k) {
-  const N = ITEM_N, big = document.createElement('canvas'); big.width = big.height = N;
-  const b = big.getContext('2d'); if (!b || !b.getImageData) return null;
-  drawItemArt(b, it.slot, it.r, it.cls, { fit: it.fit || '', mw: !!it.mw, relic: it.relic || '', seed: it.id || 0 });
-  const d = b.getImageData(0, 0, N, N).data, solid = (i, j) => d[(j * N + i) * 4 + 3] > 250;
+// The cloth takes the whole drawing. For a peg or a hook, take the colours before the outline and shadow go on.
+// A black eye slit belongs to the helm just as much as the shine on its nose.
+function forgeSmall(it, k, hook) {
+  const N = ITEM_N, dots = [], big = document.createElement('canvas'); big.width = big.height = N;
+  const b = big.getContext('2d'); if (!b) return null;
+  drawItemArt(b, it.slot, it.r, it.cls, { fit: it.fit, mw: it.mw, relic: it.relic, seed: it.id, dots });
   let x0 = N, y0 = N, x1 = -1, y1 = -1;
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (solid(i, j)) { x0 = Math.min(x0, i); y0 = Math.min(y0, j); x1 = Math.max(x1, i); y1 = Math.max(y1, j); }
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (dots[j * N + i] !== undefined) {
+    x0 = Math.min(x0, i); y0 = Math.min(y0, j); x1 = Math.max(x1, i); y1 = Math.max(y1, j);
+  }
   if (x1 < 0) return null;
-  // Even a long trident laid diagonally must fit between the neighbouring pegs with its outline and the selection frame.
-  const bw = x1 - x0 + 1, bh = y1 - y0 + 1, f = Math.min(1, (FORGE_PEG.step - 4) / bw, forgeSize(it) / Math.max(bw, bh)), w = Math.max(1, Math.round(bw * f)), h = Math.max(1, Math.round(bh * f));
-  const cells = [], S = 4;      // (each small dot is looked at in S by S places on the large drawing)
+  // A hook has twelve dots, two of them for the line. The pegs leave room for the selection frame.
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1, size = hook ? 10 : forgeSize(it);
+  const f = Math.min(1, (FORGE_PEG.step - 4) / bw, size / Math.max(bw, bh)), w = Math.max(1, Math.round(bw * f)), h = Math.max(1, Math.round(bh * f));
+  const cells = [], S = 4;
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    let n = 0, m = 0, r = 0, g = 0, bl = 0, ir = 0, ig = 0, ib = 0;
+    let n = 0, r = 0, g = 0, bl = 0, light = -1, bright;
     for (let v = 0; v < S; v++) for (let u = 0; u < S; u++) {
       const sx = x0 + Math.floor((i + (u + 0.5) / S) * bw / w), sy = y0 + Math.floor((j + (v + 0.5) / S) * bh / h);
-      if (!solid(sx, sy)) continue;
-      const q = (sy * N + sx) * 4; n++;
-      if (d[q] + d[q + 1] + d[q + 2] < 110) { ir += d[q]; ig += d[q + 1]; ib += d[q + 2]; continue; }      // (the dark line of the large drawing)
-      m++; r += d[q]; g += d[q + 1]; bl += d[q + 2];
+      const c = dots[sy * N + sx]; if (c === undefined) continue;
+      const red = c >> 16, green = (c >> 8) & 255, blue = c & 255, sum = red + green + blue;
+      if (sum > light) { light = sum; bright = c; }
+      n++; r += red; g += green; bl += blue;
     }
-    cells[j * w + i] = n < S * S * 0.45 ? null : m ? [r / m, g / m, bl / m] : [ir / n, ig / n, ib / n];
+    // A narrow shaft can fill as little as a quarter of a dot. Give a bright edge a little more of the dot it shares.
+    if (n < S * S / 4) continue;
+    const gleam = light > 480 && light * n > r + g + bl + 120 * n ? n / 2 : 0;
+    cells[j * w + i] = [(r + (bright >> 16) * gleam) / (n + gleam), (g + ((bright >> 8) & 255) * gleam) / (n + gleam), (bl + (bright & 255) * gleam) / (n + gleam)];
   }
   const at = (i, j) => (i < 0 || j < 0 || i >= w || j >= h ? null : cells[j * w + i]);
   const sheet = document.createElement('canvas'); sheet.width = (w + 2) * k; sheet.height = (h + 2) * k; sheet.w = w; sheet.h = h;
@@ -2031,14 +2039,32 @@ const PLACE_SCENES = {
       const x = P0.x + i * P0.step, it = stock[i], chosen = it && typeof ui !== 'undefined' && it.id === ui.isel;
       R(x - 10, 88, 20, 40, '#2c1c15'); R(x - 9, 89, 18, 38, chosen ? '#815127' : '#49372b');
       R(x - 9, 89, 18, 1, '#a67742'); R(x - 9, 91, 18, 27, chosen ? '#69402b' : (i % 2 ? '#352823' : '#3b2a24'));
-      R(x - 1, 91, 2, 4, it ? '#ac804a' : '#66452b'); R(x - 1, 92, 2, 1, it ? '#f6cb73' : '#9e7546');
+      // A brass hook carries the armour by its neck. A loop of hide reaches down to a blade.
+      R(x - 9, 91, 2, 27, '#291c18'); R(x + 8, 91, 1, 27, '#271b18');
+      for (const d of [-6, 5]) {
+        const grain = 96 + ((i * 7 + d + 6) % 12);
+        R(x + d, grain, 1, 7, '#261813'); R(x + d + 1, grain + 2, 1, 4, '#714927');
+        R(x + d, 89, 1, 1, '#f6cb73'); R(x + d, 90, 1, 1, '#362317');
+      }
+      if (it && it.slot === 'weapon') {
+        R(x - 1, 93, 2, 9, '#241715'); R(x - 1, 93, 1, 8, '#996238'); R(x, 100, 1, 2, '#ba8549');
+      }
+      R(x - 2, 90, 4, 4, '#241715'); R(x - 1, 91, 2, 4, it ? '#ac804a' : '#66452b');
+      R(x - 1, 91, 2, 1, it ? '#f6cb73' : '#9e7546'); R(x - 1, 92, 1, 2, it ? '#ffe39a' : '#9e7546');
       R(x - 9, 124, 18, 3, '#68452d'); R(x - 9, 124, 18, 1, '#906237');
       if (chosen) R(x - 8, 126, 16, 1, '#f7cd70');
     }
     stock.forEach((it, i) => {
       const x = P0.x + i * P0.step, y = P0.y, c = RAR_COL[it.r];
       if (!forgeArt(E.ctx(), it, x, y)) { R(x - 5, y, 10, 14, c); R(x - 5, y, 10, 2, shade(c, 1.3)); }      // (where there is no page to draw it on: a block of its colour)
-      R(x - 5, y + 25, 10, 5, '#211614'); R(x - 4, y + 26, 8, 3, c); R(x - 4, y + 26, 8, 1, shade(c, 1.3));
+      // The grade is enamel between two pins. The anvil above it is the smith's own stamp.
+      R(x - 7, y + 25, 14, 5, '#211614'); R(x - 4, y + 26, 8, 3, c); R(x - 4, y + 26, 8, 1, shade(c, 1.3));
+      R(x - 4, y + 28, 8, 1, shade(c, 0.7));
+      for (const a of [x - 6, x + 5]) { R(a, y + 26, 1, 3, '#825431'); R(a, y + 26, 1, 1, '#edbe75'); }
+      if (it.mw) {
+        R(x - 3, y + 20, 6, 1, '#fff0a6'); R(x - 3, y + 21, 4, 1, '#e7a438');
+        R(x - 2, y + 22, 1, 1, '#cb812c'); R(x - 3, y + 23, 3, 1, '#ffcf60');
+      }
       if (it.pride) { R(x + 4, y - 7, 4, 7, '#b83329'); R(x + 3, y - 6, 6, 3, '#edb946'); R(x + 5, y - 7, 2, 5, '#ffdf79'); }
     });
     const notice = stock.length ? $t('places.PLACE_SCENES.smith.length_piece_v_for_sale', { length: G.smith.stock.length, v: G.smith.stock.length === 1 ? '' : 'S' }) : $t('places.PLACE_SCENES.smith.sold_out');
@@ -2070,10 +2096,14 @@ const PLACE_SCENES = {
       const chosen = typeof ui !== 'undefined' ? G.armoury.findIndex(it => it.id === ui.isel) : -1;
       const start = chosen >= spare ? Math.floor(chosen / spare) * spare : 0;
       G.armoury.slice(start, start + spare).forEach((it, i) => {
-        const x = 497 + i % 4 * 14, y = 97 + Math.floor(i / 4) * 16, sheet = forgeSheet(E.ctx(), it);
-        R(x - 1, y - 2, 2, 3, '#b78e55');
-        if (start + i === chosen) R(x - 6, y + 12, 12, 1, '#f7cd70');
-        if (sheet) E.ctx().drawImage(sheet.original, x - 6, y, 12, 12);
+        const x = 497 + i % 4 * 14, y = 97 + Math.floor(i / 4) * 16, sheet = forgeSheet(E.ctx(), it, true);
+        const on = start + i === chosen;
+        R(x - 6, y, 12, 12, on ? '#794322' : '#33231e');
+        R(x - 6, y, 1, 12, on ? '#efbc60' : '#291a17');
+        R(x - 1, y - 2, 2, it.slot === 'weapon' ? 8 : 4, '#85532d'); R(x - 1, y - 2, 2, 1, '#eac077');
+        R(x - 4, y + 12, 8, 1, it.relic ? '#fbe08a' : RAR_COL[it.r]);
+        if (on) { R(x - 6, y + 12, 12, 1, '#f7cd70'); R(x + 5, y, 1, 12, '#efbc60'); }
+        if (sheet) forgeHang(E.ctx(), sheet, x, y + 1);
         else R(x - 3, y, 6, 10, RAR_COL[it.r]);
       });
     }
