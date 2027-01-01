@@ -20973,9 +20973,16 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
           showTongue((x, y, w, h, c) => {
             assert(x >= 0 && x + w <= 24 && y >= 8 && y + h <= 14 && w > 0 && h > 0, 'the fringe leaves its sail or covers the back row');
             if (c === '#ffdc7d') knots.push(y);
-          }, 0, th.cloth[0], v, th.great);
+          }, 0, th.cloth[0], v);
           assert(v === -1 ? !knots.length : knots.length === 1 && knots[0] === 11 + 2 * v, 'the central tassel does not rise with the hem');
         }
+      }
+      if (tier === 4) {
+        assert(th.box && th.marble && th.awning && th.cloth[0] === '#7a3a8e', 'the imperial box has lost its purple');
+        const drops = bg.said.filter(q => q[2] === 12 && q[3] === 16 && q[4] === th.cloth[0]);
+        assert(drops.length === 4 && drops.every(([x, y, w]) => y >= 61 && (x + w <= 190 || x >= 238) && ARENA_TORCHES.every(t => t + 3 < x || t - 2 >= x + w)), 'the imperial hangings must leave the torches and doors clear');
+        assert(fore.said.filter(q => q[1] === 34 && q[4] === '#ffda75').length === 3, 'missing fold over the court');
+        for (const x of [166, 260]) assert(fore.said.some(q => q[0] === x && q[1] === 16 && q[2] === 2) && led.some(q => q[0] === x && q[1] === 15 && q[2] === 2 && q[4] && q[5]), 'missing finial or snow on the gable at ' + x);
       }
       // what stands before the crowd
       assert(fore && fore.width === 428 && fore.height === 68 && fore !== bg, what + ': nothing is kept to lay over the crowd');
@@ -21177,6 +21184,8 @@ test('the people who watch a fight: every one of the crowd has a place of his ow
         assert(r.said.length > 60 && r.said.some(q => q[4] === SPRITE_INK), what + ' (' + how + '): he is not painted, or has no dark line round him'); sure(r.said, what + ' (' + how + ')');
         assert(within(r.said, 170, 14, 260, 68), what + ' (' + how + '): something of him is painted out of his box');
         assert(r.laid.length === 1 && r.laid[0][0] === box && r.laid[0][1] === 170 && r.laid[0][2] === 26 && box.width === 88 && box.height === 40, what + ' (' + how + '): those about him are not laid on, once, where the box is');
+        assert(box.said.some(q => q[4] === '#702c73' && q[2] === 23) === (tier === 4), what + ': the high chair belongs to the Emperor alone');
+        assert(r.said.some(q => q[4] === '#b764bd') === (tier === 4) && r.said.some(q => q[0] === 213 && q[1] === 64 && q[4] === '#a32a2b') === (tier === 4), what + ': the purple toga and the jewel of the rail belong together');
         sure(box.said, what + ', those about him'); assert(within(box.said, 0, 0, 88, 40), what + ': one of those about him is painted off the sheet they are kept on');
       }
       assert(new Set(HOW.map(how => JSON.stringify(R[how].said))).size === HOW.length, what + ': two of the things he does are the one picture');
