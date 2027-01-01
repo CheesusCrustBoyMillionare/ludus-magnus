@@ -710,38 +710,59 @@ function showSway(ctx, B, T) {
   }
 }
 
-// A house hangs its colours from a bronze rod. As the hem lifts in the wind the
-// crest stays on the taut part of the cloth, and the fringe follows the gust.
+// The blade and the eagle of the two standards on the fight card, sewn in gold between sprays of laurel.
+const SHOW_CREST = [
+  ['......Y......', '.....Yyo.....', '.....Yyo.....', '.....Yyo.....', '.....Yyo.....', '.....Yyo.....', '.....Yyo.....', '..Y..Yyo..Y..', '..yyYYyYYyy..', '...oooyooo...', '......y......', '......o......', '.....yYy.....'],
+  ['.....Yy......', 'Y...yyYo....Y', 'YY...yYo...YY', 'yYY..yYo..YYy', 'oyYYyYYyyYYyo', '.oyyYYYYyyyo.', '..oyyyYyyyo..', '...oyyYyyo...', '.....oyy.....', '....oyYyo....', '....yYyYy....', '....o.y.o....', '......o......'],
+];
+// Keep one length of cloth in each house's colours. Its hem, fringe and shadow go on the sheet with it.
+const showStandards = [];
+function showStandard(house, c, cD) {
+  const old = showStandards[house];
+  if (old && old.c === c && old.cD === cD) return old.cv;
+  const cv = Object.assign(document.createElement('canvas'), { width: 23, height: 46 }), ctx = cv.getContext('2d');
+  const R = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
+  const gold = '#da9b3a', glint = '#ffdf87', bronze = '#975226', dark = shade(cD, 0.7);
+  // The cut runs down to a point. Each alternate stitch ends in a little tassel.
+  for (let x = 0; x <= 20; x++) {
+    const d = Math.abs(10 - x), h = 42 - Math.round(d * 0.7);
+    R(x + 2, 2, 1, h, '#260f1980');
+    R(x, 0, 1, h, d === 10 ? dark : d === 9 || x === 6 || x === 15 ? cD : d === 8 ? gold : x === 4 || x === 13 ? shade(c, 1.12) : x < 6 || x > 15 ? shade(c, 0.8) : c);
+    R(x, h - 4, 1, 1, dark); R(x, h - 3, 1, 1, gold); R(x, h - 1, 1, 1, bronze);
+    if (!(x % 2)) { R(x, h, 1, 2 + (x === 10 ? 2 : 0), gold); R(x, h, 1, 1, glint); }
+  }
+  R(0, 0, 21, 2, '#2c0e1666'); R(2, 3, 17, 1, gold);
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      const u = 10 + side * (7 - i), y = 18 + i * 2;
+      R(u, y, 1, 3, gold); R(u + side, y, 1, 2, glint); R(u - side, y + 1, 1, 1, gold);
+    }
+    for (let i = 0; i < 4; i++) R(10 + side * (4 - i), 25 + (i >> 1), 1, 1, glint);
+    for (const y of [5, 31]) R(10 + side * 6, y, 1, 1, glint);
+  }
+  const Q = [];
+  showFig(Q, SHOW_CREST[house], 4, 10, { Y: '#fff0ac', y: glint, o: gold }, false); showLay(ctx, Q, true);
+  R(9, 30, 3, 1, gold); R(10, 29, 1, 3, glint); R(10, 30, 1, 1, '#fff0ac');
+  showStandards[house] = { c, cD, cv };
+  return cv;
+}
+// The rod and the ties stay put. A band of the cloth can be laid in one piece until the next row moves another dot.
 function showBanner(ctx, x, c, cD, T, blow, house, city) {
   const R = (bx, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(bx, y, w, h); };
   if (house !== undefined) {
-    const mid = x + 6, glint = '#ffd379', gold = '#ca892e', fold = shade(c, 0.8);
-    // A fold is one band of cloth until the wind moves the next row another pixel.
+    const mid = x + 6, glint = '#ffd379', gold = '#ca892e', cloth = showStandard(house, c, cD);
     const wave = j => Math.round((Math.sin(T * 2.6 + j * 0.26 + x) * (0.6 + blow) + blow * 6) * (j / 42) ** 2);
-    for (let j = 0, h; j < 42; j += h) {
-      const off = wave(j), w = j < 36 ? 10 : Math.round((42 - j) * 1.7), left = mid + off - w, y = 54 + j;
-      h = 1; while (j + h < 33 && wave(j + h) === off) h++;
-      R(left - 1, y + 2, w * 2 + 2, h, '#32111880');
-      R(left, y, w * 2 + 1, h, cD); R(left + 1, y, w * 2 - 1, h, fold);
-      if (j < 36) {
-        R(left + 2, y, 1, h, gold); R(left + 18, y, 1, h, gold);
-        R(left + 4, y, 2, h, c); R(left + 6, y, 2, h, '#24102246'); R(left + 14, y, 2, h, c);
-      }
-      if (j >= 33) for (const sign of [-1, 1]) {
-        const tip = mid + off + w * sign;
-        R(tip, y, 1, 1, gold); R(tip, y + 3, 1, 2, glint);
-      }
+    for (let j = 0, h; j < cloth.height; j += h) {
+      const off = wave(j);
+      h = 1; while (j + h < cloth.height && wave(j + h) === off) h++;
+      ctx.drawImage(cloth, 0, j, cloth.width, h, mid - 10 + off, 54 + j, cloth.width, h);
     }
     R(mid - 14, 52, 29, 2, '#46201a'); R(mid - 14, 52, 29, 1, gold);
     for (const side of [-1, 1]) {
-      R(mid + 14 * side - 1, 51, 3, 3, gold); R(mid + 14 * side - 1, 51, 2, 2, glint);
-      for (let j = 0; j < 5; j++) {
-        const k = mid + (6 - j) * side; R(k, 71 + j, 1, 3, gold); R(k + side, 71 + j, 1, 2, glint);
-      }
+      const end = mid + side * 14;
+      R(end - 1, 51, 3, 3, gold); R(end, 50, 1, 5, gold); R(end - 1, 51, 2, 2, glint);
+      for (const d of [3, 9]) { const k = mid + side * d; R(k - 1, 52, 2, 4, '#9f5a27'); R(k - 1, 52, 1, 3, glint); }
     }
-    R(mid, 65, 1, 10, glint);
-    if (house) for (let j = 0; j < 4; j++) R(mid - 5 + j, 66 + j, 11 - j * 2, 1, glint);
-    else R(mid - 3, 71, 7, 1, glint);
     return;
   }
   R(x - 1, 68, 14, 2, '#3a2a1c');
@@ -763,8 +784,14 @@ function showBanner(ctx, x, c, cD, T, blow, house, city) {
         if (j === 5 || j === 6) R(a + 5, y, 2, 1, c);
         if (j === 7) R(a + 3, y, 6, 1, light);
       } else for (const k of [0, 8]) R(a + k, y, 4, 1, j === 12 ? c : '#962e20');
-    } else if (j < 10) { R(x + off, y, 12, 1, c); R(x + off, y, 2, 1, cD); if (j >= 2 && j < 7) R(x + 5 + off, y, 2, 1, 'rgba(255,255,255,.35)'); }
-    else { R(x + off, y, 4, 1, c); R(x + 8 + off, y, 4, 1, c); }
+    } else {
+      const u = x + off;
+      if (j < 10) {
+        R(u + 1, y + 1, 12, 1, '#2e15194d'); R(u, y, 12, 1, c); R(u, y, 2, 1, cD); R(u + 10, y, 1, 1, cD);
+        if (j === 1 || j === 8) R(u + 2, y, 8, 1, '#edbe64');
+        if (j >= 3 && j <= 6) { const a = j === 3 || j === 6 ? 1 : 2; R(u + 6 - a, y, a * 2, 1, '#ffe39b'); }
+      } else for (const k of [0, 8]) R(u + k, y, 4, 1, j === 12 ? '#edbe64' : c);
+    }
   }
 }
 
@@ -777,11 +804,14 @@ function showTongue(R, x, c, v) {
   const drop = Math.round(2 * v), y = 10 + drop;
   R(x + 1, 8, 22, 1, d);
   if (drop === -2) return;
+  // The little shadow beneath each fold lifts with the hem.
+  R(x + 4, y, 18, 1, '#28132366'); R(x + 9, y + 1, 8, 1, '#28132350');
   R(x + 3, 8, 18, y - 8, c); R(x + 7, 8, 10, y - 8, l);
+  for (const k of [5, 17]) { R(x + k, 8, 2, y - 8, d); R(x + k, 8, 1, y - 8, c); }
   R(x + 3, y - 1, 4, 1, d); R(x + 17, y - 1, 4, 1, d);
   R(x + 6, y, 12, 1, d); R(x + 9, y, 6, 1, '#f4c45b');
   for (const k of [4, 18]) R(x + k, y, 2, 1, '#d99238');
-  R(x + 11, y + 1, 2, 1, '#ffdc7d');
+  R(x + 11, y - 1, 2, 1, '#d99238'); R(x + 11, y + 1, 2, 1, '#ffdc7d');
 }
 
 // Behind the fighters: the crowd, the editor, cloth in the wind, what lies on the sand, the shimmer of heat.
@@ -955,7 +985,13 @@ function showBack(ctx, B, T) {
     const top = th.rough ? 0 : 3;
     R(x, top, 1, 22 - top, '#3a2a1c');
     const bl = showWind(B, x, 6, T), droop = 1 - Math.min(1, bl * 4);
-    for (let i = 0; i < 9; i++) { const dy = Math.round((Math.sin(T * 6 - i * 0.9 + x) * (0.4 + bl * 1.4) + Math.sin(T * 11 - i * 1.4 + x) * bl * 0.6) * (i / 8) + droop * i * i / 14); R(x + 1 + i, top + 1 + dy, 1, i > 5 ? 3 : 4, i % 4 < 2 ? '#d9a441' : '#b8452e'); }
+    R(x - 1, top, 3, 1, '#ffdf87');
+    for (let i = 0; i < 9; i++) {
+      const dy = Math.round((Math.sin(T * 6 - i * 0.9 + x) * (0.4 + bl * 1.4) + Math.sin(T * 11 - i * 1.4 + x) * bl * 0.6) * (i / 8) + droop * i * i / 14);
+      const u = x + 1 + i, y = top + 1 + dy;
+      R(u, y, 1, i > 5 ? 3 : 4, i % 4 < 2 ? '#d9a441' : '#b8452e');
+      R(u, y, 1, 1, i % 4 < 2 ? '#ffe39b' : '#e87343');
+    }
   }
   }
   // blood: bright where it has just fallen, then darkening and spreading as the sand drinks it

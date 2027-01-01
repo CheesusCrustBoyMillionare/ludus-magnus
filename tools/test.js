@@ -20921,6 +20921,30 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   // end of a plank that runs off the picture is, within a plank's length of it)
   const onSheet = (cv, what) => { for (const q of cv.said) { const [x, y, w, h] = q; assert([x, y, w, h].every(Number.isFinite) && w > 0 && h > 0 && x < cv.width + 24 && x + w > -24 && y < cv.height + 24 && y + h > -24, what + ': painted off its sheet, or with no size: ' + q.join(' ')); } };
   try {
+    // The crest travels on the cloth. The first strip stays on the rod, the last carries the tassel downwind.
+    const crests = [];
+    for (const house of [0, 1]) {
+      const cloth = showStandard(house, '#983e37', '#592321'), strips = [];
+      onSheet(cloth, 'a house standard');
+      assert(cloth.said.every(([x, y, w, h, c]) => c && x >= 0 && y >= 0 && x + w <= cloth.width && y + h <= cloth.height), 'a stitch outside the standard');
+      crests.push(JSON.stringify(cloth.said));
+      hang({ fillRect() {}, drawImage(...a) { strips.push(a); } }, 46, '#983e37', '#592321', 1, 1, house);
+      let y = 0;
+      for (const [cv, sx, sy, w, h, x, top, dw, dh] of strips) {
+        assert(cv === cloth && sx === 0 && w === cv.width && w === dw && sy === y && top === 54 + y && h === dh && h > 0 && Number.isInteger(x), 'a fold breaks the cloth');
+        y += h;
+      }
+      assert(y === cloth.height && strips[0][5] === 42 && strips[strips.length - 1][5] > 42, 'the rod or fringe goes the wrong way');
+      assert(cloth !== showStandard(house, '#206595', '#16243a'), 'a standard keeps the last house’s colours');
+    }
+    assert(crests[0] !== crests[1], 'both houses bear the same device');
+    // A gust takes the tips of the flames with it but leaves their feet on the coals.
+    for (const bowl of [false, true]) {
+      const flame = wind => { const dots = []; arenaFlame({ fillRect(x, y, w, h) { dots.push([x, y, w, h, this.fillStyle]); } }, 24, 1, wind, bowl); return dots; };
+      const still = flame(0), gust = flame(1), tips = lot => lot.filter(q => q[4] === '#ef6523'), foot = lot => lot.filter(q => q[1] >= (bowl ? 67 : 68));
+      assert(JSON.stringify(foot(still)) === JSON.stringify(foot(gust)) && foot(still).some(q => q[4] === '#fff9bd'), 'the wind lifts a flame from its coals');
+      assert(tips(still).length && tips(gust).every((q, i) => q[0] > tips(still)[i][0]), 'a flame stands still in a gust');
+    }
     for (let tier = 0; tier <= 4; tier++) for (const light of ['day', 'dusk']) {
       const B = createBattle([man('murmillo')], [man('thraex')], { tier, light, mercy: [0, 0], names: ['Your ludus', 'Another house'] }), th = B.theme, what = ['the pits', 'the provincial arena', 'the city\'s amphitheatre', 'the great arena', 'the Emperor\'s arena'][tier] + (light === 'dusk' ? ', at dusk' : '');
       const bg = renderBackdrop(B), fore = B._fore, led = B._ledges;
