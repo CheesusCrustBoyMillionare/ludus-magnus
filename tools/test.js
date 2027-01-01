@@ -3297,7 +3297,7 @@ test('Shoulders armour: seven high guards with a buckled strap and all five fitt
 function gearTiles() {
   return wholeGame()(function () {
     const w = ITEM_N + 4;
-    const tile = (slot, cls, r, seed, mw, fit) => {
+    const tile = (slot, cls, r, seed, mw, fit, relic) => {
       const dots = Array(w * w).fill('');
       let dx = 0, dy = 0;
       const ctx = {
@@ -3306,12 +3306,12 @@ function gearTiles() {
           for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) dots[(dy + y + j) * w + dx + x + i] = this.fillStyle;
         },
       };
-      paintItemOn({ width: w, getContext: () => ctx }, [slot, r, cls, fit, mw ? 1 : '', '', seed].join(':'));
+      paintItemOn({ width: w, getContext: () => ctx }, [slot, r, cls, fit, mw ? 1 : '', relic, seed].join(':'));
       return dots;
     };
     const pieces = Object.keys(WEAPON_NAMES).map(cls => ['weapon', cls]);
     for (const slot of ['head', 'chest', 'legs', 'arms', 'shoulders']) pieces.push([slot, '']);
-    return { tile, pieces, w, grades: ITEM_MAT.length };
+    return { tile, pieces, w, grades: ITEM_MAT.length, relics: RELICS, itemArt };
   });
 }
 test('Rusted gear: iron shows through the rust on every weapon and armour tile, the frame wears at the foot and the smith keeps his mark', () => {
@@ -3409,6 +3409,30 @@ test('Imperial gear: the pearl finish stays unmarked, gold turns the corners and
     assert(sheen(plain) === sheen(other) && sheen(other) === sheen(best), name + ': marks on a parade piece');
     assert(best.includes('#f4ffff') && best[4 * w + 30] === '#fff6d8', name + ': missing polish or star on the masterwork');
     for (let r = 0; r < grades; r++) if (r !== 6) assert(!corners(tile(slot, cls, r, 7)), name + ': imperial frame on grade ' + r);
+  }
+});
+test('Equipment finish: only masterworks bear the anvil and star, and only imperial gear and relics shine', () => {
+  const { tile, pieces, w, grades, itemArt } = gearTiles();
+  const stamped = dots => dots[2 * w + 7] === '#fff0a6' && dots[4 * w + 3] === '#cb812c' && dots[5 * w + 2] === '#ffcf60';
+  for (const [slot, cls] of pieces) for (let r = 0; r < grades; r++) for (const mw of [false, true]) {
+    const fit = slot === 'weapon' ? 'weighted' : 'braced', name = (cls || slot) + ' grade ' + r;
+    const dots = tile(slot, cls, r, 7, mw, fit), html = itemArt({ slot, cls, r, id: 7, fit, mw }, w);
+    assert(stamped(dots) === mw && (dots[3 * w + 31] === '#ffffff' && dots[4 * w + 30] === '#fff6d8') === mw, name + ': misplaced anvil or glint');
+    assert(html.includes('itemart shim') === (r === 6) && !html.includes('shim relic'), name + ': wrong light');
+    assert(dots[w + 1] !== '#b9ffff', name + ': glass from a relic on ordinary gear');
+  }
+});
+test('Equipment finish: every relic has blue glass at the corners and a groove between two bands of gold', () => {
+  const { tile, w, relics, itemArt } = gearTiles();
+  for (const [relic, it] of Object.entries(relics)) {
+    const dots = tile(it.slot, it.cls, it.r, 7, false, '', relic);
+    for (const x of [1, w - 3]) for (const y of [1, w - 3]) assert(dots[y * w + x] === '#b9ffff', relic + ': missing corner glass');
+    // Read the bands before they pass behind the horsehair of the crest.
+    for (let i = 4; i < 10; i++) {
+      assert(dots[i] === '#f4cd72' && dots[w + i] === '#17110f' && dots[2 * w + i] === '#a87637', relic + ': missing gold or groove above');
+      assert(dots[i * w] === '#da9a40' && dots[i * w + 1] === '#17110f' && dots[i * w + 2] === '#a87637', relic + ': missing gold or groove at left');
+    }
+    assert(itemArt({ ...it, relic, id: 7 }, w).includes('itemart shim relic'), relic + ': no gold light');
   }
 });
 test('Weapon fittings: the smith pins lead to a weighted grip, balances it with gold and binds the quick one in linen', () => {

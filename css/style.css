@@ -302,13 +302,14 @@ input[type=checkbox]:checked { background: #2c1e13 url("data:image/svg+xml,%3Csv
 .statname { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .statname small { flex-basis: 100%; margin-left: 28px; margin-top: -4px; }
 .itemart { image-rendering: pixelated; display: block; flex: none; box-shadow: 0 2px 0 #0008; }
-.itemart.shim { --glow: 240, 112, 94; animation: shimmer 3.6s ease-in-out infinite; }
-.itemart.shim.relic { --glow: 251, 224, 138; }
+/* Light spills past the rim. The metal and the smith's mark keep their colours. */
+.itemart.shim { --glow: 240, 93, 92; animation: shimmer 3.6s ease-in-out infinite; }
+.itemart.shim.relic { --glow: 255, 194, 85; animation-duration: 4.8s; }
 @keyframes shimmer {
-  0%, 100% { filter: brightness(1); box-shadow: 0 2px 0 #0008, 0 0 0 0 rgba(var(--glow), 0); }
-  50% { filter: brightness(1.13); box-shadow: 0 2px 0 #0008, 0 0 9px 1px rgba(var(--glow), .55); }
+  0%, 100% { box-shadow: 0 2px 0 #0008, 0 0 2px 0 rgba(var(--glow), .30), 0 0 5px 0 rgba(var(--glow), .12); }
+  50% { box-shadow: 0 2px 0 #0008, 0 0 3px 1px rgba(var(--glow), .72), 0 0 11px 1px rgba(var(--glow), .42); }
 }
-@media (prefers-reduced-motion: reduce) { .itemart.shim { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .itemart.shim { animation: none; box-shadow: 0 2px 0 #0008, 0 0 5px rgba(var(--glow), .42); } }
 
 /* parchment: dialogs read like letters and proclamations */
 /* A window comes up out of the dark and settles into its place, once: when one window follows another the dark stays,
