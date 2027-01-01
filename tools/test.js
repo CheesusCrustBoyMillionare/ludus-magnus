@@ -5370,8 +5370,8 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
     if (W('head')) assert(look(g).n(bronze, -46 + dy, -30 + dy) >= 22, cls + ': the priest’s mask is not bronze on the sand');
     g.gear.head.relic = 'oldhelm'; g.gear.head.r = RELICS.oldhelm.r;      // (a piece with a story and no metal of its own)
     if (W('head')) {
-            const old = look(g);
-assert(RELICS.oldhelm.slot === 'head' && slotMat(g, 'head', gearLook(g)) === ITEM_MAT[RELICS.oldhelm.r] && old.n(ITEM_MAT[RELICS.oldhelm.r].m, -46 + dy, -30 + dy) >= 22, 'the first champion\'s helm, which has no metal of its own, is not of its grade on a ' + cls);
+      const old = look(g);
+      assert(RELICS.oldhelm.slot === 'head' && slotMat(g, 'head', gearLook(g)) === ITEM_MAT[RELICS.oldhelm.r] && old.n(ITEM_MAT[RELICS.oldhelm.r].m, -46 + dy, -30 + dy) >= 22, 'the first champion\'s helm, which has no metal of its own, is not of its grade on a ' + cls);
       assert(!old.n(TEAM_COL[0], -46 + dy, -40 + dy) && old.n(ITEM_MAT[6].t, -40 + dy, -40 + dy) === 3, cls + ' has the wrong crest on the first champion’s helm');
     }
   }
