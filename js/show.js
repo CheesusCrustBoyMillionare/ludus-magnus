@@ -702,8 +702,20 @@ function showBanner(ctx, x, c, cD, T, blow, house, city) {
 // One tongue of the hem of the awning, which hangs under the stripe that begins at x: v is what the wind is doing to
 // it, from -1 (lifted, the tip of it gone up out of sight) through nothing (hanging as it was cut) to 1 (bellied
 // out, and hanging lower). Its edge is darker than the cloth, and a tassel of gold hangs from the point of it.
-function showTongue(R, x, c, v) {
+function showTongue(R, x, c, v, fringe) {
   const d = shade(c, 0.7), l = shade(c, 1.1);
+  if (fringe) {
+    // The hem curls up in a gust. Three knots follow the fold, the middle one hanging lowest.
+    const drop = Math.round(2 * v), y = 10 + drop;
+    R(x + 1, 8, 22, 1, d);
+    if (drop === -2) return;
+    R(x + 3, 8, 18, y - 8, c); R(x + 7, 8, 10, y - 8, l);
+    R(x + 3, y - 1, 4, 1, d); R(x + 17, y - 1, 4, 1, d);
+    R(x + 6, y, 12, 1, d); R(x + 9, y, 6, 1, '#f4c45b');
+    for (const k of [4, 18]) R(x + k, y, 2, 1, '#d99238');
+    R(x + 11, y + 1, 2, 1, '#ffdc7d');
+    return;
+  }
   if (v < -0.3) { R(x + 2, 8, 20, 1, d); if (v > -0.7) R(x + 6, 9, 12, 1, d); return; }
   const low = v > 0.7 ? 2 : v > 0.3 ? 1 : 0;
   R(x + 2, 8, 20, 2, c); R(x + 8, 8, 8, 2, l); R(x + 2, 8, 1, 2, d); R(x + 21, 8, 1, 2, d);
@@ -854,7 +866,7 @@ function showBack(ctx, B, T) {
   // Still, they hang as they were cut; and with snow lying on it, it does not stir.
   if (th.awning) for (let x = -4, n = 0; x < 428; x += 24, n++) {
     const blow = (B.lying || 0) < 0.3 ? showWind(B, x + 12, 6, T) : 0;
-    showTongue(R, x, th.cloth[n % 2], blow < 0.25 ? 0 : Math.sin(T * 6 - x * 0.09) * blow);
+    showTongue(R, x, th.cloth[n % 2], blow < 0.25 ? 0 : Math.sin(T * 6 - x * 0.09) * blow, th.great);
   }
   if (!th.awning && th.crowd >= 0.7) for (const x of [45, 129, 297, 381]) {          // pennants along the rim, on a pier of the gallery or standing over the back wall: out and snapping in a gust, and hanging down the pole when the air is still
     const top = th.rough ? 0 : 3;

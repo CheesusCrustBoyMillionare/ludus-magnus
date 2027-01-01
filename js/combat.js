@@ -18,7 +18,7 @@ const THEMES = [
   { stands: '#2e2a22', step: '#25211b', wall: '#7a5a34', wallTop: '#94703f', wallLine: '#5e4426', sand: '#cfae6f', crowd: 0.35, planks: true },
   { stands: '#35261f', step: '#2a1d18', wall: '#a88f66', wallTop: '#c4ab7c', wallLine: '#8f7650', sand: '#d9b877', crowd: 0.7, rough: true },
   { stands: '#35261f', step: '#2a1d18', wall: '#b89b6e', wallTop: '#d8c08e', wallLine: '#a3875c', sand: '#d9b877', crowd: 1, banners: true, city: true },
-  { stands: '#3a2c26', step: '#2e221d', wall: '#d6ccb8', wallTop: '#f0e8d6', wallLine: '#b5aa94', sand: '#e0c283', crowd: 1, banners: true, awning: true, marble: true, cloth: ['#b8452e', '#e8d7b0'] },
+  { stands: '#3a2c26', step: '#2e221d', wall: '#d6ccb8', wallTop: '#f0e8d6', wallLine: '#b5aa94', sand: '#e0c283', crowd: 1, banners: true, awning: true, marble: true, great: true, cloth: ['#b8452e', '#e8d7b0'] },
   { stands: '#3a2c26', step: '#2e221d', wall: '#d6ccb8', wallTop: '#f0e8d6', wallLine: '#b5aa94', sand: '#e0c283', crowd: 1, banners: true, awning: true, marble: true, cloth: ['#7a3a8e', '#e8d7b0'], box: true },
 ];
 
@@ -5402,6 +5402,7 @@ function renderWild(B) {
 }
 
 const ARENA_PIERS = [22, 76, 130, 184, 238, 292, 346, 400];      // x of each pier of the wall round the sand, six dots wide: a torch stands on the first and third of either side, the gate is between the middle two, and a banner hangs in the middle of each bay
+const ARENA_BAYS = [-26, 28, 82, 136, 244, 298, 352, 406];      // where the wall between two piers begins, either side of the gate
 
 // A wall of the arena's own stone, laid block by block from x0 to x1 and from y0 down to y1: each block a little
 // lighter or darker than its neighbours, the joints between them in the wall's shade. A provincial mason lays blocks of
@@ -5637,6 +5638,62 @@ function arenaRim(P, th, lie) {
   }
 }
 
+// The stairs of the Great Arena are marble with a strip of red cloth down the middle.
+// The little roof over each way in takes snow on its two slopes.
+function greatStairs(R, th, a, lie) {
+  R(a, 15, 9, 46, '#453435');
+  for (let y = 15; y < 54; y += 3) {
+    const k = 0.56 + (y - 15) / 120;
+    R(a + 1, y, 7, 1, shade(th.wallTop, k)); R(a + 1, y + 1, 7, 1, shade(th.wallLine, k * 0.82));
+    R(a + 3, y, 3, 3, '#62251f'); R(a + 3, y, 3, 1, shade(th.cloth[0], k * 1.2));
+    if (y % 9 === 6) for (const x of [a + 2, a + 6]) R(x, y, 1, 1, '#e3b55e');
+  }
+  R(a, 55, 9, 6, '#211714'); R(a + 1, 56, 1, 5, '#674b40');
+  for (const x of [a, a + 8]) R(x, 55, 1, 6, th.wall);
+  R(a, 54, 9, 2, th.wallLine); R(a, 54, 9, 1, th.wallTop); R(a + 1, 53, 7, 1, th.wall);
+  R(a + 3, 52, 3, 1, th.wallTop); R(a + 3, 53, 3, 2, '#ad702a'); R(a + 4, 53, 1, 1, '#fff0a1');
+  lie(a + 1, 52, 2, 1); lie(a + 3, 51, 3, 1); lie(a + 6, 52, 2, 1);
+}
+
+// Each small slab of green or red marble has a bevel and a pale vein splitting along the grain.
+function greatPanel(R, x, c) {
+  const vein = mixHex(c, '#f0dcc2', 0.44), side = wildHash(x, 0, 1753) < 0.5 ? -1 : 1;
+  R(x - 1, 71, 15, 9, '#fffae4'); R(x - 1, 71, 15, 1, '#97866d'); R(x - 1, 72, 1, 7, '#ae9e84');
+  R(x, 72, 13, 7, '#5f4735'); R(x + 1, 73, 11, 5, c); R(x + 1, 77, 11, 1, shade(c, 1.26));
+  for (let i = 0; i < 5; i++) {
+    const a = x + 5 + (i - 2) * side + Math.floor(wildHash(x, i, 1754) * 2);
+    R(a, 73 + i, 2, 1, vein); R(a + side * 3, 73 + i, 1, 1, shade(c, 0.8));
+    if (i > 1) R(a - side * (i - 1), 73 + i, 1, 1, shade(c, 1.33));
+  }
+}
+
+// The two silks of the awning loop from pier to pier. The lower fold is edged in gold.
+// Each span stops at the next pier so that the torches and the gate stand clear.
+function greatSilks(R, th, lie) {
+  const [red, pale] = th.cloth, deep = shade(red, 0.53), light = shade(red, 1.24);
+  const drop = i => Math.round(6 * Math.sin(i / 47 * Math.PI));
+  for (const x of ARENA_BAYS) {
+    for (let i = 0; i < 48;) {
+      const k = drop(i), y = 61 + k, a = Math.max(0, x + i);
+      do { i++; } while (i < 48 && drop(i) === k);
+      const w = Math.min(428, x + i) - a;
+      if (w <= 0) continue;
+      R(a, y + 3, w, 4, 'rgba(54,24,15,.28)');
+      R(a, y, w, 1, pale); R(a, y + 1, w, 1, '#c49c6f');
+      R(a, y + 2, w, 1, k < 2 ? deep : red); R(a, y + 3, w, 1, k > 3 ? light : red);
+      R(a, y + 4, w, 1, deep); R(a, y + 5, w, 1, '#e7b14f');
+    }
+  }
+  for (const x of ARENA_PIERS) {
+    if (x !== 184 && x !== 238) {      // the ties at the gate go behind the box
+      R(x, 65, 6, 3, deep); R(x + 1, 65, 4, 3, red); R(x + 2, 66, 2, 2, '#ffdf77');
+    }
+    R(x - 1, 62, 8, 3, '#9a5e24'); R(x, 61, 6, 4, '#dfa847'); R(x + 1, 62, 4, 2, '#fff19b');
+    R(x + 2, 62, 2, 2, '#ad4126');
+    R(x + 1, 60, 4, 1, '#f8dc8d'); lie(x + 1, 59, 4, 1);
+  }
+}
+
 // The awning over the seats of a great arena: strips of cloth, by turns of the arena's colour and pale, each sagging
 // between its ropes, so that it is lightest along its middle and darkest at its seams; and the shade it throws on
 // the top rows. (Its hem hangs in tongues, which the wind moves: showBack paints them, by showTongue.)
@@ -5647,6 +5704,16 @@ function arenaAwning(F, th, lie) {
     for (let i = 0; i < 24; i++) F(x + i, 0, 1, 8, shade(c, 0.78 + 0.3 * Math.sin((i + 0.5) / 24 * Math.PI)));
     F(x + 6, 2, 12, 1, shade(c, 1.12)); F(x + 4, 5, 15, 1, shade(c, 0.9));      // a fold across it, and the light on another
     F(x, 0, 1, 8, shade(c, 0.5));                                             // the rope it is laced to
+    if (th.great) {
+      // A rope is stitched to each sail, its two neighbours gathered to it by short golden ties.
+      for (const d of [-1, 1]) {
+        const a = d < 0 ? x + 3 : x + 20;
+        F(a, 0, 2, 7, shade(c, 0.68)); F(a + 1, 0, 1, 6, shade(c, 1.04));
+        F(a - d * 2, 4, 1, 3, shade(c, 0.8)); F(a - d * 3, 6, 2, 1, shade(c, 1.22));
+      }
+      F(x + 1, 7, 23, 1, '#854421'); F(x + 4, 7, 16, 1, '#f1c769');
+      for (const y of [2, 5]) { F(x, y, 3, 1, '#bf8b47'); F(x + 1, y, 1, 1, '#ffe39b'); }
+    }
   }
   F(0, 0, 428, 1, 'rgba(30,14,6,.3)');
   F(0, 11, 428, 3, 'rgba(0,0,0,.3)');
@@ -5873,10 +5940,11 @@ function arenaWall(R, th, lie) {
     }
   }
   // what is in each bay, between two piers: panels of coloured stone, a ring to tie a beast to, and a garland
-  for (const x of [-26, 28, 82, 136, 244, 298, 352, 406]) {
+  for (const x of ARENA_BAYS) {
     if (th.marble) for (const px of [x + 3, x + 32]) {
       if (px < 1 || px > 414) continue;
       const c = (x + 26) / 54 % 2 ? '#7a3440' : '#4a6a55';
+      if (th.great) { greatPanel(R, px, c); continue; }
       R(px, 72, 13, 7, WL); R(px, 72, 13, 1, shade(WL, 0.8)); R(px + 1, 73, 11, 5, c); R(px + 1, 73, 11, 1, shade(c, 0.72));
       for (let i = 0; i < 4; i++) R(px + 2 + Math.floor(hv(px, i) * 9), 74 + Math.floor(hv(px, i + 5) * 3), 2, 1, shade(c, 1.22));      // the veins in it
       if (th.box) { R(px + 5, 74, 3, 3, GOLD); R(px + 6, 75, 1, 1, '#a87a26'); R(px + 5, 74, 1, 1, '#fff0b0'); }                          // and at Rome a boss of gold on each
@@ -5902,6 +5970,7 @@ function arenaWall(R, th, lie) {
     R(0, 61, 428, 5, '#1a1210'); R(0, 61, 428, 1, shade(WT, 1.1)); R(0, 62, 428, 1, WL); R(0, 65, 428, 1, W);
     for (let x = 0; x < 428; x += 3) { R(x, 63, 1, 2, WT); if (x % 24 === 0) R(x - 1, 62, 3, 4, shade(WT, 1.06)); }
     lie(0, 60, 428, 2);
+    if (th.great) greatSilks(R, th, lie);
   } else lie(0, 65, 428, 2);
   // the gate
   if (th.rough) provincialGate(R, th);
@@ -5983,6 +6052,7 @@ function renderBackdrop(B) {
       continue;
     }
     if (th.city) { cityStairs(R, th, a, lie); continue; }
+    if (th.great) { greatStairs(R, th, a, lie); continue; }
     for (let y = 15; y < 57; y++) { const k = (y - 15) % 3; R(a + 1, y, 7, 1, shade(th.stands, k === 0 ? 1.62 : k === 1 ? 1.4 : 1.12)); }      // each step: its tread in the light, its riser, and the shade under its nose
     R(a, 15, 1, 42, shade(th.stands, 1.25)); R(a + 8, 15, 1, 42, shade(th.stands, 0.8));
     // the doorway: an arch of the wall's stone, and the dark of the passage behind it
