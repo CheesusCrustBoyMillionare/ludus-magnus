@@ -425,7 +425,7 @@ The inventory tile is a 32 × 32 drawing within a 36 × 36 frame. Each equipment
 
 Five special designs have explicit art branches. The remaining named relics use their slot and grade with relic trim. Weapon examples show a gladius as the base.
 
-- [ ] **K01 · The centurion's crest** — Head · A grade. Dedicated drawing and relic material. [js/art.js · 66](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/art.js#L66)
+- [ ] **K01 · The centurion's crest** — Head · A grade. Dedicated drawing and relic material. [js/art.js · 344](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/cf5843f16fd8b3adeebe0333cc92c2f608a82196/js/art.js#L344)
 - [ ] **K02 · A legate's cuirass** — Chest · S grade. Dedicated drawing and relic material. [js/art.js · 66](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/art.js#L66)
 - [ ] **K03 · Pelt of the fell lion** — Shoulders · A grade. Dedicated drawing and relic material. [js/art.js · 66](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/art.js#L66)
 - [ ] **K04 · The runner's greaves** — Legs · A grade. Dedicated drawing and relic material. [js/art.js · 66](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/art.js#L66)
