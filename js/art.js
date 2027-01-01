@@ -889,6 +889,47 @@ function drawItemArt(ctx, slot, r, cls, o) {
       if (!lea) P([[18, 21], [19, 20], [20, 19]], 'h');
     },
     shoulders: () => {
+      if (relic === 'wolfmantle') {
+        // The winter coat falls in two long points. The pale underfur shows where the locks part.
+        const grey = { h: 'b', l: 'f', m: 'm', d: 'F', D: 'I' };
+        const mantle = [[7, 13], [5, 14], [4, 15], [3, 15], [2, 14], [3, 13], [2, 12], [2, 11], [2, 10], [3, 9], [3, 10], [3, 9], [4, 9], [4, 8], [5, 7], [5, 5]];
+        mass(14, mantle, grey); mass(14, mantle.map(([a, b]) => [31 - b, 31 - a]), grey);
+        both([[3, 18], [5, 18], [4, 19], [3, 20], [2, 21], [7, 21], [6, 22], [5, 23], [5, 24], [4, 25]], 'h', 'f');
+        both([[6, 18], [5, 19], [4, 20], [3, 21], [2, 22], [8, 21], [7, 22], [6, 23], [6, 24], [5, 25], [5, 26], [5, 27]], 'f', 'm');
+        both([[6, 19], [6, 20], [5, 21], [5, 22], [4, 23], [9, 22], [8, 23], [8, 24], [7, 25], [6, 26], [6, 27], [5, 28], [7, 28]], 'F', 'I');
+        both([[8, 20], [7, 20], [10, 21], [10, 22], [9, 23], [9, 24], [8, 25], [7, 26], [6, 28]], 'I', 'U');
+        both([[9, 25], [8, 26], [8, 27], [5, 29]], 'm', 'F');
+        both([[2, 20], [3, 19], [4, 18], [5, 17], [7, 18], [8, 19], [9, 19], [11, 20]], 'I', 'U');
+        // Tufts of pale hair rise inside the pointed ears.
+        const ear = [[6, 6], [6, 7], [6, 8], [6, 9], [6, 10], [6, 11], [7, 12], [7, 11], [7, 10]];
+        mass(2, ear, grey); mass(2, ear.map(([a, b]) => [31 - b, 31 - a]), grey);
+        both([[6, 2], [6, 3], [7, 3], [6, 4], [8, 4], [9, 5], [10, 6]], 'f', 'b');
+        both([[7, 4], [7, 5], [8, 5], [7, 6], [9, 6], [7, 7]], 'U');
+        both([[8, 6], [8, 7], [9, 7]], 'u');
+        both([[7, 8], [8, 8]], 'f', 'm');
+        // The wolf of the stone looks straight out. The cheeks flare into a pointed ruff.
+        mass(5, sym([3, 5, 6, 7, 8, 9, 9, 10, 11, 12, 10, 11, 9, 7, 5, 3]), grey);
+        both([[14, 5], [12, 6], [13, 6], [14, 7], [10, 7], [11, 7], [12, 8], [13, 9], [14, 10], [14, 11]], 'F', 'I');
+        both([[7, 11], [6, 12], [5, 13], [9, 12], [8, 13], [7, 14], [10, 13], [9, 14], [8, 15], [7, 15], [6, 16], [5, 16], [10, 16], [11, 15], [11, 14]], 'b', 'm');
+        both([[6, 14], [7, 13], [8, 12], [10, 14], [9, 15], [8, 16], [7, 16], [6, 17], [9, 16], [8, 17], [10, 17], [9, 18], [5, 14], [6, 13], [7, 12]], 'h', 'f');
+        both([[7, 17], [8, 18], [10, 18], [11, 19], [10, 19]], 'F', 'I');
+        // The black under the brows sweeps down the sides of the long muzzle.
+        both([[8, 10], [9, 10], [10, 10], [11, 10], [12, 11], [13, 12], [14, 13], [13, 13], [12, 13], [11, 12], [10, 12], [9, 11]], 'k');
+        both([[9, 9], [10, 9], [11, 9], [12, 10], [13, 11]], 'h', 'f');
+        both([[10, 11]], 'G'); both([[11, 11], [12, 12]], 'g');
+        both([[13, 14], [12, 15], [11, 16], [11, 17]], 'I', 'U');
+        R(15, 7, 1, 6, 'f'); R(16, 7, 1, 6, 'm'); put(15, 9, 'b');
+        mass(14, sym([2, 3, 4, 4, 4, 3, 2]), { h: 'h', l: 'h', m: 'f', d: 'b', D: 'm' });
+        both([[11, 13], [12, 14], [12, 17], [13, 19]], 'b', 'm');
+        R(14, 15, 4, 2, 'k'); R(15, 17, 2, 1, 'k'); put(14, 15, 'F'); put(15, 15, 'I');
+        R(12, 18, 8, 1, 'k'); both([[12, 19], [12, 20]], 'o', 'n'); R(14, 20, 4, 1, 'I');
+        // Two short chains run to the iron clasp below the jaw.
+        both([[9, 20], [11, 21]], 'G', 'g'); both([[10, 20], [12, 21]], 'g', 'y');
+        both([[9, 21], [10, 21], [11, 22], [12, 22]], 'y', 'U');
+        disc(16, 23.5, 3.2, M3); disc(16, 23.5, 2.6, G3);
+        R(15, 23, 2, 2, 't'); put(14, 21, 'h'); put(15, 22, 'J'); put(16, 22, 'j'); put(15, 23, 'r');
+        return;
+      }
       if (relic) {
         // The paws of the fell lion hang over the shoulders. The middle claws reach a little further.
         const arm = [[6, 14], [4, 14], [3, 13], [2, 12], [2, 11], [2, 10], [2, 9], [3, 9], [3, 8], [3, 8], [3, 8], [2, 9], [2, 9]];
@@ -1131,7 +1172,10 @@ function drawItemArt(ctx, slot, r, cls, o) {
     x: r <= 1 ? '#a0522d' : V.m, p: r === 0 ? '#3a1c10' : V.m, v: r >= 3 ? cool(V.d) : V.m,
   };
   const rusted = r === 0 && !o.relic, worn = r === 1 && !o.relic, bronze = r === 2 && !o.relic, forged = r === 3 && !o.relic, steel = r === 4 && !o.relic, gilded = r === 5 && !o.relic, imperial = r === 6 && !o.relic;
-  if (relic === 'tidemask') {
+  if (relic === 'wolfmantle') {
+    // The grey coat, pale cheeks and yellow eyes of the wolf on the sand.
+    C.f = '#d3d6dc'; C.b = '#b9c2cb'; C.F = '#5a5d66'; C.I = '#3a3c50'; C.U = '#1a1c30'; C.u = '#6a4a52'; C.g = '#e8c84a';
+  } else if (relic === 'tidemask') {
     // The verdigris of the bell at the drowned temple.
     C.u = '#94c49b'; C.v = '#54957b'; C.V = '#315e50'; C.U = '#203d39';
   } else if (kingsblade) {
