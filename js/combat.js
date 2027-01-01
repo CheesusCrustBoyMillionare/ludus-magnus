@@ -4929,6 +4929,41 @@ function torchGlow() {
   g.fillStyle = core; g.fillRect(0, 0, 46, 46);
   return (_torchGlow = { halo: mk(80, 60, 40, 30, halo), pool: mk(152, 50, 76, 1, pool), flame });
 }
+// The coals stay in the bowl. The higher the flame, the further the wind takes it and the sparks it sheds.
+function arenaFlame(ctx, x, T, blow, bowl) {
+  const R = (a, b, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(a, b, w, h); };
+  const base = bowl ? 68 : 69, gust = blow * (bowl ? 5 : 3), t = T * 13 + x;
+  const tongue = (root, r, height, phase) => {
+    const h = height + Math.round(Math.sin(phase) * 1.4 + Math.cos(phase * 0.53));
+    let centre = root;
+    for (let j = 0; j < h; j++) {
+      const v = j / h, y = base - 1 - j, bend = v * (gust * (0.5 + v) + Math.sin(phase - j * 0.56) * 1.7);
+      centre += clamp(Math.round(root + bend) - centre, -1, 1);
+      const w = Math.floor(r * (1 - v * v));
+      R(centre - w, y, w * 2 + 1, 1, v > 0.72 ? '#ef6523' : '#ff922c');
+      if (w) R(centre - w + 1, y, w * 2 - 1, 1, v < 0.42 ? '#fff9bd' : '#ffda58');
+    }
+  };
+  if (bowl) {
+    tongue(x - 3, 2, 7, t + 2); tongue(x + 4, 2, 8, t + 4);
+    tongue(x, 3, 12, t);
+    // The lip of the bronze pan, its studs and the slots through which the embers show.
+    R(x - 6, 68, 14, 2, '#512516'); R(x - 4, 70, 10, 2, '#8b4926');
+    R(x - 6, 68, 14, 1, '#eea755'); R(x - 4, 68, 6, 1, '#ffdf87');
+    R(x - 3, 72, 8, 1, '#4b291d'); R(x - 2, 72, 5, 1, '#b77638');
+    for (let j = -3; j <= 5; j += 2) R(x + j, 70, 1, 1, Math.sin(t * 0.53 + j) > 0 ? '#ffb843' : '#dd581c');
+    for (const j of [-5, 6]) R(x + j, 69, 1, 1, '#d79643');
+  } else {
+    tongue(x, 2, 8, t);
+    R(x - 2, 69, 6, 1, '#dd8b45'); R(x - 1, 69, 2, 1, '#ffdc86');
+    R(x, 71, 2, 1, '#a36534');
+  }
+  for (let j = 0; j < (bowl ? 8 : 3); j++) {
+    const a = (T * (0.93 + (j % 3) * 0.21) + j * 0.39 + x * 0.17) % 1;
+    const u = Math.round(x + Math.sin(x + j * 4 + a * 3) * (bowl ? 5 : 2) + a * gust * 2.5);
+    R(u, base - 4 - Math.floor((bowl ? 20 : 13) * a), 1, 1, a > 0.7 ? '#e99137' : '#ffdc82');
+  }
+}
 const ARENA_AISLES = [70, 142, 278, 350];       // x of each flight of stairs up through the stands
 
 // Everything that does not move is painted once per fight onto its own canvas (428x240 sprite pixels): renderWild,
@@ -7379,29 +7414,19 @@ function drawBattle(ctx, B) {
   }
   if (typeof showWetFire === 'function') showWetFire(ctx, B, T);      // the torches, or a camp's fire, lying on wet ground (show.js)
   for (const x of B.wild ? [] : ARENA_TORCHES) {      // the torches (brazier: how far they are alight)
-    const fl = Math.sin(T * 13 + x) > 0 ? 1 : 0;
     if (brazier > 0) {                    // brazier: a flame, a halo, and a pool of light on the sand below
       ctx.globalCompositeOperation = 'lighter';
       const k = (0.85 + Math.sin(T * 9 + x) * 0.15) * brazier;
       const glow = torchGlow();
       ctx.globalAlpha = Math.min(1, k); ctx.drawImage(glow.halo, x + 1 - 40, 66 - 30); ctx.drawImage(glow.pool, x + 1 - 76, 86 - 1);
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-      const ln = typeof showWind === 'function' && showWind(B, x, 66, T) > 0.5 ? 1 : 0;      // (a gust has the top of the flame over)
-      ctx.fillStyle = '#e2702a'; ctx.fillRect(x - 1 + ln, 63 - fl, 4, 3); ctx.fillRect(x - 1, 66 - fl, 4, 3 + fl); ctx.fillStyle = '#f5c04a'; ctx.fillRect(x + ln, 64 - fl, 2, 2); ctx.fillRect(x, 66 - fl, 2, 2); ctx.fillStyle = '#fff0b0'; ctx.fillRect(x, 66, 1, 2);
+      const blow = typeof showWind === 'function' ? showWind(B, x, 66, T) : 0;
       if (B.theme.banners) {
-        ctx.globalCompositeOperation = 'screen'; ctx.drawImage(glow.flame, x - 22, 41); ctx.globalCompositeOperation = 'source-over';
-        for (let j = -4; j <= 4; j++) {
-          const h = 6 - Math.abs(j) + Math.round(1.4 * Math.sin(j * 14 + T * 16 + x));
-          ctx.fillStyle = '#ff982f'; ctx.fillRect(x + j + ln, 64 - h, 1, h + 4);
-          ctx.fillStyle = '#fff4a8'; ctx.fillRect(x + j, 66 - Math.floor(h / 2), 1, Math.floor(h / 2) + 2);
-        }
-        ctx.fillStyle = '#512516'; ctx.fillRect(x - 6, 68, 14, 2); ctx.fillRect(x - 4, 70, 10, 2);
-        ctx.fillStyle = '#eea755'; ctx.fillRect(x - 6, 68, 14, 1); ctx.fillRect(x - 2, 72, 6, 1);
-        for (let j = 0; j < 8; j++) {
-          const a = (T * 1.3 + j * 0.39) % 1;
-          ctx.fillStyle = j % 2 ? '#ffdc82' : '#e99137'; ctx.fillRect(x + Math.round(6 * Math.sin(x + j * 4 + a * 3) + a * ln * 6), 64 - Math.floor(20 * a), 1, 1);
-        }
+        ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = Math.min(1, k);
+        ctx.drawImage(glow.flame, x - 22 + Math.round(blow * 2), 41);
+        ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       }
+      arenaFlame(ctx, x, T, blow, B.theme.banners);
       if (typeof shadeHeat === 'function') shadeHeat(ctx, x + 1, 68, 10, 30, brazier);      // (and the air over it swims: shade.js)
     } else { ctx.fillStyle = '#2a1c14'; ctx.fillRect(x - 1, 66, 4, 3); }
   }
