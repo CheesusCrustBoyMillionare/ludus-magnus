@@ -20939,6 +20939,17 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
         assert(ARENA_TORCHES.every(x => bg.said.some(q => q[0] === x - 2 && q[1] === 69 && q[2] === 6 && q[3] === 2)), 'a torch has no socket on its post');
         assert([68, 81].every(y => [190, 228].every(x => bg.said.some(q => q[0] === x && q[1] === y && q[2] === 10 && q[4] === '#392e29'))), 'lost a hinge on the gate of the pits');
       }
+      if (tier === 1) {
+        const edges = bg.said.filter(q => q[4] === '#583e2c' && q[1] >= 23 && q[1] <= 59);
+        assert(th.rough && th.crowd > THEMES[0].crowd && th.crowd < THEMES[2].crowd, 'the provincial stands have lost their stone or their share of the crowd');
+        for (let y = 23; y <= 59; y += 9) assert(new Set(edges.filter(q => q[1] === y).map(q => q[2])).size > 3, 'no bench of uneven stones at ' + y);
+        for (const a of ARENA_AISLES) {
+          for (let y = 16; y < 54; y += 3) assert(bg.said.some(q => q[0] === a + 1 && q[1] === y && q[2] === 7 && q[4] === '#725239'), 'missing stone step at ' + a + ', ' + y);
+          assert(bg.said.some(q => q[0] === a + 3 && q[1] === 52 && q[2] === 3 && q[4] === '#dcc495') && led.some(q => q[0] === a + 3 && q[1] === 51 && q[2] === 3 && q[5]), 'missing keystone or snow over the passage at ' + a);
+        }
+        for (const x of ARENA_PIERS) for (const y of [66, 82]) assert(bg.said.some(q => q[0] === x - 1 && q[1] === y && q[2] === 8 && q[4] === '#e3c48a'), 'missing capital or foot of the pier at ' + x);
+        for (const x of [207, 219]) assert(bg.said.some(q => q[0] === x && q[1] === 77 && q[2] === 2 && q[4] === '#f1c97f'), 'missing ring on the provincial gate at ' + x);
+      }
       // what stands before the crowd
       assert(fore && fore.width === 428 && fore.height === 68 && fore !== bg, what + ': nothing is kept to lay over the crowd');
       onSheet(fore, what + ', before the crowd');
