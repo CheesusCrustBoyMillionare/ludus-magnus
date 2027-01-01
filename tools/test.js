@@ -3370,6 +3370,20 @@ test('Iron gear: the hammer leaves flats on each piece, the hone shines at the e
     for (let r = 0; r < grades; r++) if (r !== 3) assert(!rivets(tile(slot, cls, r, 7)), name + ': iron frame on grade ' + r);
   }
 });
+test('Steel gear: light crosses the polished metal, the edge keeps its scores and silver clasps hold the violet frame', () => {
+  const { tile, pieces, w, grades } = gearTiles();
+  const scores = dots => dots.map(c => c === '#8095b6' ? '*' : '.').join('');
+  const clasps = dots => [17, 17 * w, 18 * w - 1, (w - 1) * w + 17].every(i => dots[i] === '#fff5de');
+  for (const [slot, cls] of pieces) {
+    const name = cls || slot, plain = tile(slot, cls, 4, 0), old = tile(slot, cls, 4, 7), best = tile(slot, cls, 4, 7, true);
+    assert(plain.includes('#cce4f6') && plain.includes('#8296ba') && plain.includes('#7389aa'), name + ': missing light or shade on the steel');
+    assert(plain[12] === '#b77be8' && clasps(plain) && clasps(old) && clasps(best), name + ': missing violet rim or silver clasp');
+    assert(scores(old).includes('*') && scores(old) !== scores(plain), name + ': no change in wear between pieces');
+    assert(scores(old) === scores(tile(slot, cls, 4, 7)), name + ': wear moved when repainted');
+    assert(!scores(best).includes('*') && best.includes('#eafaff'), name + ': the masterwork was not polished');
+    for (let r = 0; r < grades; r++) if (r !== 4) assert(!clasps(tile(slot, cls, r, 7)), name + ': steel frame on grade ' + r);
+  }
+});
 test('event illustrations: every question lays two things on the table and the smith brings the piece he names', () => wholeGame()(function () {
   newGame();
   const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), things = new Set(), marks = new Set(), calls = [];

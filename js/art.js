@@ -884,7 +884,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
     o: '#fff6d8', O: mixHex(cool(M.d), ink, 0.4),
     x: r <= 1 ? '#a0522d' : V.m, p: r === 0 ? '#3a1c10' : V.m, v: r >= 3 ? cool(V.d) : V.m,
   };
-  const rusted = r === 0 && !o.relic, worn = r === 1 && !o.relic, bronze = r === 2 && !o.relic, forged = r === 3 && !o.relic;
+  const rusted = r === 0 && !o.relic, worn = r === 1 && !o.relic, bronze = r === 2 && !o.relic, forged = r === 3 && !o.relic, steel = r === 4 && !o.relic;
   if (rusted) {
     // Cold iron shows through the red scale. The leather beside it stays dull.
     C.m = mixHex(V.m, '#b34526', 0.64); C.d = mixHex(C.d, '#713025', 0.7);
@@ -907,6 +907,11 @@ function drawItemArt(ctx, slot, r, cls, o) {
     C.m = mixHex(V.m, '#677e92', 0.7); C.d = mixHex(C.d, '#37485f', 0.73);
     C.D = mixHex(C.D, '#232639', 0.78); C.l = mixHex(C.l, '#b4cedc', 0.7);
     C.h = o.mw ? '#ffffff' : '#fff3d6'; C.v = '#394456';
+  } else if (steel) {
+    // The polished steel takes the blue of the sky and the violet of the shade.
+    C.m = mixHex(V.m, '#98b8d5', 0.72); C.d = mixHex(C.d, '#56669d', 0.74);
+    C.D = mixHex(C.D, '#363052', 0.8); C.l = mixHex(C.l, '#dcf6ff', 0.72);
+    C.v = '#596591';
   }
   // A pit catches light on its lower lip and scale runs down from a rust spot.
   // The bare flecks along the edge follow the same pattern on a pair of blades.
@@ -957,6 +962,18 @@ function drawItemArt(ctx, slot, r, cls, o) {
     }
     return C[c];
   };
+  // A broad reflection and a thin one cross the steel. A fine score dulls a spot on the bright edge.
+  const steelTone = (x, y, c) => {
+    const u = cls === 'dimachaerus' || slot === 'legs' ? Math.min(x, N - 1 - x) : x;
+    const light = 2 * y - u;
+    if (c === 'l' && !o.mw && (u * 7 + y * 3 + (seed >>> 0)) % 23 === 0) return '#8095b6';
+    if ((light >= 5 && light <= 11) || light === 16 || light === 17) {
+      if (c === 'l') return '#fff6dd';
+      if (c === 'm') return o.mw ? '#eafaff' : '#cce4f6';
+      if (c === 'd') return '#8296ba';
+    } else if (light >= 12 && light < 16 && c === 'm') return '#7389aa';
+    return C[c];
+  };
   // The outline is ink underneath and on the right, but on the lit side it is only the piece's own colour gone
   // dark; and the whole casts a shadow one pixel down and across.
   const rim = [];
@@ -967,6 +984,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
       if ((rusted || worn || forged) && (c === 'l' || c === 'm' || c === 'd')) col = iron(x, y, c);
       if (worn && c === 'e' && !inside(x, y)) col = '#e8b875';
       if (bronze && metal(c)) col = bronzeTone(x, y, c);
+      if (steel && metal(c)) col = steelTone(x, y, c);
       rim.push([x, y, col]); continue;
     }
     const lit = at(x + 1, y) || at(x, y + 1), dark = at(x - 1, y) || at(x, y - 1);
@@ -1020,6 +1038,12 @@ function paintItemOn(cv, said) {
       R(2, 2 + 2 * i, U - 4 - 4 * i, 2, 'rgba(139,197,235,.105)');
       R(2 + 2 * i, U - 3 - i, U - 4 - 2 * i, 1, 'rgba(233,129,64,.075)');
     }
+  } else if (r === 4 && !relic) {
+    // The same two shafts of light fall on the velvet under the steel.
+    for (let i = 0; i < U - 4; i += 2) {
+      R(2 + i, 5 + i / 2, 2, 3, 'rgba(180,198,252,.075)');
+      R(2 + i, 10 + i / 2, 2, 1, 'rgba(180,198,252,.055)');
+    }
   } else R(2, 2, U - 4, 14, 'rgba(255,255,255,.05)');
   if (r >= 3 || relic) {                         // a glow behind the better pieces, in the colour of their grade
     const n = parseInt(fc.slice(1), 16), rgb = `${n >> 16},${(n >> 8) & 255},${n & 255}`;
@@ -1066,6 +1090,16 @@ function paintItemOn(cv, said) {
     for (const x of [0, e - 1]) for (const y of [0, e - 1]) {
       R(x, y, 2, 2, '#495768'); R(x, y, 2, 1, '#a2b9c9');
       R(x, y, 1, 2, '#778ca2'); R(x, y, 1, 1, '#f5e6c7');
+    }
+  } else if (r === 4 && !relic) {
+    // A silver clasp at the middle of each side of the violet frame.
+    R(0, 1, 1, e, '#a478d6'); R(1, e, e, 1, '#684593'); R(e, 1, 1, e - 1, '#7950ab');
+    R(0, 0, 9, 1, '#deb7ff'); R(0, 1, 1, 6, '#c998f3');
+    for (const a of [0, e]) {
+      const b = a ? e - 1 : 1, edge = a ? '#8793bd' : '#c4d9eb';
+      R(15, a, 6, 1, edge); R(16, b, 4, 1, '#514469'); R(17, b, 2, 1, edge);
+      R(a, 15, 1, 6, edge); R(b, 16, 1, 4, '#514469'); R(b, 17, 1, 2, edge);
+      R(17, a, 2, 1, '#fff5de'); R(a, 17, 1, 2, '#fff5de');
     }
   }
   ctx.translate(2, 2);
