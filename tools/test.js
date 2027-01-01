@@ -3384,6 +3384,20 @@ test('Steel gear: light crosses the polished metal, the edge keeps its scores an
     for (let r = 0; r < grades; r++) if (r !== 4) assert(!clasps(tile(slot, cls, r, 7)), name + ': steel frame on grade ' + r);
   }
 });
+test('Gilded gear: gold follows the ridge, steel shows through the worn leaf and red enamel sets off the frame', () => {
+  const { tile, pieces, w, grades } = gearTiles();
+  const wear = dots => dots.map(c => c === '#b3c6d9' ? '*' : '.').join('');
+  const enamel = dots => [6, 6 * w, 7 * w - 1, (w - 1) * w + 6].every(i => dots[i] === '#dc4431');
+  for (const [slot, cls] of pieces) {
+    const name = cls || slot, plain = tile(slot, cls, 5, 0), old = tile(slot, cls, 5, 7), best = tile(slot, cls, 5, 7, true);
+    assert(plain.includes('#ffd052') && plain.includes('#fff5ba') && plain.includes('#ffffff'), name + ': missing ridge or glint');
+    assert(plain[15] === '#e8b545' && enamel(plain) && enamel(old) && enamel(best), name + ': missing gold frame or enamel');
+    assert(wear(plain).includes('*') && wear(plain) !== wear(old), name + ': the gilding did not wear differently on each piece');
+    assert(wear(old) === wear(tile(slot, cls, 5, 7)), name + ': bare steel moved when repainted');
+    assert(!wear(best).includes('*') && best.includes('#fff8bd'), name + ': damaged or dull masterwork');
+    for (let r = 0; r < grades; r++) if (r !== 5) assert(!enamel(tile(slot, cls, r, 7)), name + ': enamel frame on grade ' + r);
+  }
+});
 test('event illustrations: every question lays two things on the table and the smith brings the piece he names', () => wholeGame()(function () {
   newGame();
   const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), things = new Set(), marks = new Set(), calls = [];

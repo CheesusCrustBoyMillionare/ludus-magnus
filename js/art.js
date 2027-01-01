@@ -884,7 +884,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
     o: '#fff6d8', O: mixHex(cool(M.d), ink, 0.4),
     x: r <= 1 ? '#a0522d' : V.m, p: r === 0 ? '#3a1c10' : V.m, v: r >= 3 ? cool(V.d) : V.m,
   };
-  const rusted = r === 0 && !o.relic, worn = r === 1 && !o.relic, bronze = r === 2 && !o.relic, forged = r === 3 && !o.relic, steel = r === 4 && !o.relic;
+  const rusted = r === 0 && !o.relic, worn = r === 1 && !o.relic, bronze = r === 2 && !o.relic, forged = r === 3 && !o.relic, steel = r === 4 && !o.relic, gilded = r === 5 && !o.relic;
   if (rusted) {
     // Cold iron shows through the red scale. The leather beside it stays dull.
     C.m = mixHex(V.m, '#b34526', 0.64); C.d = mixHex(C.d, '#713025', 0.7);
@@ -912,6 +912,10 @@ function drawItemArt(ctx, slot, r, cls, o) {
     C.m = mixHex(V.m, '#98b8d5', 0.72); C.d = mixHex(C.d, '#56669d', 0.74);
     C.D = mixHex(C.D, '#363052', 0.8); C.l = mixHex(C.l, '#dcf6ff', 0.72);
     C.v = '#596591';
+  } else if (gilded) {
+    // The gold leaf is pale on the high points and red where the plate turns under.
+    C.m = mixHex(V.m, '#f3ac25', 0.68); C.d = mixHex(C.d, '#a3471d', 0.85);
+    C.D = mixHex(C.D, '#562134', 0.78); C.l = mixHex(C.l, '#ffe77b', 0.75);
   }
   // A pit catches light on its lower lip and scale runs down from a rust spot.
   // The bare flecks along the edge follow the same pattern on a pair of blades.
@@ -974,6 +978,15 @@ function drawItemArt(ctx, slot, r, cls, o) {
     } else if (light >= 12 && light < 16 && c === 'm') return '#7389aa';
     return C[c];
   };
+  // A thread of light follows the ridge. Where the leaf has rubbed away the steel shows through.
+  const goldTone = (x, y, c) => {
+    const u = Math.min(x, N - 1 - x);
+    if (c === 'l' && !o.mw && (5 * u + 3 * y + (seed >>> 0)) % 19 === 0) return '#b3c6d9';
+    if (c === 'm' && (at(x, y - 1) === 'l' || at(x - 1, y) === 'h')) return o.mw ? '#fff8bd' : '#ffd052';
+    if (c === 'l' && (at(x, y + 1) === 'm' || at(x + 1, y) === 'm')) return '#fff5ba';
+    if (c === 'd' && (!at(x - 1, y) || !at(x, y - 1))) return '#d47a23';
+    return C[c];
+  };
   // The outline is ink underneath and on the right, but on the lit side it is only the piece's own colour gone
   // dark; and the whole casts a shadow one pixel down and across.
   const rim = [];
@@ -985,6 +998,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
       if (worn && c === 'e' && !inside(x, y)) col = '#e8b875';
       if (bronze && metal(c)) col = bronzeTone(x, y, c);
       if (steel && metal(c)) col = steelTone(x, y, c);
+      if (gilded && metal(c)) col = goldTone(x, y, c);
       rim.push([x, y, col]); continue;
     }
     const lit = at(x + 1, y) || at(x, y + 1), dark = at(x - 1, y) || at(x, y - 1);
@@ -1044,6 +1058,13 @@ function paintItemOn(cv, said) {
       R(2 + i, 5 + i / 2, 2, 3, 'rgba(180,198,252,.075)');
       R(2 + i, 10 + i / 2, 2, 1, 'rgba(180,198,252,.055)');
     }
+  } else if (r === 5 && !relic) {
+    // The gold casts a warm light across the folds of the red cloth.
+    R(2, 2, U - 4, U - 4, '#32171d');
+    for (let i = 0; i < 8; i++) {
+      R(2, 2 + i * 2, U - 4 - i * 3, 2, 'rgba(255,178,76,.08)');
+      R(2 + i * 4, 2, 2, U - 4, 'rgba(101,35,42,.14)');
+    }
   } else R(2, 2, U - 4, 14, 'rgba(255,255,255,.05)');
   if (r >= 3 || relic) {                         // a glow behind the better pieces, in the colour of their grade
     const n = parseInt(fc.slice(1), 16), rgb = `${n >> 16},${(n >> 8) & 255},${n & 255}`;
@@ -1100,6 +1121,15 @@ function paintItemOn(cv, said) {
       R(15, a, 6, 1, edge); R(16, b, 4, 1, '#514469'); R(17, b, 2, 1, edge);
       R(a, 15, 1, 6, edge); R(b, 16, 1, 4, '#514469'); R(b, 17, 1, 2, edge);
       R(17, a, 2, 1, '#fff5de'); R(a, 17, 1, 2, '#fff5de');
+    }
+  } else if (r === 5 && !relic) {
+    // Red enamel lies between two beads of gold at each end of the frame.
+    R(0, 6, 1, e - 6, '#e8a839'); R(1, e, e - 6, 1, '#a85823'); R(e, 1, 1, e - 6, '#bd6a23');
+    for (const a of [0, e]) for (const b of [5, e - 8]) {
+      const inner = a ? e - 1 : 1;
+      R(b, a, 4, 1, '#ffea94'); R(b + 1, a, 2, 1, '#dc4431');
+      R(a, b, 1, 4, '#ffea94'); R(a, b + 1, 1, 2, '#dc4431');
+      R(b + 1, inner, 2, 1, '#802533'); R(inner, b + 1, 1, 2, '#802533');
     }
   }
   ctx.translate(2, 2);
