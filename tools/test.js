@@ -3428,6 +3428,30 @@ test('Weapon fittings: the smith pins lead to a weighted grip, balances it with 
     }
   }
 });
+test('Armour fittings: brass studs, pinned splints, cut lips, quilted rolls and sewn linings on every grade', () => {
+  const { tile, w, grades } = gearTiles();
+  // On each piece, look at a stud, a splint, a vent and the first two stitches of a hem.
+  const marks = {
+    head:      [[9, 14], [9, 11], [10, 12], [5, 21, 22]],
+    chest:     [[8, 10], [8, 12], [9, 12], [7, 17, 17]],
+    legs:      [[5, 6], [8, 15], [6, 14], [4, 8, 8]],
+    arms:      [[8, 10], [22, 12], [21, 13], [6, 14, 15]],
+    shoulders: [[8, 17], [8, 13], [6, 13], [5, 25, 25]],
+  };
+  for (const [slot, [[sx, sy], [bx, by], [vx, vy], [hx, hy, ny]]] of Object.entries(marks)) for (let r = 0; r < grades; r++) for (const mw of [false, true]) {
+    const name = slot + ' grade ' + r, lift = slot === 'shoulders' && r >= 4 ? 1 : 0;
+    const piece = fit => {
+      const dots = tile(slot, '', r, 7, mw, fit);
+      return (x, y) => dots[(y + 2) * w + x + 2];
+    };
+    const stud = piece('studded'), brace = piece('braced'), vent = piece('lightened'), pad = piece('padded'), hide = piece('lined');
+    assert(stud(sx, sy) === '#fff6d8' && stud(sx + 1, sy) === (r === 6 ? '#f4af31' : '#e8b545'), name + ': missing brass head');
+    assert(brace(bx, by) === '#c4dbe5' && brace(bx + 1, by) === '#8296ab', name + ': missing steel splint');
+    assert(vent(vx, vy) === '#1c1310' && vent(vx + (slot === 'head' ? -1 : 1), vy) === '#c4dbe5', name + ': vent has no lip');
+    assert(pad(hx, hy + lift) === '#fff6d8' && pad(hx + 1, ny + lift) === '#d8c8a0', name + ': missing linen roll');
+    assert(hide(hx, hy + lift) !== pad(hx, hy + lift) && hide(hx + 1, ny + lift) === '#d8c8a0', name + ': missing stitch on the hide');
+  }
+});
 test('event illustrations: every question lays two things on the table and the smith brings the piece he names', () => wholeGame()(function () {
   newGame();
   const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), things = new Set(), marks = new Set(), calls = [];
