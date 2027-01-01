@@ -94,7 +94,8 @@ function drawItemArt(ctx, slot, r, cls, o) {
   o = o || {};
   const relic = o.relic && (RELIC_MAT[o.relic] !== undefined || o.relic === 'oldhelm' || o.relic === 'eaglecrest') ? o.relic : '';
   const kingsblade = slot === 'weapon' && o.relic === 'kingsblade', cutlass = slot === 'weapon' && o.relic === 'cutlass';
-  const band = ITEM_BAND[r], M = ITEM_MAT[RELIC_MAT[relic] ?? r], fit = kingsblade || cutlass ? '' : o.fit || '';
+  const centurion = slot === 'weapon' && o.relic === 'gladius', namedWeapon = kingsblade || cutlass || centurion;
+  const band = ITEM_BAND[r], M = ITEM_MAT[RELIC_MAT[relic] ?? r], fit = namedWeapon ? '' : o.fit || '';
   const hi = !relic && r < 6 && r % 2 === 1;      // the better grade of the two that share a drawing: it gets a step up in shape
   const N = ITEM_N, cells = new Array(N * N).fill('');
   let flip = false, under = false;
@@ -171,6 +172,9 @@ function drawItemArt(ctx, slot, r, cls, o) {
       put(3, 26, 'h'); put(4, 28, 'j');
     } else if (cutlass) {
       disc(4.5, 27.5, 2.75, G3); disc(4.5, 27.5, 1.55, T3); put(4, 27, 'u'); put(3, 26, 'h');
+    } else if (centurion) {
+      disc(4.5, 27.5, 2.85, G3); disc(4.5, 27.5, 1.85, T3);
+      put(3, 26, 'h'); put(4, 27, 'G'); put(5, 28, 'y');
     } else if (fit === 'weighted') weight(1);
     else if (fit === 'balanced') {
       disc(px, py, 3.15, G3);
@@ -269,6 +273,53 @@ function drawItemArt(ctx, slot, r, cls, o) {
     put(15, 25, 'h'); put(11, 28, 'h');
     seaEye(8.5);
   };
+  // The fort's standard has a gold diamond on red, and three discs below it (fortStandard).
+  // The diamond is on the guard of a sword or at the socket of a pole arm.
+  const fortBadge = a => {
+    const [x, y] = A(a).map(Math.floor);
+    disc(x + 0.5, y + 0.5, 4.1, G3);
+    R(x - 2, y - 3, 5, 7, 'T'); R(x - 3, y - 2, 7, 5, 't');
+    R(x - 2, y - 3, 5, 1, 't'); R(x + 2, y, 2, 3, 'T');
+    for (let j = -2; j <= 2; j++) {
+      const w = 2 - Math.abs(j);
+      R(x - w, y + j, w * 2 + 1, 1, 'g'); put(x - w, y + j, j > 0 ? 'g' : 'G');
+    }
+    put(x, y, 'o'); put(x - 2, y - 2, 'R'); put(x - 3, y - 2, 'G');
+  };
+  const fortDiscs = (a, step) => {
+    seg(a - 1.5, 0, a + 2 * step + 1.5, 0, step === 3 ? 2.4 : 1.5, 1.3, () => 'D');
+    for (let i = 0; i < 3; i++) {
+      const p = a + i * step;
+      if (step === 3) disc(...A(p), 1.35, u => u > 0 ? 'G' : 'g');
+      dot(p, 0, 'o');
+    }
+  };
+  // A grip of bone with dark grooves for the fingers.
+  const fortGrip = () => {
+    seg(0, 0, 8, 0, 1.9, 1.9, u => u > 0.3 ? 'o' : u < -0.3 ? 'N' : 'n');
+    for (const a of [2.5, 4, 5.5]) seg(a, -1.9, a, 1.9, 0.44, 0.44, u => u > 0 ? 'y' : 'D');
+  };
+  const fortGladius = () => {
+    // The straight sides meet a long point. A sliver of white runs along the honed edge.
+    const bevel = u => u > 0.8 ? 'h' : u > 0.52 ? 'l' : u > 0 ? 'm' : u > -0.5 ? 'd' : u > -0.82 ? 'y' : 'G';
+    seg(9, 0, 20, 0, 4.25, 4.25, bevel);
+    seg(20, 0, 25.5, 0, 4.25, 0, bevel);
+    for (let a = 21.5; a <= 25.5; a++) dot(a, 0, 'h');
+    fortDiscs(13.5, 3);
+    fortGrip();
+    // The two wings of the eagle spread across the guard.
+    for (const d of [-1, 1]) {
+      seg(8, 0, 9.5, d * 6.5, 2.7, 1.6, G3);
+      seg(9.5, d * 6, 11, d * 8.2, 1.7, 0.6, G3);
+      for (const a of [3, 5, 7]) {
+        seg(9.5, d * a, 7.5, d * (a + 1), 0.95, 0.3, u => u > 0 ? 'g' : 'D');
+        dot(9.5, d * a, 'G');
+      }
+      dot(10.5, d * 7.5, 'h');
+    }
+    pommel();
+    fortBadge(8.5);
+  };
   const twin = () => {
     const quick = fit === 'quick', w = [2.15, 2.3, 2.5, 2.6][band] - (quick ? 0.7 : 0);
     const tip = [21.5, 22.5, 23.5, 24.5][band] + (hi ? 1 : 0), shoulder = tip - (band ? 4.5 : 3.5);
@@ -291,6 +342,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
     // The guards turn back over the two grips.
     const trim = [I3, M3, T3, G3][band], span = [3, 3.5, 4, 4.5][band] + (hi ? 0.6 : 0);
     if (cutlass) seaGrip();
+    else if (centurion) fortGrip();
     else if (quick) linen(7);
     else {
       seg(1.5, 0, 7, 0, 1.5, 1.5, L3);
@@ -305,12 +357,14 @@ function drawItemArt(ctx, slot, r, cls, o) {
     pommel();
     if (kingsblade) { kingLeaf(17, 22); kingStone(6.5); }
     if (cutlass) { seaLine(17, 22); seaEye(6.5); }
+    if (centurion) { fortDiscs(17.5, 2); fortBadge(6.5); }
   };
   // A pole arm is drawn close: the head fills the picture and the shaft runs out of the bottom corner of the frame.
   const shaft = a1 => {
     limb(-1, 33, ...A(a1), 1.3, 1.3, W3);
     if (band >= 1) for (const a of [4.6, 8.8]) seg(a, -1.35, a, 1.35, 0.5, 0.5, () => (band === 3 ? 'g' : 'd'));      // iron bands
     if (cutlass) { seaGrip(); return; }
+    if (centurion) { fortGrip(); return; }
     if (fit === 'quick') { linen(9); return; }
     if (kingsblade) for (const a of [5, 6.5, 8]) seg(a, -1.8, a, 1.8, 0.5, 0.5, G3);
     seg(0, 0, 4, 0, 1.6, 1.6, L3);
@@ -326,6 +380,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
     gladius: () => {
       if (kingsblade) return kingSword();
       if (cutlass) return seaSword();
+      if (centurion) return fortGladius();
       // A broad, double-edged blade. The two flats meet in a ridge that runs right out to the point.
       const quick = fit === 'quick', tip = [22.5, 24.5, 25.5, 25.5][band] + (hi && band < 2 ? 1 : 0);
       const shoulder = tip - [4, 5, 5, 6][band], width = [2.3, 2.9, 3, 3.6][band], w = width - (quick ? 0.7 : 0);
@@ -373,6 +428,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
       // Bound leather and a short guard. One end curls up along the blade.
       const trim = [I3, M3, T3, G3][band], span = [3.1, 3.8, 4.3, 4.7][band] + (hi ? 0.5 : 0);
       if (cutlass) seaGrip();
+      else if (centurion) fortGrip();
       else if (quick) linen(8);
       else {
         seg(1.5, 0, 8, 0, 1.6, 1.6, L3);
@@ -387,6 +443,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
       pommel();
       if (kingsblade) { kingLeaf(10, 16); kingStone(8.5); }
       if (cutlass) { seaLine(11, 17); seaEye(8.5); }
+      if (centurion) { fortDiscs(12.5, 2); fortBadge(8.5); }
     },
     spear: () => {
       const root = [12, 11.5, 11, 11][band], tip = [22.5, 24.5, 25.5, 25.5][band] + (hi && band < 2 ? 1 : 0);
@@ -421,6 +478,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
       rust([[15, 0.7], [19, -0.7], [16.5, -1.4], [13.5, 0]]);
       if (kingsblade) { kingLeaf(13, 21); kingStone(10.5); }
       if (cutlass) { seaLine(13, 21); seaEye(10.5); }
+      if (centurion) { fortDiscs(14.5, 2); fortBadge(10.5); }
     },
     trident: () => {
       const trim = [L3, I3, T3, G3][band], shine = band || o.mw ? 'h' : 'l';
@@ -456,6 +514,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
       rust([[15, 0.6], [15, -spread], [16, spread], [11.5, 0]]);
       if (kingsblade) { kingLeaf(19, 23, 1.5); kingStone(11.5); }
       if (cutlass) { seaLine(15, 22); seaEye(11.5); }
+      if (centurion) { fortDiscs(15.5, 2); fortBadge(11.5); }
     },
   };
 
@@ -1389,7 +1448,7 @@ function drawItemArt(ctx, slot, r, cls, o) {
   // ---- what is this piece's alone: no two are quite alike. Each item's number picks its marks of use (a dent or a
   // scratch, and on poor work a nick out of the edge), and further down the tone of its leather, wood and metal
   // and the dye of its cloth. Relics, parade pieces and master-wrought work carry no marks.
-  const seed = relic || kingsblade || cutlass ? 0 : o.seed | 0;
+  const seed = relic || namedWeapon ? 0 : o.seed | 0;
   if (seed && !o.mw && band < 3) {
     const rw = artRng(seed ^ 0x51ed27), spots = [], edges = [];
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -1519,7 +1578,11 @@ function drawItemArt(ctx, slot, r, cls, o) {
     x: r <= 1 ? '#a0522d' : V.m, p: r === 0 ? '#3a1c10' : V.m, v: r >= 3 ? cool(V.d) : V.m,
   };
   const rusted = r === 0 && !o.relic, worn = r === 1 && !o.relic, bronze = r === 2 && !o.relic, forged = r === 3 && !o.relic, steel = r === 4 && !o.relic, gilded = r === 5 && !o.relic, imperial = r === 6 && !o.relic;
-  if (cutlass) {
+  if (centurion) {
+    // The red cloth of the cohort and the three tones of its gold.
+    C.t = '#b62c1d'; C.T = '#83231e'; C.R = '#ff8151';
+    C.g = '#dc9a37'; C.G = '#ffe289'; C.y = '#784124'; C.D = '#442421'; C.l = '#fff3ba'; C.d = '#b2712d';
+  } else if (cutlass) {
     // The water on the strand, the dark paint round the eye and the white of the sail.
     C.t = '#38668a'; C.T = '#1f3954'; C.v = '#609e9a'; C.u = '#cde6eb'; C.U = '#252532';
     C.R = '#91d8cd'; C.r = '#327b82'; C.o = '#f1d8ac'; C.n = '#bcaa89'; C.D = '#3e3031'; C.l = '#deeff6'; C.d = '#637997';
