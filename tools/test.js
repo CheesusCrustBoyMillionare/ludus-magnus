@@ -21060,6 +21060,36 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('the ground ring: the ridge runs out from the feet, thins, and takes its light and shadow with it', () => drawingGame()(function () {
+  newGame();
+  const B = createBattle([makeGladiator(30, { cls: 'murmillo' })], [makeGladiator(30, { cls: 'thraex' })], { noIntro: true }), [a, d] = B.fighters;
+  d.x = 101.25; d.y = 80.25;
+  wardFx(B, a, d, 1);
+  const ring = B.vfx.find(v => v.k === 'ring'), cx = Math.round(d.x * 2), cy = Math.round(d.y * 2);
+  d.x += 9; d.y -= 4;
+  const paint = (v, k, under = true) => {
+    const dots = [], ctx = { globalAlpha: 1, fillRect(x, y, w, h) { dots.push([x, y, w, h, this.globalAlpha, this.fillStyle]); } };
+    drawVfx(ctx, { vfx: [{ ...v, t: k * v.dur }] }, under);
+    assert(ctx.globalAlpha === 1 && dots.every(([x, y, w, h, light]) => [x, y, w, h].every(Number.isInteger) && w > 0 && h === 1 && light > 0 && light <= 1), 'a broken dot or a brush left faint');
+    return dots;
+  };
+  assert(ring.under && !paint(ring, 0.25, false).length, 'the ring was drawn over the men');
+  for (const v of [ring, { ...ring, fill: true, r0: 5, r: 30, col: '#f2e2b8', dur: 0.4 }, { k: 'ring', under: true, x: ring.x, y: ring.y, col: '#ffe27a', r: 10, dur: 0.3 }]) {
+    let last = 0, thick = 4, bright = 1;
+    for (const k of [0, 0.25, 0.5, 0.85]) {
+      const dots = paint(v, k), rim = dots.filter(q => q[5] === v.col && q[1] === cy && q[0] > cx);
+      assert(rim.length === 1 && new Set(dots.map(q => q[5])).size >= 3, 'the ridge lost its colour, light or shadow');
+      const [x, , w, , light] = rim[0], reach = x + w - cx, r = v.r - (v.r - (v.r0 || 3)) * (1 - k) ** 2;
+      assert(reach === Math.round(r * 2) && reach > last && w <= thick && light < bright, 'the ridge left its mark, did not spread or grew stronger');
+      assert(dots.some(([u, y, n, , , col]) => col === v.col && u <= cx && u + n > cx && Math.abs(y - cy - r * 0.9) <= 1), 'the ring no longer lies flat');
+      assert(dots.some(([u, y, n]) => y === cy && u <= cx && u + n > cx) === !!v.fill, 'the hollow and filled rings look alike');
+      assert(JSON.stringify(paint(v, k)) === JSON.stringify(dots), 'the grains move while time stands still');
+      last = reach; thick = w; bright = light;
+    }
+    assert(thick < 3 && !paint(v, 1).length, 'the ridge never thinned or left a mark after it settled');
+  }
+}));
+
 test('the shock wave of a blow: the light follows the bend in the air, widens, fades and leaves the ground ring alone', () => drawingGame()(function () {
   newGame();
   const B = createBattle([makeGladiator(30, { cls: 'murmillo' })], [makeGladiator(30, { cls: 'thraex' })], { noIntro: true }), [a, d] = B.fighters;

@@ -6825,6 +6825,52 @@ function pushWave(ctx, v, k) {
   }
   ctx.globalAlpha = alpha;
 }
+// A ridge of sand runs out from the feet. The lip catches the light and the near edge casts a short shadow.
+function groundRing(ctx, v, k) {
+  if (k >= 1) return;
+  const a = 1 - k, r0 = v.r0 || 3, r = r0 + ((v.r || 16) - r0) * (1 - a * a);
+  const cx = Math.round(v.x * 2), cy = Math.round(v.y * 2), rx = r * 2, ry = r * 0.9;
+  const tx = Math.max(1, (v.w || 3) * (1 - k * 0.75)), ty = Math.max(1, tx * 0.7);
+  const alpha = ctx.globalAlpha, light = alpha * a * (v.a || 0.9), pale = mixHex(v.col, '#fffdec', 0.8);
+  const half = (x, y, d) => Math.abs(d) < y ? Math.round(x * Math.sqrt(1 - d * d / (y * y))) : 0;
+  const band = (y, lo, hi) => {
+    if (lo <= 0) ctx.fillRect(cx - hi, y, 2 * hi, 1);
+    else { ctx.fillRect(cx - hi, y, hi - lo, 1); ctx.fillRect(cx + lo, y, hi - lo, 1); }
+  };
+  for (let d = -Math.floor(ry); d <= ry + 1; d++) {
+    const y = cy + d, outer = half(rx, ry, d);
+    const near = d >= 0, foot = near ? half(rx + 1, ry, d - 1) : outer + 1;
+    if (foot > outer && (outer || near)) {
+      ctx.fillStyle = '#743c20'; ctx.globalAlpha = light * (near ? 0.88 : 0.5);
+      band(y, outer, foot);
+    }
+    if (!outer) continue;
+    const inner = Math.max(0, half(rx - tx, ry - ty, d));
+    if (v.fill && inner) {
+      ctx.fillStyle = v.col; ctx.globalAlpha = alpha * a * 0.22;
+      ctx.fillRect(cx - inner, y, inner * 2, 1);
+    }
+    ctx.fillStyle = v.col; ctx.globalAlpha = light * (near ? 1 : 0.85);
+    band(y, inner, outer);
+    if (Math.abs(d) > ry * 0.72 || Math.abs(d) < ry * 0.26) {
+      ctx.fillStyle = pale; ctx.globalAlpha = light * (near ? 0.94 : 0.72);
+      const lip = half(rx - tx + 1, ry - ty + 0.7, d);
+      if (lip > inner) band(y, inner, lip);
+    }
+  }
+  // A few grains leap ahead of the ridge, then drop back to the sand.
+  const hop = 4 * k * a;
+  if (hop > 0 && rx > 13) {
+    for (let i = 0; i < 12; i++) {
+      const angle = i * Math.PI / 6 + (i % 2 ? 0.14 : 0.28), reach = rx + 2 + hop * (3 + i % 3 * 2);
+      const x = cx + Math.round(reach * Math.cos(angle)), y = cy + Math.round(reach * 0.45 * Math.sin(angle));
+      const w = i % 3 === 0 ? 2 : 1;
+      ctx.globalAlpha = light * hop; ctx.fillStyle = '#743c20'; ctx.fillRect(x, y + 1, w, 1);
+      ctx.fillStyle = pale; ctx.fillRect(x, y - Math.round(hop * (1 + i % 3)), w, 1);
+    }
+  }
+  ctx.globalAlpha = alpha;
+}
 function drawVfx(ctx, B, under) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   // A line of light from one place to another: as thick as w0 where it begins and a point where it ends, in c0 and, toward the point, c1.
@@ -6841,17 +6887,8 @@ function drawVfx(ctx, B, under) {
     const k = clamp(v.t / v.dur, 0, 1), a = 1 - k;
     if (!!v.under !== under) continue;
     if (v.k === 'push') { pushWave(ctx, v, k); continue; }
-    if (v.k === 'ring') {                      // a ring spreading over the sand: one unbroken line, lying flat, heavy as it leaves and thinning as it goes out
-      const r = (v.r0 || 3) + ((v.r || 16) - (v.r0 || 3)) * (1 - (1 - k) * (1 - k)), rx = r * 2, ry = r * 0.9, cx = Math.round(v.x * 2), cy = Math.round(v.y * 2);
-      const tx = Math.max(1, (v.w || 3) * (1 - k * 0.75)), rxi = rx - tx, ryi = ry - Math.max(1, tx * 0.5), Y = Math.ceil(ry);
-      if (v.fill) { ctx.globalAlpha = a * 0.22; ctx.fillStyle = v.col; for (let yy = -Y; yy <= Y; yy++) { const hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - (yy * yy) / (ry * ry)))); if (hw > 0) ctx.fillRect(cx - hw, cy + yy, hw * 2, 1); } }
-      ctx.globalAlpha = a * (v.a || 0.9); ctx.fillStyle = v.col;
-      for (let yy = -Y; yy <= Y; yy++) {
-        const ho = Math.round(rx * Math.sqrt(Math.max(0, 1 - (yy * yy) / (ry * ry)))); if (ho <= 0) continue;
-        const hi = rxi > 0 && ryi > 0 && Math.abs(yy) < ryi ? Math.round(rxi * Math.sqrt(1 - (yy * yy) / (ryi * ryi))) : 0;
-        if (hi <= 0) ctx.fillRect(cx - ho, cy + yy, ho * 2, 1); else { const w = Math.max(1, ho - hi); ctx.fillRect(cx - ho, cy + yy, w, 1); ctx.fillRect(cx + ho - w, cy + yy, w, 1); }
-      }
-    } else if (v.k === 'trail') {              // the way he came, on the ground: what his feet tore up, in a line from where he was to where he is, standing thickest where he has just been and settling from the far end
+    if (v.k === 'ring') { groundRing(ctx, v, k); continue; }
+    if (v.k === 'trail') {              // the way he came, on the ground: what his feet tore up, in a line from where he was to where he is, standing thickest where he has just been and settling from the far end
       const D = fightDust(B, v.x2 * 2, v.y2 * 2), dx = (v.x2 - v.x) * 2, dy = (v.y2 - v.y) * 2, len = Math.hypot(dx, dy), n = clamp(Math.round(len / 5), 3, 14), thick = clamp(D.a, 0.4, 1);
       for (let i = 0; i <= n; i++) {
         const q = i / n, live = clamp((q - k * 0.8) * 4 + 0.35, 0, 1); if (live <= 0) continue;
