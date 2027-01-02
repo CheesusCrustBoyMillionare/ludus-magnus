@@ -1924,6 +1924,88 @@ function hoplomachusWake(ctx, ab, d) {
   ctx.globalAlpha = alpha;
 }
 
+// Two short blades. The second edge waits for the hand that strikes with it.
+// A long run of cuts leaves a little of each behind the one just landed.
+function dimachaerusWake(ctx, ab, d) {
+  const k = ab.cast.sign, u = ab.u;
+  if (u >= 1) return;
+  const alpha = ctx.globalAlpha, round = Math.round, S = Math.sin, PI = Math.PI;
+  const brass = '#a25121', gold = '#ffc34e', iron = '#365887', ice = '#96eaff', white = '#fff6cd', red = '#9d2036', flame = '#ff7050';
+  const n = ab.n || 1, hits = Math.min(n - (ab.more ? ab.left : 0), 1 + Math.floor(u * ab.dur / 0.13));
+  const lift = round(5 * S(u * PI)), x = -14 - round(8 * poseEase(u / 0.62));
+  const R = (a, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(d > 0 ? a : 1 - a - w, y, w, h); };
+  const star = (a, y, c) => {
+    R(a - 2, y, 5, 1, c); R(a, y - 3, 1, 7, c); R(a, y - 1, 1, 3, white);
+  };
+  // From one tip to the other, a sliver of light with a dark edge. Turn the brush
+  // on its side for a cut that runs across the picture.
+  const cut = (a, y, r, tilt, bow, dark, lit, across) => {
+    let last = -tilt;
+    for (let i = -r; i <= r; i++) {
+      const t = i / r, b = 1 - t * t, v = round(tilt * t + bow * b);
+      const l = Math.min(v, last), w = 1 + Math.abs(v - last) + round(2 * b);
+      if (across) {
+        R(a + i, y + l, 1, w, dark);
+        if (w > 1) R(a + i, y + l, 1, w - 1, b > 0.8 ? white : lit);
+      } else {
+        R(a + l, y + i, w, 1, dark);
+        if (w > 1) R(a + l + 1, y + i, w - 1, 1, b > 0.8 ? white : lit);
+      }
+      last = v;
+    }
+  };
+  const fade = alpha * (1 - poseEase((u - 0.63) / 0.37));
+  ctx.globalAlpha = fade;
+  if (k === 'whirl' || k === 'cyclone') {
+    // Whirlwind skims the ground. Cyclone climbs in three turns.
+    const high = k === 'cyclone';
+    for (let i = 0; i < hits; i++) {
+      const a = u * PI * 9 + i * PI, r = 25 + lift - 2 * i, h = high ? -13 - i * 7 : -13 - i * 3;
+      let last = round(r * Math.cos(a - PI));
+      for (let j = 1; j <= 24; j++) {
+        const angle = a - PI + j * PI / 24, v = round(r * Math.cos(angle)), y = h + round(5 * S(angle));
+        const l = Math.min(last, v), w = 1 + Math.abs(last - v);
+        R(l, y, w, 1, high ? iron : brass);
+        if (j > 4) R(l, y - 1, w, 1, j > 19 ? white : high ? ice : gold);
+        last = v;
+      }
+      star(last, h + round(5 * S(a)), high ? ice : gold);
+    }
+  } else if (k === 'frenzy' || k === 'rage') {
+    const hot = k === 'rage';
+    // At his back the fire splits like the two blades, fanning out as he rises.
+    for (let i = 0; i < (hot ? 3 : 2); i++) {
+      const a = -12 - lift - 5 * i, y = -18 - lift + i * 2;
+      cut(a, y, 10 + lift - i * 2, hot ? 7 : -5, -3, hot ? red : brass, hot ? flame : gold);
+      const h = (i * 11 + round(u * 31)) % 25;
+      R(a - 4, -9 - h, 1, hot ? 3 : 2, hot ? gold : flame);
+    }
+  } else if (k === 'guard' || k === 'butcher') {
+    const guard = k === 'guard', y = guard ? -19 - lift : -23;
+    const r = guard ? 6 + lift : 11, b = guard ? 0 : -3;
+    cut(x, y, r, -r + 2, b, guard ? iron : red, guard ? ice : flame);
+    cut(x, y, r, r - 2, b, guard ? iron : brass, guard ? ice : gold);
+    star(x + b + 1, y, guard ? ice : gold);
+    if (guard) R(x - 4, y + r + 2, 9, 1, gold);
+    else for (let i = 0; i < 3; i++) R(x + i * 4 - 4, y + 7 + round(u * (10 + i)), 1, 2, red);
+  } else for (let i = 0; i < hits; i++) {
+    const hand = i % 2 ? -1 : 1, a = x - 3 * (hits - 1 - i);
+    ctx.globalAlpha = fade * Math.max(0.35, 1 - (hits - 1 - i) * 0.2);
+    if (k === 'cleave') cut(x - i * 4, -22, 11, 7, -4, i ? iron : brass, i ? ice : gold);
+    else if (k === 'shear') cut(x - 1, -21, 12, hand * 9, -1, i ? red : iron, i ? flame : ice);
+    else if (k === 'feint' || k === 'double') {
+      const y = -21 + hand * (k === 'double' ? 5 : 3);
+      cut(x - 4, y - hand * 5, 6, -hand * 3, 0, iron, ice, true);
+      cut(x, y, 11, hand * 4, 0, brass, gold, true);
+    } else if (k === 'rain') cut(a, -29 + round(12 * u) - i % 2 * 4, 7, -2, 0, iron, ice);
+    else if (k === 'flay') cut(a, -21 + hand * 3, 7, -5, -2, red, flame);
+    else if (k === 'thousand') cut(x - 2, -30 + i * 5 + lift, 8, hand * 4, 0, i % 2 ? red : iron, i % 2 ? flame : ice, true);
+    else if (k === 'storm') cut(x, -31 + i * 5 + lift, 10, -3, -2, iron, ice, true);
+    else cut(x + (i % 2) * 3, -27 + i * 7, 9, hand * 2, -round(lift / 2), brass, gold, true);
+  }
+  ctx.globalAlpha = alpha;
+}
+
 function drawFighter(ctx, f, o) {
   const P = poseOf(f);
   if (!P) return drawSprite(ctx, o);
@@ -2383,11 +2465,31 @@ const HOPLOMACHUS_CAST = {
   'hoplomachus.skl3': { sign: 'brace', pose: { py: 6, lean: 3, hy: 1, ffx: 6, bfx: -5, a1: 82, a2: -44, av: -54, wl: 3, sx: 3, sy: -4 } },
   'hoplomachus.skl4': { sign: 'eye', pose: { px: 4, py: 3, lean: 3, ffx: 6, bfx: -2, a1: -28, a2: -5, av: 1, wl: 5, sx: -2, sy: 3 } },
 };
+// The man with two blades. In a flurry the hands belong to the beat, so it is his
+// footing and the turn of his body that tell one run of blows from another.
+const DIMACHAERUS_CAST = {
+  'dimachaerus.str0': { sign: 'cleave', pose: { py: 3, lean: 4, ffx: 7, bfx: -4, ht: 1 } },
+  'dimachaerus.str1': { sign: 'butcher', pose: { py: 4, lean: 5, ffx: 9, bfx: -5, bfy: 2, ht: 2 } },
+  'dimachaerus.str2': { sign: 'frenzy', pose: { lean: -2, ffx: 5, bfx: -4, a1: -9, a2: -59, av: -39, b1: -160, b2: -112, bv: -132 } },
+  'dimachaerus.str3': { sign: 'shear', pose: { px: 2, py: 5, lean: 5, ffx: 9, bfx: -3, hy: 1 } },
+  'dimachaerus.str4': { sign: 'rage', pose: { py: 2, lean: 3, ffx: 6, bfx: -5, a1: 14, a2: -23, av: -67, b1: 155, b2: 170, bv: 140 } },
+  'dimachaerus.agi0': { sign: 'flurry', pose: { px: 2, lean: 3, ffx: 5, bfx: -3, bfy: 3 } },
+  'dimachaerus.agi1': { sign: 'storm', pose: { py: 1, lean: -1, ffx: 5, ffy: 4, bfx: -2, hx: 1 } },
+  'dimachaerus.agi2': { sign: 'whirl', pose: { py: 4, lean: 2, ffx: 6, bfx: -3, a1: 15, a2: 22, av: 14, b1: 165, b2: 160, bv: 166 } },
+  'dimachaerus.agi3': { sign: 'rain', pose: { py: 2, lean: 4, ffx: 8, bfx: -4, bfy: 2, hy: -1 } },
+  'dimachaerus.agi4': { sign: 'cyclone', pose: { lean: -1, ffx: 3, ffy: 5, bfx: -2, a1: -14, a2: -22, av: -24, b1: 143, b2: 153, bv: 141 } },
+  'dimachaerus.skl0': { sign: 'feint', pose: { px: 2, py: 5, lean: 3, ffx: 7, bfx: -4, a1: 42, a2: 12, av: -9, b1: 25, b2: -47, bv: -69 } },
+  'dimachaerus.skl1': { sign: 'guard', pose: { py: 4, lean: 1, ffx: 4, bfx: -4, a1: 49, a2: -65, av: -49, b1: 10, b2: -17, bv: -126 } },
+  'dimachaerus.skl2': { sign: 'thousand', pose: { px: 1, py: 4, lean: 2, ffx: 6, bfx: -5, ht: 1 } },
+  'dimachaerus.skl3': { sign: 'double', pose: { px: -1, py: 2, lean: -2, ffx: 7, bfx: -2, ffy: 1, hx: 1 } },
+  'dimachaerus.skl4': { sign: 'flay', pose: { px: 2, py: 6, lean: 5, ffx: 9, bfx: -5, bfy: 1, ht: 2 } },
+};
 const CAST_ART = {
   murmillo: { moves: MURMILLO_CAST, wake: murmilloWake },
   thraex: { moves: THRAEX_CAST, wake: thraexWake },
   retiarius: { moves: RETIARIUS_CAST, wake: retiariusWake },
   hoplomachus: { moves: HOPLOMACHUS_CAST, wake: hoplomachusWake },
+  dimachaerus: { moves: DIMACHAERUS_CAST, wake: dimachaerusWake },
 };
 
 const ABIL_LUNGE = { px: 5.5, py: 3.6, lean: 4, hx: 1.2, hy: 0.4, ffx: 8, ffy: 0, bfx: -3, bfy: 0 };
@@ -8900,7 +9002,7 @@ function drawBattle(ctx, B) {
       // (gath: ready and waiting a few paces from his man, he has gathered, and is seen to have: gathered. Not where his
       // blow will be at the man the player fights as, since that one is made from the beginning.)
       gath: fighting && !f.g.beast && f.state === 'ready' && f.cd <= 0 && !(f.stun > 0) && (f === B.me || t !== B.me) ? clamp(-f.cd / (f.atkTime * GATHER), 0, 1) * clamp(1 - (off - f.reach * 1.3) / 10, 0, 1) : 0,
-      abil: ps ? { k: ps.k, cast: art && art.moves[f.lastCast], u: clamp(1 - ps.t / ps.dur, 0, 1), dur: ps.dur, n: ps.n, more: !!f.combo, dir: ps.gx ? clamp(-ps.gx * f.facing, -1, 1) : 0 } : null,
+      abil: ps ? { k: ps.k, cast: art && art.moves[f.lastCast], u: clamp(1 - ps.t / ps.dur, 0, 1), dur: ps.dur, n: ps.n, more: !!f.combo, left: f.combo && f.combo.left, dir: ps.gx ? clamp(-ps.gx * f.facing, -1, 1) : 0 } : null,
       netOut: f.g.cls === 'retiarius' && netAway(B, f),
       recoil: clamp(-f.kx * f.facing / 40, -1, 1), shadow, light: dark ? null : lightOn(f),      // (thrown back he rocks back; carried forward, after his own blow or by one from behind, he goes with it)
       hit: f.hitT > 0 ? f.hitT / HIT_TIME : 0, hitD: f.hitD, hitW: f.hitW,
