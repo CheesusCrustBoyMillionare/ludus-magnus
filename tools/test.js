@@ -21060,6 +21060,40 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('the broken guard: eight pieces of steel turn as they fly, skip on the ground and fade', () => drawingGame()(function () {
+  newGame();
+  const man = cls => makeGladiator(30, { cls }), B = createBattle([man('hoplomachus')], [man('thraex')], { tier: 2, noIntro: true });
+  const [f, o] = B.fighters, thrust = ABILITIES.hoplomachus.skl[0].fx;
+  o.x = 105.25; o.y = 82.25;
+  const blow = (res, fx = thrust) => {
+    B.vfx.length = 0; abilityHit(B, f, o, fx, res);
+    return B.vfx.find(v => v.k === 'shards');
+  };
+  assert(!blow('hit', { mult: 1 }) && !blow('hit', { ...thrust, pierce: true }) && ['block', 'miss', 'dodge'].every(res => !blow(res)), 'a guard broken without the blow');
+  const v = blow('hit');
+  assert(v && v.x === o.x && v.y === o.y && v.dur === 0.45, 'the pieces lost the blow');
+  const paint = (k, under = false) => {
+    const dots = [], ctx = { globalAlpha: 1, fillRect(x, y, w, h) {
+      x -= Math.round(v.x * 2); y -= Math.round(v.y * 2);
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && y + h <= 1, 'a piece off the grid or under the ground');
+      dots.push({ x, y, w, h, col: this.fillStyle, light: this.globalAlpha });
+    } };
+    drawVfx(ctx, { vfx: [{ ...v, t: k * v.dur }] }, under);
+    assert(ctx.globalAlpha === 1, 'the pieces dimmed the next picture');
+    return dots;
+  };
+  const [start, flying, landing, hop, end] = [0, 0.38, 0.5, 0.75, 0.99].map(k => {
+    const dots = paint(k), backs = dots.filter(d => d.col === '#41495b');
+    assert(backs.length === 8 && dots.some(d => d.col === '#ffffff' || d.col === '#d5e3ee'), 'a missing piece or no light on the steel');
+    return { span: Math.max(...dots.map(d => d.x + d.w)) - Math.min(...dots.map(d => d.x)), top: Math.min(...dots.map(d => d.y)),
+      low: Math.max(...dots.filter(d => d.x > 0).map(d => d.y + d.h - 1)), turn: backs.map(d => d.w).join(''), light: dots[0].light };
+  });
+  assert(flying.span > start.span && end.span > flying.span && flying.top < start.top && end.top > flying.top, 'the pieces did not fan out and fall');
+  assert(start.turn !== flying.turn && flying.turn !== hop.turn && landing.low === 0 && hop.low < 0 && end.low === 0, 'the pieces did not turn or skip');
+  assert(start.light > flying.light && flying.light > hop.light && hop.light > end.light && end.light > 0, 'the steel did not fade');
+  assert(!paint(1).length && !paint(0.38, true).length, 'pieces out of time or behind the men');
+}));
+
 test('the armour-piercing light: a blue-edged point goes through the far side and its trail draws in', () => drawingGame()(function () {
   newGame();
   const man = cls => makeGladiator(30, { cls }), B = createBattle([man('murmillo')], [man('thraex')], { tier: 2, noIntro: true });
