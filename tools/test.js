@@ -21060,6 +21060,40 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('the low hamstring strike: the white edge turns up past the knee and a drop falls to the ground', () => drawingGame()(function () {
+  newGame();
+  const man = cls => makeGladiator(30, { cls }), B = createBattle([man('thraex')], [man('murmillo')], { tier: 2, noIntro: true });
+  const [f, o] = B.fighters, cut = ABILITIES.thraex.skl[1].fx, cripple = ABILITIES.thraex.skl[3].fx;
+  o.x = 105.25; o.y = 82.25;
+  const blow = (dir, res, fx = cut) => {
+    B.vfx.length = 0; f.facing = dir; abilityHit(B, f, o, fx, res);
+    return B.vfx.find(v => v.k === 'legcut');
+  };
+  assert(!blow(1, 'hit', { mult: 1, bleed: true }) && ['block', 'miss', 'dodge'].every(res => !blow(1, res)), 'a cut without a hit to the leg');
+  const right = blow(1, 'hit'), left = blow(-1, 'hit', cripple);
+  assert(right && left && right.dir === 1 && left.dir === -1 && right.x === o.x && right.y === o.y && right.dur === 0.45 && left.dur === right.dur, 'the sweep lost the blow');
+  const paint = (v, k, under = false) => {
+    const dots = [], ctx = { globalAlpha: 1, fillRect(x, y, w, h) {
+      const dx = x - Math.round(v.x * 2), dy = y - Math.round(v.y * 2);
+      assert([dx, dy, w, h].every(Number.isInteger) && w > 0 && h > 0 && dy >= -17 && dy + h <= 1, 'a cut off the grid, above the leg or through the ground');
+      dots.push([v.dir > 0 ? dx : -dx - w, dy, w, h, this.fillStyle, this.globalAlpha]);
+    } };
+    drawVfx(ctx, { vfx: [{ ...v, t: k * v.dur }] }, under);
+    assert(ctx.globalAlpha === 1, 'the cut dimmed the next picture');
+    return dots;
+  };
+  const [start, crossing, full, falling, end] = [0, 0.18, 0.36, 0.5, 0.9].map(k => {
+    const dots = paint(right, k), blade = dots.filter(d => d[1] <= -9);
+    assert(JSON.stringify(dots) === JSON.stringify(paint(left, k)), 'the cuts do not mirror one another');
+    const reach = Math.max(...blade.map(d => d[0])), tip = blade.find(d => d[0] === reach);
+    assert(tip && tip[4] === '#ffffff', 'the white point is missing');
+    return { dots, tip, tail: Math.min(...blade.map(d => d[0])), low: Math.max(...dots.map(d => d[1] + d[3] - 1)) };
+  });
+  assert(start.tip[0] < 0 && crossing.tip[0] > 0 && full.tip[0] > crossing.tip[0] && full.tip[1] < crossing.tip[1], 'the point did not turn up across the knee');
+  assert(full.dots.some(d => d[4] === '#c22a1e') && full.low < falling.low && end.dots.some(d => d[1] === 0 && d[2] > 2), 'the red edge lost its falling drop');
+  assert(end.tail > full.tail && end.tip[5] < full.tip[5] && !paint(right, 1).length && !paint(left, 0.36, true).length, 'the cut lingered or went under the men');
+}));
+
 test('the crossed finishing slashes: the second cut follows the first, strikes a light and fades with it', () => drawingGame()(function () {
   newGame();
   const man = cls => makeGladiator(30, { cls }), B = createBattle([man('thraex')], [man('murmillo')], { tier: 2, noIntro: true });
