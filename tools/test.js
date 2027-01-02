@@ -21060,6 +21060,37 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('the crossed finishing slashes: the second cut follows the first, strikes a light and fades with it', () => drawingGame()(function () {
+  newGame();
+  const man = cls => makeGladiator(30, { cls }), B = createBattle([man('thraex')], [man('murmillo')], { tier: 2, noIntro: true });
+  const [f, o] = B.fighters, finish = ABILITIES.thraex.str[2].fx;
+  o.x = 105.25; o.y = 82.25;
+  const blow = (res, hp, fx = finish) => {
+    B.vfx.length = 0; o.hp = hp * o.maxHp; abilityHit(B, f, o, fx, res);
+    return B.vfx.find(v => v.k === 'slashx');
+  };
+  assert(!blow('hit', 0.4) && !blow('hit', 0.1, { mult: 2 }) && ['miss', 'block', 'dodge'].every(res => !blow(res, 0.1)), 'a cross without a finishing blow');
+  const v = blow('hit', 0.39);
+  assert(v && v.x === o.x && v.y === o.y && v.dur === 0.5, 'the cross lost the blow');
+  const paint = (k, under = false) => {
+    const dots = [], ctx = { globalAlpha: 1, fillRect(x, y, w, h) {
+      assert([x, y, w].every(Number.isInteger) && w > 0 && h === 1 && this.globalAlpha > 0 && this.globalAlpha <= 1, 'a broken edge');
+      for (let i = 0; i < w; i++) dots.push({ x: x + i - Math.round(v.x * 2), y: y + 24 - Math.round(v.y * 2), col: this.fillStyle, light: this.globalAlpha });
+    } };
+    drawVfx(ctx, { vfx: [{ ...v, t: k * v.dur }] }, under);
+    assert(ctx.globalAlpha === 1, 'the cuts dimmed the next picture');
+    return dots;
+  };
+  const first = paint(0.08), next = paint(0.14), full = paint(0.36), last = paint(0.9);
+  assert(first.length && first.every(d => d.x < 0 && d.y < 0) && first.some(d => d.col === '#ffffff'), 'the first blade lost its point');
+  assert(!paint(0.1).some(d => d.x > 5 && d.y < -5) && next.some(d => d.x > 5 && d.y < -5 && d.col === '#ffffff'), 'the second stroke came out of turn');
+  assert(paint(0.22).some(d => !d.x && !d.y && d.col === '#ffffff'), 'no light where the cuts cross');
+  for (const s of [-1, 1]) for (const t of [-1, 1]) assert(full.some(d => d.x * s > 9 && d.y * t > 9 && d.col === '#c22a1e'), 'a missing arm of the cross');
+  assert(full.some(d => d.col === '#72110f') && full.some(d => d.col === '#ffe1bb'), 'no dark edge or light down the blade');
+  assert(last.length && last.every(d => Math.abs(d.y) < 12 && d.light < 0.3), 'the ends did not draw in and fade');
+  assert(!paint(0).length && !paint(1).length && !paint(0.36, true).length, 'a cross out of time or under the men');
+}));
+
 test('the broken guard: eight pieces of steel turn as they fly, skip on the ground and fade', () => drawingGame()(function () {
   newGame();
   const man = cls => makeGladiator(30, { cls }), B = createBattle([man('hoplomachus')], [man('thraex')], { tier: 2, noIntro: true });

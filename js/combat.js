@@ -7449,6 +7449,53 @@ function guardFragments(ctx, v, k) {
   }
   ctx.globalAlpha = alpha;
 }
+// The two cuts come fifty milliseconds apart. Each has a white point and leaves a red stroke behind it.
+function finishingCuts(ctx, v, k) {
+  if (k <= 0 || k >= 1) return;
+  const cx = Math.round(v.x * 2), cy = Math.round(v.y * 2) - 24, alpha = ctx.globalAlpha;
+  const white = '#ffffff', red = '#c22a1e', rim = '#72110f', hot = '#ff8a78';
+  const row = (x, y, w, col) => { ctx.fillStyle = col; ctx.fillRect(cx + x, cy + y, w, 1); };
+  const bow = y => y - Math.round(y * y / 112);
+  for (let j = 0; j < 2; j++) {
+    const age = k - j * 0.1, d = j ? -1 : 1;
+    if (age <= 0) continue;
+    // The point sweeps down in a shallow bow. Once it has passed, the ends draw in towards the crossing.
+    const fade = Math.max(0, (age - 0.36) / 0.64), reach = 16 - Math.round(13 * fade * fade);
+    const end = Math.min(reach, Math.round(160 * age) - 16);
+    ctx.globalAlpha = Math.min(1, (1 - k) * (j ? 2.1 : 1.7));
+    for (let y = -reach; y <= end; y++) {
+      const x = d * bow(y), tip = age < 0.2 && y > end - 4;
+      const w = Math.round(2.4 * (1 - y * y / (reach * reach)) * (1 - fade));
+      if (!w) {
+        // Even where the cut is a single dot wide, join it to the next row of the bow.
+        const join = y < end && bow(y + 1) - bow(y) > 1;
+        row(join && d < 0 ? x - 1 : x, y, join ? 2 : 1, tip ? white : red);
+        continue;
+      }
+      row(x - d * w, y, 1, rim);
+      if (w === 2) row(x - d, y, 1, red);
+      row(x, y, 1, tip ? white : w === 2 ? '#ffe1bb' : hot);
+      row(d > 0 ? x + 1 : x - w, y, w, tip ? white : red);
+    }
+    if (age >= 0.2 && age < 0.55) {
+      const n = Math.round((age - 0.2) * 17);
+      ctx.globalAlpha *= 1 - (age - 0.2) / 0.35;
+      row(d * (15 + n), 17 + n, 1, white);
+      row(d * (17 + n), 15 + n, 1, hot);
+    }
+  }
+  // A spark where the second edge meets the first.
+  if (k >= 0.2 && k < 0.45) {
+    const flash = 1 - (k - 0.2) * 4, arm = Math.round(6 * flash);
+    ctx.globalAlpha = flash;
+    row(-arm, 0, arm * 2 + 1, white);
+    for (let i = 1; i <= arm; i++) {
+      const w = i === 1 ? 1 : 0;
+      row(-w, -i, w * 2 + 1, white); row(-w, i, w * 2 + 1, white);
+    }
+  }
+  ctx.globalAlpha = alpha;
+}
 function drawVfx(ctx, B, under) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   for (const v of B.vfx) {
@@ -7470,18 +7517,8 @@ function drawVfx(ctx, B, under) {
     if (v.k === 'spray') { bloodSpray(ctx, v, k); continue; }
     if (v.k === 'pierce') { piercingLight(ctx, v, k); continue; }
     if (v.k === 'shards') { guardFragments(ctx, v, k); continue; }
-    if (v.k === 'slashx') {             // the killing stroke: two cuts crossing, drawn in red
-      // (each of them full in the middle and a point at either end, with a line of light down the heart of it and white where the blade is; the second on the heels of the first)
-      ctx.globalAlpha = Math.min(1, a * 2.2); const cx = Math.round(v.x * 2), cy = Math.round(v.y * 2) - 24;
-      for (let j = 0; j < 2; j++) {
-        const p = clamp((k - j * 0.1) * 5, 0, 1), n = Math.round(31 * p), sx = j ? -1 : 1;
-        for (let i = 0; i < n; i++) {
-          const w = Math.max(1, Math.round(3.4 * Math.sin(i / 30 * Math.PI))), px = cx + sx * (i - 15), py = cy - 15 + i, tip = p < 1 && i > n - 5;
-          ctx.fillStyle = tip ? '#ffffff' : '#c22a1e'; ctx.fillRect(px - (w >> 1), py - (w >> 1), w, w);
-          if (w > 2 && !tip) { ctx.fillStyle = '#ff8a78'; ctx.fillRect(px, py, 1, 1); }
-        }
-      }
-    } else if (v.k === 'legcut') {             // low, across the back of the knee
+    if (v.k === 'slashx') { finishingCuts(ctx, v, k); continue; }
+    if (v.k === 'legcut') {             // low, across the back of the knee
       ctx.globalAlpha = a; const w = 24 * Math.min(1, k * 3); R(v.x * 2 - 12, v.y * 2 - 9, w, 2, '#ffffff'); R(v.x * 2 - 12, v.y * 2 - 7, w * 0.8, 1, '#c22a1e'); R(v.x * 2 - 2, v.y * 2 - 6 + k * 8, 2, 2, '#c22a1e');
     } else if (v.k === 'mark' && v.f && !out(v.f)) {       // he is open: a mark closes on him
       const sz = 18 - 9 * Math.min(1, k * 2.5), cx = v.f.x * 2, cy = v.f.y * 2 - 22; ctx.globalAlpha = Math.min(1, a * 1.6);
