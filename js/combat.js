@@ -1509,6 +1509,9 @@ function hexShade(hex, f) {
   _hexShades.set(key, c); return c;
 }
 
+// The bend in the path of a man turning the flank, for his figure and the trail under it.
+function flankBow(far) { return clamp(far * 0.6, 6, 14); }
+
 // Where the whole of a man goes when he uses an ability. castAbility (abilities.js) sets f.pose = { k, t, dur, fx, fy }:
 // k is the kind of movement, t counts down from dur, and fx, fy are where he started from (the rules moved him at
 // once: what is seen of the crossing is what he leaves behind him). Returns where to draw him, how far off the ground,
@@ -1530,7 +1533,7 @@ function poseOf(f) {
     // him, the furthest the faintest. (To draw him still crossing the sand had the other man struck from ten paces
     // off, and reeling before anyone had reached him.)
     const k = 1 - Math.min(1, u / 0.34);
-    if (k > 0.04) { P.ghosts = far > 14 ? 5 : far > 6 ? 4 : 3; P.gx = p.fx / far; P.gy = p.fy / far; P.gs = clamp(far * 2 / (P.ghosts + 0.5), 5, 14); P.ga = Math.min(1, k * 1.5); if (p.k === 'flank') P.bow = clamp(far * 0.6, 6, 14); }      // (P.bow: he came round in a curve, up the sand from the way between them)
+    if (k > 0.04) { P.ghosts = far > 14 ? 5 : far > 6 ? 4 : 3; P.gx = p.fx / far; P.gy = p.fy / far; P.gs = clamp(far * 2 / (P.ghosts + 0.5), 5, 14); P.ga = Math.min(1, k * 1.5); if (p.k === 'flank') P.bow = flankBow(far); }      // (P.bow: he came round in a curve, up the sand from the way between them)
   }
   // All of these begin where the blow lands, since that is when they begin to be seen (the making ready was the band
   // across the picture, where there was one): what is left is the blow going through.
@@ -6871,6 +6874,52 @@ function groundRing(ctx, v, k) {
   }
   ctx.globalAlpha = alpha;
 }
+// The way he came. A rush is over when the blow lands, but in a hop the man is still crossing the sand.
+function moveTrail(ctx, B, v, k) {
+  const dx = (v.x2 - v.x) * 2, dy = (v.y2 - v.y) * 2, len = Math.hypot(dx, dy);
+  if (k >= 1 || len < 1) return;
+  const hop = v.f && v.f.pose && v.f.pose.k === 'hop' && poseOf(v.f);
+  const end = hop ? Math.max(0, 1 - Math.hypot(hop.ox, hop.oy) / len) : 1, bow = v.flank ? flankBow(len / 2) : 0;
+  const n = clamp(Math.round(len / 8), 1, 22), seed = Math.round(v.x * 7 + v.y * 3), alpha = ctx.globalAlpha;
+  for (let i = 0; i <= n; i++) {
+    const q = i / n;
+    if (q > end) break;
+    const live = (1 - k) * clamp(0.78 + q - k * 1.5, 0, 1);
+    if (!live) continue;
+    // A step to either side of the path, in the colours of the ground at that step.
+    const slope = bow ? dy - bow * Math.PI * Math.cos(q * Math.PI) : dy, d = bow ? Math.hypot(dx, slope) || 1 : len;
+    const ux = dx / d, uy = slope / d, side = i % 2 ? 1 : -1;
+    const x = Math.round(v.x * 2 + dx * q - uy * side * 3), y = Math.round(v.y * 2 + dy * q - (bow && bow * Math.sin(q * Math.PI)) + ux * side * 2);
+    const D = fightDust(B, x, y), wet = D === DUST_WET, snow = D === DUST_SNOW;
+    const h = wildHash(i, seed, 911), a = alpha * live * clamp(D.a, 0.45, 1);
+    const dark = wet ? '#402b21' : snow ? '#7485a0' : '#70401e', light = D === DUST_SAND ? '#fff0bb' : D.lite;
+    // The heel cuts a dark groove. Its raised edge faces the light.
+    const flat = Math.abs(ux) >= Math.abs(uy), w = 3 + Math.round(h * 2);
+    ctx.globalAlpha = a * 0.65; ctx.fillStyle = dark;
+    ctx.fillRect(x - (flat ? w >> 1 : 0), y - (flat ? 0 : w >> 1), flat ? w : 1, flat ? 1 : w);
+    ctx.fillRect(x + Math.round(ux * 3), y + Math.round(uy * 3), 1, 1);
+    ctx.globalAlpha = a; ctx.fillStyle = light;
+    ctx.fillRect(x - 1, y - 1, flat ? 3 : 1, flat ? 1 : 3);
+    // What he kicked up drifts back, the larger clods falling first. Rain throws up drops in place of dust.
+    const age = Math.min(1, k + 0.24 * (1 - q)), rise = 4 * age * (1 - age), back = 2 + age * (3 + h * 5);
+    const px = x - Math.round(ux * back), py = y - Math.round(uy * back + rise * (3 + h * 5));
+    if (!wet) {
+      const r = 2 + Math.round(2 * h + rise), lead = ux < 0 ? -1 : 1;
+      ctx.globalAlpha = a * 0.44; ctx.fillStyle = dark;
+      ctx.fillRect(px - r, py + 1, r * 2, 1); ctx.fillRect(px + lead * r, py - 1, 1, 2);
+      ctx.globalAlpha = a * 0.92; ctx.fillStyle = D.mid;
+      ctx.fillRect(px - r, py - 1, r * 2, 2); ctx.fillRect(px - r + 2, py - 3, r, 2);
+      ctx.globalAlpha = a; ctx.fillStyle = light;
+      ctx.fillRect(px - r + 2, py - 3, r - 1, 1); ctx.fillRect(px - lead * r, py - 1, 2, 1);
+    }
+    const size = age < 0.6 ? 2 : 1;
+    ctx.globalAlpha = a; ctx.fillStyle = wet ? D.c1 : dark;
+    ctx.fillRect(px + side * 3, py + 2 + Math.round(age * 3), size, 1);
+    ctx.globalAlpha = alpha * live; ctx.fillStyle = wet ? D.c0 : light;
+    ctx.fillRect(px - side * 2, py - Math.round(rise * 4), 1, wet ? 2 : 1);
+  }
+  ctx.globalAlpha = alpha;
+}
 function drawVfx(ctx, B, under) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   // A line of light from one place to another: as thick as w0 where it begins and a point where it ends, in c0 and, toward the point, c1.
@@ -6888,16 +6937,8 @@ function drawVfx(ctx, B, under) {
     if (!!v.under !== under) continue;
     if (v.k === 'push') { pushWave(ctx, v, k); continue; }
     if (v.k === 'ring') { groundRing(ctx, v, k); continue; }
-    if (v.k === 'trail') {              // the way he came, on the ground: what his feet tore up, in a line from where he was to where he is, standing thickest where he has just been and settling from the far end
-      const D = fightDust(B, v.x2 * 2, v.y2 * 2), dx = (v.x2 - v.x) * 2, dy = (v.y2 - v.y) * 2, len = Math.hypot(dx, dy), n = clamp(Math.round(len / 5), 3, 14), thick = clamp(D.a, 0.4, 1);
-      for (let i = 0; i <= n; i++) {
-        const q = i / n, live = clamp((q - k * 0.8) * 4 + 0.35, 0, 1); if (live <= 0) continue;
-        const px = Math.round(v.x * 2 + dx * q), py = Math.round(v.y * 2 + dy * q), h = wildHash(i, Math.round(v.x * 7 + v.y * 3), 911);
-        ctx.globalAlpha = a * live * 0.55 * thick; ctx.fillStyle = D.mid; ctx.fillRect(px - 4, py + (i & 1), 8, 1); ctx.fillStyle = D.lite; ctx.fillRect(px - 2 + Math.round(h * 3), py - 1 + (i & 1), 4, 1);      // the torn ground
-        const up = Math.round(k * (4 + h * 7)), sz = k < 0.5 ? 2 : 1;
-        ctx.globalAlpha = a * live * 0.7 * thick; ctx.fillStyle = h > 0.5 ? D.lite : D.mid; ctx.fillRect(px - 3 + Math.round(h * 6), py - 2 - up, sz, sz);      // and what rose from it
-      }
-    } else if (v.k === 'arc') {                // the sweep of a blade: a crescent, full in the middle and drawn out to a point at either end, that opens downward, bright where the blade is and fading where it has been
+    if (v.k === 'trail') { moveTrail(ctx, B, v, k); continue; }
+    if (v.k === 'arc') {                // the sweep of a blade: a crescent, full in the middle and drawn out to a point at either end, that opens downward, bright where the blade is and fading where it has been
       const rad = 12 + v.size * 9, wide = v.size > 1.4 ? 5 : v.size > 0.8 ? 4 : 3, from = -1.25, span = 2.5 * Math.min(1, k * 2.2 + 0.25), ry = rad * 1.15;
       const cx = v.x * 2 - v.dir * rad * 0.55, cy = Math.round(v.y * 2 - 24), y1 = Math.round(Math.sin(from + span) * ry);
       for (let yy = Math.round(Math.sin(from) * ry); yy <= y1; yy++) {
