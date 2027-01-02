@@ -5082,18 +5082,57 @@ function hudPlate(ctx, x, y, w, h, o) {
 }
 function hudGauge(ctx, x, y, w, h, frac, col, o) {
   o = o || {};
-  const fw = Math.round(w * clamp(frac, 0, 1) * 4) / 4, from = o.right ? x + w - fw : x;
-  ctx.fillStyle = '#0a0604'; ctx.fillRect(x - 0.5, y - 0.5, w + 1, h + 1);
-  ctx.fillStyle = o.trough || '#3a1512'; ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x, y, w, Math.min(0.5, h / 3));                          // the trough is cut in: its upper lip is in shade
-  if (o.lag > frac) { const lw = Math.round(w * clamp(o.lag, 0, 1) * 4) / 4; ctx.fillStyle = '#fff0c8'; ctx.fillRect(o.right ? x + w - lw : x, y, lw, h); }      // what the last blow took, still showing
-  if (fw > 0) {
-    ctx.fillStyle = col; ctx.fillRect(from, y, fw, h);
-    ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(from, y, fw, h * 0.3);
-    ctx.fillStyle = 'rgba(0,0,0,.26)'; ctx.fillRect(from, y + h * 0.72, fw, h * 0.28);
-    if (fw < w) { ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(o.right ? from : from + fw - 0.25, y, 0.25, h); }      // a bright edge where it stops
+  // A dot of the glass is a quarter of a unit. Count from the fixed end,
+  // including the cuts in the metal, so the two plates read the same way.
+  const length = v => Math.round(w * clamp(v, 0, 1) * 4) / 4, fill = length(frac);
+  const R = (u, v, a, b, ink) => { ctx.fillStyle = ink; ctx.fillRect(x + (o.right ? w - u - a : u), y + v, a, b); };
+  const thin = h < 1, rim = o.rim || (o.ready ? '#fff1a2' : HUD_BRONZE);
+  R(-0.5, -0.5, w + 1, h + 1, '#0a0604');
+  R(0, 0, w, h, o.trough || '#3a1512');
+  R(0, 0, w, 0.25, '#00000066');
+  if (!thin) {
+    R(0, -0.5, w, 0.25, o.rim || '#865630');
+    for (const u of [-0.5, w + 0.25]) {
+      R(u, -0.25, 0.25, h + 0.5, rim);
+      R(u, -0.25, 0.25, 0.5, HUD_BRONZE_L);
+    }
+  } else if (o.ready) {
+    R(-0.5, 0, 0.25, h, rim); R(w + 0.25, 0, 0.25, h, rim);
   }
-  if (o.ticks) { ctx.fillStyle = 'rgba(0,0,0,.4)'; for (let i = 1; i < o.ticks; i++) ctx.fillRect(x + w * i / o.ticks - 0.125, y, 0.25, h); }
+  // The ivory left by a blow is scored across, then turns to amber as
+  // it draws back. Its cuts stay put even while both ends are moving.
+  const last = o.lag > frac ? length(o.lag) : fill;
+  if (last > fill) {
+    R(fill, 0, last - fill, h, o.hold ? '#fff0c8' : '#e4a461');
+    R(fill, h - 0.25, last - fill, 0.25, '#995233');
+    for (let u = Math.floor(fill / 3) * 3; u < last; u += 3) {
+      for (let v = 0.25; v < h; v += 0.25) {
+        const at = u + h - v;
+        if (at >= fill && at < last) R(at, v - 0.25, 0.25, 0.25, '#a35532');
+      }
+    }
+    R(last - 0.25, 0, 0.25, h, '#fff7df');
+  }
+  if (fill > 0) {
+    R(0, 0, fill, h, col);
+    R(0, 0, fill, 0.25, o.ready ? '#fffce4' : '#ffffff59');
+    if (h > 0.5) R(0, h - 0.25, fill, 0.25, '#1a060875');
+    if (fill < w) R(fill - 0.25, 0, 0.25, h, last > fill ? '#591b18' : '#ffefd9bd');
+  }
+  for (let i = 1; i < o.ticks; i++) {
+    const u = length(i / o.ticks);
+    R(u - 0.25, 0, 0.25, h, '#150905a8');
+    R(u, 0, 0.25, thin ? h : 0.5, u < fill ? '#fff2ac' : '#aa7b45');
+  }
+}
+
+// The rim flashes with the face. When he has less than a quarter left
+// the light in his own colour beats alike on the plate and over his head.
+function hudHealth(ctx, B, f, x, y, w, h, right) {
+  const frac = clamp(f.hp / f.maxHp, 0, 1), col = B.col[f.team], pulse = frac < 0.25 && Math.sin(B.clock * 7) > 0;
+  const lag = clamp((f.hudHp === undefined ? f.hp : f.hudHp) / f.maxHp, 0, 1);
+  const rim = f.flash > HIT_WHITE ? '#fff7df' : f.flash > 0 ? '#ff6848' : pulse ? '#ff9a64' : null;
+  hudGauge(ctx, x, y, w, h, frac, pulse ? shade(col, 1.35) : col, { lag, hold: f.hudHold > 0, rim, right });
 }
 // A line of lettering made to fit: it is drawn smaller before it is cut short.
 function hudFit(ctx, str, max, size, min, face, weight) {
@@ -5245,7 +5284,7 @@ function hudFatigue(ctx, f, x, y, h, dir) {
 // The name and style read outwards from the face. Injuries and the star of
 // a full charge line up beside the figures, clear of even a long name.
 function hudFighter(ctx, B, f, left, right, y, rh, many) {
-  const t = f.team, dir = t ? -1 : 1, col = B.col[t], gone = out(f), T = B.clock;
+  const t = f.team, dir = t ? -1 : 1, gone = out(f), T = B.clock;
   const ready = !gone && f.charge >= 100, frac = clamp(f.hp / f.maxHp, 0, 1), low = !gone && frac < 0.25;
   const selected = B.me === f || B.watching === f, rim = B.me === f ? '#ffdf82' : '#ffefd8';
   const edge = t ? right : left, span = right - left;
@@ -5292,9 +5331,8 @@ function hudFighter(ctx, B, f, left, right, y, rh, many) {
   }
   ctx.fillStyle = low ? '#ff9986' : HUD_INK;
   ctx.fillText(Math.max(0, Math.ceil(f.hp)) + '/' + f.maxHp, number, baseline, 16);
-  const lag = clamp((f.hudHp === undefined ? f.hp : f.hudHp) / f.maxHp, 0, 1);
-  hudGauge(ctx, x, y + (many ? 3.5 : 4.5), w, many ? 1 : 1.5, frac, low && Math.sin(T * 7) > 0 ? shade(col, 1.35) : col, { lag, right: t });
-  hudGauge(ctx, x, y + (many ? 5 : 6.75), w, many ? 0.5 : 0.75, f.charge / 100, ready ? '#fff6ba' : '#edb03d', { trough: '#483326', ticks: 4, right: t });
+  hudHealth(ctx, B, f, x, y + (many ? 3.5 : 4.5), w, many ? 1 : 1.5, t);
+  hudGauge(ctx, x, y + (many ? 5 : 6.75), w, many ? 0.5 : 0.75, f.charge / 100, ready ? '#fff6ba' : '#edb03d', { trough: '#483326', ticks: 4, ready, right: t });
 }
 
 function drawHud(ctx, B) {
@@ -9460,9 +9498,10 @@ function drawBattle(ctx, B) {
   for (const f of B.fighters) {
     if (out(f) || B.intro > 0) continue;
     const fx = f.x * Z, x = Math.round(fx) - 7, y = Math.round(f.y * Z * 4) / 4 - Math.round(hudTall(f) * FINE / SCALE) - 4;
-    ctx.fillStyle = f.charge >= 100 ? '#ffd24a' : '#f5cf9177'; ctx.fillRect(x - 0.75, y - 0.75, 15.5, 3.75);
-    hudGauge(ctx, x, y, 14, 1.25, f.hp / f.maxHp, B.col[f.team], { lag: f.hudHp / f.maxHp });
-    hudGauge(ctx, x, y + 1.9, 14, 0.6, f.charge / 100, f.charge >= 100 ? '#fff4ad' : '#eebb4f', { trough: '#372216' });
+    const ready = f.charge >= 100;
+    ctx.fillStyle = ready ? '#ffd24a' : '#f5cf9177'; ctx.fillRect(x - 0.75, y - 0.75, 15.5, 3.75);
+    hudHealth(ctx, B, f, x, y, 14, 1.25, false);
+    hudGauge(ctx, x, y + 2, 14, 0.5, f.charge / 100, ready ? '#fff4ad' : '#eebb4f', { trough: '#372216', ticks: 4, ready });
     hudMarks(f).slice(0, 5).forEach((k, i) => drawMark(ctx, k, x + 16.5 + i * 4, y, 0.45));
     // no name over his head: the corner panels carry the names, with a face to each, and over the sand they only lay across one another
   }
@@ -9539,7 +9578,13 @@ function drawBattle(ctx, B) {
       const hot = e > 0.55 ? (Math.sin(T * 10) > 0 ? '#ffe27a' : '#ffd24a') : '#e0aa3e';
       arenaLabel(ctx, $t('main.PERK_KIND.showy.the_crowd') + ' · ' + word, 160, 171.5, 79, 4, hot, true);
       hudGauge(ctx, 135, 174, 50, 1.5, e, hot, { ticks: 20, trough: '#483327' });
-      for (const v of [0.3, 0.55]) { ctx.fillStyle = '#ffdf9b'; ctx.fillRect(135 + 50 * v - 0.2, 173.5, 0.4, 2.5); }
+      // The two studs catch the light as the crowd changes its voice.
+      for (const v of [0.3, 0.55]) {
+        const x = 135 + 50 * v;
+        ctx.fillStyle = '#29120b'; ctx.fillRect(x - 0.5, 173.5, 1, 2.5);
+        ctx.fillStyle = e > v ? '#fff5bd' : HUD_BRONZE_L;
+        ctx.fillRect(x - 0.25, 173.5, 0.5, 2.5); ctx.fillRect(x - 0.5, 174.5, 1, 0.5);
+      }
     }
   }
   ctx.textAlign = 'center';
