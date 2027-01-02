@@ -21060,6 +21060,37 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('rush and speed lines: light runs once along the way he came and fades short of his back', () => drawingGame()(function () {
+  const paint = (dx, dy, k, flank = false, under = false, fighters = []) => {
+    const dots = [], ctx = { globalAlpha: 1, fillRect(x, y, w, h) {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && this.globalAlpha > 0 && this.globalAlpha <= 1, 'broken stroke or fade');
+      dots.push([x, y, w, h, this.fillStyle, this.globalAlpha]);
+    } };
+    const v = { k: 'speed', x: 100, y: 80, x2: 100 + dx, y2: 80 + dy, t: 0.4 * k, dur: 0.4 };
+    const vfx = flank ? [{ ...v, k: 'trail', flank, under: true }, v] : [v];
+    drawVfx(ctx, { fighters, vfx }, under);
+    assert(ctx.globalAlpha === 1, 'the rush dimmed the next picture');
+    return dots;
+  };
+  for (const [dx, dy] of [[46, 0], [0, 32], [38, 38], [38, -38]]) {
+    const first = paint(dx, dy, 0), mid = paint(dx, dy, 0.42), late = paint(dx, dy, 0.92);
+    const front = dots => Math.max(...dots.map(([x, y]) => dx ? x : y));
+    assert(front(first) < front(mid) && front(mid) < front(late), 'the line stalled or started over');
+    assert(late.length < mid.length && late.every(d => d[5] < 0.13), 'the tails should shorten and lose their light');
+    assert(JSON.stringify(mid) === JSON.stringify(paint(dx, dy, 0.42)), 'the light flickered');
+    if (dx) {
+      const other = paint(-dx, dy, 0.42);
+      assert(mid.every(([x, y], i) => x + other[i][0] === 400 && y === other[i][1]), 'turning the rush did not turn the lines');
+    }
+    if (dx === dy) assert(new Set(mid.filter(d => d[4] === '#fffef1').map(([x, y]) => x - y)).size >= 6, 'the diagonal lines fell on top of one another');
+  }
+  const straight = paint(42, 0, 0.3), around = paint(42, 0, 0.3, true);
+  assert(around.some(([, y], i) => y < straight[i][1] - 10), 'the flank cut straight across the sand');
+  const clear = paint(42, 0, 0.3, false, false, [{ x: 125, y: 80, tall: 44 }]);
+  assert(clear.length && clear.length < straight.length && clear.every(([x]) => Math.abs(x - 250) >= 9), 'the rush crossed another man');
+  assert(!paint(42, 0, 0.5, false, true).length && !paint(42, 0, 1).length && !paint(0, 0, 0).length, 'a second rush underfoot, after the fade or at rest');
+}));
+
 test('missed net landing on the sand: the weights skip in turn and the cord pulls the mesh home', () => drawingGame()(function () {
   const paint = (v, k, under = true, lying = 0) => {
     const dots = [], leads = [], ctx = { globalAlpha: 1, fillRect(x, y, w, h) {
