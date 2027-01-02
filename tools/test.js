@@ -21060,6 +21060,39 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('the sweeping weapon arc: the edge holds together both ways, opens downward and fades from where it began', () => drawingGame()(function () {
+  const B = { vfx: [] }, target = { x: 101.25, y: 80.25 }, cx = Math.round(target.x * 2);
+  for (const fx of [{ mult: 0.5 }, { mult: 0.52 }, { mult: 1.1, pierce: true }, { mult: 1.6 }, { mult: 2.2, bleed: true }]) abilityHit(B, { facing: 1 }, target, fx, 'miss');
+  const paint = (v, k, dir = 1, under = false, before = []) => {
+    const dots = [], ctx = { globalAlpha: 1, fillRect(x, y, w, h) { if (x >= 0) dots.push([x, y, w, h, this.globalAlpha, this.fillStyle]); } };
+    drawVfx(ctx, { vfx: [...before, { ...v, dir, t: k * v.dur }] }, under);
+    assert(ctx.globalAlpha === 1 && dots.every(([x, y, w, h, a]) => [x, y, w].every(Number.isInteger) && w > 0 && h === 1 && a > 0 && a <= 1), 'a broken dot or a brush left faint');
+    return dots;
+  };
+  assert(B.vfx.length === 5 && B.vfx.every(v => v.k === 'arc'), 'a blow lost its sweep');
+  for (const v of B.vfx) {
+    let peak = 2, tip = 0, top = 0;
+    for (const k of [0, 14 / 120, 0.16, 0.36, 0.6, 0.85]) {
+      const dots = paint(v, k), rows = dots.filter(q => q[5] === v.col), light = Math.max(...dots.map(q => q[4]));
+      assert(rows.length && rows.every(([x, y, w], i) => {
+        if (!i) return true;
+        const [px, py, pw] = rows[i - 1];
+        return y === py + 1 && x < px + pw && px < x + w;
+      }), 'daylight through the blade');
+      const other = paint(v, k, -1).map(([x, y, w, ...rest]) => [2 * cx - x - w, y, w, ...rest]);
+      assert(JSON.stringify(other) === JSON.stringify(dots), 'the arc changes shape when the blow comes from the other side');
+      assert(light < peak && (k < 0.4 ? rows[rows.length - 1][1] > tip : rows[0][1] > top), 'the point or the fading end stood still');
+      if (k === 0.36) {
+        assert(dots.some(q => q[5] === '#ffffff') && (v.size <= 1.2 || dots.some(q => q[5] === v.col2)), 'the glint or the inner colour of a heavy cut is missing');
+        const old = { k: 'spray', x: -100, y: 80, dir: 1, t: 0.48, dur: 0.5 };
+        assert(JSON.stringify(paint(v, k, 1, false, [old])) === JSON.stringify(dots), 'the fading spray of an earlier blow dimmed this one');
+      }
+      peak = light; tip = rows[rows.length - 1][1]; top = rows[0][1];
+    }
+    assert(!paint(v, 0.2, 1, true).length && !paint(v, 1).length, 'the cut was painted on the ground or outlasted the blow');
+  }
+}));
+
 test('the movement trail: a rush scuffs the ground it crosses, a hop leaves nothing ahead of the man and a flank bends', () => drawingGame()(function () {
   newGame();
   const cast = ab => {

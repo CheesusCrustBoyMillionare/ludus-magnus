@@ -6920,6 +6920,45 @@ function moveTrail(ctx, B, v, k) {
   }
   ctx.globalAlpha = alpha;
 }
+// The blade sweeps down from the top of its arc. After the point reaches the end of its cut,
+// the light goes out from the top of the curve, leaving a glint near the point.
+function weaponArc(ctx, v, k) {
+  if (k >= 1) return;
+  const r = 12 + v.size * 9, ry = r * 1.15, wide = v.size > 1.4 ? 5 : v.size > 0.8 ? 4 : 3;
+  const cx = Math.round(v.x * 2), cy = Math.round(v.y * 2 - 24), alpha = ctx.globalAlpha, a = 1 - k;
+  const head = Math.min(1, k * 2.2 + 0.25), tail = Math.max(0, (k - 0.34) * 1.2);
+  const row = t => Math.round(ry * Math.sin((t - 0.5) * 2.5)), top = row(tail), bottom = row(head);
+  const edge = y => Math.round(r * (Math.sqrt(1 - y * y / (ry * ry)) - 0.55));
+  const back = v.size > 1.2 && v.col2 ? v.col2 : v.col, shade = hexShade(back, 0.55);
+  const thick = (wide - 1) * Math.min(1, head * 1.6, a * 2);
+  const lay = (x, y, w, col) => {
+    ctx.fillStyle = col; ctx.fillRect(cx + (v.dir > 0 ? x : -x - w), cy + y, w, 1);
+  };
+  for (let y = top; y <= bottom; y++) {
+    const u = (y - top) / (bottom - top), x = edge(y);
+    // At the two steep turns, bridge the distance to the next row so the blade holds together at its tips.
+    const tip = (y === top && y < 0) || (y === bottom && y > 0), join = tip ? 1 : 1 + x - edge(Math.abs(y) + 1);
+    const w = Math.max(join, 1 + Math.round(thick * Math.sin(u * Math.PI)));
+    const light = a * (0.34 + 0.66 * Math.min(1, u * 1.6));
+    ctx.globalAlpha = light * 0.8;
+    if (w > 1) lay(x - w - 1, y, 1, shade);
+    ctx.globalAlpha = light;
+    lay(x - w, y, w, v.col);
+    if (w > 2 && back !== v.col) lay(x - w, y, w > 4 ? 2 : 1, back);
+    if (u > 0.25) lay(x - join, y, join, '#ffffff');
+  }
+  const y = row(tail + (head - tail) * (0.75 + k * 0.2)), x = edge(y) - 1;
+  const arm = Math.round(thick * a);
+  ctx.globalAlpha = a;
+  lay(x - arm, y, arm * 2 + 1, '#ffffff');
+  if (arm > 1) {
+    lay(x - 1, y - 1, 3, '#ffffff'); lay(x - 1, y + 1, 3, '#ffffff');
+    for (let d = 2; d <= arm; d++) {
+      lay(x, y - d, 1, '#ffffff'); lay(x, y + d, 1, '#ffffff');
+    }
+  }
+  ctx.globalAlpha = alpha;
+}
 function drawVfx(ctx, B, under) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   // A line of light from one place to another: as thick as w0 where it begins and a point where it ends, in c0 and, toward the point, c1.
@@ -6938,16 +6977,8 @@ function drawVfx(ctx, B, under) {
     if (v.k === 'push') { pushWave(ctx, v, k); continue; }
     if (v.k === 'ring') { groundRing(ctx, v, k); continue; }
     if (v.k === 'trail') { moveTrail(ctx, B, v, k); continue; }
-    if (v.k === 'arc') {                // the sweep of a blade: a crescent, full in the middle and drawn out to a point at either end, that opens downward, bright where the blade is and fading where it has been
-      const rad = 12 + v.size * 9, wide = v.size > 1.4 ? 5 : v.size > 0.8 ? 4 : 3, from = -1.25, span = 2.5 * Math.min(1, k * 2.2 + 0.25), ry = rad * 1.15;
-      const cx = v.x * 2 - v.dir * rad * 0.55, cy = Math.round(v.y * 2 - 24), y1 = Math.round(Math.sin(from + span) * ry);
-      for (let yy = Math.round(Math.sin(from) * ry); yy <= y1; yy++) {
-        const an = Math.asin(clamp(yy / ry, -1, 1)), q = clamp((an - from) / span, 0, 1), w = Math.max(1, Math.round(wide * Math.cos(an * 1.18))), xo = Math.round(cx + v.dir * Math.cos(an) * rad);
-        ctx.globalAlpha = a * (0.3 + 0.7 * q);
-        ctx.fillStyle = q > 0.72 ? '#ffffff' : v.col; ctx.fillRect(v.dir > 0 ? xo - w : xo, cy + yy, w, 1);
-        if (v.size > 1.2 && w > 2) { ctx.fillStyle = v.col2 || v.col; ctx.fillRect(v.dir > 0 ? xo - w : xo + w - 2, cy + yy, 2, 1); }      // (a great blow: its own colour along the inside of the curve)
-      }
-    } else if (v.k === 'swing') {              // a plain blow: the way the blade came round to where it stopped. It follows the blade and is gone after it: thin where it began, full and white where the blade is
+    if (v.k === 'arc') { weaponArc(ctx, v, k); continue; }
+    if (v.k === 'swing') {              // a plain blow: the way the blade came round to where it stopped. It follows the blade and is gone after it: thin where it began, full and white where the blade is
       // (a0: where it began, a turn in radians, nothing straight ahead and less than nothing upward; span: how far round it came from there, and which way; cx, cy: what it turned about, forward of his feet and up from them. Each blow has its own: SWING)
       const at = v.f && !out(v.f) ? v.f : v, r = v.r || 19, cx = Math.round(at.x * 2) + v.dir * (v.cx === undefined ? 2 : v.cx), cy = Math.round(at.y * 2) - (v.cy || 25), A0 = v.a0 === undefined ? -2.2 : v.a0, SP = v.span || 2.42, sg = SP < 0 ? -1 : 1, W = Math.PI * 2;
       const head = Math.min(1, k * 5 + 0.8), tail = Math.min(0.82, k * 1.5);      // (how far round, of the whole of it: the blade is there already when it is first seen, and what is left to do is fade, from where it began)
