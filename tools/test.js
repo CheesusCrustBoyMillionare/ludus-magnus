@@ -5252,6 +5252,49 @@ test('the close-ups of a fight: the card before it, the plates, the card beside 
   return seen + ' fights, each close-up of them looked at';
 }));
 
+test('the fight introduction: the ranks open into arches in their own colours with room for both lines of each name and the school', () => pageGame({ quick, helpers: HELPERS, assert, more: ['intro', 'art'] })(function () {
+  newGame();
+  const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720;
+  const ctx = cv.getContext('2d'), gates = [], words = [], keep = introGate;
+  const men = ['Marcus Aurelius', 'Vercingetorix', 'Gaius Marius', 'Felix', 'Aulus'].map(name => Object.assign(makeGladiator(25, { cls: 'hoplomachus' }), { name }));
+  const B = createBattle(men, [makeBeast('wolf', 25), makeBeast('boar', 25)], { foeCol: '#338767', foeColD: '#164438' });
+  ctx.measureText = str => ({ width: str.length * parseFloat(ctx.font.replace('bold ', '')) * 0.72 });
+  ctx.fillText = (str, x, y) => { if (ctx.fillStyle !== '#160704da') words.push(str); };
+  introGate = (c, x, w, col, d) => { gates.push({ x, w, col }); keep(c, x, w, col, d); };
+  const paint = time => { gates.length = words.length = 0; B.intro = B.introDur - time; drawIntro(ctx, B, time); };
+  try {
+    paint(0.1);
+    assert(!gates.length && !words.length, 'the card is up before the sides enter');
+    paint(1.75);
+    assert(gates.length === 2 && gates.every((g, i) => g.col === B.col[i]), 'each rank should enter through one gate in its own colours');
+    paint(3);
+    assert(gates.length === 6 && words.includes('5 × 2') && words.includes('+ AULUS'), 'the fifth man is missing or has taken another arch');
+    for (const t of [0, 1]) {
+      const row = gates.filter(g => g.col === B.col[t]).sort((a, b) => a.x - b.x);
+      assert(row.length === (t ? 2 : 4), 'an arch is missing');
+      row.forEach((g, i) => {
+        assert(g.x - g.w / 2 >= t * 176 && g.x + g.w / 2 <= 144 + t * 176, 'an arch reaches over the shield');
+        if (i) assert(g.x - row[i - 1].x >= g.w, 'two arches overlap');
+      });
+    }
+    assert(words.includes('MARCUS') && words.includes('AURELIUS') && words.includes('VERCINGETORIX'), 'a long name was cut short');
+    assert(words.filter(s => s === 'HOPLOMACHUS').length === 4, 'a school was cut short');
+    paint(4.55);
+    assert(!gates.length && !words.length, 'the card outlasts its fade');
+  } finally { introGate = keep; }
+  // With no portraits a beast's tail and a fighter's crest must fit the same opening.
+  for (const f of B.fighters) {
+    let x, y, z, dots = 0;
+    ctx.translate = (a, b) => { x = a; y = b; }; ctx.scale = a => { z = a; };
+    ctx.fillRect = (a, b, w, h) => {
+      assert(x + a * z >= 0 && x + (a + w) * z <= 31.5 && y + b * z >= 54 && y + (b + h) * z <= 112, f.g.cls + ' outside its arch');
+      dots++;
+    };
+    introFigure(ctx, { x: 0, y: 0, g: f.g, facing: f.team ? -1 : 1, col: B.col[f.team], colD: B.colD[f.team], clock: 1, walk: 0, atkAnim: 0, flash: 0 }, 15.75, 112, 31.5);
+    assert(dots && z > 0, 'no figure for ' + f.g.cls);
+  }
+}));
+
 // The beasts on the sand (beastRects in combat.js) are painted a dot at a time on a sheet of their own, in the tones
 // of their coats, and handed to the figure's list in rows, where they were a dozen boxes on four pillars. Here every
 // kind is painted in every pose a fight asks of it, without a page, and looked at as the fight looks at it: whole
