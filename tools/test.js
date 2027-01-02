@@ -21060,6 +21060,40 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('the armour-piercing light: a blue-edged point goes through the far side and its trail draws in', () => drawingGame()(function () {
+  newGame();
+  const man = cls => makeGladiator(30, { cls }), B = createBattle([man('murmillo')], [man('thraex')], { tier: 2, noIntro: true });
+  const [f, o] = B.fighters, thrust = ABILITIES.murmillo.skl[2].fx;
+  o.x = 105.25; o.y = 82.25;
+  const blow = (dir, res, fx = thrust) => {
+    B.vfx.length = 0; f.facing = dir; abilityHit(B, f, o, fx, res);
+    return B.vfx.find(v => v.k === 'pierce');
+  };
+  assert(!blow(1, 'hit', { mult: 1.6, unblockable: true }) && ['miss', 'block', 'dodge'].every(res => !blow(1, res)), 'light without a piercing hit');
+  const right = blow(1, 'hit'), left = blow(-1, 'hit');
+  assert(right && left && right.dir === 1 && left.dir === -1 && right.x === o.x && right.y === o.y && right.dur === 0.32, 'the point lost the thrust');
+  const paint = (v, k, under = false) => {
+    const lines = [], ctx = { globalAlpha: 1, fillRect(x, y, w, h) {
+      assert([x, y, w].every(Number.isInteger) && w > 0 && h === 1 && this.globalAlpha > 0 && this.globalAlpha <= 1, 'a broken line');
+      const dx = x - Math.round(v.x * 2);
+      lines.push([v.dir > 0 ? dx : -dx - w, y - Math.round(v.y * 2) + 22, w, this.fillStyle, this.globalAlpha]);
+    } };
+    drawVfx(ctx, { vfx: [{ ...v, t: k * v.dur }] }, under);
+    assert(ctx.globalAlpha === 1, 'the light dimmed the next picture');
+    return lines;
+  };
+  const [entry, through, full, fading, last] = [0, 0.18, 0.32, 0.52, 0.85].map(k => {
+    const lines = paint(right, k), core = lines.find(l => !l[1] && l[3] === '#ffffff');
+    assert(JSON.stringify(lines) === JSON.stringify(paint(left, k)), 'the point did not follow the thrust');
+    assert(core && lines.every(([x, y, w]) => x + w <= core[0] + core[2]), 'a spark overtook the point');
+    return { tail: core[0], tip: core[0] + core[2], light: core[4], lines };
+  });
+  assert(entry.tip < 0 && through.tip > 0 && through.tip < full.tip && full.tail < 0 && full.tip === 36, 'the light did not go through the armour');
+  assert(full.lines.some(l => l[3] === right.col) && [-1, 1].every(s => full.lines.some(([x, y]) => x > 0 && s * y >= 8)), 'no blue edge or far-side glint');
+  assert(fading.tail > full.tail && last.tail > fading.tail && last.tip === full.tip && last.lines.length === 1 && last.light < fading.light && fading.light < full.light, 'the trail did not narrow and fade');
+  assert(!paint(right, 1).length && !paint(right, 0.32, true).length, 'light after the blow or behind the men');
+}));
+
 test('the spray of blood: a cut throws drops along the blade and the heavy ones fall short', () => drawingGame()(function () {
   newGame();
   const man = cls => makeGladiator(30, { cls }), B = createBattle([man('thraex')], [man('murmillo')], { tier: 2, noIntro: true });
