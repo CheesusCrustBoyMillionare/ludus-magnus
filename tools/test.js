@@ -23089,6 +23089,48 @@ test('the sand: a man can be drawn whatever he is doing, and a fight painted fro
   return poses + ' poses drawn, and ' + frames + ' moments of two fights';
 }));
 
+test('fight gauges: the two ends agree to a dot, a blow shines and drains on the fight clock, and a full charge lights both ends', () => drawingGame()(function () {
+  const ink = [], ctx = { fillRect(x, y, w, h) { ink.push([x, y, w, h, this.fillStyle]); } };
+  const has = col => ink.some(p => p[4] === col);
+  for (const [w, h, ticks] of [[49.5, 1.5], [50.5, 1], [14, 1.25], [14, 0.5, 4], [49.5, 0.75, 4], [50, 1.5, 20]]) {
+    for (const frac of [-0.1, 0, 0.01, 0.333, 0.75, 1, 1.1]) {
+      const paint = right => {
+        ink.length = 0;
+        hudGauge(ctx, 0, 0, w, h, frac, '#efce75', { right, ticks, lag: ticks ? 0 : 0.75, hold: true, ready: ticks === 4 && frac >= 1 });
+        return ink.slice();
+      };
+      const a = paint(false), b = paint(true);
+      assert(a.length === b.length, 'one end is missing a mark');
+      a.forEach(([x, y, u, v, col], i) => {
+        const r = b[i];
+        assert([x, y, u, v].every(k => Number.isInteger(k * 4)) && x >= -0.5 && y >= -0.5 && u > 0 && v > 0 && x + u <= w + 0.5 && y + v <= h + 0.5, 'a mark left the rim or fell between dots');
+        assert(r[0] === w - x - u && r[1] === y && r[2] === u && r[3] === v && r[4] === col, 'a mark faces the wrong way');
+        if (col === '#a35532') assert(x >= Math.round(w * clamp(frac, 0, 1) * 4) / 4 && x + u <= Math.round(w * 3) / 4, 'a cut left the last loss');
+      });
+      const bar = a.find(p => p[4] === '#efce75');
+      assert((bar ? bar[2] : 0) === Math.round(w * clamp(frac, 0, 1) * 4) / 4, 'wrong fill');
+      if (ticks) assert(a.filter(p => p[4] === '#150905a8').length === ticks - 1, 'a division lost');
+      if (ticks === 4) assert(a.filter(p => p[4] === '#fff1a2').length === (frac >= 1 ? 2 : 0), 'a false sign of readiness');
+    }
+  }
+  const f = { hp: 100, maxHp: 100, team: 0, flash: 0 }, B = { fighters: [f], col: ['#4779ba'] };
+  const frame = t => { B.clock = t; hudLag(B); ink.length = 0; hudHealth(ctx, B, f, 0, 0, 14, 1.25, false); };
+  frame(0); f.hp = 20; f.flash = 0.12; frame(0.02);
+  assert(ink.some(p => p[1] === -0.5 && p[4] === '#fff7df') && has('#fff0c8') && has('#a35532'), 'the rim and the loss did not show the blow');
+  f.flash = 0.05; frame(0.08);
+  assert(has('#ff6848'), 'the rim did not flush with his face');
+  f.flash = 0; frame(0.18); frame(0.28);
+  assert(f.hudHp === 100 && has('#fff0c8') && has('#ff9a64'), 'the loss went too soon or the low light failed');
+  frame(0.38);
+  assert(Math.abs(f.hudHp - 94) < 0.001 && has('#e4a461'), 'the loss did not turn amber and draw back');
+  frame(0.38);
+  assert(Math.abs(f.hudHp - 94) < 0.001 && f.hp === 20, 'the gauge ran while the clock stood still or changed his health');
+  for (let i = 1; i <= 14; i++) frame(0.38 + i / 10);
+  assert(f.hudHp === 20 && !has('#e4a461') && !has('#a35532'), 'the loss did not stop at his health');
+  f.hp = 100; frame(1.8);
+  assert(f.hudHp === 100 && has(B.col[0]), 'the bar did not fill at once on healing');
+}));
+
 test('team panels: a face and a place to click even six a side, fatigue beside health and charge, the man in hand, the one watched and the verdict', () => pageGame({ quick, helpers: HELPERS, assert, more: ['intro', 'art'] })(function () {
   newGame();
   const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720;
