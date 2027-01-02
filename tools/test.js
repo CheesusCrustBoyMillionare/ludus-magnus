@@ -21060,6 +21060,40 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('the wounded arm: three drops of strength follow the shoulder, fall and fade', () => drawingGame()(function () {
+  newGame();
+  const man = cls => makeGladiator(30, { cls }), B = createBattle([man('thraex')], [man('murmillo')], { tier: 2, noIntro: true });
+  const [f, o] = B.fighters;
+  f.acc = 1; o.dodge = 0; o.block = 0;
+  castNow(B, f, ABILITIES.thraex.str[1]);
+  const drip = B.vfx.find(v => v.k === 'drip');
+  assert(drip && drip.f === o && drip.dur === 0.9 && o.weakT > 0, 'Sunder did not weaken its man');
+  const paint = (k, more = {}, under = false) => {
+    const target = { ...o, x: 105.25, y: 82.25, facing: 1, ...more };
+    const dots = [], ctx = { globalAlpha: 1, fillRect(x, y, w, h) {
+      const dx = x - Math.round(target.x * 2), dy = y - Math.round(target.y * 2);
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && dy > -target.tall && dy + h <= 0, 'a drop left the grid, crossed the bar or went through the sand');
+      dots.push([target.facing > 0 ? dx : 1 - dx - w, dy, w, h, this.fillStyle, this.globalAlpha]);
+    } };
+    drawVfx(ctx, { wild: true, vfx: [{ ...drip, f: target, t: k * drip.dur }] }, under);
+    assert(ctx.globalAlpha === 1, 'the drops dimmed the next picture');
+    return dots;
+  };
+  const [start, pair, three, late, last] = [0, 0.25, 0.46, 0.75, 0.96].map(k => paint(k));
+  const drops = a => a.filter(d => d[4] === drip.col && d[2] === 1 && d[3] >= 1);
+  assert(drops(start).length === 1 && drops(pair).length === 2 && drops(three).length === 3, 'the drops did not come away one by one');
+  const low = a => Math.max(...a.map(d => d[1] + d[3]));
+  assert(low(start) < low(pair) && low(pair) < low(three) && last.length && last[0][5] < late[0][5], 'the drops did not fall or fade');
+  assert(JSON.stringify(three) === JSON.stringify(paint(0.46, { x: 74, y: 78, facing: -1 })), 'a drop left behind when the man turned');
+  const lifted = paint(0, { an: { pose: { px: 2, lean: 0, py: 0, bob: 0, lift: 3 } } });
+  assert(lifted[0][0] === start[0][0] + 2 && lifted[0][1] === start[0][1] - 3, 'the light missed the moving shoulder');
+  for (const [cls, a] of Object.entries(BEAST_ART)) {
+    const beast = { g: { cls, beast: true }, tall: a.lh + a.bh + 9 };
+    assert(low(paint(0, beast)) > low(start) && paint(0.46, beast).length, 'the drops hung above a beast');
+  }
+  assert(!paint(1).length && !paint(0, {}, true).length && !paint(0, { down: true }).length && !paint(0, { yielded: true }).length, 'a drop under a fighter or after the effect was over');
+}));
+
 test('the closing target mark: one set of corners follows the exposed fighter and settles into the standing mark', () => drawingGame()(function () {
   newGame();
   const man = cls => makeGladiator(30, { cls }), B = createBattle([man('murmillo')], [man('thraex')], { tier: 2, noIntro: true });

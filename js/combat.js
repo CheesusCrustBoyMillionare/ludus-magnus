@@ -7556,6 +7556,43 @@ function closingMark(ctx, v, k) {
   if (arm) lay(0, -arm, 1, arm * 2 + 1, white);
   ctx.globalAlpha = alpha;
 }
+// Strength drains from the sword arm in three gold drops. On a beast they fall from the near shoulder.
+function weakDrops(ctx, B, v, k) {
+  const f = v.f;
+  if (!f || out(f) || k >= 1) return;
+  const a = f.g.beast && BEAST_ART[f.g.cls], p = f.an && f.an.pose, move = poseOf(f);
+  const d = f.facing * (move ? move.flip : 1), scale = arenaScale(B, f);
+  const arm = a ? (a.bw >> 1) - a.back - 3 : -2 + (p ? p.px + p.lean * 0.75 : 0);
+  const up = a ? a.lh + a.bh - 4 : 25 - (p ? p.py + p.bob - (p.lift || 0) : 0);
+  const x = Math.round(f.x * 2 + scale * (d * arm + (move ? move.ox : 0)));
+  const foot = Math.round(f.y * 2 + scale * (move ? move.oy : 0)), y = foot - Math.round(scale * (up + (move ? move.lift : 0)));
+  const alpha = ctx.globalAlpha, dark = '#633413', light = '#ffdc54', white = '#fff9cf';
+  const lay = (dx, dy, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x + (d < 0 ? 1 - dx - w : dx), y + dy, w, h); };
+  // A broken line of light across the arm dwindles as the last drop comes away.
+  if (k < 0.56) {
+    ctx.globalAlpha = 1 - (k / 0.56) ** 2;
+    lay(-3, 0, 4, 2, dark); lay(0, -2, 4, 2, dark);
+    lay(-3, 0, 3, 1, v.col); lay(1, -2, 3, 1, light); lay(-1, -1, 3, 1, white);
+    if (k < 0.12) lay(0, -3, 1, 5, white);
+  }
+  for (let i = 0; i < 3; i++) {
+    const t = (k - i * 0.2) / 0.6;
+    if (t < 0 || t >= 1) continue;
+    const dx = (i - 1) * 3 - Math.round(t * (i === 0 ? 6 : 3)), dy = 2 + Math.round((foot - y - 6) * t * t);
+    ctx.globalAlpha = (1 - k * k * k) * Math.min(1, (1 - t) * 4);
+    if (t < 0.82) {
+      const tail = 1 + Math.round(t * 5);
+      lay(dx, dy - tail, 1, tail, v.col);
+      lay(dx - 1, dy - 1, 3, 4, dark); lay(dx - 2, dy, 5, 2, dark);
+      lay(dx - 1, dy, 3, 1, light); lay(dx - 1, dy + 1, 3, 1, v.col);
+      lay(dx, dy - 1, 1, 2, white); lay(dx - 1, dy, 1, 1, white);
+    } else {
+      lay(dx - 2, dy + 1, 2, 1, dark); lay(dx - 1, dy, 1, 1, light);
+      lay(dx + 1, dy - 1, 1, 1, v.col); lay(dx + 1, dy - 2, 1, 1, white);
+    }
+  }
+  ctx.globalAlpha = alpha;
+}
 function drawVfx(ctx, B, under) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   for (const v of B.vfx) {
@@ -7583,10 +7620,8 @@ function drawVfx(ctx, B, under) {
       if (!B.vfx.some(m => m.k === 'mark' && m.f === v.f && m.t < v.t)) closingMark(ctx, v, k);
       continue;
     }
-    if (v.k === 'drip' && v.f && !out(v.f)) {       // his arm fails him: strength running out of it
-      ctx.globalAlpha = a;
-      for (let i = 0; i < 3; i++) { const d = (k * 34 + i * 9) % 24, px = v.f.x * 2 - 8 + i * 8, py = v.f.y * 2 - 42 + d; R(px, py, 1, 5, v.col); R(px - 1, py + 4, 3, 1, v.col); R(px, py + 5, 1, 1, v.col); }
-    } else if (v.k === 'plus' && v.f && !out(v.f)) {       // mending: green crosses going up
+    if (v.k === 'drip') { weakDrops(ctx, B, v, k); continue; }
+    if (v.k === 'plus' && v.f && !out(v.f)) {       // mending: green crosses going up
       for (let i = 0; i < 5; i++) { const up = (k * 42 + i * 13) % 38, px = v.f.x * 2 + Math.sin(i * 2.1) * 12, py = v.f.y * 2 - 8 - up; ctx.globalAlpha = a * (1 - up / 44); R(px - 1, py - 3, 2, 6, v.col); R(px - 3, py - 1, 6, 2, v.col); }
     } else if (v.k === 'shield' && v.f && !out(v.f)) {     // he sets his guard: a shield of light before him, and a gleam down it
       const cx = v.f.x * 2 + v.f.facing * 10, cy = v.f.y * 2 - 24;
