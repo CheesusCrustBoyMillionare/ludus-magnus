@@ -7086,6 +7086,63 @@ function guardImpact(ctx, B, v, k) {
   }
   ctx.globalAlpha = alpha;
 }
+// What a beast struck with, in the air just beyond its muzzle. The close-up uses the same
+// marks as the fight, seen more slowly as the blow lands.
+function beastImpact(ctx, v, k) {
+  if (k >= 1) return;
+  const form = BEAST_ART[v.kind] || BEAST_ART.wolf, alpha = ctx.globalAlpha;
+  const cx = Math.round(v.x * 2) + v.dir * (beastFore(form) + 9), gy = Math.round(v.y * 2);
+  const dot = (x, y, w, h, col) => {
+    ctx.fillStyle = col; ctx.fillRect(cx + (v.dir > 0 ? x : 1 - x - w), gy + y, w, h);
+  };
+  const white = '#ffffff', ivory = '#ffebc1', red = '#a32d25';
+  if (v.kind === 'wolf') {
+    // The long teeth close past one another. A glint between them lasts only for the snap.
+    const shut = Math.min(1, k / 0.3), gap = Math.round(6 * (1 - shut * shut));
+    ctx.globalAlpha = Math.min(1, (1 - k) * 1.7);
+    for (const side of [-1, 1]) for (let i = -1; i <= 1; i++) {
+      const x = 5 * i + side, y = -13 + side * (gap + (i ? 3 : 2));
+      dot(x - 1, y + side, 3, 1, red);
+      dot(x - 1, y, 3, 1, ivory);
+      dot(x - 1, y - side, 2, 1, white);
+      if (i) {
+        dot(x - 1, y - 2 * side, 2, 1, ivory);
+        dot(x - 1, y - (side > 0 ? 4 : 3), 1, 2, white);
+      } else dot(x - 1, y - 2 * side, 1, 1, white);
+    }
+    if (shut === 1 && k < 0.58) {
+      const arm = Math.ceil(5 * (0.58 - k) / 0.28);
+      dot(-arm, -13, arm * 2 + 1, 1, white);
+      dot(0, -13 - arm, 1, arm * 2 + 1, white);
+    }
+  } else if (v.kind === 'boar') {
+    // The tusk scoops upwards from the snout. The base of the curve fades up towards the point.
+    const top = Math.round(15 * Math.min(1, k / 0.45)), bottom = Math.round(15 * Math.max(0, (k - 0.3) / 0.7));
+    ctx.globalAlpha = Math.min(1, (1 - k) * 1.9);
+    for (let i = bottom; i <= top; i++) {
+      const t = i / 15, x = 4 - Math.round(10 * Math.pow(1 - t, 3)), y = -4 - i;
+      const w = Math.round(4 * (1 - t * t)), shade = w > 1 ? 1 : 0;
+      if (shade) dot(x - w, y, 1, 1, '#92502b');
+      if (w) dot(x - w + shade, y, w - shade, 1, ivory);
+      dot(x, y, 1, 1, white);
+    }
+  } else {
+    // The bear rakes deeper and the lion faster. Each claw leaves a red line behind the light.
+    const bear = v.kind === 'bear', length = bear ? 16 : 13;
+    const head = Math.round(length * k / (bear ? 0.34 : 0.28)), tail = Math.round(length * Math.max(0, (k - 0.5) * 2));
+    ctx.globalAlpha = Math.min(1, (1 - k) * 1.7);
+    for (let i = tail; i <= Math.min(length, head); i++) {
+      const t = i / length, cut = Math.round(10 * t * (1.4 - 0.4 * t)), bright = i > head - 4;
+      const w = Math.round((bear ? 3 : 2) * Math.sin(Math.PI * t));
+      for (let j = -1; j <= 1; j++) {
+        const x = j * (bear ? 6 : 5) - 5 + cut, y = (bear ? -29 : -27) - j + i;
+        if (w) dot(x - w, y, w, 1, bright ? ivory : red);
+        dot(x, y, 1, 1, bright ? white : '#ff8972');
+      }
+    }
+  }
+  ctx.globalAlpha = alpha;
+}
 function drawVfx(ctx, B, under) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   // A line of light from one place to another: as thick as w0 where it begins and a point where it ends, in c0 and, toward the point, c1.
@@ -7108,26 +7165,8 @@ function drawVfx(ctx, B, under) {
     if (v.k === 'swing') { attackStroke(ctx, v, k); continue; }
     if (v.k === 'hit') { contactSpark(ctx, B, v, k); continue; }
     if (v.k === 'ward') { guardImpact(ctx, B, v, k); continue; }
-    if (v.k === 'maul') {               // a beast's blow, in the air in front of it where it landed: the rake of a lion's claws or a bear's, three of them side by side; a wolf's jaws shutting; a boar's tusk coming up
-      const A = BEAST_ART[v.kind] || BEAST_ART.wolf, cx = Math.round(v.x * 2) + v.dir * (beastFore(A) + 9), gy = Math.round(v.y * 2);
-      if (v.kind === 'wolf') {
-        const shut = Math.min(1, k / 0.3), gap = Math.round(7 * (1 - shut * shut)), cy = gy - 13; ctx.globalAlpha = Math.min(1, a * 1.8);
-        for (let i = -1; i <= 1; i++) for (let s = -1; s <= 1; s += 2) {      // three teeth above and three below, each a point
-          const tx = cx + i * 4 + (s > 0 ? 1 : -1), ty = cy + s * (gap + 1);
-          ctx.fillStyle = '#ffffff'; ctx.fillRect(tx - 1, ty + (s > 0 ? 1 : -2), 3, 2); ctx.fillRect(tx, ty + (s > 0 ? -1 : 0), 1, 2); ctx.fillStyle = '#b3261c'; ctx.fillRect(tx - 1, ty + (s > 0 ? 3 : -3), 3, 1);
-        }
-        if (shut >= 1 && k < 0.6) star(cx, cy, 5, 1, '#ffffff');      // and the snap of them meeting
-      } else if (v.kind === 'boar') {             // (the tusk itself, going up: a short curve of ivory that climbs from its snout and is gone at the top)
-        const p = Math.min(1, k / 0.45), n = Math.round(15 * p), i0 = Math.max(0, n - 7); ctx.globalAlpha = k < 0.45 ? 1 : Math.max(0, 1 - (k - 0.45) / 0.3);
-        for (let i = i0; i < n; i++) { const q = i / 14, w = 1 + Math.round(2 * (i - i0) / Math.max(1, n - 1 - i0)), px = cx - v.dir * 6 + v.dir * Math.round(8 * Math.sin(q * 1.5)), py = gy - 4 - Math.round(q * 14); ctx.fillStyle = i > n - 3 ? '#ffffff' : '#f2ecd8'; ctx.fillRect(px - (w >> 1), py - (w >> 1), w, w); }
-      } else {                                    // (white while the claws are going through, and red where they have been)
-        const p = Math.min(1, k / 0.3), n = Math.round(13 * p), cy = gy - 27; ctx.globalAlpha = Math.min(1, a * 1.7);
-        for (let j = -1; j <= 1; j++) for (let i = 0; i < n; i++) {
-          const w = Math.sin((i + 0.5) / 13 * Math.PI) > 0.62 ? 2 : 1, px = cx + v.dir * (j * 5 - 5 + Math.round(i * 0.7)), py = cy + j * 2 + i + Math.abs(j);
-          ctx.fillStyle = p < 1 ? (i > n - 4 ? '#ffffff' : '#fff0e4') : w > 1 ? '#ffb4a2' : '#e8584a'; ctx.fillRect(px - (w >> 1), py, w, 1);
-        }
-      }
-    } else if (v.k === 'jab') {                // a thrust: a line of light along the shaft, and a point at the end of it
+    if (v.k === 'maul') { beastImpact(ctx, v, k); continue; }
+    if (v.k === 'jab') {                // a thrust: a line of light along the shaft, and a point at the end of it
       // (up: how high off the sand; x0: how far forward of his feet it begins; slope: how much it drops for each pixel it goes, a spear from over the shoulder coming down as it goes in)
       const len = Math.min(34, (v.len || 16) * 1.5) * Math.min(1, k * 4 + 0.3), x0 = v.x * 2 + v.dir * (v.x0 || 9), y0 = v.y * 2 - (v.up || 25), sl = v.slope || 0; ctx.globalAlpha = a * 0.9;
       for (let i = 0; i < len; i += 4) { const w = Math.min(4, len - i), y = y0 + Math.round((i + 2) * sl); R(v.dir > 0 ? x0 + i : x0 - i - w, y, w, 1, '#efe8d2'); if (i >= len * 0.4) R(v.dir > 0 ? x0 + i : x0 - i - w, y + 1, w, 1, '#ffffff'); }
