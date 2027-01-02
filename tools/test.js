@@ -23089,6 +23089,48 @@ test('the sand: a man can be drawn whatever he is doing, and a fight painted fro
   return poses + ' poses drawn, and ' + frames + ' moments of two fights';
 }));
 
+test('team panels: a face and a place to click even six a side, fatigue beside health and charge, the man in hand, the one watched and the verdict', () => pageGame({ quick, helpers: HELPERS, assert, more: ['intro', 'art'] })(function () {
+  newGame();
+  const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720;
+  const ctx = cv.getContext('2d'), gauge = hudGauge, mark = drawMark;
+  const bars = [], marks = [], faces = [], ink = [];
+  ctx.drawImage = (img, sx, sy, sw, sh, x, y, w, h) => faces.push({ img, x, y, w, h });
+  ctx.fillRect = (x, y, w, h) => ink.push({ x, y, w, h, col: ctx.fillStyle });
+  hudGauge = (c, x, y, w, h, frac, col, o) => { bars.push({ x, y, w, h, frac, col, o }); gauge(c, x, y, w, h, frac, col, o); };
+  drawMark = (c, k, x, y, u) => { marks.push(k); mark(c, k, x, y, u); };
+  const paint = B => { bars.length = marks.length = faces.length = ink.length = 0; hudLag(B); return drawHud(ctx, B); };
+  try {
+    for (const n of [1, 4, 6]) {
+      const men = () => Array.from({ length: n }, () => makeGladiator(26));
+      const B = createBattle(men(), men(), { noIntro: true, hands: true, foeCol: '#368064', foeColD: '#214832' });
+      const f = B.me, foe = B.fighters[n], rh = n === 6 ? 6 : 8.5;
+      for (const a of B.fighters) { a.g.fatigue = 0; a.charge = 0; a.hp = a.maxHp; }
+      f.g.fatigue = 100; f.charge = 100; f.bleed = 1; f.armWound = true;
+      foe.g.fatigue = 50; foe.charge = 75;
+      paint(B);
+      f.hp *= 0.2; f.flash = 0.25; B.clock += 0.1;
+      const plates = paint(B), rows = B.hudRows;
+      assert(rows.length === 2 * n && faces.length === rows.length, 'a fighter or a portrait missing');
+      rows.forEach((r, i) => {
+        const pic = faces[i], side = r.f.team, bounds = plates[side];
+        assert(r.f === B.fighters[i] && r.x === (side ? 240 : 22) && r.w === 58 && r.h === rh && r.y === 8.5 + (i % n) * rh, 'a click would find the wrong fighter');
+        assert(pic.x >= r.x && pic.x + pic.w <= r.x + r.w && pic.y >= r.y && pic.y + pic.h <= r.y + r.h && r.y + r.h <= bounds[3], 'a face left its row');
+      });
+      const wear = ink.filter(p => p.col === '#5aa0e0' && Math.abs(p.w) === 1.5);
+      assert(wear.length === 2 && wear[0].h === rh - 2 && wear[1].h === wear[0].h / 2 && wear[0].w === -wear[1].w, 'fatigue is not mirrored or filled by fatigue');
+      assert(bars[0].frac === f.hp / f.maxHp && bars[0].o.lag === 1 && bars[1].frac === 1, 'the last loss, the health or the charge was lost');
+      assert(bars[2 * n].col === B.col[1] && bars[2 * n].o.right && bars[2 * n + 1].frac === 0.75, 'the rival lost his colours or charge');
+      assert(marks.join() === 'bleed,arm,l_ability' && ink.some(p => p.col === '#ffdf82'), 'the man in hand lost his wounds, his ready star or his gold');
+      setHands(B, false); B.watching = foe;
+      f.down = true; f.fate = 'dead'; f.revealAt = 10;
+      paint(B);
+      assert(marks.join() === 'l_down' && ink.some(p => p.col === '#ffefd8'), 'the verdict was given early or the watched fighter lost his rim');
+      f.revealed = true; paint(B);
+      assert(marks.join() === 'l_dead', 'the verdict never showed');
+    }
+  } finally { hudGauge = gauge; drawMark = mark; }
+}));
+
 // The writing over a fight (hudTell and hudWords, in combat.js): the telling of it under the plate of each side, and
 test('arena focus follows a Watch row and clears on taking control', () => drawingGame()(function () {
   newGame();

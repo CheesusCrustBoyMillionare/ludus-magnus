@@ -5119,8 +5119,6 @@ function hudFace(ctx, B, f, x, y, w, h, T, lit) {
   ctx.restore();
   if (gone) { ctx.fillStyle = 'rgba(14,9,6,.62)'; ctx.fillRect(x, y, w, h); }
 }
-// The two corner panels: each side under its own name and colour, and one line a fighter: his face, his name and style,
-// his health over his charge, and whatever ails or aids him.
 // The moment (askMoment), for the eye. The picture is dimmed. Each blow in it is a swipe, drawn from where it comes
 // in to the man it is made at: red for a blow at the player's man, gold for his own. Round the player's man, while
 // he has not answered, a ring that runs down is the time he has left. And the dome, once it is up: a crescent that
@@ -5207,8 +5205,100 @@ function drawRose(ctx, B) {
   rim(r0 - 0.8, A ? 'rgba(255,233,160,.35)' : 'rgba(255,233,160,.9)');
   ctx.restore();
 }
+// The standard hangs beside the rows on a strip of its own cloth. Its pole
+// and the two brass pins stay inside the space set aside for the panel.
+function hudHouse(ctx, B, t, x, y, w, h) {
+  const d = t ? -1 : 1, edge = t ? x + w : x, cloth = B.col[t], dark = B.colD[t];
+  const R = (u, v, a, b, col) => { ctx.fillStyle = col; ctx.fillRect(edge + d * u, y + v, d * a, b); };
+  R(0, 0, w, h, HUD_EDGE);
+  R(0, 0, w, 0.5, HUD_BRONZE_L); R(0, h - 0.5, w, 0.5, HUD_BRONZE); R(w - 0.5, 0, 0.5, h, HUD_BRONZE);
+  arenaWash(ctx, edge, y + 0.5, d * 12, h - 1, [dark, cloth, dark], true);
+  R(0.5, 0.5, 11, h - 1, '#200e15a8');
+  for (const u of [0.5, 11.25]) R(u, 0.5, 0.25, h - 1, '#d8a450');
+  R(12, 0.5, 0.5, h - 1, '#90532b');
+  arenaStandard(ctx, B, t, edge + d * 6, y + 1.25, 8.5, Math.min(16, h - 2.5));
+  // A row of leaves picks out the seam on a long standard.
+  for (let v = 20; v <= h - 4; v += 3) for (const s of [-1, 1]) {
+    R(6 + s * 0.5, v, s, 1, '#ac7742'); R(6 + s * 1.5, v - 1, s, 1, '#e6b76b');
+  }
+  arenaWash(ctx, edge + d * 12.5, y + 0.5, d * (w - 13), 5.5, [dark, '#23151a', dark], true);
+  R(12.5, 0.5, w - 13, 5.5, '#12071070');
+  for (const u of [14, w - 2]) {
+    R(u - 0.75, 2.5, 1.5, 1.5, '#9c592e'); R(u - 0.75, 2.5, 1, 1, '#ffe1a2');
+  }
+}
+
+// Fatigue is what he brought to the fight. It rises up the blue channel
+// beside his face. The gold under his health is his charge in this fight.
+function hudFatigue(ctx, f, x, y, h, dir) {
+  const tall = h - 2, fill = Math.round(tall * clamp((f.g.fatigue || 0) / 100, 0, 1) * 4) / 4;
+  drawIcon(ctx, 'fatigue', x + (dir > 0 ? -6 : 3.25), y + h / 2 - 1.5, 0.25);
+  const at = x - dir * 2.75;
+  ctx.fillStyle = '#090609'; ctx.fillRect(at - dir * 0.25, y + 0.75, dir * 2, tall + 0.5);
+  ctx.fillStyle = '#23374b'; ctx.fillRect(at, y + 1, dir * 1.5, tall);
+  if (fill) {
+    ctx.fillStyle = '#5aa0e0'; ctx.fillRect(at, y + 1 + tall - fill, dir * 1.5, fill);
+    ctx.fillStyle = '#c8e8f8'; ctx.fillRect(at, y + 1 + tall - fill, dir * 1.5, 0.25);
+  }
+}
+
+// The name and style read outwards from the face. Injuries and the star of
+// a full charge line up beside the figures, clear of even a long name.
+function hudFighter(ctx, B, f, left, right, y, rh, many) {
+  const t = f.team, dir = t ? -1 : 1, col = B.col[t], gone = out(f), T = B.clock;
+  const ready = !gone && f.charge >= 100, frac = clamp(f.hp / f.maxHp, 0, 1), low = !gone && frac < 0.25;
+  const selected = B.me === f || B.watching === f, rim = B.me === f ? '#ffdf82' : '#ffefd8';
+  const edge = t ? right : left, span = right - left;
+  B.hudRows.push({ f, x: left, y, w: span, h: rh });
+  const R = (u, v, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(edge + dir * u, y + v, dir * w, h); };
+  R(-6.5, 0, span + 7, rh - 0.25, gone ? '#181215' : low ? '#48151c' : selected ? '#4b301b' : '#24191a');
+  if (!gone) {
+    arenaWash(ctx, edge - dir * 6.5, y, dir * (span + 7), rh - 0.25, [B.colD[t] + 'c0', '#12090e10', '#0a07098a'], true);
+    if (f.flash > 0) R(-6.5, 0, span + 7, rh - 0.25, '#ffffff37');
+    hudFatigue(ctx, f, edge, y, rh, dir);
+  }
+  const fw = many ? 5.5 : 6.5, fh = many ? 4.75 : 6.75;
+  hudFace(ctx, B, f, t ? edge - fw : edge, y + (many ? 0.5 : 0.75), fw, fh, T, selected ? rim : low ? '#ff6045' : null);
+  // Gold for the man in hand, pale ivory for the man picked out in Watch.
+  if (selected) {
+    R(-6.5, 0, span + 7, 0.25, rim); R(-6.5, rh - 0.5, span + 7, 0.25, '#c38741');
+    R(span, 0, 0.5, rh - 0.25, rim); R(-6.5, 0, 0.5, rh - 0.25, rim);
+    for (let i = 0; i < 3; i++) R(fw + 1 + i * 0.75, 0.5 + i * 0.5, 0.75, (many ? 2.5 : 3) - i, rim);
+  }
+  const start = fw + 1.25, end = span - 0.75, w = end - start, x = t ? edge - end : edge + start;
+  const marks = gone ? [] : hudMarks(f).slice(0, many ? 2 : 4);
+  if (ready) marks.push('l_ability');
+  const nameAt = start + (selected ? 2.75 : 0), markAt = end - 16.5 - marks.length * 3.5;
+  const icon = !many && f.style, width = markAt - nameAt - (icon ? 4 : 0);
+  const baseline = y + (many ? 2.9 : 3.65);
+  const name = hudFit(ctx, f.g.name || f.c.name, width, many ? 3.25 : 3.75, 3, HUD_FONT);
+  ctx.textAlign = t ? 'right' : 'left'; ctx.fillStyle = gone ? HUD_DIM : selected ? rim : HUD_INK;
+  ctx.fillText(name, edge + dir * nameAt, baseline, width);
+  if (icon) {
+    const next = nameAt + Math.min(width, ctx.measureText(name).width) + 0.75;
+    drawIcon(ctx, f.style, edge + dir * next - (t ? 2.75 : 0), y + 0.75, 0.25);
+  }
+  const dot = many ? 0.375 : 0.5;
+  marks.forEach((k, i) => drawMark(ctx, k, edge + dir * (markAt + 1.75 + i * 3.5) - 2.5 * dot, y + (many ? 0.625 : 0.75), dot));
+  ctx.textAlign = t ? 'left' : 'right'; ctx.font = 'bold ' + (many ? 3 : 3.25) + 'px ' + HUD_NUM;
+  const number = edge + dir * end;
+  if (gone) {
+    const slain = f.fate === 'dead' && (f.revealed || !f.revealAt);
+    ctx.fillStyle = slain ? '#ff9380' : HUD_DIM;
+    ctx.fillText((slain ? $t('combat.drawOutro.is_slain') : f.yielded ? $t('main.fightReport.state.yielded') : $t('main.viewRivals.table.down')).toUpperCase(), number, baseline, 16);
+    arenaRule(ctx, x, baseline + 1.5, w);
+    drawMark(ctx, slain ? 'l_dead' : f.yielded ? 'l_yield' : 'l_down', edge + (t ? 2 : -4.5), y + rh / 2 - 1.25, 0.5);
+    return;
+  }
+  ctx.fillStyle = low ? '#ff9986' : HUD_INK;
+  ctx.fillText(Math.max(0, Math.ceil(f.hp)) + '/' + f.maxHp, number, baseline, 16);
+  const lag = clamp((f.hudHp === undefined ? f.hp : f.hudHp) / f.maxHp, 0, 1);
+  hudGauge(ctx, x, y + (many ? 3.5 : 4.5), w, many ? 1 : 1.5, frac, low && Math.sin(T * 7) > 0 ? shade(col, 1.35) : col, { lag, right: t });
+  hudGauge(ctx, x, y + (many ? 5 : 6.75), w, many ? 0.5 : 0.75, f.charge / 100, ready ? '#fff6ba' : '#edb03d', { trough: '#483326', ticks: 4, right: t });
+}
+
 function drawHud(ctx, B) {
-  const many = B.fighters.length > 10, rh = many ? 6 : 8.5, T = B.clock, head = 6.5, W = 78, plates = [];
+  const many = B.fighters.length > 10, rh = many ? 6 : 8.5, head = 6.5, W = 78, plates = [];
   B.hudRows = [];
   ctx.textBaseline = 'alphabetic';
   // The top of the stands falls into shade. Each row is also the place to click
@@ -5216,53 +5306,23 @@ function drawHud(ctx, B) {
   arenaWash(ctx, 0, 0, 320, 39, ['#10070be6', '#180a0c4a', '#16070900']);
   for (const t of [0, 1]) {
     const fs = B.fighters.filter(f => f.team === t), x = t ? 317 - W : 3, y0 = 2, H = head + fs.length * rh, col = B.col[t];
-    const left = t ? x + 1 : x + 19, right = t ? x + W - 19 : x + W - 1, dir = t ? -1 : 1;
+    const left = t ? x + 1 : x + 19, right = t ? x + W - 19 : x + W - 1;
     const up = fs.filter(f => !out(f)), total = fs.reduce((n, f) => n + f.maxHp, 0), hp = up.reduce((n, f) => n + Math.max(0, f.hp), 0);
     const dark = ['#10070cf5', '#10070cf5', '#10070cef', '#10070cef', '#10070ced', '#10070c00'];
     arenaWash(ctx, x - (t ? 18 : 4), 0, W + 22, H + 4, t ? dark.reverse() : dark, true);
     plates.push([x, y0, x + W, y0 + H]);
-    arenaStandard(ctx, B, t, t ? 307 : 13, y0 + 0.5, 14, Math.min(24, H - 0.5));
+    hudHouse(ctx, B, t, x, y0, W, H);
     ctx.textAlign = t ? 'right' : 'left';
-    ctx.fillStyle = '#ffe19b'; ctx.fillText(hudFit(ctx, arenaSide(B, t).toUpperCase(), 45, 4.4, 3.5, HUD_FONT), t ? right : left, y0 + 4.25, 45);
+    ctx.fillStyle = '#ffe19b'; ctx.fillText(hudFit(ctx, arenaSide(B, t).toUpperCase(), 45, 4.25, 3.5, HUD_FONT), t ? right + 2 : left - 2, y0 + 4.5, 45);
     ctx.textAlign = t ? 'left' : 'right'; ctx.font = 'bold 3.5px ' + HUD_NUM; ctx.fillStyle = HUD_INK;
-    ctx.fillText(up.length + '/' + fs.length, t ? left : right, y0 + 4.25, 12);
+    ctx.fillText(up.length + '/' + fs.length, t ? left + 2.5 : right - 2.5, y0 + 4.5, 12);
     arenaRule(ctx, left, y0 + 5.75, right - left);
     if (fs.length > 1) {
       const w = (right - left) * clamp(hp / Math.max(1, total), 0, 1);
-      ctx.fillStyle = col; ctx.fillRect(t ? right - w : left, y0 + 5.75, w, 0.45);
+      ctx.fillStyle = col; ctx.fillRect(t ? right - w : left, y0 + 5.75, w, 0.5);
     }
-    fs.forEach((f, i) => {
-      const y = y0 + head + i * rh, gone = out(f), ready = !gone && f.charge >= 100, frac = clamp(f.hp / f.maxHp, 0, 1), low = !gone && frac < 0.25;
-      const selected = B.me === f || B.watching === f, from = left + (t || many ? 0 : 8.5), to = right - (t && !many ? 8.5 : 0);
-      const nx = t ? to : from, end = t ? from : to;
-      B.hudRows.push({ f, x: left, y, w: right - left, h: rh });
-      if (selected || ready || low || f.flash > 0) {
-        ctx.fillStyle = f.flash > 0 ? '#ffffff40' : low ? '#b5162166' : '#ffbb3730'; ctx.fillRect(left, y, right - left, rh);
-        if (selected) { ctx.fillStyle = '#ffe29b'; ctx.fillRect(t ? left - 1.5 : right + 1, y, 0.5, rh); }
-      }
-      if (!many) hudFace(ctx, B, f, t ? right - 6.5 : left, y + 0.85, 6.5, 6.75, T, ready || selected ? '#ffd24a' : null);
-      const marks = gone ? [] : hudMarks(f).slice(0, many ? 2 : 4);
-      const icon = !many && f.style, space = marks.length * 3.5 + (icon ? 4 : 0);
-      const baseline = y + (many ? 3.25 : 3.8), width = to - from - 17 - space;
-      const name = hudFit(ctx, f.g.name || f.c.name, width, many ? 3.5 : 3.8, 3.25, HUD_FONT);
-      ctx.textAlign = t ? 'right' : 'left'; ctx.fillStyle = gone ? HUD_DIM : HUD_INK; ctx.fillText(name, nx, baseline, width);
-      const next = nx + dir * (Math.min(width, ctx.measureText(name).width) + 1) - (t ? 3 : 0);
-      if (icon) drawIcon(ctx, f.style, next, y + 0.8, 0.25);
-      marks.forEach((k, j) => drawMark(ctx, k, next + dir * ((icon ? 4 : 0) + 3.5 * j), y + 1.2, 0.42));
-      ctx.textAlign = t ? 'left' : 'right'; ctx.font = 'bold 3.25px ' + HUD_NUM;
-      if (gone) {
-        const slain = f.fate === 'dead' && (f.revealed || !f.revealAt);
-        ctx.fillStyle = slain ? '#ff9380' : HUD_DIM;
-        ctx.fillText((slain ? $t('combat.drawOutro.is_slain') : f.yielded ? $t('main.fightReport.state.yielded') : $t('main.viewRivals.table.down')).toUpperCase(), end, baseline, 16);
-        arenaRule(ctx, from, baseline + 1.5, to - from);
-        return;
-      }
-      ctx.fillStyle = low ? '#ff9986' : HUD_INK;
-      ctx.fillText(Math.max(0, Math.ceil(f.hp)) + '/' + f.maxHp, end, baseline, 16);
-      const lag = clamp((f.hudHp === undefined ? f.hp : f.hudHp) / f.maxHp, 0, 1);
-      hudGauge(ctx, from, baseline + (many ? 0.6 : 0.8), to - from, many ? 0.9 : 1.35, frac, low && Math.sin(T * 7) > 0 ? shade(col, 1.35) : col, { lag, right: t });
-      hudGauge(ctx, from, y + (many ? 5.25 : 6.7), to - from, many ? 0.5 : 0.7, f.charge / 100, ready ? '#fff6ba' : '#edb03d', { trough: '#483326', ticks: 4, right: t });
-    });
+    fs.forEach((f, i) => hudFighter(ctx, B, f, left, right, y0 + head + i * rh, rh, many));
+    ctx.fillStyle = HUD_BRONZE; ctx.fillRect(x, y0 + H - 0.25, W, 0.25);
   }
   const focus = B.hands ? B.me && B.me.target : B.watching;
   B._clock = null;
