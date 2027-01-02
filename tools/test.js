@@ -21060,6 +21060,41 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('the flames of fury: fire at both heels follows a hop and dies away in sparks', () => drawingGame()(function () {
+  newGame();
+  const cast = (cls, line, i) => {
+    const man = c => makeGladiator(30, { cls: c }), B = createBattle([man(cls)], [man('thraex')], { tier: 2, noIntro: true });
+    castNow(B, B.fighters[0], ABILITIES[cls][line][i]);
+    return B.vfx.find(v => v.k === 'flame');
+  };
+  const fury = cast('dimachaerus', 'str', 2), counter = cast('murmillo', 'skl', 1);
+  assert(fury && counter && fury.dur === 0.9 && counter.dur === 0.9 && !cast('murmillo', 'skl', 0), 'the fire belongs to a rise in damage');
+  const f = fury.f;
+  f.x = 80; f.y = 82; f.pose = null;
+  const paint = (k, other, under = false) => {
+    const dots = [], ctx = { globalAlpha: 1, fillRect(x, y, w, h) {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && this.globalAlpha > 0 && this.globalAlpha <= 1, 'broken fire or fade');
+      dots.push([x - f.x * 2, y - f.y * 2, w, h, this.globalAlpha]);
+    } };
+    drawVfx(ctx, { wild: 'forest', fighters: other ? [f, other] : [f], vfx: [{ ...fury, t: k * fury.dur }] }, under);
+    assert(ctx.globalAlpha === 1, 'the fire dimmed the next picture');
+    return dots;
+  };
+  const early = paint(0), high = paint(0.24), late = paint(0.94);
+  assert(early.length && early.every(d => d[1] >= -6) && high.some(d => d[0] < 0 && d[1] < -10) && high.some(d => d[0] > 0 && d[1] < -10), 'fire did not climb on both sides');
+  assert(high.every(([x, y, w, h]) => x >= -17 && x + w <= 18 && y >= -31 && y + h <= 0), 'fire on his face or below his feet');
+  const close = paint(0.24, { x: f.x - 10, y: f.y, tall: 45 });
+  assert(close.length && close.every(d => d[0] >= -11), 'fire on the next man');
+  f.x += 25; f.pose = { k: 'hop', t: 0.2, dur: 0.4, fx: 12, fy: 2 };
+  const move = poseOf(f), lifted = paint(0.24);
+  assert(lifted.length === high.length && lifted.every((d, i) => d[0] === high[i][0] + Math.round(move.ox) && d[1] === high[i][1] + Math.round(move.oy - move.lift)), 'left the fire behind in a hop');
+  assert(late.length && late.every(d => d[2] === 1 && d[1] < -18 && d[4] < 0.1) && !paint(1).length && !paint(0.24, null, true).length, 'only the last sparks should remain');
+  f.down = true;
+  assert(!paint(0.24).length, 'a fallen fighter still on fire');
+  f.down = false; f.yielded = true;
+  assert(!paint(0.24).length, 'still on fire after yielding');
+}));
+
 test('air streaming past a fast fighter: seven strokes follow the leap and fade clear of the next man', () => drawingGame()(function () {
   newGame();
   const cast = (cls, line, i) => {
