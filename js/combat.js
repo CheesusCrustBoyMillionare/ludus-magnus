@@ -7496,6 +7496,43 @@ function finishingCuts(ctx, v, k) {
   }
   ctx.globalAlpha = alpha;
 }
+// A low sweep across the back of the knee. The point turns up as it comes clear of the leg.
+function hamstringCut(ctx, v, k) {
+  if (k >= 1) return;
+  const cx = Math.round(v.x * 2), foot = Math.round(v.y * 2), alpha = ctx.globalAlpha;
+  const tip = -6 + Math.round(21 * Math.min(1, k * 3)), tail = -14 + Math.round(27 * Math.max(0, (k - 0.32) / 0.68));
+  const white = '#ffffff', red = '#c22a1e', dark = '#72110f', light = 1 - k * k;
+  const lay = (x, y, w, h, col) => {
+    ctx.fillStyle = col;
+    ctx.fillRect(cx + (v.dir < 0 ? -x - w : x), foot + y, w, h);
+  };
+  const edge = x => -9 - Math.round((x + 3) * (x + 3) / 60);
+  ctx.globalAlpha = light;
+  for (let x = tail; x <= tip; x++) {
+    const y = edge(x), lead = tip - x, depth = Math.min(lead, x - tail);
+    lay(x, y, 1, 1, lead < 5 ? white : '#ffe1bb');
+    if (depth && k < 0.8) {
+      lay(x, y + 1, 1, 1, lead < 3 ? white : red);
+      if (depth > 3 && k < 0.6) lay(x, y + 2, 1, 1, dark);
+    }
+  }
+  // A glint follows the blade. One drop comes away as it passes the knee and lies flat where it falls.
+  if (k > 0.14 && k < 0.5) {
+    const x = tip - 3, y = edge(x), arm = Math.round(3 * Math.sin((k - 0.14) / 0.36 * Math.PI));
+    if (arm) lay(x, y - arm, 1, arm * 2 + 1, white);
+    if (arm > 1) lay(x - 1, y, 3, 1, white);
+  }
+  if (k > 0.16) {
+    const t = k - 0.16, x = Math.round(20 * t), y = Math.round(32 * t * t) - 6;
+    if (y >= 0) lay(9, 0, 4, 1, dark);
+    else {
+      lay(x, y + 1, 2, 1, dark);
+      lay(x, y, 2, 1, red);
+      lay(x, y - 1, 1, 1, '#ff8a78');
+    }
+  }
+  ctx.globalAlpha = alpha;
+}
 function drawVfx(ctx, B, under) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   for (const v of B.vfx) {
@@ -7518,9 +7555,8 @@ function drawVfx(ctx, B, under) {
     if (v.k === 'pierce') { piercingLight(ctx, v, k); continue; }
     if (v.k === 'shards') { guardFragments(ctx, v, k); continue; }
     if (v.k === 'slashx') { finishingCuts(ctx, v, k); continue; }
-    if (v.k === 'legcut') {             // low, across the back of the knee
-      ctx.globalAlpha = a; const w = 24 * Math.min(1, k * 3); R(v.x * 2 - 12, v.y * 2 - 9, w, 2, '#ffffff'); R(v.x * 2 - 12, v.y * 2 - 7, w * 0.8, 1, '#c22a1e'); R(v.x * 2 - 2, v.y * 2 - 6 + k * 8, 2, 2, '#c22a1e');
-    } else if (v.k === 'mark' && v.f && !out(v.f)) {       // he is open: a mark closes on him
+    if (v.k === 'legcut') { hamstringCut(ctx, v, k); continue; }
+    if (v.k === 'mark' && v.f && !out(v.f)) {       // he is open: a mark closes on him
       const sz = 18 - 9 * Math.min(1, k * 2.5), cx = v.f.x * 2, cy = v.f.y * 2 - 22; ctx.globalAlpha = Math.min(1, a * 1.6);
       for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { R(cx + sx * sz + (sx > 0 ? -6 : 0), cy + sy * sz + (sy > 0 ? -1 : 0), 8, 2, v.col); R(cx + sx * sz + (sx > 0 ? 0 : 0), cy + sy * sz + (sy > 0 ? -6 : 0), 2, 8, v.col); }
       R(cx - 1, cy - 1, 3, 3, '#ffffff');

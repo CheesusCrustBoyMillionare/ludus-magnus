@@ -311,7 +311,7 @@ function abilityHit(B, f, o, x, res) {
   if (x.unblockable && !x.pierce) vfx(B, { k: 'shards', x: o.x, y: o.y, dur: 0.45 });
   if (x.exec && o.hp < o.maxHp * 0.4) vfx(B, { k: 'slashx', x: o.x, y: o.y, dur: 0.5 });
   else if (x.crit || (x.mult || 0) >= 1.8) vfx(B, { k: 'burst', x: o.x, y: o.y, col: '#ffe27a', size: 1.1, dur: 0.38 });
-  if (x.ham) vfx(B, { k: 'legcut', x: o.x, y: o.y, dur: 0.45 });
+  if (x.ham) vfx(B, { k: 'legcut', x: o.x, y: o.y, dir: f.facing, dur: 0.45 });
 }
 function abilityStrike(B, f, foes, x) {
   const hit = [];
