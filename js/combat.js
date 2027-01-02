@@ -8148,6 +8148,45 @@ function arenaRays(ctx, x, light) {
   ctx.fill(); ctx.restore();
 }
 
+// Follow the last few dots of the flight backwards. A falling drop has its tail above it.
+// The gold sparks struck from a guard cool to amber. Dust and chips keep their own colours.
+function impactParticles(ctx, B) {
+  for (const p of B.parts) {
+    const x = Math.round(p.x * 2), y = Math.round((p.y - p.h) * 2), size = p.s || 2;
+    if (p.spark && !p.spray && p.col !== '#ffe9a0') {
+      ctx.fillStyle = p.col; ctx.fillRect(x, y, size, size);
+      continue;
+    }
+    const speed = Math.max(Math.abs(p.vx), Math.abs(p.vh)), foot = Math.round(p.y * 2);
+    const length = Math.round(speed * (p.spray ? 0.09 : p.drip ? 0.045 : 0.065));
+    const tail = p.spark ? '#ad501b' : '#70131a', warm = p.spark ? '#ffb439' : '#a5221a';
+    for (let i = length; i > 0; i--) {
+      // In t seconds the drop falls 80 t squared, twice that in the dots of the picture.
+      const t = i / (2 * speed), u = x - Math.sign(p.vx) * Math.round(2 * Math.abs(p.vx) * t), v = y + Math.round((2 * p.vh + 160 * t) * t);
+      if (v > foot) continue;
+      const wide = size === 3 && i <= length / 2 && v < foot;
+      ctx.fillStyle = i > length / 2 ? tail : warm;
+      ctx.fillRect(wide && p.vx > 0 ? u - 1 : u, v, wide ? 2 : 1, wide ? 2 : 1);
+    }
+    if (p.spark) {
+      ctx.fillStyle = p.col; ctx.fillRect(x, y, 1, 1);
+      if (size > 1) {
+        ctx.fillStyle = '#fff9d4'; ctx.fillRect(x - 1, y, 3, 1);
+        ctx.fillStyle = '#ffcf59'; ctx.fillRect(x, y - 1, 1, 1);
+      }
+    } else if (size === 1) {
+      ctx.fillStyle = p.col; ctx.fillRect(x, y, 1, 1);
+    } else {
+      // A heavy bead has a dark lower lip and a point of light on its round side.
+      const left = p.vx < 0 ? x - 1 : x;
+      ctx.fillStyle = tail; ctx.fillRect(size === 2 ? x : left, y, size - 1, 2);
+      ctx.fillStyle = p.col; ctx.fillRect(size === 3 || p.vx > 0 ? x - 1 : x, y, size, 1);
+      if (size === 3) ctx.fillRect(left, y - 1, 2, 1);
+      ctx.fillStyle = '#ff8166'; ctx.fillRect(x, y - 1, 1, 1);
+    }
+  }
+}
+
 function drawBattle(ctx, B) {
   const T = B.clock;
   // Keep the actual height on the glass with the fighter, just as the camera
@@ -8484,21 +8523,7 @@ function drawBattle(ctx, B) {
       ctx.save(); arenaFoot(ctx, B, f); drawSprite(ctx, { ...spr(f), flash: 0 }); ctx.restore();
     }
   }
-  // What is in the air: blood, dust, sparks off a shield. A drop of blood that is going fast is drawn out behind itself, darker, the way it came.
-  if (!B.kill) for (const p of B.parts) {
-    const z = p.s || 2, px = Math.round(p.x * 2), py = Math.round((p.y - p.h) * 2);
-    if (p.spray) {
-      // Draw a short, tapering streak along the flight of each drop.
-      const len = Math.ceil(Math.max(Math.abs(p.vx), Math.abs(p.vh)) * 0.075);
-      ctx.fillStyle = p.spark ? '#e39430' : '#72110f';
-      for (let i = 1; i <= len; i++) {
-        const k = i * 0.075 / len, size = i > len / 2 ? 1 : z;
-        ctx.fillRect(Math.round(px - p.vx * k), Math.round(py + p.vh * k), size, size);
-      }
-    } else if (!p.spark && !p.drip) { const ax = p.vx > 9 ? -1 : p.vx < -9 ? 1 : 0, ay = p.vh > 14 ? 1 : p.vh < -14 ? -1 : 0, tz = Math.max(1, z - 1); if (ax || ay) { ctx.fillStyle = '#7a1a12'; ctx.fillRect(ax < 0 ? px - tz : ax > 0 ? px + z : px, ay < 0 ? py - tz : ay > 0 ? py + z : py, tz, tz); } }
-    ctx.fillStyle = p.col; ctx.fillRect(px, py, z, z);
-    if (z === 3) { ctx.fillStyle = '#e8584a'; ctx.fillRect(px, py, 1, 1); }
-  }
+  if (!B.kill) impactParticles(ctx, B);
   drawNets(ctx, B);           // and a net, thrown
   if (salute) arenaSalute(ctx, B, T, salute);
   showFront(ctx, B, T);       // dust, things thrown from the stands
