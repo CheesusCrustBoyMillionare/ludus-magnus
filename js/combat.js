@@ -1634,17 +1634,19 @@ function netLead(ctx, x, y) {
 }
 // The same five leads carry the edge out in flight and hold it down where it fell.
 // Tilt lifts the leading edge and bow lets the weighted sides hang below the middle.
-function netWeb(ctx, cx, cy, rx, ry, tilt, bow, turn) {
-  const lift = x => Math.round((tilt + bow * x / rx) * x / rx);
+function netWeb(ctx, cx, cy, rx, ry, tilt, bow, turn, fold) {
+  // The mesh lies flatter on the sand and opens wider between the weights.
+  const flat = !!fold || ry < 6, mesh = fold && ry >= 4 ? 10 : 6;
+  const lift = fold || (x => Math.round((tilt + bow * x / rx) * x / rx));
   const deep = x => Math.abs(x) > rx ? -1 : Math.round(ry * Math.sqrt(1 - x * x / (rx * rx)));
   for (let x = -rx; x <= rx; x++) {
     const h = deep(x), next = deep(x + (x < 0 ? -1 : 1)), rim = Math.max(1, h - next), top = cy + lift(x);
     for (let y = -h; y <= h; y++) {
-      const edge = Math.abs(y) > h - rim, v = y * (ry < 6 ? 2 : 1) + (x & 1 && ry < 6 ? 1 : 0);
-      const s = (x + v) % 6 === 0, t = (x - v) % 6 === 0;
+      const edge = Math.abs(y) > h - rim, v = flat ? y * 2 + (x & 1) : y;
+      const s = (x + v) % mesh === 0, t = (x - v) % mesh === 0;
       if (!edge && !s && !t) continue;
-      if (edge || s && t) { ctx.fillStyle = NET_EDGE; ctx.fillRect(cx + x, top + y + 1, 1, 1); }
-      ctx.fillStyle = edge ? NET_RIM : s && t ? NET_KNOT : NET_CORD;
+      if (edge || s && t || fold) { ctx.fillStyle = NET_EDGE; ctx.fillRect(cx + x, top + y + 1, 1, 1); }
+      ctx.fillStyle = edge ? NET_RIM : s && t ? NET_KNOT : fold ? s ? NET_RIM : '#c5ae80' : NET_CORD;
       ctx.fillRect(cx + x, top + y, 1, 1);
     }
   }
@@ -7841,6 +7843,42 @@ function groundCracks(ctx, B, v, k) {
   }
   ctx.globalAlpha = alpha;
 }
+// A missed cast spreads as the leads skip in turn. A net stepped out of lies in smaller folds.
+function fallenNet(ctx, B, v, k) {
+  if (k >= 1) return;
+  const dir = v.dir || 1, settle = poseEase(v.t / 0.21), haul = poseEase((k - 0.72) / 0.28);
+  const spread = v.shed ? 0 : settle, back = v.from ? (v.from.x - v.x) * 2 : 0;
+  const x = Math.round(v.x * 2 + dir * spread * 2 + clamp(back, -18, 18) * haul), y = Math.round(v.y * 2);
+  const rx = Math.round((v.shed ? 11 : 13) + spread * 2 - (v.shed ? 6 : 9) * haul);
+  const ry = Math.round((v.shed ? 3 : 4) + spread * 2 - (v.shed ? 1 : 4) * haul);
+  const fade = Math.min(1, (1 - k) * 4), snow = fightSnow(B, x, y) > 0.45;
+  const skip = t => t > 0 && t < 1 ? 4 * t * (1 - t) : 0;
+  const fold = dx => {
+    const q = dx * dir / rx, age = v.t - (1 - q) * 0.042;
+    const hop = (v.shed ? 1 : 3) * skip(age / 0.14) + skip((age - 0.14) / 0.09);
+    const slack = Math.sin(q * 5) * (v.shed ? 1.2 : 0.6) - Math.cos(q * 4) * 0.4;
+    return Math.round(settle * slack - hop - haul * 2);
+  };
+  // The shadow stays on the ground when the weights bounce.
+  ctx.globalAlpha = fade;
+  ctx.fillStyle = snow ? 'rgba(43,62,92,.26)' : 'rgba(47,28,13,.25)';
+  for (let j = -ry; j <= ry; j++) {
+    const w = Math.round(rx * Math.sqrt(1 - j * j / ((ry + 1) * (ry + 1))));
+    ctx.fillRect(x - w, y + j + 2, w * 2 + 1, 1);
+  }
+  // The slack in the hauling cord straightens before the rim draws in.
+  const tug = poseEase((k - 0.61) / 0.15), gap = v.from ? v.from.x * 2 - x : 0, d = Math.sign(gap);
+  const length = Math.round(clamp(Math.abs(gap) - rx, 0, settle * 9 + tug * 9));
+  const tie = fold(d * rx), loop = (1 - tug) * Math.min(1.5, length / 6);
+  for (let j = 0; j < length; j++) {
+    const u = j / length, px = x + d * (rx + j);
+    const py = y + Math.round((1 - u) * tie + Math.sin(u * 6) * loop - u * tug * 3);
+    ctx.fillStyle = NET_EDGE; ctx.fillRect(px, py + 1, 1, 1);
+    ctx.fillStyle = j % 3 ? NET_RIM : NET_KNOT; ctx.fillRect(px, py, 1, 1);
+  }
+  netWeb(ctx, x, y, rx, ry, 0, 0, v.shed ? 0.3 : dir * 3.6, fold);
+  ctx.globalAlpha = 1;
+}
 function drawVfx(ctx, B, under) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   for (const v of B.vfx) {
@@ -7874,17 +7912,8 @@ function drawVfx(ctx, B, under) {
     if (v.k === 'wind') { quickAir(ctx, B, v, k); continue; }
     if (v.k === 'flame') { furyFire(ctx, B, v, k); continue; }
     if (v.k === 'cracks') { groundCracks(ctx, B, v, k); continue; }
-    if (v.k === 'netdown') {
-      // A miss lands wide. A net stepped out of is already in folds. The leads bounce,
-      // then the net lies still until the cord draws the rim in towards its owner.
-      const hop = Math.sin(Math.PI * Math.min(1, v.t / 0.16)), haul = poseEase((k - 0.72) / 0.28);
-      const back = v.from ? clamp(v.from.x - v.x, -8, 8) : 0;
-      const x = Math.round(v.x * 2 + back * haul), y = Math.round(v.y * 2 - 2 * hop);
-      const rx = Math.round((v.shed ? 11 : 13) - 7 * haul), ry = Math.round((v.shed ? 3 : 4) + hop - 2 * haul);
-      ctx.globalAlpha = Math.min(1, a * 4);
-      ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(x - rx, Math.round(v.y * 2), rx * 2, 3);
-      netWeb(ctx, x, y, rx, ry, 0, hop, v.shed ? 0.3 : v.dir * 3.6);
-    } else if (v.k === 'speed') {              // a rush: lines of speed along the way he came
+    if (v.k === 'netdown') { fallenNet(ctx, B, v, k); continue; }
+    if (v.k === 'speed') {              // a rush: lines of speed along the way he came
       for (let i = 0; i < 6; i++) { const q = (k * 1.5 + i * 0.17) % 1, px = v.x + (v.x2 - v.x) * q, py = v.y + (v.y2 - v.y) * q; ctx.globalAlpha = a * 0.8; R(px * 2 - 9, py * 2 - 8 - i * 6, 18, 1, '#fff0c0'); }
     }
   }

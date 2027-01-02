@@ -21060,6 +21060,33 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('missed net landing on the sand: the weights skip in turn and the cord pulls the mesh home', () => drawingGame()(function () {
+  const paint = (v, k, under = true, lying = 0) => {
+    const dots = [], leads = [], ctx = { globalAlpha: 1, fillRect(x, y, w, h) {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && this.globalAlpha > 0 && this.globalAlpha <= 1, 'broken cord or fade');
+      dots.push([x, y, w, h, this.fillStyle, this.globalAlpha]);
+      if (this.fillStyle === NET_LEAD) leads.push([x + 1, y]);
+    } };
+    drawVfx(ctx, { lying, vfx: [{ ...v, t: v.dur * k }] }, under);
+    assert(ctx.globalAlpha === 1, 'the net dimmed the next picture');
+    if (k < 1 && under) assert(leads.length === 5, 'lost a lead');
+    const xs = leads.map(p => p[0]);
+    return { dots, leads, width: Math.max(...xs) - Math.min(...xs), centre: xs.reduce((a, x) => a + x, 0) / 5 };
+  };
+  for (const dir of [-1, 1]) {
+    const v = { k: 'netdown', under: true, x: 100, y: 80, dir, from: { x: 100 - dir * 35 }, dur: 1.9 };
+    const first = paint(v, 0), hop = paint(v, 0.04), rest = paint(v, 0.32), pull = paint(v, 0.74), late = paint(v, 0.96);
+    const up = hop.leads.map((p, i) => first.leads[i][1] - p[1]);
+    assert(Math.max(...up) >= 2 && Math.min(...up) <= 0, 'the whole rim jumped as one');
+    assert(rest.width > first.width && JSON.stringify(rest.dots) === JSON.stringify(paint(v, 0.59).dots), 'the net never opened or drifted while at rest');
+    const reach = a => Math.max(...a.dots.map(([x, , w]) => dir > 0 ? 200 - x : x + w - 201));
+    assert(reach(pull) > reach(rest) + 5 && late.width < rest.width && dir * (rest.centre - late.centre) > 12, 'the cord should tighten and gather the rim towards its owner');
+    const shed = paint({ ...v, shed: true, dur: 1.3 }, 0.4);
+    assert(shed.width < rest.width && paint(v, 0.32, true, 1).dots[0][4] !== rest.dots[0][4], 'a discarded net lies in folds and snow takes a different shadow');
+    assert(late.dots.every(d => d[5] < 0.17) && !paint(v, 1).dots.length && !paint(v, 0.3, false).dots.length, 'the net lingered or came over a fighter');
+  }
+}));
+
 test('cracks spreading through the ground: the split forks under a heavy sweep, casts up chips and fades', () => drawingGame()(function () {
   newGame();
   const cast = (cls, line, i) => {
