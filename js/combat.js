@@ -1740,6 +1740,95 @@ function thraexWake(ctx, ab, d) {
   ctx.globalAlpha = alpha;
 }
 
+// Three points through the air, the curl of a wave or the line running out after the net.
+// These are laid behind the Retiarius. The net itself goes on its own way, hit or miss.
+function retiariusWake(ctx, ab, d) {
+  const k = ab.cast.sign, u = ab.u;
+  if (u >= 1) return;
+  const alpha = ctx.globalAlpha, round = Math.round, S = Math.sin, PI = Math.PI;
+  const sea = '#22547a', surf = '#42c7ce', white = '#efffee', brass = '#b96922', sun = '#ffcf60', red = '#bd3c33';
+  const rise = round(5 * S(PI * u)), travel = round(9 * poseEase(u / 0.7));
+  const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(d > 0 ? x : 1 - x - w, y, w, h); };
+  // Follow a curve from left to right. A level stretch of cord takes one stroke.
+  const strand = (x, w, at, edge, light) => {
+    let a = 0, y = round(at(0));
+    for (let i = 1; i <= w; i++) {
+      const b = round(at(i / w));
+      if (b === y && i < w) continue;
+      R(x + a, y + 1, i - a, 1, edge); R(x + a, y, i - a, 1, light);
+      a = i; y = b;
+    }
+  };
+  const knot = (x, y, c) => {
+    R(x - 1, y - 1, 3, 3, NET_LEAD); R(x - 1, y - 1, 2, 2, c); R(x, y - 1, 1, 1, white);
+  };
+  const foam = (x, y, h) => {
+    // A breaking wave. The lip rolls over and the spray hangs above it.
+    for (let i = 0; i < h; i++) {
+      const t = i / h, a = x - round(6 + 7 * (1 - t) - 5 * t ** 4);
+      const w = 5 + round(7 * (1 - t) ** 3 + 3 * t ** 6);
+      R(a, y - i, w, 1, sea); R(a + 1, y - i, w - 2, 1, surf);
+      if (i % 4 === 1) R(a + 2, y - i, 2, 1, sea);
+      if (t > 0.6) R(a, y - i, 2, 1, white);
+    }
+    R(x - 3, y - h, 7, 2, surf); R(x - 2, y - h, 6, 1, white); R(x + 3, y - h + 1, 2, 3, white);
+    R(x + 1, y - h + 3, 2, 1, surf);
+    R(x - 5, y - h - rise, 2, 2, white); R(x + 3, y - h - 2, 1, 1, surf);
+  };
+  ctx.globalAlpha = alpha * (1 - poseEase((u - 0.48) / 0.52));
+  if (k === 'prongs' || k === 'pin' || k === 'spit') {
+    const pin = k === 'pin', spit = k === 'spit', tilt = pin ? 7 : spit ? -7 : -1;
+    for (let i = -1; i <= 1; i++) {
+      const x = -21 - travel + Math.abs(i) * 5, y = (pin ? -26 : spit ? -13 : -21) + i * 4;
+      strand(x, 7 - x, t => y + t * tilt, spit ? red : pin ? brass : sea, i ? pin ? sun : surf : white);
+      if (pin) R(x, y - 1, 2, 4, sun);
+      else R(x - 3, y + 1, 3, 1, spit ? red : sea);
+      if (spit) R(x + 4, y + 2 + rise, 1, 2, red);
+    }
+  } else if (k === 'gaff' || k === 'haul') {
+    // The barb comes back with the jerk of his arm.
+    const heavy = k === 'haul', pull = round(12 * poseEase((u - 0.25) / 0.3));
+    const x = -15 - pull, y = (heavy ? -24 : -14) - rise;
+    strand(x, 25, t => y + (heavy ? 9 : -6) * t, heavy ? red : sea, heavy ? sun : white);
+    for (let j = 0; j < (heavy ? 2 : 1); j++) {
+      const a = x + j * 7, b = y + j * 3;
+      strand(a, 12, t => b + (heavy ? 1 : -1) * (5 * t + 5 * S(PI * t)), heavy ? red : sea, sun);
+      R(a, b - 1, 3, 3, white); R(a + 4, b + 4 + rise, 1, 2, red);
+    }
+  } else if (k === 'slip' || k === 'rip' || k === 'dance') {
+    const dance = k === 'dance', x = dance ? -14 : 13 + travel;
+    foam(x, -3, (dance ? 16 : 8) + rise);
+    if (k === 'rip') foam(x + 9, -6, 12 + rise);
+    if (dance) foam(15, -2, 7 + rise);
+    strand(x - 12, 22, t => -4 - 2 * S(PI * 2 * t + u * 5), sea, white);
+  } else if (k === 'sweep' || k === 'drown') {
+    const deep = k === 'drown', x = -26 + travel, width = 42, dip = deep ? 9 : 5;
+    const arc = t => -4 - dip * (2 * t - 1) ** 2 - rise * (1 - t);
+    strand(x, width, arc, sea, deep ? surf : NET_KNOT);
+    if (deep) strand(x, width, t => arc(t) - 3, sea, white);
+    for (let i = 0; i <= 6; i++) knot(x + 7 * i, round(arc(i / 6)), deep ? sun : NET_RIM);
+  } else if (k === 'drag' || k === 'land') {
+    // He takes up the slack, then goes in with the point from below or above.
+    const down = k === 'land', pull = poseEase((u - 0.25) / 0.15), x = -15 - round(10 * pull);
+    const line = t => -19 + 4 * t + (1 - pull) * 9 * S(PI * t);
+    strand(x, 30, line, NET_EDGE, NET_KNOT);
+    if (down) strand(x, 30, t => line(t) - 5, brass, sun);
+    knot(x, -19, sun);
+    if (u > 0.4) {
+      const w = 1 + round(26 * poseEase((u - 0.4) / 0.15));
+      strand(8 - w, w, t => -17 + (down ? 1 : -1) * (14 - (1 - t) * w) * 0.6, sea, white);
+    }
+  } else {
+    // A single turn of the line, two crossing turns, or a heavy loop with its leads.
+    const heavy = k === 'weight', twist = k === 'tangle', x = -18 - travel, h = (heavy ? 5 : 3) + rise;
+    for (const side of [-1, 1]) {
+      const loop = t => -21 + side * h * S(PI * t * (twist ? 2 : 1));
+      strand(x, 28, loop, heavy ? brass : sea, heavy ? sun : side > 0 ? surf : NET_KNOT);
+      if (heavy) for (const i of [7, 14, 21]) knot(x + i, round(loop(i / 28)), NET_RIM);
+    }
+  }
+  ctx.globalAlpha = alpha;
+}
 function drawFighter(ctx, f, o) {
   const P = poseOf(f);
   if (!P) return drawSprite(ctx, o);
@@ -2161,9 +2250,29 @@ const THRAEX_CAST = {
   'thraex.skl3': { sign: 'cripple', pose: { py: 6, lean: 5, hy: 1, ffx: 6, bfx: -5, sx: 1, sy: -4, av: 29 } },
   'thraex.skl4': { sign: 'bleed', pose: { py: 3.5, lean: 4, ffx: 7, bfx: -2, sx: -2, sy: 2, st: 1 } },
 };
+// The hand that throws the net and the arm that tears the trident free already have their
+// turns. Give each throw its footing and each stroke the height of its point.
+const RETIARIUS_CAST = {
+  'retiarius.str0': { sign: 'prongs', pose: { lean: 5, py: 2, ffx: 9, bfx: -4, a1: 15, a2: -5, av: -3, b1: 76 } },
+  'retiarius.str1': { sign: 'pin', pose: { px: 3, py: 5, lean: 3, ffx: 6, bfx: -5, a1: -12, a2: 16, av: 16, b2: 62 } },
+  'retiarius.str2': { sign: 'gaff', pose: { py: 2, ffx: 5, bfx: -4, b1: 16, b2: 42, av: -23 } },
+  'retiarius.str3': { sign: 'spit', pose: { px: 4, py: 5, lean: 5, ffx: 7, bfx: -2, a1: 52, a2: -21, av: -16, b1: 80 } },
+  'retiarius.str4': { sign: 'haul', pose: { py: 4, ht: -1, ffx: 7, bfx: -5, b2: 5, av: 12 } },
+  'retiarius.agi0': { sign: 'slip', pose: { lean: -3, ffx: 4, ffy: 5, bfx: -1, bfy: 1, av: 4 } },
+  'retiarius.agi1': { sign: 'sweep', pose: { py: 5, lean: 4, ffx: 6, bfx: -4, a1: 153, a2: 86, av: 22 } },
+  'retiarius.agi2': { sign: 'dance', pose: { lean: -2, ffx: 5, ffy: 5, bfx: -1, a1: -16, a2: -46, av: -43, b1: 2 } },
+  'retiarius.agi3': { sign: 'rip', pose: { lean: 2, ffx: 1, ffy: 2, bfx: -5, bfy: 5, a1: 94, a2: -8, av: -26 } },
+  'retiarius.agi4': { sign: 'drown', pose: { py: 6, lean: 5, hx: 1, ffx: 7, bfx: -5, a1: 160, a2: 54, av: -28 } },
+  'retiarius.skl0': { sign: 'cast', pose: { ffx: 5, bfx: -2, bfy: 2, a1: 130, a2: 75, av: 14 } },
+  'retiarius.skl1': { sign: 'tangle', pose: { ffx: 3, bfx: -2.5, a1: 165, a2: 63, av: -29 } },
+  'retiarius.skl2': { sign: 'drag', pose: { py: 3, ffx: 6, bfx: -4, ht: 1, hy: 1 } },
+  'retiarius.skl3': { sign: 'weight', pose: { ffx: 5, bfx: -2.5, a1: 155, a2: 120, av: 3 } },
+  'retiarius.skl4': { sign: 'land', pose: { py: 5, ffx: 8, bfx: -5, hy: 1, ht: -1 } },
+};
 const CAST_ART = {
   murmillo: { moves: MURMILLO_CAST, wake: murmilloWake },
   thraex: { moves: THRAEX_CAST, wake: thraexWake },
+  retiarius: { moves: RETIARIUS_CAST, wake: retiariusWake },
 };
 
 const ABIL_LUNGE = { px: 5.5, py: 3.6, lean: 4, hx: 1.2, hy: 0.4, ffx: 8, ffy: 0, bfx: -3, bfy: 0 };
