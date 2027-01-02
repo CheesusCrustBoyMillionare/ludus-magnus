@@ -7407,6 +7407,48 @@ function piercingLight(ctx, v, k) {
   }
   ctx.globalAlpha = alpha;
 }
+// The pieces of a broken guard, by how far each flies sideways, how high it is thrown and how fast it turns.
+const GUARD_CHIPS = [
+  [-20, 39, 7], [23, 36, -9], [-36, 22, -8], [35, 15, 6],
+  [-32, 1, 10], [30, -5, -7], [-18, -16, -6], [14, -21, 9]
+];
+function guardFragments(ctx, v, k) {
+  if (k >= 1) return;
+  const cx = Math.round(v.x * 2), foot = Math.round(v.y * 2), alpha = ctx.globalAlpha;
+  const t = 0.14 + 0.86 * k, dark = '#41495b';
+  ctx.globalAlpha = 1 - k * k;
+  for (let i = 0; i < GUARD_CHIPS.length; i++) {
+    const [dx, up, spin] = GUARD_CHIPS[i];
+    let x = cx + Math.round(dx * t), y = foot - 22 + Math.round((32 * t - up) * t);
+    // The low pieces skip once on the ground, losing most of their speed.
+    if (y >= foot - 1) {
+      const land = (up + Math.sqrt(up * up + 4 * 32 * 21)) / 64, since = Math.max(0, t - land);
+      x = cx + Math.round(dx * (land + 0.45 * since));
+      y = foot - 1 - Math.round(Math.max(0, 32 * since * (0.44 - since)));
+    }
+    const turn = (i + Math.floor(spin * t)) & 7, wide = i % 3 !== 1;
+    const face = turn < 4 ? '#b9c2cb' : '#8f979f', edge = turn < 4 ? '#ffffff' : '#d5e3ee';
+    const chip = (a, b, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x + a, y + b, w, h); };
+    // The broken edge catches the light as the broad face turns away.
+    if (y === foot - 1 || (turn & 3) === 0) {
+      chip(-2, 1, 3, 1, dark);
+      chip(-2, 0, wide ? 5 : 4, 1, face);
+      chip(-1, -1, wide ? 3 : 1, 1, edge);
+    } else if ((turn & 3) === 2) {
+      chip(0, 0, 1, 3, dark);
+      if (wide) chip(-1, -1, 1, 3, face);
+      chip(0, -2, 1, 2, edge);
+    } else {
+      const d = turn & 2 ? -1 : 1;
+      chip(d > 0 ? -1 : 0, 1, 2, 1, dark);
+      chip(d, -1, 1, 2, face);
+      chip(0, -1, 1, 2, face);
+      if (wide) chip(-d, 0, 1, 1, edge);
+      chip(d, -2, 1, 1, edge);
+    }
+  }
+  ctx.globalAlpha = alpha;
+}
 function drawVfx(ctx, B, under) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   for (const v of B.vfx) {
@@ -7427,10 +7469,8 @@ function drawVfx(ctx, B, under) {
     if (v.k === 'burst') { impactRays(ctx, v, k); continue; }
     if (v.k === 'spray') { bloodSpray(ctx, v, k); continue; }
     if (v.k === 'pierce') { piercingLight(ctx, v, k); continue; }
-    if (v.k === 'shards') {             // a guard broken: chips of it flying
-      ctx.globalAlpha = a;
-      for (let i = 0; i < 8; i++) { const an = i * 0.85 + 1, d = k * 19; R(v.x * 2 + Math.cos(an) * d * 1.3, v.y * 2 - 22 + Math.sin(an) * d + k * k * 15, i % 3 ? 3 : 2, 2, i % 2 ? '#b9c2cb' : '#8f979f'); }
-    } else if (v.k === 'slashx') {             // the killing stroke: two cuts crossing, drawn in red
+    if (v.k === 'shards') { guardFragments(ctx, v, k); continue; }
+    if (v.k === 'slashx') {             // the killing stroke: two cuts crossing, drawn in red
       // (each of them full in the middle and a point at either end, with a line of light down the heart of it and white where the blade is; the second on the heels of the first)
       ctx.globalAlpha = Math.min(1, a * 2.2); const cx = Math.round(v.x * 2), cy = Math.round(v.y * 2) - 24;
       for (let j = 0; j < 2; j++) {
