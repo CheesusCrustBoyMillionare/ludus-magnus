@@ -21060,6 +21060,48 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('the standard attack stroke: the blade cuts its own way on either hand and the light dies back to the point', () => drawingGame()(function () {
+  const f = { x: 94.25, y: 80.25 }, fx = { k: 'swing', f, x: 90, y: 82, dur: 0.17, col: '#efe8d2' };
+  const paint = (v, k, dir = 1, under = false) => {
+    const dots = [], ctx = { globalAlpha: 1, fillRect(x, y, w, h) {
+      assert(Number.isInteger(x) && Number.isInteger(y) && w === 1 && h === 1 && this.globalAlpha > 0 && this.globalAlpha <= 1, 'a broken dot');
+      dots.push([x, y, this.globalAlpha, this.fillStyle]);
+    } };
+    drawVfx(ctx, { vfx: [{ ...v, dir, t: k * v.dur }] }, under);
+    assert(ctx.globalAlpha === 1, 'the next thing painted will be faint');
+    return dots;
+  };
+  for (const [name, swing] of Object.entries(SWING)) {
+    if (swing.vfx.jab) continue;
+    const v = { ...fx, ...swing.vfx }, foot = Math.round(f.x * 2), cx = foot + v.cx, cy = Math.round(f.y * 2) - v.cy;
+    let peak = 2, tip = 0, full = 0;
+    for (const k of [0, 0.05, 0.15, 0.4, 0.85]) {
+      const dots = paint(v, k), left = paint(v, k, -1).map(([x, ...rest]) => [2 * foot - x - 1, ...rest]);
+      assert(dots.length && JSON.stringify(dots) === JSON.stringify(left), name + ' changed hands badly');
+      const light = Math.max(...dots.map(d => d[2])), seen = new Set([dots[0]]);
+      for (const [x, y] of seen) for (const d of dots) if (Math.abs(d[0] - x) <= 1 && Math.abs(d[1] - y) <= 1) seen.add(d);
+      assert(seen.size === dots.length && light < peak, name + ' broke up or flared again');
+      const turns = dots.map(([x, y]) => {
+        const dx = x + 0.5 - cx, dy = y + 0.5 - cy;
+        assert(Math.hypot(dx, dy) <= v.r, name + ' ran past its reach');
+        return (Math.atan2(dy, dx) - v.a0) / v.span;
+      });
+      assert(Math.min(...turns) >= 0 && Math.max(...turns) <= 1, name + ' cut the wrong way');
+      if (!k) tip = Math.max(...turns);
+      if (k === 0.15) {
+        const colours = new Set(dots.map(d => d[3]));
+        assert(Math.max(...turns) > tip && colours.has(v.col) && colours.has('#ffffff') && colours.size >= 3, name + ' lost the glint or the steel behind it');
+        full = dots.length;
+      }
+      if (k === 0.85) assert(dots.length < full && Math.min(...turns) > tip, name + ' left a mark where it began');
+      peak = light;
+    }
+    assert(!paint(v, 0.15, 1, true).length && !paint(v, 1).length, name + ' lay on the ground or outlasted the blow');
+    const fixed = { ...v, f: null, dur: 0.18, col: '#fff0cd' }, close = paint(fixed, 0.15);
+    assert(close.some(d => d[3] === fixed.col) && JSON.stringify(close) === JSON.stringify(paint({ ...fixed, f: { ...f, down: true } }, 0.15)), name + ' lost the place of a fixed blow');
+  }
+}));
+
 test('the sweeping weapon arc: the edge holds together both ways, opens downward and fades from where it began', () => drawingGame()(function () {
   const B = { vfx: [] }, target = { x: 101.25, y: 80.25 }, cx = Math.round(target.x * 2);
   for (const fx of [{ mult: 0.5 }, { mult: 0.52 }, { mult: 1.1, pierce: true }, { mult: 1.6 }, { mult: 2.2, bleed: true }]) abilityHit(B, { facing: 1 }, target, fx, 'miss');
