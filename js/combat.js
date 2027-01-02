@@ -7731,6 +7731,60 @@ function quickAir(ctx, B, v, k) {
   }
   ctx.globalAlpha = alpha;
 }
+// Fury catches at the heels and runs up each side. The last sparks outlive the fire.
+function furyFire(ctx, B, v, k) {
+  const f = v.f;
+  if (!f || out(f) || k >= 1) return;
+  const move = poseOf(f), scale = arenaScale(B, f);
+  const x = Math.round(f.x * 2 + (move ? move.ox * scale : 0));
+  const foot = Math.round(f.y * 2 + (move ? (move.oy - move.lift) * scale : 0));
+  const alpha = ctx.globalAlpha, fade = Math.min(1, (1 - k) * 2);
+  const fire = Math.min(1, 0.2 + k * 5) * Math.max(0, 1 - k * k * 1.4);
+  const red = '#c23717', orange = '#ff8526', gold = '#ffda58', hot = '#fff9bd';
+  // Keep the fire off a man standing close beside him.
+  let left = -17, right = 18;
+  for (const o of B.fighters) if (o !== f && !out(o) && o.y * 2 >= foot - 31 && o.y * 2 - o.tall <= foot) {
+    const gap = o.x * 2 - x;
+    if (gap < 0) left = Math.max(left, Math.min(0, Math.ceil(gap) + 9));
+    if (gap > 0) right = Math.min(right, Math.max(1, Math.floor(gap) - 8));
+  }
+  const lay = (dx, up, w, h, col) => {
+    const start = Math.max(dx, left), end = Math.min(dx + w, right);
+    if (end > start) { ctx.fillStyle = col; ctx.fillRect(x + start, foot - up - h, end - start, h); }
+  };
+  if (fire > 0) {
+    ctx.globalAlpha = fade;
+    if (typeof shadeHeat === 'function') shadeHeat(ctx, x + Math.round((left + right - 1) / 2), foot, right - left, 23, fire * 0.55);
+    ctx.globalAlpha = fire * fade * 0.32;
+    lay(-17, 1, 35, 3, orange); lay(-13, 0, 27, 6, gold);
+  }
+  for (const d of [-1, 1]) {
+    // A short tongue at his boot, the tallest just outside it and a smaller one beyond.
+    for (let i = 0; i < 3; i++) {
+      const phase = k * 21 + i * 4.3 + d * 0.9, root = d * (5 + 4 * i), base = i === 2 ? 1 : 0;
+      const h = Math.round(fire * ((i === 1 ? 14 : i === 2 ? 10 : 6) + Math.sin(phase) * 2.5));
+      if (h < 2) continue;
+      let centre = root;
+      ctx.globalAlpha = fade * Math.min(1, fire * 3);
+      for (let j = 0; j < h; j++) {
+        const q = j / h, lean = d * (1.5 * q + Math.sin(phase - j * 0.56) * 1.8);
+        centre += clamp(root + Math.round(q * lean) - centre, -1, 1);
+        const w = q < 0.36 ? 2 : q < 0.73 ? 1 : 0;
+        lay(centre - w, base + j, 2 * w + 1, 1, q > 0.6 ? red : orange);
+        if (w) lay(centre - w + 1, base + j, 2 * w - 1, 1, q < 0.28 ? hot : gold);
+      }
+    }
+    for (let i = 0; i < 4; i++) {
+      const t = (k - i * 0.14 - (d > 0 ? 0.06 : 0)) / 0.52;
+      if (t <= 0 || t >= 1) continue;
+      const dx = d * Math.round(9 + 5 * t + Math.sin(t * 6 + i * 2.2) * 3);
+      const up = Math.round(5 + (i % 2 ? 19 : 25) * t * (2 - t));
+      ctx.globalAlpha = fade * Math.min(1, t * 8, (1 - t) * 3);
+      lay(dx, up - 1, 1, 2, red); lay(dx, up, 1, 1, t < 0.55 ? hot : orange);
+    }
+  }
+  ctx.globalAlpha = alpha;
+}
 function drawVfx(ctx, B, under) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   for (const v of B.vfx) {
@@ -7762,14 +7816,8 @@ function drawVfx(ctx, B, under) {
     if (v.k === 'plus') { healingCrosses(ctx, B, v, k); continue; }
     if (v.k === 'shield') { guardLight(ctx, B, v, k); continue; }
     if (v.k === 'wind') { quickAir(ctx, B, v, k); continue; }
-    if (v.k === 'flame' && v.f && !out(v.f)) {      // fury: fire coming up round his feet, in tongues that lean and leap, tall as it catches and dying down
-      const fx = Math.round(v.f.x * 2), fy = Math.round(v.f.y * 2), tc = B.clock;
-      for (let i = 0; i < 9; i++) {
-        const fl = Math.sin(tc * 17 + i * 2.3), h = Math.round((6 + (i * 5) % 7 + fl * 2.5) * Math.sin(Math.min(1, k * 5) * 1.5708) * (1 - k * k));
-        ctx.globalAlpha = Math.min(1, a * 2.2); flameAt(ctx, fx - 14 + Math.round(i * 3.5), fy - (i % 3 === 1 ? 0 : 1), h, Math.sin(tc * 9 + i * 1.7));
-        const up = (k * 60 + i * 13) % 30; ctx.globalAlpha = Math.min(1, a * 1.6) * (1 - up / 30); R(fx - 13 + ((i * 7) % 27), fy - 8 - up, 1, 1, i % 2 ? '#ffe27a' : '#f5a02a');      // and sparks going up from it
-      }
-    } else if (v.k === 'cracks') {             // a blow that takes in everyone near: the sand splits outward from it
+    if (v.k === 'flame') { furyFire(ctx, B, v, k); continue; }
+    if (v.k === 'cracks') {             // a blow that takes in everyone near: the sand splits outward from it
       const len = (v.r || 20) * 2 * Math.min(1, k * 2.6), D = fightDust(B, v.x * 2, v.y * 2), chip = D === DUST_SAND ? '#e2cf9c' : D.lite; ctx.globalAlpha = a * 0.85;
       for (let i = 0; i < 7; i++) { const an = i * 0.9 + 0.3; for (let q = 4; q < len; q += 3) R(v.x * 2 + Math.cos(an) * q + Math.sin(q * 1.3 + i) * 1.5, v.y * 2 + Math.sin(an) * q * 0.45, 2, 1, '#4a3320'); R(v.x * 2 + Math.cos(an) * len - 2, v.y * 2 + Math.sin(an) * len * 0.45 - k * 9, 4, 3, chip); }
     } else if (v.k === 'netdown') {
