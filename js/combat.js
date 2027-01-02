@@ -1829,6 +1829,101 @@ function retiariusWake(ctx, ab, d) {
   }
   ctx.globalAlpha = alpha;
 }
+// The leaf of the spear and the rings of the round shield, in the dots of the man.
+// In the phalanx other points come up in rank behind his own.
+function hoplomachusWake(ctx, ab, d) {
+  const k = ab.cast.sign, u = ab.u;
+  if (u >= 1) return;
+  const alpha = ctx.globalAlpha, round = Math.round, S = Math.sin, PI = Math.PI;
+  const bronze = '#a65424', gold = '#ffc54a', white = '#fff6c9', red = '#b62933', fire = '#ff8150', iron = '#3b6090', ice = '#9ee9ff';
+  const back = round(9 * poseEase(u / 0.65)), rise = round(5 * S(PI * u));
+  const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(d > 0 ? x : 1 - x - w, y, w, h); };
+  const gleam = (x, y, c) => {
+    R(x - 2, y, 5, 1, c); R(x, y - 3, 1, 7, c); R(x, y - 1, 1, 3, white);
+  };
+  // A fine shaft with its lower edge in shade. Leave a bright rib down the leaf.
+  const point = (x, y, w, slope, edge, lit) => {
+    let a = 0, v = y;
+    for (let i = 1; i <= w; i++) {
+      const b = y + round(slope * i / w);
+      if (v === b && i < w) continue;
+      R(x + a, v + 1, i - a, 1, edge); R(x + a, v, i - a, 1, lit);
+      a = i; v = b;
+    }
+    const m = x + w;
+    R(m - 6, v - 1, 5, 4, edge); R(m - 5, v - 2, 3, 5, lit);
+    R(m - 7, v, 8, 1, white); R(m - 2, v - 1, 2, 1, lit);
+  };
+  ctx.globalAlpha = alpha * (1 - poseEase((u - 0.47) / 0.53));
+  if (k === 'slam' || k === 'follow') {
+    // The rim rings out first. Only when the shield comes back does the spear go through.
+    const both = k === 'follow', r = 6 + round((both ? 6 : 10) * poseEase(u / 0.58)), x = 1 - back;
+    for (let i = -r; i <= r; i++) {
+      const h = round(Math.sqrt(r * r - i * i)), y = -21 + i;
+      const j = Math.min(r, Math.abs(i) + 1), w = Math.max(3, h - round(Math.sqrt(r * r - j * j)) + 1);
+      R(x - h, y, w, 1, bronze); R(x - h + 1, y, w - 1, 1, gold);
+      if (Math.abs(i) < r * 0.7) R(x - h + 1, y, 1, 1, white);
+      if (!both && h > 6) R(x - h + 5, y, 1, 1, gold);
+    }
+    gleam(x - r, -21, gold);
+    if (both && u > 0.3) point(-27, -17, 9 + round(23 * poseEase((u - 0.3) / 0.15)), -5, iron, ice);
+  } else if (k === 'keep' || k === 'clear') {
+    // The bright edge circles at shoulder height or passes low enough to lift sand.
+    const low = k === 'clear', y = low ? -10 : -24, a = (u * 9 - 0.5) * PI;
+    let x = 0, v = 0;
+    for (let i = 0; i <= 34; i++) {
+      const b = a - (34 - i) * 0.13, m = round(27 * Math.cos(b)), n = y + round(5 * S(b));
+      if (i) {
+        const l = Math.min(x, m), w = 1 + Math.abs(m - x);
+        R(l, n, w, 1, low ? bronze : iron);
+        if (i > 6) R(l, n - 1, w, 1, low ? gold : ice);
+        if (i > 22) R(l, n - 2, w, 1, white);
+      }
+      x = m; v = n;
+    }
+    gleam(x, v, low ? gold : ice);
+    if (low) for (let i = 0; i < 8; i++) R(i * 7 - 25, -2 - round(rise * Math.abs(S(i + a))), 2, 1, i % 2 ? white : bronze);
+  } else if (k === 'set' || k === 'brace') {
+    // The bronze shoes bite into the sand and the points rise behind the round shield.
+    for (let i = 0; i < (k === 'brace' ? 2 : 1); i++) {
+      const x = -20 - 8 * i, h = 15 + 2 * rise + 5 * i;
+      for (let j = 0; j < h; j++) {
+        const a = x + round(j * (i ? 0.22 : 0.4));
+        R(a, -3 - j, 2, 1, iron); R(a, -3 - j, 1, 1, ice);
+      }
+      const m = x + round(h * (i ? 0.22 : 0.4)), v = -3 - h;
+      R(m - 1, v - 2, 4, 4, bronze); R(m, v - 4, 3, 5, gold);
+      R(m + 1, v - 6, 1, 6, white); R(x - 2, -3, 5, 2, bronze); R(x - 1, -3, 3, 1, gold);
+    }
+  } else if (k === 'step' || k === 'charge' || k === 'lunge') {
+    const n = k === 'charge' ? 3 : k === 'step' ? 2 : 1;
+    for (let i = 0; i < n; i++) {
+      const x = -28 - back + i * 3, y = -13 - i * 6 - rise;
+      point(x, y, 18 + round(3 * S(PI * u - i)), n === 1 ? -5 : -2, i ? bronze : iron, i ? gold : ice);
+    }
+  } else if (k === 'impale' || k === 'skewer' || k === 'drive') {
+    const flat = k === 'drive', deep = k === 'skewer', x = -20 - back, y = flat ? -21 : deep ? -25 : -32;
+    point(x, y, 17, flat ? 0 : deep ? 2 : 8, flat ? bronze : red, flat ? gold : fire);
+    if (flat) R(x - 4, y + 3, 17, 1, gold);
+    else for (let i = 0; i < (deep ? 5 : 3); i++) R(x + 4 * i, y + 4 + round(u * (8 + i)) + (deep ? i % 2 : i * 2), 1, 2, red);
+  } else {
+    // A measured shaft, a pulse of red or an eye closing about a single point.
+    const x = -19 - back, heart = k === 'heart', y = heart ? -16 : k === 'eye' ? -27 : -22;
+    R(x - 5, y, 33, 1, heart ? red : iron); R(x - 1, y - 1, 29, 1, white);
+    if (k === 'measure') {
+      for (let i = 0; i < 5; i++) R(x + 4 * i, y - (i % 2 ? 2 : 4), 1, i % 2 ? 4 : 7, i % 2 ? ice : gold);
+    } else {
+      const h = heart ? rise + 2 : 8 - rise;
+      for (let i = -8; i <= 8; i++) {
+        const v = round(h * (1 - Math.abs(i) / 8));
+        R(x + 6 + i, y - v, 1, 2, heart ? fire : ice); R(x + 6 + i, y + v, 1, 2, heart ? red : iron);
+      }
+      gleam(x + 6, y, heart ? gold : white);
+    }
+  }
+  ctx.globalAlpha = alpha;
+}
+
 function drawFighter(ctx, f, o) {
   const P = poseOf(f);
   if (!P) return drawSprite(ctx, o);
@@ -2269,10 +2364,30 @@ const RETIARIUS_CAST = {
   'retiarius.skl3': { sign: 'weight', pose: { ffx: 5, bfx: -2.5, a1: 155, a2: 120, av: 3 } },
   'retiarius.skl4': { sign: 'land', pose: { py: 5, ffx: 8, bfx: -5, hy: 1, ht: -1 } },
 };
+// A round shield and a long spear. When he follows the shield with the point, keep both
+// arms on the turn they make together. His stance carries the weight of the two blows.
+const HOPLOMACHUS_CAST = {
+  'hoplomachus.str0': { sign: 'drive', pose: { py: 3, lean: 5, ffx: 9, bfx: -5, a1: 14, a2: 2, av: 0, wl: 4, sx: -2, sy: 3 } },
+  'hoplomachus.str1': { sign: 'slam', pose: { py: 4, lean: 5, ffx: 8, bfx: -4, av: -122, sx: 9, sy: -5, st: 2 } },
+  'hoplomachus.str2': { sign: 'impale', pose: { ffx: 6, bfx: -4, a1: -47, a2: 21, av: 24, sx: -1, sy: 2 } },
+  'hoplomachus.str3': { sign: 'follow', pose: { py: 3, lean: 5, ffx: 9, bfx: -3, ht: 1, hy: 1 } },
+  'hoplomachus.str4': { sign: 'skewer', pose: { lean: 5, ffx: 8, bfx: -3, a1: -13, a2: 10, av: 6, wl: 5, sx: -2, sy: -3 } },
+  'hoplomachus.agi0': { sign: 'lunge', pose: { lean: 4.5, ffx: 7, bfx: -5, bfy: 3, a1: 20, a2: 1, av: -7, sx: -1, sy: 2 } },
+  'hoplomachus.agi1': { sign: 'keep', pose: { lean: -1, ffx: 4, ffy: 3, bfx: -2, a1: -16, av: -8, sx: -4, sy: 3 } },
+  'hoplomachus.agi2': { sign: 'step', pose: { px: 2, ffx: 5, bfx: -3, bfy: 1, a1: -25, a2: -6, av: 4, sx: 3, sy: -1 } },
+  'hoplomachus.agi3': { sign: 'clear', pose: { py: 5, lean: 3, ffx: 6, bfx: -4, a1: 26, a2: 30, av: 17, sx: -3, sy: -3 } },
+  'hoplomachus.agi4': { sign: 'charge', pose: { lean: 5, ffx: 8, bfx: -4, bfy: 4, a1: -19, a2: 8, av: 1, wl: 5, sx: 4, sy: -3 } },
+  'hoplomachus.skl0': { sign: 'measure', pose: { px: 2, lean: 2, py: 2, ffx: 5, bfx: -3, a1: 8, a2: 0, av: 0, sx: -2, sy: 1 } },
+  'hoplomachus.skl1': { sign: 'set', pose: { py: 3, ffx: 4, bfx: -3, a1: 45, a2: -8, av: -6, wl: 3, sx: 2, sy: -1 } },
+  'hoplomachus.skl2': { sign: 'heart', pose: { py: 4, lean: 4, ffx: 7, bfx: -4, a1: 38, a2: 7, av: -13, sx: -3, sy: -2 } },
+  'hoplomachus.skl3': { sign: 'brace', pose: { py: 6, lean: 3, hy: 1, ffx: 6, bfx: -5, a1: 82, a2: -44, av: -54, wl: 3, sx: 3, sy: -4 } },
+  'hoplomachus.skl4': { sign: 'eye', pose: { px: 4, py: 3, lean: 3, ffx: 6, bfx: -2, a1: -28, a2: -5, av: 1, wl: 5, sx: -2, sy: 3 } },
+};
 const CAST_ART = {
   murmillo: { moves: MURMILLO_CAST, wake: murmilloWake },
   thraex: { moves: THRAEX_CAST, wake: thraexWake },
   retiarius: { moves: RETIARIUS_CAST, wake: retiariusWake },
+  hoplomachus: { moves: HOPLOMACHUS_CAST, wake: hoplomachusWake },
 };
 
 const ABIL_LUNGE = { px: 5.5, py: 3.6, lean: 4, hx: 1.2, hy: 0.4, ffx: 8, ffy: 0, bfx: -3, bfy: 0 };
