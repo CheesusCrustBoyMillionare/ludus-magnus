@@ -21060,6 +21060,42 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('the beast impact: fangs snap, a tusk rises and three claws rake down, on either hand', () => drawingGame()(function () {
+  const paint = (kind, k, dir = 1, under = false) => {
+    const v = { k: 'maul', kind, x: 96.25, y: 82.25, dir, dur: 0.26, t: 0.26 * k };
+    const cx = Math.round(v.x * 2) + dir * (beastFore(BEAST_ART[kind]) + 9), gy = Math.round(v.y * 2), marks = [];
+    const ctx = { globalAlpha: 1, fillRect(x, y, w, h) {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && y + h <= gy, 'a broken mark or a blow underfoot');
+      marks.push([dir > 0 ? x - cx : cx - x - w + 1, y - gy, w, h, this.fillStyle, this.globalAlpha]);
+    } };
+    drawVfx(ctx, { vfx: [v] }, under);
+    assert(ctx.globalAlpha === 1, 'the blow left the next picture faint');
+    return marks;
+  };
+  const top = m => Math.min(...m.map(r => r[1])), bottom = m => Math.max(...m.map(r => r[1] + r[3] - 1));
+  for (const kind of ['wolf', 'boar', 'lion', 'bear']) {
+    let light = 1;
+    for (const k of [0, 0.16, 0.35, 0.5, 0.75, 0.94]) {
+      const m = paint(kind, k), a = Math.max(...m.map(r => r[5]));
+      assert(m.length && JSON.stringify(m) === JSON.stringify(paint(kind, k, -1)), kind + ' missed its mark turning round');
+      assert(a > 0 && (k > 0.5 ? a < light : a <= light), kind + ' failed to fade');
+      light = a;
+    }
+    assert(!paint(kind, 0.3, 1, true).length && !paint(kind, 1).length, kind + ' struck on the ground or after the blow');
+  }
+  const open = paint('wolf', 0), shut = paint('wolf', 0.32), flash = r => r[1] === -13 && r[2] >= 7 && r[4] === '#ffffff';
+  assert(top(open) < top(shut) && bottom(open) > bottom(shut) && !open.some(flash) && shut.some(flash) && !paint('wolf', 0.7).some(flash), 'no snap between the jaws');
+  const tusk = paint('boar', 0.45);
+  assert(top(tusk) < top(paint('boar', 0.1)) && bottom(tusk) < bottom(paint('boar', 0.1)) && bottom(tusk) > bottom(paint('boar', 0.78)), 'the tusk did not sweep upwards');
+  const rake = kind => {
+    const start = paint(kind, 0.14), cut = paint(kind, 0.5), row = cut.filter(r => r[1] === -21);
+    assert(bottom(start) < bottom(cut) && top(cut) < top(paint(kind, 0.8)), 'the claws did not travel down');
+    assert(start.some(r => r[4] === '#ffffff') && !cut.some(r => r[4] === '#ffffff') && row.filter(r => r[4] === '#a32d25').length === 3, 'the light did not leave three red lines');
+    return row.reduce((n, r) => n + r[2], 0);
+  };
+  assert(rake('bear') > rake('lion'), 'the bear left no heavier mark than the lion');
+}));
+
 test('the guard impact: two bows of light leave the rim in turn, hold together to their tips and fade on either hand', () => drawingGame()(function () {
   const f = { x: 100.25, y: 82, g: {}, facing: 1, an: { meet: { x: 8, y: -28 } } };
   const v = { k: 'ward', f, x: 96, y: 81, met: true, col: '#ffe9a0', dur: 0.5 };
