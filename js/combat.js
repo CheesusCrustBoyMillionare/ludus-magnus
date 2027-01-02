@@ -7533,6 +7533,29 @@ function hamstringCut(ctx, v, k) {
   }
   ctx.globalAlpha = alpha;
 }
+// Four notched corners close on the opening in his guard. The point between them catches the light once.
+function closingMark(ctx, v, k) {
+  if (!v.f || out(v.f) || k >= 1) return;
+  const up = v.f.tall >> 1, cx = Math.round(v.f.x * 2), cy = Math.round(v.f.y * 2) - up, alpha = ctx.globalAlpha;
+  const close = Math.min(1, k * 2.5), r = 18 - Math.round(7 * close * close), ry = Math.min(r, up - 2);
+  const flash = Math.max(0, 1 - Math.abs(k - 0.4) * 6), arm = Math.round(4 * flash);
+  const dark = '#812519', gold = '#ffcf78', white = '#ffffff';
+  const lay = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(cx + x, cy + y, w, h); };
+  ctx.globalAlpha = Math.min(1, (1 - k) * 1.6);
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+    const corner = (x, y, w, h, col) => lay(sx * (r - x) - (sx > 0 ? w - 1 : 0), sy * (ry - y) - (sy > 0 ? h - 1 : 0), w, h, col);
+    corner(1, -1, 7, 1, dark); corner(-1, 1, 1, 7, dark); corner(0, 0, 1, 1, dark);
+    corner(1, 0, 7, 1, v.col); corner(0, 1, 1, 7, v.col);
+    corner(2, 1, 4, 1, gold); corner(1, 2, 1, 4, gold);
+    corner(1, 1, 1, 1, white); corner(2, 2, 1, 1, arm ? white : v.col);
+  }
+  const ray = Math.max(2, arm + 1);
+  lay(-1, -1, 3, 3, arm >= 3 ? white : v.col);
+  lay(-ray, 0, ray * 2 + 1, 1, gold); lay(0, -ray, 1, ray * 2 + 1, gold);
+  lay(-arm, 0, arm * 2 + 1, 1, white);
+  if (arm) lay(0, -arm, 1, arm * 2 + 1, white);
+  ctx.globalAlpha = alpha;
+}
 function drawVfx(ctx, B, under) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   for (const v of B.vfx) {
@@ -7556,11 +7579,11 @@ function drawVfx(ctx, B, under) {
     if (v.k === 'shards') { guardFragments(ctx, v, k); continue; }
     if (v.k === 'slashx') { finishingCuts(ctx, v, k); continue; }
     if (v.k === 'legcut') { hamstringCut(ctx, v, k); continue; }
-    if (v.k === 'mark' && v.f && !out(v.f)) {       // he is open: a mark closes on him
-      const sz = 18 - 9 * Math.min(1, k * 2.5), cx = v.f.x * 2, cy = v.f.y * 2 - 22; ctx.globalAlpha = Math.min(1, a * 1.6);
-      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { R(cx + sx * sz + (sx > 0 ? -6 : 0), cy + sy * sz + (sy > 0 ? -1 : 0), 8, 2, v.col); R(cx + sx * sz + (sx > 0 ? 0 : 0), cy + sy * sz + (sy > 0 ? -6 : 0), 2, 8, v.col); }
-      R(cx - 1, cy - 1, 3, 3, '#ffffff');
-    } else if (v.k === 'drip' && v.f && !out(v.f)) {       // his arm fails him: strength running out of it
+    if (v.k === 'mark') {
+      if (!B.vfx.some(m => m.k === 'mark' && m.f === v.f && m.t < v.t)) closingMark(ctx, v, k);
+      continue;
+    }
+    if (v.k === 'drip' && v.f && !out(v.f)) {       // his arm fails him: strength running out of it
       ctx.globalAlpha = a;
       for (let i = 0; i < 3; i++) { const d = (k * 34 + i * 9) % 24, px = v.f.x * 2 - 8 + i * 8, py = v.f.y * 2 - 42 + d; R(px, py, 1, 5, v.col); R(px - 1, py + 4, 3, 1, v.col); R(px, py + 5, 1, 1, v.col); }
     } else if (v.k === 'plus' && v.f && !out(v.f)) {       // mending: green crosses going up
@@ -7643,7 +7666,10 @@ function drawAuras(ctx, B, T) {
       }
     }
     if (f.open > 0) {                           // open to every blow: the mark stays on him
-      ctx.globalAlpha = 0.55 + 0.35 * Math.sin(T * 9); const sz = 11, cy = y - 22;
+      // Let the standing mark show through as the four corners settle on it.
+      let show = 1;
+      for (const v of B.vfx || []) if (v.k === 'mark' && v.f === f) show = Math.min(show, Math.max(0, 2 * v.t / v.dur - 1));
+      ctx.globalAlpha = show * (0.55 + 0.35 * Math.sin(T * 9)); const sz = 11, cy = y - (f.tall >> 1);
       for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { R(x + sx * sz + (sx > 0 ? -4 : 0), cy + sy * sz + (sy > 0 ? -1 : 0), 6, 2, '#ff6a3a'); R(x + sx * sz, cy + sy * sz + (sy > 0 ? -4 : 0), 2, 6, '#ff6a3a'); }
     }
     if (f.stun > 0.35) {

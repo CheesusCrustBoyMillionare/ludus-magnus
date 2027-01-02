@@ -21060,6 +21060,41 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('the closing target mark: one set of corners follows the exposed fighter and settles into the standing mark', () => drawingGame()(function () {
+  newGame();
+  const man = cls => makeGladiator(30, { cls }), B = createBattle([man('murmillo')], [man('thraex')], { tier: 2, noIntro: true });
+  const [f, o] = B.fighters;
+  f.acc = 1; o.dodge = 0; o.block = 0;
+  castNow(B, f, ABILITIES.murmillo.skl[2]);
+  const mark = B.vfx.find(v => v.k === 'mark');
+  assert(mark && mark.f === o && mark.dur === 0.7 && o.open > 0, 'Find the gap left no mark on its man');
+  const paint = (target, k, how) => {
+    const dots = [], ctx = { globalAlpha: 1, fillRect(x, y, w, h) {
+      const dx = x - Math.round(target.x * 2), dy = y - Math.round(target.y * 2) + (target.tall >> 1);
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && dy > -(target.tall >> 1) && dy + h <= (target.tall >> 1), 'a corner reached the bar or the ground');
+      if (this.globalAlpha) dots.push([dx, dy, w, h, this.fillStyle, this.globalAlpha]);
+    } };
+    const v = { ...mark, f: target, t: k * mark.dur }, b = { vfx: [v], fighters: [target] };
+    if (how === 'again') b.vfx.unshift({ ...v, t: v.t + 0.2 });
+    if (how === 'aura') drawAuras(ctx, b, 0);
+    else drawVfx(ctx, b, how === 'under');
+    assert(ctx.globalAlpha === 1, 'the mark dimmed the next picture');
+    return dots;
+  };
+  const standing = { x: 91.25, y: 83.75, tall: MAN_TALL, open: 2 };
+  const [start, closing, shut, late] = [0, 0.3, 0.4, 0.85].map(k => paint(standing, k));
+  const width = a => Math.max(...a.map(d => d[0] + d[2])), glint = a => a.some(d => d[4] === '#ffffff' && d[2] > 1);
+  assert(width(start) > width(closing) && width(closing) > width(shut) && width(shut) === width(late), 'the four corners did not close');
+  assert(!glint(start) && glint(shut) && !glint(late) && late[0][5] < shut[0][5], 'the point did not flash once and fade');
+  assert(!paint(standing, 0.4, 'aura').length && paint(standing, 0.85, 'aura').length && !paint(standing, 1).length, 'the standing mark did not take over');
+  assert(!paint(standing, 0.3, 'under').length && !paint({ ...standing, down: true }, 0.3).length && !paint({ ...standing, yielded: true }, 0.3).length, 'a mark behind a man or on one who is out');
+  for (const tall of [MAN_TALL * 1.2, ...Object.values(BEAST_ART).map(a => a.lh + a.bh + 9)]) {
+    const moved = { ...standing, x: 130, y: 75, tall };
+    paint(moved, 0);
+    assert(JSON.stringify(paint(moved, 0.4, 'again')) === JSON.stringify(shut), 'a second mark or one off the middle of its fighter');
+  }
+}));
+
 test('the low hamstring strike: the white edge turns up past the knee and a drop falls to the ground', () => drawingGame()(function () {
   newGame();
   const man = cls => makeGladiator(30, { cls }), B = createBattle([man('thraex')], [man('murmillo')], { tier: 2, noIntro: true });
