@@ -21060,6 +21060,45 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('the contact spark: light stays where the blow met steel or landed, the splinters fly on and fall as they fade', () => drawingGame()(function () {
+  const f = { x: 96, y: 82, facing: -1, g: {}, an: { meet: { x: 8, y: -27 } } };
+  const paint = (v, k, dir = 1, wild = true, under = false) => {
+    const dots = [], glows = [], ctx = {
+      globalAlpha: 1, globalCompositeOperation: 'source-over',
+      save() { this.was = [this.globalAlpha, this.globalCompositeOperation]; },
+      restore() { [this.globalAlpha, this.globalCompositeOperation] = this.was; },
+      createRadialGradient() { return { addColorStop() {} }; },
+      fillRect(x, y, w, h) {
+        assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && this.globalAlpha > 0 && this.globalAlpha <= 1, 'a broken spark');
+        if (this.globalCompositeOperation === 'screen') glows.push(this.globalAlpha);
+        else dots.push([x, y, w, this.globalAlpha, this.fillStyle]);
+      }
+    };
+    drawVfx(ctx, { wild, vfx: [{ ...v, dir, t: k * v.dur }] }, under);
+    assert(ctx.globalAlpha === 1 && ctx.globalCompositeOperation === 'source-over', 'the light was left on the picture');
+    assert(glows.length === +(!wild && !under && k < 0.6), 'the sand caught the flash out of place or out of time');
+    return dots;
+  };
+  for (const size of [0.75, 0.9, 1.2, 1.5, 1.85]) {
+    const met = size === 0.75 || size === 1.5, dur = met ? (size > 1 ? 0.26 : 0.16) : 0.22;
+    const v = { k: 'hit', size, met, dur, f, x: 94.25, y: 80, up: 10, col: met ? '#ffe9a0' : '#ffffff', col2: met ? '#c9d1d9' : '#e8584a' };
+    for (const wild of [true, false]) {
+      const [cx, cy] = blowSpot({ wild }, v), at = dots => dots.some(([x, y, w, , col]) => y === cy && x <= cx && x + w > cx && col === '#ffffff');
+      const first = paint(v, 0.1, 1, wild), far = paint(v, 0.68, 1, wild), last = paint(v, 0.92, 1, wild);
+      assert(at(first) && !at(far) && first.some(d => d[4] === v.col2), 'the flash missed the blow, lost its colour or hung in the air');
+      const reach = dots => Math.max(...dots.map(d => d[0] + d[2] - 1)) - cx, foot = dots => Math.max(...dots.map(d => d[1]));
+      assert(reach(far) > reach(first) && foot(last) > foot(far) && last.length, 'the splinters did not fly out and fall');
+      const light = dots => Math.max(...dots.map(d => d[3]));
+      assert(light(first) > light(far) && light(far) > light(last), 'the spark did not fade');
+      for (const k of [0.1, 0.45, 0.92]) {
+        const other = paint(v, k, -1, wild).map(([x, y, w, ...rest]) => [2 * cx + 1 - x - w, y, w, ...rest]);
+        assert(JSON.stringify(other) === JSON.stringify(paint(v, k, 1, wild)), 'the spark failed to follow the direction of the blow');
+      }
+      assert(!paint(v, 0.1, 1, wild, true).length && !paint(v, 1, 1, wild).length, 'a spark went underfoot or outlasted the blow');
+    }
+  }
+}));
+
 test('the standard attack stroke: the blade cuts its own way on either hand and the light dies back to the point', () => drawingGame()(function () {
   const f = { x: 94.25, y: 80.25 }, fx = { k: 'swing', f, x: 90, y: 82, dur: 0.17, col: '#efe8d2' };
   const paint = (v, k, dir = 1, under = false) => {
