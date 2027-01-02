@@ -7879,10 +7879,44 @@ function fallenNet(ctx, B, v, k) {
   netWeb(ctx, x, y, rx, ry, 0, 0, v.shed ? 0.3 : dir * 3.6, fold);
   ctx.globalAlpha = 1;
 }
+// The blow is already home. The light follows the man, in long and short strokes
+// from his heels to his shoulders. On a turn it follows the tracks in the sand.
+function rushLines(ctx, B, v, k) {
+  const dx = (v.x2 - v.x) * 2, dy = (v.y2 - v.y) * 2, run = Math.max(Math.abs(dx), Math.abs(dy));
+  if (k >= 1 || run < 1) return;
+  const turn = B.vfx.some(t => t.k === 'trail' && t.flank && t.x === v.x && t.y === v.y && t.x2 === v.x2 && t.y2 === v.y2);
+  const bow = turn ? flankBow(Math.hypot(dx, dy) / 2) : 0, steep = Math.abs(dy) > Math.abs(dx);
+  const alpha = ctx.globalAlpha, fade = alpha * Math.min(1, (1 - k) * 1.5), shade = B.lying ? '#435577' : '#794221';
+  const span = Math.max(30, run), ux = dx / run, uy = dy / run, across = dx < 0 ? -uy : uy;
+  const lag = [0.46, 0.22, 0.62, 0.36, 0.52, 0.29];
+  const men = B.fighters ? B.fighters.filter(f => !out(f)) : [];
+  for (let i = 0; i < lag.length; i++) {
+    const long = i % 2, side = (i - 2.5) * 6;
+    const head = Math.round(run - 11 - span * lag[i] * (1 - k) * (1 - k));
+    const tail = Math.round(Math.min(span * 0.36, long ? 30 : 17) * (1 - k * k));
+    const light = fade * (long ? 1 : 0.78);
+    for (let j = tail; j >= 0; j--) {
+      // The tail breaks into flecks. A pale point and a darker edge pick it out against the ground.
+      if (j > 3 && (j === tail - 2 || j === tail - 3 || j === tail - 6)) continue;
+      const step = head - j, lift = bow && bow * Math.sin(Math.PI * clamp(step / run, 0, 1));
+      const x = Math.round(v.x * 2 + step * ux + side * across);
+      const y = Math.round(v.y * 2 + step * uy - 22 - side * Math.abs(ux) - lift);
+      let hidden = false;
+      for (const f of men) if (Math.abs(x - f.x * 2) < 9 && y >= f.y * 2 - f.tall - 2 && y <= f.y * 2 + 2) { hidden = true; break; }
+      if (hidden) continue;
+      const tip = j < tail * 0.38, thick = long && tip && j > 1 && k < 0.7;
+      const w = thick && steep ? 2 : 1, h = thick && !steep ? 2 : 1;
+      ctx.globalAlpha = light * (j > tail * 0.7 ? 0.4 : 0.75);
+      ctx.fillStyle = shade; ctx.fillRect(x + (steep ? 1 : 0), y + (steep ? 0 : 1), 1, 1);
+      ctx.globalAlpha = light; ctx.fillStyle = tip ? '#fffef1' : j > tail * 0.7 ? '#ffcb62' : '#ffea99';
+      ctx.fillRect(x + 1 - w, y + 1 - h, w, h);
+    }
+  }
+  ctx.globalAlpha = alpha;
+}
 function drawVfx(ctx, B, under) {
-  const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   for (const v of B.vfx) {
-    const k = clamp(v.t / v.dur, 0, 1), a = 1 - k;
+    const k = clamp(v.t / v.dur, 0, 1);
     if (!!v.under !== under) continue;
     if (v.k === 'push') { pushWave(ctx, v, k); continue; }
     if (v.k === 'ring') { groundRing(ctx, v, k); continue; }
@@ -7913,9 +7947,7 @@ function drawVfx(ctx, B, under) {
     if (v.k === 'flame') { furyFire(ctx, B, v, k); continue; }
     if (v.k === 'cracks') { groundCracks(ctx, B, v, k); continue; }
     if (v.k === 'netdown') { fallenNet(ctx, B, v, k); continue; }
-    if (v.k === 'speed') {              // a rush: lines of speed along the way he came
-      for (let i = 0; i < 6; i++) { const q = (k * 1.5 + i * 0.17) % 1, px = v.x + (v.x2 - v.x) * q, py = v.y + (v.y2 - v.y) * q; ctx.globalAlpha = a * 0.8; R(px * 2 - 9, py * 2 - 8 - i * 6, 18, 1, '#fff0c0'); }
-    }
+    if (v.k === 'speed') rushLines(ctx, B, v, k);
   }
   ctx.globalAlpha = 1;
 }
