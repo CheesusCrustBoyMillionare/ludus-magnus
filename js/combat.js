@@ -1552,6 +1552,103 @@ function poseOf(f) {
   else if (p.k === 'hop') P.lift = S(u * PI) * 9;                           // a skip out of reach
   return P;
 }
+// The wings of his shield open out behind him. Paint them in his own dots, before the man,
+// so they turn with him and never lie across his face, his blade or the hand on the board.
+function murmilloWake(ctx, ab, d) {
+  const k = ab.cast.sign, u = ab.u;
+  if (u >= 1) return;
+  const alpha = ctx.globalAlpha, fade = 1 - poseEase((u - 0.45) / 0.55);
+  const R = (x, y, w, h, c) => {
+    ctx.fillStyle = c; ctx.fillRect(d > 0 ? x : 1 - x - w, y, w, h);
+  };
+  const light = '#fff8cd', gold = '#ffce56', bronze = '#ae501e', ice = '#dbfaff', blue = '#619ee1', steel = '#254c85';
+  const spread = Math.round(8 * (1 - (1 - u) ** 3)), rise = Math.round(7 * Math.sin(Math.PI * u));
+  ctx.globalAlpha = alpha * fade;
+  if (k === 'wall' || k === 'iron' || k === 'counter') {
+    // A rank of tall curved boards locks into place. On the counter a point comes past the rim.
+    const set = Math.round(6 * (1 - poseEase(u * 3)));
+    for (const side of [-1, 1]) {
+      if (side === 1 && k === 'counter') continue;
+      const x = side * (13 + set) - 3, y = (k === 'iron' ? -30 : -25) + set, h = k === 'iron' ? 24 : 19;
+      R(x, y + 1, 8, h - 2, '#22498480'); R(x + 1, y, 6, h, '#528fe473');
+      R(x, y + 1, 1, h - 2, steel); R(x + 7, y + 1, 1, h - 2, blue);
+      R(x + 1, y, 6, 1, ice); R(x + 1, y + h - 1, 6, 1, steel);
+      R(x + 1, y + 1, 1, h - 2, blue); R(x + 6, y + 1, 1, h - 2, ice);
+      const mid = y + (h >> 1);
+      for (const v of [-1, 1]) {
+        R(x + 2, mid + 5 * v, 1, 1, light); R(x + 5, mid + 5 * v, 1, 1, light); R(x + 3, mid + 4 * v, 2, 1, gold);
+      }
+      R(x + 2, mid - 1, 4, 3, steel); R(x + 3, mid - 2, 2, 4, ice);
+      R(x + 2, mid - 1, 3, 2, gold); R(x + 3, mid - 1, 1, 1, light);
+      if (k === 'iron') for (const v of [y + 3, y + h - 5]) {
+        R(x, v, 8, 2, steel); R(x + 1, v, 6, 1, ice); R(x + 3, v + 1, 2, 1, blue);
+      }
+    }
+    if (k === 'counter') {
+      const x = 12 + Math.round(9 * poseEase((u - 0.08) * 3));
+      R(4, -15, x - 6, 3, steel); R(4, -15, x - 5, 1, ice); R(7, -14, x - 6, 1, gold);
+      R(x - 3, -16, 3, 5, bronze); R(x - 2, -15, 4, 3, gold); R(x - 3, -15, 4, 1, light); R(x, -14, 4, 1, light);
+    }
+  } else if (k === 'second' || k === 'third') {
+    // Laurel grows up from the sand. On the third wind both branches open and the tips turn gold.
+    const n = 3 + Math.round(5 * poseEase(u * 2));
+    for (const side of [-1, 1]) {
+      if (side > 0 && k === 'second') continue;
+      for (let i = 0; i < n; i++) {
+        const x = side * (7 + Math.round(9 * Math.sin(i * 0.31)) + (rise >> 1)), y = -2 - 3 * i - (spread >> 1);
+        const out = i & 1 ? side : -side, c = k === 'third' && i >= 5 ? gold : '#aee866';
+        R(x, y - 2, 1, 4, '#36652d'); R(x - 1 + out, y - 2, 3, 2, '#417533');
+        R(x - 1 + out * 2, y - 3, 3, 2, c); R(x + out * 3, y - 4, 1, 2, light);
+        R(x, y - 1, 1, 1, light);
+      }
+    }
+  } else if (k === 'chop' || k === 'flank') {
+    // A high stroke through the air, or the low curve of a run round the guard.
+    for (let i = 0; i < 15; i++) {
+      const t = (i + spread) / 22, high = k === 'chop';
+      const x = high ? -10 + Math.round(18 * t * t) : -27 + 2 * i + (spread >> 1);
+      const y = high ? -16 - i - spread : -3 - Math.round(12 * Math.sin(Math.PI * t));
+      R(x, y, 3, 1, bronze); R(x + 1, y - (high ? 0 : 1), 2, 1, i < 5 ? gold : light);
+      if (i > 4 && !(i & 1)) R(x - (high ? 3 : 0), y - (high ? 0 : 4), 2, 1, gold);
+    }
+  } else if (k === 'gap' || k === 'rim') {
+    // Two edges of blue light taper to the height of the point.
+    for (let i = 0; i < 8; i++) {
+      const y = k === 'rim' ? -6 - i : -23;
+      const x = -25 + spread + 3 * i;
+      R(x, y + 1, 3, 1, steel); R(x, y, 3, 1, i < 2 ? blue : ice);
+      if (i > 1 && i < 6) R(x, y - 1, 4, 1, blue);
+      if (i < 4) for (const side of [-1, 1]) R(x + 1, y + side * (5 - i), 2, 1, ice);
+    }
+  } else if (k === 'break' || k === 'wreck') {
+    // The sand kicks up in ridges, two more breaking behind the first when he wrecks the line.
+    for (let j = 0; j < (k === 'wreck' ? 5 : 3); j++) {
+      const x = -5 - 4 * j - spread, h = 3 + (j % 2 ? 1 : 4) + rise - j;
+      for (let i = 0; i < h; i++) {
+        const a = x - Math.round(i * i * 0.045);
+        R(a, -i - 1, 3, 1, bronze); R(a + 1, -i - 1, 2, 1, i < h - 3 ? gold : light);
+      }
+      R(x - Math.round(h * h * 0.05) - 2, -h - 3, 2, 1, light);
+    }
+  } else {
+    // The wings stream from the heel, the shoulder or the boss. Two horns turn up under the heavy blow.
+    const low = k === 'feet', bull = k === 'bull', rush = k === 'rush';
+    const y = low ? -10 - (rise >> 1) : bull ? -15 : rush ? -25 : -21;
+    for (let i = 0; i < (rush ? 4 : 3); i++) {
+      const w = (rush ? 28 : low ? 14 : 20) - i * 3, v = y + 3 * i;
+      const x = (low ? -2 : 3) - (spread >> 1) - w - (bull ? 5 * i : 0);
+      R(x + 3, v, w - 3, 2, low ? steel : bronze); R(x + 1, v - 1, w - 4, 2, low ? blue : gold);
+      R(x - 1, v - 2, 4, 1, light); R(x + 3, v - 1, w - 6, 1, light);
+      R(x - 4, v - 2 - i, 2, 1, low ? ice : gold);
+      if (bull && i !== 1) for (let j = 0; j < 7; j++) {
+        const a = x - 2 - Math.round(j * (10 - j) / 5);
+        R(a, v - 2 - j, 3, 1, bronze); R(a + 1, v - 2 - j, 2, 1, light);
+      }
+    }
+  }
+  ctx.globalAlpha = alpha;
+}
+
 function drawFighter(ctx, f, o) {
   const P = poseOf(f);
   if (!P) return drawSprite(ctx, o);
@@ -1571,6 +1668,7 @@ function drawFighter(ctx, f, o) {
   }
   ctx.save();
   ctx.translate(Math.round(x * FINE) / FINE, Math.round((y - P.lift) * FINE) / FINE);
+  if (o.abil && o.abil.cast) murmilloWake(ctx, o.abil, o.facing);
   drawSprite(ctx, Object.assign({}, o, { x: 0, y: 0, facing: o.facing * P.flip, shadow: !air ? o.shadow : sil ? Object.assign({}, o.shadow, { air: P.lift }) : none }));
   ctx.restore();
 }
@@ -1933,6 +2031,25 @@ const POSE_KNEEL = { px: 0, py: 7.5, lean: 0.5, hx: 0.3, hy: 0.8, ht: 0.5, ffx: 
 const POSE_SLUMP = { px: 1.5, py: 9.5, lean: 6.5, hx: 1.5, hy: 2.5, ht: 1.5, a1: 60, a2: 40, b1: 50, b2: 30 };
 const POSE_CHEER = { a1: -139, r1: 5, a2: -92, r2: 5.4, av: -110, lean: -0.5, hy: -0.5, ht: -0.5, b1: -30, q1: 5, b2: -65, q2: 5, bv: -67, sy: -3, ffx: 2, bfx: -2 };
 // What his body does in an ability (f.pose, set by castAbility; where the whole of him goes is poseOf's).
+// What tells one of the Murmillo's moves from another. A bash leads with the top of the board,
+// a rush with the knee and Bull's weight with the shoulder. He drops low to get under a rim.
+const MURMILLO_CAST = {
+  'murmillo.str0': { sign: 'bash', pose: { sx: 7, sy: -3, st: 2, lean: 3.5, av: -28 } },
+  'murmillo.str1': { sign: 'chop', pose: { sx: -3, sy: 2, st: -2, ffx: 6, bfx: -3, ht: 1 } },
+  'murmillo.str2': { sign: 'break', pose: { px: 4, py: 3.5, sx: 6, sy: 0, st: -1, ffx: 8, av: 12 } },
+  'murmillo.str3': { sign: 'bull', pose: { py: 5, lean: 6, sy: -2, st: -2, ht: 1.6, av: 20, bfx: -4 } },
+  'murmillo.str4': { sign: 'wreck', pose: { px: 6, py: 4, sx: 7, sy: -3, st: 2, ffx: 9, av: -50 } },
+  'murmillo.agi0': { sign: 'rush', pose: { lean: 5.5, bfx: -5, bfy: 4, ffx: 5, sx: 6, sy: -2, st: 1, av: 30 } },
+  'murmillo.agi1': { sign: 'feet', pose: { ffx: 3, ffy: 4, bfx: -1, lean: 2, av: -22, sy: -1 } },
+  'murmillo.agi2': { sign: 'second', pose: { px: -1, lean: -2, ffy: 0, sx: 2, sy: 2, av: -65 } },
+  'murmillo.agi3': { sign: 'flank', pose: { px: 4, py: 2, sx: -2, sy: 2, st: -2, bfx: -4, bfy: 3, av: 12 } },
+  'murmillo.agi4': { sign: 'third', pose: { sx: -1, sy: -4, st: -1, bfx: -3, bfy: 2, av: -115 } },
+  'murmillo.skl0': { sign: 'wall', pose: { sx: 3, sy: -3, st: 1, lean: 1, ffx: 4, bfx: -3 } },
+  'murmillo.skl1': { sign: 'counter', pose: { px: -1, sx: 4, st: -1, a1: 110, a2: 5, av: -12, ffx: 3 } },
+  'murmillo.skl2': { sign: 'gap', pose: { py: 2, lean: 3, sx: -2, sy: 2, a2: -10, av: -8 } },
+  'murmillo.skl3': { sign: 'iron', pose: { py: 4.5, lean: 1.5, hy: 2, ffx: 5, bfx: -4, sx: 2, sy: -5, st: 0 } },
+  'murmillo.skl4': { sign: 'rim', pose: { py: 6, lean: 5, hy: 2, sx: -3, sy: -3, st: 2, a1: 40, a2: 22, av: -12 } },
+};
 const ABIL_LUNGE = { px: 5.5, py: 3.6, lean: 4, hx: 1.2, hy: 0.4, ffx: 8, ffy: 0, bfx: -3, bfy: 0 };
 const ABIL_AIR = { px: 1, lean: 2, ffx: 2, ffy: 3, bfx: -2.5, bfy: 2.5 }, ABIL_LAND = { py: 4, lean: 3.4, hx: 1, hy: 1.2, ffx: 4, ffy: 0, bfx: -2, bfy: 0 };
 const ABIL_SPIN = { py: 1, lean: 0, ffx: 1, bfx: -1, a1: 0, r1: 4.6, a2: 0, r2: 5, av: 0, b1: 170, b2: 175, bv: 180, sx: -3, sy: 0 };
@@ -2146,6 +2263,11 @@ function sprPose(o) {
     } else if (k === 'surge') poseMix(p, ABIL_SURGE, S(u * PI));                                // draws himself up
     else if (k === 'throw') poseMix(p, ABIL_THROW, Math.pow(1 - u, 1.8));                       // the whole arm forward and his weight after it; then back onto his heels
     else if (k === 'hop') { poseMix(p, ABIL_HOP, S(u * PI)); if (u > 0.8) p.py += 2 * S((u - 0.8) / 0.2 * PI); }      // a skip out of reach, and he lands on bent knees
+    if (ab.cast) {
+      // A blow begins at contact. A man steadying himself or taking a breath settles into his pose instead.
+      const weight = k === 'surge' || k === 'brace' ? S(PI * u) : 1 - poseEase((u - 0.28) / 0.72);
+      poseMix(p, ab.cast.pose, weight);
+    }
   }
   // ---- what is done to him ----
   const rc = upright ? o.recoil || 0 : 0;      // thrown back he rocks back and braces; carried forward he goes with it
@@ -8437,7 +8559,7 @@ function drawBattle(ctx, B) {
       // (gath: ready and waiting a few paces from his man, he has gathered, and is seen to have: gathered. Not where his
       // blow will be at the man the player fights as, since that one is made from the beginning.)
       gath: fighting && !f.g.beast && f.state === 'ready' && f.cd <= 0 && !(f.stun > 0) && (f === B.me || t !== B.me) ? clamp(-f.cd / (f.atkTime * GATHER), 0, 1) * clamp(1 - (off - f.reach * 1.3) / 10, 0, 1) : 0,
-      abil: ps ? { k: ps.k, u: clamp(1 - ps.t / ps.dur, 0, 1), dur: ps.dur, n: ps.n, more: !!f.combo, dir: ps.gx ? clamp(-ps.gx * f.facing, -1, 1) : 0 } : null,
+      abil: ps ? { k: ps.k, cast: f.g.cls === 'murmillo' && MURMILLO_CAST[f.lastCast], u: clamp(1 - ps.t / ps.dur, 0, 1), dur: ps.dur, n: ps.n, more: !!f.combo, dir: ps.gx ? clamp(-ps.gx * f.facing, -1, 1) : 0 } : null,
       netOut: f.g.cls === 'retiarius' && netAway(B, f),
       recoil: clamp(-f.kx * f.facing / 40, -1, 1), shadow, light: dark ? null : lightOn(f),      // (thrown back he rocks back; carried forward, after his own blow or by one from behind, he goes with it)
       hit: f.hitT > 0 ? f.hitT / HIT_TIME : 0, hitD: f.hitD, hitW: f.hitW,
