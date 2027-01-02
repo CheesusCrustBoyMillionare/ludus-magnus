@@ -6994,6 +6994,54 @@ function attackStroke(ctx, v, k) {
   }
   ctx.globalAlpha = alpha;
 }
+// A spark flies on in the direction of the blow, or back at the man whose blow was turned.
+// A few short splinters leap back from the point of contact.
+const HIT_SPLINTERS = [[3, -17], [10, -9], [22, -6], [14, 2], [18, 11], [5, 12], [-7, -9], [-6, 5]];
+function contactSpark(ctx, B, v, k) {
+  if (k >= 1) return;
+  const [cx, cy] = blowSpot(B, v), size = (v.size || 1) * (v.met ? 0.78 : 1);
+  const alpha = ctx.globalAlpha, a = 1 - k, flight = 1 - a * a, rim = v.col2 || v.col;
+  const shade = v.met ? '#526072' : '#a12f22', hot = v.met ? v.col : '#ffba49';
+  const dot = (x, y, w, h, col) => {
+    ctx.fillStyle = col; ctx.fillRect(cx + (v.dir > 0 ? x : 1 - x - w), cy + y, w, h);
+  };
+  // The sand catches a little of the flash. Out in the province there is only the spark.
+  if (!B.wild && k < 0.6) {
+    const r = Math.round(size * (18 + 5 * flight)), glow = ctx.createRadialGradient(cx + 0.5, cy + 0.5, 0, cx + 0.5, cy + 0.5, r);
+    glow.addColorStop(0, '#ffdf7a'); glow.addColorStop(0.35, '#ff982a85'); glow.addColorStop(1, '#ff640700');
+    ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = 1 - k / 0.6;
+    ctx.fillStyle = glow; ctx.fillRect(cx - r, cy - r, 2 * r + 1, 2 * r + 1); ctx.restore();
+  }
+  const reach = size * (0.34 + 0.86 * flight), light = Math.min(1, a * 1.8);
+  for (let i = 0; i < HIT_SPLINTERS.length; i++) {
+    const [dx, dy] = HIT_SPLINTERS[i], wide = i < 6 && i % 2 === 0 && k < 0.65;
+    const tx = Math.round(dx * reach), ty = Math.round(dy * reach), n = Math.max(1, Math.abs(tx), Math.abs(ty));
+    const tail = Math.round(n * (0.26 + 0.72 * k)), drop = Math.round(k * k * (6 + i % 3 * 3));
+    for (let j = tail; j <= n; j++) {
+      const t = j / n, x = Math.round(tx * t), y = Math.round(ty * t) + drop;
+      ctx.globalAlpha = light * (0.42 + 0.58 * t);
+      if (wide && j > tail && j < n) {
+        if (Math.abs(dy) > Math.abs(dx)) dot(x - 1, y, 1, 1, rim);
+        else dot(x, y + 1, 1, 1, rim);
+      }
+      const col = j - tail > (n - tail) * 0.6 ? v.col : hot;
+      dot(x, y, 1, 1, j === n ? '#ffffff' : j === tail ? rim : col);
+    }
+  }
+  // Draw the white heart in stepped rows. It closes while the splinters are still flying.
+  if (k < 0.62) {
+    const q = k / 0.62, arm = Math.max(1, Math.round(size * (6 + 2 * Math.min(1, k * 9)) * (1 - q * 0.76)));
+    ctx.globalAlpha = Math.min(1, (1 - q) * 2);
+    for (let y = -arm; y <= arm; y++) {
+      const d = Math.abs(y), w = d ? Math.round(arm * 0.6 * Math.pow(1 - d / arm, 3)) : arm + 1;
+      if (d > arm * 0.68) { dot(0, y, 1, 1, d === arm ? rim : hot); continue; }
+      dot(-w - 1, y, 2 * w + 3, 1, shade);
+      dot(-w, y, 2 * w + 1, 1, hot);
+      if (w > 0) dot(1 - w, y, 2 * w - 1, 1, '#ffffff');
+    }
+  }
+  ctx.globalAlpha = alpha;
+}
 function drawVfx(ctx, B, under) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   // A line of light from one place to another: as thick as w0 where it begins and a point where it ends, in c0 and, toward the point, c1.
@@ -7014,31 +7062,8 @@ function drawVfx(ctx, B, under) {
     if (v.k === 'trail') { moveTrail(ctx, B, v, k); continue; }
     if (v.k === 'arc') { weaponArc(ctx, v, k); continue; }
     if (v.k === 'swing') { attackStroke(ctx, v, k); continue; }
-    if (v.k === 'hit') {                // where a blow landed: a star of light, thrown on the way the blow was going
-      const [cx, cy] = blowSpot(B, v), sz = (v.size || 1) * (v.met ? 0.78 : 1), e = 1 - (1 - k) * (1 - k), len = sz * (13 + 13 * e), c2 = v.col2 || v.col;
-      ctx.globalAlpha = Math.min(1, a * 2.4);
-      if (!B.wild) {
-        const r = 30 * sz, glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
-        glow.addColorStop(0, '#ffcf57'); glow.addColorStop(0.31, '#ff890a8c'); glow.addColorStop(1, '#ff640700');
-        ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = glow; ctx.fillRect(cx - r, cy - r, 2 * r, 2 * r);
-        for (let j = 0; j < 15; j++) {
-          const angle = j * 2.4, reach = (5 + e * (13 + j % 5 * 4)) * sz;
-          const x = cx + Math.cos(angle) * reach, y = cy + Math.sin(angle) * reach + k * k * 9;
-          ctx.fillStyle = j % 2 ? '#ffa228' : '#ffed92'; ctx.fillRect(Math.round(x), Math.round(y), 1, 1 + j % 3);
-        }
-        ctx.restore();
-      }
-      // the rays: each one line, thick at the root and a point at the tip, long and short by turns, leaving the middle as they go
-      for (let i = 0; i < 7; i++) {
-        const an = (i - 3) * 0.5 + (i % 2 ? 0.1 : -0.08), reach = len * (i % 2 ? 0.68 : 1), q0 = 0.22 + e * 0.5, ux = v.dir * Math.cos(an), uy = Math.sin(an) * 0.85;
-        streak(cx + ux * reach * q0, cy + uy * reach * q0, cx + ux * reach, cy + uy * reach, (i % 2 ? 2 : 3) * (sz > 1.2 ? 1.3 : 1) * (1 - k * 0.5), v.col, c2);
-      }
-      // the heart of it: a star of four points, white on its own colour, there for an instant and drawing in as it goes
-      if (k < 0.6) {
-        const q = k / 0.6, fat = Math.max(1, Math.round(sz * 3.2 * (1 - q * 0.75))), arm = Math.round(sz * (7 + 3 * Math.min(1, k * 6)) * (1 - q * 0.45));
-        star(cx, cy, arm + 1, fat + 1, c2); star(cx, cy, arm, fat, '#ffffff');
-      }
-    } else if (v.k === 'ward') {               // a blow met on a guard held up: a bow of light standing before him, its back to him and its belly to the blow, that opens outward and is gone; and a second inside it, a moment after
+    if (v.k === 'hit') { contactSpark(ctx, B, v, k); continue; }
+    if (v.k === 'ward') {               // a blow met on a guard held up: a bow of light standing before him, its back to him and its belly to the blow, that opens outward and is gone; and a second inside it, a moment after
       const [at, cy] = blowSpot(B, v), sz = v.size || 1, cx = at - v.dir * sz * 4;
       for (let ring = 0; ring < 2; ring++) {
         const kk = clamp(ring ? (k - 0.22) / 0.78 : k, 0, 1); if (ring && k < 0.22) continue;
