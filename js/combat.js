@@ -7285,18 +7285,47 @@ function sandFlash(ctx, B, v, k) {
   }
   ctx.globalAlpha = alpha;
 }
+// Where the eight rays of a telling blow end, long and short by turns.
+// The two that go up leave room between them for the face.
+const BURST_RAYS = [[34, -9], [16, -19], [-21, -26], [-25, -5], [-33, 11], [-11, 20], [16, 26], [23, 8]];
+function impactRays(ctx, v, k) {
+  if (k >= 1) return;
+  const cx = Math.round(v.x * 2), cy = Math.round(v.y * 2) - 22, size = v.size || 1;
+  const alpha = ctx.globalAlpha, a = 1 - k, reach = size * (1 - 0.68 * a * a), light = Math.min(1, a * 1.45);
+  const dot = (x, y, col) => { ctx.fillStyle = col; ctx.fillRect(cx + x, cy + y, 1, 1); };
+  for (let i = 0; i < BURST_RAYS.length; i++) {
+    const [dx, dy] = BURST_RAYS[i], across = Math.abs(dx) > Math.abs(dy);
+    const length = Math.max(Math.abs(dx), Math.abs(dy)), n = Math.round(length * reach);
+    const tail = Math.round(n * (0.22 + k * 0.7)), span = Math.max(1, n - tail);
+    // The white point runs ahead. The gold behind it narrows to a thread and breaks away.
+    for (let j = tail; j <= n; j++) {
+      const t = j / length, q = (j - tail) / span;
+      const x = Math.round(dx * t), y = Math.round(dy * t);
+      ctx.globalAlpha = light * (0.68 + q * 0.32);
+      if (q < 0.9 * a) dot(x + (across ? 0 : 1), y + (across ? 1 : 0), '#c56628');
+      if (i % 2 === 0 && q < 0.68 * a) dot(x - (across ? 0 : 1), y - (across ? 1 : 0), '#fff5bb');
+      dot(x, y, q > 0.72 ? '#ffffff' : v.col);
+    }
+    if (k > 0.12) {
+      const lead = reach + 0.13 * k + 0.04;
+      ctx.globalAlpha = light * Math.min(1, (k - 0.12) * 6);
+      dot(Math.round(dx * lead), Math.round(dy * lead), '#ffffff');
+    }
+  }
+  // A four-pointed flash marks the place after the rays have left it.
+  if (k < 0.4) {
+    const fade = 1 - k / 0.4, arm = Math.round((3 + 4 * fade) * size);
+    ctx.globalAlpha = Math.min(1, fade * 2);
+    for (let y = -arm; y <= arm; y++) {
+      const w = y ? Math.round(arm * 0.55 * Math.pow(1 - Math.abs(y) / arm, 3)) : arm;
+      if (w) { ctx.fillStyle = v.col; ctx.fillRect(cx - w - 1, cy + y, 2 * w + 3, 1); }
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(cx - w, cy + y, 2 * w + 1, 1);
+    }
+  }
+  ctx.globalAlpha = alpha;
+}
 function drawVfx(ctx, B, under) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
-  // A line of light from one place to another: as thick as w0 where it begins and a point where it ends, in c0 and, toward the point, c1.
-  const streak = (x0, y0, x1, y1, w0, c0, c1) => {
-    const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
-    for (let i = 0; i <= n; i++) { const q = i / n, w = Math.max(1, Math.round(w0 * (1 - q * 0.85))); ctx.fillStyle = q > 0.6 ? c1 : c0; ctx.fillRect(Math.round(x0 + (x1 - x0) * q - w / 2), Math.round(y0 + (y1 - y0) * q - w / 2), w, w); }
-  };
-  // A star of four points: each arm full at the middle of the star and drawn out to a single dot at its end.
-  const star = (cx, cy, arm, fat, col) => {
-    ctx.fillStyle = col;
-    for (let i = -arm; i <= arm; i++) { const t = Math.round(fat * Math.pow(1 - Math.abs(i) / (arm + 1), 1.8)); ctx.fillRect(cx + i, cy - t, 1, t * 2 + 1); if (i < -t || i > t) ctx.fillRect(cx - t, cy + i, t * 2 + 1, 1); }
-  };
   for (const v of B.vfx) {
     const k = clamp(v.t / v.dur, 0, 1), a = 1 - k;
     if (!!v.under !== under) continue;
@@ -7312,12 +7341,8 @@ function drawVfx(ctx, B, under) {
     if (v.k === 'puff') { dustPuff(ctx, B, v, k); continue; }
     if (v.k === 'motes') { risingSparks(ctx, v, k); continue; }
     if (v.k === 'flash') { sandFlash(ctx, B, v, k); continue; }
-    if (v.k === 'burst') {              // a telling blow: light thrown out in rays from where it landed
-      const sz = v.size || 1, e = 1 - (1 - k) * (1 - k), len = sz * (11 + e * 25), cx = Math.round(v.x * 2), cy = Math.round(v.y * 2) - 22; ctx.globalAlpha = Math.min(1, a * 1.6);
-      // (eight of them, long and short by turns, each a line that leaves the middle as it goes and ends in a white point)
-      for (let i = 0; i < 8; i++) { const an = i / 8 * 6.283 + 0.4, reach = len * (i % 2 ? 0.72 : 1), q0 = 0.3 + e * 0.45, ux = Math.cos(an), uy = Math.sin(an) * 0.8; streak(cx + ux * reach * q0, cy + uy * reach * q0, cx + ux * reach, cy + uy * reach, (i % 2 ? 2 : 3) * (1 - k * 0.4), v.col, '#ffffff'); }
-      if (k < 0.35) { const q = k / 0.35; star(cx, cy, Math.round(sz * 6 * (1 - q * 0.4)), Math.max(1, Math.round(sz * 2.5 * (1 - q * 0.6))), '#ffffff'); }
-    } else if (v.k === 'spray') {              // an opened vein: blood thrown the way the blade was going, and falling
+    if (v.k === 'burst') { impactRays(ctx, v, k); continue; }
+    if (v.k === 'spray') {              // an opened vein: blood thrown the way the blade was going, and falling
       ctx.globalAlpha = a;
       for (let i = 0; i < 11; i++) { const an = -0.95 + i * 0.19, sp = 14 + (i * 7) % 13; R(v.x * 2 + v.dir * Math.cos(an) * sp * k * 1.7, v.y * 2 - 22 + Math.sin(an) * sp * k + k * k * 28, i % 3 ? 2 : 3, 2, i % 2 ? '#c22a1e' : '#e8584a'); }
     } else if (v.k === 'pierce') {             // through armour: a lance of light that goes in one side and out the other

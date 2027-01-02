@@ -21060,6 +21060,45 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('the burst of rays: a telling blow, a first strike and a blow on a reeling man open in gold and fade', () => drawingGame()(function () {
+  newGame();
+  const man = cls => makeGladiator(30, { cls }), B = createBattle([man('murmillo')], [man('thraex')], { tier: 2, noIntro: true });
+  const [f, o] = B.fighters;
+  f.x = 92.25; o.x = 103.75; o.y = f.y = 82.25;
+  const burst = () => B.vfx.find(v => v.k === 'burst');
+  for (const res of ['miss', 'block', 'dodge']) abilityHit(B, f, o, { mult: 2 }, res);
+  abilityHit(B, f, o, { mult: 1.79 }, 'hit');
+  assert(!burst(), 'rays from a light blow or one that did not land');
+  abilityHit(B, f, o, { mult: 1.8 }, 'hit');
+  const hard = burst();
+  B.vfx.length = 0; abilityHit(B, f, o, { mult: 1, crit: true }, 'hit');
+  const critical = burst();
+  B.vfx.length = 0; o.charge = 100; answerNow(B, f, BLOW, o, 'first');
+  const first = burst();
+  B.vfx.length = 0; o.reel = 1; abilityStrike(B, f, [o], { ...ABILITIES.murmillo.str[1].fx, nodge: true, unblockable: true });
+  const paid = burst();
+  const paint = (v, k, under = false) => {
+    const dots = [], ctx = { globalAlpha: 1, fillRect(x, y, w, h) {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && this.globalAlpha > 0 && this.globalAlpha <= 1, 'a broken ray');
+      dots.push([x - Math.round(v.x * 2), y - Math.round(v.y * 2) + 22, w, h, this.globalAlpha, this.fillStyle]);
+    } };
+    drawVfx(ctx, { vfx: [{ ...v, t: v.dur * k }] }, under);
+    assert(ctx.globalAlpha === 1, 'the burst dimmed the next picture');
+    return dots;
+  };
+  const reach = dots => Math.max(...dots.map(d => Math.abs(d[0]))), peak = dots => Math.max(...dots.map(d => d[4]));
+  const middle = dots => dots.some(([x, y, w]) => !y && x <= 0 && x + w > 0);
+  for (const [v, size, dur] of [[hard, 1.1, 0.38], [critical, 1.1, 0.38], [first, 1.2, 0.4], [paid, 1.3, 0.4]]) {
+    assert(v && v.size === size && v.dur === dur && !v.under, 'a blow lost its burst');
+    const start = paint(v, 0), open = paint(v, 0.45), late = paint(v, 0.85);
+    assert(middle(start) && !middle(open) && reach(start) < reach(open) && reach(open) < reach(late), 'the rays stayed at the blow');
+    assert(open.some(d => d[5] === v.col) && open.filter(d => d[5] === '#ffffff').length >= 8, 'the gold or the white points are missing');
+    assert(open.every(([x, y]) => y > -11 || Math.abs(x) >= 7), 'a ray passed through the face above the blow');
+    assert(peak(open) > peak(late) && late.length < open.length && !paint(v, 1).length && !paint(v, 0.45, true).length, 'the burst hung in the air or lay on the sand');
+    assert(JSON.stringify(open) === JSON.stringify(paint({ ...v, x: 57, y: 99 }, 0.45)), 'the burst changed with its place');
+  }
+}));
+
 test('the sand flash: a heavy hit lights the ground under the man and the light runs out on both sides', () => drawingGame()(function () {
   newGame();
   const man = cls => makeGladiator(30, { cls }), B = createBattle([man('murmillo')], [man('thraex')], { tier: 2, noIntro: true });
