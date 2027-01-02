@@ -21060,7 +21060,7 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
-for (const school of ['Murmillo', 'Thraex', 'Retiarius']) test(school + ' abilities: each move has its own stance and wake, mirrored and gone with the pose', () => drawingGame()(function (cls) {
+for (const school of ['Murmillo', 'Thraex', 'Retiarius', 'Hoplomachus']) test(school + ' abilities: each move has its own stance and wake, mirrored and gone with the pose', () => drawingGame()(function (cls) {
   newGame();
   const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720;
   const art = CAST_ART[cls], ctx = cv.getContext('2d'), moves = Object.values(ABILITIES[cls]).flat(), signs = new Set(), poses = new Set();
@@ -21103,6 +21103,14 @@ for (const school of ['Murmillo', 'Thraex', 'Retiarius']) test(school + ' abilit
     }
     if (seen.k === 'haul' || seen.k === 'haulDown') {
       assert(paint(seen, 0.4, 1).length < paint(seen, 0.55, 1).length, move.id + ' lost the thrust after hauling');
+    }
+    if (seen.k === 'bashthrust') {
+      for (const u of [0.2, 0.45, 0.6]) {
+        const ordinary = pose(null, u), cast = pose(seen.cast, u);
+        assert(['a1', 'a2', 'av', 'sx', 'sy', 'st'].every(k => cast[k] === ordinary[k]), move.id + ' lost the turn from shield to spear');
+      }
+      const tail = u => Math.min(...paint(seen, u, 1).map(dot => dot[0]));
+      assert(tail(0.3) > -23 && tail(0.45) < -23, move.id + ' lost the point after the shield');
     }
     signs.add(JSON.stringify(a));
     f.pose = null; seen = null; drawBattle(ctx, B);
