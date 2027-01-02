@@ -7042,6 +7042,50 @@ function contactSpark(ctx, B, v, k) {
   }
   ctx.globalAlpha = alpha;
 }
+// Light runs both ways along the rim that turned the blow. A fainter bow follows it out.
+function guardImpact(ctx, B, v, k) {
+  if (k >= 1) return;
+  const [cx, cy] = blowSpot(B, v), size = v.size || 1, alpha = ctx.globalAlpha;
+  const bronze = mixHex(v.col, '#713413', 0.86);
+  const rows = (x, lo, hi, w, col) => {
+    const left = cx + (v.dir > 0 ? x - w + 1 : -x);
+    ctx.fillStyle = col;
+    if (!lo) ctx.fillRect(left, cy - hi, w, 2 * hi + 1);
+    else { ctx.fillRect(left, cy - hi, w, hi - lo + 1); ctx.fillRect(left, cy + lo, w, hi - lo + 1); }
+  };
+  for (let echo = 0; echo < 2; echo++) {
+    if (echo && k < 0.22) break;
+    const t = echo ? (k - 0.22) / 0.78 : k, fade = 1 - t, e = 1 - fade * fade;
+    const height = Math.round(size * (echo ? 6 + 6 * e : 9 + 7 * e)), bow = size * (echo ? 3 + 3 * e : 4 + 4.5 * e);
+    const front = Math.round(size * (echo ? 6 * e - 2 : 7 * e));
+    const edge = y => front - Math.round(bow * y * y / (height * height));
+    const light = Math.min(1, fade * (echo ? 0.85 : 1.35)), thick = size * (echo ? 1 : 2.5) * fade;
+    // Paint the rows that turn at the same dot together. Join each step to the next,
+    // even where the curve has drawn down to a thread at the top and bottom.
+    for (let y = 0; y <= height;) {
+      const x = edge(y), start = y;
+      while (y < height && edge(y + 1) === x) y++;
+      const q = (start + y) / (2 * height), m = 1 - q * q;
+      const join = y === height ? 1 : 1 + x - edge(y + 1), w = Math.max(join, Math.round(1 + thick * m));
+      ctx.globalAlpha = light * (0.46 + 0.54 * m);
+      if (echo) rows(x, start, y, w, v.col);
+      else {
+        const back = w > join + 1 ? 1 : 0;
+        if (back) rows(x - w + 1, start, y, 1, bronze);
+        if (w > join) rows(x - join, start, y, w - join - back, v.col);
+        rows(x, start, y, join, '#ffffff');
+      }
+      y++;
+    }
+    if (!echo && t < 0.8) {
+      const y = Math.round(height * t / 0.8), x = edge(y), arm = Math.round(1.5 * size * fade);
+      ctx.globalAlpha = Math.min(1, (0.8 - t) * 2);
+      rows(x + arm, y, y, 2 * arm + 1, '#ffffff');
+      if (arm > 1 && y > 1) rows(x + 1, y - 1, y + 1, 3, '#ffffff');
+    }
+  }
+  ctx.globalAlpha = alpha;
+}
 function drawVfx(ctx, B, under) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   // A line of light from one place to another: as thick as w0 where it begins and a point where it ends, in c0 and, toward the point, c1.
@@ -7063,18 +7107,8 @@ function drawVfx(ctx, B, under) {
     if (v.k === 'arc') { weaponArc(ctx, v, k); continue; }
     if (v.k === 'swing') { attackStroke(ctx, v, k); continue; }
     if (v.k === 'hit') { contactSpark(ctx, B, v, k); continue; }
-    if (v.k === 'ward') {               // a blow met on a guard held up: a bow of light standing before him, its back to him and its belly to the blow, that opens outward and is gone; and a second inside it, a moment after
-      const [at, cy] = blowSpot(B, v), sz = v.size || 1, cx = at - v.dir * sz * 4;
-      for (let ring = 0; ring < 2; ring++) {
-        const kk = clamp(ring ? (k - 0.22) / 0.78 : k, 0, 1); if (ring && k < 0.22) continue;
-        const e = 1 - (1 - kk) * (1 - kk), H = Math.round(sz * (9 + 8 * e)), bulge = sz * (4 + 5 * e), fat = Math.max(1, (ring ? 3 : 6) * (1 - kk));
-        for (let yy = -H; yy <= H; yy++) {
-          const q = yy / H, m = 1 - q * q, w = Math.max(1, Math.round(fat * m + 0.3)), xo = Math.round(cx + v.dir * (bulge * m + 6 * e - (ring ? 3 : 0)));
-          ctx.globalAlpha = (1 - kk) * (0.3 + 0.7 * m); ctx.fillStyle = !ring && m > 0.75 && kk < 0.55 ? '#ffffff' : v.col;
-          ctx.fillRect(v.dir > 0 ? xo - w : xo, cy + yy, w, 1);
-        }
-      }
-    } else if (v.k === 'maul') {               // a beast's blow, in the air in front of it where it landed: the rake of a lion's claws or a bear's, three of them side by side; a wolf's jaws shutting; a boar's tusk coming up
+    if (v.k === 'ward') { guardImpact(ctx, B, v, k); continue; }
+    if (v.k === 'maul') {               // a beast's blow, in the air in front of it where it landed: the rake of a lion's claws or a bear's, three of them side by side; a wolf's jaws shutting; a boar's tusk coming up
       const A = BEAST_ART[v.kind] || BEAST_ART.wolf, cx = Math.round(v.x * 2) + v.dir * (beastFore(A) + 9), gy = Math.round(v.y * 2);
       if (v.kind === 'wolf') {
         const shut = Math.min(1, k / 0.3), gap = Math.round(7 * (1 - shut * shut)), cy = gy - 13; ctx.globalAlpha = Math.min(1, a * 1.8);
