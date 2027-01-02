@@ -467,7 +467,7 @@ Four fame tiers, one imperial variant and four families of wild battleground. Th
 
 Effects are shared across abilities. The first 27 entries list individual effects by their code name. The ability groups identify which moves to check together.
 
-- [ ] **E01 · Shock wave from a pushing hit** — Effect key “push”. Includes its movement and fade during a fight. [js/combat.js · 5247](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/combat.js#L5247)
+- [ ] **E01 · Shock wave from a pushing hit** — Effect key “push”. Includes its movement and fade during a fight. [js/combat.js · 6793](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/65aa20b18cc4b7d69a51a4fa8812d43e6a236878/js/combat.js#L6793)
 - [ ] **E02 · Expanding ground ring** — Effect key “ring”. Includes its movement and fade during a fight. [js/combat.js · 5248](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/combat.js#L5248)
 - [ ] **E03 · Movement afterimage** — Effect key “trail”. Includes its movement and fade during a fight. [js/combat.js · 5258](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/combat.js#L5258)
 - [ ] **E04 · Sweeping weapon arc** — Effect key “arc”. Includes its movement and fade during a fight. [js/combat.js · 5267](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/combat.js#L5267)
