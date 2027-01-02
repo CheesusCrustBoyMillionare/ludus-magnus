@@ -507,7 +507,7 @@ Effects are shared across abilities. The first 27 entries list individual effect
 
 Pixel symbols, portraits, gauges, prompts and the canvas overlays that surround a fight. Some of the typography and framing is drawn at screen resolution.
 
-- [ ] **H01 · Fight introduction** — Team presentations, names, colours, fighter portraits and pre-bout staging. [js/combat.js · 2973](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/combat.js#L2973)
+- [ ] **H01 · Fight introduction** — Team presentations, names, colours, fighter portraits and pre-bout staging. [js/combat.js · 4209](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/6dd7722fdf80bc31821560615b0e51e69136907e/js/combat.js#L4209)
 - [ ] **H02 · Team panels** — Individual plates, faces, rivalry colours, health, fatigue, lagging bars, injuries, ability indicators, names and emphasis on the controlled fighter. [js/combat.js · 3740](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/combat.js#L3740)
 - [ ] **H03 · Gauges & timing** — Resource bars, borders, delayed loss, status flashes and changing fill colours. [js/combat.js · 3616](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/combat.js#L3616)
 - [ ] **H04 · Aim & direction** — Directional rose, targeting, selected fighter marker, ground rings and attack guide. [js/combat.js · 3712](https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/2912005d401363054ccd2beb2058181b8ba5b667/js/combat.js#L3712)
