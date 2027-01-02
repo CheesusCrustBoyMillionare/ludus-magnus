@@ -21060,6 +21060,42 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('cracks spreading through the ground: the split forks under a heavy sweep, casts up chips and fades', () => drawingGame()(function () {
+  newGame();
+  const cast = (cls, line, i) => {
+    const man = c => makeGladiator(30, { cls: c }), B = createBattle([man(cls)], [man('thraex')], { tier: 2, noIntro: true });
+    const target = B.fighters[1];
+    target.x = 110; target.y = 82;
+    castNow(B, B.fighters[0], ABILITIES[cls][line][i]);
+    return B.vfx.find(v => v.k === 'cracks');
+  };
+  const ram = cast('murmillo', 'str', 4), sweep = cast('hoplomachus', 'agi', 1);
+  assert(ram && ram.r === 30 && ram.x === 110 && ram.y === 82 && ram.under && ram.dur === 0.9 && sweep.r === 24 && !cast('retiarius', 'agi', 1), 'wrong reach, place or strength of the blow');
+  const paint = (k, v = ram, ground = {}, under = true) => {
+    const dots = [], ctx = { globalAlpha: 1, fillRect(x, y, w, h) {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && this.globalAlpha > 0 && this.globalAlpha <= 1, 'broken split or fade');
+      dots.push([x, y, w, h, this.fillStyle, this.globalAlpha]);
+    } };
+    drawVfx(ctx, { ...ground, vfx: [{ ...v, t: k * v.dur }] }, under);
+    assert(ctx.globalAlpha === 1, 'the ground dimmed the fighters');
+    return dots;
+  };
+  const early = paint(0.1), full = paint(0.65), late = paint(0.96);
+  const width = a => Math.max(...a.map(d => Math.abs(d[0] - 220)));
+  assert(width(early) < 24 && width(full) === 59 && width(paint(0.65, sweep)) === 47, 'the split did not grow to the reach of the blow');
+  const cut = (a, x, y) => a.some(d => d[0] === 220 + x && d[1] === 164 + y && d[4] === '#492e1d');
+  assert(cut(full, 30, 3) && cut(full, 46, 1) && cut(full, 59, 4) && !cut(early, 30, 3), 'the long split has no fork');
+  const chips = a => a.filter(d => d[2] > 1 && d[3] === 2);
+  assert(chips(paint(0.3)).length === 7 && !chips(full).length, 'chips should rise and fall');
+  const snow = paint(0.65, ram, { lying: 1 }), wet = paint(0.65, ram, { wet: 1 });
+  assert(snow.some(d => d[4] === DUST_SNOW.lite) && wet.some(d => d[4] === DUST_WET.lite), 'the torn edges should take the light of their ground');
+  const lie = new Uint8Array(428 * 240).fill(1);
+  for (let y = 86; y < 240; y++) lie.fill(0, y * 428 + 227, y * 428 + 240);
+  const edge = paint(0.65, { ...ram, y: 43 }, { wild: 'camp', _lie: lie });
+  assert(edge.length && edge.every(([x, y]) => y >= 86 && (x < 227 || x >= 240)), 'a crack ran up the wall or through a thing');
+  assert(late.length === full.length && late.every(d => d[5] < 0.07) && !paint(1).length && !paint(0.3, ram, {}, false).length, 'the cracks shifted, lingered or came over a fighter');
+}));
+
 test('the flames of fury: fire at both heels follows a hop and dies away in sparks', () => drawingGame()(function () {
   newGame();
   const cast = (cls, line, i) => {

@@ -7785,6 +7785,62 @@ function furyFire(ctx, B, v, k) {
   }
   ctx.globalAlpha = alpha;
 }
+// The seven splits in the ground at their greatest reach. Each forks at its third bend.
+const GROUND_CRACKS = [
+  [[10, -2], [14, -5], [25, -6], [31, -11], [43, -11], [52, -13], [24, -10], [32, -16]],
+  [[12, 1], [18, 4], [30, 3], [37, 6], [48, 5], [59, 4], [37, 1], [46, 1]],
+  [[6, 4], [5, 7], [15, 11], [13, 14], [24, 18], [27, 24], [24, 10], [35, 14]],
+  [[-4, 4], [-14, 6], [-12, 10], [-24, 14], [-23, 19], [-36, 21], [-10, 16], [-16, 22]],
+  [[-12, 1], [-20, 4], [-31, 3], [-36, 6], [-49, 6], [-58, 4], [-35, 1], [-47, -1]],
+  [[-6, -3], [-17, -4], [-20, -9], [-32, -10], [-38, -15], [-46, -17], [-17, -13], [-25, -18]],
+  [[3, -4], [1, -8], [9, -12], [6, -16], [13, -21], [12, -26], [0, -13], [-6, -19]]
+];
+function groundCracks(ctx, B, v, k) {
+  if (k >= 1) return;
+  const cx = Math.round(v.x * 2), cy = Math.round(v.y * 2), scale = (v.r || 20) / 30;
+  const alpha = ctx.globalAlpha, fade = alpha * Math.min(1, (1 - k) * 1.6);
+  const open = (x, y) => y >= WILD_FAR && wildOpen(B, x, y);
+  for (let i = 0; i < GROUND_CRACKS.length; i++) {
+    const path = GROUND_CRACKS[i], step = 0.35 + k * (14 + i % 4);
+    const fx = path[2][0] * scale, fy = path[2][1] * scale;
+    let x = cx, y = cy;
+    for (let j = 0; j < 8; j++) {
+      const fork = j >= 6, age = step - (fork ? j - 3 : j);
+      if (age <= 0) continue;
+      if (j === 6) { x = cx + Math.round(fx); y = cy + Math.round(fy); }
+      const dx = cx + Math.round(path[j][0] * scale) - x, dy = cy + Math.round(path[j][1] * scale) - y;
+      const n = Math.max(Math.abs(dx), Math.abs(dy)), D = fightDust(B, x, y);
+      const dark = D === DUST_SNOW ? '#435577' : D === DUST_WET ? '#39291f' : '#492e1d';
+      const rim = D === DUST_SAND ? '#ffebb2' : D.lite;
+      // Lay the same dots as the split grows. The near lip of the torn ground catches the light.
+      for (let p = 1; p <= n && p <= age * n; p++) {
+        const u = x + Math.round(dx * p / n), w = y + Math.round(dy * p / n);
+        if (!open(u, w)) continue;
+        const deep = j < 2 && open(u, w + 1) ? 2 : 1;
+        ctx.globalAlpha = fade * (fork ? 0.63 : j < 3 ? 0.9 : 0.77);
+        ctx.fillStyle = dark; ctx.fillRect(u, w, 1, deep);
+        if (!fork && j < 5 && open(u, w + deep)) {
+          ctx.globalAlpha = fade * 0.75; ctx.fillStyle = rim; ctx.fillRect(u, w + deep, 1, 1);
+        }
+      }
+      x += dx; y += dy;
+    }
+    // A chip springs from the fork and falls a little further out.
+    const t = (step - 3) / (5 + i % 3);
+    if (t > 0 && t < 1) {
+      const u = cx + Math.round(fx * (1 + 0.48 * t)), w = cy + Math.round(fy * (1 + 0.48 * t));
+      if (!open(u, w)) continue;
+      const D = fightDust(B, u, w), h = Math.round((7 + i % 3 * 3) * 4 * t * (1 - t));
+      const light = fade * Math.min(1, t * 8, (1 - t) * 5), size = i % 2 ? 2 : 3;
+      ctx.fillStyle = D === DUST_SNOW ? '#677999' : '#74472b';
+      ctx.globalAlpha = light * 0.45; ctx.fillRect(u - 1, w, size, 1);
+      ctx.globalAlpha = light; ctx.fillRect(u - 1, w - h, size, 2);
+      ctx.fillStyle = D.lite; ctx.fillRect(u - 1, w - h, size - 1, 1);
+      ctx.fillRect(u + (i % 2 ? 3 : -3), w - Math.round(h * 0.6), 1, 1);
+    }
+  }
+  ctx.globalAlpha = alpha;
+}
 function drawVfx(ctx, B, under) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   for (const v of B.vfx) {
@@ -7817,10 +7873,8 @@ function drawVfx(ctx, B, under) {
     if (v.k === 'shield') { guardLight(ctx, B, v, k); continue; }
     if (v.k === 'wind') { quickAir(ctx, B, v, k); continue; }
     if (v.k === 'flame') { furyFire(ctx, B, v, k); continue; }
-    if (v.k === 'cracks') {             // a blow that takes in everyone near: the sand splits outward from it
-      const len = (v.r || 20) * 2 * Math.min(1, k * 2.6), D = fightDust(B, v.x * 2, v.y * 2), chip = D === DUST_SAND ? '#e2cf9c' : D.lite; ctx.globalAlpha = a * 0.85;
-      for (let i = 0; i < 7; i++) { const an = i * 0.9 + 0.3; for (let q = 4; q < len; q += 3) R(v.x * 2 + Math.cos(an) * q + Math.sin(q * 1.3 + i) * 1.5, v.y * 2 + Math.sin(an) * q * 0.45, 2, 1, '#4a3320'); R(v.x * 2 + Math.cos(an) * len - 2, v.y * 2 + Math.sin(an) * len * 0.45 - k * 9, 4, 3, chip); }
-    } else if (v.k === 'netdown') {
+    if (v.k === 'cracks') { groundCracks(ctx, B, v, k); continue; }
+    if (v.k === 'netdown') {
       // A miss lands wide. A net stepped out of is already in folds. The leads bounce,
       // then the net lies still until the cord draws the rim in towards its owner.
       const hop = Math.sin(Math.PI * Math.min(1, v.t / 0.16)), haul = poseEase((k - 0.72) / 0.28);
