@@ -21060,6 +21060,47 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('the luminous guard shield: one light rises with the arm, gleams and fades', () => drawingGame()(function () {
+  newGame();
+  const man = cls => makeGladiator(30, { cls }), B = createBattle([man('murmillo')], [man('thraex')], { tier: 2, noIntro: true });
+  const [f, o] = B.fighters;
+  castNow(B, f, ABILITIES.murmillo.skl[0]);
+  o.charge = 100;
+  answerNow(B, f, ABILITIES.murmillo.str[0], o, 'brace');
+  const [wall, brace] = B.vfx.filter(v => v.k === 'shield');
+  assert(wall.f === f && brace.f === o && wall.dur === 0.8 && wall.dur === brace.dur, 'no shield on setting guard or bracing');
+  f.x = 80; o.x = 120; f.y = o.y = 82; f.facing = 1; o.facing = -1;
+  const paint = (v, k, extra = [], under = false) => {
+    const dots = [], ctx = { globalAlpha: 1, fillRect(x, y, w, h) {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && this.globalAlpha > 0 && this.globalAlpha <= 1, 'shield off the grid or broken fade');
+      const dx = x - v.f.x * 2, dy = y - v.f.y * 2;
+      assert(dy > -v.f.tall && dy + h <= 0, 'shield outside the height of the man');
+      dots.push([v.f.facing > 0 ? dx : 1 - dx - w, dy, w, h, this.fillStyle, this.globalAlpha]);
+    } };
+    drawVfx(ctx, { fighters: [f, o], vfx: [{ ...v, t: k * v.dur }, ...extra] }, under);
+    assert(ctx.globalAlpha === 1, 'the shield dimmed the next picture');
+    return dots;
+  };
+  const boss = a => a.find(d => d[4] === '#ffdd84'), gleam = a => a.find(d => d[4] === '#f8ffff' && d[3] === 3);
+  const start = paint(wall, 0), up = paint(wall, 0.25), flash = paint(wall, 0.45);
+  assert(boss(start)[1] > boss(up)[1] && boss(start)[0] < boss(up)[0] && gleam(start)[1] - boss(start)[1] < gleam(up)[1] - boss(up)[1], 'the shield did not rise or the gleam did not travel');
+  assert(flash.some(d => d[4] === '#f8ffff' && d[2] > 5) && boss(paint(wall, 0.95))[5] < 0.1, 'no flash or fade');
+  assert(JSON.stringify(flash) === JSON.stringify(paint(brace, 0.45)), 'the brace did not mirror the shield');
+  assert(JSON.stringify(flash) === JSON.stringify(paint(wall, 0.45, [{ ...wall, t: 0.6 }])), 'two shields on one arm');
+  f.an = { pose: { px: 0, py: 0, lean: 0, bob: 0, sx: 3, sy: -2 } };
+  const lifted = boss(paint(wall, 0.45));
+  assert(lifted[0] > boss(flash)[0] && lifted[1] < boss(flash)[1], 'the guard left his arm');
+  f.an.pose = null;
+  o.x = f.x + 14;
+  const pair = paint(wall, 0.45, [brace]).filter(d => d[4] === '#ffdd84');
+  assert(pair.length === 2 && pair[1][0] - pair[0][0] >= 15, 'the two guards ran together');
+  o.x = f.x + 6; o.y = f.y + 4;
+  assert(boss(paint(wall, 0.45))[5] < 0.2, 'the shield hid the other face');
+  assert(!paint(wall, 1).length && !paint(wall, 0.5, [], true).length, 'a shield after the light or under the man');
+  f.down = true; o.yielded = true;
+  assert(!paint(wall, 0.4).length && !paint(brace, 0.4).length, 'a shield on a fighter who is out');
+}));
+
 test('the rising healing crosses: five lights follow the man, clear the faces and fade below the bar', () => drawingGame()(function () {
   newGame();
   const cast = i => {
