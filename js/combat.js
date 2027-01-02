@@ -4115,23 +4115,20 @@ function drawIcon(ctx, name, x, y, s) {
 }
 const STYLE_COL = { str: '#e2695c', agi: '#ffd24a', skl: '#8fc0ff' };
 
-// The card before a fight, where a side is all beasts, whose bodies are long and set back (BEAST_ART). Men stand in
-// a rank a fixed step apart, which would leave a bear or a lion hanging over the edge of the card and hiding
-// whatever stood behind it. Such a side is set out by the beasts' own lengths: the longest innermost and drawn
-// first, each of the others far enough out from it that the head of the one behind is seen past it, and all of them
-// at a size the card will hold with what is written on it: a side of several has its count and its strength written
-// further across the card than the two words one beast alone has, so its rank is given less of the card's width (80
-// against 100) and the innermost nose stops short of the writing. It gives back who they are in the order they are
-// drawn (show), how far in each stands from the outermost (at), how far the rank reaches out beyond that one (out),
-// and the size (z); or nothing, for a side with a man in it, which is drawn as it always was.
-function introRank(first) {
-  if (!first.length || !first.every(f => f.g.beast) || !first.some(f => BEAST_ART[f.g.cls].back)) return null;
-  const len = f => { const b = beastBox(f.g); return b.aft + b.fore; };
-  const show = first.slice().sort((p, q) => len(q) - len(p)), n = show.length, box = show.map(f => beastBox(f.g)), at = new Array(n).fill(0);
-  for (let i = n - 2; i >= 0; i--) at[i] = at[i + 1] + Math.max(6, box[i + 1].fore - box[i].fore + 0.36 * len(show[i]));
-  let out = 0, inn = 0, tall = 0;
-  for (let i = 0; i < n; i++) { out = Math.max(out, box[i].aft - at[i]); inn = Math.max(inn, at[i] + box[i].fore); tall = Math.max(tall, box[i].tall); }
-  return { show, at, out, z: Math.min(n === 1 ? 2.3 : n === 2 ? 1.8 : 1.45, (n === 1 ? 100 : 80) / (out + inn), 56 / tall) };
+// Without a likeness, put the figure from the sand directly over its name.
+// Measure the outline, including the crest, the reach of the weapon or the tail.
+function introFigure(ctx, o, x, foot, width) {
+  const S = _spr; S.n = 0;
+  if (o.g.beast) beastRects(o); else spriteRects(o);
+  let l = 0, r = 0, top = 0, bottom = 0;
+  for (let i = 0; i < S.n; i++) if (S.ink[i]) {
+    l = Math.min(l, S.x[i] - 1); r = Math.max(r, S.x[i] + S.w[i] + 1);
+    top = Math.min(top, S.y[i] - 1); bottom = Math.max(bottom, S.y[i] + S.h[i] + 1);
+  }
+  const z = Math.min(o.g.beast ? 2 : 1.2, (width - 5) / (r - l), 53 / (bottom - top));
+  ctx.save(); ctx.translate(x - (r + l) * z / 2, foot - 1 - bottom * z); ctx.scale(z, z);
+  drawSprite(ctx, o);
+  ctx.restore();
 }
 
 // The same cloth, gold and lettering are used on the way in, over the fight and at the salute.
@@ -4204,6 +4201,124 @@ function arenaStandard(ctx, B, t, x, y, w, h) {
   ctx.restore();
 }
 
+// The sides come through the gates of the arena. One arch holds a whole
+// rank at first. As the men part each gets his own arch and name below it.
+function introGate(ctx, center, width, col, dark) {
+  const left = center - width / 2, right = left + width;
+  const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+  const stone = mixHex(dark, '#3d2330', 0.55), edge = mixHex(col, '#ffce8c', 0.35);
+  arenaWash(ctx, left, 54, width, 58, ['#180e15', dark, col, dark]);
+  arenaWash(ctx, left, 54, width, 58, ['#1209138f', '#fff4ab17', '#1209138f'], true);
+  const rx = width / 2 - 2, ry = Math.min(21, rx);
+  // Lay the stones in steps. The stone in the crown takes the light.
+  for (const s of [-1, 1]) {
+    const x = s < 0 ? left : right;
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12, b = (i + 1) / 12, h = Math.round(ry * (1 - Math.sqrt(1 - b * b)));
+      const u = center + s * Math.round(rx * a), w = s * (Math.round(rx * b) - Math.round(rx * a));
+      R(u, 54, w, h + 1, '#20141b'); R(u, 55 + h, w, 2, i % 3 ? stone : dark);
+      R(u, 57 + h, w, 0.5, edge);
+    }
+    R(x, 54, -s * 2, 58, '#29191d'); R(x - s, 58 + ry, -s, 54 - ry, stone);
+    R(x, 57 + ry, -s * 3, 1, '#b88854'); R(x, 58 + ry, -s * 3, 1, '#523029');
+    R(x, 108, -s * 3, 4, '#442522'); R(x, 108, -s * 3, 0.5, '#cd904f');
+  }
+  R(center - 2, 54, 4, 3, '#9f6234'); R(center - 1, 55, 2, 3, '#e5b363');
+  R(center - 2, 54, 4, 1, '#ffdf92');
+}
+
+// The house colours run down the turned ends of the band. The brass
+// pins keep their places as the faces move out across the gallery.
+function introBand(ctx, center, col, dark) {
+  const x = center - 68;
+  arenaWash(ctx, x, 41, 136, 13, [dark, col, dark], true);
+  arenaWash(ctx, x, 41, 136, 13, ['#230d1160', '#15070cb7']);
+  arenaWash(ctx, x, 54, 136, 81, ['#291920', '#120b0e', '#1e1115']);
+  arenaWash(ctx, x + 2, 113, 132, 21, [dark + '38', col + '2a', dark + '38'], true);
+  for (const y of [41, 53, 112, 134]) {
+    arenaWash(ctx, x, y, 136, 1, ['#754329', '#ffcf81', '#9f693b', '#ffcf81', '#754329'], true);
+  }
+  for (const s of [-1, 1]) {
+    const a = center + 68 * s;
+    ctx.fillStyle = '#8c562f'; ctx.fillRect(a, 42, -s, 92);
+    ctx.fillStyle = col; ctx.fillRect(a - s, 54, -s * 3, 58);
+    ctx.fillStyle = dark; ctx.fillRect(a - 2 * s, 54, -s * 2, 58);
+    for (const y of [47, 112, 134]) {
+      ctx.fillStyle = '#67351e'; ctx.fillRect(a - s, y - 2, -4 * s, 4);
+      ctx.fillStyle = '#d69a54'; ctx.fillRect(a - 2 * s, y - 1, -2 * s, 2);
+      ctx.fillStyle = '#ffefb0'; ctx.fillRect(a - 2 * s, y - 1, -s, 1);
+    }
+  }
+}
+
+// Set a long word in slightly narrower letters before shortening it.
+function introLabel(ctx, line, x, y, width, size, col) {
+  ctx.font = 'bold 3.5px ' + HUD_FONT;
+  const fit = clamp(ctx.measureText(line.toUpperCase()).width, width, width * 1.34);
+  ctx.save(); ctx.translate(x, y); ctx.scale(width / fit, 1);
+  arenaLabel(ctx, line, 0, 0, fit, size, col);
+  ctx.restore();
+}
+
+// A name with several words may take both lines on a narrow plate.
+function introName(ctx, name, x, width, size) {
+  const str = name.trim().toUpperCase();
+  const label = (line, y, z) => introLabel(ctx, line, x, y, width, z);
+  ctx.font = 'bold 4px ' + HUD_FONT;
+  if (ctx.measureText(str).width > width && str.includes(' ')) {
+    let at = 0, best = Infinity;
+    for (let i = 1; i < str.length - 1; i++) if (str[i] === ' ') {
+      const w = Math.max(ctx.measureText(str.slice(0, i)).width, ctx.measureText(str.slice(i + 1)).width);
+      if (w < best) { at = i; best = w; }
+    }
+    if (at) {
+      label(str.slice(0, at), 118, 4.25);
+      label(str.slice(at + 1), 123, 4.25);
+      return;
+    }
+  }
+  label(str, 121.5, size);
+}
+
+// Two blades cross behind the bronze shield when the sides meet.
+function introClash(ctx, clash, vs, count) {
+  const k = Math.min(1, clash / 0.16), gold = '#efb459', light = '#ffedb3';
+  ctx.save(); ctx.translate(160, 88);
+  const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+  for (const s of [-1, 1]) {
+    ctx.save(); ctx.translate(0, -4 - 5 * (1 - k)); ctx.rotate(s * (0.24 + 0.28 * k));
+    R(-1.5, -27, 3, 42, '#5b5155'); R(-1, -28, 2, 43, '#9fb7c7'); R(-1, -28, 1, 42, '#fff3d4');
+    R(-0.5, -30, 1, 2, '#fff3d4');
+    R(-5, 15, 10, 2, '#b57535'); R(-5, 15, 10, 1, light); R(-1.5, 17, 3, 7, '#6b3020');
+    for (let y = 17; y < 24; y += 2) R(-1.5, y, 3, 1, '#c2823f');
+    R(-2, 24, 4, 2, gold); R(-1, 26, 2, 1, '#aa6329');
+    ctx.restore();
+  }
+  ctx.translate(0, Math.round(6 * (1 - k)));
+  const shield = (r, c) => {
+    R(-r, -r + 3, 2 * r, r + 1, c);
+    R(2 - r, 1 - r, 2 * r - 4, 2, c);
+    R(6 - r, -r, 2 * r - 12, 1, c);
+    for (let i = 1; i < r; i += 2) R(i - r, 3 + i, 2 * (r - i), 2, c);
+  };
+  shield(14, '#47251b'); shield(13, gold); shield(12, '#965126'); shield(11, '#381921'); shield(10, '#1d0e14');
+  for (const s of [-1, 1]) {
+    R(2 * s, -12, 5 * s, 1, light); R(12 * s, -8, s, 4, light);
+    for (let i = 0; i < 4; i++) R((10 - 2 * i) * s, 6 + 2 * i, 2 * s, 1, light);
+  }
+  for (const y of [-9, 9]) { R(-1, y - 1, 2, 3, gold); R(-2, y, 4, 1, light); }
+  arenaLabel(ctx, vs, 0, 3.5, 19, 10, k < 1 ? '#ffffff' : light);
+  ctx.restore();
+  arenaLabel(ctx, count, 160, 123, 27, 5.25, light);
+  if (clash >= 0.45) return;
+  ctx.save(); ctx.globalAlpha *= 1 - clash / 0.45;
+  for (let i = 0; i < 14; i++) {
+    const a = i * Math.PI / 7 + 0.3, r = 13 + clash * (56 + 14 * (i % 4));
+    R(160 + Math.round(Math.cos(a) * r), 88 + Math.round(Math.sin(a) * r), 1 + i % 2, 1.5, i % 2 ? light : gold);
+  }
+  ctx.restore();
+}
+
 // As the standards drop the two ranks come in from the sides. Leave a place
 // under each face for its own name and school, and the middle for the clash.
 function drawIntro(ctx, B, T) {
@@ -4219,103 +4334,106 @@ function drawIntro(ctx, B, T) {
   arenaWash(ctx, 0, 0, 320, 74, ['#100709', '#100709', '#10070900', '#100709', '#100709'], true);
   arenaWash(ctx, 0, 0, 320, 180, ['#16090ac9', '#16090a99', '#140a0efe', '#10080aff', '#10080aff', '#170b0df7', '#140a0bf7']);
   arenaRule(ctx, 0, 4, 320); arenaRule(ctx, 0, 176, 320);
+  for (const x of [0, 320]) {
+    const s = x ? -1 : 1;
+    arenaWash(ctx, x, 4, 112 * s, 172, ['#60212645', '#31131900'], true);
+    for (let i = 0; i < 13; i++) {
+      const u = x + s * (5 + 8 * i);
+      ctx.fillStyle = '#865535'; ctx.fillRect(u, 169, 6 * s, 1); ctx.fillRect(u, 170, s, 4);
+      ctx.fillRect(u, 173, 4 * s, 1); ctx.fillRect(u + 3 * s, 171, s, 2);
+      ctx.fillStyle = '#cb9453'; ctx.fillRect(u + 5 * s, 170, s, 4);
+    }
+  }
   if (typeof G !== 'undefined' && G && !B.duo) arenaLabel(ctx, $t('province.provDial.week_day', { day: G.day }), 160, 15, 82, 4, '#ffdc91', true);
-  arenaLabel(ctx, arenaName(B), 160, 28, 187, 10, '#ffdd90');
+  arenaLabel(ctx, arenaName(B), 160, 28, 186, 10, '#ffdd90', true);
   for (const t of [0, 1]) {
     const dir = t ? -1 : 1, off = -dir * ((1 - e) * 170 + o * 170) + (jolt ? Math.round(Math.sin(ti * 90 + t) * jolt * 2) : 0);
     const fs = side(t), col = B.col[t], colD = B.colD[t], center = (t ? 244 : 76) + off;
     arenaStandard(ctx, B, t, t ? 290 : 30, 4 - (1 - live) * 38, 25, 35);
-    arenaLabel(ctx, arenaSide(B, t), center, 52, 128, 7.5, '#fff1cf', true);
+    introBand(ctx, center, col, colD);
     // A beast shows its teeth as the sides meet. With no likenesses the rank
     // is made of figures from the sand, spaced by the length of each beast.
     const first = fs.slice(0, 4), n = first.length, busts = first.map((f, i) => closeUp(B, f, t ? i < n - 1 : i > 0, clash >= 0 && clash < 0.6)), faces = n > 0 && busts.every(Boolean);
-    const rank = faces ? null : introRank(first), show = rank ? rank.show : first;
     // (a beast's head is half as wide again as a man's: three with a beast among them stand as four do, smaller, so that each face is seen past the one before it)
     const small = n > 3 || n === 3 && first.some(f => f.g.beast);
     // They enter shoulder to shoulder with the names beside the rank. Once
     // the sides have met, the rank opens and the names settle under each face.
     const spread = faces && n > 1 ? cl((ti - B.introDur * 0.4) / 0.5) : 1;
-    const open = spread * spread * (3 - 2 * spread), pitch = 124 / Math.max(n, 1);
+    const open = spread * spread * (3 - 2 * spread), pitch = 126 / Math.max(n, 1);
     const place = i => center + dir * ((n - 1) / 2 - i) * pitch;
-    const stride = small ? 16 : n === 2 ? 30 : 20, dot = n === 1 ? 1.25 : small ? 0.75 : 1;
-    const shoulder = i => (t ? 318 : 2) + off + dir * (24 * dot + (n - 1 - i) * stride);
+    const stride = small ? 15.5 : n === 2 ? 30 : 20, dot = n === 1 ? 1.25 : small ? 0.75 : 1;
+    const shoulder = i => center + dir * (Math.min(20, -62 + 48 * dot + (n - 1) * stride) - 24 * dot - i * stride);
+    if (open < 1) introGate(ctx, center, 126, col, colD);
     ctx.globalAlpha = live * open;
-    for (let j = 0; j < n; j++) {
-      const x = place(j) - pitch / 2;
-      arenaWash(ctx, x, 55, pitch - 0.5, 78, [colD + '00', colD + 'c0', col + 'ab', colD + '00']);
-      arenaRule(ctx, x, bot, pitch);
-    }
-    if (open < 1) {
-      ctx.globalAlpha = live * (1 - open);
-      arenaWash(ctx, center - 75, 56, 150, 58, [colD + '00', colD, colD + '00']);
-      const tx = center + 43 * dir;
-      first.forEach((f, i) => arenaLabel(ctx, f.g.beast ? f.c.name : f.g.name, tx, 89 + (i - (n - 1) / 2) * 9, 42, 4.5));
+    if (open > 0) for (let j = 0; j < n; j++) introGate(ctx, place(j), pitch, col, colD);
+    // The short roll at the inner edge clears before a face moves through it.
+    if (open < 0.25) {
+      ctx.globalAlpha = live * (1 - 4 * open);
+      const tx = center + 41 * dir;
+      arenaWash(ctx, tx - 21, 63, 42, 44, ['#180c1200', '#180c12bc', '#180c12bc', '#180c1200']);
+      first.forEach((f, i) => introLabel(ctx, f.g.beast ? f.c.name : f.g.name, tx, 87 + (i - (n - 1) / 2) * 9, 40, 4.5));
     }
     ctx.globalAlpha = live;
-    ctx.save(); ctx.beginPath(); ctx.rect(center - 75, 50, 150, bot - 50); ctx.clip();
+    ctx.save(); ctx.beginPath(); ctx.rect(center - 63, 54, 126, bot - 54); ctx.clip();
     if (faces) for (let j = 0; j < n; j++) {
       const i = t ? n - 1 - j : j, cx = shoulder(i) * (1 - open) + place(i) * open;
-      const x = cx - 24 * dot, y = n === 1 ? 51 : bot - 56 * dot, span = 48 * dot * (1 - open) + (pitch - 0.5) * open;
+      const x = cx - 24 * dot, y = n === 1 ? 54 : bot - 56 * dot, span = 48 * dot * (1 - open) + (pitch - 0.5) * open;
       ctx.save(); ctx.beginPath(); ctx.rect(cx - span / 2, 50, span, bot - 50); ctx.clip();
       layBust(ctx, busts[i], x + 1.5, y + 1, dot, { as: 'dark', a: 0.3 });
       layBust(ctx, busts[i], x, y, dot, clash >= 0 && clash < 0.08 ? { as: 'lit' } : null);
       ctx.restore();
     }
-    if (!faces) show.forEach((f, i) => {
-      const zoom = rank ? rank.z : Math.min(1.35, pitch / 31), x = rank ? center + dir * (rank.at[i] - rank.at[0] / 2) * zoom : place(i);
-      ctx.save(); ctx.translate(Math.round(x), bot - 1); ctx.scale(zoom, zoom);
-      drawSprite(ctx, { x: 0, y: 0, facing: dir, g: f.g, team: f.team, col, colD, moving: false, walk: 0, clock: T + i, atkAnim: 0, flash: clash >= 0 && clash < 0.08 ? 1 : 0, down: false, snare: 0, slash: 0, shadow: { len: 0, a: 0 }, noHelm: f.noHelm, cheer: n === 1 && clash > 0.5 && clash < 1.5 && !f.g.beast ? T : 0 });
-      ctx.restore();
+    if (!faces) first.forEach((f, i) => {
+      introFigure(ctx, { x: 0, y: 0, facing: dir, g: f.g, team: f.team, col, colD, moving: false, walk: 0, clock: T + i, atkAnim: 0, flash: clash >= 0 && clash < 0.08 ? 1 : 0, down: false, snare: 0, slash: 0, shadow: { len: 0, a: 0 }, noHelm: f.noHelm, cheer: n === 1 && clash > 0.5 && clash < 1.5 && !f.g.beast ? T : 0 }, place(i), bot, pitch);
     });
     ctx.restore();
-    ctx.globalAlpha = live * open;
-    arenaWash(ctx, center - 62, 100, 124, 12, ['#140a0c00', '#140a0cad']);
-    arenaRule(ctx, center - 65, bot, 130);
+    ctx.globalAlpha = live;
+    arenaWash(ctx, center - 63, 100, 126, 12, ['#140a0c00', '#140a0cad']);
     first.forEach((f, i) => {
       const x = place(i);
-      arenaLabel(ctx, f.g.beast ? f.c.name : f.g.name, x, 120, pitch - 2, 5);
-      arenaLabel(ctx, f.g.beast ? $t('combat.drawIntro.a_beast') : f.c.name, x, 126, pitch - 2, 3.5, '#ebd2b6');
+      if (i) {
+        ctx.fillStyle = '#945c3e'; ctx.fillRect(x + dir * pitch / 2, 115, 0.5, 17);
+      }
+      // The mark of the weapon or the beast gives way to its owner's name.
+      if (open < 0.4) {
+        ctx.globalAlpha = live * (1 - open / 0.4);
+        const mark = FATAL_MARK[fatalKind(f)];
+        for (let v = 0; v < mark.length; v++) {
+          ctx.fillStyle = v < 3 ? '#fff1b7' : '#e2ac5b';
+          for (let u = 0; u < mark[v].length; u++) if (mark[v][u] === '#') ctx.fillRect(x - 4.5 + u, 115.5 + v, 1, 1);
+        }
+      }
+      if (open > 0.4) {
+        ctx.globalAlpha = live * cl((open - 0.4) * 2.5);
+        introName(ctx, f.g.beast ? f.c.name : f.g.name, x, pitch - 2, n === 1 ? 6 : 5);
+      }
+      ctx.globalAlpha = live;
+      introLabel(ctx, f.g.beast ? $t('combat.drawIntro.a_beast') : f.c.name, x, 130, pitch - 2, 4, '#efc083');
     });
     ctx.globalAlpha = live;
+    arenaLabel(ctx, arenaSide(B, t), center, 50, 122, 7, '#fff1cf', true);
     const f = one(t);
     if (!beast(t)) {
       const str = f ? $t('combat.drawIntro.power_power_v', { power: power(t), v: f.style ? STAT_NAMES[f.style].toUpperCase() : $t('combat.drawIntro.no_style') }) : $t('combat.drawIntro.length_fighters_power_power', { length: fs.length, power: power(t) });
-      arenaLabel(ctx, str, center, 144, 118, 4.75, '#ffda90', true);
+      arenaLabel(ctx, str, center, 144, 118, 5, '#ffda90', true);
     }
-    if (f && !f.g.beast && (f.g.wins || f.g.losses)) arenaLabel(ctx, $t('combat.drawIntro.v_won_v2_lost', { v: f.g.wins || 0, v2: f.g.losses || 0 }), center, 152, 93, 3.75, '#e6cdae');
-    if (fs.length > n) arenaLabel(ctx, '+ ' + fs.slice(n).map(q => q.g.beast ? q.c.name : q.g.name).join(', '), center, 152, 118, 4);
+    if (f && !f.g.beast && (f.g.wins || f.g.losses)) arenaLabel(ctx, $t('combat.drawIntro.v_won_v2_lost', { v: f.g.wins || 0, v2: f.g.losses || 0 }), center, 152, 93, 4.25, '#e6cdae');
+    if (fs.length > n) arenaLabel(ctx, '+ ' + fs.slice(n).map(q => q.g.beast ? q.c.name : q.g.name).join(', '), center, 152, 118, 4.25);
   }
-  // VS, struck where the halves meet
-  if (clash >= 0 && !o) {
-    const k = cl(clash / 0.16), sc = 2 - k, vy = 93;
-    ctx.save(); ctx.translate(mid, vy); ctx.scale(sc, sc);
-    ctx.fillStyle = '#24120c'; ctx.strokeStyle = '#ebbc6a';
-    for (const r of [14, 12.8, 10.8]) {
-      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.lineWidth = r === 12.8 ? 0.5 : 0.2; ctx.fill(); ctx.stroke();
-    }
-    arenaLabel(ctx, $t('main.startFight.vs'), 0, 3.7, 21, 10, k < 1 ? '#ffffff' : '#ffda88');
-    ctx.restore();
-    for (const sign of [-1, 1]) { ctx.save(); ctx.translate(mid, 66); ctx.rotate(sign * Math.PI / 4); ctx.scale(1.6, 1.6); ctx.fillStyle = '#ffda8e'; arenaBlade(ctx); ctx.restore(); }
-    arenaLabel(ctx, side(0).length + ' × ' + side(1).length, mid, 118, 32, 4.5);
-    for (let i = 0; i < 10; i++) {              // and the sparks off it
-      const an = i * 0.628 + 0.3, r = 12 + clash * 90; if (clash > 0.45) break;
-      ctx.globalAlpha = 1 - clash / 0.45; ctx.fillStyle = i % 2 ? '#fff6dc' : '#ffd24a'; ctx.fillRect(mid + Math.cos(an) * r, vy + Math.sin(an) * r * 0.7, 2, 2);
-    }
-    ctx.globalAlpha = 1;
-  }
+  if (clash >= 0 && !o) introClash(ctx, clash, $t('main.startFight.vs'), side(0).length + ' × ' + side(1).length);
   // A duel also tells which style has the edge.
   if (ti > 1.15) {
     ctx.globalAlpha = cl((ti - 1.15) / 0.35) * live;
     const a = one(0), b = one(1); let word = null, wc = '#f1e6c8';
     if (a && b && a.style && b.style && a.style !== b.style) {
       const mine = STYLE_BEATS[a.style] === b.style, theirs = STYLE_BEATS[b.style] === a.style;
-      if (mine || theirs) { const w = mine ? a.style : b.style, l = mine ? b.style : a.style; word = $t('combat.drawIntro.stat_names_beats_stat_names2', { STAT_NAMES: STAT_NAMES[w].toUpperCase(), STAT_NAMES2: STAT_NAMES[l].toUpperCase() }); wc = mine ? '#ff9a8a' : '#9cc4ff'; }
+      if (mine || theirs) { const w = mine ? a.style : b.style, l = mine ? b.style : a.style; word = $t('combat.drawIntro.stat_names_beats_stat_names2', { STAT_NAMES: STAT_NAMES[w].toUpperCase(), STAT_NAMES2: STAT_NAMES[l].toUpperCase() }); wc = mixHex(B.col[mine ? 0 : 1], '#ffefcf', 0.55); }
     }
     if (word) arenaLabel(ctx, word, mid, 162, 100, 4.5, wc, true);
     if (B.death) arenaLabel(ctx, $t('combat.drawIntro.str.sine_missione_to_the_death'), mid, 38, 146, 4.5, '#ffa68c', true);
     ctx.globalAlpha = 1;
   }
-  if (ti > 1.6 && !o) { ctx.font = '4px Consolas, monospace'; ctx.textAlign = 'center'; edgedText(ctx, $t('combat.drawIntro.click_to_skip'), 160, 172, '#e8dcc0', 0.4); }
+  if (ti > 1.6 && !o) { ctx.font = '4px Consolas, monospace'; ctx.textAlign = 'center'; edgedText(ctx, $t('combat.drawIntro.click_to_skip'), 160, 171.5, '#e8dcc0', 0.4); }
   ctx.restore();
 }
 
