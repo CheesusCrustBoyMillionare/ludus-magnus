@@ -6959,6 +6959,41 @@ function weaponArc(ctx, v, k) {
   }
   ctx.globalAlpha = alpha;
 }
+// A plain blow leaves the curve of the blade in the air. Keep the dots of each swing,
+// how far round they are from the start of the cut and how far in from its edge.
+const strokeDots = new Map();
+function attackStroke(ctx, v, k) {
+  if (k >= 1) return;
+  const r = v.r || 19, start = v.a0 === undefined ? -2.2 : v.a0, span = v.span || 2.42;
+  const key = r + ',' + start + ',' + span;
+  let dots = strokeDots.get(key);
+  if (!dots) {
+    dots = [];
+    for (let y = -r; y < r; y++) for (let x = -r; x < r; x++) {
+      const depth = r - Math.hypot(x + 0.5, y + 0.5);
+      if (depth < 0 || depth > 5) continue;
+      const angle = (Math.atan2(y + 0.5, x + 0.5) - start) * Math.sign(span);
+      const turn = (angle + 2 * Math.PI) % (2 * Math.PI) / Math.abs(span);
+      if (turn <= 1) dots.push({ x, y, depth, turn });
+    }
+    strokeDots.set(key, dots);
+  }
+  const at = v.f && !out(v.f) ? v.f : v, alpha = ctx.globalAlpha;
+  const cx = Math.round(at.x * 2) + v.dir * (v.cx === undefined ? 2 : v.cx), cy = Math.round(at.y * 2) - (v.cy || 25);
+  const head = Math.min(1, 0.8 + k * 5), tail = Math.min(0.82, k * 1.4), a = 1 - k;
+  // The stroke is nearly over when the blow lands. The steel shows along the inside
+  // of the cut, then wears away from the back, leaving a thread of light at the point.
+  for (const { x, y, depth, turn } of dots) {
+    if (turn < tail || turn > head) continue;
+    const p = (turn - tail) / (head - tail), width = 1.25 + 3.6 * p * Math.min(1, a * 1.8);
+    if (depth > width) continue;
+    const edge = depth < 1.15, bevel = depth > width - 1 && !edge;
+    ctx.globalAlpha = a * (0.36 + 0.64 * Math.min(1, p * 1.6)) * (bevel ? 0.84 : 1);
+    ctx.fillStyle = bevel ? '#526072' : edge || p > 0.9 ? '#ffffff' : v.col;
+    ctx.fillRect(cx + (v.dir > 0 ? x : -x - 1), cy + y, 1, 1);
+  }
+  ctx.globalAlpha = alpha;
+}
 function drawVfx(ctx, B, under) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   // A line of light from one place to another: as thick as w0 where it begins and a point where it ends, in c0 and, toward the point, c1.
@@ -6978,18 +7013,8 @@ function drawVfx(ctx, B, under) {
     if (v.k === 'ring') { groundRing(ctx, v, k); continue; }
     if (v.k === 'trail') { moveTrail(ctx, B, v, k); continue; }
     if (v.k === 'arc') { weaponArc(ctx, v, k); continue; }
-    if (v.k === 'swing') {              // a plain blow: the way the blade came round to where it stopped. It follows the blade and is gone after it: thin where it began, full and white where the blade is
-      // (a0: where it began, a turn in radians, nothing straight ahead and less than nothing upward; span: how far round it came from there, and which way; cx, cy: what it turned about, forward of his feet and up from them. Each blow has its own: SWING)
-      const at = v.f && !out(v.f) ? v.f : v, r = v.r || 19, cx = Math.round(at.x * 2) + v.dir * (v.cx === undefined ? 2 : v.cx), cy = Math.round(at.y * 2) - (v.cy || 25), A0 = v.a0 === undefined ? -2.2 : v.a0, SP = v.span || 2.42, sg = SP < 0 ? -1 : 1, W = Math.PI * 2;
-      const head = Math.min(1, k * 5 + 0.8), tail = Math.min(0.82, k * 1.5);      // (how far round, of the whole of it: the blade is there already when it is first seen, and what is left to do is fade, from where it began)
-      for (let yy = -r; yy <= r; yy++) for (let xx = -r; xx <= r; xx++) {
-        const rho = Math.hypot(xx + 0.5, yy + 0.5); if (rho > r || rho < r - 4) continue;
-        const an = ((((Math.atan2(yy + 0.5, xx + 0.5) - A0) * sg) % W) + W) % W / Math.abs(SP); if (an < tail || an > head) continue;
-        const p = (an - tail) / (head - tail); if (rho < r - 1 - 2.6 * p * p) continue;
-        ctx.globalAlpha = a * (0.22 + 0.78 * p); ctx.fillStyle = p > 0.74 ? '#ffffff' : v.col;
-        ctx.fillRect(v.dir > 0 ? cx + xx : cx - xx - 1, cy + yy, 1, 1);
-      }
-    } else if (v.k === 'hit') {                // where a blow landed: a star of light, thrown on the way the blow was going
+    if (v.k === 'swing') { attackStroke(ctx, v, k); continue; }
+    if (v.k === 'hit') {                // where a blow landed: a star of light, thrown on the way the blow was going
       const [cx, cy] = blowSpot(B, v), sz = (v.size || 1) * (v.met ? 0.78 : 1), e = 1 - (1 - k) * (1 - k), len = sz * (13 + 13 * e), c2 = v.col2 || v.col;
       ctx.globalAlpha = Math.min(1, a * 2.4);
       if (!B.wild) {
