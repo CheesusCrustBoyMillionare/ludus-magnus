@@ -7593,6 +7593,40 @@ function weakDrops(ctx, B, v, k) {
   }
   ctx.globalAlpha = alpha;
 }
+// Five green crosses rise in turn, clear of the man's face. Each opens, catches the light and dwindles away.
+function healingCrosses(ctx, B, v, k) {
+  const f = v.f;
+  if (!f || out(f) || k >= 1) return;
+  const cx = Math.round(f.x * 2), foot = Math.round(f.y * 2), rise = Math.floor(f.tall) - 14, alpha = ctx.globalAlpha;
+  const dark = '#215037', green = '#57a85a', white = '#faffdc';
+  for (let i = 0; i < 5; i++) {
+    const t = (k + 0.06 - i * 0.11) / 0.62;
+    if (t <= 0 || t >= 1) continue;
+    const side = i % 2 ? 1 : -1, open = Math.min(1, t * 5, (1 - t) * 4);
+    const x = cx + side * Math.round(9 + t * 8 + 2 * Math.sin(i * 2.4 + t * 5)), y = foot - 7 - Math.round(t * rise);
+    const r = 1 + Math.round((i % 3 === 1 ? 1 : 2) * open);
+    const lay = (dx, dy, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x + dx, y + dy, w, h); };
+    // In a press a cross fades as it nears somebody else's face.
+    let light = open * Math.min(1, (1 - k) * 3);
+    for (const o of B.fighters || []) if (o !== f && !out(o)) {
+      const p = o.an && o.an.pose;
+      const hx = o.x * 2 + o.facing * (2 + (p ? p.px + p.lean * 1.1 + p.hx : 0));
+      const hy = o.y * 2 - o.tall * 0.75 + (p ? p.py + p.bob + p.hy : 0);
+      light *= clamp((Math.hypot(x - hx, y - hy) - 9) / 5, 0, 1);
+    }
+    if (!light) continue;
+    ctx.globalAlpha = light;
+    lay(-1, -r - 1, 3, 2 * r + 3, dark); lay(-r - 1, -1, 2 * r + 3, 3, dark);
+    if (r > 1) {
+      lay(-1, 1 - r, 2, 2 * r - 1, green); lay(1 - r, -1, 2 * r - 1, 2, green);
+    }
+    lay(-r, 0, 2 * r + 1, 1, v.col); lay(0, -r, 1, 2 * r + 1, v.col);
+    const gleam = Math.round(2 * Math.max(0, 1 - Math.abs(t - 0.45) * 6));
+    lay(-gleam, 0, 2 * gleam + 1, 1, white);
+    if (gleam) lay(0, -gleam, 1, 2 * gleam + 1, white);
+  }
+  ctx.globalAlpha = alpha;
+}
 function drawVfx(ctx, B, under) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   for (const v of B.vfx) {
@@ -7621,9 +7655,8 @@ function drawVfx(ctx, B, under) {
       continue;
     }
     if (v.k === 'drip') { weakDrops(ctx, B, v, k); continue; }
-    if (v.k === 'plus' && v.f && !out(v.f)) {       // mending: green crosses going up
-      for (let i = 0; i < 5; i++) { const up = (k * 42 + i * 13) % 38, px = v.f.x * 2 + Math.sin(i * 2.1) * 12, py = v.f.y * 2 - 8 - up; ctx.globalAlpha = a * (1 - up / 44); R(px - 1, py - 3, 2, 6, v.col); R(px - 3, py - 1, 6, 2, v.col); }
-    } else if (v.k === 'shield' && v.f && !out(v.f)) {     // he sets his guard: a shield of light before him, and a gleam down it
+    if (v.k === 'plus') { healingCrosses(ctx, B, v, k); continue; }
+    if (v.k === 'shield' && v.f && !out(v.f)) {     // he sets his guard: a shield of light before him, and a gleam down it
       const cx = v.f.x * 2 + v.f.facing * 10, cy = v.f.y * 2 - 24;
       ctx.globalAlpha = a * 0.28; R(cx - 6, cy - 9, 12, 14, v.col);
       ctx.globalAlpha = a; R(cx - 7, cy - 10, 14, 1, v.col); R(cx - 7, cy - 10, 1, 15, v.col); R(cx + 6, cy - 10, 1, 15, v.col);

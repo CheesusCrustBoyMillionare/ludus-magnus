@@ -21060,6 +21060,42 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('the rising healing crosses: five lights follow the man, clear the faces and fade below the bar', () => drawingGame()(function () {
+  newGame();
+  const cast = i => {
+    const man = cls => makeGladiator(30, { cls }), B = createBattle([man('murmillo')], [man('thraex')], { tier: 2, noIntro: true });
+    const f = B.fighters[0];
+    f.hp = Math.round(f.maxHp * 0.5); f.charge = 100;
+    castNow(B, f, ABILITIES.murmillo.agi[i]);
+    return B.vfx.find(v => v.k === 'plus');
+  };
+  const second = cast(2), third = cast(4);
+  assert(second && third && !cast(1) && second.dur === 1.2 && third.dur === second.dur && second.col === third.col, 'the crosses belong to Second and Third Wind');
+  const paint = (v, k, other, under = false) => {
+    const f = v.f, dots = [], ctx = { globalAlpha: 1, fillRect(x, y, w, h) {
+      const dx = x - Math.round(f.x * 2), dy = y - Math.round(f.y * 2);
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && dy > -f.tall && dy + h <= 0, 'a cross left the grid or reached the bar');
+      assert((dx >= 4 || dx + w <= -3) && this.globalAlpha > 0 && this.globalAlpha <= 1, 'a cross across his face or a broken fade');
+      dots.push([dx, dy, w, h, this.fillStyle, this.globalAlpha]);
+    } };
+    drawVfx(ctx, { fighters: other ? [f, other] : [f], vfx: [{ ...v, t: k * v.dur }] }, under);
+    assert(ctx.globalAlpha === 1, 'the crosses dimmed the next picture');
+    return dots;
+  };
+  const stems = a => a.filter(d => d[4] === second.col && d[2] === 1);
+  const early = stems(paint(second, 0.41)), full = paint(second, 0.46), high = stems(full);
+  assert(early.length === 5 && high.length === 5 && high.every((d, i) => d[1] < early[i][1] && d[0] * (i % 2 ? 1 : -1) > 0), 'the crosses did not rise on alternate sides');
+  assert(full.some(d => d[4] === '#faffdc' && d[2] > 1) && stems(paint(second, 0.96))[0][5] < high[1][5], 'the light did not catch and fade');
+  const f = second.f, [x, y, , h] = high[0];
+  const near = { x: f.x + (x - 2) / 2, y: f.y + (y + (h - 1) / 2 + 33) / 2, facing: 1, tall: 44 };
+  assert(stems(paint(second, 0.46, near)).length < 5, 'a cross on the other man’s face');
+  third.f.x = f.x + 20.25; third.f.y = f.y - 6.25;
+  assert(JSON.stringify(full) === JSON.stringify(paint(third, 0.46)), 'a cross left behind or changed by Third Wind');
+  assert(!paint(second, 1).length && !paint(second, 0.5, null, true).length, 'a cross after the cure or under the man');
+  f.down = true; third.f.yielded = true;
+  assert(!paint(second, 0.46).length && !paint(third, 0.46).length, 'a cross on a fighter who is out');
+}));
+
 test('the wounded arm: three drops of strength follow the shoulder, fall and fade', () => drawingGame()(function () {
   newGame();
   const man = cls => makeGladiator(30, { cls }), B = createBattle([man('thraex')], [man('murmillo')], { tier: 2, noIntro: true });
