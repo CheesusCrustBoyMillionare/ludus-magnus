@@ -21060,6 +21060,41 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('the spray of blood: a cut throws drops along the blade and the heavy ones fall short', () => drawingGame()(function () {
+  newGame();
+  const man = cls => makeGladiator(30, { cls }), B = createBattle([man('thraex')], [man('murmillo')], { tier: 2, noIntro: true });
+  const [f, o] = B.fighters, cut = ABILITIES.thraex.skl[2].fx;
+  o.x = 105.25; o.y = 82.25;
+  const blow = (dir, res, fx = cut) => {
+    B.vfx.length = 0; f.facing = dir; abilityHit(B, f, o, fx, res);
+    return B.vfx.find(v => v.k === 'spray');
+  };
+  assert(!blow(1, 'hit', { mult: 2 }) && ['miss', 'block', 'dodge'].every(res => !blow(1, res)), 'a spray without a cut');
+  const right = blow(1, 'hit'), left = blow(-1, 'hit');
+  assert(right && left && right.dir === 1 && left.dir === -1 && right.dur === 0.5 && right.x === o.x && right.y === o.y, 'the spray lost the blow');
+  const paint = (v, k, under = false) => {
+    const dots = [], ctx = { globalAlpha: 1, fillRect(x, y, w, h) {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && this.globalAlpha > 0 && this.globalAlpha <= 1, 'a broken drop');
+      const dx = x - Math.round(v.x * 2), dy = y - Math.round(v.y * 2);
+      dots.push([v.dir > 0 ? dx : -dx - w, dy, w, h, this.globalAlpha, this.fillStyle]);
+    } };
+    drawVfx(ctx, { vfx: [{ ...v, t: k * v.dur }] }, under);
+    assert(ctx.globalAlpha === 1, 'the spray dimmed the next picture');
+    return dots;
+  };
+  let reach = 0, peak = 2;
+  for (const k of [0, 0.16, 0.38, 0.58, 0.8, 0.95]) {
+    const dots = paint(right, k), far = Math.max(...dots.map(d => d[0] + d[2])), light = Math.max(...dots.map(d => d[4]));
+    assert(JSON.stringify(dots) === JSON.stringify(paint(left, k)), 'the spray changed shape when the blade came from the other side');
+    assert(far > reach && light < peak && dots.every(([x, y, w, h]) => x >= 0 && y + h <= 1), 'the drops stopped, brightened or fell through the sand');
+    reach = far; peak = light;
+  }
+  const top = k => Math.min(...paint(right, k).map(d => d[1])), air = paint(right, 0.38), late = paint(right, 0.8);
+  assert(top(0.38) < top(0) && top(0.8) > top(0.38) && air.every(d => d[1] < 0), 'the spray did not arc through the air');
+  assert(air.some(d => d[5] === '#72110f') && air.some(d => d[5] === '#e8584a') && late.some(([x, y, w, h]) => !y && w > 2 && h === 1), 'no dark tails, glints or drops lying flat');
+  assert(!paint(right, 1).length && !paint(right, 0.38, true).length, 'a spray out of time or on the wrong layer');
+}));
+
 test('the burst of rays: a telling blow, a first strike and a blow on a reeling man open in gold and fade', () => drawingGame()(function () {
   newGame();
   const man = cls => makeGladiator(30, { cls }), B = createBattle([man('murmillo')], [man('thraex')], { tier: 2, noIntro: true });

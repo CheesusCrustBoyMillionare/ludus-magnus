@@ -7324,6 +7324,47 @@ function impactRays(ctx, v, k) {
   }
   ctx.globalAlpha = alpha;
 }
+// How far each drop goes with the blade, how high it is thrown and its size.
+// The fine drops go furthest. The heavy ones fall short.
+const CUT_DROPS = [
+  [27, 32, 1], [35, 26, 2], [23, 21, 1], [45, 20, 1], [27, 15, 3], [38, 10, 2],
+  [21, 6, 1], [43, 2, 1], [32, -2, 2], [24, -9, 3], [17, -15, 1]
+];
+function bloodSpray(ctx, v, k) {
+  if (k >= 1) return;
+  const cx = Math.round(v.x * 2), foot = Math.round(v.y * 2), alpha = ctx.globalAlpha;
+  const t = 0.06 + 0.94 * k, fade = 1 - k * k;
+  const drop = (x, y, w, h, col) => {
+    ctx.fillStyle = col; ctx.fillRect(cx + (v.dir > 0 ? x : -x - w), foot + y, w, h);
+  };
+  for (let i = 0; i < CUT_DROPS.length; i++) {
+    const [dx, up, size] = CUT_DROPS[i], col = BLOOD_COL[i % BLOOD_COL.length];
+    // The fall in half a second is forty dots. Where the arc meets the ground the drop lies flat.
+    const y = Math.round((40 * t - up) * t) - 22;
+    if (y >= 0) {
+      const land = (up + Math.sqrt(up * up + 4 * 40 * 22)) / 80;
+      ctx.globalAlpha = fade * 0.7;
+      drop(Math.round(dx * land), 0, size + 1, 1, col);
+      continue;
+    }
+    // Draw the tail back along the very same arc, so that it turns with the drop.
+    for (let j = size + 2; j > 0; j--) {
+      const q = t - j * 0.025;
+      if (q <= 0) continue;
+      ctx.globalAlpha = fade * (1 - j / (size + 3));
+      drop(Math.round(dx * q), Math.round((40 * q - up) * q) - 22, 1, 1, '#72110f');
+    }
+    const x = Math.round(dx * t);
+    ctx.globalAlpha = fade;
+    if (size === 1) drop(x, y, 1, 1, col);
+    else {
+      if (size === 3) drop(x + 1, y, 2, 2, BLOOD_COL[0]);
+      drop(x, y - 1, 2, 2, col);
+      drop(x + 1, y - 1, 1, 1, '#e8584a');
+    }
+  }
+  ctx.globalAlpha = alpha;
+}
 function drawVfx(ctx, B, under) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   for (const v of B.vfx) {
@@ -7342,10 +7383,8 @@ function drawVfx(ctx, B, under) {
     if (v.k === 'motes') { risingSparks(ctx, v, k); continue; }
     if (v.k === 'flash') { sandFlash(ctx, B, v, k); continue; }
     if (v.k === 'burst') { impactRays(ctx, v, k); continue; }
-    if (v.k === 'spray') {              // an opened vein: blood thrown the way the blade was going, and falling
-      ctx.globalAlpha = a;
-      for (let i = 0; i < 11; i++) { const an = -0.95 + i * 0.19, sp = 14 + (i * 7) % 13; R(v.x * 2 + v.dir * Math.cos(an) * sp * k * 1.7, v.y * 2 - 22 + Math.sin(an) * sp * k + k * k * 28, i % 3 ? 2 : 3, 2, i % 2 ? '#c22a1e' : '#e8584a'); }
-    } else if (v.k === 'pierce') {             // through armour: a lance of light that goes in one side and out the other
+    if (v.k === 'spray') { bloodSpray(ctx, v, k); continue; }
+    if (v.k === 'pierce') {             // through armour: a lance of light that goes in one side and out the other
       const len = 50 * Math.min(1, k * 3.2), x0 = v.dir > 0 ? v.x * 2 - 14 : v.x * 2 + 14 - len; ctx.globalAlpha = a;
       R(x0, v.y * 2 - 23, len, 2, '#ffffff'); R(x0 + (v.dir > 0 ? 0 : len * 0.3), v.y * 2 - 24, len * 0.7, 1, v.col); R(x0 + (v.dir > 0 ? 0 : len * 0.3), v.y * 2 - 21, len * 0.7, 1, v.col);
       R(v.dir > 0 ? x0 + len - 3 : x0 - 1, v.y * 2 - 25, 4, 6, '#ffffff');
