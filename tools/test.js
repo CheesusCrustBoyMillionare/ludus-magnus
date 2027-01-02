@@ -21060,7 +21060,7 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
-for (const school of ['Murmillo', 'Thraex', 'Retiarius', 'Hoplomachus']) test(school + ' abilities: each move has its own stance and wake, mirrored and gone with the pose', () => drawingGame()(function (cls) {
+for (const school of ['Murmillo', 'Thraex', 'Retiarius', 'Hoplomachus', 'Dimachaerus']) test(school + ' abilities: each move has its own stance and wake, mirrored and gone with the pose', () => drawingGame()(function (cls) {
   newGame();
   const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720;
   const art = CAST_ART[cls], ctx = cv.getContext('2d'), moves = Object.values(ABILITIES[cls]).flat(), signs = new Set(), poses = new Set();
@@ -21079,6 +21079,8 @@ for (const school of ['Murmillo', 'Thraex', 'Retiarius', 'Hoplomachus']) test(sc
   for (const move of moves) {
     const g = makeGladiator(30, { cls });
     const B = createBattle([g], [makeGladiator(30, { cls: cls === 'thraex' ? 'murmillo' : 'thraex' })], { tier: 2, noIntro: true }), f = B.fighters[0];
+    // Keep a target for the full six cuts, even when the first blows are critical.
+    if (cls === 'dimachaerus' && move.fx.n > 1) B.fighters[1].hp = B.fighters[1].maxHp = 1000;
     castNow(B, f, move); f.pose.t = f.pose.dur * 0.6;
     seen = null; drawBattle(ctx, B);
     assert(seen && seen.cast === art.moves[move.id] && Math.abs(seen.u - 0.4) < 1e-6, move.id + ' lost its pose');
@@ -21111,6 +21113,19 @@ for (const school of ['Murmillo', 'Thraex', 'Retiarius', 'Hoplomachus']) test(sc
       }
       const tail = u => Math.min(...paint(seen, u, 1).map(dot => dot[0]));
       assert(tail(0.3) > -23 && tail(0.45) < -23, move.id + ' lost the point after the shield');
+    }
+    if (cls === 'dimachaerus' && move.fx.n > 1) {
+      for (let i = 1; i < move.fx.n; i++) {
+        const u = (i * 0.13 + 0.01) / seen.dur;
+        const waiting = paint(seen, u, 1).length;
+        comboStep(B, f, 0.13); drawBattle(ctx, B);
+        assert((seen.left || 0) === move.fx.n - i - 1, move.id + ' lost count of the cuts');
+        assert(paint(seen, u, 1).length > waiting, move.id + ' lost cut ' + (i + 1));
+        if (seen.k === 'flurry') {
+          const ordinary = pose(null, u), cast = pose(seen.cast, u);
+          assert(['a1', 'a2', 'av', 'b1', 'b2', 'bv'].every(k => cast[k] === ordinary[k]), move.id + ' broke the turn of the hands');
+        }
+      }
     }
     signs.add(JSON.stringify(a));
     f.pose = null; seen = null; drawBattle(ctx, B);
