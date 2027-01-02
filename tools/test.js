@@ -21060,6 +21060,45 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('the guard impact: two bows of light leave the rim in turn, hold together to their tips and fade on either hand', () => drawingGame()(function () {
+  const f = { x: 100.25, y: 82, g: {}, facing: 1, an: { meet: { x: 8, y: -28 } } };
+  const v = { k: 'ward', f, x: 96, y: 81, met: true, col: '#ffe9a0', dur: 0.5 };
+  const paint = (size, k, dir, wild, under = false) => {
+    f.facing = dir;
+    const [cx, cy] = blowSpot({ wild }, v), dots = new Map(), ctx = { globalAlpha: 1, fillRect(x, y, w, h) {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && this.globalAlpha > 0 && this.globalAlpha <= 1, 'a broken dot');
+      for (let i = x; i < x + w; i++) for (let j = y; j < y + h; j++) dots.set((j - cy) * 256 + dir * (i - cx), [this.fillStyle, this.globalAlpha]);
+    } };
+    drawVfx(ctx, { wild, vfx: [{ ...v, size, dir, t: k * v.dur }] }, under);
+    assert(ctx.globalAlpha === 1, 'the next thing painted will be faint');
+    return dots;
+  };
+  for (const wild of [true, false]) for (const size of [1, 1.32, 2]) {
+    let light = 2, high = 0, reach = 0;
+    for (const k of [0, 0.21, 0.22, 0.28, 0.5, 0.8, 0.96]) {
+      const dots = paint(size, k, 1, wild), other = paint(size, k, -1, wild), left = new Set(dots.keys());
+      assert(dots.size && dots.size === other.size, 'the guard disappeared on one hand');
+      for (const [p, [col, a]] of dots) {
+        const d = other.get(p);
+        assert(d && d[0] === col && d[1] === a, 'the light moved off the guard as the man turned');
+      }
+      let bows = 0;
+      while (left.size) {
+        const arc = new Set([left.values().next().value]);
+        for (const p of arc) for (const n of [p, p + 1, p - 1, p + 256, p - 256]) if (left.delete(n)) arc.add(n);
+        bows++;
+      }
+      assert(bows === (k < 0.22 ? 1 : 2), 'a gap in the rim or the second bow joined the first');
+      const top = Math.round(Math.max(...dots.keys()) / 256), tip = Math.max(...[...dots.keys()].filter(p => Math.abs(p) < 128)), peak = Math.max(...[...dots.values()].map(d => d[1]));
+      if (!k) assert(dots.get(0)[0] === '#ffffff' && [...dots.values()].some(d => d[0] === v.col), 'the flash missed the rim or lost its colour');
+      if (k >= 0.5) assert(peak < light && top > high && tip > reach, 'the light failed to open outward and fade');
+      if (!k) { high = top; reach = tip; }
+      light = peak;
+    }
+    assert(!paint(size, 0.4, 1, wild, true).size && !paint(size, 1, 1, wild).size, 'the bow shone underfoot or outlasted the guard');
+  }
+}));
+
 test('the contact spark: light stays where the blow met steel or landed, the splinters fly on and fall as they fade', () => drawingGame()(function () {
   const f = { x: 96, y: 82, facing: -1, g: {}, an: { meet: { x: 8, y: -27 } } };
   const paint = (v, k, dir = 1, wild = true, under = false) => {
