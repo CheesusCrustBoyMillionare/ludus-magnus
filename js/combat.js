@@ -7686,6 +7686,51 @@ function guardLight(ctx, B, v, k) {
   if (ray) { lay(-ray, 0, 2 * ray + 1, 1, white); lay(0, 1 - ray, 1, 2 * ray - 1, white); }
   ctx.globalAlpha = alpha;
 }
+// The air catches the light behind a quick man. The long strokes draw out and break at the tips.
+function quickAir(ctx, B, v, k) {
+  const f = v.f;
+  if (!f || out(f) || k >= 1) return;
+  const move = poseOf(f), scale = arenaScale(B, f), d = -f.facing;
+  const x = Math.round(f.x * 2 + (move ? move.ox * scale : 0));
+  const foot = Math.round(f.y * 2 + (move ? (move.oy - move.lift) * scale : 0));
+  const alpha = ctx.globalAlpha, fade = Math.min(1, (1 - k) * 1.6);
+  const shade = B.lying ? '#354e75' : '#73462b';
+  let room;
+  const lay = (dx, y, w, col) => {
+    w = Math.min(w, room - dx);
+    if (w <= 0) return;
+    ctx.fillStyle = col; ctx.fillRect(x + (d < 0 ? 1 - dx - w : dx), y, w, 1);
+  };
+  for (let i = 0; i < 7; i++) {
+    const t = (k * (1.35 + (i % 3) * 0.12) + (i * 2 + 0.5) / 7) % 1, long = i % 2;
+    const bend = i < 3 ? 1 : -1, up = 6 + 5 * i - bend * t;
+    const y = foot - Math.round(up * scale), start = 7 + Math.round(t * (7 + t * 22));
+    // The streaks die away before crossing a man just behind him.
+    room = 60;
+    for (const o of B.fighters) if (o !== f && !out(o)) {
+      const gap = d * (o.x * 2 - x);
+      if (gap > 0 && y >= o.y * 2 - o.tall - 2 && y <= o.y * 2 + 2) room = Math.min(room, Math.floor(gap) - 9);
+    }
+    const light = fade * Math.min(1, t * 7, (1 - t) * 2.4, (room - start) / 6) * (long ? 1 : 0.78);
+    if (light <= 0) continue;
+    const w = 3 + Math.round((long ? 13 : 7) * Math.sin(t * Math.PI)), tip = start + w;
+    ctx.globalAlpha = light * 0.75;
+    lay(start + 1, y + 1, w - 1, shade);
+    if (long) lay(tip, y + bend + 1, 5, shade);
+    ctx.globalAlpha = light;
+    lay(start, y, w, v.col);
+    if (long) {
+      lay(start + 1, y, w >> 1, '#fffef1');
+      lay(tip - 1, y + bend, 6, v.col);
+      lay(tip + 5, y + 2 * bend, 3, v.col);
+      ctx.globalAlpha = light * 0.5;
+      lay(start + 3, y - bend, w >> 1, '#ffdc80');
+    }
+    ctx.globalAlpha = light * 0.75;
+    lay(tip + (long ? 9 : 1) + Math.round(t * 5), y + (long ? 2 : 1) * bend, long ? 2 : 1, v.col);
+  }
+  ctx.globalAlpha = alpha;
+}
 function drawVfx(ctx, B, under) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   for (const v of B.vfx) {
@@ -7716,9 +7761,8 @@ function drawVfx(ctx, B, under) {
     if (v.k === 'drip') { weakDrops(ctx, B, v, k); continue; }
     if (v.k === 'plus') { healingCrosses(ctx, B, v, k); continue; }
     if (v.k === 'shield') { guardLight(ctx, B, v, k); continue; }
-    if (v.k === 'wind' && v.f && !out(v.f)) {       // quickness: the air streaming off him
-      for (let i = 0; i < 7; i++) { const off = (k * 64 + i * 17) % 42; ctx.globalAlpha = a * 0.75 * (1 - off / 46); R(v.f.x * 2 - v.f.facing * (6 + off) - 5, v.f.y * 2 - 6 - i * 6, 11, 1, v.col); }
-    } else if (v.k === 'flame' && v.f && !out(v.f)) {      // fury: fire coming up round his feet, in tongues that lean and leap, tall as it catches and dying down
+    if (v.k === 'wind') { quickAir(ctx, B, v, k); continue; }
+    if (v.k === 'flame' && v.f && !out(v.f)) {      // fury: fire coming up round his feet, in tongues that lean and leap, tall as it catches and dying down
       const fx = Math.round(v.f.x * 2), fy = Math.round(v.f.y * 2), tc = B.clock;
       for (let i = 0; i < 9; i++) {
         const fl = Math.sin(tc * 17 + i * 2.3), h = Math.round((6 + (i * 5) % 7 + fl * 2.5) * Math.sin(Math.min(1, k * 5) * 1.5708) * (1 - k * k));
