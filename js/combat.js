@@ -6775,6 +6775,56 @@ function blowSpot(B, v) {
   const up = v.up && f ? v.up * arenaScale(B, f) : 23;
   return [Math.round(v.x * 2), Math.round(v.y * 2 - up)];
 }
+// A blow sends the air out from where it landed. The light at its edge follows the same circle as the
+// bend in the picture, so it can be seen even on a canvas without a graphics card.
+function pushWave(ctx, v, k) {
+  if (k >= 1 || (typeof shadeOn !== 'undefined' && !shadeOn.bend)) return;
+  const x = v.x * 2, y = v.y * 2 - 16, a = 1 - k, r = 5 + ((v.r || 34) - 5) * (1 - a * a), power = v.s || 1.6;
+  if (typeof shadeRing === 'function') shadeRing(ctx, x, y, r, power * a);
+  const alpha = ctx.globalAlpha, cx = Math.round(x), cy = Math.round(y), heavy = power > 1.6, light = a * Math.min(1, power * 0.66);
+  // The sides hold together longest. The crown and foot break first, leaving open air over the face and the sand.
+  const arc = (side, d, start, end) => {
+    const lo = Math.round(r * start), hi = Math.round(r * end);
+    for (let i = lo; i <= hi; i++) {
+      const u = (i - lo) / Math.max(1, hi - lo), bulge = 4 * u * (1 - u), h = Math.round(Math.sqrt(r * r - i * i));
+      const w = 1 + Math.round(bulge * a * (heavy && side ? 2.6 : 1.35));
+      const p = d > 0 ? h - w + 1 : -h;
+      ctx.globalAlpha = light * (0.32 + 0.68 * bulge) * (side ? 1 : 0.82);
+      ctx.fillStyle = heavy ? '#fff9df' : '#ffffff';
+      if (side) ctx.fillRect(cx + p, cy + i, w, 1); else ctx.fillRect(cx + i, cy + p, 1, w);
+      if (bulge > 0.27) {
+        const q = d * (h - w);
+        ctx.fillStyle = heavy ? '#743a22ac' : '#3542609c';
+        if (side) ctx.fillRect(cx + q, cy + i, 1, 1); else ctx.fillRect(cx + i, cy + q, 1, 1);
+      }
+      if (side && w > 1) {
+        ctx.fillStyle = heavy ? '#ffc258' : '#b9e4ff';
+        ctx.fillRect(cx + d * (h - w + 1), cy + i, 1, 1);
+      }
+      // A second lip of light trails a heavy blow. It peels away as the front thins.
+      if (side && heavy && r > 11 && bulge > 0.45 && i * d < r * 0.23) {
+        const lag = Math.round(3 + (1 - bulge) * 4 + k * 5);
+        ctx.fillStyle = '#ffefa4'; ctx.globalAlpha *= 0.82;
+        ctx.fillRect(cx + d * (h - w - lag), cy + i, 1, 1);
+      }
+    }
+  };
+  const gap = k * k * 0.34;
+  arc(true, 1, -0.84 + gap, 0.66 - gap); arc(true, -1, -0.66 + gap, 0.84 - gap);
+  arc(false, -1, -0.72 + gap, 0.46 - gap); arc(false, 1, -0.46 + gap, 0.72 - gap);
+  // Small flecks run ahead of the rim, dwindling to single dots.
+  ctx.globalAlpha = light; ctx.fillStyle = heavy ? '#fff1ad' : '#e6f4ff';
+  for (let i = 0; i < 8; i++) {
+    const angle = i * Math.PI / 4 + (i % 2 ? 0.04 : 0.24), dx = Math.cos(angle), dy = Math.sin(angle);
+    const reach = r + 1 + k * (7 + i % 3 * 4), n = Math.round(a * (i % 2 ? 4 : 2));
+    for (let j = 0; j <= n; j++) {
+      const px = cx + Math.round((reach + j) * dx), py = cy + Math.round((reach + j) * dy);
+      if (j === 0 && n > 2) ctx.fillRect(px - 1, py, 3, 1);
+      else ctx.fillRect(px, py, 1, 1);
+    }
+  }
+  ctx.globalAlpha = alpha;
+}
 function drawVfx(ctx, B, under) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   // A line of light from one place to another: as thick as w0 where it begins and a point where it ends, in c0 and, toward the point, c1.
@@ -6790,7 +6840,7 @@ function drawVfx(ctx, B, under) {
   for (const v of B.vfx) {
     const k = clamp(v.t / v.dur, 0, 1), a = 1 - k;
     if (!!v.under !== under) continue;
-    if (v.k === 'push') { if (typeof shadeRing === 'function') shadeRing(ctx, v.x * 2, v.y * 2 - 16, 5 + ((v.r || 34) - 5) * (1 - (1 - k) * (1 - k)), (v.s || 1.6) * a); continue; }      // the air a blow pushes out: nothing is painted, and the graphics card bends what is seen through it (shadeRing, in shade.js)
+    if (v.k === 'push') { pushWave(ctx, v, k); continue; }
     if (v.k === 'ring') {                      // a ring spreading over the sand: one unbroken line, lying flat, heavy as it leaves and thinning as it goes out
       const r = (v.r0 || 3) + ((v.r || 16) - (v.r0 || 3)) * (1 - (1 - k) * (1 - k)), rx = r * 2, ry = r * 0.9, cx = Math.round(v.x * 2), cy = Math.round(v.y * 2);
       const tx = Math.max(1, (v.w || 3) * (1 - k * 0.75)), rxi = rx - tx, ryi = ry - Math.max(1, tx * 0.5), Y = Math.ceil(ry);

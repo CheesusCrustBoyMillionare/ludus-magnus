@@ -21060,6 +21060,47 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('the shock wave of a blow: the light follows the bend in the air, widens, fades and leaves the ground ring alone', () => drawingGame()(function () {
+  newGame();
+  const B = createBattle([makeGladiator(30, { cls: 'murmillo' })], [makeGladiator(30, { cls: 'thraex' })], { noIntro: true }), [a, d] = B.fighters;
+  d.x = 101.25; d.y = 80.25;
+  wardFx(B, a, d, 1); knockDown(B, d, a);
+  const [guard, fall] = B.vfx.filter(v => v.k === 'push'), ground = B.vfx.find(v => v.k === 'ring');
+  assert(guard && fall && !guard.under && !fall.under && ground.under, 'the air and the ground are not separate');
+  const x0 = d.x * 2, y0 = d.y * 2 - 16, cx = Math.round(x0), cy = Math.round(y0);
+  d.x += 9;      // The man moves on, the wave stays at the blow.
+  const dots = [], rings = shadeAir.rings, ctx = { globalAlpha: 1, getTransform: () => ({ a: 4, d: 4, e: -36, f: -75 }),
+    fillRect(x, y, w, h) { dots.push([x, y, w, h, this.globalAlpha, this.fillStyle]); } };
+  const paint = (v, k, under = false) => {
+    dots.length = rings.length = 0;
+    drawVfx(ctx, { vfx: [{ ...v, t: k * v.dur }] }, under);
+    assert(ctx.globalAlpha === 1 && dots.every(([x, y, w, h, alpha]) => [x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && alpha > 0 && alpha <= 1), 'a broken dot or a brush left faint');
+    return JSON.stringify(dots);
+  };
+  const card = shadeGL, bend = shadeOn.bend;
+  try {
+    shadeGL = null; shadeOn.bend = true;
+    const sand = paint(ground, 0.25, true);
+    assert(dots.length && !rings.length, 'the ground ring is missing or bends the air');
+    for (const wave of [guard, fall]) {
+      paint(wave, 0.25, true); assert(!dots.length && !rings.length, 'the wave was painted under a man');
+      let last = 0, bright = 2;
+      for (const k of [0, 0.2, 0.5, 0.85]) {
+        const frame = paint(wave, k), [x, y, r, force] = rings[0], peak = Math.max(...dots.map(q => q[4]));
+        assert(rings.length === 1 && x === x0 * 4 - 36 && y === y0 * 4 - 75 && r > last && Math.abs(force - wave.s * (1 - k)) < 1e-6, 'the air left the blow or lost the camera');
+        assert(dots.length && peak < bright && dots.some(([u, v, w]) => v === cy && Math.abs(u + w - 1 - cx - r / 4) < 0.6), 'the light does not follow the air or fade');
+        assert(dots.every(([u, v, w, h]) => u > cx || v > cy || u + w <= cx || v + h <= cy), 'the wave filled in the centre');
+        shadeGL = false;
+        assert(paint(wave, k) === frame && !rings.length, 'the light was lost or changed without a graphics card');
+        shadeGL = null; last = r; bright = peak;
+      }
+      paint(wave, 1); assert(!dots.length && !rings.length, 'the wave outlived the blow');
+    }
+    shadeOn.bend = false; paint(fall, 0.3);
+    assert(!dots.length && !rings.length && paint(ground, 0.25, true) === sand, 'the switch failed to still the air or took the ground ring with it');
+  } finally { shadeGL = card; shadeOn.bend = bend; rings.length = 0; }
+}));
+
 test('the battle camera: the rail gives way to the fighters, the light travels and the view catches a sudden parting', () => drawingGame()(function () {
   newGame(); yardForce = { weather: 'clear', u: 0.4 };
   const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720;
