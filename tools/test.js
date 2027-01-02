@@ -19686,6 +19686,53 @@ test('fatalities: the death stays on the sand, with one verdict and a blow for e
   }
 }));
 
+test('fatalities: the whole pair fits by either wall, the marks differ and a long telling keeps both names', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720;
+  const ctx = cv.getContext('2d'), marks = new Set(), draw = drawSprite;
+  const measure = { measureText: line => ({ width: line.length * 4 }) };
+  for (const kind of Object.keys(FATALS)) {
+    const mark = FATAL_MARK[kind];
+    assert(mark.length === 9 && mark.every(row => row.length === 9), kind + ': the mark went past its band');
+    marks.add(mark.join(''));
+    const cls = kind === 'claw' ? 'lion' : kind === 'none' ? 'murmillo' : kind;
+    for (const side of [1, -1]) {
+      const by = BEASTS[cls] ? makeBeast(cls, 26) : makeGladiator(26, { cls });
+      const B = createBattle([by], [makeGladiator(26, { cls: 'thraex' })], { noIntro: true, death: true }), [a, f] = B.fighters;
+      f.x = side > 0 ? 24 : 190; a.x = f.x - side * 11; a.y = f.y = 82; a.facing = side; f.facing = -side;
+      B.fatalities = true; knockDown(B, f, kind === 'none' ? null : a);
+      const c = B.kill;
+      assert(c.kind === kind && !fatalFrame(B).weight, kind + ': the camera jumped in');
+      let shown = 0;
+      drawSprite = (brush, o) => {
+        draw(brush, o);
+        if (brush !== ctx || (o.g === by && kind === 'none')) return;
+        const S = _spr, V = B.view, z = V.z * FINE;
+        for (let i = 0; i < S.n; i++) if (S.ink[i]) {
+          const x = S.x[i] * z + V.ox, y = S.y[i] * z + V.oy;
+          assert(x >= 0 && x + S.w[i] * z <= 1280 && y >= 56 && y + S.h[i] * z <= 656, kind + ': clipped in the close-up');
+        }
+        shown++;
+      };
+      try {
+        stepFatal(B, KILL_ZOOM - 0.1); drawBattle(ctx, B);
+        stepFatal(B, 0.11); stepFatal(B, c.second + 0.07); drawBattle(ctx, B);
+      } finally { drawSprite = draw; }
+      const shot = fatalFrame(B);
+      assert(shown >= (kind === 'none' ? 2 : 4) && (shot.burst > 0) === !!shot.a, kind + ': missing pair or flash');
+      c.t = c.dur;
+      assert(!fatalFrame(B).weight && !fatalFrame(B).burst, kind + ': the camera or flash stayed behind');
+      if (kind === 'murmillo') {
+        f.g.name = 'Publius Cornelius Scipio Africanus'; a.g.name = 'Quintus Caecilius Metellus Macedonicus';
+        const lines = fatalLines(measure, c, FATALS[kind]);
+        assert(lines.length === 2 && lines.every(l => measure.measureText(l).width <= 276), 'the long telling did not fit');
+        assert(lines.join(' ').startsWith(f.g.name.toUpperCase()) && lines.join(' ').endsWith(a.g.name.toUpperCase()), 'lost a name');
+      }
+    }
+  }
+  assert(marks.size === Object.keys(FATALS).length, 'two finishes have the same mark');
+}));
+
 test('fatalities: the shield strikes before the blade and a man already down does not fall twice', () => game()(function () {
   newGame();
   const B = createBattle([makeGladiator(26, { cls: 'murmillo' })], [makeEnemy(26, 1)], { noIntro: true });

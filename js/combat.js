@@ -276,16 +276,16 @@ function feed(B, str, team, kind) {
 // ---------- resolution ----------
 
 // The cry in the stands, the telling of the death, and how the blow is struck.
-// Reach is in sprite pixels. The shield and the twin blades have a second beat.
+// Reach and the room needed behind a beast for its tail and run-up are in sprite pixels.
 const FATALS = {
-  murmillo:    { swing: 'thrust', reach: 20, second: 0.36, word: $t('combat.FATALS.murmillo.hoc_habet'),     how: $t('combat.FATALS.murmillo.is_cut_down_behind_the_shield_of') },
-  thraex:      { swing: 'hook', reach: 17, word: 'IUGULA!',        how: $t('combat.FATALS.thraex.is_opened_by_the_hooked_blade_of') },
-  retiarius:   { swing: 'rake', reach: 29, word: $t('combat.FATALS.retiarius.peractum_est'),  how: $t('combat.FATALS.retiarius.is_netted_and_speared_by') },
-  hoplomachus: { swing: 'over', reach: 32, word: $t('combat.FATALS.hoplomachus.ferrum_recipe'), how: $t('combat.FATALS.hoplomachus.is_run_through_by') },
-  dimachaerus: { swing: 'cut', reach: 19, second: 0.24, word: $t('combat.FATALS.dimachaerus.bis_habet'),     how: $t('combat.FATALS.dimachaerus.is_cut_twice_by') },
-  claw:        { reach: 24, word: $t('combat.FATALS.claw.ad_bestias'),    how: $t('combat.FATALS.claw.is_torn_down_by') },
-  wolf:        { reach: 21, word: $t('combat.FATALS.claw.ad_bestias'),    how: $t('combat.FATALS.wolf.is_pulled_down_by') },
-  boar:        { reach: 25, word: $t('combat.FATALS.claw.ad_bestias'),    how: $t('combat.FATALS.boar.is_gored_by') },
+  murmillo:    { swing: 'thrust', reach: 24, second: 0.36, word: $t('combat.FATALS.murmillo.hoc_habet'),     how: $t('combat.FATALS.murmillo.is_cut_down_behind_the_shield_of') },
+  thraex:      { swing: 'hook', reach: 21, word: 'IUGULA!',        how: $t('combat.FATALS.thraex.is_opened_by_the_hooked_blade_of') },
+  retiarius:   { swing: 'rake', reach: 35, word: $t('combat.FATALS.retiarius.peractum_est'),  how: $t('combat.FATALS.retiarius.is_netted_and_speared_by') },
+  hoplomachus: { swing: 'over', reach: 36, word: $t('combat.FATALS.hoplomachus.ferrum_recipe'), how: $t('combat.FATALS.hoplomachus.is_run_through_by') },
+  dimachaerus: { swing: 'cut', reach: 23, second: 0.24, word: $t('combat.FATALS.dimachaerus.bis_habet'),     how: $t('combat.FATALS.dimachaerus.is_cut_twice_by') },
+  claw:        { reach: 24, back: 46, word: $t('combat.FATALS.claw.ad_bestias'),    how: $t('combat.FATALS.claw.is_torn_down_by') },
+  wolf:        { reach: 21, back: 35, word: $t('combat.FATALS.claw.ad_bestias'),    how: $t('combat.FATALS.wolf.is_pulled_down_by') },
+  boar:        { reach: 25, back: 40, word: $t('combat.FATALS.claw.ad_bestias'),    how: $t('combat.FATALS.boar.is_gored_by') },
   none:        { word: $t('combat.FATALS.murmillo.hoc_habet'),     how: '' },
 };
 function fatalKind(by) {
@@ -339,8 +339,8 @@ function kill(B, f, done) {
   const near = by && !out(by) && Math.hypot(by.x - f.x, by.y - f.y) <= 42;
   const kind = fatalKind(near ? by : null), second = FATALS[kind].second || 0;
   let dir = near && by.x > f.x ? -1 : 1;
-  const ax = f.x * 2 - dir * (FATALS[kind].reach || 0);
-  if (ax < 14 || ax > 414) dir = -dir;      // leave room for the backswing by the wall
+  const ax = f.x * 2 - dir * (FATALS[kind].reach || 0), back = FATALS[kind].back || 21;
+  if (ax < back || ax > 428 - back) dir = -dir;      // leave room for the backswing by the wall
   f.killing = true;
   B.kill = { f, by, kind, second, dir, low: f.down && f.fallT <= FALL_LIE, knee: f.yielded,
     t: 0, dur: 1.38 + second, done: !!done };
@@ -4434,7 +4434,11 @@ function fatalFrame(B) {
   const slam = c.low ? 0 : clamp((fall - FATAL_FALL - FALL_CONTACT * FALL_LIE) / 0.16, 0, 1);
   const impact = a && since > 0 ? poseEase(since / 0.055) * poseEase(1 - since / (age < 0 ? c.second : 0.52)) : 0;
   const kick = !a || since < 0 ? 0 : Math.sin(since * 56) * Math.max(0, 1 - since / 0.22);
-  return { c, a, move, t, age, x, y, dir, ax, ay, weight, leave, kick, impact, fall, slam };
+  const burst = !a || since < 0 ? 0 : poseEase(1 - since / 0.33);
+  const sink = c.low ? 1 : poseEase((fall - 0.17) / 0.58);
+  const focusX = (x + ax) / 2 - (a && a.g.beast ? dir * 6 * progress : 0);
+  const focusY = y - 21 + 10 * sink;
+  return { c, a, move, t, age, x, y, dir, ax, ay, weight, leave, kick, impact, fall, slam, burst, sink, focusX, focusY };
 }
 
 // Draw the same fighter, equipment and shadows as in the rest of the fight. Only these copies of
@@ -4457,7 +4461,11 @@ function drawFatalPair(ctx, shot, spr) {
     const force = (c.knee ? 0.65 : 1) * impact;
     p.px -= 2 * force; p.lean += 5 * pull - 5 * force; p.ht -= 2 * force; p.hx -= force;
     p.sy += 5 * force; p.a1 += 28 * force; p.av += 36 * force; p.py += 3 * pull;
-    if (!c.knee && (c.kind === 'hoplomachus' || c.kind === 'boar')) p.lift += 5 * force;
+    if (!c.knee && (c.kind === 'hoplomachus' || c.kind === 'boar')) {
+      p.lift += 5 * force; p.ffy += 4 * force; p.bfy += 2 * force;
+    }
+    if (haul) { p.px += 3 * pull; p.hy += 2 * pull; }
+    if (c.kind === 'dimachaerus' && age < 0) { p.lean += 6 * force; p.ht += 3 * force; }
   }
   drawSprite(ctx, v);
   if (!a) return;
@@ -4473,7 +4481,11 @@ function drawFatalPair(ctx, shot, spr) {
   if (a.g.beast) {
     const leap = Math.sin(Math.PI * clamp((t + 0.24) / 0.48, 0, 1));
     o.y -= leap * (c.kind === 'boar' || c.low || c.knee ? 0 : c.kind === 'wolf' ? 6 : 4);
-    o.x += dir * impact * (c.kind === 'wolf' ? 3 : 6);
+    // The wolf gives ground with the drag. The boar gathers itself and comes through in a rush.
+    const tug = c.kind === 'wolf' ? 5 * Math.sin(Math.PI * clamp(fall / 0.46, 0, 1)) : 0;
+    const rush = c.kind === 'boar' ? 9 * poseEase((t + 0.46) / 0.18) * poseEase(-t / 0.23) : 0;
+    o.x += dir * (impact * (c.kind === 'wolf' ? 3 : 6) - tug - rush);
+    if (rush) { o.moving = true; o.walk = 24 * t; }
     if (c.low || c.knee) {
       // Lower the chest and muzzle together when the victim is already on the sand.
       const dip = poseEase(1 + t / 0.16) * poseEase(1 - follow / 0.44) * (c.low ? 1 : 0.4);
@@ -4484,13 +4496,19 @@ function drawFatalPair(ctx, shot, spr) {
     const p = o.pose = sprPose(o);
     if (shield) {       // his shield goes first, and the short thrust comes from behind it
       const push = poseEase(1 + t / 0.2) * poseEase(1 - t / 0.28);
-      p.sx += 7 * push; p.st -= 18 * push; p.lean += 4 * push; p.px += 3 * push; p.ffx += 4 * push;
+      p.sx += 8 * push; p.sy -= 4 * push; p.st = p.st * (1 - push) + 2 * push;
+      p.lean += 4 * push; p.px += 3 * push; p.ffx += 4 * push;
     }
     // Drive the point home, then rip it free as his knees give.
     const drive = (shield && age < 0 ? 0 : impact) * (c.low ? 0.5 : 1);
     p.px += 2 * drive; p.lean += 2 * drive; p.ffx += 4 * drive;
-    if (c.kind === 'hoplomachus') p.av -= 11 * drive;
-    if (c.kind === 'thraex') { p.a2 += 14 * drive; p.av += 14 * drive; }
+    if (c.kind === 'hoplomachus') { p.av -= 13 * drive; p.wl += 3 * drive; p.sy += 2 * drive; }
+    if (c.kind === 'thraex') { p.a1 -= 18 * drive; p.a2 -= 21 * drive; p.av -= 22 * drive; p.sx -= 2 * drive; }
+    if (c.kind === 'retiarius') {
+      const thrust = poseEase(1 + t / 0.16) * poseEase(1 - follow / 0.43);
+      poseMix(p, { a1: 9, a2: -2, av: 4, wl: 5, b1: 125, b2: 6 }, thrust);
+    }
+    if (twin && !second) { p.a1 -= 14 * drive; p.av -= 20 * drive; }
     if (second) { p.b2 -= 15 * drive; p.bv -= 25 * drive; }
     // Follow the target down with the point. A hooked blade comes over the top of the guard.
     const low = (c.low ? 1 : c.knee ? 0.42 : 0) * poseEase(1 + beat / 0.17) * poseEase(1 - follow / 0.43);
@@ -4514,26 +4532,110 @@ function drawFatalPair(ctx, shot, spr) {
   }
 }
 
-// Keep the old account of the blow in a narrow band below the action. The ordinary plates,
-// the telling and the reckoning stay off the picture while the camera is close.
+// The flash runs out behind the two figures. Steel leaves long slivers, the boss a
+// shorter spray, a claw three parallel cuts. The landing stirs sand on either side.
+function fatalLight(ctx, shot) {
+  const { c, x, y, dir, age, burst, slam } = shot;
+  if (!burst && !(slam > 0 && slam < 1)) return;
+  const round = Math.round, gold = '#ffbb50', white = '#fff3c8', blue = '#a6e3f7';
+  const R = (u, v, w, h, col) => {
+    ctx.fillStyle = col; ctx.fillRect(round(x) + (dir > 0 ? u : 1 - u - w), round(y) + v, w, h);
+  };
+  const alpha = ctx.globalAlpha;
+  if (burst) {
+    const shield = c.kind === 'murmillo' && age < 0, claw = c.kind === 'claw';
+    const steel = !shield && !shot.a.g.beast, twin = c.kind === 'dimachaerus';
+    const h = c.low ? 4 : c.knee ? 13 : shield ? 28 : c.kind === 'boar' || c.kind === 'wolf' ? 16 : steel ? 23 : 26;
+    const tilt = twin ? (age < 0 ? 0.5 : -0.5) : c.kind === 'thraex' || claw ? 0.6 : c.kind === 'boar' ? -0.45 : 0;
+    ctx.globalAlpha = alpha * burst;
+    for (let i = -2; i <= 2; i++) {
+      const k = Math.abs(i), span = round((shield ? 9 : 16) + (1 - burst) * 9 - 3 * k);
+      const slope = tilt + i * (shield ? 0.48 : 0.28);
+      for (let j = 0; j < span; j += 2) {
+        const u = j + 4 + round((1 - burst) * (k + 5)), v = round(u * slope) - h;
+        if (v < -43 || v > -3) continue;
+        R(u, v, 2, j < span / 2 ? 2 : 1, j < 4 ? white : steel ? blue : gold);
+      }
+    }
+    if (claw) for (let i = 0; i < 3; i++) for (let j = 0; j < 10; j++) {
+      const v = j * 2 - 14 - h;
+      if (v < -1) R(1 + i * 4 + j, v, 1, 2, i === 1 ? white : gold);
+    }
+  }
+  if (slam > 0 && slam < 1) {
+    ctx.globalAlpha = alpha * (1 - slam);
+    for (const s of [-1, 1]) for (let i = 0; i < 9; i++) {
+      const u = round((9 + 17 * slam + i) * s), v = -round((i % 4 + 1) * Math.sin(slam * Math.PI));
+      R(u, v, 3, 1, i % 2 ? '#cb8542' : '#ffe0a0');
+    }
+  }
+  ctx.globalAlpha = alpha;
+}
+
+// The mark above the sand is the weapon, the beast or the last drop of the glass.
+const FATAL_MARK = {
+  murmillo:    ['..#####..', '.#..#..#.', '.##.#.##.', '.#.###.#.', '.#######.', '.#.###.#.', '.##.#.##.', '.#..#..#.', '..#####..'],
+  thraex:      ['....####.', '...##..##', '...#....#', '...##....', '....#....', '....#....', '..#####..', '....#....', '...##....'],
+  retiarius:   ['....#....', '.#.###.#.', '##..#..##', '.#..#..#.', '..#####..', '....#....', '...###...', '....#....', '....#....'],
+  hoplomachus: ['....#....', '...###...', '..##.##..', '..##.##..', '...###...', '....#....', '...###...', '....#....', '....#....'],
+  dimachaerus: ['#.......#', '##.....##', '.##...##.', '..##.##..', '...###...', '.#.###.#.', '..##.##..', '.###.###.', '#.......#'],
+  claw:        ['..#..#..#', '..#..#..#', '.##.##.##', '.##.##.##', '.##.##.##', '.#..#..#.', '.#..#..#.', '#..#..#..', '#..#..#..'],
+  wolf:        ['#.......#', '##.....##', '#########', '.#######.', '.#.#.#.#.', '..#####..', '...#.#...', '...###...', '....#....'],
+  boar:        ['##.....##', '.#######.', '.#######.', '..#.#.#..', '#.#####.#', '#..###..#', '.###.###.', '...###...', '..#####..'],
+  none:        ['.#######.', '..#...#..', '..#####..', '...###...', '....#....', '...#.#...', '..#.#.#..', '..#####..', '.#######.'],
+};
+
+// When the full telling will not fit, divide it between words near the middle.
+function fatalLines(ctx, c, move) {
+  const nm = o => (o.g.beast ? $t('combat.drawFatal.nm.the_name', { name: o.c.name }) : o.g.name).toUpperCase();
+  const line = c.by ? nm(c.f) + '  ' + (move.how || $t('combat.drawFatal.line.is_slain_by')) + '  ' + nm(c.by)
+    : $t('combat.drawFatal.line.nm_is_dead', { nm: nm(c.f) });
+  const width = ctx.measureText(line).width;
+  if (width <= 276) return [line];
+  let at = -1, best = width;
+  for (let i = 1; i < line.length; i++) if (line[i] === ' ' && line[i - 1] !== ' ') {
+    const dist = Math.abs(ctx.measureText(line.slice(0, i)).width - width / 2);
+    if (dist < best) { best = dist; at = i; }
+  }
+  return at < 0 ? [line] : [line.slice(0, at), line.slice(at).trimStart()];
+}
+
 function drawFatal(ctx, shot) {
   const { c, t, weight, leave, move } = shot;
+  if (!weight) return;
   ctx.save();
-  const h = Math.round(13 * weight);
-  ctx.fillStyle = '#100b08'; ctx.fillRect(0, 0, 320, h); ctx.fillRect(0, 180 - h, 320, h);
-  ctx.fillStyle = '#956838'; ctx.fillRect(0, h, 320, 0.5); ctx.fillRect(0, 179.5 - h, 320, 0.5);
-  if (t >= 0 && h > 9) {
-    const nm = o => (o.g.beast ? $t('combat.drawFatal.nm.the_name', { name: o.c.name }) : o.g.name).toUpperCase();
-    const line = c.by ? nm(c.f) + '  ' + (move.how || $t('combat.drawFatal.line.is_slain_by')) + '  ' + nm(c.by)
-      : $t('combat.drawFatal.line.nm_is_dead', { nm: nm(c.f) });
-    ctx.globalAlpha = poseEase(t / 0.14) * poseEase((leave - 0.75) * 4);
-    ctx.font = 'bold 7px ' + HUD_FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#ffe7b4'; ctx.fillText(line, 160, 174, 280);
-    const end = Math.min(140, ctx.measureText(line).width / 2) + 5;
-    for (const sign of [-1, 1]) {
-      ctx.fillStyle = '#835423'; ctx.fillRect(160 + sign * end, 173.5, sign * (152 - end), 0.5);
-      ctx.fillStyle = '#dcac54'; ctx.fillRect(159 + sign * end, 172.75, 2, 2);
+  ctx.font = 'bold 7px ' + HUD_FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const lines = fatalLines(ctx, c, move), h = Math.round(14 * weight), foot = Math.round((lines.length === 2 ? 23 : 16) * weight);
+  const bar = (x, y, w, b, col) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, b); };
+  const gold = '#e1af5e', bronze = '#956137', lit = '#fff1b7';
+  // The two bands draw in together. The laurels come out from under the mark.
+  bar(0, 0, 320, h, '#180e10'); bar(0, 180 - foot, 320, foot, '#180e10');
+  ctx.globalAlpha = weight;
+  for (const y of [h, 180 - foot - 1]) {
+    bar(0, y, 320, 1, '#502922'); bar(0, y, 320, 0.5, bronze);
+    bar(94, y, 132, 0.5, gold);
+  }
+  const mid = h - 7;
+  for (const sign of [-1, 1]) {
+    const at = x => 160 + sign * x;
+    bar(at(11), mid, sign * 142 * weight, 0.5, '#603426');
+    for (let i = 0; i < 7; i++) {
+      const x = at(10 + Math.round((4 + i * 3) * weight));
+      bar(x, mid - 1, sign * 2, 1, gold); bar(x + sign, mid - 2, sign * 2, 1, lit);
+      bar(x, mid + 1, sign * 2, 1, bronze); bar(x + sign, mid + 2, sign * 2, 1, gold);
     }
+    bar(at(9), mid - 1, sign * 2, 2, gold);
+    bar(at(150), 180 - foot / 2 - 1, sign * 2, 2, gold);
+    bar(at(142), 180 - foot / 2, sign * 7, 0.5, bronze);
+  }
+  const rows = FATAL_MARK[c.kind];
+  for (let y = 0; y < rows.length; y++) for (let x = 0; x < rows[y].length; x++) {
+    if (rows[y][x] === '#') bar(155.5 + x, mid - 4.5 + y, 1, 1, y < 3 || shot.burst > 0.6 ? lit : gold);
+  }
+  if (t >= 0 && foot > 9) {
+    ctx.globalAlpha = poseEase(t / 0.12) * poseEase((leave - 0.76) / 0.24);
+    ctx.fillStyle = '#ffe7b4';
+    for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], 160, 180 - foot / 2 + (i - (lines.length - 1) / 2) * 8, 276);
   }
   ctx.restore();
 }
@@ -8813,9 +8915,9 @@ function drawBattle(ctx, B) {
   // Let the ordinary camera follow the field underneath. A skipped or finished close-up returns to it.
   const w = shot ? shot.weight : 0, CW = 1280, CH = 720;
   if (shot) cam = {
-    x: cam.x + ((shot.x + shot.ax) / 2 - cam.x) * w,
-    y: cam.y + (shot.y - 24 + (shot.c.low ? 8 : 8 * poseEase(shot.fall / 0.68)) - cam.y) * w,
-    z: cam.z + (2.64 + 0.38 * shot.impact - cam.z) * w,
+    x: cam.x + (shot.focusX - cam.x) * w,
+    y: cam.y + (shot.focusY - cam.y) * w,
+    z: cam.z + (2.9 + 0.4 * shot.impact - 0.24 * shot.sink - cam.z) * w,
   };
   // Leave room for recoil without showing the blank outside the arena. Ease in, but pull back at once if
   // somebody would be lost off the edge while the view was following the others.
@@ -9071,11 +9173,13 @@ function drawBattle(ctx, B) {
     ctx.restore();
   }
   if (shot) {
-    const shadeX = (shot.x + shot.ax) / 2, shadeY = shot.y - 18;
-    const rim = ctx.createRadialGradient(shadeX, shadeY, 14, shadeX, shadeY, 98);
-    rim.addColorStop(0, 'rgba(23,10,4,' + (0.14 * w) + ')');
-    rim.addColorStop(1, 'rgba(16,7,3,' + (0.67 * w) + ')');
+    const shadeX = shot.focusX, shadeY = shot.focusY;
+    const rim = ctx.createRadialGradient(shadeX, shadeY, 17, shadeX, shadeY, 82);
+    rim.addColorStop(0, 'rgba(255,188,82,' + (0.23 * shot.burst) + ')');
+    rim.addColorStop(0.46, 'rgba(55,20,8,' + (0.29 * w) + ')');
+    rim.addColorStop(1, 'rgba(16,7,3,' + (0.81 * w) + ')');
     ctx.fillStyle = rim; ctx.fillRect(0, 0, 428, 240);
+    fatalLight(ctx, shot);
     drawFatalPair(ctx, shot, spr);
   } else {
     drawVfx(ctx, B, false);
