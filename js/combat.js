@@ -1879,14 +1879,14 @@ const BODY_OVER = [Object.assign({}, BODY_HACK[0], { sx: 1, sy: -0.5 }), BODY_HA
 const TWIN_REST = _off(46, 4, -3, 3.8, -58), TWIN_UP = _off(49, 3.7, 5, 3.7, -72), TWIN_LOW = _off(57, 4, 23, 4, 24), TWIN_BACK = _arm(150, 4.5, -106, 4.2, -118);
 const SWING = {
   hack:   _swing(BODY_HACK, [_arm(-126, 4.3, -131, 4.6, -125), _arm(14, 4.1, 17, 5.2, 30), _arm(38, 4.3, 44, 5, 68)], { a0: -2.2, span: 2.6, r: 20, cx: 5, cy: 25 }),      // over his head and down
-  thrust: _swing(BODY_STAB, [_arm(156, 4.9, 54, 4.3, -5), _arm(18, 4.7, 6, 5, 0), _arm(16, 4.8, 4, 5.2, 2)], { jab: 1, up: 22, x0: 12 }),                                    // from the hip, straight in
+  thrust: _swing(BODY_STAB, [_arm(156, 4.9, 54, 4.3, -5), _arm(18, 4.7, 6, 5, 0), _arm(16, 4.8, 4, 5.2, 2)], { jab: 1, up: 26, finishUp: 22, x0: 12 }),                                    // from the hip, straight in
   hook:   _swing(BODY_HACK, [_arm(-104, 4.1, -138, 4.3, -160), _arm(24, 4.9, 37, 5, 55), _arm(40, 4.6, 55, 4.8, 85)], { a0: -2.3, span: 3.1, r: 17, cx: 5, cy: 25 }),       // the curved blade over a guard and down behind it
   rise:   _swing(BODY_RISE, [_arm(135, 5.6, 108, 4.7, 125), _arm(14, 4.1, -29, 5.1, -50), _arm(-20, 4.2, -60, 4.8, -95)], { a0: 2, span: -2.9, r: 17, cx: 4, cy: 24 }),     // from low behind him, up
-  over:   _swing(BODY_OVER, [_arm(-164, 3.6, -77, 4.6, 8, 0), _arm(-41, 4.6, 12.5, 4.6, 14, 4), _arm(-30, 4.6, 20, 4.6, 18, 4)], { jab: 1, up: 27, slope: 0.24, x0: 14 }),  // the spear from over his shoulder, down
-  under:  _swing(BODY_STAB, [_arm(143, 5, 50, 3.9, -6, -2), _arm(32, 4.7, 11, 5.1, -4, 3), _arm(30, 4.8, 9, 5.2, -3, 3)], { jab: 1, up: 21, slope: -0.07, x0: 14 }),        // and from the hip
+  over:   _swing(BODY_OVER, [_arm(-164, 3.6, -77, 4.6, 8, 0), _arm(-41, 4.6, 12.5, 4.6, 14, 4), _arm(-30, 4.6, 20, 4.6, 18, 4)], { jab: 1, up: 29, finishUp: 27, slope: 0.24, x0: 14 }),  // the spear from over his shoulder, down
+  under:  _swing(BODY_STAB, [_arm(143, 5, 50, 3.9, -6, -2), _arm(32, 4.7, 11, 5.1, -4, 3), _arm(30, 4.8, 9, 5.2, -3, 3)], { jab: 1, up: 24, slope: -0.07, x0: 14 }),        // and from the hip
   rake:   _swing(BODY_HACK, [_arm(-130, 3.9, -54.5, 4.3, -42, -2), _arm(7, 4, 29, 5.1, 24, 2), _arm(25, 4.2, 45, 5, 40, 2)], { a0: -1, span: 1.5, r: 27, cx: 6, cy: 27 }),  // the trident raised, and brought down
   cut:    _swing(_lite(BODY_HACK, 0.85), [Object.assign(_arm(-146, 3.6, -140, 3.9, -160), TWIN_REST), Object.assign(_arm(20.6, 4.3, 29, 5.1, 40), TWIN_UP), Object.assign(_arm(42, 4.4, 60, 4.8, 80), TWIN_UP)], { a0: -2.4, span: 3, r: 18, cx: 5, cy: 25 }),      // one blade across
-  left:   _swing(_lite(BODY_STAB, 0.9), [Object.assign({}, TWIN_BACK, _off(111, 4.2, 30, 4.5, -19)), Object.assign({}, TWIN_BACK, _off(14, 4.1, 6, 4.5, -5)), Object.assign({}, TWIN_BACK, _off(12, 4.2, 4, 4.6, -3))], { jab: 1, up: 23, x0: 13, len: 13 }),      // and the other in after it
+  left:   _swing(_lite(BODY_STAB, 0.9), [Object.assign({}, TWIN_BACK, _off(111, 4.2, 30, 4.5, -19)), Object.assign({}, TWIN_BACK, _off(14, 4.1, 6, 4.5, -5)), Object.assign({}, TWIN_BACK, _off(12, 4.2, 4, 4.6, -3))], { jab: 1, up: 27, finishUp: 23, x0: 13, len: 13 }),      // and the other in after it
   // A blade is drawn back past the shoulder. With a spear or a trident he slides his hand up the
   // shaft instead, saving room for the butt behind him and keeping the teeth clear of the sand.
   slash:   _swing(BODY_SLASH, [_arm(-178, 4.3, -134, 4.8, -171), _arm(3, 4.5, 15, 5, 18), _arm(51, 4.6, 36, 4.8, 54)], { a0: -1.6, span: 1.85, r: 18, cx: 4, cy: 25 }),
@@ -1898,8 +1898,8 @@ const SWING = {
   body:    _swing(BODY_WAIST, [_arm(94, 4.5, 32, 4.8, 32), _arm(39, 4.7, 25, 5, -4), _arm(12, 4.5, -17, 4.6, -26)], { a0: 1.14, span: -1.04, r: 17, cx: 4, cy: 21 }),
   waist:   _swing(BODY_WAIST, [_arm(142, 4.5, 61, 4.6, 2, 2), _arm(43, 4.6, 18, 5, -1, 2), _arm(10, 4, -9, 4.5, -15)], { a0: 0.64, span: -0.6, r: 27, cx: 4, cy: 20 }),
   lift:    _swing(BODY_RISE, [_arm(96, 4.7, 28, 4.2, 43, -1), _arm(15, 4.5, -22, 5, -39, 1), _arm(-18, 4.5, -48, 5, -66)], { a0: 0.7, span: -1.22, r: 25, cx: 3, cy: 24 }),
-  up:      _swing(BODY_UP, [_arm(65, 4.6, 15, 4.7, -19), _arm(24, 4.7, -27, 5, -32), _arm(12, 4.7, -34, 5, -36)], { jab: 1, up: 23, x0: 11, slope: -0.61, len: 7 }),
-  high:    _swing(BODY_UP, [_arm(115, 4.3, 37, 4.5, -17), _arm(32, 4.6, -14, 5.2, -20, 3), _arm(16, 4.5, -22, 5, -23, 4)], { jab: 1, up: 23, x0: 12, slope: -0.36, len: 13 }),
+  up:      _swing(BODY_UP, [_arm(65, 4.6, 15, 4.7, -19), _arm(24, 4.7, -27, 5, -32), _arm(12, 4.7, -34, 5, -36)], { jab: 1, up: 28, x0: 11, slope: -0.61, len: 7 }),
+  high:    _swing(BODY_UP, [_arm(115, 4.3, 37, 4.5, -17), _arm(32, 4.6, -14, 5.2, -20, 3), _arm(16, 4.5, -22, 5, -23, 4)], { jab: 1, up: 28, x0: 12, slope: -0.36, len: 13 }),
 };
 // Each school has two blows, made by turns (f.swingN), unless a particular one was asked for (f.swingK).
 const SWINGS = { murmillo: ['hack', 'thrust'], thraex: ['hook', 'rise'], hoplomachus: ['over', 'under'], retiarius: ['under', 'rake'], dimachaerus: ['cut', 'left'] };
@@ -3938,11 +3938,12 @@ function drawFatalPair(ctx, shot, spr) {
     drawNets(ctx, { projs: [{ from: { x: ax / 2, y: ay / 2, facing: dir }, to: c.f, hit: true, k: (t + KILL_ZOOM) / (KILL_ZOOM - 0.14) }] });
   }
   // The blade leaves the same trail as a normal swing, stretched in time around contact.
+  // A thrust driven home in the close-up has its own height in the hand (finishUp).
   if (a.g.beast && follow >= 0 && follow < 0.26) {
     drawVfx(ctx, { vfx: [{ k: 'maul', kind: a.g.cls, x: ax / 2, y: (ay + (o.low || 0)) / 2, dir, t: follow, dur: 0.26 }] }, false);
   } else if (follow >= 0 && follow < 0.18 && swing) {
     const sv = SWING[swing].vfx, lower = c.low ? 11 : c.knee ? 5 : 0;
-    drawVfx(ctx, { vfx: [{ ...sv, k: sv.jab ? 'jab' : 'swing', t: follow, dur: 0.18, dir,
+    drawVfx(ctx, { vfx: [{ ...sv, up: sv.finishUp || sv.up, k: sv.jab ? 'jab' : 'swing', t: follow, dur: 0.18, dir,
       x: ax / 2, y: (ay + lower) / 2, len: move.reach / 2, col: '#fff0cd' }] }, false);
   }
 }
@@ -7143,6 +7144,43 @@ function beastImpact(ctx, v, k) {
   }
   ctx.globalAlpha = alpha;
 }
+// Light along the path of a thrust. The point runs out first. As the weapon comes back
+// the light wears away from the hand, leaving a glint where the point reached.
+function thrustLine(ctx, v, k) {
+  if (k >= 1) return;
+  const alpha = ctx.globalAlpha, slope = v.slope || 0;
+  const x = Math.round(v.x * 2) + v.dir * (v.x0 || 9), y = Math.round(v.y * 2) - (v.up || 25);
+  const reach = Math.min(34, (v.len || 16) * 1.5), tip = Math.round(reach * Math.min(1, 0.3 + k * 3));
+  const tail = Math.round(reach * Math.max(0, k - 0.24)), light = Math.min(1, (1 - k) * 1.5);
+  const white = '#ffffff', edge = v.col || '#ffebc1';
+  const width = i => {
+    if (i >= tip - 1 || i === tail || k >= 0.78) return 0;
+    if (i === tip - 4 && k < 0.5) return 2;
+    return i - tail >= (tip - tail) * 0.54 ? 1 : 0;
+  };
+  // Lay a level stretch in one go. Take the next step just where the shaft changes row,
+  // even on the short blade rising steeply from below.
+  for (let i = tail; i <= tip;) {
+    const row = Math.round(i * slope), depth = width(i);
+    let j = i + 1;
+    while (j <= tip && j !== tip - 1 && Math.round(j * slope) === row && width(j) === depth) j++;
+    const w = j - i, px = x + (v.dir > 0 ? i : 1 - j);
+    ctx.globalAlpha = light * (depth || i >= tip - 1 ? 1 : 0.65);
+    ctx.fillStyle = depth || i >= tip - 1 ? white : edge;
+    ctx.fillRect(px, y + row, w, 1);
+    if (depth) {
+      ctx.globalAlpha = light * 0.75;
+      ctx.fillStyle = edge; ctx.fillRect(px, y + row - 1, w, 1);
+      ctx.fillStyle = '#526072'; ctx.fillRect(px, y + row + 1, w, 1);
+    }
+    if (depth === 2) {
+      ctx.fillStyle = white; ctx.fillRect(px, y + row - 2, w, 1);
+      ctx.fillStyle = '#efb865'; ctx.fillRect(px, y + row + 2, w, 1);
+    }
+    i = j;
+  }
+  ctx.globalAlpha = alpha;
+}
 function drawVfx(ctx, B, under) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   // A line of light from one place to another: as thick as w0 where it begins and a point where it ends, in c0 and, toward the point, c1.
@@ -7166,12 +7204,8 @@ function drawVfx(ctx, B, under) {
     if (v.k === 'hit') { contactSpark(ctx, B, v, k); continue; }
     if (v.k === 'ward') { guardImpact(ctx, B, v, k); continue; }
     if (v.k === 'maul') { beastImpact(ctx, v, k); continue; }
-    if (v.k === 'jab') {                // a thrust: a line of light along the shaft, and a point at the end of it
-      // (up: how high off the sand; x0: how far forward of his feet it begins; slope: how much it drops for each pixel it goes, a spear from over the shoulder coming down as it goes in)
-      const len = Math.min(34, (v.len || 16) * 1.5) * Math.min(1, k * 4 + 0.3), x0 = v.x * 2 + v.dir * (v.x0 || 9), y0 = v.y * 2 - (v.up || 25), sl = v.slope || 0; ctx.globalAlpha = a * 0.9;
-      for (let i = 0; i < len; i += 4) { const w = Math.min(4, len - i), y = y0 + Math.round((i + 2) * sl); R(v.dir > 0 ? x0 + i : x0 - i - w, y, w, 1, '#efe8d2'); if (i >= len * 0.4) R(v.dir > 0 ? x0 + i : x0 - i - w, y + 1, w, 1, '#ffffff'); }
-      R(v.dir > 0 ? x0 + len - 2 : x0 - len - 1, y0 + Math.round(len * sl) - 1, 3, 3, '#ffffff');
-    } else if (v.k === 'puff') {               // dust thrown up and hanging: a man has gone down in it, or been driven through it
+    if (v.k === 'jab') { thrustLine(ctx, v, k); continue; }
+    if (v.k === 'puff') {               // dust thrown up and hanging: a man has gone down in it, or been driven through it
       // (each of them round: a square with its corners off)
       const n = v.n || 5, D = fightDust(B, v.x * 2, v.y * 2), thick = clamp(D.a, 0.4, 1); for (let i = 0; i < n; i++) { const an = i / n * 6.283 + (v.seed || 0), d = (v.r || 9) * (0.35 + 0.65 * (1 - (1 - k) * (1 - k))), sz = Math.max(2, Math.round((6 - (i % 3)) * (1 - k * 0.5))); ctx.globalAlpha = a * 0.5 * thick;
         const px = Math.round(v.x * 2 + Math.cos(an) * d * 2 - sz / 2), py = Math.round(v.y * 2 - 1 + Math.sin(an) * d * 0.55 - k * (5 + (i % 3) * 3) - sz / 2); ctx.fillStyle = i % 2 ? D.lite : D.mid;

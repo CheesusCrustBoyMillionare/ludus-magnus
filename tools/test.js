@@ -21060,6 +21060,44 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('the straight thrust: the light runs along the blade in either hand and dies back to its point', () => drawingGame()(function () {
+  const paint = (v, k, dir, under = false) => {
+    const x0 = Math.round(v.x * 2) + dir * v.x0, y0 = Math.round(v.y * 2) - v.up;
+    const dots = new Map(), ctx = { globalAlpha: 1, fillRect(x, y, w, h) {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && this.globalAlpha > 0 && this.globalAlpha <= 1, 'a broken dot');
+      for (let i = x; i < x + w; i++) for (let j = y; j < y + h; j++) dots.set(dir * (i - x0) * 128 + j - y0, [this.fillStyle, this.globalAlpha]);
+    } };
+    drawVfx(ctx, { vfx: [{ ...v, dir, t: k * v.dur }] }, under);
+    assert(ctx.globalAlpha === 1, 'the next mark is faint');
+    return dots;
+  };
+  for (const [name, swing] of Object.entries(SWING)) if (swing.vfx.jab) {
+    const sv = swing.vfx, finish = { thrust: 'murmillo', over: 'hoplomachus', left: 'dimachaerus' }[name];
+    for (const close of [false, true]) {
+      if (close && !finish) continue;
+      const v = { ...sv, k: 'jab', x: 96.25, y: 82.25, up: close ? sv.finishUp : sv.up, len: close ? FATALS[finish].reach / 2 : sv.len || 24, dur: close ? 0.18 : 0.14 };
+      const reach = Math.round(Math.min(34, v.len * 1.5));
+      let light = 1, last = -1, back = -1;
+      for (const k of [0, 0.12, 0.25, 0.5, 0.75, 0.94]) {
+        const dots = paint(v, k, 1), other = paint(v, k, -1);
+        assert(dots.size && dots.size === other.size, name + ' vanished on one hand');
+        for (const [p, [col, a]] of dots) {
+          const d = other.get(p);
+          assert(d && d[0] === col && d[1] === a, name + ' changed as the man turned');
+        }
+        const tail = Math.round(Math.min(...dots.keys()) / 128), tip = Math.round(Math.max(...dots.keys()) / 128);
+        const shaft = i => i * 128 + Math.round(i * (v.slope || 0));
+        for (let i = tail; i <= tip; i++) assert(dots.has(shaft(i)), name + ' broke away from the blade');
+        const [col, a] = dots.get(shaft(tip));
+        assert(col === '#ffffff' && (k < 0.25 ? tip > last && tip < reach : tip === reach), name + ' missed its point');
+        assert(k < 0.5 ? tail === 0 : tail > back && a < light, name + ' failed to fade from the hand');
+        last = tip; back = tail; light = a;
+      }
+      assert(!paint(v, 0.3, 1, true).size && !paint(v, 1, 1).size, name + ' struck underfoot or after the blow');
+    }
+  }
+}));
+
 test('the beast impact: fangs snap, a tusk rises and three claws rake down, on either hand', () => drawingGame()(function () {
   const paint = (kind, k, dir = 1, under = false) => {
     const v = { k: 'maul', kind, x: 96.25, y: 82.25, dir, dur: 0.26, t: 0.26 * k };
