@@ -21060,6 +21060,39 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('the rising sparks: healing and the three buffs keep their colours, follow the man and fade', () => drawingGame()(function () {
+  newGame();
+  const cast = (cls, stat, i) => {
+    const man = cls => makeGladiator(30, { cls }), B = createBattle([man(cls)], [man('thraex')], { tier: 2, noIntro: true });
+    const f = B.fighters[0];
+    f.hp = Math.round(f.maxHp * 0.6); f.charge = 100;
+    castNow(B, f, ABILITIES[cls][stat][i]);
+    return B.vfx.filter(v => v.k === 'motes');
+  };
+  const paint = (v, k, under = false) => {
+    const dots = [], ctx = { globalAlpha: 1, fillRect(x, y, w, h) {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && this.globalAlpha > 0 && this.globalAlpha <= 1, 'a broken spark');
+      dots.push([x - Math.round(v.f.x * 2), y - Math.round(v.f.y * 2), w, h, this.globalAlpha, this.fillStyle]);
+    } };
+    drawVfx(ctx, { vfx: [{ ...v, t: k * v.dur }] }, under);
+    assert(ctx.globalAlpha === 1, 'the sparks dimmed the next picture');
+    return dots;
+  };
+  const wind = cast('murmillo', 'agi', 4), sparks = wind.concat(cast('murmillo', 'skl', 0), cast('dimachaerus', 'str', 2));
+  assert(wind.length === 2 && ['#9fd070', '#ffe27a', '#8fc0ff', '#ff8a5a'].every(c => sparks.some(v => v.col === c)), 'a colour was lost');
+  const stems = dots => dots.filter(d => d[3] >= 3).map(d => d[1] + (d[3] - 1) / 2);
+  assert(JSON.stringify(stems(paint(wind[0], 0))) !== JSON.stringify(stems(paint(wind[1], 0))), 'the two showers of Third Wind coincide');
+  const peak = dots => Math.max(...dots.map(d => d[4]));
+  for (const v of sparks) {
+    const up = paint(v, 0.18), after = stems(paint(v, 0.21)), late = paint(v, 0.8), last = paint(v, 0.96);
+    assert(after.length && stems(up).every((y, i) => after[i] < y), 'the sparks did not rise');
+    assert(up.some(d => d[5] === v.col) && up.some(d => d[5] === '#ffffff') && up.every(d => d[0] >= 5 || d[0] + d[2] <= -4), 'no coloured glint or one across the face');
+    assert(last.length && peak(up) > peak(late) && peak(late) > peak(last) && !paint(v, 1).length, 'the sparks did not die away');
+    assert(JSON.stringify(up) === JSON.stringify(paint({ ...v, f: { ...v.f, x: 117.25, y: 83.75 } }, 0.18)), 'the sparks did not follow the man');
+    assert(!paint(v, 0.18, true).length && !paint({ ...v, f: { down: 1 } }, 0.18).length && !paint({ ...v, f: { yielded: true } }, 0.18).length, 'sparks underfoot or on a fallen man');
+  }
+}));
+
 test('the puff of dust: a fall and a blow against the wall throw up what is underfoot, then it settles', () => drawingGame()(function () {
   newGame();
   const blow = wall => {

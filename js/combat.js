@@ -7225,6 +7225,34 @@ function dustPuff(ctx, B, v, k) {
   }
   ctx.globalAlpha = alpha;
 }
+// Sparks of an ability rise on either side of the man and go out before they reach
+// his plate. The green of a cure comes between the gold sparks of quickness in Third Wind.
+function risingSparks(ctx, v, k) {
+  if (!v.f || out(v.f) || k >= 1) return;
+  const cx = Math.round(v.f.x * 2), foot = Math.round(v.f.y * 2), alpha = ctx.globalAlpha;
+  const dark = hexShade(v.col, 0.5), phase = v.col === '#9fd070' ? 0.5 : 0;
+  const fade = alpha * Math.min(1, (1 - k) * 1.45);
+  for (let i = 0; i < 9; i++) {
+    const age = (k + (i + 0.5) / 9 + phase) % 1, side = i % 2 ? -1 : 1;
+    const light = fade * Math.min(1, age * 7, (1 - age) * 4);
+    if (!light) continue;
+    const sway = Math.sin(i * 2.4 + age * 5);
+    const x = cx + side * Math.round(9 + age * 5 + sway * 3), y = foot - 4 - Math.round(42 * age);
+    // A glint opens across a spark for a moment. A grain of its colour hangs below it.
+    const bright = Math.sin(age * 7 + i * 2.4) > 0.42;
+    ctx.globalAlpha = light * 0.65; ctx.fillStyle = dark;
+    ctx.fillRect(x - 1, y, 3, bright ? 2 : 1);
+    ctx.globalAlpha = light; ctx.fillStyle = v.col;
+    ctx.fillRect(x, y - (bright ? 2 : 1), 1, bright ? 5 : 3);
+    if (bright) {
+      ctx.fillRect(x - 1, y, 3, 1);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, 1, 1);
+    }
+    ctx.globalAlpha = light * 0.7; ctx.fillStyle = v.col;
+    ctx.fillRect(x - Math.round(sway), y + 4, 1, 1);
+  }
+  ctx.globalAlpha = alpha;
+}
 function drawVfx(ctx, B, under) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   // A line of light from one place to another: as thick as w0 where it begins and a point where it ends, in c0 and, toward the point, c1.
@@ -7250,9 +7278,8 @@ function drawVfx(ctx, B, under) {
     if (v.k === 'maul') { beastImpact(ctx, v, k); continue; }
     if (v.k === 'jab') { thrustLine(ctx, v, k); continue; }
     if (v.k === 'puff') { dustPuff(ctx, B, v, k); continue; }
-    if (v.k === 'motes' && v.f && !out(v.f)) {      // sparks rising round him
-      for (let i = 0; i < 9; i++) { const up = (k * 46 + i * 11) % 44; ctx.globalAlpha = a * (1 - up / 50); R(v.f.x * 2 + Math.sin(i * 2.4 + k * 3) * 11, v.f.y * 2 - 4 - up, 2, 2, v.col); }
-    } else if (v.k === 'flash') {              // the sand lights for an instant under a great blow
+    if (v.k === 'motes') { risingSparks(ctx, v, k); continue; }
+    if (v.k === 'flash') {              // the sand lights for an instant under a great blow
       ctx.globalAlpha = a * 0.5; for (let i = 0; i < 4; i++) R(v.x * 2 - 22 + i * 3, v.y * 2 - 3 + i, 44 - i * 6, 2, v.col);
     } else if (v.k === 'burst') {              // a telling blow: light thrown out in rays from where it landed
       const sz = v.size || 1, e = 1 - (1 - k) * (1 - k), len = sz * (11 + e * 25), cx = Math.round(v.x * 2), cy = Math.round(v.y * 2) - 22; ctx.globalAlpha = Math.min(1, a * 1.6);
