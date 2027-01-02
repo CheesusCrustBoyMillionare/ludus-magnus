@@ -7181,6 +7181,50 @@ function thrustLine(ctx, v, k) {
   }
   ctx.globalAlpha = alpha;
 }
+// What hangs in the air after a fall or a blow against the wall. The cloud rolls out
+// low on the ground. The grains thrown ahead of it are back down before it clears.
+function dustPuff(ctx, B, v, k) {
+  if (k >= 1) return;
+  const alpha = ctx.globalAlpha, cx = Math.round(v.x * 2), cy = Math.round(v.y * 2);
+  const D = fightDust(B, v.x * 2, v.y * 2), wet = D === DUST_WET, snow = D === DUST_SNOW;
+  const dark = snow ? '#8294ab' : D === DUST_SAND ? '#976238' : D.c0, light = snow ? D.c0 : D === DUST_SAND ? '#ffedb9' : D.lite;
+  const n = v.n || 5, seed = v.seed || 0, a = 1 - k, spread = (v.r || 9) * (0.18 + 0.87 * (1 - a * a * a));
+  const thick = alpha * a * Math.min(1, D.a), grain = alpha * a * Math.min(1, D.amt + 0.3);
+  const pick = Math.round(seed * 1000);
+  for (let i = 0; i < n; i++) {
+    const angle = i * 2 * Math.PI / n + seed, dx = Math.cos(angle), dy = Math.sin(angle);
+    const h = wildHash(i, pick, 712), x = cx + Math.round(dx * spread * (1.55 + h * 0.78)), y = cy + Math.round(dy * spread * 0.45);
+    const rise = Math.min(1, k * (1.15 + h * 0.36)), hop = 4 * rise * (1 - rise);
+    const gx = x + Math.round(dx * (2 + k * 6)), gy = y - Math.round(hop * (6 + h * 14));
+    if (wet) {
+      // On wet ground the spray goes up in bright drops and falls back into flecks of mud.
+      ctx.globalAlpha = alpha * a;
+      ctx.fillStyle = D.c1; ctx.fillRect(x - 1, y, 3, 1); ctx.fillRect(gx, gy + 1, 1, 2);
+      ctx.fillStyle = D.c0; ctx.fillRect(x, y - 1, 2, 1); ctx.fillRect(gx, gy, 1, 1);
+      ctx.fillStyle = D.mid; ctx.fillRect(gx - 2, y - Math.round(hop * 5), 1, 1);
+      continue;
+    }
+    const side = dx < 0 ? -1 : 1, r = Math.round(1.5 + 2 * h + 2.5 * hop);
+    const top = y - Math.round(2 + (1 - a * a) * (4 + 12 * h)), lip = x + side * Math.round(hop * 2);
+    // The dark foot rolls out first. A broken rim catches the light as it curls over.
+    ctx.globalAlpha = thick * 0.48; ctx.fillStyle = dark;
+    ctx.fillRect(x - r, top + 1, 2 * r, 2);
+    ctx.fillRect(x - 1, top + 3, r, 1);
+    ctx.fillRect(x - side * r, top, 2, 1);
+    ctx.globalAlpha = thick; ctx.fillStyle = D.mid;
+    ctx.fillRect(x - r, top - 1, 2 * r + 1, 3);
+    ctx.fillRect(lip - r + 1, top - 3, 2 * r - 1, 2);
+    ctx.fillStyle = light;
+    ctx.fillRect(lip - 1, top - 4, r, 1);
+    ctx.fillRect(lip - 2, top - 3, 2, 1);
+    ctx.fillRect(x - r, top - 1, 2, 1);
+    ctx.globalAlpha = grain;
+    ctx.fillStyle = dark; ctx.fillRect(gx, gy + 1, 2, 1);
+    ctx.fillRect(x + side * 3, y - Math.round(hop * 3), 1, 1);
+    ctx.fillStyle = light; ctx.fillRect(gx, gy, 1, 1);
+  }
+  ctx.globalAlpha = alpha;
+}
 function drawVfx(ctx, B, under) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   // A line of light from one place to another: as thick as w0 where it begins and a point where it ends, in c0 and, toward the point, c1.
@@ -7205,12 +7249,8 @@ function drawVfx(ctx, B, under) {
     if (v.k === 'ward') { guardImpact(ctx, B, v, k); continue; }
     if (v.k === 'maul') { beastImpact(ctx, v, k); continue; }
     if (v.k === 'jab') { thrustLine(ctx, v, k); continue; }
-    if (v.k === 'puff') {               // dust thrown up and hanging: a man has gone down in it, or been driven through it
-      // (each of them round: a square with its corners off)
-      const n = v.n || 5, D = fightDust(B, v.x * 2, v.y * 2), thick = clamp(D.a, 0.4, 1); for (let i = 0; i < n; i++) { const an = i / n * 6.283 + (v.seed || 0), d = (v.r || 9) * (0.35 + 0.65 * (1 - (1 - k) * (1 - k))), sz = Math.max(2, Math.round((6 - (i % 3)) * (1 - k * 0.5))); ctx.globalAlpha = a * 0.5 * thick;
-        const px = Math.round(v.x * 2 + Math.cos(an) * d * 2 - sz / 2), py = Math.round(v.y * 2 - 1 + Math.sin(an) * d * 0.55 - k * (5 + (i % 3) * 3) - sz / 2); ctx.fillStyle = i % 2 ? D.lite : D.mid;
-        if (sz < 3) ctx.fillRect(px, py, sz, sz); else { ctx.fillRect(px + 1, py, sz - 2, 1); ctx.fillRect(px, py + 1, sz, sz - 2); ctx.fillRect(px + 1, py + sz - 1, sz - 2, 1); } }
-    } else if (v.k === 'motes' && v.f && !out(v.f)) {      // sparks rising round him
+    if (v.k === 'puff') { dustPuff(ctx, B, v, k); continue; }
+    if (v.k === 'motes' && v.f && !out(v.f)) {      // sparks rising round him
       for (let i = 0; i < 9; i++) { const up = (k * 46 + i * 11) % 44; ctx.globalAlpha = a * (1 - up / 50); R(v.f.x * 2 + Math.sin(i * 2.4 + k * 3) * 11, v.f.y * 2 - 4 - up, 2, 2, v.col); }
     } else if (v.k === 'flash') {              // the sand lights for an instant under a great blow
       ctx.globalAlpha = a * 0.5; for (let i = 0; i < 4; i++) R(v.x * 2 - 22 + i * 3, v.y * 2 - 3 + i, 44 - i * 6, 2, v.col);

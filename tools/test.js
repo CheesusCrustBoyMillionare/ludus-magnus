@@ -21060,6 +21060,39 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('the puff of dust: a fall and a blow against the wall throw up what is underfoot, then it settles', () => drawingGame()(function () {
+  newGame();
+  const blow = wall => {
+    const man = cls => makeGladiator(30, { cls }), B = createBattle([man('murmillo')], [man('thraex')], { tier: 2, noIntro: true });
+    const [a, d] = B.fighters;
+    if (wall) { d.kx = 74; d.x = B.field.x1; d.thrown = a; wallSlam(B, d); }
+    else knockDown(B, d, a);
+    const v = B.vfx.find(q => q.k === 'puff');
+    assert(v && v.under && v.dur === (wall ? 0.6 : 0.7) && v.x === d.x + (wall ? 2 : 0) && v.y === d.y, 'no dust at the blow');
+    return { ...v, x: 105.25, y: 82.25, seed: 0.67 };
+  };
+  const paint = (v, k, ground = {}, under = true) => {
+    const dots = [], ctx = { globalAlpha: 1, fillRect(x, y, w, h) {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && this.globalAlpha > 0 && this.globalAlpha <= 1, 'a broken dot');
+      dots.push([x, y, w, h, this.globalAlpha, this.fillStyle]);
+    } };
+    drawVfx(ctx, { ...ground, vfx: [{ ...v, t: k * v.dur }] }, under);
+    assert(ctx.globalAlpha === 1, 'the dust left the next picture faint');
+    return dots;
+  };
+  const span = dots => Math.max(...dots.map(d => d[0] + d[2])) - Math.min(...dots.map(d => d[0]));
+  const top = dots => Math.min(...dots.map(d => d[1])), peak = dots => Math.max(...dots.map(d => d[4]));
+  for (const v of [blow(false), blow(true)]) {
+    const start = paint(v, 0), up = paint(v, 0.36), late = paint(v, 0.85);
+    assert(span(up) > span(start) && top(up) < top(start) && peak(start) > peak(up) && peak(up) > peak(late), 'the dust did not spread, lift and fade');
+    assert(late.length && !paint(v, 0.36, {}, false).length && !paint(v, 1).length, 'the dust was painted over a man or outlasted the blow');
+    assert(JSON.stringify(up) === JSON.stringify(paint(v, 0.36)) && JSON.stringify(up) !== JSON.stringify(paint({ ...v, seed: 3 }, 0.36)), 'the dust moved while time stood still or every fall looked alike');
+    const wet = paint(v, 0.36, { wet: 1 }), snow = paint(v, 0.36, { lying: 1 }), turf = paint(v, 0.36, { wild: 'forest' });
+    assert(wet.every(d => d[2] <= 3) && wet.some(d => d[5] === DUST_WET.c0) && top(wet) < top(paint(v, 0.9, { wet: 1 })), 'the spray hung like dry dust');
+    assert(snow.some(d => d[5] === DUST_SNOW.mid) && up.some(d => d[5] === DUST_SAND.mid) && peak(turf) < peak(up), 'snow, sand and turf threw up the same dust');
+  }
+}));
+
 test('the straight thrust: the light runs along the blade in either hand and dies back to its point', () => drawingGame()(function () {
   const paint = (v, k, dir, under = false) => {
     const x0 = Math.round(v.x * 2) + dir * v.x0, y0 = Math.round(v.y * 2) - v.up;
