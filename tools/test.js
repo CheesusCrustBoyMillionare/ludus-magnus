@@ -21060,6 +21060,44 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('persistent auras: each sign moves with its fighter, leaves the bar clear and goes out with the condition', () => drawingGame()(function () {
+  const man = { x: 90.25, y: 83.75, g: { cls: 'murmillo' }, tall: MAN_TALL * 1.2, facing: 1 };
+  const paint = (state, t = 0.2, other) => {
+    const f = { ...man, ...state }, dots = [], ctx = { globalAlpha: 1, fillRect(x, y, w, h) {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && this.globalAlpha > 0 && this.globalAlpha <= 1, 'a broken sign or fade');
+      assert(y >= Math.ceil(f.y * 2 - hudTall(f)), 'a sign reached the bar');
+      dots.push([x - Math.round(f.x * 2), y - Math.round(f.y * 2), w, h, this.fillStyle, this.globalAlpha]);
+    } };
+    drawAuras(ctx, { fighters: other ? [f, other] : [f] }, t);
+    assert(ctx.globalAlpha === 1, 'a sign dimmed the next man');
+    return dots;
+  };
+  const guard = { block: 0.3, dr: 0.25 }, fury = { dmg: 0.35, dr: -0.15 }, feet = { dodge: 0.2, haste: 0.8 };
+  const buff = (b, t = 4) => ({ buff: { ...b, t } });
+  const signs = [buff(guard), buff(fury), buff(feet), { bleed: 3 }, { weakT: 2 }, { open: 2 }, { stun: 1 }, { charge: 100 }];
+  const pictures = signs.map(s => {
+    const a = JSON.stringify(paint(s));
+    assert(a !== '[]' && a !== JSON.stringify(paint(s, 0.56)), 'a missing or still sign');
+    assert(a === JSON.stringify(paint({ ...s, x: 110.25, y: 94.75 })), 'a sign stayed behind');
+    assert(!paint({ ...s, yielded: true }).length && !paint({ ...s, down: true }).length, 'a sign on a man who is out');
+    return a;
+  });
+  assert(new Set(pictures).size === signs.length && !paint({ ...buff(guard, 0), charge: 99, stun: 0.35 }).length, 'indistinct or premature signs');
+  for (const b of [guard, fury, feet]) assert(paint(buff(b, 0.1)).every(p => p[5] <= 0.1), 'a buff failed to fade');
+  const both = paint(buff({ ...guard, ...feet }));
+  assert(both.length === paint(buff(guard)).length + paint(buff(feet)).length, 'one blessing hid the other');
+  assert(paint(buff(feet)).every(([x, , w]) => x + w <= 0) && paint({ ...buff(feet), facing: -1 }).every(([x]) => x > 0), 'the feathers blew ahead of him');
+  const close = paint(buff(guard), 0.2, { ...man, x: man.x + 10 });
+  assert(close.length && close.every(([x, , w]) => x + w <= 12), 'the rim reached the man beside him');
+  for (let i = 0; i <= 20; i++) paint({ ...buff(guard), pose: { k: 'hop', t: 0.42 * i / 20, dur: 0.42, fx: 20, fy: -4 } });
+  for (const [cls, a] of Object.entries(BEAST_ART)) {
+    const animal = { g: { beast: true, cls }, tall: a.lh + a.bh + 9 };
+    const weak = paint({ ...animal, weakT: 2 });
+    assert(weak.every(([x, , w]) => x > beastFore(a) || x + w <= -beastAft(a)), 'weakness hid the beast');
+    paint({ ...animal, stun: 1, open: 2, bleed: 2, charge: 100 });
+  }
+}));
+
 test('rush and speed lines: light runs once along the way he came and fades short of his back', () => drawingGame()(function () {
   const paint = (dx, dy, k, flank = false, under = false, fighters = []) => {
     const dots = [], ctx = { globalAlpha: 1, fillRect(x, y, w, h) {

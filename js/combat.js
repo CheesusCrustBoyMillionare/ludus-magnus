@@ -7962,58 +7962,153 @@ function flameAt(ctx, x, y, h, lean) {
     else if (w === 2 && q < 0.55) { ctx.fillStyle = '#ffc04a'; ctx.fillRect(x + ox + (lean > 0 ? 0 : 1), y - i, 1, 1); }
   }
 }
-// What shows on a man for as long as it lasts: the glow of a buff, stars round a stunned head, the sag of a weakened arm.
+// The light that stays after a move. A guard, fury and quick feet may come together.
+// Keep the light off the man beside him and leave the space under his bar for the stars.
+function buffLight(ctx, B, f, x, y, T) {
+  const b = f.buff, guard = b.dr > 0 || b.block, fire = b.dmg > 0, quick = b.haste || b.dodge;
+  const fade = Math.min(1, b.t), pulse = 0.5 + 0.5 * Math.sin(T * 5);
+  let left = -28, right = 29;
+  for (const o of B.fighters) if (o !== f && !out(o) && o.y * 2 >= y - f.tall && o.y * 2 - o.tall <= y) {
+    const gap = o.x * 2 - x;
+    if (gap < 0) left = Math.max(left, Math.min(0, Math.ceil(gap) + 9));
+    if (gap > 0) right = Math.min(right, Math.max(1, Math.floor(gap) - 8));
+  }
+  const lay = (dx, up, w, h, col) => {
+    const start = Math.max(left, dx), end = Math.min(right, dx + w);
+    if (end > start) { ctx.fillStyle = col; ctx.fillRect(x + start, y - up, end - start, h); }
+  };
+  if (guard) {
+    // A glint runs along the rim. As he springs up towards his bar only the sides show.
+    const room = y - Math.ceil(f.y * 2 - f.tall), split = f.stun > 0.35 || room < f.tall - 2;
+    const high = Math.min(Math.floor(f.tall) - 3, room - 2), shine = Math.round((T * 14) % 19);
+    const dark = '#183865', blue = '#73baff', pale = '#c4f9ff';
+    for (const d of [-1, 1]) {
+      const wing = (u, down, w, h, col) => lay(d > 0 ? u : 1 - u - w, high - down, w, h, col);
+      ctx.globalAlpha = fade * (0.15 + 0.13 * pulse);
+      if (!split) wing(5, 1, 9, 5, blue);
+      wing(10, 5, 6, 5, blue);
+      ctx.globalAlpha = fade * (0.78 + 0.22 * pulse);
+      for (let i = split ? 2 : 0; i < 4; i++) {
+        const u = 3 + i * 3, down = 1 + i * (i + 1) / 2;
+        wing(u, down, 3, 2, dark); wing(u, down, 3, 1, blue);
+        wing(u + 2, down + 1, 1, i + 1, pale);
+        if (shine >= u && shine < u + 3) wing(shine, down - 1, 1, 3, '#f8ffff');
+      }
+      wing(14, 11, 1, 3, blue);
+    }
+    if (!split) {
+      lay(-3, high, 7, 3, dark); lay(-1, high + 2, 3, 7, dark);
+      lay(-2, high, 5, 3, blue); lay(-1, high + 1, 3, 5, blue);
+      lay(-1, high - 1, 3, 1, pale); lay(0, high, 1, 3, '#f8ffff');
+    }
+  }
+  if (fire) {
+    // Two fires licking up from the boots. The sparks cool as they rise.
+    for (const d of [-1, 1]) {
+      const phase = T * 12 + d * 1.7, h = Math.round(6 + Math.sin(phase) * 2);
+      ctx.globalAlpha = fade * (0.24 + pulse * 0.18);
+      lay(d * 9 - 4, 4, 9, 5, '#ff8526');
+      ctx.globalAlpha = fade * 0.95;
+      for (const u of [6, 10]) {
+        const root = d * u;
+        if (root - 3 >= left && root + 3 < right) flameAt(ctx, x + root, y, u === 6 ? 4 : h, Math.sin(phase + u));
+      }
+      for (let i = 0; i < 3; i++) {
+        const t = (T * 1.25 + i / 3 + d * 0.1 + 1) % 1;
+        ctx.globalAlpha = fade * (1 - t * t);
+        lay(d * (10 + Math.round(2 * Math.sin(phase + i))), 6 + Math.round(t * 16), 1, 2, t < 0.4 ? '#ffe27a' : '#e64618');
+      }
+    }
+  }
+  if (quick) {
+    // Three swept feathers stream behind him. Each one dwindles to a gold fleck.
+    const d = -f.facing;
+    for (let i = 0; i < 3; i++) {
+      const t = (T * 1.55 + i / 3) % 1, start = 9 + Math.round(t * 9), up = Math.round(f.tall * 0.31) + i * 4 + Math.round(t * 3);
+      const w = 4 + Math.round(7 * (1 - t)), tail = start + w;
+      ctx.globalAlpha = fade * (1 - t * t) * Math.min(1, (t + 0.08) * 5);
+      lay(d > 0 ? start : 1 - tail, up, w, 2, '#74411c');
+      lay(d > 0 ? start : 1 - tail, up, w, 1, '#ffe27a');
+      lay(d > 0 ? start : -start - 2, up, 3, 1, '#fff9cf');
+      lay(d > 0 ? start + 2 : -start - 4, up + 1, 3, 1, '#fff9cf');
+      lay(d > 0 ? tail - 2 : -tail, up + 1, 3, 1, '#ffe27a');
+      lay(d * (tail + 2), up + 2, 1, 1, '#fff9cf');
+    }
+  }
+}
+// The signs that stay with a fighter. They move by the clock of the bout, so they too are still in a held picture.
 function drawAuras(ctx, B, T) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   for (const f of B.fighters) {
-    if (out(f)) continue;
-    const x = f.x * 2, y = f.y * 2, top = y - f.tall - 6;
-    if (f.buff) {
-      const b = f.buff, col = b.dmg > 0 && !(b.dr > 0) && !b.block ? '#ff8a5a' : b.dr > 0 || b.block ? '#8fc0ff' : '#ffe27a';
-      ctx.globalAlpha = 0.75 * Math.min(1, b.t);
-      for (let i = 0; i < 6; i++) { const an = T * 3.2 + i * 1.047; R(x + Math.cos(an) * 13, y - 3 + Math.sin(an) * 4 - (i % 2) * 2, 2, 2, col); }
-      for (let i = 0; i < 3; i++) { const up = (T * 26 + i * 15) % 40; R(x - 9 + i * 9, y - 6 - up, 1, 3, col); }
-    }
-    if (f.buff) {                               // and by its kind: a brow of light over a guard, flame at the feet of a fury
-      const b = f.buff, al = 0.6 * Math.min(1, b.t);
-      if (b.dr > 0 || b.block) { ctx.globalAlpha = al; for (let i = 0; i <= 10; i++) R(x - 14 + i * 2.8, top + 4 - Math.sin(i / 10 * Math.PI) * 6, 3, 2, i % 5 === 2 ? '#ffffff' : '#8fc0ff'); }
-      else if (b.dmg > 0) { ctx.globalAlpha = Math.min(1, al * 1.4); for (let i = 0; i < 5; i++) flameAt(ctx, Math.round(x) - 11 + i * 5 + (i & 1), Math.round(y) - (i === 2 ? 0 : 1), Math.round(4 + (i * 3) % 3 + Math.sin(T * 15 + i * 2.1) * 1.6), Math.sin(T * 8 + i * 1.9)); }
-      else if (b.haste || b.dodge) { ctx.globalAlpha = al * 0.8; for (let i = 0; i < 3; i++) { const off = (T * 40 + i * 13) % 22; R(x - f.facing * (8 + off) - 4, y - 10 - i * 9, 8, 1, '#fff6c0'); } }
-    }
+    if (out(f) || !(f.buff || f.bleed > 0 || f.open > 0 || f.stun > 0.35 || f.weakT > 0 || f.charge >= 100)) continue;
+    const move = poseOf(f), beast = f.g && f.g.beast && BEAST_ART[f.g.cls];
+    const z = beast ? 1 : f.tall / MAN_TALL, d = f.facing * (move ? move.flip : 1);
+    const x = Math.round(f.x * 2 + (move ? move.ox * z : 0)), ground = Math.round(f.y * 2 + (move ? move.oy * z : 0));
+    const y = ground - (move ? Math.round(move.lift * z) : 0);
+    if (f.buff && f.buff.t > 0) buffLight(ctx, B, f, x, y, T);
     if (f.bleed > 0) {
-      // From the cut to the sand, a drop lengthens as it falls and breaks into two flecks.
-      const a = f.g.beast && BEAST_ART[f.g.cls], ox = x - f.facing * (a ? a.back + 2 : 3), h = a ? a.lh + a.bh - 4 : 22;
+      // A bead gathers at the wound, stretches as it drops, then breaks on the sand.
+      const ox = x - d * (beast ? beast.back + 2 : 4), cut = y - (beast ? beast.lh + beast.bh - 4 : Math.round(22 * z));
       ctx.globalAlpha = 0.95;
       for (let i = 0; i < 2; i++) {
-        const k = (T * 1.55 + f.x * 0.1 + i * 0.5) % 1, dx = ox + f.facing * (i * 4 - k * 3);
+        const k = (T * 1.4 + i * 0.5) % 1, fall = clamp((k - 0.2) / 0.6, 0, 1);
+        const dx = ox + d * (i * 3 - Math.round(fall * 3)), dy = cut + Math.round((ground - cut) * fall * fall);
         if (k < 0.8) {
-          const dy = y - h * (1 - (k / 0.8) ** 2);
-          R(dx, dy - 1, 1, 2 + Math.round(k * 2), '#7a1a12'); R(dx, dy, 1, 1, '#ef5c42');
+          R(dx, dy - 2 - Math.round(fall * 3), 1, 3 + Math.round(fall * 3), '#9e2119');
+          R(dx - 1, dy - 1, 3, 2, '#66151b'); R(dx, dy - 1, 1, 1, '#ff7656');
         } else {
-          R(dx - 1, y, 3, 1, '#8e1b14'); R(dx + 2, y - 2 + (k - 0.8) * 9, 1, 1, '#c22a1e');
+          const spread = Math.round(15 * (k - 0.8));
+          R(dx - 2, ground, 5, 1, '#76141a'); R(dx - spread, ground - 2, 1, 1, '#ce3526'); R(dx + spread, ground - 1, 1, 1, '#ad221c');
         }
       }
     }
-    if (f.open > 0) {                           // open to every blow: the mark stays on him
-      // Let the standing mark show through as the four corners settle on it.
-      let show = 1;
+    if (f.open > 0) {
+      // The same four notches the opening blow closed on him, with a pulse along the inside.
+      let show = Math.min(1, f.open * 3);
       for (const v of B.vfx || []) if (v.k === 'mark' && v.f === f) show = Math.min(show, Math.max(0, 2 * v.t / v.dur - 1));
-      ctx.globalAlpha = show * (0.55 + 0.35 * Math.sin(T * 9)); const sz = 11, cy = y - (f.tall >> 1);
-      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { R(x + sx * sz + (sx > 0 ? -4 : 0), cy + sy * sz + (sy > 0 ? -1 : 0), 6, 2, '#ff6a3a'); R(x + sx * sz, cy + sy * sz + (sy > 0 ? -4 : 0), 2, 6, '#ff6a3a'); }
+      const cy = y - (f.tall >> 1), pulse = 0.5 + 0.5 * Math.sin(T * 9);
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+        const u = x + sx * 11, v = cy + sy * 11, a = u - (sx > 0 ? 5 : 0), b = v - (sy > 0 ? 5 : 0);
+        ctx.globalAlpha = show * (0.58 + 0.4 * pulse);
+        R(a, v + sy, 6, 1, '#812519'); R(u + sx, b, 1, 6, '#812519');
+        R(a, v, 6, 1, '#ff6a3a'); R(u, b, 1, 6, '#ff6a3a');
+        R(u - sx, v - sy, 1, 1, '#ffcf78');
+      }
     }
     if (f.stun > 0.35) {
-      ctx.globalAlpha = 1;
-      // The stars pass below the bar. Those on the far side are only a glint.
-      const crown = y - hudTall(f) + 2;
+      // The far stars are small and amber. The near ones catch a white light at their centres.
+      const crown = Math.ceil(f.y * 2 - hudTall(f)) + 4;
+      ctx.globalAlpha = Math.min(1, (f.stun - 0.35) * 6);
       for (let i = 0; i < 3; i++) {
-        const an = T * 6 + i * 2.094, u = x + Math.cos(an) * 11, v = crown + Math.sin(an) * 1.5;
-        if (Math.sin(an) < 0) R(u - 1, v, 3, 1, '#d9902e');
-        else { R(u - 2, v, 5, 1, '#ffe27a'); R(u, v - 2, 1, 5, '#ffe27a'); }
+        const an = T * 6 + i * 2.094, near = Math.sin(an) >= 0, u = x + Math.cos(an) * 11, v = crown + Math.sin(an) * 2;
+        R(u - 2, v, 5, 1, '#8d4c1d'); R(u, v - 2, 1, 5, '#8d4c1d');
+        if (near) { R(u - 1, v - 1, 3, 3, '#eb9825'); R(u - 3, v, 7, 1, '#ffe27a'); R(u, v - 3, 1, 7, '#ffe27a'); }
+        else { R(u - 1, v, 3, 1, '#ffc14f'); R(u, v - 1, 1, 3, '#ffc14f'); }
         R(u, v, 1, 1, '#ffffff');
       }
     }
-    if (f.weakT > 0) { ctx.globalAlpha = 0.8; for (let i = 0; i < 2; i++) { const d = (T * 14 + i * 7) % 12; R(x - 12 + i * 22, y - 30 + d, 3, 1, '#a39a88'); R(x - 11 + i * 22, y - 29 + d, 1, 1, '#a39a88'); } }
-    if (f.charge >= 100) { ctx.globalAlpha = 0.5 + 0.4 * Math.sin(T * 10); R(x - 10, y + 2, 20, 1, '#ffd24a'); R(x - 7, y + 4, 14, 1, '#ffd24a'); }
+    if (f.weakT > 0) {
+      // Strength draining away on either side of him.
+      for (const side of [-1, 1]) {
+        const t = (T * 1.1 + (side > 0 ? 0.5 : 0)) % 1;
+        const reach = beast ? (side === d ? beastFore(beast) : beastAft(beast)) + 3 : 15;
+        const u = x + side * reach, v = y - Math.round(f.tall * (0.61 - t * 0.3));
+        ctx.globalAlpha = Math.min(1, f.weakT * 3) * (0.45 + 0.55 * Math.sin(t * Math.PI));
+        R(u - 2, v, 5, 2, '#514144'); R(u - 1, v + 2, 3, 1, '#514144');
+        R(u - 2, v, 2, 1, '#e2d5af'); R(u + 1, v, 2, 1, '#e2d5af'); R(u, v + 1, 1, 1, '#fff1c8');
+        R(u - 1, v - 2, 3, 1, '#514144'); R(u, v - 4, 1, 4, '#e2d5af');
+      }
+    }
+    if (f.charge >= 100) {
+      // The two ends of the bar light up towards a gold lozenge at his feet.
+      const pulse = 0.5 + 0.5 * Math.sin(T * 8), gleam = 11 - Math.round(T * 11 % 8);
+      ctx.globalAlpha = 0.65 + 0.35 * pulse;
+      R(x - 10, ground + 3, 21, 2, '#77401d'); R(x - 8, ground + 5, 17, 1, '#77401d');
+      R(x - 10, ground + 3, 21, 1, '#ffd24a'); R(x - 7, ground + 4, 15, 1, '#dfa02b');
+      for (const side of [-1, 1]) R(x + side * gleam - 1, ground + 3, 3, 1, '#fff7bc');
+      R(x - 2, ground + 3, 5, 3, '#90531a'); R(x - 1, ground + 2, 3, 5, '#90531a');
+      R(x - 1, ground + 3, 3, 3, '#ffd24a'); R(x, ground + 2, 1, 5, '#fff4ad');
+    }
   }
   ctx.globalAlpha = 1;
 }
