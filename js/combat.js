@@ -7365,6 +7365,48 @@ function bloodSpray(ctx, v, k) {
   }
   ctx.globalAlpha = alpha;
 }
+// A lance of light goes through the armour. Its point runs ahead of the blue edges.
+function piercingLight(ctx, v, k) {
+  if (k >= 1) return;
+  const cx = Math.round(v.x * 2), cy = Math.round(v.y * 2) - 22, alpha = ctx.globalAlpha;
+  const tip = -6 + Math.round(41 * Math.min(1, k * 3.2)), tail = -14 + Math.round(48 * Math.max(0, (k - 0.32) / 0.68));
+  const white = '#ffffff', blue = '#659cc9';
+  ctx.globalAlpha = 1 - k * k;
+  const line = (x, y, w, col) => {
+    if (w <= 0) return;
+    ctx.fillStyle = col;
+    ctx.fillRect(cx + (v.dir > 0 ? x : -x - w), cy + y, w, 1);
+  };
+  const len = tip - tail + 1;
+  line(tail, 0, len, white);
+  if (k < 0.76) {
+    const start = tail + Math.floor(len * 0.22);
+    line(start, -1, tip - start - 7, v.col);
+    line(start, 1, tip - start - 7, blue);
+    line(tip - 7, -1, 4, white);
+    line(tip - 7, 1, 4, v.col);
+    if (k < 0.56) {
+      line(tip - 8, -2, 3, v.col);
+      line(tip - 8, 2, 3, blue);
+    }
+  }
+  // Where the point comes out the far side, a glint opens and closes. Two sparks go on with it.
+  if (tip >= 10 && k < 0.68) {
+    const flash = Math.min((tip - 9) / 12, (0.68 - k) / 0.38, 1), arm = Math.round(10 * flash);
+    for (let s = -1; s <= 1; s += 2) {
+      for (let j = 1; j <= arm; j++) {
+        const w = Math.round(4 * Math.pow(1 - j / arm, 3));
+        if (w) line(9 - w, s * j, 1, blue);
+        line(10 - w, s * j, w * 2 + 1, j <= arm * 0.65 ? white : v.col);
+      }
+      if (k < 0.17) continue;
+      const d = Math.round((k - 0.17) * (s > 0 ? 31 : 38));
+      line(10 + d, s * (2 + Math.round(d * 0.4)), 2, v.col);
+      line(14 + d, s * (3 + Math.round(d * 0.4)), 1, white);
+    }
+  }
+  ctx.globalAlpha = alpha;
+}
 function drawVfx(ctx, B, under) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   for (const v of B.vfx) {
@@ -7384,11 +7426,8 @@ function drawVfx(ctx, B, under) {
     if (v.k === 'flash') { sandFlash(ctx, B, v, k); continue; }
     if (v.k === 'burst') { impactRays(ctx, v, k); continue; }
     if (v.k === 'spray') { bloodSpray(ctx, v, k); continue; }
-    if (v.k === 'pierce') {             // through armour: a lance of light that goes in one side and out the other
-      const len = 50 * Math.min(1, k * 3.2), x0 = v.dir > 0 ? v.x * 2 - 14 : v.x * 2 + 14 - len; ctx.globalAlpha = a;
-      R(x0, v.y * 2 - 23, len, 2, '#ffffff'); R(x0 + (v.dir > 0 ? 0 : len * 0.3), v.y * 2 - 24, len * 0.7, 1, v.col); R(x0 + (v.dir > 0 ? 0 : len * 0.3), v.y * 2 - 21, len * 0.7, 1, v.col);
-      R(v.dir > 0 ? x0 + len - 3 : x0 - 1, v.y * 2 - 25, 4, 6, '#ffffff');
-    } else if (v.k === 'shards') {             // a guard broken: chips of it flying
+    if (v.k === 'pierce') { piercingLight(ctx, v, k); continue; }
+    if (v.k === 'shards') {             // a guard broken: chips of it flying
       ctx.globalAlpha = a;
       for (let i = 0; i < 8; i++) { const an = i * 0.85 + 1, d = k * 19; R(v.x * 2 + Math.cos(an) * d * 1.3, v.y * 2 - 22 + Math.sin(an) * d + k * k * 15, i % 3 ? 3 : 2, 2, i % 2 ? '#b9c2cb' : '#8f979f'); }
     } else if (v.k === 'slashx') {             // the killing stroke: two cuts crossing, drawn in red
