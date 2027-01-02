@@ -1188,6 +1188,81 @@ function showWild(ctx, B, T) {
   }
 }
 
+// A pool spreads slowly, following the grain of the sand. The light breaks up as the wet middle dries.
+function bloodPool(ctx, s, x, y, age) {
+  const grow = 1 - Math.pow(1 - Math.min(1, age / 3.5), 2), rx = Math.max(1.5, s.pool * 2 * (0.3 + 0.7 * grow)), ry = Math.max(1, rx * 0.36);
+  const rim = s.sn ? '#801912' : age < 6 ? '#65161a' : '#55281e';
+  const body = s.sn ? (age < 1.5 ? '#c22a1e' : '#a8221a') : age < 1.5 ? '#b3261c' : age < 6 ? '#8e1b14' : age < 16 ? '#76241a' : '#633024';
+  const wet = age < 1.5 ? '#d23a2a' : s.sn || age < 6 ? '#b52a1e' : age < 16 ? '#882d1c' : '#753c28';
+  const soak = s.sn ? '#d6545055' : '#78341c44', seed = s.seed || 0;
+  const creep = clamp((age - 2.5) / 8, 0, 1);
+  for (let row = -Math.floor(ry); row <= Math.floor(ry); row++) {
+    const span = rx * Math.sqrt(1 - row * row / (ry * ry + 0.5)), rough = Math.min(1.8, span * 0.3);
+    const left = x - Math.round(span + rough * Math.sin(seed + row * 1.7));
+    const right = x + Math.round(span + rough * Math.cos(seed - row * 2.4));
+    const w = right - left + 1, v = y + row, grain = (x + 3 * row + y) & 3;
+    const reach = Math.round(creep * (2 + grain));
+    if (reach) {
+      ctx.fillStyle = soak; ctx.fillRect(left - reach, v, w + reach + 1, 1);
+      if (reach > 1) ctx.fillRect(right + grain + 1, v, 1, 1);
+    }
+    ctx.fillStyle = rim; ctx.fillRect(left, v, w, 1);
+    if (w > 3) { ctx.fillStyle = body; ctx.fillRect(left + 1, v, w - 2, 1); }
+    if (w > 7 && Math.abs(row) <= ry * 0.65) {
+      ctx.fillStyle = wet; ctx.fillRect(left + 2 + grain, v, Math.round(w * 0.45), 1);
+    }
+    if (age > 5 && w > 6 && grain !== 1) {
+      ctx.fillStyle = s.sn ? '#e4948b' : '#aa6341'; ctx.fillRect(grain ? right - 2 : left + 2, v, 1, 1);
+    }
+  }
+  if (age < 5 && rx > 3) {
+    const u = x - Math.round(rx * 0.53), v = y - Math.round(ry * 0.45);
+    ctx.fillStyle = age < 1.5 ? '#ff8d71' : '#d04b33';
+    ctx.fillRect(u, v, Math.max(1, Math.round(rx * 0.34)), 1); ctx.fillRect(x, v + 1, 1, 1);
+    if (rx > 7) ctx.fillRect(x + Math.round(rx * 0.39), y + 1, 2, 1);
+  }
+}
+
+// A drop flattens where it struck. The flecks that jump ahead of it come down and stay there.
+function showBlood(ctx, B, T) {
+  for (const marks of [B.stains, B.spatter || []]) for (const s of marks) {
+    const age = Math.max(0, T - (s.t || 0)), x = Math.round(s.x * 2), y = Math.round(s.y * 2);
+    // Keep the snow it fell on, even when feet have since trodden the patch bare.
+    if (s.sn === undefined) s.sn = fightSnow(B, x, y) > 0.4 ? 1 : 0;
+    if (s.pool) { bloodPool(ctx, s, x, y, age); continue; }
+    if (s.k === undefined) s.k = Math.floor(wildHash(x, y, 2401) * 256);
+    const k = s.k, d = s.d || (k & 1 ? 1 : -1), size = s.tall || s.w >= 3 ? 3 : s.w >= 2 ? 2 : 1;
+    const run = Math.min(1, age / 0.18), spread = Math.round((size - 1) * run);
+    const back = s.d ? spread : size - 1, front = size + spread + (s.d ? Math.round(run * (size + (k >> 5 & 1))) : 0);
+    const left = x - (d > 0 ? back : front - 1), w = back + front;
+    if (age > 2.5) {
+      const reach = Math.min(2, Math.round((age - 2.5) * 0.35));
+      ctx.fillStyle = s.sn ? (reach < 2 ? '#d6545022' : '#d6545044') : reach < 2 ? '#78341c19' : '#78341c33';
+      ctx.fillRect(left - reach, y, w + 2 * reach, 2);
+      if (size > 1) ctx.fillRect(left, y - 1, w, 1);
+    }
+    const red = age < 1.2 ? '#c22a1e' : s.sn ? '#a8221a' : age < 5 ? '#8e1b14' : age < 14 ? '#76241a' : '#633024';
+    ctx.fillStyle = age < 5 || s.sn ? '#71151a' : '#55281e';
+    ctx.fillRect(left, y, w, 1);
+    if (size > 1 || k & 4) ctx.fillRect(x - spread, y + 1, 1 + spread * 2, 1);
+    ctx.fillStyle = red;
+    ctx.fillRect(left + (d > 0 && w > 1 ? 1 : 0), y, Math.max(1, w - 1), 1);
+    if (size > 1) {
+      const top = size + (k & 1), bottom = 2 + (k >> 1 & 1);
+      ctx.fillRect(x + (d > 0 ? -spread : 1 + spread - top), y - 1, top, 1);
+      if (size === 3) ctx.fillRect(x + (d > 0 ? -1 : 2 - bottom), y + 1, bottom, 1);
+    }
+    if (s.d || size > 1) {
+      const rise = Math.round(4 * run * (1 - run) * (size + 1));
+      const far = x + d * Math.round(run * (size * 3 + (k & 3)));
+      ctx.fillRect(far, y + (k & 4 ? 1 : -1) - rise, 1, 1);
+      if (size > 1) ctx.fillRect(x - d * Math.round(run * (size + 1)), y + (k >> 3 & 1) - rise, 1, 1);
+      if (size === 3) ctx.fillRect(far + d * 2, y + 2 - rise, 1, 1);
+    }
+    if (age < 1.2) { ctx.fillStyle = '#f67356'; ctx.fillRect(x, y, 1, 1); }
+  }
+}
+
 function showBack(ctx, B, T) {
   const S = B.show || showInit(B);
   showStep(B, T);
@@ -1334,61 +1409,7 @@ function showBack(ctx, B, T) {
       R(u, v, j & 1 ? 2 : 1, 1, j & 1 ? dark : light);
     }
   }
-  // Blood is bright where it has just fallen and darkens as the sand drinks it.
-  for (const marks of [B.stains, B.spatter || []]) for (const s of marks) {
-    const age = T - (s.t || 0), x = Math.round(s.x * 2), y = Math.round(s.y * 2);
-    // On snow it does not go brown, as it does where sand drinks it: it stays red, and what soaks out round it is pink.
-    if (s.sn === undefined) s.sn = fightSnow(B, x, y) > 0.4 ? 1 : 0;
-    const soak = s.sn ? '214,84,80' : '120,52,28';
-    if (s.pool) {                                 // a pool: it spreads as the sand takes it, bright in the middle while it is new, with a darker rim
-      const grow = 1 - Math.pow(1 - Math.min(1, age / 3.5), 2), rx = Math.max(1.5, s.pool * 2 * (0.3 + 0.7 * grow)), ry = Math.max(1, rx * 0.36);
-      const body = s.sn ? (age < 1.5 ? '#c22a1e' : '#a8221a') : age < 1.5 ? '#b3261c' : age < 6 ? '#8e1b14' : age < 16 ? '#76241a' : '#633024', rim = s.sn ? '#801912' : age < 6 ? '#6e1510' : '#55281e';
-      for (let yy = -Math.ceil(ry); yy <= Math.ceil(ry); yy++) {
-        const q = 1 - (yy * yy) / (ry * ry + 0.5); if (q <= 0) continue;
-        const hw = Math.round(rx * Math.sqrt(q) + Math.sin(s.seed + yy * 1.7) * Math.min(1.5, rx * 0.2));
-        if (hw < 1) continue;
-        const grain = (x + 3 * yy + y) & 3, left = x - hw + (grain === 0 ? 1 : 0), right = x + hw + (grain === 2 ? 1 : 0);
-        if (age > 2.5) {
-          // The stain creeps between the grains, leaving a few pale flecks of sand in the drying rim.
-          const reach = Math.round(Math.min(1, (age - 2.5) / 8) * (2 + grain));
-          ctx.fillStyle = 'rgba(' + soak + ',' + Math.min(s.sn ? 0.4 : 0.29, (age - 2.5) * 0.04).toFixed(3) + ')';
-          ctx.fillRect(left - reach, y + yy, right - left + reach + 2, 1);
-          if (reach > 1) ctx.fillRect(right + grain + 1, y + yy, 1, 1);
-        }
-        R(left, y + yy, right - left, 1, rim);
-        if (right - left > 2) R(left + 1, y + yy, right - left - 2, 1, body);
-        if (age > 5 && hw > 3 && grain !== 1) R(grain ? right - 2 : left + 2, y + yy, 1, 1, s.sn ? '#e4948b' : '#aa6341');
-      }
-      if (age < 5 && rx > 3) {
-        R(x - Math.round(rx * 0.55), y - 1, Math.round(rx * 0.4), 1, age < 1.5 ? '#e8584a' : '#b3261c');
-        if (age < 1.5) R(x + 1, y, 2, 1, '#f27660');
-      }
-      continue;
-    }
-    // A mark of blood is not a square. Each has a shape of its own, kept from the first time it is drawn (s.k): a
-    // drop, a dash, a blot with a ragged edge. And one that was thrown (s.d: which way it was going when it landed,
-    // from stepFx) is drawn out that way, with a spot or two flung on beyond it.
-    if (s.k === undefined) s.k = Math.floor(wildHash(x, y, 2401) * 256);
-    const k = s.k, d = s.d || 0, sz = s.tall || s.w >= 3 ? 3 : s.w >= 2 ? 2 : 1;
-    if (age > 2.5) { ctx.fillStyle = `rgba(${soak},${Math.min(s.sn ? 0.32 : 0.2, (age - 2.5) * 0.03).toFixed(3)})`; ctx.fillRect(x - 1, y, sz * 2 + 2, 2); ctx.fillRect(x, y + 2, sz * 2, 1); if (sz > 1) ctx.fillRect(x, y - 1, sz * 2, 1); }
-    ctx.fillStyle = age < 1.2 ? '#c22a1e' : s.sn ? '#a8221a' : age < 5 ? '#8e1b14' : age < 14 ? '#76241a' : '#633024';
-    if (sz === 1) {
-      const v = k & 3;
-      ctx.fillRect(x, y, v === 1 ? 1 : 2, 1); if (v !== 2) ctx.fillRect(x + (v ? 1 : 0), y + 1, 1, 1);
-      if (d) { ctx.fillRect(d > 0 ? x + 2 : x - 1, y + (k >> 2 & 1), 1, 1); if (k & 8) ctx.fillRect(d > 0 ? x + 4 : x - 3, y + (k >> 4 & 1), 1, 1); }
-    } else if (sz === 2) {
-      const o = k & 1;
-      ctx.fillRect(x + 1, y - 1, 2, 1); ctx.fillRect(x, y, 4, 1); ctx.fillRect(x + o, y + 1, 3, 1);
-      if (d) { ctx.fillRect(d > 0 ? x + 4 : x - 2, y, 2, 1); ctx.fillRect(d > 0 ? x + 7 : x - 4, y + (k & 2 ? 1 : -1), 1, 1); }
-      else if (k & 4) ctx.fillRect(x + (k & 8 ? 5 : -2), y + 1, 1, 1);
-    } else {
-      const o = k & 1;
-      ctx.fillRect(x + 1 + o, y - 1, 3, 1); ctx.fillRect(x, y, 6, 1); ctx.fillRect(x + o, y + 1, 5, 1); ctx.fillRect(x + 2 - o, y + 2, 2 + o, 1);
-      if (d) { ctx.fillRect(d > 0 ? x + 6 : x - 3, y + o, 3, 1); ctx.fillRect(d > 0 ? x + 10 : x - 5, y + (k & 2 ? 2 : -1), 1, 1); ctx.fillRect(d > 0 ? x + 12 : x - 8, y + o, 2, 1); }
-      else { if (k & 4) ctx.fillRect(x - 2, y + 2, 1, 1); if (k & 8) ctx.fillRect(x + 7, y - 1, 1, 1); if (k & 16) ctx.fillRect(x + 3, y + 4, 1, 1); }
-    }
-    if (age < 1.2) { ctx.fillStyle = '#e8584a'; ctx.fillRect(x + (sz > 1 ? 1 : 0), y, 1, 1); }      // the wet of it
-  }
+  showBlood(ctx, B, T);
   showLitter(ctx, S, T);
   for (const o of S.thrown) if (o.t > 0.5) {
     const p = showFlight(B, o, T), depth = Math.round(92 + (o.y1 - 92) * o.t);

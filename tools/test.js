@@ -21060,6 +21060,44 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('blood and impact particles: the trail turns with the drop, the splash settles and the stain stays', () => drawingGame()(function () {
+  const paint = (B, t) => {
+    const dots = [], ctx = { fillRect(x, y, w, h) {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0, 'broken particle');
+      dots.push([x, y, w, h, this.fillStyle]);
+    } };
+    if (B.parts) impactParticles(ctx, B);
+    else showBlood(ctx, B, t);
+    return dots;
+  };
+  const mirror = (a, b) => a.length === b.length && a.every(([x, y, w, h, c], i) => {
+    const [u, v, width, height, col] = b[i];
+    return x + u + w === 401 && y === v && w === width && h === height && c === col;
+  });
+  const drop = { x: 100, y: 80, vx: 42, vh: 36, h: 12, col: BLOOD_COL[1], s: 3 };
+  const air = p => paint({ parts: [p] }), ground = (s, t) => paint({ stains: [s] }, t);
+  const up = air(drop), down = air({ ...drop, vh: -36 });
+  assert(up[0][1] > 136 && down[0][1] < 136 && up[0][0] < 200, 'the trail should follow the arc');
+  assert(air({ ...drop, vx: 0, vh: 0 }).length < up.length && air({ ...drop, spray: true }).length > up.length, 'the trail ignored speed or the close-up');
+  const spark = air({ ...drop, spark: true, s: 2, col: '#ffe9a0' });
+  assert(spark.some(d => d[4] === '#fff9d4') && air({ ...drop, spark: true, s: 2, col: DUST_SAND.c0 }).length === 1, 'sparks and dust mixed');
+  for (const size of [1, 2, 3]) {
+    assert(mirror(air({ ...drop, s: size }), air({ ...drop, s: size, vx: -42 })), 'the drop did not turn');
+    const mark = { x: 100, y: 80, w: size, k: 35, d: 1 };
+    for (const t of [0, 0.09, 0.18, 18]) assert(mirror(ground(mark, t), ground({ ...mark, d: -1 }, t)), 'the splash did not turn');
+    const high = t => Math.min(...ground(mark, t).map(d => d[1]));
+    assert(high(0.09) < high(0) && high(0.09) < high(0.18), 'the flecks never rose or came back');
+    assert(JSON.stringify(ground(mark, 0.2)) === JSON.stringify(ground(mark, 1)), 'the mark moved after landing');
+  }
+  const pool = { x: 100, y: 80, pool: 8, seed: 3 }, wide = t => Math.max(...ground(pool, t).map(d => d[2]));
+  assert(wide(0) < wide(1) && wide(1) < wide(3.5), 'the pool failed to spread');
+  assert(ground(pool, 18).some(d => d[4] === '#633024') && ground({ ...pool, sn: 1 }, 18).some(d => d[4] === '#a8221a'), 'snow should keep its red');
+  const B = { clock: 1, parts: [drop, { ...drop, vx: -42, spray: true }, { ...drop, spark: true }], texts: [], feed: [], fighters: [], vfx: [], stains: [], spatter: [], flashT: 0, shake: 0 };
+  for (let i = 0; i < 120; i++) stepFx(B, 1 / 120);
+  assert(!B.parts.length && B.stains.length === 1 && B.spatter.length === 1 && B.stains[0].d === 1 && B.spatter[0].d === -1, 'a lost drop or a spark that left a mark');
+  for (const s of [B.stains[0], B.spatter[0]]) assert(paint({ stains: B.stains, spatter: B.spatter }, s.t).some(([x, y, , , c]) => x === Math.round(s.x * 2) && y === 160 && c === '#f67356'), 'a mark missed its landing');
+}));
+
 test('persistent auras: each sign moves with its fighter, leaves the bar clear and goes out with the condition', () => drawingGame()(function () {
   const man = { x: 90.25, y: 83.75, g: { cls: 'murmillo' }, tall: MAN_TALL * 1.2, facing: 1 };
   const paint = (state, t = 0.2, other) => {
