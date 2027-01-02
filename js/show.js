@@ -843,20 +843,160 @@ function showShade(ctx, B) {
     }
   }
 }
+// The near lip of a ring, seen over the rail or through the scrub. Each end is painted once, facing inwards.
+function showRail(B, side, snow) {
+  const cv = Object.assign(document.createElement('canvas'), { width: 92, height: 42 }), c = cv.getContext('2d');
+  const R = (x, y, w, h, col) => {
+    const l = Math.max(0, x), r = Math.min(cv.width, x + w), t = Math.max(0, y), b = Math.min(cv.height, y + h);
+    if (r > l && b > t) { c.fillStyle = col; c.fillRect(side ? cv.width - r : l, t, r - l, b - t); }
+  };
+  const ink = '#19151b', wood = '#482b22', gold = '#be803e', bright = '#ffdb8c', dark = '#351e1d';
+  const cap = (x, y, w) => { if (snow) { R(x, y - 1, w, 2, '#94a3be'); R(x + 1, y - 2, w - 2, 2, '#e1e6ed'); } };
+  if (!B.wild || B.wild === 'camp') {
+    const post = B.wild || B.theme.planks, cloth = !B.wild && B.theme.banners;
+    // The rail falls away towards the middle. A length of the house colours hangs over the stone.
+    for (let i = 0; i < 21; i++) {
+      const x = 4 * i, y = 21 + i;
+      R(x, y, 4, 22, ink); R(x, y + 1, 4, 3, post ? '#885534' : '#ac8755');
+      R(x, y + 1, 4, 1, post ? '#be844d' : '#e9cb8d'); R(x, y + 5, 4, 9, post ? wood : '#594135');
+      if (i % 6 === 0) R(x, y + 2, 1, 11, ink);
+      if (cloth && i > 6 && i < 15) {
+        R(x, y, 4, 16, B.colD[side]); R(x, y + 1, 4, 3, B.col[side]);
+        R(x, y + 1, 4, 1, i === 7 || i === 14 ? bright : '#eda76a');
+        R(x, y + 5, 1, 10, '#200f1c88'); R(x, y + 6, 4, 1, gold);
+      }
+      cap(x, y, 4);
+    }
+    const x = side ? 14 : 10, y = post ? 5 : 11;
+    R(x - 1, y, 16, 42, ink); R(x + 1, y, 12, 42, post ? wood : '#664935');
+    R(x + 2, y + 1, 2, 32, '#925930'); R(x + 9, y + 1, 3, 32, dark);
+    if (post) {
+      for (let i = 0; i < 5; i++) { R(x + i, y - i, 13 - 2 * i, 1, '#a8693a'); R(x + i, y - i, 2, 1, '#e3a256'); }
+      for (let i = 0; i < 3; i++) { R(x - 2, 15 + i * 3, 18, 3, dark); R(x - 2, 15 + i * 3, 17, 2, gold); R(x, 15 + i * 3, 6, 1, bright); }
+      cap(x + 3, y - 3, 7);
+    } else {
+      R(x - 3, y, 20, 6, ink); R(x - 2, y + 1, 18, 3, gold); R(x, y + 1, 12, 1, bright);
+      R(x - 1, y + 6, 15, 1, '#b9753e'); cap(x - 2, y, 18);
+      if (cloth) {
+        for (let i = 0; i < 4; i++) {
+          R(x + 2 + i, y - 1 - i * 2, 10 - i * 2, 2, dark);
+          R(x + 3 + i, y - 1 - i * 2, 8 - i * 2, 2, gold);
+          R(x + 3 + i, y - 1 - i * 2, 3, 1, bright);
+        }
+        R(x + 6, y - 10, 2, 3, bright);
+      }
+    }
+    if (!B.wild) return cv;
+  } else if (B.wild !== 'forest') {
+    const ruin = B.wild === 'ruin';
+    for (let i = 0; i < 4; i++) {
+      const x = i * 13, y = 11 + i * 7 + (side ? 3 : 0), w = 26 - i * 2;
+      R(x, y, w, 37, ink); R(x, y + 1, w - 2, 9, '#564641'); R(x, y + 1, w - 3, 2, '#987a58');
+      R(x + 3, y + 5, 4, 2, '#382c2b'); R(x + 12, y + 4, 2, 1, '#bb9262');
+      if (ruin) { R(x - 2, y + 6, w + 2, 2, ink); R(x - 1, y + 6, w, 1, '#97744c'); }
+      else for (let j = 0; j < 5; j++) { R(x + j, y - j, w - j * 4, 1, '#675850'); R(x + j, y - j, 3, 1, '#b69a76'); }
+      cap(x, y - (ruin ? 0 : 4), ruin ? w : 8);
+    }
+  }
+  // Sprays curve out over the ground. Each bears a few overlapping pairs of leaves and a single pale tip.
+  for (let i = 0; i < 13; i++) {
+    const seed = i * 3 + side, x = i * 6, d = seed % 4 === 1 ? -1 : 1;
+    const n = Math.max(2, (B.wild === 'forest' ? 9 : 5) - Math.floor(i / 2) + Math.floor(4 * wildHash(i, side, 2563)));
+    const green = i % 3 ? '#374322' : '#222b17', top = i % 3 ? '#85803a' : '#53572a';
+    for (let j = 0; j < n; j++) {
+      const u = x + d * Math.round(j * j * 0.12), y = 41 - j * 3;
+      R(u - 1, y, 3, 4, '#24251b');
+      for (const sign of [-1, 1]) {
+        const w = 3 + (seed + j + sign) % 3, v = y + (sign < 0 ? 1 : -1), a = sign > 0 ? u : u - w;
+        R(a, v - 1, w, 3, green); R(a + sign * 2, v - 2, w, 2, green);
+        R(a + sign * 3, v - 3, w - 1, 1, top);
+      }
+      if (j === n - 1) { R(u + d, y - 4, 3, 3, green); R(u + d * 2, y - 5, 2, 1, '#b8a955'); cap(u - 2, y - 4, 6); }
+    }
+  }
+  return cv;
+}
+// The rail passes by faster than the sand. Lower it out of sight before it could hide a fighter.
+function showNear(ctx, B, T, finish) {
+  const S = B.show, V = B.view;
+  if (!S || !V || B.calm) return;
+  if (finish && B.slowmo > 0) {
+    // The last blow holds the light for a moment. It fades with the slow motion, before the verdict.
+    const x = Math.round(B.finish.x * 2), y = Math.round(B.finish.y * 2 - 14);
+    const light = ctx.createRadialGradient(x, y, 12, x, y, 142);
+    light.addColorStop(0, '#ffd67821'); light.addColorStop(0.42, '#ffdd8400'); light.addColorStop(1, '#25142593');
+    ctx.globalAlpha = Math.sin(Math.PI * clamp(B.slowmo / 0.8, 0, 1)); ctx.fillStyle = light; ctx.fillRect(0, 0, 428, 240); ctx.globalAlpha = 1;
+  }
+  if (V.z >= 1.4 || B.pick || B.take) return;
+  const snow = B.lying > 0.3;
+  if (!S.rails || S.snowRail !== snow) { S.rails = [showRail(B, 0, snow), showRail(B, 1, snow)]; S.snowRail = snow; }
+  const shift = Math.round((214 - (640 - V.ox) / (FINE * V.z)) * 0.22);
+  for (let side = 0; side < 2; side++) {
+    const x = (side ? 336 : 0) + shift, y = 198 + Math.round((V.z - 1) * 45);
+    let k = clamp((1.4 - V.z) / 0.12, 0, 1);
+    for (const f of B.fighters) {
+      const p = f.pose && poseOf(f), fx = f.x * 2 + (p ? p.ox : 0), fy = f.y * 2 + (p ? p.oy : 0);
+      const gap = Math.max(y - fy - 8, Math.abs(x + 46 - fx) - (f.g.beast ? 84 : 70));
+      k = Math.min(k, clamp(gap / 18, 0, 1));
+    }
+    if (k > 0) {
+      const rustle = B.wild === 'forest' ? Math.round(2 * showWind(B, x, y, T)) : 0;
+      ctx.globalAlpha = k; ctx.drawImage(S.rails[side], x + rustle, y + Math.round((1 - k) * 18)); ctx.globalAlpha = 1;
+    }
+  }
+}
+
+// Where the shadow of a cloud breaks, the sun travels over the field. Paint the light before the men.
+function showSun(ctx, B, T) {
+  const A = B.air, S = B.show;
+  if (!A || !A.sun || A.night > 0.3 || A.rain > 0.05 || B.calm) return;
+  const k = (1 - A.night / 0.3) * clamp(1 - A.over * 1.3, 0, 1) * (1 - B.lying * 0.65);
+  if (!(k > 0.04)) return;
+  // Keep the bands together on one sheet. A low sun throws them further across the sand.
+  const lean = B.light === 'dusk' ? -1 : A.early > 0 ? 1 : 0;
+  if (!S.sunbreak || S.lean !== lean) {
+    S.lean = lean;
+    const cv = S.sunbreak = Object.assign(document.createElement('canvas'), { width: 480, height: 164 });
+    const c = cv.getContext('2d');
+    const glow = c.createLinearGradient(0, 0, 0, 164);
+    glow.addColorStop(0, '#ffdf9100'); glow.addColorStop(0.42, '#ffd77e'); glow.addColorStop(1, '#ffe89300');
+    c.fillStyle = glow;
+    for (const [x, w, a] of [[54, 5, 0.09], [70, 22, 0.13], [97, 4, 0.08], [148, 61, 0.18], [218, 12, 0.15], [245, 4, 0.09], [284, 27, 0.12]]) {
+      const d = lean * 70 + (x - 174) * 0.24 - 14;
+      for (let y = 0; y < 164; y += 2) {
+        const u = y / 164, p = Math.round(70 + x + u * d), span = Math.round(w * (1 + u * 0.55));
+        c.globalAlpha = a; c.fillRect(p, y, span, 2);
+        c.globalAlpha = a * 0.45; c.fillRect(p - 3, y, span + 6, 2);
+        c.globalAlpha = a * 0.22; c.fillRect(p - 7, y, span + 14, 2);
+      }
+    }
+  }
+  const x = Math.round(-56 + 65 * Math.sin((S.shade || 0) * 0.012) + 3 * Math.sin(T * 0.7));
+  ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = k; ctx.drawImage(S.sunbreak, x, B.wild ? 59 : 46);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+}
+
 // Early in the day, mist lying along the far ground, moving a little and going as the sun gets up; a wind takes it
 // off, and rain lays it. It is in front of whoever stands in it.
 function showMist(ctx, B, T) {
   const A = B.air; if (!A || !(A.early > 0) || A.rain > 0.2) return;
-  const a = A.early * 0.13 * (1 - A.gust) * (1 - A.over * 0.3); if (!(a > 0.008)) return;
+  const a = A.early * 0.2 * (1 - A.gust) * (1 - A.over * 0.3); if (!(a > 0.008)) return;
   const gy = B.wild ? 98 : 88;
-  ctx.fillStyle = `rgba(236,236,228,${a.toFixed(3)})`;
-  for (let i = 0; i < 6; i++) {
-    const w = 120 + (i % 3) * 40, x = Math.round(((T * (2 + i * 0.8) + i * 170) % (520 + w)) - w - 20), y = gy - 5 + i * 11;
-    for (let r = 0; r < 8; r++) {      // (a long bank of it, thin at either end and never square)
-      const hw = Math.round((w / 2) * Math.sqrt(1 - Math.pow((r - 3.5) / 4.4, 2)) - wildHash(i, r, 2211) * 14);
-      ctx.fillRect(x + (w >> 1) - hw + Math.round((wildHash(i, r, 2212) - 0.5) * 12), y + r, hw * 2, 1);
+  // Two depths of mist. Only the low, thin fringe reaches the middle of the fight.
+  for (let i = 0; i < 7; i++) {
+    const w = 104 + (i % 3) * 36, v = T * (2 + i * 0.65 + A.gust * 6);
+    const x = Math.round((v + i * 185) % (428 + w) - w / 2), y = gy - 9 + i * 8;
+    const h = i < 3 ? 11 : 6;
+    ctx.fillStyle = i < 3 ? '#bbcce5' : '#fff1cd';
+    for (let r = -h; r < h; r++) {
+      const k = 1 - Math.abs(r) / (h + 1), hw = Math.round(w * 0.5 * Math.sqrt(k));
+      const bend = Math.round(8 * Math.sin(i + r * 0.65 + T * 0.6));
+      ctx.globalAlpha = a * k * (1.7 - i * 0.15);
+      ctx.fillRect(x + bend - hw, y + r, hw * 2, 1);
+      ctx.globalAlpha *= 0.48; ctx.fillRect(x + bend - hw - 14, y + r, 14, 1); ctx.fillRect(x + bend + hw, y + r, 10, 1);
     }
   }
+  ctx.globalAlpha = 1;
 }
 
 // The country a fight is fought in, in the wind. Its picture is painted once (renderWild, in combat.js), and that
@@ -1128,15 +1268,21 @@ function showBack(ctx, B, T) {
   // nor while snow lies (the rows are bare sand, and would show through it).
   let hot = true;
   if (typeof yardSky === 'function' && typeof yardWeather === 'function' && typeof sceneClock === 'function') { const sky = yardSky(sceneClock()), wx = yardWeather(sceneClock()); hot = !!sky.sun && sky.night < 0.15 && !(wx.over > 0.5) && !(wx.white > 0.02) && !(typeof sceneSeason === 'function' && sceneSeason() === 3); }
-  if (hot && !B.wild && B.light !== 'dusk' && B.shake <= 0.2 && (!B.cam || B.cam.z === 1)) {
-    // The rows are taken from the painted backdrop, not from the picture as it stands: drawing a canvas onto itself
-    // makes the browser copy the whole of it first, every time, and at twenty rows a frame that was most of the cost
-    // of a frame whenever the view was drawn back (the entrance, the verdict, and a fixed view throughout).
-    const bg = B._bg;
-    if (bg) for (let y = 80; y < 100; y++) {
-      const a = Math.sin(T * 3.1 + y * 0.83) * (1 - (y - 80) / 26);
-      if (Math.abs(a) > 0.62) ctx.drawImage(bg, 0, y, 428, 1, a > 0 ? 1 : -1, y, 428, 1);
+  if (hot && !B.wet && B.light !== 'dusk' && B.shake <= 0.2 && B._bg) {
+    // Take short strips from the backdrop before the men are laid on it. A pocket of hot air climbs
+    // the wall and bends with the wind, even when the view has come close.
+    for (let i = 0; i < 6; i++) {
+      const x = i * 70 + 4, wind = showWind(B, x, 90, T);
+      for (let j = 0; j < 3; j++) {
+        const u = (T * 0.9 + i * 0.31 + j * 0.33) % 1, y = 98 - Math.floor(18 * u);
+        const s = Math.sin(T * 4 + i * 1.9 + j * 2.3);
+        if (Math.abs(s) < 0.56) continue;
+        const left = x + Math.round(wind * u * 12), w = 28 + (i + j) % 3 * 10;
+        ctx.globalAlpha = Math.sin(u * Math.PI) * 0.8;
+        ctx.drawImage(B._bg, left, y, w, 1, left + (s > 0 ? 1 : -1), y, w, 1);
+      }
     }
+    ctx.globalAlpha = 1;
   }
   // (each of them by the wind where it hangs: so a gust is seen to cross the arena, one banner after the next)
   // A banner hangs twenty-four dots on from its pier. In a greater arena
@@ -1251,6 +1397,7 @@ function showBack(ctx, B, T) {
   for (const p of B.props) showHelmet(R, B, p, T);
   showBlown(ctx, B, T);       // what the wind takes off the ground
   showShade(ctx, B);          // and the shadows of the clouds going over it
+  showSun(ctx, B, T);
 }
 
 // A helmet torn off leaves at the height of its wearer and turns in the direction of the blow.
@@ -1312,8 +1459,14 @@ function showFront(ctx, B, T) {
     ctx.fillStyle = `rgba(${D.soft},${(0.42 * D.a * k).toFixed(3)})`;
     ctx.fillRect(x + cap, y, r * 2 - cap * 2, 1); ctx.fillRect(x, y + 1, r * 2, r - 1); ctx.fillRect(x + 1, y + r, r * 2 - 2, 1);
     if (!B.wild && D === DUST_SAND) {
-      ctx.fillStyle = 'rgba(255,221,145,' + 0.23 * k + ')'; ctx.fillRect(x - 2, y - 1, r * 2 + 4, r + 2);
-      ctx.fillStyle = 'rgba(255,243,196,' + 0.8 * k + ')'; ctx.fillRect(x + r, y - 2, 1, 1); ctx.fillRect(x + r * 2 + 1, y + r, 1, 1);
+      // A gust combs the crest out into a curl. The last grains fall clear of it.
+      const wind = showWind(B, x, y, T), u = 1 - k, dx = Math.round(wind * 8 * u);
+      const top = y - 1 - Math.round(u * 4 * wind);
+      ctx.fillStyle = 'rgba(255,221,145,' + 0.29 * k + ')';
+      ctx.fillRect(x + dx, top, r * 2, 2); ctx.fillRect(x + dx + cap, top - 1, r, 1);
+      ctx.fillStyle = 'rgba(255,243,196,' + 0.8 * k + ')';
+      ctx.fillRect(x + dx + r, top - 2, 1, 1); ctx.fillRect(x + dx + r * 2 + 1, y + r, 1, 1);
+      if (wind > 0.5) ctx.fillRect(x + dx + r * 2 + 3, top + Math.round(4 * u * u), 2, 1);
     }
     if (r > 2) { ctx.fillStyle = `rgba(255,255,255,${(0.1 * D.a * k).toFixed(3)})`; ctx.fillRect(x + cap, y, r, 1); }
   }
@@ -1342,6 +1495,12 @@ function showFront(ctx, B, T) {
     sun = (dusk || sky.sun) && !(wx.rain > 0.05) && !(wx.snow > 0.05) ? (dusk ? 1 : clamp(1 - sky.night * 3, 0, 1)) * clamp(1 - (wx.over || 0) * 1.3, 0, 1) : 0;
   }
   if (!(sun > 0.04)) return;
-  ctx.fillStyle = B.light === 'dusk' ? `rgba(255,220,170,${(0.22 * sun).toFixed(3)})` : `rgba(255,246,214,${(0.3 * sun).toFixed(3)})`;
-  for (const m of S.motes) ctx.fillRect(Math.round(m.x), Math.round(m.y + Math.sin(T * 0.9 + m.ph) * 4), 1, 1);
+  const dusk = B.light === 'dusk';
+  ctx.fillStyle = dusk ? '#ffdcaa' : '#fff6d6';
+  for (const m of S.motes) {
+    const drift = Math.sin(T * 0.9 + m.ph), near = m.y > 178, x = Math.round(m.x), y = Math.round(m.y + drift * (near ? 7 : 4));
+    ctx.globalAlpha = (near ? 0.49 : 0.32) * sun * (0.72 + 0.28 * Math.sin(T * 3 + m.ph));
+    ctx.fillRect(x, y, near && drift > 0 ? 2 : 1, 1);
+  }
+  ctx.globalAlpha = 1;
 }

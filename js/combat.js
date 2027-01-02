@@ -4573,7 +4573,7 @@ const WORD_SIZE = { big: 8, strong: 6, word: 4.75, quiet: 4 }, WORD_FOOT = 167; 
 const WORD_REACH = { banner: [42, 30, 3], big: [30, 21, 9], strong: [15, 12, 3], word: [15, 12, 3], fig: [15, 14, 6], quiet: [12, 12, 6] };      // how far from its own place each may be put: to either side, up, down
 const WORD_WIDE = [60, 42, 30], WORD_FAR = [132, 60, 60], WORD_SEEN = 0.5, WORD_SOFT = { word: 1, strong: 1, quiet: 1 };      // (WORD_SOFT: the kinds another may take the place of)
 const WORD_BAR = 9, WORD_EDGE = 12;      // what it costs a plate to lie on the bar over another man (a row and a half); and how far out of the picture a thing's own place may be
-function hudWords(ctx, B, fixed, dt, shx, shy) {
+function hudWords(ctx, B, fixed, dt) {
   const V = B.view || { z: 1, ox: 0, oy: 0 }, cz = V.z, ox = V.ox / SCALE, oy = V.oy / SCALE, L = [], great = [];
   const headOf = f => (f.y * Z - Math.round(hudTall(f) * FINE / SCALE)) * cz + oy;      // the top of a man's head, on the glass
   // (where a man is on the glass, from his feet to the top of his head: nothing written of him is put on him)
@@ -4656,7 +4656,7 @@ function hudWords(ctx, B, fixed, dt, shx, shy) {
     if (!o.off || o.none) continue;
     for (const i of [0, 1]) o.at[i] += clamp(o.off[i] - o.at[i], -110 * dt, 110 * dt);
     l.box = box(l, o.off[0], o.off[1]); placed.push({ b: l.box, l });
-    const b = box(l, o.at[0], o.at[1]), fly = o.fly === undefined ? 1 : o.fly; l.x = (b[0] + b[2]) / 2 + l.fx * fly + shx; l.y = (b[1] + b[3]) / 2 + l.fy * fly + shy;
+    const b = box(l, o.at[0], o.at[1]), fly = o.fly === undefined ? 1 : o.fly; l.x = (b[0] + b[2]) / 2 + l.fx * fly; l.y = (b[1] + b[3]) / 2 + l.fy * fly;
   }
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
   // What had its place first is laid on last: a verdict over the plates, and a plate over a word that is still moving off it.
@@ -4665,7 +4665,7 @@ function hudWords(ctx, B, fixed, dt, shx, shy) {
     if (!l.box || l.o.none) continue;
     ctx.globalAlpha = l.a;
     if (l.kind === 'banner') {      // a plate in his side's colour, with a point at its foot toward the man
-      const w = l.w - 2, x = l.x, y = l.y + 1.5, col = B.col[l.o.f.team], px = clamp(l.mx + shx, x - w / 2 + 3, x + w / 2 - 3);
+      const w = l.w - 2, x = l.x, y = l.y + 1.5, col = B.col[l.o.f.team], px = clamp(l.mx, x - w / 2 + 3, x + w / 2 - 3);
       ctx.font = 'bold 5px ' + HUD_FONT;
       const deep = shade(col, 0.42);
       arenaWash(ctx, x - w / 2 - 1, y - 6, w + 2, 9, ['#18070900', deep, deep, '#18070900'], true);
@@ -7078,30 +7078,47 @@ function drawBattle(ctx, B) {
   ctx.fillStyle = '#1a1210'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   const K = ctx.canvas.width / 1280;          // how many canvas pixels to one of the arena's own (see fitScenes in main.js)
   const shot = B.kill || B.fatal ? fatalFrame(B) : null;
-  const shx = shot ? shot.kick * 15 * shot.dir : B.shake > 0.2 ? Math.round(rand(-1, 1) * B.shake) * SCALE : 0;
-  const shy = shot ? -Math.abs(shot.kick) * 10 + Math.sin(shot.slam * 2 * Math.PI) * (1 - shot.slam) * 13 : B.shake > 0.2 ? Math.round(rand(-1, 1) * B.shake * 0.6) * SCALE : 0;
+  // The kick runs down with the blow. Painting the same instant twice must not move the field.
+  const kick = B.shake > 0.2 ? Math.min(3, B.shake) : 0;
+  const shx = shot ? shot.kick * 15 * shot.dir : Math.round(Math.sin(kick * 5) * kick * SCALE);
+  const shy = shot ? -Math.abs(shot.kick) * 10 + Math.sin(shot.slam * 2 * Math.PI) * (1 - shot.slam) * 13 : Math.round(Math.cos(kick * 6) * kick * 2);
 
   // The camera. While they fight it follows them: it frames the men still standing, coming closer when they are
   // bunched and drawing back when they spread, in a few fixed steps so that the picture is not forever creeping. It
   // closes on the man the fight has stopped for, hard on the blow that ends it, gives a little at a heavy blow, and
   // stands back for the verdict and the reckoning.
   let cam = B.cam || (B.cam = { z: 1, x: 214, y: 120, lv: 1, t: performance.now() });
-  const now = performance.now(), cdt = Math.min(0.1, (now - cam.t) / 1000);
+  const now = performance.now(), cdt = B.paused ? 0 : clamp((now - cam.t) / 1000, 0, 0.1);
   cam.t = now;
   // (answering: an ability is coming at the player's man, and the moment is being held for his dome. The picture does
   // not move for it as it does for a blow: the man with the ability may be a long way off.)
   const answering = B.moment && B.moment.cast && !out(B.moment.d) && !out(B.moment.cast.f) ? B.moment : null, finish = B.over && B.finish && B.outro < 0.55;
   let want = finish ? 1.5 : 1, slow = false;
   const focus = finish ? B.finish : null, near = B.intro <= 0 && !B.over ? B.moment || B.momentWas : null;
-  if (focus) { cam.tx = focus.x * 2; cam.ty = focus.y * 2 - 16; cam.lv = 1; }
-  else if (near && !near.cast) { const a = near.blows[0].f, d = near.d; want = near.mine ? MOMENT_ZOOM : Math.max(cam.lv, MOMENT_ZOOM_OWN); cam.tx = a.x + d.x; cam.ty = a.y + d.y - 16; }      // a blow held for its answer (the moment): the two men, close
+  let field;
+  if (focus) {
+    // Follow the fall in slow motion, keeping the one who dealt the blow in the picture if he is near.
+    const fall = clamp(B.slowmo / 0.8, 0, 1), a = B.lastDown && B.lastDown.downedBy, pair = a && !out(a) && Math.hypot(a.x - focus.x, a.y - focus.y) < 40;
+    cam.tx = pair ? focus.x + a.x : focus.x * 2;
+    cam.ty = (pair ? focus.y + a.y : focus.y * 2) - 16 - 6 * fall;
+    want += 0.18 * fall;
+    cam.lv = 1;
+  } else if (near && !near.cast) { const a = near.blows[0].f, d = near.d; want = near.mine ? MOMENT_ZOOM : Math.max(cam.lv, MOMENT_ZOOM_OWN); cam.tx = a.x + d.x; cam.ty = a.y + d.y - 16; }      // a blow held for its answer (the moment): the two men, close
   else if (B.intro <= 0 && !B.over) {
     const live = B.fighters.filter(f => !out(f));
     if (live.length) {
-      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-      for (const f of live) { x0 = Math.min(x0, f.x * 2); x1 = Math.max(x1, f.x * 2); y0 = Math.min(y0, f.y * 2); y1 = Math.max(y1, f.y * 2); }
+      let x0 = 428, x1 = 0, y0 = 240, y1 = 0, top = 240;
+      for (const f of live) {
+        const x = f.x * 2, y = f.y * 2, p = f.pose && poseOf(f);
+        x0 = Math.min(x0, x, x + (p ? p.ox : 0)); x1 = Math.max(x1, x, x + (p ? p.ox : 0));
+        y0 = Math.min(y0, y, y + (p ? p.oy : 0)); y1 = Math.max(y1, y, y + (p ? p.oy : 0));
+        top = Math.min(top, y - hudTall(f) - 12, y - f.tall + (p ? p.oy - p.lift : 0));
+      }
+      // The weapons, the bars and a little ground under the feet have to fit even on the first frame after a rush.
+      field = { left: Math.max(0, x0 - 24), right: Math.min(428, x1 + 24), top: Math.max(0, top - 28), bottom: Math.min(240, y1 + 12) };
       const fit = Math.min(428 / (x1 - x0 + 170), 240 / (y1 - y0 + 124));
       let best = 1; for (const l of [1, 1.12, 1.25]) if (fit >= l * (l > cam.lv ? 1.08 : 1)) best = l;      // it takes a little more room to go closer than to stay close
+      if (x1 - x0 < (cam.lv > 1.25 ? 98 : 78) && y1 - y0 < (cam.lv > 1.25 ? 50 : 39)) best = 1.32;
       cam.lv = best; want = best; slow = true;
       cam.tx = (x0 + x1) / 2; cam.ty = (y0 + y1) / 2 - 24;
     }
@@ -7117,7 +7134,14 @@ function drawBattle(ctx, B) {
     y: cam.y + (shot.y - 24 + (shot.c.low ? 8 : 8 * poseEase(shot.fall / 0.68)) - cam.y) * w,
     z: cam.z + (2.64 + 0.38 * shot.impact - cam.z) * w,
   };
-  const cz = cam.z + (shot || finish ? 0 : Math.min(0.05, B.flashT * 0.45));      // and it starts forward at a heavy blow
+  // Leave room for recoil without showing the blank outside the arena. Ease in, but pull back at once if
+  // somebody would be lost off the edge while the view was following the others.
+  let cz = cam.z + (shot || finish ? 0 : Math.min(0.05, Math.max(kick * 0.01, B.flashT * 0.45)));
+  if (field && !shot) {
+    const room = Math.max(1, Math.min(CW / (FINE * (field.right - field.left)), 240 / (field.bottom - field.top)));
+    cz = Math.min(cz, room < 1.01 ? 1 : room);
+    cam.z = Math.min(cam.z, cz);
+  }
   // While the fight waits on a choice of fighter or ability, the choices lie across the foot
   // of the picture. The view is lifted by as much of the picture as they cover, so that every man stands clear above
   // them, even one at the near edge of the sand; and it comes down again as they are put away.
@@ -7127,7 +7151,12 @@ function drawBattle(ctx, B) {
   if (B.pick) under = 0;
   B.under = (B.under || 0) + (under - (B.under || 0)) * (1 - Math.pow(0.002, cdt)); if (B.under < 0.5 && !under) B.under = 0;
   const uu = B.under;
-  const cox = cz === 1 ? 0 : clamp(CW / 2 - cam.x * FINE * cz, CW - 428 * FINE * cz, 0), coy = cz === 1 && !uu ? 0 : clamp((CH - uu) / 2 - cam.y * FINE * cz, CH - 240 * FINE * cz - uu, 0);
+  let cox = cz === 1 ? 0 : clamp(CW / 2 - cam.x * FINE * cz + shx, CW - 428 * FINE * cz, 0);
+  let coy = cz === 1 && !uu ? 0 : clamp((CH - uu) / 2 - cam.y * FINE * cz + shy, CH - 240 * FINE * cz - uu, 0);
+  if (field && !shot && cz > 1 && !uu) {
+    cox = clamp(cox, -field.left * FINE * cz, CW - field.right * FINE * cz);
+    coy = clamp(coy, -field.top * FINE * cz, CH - field.bottom * FINE * cz);
+  }
   // A high pair may already be clear of the tray. Only lift them if their feet would be covered.
   let lift = 0;
   if (tray) {
@@ -7138,7 +7167,7 @@ function drawBattle(ctx, B) {
   if (B.trayLift < 0.5 && !lift) B.trayLift = 0;
   const oy = coy - B.trayLift;
   B.view = { z: cz, ox: cox, oy };       // for whatever needs to find a man on the screen, or the mouse on the sand
-  const view = unit => ctx.setTransform(unit * cz * K, 0, 0, unit * cz * K, (cox + shx) * K, (oy + shy) * K);
+  const view = unit => ctx.setTransform(unit * cz * K, 0, 0, unit * cz * K, cox * K, oy * K);
 
   // ---- sprite-pixel layer: backdrop, crowd, blood, fighters ----
   view(FINE);
@@ -7393,6 +7422,7 @@ function drawBattle(ctx, B) {
   drawNets(ctx, B);           // and a net, thrown
   if (salute) arenaSalute(ctx, B, T, salute);
   showFront(ctx, B, T);       // dust, things thrown from the stands
+  if (!shot && !salute && typeof showNear === 'function') showNear(ctx, B, T, finish);
 
   // ---- light: the colour of the hour, torches, darkened edges, the flash of a telling blow ----
   // by day the arena takes the weather and a little of the hour from the same sky as the yard; a dusk bout has its own light
@@ -7540,7 +7570,7 @@ function drawBattle(ctx, B) {
   // On the glass: the two plates with the telling of the fight under each, and then the plates of the moves and the
   // words over the sand, which keep off them. (B._hud: where the plates and the lines are, for the crowd's cries.)
   B._hud = drawHud(ctx, B); B._hud.push(...hudTell(ctx, B, B._hud, cdt));
-  hudWords(ctx, B, B._clock ? B._hud.concat([B._clock]) : B._hud, cdt, shx / SCALE, shy / SCALE);
+  hudWords(ctx, B, B._clock ? B._hud.concat([B._clock]) : B._hud, cdt);
   ctx.textAlign = 'center'; ctx.font = 'bold 5px Consolas, monospace';
 
   // entrance: who is fighting whom, what each is, and whose style has the edge
