@@ -7253,6 +7253,38 @@ function risingSparks(ctx, v, k) {
   }
   ctx.globalAlpha = alpha;
 }
+// A great blow lights the ground at the feet of the one it struck. The light
+// travels out along the sand while the white of the middle dies away.
+function sandFlash(ctx, B, v, k) {
+  if (k >= 1) return;
+  const cx = Math.round(v.x * 2), cy = Math.round(v.y * 2) - 1, alpha = ctx.globalAlpha;
+  const D = fightDust(B, v.x * 2, v.y * 2), snow = D === DUST_SNOW, wet = D === DUST_WET;
+  const rim = snow ? '#92b5eb' : wet ? '#b6d6f2' : '#ffbc55', light = snow ? '#f6fcff' : v.col;
+  const a = 1 - k, reach = Math.round(17 + 17 * (1 - a * a)), glow = alpha * a;
+  // A low pool of light, broken at the edges. The sand still shows through it.
+  for (let y = -5; y <= 5; y++) {
+    const h = 1 - Math.abs(y) / 6, w = Math.round(reach * (0.3 + h * 0.7));
+    ctx.fillStyle = rim; ctx.globalAlpha = glow * h * 0.44;
+    ctx.fillRect(cx - w, cy + y, 2 * w + 1, 1);
+    const hot = Math.round((7 + 11 * a) * h);
+    ctx.fillStyle = light; ctx.globalAlpha = glow * a * h * 0.9;
+    ctx.fillRect(cx - hot, cy + y, 2 * hot + 1, 1);
+  }
+  // Each end runs out to a point. A few grains catch the light ahead of it.
+  for (let d = -1; d <= 1; d += 2) {
+    for (let i = 0; i < 3; i++) {
+      const y = cy + (i === 0 ? 0 : i === 1 ? d * 3 : -d * 4);
+      const tip = reach - i * 5 + (i ? d : 2), len = Math.min(tip, Math.round((wet ? 5 : 3) + a * (i ? 8 : 14)));
+      const x = cx + d * tip;
+      ctx.fillStyle = light; ctx.globalAlpha = glow * (i ? 0.76 : 1);
+      ctx.fillRect(d < 0 ? x : x - len + 1, y, len, 1);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x + d * 2 - (wet && d < 0 ? 2 : 0), y, wet ? 3 : 1, 1);
+      ctx.fillRect(x + d * ((wet ? 6 : 5) + i), y + d, 1, 1);
+    }
+  }
+  ctx.globalAlpha = alpha;
+}
 function drawVfx(ctx, B, under) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   // A line of light from one place to another: as thick as w0 where it begins and a point where it ends, in c0 and, toward the point, c1.
@@ -7279,9 +7311,8 @@ function drawVfx(ctx, B, under) {
     if (v.k === 'jab') { thrustLine(ctx, v, k); continue; }
     if (v.k === 'puff') { dustPuff(ctx, B, v, k); continue; }
     if (v.k === 'motes') { risingSparks(ctx, v, k); continue; }
-    if (v.k === 'flash') {              // the sand lights for an instant under a great blow
-      ctx.globalAlpha = a * 0.5; for (let i = 0; i < 4; i++) R(v.x * 2 - 22 + i * 3, v.y * 2 - 3 + i, 44 - i * 6, 2, v.col);
-    } else if (v.k === 'burst') {              // a telling blow: light thrown out in rays from where it landed
+    if (v.k === 'flash') { sandFlash(ctx, B, v, k); continue; }
+    if (v.k === 'burst') {              // a telling blow: light thrown out in rays from where it landed
       const sz = v.size || 1, e = 1 - (1 - k) * (1 - k), len = sz * (11 + e * 25), cx = Math.round(v.x * 2), cy = Math.round(v.y * 2) - 22; ctx.globalAlpha = Math.min(1, a * 1.6);
       // (eight of them, long and short by turns, each a line that leaves the middle as it goes and ends in a white point)
       for (let i = 0; i < 8; i++) { const an = i / 8 * 6.283 + 0.4, reach = len * (i % 2 ? 0.72 : 1), q0 = 0.3 + e * 0.45, ux = Math.cos(an), uy = Math.sin(an) * 0.8; streak(cx + ux * reach * q0, cy + uy * reach * q0, cx + ux * reach, cy + uy * reach, (i % 2 ? 2 : 3) * (1 - k * 0.4), v.col, '#ffffff'); }

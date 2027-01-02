@@ -21060,6 +21060,41 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('the sand flash: a heavy hit lights the ground under the man and the light runs out on both sides', () => drawingGame()(function () {
+  newGame();
+  const man = cls => makeGladiator(30, { cls }), B = createBattle([man('murmillo')], [man('thraex')], { tier: 2, noIntro: true });
+  const [f, o] = B.fighters;
+  o.x = 105.25; o.y = 82.25;
+  const blow = (mult, res) => {
+    B.vfx.length = 0; abilityHit(B, f, o, { mult }, res);
+    return B.vfx.find(v => v.k === 'flash');
+  };
+  assert(!blow(1.49, 'hit') && ['block', 'dodge', 'miss'].every(res => !blow(2, res)), 'light under a light blow or one that did not land');
+  const v = blow(1.5, 'hit');
+  assert(v && v.under && v.dur === 0.25 && v.x === o.x && v.y === o.y, 'no flash at the foot of a heavy hit');
+  const paint = (k, ground = {}, under = true) => {
+    const dots = [], ctx = { globalAlpha: 1, fillRect(x, y, w, h) {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && this.globalAlpha > 0 && this.globalAlpha <= 1, 'a broken glint');
+      dots.push([x - Math.round(v.x * 2), y - Math.round(v.y * 2), w, h, this.globalAlpha, this.fillStyle]);
+    } };
+    drawVfx(ctx, { ...ground, vfx: [{ ...v, t: k * v.dur }] }, under);
+    assert(ctx.globalAlpha === 1, 'the flash dimmed the next picture');
+    return dots;
+  };
+  const peak = dots => Math.max(...dots.map(d => d[4]));
+  const start = paint(0), spread = paint(0.36), late = paint(0.8);
+  for (const side of [-1, 1]) {
+    const reach = dots => Math.max(...dots.filter(d => d[5] === '#ffffff').map(d => side * d[0]));
+    assert(reach(start) > 0 && reach(start) < reach(spread) && reach(spread) < reach(late), 'the light did not travel out on both sides');
+  }
+  assert(start.some(d => d[5] === v.col && d[0] < 0 && d[0] + d[2] > 0) && spread.every(d => Math.abs(d[1]) <= 6), 'the light missed the ground');
+  assert(peak(start) > peak(spread) && peak(spread) > peak(late) && !paint(1).length && !paint(0.36, {}, false).length, 'the flash lingered or covered a fighter');
+  o.x += 20;
+  assert(JSON.stringify(spread) === JSON.stringify(paint(0.36)), 'the flash followed the man after the blow');
+  const glints = ground => paint(0.36, ground).filter(d => d[5] === '#ffffff');
+  assert(glints({ wet: 1 }).some(d => d[2] > 1) && glints({}).every(d => d[2] === 1) && paint(0.36, { lying: 1 }).some(d => d[5] === '#92b5eb'), 'no longer reflections on water or blue light on snow');
+}));
+
 test('the rising sparks: healing and the three buffs keep their colours, follow the man and fade', () => drawingGame()(function () {
   newGame();
   const cast = (cls, stat, i) => {
