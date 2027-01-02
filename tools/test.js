@@ -21060,6 +21060,43 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('air streaming past a fast fighter: seven strokes follow the leap and fade clear of the next man', () => drawingGame()(function () {
+  newGame();
+  const cast = (cls, line, i) => {
+    const man = c => makeGladiator(30, { cls: c }), B = createBattle([man(cls)], [man('thraex')], { tier: 2, noIntro: true });
+    castNow(B, B.fighters[0], ABILITIES[cls][line][i]);
+    return B.vfx.find(v => v.k === 'wind');
+  };
+  const feet = cast('murmillo', 'agi', 1), hop = cast('retiarius', 'agi', 0), rage = cast('dimachaerus', 'str', 4);
+  assert(feet && hop && rage && [feet, hop, rage].every(v => v.dur === 0.8) && !cast('murmillo', 'skl', 0), 'the air belongs to haste and dodge');
+  const paint = (v, k, other, under = false) => {
+    const f = v.f, dots = [], ctx = { globalAlpha: 1, fillRect(x, y, w, h) {
+      assert([x, y, w].every(Number.isInteger) && w > 0 && h === 1 && this.globalAlpha > 0 && this.globalAlpha <= 1, 'a broken streak or fade');
+      dots.push([f.facing < 0 ? x - f.x * 2 : f.x * 2 - x - w + 1, y - f.y * 2, w, this.fillStyle, this.globalAlpha]);
+    } };
+    drawVfx(ctx, { wild: 'forest', fighters: other ? [f, other] : [f], vfx: [{ ...v, t: k * v.dur }] }, under);
+    assert(ctx.globalAlpha === 1, 'the air dimmed the next picture');
+    return dots;
+  };
+  const f = feet.f;
+  f.x = 80; f.y = 82; f.facing = -1;
+  const early = paint(feet, 0.1), full = paint(feet, 0.24);
+  assert(full.length && full.every(([x, y]) => x >= 7 && y > -40 && y < 0), 'the air crossed the man, his bar or the ground');
+  assert(full.filter(d => d[3] === feet.col && d[2] <= 2).length === 7 && full[0][0] > early[0][0], 'seven broken tips running away from the man');
+  f.x += 25; f.facing = 1;
+  assert(JSON.stringify(full) === JSON.stringify(paint(feet, 0.24)), 'the wind did not turn with him');
+  const near = paint(feet, 0.24, { x: f.x - 15, y: f.y, tall: 45 });
+  assert(near.length && near.every(d => d[0] + d[2] <= 21), 'air across the next man');
+  const h = hop.f;
+  h.x = f.x; h.y = f.y; h.facing = f.facing; h.pose.t = h.pose.dur / 2;
+  const lifted = paint(hop, 0.24), move = poseOf(h);
+  assert(lifted.length === full.length && lifted.every((d, i) => d[0] === full[i][0] - Math.round(move.ox) && d[1] === full[i][1] + Math.round(move.oy - move.lift)), 'left behind in a hop');
+  const late = paint(feet, 0.96);
+  assert(late.length && late.every(d => d[4] < 0.1) && !paint(feet, 1).length && !paint(feet, 0.3, null, true).length, 'the wind did not fade or came through the ground');
+  f.down = true; h.yielded = true;
+  assert(!paint(feet, 0.3).length && !paint(hop, 0.3).length, 'a fighter out of the bout left the air moving');
+}));
+
 test('the luminous guard shield: one light rises with the arm, gleams and fades', () => drawingGame()(function () {
   newGame();
   const man = cls => makeGladiator(30, { cls }), B = createBattle([man('murmillo')], [man('thraex')], { tier: 2, noIntro: true });
