@@ -7627,6 +7627,65 @@ function healingCrosses(ctx, B, v, k) {
   }
   ctx.globalAlpha = alpha;
 }
+// As he sets his guard a shield of light rises on his arm. The wings and boss are the Murmillo's.
+function guardLight(ctx, B, v, k) {
+  const f = v.f;
+  if (!f || out(f) || k >= 1) return;
+  const p = f.an && f.an.pose, move = poseOf(f), d = f.facing * (move ? move.flip : 1), scale = arenaScale(B, f);
+  const arm = p ? p.px + p.lean * 0.35 + p.sx : 0, down = p ? p.py + p.bob + p.sy - (p.lift || 0) : 0;
+  const set = 1 - Math.max(0, 1 - 4 * k) ** 2;
+  // If two guards meet, each keeps his shield on his side. A guard renewed has just the one light.
+  let reach = scale * (7 + arm + 2 * set);
+  for (const other of B.vfx) if (other.k === 'shield' && other.f && !out(other.f)) {
+    const o = other.f;
+    if (o === f && other.t < v.t) return;
+    const gap = d * (o.x - f.x);
+    if (gap > 0 && o.facing === -d && Math.abs(o.y - f.y) < 10) reach = Math.min(reach, Math.max(3, gap - 8));
+  }
+  const x = Math.round(f.x * 2 + d * reach + (move ? scale * move.ox : 0));
+  const y = Math.round(f.y * 2 + scale * (down - 17 - 3 * set + (move ? move.oy - move.lift : 0)));
+  const alpha = ctx.globalAlpha;
+  let light = Math.min(0.55 + k * 3, 1, (1 - k) * 1.6);
+  // Let the man leaning in to strike be seen through the shield.
+  for (const o of B.fighters) if (o !== f && !out(o)) {
+    const head = o.an && o.an.pose;
+    const hx = o.x * 2 + o.facing * (2 + (head ? head.px + head.lean * 1.1 + head.hx : 0));
+    const hy = o.y * 2 - o.tall * 0.75 + (head ? head.py + head.bob + head.hy : 0);
+    light *= clamp(Math.max(Math.abs(hx - x) - 7, Math.abs(hy - y) - 10) / 5, 0.08, 1);
+  }
+  const dark = '#142f59', pale = '#9aefff', white = '#f8ffff';
+  const lay = (dx, dy, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x + (d < 0 ? 1 - dx - w : dx), y + dy, w, h); };
+  // The blue field is thin enough to see the arm and what he carries through it.
+  ctx.globalAlpha = light * 0.62;
+  lay(-6, -8, 13, 14, '#164c9b'); lay(-5, 6, 11, 2, dark); lay(-3, 8, 7, 1, dark);
+  ctx.globalAlpha = light * 0.52;
+  lay(0, -8, 6, 14, v.col); lay(-5, -8, 10, 2, v.col);
+  // The rim turns in at the corners and comes to a point below the boss.
+  ctx.globalAlpha = light;
+  lay(-5, -10, 11, 1, dark); lay(-5, -9, 11, 1, pale);
+  for (const side of [-1, 1]) {
+    lay(side * 6, -9, 1, 1, dark); lay(side * 7, -8, 1, 14, dark);
+    lay(side * 6, -8, 1, 14, side > 0 ? pale : v.col);
+    lay(side * 5, -8, 1, 2, white);
+    lay(side * 6, 6, 1, 1, dark); lay(side > 0 ? 4 : -5, 6, 2, 1, pale);
+    lay(side > 0 ? 4 : -5, 7, 2, 1, dark); lay(side > 0 ? 2 : -3, 7, 2, 1, v.col);
+    for (const h of [-1, 1]) {
+      lay(side > 0 ? 3 : -4, h * 5, 2, 1, pale); lay(side * 3, h * 4, 1, 1, v.col);
+      lay(side * 2, h * 3, 1, 1, pale);
+    }
+  }
+  lay(-2, 8, 5, 1, pale); lay(-1, 9, 3, 1, dark); lay(0, 9, 1, 1, white);
+  lay(-2, -2, 5, 5, dark); lay(-1, -2, 3, 4, '#bc792a'); lay(-2, -1, 5, 2, '#e8ac46');
+  lay(-1, -2, 3, 2, '#ffdd84'); lay(1, -1, 1, 1, white);
+  // A gleam runs down the leading edge and flashes across the boss.
+  const row = Math.round(-8 + 16 * k);
+  if (row <= 5) {
+    lay(6, row - 1, 1, 3, white); lay(5, row, 3, 1, white);
+  }
+  const ray = Math.round(4 * Math.max(0, 1 - Math.abs(k - 0.45) * 6));
+  if (ray) { lay(-ray, 0, 2 * ray + 1, 1, white); lay(0, 1 - ray, 1, 2 * ray - 1, white); }
+  ctx.globalAlpha = alpha;
+}
 function drawVfx(ctx, B, under) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   for (const v of B.vfx) {
@@ -7656,13 +7715,8 @@ function drawVfx(ctx, B, under) {
     }
     if (v.k === 'drip') { weakDrops(ctx, B, v, k); continue; }
     if (v.k === 'plus') { healingCrosses(ctx, B, v, k); continue; }
-    if (v.k === 'shield' && v.f && !out(v.f)) {     // he sets his guard: a shield of light before him, and a gleam down it
-      const cx = v.f.x * 2 + v.f.facing * 10, cy = v.f.y * 2 - 24;
-      ctx.globalAlpha = a * 0.28; R(cx - 6, cy - 9, 12, 14, v.col);
-      ctx.globalAlpha = a; R(cx - 7, cy - 10, 14, 1, v.col); R(cx - 7, cy - 10, 1, 15, v.col); R(cx + 6, cy - 10, 1, 15, v.col);
-      for (let q = 0; q < 7; q++) { R(cx - 7 + q, cy + 5 + q, 1, 1, v.col); R(cx + 6 - q, cy + 5 + q, 1, 1, v.col); }
-      R(cx - 4, cy - 8 + Math.round(k * 14), 8, 1, '#ffffff');
-    } else if (v.k === 'wind' && v.f && !out(v.f)) {       // quickness: the air streaming off him
+    if (v.k === 'shield') { guardLight(ctx, B, v, k); continue; }
+    if (v.k === 'wind' && v.f && !out(v.f)) {       // quickness: the air streaming off him
       for (let i = 0; i < 7; i++) { const off = (k * 64 + i * 17) % 42; ctx.globalAlpha = a * 0.75 * (1 - off / 46); R(v.f.x * 2 - v.f.facing * (6 + off) - 5, v.f.y * 2 - 6 - i * 6, 11, 1, v.col); }
     } else if (v.k === 'flame' && v.f && !out(v.f)) {      // fury: fire coming up round his feet, in tongues that lean and leap, tall as it catches and dying down
       const fx = Math.round(v.f.x * 2), fy = Math.round(v.f.y * 2), tc = B.clock;
