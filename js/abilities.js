@@ -414,7 +414,7 @@ function castNow(B, f, ab) {
   if (!t) return;
   const dx = t.x - f.x, dy = t.y - f.y, dist = Math.hypot(dx, dy) || 0.01, x0 = f.x, y0 = f.y;
   f.facing = dx >= 0 ? 1 : -1;
-  if (x.back) { fxDust(B, f.x, f.y, 5); f.x = clamp(f.x - dx / dist * 22, B.field.x0, B.field.x1); f.y = clamp(f.y - dy / dist * 10, B.field.y0, B.field.y1); vfx(B, { k: 'trail', under: true, x: x0, y: y0, x2: f.x, y2: f.y, col: B.col[f.team], dur: 0.35 }); pose('hop', 0.42, { fx: x0 - f.x, fy: y0 - f.y }); }
+  if (x.back) { fxDust(B, f.x, f.y, 5); f.x = clamp(f.x - dx / dist * 22, B.field.x0, B.field.x1); f.y = clamp(f.y - dy / dist * 10, B.field.y0, B.field.y1); vfx(B, { k: 'trail', under: true, x: x0, y: y0, x2: f.x, y2: f.y, col: B.col[f.team], dur: 0.35, f }); pose('hop', 0.42, { fx: x0 - f.x, fy: y0 - f.y }); }
   if (!(x.mult || x.net || x.weak)) return;
   // a net with no blow behind it is thrown: it flies, and may miss (as a net swung or hauled may: below)
   if (x.net && !x.mult) {
@@ -427,7 +427,7 @@ function castNow(B, f, ab) {
   const go = Math.max(0, dist - f.reach * 0.85);
   if (go > 0) {
     fxDust(B, f.x, f.y, x.lunge ? 6 : 3); f.x += dx / dist * go; f.y += dy / dist * go;
-    if (go > 5) vfx(B, { k: 'trail', under: true, x: x0, y: y0, x2: f.x, y2: f.y, col: x.lunge ? '#fff0c0' : B.col[f.team], dur: x.lunge ? 0.4 : 0.25 });
+    if (go > 5) vfx(B, { k: 'trail', under: true, x: x0, y: y0, x2: f.x, y2: f.y, col: x.lunge ? '#fff0c0' : B.col[f.team], dur: x.lunge ? 0.4 : 0.25, flank: ab.look === 'flank' });
     if (x.lunge) { fxDust(B, f.x, f.y, 4); vfx(B, { k: 'speed', x: x0, y: y0, x2: f.x, y2: f.y, dur: 0.4 }); }
   }
   f.x = clamp(f.x, B.field.x0, B.field.x1); f.y = clamp(f.y, B.field.y0, B.field.y1);      // wherever it took him, he is still on the sand

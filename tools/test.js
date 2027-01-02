@@ -21060,6 +21060,39 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('the movement trail: a rush scuffs the ground it crosses, a hop leaves nothing ahead of the man and a flank bends', () => drawingGame()(function () {
+  newGame();
+  const cast = ab => {
+    const man = cls => makeGladiator(30, { cls }), B = createBattle([man(ab.fx.back ? 'retiarius' : 'murmillo')], [man('thraex')], { noIntro: true });
+    const [f, t] = B.fighters;
+    f.x = 84; t.x = 140; f.y = t.y = 80; f.charge = 100;
+    castNow(B, f, ab);
+    return B.vfx.find(v => v.k === 'trail');
+  };
+  const rush = cast(ABILITIES.murmillo.agi[0]), flank = cast(ABILITIES.murmillo.agi[3]), hop = cast(ABILITIES.retiarius.agi[0]);
+  const paint = (v, k, ground = {}, under = true) => {
+    const dots = [], ctx = { globalAlpha: 1, fillRect(x, y, w, h) { dots.push([x, y, w, h, this.globalAlpha, this.fillStyle]); } };
+    drawVfx(ctx, { ...ground, vfx: [{ ...v, t: v.dur * k }] }, under);
+    assert(ctx.globalAlpha === 1 && dots.every(([x, y, w, h, a]) => [x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && a > 0 && a <= 1), 'a broken dot or a brush left faint');
+    return dots;
+  };
+  const left = dots => Math.min(...dots.map(q => q[0])), top = dots => Math.min(...dots.map(q => q[1])), peak = dots => Math.max(...dots.map(q => q[4]));
+  const start = paint(rush, 0), up = paint(rush, 0.35), late = paint(rush, 0.85);
+  assert(start.length && late.length && !paint(rush, 0, {}, false).length && !paint(rush, 1).length, 'the trail was missing, over the men or left on the ground');
+  assert(top(up) < top(start) && left(late) > left(up) && peak(start) > peak(up) && peak(up) > peak(late), 'the dust did not rise or fade from the starting end');
+  assert(JSON.stringify(up) === JSON.stringify(paint(rush, 0.35)), 'the dust moved while time stood still');
+  assert(top(paint(flank, 0.35)) < top(up) - 7, 'the trail went straight while the man went round');
+  assert(left(paint(hop, 0)) > hop.x * 2 - 8, 'the hop threw dirt ahead of the man');
+  hop.f.pose.t *= 0.5;
+  assert(left(paint(hop, 0.6)) < hop.x * 2 - 20, 'the trail stayed behind at takeoff');
+  assert(!paint({ ...hop, x2: hop.x, y2: hop.y }, 0).length, 'a man held at the wall left a trail');
+  const drops = paint(rush, 0.35, { wet: 1 }), wear = new Uint8Array(54 * 60);
+  assert(drops.some(q => q[5] === DUST_WET.c0) && !drops.some(q => q[5] === DUST_SAND.mid), 'a wet stride sent up dry dust');
+  for (let i = 0; i < wear.length; i++) if (i % 54 < 25) wear[i] = 1;
+  const edge = paint(rush, 0.35, { lying: 1, _wear: wear });
+  assert(edge.some(q => q[5] === DUST_SAND.mid && q[0] < 200) && edge.some(q => q[5] === DUST_SNOW.mid && q[0] > 200), 'the whole trail took the colour of the landing');
+}));
+
 test('the ground ring: the ridge runs out from the feet, thins, and takes its light and shadow with it', () => drawingGame()(function () {
   newGame();
   const B = createBattle([makeGladiator(30, { cls: 'murmillo' })], [makeGladiator(30, { cls: 'thraex' })], { noIntro: true }), [a, d] = B.fighters;
