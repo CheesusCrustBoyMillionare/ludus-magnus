@@ -21060,6 +21060,40 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
+test('the battle camera: the rail gives way to the fighters, the light travels and the view catches a sudden parting', () => drawingGame()(function () {
+  newGame(); yardForce = { weather: 'clear', u: 0.4 };
+  const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720;
+  const ctx = cv.getContext('2d'), man = cls => makeGladiator(30, { cls });
+  const B = createBattle([man('murmillo')], [man('thraex')], { tier: 3, noIntro: true }), [a, b] = B.fighters;
+  const draw = () => { if (B.cam) B.cam.t = performance.now() - 100; drawBattle(ctx, B); };
+  a.x = 40; b.x = 170; a.y = b.y = 80; draw();
+  const S = B.show, rail = S.rails, beams = S.sunbreak;
+  assert(rail.length === 2 && rail[0] !== rail[1] && beams, 'the near rail or the shafts of light are missing');
+  const laid = [], g = { globalAlpha: 1, drawImage(img, x, y) { laid.push([img, x, y]); }, fillRect() { laid.push(this.globalAlpha); } };
+  showNear(g, B, 1, false); assert(laid.length === 2 && laid[0][0] === rail[0] && laid[1][0] === rail[1], 'one end of the rail is missing');
+  a.y = 111; laid.length = 0; showNear(g, B, 1, false);
+  assert(laid.length === 1 && laid[0][0] === rail[1] && g.globalAlpha === 1, 'the left rail covers a man or takes the other with it');
+  B.lying = 1; showNear(g, B, 1, false); assert(S.rails !== rail, 'the snow left the old rail bare');
+  B.lying = 0; laid.length = 0; S.shade = 0; showSun(g, B, 0); S.shade = 80; showSun(g, B, 1);
+  assert(laid.length === 2 && laid.every(q => q[0] === beams) && laid[0][1] !== laid[1][1], 'the light stands still or is painted afresh');
+  B.air = { early: 1, gust: 0, rain: 0, over: 0, night: 0, sun: true };
+  laid.length = 0; showMist(g, B, 1); assert(laid.length && g.globalAlpha === 1, 'there is no morning mist or it veils the next brush');
+  laid.length = 0; B.air.rain = 1; showSun(g, B, 1); showMist(g, B, 1); B.air.rain = 0; B.air.gust = 1; showMist(g, B, 1);
+  assert(!laid.length, 'mist holds in wind or rain, or the sun shines through a storm');
+  a.x = 86; b.x = 104; a.y = b.y = 83;
+  for (let i = 0; i < 24; i++) draw();
+  assert(B.view.z > 1.25 && B.view.z < MOMENT_ZOOM_OWN, 'the close fight is too far off or already as close as a held blow');
+  B.shake = 2.8; B.paused = true; draw();
+  const still = JSON.stringify(B.view); draw(); assert(JSON.stringify(B.view) === still, 'a pause does not stop the recoil');
+  B.paused = false; a.x = ARENA.x0; a.y = ARENA.y0; b.x = ARENA.x1; b.y = ARENA.y1; draw();
+  const V = B.view;
+  assert(a.x * WORLD * V.z + V.ox >= 64 && (a.y * WORLD - a.tall * FINE) * V.z + V.oy > 104 && b.x * WORLD * V.z + V.ox <= 1220 && b.y * WORLD * V.z + V.oy <= 690, 'a fighter was lost when they parted');
+  b.x = 109; a.x = 90; a.y = b.y = 80; b.down = true; b.downedBy = a;
+  B.over = true; B.winner = 0; B.finish = { x: b.x, y: b.y }; B.lastDown = b; B.slowmo = 0.6;
+  for (let i = 0; i < 8; i++) draw();
+  assert(B.view.z > 1.5 && B.cam.tx === a.x + b.x && a.x === 90 && b.x === 109 && B.slowmo === 0.6, 'the last blow lost its man or moved the fight');
+}));
+
 test('the ground underfoot: strides leave alternating prints, water gives up mud and spray, and snow wears through under a heel', () => drawingGame()(function () {
   newGame();
   const man = cls => makeGladiator(30, { cls }), B = createBattle([man('murmillo')], [man('thraex')], { tier: 2, noIntro: true });
