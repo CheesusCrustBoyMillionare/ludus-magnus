@@ -21060,28 +21060,28 @@ test('the arena of a fight: each of the five is a picture of its own, by day and
   assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
 }));
 
-test('Murmillo abilities: each move has its own stance and wake, mirrored and gone with the pose', () => drawingGame()(function () {
+for (const school of ['Murmillo', 'Thraex']) test(school + ' abilities: each move has its own stance and wake, mirrored and gone with the pose', () => drawingGame()(function (cls) {
   newGame();
   const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720;
-  const ctx = cv.getContext('2d'), moves = Object.values(ABILITIES.murmillo).flat(), signs = new Set(), poses = new Set();
+  const art = CAST_ART[cls], ctx = cv.getContext('2d'), moves = Object.values(ABILITIES[cls]).flat(), signs = new Set(), poses = new Set();
   const paint = (ab, u, d) => {
     const dots = [], brush = { globalAlpha: 0.8, fillRect(x, y, w, h) {
       assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && y + h <= 0 && y > -MAN_TALL, 'the wake went off the grid or past the man');
       dots.push([d > 0 ? x : 1 - x - w, y, w, h, this.fillStyle, this.globalAlpha]);
     } };
-    murmilloWake(brush, { ...ab, u }, d);
+    wake(brush, { ...ab, u }, d);
     assert(brush.globalAlpha === 0.8, 'the wake dimmed the man');
     return dots;
   };
   let seen;
-  const wake = murmilloWake;
-  murmilloWake = (c, ab, d) => { if (c === ctx) seen = ab; wake(c, ab, d); };
+  const wake = art.wake;
+  art.wake = (c, ab, d) => { if (c === ctx) seen = ab; wake(c, ab, d); };
   for (const move of moves) {
-    const g = makeGladiator(30, { cls: 'murmillo' });
-    const B = createBattle([g], [makeGladiator(30, { cls: 'thraex' })], { tier: 2, noIntro: true }), f = B.fighters[0];
+    const g = makeGladiator(30, { cls });
+    const B = createBattle([g], [makeGladiator(30, { cls: cls === 'thraex' ? 'murmillo' : 'thraex' })], { tier: 2, noIntro: true }), f = B.fighters[0];
     castNow(B, f, move); f.pose.t = f.pose.dur * 0.6;
     seen = null; drawBattle(ctx, B);
-    assert(seen && seen.cast === MURMILLO_CAST[move.id] && Math.abs(seen.u - 0.4) < 1e-6, move.id + ' lost its pose');
+    assert(seen && seen.cast === art.moves[move.id] && Math.abs(seen.u - 0.4) < 1e-6, move.id + ' lost its pose');
     const pose = cast => sprPose({ g, abil: { ...seen, cast } });
     const p = pose(seen.cast);
     assert(Object.values(p).every(Number.isFinite) && JSON.stringify(p) !== JSON.stringify(pose(null)), move.id + ' left the stance unchanged');
@@ -21089,12 +21089,17 @@ test('Murmillo abilities: each move has its own stance and wake, mirrored and go
     const a = paint(seen, 0.4, 1);
     assert(a.length && JSON.stringify(a) === JSON.stringify(paint(seen, 0.4, -1)), move.id + ' failed to turn');
     assert(JSON.stringify(a) !== JSON.stringify(paint(seen, 0, 1)) && paint(seen, 0.95, 1).every(dot => dot[5] < 0.1) && !paint(seen, 1, 1).length, move.id + ' failed to move or fade');
+    if (move.fx.n === 2) {
+      const later = { ...seen, more: false }, at = t => paint(later, t / seen.dur, 1).length;
+      assert(at(0.12) < at(0.14) && paint(seen, 0.14 / seen.dur, 1).length < at(0.14), move.id + ' lost the beat of the second cut');
+    }
     signs.add(JSON.stringify(a));
     f.pose = null; seen = null; drawBattle(ctx, B);
     assert(!seen, move.id + ' stayed behind');
   }
-  assert(signs.size === moves.length && poses.size === moves.length, 'two Murmillo moves look alike');
-}));
+  art.wake = wake;
+  assert(signs.size === moves.length && poses.size === moves.length, 'two ' + cls + ' moves look alike');
+}, school.toLowerCase()));
 
 test('blood and impact particles: the trail turns with the drop, the splash settles and the stain stays', () => drawingGame()(function () {
   const paint = (B, t) => {

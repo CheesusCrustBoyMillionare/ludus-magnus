@@ -1649,6 +1649,97 @@ function murmilloWake(ctx, ab, d) {
   ctx.globalAlpha = alpha;
 }
 
+// What the hooked blade leaves behind the Thraex. A cut comes to a point at either end.
+// A sweep goes round the man even as he turns, and a second cut waits for the second beat.
+function thraexWake(ctx, ab, d) {
+  const k = ab.cast.sign, u = ab.u;
+  if (u >= 1) return;
+  const alpha = ctx.globalAlpha, gold = '#f6ae43', copper = '#a14321', white = '#fff5cd';
+  const steel = '#37658d', sky = '#99e6ee', red = '#9c2330', rose = '#ff8063';
+  const S = Math.sin, PI = Math.PI, round = Math.round, open = poseEase(u * 2.5);
+  const lift = round(5 * S(u * PI)), back = round(6 * open), second = ab.n > 1 && !ab.more && u * ab.dur >= 0.13;
+  const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(d > 0 ? x : 1 - x - w, y, w, h); };
+  const glint = (x, y, c) => {
+    R(x - 1, y, 3, 1, c); R(x, y - 2, 1, 5, c); R(x, y - 1, 1, 2, white);
+  };
+  // Down the outside of the curve, one row at a time. The hook turns in more sharply at the tip.
+  const hook = (x, y, h, bow, tilt, dark, lit) => {
+    let last = x;
+    for (let i = 0; i <= h; i++) {
+      const t = i / h, bend = 4 * t * (1 - t), a = x + round(tilt * t - bow * bend);
+      const left = Math.min(last, a), w = 1 + Math.abs(last - a) + round(2 * bend);
+      R(left, y + i, w, 1, dark);
+      if (w > 1) R(left + 1, y + i, w - 1, 1, lit);
+      if (bend > 0.6) R(left + 1, y + i, 1, 1, white);
+      last = a;
+    }
+  };
+  // A cut across the sand has the same edge, laid along the way the blade travels.
+  const sweep = (x, y, w, rise, bow, dark, lit) => {
+    for (let i = 0; i < w; i += 2) {
+      const t = i / w, bend = 4 * t * (1 - t), v = y - round(rise * t + bow * bend);
+      R(x + i, v, 2, 1, dark);
+      if (bend > 0.2) R(x + i, v - 1, 2, 1, lit);
+      if (bend > 0.7) R(x + i, v - 2, 2, 1, white);
+    }
+  };
+  ctx.globalAlpha = alpha * (1 - poseEase((u - 0.46) / 0.54));
+  if (k === 'whirl' || k === 'reap') {
+    const low = k === 'reap', y = low ? -11 : -20, r = 20 + lift, angle = u * 4 * PI;
+    // The point leads, with a thin thread of colour left at the tail of the turn.
+    const orbit = (a, h, dark, lit) => {
+      let x = round(r * Math.cos(a - PI * 1.45)), v;
+      for (let i = 1; i <= 32; i++) {
+        const b = a - PI * 1.45 * (1 - i / 32), m = round(r * Math.cos(b));
+        const left = Math.min(x, m), w = 1 + Math.abs(x - m);
+        v = h + round(5 * S(b));
+        R(left, v, w, 1, dark);
+        if (i > 5) R(left, v - 1, w, 1, lit);
+        if (i > 18) R(left, v - 2, w, 1, white);
+        x = m;
+      }
+      glint(x, v, lit);
+    };
+    orbit(angle, y, low ? red : steel, low ? rose : sky);
+    if (second) orbit(angle + PI, y - 8, copper, gold);
+  } else if (k === 'dance' || k === 'dancer') {
+    // The tips of his griffin's plumes curl up as he rises onto one foot.
+    for (let i = 0; i < (k === 'dance' ? 2 : 3); i++) {
+      const x = -9 - 5 * i, y = -10 - 4 * i - lift, hot = k === 'dancer' && i !== 1;
+      hook(x, y, 9 + i * 2, 4, 6, hot ? copper : steel, hot ? gold : sky);
+      R(x + 1, y - 2, 2, 1, hot ? gold : sky);
+    }
+    glint(-13 - back, -20 - lift, white);
+  } else if (k === 'ham' || k === 'cripple') {
+    const low = k === 'cripple';
+    sweep(-21 - back, -5, 26, low ? 6 : 1, low ? 0 : 3, low ? red : copper, low ? rose : gold);
+    if (low) sweep(-18 - back, -10, 20, -6, 1, red, rose);
+    for (let i = 0; i < 4; i++) R(-8 - i * 4 - back, -2 - (i % 2 ? lift : 0), 2, 1, i & 1 ? gold : white);
+  } else if (k === 'quick' || k === 'bleed' || k === 'vein') {
+    const fast = k === 'quick', y = k === 'vein' ? -10 : -24;
+    sweep(-20 - back, y, 26, k === 'vein' ? 13 : -9, 2, fast ? steel : red, fast ? sky : rose);
+    if (second) sweep(-23 - back, -11, 26, 14, -2, fast ? copper : red, fast ? gold : rose);
+    if (!fast) for (let i = 0; i < 3; i++) R(-11 - i * 4 - back, -10 + round(u * 6) - i * 2, 1, 2, red);
+  } else if (k === 'hook') {
+    hook(3 - back, -32 + lift, 18, 11, -2, red, gold);
+    sweep(-4 - back, -14 + lift, 10, 4, -1, red, rose);
+  } else {
+    // Bronze for the weight of a blow, blue chips when it cuts through armour.
+    const split = k === 'sunder' || k === 'cleave', high = k === 'headsman', heavy = k === 'end' || high;
+    const y = (high ? -31 : -29) - lift, x = 2 - back;
+    hook(x, y, high ? 17 : 22, heavy ? 10 : 7, k === 'hack' ? -6 : 3, split ? steel : copper, split ? sky : gold);
+    if (heavy) hook(x - 6, y + 3, 14, 7, high ? 8 : 0, red, rose);
+    if (high) sweep(-23 - back, -21, 30, 1, 1, copper, gold);
+    if (split) for (let i = 0; i < (k === 'cleave' ? 5 : 3); i++) {
+      const a = x - 12 - (i % 2 ? back : 0), v = y + 4 + 4 * i;
+      R(a, v, 2, 2, steel); R(a + 1, v - 1, 2, 2, sky); R(a + 2, v - 1, 1, 1, white);
+    }
+    if (k === 'cleave') sweep(-23 - back, -8, 22, 14, 1, steel, sky);
+    if (heavy) glint(x - 11, y + 13, gold);
+  }
+  ctx.globalAlpha = alpha;
+}
+
 function drawFighter(ctx, f, o) {
   const P = poseOf(f);
   if (!P) return drawSprite(ctx, o);
@@ -1668,7 +1759,7 @@ function drawFighter(ctx, f, o) {
   }
   ctx.save();
   ctx.translate(Math.round(x * FINE) / FINE, Math.round((y - P.lift) * FINE) / FINE);
-  if (o.abil && o.abil.cast) murmilloWake(ctx, o.abil, o.facing);
+  if (o.abil && o.abil.cast) CAST_ART[o.g.cls].wake(ctx, o.abil, o.facing);
   drawSprite(ctx, Object.assign({}, o, { x: 0, y: 0, facing: o.facing * P.flip, shadow: !air ? o.shadow : sil ? Object.assign({}, o.shadow, { air: P.lift }) : none }));
   ctx.restore();
 }
@@ -2050,6 +2141,31 @@ const MURMILLO_CAST = {
   'murmillo.skl3': { sign: 'iron', pose: { py: 4.5, lean: 1.5, hy: 2, ffx: 5, bfx: -4, sx: 2, sy: -5, st: 0 } },
   'murmillo.skl4': { sign: 'rim', pose: { py: 6, lean: 5, hy: 2, sx: -3, sy: -3, st: 2, a1: 40, a2: 22, av: -12 } },
 };
+
+// A Thraex carries a small board and turns the hooked tip of his sica round it. In a flurry
+// only the stance is changed here. The sword hand is already keeping time with the blows.
+const THRAEX_CAST = {
+  'thraex.str0': { sign: 'hack', pose: { py: 3, lean: 4.8, a1: 14, a2: 32, av: 43, sx: -1, sy: 1, st: -2 } },
+  'thraex.str1': { sign: 'sunder', pose: { py: 2, lean: 3, a1: 9, a2: 12, av: 19, sx: -3, sy: 2, bfx: -4 } },
+  'thraex.str2': { sign: 'end', pose: { ffx: 6, bfx: -3, sx: -3, sy: 3, st: 2, ht: 1, av: 73 } },
+  'thraex.str3': { sign: 'cleave', pose: { lean: 4, ffx: 5, bfx: -4, sx: 1, sy: -3, st: 1, a2: 23, av: 27 } },
+  'thraex.str4': { sign: 'headsman', pose: { py: 3, lean: 5, hy: 1, ffx: 7, sx: -2, sy: 3, a1: 0, a2: 10, av: 6 } },
+  'thraex.agi0': { sign: 'quick', pose: { lean: 3, ffx: 5, bfx: -3, bfy: 2, sx: -1, sy: 1, st: -2 } },
+  'thraex.agi1': { sign: 'dance', pose: { px: -1, ffx: 4, ffy: 4, lean: -2, sx: 2, sy: -2, av: -48 } },
+  'thraex.agi2': { sign: 'whirl', pose: { px: 1, ffx: 4, ffy: 2, bfx: -2, sx: -5, sy: -2, av: -12 } },
+  'thraex.agi3': { sign: 'reap', pose: { py: 4, lean: 2, ffx: 6, bfx: -4, a2: 22, av: 26, sx: -5, sy: 1 } },
+  'thraex.agi4': { sign: 'dancer', pose: { lean: 2, ffx: 3, bfx: -4, bfy: 4, sx: -2, sy: -3, av: -116 } },
+  'thraex.skl0': { sign: 'hook', pose: { px: 3, lean: 3.6, a1: -18, a2: 26, av: 71, sx: -1, sy: 2, st: -2 } },
+  'thraex.skl1': { sign: 'ham', pose: { py: 5, lean: 4.5, ffx: 8, bfx: -3, sx: -2, sy: -2, st: 2 } },
+  'thraex.skl2': { sign: 'vein', pose: { py: 2.5, a1: 28, a2: -14, av: -32, ffx: 6, sx: -3, sy: 3 } },
+  'thraex.skl3': { sign: 'cripple', pose: { py: 6, lean: 5, hy: 1, ffx: 6, bfx: -5, sx: 1, sy: -4, av: 29 } },
+  'thraex.skl4': { sign: 'bleed', pose: { py: 3.5, lean: 4, ffx: 7, bfx: -2, sx: -2, sy: 2, st: 1 } },
+};
+const CAST_ART = {
+  murmillo: { moves: MURMILLO_CAST, wake: murmilloWake },
+  thraex: { moves: THRAEX_CAST, wake: thraexWake },
+};
+
 const ABIL_LUNGE = { px: 5.5, py: 3.6, lean: 4, hx: 1.2, hy: 0.4, ffx: 8, ffy: 0, bfx: -3, bfy: 0 };
 const ABIL_AIR = { px: 1, lean: 2, ffx: 2, ffy: 3, bfx: -2.5, bfy: 2.5 }, ABIL_LAND = { py: 4, lean: 3.4, hx: 1, hy: 1.2, ffx: 4, ffy: 0, bfx: -2, bfy: 0 };
 const ABIL_SPIN = { py: 1, lean: 0, ffx: 1, bfx: -1, a1: 0, r1: 4.6, a2: 0, r2: 5, av: 0, b1: 170, b2: 175, bv: 180, sx: -3, sy: 0 };
@@ -8548,6 +8664,7 @@ function drawBattle(ctx, B) {
   const flags = (f, dark) => {
     const an = f.an, falling = f.fallT > FALL_LIE, wp = f.t0 ? clamp(1 - f.t / f.t0, 0, 1) : 1, t = f.target, ps = f.pose;
     const off = t && !out(t) && !out(f) ? Math.hypot(t.x - f.x, t.y - f.y) : 1e9;      // how far off his man is
+    const art = ps && CAST_ART[f.g.cls];
     const way = guardWay(B, f), caught = way == null && f.guard > 0 && B.vfx.find(v => v.k === 'hit' && v.met && v.f === f);
     return {
       x: f.x * 2, y: f.y * 2, facing: f.facing, g: f.g, team: f.team, col: B.col[f.team], colD: B.colD[f.team], fine: FINE,
@@ -8559,7 +8676,7 @@ function drawBattle(ctx, B) {
       // (gath: ready and waiting a few paces from his man, he has gathered, and is seen to have: gathered. Not where his
       // blow will be at the man the player fights as, since that one is made from the beginning.)
       gath: fighting && !f.g.beast && f.state === 'ready' && f.cd <= 0 && !(f.stun > 0) && (f === B.me || t !== B.me) ? clamp(-f.cd / (f.atkTime * GATHER), 0, 1) * clamp(1 - (off - f.reach * 1.3) / 10, 0, 1) : 0,
-      abil: ps ? { k: ps.k, cast: f.g.cls === 'murmillo' && MURMILLO_CAST[f.lastCast], u: clamp(1 - ps.t / ps.dur, 0, 1), dur: ps.dur, n: ps.n, more: !!f.combo, dir: ps.gx ? clamp(-ps.gx * f.facing, -1, 1) : 0 } : null,
+      abil: ps ? { k: ps.k, cast: art && art.moves[f.lastCast], u: clamp(1 - ps.t / ps.dur, 0, 1), dur: ps.dur, n: ps.n, more: !!f.combo, dir: ps.gx ? clamp(-ps.gx * f.facing, -1, 1) : 0 } : null,
       netOut: f.g.cls === 'retiarius' && netAway(B, f),
       recoil: clamp(-f.kx * f.facing / 40, -1, 1), shadow, light: dark ? null : lightOn(f),      // (thrown back he rocks back; carried forward, after his own blow or by one from behind, he goes with it)
       hit: f.hitT > 0 ? f.hitT / HIT_TIME : 0, hitD: f.hitD, hitW: f.hitW,
